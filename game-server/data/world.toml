@@ -1563,11 +1563,11 @@ label = "Giáp Nam\n[Xu khóa]"
 [[npc.menu.menu]]
 label = "Giáp Nữ\n[Xu khóa]"
 [[npc.menu]]
-label = "Nhẫn"
+label = "Trang sức"
 [[npc.menu.menu]]
-label = "Nhẫn\n[Xu]"
+label = "Trang sức\n[Xu]"
 [[npc.menu.menu]]
-label = "Nhẫn\n[Xu khóa]"
+label = "Trang sức\n[Xu khóa]"
 
 [[npc]]
 id = 106
@@ -11276,17 +11276,28 @@ npc = 103
 name = "Giáp Nam [Xu]"
 currency = 0
 rows = [
-  { slot = 135, item = 147, price = 400 },
-  { slot = 136, item = 150, price = 400 },
-  { slot = 137, item = 502, price = 400 },
-  { slot = 155, item = 149, price = 2500 },
-  { slot = 158, item = 519, price = 2500 },
-  { slot = 159, item = 536, price = 2500 },
-  { slot = 186, item = 179, price = 27500 },
-  { slot = 187, item = 187, price = 27500 },
-  { slot = 188, item = 188, price = 27500 },
-  { slot = 458, item = 175, price = 27500 },
-  { slot = 460, item = 178, price = 27500 },
+  { slot = 135, item = 147, price = 240 },
+  { slot = 496, item = 670, price = 240 },
+  { slot = 136, item = 150, price = 240 },
+  { slot = 497, item = 671, price = 240 },
+  { slot = 137, item = 502, price = 240 },
+  { slot = 498, item = 674, price = 240 },
+  { slot = 155, item = 149, price = 1680 },
+  { slot = 502, item = 676, price = 1680 },
+  { slot = 158, item = 519, price = 1680 },
+  { slot = 503, item = 678, price = 1680 },
+  { slot = 159, item = 536, price = 1680 },
+  { slot = 504, item = 680, price = 1680 },
+  { slot = 186, item = 179, price = 18800 },
+  { slot = 508, item = 684, price = 18800 },
+  { slot = 187, item = 187, price = 18800 },
+  { slot = 509, item = 685, price = 18800 },
+  { slot = 188, item = 188, price = 18800 },
+  { slot = 510, item = 686, price = 18800 },
+  { slot = 458, item = 175, price = 18800 },
+  { slot = 544, item = 682, price = 18800 },
+  { slot = 460, item = 178, price = 18800 },
+  { slot = 546, item = 683, price = 18800 },
 ]
 
 # Bà Tư Hạnh 103: Giáp Nam [Xu khóa] (cửa hàng 11 của game gốc).
@@ -11296,17 +11307,28 @@ npc = 103
 name = "Giáp Nam [Xu khóa]"
 currency = 1
 rows = [
-  { slot = 199, item = 147, price = 400 },
-  { slot = 200, item = 150, price = 400 },
-  { slot = 201, item = 502, price = 400 },
-  { slot = 219, item = 149, price = 2700 },
-  { slot = 222, item = 519, price = 2700 },
-  { slot = 223, item = 536, price = 2700 },
+  { slot = 199, item = 147, price = 260 },
+  { slot = 514, item = 670, price = 260 },
+  { slot = 200, item = 150, price = 260 },
+  { slot = 515, item = 671, price = 260 },
+  { slot = 201, item = 502, price = 260 },
+  { slot = 516, item = 674, price = 260 },
+  { slot = 219, item = 149, price = 1850 },
+  { slot = 520, item = 676, price = 1850 },
+  { slot = 222, item = 519, price = 1850 },
+  { slot = 521, item = 678, price = 1850 },
+  { slot = 223, item = 536, price = 1850 },
+  { slot = 522, item = 680, price = 1850 },
   { slot = 250, item = 179, price = 20700 },
+  { slot = 526, item = 684, price = 20700 },
   { slot = 251, item = 187, price = 20700 },
+  { slot = 527, item = 685, price = 20700 },
   { slot = 252, item = 188, price = 20700 },
+  { slot = 528, item = 686, price = 20700 },
   { slot = 459, item = 175, price = 20700 },
+  { slot = 545, item = 682, price = 20700 },
   { slot = 461, item = 178, price = 20700 },
+  { slot = 547, item = 683, price = 20700 },
 ]
 
 # Bà Tư Hạnh 103: Giáp Nữ [Xu] (cửa hàng 4 của game gốc).
@@ -11316,17 +11338,28 @@ npc = 103
 name = "Giáp Nữ [Xu]"
 currency = 0
 rows = [
-  { slot = 140, item = 198, price = 400 },
-  { slot = 141, item = 217, price = 400 },
-  { slot = 142, item = 509, price = 400 },
-  { slot = 160, item = 200, price = 2500 },
-  { slot = 163, item = 526, price = 2500 },
-  { slot = 164, item = 541, price = 2500 },
-  { slot = 192, item = 227, price = 27500 },
-  { slot = 194, item = 238, price = 27500 },
-  { slot = 195, item = 239, price = 27500 },
-  { slot = 462, item = 226, price = 27500 },
-  { slot = 464, item = 229, price = 27500 },
+  { slot = 140, item = 198, price = 240 },
+  { slot = 499, item = 672, price = 240 },
+  { slot = 141, item = 217, price = 240 },
+  { slot = 500, item = 673, price = 240 },
+  { slot = 142, item = 509, price = 240 },
+  { slot = 501, item = 675, price = 240 },
+  { slot = 160, item = 200, price = 1680 },
+  { slot = 505, item = 677, price = 1680 },
+  { slot = 163, item = 526, price = 1680 },
+  { slot = 506, item = 679, price = 1680 },
+  { slot = 164, item = 541, price = 1680 },
+  { slot = 507, item = 681, price = 1680 },
+  { slot = 192, item = 227, price = 18800 },
+  { slot = 511, item = 688, price = 18800 },
+  { slot = 194, item = 238, price = 18800 },
+  { slot = 512, item = 690, price = 18800 },
+  { slot = 195, item = 239, price = 18800 },
+  { slot = 513, item = 691, price = 18800 },
+  { slot = 462, item = 226, price = 18800 },
+  { slot = 548, item = 687, price = 18800 },
+  { slot = 464, item = 229, price = 18800 },
+  { slot = 550, item = 689, price = 18800 },
 ]
 
 # Bà Tư Hạnh 103: Giáp Nữ [Xu khóa] (cửa hàng 12 của game gốc).
@@ -11336,59 +11369,95 @@ npc = 103
 name = "Giáp Nữ [Xu khóa]"
 currency = 1
 rows = [
-  { slot = 204, item = 198, price = 400 },
-  { slot = 205, item = 217, price = 400 },
-  { slot = 206, item = 509, price = 400 },
-  { slot = 224, item = 200, price = 2700 },
-  { slot = 227, item = 526, price = 2700 },
-  { slot = 228, item = 541, price = 2700 },
+  { slot = 204, item = 198, price = 260 },
+  { slot = 517, item = 672, price = 260 },
+  { slot = 205, item = 217, price = 260 },
+  { slot = 518, item = 673, price = 260 },
+  { slot = 206, item = 509, price = 260 },
+  { slot = 519, item = 675, price = 260 },
+  { slot = 224, item = 200, price = 1850 },
+  { slot = 523, item = 677, price = 1850 },
+  { slot = 227, item = 526, price = 1850 },
+  { slot = 524, item = 679, price = 1850 },
+  { slot = 228, item = 541, price = 1850 },
+  { slot = 525, item = 681, price = 1850 },
   { slot = 256, item = 227, price = 20700 },
+  { slot = 529, item = 688, price = 20700 },
   { slot = 258, item = 238, price = 20700 },
+  { slot = 530, item = 690, price = 20700 },
   { slot = 259, item = 239, price = 20700 },
+  { slot = 531, item = 691, price = 20700 },
   { slot = 463, item = 226, price = 20700 },
+  { slot = 549, item = 687, price = 20700 },
   { slot = 465, item = 229, price = 20700 },
+  { slot = 551, item = 689, price = 20700 },
 ]
 
-# Bà Tư Hạnh 103: Nhẫn [Xu] (cửa hàng 5 của game gốc).
+# Bà Tư Hạnh 103: Trang sức [Xu] (cửa hàng 5 của game gốc).
 [[shop]]
 id = 5
 npc = 103
-name = "Nhẫn [Xu]"
+name = "Trang sức [Xu]"
 currency = 0
 rows = [
-  { slot = 391, item = 306, price = 300 },
-  { slot = 392, item = 312, price = 300 },
-  { slot = 393, item = 318, price = 300 },
-  { slot = 394, item = 333, price = 1900 },
-  { slot = 395, item = 342, price = 1900 },
-  { slot = 472, item = 315, price = 1900 },
-  { slot = 396, item = 354, price = 21500 },
-  { slot = 474, item = 363, price = 21500 },
-  { slot = 476, item = 366, price = 21500 },
-  { slot = 478, item = 369, price = 21500 },
-  { slot = 489, item = 357, price = 21500 },
-  { slot = 491, item = 372, price = 21500 },
+  { slot = 391, item = 306, price = 270 },
+  { slot = 532, item = 700, price = 270 },
+  { slot = 392, item = 312, price = 270 },
+  { slot = 533, item = 701, price = 270 },
+  { slot = 393, item = 318, price = 270 },
+  { slot = 534, item = 702, price = 270 },
+  { slot = 394, item = 333, price = 1910 },
+  { slot = 535, item = 704, price = 1910 },
+  { slot = 395, item = 342, price = 1910 },
+  { slot = 536, item = 705, price = 1910 },
+  { slot = 472, item = 315, price = 1910 },
+  { slot = 552, item = 703, price = 1910 },
+  { slot = 396, item = 354, price = 21400 },
+  { slot = 537, item = 706, price = 21400 },
+  { slot = 474, item = 363, price = 21400 },
+  { slot = 554, item = 708, price = 21400 },
+  { slot = 476, item = 366, price = 21400 },
+  { slot = 556, item = 709, price = 21400 },
+  { slot = 478, item = 369, price = 21400 },
+  { slot = 558, item = 710, price = 21400 },
+  { slot = 489, item = 357, price = 21400 },
+  { slot = 560, item = 707, price = 21400 },
+  { slot = 491, item = 372, price = 21400 },
+  { slot = 562, item = 711, price = 21400 },
+  { slot = 564, item = 375, price = 5000 },
 ]
 
-# Bà Tư Hạnh 103: Nhẫn [Xu khóa] (cửa hàng 13 của game gốc).
+# Bà Tư Hạnh 103: Trang sức [Xu khóa] (cửa hàng 13 của game gốc).
 [[shop]]
 id = 13
 npc = 103
-name = "Nhẫn [Xu khóa]"
+name = "Trang sức [Xu khóa]"
 currency = 1
 rows = [
   { slot = 397, item = 306, price = 300 },
+  { slot = 538, item = 700, price = 300 },
   { slot = 398, item = 312, price = 300 },
+  { slot = 539, item = 701, price = 300 },
   { slot = 399, item = 318, price = 300 },
+  { slot = 540, item = 702, price = 300 },
   { slot = 400, item = 333, price = 2100 },
+  { slot = 541, item = 704, price = 2100 },
   { slot = 401, item = 342, price = 2100 },
+  { slot = 542, item = 705, price = 2100 },
   { slot = 473, item = 315, price = 2100 },
+  { slot = 553, item = 703, price = 2100 },
   { slot = 402, item = 354, price = 23500 },
+  { slot = 543, item = 706, price = 23500 },
   { slot = 475, item = 363, price = 23500 },
+  { slot = 555, item = 708, price = 23500 },
   { slot = 477, item = 366, price = 23500 },
+  { slot = 557, item = 709, price = 23500 },
   { slot = 479, item = 369, price = 23500 },
+  { slot = 559, item = 710, price = 23500 },
   { slot = 490, item = 357, price = 23500 },
+  { slot = 561, item = 707, price = 23500 },
   { slot = 492, item = 372, price = 23500 },
+  { slot = 563, item = 711, price = 23500 },
 ]
 
 # Chưa bán (server chưa có công dụng): Bình Huyết Linh (Rỗng) (ô 415), Băng Tâm (ô 487), Khai Linh Đan (ô 565), Bùa Tự

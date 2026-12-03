@@ -276,7 +276,9 @@ function shopLines(payload: Uint8Array, extended: boolean) {
     const ranges = [];
     for (let k = r.i32(); k > 0; k--) {
       ranges.push({ stat: r.i32(), min: r.i32(), max: r.i32() });
-      r.take(4); // 01 01 01 01, or 01 01 02 01 on weapons of tier 51: not understood
+      // 01 01 01 01, 01 01 02 01 on weapons of tier 51, 00 01 on Luyện Ngục Tầng 1 (sinh lực 50–50, Trang sức [Xu],
+      // 03/12): a first byte 0 has one byte after it, 1 has three. Lengths measured, meaning not understood.
+      r.take(r.u8() ? 3 : 1);
     }
     items.push({ shopId, itemId, currency, price, durability, quantity, flag, element, ranges });
   }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sinh các cửa hàng NPC của game gốc ([[shop]]) và trang bị chúng bán ([[item]]) trong data/world.toml, từ bảng
-docs/app/events/15-shops.md (14 cửa hàng, sinh từ byte của s2c/1190) và data/items.json (bảng vật phẩm của game):
+docs/app/events/15-shops.md (14 cửa hàng, sinh từ byte của s2c/1190; Giáp, Trang sức theo bảng open beta) và data/items.json (bảng vật phẩm của game):
 
   - mỗi cửa hàng: mã như byte đầu của s2c/1190, NPC, tên như dòng menu, các dòng hàng (ô cửa hàng, mã, giá, loại tiền);
   - trang bị: tên, mã, ô mặc theo bảng, cấp mặc, chỉ số chính = giữa khoảng đo được (game gốc bốc ngẫu nhiên trong
@@ -24,7 +24,8 @@ END = '# ---- Cửa hàng của game gốc: hết ----'
 
 # (mã cửa hàng, NPC, tên như dòng menu, bảng trong 15-shops.md, cột giá: 'xu', 'khoa' hay None = bảng vật phẩm).
 # Thứ tự như menu của NPC: Lái Buôn 106 → Vũ khí [Xu], [Xu khóa], Dược phẩm, Cửa hàng [Lượng]; Bà Tư Hạnh 103 → Nón,
-# Giáp, Nhẫn, mỗi loại [Xu] rồi [Xu khóa].
+# Giáp, Trang sức, mỗi loại [Xu] rồi [Xu khóa]. Giáp và Trang sức theo bảng open beta (đo 03/12: Giày trong Giáp, Dây
+# chuyền và Luyện Ngục Tầng 1 trong Trang sức, menu "Nhẫn" đổi tên "Trang sức"); Vũ khí, Nón vẫn bảng alpha.
 SHOPS = [
     (0, 106, 'Vũ khí [Xu]', 'Vũ Khí', 'xu'),
     (7, 106, 'Vũ khí [Xu khóa]', 'Vũ Khí', 'khoa'),
@@ -34,17 +35,19 @@ SHOPS = [
     (9, 103, 'Nón Nam [Xu khóa]', 'Nón Nam', 'khoa'),
     (2, 103, 'Nón Nữ [Xu]', 'Nón Nữ', 'xu'),
     (10, 103, 'Nón Nữ [Xu khóa]', 'Nón Nữ', 'khoa'),
-    (3, 103, 'Giáp Nam [Xu]', 'Giáp Nam', 'xu'),
-    (11, 103, 'Giáp Nam [Xu khóa]', 'Giáp Nam', 'khoa'),
-    (4, 103, 'Giáp Nữ [Xu]', 'Giáp Nữ', 'xu'),
-    (12, 103, 'Giáp Nữ [Xu khóa]', 'Giáp Nữ', 'khoa'),
-    (5, 103, 'Nhẫn [Xu]', 'Nhẫn', 'xu'),
-    (13, 103, 'Nhẫn [Xu khóa]', 'Nhẫn', 'khoa'),
+    (3, 103, 'Giáp Nam [Xu]', 'Giáp Nam, open beta', 'xu'),
+    (11, 103, 'Giáp Nam [Xu khóa]', 'Giáp Nam, open beta', 'khoa'),
+    (4, 103, 'Giáp Nữ [Xu]', 'Giáp Nữ, open beta', 'xu'),
+    (12, 103, 'Giáp Nữ [Xu khóa]', 'Giáp Nữ, open beta', 'khoa'),
+    (5, 103, 'Trang sức [Xu]', 'Trang sức, open beta', 'xu'),
+    (13, 103, 'Trang sức [Xu khóa]', 'Trang sức, open beta', 'khoa'),
 ]
-# Bảng trang bị -> (ô mặc, chỉ số chính).
-GEAR = {'Vũ Khí': ('weapon', 'attack'), 'Nón Nam': ('hat', 'defense'), 'Nón Nữ': ('hat', 'defense'),
-        'Giáp Nam': ('armor', 'defense'), 'Giáp Nữ': ('armor', 'defense'), 'Nhẫn': ('ring', 'attack')}
-STAT_NAMES = {'sức tấn công': 'attack', 'phòng thủ': 'defense'}
+# Bảng trang bị -> (ô mặc, chỉ số chính) theo loại của bảng vật phẩm (items.json `type`: 0 nón, 1 áo, 2 vũ khí,
+# 3 nhẫn, 8 giày, 9 dây chuyền); bảng open beta trộn Áo với Giày, Nhẫn với Dây chuyền nên ô mặc theo từng món.
+GEAR = ['Vũ Khí', 'Nón Nam', 'Nón Nữ', 'Giáp Nam, open beta', 'Giáp Nữ, open beta', 'Trang sức, open beta']
+SLOTS = {0: ('hat', 'defense'), 1: ('armor', 'defense'), 2: ('weapon', 'attack'), 3: ('ring', 'attack'),
+         8: ('shoes', 'defense'), 9: ('necklace', 'attack')}
+STAT_NAMES = {'sức tấn công': 'attack', 'phòng thủ': 'defense', 'sinh lực': 'hp'}
 CURRENCY = {'Xu': 0, 'Xu khóa': 1, 'Lượng': 2}
 # Mã của game -> mã trên server (hai món trùng mã bình mẫu 1, 2 thì lấy 10000 + mã game, xem world.toml).
 SERVER_ID = {1: 10001, 2: 10002}
@@ -121,13 +124,14 @@ def main():
            '# s2c/1190 (game gốc bốc ngẫu nhiên trong khoảng, thêm một chỉ số phụ ngẫu nhiên: ở đây cố định, không có phụ).',
            '# gender: 0 chỉ nam, 1 chỉ nữ (data/items.json). Không có giá bán lại: game gốc không có NPC mua lại đồ.', '']
     gear_done = set()
-    for title, (slot, main) in GEAR.items():
+    for title in GEAR:
         for cells in t[title]:
             name, iid, level, stat = cells[0], int(cells[1]), int(cells[2]), cells[3]
             if iid in known or iid in gear_done:
                 continue
             gear_done.add(iid)
             it = items[iid]
+            slot, main = SLOTS[it['type']]
             assert it['name'] == name and it['level'] == level, (iid, name, level, it)
             m = re.match(r'^(.+) (\d+)–(\d+)$', stat)
             assert STAT_NAMES[m.group(1)] == main, (iid, stat)
@@ -150,12 +154,15 @@ def main():
         rows = []
         if col:
             cur = 0 if col == 'xu' else 1
+            beta = title.endswith('open beta')
             for cells in t[title]:
                 iid = int(cells[1])
                 slot, price = (cells[4], cells[5]) if col == 'xu' else (cells[6], cells[7])
+                if slot == '—':
+                    continue  # Luyện Ngục Tầng 1: chỉ bản [Xu]
                 price = num(price)
-                if cur == 1 and items[iid]['level'] == 51:
-                    price = BETA_GEAR51_KHOA[GEAR[title][0]]
+                if cur == 1 and items[iid]['level'] == 51 and not beta:
+                    price = BETA_GEAR51_KHOA[SLOTS[items[iid]['type']][0]]
                 rows.append((int(slot), iid, price, cur))
         elif code == 8:
             luong = []

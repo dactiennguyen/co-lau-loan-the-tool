@@ -66,9 +66,42 @@ fn the_real_shops_follow_the_original_menus() {
     };
     let total = rows(103) + rows(106);
     assert_eq!(
-        total, 188,
-        "188 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 8 món server chưa dùng được, thêm Túi vải cấp 3"
+        total, 257,
+        "257 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 8 món server chưa dùng được, thêm Túi vải cấp 3; \
+         Giáp và Trang sức theo open beta (Giày, Dây chuyền, Luyện Ngục Tầng 1)"
     );
+    // Open beta (đo 03/12): Giày trong Giáp theo giới, Dây chuyền trong Trang sức (tên cũ "Nhẫn").
+    let shop = |id| {
+        of_npc(&cat, 103)
+            .iter()
+            .find(|s| s.id == id)
+            .cloned()
+            .unwrap()
+    };
+    assert_eq!(
+        [3, 4, 5, 11, 12, 13].map(|id| (shop(id).name, shop(id).rows.len())),
+        [
+            ("Giáp Nam [Xu]".to_string(), 22),
+            ("Giáp Nữ [Xu]".to_string(), 22),
+            ("Trang sức [Xu]".to_string(), 25),
+            ("Giáp Nam [Xu khóa]".to_string(), 22),
+            ("Giáp Nữ [Xu khóa]".to_string(), 22),
+            ("Trang sức [Xu khóa]".to_string(), 24),
+        ]
+    );
+    let slot_of = |item| cat.item(item).unwrap().equip.as_ref().unwrap().slot;
+    let (men, women) = (shop(3), shop(4));
+    assert_eq!(
+        (men.rows[1].item, men.rows[1].price, women.rows[1].item),
+        (670, 240, 672),
+        "Giày ngay sau Áo cùng bậc, cùng giá"
+    );
+    assert_eq!(slot_of(670), crate::data::EquipSlot::Shoes);
+    let jewel = shop(5);
+    assert_eq!((jewel.rows[1].item, jewel.rows[1].price), (700, 270));
+    assert_eq!(slot_of(700), crate::data::EquipSlot::Necklace);
+    let last = jewel.rows.last().unwrap();
+    assert_eq!((last.slot, last.item, last.price), (564, 375, 5000));
     let drugs = &of_npc(&cat, 106)[2];
     assert_eq!(
         drugs.rows[..1],
@@ -135,6 +168,37 @@ fn only_rolled_gear_rows_need_a_roll() {
 }
 
 #[test]
+fn shoes_necklaces_and_the_luyen_nguc_ring_are_bought_like_other_gear() {
+    // Open beta (đo 03/12): Giày ở Giáp Nam [Xu] ô 496, Dây chuyền ở Trang sức [Xu khóa] ô 538, Luyện Ngục Tầng 1 ô 564.
+    let cat = cat();
+    let mut p = player();
+    p.character.xu = 10_000;
+    let mut out = Outcome::default();
+    buy(&cat, &mut p, req(103, 3, 496, 1), 7, &mut out).unwrap();
+    buy(&cat, &mut p, req(103, 13, 538, 1), 7, &mut out).unwrap();
+    buy(&cat, &mut p, req(103, 5, 564, 1), 7, &mut out).unwrap();
+    assert_eq!(
+        out.notices,
+        [
+            "Bạn vừa mua thành công! 1 Giày Hào Kiệt",
+            "Bạn vừa mua thành công! 1 Dây Chuyền Trơn",
+            "Bạn vừa mua thành công! 1 Luyện Ngục Tầng 1",
+        ]
+    );
+    assert_eq!(
+        (p.character.xu, p.character.xu_khoa),
+        (10_000 - 240 - 5_000, 1_000 - 300)
+    );
+    assert_eq!(
+        p.bag
+            .iter()
+            .map(|b| (b.item_id, b.locked))
+            .collect::<Vec<_>>(),
+        [(670, false), (700, true), (375, false)]
+    );
+}
+
+#[test]
 fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     let cat = cat();
     let mut p = player();
@@ -142,7 +206,7 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     buy(&cat, &mut p, req(103, 5, 391, 1), 7, &mut out).unwrap();
     buy(&cat, &mut p, req(103, 13, 397, 1), 7, &mut out).unwrap();
     assert_eq!(out.notices, ["Bạn vừa mua thành công! 1 Nhẫn Trơn"; 2]);
-    assert_eq!((p.character.xu, p.character.xu_khoa), (700, 700));
+    assert_eq!((p.character.xu, p.character.xu_khoa), (730, 700));
     assert_eq!(
         p.bag
             .iter()

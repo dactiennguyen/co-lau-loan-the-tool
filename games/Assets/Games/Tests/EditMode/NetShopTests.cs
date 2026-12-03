@@ -27,6 +27,8 @@ namespace Games.Tests
             Assert.AreEqual(8, ShopRules.ShopId("Cửa hàng [Lượng]"));
             Assert.AreEqual(2, ShopRules.ShopId("Nón Nữ\r\n[Xu]"));
             Assert.AreEqual(13, ShopRules.ShopId("Nhẫn\n[Xu khóa]"));
+            Assert.AreEqual(5, ShopRules.ShopId("Trang sức\n[Xu]"), "open beta: Nhẫn đổi tên Trang sức");
+            Assert.AreEqual(13, ShopRules.ShopId("Trang sức\n[Xu khóa]"));
             Assert.AreEqual(-1, ShopRules.ShopId("Vũ khí"), "menu cha không phải cửa hàng");
             Assert.AreEqual(-1, ShopRules.ShopId("Nâng cấp [Thường]"));
             Assert.AreEqual(-1, ShopRules.ShopId(""));
@@ -47,6 +49,7 @@ namespace Games.Tests
             Assert.AreEqual("Vật Phẩm", ShopRules.Title(new ShopTab { Id = 6, Name = "Dược phẩm" }));
             Assert.AreEqual("Nón Nam", ShopRules.Title(new ShopTab { Id = 9, Name = "Nón Nam [Xu khóa]" }));
             Assert.AreEqual("Vũ Khí", ShopRules.Title(new ShopTab { Id = 7 }));
+            Assert.AreEqual("Trang sức", ShopRules.Title(new ShopTab { Id = 5, Name = "Trang sức [Xu]" }));
             Assert.AreEqual("Cửa hàng", ShopRules.Title(new ShopTab { Id = 65535, Name = "Cửa hàng" }));
             Assert.AreEqual(ShopSpec.DefaultTitle, ShopRules.Title(null));
         }

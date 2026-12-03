@@ -232,7 +232,7 @@ Giá theo bậc (Xu / Xu khóa) [Đo]:
 | field3 | u8 | 0 | 0 | |
 | field4 | u8 | 0 | 1 | 1 ở mọi trang bị, như `field4` của bản ghi vật phẩm |
 | Số dòng chỉ số k | i32 | 0 | 1 | Bản ghi vật phẩm trong túi dùng `u8` ở chỗ này; cửa hàng dùng `i32` |
-| k × {mã chỉ số; nhỏ nhất; lớn nhất; 4 byte} | i32; i32; i32; u8×4 | | 5, 5, 9, `01 01 01 01` | Mã chỉ số tra ở `stats` của [items.json](../../../data/items.json): 5 sức tấn công, 6 phòng thủ. 4 byte cuối là `01 01 01 01` ở mọi dòng, trừ vũ khí bậc 51 có `01 01 02 01` [Chưa rõ] |
+| k × {mã chỉ số; nhỏ nhất; lớn nhất; đuôi} | i32; i32; i32; u8, rồi 1 hoặc 3 byte | | 5, 5, 9, `01 01 01 01` | Mã chỉ số tra ở `stats` của [items.json](../../../data/items.json): 5 sức tấn công, 6 phòng thủ, 9 sinh lực. Đuôi là `01 01 01 01` ở mọi dòng, `01 01 02 01` ở vũ khí bậc 51, `00 01` ở Luyện Ngục Tầng 1 (sinh lực 50–50, 03/12): byte đầu 0 thì còn 1 byte, 1 thì còn 3 byte. [Đo độ dài; nghĩa chưa rõ] |
 
 Món mua về: Nhẫn Trơn của J1 có sức tấn công 5 (trong khoảng 5–9) và thêm **chí mạng 1%**. Chỉ số phụ đó không có trong bản ghi cửa hàng, nên có lẽ server rút ngẫu nhiên lúc bán. [Đo 1 món; Suy luận]
 
@@ -241,6 +241,101 @@ Hàm `shopList` của bot TS (`src/protocol/world.ts`) và `shop_list` của app
 **Khi khai `0.0.7`** (bot TS, 20/11, Vũ khí [Xu], 26 dòng): mỗi dòng thêm **2 byte** (`i16`) ngay sau `field4`, trước số dòng chỉ số, đúng chỗ bản ghi vật phẩm của túi thêm `field5`. Mọi dòng của cửa hàng này có giá trị **1** (trong túi là 0) [Chưa rõ nghĩa]. Các trường khác không đổi, ví dụ dòng đầu: ô 263, Đao Đại Hiệp (246), 310 Xu, sức tấn công 7–11. Bot và app đọc được cả hai bố cục. [Đo]
 
 <a id="mua"></a>
+
+## Open beta: Giày và Dây chuyền (03/12)
+
+[Đo] Bot TS, nick tiheo2 (akaito cấp 105, M1), 03/12: mở 6 cửa hàng của Bà Tư Hạnh, chỉ đọc `s2c/1190`, không mua. Không có cửa hàng riêng: **Giày nằm trong Giáp Nam/Nữ** (22 dòng, trước 11), **Dây chuyền nằm trong Nhẫn**, menu đổi tên thành **"Trang sức"** (dòng 2; cửa hàng con "Trang sức\n[Xu]", "Trang sức\n[Xu khóa]", tiêu đề "Trang sức"). Mã cửa hàng (byte đầu) vẫn 3/11, 4/12, 5/13. Nón Nam/Nữ không đổi (12/11 dòng, log app 20–23/11).
+
+- Mỗi Giày đứng ngay sau Áo cùng bậc, mỗi Dây chuyền ngay sau Nhẫn cùng bậc; cùng giá với món đứng trước nó.
+- Giá Giáp [Xu] 240 / 1.680 / 18.800, [Xu khóa] 260 / 1.850 / 20.700; Trang sức [Xu] 270 / 1.910 / 21.400, [Xu khóa] 300 / 2.100 / 23.500 (bậc 1 / 21 / 51). Giày phòng thủ 3–5 / 7–11 / 11–19; Dây chuyền sức tấn công 5–9 / 8–14 / 11–19, như Nhẫn cùng bậc.
+- Trang sức [Xu] có thêm dòng 25: ô 564, **Luyện Ngục Tầng 1** (375, nhẫn cấp 21), 5.000 Xu, sinh lực 50–50; bản [Xu khóa] không có.
+- Giày theo giới như Áo: Giáp Nam bán Giày nam (670, 671, 674, …), Giáp Nữ bán Giày nữ (672, 673, 675, …), ô khác nhau.
+
+Byte thô: `captures/shops-ob-2026-12-03/` (`*.jsonl` trace đủ byte, `lines.tsv`; gitignored). Ba bảng dưới (sinh từ `lines.tsv`) là nguồn của `game-server/tools/shops-from-docs.py` cho 6 cửa hàng này: server bản làm lại bán đúng các dòng, ô, giá này.
+
+**Giáp Nam, open beta** (cửa hàng 3 và 11, 22 món)
+
+| Món | Mã | Cấp mặc | Chỉ số chính | Ô [Xu] | Giá Xu | Ô [Xu khóa] | Giá Xu khóa |
+|---|---:|---:|---|---:|---:|---:|---:|
+| Áo Hào Kiệt | 147 | 1 | phòng thủ 5–9 | 135 | 240 | 199 | 260 |
+| Giày Hào Kiệt | 670 | 1 | phòng thủ 3–5 | 496 | 240 | 514 | 260 |
+| Áo Chiến | 150 | 1 | phòng thủ 5–9 | 136 | 240 | 200 | 260 |
+| Giày Chiến | 671 | 1 | phòng thủ 3–5 | 497 | 240 | 515 | 260 |
+| Áo Âu Lạc | 502 | 1 | phòng thủ 5–9 | 137 | 240 | 201 | 260 |
+| Giày Âu Lạc | 674 | 1 | phòng thủ 3–5 | 498 | 240 | 516 | 260 |
+| Giáp Tiên Phong | 149 | 21 | phòng thủ 8–14 | 155 | 1.680 | 219 | 1.850 |
+| Giày Tiên Phong | 676 | 21 | phòng thủ 7–11 | 502 | 1.680 | 520 | 1.850 |
+| Áo Thuật Sĩ | 519 | 21 | phòng thủ 8–14 | 158 | 1.680 | 222 | 1.850 |
+| Giày Thuật Sĩ | 678 | 21 | phòng thủ 7–11 | 503 | 1.680 | 521 | 1.850 |
+| Áo Da Thú | 536 | 21 | phòng thủ 8–14 | 159 | 1.680 | 223 | 1.850 |
+| Giày Da Thú | 680 | 21 | phòng thủ 7–11 | 504 | 1.680 | 522 | 1.850 |
+| Giáp Đại Tướng | 179 | 51 | phòng thủ 12–20 | 186 | 18.800 | 250 | 20.700 |
+| Giày Đại Tướng | 684 | 51 | phòng thủ 11–19 | 508 | 18.800 | 526 | 20.700 |
+| Áo Ma Cà Rồng | 187 | 51 | phòng thủ 12–20 | 187 | 18.800 | 251 | 20.700 |
+| Giày Ma Cà Rồng | 685 | 51 | phòng thủ 11–19 | 509 | 18.800 | 527 | 20.700 |
+| Áo Quỷ | 188 | 51 | phòng thủ 12–20 | 188 | 18.800 | 252 | 20.700 |
+| Giày Quỷ | 686 | 51 | phòng thủ 11–19 | 510 | 18.800 | 528 | 20.700 |
+| Áo Long Quân | 175 | 51 | phòng thủ 12–20 | 458 | 18.800 | 459 | 20.700 |
+| Giày Long Quân | 682 | 51 | phòng thủ 11–19 | 544 | 18.800 | 545 | 20.700 |
+| Áo Anh Hùng | 178 | 51 | phòng thủ 12–20 | 460 | 18.800 | 461 | 20.700 |
+| Giày Anh Hùng | 683 | 51 | phòng thủ 11–19 | 546 | 18.800 | 547 | 20.700 |
+
+**Giáp Nữ, open beta** (cửa hàng 4 và 12, 22 món)
+
+| Món | Mã | Cấp mặc | Chỉ số chính | Ô [Xu] | Giá Xu | Ô [Xu khóa] | Giá Xu khóa |
+|---|---:|---:|---|---:|---:|---:|---:|
+| Áo Lụa | 198 | 1 | phòng thủ 5–9 | 140 | 240 | 204 | 260 |
+| Giày Lụa | 672 | 1 | phòng thủ 3–5 | 499 | 240 | 517 | 260 |
+| Áo Hào Kiệt | 217 | 1 | phòng thủ 5–9 | 141 | 240 | 205 | 260 |
+| Giày Hào Kiệt | 673 | 1 | phòng thủ 3–5 | 500 | 240 | 518 | 260 |
+| Áo Âu Lạc | 509 | 1 | phòng thủ 5–9 | 142 | 240 | 206 | 260 |
+| Giày Âu Lạc | 675 | 1 | phòng thủ 3–5 | 501 | 240 | 519 | 260 |
+| Giáp Tiên Phong | 200 | 21 | phòng thủ 8–14 | 160 | 1.680 | 224 | 1.850 |
+| Giày Tiên Phong | 677 | 21 | phòng thủ 7–11 | 505 | 1.680 | 523 | 1.850 |
+| Áo Thiếu Nữ | 526 | 21 | phòng thủ 8–14 | 163 | 1.680 | 227 | 1.850 |
+| Giày Thiếu Nữ | 679 | 21 | phòng thủ 7–11 | 506 | 1.680 | 524 | 1.850 |
+| Áo Chiến | 541 | 21 | phòng thủ 8–14 | 164 | 1.680 | 228 | 1.850 |
+| Giày Chiến | 681 | 21 | phòng thủ 7–11 | 507 | 1.680 | 525 | 1.850 |
+| Giáp Đại Tướng | 227 | 51 | phòng thủ 12–20 | 192 | 18.800 | 256 | 20.700 |
+| Giày Đại Tướng | 688 | 51 | phòng thủ 11–19 | 511 | 18.800 | 529 | 20.700 |
+| Áo Phù Thủy | 238 | 51 | phòng thủ 12–20 | 194 | 18.800 | 258 | 20.700 |
+| Giày Phù Thủy | 690 | 51 | phòng thủ 11–19 | 512 | 18.800 | 530 | 20.700 |
+| Áo Ma Cà Rồng | 239 | 51 | phòng thủ 12–20 | 195 | 18.800 | 259 | 20.700 |
+| Giày Ma Cà Rồng | 691 | 51 | phòng thủ 11–19 | 513 | 18.800 | 531 | 20.700 |
+| Áo Âu Cơ | 226 | 51 | phòng thủ 12–20 | 462 | 18.800 | 463 | 20.700 |
+| Giày Âu Cơ | 687 | 51 | phòng thủ 11–19 | 548 | 18.800 | 549 | 20.700 |
+| Giáp Anh Hùng | 229 | 51 | phòng thủ 12–20 | 464 | 18.800 | 465 | 20.700 |
+| Giày Anh Hùng | 689 | 51 | phòng thủ 11–19 | 550 | 18.800 | 551 | 20.700 |
+
+**Trang sức, open beta** (cửa hàng 5 và 13, 25 món)
+
+| Món | Mã | Cấp mặc | Chỉ số chính | Ô [Xu] | Giá Xu | Ô [Xu khóa] | Giá Xu khóa |
+|---|---:|---:|---|---:|---:|---:|---:|
+| Nhẫn Trơn | 306 | 1 | sức tấn công 5–9 | 391 | 270 | 397 | 300 |
+| Dây Chuyền Trơn | 700 | 1 | sức tấn công 5–9 | 532 | 270 | 538 | 300 |
+| Nhẫn Hào Kiệt | 312 | 1 | sức tấn công 5–9 | 392 | 270 | 398 | 300 |
+| Dây Chuyền Hào Kiệt | 701 | 1 | sức tấn công 5–9 | 533 | 270 | 539 | 300 |
+| Nhẫn Âu Lạc | 318 | 1 | sức tấn công 5–9 | 393 | 270 | 399 | 300 |
+| Dây Chuyền Âu Lạc | 702 | 1 | sức tấn công 5–9 | 534 | 270 | 540 | 300 |
+| Nhẫn Thái Cực | 333 | 21 | sức tấn công 8–14 | 394 | 1.910 | 400 | 2.100 |
+| Dây Chuyền Thái Cực | 704 | 21 | sức tấn công 8–14 | 535 | 1.910 | 541 | 2.100 |
+| Nhẫn Tiên Phong | 342 | 21 | sức tấn công 8–14 | 395 | 1.910 | 401 | 2.100 |
+| Dây Chuyền Tiên Phong | 705 | 21 | sức tấn công 8–14 | 536 | 1.910 | 542 | 2.100 |
+| Nhẫn Đại Hiệp | 315 | 21 | sức tấn công 8–14 | 472 | 1.910 | 473 | 2.100 |
+| Dây Chuyền Đại Hiệp | 703 | 21 | sức tấn công 8–14 | 552 | 1.910 | 553 | 2.100 |
+| Nhẫn Đại Tướng | 354 | 51 | sức tấn công 11–19 | 396 | 21.400 | 402 | 23.500 |
+| Dây Chuyền Đại Tướng | 706 | 51 | sức tấn công 11–19 | 537 | 21.400 | 543 | 23.500 |
+| Nhẫn Long Cơ | 363 | 51 | sức tấn công 11–19 | 474 | 21.400 | 475 | 23.500 |
+| Dây Chuyền Long Cơ | 708 | 51 | sức tấn công 11–19 | 554 | 21.400 | 555 | 23.500 |
+| Nhẫn Quỷ | 366 | 51 | sức tấn công 11–19 | 476 | 21.400 | 477 | 23.500 |
+| Dây Chuyền Quỷ | 709 | 51 | sức tấn công 11–19 | 556 | 21.400 | 557 | 23.500 |
+| Nhẫn Ma Cà Rồng | 369 | 51 | sức tấn công 11–19 | 478 | 21.400 | 479 | 23.500 |
+| Dây Chuyền Ma Cà Rồng | 710 | 51 | sức tấn công 11–19 | 558 | 21.400 | 559 | 23.500 |
+| Anh Hùng Nhẫn | 357 | 51 | sức tấn công 11–19 | 489 | 21.400 | 490 | 23.500 |
+| Dây Chuyền Anh Hùng | 707 | 51 | sức tấn công 11–19 | 560 | 21.400 | 561 | 23.500 |
+| Nhẫn Chữ Thập | 372 | 51 | sức tấn công 11–19 | 491 | 21.400 | 492 | 23.500 |
+| Dây Chuyền Chữ Thập | 711 | 51 | sức tấn công 11–19 | 562 | 21.400 | 563 | 23.500 |
+| Luyện Ngục Tầng 1 | 375 | 21 | sinh lực 50–50 | 564 | 5.000 | — | — |
 
 ## Mua
 

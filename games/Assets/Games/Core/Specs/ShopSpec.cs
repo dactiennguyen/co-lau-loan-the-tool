@@ -32,12 +32,12 @@ namespace Games.Core.Specs
 
         /// <summary>
         /// Tên bảng của game gốc theo mã cửa hàng 0–13 (tên trong <c>s2c/1190</c>, J1; docs/app/events/15-shops.md): bảng tên
-        /// của cửa sổ là tên này, không phải dòng menu.
+        /// của cửa sổ là tên này, không phải dòng menu. Mã 5, 13: "Nhẫn" ở bản alpha, "Trang sức" từ open beta (đo 03/12).
         /// </summary>
         public static readonly string[] Titles =
         {
-            "Vũ Khí", "Nón Nam", "Nón Nữ", "Giáp Nam", "Giáp Nữ", "Nhẫn", "Vật Phẩm", "Vũ Khí", "Vật Phẩm",
-            "Nón Nam", "Nón Nữ", "Giáp Nam", "Giáp Nữ", "Nhẫn",
+            "Vũ Khí", "Nón Nam", "Nón Nữ", "Giáp Nam", "Giáp Nữ", "Trang sức", "Vật Phẩm", "Vũ Khí", "Vật Phẩm",
+            "Nón Nam", "Nón Nữ", "Giáp Nam", "Giáp Nữ", "Trang sức",
         };
     }
 }

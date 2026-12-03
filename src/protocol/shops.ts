@@ -15,7 +15,7 @@ export interface Shop {
 export const LAI_BUON = 106, BA_TU_HANH = 103;
 
 const weapons: MenuLine = [0, /^Vũ khí$/];
-const hats: MenuLine = [0, /^Nón$/], armour: MenuLine = [1, /^Giáp$/], rings: MenuLine = [2, /^Nhẫn$/];
+const hats: MenuLine = [0, /^Nón$/], armour: MenuLine = [1, /^Giáp$/], rings: MenuLine = [2, /^(?:Nhẫn|Trang sức)$/]; // "Trang sức" since open beta (Nhẫn + Dây chuyền, 03/12)
 const line = (option: number, name: string, money: 'Xu' | 'Xu khóa'): MenuLine => [option, new RegExp(`^${name}\\n\\[${money}\\]$`)];
 
 export const SHOPS = {
@@ -31,8 +31,8 @@ export const SHOPS = {
   'giap-nu-xu': { code: 4, npcId: BA_TU_HANH, path: [armour, line(1, 'Giáp Nữ', 'Xu')], currencies: [0] },
   'giap-nam-khoa': { code: 11, npcId: BA_TU_HANH, path: [armour, line(2, 'Giáp Nam', 'Xu khóa')], currencies: [1] },
   'giap-nu-khoa': { code: 12, npcId: BA_TU_HANH, path: [armour, line(3, 'Giáp Nữ', 'Xu khóa')], currencies: [1] },
-  'nhan-xu': { code: 5, npcId: BA_TU_HANH, path: [rings, line(0, 'Nhẫn', 'Xu')], currencies: [0] },
-  'nhan-khoa': { code: 13, npcId: BA_TU_HANH, path: [rings, line(1, 'Nhẫn', 'Xu khóa')], currencies: [1] },
+  'nhan-xu': { code: 5, npcId: BA_TU_HANH, path: [rings, line(0, '(?:Nhẫn|Trang sức)', 'Xu')], currencies: [0] },
+  'nhan-khoa': { code: 13, npcId: BA_TU_HANH, path: [rings, line(1, '(?:Nhẫn|Trang sức)', 'Xu khóa')], currencies: [1] },
 } as const satisfies Record<string, Shop>;
 export type ShopKey = keyof typeof SHOPS;
 export const MONEY_NAMES = ['Xu', 'Xu khóa', 'Lượng'] as const;

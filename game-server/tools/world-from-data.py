@@ -257,7 +257,7 @@ NPC_DIALOGS = {
     103: ('Nếu con cần mua trang phục hãy tới tìm ta.',
           [('Nón', None, ['Nón Nam\n[Xu]', 'Nón Nữ\n[Xu]', 'Nón Nam\n[Xu khóa]', 'Nón Nữ\n[Xu khóa]']),
            ('Giáp', None, ['Giáp Nam\n[Xu]', 'Giáp Nữ\n[Xu]', 'Giáp Nam\n[Xu khóa]', 'Giáp Nữ\n[Xu khóa]']),
-           ('Nhẫn', None, ['Nhẫn\n[Xu]', 'Nhẫn\n[Xu khóa]'])]),
+           ('Trang sức', None, ['Trang sức\n[Xu]', 'Trang sức\n[Xu khóa]'])]),
     106: ('Ở chỗ ta có rất nhiều món đồ tốt.',
           [('Vũ khí', None, ['Vũ khí\n[Xu]', 'Vũ khí\n[Xu khóa]']), 'Dược phẩm', 'Cửa hàng [Lượng]']),
     161: ('Cậu muốn ta giúp việc gì.',
