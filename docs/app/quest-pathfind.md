@@ -199,6 +199,8 @@ Còn mở: thứ tự vẽ so với bóng chat, số nổi (game vẽ mũi tên 
 
 ## Còn mở
 
+Phần cần máy thật đã chép sang [measure-todo](measure-todo.md): NV14, NV15, NV16 (tìm đường), GD19 (mũi tên).
+
 1. **Thuật toán chọn đường của game gốc** (`sql` A* 6000 nút / 10 (`sql.b`, `sql.c`), `sqy`, `sqv` mô phỏng thân, `sqt` thao tác):
    chưa đọc. Đường remake chọn có thể khác đường game gốc chọn (đích, điều kiện tới nơi, lời nhắn thì theo binary).
 2. **Đi qua cổng sang bản đồ khác**: cần gói s2c/1274 (đồ thị `sqf`: 5 mảng int) và `sqpo.h` (danh sách bản đồ của đích) cùng

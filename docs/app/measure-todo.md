@@ -49,11 +49,11 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | [Trang bị và Thợ Rèn](#trang-bị-và-thợ-rèn) | 7 | 7 | 0 | 14 |
 | [Thú cưng, Cánh, Hào quang, Ẩn Nón](#thú-cưng-cánh-hào-quang-ẩn-nón) | 6 | 3 | 1 | 10 |
 | [Rơi đồ, quái, boss](#rơi-đồ-quái-boss) | 9 | 6 | 0 | 15 |
-| [NPC, nhiệm vụ, cửa hàng, dùng vật phẩm](#npc-nhiệm-vụ-cửa-hàng-dùng-vật-phẩm) | 5 | 8 | 0 | 13 |
-| [Giao diện HUD và cửa sổ](#giao-diện-hud-và-cửa-sổ) | 0 | 3 | 15 | 18 |
+| [NPC, nhiệm vụ, cửa hàng, dùng vật phẩm](#npc-nhiệm-vụ-cửa-hàng-dùng-vật-phẩm) | 5 | 10 | 1 | 16 |
+| [Giao diện HUD và cửa sổ](#giao-diện-hud-và-cửa-sổ) | 0 | 3 | 17 | 20 |
 | [Người chơi khác, online, chat](#người-chơi-khác-online-chat) | 0 | 5 | 2 | 7 |
 | [Luật chỉ ở server](#luật-chỉ-ở-server) | 0 | 11 | 3 | 14 |
-| **Tổng** | **37** | **62** | **47** | **146** |
+| **Tổng** | **37** | **64** | **50** | **151** |
 
 ### Mười việc nên làm trước
 
@@ -214,6 +214,9 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | NV11 | Túi vải: dùng một cấp hai lần hay vượt cấp, câu báo; túi gốc 42 hay 48 ô, cấp 3–5 lấy ở đâu | Trung | Project đặt | Bot TS dùng Túi vải ở nick mới | `items` túi vải | [items](../../game-server/docs/rules/items.md#túi-vải) |
 | NV12 | Kết quả "Sử dụng" món loại 10, 21, 22, 24; Thẻ tuần, Thẻ tháng; Bùa Tự Động | Trung | Chưa đo | Bot TS gửi `c2s/84` với từng loại có trong túi | server dùng vật phẩm | [inventory](inventory.md#còn-mở), [item-catalog](../../game-server/docs/rules/item-catalog.md#câu-hỏi-còn-mở) |
 | NV13 | Danh hiệu có cộng chỉ số không, cách lấy 427–430; Lệnh bài Lôi Đài từ đâu | Trung | Chưa thấy | Điện thoại: mặc danh hiệu, chụp Bản thân trước/sau | `items` danh hiệu | [item-catalog](../../game-server/docs/rules/item-catalog.md#câu-hỏi-còn-mở) |
+| NV14 | "Ấn để tìm đường" trên máy chủ thật: bấm bảng nhiệm vụ thì nhân vật tự đi hay báo "Chức năng đang được cập nhật." (cờ `Z` của `sqpv.a(…, Z)`, cờ máy chủ `com.mh.s.sqn.f()`); toast lúc nào | Trung | Ảnh mới thấy chữ "Ấn để tìm đường", chưa ai bấm; nguồn hai cờ chưa đọc. Remake luôn cho tìm đường | Điện thoại: bấm bảng nhiệm vụ ở bước "nói chuyện với NPC" cùng bản đồ, quay video; Frida đọc `sqn.f()`, `sqf.b()` | `QuestPathDriver.cs`, `Core/World/QuestPath.cs` | [quest-pathfind](quest-pathfind.md#còn-mở) 3, 7 |
+| NV15 | Tìm đường qua cổng: gói `s2c/1274` (đồ thị `sqf`, 5 mảng int) và một `s2c/39` có phần thêm (`Z` bật, `sqpo.h` danh sách bản đồ) | Trung | Chưa bắt được `s2c/1274` lần nào; remake chỉ đi trong một bản đồ, bước ở bản đồ khác báo "Không tìm được đường tới đích" | Bắt gói lúc vào game và lúc nhận một bước nhiệm vụ ở bản đồ khác | server gói mới, `QuestPath` đi qua cổng | [quest-pathfind](quest-pathfind.md#còn-mở) 2 |
+| NV16 | Đường game gốc tự đi tới NPC (chạy, nhảy, leo thang ở đâu), có bỏ đường khi vào trận, cờ `sqcf.h` lúc tự đi | Thấp | Thuật toán `sql`/`sqy` chưa đọc, remake tự thử thao tác nên đường có thể khác; đích và điều kiện tới nơi đã theo binary | Video 2–3 lần tự tìm đường ở M1 (nhân vật ở xa NPC, có bục và thang), cùng chỗ xuất phát chạy lại trên remake để so | `Core/World/PathPlanner.cs` | [quest-pathfind](quest-pathfind.md#còn-mở) 1, 5, 6 |
 
 ## Giao diện HUD và cửa sổ
 
@@ -237,6 +240,8 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | GD16 | Thư trên 6 quà, thư đã nhận; chữ chờ khi Sửa chữa; thứ tự nút Vứt bỏ; tab Bán Chợ trời, hộp Rao bán | Thấp | Chưa chụp | Ảnh từng cửa sổ | Hòm thư, Bản thân, Chợ trời | [06](checklist/06-gear-visuals.md#cần-quay-videođiện-thoại) |
 | GD17 | Toast / chữ nổi sau khi mặc đồ (`s2c/1186`, `s2c/10` kiểu 4) | Thấp | Bộ xử lý chưa đọc | Video mặc một món | `HudWindows` | [inventory](inventory.md#so-sánh-với-đồ-đang-mặc-không-có) |
 | GD18 | Bóng chat trên bản đồ (mình, người khác) và trong trận: ảnh, chỗ, thời gian, dọc chữ ([verify2](checklist/verify2-07-08-09.md#còn-mở-chỉ-một-bên) B11) | Thấp | Công thức ✅ chỉ một bên | Video gõ chat | Bóng chat | [08](checklist/08-end-drops-npc-pet.md#cần-quay-video--điện-thoại) |
+| GD19 | Mũi tên nhiệm vụ (`com.mh.sqmk`, `pointer_arrow`): NPC ngoài màn (elip quanh nhân vật, góc), trong màn (trên đầu NPC chỉ xuống), lúc NPC đang được chọn; thứ tự vẽ so với bóng chat, số nổi, biển `sqfu` | Thấp | Làm theo binary tĩnh, chưa có ảnh máy; `sqfr.a`, `sqkv.d()`, `sqno.c/d` chưa đọc lúc chạy | Video đi từ xa về phía NPC nhiệm vụ rồi chạm NPC; Frida đọc ba giá trị trên | `Core/World/QuestArrow.cs`, `MapView.QuestArrow.cs` | [quest-pathfind](quest-pathfind.md#mũi-tên-nhiệm-vụ-commhsqmk) |
+| GD20 | Đăng xuất rồi vào lại (chưa thoát app): hộp chào và các giới thiệu tân thủ có hiện lại, bàn tay chỉ Cẩm nang có hiện lại khi đã mở Cẩm nang trước đó | Thấp | Binary: đăng xuất gọi `com.f.sqa.v()` → `sqa.reset()` (xoá `u, v, w, x`), remake làm theo; chưa thấy trên máy | Điện thoại: nhân vật mới, mở Cẩm nang, đăng xuất, vào lại, chụp ảnh | `NewbieGuide`, `GuideWindow` | [newbie-guide](newbie-guide.md) |
 | UA1 | Đặc quyền: byte cuối `s2c/1209` trên máy chủ thật (nút HUD mở Đặc quyền hay Bảo Điển), nội dung thật của `RECHARGE_MONTHLY` (tên, hạn, mốc, quà, trạng thái) | Trung | Cờ `aa.sqa` và dữ liệu chỉ đến từ server; remake chưa có gói `c2s/1236`/`1239` với khoá này | Bot TS gửi `c2s/1236` và `c2s/1239` khoá `RECHARGE_MONTHLY`, ghi `s2c/1209` lúc vào game | `HudState.Privilege`, `PrivilegeWindow` | [hud-windows](hud-windows.md#đặc-quyền-comgesqfn) |
 | UA2 | Đặc quyền: nhãn kết quả dưới cùng (`sqs.a(String, Z)`), dáng nút "Nhận tất cả" khi tắt, nền chọn `sqbv.a`, dọc chữ trên thanh tiến độ | Thấp | Chưa có ảnh máy của cửa sổ này | Ảnh điện thoại khi có mốc chờ nhận và sau khi nhận, hoặc Frida đọc vị trí nhãn | `PrivilegeWindow`, `HudPrivilegeSpec` | [hud-windows](hud-windows.md#đặc-quyền-comgesqfn) |
 
@@ -296,8 +301,9 @@ mở" và các dòng "chỉ một bên" của lượt xác minh), không phải 
 | [verify-01-02-03-05](checklist/verify-01-02-03-05.md) | 6 | "chỉ một bên": bước hình quái, hình thang người khác, bộ đệm nhảy, nhịp thanh trễ HP, cây kỹ năng của ai (A1), hộp khi hết trận (C14) (khu 03 đóng 03/12) |
 | [verify-07-08-09](checklist/verify-07-08-09.md#rea-tĩnh-0312) | 0 | (03/12: 27 dòng đóng theo vòng 2–4 và REA tĩnh; dọc chữ bóng chat B11 sang GD18; nhặt, nâng cấp thuộc lớp mạng) |
 | [verify2/3/4](checklist/verify2-01-02-03-05.md#còn-mở) | 4 | chỗ dọc tên map (02-49), `sqaf.c` chạm bản đồ (02-72b), `PetSmoothing` (01-104) (phần 07/08/09: B23, B26 đóng 03/12, B11 sang GD18; 03-122, 03-98 đóng 03/12) |
+| [quest-pathfind](quest-pathfind.md#còn-mở) | 3 | thuật toán chọn đường `sql` (A* 6000 nút, `sql.b/c`), `sqy`, `sqv`, `sqt`; hộp đích quái/boss `sqa.a(sqkf, sqlp)` 0x48c0c (`a`, `c`, `d`) và đích loại 4 (bản đồ); nguồn cờ `Z` của `sqpv.a` và `sqn.f()` |
 | Luật server, `docs/app` | 2 | [`inventory.md`](inventory.md#còn-mở): lệnh nào trong `sqlf.a37` dẫn tới `sqlf.w()` (màn `com.mh.sqhe` "Mua Ô Trống"), lớp vẽ dòng tiền tab Trang bị (`com.mh.q.sqh` `m-gold`/`m-xu`). Ẩn Nón `z()`, `sqci` hàng hai, đầu khối ngoại hình chốt 03/12 |
-| **Tổng** | **56** | |
+| **Tổng** | **59** | |
 
 ## Đã loại khỏi danh sách
 
