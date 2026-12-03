@@ -669,6 +669,39 @@ Unity (bước 4, 01/12): `Core/World/MapSpawn.cs` (`Client` = ⌈1,5n⌉, `Feet
 `MapView` không còn vòng đặt sẵn (`MapViewSpec.SettleSteps` đã bỏ). Hằng ở `Core/Specs/SpawnSpec.cs`. Constructor cũ
 `new PlatformBody(lưới, x, y)` (dò đất ±20, không có thì rơi ngay) vẫn giữ cho các test cũ, không dùng cho bản đồ nữa.
 
+### Đăng nhập: y = 5
+
+Câu hỏi 03/12: "game gốc có cho nhân vật lên cao rồi rơi xuống lúc đăng nhập để không bị kẹt không?" [Đo code + gói]
+
+- **Client không làm.** Bản 1.2.0 (vc10, điện thoại đang chạy) giống 1.1.2 ở mọi chỗ trên:
+  - `sqis.J` 0xf36300 (= `sqir.J` 1.1.2) có cùng tập lời gọi JNI với `sqir.J` 0xee3c40 (`scripts/jni/jtrace.py` chạy trên cả
+    hai bản, chỉ khác tên rối): dựng nhân vật `sqlr.c()` (`sqlp.d()` cũ), `sqlr.a(sqcd)` 0x1275f2c đặt chỗ theo gói (`sqlp.a(sqcc)`
+    0x121f800 cũ), đọc `sqis.c` (đổi 4 thành 0) và `sqis.d`, `sqlr.d(II)` 0x12a1488, rồi camera `sqt.a(sqnq)`. Không có lời gọi
+    vật lý (`sqcg.a`), không dò sàn, không nâng y.
+  - Hàm vật lý mỗi tick `sqcg.a` 0x923f94 (330 124 byte) trùng từng lệnh với `sqcf.a` 0x8da148 của 1.1.2 khi che địa chỉ, ô GOT
+    và số kho chuỗi (1 dòng khác: trang `adrp`/`add` của một bảng). 49 hàm native của `sqlr` cùng cỡ với `sqlp`.
+  - Kho chuỗi 1.2.0 bắt đầu ở 0x3c5eab0 (1.1.2: 0x3a1b300); muốn chạy `jni/trace.sh` trên 1.2.0 thì sửa `BASE` trong
+    `strref.py`, `pool()` trong `jtrace.py` và chạy lại `strref.py index` với `SO=` bản 1.2.0 (trong bản sao, đừng ghi đè
+    `strref.json` của 1.1.2).
+- **Server gốc làm.** Mọi lần đăng nhập thật (`c2s/4` → `c2s/11` khu `ff`, số `-1`) bắt được từ 21/11 có `s2c/11` **y = 5**, x là
+  chỗ lưu: `bh2-2026-11-21` M24 (447, 5); `v111-2026-11-22` M12 (2784, 5), và M12 (2593, 5) ngay sau phiên trước thoát ở
+  (2593, 192) (`game-1.1.1-b` → `game-1.1.1-c`); `ml1-2026-11-23` M1 (593, 5) hai lần; `lg1-2026-11-25` M7 (100, 5) hai lần. Các
+  lần đăng nhập trước đó giữ y: 01/11 (`ct1` M1 (900, 544) ba lần, `g1` (370, 576), `n1`/`o1` (740, 512), `ch1` M4 (64, 384),
+  `q26` M8 (4704, 224)), 20/11 `vg1` M1 (90, 640). Sau trận, đổi khu: giữ chỗ (`bh2` (923, 320) sau `s2c/20`). Qua cổng, qua bản
+  đồ thế giới: chỗ cố định của cổng ((100, 32), (144, 192)…). Liệt kê bằng một bản quét `s2c/11` (`flag u8; mapId; tên; khu u8;
+  x i32; y i32`) qua `captures/**/*.jsonl`.
+- Vậy nhân vật **đứng ở mép trên** rồi rơi xuống mặt đứng đầu tiên của cột (bảng tick ở trên), dù chỗ lưu ở đâu, kể cả dưới nền.
+  Nhân vật có cánh thì lơ lửng ở mép trên (xem [cánh](#cánh-lúc-vào-bản-đồ)).
+- **Còn mở:** gói đầu tiên của nhân vật vừa tạo sau 21/11 (chưa bắt; cần Frida/bắt gói lúc tạo nhân vật trên điện thoại); game gốc
+  ở đáy bản đồ dưới nền làm gì (remake: `PlatformBody` ở trạng thái rơi, kẹp ở đáy, không nhảy được).
+- Remake: server `session::enter` gửi chân 37 (`movement::ENTER_FEET_Y`, = góc trên-trái y 5 qua `MapSpawn.FromServerFeet`),
+  nhân vật chưa rời chỗ xuất hiện thì giữ chỗ đó ([movement](../../../game-server/docs/rules/movement.md#đáy-bản-đồ-vào-bản-đồ)).
+  Ảnh kẹt 03/12 (M1, nhân vật cấp 2 lún trong đất, chân ở đáy 1104, thấp hơn mặt nền hàng 21 (1008) 96 đơn vị client): client
+  trước 636911c7 đọc chân (90, 672) của gói Map là góc trên-trái nên chân ở 1056 = đỉnh hàng 22 (không có đất), rơi xuống đáy và ở
+  trạng thái rơi mãi, không nhảy được; client gửi y 736, server lưu 735 và gửi lại chỗ đó ở mỗi lần đăng nhập, nên riêng bản client
+  đã sửa vẫn lún. Test: `SpawnFix07Tests.Old_client_read_server_feet_as_the_top_left_and_sank_under_the_floor`,
+  `A_spot_saved_at_the_bottom_still_sinks_with_the_client_fix_alone`, `Login_from_the_top_lands_on_the_first_surface_with_both_clients`.
+
 ### Âm thanh rơi và chạm đất
 
 - `sqlp.s` 0x12452e4: ở trạng thái 6 (`cmp w8, 6` 0x12475fc) bộ đếm `X` tăng **1** mỗi lần (`add w8, w8, 1` 0x1247a70); phát

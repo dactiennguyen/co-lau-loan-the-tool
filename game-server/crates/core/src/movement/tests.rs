@@ -214,3 +214,61 @@ fn real_cases_on_m1() {
         Err("rơi xuyên nền")
     );
 }
+
+/// Cú rơi lúc đăng nhập như game gốc: đứng ở chân 37 (góc trên-trái y 5), tick 1 chưa nhích, rồi rơi ⌊1,5·l⌋ đơn vị client
+/// mỗi tick, `l` từ 1 tăng 2 tới lực nhảy 16 (docs/app/events/06-map-mobs.md#vào-bản-đồ-và-cú-rơi); client gửi vị trí mỗi
+/// 3 tick (khoảng 100–145 ms). Server nhận mọi gói tới mặt đứng đầu tiên của cột, ở mọi cột của mọi bản đồ có lưới.
+#[test]
+fn falling_from_the_login_top_is_accepted_everywhere() {
+    assert_eq!(ENTER_FEET_Y, 37, "5 + 32: chân của khung 25 × 48 đặt ở y 5");
+    let all = crate::layout::Layouts::builtin();
+    for map in all.maps() {
+        let g = all.get(map).unwrap();
+        let (width, _) = g.size();
+        for x in (HALF as u32..width - HALF as u32).step_by(4) {
+            let x = x as u16;
+            let land = drop_to_ground(g, x, ENTER_FEET_Y);
+            let mut from = at(x, ENTER_FEET_Y, state::STAND);
+            let (mut feet, mut l, mut tick) = (ENTER_FEET_Y as f64 * 1.5, 1.0f64, 1);
+            loop {
+                tick += 1;
+                feet += (1.5 * l).floor();
+                l = (l + 2.0).min(16.0);
+                let y = (feet / 1.5).round() as u16;
+                if y >= land {
+                    break;
+                }
+                if tick % 3 == 0 {
+                    let to = at(x, y, state::FALL);
+                    assert_eq!(
+                        check(g, from, ENTER_FEET_Y, to),
+                        Ok(()),
+                        "M{map} x {x} rơi tới {y}"
+                    );
+                    from = to;
+                }
+            }
+            let to = at(x, land, state::LAND);
+            assert_eq!(
+                check(g, from, ENTER_FEET_Y, to),
+                Ok(()),
+                "M{map} x {x} chạm {land}"
+            );
+        }
+    }
+}
+
+/// Ảnh kẹt 03/12: chân ở đáy M1 (735) dưới nền hàng 21; thả xuống không đưa lên được, chỉ rơi lại từ mép trên mới ra.
+#[test]
+fn a_spot_saved_under_the_floor_stays_there_unless_dropped_from_the_top() {
+    let all = crate::layout::Layouts::builtin();
+    let m1 = all.get(1).unwrap();
+    for x in [90, 135, 190, 400] {
+        assert_eq!(drop_to_ground(m1, x, 735), 735, "x {x}");
+        assert!(standing(m1, x, 735), "đáy bản đồ tính là đứng");
+        assert!(
+            drop_to_ground(m1, x, ENTER_FEET_Y) <= 672,
+            "x {x}: rơi từ trên đứng trên nền hàng 21 hay cao hơn"
+        );
+    }
+}

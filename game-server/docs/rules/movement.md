@@ -88,8 +88,19 @@ kiểm biên và tốc độ. Luật đọc trong code game gốc
 - Client đứng ở đáy bản đồ (cột không có nền bên dưới) là `y = cao`; server đổi thành `cao − 1`.
 - Gói Move bản cũ (không có trạng thái) bị coi là đứng hay chạy, nên ở bản đồ có lưới không gửi được vị trí trên
   không: client Unity cần gửi bản mới.
-- Vào game và qua cổng thì server đặt chân xuống mặt đứng đầu tiên bên dưới, như client lúc mở bản đồ (chỗ xuất hiện
-  `(1, 90, 640)` thành `(1, 90, 672)` trên nền M1).
+- Qua cổng (và admin dời chỗ) thì server đặt chân xuống mặt đứng đầu tiên bên dưới (`session::land`).
+- **Đăng nhập** (`session::enter`): giữ x, đặt chân ở `ENTER_FEET_Y` = 37 (góc trên-trái khung ở y = 5), client đứng ở đó
+  (trạng thái 0) rồi rơi xuống mặt đứng đầu tiên của cột; server nhận cú rơi như mọi gói Move. Như game gốc: mọi lần đăng
+  nhập thật bắt được từ 21/11 có `s2c/11` y = 5 với x là chỗ lưu (M24 (447, 5), M12 (2784, 5), M12 (2593, 5) ngay sau khi
+  thoát ở (2593, 192), M1 (593, 5) hai lần, M7 (100, 5) hai lần); các lần trước đó (01/11, 20/11) y là chỗ lưu [Đo gói,
+  [06-map-mobs](../../../docs/app/events/06-map-mobs.md#đăng-nhập-y--5)]. Client game gốc không tự nâng hay dò sàn: nó
+  đặt nhân vật đúng chỗ gói gửi [Đo code]. Nhân vật chưa rời chỗ xuất hiện (`start` của `world.toml`, sau khi thả xuống:
+  `(1, 90, 672)` trên nền M1) vẫn vào ở đó; game gốc làm gì với nhân vật mới sau 21/11 còn **mở** (chưa bắt gói).
+- Vì sao: chỗ lưu có thể ở đáy bản đồ dưới một nền (ảnh kẹt 03/12: client trước 636911c7 đọc chân của gói Map là góc
+  trên-trái, nhân vật ở M1 thấp 48 đơn vị client, rơi qua hàng đất 22 xuống đáy 1104, client gửi 736 → lưu 735). Ở đó
+  client ở trạng thái rơi mãi, không nhảy được; thả xuống (`drop_to_ground`) không đưa lên được. Rơi lại từ mép trên thì ra.
+  Test: `falling_from_the_login_top_is_accepted_everywhere`, `a_spot_saved_under_the_floor_stays_there_unless_dropped_from_the_top`
+  (`crates/core/src/movement/tests.rs`), `logging_in_drops_from_the_top_of_the_map_like_the_original` (`tests/tcp.rs`).
 - Vị trí được lưu vào database khi nói chuyện, qua cổng, đổi tài khoản và thoát.
 
 ### Đối chiếu dữ liệu

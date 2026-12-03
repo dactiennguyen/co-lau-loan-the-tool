@@ -179,6 +179,11 @@ pub fn standing(layout: &MapLayout, x: u16, y: u16) -> bool {
     on_ground(layout, x as i32, y as i32)
 }
 
+/// Game gốc (bắt gói từ 21/11) gửi y = 5 lúc đăng nhập, giữ x: góc trên-trái khung 25 × 48 ở mép trên bản đồ, client đứng
+/// (trạng thái 0) ở đó rồi rơi xuống mặt đứng đầu tiên của cột. Đây là chỗ chân tương ứng, đơn vị server.
+/// docs/rules/movement.md#đáy-bản-đồ-vào-bản-đồ
+pub const ENTER_FEET_Y: u16 = 5 + BODY as u16;
+
 /// Đáy bản đồ trả `cao − 1`: client đứng ở đúng `cao`, toạ độ hợp lệ là `0..cao`.
 pub fn drop_to_ground(layout: &MapLayout, x: u16, y: u16) -> u16 {
     let (_, height) = layout.size();
