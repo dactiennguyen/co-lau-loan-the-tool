@@ -38,16 +38,21 @@ của túi, `c2s/84` ở game gốc, [inventory](../../../docs/app/inventory.md)
   (`slot_locked`, [hud-windows](../../../docs/app/hud-windows.md#lưới-túi-sqck)) [Đo code].
 - **Theo thứ tự cấp**: cấp 3, 4, 5 "dùng sau" cấp trước [Mô tả game]. Server: cấp k (1…4) chỉ dùng được khi túi đúng
   42 + 6 × (k − 1) ô, tức 42, 48, 54, 60, mỗi cấp **một lần**; cấp 5 dùng khi túi từ 66 ô, lặp lại tới 90 (4 lần)
-  [project đặt: game gốc chưa đo dùng một cấp hai lần hay dùng vượt cấp]. Cấp 1, 2, 4 dùng một lần, chỉ cấp 5 dùng
-  nhiều lần, nên túi đủ 90 ô cần 1 túi mỗi cấp 1–4 và 4 Túi vải cấp 5.
+  [project đặt: game gốc chưa đo dùng một cấp hai lần hay dùng vượt cấp]. Cấp 1–4 dùng một lần, chỉ cấp 5 dùng
+  nhiều lần, nên túi đủ 90 ô cần 1 túi mỗi cấp 1–4 và 4 Túi vải cấp 5. Một nick của game gốc có túi 90 ô (`s2c/1187`
+  sức chứa 90, `captures/hb1-2026-12-02/quest/q59–q66.jsonl`) [Đo], nên game gốc đi được tới 90 ô, nhưng chưa biết
+  nick đó có cấp 3 từ đâu.
 - Câu báo [project đặt, game gốc chưa đo]: "Đã dùng Túi vải cấp 1: hành trang thêm 6 ô (48/90 ô)"; sai thứ tự "Phải
   dùng Túi vải cấp 1 trước"; dùng lại "Đã dùng Túi vải cấp 1 rồi"; đủ 90 "Hành trang đã đạt tối đa 90 ô". Từ chối thì
   không mất túi.
 - **Chỉ ngoài trận** [project đặt]: trong trận UseItem chỉ nhận bình (như Tăng Kinh Nghiệm), "Túi vải cấp 1 chỉ dùng
   được ngoài trận".
 - Sức chứa đổi thì server gửi lại cả gói Bag (với sức chứa mới) thay cho BagSlots, cùng CharacterInfo.
-- **Bán** ở Cửa hàng [Lượng] của Lái Buôn theo giá open beta: cấp 1, 2, 4 giá 10 Lượng, cấp 5 giá 20 Lượng; cấp 3
-  không bán (đúng như game, [shops.md](shops.md#giá-open-beta)) nên chỉ có qua thư quà, mã quà tặng hay quản trị.
+- **Bán** ở Cửa hàng [Lượng] của Lái Buôn theo giá open beta: cấp 1, 2, 4 giá 10 Lượng, cấp 5 giá 20 Lượng
+  ([shops.md](shops.md#giá-open-beta)). **Cấp 3 giá 10 Lượng, ô 567, ngay sau cấp 2** [project đặt, 03/12: người dùng
+  chọn bán vì game gốc không có nguồn cấp 3 đã thấy]: Cửa hàng [Lượng] của open beta không bán cấp 3, và không thấy cấp
+  3 ở cửa hàng bản alpha, quà Phúc lợi (ngày, thăng cấp, online, nạp, tiêu, nạp đầu), Bạch Hổ, đập trứng, thư quà,
+  nhiệm vụ, Cẩm nang, log app hay bản ghi vật phẩm của mọi gói đã bắt; thiếu cấp 3 thì người chơi kẹt ở 54 ô.
 - **Mua Ô Trống** bằng Lượng (hộp `com.mh.sqhe` của client cũ, phí chưa thấy) không làm.
 - Lưu: `characters.bag_extra` (ô mở thêm, 0…48; migration 0022), ô túi 0…89 ([storage.md](storage.md#bảng)).
 

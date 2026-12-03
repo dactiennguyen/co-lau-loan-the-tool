@@ -1474,7 +1474,7 @@
   "type": "22 Nguyên liệu, vật phẩm khác",
   "deprecated": false,
   "meaning": "Túi vải cấp 3: dùng để mở rộng hành trang thêm 6 ô, phải dùng sau Túi vải cấp 2. Túi mặc định 42 ô (bản 1.1.1); túi đầy thì mua, nhặt, tách đá bị từ chối ('Rương đã đầy… mua thêm ngăn chứa'). Chồng 999 từ bảng 29.",
-  "obtain": "Chưa có nguồn trong repo.",
+  "obtain": "Game gốc: chưa thấy nguồn (Cửa hàng [Lượng] open beta không bán). Server: Cửa hàng [Lượng] 10 Lượng (ô 567) [project đặt 03/12].",
   "system": "mở rộng túi",
   "effect": {
    "bag_slots": 6,

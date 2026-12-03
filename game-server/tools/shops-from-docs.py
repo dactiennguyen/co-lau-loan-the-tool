@@ -65,6 +65,11 @@ BETA_LUONG = [
     (403, 433, 10), (569, 620, 10), (570, 621, 20), (480, 616, 30), (481, 617, 75), (482, 618, 250), (493, 18, 30),
     (494, 19, 30), (495, 20, 30),
 ]
+# Dòng thêm của project, không có trong s2c/1190 của game gốc: (ô, mã game, giá, đứng sau dòng của mã này).
+#   - Túi vải cấp 3 (619), 10 Lượng như cấp 1, 2, 4, ngay sau cấp 2 [project đặt, 03/12: người dùng chọn bán vì game
+#     gốc không có nguồn cấp 3 đã thấy]. Ô 567 là chỗ trống giữa ô 566 và 568 của bảng open beta (không dòng nào khác
+#     dùng); game gốc để gì ở ô đó thì chưa biết (docs/rules/shops.md#giá-open-beta).
+PROJECT_LUONG = [(567, 619, 10, 433)]
 BETA_POTION_KHOA = {0: 1000, 10001: 1000, 10002: 500}
 BETA_GEAR51_KHOA = {'hat': 18800, 'armor': 20700, 'shoes': 20700, 'ring': 23500, 'necklace': 23500, 'weapon': 26300}
 
@@ -127,13 +132,15 @@ def main():
             m = re.match(r'^(.+) (\d+)–(\d+)$', stat)
             assert STAT_NAMES[m.group(1)] == main, (iid, stat)
             lo, hi = int(m.group(2)), int(m.group(3))
+            # Mã tấm hình nón, áo, vũ khí của bảng game (đồ người khác thấy, docs/rules/multiplayer.md).
+            look = f', graphic = {it["graphic"]}' if slot in ('hat', 'armor', 'weapon') and it['graphic'] > 0 else ''
             extra = ''
             if it['gender'] in (0, 1):
                 extra += f', gender = {it["gender"]}'
             if it['durability'] not in (0, 60):
                 extra += f', durability = {it["durability"]}'
             out += [f'# {stat}', '[[item]]', f'id = {iid}', f'name = {s(name)}',
-                    f'equip = {{ slot = "{slot}", level = {level}, {main} = {(lo + hi) // 2}{extra} }}', '']
+                    f'equip = {{ slot = "{slot}", level = {level}{look}, {main} = {(lo + hi) // 2}{extra} }}', '']
 
     skipped = []
     shop_count = row_count = 0
@@ -151,7 +158,11 @@ def main():
                     price = BETA_GEAR51_KHOA[GEAR[title][0]]
                 rows.append((int(slot), iid, price, cur))
         elif code == 8:
+            luong = []
             for slot, iid, price in BETA_LUONG:
+                luong.append((slot, iid, price))
+                luong += [(s_, i_, p_) for s_, i_, p_, after in PROJECT_LUONG if after == iid]
+            for slot, iid, price in luong:
                 if iid in SKIP:
                     skipped.append(f'{SKIP[iid]} (ô {slot})')
                     continue

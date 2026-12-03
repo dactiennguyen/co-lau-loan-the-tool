@@ -54,7 +54,7 @@ fn the_real_shops_follow_the_original_menus() {
             (0, "Vũ khí [Xu]".to_string(), 26),
             (7, "Vũ khí [Xu khóa]".to_string(), 26),
             (6, "Dược phẩm".to_string(), 6),
-            (8, "Cửa hàng [Lượng]".to_string(), 15),
+            (8, "Cửa hàng [Lượng]".to_string(), 16),
         ]
     );
     assert_eq!(names(103).len(), 10);
@@ -66,8 +66,8 @@ fn the_real_shops_follow_the_original_menus() {
     };
     let total = rows(103) + rows(106);
     assert_eq!(
-        total, 187,
-        "187 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 8 món server chưa dùng được"
+        total, 188,
+        "188 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 8 món server chưa dùng được, thêm Túi vải cấp 3"
     );
     let drugs = &of_npc(&cat, 106)[2];
     assert_eq!(
@@ -83,6 +83,41 @@ fn the_real_shops_follow_the_original_menus() {
     assert!(has_shop(&cat, 103) && !has_shop(&cat, 161));
     let e = cat.item(179).unwrap().equip.clone().unwrap();
     assert_eq!((e.level, e.defense, e.gender), (51, 16, Some(0)));
+}
+
+#[test]
+fn every_bag_cloth_level_is_sold_so_the_bag_can_grow_in_order() {
+    // Cấp 3 (ô 567) là dòng thêm của project: game gốc không bán (docs/rules/items.md#túi-vải).
+    let cat = cat();
+    let luong = &of_npc(&cat, 106)[3];
+    let cloth = |item| {
+        luong
+            .rows
+            .iter()
+            .position(|r| r.item == item)
+            .map(|i| (i, luong.rows[i].slot, luong.rows[i].price))
+    };
+    let rows = [432, 433, 619, 620, 621].map(|item| cloth(item).unwrap());
+    assert_eq!(
+        rows.map(|(_, slot, price)| (slot, price)),
+        [(307, 10), (403, 10), (567, 10), (569, 10), (570, 20)]
+    );
+    assert!(
+        rows.windows(2).all(|w| w[0].0 + 1 == w[1].0),
+        "cấp 1–5 liền nhau, cấp 3 giữa cấp 2 và cấp 4"
+    );
+    let mut p = player();
+    let mut out = Outcome::default();
+    for (_, slot, _) in rows {
+        buy(&cat, &mut p, req(106, 8, slot, 1), 7, &mut out).unwrap();
+    }
+    assert_eq!(p.character.luong, 120 - 60);
+    assert_eq!(out.notices[2], "Bạn vừa mua thành công! 1 Túi vải cấp 3");
+    for (slot, cap) in [(0, 48), (1, 54), (2, 60), (3, 66), (4, 72)] {
+        crate::inventory::use_item(&cat, &mut p, slot, &mut Outcome::default()).unwrap();
+        assert_eq!(items::capacity(&p.character), cap, "ô túi {slot}");
+    }
+    assert!(p.bag.is_empty(), "mỗi túi dùng hết");
 }
 
 #[test]
