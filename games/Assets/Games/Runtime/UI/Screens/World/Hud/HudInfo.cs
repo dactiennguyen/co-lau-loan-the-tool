@@ -15,6 +15,9 @@ namespace Games.UI.Screens
         readonly Text _hpText, _expText, _nameText, _levelText;
         readonly RectTransform _portrait;
         CharacterRig _rig;
+        HudPortraitCapture _capture;
+        readonly RawImage _captureImage;
+        int _pendingRenders;
         readonly Image _fallback;
         readonly HudHpLag _lag = new HudHpLag();
         CharacterRecord _subject;
@@ -44,6 +47,13 @@ namespace Games.UI.Screens
             mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             mask.raycastTarget = false;
             _portrait = mask.rectTransform;
+            _captureImage = new GameObject("Capture", typeof(RectTransform)).AddComponent<RawImage>();
+            _captureImage.rectTransform.SetParent(_portrait, false);
+            _captureImage.rectTransform.anchorMin = _captureImage.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            _captureImage.rectTransform.sizeDelta = Spec.PortraitBox.size * HudStageSpec.Scale;
+            _captureImage.raycastTarget = false;
+            _captureImage.enabled = false;
+            mask.gameObject.AddComponent<CaptureOwner>().info = this;
             _fallback = Hu.Img(root, "Fallback", Spec.Fallback, Spec.FallbackRect);
             Hu.Img(root, "Ring", Spec.Ring, Spec.RingRect);
             Hu.Img(root, "LevelBadge", Spec.LevelBadge, Spec.LevelBadgeRect);
@@ -66,6 +76,20 @@ namespace Games.UI.Screens
 
         internal RectTransform Root => _root;
 
+        internal HudPortraitCapture Capture => _capture;
+
+        internal void DisposeCapture()
+        {
+            _capture?.Dispose();
+            _capture = null;
+        }
+
+        sealed class CaptureOwner : MonoBehaviour
+        {
+            public HudInfo info;
+            void OnDestroy() => info?.DisposeCapture();
+        }
+
         static Rect Down(Rect r, float dy) => new Rect(r.x, r.y + dy, r.width, r.height);
 
         public bool Visible
@@ -76,6 +100,11 @@ namespace Games.UI.Screens
 
         void StepLag()
         {
+            if (_pendingRenders > 0 && _capture != null)
+            {
+                _pendingRenders--;
+                _capture.Render();
+            }
             _lag.Step();
             ApplyLag();
         }
@@ -144,12 +173,15 @@ namespace Games.UI.Screens
             {
                 _fallback.gameObject.SetActive(true);
                 if (_rig != null) _rig.Root.gameObject.SetActive(false);
+                _captureImage.enabled = false;
                 return;
             }
             if (_rig == null)
             {
-                float zoom = Spec.PortraitBox.width / Spec.CaptureSize / CharacterRigSpec.SheetScale * HudStageSpec.Scale;
-                _rig = new CharacterRig(_portrait, sheets, zoom);
+                _capture = new HudPortraitCapture(_root.name + " Portrait");
+                _captureImage.texture = _capture.Texture;
+                float zoom = Spec.Capture.Pixels / Spec.CaptureSize / CharacterRigSpec.SheetScale;
+                _rig = new CharacterRig(_capture.Stage, sheets, zoom);
                 var foot = new Vector2(Spec.CaptureLeft + Spec.CaptureSize / 2, Spec.CaptureTop + Spec.CaptureSize / 2) * CharacterRigSpec.SheetScale;
                 _rig.SetAnchor(foot, foot);
                 _rig.FacingRight = _mirrored;
@@ -162,6 +194,9 @@ namespace Games.UI.Screens
             look.Aura = AuraSpec.None;
             _rig.Show(look, options.Get(CharacterOptionSet.HairColor, c.appearance.hairTint), options.Get(CharacterOptionSet.Skin, c.appearance.skin), false);
             _fallback.gameObject.SetActive(false);
+            _captureImage.enabled = true;
+            _capture.Render();
+            _pendingRenders = 1;
         }
 
         public static int BarWidth(long value, long max, int full, int min)

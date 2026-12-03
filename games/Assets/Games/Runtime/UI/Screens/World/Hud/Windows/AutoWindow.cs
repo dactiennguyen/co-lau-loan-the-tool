@@ -156,7 +156,6 @@ namespace Games.UI.Screens
                     float x = PieceSpec.Step * i + PieceSpec.ImageDx;
                     Image img = PieceIcon.Put(row, names[piece], piece, x, 0, PieceSpec.ImageSize);
                     Hu.Click(img, () => { chosen = k; Draw(); }).transition = Selectable.Transition.None;
-                    img.gameObject.AddComponent<HudPressTint>();
                     if (i == chosen) SkillFocus.Make(row).At(new Rect(x, 0, PieceSpec.ImageSize, PieceSpec.ImageSize));
                     Hu.Txt(row, "N" + i, (i + 1).ToString(), HudFontSpec.Size14, Ink, false, TextAnchor.UpperCenter, PieceSpec.Step * i, PieceSpec.NumberY,
                         PieceSpec.NumberW, PieceSpec.NumberH);

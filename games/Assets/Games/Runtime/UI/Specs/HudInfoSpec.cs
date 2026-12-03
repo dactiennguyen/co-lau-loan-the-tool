@@ -36,6 +36,13 @@ namespace Games.UI.Specs
         public const float CaptureLeft = 24.5f, CaptureTop = -4f, CaptureSize = 50f, CircleRadius = 27f;
         public const int CaptureMotion = 0, CaptureStep = 0, CaptureLayers = 4;
         public const bool CaptureMirrored = true;
+
+        // docs/app/texture-filter.md#ảnh-dựng-lúc-chạy
+        public static class Capture
+        {
+            public const int Base = 56, AssetTier = 2, Pixels = Base * AssetTier, Layer = 5;
+            public const FilterMode Filter = FilterMode.Bilinear;
+        }
         public const string Fallback = "ui/hud_portrait_fallback";
         public static readonly Rect FallbackRect = new Rect(X + 38 - 30, Y + 36 - 30, 60, 60);
         public const string Ring = "ui/hud_portrait_ring";

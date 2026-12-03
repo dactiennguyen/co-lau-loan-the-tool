@@ -234,8 +234,8 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
 - Thanh trễ HP: luật đã đọc ([sửa bước 4](#hud-bản-đồ-sửa-bước-4)); nhịp gọi `squ.a()` chưa giải hết: `sql.d3` gọi nó cho mục tiêu,
   `sqir.e_` (tick 40 ms) gọi một hàm void của `sqir.U` (`sql`) ở 0xf1c31c…0xf1c3a0 mà jtrace chưa ra tên. Remake bước theo tick 40 ms.
 - Mép mềm của vòng tròn (1 điểm ảnh FrameBuffer, k = `sqk.c()`): remake dùng `Mask` với ảnh tròn, mép cứng hơn.
-- Lọc: máy vẽ lớp Nearest vào FrameBuffer rồi phóng texture Linear; remake vẽ thẳng lớp nhân vật (Point từ 03/12) nên răng cưa hơn
-  ([Lọc ảnh](texture-filter.md#còn-mở)).
+- Lọc: đã làm như máy từ 03/12: lớp Point vẽ vào RenderTexture 112 × 112 Bilinear (`HudPortraitCapture`, k = `sqk.c()` = 2), xem
+  [Lọc ảnh](texture-filter.md#ảnh-dựng-lúc-chạy); còn khác cách trộn alpha ([Còn mở](texture-filter.md#còn-mở)).
 - `sqcc.aa` (khoá thứ hai của bộ đệm) chưa rõ là lựa chọn ngoại hình nào; `sqk.b()` chưa đọc.
 - Đổi đồ có tạo `sqci` mới cho `sqlp.e` không (để game chụp lại) chưa đọc; tiếp: `sqlp.a(sqcc)` 0x121f800.
 - Ô chân dung thứ hai: đã làm ([khung chân dung thứ hai](#khung-chân-dung-thứ-hai)); dấu đồ hỏng của mục tiêu (cờ cuối của
@@ -457,7 +457,8 @@ Hàng quân của khối `sqp` (`sqp.c()` 0x27db9ec, trace JNI 03/12) [Đo code]
 | Dấu chọn | `sqv.draw` (0x27d9500): `super.draw(batch, a)`, rồi khi `b == sqp.e(sqp)` (ô đang chọn) gọi `sqbv.a(batch, getX, getY, getWidth, getHeight, a)` | so sánh 0x27d9c38, gọi 0x27da390 | bốn góc `slot-focus` 12 quanh ô 44 ([Dấu chọn ô](#dấu-chọn-ô-comgtsqbv-đọc-tĩnh-một-phần)) |
 
 Remake: `HudAutoSpec.Pieces` (`Column` 50, `Gap` 4, `ImageSize` 44, `ImageDx` 3), dấu chọn `SkillFocus` (trước 03/12: ảnh 36 lệch 7
-và thẻ `row_card_selected` 42). `sqv.draw` không đọc trạng thái chạm; remake vẫn làm tối ảnh quân khi bấm (`HudPressTint` tô mọi mảnh của `FxView`, vì hộp ảnh trong suốt).
+và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `com.g.b.sqt` (`cs[10]` 0x27ddc04, addListener 0x27ddf44), `ClickListener` chỉ đè `clicked`
+(0x27d6644: đọc `sqp`, chỉ số rồi gọi `sqp.f(sqp)`), không đổi màu; `sqv.draw` không đọc trạng thái chạm. Remake: `Transition.None`, không tô.
 
 ## Sổ danh hiệu (com.g.r.sqa)
 

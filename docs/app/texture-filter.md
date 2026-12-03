@@ -1,7 +1,8 @@
 # Lọc ảnh (filter) của từng texture
 
 Rà 03/12 trên bản 1.1.2, chỉ đọc tĩnh: `trace.sh`/`jtrace.py` (JNI), r2, jadx, giả lập `emux`. Không dùng điện thoại, không Frida.
-Bậc tài nguyên `sqk.b()` = 2 trên máy thử; `com.mh.sqk.b(com.mh.sqk.b())` đúng ở bậc 2 (bậc ∈ {1, 2, 4}). libGDX: `GLTexture`
+Bậc tài nguyên `sqk.b()` = `sqk.i` = 2 trên máy thử. Điều kiện "bậc 2" ở dưới là `sqk.b(int)`: `i ≤ 4` và `(1 << i) & 0x16`
+(0x6f50fc), tức bậc 1, 2, 4; `com.mh.sqk.b(com.mh.sqk.b())` đúng ở bậc 2. libGDX: `GLTexture`
 mặc định Nearest, màu của `FrameBuffer` mặc định Linear, `new BitmapFont()` nạp `lsans-15` bằng `new Texture(file, false)` nên Nearest.
 
 Remake đổi: Nearest → `FilterMode.Point`; Linear → `FilterMode.Bilinear` (không mipmap); `MipMapLinearNearest` / `Linear` → Bilinear có mipmap.
@@ -12,13 +13,13 @@ Nén ASTC/BC7 giữ nguyên.
 | Bộ nạp | Lọc ở bậc 2 | Địa chỉ | Nạp những gì |
 |---|---|---|---|
 | `com.mh.sqp.a9` (getTexture của mọi `sqp`) | `setFilter(c ? Linear : Nearest)` | 0x25c7940 (static 0x25c8474 / 0x25c8708, gọi 0x25c8954) | mọi ảnh `sqp`; 11 hàm tạo `sqp` không hàm nào đặt `c` |
-| ghi `sqp.c = true` | Linear | `sqdw.d` 0xb2163c (SetBooleanField 0xb2340c); `sqdw.b` 0xb1af24 (0xb1ec30); `com.mh.sqjk.a` 0xffa1ac (0xffb630); `com.mh.ac.sqd.a2` 0x2185954 (0x2186a88, giá trị 1 ở 0x2186998) | tấm fx (`sqdw`), đồ trang trí map (`sqjk`), mặt nạ đổi màu `offline/m*` (`ac.sqd`) |
+| ghi `sqp.c = true` | Linear | `sqdw.d` 0xb2163c (SetBooleanField 0xb2340c); `sqdw.b` 0xb1af24 (0xb1ec30); `com.mh.sqjk.a1` 0xffa1ac (0xffb548 → 0xffb630); `com.mh.ac.sqd.a2` 0x2185954 (0x2186a88, giá trị 1 ở 0x2186998) | tấm fx (`sqdw`), đồ trang trí map (`sqjk`: `mapdeco_25…28` trỏ "image" tới `maps/10052`, `10053`, `10054`, `10056`), mặt nạ đổi màu `offline/m*` (`ac.sqd`) |
 | `sqdw.a1` | dùng `d()` (đặt `c`) khi `sqk.b(sqk.b())` → Linear | 0xb183b4 | quái, NPC, cánh 130000/130100, hào quang 9101–9103, cầu 9000–9002, `vfx/battle`, `vfx/skills` |
-| `sqp.b(tên)` (Java, `c` để false) | Nearest | 0x25bbf3c | `sqgp`: `skill_stat_updown`, `fire_rage(_ext)`, `casting_ball`, `barrier`, `chess_piece_i`, `chess_crystal`, `star_blue`, `blood_throw`, `zoom_focus`; `sqmx`: `text_win/lose`; `sqij` `magic_gate`; `sqbi` `font_black`; `sqey` `font_caps`; `sqhe` `info/equip_slot_placeholders_legacy`; `sqbj` `blacksmith`; `sqih` `font/font_version` |
-| `sqp.a(tên)` | Nearest | | `sqhn` `slotlock`; `sqir` `gate.png` |
-| `com.mh.sqbr` (ghép nhân vật) | Nearest | `a5` 0x82b9e4 → `sqgo.b([B)`; `a7` 0x82ccb0, `a24` 0x85451c, `i27` 0x866dfc → `sqp.a(II)` / `sqp.a([IIIZ)` | tấm thân, mặt, tóc, mũ, áo, vũ khí |
-| `sqgo.c` / `sqgo.d` | Nearest (Pixmap → `new Texture(Pixmap)`, không `setFilter`) | 0xcf81e8 / 0xcf90e4, Texture 0xcfa690; `sqgo.b([B)` trả `sqp` | `sqcw` `offline/_corner`; `sqkp` `corner_1/3/bg`; `sqy` `skill_icons_legacy`, `casting_ball`, `info/icon_exp/heart/gold`, `info/btn_increase`, `monster`, `zap`, `ice`, `text_win`, `text_lose`, `avatardownloadscreen`; `sqds` clinit `chess_focus_1`, `crystal_blue`, `offline/notifygtmicon`, `offline/tab`, `corner_2`; `sqft` `corner_4/5`, `questnotifyicon`, `focustab`, `notificationnewsicon`; `sqcs` `push`; `sqlm` `play/match_ground`; `sql` `aura_1…3`; `sqke` `mini_explosion*`; `sqbj` `blacksmith_effect` |
-| tileset map `sqir.J` → `sqss`; nền `sqir.h(II)` → `sqgo.b` | Nearest | 0xee9000 / 0xee9eec; 0xee42f4 / 0xee74c0 | `maps/` |
+| `sqp.b(tên)` (Java, `c` để false) | Nearest | 0x25bbf3c | `sqgp`: `skill_stat_updown`, `fire_rage(_ext)`, `casting_ball`, `barrier`, `chess_piece_i`, `chess_crystal`, `star_blue`, `blood_throw`, `zoom_focus`; `sqmx`: `text_win/lose`; `sqij` `magic_gate`; `sqbi` `font_black`; `sqey` `font_caps`; `sqhe` `info/equip_slot_placeholders_legacy`; `sqbj` `blacksmith`, `blacksmith_effect` (`sqbj.f9` 0x7f99e0, gọi 0x7fa520); `sqih` `font/font_version`; `com.mh.sql` `aura_1…3` (0x6fca60); `sqke` `mini_explosion*` (0x1044840) |
+| `sqp.a(tên)` | Nearest | `sqir.J6` 0xee3c40 gọi 0xeed248 | `sqhn` `slotlock`; `sqir` `gate.png` |
+| `com.mh.sqbr` (ghép nhân vật) | Nearest | `a5` 0x82b9e4 → `sqgo.b([B)`; `a7` 0x82ccb0, `a24` 0x85451c, `i27` 0x866dfc → `sqp.a(II)` / `sqp.a([IIIZ)` | tấm thân, mặt, tóc, mũ, áo, vũ khí; bóng `99099` (`sqbo.a(99099)`, `sqbr.a8` 0x838e44) |
+| `sqgo.c` / `sqgo.d` | Nearest (Pixmap → `new Texture(Pixmap)`, không `setFilter`) | 0xcf81e8 / 0xcf90e4, Texture 0xcfa690; `sqgo.b([B)` trả `sqp` | `sqcw` `offline/_corner`; `sqkp` `corner_1/3/bg`; `sqy` `skill_icons_legacy`, `casting_ball`, `info/icon_exp/heart/gold`, `info/btn_increase`, `monster`, `zap`, `ice`, `text_win`, `text_lose`; `sqy.c3` `avatardownloadscreen` (gọi `sqgo.c` 0x260cc70); `sqds` clinit `chess_focus_1`, `crystal_blue`, `offline/notifygtmicon`, `offline/tab`, `corner_2`; `sqft` `corner_4/5`, `questnotifyicon`, `focustab`, `notificationnewsicon`; `sqcs.d22` `push` (gọi `sqgo.c` 0x9e25dc, tên `c` và chữ ký đọc từ bể chuỗi); `sqlm` `play/match_ground` |
+| tileset map `sqir.J` → `sqss`; nền `sqir.h(II)` → `sqgo.b` | Nearest | 0xee9000 / 0xee9eec; 0xee42f4 / 0xee74c0 | `maps/` trừ bốn tấm trang trí `sqjk` (trên) |
 | `d.sqk.b` = `sqp.b(tên).a()` | Nearest | 0x2440abc | `broken_heart` |
 | TierImage `com.mh.q.sqj.a4` | Linear khi `m` hoặc `sqc.d` | 0x1e0d294; `m` = `sqk.b(sqk.b())` đọc ở `sqj.e2` 0x1e060dc (`sqk.b()` 0x1e07484, `sqk.b(I)Z` 0x1e0768c, tham số z của hàm dựng 0x1e0a73c) | mọi ảnh `sqh` → Linear ở bậc 2 (15 ảnh có `d = false`, liệt kê từ clinit `sqh` 0x1d65150: `stone`, `increase`, `decrease`, `itemchest`, `arena`, `room`, `lock`, `lock2`, `marrow`, `hand`, `fsw`, `hdragon`, `hphoenix`, `99099`, `elementsicon`; vẫn Linear vì `m`) |
 | `com.mh.q.sqf` (Java) | Linear ở bậc 2 | `q.sqg.f` 0x1d5b340 → `sqgo.a([B)` → `sqf.a` | icon đồ `offline/i<n>` |
@@ -45,9 +46,10 @@ Nén ASTC/BC7 giữ nguyên.
 |---|---|---|
 | `characters/` trừ `characters/m*` và `characters/99099` | Point | `sqbr` → `sqp` (`c = false`) |
 | `characters/m*` (mặt nạ đổi màu) | Bilinear | `ac.sqd.a2` đặt `c = true` |
-| `characters/99099` | Bilinear | TierImage `sqh`, `m` đúng ở bậc 2 |
+| `characters/99099` | Bilinear | TierImage `sqh`, `m` đúng ở bậc 2; ghép nhân vật cũng nạp nó (`sqbr.a8`, Nearest), remake chỉ dùng làm bóng trong trận nên giữ Bilinear |
 | `weapons/` | Point | `sqbr` → `sqp` |
-| `maps/` | Point | `sqss`, `sqgo.b` |
+| `maps/` trừ bốn tấm dưới | Point | `sqss`, `sqgo.b` |
+| `maps/10052`, `10053`, `10054`, `10056` (tấm trang trí map) | Bilinear | `sqjk.a1` đặt `c = true` |
 | `unclassified/corner/`, `unclassified/info/`, `unclassified/play/`, `ui/info/` | Point | `sqgo.c` (`sqkp`, `sqft`, `sqds`, `sqy`, `sqlm`), `sqp.b` (`sqhe`) |
 | `fonts/libgdx/` | Point | `new BitmapFont()` |
 | 49 ảnh lẻ trong `TextureFilterSpec.PointFiles` (`unclassified/…`, `skills/skill_icons_legacy`, `skills/skill_stat_updown`, `fonts/font_version`) | Point | `sqp.b`, `sqp.a`, `sqgo.c`, `d.sqk.b` (bảng trên) |
@@ -57,8 +59,8 @@ Nén ASTC/BC7 giữ nguyên.
 Cỡ vẽ: nhân vật, vũ khí, map vẽ ở tỉ lệ không nguyên (sheet ½ × tỉ lệ stage); máy cũng vẽ Nearest ở tỉ lệ đó, nên Point ở tỉ lệ
 không nguyên là đúng bản máy.
 
-**File đổi lọc 03/12** (sửa `filterMode` trong `.meta` để Library cũ nhập lại đúng các file này): 314 ảnh Bilinear → Point:
-`characters/` 196, `unclassified/` 46, `maps/` 44, `weapons/` 12, `unclassified/corner/` 6, `unclassified/info/` 4, `skills/` 2,
+**File đổi lọc 03/12** (sửa `filterMode` trong `.meta` để Library cũ nhập lại đúng các file này): 310 ảnh Bilinear → Point:
+`characters/` 196, `unclassified/` 46, `maps/` 40, `weapons/` 12, `unclassified/corner/` 6, `unclassified/info/` 4, `skills/` 2,
 `ui/info/` 1, `unclassified/play/` 1, `fonts/font_version` 1, `fonts/libgdx/lsans-15` 1. 9 ảnh `fonts/msdf/*` thêm mipmap.
 
 ## Ảnh dựng lúc chạy
@@ -67,13 +69,13 @@ không nguyên là đúng bản máy.
 |---|---|---|
 | Dải màu đổi màu tóc/da | `ac.sqh` Nearest, ClampToEdge | `CharacterRig.Ramp()`: `CharacterRigSpec.RampFilter` = Point, Clamp |
 | Ảnh mờ bản đồ thế giới | `sqby` Linear | `WorldMapWindow` RenderTexture Bilinear (đã khớp) |
-| Chân dung HUD | lớp Nearest vẽ vào FrameBuffer `o.sqr` cỡ `max(1, k)·56`, texture FrameBuffer Linear phóng lên 56 đơn vị | vẽ thẳng các lớp nhân vật (Point) vào ô 56: **khác** (Còn mở) |
+| Chân dung HUD | `o.sqr.a3`: lớp Nearest vẽ vào FrameBuffer vuông `max(1, k)·56`, đọc lại (`Pixmap.createFromFrameBuffer` 0x1ce9588), texture `setFilter(Linear, Linear)` 0x1ced3b0, vẽ 56 đơn vị. `k = sqk.c()` = `sqk.e(sqk.i)` (0x6f7968: đọc `i`, gọi `e` 0x6f7bdc); `e(i)` = `sqk.b(i) ? i : 1` (0x6f7ce4: gọi `b(I)Z` 0x6f7e5c, sai thì trả 1 ở 0x6f7f74), nên k = 2, ô 112 điểm ảnh | `HudPortraitCapture`: lớp Point vẽ vào RenderTexture 112 × 112 Bilinear (`HudInfoSpec.Capture`), `RawImage` 56 đơn vị trong vòng tròn; chụp lại khi `Show` |
 
 ## Còn mở
 
-- **Chân dung HUD.** Máy: lớp Nearest → FrameBuffer → Linear, nên chân dung mịn; remake vẽ thẳng lớp Point nên răng cưa hơn (ảnh so
-  `captures/evidence-filter/zoom-hud-portrait.png`). Cần dựng chụp vào RenderTexture (Bilinear) cỡ `max(1, k)·56`; `k = sqk.c()`
-  chưa đọc. Ô chân dung thứ hai và các khung khác dùng `CharacterRig` cũng cần soát cùng cách.
+- Chân dung HUD: máy trộn vào FrameBuffer bằng `(770, 771, 1, 771)` (kênh alpha riêng) rồi vẽ `(1, 771)`; remake trộn
+  `SrcAlpha, OneMinusSrcAlpha` cả bốn kênh rồi vẽ thường, nên điểm ảnh nửa trong ở mép lớp có thể nhạt hơn một chút. Mép mềm vòng tròn
+  vẫn là `Mask` (xem [khung nhân vật](hud-windows.md#còn-mở-khung-nhân-vật)).
 - Ảnh không thấy nơi nạp: `arrow_focus`, `chess_focus_2`; `unclassified/` `200000`, `200001`, `30098`, `30099`, `app_icon_128`,
   `focusname`, `i-shop`, `iconbt`, `iconfocus2/3`, `khung-13`, `l`, `olaicons`, `shoppingcarticon`, `smileys`, `staricon`, `stat8`,
   `stat8_online`, `stat9`, `ttt`; `ui/roomicon`, `ui/createcs/bk`, `ui/android/*`. Remake không vẽ ảnh nào trong số này; để Bilinear.

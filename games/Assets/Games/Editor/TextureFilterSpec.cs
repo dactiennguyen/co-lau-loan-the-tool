@@ -14,7 +14,10 @@ namespace Games.EditorTools
             "characters/", "weapons/", "maps/", "unclassified/corner/", "unclassified/info/", "unclassified/play/", "ui/info/", "fonts/libgdx/",
         };
 
-        public static readonly string[] LinearInPointFolders = { "characters/m", "characters/99099." };
+        public static readonly string[] LinearInPointFolders =
+        {
+            "characters/m", "characters/99099.", "maps/10052.", "maps/10053.", "maps/10054.", "maps/10056.",
+        };
 
         public static readonly string[] PointFiles =
         {

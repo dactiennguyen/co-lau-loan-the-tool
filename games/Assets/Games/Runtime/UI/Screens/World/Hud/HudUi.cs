@@ -173,21 +173,6 @@ namespace Games.UI.Screens
         public void OnPointerDown(PointerEventData e) => down?.Invoke();
     }
 
-    sealed class HudPressTint : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
-    {
-        public void OnPointerDown(PointerEventData e) => Tint(UiColor.Of(Palette.Kit.Pressed));
-
-        public void OnPointerUp(PointerEventData e) => Tint(Color.white);
-
-        public void OnPointerExit(PointerEventData e) => Tint(Color.white);
-
-        void Tint(Color c)
-        {
-            foreach (Graphic g in GetComponentsInChildren<Graphic>())
-                if (g.gameObject != gameObject) g.CrossFadeColor(c, HudStageSpec.PressFadeSeconds, true, true);
-        }
-    }
-
     sealed class HudPress : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         public Image image;
