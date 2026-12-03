@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
 # Chạy trên máy chủ, do job "Deploy" của .github/workflows/game-server.yml gửi lên cùng docker-compose*.yml và
-# deploy/Caddyfile (game-server/README.md, mục "CI/CD"). Cập nhật hai môi trường, mỗi môi trường một thư mục:
+# deploy/Caddyfile (game-server/README.md, mục "CI/CD"): `deploy-vps.sh production` hay `deploy-vps.sh development`
+# (push main chỉ chạy development; production phải chạy tay workflow). Mỗi môi trường một thư mục:
 #   /opt/ahlt/production   docker-compose.yml + docker-compose.production.yml + .env (image tag latest)
 #   /opt/ahlt/development  docker-compose.yml + .env (image tag dev)
 # Mỗi thư mục: chép compose mới, sửa .env cho khớp (fix_env, add_web), pull image, up -d --wait. Thư mục chưa có .env
-# thì bỏ qua: file env và mật khẩu trong đó chỉ tạo trên máy chủ, không đi qua CI. Sau cùng cập nhật Caddy
-# (/opt/ahlt/proxy, update_proxy).
+# thì bỏ qua: file env và mật khẩu trong đó chỉ tạo trên máy chủ, không đi qua CI. Lần production cập nhật thêm Caddy
+# (/opt/ahlt/proxy, update_proxy): Caddyfile chung cho mọi tên miền, sửa nó có thể làm hỏng production nên không để lần
+# development đụng vào.
 # Không in giá trị nào trong .env.
 set -euo pipefail
+
+target="${1:-}"
+case "$target" in
+  production | development) ;;
+  *)
+    echo "::error::Dùng: deploy-vps.sh production|development"
+    exit 2
+    ;;
+esac
 
 src="$(cd "$(dirname "$0")" && pwd)"
 root="${AHLT_ROOT:-/opt/ahlt}"
@@ -227,10 +238,14 @@ update_proxy() {
   fi
 }
 
-open_firewall 7777 17777
-deploy production 3000 7777 docker-compose.yml docker-compose.production.yml --
-deploy development 13000 17777 docker-compose.yml -- --no-build
-( update_proxy ) || failed=1
+if [ "$target" = production ]; then
+  open_firewall 7777
+  deploy production 3000 7777 docker-compose.yml docker-compose.production.yml --
+  ( update_proxy ) || failed=1
+else
+  open_firewall 17777
+  deploy development 13000 17777 docker-compose.yml -- --no-build
+fi
 
 # Image cũ (bản trước của ahlt-*, postgres cũ…) chiếm đĩa: xoá mọi image không container nào dùng. Không đụng volume
 # (dữ liệu Postgres) hay container đang chạy.

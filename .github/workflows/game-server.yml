@@ -5,10 +5,13 @@ name: Game Server
 #   - Backend: cargo fmt --check, clippy -D warnings, cargo test (cả test PostgreSQL, với một Postgres dịch vụ).
 #   - Admin: npm ci, npm run build (tsc + vite).
 #   - Web: npm ci, npm run lint, npm run build (Next.js).
+#   - Môi trường: push lên main chỉ build và deploy bản development (dev.anhhungloanthe.com, admin-dev., cổng game
+#     17777). Production (anhhungloanthe.com, admin., cổng 7777) chỉ khi chạy tay: Actions › Game Server › Run workflow,
+#     chọn nhánh (thường là main) và environment = production. Chạy tay với development thì như một lần push.
 #   - Image: build ahlt-server (Dockerfile ở gốc repo) và ahlt-admin (admin/Dockerfile), mỗi image hai target, và ahlt-web
-#     (web/Dockerfile, target production cho cả hai môi trường, khác NEXT_PUBLIC_SITE_URL). Push lên main (hay chạy tay
-#     trên main) thì đẩy lên Docker Hub <DOCKERHUB_USERNAME>/ahlt-*: bản production tag `latest`, bản development tag `dev`
-#     (mỗi lần đẩy ghi đè tag cũ). Pull request, hay khi chưa có secret, chỉ build, không đẩy.
+#     (web/Dockerfile, target production cho cả hai môi trường, khác NEXT_PUBLIC_SITE_URL). Trên main chỉ build bản của
+#     môi trường đang chạy và đẩy lên Docker Hub <DOCKERHUB_USERNAME>/ahlt-*: production tag `latest`, development tag
+#     `dev` (mỗi lần đẩy ghi đè tag cũ). Pull request build cả hai, không đẩy; chưa có secret thì chỉ build.
 #     Link trong trang giới thiệu lấy từ biến của repo (Settings › Secrets and variables › Actions › Variables) cùng tên
 #     NEXT_PUBLIC_* (web/README.md), nhúng lúc build: đổi biến thì chạy lại workflow.
 #     Cần secret DOCKERHUB_TOKEN (Docker Hub › Account settings › Personal access tokens, quyền Read & Write) và biến
@@ -16,9 +19,9 @@ name: Game Server
 #   - Dọn Docker Hub: sau khi đẩy, xoá mọi tag khác `latest`, `dev` của ahlt-server, ahlt-admin, ahlt-web (cần
 #     DOCKERHUB_TOKEN có quyền Delete; thiếu quyền thì chỉ cảnh báo).
 #   - Deploy: sau khi đẩy image trên main, SSH vào máy chủ (secret VPS_HOST, VPS_USER, VPS_PASSWORD; VPS_KNOWN_HOSTS,
-#     GAME_ADMIN_SEED_PASSWORD nếu có), chạy .github/scripts/deploy-vps.sh: chép compose mới vào /opt/ahlt/production và /opt/ahlt/development,
-#     pull image latest / dev rồi up -d --wait, cập nhật Caddy (deploy/Caddyfile) cho các tên miền. Chưa có secret thì bỏ
-#     qua.
+#     GAME_ADMIN_SEED_PASSWORD nếu có), chạy .github/scripts/deploy-vps.sh <môi trường>: chép compose mới vào
+#     /opt/ahlt/<môi trường>, pull image rồi up -d --wait; chỉ lần production mới cập nhật Caddy (deploy/Caddyfile, chung
+#     cho mọi tên miền). Chưa có secret thì bỏ qua.
 
 on:
   push:
@@ -46,9 +49,16 @@ on:
       - ".github/workflows/game-server.yml"
       - ".github/scripts/deploy-vps.sh"
   workflow_dispatch:
+    inputs:
+      environment:
+        description: "Deploy lên môi trường nào (production chỉ deploy khi chọn ở đây)"
+        type: choice
+        options: [development, production]
+        default: development
 
 concurrency:
-  group: game-server-${{ github.event.pull_request.number || github.ref }}
+  # Mỗi môi trường một nhóm: một lần push main không huỷ lần deploy production đang chờ.
+  group: game-server-${{ github.event.pull_request.number || github.ref }}-${{ inputs.environment || 'development' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -59,6 +69,8 @@ env:
   # game-server/Cargo.toml cần 1.90; ghim để lint mới của clippy stable không tự làm hỏng build (như build-matrix.yml).
   RUST_TOOLCHAIN: "1.90.0"
   NODE_VERSION: "22"
+  # Môi trường của lần chạy này (push main: development; chạy tay: theo lựa chọn).
+  TARGET: ${{ inputs.environment || 'development' }}
 
 jobs:
   backend:
@@ -167,6 +179,7 @@ jobs:
       fail-fast: false
       matrix:
         # production: tag latest; development (môi trường dev trên máy chủ): tag dev. Chỉ giữ hai tag này (job hub-cleanup).
+        # Ngoài pull request chỉ các dòng của môi trường TARGET chạy (bước "Build không"), các dòng kia xong ngay.
         # ahlt-web dùng target production cho cả hai (next dev quá nặng cho máy chủ), chỉ khác địa chỉ trang (site).
         include:
           - { name: ahlt-server, env: production, context: ., file: Dockerfile, target: production, latest: latest }
@@ -179,6 +192,8 @@ jobs:
       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
       ON_MAIN: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      # Pull request build cả hai môi trường để kiểm; push và chạy tay chỉ build môi trường TARGET.
+      WANTED: ${{ github.event_name == 'pull_request' || matrix.env == inputs.environment || (matrix.env == 'development' && !inputs.environment) }}
       # Chỉ ahlt-web đọc (ARG trong web/Dockerfile); biến của repo chưa đặt thì rỗng, nút tương ứng ghi "Sắp ra mắt".
       WEB_ARGS: |
         NEXT_PUBLIC_SITE_URL=${{ matrix.site }}
@@ -191,10 +206,22 @@ jobs:
         NEXT_PUBLIC_GROUP_URL=${{ vars.NEXT_PUBLIC_GROUP_URL }}
         NEXT_PUBLIC_ZALO_URL=${{ vars.NEXT_PUBLIC_ZALO_URL }}
     steps:
+      - name: Build không
+        id: want
+        run: |
+          if [ "$WANTED" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Lần chạy này cho $TARGET: bỏ qua ${{ matrix.name }} (${{ matrix.env }})."
+          fi
+
       - name: Checkout
+        if: steps.want.outputs.run == 'true'
         uses: actions/checkout@v4
 
       - name: Push hay chỉ build
+        if: steps.want.outputs.run == 'true'
         id: mode
         run: |
           if [ "$ON_MAIN" = "true" ] && [ "$HAS_TOKEN" = "true" ] && [ -n "$DOCKERHUB_USERNAME" ]; then
@@ -209,16 +236,18 @@ jobs:
           fi
 
       - name: Buildx
+        if: steps.want.outputs.run == 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: Login Docker Hub
-        if: steps.mode.outputs.push == 'true'
+        if: steps.want.outputs.run == 'true' && steps.mode.outputs.push == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ env.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Tags
+        if: steps.want.outputs.run == 'true'
         id: meta
         uses: docker/metadata-action@v5
         with:
@@ -227,6 +256,7 @@ jobs:
             type=raw,value=${{ matrix.latest }}
 
       - name: Build and push
+        if: steps.want.outputs.run == 'true'
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
@@ -240,7 +270,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}-${{ matrix.env }}
 
       - name: Summary
-        if: steps.mode.outputs.push == 'true'
+        if: steps.want.outputs.run == 'true' && steps.mode.outputs.push == 'true'
         run: |
           {
             echo "### ${{ matrix.name }} (${{ matrix.env }})"
@@ -291,13 +321,18 @@ jobs:
           done
 
   deploy:
-    name: "Deploy: máy chủ (production + development, Caddy)"
+    name: "Deploy: ${{ inputs.environment || 'development' }}"
     needs: [image]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Hai lần push sát nhau: lần sau đợi lần trước deploy xong, không chạy chồng.
+    # Lịch sử deploy theo môi trường (Code › Deployments); muốn duyệt trước khi lên production thì thêm Required
+    # reviewers cho môi trường production ở Settings › Environments.
+    environment:
+      name: ${{ inputs.environment || 'development' }}
+      url: ${{ (inputs.environment == 'production') && 'https://anhhungloanthe.com' || 'https://dev.anhhungloanthe.com' }}
+    # Hai lần deploy cùng môi trường sát nhau: lần sau đợi lần trước xong, không chạy chồng.
     concurrency:
-      group: deploy-vps
+      group: deploy-vps-${{ inputs.environment || 'development' }}
       cancel-in-progress: false
     env:
       VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -337,6 +372,7 @@ jobs:
         if: steps.vps.outputs.ok == 'true'
         # Một kết nối SSH duy nhất (máy chủ từ chối nhiều lần đăng nhập liền nhau): gửi script + compose qua tar rồi chạy.
         run: |
+          case "$TARGET" in production | development) ;; *) echo "::error::Môi trường lạ: $TARGET"; exit 1 ;; esac
           seed="$RUNNER_TEMP/seed"
           mkdir -p "$seed" && chmod 700 "$seed"
           ( umask 077; printf '%s' "$ADMIN_SEED" > "$seed/admin-seed" )
@@ -344,4 +380,4 @@ jobs:
             -C "$seed" admin-seed |
             sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 \
               "$VPS_USER@$VPS_HOST" \
-              'set -e; d=$(mktemp -d); trap "rm -rf $d" EXIT; tar xzf - -C "$d"; bash "$d/deploy-vps.sh"'
+              'set -e; d=$(mktemp -d); trap "rm -rf $d" EXIT; tar xzf - -C "$d"; bash "$d/deploy-vps.sh" '"$TARGET"

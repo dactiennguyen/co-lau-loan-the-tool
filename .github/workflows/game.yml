@@ -17,11 +17,11 @@ name: Game
 #   - Release: trên main, tạo release `game-v<phiên bản>` (không đánh dấu Latest) với tám file, rồi xoá mọi release và tag
 #     `game-v*` cũ: chỉ giữ bản mới nhất. GITHUB_TOKEN của repo này bị từ chối tạo release (403) nên dùng secret
 #     GAME_RELEASE_TOKEN (fine-grained, Contents read and write trên repo này).
-#   - Repo tải game: cũng trên main, đăng các bản thường (Android, bộ cài và zip Windows, macOS; không có -Dev) lên repo
-#     công khai anhhungloanthe/anhhungloanthe-release, tên file cố định (AnhHungLoanThe-Android.apk…), đánh dấu Latest, rồi xoá
-#     mọi release v* cũ ở đó. Link trên web: https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest/
-#     download/<file>. Trước đó đăng dữ liệu tải sau vào release assets-<nền tảng>-<đời> (không xoá, game tự tải khi
-#     mở). Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo đó); thiếu thì bỏ qua hai bước này.
+#   - Dữ liệu tải sau: cũng trên main, đăng vào release assets-<nền tảng>-<đời> của repo công khai
+#     anhhungloanthe/anhhungloanthe-release (không xoá, game tự tải khi mở; người chơi bản cũ không bị ảnh hưởng vì mỗi
+#     bản đọc đời của nó). Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo đó); thiếu thì bỏ qua.
+#   - Bản cho người chơi tải KHÔNG tự đăng: thử bản game-v* ở trên xong thì chạy tay workflow "Game publish"
+#     (.github/workflows/game-publish.yml), nó chép đúng các file của bản game-v* đó sang repo tải công khai.
 # Secret: UNITY_LICENSE (nội dung Unity_lic.ulf), UNITY_EMAIL, UNITY_PASSWORD, GAME_ANDROID_KEYSTORE_B64,
 # GAME_ANDROID_KEYSTORE_PASSWORD, GAME_ANDROID_KEY_ALIAS, GAME_ANDROID_KEY_PASSWORD. Firebase (Crashlytics, không bắt
 # buộc): GAME_FIREBASE_ANDROID_JSON (google-services.json), GAME_FIREBASE_SERVICE_ACCOUNT (tải symbols).
@@ -414,46 +414,3 @@ jobs:
             done
             echo "$tag: $(ls "$dir" | wc -l) file, $(du -sh "$dir" | cut -f1)"
           done
-
-      # Bản cho người chơi tải ở repo công khai riêng (link trên web): chỉ các bản thường (không có -Dev), tên file không
-      # kèm phiên bản, đánh dấu Latest, nên link releases/latest/download/<file> không bao giờ đổi. Tạo bản mới xong mới
-      # xoá bản cũ (chỉ release v*, không đụng dữ liệu tải sau assets-*).
-      - name: "Repo tải game: anhhungloanthe/anhhungloanthe-release"
-        env:
-          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
-          PUBLIC_REPO: anhhungloanthe/anhhungloanthe-release
-        run: |
-          set -euo pipefail
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::warning::Chưa có secret GAME_PUBLIC_RELEASE_TOKEN: không đăng lên $PUBLIC_REPO."
-            exit 0
-          fi
-          mkdir -p pub
-          cp "dist/$ARTIFACT-Android-$VERSION.apk" "pub/$ARTIFACT-Android.apk"
-          cp "dist/$ARTIFACT-Windows-Setup-$VERSION.exe" "pub/$ARTIFACT-Windows-Setup.exe"
-          cp "dist/$ARTIFACT-Windows-$VERSION.zip" "pub/$ARTIFACT-Windows.zip"
-          cp "dist/$ARTIFACT-macOS-$VERSION.zip" "pub/$ARTIFACT-macOS.zip"
-          ls -la pub
-          tag="v$VERSION"
-          {
-            echo "Anh Hùng Loạn Thế $VERSION."
-            echo
-            echo "- Android: tải $ARTIFACT-Android.apk rồi cài (cho phép cài ứng dụng từ nguồn không xác định)."
-            echo "- Windows: tải $ARTIFACT-Windows-Setup.exe rồi chạy để cài (không cần quyền admin; có lối tắt ở Start Menu và"
-            echo "  Desktop, gỡ trong Settings › Apps). Windows có thể báo \"Windows protected your PC\": bấm More info › Run anyway."
-            echo "  Không muốn cài: giải nén $ARTIFACT-Windows.zip, chạy $ARTIFACT.exe."
-            echo "- macOS: giải nén $ARTIFACT-macOS.zip; lần đầu chuột phải vào $ARTIFACT.app › Open."
-            echo
-            echo "Lần đầu mở game sẽ hỏi tải thêm dữ liệu (hình ảnh, bản đồ, hiệu ứng); lần sau chỉ tải phần mới."
-          } > public-notes.md
-          if gh release view "$tag" -R "$PUBLIC_REPO" >/dev/null 2>&1; then
-            gh release upload "$tag" pub/* -R "$PUBLIC_REPO" --clobber
-          else
-            gh release create "$tag" pub/* -R "$PUBLIC_REPO" --title "Anh Hùng Loạn Thế $VERSION" \
-              --notes-file public-notes.md --latest
-          fi
-          gh release list -R "$PUBLIC_REPO" -L 200 --json tagName --jq '.[].tagName' | grep '^v' | { grep -vxF "$tag" || true; } |
-            while read -r old; do
-              echo "Xoá $old"
-              gh release delete "$old" -R "$PUBLIC_REPO" --yes --cleanup-tag || echo "Không xoá được $old (có thể đã bị xoá)"
-            done
