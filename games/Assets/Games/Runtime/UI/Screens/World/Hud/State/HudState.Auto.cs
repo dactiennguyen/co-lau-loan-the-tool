@@ -10,15 +10,14 @@ namespace Games.UI.Screens
         public sealed class AutoMob
         {
             public string Name = "";
+            /// <summary>Mã loại quái gửi trong gói bắt đầu (Online: mã của server).</summary>
+            public int Id;
             public int Level;
             public bool Selected;
         }
 
         public List<AutoMob> AutoMobs = new List<AutoMob>();
-        public int AutoSeconds;
         public List<OwnedSkill> AutoSkills => SkillRules.AutoList(Skills);
-        public int AutoFreeUsed = -1, AutoFreeMax;
-        public bool AutoRunning;
         public int AutoSkill { get => AutoPlay.Settings.Skill; set => AutoPlay.Settings.Skill = value; }
         public bool AutoPotion { get => AutoPlay.Settings.Potion; set => AutoPlay.Settings.Potion = value; }
         public int AutoPotionPct { get => AutoPlay.Settings.PotionPct; set => AutoPlay.Settings.PotionPct = value; }

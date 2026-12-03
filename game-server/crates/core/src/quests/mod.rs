@@ -25,6 +25,8 @@ pub struct Outcome {
     /// Hao sau trận, sửa: ngoài các lần túi hay đồ đang mặc đổi.
     pub durability_changed: bool,
     pub effects_changed: bool,
+    /// Giờ tự động đổi (Bùa Tự Động): server gửi AutoStatus (docs/rules/auto.md#bùa-tự-động).
+    pub auto_changed: bool,
     /// Bước tỷ thí: `(mã NPC, mã quái)`.
     pub duel: Option<(u32, u32)>,
     pub daily: Vec<crate::daily::News>,

@@ -26,8 +26,8 @@ bình máu, thứ tự quân, nhặt, sửa) đã có ở [hud-windows](hud-wind
   `c2s/1276 [2][0]`. Chạy tiếp thì gửi lại gói bắt đầu. Đã đổi map hay đổi khu thì tự dừng, báo "Đã rời bản đồ, dừng tự động" [Đo-bin].
 - **Giờ tự động** do server giữ. `s2c/1276` mang số mili giây còn lại, đã dùng miễn phí hôm nay và hạn miễn phí. Client chỉ đếm lùi từ lúc
   nhận gói và làm mới chữ mỗi khung hình [Đo-bin].
-- **Bản làm lại** chưa có phần nào trong số này: không gói, không thanh HUD, không tạm dừng; nút chỉ hiện toast (mục
-  [Khác với bản làm lại](#khác-với-bản-làm-lại)).
+- **Bản làm lại** (03/12) đã có các phần trên: gói Auto 210 / AutoStatus 210, server giữ giờ, thanh HUD, hàng nút, tạm dừng, vòng tìm
+  quái. Phần game gốc chưa đọc tới (cách đi tới quái, sau trận) là của bản làm lại (mục [Khác với bản làm lại](#khác-với-bản-làm-lại)).
 
 ## Bắt đầu / Dừng
 
@@ -241,20 +241,43 @@ Rộng thật phụ thuộc phông chelthmbd14; chưa có file phông để đo 
 
 ## Khác với bản làm lại
 
-Bản làm lại: `Runtime/UI/Screens/World/Hud/Windows/AutoWindow.cs`, `Runtime/UI/Screens/World/Hud/State/HudState.Auto.cs`,
-`Core/Battle/MapAutoFarm.cs`, `Core/Battle/AutoPlay.cs`. Chỉ ghi, chưa sửa.
+Bản làm lại (03/12): `Core/Battle/MapAutoFarm.cs` (`sqb`), `Core/Battle/AutoClock.cs` (`sqf` + `sqg`), `Core/Battle/AutoSettings.cs`
+(`sqc`), `Core/World/AutoSeek.cs`, `Core/Net/AutoMessages.cs`, `Core/Net/RemoteAuto.cs`, `Runtime/UI/Screens/World/Hud/AutoBar.cs`
+(`sqj`), `Runtime/UI/Screens/World/Hud/Windows/AutoWindow.cs` (`sqa`), `Runtime/UI/Screens/World/WorldScreen.Auto.cs`, nguồn giả
+`Dev/MockAuto.cs`; server [game-server/docs/rules/auto.md](../../game-server/docs/rules/auto.md). Mock `hud-auto-running`,
+`hud-auto-paused`, `hud-auto-battle`, `hud-auto-window-running`, `hud-auto-window-paused`, `hud-auto-window-free`.
 
 | # | Phần | Game gốc | Bản làm lại | Khớp? |
 |---|---|---|---|---|
-| 1 | Bấm Bắt đầu | kiểm tạm dừng → đang chạy → chưa chọn quái → cấp (`s2c/1276`) → hết giờ; gửi `c2s/1276 [1]…`; đóng cửa sổ | `AutoWindow.cs:108-113`: chưa chọn quái thì "Hãy chọn ít nhất một loại quái.", có thì toast "Chưa nối máy chủ"; không kiểm cấp, giờ; không gửi gói; không đóng | ❌ |
-| 2 | Hàng nút | tắt: một nút "Bắt đầu"; chạy: "Bắt đầu" bị tắt + "Dừng" đỏ (cách 16); tạm dừng: "Tiếp tục" + "Dừng"; dựng lại mỗi khung hình | một nút đổi giữa "Bắt đầu" xanh / "Dừng" đỏ theo `AutoRunning` (`AutoWindow.cs:108`), `AutoRunning` không ai đặt; `HudAutoSpec.Start` 130 × 40 ở (185, 400) | ❌ |
-| 3 | Dừng | `c2s/1276 [2][0]`, cửa sổ ở lại, về một nút | không có | ❌ |
-| 4 | Hai dòng trạng thái | dựng lại mỗi khung hình từ `s2c/1276`; dòng hai là H:MM:SS / H:MM:SS khi có hạn miễn phí; chưa có số thì "Giờ tự động còn: ..." và dòng hai rỗng | vẽ một lần từ `HudState.AutoSeconds`, `AutoFreeUsed`, `AutoFreeMax`; dòng hai in số nguyên thô, không định dạng giờ; không có trạng thái "..." | ❌ |
-| 5 | Thanh HUD `sqj` | có (mục trên) | không có | ❌ |
-| 6 | Tạm dừng khi chạm, bấm phím; chạy tiếp; dừng khi đổi map, khu | có | không có (`MapAutoFarm` chỉ có `Stop`/`Reset` cho nút Tự chơi trong trận) | ❌ |
-| 7 | Gói `c2s/1276` mở cửa sổ `[0]`, bắt đầu `[1]…`, dừng `[2][0]`, `[2][1]`; `s2c/1276` | có | chỉ `[2][2]` của nút Tự chơi trong trận ([03 #98](checklist/03-battle-board.md)); server Rust chưa xử lý 1276 | ❌ |
-| 8 | Lưu cài đặt | prefs theo mã map khi Bắt đầu (`sqlr.a(map, chuỗi)`); mở cửa sổ đọc lại | giữ trong `AutoPlay.Settings` / `HudState` lúc chạy, không lưu theo map | ❌ |
-| 9 | Vào trận khi tự động | trận bật tự chơi theo vòng tự động ngoài bản đồ | chỉ theo cờ `BattleStart.AutoFight` của gói mở trận (`BattleScreen.cs:78`) | ❌ (không có vòng ngoài bản đồ) |
+| 1 | Bấm Bắt đầu | kiểm tạm dừng → đang chạy → chưa chọn quái → cấp (`s2c/1276`) → hết giờ; gửi `c2s/1276 [1]…`; đóng cửa sổ | `MapAutoFarm.StartPressed` cùng thứ tự và chữ; qua hết thì lưu prefs theo bản đồ, `Begin` gửi gói, cửa sổ đóng; bàn phím máy không cần đóng trước (Unity) | ✅ |
+| 2 | Hàng nút | tắt: một nút "Bắt đầu"; chạy: "Bắt đầu" bị tắt + "Dừng" đỏ (cách 16); tạm dừng: "Tiếp tục" + "Dừng"; dựng lại mỗi khung hình | `AutoWindow.Row()` mỗi khung hình; hai nút ở (112, 400) và (258, 400) (`HudAutoSpec.StartPair`, `StopPair`); nút tắt dùng `btn_blue_disabled` | ✅ (ảnh nút tắt của `blue-bd-2-16` chưa so) |
+| 3 | Dừng | `c2s/1276 [2][0]`, cửa sổ ở lại, về một nút | `MapAutoFarm.UserStop`; cửa sổ ở lại | ✅ |
+| 4 | Hai dòng trạng thái | dựng lại mỗi khung hình từ `s2c/1276`; dòng hai H:MM:SS / H:MM:SS khi có hạn miễn phí; chưa có số thì "..." và dòng hai rỗng | `AutoClock.Line1`, `Line2` mỗi khung hình | ✅ |
+| 5 | Thanh HUD `sqj` | có (mục trên) | `AutoBar`: giữa ngang, đỉnh 54, cao 30, rộng theo chữ (`o = rộng(m) + 44`), nền `quest-tab-active` lật, `auto_spin` 8 khung đổi mỗi 2 tick, chữ trắng chelthm đậm 14, "Dừng" `Color.GOLD`, "Tiếp tục" `Color.GREEN`; cũng hiện trong trận (`BattleScreen`) | ✅ (rộng chữ theo phông của remake, chưa có glyph chelthmbd14) |
+| 6 | Tạm dừng khi chạm, bấm phím; chạy tiếp; dừng khi đổi map, khu | có | `WorldScreen.AutoFrame` (chạm không trúng thanh, phím, cần ảo, ngoài trận) → `Pause`; `Resume`; `CheckPlace` ở C = 2, 6 | ✅ |
+| 7 | Gói `c2s/1276` `[0]`, `[1]…`, `[2][0]`, `[2][1]`, `[2][2]`; `s2c/1276` | có | Auto 210 / AutoStatus 210, bố cục riêng của bản làm lại (str u16, giờ u64; bỏ `sqg.e`, `sqg.f`) | ✅ (bố cục khác, nghĩa như gốc) |
+| 8 | Lưu cài đặt | prefs theo mã map khi Bắt đầu; mở cửa sổ đọc lại | `HudPrefs.AutoSettings(map)`; chuỗi riêng (`AutoSettings.Write`), chuỗi `sqc.d()` của gốc chưa đọc | ✅ (định dạng chuỗi khác) |
+| 9 | Vào trận khi tự động | trận bật tự chơi | `WorldScreen.EnterBattle` đặt `BattleStart.AutoFight` khi đang tìm quái hay đã chém (C = 2, 4); tạm dừng hay đang chờ server thì trận đánh tay; nước đi bằng `AutoAi` của bản làm lại ([auto-fight-levels](auto-fight-levels.md)) | ✅ |
+
+### Mặc định của bản làm lại (game gốc chưa đọc tới)
+
+Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`; đọc được nhánh tương ứng của tick `sqb.a(sqir)` thì thay:
+
+- **Chọn quái**: con gần nhất (|dx| + |dy| tới chân nhân vật) trong các loại đã chọn, đang hiện, không ai đánh; giữ con đang nhắm khi còn
+  hợp lệ. Không có con nào thì đứng chờ (không dừng: "Chỉ tự dừng khi hết giờ tự động."). Chuỗi "Không thấy quái đã chọn" của binary chưa
+  biết dùng lúc nào nên chưa hiện.
+- **Đi tới quái**: `AutoSeek` dùng bộ tìm đường của "Ấn để tìm đường" ([quest-pathfind](quest-pathfind.md#bộ-tìm-đường-của-remake)) tới chỗ
+  hộp chém (hướng đang quay) chạm hộp quái, tìm lại sau 25 tick (quái tự đi); hỏng 3 lần với một con thì bỏ con đó 10 s. Tới nơi thì chém
+  như nút chém (một lần thách đấu mỗi nhát, server kiểm làn).
+- **Thách đấu không thành trận** (hộp VS huỷ, hay đã chém xong mà không mở hộp VS: server từ chối, chém trượt): bỏ con đó 10 s, về tìm
+  quái; 3 lần liền (vào được một trận thì đếm lại) thì dừng với "Không vào được trận, đã dừng tự động" (chuỗi có trong tick, điều kiện
+  chưa đọc).
+- **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp −240195 sau 1,5 s; hộp đó là hộp nào còn mở), rồi nhặt từng rương
+  trong ±200 × ±120 quanh nhân vật (khi tích "Tự nhặt rương"), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn
+  Búa như sửa tay; Offline không sửa), rồi về tìm quái.
+- **Gói server tự gửi lúc đang tạm dừng** (dùng Bùa): giữ tạm dừng; game gốc dừng mọi gói tự gửi có giờ không chạy.
+- **Server**: giờ miễn phí, thứ tự trừ, lời từ chối, lúc tự gửi: [game-server/docs/rules/auto.md](../../game-server/docs/rules/auto.md).
+- **Hết giờ Offline**: nguồn giả không tự gửi gói, thanh đứng 0:00:00 như lúc chờ server.
 
 ## Còn mở
 

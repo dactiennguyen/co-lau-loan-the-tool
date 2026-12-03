@@ -182,6 +182,8 @@ pub(crate) struct Conn {
     pub(crate) welfare: crate::handlers::welfare::Watch,
     /// Hạn x2 EXP client đang đếm (`handlers::effects`).
     pub(crate) effects: crate::handlers::effects::Watch,
+    /// Đoạn tự động đang chạy (`handlers::auto`); None khi tắt hay tạm dừng.
+    pub(crate) auto: Option<crate::handlers::auto::Run>,
     pub(crate) gift: game_core::giftcode::Guard,
     /// Lần đổi khu thành công gần nhất (`zones::SWITCH_GAP`).
     pub(crate) zone_switched: Option<std::time::Instant>,
@@ -302,6 +304,7 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
     }
     crate::handlers::welfare::leave(shared, conn, peer).await;
     conn.effects = Default::default();
+    crate::handlers::auto::leave(shared, conn, peer).await;
     conn.character_id = None;
     conn.pos = None;
     conn.held = None;

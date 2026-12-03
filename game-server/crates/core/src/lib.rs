@@ -1,6 +1,7 @@
 //! Luật của game (bản Unity `games/`), thuần: không tokio, không database, không gói tin. Xem README.md.
 
 pub mod activity;
+pub mod auto;
 pub mod battle;
 pub mod boss;
 pub mod characters;

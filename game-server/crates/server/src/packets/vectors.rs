@@ -7,6 +7,8 @@ use std::path::PathBuf;
 
 use super::auth::client as auth;
 use super::auth::{auth_body, options_body, pong_body, reason_body, welcome_body};
+use super::auto::client as auto_client;
+use super::auto::status_body as auto_status_body;
 use super::battle::client as battle_client;
 use super::battle::{
     cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body, Kind,
@@ -662,6 +664,48 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "LuckyResult(refused)",
             s2c::LUCKY_RESULT,
             lucky_refused_body(1, 8, "Cần ít nhất 10 Vé may mắn để lật x10"),
+        ),
+        ("c2s", "AutoOpen", c2s::AUTO, auto_client::open()),
+        (
+            "c2s",
+            "AutoStart",
+            c2s::AUTO,
+            auto_client::start(&[101, 102], 3),
+        ),
+        ("c2s", "AutoStop", c2s::AUTO, auto_client::stop(1)),
+        (
+            "s2c",
+            "AutoStatus",
+            s2c::AUTO_STATUS,
+            auto_status_body(
+                1,
+                0,
+                "",
+                &game_core::auto::Status {
+                    running: true,
+                    left_ms: 3_723_000,
+                    free_used_ms: 1_800_000,
+                    free_max_ms: 3_600_000,
+                    level: 10,
+                },
+            ),
+        ),
+        (
+            "s2c",
+            "AutoStatus(refused)",
+            s2c::AUTO_STATUS,
+            auto_status_body(
+                1,
+                2,
+                "Đạt cấp 10 để dùng tự động.",
+                &game_core::auto::Status {
+                    running: false,
+                    left_ms: 0,
+                    free_used_ms: 0,
+                    free_max_ms: 0,
+                    level: 10,
+                },
+            ),
         ),
         ("c2s", "FriendList", c2s::FRIEND_LIST, Vec::new()),
         (

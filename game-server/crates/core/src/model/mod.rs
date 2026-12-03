@@ -179,6 +179,18 @@ pub struct Welfare {
     pub lucky_flips: u32,
     /// Điểm năng động của tuần (`crate::activity`, docs/rules/activity.md).
     pub activity: Activity,
+    /// Giờ tự động đánh quái (`crate::auto`, docs/rules/auto.md).
+    pub auto: AutoTime,
+}
+
+/// Giờ tự động của một nhân vật (`crate::auto`). Giờ Việt Nam; `day` khác hôm nay thì coi như chưa dùng miễn phí.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AutoTime {
+    /// Giờ của Bùa Tự Động còn lại, ms; không hết hạn, chỉ trừ khi đang chạy sau khi hết miễn phí.
+    pub bought_ms: u64,
+    /// Ngày của `free_used_ms`.
+    pub day: Option<Date>,
+    pub free_used_ms: u64,
 }
 
 /// Điểm năng động của một nhân vật (`crate::activity`). Giờ Việt Nam; tuần khác hay ngày khác thì coi như 0.

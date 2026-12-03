@@ -22,6 +22,7 @@ where
         handlers::welfare::watch(w, shared, conn).await?;
         let now_ms = inventory::now_ms();
         handlers::effects::watch(w, conn, now_ms).await?;
+        handlers::auto::watch(w, shared, conn, peer).await?;
         let turn_at = conn.fight.as_ref().and_then(|f| f.deadline);
         let wake = [turn_at, presence::due(conn)]
             .into_iter()
@@ -29,6 +30,7 @@ where
             .fold(idle_at, Instant::min);
         let wake = handlers::welfare::due(shared, conn).map_or(wake, |t| wake.min(t));
         let wake = handlers::effects::due(conn, now_ms).map_or(wake, |t| wake.min(t));
+        let wake = handlers::auto::due(shared, conn).map_or(wake, |t| wake.min(t));
         let got = tokio::select! {
             // Gói của người khác ghi ra trước khi xử lý gói mới của client.
             biased;
@@ -110,7 +112,8 @@ where
             || (c2s::FRIEND_LIST..=c2s::WHISPER).contains(&frame.opcode)
             || frame.opcode == c2s::GIFT_CODE
             || (c2s::ZONE_LIST..=c2s::ZONE_SWITCH).contains(&frame.opcode)
-            || frame.opcode == c2s::LUCKY_FLIP;
+            || frame.opcode == c2s::LUCKY_FLIP
+            || frame.opcode == c2s::AUTO;
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -262,6 +265,9 @@ where
             }
             c2s::LUCKY_FLIP => {
                 handlers::lucky::packet(w, shared, conn, peer, &frame.payload).await?;
+            }
+            c2s::AUTO => {
+                handlers::auto::packet(w, shared, conn, peer, &frame.payload).await?;
             }
             other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
         }

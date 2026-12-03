@@ -77,6 +77,17 @@ pub fn use_item_at(
         out.skills_changed = true;
         return consume(p, slot, out);
     }
+    if effect.auto_minutes > 0 {
+        crate::auto::add_minutes(&mut p.welfare.auto, effect.auto_minutes);
+        let left = crate::auto::left(&cat.auto, &p.welfare.auto, now);
+        out.notices.push(format!(
+            "Đã dùng {}: giờ tự động còn {}",
+            def.name,
+            crate::auto::clock_text(left)
+        ));
+        out.auto_changed = true;
+        return consume(p, slot, out);
+    }
     let mut used = false;
     if effect.exp_hours > 0 {
         let c = &mut p.character;

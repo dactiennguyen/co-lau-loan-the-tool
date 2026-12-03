@@ -57,6 +57,8 @@ namespace Games.UI.Screens
             public int element = -1;
             public int mapSprite = -1;
             public int iq;
+            /// <summary>Mã loại quái của server (gói Mobs); 0 ở chế độ Offline (danh sách trong MapEntities.json không có mã).</summary>
+            [NonSerialized] public int id;
         }
 
         [Serializable]

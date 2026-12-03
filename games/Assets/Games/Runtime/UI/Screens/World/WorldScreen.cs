@@ -77,6 +77,7 @@ namespace Games.UI.Screens
             AttachFriends(App != null ? App.Services.Friends : null);
             AttachLucky(App != null ? App.Services.LuckyFlip : null);
             AttachBattle(App != null ? App.Services.Battle : null);
+            AttachAuto(App != null ? App.Services.Auto : null);
             if (_remote != null)
             {
                 // Online: bản đồ server gửi lúc vào game hay qua cổng (có thể tới trước khi màn này hiện). Chưa có thì bỏ bản
@@ -193,6 +194,7 @@ namespace Games.UI.Screens
             // docs/app/quest-pathfind.md#mũi-tên-nhiệm-vụ: mũi tên chỉ vẽ khi HUD chơi (sqlf.p) hiện.
             if (_view != null) _view.QuestArrowHud = _hud == null || _hud.PlayVisible;
             if (_view == null || _free) return;
+            if (AutoFrame()) return;
             // docs/app/quest-pathfind.md#huỷ-khi-người-chơi-chạm
             if (PathDriver.Frame()) return;
             bool busy = _hud.WindowOpen || (_view.Entities?.Dialog?.Open ?? false) || _transition != null;
@@ -218,6 +220,7 @@ namespace Games.UI.Screens
         {
             if (_view == null || _free) return;
             PathDriver.Tick();
+            TickAuto();
             _view.StepHero();
             TrackGate();
             if (_remote != null && _view.Body != null)

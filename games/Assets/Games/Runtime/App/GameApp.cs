@@ -189,6 +189,7 @@ namespace Games
             Services.Open?.Reset();
             Services.Friends?.Reset();
             Services.LuckyFlip?.Reset();
+            Services.Auto?.Reset();
             Services.Smith?.Reset();
             Services.Craft?.Reset();
             if (Services.Network != null) Show<SplashScreen>();

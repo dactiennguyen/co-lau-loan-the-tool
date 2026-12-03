@@ -253,6 +253,8 @@ namespace Games.EditorTools
                     return await NpcAt(app, auth, npcName);
                 case var skillName when skillName.StartsWith("skill"):
                     return await SkillAt(app, auth, skillName);
+                case var autoName when AutoScreens.Contains(autoName):
+                    return await AutoAt(app, auth, autoName);
                 case var battleName when battleName.StartsWith("battle"):
                     return await BattleAt(app, auth, battleName);
                 case var attackName when attackName.StartsWith("attack") || attackName.StartsWith("jump:") || attackName.StartsWith("move:"):

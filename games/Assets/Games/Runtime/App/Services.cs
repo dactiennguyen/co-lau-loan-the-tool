@@ -41,6 +41,8 @@ namespace Games
         public RemoteFriends Friends { get; private set; }
         /// <summary>Online: Lật hình may mắn của cửa sổ Sự kiện (bước 6). Offline: null.</summary>
         public RemoteLuckyFlip LuckyFlip { get; private set; }
+        /// <summary>Online: giờ tự động (gói Auto, AutoStatus). Offline: null (nguồn giả của Games.Dev).</summary>
+        public RemoteAuto Auto { get; private set; }
         /// <summary>Pháp sư trên server (bước 6: nâng cấp, luyện đá, tách đá, chuyển hoá); null ở chế độ Offline.</summary>
         public RemoteSmith Smith { get; private set; }
         /// <summary>Chế tạo ở Pháp sư trên server (bước 6); null ở chế độ Offline.</summary>
@@ -69,6 +71,7 @@ namespace Games
                     Open = new RemoteOpen(network.Client),
                     Friends = new RemoteFriends(network.Client),
                     LuckyFlip = new RemoteLuckyFlip(network.Client),
+                    Auto = new RemoteAuto(network.Client),
                     Smith = new RemoteSmith(network.Client),
                     Craft = new RemoteCraft(network.Client),
                 };

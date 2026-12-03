@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
+using Games.Core.Battle;
 using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Dev;
@@ -55,6 +56,13 @@ namespace Games.EditorTools
             s.BossMine = "Bạn: Bậc 3, hạng 18"; s.BossMineValue = "178.747";
             FillHudLists(s);
             hud.CloseAll();
+            if (name.StartsWith("hud-auto"))
+            {
+                // docs/app/auto-fight-original.md#server-trả-s2c1276
+                MapAutoFarm.Send = null;
+                MapAutoFarm.Clock.Set(false, 0, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs);
+                AfterShot.Add(() => MapAutoFarm.Reset(0));
+            }
             // Các màn mock dùng chung một HUD: bỏ thông báo nổi của màn trước (vd. hud-welfare-net-checked) để không lọt sang ảnh sau.
             foreach (Games.UI.UiToast old in UiKit.Overlay(screen.Root).GetComponentsInChildren<Games.UI.UiToast>(true))
                 UnityEngine.Object.DestroyImmediate(old.gameObject);

@@ -1,0 +1,107 @@
+using System;
+using Games.Core.Battle;
+using Games.UI.Specs;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using Spec = Games.UI.Specs.HudAutoBarSpec;
+
+namespace Games.UI.Screens
+{
+    // docs/app/auto-fight-original.md#thanh-hud-comgbsqj
+    /// <summary>
+    /// Thanh tự động trên HUD (<c>com.g.b.sqj</c>): hiện khi <see cref="MapAutoFarm.Active"/>, giữa ngang, đỉnh 54, cao 30, rộng
+    /// theo chữ. Nền vàng <c>quest-tab-active</c> lật đối xứng, vòng <c>auto_spin</c> 8 khung, chữ trắng bên trái, chữ bấm được
+    /// bên phải ("Dừng" vàng, "Tiếp tục" xanh). Dựng lại chữ mỗi khung hình (<c>act</c> 0x27bf4f8).
+    /// </summary>
+    public sealed class AutoBar : MonoBehaviour, IPointerClickHandler
+    {
+        RectTransform _rt;
+        Image _top, _bottom, _spin;
+        Text _left, _right;
+        GameObject _body;
+        float _o;
+        string _shownLeft, _shownRight;
+
+        /// <summary>Tự chơi trong trận đang bật (<c>com.mh.a.sqa.c()</c>).</summary>
+        public Func<bool> BattleAuto = () => false;
+        /// <summary>Bản đồ và khu đang đứng, cho Tiếp tục (<c>sqb.resume()</c> so bản đồ).</summary>
+        public Func<(int map, int zone)> Place = () => (MapAutoFarm.Map, MapAutoFarm.Zone);
+        public Action OpenWindow;
+        /// <summary>Giờ máy (ms) để đếm lùi; mock UI đặt giờ cố định.</summary>
+        public static Func<long> Now = () => GameClock.UtcNowMs;
+
+        public static AutoBar Make(Transform parent)
+        {
+            RectTransform rt = Hu.Node(parent, "AutoBar", HudStageSpec.Width / 2, Spec.Top, 0, Spec.Height, Edge.T);
+            AutoBar bar = rt.gameObject.AddComponent<AutoBar>();
+            bar.Build(rt);
+            return bar;
+        }
+
+        void Build(RectTransform rt)
+        {
+            _rt = rt;
+            Image hit = rt.gameObject.AddComponent<Image>();
+            hit.color = new Color(0, 0, 0, 0);
+            hit.raycastTarget = true;
+            _body = Hu.Fill(rt, "Body").gameObject;
+            Transform b = _body.transform;
+            _top = Hu.Nine(b, "Top", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, 0, 0, 0, Spec.Half);
+            _bottom = Hu.Nine(b, "Bottom", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, 0, Spec.Height, 0, Spec.Half);
+            _bottom.rectTransform.localScale = new Vector3(1, -1, 1);
+            _spin = Hu.Img(b, "Spin", Spec.Spin, Spec.SpinX, Spec.SpinY, Spec.SpinSize, Spec.SpinSize);
+            _left = Hu.Txt(b, "Text", "", Spec.FontSize, Color.white, true, TextAnchor.MiddleLeft, Spec.TextX, 0, 0, Spec.Height);
+            _right = Hu.Txt(b, "Button", "", Spec.FontSize, Spec.Gold, true, TextAnchor.MiddleLeft, 0, 0, 0, Spec.Height);
+            foreach (Graphic g in new Graphic[] { _top, _bottom, _spin, _left, _right }) g.raycastTarget = false;
+            Refresh();
+        }
+
+        void Update() => Refresh();
+
+        /// <summary>Đặt chữ, rộng, khung vòng quay theo trạng thái lúc này (gọi mỗi khung hình; mock gọi thẳng).</summary>
+        public void Refresh()
+        {
+            bool on = MapAutoFarm.Active;
+            if (_body.activeSelf != on) _body.SetActive(on);
+            ((Graphic)_rt.GetComponent<Image>()).raycastTarget = on;
+            if (!on) return;
+            (string m, string n) = MapAutoFarm.BarText(BattleAuto(), Now());
+            if (m != _shownLeft || n != _shownRight)
+            {
+                _shownLeft = m;
+                _shownRight = n;
+                _left.text = m;
+                _right.text = n;
+                _right.color = MapAutoFarm.Paused ? Spec.Green : Spec.Gold;
+                _o = Mathf.Round(HudInfo.Width(_left, m)) + Spec.LeftPad;
+                float w = string.IsNullOrEmpty(n) ? _o + Spec.NoButtonPad : _o + Mathf.Round(HudInfo.Width(_right, n)) + Spec.ButtonPad;
+                w = Mathf.Round(w);
+                Hu.Put(_rt, Edge.T, HudStageSpec.Width / 2 - Mathf.Round(w / 2), Spec.Top, w, Spec.Height);
+                Size(_top.rectTransform, w);
+                Size(_bottom.rectTransform, w);
+                Size(_left.rectTransform, _o - Spec.TextX);
+                Hu.Put(_right.rectTransform, Edge.TL, _o + Spec.ButtonDx, 0, w - _o - Spec.ButtonDx, Spec.Height);
+            }
+            bool paused = MapAutoFarm.Paused;
+            int frame = paused ? 0 : (int)(GameTicker.LogicTick / Spec.TicksPerFrame % Spec.SpinFrames);
+            if (Hu.Art != null && Hu.Art.Cell(Spec.Spin, Spec.SpinFrames, frame) is Sprite cell) _spin.sprite = cell;
+            _spin.color = new Color(1, 1, 1, paused ? Spec.PausedAlpha : 1);
+        }
+
+        static void Size(RectTransform r, float w) => r.sizeDelta = new Vector2(w * HudStageSpec.Scale, r.sizeDelta.y);
+
+        /// <summary>Vật dưới ngón tay là thanh hay nằm trong thanh (<c>sqj.a(Actor)</c> 0x27bd758).</summary>
+        public bool Contains(GameObject g) => g != null && g.transform.IsChildOf(transform);
+
+        public void OnPointerClick(PointerEventData e)
+        {
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_rt, e.position, e.pressEventCamera, out Vector2 local)) return;
+            float x = (local.x - _rt.rect.xMin) / HudStageSpec.Scale;
+            (int map, int zone) = Place();
+            MapAutoFarm.BarTap r = MapAutoFarm.TapBar(x >= _o, !string.IsNullOrEmpty(_shownRight), map, zone, Now());
+            if (r == MapAutoFarm.BarTap.Window) OpenWindow?.Invoke();
+            Refresh();
+        }
+    }
+}
