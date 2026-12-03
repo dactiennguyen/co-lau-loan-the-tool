@@ -56,6 +56,9 @@ pub struct Character {
     pub bag_extra: u8,
     /// Ẩn Nón: vẽ tóc thay cho nón đang đội (docs/rules/items.md#ẩn-nón).
     pub hide_hat: bool,
+    /// Quản trị viên vừa dời chỗ lúc offline: lần đăng nhập kế tiếp đứng đúng chỗ đó (thả xuống chỗ đứng được) thay vì rơi
+    /// từ mép trên bản đồ, rồi tắt (docs/rules/movement.md#đáy-bản-đồ-vào-bản-đồ).
+    pub keep_spot: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

@@ -3,8 +3,8 @@
 #   unity-tests.sh <worktree> <mirror-dir> [results.xml]
 # - copies <worktree>/games/{Assets,Packages,ProjectSettings} into <mirror-dir> (Library kept between runs;
 #   seeded from SEED_LIBRARY when the mirror has none, which saves the 20-minute first import)
-# - puts <worktree>/game-server/tests/vectors/protocol.txt at <mirror-dir>/../game-server/tests/vectors/
-#   (the protocol tests read it from there)
+# - puts <worktree>/game-server/tests/vectors/*.txt (protocol.txt, battle-replay.txt) at <mirror-dir>/../game-server/tests/vectors/
+#   (the protocol and replay tests read them from there)
 # - prints total/passed/failed/skipped and the failing test names
 # Net*Tests need a live server and skip; 0 failed is the bar.
 set -euo pipefail
@@ -18,9 +18,9 @@ fi
 rsync -a --delete "$WT/games/Assets/" "$M/Assets/"
 rsync -a --delete "$WT/games/Packages/" "$M/Packages/"
 rsync -a "$WT/games/ProjectSettings/" "$M/ProjectSettings/"
-if [ -f "$WT/game-server/tests/vectors/protocol.txt" ]; then
+if [ -d "$WT/game-server/tests/vectors" ]; then
   mkdir -p "$M/../game-server/tests/vectors"
-  cp "$WT/game-server/tests/vectors/protocol.txt" "$M/../game-server/tests/vectors/protocol.txt"
+  cp "$WT"/game-server/tests/vectors/*.txt "$M/../game-server/tests/vectors/"
 fi
 CLLT_MAPS_DIR="$MAPS" "$UNITY" -batchmode -nographics -projectPath "$M" -runTests -testPlatform EditMode \
   -testResults "$OUT" -logFile "$OUT.log" || true

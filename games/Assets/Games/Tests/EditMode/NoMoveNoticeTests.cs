@@ -78,7 +78,7 @@ namespace Games.Tests
             for (int i = 0; i < BattleMessages.Kinds; i++) w.U16(0);
             w.U32(0).U8(0).U8(0).U8(0).U32(0).U32(0).U8(0);
             Side(Side(w)).U8(1).U8(1).Raw(Cells(shuffled));
-            return w.U32(BoardHash.Crc32(shuffled)).ToArray();
+            return w.U32(BoardHash.Crc32(shuffled)).U32(1).ToArray();
         }
 
         void Tick(int n = 1)

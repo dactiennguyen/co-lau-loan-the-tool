@@ -775,6 +775,10 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
         (p.character.level, p.character.xu, p.character.map),
         (10, 12345, map.id)
     );
+    assert!(
+        p.character.keep_spot,
+        "dời chỗ: lần vào game sau đứng đúng chỗ"
+    );
     let r = patch(
         &app,
         &format!("/api/v1/admin/players/{id}"),

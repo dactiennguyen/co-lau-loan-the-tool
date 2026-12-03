@@ -61,7 +61,6 @@ namespace Games.Tests
 
         static ItemRow Find(RemoteCharacter ch, int id) => ch.Bag.FirstOrDefault(r => r.ItemId == id);
 
-        [Ignore("Tạm tắt 03/12: từ 4acf88c0 đăng nhập rơi từ mép trên bản đồ nên chỗ admin đặt cạnh NPC bị mất, server báo Hãy lại gần NPC; bật lại khi sửa")]
         [Test]
         public void Upgrade_and_fuse_on_the_server()
         {

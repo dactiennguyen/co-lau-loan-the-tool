@@ -111,7 +111,7 @@ viên rơi server gửi (`ListRefill`) trên cùng luật match-3, nên bàn cli
 |---|---|
 | Challenge 11 → BattleStart 17 | bấm quái: gửi Move ngay (bỏ nhịp 100 ms, server so chỗ đứng với điểm sinh của quái, cách tối đa 96 đơn vị) rồi Challenge(mã spawn); hộp VS chờ BattleStart. Server từ chối thì chỉ có Notice: hộp VS tắt, Notice hiện toast. BattleStart tự tới (tỷ thí NPC, spawn 0) cũng mở hộp VS |
 | BattleMove 12, BattleSkill 22, UseItem 14 → BattleTurn 18, BattleCast 25, BattleItem 23 | đổi viên, kỹ năng, uống bình (ô túi bên server; bình máu mã 0, 1, bình nội lực 10001, 2). Server gửi lượt mình và mọi lượt quái liền một lúc; lượt quái được giữ và đưa ra từng lượt khi `BattleFlow` xin (`RequestMobMove`), để hoạt cảnh đi đúng thứ tự. Server từ chối (chỉ có Notice; Notice tới lúc chờ chỉ tính là từ chối nếu sau khoảng 0,75 s kết quả chưa về, vì Notice khác như thư thưởng boss cũng tới giữa trận) thì `BattleFlow.Reject()`: đổi viên trả về chỗ cũ, tự đánh không thử lại kỹ năng/bình trong lượt đó |
-| BattleSkip 19 | hết giờ lượt: lượt sang bên kia |
+| BattleSkip 19 | hết giờ lượt: lượt sang bên kia. Mọi gói trận mang `seq`; nước, kỹ năng, bình gửi lại `seq` mới nhất (`RemoteBattle.Seq`). BattleSkip tới khi nước của mình đang chờ: server sẽ bỏ nước đó, client trả nước lại ngay ([số thứ tự gói trận](../docs/app/battle-screen.md#số-thứ-tự-gói-trận)) |
 | Flee 13 → BattleEnd 20 | Đầu hàng gửi Flee, bỏ các lượt còn lại |
 | BattleEnd 20, CharacterInfo 8 | kết quả trận giữ lại tới BattleEnd để có EXP, Xu, đồ rơi; hộp Thưởng lấy cấp/EXP mới từ CharacterInfo server gửi sau trận. Về bản đồ không rắc đồ rơi giả (đồ trên đất của server, bước 5) |
 

@@ -14,6 +14,8 @@ namespace Games.UI.Specs
         public const string BoardFrame = "mb_board_frame", BoardFrameRed = "mb_board_frame_red";
         public const string Win = "text_win", Lose = "text_lose";
         public const string TurnMine = "turn_mine", TurnTheirs = "turn_theirs", NoMove = "txt_no_move", Waiting = "txt_waiting";
+        // docs/app/battle-screen.md#bàn-client-lệch-bàn-server
+        public const string DesyncLog = "Trận: bàn lệch server (CRC server {0:x8}, client {1:x8})";
         public const string CountGold = "txt_con_gold", CountRed = "txt_con_red", TurnsGold = "txt_luot_gold", TurnsRed = "txt_luot_red";
 
         public const int CursorSheetMine = 9243, CursorSheetTheirs = 9245, ArrowMine = 9241, ArrowTheirs = 9244;

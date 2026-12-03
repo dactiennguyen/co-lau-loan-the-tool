@@ -96,6 +96,11 @@ kiểm biên và tốc độ. Luật đọc trong code game gốc
   [06-map-mobs](../../../docs/app/events/06-map-mobs.md#đăng-nhập-y--5)]. Client game gốc không tự nâng hay dò sàn: nó
   đặt nhân vật đúng chỗ gói gửi [Đo code]. Nhân vật chưa rời chỗ xuất hiện (`start` của `world.toml`, sau khi thả xuống:
   `(1, 90, 672)` trên nền M1) vẫn vào ở đó; game gốc làm gì với nhân vật mới sau 21/11 còn **mở** (chưa bắt gói).
+- Quản trị viên dời chỗ lúc offline (`PATCH /players/{id}` có `map`/`x`/`y`, [admin](admin.md#sửa-người-đang-online)) bật
+  `characters.keep_spot`: lần đăng nhập kế tiếp đứng đúng chỗ đã dời (thả xuống bằng `land`) thay vì rơi từ mép trên, rồi
+  tắt cờ; lần sau nữa rơi như thường. Không có cờ này thì chỗ admin đặt cạnh NPC mất ngay (cạnh Pháp sư M1 (712, 544),
+  rơi từ mép trên xuống bục 192), test mạng `games/dotnet` đặt nhân vật cạnh NPC cũng dựa vào nó. Game gốc không có
+  admin dời chỗ để so.
 - Vì sao: chỗ lưu có thể ở đáy bản đồ dưới một nền (ảnh kẹt 03/12: client trước 636911c7 đọc chân của gói Map là góc
   trên-trái, nhân vật ở M1 thấp 48 đơn vị client, rơi qua hàng đất 22 xuống đáy 1104, client gửi 736 → lưu 735). Ở đó
   client ở trạng thái rơi mãi, không nhảy được; thả xuống (`drop_to_ground`) không đưa lên được. Rơi lại từ mép trên thì ra.

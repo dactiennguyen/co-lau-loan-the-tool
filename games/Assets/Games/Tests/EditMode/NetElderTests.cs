@@ -18,7 +18,6 @@ namespace Games.Tests
     {
         const string Pass = "matkhau-12345";
 
-        [Ignore("Tạm tắt 03/12: từ 4acf88c0 đăng nhập rơi từ mép trên bản đồ nên chỗ admin đặt cạnh NPC bị mất, server báo Hãy lại gần NPC; bật lại khi sửa")]
         [Test]
         public void Exchange_luong_and_read_activity_points_on_a_live_server()
         {
