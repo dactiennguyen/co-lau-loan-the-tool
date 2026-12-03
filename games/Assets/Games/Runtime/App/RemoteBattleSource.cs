@@ -28,12 +28,14 @@ namespace Games
             _battle.Turn += mine => Turn?.Invoke(mine);
             _battle.Moved += r => Moved?.Invoke(r);
             _battle.Rejected += text => Rejected?.Invoke(text);
+            _battle.TurnLost += () => TurnLost?.Invoke();
         }
 
         public event Action<BattleStart> Started;
         public event Action<bool> Turn;
         public event Action<MoveResult> Moved;
         public event Action<string> Rejected;
+        public event Action TurnLost;
 
         public RemoteBattle Battle => _battle;
 

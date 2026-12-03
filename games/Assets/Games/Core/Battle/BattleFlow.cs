@@ -95,7 +95,7 @@ namespace Games.Core.Battle
         public int TurnMs => _turnMs;
         public int TurnElapsedMs => (Now - _turnStart) * BattleFlowSpec.TickMs;
         public int TurnRemainingMs => _turnMs - TurnElapsedMs;
-        public bool AcceptsInput => State == Input && Side == 0 && !Ended;
+        public bool AcceptsInput => State == Input && Side == 0 && !Ended && !_turnLost;
         public bool Awaiting => _awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
 
@@ -123,9 +123,21 @@ namespace Games.Core.Battle
             AutoDelay = 0;
         }
 
+        bool _turnLost;
+
+        /// <summary>Server đã bỏ lượt của mình (chế độ Online): thôi nhận nước ngay, tới khi lượt quái tới.</summary>
+        // docs/app/battle-screen.md#số-thứ-tự-gói-trận
+        public void LoseTurn()
+        {
+            if (Ended) return;
+            _turnLost = true;
+            AutoDelay = 0;
+        }
+
         public void OnTurn(bool playerTurn)
         {
             if (Ended) return;
+            if (!playerTurn) _turnLost = false;
             _pendingTurn = playerTurn ? 0 : 1;
             _firstTurn = !_turnKnown;
             _turnKnown = true;

@@ -17,7 +17,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let Some(slot) = rd.u8() else {
                 return fail(w, "Gói UseItem sai bố cục").await;
             };
-            // Trong trận thêm u32 seq (docs/app/battle-screen.md#số-thứ-tự-gói-trận).
+            // docs/app/battle-screen.md#số-thứ-tự-gói-trận
             let seq = if rd.done() { None } else { rd.u32() };
             if !rd.done() {
                 return fail(w, "Gói UseItem sai bố cục").await;

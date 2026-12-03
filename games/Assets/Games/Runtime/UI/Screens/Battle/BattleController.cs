@@ -38,6 +38,7 @@ namespace Games.UI.Screens
                 source.Turn += OnTurn;
                 source.Moved += OnMoved;
                 source.Rejected += OnRejected;
+                source.TurnLost += Flow.LoseTurn;
             }
         }
 

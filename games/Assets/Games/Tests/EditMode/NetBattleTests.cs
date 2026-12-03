@@ -228,6 +228,81 @@ namespace Games.Tests
             CollectionAssert.AreEqual(BattleMessages.BattleMove(mv, 2), sent.Last().payload);
         }
 
+        /// <summary>
+        /// BattleSkip tới lúc bàn đang nhận nước: thôi nhận ngay, không chờ lượt quái ở tick sau (nước vuốt trong khoảng đó mang seq cũ,
+        /// server bỏ không trả lời, client treo tới lần hết giờ sau). docs/app/battle-screen.md#số-thứ-tự-gói-trận
+        /// </summary>
+        [Test]
+        public void A_skip_closes_input_at_once_so_a_swipe_before_the_mob_turn_sends_nothing()
+        {
+            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            BattleStart start = null;
+            battle.Started += (s, _) => start = s;
+            battle.Challenge(1);
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            Tick(battle, null, 1);
+            var stage = new Stage(battle);
+            var flow = new BattleFlow(stage, start, new Random(1));
+            battle.Turn += flow.OnTurn;
+            battle.Moved += flow.OnResult;
+            battle.Rejected += _ => flow.Reject();
+            battle.TurnLost += flow.LoseTurn;
+            flow.Begin();
+            battle.Join();
+            Tick(battle, flow, 200);
+            Assert.IsTrue(flow.AcceptsInput);
+            int before = sent.Count;
+            Move mv = BattleMessages.BattleMove(Vec("c2s BattleMove"));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, new PacketWriter().U8(0).U32(1).ToArray()));
+            Assert.IsFalse(flow.AcceptsInput, "thôi nhận nước ngay khi BattleSkip tới");
+            Assert.IsFalse(flow.TryMove(mv));
+            flow.Tick();
+            Assert.IsFalse(flow.TryMove(mv), "lượt quái chưa tới vẫn không nhận");
+            Assert.AreEqual(before, sent.Count, "không gửi nước nào với seq cũ");
+            Tick(battle, flow, 100);
+            Assert.AreEqual(1, flow.Side, "sang lượt quái");
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, new PacketWriter().U8(1).U32(2).ToArray()));
+            Tick(battle, flow, 100);
+            Assert.IsTrue(flow.AcceptsInput, "lượt kế của mình nhận nước lại");
+            Assert.IsTrue(flow.TryMove(mv));
+            CollectionAssert.AreEqual(BattleMessages.BattleMove(mv, 2), sent.Last().payload);
+        }
+
+        /// <summary>
+        /// Trận server tự mở (tỷ thí NPC) hết giờ lượt đầu trước khi người chơi nhận: BattleSkip, lượt quái tới lúc client còn rảnh được giữ
+        /// lại và diễn sau Join, nên seq và bàn theo kịp server. docs/app/battle-screen.md#số-thứ-tự-gói-trận
+        /// </summary>
+        [Test]
+        public void Battle_packets_sent_before_an_offer_is_accepted_play_after_join()
+        {
+            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            BattleStartInfo offered = null;
+            battle.Offered += o => offered = o;
+            var events = new List<string>();
+            battle.Started += (_, __) => events.Add("start");
+            battle.Turn += mine => events.Add(mine ? "mine" : "mob");
+            battle.Moved += r => events.Add("moved" + r.Side);
+            battle.TurnLost += () => events.Add("lost");
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, new PacketWriter().U8(0).U32(1).ToArray()));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn(mob)")));
+            for (int i = 0; i < 10; i++) battle.Tick();
+            Assert.IsEmpty(events, "chưa nhận trận: chưa diễn gì");
+            int before = sent.Count;
+            Assert.IsTrue(battle.Challenge(offered.Spawn));
+            battle.Tick();
+            battle.Join();
+            for (int i = 0; i < 5; i++) battle.Tick();
+            battle.RequestMobMove();
+            for (int i = 0; i < 5; i++) battle.Tick();
+            Assert.AreEqual(new[] { "start", "lost", "mine", "mob", "moved1", "mine" }, events.ToArray());
+            Assert.AreEqual(2u, battle.Seq, "seq theo gói server gửi lúc chưa nhận trận");
+            Move mv = BattleMessages.BattleMove(Vec("c2s BattleMove"));
+            Assert.IsTrue(battle.Swap(mv));
+            Assert.AreEqual(before + 1, sent.Count);
+            CollectionAssert.AreEqual(BattleMessages.BattleMove(mv, 2), sent.Last().payload);
+        }
+
         [Test]
         public void Mob_turns_wait_for_the_client_and_skips_pass_the_turn()
         {

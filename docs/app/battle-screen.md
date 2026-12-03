@@ -1114,8 +1114,13 @@ Báo lỗi 03/12 (Online, không tự đánh): "tự dưng vẽ lại bàn cờ 
   trận mang `u32 seq` ở cuối (BattleTurn, BattleCast, BattleItem, BattleSkip; 0 lúc BattleStart, +1 mỗi gói); BattleMove, BattleSkill
   và UseItem trong trận gửi kèm `seq` mới nhất client nhận (`RemoteBattle.Seq`); server (`Fight.seq`) bỏ gói có `seq` khác. BattleSkip
   tới khi client đang chờ kết quả một nước thì nước đó chắc chắn bị bỏ, nên `RemoteBattle.OnSkip` trả nước lại ngay (`Rejected`),
-  không chờ Notice. Không phụ thuộc thời gian khứ hồi. Test: `a_move_sent_before_the_timeout_reached_the_client_is_dropped` (TCP),
-  `A_skip_while_a_move_is_pending_takes_the_move_back_and_the_next_move_sends_the_new_seq`, và trận ghi lại (client gửi đúng từng byte,
+  không chờ Notice. BattleSkip bỏ lượt của mình còn đóng bàn ngay (`RemoteBattle.TurnLost` → `BattleFlow.LoseTurn`, tới khi lượt quái
+  tới): lượt kế chỉ tới ở tick sau, nước vuốt trong khoảng đó mang `seq` cũ, server bỏ, client sẽ treo tới lần hết giờ sau. Trận server tự
+  mở (tỷ thí NPC) mà hết giờ lượt đầu trước khi người chơi nhận: gói trận tới lúc client còn rảnh được giữ lại và diễn sau `Join`, nên
+  `seq` và bàn theo kịp server. Không phụ thuộc thời gian khứ hồi. Test: `a_move_sent_before_the_timeout_reached_the_client_is_dropped` (TCP),
+  `A_skip_while_a_move_is_pending_takes_the_move_back_and_the_next_move_sends_the_new_seq`,
+  `A_skip_closes_input_at_once_so_a_swipe_before_the_mob_turn_sends_nothing`,
+  `Battle_packets_sent_before_an_offer_is_accepted_play_after_join`, và trận ghi lại (client gửi đúng từng byte,
   cả `seq`, server đã nhận).
 - <a id="bàn-client-lệch-bàn-server"></a>**Phát hiện lệch.** Server gửi CRC bàn sau mỗi nước (như `checkSumToSyncDataWithServer` của
   game gốc, `sqnc.a4`). Từ 03/12 `BattleFlow.CheckCrc` so CRC sau khi diễn xong mỗi kết quả (trừ nước xếp lại), lệch thì sự kiện
