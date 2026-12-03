@@ -619,6 +619,20 @@ thất bại. Tỉ lệ 62% khớp ⌊100 × (2 × 1.024 + 2 × 256) / 4.096⌋.
 
 <a id="trong-app"></a>
 
+## R theo loại món dưới +6 (log app, 03/12)
+
+Log app desktop 02–27/11 (`logs` của `cllt.db`, bản sao trong `captures/f3-2026-11-23/data/`): khi đặt đủ 18 ô mà tỉ lệ
+chưa tới mức muốn đạt, app ghi "18 viên Đá cấp k chỉ được X%" rồi mở lại cửa sổ với đá cấp cao hơn. X là tỉ lệ Thường game
+gốc trả trong `s2c/90`. Ghép với dòng "Nâng cấp <món> tới +N" trước đó và dòng nhắc cấp + sau đó, được 70 lần đo trên món
+bậc 51 (Mặt Nạ, Áo, Nhẫn, Dây Chuyền Ma Cà Rồng/Đại Tướng, 6 vũ khí). Kết quả:
+
+- **Nhẫn, dây chuyền:** R +3→+4 trong (248, 257], +4→+5 trong (313, 327]. Hai loại cho cùng tỉ lệ.
+- **Nón, áo:** R +3→+4 trong (130, 133], +4→+5 trong (175, 180]: ít hơn nhẫn khoảng một nửa.
+- **Vũ khí:** R +3→+4 trong (626, 640], +4→+5 trong (847, 872], +5→+6 trong (1.309, 1.371]: khoảng 2,5–2,7 lần nhẫn.
+
+Bảng đủ và số server chọn: [smith.md](../../../game-server/docs/rules/smith.md#nâng-cấp). Còn thiếu: +2→+3 của nón, áo và
+vũ khí; nón, áo, giày ở +5→+6 (TB2 trong [measure-todo](../measure-todo.md)). [Đo log app]
+
 ## Trong app
 
 Modal **Tiện ích** của app Rust (trước gọi là Cửa hàng) làm được mọi việc ở trên, theo đúng các bước đã đo ([features](../../integration/rust/features.md#tiện-ích)): Mua ở 14 cửa hàng (cả Lượng), Gộp đá (chỉ bộ 4 viên, 100%; gộp hết tới một cấp, hay từng bộ một bằng nút Gộp của mỗi dòng), Nâng cấp tới trần của món (Thường hay Cẩn thận, đá rẻ nhất trước, mở lại cửa sổ khi một viên không làm tỉ lệ tăng, hết đá mà chưa đủ tỉ lệ thì không bấm; đồ đang mặc thì cởi ra, nâng, rồi mặc lại; **Bùa bảo vệ** `c2s/97` loại 1 ở mỗi lần nâng mà thất bại sẽ tụt cấp, không bùa thì dừng ở lần tụt đầu tiên), Hỏi giá (miễn phí), Tách đá, Chuyển hoá, **Chế tạo trang bị** (bảng 4 loại × 3 bậc hiện ngay theo công thức đã đo, với nguyên liệu đang có, cái còn thiếu và món đang mặc; bot đọc lại menu trước khi chế, nguyên liệu loại 1 với cả chồng), **Đổi Băng Tâm**, Đổi lượng. CLI: `cllt smith` (thêm `--charm=never`). **Tự gộp đá khi túi đầy** (Cài đặt đánh) dùng chính Gộp đá này giữa các trận của Tự đánh quái: túi đầy thì sang M1, gộp đá khoá chỉ bằng Xu khóa rồi quay về ([features](../../integration/rust/features.md#tự-gộp-đá-khi-túi-đầy)). Bùa, Chế tạo và Đổi Băng Tâm mới chạy trong test phát lại gói O1, chưa chạy thật trong app.

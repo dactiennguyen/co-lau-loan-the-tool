@@ -25,6 +25,8 @@ const scale = (need: number, [num, den]: Ratio) => Math.max(1, Math.floor((need 
 
 /** R của một lần nâng cho loại món (`smith::need_for`). */
 export function needFor(s: SmithRules, st: SmithStep, kind: GearKind): number {
+  if (kind === 'weapon' && st.need_weapon > 0) return st.need_weapon
+  if (kind === 'armor' && st.need_armor > 0) return st.need_armor
   if (!st.typed || kind === 'ring') return st.need
   return scale(st.need, kind === 'weapon' ? s.typed_weapon : s.typed_armor)
 }
