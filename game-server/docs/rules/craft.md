@@ -5,6 +5,13 @@ Luật thuần ở `crates/core/src/craft/` (bảng `[[craft]]`), gói ở `crat
 
 Nhãn: **[Đo]** số đo trên game gốc, **[Đoán]**; "project đặt" là luật riêng của server này.
 
+> **Game gốc đã đổi (CR1, 03/12), server chưa theo.** Bảng dưới theo số đo tháng 11 (J3, O1). Ngày 03/12 game gốc có
+> thêm Giày, Dây chuyền; phí khác theo loại (Nón 1.710/18.900/64.300, Áo và Giày 1.890/20.800/70.700, Vũ khí
+> 2.400/26.500/90.000, Nhẫn và Dây chuyền 2.140/23.700/80.400); Bậc I trả bằng Xu khóa hoặc Xu, dùng Xu khóa thì món ra
+> khoá giao dịch; cánh, Băng Kiếm dùng Kim, Huyết khoá trước và khi đó món ra khoá; menu Chế tạo bỏ dòng Đổi Băng Tâm,
+> thêm Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục, Linh thú. Chi tiết:
+> [16-upgrade.md](../../../docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1).
+
 ## Công thức
 
 | Mã | Món | Nguyên liệu mỗi lần | Phí | Cấp cần | Tỉ lệ | Món ra |
@@ -24,8 +31,8 @@ Nhãn: **[Đo]** số đo trên game gốc, **[Đoán]**; "project đặt" là l
   khoá [Đo O1], phẩm chất **Quý** [Đoán: một mẫu O1 Quý], có mã bốc chỉ số riêng
   ([items.md](items.md#chỉ-số-riêng-từng-món)). Game gốc: "Đồ chế tạo: có cơ hội có thưởng hệ và thưởng bộ" [Cẩm nang]
   (O1: "+5% chỉ số trang bị" đúng hệ): server chưa có hai thưởng này.
-- Cánh [Đo lời cửa sổ]: thất bại mất 1 mảnh, 50 Kim Thạch, 50 Huyết Thạch (thay cho cả nguyên liệu). Cánh chưa mặc
-  được trên server (chưa có ô cánh).
+- Cánh [Đo lời cửa sổ]: thất bại mất 1 mảnh, 50 Kim Thạch, 50 Huyết Thạch (thay cho cả nguyên liệu). Cánh mặc vào ô
+  cánh (ô `wing`, [items.md](items.md)).
 - Băng Kiếm [Đo lời cửa sổ], ra chưa khoá; chỉ số cố định của bảng vật phẩm.
 - Đổi Băng Tâm [Đo O1]: "Đã đổi 8 Băng Tâm lấy 1 Bình Huyết Linh (Rỗng)"; thiếu: "Cần 8 Băng Tâm để đổi 1 Bình Huyết Linh
   (Rỗng)" [Đo J3]. Game có Đổi 1, 5 hay hết: gói Craft gửi số lần (0 là hết, tối đa 999).

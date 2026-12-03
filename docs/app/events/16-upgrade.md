@@ -9,6 +9,7 @@ Mốc: APK 1.0.3, server Thanh Khê, nhân vật symap (tài khoản tiheo1, c�
 - **ST1** (21/11, nhân vật akaito của tài khoản tiheo2, cấp 57, máy chủ plays1; người dùng nhờ "check hết"): bot TS đặt **đá xếp chồng** vào Luyện đá và Nâng cấp theo nhiều cách mà không bấm, rồi bấm thật 1 lần Luyện đá (4 Đá cấp 2 của một chồng, 7 Xu khóa). App Rust (`cllt`) nâng 1 lần Nhẫn Chữ Thập +0→+1 (10 Xu khóa) và chạy Gộp đá ([đá xếp chồng](#đá-xếp-chồng-st1)).
 - **MN1** (30/11, một nick cấp 121 hệ Lôi đang bị cấm nhận EXP, máy chủ plays1, game 1.1.2; người dùng nhờ "cái gì cần check thì check luôn"): bot TS hỏi giá **+6→+7** cả 6 món bậc 51 đang mặc ở Thường và Cẩn thận (cởi ra túi, đặt đá, đọc giá, mặc lại; không bấm), rồi bấm thật 9 lần Luyện đá dưới 100% để đo **luyện thất bại** ([kết quả MN1](#kết-quả-mn1)). Tốn 8.606 Xu khóa, 17 Đá cấp 5 và 5 Đá cấp 6 khoá, được 3 Đá cấp 7 khoá. Không đánh trận nào.
 - **SP1** (01/12, một nick test cấp 105 đang bị cấm nhận EXP, máy chủ plays1; người dùng nhờ đo luật Tách đá theo loại món): bot TS nâng [Thường] từng cấp +0→+7 một nhẫn, một dây chuyền, một nón, một vũ khí (Xà Kiếm mua 26.300 Xu khóa) bậc 51, sau mỗi cấp đặt món vào cửa sổ Tách đá **không bấm** để đọc câu "Nhận được" ([số đá theo loại món](#tách-đá-theo-loại-món)). Tốn khoảng 60.000 Xu khóa và vài chục Đá cấp 5 khoá. Không đánh trận nào.
+- **CR1** (03/12, akaito của tài khoản tiheo2, cấp 105, máy chủ plays1; người dùng nhờ đo phần Chế tạo còn mở): bot TS đăng nhập 2 lần, mở mọi menu và cửa sổ Chế tạo của Pháp sư, đặt nguyên liệu (`c2s/97` loại 1) vào một cửa sổ Chế tạo trang bị và cửa sổ Băng Kiếm. **Không bấm Kết hợp**, không tốn gì ([kết quả CR1](#chế-tạo-sau-cập-nhật-cr1)). Script và gói: `captures/cr1-2026-12-03/` (chỉ có trên máy).
 - **Cẩm nang** của game (`cam-nang.json` chép từ máy ngày 01/11, trang Trang bị và Tiền tệ). Chữ trích nguyên văn có nhãn [Cẩm nang].
 
 Nhãn: **[Đo]**, **[Suy luận]**, **[Chưa rõ]**, **[Cẩm nang]**.
@@ -498,6 +499,40 @@ S→C 1256  1, "Bạn vừa nhận được Nhẫn Thái Cực"
 - Bot đặt nguyên liệu bằng loại 0 thì chỉ nhận lời nhắc `s2c/0` "Cần chọn đủ 2 loại nguyên liệu và Xu…", vì vậy bot TS phải chịu được `s2c/0` khi đang ở trong game. O1 dùng một bản chép của client cho việc này; từ sau O1 client TS không ngắt phiên vì `s2c/0` khi đã vào game nữa ([s2c/0](14-npc.md#s2c-0)). [Đo O1]
 
 Băng Tâm bán ở Dược phẩm giá 500 Xu ([cửa hàng](15-shops.md#danh-sách-sản-phẩm)).
+
+<a id="chế-tạo-sau-cập-nhật-cr1"></a>
+
+### Chế tạo sau cập nhật (CR1, 03/12)
+
+Game gốc đã đổi phần Chế tạo so với J3, O1 (tháng 11). Các bảng trên là bản cũ; đây là bản đọc ngày 03/12 [Đo CR1]:
+
+**Menu.** Pháp sư → 3 Chế tạo ("Cậu muốn ta giúp việc gì."): 0 Chế tạo cánh, 1 Chế tạo trang bị, 2 Chế Băng Kiếm, **3 Đổi hệ trang bị**, **4 Ghép Nhẫn Luyện Ngục**, **5 Linh thú**. Dòng Đổi Băng Tâm lấy bình **không còn** ở menu này (chưa biết đã chuyển đi đâu hay bỏ). Linh thú mở menu con 0 Khai Linh, 1 Tẩy Linh, 2 Phóng sinh (chưa mở tiếp).
+
+**Chế tạo trang bị** có **6 loại**: 0 Nón, 1 Áo, 2 Vũ khí, 3 Nhẫn, **4 Giày**, **5 Dây chuyền**. Mỗi loại trả `s2c/57` ghi công thức và ba dòng Bậc I (Lv 21), Bậc II (Lv 51), Bậc III (Lv 101). Phí **khác theo loại**:
+
+| Món | Nguyên liệu (24 + 24) | Bậc I | Bậc II | Bậc III |
+|---|---|---:|---:|---:|
+| Nón | Da, Linh Thạch | 1.710 Xu khóa hoặc Xu | 18.900 Xu | 64.300 Xu |
+| Áo | Da, Gỗ | 1.890 Xu khóa hoặc Xu | 20.800 Xu | 70.700 Xu |
+| Giày | Da, Gỗ | 1.890 Xu khóa hoặc Xu | 20.800 Xu | 70.700 Xu |
+| Vũ khí | Quặng, Gỗ | 2.400 Xu khóa hoặc Xu | 26.500 Xu | 90.000 Xu |
+| Nhẫn | Quặng, Linh Thạch | 2.140 Xu khóa hoặc Xu | 23.700 Xu | 80.400 Xu |
+| Dây chuyền | Quặng, Linh Thạch | 2.140 Xu khóa hoặc Xu | 23.700 Xu | 80.400 Xu |
+
+- Câu cuối của mỗi công thức: "Dùng Xu khóa thì trang bị chế ra khoá giao dịch". Chỉ Bậc I ghi "Xu khóa hoặc Xu"; Bậc II, III ghi "Xu". Bậc I trả Xu khóa trước hay Xu trước: chưa đo (chưa chế).
+- Cửa sổ (`s2c/99` "abcd1001", 2 ô): chữ lúc mở đếm **tổng mọi chồng** trong túi ("Nón Bậc II\nDa Bậc 2: 2997/24\nLinh Thạch Bậc 2: 3996/24\nXu: 18.900": 3 và 4 chồng ×999). Bậc I ghi "Xu khóa hoặc Xu: 1.710". Sau khi đặt một chồng (`c2s/97` loại 1, cả chồng 999), `s2c/92` ghi số của **chồng đã đặt** ("Da Bậc 2: 999/24"), đặt đủ 2 loại thì sẵnSàng 1.
+- Đặt thêm một chồng cùng loại khi đã đủ: `s2c/0` (cờ 255) "Đã đủ nguyên liệu cần thiết\nNón Bậc II\nDa Bậc 2: 999/24\nLinh Thạch Bậc 2: 999/24\nXu: 18.900".
+
+**Chế tạo cánh** (`s2c/99` "abcd1006") có **5 ô** (O1: 3): "Cánh Tiên (Lông Vũ) hoặc Cánh Quỷ (Vuốt Quỷ): 50% thành công\nLông Vũ / Vuốt Quỷ: 0/1\nKim Thạch: 0/100\nHuyết Thạch: 0/100\nThất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch\nKim, Huyết khoá dùng trước, có dùng thì cánh khoá giao dịch".
+
+**Chế Băng Kiếm** (`s2c/99` "abcd1007", **5 ô**): "Băng Kiếm: 100% thành công\nBăng Tâm: 2/20\nKim Thạch: 0/30\nHuyết Thạch: 0/30\nKim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch". Đặt 2 Băng Tâm (thiếu): `s2c/1256` "Cần 20 Băng Tâm (đang có 2)" (J3: "Cần 20 Băng Tâm, 30 Kim Thạch và 30 Huyết Thạch").
+
+**Đổi hệ trang bị** (`s2c/99` "abcd1005", 2 ô): "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên".
+
+**Ghép Nhẫn Luyện Ngục** (`s2c/99` "abcd1008", 2 ô): "Ghép Nhẫn Luyện Ngục: 50% thành công, miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)".
+
+Chưa đo (cần chế thật, tốn nguyên liệu): món ra (giới tính, phẩm chất, thưởng hệ, thưởng bộ), lời khi thành công hay thất bại, Bậc I trả bằng loại Xu nào, cánh và Băng Kiếm có khoá khi dùng Kim, Huyết khoá.
+
 
 <a id="túi-đầy"></a>
 
