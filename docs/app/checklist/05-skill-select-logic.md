@@ -134,6 +134,10 @@ Client không quyết nước của quái: gửi `c2s/14`, server trả `s2c/19`
 
 Nút "Tự chơi" thay nút Kỹ năng khi đang tự đánh trên bản đồ ([03](03-battle-board.md)). Mỗi lần tới lượt, `sqma.q` làm theo thứ tự dưới.
 
+> **03/12: tự đánh của bản làm lại không còn chép bản gốc.** Người dùng quyết dùng thuật toán riêng, ba mức Thường / Khá / Giỏi chuyển từ
+> bot Rust (`app/core/src/battle.rs` v3): xem [auto-fight-levels.md](../auto-fight-levels.md). Bảng dưới vẫn ghi đúng cách `sqma.q` của game
+> gốc làm; G4 (`com.mh.a.sqi`) **vẫn chưa gỡ**, chỉ là không còn chặn việc làm tự đánh.
+
 | # | Phần tử | Remake (file:line, value) | Binary (value) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
 | G1 | Ưu tiên kỹ năng | `BF:333–338` `PlayAuto` chỉ đổi viên bằng `MobAi` | trước hết `s = sqa.a(me.L, sqc.f, me.v)`; có `s` thì `listener.d(s.a, …)` = dùng kỹ năng, không làm gì khác lượt đó | 0x12d5ad4, 0x12d626c | trace | ❌ |

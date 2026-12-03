@@ -943,27 +943,27 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
     let start = start_body(1, mob, &b, 30, Kind::WorldBoss);
     let mv = legal_moves(&b.board)[0];
     let first = b.play(Side::Player, mv, rules).unwrap();
-    let turn = turn_body(&first, &b);
+    let turn = turn_body(&first, &b, 1);
     b.turn = Side::Mob;
     let mob_mv = legal_moves(&b.board)[0];
     let t = b.play(Side::Mob, mob_mv, rules).unwrap();
-    let mob_turn = turn_body(&t, &b);
+    let mob_turn = turn_body(&t, &b, 2);
     b.turn = Side::Player;
     b.player.mp = 100;
     let d = cat.skill(1000).unwrap();
     let k = SkillUse::of(d, 1);
     let c = b.cast(Side::Player, &k, rules).unwrap();
-    let cast = cast_body(Side::Player, &k, &d.name, 1, &c, &b);
-    let item = item_body(1, "Bình máu nhỏ", 50, 0, &b);
+    let cast = cast_body(Side::Player, &k, &d.name, 1, &c, &b, 3);
+    let item = item_body(1, "Bình máu nhỏ", 50, 0, &b, 4);
     b.turn = Side::Player;
     let last = b
         .play(Side::Player, legal_moves(&b.board)[0], rules)
         .unwrap();
     b.result = Some(BattleResult::Won);
-    let end_turn = turn_body(&last, &b);
+    let end_turn = turn_body(&last, &b, 5);
     let mut shuffled = last.clone();
     shuffled.reshuffled = Some(b.board.clone());
-    let reshuffle = turn_body(&shuffled, &b);
+    let reshuffle = turn_body(&shuffled, &b, 5);
     let rewards = Rewards {
         exp: 12,
         xu: 7,
@@ -996,13 +996,19 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
             "c2s",
             "BattleMove",
             c2s::BATTLE_MOVE,
-            battle_client::battle_move(&mv),
+            battle_client::battle_move(&mv, 0),
         ),
         (
             "c2s",
             "BattleSkill",
             c2s::BATTLE_SKILL,
-            1000u32.to_be_bytes().to_vec(),
+            battle_client::battle_skill(1000, 2),
+        ),
+        (
+            "c2s",
+            "UseItem(battle)",
+            c2s::USE_ITEM,
+            battle_client::battle_use_item(0, 3),
         ),
         ("c2s", "Flee", c2s::FLEE, Vec::new()),
         ("s2c", "BattleStart", s2c::BATTLE_START, start),
@@ -1016,7 +1022,7 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
             "s2c",
             "BattleSkip",
             s2c::BATTLE_SKIP,
-            skip_body(Side::Player),
+            skip_body(Side::Player, 6),
         ),
         (
             "s2c",

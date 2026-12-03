@@ -278,7 +278,13 @@ async fn bag_cloth_and_resets_are_refused_in_battle() {
         (1, "Tẩy Tủy Đan"),
         (2, "Tẩy Kinh Đan"),
     ] {
-        let got = use_at(&mut r, &mut w, slot).await;
+        let got = exchange(
+            &mut r,
+            &mut w,
+            c2s::USE_ITEM,
+            &client::battle_use_item(slot, 0),
+        )
+        .await;
         assert_eq!(notices(&got), [format!("{name} chỉ dùng được ngoài trận")]);
     }
     let c = store.character("tui_vai_02").await.unwrap().unwrap();

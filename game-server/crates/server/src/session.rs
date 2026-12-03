@@ -194,6 +194,9 @@ pub(crate) struct Fight {
     pub(crate) battle: Battle,
     /// Hết giờ lượt của người chơi (chỉ có khi tới lượt người chơi).
     pub(crate) deadline: Option<Instant>,
+    /// Số thứ tự gói trận server gửi gần nhất (0 lúc BattleStart, +1 mỗi BattleTurn, BattleCast, BattleItem, BattleSkip);
+    /// nước, kỹ năng, bình của người chơi phải gửi lại đúng số này (docs/app/battle-screen.md#số-thứ-tự-gói-trận).
+    pub(crate) seq: u32,
     pub(crate) boss: Option<u32>,
     /// Boss bản đồ máu chung: lần xuất hiện (`Instance::gen`) của con đang đánh ở khu `zone`.
     pub(crate) map_boss: Option<u32>,
@@ -252,10 +255,14 @@ pub fn land(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
 }
 
 /// Lúc đăng nhập, như game gốc: giữ x, đặt y ở mép trên bản đồ để client rơi xuống mặt đứng đầu tiên của cột (chỗ lưu
-/// ở đáy bản đồ dưới nền, hay giữa không trung, không làm kẹt). Nhân vật chưa rời chỗ xuất hiện thì vẫn đứng ở đó.
+/// ở đáy bản đồ dưới nền, hay giữa không trung, không làm kẹt). Nhân vật chưa rời chỗ xuất hiện, hay vừa được quản trị
+/// viên dời chỗ (`keep_spot`, chỉ một lần), thì vẫn đứng ở đó.
 /// docs/rules/movement.md#đáy-bản-đồ-vào-bản-đồ
 pub fn enter(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
     land(cat, layouts, c);
+    if std::mem::take(&mut c.keep_spot) {
+        return;
+    }
     let s = cat.start;
     let start_y =
         physics(cat, layouts, s.map).map_or(s.y, |l| movement::drop_to_ground(l, s.x, s.y));

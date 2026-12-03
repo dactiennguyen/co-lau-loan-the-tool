@@ -121,3 +121,7 @@ path = "level_mail_tcp.rs"
 [[test]]
 name = "admin_jwt_http"
 path = "admin_jwt_http.rs"
+
+[[test]]
+name = "battle_replay_tcp"
+path = "battle_replay_tcp.rs"

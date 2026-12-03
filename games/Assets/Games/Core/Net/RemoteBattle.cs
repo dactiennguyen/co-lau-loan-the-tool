@@ -29,7 +29,9 @@ namespace Games.Core.Net
         readonly Func<CharacterInfo> _info;
         readonly List<(int at, Action run)> _due = new List<(int, Action)>();
         readonly Queue<MoveResult> _mob = new Queue<MoveResult>();
+        readonly List<Action> _held = new List<Action>();
         int _state, _now, _itemSlot = -1, _rejectAt = -1;
+        uint _seq;
         string _rejectText;
         bool _pending, _mobWanted, _rewardOpen;
         BattleStartInfo _offer, _info0;
@@ -44,8 +46,8 @@ namespace Games.Core.Net
             _send = send ?? throw new ArgumentNullException(nameof(send));
             _info = info ?? (() => null);
             r.On(Opcodes.S2C.BattleStart, f => OnStart(BattleMessages.Start(f.Payload)));
-            r.On(Opcodes.S2C.BattleTurn, f => OnOutcome(Result(BattleMessages.Turn(f.Payload))));
-            r.On(Opcodes.S2C.BattleCast, f => OnOutcome(Result(BattleMessages.Cast(f.Payload))));
+            r.On(Opcodes.S2C.BattleTurn, f => OnOutcome(BattleMessages.Turn(f.Payload)));
+            r.On(Opcodes.S2C.BattleCast, f => OnOutcome(BattleMessages.Cast(f.Payload)));
             r.On(Opcodes.S2C.BattleItem, f => OnItem(BattleMessages.Item(f.Payload)));
             r.On(Opcodes.S2C.BattleSkip, f => OnSkip(BattleMessages.Skip(f.Payload)));
             r.On(Opcodes.S2C.BattleEnd, f => OnEnd(BattleMessages.End(f.Payload)));
@@ -63,6 +65,8 @@ namespace Games.Core.Net
         /// <summary>Server tự mở trận khi client không thách đấu (tỷ thí với NPC sau TalkNpc, spawn 0). Gọi <see cref="Challenge"/> với
         /// spawn của trận để nhận.</summary>
         public event Action<BattleStartInfo> Offered;
+        /// <summary>Server bỏ lượt của mình (BattleSkip): thôi nhận nước ngay, lượt kế tới sau (docs/app/battle-screen.md#số-thứ-tự-gói-trận).</summary>
+        public event Action TurnLost;
 
         public bool InBattle => _state == Fighting || _state == Challenging;
         public BattleStartInfo Current => _info0;
@@ -72,13 +76,16 @@ namespace Games.Core.Net
         public bool Challenge(uint spawn)
         {
             if (_state == Fighting || _state == Challenging) return false;
+            bool accept = _offer != null && _offer.Spawn == spawn;
+            var held = accept ? new List<Action>(_held) : null;
             Reset();
             _before = _info();
-            if (_offer != null && _offer.Spawn == spawn)
+            if (accept)
             {
                 BattleStartInfo s = _offer;
                 _offer = null;
                 Begin(s);
+                _held.AddRange(held);
                 return true;
             }
             _offer = null;
@@ -93,16 +100,23 @@ namespace Games.Core.Net
             if (_state != Fighting || _info0 == null) return;
             bool mine = _info0.First == 0;
             Later(1, () => Turn?.Invoke(mine));
+            // docs/app/battle-screen.md#số-thứ-tự-gói-trận
+            var held = _held.ToArray();
+            _held.Clear();
+            foreach (Action replay in held) replay();
         }
 
-        public bool Swap(Move m) => Act(Opcodes.C2S.BattleMove, BattleMessages.BattleMove(m));
+        /// <summary>Số thứ tự gói trận mới nhất đã nhận; nước, kỹ năng, bình gửi kèm số này (docs/app/battle-screen.md#số-thứ-tự-gói-trận).</summary>
+        public uint Seq => _seq;
 
-        public bool UseSkill(int skill) => skill >= 0 && Act(Opcodes.C2S.BattleSkill, BattleMessages.BattleSkill((uint)skill));
+        public bool Swap(Move m) => Act(Opcodes.C2S.BattleMove, BattleMessages.BattleMove(m, _seq));
+
+        public bool UseSkill(int skill) => skill >= 0 && Act(Opcodes.C2S.BattleSkill, BattleMessages.BattleSkill((uint)skill, _seq));
 
         /// <summary>Dùng bình ở ô túi <paramref name="bagSlot"/> (UseItem 14, cùng gói như ngoài trận).</summary>
         public bool UseItem(int bagSlot)
         {
-            if (bagSlot < 0 || !Act(Opcodes.C2S.UseItem, CharacterMessages.UseItem(bagSlot))) return false;
+            if (bagSlot < 0 || !Act(Opcodes.C2S.UseItem, BattleMessages.BattleUseItem(bagSlot, _seq))) return false;
             _itemSlot = bagSlot;
             return true;
         }
@@ -114,6 +128,7 @@ namespace Games.Core.Net
             {
                 // Không nhận trận server đã mở (tỷ thí NPC): vẫn phải Flee, server đang giữ trận.
                 _offer = null;
+                _held.Clear();
                 _send(Opcodes.C2S.Flee, BattleMessages.Flee());
                 _state = Leaving;
                 return;
@@ -182,6 +197,8 @@ namespace Games.Core.Net
             _reward = null;
             _rewardOpen = false;
             _itemSlot = -1;
+            _seq = 0;
+            _held.Clear();
             _state = Idle;
         }
 
@@ -206,15 +223,18 @@ namespace Games.Core.Net
                     break;
                 case Idle:
                     _offer = s;
+                    _held.Clear();
                     if (Offered != null) Offered(s);
                     else Surrender();
                     break;
             }
         }
 
-        void OnOutcome(MoveResult r)
+        void OnOutcome(BattleOutcomeInfo o)
         {
-            if (_state != Fighting || r == null) return;
+            if (o == null || Held(() => OnOutcome(o)) || _state != Fighting) return;
+            _seq = o.Seq;
+            MoveResult r = Result(o);
             if (r.Side == 0)
             {
                 Answered();
@@ -231,7 +251,8 @@ namespace Games.Core.Net
 
         void OnItem(BattleItemInfo it)
         {
-            if (_state != Fighting) return;
+            if (Held(() => OnItem(it)) || _state != Fighting) return;
+            _seq = it.Seq;
             Answered();
             var r = new MoveResult { Side = it.Side, Item = it.Side == 0 ? _itemSlot : -1, Skill = 0 };
             r.Units.Add(new UnitChange(it.Side == 0 ? PlayerId : MobId, UnitChange.Same, (int)it.Player.Hp, (int)it.Player.Mp, (int)it.Player.Rage));
@@ -241,10 +262,21 @@ namespace Games.Core.Net
             Later(2, () => Turn?.Invoke(it.Side != 0));
         }
 
-        void OnSkip(int side)
+        // docs/app/battle-screen.md#số-thứ-tự-gói-trận
+        void OnSkip((int side, uint seq) s)
         {
-            if (_state != Fighting) return;
-            Later(1, () => Turn?.Invoke(side != 0));
+            if (Held(() => OnSkip(s)) || _state != Fighting) return;
+            _seq = s.seq;
+            if (s.side == 0) TurnLost?.Invoke();
+            if (_pending)
+            {
+                _pending = false;
+                _itemSlot = -1;
+                _rejectAt = -1;
+                _rejectText = null;
+                Rejected?.Invoke(null);
+            }
+            Later(1, () => Turn?.Invoke(s.side != 0));
         }
 
         void OnEnd(BattleEndInfo e)
@@ -254,6 +286,7 @@ namespace Games.Core.Net
                 _state = Idle;
                 return;
             }
+            if (Held(() => OnEnd(e))) return;
             if (_state != Fighting) return;
             bool won = e.Result == BattleEndInfo.Won;
             _reward = Reward(e, _before);
@@ -280,6 +313,14 @@ namespace Games.Core.Net
             }
             _state = Idle;
             Answered();
+        }
+
+        // docs/app/battle-screen.md#số-thứ-tự-gói-trận
+        bool Held(Action replay)
+        {
+            if (_state != Idle || _offer == null) return false;
+            _held.Add(replay);
+            return true;
         }
 
         // Kết quả nước đi đã về: thôi chờ, Notice tới trong lúc chờ là của việc khác.
@@ -367,6 +408,7 @@ namespace Games.Core.Net
                 End = o.Next == BattleOutcomeInfo.Over,
                 NextSide = o.Next == BattleOutcomeInfo.Over ? -1 : o.Next,
                 ColorFlag = o.Missed ? BattleFighterSpec.Flags.Miss : o.Crit ? BattleFighterSpec.Flags.Heavy : 0,
+                Crc = o.Crc,
             };
             if (o is BattleTurnInfo t) r.Move = t.Move;
             if (o is BattleCastInfo c)

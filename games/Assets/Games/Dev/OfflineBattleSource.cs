@@ -18,6 +18,7 @@ namespace Games.Dev
         public event Action<MoveResult> Moved;
         // Bản Offline không từ chối nước nào (nước sai đã bị chặn ở client).
         public event Action<string> Rejected { add { } remove { } }
+        public event Action TurnLost { add { } remove { } }
 
         readonly List<(int at, Action run)> _due = new List<(int, Action)>();
         OfflineBattle _battle;

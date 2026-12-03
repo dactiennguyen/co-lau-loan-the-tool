@@ -63,10 +63,12 @@ async fn challenge(c: &mut Conn) -> Vec<Frame> {
     exchange(&mut c.0, &mut c.1, c2s::CHALLENGE, &client::challenge(BOSS)).await
 }
 
-async fn step(c: &mut Conn, board: &mut Board) -> Vec<Frame> {
-    let mv = client::battle_move(&best_sword_move(board));
+/// Một nước trên `(bàn, số thứ tự gói trận)` của người chơi đó.
+async fn step(c: &mut Conn, fight: &mut (Board, u32)) -> Vec<Frame> {
+    let mv = client::battle_move(&best_sword_move(&fight.0), fight.1);
     let got = exchange(&mut c.0, &mut c.1, c2s::BATTLE_MOVE, &mv).await;
-    replay_all(board, &got);
+    replay_all(&mut fight.0, &got);
+    fight.1 = seq_after(&got, fight.1);
     got
 }
 
@@ -97,7 +99,7 @@ async fn two_players_share_one_boss_hp_in_their_zone() {
         let s = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
         assert_eq!((s.spawn, s.foe.hp, s.foe.max_hp), (BOSS, 300, 300));
         assert_eq!(s.kind, 0, "boss bản đồ: kiểu trận 0 như quái thường");
-        boards.push(s.board);
+        boards.push((s.board, 0));
     }
 
     // Người ở khu không có trong danh sách không thấy boss.
@@ -165,9 +167,12 @@ async fn disabling_at_runtime_ends_the_fight_without_reward_and_hides_the_boss()
     .await;
     let mut a = new_player(addr, "thu_linh_04", "Đang Đánh Boss").await;
     let got = challenge(&mut a).await;
-    let mut board = client::battle_start(find(&got, s2c::BATTLE_START))
-        .unwrap()
-        .board;
+    let mut board = (
+        client::battle_start(find(&got, s2c::BATTLE_START))
+            .unwrap()
+            .board,
+        0,
+    );
 
     // Admin tắt boss lúc đang đánh: đồng hồ 0,5 s bỏ mọi con.
     let off = world_with("enabled = false\n");

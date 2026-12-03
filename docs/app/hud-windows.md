@@ -380,7 +380,9 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
 ## Tự động (com.g.b.sqa)
 
 - **Mở từ:** nút "Tự động" của hàng sự kiện trên HUD. Remake: `HudWindows.Auto()`; mock `hud-auto` (so p18), `hud-auto-bottom`
-  (cuộn xuống cuối, chưa có ảnh).
+  (cuộn xuống cuối, chưa có ảnh), `hud-auto-level` (cuộn tới hàng "Mức tự đánh:").
+- **Phần thêm của bản làm lại:** hàng "Mức tự đánh:" (Thường / Khá / Giỏi) chen dưới khối thứ tự ăn quân, mọi thứ bên dưới lùi 152
+  ([auto-fight-levels.md](auto-fight-levels.md#cửa-sổ-tự-động)). Game gốc không có hàng này.
 - **Bố cục** theo hàm dựng Java `com.g.b.sqa`, `sqp`, `sql`, `sqi` [Đo-bin]. Một cột rộng 460 (`f2356c`) trong ScrollPane, từ trên
   xuống (số trong ngoặc là padTop):
   - Hai dòng trạng thái (10, 2).

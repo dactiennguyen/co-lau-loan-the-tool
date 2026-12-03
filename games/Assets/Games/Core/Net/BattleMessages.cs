@@ -61,6 +61,8 @@ namespace Games.Core.Net
         /// <summary>Bàn mới khi hết nước đi (xếp lại), null khi không.</summary>
         public short[] Reshuffled;
         public uint Crc;
+        /// <summary>Số thứ tự gói trận (docs/app/battle-screen.md#số-thứ-tự-gói-trận): nước, kỹ năng, bình kế tiếp gửi lại số này.</summary>
+        public uint Seq;
     }
 
     /// <summary>BattleTurn (S2C 18): một nước đổi chỗ.</summary>
@@ -93,6 +95,7 @@ namespace Games.Core.Net
         public string Name = "";
         public uint Hp, Mp;
         public BattleSideInfo Player = new BattleSideInfo();
+        public uint Seq;
     }
 
     /// <summary>BattleEnd (S2C 20).</summary>
@@ -117,14 +120,17 @@ namespace Games.Core.Net
         /// <summary>Challenge (C2S 11): <c>u32 mã spawn</c> của con quái trong gói Mobs.</summary>
         public static byte[] Challenge(uint spawn) => new PacketWriter().U32(spawn).ToArray();
 
-        /// <summary>BattleMove (C2S 12): <c>u8 r1, c1, r2, c2</c>.</summary>
-        public static byte[] BattleMove(Move m) => new PacketWriter().U8(m.R1).U8(m.C1).U8(m.R2).U8(m.C2).ToArray();
+        /// <summary>BattleMove (C2S 12): <c>u8 r1, c1, r2, c2, u32 seq</c> (số thứ tự gói trận mới nhất đã nhận).</summary>
+        public static byte[] BattleMove(Move m, uint seq) => new PacketWriter().U8(m.R1).U8(m.C1).U8(m.R2).U8(m.C2).U32(seq).ToArray();
 
         /// <summary>Flee (C2S 13): rỗng.</summary>
         public static byte[] Flee() => new byte[0];
 
-        /// <summary>BattleSkill (C2S 22): <c>u32 mã kỹ năng</c>.</summary>
-        public static byte[] BattleSkill(uint skill) => new PacketWriter().U32(skill).ToArray();
+        /// <summary>BattleSkill (C2S 22): <c>u32 mã kỹ năng, u32 seq</c>.</summary>
+        public static byte[] BattleSkill(uint skill, uint seq) => new PacketWriter().U32(skill).U32(seq).ToArray();
+
+        /// <summary>UseItem (C2S 14) trong trận: <c>u8 ô túi, u32 seq</c>.</summary>
+        public static byte[] BattleUseItem(int bagSlot, uint seq) => new PacketWriter().U8(bagSlot).U32(seq).ToArray();
 
         public static uint Challenge(byte[] payload)
         {
@@ -134,18 +140,22 @@ namespace Games.Core.Net
             return v;
         }
 
-        public static Move BattleMove(byte[] payload)
+        public static Move BattleMove(byte[] payload) => BattleMove(payload, out _);
+
+        public static Move BattleMove(byte[] payload, out uint seq)
         {
             var r = new PacketReader(payload);
             var m = new Move(r.U8(), r.U8(), r.U8(), r.U8());
+            seq = r.U32();
             r.End();
             return m;
         }
 
-        public static uint BattleSkill(byte[] payload)
+        public static uint BattleSkill(byte[] payload, out uint seq)
         {
             var r = new PacketReader(payload);
             uint v = r.U32();
+            seq = r.U32();
             r.End();
             return v;
         }
@@ -212,17 +222,19 @@ namespace Games.Core.Net
             var r = new PacketReader(payload);
             var it = new BattleItemInfo { Side = r.U8(), ItemId = r.U32(), Name = r.Str(), Hp = r.U32(), Mp = r.U32() };
             it.Player = Side(r);
+            it.Seq = r.U32();
             r.End();
             return it;
         }
 
-        /// <summary>BattleSkip (S2C 19): <c>u8 bên</c> hết giờ, mất lượt.</summary>
-        public static int Skip(byte[] payload)
+        /// <summary>BattleSkip (S2C 19): <c>u8 bên</c> hết giờ, mất lượt; <c>u32 seq</c>.</summary>
+        public static (int side, uint seq) Skip(byte[] payload)
         {
             var r = new PacketReader(payload);
             int side = r.U8();
+            uint seq = r.U32();
             r.End();
-            return side;
+            return (side, seq);
         }
 
         public static BattleEndInfo End(byte[] payload)
@@ -256,6 +268,7 @@ namespace Games.Core.Net
             o.Next = r.U8();
             o.Reshuffled = r.U8() != 0 ? Board(r) : null;
             o.Crc = r.U32();
+            o.Seq = r.U32();
         }
 
         static short[] Board(PacketReader r) => Pieces(r, Cells);

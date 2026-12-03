@@ -934,20 +934,37 @@ fn replay_all(board: &mut Board, got: &[Frame]) {
     }
 }
 
+fn seq_after(got: &[Frame], seq: u32) -> u32 {
+    got.iter()
+        .rev()
+        .find_map(|f| client::battle_seq(f.opcode, &f.payload))
+        .unwrap_or(seq)
+}
+
 async fn fight_to_the_end(
     r: &mut OwnedReadHalf,
     w: &mut OwnedWriteHalf,
+    board: Board,
+) -> Vec<Frame> {
+    fight_on(r, w, board, 0).await
+}
+
+async fn fight_on(
+    r: &mut OwnedReadHalf,
+    w: &mut OwnedWriteHalf,
     mut board: Board,
+    mut seq: u32,
 ) -> Vec<Frame> {
     for _ in 0..500 {
         let got = exchange(
             r,
             w,
             c2s::BATTLE_MOVE,
-            &client::battle_move(&best_sword_move(&board)),
+            &client::battle_move(&best_sword_move(&board), seq),
         )
         .await;
         replay_all(&mut board, &got);
+        seq = seq_after(&got, seq);
         for f in got.iter().filter(|f| f.opcode == s2c::BATTLE_CAST) {
             let c = client::battle_cast(&f.payload).unwrap();
             assert!(c.side == 1 && c.mp >= 25 && c.level == 1, "{c:?}");
@@ -1001,15 +1018,29 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         Some("Đang trong trận")
     );
     let bad = match3::Move::new(0, 0, 7, 7);
-    let got = exchange(&mut r, &mut w, c2s::BATTLE_MOVE, &client::battle_move(&bad)).await;
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::BATTLE_MOVE,
+        &client::battle_move(&bad, 0),
+    )
+    .await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("Nước đi không hợp lệ")
     );
 
     let mut board = start.board;
-    let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(0)).await;
-    let (side, item, name, hp, mp, me) = client::battle_item(find(&got, s2c::BATTLE_ITEM)).unwrap();
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::USE_ITEM,
+        &client::battle_use_item(0, 0),
+    )
+    .await;
+    let (side, item, name, hp, mp, me, seq) =
+        client::battle_item(find(&got, s2c::BATTLE_ITEM)).unwrap();
+    assert_eq!(seq, 1, "gói trận đầu sau BattleStart");
     assert_eq!(
         (side, item, name.as_str(), hp, mp, me.hp),
         (0, 1, "Bình máu nhỏ", 20, 0, 80)
@@ -1024,13 +1055,20 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
     for t in &turns {
         assert!(client::replay(&mut board, t));
     }
-    let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(0)).await;
+    let seq = seq_after(&got, seq);
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::USE_ITEM,
+        &client::battle_use_item(0, seq),
+    )
+    .await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("HP đã đầy")
     );
 
-    let got = fight_to_the_end(&mut r, &mut w, board).await;
+    let got = fight_on(&mut r, &mut w, board, seq).await;
     let (result, exp, xu, items) = client::battle_end(find(&got, s2c::BATTLE_END)).unwrap();
     assert_eq!(result, 1, "thắng");
     assert!(
@@ -1120,7 +1158,7 @@ async fn running_out_of_time_loses_the_turn() {
         .unwrap();
     assert_eq!(
         (f.opcode, f.payload.as_slice()),
-        (s2c::BATTLE_SKIP, &[0u8][..])
+        (s2c::BATTLE_SKIP, &[0u8, 0, 0, 0, 1][..])
     );
     let f = read_frame(&mut r).await.unwrap();
     assert_eq!(f.opcode, s2c::BATTLE_TURN);
@@ -1360,22 +1398,47 @@ async fn learning_and_using_a_skill() {
     let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
     let mut board = start.board;
     assert_eq!(start.player.mp, 0);
-    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(1003)).await;
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::BATTLE_SKILL,
+        &client::battle_skill(1003, 0),
+    )
+    .await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("Chưa học Liệt Hỏa Chi Kiếm")
     );
-    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(1000)).await;
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::BATTLE_SKILL,
+        &client::battle_skill(1000, 0),
+    )
+    .await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("Không đủ nội lực: cần 25, có 0")
     );
     // Hỏa Cầu Thuật: W × (3 + kiếm) + 11 ≥ 20 + 11, Lợn Rừng chỉ còn 20 HP nên hết trận.
-    let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(1)).await;
-    let (_, item, _, _, mp, me) = client::battle_item(find(&got, s2c::BATTLE_ITEM)).unwrap();
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::USE_ITEM,
+        &client::battle_use_item(1, 0),
+    )
+    .await;
+    let (_, item, _, _, mp, me, _) = client::battle_item(find(&got, s2c::BATTLE_ITEM)).unwrap();
     assert_eq!((item, mp, me.mp), (2, 25, 25));
     replay_all(&mut board, &got);
-    let got = exchange(&mut r, &mut w, c2s::BATTLE_SKILL, &client::skill_id(1000)).await;
+    let seq = seq_after(&got, 0);
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::BATTLE_SKILL,
+        &client::battle_skill(1000, seq),
+    )
+    .await;
     let c = client::battle_cast(find(&got, s2c::BATTLE_CAST)).unwrap();
     assert_eq!(
         (
@@ -2048,4 +2111,59 @@ async fn logging_in_drops_from_the_top_of_the_map_like_the_original() {
     assert!(!rejected(&got), "chạm bục: {:?}", opcodes(&got));
     let got = exchange(&mut r, &mut w, c2s::MOVE, &go(190, land, state::STAND)).await;
     assert!(!rejected(&got));
+}
+
+/// Quản trị viên dời chỗ lúc offline (`keep_spot`): lần đăng nhập kế tiếp đứng đúng chỗ đó (thả xuống chỗ đứng được),
+/// không rơi từ mép trên; lần sau nữa lại rơi từ mép trên như thường.
+#[tokio::test]
+async fn admin_moved_spot_is_kept_for_the_next_login_only() {
+    use game_core::layout::Layouts;
+    use game_core::movement::{self, ENTER_FEET_Y};
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let store = Arc::new(MemoryStore::default());
+    let shared = Shared::with_today(store.clone(), || Date {
+        year: 2026,
+        month: 12,
+        day: 3,
+    })
+    .with_catalog(Catalog::builtin())
+    .with_seed(7);
+    tokio::spawn(serve(listener, shared));
+    let m1 = Layouts::builtin();
+    let m1 = m1.get(1).unwrap();
+    let (ra, wa, _, _) = new_player(addr, "doi_cho", "Người Dời").await;
+    drop((ra, wa));
+
+    // Cạnh Pháp sư ở M1: chỗ đứng 544, rơi từ mép trên thì xuống bục 192.
+    let land = movement::drop_to_ground(m1, 712, 512);
+    assert_ne!(land, movement::drop_to_ground(m1, 712, ENTER_FEET_Y));
+    let id = store.character("doi_cho").await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(move |p| {
+                (p.character.x, p.character.y) = (712, land);
+                p.character.keep_spot = true;
+            }),
+        )
+        .await
+        .unwrap();
+    let (ra, wa, a, _) = login_and_enter(addr, "doi_cho").await;
+    assert_eq!(
+        (a.character.x, a.character.y),
+        (712, land),
+        "đứng đúng chỗ dời"
+    );
+    drop((ra, wa));
+    let c = store.character("doi_cho").await.unwrap().unwrap();
+    assert!(!c.keep_spot, "chỉ một lần");
+
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    let (_r, _w, a, _) = login_and_enter(addr, "doi_cho").await;
+    assert_eq!(
+        (a.character.x, a.character.y),
+        (712, ENTER_FEET_Y),
+        "lần sau rơi từ mép trên"
+    );
 }

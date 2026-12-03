@@ -45,5 +45,18 @@ namespace Games.UI.Specs
             public const float Rows45NoteX = 24, Rows45NoteY = 637, Rows45NoteH = 31;
             public const float HeartY = 674;
         }
+
+        /// <summary>Hàng "Mức tự đánh:" (phần thêm của bản làm lại, không có trong game gốc): chen dưới khối thứ tự ăn quân, đẩy mọi
+        /// thứ bên dưới xuống <see cref="Shift"/>.</summary>
+        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động
+        public static class Level
+        {
+            public const float TitleY = 714, ChoiceY = 734, HintY = 772, HintH = 86;
+            public static readonly float[] ChoiceX = { 0, 140, 250 };
+            public const float LabelW = 90;
+            public const float Shift = 152;
+            /// <summary>Mock hud-auto-level: cuộn để hàng này ở giữa vùng cuộn.</summary>
+            public const float ScrollTo = 560;
+        }
     }
 }

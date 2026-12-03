@@ -60,6 +60,8 @@ namespace Games.Core.Battle
         int _turnStart;
         int _resultTick = NoResult;
         const int NoResult = int.MinValue;
+        readonly AutoAi _ai = new AutoAi();
+        Outcome _settled;
 
         public BattleFlow(IBattleStage stage, BattleStart start, Random rng = null, Random autoRng = null)
         {
@@ -75,6 +77,8 @@ namespace Games.Core.Battle
         }
 
         public event Action<int> Entered;
+        /// <summary>Bàn của client sau một nước khác bàn server (CRC trong gói kết quả): (CRC server, CRC client).</summary>
+        public event Action<uint, uint> Desynced;
         public int State { get; private set; }
         public int Kind { get; }
         public int Wait { get; private set; }
@@ -93,9 +97,11 @@ namespace Games.Core.Battle
         public int TurnMs => _turnMs;
         public int TurnElapsedMs => (Now - _turnStart) * BattleFlowSpec.TickMs;
         public int TurnRemainingMs => _turnMs - TurnElapsedMs;
-        public bool AcceptsInput => State == Input && Side == 0 && !Ended;
+        public bool AcceptsInput => State == Input && Side == 0 && !Ended && !_turnLost;
         public bool Awaiting => _awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
+        /// <summary>Thuật toán tự đánh của trận này (đã học giá trị quân từ các nước đã thấy).</summary>
+        public AutoAi Ai => _ai;
 
         // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
         public bool PacedPieces => State == Skill;
@@ -121,9 +127,21 @@ namespace Games.Core.Battle
             AutoDelay = 0;
         }
 
+        bool _turnLost;
+
+        /// <summary>Server đã bỏ lượt của mình (chế độ Online): thôi nhận nước ngay, tới khi lượt quái tới.</summary>
+        // docs/app/battle-screen.md#số-thứ-tự-gói-trận
+        public void LoseTurn()
+        {
+            if (Ended) return;
+            _turnLost = true;
+            AutoDelay = 0;
+        }
+
         public void OnTurn(bool playerTurn)
         {
             if (Ended) return;
+            if (!playerTurn) _turnLost = false;
             _pendingTurn = playerTurn ? 0 : 1;
             _firstTurn = !_turnKnown;
             _turnKnown = true;
@@ -133,8 +151,11 @@ namespace Games.Core.Battle
                 _waiting = false;
                 _stage.Waiting(false);
             }
-            if (State == Input && _active == null && _pendingMob == null) TakeTurn();
+            // docs/app/battle-screen.md#lượt-quái-chưa-diễn
+            if (State == Input && _active == null && _pendingMob == null && !MobResultWaiting) TakeTurn();
         }
+
+        bool MobResultWaiting => Side == 1 && _results.Count > 0;
 
         public void OnResult(MoveResult r)
         {
@@ -253,6 +274,7 @@ namespace Games.Core.Battle
                     if (_active != null)
                     {
                         Outcome o = Rules.Settle(_board, new ListRefill(_active.Refill));
+                        _settled = o;
                         _waves = o.Waves;
                         _wave = 0;
                         Change(_waves.Count > 0 ? Clear : SwapBack);
@@ -276,8 +298,8 @@ namespace Games.Core.Battle
                     break;
                 case Input:
                     if (_abort != null) Change(Idle);
-                    else if (Side == 1 && _results.Count > 0 && _results.Peek().Skill > 0) BeginCast(_results.Dequeue());
-                    else if (Side == 1 && _results.Count > 0) BeginMobMove();
+                    else if (MobResultWaiting && _results.Peek().Skill > 0) BeginCast(_results.Dequeue());
+                    else if (MobResultWaiting) BeginMobMove();
                     else if (TimedOut) TimeOut();
                     else if (Side == 0 && !_hinted && TurnElapsedMs >= BattleFlowSpec.HintMs) Hint();
                     break;
@@ -355,7 +377,11 @@ namespace Games.Core.Battle
                 _active = null;
                 _waves = new List<Wave>();
                 if (r.Skill <= 0) _resultTick = r.ArrivedTick;
+                // Bên đi trong _start chưa nhận kết quả này: tự đánh học giá trị quân từ trước/sau (docs/app/auto-fight-levels.md#học-giá-trị-quân).
+                _ai.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
+                _settled = null;
                 _stage.ApplyUnits(r);
+                CheckCrc(r);
                 if (r.End)
                 {
                     Ended = true;
@@ -388,6 +414,14 @@ namespace Games.Core.Battle
                 _keepTimer = true;
                 Change(Input);
             }
+        }
+
+        // docs/app/battle-screen.md#bàn-client-lệch-bàn-server
+        void CheckCrc(MoveResult r)
+        {
+            if (!r.Crc.HasValue || r.Reshuffle != null) return;
+            uint mine = BoardHash.Crc32(_board);
+            if (mine != r.Crc.Value) Desynced?.Invoke(r.Crc.Value, mine);
         }
 
         // docs/app/battle-screen.md#hết-trận-dòng-thời-gian
@@ -435,28 +469,24 @@ namespace Games.Core.Battle
             Change(Swap);
         }
 
+        // docs/app/auto-fight-levels.md: thuật toán riêng của bản làm lại, chạy một lần mỗi lượt của mình (không chạy mỗi tick).
         void PlayAuto()
         {
             AutoPlayConfig cfg = AutoPlay.Settings;
-            Fighter me = _start.Player;
-            int skill = _rejectedThisTurn ? -1 : AutoPlay.SkillToUse(me, cfg.Skill);
-            if (skill >= 0)
+            AutoChoice c = _ai.Decide(_board, _start, cfg, _rejectedThisTurn);
+            switch (c.Kind)
             {
-                TryCast(skill);
-                return;
-            }
-            if (!_rejectedThisTurn && AutoPlay.WantsPotion(cfg.Potion, me.Hp, me.HpMax, cfg.PotionPct, cfg.PotionTaken))
-            {
-                int slot = AutoPlay.PotionSlot(_start.Items);
-                if (slot >= 0)
-                {
+                case AutoChoice.Skill:
+                    TryCast(c.SkillId);
+                    break;
+                case AutoChoice.Item:
                     cfg.PotionTaken = true;
-                    if (TryItem(slot)) return;
-                }
+                    TryItem(c.Slot);
+                    break;
+                case AutoChoice.Swap:
+                    TryMove(c.Move);
+                    break;
             }
-            var w = new MobAiWeights();
-            Move? m = MobAi.Choose(_board, w, _rng);
-            if (m.HasValue) TryMove(m.Value);
         }
 
         void Hint()
