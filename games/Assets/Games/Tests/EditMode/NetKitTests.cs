@@ -1,5 +1,9 @@
 using System;
 using System.Collections.Concurrent;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Games.Core.Auth;
@@ -19,6 +23,26 @@ namespace Games.Tests
             public void Drain()
             {
                 while (_queue.TryDequeue(out var item)) item.Item1(item.Item2);
+            }
+        }
+
+        /// <summary>
+        /// Đăng nhập cổng quản trị của game-server (game-server/docs/rules/admin.md#bảo-mật): POST /auth/login lấy access
+        /// token (JWT, 15 phút), gửi kèm mỗi request dạng <c>Authorization: Bearer</c>. Cổng không nhận HTTP Basic nữa.
+        /// </summary>
+        public static AuthenticationHeaderValue AdminBearer(string adminUri, string user, string password)
+        {
+            static string Str(string v) => "\"" + v.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+            using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) })
+            {
+                string json = "{\"username\":" + Str(user) + ",\"password\":" + Str(password) + "}";
+                HttpResponseMessage r = http.PostAsync(adminUri.TrimEnd('/') + "/api/v1/admin/auth/login",
+                    new StringContent(json, Encoding.UTF8, "application/json")).GetAwaiter().GetResult();
+                string body = r.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                Assert.IsTrue(r.IsSuccessStatusCode, $"POST /auth/login {(int)r.StatusCode}: {body}");
+                Match m = Regex.Match(body, "\"accessToken\"\\s*:\\s*\"([^\"]+)\"");
+                Assert.IsTrue(m.Success, "POST /auth/login không trả accessToken");
+                return new AuthenticationHeaderValue("Bearer", m.Groups[1].Value);
             }
         }
 

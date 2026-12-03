@@ -232,9 +232,7 @@ namespace Games.Tests
             public AdminApi(string baseUri, string user, string password)
             {
                 _base = baseUri.TrimEnd('/') + "/api/v1/admin";
-                _http.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(user + ":" + password)));
-                _http.DefaultRequestHeaders.Add("X-Admin", "1");
+                _http.DefaultRequestHeaders.Authorization = NetKit.AdminBearer(baseUri, user, password);
                 _http.Timeout = TimeSpan.FromSeconds(10);
             }
 

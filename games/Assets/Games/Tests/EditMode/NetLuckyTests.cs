@@ -160,8 +160,7 @@ namespace Games.Tests
 
             using (var http = new HttpClient { BaseAddress = new Uri(admin.TrimEnd('/') + "/api/v1/admin/"), Timeout = TimeSpan.FromSeconds(30) })
             {
-                http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic",
-                    Convert.ToBase64String(Encoding.UTF8.GetBytes(adminUser + ":" + adminPass)));
+                http.DefaultRequestHeaders.Authorization = NetKit.AdminBearer(admin, adminUser, adminPass);
                 string found = http.GetStringAsync("players?q=" + user).GetAwaiter().GetResult();
                 Match id = Regex.Match(found, "\"id\":(\\d+)");
                 Assert.IsTrue(id.Success, found);
