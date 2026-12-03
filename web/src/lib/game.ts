@@ -14,7 +14,7 @@ export const GAME = {
  */
 export type PlatformKey = "ios" | "android" | "pc" | "mac";
 export const PLATFORMS: { key: PlatformKey; top: string; name: string; url: string }[] = [
-  { key: "ios", top: "Tải về trên", name: "App Store", url: process.env.NEXT_PUBLIC_IOS_URL ?? "" },
+  { key: "ios", top: "Tải về iOS qua", name: "TestFlight", url: process.env.NEXT_PUBLIC_IOS_URL ?? "" },
   {
     key: "android",
     top: "Tải về trên",
