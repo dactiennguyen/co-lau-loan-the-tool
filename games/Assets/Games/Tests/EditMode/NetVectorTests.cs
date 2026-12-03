@@ -105,7 +105,8 @@ namespace Games.Tests
             "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "s2c PlayerLook", "c2s Chat", "s2c Chat", "s2c Chat(server)",
             "c2s ZoneList", "c2s ZoneSwitch", "s2c Zones", "s2c Zone",
             "c2s PickUp", "s2c GroundList", "s2c GroundAdd", "s2c GroundRemove",
-            "c2s GiftCode", "s2c GiftCodeResult", "s2c GiftCodeResult(error)",
+            "c2s GiftCode", "s2c GiftCodeResult", "s2c GiftCodeResult(error)", "s2c GiftCodeOpen",
+            "s2c DailyQuest(none)", "s2c DailyQuest", "s2c DailyQuest(done)", "s2c DailyQuest(progress)",
             "c2s OpenShop", "c2s Buy", "c2s Sell", "s2c Shop",
             "c2s OpenItem", "c2s OpenFees", "s2c OpenFees", "s2c OpenResult", "s2c OpenResult(item)",
             "c2s FriendList", "c2s FriendAdd", "c2s FriendRemove", "c2s Whisper", "s2c Friends", "s2c Friends(empty)", "s2c Whisper",
@@ -467,6 +468,36 @@ namespace Games.Tests
             byte[] bad = V("s2c GiftCodeResult(error)", Opcodes.S2C.GiftCodeResult).Bytes;
             Assert.AreEqual((false, "Mã không tồn tại"), GiftMessages.GiftCodeResult(bad));
             Same(bad, GiftMessages.GiftCodeResult(false, "Mã không tồn tại"), "GiftCodeResult lỗi");
+            byte[] open = V("s2c GiftCodeOpen", Opcodes.S2C.GiftCodeOpen).Bytes;
+            Assert.DoesNotThrow(() => GiftMessages.GiftCodeOpen(open));
+            Same(open, GiftMessages.GiftCodeOpen(), "GiftCodeOpen rỗng");
+        }
+
+        /// <summary>DailyQuest (như s2c/1195): không giữ, đang giữ, vừa trả, tiến độ.</summary>
+        [Test]
+        public void Daily_quest_packets()
+        {
+            byte[] none = V("s2c DailyQuest(none)", Opcodes.S2C.DailyQuest).Bytes;
+            Assert.AreEqual(DailyNews.KindNone, DailyMessages.Quest(none).Kind);
+            Same(none, DailyMessages.Quest(new DailyNews { Kind = DailyNews.KindNone }), "DailyQuest không giữ");
+
+            byte[] held = V("s2c DailyQuest", Opcodes.S2C.DailyQuest).Bytes;
+            DailyNews q = DailyMessages.Quest(held);
+            Assert.AreEqual((DailyNews.KindQuest, 116u, "Sử dụng vật phẩm", "Sử dụng %d vật phẩm trong trận đấu", 1u, 3u),
+                (q.Kind, q.Id, q.Name, q.Text, q.Progress, q.Target));
+            Assert.AreEqual("Sử dụng 1/3 vật phẩm trong trận đấu", DailyNews.Goal(q.Text, q.Progress, q.Target));
+            Same(held, DailyMessages.Quest(q), "DailyQuest đang giữ");
+
+            byte[] done = V("s2c DailyQuest(done)", Opcodes.S2C.DailyQuest).Bytes;
+            DailyNews d = DailyMessages.Quest(done);
+            Assert.AreEqual((DailyNews.KindDone, "Nhặt xu"), (d.Kind, d.Name));
+            CollectionAssert.AreEqual(new[] { "727 kinh nghiệm", "590 xu khóa" }, d.Rewards);
+            Same(done, DailyMessages.Quest(d), "DailyQuest vừa trả");
+
+            byte[] step = V("s2c DailyQuest(progress)", Opcodes.S2C.DailyQuest).Bytes;
+            DailyNews p = DailyMessages.Quest(step);
+            Assert.AreEqual((DailyNews.KindProgress, 218u, 2100u), (p.Kind, p.Progress, p.Target));
+            Same(step, DailyMessages.Quest(p), "DailyQuest tiến độ");
         }
 
         [Test]

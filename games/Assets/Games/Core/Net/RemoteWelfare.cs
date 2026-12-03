@@ -6,7 +6,7 @@ namespace Games.Core.Net
     /// <summary>
     /// Phần Phúc lợi của chế độ Online (bước 6 của docs/remake/client-server-plan.md; game-server/docs/rules/welfare.md):
     /// <list type="bullet">
-    /// <item>mã quà tặng (GiftCode 123, GiftCodeResult 123);</item>
+    /// <item>mã quà tặng (GiftCode 123, GiftCodeResult 123), và GiftCodeOpen (124): Hương Lão bảo mở tab Giftcode;</item>
     /// <item>bảng Phúc lợi: gửi WelfareOpen (120), WelfareCheckIn (121), WelfareClaim (122); giữ WelfareInfo (120) và mặt nạ chấm đỏ
     /// WelfareDots (122) mới nhất; WelfareResult (121) tới khi không ai nghe (màn bản đồ đang ẩn) thì giữ lại cho
     /// <see cref="TakeResults"/>.</item>
@@ -32,6 +32,11 @@ namespace Games.Core.Net
                 if (GiftCodeResult != null) GiftCodeResult(v.ok, v.text);
                 else _unclaimed = v;
             });
+            r.On(Opcodes.S2C.GiftCodeOpen, f =>
+            {
+                GiftMessages.GiftCodeOpen(f.Payload);
+                GiftCodeOpened?.Invoke();
+            });
             r.On(Opcodes.S2C.WelfareInfo, f =>
             {
                 Info = WelfareMessages.Info(f.Payload);
@@ -53,6 +58,9 @@ namespace Games.Core.Net
 
         /// <summary>Kết quả nhập mã: được hay không, lời của server.</summary>
         public event Action<bool, string> GiftCodeResult;
+
+        /// <summary>Server bảo mở cửa sổ Phúc lợi ở tab Giftcode (GiftCodeOpen, sau dòng "Mã quà tặng" của Hương Lão).</summary>
+        public event Action GiftCodeOpened;
 
         /// <summary>WelfareInfo hay WelfareDots vừa tới (<see cref="Info"/>, <see cref="Dots"/> đã đổi).</summary>
         public event Action Changed;

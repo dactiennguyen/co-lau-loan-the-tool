@@ -132,7 +132,11 @@ namespace Games.UI.Screens
             }
             WorldData.Source?.Fill(_hud.State, App.Character);
             ApplyMailMarket(true); // Online: thư, chợ của server thay dữ liệu mẫu nguồn giả vừa đổ
-            if (_remote != null) ApplyQuests(_remote.Quests);
+            if (_remote != null)
+            {
+                ApplyQuests(_remote.Quests);
+                ApplyDaily(_hud.State, _remote.Daily);
+            }
             if (_players != null) ApplyZone();
             _hud.Show(App.Character, map);
             _waiting.text = "Server không gửi lưới cho bản đồ này.";
@@ -232,6 +236,7 @@ namespace Games.UI.Screens
                 _remote.NpcClosed -= NpcDialog.Replied;
                 _remote.Noticed -= OnNotice;
                 _remote.QuestsChanged -= OnQuests;
+                _remote.DailyChanged -= OnDaily;
                 _remote.Announced -= OnAnnounce;
             }
             _remote = remote;
@@ -244,6 +249,7 @@ namespace Games.UI.Screens
             _remote.NpcClosed += NpcDialog.Replied;
             _remote.Noticed += OnNotice;
             _remote.QuestsChanged += OnQuests;
+            _remote.DailyChanged += OnDaily;
             _remote.Announced += OnAnnounce;
         }
 
@@ -447,6 +453,7 @@ namespace Games.UI.Screens
             if (_welfare != null)
             {
                 _welfare.GiftCodeResult -= OnGiftResult;
+                _welfare.GiftCodeOpened -= OnGiftCodeOpen;
                 _welfare.Changed -= MarkWelfare;
                 _welfare.Result -= OnWelfareResult;
             }
@@ -462,6 +469,7 @@ namespace Games.UI.Screens
             }
             _welfareGeneration = _welfare.Generation;
             _welfare.GiftCodeResult += OnGiftResult;
+            _welfare.GiftCodeOpened += OnGiftCodeOpen;
             _welfare.Changed += MarkWelfare;
             _welfare.Result += OnWelfareResult;
             RemoteWelfare w = _welfare;

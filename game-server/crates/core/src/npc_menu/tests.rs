@@ -176,24 +176,31 @@ fn elder_rows_are_routed_to_the_server() {
         choose(&cat, elder, &root, 3),
         Some(Picked::Action(Action::Activity))
     );
-    // Mã quà tặng, Nhiệm vụ hàng ngày giữ như cũ.
+    // Mã quà tặng mở tab Giftcode (s2c/1224 của game gốc); Nhiệm vụ hàng ngày là menu con server dựng.
     assert_eq!(
         choose(&cat, elder, &root, 0),
-        Some(Picked::Unavailable("Mã quà tặng".into()))
+        Some(Picked::Action(Action::GiftCode))
     );
     assert_eq!(
         choose(&cat, elder, &root, 2),
-        Some(Picked::Unavailable("Nhiệm vụ hàng ngày".into()))
+        Some(Picked::Action(Action::Daily))
     );
     assert_eq!(choose(&cat, elder, &root, 4), None);
-    // Cùng chữ ở NPC khác, hay tắt trong cấu hình: không định tuyến.
+    // Cùng chữ ở NPC khác, hay tắt trong cấu hình: không định tuyến. Mã quà tặng không cần NPC nên NPC nào cũng mở.
     assert_eq!(action(&cat, 106, "Đổi lượng"), None);
+    assert_eq!(action(&cat, 106, "Nhiệm vụ hàng ngày"), None);
+    assert_eq!(action(&cat, 106, "Mã quà tặng"), Some(Action::GiftCode));
     let mut off = cat.clone();
     off.activity.npc = 0;
     off.luong_exchange.npc = 0;
+    off.daily.npc = 0;
     assert_eq!(
         choose(&off, off.npc(102).unwrap(), &root, 3),
         Some(Picked::Unavailable("Điểm năng động".into()))
+    );
+    assert_eq!(
+        choose(&off, off.npc(102).unwrap(), &root, 2),
+        Some(Picked::Unavailable("Nhiệm vụ hàng ngày".into()))
     );
     assert_eq!(action(&off, 102, "Đổi lượng"), None);
     // Pháp sư không có việc server tự làm.

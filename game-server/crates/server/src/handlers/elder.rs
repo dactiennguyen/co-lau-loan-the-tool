@@ -1,9 +1,11 @@
-//! Dòng menu NPC server tự làm (`docs/rules/npc-menu.md#dòng-server-tự-làm`): Đổi lượng và Điểm năng động của Hương
-//! Lão Trần Bá, như `s2c/57` của game gốc: menu con trong cùng hộp thoại, chọn là làm ngay, không hỏi lại.
-//! `world::choose` đã kiểm đúng NPC, cùng bản đồ và khoảng cách; mỗi lần bấm vẫn có đúng một gói trả lời (NpcSay,
-//! Notice hay NpcClose; đổi được thì Notice rồi CharacterInfo).
+//! Dòng menu NPC server tự làm (`docs/rules/npc-menu.md#dòng-server-tự-làm`): Mã quà tặng, Đổi lượng, Nhiệm vụ hàng
+//! ngày và Điểm năng động của Hương Lão Trần Bá, như `s2c/57` của game gốc: menu con trong cùng hộp thoại, chọn là làm
+//! ngay, không hỏi lại; Mã quà tặng mở tab Giftcode (như `s2c/1224`). `world::choose` đã kiểm đúng NPC, cùng bản đồ và
+//! khoảng cách; mỗi lần bấm vẫn có một gói tắt hộp chờ của client (NpcSay, Notice hay NpcClose; đổi được thì Notice rồi
+//! CharacterInfo; Mã quà tặng thì GiftCodeOpen rồi NpcClose).
 
 use game_core::activity;
+use game_core::daily;
 use game_core::npc_menu::{self, Action, Dynamic, Open, Row};
 use game_core::shops::{self, EXCHANGE_TEXT};
 
@@ -54,6 +56,42 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
                 dynamic: Some(Dynamic::Luong {
                     options: menu.iter().map(|e| e.option).collect(),
                     rates,
+                }),
+            });
+        }
+        Action::GiftCode => {
+            // Game gốc chỉ gửi `s2c/1224`; NpcClose để client chưa biết GiftCodeOpen không kẹt hộp chờ.
+            send(w, s2c::GIFT_CODE_OPEN, &[]).await?;
+            send(w, s2c::NPC_CLOSE, &[]).await?;
+        }
+        Action::Daily => {
+            let today = (shared.today)();
+            let mut menu = None;
+            act(w, shared, conn, peer, |cat, p, _| {
+                menu = Some(daily::menu(cat, p, npc, today)?);
+                Ok(())
+            })
+            .await?;
+            let Some(menu) = menu else {
+                return Ok(()); // `act` đã báo
+            };
+            let rows: Vec<Row> = menu
+                .actions
+                .iter()
+                .enumerate()
+                .map(|(i, (_, label))| (i as u8, label.to_string()))
+                .collect();
+            send(
+                w,
+                s2c::NPC_SAY,
+                &npc_say_body(npc, name, &menu.text(), &rows),
+            )
+            .await?;
+            conn.npc_menu = Some(Open {
+                npc,
+                path: None,
+                dynamic: Some(Dynamic::Daily {
+                    actions: menu.actions.iter().map(|&(a, _)| a).collect(),
                 }),
             });
         }
@@ -112,6 +150,25 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
                 shops::exchange(cat, p, npc, option, out)
             })
             .await
+        }
+        Dynamic::Daily { actions } => {
+            let Some(&action) = actions.get(row as usize) else {
+                return send(w, s2c::NPC_CLOSE, &[]).await;
+            };
+            conn.npc_menu = None;
+            let today = (shared.today)();
+            let r = act(w, shared, conn, peer, |cat, p, out| {
+                daily::act(cat, p, npc, action, today, out)
+            })
+            .await?;
+            if let Some((p, out)) = r {
+                send_outcome(w, &shared.cat(), &p, &out, true).await?;
+                // Hoàn thành nhiệm vụ không có lời báo (game gốc NP1): NpcClose tắt hộp chờ.
+                if out.notices.is_empty() {
+                    send(w, s2c::NPC_CLOSE, &[]).await?;
+                }
+            }
+            Ok(())
         }
         Dynamic::Activity => match row {
             activity::EXCHANGE => {

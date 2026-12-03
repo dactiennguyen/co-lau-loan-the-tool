@@ -8,13 +8,15 @@ using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Games.Tests
 {
     /// <summary>
-    /// Hương Lão Trần Bá ở chế độ Offline (<see cref="MockElder"/>, <see cref="WorldScreen.AttachElder"/>): Đổi lượng và Điểm năng
-    /// động là menu con trong hộp thoại NPC như <c>s2c/57</c> của game gốc (docs/app/events/14-npc.md#hương-lão), không còn
-    /// "chưa mở". Online server làm (game-server/docs/rules/activity.md, NetElderTests).
+    /// Hương Lão Trần Bá (docs/app/events/14-npc.md#hương-lão). Offline (<see cref="MockElder"/>, <see cref="WorldScreen.AttachElder"/>):
+    /// Đổi lượng, Nhiệm vụ hàng ngày và Điểm năng động là menu con trong hộp thoại NPC như <c>s2c/57</c> của game gốc, Mã quà tặng mở
+    /// tab Giftcode như <c>s2c/1224</c>. Online: GiftCodeOpen mở tab Giftcode, DailyQuest vào tab Phụ của khung nhiệm vụ; menu con
+    /// server làm (game-server/docs/rules/npc-menu.md, NetElderTests).
     /// </summary>
     public class ElderTests
     {
@@ -23,6 +25,7 @@ namespace Games.Tests
         {
             MockElder.Points = 0;
             MockElder.Exchanged = false;
+            MockElder.DailyTaken = 0;
             UiWait.Hide();
         }
 
@@ -56,8 +59,9 @@ namespace Games.Tests
             Assert.AreEqual((57_000L, 57_300L), (s.Xu, s.XuLock));
             Assert.AreEqual("Tuần này con đã đổi rồi.", MockElder.Pick(s, 79, "Đổi Xu").Toast);
 
-            Assert.IsNull(MockElder.Pick(s, 79, "Mã quà tặng"), "Mã quà tặng, Nhiệm vụ hàng ngày giữ như cũ");
-            Assert.IsNull(MockElder.Pick(s, 79, "Nhiệm vụ hàng ngày"));
+            r = MockElder.Pick(s, 79, "Mã quà tặng");
+            Assert.AreEqual(WorldScreen.GiftTab, r.Open, "Mã quà tặng mở tab Giftcode");
+            Assert.IsNull(r.Rows);
             Assert.AreEqual((3000L, 3300L), MockElder.Limit(31));
             Assert.AreEqual((10_000L, 11_000L), MockElder.Limit(105));
         }
@@ -88,7 +92,8 @@ namespace Games.Tests
                     others.Add(label);
                     return null;
                 };
-                WorldScreen.AttachElder(e, label => MockElder.Pick(s, 31, label), toasts.Add);
+                var opened = new List<string>();
+                WorldScreen.AttachElder(e, label => MockElder.Pick(s, 31, label), toasts.Add, opened.Add);
 
                 e.Talk(elder);
                 NpcDialog dialog = e.Dialog;
@@ -115,13 +120,142 @@ namespace Games.Tests
                 e.Talk(elder);
                 Click(dialog, 0);
                 Assert.IsFalse(dialog.Open);
-                CollectionAssert.AreEqual(new[] { "OK", "Mã quà tặng" }, others, "Mã quà tặng giữ như cũ");
+                CollectionAssert.AreEqual(new[] { WorldScreen.GiftTab }, opened, "Mã quà tặng mở tab Giftcode");
+                CollectionAssert.AreEqual(new[] { "OK" }, others);
                 Assert.AreEqual(1, toasts.Count);
+
+                // Nhiệm vụ hàng ngày: menu con trong cùng hộp thoại, Nhận thì tab Phụ có nhiệm vụ.
+                e.Talk(elder);
+                Click(dialog, 2);
+                Assert.IsTrue(dialog.Open);
+                CollectionAssert.AreEqual(new[] { "Nhận nhiệm vụ" }, dialog.Options);
+                Click(dialog, 0);
+                Assert.IsFalse(dialog.Open);
+                Assert.AreEqual("Nhận nhiệm vụ hàng ngày thành công.", toasts[1]);
+                Assert.AreEqual((MockElder.DailyQuestName, MockElder.DailyQuestGoal), (s.SideQuestTitle, s.SideQuestGoal));
+                e.Talk(elder);
+                Click(dialog, 2);
+                CollectionAssert.AreEqual(new[] { "Hủy nhiệm vụ hiện tại" }, dialog.Options);
             }
             finally
             {
                 Object.DestroyImmediate(go);
             }
+        }
+
+        [Test]
+        public void Mock_daily_menu_accepts_cancels_and_counts_the_cancelled_turn()
+        {
+            var s = new HudState();
+            ElderReply r = MockElder.Pick(s, 31, "Nhiệm vụ hàng ngày");
+            Assert.AreEqual("Hôm nay con đã nhận 0/3 nhiệm vụ hàng ngày.", r.Text);
+            CollectionAssert.AreEqual(new[] { "Nhận nhiệm vụ" }, r.Rows);
+            Assert.AreEqual("Nhận nhiệm vụ hàng ngày thành công.", MockElder.Pick(s, 31, "Nhận nhiệm vụ").Toast);
+            Assert.AreEqual(("Sử dụng vật phẩm", "Sử dụng 0/3 vật phẩm trong trận đấu"), (s.SideQuestTitle, s.SideQuestGoal));
+            r = MockElder.Pick(s, 31, "Nhiệm vụ hàng ngày");
+            Assert.AreEqual("Hôm nay con đã nhận 1/3 nhiệm vụ hàng ngày.", r.Text);
+            CollectionAssert.AreEqual(new[] { "Hủy nhiệm vụ hiện tại" }, r.Rows);
+            Assert.AreEqual("Con đang làm một nhiệm vụ hàng ngày rồi.", MockElder.Pick(s, 31, "Nhận nhiệm vụ").Toast);
+            Assert.AreEqual("Hủy nhiệm vụ thành công", MockElder.Pick(s, 31, "Hủy nhiệm vụ hiện tại").Toast);
+            Assert.AreEqual("", s.SideQuestTitle);
+            Assert.AreEqual("Hôm nay con đã nhận 1/3 nhiệm vụ hàng ngày.", MockElder.Pick(s, 31, "Nhiệm vụ hàng ngày").Text, "hủy vẫn tính lượt");
+            MockElder.Pick(s, 31, "Nhận nhiệm vụ");
+            MockElder.Pick(s, 31, "Hủy nhiệm vụ hiện tại");
+            MockElder.Pick(s, 31, "Nhận nhiệm vụ");
+            MockElder.Pick(s, 31, "Hủy nhiệm vụ hiện tại");
+            Assert.AreEqual("Hôm nay con đã nhận đủ 3/3 nhiệm vụ hàng ngày.", MockElder.Pick(s, 31, "Nhận nhiệm vụ").Toast);
+            Assert.AreEqual("", s.SideQuestTitle);
+        }
+
+        /// <summary>Online: GiftCodeOpen (như s2c/1224) báo qua RemoteWelfare; DailyQuest giữ nhiệm vụ đang làm, cộng tiến độ, trả thì
+        /// báo phần thưởng và bỏ nhiệm vụ.</summary>
+        [Test]
+        public void Remote_gift_code_open_and_daily_quest_news()
+        {
+            var router = new PacketRouter();
+            var welfare = new RemoteWelfare(router, (op, b) => true);
+            var world = new RemoteWorld(router, (op, b) => true);
+            int opened = 0;
+            welfare.GiftCodeOpened += () => opened++;
+            var said = new List<string>();
+            world.Announced += said.Add;
+            var news = new List<int>();
+            world.DailyChanged += n => news.Add(n.Kind);
+
+            router.Dispatch(new Frame(Opcodes.S2C.GiftCodeOpen, GiftMessages.GiftCodeOpen()));
+            Assert.AreEqual(1, opened);
+
+            router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews
+            {
+                Kind = DailyNews.KindQuest, Id = 116, Name = "Sử dụng vật phẩm", Text = "Sử dụng %d vật phẩm trong trận đấu", Target = 3,
+            })));
+            var s = new HudState();
+            WorldScreen.ApplyDaily(s, world.Daily);
+            Assert.AreEqual(("Sử dụng vật phẩm", "Sử dụng 0/3 vật phẩm trong trận đấu"), (s.SideQuestTitle, s.SideQuestGoal));
+            router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews { Kind = DailyNews.KindProgress, Progress = 2, Target = 3 })));
+            WorldScreen.ApplyDaily(s, world.Daily);
+            Assert.AreEqual("Sử dụng 2/3 vật phẩm trong trận đấu", s.SideQuestGoal);
+            router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews
+            {
+                Kind = DailyNews.KindDone, Name = "Sử dụng vật phẩm", Rewards = new[] { "727 kinh nghiệm", "590 xu khóa" },
+            })));
+            Assert.IsNull(world.Daily);
+            WorldScreen.ApplyDaily(s, world.Daily);
+            Assert.AreEqual(("", ""), (s.SideQuestTitle, s.SideQuestGoal));
+            CollectionAssert.AreEqual(new[] { "Hoàn thành Sử dụng vật phẩm: 727 kinh nghiệm, 590 xu khóa" }, said);
+            CollectionAssert.AreEqual(new[] { DailyNews.KindQuest, DailyNews.KindProgress, DailyNews.KindDone }, news);
+            router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews { Kind = DailyNews.KindProgress, Progress = 1, Target = 3 })));
+            Assert.IsNull(world.Daily, "tiến độ khi không giữ nhiệm vụ: bỏ qua");
+        }
+
+        /// <summary>Online: GiftCodeOpen đóng hộp thoại NPC và hộp chờ, mở cửa sổ Phúc lợi ở tab Giftcode trên một HUD thật.</summary>
+        [Test]
+        public void Gift_code_open_shows_the_giftcode_tab()
+        {
+            TextAsset offline = Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap);
+            Assume.That(offline, Is.Not.Null);
+            var canvas = new GameObject("Canvas", typeof(Canvas), typeof(RectTransform));
+            LogAssert.ignoreFailingMessages = true; // thiếu hình HudArt trong EditMode
+            try
+            {
+                var root = new GameObject("Hud", typeof(RectTransform));
+                root.transform.SetParent(canvas.transform, false);
+                var hud = new WorldHud((RectTransform)root.transform, null);
+                var go = new GameObject("Viewport", typeof(RectTransform));
+                go.transform.SetParent(canvas.transform, false);
+                var rt = (RectTransform)go.transform;
+                rt.sizeDelta = new Vector2(1068, 500) * HudStageSpec.Scale;
+                var view = new MapView(rt, MapPacket.Read(offline.bytes), null, null, null);
+                MapEntityLayer e = view.Entities;
+                e.ChooseOverride = (npc, row) => true; // như Online: đã gửi NpcChoose thì hiện hộp chờ
+                e.ShowSay(WorldScreen.ElderNpc, "Hương Lão Trần Bá", "Chào mừng con đến với Thanh Khê", new[] { new NpcRow(0, "Mã quà tặng") });
+                NpcDialog dialog = e.Dialog;
+                Click(dialog, 0);
+                Assert.IsNotNull(UiWait.Current, "chờ server");
+
+                WorldScreen.OpenGiftTab(e, hud.Open);
+                Assert.IsNull(UiWait.Current, "GiftCodeOpen tắt hộp chờ");
+                Assert.IsFalse(dialog.Open);
+                Assert.IsTrue(hud.WindowOpen);
+                Transform page = FindDeep(root.transform, "Page");
+                Assert.IsNotNull(page, "cửa sổ Phúc lợi");
+                Transform prompt = FindDeep(page, "Prompt");
+                Assert.IsNotNull(prompt, "tab Giftcode: dòng Nhập mã quà tặng");
+                Assert.AreEqual("Nhập mã quà tặng của bạn:", prompt.GetComponent<UnityEngine.UI.Text>().text);
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+                UiWait.Hide();
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        static Transform FindDeep(Transform t, string name)
+        {
+            foreach (Transform c in t.GetComponentsInChildren<Transform>(true))
+                if (c.name == name) return c;
+            return null;
         }
 
         static void Click(NpcDialog dialog, int i)

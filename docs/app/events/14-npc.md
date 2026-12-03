@@ -115,6 +115,8 @@ Các cửa sổ, gói đặt món, giá và tỉ lệ đo được, quy luật l
 
 [Đo J1, J2, G1]
 
+Bản làm lại (03/12): cả bốn dòng chạy online. Mã quà tặng là GiftCodeOpen (S2C 124, rỗng, như `s2c/1224`) rồi NpcClose, client mở Phúc lợi ở tab Giftcode; Nhiệm vụ hàng ngày là menu con trong cùng hộp thoại, Nhận / Hủy / Hoàn thành làm ngay, nhiệm vụ đang giữ hiện ở tab Phụ ([npc-menu.md](../../../game-server/docs/rules/npc-menu.md#dòng-server-tự-làm)).
+
 <a id="nhiệm-vụ-hàng-ngày"></a>
 
 ### Nhiệm vụ hàng ngày

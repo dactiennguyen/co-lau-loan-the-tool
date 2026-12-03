@@ -43,6 +43,9 @@ pub enum Dynamic {
     },
     /// Điểm năng động: `activity::ROWS` (Đổi Xu, Cách tính điểm, Đóng).
     Activity,
+    /// Nhiệm vụ hàng ngày: việc DailyAction (`daily::ACCEPT`, `COMPLETE`, `CANCEL`) của từng nút theo mã dòng, như
+    /// `daily::Menu::actions` lúc gửi menu.
+    Daily { actions: Vec<u8> },
 }
 
 /// Dòng lá server tự làm thay cho báo "chưa mở".
@@ -52,10 +55,18 @@ pub enum Action {
     Luong,
     /// Dòng `label` của NPC trong `[activity]`: menu Điểm năng động.
     Activity,
+    /// "Mã quà tặng": client mở cửa sổ Phúc lợi ở tab Giftcode (GiftCodeOpen, như `s2c/1224` của game gốc).
+    GiftCode,
+    /// "Nhiệm vụ hàng ngày" của NPC trong `[daily]`: menu nhiệm vụ ngày trong cùng hộp thoại (như `s2c/57` của game gốc).
+    Daily,
 }
 
 /// Chữ của dòng Đổi lượng (game gốc, J1).
 pub const LUONG_LABEL: &str = "Đổi lượng";
+/// Chữ của dòng Mã quà tặng (game gốc, G1).
+pub const GIFT_LABEL: &str = "Mã quà tặng";
+/// Chữ của dòng Nhiệm vụ hàng ngày (game gốc, G1).
+pub const DAILY_LABEL: &str = "Nhiệm vụ hàng ngày";
 
 /// Bấm một nút thì ra gì.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -154,7 +165,8 @@ pub fn pick(npc: &NpcDef, open: &Open, row: u8) -> Option<Picked> {
     })
 }
 
-/// Dòng lá `label` của NPC `npc_id` có phải việc server tự làm không.
+/// Dòng lá `label` của NPC `npc_id` có phải việc server tự làm không. Mã quà tặng không cần NPC (GiftCode gửi ở đâu cũng
+/// được), nên dòng "Mã quà tặng" của NPC nào cũng mở tab Giftcode; các dòng khác chỉ ở NPC của cấu hình.
 pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
     let luong = &cat.luong_exchange;
     if luong.npc != 0 && luong.npc == npc_id && label == LUONG_LABEL {
@@ -163,6 +175,12 @@ pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
     let a = &cat.activity;
     if a.enabled() && a.npc == npc_id && label == a.label {
         return Some(Action::Activity);
+    }
+    if label == GIFT_LABEL {
+        return Some(Action::GiftCode);
+    }
+    if cat.daily.npc != 0 && cat.daily.npc == npc_id && label == DAILY_LABEL {
+        return Some(Action::Daily);
     }
     None
 }

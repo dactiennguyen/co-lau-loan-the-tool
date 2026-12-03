@@ -27,5 +27,10 @@ namespace Games.Core.Net
         }
 
         public static byte[] GiftCodeResult(bool ok, string text) => new PacketWriter().U8(ok ? 1 : 0).Str(text ?? "").ToArray();
+
+        /// <summary>GiftCodeOpen (S2C 124): rỗng, như <c>s2c/1224</c>; server gửi NpcClose ngay sau.</summary>
+        public static byte[] GiftCodeOpen() => new byte[0];
+
+        public static void GiftCodeOpen(byte[] payload) => new PacketReader(payload).End();
     }
 }
