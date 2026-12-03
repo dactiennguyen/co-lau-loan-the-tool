@@ -51,8 +51,11 @@ namespace Games.UI.Screens
             _bottom = Hu.Nine(b, "Bottom", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, 0, Spec.Height, 0, Spec.Half);
             _bottom.rectTransform.localScale = new Vector3(1, -1, 1);
             _spin = Hu.Img(b, "Spin", Spec.Spin, Spec.SpinX, Spec.SpinY, Spec.SpinSize, Spec.SpinSize);
-            _left = Hu.Txt(b, "Text", "", Spec.FontSize, Color.white, true, TextAnchor.MiddleLeft, Spec.TextX, 0, 0, Spec.Height);
-            _right = Hu.Txt(b, "Button", "", Spec.FontSize, Spec.Gold, true, TextAnchor.MiddleLeft, 0, 0, 0, Spec.Height);
+            // docs/app/auto-fight-original.md#bản-120-thanh-hud-và-trong-trận: phông sqez.t = chelthmbd14, viền BLACK (ảnh 1.2.0 thấy rõ viền).
+            _left = Hu.Txt(b, "Text", "", Spec.FontSize, Color.white, true, TextAnchor.MiddleLeft, Spec.TextX, 0, 0, Spec.Height, Edge.TL,
+                HudFontSpec.Outline, Color.black);
+            _right = Hu.Txt(b, "Button", "", Spec.FontSize, Spec.Gold, true, TextAnchor.MiddleLeft, 0, 0, 0, Spec.Height, Edge.TL,
+                HudFontSpec.Outline, Color.black);
             foreach (Graphic g in new Graphic[] { _top, _bottom, _spin, _left, _right }) g.raycastTarget = false;
             Refresh();
         }

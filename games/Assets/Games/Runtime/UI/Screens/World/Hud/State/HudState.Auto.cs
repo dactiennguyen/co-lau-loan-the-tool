@@ -27,15 +27,22 @@ namespace Games.UI.Screens
         /// <see cref="SaveAutoPieces"/>.</summary>
         public bool AutoRows45 = true, AutoHeartWhenLow = true;
 
+        // docs/app/auto-fight-original.md#bản-120-cửa-sổ-tự-động
+        /// <summary>Ô "Ăn hàng 4, 5 trước khi dùng kỹ năng" của 1.2.0 (<c>sqt.m</c>, mặc định tắt, lưu <c>;s=</c> trong
+        /// <c>auto_piece_priority</c>). Chỉ lưu: thuật toán tự đánh của bản làm lại chưa đọc ô này.</summary>
+        public bool AutoRows45BeforeSkill;
+
         // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U8, U11): đọc, ghi thẳng prefs mỗi lần tích.
         public bool AutoPickChest { get => HudPrefs.AutoPick; set => HudPrefs.AutoPick = value; }
         public bool AutoRepair { get => HudPrefs.AutoRepair; set => HudPrefs.AutoRepair = value; }
         public int AutoRepairMask { get => HudPrefs.AutoRepairSlots; set => HudPrefs.AutoRepairSlots = value; }
 
         /// <summary><c>sqs.e()</c> 0x1a1f368: nạp thứ tự quân và hai ô từ <c>auto_piece_priority</c> (chung mọi bản đồ).</summary>
-        public void LoadAutoPieces() => AutoPieces.Read(HudPrefs.AutoPiecePriority, AutoPieceOrder, out AutoRows45, out AutoHeartWhenLow);
+        public void LoadAutoPieces() => AutoPieces.Read(HudPrefs.AutoPiecePriority, AutoPieceOrder, out AutoRows45, out AutoHeartWhenLow,
+            out AutoRows45BeforeSkill);
 
         /// <summary><c>sqs.a(sqs)</c> 0x1a1fbac: lưu ngay mỗi lần đổi thứ tự hay một trong hai ô.</summary>
-        public void SaveAutoPieces() => HudPrefs.AutoPiecePriority = AutoPieces.Write(AutoPieceOrder, AutoRows45, AutoHeartWhenLow);
+        public void SaveAutoPieces() => HudPrefs.AutoPiecePriority = AutoPieces.Write(AutoPieceOrder, AutoRows45, AutoHeartWhenLow,
+            AutoRows45BeforeSkill);
     }
 }

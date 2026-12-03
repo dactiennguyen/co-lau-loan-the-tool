@@ -6,6 +6,7 @@ using Games.Core.Battle;
 using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Dev;
+using Games.UI;
 using Games.UI.Screens;
 using UnityEngine;
 using P = Games.Core.Specs.AutoFarmSpec.Phase;
@@ -25,6 +26,44 @@ namespace Games.EditorTools
         {
             long now = GameClock.UtcNowMs;
             MapAutoFarm.Clock.Set(running, 3_723_000, free ? 1_800_000 : 0, free ? 3_600_000 : 0, AutoFarmSpec.DefaultLevel, now);
+        }
+
+        /// <summary>Cửa sổ Tự động so ảnh máy 1.2.0 (<c>captures/auto-original-2026-12-03</c>): giờ 7:38:49 không miễn phí, hai kỹ năng đã
+        /// học (chưa chọn), bình máu tích 30 %, thứ tự quân mặc định; <c>hud-auto-mobs</c> thêm năm quái Lạc Cốc của window-5;
+        /// <c>hud-auto-mobs-paused</c> (window-paused-buttons) và <c>hud-auto-mobs-stopped</c> (window-after-stop): giờ 7:30:13, Heo Tím đã
+        /// tích, tạm dừng thì hàng nút Tiếp tục / Dừng.</summary>
+        static void AutoWindowMock(WorldHud hud, CharacterRecord c, string name)
+        {
+            bool later = name == "hud-auto-mobs-paused" || name == "hud-auto-mobs-stopped";
+            MapAutoFarm.Clock.Set(false, later ? 27_013_000 : 27_529_000, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs);
+            if (name == "hud-auto-mobs-paused") AutoRunning(P.Paused, 0);
+            HudState s = hud.State;
+            List<Games.Core.Skills.OwnedSkill> skills = s.Skills;
+            AutoPlayConfig settings = AutoPlay.Settings;
+            string pieces = HudPrefs.AutoPiecePriority;
+            bool rows45 = s.AutoRows45, heart = s.AutoHeartWhenLow, before = s.AutoRows45BeforeSkill, pick = s.AutoPickChest, repair = s.AutoRepair;
+            int mask = s.AutoRepairMask;
+            AfterShot.Add(() =>
+            {
+                s.Skills = skills;
+                AutoPlay.Settings = settings;
+                HudPrefs.AutoPiecePriority = pieces;
+                s.AutoRows45 = rows45; s.AutoHeartWhenLow = heart; s.AutoRows45BeforeSkill = before;
+                s.AutoPickChest = pick; s.AutoRepair = repair; s.AutoRepairMask = mask;
+            });
+            s.Skills = MockSkills.Build(MockSkills.Element(c), new[] { 1, 1 }, SkillTreeData.Tree);
+            AutoPlay.Settings = new AutoPlayConfig { Skill = SkillTreeSpec.Auto.None, Potion = true, PotionPct = 30 };
+            HudPrefs.AutoPiecePriority = AutoPieces.Write(AutoPieces.Default(), true, true, false);
+            s.AutoPickChest = false; s.AutoRepair = false; s.AutoRepairMask = AutoFarmSpec.Window.RepairMaskDefault;
+            if (!name.StartsWith("hud-auto-mobs")) return;
+            void Mobs()
+            {
+                s.AutoMobs = new List<HudState.AutoMob>();
+                foreach ((string n, int lv) in new[] { ("Báo Đốm", 51), ("Heo Tím", 51), ("Hổ Vằn", 53), ("Voi Mập", 56), ("Tiểu Yêu Dê", 58) })
+                    s.AutoMobs.Add(new HudState.AutoMob { Name = n, Level = lv, Id = lv, Selected = later && n == "Heo Tím" });
+            }
+            hud.AutoOpened += Mobs;
+            AfterShot.Add(() => hud.AutoOpened -= Mobs);
         }
 
         static void AutoRunning(int phase, int map)
@@ -53,6 +92,7 @@ namespace Games.EditorTools
                 await Task.Delay(50);
                 Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Input && f.AcceptsInput), "input");
                 s.Controller.SetAuto(true);
+                s.Stage.Buttons.SetAuto(true);
                 AutoClockMock(true, false);
                 AutoRunning(P.Battle, 1);
                 s.AutoBar.Refresh();

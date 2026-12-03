@@ -45,30 +45,33 @@ namespace Games.UI.Screens
 
         RectTransform Win(string name, string title, Rect box, float scale = 1) => Win(name, title, box.x, box.y, box.width, box.height, scale);
 
-        static Button ColorBtn(Transform parent, string label, string style, float x, float y, float w, float h, Action click, float size = CommonSpec.Button.FontSize)
+        static Button ColorBtn(Transform parent, string label, string style, float x, float y, float w, float h, Action click, float size = CommonSpec.Button.FontSize,
+            float labelDy = 0)
         {
             string key = CommonSpec.Button.Prefix + style;
             Image bg = Hu.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
             Color stroke = Color.black;
-            Hu.Txt(bg.transform, "Label", label, size, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL, HudFontSpec.Outline, stroke);
+            Hu.Txt(bg.transform, "Label", label, size, Color.white, true, TextAnchor.MiddleCenter, 0, labelDy, w, h, Edge.TL, HudFontSpec.Outline, stroke);
             return Hu.Click(bg, click);
         }
 
-        static Button ColorBtn(Transform parent, string label, string style, Rect r, Action click, float size = CommonSpec.Button.FontSize) =>
-            ColorBtn(parent, label, style, r.x, r.y, r.width, r.height, click, size);
+        static Button ColorBtn(Transform parent, string label, string style, Rect r, Action click, float size = CommonSpec.Button.FontSize,
+            float labelDy = 0) =>
+            ColorBtn(parent, label, style, r.x, r.y, r.width, r.height, click, size, labelDy);
 
         static Image CheckBox(Transform parent, string label, bool on, float x, float y, Action<bool> changed, float size = CommonSpec.Check.FontSize,
-            float box = CommonSpec.Check.Box)
+            float box = CommonSpec.Check.Box, bool bold = false, float labelH = CommonSpec.Check.LabelH, float labelDy = 0,
+            string onArt = CommonSpec.Check.On, string offArt = CommonSpec.Check.Off)
         {
-            Image b = Hu.Img(parent, "Check " + label, on ? CommonSpec.Check.On : CommonSpec.Check.Off, x, y, box, box);
+            Image b = Hu.Img(parent, "Check " + label, on ? onArt : offArt, x, y, box, box);
             Text t = string.IsNullOrEmpty(label) ? null
-                : Hu.Txt(parent, "CheckLabel " + label, label, size, Ink, false, TextAnchor.MiddleLeft, x + box + CommonSpec.Check.LabelGap,
-                    y + box / 2 - CommonSpec.Check.LabelH / 2, CommonSpec.Check.LabelW, CommonSpec.Check.LabelH);
+                : Hu.Txt(parent, "CheckLabel " + label, label, size, Ink, bold, TextAnchor.MiddleLeft, x + box + CommonSpec.Check.LabelGap,
+                    y + box / 2 - labelH / 2 + labelDy, CommonSpec.Check.LabelW, labelH);
             bool state = on;
             void Toggle()
             {
                 state = !state;
-                Hu.SetSprite(b, state ? CommonSpec.Check.On : CommonSpec.Check.Off);
+                Hu.SetSprite(b, state ? onArt : offArt);
                 changed?.Invoke(state);
             }
             Hu.Click(b, Toggle);
@@ -83,28 +86,32 @@ namespace Games.UI.Screens
             public Image Box;
             public Text Label;
             public Func<bool> Get;
+            public string On = CommonSpec.Check.On, Off = CommonSpec.Check.Off;
 
-            public void Sync() => Hu.SetSprite(Box, Get() ? CommonSpec.Check.On : CommonSpec.Check.Off);
+            public void Sync() => Hu.SetSprite(Box, Get() ? On : Off);
 
-            // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U9): sql.b() 0x27cefd0.
+            // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U9): sql.b() 0x27cefd0. Chữ mờ hai lần
+            // (0,35 · 0,35): ảnh window-3/4 cho chữ "Nón" đậm nhất 217 trên nền 245, đúng 0,1225 của mực 0b1b59; ô ảnh đúng 0,35.
             public void Enable(bool on)
             {
                 float a = on ? 1 : HudColorSpec.DisabledAlpha;
                 Box.color = new Color(Box.color.r, Box.color.g, Box.color.b, a);
                 Box.raycastTarget = on;
                 if (Label == null) return;
-                Label.color = new Color(Label.color.r, Label.color.g, Label.color.b, a);
+                Label.color = new Color(Label.color.r, Label.color.g, Label.color.b, a * a);
                 Label.raycastTarget = on;
             }
         }
 
-        static BoundCheck BoundCheckBox(Transform parent, string label, Func<bool> get, Action<bool> set, float x, float y)
+        static BoundCheck BoundCheckBox(Transform parent, string label, Func<bool> get, Action<bool> set, float x, float y,
+            float size = CommonSpec.Check.FontSize, bool bold = false, float labelH = CommonSpec.Check.LabelH, float labelDy = 0,
+            string onArt = CommonSpec.Check.On, string offArt = CommonSpec.Check.Off)
         {
             const float box = CommonSpec.Check.Box;
-            var k = new BoundCheck { Get = get };
-            k.Box = Hu.Img(parent, "Check " + label, get() ? CommonSpec.Check.On : CommonSpec.Check.Off, x, y, box, box);
-            k.Label = Hu.Txt(parent, "CheckLabel " + label, label, CommonSpec.Check.FontSize, Ink, false, TextAnchor.MiddleLeft,
-                x + box + CommonSpec.Check.LabelGap, y + box / 2 - CommonSpec.Check.LabelH / 2, CommonSpec.Check.LabelW, CommonSpec.Check.LabelH);
+            var k = new BoundCheck { Get = get, On = onArt, Off = offArt };
+            k.Box = Hu.Img(parent, "Check " + label, get() ? onArt : offArt, x, y, box, box);
+            k.Label = Hu.Txt(parent, "CheckLabel " + label, label, size, Ink, bold, TextAnchor.MiddleLeft,
+                x + box + CommonSpec.Check.LabelGap, y + box / 2 - labelH / 2 + labelDy, CommonSpec.Check.LabelW, labelH);
             void Toggle()
             {
                 set(!get());

@@ -28,37 +28,49 @@ namespace Games.Core.Battle
             return to;
         }
 
-        /// <summary><c>sqs.b()</c> 0x1a181f4: thứ tự bằng <c>h</c> và cả hai ô đang tích.</summary>
-        public static bool IsDefault(int[] order, bool rows45, bool heart)
+        /// <summary><c>sqs.b()</c> 0x1a181f4 (1.2.0 <c>sqt.b()</c> 0x1a8ead8): thứ tự bằng <c>h</c>, hai ô đầu đang tích và ô "Ăn hàng 4, 5
+        /// trước khi dùng kỹ năng" (<c>m</c>) không tích.</summary>
+        public static bool IsDefault(int[] order, bool rows45, bool heart, bool beforeSkill = false)
         {
-            if (!rows45 || !heart || order == null || order.Length != W.DefaultPieceOrder.Length) return false;
+            if (!rows45 || !heart || beforeSkill || order == null || order.Length != W.DefaultPieceOrder.Length) return false;
             for (int i = 0; i < order.Length; i++)
                 if (order[i] != W.DefaultPieceOrder[i]) return false;
             return true;
         }
 
         /// <summary><c>sqs.reset()</c> 0x1a1771c: thứ tự = <c>h</c>, <c>k = l = true</c>.</summary>
-        public static void Reset(int[] order, out bool rows45, out bool heart)
+        public static void Reset(int[] order, out bool rows45, out bool heart) => Reset(order, out rows45, out heart, out _);
+
+        /// <summary>1.2.0 <c>sqt.reset()</c> 0x1a8de78: thêm <c>m = false</c>.</summary>
+        public static void Reset(int[] order, out bool rows45, out bool heart, out bool beforeSkill)
         {
             Array.Copy(W.DefaultPieceOrder, order, Math.Min(order.Length, W.DefaultPieceOrder.Length));
             rows45 = heart = true;
+            beforeSkill = false;
         }
 
         /// <summary>Dòng trạng thái (<c>sqp.c()</c> 0x27db9ec).</summary>
-        public static string State(int[] order, int chosen, bool rows45, bool heart, string[] names) =>
+        public static string State(int[] order, int chosen, bool rows45, bool heart, string[] names, bool beforeSkill = false) =>
             chosen >= 0 ? $"Đang chọn: {names[order[chosen]]} (hạng {chosen + 1})."
-            : IsDefault(order, rows45, heart) ? W.DefaultOrderText : W.CustomOrderText;
+            : IsDefault(order, rows45, heart, beforeSkill) ? W.DefaultOrderText : W.CustomOrderText;
 
         /// <summary><c>sqs.d()</c> 0x1a19d44: <c>o=0,1,2,3,5,4,70;e=1;h=1</c> (bản làm lại ghi mã quân 0…6).</summary>
         public static string Write(int[] order, bool rows45, bool heart) =>
             "o=" + string.Join(",", order) + ";e=" + (rows45 ? "1" : "0") + ";h=" + (heart ? "1" : "0");
 
+        /// <summary>1.2.0 <c>sqt.d()</c> 0x1a907bc: thêm <c>;s=</c> + ô "Ăn hàng 4, 5 trước khi dùng kỹ năng".</summary>
+        public static string Write(int[] order, bool rows45, bool heart, bool beforeSkill) =>
+            Write(order, rows45, heart) + ";s=" + (beforeSkill ? "1" : "0");
+
         /// <summary><c>sqs.a(String)</c>: từng khoá riêng, khoá thiếu giữ mặc định (<c>"e=0"</c> → thứ tự mặc định, <c>k</c> tắt,
         /// <c>l</c> bật; rỗng hay <c>"zzz"</c> → mặc định cả ba, <c>ui/prefs2.out</c>); <c>o</c> sai (thiếu, lặp, mã lạ) thì thứ tự
         /// mặc định. Trả true khi đọc được thứ tự.</summary>
-        public static bool Read(string text, int[] order, out bool rows45, out bool heart)
+        public static bool Read(string text, int[] order, out bool rows45, out bool heart) => Read(text, order, out rows45, out heart, out _);
+
+        /// <summary>1.2.0 <c>sqt.a(String)</c> 0x1a92518: thêm khoá <c>s=</c> (<c>"1"</c> là tích); thiếu thì tắt (chuỗi của 1.1.2).</summary>
+        public static bool Read(string text, int[] order, out bool rows45, out bool heart, out bool beforeSkill)
         {
-            Reset(order, out rows45, out heart);
+            Reset(order, out rows45, out heart, out beforeSkill);
             if (string.IsNullOrEmpty(text)) return false;
             bool read = false;
             foreach (string part in text.Split(';'))
@@ -73,6 +85,7 @@ namespace Games.Core.Battle
                 }
                 else if (k == "e") rows45 = v == "1";
                 else if (k == "h") heart = v == "1";
+                else if (k == "s") beforeSkill = v == "1";
             }
             return read;
         }

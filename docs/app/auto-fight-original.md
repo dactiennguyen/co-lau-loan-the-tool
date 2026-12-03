@@ -341,6 +341,89 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
 - **Server**: giờ miễn phí, thứ tự trừ, lời từ chối, lúc tự gửi: [game-server/docs/rules/auto.md](../../game-server/docs/rules/auto.md).
 - **Hết giờ Offline**: nguồn giả không tự gửi gói, thanh đứng 0:00:00 như lúc chờ server.
 
+## Bản 1.2.0 (ảnh máy 03/12)
+
+Game 1.2.0 (`captures/apk-1.2.0-vc10`) vẽ lại cửa sổ Tự động; phần chạy (Bắt đầu, Dừng, gói `1276`, tick) không đổi. Ảnh máy ở
+`captures/auto-original-2026-12-03/`: `window-1-top`, `window-2-skills-pieces`, `window-3-checks`, `window-4-bottom`,
+`window-5-mob-list`, `window-paused-buttons`, `window-after-stop`, `world-hud`, `running-bar-map`, `paused-bar-map`, `running-battle`,
+`running-next-challenge`, `running-between-battles`, `battle-start-full-bar`, `result-box-win`, `after-stop-result-box-stays`.
+
+Đổi tên lớp 1.1.2 → 1.2.0: `com.g.b.sqp` → `sqs` (khối thứ tự quân), `sql` → `sqo` (khối nhặt / sửa), lớp kiểu chữ mới `com.g.b.sql`;
+`com.mh.a.sqs` → `sqt` (thứ tự quân và các ô), `sqf` → `sqg` (giờ), `sqjl` → `sqjn`, `sqey` → `sqez`.
+
+### Bản 1.2.0: cửa sổ Tự động
+
+**Khác 1.1.2** [Đo-bin hàm dựng Java `sqa()`, `sqs`, `sqo`; Đo-ảnh]:
+
+- Dòng giờ xanh lá đậm (`sql.c`, chelthm16 màu `Palette.Green`); dòng hai và "Chỉ tự dừng khi hết giờ tự động." là gợi ý xám, và dòng dừng
+  **lên đầu cửa sổ** (1.1.2 ở gần cuối).
+- Mỗi mục có tiêu đề nâu đậm có gạch dưới (`sql.a(String, 460)` 0x28e7df0: Label chelthm18 `A0520C`, gạch `E2C38A` rộng 460 cao 2,
+  `padTop(3)`) rồi một dòng gợi ý xám (`sql.b`: regular14 `6B7280`, tự xuống dòng): "Quái đánh", "Kỹ năng và bình máu", "Thứ tự ưu tiên
+  ăn quân", "Nhặt rương, sửa đồ (miễn phí)". Màu là `new Color(int)` trong clinit `sql` 0x28eb6b0 (`Palette.Auto`).
+- Ô tích kiểu `sql.d` (bản sao CheckBox "default", chữ chelthm16 `0b1b59`, ảnh cách chữ 6): mọi dòng quái, "Dùng bình máu khi HP dưới",
+  ba ô thứ tự quân, hai ô nhặt / sửa. Bảy ô sửa đồ và số thứ tự quân giữ kiểu "default" chelthm14.
+- Ô tích dải kỹ năng: `com.g.sqe.a(CheckBox, 24)` 0x27a45c8 đặt ảnh 24, `padTop(4)` dưới icon 42, giữa cột, cột bước 52
+  (1.1.2: đo ảnh 17).
+- **Ô mới** "Ăn hàng 4, 5 trước khi dùng kỹ năng" kèm lời chú "Kỹ năng đủ nội lực mà có nước được thêm lượt thì đi nước đó trước, dùng
+  kỹ năng ở lượt thêm." (`sqs` / `sqt.m`): mặc định tắt; `reset()` đặt `k = l = true, m = false`; "Đang dùng thứ tự mặc định." cần thêm
+  `!m`; chuỗi lưu thêm `;s=0/1`. **Bản làm lại chỉ lưu giá trị** (`HudState.AutoRows45BeforeSkill`, `AutoPieces.Write/Read` khoá `s`),
+  chưa có logic đánh nào đọc nó.
+- Danh sách quái: code `i()` 0x28c1514 giống hệt 1.1.2 (thứ tự `sqjn.g`, **không sắp**), chỉ đổi sang dòng `sql.d`. Ảnh window-5 thấy
+  xếp theo cấp là do thứ tự server gửi; bản làm lại giữ U10.
+- Dòng "Miễn phí hôm nay: a / b (đặt lại lúc 0:00)" vẫn còn trong `com.mh.a.sqg` 1.2.0: là hành vi gốc (khi server gửi hạn miễn phí),
+  không phải phần thêm.
+
+**Bảng vị trí** (y trong cột 460 của ScrollPane, mỗi hàng `padTop` rồi cao hàng; cao Label = cap − 2·descent làm tròn lên: chelthm18
+20, chelthm16 18, chelthm14 16, regular14 15 / 30 cho 1 / 2 dòng; mọi số khớp ảnh, gạch tiêu đề khớp từng điểm ảnh ở window-1, window-2):
+
+| Phần | padTop | y | Ghi chú |
+|---|---|---|---|
+| Dòng giờ / dòng hai / dòng dừng | 10 / 2 / 2 | 10 / 30 / 47 | |
+| "Quái đánh" (gạch ở 99) / gợi ý | 14 / 4 | 76 / 105 | |
+| Khung danh sách quái 460 × 180 | 4 | 124 | nền `unclassified/bg-2` (ảnh nét cao của `panel_list`), cắt trong 14 trên, dưới; dòng `sql.d` 32 bước 34, x 20, y 16 |
+| "Kỹ năng và bình máu" / gợi ý / dải 70 / chú thích | 14 / 4 / 4 / 2 | 318 / 347 / 366 / 438 | |
+| Hàng bình máu (cao 36): ô tích, ô số 64 × 36, "%" | 6 | 459 | ô số x 251 (32 + 6 + rộng chữ 205,7 + 8), nền `khung-12`, số cỡ 18 |
+| "Thứ tự ưu tiên ăn quân" / lời dẫn 2 dòng / hàng quân 60 / trạng thái | 14 / 4 / 4 / 2 | 509 / 538 / 572 / 634 | |
+| Ba nút 36 cao (x 0, 108, 216; rộng 100, 100, 110) | 6 | 655 | chữ cỡ 16 |
+| Ô hàng 4, 5 / chú / ô tim / ô mới / chú | 10 / 2 / 10 / 10 / 2 | 701 / 735 / 775 / 817 / 851 | lời chú thụt 36 |
+| "Nhặt rương, sửa đồ (miễn phí)" / gợi ý / nhặt / sửa / ô sửa hàng 1, 2 | 14 / 4 / 4 / 4 / 4 | 895 / 924 / 943 / 979 / 1015, 1051 | cột x 24, 103, 179, 302 |
+| Hết cột | | 1087 | vùng cuộn 348, nút Bắt đầu 130 × 40 ở (185, 400) |
+
+**Đo trên ảnh** [Đo-ảnh], không có số trong code đã đọc:
+
+- Ảnh ô tích trên máy là ô xanh bo góc 64 điểm vẽ 32 (ô thấy 26, dấu tích xanh lá vượt góc trên phải), đúng `unclassified/checkbox-0/1`,
+  không phải ô viền sẫm 24 điểm `ui/x1/checkbox_off/on` mà các cửa sổ khác của bản làm lại dùng. `assets/x1/ui/checkbox_*.dat` của APK
+  1.2.0 (336 / 704 byte) chưa giải mã được bằng hai khoá AES đã biết, nên chưa chắc tên tệp; cửa sổ này dùng `HudAutoSpec.CheckOn/Off`.
+- Bảy ô sửa khi "Tự sửa" tắt: ảnh ô đúng alpha 0,35 (điểm đậm nhất 161, 184, 166 cả hai bên), chữ đậm nhất 217 trên nền 245 = mực
+  `0b1b59` ở alpha 0,1225 = 0,35²: chữ mờ hai lần.
+- Dòng quái: ô thấy ở x 704 điểm ảnh khi ô bình máu (x 0) ở 661, nên x = 20 (trước 18); khung cắt dòng thứ năm ở 166 = 180 − 14.
+- Chữ nút cỡ 16 (`blue-bd-2-16`, `btn-red-bd-16`): rộng chữ trên máy bằng 0,94…0,96 bản cỡ 17 cũ.
+- Ô %: viền `05 5b ab`, ruột `e7 f2 fe` khớp từng điểm ảnh `khung-12` (ô chat trong trận); số cao 28 điểm ảnh (cỡ 18).
+- Chữ Unity đặt nét thấp hơn MSDF của scene2d: `HudAutoSpec.TextDy` dời lên 1,4…3 (đo trên ảnh, không phải số của game). Chữ dài của
+  Unity hẹp hơn máy 2…3 %.
+
+**Phần thêm của bản làm lại**: "Bản đồ này không có quái thường." nằm ngang một dòng; game gốc xếp dọc từng ký tự (lỗi Label wrap của
+bản gốc trong ô rộng 0, ảnh window-1). Hàng "Mức tự đánh" có từ 03/12 đã **bỏ khỏi cửa sổ** (04/12, người dùng: bản làm lại đã có cách đánh
+riêng); mức đã lưu hay mặc định vẫn dùng như cũ ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)).
+
+Mock (`games/Assets/Games/Editor/UiMock.Auto.cs`, `AutoWindowMock`; giờ 7:38:49, hai kỹ năng, bình 30 %): `hud-auto` (window-1),
+`hud-auto-skills` (window-2), `hud-auto-checks` (window-3), `hud-auto-bottom` (window-4), `hud-auto-mobs` (window-5, năm quái Lạc Cốc),
+`hud-auto-mobs-paused` (window-paused-buttons: 7:30:13, Heo Tím tích, Tiếp tục + Dừng), `hud-auto-mobs-stopped` (window-after-stop: một
+nút Bắt đầu, lựa chọn giữ nguyên). Test: `AutoWindowTests.Window_rows_follow_the_1_2_0_table_layout`,
+`Mob_list_is_one_checkbox_per_mob_in_its_own_clipped_scroll`, `Palette_auto_colours_are_sql_clinit_values`.
+
+### Bản 1.2.0: thanh HUD và trong trận
+
+Thanh `sqj` không đổi (U12 đã khớp). Ảnh 1.2.0 thấy rõ viền đen của chữ: phông `sqez.t` là chelthmbd14 có viền, nên `AutoBar` vẽ chữ trái
+và nút với `HudFontSpec.Outline` đen. Mock `hud-auto-running`, `hud-auto-paused`, `hud-auto-battle` so `running-bar-map`,
+`paused-bar-map`, `running-battle`: khớp (chỉ khác số giờ giả). Bấm "Dừng" trên thanh: thanh tắt, không có toast, như bản làm lại
+(`MapAutoFarm.UserStop`). Hộp kết quả sau khi dừng vẫn ở lại (`after-stop-result-box-stays`), cũng như bản làm lại.
+
+### Bản 1.2.0: icon Tự động trên HUD
+
+Hàng sự kiện trên phải có ô thứ năm "Tự động" khi `com.mh.a.sqh = 1` (`s2c/1209`); máy chủ thật gửi 1 (ảnh `world-hud`). Bản làm lại
+luôn có tự động (Online lẫn Offline) nên `WorldScreen.AttachAuto` đặt `HudState.QuickRowFull = true`.
+
 ## Còn mở
 
 Tĩnh (đọc tiếp được trong binary):
@@ -353,4 +436,5 @@ Cần game chạy ([measure-todo GD22, GD23](measure-todo.md#giao-diện-hud-và
 
 - Server làm gì với `c2s/1276 [1]…` khi hết giờ, khi chưa đủ cấp (mã `b`, lời báo `c`); có tự gửi `s2c/1276` khi hết giờ hay khi qua 0:00;
   Bùa Tự Động cộng vào `b` thế nào.
-- Ảnh thanh HUD khi chạy, khi tạm dừng, trong trận; ảnh hàng hai nút của cửa sổ.
+- Tên thật của ảnh ô tích 1.2.0 (`assets/x1/ui/checkbox_*.dat` chưa giải mã; bản làm lại dùng `checkbox-0/1` theo ảnh).
+- Vì sao chữ ô sửa mờ 0,35² (đo ảnh): chưa đọc `sql.b()` của 1.2.0 tới chỗ đặt màu chữ.

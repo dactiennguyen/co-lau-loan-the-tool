@@ -53,6 +53,9 @@ namespace Games.UI.Screens
                 MapAutoFarm.StopPathWalk = () => PathDriver.Stop(null);
             }
             MapAutoFarm.Toast = ToastAnywhere;
+            // docs/app/auto-fight-original.md#bản-120-icon-tự-động-trên-hud: máy chủ gốc gửi com.mh.a.sqh = 1 (s2c/1209) nên hàng sự
+            // kiện có ô thứ năm "Tự động"; bản làm lại luôn có tự động (Online lẫn Offline) nên bật như máy chủ gốc.
+            _hud.State.QuickRowFull = true;
             if (_auto != auto)
             {
                 if (_auto != null) _auto.Status -= OnAutoStatus;

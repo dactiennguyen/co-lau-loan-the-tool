@@ -498,30 +498,26 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
 
 ## Tự động (com.g.b.sqa)
 
-- **Mở từ:** nút "Tự động" của hàng sự kiện trên HUD. Remake: `HudWindows.Auto()`; mock `hud-auto` (so p18), `hud-auto-bottom`
-  (cuộn xuống cuối, chưa có ảnh), `hud-auto-level` (cuộn tới hàng "Mức tự đánh:").
-- **Phần thêm của bản làm lại:** hàng "Mức tự đánh:" (Thường / Siêu cấp, mặc định Siêu cấp; người dùng chốt hai mức 03/12) chen dưới khối thứ tự ăn quân, mọi thứ bên dưới lùi 136
-  ([auto-fight-levels.md](auto-fight-levels.md#cửa-sổ-tự-động)). Game gốc không có hàng này.
-- **Bố cục** theo hàm dựng Java `com.g.b.sqa`, `sqp`, `sql`, `sqi` [Đo-bin]. Một cột rộng 460 (`f2356c`) trong ScrollPane, từ trên
-  xuống (số trong ngoặc là padTop):
-  - Hai dòng trạng thái (10, 2).
-  - "Chọn quái đánh (bản đồ đang đứng):" (10), rồi danh sách cao 180 (4).
-  - "Kỹ năng tự dùng khi đủ nội lực (chọn 1):" (8), rồi dải cao 70 (4), rồi dòng chú thích (2).
-  - Ô tích "Dùng bình máu khi HP dưới", ô số 64 × 36, "%" (4).
-  - "Thứ tự ưu tiên ăn quân:" (12), rồi khối `sqp`: lời dẫn, hàng quân, dòng trạng thái, nút "< Trước", "Sau >" (100 × 36),
-    "Mặc định" (110 × 36), ô tích "Ưu tiên ăn hàng 4, 5 (được thêm lượt)" kèm lời chú (thụt 24), ô tích "HP thấp thì ưu tiên ăn tim".
-  - "Chỉ tự dừng khi hết giờ tự động." (8).
-  - "Nhặt rương, sửa đồ (miễn phí):" (12), rồi khối `sql`: lời chú, "Tự nhặt rương rơi trong tầm", "Tự sửa đồ hỏng sau trận", bảy
+- **Mở từ:** nút "Tự động" (ô thứ năm) của hàng sự kiện trên HUD. Remake: `HudWindows.Auto(scrollTo)`; mock `hud-auto`, `hud-auto-skills`,
+  `hud-auto-checks`, `hud-auto-bottom`, `hud-auto-mobs`, `hud-auto-mobs-paused`, `hud-auto-mobs-stopped`, so với ảnh máy 1.2.0
+  `captures/auto-original-2026-12-03/window-1..5`, `window-paused-buttons`, `window-after-stop`.
+- **Bố cục 1.2.0** (từ 04/12 theo bản này; bảng vị trí, màu, phông, phần đo ảnh ở
+  [auto-fight-original](auto-fight-original.md#bản-120-cửa-sổ-tự-động)) [Đo-bin hàm dựng Java `com.g.b.sqa`, `sqs`, `sqo`, kiểu chữ
+  `sql`]. Một cột rộng 460 trong ScrollPane, từ trên xuống (số trong ngoặc là padTop):
+  - Dòng giờ xanh lá (10), dòng hai (2), "Chỉ tự dừng khi hết giờ tự động." (2).
+  - Mục "Quái đánh" (14): tiêu đề nâu có gạch, gợi ý xám (4), danh sách cao 180 (4) là ScrollPane riêng, mỗi quái một ô tích.
+  - Mục "Kỹ năng và bình máu" (14): gợi ý (4), dải cao 70 (4), dòng chú thích (2), hàng "Dùng bình máu khi HP dưới" + ô số 64 × 36 + "%" (6).
+  - Mục "Thứ tự ưu tiên ăn quân" (14): khối `sqs` (4): lời dẫn, hàng quân, dòng trạng thái, nút "< Trước", "Sau >" (100 × 36),
+    "Mặc định" (110 × 36), ô "Ưu tiên ăn hàng 4, 5 (được thêm lượt)" + lời chú (thụt 36), "HP thấp thì ưu tiên ăn tim", ô mới "Ăn hàng
+    4, 5 trước khi dùng kỹ năng" + lời chú (bản làm lại chỉ lưu giá trị).
+  - Mục "Nhặt rương, sửa đồ (miễn phí)" (14): khối `sqo` (4): lời chú, "Tự nhặt rương rơi trong tầm", "Tự sửa đồ hỏng sau trận", bảy
     ô sửa đồ 4 cột.
-  - Nút "Bắt đầu" (`blue-bd-2-16`, ô 130 × 40). Đang chạy thì "Bắt đầu" bị tắt và có thêm "Dừng" (`btn-red-bd-16`) bên phải, cách 16;
-    tạm dừng thì nút trái là "Tiếp tục" ([auto-fight-original](auto-fight-original.md#hàng-nút-sqak-0x27b4104-gọi-mỗi-khung-hình-từ-act)).
-- **Đo trên ảnh p18** [Đo-ảnh]:
-  - **Cột và vùng cuộn:** cột bắt đầu ở (20, 44) trong khung; vùng cuộn cao 349 nên ảnh dừng ngay dưới dải kỹ năng.
-  - **Chữ:** cao dòng 16, đậm, màu `0c1c5a`; remake vẽ chelthm đậm cỡ 14,5 cho khớp bề rộng.
-  - **Danh sách quái:** 304,5…764 × 132…311.
-  - **Khi map không có quái:** "Bản đồ này không có quái thường." nằm ở góc trên-trái danh sách (lùi 18,5, xuống 20), không căn giữa.
-  - **Dải kỹ năng:** icon 41 bước 52, mỗi icon có **ô tích 17 bên dưới** (không có khung chọn).
-  - **Nút "Bắt đầu":** 130 × 38 ở (184,8; 401,4).
+  - Nút "Bắt đầu" (`blue-bd-2-16`, ô 130 × 40, chữ cỡ 16). Đang chạy thì "Bắt đầu" bị tắt và có thêm "Dừng" (`btn-red-bd-16`) bên phải,
+    cách 16; tạm dừng thì nút trái là "Tiếp tục" ([auto-fight-original](auto-fight-original.md#hàng-nút-sqak-0x27b4104-gọi-mỗi-khung-hình-từ-act)).
+- **Không còn** hàng "Mức tự đánh" của bản làm lại (bỏ 04/12; mức đã lưu hay mặc định vẫn dùng,
+  [auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)).
+- **Khi map không có quái:** "Bản đồ này không có quái thường." ở góc trên-trái danh sách (lùi 18, xuống 16), một dòng ngang; game gốc
+  xếp dọc từng ký tự (lỗi của bản gốc).
 - **Dòng trạng thái** [Đo-bin bảng chuỗi `com.mh.a.sqf` + Đo-ảnh]:
   - Dòng một: "Giờ tự động còn: " + `H:MM:SS` (ảnh: "0:00:00").
   - Dòng hai: "Miễn phí hôm nay: a / b (đặt lại lúc 0:00)" (a, b dạng `H:MM:SS`) khi server cho hạn miễn phí, không thì "Mua thêm giờ:
@@ -536,9 +532,9 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
   (`com.mh.a.sqs`): Thanh kiếm, Trái tim, Âm dương, Trái đào, Giọt nước, Ngôi sao, Thỏi vàng. Ảnh quân: `com.g.b.sqv` kế thừa `com.g.i.sqb("chess:" + i, 44, 44)`
   [bin-Java], nên ở bậc 2 là tấm `9220 + i` như [icon `chess:n`](#mã-icon-cẩm-nang-comgisqb--commhnsqf); cỡ, chỗ và dấu chọn ở
   [Ô quân](#ô-quân-comgbsqv).
-- **Dữ liệu giả**: chưa nhận `s2c/1276` (dòng một "Giờ tự động còn: ...", dòng hai rỗng), không có quái (M24), 7 kỹ năng Lôi đã học (`autoSkillIds` 2000–2004, 2006, 2007 như ảnh). Giờ, hàng nút, thanh HUD lúc chạy: mock `hud-auto-running`, `hud-auto-paused`, `hud-auto-battle`, `hud-auto-window-running`, `hud-auto-window-paused`, `hud-auto-window-free` ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại)). Danh sách quái lấy từ quái đang có trên bản đồ lúc mở cửa sổ (mỗi loại một dòng, quái thường).
+- **Dữ liệu giả**: mock so ảnh 1.2.0 (`UiMock.AutoWindowMock`): giờ 7:38:49 không miễn phí, hai kỹ năng đầu của hệ nhân vật, bình 30 %, thứ tự quân mặc định; `hud-auto-mobs*` thêm năm quái Lạc Cốc. Các mock khác: chưa nhận `s2c/1276` (dòng một "Giờ tự động còn: ...", dòng hai rỗng), không có quái (M24), 7 kỹ năng Lôi đã học (`autoSkillIds` 2000–2004, 2006, 2007 như ảnh). Giờ, hàng nút, thanh HUD lúc chạy: mock `hud-auto-running`, `hud-auto-paused`, `hud-auto-battle`, `hud-auto-window-running`, `hud-auto-window-paused`, `hud-auto-window-free` ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại)). Danh sách quái lấy từ quái đang có trên bản đồ lúc mở cửa sổ (mỗi loại một dòng, quái thường).
   Icon là ô `mã % 1000` của `skills/skill<mã / 1000>`.
-- **Đã đọc bằng Frida:** dòng quái khi map có quái (CheckBox 32, bước 34) và mọi phần dưới dải kỹ năng (xem "Bố cục đọc lúc chạy").
+- **Đã đọc bằng Frida (1.1.2):** dòng quái khi map có quái (CheckBox 32, bước 34) và mọi phần dưới dải kỹ năng (xem "Bố cục đọc lúc chạy").
 
 ### Ô quân (`com.g.b.sqv`)
 

@@ -17,7 +17,7 @@ Trước đây `BattleFlow.PlayAuto` đổi viên bằng `MobAi` với trọng s
 Khá (hai nước như `Strategy::kill`: trừ nước đáp tốt nhất cho quái) đã bỏ hẳn, cả code của nó (`AiStrategy.Odds`, nhánh nước đáp tốt
 nhất trong `AnswerValue`). Siêu cấp chính là Giỏi cũ, Thường giữ nguyên.
 
-Người chơi chọn ở cửa sổ Tự động, hàng "Mức tự đánh:". Mặc định **Siêu cấp**.
+Mặc định **Siêu cấp**. Từ 04/12 cửa sổ Tự động không còn hàng chọn mức ([dưới](#cửa-sổ-tự-động)).
 
 | Mức | Chọn nước đổi viên | Kỹ năng tự dùng |
 |---|---|---|
@@ -75,9 +75,10 @@ thay hẳn. HP, nội lực, sức mạnh và giá trị tối đa lấy thật 
 
 ## Cửa sổ Tự động
 
-Hàng "Mức tự đánh:" nằm ngay dưới khối thứ tự ăn quân: hai ô tích Thường, Siêu cấp (ảnh `ui/x1/checkbox_on/off`, chọn một; x = 0 và
-140, `HudAutoSpec.Level.ChoiceX`), kèm một đoạn giải thích ngắn. Mọi thứ bên dưới (dòng "Chỉ tự dừng…", nhặt rương, sửa đồ) lùi xuống `HudAutoSpec.Level.Shift` = 136 (bản ba mức: 152, đoạn giải thích dài hơn một dòng). Đây là phần
-thêm của bản làm lại, không có trong `com.g.b.sqa`. Mock: `hud-auto-level` (cuộn tới hàng này).
+03/12 cửa sổ có thêm hàng "Mức tự đánh" (Thường / Siêu cấp) dưới khối thứ tự ăn quân, phần thêm của bản làm lại. **04/12 đã bỏ hàng
+này** theo người dùng: bản làm lại đã có cách đánh riêng, cửa sổ giữ đúng bố cục 1.2.0
+([auto-fight-original](auto-fight-original.md#bản-120-cửa-sổ-tự-động)). Logic không đổi: `HudState.AutoLevel` /
+`AutoPlay.Settings.Level` vẫn dùng mức đã lưu, chưa có thì mặc định.
 
 Lựa chọn lưu ở `AutoPlay.Settings.Level`, giống các ô tự động khác (kỹ năng, bình, thứ tự ăn quân): **chỉ trong phiên chơi**, chưa lưu
 qua lần mở game sau. `BattleFlow` đọc cùng `AutoPlay.Settings` ở cả Offline lẫn Online.
@@ -104,7 +105,6 @@ Thời gian tính một lượt (Unity Editor, Mac): trung bình 0,4 ms, lâu nh
 - `games/Assets/Games/Core/Ai/AutoAi.cs`: cách chấm, tìm nước, kỹ năng, học giá trị, `Decide`.
 - `games/Assets/Games/Core/Specs/AutoAiSpec.cs`: mức, hằng số, giá trị ban đầu, trọng số `mob_ai`.
 - `games/Assets/Games/Core/Battle/BattleFlow.cs` (`PlayAuto`, `Observe` trước `ApplyUnits`), `AutoPlay.cs` (`Level`, `PieceOrder`).
-- `games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/AutoWindow.cs` (`LevelRow`), `HudAutoSpec.Level`.
 - Test: `games/Assets/Games/Tests/EditMode/AutoAiTests.cs`, `AutoAiSim.cs`.
 
 ## Còn mở

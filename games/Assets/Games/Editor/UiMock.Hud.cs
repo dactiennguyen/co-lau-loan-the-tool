@@ -19,7 +19,7 @@ namespace Games.EditorTools
         {
             "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
-            "hud-nap", "hud-auto", "hud-auto-bottom", "hud-auto-level", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
+            "hud-nap", "hud-auto", "hud-auto-skills", "hud-auto-checks", "hud-auto-bottom", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-member", "hud-clan-activity", "hud-clan-members", "hud-clan-log", "hud-privilege", "hud-privilege-loading",
         };
 
@@ -62,6 +62,7 @@ namespace Games.EditorTools
                 MapAutoFarm.Send = null;
                 MapAutoFarm.Clock.Set(false, 0, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs);
                 AfterShot.Add(() => MapAutoFarm.Reset(0));
+                AutoWindowMock(hud, app.Character, name);
             }
             // Các màn mock dùng chung một HUD: bỏ thông báo nổi của màn trước (vd. hud-welfare-net-checked) để không lọt sang ảnh sau.
             foreach (Games.UI.UiToast old in UiKit.Overlay(screen.Root).GetComponentsInChildren<Games.UI.UiToast>(true))
@@ -89,6 +90,7 @@ namespace Games.EditorTools
                 part = "privilege";
             }
             if (part == "world-empty") { s.ChatLines.Clear(); part = "world"; }
+            if (part != null && part.StartsWith("auto-mobs")) part = "auto";
             if (part != null && part.StartsWith("worldmap-net"))
             {
                 MockWorldMapNet(s, c, part);

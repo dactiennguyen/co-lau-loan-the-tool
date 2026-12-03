@@ -85,6 +85,16 @@ namespace Games.Core.Specs
             public const uint Rust = 0x6E320A;
         }
 
+        // docs/app/auto-fight-original.md#bản-120-cửa-sổ-tự-động
+        /// <summary>Màu của cửa sổ Tự động 1.2.0 (<c>com.g.b.sql</c> clinit 0x28eb6b0, <c>new Color(int)</c>): tiêu đề mục, gạch dưới,
+        /// dòng gợi ý; dòng giờ dùng <see cref="Green"/>.</summary>
+        public static class Auto
+        {
+            public const uint Header = 0xA0520C;
+            public const uint Rule = 0xE2C38A;
+            public const uint Hint = 0x6B7280;
+        }
+
         // docs/app/code-sources.md#runtimeuikituikitcs
         public static class Kit
         {
