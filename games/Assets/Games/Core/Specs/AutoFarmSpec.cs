@@ -30,6 +30,14 @@ namespace Games.Core.Specs
             public const string Buy = "Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.";
         }
 
+        // docs/app/auto-fight-original.md#thanh-hud-comgbsqj
+        /// <summary>Chữ của thanh HUD (<c>sqj.act</c> 0x27bf4f8): trong trận, đang chạy, tạm dừng; chữ bấm được bên phải.</summary>
+        public static class Bar
+        {
+            public const string InBattle = "Tự động", RunningPrefix = "Đang tự động - còn ", PausedPrefix = "Tạm dừng - còn ";
+            public const string Stop = "Dừng", Resume = "Tiếp tục";
+        }
+
         /// <summary>Cấp mở mặc định trước khi nhận <c>s2c/1276</c> (<c>sqg.g</c> = 10).</summary>
         public const int DefaultLevel = 10;
 
@@ -55,7 +63,7 @@ namespace Games.Core.Specs
             public const int ReplanTicks = 25;
             /// <summary>Lần tìm đường hỏng liên tiếp tới cùng một con thì bỏ con đó, chọn con khác.</summary>
             public const int SeekFailures = 3;
-            /// <summary>Con không tới được thì bỏ qua chừng này ms rồi mới thử lại.</summary>
+            /// <summary>Con không tới được, hay đã chém mà không vào trận, thì bỏ qua chừng này ms rồi mới thử lại.</summary>
             public const long UnreachableMs = 10000;
         }
 

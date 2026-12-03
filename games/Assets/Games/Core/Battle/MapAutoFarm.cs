@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Net;
 using Games.Core.Specs;
 using P = Games.Core.Specs.AutoFarmSpec.Phase;
@@ -27,6 +28,7 @@ namespace Games.Core.Battle
         public static AutoSettings Running;
         public static int Map = -1, Zone = -1;
         public static int ChallengeFails;
+        static readonly Dictionary<long, long> SkipUntil = new Dictionary<long, long>();
         /// <summary>Gửi một gói Auto đã dựng; false khi không gửi được.</summary>
         public static Func<byte[], bool> Send;
         public static Action<string> Toast;
@@ -67,6 +69,7 @@ namespace Games.Core.Battle
             AutoPlay.Clear();
             Clock.Clear();
             Running = null;
+            SkipUntil.Clear();
         }
 
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
@@ -98,6 +101,7 @@ namespace Games.Core.Battle
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             Q = null;
             ChallengeFails = 0;
+            SkipUntil.Clear();
             Phase = P.Waiting;
             Post(AutoMessages.Begin(Running.Mobs, Running.Flags));
         }
@@ -180,9 +184,9 @@ namespace Games.Core.Battle
         /// <summary>Chữ của thanh (<c>sqj.act</c> 0x27bf4f8): <c>m</c> bên trái, <c>n</c> bên phải (rỗng khi không có nút).</summary>
         public static (string left, string right) BarText(bool battleAuto, long now)
         {
-            if (battleAuto && Busy) return (BarSpecText.InBattle, "");
-            string m = (Paused ? BarSpecText.PausedPrefix : BarSpecText.RunningPrefix) + AutoClock.Format(Clock.Left(now));
-            return (m, Paused ? BarSpecText.Resume : BarSpecText.Stop);
+            if (battleAuto && Busy) return (AutoFarmSpec.Bar.InBattle, "");
+            string m = (Paused ? AutoFarmSpec.Bar.PausedPrefix : AutoFarmSpec.Bar.RunningPrefix) + AutoClock.Format(Clock.Left(now));
+            return (m, Paused ? AutoFarmSpec.Bar.Resume : AutoFarmSpec.Bar.Stop);
         }
 
         public enum BarTap { Ignored, Window, Stopped, Resumed }
@@ -205,11 +209,14 @@ namespace Games.Core.Battle
             return BarTap.Window;
         }
 
-        /// <summary>Vào trận khi đang tìm quái hay đã chém: C = 5.</summary>
-        public static void EnteredBattle()
+        /// <summary>Vào trận khi đang tìm quái hay đã chém: C = 5, trả true (trận tự chơi). Tạm dừng, đang chờ server hay tắt
+        /// thì trả false: người chơi tự đánh tay.</summary>
+        public static bool EnteredBattle()
         {
-            if (Phase == P.Seeking || Phase == P.Challenging) Phase = P.Battle;
+            if (Phase != P.Seeking && Phase != P.Challenging) return false;
+            Phase = P.Battle;
             ChallengeFails = 0;
+            return true;
         }
 
         /// <summary>Trận xong: C = 6 (nhặt, sửa rồi về 2).</summary>
@@ -218,20 +225,22 @@ namespace Games.Core.Battle
             if (Busy) Phase = P.AfterBattle;
         }
 
-        /// <summary>Lời thách đấu bị từ chối (hộp VS huỷ): về tìm quái; quá <see cref="AutoFarmSpec.Loop.ChallengeTries"/> lần liền thì
-        /// dừng. Số lần là của bản làm lại.</summary>
-        public static void ChallengeFailed(long now)
+        /// <summary>Lời thách đấu không thành trận (hộp VS huỷ, hay đã chém mà không mở trận: server từ chối, chém trượt): bỏ con
+        /// <paramref name="mob"/> (mã của con, −1 không rõ) <see cref="AutoFarmSpec.Loop.UnreachableMs"/> ms, về tìm quái; quá
+        /// <see cref="AutoFarmSpec.Loop.ChallengeTries"/> lần liền thì dừng. Số lần và thời gian bỏ là của bản làm lại.</summary>
+        public static void ChallengeFailed(long mob, long now)
         {
             if (Phase != P.Challenging && Phase != P.Seeking) return;
+            if (mob >= 0) SkipUntil[mob] = now + AutoFarmSpec.Loop.UnreachableMs;
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             Phase = P.Seeking;
             if (++ChallengeFails >= AutoFarmSpec.Loop.ChallengeTries) StopWith(T.CantEnter, now);
         }
 
-        static class BarSpecText
-        {
-            public const string InBattle = "Tự động", RunningPrefix = "Đang tự động - còn ", PausedPrefix = "Tạm dừng - còn ";
-            public const string Stop = "Dừng", Resume = "Tiếp tục";
-        }
+        /// <summary>Bỏ con <paramref name="mob"/> tới <paramref name="until"/> (không tới được).</summary>
+        public static void Skip(long mob, long until) => SkipUntil[mob] = until;
+
+        /// <summary>Con <paramref name="mob"/> đang bị bỏ qua lúc <paramref name="now"/>.</summary>
+        public static bool Skipped(long mob, long now) => SkipUntil.TryGetValue(mob, out long until) && until > now;
     }
 }

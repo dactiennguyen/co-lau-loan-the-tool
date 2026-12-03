@@ -25,7 +25,7 @@ namespace Games.UI.Screens
         RemoteAuto _auto;
         bool _autoHooked;
         readonly AutoSeek _seek = new AutoSeek();
-        readonly Dictionary<long, long> _unreachable = new Dictionary<long, long>();
+        long _challengeKey = -1;
         long _afterAt = -1;
         readonly HashSet<int> _repaired = new HashSet<int>();
         readonly HashSet<string> _picked = new HashSet<string>();
@@ -123,7 +123,7 @@ namespace Games.UI.Screens
             s.Apply(AutoPlay.Settings);
             if (PathDriver.Path.Active) PathDriver.Stop(null);
             _seek.Reset();
-            _unreachable.Clear();
+            _challengeKey = -1;
             MapAutoFarm.Begin(s, MapId, ZoneNow);
             return null;
         }
@@ -188,7 +188,7 @@ namespace Games.UI.Screens
                     break;
                 case P.Challenging:
                     if (_transition == null && _view.Fighting < 0 && _view.Body != null && _view.Body.State != MoveState.Attack)
-                        MapAutoFarm.Phase = P.Seeking;
+                        MapAutoFarm.ChallengeFailed(_challengeKey, now);
                     break;
                 case P.AfterBattle:
                     AfterBattle(now);
@@ -214,11 +214,13 @@ namespace Games.UI.Screens
                     break;
                 case AutoSeek.Outcome.InRange:
                     _keys.Stick(0);
-                    if (_view.Attack()) MapAutoFarm.Phase = P.Challenging;
+                    if (!_view.Attack()) break;
+                    _challengeKey = key;
+                    MapAutoFarm.Phase = P.Challenging;
                     break;
                 default:
                     _keys.Stick(0);
-                    _unreachable[key] = now + L.UnreachableMs;
+                    MapAutoFarm.Skip(key, now + L.UnreachableMs);
                     MapAutoFarm.TargetMob = BattleFlowSpec.AutoStop.NoTarget;
                     break;
             }
@@ -237,7 +239,7 @@ namespace Games.UI.Screens
             {
                 MapEntityLayer.MobView m = mobs[i];
                 if (!m.Node.gameObject.activeSelf || m.Fighting || m.Kind == null || !s.Mobs.Contains(MobId(m.Kind))) return false;
-                return !_unreachable.TryGetValue(KeyOf(m, i), out long until) || until <= now;
+                return !MapAutoFarm.Skipped(KeyOf(m, i), now);
             }
             int cur = MapAutoFarm.TargetMob;
             if (cur >= 0 && cur < mobs.Count && Ok(cur))

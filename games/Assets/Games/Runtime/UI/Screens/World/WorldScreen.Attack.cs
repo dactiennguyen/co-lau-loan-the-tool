@@ -106,7 +106,7 @@ namespace Games.UI.Screens
 
         void CancelFight()
         {
-            MapAutoFarm.ChallengeFailed(AutoNow);
+            MapAutoFarm.ChallengeFailed(_challengeKey, AutoNow);
             // Hộp VS hết giờ khi server chưa trả lời: bỏ lời thách đấu, trận mở muộn thì RemoteBattle tự Flee. Bị từ chối thì đã Idle.
             App?.Services.Battle?.Surrender();
             _transition = null;
@@ -117,11 +117,7 @@ namespace Games.UI.Screens
         void EnterBattle(BattleStart start)
         {
             _transition = null;
-            if (MapAutoFarm.Active)
-            {
-                start.AutoFight = true;
-                MapAutoFarm.EnteredBattle();
-            }
+            if (MapAutoFarm.EnteredBattle()) start.AutoFight = true;
             BattleScreen battle = App.Get<BattleScreen>();
             battle.Finished -= LeaveBattle;
             battle.Finished += LeaveBattle;

@@ -257,7 +257,7 @@ Bản làm lại (03/12): `Core/Battle/MapAutoFarm.cs` (`sqb`), `Core/Battle/Aut
 | 6 | Tạm dừng khi chạm, bấm phím; chạy tiếp; dừng khi đổi map, khu | có | `WorldScreen.AutoFrame` (chạm không trúng thanh, phím, cần ảo, ngoài trận) → `Pause`; `Resume`; `CheckPlace` ở C = 2, 6 | ✅ |
 | 7 | Gói `c2s/1276` `[0]`, `[1]…`, `[2][0]`, `[2][1]`, `[2][2]`; `s2c/1276` | có | Auto 210 / AutoStatus 210, bố cục riêng của bản làm lại (str u16, giờ u64; bỏ `sqg.e`, `sqg.f`) | ✅ (bố cục khác, nghĩa như gốc) |
 | 8 | Lưu cài đặt | prefs theo mã map khi Bắt đầu; mở cửa sổ đọc lại | `HudPrefs.AutoSettings(map)`; chuỗi riêng (`AutoSettings.Write`), chuỗi `sqc.d()` của gốc chưa đọc | ✅ (định dạng chuỗi khác) |
-| 9 | Vào trận khi tự động | trận bật tự chơi | `WorldScreen.EnterBattle` đặt `BattleStart.AutoFight` khi đang tự động; nước đi bằng `AutoAi` của bản làm lại ([auto-fight-levels](auto-fight-levels.md)) | ✅ |
+| 9 | Vào trận khi tự động | trận bật tự chơi | `WorldScreen.EnterBattle` đặt `BattleStart.AutoFight` khi đang tìm quái hay đã chém (C = 2, 4); tạm dừng hay đang chờ server thì trận đánh tay; nước đi bằng `AutoAi` của bản làm lại ([auto-fight-levels](auto-fight-levels.md)) | ✅ |
 
 ### Mặc định của bản làm lại (game gốc chưa đọc tới)
 
@@ -269,8 +269,9 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
 - **Đi tới quái**: `AutoSeek` dùng bộ tìm đường của "Ấn để tìm đường" ([quest-pathfind](quest-pathfind.md#bộ-tìm-đường-của-remake)) tới chỗ
   hộp chém (hướng đang quay) chạm hộp quái, tìm lại sau 25 tick (quái tự đi); hỏng 3 lần với một con thì bỏ con đó 10 s. Tới nơi thì chém
   như nút chém (một lần thách đấu mỗi nhát, server kiểm làn).
-- **Thách đấu bị từ chối** (hộp VS huỷ): về tìm quái; 3 lần liền thì dừng với "Không vào được trận, đã dừng tự động" (chuỗi có trong
-  tick, điều kiện chưa đọc).
+- **Thách đấu không thành trận** (hộp VS huỷ, hay đã chém xong mà không mở hộp VS: server từ chối, chém trượt): bỏ con đó 10 s, về tìm
+  quái; 3 lần liền (vào được một trận thì đếm lại) thì dừng với "Không vào được trận, đã dừng tự động" (chuỗi có trong tick, điều kiện
+  chưa đọc).
 - **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp −240195 sau 1,5 s; hộp đó là hộp nào còn mở), rồi nhặt từng rương
   trong ±200 × ±120 quanh nhân vật (khi tích "Tự nhặt rương"), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn
   Búa như sửa tay; Offline không sửa), rồi về tìm quái.

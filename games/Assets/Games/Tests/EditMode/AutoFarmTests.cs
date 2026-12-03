@@ -154,7 +154,7 @@ namespace Games.Tests.EditMode
             MapAutoFarm.Begin(Mobs(7), 5, 0);
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true, 3_723_000), 0);
             Assert.AreEqual(("Đang tự động - còn 1:02:03", "Dừng"), MapAutoFarm.BarText(false, 0));
-            MapAutoFarm.EnteredBattle();
+            Assert.IsTrue(MapAutoFarm.EnteredBattle());
             Assert.IsTrue(MapAutoFarm.Busy);
             Assert.IsFalse(MapAutoFarm.Pause());
             Assert.AreEqual(("Tự động", ""), MapAutoFarm.BarText(true, 0));
@@ -198,19 +198,60 @@ namespace Games.Tests.EditMode
         }
 
         [Test]
-        public void Failed_challenges_go_back_to_seeking_then_stop()
+        public void Failed_challenges_skip_the_mob_go_back_to_seeking_then_stop()
         {
             MapAutoFarm.Begin(Mobs(7), 5, 0);
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
             for (int i = 1; i < AutoFarmSpec.Loop.ChallengeTries; i++)
             {
                 MapAutoFarm.Phase = P.Challenging;
-                MapAutoFarm.ChallengeFailed(0);
+                MapAutoFarm.ChallengeFailed(40 + i, 1000);
                 Assert.AreEqual(P.Seeking, MapAutoFarm.Phase);
+                Assert.IsTrue(MapAutoFarm.Skipped(40 + i, 1000), "không đánh lại ngay con vừa từ chối");
             }
-            MapAutoFarm.ChallengeFailed(0);
+            Assert.IsFalse(MapAutoFarm.Skipped(41, 1000 + AutoFarmSpec.Loop.UnreachableMs), "hết hạn thì thử lại");
+            Assert.IsFalse(MapAutoFarm.Skipped(99, 1000));
+            MapAutoFarm.Phase = P.Challenging;
+            MapAutoFarm.ChallengeFailed(-1, 1000);
             Assert.AreEqual(P.Off, MapAutoFarm.Phase);
             CollectionAssert.AreEqual(new[] { AutoFarmSpec.Text.CantEnter }, _toasts);
+        }
+
+        [Test]
+        public void A_battle_wins_back_the_challenge_count()
+        {
+            MapAutoFarm.Begin(Mobs(7), 5, 0);
+            MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
+            for (int round = 0; round < 3; round++)
+            {
+                for (int i = 1; i < AutoFarmSpec.Loop.ChallengeTries; i++)
+                {
+                    MapAutoFarm.Phase = P.Challenging;
+                    MapAutoFarm.ChallengeFailed(i, 0);
+                }
+                Assert.IsTrue(MapAutoFarm.EnteredBattle());
+                MapAutoFarm.LeftBattle();
+                MapAutoFarm.Phase = P.Seeking;
+            }
+            Assert.AreEqual(P.Seeking, MapAutoFarm.Phase);
+        }
+
+        [Test]
+        public void Only_a_seeking_or_challenging_run_makes_an_auto_battle()
+        {
+            Assert.IsFalse(MapAutoFarm.EnteredBattle(), "tắt");
+            MapAutoFarm.Begin(Mobs(7), 5, 0);
+            Assert.IsFalse(MapAutoFarm.EnteredBattle(), "đang chờ server");
+            Assert.AreEqual(P.Waiting, MapAutoFarm.Phase);
+            MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
+            Assert.IsTrue(MapAutoFarm.Pause());
+            Assert.IsFalse(MapAutoFarm.EnteredBattle(), "tạm dừng: người chơi tự đánh tay");
+            Assert.AreEqual(P.Paused, MapAutoFarm.Phase);
+            MapAutoFarm.Resume(5, 0, 0);
+            MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
+            MapAutoFarm.Phase = P.Challenging;
+            Assert.IsTrue(MapAutoFarm.EnteredBattle());
+            Assert.AreEqual(P.Battle, MapAutoFarm.Phase);
         }
 
         [Test]
