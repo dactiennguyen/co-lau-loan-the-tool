@@ -8,7 +8,7 @@ use axum::{Extension, Json};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
-use game_core::giftcode::{self as gc, GiftCode};
+use game_core::giftcode::{self as gc, GiftCode, GiftItem};
 use game_storage::{BatchCode, GiftBatch};
 
 use super::actions::{done, seed};
@@ -35,10 +35,10 @@ pub(crate) struct TemplateIn {
     xu_khoa: u64,
     #[serde(default)]
     luong: u64,
-    /// `[mã vật phẩm, số lượng]`; món quà luôn khoá.
+    /// `[mã vật phẩm, số lượng]` là món khoá, `[mã, số lượng, false]` là món không khoá.
     #[serde(default)]
-    #[schema(value_type = Vec<Vec<u32>>)]
-    items: Vec<(u32, u16)>,
+    #[schema(value_type = Vec<Vec<serde_json::Value>>)]
+    items: Vec<GiftItem>,
     /// Ngày đầu dùng được, `yyyy-MM-dd` giờ Việt Nam.
     #[serde(default)]
     from: Option<String>,

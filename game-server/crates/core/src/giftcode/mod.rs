@@ -67,9 +67,10 @@ pub struct GiftCode {
     pub xu_khoa: u64,
     #[serde(default)]
     pub luong: u64,
-    /// `[mã vật phẩm, số lượng]`; món quà luôn khoá (như thư quà của game gốc).
+    /// `[mã vật phẩm, số lượng]` là món khoá (như thư quà của game gốc); `[mã, số lượng, false]` là món không khoá
+    /// (project).
     #[serde(default)]
-    pub items: Vec<(u32, u16)>,
+    pub items: Vec<GiftItem>,
     /// Ngày cuối còn dùng được (giờ Việt Nam, `yyyy-MM-dd`, tính cả ngày đó). Không khai là không hết hạn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until: Option<String>,
@@ -85,6 +86,71 @@ pub struct GiftCode {
     /// Chỉ các nhân vật này dùng được (mã nhân vật); trống là mọi người. [project]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub characters: Vec<i64>,
+}
+
+/// Một món quà của mã: `[mã vật phẩm, số lượng]` (khoá) hay `[mã, số lượng, khoá]`. Ghi lại thì món khoá vẫn là hai số,
+/// nên world.toml và bản sửa cũ giữ nguyên dạng.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GiftItem {
+    pub id: u32,
+    pub qty: u16,
+    pub locked: bool,
+}
+
+impl GiftItem {
+    pub fn locked(id: u32, qty: u16) -> Self {
+        GiftItem {
+            id,
+            qty,
+            locked: true,
+        }
+    }
+
+    pub fn free(id: u32, qty: u16) -> Self {
+        GiftItem {
+            id,
+            qty,
+            locked: false,
+        }
+    }
+
+    pub fn grant(&self) -> Grant {
+        Grant {
+            locked: self.locked,
+            ..Grant::new(self.id, self.qty)
+        }
+    }
+}
+
+impl Serialize for GiftItem {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if self.locked {
+            (self.id, self.qty).serialize(s)
+        } else {
+            (self.id, self.qty, false).serialize(s)
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for GiftItem {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Raw {
+            Two(u32, u16),
+            Three(u32, u16, bool),
+        }
+        Ok(
+            match Raw::deserialize(d).map_err(|_| {
+                serde::de::Error::custom(
+                    "món quà là [mã vật phẩm, số lượng] hay [mã, số lượng, khoá]",
+                )
+            })? {
+                Raw::Two(id, qty) => GiftItem::locked(id, qty),
+                Raw::Three(id, qty, locked) => GiftItem { id, qty, locked },
+            },
+        )
+    }
 }
 
 fn is_zero(v: &u32) -> bool {
@@ -177,7 +243,7 @@ pub fn redeem(
     m.items = g
         .items
         .iter()
-        .map(|&(id, qty)| MailItem::grant(cat, Grant::locked(id, qty)))
+        .map(|i| MailItem::grant(cat, i.grant()))
         .collect();
     Ok(m.clamped())
 }
@@ -270,7 +336,7 @@ pub fn gift_problems(cat: &Catalog, at: &str, g: &GiftCode, out: &mut Vec<String
     if g.items.len() > crate::mail::ITEMS_MAX {
         out.push(format!("{at}: tối đa {} vật phẩm", crate::mail::ITEMS_MAX));
     }
-    for &(id, qty) in &g.items {
+    for &GiftItem { id, qty, .. } in &g.items {
         if cat.item(id).is_none() {
             out.push(format!("{at}: không có vật phẩm {id}"));
         }

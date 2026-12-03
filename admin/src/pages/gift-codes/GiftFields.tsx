@@ -1,9 +1,9 @@
 import { Alert, DatePicker, Form, Input, InputNumber, Space, Typography } from 'antd'
 import dayjs from 'dayjs'
-import { ItemQtyList } from '@/components/config/ItemQtyList'
 import { PlayerSelect } from '@/components/PlayerSelect'
 import { formatCount } from '@/lib/format'
 import type { GiftTemplate } from '@/types'
+import { GiftItemList, isLocked } from './GiftItemList'
 
 const MONEY_MAX = 2_000_000_000
 export const today = () => dayjs().format('YYYY-MM-DD')
@@ -14,7 +14,7 @@ export function GiftSummary({ g, names }: { g: GiftTemplate; names: Map<number, 
     g.xu ? `${formatCount(g.xu)} Xu` : '',
     g.xu_khoa ? `${formatCount(g.xu_khoa)} Xu khóa` : '',
     g.luong ? `${formatCount(g.luong)} Lượng` : '',
-    ...g.items.map(([id, qty]) => `${names.get(id)?.name ?? `#${id}`} ×${qty}`),
+    ...g.items.map((it) => `${names.get(it[0])?.name ?? `#${it[0]}`} ×${it[1]}${isLocked(it) ? '' : ' (không khoá)'}`),
   ].filter(Boolean)
   return parts.length ? <span>{parts.join(', ')}</span> : <Typography.Text type="danger">không có quà</Typography.Text>
 }
@@ -23,7 +23,7 @@ export function GiftSummary({ g, names }: { g: GiftTemplate; names: Map<number, 
 export function templateErrors(g: GiftTemplate) {
   const noGift = !g.xu && !g.xu_khoa && !g.luong && g.items.length === 0
   const dates = !!g.from && !!g.until && g.from > g.until
-  const bad = !g.title.trim() || noGift || dates || g.items.some(([, q]) => q <= 0)
+  const bad = !g.title.trim() || noGift || dates || g.items.some((it) => it[1] <= 0)
   return { noGift, dates, bad }
 }
 
@@ -84,8 +84,8 @@ export function GiftFields<T extends GiftTemplate>({ g, setG }: { g: T; setG: (g
         {money('xu_khoa', 'Xu khóa')}
         {money('luong', 'Lượng')}
       </Space>
-      <Form.Item label="Vật phẩm (luôn khoá, tối đa 20)" style={{ marginBottom: 8 }}>
-        <ItemQtyList value={g.items} onChange={(items) => setG({ ...g, items })} />
+      <Form.Item label="Vật phẩm, trang bị, đá (tối đa 20)" style={{ marginBottom: 8 }}>
+        <GiftItemList value={g.items} onChange={(items) => setG({ ...g, items })} />
       </Form.Item>
       {noGift && <Alert type="error" showIcon title="Phải có ít nhất một món quà (tiền hay vật phẩm)" />}
     </>

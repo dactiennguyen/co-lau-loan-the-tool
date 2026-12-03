@@ -30,6 +30,7 @@ import { errorMessage } from '@/lib/apiError'
 import { formatCount } from '@/lib/format'
 import type { GiftCode } from '@/types'
 import { GiftBatchesTab } from './GiftBatchesTab'
+import { GiftStatsTab } from './GiftStatsTab'
 import { GiftFields, GiftSummary, templateErrors, today } from './GiftFields'
 
 const CODE_MAX = 32
@@ -293,6 +294,7 @@ export function GiftCodesPage() {
         items={[
           { key: 'shared', label: 'Mã dùng chung', children: <SharedCodesTab /> },
           { key: 'batches', label: 'Lô mã dùng một lần', children: <GiftBatchesTab /> },
+          { key: 'stats', label: 'Thống kê', children: <GiftStatsTab /> },
         ]}
       />
     </Card>

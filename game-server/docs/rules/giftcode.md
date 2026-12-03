@@ -26,13 +26,17 @@ body = "Chào mừng..."       # nội dung thư (không bắt buộc)
 xu = 0
 xu_khoa = 5000
 luong = 0
-items = [[1, 3]]            # [mã vật phẩm, số lượng]; món quà luôn khoá
+items = [[1, 3], [415, 2, false]]  # [mã vật phẩm, số lượng] là món khoá; thêm false là món không khoá (project)
 until = "2026-12-31"        # ngày cuối còn dùng (giờ Việt Nam, tính cả ngày đó); bỏ trống là không hết hạn
 from = "2026-12-01"         # ngày đầu dùng được; bỏ trống là dùng được ngay (project)
 min_level = 0               # cấp tối thiểu (project)
 max_uses = 100              # tổng số lượt của cả server, ai nhập trước được trước; 0 hay bỏ trống là không giới hạn (project)
 characters = [12, 15]       # chỉ các nhân vật này dùng được; bỏ trống là mọi người (project)
 ```
+
+Món quà: vật phẩm, trang bị (nhận +0, không hệ, phẩm chất thường) hay đá. `[mã, số lượng]` là món khoá như thư quà của game
+gốc (không gửi thư, không rao bán Chợ trời được); `[mã, số lượng, false]` là món không khoá (project, 03/12/2026). Ghi lại
+thì món khoá vẫn là hai số, nên world.toml và bản sửa cũ trong database giữ nguyên dạng.
 
 Kiểm lúc khởi động: mã trùng, mã có chữ thường hay dấu cách, quá 32 ký tự, thiếu tiêu đề, ngày sai, `from` sau `until`,
 quá 200 nhân vật hay mã nhân vật ≤ 0, vật phẩm không có, số lượng 0, quá 20 món, tiền quá `XU_MAX`, mã không có quà.

@@ -96,10 +96,11 @@ pub(crate) async fn insert_mail(
     // Khoá đã dùng (kể cả thư đã xoá, bảng mail_keys) thì không thêm.
     if let Some(key) = &mail.key {
         let fresh = sqlx::query(
-            "INSERT INTO mail_keys (character_id, dedup_key) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+            "INSERT INTO mail_keys (character_id, dedup_key, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
         )
         .bind(to)
         .bind(key)
+        .bind(big(now))
         .execute(&mut *db_)
         .await
         .map_err(db)?;

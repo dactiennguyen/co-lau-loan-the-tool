@@ -5,7 +5,10 @@ use sqlx::Row as _;
 
 use super::mail::insert_mail;
 use super::{backend as db, big, PgStore};
-use crate::{BatchCode, BoxFuture, Claimed, GiftBatch, GiftClaim, GiftStore, StoreError};
+use crate::{
+    BatchCode, BoxFuture, Claimed, GiftBatch, GiftClaim, GiftKeyStat, GiftStats, GiftStore,
+    StoreError,
+};
 
 const BATCH_COLUMNS: &str = "b.id, b.name, b.template::text AS template, b.per_character, b.disabled, b.created_by,
     b.created_at,
@@ -41,6 +44,58 @@ const CODE_COLUMNS: &str =
     "g.code, g.used_by, g.used_at, (SELECT name FROM characters c WHERE c.id = g.used_by) AS used_name";
 
 impl GiftStore for PgStore {
+    fn gift_stats(&self, since: u64) -> BoxFuture<'_, Result<GiftStats, StoreError>> {
+        Box::pin(async move {
+            // Khoá từng mã của lô (`gift-batch:<lô>:<MÃ>`) gộp về lô.
+            const STAT_KEY: &str = "CASE WHEN starts_with(k.dedup_key, 'gift-batch:')
+                THEN 'gift-batch:' || split_part(k.dedup_key, ':', 2) ELSE k.dedup_key END";
+            const GIFT_KEYS: &str =
+                "(starts_with(k.dedup_key, 'gift:') OR starts_with(k.dedup_key, 'gift-batch:'))";
+            let rows = sqlx::query(&format!(
+                "SELECT {STAT_KEY} AS key, count(*) AS used, max(k.at) AS last_at,
+                        count(*) FILTER (WHERE m.id IS NOT NULL AND NOT m.claimed) AS unclaimed
+                 FROM mail_keys k
+                 LEFT JOIN mails m ON m.character_id = k.character_id AND m.dedup_key = k.dedup_key
+                 WHERE {GIFT_KEYS}
+                 GROUP BY 1 ORDER BY 1"
+            ))
+            .fetch_all(self.pool())
+            .await
+            .map_err(db)?;
+            let keys = rows
+                .iter()
+                .map(|r| GiftKeyStat {
+                    key: r.get("key"),
+                    used: r.get::<i64, _>("used").max(0) as u64,
+                    unclaimed: r.get::<i64, _>("unclaimed").max(0) as u64,
+                    last_at: r.get::<Option<i64>, _>("last_at").map(|v| v.max(0) as u64),
+                })
+                .collect();
+            let rows = sqlx::query(&format!(
+                "SELECT (k.at + 25200000) / 86400000 AS day,
+                        starts_with(k.dedup_key, 'gift-batch:') AS batch, count(*) AS n
+                 FROM mail_keys k
+                 WHERE {GIFT_KEYS} AND k.at >= $1
+                 GROUP BY 1, 2 ORDER BY 1, 2"
+            ))
+            .bind(big(since))
+            .fetch_all(self.pool())
+            .await
+            .map_err(db)?;
+            let daily = rows
+                .iter()
+                .map(|r| {
+                    (
+                        r.get::<i64, _>("day"),
+                        r.get::<bool, _>("batch"),
+                        r.get::<i64, _>("n").max(0) as u64,
+                    )
+                })
+                .collect();
+            Ok(GiftStats { keys, daily })
+        })
+    }
+
     fn claim_gift(&self, c: GiftClaim, now: u64) -> BoxFuture<'_, Result<Claimed, StoreError>> {
         Box::pin(async move {
             let Some(key) = c.mail.key.clone() else {
