@@ -25,11 +25,24 @@ namespace Games
         /// (hay không giải được).</summary>
         public static string LastPassword
         {
-            get => RememberVault.Open(PlayerPrefs.GetString(AppSpec.Prefs.LastPassword, ""), DeviceKey());
+            get
+            {
+                try { return RememberVault.Open(PlayerPrefs.GetString(AppSpec.Prefs.LastPassword, ""), DeviceKey()); }
+                catch (Exception e) { Debug.LogWarning("Không đọc được mật khẩu ghi nhớ: " + e.Message); return ""; }
+            }
             set
             {
-                if (string.IsNullOrEmpty(value)) PlayerPrefs.DeleteKey(AppSpec.Prefs.LastPassword);
-                else PlayerPrefs.SetString(AppSpec.Prefs.LastPassword, RememberVault.Seal(value, DeviceKey()));
+                // Lưu ngay sau khi đăng nhập thành công: lỗi mã hoá không được chặn việc vào game, chỉ bỏ không lưu.
+                try
+                {
+                    if (string.IsNullOrEmpty(value)) PlayerPrefs.DeleteKey(AppSpec.Prefs.LastPassword);
+                    else PlayerPrefs.SetString(AppSpec.Prefs.LastPassword, RememberVault.Seal(value, DeviceKey()));
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("Không lưu được mật khẩu ghi nhớ: " + e.Message);
+                    PlayerPrefs.DeleteKey(AppSpec.Prefs.LastPassword);
+                }
                 PlayerPrefs.Save();
             }
         }
@@ -97,7 +110,8 @@ namespace Games
             Aes aes = Aes.Create();
             aes.Mode = CipherMode.CBC;
             aes.Padding = PaddingMode.PKCS7;
-            using (SHA256 sha = SHA256.Create()) aes.Key = sha.ComputeHash(Encoding.UTF8.GetBytes(Salt + device));
+            // SHA256Managed thay SHA256.Create(): Create đi qua CryptoConfig (tìm lớp bằng tên), bản IL2CPP cắt code có thể mất lớp.
+            using (var sha = new SHA256Managed()) aes.Key = sha.ComputeHash(Encoding.UTF8.GetBytes(Salt + device));
             return aes;
         }
     }
