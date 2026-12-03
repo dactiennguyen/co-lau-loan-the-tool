@@ -35,7 +35,7 @@ của bàn, mỗi ô một byte theo hàng. Client chạy lại lượt bằng `
 Server giữ bàn và bộ sinh số, kiểm từng nước đi, sinh viên mới, chạy AI quái, tính sát thương. Client chỉ gửi nước đi.
 
 - **Lượt**: người chơi đi trước, mỗi lượt `turn_secs` giây (30). Hết giờ thì mất lượt (BattleSkip) và quái đi.
-- **Hết trận**: HP một bên về 0. Bỏ chạy: giữ HP lúc đó, không thưởng.
+- **Hết trận**: HP một bên về 0. Bỏ chạy: giữ HP lúc đó, không thưởng. Đầu hàng: như bỏ chạy, thêm mất EXP ([Đầu hàng](#đầu-hàng)).
 - **HP mang qua trận** (vào trận với HP đang có, hết trận lưu lại). **Nội lực thì không**: vào trận là 0/100
   (100 = 4 thành), hết trận là mất, như game gốc [Đo T1,
   [07-auto-battle](../../../docs/app/events/07-auto-battle.md#nội-lực-hết-trận-là-mất-t1-2411)]. Nộ cũng bắt đầu từ 0.
@@ -203,6 +203,15 @@ Như game gốc, **hồi đầy HP** (243/259 trận ngay sau trận thua bắt 
 xuống cấp: EXP trong cấp không âm. **Thua boss** (`boss = true`) thì không mất EXP, như game gốc
 ([10-quests](../../../docs/app/events/10-quests.md#boss)). `lose_hp_percent` (mặc định 100) đổi được mức HP sau khi
 thua.
+
+### Đầu hàng
+
+Nút "Đầu hàng" → OK (gói Flee) **mất EXP như thua**: `round(0,615 × cấp^1,36)` (game gốc: cấp 15 mất 25, cấp 16 mất 27
+[Đo, [07-auto-battle](../../../docs/app/events/07-auto-battle.md)]), nhưng **giữ HP lúc đó** (game gốc: "HP giữ nguyên") và
+**không có Notice** (sau đầu hàng game gốc chỉ nhận `s2c/11`, `s2c/10`, `s2c/1214`, không có gói chữ [Đo,
+[06-map-mobs](../../../docs/app/events/06-map-mobs.md#đầu-hàng)]). Không có bảng kết quả: client dỡ trận ngay như `sqnd.run`
+([battle-screen](../../../docs/app/battle-screen.md#hộp-đầu-hàng)). Boss (`boss = true`) và boss thế giới: không mất EXP, như thua.
+Thoát hay mất kết nối giữa trận vẫn là bỏ chạy, không mất EXP (game gốc chưa đo).
 
 ### Boss thế giới
 

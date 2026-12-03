@@ -304,6 +304,8 @@ pub struct Battle {
     pub result: Option<BattleResult>,
     /// Thắng mà không có thưởng của trận (boss bản đồ máu chung bị người khác hạ): vẫn tính nhiệm vụ.
     pub no_reward: bool,
+    /// docs/rules/battle.md#đầu-hàng
+    pub surrendered: bool,
 }
 
 impl Battle {
@@ -325,6 +327,7 @@ impl Battle {
             mob_actions: 0,
             result: None,
             no_reward: false,
+            surrendered: false,
         }
     }
 
@@ -704,6 +707,13 @@ impl Battle {
         if self.result.is_none() {
             self.result = Some(BattleResult::Fled);
         }
+    }
+
+    pub fn surrender(&mut self) {
+        if self.result.is_none() {
+            self.surrendered = true;
+        }
+        self.flee();
     }
 
     /// Ngoài 1 của mỗi trận (`items::wear`; docs/rules/items.md#độ-bền).

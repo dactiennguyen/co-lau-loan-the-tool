@@ -486,7 +486,7 @@ pub(crate) async fn flee<W: AsyncWrite + Unpin>(
     let Some(f) = conn.fight.as_mut() else {
         return notice(w, "Không ở trong trận").await;
     };
-    f.battle.flee();
+    f.battle.surrender();
     finish(w, shared, conn, peer).await
 }
 
