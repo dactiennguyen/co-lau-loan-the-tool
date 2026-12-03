@@ -76,13 +76,24 @@ pub fn left(r: &AutoRules, a: &AutoTime, now: u64) -> u64 {
         .saturating_add(a.bought_ms)
 }
 
-/// Trừ giờ đã chạy từ `since` tới `now`: miễn phí của hôm nay trước, rồi tới giờ của Bùa. Server chốt lúc 0:00 nên mỗi
-/// đoạn nằm trong một ngày; đoạn vắt qua ngày (chốt trễ) tính vào ngày của `now`.
+/// Trừ giờ đã chạy từ `since` tới `now`: mỗi ngày (giờ Việt Nam) trừ miễn phí của ngày đó trước, rồi tới giờ của Bùa.
+/// Đoạn vắt qua 0:00 (router thức dậy lúc 0:00 nên `now` đã là ngày mới) cắt ở 0:00: phần trước tính vào ngày cũ, phần
+/// sau vào ngày mới.
 pub fn charge(r: &AutoRules, a: &mut AutoTime, since: u64, now: u64) {
-    let mut ran = now.saturating_sub(since);
-    let used = free_used(a, now);
+    let mut from = since;
+    while from < now {
+        let to = now.min(next_reset(from));
+        charge_day(r, a, from, to);
+        from = to;
+    }
+}
+
+/// Một đoạn `[from, to)` nằm trong ngày của `from`.
+fn charge_day(r: &AutoRules, a: &mut AutoTime, from: u64, to: u64) {
+    let mut ran = to - from;
+    let used = free_used(a, from);
     let free = r.free_ms().saturating_sub(used).min(ran);
-    a.day = Some(day_of(now));
+    a.day = Some(day_of(from));
     a.free_used_ms = used + free;
     ran -= free;
     a.bought_ms = a.bought_ms.saturating_sub(ran);
@@ -103,10 +114,11 @@ pub fn status(r: &AutoRules, a: &AutoTime, since: Option<u64>, now: u64) -> Stat
     }
 }
 
-/// Lúc server cần chốt đoạn đang chạy: hết giờ hay 0:00, cái nào tới trước.
+/// Lúc server cần chốt đoạn đang chạy: hết giờ hay 0:00 sau lúc bắt đầu đoạn, cái nào tới trước (thức dậy đúng 0:00
+/// thì `now` đã tới hạn, không lùi sang 0:00 hôm sau).
 pub fn next_check(r: &AutoRules, a: &AutoTime, since: u64, now: u64) -> u64 {
     let st = status(r, a, Some(since), now);
-    now.saturating_add(st.left_ms).min(next_reset(now))
+    now.saturating_add(st.left_ms).min(next_reset(since))
 }
 
 /// Kiểm gói bắt đầu: có quái, đủ cấp, quái có trong dữ liệu và trên bản đồ `map`, còn giờ. Trả mã và lời từ chối.

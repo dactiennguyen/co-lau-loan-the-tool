@@ -1,5 +1,5 @@
 //! Tự động đánh quái qua TCP (`docs/rules/auto.md`): mở cửa sổ, các lần từ chối bắt đầu, bắt đầu → đếm giờ → dừng,
-//! Bùa Tự Động, hết giờ, qua 0:00, rời game giữa chừng, cả trên PostgreSQL.
+//! Bùa Tự Động, hết giờ, chạy vắt qua 0:00, rời game giữa chừng, cả trên PostgreSQL.
 
 mod common;
 
@@ -217,25 +217,47 @@ async fn auto_flow(
         }
     );
 
-    // Qua 0:00: miễn phí về lại 60 phút.
-    clock.store(next_reset(T) + MIN, Ordering::SeqCst);
+    // Chạy vắt qua 0:00: ngày cũ đã hết miễn phí nên 23:00 → 0:00 trừ Bùa; 0:00 server chốt, miễn phí ngày mới về đủ
+    // 60 phút và chạy tiếp; 0:30 Dừng chỉ trừ miễn phí của ngày mới.
+    let midnight = next_reset(T);
+    update(&store, user, |p| p.welfare.auto.bought_ms = 120 * MIN).await;
+    clock.store(midnight - 60 * MIN, Ordering::SeqCst);
+    let got = exchange(&mut r, &mut w, c2s::AUTO, &ac::start(&[1], 0)).await;
+    assert_eq!(one(&got).status, st(true, 120 * MIN, 60 * MIN));
+    clock.store(midnight, Ordering::SeqCst);
     let got = exchange(&mut r, &mut w, c2s::AUTO, &ac::open()).await;
-    assert_eq!(one(&got).status, st(false, 60 * MIN, 0));
+    let s = status(&got);
+    assert_eq!(s.len(), 2, "{s:?}");
+    assert_eq!((s[0].kind, s[0].text.as_str()), (auto::PUSH, ""));
+    assert_eq!(s[0].status, st(true, 120 * MIN, 0));
+    assert_eq!(s[1].status, st(true, 120 * MIN, 0));
+    assert_eq!(account(&store, user).await.bought_ms, 60 * MIN);
+    clock.store(midnight + 30 * MIN, Ordering::SeqCst);
+    let got = exchange(&mut r, &mut w, c2s::AUTO, &ac::stop(auto::STOP_PLAIN)).await;
+    assert_eq!(one(&got).status, st(false, 90 * MIN, 30 * MIN));
+    assert_eq!(
+        account(&store, user).await,
+        AutoTime {
+            bought_ms: 60 * MIN,
+            day: Some(game_core::welfare::day_of(midnight)),
+            free_used_ms: 30 * MIN,
+        }
+    );
 
     // Rời game giữa lúc chạy: server chốt 5 phút đã chạy.
     let got = exchange(&mut r, &mut w, c2s::AUTO, &ac::start(&[1], 0)).await;
     assert!(one(&got).status.running);
-    clock.store(next_reset(T) + 6 * MIN, Ordering::SeqCst);
+    clock.store(midnight + 35 * MIN, Ordering::SeqCst);
     drop((r, w));
     let mut used = 0;
     for _ in 0..100 {
-        used = auto::free_used(&account(&store, user).await, next_reset(T) + 6 * MIN);
-        if used != 0 {
+        used = auto::free_used(&account(&store, user).await, midnight + 35 * MIN);
+        if used != 30 * MIN {
             break;
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    assert_eq!(used, 5 * MIN);
+    assert_eq!(used, 35 * MIN);
 }
 
 #[tokio::test]

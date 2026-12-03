@@ -18,7 +18,8 @@ Nhãn: **[game gốc]** đọc từ client hay gói bắt được; **[project �
   Tạm dừng là dừng ở server (client gửi gói dừng), nên không trôi.
 - **Thứ tự trừ**: miễn phí của hôm nay trước, rồi giờ của Bùa [project đặt].
 - **Chốt**: giờ đã chạy chỉ ghi vào database khi dừng, tạm dừng, bắt đầu lại, rời game, hết giờ, qua 0:00. Giữa hai lần chốt,
-  server tính số còn lại từ lúc bắt đầu đoạn chạy, không ghi mỗi giây.
+  server tính số còn lại từ lúc bắt đầu đoạn chạy, không ghi mỗi giây. Đoạn chốt vắt qua 0:00 (chốt trễ, hay thức dậy đúng
+  0:00) cắt ở 0:00: phần trước trừ theo ngày cũ, phần sau theo ngày mới.
 
 ## Gói
 
@@ -46,7 +47,7 @@ Nhãn: **[game gốc]** đọc từ client hay gói bắt được; **[project �
   - Rời bản đồ lúc đang chạy (qua cổng, bị đưa về): dừng, không lời (client tự báo "Đã rời bản đồ, dừng tự động" và tự gửi gói
     dừng).
   - Dùng Bùa Tự Động: số mới, giữ trạng thái chạy.
-- Router thức dậy ở lúc hết giờ hay 0:00 (cái nào tới trước), như đếm phút online của Phúc lợi.
+- Router thức dậy ở lúc hết giờ hay 0:00 đầu tiên sau lúc bắt đầu đoạn (cái nào tới trước), như đếm phút online của Phúc lợi.
 
 ## Bùa Tự Động
 

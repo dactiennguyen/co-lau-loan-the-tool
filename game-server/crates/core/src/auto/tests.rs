@@ -66,6 +66,42 @@ fn charge_spends_free_time_first_then_charm_time() {
 }
 
 #[test]
+fn a_run_across_midnight_is_charged_to_each_day() {
+    let r = rules(60);
+    let midnight = crate::welfare::next_reset(T);
+    let old = AutoTime {
+        bought_ms: 120 * MIN,
+        day: Some(day_of(T)),
+        free_used_ms: 60 * MIN,
+    };
+    // 23:00 → 0:00 (router chốt lúc 0:00): cả giờ thuộc ngày cũ, ngày cũ hết miễn phí nên trừ Bùa.
+    let mut a = old;
+    charge(&r, &mut a, midnight - 60 * MIN, midnight);
+    assert_eq!(a.bought_ms, 60 * MIN);
+    assert_eq!(free_used(&a, midnight), 0);
+    assert_eq!(left(&r, &a, midnight), 120 * MIN);
+    // 23:00 → 0:30 chốt một lần: 60 phút Bùa của ngày cũ, 30 phút miễn phí của ngày mới.
+    let mut a = old;
+    charge(&r, &mut a, midnight - 60 * MIN, midnight + 30 * MIN);
+    assert_eq!(
+        (a.day, a.free_used_ms, a.bought_ms),
+        (Some(day_of(midnight)), 30 * MIN, 60 * MIN)
+    );
+    // Đoạn dài hơn một ngày (không xảy ra) vẫn trừ đúng từng ngày.
+    let mut a = old;
+    charge(
+        &r,
+        &mut a,
+        midnight - 60 * MIN,
+        midnight + DAY_MS + 10 * MIN,
+    );
+    assert_eq!(
+        (a.day, a.free_used_ms, a.bought_ms),
+        (Some(day_of(midnight + DAY_MS)), 10 * MIN, 0)
+    );
+}
+
+#[test]
 fn status_counts_the_unsettled_run_without_changing_the_account() {
     let r = rules(60);
     let a = AutoTime::default();
@@ -92,6 +128,9 @@ fn next_check_is_when_time_runs_out_or_midnight() {
     // 23:50: 0:00 tới trước khi hết giờ.
     let late = crate::welfare::next_reset(T) - 10 * MIN;
     assert_eq!(next_check(&r, &a, late, late), late + 10 * MIN);
+    // Thức dậy đúng 0:00 (hay trễ hơn): đã tới hạn chốt.
+    assert_eq!(next_check(&r, &a, late, late + 10 * MIN), late + 10 * MIN);
+    assert!(next_check(&r, &a, late, late + 12 * MIN) <= late + 12 * MIN);
 }
 
 #[test]
