@@ -18,6 +18,13 @@ namespace Games.UI.Specs
         public const float Fade = 0.25f;
         public const float DefaultSeconds = 2f;
 
+        // docs/app/hud-windows.md#toast-trùng-lời
+        public static class Join
+        {
+            public const float Within = 0.05f;
+            public const int MaxLines = 6;
+        }
+
         public static class Duration
         {
             public const float Cap = 8f, CapBase = 4.5f, CapPerLine = 0.75f;

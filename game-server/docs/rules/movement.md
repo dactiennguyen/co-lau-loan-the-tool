@@ -25,7 +25,7 @@ vị trí client khai:
 |---|---|
 | Nói chuyện với NPC (TalkNpc), kể cả báo cáo, đưa vật phẩm, nhận thưởng, mua bán | cùng bản đồ, cách chân NPC tối đa 3 ô (96) |
 | Qua cổng (UsePortal) | cùng bản đồ, cách chân cổng tối đa 2 ô (64), đủ `min_level` |
-| Thách đấu quái | cách quái tối đa 3 ô (96) |
+| Thách đấu quái | cùng bản đồ, cách **đường đi** của quái tối đa 3 ô (96), không phải điểm sinh ([battle](battle.md#thách-đấu)) |
 | Đổi bản đồ | chỉ qua cổng |
 
 Khoảng cách đo từ chân nhân vật tới chân NPC, chân cổng: giữa đáy ô của chúng, `(x + 16, y + 32)` với `x, y` của
@@ -110,8 +110,8 @@ kiểm biên và tốc độ. Luật đọc trong code game gốc
 
 ### Đối chiếu dữ liệu
 
-Trên 12 bản đồ có lưới, mọi NPC và cổng đều tới được khi đứng trên mặt đất; 11/416 chỗ quái đứng (tạm, game gốc cho
-quái đi lại) phải nhảy lên mới đủ gần để thách đấu. Chưa có: bay bằng cánh (client có, server chưa có món cánh), lưới
+Trên 12 bản đồ có lưới, mọi NPC và cổng đều tới được khi đứng trên mặt đất; quái đi qua lại trên
+đường của nó (lớp 3) và thách đấu tính theo cả đường ([battle](battle.md#thách-đấu)). Chưa có: bay bằng cánh (client có, server chưa có món cánh), lưới
 M6. Người chơi khác cùng bản đồ: [multiplayer.md](multiplayer.md).
 
 ## Lưới bản đồ

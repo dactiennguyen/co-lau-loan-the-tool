@@ -51,13 +51,16 @@ namespace Games.UI.Screens
             if (Body == null || Fighting >= 0 || !Body.StartAttack()) return false;
             _attackBox = MapAttack.Box(Body.X, Body.Y, Body.FacingRight);
             _boxSteps = Body.Steps;
+            _swingHit = false;
             ShowAttackPose();
             PlaceFocus();
             return true;
         }
 
         long _boxSteps = -1;
+        bool _swingHit;
 
+        // docs/app/events/06-map-mobs.md#một-lần-thách-đấu-mỗi-nhát-chém
         void CheckAttackHit()
         {
             if (Body == null || Body.State != MoveState.Attack || Fighting >= 0) return;
@@ -65,10 +68,12 @@ namespace Games.UI.Screens
             {
                 _attackBox = MapAttack.Box(Body.X, Body.Y, Body.FacingRight);
                 _boxSteps = Body.Steps;
+                _swingHit = false;
             }
-            if (Entities == null) return;
+            if (Entities == null || _swingHit) return;
             int hit = MapAttack.Target(_attackBox, Walkers());
             if (hit < 0) return;
+            _swingHit = true;
             Target = hit;
             TargetDrop = null;
             StartFight(hit);

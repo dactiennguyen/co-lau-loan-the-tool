@@ -65,7 +65,7 @@ namespace Games.UI.Screens
                 MobId = "mob" + mob, Name = kind.name, Level = kind.level, Sprite = kind.sprite, Element = kind.element, Iq = kind.iq, Button = true,
                 Spawn = _view.Entities.Mobs[mob].Spawn,
             };
-            // Online: server so chỗ đứng với điểm sinh của quái theo vị trí Move gần nhất; gửi ngay chỗ đứng hiện tại.
+            // Online: server so chỗ đứng (vị trí Move gần nhất) với đường đi của quái; gửi ngay chỗ đứng hiện tại.
             if (_remote != null && _view.Body != null)
                 _remote.FlushMove(_view.Feet.x, _view.Feet.y, (int)_view.Body.State, _view.Body.FacingRight, (long)(GameClock.UnscaledTimeAsDouble * 1000));
             StartTransition(target, kind.mapSprite > 0 ? kind.mapSprite : kind.sprite);

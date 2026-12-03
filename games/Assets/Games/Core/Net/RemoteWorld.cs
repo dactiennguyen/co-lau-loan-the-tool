@@ -151,7 +151,7 @@ namespace Games.Core.Net
         public bool ReportMove(float feetX, float feetY, int state, bool facingRight, long nowMs) => ReportMove(feetX, feetY, state, facingRight, nowMs, false);
 
         /// <summary>Như <see cref="ReportMove(float, float, int, bool, long)"/> nhưng không chờ đủ 100 ms (trước khi thách đấu: server so
-        /// chỗ đứng gần nhất với điểm sinh của quái).</summary>
+        /// chỗ đứng gần nhất với đường đi của quái).</summary>
         public bool FlushMove(float feetX, float feetY, int state, bool facingRight, long nowMs) => ReportMove(feetX, feetY, state, facingRight, nowMs, true);
 
         bool ReportMove(float feetX, float feetY, int state, bool facingRight, long nowMs, bool force)

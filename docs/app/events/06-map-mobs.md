@@ -907,6 +907,20 @@ Nút nhảy (`com.g.t.sqao`) gọi `sqla.c(−1)` (phím lên). Lớp `sqhz`, `s
 - **Hộp đánh** `sqlp.n` 39 × 48 (hàm dựng Java: `sqno(A, B, d(26), 48)`) đặt lúc chém, ngay trước mặt. Quay phải `n.a = m.a + 25` (m = (462, 528) → n = (487, 528)); quay trái `n.a = m.a − 39` (m = (298, 349) → n = (259, 349)). Đi lại thì `n` không đổi, chỉ đổi khi chém.
 - **Thứ tự trong tick** (`sqir.e_` 0xf19ea8, theo địa chỉ lời gọi): quái đi (`sqkg.a` 0xf24110, `kf.a_()` 0xf2459c) → `sqlp.a_()` (0xf2676c) → vật lý `sqcf.a(sqfk, sqt)` (0xf293ec, gồm đệm chém) → thử hộp đánh `sqlp.n.a(kf.j)` (0xf30620) → camera `sqt.a(sqno)` (0xf48b70); vẽ sau các tick. Phím chém xử lý ngoài tick, nên lần bấm ở trạng thái 0/1 được thử trúng ở tick kế tiếp, còn lần chém từ đệm được thử ngay trong tick nó bắt đầu.
 - **Lúc gửi c2s/15**: `sqpm.a` chạy **mỗi tick suốt 9 tick của lần chém** (8 lần gọi cách ~37–40 ms sau `sqlp.f(4)`, rồi `sqlp.f(0)`; `gate1.out` ba lần chém đều vậy), luôn trả −1 khi không có quái. Vậy quái chạm hộp ngay lúc bấm thì bị thách đấu ở tick đầu (≤ 40 ms sau khi bấm), và quái đi vào hộp giữa chừng cũng bị thách đấu ở tick nó chạm. Chém trượt thì không có gói nào. [Đo code + Frida]
+- **Chọn con nào** (`sqpm.a(boolean[] trúng, int i, boolean z)` 0x177b9e8, giả lập 03/12 `captures/evidence-challenge-range/emu/sqpm.py`)
+  [Đo code]: `i ≥ 0` và `trúng[i]` thì trả `i`; không thì `z` thì −1; không thì chỉ số đầu tiên trúng, không có thì −1. Ví dụ
+  ({1, 0, 0}, 1, false) → 0, ({1, 0, 0}, 1, true) → −1, ({1, 1, 0}, 1, …) → 1. `i`, `z` lấy từ đâu (mục tiêu đang chọn `sqlp.I`, cờ chọn tay
+  `sqlp.K`?) chưa đọc: [BD16](../measure-todo.md#bản-đồ-và-di-chuyển). Remake vẫn lấy con đầu mảng.
+- <a id="một-lần-thách-đấu-mỗi-nhát-chém"></a>**Một lần thách đấu mỗi nhát chém.** Trúng thì `sqir.a27` (0xf54f0c) đặt `O = true`, gửi
+  `c2s/15`, dựng hộp đối đầu `sqdm` ([battle-transition](../battle-transition.md#dòng-thời-gian-quái-thường-bấm-nút-chém)); hộp hiện sau 10
+  tick và giữ tới `s2c/22`, dài hơn phần còn lại của nhát chém (≤ 8 tick). Server gốc không từ chối thách đấu vì khoảng cách (mục
+  [Cách liệt kê toàn bộ bot của map](#1-qua-gói-tin)), nên client gốc không có đường "bị từ chối giữa nhát chém". Remake có đường đó
+  (server kiểm khoảng cách, [battle](../../../game-server/docs/rules/battle.md#thách-đấu)): `RemoteBattle` nhận Notice, hộp VS đóng,
+  `MapView.EndFight` thả quái. Trước 03/12 `CheckAttackHit` thử lại hộp ở tick kế của **cùng** nhát chém, nên trên PC (trễ mạng
+  ~40–80 ms) một nhát gửi `c2s/15` tới 3 lần và hiện 3 toast "Hãy lại gần … để thách đấu" chồng nhau. Nay một nhát chém chỉ thách đấu
+  một lần (`MapView._swingHit`, đặt lại khi nhát mới bắt đầu); thách lại phải chém lại. `sqir.e_` có thử hộp khi `O` đang bật hay
+  không (quái thứ hai chạm hộp trong cùng nhát) chưa đọc: [BD15](../measure-todo.md#bản-đồ-và-di-chuyển). Test:
+  `ChallengeRangeTests.A_refused_challenge_does_not_rearm_the_same_swing`.
 
 - **Hitbox quái** `kf.j` (Frida `selwatch2.out`, Heo Mọi có hộp A, B, C, D = (A, 419, 82, 61)): (A + 3, 450, 64, 30) khi đi sang phải, (A + 15, 450, 64, 30) khi đi sang trái. Vậy rộng C − 18, cao 30, đáy trùng đáy hộp. [Đo Frida] **Code** (checklist 01 #44): `sqkf.b(IIII)` 0x105d080 đặt `G = (C − rộng) >> 1` = 9 (sqir.a18 đặt rộng C − 18) và `H = D − 30`; `kf.a_()` ghi `j = (A + G, B + H)` **trước** khi `kf.d(±tốc độ, 0)` dời A, nên hộp thử ở tick đó là A cũ + 9. So với A mới: +9 − s khi đi phải, +9 + s khi đi trái; Frida +3/+15 là quái tốc độ 6. Unity: `MobWalker.Tick` ghi `HitLeft` rồi mới bước, `MapAttack.MobBox`.
 - **Trong một tick** Unity theo đúng thứ tự trên (checklist 01 #46): `PlatformBody.Step` lưu vị trí cũ, gọi `BeforeStep` (`MapEntityLayer.Tick`: mỗi quái ghi `PrevA/PrevB` như `sqir.K`, tăng bước hình, ghi hộp, đi), rồi `sqlp.a_()` (hình thang, chém), vật lý, rồi `AfterStep` (thử hộp đánh). Quái vẽ ở `cũ + sqsp.a(cũ, mới, α, 96)` (#79, `sqjl.a(sqfk,FIJ)` 0x10077c0); bước hình `MobWalker.Frame` về 0 lúc sinh và mỗi lần quay đầu (`kf.c(0, h)` → `b(0)`, #76, #77).
@@ -932,7 +946,7 @@ Nút nhảy (`com.g.t.sqao`) gọi `sqla.c(−1)` (phím lên). Lớp `sqhz`, `s
 - Trong lúc đánh, quái đứng yên: `sqkg.a` bỏ bước đi khi `kf.b()` (= `sqkf.m`) khác 0, và `sqir.e_()` đặt `kf.b(1)` ở 0xf24870 ([map-entities](../map-entities.md#quái-sqkf-sqkg)).
 
 **Còn mở** (đã thử, chưa đọc ra)
-- `sqpm.a(boolean[], int, boolean)` chọn con nào khi nhiều quái cùng chạm hộp: Unity lấy con đầu mảng.
+- `sqpm.a(boolean[], int, boolean)` chọn con nào khi nhiều quái cùng chạm hộp: đã giả lập (mục [Chọn con nào](#tấn-công-nút-chém-trên-bản-đồ-game-112) ở trên), còn nguồn của hai đối số ([BD16](../measure-todo.md#bản-đồ-và-di-chuyển)); Unity lấy con đầu mảng.
 - Gốc x của khung tự chọn: code cho `m.a ± 80`, nhưng Frida đo mép phải ở `m.a + 54…60`. Mép trái và hàm bỏ chọn (bỏ ở `m.a + 96…102`) chưa đọc được. `sqlp.o()` là mã phẳng hoá dài 80 KB, giá trị đi qua ô nhớ trên stack, chưa lần ra phép so cuối. Unity dùng số đo cho mép phải, lấy đối xứng cho mép trái.
 - Chỗ và nhịp nhấp nhô của dấu `iconfocus` trên nhãn quái, và dấu ▼ đứng trước chữ của thẻ góc trên-trái. Đã thử: hook mọi lệnh vẽ ảnh `com.mh.q.sqj` (a12, a13, b20, b21: `focus2.out`). Không có lệnh nào đi theo nhãn quái đang di chuyển, nên dấu được vẽ bằng hàm khác. Lọc theo địa chỉ gọi không dùng được: lệnh gọi giữa các hàm native đi qua cầu JNI của ART (địa chỉ trả về nằm trong libart). Unity vẽ dấu đứng yên, giữa ngang nhãn (theo ảnh `s11.png`).
 - Chém trên không, lúc chạm đất và trên thang: đã đọc bằng giả lập (xem [Đệm chém](#chém-đệm)); chưa thử trên máy.

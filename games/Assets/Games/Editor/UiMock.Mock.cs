@@ -17,7 +17,7 @@ namespace Games.EditorTools
             "mock-world", "mock-world-male", "mock-self", "mock-self-fx", "mock-self-quality", "mock-item", "mock-item-epic", "mock-item-set", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
             "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-worn-repair",
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair",
-            "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast", "mock-toast3", "mock-toast-tall",
+            "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
             "mock-market-sell", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
         };
@@ -96,6 +96,13 @@ namespace Games.EditorTools
                     UiKit.Toast(root, "Đã trang bị Thanh Lam Đao");
                     UiKit.Toast(root, "Nhận được 30.000 Xu khóa");
                     UiKit.Toast(root, "Hết điểm tiềm năng!");
+                    break;
+                case "mock-toast-repeat":
+                    for (int i = 0; i < 3; i++)
+                    {
+                        if (i > 0) await Task.Delay(150);
+                        UiKit.Toast(root, "Hãy lại gần Kẻ Gây Rối để thách đấu");
+                    }
                     break;
                 case "mock-toast-tall":
                     UiKit.Toast(root, "Đã trang bị Thanh Lam Đao");

@@ -70,7 +70,35 @@ impl MapLayout {
     pub fn size(&self) -> (u32, u32) {
         (self.cols as u32 * TILE, self.rows as u32 * TILE)
     }
+
+    /// Đường quái sinh ở chân (x, y) đi qua lại: từ mép trái tới mép phải dãy ô mở liền nhau của lớp 3 trên hàng sinh
+    /// (hàng ngay trên chân), đơn vị server. Ô ngoài lưới hay ô sinh bị chặn thì chỉ có (x, x).
+    /// docs/app/mob-paths.md#luật
+    pub fn mob_lane(&self, x: u16, y: u16) -> (u16, u16) {
+        let (col, row) = (x as u32 / TILE, (y as u32 / TILE).wrapping_sub(1));
+        let (cols, rows) = (self.cols as u32, self.rows as u32);
+        let open = |c: u32| matches!(self.extra[(row * cols + c) as usize], MOB_OPEN | MOB_SPAWN);
+        if y < TILE as u16 || row >= rows || col >= cols || !open(col) {
+            return (x, x);
+        }
+        let mut left = col;
+        while left > 0 && open(left - 1) {
+            left -= 1;
+        }
+        let mut right = col;
+        while right + 1 < cols && open(right + 1) {
+            right += 1;
+        }
+        (
+            (left * TILE) as u16,
+            ((right + 1) * TILE).min(u16::MAX as u32) as u16,
+        )
+    }
 }
+
+/// Lớp 3: quái đi qua ô 0 và ô sinh 2 (`sqir.J()` xoá ô 2 trước khi quái đi), quay đầu ở ô khác.
+const MOB_OPEN: u8 = 0;
+const MOB_SPAWN: u8 = 2;
 
 /// Bản đồ không có lưới thì gói Map không kèm lưới.
 #[derive(Debug, Default, Clone)]

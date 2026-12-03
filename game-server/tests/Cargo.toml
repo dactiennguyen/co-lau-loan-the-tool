@@ -129,3 +129,7 @@ path = "battle_replay_tcp.rs"
 [[test]]
 name = "metrics_tcp"
 path = "metrics_tcp.rs"
+
+[[test]]
+name = "challenge_tcp"
+path = "challenge_tcp.rs"

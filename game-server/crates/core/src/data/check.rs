@@ -33,6 +33,11 @@ pub fn near(ax: u16, ay: u16, bx: u16, by: u16, range: u32) -> bool {
     dx * dx + dy * dy <= (range as i64) * (range as i64)
 }
 
+/// Như `near`, với điểm kia là chỗ gần (ax, ay) nhất của đoạn ngang `left..=right` ở độ cao `y` (đường quái đi qua lại).
+pub fn near_span(ax: u16, ay: u16, (left, right): (u16, u16), y: u16, range: u32) -> bool {
+    near(ax, ay, ax.clamp(left.min(right), left.max(right)), y, range)
+}
+
 pub(crate) fn duplicates(out: &mut Vec<String>, what: &str, ids: impl Iterator<Item = u32>) {
     let mut seen = HashSet::new();
     for id in ids {
