@@ -16,7 +16,7 @@ Nhãn: **[Code]** đọc từ binary client 1.1.2 (tĩnh, không chạy game), *
 | Kết quả | `s2c/1189`: `u8 trạng thái, i32 ô, i32 n, n × {i32 món, i32, bool}` (9 thẻ), rồi nếu còn byte `i16 m, m × {i32 món, i32 số lượng, bool}` (quà); trạng thái ≠ 0 thì client bỏ qua cả gói, màn chờ không tắt [Code] | LuckyResult (bảng Giao thức); không được thì vẫn trả LuckyResult `u8 0` kèm lời để client tắt màn chờ |
 | Sau kết quả | Ô đã lật được chọn, nút Chọn đổi thành "Tiếp tục"; bấm "Tiếp tục" hay "Lật x10" lúc này chỉ đặt lại cửa sổ, không gửi gì [Code] | |
 | Chữ kết quả | "Bạn nhận được: " + "tên x số lượng" nối bằng ", ", cùng tên thì gộp và cộng số lượng, số có dấu chấm ngăn nghìn ("Xu khóa x1.500") [Code `com.mh.s.sqs.a(String[], int[])`, `com.mh.v.sqb.e`] | server gửi sẵn chữ này (cùng cách ghép) |
-| Bảng quà | **chưa đo** | `[lucky_flip].prizes` (số đặt tạm của project, dưới đây) |
+| Bảng quà | **chưa đo** | `[lucky_flip].prizes` (project chốt 03/12/2026, dưới đây) |
 | Chia lưới | **chưa đo**: 9 thẻ có trùng không | mỗi ô bốc độc lập theo `weight` (có thể trùng); quà là thẻ của ô đã chọn [Đoán] |
 | Lật x10 | **chưa đo** | `batch` (10) lượt liền trên cùng ô, mỗi lượt một lưới mới; trả lưới của lượt cuối và mọi quà [Đoán] |
 | Thiếu vé | **chưa đo** | Chọn: "Bạn không có Vé may mắn"; Lật x10 cần đủ `batch` vé trước khi lật: "Cần ít nhất 10 Vé may mắn để lật x10" (project đặt; Cẩm nang của remake cũng ghi "cần có ít nhất 10 vé") |
@@ -45,9 +45,9 @@ prizes = [
 
 Sửa lúc chạy: khoá cấu hình `lucky_flip` của trang quản trị ([admin.md](admin.md)). Lúc khởi động và khi sửa, server kiểm: `prizes` trống thì tắt (bỏ qua các kiểm khác); bật thì `ticket` là món có thật, `batch` 1–10, tối đa 100 quà, `weight` > 0, quà có thật (hay tiền 40–42), không khai trùng, `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền).
 
-### Bảng quà đặt tạm (project, CÒN MỞ)
+### Bảng quà project chốt (03/12/2026)
 
-`data/world.toml` hiện có 10 quà **do project đặt**, không phải số của game gốc; phải thay khi đo được:
+`data/world.toml` có 10 quà **do project đặt** (không phải số của game gốc), người dùng duyệt giữ nguyên ngày 03/12/2026, cùng `batch` 10 và không giới hạn lượt mỗi ngày (`daily_max` 0). Đổi bảng thì sửa ở trang quản trị:
 
 | Quà | Số lượng | weight |
 |---|---|---|
@@ -64,10 +64,10 @@ Sửa lúc chạy: khoá cấu hình `lucky_flip` của trang quản trị ([adm
 
 ## Còn mở (cần đo trên game gốc)
 
-1. Bảng quà (món, số lượng, tỉ lệ) và 9 thẻ có trùng nhau không.
+1. 9 thẻ của game gốc có trùng nhau không (bảng quà đã chốt theo project, không cần đo nữa).
 2. Lật x10 trên server gốc: 10 lượt độc lập trên cùng ô? lưới trả về là của lượt nào?
 3. Thiếu vé (dưới 1, dưới 10 với Lật x10), túi đầy: server gốc trả gì, câu báo nào.
-4. Có giới hạn lượt mỗi ngày không.
+4. Có giới hạn lượt mỗi ngày không (project chốt: không giới hạn).
 5. Nghĩa của `bool` mỗi quà (khoá giao dịch?) và `i32`, `bool` không dùng của mỗi thẻ.
 6. Server gốc gửi gì khi trạng thái ≠ 0 (client 1.1.2 không làm gì, kể cả tắt màn chờ).
 7. Khung chi tiết `sqcn` vẽ thẻ thế nào (remake hiện tên và mô tả món).
