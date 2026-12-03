@@ -13,7 +13,7 @@ name: Game
 #   - Windows: ngoài file .zip còn bộ cài AnhHungLoanThe-Windows-Setup (NSIS chạy ngay trên runner Linux,
 #     games/installer, games/README.md mục "Bộ cài Windows"): cài cho người dùng hiện tại, không cần quyền admin.
 #   - iOS: GameCI ra project Xcode trên Linux (job ios-project), job ios biên dịch bằng xcodebuild trên runner macOS, tắt
-#     ký: chỉ kiểm biên dịch, chưa ký và chưa phát hành (chưa có tài khoản Apple Developer; sau này phát qua TestFlight).
+#     ký: chỉ kiểm biên dịch. Bản lên TestFlight do workflow chạy tay "Game iOS TestFlight" (game-ios-testflight.yml).
 #     Không chặn Release.
 #   - macOS: runner Linux không ký được, nên job mac ký ad-hoc trên runner macOS (chưa notarize: lần đầu mở phải chuột
 #     phải › Open).
@@ -315,8 +315,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # iOS (games/README.md mục "Build trên CI"): chỉ kiểm biên dịch, chưa ký, chưa phát hành (chưa có tài khoản Apple
-  # Developer). Không nằm trong `needs` của Release: iOS lỗi không chặn bản Android/Windows/macOS.
+  # iOS (games/README.md mục "Build trên CI"): chỉ kiểm biên dịch, chưa ký (bản TestFlight: game-ios-testflight.yml).
+  # Không nằm trong `needs` của Release: iOS lỗi không chặn bản Android/Windows/macOS.
   ios-project:
     name: "iOS: project Xcode"
     runs-on: ubuntu-latest
@@ -426,7 +426,7 @@ jobs:
 
       - name: Biên dịch
         # Build cho máy iOS thật (arm64) nhưng tắt ký: kiểm C# (IL2CPP → C++), plugin và Swift Package Firebase biên dịch,
-        # liên kết được. Có tài khoản Apple thì thay bằng archive + ký + tải lên TestFlight (games/README.md).
+        # liên kết được. Archive + ký + tải lên TestFlight ở game-ios-testflight.yml (games/README.md mục "TestFlight").
         run: |
           set -euo pipefail
           tar -xzf ios-xcode.tar.gz

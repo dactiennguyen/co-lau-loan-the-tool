@@ -142,9 +142,11 @@ namespace Games.EditorTools
         }
 
         /// <summary>
-        /// iOS: ra project Xcode (Unity-iPhone), CI build tiếp trên máy macOS. Chưa ký (chưa có tài khoản Apple Developer):
-        /// đội ký (Team ID) và hồ sơ để trống, CI chỉ kiểm biên dịch. <c>-iosBuildNumber</c> là CFBundleVersion (số lần
-        /// chạy CI, như versionCode Android). Firebase Crashlytics iOS là Swift Package (EDM4U thêm vào project), cần iOS 15.
+        /// iOS: ra project Xcode (Unity-iPhone), CI build tiếp trên máy macOS. <c>-iosBuildNumber</c> là CFBundleVersion (số
+        /// lần chạy CI, như versionCode Android; TestFlight bắt mỗi bản tải lên một số lớn hơn). Firebase Crashlytics iOS là
+        /// Swift Package (EDM4U thêm vào project), cần iOS 15.
+        /// Ký: không tự ký. Workflow kiểm biên dịch (game.yml) để trống; workflow TestFlight (game-ios-testflight.yml) đưa
+        /// <c>-iosTeamId</c> và <c>-iosProfileId</c> (UUID provisioning profile App Store) để Unity ghi ký tay vào target app.
         /// </summary>
         private static void ConfigureIos(Dictionary<string, string> args)
         {
@@ -158,6 +160,15 @@ namespace Games.EditorTools
                 args.TryGetValue("iosBuildNumber", out string n) && int.TryParse(n, out int number) && number > 0
                     ? number.ToString()
                     : "1";
+            if (args.TryGetValue("iosTeamId", out string team) && !string.IsNullOrEmpty(team))
+            {
+                PlayerSettings.iOS.appleDeveloperTeamID = team;
+            }
+            if (args.TryGetValue("iosProfileId", out string profile) && !string.IsNullOrEmpty(profile))
+            {
+                PlayerSettings.iOS.iOSManualProvisioningProfileID = profile;
+                PlayerSettings.iOS.iOSManualProvisioningProfileType = ProvisioningProfileType.Distribution;
+            }
         }
 
         private static bool ConfigureAndroid(Dictionary<string, string> args)
