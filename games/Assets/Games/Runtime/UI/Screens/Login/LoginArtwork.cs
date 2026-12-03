@@ -33,8 +33,7 @@ namespace Games.UI.Screens
             clear.targetGraphic = clearText;
             clear.onClick.AddListener(() =>
             {
-                AppPrefs.LastUser = "";
-                AppPrefs.Remember = false;
+                AppPrefs.Forget();
                 _username.text = _password.text = "";
                 _remember.isOn = false;
                 Say(_message, "Đã xóa tài khoản ghi nhớ trên máy.", true);
