@@ -155,6 +155,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 871305ef3f02d4c1489a3738b59300c1, type: 3}
   - key: ui/x1/title_plate
     sprite: {fileID: 21300000, guid: b03ff52fd413e4c719d3a731c85ca2d5, type: 3}
+  - key: unclassified/200000
+    sprite: {fileID: 21300000, guid: 6cd212f5f39bf46bc9fc7fb563e4c904, type: 3}
   - key: unclassified/a00
     sprite: {fileID: 21300000, guid: 2b57c26cecc8648aa9bde6d3c5467a26, type: 3}
   - key: unclassified/a01

@@ -92,6 +92,7 @@ Giả lập lại trong phiên này (`sqv.py`). Remake: `Runtime/UI/Specs/HudInf
 | 44 | Đồ hỏng | `HudInfoSpec.cs:52` (66, 56) 20 × 18 | `sqh.S` ở (x + 60, y + 52) khi `squ.i` | 0x1cfd974 | giả lập (30/11) | ✅ |
 | 45 | Ô chân dung thứ hai (người đang chọn) | không có | `sql.a5` gọi `sqv.a(…)` lần hai với `sqj.b.a(false)` và `squ` của `sql.b()` | `com.mh.o.sql.a5` 0x1ccbd8c | trace | ❌ chọn một người chơi khác thì game hiện thêm khung chân dung của người đó; remake không có |
 | 46 | Vùng chạm mở Bản thân | `HudInfoSpec.cs:54` (6, 4) 248 × 86 | chưa đọc | — | — | ❓ → **❌** (sửa sau bước 3): giả lập `sql.a(II)` 0x1cccbe8 (`sql.a(IIII)Z` 0x1ccd7cc): tính từ (6, 4), nhận `0 ≤ x ≤ 247`, `0 ≤ y ≤ 99`, trừ phần `x ≥ 80` và `y ≥ 80` (toạ độ stage); remake hình chữ nhật (6, 4) 248 × 86 |
+| 85 | Ngôi sao "x2" (hiệu ứng có hạn giờ) | `HudEffectSpec.cs` (88, 78), ô + 32, ảnh `unclassified/200000` 32 × 29, chữ giờ 14 căn trái ở y + 29; `HudEffects.cs`, `HudLogic.EffectTime` | `sqir.b(sql, 88, 78 + squ.e())` vẽ mảng `sqhp`: ảnh mã = số của hiệu ứng (200000), cỡ C/2 × D/2, chữ `sqey.p` neo 8 ở (x, y + 29); giờ "Ns"/"Nm"/"Nh"/"Nd", đổi mỗi 5 tick | `sqir.b` 0xed34a4, `sqhp.a_` 0xe2022c, `sqhp.b(J)` 0xe1dcec, `sqhp.b_` 0xe1bdf4 | giả lập (03/12) | ✅ (thêm 03/12; Còn mở ở [hud-windows](../hud-windows.md#ngôi-sao-x2-exp)) |
 
 ## 3. Cụm góc trên-phải (`com.g.t.sqfq`)
 

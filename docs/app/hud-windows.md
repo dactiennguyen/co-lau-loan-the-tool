@@ -118,6 +118,72 @@ Trong `sqir.a(sql,II)` (0xed3e9c), khi `sqlp.G != null`: NinePatch `sqk.aA` (`ui
 (`WorldHudSpec.Card`), cỡ dấu 18 × 13 theo `sqc` như mọi lời vẽ `sqj.a` khác của HUD; ảnh chồng `captures/atk1-2026-11-30/s0.png`
 trùng dấu, nền và chữ. Thẻ nằm dưới mọi phần HUD (vẽ trong cảnh, trước stage). [Đo-bin + ảnh]
 
+<a id="ngôi-sao-x2-exp"></a>
+
+### Ngôi sao "x2" dưới khung nhân vật (com.mh.sqhp)
+
+REA tĩnh 03/12 (JNI trace + giả lập unicorn, không điện thoại). Script trong scratchpad của phiên (không đưa lên git): `hp_fmt.py`
+(chữ giờ), `hp_tick.py` (nhịp), `hp_draw2.py`, `hp_base.py` (vẽ), `hp_clinit.py` (bảng khung), `ir_a2.py` (lời gọi trong `sqir.a(sql,II)`),
+`ir_b1.py` (dãy sao), `ir_a58.py` (dựng sao từ gói). Gói: [x2 EXP](events/12-skills-items.md#x2-exp). [Đo-bin, giả lập]
+
+**Dữ liệu.** Hiệu ứng của gói là `com.mh.sqho {int a; long b}`; khoá chuỗi (`"ef7"`) bị bỏ qua.
+- Đuôi `s2c/9`: `sqpv.a12` (0x18712fc) đọc mỗi mục `f()` chuỗi khoá (bỏ), `c()` → `sqho.a` (số 200000), `d()` (hai i32) → `sqho.b` (ms
+  còn lại), ghi mảng vào `sqcc.aj` (0x188138c).
+- Gói dùng vật phẩm (`s2c/84`): `sqpv.f13` (0x1882038) dựng `sqho[]` cùng cách (0x1888df0…0x188949c), gọi `sqgb.a(sqho[])` =
+  `com.f.sqa.a93` (0x2516758): `sqcc.f.aj` = mảng mới, rồi `com.f.sqs.run` (0x2499fc8) gọi `sqir.a(sqho[])` khi màn đang là bản đồ.
+- Vào bản đồ: `sqir.J` (0xee3c40) gọi `sqir.a(sqcc.f.aj)` (0xef56c0). `sqho.b` không bị trừ ở đâu (chỉ hai bộ đọc gói ghi nó), nên mỗi
+  lần vào bản đồ, ngôi sao dựng lại từ ms của gói gần nhất: giờ hiện "nhảy lại" sau khi qua cổng.
+- `sqir.a(sqho[])` (0xf921f0, `ir_a58.py`): `as[i] = new sqhp(sqgo.b(sqne.b().b(sqho.a, false)), 1)`, rồi `as[i].a(sqho.b)`. Vậy
+  **số 200000 là mã ảnh**: ảnh `unclassified/200000` (65 × 58, sao xanh lá có chữ "x2" vẽ sẵn trong ảnh; tài liệu cũ ghi "sao xanh" theo
+  ảnh chụp). Ảnh qua `sqgo.b([B)` → `sqp` không đặt `c` nên lọc Nearest ([Lọc ảnh](texture-filter.md)).
+- `sqhp` (kế thừa `sqfa`): hàm dựng `sqfa.a(sqp, 1)` (0xc10e44: C = 65, D = 58 = cỡ ảnh), bảng khung `{{0}}` (clinit 0xe21974,
+  ảnh đứng yên), `o = 0`, `f = sqk.c()` = 2. `a(J)` (0xe1cf60): `c = new sqcz()`, `c.a()` (0xa021d8: bấm giờ `currentTimeMillis`),
+  `d` = ms, `b(ms)` đặt chữ.
+
+**Vẽ.** `sqir.a(sql,II)` (0xed3e9c), nhánh có khung nhân vật (`sqfe.a`, `com.mh.o.sql.a()` đúng): `sqir.U.a(sql)` vẽ hai khung rồi
+gọi `sqir.b(sql, 88, 78 + squ.e())` (giả lập: `squ.e()` = 10 thì 88; `squ.b()` không đổi gì), trước thẻ mục tiêu. `sqir.b` (0xed34a4)
+duyệt `as`, mỗi phần tử gọi `sqhp.a_(sql, x, y)` rồi `x += 32` (`add w21, w21, 0x20` ở 0xed3e24); `as` null hay rỗng thì không vẽ.
+
+| Phần | Công thức | Địa chỉ | Ví dụ (một sao) |
+|---|---|---|---|
+| Gốc dãy | (88, 78 + `squ.e()`) | `sqir.a2` → `sqir.b`, `ir_a2.py` | (88, 78) |
+| Ô thứ i | (88 + 32·i, 78) | 0xed3e24 | i = 1: (120, 78) |
+| Ảnh | `sql.a(sqp, 0, 0, C, D, 0, x, y, b(), e(), 0)`: cả ảnh, neo 0 (trên-trái), cỡ `b()` = C / f, `e()` = D / f, chia nguyên (`sqh.a(II)` 0x1d633d0 `sdiv`) | `sqhp.a_` 0xe2022c, `b()` 0xe1b1f4, `e()` 0xe1b7f4 | (88, 78) 32 × 29 |
+| Chữ giờ | `sqey.p.a(sql, chữ, x, y + e(), 8)`: chelthmsd14 (trắng, bóng `sqb.v`), 8 = `Align.left` của libGDX, rộng 0 (`com.a.sqd.a11` 0x6ca8fc → `sqg.a12` 0x256bbf8, vẽ ở (x, −(y + 29 + 4))) | 0xe2164c | trái 88, y 107 |
+
+- Không có ảnh (texture null) thì chỉ vẽ chữ; chữ null thì chỉ vẽ ảnh; `F` (cờ hiện của `sqfk`) sai thì không vẽ gì. `sqhp.a_` không
+  `setColor`: phông `sqey.p` giữ màu đang có, và thẻ mục tiêu (vẽ sau) luôn trả về `WHITE` sau khi tô `GOLD` (`ir_a2.py`).
+
+**Chữ giờ** `sqhp.b(J)` (0xe1dcec, `hp_fmt.py`), mọi phép chia là chia nguyên về 0: `s = ms / 1000`; `s ≤ 60` → `s + "s"`; không thì
+`m = s / 60`, `m ≤ 60` → `m + "m"`; không thì `h = m / 60`, `h ≤ 24` → `h + "h"`; không thì `h / 24 + "d"`. Ví dụ: 60.999 → "60s", 61.000 → "1m",
+3.659.999 → "60m", 3.660.000 → "1h", 13.257.567 (symap) → "3h", 86.400.000 → "24h", 90.000.000 → "1d", −5.000 → "-5s".
+
+**Nhịp** `sqhp.b_` (0xe1bdf4, `hp_tick.py`): `F` sai thì thôi; `e = e + 1`; `e ≥ 6` (0xe1c5b4) thì `sqfa.b_()`, `e = 1`, chữ =
+`b(d − c.g())` với `c.g()` (0xa0d3d4) = giờ thật đã trôi. Chữ đổi ở tick thứ 6 rồi mỗi 5 tick (200 ms). Hết giờ thì **xuống số âm**
+("0s", "-1s", …) cho tới khi có danh sách mới; không có chỗ nào ẩn sao khi hết giờ. `sqir.e_` (0xf19ea8) gọi `sqfa.a_()` của từng
+phần tử `as` mỗi tick (0xf2d3d8…0xf2d778), `sqfa.a_` gọi `b_()`.
+
+**Remake.** `Runtime/UI/Screens/World/Hud/HudEffects.cs` (vẽ, dựng lại), `HudLogic.EffectTime`, `HudEffectTimer` (`HudLogic.cs`),
+`Runtime/UI/Specs/HudEffectSpec.cs`. `HudState.Effects` giữ ms còn lại lúc nhận gói như `sqcc.aj`; `WorldHud.Show` (vào bản đồ)
+dựng lại từ danh sách đó, `WorldHud.Refresh` dựng lại khi `HudState.EffectsVersion` đổi (gói mới, như `s2c/84`). Online:
+`RemoteWorldSource.ApplyEffects` đổi gói Effects (S2C 40) thành danh sách khi gói đổi; loại 1 (x2 EXP) → ảnh `unclassified/200000`
+(thêm vào `HudArt.asset`, lọc Point). Chữ: `Hu.Txt` cỡ 14, chữ đậm, trắng, căn trái, bóng `LabelSpec.ShadowColor` (`sqb.v`), ô chữ
+đặt như thẻ mục tiêu (`y − CharacterLabelSpec.TextRaise`). Đồng hồ `GameClock.UtcNowMs` (mock đóng băng), bước theo `HudTicks` 40 ms.
+Offline không có trạng thái x2 EXP (dùng Tăng Kinh Nghiệm ở `MockWorld.Use` chỉ trừ số lượng) nên không có sao. Mock `hud02-x2` ("3h"),
+`hud02-x2-min` ("59m"). Test `HudEffectTests`.
+
+**Còn mở (ngôi sao x2):**
+- `squ.e()` (lề trên an toàn) cộng vào y; remake dùng 0 như khung nhân vật (`HudInfoSpec.Y` = 4).
+- Loại khác x2 EXP: game gốc vẽ ảnh có mã = số đi kèm hiệu ứng (có `unclassified/200001`, mũi tên xanh), gói Effects của remake
+  không mang mã ảnh nên chỉ vẽ loại 1; loại khác bị bỏ qua.
+- Màu chữ: trắng theo màu `sqey.p` mà thẻ mục tiêu trả về; chưa chứng minh không hàm vẽ nào khác để `sqey.p` khác trắng trước sao.
+- Hết giờ: game gốc đếm xuống số âm tới khi có danh sách mới; server gốc có gửi lại danh sách lúc hết giờ không thì chưa có gói đo.
+  Server remake chỉ gửi Effects lúc vào game và khi dùng món, nên ngôi sao remake cũng đếm âm tới lần vào game sau.
+- Chỗ dọc của chữ theo cách đổi `sqd.a` → ô chữ Unity chung của remake (`TextRaise`), chưa giả lập riêng số đo phông chelthmsd14.
+- Lúc trận, `sqir.e_` không chạy nên sao không bước; remake bước theo `HudTicks` khi HUD còn bật. Chỉ ảnh hưởng lúc chữ đổi (giờ tính
+  theo đồng hồ thật).
+- Chưa đối chiếu ảnh máy: không có ảnh chụp có ngôi sao trong `captures/` đã xem; không dùng điện thoại.
+
 <a id="hud-bản-đồ-sửa-bước-4"></a>
 
 ### HUD bản đồ: sửa bước 4 (01/12)
