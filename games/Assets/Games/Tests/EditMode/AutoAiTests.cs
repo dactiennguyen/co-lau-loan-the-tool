@@ -85,12 +85,16 @@ namespace Games.Tests
         static readonly Move SwordMove = new Move(2, 6, 2, 7), HeartMove = new Move(7, 0, 7, 1);
 
         [Test]
-        public void Default_level_is_Gioi()
+        public void Two_levels_and_the_default_is_Sieu_cap()
         {
-            Assert.AreEqual(L.Best, new AutoPlayConfig().Level);
-            Assert.AreEqual(L.Best, L.Default);
-            CollectionAssert.AreEqual(new[] { "Thường", "Khá", "Giỏi" }, L.Names);
-            Assert.AreEqual(L.Best, L.Clamp(7), "mức lạ thì dùng mặc định");
+            Assert.AreEqual(L.Super, new AutoPlayConfig().Level);
+            Assert.AreEqual(L.Super, L.Default);
+            CollectionAssert.AreEqual(new[] { "Thường", "Siêu cấp" }, L.Names);
+            Assert.AreEqual(L.Normal, L.Clamp(0), "Thường giữ Thường");
+            Assert.AreEqual(L.Super, L.Clamp(1), "Khá của bản ba mức (1) thành Siêu cấp");
+            Assert.AreEqual(L.Super, L.Clamp(2), "Giỏi của bản ba mức (2) thành Siêu cấp");
+            Assert.AreEqual(L.Super, L.Clamp(7), "mức lạ thì dùng mặc định");
+            Assert.AreEqual(L.Super, L.Clamp(-1), "mức lạ thì dùng mặc định");
             Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(B(SwordsAndHearts), Start(130, 1000), new AutoPlayConfig(), false).Kind);
         }
 
@@ -99,7 +103,7 @@ namespace Games.Tests
         {
             Board b = B(SwordsAndHearts);
             AiSide me = Side(10, 100, 10, 30), mob = Side(25, 25, 8);
-            for (int level = L.Normal; level <= L.Best; level++)
+            for (int level = L.Normal; level <= L.Super; level++)
             {
                 AiPick pick = AutoAi.BestMove(b, me, mob, AiStrategy.For(level), AutoAi.Ranks(null));
                 Assert.AreEqual(SwordMove, pick.Move, L.Names[level] + ": ba kiếm × 10 hạ được quái 25 HP, hơn ba tim hồi 90");
@@ -108,29 +112,29 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Kha_and_Gioi_avoid_a_move_that_hands_the_mob_a_kill()
+        public void Sieu_cap_avoids_a_move_that_hands_the_mob_a_kill()
         {
             // Mình: 10/100 HP, kiếm 1, tim 10. Quái: kiếm 20. Ba tim (hồi 30) hơn ba kiếm (3 sát thương) ở một nước, nhưng để nguyên ba
             // kiếm cho quái (60 ≥ 40 HP sau khi hồi); ăn ba kiếm thì quái hết kiếm để đánh.
             Board b = B(SwordsAndHearts);
             AiSide me = Side(10, 100, 1, 10), mob = Side(1000, 1000, 20);
             Assert.AreEqual(HeartMove, AutoAi.BestMove(b, me, mob, AiStrategy.For(L.Normal)).Move, "Thường chỉ nhìn một nước");
-            Assert.AreEqual(SwordMove, AutoAi.BestMove(b, me, mob, AiStrategy.For(L.Good)).Move, "Khá: nước đáp tốt nhất của quái");
-            Assert.AreEqual(SwordMove, AutoAi.BestMove(b, me, mob, AiStrategy.For(L.Best)).Move, "Giỏi: nước đáp trung bình của quái");
+            Assert.AreEqual(SwordMove, AutoAi.BestMove(b, me, mob, AiStrategy.For(L.Super)).Move, "Siêu cấp: nước đáp trung bình của quái");
             Board after = b.Clone();
             after.Swap(HeartMove);
             Rules.Settle(after, null);
-            Assert.GreaterOrEqual(AutoAi.AnswerValue(after, mob, me, AiStrategy.For(L.Good)), AutoAiSpec.Kill, "sau ba tim quái hạ được mình");
+            // Nước đáp tính trung bình theo cách quái thật chọn: sau ba tim, quá nửa số lần quái chọn đúng ba kiếm hạ được mình.
+            Assert.Greater(AutoAi.AnswerValue(after, mob, me, AiStrategy.For(L.Super)), 0.5 * AutoAiSpec.Kill, "sau ba tim quái thường hạ được mình");
         }
 
         [Test]
-        public void Kha_avoids_handing_the_mob_an_extra_turn()
+        public void Sieu_cap_avoids_handing_the_mob_an_extra_turn()
         {
             // Bốn kiếm của quái sẵn ở cột 7 nếu mình không phá: (0,7), (1,7), (3,7) và (2,6) — quái đổi (2,6)↔(2,7) được bốn kiếm, đi tiếp.
             Board b = B(FourSwords);
             AiSide me = Side(90, 100, 1, 10), mob = Side(1000, 1000, 20);
             Assert.AreEqual(HeartMove, AutoAi.BestMove(b, me, mob, AiStrategy.For(L.Normal)).Move);
-            Assert.AreEqual(SwordMove, AutoAi.BestMove(b, me, mob, AiStrategy.For(L.Good)).Move, "Khá lấy bốn kiếm trước quái");
+            Assert.AreEqual(SwordMove, AutoAi.BestMove(b, me, mob, AiStrategy.For(L.Super)).Move, "Siêu cấp lấy bốn kiếm trước quái");
         }
 
         [Test]
@@ -172,29 +176,28 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Gioi_casts_when_the_skill_kills_and_keeps_mana_when_a_swap_is_worth_more()
+        public void Sieu_cap_casts_when_the_skill_kills_and_keeps_mana_when_a_swap_is_worth_more()
         {
             Board b = B(SwordsAndHearts);
-            var gioi = new AutoPlayConfig { Skill = 1000, Level = L.Best };
-            AutoChoice c = new AutoAi().Decide(b, Start(130, 25, 25), gioi, false);
+            var sieuCap = new AutoPlayConfig { Skill = 1000, Level = L.Super };
+            AutoChoice c = new AutoAi().Decide(b, Start(130, 25, 25), sieuCap, false);
             Assert.AreEqual(AutoChoice.Skill, c.Kind, "ba kiếm ít nhất của kỹ năng (30) hạ được quái 25 HP");
             Assert.AreEqual(1000, c.SkillId);
             Board four = B(FourSwords);
-            AutoChoice keep = new AutoAi().Decide(four, Start(130, 1000, 25), gioi, false);
+            AutoChoice keep = new AutoAi().Decide(four, Start(130, 1000, 25), sieuCap, false);
             Assert.AreEqual(AutoChoice.Swap, keep.Kind, "quái 1000 HP, nội lực chưa gấp đôi giá: bốn kiếm được đi tiếp đáng hơn kỹ năng");
             Assert.AreEqual(SwordMove, keep.Move);
-            Assert.AreEqual(AutoChoice.Skill, new AutoAi().Decide(four, Start(130, 1000, 50), gioi, false).Kind, "nội lực ≥ 2 × giá thì dùng");
-            foreach (int level in new[] { L.Normal, L.Good })
-                Assert.AreEqual(AutoChoice.Skill, new AutoAi().Decide(four, Start(130, 1000, 25), new AutoPlayConfig { Skill = 1000, Level = level }, false).Kind,
-                    L.Names[level] + " giữ luật cũ: đủ nội lực là dùng");
-            Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(b, Start(130, 25, 25), gioi, true).Kind, "máy chủ vừa từ chối thì không thử lại kỹ năng");
+            Assert.AreEqual(AutoChoice.Skill, new AutoAi().Decide(four, Start(130, 1000, 50), sieuCap, false).Kind, "nội lực ≥ 2 × giá thì dùng");
+            Assert.AreEqual(AutoChoice.Skill, new AutoAi().Decide(four, Start(130, 1000, 25), new AutoPlayConfig { Skill = 1000, Level = L.Normal }, false).Kind,
+                "Thường giữ luật cũ: đủ nội lực là dùng");
+            Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(b, Start(130, 25, 25), sieuCap, true).Kind, "máy chủ vừa từ chối thì không thử lại kỹ năng");
         }
 
         [Test]
         public void Potion_rule_is_the_same_at_every_level()
         {
             Board b = B(SwordsAndHearts);
-            for (int level = L.Normal; level <= L.Best; level++)
+            for (int level = L.Normal; level <= L.Super; level++)
             {
                 var cfg = new AutoPlayConfig { Level = level, Potion = true, PotionPct = 30 };
                 AutoChoice c = new AutoAi().Decide(b, Start(20, 1000), cfg, false);
@@ -297,12 +300,12 @@ namespace Games.Tests
         }
 
         // Mô phỏng: cùng một bộ hạt giống, quái chọn nước như quái thật (mob_ai). "Heo vừa" 350 HP: tự chơi cũ còn thắng được một phần;
-        // "Heo dai" 1000 HP: tách được ba mức.
+        // "Heo dai" 1000 HP: tách được hai mức.
         [TestCase(350, 120)]
         [TestCase(1000, 200)]
         public void Simulated_win_rates_rise_with_the_level(int mobHp, int battles)
         {
-            int[] policies = { AutoAiSim.Random, L.Normal, L.Good, L.Best };
+            int[] policies = { AutoAiSim.Random, L.Normal, L.Super };
             var rate = new double[policies.Length];
             double decideMs = 0, maxMs = 0;
             int decisions = 0;
@@ -320,15 +323,13 @@ namespace Games.Tests
                 rate[p] = won / (double)battles;
             }
             double avg = decisions > 0 ? decideMs / decisions : 0;
-            string line = $"[AutoAi] quái {mobHp} HP, {battles} trận: ngẫu nhiên (cũ) {rate[0]:P1}, Thường {rate[1]:P1}, Khá {rate[2]:P1}, " +
-                $"Giỏi {rate[3]:P1}; tính nước trung bình {avg:F2} ms, lâu nhất {maxMs:F1} ms";
+            string line = $"[AutoAi] quái {mobHp} HP, {battles} trận: ngẫu nhiên (cũ) {rate[0]:P1}, Thường {rate[1]:P1}, " +
+                $"Siêu cấp {rate[2]:P1}; tính nước trung bình {avg:F2} ms, lâu nhất {maxMs:F1} ms";
             TestContext.WriteLine(line);
             UnityEngine.Debug.Log(line);
-            const double tolerance = 0.03, margin = 0.3;
+            const double margin = 0.3;
             Assert.Greater(rate[1], rate[0] + margin, "Thường hơn hẳn tự chơi cũ");
-            Assert.GreaterOrEqual(rate[2], rate[1] - tolerance, "Khá ≥ Thường");
-            Assert.GreaterOrEqual(rate[3], rate[2] - tolerance, "Giỏi ≥ Khá");
-            Assert.GreaterOrEqual(rate[3], rate[1], "Giỏi ≥ Thường");
+            Assert.GreaterOrEqual(rate[2], rate[1], "Siêu cấp ≥ Thường");
             Assert.Less(avg, 5, "mỗi lượt tính một lần, phải nhanh");
         }
     }

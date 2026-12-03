@@ -15,29 +15,22 @@ namespace Games.Core.Ai
         public bool Full => PowerMax > 0 && Power >= PowerMax;
     }
 
-    /// <summary>Cách chấm nước của từng mức (Strategy của battle.rs).</summary>
+    /// <summary>Cách chấm nước của từng mức (Strategy của battle.rs): Thường một nước, Siêu cấp như <c>Strategy::win</c>.</summary>
     public sealed class AiStrategy
     {
         /// <summary>Giữ lượt đáng bao nhiêu kiếm của bên đi.</summary>
         public double ExtraTurn = AutoAiSpec.ExtraTurnSwords;
-        /// <summary>Phần nước đáp của quái bị trừ (0: chỉ nhìn một nước).</summary>
+        /// <summary>Phần nước đáp của quái bị trừ (0: chỉ nhìn một nước). Nước đáp tính trung bình theo cách quái thật chọn (MobAi).</summary>
         public double Reply;
-        /// <summary>Nước đáp của quái tính trung bình theo cách quái thật chọn (MobAi) thay vì nước tốt nhất cho quái.</summary>
-        public bool Odds;
         /// <summary>Nước được thêm lượt đáng phần này của nước tốt nhất sau nó (thay cho ExtraTurn cố định).</summary>
         public double Lookahead;
 
-        public static AiStrategy For(int level)
-        {
-            switch (AutoAiSpec.Levels.Clamp(level))
-            {
-                case AutoAiSpec.Levels.Normal: return new AiStrategy();
-                case AutoAiSpec.Levels.Good: return new AiStrategy { Reply = AutoAiSpec.Reply };
-                default: return new AiStrategy { Reply = AutoAiSpec.Reply, Odds = true, Lookahead = AutoAiSpec.Lookahead };
-            }
-        }
+        public static AiStrategy For(int level) =>
+            AutoAiSpec.Levels.Clamp(level) == AutoAiSpec.Levels.Normal
+                ? new AiStrategy()
+                : new AiStrategy { Reply = AutoAiSpec.Reply, Lookahead = AutoAiSpec.Lookahead };
 
-        public AiStrategy Flat() => new AiStrategy { ExtraTurn = 0, Reply = Reply, Odds = Odds, Lookahead = Lookahead };
+        public AiStrategy Flat() => new AiStrategy { ExtraTurn = 0, Reply = Reply, Lookahead = Lookahead };
     }
 
     public sealed class AiPick
@@ -175,8 +168,8 @@ namespace Games.Core.Ai
         }
 
         /// <summary>
-        /// Việc làm trong lượt của mình. Thường, Khá: kỹ năng tự dùng khi đủ nội lực (AutoPlay.SkillToUse), rồi bình, rồi nước đổi chỗ
-        /// theo mức. Giỏi: kỹ năng chỉ khi cast_skill thấy đáng hơn nước đổi chỗ tốt nhất, rồi bình, rồi nước đổi chỗ.
+        /// Việc làm trong lượt của mình. Thường: kỹ năng tự dùng khi đủ nội lực (AutoPlay.SkillToUse), rồi bình, rồi nước đổi chỗ một
+        /// nước. Siêu cấp: kỹ năng chỉ khi cast_skill thấy đáng hơn nước đổi chỗ tốt nhất, rồi bình, rồi nước đổi chỗ.
         /// </summary>
         public AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected)
         {
@@ -191,7 +184,7 @@ namespace Games.Core.Ai
             bool picked = false;
             if (usable >= 0)
             {
-                if (level != AutoAiSpec.Levels.Best) return new AutoChoice { Kind = AutoChoice.Skill, SkillId = usable };
+                if (level == AutoAiSpec.Levels.Normal) return new AutoChoice { Kind = AutoChoice.Skill, SkillId = usable };
                 pick = BestMove(board, mine, theirs, s, rank);
                 picked = true;
                 if (CastSkill(board, mine, theirs, s, pick?.Score)) return new AutoChoice { Kind = AutoChoice.Skill, SkillId = usable };
@@ -247,22 +240,12 @@ namespace Games.Core.Ai
         }
 
         /// <summary>
-        /// Nước đáp của quái trên <paramref name="t"/> (lượt nó) đáng bao nhiêu cho nó (answer_value): nước tốt nhất cho nó (Khá),
-        /// hay trung bình theo cách quái thật chọn, có kỹ năng nửa số lần khi đủ nội lực (Giỏi).
+        /// Nước đáp của quái trên <paramref name="t"/> (lượt nó) đáng bao nhiêu cho nó (answer_value với mob_move_odds): trung bình
+        /// theo cách quái thật chọn, có kỹ năng nửa số lần khi đủ nội lực.
         /// </summary>
         public static double AnswerValue(Board t, in AiSide mob, in AiSide me, AiStrategy s)
         {
             double v = 0;
-            if (!s.Odds)
-            {
-                foreach (Move r in Rules.LegalMoves(t))
-                {
-                    Board u = t.Clone();
-                    u.Swap(r);
-                    v = Math.Max(v, MoveValue(Rules.Settle(u, null), mob, me, s));
-                }
-                return v;
-            }
             foreach (MobOption a in MobAi.Options(t, MobModel)) v += a.P * MoveValue(a.Outcome, mob, me, s);
             if (mob.SkillCost > 0 && mob.Mana >= mob.SkillCost)
             {
@@ -300,8 +283,8 @@ namespace Games.Core.Ai
         }
 
         /// <summary>
-        /// Nước đổi chỗ tốt nhất trên các ô đã biết (best_move): giá trị của mình, trừ nước đáp của quái trên bàn còn lại (Khá, Giỏi);
-        /// nước được thêm lượt không bị đáp, ở Giỏi đáng thêm nước tốt nhất sau nó. Hai nước bằng điểm: nước ăn loại quân xếp trước
+        /// Nước đổi chỗ tốt nhất trên các ô đã biết (best_move): giá trị của mình, trừ nước đáp của quái trên bàn còn lại (Siêu cấp);
+        /// nước được thêm lượt không bị đáp, ở Siêu cấp đáng thêm nước tốt nhất sau nó. Hai nước bằng điểm: nước ăn loại quân xếp trước
         /// trong <paramref name="rank"/> thắng.
         /// </summary>
         public static AiPick BestMove(Board b, in AiSide me, in AiSide mob, AiStrategy s, int[] rank = null)

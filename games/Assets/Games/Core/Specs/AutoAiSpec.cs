@@ -1,28 +1,29 @@
 namespace Games.Core.Specs
 {
     /// <summary>
-    /// Thuật toán tự đánh của bản làm lại (không phải của game gốc), chuyển từ app/core/src/battle.rs (v3): ba mức người chơi chọn
+    /// Thuật toán tự đánh của bản làm lại (không phải của game gốc), chuyển từ app/core/src/battle.rs (v3): hai mức người chơi chọn
     /// và các hằng số của phép tìm nước.
     /// </summary>
     // docs/app/auto-fight-levels.md
     public static class AutoAiSpec
     {
-        // docs/app/auto-fight-levels.md#ba-mức
+        // docs/app/auto-fight-levels.md#hai-mức (người dùng chốt 03/12: chỉ Thường và Siêu cấp, bỏ Khá)
         public static class Levels
         {
-            public const int Normal = 0, Good = 1, Best = 2;
-            public const int Default = Best;
-            public static readonly string[] Names = { "Thường", "Khá", "Giỏi" };
+            public const int Normal = 0, Super = 1;
+            public const int Default = Super;
+            public static readonly string[] Names = { "Thường", "Siêu cấp" };
 
-            public static int Clamp(int level) => level < Normal || level > Best ? Default : level;
+            /// <summary>Mức đang dùng: Thường giữ Thường; mọi giá trị khác (Khá = 1, Giỏi = 2 của bản ba mức, số lạ) là Siêu cấp.</summary>
+            public static int Clamp(int level) => level == Normal ? Normal : Super;
         }
 
         /// <summary>Nước hạ được đối thủ (moveValue trả 1e4 trong battle.rs; ở đây lớn hơn mọi lượng HP có thể có).</summary>
         public const double Kill = 1e9;
         /// <summary>Kỹ năng hạ được quái: 0,85 × Kill, thua một nước đổi viên hạ được (cast_skill).</summary>
         public const double SkillKill = 0.85 * Kill;
-        /// <summary>Giữ lượt đáng bao nhiêu thanh kiếm (Strategy::kill extra_turn 10 HP khi một kiếm 10 HP; tính theo kiếm để
-        /// không lệch khi chỉ số lớn).</summary>
+        /// <summary>Giữ lượt đáng bao nhiêu thanh kiếm ở mức Thường (extra_turn 10 HP của battle.rs khi một kiếm 10 HP; tính theo
+        /// kiếm để không lệch khi chỉ số lớn).</summary>
         public const double ExtraTurnSwords = 1;
         /// <summary>Phần nước đáp của quái bị trừ (reply) và phần nước sau lượt thêm được cộng (lookahead).</summary>
         public const double Reply = 1, Lookahead = 1;

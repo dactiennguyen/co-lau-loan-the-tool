@@ -113,7 +113,7 @@ namespace Games.UI.Screens
             });
         }
 
-        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chọn một trong ba mức, như ô tích của dải kỹ năng.
+        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chọn một trong hai mức, như ô tích của dải kỹ năng.
         void LevelRow(RectTransform c, HudState s, float w)
         {
             Hu.Txt(c, "LevelTitle", "Mức tự đánh:", HudFontSpec.Size14, Ink, false, TextAnchor.UpperLeft, 0, LevelSpec.TitleY, w, AutoSpec.TextH);
@@ -134,8 +134,8 @@ namespace Games.UI.Screens
                 Hu.Click(boxes[i], Pick);
                 Hu.Click(label, Pick).transition = Selectable.Transition.None;
             }
-            Hu.Para(c, "LevelHelp", "Thường: chọn nước lợi nhất ngay lượt này. Khá: tính cả nước quái đáp lại, tránh nước để quái hạ mình hay được đi tiếp. " +
-                "Giỏi: đoán quái đi thế nào, tính tiếp khi được thêm lượt, tự cân dùng kỹ năng hay đổi viên. Thường, Khá dùng kỹ năng ngay khi đủ nội lực. Thứ tự ăn quân ở trên chỉ dùng khi hai nước bằng điểm.",
+            Hu.Para(c, "LevelHelp", "Thường: chọn nước lợi nhất ngay lượt này, đủ nội lực là dùng kỹ năng. Siêu cấp: đoán quái đáp lại thế nào, tránh nước để " +
+                "quái hạ mình hay được đi tiếp, tính tiếp khi được thêm lượt, tự cân dùng kỹ năng hay đổi viên. Thứ tự ăn quân ở trên chỉ dùng khi hai nước bằng điểm.",
                 HudFontSpec.Size14, Ink, false, TextAnchor.UpperLeft, 0, LevelSpec.HintY, w, LevelSpec.HintH);
         }
 

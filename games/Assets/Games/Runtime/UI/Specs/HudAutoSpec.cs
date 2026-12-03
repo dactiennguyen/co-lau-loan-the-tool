@@ -49,10 +49,10 @@ namespace Games.UI.Specs
         // docs/app/auto-fight-levels.md#cửa-sổ-tự-động
         public static class Level
         {
-            public const float TitleY = 714, ChoiceY = 734, HintY = 772, HintH = 86;
-            public static readonly float[] ChoiceX = { 0, 140, 250 };
+            public const float TitleY = 714, ChoiceY = 734, HintY = 772, HintH = 70;
+            public static readonly float[] ChoiceX = { 0, 140 };
             public const float LabelW = 90;
-            public const float Shift = 152;
+            public const float Shift = 136;
             /// <summary>Mock hud-auto-level: cuộn để hàng này ở giữa vùng cuộn.</summary>
             public const float ScrollTo = 560;
         }
