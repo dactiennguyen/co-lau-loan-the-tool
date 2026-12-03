@@ -70,8 +70,8 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   thật bằng tay): `RemoteWelfare` gửi WelfareOpen 120 khi cửa sổ mở và khi hiện tab Online / Điểm danh, WelfareCheckIn 121, WelfareClaim
   122; giữ WelfareInfo 120 và WelfareDots 122 mới nhất, `WelfareView` đổ vào `HudState` (thay dữ liệu mẫu), nút theo
   `com.g.g.sql` / `sqy.f()` của game gốc (`WelfareBox`), kết quả từ WelfareResult 121 (điểm danh được: toast) và Notice
-  ([hud-windows.md](../app/hud-windows.md#phúc-lợi-nối-máy-chủ)). **Còn:** mốc tháng (game gốc tự nhận khi điểm danh đủ ngày, server
-  bắt WelfareClaim phần 1 mà client không có nút), hộp "Mốc N ngày" (`com.g.e.sqaa`), chạm thẻ mốc để nhận một mốc, hiệu ứng xoay
+  ([hud-windows.md](../app/hud-windows.md#phúc-lợi-nối-máy-chủ)). Mốc tháng: server tự nhận lúc điểm danh đủ ngày như game gốc (03/12,
+  [welfare.md](../../game-server/docs/rules/welfare.md)). **Còn:** hộp "Mốc N ngày" (`com.g.e.sqaa`), chạm thẻ mốc để nhận một mốc, hiệu ứng xoay
   ô quà khi điểm danh; tab Tri ân, Mua chung, Nạp đầu vẫn dữ liệu giả.
 - **Bước 6, Hòm thư và Chợ trời xong 02/12** (test với server thật hai nhân vật, `NetMailMarketTests`; chưa thử bằng tay trong
   Play mode): `RemoteMail` (gói 80–87), `RemoteMarket` (90–95), `RemoteMailMarket` thay `OfflineMailMarket` của cửa sổ ở chế độ
