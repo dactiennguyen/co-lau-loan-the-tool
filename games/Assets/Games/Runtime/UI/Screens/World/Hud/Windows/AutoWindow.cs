@@ -156,9 +156,7 @@ namespace Games.UI.Screens
                     if (i == chosen)
                         Hu.Nine(row, "Focus", CommonSpec.RowCardSelected, CommonSpec.RowCardSlice, PieceSpec.Step * i + PieceSpec.FocusDx, PieceSpec.FocusY,
                             PieceSpec.FocusSize, PieceSpec.FocusSize);
-                    string key = PieceSpec.Prefix + piece;
-                    Image img = Hu.Img(row, names[piece], key, PieceSpec.Step * i + PieceSpec.ImageDx, 0, PieceSpec.ImageSize, PieceSpec.ImageSize);
-                    if (Hu.Art != null && Hu.Art.Cell(key, PieceSpec.Cells, 0) is Sprite cell) img.sprite = cell;
+                    Image img = PieceIcon.Put(row, names[piece], piece, PieceSpec.Step * i + PieceSpec.ImageDx, 0, PieceSpec.ImageSize);
                     Hu.Click(img, () => { chosen = k; Draw(); });
                     Hu.Txt(row, "N" + i, (i + 1).ToString(), HudFontSpec.Size14, Ink, false, TextAnchor.UpperCenter, PieceSpec.Step * i, PieceSpec.NumberY,
                         PieceSpec.NumberW, PieceSpec.NumberH);

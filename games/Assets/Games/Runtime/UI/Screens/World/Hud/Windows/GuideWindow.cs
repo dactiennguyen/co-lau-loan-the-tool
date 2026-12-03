@@ -188,6 +188,8 @@ namespace Games.UI.Screens
             string kind = reference ?? "", arg = "";
             int colon = kind.IndexOf(':');
             if (colon >= 0) { arg = kind.Substring(colon + 1); kind = kind.Substring(0, colon); }
+            if (kind == GuideIconSpec.Chess && int.TryParse(arg, out int piece) && piece >= 0 && piece < GuideIconSpec.ChessCount)
+                return PieceIcon.Put(parent, name, piece, x, y, size);
             Sprite sprite = Hu.Art != null ? GuideIconSprite(Hu.Art, kind, arg) : null;
             Image img = UiKit.Image(name, parent, sprite != null ? Color.white : new Color(1, 1, 1, 0), sprite);
             img.preserveAspect = true;
@@ -207,7 +209,6 @@ namespace Games.UI.Screens
             if (!int.TryParse(arg, out int n) || n < 0) return null;
             switch (kind)
             {
-                case GuideIconSpec.Chess: return n < GuideIconSpec.ChessCount ? art.Cell(HudAutoSpec.Pieces.Prefix + n, HudAutoSpec.Pieces.Cells, 0) : null;
                 case GuideIconSpec.Skill: return n < GuideIconSpec.SkillCells ? art.Cell(GuideIconSpec.Skills, GuideIconSpec.SkillCells, n) : null;
                 case GuideIconSpec.Element: return n < GuideIconSpec.ElementCount ? art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, n) : null;
                 default: return null;
