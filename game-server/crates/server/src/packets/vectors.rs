@@ -38,7 +38,7 @@ use super::open::{fees_body as open_fees_body, result_body as open_result_body};
 use super::players::client as players_client;
 use super::players::{chat_body, leave_body, look_body, move_body, players_body, update_body};
 use super::quests::client as quests_client;
-use super::quests::{notice_body, npc_say_body, quest_done_body, quests_body};
+use super::quests::{notice_body, npc_say_body, quest_done_body, quest_goals_body, quests_body};
 use super::smith::client as smith_client;
 use super::smith::shop_body;
 use super::smith::{quote_body, result_body as smith_result_body};
@@ -280,6 +280,12 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         ),
         ("s2c", "NpcClose", s2c::NPC_CLOSE, Vec::new()),
         ("s2c", "Quests", s2c::QUESTS, quests_body(&cat, &p)),
+        (
+            "s2c",
+            "QuestGoals",
+            s2c::QUEST_GOALS,
+            quest_goals_body(&cat, &p),
+        ),
         (
             "s2c",
             "QuestDone",

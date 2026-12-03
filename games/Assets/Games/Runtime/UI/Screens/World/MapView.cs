@@ -277,6 +277,7 @@ namespace Games.UI.Screens
             UpdateTarget();
             PlaceDrops();
             PlaceBubbles();
+            PlaceQuestArrow(view);
             float band = view.y > MapViewSpec.SkyBandFrom ? view.y - MapViewSpec.SkyBandTrim : 0;
             _sky.enabled = band > 0;
             _sky.rectTransform.sizeDelta = new Vector2(0, band * HudStageSpec.Scale);

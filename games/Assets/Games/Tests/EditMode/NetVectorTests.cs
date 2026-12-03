@@ -99,7 +99,7 @@ namespace Games.Tests
             "s2c RegisterResult(ok)", "s2c LoginResult(fail)", "s2c EnterResult(none)", "s2c EnterResult(yes)",
             "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)",
             "c2s Move", "c2s UsePortal", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Mobs",
-            "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestDone", "s2c Notice",
+            "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestGoals", "s2c QuestDone", "s2c Notice",
             "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "s2c Bag", "s2c BagSlots",
             "s2c Equipment", "s2c Durability", "s2c Effects", "c2s LearnSkill", "s2c Skills", "c2s OpenPanel",
             "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "s2c PlayerLook", "c2s Chat", "s2c Chat", "s2c Chat(server)",
@@ -266,6 +266,12 @@ namespace Games.Tests
             Assert.AreEqual("Ngày Đầu Ở Làng", quests[0].Name);
             Assert.Greater(quests[0].Steps.Count, 0);
             Same(questBytes, WorldMessages.Quests(quests), "Quests mã hoá lại");
+            byte[] goalBytes = V("s2c QuestGoals", Opcodes.S2C.QuestGoals).Bytes;
+            WorldMessages.ApplyGoals(quests, WorldMessages.QuestGoals(goalBytes));
+            Assert.AreEqual((1L, (byte)1, 1u), (quests[0].Steps[0].Place, quests[0].Steps[0].Kind, quests[0].Steps[0].Target), "Nói chuyện với Trưởng Làng: NPC 1");
+            Assert.AreEqual((-1L, (byte)0), (quests[1].Steps[0].Place, quests[1].Steps[0].Kind), "bước không có NPC: ffffffff");
+            Same(goalBytes, WorldMessages.QuestGoals(quests), "QuestGoals mã hoá lại");
+            Same(questBytes, WorldMessages.Quests(quests), "Quests không đổi sau khi gộp goals");
 
             byte[] done = V("s2c QuestDone", Opcodes.S2C.QuestDone).Bytes;
             (uint id, string name, string[] rewards) = WorldMessages.QuestDone(done);

@@ -10,6 +10,8 @@ namespace Games.Core.World
 
         public float Pending => _pending;
 
+        public FrameTicks Copy() => (FrameTicks)MemberwiseClone();
+
         public float Alpha => _pending / PhysicsSpec.Tick;
 
         public int Advance(float seconds)

@@ -166,7 +166,8 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   −(1 − c)·(260 + lề trái). Remake `HudSlide` (`open`, `closed`, `Progress`).
 - **Bảng nhiệm vụ**: nền `ui/dim_overlay` lề 4 ở (26, 179) 234 × 106, trong nhóm thân `k` nên trượt theo (`sqeb.l` 0x3879e04 thêm vào
   `k`, `sqeb.act` dời `k`); mũi tên (0, 179); chữ "Đang tìm đường..." GOLD khi đang tìm đường (`HudState.PathFinding`,
-  `WorldHud.SetPathFinding`), không thì "Ấn để tìm đường" xám. Bản offline chưa có tìm đường nên cờ chỉ đặt từ mock.
+  `WorldHud.SetPathFinding`), không thì "Ấn để tìm đường" xám. Từ 03/12 cờ do `QuestPathDriver` đặt khi bắt đầu/dừng tìm đường
+  ([quest-pathfind](quest-pathfind.md)); mock vẫn đặt được.
 - <a id="chạm-bảng-nhiệm-vụ"></a>**Chạm bảng nhiệm vụ** (checklist 02 #67, REA tĩnh 03/12, `captures/evidence-static-rea/sr-hud/s/ec_click.py`,
   `ef_click.py`, `ee_a3.py`). Thân `sqee` (jadx: `setBounds(rộng mũi tên, 0, sqeb.g − rộng mũi tên, 106)`) phủ đúng nền (26, 179)
   234 × 106. Tìm đường do `ClickListener` `sqec` trên cả `sqeb` (`clicked` 0x3849db4): bỏ qua khi đích nằm trong nhóm tab `sqeg`

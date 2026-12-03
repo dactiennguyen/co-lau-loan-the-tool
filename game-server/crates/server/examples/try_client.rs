@@ -281,6 +281,18 @@ fn show(f: &Frame) {
                 );
             }
         }
+        s2c::QUEST_GOALS => {
+            for (id, steps) in client::quest_goals(&f.payload).unwrap() {
+                let steps: Vec<String> = steps
+                    .iter()
+                    .map(|g| match g.place {
+                        Some(npc) => format!("NPC {npc} (loại {}, đích {})", g.kind, g.target),
+                        None => format!("loại {}, đích {}", g.kind, g.target),
+                    })
+                    .collect();
+                println!("← Đích nhiệm vụ {id}: {}", steps.join("; "));
+            }
+        }
         s2c::NPC_SAY => {
             let (_, name, text, rows) = client::npc_say(&f.payload).unwrap();
             let rows: Vec<String> = rows.iter().map(|(i, l)| format!("{i} {l}")).collect();

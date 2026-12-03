@@ -22,6 +22,8 @@ namespace Games.UI.Screens
         public Font nameFont;
         [Tooltip("sqh.r = quest (25 × 25)")]
         public Texture2D quest;
+        [Tooltip("sqh.s = pointer_arrow: mũi tên nhiệm vụ com.mh.sqmk, dải dọc 11 khung 56 × 56, vẽ 28 × 28")]
+        public Texture2D questArrow;
         [Tooltip("sqh.p = i-npc-action-normal (36 × 36)")]
         public Texture2D bubble;
         [Tooltip("gate.png: biển cổng (sqfu), 192 × 96, vẽ nửa cỡ")]

@@ -25,6 +25,19 @@ namespace Games.Core.World
 
         public void Clear() => Array.Clear(_down, 0, _down.Length);
 
+        /// <summary>Bit hướng đang giữ (lần <see cref="Stick"/> cuối).</summary>
+        public int Bits => _stick;
+
+        // docs/app/quest-pathfind.md#bộ-tìm-đường-của-remake
+        /// <summary>Bản sao cùng trạng thái phím, gửi phím vào <paramref name="down"/> / <paramref name="up"/> (bản sao nhân vật
+        /// khi tìm đường).</summary>
+        public KeyFeed Copy(Func<int, bool> down, Action<int> up)
+        {
+            var c = new KeyFeed { Down = down, Up = up, _stick = _stick, _jump = _jump };
+            Array.Copy(_down, c._down, _down.Length);
+            return c;
+        }
+
         public bool Jump(bool held)
         {
             if (held == _jump) return false;

@@ -27,7 +27,7 @@ use super::mail::{content_body, list_body, new_body, result_body, unread_body};
 use super::map::map_body;
 use super::market::{id_body, info_body as market_info_body, listed_body, page_body};
 use super::players::{chat_body, leave_body, look_body, move_body, players_body, update_body};
-use super::quests::quests_body;
+use super::quests::{quest_goals_body, quests_body};
 use super::smith::{luong_menu_body, quote_body, result_body as smith_result_body, shop_body};
 use crate::prelude::*;
 use crate::presence::PlayerInfo;
@@ -185,6 +185,11 @@ fn character_info_bag_equipment_skills_quests() {
     );
     check("Skills", &skills_body(&cat, &p), "len:2381 head:0009000003e8001348e1bb8f612043e1baa77520546875e1baad740000000002 fnv:8634ef1d388a6b19");
     check("Quests", &quests_body(&cat, &p), "00020000000100164e67c3a07920c490e1baa77520e1bb9e204cc3a06e67002b4cc3a06d207175656e2076e1bb9b69206de1bb8d69206e67c6b0e1bb9d692074726f6e67206cc3a06e672e00000000010300234ec3b3692063687579e1bb876e2076e1bb9b69205472c6b0e1bb9f6e67204cc3a06e670000000100104368c3a06f205468e1bba32052c3a86e00000001001f42c3a16f2063c3a16f2076e1bb9b69205472c6b0e1bb9f6e67204cc3a06e67000000010000000200104769c3ba70205468e1bba32052c3a86e00345468e1bba32052c3a86e20c491616e672063e1baa76e2062c3ac6e68206dc3a1752063686f206e67c6b0e1bb9d69206cc3a06d2e0100000001040014c490e1baa1742063e1baa57020c491e1bb99203200000001001e4ec3b3692063687579e1bb876e2076e1bb9b69205468e1bba32052c3a86e000000010027c490c6b06120352042c3ac6e68206dc3a175206e68e1bb8f2063686f205468e1bba32052c3a86e00000005001f42c3a16f2063c3a16f2076e1bb9b69205472c6b0e1bb9f6e67204cc3a06e6700000001");
+    check(
+        "QuestGoals",
+        &quest_goals_body(&cat, &p),
+        "000200000001030000000101000000010000000201000000020000000101000000010000000204ffffffff00ffffffff000000020100000002000000020100000002000000010100000001",
+    );
     check(
         "Durability",
         &durability_body(&cat, &p),

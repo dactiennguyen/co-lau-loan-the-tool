@@ -118,6 +118,8 @@ namespace Games.Core.Net
             public const int BattleCast = 25;
             /// <summary>Trả lời NpcChoose không mở menu con, không báo gì (nút OK, nút cũ): rỗng. Tắt hộp chờ.</summary>
             public const int NpcClose = 26;
+            /// <summary>Chỗ/loại đích/đích các bước nhiệm vụ, server gửi ngay sau Quests (client cũ bỏ qua).</summary>
+            public const int QuestGoals = 27;
             public const int Effects = 40;
             public const int Durability = 41;
             public const int BagSlots = 42;

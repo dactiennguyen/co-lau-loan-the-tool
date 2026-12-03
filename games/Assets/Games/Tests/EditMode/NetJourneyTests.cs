@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Reflection;
 using System.Threading;
 using Games.Core.Ai;
 using Games.Core.Auth;
@@ -581,21 +580,7 @@ namespace Games.Tests
             public Input(int d, int v, bool j) { Dir = d; Vertical = v; Jump = j; }
         }
 
-        static readonly MethodInfo Mwc = typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic);
-        static readonly FieldInfo[] Fields = typeof(PlatformBody).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-
-        static PlatformBody Clone(PlatformBody b)
-        {
-            var c = (PlatformBody)Mwc.Invoke(b, null);
-            foreach (FieldInfo f in Fields)
-            {
-                object v = f.GetValue(b);
-                if (v is Array a) f.SetValue(c, a.Clone());
-                else if (v is FrameTicks) f.SetValue(c, Mwc.Invoke(v, null));
-                else if (v is Delegate) f.SetValue(c, null);
-            }
-            return c;
-        }
+        static PlatformBody Clone(PlatformBody b) => b.Clone();
 
         // Các thao tác thử từ một chỗ nghỉ: chạy ngắn/dài, nhảy chéo, nhảy thẳng, giữ lên (thang), giữ xuống (thang, xuống bục).
         static IEnumerable<List<Input>> Macros(PlatformBody b)
@@ -660,47 +645,6 @@ namespace Games.Tests
             }
             LastPlan = $"hết nút sau {expanded}, {seen.Count} chỗ, start {start.State} ({start.X},{start.Y}); xa nhất: {string.Join(" ", seen.Keys.OrderBy(k => Math.Abs(k.Item1 * 10 - tx)).Take(5))}";
             return null;
-        }
-    }
-
-    /// <summary>Hàng đợi ưu tiên nhỏ nhất trước; Unity (.NET Standard 2.1) không có PriorityQueue.</summary>
-    sealed class MinHeap<T>
-    {
-        readonly List<(T item, int key)> _a = new List<(T, int)>();
-
-        public void Enqueue(T item, int key)
-        {
-            _a.Add((item, key));
-            for (int i = _a.Count - 1; i > 0;)
-            {
-                int p = (i - 1) / 2;
-                if (_a[p].key <= _a[i].key) break;
-                (_a[p], _a[i]) = (_a[i], _a[p]);
-                i = p;
-            }
-        }
-
-        public bool TryDequeue(out T item, out int key)
-        {
-            if (_a.Count == 0)
-            {
-                item = default;
-                key = 0;
-                return false;
-            }
-            (item, key) = _a[0];
-            _a[0] = _a[_a.Count - 1];
-            _a.RemoveAt(_a.Count - 1);
-            for (int i = 0; ;)
-            {
-                int l = 2 * i + 1, r = l + 1, m = i;
-                if (l < _a.Count && _a[l].key < _a[m].key) m = l;
-                if (r < _a.Count && _a[r].key < _a[m].key) m = r;
-                if (m == i) break;
-                (_a[m], _a[i]) = (_a[i], _a[m]);
-                i = m;
-            }
-            return true;
         }
     }
 }

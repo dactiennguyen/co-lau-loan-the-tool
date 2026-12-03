@@ -434,7 +434,8 @@ phiên này (scratchpad `fix02/`, không đưa lên git): `a5.py`, `sqle.py`, `s
    x = max(min((W − 248)/2, W − 548), 256), y 4; phần HP thấp 11, không EXP, chân dung không lật. Dòng 18+ chuyển xuống dưới hai
    khung (game vẽ 18+ trước `sqir.U.a(g)`).
 9. **#65** `HudQuest.Show`: "Đang tìm đường..." GOLD khi `HudState.PathFinding` (`WorldHud.SetPathFinding`), không thì "Ấn để tìm
-   đường" xám. Remake chưa có tìm đường nên chưa ai đặt cờ trong lúc chơi.
+   đường" xám. Remake chưa có tìm đường nên chưa ai đặt cờ trong lúc chơi. 03/12: `QuestPathDriver` đặt cờ khi bắt đầu/dừng tìm
+   đường ([quest-pathfind](../quest-pathfind.md)).
 10. **#49** `HudCluster.Show` + `HudLogic.Ellipsize`: tên map cắt "..." ở 142, hộp (W − 146, 24) 142 × 22 căn giữa. Tên trong khung nhân
     vật dùng cùng hàm.
 11. **#77** `HudControls.Cell`: hai ô chạm (105, 350), (227, 350) 66 × 66 dưới các nút; giữ = lên + trái / lên + phải (`sqaq` nhấn −1

@@ -408,7 +408,7 @@ Không sửa: 72 (hệ số 0,75 giữ theo yêu cầu), 87 (chưa có đồ rơ
 
 Test cũ đổi theo binary: `AttackTests` (tự chọn ±80; lần chém không bấm lên), `MapEntityTests` (màu g 1/g 2), `MapPlayersTests` (mốc 1100 → 1118), `MapReviewFixTests` (hộp quái `HitShift`).
 
-Còn mở thêm: số Frida 54/102 của tự chọn chưa khớp khung ±80 (chưa đọc ai gọi `sqlp.o()`); cờ lặp bảng thang `sqcq` của người khác; nguồn mã chỗ của bước nhiệm vụ cho dấu hỏi.
+Còn mở thêm: số Frida 54/102 của tự chọn chưa khớp khung ±80 (chưa đọc ai gọi `sqlp.o()`); cờ lặp bảng thang `sqcq` của người khác; nguồn mã chỗ của bước nhiệm vụ cho dấu hỏi (03/12: đã có, `sqpo.e` = `npcId` của s2c/39 qua `sqpo.a(III)` 0x18fbea4; Online gửi `u32 chỗ` mỗi bước trong gói QuestGoals (S2C 27), [quest-pathfind](../quest-pathfind.md#dấu-hỏi-online)).
 
 Ảnh mock (scratchpad `fix01/render-1400x700`, `fix01/render-2307x1080`): `world:M1+cx=200+cy=480+x=500+y=640+players=3+quest=102+questticks=20+ladcol=15+ladrow=12+ladticks=1` (dấu hỏi, người khác leo thang, `iconfocus` trên Gà Điên), `world:M1+cx=5600+cy=380+x=4100+y=600` (Chỉ Huy Sơn Tặc vàng, Thủ Lĩnh Sơn Tặc đỏ), `world:M15+cx=60+cy=110+x=300+y=400` (vòng xoáy 9206).
 

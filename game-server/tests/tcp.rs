@@ -279,9 +279,11 @@ async fn enter_with_character(
     r: &mut OwnedReadHalf,
     w: &mut OwnedWriteHalf,
 ) -> (client::Info, Vec<client::BagRow>, Vec<client::QuestRow>) {
-    let (info, bag, quests, _) = enter_seeing(r, w).await;
+    let (info, bag, quests, _, _) = enter_seeing(r, w).await;
     (info, bag, quests)
 }
+
+type QuestGoals = Vec<(u32, Vec<client::StepGoal>)>;
 
 async fn enter_seeing(
     r: &mut OwnedReadHalf,
@@ -291,6 +293,7 @@ async fn enter_seeing(
     Vec<client::BagRow>,
     Vec<client::QuestRow>,
     Vec<PlayerInfo>,
+    QuestGoals,
 ) {
     let f = call(r, w, c2s::ENTER_GAME, &[]).await;
     assert_eq!(f.opcode, s2c::ENTER_RESULT);
@@ -330,13 +333,27 @@ async fn enter_seeing(
     let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::QUESTS);
     let quests = client::quests(&f.payload).unwrap();
+    // QuestGoals ngay sau Quests, cùng thứ tự nhiệm vụ và cùng số bước (Quests giữ bố cục cũ cho client cũ).
+    let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::QUEST_GOALS);
+    let goals = client::quest_goals(&f.payload).unwrap();
+    assert_eq!(
+        goals
+            .iter()
+            .map(|(id, s)| (*id, s.len()))
+            .collect::<Vec<_>>(),
+        quests
+            .iter()
+            .map(|q| (q.id, q.steps.len()))
+            .collect::<Vec<_>>()
+    );
     let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::EFFECTS);
     client::effects(&f.payload).unwrap();
     let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::DURABILITY);
     client::durability(&f.payload).unwrap();
-    (info, rows, quests, players)
+    (info, rows, quests, players, goals)
 }
 
 async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
@@ -404,12 +421,21 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         Some(Err("Tài khoản đã có nhân vật".into()))
     );
 
-    let (info, bag, quests) = enter_with_character(&mut r, &mut w).await;
+    let (info, bag, quests, _, goals) = enter_seeing(&mut r, &mut w).await;
     assert_eq!(
         quests.iter().map(|q| (q.id, q.step)).collect::<Vec<_>>(),
         [(1, 0)]
     );
     assert_eq!(quests[0].steps[0], ("Nói chuyện với Trưởng Làng".into(), 1));
+    // Bước nói chuyện mang mã NPC (Trưởng Làng = 1) để client vẽ dấu hỏi và tìm đường.
+    assert_eq!(
+        goals[0].1[0],
+        client::StepGoal {
+            place: Some(1),
+            kind: 1,
+            target: 1
+        }
+    );
     let c = &info.character;
     assert_eq!((c.name.as_str(), c.element, c.level), (name, 4, 1));
     assert_eq!(
@@ -599,7 +625,7 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
     );
     walk(r, w, 300, 400).await;
     let got = exchange(r, w, c2s::TALK_NPC, &client::talk(1)).await;
-    assert_eq!(opcodes(&got), [s2c::NPC_SAY, s2c::QUESTS]);
+    assert_eq!(opcodes(&got), [s2c::NPC_SAY, s2c::QUESTS, s2c::QUEST_GOALS]);
     let (npc, npc_name, text, rows) = client::npc_say(find(&got, s2c::NPC_SAY)).unwrap();
     assert_eq!((npc, npc_name.as_str()), (1, "Trưởng Làng"));
     assert!(text.contains("Thợ Rèn"));
@@ -622,6 +648,7 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
             s2c::CHARACTER_INFO,
             s2c::BAG_SLOTS,
             s2c::QUESTS,
+            s2c::QUEST_GOALS,
             s2c::DURABILITY
         ]
     );
@@ -739,7 +766,8 @@ async fn whole_chain_through_the_portal() {
             s2c::MOBS,
             s2c::PLAYERS,
             s2c::CHARACTER_INFO,
-            s2c::QUESTS
+            s2c::QUESTS,
+            s2c::QUEST_GOALS
         ]
     );
     assert_eq!(client::players(find(&got, s2c::PLAYERS)), Some(vec![]));
@@ -1475,7 +1503,7 @@ async fn new_player(
         &client::create(name, [1, 2, 2, 4, 5, 2]),
     )
     .await;
-    let (info, _, _, players) = enter_seeing(&mut r, &mut w).await;
+    let (info, _, _, players, _) = enter_seeing(&mut r, &mut w).await;
     (r, w, info, players)
 }
 
@@ -1487,7 +1515,7 @@ async fn login_and_enter(
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     let f = call(&mut r, &mut w, c2s::LOGIN, &client::login(user, "secret1")).await;
     assert!(matches!(client::result(&f.payload), Some(Ok(_))));
-    let (info, _, _, players) = enter_seeing(&mut r, &mut w).await;
+    let (info, _, _, players, _) = enter_seeing(&mut r, &mut w).await;
     (r, w, info, players)
 }
 

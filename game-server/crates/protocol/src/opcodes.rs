@@ -123,6 +123,10 @@ pub mod s2c {
     /// Trả lời NpcChoose không mở menu con và không báo gì (nút OK, nút không còn trong menu đang mở): rỗng. Client tắt
     /// hộp "Vui lòng chờ..." (`docs/rules/npc-menu.md#client`).
     pub const NPC_CLOSE: u16 = 26;
+    /// Đích của các bước nhiệm vụ, gửi ngay sau mỗi Quests (dấu hỏi trên NPC, tìm đường): `u16 n`, mỗi nhiệm vụ
+    /// `u32 mã, u8 số bước`, mỗi bước `u32 chỗ (ffffffff = không có), u8 loại đích, u32 đích`. Client cũ không đăng ký
+    /// nên bỏ qua; Quests giữ nguyên bố cục.
+    pub const QUEST_GOALS: u16 = 27;
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;
     pub const BAG_SLOTS: u16 = 42;

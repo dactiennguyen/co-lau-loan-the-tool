@@ -54,7 +54,17 @@ namespace Games.Core.Net
             r.On(Opcodes.S2C.NpcClose, f => NpcClosed?.Invoke());
             r.On(Opcodes.S2C.Quests, f =>
             {
-                Quests = WorldMessages.Quests(f.Payload);
+                List<QuestInfo> quests = WorldMessages.Quests(f.Payload);
+                WorldMessages.ApplyGoals(quests, _goals);
+                Quests = quests;
+                QuestsChanged?.Invoke(Quests);
+            });
+            // Gói riêng sau Quests (dấu hỏi trên NPC, tìm đường): tới trước thì giữ lại cho Quests kế, tới sau thì gộp vào bản
+            // đang có rồi báo lại.
+            r.On(Opcodes.S2C.QuestGoals, f =>
+            {
+                _goals = WorldMessages.QuestGoals(f.Payload);
+                WorldMessages.ApplyGoals(Quests, _goals);
                 QuestsChanged?.Invoke(Quests);
             });
             r.On(Opcodes.S2C.QuestDone, f =>
@@ -76,6 +86,7 @@ namespace Games.Core.Net
 
         public IReadOnlyList<MobInfo> Mobs { get; private set; } = Array.Empty<MobInfo>();
         public IReadOnlyList<QuestInfo> Quests { get; private set; } = Array.Empty<QuestInfo>();
+        Dictionary<uint, QuestStepInfo[]> _goals;
 
         public event Action<byte[]> MapEntered;
 
@@ -125,6 +136,7 @@ namespace Games.Core.Net
             MapPayload = null;
             Mobs = Array.Empty<MobInfo>();
             Quests = Array.Empty<QuestInfo>();
+            _goals = null;
             _backlog.Clear();
             _hasLast = false;
         }

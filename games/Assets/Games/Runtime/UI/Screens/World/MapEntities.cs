@@ -92,6 +92,7 @@ namespace Games.UI.Screens
         }
 
         public RectTransform Root => _root;
+        public MapEntityArt Art => _art;
         public readonly RectTransform DropRoot;
         public IReadOnlyList<NpcView> Npcs => _npcs;
         public IReadOnlyList<VortexView> Vortices => _vortices;
@@ -361,6 +362,8 @@ namespace Games.UI.Screens
             public readonly MapPlace Place;
             public readonly MapEntityArt.Npc Look;
             public readonly int Left, Top, CenterX;
+            /// <summary>C × D của <c>sqkv</c>: hộp khung ÷ 2 (mũi tên nhiệm vụ đọc <c>m()</c>, <c>n()</c>).</summary>
+            public readonly int Width, Height;
             public readonly Button Button;
 
             public NpcView(MapEntityLayer layer, MapPlace p)
@@ -373,6 +376,8 @@ namespace Games.UI.Screens
                 int boxW = _idle?.Width ?? MapEntityViewSpec.Npc.BoxWidth, boxH = _idle?.Height ?? MapEntityViewSpec.Npc.BoxHeight;
                 (Left, Top) = NpcPlacement.Sprite(p.x, p.y, boxW, boxH);
                 CenterX = NpcPlacement.CenterX(Left, boxW);
+                Width = boxW / MapEntitySpec.Npc.SheetDivisor;
+                Height = boxH / MapEntitySpec.Npc.SheetDivisor;
 
                 RectTransform node = UiKit.Node("Npc " + p.id, layer._root);
                 node.anchorMin = node.anchorMax = node.pivot = new Vector2(0, 1);

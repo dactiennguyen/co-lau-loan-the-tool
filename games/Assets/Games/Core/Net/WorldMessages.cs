@@ -19,11 +19,20 @@ namespace Games.Core.Net
         public int State;
     }
 
-    /// <summary>Một bước của nhiệm vụ: nội dung và số cần.</summary>
+    /// <summary>Một bước của nhiệm vụ: nội dung, số cần (gói Quests); chỗ (mã NPC của bước, −1 khi không có), loại đích và
+    /// đích tìm đường (gói QuestGoals, gộp bằng <see cref="WorldMessages.ApplyGoals"/>).</summary>
     public sealed class QuestStepInfo
     {
+        /// <summary>Gói ghi <c>ffffffff</c> cho bước không có NPC, như <c>npcId = -1</c> của s2c/39 game gốc.</summary>
+        public const uint NoPlace = uint.MaxValue;
+
         public string Text = "";
         public uint Need;
+        // docs/app/quest-pathfind.md#dấu-hỏi-online
+        public long Place = -1;
+        // docs/app/quest-pathfind.md#loại-đích
+        public byte Kind;
+        public uint Target = NoPlace;
     }
 
     /// <summary>Nhiệm vụ đang làm (gói Quests, S2C 10). <see cref="Step"/> bằng số bước là chờ nhận thưởng.</summary>
@@ -128,7 +137,8 @@ namespace Games.Core.Net
         }
 
         /// <summary>Quests (S2C 10): <c>u16 n</c>; mỗi nhiệm vụ <c>u32 mã, str tên, str mô tả, u8 bước, u32 tiến độ, u8 số
-        /// bước</c>; mỗi bước <c>str nội dung, u32 cần</c>.</summary>
+        /// bước</c>; mỗi bước <c>str nội dung, u32 cần</c>. Chỗ, loại đích, đích của bước tới riêng bằng
+        /// <see cref="QuestGoals(byte[])"/> (bố cục Quests giữ nguyên cho client cũ).</summary>
         public static List<QuestInfo> Quests(byte[] payload)
         {
             var r = new PacketReader(payload);
@@ -154,6 +164,64 @@ namespace Games.Core.Net
                 foreach (QuestStepInfo s in q.Steps) w.Str(s.Text).U32(s.Need);
             }
             return w.ToArray();
+        }
+
+        /// <summary>
+        /// QuestGoals (S2C 27, server gửi ngay sau mỗi Quests): <c>u16 n</c>; mỗi nhiệm vụ <c>u32 mã, u8 số bước</c>; mỗi bước
+        /// <c>u32 chỗ</c> (mã NPC, <c>ffffffff</c> khi không có), <c>u8 loại đích, u32 đích</c>. Trả về các bước dạng
+        /// <see cref="QuestStepInfo"/> chỉ có Place/Kind/Target (docs/app/quest-pathfind.md#dấu-hỏi-online).
+        /// </summary>
+        public static Dictionary<uint, QuestStepInfo[]> QuestGoals(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int n = r.U16();
+            var map = new Dictionary<uint, QuestStepInfo[]>(n);
+            for (int i = 0; i < n; i++)
+            {
+                uint id = r.U32();
+                var steps = new QuestStepInfo[r.U8()];
+                for (int j = 0; j < steps.Length; j++)
+                {
+                    uint place = r.U32();
+                    steps[j] = new QuestStepInfo { Place = place == QuestStepInfo.NoPlace ? -1 : place, Kind = (byte)r.U8(), Target = r.U32() };
+                }
+                map[id] = steps;
+            }
+            r.End();
+            return map;
+        }
+
+        /// <summary>Mã hoá QuestGoals từ chỗ/loại/đích các bước của từng nhiệm vụ (test, server giả).</summary>
+        public static byte[] QuestGoals(IReadOnlyList<QuestInfo> quests)
+        {
+            var w = new PacketWriter().U16(quests.Count);
+            foreach (QuestInfo q in quests)
+            {
+                w.U32(q.Id).U8(q.Steps.Count);
+                foreach (QuestStepInfo s in q.Steps) w.U32(s.Place < 0 ? QuestStepInfo.NoPlace : (uint)s.Place).U8(s.Kind).U32(s.Target);
+            }
+            return w.ToArray();
+        }
+
+        /// <summary>
+        /// Gộp QuestGoals vào các bước theo mã nhiệm vụ và chỉ số bước. Đích của một nhiệm vụ chỉ phụ thuộc bản định nghĩa nên
+        /// gói goals tới trước hay sau Quests đều gộp được; nhiệm vụ hay bước không có trong goals thì Place = −1, Kind = 0.
+        /// </summary>
+        public static void ApplyGoals(IReadOnlyList<QuestInfo> quests, IReadOnlyDictionary<uint, QuestStepInfo[]> goals)
+        {
+            foreach (QuestInfo q in quests)
+            {
+                QuestStepInfo[] g = null;
+                goals?.TryGetValue(q.Id, out g);
+                for (int j = 0; j < q.Steps.Count; j++)
+                {
+                    QuestStepInfo s = q.Steps[j];
+                    bool has = g != null && j < g.Length;
+                    s.Place = has ? g[j].Place : -1;
+                    s.Kind = has ? g[j].Kind : (byte)0;
+                    s.Target = has ? g[j].Target : QuestStepInfo.NoPlace;
+                }
+            }
         }
 
         /// <summary>QuestDone (S2C 12): <c>u32 mã, str tên, u8 n, n × str phần thưởng</c>.</summary>

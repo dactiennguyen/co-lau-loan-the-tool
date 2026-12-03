@@ -188,6 +188,9 @@ namespace Games.UI.Screens
 
         public void SetQuickRowOpen(bool open, bool instant = false) => _cluster.SetOpen(open, instant);
 
+        /// <summary>Nhóm HUD chơi (<c>sqlf.p</c>) đang hiện; mũi tên nhiệm vụ chỉ vẽ khi nhóm này hiện.</summary>
+        public bool PlayVisible => _quest.Root.activeSelf;
+
         public void SetPlayVisible(bool visible)
         {
             _quest.Root.SetActive(visible);
@@ -200,6 +203,21 @@ namespace Games.UI.Screens
         {
             State.PathFinding = finding;
             _quest.Show(State);
+        }
+
+        static readonly System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult> Hits =
+            new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+
+        // docs/app/quest-pathfind.md#huỷ-khi-người-chơi-chạm
+        /// <summary>Vật trên cùng dưới điểm chạm thuộc bảng nhiệm vụ (<c>stage.hit</c> rồi <c>isDescendantOf(sqlf.o)</c> trong
+        /// <c>com.mh.b.sqd.touchDown</c> 0x1a66930).</summary>
+        public bool PointerOnQuestPanel(Vector2 screen)
+        {
+            UnityEngine.EventSystems.EventSystem es = UnityEngine.EventSystems.EventSystem.current;
+            if (es == null) return false;
+            Hits.Clear();
+            es.RaycastAll(new UnityEngine.EventSystems.PointerEventData(es) { position = screen }, Hits);
+            return Hits.Count > 0 && Hits[0].gameObject != null && Hits[0].gameObject.transform.IsChildOf(_quest.Root.transform);
         }
 
         RectTransform _targetCard;

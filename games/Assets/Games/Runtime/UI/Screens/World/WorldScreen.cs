@@ -40,6 +40,7 @@ namespace Games.UI.Screens
             _hud = new WorldHud(hudRoot, App);
             _hud.SwitchTarget += () => _view?.SwitchTarget();
             _hud.MapTap += p => _view?.Tap(p);
+            _hud.QuestPathFind += OnQuestPathFind;
             _hud.ChatSent += text => _view?.Say(MapView.HeroSpeaker, text);
             _hud.AppearanceChanged += () =>
             {
@@ -103,6 +104,7 @@ namespace Games.UI.Screens
             RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, _viewport));
             _view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load(), _remote?.Mobs);
             if (_view.Body != null) _view.Body.KeyTableCleared = _keys.Clear;
+            PathDriver.Path.Replan();
             _view.FightStarted += OnFight;
             HookMapEvents();
             HookShop();
@@ -181,7 +183,11 @@ namespace Games.UI.Screens
         // docs/app/events/06-map-mobs.md#phím-ảo
         void LatchInput()
         {
+            // docs/app/quest-pathfind.md#mũi-tên-nhiệm-vụ: mũi tên chỉ vẽ khi HUD chơi (sqlf.p) hiện.
+            if (_view != null) _view.QuestArrowHud = _hud == null || _hud.PlayVisible;
             if (_view == null || _free) return;
+            // docs/app/quest-pathfind.md#huỷ-khi-người-chơi-chạm
+            if (PathDriver.Frame()) return;
             bool busy = _hud.WindowOpen || (_view.Entities?.Dialog?.Open ?? false) || _transition != null;
             Vector2 move = busy ? Vector2.zero : GameInput.Move;
             _stickSector = StickSectors.Sector(move.x, move.y, _stickSector, WorldScreenSpec.StickDead);
@@ -204,6 +210,7 @@ namespace Games.UI.Screens
         void StepHero()
         {
             if (_view == null || _free) return;
+            PathDriver.Tick();
             _view.StepHero();
             if (_remote != null && _view.Body != null)
                 _remote.ReportMove(_view.Feet.x, _view.Feet.y, (int)_view.Body.State, _view.Body.FacingRight, (long)(GameClock.UnscaledTimeAsDouble * 1000));
@@ -217,6 +224,7 @@ namespace Games.UI.Screens
             {
                 _remote.MapEntered -= OnServerMap;
                 _remote.PositionCorrected -= OnPositionCorrected;
+                _remote.PositionCorrected -= OnPathMoved;
                 _remote.MobsChanged -= OnMobs;
                 _remote.NpcSaid -= OnNpcSay;
                 _remote.NpcClosed -= NpcDialog.Replied;
@@ -228,6 +236,7 @@ namespace Games.UI.Screens
             if (_remote == null) return;
             _remote.MapEntered += OnServerMap;
             _remote.PositionCorrected += OnPositionCorrected;
+            _remote.PositionCorrected += OnPathMoved;
             _remote.MobsChanged += OnMobs;
             _remote.NpcSaid += OnNpcSay;
             _remote.NpcClosed += NpcDialog.Replied;
@@ -341,9 +350,10 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Nhiệm vụ đầu trong gói Quests là nhiệm vụ chính của bảng nhiệm vụ trên HUD.</summary>
-        void ApplyQuests(IReadOnlyList<QuestInfo> quests)
+        void ApplyQuests(IReadOnlyList<QuestInfo> quests) => ApplyQuests(_hud.State, quests);
+
+        internal static void ApplyQuests(HudState s, IReadOnlyList<QuestInfo> quests)
         {
-            HudState s = _hud.State;
             QuestInfo q = quests.Count > 0 ? quests[0] : null;
             s.QuestSteps = new List<HudState.QuestStep>();
             if (q == null)
@@ -352,7 +362,12 @@ namespace Games.UI.Screens
                 s.QuestName = s.QuestDescription = s.QuestTitle = s.QuestGoal = "";
                 return;
             }
-            foreach (QuestStepInfo st in q.Steps) s.QuestSteps.Add(new HudState.QuestStep { Text = st.Text, Required = (int)Math.Max(1, st.Need) });
+            foreach (QuestStepInfo st in q.Steps)
+                s.QuestSteps.Add(new HudState.QuestStep
+                {
+                    Text = st.Text, Required = (int)Math.Max(1, st.Need), Place = st.Place, Kind = st.Kind,
+                    Target = st.Target == QuestStepInfo.NoPlace ? -1 : st.Target,
+                });
             s.QuestId = (int)q.Id;
             s.QuestStepIndex = q.Step;
             s.QuestProgress = (int)q.Progress;
