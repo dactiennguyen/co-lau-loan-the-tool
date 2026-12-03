@@ -160,6 +160,7 @@ namespace Games.UI.Screens
             AttachLucky(null);
             AttachBattle(null);
             DropCraftWait();
+            _gateWait?.Drop();
             ResultDialogView.CloseShown();
             DropTransition();
             GameTicker t = GameTicker.Main;
@@ -205,6 +206,7 @@ namespace Games.UI.Screens
         {
             if (_view == null || _free) return;
             _view.StepHero();
+            TrackGate();
             if (_remote != null && _view.Body != null)
                 _remote.ReportMove(_view.Feet.x, _view.Feet.y, (int)_view.Body.State, _view.Body.FacingRight, (long)(GameClock.UnscaledTimeAsDouble * 1000));
         }
@@ -238,8 +240,8 @@ namespace Games.UI.Screens
 
         /// <summary>
         /// Chế độ Online: gửi UsePortal cho cổng gần nhân vật nhất (server kiểm khoảng cách và cấp; được thì gửi Map mới,
-        /// không thì Notice). Trả tên cổng, null khi không gửi được. Chưa có nút trong game (checklist 07 mục 17b: nút "Vào"
-        /// theo binary); tạm gọi từ menu Editor Games › Mạng.
+        /// không thì Notice). Trả tên cổng, null khi không gửi được. Lối tắt của menu Editor Games › Mạng; đi tới cổng trong game
+        /// thì gửi qua <see cref="EnterServerGate"/> (hộp chờ như game gốc).
         /// </summary>
         public string UseNearestPortal()
         {
@@ -291,6 +293,7 @@ namespace Games.UI.Screens
 
         void ShowServerMap(byte[] payload, bool open)
         {
+            _gateWait?.Arrived();
             _shownMap = payload;
             _view = null;
             MapData map = MapPacket.Read(payload);
@@ -321,7 +324,11 @@ namespace Games.UI.Screens
         }
 
         // Notice tắt hộp chờ của nút NPC như s2c/1256 của game gốc; lời vẫn hiện qua Announced.
-        static void OnNotice(string text) => NpcDialog.Replied();
+        void OnNotice(string text)
+        {
+            _gateWait?.Noticed();
+            NpcDialog.Replied();
+        }
 
         void OnQuests(IReadOnlyList<QuestInfo> quests)
         {
@@ -333,6 +340,7 @@ namespace Games.UI.Screens
 
         void DropView(string waiting)
         {
+            _gateWait?.Drop();
             foreach (Transform child in _viewport) UnityEngine.Object.Destroy(child.gameObject);
             _view = null;
             _shownMap = null;

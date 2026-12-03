@@ -762,6 +762,29 @@ Câu hỏi 03/12: "game gốc có cho nhân vật lên cao rồi rơi xuống l�
   `sqcf.a` 0xf293ec trong `sqir.e_`. Hộp bản ghi vẫn là hộp hiện tại của remake (`PortalPlacement.Record`); đơn vị hộp (A2) và cỡ biển
   (`ảnh / 2`) chưa đo trên điện thoại. Nhánh vào cổng vẫn đi
   `IMapEventSource.EnterGate` (bản offline `Games.Dev.MockMapEvents` trả bản đồ offline ở (200, 5)) → `WorldScreen.Enter`.
+  Chế độ Online đi đường dưới đây ([Chờ qua cổng](#chờ-qua-cổng)).
+
+### Chờ qua cổng
+
+REA tĩnh 03/12 (giả lập + trace, bằng chứng `captures/evidence-gate-wait/`: `emu/gate_q2.*`, `emu/gate_z.*`, `emu/jk_act.*`, `jni/`).
+
+| Lúc | Game gốc | Địa chỉ |
+|---|---|---|
+| Bấm vào cổng | chỉ khi `sqir.q` = 0 (giả lập: `q` = 1 thì không gửi, `aa` không chặn). Theo thứ tự: `sqir.b = null`; `sqir.a(false)` → `sqlp.d(false)` = `sqfk.d(Z)` ghi `F` = 0; gửi gói cổng; trả lệnh nút HUD (`sqag.a(sqd)`, `sqag.a(null, null)`); `sqir.M()`: `aa` = 1 và mở hộp chờ `sqjk(sqjp)` với `sqjp.a(10)` (10 s) và Runnable `sqiz`; cuối cùng `q` = 1 | `sqir.a(I)Z` 0xf70714 (`q` 0xf72fe4, gửi 0xf76d98, `q` = 1 0xf789e4); `sqir.M` 0xf7ce2c (`aa` 0xf7d050, 10 ở 0xf7d5b4) |
+| Cờ `F` của nhân vật | **không làm hình đứng yên.** `sqlp` kế thừa `sqfk`, không kế thừa `sqfa`, và không ghi đè `d(Z)`. Trong trace mọi hàm native của `sqir`, `sqlp`, `sqlf`, `sqcf`, `sqci`, chỉ `sqlp.d()` đọc `F` của chính nó (qua `sqfk.y()`, đặt `s` = 50), và `sqlp.d()` chỉ được gọi trong `sqir.J` lúc dựng cảnh. `sqfa.a_` 0xc31af4 và `sqci.a_` 0x951314 đọc `F` của chính hình (`sqfa`/`sqci`), không phải của `sqlp`. Ghi chép trước (checklist 07 #16) nói hình đứng yên là **sai** | `sqfk.d` 0xc5fe24, `sqfk.y` 0xc5fafc, `sqlp.d` 0x124a6ec; `jni/F_readers.txt` |
+| Trong lúc chờ | cảnh cũ vẫn chạy và vẽ; vật lý `sqir.e_` không đọc `aa`, đường phím không đọc `aa`. `aa` chỉ được đọc ở `sqir.e()` (trả `aa`), `sqir.g()` (lệnh "Vào" `d(0, 101)` chỉ khi `aa` = 0), `sqir.A()`. Hộp là Dialog modal (chặn chạm vào HUD bên dưới) | `sqir.e` 0xf08354, `sqir.g` 0xf089a8, `sqir.A` 0xf7dc7c |
+| Rời hộp cổng | `sqir.e_` bỏ `N` rồi ghi `q` = 0 | 0xf46998, `wzr` 0xf46a38, ghi 0xf46be0 |
+| Có bản đồ (`s2c/11`) | `sqlf.a(sqjh, [[B)` đổi cảnh (`sqiq.d(1)`, cảnh mới một lần, không mờ) rồi `C.w()` → đăng `com.f.sqm` → `sqm.run` → `com.f.sqa.x()` → `sqjk.a()` (ẩn hộp chờ). Cảnh mới là `sqir` mới (`aa` = `q` = 0) | `sqlf.a` 0x114e308 (`w` 0x114efb0); `sqm.run` 0x2495e1c; `sqa.x` 0x24c5e98 (0x24c6084) |
+| Bị từ chối (`s2c/1256`) | server gốc từ chối cổng bằng `s2c/1256` (bảng trên). `com.f.sqv.run`: `sqlf.q()` → `C().A()`: `aa` thì `z()`; rồi `com.f.sqa.a(sqa, chữ)` → `i(String)`: `sqjk.a()` (ẩn hộp) và toast | `sqv.run` 0x249d144 (`q` 0x249d60c); `sqlf.q` 0x11327bc (`A` 0x1132b74); `sqa.i` 0x251c760 (captures/evidence-npcmenu-0212) |
+| Hết 10 s | `sqjk.act` cộng delta vào `h` (giây) và gọi `g()` khi `h ≥ i` (giả lập: dt 0,25 → khung 40, h = 10,0; dt 0,04 → khung 251): ẩn hộp rồi chạy `sqiz.run` → `sqir.z()` | `sqjk.act` 0x2db0874, `sqjk.g` 0x2db2d34, `sqiz.run` 0xec9c10 |
+| `sqir.z()` | `aa` = 0; `com.mh.b.sqa.i()` (bộ Tự động: `i && s` thì `j()`); `q` = (`N` ≠ null), còn đứng ở cổng thì phải bước ra rồi vào lại; `sqcf.b()` (xoá cờ phím); `sqlp.f(0)` (đứng); `sqir.a(true)` (`F` = 1); `N` còn và `!s` thì trả lệnh nút HUD của cổng (`sqag.a(y)`, `sqag.a(this, y)`) | `sqir.z` 0xf7abd0 (`aa` 0xf7adf8, `q` 0xf7b34c, `b()` 0xf7b82c, `f(0)` 0xf7bb2c, `a(Z)` 0xf7bcac) |
+
+Remake (Online): `WorldScreen.EnterServerGate` → `GateWait.Enter`: `RemoteWorld.FlushMove` rồi `UsePortal` (gói riêng của remake), hộp
+`UiTimedWait` (`sqjk(sqjp)`, `TimedWaitSpec.Seconds` = 10), `Sent` = `q`, `Waiting` = `aa`. `WorldScreen.TrackGate` (mỗi tick sau vật
+lý): `GateNear` = null thì `Left()` (`q` = 0). `ShowServerMap` → `Arrived()` (tắt hộp, không `z()`); Notice → `Noticed()` (`aa` thì
+`z()`, rồi tắt hộp); hết giờ → `z()`. `z()` của remake: `PlatformBody.DropKeyFlags` (`sqcf.b`) và `PlatformBody.Stand` (`sqlp.f(0)`).
+Không làm hình đứng yên (dòng `F`). Chưa có: lệnh nút HUD "Vào" (`sqag`, checklist 07 #17b) và `com.mh.b.sqa.i()` (remake chưa có bộ
+Tự động đi đường của game). Offline giữ `IMapEventSource.EnterGate`.
 
 ## Đổi khu vực trong cùng map
 

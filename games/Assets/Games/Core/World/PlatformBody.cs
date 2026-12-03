@@ -145,6 +145,9 @@ namespace Games.Core.World
         void ClampTop() => Y = Math.Max(Y, PhysicsSpec.Height);
         void ClampBottom() => Y = Math.Min(Y, _height);
 
+        // docs/app/events/06-map-mobs.md#chờ-qua-cổng
+        public void Stand() => Set(MoveState.Stand);
+
         void Set(MoveState s)
         {
             if (s != State) StateTicks = -1;

@@ -83,6 +83,10 @@ async fn players_share_one_boss_hp_until_it_dies() {
         let s = challenge(c).await;
         assert_eq!((s.spawn, s.name.as_str()), (BOSS, "Hổ Trắng"));
         assert_eq!((s.foe.hp, s.foe.max_hp), (300, 300));
+        assert_eq!(
+            s.kind, 1,
+            "boss thế giới: kiểu trận 1 như Bạch Hổ của game gốc"
+        );
         boards.push(s.board);
     }
 

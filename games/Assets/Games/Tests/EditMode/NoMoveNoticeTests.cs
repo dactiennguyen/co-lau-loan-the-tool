@@ -51,7 +51,7 @@ namespace Games.Tests
         static PacketWriter Side(PacketWriter w) => w.U32(100).U32(100).U32(0).U32(100).U32(0).U8(0);
 
         static byte[] StartBody(Board b) =>
-            Side(Side(new PacketWriter().U32(1).U32(1).Str("Gà Điên").U16(1).U8(1).U32(0))).U8(30).U8(0).Raw(Cells(b)).ToArray();
+            Side(Side(new PacketWriter().U32(1).U32(1).Str("Gà Điên").U16(1).U8(1).U32(0))).U8(30).U8(0).Raw(Cells(b)).U8(0).ToArray();
 
         static byte[] Cells(Board b)
         {

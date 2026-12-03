@@ -39,6 +39,11 @@ namespace Games.UI.Screens
         // docs/app/events/06-map-mobs.md#qua-cổng
         void EnterGate(MapPlace gate)
         {
+            if (_remote != null)
+            {
+                EnterServerGate(gate);
+                return;
+            }
             MapData to = MapEvents.Source?.EnterGate(_view?.Map, gate);
             if (to == null) return;
             _view = null;
