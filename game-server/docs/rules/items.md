@@ -282,6 +282,27 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
   ([07-auto-battle](../../../docs/app/events/07-auto-battle.md)) [Đo].
 - Gói Effects báo còn bao lâu; Notice "Đã dùng Tăng Kinh Nghiệm: x2 EXP còn 24 giờ 00 phút" (cách viết thời gian như
   nhật ký của app với game gốc).
+- [Hết giờ giữa phiên](#hết-giờ-giữa-phiên): server gửi lại Effects rỗng.
+
+<a id="hết-giờ-giữa-phiên"></a>
+
+### Hết giờ giữa phiên
+
+Effects chỉ đi kèm lúc vào game và khi dùng Tăng Kinh Nghiệm, còn client đếm lùi từ ms của gói gần nhất và không tự bỏ
+ngôi sao (như `sqhp` của game gốc: hết giờ thì "0s", "-1s"…). Vì thế khi x2 EXP hết giữa phiên, server gửi một gói
+Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗng, `u8 0`), ngôi sao tắt.
+
+- Kết nối giữ hạn x2 EXP client đang đếm (`handlers/effects.rs`, `Conn::effects`): ghi lúc vào game (sau gói Effects) và
+  sau mỗi `act` (mọi lần đổi `exp_x2_until` đều qua `act` và có Effects đi kèm); hạn đã qua thì không giữ gì.
+- Router thức dậy đúng hạn đó như chấm đỏ Phúc lợi, gửi Effects một lần rồi bỏ hạn (đang trong trận cũng gửi, client
+  chỉ đổi danh sách). Đồng hồ là `inventory::now_ms` như lúc dùng món.
+- Client có thể vẫn kịp hiện "0s" hay số âm giữa hai lần đổi chữ (mỗi 5 tick) trước khi gói tới: giữ như game gốc.
+- Game gốc: chưa có gói đo nào cho thấy server gốc gửi gì lúc hết giờ. 35 gói `s2c/9` có `"ef7"` trong `captures/` (b6,
+  hb1, mp1, mp3, pl1, v111) đều còn 11 tới 90 giờ và phiên dài nhất 0,37 giờ; không có `s2c/84` nào ngoài lúc dùng món
+  (U2). Client gốc chỉ nhận danh sách qua đuôi `s2c/9` và `s2c/84` ([hud-windows](../../../docs/app/hud-windows.md#ngôi-sao-x2-exp)).
+  [Còn mở]
+- Test: `handlers/effects.rs` (nhớ hạn, giờ thức, gửi một lần), `tests/effects_tcp.rs` (vào game khi còn 1,5 giây thì
+  có Effects rỗng lúc hết hạn và chỉ một lần; hạn biết qua `act` cũng gửi).
 - Món vừa hồi máu, nội lực vừa x2 EXP thì bị từ chối trong dữ liệu: x2 EXP chỉ bật ngoài trận, dùng trong trận sẽ mất
   phần x2.
 

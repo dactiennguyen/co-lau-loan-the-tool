@@ -180,6 +180,8 @@ pub(crate) struct Conn {
     pub(crate) boss: Option<crate::handlers::boss::Link>,
     pub(crate) rng: Option<game_core::rng::Rng>,
     pub(crate) welfare: crate::handlers::welfare::Watch,
+    /// Hạn x2 EXP client đang đếm (`handlers::effects`).
+    pub(crate) effects: crate::handlers::effects::Watch,
     pub(crate) gift: game_core::giftcode::Guard,
     /// Lần đổi khu thành công gần nhất (`zones::SWITCH_GAP`).
     pub(crate) zone_switched: Option<std::time::Instant>,
@@ -299,6 +301,7 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
         }
     }
     crate::handlers::welfare::leave(shared, conn, peer).await;
+    conn.effects = Default::default();
     conn.character_id = None;
     conn.pos = None;
     conn.held = None;
@@ -388,6 +391,7 @@ where
     let look = items::look_of(&shared.cat(), &p);
     presence::update(shared, conn, Some(c.level), Some(look));
     crate::handlers::welfare::seen(shared, conn, &p);
+    crate::handlers::effects::seen(conn, &p.character, inventory::now_ms());
     if let Some(e) = refused {
         notice(w, &e).await?;
         return Ok(None);

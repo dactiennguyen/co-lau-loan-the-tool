@@ -154,6 +154,34 @@ namespace Games.Tests
             });
         }
 
+        // Server remake gửi Effects rỗng đúng lúc x2 hết (game-server handlers/effects.rs); giữa hai tick sao vẫn có thể đếm tới
+        // "0s"/số âm như sqhp.b_, gói tới thì ngôi sao tắt.
+        [Test]
+        public void Expiry_packet_from_the_server_removes_the_counted_down_star()
+        {
+            GameClock.Freeze(0, Start);
+            var router = new PacketRouter();
+            var character = new RemoteCharacter(router, (op, p) => true);
+            var source = new RemoteWorldSource(character, null);
+            void Push(params EffectRow[] rows) => router.Dispatch(new Frame(Opcodes.S2C.Effects, CharacterMessages.Effects(rows)));
+            WithHud((hud, root) =>
+            {
+                Push(new EffectRow(1, 200, 1_000));
+                source.Apply(hud.State, null);
+                hud.Refresh();
+                Assert.AreEqual("1s", hud.Effects.TextAt(0));
+                GameClock.Freeze(0, Start + 2_000);
+                for (int i = 0; i < HudEffectSpec.TextAt; i++) hud.Effects.Step();
+                Assert.AreEqual("-1s", hud.Effects.TextAt(0), "chưa có gói: đếm xuống số âm như game gốc");
+
+                Push();
+                source.Apply(hud.State, null);
+                hud.Refresh();
+                Assert.AreEqual(0, hud.Effects.Count);
+                Assert.IsNull(Find(root, "Star"));
+            });
+        }
+
         static HudState.TimedEffect X2(long ms) => new HudState.TimedEffect { Kind = HudEffectSpec.X2ExpKind, MsLeft = ms };
 
         static void WithHud(System.Action<WorldHud, Transform> body)

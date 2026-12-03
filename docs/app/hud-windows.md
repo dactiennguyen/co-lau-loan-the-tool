@@ -146,10 +146,10 @@ duyệt `as`, mỗi phần tử gọi `sqhp.a_(sql, x, y)` rồi `x += 32` (`add
 
 | Phần | Công thức | Địa chỉ | Ví dụ (một sao) |
 |---|---|---|---|
-| Gốc dãy | (88, 78 + `squ.e()`) | `sqir.a2` → `sqir.b`, `ir_a2.py` | (88, 78) |
+| Gốc dãy | (88, 78 + `squ.e()`); `squ.e()` = 0 ở màn ngang (dưới) | `sqir.a2` → `sqir.b`, `ir_a2.py`; `squ.e` 0x25e8730 | (88, 78) |
 | Ô thứ i | (88 + 32·i, 78) | 0xed3e24 | i = 1: (120, 78) |
 | Ảnh | `sql.a(sqp, 0, 0, C, D, 0, x, y, b(), e(), 0)`: cả ảnh, neo 0 (trên-trái), cỡ `b()` = C / f, `e()` = D / f, chia nguyên (`sqh.a(II)` 0x1d633d0 `sdiv`) | `sqhp.a_` 0xe2022c, `b()` 0xe1b1f4, `e()` 0xe1b7f4 | (88, 78) 32 × 29 |
-| Chữ giờ | `sqey.p.a(sql, chữ, x, y + e(), 8)`: chelthmsd14 (trắng, bóng `sqb.v`), 8 = `Align.left` của libGDX, rộng 0 (`com.a.sqd.a11` 0x6ca8fc → `sqg.a12` 0x256bbf8, vẽ ở (x, −(y + 29 + 4))) | 0xe2164c | trái 88, y 107 |
+| Chữ giờ | `sqey.p.a(sql, chữ, x, y + e(), 8)`: chelthmsd14 (màu đang đặt của phông, xem Còn mở; bóng `sqb.v`), 8 = `Align.left` của libGDX, rộng 0 (`com.a.sqd.a11` 0x6ca8fc → `sqg.a12` 0x256bbf8, vẽ ở (x, −(y + 29 + 4))) | 0xe2164c | trái 88, y 107 |
 
 - Không có ảnh (texture null) thì chỉ vẽ chữ; chữ null thì chỉ vẽ ảnh; `F` (cờ hiện của `sqfk`) sai thì không vẽ gì. `sqhp.a_` không
   `setColor`: phông `sqey.p` giữ màu đang có, và thẻ mục tiêu (vẽ sau) luôn trả về `WHITE` sau khi tô `GOLD` (`ir_a2.py`).
@@ -170,19 +170,45 @@ dựng lại từ danh sách đó, `WorldHud.Refresh` dựng lại khi `HudState
 (thêm vào `HudArt.asset`, lọc Point). Chữ: `Hu.Txt` cỡ 14, chữ đậm, trắng, căn trái, bóng `LabelSpec.ShadowColor` (`sqb.v`), ô chữ
 đặt như thẻ mục tiêu (`y − CharacterLabelSpec.TextRaise`). Đồng hồ `GameClock.UtcNowMs` (mock đóng băng), bước theo `HudTicks` 40 ms.
 Offline không có trạng thái x2 EXP (dùng Tăng Kinh Nghiệm ở `MockWorld.Use` chỉ trừ số lượng) nên không có sao. Mock `hud02-x2` ("3h"),
-`hud02-x2-min` ("59m"). Test `HudEffectTests`.
+`hud02-x2-min` ("59m"). Test `HudEffectTests`. Server gửi Effects rỗng lúc x2 hết giữa phiên (dưới).
+
+**Đóng 03/12 (REA tĩnh, lib 1.1.2; script `squ_e.py`, `squ_d.py`, `sqo_e.py`, `find_setcolor.py`, `sc_summary.py`, `find_star.py`,
+`scan9.py`, `scan_keys.py` trong scratchpad của phiên, không đưa lên git).**
+- **`squ.e()`** (0x25e8730) = `sqo.g ? squ.a(squ.c, squ.d()) : 0`. `squ.a(II)` (0x25eaad0) trả `a` khi `a ≥ 0`, không thì `b`
+  (`tbnz w19, 31`). `squ.c` = `sqdk.a("colau.safetop", −1)` (clinit 0x25eafc0, mặc định −1). `squ.d()` (0x25e7958) =
+  `squ.a(III)(getSafeInsetTop(), getHeight(), sqo.i)` = `Math.round(lề · sqo.i / cao màn)` (giả lập: lề 80 trên 1080, `sqo.i` =
+  500 → 37). `sqo.g` = `OrientationPolicy.b()` (màn dọc), ghi trong `sqo.a(ZII)` (0x25b5e28) do `sqo.e` (0x25b5374) gọi; giả lập
+  màn ngang Android: `sqo.g` = 0 nên `squ.e()` = 0 dù có lề, cũng như mọi nhánh `sqo.g` khác ([battle-ui](battle-ui.md)). Remake
+  chỉ chạy màn ngang: y = 78 đúng.
+- **Lúc trận:** vào trận `sqiq.e(2)` gọi `sqir.dispose()` (0xeb0e38): cảnh bản đồ và mảng sao bị bỏ, không bước. Về bản đồ
+  `sqiq.e(1)` dựng `new sqir`, gói `s2c/11` vào `sqir.J` dựng lại sao từ ms của gói gần nhất, đếm lại từ đầu
+  ([battle-transition](battle-transition.md#hết-trận-và-về-bản-đồ)). Remake: `ScreenRouter` tắt `WorldScreen` lúc trận nên
+  `HudTicks` không chạy; `WorldScreen.LeaveBattle` → `Enter` → `WorldHud.Show` → `HudEffects.Rebuild`. Khớp, không sửa.
+- **Loại khác x2 EXP:** mã ảnh chỉ đến từ server: `native.py find` 200000, 200001, 200002, 200099, 200100 không ra hằng nào trong
+  lib. 35 gói `s2c/9` có hiệu ứng trong `captures/` đều chỉ có `"ef7"` mã 200000, không gói `s2c/84` nào có khoá khác. Trong ảnh của
+  game có `unclassified/200000` và `unclassified/200001` (64 × 58, mũi tên xanh lá có nơ đỏ, không chỗ nào nạp); bản ảnh rev 137
+  (`captures/game-assets-137`) chỉ có 200000. Server remake chỉ có x2 EXP (loại 1) nên `HudLogic.EffectArt` chỉ cần loại 1; loại
+  khác vẫn bỏ qua cho tới khi server có hiệu ứng mới.
+- **Hết giờ (remake):** server remake gửi lại Effects rỗng đúng lúc x2 hết ([Hết giờ giữa phiên](../../game-server/docs/rules/items.md#hết-giờ-giữa-phiên)),
+  client giữ cách đếm của game gốc: giữa hai lần đổi chữ có thể kịp hiện "0s"/số âm, gói tới thì sao tắt (test
+  `Expiry_packet_from_the_server_removes_the_counted_down_star`).
 
 **Còn mở (ngôi sao x2):**
-- `squ.e()` (lề trên an toàn) cộng vào y; remake dùng 0 như khung nhân vật (`HudInfoSpec.Y` = 4).
-- Loại khác x2 EXP: game gốc vẽ ảnh có mã = số đi kèm hiệu ứng (có `unclassified/200001`, mũi tên xanh), gói Effects của remake
-  không mang mã ảnh nên chỉ vẽ loại 1; loại khác bị bỏ qua.
-- Màu chữ: trắng theo màu `sqey.p` mà thẻ mục tiêu trả về; chưa chứng minh không hàm vẽ nào khác để `sqey.p` khác trắng trước sao.
-- Hết giờ: game gốc đếm xuống số âm tới khi có danh sách mới; server gốc có gửi lại danh sách lúc hết giờ không thì chưa có gói đo.
-  Server remake chỉ gửi Effects lúc vào game và khi dùng món, nên ngôi sao remake cũng đếm âm tới lần vào game sau.
+- Hết giờ (game gốc): server gốc có gửi lại danh sách lúc hết giờ không thì chưa có gói đo. 35 gói `s2c/9` có `"ef7"` (b6, hb1,
+  mp1, mp3, pl1, v111) đều còn 11 tới 90 giờ, phiên dài nhất 0,37 giờ; không có `s2c/84` nào ngoài lúc dùng món (U2). Hhhhhh
+  (hb1) hết x2 khoảng 12:57 ngày 06/12 (còn 90 giờ 21 phút lúc 18:35 ngày 02/12): một phiên online qua lúc đó sẽ trả lời
+  ([measure-todo](measure-todo.md)).
+- Màu chữ: thu hẹp, chưa chứng minh hết. Quét cả lib tìm hàm vừa dựng `GetMethodID setColor(Color)` (chuỗi pool 0x126, 0x12f)
+  vừa đọc trường tĩnh `p : Lcom/a/sqd;` (0x151a, 0x58b4): 45 hàm; JNI trace từng hàm: chỉ bốn hàm đọc `sqey.p` rồi đổi màu, và
+  trace tuyến tính của cả bốn đều kết thúc bằng `setColor(WHITE)`: `sqir.a` (GOLD), `sqlp.b` 0x1292fa4 (CYAN, tên mình),
+  `sqii.a_` 0xe7a9e8 (GOLD), `sqkv.a_` 0x10a8698 (NPC); `com.g.o.sqi.draw` 0x32de658 chỉ đặt WHITE. Màu gốc của phông trắng
+  (jadx `sqey`). Chưa giả lập từng nhánh của bốn hàm, chưa loại hai đường khác: `com.a.sqd.a(Color)` (0x6c79e0, chỉ cho phông
+  `com.a.sqa`) và `BitmapFont` lấy qua `sqd.a()` (0x6c7208).
 - Chỗ dọc của chữ theo cách đổi `sqd.a` → ô chữ Unity chung của remake (`TextRaise`), chưa giả lập riêng số đo phông chelthmsd14.
-- Lúc trận, `sqir.e_` không chạy nên sao không bước; remake bước theo `HudTicks` khi HUD còn bật. Chỉ ảnh hưởng lúc chữ đổi (giờ tính
-  theo đồng hồ thật).
-- Chưa đối chiếu ảnh máy: không có ảnh chụp có ngôi sao trong `captures/` đã xem; không dùng điện thoại.
+- Chưa đối chiếu ảnh máy: quét mọi ảnh và video điện thoại trong `captures/` (ảnh chụp, khung mỗi 2 giây của 12 video) bằng
+  ảnh 200000 thu về 32 × 29 · (cao / 500) ở (88, 78), xê dịch ±24: không khung nào có sao (mock `hud02-x2` ra 32 điểm lệch màu,
+  ảnh máy tốt nhất 153). Các nick có x2 lúc chụp (symap 01/11, tiheo1, akaito, mania4, Hhhhhh) chỉ có gói của bot, không ảnh
+  máy. Cần ảnh chụp điện thoại một nick đang có x2 (Hhhhhh tới 06/12); không dùng điện thoại trong lượt này.
 
 <a id="hud-bản-đồ-sửa-bước-4"></a>
 

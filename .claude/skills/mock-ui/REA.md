@@ -50,6 +50,7 @@ independent review again.
 | `com.mh.sqfr` | engine key table `d[]`, clear `d()` 0xc8b954 | |
 | `com.g.t.sqag` / `com.g.c.sqa` | map touch HUD (`sqlf.t`) and its command button `a` ("Chọn", hidden while the map command is `sqa.o`; "Đóng" 113 for the reward dialog). Fires on touch-up inside (`sqap`) | `layout` 0x36a2698, `draw` 0x36aa72c, `a(sqd)` 0x36b1fc4, `b()` 0x36b33c8, `sqa.a(Batch,…)` 0x27e5ccc |
 | `com.g.e.sqjk(sqjp)` / `com.mh.sqiz` | timed wait box ("Vui lòng chờ...", `sqjp.a(10)` = 10 s, `h` in seconds) / its timeout Runnable → `sqir.z()`. Gate wait: `sqir.q` blocks a second send, `sqir.aa` only gates `A()`/`g()`/`e()`; `s2c/11` closes it via `com.f.sqa.x`, `s2c/1256` via `sqlf.q` → `sqir.A` → `z()` then `sqjk.a()` | `sqjk.act` 0x2db0874, `sqjk.g` 0x2db2d34, `sqir.M` 0xf7ce2c, `sqir.z` 0xf7abd0, `sqir.A` 0xf7dc7c; docs/app/events/06-map-mobs.md#chờ-qua-cổng |
+| `com.tlgdx.twelvelord.squ` / `sqo` | safe-area insets: `squ.e()` 0x25e8730 = `sqo.g ? (squ.c ≥ 0 ? squ.c : round(getSafeInsetTop · sqo.i / getHeight)) : 0`; `squ.c` = property `colau.safetop` (−1). `sqo.g` = portrait (`OrientationPolicy.b()`, set in `sqo.a(ZII)` 0x25b5e28), false on Android landscape, so every inset is 0 there | `squ.d` 0x25e7958, `squ.a(II)` 0x25eaad0, clinit 0x25eac30 |
 | `com.mh.sqlf` | map screen controller: shows the reward dialog `D()` 0x1139a14, closes it `d(?, 113)` 0x113f2d4 | `v()` 0x1150828, `E()` 0x1160f60, resize `a(IIZ)` 0x112dc4c |
 
 Add a row whenever you prove a new class.

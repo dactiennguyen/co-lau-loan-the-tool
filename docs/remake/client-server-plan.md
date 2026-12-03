@@ -153,8 +153,9 @@ Danh sách gộp, kiểm lại trong code ngày 03/12 (chi tiết từng phần 
 - Đồ rơi trên đất: client chỉ vẽ đồ rơi Offline (`WorldScreen.Attack`: `AfterFight` chỉ chạy khi không có mạng). Gói đồ trên đất
   (`RemotePlayers.Ground`) và `PickUp` đã có nhưng chưa vẽ, chưa nhặt được.
 - Bong bóng chat trên đầu: `MapView.Say` chỉ nhận từ `Games.Dev.MockMapEvents`; chat của server chưa lên bong bóng.
-- Đồ mặc, cánh, thú cưng của người khác (server chưa gửi). Effects (x2 EXP) đã hiện từ 03/12; server chưa gửi lại Effects lúc hết
-  giờ nên ngôi sao đếm xuống số âm tới lần vào game sau, như game gốc khi không có danh sách mới ([Còn mở](../app/hud-windows.md#ngôi-sao-x2-exp)).
+- Đồ mặc, cánh, thú cưng của người khác (server chưa gửi). Effects (x2 EXP) đã hiện từ 03/12; từ 03/12 server gửi lại Effects rỗng
+  lúc x2 hết giữa phiên nên ngôi sao tắt ([Hết giờ giữa phiên](../../game-server/docs/rules/items.md#hết-giờ-giữa-phiên)); server gốc làm gì
+  lúc đó thì còn mở ([hud-windows](../app/hud-windows.md#ngôi-sao-x2-exp)).
 - Menu ô mục tiêu của người chơi khác (Khiêu chiến, Kết bạn, Xem thông tin, Báo cáo, Chặn chat); server chưa có chặn chat, báo cáo.
 - Mã quà: danh sách mã bên phải, gói 1277. Phúc lợi: hộp "Mốc N ngày", tab Tri ân / Mua chung / Nạp đầu vẫn giả.
 - Chợ trời: tìm theo tên, xếp theo giá (server chưa có). Bán cho NPC: chỉ có gói, giao diện chờ quyết.

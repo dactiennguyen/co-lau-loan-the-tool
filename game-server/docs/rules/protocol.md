@@ -20,7 +20,7 @@ Bổ sung mục "Giao thức" của README (khung gói, bảng c2s/s2c, "Server 
 - BattleTurn, BattleCast: bảy số viên đã ăn theo thứ tự kiếm, tim, âm dương, đào, giọt, sao, vàng; với BattleCast gồm cả viên bị phá và viên rơi theo chuỗi.
 - Mobs: boss thế giới không ai giữ riêng, trạng thái 0 khi đang mở, 2 khi chưa xuất hiện, đã chết hay đã tẩu thoát.
 - Move: trên bản đồ có lưới, client đứng ở đáy gửi y = cao bản đồ; server nhận và đổi thành cao − 1 (toạ độ hợp lệ là 0..cao).
-- Effects: phần trăm như `"ef7"` (tỉ lệ 200000) trong đuôi `s2c/9` của game gốc; giờ trôi cả lúc offline.
+- Effects: phần trăm như `"ef7"` (tỉ lệ 200000) trong đuôi `s2c/9` của game gốc; giờ trôi cả lúc offline. Hết giờ giữa phiên thì server gửi lại Effects rỗng ([items](items.md#hết-giờ-giữa-phiên)).
 
 ## Giữ byte
 

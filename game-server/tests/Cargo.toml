@@ -133,3 +133,7 @@ path = "metrics_tcp.rs"
 [[test]]
 name = "challenge_tcp"
 path = "challenge_tcp.rs"
+
+[[test]]
+name = "effects_tcp"
+path = "effects_tcp.rs"

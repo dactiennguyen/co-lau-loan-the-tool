@@ -127,7 +127,11 @@ pub(crate) fn bag_slots_body(cat: &Catalog, slots: &[(u8, Option<BagItem>)]) -> 
 
 /// Như `"ef7"` (tỉ lệ 200000) trong đuôi `s2c/9` của game gốc; giờ trôi cả lúc offline.
 pub(crate) fn effects_body(c: &Character, now: u64) -> Vec<u8> {
-    let left = inventory::exp_x2_left(c, now);
+    x2_effects_body(inventory::exp_x2_left(c, now))
+}
+
+/// Danh sách Effects khi x2 EXP còn `left` ms; 0 là danh sách rỗng (hết giờ giữa phiên: `handlers::effects`).
+pub(crate) fn x2_effects_body(left: u64) -> Vec<u8> {
     if left == 0 {
         return vec![0];
     }

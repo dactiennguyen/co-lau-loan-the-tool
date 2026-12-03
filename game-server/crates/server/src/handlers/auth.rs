@@ -186,12 +186,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send(w, s2c::SKILLS, &skills_body(cat, &p)).await?;
             send(w, s2c::QUESTS, &quests_body(cat, &p)).await?;
             send(w, s2c::QUEST_GOALS, &quest_goals_body(cat, &p)).await?;
-            send(
-                w,
-                s2c::EFFECTS,
-                &effects_body(&p.character, inventory::now_ms()),
-            )
-            .await?;
+            let now = inventory::now_ms();
+            send(w, s2c::EFFECTS, &effects_body(&p.character, now)).await?;
+            super::effects::seen(conn, &p.character, now);
             send(w, s2c::DURABILITY, &durability_body(cat, &p)).await?;
             if let Some(q) = p.daily.quest {
                 let body = crate::packets::daily::news_body(cat, &daily::News::Quest(q));
