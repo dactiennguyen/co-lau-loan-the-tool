@@ -659,3 +659,52 @@ fn the_smith_refuses_pets_and_wings() {
         assert_eq!(quote_split(&cat, &p, 0).text, NOT_SUITABLE, "{item}");
     }
 }
+
+#[test]
+fn split_warnings_only_when_an_edit_makes_split_pay_more_than_default() {
+    // Số đo game gốc: vũ khí vốn tách lãi đá (bù bằng phí, Lượng và món mất), không cảnh báo.
+    assert!(split_value(&D, EquipSlot::Weapon, 1) > upgrade_value_floor(&D, EquipSlot::Weapon, 1));
+    assert!(split_warnings(&D, &D).is_empty());
+    // Có Cẩn thận 3/2: R × 2 / 3 mỗi lần (6→4, 9→6, 50→33).
+    assert_eq!(upgrade_value_floor(&D, EquipSlot::Ring, 3), 4 + 6 + 33);
+    // R của +0→+1 còn 1: tách nhẫn +1 ra 3 Đá cấp 1, đập chỉ tốn 0 (1 × 2 / 3).
+    let mut cheap = D.clone();
+    cheap.steps[0].need = 1;
+    let w = split_warnings(&cheap, &D);
+    assert_eq!(w.len(), 3, "{w:#?}");
+    assert!(
+        w[0].starts_with(
+            "Pháp sư: tách nhẫn, dây chuyền +1 ra 3 Đá cấp 1, đập từ +0 lên +1 tốn trung bình ít nhất 0 (có Cẩn \
+             thận); lãi 3 (mặc định 0)"
+        ),
+        "{}",
+        w[0]
+    );
+    // Cẩn thận mạnh hơn: đá rẻ đi mà bảng không đổi.
+    let mut careful = D.clone();
+    careful.careful = (4, 1);
+    assert!(split_warnings(&careful, &D)
+        .iter()
+        .any(|w| w.contains("tách nhẫn, dây chuyền")));
+    // Bỏ phí vũ khí: chỗ lãi sẵn của vũ khí mất phần bù.
+    let mut free = D.clone();
+    for st in &mut free.steps {
+        st.fee_weapon = 0;
+    }
+    let w = split_warnings(&free, &D);
+    assert_eq!(w.len(), 1, "{w:#?}");
+    assert!(
+        w[0].contains("tách vũ khí +1") && w[0].contains("phí 0 Xu khóa (mặc định 30)"),
+        "{}",
+        w[0]
+    );
+    // Tách ít hơn thì không cảnh báo; cấp + không đạt được thì không xét.
+    let mut stingy = D.clone();
+    stingy.split.weapon = vec![1; 7];
+    assert!(split_warnings(&stingy, &D).is_empty());
+    let mut low = cheap.clone();
+    for c in &mut low.plus_cap {
+        c.plus = 0;
+    }
+    assert!(split_warnings(&low, &D).is_empty());
+}

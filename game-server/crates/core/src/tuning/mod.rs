@@ -428,7 +428,8 @@ pub fn reset(cat: &Catalog, default: &Catalog, key: &str) -> Option<Catalog> {
     Some(next)
 }
 
-/// Cảnh báo (không chặn) cho bản sửa mục `key`, chỉ xét các dòng cửa hàng khác `world.toml`:
+/// Cảnh báo (không chặn) cho bản sửa mục `key`: nhiệm vụ bị bỏ hay bớt bước, Pháp sư tách đá lãi hơn đập
+/// (`smith::split_warnings`), và với cửa hàng chỉ xét các dòng khác `world.toml`:
 /// - giá dưới 50% hay trên 200% giá mặc định của cùng ô;
 /// - bán bằng Xu khóa rẻ hơn mức thấp nhất của `world.toml` so với giá Xu của chính món đó (game gốc vốn bán bằng Xu
 ///   khóa rẻ hơn Xu một chút, nên so với tỉ lệ thấp nhất có sẵn).
@@ -436,6 +437,7 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
     match key {
         SHOPS => shop_warnings(next, default),
         QUESTS => quest_warnings(next, default),
+        SMITH => crate::smith::split_warnings(&next.smith, &default.smith),
         _ => Vec::new(),
     }
 }

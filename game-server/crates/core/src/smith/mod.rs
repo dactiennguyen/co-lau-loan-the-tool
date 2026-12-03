@@ -132,6 +132,86 @@ pub fn split_value(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
             .sum::<u64>()
 }
 
+/// Đá (tính bằng Đá cấp 1) ít nhất trung bình để đập món loại `slot` từ +0 lên +`plus`. Mỗi lần nâng có Cẩn thận
+/// (tỉ lệ = giá trị đá × 100 / R × `careful`) trung bình tốn ít nhất R × mẫu / tử; chưa tính phí, Lượng và lần thất bại
+/// lùi cấp.
+pub fn upgrade_value_floor(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
+    let (num, den) = s.careful;
+    (0..plus.min(PLUS_MAX))
+        .map(|k| need_for(s, slot, k) * den as u64 / num.max(1) as u64)
+        .sum()
+}
+
+/// Xu khóa và Lượng (Cẩn thận) của các lần nâng từ +0 lên +`plus`.
+fn upgrade_costs(s: &SmithRules, slot: EquipSlot, plus: u8) -> (u64, u64) {
+    (0..plus.min(PLUS_MAX)).fold((0, 0), |(xu, luong), k| {
+        let luong_k = s.steps.get(k as usize).map_or(0, |st| st.luong);
+        (xu + upgrade_fee(s, slot, k), luong + luong_k)
+    })
+}
+
+/// Cảnh báo (không chặn) khi bản sửa làm "đập rồi tách" sinh đá dễ hơn mặc định: Tách đá ở +p trả nhiều hơn
+/// `upgrade_value_floor`, và so với `default` thì phần lãi đá lớn hơn hay phí Xu khóa, Lượng tới +p thấp hơn. Số đo game
+/// gốc vốn đã lãi đá ở vài cấp (vũ khí +1…+6, nhẫn +4…+6 khi dùng Cẩn thận), bù bằng phí, Lượng và món bị mất, nên chỉ
+/// so với mặc định. Chỉ xét cấp + đạt được theo `plus_cap`; mỗi loại món một dòng, ở cấp đầu tiên.
+pub fn split_warnings(next: &SmithRules, default: &SmithRules) -> Vec<String> {
+    let margin = |s: &SmithRules, slot, p| {
+        split_value(s, slot, p) as i128 - upgrade_value_floor(s, slot, p) as i128
+    };
+    let top = next
+        .plus_cap
+        .iter()
+        .map(|c| c.plus)
+        .max()
+        .unwrap_or(PLUS_MAX)
+        .min(PLUS_MAX);
+    let kinds = [
+        (EquipSlot::Ring, "nhẫn, dây chuyền"),
+        (EquipSlot::Armor, "áo, nón, giày"),
+        (EquipSlot::Weapon, "vũ khí"),
+    ];
+    let mut out = Vec::new();
+    for (slot, label) in kinds {
+        let why = |p: u8| {
+            let m = margin(next, slot, p);
+            if m <= 0 {
+                return None;
+            }
+            let (xu, luong) = upgrade_costs(next, slot, p);
+            let (dxu, dluong) = upgrade_costs(default, slot, p);
+            let mut r = Vec::new();
+            if m > margin(default, slot, p) {
+                r.push(format!(
+                    "lãi {m} (mặc định {})",
+                    margin(default, slot, p).max(0)
+                ));
+            }
+            if xu < dxu {
+                r.push(format!("phí {xu} Xu khóa (mặc định {dxu})"));
+            }
+            if luong < dluong {
+                r.push(format!("Lượng Cẩn thận {luong} (mặc định {dluong})"));
+            }
+            (!r.is_empty()).then(|| r.join(", "))
+        };
+        let bad: Vec<(u8, String)> = (1..=top).filter_map(|p| why(p).map(|w| (p, w))).collect();
+        let Some((p, w)) = bad.first() else {
+            continue;
+        };
+        let more = match bad.len() - 1 {
+            0 => String::new(),
+            n => format!(" (và {n} cấp + khác)"),
+        };
+        out.push(format!(
+            "Pháp sư: tách {label} +{p} ra {} Đá cấp 1, đập từ +0 lên +{p} tốn trung bình ít nhất {} (có Cẩn thận); \
+             {w}{more}: người chơi đập rồi tách có thể sinh đá",
+            split_value(next, slot, *p),
+            upgrade_value_floor(next, slot, *p),
+        ));
+    }
+    out
+}
+
 /// Ít viên nhất (đổi từ cấp cao xuống), trả theo cấp tăng dần như câu "Nhận được: 3 Đá cấp 1, 1 Đá cấp 4, …" của
 /// game gốc: `(cấp đá, số viên)`.
 pub fn stones_for(value: u64) -> Vec<(u8, u64)> {
