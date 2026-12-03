@@ -213,6 +213,9 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
 - **Khung chat nhỏ** (`sqba.layout` 0x3700fd8, giả lập `fix/emu/ba.py`, 464 × 174, y xuống): danh sách (10, 4, 404, 112), nút mở rộng
   (420, 6, 36, 36), kênh (10, 130, 76, 24), ô nhập (92, 120, 312, 44), gửi (410, 120, 44, 44). Remake `HudChatSpec` (sửa 03/12 ô nhập,
   danh sách, nút mở rộng).
+- **Khác game gốc (yêu cầu người dùng 03/12):** remake **bỏ dải 18+** (`ui/x1/age_banner`, x 254) khỏi màn bản đồ, và thêm chữ
+  **phiên bản** `v` + `Application.version` ở góc dưới-phải (`WorldHudSpec.Version`, mép phải 11, đáy 491, cỡ 14 trắng viền như dòng FPS).
+  Màn đăng nhập và tạo nhân vật vẫn giữ dải 18+.
 - Nút chat x = max((W − 464)/2 − 52, 305), y 438, 44 × 44 (`sqci.act` 0x377981c, `sqba.a8` 0x3700470; verify 02-78): chỉ đổi khi
   W > 1178. Remake `HudLogic.ChatButtonX`, `HudLiveX` đặt lại mỗi khung.
 - <a id="cỡ-stage"></a>**Cỡ stage** (`sqo.a6` 0x25b5e28, `sqo.a12` 0x25b8fa8; verify 02-34): nền ngang di động 960 × 500 (ExtendViewport

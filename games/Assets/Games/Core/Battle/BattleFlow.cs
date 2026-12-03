@@ -375,6 +375,9 @@ namespace Games.Core.Battle
             {
                 MoveResult r = _active;
                 _active = null;
+                // Kết quả của nước đang chờ (bình) đã tới: thôi chờ, không thì RunIdle dừng mãi ở dòng "_awaiting && _active == null"
+                // và trận đứng im sau khi dùng bình (Online: server đã đi lượt quái, client không hỏi tới).
+                _awaiting = false;
                 _waves = new List<Wave>();
                 if (r.Skill <= 0) _resultTick = r.ArrivedTick;
                 // Bên đi trong _start chưa nhận kết quả này: tự đánh học giá trị quân từ trước/sau (docs/app/auto-fight-levels.md#học-giá-trị-quân).
