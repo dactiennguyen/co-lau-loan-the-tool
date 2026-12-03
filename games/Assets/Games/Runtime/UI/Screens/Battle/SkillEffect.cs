@@ -188,7 +188,7 @@ namespace Games.UI.Screens
                     else Running = false;
                     break;
                 default:
-                    if (!StepMore()) return;
+                    StepMore();
                     break;
             }
             _tick++;

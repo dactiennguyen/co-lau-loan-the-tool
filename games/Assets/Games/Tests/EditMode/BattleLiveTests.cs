@@ -261,7 +261,7 @@ namespace Games.Tests
         public void Every_fighter_sound_key_has_a_clip()
         {
             foreach (string key in new[] { BattleFighterSpec.Fx.Dash, BattleFighterSpec.Fx.Swing, BattleFighterSpec.Fx.HitMiss, BattleFighterSpec.Fx.HitBlock,
-                         BattleFighterSpec.Fx.HitHeavy, BattleFighterSpec.Fx.Hit })
+                         BattleFighterSpec.Fx.HitHeavy, BattleFighterSpec.Fx.Hit, BattleFighterSpec.Fx.Roar, SkillFxSpec.Icons.UpSound, SkillFxSpec.Icons.DownSound })
                 Assert.IsNotNull(Bu.Art.Sound(key), key);
         }
 
@@ -274,8 +274,10 @@ namespace Games.Tests
                 HudPrefs.CharacterScale = 150;
                 Open(7);
                 RectTransform shadow = (RectTransform)_host.transform.Find("Stage/Center/Fighters/Player/Shadow");
-                Assert.AreEqual(BattleFighterSpec.Shadow.W * 1.5f * Bu.S, shadow.sizeDelta.x, 0.01f, "bóng vẽ trong ma trận sqll.a11 0x11c5d54");
+                Assert.AreEqual(38 * 1.5f * Bu.S, shadow.sizeDelta.x, 0.01f, "bóng vẽ trong ma trận sqll.a11 0x11c5d54; 77 / 2 = 38 (sqj.e2 0x1e060dc)");
+                Assert.AreEqual(8 * 1.5f * Bu.S, shadow.sizeDelta.y, 0.01f, "17 / 2 = 8");
                 (float x, float y, float w, float h) box = _stage.Fighter(0).Box;
+                Assert.AreEqual((box.x + box.w / 2 + (-6 - 19) * 1.5f) * Bu.S, shadow.anchoredPosition.x, 0.01f, "sqcg.a 0x9477d4: G.h = 2 ở bên 0 → lùi round(4·38/26) = 6");
                 Assert.AreEqual(-(box.y + box.h - BattleFighterSpec.Shadow.Drop * 1.5f) * Bu.S, shadow.anchoredPosition.y, 0.01f);
             }
             finally
@@ -480,6 +482,25 @@ namespace Games.Tests
             _ctl.ShowEnd(false);
             Assert.AreEqual(BattleFighterSpec.Down, _stage.Fighter(0).Motion.State, "sqll.h(0): H[*].d() → b(4)");
             Assert.IsTrue(_stage.End.Showing);
+        }
+
+        [Test]
+        public void A_damage_number_shows_only_over_the_side_whose_hp_fell()
+        {
+            Fighter me = _ctl.Start.Player, mob = _ctl.Start.Opponent;
+            bool Shown() => _stage.Effects.Numbers.GetComponentsInChildren<Image>().Any(i => i.enabled && i.transform.parent.name.StartsWith("Damage"));
+            var r = new MoveResult { Side = 0 };
+            r.Units.Add(new UnitChange(me.Id, 40, UnitChange.Same, UnitChange.Same, UnitChange.Same));
+            r.Units.Add(new UnitChange(mob.Id, 0, mob.Hp, UnitChange.Same, UnitChange.Same));
+            _ctl.ApplyUnits(r);
+            Tick();
+            Assert.IsFalse(Shown(), "sqnc.a3 0x14adb50: máu mới − máu cũ = 0, sqmb.q tắt (s2c/22 không có byte đuôi, 0x18b12c8) → không hiện");
+            r = new MoveResult { Side = 0 };
+            r.Units.Add(new UnitChange(me.Id, 40, UnitChange.Same, UnitChange.Same, UnitChange.Same));
+            r.Units.Add(new UnitChange(mob.Id, 0, mob.Hp - 40, UnitChange.Same, UnitChange.Same));
+            _ctl.ApplyUnits(r);
+            Tick();
+            Assert.IsTrue(Shown(), "máu bên bị đánh giảm (0x14ae3a4 tbnz) và dam ≥ 1 → \"-40\"");
         }
 
         [Test]

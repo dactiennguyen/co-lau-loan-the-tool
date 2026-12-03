@@ -55,6 +55,8 @@ namespace Games.UI.Specs
             public const string Frame = "ui/x1/window_bg";
             public static readonly Vector4 Slice = new Vector4(30, 30, 30, 30);
             public const float Pad = 10, TablePad = 6, Spinner = 45, LabelGap = 12, LabelW = 260, LabelSize = 18;
+            // docs/app/checklist/09-skill-tab-layout.md#cao-nhãn-chờ
+            public const float LabelH = 20;
             public const int LabelColor = 0x0b1b59;
         }
     }

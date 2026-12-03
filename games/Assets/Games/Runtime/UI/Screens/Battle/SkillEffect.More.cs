@@ -74,18 +74,14 @@ namespace Games.UI.Screens
             }
         }
 
-        bool StepMore()
+        void StepMore()
         {
             switch (_family)
             {
                 case SkillFx.Phoenix:
                     if (_action == 0)
                     {
-                        if (Ended)
-                        {
-                            Play(1);
-                            return false;
-                        }
+                        if (Ended) Play(1);
                     }
                     else
                     {
@@ -93,10 +89,10 @@ namespace Games.UI.Screens
                         _b = Toward(_b, _q, _speed);
                         if (_b == _q) Running = false;
                     }
-                    return true;
+                    break;
                 case SkillFx.Shock:
                     if (_tick >= 0 && Ended) Running = false;
-                    return true;
+                    break;
                 case SkillFx.Bolt:
                     if (_action == X.BoltWaitAction)
                     {
@@ -108,14 +104,14 @@ namespace Games.UI.Screens
                         if (_a == _p) Play(1);
                     }
                     else if (Ended) Running = false;
-                    return true;
+                    break;
                 case SkillFx.Pillar:
                     if (_delay >= 1)
                     {
                         if (--_delay == 0) Play(0);
                     }
                     else if (Ended) Running = false;
-                    return true;
+                    break;
                 case SkillFx.Poison:
                     if (_action == 0)
                     {
@@ -123,9 +119,8 @@ namespace Games.UI.Screens
                         if (_a == _p) Play(1);
                     }
                     else if (Ended) Running = false;
-                    return true;
+                    break;
             }
-            return true;
         }
     }
 }

@@ -499,7 +499,7 @@ namespace Games.UI.Screens
                 block.gameObject.AddComponent<UiModal>();
                 Text label = Hu.Txt(block.transform, "Label", SkillTreeSpec.Detail.Waiting, SkillTab.Wait.LabelSize, UiColor.Of(SkillTab.Wait.LabelColor), true,
                     TextAnchor.MiddleCenter, 0, 0, SkillTab.Wait.LabelW, SkillTab.Wait.LabelSize);
-                float labelH = label.preferredHeight / HudStageSpec.Scale;
+                const float labelH = SkillTab.Wait.LabelH;
                 const float pad = SkillTab.Wait.Pad + SkillTab.Wait.TablePad;
                 float w = Mathf.Max(SkillTab.Wait.Spinner, SkillTab.Wait.LabelW) + 2 * pad;
                 float h = SkillTab.Wait.Spinner + SkillTab.Wait.LabelGap + labelH + 2 * pad;

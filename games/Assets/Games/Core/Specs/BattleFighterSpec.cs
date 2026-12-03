@@ -50,6 +50,7 @@ namespace Games.Core.Specs
             public const int TextDrop = 20, TextTicks = 20;
             public const string Miss = "txt_miss", Block = "txt_block", Revive = "txt_revive", ReviveSound = "atk_revive";
             public const string Dash = "atk_dash", Swing = "atk_swing", HitMiss = "atk_miss", HitBlock = "atk_block", HitHeavy = "atk_hit_heavy", Hit = "atk_hit";
+            public const string Roar = "boss_tiger_roar", RoarName = "Bạch Hổ";
         }
 
         // docs/app/battle-fighters.md#rung-màn-khi-đòn-nặng
@@ -76,7 +77,7 @@ namespace Games.Core.Specs
         public static class Shadow
         {
             public const string Key = "99099";
-            public const int W = 26, Drop = 2;
+            public const int Drop = 2, Tier = 2, Shift = 4, Basis = 26;
         }
 
         // docs/app/battle-fighters.md#lửa-giận-khi-nộ-đầy

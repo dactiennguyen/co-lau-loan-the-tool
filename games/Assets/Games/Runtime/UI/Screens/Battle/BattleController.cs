@@ -182,7 +182,7 @@ namespace Games.UI.Screens
             if (r.Item >= 0) SpendItem(r.Item);
             Fighter actor = _start.Side(r.Side);
             bool full = actor.PowerFull;
-            int dealt = 0;
+            int[] before = { _start.Player.Hp, _start.Opponent.Hp }, dealt = new int[2];
             foreach (UnitChange u in r.Units)
             {
                 Fighter f = u.Id == _start.Player.Id ? _start.Player : u.Id == _start.Opponent.Id ? _start.Opponent : null;
@@ -190,7 +190,7 @@ namespace Games.UI.Screens
                 if (u.Hp != UnitChange.Same) f.Hp = u.Hp;
                 if (u.Mana != UnitChange.Same) f.Mana = u.Mana;
                 if (u.Power != UnitChange.Same) f.Power = u.Power;
-                if (f == actor && u.Damage >= 1) dealt = u.Damage;
+                dealt[f == _start.Player ? 0 : 1] = u.Damage;
                 if (u.Revive)
                 {
                     _view.Fighter(f == _start.Player ? 0 : 1).Say(BattleFighterSpec.Fx.Revive);
@@ -199,10 +199,12 @@ namespace Games.UI.Screens
             }
             _view.Panel(0).Set(_start.Player);
             _view.Panel(1).Set(_start.Opponent);
-            if (dealt >= 1)
+            for (int side = 0; side < 2; side++)
             {
-                FighterMotion hit = _view.Fighter(1 - r.Side).Motion;
-                _view.Effects.Damage(1 - r.Side, BattleNumbers.Damage(dealt), BattleNumbers.ColorRow(r.ColorFlag, full, -dealt), () => (hit.X, hit.Y - hit.H, hit.W));
+                int dam = dealt[1 - side];
+                if (!BattleNumbers.Shows(_start.Side(side).Hp - before[side], dam)) continue;
+                FighterMotion hit = _view.Fighter(side).Motion;
+                _view.Effects.Damage(side, BattleNumbers.Damage(dam), BattleNumbers.ColorRow(r.ColorFlag, full, -dam), () => (hit.X, hit.Y - hit.H, hit.W));
             }
         }
 

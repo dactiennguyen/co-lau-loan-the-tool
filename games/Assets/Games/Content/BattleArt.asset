@@ -388,6 +388,8 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 75745ab48bd234ceca7451abc30c857e, type: 3}
   - key: atk_vs
     clip: {fileID: 8300000, guid: e0bf7dd239755426d97709ee3eb37294, type: 3}
+  - key: boss_tiger_roar
+    clip: {fileID: 8300000, guid: 39c6e703ca4ad4d99b74f11f3043320b, type: 3}
   - key: board_turn
     clip: {fileID: 8300000, guid: 8d8fa38d823e748f9afca196d0dd19b4, type: 3}
   - key: board_swap
@@ -412,6 +414,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 35d056c916b7148b4afa784e705c5fd8, type: 3}
   - key: skill_cast_ice
     clip: {fileID: 8300000, guid: e78296701f05c4a7ea6501e6c64ddcb5, type: 3}
+  - key: skill_buff_up
+    clip: {fileID: 8300000, guid: 5f07d906f41304565a17501eea890356, type: 3}
+  - key: skill_debuff
+    clip: {fileID: 8300000, guid: b85c828ac29cf406fb312faca726494c, type: 3}
   - key: ui_level_up
     clip: {fileID: 8300000, guid: 6d9d1da62a9da4be19877d07376a388b, type: 3}
   - key: skill_slash_fire

@@ -323,7 +323,7 @@ Kịch bản mock trong `Editor/UiMock.SkillTab.cs`: `selfskill` (cấp như ả
 ### Còn mở sau bước 4
 
 - **Ô quay `sqbt`**: đã giải, xem [Ô quay sqbt](#ô-quay-sqbt).
-- **Cao nhãn `lb-white-18`** trong hộp chờ: libGDX lấy từ số đo font (capHeight, descent) chưa đọc; remake dùng `preferredHeight` của Unity.
+- **Cao nhãn `lb-white-18`** trong hộp chờ: đã giải, xem [Cao nhãn chờ](#cao-nhãn-chờ).
 - `HudColorSpec.SkillLink`, `SkillSlot` không còn ai dùng (tệp dùng chung, để nguyên).
 
 Kiểm: EditMode 420/420 (thêm `Tests/EditMode/SkillTabFix09Tests.cs`: chỗ ô, khung/ảnh nền/vùng chữ/nút, dấu chọn, chạm sau kéo, hiện nút,
@@ -364,3 +364,27 @@ Giả lập (`captures/evidence-fix789/sqbt.py`, `sqbtact.py`, `sqdf.py`; ra `09
 Unity: `Core/Art/WaitSpinner.cs` (`Advance`, `Piece`), hằng `Core/Specs/WaitSpinnerSpec.cs` (ô đổi sang y xuống); `SelfWindow.SkillWait`
 vẽ bốn `FxView` "Star i" trong nút "Spinner" 45 × 45, gốc theo neo của động tác (`FxAction.Origin`, chia 2), cập nhật mỗi khung bằng
 `GameClock.UnscaledDeltaTime`. Còn mở: `sqdx.a(Batch, IIFF)` chưa giả lập riêng (Unity dùng neo giữa và chia 2 như các tấm khác).
+
+
+<a id="cao-nhãn-chờ"></a>
+
+## Cao nhãn chờ (REA tĩnh 03/12)
+
+Nhãn "Vui lòng chờ..." của `com.g.e.sqjk` là `new Label(sqjk.b, skin, sqe.C)` với `sqe.C` = `"lb-white-18"` (jadx `sqjk.java`, `com/g/sqe.java:23`),
+tức chelthm đậm 18 ([ui-colors](../ui-colors.md)). Theo luật phông MSDF của `gdx_layout.py` (dựng ở 48, tỉ lệ 18/48 = 0,375):
+`gdx_layout.py font chelthm.fnt.bytes 18` cho cap 13,125, descent −3,375, Label prefHeight một dòng 19,875; bảng làm tròn lên thành **20**
+(chữ rộng 120,75 < 260 nên một dòng). Hộp: pad 10 + bảng pad 6 + ô quay 45 + padTop 12 + 20 + 6 + 10 = **109** cao. Remake trước đây lấy
+`Text.preferredHeight` của Unity; nay `HudSkillTabSpec.Wait.LabelH` = 20 (`SelfWindow.SkillWait.Open`). Test
+`StaticReaMapTests.Waiting_label_row_is_the_libgdx_label_height_of_chelthm18`.
+
+**Nơi ghi `sqo.g` (chế độ `z` = 0,72, mục #8):** jadx không có lệnh gán nào (`sqo.g` chỉ được đọc ở `sqda`, `sqfn`, `sqah`, `com.g.r.sqa`,
+`sqr`, `sqbw`, `sqeb`, `com.g.p.sqf`, `sqcx`, `sqkb`). Trace JNI mọi hàm native của các lớp có chuỗi lớp `com.tlgdx.twelvelord.sqo`
+(`sqk`, `sqt`, `sqai`, `sqcs`, `sqht`; `sqdb` một phần, `sqdc`, `sqfr`, `MyGame2D` chưa) và của chính `sqo` (`captures/evidence-static-rea/sr-map/jni/writers.sh`):
+chỉ một chỗ ghi: `sqo.a(Z, I, I)` 0x25b5e28 (`SetStaticBooleanField` qua mã trường cache ở 0x25b5fc8, rồi `SetStaticIntField h`
+0x25b6bc4, `i` 0x25b6de4, `SetStaticFloatField j` 0x25b72f4). Người gọi duy nhất trong các lớp đã trace là `sqo.e()` 0x25b5374 (gọi ở 0x25b5bf8),
+hàm này đọc `sqo.b()`, `sqo.c()`, `com.tlgdx.twelvelord.sqd.d()` và lấy đối số boolean từ `OrientationPolicy.b()` 0x25df3c4 (trả một tĩnh
+boolean của `OrientationPolicy`, đọc ở 0x25df530); `sqo.e()` được `com.mh.sqht` (màn đăng nhập) gọi ở 0xe54520. Vậy `sqo.g` là cờ hướng
+màn của `OrientationPolicy`; theo tên lớp và các chỗ đọc (`sqeb`: `sqo.g ? 240 : e`) đây là chế độ chơi dọc. **Còn mở (❌ chưa làm):** khi
+cờ bật, cây kỹ năng dùng `z` = 0,72 và nhánh vẽ cây bằng code (`sqfb.a18` 0x38dfd4c, `a22` 0x38e4be8, màu `j/k/l`); remake có chơi dọc
+(`HudPrefs.Orientation`) nhưng tab Kỹ năng luôn vẽ kiểu `z` = 1. Chưa đọc hết nhánh đó và chưa chứng minh tĩnh boolean của
+`OrientationPolicy` bật đúng khi chơi dọc (setter `OrientationPolicy.a(Z)` 0x25df804 chưa trace), nên chưa sửa.

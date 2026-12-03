@@ -14,7 +14,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] MockScreens =
         {
-            "mock-world", "mock-world-male", "mock-self", "mock-self-fx", "mock-self-quality", "mock-item", "mock-item-epic", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
+            "mock-world", "mock-world-male", "mock-self", "mock-self-fx", "mock-self-quality", "mock-item", "mock-item-epic", "mock-item-set", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
             "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-worn-repair",
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast", "mock-toast3", "mock-toast-tall",
@@ -62,6 +62,13 @@ namespace Games.EditorTools
                     MockWorld.QualityRow(hud.State, app.Character.element);
                     hud.Open("self");
                     ClickDeep(root, "Item 9");
+                    break;
+                case "mock-item-set":
+                    MockWorld.SetRow(hud.State, app.Character.element);
+                    hud.Open("self");
+                    ClickDeep(root, "Item 0");
+                    await Task.Delay(100);
+                    FindDeep(root, "ItemInfo").GetComponentInChildren<UnityEngine.UI.ScrollRect>().verticalNormalizedPosition = 0;
                     break;
                 case "mock-item":
                     hud.Open("self");

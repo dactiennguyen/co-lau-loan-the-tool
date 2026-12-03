@@ -707,7 +707,11 @@ Remake: `EndBannerView` (`Frame`, `Box`), `BattleEndBanner.Frame(bước)`. Th�
 - **Chỉ sát thương có số nổi.** Trong mọi hàm đã trace, chỗ hiện số duy nhất là `sqnc.a3` (0x14a9670) `a(String actor,
   sqlo[] units)`, đi qua các dòng unit của `s2c/19` (`sqlo` = tên, dam, life, hp, mana, power; parser `sqpv.b51` 0x18c9424,
   `sqlo.toString` 0x121cea8) [bin-native]. Với mỗi bên k: số **"−dam"** với dam của **dòng kia** (`units[|k − 1|].e`), chỉ khi
-  `dam ≥ 1` (0x14aee6c), cờ tĩnh `sqmb.q` bật (ghi ở `sqpv.k22` từ một byte gói) và `sqcc.U` bật (0x14ae548…0x14aea2c). Hồi máu,
+  `dam ≥ 1` (0x14aee6c) và máu của bên k **giảm**: `d = sqlo.b` (máu mới) − `sqce.m()` (máu cũ) (0x14adb50); `d < 0` → hiện
+  (0x14ae3a4 → 0x14aea30), `d > 0` → không (0x14ae418), `d = 0` → chỉ khi cờ tĩnh `sqmb.q` (0x14ae548) và `sqce.a().U` (0x14ae9e0)
+  cùng bật. `sqmb.q` = `sqm.a(B)B` mặc định 0 (0x18b11e4), đọc sau đuôi `1e 00` của gói (0x18b12c8 → 0x18b14d8); gói 641 byte đã bắt
+  không còn byte đó nên `q` = false. `U` = 0 với người chơi, 1 với quái (dump `07-auto-battle`). Remake: `BattleNumbers.Shows`
+  (`hpChange < 0 && dam ≥ 1`), `BattleController.ApplyUnits` (REA tĩnh 03/12, checklist 04 G2). Hồi máu,
   nội lực, nộ **không** có số nổi, chỉ đẩy thanh qua `sqll.a(hp, mana, power, tên, 0)` (0x14ac960) [bin-native].
 - **Màu.** `sqmx.a63` (0x144b1f8) chọn hàng màu từ: `flags[2]` của `s2c/19` (`sqpv.a50` 0x18c5c10 lưu vào `sqsz.C`; `sqnc.a8`
   0x14c0050, bảng 0x5c853c: 1 → `sqjr.d`, 2 → `sqjr.a`, 3 → `sqjr.g`, 4 → `sqjr.h`), cờ "nộ đầy" của bên ra đòn chụp trước khi áp
@@ -722,7 +726,7 @@ Remake: `EndBannerView` (`Frame`, `Box`), `BattleEndBanner.Frame(bước)`. Th�
   | khác, nộ đầy | 3 | xanh dương | `rocket24blue` (F) |
   | khác, không; hoặc số ≥ 0 (`"+"`) | 2 | đỏ | `rocket24red` (z) |
 
-  Nghĩa của `flags[2]` = 1 / 3, của `sqmb.q`, `sqcc.U`, và tiền tố chuỗi số âm (chuỗi `cs[22]` của `sqmx`): Còn mở.
+  Nghĩa của `flags[2]` = 1 / 3 và tiền tố chuỗi số âm (chuỗi `cs[22]` của `sqmx`): Còn mở.
 - **Vẽ chữ số** bằng ảnh `mb_numbers` 286×196 (`sqh.eW`) qua `o.sqn.a(sql, text, kind, x, y)` (0x1cd7624); font `rocket24*` chỉ là
   dự phòng khi hàm trả false. Ô 22×28, 13 cột (`o.sqf.a(char)` 0x1cb8984: '0'…'9' → 0…9, '+' → 10, '-' → 11, 'x' → 12) × 7 hàng
   (= `kind`: 0 xanh lá, 1 tím, 2 đỏ, 3 xanh dương, 4 cam, 5 vàng, 6 kem; màu đo trên file). Bước tiến `o.sqf.f` = {20.33, 13.81,

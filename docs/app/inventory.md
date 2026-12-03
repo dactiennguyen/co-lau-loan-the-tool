@@ -117,7 +117,7 @@ Mỗi dòng: loại `d` (theo `data/items.json` bảng 29), món ví dụ, ô, c
 5. "Yêu cầu cấp: " + `i`: **luôn có**; `RED` khi cấp nhân vật (`sqcc.M`) < `i`, không thì `BLACK`;
 6. "Độ bền: r/l" khi `l` ≥ 1; `RED` khi r × 100 / l < 30;
 7. từng dòng chỉ số `v[]`, `BLUE`;
-8. dòng bộ đồ `sqe.b(món)`: có thì `sqb.t`, chưa thì `sqb.a`;
+8. dòng bộ đồ `sqe.b(món)`: có thì `sqb.t`, chưa thì `sqb.a` ([Dòng bộ đồ](#dòng-bộ-đồ-comgasqeb));
 9. mô tả `c` khi không rỗng, `BLACK`, **mọi loại món** (kể cả trang bị);
 10. giới tính, `RED`: **chỉ khi** `j` ≠ 2 và `j` ≠ giới tính nhân vật (`sqcc.g`), chữ `sqf.n[j]` ("Đồ giành cho NAM" / "Đồ giành cho NỮ"); "Giành cho cả NAM & NỮ" không bao giờ hiện;
 11. khi `l` ≥ 1: `m` ≥ 1 thì "Cần " + `m` + " búa để sửa chữa", không thì "Không thể sửa chữa"; màu `RED` (đặt ở bước 10, không đổi).
@@ -165,7 +165,55 @@ Bản thân, tab Trang bị, phần liên quan túi: nút "Sắp xếp" (mục 2
 | Tab Chỉ số sau khi mặc | `com.g.t.sqax` không giữ chỉ số cũ hay bộ đếm giờ (trường: `h` sqaz, `i` boolean, `j` sqcc); `draw` 0x36dc9f0 chỉ đọc chỉ số hiện tại của `sqcc` (`E…I`, `Q`, `h…l`, `s`), màu `BLACK`, `WHITE`, `RED` (chỉ số chính của hệ), `sqb.p`, `sqb.u`. Gói chỉ số mới chỉ làm `sqca.b(I)` (0x2a00884) vẽ lại tab, không nháy, không hiện chênh lệch | jadx `sqax`, trace `sqax.draw13`, `sqca.b10` | ✅ |
 | Toast, chữ nổi khi mặc xong | chưa đọc bộ xử lý `s2c/1186`, `s2c/10` kiểu 4 (chưa tìm được bảng phân gói native) | | ❓ |
 
-Bản làm lại (`Hud/Windows/ItemInfoWindow.cs`) cũng không so sánh: khớp, không sửa code. Khác còn lại ở bảng (không thuộc câu hỏi này): remake chưa vẽ dòng bộ đồ `sqe.b(món)`.
+Bản làm lại (`Hud/Windows/ItemInfoWindow.cs`) cũng không so sánh: khớp, không sửa code. Dòng bộ đồ `sqe.b(món)`: [Dòng bộ đồ](#dòng-bộ-đồ-comgasqeb) (đã vẽ từ 03/12).
+
+## Dòng bộ đồ (`com.g.a.sqe.b`)
+
+Đọc tĩnh 03/12 (game 1.1.2): trace JNI `com.g.a.sqe.b3` (0x26d9024), `com.mh.s.sqc.a1…a12`, rồi **giả lập** chính các hàm native
+(`unicorn`, kịch bản `scratchpad/gear/emu/setline.py`, `t2…t15.py`; thêm `System.arraycopy`, `Arrays.sort`, `StringBuilder`, `sqd.<init>`
+giả) với khoảng 80 bộ dữ liệu. Không dùng máy.
+
+**Đường gọi.** `sqe.a4` (bảng chi tiết, 0x26d997c) gọi `sqe.b(món)` → `sqc.a(món, sqcc.J (đồ đang mặc, 0x26d944c), sqcc.h (hệ nhân vật,
+0x26d95e0), sqn.a())` (0x1e6e2d8) trả `Array<sqd(chữ, b)>`. `a4` vẽ từng dòng **ngay sau các dòng chỉ số, trước mô tả**, cùng phông
+`sqey.I` (regular16), cùng x, bề rộng, căn trái 8 như dòng chỉ số (cùng tham số ở 0x26e46dc và 0x26e60d8), xuống dòng `sqd.b()`; màu
+`b` = true → `sqb.t` **#165526**, false → `sqb.a` **#666666** (0x26e5640…0x26e5bec).
+
+**Dữ liệu.**
+- Món (`com.mh.s.sqf`): khối hệ `[u8 w, x, y, z; i16 A]` (`sqf.a5` 0x1e8c290 đặt `D = true` rồi `w x y z A`), khối `[u8 B, C]` (`sqf.a4`
+  0x1e8bde4). `D` = bản ghi có khối hệ (cờ 0x01 của `s2c/1259`). Hết độ bền `sqf.c()` (0x1e8e120) = `l > 0 && r == 0` (giả lập: r = −1
+  không tính là hỏng).
+- Cấu hình `sqn` từ **`s2c/1259`** (`com.mh.sqhm.a` 0xdea378, giả lập): `u8 j; u8 k; u8 l; [u8 m khi j & 0x20]; i16 số bộ; mỗi bộ {i16 mã;
+  str tên; u8 cờ; u8 số phần; mỗi phần {u8 cần; u8 n; n × (u8 chỉ số, i32 giá trị)}}`. Bắt 22/11 `7f 05 04 06 0000`: l = 4, m = 6, không
+  có bộ có tên. Bản A2 cũ `03 05 04 0000`: m = 0. `k` không dùng ở dòng bộ đồ.
+
+**Luật** (mọi điều dưới đây ra từ giả lập, địa chỉ là hàm chạy):
+1. `D` sai → không dòng nào (`a1`).
+2. Phần "hệ" chỉ khi loại mẫu `sqr.d` ∈ {0, 1, 2, 3, 8, 9} (`sqc.a(sqr)` 0x1e84058; loại 4, 5, 7, 10, 20… không có dòng).
+   Món "khớp" = `w ≥ 1`, `w == hệ nhân vật`, không hỏng (`sqc.a(sqr, w, h)` 0x1e848ec).
+   - `x > 0` và `w ≥ 1`: "Đúng hệ nhân vật: +x% chỉ số trang bị", b = khớp.
+   - `l > 0` và (`y > 0` hoặc `z > 0` hoặc `m > 0` và (`B > 0` hoặc `C > 0`)): phần bộ cùng hệ. Đếm n = số món đang mặc có `D`, loại
+     ∈ {0, 1, 2, 3, 8, 9}, `w ≥ 1`, `w == hệ nhân vật`, không hỏng (không xét chỉ số ô). Y, Z = giá trị lớn thứ l của `y`, `z` các món đã đếm
+     (`sqc.a([III)` 0x1e7e898: chép n số, `Arrays.sort`, lấy phần tử n − l); B₂, C₂ = nhỏ nhất của `B`, `C` các món đã đếm.
+   - `m > 0` (`sqc.a5` 0x1e77164): "Bộ cùng hệ (n/max(l, m))", b = khớp và n ≥ l. Rồi khi `y > 0 || z > 0` của **món đang xem**:
+     "Đủ l món: " + chữ thưởng; bật khi khớp, n ≥ l và (Y > 0 hoặc Z > 0), lúc đó chữ dùng **Y, Z**; tắt thì dùng `y`, `z` của món. Khi
+     `B > 0 || C > 0`: "Đủ m món: thêm " + chữ thưởng; bật khi khớp, n ≥ m và (B₂ > 0 hoặc C₂ > 0), chữ dùng B₂, C₂; tắt thì `B`, `C`.
+   - `m = 0` (`sqc.a4` 0x1e73768): "Bộ cùng hệ (n/l)", b = khớp và n ≥ l. Bật: chỉ chữ thưởng của Y, Z (không có "Đủ l món: "), không
+     dòng nào nếu Y = Z = 0; tắt: "Đủ l món: " + chữ thưởng của `y`, `z`, tắt.
+   - Chữ thưởng (`sqc.a(II)` 0x1e84c20): cả hai > 0 → "+a% tấn công, +b% sinh lực"; chỉ a → "+a% tấn công"; chỉ b → "+b% sinh lực".
+3. Bộ có tên (`sqc.a7` 0x1e7edc8), khi `A ≠ 0` và `sqn` có bộ mã `A` (kể cả `A` âm), **không** xét loại món, không cần `l`: đếm món đang
+   mặc có `D`, cùng mã `A`, không hỏng, và nếu cờ bộ có bit 1 (`sqo.a()` 0x1edd2f0 = `(cờ & 1) ≠ 0`) thì `w ≥ 1` và `w == hệ`.
+   "tên (n/max cần)", b = n ≥ min cần; mỗi phần "(" + cần + ") " + các chỉ số ("+ 10 cường lực", nối ", "), b = n ≥ cần; chỉ số ngoài
+   bảng `sqfr.K` (`sqc.a(I)` 0x1e882b4: 0 ≤ mã < `K.size`) bị bỏ, phần không còn chỉ số nào thì không vẽ. Cờ bit 1 thêm dòng cuối "Chỉ
+   tính món đúng hệ", luôn tắt. Các dòng bộ có tên đứng sau dòng bộ cùng hệ.
+
+Dữ liệu thật đến nay: mọi đồ Hiếm `x = y = z = B = C = 0`, một Nhẫn Quý chế tạo `x = 5` ([luật server](../../game-server/docs/rules/items.md#chỉ-số-riêng-từng-món)),
+`s2c/1259` không có bộ có tên: phần lớn món không có dòng nào, Nhẫn Quý đó có đúng một dòng "Đúng hệ nhân vật: +5% chỉ số trang bị".
+
+**Bản làm lại** (sửa 03/12): `Core/Items/ItemSets.cs` (`ItemSets.Lines`, theo đúng các luật trên), trường `SetInfo` (`D`), `MatchPercent`
+(x), `SetAttack`/`SetHp` (y, z), `Set2Attack`/`Set2Hp` (B, C), `SetId` (A) của `ItemStack`; cấu hình `HudState.GearSets` mặc định l = 4,
+m = 6, không có bộ có tên (`ItemSpec.Set`); `ItemInfoWindow` vẽ các dòng sau chỉ số, màu `SqbTeal`/`SqbGray`. Test
+`Tests/EditMode/ItemSetTests.cs` (các ca giả lập), mock `mock-item-set`. Gói của project (`ItemRow`) chưa mang x/y/z/B/C/A nên ở chế độ
+Online mọi món chưa có dòng nào (như đồ Hiếm thật); muốn hiện thì server phải gửi các trường đó.
 
 ## 5. Khác với bản làm lại
 
@@ -195,16 +243,20 @@ Còn thiếu ở remake: hộp chờ "Vui lòng chờ..." và "Đang sửa chữ
 ## Còn mở
 
 - **Nơi gọi `c2s/44`** (`sqnh.h(II)`, dùng vật phẩm trong trận): hộp Túi đồ trận `com.g.e.sqm.d7` gọi `listener.d(ô, 1008)` = `sqnc.d39` (0x151267c), nhánh món gọi `sqnh.h(II)` ở 0x151b100. Danh sách món lấy từ `sqcc.K` của `s2c/22`, không từ túi. Chi tiết: [battle-ui](battle-ui.md#túi-đồ-trong-trận-comgesqm).
-- **`com.f.sqa.q().z()`** (gọi sau Trang bị, Cởi ra, Vứt bỏ, hết giờ sửa): chưa đọc thân, chưa biết việc gì. `com.f.sqa.q().a(String, F)` hiện "Đang sửa chữa...": số F chưa đọc (trace không in số thực ở lệnh này).
+- ~~`com.f.sqa.q().z()`~~ **Đã đọc 03/12**: `z()` (0x24c71e0) = `com.g.e.sqjk.a(sqla.b().d())` (lớp từ `cs[60]` 0x24c7670, gọi 0x24c76dc); `sqjk.a(Stage)` (0x2db47a4) đưa `new sqjl(stage)` cho `com.d.sqar.b(Runnable)` (chạy ngay nếu đang ở luồng vẽ, không thì xếp hàng); `sqjl.run` (0x2da86b4) lấy hộp chờ chung `sqjk` (`d()`/`e()`), đặt chữ "Vui lòng chờ..." (`cs[2]`, 0x2da8b50) rồi `show(stage)`. Vậy sau Trang bị, Cởi ra, Vứt bỏ, Ẩn Nón game hiện hộp chờ modal "Vui lòng chờ..." tới khi gói trả lời đóng nó. Remake: nguồn dữ liệu trả kết quả đồng bộ nên hộp chờ sẽ đóng ngay, chưa dựng. Số F của "Đang sửa chữa..." = 15 (06 #65).
 - **Đơn vị của `sqjp.a(10)`** (hộp chờ): giây hay khung, chưa đọc `sqjk.act`.
 - **Tab 1 (Chỉ số) của nút `sqff`**: nhánh `cmp w21, 1` dẫn tới `setVisible`, chưa đọc tham số boolean.
 - **`sqca.g(int)`** (0x2a204f8, giao diện `com.g.h.sqc`): chứa lại cùng các mã nút và chuỗi vứt bỏ; chưa biết ai gọi (có lẽ menu kiểu cũ `com.g.h.sqg`).
-- **`com.mh.sqhe`** (màn Nhân Vật kiểu J2ME, có "Mua Ô Trống", "Bạn có chắc muốn mua thêm ô trống rương đồ không? Phí mua 1 ô trống là "…): chưa biết còn mở được trong 1.1.2 hay không. Cửa sổ Bản thân scene2d không có nút mua ô.
-- **Dòng tiền ở tab Trang bị**: chưa đọc lớp và bố cục.
-- **Biểu tượng hệ ở bảng**: điều kiện là `sqf.a()` ≥ 1; thân `sqf.a()` (đọc `w`) chưa đọc hết.
+- **`com.mh.sqhe`** (màn Nhân Vật kiểu J2ME, có "Mua Ô Trống", "Bạn có chắc muốn mua thêm ô trống rương đồ không? Phí mua 1 ô trống là "…): đọc thêm 03/12: hàm dựng `sqhe(sqpt, sqb)` chỉ được gọi ở `com.mh.sqlf.w()` (0x115edec, nơi duy nhất nạp chữ ký `(Lcom/mh/sqpt;Lcom/mh/sqb;)V`); `w()` được gọi từ một nhánh của bộ chia lệnh `sqlf.a37` (0x115d9ac); `com.f.sqa.e(II)` (0x24dea20) chỉ cập nhật màn này (`h(II)`) khi màn mã 241202 đang mở. Chưa biết lệnh nào dẫn tới nhánh đó, nên vẫn chưa biết người chơi còn mở được không. Cửa sổ Bản thân scene2d không có nút mua ô.
+- **Dòng tiền ở tab Trang bị**: chưa tìm ra lớp vẽ. Đã loại 03/12 (trace JNI): hàm dựng `com.g.e.sqca.<init>` (0x29df3f4) chỉ tạo
+  `sqff` ("Sắp xếp"), `com.g.h.sqp`, `sqck` (lưới túi), `com.g.h.sqg`, `sqik`, `com.g.f.sqa` ×2 (nút 40 × 40), `sqfj` (thanh tab),
+  `sqax`, `sqav` (dòng "ID: ", gắn vào `sqp` qua `sqp.a(Actor)`), `sqiu`; `sqca.draw` 0x2a0da18, `sqck.draw` 0x3783b3c không vẽ chữ
+  nào; `com.g.h.sqp.draw` 0x30943d8 vẽ ba thanh `hud_bar_trough` (chuỗi `n`, `o`, `p`), không phải tiền. Tên ảnh `m-gold`, `m-xu` chỉ
+  có trong `com.mh.q.sqh` (đăng ký 0x1df2200). Bước tiếp: tìm nơi đọc các trường tĩnh đó của `com.mh.q.sqh`.
+- ~~Biểu tượng hệ ở bảng~~ **Đã đọc**: `sqf.a6` (0x1e8cef4) = `w ≥ 1 ? w : mẫu.h` (giả lập, [06 V27](checklist/06-gear-visuals.md#xác-minh-hai-bên-claude--codex-rea)); ô hình = hệ >> 1 (`asr w5, w23, 1` 0xaf31d4).
 - **`e()Z` trong `com.mh.sqfr.b`**: không thấy ghi vào trường nào của `sqr`.
 - Kết quả server của Sử dụng cho từng loại 10, 21, 22, 24 chưa đo.
-- **Hộp hỏi `com.g.e.sqam`**: tiêu đề và thứ tự hai nút (OK / Hủy) chưa đọc; remake dùng `UiKit.Confirm` (tiêu đề là chữ của nút, Hủy bên trái).
+- ~~Hộp hỏi `com.g.e.sqam`~~ **Đã đọc**: không tiêu đề, OK trái, Hủy phải (`sqam.java:56-81`, [06 #61, #62](checklist/06-gear-visuals.md#hộp-xác-nhận-chữ-chờ-sửa)); remake đã sửa.
 
 ## Đủ tài liệu
 

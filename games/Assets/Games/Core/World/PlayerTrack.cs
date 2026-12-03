@@ -99,6 +99,7 @@ namespace Games.Core.World
             PlayerTrackSpec.Fall => MotionSpec.FallMotion,
             PlayerTrackSpec.Land => MotionSpec.FallMotion,
             PlayerTrackSpec.Ladder => MotionSpec.LadderMotion,
+            PlayerTrackSpec.LeaveLadder => MotionSpec.LadderMotion,
             PlayerTrackSpec.LadderMove => MotionSpec.LadderMotion,
             _ => MotionSpec.StandMotion,
         };
@@ -111,9 +112,18 @@ namespace Games.Core.World
             PlayerTrackSpec.Fall => MotionSpec.FallDown,
             PlayerTrackSpec.Land => MotionSpec.Landing,
             PlayerTrackSpec.Ladder => MotionSpec.LadderClimb,
+            PlayerTrackSpec.LeaveLadder => MotionSpec.LadderHold,
             PlayerTrackSpec.LadderMove => MotionSpec.LadderClimb,
             _ => MotionSpec.Stand,
         };
+
+        // docs/app/checklist/01-map.md#rea-tĩnh-0312
+        public static int Shown(int sampled, ref int leaveTicks, int lastSampled)
+        {
+            if (sampled != PlayerTrackSpec.LeaveLadder) return sampled;
+            leaveTicks = lastSampled == sampled ? leaveTicks + 1 : 1;
+            return leaveTicks >= PlayerTrackSpec.LeaveTicks ? PlayerTrackSpec.Stand : sampled;
+        }
 
         public static bool Loops(int state) => state == PlayerTrackSpec.Stand || state == PlayerTrackSpec.Run;
     }

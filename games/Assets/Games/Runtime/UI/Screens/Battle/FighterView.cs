@@ -19,7 +19,7 @@ namespace Games.UI.Screens
         readonly RawImage[] _rageFront = new RawImage[F.Rage.Front.Length];
         readonly LegacyImages _slash;
         readonly Image _shadow;
-        readonly float _shadowH;
+        readonly (int w, int h, int shift) _shadowBox;
         readonly RectTransform _petNode;
         readonly PetView _petView;
         readonly BattlePet _pet;
@@ -42,7 +42,7 @@ namespace Games.UI.Screens
             {
                 _shadow = Bu.Img(_group, "Shadow", F.Shadow.Key, 0, 0);
                 Vector2 size = Bu.Art != null ? Bu.Art.Size(F.Shadow.Key) : Vector2.zero;
-                _shadowH = size.x > 0 ? F.Shadow.W * size.y / size.x : 0;
+                _shadowBox = BattleGeometry.Shadow((int)size.x, (int)size.y, side);
                 (_petNode, _petView, _pet) = MakePet(look, side);
             }
             _node = Bu.Node(_group, "Body");
@@ -71,6 +71,7 @@ namespace Games.UI.Screens
                     rand: rng != null ? new System.Func<int, int>(rng.Next) : null);
                 Motion.StateSet += state => _rig?.BattleState(state);
             }
+            Motion.Roars = FighterMotion.RoarsFor(f.Name);
             _ball = new SheetView(_group, "Ball", F.Ball.Sheet, F.Fx.SheetDivisor);
             RectTransform front = Bu.Node(_group, "Rage Front");
             Texture2D rage = Bu.Art != null ? Bu.Art.Picture(F.Fx.Rage) : null;
@@ -188,8 +189,9 @@ namespace Games.UI.Screens
             float cx = m.X + m.W / 2f + (_right ? F.Fx.Side : -F.Fx.Side), fy = m.Y + F.Fx.Below;
             if (_shadow != null)
             {
-                float k = BattleGeometry.FighterScale(HudPrefs.CharacterScale), w = F.Shadow.W * k;
-                Bu.Box(_shadow.rectTransform, m.X + m.W / 2f - w / 2, m.Y + (m.HomeY - F.Shadow.Drop - m.Y) * k, w, _shadowH * k);
+                float k = BattleGeometry.FighterScale(HudPrefs.CharacterScale), w = _shadowBox.w * k;
+                Bu.Box(_shadow.rectTransform, m.X + m.W / 2f + (_shadowBox.shift - _shadowBox.w / 2) * k, m.Y + (m.HomeY - F.Shadow.Drop - m.Y) * k, w,
+                    _shadowBox.h * k);
                 ShowPet(m, k);
             }
             if (_rig != null)

@@ -302,7 +302,12 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
   gốc lưu Ẩn Nón ở server [Đo code].
 - Project: `c2s/25 HideHat u8 ẩn` (opcode của project), lưu `characters.hide_hat` (migration 0033), trả CharacterInfo (`u8 Ẩn
   Nón` ở cuối), cả khu nhận PlayerLook. Dùng được trong trận. Nón vẫn mặc và vẫn cộng chỉ số.
-- ❓ Gói trả lời của game gốc sau `c2s/7` (chưa bắt), `com.f.sqa.z()` làm gì, byte 0 của `c2s/7` có dùng cho cài đặt khác không.
+- `com.f.sqa.z()` (0x24c71e0) = `com.g.e.sqjk.a(sqla.b().d())` (gọi 0x24c76dc): `sqjk.a(Stage)` 0x2db47a4 đưa `new sqjl(stage)` vào
+  `com.d.sqar.b`; `sqjl.run` 0x2da86b4 hiện hộp chờ "Vui lòng chờ..." (chuỗi 0x2da8b50, hiện 0x2da9094). Game gốc chờ server trả lời
+  sau khi bấm; project trả lời ngay trong cùng lượt nên không dựng hộp này [Đo code 03/12].
+- Byte 0 của `c2s/7`: trong 186 hàm của `com.mh.sqnh` (lớp gửi gói), chỉ `sqnh.b(boolean)` dựng `new sqm(7)`, luôn với byte 0 = 0 (quét
+  trace 03/12). Giá trị khác của byte 0 không có ai gửi [Đo code].
+- ❓ Gói trả lời của game gốc sau `c2s/7` (chưa bắt): cần một lần bắt gói khi bấm Ẩn Nón.
 
 ## Bán cho NPC
 

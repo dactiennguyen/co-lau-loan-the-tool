@@ -143,7 +143,7 @@ Ví dụ `s2c/1167` của boy2Nghin, 300 byte:
 | 55 | `00000236 000001a0` | `i32 x; i32 y` | 566, 416 |
 | 63 | `000163dc 00011684 00013880 ffffffff 00000000 00000000` | `i32 trangBị[6]` | 91100, 71300, 80000, -1, 0, 0. Cùng 6 số với `s2c/1166`. Là `graphic` (mã tấm), không phải mã vật phẩm: nón `al`, áo `am`, vũ khí `an`, ô 3 bỏ, cánh `ao` (0 không cánh), loại hào quang `ap` 0–4 (`sqpv.aa70` 0x18e9474, đọc 02/12) [Đo code] |
 | (87) | `0c 04` | `u8 cườngHoá; i8 hệVũKhí` | Chỉ khi bit 3 byte đầu `s2c/1259` bật (phiên `7f` từ 20/11): cấp cường hoá và hệ **của vũ khí** (1, 2, 4; 255 khi không cầm), `sqpv.a69` → `aq`, `ar`. Rồi mới tới khối ngoại hình [Đo code + gói] |
-| 87 | … 203 byte | khối ngoại hình | 3 `i32`; hai lớp bảng màu ARGB `{slot; i32 độDài; byte}`; `i32` mã (60300); `u8`; 2 nhóm 5 `i32`; `i32 99000`; `u8 m; m × {i32 slot; i32 độDài; byte}`. Đọc được ranh giới, chưa đặt tên [Đo cấu trúc] |
+| 87 | … 203 byte | khối ngoại hình | `i32 n` số phần (3), n × `{i32 tấm; u8 ô (0 tóc, 1 mặt, 2 thân); sqer gốc; sqer chọn}` với `sqer = {i32 số; i32 độDài; byte}`; rồi `u8 m; m × {i32 slot; i32 độDài; byte}`. Giả lập `sqpv.aa70` 0x18e9474 trên gói thật 03/12, xem [character-sprites](../character-sprites.md#lấy-tấm-nào-cho-mỗi-lớp) [Đo code] |
 | 290 | `00000000 00000000 00 00` | `i32 id; string sứQuân; u8 icon; u8 chức` | 0, "", 0, 0 khi chưa vào sứ quân. `u8` đầu là số biểu tượng `sq_tag_N`, `u8` sau là chức (0 Quân sĩ, 1 Tinh binh, 2 Thống lĩnh, 3 Quân sư; đọc vào `com.mh.ad.sqaf` ở `sqpv.a12` 0x18816a0, xem [character-sprites](../character-sprites.md)). Đây cũng là thẻ sứ quân vẽ trên đầu nhân vật. Hai người có `4, "WATER7"`: WATER7 là một sứ quân trong bảng Sứ quân ([10](11-panels.md)) [Đo] |
 
 <a id="s2c-1167"></a>

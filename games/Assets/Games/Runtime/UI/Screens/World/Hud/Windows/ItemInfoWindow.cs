@@ -64,6 +64,7 @@ namespace Games.UI.Screens
             if (maxDurability >= 1)
                 Line("Durability", $"Độ bền: {it.Durability}/{maxDurability}", it.Durability * 100 / maxDurability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
+            foreach (SetLine set in ItemSets.Lines(it, s.Equipped, c?.element ?? 0, s.GearSets, Items)) Line("Set", set.Text, set.Active ? SqbTeal : SqbGray);
             if (d.description.Length > 0)
             {
                 Text desc = Hu.Para(b, "Desc", d.description, InfoSpec.LineSize, TextInk, false, TextAnchor.UpperLeft, left, cy - lineH / 2, iw - left * 2,

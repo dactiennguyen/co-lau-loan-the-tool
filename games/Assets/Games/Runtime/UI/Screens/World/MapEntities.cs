@@ -25,7 +25,6 @@ namespace Games.UI.Screens
         long _ticks;
         bool _driven;
         int _playerLevel = 1;
-        NpcView _selected;
         NpcDialog _dialog;
         RectTransform _mobRoot;
 
@@ -145,11 +144,26 @@ namespace Games.UI.Screens
             foreach (MobView m in _mobs) m.Animate(alpha);
         }
 
+        // docs/app/checklist/08-end-drops-npc-pet.md#rea-tĩnh-0312
+        public void TapBody(NpcView npc)
+        {
+            if (npc.Selected) Talk(npc);
+            else Select(npc);
+        }
+
+        public event Action<NpcView> NpcSelected;
+
+        void Select(NpcView npc)
+        {
+            foreach (NpcView n in _npcs)
+                if (n != npc) n.Selected = false;
+            npc.Selected = true;
+            NpcSelected?.Invoke(npc);
+        }
+
         public void Talk(NpcView npc)
         {
-            if (_selected != null && _selected != npc) _selected.Selected = false;
-            _selected = npc;
-            npc.Selected = true;
+            Select(npc);
             if (TalkOverride != null && TalkOverride(npc)) return;
             if (_overlayParent == null || npc.Look == null) return;
             _dialog ??= new NpcDialog(_overlayParent, _art, _unit);
@@ -374,7 +388,7 @@ namespace Games.UI.Screens
                 hit.rectTransform.sizeDelta = new Vector2(boxW, boxH) * (FxViewSpec.PixelScale * layer._unit);
                 Button = hit.gameObject.AddComponent<Button>();
                 Button.transition = Selectable.Transition.None;
-                Button.onClick.AddListener(() => layer.Talk(this));
+                Button.onClick.AddListener(() => layer.TapBody(this));
 
                 _name = layer.Label("Name", node, p.name, MapEntityViewSpec.NpcFontSize, UiColor.Of(Palette.Name.Gold));
                 layer.PutText(_name, CenterX, NpcPlacement.NameTop(Top));

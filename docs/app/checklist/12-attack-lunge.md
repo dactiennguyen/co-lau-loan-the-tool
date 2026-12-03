@@ -116,7 +116,10 @@ Lao tới thật sự chỉ mất **2 tick (80 ms)**, không có đoạn "chạy
    (`BattleController.cs:105-109`). Chưa giả lập lại `a56` với bàn có 2 đoạn kiếm.
 3. **Tick của game trên máy**: mọi số ở đây tính theo một lần `sqll.a_` mỗi tick 40 ms (`com.mh.sqes`, tài liệu cũ). Chưa đo lại bằng
    Frida trong trận thật; nếu người chơi thấy game "chạy tới chậm hơn" thì đây là chỗ cần đo (hook `sqeb.a_()` 0xb53794, đếm lần/giây).
-4. **Cờ `jr` khi kỹ năng kiếm cho lao** (E3): như mục Còn mở của battle-fighters.md.
+4. **Cờ `jr` khi kỹ năng kiếm cho lao** (E3): như mục Còn mở của battle-fighters.md. 03/12 quét người ghi: `sqjr.a/g/h` chỉ do
+   `sqnc.a8` (0x14c002c, mỗi cờ 5 nhánh); `e` do `sqjr.a(Z)` 0x10250bc, `sqll.a_` 0x11eebd4, `sqll.a34` 0x11fe1fc; `f` do `sqll.a34`
+   0x11fe544, `sqmx.k` 0x1460f68 (= 0 lúc niệm kiếm), `sqnc.a8` 0x14c4b54, `sqnc.d` 0x14c9178. Cú lao kiếm dùng trượt/chém/đỡ của gói
+   `a8` cuối và `f = false`; còn phải biết `sqjr` là một đối tượng chung hay mỗi bên trước khi sửa `SkillCaster.cs:86`.
 5. **Thứ tự trong một tick** giữa máy trạng thái `sqnc` (gọi `a56` → ra đòn) và `sqmx.A` (người chạy): nếu `sqnc` chạy sau `sqll.a_` thì
    cả đòn ăn kiếm trong game trễ 1 tick so với remake (`Flow.Tick` trước `_view.Step`, `BattleController.cs:71-75`). Không thấy được bằng
    mắt (40 ms).

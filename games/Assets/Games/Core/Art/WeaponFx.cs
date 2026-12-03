@@ -36,6 +36,12 @@ namespace Games.Core.Art
 
         public static float Keep(float near255, float edge) => Math.Max(0f, Math.Min(1f, (near255 - edge + WeaponFxSpec.KeepSoft) / WeaponFxSpec.KeepWidth));
 
+        public static int LoopFrame(long tick) => (int)(tick * WeaponFxSpec.LoopPerMille / WeaponFxSpec.PerMille % WeaponFxSpec.LoopFrames);
+
+        public static int PulseStep(long tick) => (int)(tick % WeaponFxSpec.Pulse.Length);
+
+        public static float StarTimeAt(long tick) => (float)(tick % WeaponStarSpec.TickWrap * WeaponStarSpec.TickSeconds);
+
         public static float StarTime(double seconds) =>
             (float)((long)Math.Floor(seconds / WeaponStarSpec.TickSeconds + 1e-6) % WeaponStarSpec.TickWrap * WeaponStarSpec.TickSeconds);
 

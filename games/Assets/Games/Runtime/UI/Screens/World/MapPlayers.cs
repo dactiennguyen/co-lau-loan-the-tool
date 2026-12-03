@@ -90,8 +90,12 @@ namespace Games.UI.Screens
             _prev = _cur;
             _cur = new Vector2(MapPlayer.FeetX(pose.X), MapPlayer.FeetY(pose.Y));
             Feet = _cur;
-            Pose(pose.State, pose.FacingRight);
+            int shown = PlayerTrack.Shown(pose.State, ref _leaveTicks, _lastSampled);
+            _lastSampled = pose.State;
+            Pose(shown, pose.FacingRight);
         }
+
+        int _leaveTicks, _lastSampled = -1;
 
         public void Draw(float alpha, bool othersFx)
         {

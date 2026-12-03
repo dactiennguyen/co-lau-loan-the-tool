@@ -21,7 +21,12 @@ namespace Games.UI.Screens
 
         public BuffRow Row(int side) => _rows[side];
 
-        public void Add(int side, int type, bool up) => _rows[side].Add(type, up);
+        // docs/app/battle-skills.md#biểu-tượng-tănggiảm-chỉ-số-sqop
+        public void Add(int side, int type, bool up)
+        {
+            _rows[side].Add(type, up);
+            Bu.Play(up ? I.UpSound : I.DownSound);
+        }
 
         public void Remove(int side, int type, bool up) => _rows[side].Remove(type, up);
 

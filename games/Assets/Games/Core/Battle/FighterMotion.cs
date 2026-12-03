@@ -24,6 +24,7 @@ namespace Games.Core.Battle
         public int BallTick { get; private set; } = -1;
         public bool FacingAway { get; private set; }
         public FighterMotion Opponent;
+        public bool Roars;
 
         public event Action<string> Sound;
         public event Action<int> Effect;
@@ -164,7 +165,11 @@ namespace Games.Core.Battle
         {
             _sounded = false;
             Sound?.Invoke(F.Fx.Dash);
+            if (Roars) Sound?.Invoke(F.Fx.Roar);
         }
+
+        // docs/app/battle-fighters.md#âm-thanh
+        public static bool RoarsFor(string name) => name != null && name.Trim().StartsWith(F.Fx.RoarName, StringComparison.Ordinal);
 
         // docs/app/battle-fighters.md#âm-thanh
         void SwingStart()

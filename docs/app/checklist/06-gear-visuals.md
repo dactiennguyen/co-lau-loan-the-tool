@@ -25,7 +25,7 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 | 3 | Khung vũ khí khi chém, theo loại vũ khí | `CharacterRig` chạy động tác 2 của tấm vũ khí, không phân loại vũ khí | Không có nhánh theo loại vũ khí. Lệnh vẽ lớp `sqci.a11` chỉ đọc `G, H, I, M, N, O, c, d, e, g, h, i, j, k, x, y` (khung, dx, dy, tấm, bản ghi), không đọc loại món. Cả 35 tấm vũ khí (80000…89900, 400000…401100) là `.meta` v3 với số bước 2, 6, **4**, 2, 3, 4, 3, 1, 1, 1: động tác 2 có 4 bước | `sqci.a11` 0x95b030 | trace + giả lập (bộ đọc `sqbm.a(byte[])` 0x814390) | ✅ |
 | 4 | Nam và nữ khi chém | cùng bảng, cùng tấm vũ khí; chỉ áo mặc định đổi | không có nhánh giới tính trong lệnh vẽ lớp (danh sách trường ở dòng 3) | 0x95b030 | trace | ✅ |
 | 5 | Thứ tự bước và thời gian giữ khi chém | `Core/Specs/MotionSpec.cs:9` `{0,0,1,1,2,2,3,3,3}` | `sqci.b` = `{0,0,1,1,2,2,3,3,3}` × 2 hàng | clinit `sqci` 0x96add8 | giả lập | ✅ |
-| 6 | Lệch trái/phải của khung (neo) | `MapViewSpec.Anchor` (89,142) trái / (97,142) phải, lật cả gốc rig | tài liệu ghi `am` −4 / +2 (`sqlp.a_` 0x123950c), lần này không đọc lại | 0x123950c | — | ❓ |
+| 6 | Lệch trái/phải của khung (neo) | `MapViewSpec.Anchor` (89,142) trái / (97,142) phải, lật cả gốc rig | tài liệu ghi `am` −4 / +2 (`sqlp.a_` 0x123950c), lần này không đọc lại | 0x123950c | — | ✅ (03/12) |
 | 7 | Hiệu ứng vũ khí bám khung vũ khí đang vẽ, lật theo hướng | `Runtime/UI/Common/CharacterRig.cs:251-267` `PlaceFx(frame, dx, dy, w, h, t, FacingRight)` | `sqci.a11` đọc `O` (mã `.meta` vũ khí), `N` (bản ghi), `c/d/e` (khung, dx, dy) rồi gọi `af.sqg`; cùng gốc, cùng lật | 0x95b030 | trace | ✅ |
 
 ## 2. Cánh và hào quang
@@ -41,9 +41,9 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 | 12 | `.fx` hào quang 9110 | `FxSheet` | 15 bước, bảng 0…14, giữ 2, lặp, 136 × 150 | 0xaff9f4 | giả lập | ✅ |
 | 13 | Động tác cánh theo trạng thái (đứng, chạy, nhảy, rơi, thang, chém) | `DecorSpec.cs:9` `ActionByMotion = {0,1,2}` theo động tác `.meta`; nhảy (3), rơi (4), thang (5) ẩn | `sqlp.f(n)` luôn `sqew.b_(0)`, rồi `b_(1)` khi n = 1 (chạy), `b_(2)` khi n = 4 (chém); n = 0, 2, 3, 5…9 chỉ `b_(0)`. `sqlp.a(sqcc)` chỉ gắn `sqew` vào `e` (đứng), `U` (chạy), `f` (chém); `V`, `h`, `g` (nhảy, rơi, thang) không có cánh | `sqlp.f19` 0x124b1e0; gắn cánh 0x1221fe0, 0x1222c34, 0x122387c | giả lập + trace | ✅ |
 | 14 | Cánh có chạy lại từ đầu khi đổi trạng thái | `Runtime/UI/Common/RigDecor.cs:82-83`: mỗi lần `Play` đổi động tác thân là `Clock.Set` + `Restart()`, kể cả khi động tác cánh không đổi (đứng → nhảy → đứng) | `sqfa.b_(m)` chỉ đặt `o = 0` khi `m` khác động tác đang chạy; cùng động tác thì giữ `o`. Đứng → nhảy → đứng: cánh giữ bước cũ (lúc nhảy `V` không có cánh nên `sqew` không được tick) | `sqfa.b_28` 0xc307d0 (giả lập: l=0,m=0 giữ o=1; l=0,m=1 đặt o=0) | giả lập | ❌ |
-| 15 | Bay khi đeo cánh | `Core/World/PlatformBody.Fly.cs:11` `Flies = c.wing != 0` | `sqlp.f` chép `sqcc.ak` vào `sqlp.t`; `sqcf.a1` đọc `sqlp.t` ở 10 chỗ (luật bay) | `SET t` trong `sqlp.f` (giả lập), `sqcf.a1` 0x8da148 (0x8dd94c, 0x8ea6fc, …) | giả lập + trace | ❓ |
+| 15 | Bay khi đeo cánh | `Core/World/PlatformBody.Fly.cs:11` `Flies = c.wing != 0` | `sqlp.f` chép `sqcc.ak` vào `sqlp.t`; `sqcf.a1` đọc `sqlp.t` ở 10 chỗ (luật bay) | `SET t` trong `sqlp.f` (giả lập), `sqcf.a1` 0x8da148 (0x8dd94c, 0x8ea6fc, …) | giả lập + trace | ✅ điều kiện (03/12; luật bay thuộc 01-map) |
 | 16 | Lật và thứ tự vẽ cánh, thân, hào quang | `RigDecor.cs:47` cánh `SetSiblingIndex(0)` (sau thân), lật theo gốc rig; `RigDecor.cs:63,93-103` hào quang cuối, lật hai lần nên không lật, x = `floor(3·(phải ? 3 : 13)/2)`, y = 162/2/3 = 27 | `sqci.a_`: `w.e(h)` → `w.a_(x, y)` → `this.b(x, y)` (5 lớp, có hiệu ứng vũ khí) → `v.a_(x + sqjp.a(h == 2 ? 3 : 13), y + 27)`; không gọi `e()` cho hào quang | `sqci.a_6` 0x951314 | giả lập | ✅ |
-| 17 | `sqjp.a(n)` = `floor(3n/2)` chỉ khi `sqjp.a()` đúng | `Core/Art/DecorLayout.cs:8` luôn `floor(3n/2)` | điều kiện `sqjp.a()` (`sqfe.n`, `sqk.b(sqk.b())`) chưa đọc lại | 0x101feb4 (tài liệu) | — | ❓ |
+| 17 | `sqjp.a(n)` = `floor(3n/2)` chỉ khi `sqjp.a()` đúng | `Core/Art/DecorLayout.cs:8` luôn `floor(3n/2)` | điều kiện `sqjp.a()` (`sqfe.n`, `sqk.b(sqk.b())`) chưa đọc lại | 0x101feb4 (tài liệu) | — | ✅ (03/12; bậc 0, 3 xem BD10) |
 | 73 | Ô mặc cánh, cùng lúc với thú | game-server `EquipSlot::Wing` (ô 7), thú ô 6; client `ItemSpec.EquipSlots[4] = 6`, `RemoteWorldSource.FallbackKind[7] = 6` | ô = `loại` của món: `sqp.a(sqcc, int)` trả `J[loại]`; ô Cánh của Bản thân giữ loại 4, ô Thú loại 5 | 0x30a067c (so 0x30a0bd8, `GetObjectArrayElement` 0x30a0dcc); clinit `sqp` 0x30a4538 | trace | ✅ |
 | 74 | Hào quang của mình và người khác | server `items::aura` (món thứ 4 đạt +8/+12/+14/+16), CharacterInfo `u8 hào quang` → `RemoteWorldSource.Apply` `c.aura`; người khác qua khối đồ | client chỉ đọc `ap` từ gói, không tự tính: `sqpv.a12` ghi `ap` (của mình), `sqcc.b()` chỉ đặt `ak`; luật trong Cẩm nang | 0x187e12c, 0x18f0eb4, 0x8ccd50; `cam-nang.json` | trace + Cẩm nang | ✅ (❓ món nào tính) |
 | 75 | Ẩn Nón: gói và nơi lưu | `SelfWindow` → `IWorldDataSource.HideHat` → `c2s/25 HideHat u8` (project), server lưu `characters.hide_hat`, trả CharacterInfo, PlayerLook cho cả khu | `sqr.touchUp` → `sqnh.b(Z)`: `new sqm(7)`, `b(0)`, `b(ẩn)` = `c2s/7`; ô lấy `sqin.f.ae` (`setChecked`), `ae` đọc từ gói | 0x30856a8, 0x16460a4 (`<init>(7)` 0x16463bc), 0x308d9b0, `sqpv.a12` 0x187a0f8 | trace | ✅ (❓ gói trả lời) |
@@ -61,10 +61,10 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 | # | Phần tử | Remake (file:line, value) | Binary (value) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
 | 21 | Hộp VS đánh quái: có vẽ cánh không | `Runtime/UI/Screens/Battle/VsDialogView.cs:81` `rig.Show(player)`: có cánh (nếu `wing`), có hào quang, có hiệu ứng vũ khí | hộp dùng bản sao `sqlp.e.g()`; `sqci.g()` chép `x` (lớp), `v` (hào quang), `M` (màu), `N` (bản ghi, nên có hiệu ứng vũ khí), `O`, `m`; **không đọc `w`** nên bản sao không có cánh | `sqci.g15` 0x966434 (`v` 0x968018…0x9683bc, `N` 0x968be0) | trace | ❌ |
-| 22 | Hộp VS người với người | cùng `Hero(...)` | chưa đọc chỗ dựng bản sao cho PvP | — | — | ❓ |
+| 22 | Hộp VS người với người | cùng `Hero(...)` | chưa đọc chỗ dựng bản sao cho PvP | — | — | ✅ luật (03/12; remake chưa có PvP) |
 | 23 | Chân dung HUD: lớp nào | `Runtime/UI/Screens/World/Hud/HudInfo.cs:87-94`: 4 lớp, bỏ cánh, bỏ hào quang, tắt hiệu ứng vũ khí | `sqci.a(sql, x, y)` gọi lệnh vẽ lớp với số lớp **4**, không lật; hiệu ứng vũ khí chỉ khi số lớp ≥ 5; đường này không đọc `w`, `v` | `sqci.a8` 0x959d60, lời gọi 0x95a88c (`x6=0`, `x7=4`); `cmp w21, 5` 0x95b578 | trace + r2 | ✅ |
 | 24 | Chân dung Bản thân: lớp nào | `Runtime/UI/Screens/World/Hud/Windows/SelfWindow.cs:32-36` `rig.Show(c)`: 5 lớp, hiệu ứng vũ khí, hào quang, cánh (nếu `wing`); **không có bóng** | `sqca.a5` dựng `sqci` (`sqbr.a(sqcc, false)`), gắn `sql.a(ap)` và `sqew.a(sqcc)`; `com.g.e.sqci.run` vẽ **bóng `com.mh.sqcg.a(sql, sqci, x, y)`** rồi `sqci.a_` (cánh → 5 lớp → hào quang) | `sqca.a5` 0x29fd09c, 0x29fd9b4, 0x29fdf08; `com.g.e.sqci.run` 0x29dc514 (bóng), 0x29dcecc (`a_`) | trace | ❌ |
-| 25 | Hướng nhân vật ở Bản thân | `SelfWindow.cs:35` `FacingRight = true` | `sqbr.a(sqcc, false)`: nghĩa cờ Z chưa đọc | 0x29fd09c | — | ❓ |
+| 25 | Hướng nhân vật ở Bản thân | `SelfWindow.cs:35` `FacingRight = true` | `sqbr.a(sqcc, false)`: nghĩa cờ Z chưa đọc | 0x29fd09c | — | ✅ (03/12) |
 
 ## 3. Cường hoá vũ khí +0…+16 (bản đồ và trận)
 
@@ -77,13 +77,13 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 | 30 | Bậc có nhịp (quầng thở) | `WeaponFxSpec.cs:15`, `SlotFxSpec.cs:34` F,F,F,F,T,T | `q.sqe.l` = F,F,F,F,T,T | 0x1d4c700 | giả lập | ✅ |
 | 31 | Bảng nhịp 48 bước của quầng **vũ khí** | `WeaponFxSpec.cs:16-22` làm tròn 3 số: 0,87; 0,889; …; 0,83 | `q.sqe.m` = 0,85; 0,8696; 0,8888; 0,9074; …; 0,8304 (bảng ô vật phẩm `SlotFxSpec.GlowPulse` đã đúng) | 0x1d4c700 | giả lập | ❌ |
 | 32 | Khung vòng hệ | `CharacterRig.cs:230,255` `(int)(t · 12) mod 12` | `af.sqh.a(long t)` = `(t · 480 / 1000) mod 12`: t = 3 → 1, 24 → 11, 25 → 0 | 0x235ae68 | giả lập | ✅ |
-| 33 | Đồng hồ của vòng, nhịp, sao: tick game hay giờ thật | `GameClock.UnscaledTimeAsDouble` (giây thật); sao `WeaponFx.StarTime` | `sqfr.c` (tick 40 ms theo Frida cũ: +163 trong 6,48 s, +2 mỗi khung khi chậm); chưa tìm ra chỗ tăng `sqfr.c` | — | — | ❓ |
+| 33 | Đồng hồ của vòng, nhịp, sao: tick game hay giờ thật | `GameClock.UnscaledTimeAsDouble` (giây thật); sao `WeaponFx.StarTime` | `sqfr.c` (tick 40 ms theo Frida cũ: +163 trong 6,48 s, +2 mỗi khung khi chậm); chưa tìm ra chỗ tăng `sqfr.c` | — | — | ❌ → đã sửa (03/12) |
 | 34 | Sao +16: cỡ, pha, giờ | `WeaponStarSpec` (`SizeFloor` 0,35, `SizeGain` 0,65, `TickSeconds` 0,04) | `af.sqh.a8(46, 1, 0)` = 16,1, `(46, 1, 1)` = 46; `a6(T=0,1; 0; 2,4; 0,5)` = 0,2, `T=1` → −1; `b5(25)` = 1,0 s | 0x235b488, 0x235afe4, 0x235af28 | giả lập | ✅ |
 | 35 | Mã hệ trong mã hiệu ứng | `WeaponFx.cs:13` 1→0, 2→1, 4→2, khác −1 | `af.sqh.b2`: 0→−1, 1→0, 2→1, 3→−1, 4→2, 5→−1 | 0x235a750 | giả lập | ✅ |
 | 36 | Mặc định "hiệu ứng vũ khí người khác" | `Runtime/UI/Screens/World/Hud/HudPrefs.cs:48-52` mặc định `"1"` = bật | `sqlr.l()` = `h(i("weapon_fx_others"))`; `h(s)` = `!"off".equals(s)` nên chưa lưu = **bật** | `sqlr.l39` 0x12a886c; `h55` 0x12afadc (`equals` 0x12afc94, `mov w20, 1` 0x12afdbc) | trace + r2 | ✅ |
 | 37 | Cài đặt áp dụng cho ai | chỉ `MapPlayers.cs:37` (người khác); nhân vật mình luôn bật | `af.sqi.a(sqcc)`: mình (`sqcc.U` hay tên trùng `sqin.f`) lấy cấp/hệ từ đồ đang cầm, không hỏi cài đặt; người khác gọi `sqlr.l()`, sai thì trả 0 | `af.sqi.a1` 0x235f1b0; `l()` 0x2360f4c, nhánh 0x2360f70 | trace + r2 | ✅ |
 | 38 | Bật/tắt khi người khác đã đứng trên bản đồ | `MapPlayers.cs:37` đọc `HudPrefs.OtherWeaponFx` một lần khi dựng `PlayerView`; `HudPrefs.Changed` không ai nghe (`HudPrefs.cs:78-79`), nên người đang có mặt giữ trạng thái cũ tới khi rời và vào lại | mỗi lần vẽ, `sqci.a11` gọi `af.sqi.a(N)` và hàm này gọi `sqlr.l()`: đổi cài đặt có tác dụng ngay khung sau với mọi người đang hiện | 0x95fccc (tài liệu), 0x2360f4c | trace | ❌ |
-| 39 | Hiệu ứng vũ khí đối thủ người trong trận | `FighterView.cs:59` `Show(look, options)` luôn bật | `sqll` dựng `sqci` từ `sqcc` của người đánh, cùng `af.sqi.a` (người khác thì theo cài đặt); remake chưa có PvP | 0x11b2afc | trace | ❓ |
+| 39 | Hiệu ứng vũ khí đối thủ người trong trận | `FighterView.cs:59` `Show(look, options)` luôn bật | `sqll` dựng `sqci` từ `sqcc` của người đánh, cùng `af.sqi.a` (người khác thì theo cài đặt); remake chưa có PvP | 0x11b2afc | trace | ✅ luật (03/12; remake chưa có PvP) |
 
 ## 4. Viền ô vật phẩm theo cấp cường hoá
 
@@ -97,7 +97,7 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 | 45 | Thứ tự trong ô: icon → viền → tim vỡ/ổ khoá → "+N" → số lượng | `Runtime/UI/Screens/World/Hud/HudWindows.Widgets.cs:226-251` cùng thứ tự | `sqf.a11`: icon 0x1e94cf0 → viền 0x1e95474 → tim vỡ `aL` / khoá `sqh.h` (0x1e9615c…0x1e9724c) → `GOLD` 0x1e97d60 → `WHITE` 0x1e9902c | `sqf.a` 0x1e94760 | trace | ✅ |
 | 46 | Túi Bản thân | `SelfWindow.cs:139-160`: `slot_empty` dưới mọi ô mở, `slot_locked` ô ≥ n, hàng = n / cột + 1 (`ItemSlotRules.cs:21`) | `sqck.a11`: `aN` (`slot_locked`) khi chỉ số ≥ size, không thì `aM` (`slot_empty`) rồi `sqf.a`; hàng = `n / cột` + 1 | 0x3786a40, 0x3787034; `sdiv` 0x378106c, `add w9, w9, 1` 0x3781074 | trace + r2 | ✅ |
 | 47 | Ô đang mặc ở Bản thân | `SelfWindow.cs:124-135`: trống → ảnh chờ; có đồ → `slot_empty` rồi `ItemSlot` | `sqp.draw`: `aM` rồi `sqf.a` | 0x3098670, 0x3098828 | trace | ✅ |
-| 48 | Túi trong trận | `Runtime/UI/Screens/Battle/BagDialog.cs:69-70`: `slot_empty` rồi `ItemSlot(new ItemStack { ItemId, Quantity })`: không cấp cường hoá, không khoá, không uid | ô vẽ bằng cùng `sqf.a` (viền, khoá, "+N" theo bản ghi); món lấy từ `sqcc.K` trong `s2c/22` | `sqco.draw` 0x37a3274 (tài liệu) | — | ❓ |
+| 48 | Túi trong trận | `Runtime/UI/Screens/Battle/BagDialog.cs:69-70`: `slot_empty` rồi `ItemSlot(new ItemStack { ItemId, Quantity })`: không cấp cường hoá, không khoá, không uid | ô vẽ bằng cùng `sqf.a` (viền, khoá, "+N" theo bản ghi); món lấy từ `sqcc.K` trong `s2c/22` | `sqco.draw` 0x37a3274 (tài liệu) | — | ❌ (03/12, chưa sửa: cần giao thức) |
 | 49 | Ô hàng Chợ trời (Mua, Đang bán) | `HudWindows.Widgets.cs:196-211` `ItemCell`: `slot_empty`, icon, viền, "+N", số lượng trắng | `sqq.a4`: `setColor` theo `sqq.b(sqq)` trước icon, icon, viền, khoá khi `sqq.g`, "+N" `GOLD`, rồi một chuỗi `sqq.c(sqq)` có `RED`/`WHITE` | `sqq.a4` 0x1ee2f54 (0x1ee31a4, 0x1ee4e78, 0x1ee52b8, 0x1ee583c, 0x1ee7124) | trace | ❌ (sửa sau bước 3) |
 | 50 | Quà trong thư: nền ô | `Runtime/UI/Screens/World/Hud/Windows/MailWindow.cs:86` `ItemSlot` thẳng, **không có `slot_empty`** dưới | `sqdc.draw`: mỗi quà `slot_empty` (`aM`, 48) rồi `sqf.a` | `sqdc.draw5` 0x37e41ac, 0x37e7a30, 0x37e7ba4 | trace | ❌ |
 | 51 | Quà trong thư: số quà tối đa | `HudMailSpec.cs:49` `MaxGifts = 6` (`MailWindow.cs:82`) | vòng lặp tới hết `Array.size`, không có giới hạn; bước 50 (`add w28, w28, 0x32`) | 0x37e6ebc, 0x37e7c08 | trace + r2 | ❌ |
@@ -113,10 +113,10 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 | 54 | Thứ tự trong vùng cuộn | `ItemInfoWindow.cs:42-87`: khung ô → ô vật phẩm → biểu tượng hệ → tên → vạch → Phẩm chất → Yêu cầu cấp → Độ bền → chỉ số → mô tả → giới tính → sửa | `slot_empty` 0x26d9c28 → `sqf.a` 0x26d9ecc → biểu tượng hệ 0x26daaa8 → tên 0x26dc838 → vạch 0x26ddc4c → phẩm chất 0x26de998 → cấp 0x26e0bd0 → độ bền 0x26e27f8 → chỉ số 0x26e3d4c → bộ đồ 0x26e580c → mô tả 0x26e6c34 → giới tính 0x26e862c → sửa 0x26ea924 | `sqe.a4` 0x26d997c | trace | ❌ (sửa sau bước 3) |
 | 55 | Màu tên theo phẩm chất, " +N" | `ItemInfoWindow.cs:52-54` | `sqm.b(sqr, E)` rồi `setColor`; tên + `" +"` + `q` | 0x26daf90, 0x26db0b0, 0x26dc168 | trace | ✅ |
 | 56 | Biểu tượng hệ: khi nào, hệ nào | `ItemInfoWindow.cs:45-50`: chỉ `it.Element > 0`, lấy hệ của **món** | vẽ khi `sqf.a() >= 1` (`cmp w25, 1; b.lt`); `sqf.a()` = `sqf.w` nếu ≥ 1, **không thì `sqr.h` (hệ của mẫu món)** | 0x26da220; `sqf.a6` 0x1e8cef4 (`cmp w8, 1` 0x1e8d204, `sqr.h` 0x1e8d680) | trace + r2 | ❌ |
-| 57 | Ô hình của biểu tượng hệ | `ItemInfoWindow.cs:47` 1→ô 0, 2→ô 1, còn lại→ô 2 | `sqds.a(Batch, hệ, x, y)`: `cmp w23, 0; cinc w23, w23, lt` (−1 → 0) rồi ảnh 4 ô; ánh xạ hệ → ô trong `sqc.b` chưa đọc | `sqds.a23` 0xaf2f04, 0xaf30f4 | r2 | ❓ |
+| 57 | Ô hình của biểu tượng hệ | `ItemSlotRules.ElementCell` = hệ >> `ItemSpec.ElementCellShift` (1): 1→ô 0, 2→ô 1, 4→ô 2 | `sqds.a(Batch, hệ, x, y)`: `cmp w23, 0; cinc w23, w23, lt` (−1 → 0), rồi `asr w5, w23, 1` (0xaf31d4) chọn 1 trong 4 ô | `sqds.a23` 0xaf2f04, 0xaf30f4 | r2 | ✅ (03/12) |
 | 58 | Màu dòng: cấp, độ bền, chỉ số, mô tả, giới tính, sửa | `HudWindows.Widgets.cs:27,36`: đỏ/đen, đỏ khi < 30 %, `Color.blue`, đen, đỏ, đỏ | cấp `RED`/`BLACK`; độ bền `RED`/`BLACK` theo r·100/l; chỉ số `BLUE` (mọi dòng, một lệnh `setColor` trước vòng); mô tả `BLACK`; giới tính `RED`; "Cần N búa để sửa chữa" / "Không thể sửa chữa" | 0x26df744/0x26dfba8, 0x26e1bb4/0x26e2018, 0x26e3d4c, 0x26e6c34, 0x26e862c, 0x26ea924 | trace | ✅ |
-| 59 | Dòng giới tính | `ItemInfoWindow.cs:85`: chỉ "Đồ giành cho NAM/NỮ" khi khác giới | 3 chuỗi `sqf.n` (thêm "Giành cho cả NAM & NỮ"); điều kiện vẽ chưa đọc | 0x26e862c | — | ❓ |
-| 60 | Dòng bộ đồ | không vẽ (dữ liệu giả không có bộ đồ) | `sqe.b(món)`: dòng có `sqb.t`, chưa có `sqb.a` | 0x26e580c, 0x26e5a04 | trace | ❌ (sửa sau bước 3) |
+| 59 | Dòng giới tính | `ItemInfoWindow.cs:85`: chỉ "Đồ giành cho NAM/NỮ" khi khác giới | 3 chuỗi `sqf.n` (thêm "Giành cho cả NAM & NỮ"); điều kiện vẽ chưa đọc | 0x26e862c | — | ✅ (03/12) |
+| 60 | Dòng bộ đồ | không vẽ (dữ liệu giả không có bộ đồ) | `sqe.b(món)`: dòng có `sqb.t`, chưa có `sqb.a` | 0x26e580c, 0x26e5a04 | trace | ❌ → đã sửa (03/12) |
 
 ### Hộp xác nhận, chữ chờ sửa
 
@@ -125,7 +125,7 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 | 61 | Hộp xác nhận Vứt bỏ / Sửa chữa: thứ tự nút | `Runtime/UI/Kit/UiKit.Dialogs.cs:94-96`: **Hủy trái, OK phải** | `com.g.e.sqam`: OK (`f5280s`, 100 × 36, `padRight 10`) **trái**, Hủy (`f5283v`, `padLeft 10`) **phải** | `sqam.java:68-81`; dùng ở `com.g.l.sqe.a2` 0x322e1dc (`sqa.h()` → `sqam`) | jadx + trace | ❌ |
 | 62 | Tiêu đề hộp xác nhận | `ItemInfoWindow.cs:97-98` truyền tên nút ("Vứt bỏ", "Sửa chữa") làm tiêu đề | `getTitleLabel().setVisible(false)`: không có tiêu đề; lời màu đen, giữa, xuống dòng, rộng 600 | `sqam.java:61-67` | jadx | ❌ |
 | 63 | Hủy làm gì | đóng hộp xác nhận, gọi `onNo` (null) | `sqam.a(sqar)`: `hide()`, rồi chạy runnable OK hay Hủy; Vứt bỏ dùng bản 3 tham số nên Hủy = chỉ đóng hộp; bảng chi tiết vẫn mở | `sqam.a5` 0x28e737c; `a(Stage, String, Runnable)` 0x322e1dc | trace | ❌ (sửa sau bước 3) |
-| 64 | Lời hỏi vứt bỏ | `ItemActionSpec.cs:11` "Bạn có chắc là muốn vứt bỏ " + tên + " này không?" | "Bạn có chắc là muốn vứt bỏ " + tên + chuỗi pool thứ hai, qua `sqf.a(String, I)` | 0x322c110, 0x322db8c | trace | ❓ |
+| 64 | Lời hỏi vứt bỏ | `ItemActionSpec.cs:11` "Bạn có chắc là muốn vứt bỏ " + tên + " này không?" | "Bạn có chắc là muốn vứt bỏ " + tên + chuỗi pool thứ hai, qua `sqf.a(String, I)` | 0x322c110, 0x322db8c | trace | ✅ (03/12) |
 | 65 | Chữ chờ khi sửa | `ItemActionSpec.cs:14` có hằng "Đang sửa chữa..." nhưng **không dùng**; `ItemInfoWindow.cs:136-138` sửa xong là toast | OK của hộp sửa (`com.g.l.sqh.run`) gọi `com.f.sqa.q().a("Đang sửa chữa...", 15,0f)` rồi gửi gói (`sqnh.c(II)`) | `sqh.run` 0x322329c, `mov w9, 0x41700000` 0x32234c8, lời gọi 0x32235b4 | trace + r2 | ❌ |
 
 ### Bản thân, Chợ trời, `.meta`
@@ -142,13 +142,16 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 
 ## Đếm
 
-72 dòng:
+75 dòng (72 dòng gốc, thêm #73–#75), theo cột "Khớp?" sau đợt [REA tĩnh 03/12](#rea-tĩnh-0312):
 
-- ✅: 1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 16, 23, 26, 27, 28, 29, 30, 32, 34, 35, 36, 37, 40, 41, 42, 43, 44, 45, 46, 47, 53, 54, 55, 58, 63, 70, 72 → **38**
-- ❌: 8, 14, 18, 19, 20, 21, 24, 31, 38, 50, 51, 52, 56, 61, 62, 65, 67, 68, 69, 71 → **20**
-- ❓: 6, 15, 17, 22, 25, 33, 39, 48, 49, 57, 59, 60, 64, 66 → **14**
+- ✅: 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 22, 23, 25, 26, 27, 28, 29, 30, 32, 34, 35, 36, 37, 39, 40, 41, 42, 43,
+  44, 45, 46, 47, 53, 55, 57, 58, 59, 64, 70, 72, 73, 74, 75 → **48**
+- ❌: 8, 14, 18, 19, 20, 21, 24, 31, 33, 38, 48, 49, 50, 51, 52, 54, 56, 60, 61, 62, 63, 65, 67, 68, 69, 71 → **26** (đã sửa trừ
+  **#48**: túi trong trận thiếu cường hoá, khoá, uid, độ bền vì `BattleItem` chỉ có mã + số lượng; cần sửa giao thức `s2c/22` và
+  `BagDialog`, thuộc nhóm mạng/trận)
+- ❓: 66 → **1**
 
-Tổng 38 + 20 + 14 = 72.
+Tổng 48 + 26 + 1 = 75. Lần đếm đầu (72 dòng): ✅ 38, ❌ 20, ❓ 14.
 
 ## Danh sách ❌ và cách sửa
 
@@ -196,6 +199,8 @@ Tổng 38 + 20 + 14 = 72.
     "+" / "Tối đa", "Giá bán (Xu)".
 
 ## Danh sách ❓ và cách chốt
+
+Đợt [REA tĩnh 03/12](#rea-tĩnh-0312) đã chốt mọi mục dưới, trừ **#66**.
 
 - **#6 Neo trái/phải**: đọc lại `sqlp.a_` 0x123950c (`am`, `ai`, `ah`) bằng giả lập; thuộc 01-map.
 - **#15 Bay**: `sqlp.t` dùng thế nào trong `sqcf.a1` (10 chỗ đọc) và lúc bay `sqlp.f` nhận trạng thái nào (để biết động tác cánh khi bay);
@@ -441,3 +446,24 @@ lập, Codex chỉ nhận tên mục, dòng remake, địa chỉ hàm. Sửa tro
 | V45 #51 hết quà, bước 50 | vòng tới `size` 0x37e6ebc, `+0x32` 0x37e7c08 | cùng | **PASS** |
 | V46 #52 quà đã nhận | `setColor(0,45, 0,45, 0,45, s8)` 0x37e6918, `s8` = alpha của `draw` | sau sửa: cùng | **Đã sửa → PASS** (HEAD làm mờ alpha 0,45) |
 | V47 #38 hiệu ứng vũ khí áp ngay | `sqci.a11` gọi `af.sqi.a` (0x95fccc) mỗi lần vẽ, đọc `sqlr.l()` 0x2360f4c | cùng | **PASS** |
+
+## REA tĩnh 03/12
+
+Chỉ đọc tĩnh và giả lập (unicorn `jni/emu`), không điện thoại. Test EditMode ở cuối đợt.
+
+| Mục | Kết quả | Bằng chứng |
+|---|---|---|
+| #6 neo khung | ✅ | Giả lập `sqlp.a_` (0x123950c) ra neo theo đơn vị x0,5: trái `(12,5 + 32) × 2 = 89`, phải `168 − (12,5 + 23) × 2 = 97`, cao `71 × 2 = 142`; khớp `MapViewSpec.Anchor` |
+| #15 bay khi đeo cánh | ✅ điều kiện | `sqlp.t` chỉ chép từ `sqcc.ak` (món loại 4 đầu tiên, `sqcc.b()` 0x8cdd28), khớp `Flies = c.wing != 0`; luật bay trong `sqcf.a1` thuộc 01-map |
+| #17 `sqjp.a(n)` | ✅ | `sqjp.a(n)` 0x101feb4 = `floor(3n/2)` khi `sqjp.a()` 0x101f734 = `sqfe.n && sqk.b(sqk.i)`; `sqk.b` 0x6f507c đúng với bậc 1, 2, 4, sai với 0, 3 (`sqk.b()` 0x6f7340 đọc `sqk.i`). Remake cố định nhánh 1,5×; máy bậc 0/3 là [BD10](../measure-todo.md) |
+| #22 hộp VS người | ✅ luật | VS người dùng `sqdm(sqcc, sqcc, …)` (jadx `sqdm.java:99`) → `sqbr.b(sqcc)` 0x8792f4 gắn hào quang `sql.a(ap)` và cánh `sqew.a(sqcc)`, hướng `e(2)`/`e(0)` theo bên. Remake chưa có VS người, không có gì để sửa |
+| #25 hướng Bản thân | ✅ | `sqca.a5` gọi `sqci.e(2)` (`mov w8, 2` 0x29fe1cc, gọi 0x29fe2ac); `h == 2` là quay phải như #16, khớp `FacingRight = true` |
+| #33 đồng hồ hiệu ứng | ❌ → đã sửa | `sqla.l` 0x10ebd84 cộng `sqfr.c += 1` (0x10ebfa8, lớp cs[6] = `com.mh.sqfr`) mỗi bước logic 0,04 s (tối đa 2 bước/khung, dt ≤ 0,25). Remake chạy theo giây thật: đổi sang `GameTicker.LogicTick` (`WeaponFx.LoopFrame/PulseStep/StarTimeAt`, `CharacterRig`, `WeaponFxView`), test `WeaponFxClockTests` |
+| #39 hiệu ứng đối thủ người | ✅ luật | Như #38: `af.sqi.a` theo cài đặt cho người khác; remake chưa có PvP |
+| #48 túi trong trận | ❌, chưa sửa | `s2c/22` `sqpv.k22` ("[processPrepareData]" 0x18af1b8) → `sqpv.e(sqm)` 0x186012c đọc món bằng `sqpv.a(sqm)` 0x18bfe04 (cả bản ghi món: cường hoá, khoá, uid, độ bền; gọi 0x186bea4) rồi thêm vào `K` (0x186c28c). `BattleItem` chỉ có mã + số lượng: cần sửa giao thức và `BagDialog`, ngoài phạm vi nhóm này |
+| #57 ô biểu tượng hệ | ✅ | `asr w5, w23, 1` 0xaf31d4 (V28): hệ 1 → ô 0, 2 → 1, 4 → 2; hệ < 1 không vẽ (V27) |
+| #59 dòng giới tính | ✅ | Bỏ dòng khi `j == 2` (cả hai giới; `cmp` 0x26e8b40, `b.eq` 0x26e8b48) và khi `j == sqcc.g` (cùng giới; 0x26e920c, 0x26e9210): chỉ vẽ khi khác giới, khớp remake |
+| #60 dòng bộ đồ | ❌ → đã sửa | Đọc trọn `com.g.a.sqe.b3` 0x26d9024 và `com.mh.s.sqc`, xem [inventory](../inventory.md#dòng-bộ-đồ-comgasqeb). Remake: `Core/Items/ItemSets.cs`, `ItemSpec.Set`, `ItemInfoWindow`, test `ItemSetTests`, mock `mock-item-set` |
+| #64 lời hỏi vứt bỏ | ✅ | Giả lập `com.g.l.sqe.a2` 0x3228b84 (lệnh 111118): `"Bạn có chắc là muốn vứt bỏ " + sqr.b + " này không?"`, không có "+N", khớp `ItemActionSpec`. Sửa chữa (`a4` 0x322f348): `"… sửa chữa X này không? Cần N búa."` |
+| #66 chỗ nhân vật Bản thân | ❓ | Vẫn cần `T` (vị trí bảng sau layout scene2d) cho `Q = (int)(T.x + z + n/2) − 27`, `R = (int)(T.y + h) + 125`; giả lập layout scene2d chưa làm được tĩnh |
+
