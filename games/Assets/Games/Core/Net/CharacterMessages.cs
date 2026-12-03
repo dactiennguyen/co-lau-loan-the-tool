@@ -35,6 +35,39 @@ namespace Games.Core.Net
         public int Element;
         /// <summary>0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi.</summary>
         public int Quality;
+        /// <summary>Chỉ số món: (mã chỉ số theo bảng <c>it0</c>, tổng đã cộng cường hoá), như <see cref="Games.Core.Items.ItemStack.Stats"/>.</summary>
+        public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
+    }
+
+    /// <summary>
+    /// Khối chỉ số ở cuối mọi bản ghi món (Bag, BagSlots, Equipment, thư, Chợ trời, đồ trên đất, SmithQuote, SmithResult):
+    /// <c>u8 n, n × {u8 mã chỉ số, u32 giá trị}</c>. Mã theo bảng <c>it0</c> của game gốc (1 cường lực, 2 nội lực, 3 thân pháp,
+    /// 4 thể lực, 5 sức tấn công, 6 phòng thủ, 7 né tránh, 8 % chí mạng, 9 sinh lực, 16 chính xác), giá trị là tổng đã cộng
+    /// cường hoá, như <c>n × {mã; giá trị}</c> cuối bản ghi món của game gốc (docs/app/events/12-skills-items.md).
+    /// Món không phải trang bị: n = 0.
+    /// </summary>
+    public static class ItemStatLines
+    {
+        public static List<KeyValuePair<int, int>> Read(PacketReader r)
+        {
+            int n = r.U8();
+            var list = new List<KeyValuePair<int, int>>(n);
+            for (int i = 0; i < n; i++)
+            {
+                int code = r.U8();
+                uint v = r.U32();
+                list.Add(new KeyValuePair<int, int>(code, v > int.MaxValue ? int.MaxValue : (int)v));
+            }
+            return list;
+        }
+
+        public static PacketWriter Write(PacketWriter w, IReadOnlyList<KeyValuePair<int, int>> stats)
+        {
+            int n = stats?.Count ?? 0;
+            w.U8(n);
+            for (int i = 0; i < n; i++) w.U8(stats[i].Key).U32((uint)System.Math.Max(0, stats[i].Value));
+            return w;
+        }
     }
 
     /// <summary>Độ bền một món (gói Durability): nơi 0 đang mặc, 1 túi.</summary>
@@ -125,15 +158,20 @@ namespace Games.Core.Net
                 .U8(c.Aura).U8(c.HideHat ? 1 : 0).ToArray();
         }
 
-        static ItemRow ReadItem(PacketReader r, int slot) => new ItemRow
+        /// <summary>Một món như Bag sau <c>u8 ô</c>: <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính + chỉ số món.</summary>
+        internal static ItemRow ReadItem(PacketReader r, int slot) => new ItemRow
         {
             Slot = slot, ItemId = r.U32(), Name = r.Str(), Quantity = r.U16(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = r.U8(),
+            Stats = ItemStatLines.Read(r),
         };
 
-        static PacketWriter WriteItem(PacketWriter w, ItemRow it) =>
-            w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8(it.Quality);
+        internal static PacketWriter WriteItem(PacketWriter w, ItemRow it) =>
+            ItemStatLines.Write(w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8(it.Quality), it.Stats);
 
-        /// <summary>Bag (S2C 9): <c>u8 sức chứa, u8 n</c>; mỗi ô <c>u8 ô, u32 mã, str tên, u16 số lượng</c> + thuộc tính.</summary>
+        /// <summary>
+        /// Bag (S2C 9): <c>u8 sức chứa, u8 n</c>; mỗi ô <c>u8 ô, u32 mã, str tên, u16 số lượng</c> + thuộc tính
+        /// (<c>u8 khoá, u8 cấp cường hoá, u8 hệ, u8 phẩm chất</c>) + chỉ số món (<see cref="ItemStatLines"/>).
+        /// </summary>
         public static (int capacity, List<ItemRow> items) Bag(byte[] payload)
         {
             var r = new PacketReader(payload);
@@ -177,14 +215,18 @@ namespace Games.Core.Net
             return w.ToArray();
         }
 
-        /// <summary>Equipment (S2C 21): <c>u8 n</c>; mỗi món <c>u8 ô trang bị, u32 mã, str tên</c> + thuộc tính (số lượng luôn 1).</summary>
+        /// <summary>Equipment (S2C 21): <c>u8 n</c>; mỗi món <c>u8 ô trang bị, u32 mã, str tên</c> + thuộc tính + chỉ số món (số lượng luôn 1).</summary>
         public static List<ItemRow> Equipment(byte[] payload)
         {
             var r = new PacketReader(payload);
             int n = r.U8();
             var list = new List<ItemRow>(n);
             for (int i = 0; i < n; i++)
-                list.Add(new ItemRow { Slot = r.U8(), ItemId = r.U32(), Name = r.Str(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = r.U8() });
+                list.Add(new ItemRow
+                {
+                    Slot = r.U8(), ItemId = r.U32(), Name = r.Str(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = r.U8(),
+                    Stats = ItemStatLines.Read(r),
+                });
             r.End();
             return list;
         }
@@ -192,7 +234,8 @@ namespace Games.Core.Net
         public static byte[] Equipment(IReadOnlyList<ItemRow> items)
         {
             var w = new PacketWriter().U8(items.Count);
-            foreach (ItemRow it in items) w.U8(it.Slot).U32(it.ItemId).Str(it.Name).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8(it.Quality);
+            foreach (ItemRow it in items)
+                ItemStatLines.Write(w.U8(it.Slot).U32(it.ItemId).Str(it.Name).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8(it.Quality), it.Stats);
             return w.ToArray();
         }
 

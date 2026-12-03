@@ -25,6 +25,8 @@ namespace Games.Core.Net
         public uint Durability, MaxDurability;
         /// <summary>Giá cả lần đăng (Xu), hết hạn lúc (ms Unix).</summary>
         public ulong Price, ExpiresAt;
+        /// <summary>Chỉ số món (<see cref="ItemStatLines"/>): (mã it0, tổng).</summary>
+        public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
     }
 
     /// <summary>Một trang của một mục (MarketPage); mục <see cref="MarketMessages.Mine"/> là Đang bán của mình.</summary>
@@ -106,7 +108,7 @@ namespace Games.Core.Net
 
         /// <summary>MarketPage 91 (S2C): <c>u8 mục, str tên mục, u16 số trang, u16 trang, u8 n</c>, mỗi món <c>u64 mã tin, u32 mã vật phẩm,
         /// str tên, str người bán, u16 số lượng, u8 cấp cường hoá, u8 hệ, u8 phẩm chất, u32 độ bền, u32 độ bền tối đa, u64 giá, u64 hết hạn
-        /// lúc</c>.</summary>
+        /// lúc</c> + chỉ số món (<see cref="ItemStatLines"/>).</summary>
         public static MarketPageData PageData(byte[] payload)
         {
             var r = new PacketReader(payload);
@@ -116,6 +118,7 @@ namespace Games.Core.Net
                 {
                     Id = r.U64(), ItemId = r.U32(), Name = r.Str(), Seller = r.Str(), Quantity = r.U16(), Plus = r.U8(), Element = r.U8(),
                     Quality = r.U8(), Durability = r.U32(), MaxDurability = r.U32(), Price = r.U64(), ExpiresAt = r.U64(),
+                    Stats = ItemStatLines.Read(r),
                 });
             r.End();
             return p;
@@ -125,8 +128,8 @@ namespace Games.Core.Net
         {
             var w = new PacketWriter().U8(p.Category).Str(p.Name).U16(p.Pages).U16(p.Page).U8(p.Rows.Count);
             foreach (MarketListing l in p.Rows)
-                w.U64(l.Id).U32(l.ItemId).Str(l.Name).Str(l.Seller).U16(l.Quantity).U8(l.Plus).U8(l.Element).U8(l.Quality).U32(l.Durability)
-                    .U32(l.MaxDurability).U64(l.Price).U64(l.ExpiresAt);
+                ItemStatLines.Write(w.U64(l.Id).U32(l.ItemId).Str(l.Name).Str(l.Seller).U16(l.Quantity).U8(l.Plus).U8(l.Element).U8(l.Quality)
+                    .U32(l.Durability).U32(l.MaxDurability).U64(l.Price).U64(l.ExpiresAt), l.Stats);
             return w.ToArray();
         }
 

@@ -11,7 +11,9 @@ pub use frame::{Frame, FrameError};
 pub use opcodes::{c2s, s2c};
 
 /// 2: NpcSay có các nút của hộp thoại, thêm NpcChoose (`docs/rules/npc-menu.md`).
-pub const PROTOCOL_VERSION: u16 = 2;
+/// 3: mọi bản ghi món (Bag, BagSlots, Equipment, thư, Chợ trời, đồ trên đất, Pháp sư) có thêm chỉ số món ở cuối, mã
+/// chỉ số theo bảng `it0` của game gốc (`docs/rules/items.md#chỉ-số-trong-bản-ghi-món`).
+pub const PROTOCOL_VERSION: u16 = 3;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

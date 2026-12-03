@@ -341,6 +341,9 @@ namespace Games.Tests
             Assert.AreEqual(2, bag.Count);
             Assert.AreEqual((0, 1u, 5), (bag[0].Slot, bag[0].ItemId, bag[0].Quantity));
             Assert.AreEqual((3, 3u, true, 2, 4, 1), (bag[1].Slot, bag[1].ItemId, bag[1].Locked, bag[1].Plus, bag[1].Element, bag[1].Quality));
+            Assert.IsEmpty(bag[0].Stats, "món không phải trang bị: n = 0");
+            // Kiếm gỗ +2: tấn công (mã it0 5) tổng 4 = gốc 3 + cường hoá 1.
+            CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 4) }, bag[1].Stats);
             Same(bagBytes, CharacterMessages.Bag(cap, bag), "Bag mã hoá lại");
 
             byte[] slotBytes = V("s2c BagSlots", Opcodes.S2C.BagSlots).Bytes;
@@ -354,6 +357,7 @@ namespace Games.Tests
             List<ItemRow> eq = CharacterMessages.Equipment(eqBytes);
             Assert.AreEqual(1, eq.Count);
             Assert.AreEqual((0, 3u, 1, 2, 3), (eq[0].Slot, eq[0].ItemId, eq[0].Plus, eq[0].Element, eq[0].Quality));
+            CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 3) }, eq[0].Stats);
             Same(eqBytes, CharacterMessages.Equipment(eq), "Equipment mã hoá lại");
 
             byte[] durBytes = V("s2c Durability", Opcodes.S2C.Durability).Bytes;
@@ -440,6 +444,8 @@ namespace Games.Tests
             GroundItemInfo it = items[0];
             Assert.AreEqual((77ul, 41u, "Xu khóa", 137u), (it.Id, it.ItemId, it.Name, it.Quantity));
             Assert.AreEqual((320, 576, 2, 1, 1001ul, 0u, 0u), (it.X, it.Y, it.Element, it.Quality, it.Owner, it.ProtectMs, it.ExpireMs));
+            Assert.IsEmpty(it.Stats);
+            CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 2) }, items[1].Stats);
             Same(listBytes, GroundMessages.Items(map, items), "GroundList mã hoá lại");
             byte[] add = V("s2c GroundAdd", Opcodes.S2C.GroundAdd).Bytes;
             (int addMap, List<GroundItemInfo> added) = GroundMessages.Items(add);

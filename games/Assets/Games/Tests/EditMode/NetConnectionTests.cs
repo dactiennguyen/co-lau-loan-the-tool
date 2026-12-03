@@ -158,12 +158,12 @@ namespace Games.Tests
             using (var server = new FakeServer(async s =>
             {
                 await ReadFrame(s, new FrameDecoder(), new Queue<Frame>());
-                await Write(s, Opcodes.S2C.Error, new PacketWriter().Str("Phiên bản giao thức không hỗ trợ (server dùng 2)").ToArray());
+                await Write(s, Opcodes.S2C.Error, new PacketWriter().Str("Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 3)").ToArray());
             }))
             using (var conn = new GameConnection())
             {
                 var e = Assert.Throws<ServerRejectedException>(() => Run(conn.ConnectAsync(server.Uri, Wait)));
-                StringAssert.Contains("server dùng 2", e.Message);
+                StringAssert.Contains("Phiên bản game đã cũ", e.Message);
                 Assert.AreEqual(ConnectionState.Closed, conn.State);
                 Run(server.Done);
             }
