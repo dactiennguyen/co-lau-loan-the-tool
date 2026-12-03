@@ -205,10 +205,25 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
 |---|---|
 | Net | `dotnet test games/dotnet/NetTests` (lớp mạng), gồm vector byte chung với server và đăng ký/đăng nhập/tạo nhân vật trên game server build từ chính commit (kho bộ nhớ) |
 | Build | GameCI (`game-ci/unity-builder`, Unity 2022.3.62f3 trong Docker trên runner Linux) gọi `Games.EditorTools.CiBuild.Build` cho Android, Windows 64 bit, macOS, mỗi nền tảng hai bản: **production** (Online, server `GAME_SERVER_URI_PRODUCTION`, mặc định `tcp://game.anhhungloanthe.com:7777`) và **dev** (`CLLT_MOCK`: có dữ liệu giả, mặc định Offline, đổi sang server `GAME_SERVER_URI_DEV`, mặc định `tcp://game-dev.anhhungloanthe.com:17777`; tên "Anh Hùng Loạn Thế Dev", bundle id `.dev`). Cache `games/Library` theo nền tảng. Windows ra cả `.zip` và bộ cài `-Windows-Setup-<phiên bản>.exe` (mục [Bộ cài Windows](#bộ-cài-windows)) |
+| iOS | **chỉ kiểm biên dịch, chưa ký, chưa phát hành** (chưa có tài khoản Apple Developer). Job `ios-project`: GameCI build iOS trên Linux ra project Xcode (bản thường, server Production, `CFBundleVersion` = số lần chạy), artifact `ios-xcode` giữ 3 ngày. `GoogleService-Info.plist` lấy từ secret `GAME_FIREBASE_IOS_PLIST`. Job `ios`: trên runner macOS, chọn Xcode ổn định mới nhất (firebase-ios-sdk 13.2.0 cần Xcode 26.2 trở lên, thấp hơn thì job dừng), `xcodebuild build` cho `generic/platform=iOS` với `CODE_SIGNING_ALLOWED=NO` (Firebase Crashlytics iOS là Swift Package, Xcode tự tải); lỗi thì có artifact `ios-xcodebuild-log`. Không nằm trong `needs` của Release nên iOS lỗi không chặn các nền tảng khác. Xem [iOS sau này](#ios-sau-này) |
 | macOS | runner Linux không ký được: đổi file chạy sang tên không dấu rồi ký ad-hoc (`codesign --sign -`) trên runner macOS, nén bằng `ditto` |
 | Release | chỉ trên `main`, sau Net, Build, macOS: release `game-v<phiên bản>` (không đánh dấu Latest) gồm `AnhHungLoanThe-<nền tảng>-<phiên bản>` và `AnhHungLoanThe-Dev-<nền tảng>-<phiên bản>` (`.apk`, `.zip`, bộ cài Windows `.exe`); tạo xong thì **xoá mọi release và tag `game-v*` cũ**, chỉ giữ bản mới nhất. Cần secret `GAME_RELEASE_TOKEN` (fine-grained, Contents read and write trên repo này): `GITHUB_TOKEN` của repo bị từ chối tạo release (HTTP 403) |
 | Dữ liệu tải sau | cũng trên `main`, đăng lên repo công khai `anhhungloanthe/anhhungloanthe-release` (secret `GAME_PUBLIC_RELEASE_TOKEN`) vào release `assets-<nền tảng>-<đời>` (mục [Dữ liệu tải sau](#dữ-liệu-tải-sau)); người chơi bản cũ đọc đời của bản đó |
 | Đăng cho người chơi | **không tự chạy**: thử bản `game-v*` ở trên xong thì chạy tay workflow **Game publish** (`.github/workflows/game-publish.yml`; để trống phiên bản là bản `game-v*` mới nhất). Nó tải đúng các file của bản đó (không build lại), đăng các bản thường với tên cố định (`AnhHungLoanThe-Android.apk`, `-Windows-Setup.exe`, `-Windows.zip`, `-macOS.zip`) thành release `v<phiên bản>` đánh dấu Latest ở repo tải game, rồi xoá mọi release `v*` cũ. Nút tải trên web trỏ vào `releases/latest/download/<file>` nên không phải sửa web khi ra bản mới |
+
+### iOS sau này
+
+Người chơi iOS không cài được file tự do như APK; dự định phát qua **TestFlight** (link mời công khai, tối đa 10.000
+người; nút iOS trên web, biến `NEXT_PUBLIC_IOS_URL`, trỏ vào link đó). Cần:
+
+1. Tài khoản Apple Developer Program (99 USD/năm), tạo app với bundle id `com.anh.hung.loan.the.org` trong App Store
+   Connect.
+2. App Store Connect API key (Users and Access › Integrations): Issuer ID, Key ID, file `.p8`; và Team ID. Đặt thành
+   secret của repo.
+3. Đổi job `ios`: `xcodebuild archive` có ký (tự ký bằng API key, `-allowProvisioningUpdates`), `-exportArchive` ra
+   `.ipa`, tải lên TestFlight (`xcrun altool --upload-app` hay `fastlane pilot`), chạy tay như **Game publish**.
+4. Đăng dữ liệu tải sau cho iOS (`assets-iOS-<đời>`). `GoogleService-Info.plist` đã có (secret
+   `GAME_FIREBASE_IOS_PLIST`, job `ios-project` đã dùng).
 
 `CiBuild` (`Assets/Games/Editor/CiBuild.cs`) chỉ đặt cho lần build trên CI, không đổi ProjectSettings trên máy:
 
@@ -332,8 +347,8 @@ Bản thường trên Android gửi crash về **Firebase Crashlytics** (project
 - Symbols: `CiBuild` xuất `*.symbols.zip` (IL2CPP, public) cạnh APK; CI tải lên bằng `firebase crashlytics:symbols:upload`
   nếu có secret `GAME_FIREBASE_SERVICE_ACCOUNT` (khoá JSON của service account có vai trò Firebase Crashlytics Admin),
   không có thì crash native chỉ có địa chỉ, lỗi C# vẫn đủ stack trace.
-- iOS: đã có `GoogleService-Info.plist` (secret `GAME_FIREBASE_IOS_PLIST`) và phần iOS của gói, chưa có job build iOS
-  (cần tài khoản Apple Developer, runner macOS, Xcode; Firebase 14 dùng Swift Package Manager).
+- iOS: `GoogleService-Info.plist` từ secret `GAME_FIREBASE_IOS_PLIST`; job `ios` chỉ kiểm biên dịch (chưa ký, chưa phát
+  hành: cần tài khoản Apple Developer). Firebase 14 dùng Swift Package Manager, cần Xcode 26.2 trở lên.
 
 ## Các màn hình hiện có
 
