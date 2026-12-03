@@ -227,3 +227,27 @@ Sau mọi kết quả (thắng, thua, bỏ chạy, cả đầu hàng như B1) [�
 Mỗi `[[spawn]]` là một con đứng ở (x, y). Một con chỉ một người đánh một lúc (trừ boss thế giới có máu chung); bị
 đánh thắng thì biến mất `respawn_secs` giây (thua hay bỏ chạy thì sẵn sàng ngay). Trạng thái quái giữ trong bộ nhớ
 server (`mobs`), tắt server thì mọi con hồi sinh.
+
+## Thách đấu
+
+Client gửi Challenge (mã spawn) khi nhát chém trên bản đồ chạm quái. Server mở trận khi nhân vật cùng bản đồ và **cách đường của quái**
+tối đa `CHALLENGE_RANGE` = 3 ô (96 đơn vị server, `crates/core/src/data/check.rs`); xa hơn thì Notice "Hãy lại gần <tên> để thách đấu".
+
+- **Đường của quái** (`MapLayout::mob_lane`, `crates/core/src/layout/`): `(x, y)` của `[[spawn]]` (hay chỗ của lần xuất hiện này với
+  boss bản đồ) là chân quái ở ô sinh (cột `x / 32`, hàng `y / 32 − 1`); đường là dãy ô liền nhau trên hàng đó mà lớp 3 của lưới là 0
+  hay 2, từ mép trái ô đầu tới mép phải ô cuối. Khoảng cách đo từ chân nhân vật tới chỗ gần nhất của đoạn ngang đó ở độ cao `y`
+  (`near_span`). Bản đồ không có lưới, ô sinh ngoài lưới hay bị chặn thì đoạn chỉ là điểm `(x, y)` (như trước).
+- **Vì sao không so với điểm sinh** [Đo + suy ra từ code client]: client game gốc tự cho quái đi qua lại trên đường đó, tốc độ 3/4/6 và
+  hướng đầu bốc ngẫu nhiên cho từng con lúc dựng (`sqtf.a(2, 4)`, [mob-paths](../../../docs/app/mob-paths.md#luật)), không gửi vị trí
+  quái lên server; client chỉ gửi `c2s/15` khi hộp chém 39 × 48 trước mặt chạm hộp quái tại chỗ quái **đang đứng trên màn**
+  ([06-map-mobs](../../../docs/app/events/06-map-mobs.md#tấn-công-nút-chém-trên-bản-đồ-game-112)). Server gốc vì vậy không thể biết
+  quái đang ở đâu, và đo được là nó **không kiểm khoảng cách** (bot gửi từ xa vẫn mở trận, 3/3 lần). Remake giữ việc kiểm (chặn bot gửi
+  từ xa) nhưng chỉ chặt tới mức không bao giờ từ chối một lần chém hợp lệ: mọi chỗ quái có thể đứng đều nằm trên đường. Trước 03/12
+  server so với điểm sinh nên quái đi xa điểm sinh hơn 96 (đường Gà Điên ô (15, 20) dài 448 đơn vị) thì người chơi đứng sát quái vẫn bị
+  báo "Hãy lại gần" (lỗi PC 03/12).
+- **96 lấy từ đâu**: số của project (cùng `TALK_RANGE`), không đo. Tầm chém của client gốc nhỏ hơn: hộp chém tới mép hitbox + 64 đơn vị
+  client, hộp quái rộng `C − 18`, nên chân hai bên cách nhau tối đa ≈ 86 đơn vị client ≈ 57 đơn vị server theo ngang; dọc, đáy hộp quái
+  nằm trong khoảng (đỉnh hitbox, chân + 30 đơn vị client). Phần dư che trễ mạng của vị trí Move (client gửi Move ngay trước Challenge,
+  `RemoteWorld.FlushMove`).
+- Test: `tests/challenge_tcp.rs` (M1 thật, Gà Điên spawn 2: đứng ở x 640 cách điểm sinh 160 vẫn đánh được; x 150 cách đầu đường 106 bị
+  báo), `crates/core/src/layout/tests.rs` (`mob_lanes_match_the_m1_table`, `every_spawn_walks_a_lane_around_its_cell`).

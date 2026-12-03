@@ -47,6 +47,50 @@ fn every_exported_layout_parses() {
     }
 }
 
+// Đường quái ở bảng M1 của docs/app/mob-paths.md (cột L–R, ô 32 đơn vị server).
+#[test]
+fn mob_lanes_match_the_m1_table() {
+    let all = Layouts::builtin();
+    let m1 = all.get(1).unwrap();
+    let lane = |col: u16, row: u16| m1.mob_lane(col * 32, (row + 1) * 32);
+    assert_eq!(lane(5, 10), (2 * 32, 8 * 32), "Gà Điên (5, 10): cột 2–7");
+    assert_eq!(
+        lane(15, 20),
+        (8 * 32, 22 * 32),
+        "Gà Điên (15, 20): cột 8–21"
+    );
+    assert_eq!(
+        lane(65, 19),
+        (58 * 32, 68 * 32),
+        "Kẻ Gây Rối (65, 19): cột 58–67"
+    );
+    assert_eq!(
+        lane(84, 21),
+        (81 * 32, 94 * 32),
+        "Kẻ Gây Rối (84, 21): cột 81–93, qua ô thang"
+    );
+    assert_eq!(m1.mob_lane(100, 10), (100, 100), "hàng −1: chỉ chỗ đó");
+    assert_eq!(m1.mob_lane(200 * 32, 352), (6400, 6400), "ngoài lưới");
+}
+
+#[test]
+fn every_spawn_walks_a_lane_around_its_cell() {
+    let cat = crate::data::Catalog::builtin();
+    let all = Layouts::builtin();
+    for s in &cat.spawns {
+        let Some(l) = all.get(s.map) else { continue };
+        let (left, right) = l.mob_lane(s.x, s.y);
+        assert!(
+            left <= s.x && s.x < right,
+            "spawn {} ({}, {}): {:?}",
+            s.id,
+            s.x,
+            s.y,
+            (left, right)
+        );
+    }
+}
+
 #[test]
 fn broken_files_are_refused() {
     assert!(MapLayout::parse(b"NOPE").is_err());

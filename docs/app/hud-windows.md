@@ -1552,6 +1552,35 @@ Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.s
   H = `StageSize.Current().h`.
 - Thời gian (`sqy.a(String)` 0x3313c68): max(2, min(min(8, 4,5 + 0,75 × (số dòng − 1)), 1,8 + 0,035 × số ký tự)) giây; số dòng theo ký tự xuống dòng (`sqy.b`).
 
+<a id="toast-trùng-lời"></a>
+
+**Toast trùng lời và lời tới dồn** (03/12, giả lập `com.g.o.sqy.c(String)` 0x3314b18 và `sqz.a(String)` 0x330cef8 bằng
+`jni/emu`, script và kết quả ở `captures/evidence-challenge-range/emu/`) [Đo code]. `sqt.a(String)` (0x32fd344) đưa mọi lời
+vào `sqy.c`; danh sách `sqy.m` xếp từ cũ tới mới, mỗi `sqz` giữ lời `b`, số dòng `c`, thời gian `d`, tuổi `f`, thời gian từ lần đổi
+lời `g`, số lần `h` (bắt đầu 1), cờ đang tắt `i`:
+1. Lời chỉ có ký tự ≤ khoảng trắng (`String.trim().isEmpty()`) thì bỏ, không hiện gì.
+2. Xét trước **toast mới nhất** (chỉ con đó; `sqz.a(String)` gọi đầu tiên): chưa tắt, `g < 0,05` giây (hằng 0x3d4ccccd, `0,05` thì
+   không) và số dòng cũ + số dòng lời mới ≤ 6 (`sqy.l`) thì **nối** vào nó, **kể cả khi cùng lời**: `b = b + "\n" + lời` (`sqz.b(String)`
+   0x330d7bc), tính lại số dòng, `d` theo lời đã nối, `f = min(f, 0,15)`, `g = 0`; `h` giữ nguyên. Vậy các lời tới cùng một khung (ba
+   toast liền nhau, hay ba lần cùng một lời) hiện thành một toast nhiều dòng.
+3. Không nối được thì tìm toast **chưa tắt** (`i` = false) mà lời **đúng y** (`equals`, không cắt khoảng trắng) ở bất kỳ chỗ nào trong
+   danh sách: không thêm toast; `h` + 1 và `f = min(f, 0,15)` (0x331680c, hằng 0x3e19999a), tức toast đó đếm lại thời gian từ lúc vừa
+   hiện xong. Toast cùng lời đang tắt thì không tính (thêm toast mới). Lời nằm trong một toast đã nối không khớp.
+4. Không thì thêm toast mới; đã có 3 toast chưa tắt thì con cũ nhất bắt đầu tắt.
+
+Khi `h` đổi, `sqt.a(F)` (0x32ff908) đặt `squ.c = max(squ.c, 0,12)` rồi giảm dần; `squ.draw` (0x32f9598) phóng nền theo `c / 0,12`
+(nảy nhẹ). Chữ không có số đếm: `squ.draw` chỉ vẽ `sqz.b()`. Hệ số phóng chưa đọc ra ([GD21](measure-todo.md#giao-diện-hud-và-cửa-sổ)).
+
+Remake (`UiKit.JoinToast`, `UiToast.Repeat` / `Append`, `ToastSpec.Join`): đúng bốn bước trên; toast đang mờ ra (`_age ≥ seconds`)
+tính là đang tắt; vì remake còn mờ vào 0,25 giây (đường mờ của game chưa đọc chỗ dùng, xem dưới) nên khi lặp hay nối tuổi kẹp về
+`min(tuổi, ToastSpec.Fade)`: toast vẫn hiện rõ và đếm lại từ đầu như game. Nối giữ số giây người gọi đưa vào (`UiToast.FixedSeconds`);
+không đưa thì tính lại theo lời đã nối. Chưa nảy. Thứ tự nối trước, đếm sau đã giả lập lại (`emu/order.py`, `order-trace.py`, kết quả
+`.out`): cùng lời hai lần trong 0,05 giây ra "T\nT" với `h` = 1; [T cũ, "Khác" vừa hiện] + T nối vào "Khác"; dòng mới nhất đầy 6 dòng thì
+T cũ đếm thêm. Ba lời "Hãy lại gần … để thách đấu" cùng một khung (lỗi PC 03/12) vì thế là một toast ba dòng như game; nhưng một nhát
+chém nay chỉ thách đấu một lần ([06-map-mobs](events/06-map-mobs.md#một-lần-thách-đấu-mỗi-nhát-chém)), và bấm lại sau 0,05 giây thì
+toast cũ đếm thêm, không thêm dòng. Ảnh `captures/evidence-challenge-range/mock-toast-repeat.png`: ba lần cùng lời cách nhau 0,15 giây,
+còn một toast một dòng. Kịch bản `mock-toast3` (ba lời khác nhau cùng khung) ra một toast ba dòng, như game.
+
 **Hộp Thông báo** (`UiKit.Notice`) như `com.g.e.sqg` (jadx) [Đo code]: Dialog kiểu `default` (nền `window_bg`), modal, không làm tối nền; lề Dialog 10, bảng 5; tiêu đề Label `lb-white-18` màu `sqb.p` 0b1b59, giữa; lời `lb-regular-16` màu BLACK, giữa, xuống dòng, rộng 600, cách trên 6; nút "Đóng" `btn-gray-bd-16` 100 × 36, cách trên 10.
 
 **Còn mở** (đã thử, chưa đọc ra; giữ số cũ, không suy luận):

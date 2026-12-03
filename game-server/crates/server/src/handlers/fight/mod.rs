@@ -8,7 +8,7 @@ use boss::{boss_end, boss_hit, boss_sync, map_boss_gone};
 use game_core::battle::rewards::{apply_result_with, wear_after, Rewards};
 use game_core::battle::{mob_skills, BattleResult, Fighter, MobAction, Side, SkillUse};
 use game_core::boss::{End, JoinError, Joined, MapBosses, MapJoined};
-use game_core::data::{MobDef, CHALLENGE_RANGE};
+use game_core::data::{near_span, MobDef, CHALLENGE_RANGE};
 use game_core::match3::Move;
 use game_core::rng::Rng;
 
@@ -111,7 +111,10 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
         .unwrap()
         .position(spawn_id, presence::zone(conn))
         .unwrap_or((sp.x, sp.y));
-    if sp.map != pos.map || !near(pos.x, pos.y, sx, sy, CHALLENGE_RANGE) {
+    // Quái đi qua lại trên đường của nó theo nhịp riêng của client (tốc độ, hướng bốc ngẫu nhiên), nên server so với cả đường
+    // (docs/rules/battle.md#thách-đấu).
+    let lane = physics(&cat, &shared.layouts, sp.map).map_or((sx, sx), |l| l.mob_lane(sx, sy));
+    if sp.map != pos.map || !near_span(pos.x, pos.y, lane, sy, CHALLENGE_RANGE) {
         return notice(w, &format!("Hãy lại gần {} để thách đấu", mob.name)).await;
     }
     let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? else {

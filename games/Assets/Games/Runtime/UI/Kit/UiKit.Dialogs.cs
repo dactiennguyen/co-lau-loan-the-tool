@@ -151,34 +151,71 @@ namespace Games.UI
             return go;
         }
 
+        public enum ToastJoin { Skip, Repeat, Append, New }
+
+        // docs/app/hud-windows.md#toast-trùng-lời
+        public static (ToastJoin how, int index) JoinToast(System.Collections.Generic.IReadOnlyList<(string text, bool closing, float sinceChange)> live, string text)
+        {
+            if (string.IsNullOrEmpty(text) || JavaTrim(text).Length == 0) return (ToastJoin.Skip, -1);
+            int last = live.Count - 1;
+            if (last >= 0 && !live[last].closing && live[last].sinceChange < ToastSpec.Join.Within && Lines(live[last].text) + Lines(text) <= ToastSpec.Join.MaxLines)
+                return (ToastJoin.Append, last);
+            for (int i = 0; i < live.Count; i++)
+                if (!live[i].closing && live[i].text == text) return (ToastJoin.Repeat, i);
+            return (ToastJoin.New, -1);
+        }
+
+        static string JavaTrim(string s)
+        {
+            int a = 0, b = s.Length;
+            while (a < b && s[a] <= ' ') a++;
+            while (b > a && s[b - 1] <= ' ') b--;
+            return s.Substring(a, b - a);
+        }
+
+        static int Lines(string text)
+        {
+            int lines = 1;
+            foreach (char ch in text ?? "") if (ch == '\n') lines++;
+            return lines;
+        }
+
         public static UiToast Toast(Transform parent, string text, float seconds = 0f)
         {
             Transform overlay = Overlay(parent);
             var live = new System.Collections.Generic.List<UiToast>(overlay.GetComponentsInChildren<UiToast>());
             live.RemoveAll(x => x.Closing);
-            while (live.Count >= ToastSpec.MaxLive) { live[0].Closing = true; UnityEngine.Object.Destroy(live[0].gameObject); live.RemoveAt(0); }
-            text ??= "";
-            var root = overlay as RectTransform;
-            float stageW = root != null && root.rect.width > 0 ? root.rect.width / HudStageSpec.Scale : HudStageSpec.Width;
-            float maxW = Mathf.Max(ToastSpec.MinWidth, Mathf.Min(ToastSpec.MaxWidth, stageW - ToastSpec.StageMargin));
-            Image bg = Games.UI.Screens.Hu.Nine(overlay, "Toast", ToastSpec.Background, ToastSpec.BorderSide, ToastSpec.BorderSide, ToastSpec.BorderCap, ToastSpec.BorderCap,
-                0, 0, ToastSpec.MinWidth, ToastSpec.MinHeight, Games.UI.Screens.Edge.C);
-            bg.raycastTarget = false;
-            Text t = Games.UI.Screens.Hu.Para(bg.transform, "Text", text, ToastSpec.Font, UiColor.Of(Palette.White), true, TextAnchor.MiddleCenter, 0, 0,
-                maxW - ToastSpec.TextPad, ToastSpec.MeasureHeight);
-            float textW = Mathf.Ceil(Mathf.Min(t.preferredWidth / HudStageSpec.Scale, maxW - ToastSpec.TextPad));
-            float w = Mathf.Max(ToastSpec.MinWidth, Mathf.Min(maxW, textW + ToastSpec.TextPad));
-            Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.TL, ToastSpec.TextLeft, 0, w - ToastSpec.TextPad, ToastSpec.InitialTextHeight);
-            float textH = Mathf.Ceil(t.preferredHeight / HudStageSpec.Scale);
-            float h = Mathf.Max(ToastSpec.MinHeight, textH + ToastSpec.HeightPad);
-            Games.UI.Screens.Hu.Put(bg.rectTransform, Games.UI.Screens.Edge.C, (HudStageSpec.Width - w) / 2, 0, w, h);
-            Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.TL, ToastSpec.TextLeft, 0, w - ToastSpec.TextPad, h);
-
-            UiToast toast = bg.gameObject.AddComponent<UiToast>();
-            toast.seconds = seconds > 0 ? seconds : Duration(text);
-            toast.W = w;
-            toast.H = h;
-            live.Add(toast);
+            var states = live.ConvertAll(x => (x.Text, x.Fading, x.SinceChange));
+            (ToastJoin how, int index) = JoinToast(states, text);
+            if (how == ToastJoin.Skip) return null;
+            if (how == ToastJoin.Repeat)
+            {
+                live[index].Repeat();
+                return live[index];
+            }
+            UiToast toast;
+            if (how == ToastJoin.Append)
+            {
+                toast = live[index];
+                toast.Append(text);
+                LayoutToast(overlay, toast, toast.Text);
+            }
+            else
+            {
+                while (live.Count >= ToastSpec.MaxLive) { live[0].Closing = true; UnityEngine.Object.Destroy(live[0].gameObject); live.RemoveAt(0); }
+                Image bg = Games.UI.Screens.Hu.Nine(overlay, "Toast", ToastSpec.Background, ToastSpec.BorderSide, ToastSpec.BorderSide, ToastSpec.BorderCap, ToastSpec.BorderCap,
+                    0, 0, ToastSpec.MinWidth, ToastSpec.MinHeight, Games.UI.Screens.Edge.C);
+                bg.raycastTarget = false;
+                Text t = Games.UI.Screens.Hu.Para(bg.transform, "Text", text, ToastSpec.Font, UiColor.Of(Palette.White), true, TextAnchor.MiddleCenter, 0, 0,
+                    ToastSpec.MinWidth, ToastSpec.MeasureHeight);
+                toast = bg.gameObject.AddComponent<UiToast>();
+                toast.Label = t;
+                toast.Text = text;
+                toast.seconds = seconds > 0 ? seconds : Duration(text);
+                toast.FixedSeconds = seconds > 0;
+                LayoutToast(overlay, toast, text);
+                live.Add(toast);
+            }
             int sh = StageSize.Current().h;
             var heights = new float[live.Count];
             for (int i = 0; i < live.Count; i++) heights[i] = live[i].H;
@@ -190,6 +227,25 @@ namespace Games.UI
                     top + (HudStageSpec.Height - sh) / 2f, live[i].W, live[i].H);
             }
             return toast;
+        }
+
+        static void LayoutToast(Transform overlay, UiToast toast, string text)
+        {
+            var root = overlay as RectTransform;
+            float stageW = root != null && root.rect.width > 0 ? root.rect.width / HudStageSpec.Scale : HudStageSpec.Width;
+            float maxW = Mathf.Max(ToastSpec.MinWidth, Mathf.Min(ToastSpec.MaxWidth, stageW - ToastSpec.StageMargin));
+            Text t = toast.Label;
+            t.text = text;
+            Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.TL, 0, 0, maxW - ToastSpec.TextPad, ToastSpec.MeasureHeight);
+            float textW = Mathf.Ceil(Mathf.Min(t.preferredWidth / HudStageSpec.Scale, maxW - ToastSpec.TextPad));
+            float w = Mathf.Max(ToastSpec.MinWidth, Mathf.Min(maxW, textW + ToastSpec.TextPad));
+            Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.TL, ToastSpec.TextLeft, 0, w - ToastSpec.TextPad, ToastSpec.InitialTextHeight);
+            float textH = Mathf.Ceil(t.preferredHeight / HudStageSpec.Scale);
+            float h = Mathf.Max(ToastSpec.MinHeight, textH + ToastSpec.HeightPad);
+            Games.UI.Screens.Hu.Put((RectTransform)toast.transform, Games.UI.Screens.Edge.C, (HudStageSpec.Width - w) / 2, 0, w, h);
+            Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.TL, ToastSpec.TextLeft, 0, w - ToastSpec.TextPad, h);
+            toast.W = w;
+            toast.H = h;
         }
 
         // docs/app/hud-windows.md#toast-và-hộp-thông-báo
@@ -340,14 +396,43 @@ namespace Games.UI
         public float seconds = ToastSpec.DefaultSeconds;
         internal float W, H;
         internal bool Closing;
+        internal UnityEngine.UI.Text Label;
+        internal bool FixedSeconds;
+        public string Text { get; internal set; } = "";
+        public int Count { get; private set; } = 1;
+        public float SinceChange { get; private set; }
+        public bool Fading => _age >= seconds;
         float _age;
         CanvasGroup _group;
 
         void Awake() => _group = gameObject.AddComponent<CanvasGroup>();
 
+        // docs/app/hud-windows.md#toast-trùng-lời
+        internal void Repeat()
+        {
+            Count++;
+            _age = Mathf.Min(_age, ToastSpec.Fade);
+        }
+
+        internal void Append(string text)
+        {
+            Text = Text + "\n" + text;
+            if (!FixedSeconds) seconds = UiKit.Duration(Text);
+            SinceChange = 0;
+            _age = Mathf.Min(_age, ToastSpec.Fade);
+        }
+
+        internal float Age => _age;
+
+        internal void Advance(float dt)
+        {
+            _age += dt;
+            SinceChange += dt;
+        }
+
         void Update()
         {
-            _age += GameClock.UnscaledDeltaTime;
+            Advance(GameClock.UnscaledDeltaTime);
             _group.alpha = Mathf.Clamp01(Mathf.Min(_age / ToastSpec.Fade, (seconds + ToastSpec.Fade - _age) / ToastSpec.Fade));
             if (_age >= seconds + ToastSpec.Fade) Destroy(gameObject);
         }

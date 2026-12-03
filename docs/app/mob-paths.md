@@ -89,6 +89,10 @@ từ code đã đọc ở [map-entities](map-entities.md#quái-sqkf-sqkg) (đị
 - Loại chưa có `mapSprite` (bản đồ chưa có ô trong `MapEntities.json`) thì `MobView` lấy tấm `sprite + 8` theo số tấm trận; game luôn lấy
   `100000 + 10·e + 8`, thiếu thì quả cầu `9000 + (a >> 1)`. Mọi loại đã bắt đều có tấm `100000 + 10·e + 8`.
 
+**Server** (03/12): quái của server không có vị trí sống (client tự cho đi, tốc độ và hướng bốc ở client), nên thách đấu so chỗ đứng với
+cả **đường** ở trên (dãy ô 0/2 của lớp 3 trên hàng sinh, `MapLayout::mob_lane`), không với điểm sinh:
+[battle](../../game-server/docs/rules/battle.md#thách-đấu).
+
 ## Còn cần bot (ghi 02/12/2026)
 
 Việc chỉ làm được bằng đăng nhập nick thật (bot TS, `scratchpad/hb-maps.ts`-kiểu: `c2s/11 "M99"` rồi `c2s/13("M99", hàng)`; xem
