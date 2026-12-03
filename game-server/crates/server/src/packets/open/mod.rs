@@ -5,9 +5,15 @@ use game_core::open::Opened;
 
 use crate::prelude::*;
 
-/// OpenFees: `u16 n, n × {u32 mã món, u64 phí, u8 loại tiền}` (như `s2c/1272`).
+/// OpenFees: `u16 n, n × {u32 mã món, u64 phí, u8 loại tiền}` (như `s2c/1272`). Chỉ món có phí: như bảng của game gốc
+/// (rương, Bình Huyết Linh (Đầy) không có trong bảng, client gửi ngay không hỏi).
 pub(crate) fn fees_body(cat: &Catalog) -> Vec<u8> {
-    let opens = &cat.opens[..cat.opens.len().min(u16::MAX as usize)];
+    let opens: Vec<_> = cat
+        .opens
+        .iter()
+        .filter(|o| o.fee > 0)
+        .take(u16::MAX as usize)
+        .collect();
     opens
         .iter()
         .fold(Writer::new().u16(opens.len() as u16), |w, o| {

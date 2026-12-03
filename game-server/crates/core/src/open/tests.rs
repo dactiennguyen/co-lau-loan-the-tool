@@ -37,6 +37,14 @@ fn the_builtin_eggs_cost_what_the_game_charges() {
             (10003, 500, Currency::XuKhoa),
             (10004, 2000, Currency::XuKhoa),
             (5, 5000, Currency::Xu),
+            (6, 15000, Currency::Xu),
+            (12, 35000, Currency::Xu),
+            (17, 0, Currency::Xu),
+            (642, 0, Currency::Xu),
+            (730, 0, Currency::Xu),
+            (720, 0, Currency::Xu),
+            (721, 0, Currency::Xu),
+            (722, 0, Currency::Xu),
         ]
     );
 }
@@ -47,7 +55,7 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
     let mut p = with_egg(&cat, 1000);
     let mut out = Outcome::default();
     // dice.0 = 0: phần quà đầu (Xu khóa 250–400), dice.1 = 77: 250 + 77.
-    let got = open(&cat, &mut p, 0, (0, 77), &mut out).unwrap();
+    let got = open(&cat, &mut p, 0, (0, 77, 0), &mut out).unwrap();
     assert_eq!(
         got,
         Opened {
@@ -55,7 +63,9 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
             gift: 41,
             qty: 327,
             fee: 500,
-            currency: Currency::XuKhoa
+            currency: Currency::XuKhoa,
+            plus: 0,
+            element: 0,
         }
     );
     assert_eq!(p.character.xu_khoa, 1000 - 500 + 327);
@@ -69,7 +79,7 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
     );
     // dice.0 = 634: phần thứ hai, Búa Sửa Chữa, vào túi đã khoá.
     let mut out = Outcome::default();
-    let got = open(&cat, &mut p, 0, (634, 0), &mut out).unwrap();
+    let got = open(&cat, &mut p, 0, (634, 0, 0), &mut out).unwrap();
     assert_eq!((got.gift, got.qty), (10002, 1));
     assert!(p.bag.iter().any(|b| b.item_id == 10002 && b.locked));
     assert_eq!(
@@ -87,12 +97,12 @@ fn refusals_change_nothing() {
     let before = p.clone();
     let mut out = Outcome::default();
     assert_eq!(
-        open(&cat, &mut p, 0, (0, 0), &mut out).unwrap_err(),
+        open(&cat, &mut p, 0, (0, 0, 0), &mut out).unwrap_err(),
         "Bạn không đủ Xu khóa để đập trứng"
     );
     assert_eq!(p, before);
     assert_eq!(
-        open(&cat, &mut p, 5, (0, 0), &mut out).unwrap_err(),
+        open(&cat, &mut p, 5, (0, 0, 0), &mut out).unwrap_err(),
         NO_ITEM
     );
     // Túi 42 ô, còn 2 ô trống: thiếu chỗ.
@@ -106,14 +116,14 @@ fn refusals_change_nothing() {
         });
     }
     assert_eq!(
-        open(&cat, &mut full, 0, (0, 0), &mut out).unwrap_err(),
+        open(&cat, &mut full, 0, (0, 0, 0), &mut out).unwrap_err(),
         NEED_ROOM
     );
     // Món không có trong [[open]].
     let mut stone = with_egg(&cat, 10_000);
     stone.bag[0].item_id = 411;
     assert_eq!(
-        open(&cat, &mut stone, 0, (0, 0), &mut out).unwrap_err(),
+        open(&cat, &mut stone, 0, (0, 0, 0), &mut out).unwrap_err(),
         "Đá cấp 1 không mở được"
     );
 }
@@ -128,7 +138,7 @@ fn a_thousand_eggs_give_the_measured_mix() {
     for _ in 0..n {
         let (g, qty) = pick(o, (rng.next_u64(), rng.next_u64()));
         assert!((g.min..=g.max).contains(&qty));
-        match g.item {
+        match g.item.unwrap() {
             41 => {
                 xu += 1;
                 xu_total += qty as u64;
@@ -144,4 +154,240 @@ fn a_thousand_eggs_give_the_measured_mix() {
     assert!((0.15..=0.18).contains(&hammer_share), "{hammer_share}");
     let mean = xu_total as f64 / xu as f64;
     assert!((315.0..=335.0).contains(&mean), "{mean}");
+}
+
+fn holding(item: u32, level: u16, gender: u8, element: u8) -> Player {
+    let mut p = Player {
+        character: Character {
+            level,
+            element,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    p.character.appearance[0] = gender;
+    p.bag.push(BagItem {
+        slot: 0,
+        item_id: item,
+        qty: 1,
+        ..Default::default()
+    });
+    p
+}
+
+/// Phần trăm theo weight của từng phần quà (mã món, min, max, %).
+fn shares(cat: &Catalog, item: u32) -> Vec<(u32, u32, u32, u64)> {
+    let o = def(cat, item).unwrap();
+    let total = o.total_weight();
+    o.gifts
+        .iter()
+        .map(|g| (g.item.unwrap(), g.min, g.max, g.weight as u64 * 100 / total))
+        .collect()
+}
+
+#[test]
+fn the_project_tables_load_as_documented() {
+    let cat = Catalog::builtin();
+    assert!(cat.problems().is_empty(), "{:?}", cat.problems());
+    assert_eq!(
+        shares(&cat, 6),
+        [(416, 1, 2, 70), (417, 1, 1, 25), (418, 1, 1, 5)]
+    );
+    assert_eq!(shares(&cat, 12), [(417, 1, 2, 70), (418, 1, 1, 30)]);
+    assert_eq!(
+        shares(&cat, 17),
+        [
+            (9, 5, 10, 45),
+            (10, 5, 10, 45),
+            (13, 1, 1, 5),
+            (14, 1, 1, 5)
+        ]
+    );
+    assert_eq!(shares(&cat, 642), [(13, 1, 1, 50), (14, 1, 1, 50)]);
+    assert_eq!(
+        shares(&cat, 730),
+        [(416, 1, 1, 70), (417, 1, 1, 25), (418, 1, 1, 5)]
+    );
+    for (item, plus, level, pools) in [
+        (720, 12, 51, vec![51, 101]),
+        (721, 14, 101, vec![101]),
+        (722, 16, 101, vec![101]),
+    ] {
+        let o = def(&cat, item).unwrap();
+        assert_eq!((o.fee, o.level, o.gifts.len()), (0, level, 1));
+        let g = o.gifts[0].gear.as_ref().unwrap();
+        assert_eq!(g.plus, plus);
+        assert_eq!(g.quality, 1, "như đồ rơi");
+        let mins: Vec<u16> = g.pools.iter().map(|p| p.min_level).collect();
+        assert_eq!(mins, pools);
+        for p in &g.pools {
+            for &id in &p.items {
+                let eq = cat.item(id).unwrap().equip.as_ref().unwrap();
+                assert_eq!(eq.level, p.min_level, "món {id}");
+            }
+        }
+    }
+    // Không quà nào là thú cưng (627–630).
+    for o in &cat.opens {
+        for g in &o.gifts {
+            assert!(!g.item.is_some_and(|i| (627..=630).contains(&i)));
+        }
+    }
+}
+
+#[test]
+fn free_chests_say_opened_and_cost_nothing() {
+    let cat = Catalog::builtin();
+    let mut p = holding(730, 1, 0, 1);
+    p.character.xu = 7;
+    let mut out = Outcome::default();
+    // dice.0 = 99: phần cuối (Đá cấp 8, weight 70 + 25 + 5).
+    let got = open(&cat, &mut p, 0, (99, 0, 0), &mut out).unwrap();
+    assert_eq!((got.gift, got.qty, got.fee), (418, 1, 0));
+    assert_eq!(p.character.xu, 7);
+    assert_eq!(
+        out.notices,
+        [
+            "Bạn vừa nhận được 1 Đá cấp 8",
+            "Mở Rương Đá Nâng Cấp thành công"
+        ]
+    );
+    assert!(p.bag.iter().any(|b| b.item_id == 418 && b.locked));
+    assert_eq!(items::count(&p.bag, 730), 0);
+}
+
+#[test]
+fn a_chest_gives_gear_by_level_gender_and_element() {
+    let cat = Catalog::builtin();
+    let g = def(&cat, 720).unwrap().gifts[0].gear.as_ref().unwrap();
+    let female = |id: u32| cat.item(id).unwrap().equip.as_ref().unwrap().gender == Some(1);
+    let male = |id: u32| cat.item(id).unwrap().equip.as_ref().unwrap().gender == Some(0);
+    for d in 0..200u64 {
+        let a = pick_gear(&cat, g, 60, 0, d).unwrap();
+        let eq = cat.item(a).unwrap().equip.as_ref().unwrap();
+        assert_eq!(eq.level, 51);
+        assert!(!female(a), "nam không nhận đồ nữ: {a}");
+        let b = pick_gear(&cat, g, 100, 1, d).unwrap();
+        assert!(!male(b), "nữ không nhận đồ nam: {b}");
+        let c = pick_gear(&cat, g, 101, 1, d).unwrap();
+        assert_eq!(cat.item(c).unwrap().equip.as_ref().unwrap().level, 101);
+    }
+    assert_eq!(pick_gear(&cat, g, 50, 0, 0), None, "thấp hơn mọi bảng");
+    // Đủ mọi món đúng giới tính của bảng (bốc đều theo dice).
+    let pool = g.pool(51).unwrap();
+    let want: Vec<u32> = pool
+        .items
+        .iter()
+        .copied()
+        .filter(|&i| fits_gender(&cat, i, 1))
+        .collect();
+    let got: std::collections::BTreeSet<u32> = (0..want.len() as u64)
+        .map(|d| pick_gear(&cat, g, 51, 1, d).unwrap())
+        .collect();
+    assert_eq!(got.len(), want.len());
+
+    // Mở thật: Thủy (4), nữ, cấp 120: một món cấp 101 +12, hệ Thủy, Hiếm, đã khoá.
+    let mut p = holding(720, 120, 1, 4);
+    let mut out = Outcome::default();
+    let got = open(&cat, &mut p, 0, (0, 3, 12345), &mut out).unwrap();
+    assert_eq!(
+        (got.item, got.qty, got.fee, got.plus, got.element),
+        (720, 1, 0, 12, 4)
+    );
+    let b = *p.bag.iter().find(|b| b.item_id == got.gift).unwrap();
+    assert_eq!(
+        cat.item(b.item_id).unwrap().equip.as_ref().unwrap().level,
+        101
+    );
+    assert_eq!(
+        (b.plus, b.element, b.quality, b.locked, b.qty),
+        (12, 4, 1, true, 1)
+    );
+    assert_eq!(b.durability, cat.max_durability(b.item_id));
+    assert_eq!(b.roll, 12345, "đồ bốc chỉ số như đồ rơi");
+    assert_eq!(
+        out.notices,
+        [
+            format!("Bạn vừa nhận được 1 {} +12", cat.item_name(b.item_id)),
+            "Mở Lam Thiết Bảo Rương thành công".to_string(),
+        ]
+    );
+    // Xích Long: +16, đồ cấp 101.
+    let mut p = holding(722, 101, 0, 2);
+    let got = open(&cat, &mut p, 0, (0, 7, 1), &mut Outcome::default()).unwrap();
+    assert_eq!((got.plus, got.element), (16, 2));
+    assert_eq!(
+        cat.item(got.gift).unwrap().equip.as_ref().unwrap().level,
+        101
+    );
+}
+
+#[test]
+fn chests_refuse_below_their_level() {
+    let cat = Catalog::builtin();
+    for (item, level, text) in [
+        (720, 50, "Cần đạt cấp 51 mới mở được Lam Thiết Bảo Rương"),
+        (721, 100, "Cần đạt cấp 101 mới mở được Tử Kim Bảo Rương"),
+        (722, 100, "Cần đạt cấp 101 mới mở được Xích Long Bảo Rương"),
+    ] {
+        let mut p = holding(item, level, 0, 1);
+        let before = p.clone();
+        let err = open(&cat, &mut p, 0, (0, 0, 0), &mut Outcome::default()).unwrap_err();
+        assert_eq!(err, text);
+        assert_eq!(p, before, "không mất gì");
+        let mut p = holding(item, level + 1, 0, 1);
+        assert!(open(&cat, &mut p, 0, (0, 0, 0), &mut Outcome::default()).is_ok());
+    }
+}
+
+#[test]
+fn use_on_an_openable_item_opens_it() {
+    let cat = Catalog::builtin();
+    assert!(on_use(&cat, &holding(17, 1, 0, 1), 0));
+    assert!(on_use(&cat, &holding(EGG, 1, 0, 1), 0));
+    assert!(
+        !on_use(&cat, &holding(411, 1, 0, 1), 0),
+        "không có trong [[open]]"
+    );
+    assert!(!on_use(&cat, &holding(17, 1, 0, 1), 3), "ô trống");
+}
+
+fn gear_open(gift: &str) -> Vec<String> {
+    let text =
+        format!("[[open]]\nitem = 720\nfee = 0\ncurrency = 0\nlevel = 51\ngifts = [{gift}]\n");
+    #[derive(serde::Deserialize)]
+    struct W {
+        open: Vec<OpenDef>,
+    }
+    let w: W = toml::from_str(&text).unwrap();
+    let mut cat = Catalog::builtin();
+    cat.opens = w.open;
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    out
+}
+
+#[test]
+fn startup_checks_the_gear_gift() {
+    let ok =
+        "{ weight = 1, gear = { plus = 12, pools = [{ min_level = 51, items = [60, 111] }] } }";
+    assert_eq!(gear_open(ok), Vec::<String>::new());
+    for (bad, says) in [
+        ("{ weight = 1, gear = { plus = 17, pools = [{ min_level = 51, items = [60, 111] }] } }", "plus 17"),
+        ("{ weight = 1, gear = { plus = 1, quality = 4, pools = [{ min_level = 51, items = [60, 111] }] } }", "quality 4"),
+        ("{ weight = 1, gear = { plus = 1, pools = [] } }", "1–20 bảng"),
+        ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [] }] } }", "1–200 món"),
+        ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111, 9] }] } }", "món 9 không có hay không phải trang bị"),
+        ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111, 393] }] } }", "thú cưng hay cánh"),
+        ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111, 84] }] } }", "cấp mặc 101"),
+        ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60] }] } }", "giới tính 1"),
+        ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 101, items = [84, 138] }, { min_level = 51, items = [60, 111] }] } }", "tăng dần"),
+        ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 101, items = [84, 138] }] } }", "bảng gear đầu"),
+        ("{ weight = 1, item = 9, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111] }] } }", "đúng một trong item, gear"),
+        ("{ weight = 1 }", "đúng một trong item, gear"),
+        ("{ weight = 1, max = 2, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111] }] } }", "luôn 1 món"),
+    ] {
+        let got = gear_open(bad);
+        assert!(got.iter().any(|p| p.contains(says)), "{bad}: {got:?}");
+    }
 }

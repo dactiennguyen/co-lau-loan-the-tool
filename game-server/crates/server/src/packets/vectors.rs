@@ -718,6 +718,8 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 qty: 326,
                 fee: 500,
                 currency: Currency::XuKhoa,
+                plus: 0,
+                element: 0,
             }),
         ),
         (
@@ -730,6 +732,8 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 qty: 1,
                 fee: 5000,
                 currency: Currency::Xu,
+                plus: 0,
+                element: 0,
             }),
         ),
         (
@@ -1290,6 +1294,7 @@ fn open_cat() -> Catalog {
         item,
         fee,
         currency,
+        level: 0,
         gifts: Vec::new(),
     };
     let mut cat = Catalog::sample();

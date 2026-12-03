@@ -366,6 +366,12 @@
     "value": "chưa tìm thấy (chưa đập)",
     "label": "[Đo]",
     "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   },
+   {
+    "what": "Trên server",
+    "value": "mở được (OpenItem hay UseItem), 15.000 Xu: 1–2 Đá cấp 6 70%, 1 Đá cấp 7 25%, 1 Đá cấp 8 5%",
+    "label": "[project đặt]",
+    "evidence": "docs/rules/open.md#project-đặt; data/world.toml [[open]]"
    }
   ]
  },
@@ -383,6 +389,12 @@
     "value": "chưa tìm thấy",
     "label": "[Đo]",
     "evidence": "app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng \"Bạn vừa nhận được …\" ngay trước \"Đập … thành công\" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB"
+   },
+   {
+    "what": "Trên server",
+    "value": "mở được, 35.000 Xu: 1–2 Đá cấp 7 70%, 1 Đá cấp 8 30%",
+    "label": "[project đặt]",
+    "evidence": "docs/rules/open.md#project-đặt; data/world.toml [[open]]"
    }
   ]
  },
@@ -394,6 +406,12 @@
     "value": "'Mở ra nhận Kim Thạch, Huyết Thạch và có cơ hội nhận Lông Vũ hoặc Vuốt Quỷ'; số lượng và tỉ lệ: chưa tìm thấy (không log mở bình nào)",
     "label": "[Mô tả game]",
     "evidence": "data/items.json 17; logs không có"
+   },
+   {
+    "what": "Trên server",
+    "value": "mở được, phí 0: 5–10 Kim Thạch 45%, 5–10 Huyết Thạch 45%, 1 Lông Vũ 5%, 1 Vuốt Quỷ 5%; một phần quà mỗi lần như mọi trứng đã đo (mô tả game kể nhiều món)",
+    "label": "[project đặt]",
+    "evidence": "docs/rules/open.md#project-đặt; data/world.toml [[open]]"
    }
   ]
  },
@@ -428,6 +446,12 @@
     "value": "chưa tìm thấy (không log, không capture mở rương)",
     "label": "[Đo]",
     "evidence": "logs, captures"
+   },
+   {
+    "what": "Trên server",
+    "value": "mở được, phí 0: 642 Lông Vũ / Vuốt Quỷ 50 : 50; 730 Đá cấp 6 / 7 / 8 70 : 25 : 5; 720–722 một trang bị đúng giới tính, hệ nhân vật, +12 / +14 / +16, phẩm chất Hiếm, bốc đều trong danh sách món của [[open]] (720: đồ cấp 51 cho nhân vật 51–100, đồ cấp 101 từ 101), cần cấp 51 / 101 / 101 (\"Cần đạt cấp 51 mới mở được Lam Thiết Bảo Rương\")",
+    "label": "[project đặt]",
+    "evidence": "docs/rules/open.md#project-đặt; data/world.toml [[open]]"
    }
   ]
  },

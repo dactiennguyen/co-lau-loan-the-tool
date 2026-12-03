@@ -64,32 +64,40 @@ async fn open_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::OPEN_FEES, &[]).await;
     assert_eq!(
         oc::open_fees(find(&got, s2c::OPEN_FEES)).unwrap(),
-        [(10003, 500, 1), (10004, 2000, 1), (5, 5000, 0)]
+        [
+            (10003, 500, 1),
+            (10004, 2000, 1),
+            (5, 5000, 0),
+            (6, 15000, 0),
+            (12, 35000, 0)
+        ],
+        "chỉ món có phí, như s2c/1272 của game gốc"
     );
 
-    // Kết nối đầu tiên của server: Rng::new(SEED ^ 1), mỗi lần đập lấy hai số.
+    // Kết nối đầu tiên của server: Rng::new(SEED ^ 1), mỗi lần đập lấy ba số (hai số đầu chọn quà).
     let mut dice = Rng::new(SEED ^ 1);
     let d = (dice.next_u64(), dice.next_u64());
     let (gift, qty) = open::pick(open::def(&cat, EGG).unwrap(), d);
     let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(5)).await;
     let res = oc::open_result(find(&got, s2c::OPEN_RESULT)).unwrap();
-    assert_eq!(res, (EGG, gift.item, qty, 500, 1));
+    let gift = gift.item.unwrap();
+    assert_eq!(res, (EGG, gift, qty, 500, 1));
     let said = notices(&got);
     assert_eq!(
         said.last().unwrap(),
         "Đập Trứng Gà thành công, trừ 500 Xu khóa"
     );
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
-    let gained = if gift.item == 41 { qty as u64 } else { 0 };
+    let gained = if gift == 41 { qty as u64 } else { 0 };
     assert_eq!(info.character.xu_khoa, 1_200 - 500 + gained);
     let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
     let egg_row = slots.iter().find(|(s, _)| *s == 5).unwrap();
     assert_eq!(egg_row.1.as_ref().unwrap().qty, 2);
-    if gift.item != 41 {
+    if gift != 41 {
         let new = slots
             .iter()
             .filter_map(|(_, row)| row.as_ref())
-            .find(|row| row.item_id == gift.item)
+            .find(|row| row.item_id == gift)
             .unwrap();
         assert!(new.locked, "món ra từ trứng đã khoá");
     }
@@ -142,6 +150,91 @@ async fn eggs_open_on_postgres() {
         .as_millis()
         % 100_000_000;
     open_flow(Arc::new(pg), &format!("op_{tag}"), &format!("Trứng {tag}")).await;
+}
+
+async fn set_player(store: &Arc<dyn Store>, user: &str, bag: Vec<BagItem>, level: u16) {
+    let id = store.character(user).await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(move |p| {
+                p.bag = bag;
+                p.character.level = level;
+                p.character.element = 4;
+                p.character.appearance[0] = 1;
+            }),
+        )
+        .await
+        .unwrap();
+}
+
+fn one(slot: u8, item_id: u32) -> BagItem {
+    BagItem {
+        slot,
+        item_id,
+        qty: 1,
+        ..Default::default()
+    }
+}
+
+/// Bảo rương: dưới cấp thì từ chối, đủ cấp thì ra một trang bị +12 đúng hệ, giới tính; Sử dụng (UseItem) trên món
+/// có trong [[open]] cũng đập.
+#[tokio::test]
+async fn chests_give_gear_and_use_item_opens_them_too() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = world();
+    let addr = start(store.clone(), cat.clone(), fixed_day, |s| s.with_seed(SEED)).await;
+    let user = "open_03";
+    let (mut r, mut w) = new_player(addr, user, "Mở Rương").await;
+    set_player(&store, user, vec![one(3, 720), one(4, 17)], 50).await;
+
+    let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(3)).await;
+    assert!(got.iter().all(|f| f.opcode != s2c::OPEN_RESULT));
+    assert_eq!(
+        notices(&got),
+        ["Cần đạt cấp 51 mới mở được Lam Thiết Bảo Rương"]
+    );
+
+    set_player(&store, user, vec![one(3, 720), one(4, 17)], 120).await;
+    let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(3)).await;
+    let (item, gift, qty, fee, cur) = oc::open_result(find(&got, s2c::OPEN_RESULT)).unwrap();
+    assert_eq!((item, qty, fee, cur), (720, 1, 0, 0));
+    let eq = cat.item(gift).unwrap().equip.as_ref().unwrap();
+    assert_eq!(eq.level, 101, "cấp 120 ra đồ cấp 101");
+    assert_ne!(eq.gender, Some(0), "nhân vật nữ");
+    let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
+    let row = slots
+        .iter()
+        .filter_map(|(_, row)| row.as_ref())
+        .find(|row| row.item_id == gift)
+        .unwrap();
+    assert_eq!(
+        (row.plus, row.element, row.quality, row.locked),
+        (12, 4, 1, true)
+    );
+    assert_eq!(
+        notices(&got),
+        [
+            format!("Bạn vừa nhận được 1 {} +12", cat.item_name(gift)),
+            "Mở Lam Thiết Bảo Rương thành công".to_string()
+        ]
+    );
+
+    // Sử dụng Bình Huyết Linh (Đầy): như Mở.
+    let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(4)).await;
+    let (item, gift, qty, fee, _) = oc::open_result(find(&got, s2c::OPEN_RESULT)).unwrap();
+    assert_eq!((item, fee), (17, 0));
+    assert!([9, 10, 13, 14].contains(&gift), "{gift}");
+    assert!((1..=10).contains(&qty));
+    assert_eq!(
+        notices(&got).last().unwrap(),
+        "Mở Bình Huyết Linh (Đầy) thành công"
+    );
+    let bag = store
+        .bag(store.character(user).await.unwrap().unwrap().id)
+        .await
+        .unwrap();
+    assert!(bag.iter().all(|b| b.item_id != 17 && b.item_id != 720));
 }
 
 #[tokio::test]
