@@ -17,7 +17,7 @@ namespace Games.EditorTools
             "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
             "hud-nap", "hud-auto", "hud-auto-bottom", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
-            "hud-clan-member", "hud-clan-activity", "hud-clan-members", "hud-clan-log",
+            "hud-clan-member", "hud-clan-activity", "hud-clan-members", "hud-clan-log", "hud-privilege", "hud-privilege-loading",
         };
 
         static async Task<bool> HudAt(GameApp app, LocalAuthService auth, string name)
@@ -69,6 +69,12 @@ namespace Games.EditorTools
             string part = name == "hud" || name == "hud-dpad" || name == "hud-collapsed" ? null : name.Substring(4);
             if (part != null && part.StartsWith("clan-")) MockClan.Fill(s);
             if (part == "clan-member") part = "clan";
+            if (part != null && part.StartsWith("privilege"))
+            {
+                s.PrivilegeEnabled = true;
+                s.Privilege = part == "privilege" ? MockPrivilege() : null;
+                part = "privilege";
+            }
             if (part == "world-empty") { s.ChatLines.Clear(); part = "world"; }
             string lucky = part != null && part.StartsWith("events-") ? part : null;
             if (lucky != null) part = "events";
@@ -203,6 +209,27 @@ namespace Games.EditorTools
             s.FirstChargeMilestones.Add(M(1, 20000, 0, R(41, 190, "Xu khóa", 50000), R(415, 171, "Đá cấp 5", 2)));
             s.FirstChargeMilestones.Add(M(2, 50000, 0, R(41, 190, "Xu khóa", 150000), R(417, 173, "Đá cấp 7", 3)));
             s.FirstChargeMilestones.Add(M(3, 100000, 0, R(41, 190, "Xu khóa", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1)));
+        }
+        static HudState.PrivilegeProgram MockPrivilege()
+        {
+            HudState.Reward R(int id, int icon, string name, int qty) => new HudState.Reward { ItemId = id, Icon = icon, Name = name, Quantity = qty };
+            var p = new HudState.PrivilegeProgram { Open = true, ProgressLoaded = true, Name = "Nạp tích lũy tháng 12", EndsAt = 1798736399000, Progress = 350 };
+            (int need, int state, HudState.Reward[] rewards)[] rows =
+            {
+                (100, 2, new[] { R(41, 190, "Xu khóa", 50000), R(415, 171, "Đá cấp 5", 2) }),
+                (300, 1, new[] { R(41, 190, "Xu khóa", 150000), R(417, 173, "Đá cấp 7", 3) }),
+                (500, 0, new[] { R(41, 190, "Xu khóa", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1) }),
+                (1000, 0, new[] { R(419, 175, "Đá cấp 9", 2), R(39, 188, "Vé may mắn", 5) }),
+                (2000, 0, new[] { R(419, 175, "Đá cấp 9", 5), R(7, 7, "Tăng Kinh Nghiệm", 2), R(39, 188, "Vé may mắn", 10) }),
+                (5000, 0, new[] { R(41, 190, "Xu khóa", 2000000), R(419, 175, "Đá cấp 9", 10) }),
+            };
+            for (int i = 0; i < rows.Length; i++)
+            {
+                var m = new HudState.Milestone { Id = 400 + i, Need = rows[i].need, State = rows[i].state };
+                m.Rewards.AddRange(rows[i].rewards);
+                p.Milestones.Add(m);
+            }
+            return p;
         }
     }
 }

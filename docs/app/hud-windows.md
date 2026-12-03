@@ -173,7 +173,11 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   (`isDescendantOf` 0x384a9a8), và chỉ gọi `sqeb.j()` (tìm đường, `b(sqeb)` 0x3887404) khi tab đang chọn `s` = 0 (`a(sqeb)` 0x3887148
   đọc `s`; tab 0 "Chính", 1 "Phụ" theo `sqdz` clinit 0x38455d4). Giả lập: `s` = 0 và ngoài tab thì tìm đường; `s` = 1, 2, −1 hay trong tab
   thì không. `sqee` có `ClickListener` riêng `sqef` (0x384da44) chỉ cho ô biểu tượng nhỏ gần (200, 6…34) y lên trong thân (`sqee.a3`
-  0x384f50c), gọi `com.mh.t.sqb.d` rồi `com.g.m.sqe.c()/d()` (chức năng của ô đó chưa đọc, remake chưa có ô). Remake:
+  0x384f50c), gọi `com.mh.t.sqb.d` rồi `com.g.m.sqe.c()/d()`. Đó là nút của tab thứ ba "Đấu" (Đấu Trường, REA 03/12 nhóm ui-a): `sqee.draw`
+  0x3850a2c vẽ "Đang tải...", "Đạt cấp 30 để báo danh Đấu trường", "Hôm nay" N/3 và nút cao 22 trên `quest-tab-active`/`quest-tab-inactive`;
+  `sqef.clicked` gửi Báo danh (`sqe.c()` → `com.mh.t.sqi.a()`) hay Rời hàng (`sqe.d()` → `sqi.b()`). Tab "Đấu" chỉ có khi `sqeb.y`
+  (`sqeg.a()` trả 3 tab, không thì 2): `sqeb.h()` 0x38708a8 đặt `y = (squd.d == 28)` rồi `com.g.m.sqe.b()` xin thông tin Đấu Trường
+  (`sqi.c()`). Không phải phần chỉ ở client: cần map 28 và server Đấu Trường, remake chưa có nên chưa dựng. Remake:
   `HudQuestSpec.Tap` = (0, 29, 260, 106) trong thân (trước 03/12: (26, 29, 234, 77)), `HudQuest` chỉ phát `PathFind` ở tab Chính.
   **Mũi tên và dải dưới nó** (`sqeb.e` 0x38657c0, `sqeb.f` 0x38688e4, `sqed.touchDown` 0x384b244; giả lập
   `captures/evidence-static-rea/sr-hud/s/ed_td.py`): `sqec` gắn vào nhóm `k` (`addListener` 0x3868108), `k.setSize(sqeb.getWidth(),
@@ -228,7 +232,7 @@ Nhiệm vụ (`sqir`) và Bạn bè (`sqbe`) tự dựng `Dialog`, nhưng dùng 
 | `sqcx` (Hòm thư) | thư | `growX().height(36).padTop(−top − 14)` | −3 cho ô 36, tấm 40 giữa ô: −5 | `MailWindow` qua `Dialog` (−5) khớp |
 | `sqm`, `sqv` (Túi đồ, Kỹ năng trong trận) | hộp trận | `growX().padTop(−top − 14)` | −5 | `BattleDialogLayout.Box` |
 | `sqeu` (Cài đặt trận) | bảng | `center().padTop(−top − 10)` | −3 | `BattleDialogLayout.SettingsPlateTop` |
-| `sqbw` (Cẩm nang), `sqr` (Bảo Điển), `sqfn` (Đặc quyền) | toàn màn | `growX().height(44).padTop(−4)` | (414, 0) | Cẩm nang, Bảo Điển: sửa 02/12; Đặc quyền: remake chưa có cửa sổ |
+| `sqbw` (Cẩm nang), `sqr` (Bảo Điển), `sqfn` (Đặc quyền) | toàn màn | `growX().height(44).padTop(−4)` | (414, 0) | Cẩm nang, Bảo Điển: sửa 02/12; Đặc quyền: dựng 03/12 ([Đặc quyền](#đặc-quyền-comgesqfn)), dùng chung hằng số khung của Bảo Điển |
 | `sqa` (Cộng điểm tiềm năng), `sqcl` (Chi tiết vật phẩm) | khung `draw-bg-5` | `table2` chứa `sqiu` **không được add** vào bảng nào (jadx; `sqcl.a6` 0x2a34f80 chỉ đổi chữ) | không vẽ | `DetailShell` không vẽ tấm: khớp |
 
 Remake: `HudWindows.Win(tên, tiêu đề, trái, trên, rộng, cao)` đặt khung đúng hộp ngoài đo trên ảnh. Trên ảnh [Đo-ảnh p18, p10]:
@@ -287,6 +291,90 @@ Màu chữ đo được [Đo-ảnh]:
   CÒN MỞ].
 - **Dữ liệu giả** `HudState.topUpPacks`: 6 gói như ảnh, Gói 1–6, 16 / 40 / 80 / 160 / 240 / 412 Lượng, giá 20.000–500.000 đ.
   Bấm thẻ không làm gì. Không bao giờ bấm mua trên máy thật.
+
+## Đặc quyền (com.g.e.sqfn)
+
+REA tĩnh 03/12 (nhóm ui-a): jadx `com.g.e.sqfn`, `com.g.t.sqs`, `com.g.t.sqr`, `com.g.t.sqch`, `com.g.t.sqej`, `com.g.t.sqfi`; JNI trace
+(`scripts/jni/trace.sh`) mọi hàm native của `sqfn` (lớp 1139) và `sqs` (lớp 1628); giả lập unicorn (`jni/emu`) các hàm dựng bảng trái, dòng mốc,
+thanh tiến độ và chuỗi. Kịch bản ở `captures/evidence-static-rea/ui-a/emu/`. Không dùng điện thoại, chưa có ảnh máy của cửa sổ này. [Đo code]
+
+**Mở từ đâu.** Icon "Bảo điển" (thứ ba) của hàng sự kiện HUD: `com.g.t.sqfr.touchDown` (0x390d584, listener của `sqfq`) thấy chạm trong ô
+`sqfq.m` thì gọi `com.mh.aa.sqa.a()` (cờ tĩnh): đúng → `com.g.sqa.W().a()` (Đặc quyền), sai → `com.g.sqa.X().a()` (Bảo Điển), nhánh `cbz w8`
+0x3914298. Menu → Bảo điển (id 8) luôn mở Bảo Điển: chữ ký `()Lcom/g/e/sqfn;` chỉ được `sqfr.touchDown` và `com.g.g.sqa.a()` (bộ chia gói
+Phúc lợi) nạp. Cờ `aa.sqa` do `aa.sqa.a(sqm)` (0x2159ba8) ghi: đọc một byte nếu gói còn byte; người gọi là `sqpv.aq` (0x190b7d4), bộ xử lý
+[s2c/1209](events/01-boot.md#s2c-1209), sau ba phần `d.sqj`, `a.sqh`, `u.sqa` (bản 1.1.0 gọi phần cuối là `z.sqa`; mẫu 20/11 có byte cuối 00 →
+Bảo Điển). Remake: `HudState.PrivilegeEnabled` (mặc định tắt, server remake chưa gửi `s2c/1209`), `WorldHud` chọn cửa sổ theo cờ.
+
+**Khung.** Như Bảo Điển (`com.g.e.sqr`): Dialog toàn màn, nền `draw-bg-vn-1`, tấm tiêu đề `sqiu(draw-title-bg, 240, 24)` chữ "Đặc quyền"
+(`sqey.x`), hàng tiêu đề `growX().height(44).padTop(−4)`, nút `btn-close` 36 × 36 đặt bởi `j()` (0x2b81af8, cùng công thức `h()` của Bảo
+Điển), thanh tab `com.g.t.sqfj("Nạp tích lũy", "Bảo Điển")` cao 32. Remake dùng lại `HudBaoDienSpec` (tấm, tab, nút đóng).
+
+**Tab.** Bảng `r = {2, 3}`: tab 0 → ô 2 (`com.g.t.sqs(sqr.a = "RECHARGE_MONTHLY", w, h)`), mở sẵn (`f(r[0])`). Tab 1 → mã 3: `sqfn.a(int)`
+(0x2b7bbf8) thấy mã 3 thì gọi `i()` (0x2b7c768): đặt lại tab cũ, `hide`, âm bấm, `com.g.sqa.X().a()` = **đóng Đặc quyền, mở Bảo Điển**. Mở
+tab 0 gửi `c2s/1236` và `c2s/1239` với khoá `RECHARGE_MONTHLY` (`sqfn.e(int)` 0x2b7dfd8 → `sqnh.w(String)` 0x16720b4 opcode 0x4d4,
+`sqnh.x(String)` 0x16730ec opcode 0x4d7), như các tab Phúc lợi ([18-players-checkin](events/18-players-checkin.md#điểm-danh)). Gói về:
+`s2c/1236` → `sqbc.a` → `sqbd` (`sqpv.x` 0x18b849c), `s2c/1239` → `sqbe` (`sqpv.y`), `s2c/1232` kết quả nhận (`sqpv.z`); `com.g.g.sqa`
+chuyển cho `sqfn.a(sqbd)` / `a(sqbe)` khi khoá là `RECHARGE_MONTHLY`.
+
+**Bảng `com.g.t.sqs`** (w = rộng ô, h = cao ô = H − 76; jadx + giả lập):
+
+| Phần | Code | Remake (`HudPrivilegeSpec`) |
+|---|---|---|
+| Lề | `pad(12)`, `top()` | `Pad` 12, đỉnh `Top` 84 như Cẩm nang ([Cẩm nang](#cẩm-nang)) |
+| Bảng trái | rộng `min(330, (int)((w − 24)·0,42))`, cao h − 60, nền `draw-detail-bg` (= nền `inventory-detail`, `ui/panel_list` lề 14) | `InfoW`, `BodyH` 364, `Panel` |
+| Danh sách | ScrollPane `inventory` rộng w − 24 − trái − 8, cao h − 60, `padLeft(8)`; dòng trong bảng `top()` | `Scroll` lùi 14 (nền `panel_list`) |
+| Hàng dưới | Label `lb-regular-14` (chữ do `a(String, Z)` đặt sau khi nhận) + `sqbw("Nhận tất cả", blue-bd-2-16)` 140 × 36 phải, `padTop(4)` cao 36 | nút `ClaimAllW` 140 × 36, chỉ hiện khi có dữ liệu; nhãn chưa làm (❓) |
+
+**Bảng trái** (`sqs.n()` 0x36498e0, giả lập; mọi nhãn `setWrap(true)`, `width(q)` với q = rộng − lề nền, `left()`):
+
+| Thứ tự | Chữ | Kiểu, màu | padTop |
+|---|---|---|---|
+| 1 | tên chương trình `sqbd.e` | `lb-azuki-24`, `sqb.p` 0b1b59 | 0 |
+| 2 | `sqr.a(key, J, số mốc)` = "Đã nạp " + `sqte.a(J, ".")` + " Lượng" | `lb-azuki-24` (giả lập: cùng chuỗi kiểu với nhãn 1), `sqb.s` ff7f00 | 8 |
+| 3 | thanh `sqch` (`sqs.o()` 0x36506fc) | rãnh `sqk.M` = `hud_bar_trough` 202 × 22, phần tô `sqk.P` = `hud_bar_gold` cắt theo tỉ lệ ở (x, y + 1), chữ `sqey.t` (chelthmbd14) trắng giữa thanh | 8 |
+| 4 | "Kết thúc vào lúc: " + `HH:mm:ss dd/MM/yyyy` của `K` | `lb-regular-16`, `sqb.a` 666666 | 12 |
+| 5 | "Có phần thưởng đang chờ nhận" (N) / "Chưa có phần thưởng nào nhận được" | `lb-regular-14`, `sqb.t` 165526 / `sqb.a` | 8 |
+
+Thanh (`sqs.o()` giả lập J = 0…400 với mốc 100, 200, 300): `lo` = mốc lớn nhất ≤ J (0 nếu chưa có), `hi` = mốc đầu tiên > J; có `hi` thì tỉ lệ
+`sqfv.a(J, lo, hi)` (0x398ba8c: (J − lo)/(hi − lo) kẹp 0…1, hi ≤ lo → 1) và chữ "J/hi" (số không chấm); hết mốc thì 1 và "Tối đa". Remake
+`PrivilegeRules.Bar`, `Fraction`.
+
+**Dòng mốc** (`sqs.a(sqbh)` 0x3654104, giả lập): Table nền `ui/row_card` (NinePatch 14, 14, 14, 14, `com.d.sqk.aW`), `pad(6, 14, 6, 14)`;
+nhãn `sqr.a(key, mốc)` = `sqte.a(mốc, ".")` + " Lượng", `lb-white-16` × `sqb.p` (chelthm16 0b1b59), `width(120)`; dải quà `sqej` trong ScrollPane
+cao 48 `expandX().fillX()` (ô 48, cách 2, ô trống `slot_empty` rồi ô vật phẩm, tối 0,45 khi đã nhận); ô trạng thái 108 × 36 `right()`; dòng
+`growX().height(62).padBottom(6)`. Trạng thái (`sqs.a(int)` 0x3659738, giả lập theo `D[i]`): 0 → "Chưa đạt" `lb-regular-14` 666666; 1 → nút
+"Nhận" `blue-bd-2-16` (`b(J)` 0x365b5c4, gửi `sqnh.a(JJ)`); 2 → "Đã nhận" 165526 bọc qua `sqfi.a`: có ảnh `sqh.ef` = `stamp_claimed` 80 × 44
+thì vẽ ảnh đó giữa ô thay chữ.
+
+**Trạng thái rỗng** (`sqs.a(String)` 0x3664b64: Label `lb-regular-16` 666666 giữa danh sách): "Đang tải…" (`reset`), "Hiện chưa có chương
+trình nào" (`sqbd.a` = false, `sqs.a(sqbd)` 0x3639060), "Chương trình này chưa có mốc nào" (`sqs.m()`).
+
+**Remake.** `HudWindows.Privilege()` (`Hud/Windows/PrivilegeWindow.cs`), hằng `HudPrivilegeSpec`, chữ và luật `Core/Specs/PrivilegeSpec.cs`,
+`Core/World/PrivilegeRules.cs` (test `PrivilegeRulesTests`), dữ liệu `HudState.Privilege` (null = "Đang tải…"). Mock `hud-privilege` (dữ liệu
+giả: 6 mốc, đã nạp 350), `hud-privilege-loading`. Bấm Nhận / Nhận tất cả chưa gửi gì: server remake chưa có chương trình
+`RECHARGE_MONTHLY` (gói `c2s/1236`/`1239` với khoá này chưa xử lý). Ảnh: `captures/evidence-static-rea/ui-a/`.
+
+**Còn mở:** nhãn kết quả ở hàng dưới (`sqs.a(String, Z)`: chữ, màu); nút "Nhận tất cả" khi bị khoá (`r()` gọi `setDisabled(!N)`; TextButton
+không có ảnh khoá riêng thì trông như thường) và hiệu ứng `com.g.t.sqbv.a` mà `sqbw.draw` (0x3753eb8) vẽ thêm khi `sqs.a(Actor)` đúng; chỗ dọc
+chữ của thanh (`sqch.draw` 0x37741cc phụ thuộc `sqd.b()`); nội dung thật của `RECHARGE_MONTHLY` (tên, mốc, quà) cần bắt gói
+([measure-todo UA1, UA2](measure-todo.md#giao-diện-hud-và-cửa-sổ)).
+
+## Cửa sổ gốc chưa có trong remake (quét 03/12)
+
+Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com.g.sqa`): mọi mục Menu và nút HUD đã có cửa sổ remake. Còn thiếu:
+
+| Cửa sổ | Lớp | Vì sao chưa dựng |
+|---|---|---|
+| Quà mốc ("Mốc N ngày") | `com.g.e.sqaa` (khung `sqba`) | Chạm mốc ngày ở lịch Điểm danh tháng; dải quà `sqej` cao 48 `padTop(20)`, nhãn rộng 360 "Đã nhận" (`sqb.t`) hoặc "Tự nhận khi điểm danh đủ N ngày trong tháng" (DARK_GRAY). Cần dữ liệu quà theo mốc tháng và REA vùng chạm mốc |
+| Đấu Trường (tab "Đấu", báo danh) | `com.g.m.sqa`, `sqf`, `sqj`, `sqee` | Cần map 28 và server Đấu Trường ([Chạm bảng nhiệm vụ](#chạm-bảng-nhiệm-vụ)) |
+| Báo cáo người chơi | `com.g.d.sql` | Gói `c2s/1284`/`1285` chưa có ở server |
+| Thông tin nhân vật | `sqbo` | Dữ liệu do server gửi |
+| Gửi đồ / Nhận đồ | `sqgf`, `sqim` | Cần server giao dịch |
+| Đổi Xu | `com.g.f.sqc` | Cần luật đổi ở server |
+| Bang: Lời mời, Cách nhận người, Hậu cần, Binh pháp | `sqbs`, `sqbv`, `sqcl`, `sqco` | Cần server bang |
+| Bạch Hổ Thống Lĩnh | `sqjq` | Cần server Bạch Hổ |
+| OTP, xác nhận captcha | `sqff`, `com.g.j.sqa` | Cần server tài khoản, captcha |
+| Chọn máy chủ | `sqgj` | Remake có một máy chủ, bỏ có chủ ý |
 
 ## Tự động (com.g.b.sqa)
 
