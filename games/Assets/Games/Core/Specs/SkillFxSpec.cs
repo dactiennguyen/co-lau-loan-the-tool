@@ -54,6 +54,7 @@ namespace Games.Core.Specs
         {
             public const int Sheet = 9216, Appear = 8, BobTicks = 4, BobSteps = 7, Pitch = 15, Slot = 17, Raise = 15, Inset = 20;
             public const int Down = 3;
+            public const string UpSound = "skill_buff_up", DownSound = "skill_debuff";
         }
 
         // docs/app/battle-skills.md#còn-mở

@@ -10,6 +10,14 @@ namespace Games.Tests
     public class BattleMathTests
     {
         [Test]
+        public void The_shadow_is_the_file_halved_and_shifted_toward_the_mirrored_side()
+        {
+            Assert.AreEqual((38, 8, -6), BattleGeometry.Shadow(77, 17, 0), "sqj.e2 0x1e060dc: tệp / sqk.c() = 2; sqh.c(4, 38, 26) 0x1d6452c = round(5,85) = 6, G.h = 2 → trừ");
+            Assert.AreEqual((38, 8, 6), BattleGeometry.Shadow(77, 17, 1), "G.h = 0 ở bên 1 → cộng");
+            Assert.AreEqual((26, 4, -4), BattleGeometry.Shadow(52, 8, 0), "cỡ logic 26 × 4 (sqh.G) thì lệch 4");
+        }
+
+        [Test]
         public void The_cell_size_and_origin_match_the_documented_1068x500_example()
         {
             Assert.AreEqual(48, BattleGeometry.Cell(1068, 500, 100));

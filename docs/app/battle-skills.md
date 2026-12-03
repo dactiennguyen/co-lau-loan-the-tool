@@ -50,7 +50,7 @@ Xem thêm: [battle-screen.md](battle-screen.md) (bàn cờ, hai bên, đồng h�
 - **Một lần cập nhật** `sqfa.a_()` (0xc31af4): chạy `b_()` của lớp **rồi** `o++` trong cùng lần. Khi `b_()` đổi động tác (`o = 0`), lần
   vẽ ngay sau thấy `o = 1`, tức ô thứ hai của bảng. Hiệu ứng mới được cập nhật ngay trong khung tạo ra nó (`sqmb.e_` 0x1308dcc: `sqnc.a()`
   → `a74` trước `sqmx.j()` → `A()`), nên lần vẽ đầu là trạng thái sau 1 lần cập nhật. Remake: `SkillEffect.Step` vẫn tăng `_tick` sau
-  `Play(n)` (Projectile, Bolt, Pillar; sửa 01/12, checklist 10 G0/G1). [bin-native, giả lập]
+  `Play(n)` (Projectile, Bolt, Pillar; sửa 01/12, checklist 10 G0/G1; Phượng hoàng 1008 sửa 03/12, checklist 04 H13). [bin-native, giả lập]
 - **Hết động tác** `sqfa.c_()` (0xc350f4) = `o ≥ len(m[l]) − 1`. [bin-native]
 - **Tốc độ** `sqfk.b(a, b, n)` (0xc63974) = `|b − a| > n ? |b − a| / n : 1` (chia nguyên). **Đi tới đích:** `g(tx, v)` (0xc63c8c)
   dời `A` về phía `tx` một đoạn `v`, quá thì dừng đúng `tx`, trả về `A == tx`; `h(ty, v)` (0xc64cb4) làm vậy với `B`;
@@ -513,7 +513,7 @@ như mọi đòn. Test: `BattleLiveTests.Skill_4003_bursts_the_mana_pool_from_th
   `a(IZZZZZ)` của người dùng (0x11fdca0 / 0x11fde40): lao, vung, va chạm, nhảy về như đòn ăn kiếm, với `n = 34 − 5`. Remake:
   `SkillHit.Rush` → `SkillCaster.Flush` gọi `FighterView.Attack(…, 34, 0, false)`. Cờ `jr` lúc đó (trượt / đỡ / vết chém còn từ gói
   trước) remake để 0: Còn mở. [bin-native]
-- **Biến thể nổ và vết chém** theo `v = sqcc.h / 2` của **bên dùng** (`k72` đọc `h` 0x1464d64, `j71` 0x145c998). Remake: `BattleController`
+- **Biến thể nổ và vết chém** theo `v = sqcc.h / 2` của **bên dùng** (`k72` đọc `h` 0x1464d64, `j71` 0x145c998). `sqcc.h` là byte hệ của bản ghi `s2c/22` (`sqpv.e` 0x186012c, ghi ở 0x1861bc4 → 0x1861e10; REA 03/12). Remake: `BattleController`
   truyền `Fighter.Element` của bên dùng vào `SkillCaster.Cast(result, element)`. [bin-native]
 - Tấm `1003099`, `2005099`, `4004099` có trong `vfx/skills/` nhưng không mã nào nạp: chỉ `sqc.b` dựng `mã·1000 + 99`, ba mã này không
   có lớp `sqc`, và không có hằng 1003099 / 2005099 / 4004099. [bin-native]
@@ -521,10 +521,15 @@ như mọi đòn. Test: `BattleLiveTests.Skill_4003_bursts_the_mana_pool_from_th
 ## Biểu tượng tăng/giảm chỉ số (`sqop`)
 
 - `sqmx.a69(side, loại, z1, z2)` (0x1459b8c): duyệt `sqmx.E[side]`; có `sqop` nào cùng `b == z1` và `a == loại` thì **không thêm**
-  (không chồng, 0x145a6e0, 0x145a8a8); không thì thêm `new sqop(loại, z1, 8)` (0x145ac40). Rồi ghi một dòng chữ (chuỗi 656 hoặc 664
-  theo `z1`, 0x145b034) và gọi `sqmx.j(side)`. Hàm dựng `sqop` bỏ qua số 8 truyền vào, luôn `e = 8`. [bin-Java + bin-native]
+  (không chồng, 0x145a6e0, 0x145a8a8); không thì thêm `new sqop(loại, z1, 8)` (0x145ac40). Rồi phát âm `sqnj.a(z1 ? "skill_buff_up" :
+  "skill_debuff")` (ô GOT 656 = +0x290 nạp ở 0x145aed4, 664 = +0x298 ở 0x145b1e0; gọi 0x145b034) mỗi lần gọi, kể cả khi không thêm
+  (sửa 03/12: bản cũ gọi đây là "dòng chữ"; remake `BuffIcons.Add` phát `SkillFxSpec.Icons.UpSound` / `DownSound`) và gọi `sqmx.j(side)`. Hàm dựng `sqop` bỏ qua số 8 truyền vào, luôn `e = 8`. [bin-Java + bin-native]
 - **Gỡ**: `sqmx.a(side, loại, z)` (`a70`, 0x145b3e4) tìm `sqop` cùng `b, a` trong `E[side]` và `removeIndex` (0x145c180). Trong `sqmx`
-  không ai gọi `a70`; chỉ `t10` (tạo trận) và `c9` dựng lại `E`. [bin-native]
+  không ai gọi `a70`; `t10` (tạo trận) và `c9` dựng lại `E`. Người gọi là `sqnc.v()` (0x15586e8), chạy mỗi lần đổi lượt (từ `sqnc.d`
+  0x14c80c0 và `sqnc.w` 0x156e820): đọc bộ đếm `sqce.e()`, `g()`, `h()`, `i()`, `f()`, gọi `sqce.s()` (0x8d8070, giảm các trường `c, d,
+  e, f, g`), rồi gỡ: `e` → `a70(bên, 1, true)` 0x155af64, `g` → `(0, true)` 0x155b4d0, `h` → `(2, true)` 0x155ba40, `i` → `(1, false)`
+  0x155bfb4, `f` → `(1, false)` 0x155c524; xong gọi `sqmx.h(I)`. Bộ đếm chỉ được nạp trong `sqnc.a46` (0x1530df4…0x1531264) bằng số
+  lượt lấy từ gói kỹ năng (`[x29 − 0x50]`, có lẽ `t` của `s2c/20`). Remake chưa gỡ (cần bộ đếm mỗi bên + số lượt trong gói). [bin-native]
 - Ảnh: tấm `9216` (`vfx/battle/9216.png` 256×216), động tác = `loại` khi `z` đúng, 3 khi sai. Không có tấm thì `skill_stat_updown.png`
   (68×17, bốn ô 17×17 cùng thứ tự, vùng `(f·17, 0, 17, 17)`). [bin-native + file]
 
@@ -706,17 +711,15 @@ Theo [checklist 05](checklist/05-skill-select-logic.md#sửa-bước-4).
 | Mục | Đã thử | Hướng tiếp |
 |---|---|---|
 | Lửa/Băng theo quy tắc tâm ô (checklist 10 G2): `X(c)` là tâm ô trên màn, nên `X(c)+½` của 1000/1007/1008/4007/4008 là tâm + nửa ô, còn `X(c)` của 1001/1006/4006 là tâm. Remake các mã đó vẫn dùng `ColX` (góc) | chưa giả lập `a74` các mã này với `m = u` | Chạy `A74.py` cho 1000…1008, 4000…4008 rồi so như checklist 10 |
-| Quy tắc "đổi động tác vẫn tăng `o`" (G1) chưa áp cho Phoenix (1008), Poison (4002), Palm (1005/4005), và vụ nổ `sqke` của `EffectsLayer` (remake hiện ô `[0]` ở tick hết chờ, game hiện ô `[1]`; dùng chung với 1004/1005 và nổ trên bàn) | `sqfa.a_` 0xc31af4 chung mọi lớp | Giả lập từng lớp rồi sửa |
+| Quy tắc "đổi động tác vẫn tăng `o`" (G1) chưa áp cho Poison (4002), Palm (1005/4005), và vụ nổ `sqke` của `EffectsLayer` (remake hiện ô `[0]` ở tick hết chờ, game hiện ô `[1]`; dùng chung với 1004/1005 và nổ trên bàn) | `sqfa.a_` 0xc31af4 chung mọi lớp | Giả lập từng lớp rồi sửa |
 | Giá trị `t` (số thứ 4 của `s2c/20`) khi dùng 2004 trên server thật | cllt.db không có lần dùng 2004 | Bắt một `s2c/20` của 2004 |
-| Ai gọi `sqmx.a70` (gỡ biểu tượng `sqop`) và sau bao lâu | không có trong `sqmx` (đã trace cả 279 hàm) | Tìm trong `sqnc`/`sqma` (gói hết hiệu lực); remake giữ biểu tượng tới hết trận, có `BuffIcons.Remove` |
-| `sqcc.h` (cho `v = h/2` của kỹ năng kiếm) có phải hệ 1/2/4 không | đọc ở `k72` 0x1464bc4 | Tìm chỗ gán `sqcc.h`; remake dùng `Fighter.Element` của bên dùng, thiếu thì hệ của mã kỹ năng |
+| Số lượt của biểu tượng `sqop` (gỡ qua `sqnc.v()`, xem [Biểu tượng](#biểu-tượng-tănggiảm-chỉ-số-sqop)) | luật đã gỡ (03/12); số lượt đọc ở `sqnc.a46` từ gói | Bắt `s2c/20` có tăng/giảm chỉ số rồi thêm bộ đếm vào `BuffIcons` |
 | Danh sách `k` của các kỹ năng phá vùng (1006, 1007, 4006, 4007, 2006, 2007, 1008) là ô gì (góc vùng, tâm vùng)? Các lệch `(h+1, c+1)`, `(h+3, c+1)`, `(h+2, c+1)` đọc đúng từ mã nhưng chưa có gói mẫu | `events/05-battle.md` chỉ có mẫu 1000, 2000, 1001 | Bắt `s2c/20` của các kỹ năng này |
 | Bố cục khung ảnh cũ `{x, y, rộng, cao, lệch x, lệch y}` của `sqfa` (dùng cho `sqei`) | số đọc từ clinit `sqei` | Đọc hàm vẽ ảnh cũ của `sqfa` |
 | Ảnh 2000002/2000003 nạp bản ×1 (APK) hay ×2 (CDN) | bước 28 khớp nửa rộng 27 của bản 54 điểm ảnh | Frida đọc rộng ảnh `sqgp.E[0]` |
 | Thứ tự vẽ tia lửa và đoạn sét của `sqny` | tia lửa đọc trước đoạn sét trong `a_4` | Remake vẽ tia lửa trước (`Open.ChainSparksFirst`) |
 | Neo của động tác nổ 1006 lấy từ `sqc.d` = 1006 (0x3EE: phải + giữa dọc), trông lạ | 0x149308c, 0x6de2b0 | Cần xem video: cột lửa 1006 nằm đâu so với mục tiêu |
 | `sqnu`/`sqoi` với `t = 4` (1005, 4005): sau luồng chưởng đầu có chạy lại và nổ thêm 6 vụ không | máy trạng thái 0x16bbd64; remake theo máy trạng thái: hết `t` thì động tác 1 lại, tới nơi ngay và nổ lần hai | Cần xem video: có đợt nổ thứ hai sau ~4 tick không |
-| Công thức bước của `sqoy.c()` | 0x173d5b8–0x173df00 | Đọc từng nhánh |
 | Chữ nổi sát thương của kỹ năng | chưa tới | Bắt đầu từ `sqmx.a(String, int, int, boolean)` và `sqeu` (`R[][]`) |
 | `sqef.a()` (ẩn) do ai gọi, khi nào xoá `sqjr.f` | | Tìm chỗ gọi |
 | Nút Kỹ năng: ai nhận `listener.d(mã, 999999)` rồi gửi `c2s/20`; `sqcc.v`, `sqon.e` (có lẽ nội lực hiện tại và nội lực cần); `sqaf.a(−240181, false)` khi đóng hộp; giá trị `sqad.q` 1/2/3 | `sqnc.d39` 0x151267c chưa dò | Frida: hook `d39` và đọc `sqcc.v`, `sqon.e` khi mở hộp |

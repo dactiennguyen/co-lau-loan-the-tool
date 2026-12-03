@@ -43,7 +43,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | Khu vực | Cao | Trung | Thấp | Tổng |
 |---|---:|---:|---:|---:|
 | [Bản đồ và di chuyển](#bản-đồ-và-di-chuyển) | 1 | 5 | 8 | 14 |
-| [Trận đấu và bàn cờ](#trận-đấu-và-bàn-cờ) | 0 | 6 | 8 | 14 |
+| [Trận đấu và bàn cờ](#trận-đấu-và-bàn-cờ) | 0 | 7 | 8 | 15 |
 | [Kỹ năng](#kỹ-năng) | 4 | 4 | 9 | 17 |
 | [Chỉ số, công thức trận, nhân vật](#chỉ-số-công-thức-trận-nhân-vật) | 5 | 3 | 1 | 9 |
 | [Trang bị và Thợ Rèn](#trang-bị-và-thợ-rèn) | 7 | 7 | 0 | 14 |
@@ -53,7 +53,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | [Giao diện HUD và cửa sổ](#giao-diện-hud-và-cửa-sổ) | 0 | 3 | 15 | 18 |
 | [Người chơi khác, online, chat](#người-chơi-khác-online-chat) | 0 | 5 | 2 | 7 |
 | [Luật chỉ ở server](#luật-chỉ-ở-server) | 0 | 11 | 3 | 14 |
-| **Tổng** | **37** | **61** | **47** | **145** |
+| **Tổng** | **37** | **62** | **47** | **146** |
 
 ### Mười việc nên làm trước
 
@@ -104,6 +104,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | TR11 | Thứ tự trong một khung giữa xử lý gói (`sqnc`) và `sqmx.A()` (lệch 1 tick của đòn ăn kiếm, thanh máu) | Trung | Không thấy bằng mắt; hai bên REA chưa gỡ | Frida: đánh dấu thứ tự gọi `sqnc.a10` và `sqll.a_` trong cùng khung | `BattleController.cs:71-75` | [11](checklist/11-hoa-bang-skills.md#-còn-lại-1), [12](checklist/12-attack-lunge.md#-còn-mở) |
 | TR12 | Lúc `sqll.c` / `a34` đọc máu, nội lực thì `s2c/19` đã áp chưa | Thấp | Gốc chùm tia theo máu trước hay sau đòn chưa đo | Frida đọc `sqce.n/o` khi `sqll.c` chạy | `SidePanelView.Set`, `HitSpark.cs` | [11](checklist/11-hoa-bang-skills.md#-còn-lại-1) |
 | TR13 | Giá trị đầu của `sqjr` và `s2c/20` có qua `sqnc.a8` để ghi lại `sqjr` không | Trung | Trước gói đòn đầu, game "đỡ", remake `MoveFlag = 0` | Frida đọc `sqjr.h` đầu trận và sau `s2c/20` | `FighterMotion.cs` | [11](checklist/11-hoa-bang-skills.md#-còn-lại-2) |
+| TR15 | Đòn "attack reverse" (`sqmx.a(bên, 14, 4, true)`): gói nào bật | Trung | Nhánh tin nhắn trong `sqnc.w` 0x155f1a8 (chuỗi "--- process attack reverse:" 0x1563d68, lời gọi 0x156bc80) sau `sqnc.b([B)` / `a([B)`; không thấy mã gói trong nhánh | Bắt gói một trận dài, tìm gói ngay trước lần nhân vật lao 14 tick ngoài đòn thường | `BattleController`, `FighterMotion` | [04](checklist/04-fighters-skills.md#còn-mở) D14, [11](checklist/11-hoa-bang-skills.md#-còn-lại-1) |
 | TR14 | Hết giờ khi hộp Kỹ năng đang mở: hộp có tự đóng | Trung | Đã đọc trạng thái 9/15 ẩn hộp; chưa thấy trên máy | Video mở hộp Kỹ năng, để hết giờ lượt | Hộp Kỹ năng trận | [05](checklist/05-skill-select-logic.md#cần-quay-videođiện-thoại) |
 
 ## Kỹ năng
@@ -113,7 +114,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | KN1 | Công thức sát thương kỹ năng theo cấp kỹ năng | Cao | Chỉ có mẫu ở vài cấp; client không tính sát thương | Bot TS hoặc bắt gói: nhiều `s2c/20` của cùng kỹ năng ở các cấp khác nhau, kèm `s2c/9` chỉ số nhân vật | server `battle` (BattleCast), `OfflineBattle` | [05](checklist/05-skill-select-logic.md#danh-sách-) |
 | KN2 | Viên khác bị kỹ năng phá có tính cho người dùng không | Cao | Chưa có `s2c/20` phá ô kiếm/tim/đào để so đơn vị | Bắt gói kỹ năng phá bàn (1004, 2006…) | server `battle`, `SkillScript.cs` | [05](checklist/05-skill-select-logic.md#danh-sách-) |
 | KN3 | Server kiểm gì với `c2s/20` (thiếu nội lực, ngoài lượt) | Trung | Chỉ thấy luồng hợp lệ | Bot TS gửi `c2s/20` khi thiếu nội lực / ngoài lượt, ghi gói trả | server `battle` kiểm nước | [05](checklist/05-skill-select-logic.md#danh-sách-) |
-| KN4 | Bùa/hiệu ứng hết hạn: gói nào gỡ biểu tượng | Trung | Không thấy lời gọi `sqmx.a70` ngoài `sqmx` | Bắt gói tới lúc hiệu ứng nhiều lượt hết | `BuffRow.cs` | [05](checklist/05-skill-select-logic.md#danh-sách-) |
+| KN4 | Bùa/hiệu ứng hết hạn: số lượt của biểu tượng tăng/giảm lấy từ trường nào của gói kỹ năng | Trung | Luật gỡ đã REA (03/12): `sqnc.v()` 0x15586e8 mỗi lần đổi lượt giảm bộ đếm rồi gọi `sqmx.a70`; bộ đếm nạp trong `sqnc.a46` từ một số của gói (có lẽ `t` của `s2c/20`), chưa có gói mẫu để biết trường | Bắt gói kỹ năng tăng/giảm chỉ số tới lúc biểu tượng tắt, đếm lượt | `BuffIcons.cs`, `BuffRow.cs` | [05](checklist/05-skill-select-logic.md#danh-sách-), [04](checklist/04-fighters-skills.md#còn-mở) J5 |
 | KN5 | 2004: số thứ tư `t` của `s2c/20` (đầu lâu "giảm thủ còn mấy lượt") | Cao | `cllt.db` không có lần dùng 2004; server remake phải gửi số này | Bắt gói một trận dùng 2004 (nhân vật Lôi đã học 2004) | server `BattleCast`, `ShockBolt.cs` | [10](checklist/10-loi-skills.md#-đã-chốt), [05-battle](events/05-battle.md) |
 | KN6 | Thanh sức mạnh có về 0 sau khi dùng kỹ năng lúc thanh đầy | Cao | Chưa có trận mẫu | Video hoặc bắt gói `s2c/19` quanh lần dùng | Thanh nộ trận | [05](checklist/05-skill-select-logic.md#cần-quay-videođiện-thoại) |
 | KN7 | Tự động có chọn kỹ năng: dùng ngay khi đủ nội lực, uống bình dưới ngưỡng | Trung | Nhịp tự chơi `com.mh.a.sqa` chưa giả lập hết | Video bật Tự động có chọn kỹ năng | `AutoPlay.cs` | [05](checklist/05-skill-select-logic.md#cần-quay-videođiện-thoại) |
@@ -281,20 +282,20 @@ mở" và các dòng "chỉ một bên" của lượt xác minh), không phải 
 | [01-map](checklist/01-map.md#rea-tĩnh-0312) | 3 | đi trên dốc (nhánh dốc `sqcf.a`, thay khoảng bám ±20: ❌ chưa sửa), `sqg.a` nâng chữ, phần dọc thẻ sứ quân `sqag.c/d/e` |
 | [02-transition-hud](checklist/02-transition-hud.md#còn-mở-sau-bước-3) | 11 | bề rộng phông khi cắt tên (`sqb.a(char)`), danh hiệu `sqcc.V`, vùng chạm cụm phải, đường cong `sqfd` |
 | [03-battle-board](checklist/03-battle-board.md#còn-mở) | 16 | ai truyền `k` cho ruột thanh máu, ai phát `board_swap`, `sqmb.g` của trận quái, lề ba hộp, x dòng tên trong túi |
-| [04-fighters-skills](checklist/04-fighters-skills.md#còn-mở) | 26 | hộp 84 × 81 `sqbr.a24`, `sqll.h`, gốc tia `sqcc.s/t`, nhịp thanh máu `sqoy.c`, tia sét 2004 `a7`/`a8` |
+| [04-fighters-skills](checklist/04-fighters-skills.md#còn-mở) | 12 | hộp 84 × 81 `sqbr.a24`, hộp quái theo động tác, `reset()` trong `sqnc.d`, loại `sqea`, tia sét 2004 `a7`/`a8` |
 | [05-skill-select-logic](checklist/05-skill-select-logic.md#danh-sách-) | 5 | ai đặt `sqad.q`, chờ trước khi áp kết quả kỹ năng (`sqnc.w69`), nhịp tự chơi `com.mh.a.sqa`, cấp `sqon.f` |
 | [06-gear-visuals](checklist/06-gear-visuals.md#danh-sách--và-cách-chốt) | 12 | neo trái/phải `sqlp.a_`, `sqjp.a()` khi lệch hào quang, đồng hồ hiệu ứng `sqfr.c`, ô Chợ trời `sqq.a4` |
 | [07-spawn-move-mapchange](checklist/07-spawn-move-mapchange.md#rea-tĩnh-0312) | 0 | (03/12: #14 ✅, #25 ✅; #16 ❌ hộp chờ khi qua cổng, chờ lớp mạng đổi sang chờ `s2c/11`) |
 | [08-end-drops-npc-pet](checklist/08-end-drops-npc-pet.md#rea-tĩnh-0312) | 2 | bộ hiện `s2c/1256` (bảng nhảy `sqpv.c` là nhãn mã phẳng, cần Frida: GD9), ngưỡng khoảng cách trong `sqir.G()` khi chạm NPC đã chọn |
 | [09-skill-tab-layout](checklist/09-skill-tab-layout.md#cao-nhãn-chờ) | 1 | (03/12: nơi ghi `sqo.g` = `sqo.a(ZII)` từ `OrientationPolicy.b()`) còn: cây kỹ năng chơi dọc `z` = 0,72 (`sqfb.a18`, setter `OrientationPolicy.a(Z)`) |
-| [11-hoa-bang-skills](checklist/11-hoa-bang-skills.md#-còn-lại) | 9 | tick viên đổi thành Kiếm lửa (1001-4), hình tia động tác 2, `G[t][T[0]]` hay `G[t][T[t]]`, `HitSpark` |
-| [12-attack-lunge](checklist/12-attack-lunge.md#-còn-mở) | 4 | `a56` mỗi đoạn hay mỗi đợt, cờ `jr` của kỹ năng kiếm, hộp quái đổi theo động tác |
+| [11-hoa-bang-skills](checklist/11-hoa-bang-skills.md#-còn-lại) | 5 | tick viên đổi thành Kiếm lửa (1001-4), hình tia động tác 2, `HitSpark`, `blood_throw` |
+| [12-attack-lunge](checklist/12-attack-lunge.md#-còn-mở) | 4 | `a56` mỗi đoạn hay mỗi đợt, cờ `jr` của kỹ năng kiếm (đã biết người ghi, còn `sqjr` chung hay mỗi bên), hộp quái đổi theo động tác |
 | [13-battle-screen-audit](checklist/13-battle-screen-audit.md#chưa-rõ-) | 6 | độ dài lượt `n` (giả lập `sqnc.a3`), neo vẽ viên, nghĩa `sqsz.d`, phần còn lại vùng A/B/C |
 | [verify-01-02-03-05](checklist/verify-01-02-03-05.md) | 20 | "chỉ một bên": bước hình quái, bộ đệm nhảy, thanh trễ HP, tên map, chấm thư, mũi tên gợi ý |
 | [verify-07-08-09](checklist/verify-07-08-09.md#rea-tĩnh-0312) | 0 | (03/12: 27 dòng đóng theo vòng 2–4 và REA tĩnh; dọc chữ bóng chat B11 sang GD18; nhặt, nâng cấp thuộc lớp mạng) |
 | [verify2/3/4](checklist/verify2-01-02-03-05.md#còn-mở) | 6 | chỗ nhóm `sqfq.a(float, float, boolean)`, `sqag.a5` cho 1068 × 500, ai gọi `sqb.reset()` (phần 07/08/09: B23, B26 đóng 03/12, B11 sang GD18) |
 | Luật server, `docs/app` | 8 | `items.md`: phần tĩnh của Ẩn Nón (`com.f.sqa.z()` nếu đọc được thân), `inventory.md`: `com.mh.sqhe` "Mua Ô Trống", lớp tab Trang bị; `character-sprites.md`: bảng `sqci` hàng hai, ba số đầu khối ngoại hình |
-| **Tổng** | **≈ 129** | |
+| **Tổng** | **≈ 111** | |
 
 ## Đã loại khỏi danh sách
 

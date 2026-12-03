@@ -37,11 +37,11 @@ Danh sách `k` (tham số 5, 6 của `a74`) = **mục tiêu** = `MoveResult.Targ
 | A2 | Neo hộp | `FV:46,61`: trái = đáy-trái ở `x`; phải = `x − w` (đáy-phải) | bên 0 `H[k].a_(q.x, q.y)`, bên 1 `I[k].a_(q.x − m(), q.y)`; `sqeb.a_12` đặt `G.a_(x, y − h)` | `sqll.a2` 0x116ce20, `sqeb.a_12` 0xb4fb90 | giả lập (`eb31.py`: G = (232, 339) khi đặt (232, 420)) | ✅ |
 | A3 | Hộp người chơi | `BFS:25` 84 × 81 | 84 × 81 (khung 168 × 162 ÷ `i5`); `i5` chưa gỡ | `sqci` hàm dựng, `sqbr.a24` 0x85538c | jadx + giả lập (dùng 84 × 81) | ❓ |
 | A4 | Hộp quái | `FV:44–46` = hộp động tác đứng × 0,5 | `C, D` = hộp động tác ÷ `sqdx.c`, `c` = 2 cho tấm quái (`sqdw.a(100009, 2)` = 2); đổi theo động tác (`sqfa.b_`) | `sqdw.a7` 0xb246e8, `sqfa.b_28` 0xc307d0 | giả lập (`dw.py`, `ed31.py`: 234 × 142 → C, D) | ✅ (hộp đứng); hộp đổi theo động tác: ❓ |
-| A5 | Tỉ lệ "Nhân vật" | `FV:204–209`, `BG:45–46`: `clamp(%, 50, 200)/100`, phóng quanh giữa-đáy | `O = %/100` không kẹp dưới (30 % → 0,3), kẹp trên theo hộp: người chơi ≈ 3,198, quái 117×71 ≈ 3,648 | `sqll.b9` 0x11be338, `o.sqo.a(IIIIIIZZ)F` 0x11c0310 | giả lập (`b9.py` 30/50/100/200/400) | ✅ trong 50–200 %; dải thanh trượt ❓ |
+| A5 | Tỉ lệ "Nhân vật" | `FV:204–209`, `BG:45–46`: `clamp(%, 50, 200)/100`, phóng quanh giữa-đáy | `O = %/100` không kẹp dưới (30 % → 0,3), kẹp trên theo hộp: người chơi ≈ 3,198, quái 117×71 ≈ 3,648 | `sqll.b9` 0x11be338, `o.sqo.a(IIIIIIZZ)F` 0x11c0310 | giả lập (`b9.py` 30/50/100/200/400) | ✅ (03/12: cả dải 50–200 % là của game: `sqlr.f(Z)` 0x12a42ac → `sqlr.a31(…, 50, 200)` 0x12a44a8 → `o.sqo.a3` 0x1cd94bc `parseInt(trim)` → `sqo.a2` 0x1cd8fcc = `max(50, min(200, v))`, giả lập `sqo_clamp.py`) |
 | A6 | Tâm phóng | giữa-đáy hộp (`FV:208`) | `translate(x + w·0,5, f(y + h)) · scale · translate(−…)` | `sqll.a11` 0x11c6ea4 (`add w8, w9, w8` = y + h), 0x11c7590…0x11c78f0 | r2 | ✅ |
 | A7 | Bóng 99099 | `FV:50–53,159`: rộng 26, đỉnh `HomeY − 2`, giữa `X + W/2`, theo `X` khi lao | `sqcg.a`: ảnh `sqh.G` 99099 rộng 26, neo 17, `J = đáy − 2` cố định, x theo `G.x` | `sqcg.a` 0x9477d4, `sqeb.a_13` 0xb513b0 | giả lập (30/11, `cg.py`) + r2 | ✅ |
 | A8 | Bóng khi phóng ≠ 100 % | bóng nằm ngoài `_node`, không phóng (`FV:50`) | bóng vẽ trong `sqeb.a_13`, nằm trong ma trận phóng của `sqll.a11` | `sqll.a11` 0x11c5d54 → `a_` 0x11c61ec | trace | ❌ thanh "Nhân vật" khác 100 %: nhân vật to/nhỏ mà bóng giữ rộng 26 |
-| A9 | Chiều cao bóng | cao theo tỉ lệ tệp 77×17 → 5,74 | code ghi 26 × 4; `sqj.b` chưa đọc | `sqcg.a` 0x9477d4 | r2 | ❓ |
+| A9 | Chiều cao bóng | cao theo tỉ lệ tệp 77×17 → 5,74 | code ghi 26 × 4; `sqj.b` chưa đọc | `sqcg.a` 0x9477d4 | r2 | ❌ → **đã sửa (03/12)**: `sqj.b` (0x94863c) vẽ ảnh tầng, `sqj.e2` 0x1e060dc: cỡ = cỡ tệp ÷ `sqk.c()` (= 2) → 77 × 17 vẽ **38 × 8** (`sql.a37` 0x2583254 vẽ đúng `d × e`); lệch ngang `sqh.c16(4, d, 26)` 0x947f74 = `round(4·38/26)` = 6, trừ khi `G.v()` = 2 (bên 0), cộng khi khác (giả lập `sqcg.py`, `sqj_e.py`, `sql_a37.py`). Remake `BattleGeometry.Shadow` |
 | A10 | Hướng người chơi | `FV:57` `FacingRight = !right` | bên 0 `G.e(2)` (gương), bên 1 `e(0)` | `sqeb` hàm dựng | jadx | ✅ |
 | A11 | Hướng quái, quay lưng khi về | `FV:176` `flip = !right ^ FacingAway`; `FM:257,283` | bên 1 `e(0)`; về: `s.e(2)` (bên 1) rồi quay lại `e(0)` khi tới | `sqed.p` 0xb84954, `sqed.o` 0xb826ac | giả lập (`ed31.py`: tick 32 flip 2, tick 34 flip 0) | ✅ |
 | A12 | Thứ tự vẽ hai bên | `BS:133–134`: bên phải lên trên khi `Leading` (Swing/Lunge/Back) | `a[1].e()` ∈ {1, 2, 5} → vẽ bên 0 rồi bên 1; không thì ngược lại | `sqll.a_27` 0x11d7ac0…0x11dc228 | trace | ✅ |
@@ -61,16 +61,16 @@ Danh sách `k` (tham số 5, 6 của `a74`) = **mục tiêu** = `MoveResult.Targ
 | B6 | Nhảy về (động tác 9) | `FM:228–231`, `BFS:12` `Hop` {−10, −10, 10…} | tick 37 đổi không dời; 38–39 `y = O − 10`, x 475 → 233; tick 40 về 232, y 339, đứng | `sqeb.a_14` 0xb53794 | giả lập | ✅ |
 | B7 | Trúng đòn (động tác 7) | `FM:165,233–234`, `BFS:21` 9 tick | `b(3)` → `w`, bảng `d` 9 số 0, hết thì `b(0)` | `sqeb.a2` 0xb44a5c | giả lập (`ed31.py`: r 3 từ tick 9, đặt lại tick 17, 25) | ✅ |
 | B8 | Né (trượt) | `FM:146–157,239–245`: lùi 10, bước 5, 3, 1, 1 rồi lên 5/tick; chỉ khi `_dodgeX == −1000` | như remake; `cmn w8, 0x3e8` | `sqeb.a2` 0xb44ec4 | giả lập (30/11) + r2 | ✅ |
-| B9 | Đặt lại `K = −1000` | `FM:244` đặt lại khi né xong | ghi ở 0xb5a6d0/0xb5a800, giả lập chưa tới | `sqeb.a_14` | giả lập | ❓ |
+| B9 | Đặt lại `K = −1000` | `FM:244` đặt lại khi né xong | ghi ở 0xb5a6d0/0xb5a800, giả lập chưa tới | `sqeb.a_14` | giả lập | ✅ (03/12, giả lập `kreset.py`): `K` −1000 → 232 ở T10 (né, "Xí Hụt") → −1000 ở T16 khi `r` 7 → 0 (`sqeb.a_` 0xb5a800), lặp lại mỗi đòn; remake đặt lại `_dodgeX` ở `Set(Idle)` cùng tick |
 | B10 | Đỡ | `FM:159–164`: khiên + chữ, không đổi động tác | `j()` khiên ở (cx ± 5, đáy + 11), chữ "Đỡ đòn" nếu `p` rảnh | `sqeb.a2` 0xb44a5c, `sqa.j17` 0x6d8fe0 | r2 | ✅ |
 | B11 | Tư thế niệm (động tác 6) | `FM:171–176,236–237`: 11 tick giữ bước 0 | `sqnm` động tác 6, bảng `g[2]` 11 số 0; thoát khi `y.w() == 2 && y.c_()` | `sqnm` clinit 0x1697fa4, `sqeb.b4` 0xb48754 | giả lập (30/11) | ✅ |
 | B12 | Quả cầu 9210: số chia | `FV:68` `SheetDivisor` = 4 → 51 × 37 | `sqdw.a(9210, 2)` = **2** → 102 × 74 (9210 không có trong danh sách `sqdw.d`) | `sqdw.a7` 0xb246e8, clinit 0xb24b6c | giả lập (`dw.py`) | ❌ quả cầu nhỏ bằng nửa |
 | B13 | Quả cầu 9210: chỗ vẽ | `FV:195`: neo động tác (36) tại (X, đáy) = dưới chân | `w.a_(sql, x, y)` với neo 0: `y = B − D + 8` (B = đỉnh hộp); `x = A − 53` khi `h = 0`, `A + C − w.C + 42` khi `h = 2` | `sqnm.a_7` 0x1696648, neo `str wzr` 0x1693b04 | giả lập (`nm3.py`, 8 bộ số) | ❌ quả cầu ở chân thay vì ngang người/trên đầu |
 | B14 | Thua (động tác 8) | `FM:169`, `BFS:23` {0} | `sqeb.d()` = `b(4)` → `x`, bảng `e` {0} | 0xb48460 | r2 | ✅ |
-| B15 | Ai gọi thua | `BC:179–180` khi `r.End` và máu ≤ 0 | `sqll.h(bên)` gọi `d()` cả đội; người gọi chưa tìm thấy | `sqll.h36` 0x11fe9d0 | trace | ❓ |
-| B16 | Thắng | không có | không thấy `b(n)` ngoài 0–8 | `sqeb.b7` 0xb499a4 | r2 | ❓ |
+| B15 | Ai gọi thua | `BC:179–180` khi `r.End` và máu ≤ 0 | `sqll.h(bên)` gọi `d()` cả đội; người gọi chưa tìm thấy | `sqll.h36` 0x11fe9d0 | trace | ✅ (03/12): trạng thái 9 của `sqnc` ở T+31 gọi `sqll.h(i)` (quanh 0x14b0e98, giả lập; `captures/evidence-battle-end/result-blind/out.md:60`); remake `ShowEnd` (`verify-result/verdict.md:83`) |
+| B16 | Thắng | không có | không thấy `b(n)` ngoài 0–8 | `sqeb.b7` 0xb499a4 | r2 | ✅ (03/12): mọi lời gọi `b(I)` từ ngoài `sqeb`: `sqeb.d` (`b(4)`, bên thua), `reset` (`b(6)`), `b(Z)` (`b(6)`), `sqll.f(sqnc.f)` 0x11e6cf4 từ `sqnc.f(sqsz)` 0x1552c2c; không có động tác thắng, khớp remake |
 | B17 | Hồi sinh | `BC:166–169` chữ + `atk_revive` | `sqlo.f == 1` → "Hồi sinh" (`txt_revive`) + `atk_revive` | `sqnc.a3` 0x14acba0, 0x14ad358, 0x14ad53c | r2 | ✅ |
-| B18 | `reset()` giữa trận | không có | `sqnc.d39` gọi `reset()` hai bên (về tư thế niệm động tác 0) | 0x151e9e8, 0x151eb08 | r2 | ❓ |
+| B18 | `reset()` giữa trận | không có | `sqnc.d39` gọi `reset()` hai bên (về tư thế niệm động tác 0) | 0x151e9e8, 0x151eb08 | r2 | ❓ (03/12: `sqnc.d(II)` gọi `reset()` 0xb495ac (= `b(6)`) cho `a[1]` 0x151e9e8 và `a[0]` 0x151eb08 sau khi kiểm `sqcc.U` 0x151d8ac; lệnh nào dẫn tới nhánh đó chưa gỡ) |
 | B19 | Bước hình tiến ngay tick đổi trạng thái | `FM:214` `Advance()` luôn chạy | `G.a_()` cuối tick | `sqeb.a_14` | giả lập | ✅ |
 
 ## C. Động tác quái (`com.mh.sqed`)
@@ -85,14 +85,14 @@ Danh sách `k` (tham số 5, 6 của `a74`) = **mục tiêu** = `MoveResult.Targ
 | C6 | Né | `FM:150–155,290–302`: 15, bước 7, 5, 3, về 7 | như remake, né ở mọi va chạm | `sqed.a11` | giả lập (30/11) | ✅ |
 | C7 | Đỡ ở quái | đỡ không làm gì riêng, vẫn trúng đòn (`FM:159,166`) | không có nhánh đỡ | `sqed.a11` | r2 | ✅ |
 | C8 | Thua (động tác 4 nháy rồi tắt) | `FM:169` `Set(4)`, nhưng `FM:83` `Advance` luôn **quay vòng** | động tác 4 `{0, −1}×6` **không lặp**: giữ bước cuối (−1, ẩn) | `sqfa.a_30` 0xc31af4 (đọc cờ `c` lặp), `sqed.d9` 0xb72104 | r2 + trace | ❌ quái chết nháy mãi không biến mất |
-| C9 | `sqea` (thêm động tác 5) | không có | `sqea.v` chạy động tác 5; loại nào ra `sqea` chưa gỡ | `sqll.b5` 0x1172fe0 | trace | ❓ |
+| C9 | `sqea` (thêm động tác 5) | không có | `sqea.v` chạy động tác 5; loại nào ra `sqea` chưa gỡ | `sqll.b5` 0x1172fe0 | trace | ❓ (03/12: `sqll.b5` 0x1172fe0 rẽ theo `sqcc.ad`; `sqea` dựng ở 0x117656c…0x11ab430 bằng hàm dựng `(sqdx, I, sqp[], [[B, [I, sqp, [[B, I)`; bảng loại → lớp chưa gỡ) |
 
 ## D. Cờ đòn, lửa giận, khiên, vết chém
 
 | # | Phần tử | Remake (file:line, value) | Binary (value) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
 | D1 | Cờ 1 = nặng | `FV:85`, `FM:110,183` âm `atk_hit_heavy` | `sqjr.d/e` → `k` → `atk_hit_heavy` | `sqnc.a8` 0x14c0050, `sqa.c6` 0x6d6140 | r2 | ✅ |
-| D2 | Đòn nặng: `sqla.b().a(20)` + lời gọi tĩnh | không có | gọi ở tick va chạm; nghĩa chưa gỡ (rung máy?) | 0xb5e33c | r2 | ❓ |
+| D2 | Đòn nặng: `sqla.b().a(20)` + lời gọi tĩnh | không có | gọi ở tick va chạm; nghĩa chưa gỡ (rung máy?) | 0xb5e33c | r2 | ✅ (03/12): như checklist 12 B3: `sqla.b().a(20)` = rung màn, lời gọi tĩnh là `sqdb.a()` (rung máy khi `crit_vibrate`); đã sửa ở bước 4 của checklist 12 |
 | D3 | Cờ 2 = trượt | `FM:146–157` | `sqjr.a` → né + "Xí Hụt" + `atk_miss` | `sqnc.a8`, `sqeb.a2` | r2 | ✅ |
 | D4 | Cờ 3 = vết chém `sqee` | `FV:116–121,187–194`: ảnh 1003003, (cx ± 5, đáy + 11), neo 33, bảng `{0,0,1,1,2,2,3,3,3}`; hoãn 13 tick (`FM:131–136`) | `sqa.i16` → `sqee.c(x, y)`; ảnh `sqgp.w`; hoãn 13 | 0x6d82f8, 0x6d8f24, `sqeb.a1` 0xb42bc4/0xb42c1c | r2 | ✅ |
 | D5 | Cờ 4 = đỡ | `FM:159–164` | `sqjr.h` → `l` → khiên + `atk_block` | `sqnc.a8` | r2 | ✅ |
@@ -102,9 +102,9 @@ Danh sách `k` (tham số 5, 6 của `a74`) = **mục tiêu** = `MoveResult.Targ
 | D9 | Lửa giận: hai lớp | một lớp trước nhân vật (`FV:65`) | `m.b` trước bóng (sau lưng), `m.c` sau nhân vật | `sqeb.a_13` 0xb513b0 | trace | ❓ (lớp nào vẽ phần nào chưa gỡ) → **❌ (sửa sau bước 3)**: hoạt cảnh chính vẽ sau lưng, lớp trước chỉ có 3 ảnh khung 12, xem "Đối chiếu Codex" |
 | D10 | Khiên 9207: chỗ, bảng | `FV:186` (cx ± 5, đáy + 11), động tác 0 | `sqa.j17` 0x6d8fe0; `sqdz` 3 bước × 2 tick, neo 33, không lặp | 0x6d8fe0, `sqdz.b_2` | r2 | ✅ |
 | D11 | Khiên: số chia | `FV:67` 4 | `sqdw.a(9207, 2)` = **2** | `sqdw.a7` | giả lập (`dw.py`) | ❌ khiên nhỏ bằng nửa |
-| D12 | Âm `atk_dash` khi lao; `boss_tiger_roar` khi `sqa.u` | `FM:97–101` chỉ `atk_dash` | `sqa.a()` phát `atk_dash`, thêm `boss_tiger_roar` khi `u` | `sqa.a` 0x6d4d2c | r2 | ✅ (`boss_tiger_roar`: ❓ chưa rõ `u` gán ở đâu) |
+| D12 | Âm `atk_dash` khi lao; `boss_tiger_roar` khi `sqa.u` | `FM:97–101` chỉ `atk_dash` | `sqa.a()` phát `atk_dash`, thêm `boss_tiger_roar` khi `u` | `sqa.a` 0x6d4d2c | r2 | ✅; `boss_tiger_roar` ❌ → **đã sửa (03/12)**: `sqll.a4` 0x1172348 gọi `sqa.a(Z)` 0x1172b98 với `sqfp.b(sqcc.c)` (0x11729e4); `sqfp.b16` 0xc7d7d0 = `trim().startsWith("Bạch Hổ")` (cs[35], 0xc7dbd0); `sqa.a(Z)` 0x6d4a28 ghi `u` (0x6d4c3c); `sqa.a()` phát `atk_dash` (0x6d4f24) rồi `boss_tiger_roar` khi `u` (0x6d5250). Remake `FighterMotion.Roars` |
 | D13 | Âm va chạm chỉ một lần mỗi đòn | `FM:180–184` `_sounded` | `sqa.c()` chỉ khi `s` sai | 0x6d6140 | r2 | ✅ |
-| D14 | Đòn "attack reverse" (n 14, thanh 4) | không có | `sqnc.w69` gọi `sqmx.a(bên, 14, 4, true)` | 0x156bc80 | r2 | ❓ |
+| D14 | Đòn "attack reverse" (n 14, thanh 4) | không có | `sqnc.w69` gọi `sqmx.a(bên, 14, 4, true)` | 0x156bc80 | r2 | ❓ → [measure-todo](../measure-todo.md#trận-đấu-và-bàn-cờ) (03/12: nhánh tin nhắn trong `sqnc.w` 0x155f1a8, chuỗi "--- process attack reverse:" 0x1563d68, sau `sqnc.b([B)`/`a([B)` gọi `sqmx.a(bên của sqsz.b, 14, 4, true)` 0x156bc80; gói server nào chưa biết) |
 
 ## E. Trang trí trên người: vũ khí phát sáng, cánh, hào quang, thú
 
@@ -124,10 +124,10 @@ Danh sách `k` (tham số 5, 6 của `a74`) = **mục tiêu** = `MoveResult.Targ
 | F3 | Chờ trước khi hiện | `FV:94` `hits − 5` (36 → 31, 34 → 29) | `sqlc.a(x, y, đx, đy, n − 5)`; ẩn khi còn chờ | `sqlc.a2` 0x1102e34, `a_4` 0x1108ef0 | giả lập (`lc.py`: chờ 31) | ✅ |
 | F4 | Bay, rơi | `HS:34–62`: `\|Δx\|/4`, `\|Δy\|/8` + `rand(2)`; chạm thì `đích + 4`, rơi 5, 6, 7…, tắt ở `đích + 40` | 235 → 251 → 263…, 379 → 384…; 419 → 424 → 429 → 435 → 442; `F = 0` ở 460 | `sqlc.b_3` 0x11045d0 | giả lập (`lc.py`, `lc_adv.py`) | ✅ |
 | F5 | Khung hình của tia | `HS:32` khung cố định `rand(10)`; `FV:182` `ShowTick(1, Frame)` → hình đứng yên | `g(rand(10))` đặt bước đầu; `sqll.a_30` gọi `j[i].a_()` = `sqfa.a_()` mỗi tick → bước tiến và **lặp** bảng 13 tick (`c` = 1) | `sqll.a_30` 0x11edf18, `sqfa.a_30` 0xc31af4 | giả lập (`lc_adv.py`: o 3 → 12 → 0 → …) | ❌ tia không nhấp nháy, đứng một hình |
-| F6 | Gốc tia (đầu nào của thanh máu) | `FV:89` luôn đầu trong (`hpBar.x ± 177/2`) | `sqll.a33(q, z, sqcc.t, sqcc.s)`: `s > 0` → bên 0 đầu phải, bên 1 đầu trái; `s = 0` ngược lại | `sqll.a33` 0x11f6d34 | r2 | ❓ (nghĩa `sqcc.s/t`) |
-| F7 | Gốc tia theo dọc | `FV:94` giữa thanh máu (`HpY + HpH/2`) | `y = q[1] + q[3]/2`, `q[0]` = (khung.x + 15, khung.y + 32, 177, ?) | `sqll.a17` 0x11d37ac | giả lập (`lay.py`: `q[3]` ra 177, nghi do khung giả) | ❓ |
+| F6 | Gốc tia (đầu nào của thanh máu) | `FV:89` luôn đầu trong (`hpBar.x ± 177/2`) | `sqll.a33(q, z, sqcc.t, sqcc.s)`: `s > 0` → bên 0 đầu phải, bên 1 đầu trái; `s = 0` ngược lại | `sqll.a33` 0x11f6d34 | r2 | ✅ (03/12): parser `s2c/22` `sqpv.e` 0x186012c: `b`, `c` chuỗi, `U` bool 0x18614a8, `g`, `h` (hệ, 0x1861bc4 → 0x1861e10), `M`, `ad`, `Y`, **`t` = máu** 0x1863594, **`s` = máu tối đa** 0x1863acc; `s > 0` luôn đúng trong trận nên gốc ở đầu trong như remake |
+| F7 | Gốc tia theo dọc | `FV:94` giữa thanh máu (`HpY + HpH/2`) | `y = q[1] + q[3]/2`, `q[0]` = (khung.x + 15, khung.y + 32, 177, ?) | `sqll.a17` 0x11d37ac | giả lập (`lay.py`: `q[3]` ra 177, nghi do khung giả) | ✅ (03/12): `q[0]` = (136, 109, 177, 12), `q[3]` = (755, 109, 177, 12) (`captures/evidence-hb/h57/h5_burst.out`) = remake `HpEdge` (khung +15, +32, 177, 12) |
 | F8 | Đích tia | `HS:31` `x − 5 + rand(80)`, `y + nextInt() % 100` | như remake (`Random.nextInt()` có dấu) | `sqll.a34`, `sqtf.a` 0x1966200 | trace | ✅ |
-| F9 | Tia động tác 2 (`k[]`, 10 cái) | không có | `sqll.k[10]` vẽ trước `j[]`; ai dựng chưa gỡ | `sqll.a_27` 0x11dcbb4…0x11dd274 | trace | ❓ |
+| F9 | Tia động tác 2 (`k[]`, 10 cái) | không có | `sqll.k[10]` vẽ trước `j[]`; ai dựng chưa gỡ | `sqll.a_27` 0x11dcbb4…0x11dd274 | trace | ✅ (03/12, theo checklist 11): `k[]` = 10 `sqlc` tấm 9209 động tác 2, dựng trong hàm dựng `sqll`, bắn bằng `sqll.c(t, 10)`; remake `Mana Sparks` (11 n2) |
 | F10 | `blood_throw` | không vẽ | đọc `getWidth/getHeight` khi `1 ≤ e ≤ 10`, `e ≤ 6`, không trượt; giả lập không thấy lời vẽ | `sqll.a_27` 0x11de600…0x11def94 | giả lập (30/11) | ❓ |
 | F11 | Âm theo cờ | `FM:183` miss/block/heavy/hit | `sqfp.a(j, l, k)` = `atk_miss` / `atk_block` / `atk_hit_heavy` / `atk_hit` | `sqa.c6` 0x6d6140, `sqfp` 0xc7cc48 | r2 | ✅ |
 | F12 | Âm theo bước `sqa.a(int)` | không có | `sqfp.c(t, n)` đúng thì `b()` | `sqa.a` 0x6d58fc, `sqfp.c17` 0xc7dccc | r2 | ❓ |
@@ -137,7 +137,7 @@ Danh sách `k` (tham số 5, 6 của `a74`) = **mục tiêu** = `MoveResult.Targ
 | # | Phần tử | Remake (file:line, value) | Binary (value) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
 | G1 | Chỉ sát thương có số | `BC:175–178` chỉ "−dam" | chỉ `sqnc.a3` hiện "−dam" (dam ≥ 1); máu/nội lực/nộ không có số | `sqnc.a3` 0x14aee6c | r2 | ✅ |
-| G2 | Điều kiện hiện số | luôn hiện | thêm `sqmb.q` và `sqcc.U` phải bật | 0x14ae548…0x14aea2c | r2 | ❓ |
+| G2 | Điều kiện hiện số | luôn hiện | thêm `sqmb.q` và `sqcc.U` phải bật | 0x14ae548…0x14aea2c | r2 | ❌ → **đã sửa (03/12)**: `sqnc.a3` `d = sqlo.b` (máu mới) − `sqce.m()` (máu cũ) 0x14adb50; `d < 0` → hiện (0x14ae3a4 → 0x14aea30); `d > 0` → không (0x14ae418); `d = 0` → chỉ khi `sqmb.q` (0x14ae548) và `sqce.a().U` (0x14ae9e0). `sqmb.q` = `sqm.a(B)B` mặc định 0 (0x18b11e4, đọc sau đuôi `1e 00` 0x18b12c8; gói 641 byte không còn byte) → false. Remake hiện số của bên khi máu bên đó giảm và sát thương bên kia ≥ 1 (`BattleNumbers.Shows`) |
 | G3 | Font | `mb_numbers` 22 × 28, 13 cột × 7 hàng, bước `BNS:9` | `o.sqn.a` ảnh `mb_numbers`, bước `o.sqf.f` | 0x1cd7624, clinit 0x1cbac68 | r2 | ✅ |
 | G4 | Màu theo cờ + nộ đầy | `BFx:18–24` | `sqmx.a63` bảng 1/3/khác × nộ đầy | 0x144b1f8, 0x144d128…0x144dc8c | r2 | ✅ |
 | G5 | Chỗ, bay, sống | `EL:76–87`: (giữa hộp, đỉnh hộp), lên 1/tick, 30 tick, không mờ | `sqeu.a(String, x, y)` = (A + C/2, B); `e += 1`, ẩn khi `e ≥ 30`; vẽ ở `y − e` | `sqeu.a2` 0xbe76f0, `a3` 0xbe8070, `cmp 0x1e` 0xbe89f0 | r2 | ✅ |
@@ -156,13 +156,13 @@ Danh sách `k` (tham số 5, 6 của `a74`) = **mục tiêu** = `MoveResult.Targ
 | H4 | `d()`, `e()` (co theo tỉ lệ nhân vật) | `SS:81–93` | `round(cx + (v − cx)·s)`, `round(dy + (v − dy)·s)` | `sqmx.d` 0x1494b00, `e` 0x1495854 | r2 | ✅ |
 | H5 | `a79` | `SS:97` | `f == 1 \|\| f ≤ 0 ? a : round((a − b)/f + b)` | 0x1496594 | r2 | ✅ |
 | H6 | `j` → Cells, `k` → Targets | `SS:105`, `SC:45` | `x3,x4` = `j` (ô bị phá), `x5,x6` = `k` (mục tiêu) | `sqpv.L52` 0x18cd2e4…, `sqnc.w69` 0x156db80 | trace | ✅ (bộ đọc `s2c/20` của server chưa có trong remake: ❓) |
-| H7 | `sqmx.o` (hệ số bàn) | `SSS:57` `BoardFactor = 1`; `a76` dùng `Zoom` | `o` gán ở đâu chưa đọc | `sqmx.b/c` 0x13e939c / 0x13e9cb4 | r2 | ❓ |
+| H7 | `sqmx.o` (hệ số bàn) | `SSS:57` `BoardFactor = 1`; `a76` dùng `Zoom` | `o` gán ở đâu chưa đọc | `sqmx.b/c` 0x13e939c / 0x13e9cb4 | r2 | ✅ (03/12): `sqmx.o` chỉ ghi ở `sqmx.w` 0x13e82c0 (`u / 42`); remake `SkillStage.Zoom = Board.Zoom = u / 42` (`SkillCaster.cs:33`) |
 | H8 | Tư thế niệm bật cùng tick với hiệu ứng | `BC:229–230` `Cast()` rồi `Skills.Cast` | `sqa.b(Z)` ngay trước `sqmx.a74` | `sqnc.a46` 0x15322a8, 0x1532854 | trace | ✅ |
 | H9 | Âm kỹ năng | **không phát** (`SC`, `BC:227–232` không có `Bu.Play`) | `sqnj.a(sqfp.c(sqon.a))` khi dùng (tệp `sfx_skill_<mã>_01.wav` có trong `audio/sfx`) | `sqnc.a46` 0x1531b24, 0x1531c24 | trace | ❌ dùng kỹ năng không có tiếng |
 | H10 | Phản ứng kỹ năng thường: tia, không lao | `SC:47–48,69–77` chỉ `Struck(count)`, chờ `count − 5` | `sqmx.c(t, n, m)` = `sqll.a(t, n, false)` + `sqll.g(m)`: tia chờ `n − 5`, không ai lao, bên bị đánh không vào động tác 7 | `sqmx.c` 0x1453a98, `sqmx.a` 0x1453db0 | r2 | ✅ |
-| H11 | Thời gian chạy thanh máu `sqll.g(m)` | `SPV:95–100` thanh chạy mỗi tick tới khi xong; `SkillHit.Ticks` không dùng | `l = (l == 0) ? m : (l < m ? (l + m)/2 : l)`; thanh chỉ chạy khi `l ≥ 1` | `sqll.g31` 0x11f36a0, `sqll.a_30` 0x11eaa18–0x11eb9c0 | r2 | ❓ (bước `sqoy.c` 0x173d5b8 chưa gỡ) |
+| H11 | Thời gian chạy thanh máu `sqll.g(m)` | `SPV:95–100` thanh chạy mỗi tick tới khi xong; `SkillHit.Ticks` không dùng | `l = (l == 0) ? m : (l < m ? (l + m)/2 : l)`; thanh chỉ chạy khi `l ≥ 1` | `sqll.g31` 0x11f36a0, `sqll.a_30` 0x11eaa18–0x11eb9c0 | r2 | ✅ (03/12): bước thanh = checklist 03 #85 ✅; cổng `l` sửa ở checklist 11 n2 (`BarHold`) |
 | H12 | Hiệu ứng ẩn khi còn chờ (đạn) | `SE:203–204` | `sqnr` vẽ không khi `f > 0` | 0x16af08c | r2 | ✅ |
-| H13 | Lệch 1 tick lúc đổi động tác | `SE:141–142` (và `SEM:66–67,85–86,94–95`) `return` trước `_tick++` | `sqfa.a_()` luôn gọi `b_()` rồi tiến `o` | `sqfa.a_30` 0xc31ef0 | trace | ❓ (khác ≤ 1 tick; cần giả lập `sqnr`) |
+| H13 | Lệch 1 tick lúc đổi động tác | `SE:141–142` (và `SEM:66–67,85–86,94–95`) `return` trước `_tick++` | `sqfa.a_()` luôn gọi `b_()` rồi tiến `o` | `sqfa.a_30` 0xc31ef0 | trace | ❌ → **đã sửa (03/12)**: luật G1 của checklist 10 (`sqfa.a_30` 0xc31ef0 luôn tiến `o`); `SE.StepMore` không còn `return` trước `_tick++` (Phượng hoàng); `Projectile` đã đúng |
 | H14 | Không rung, không chớp, không camera | không có | `sqmx.a40` / `A38` không có `translate`/`setColor` ngoài `a26` | 0x140d550 | trace | ✅ |
 
 ## I. Từng kỹ năng (27 mã)
@@ -183,7 +183,7 @@ Mỗi nhóm: hiệu ứng (lớp, tấm), điểm đặt + trễ + tỉ lệ (t�
 | I9 | **1003** kiếm: `sqef` 6 vụ nổ | `SW:26–35`: 3 hàng `y + 30 − 25k`, x ± 10 + `R % 5`, `y + R % 10`, trễ `10 + 25 + rand(6)`, tấm 9201 | `sqef.a` 0xb8b260 (chờ `25 + rand(6)` sau khi `c` = 10 hết) | 0xb8b260, 0xb8ec8c | r2 | ✅ |
 | I10 | 1003 vết chém `sqei` | `SW:47–55` ảnh 1003003 + `Burst`, giữa-đáy tại (C.cx, C.đáy), bảng 9 tick | `sqmx.j71` → `sqei.a_(x + w/2, y + h)` hộp bên dùng | 0x145c2cc, 0x1460204 | r2 | ✅ |
 | I11 | 1003 phản ứng: **người dùng lao tới chém** | `SC:47–48,74` chỉ `Struck(34)` sau 10 tick; không ai lao | `sqmx.a(1 − bên, 34, 24, true)` → `sqll.a34` với `z` đúng → `a[bên dùng].a(29, …)`: lao, vung, va chạm, nhảy về | `sqef` tick 0xb8ffa0–0xb8ffac (`mov w6, 1`), `sqll.a34` 0x11fdca0/0x11fde40 | r2 | ❌ kỹ năng kiếm: nhân vật đứng yên, không lao tới chém |
-| I12 | 1003 ảnh nổ theo `v = sqcc.h/2` | `SS:243–244` hệ của bên dùng hoặc của mã | `v = sqjr.a(side, 0).a().h / 2` | `sqmx.k72` 0x1464bc4 | r2 | ❓ (`sqcc.h`) → **❌ nhỏ, có điều kiện (sửa sau bước 3)**: remake không bao giờ truyền hệ bên dùng, xem "Đối chiếu Codex" |
+| I12 | 1003 ảnh nổ theo `v = sqcc.h/2` | `SS:243–244` hệ của bên dùng hoặc của mã | `v = sqjr.a(side, 0).a().h / 2` | `sqmx.k72` 0x1464bc4 | r2 | ❓ (`sqcc.h`) → **❌ nhỏ, có điều kiện (sửa sau bước 3)**: remake không bao giờ truyền hệ bên dùng, xem "Đối chiếu Codex"; `sqcc.h` ✅ (03/12: byte hệ của `s2c/22`, như F6) |
 | I13 | **1004** đặt | `SS:136–138`: `(Tx, Tf)`, trễ 0, `sT` | như remake | 0x147c534, 0x1480880 | trace | ✅ |
 | I14 | 1004 lớp `sqnt` | `SE:98–109,159–161`: nửa màn trái → lật, neo 36, `p = tx − 20`; phải neo 40, `+20`; nổ ở tick 11 | `sqnt.a` 0x16b2950; tick `o == len − 5` (`sub w8, w8, 5` 0x16b6088) | 0x16b4af8 | r2 | ✅ |
 | I15 | 1004 nổ | `SE:189–201` `y − 10 − 25k`, x ± 10 + `R % 5`, trễ `nextInt(6)`, tấm 9201 | `B − 10/−35/−60`, `f ∓ 10` (0x16b63e4, 0x16b71f0), `mov w3, 6` | 0x16b63d0–0x16b77f8 | r2 | ✅ |
@@ -213,7 +213,7 @@ Mỗi nhóm: hiệu ứng (lớp, tấm), điểm đặt + trễ + tỉ lệ (t�
 | I39 | 2004 lớp `sqoa` | `SEM:22–28,77–79`: lật/neo 6–10, `o = −1` | `sqoa.a` 0x16dd908 | 0x16dfa54 | r2 | ✅ |
 | I40 | 2004 tia sét bước 2 | `SFS:53` vẽ như tấm (`ShockBoltAsSheet`) | dựng mảnh bằng `a7`/`a8` | 0x16e52cc, 0x16ea970 | trace | ❓ |
 | I41 | 2004 phản ứng | (20, 10) | `sqmx.c(t, 20, 10)` | 0x148987c | trace | ✅ |
-| I42 | 2004 đầu lâu | không hiện (`SSS:58`) | `a69(t, 1, false, false)` khi `sqjr.a(t, 0).i()` | 0x148c638, 0x148c248 | trace | ❓ |
+| I42 | 2004 đầu lâu | không hiện (`SSS:58`) | `a69(t, 1, false, false)` khi `sqjr.a(t, 0).i()` | 0x148c638, 0x148c248 | trace | ✅ (03/12): remake đã có (`arg + 1 > 0`, `battle-skills.md` đầu lâu); `i()` = `sqce.g > 0` (0x8d2f54), ghi qua `sqce.e(I)` trong `sqnc.a46` 0x1531148 |
 | I43 | **2005** kiếm | như 1003 với 9202, ảnh 1003004 | `sqmx.k72` | 0x1471884 | trace | ✅ (trừ I11) |
 | I44 | 2005 người dùng lao tới | không | như I11 | 0xb8ffac | r2 | ❌ như I11 |
 | I45 | **2006** tia đầu, tia hàng, 3 tia đuôi | `SS:274–297` | `L = p.a − 68`, `R = p.a + p.c + 12`; hàng `Y(h)` ±40 khi lẻ, đích `L + p.c + 124` / `p.a − 112`; đuôi `−40 + 20k` hệ số `sC`; trễ 6 | 0x14870f0, 0x148a7d8, 0x148b984 | trace | ✅ |
@@ -232,7 +232,7 @@ Mỗi nhóm: hiệu ứng (lớp, tấm), điểm đặt + trễ + tỉ lệ (t�
 | I58 | 4002 lớp `sqog` | `SEM:43–52,111–122`: ±26, neo 10/6, tốc độ `\|Δ\|/6` | `sqog.a` 0x1710280 | 0x17113f4 | r2 | ✅ |
 | I59 | 4002 đầu lâu | `SS:211` loại 1, xuống, bên bị đánh | `a69(t, 1, false, false)` | 0x1485960 | trace | ✅ |
 | I60 | **4003** đặt, lớp | `SS:139–142`: `(Tx, Tf)`, trễ 10 (lớp bỏ), `sT`; lật khi nửa trái, neo 33 | như remake | 0x147c534, 0x1712ec0 | trace + r2 | ✅ |
-| I61 | 4003 phản ứng | `SSS:26` (15, 16) + `Recoil` 10 (không áp) | `sqll.c(t, 10)` + `sqmx.c(t, 15, 16)` | 0x14867c8, 0x14884b4 | trace | ✅ (15, 16); `sqll.c(t, 10)` ❓ |
+| I61 | 4003 phản ứng | `SSS:26` (15, 16) + `Recoil` 10 (không áp) | `sqll.c(t, 10)` + `sqmx.c(t, 15, 16)` | 0x14867c8, 0x14884b4 | trace | ✅ (15, 16); `sqll.c(t, 10)` ✅ (03/12): đối số thứ hai không dùng: `sqll.c32` 0x11f4084 chỉ giữ `w2` (`mov w21, w2` 0x11f40a8), không đọc `w3`; chùm tia nội lực = remake `Mana Sparks` |
 | I62 | **4004** kiếm | như 1003 với 9203, ảnh 1003005 | `sqmx.k72` | 0x146dbd8 | trace | ✅ (trừ I11) |
 | I63 | 4004 người dùng lao tới | không | như I11 | 0xb8ffac | r2 | ❌ như I11 |
 | I64 | **4005** | như 1005, tấm 4005099, nổ 9203 (`SC:64`) | `sqoi` + `sqke(2)` | 0x1486c38 | trace | ✅ |
@@ -253,9 +253,9 @@ Mỗi nhóm: hiệu ứng (lớp, tấm), điểm đặt + trễ + tỉ lệ (t�
 | J2 | Chỗ | `BR:45–50`: `x = A + (C − 17n)/2 + 15k ± (C/2 − 20)`, `y = B − 15` | như remake | `sqmx.a40` 0x141b328–0x141cd14 (rẽ 0x141c72c) | trace | ✅ |
 | J3 | Nảy | `BR:27–43`: hiện sau 8 tick, `c` 0…7 mỗi 4 tick, `y + c/2` | `sqop.a_` 0x1723dfc, vẽ 0x1722700 | 0x17244a8, 0x1724840 | r2 | ✅ |
 | J4 | Không chồng | `BR:17–23` | trùng `b` và `a` thì không thêm | `sqmx.a69` 0x145a6e0, 0x145a8a8 | r2 | ✅ |
-| J5 | Gỡ | không gỡ (có `BI:28`) | `sqmx.a70` không ai gọi trong `sqmx` | 0x145b3e4 | trace | ❓ |
+| J5 | Gỡ | không gỡ (có `BI:28`) | `sqmx.a70` không ai gọi trong `sqmx` | 0x145b3e4 | trace | ❓ (03/12: luật đã gỡ, remake chưa sửa: `sqnc.v()` 0x15586e8 chạy mỗi lần đổi lượt (`sqnc.d` 0x14c80c0, `sqnc.w` 0x156e820), giảm bộ đếm `sqce.s()` 0x8d8070 rồi gỡ bằng `sqmx.a70`: `e` → (1, true) 0x155af64, `g` → (0, true) 0x155b4d0, `h` → (2, true) 0x155ba40, `i` → (1, false) 0x155bfb4, `f` → (1, false) 0x155c524; số lượt nạp trong `sqnc.a46` 0x1530df4…0x1531264 từ gói kỹ năng: cần trường độ dài, [measure-todo](../measure-todo.md#kỹ-năng)) |
 | J6 | Lớp | dưới nhân vật | trên nhân vật | xem A14 | trace | ❌ (cùng A14) |
-| J7 | Âm `skill_buff_up` / `skill_debuff` | không | có trong bảng chuỗi `sqmx`, chỗ phát chưa tìm | `sqmx.a69` | trace | ❓ |
+| J7 | Âm `skill_buff_up` / `skill_debuff` | không | có trong bảng chuỗi `sqmx`, chỗ phát chưa tìm | `sqmx.a69` | trace | ❌ → **đã sửa (03/12)**: `sqmx.a69` phát `sqnj.a(z1 ? "skill_buff_up" : "skill_debuff")` (got+0x290 0x145aed4 / +0x298 0x145b1e0) ở 0x145b034 mỗi lần gọi; remake `BuffIcons.Add` |
 
 ## Tổng
 
@@ -293,38 +293,24 @@ Mỗi nhóm: hiệu ứng (lớp, tấm), điểm đặt + trễ + tỉ lệ (t�
 
 ## Còn mở
 
+Sau lượt REA tĩnh 03/12 (xem [REA tĩnh (03/12)](#rea-tĩnh-0312)).
+
 | Mục | Đã thử | Địa chỉ tiếp |
 |---|---|---|
 | A3 hộp 84 × 81 (`i5` của `sqci`) | jadx hàm dựng | giả lập `sqbr.a24` 0x85538c với `.meta` thật |
 | A4 hộp quái đổi theo động tác | `sqfa.b_28` | remake cần hộp theo động tác; giả lập `b_28` với Sơn Tặc |
-| A5 dải thanh "Nhân vật" | `b9.py` (không kẹp dưới) | đọc `sqlr.f(Z)` 0x11be570 và hộp Cài đặt trận |
-| A9 chiều cao bóng | | `sqj.b` (vẽ ảnh tầng) |
-| B9 đặt lại `K` | | giả lập `sqeb.a_14` nhánh 0xb5a6d0 |
-| B15 ai gọi `sqll.h` | | tìm `methodID "h" "(I)V"` của `sqll` |
-| B16 thắng, B18 `reset()` | | `sqnc.d39` quanh 0x151e9e8 |
-| C9 `sqea` | | nhánh `sqll.b5` theo `sqcc.ad`, `sqea.a_13` 0xb35404 |
-| D2 đòn nặng `sqla.b().a(20)` | | lớp lời gọi tĩnh ở 0xb5e33c |
-| D7, D9 lửa giận nhánh `b_(2)`, hai lớp | | `sqec.b`/`c` (vẽ), 0xb63318 |
-| D12 `sqa.u` | | chỗ ghi `u` |
-| D14 attack reverse | | `sqnc.w69` 0x156b884 |
+| B18 `reset()` | lời gọi ở `sqnc.d(II)` 0x151e9e8 / 0x151eb08 sau kiểm `sqcc.U` 0x151d8ac | lệnh `sqnc.d` nào rẽ tới nhánh đó |
+| C9 `sqea` | `sqll.b5` 0x1172fe0 rẽ theo `sqcc.ad`, chỗ dựng `sqea` 0x117656c…0x11ab430 | gỡ bảng `ad` → lớp; `sqea.a_13` 0xb35404 |
+| D14 attack reverse | nhánh `sqnc.w` 0x155f1a8 → 0x156bc80 | gói nào: [measure-todo](../measure-todo.md#trận-đấu-và-bàn-cờ) |
 | E1, E2 quầng vũ khí, cánh, hào quang trong trận | | `sqll.c6` 0x11b2afc: `sqcc` nào đưa vào `sqbr` |
-| F6, F7 gốc tia | | ghi `sqcc.s/t` trong parser `s2c/22`; `sqll.a17` với khung thật |
-| F9 tia động tác 2 `k[]` | | chỗ ghi `sqll.k` |
 | F10 `blood_throw` | | giả lập `a_27` với `jr` và hộp thật, theo `[sp, 0x38]` |
 | F12 âm theo bước | | `sqfp.c17` 0xc7dccc |
-| G2 cờ hiện số | | chỗ ghi `sqmb.q` (`sqpv.k22`), `sqcc.U` |
 | G8 neo dọc chữ ảnh | | giả lập `sqnn.a3` 0x169cd38 |
+| G9 câu kêu của quái | ngoài vùng này | `sqmx.W` 0x1450ef4 |
 | H6 bộ đọc `s2c/20` của server | remake chỉ có `Dev/SkillPoses.cs` | khi nối server: `sqpv.L52` 0x18cc07c |
-| H7 `sqmx.o` | | chỗ gán `sqmx.o` |
-| H11 nhịp thanh máu | | `sqoy.c` 0x173d5b8–0x173df00 |
-| H13 lệch 1 tick khi đổi động tác hiệu ứng | | giả lập `sqnr.a`+`sqfa.a_` với 1000099 |
-| I12 `sqcc.h` | | chỗ gán `sqcc.h` |
 | I20 luồng chưởng thứ hai | | cần video |
 | I40 tia sét 2004 | | đi ký hiệu `a7` 0x16e52cc / `a8` 0x16ea970 |
-| I42 đầu lâu 2004 | | `sqce.i` và chỗ gán |
-| I61 `sqll.c(t, 10)` | | `sqll.c32` 0x11f4084 tiếp từ 0x11f4f78 |
-| J5 gỡ biểu tượng | | tìm lời gọi `sqmx.a70` ngoài `sqmx` |
-| J7 âm biểu tượng | | `sqmx.a69` bản đầy đủ |
+| J5 gỡ biểu tượng | luật `sqnc.v()` 0x15586e8 đã gỡ (dòng J5) | remake cần bộ đếm lượt mỗi bên + số lượt trong gói: [measure-todo](../measure-todo.md#kỹ-năng) |
 
 ## Cần quay video/điện thoại
 
@@ -540,3 +526,27 @@ chưa commit; test EditMode **328/328** đạt (bản sao `scratchpad/unity-veri
 | V19 I72 nổ/vết chém kiếm | `H` 0x14228ec → `U` (`sqef`) 0x1424820 → `V` (`sqei`) 0x1425ed8 | cùng | **PASS** |
 
 Còn mở sau bước này: V1 (Codex chưa tự giải bên nhận cú lao), V12 (Codex chưa tự chứng minh `sqdx.b` = cao ÷ 2), H11 (`Ticks` chưa áp).
+
+## REA tĩnh (03/12)
+
+Chỉ REA tĩnh (r2, JNI trace, jadx, giả lập unicorn trên `libgdx-flashds.so` 1.1.2); không điện thoại. Giả lập ở
+`scratchpad/sr/` (`sqo_clamp.py`, `sqcg.py`, `sqj_e.py`, `sql_a37.py`, `kreset.py`). Địa chỉ ghi ở từng dòng.
+
+| Kết quả | Dòng |
+|---|---|
+| ❓ → ✅ | B9, B15, B16, D2, F6, F7, F9, H7, H11, I42; phần ❓ phụ của A5, I12, I61 |
+| ❓ → ❌ → đã sửa | A9 (bóng 38 × 8, lệch 6), D12 (`boss_tiger_roar` cho tên "Bạch Hổ"), G2 (cổng chữ số), H13 (không `return` trước `_tick++`), J7 (âm biểu tượng) |
+| còn ❓ | A3, A4, B18, C9, D14, E1, E2, F10, F12, G8, G9, H6 (phần server), I20, I40, J5 |
+
+Sửa remake:
+
+| Dòng | Sửa |
+|---|---|
+| A9 | `BattleFighterSpec.Shadow` (`Tier = 2`, `Shift = 4`, `Basis = 26`), `BattleGeometry.Shadow`, `FighterView.Place` |
+| D12 | `BattleFighterSpec.Fx.Roar`, `FighterMotion.Roars` / `RoarsFor`, khoá `boss_tiger_roar` trong `BattleArt.asset` |
+| G2 | `BattleNumbers.Shows`, `BattleController.ApplyUnits` |
+| H13 | `SkillEffect.StepMore` |
+| J7 | `SkillFxSpec.Icons.UpSound` / `DownSound`, `BuffIcons.Add`, hai khoá trong `BattleArt.asset` |
+
+D7, D9 đã sửa ở bước 4 và V11/V12 nên bỏ khỏi Còn mở. Còn 14 dòng ở Còn mở (trước 30).
+

@@ -45,6 +45,14 @@ namespace Games.Core.Battle
         public static float FighterScale(int percent) =>
             Math.Max(BattleLayoutSpec.CharacterScaleMin, Math.Min(BattleLayoutSpec.CharacterScaleMax, percent)) / 100f;
 
+        // docs/app/battle-fighters.md#bóng-dưới-chân-commhsqcg
+        public static (int w, int h, int shift) Shadow(int fileW, int fileH, int side)
+        {
+            int w = fileW / BattleFighterSpec.Shadow.Tier, h = fileH / BattleFighterSpec.Shadow.Tier;
+            int shift = (int)Math.Floor(BattleFighterSpec.Shadow.Shift * w / (double)BattleFighterSpec.Shadow.Basis + 0.5);
+            return (w, h, side == 0 ? -shift : shift);
+        }
+
         public static float Zoom(int u) => u / (float)BattleBoardSpec.Cell;
 
         public static int FramePad(int w, int h, int u)

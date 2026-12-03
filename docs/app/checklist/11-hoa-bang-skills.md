@@ -717,11 +717,11 @@ dời `A`, `B` tối đa `r`, `s` và kẹp ở đích (0xc63410 → `g` 0xc63c8
   của đòn kỹ năng / ăn kiếm có được trừ ngay trong khung gọi hay từ khung sau (lệch 1 tick). Đã biết: hiệu ứng (`sqkm`, `sqef`,
   `sqei`) chạy trước `sqll.a_` trong `sqmx.A()`.
 - ❓ Lúc `sqll.c` đọc `sqce.n/o` thì `s2c/19` (`sqll.a37` / `sqnc.a3`) đã áp nội lực mới chưa, tức gốc theo nội lực trước hay sau đòn.
-- ❓ Ngoài `sqll.a34` (0x11f9354) còn chỗ nào ghi `sqll.d` không. Chưa quét toàn binary, mới biết `a34`.
+- ✅ (03/12) `sqll.d` chỉ được ghi ở `sqll.a34` 0x11f9354: quét toàn bộ lời ghi trường `d` của `sqll` trong `libgdx-flashds.so`.
 - ❓ Hình của tia động tác 2. Giả lập không chạy được phần bước hình của `sqfa.a_` vì `sqfa.m` = null với `sqlc` dựng qua emulator
   (hàm dựng Java `sqlc(sqdx, int)` không chạy). Cờ lặp và ô của động tác 2 trong `9209.fx.bytes` chưa đọc; tạm coi như động tác 1
   (cùng bảng, battle-fighters.md).
-- ❓ Đối số thứ hai của `sqll.c` (10) không đổi số tia, không vào `sqlc.a`. Chưa thấy nó được dùng ở đâu.
+- ✅ (03/12) Đối số thứ hai của `sqll.c` (10) không được dùng: `sqll.c32` 0x11f4084 chỉ giữ `w2` (`mov w21, w2` 0x11f40a8), không đọc `w3`.
 - ❓ (ngoài phạm vi, cho chủ checklist tia trúng đòn) `HitSpark` (`Core/Battle/HitSpark.cs:43–60`, `BattleFighterSpec.Spark` `Land = 4`,
   `Fall = 5`, `Floor = 40`) là trường hợp riêng `rand(100) = 40`, `rand(20) = 0` của pha 2 ở trên. `sqlc.b_` thật lấy đích 2 bằng
   `+rand(20)` ngang và `+rand(100)` dọc, bước đầu `|Δ|/14`, `|Δ|/10` + `rand(2)` rồi tăng 1 mỗi tick ở **cả hai trục**. Nên REA lại
@@ -967,9 +967,10 @@ thật, chỉ thay `sqtf.a(I)I` / `sqtf.a()I`). Bằng chứng mới ở `captur
   đã đếm. Thứ tự giữa `sqnc` xử lý gói và `sqmx.A()` trong game chưa đo (như bước 1).
 - Gốc theo giá trị nào: remake dùng máu / nội lực mô hình đã áp lên khung (`SidePanelView.Set`). Lúc `a34` / `sqll.c` chạy thì `s2c/19`
   đã áp hay chưa vẫn chưa đo.
-- `sqll.c` lấy người `G[t][T[0]]` (Opus: chỉ số hằng 0) hay `G[t][T[t]]` (bước 1): hai bên đọc khác nhau, remake chỉ có một người mỗi
-  bên nên không ảnh hưởng. Chưa phân xử.
-- `sqnc.w69` → `sqmx.a(bên, 14, 4, true)` ("attack reverse") chưa có trong remake, nên chưa giữ thanh 4 tick ở đó.
+- ✅ (03/12) `sqll.c` lấy người `G[t][T[0]]`: chỉ số là hằng 0 (`mov w2, wzr` 0x11f45a0), như Opus. Remake một người mỗi bên nên không đổi.
+- `sqnc.w69` → `sqmx.a(bên, 14, 4, true)` ("attack reverse") chưa có trong remake: 03/12 đã thấy đây là một nhánh tin nhắn trong `sqnc.w`
+  0x155f1a8 (chuỗi "--- process attack reverse:" 0x1563d68, lời gọi 0x156bc80); gói nào bật nó cần bắt gói
+  ([measure-todo](../measure-todo.md#trận-đấu-và-bàn-cờ), checklist 04 D14).
 - Remake gọi `Struck` một lần cho mỗi đợt ăn có kiếm (`ClearWave`); battle-fighters.md ghi game gọi `a56` cho mỗi đoạn kiếm. Chưa so số
   lần gọi khi một đợt có nhiều đoạn kiếm (ngoài phạm vi lượt này).
 - Chưa kiểm trên máy thật / video.

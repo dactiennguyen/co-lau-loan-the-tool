@@ -346,5 +346,19 @@ namespace Games.Tests
             Assert.IsTrue(mix.Play("board_turn", 1, 1618, v => 175, () => 0f, out SoundShot turn));
             Assert.AreEqual(0, turn.Voice);
         }
+
+        [Test]
+        public void A_fighter_named_Bach_Ho_roars_right_after_the_dash_sound()
+        {
+            (FighterMotion p, FighterMotion m, _, List<(int t, string key)> sounds) = Duel(0);
+            m.Roars = FighterMotion.RoarsFor(" Bạch Hổ Vương ");
+            Clock(0);
+            m.Attack(p, N, false, false, false, false, false);
+            p.Attack(m, N, true, false, false, false, false);
+            List<string> keys = sounds.ConvertAll(s => s.key);
+            CollectionAssert.AreEqual(new[] { F.Fx.Dash, F.Fx.Roar, F.Fx.Dash }, keys, "sqa.a() 0x6d4d2c: atk_dash rồi boss_tiger_roar khi u; u = sqfp.b(tên) 0xc7d7d0");
+            Assert.IsFalse(FighterMotion.RoarsFor("Gà Điên"));
+            Assert.IsFalse(FighterMotion.RoarsFor(null));
+        }
     }
 }

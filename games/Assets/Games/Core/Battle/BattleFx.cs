@@ -25,6 +25,9 @@ namespace Games.Core.Battle
 
         public static string Damage(int dam) => BattleNumberSpec.Negative + dam;
 
+        // docs/app/battle-screen.md#chữ-nổi-sát-thương-hồi-máu
+        public static bool Shows(int hpChange, int dam) => hpChange < 0 && dam >= 1;
+
         public static float Width(string text)
         {
             float total = 0;
