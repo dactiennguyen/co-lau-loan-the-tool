@@ -991,6 +991,7 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         "vào trận nội lực là 0"
     );
     assert_eq!((start.level, start.element), (1, 1));
+    assert_eq!(start.kind, 0, "quái thường: kiểu trận 0");
     assert_eq!((start.turn_secs, start.first), (30, 0));
     assert!(start.board.is_full() && !match3::has_run(&start.board));
 
@@ -1432,7 +1433,10 @@ async fn a_duel_step_fights_the_npcs_own_mob() {
     walk(&mut r, &mut w, 520, 400).await;
     let got = exchange(&mut r, &mut w, c2s::TALK_NPC, &client::talk(3)).await;
     let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
-    assert_eq!((start.spawn, start.name.as_str()), (0, "Lợn Rừng"));
+    assert_eq!(
+        (start.spawn, start.name.as_str(), start.kind),
+        (0, "Lợn Rừng", 0)
+    );
     let got = fight_to_the_end(&mut r, &mut w, start.board).await;
     assert_eq!(
         client::battle_end(find(&got, s2c::BATTLE_END)).unwrap().0,
@@ -1973,4 +1977,75 @@ async fn movement_follows_the_map_grid_and_others_see_the_pose() {
     assert!(!rejected(&got));
     let f = call(&mut ra, &mut wa, c2s::MOVE, &go(70, ground, 4, 0)).await;
     assert_eq!(f.opcode, s2c::ERROR);
+}
+
+/// Ảnh kẹt 03/12: nhân vật đứng ở đáy M1 (y 736 = cao bản đồ), lún trong hàng đất dưới nền hàng 21. Server lưu chỗ đó
+/// (735) và trước đây gửi lại nguyên chỗ lúc đăng nhập. Game gốc (gói bắt từ 21/11) giữ x, gửi y = 5 (góc trên-trái khung),
+/// client rơi xuống mặt đứng đầu tiên của cột: server ở đây gửi chân 37 và nhận cú rơi tới đó.
+#[tokio::test]
+async fn logging_in_drops_from_the_top_of_the_map_like_the_original() {
+    use game_core::layout::Layouts;
+    use game_core::movement::{self, state, ENTER_FEET_Y};
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let store = Arc::new(MemoryStore::default());
+    let shared = Shared::with_today(store.clone(), || Date {
+        year: 2026,
+        month: 12,
+        day: 3,
+    })
+    .with_walk_speed(u32::MAX)
+    .with_catalog(Catalog::builtin())
+    .with_seed(7);
+    tokio::spawn(serve(listener, shared));
+    let layouts = Layouts::builtin();
+    let m1 = layouts.get(1).unwrap();
+    let go = |x: u16, y: u16, st: u8| client::move_as(x, y, st, 1);
+    let rejected = |got: &[Frame]| got.iter().any(|f| f.opcode == s2c::POSITION);
+
+    let (ra, wa, a, _) = new_player(addr, "roi_tu_tren", "Người Rơi").await;
+    assert_eq!(
+        (a.character.x, a.character.y),
+        (90, 672),
+        "nhân vật mới: chỗ xuất hiện"
+    );
+    drop((ra, wa));
+    let (ra, wa, a, _) = login_and_enter(addr, "roi_tu_tren").await;
+    assert_eq!(
+        (a.character.x, a.character.y),
+        (90, 672),
+        "chưa rời chỗ xuất hiện"
+    );
+    drop((ra, wa));
+
+    // Chỗ lưu của ảnh: dưới nền hàng 21, ở đáy bản đồ.
+    let id = store.character("roi_tu_tren").await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(|p| (p.character.x, p.character.y) = (190, 735)),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        movement::drop_to_ground(m1, 190, 735),
+        735,
+        "thả xuống vẫn ở đáy"
+    );
+    let (mut r, mut w, a, _) = login_and_enter(addr, "roi_tu_tren").await;
+    assert_eq!((a.character.x, a.character.y), (190, ENTER_FEET_Y));
+
+    // Client rơi từ mép trên (đỉnh khung 8 đơn vị client) xuống mặt đứng đầu tiên của cột 5.
+    let land = movement::drop_to_ground(m1, 190, ENTER_FEET_Y);
+    assert_eq!(land, 288, "bục hàng 9");
+    let mut y = ENTER_FEET_Y;
+    while y + 40 < land {
+        y += 40;
+        let got = exchange(&mut r, &mut w, c2s::MOVE, &go(190, y, state::FALL)).await;
+        assert!(!rejected(&got), "rơi tới {y}: {:?}", opcodes(&got));
+    }
+    let got = exchange(&mut r, &mut w, c2s::MOVE, &go(190, land, state::LAND)).await;
+    assert!(!rejected(&got), "chạm bục: {:?}", opcodes(&got));
+    let got = exchange(&mut r, &mut w, c2s::MOVE, &go(190, land, state::STAND)).await;
+    assert!(!rejected(&got));
 }

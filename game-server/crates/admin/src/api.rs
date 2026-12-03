@@ -10,7 +10,7 @@ use axum::response::Response;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::openapi::path::Operation;
-use utoipa::openapi::security::{ApiKey, ApiKeyValue, HttpAuthScheme, HttpBuilder, SecurityScheme};
+use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::openapi::{Ref, ResponseBuilder};
 use utoipa::{IntoParams, ToSchema};
 
@@ -203,29 +203,24 @@ pub async fn envelope(req: Request, next: Next) -> Response {
     Response::from_parts(parts, Body::from(out))
 }
 
-/// Thêm cách đăng nhập (Basic tên + mật khẩu, cookie phiên) và các lỗi chung (400, 401, 429, 500) cho mọi đường dẫn.
+/// Thêm cách đăng nhập (Bearer access token) và các lỗi chung (400, 401, 429, 500) cho mọi đường dẫn.
 pub struct Common;
 
 impl utoipa::Modify for Common {
     fn modify(&self, api: &mut utoipa::openapi::OpenApi) {
         let c = api.components.get_or_insert_with(Default::default);
         c.add_security_scheme(
-            "basicAuth",
+            "bearerAuth",
             SecurityScheme::Http(
                 HttpBuilder::new()
-                    .scheme(HttpAuthScheme::Basic)
+                    .scheme(HttpAuthScheme::Bearer)
+                    .bearer_format("JWT")
                     .description(Some(
-                        "Tên đăng nhập và mật khẩu quản trị (cho script và Swagger). Bấm Authorize rồi nhập.",
+                        "Access token (JWT, 15 phút) lấy từ POST /auth/login hay POST /auth/refresh. Bấm Authorize rồi \
+                         dán accessToken.",
                     ))
                     .build(),
             ),
-        );
-        c.add_security_scheme(
-            "cookieAuth",
-            SecurityScheme::ApiKey(ApiKey::Cookie(ApiKeyValue::with_description(
-                super::SESSION_COOKIE,
-                "Phiên của trang quản trị (POST /auth/login). Lệnh ghi bằng cookie cần thêm header X-Admin: 1.",
-            ))),
         );
         let err = |why: &str| {
             ResponseBuilder::new()

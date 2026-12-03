@@ -61,6 +61,53 @@ namespace Games.Tests
             Assert.AreEqual(672 * 1.5f, b.Y, "nhân vật mới ở M1 đứng trên sàn, không rơi xuống hốc");
         }
 
+        static PlatformBody Settle(MapLayout l, (int x, int y) packet, int ticks = 80)
+        {
+            PlatformBody b = SpawnAt(l, packet.x, packet.y);
+            for (int i = 0; i < ticks; i++) b.Step(0, 0, false);
+            return b;
+        }
+
+        // Ảnh kẹt 03/12 (M1, khu 1, nhân vật cấp 2): đứng ở đáy bản đồ, cả người lún trong hàng đất dưới nền hàng 21.
+        [Test]
+        public void Old_client_read_server_feet_as_the_top_left_and_sank_under_the_floor()
+        {
+            MapLayout l = Map("M1");
+            float floor = 672 * 1.5f, bottom = l.rows * MapSpec.ClientTile;
+            PlatformBody old = Settle(l, (90, 672));
+            Assert.AreEqual((MoveState.Fall, bottom), (old.State, old.Y), "trước 636911c7: chân 1056 = đỉnh hàng 22 (không có đất), rơi tới đáy 1104");
+            Assert.AreEqual(2 * MapSpec.ClientTile, old.Y - floor, "chân thấp hơn mặt nền hai hàng ô, đỉnh đầu thấp hơn mặt cỏ một khung 48 như ảnh");
+            for (int i = 0; i < 40; i++) old.Step(i < 20 ? 1 : -1, true);
+            Assert.AreEqual((MoveState.Fall, bottom), (old.State, old.Y), "kẹt: ở đáy vẫn là rơi, không nhảy lên được, chỉ trôi ngang");
+            Assert.AreEqual(floor, Settle(l, MapSpawn.FromServerFeet(90, 672)).Y, "sau 636911c7: đứng trên nền");
+        }
+
+        [Test]
+        public void A_spot_saved_at_the_bottom_still_sinks_with_the_client_fix_alone()
+        {
+            MapLayout l = Map("M1");
+            float bottom = l.rows * MapSpec.ClientTile;
+            Assert.AreEqual(bottom, Settle(l, MapSpawn.FromServerFeet(190, 735)).Y, "server gửi lại chỗ lưu ở đáy: vẫn lún");
+        }
+
+        // docs/app/events/06-map-mobs.md#vào-bản-đồ-và-cú-rơi: game gốc đăng nhập với y = 5, server bản làm lại gửi chân 37.
+        [Test]
+        public void Login_from_the_top_lands_on_the_first_surface_with_both_clients()
+        {
+            MapLayout l = Map("M1");
+            (int x, int y) = MapSpawn.FromServerFeet(190, 37);
+            Assert.AreEqual(5, y, "chân 37 = góc trên-trái y 5 của game gốc");
+            Assert.AreEqual(8f, SpawnAt(l, x, y).Y - PhysicsSpec.Height, "đỉnh khung 8 như (x, 5) của game gốc");
+            PlatformBody b = Settle(l, (x, y));
+            Assert.AreEqual((MoveState.Stand, 288 * 1.5f), (b.State, b.Y), "cột 5: bục hàng 9");
+            Assert.LessOrEqual(Settle(l, (190, 37)).Y, 672 * 1.5f, "bản client cũ (đọc chân là góc) cũng đứng trên nền hay bục, không lún");
+            for (int sx = 16; sx < l.cols * 32 - 16; sx += 24)
+            {
+                float y0 = Settle(l, MapSpawn.FromServerFeet(sx, 37), 200).Y;
+                Assert.Less(y0, l.rows * MapSpec.ClientTile, "M1 x " + sx + ": không rơi tới đáy");
+            }
+        }
+
         [Test]
         public void Spawn_stands_tick_one_turns_to_fall_without_moving_and_moves_from_tick_two()
         {

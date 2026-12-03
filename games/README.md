@@ -199,15 +199,15 @@ thư, chợ của server vào `HudState`, việc của cửa sổ thành gói, O
 ## Build trên CI
 
 Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push lên `main` có đổi `games/Assets`,
-`games/Packages`, `games/ProjectSettings`; chạy tay được (Run workflow).
+`games/Packages`, `games/ProjectSettings`, `games/installer`; chạy tay được (Run workflow).
 
 | Job | Làm gì |
 |---|---|
 | Net | `dotnet test games/dotnet/NetTests` (lớp mạng), gồm vector byte chung với server và đăng ký/đăng nhập/tạo nhân vật trên game server build từ chính commit (kho bộ nhớ) |
-| Build | GameCI (`game-ci/unity-builder`, Unity 2022.3.62f3 trong Docker trên runner Linux) gọi `Games.EditorTools.CiBuild.Build` cho Android, Windows 64 bit, macOS, mỗi nền tảng hai bản: **production** (Online, server `GAME_SERVER_URI_PRODUCTION`, mặc định `tcp://game.anhhungloanthe.com:7777`) và **dev** (`CLLT_MOCK`: có dữ liệu giả, mặc định Offline, đổi sang server `GAME_SERVER_URI_DEV`, mặc định `tcp://game-dev.anhhungloanthe.com:17777`; tên "Anh Hùng Loạn Thế Dev", bundle id `.dev`). Cache `games/Library` theo nền tảng |
+| Build | GameCI (`game-ci/unity-builder`, Unity 2022.3.62f3 trong Docker trên runner Linux) gọi `Games.EditorTools.CiBuild.Build` cho Android, Windows 64 bit, macOS, mỗi nền tảng hai bản: **production** (Online, server `GAME_SERVER_URI_PRODUCTION`, mặc định `tcp://game.anhhungloanthe.com:7777`) và **dev** (`CLLT_MOCK`: có dữ liệu giả, mặc định Offline, đổi sang server `GAME_SERVER_URI_DEV`, mặc định `tcp://game-dev.anhhungloanthe.com:17777`; tên "Anh Hùng Loạn Thế Dev", bundle id `.dev`). Cache `games/Library` theo nền tảng. Windows ra cả `.zip` và bộ cài `-Windows-Setup-<phiên bản>.exe` (mục [Bộ cài Windows](#bộ-cài-windows)) |
 | macOS | runner Linux không ký được: đổi file chạy sang tên không dấu rồi ký ad-hoc (`codesign --sign -`) trên runner macOS, nén bằng `ditto` |
-| Release | chỉ trên `main`, sau Net, Build, macOS: release `game-v<phiên bản>` (không đánh dấu Latest) gồm `AnhHungLoanThe-<nền tảng>-<phiên bản>` và `AnhHungLoanThe-Dev-<nền tảng>-<phiên bản>` (`.apk`, `.zip`); tạo xong thì **xoá mọi release và tag `game-v*` cũ**, chỉ giữ bản mới nhất. Cần secret `GAME_RELEASE_TOKEN` (fine-grained, Contents read and write trên repo này): `GITHUB_TOKEN` của repo bị từ chối tạo release (HTTP 403) |
-| Repo tải game | cũng trên `main`, đăng lên repo công khai `anhhungloanthe/anhhungloanthe-release` (secret `GAME_PUBLIC_RELEASE_TOKEN`): trước hết dữ liệu tải sau vào release `assets-<nền tảng>-<đời>` (mục [Dữ liệu tải sau](#dữ-liệu-tải-sau)), rồi ba bản thường với tên cố định (`AnhHungLoanThe-Android.apk`, `-Windows.zip`, `-macOS.zip`) thành release `v<phiên bản>` đánh dấu Latest, và xoá mọi release `v*` cũ. Nút tải trên web trỏ vào `releases/latest/download/<file>` nên không phải sửa web khi ra bản mới |
+| Release | chỉ trên `main`, sau Net, Build, macOS: release `game-v<phiên bản>` (không đánh dấu Latest) gồm `AnhHungLoanThe-<nền tảng>-<phiên bản>` và `AnhHungLoanThe-Dev-<nền tảng>-<phiên bản>` (`.apk`, `.zip`, bộ cài Windows `.exe`); tạo xong thì **xoá mọi release và tag `game-v*` cũ**, chỉ giữ bản mới nhất. Cần secret `GAME_RELEASE_TOKEN` (fine-grained, Contents read and write trên repo này): `GITHUB_TOKEN` của repo bị từ chối tạo release (HTTP 403) |
+| Repo tải game | cũng trên `main`, đăng lên repo công khai `anhhungloanthe/anhhungloanthe-release` (secret `GAME_PUBLIC_RELEASE_TOKEN`): trước hết dữ liệu tải sau vào release `assets-<nền tảng>-<đời>` (mục [Dữ liệu tải sau](#dữ-liệu-tải-sau)), rồi các bản thường với tên cố định (`AnhHungLoanThe-Android.apk`, `-Windows-Setup.exe`, `-Windows.zip`, `-macOS.zip`) thành release `v<phiên bản>` đánh dấu Latest, và xoá mọi release `v*` cũ. Nút tải trên web trỏ vào `releases/latest/download/<file>` nên không phải sửa web khi ra bản mới |
 
 `CiBuild` (`Assets/Games/Editor/CiBuild.cs`) chỉ đặt cho lần build trên CI, không đổi ProjectSettings trên máy:
 
@@ -221,6 +221,24 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
   Open;
 - trước bản cài, build dữ liệu tải sau (`ContentBuild.Build`) ra `ServerData/<nền tảng>`; `-contentUrl <url>` đổi chỗ để
   dữ liệu (thử trên máy, `http://` thì bản đó cho phép tải qua http thường).
+
+### Bộ cài Windows
+
+Bước "Đóng gói" của job Build gọi `games/installer/build-windows.sh <thư mục build> <file .exe> <phiên bản> <flavor>`:
+NSIS (`makensis`, gói `nsis` của Ubuntu) chạy ngay trên runner Linux, không cần máy Windows. Script NSIS ở
+`games/installer/windows.nsi`.
+
+- Cài cho người dùng hiện tại, không hỏi quyền admin: mặc định `%LOCALAPPDATA%\Programs\AnhHungLoanThe` (bản Dev:
+  `AnhHungLoanThe-Dev`, tên "Anh Hùng Loạn Thế Dev", cài được cạnh bản thường), chọn được thư mục khác.
+- Lối tắt ở Start Menu và Desktop, trang cuối có ô "Mở Anh Hùng Loạn Thế"; mục gỡ cài đặt trong Settings › Apps
+  (`HKCU\...\Uninstall\AnhHungLoanThe`), giao diện tiếng Việt, icon lấy từ `AnhHungLoanThe.exe` (`wrestool`, gói `icoutils`).
+- Bản mới cài đè vào chỗ đã cài: xoá rồi chép lại đúng các file, thư mục cấp đầu của bản build (danh sách CI sinh từ thư
+  mục build, không xoá cả thư mục cài). Dữ liệu người chơi (tài khoản đã lưu, dữ liệu tải sau) ở
+  `AppData\LocalLow\Anh Hung Loan The\<tên game>`, cài lại hay gỡ đều giữ.
+- Chưa ký số: SmartScreen báo "Windows protected your PC", bấm More info › Run anyway. Muốn hết cần chứng chỉ ký code
+  (Azure Trusted Signing hay chứng chỉ OV/EV) rồi ký file bộ cài sau bước `makensis`.
+- Thử trên máy (Docker, như CI): `docker run --rm -v <thư mục build>:/b -v $PWD/games/installer:/i ubuntu:24.04 bash -c
+  'apt-get update -qq && apt-get install -y -qq nsis icoutils && bash /i/build-windows.sh /b /b/Setup.exe 0.1.0 production'`.
 
 ## Dữ liệu tải sau
 
@@ -254,8 +272,9 @@ mở game, bằng Addressables (`com.unity.addressables`).
   trường đang dùng) thì tăng đời; CI đăng sang release mới, app cũ vẫn đọc release cũ.
 - Màn khởi động (`ContentUpdater`, `SplashScreen`) làm như bước tải dữ liệu của game gốc (`com.mh.c.sqd`, `com.d.sqa`,
   đọc từ lib, docs/app/loading-screen.md):
-  - Hỏi danh mục mới, tính phần còn thiếu; lúc này chỉ có nền, khung tải ẩn. Mất mạng mà máy đã nạp xong dữ liệu lần
-    nào thì chơi tiếp bằng dữ liệu đó.
+  - Hỏi danh mục mới, tính phần còn thiếu; khung tải hiện chữ "Đang tải thông tin dữ liệu..." (game gốc ẩn khung lúc
+    này, chỉ còn nền; project đặt 03/12 hiện khung suốt màn, trừ lúc có hộp hỏi tải hay hộp lỗi). Mất mạng mà máy đã nạp
+    xong dữ liệu lần nào thì chơi tiếp bằng dữ liệu đó.
   - Thiếu thì hộp hỏi kiểu `sqam` (như hộp OK/Hủy): "Cần tải dữ liệu game!" (hay "Phát hiện có bản cập nhật mới!" khi
     máy đã có dữ liệu cùng đời), "Dung lượng cần tải: 12,04 MB", nút **Đồng ý** / **Từ chối**; từ chối thì thoát game.
   - Đang tải: khung tải (`UiLoadingBox`) có chữ "Đang tải dữ liệu...", thanh tiến trình rộng 360 (viên xanh `scroll-e`,
@@ -264,8 +283,14 @@ mở game, bằng Addressables (`com.unity.addressables`).
     Không nhận thêm byte nào trong 30 giây thì tính một lần tải hỏng (thử lại tối đa 3 lần).
   - Lỗi: hộp "Không thể kết nối tới máy chủ…" kèm mã lỗi (`M-H404`, `M-DNS`, `M-TO`, `M-CONN`, `M-SSL`, `M-NET`), hay
     "Tải dữ liệu thất bại…", nút **Thử lại** / **Thoát**. Gói đã tải xong được giữ, Thử lại chỉ tải phần còn thiếu.
-  - Xong thì nạp mười bộ ảnh vào bộ nhớ (khung tải "Đang nạp dữ liệu..." và `3/10`; game gốc không có bước này nên chữ
-    là của bản làm lại) rồi sang màn đăng nhập. Lần sau chỉ tải gói đã đổi (tên gói có mã băm).
+  - Xong thì nạp các bộ ảnh màn trước bản đồ cần (`ContentSpec.BootLoad`: HudArt, ItemArt, BattleArt có vòng quay hộp
+    chờ, CharacterCreateArt, CharacterSheets, CharacterExtraArt; khung tải "Đang nạp dữ liệu..." và `3/6`; game gốc
+    không có bước này nên chữ là của bản làm lại) rồi sang màn đăng nhập. Bốn bộ còn lại (bản đồ, vật thể bản đồ, hiệu
+    ứng nhân vật, đánh thường) nạp nền (`GameContent.LoadInBackground`) lúc người chơi ở màn Đăng nhập; vào bản đồ
+    (`GameApp.EnterGame`) chờ chúng xong trước khi gửi EnterGame, hộp chờ vẫn quay (project đặt 03/12); bộ nào lỗi (hay chờ quá
+    60 giây) thì nạp lại một lần, vẫn lỗi thì ngắt kết nối, về màn tải với "Không nạp được dữ liệu game. Hãy thoát và mở lại game.".
+    Ưu tiên nạp cao giữ tới khi bốn bộ này xong. Mỗi lần mở app đều nạp lại (bộ nhớ),
+    nhưng không tải lại: lần sau chỉ tải gói đã đổi (tên gói có mã băm).
   - Trước khi tải xong, khung tải và các hộp vẽ bằng bộ ảnh khởi động `Resources/BootArt` (vài ảnh trong
     `ContentSpec.BootKeys` cùng ba font, `ContentBuild` chép từ `HudArt`), `Hu.Art` dùng bộ này tới khi có `HudArt` đầy đủ.
   - Khác game gốc: tải hỏng mà máy còn dữ liệu cũ thì game gốc chơi tiếp bằng dữ liệu cũ, ở đây báo lỗi (danh mục đã

@@ -7,7 +7,6 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using B = Games.UI.Specs.BattleUiSpec.Bag;
-using O = Games.UI.Specs.BattleUiSpec.Open;
 
 namespace Games.UI.Screens
 {
@@ -42,8 +41,8 @@ namespace Games.UI.Screens
             scroll.scrollSensitivity = UiKitSpec.Scroll.Sensitivity;
             int rows = (list.Count + B.Columns - 1) / B.Columns;
             float textY = rows * B.Pitch + B.NameGap;
-            Text name = Hu.Txt(pane, "Name", "", B.NameFont, UiColor.Of(B.NameColor), false, TextAnchor.UpperLeft, O.NameX, textY, B.PaneW - O.NameX, B.NameLine);
-            Text info = Hu.Para(pane, "Info", "", B.InfoFont, Color.black, false, TextAnchor.UpperLeft, O.NameX, textY + B.NameLine, B.PaneW - O.NameX,
+            Text name = Hu.Txt(pane, "Name", "", B.NameFont, UiColor.Of(B.NameColor), false, TextAnchor.UpperLeft, B.NameX, textY, B.PaneW - B.NameX, B.NameLine);
+            Text info = Hu.Para(pane, "Info", "", B.InfoFont, Color.black, false, TextAnchor.UpperLeft, B.NameX, textY + B.NameLine, B.PaneW - B.NameX,
                 B.PaneH - textY - B.NameLine);
             FocusCorners focus = FocusCorners.Make(pane);
             int selected = B.FirstSelected;

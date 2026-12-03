@@ -50,7 +50,7 @@ namespace Games.UI.Screens
                 Zone = _windows.Zone,
                 Events = _windows.Events,
                 Welfare = _windows.Welfare,
-                BaoDien = _windows.BaoDien,
+                BaoDien = () => { if (State.PrivilegeEnabled) _windows.Privilege(); else _windows.BaoDien(); },
                 BachHo = _windows.BachHo,
                 Auto = () => _windows.Auto(),
             });
@@ -138,7 +138,7 @@ namespace Games.UI.Screens
             State.ChatLines.Add(line);
             if (!(channel == HudState.ChatWorld && State.HideWorldChat))
             {
-                string ch = channel >= 0 && channel < HudState.ChatChannels.Length ? HudState.ChatChannels[channel] : "";
+                string ch = HudState.ChatChannelName(channel);
                 _chat.Add(ch, line.Name ?? "", line.Text ?? "", HudWindows.ChannelColor(channel));
             }
             _windows.ChatChanged();
@@ -272,6 +272,7 @@ namespace Games.UI.Screens
                 case "events": _windows.Events(); return true;
                 case "welfare": _windows.Welfare(); return true;
                 case "baodien": _windows.BaoDien(); return true;
+                case "privilege": _windows.Privilege(); return true;
                 case "bachho": _windows.BachHo(); return true;
                 case "chat": _chat.Open(); return true;
                 case "todo": _windows.Todo("Danh hiệu"); return true;

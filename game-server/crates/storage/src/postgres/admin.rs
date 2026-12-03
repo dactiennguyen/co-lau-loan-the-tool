@@ -33,6 +33,20 @@ fn admin_account_row(r: &sqlx::postgres::PgRow) -> AdminAccount {
     }
 }
 
+const REFRESH_COLUMNS: &str = "id, account_id, family, token_hash, created_at, expires_at, used_at";
+
+fn refresh_row(r: &sqlx::postgres::PgRow) -> AdminRefresh {
+    AdminRefresh {
+        id: r.get::<i64, _>("id") as u64,
+        account_id: r.get::<i64, _>("account_id") as u64,
+        family: r.get("family"),
+        token_hash: r.get("token_hash"),
+        created_at: r.get::<i64, _>("created_at") as u64,
+        expires_at: r.get::<i64, _>("expires_at") as u64,
+        used_at: r.get::<Option<i64>, _>("used_at").map(|t| t as u64),
+    }
+}
+
 impl AdminStore for PgStore {
     fn audit(&self, e: AuditEntry) -> BoxFuture<'_, Result<u64, StoreError>> {
         Box::pin(async move {
@@ -429,6 +443,139 @@ impl AdminStore for PgStore {
                 .await
                 .map_err(backend)?;
             Ok(r.rows_affected() == 1)
+        })
+    }
+
+    fn admin_refresh_create(
+        &self,
+        t: AdminRefresh,
+        keep: usize,
+    ) -> BoxFuture<'_, Result<u64, StoreError>> {
+        Box::pin(async move {
+            let mut tx = self.pool().begin().await.map_err(backend)?;
+            sqlx::query("DELETE FROM admin_refresh_tokens WHERE expires_at <= $1")
+                .bind(big(t.created_at))
+                .execute(&mut *tx)
+                .await
+                .map_err(backend)?;
+            sqlx::query(
+                "DELETE FROM admin_refresh_tokens WHERE account_id = $1 AND family IN (
+                     SELECT family FROM admin_refresh_tokens
+                     WHERE account_id = $1 AND family <> $2 AND used_at IS NULL
+                     GROUP BY family ORDER BY max(created_at) DESC OFFSET $3)",
+            )
+            .bind(big(t.account_id))
+            .bind(&t.family)
+            .bind(keep.saturating_sub(1) as i64)
+            .execute(&mut *tx)
+            .await
+            .map_err(backend)?;
+            let id = sqlx::query_scalar::<_, i64>(
+                "INSERT INTO admin_refresh_tokens (account_id, family, token_hash, created_at, expires_at, used_at)
+                 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+            )
+            .bind(big(t.account_id))
+            .bind(&t.family)
+            .bind(&t.token_hash)
+            .bind(big(t.created_at))
+            .bind(big(t.expires_at))
+            .bind(t.used_at.map(big))
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(backend)?;
+            tx.commit().await.map_err(backend)?;
+            Ok(id as u64)
+        })
+    }
+
+    fn admin_refresh_get<'a>(
+        &'a self,
+        hash: &'a str,
+    ) -> BoxFuture<'a, Result<Option<AdminRefresh>, StoreError>> {
+        Box::pin(async move {
+            let row = sqlx::query(&format!(
+                "SELECT {REFRESH_COLUMNS} FROM admin_refresh_tokens WHERE token_hash = $1"
+            ))
+            .bind(hash)
+            .fetch_optional(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(row.as_ref().map(refresh_row))
+        })
+    }
+
+    fn admin_refresh_use(&self, id: u64, at: u64) -> BoxFuture<'_, Result<bool, StoreError>> {
+        Box::pin(async move {
+            let r = sqlx::query(
+                "UPDATE admin_refresh_tokens SET used_at = $2 WHERE id = $1 AND used_at IS NULL",
+            )
+            .bind(big(id))
+            .bind(big(at))
+            .execute(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(r.rows_affected() == 1)
+        })
+    }
+
+    fn admin_refresh_revoke<'a>(
+        &'a self,
+        family: &'a str,
+    ) -> BoxFuture<'a, Result<u64, StoreError>> {
+        Box::pin(async move {
+            let r = sqlx::query("DELETE FROM admin_refresh_tokens WHERE family = $1")
+                .bind(family)
+                .execute(self.pool())
+                .await
+                .map_err(backend)?;
+            Ok(r.rows_affected())
+        })
+    }
+
+    fn admin_refresh_revoke_account<'a>(
+        &'a self,
+        account: u64,
+        keep: Option<&'a str>,
+    ) -> BoxFuture<'a, Result<u64, StoreError>> {
+        Box::pin(async move {
+            let n = sqlx::query_scalar::<_, i64>(
+                "WITH gone AS (
+                     DELETE FROM admin_refresh_tokens
+                     WHERE account_id = $1 AND ($2::TEXT IS NULL OR family <> $2)
+                     RETURNING family, used_at)
+                 SELECT count(DISTINCT family) FROM gone WHERE used_at IS NULL",
+            )
+            .bind(big(account))
+            .bind(keep)
+            .fetch_one(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(n as u64)
+        })
+    }
+
+    fn admin_refresh_sessions(
+        &self,
+        now: u64,
+    ) -> BoxFuture<'_, Result<Vec<(u64, u64)>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(
+                "SELECT account_id, count(DISTINCT family) AS n FROM admin_refresh_tokens
+                 WHERE used_at IS NULL AND expires_at > $1 GROUP BY account_id",
+            )
+            .bind(big(now))
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(rows
+                .iter()
+                .map(|r| {
+                    (
+                        r.get::<i64, _>("account_id") as u64,
+                        r.get::<i64, _>("n") as u64,
+                    )
+                })
+                .collect())
         })
     }
 

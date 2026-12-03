@@ -278,6 +278,7 @@ namespace Games.Core.Battle
                     if (_abort != null) Change(Idle);
                     else if (Side == 1 && _results.Count > 0 && _results.Peek().Skill > 0) BeginCast(_results.Dequeue());
                     else if (Side == 1 && _results.Count > 0) BeginMobMove();
+                    else if (TimedOut) TimeOut();
                     else if (Side == 0 && !_hinted && TurnElapsedMs >= BattleFlowSpec.HintMs) Hint();
                     break;
                 case End:
@@ -303,6 +304,15 @@ namespace Games.Core.Battle
                     _stage.Leave();
                     break;
             }
+        }
+
+        // docs/app/battle-screen.md#đồng-hồ-lượt
+        bool TimedOut => Side == 0 && !Ended && Kind == BattleFlowSpec.TimeoutKind && TurnElapsedMs >= _turnMs;
+
+        void TimeOut()
+        {
+            _turnOpen = false;
+            Change(Idle);
         }
 
         void BeginCast(MoveResult r)
@@ -528,7 +538,7 @@ namespace Games.Core.Battle
                     break;
                 case Turn:
                     bool changed = Side != _bannerSide;
-                    if (changed) _stage.Sound(SoundTurn);
+                    if (TurnSound(changed, Kind)) _stage.Sound(SoundTurn);
                     _bannerSide = Side;
                     _stage.ShowTurn(Side, changed);
                     Wait = TurnWait(Side, changed);
@@ -576,5 +586,8 @@ namespace Games.Core.Battle
 
         // docs/app/battle-screen.md#biển-báo-lượt-commhosqd
         public static bool TurnBanner(bool changed, int kind) => changed && Array.IndexOf(BattleFlowSpec.NoBannerKinds, kind) < 0;
+
+        // docs/app/battle-screen.md#lượt-của-đối-thủ
+        public static bool TurnSound(bool changed, int kind) => changed && kind != BattleFlowSpec.NoTurnSoundKind;
     }
 }

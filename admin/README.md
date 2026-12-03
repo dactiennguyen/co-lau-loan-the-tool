@@ -48,18 +48,18 @@ src/
   theme.ts               kiểu Data-Dense Dashboard nền tối: BRAND (slate, xanh lá cho hành động chính), CHART (màu dữ liệu), chartProps (recharts), token antd (darkAlgorithm) cho từng component
   routes/                createBrowserRouter; RequireAuth / RedirectIfAuthed theo authStore
   layout/AdminLayout.tsx Sider + Menu tối theo nhóm, Header (tên trang, số online, dropdown Đăng xuất)
-  api/http.ts            axios: baseURL /api/v1/admin, withCredentials (cookie phiên), X-Admin: 1 cho request ghi, bóc `data` khỏi envelope, lỗi (`error`) → ApiError, 401 → về /login
+  api/http.ts            axios: baseURL /api/v1/admin, access token (JWT 15 phút) trong bộ nhớ gắn `Authorization: Bearer`, tự gọi /auth/refresh (cookie HttpOnly) khi chưa có token, sắp hết hạn hay gặp 401 rồi gửi lại, bóc `data` khỏi envelope, lỗi (`error`) → ApiError, refresh hỏng → về /login
   api/sample.ts          dữ liệu giả cho npm run sample (adapter axios, chỉ nạp ở mode sample)
   services/              mỗi nhóm API một object (AdminPlayerService, AdminMailService…)
   hooks/                 hook React Query (usePlayers, usePlayerDetail, useKickPlayer…), useDebounce
-  store/authStore.ts     zustand persist: chỉ nhớ "đã đăng nhập" (actor, hạn); quyền thật là cookie HttpOnly
+  store/authStore.ts     zustand persist: chỉ nhớ "đã đăng nhập" (tên); quyền thật là access token trong bộ nhớ và refresh token trong cookie HttpOnly
   lib/                   apiError, format (dayjs giờ Việt Nam, số vi-VN), constants (giới hạn API, ô trang bị, hệ)
   components/            ô dùng chung: tên món, dòng chỉ số, trạng thái online, chọn người chơi; FilterBar (thanh lọc màn danh sách)
   pages/<màn>/           mỗi màn một thư mục; modal của màn nằm cạnh (LockAccountModal, EditPlayerModal)
   types/index.ts         kiểu TS khớp JSON của API (camelCase, cùng tên với schema trong admin-openapi.json)
 ```
 
-Khác ola: đăng nhập bằng tài khoản quản trị của game-server (tên + mật khẩu, không chia vai trò), phiên là cookie HttpOnly do server đặt nên không có access/refresh token trong localStorage; font tự host (`@fontsource/fira-sans`, `@fontsource/fira-code`, đóng gói vào bản build) vì CSP của cổng admin chỉ cho `'self'`.
+Khác ola: đăng nhập bằng tài khoản quản trị của game-server (tên + mật khẩu, không chia vai trò), access token (JWT) chỉ nằm trong bộ nhớ của tab, refresh token là cookie HttpOnly do server đặt (xoay vòng mỗi lần làm mới), không có token nào trong localStorage; font tự host (`@fontsource/fira-sans`, `@fontsource/fira-code`, đóng gói vào bản build) vì CSP của cổng admin chỉ cho `'self'`.
 
 Giao diện: kiểu "Data-Dense Dashboard" nền tối chọn bằng skill ui-ux-pro-max (bảng màu slate `#0F172A`/`#1B2336`, xanh lá `#22C55E` cho hành động chính và trạng thái tốt, chữ Fira Sans, số và mã Fira Code qua lớp `.num`). Mọi màu lấy từ `theme.ts` (`BRAND`, `CHART`), không viết mã màu trong component; chữ trên nền xanh lá là `BRAND.onPrimary` (chữ trắng không đủ tương phản). Bảng dày (ô 8×12 px), thẻ chỉ số `.kpi` trong `index.css`, viền mảnh thay bóng đổ, tôn trọng `prefers-reduced-motion`.
 

@@ -251,6 +251,22 @@ pub fn land(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
     }
 }
 
+/// Lúc đăng nhập, như game gốc: giữ x, đặt y ở mép trên bản đồ để client rơi xuống mặt đứng đầu tiên của cột (chỗ lưu
+/// ở đáy bản đồ dưới nền, hay giữa không trung, không làm kẹt). Nhân vật chưa rời chỗ xuất hiện thì vẫn đứng ở đó.
+/// docs/rules/movement.md#đáy-bản-đồ-vào-bản-đồ
+pub fn enter(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
+    land(cat, layouts, c);
+    let s = cat.start;
+    let start_y =
+        physics(cat, layouts, s.map).map_or(s.y, |l| movement::drop_to_ground(l, s.x, s.y));
+    if (c.map, c.x, c.y) == (s.map, s.x, start_y) {
+        return;
+    }
+    if physics(cat, layouts, c.map).is_some() && cat.inside(c.map, c.x, movement::ENTER_FEET_Y) {
+        c.y = movement::ENTER_FEET_Y;
+    }
+}
+
 pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
     crate::handlers::fight::abandon(shared, conn, peer).await;
     if let (Some(id), Some(pos)) = (conn.character_id, conn.pos) {

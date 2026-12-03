@@ -4,7 +4,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 
 ## Migration
 
-`crates/storage/migrations/0001_accounts_characters.sql` … `0033_character_hide_hat.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
+`crates/storage/migrations/0001_accounts_characters.sql` … `0036_admin_refresh_tokens.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
 
 `PgStore` mở tối đa 10 kết nối tới PostgreSQL.
 
@@ -18,7 +18,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - `equipment`: đồ đang mặc (`character_id`, `slot` 0–5, `item_id`).
 - `character_skills`: kỹ năng đã học (`character_id`, `skill_id`, `level`). 0006: bỏ 6 kỹ năng mẫu (mã dưới 1000), trả lại điểm đã tốn.
 - `character_quests`: tiến độ nhiệm vụ (`character_id`, `quest_id`, `step`, `progress`, `done`). Chỉ lưu tiến độ; nội dung nhiệm vụ ở `data/world.toml`.
-- 0007: xoá tiến độ 3 nhiệm vụ mẫu cũ, đưa mọi nhân vật về Làng Thanh Khê (1, 90, 640) khi nạp thế giới thật; 0011: xoá vật phẩm mẫu 5, 6 (đã bỏ khỏi `world.toml`) khỏi túi và đồ đang mặc.
+- 0007: xoá tiến độ 3 nhiệm vụ mẫu cũ, đưa mọi nhân vật về Làng Thanh Khê (1, 90, 640) khi nạp thế giới thật; 0011: xoá vật phẩm mẫu 5, 6 (đã bỏ khỏi `world.toml`) khỏi túi và đồ đang mặc. 0035: hai bình mẫu 1 (Bình máu nhỏ), 2 (Bình nội lực nhỏ) mà `start_items` cũ (29/11–02/12) phát cho mỗi nhân vật 10 bình thành bình thật của game cùng số lượng, 1 → 0 Hoàn Linh Dược, 2 → 10001 Kim Đan Dược, ở túi, thư, Thư đã gửi, Chợ trời: game gốc không có hai bình mẫu nên client không có icon, ô túi vẽ chữ thay hình. Kiếm gỗ (3), Áo vải (4) giữ nguyên.
 - 0008: `durability` của món trong túi và đang mặc (món có trước coi như đầy; server chặn về độ bền tối đa của `world.toml` lúc vào game), `characters.exp_x2_until` (ms Unix, giờ trôi cả lúc offline).
 - `character_daily` (0010): nhiệm vụ ngày, mỗi nhân vật một dòng: `day` (ngày giờ Việt Nam của các lượt đã nhận), `taken` (số lượt, kể cả lượt hủy), nhiệm vụ đang giữ (`quest_id`, NULL là không giữ), `quest_level` (cấp lúc nhận), `progress`, `target`. Chưa có dòng là chưa nhận lượt nào.
 - 0012: `characters.xu_khoa`, `luong`; thuộc tính món `locked`, `plus` (0–16), `element`, `quality` (0–3) ở `bag_items` và `equipment`. Đồ đang mặc từ trước coi như đã khoá (game gốc khoá khi mặc lần đầu).
@@ -36,6 +36,8 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - 0029 ([Thú cưng](items.md#thú-cưng)): ô của `equipment` thành 0…6.
 - 0032 ([Cánh](items.md#cánh)): ô của `equipment` thành 0…7.
 - 0033 ([Ẩn Nón](items.md#ẩn-nón)): `characters.hide_hat` (BOOLEAN, mặc định FALSE).
+- 0034 ([Thống kê mã quà tặng](admin.md#thống-kê-mã-quà-tặng)): `mail_keys.at` (BIGINT ms Unix, giờ dùng khoá; ghi lúc thêm thư có khoá). Dòng cũ lấy `created_at` của thư còn giữ, rồi `used_at` của mã lô; thư đã xoá thì để NULL. Chỉ mục `mail_keys (at)`.
+- 0036 ([Đăng nhập quản trị](admin.md#bảo-mật)): `admin_refresh_tokens` (`account_id` → `admin_accounts` xoá theo, `family` = một lần đăng nhập, `token_hash` sha256 hex duy nhất, `created_at`, `expires_at`, `used_at`), refresh token của trang quản trị; access token là JWT không lưu.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 

@@ -139,7 +139,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                             let s = cat.start;
                             (c.map, c.x, c.y) = (s.map, s.x, s.y);
                         }
-                        land(cat, layouts, c);
+                        enter(cat, layouts, c);
                         // Dữ liệu (công thức, bảng EXP, đồ) có thể đã đổi từ lần lưu trước.
                         if characters::gain_exp(c, 0, cat) > 0 {
                             stats::refill(cat, p);

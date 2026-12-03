@@ -355,6 +355,12 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 595c32a5573424af8bc35361770c8c9b, type: 3}
   - key: unclassified/guide_fx_firesword
     sprite: {fileID: 21300000, guid: acd33145ba59d4a3dad1b05a2fecec66, type: 3}
+  - key: unclassified/guide_rule
+    sprite: {fileID: 21300000, guid: b34b418313b284b9991e1498f9bfbe5a, type: 3}
+  - key: unclassified/guide_rule_gem
+    sprite: {fileID: 21300000, guid: bd33125618a774ebf8b5874d6498f12c, type: 3}
+  - key: pets-wings/i-wing
+    sprite: {fileID: 21300000, guid: d051391edafcf40d3b37007fc1a3cdbf, type: 3}
   - key: unclassified/i-chest-1
     sprite: {fileID: 21300000, guid: 68c102114bd2c447aacb66d792ec7b74, type: 3}
   - key: unclassified/i-forge

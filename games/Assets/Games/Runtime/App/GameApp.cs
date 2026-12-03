@@ -104,12 +104,43 @@ namespace Games
             return n;
         }
 
+        const string ContentFailedNotice = "Không nạp được dữ liệu game. Hãy thoát và mở lại game.";
+
+        /// <summary>Chờ nạp nền tối đa bao lâu mỗi lượt: bộ ảnh đã tải về máy từ splash, quá lâu là kẹt.</summary>
+        static readonly TimeSpan ContentWait = TimeSpan.FromSeconds(60);
+
+        /// <summary><see cref="GameContent.WhenBackgroundLoaded"/> có giới hạn <see cref="ContentWait"/>; quá giờ coi như lỗi.</summary>
+        static async Task<bool> WaitBackgroundContent()
+        {
+            Task<bool> all = GameContent.WhenBackgroundLoaded();
+            if (await Task.WhenAny(all, Task.Delay(ContentWait)) == all) return all.Result;
+            Debug.LogError($"GameContent: nạp nền quá {ContentWait.TotalSeconds:0}s");
+            CrashReports.Log($"GameContent: nạp nền quá {ContentWait.TotalSeconds:0}s");
+            return false;
+        }
+
         public async Task EnterGame()
         {
+            Session session = Session;
+            // Các bộ ngoài ContentSpec.BootLoad (bản đồ, hiệu ứng nhân vật) còn nạp nền: chờ xong trước khi gửi EnterGame
+            // (Auth.Characters), vì server đưa nhân vật vào bản đồ và gửi gói ngay sau đó. Hộp chờ của màn trước vẫn quay.
+            if (!await WaitBackgroundContent())
+            {
+                GameContent.RetryFailed();
+                if (!await WaitBackgroundContent())
+                {
+                    if (Session != session) return;
+                    Services.Network?.Disconnect("Lỗi dữ liệu game");
+                    BackToLogin(ContentFailedNotice);
+                    return;
+                }
+            }
+            // Trong lúc chờ có thể đã mất kết nối hay đăng xuất (BackToLogin xoá Session): thôi.
+            if (Session != session) return;
             List<CharacterRecord> characters;
             try
             {
-                characters = await Auth.Characters(Session);
+                characters = await Auth.Characters(session);
             }
             catch (Exception e)
             {
@@ -118,8 +149,12 @@ namespace Games
                 return;
             }
             Character = characters.Find(c => c.serverId == Server.id);
-            if (Character != null) Show<WorldScreen>();
-            else Show<CharacterCreateScreen>();
+            if (Character == null)
+            {
+                Show<CharacterCreateScreen>();
+                return;
+            }
+            Show<WorldScreen>();
         }
 
         internal static void EndSession(long nowMs)

@@ -29,10 +29,25 @@ namespace Games.UI.Screens
             card.anchoredPosition = Spec.MenuPosition;
             _info = UiKit.Label("Info", card, "", Spec.InfoFont, Theme.muted, TextAnchor.UpperLeft);
             UiKit.Size(_info.gameObject, height: Spec.InfoHeight);
-            UiKit.Button("Map", card, "Vào bản đồ", () => App.Show<WorldScreen>());
+            UiKit.Button("Map", card, "Vào bản đồ", EnterMap);
             UiKit.Button("Battle", card, "Đánh thử (sắp có)", null).interactable = false;
             RectTransform row = UiKit.Row("Row", card, Spec.RowSpacing, Spec.RowHeight);
             UiKit.Button("Logout", row, "Đăng xuất", () => App.Logout(), false);
+        }
+
+        /// <summary>Chờ các bộ ảnh bản đồ nạp nền xong (có hộp chờ) rồi mới mở bản đồ, khỏi đứng hình.</summary>
+        async void EnterMap()
+        {
+            UiWait.Show(Root, "");
+            try
+            {
+                await GameContent.WhenBackgroundLoaded();
+            }
+            finally
+            {
+                UiWait.Hide();
+            }
+            App.Show<WorldScreen>();
         }
 
         public override void OnShow()

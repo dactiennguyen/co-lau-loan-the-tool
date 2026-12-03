@@ -200,13 +200,23 @@ pub struct AccountOut {
     pub created_at: u64,
     pub last_login_at: Option<u64>,
     pub password_changed_at: u64,
-    /// Số phiên đăng nhập đang mở.
-    pub sessions: usize,
+    /// Số lần đăng nhập còn sống (refresh token chưa hết hạn).
+    pub sessions: u64,
     /// Tài khoản của người đang gọi.
     pub me: bool,
 }
 
-fn out(a: &Admin, acc: &AdminAccount, me: u64) -> AccountOut {
+/// Số lần đăng nhập còn sống của từng tài khoản.
+async fn live_sessions(a: &Admin) -> Result<std::collections::HashMap<u64, u64>, ApiError> {
+    Ok(a.shared
+        .store
+        .admin_refresh_sessions(a.now())
+        .await?
+        .into_iter()
+        .collect())
+}
+
+fn out(sessions: u64, acc: &AdminAccount, me: u64) -> AccountOut {
     AccountOut {
         id: acc.id,
         username: acc.username.clone(),
@@ -214,7 +224,7 @@ fn out(a: &Admin, acc: &AdminAccount, me: u64) -> AccountOut {
         created_at: acc.created_at,
         last_login_at: acc.last_login_at,
         password_changed_at: acc.password_changed_at,
-        sessions: a.sessions.count_for(acc.id),
+        sessions,
         me: acc.id == me,
     }
 }
@@ -237,8 +247,11 @@ pub(crate) async fn list(
     Extension(caller): Extension<Caller>,
 ) -> ApiResult<Vec<AccountOut>> {
     let rows = a.shared.store.admin_accounts().await?;
+    let live = live_sessions(&a).await?;
     Ok(Json(
-        rows.iter().map(|x| out(&a, x, caller.account)).collect(),
+        rows.iter()
+            .map(|x| out(live.get(&x.id).copied().unwrap_or(0), x, caller.account))
+            .collect(),
     ))
 }
 
@@ -284,7 +297,7 @@ pub(crate) async fn create(
                 "Tên đăng nhập {username} đã có"
             )));
         };
-        Ok(out(&a, &AdminAccount { id, ..acc }, caller.account))
+        Ok(out(0, &AdminAccount { id, ..acc }, caller.account))
     }
     .await;
     done(
@@ -347,11 +360,14 @@ pub(crate) async fn patch(
         }
         a.shared.store.admin_account_lock(id, req.locked).await?;
         if req.locked {
-            a.sessions.close_account(id, None);
-            a.sessions.basic_clear();
+            a.shared
+                .store
+                .admin_refresh_revoke_account(id, None)
+                .await?;
         }
+        let live = live_sessions(&a).await?.get(&id).copied().unwrap_or(0);
         Ok(out(
-            &a,
+            live,
             &AdminAccount {
                 locked: req.locked,
                 ..acc
@@ -384,7 +400,7 @@ pub(crate) struct ResetReq {
 pub(crate) struct ResetOut {
     id: u64,
     /// Số phiên của tài khoản đó vừa bị huỷ.
-    closed_sessions: usize,
+    closed_sessions: u64,
 }
 
 /// Đặt lại mật khẩu cho tài khoản khác (mọi phiên của tài khoản đó bị huỷ). Mật khẩu của mình đổi ở `POST /auth/password`.
@@ -418,8 +434,11 @@ pub(crate) async fn reset_password(
             .store
             .admin_account_password(id, &hash, a.now())
             .await?;
-        let closed = a.sessions.close_account(id, None);
-        a.sessions.basic_clear();
+        let closed = a
+            .shared
+            .store
+            .admin_refresh_revoke_account(id, None)
+            .await?;
         Ok(ResetOut {
             id,
             closed_sessions: closed,

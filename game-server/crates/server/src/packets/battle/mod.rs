@@ -113,7 +113,20 @@ pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
     body.into_bytes()
 }
 
-pub(crate) fn start_body(spawn_id: u32, mob: &MobDef, battle: &Battle, turn_secs: u8) -> Vec<u8> {
+/// Kiểu trận cuối BattleStart: byte thứ hai của `s2c/22` gốc (docs/app/battle-screen.md#hết-giờ-lượt).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Normal = 0,
+    WorldBoss = 1,
+}
+
+pub(crate) fn start_body(
+    spawn_id: u32,
+    mob: &MobDef,
+    battle: &Battle,
+    turn_secs: u8,
+    kind: Kind,
+) -> Vec<u8> {
     let body = Writer::new()
         .u32(spawn_id)
         .u32(mob.id)
@@ -124,7 +137,7 @@ pub(crate) fn start_body(spawn_id: u32, mob: &MobDef, battle: &Battle, turn_secs
     let body = fighters(body, battle)
         .u8(turn_secs)
         .u8(side_code(battle.turn));
-    board(body, &battle.board).into_bytes()
+    board(body, &battle.board).u8(kind as u8).into_bytes()
 }
 
 /// Bảy số viên đã ăn theo thứ tự kiếm, tim, âm dương, đào, giọt, sao, vàng.
@@ -486,6 +499,8 @@ pub mod client {
         /// 0 người chơi đi trước, 1 quái.
         pub first: u8,
         pub board: game_core::match3::Board,
+        /// Kiểu trận (docs/app/battle-screen.md#hết-giờ-lượt).
+        pub kind: u8,
     }
 
     pub fn battle_start(payload: &[u8]) -> Option<BattleStart> {
@@ -502,6 +517,7 @@ pub mod client {
             turn_secs: rd.u8()?,
             first: rd.u8()?,
             board: read_board(&mut rd)?,
+            kind: rd.u8()?,
         };
         rd.done().then_some(v)
     }

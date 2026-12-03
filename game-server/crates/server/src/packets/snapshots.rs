@@ -15,7 +15,7 @@ use game_core::smith::{Done, Job, Quote};
 use game_core::wallet::Currency;
 
 use super::auth::{auth_body, options_body};
-use super::battle::{cast_body, end_body, mobs_body, start_body, turn_body};
+use super::battle::{cast_body, end_body, mobs_body, start_body, turn_body, Kind};
 use super::boss::{board_body, hp_body, reward_body};
 use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
@@ -320,8 +320,8 @@ fn battle_start_turn_cast_end() {
     let mut b = battle(&cat);
     check(
         "BattleStart",
-        &start_body(1, &mob, &b, cat.battle.turn_secs),
-        "0000000100000001000c4ce1bba36e2052e1bbab6e67000101000000000000012c00000140000000000000006400000000000000003200000032000000000000006400000000001e0005460503034602460001020102000500044605014601020400050100030403010403010400030346010000010546460401050401460500050000044646050501",
+        &start_body(1, &mob, &b, cat.battle.turn_secs, Kind::Normal),
+        "0000000100000001000c4ce1bba36e2052e1bbab6e67000101000000000000012c00000140000000000000006400000000000000003200000032000000000000006400000000001e000546050303460246000102010200050004460501460102040005010003040301040301040003034601000001054646040105040146050005000004464605050100",
     );
     b.turn = Side::Player;
     let mv = game_core::match3::legal_moves(&b.board)[0];

@@ -90,6 +90,15 @@ namespace Games.Tests
         }
 
         [Test]
+        public void The_turn_sound_plays_on_a_side_change_outside_battle_kind_9()
+        {
+            Assert.IsTrue(BattleFlow.TurnSound(true, 0));
+            Assert.IsTrue(BattleFlow.TurnSound(true, 1));
+            Assert.IsFalse(BattleFlow.TurnSound(false, 1));
+            Assert.IsFalse(BattleFlow.TurnSound(true, 9));
+        }
+
+        [Test]
         public void Without_the_turn_packet_the_fill_ends_waiting_for_the_opponent_until_the_turn_arrives()
         {
             var stage = new Stage();

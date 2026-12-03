@@ -96,6 +96,7 @@ async fn two_players_share_one_boss_hp_in_their_zone() {
         let got = challenge(c).await;
         let s = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
         assert_eq!((s.spawn, s.foe.hp, s.foe.max_hp), (BOSS, 300, 300));
+        assert_eq!(s.kind, 0, "boss bản đồ: kiểu trận 0 như quái thường");
         boards.push(s.board);
     }
 

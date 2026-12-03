@@ -14,8 +14,9 @@ namespace Games.UI.Screens
     /// <item>Lần đầu: dữ liệu tải sau (<see cref="ContentUpdater"/>, games/README.md mục "Dữ liệu tải sau"), như bước cập
     /// nhật dữ liệu của luồng khởi động <c>com.mh.c.sqd.e()</c>: hỏi danh mục mới; thiếu dữ liệu thì hộp hỏi kiểu
     /// <c>sqam</c> với dung lượng (Đồng ý / Từ chối, từ chối thì thoát), đồng ý thì khung tải có thanh tiến trình và phần trăm
-    /// (<c>sqa.i()</c>, <c>sqa.j()</c>); lỗi thì hộp hỏi Thử lại / Thoát. Ngoài lúc tải, khung ẩn (như <c>sqb.a</c>). Rồi nạp
-    /// ảnh và bảng vật phẩm.</item>
+    /// (<c>sqa.i()</c>, <c>sqa.j()</c>); lỗi thì hộp hỏi Thử lại / Thoát. Game gốc ẩn khung ngoài lúc tải (<c>sqb.a</c>); bản làm lại
+    /// hiện khung suốt màn, trừ lúc có hộp (project đặt 03/12). Rồi nạp các bộ ảnh màn trước bản đồ cần
+    /// (<see cref="Content.BootLoad"/>, có thanh) và bảng vật phẩm; các bộ còn lại nạp nền.</item>
     /// <item>Chế độ Online: "Đang kết nối máy chủ...", nối server game (project đặt 02/12, game gốc nối ở màn Đăng nhập).
     /// Không nối được thì hộp báo có nút Thử lại.</item>
     /// <item>Xong thì sang màn Đăng nhập ngay. Đăng xuất, mất kết nối, đổi chế độ cũng quay lại đây để nối lại (bỏ phần
@@ -109,9 +110,9 @@ namespace Games.UI.Screens
             if (phase == _shown) return;
             _shown = phase;
             CloseDialog();
-            // Như game gốc: lúc tải mới hiện khung (chữ, thanh, phần trăm); hỏi danh mục, hỏi tải, lỗi chỉ còn nền. Thêm bước
-            // nạp (game gốc không có): nạp mười bộ ảnh mất vài giây, để trống thì trông như treo.
-            _loading.Visible = phase == ContentUpdater.Phase.Downloading || phase == ContentUpdater.Phase.Loading;
+            // Khung tải hiện suốt màn splash (project đặt 03/12; game gốc ẩn khung lúc hỏi danh mục, chỉ còn nền), trừ lúc
+            // có hộp hỏi tải hay hộp lỗi. Bước nạp (game gốc không có) có thanh: nạp các bộ ảnh màn trước bản đồ cần.
+            _loading.Visible = phase != ContentUpdater.Phase.Ask && phase != ContentUpdater.Phase.Failed;
             switch (phase)
             {
                 case ContentUpdater.Phase.Checking:

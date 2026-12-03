@@ -16,7 +16,7 @@ namespace Games.UI.Specs
             public const float TitleW = 240, TitleH = 24;
             public const float CloseSize = 36, CornerSize = 36;
             public const int Columns = 6, Cell = 48, Pitch = 53, Gap = 5, TextRoom = 60;
-            public const float NameGap = 5;
+            public const float NameGap = 5, NameX = 0;
             public const float NameFont = 18, InfoFont = 16, NameLine = 22, InfoLine = 20;
             public const uint NameColor = 0x0b1b59;
             public const int FirstSelected = 0;
@@ -74,7 +74,6 @@ namespace Games.UI.Specs
         public static class Open
         {
             public const float ChatBoxH = 120;
-            public const float NameX = 5;
         }
     }
 }

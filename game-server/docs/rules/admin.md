@@ -12,6 +12,7 @@ Code: crate riêng `crates/admin/` (`game-admin`: router, xác thực, lệnh; `
 | `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD` | [tài khoản quản trị](#tài-khoản-quản-trị) đầu tiên: bảng `admin_accounts` còn trống thì tạo từ hai biến này lúc khởi động; đã có tài khoản thì bỏ qua (in nhắc xoá mật khẩu khỏi `.env`). Bảng trống mà thiếu biến, đặt một biến, tên sai dạng hay mật khẩu dưới 12 ký tự thì server không chạy và báo rõ. `GAME_ADMIN_TOKEN` đã bỏ: còn đặt thì server báo lỗi. |
 | `GAME_ADMIN_UI` | thư mục giao diện đã build, ví dụ `../admin/dist`. Không đặt thì chỉ có API. Đặt mà thư mục không có `index.html` thì server không chạy. |
 | `GAME_ADMIN_SWAGGER` | `0` (hay `false`, `off`, `no`) tắt Swagger UI. Mặc định bật: cổng chỉ nghe loopback và tài liệu không có dữ liệu. |
+| `GAME_ADMIN_JWT_SECRET` | khoá ký access token (JWT HS256), ít nhất 32 ký tự (`openssl rand -hex 32`); ngắn hơn thì server không chạy. Không đặt thì mỗi lần khởi động sinh khoá ngẫu nhiên: access token cũ hết dùng, trang quản trị tự lấy token mới bằng refresh token (không phải đăng nhập lại). Script deploy tự sinh khoá trong `.env` trên VPS nếu chưa có. |
 | `GAME_LOG_DAYS` | số ngày giữ [lịch sử trận và đồ](#lịch-sử-trận-và-đồ), mặc định 60 (số sai hay 0 thì 60). |
 
 ```sh
@@ -31,16 +32,20 @@ Không ghi mật khẩu quản trị vào file trong repo, README hay ảnh ch�
 
 ## Bảo mật
 
-- Mỗi admin một [tài khoản](#tài-khoản-quản-trị) (tên đăng nhập + mật khẩu). **Hai cách xác thực**, middleware nhận một trong hai:
-  - **Phiên cookie** cho trang quản trị: `POST /api/v1/admin/auth/login {"username", "password"}`. Đúng thì server tạo mã phiên ngẫu nhiên 32 byte (hex) gắn với tài khoản, giữ trong bộ nhớ (khởi động lại server thì phải đăng nhập lại) và trả `Set-Cookie: cllt_admin=<mã>; HttpOnly; SameSite=Strict; Path=/api/v1/admin; Max-Age=28800` (8 giờ; chưa có `Secure` vì chưa có TLS). Trình duyệt không giữ mật khẩu.
-  - **HTTP Basic** cho script và Swagger: `Authorization: Basic base64(tên:mật_khẩu)` (`curl -u tên:mật_khẩu`). Lần đúng đầu tiên phải băm; sau đó server nhớ 5 phút (theo SHA-256 của tên + mật khẩu, không giữ mật khẩu) để không băm lại mỗi request. Đổi mật khẩu, đặt lại hay khoá bất kỳ tài khoản nào thì quên hết.
-  - `Authorization: Bearer …` (token cũ) bị từ chối 401 với câu `Token quản trị đã bỏ: dùng tên đăng nhập và mật khẩu (Authorization: Basic)`.
-- `POST /auth/logout` xoá phiên và cookie. `GET /auth/me` trả `{actor, username, expiresAt}` hay 401.
-- Phiên hết hạn bị dọn khi kiểm. Tối đa 32 phiên cả server; quá thì bỏ phiên sắp hết hạn nhất.
+- Mỗi admin một [tài khoản](#tài-khoản-quản-trị) (tên đăng nhập + mật khẩu). Đăng nhập kiểu **JWT có refresh token** (từ 03/12, `crates/admin/src/auth.rs`, `jwt.rs`; thay phiên cookie trong RAM và HTTP Basic):
+  - `POST /api/v1/admin/auth/login {"username", "password"}` đúng thì trả **access token** trong thân (`{accessToken, tokenType: "Bearer", expiresIn: 900, expiresAt, username}`) và **refresh token** trong `Set-Cookie: cllt_refresh=<token>; HttpOnly; SameSite=Strict; Path=/api/v1/admin/auth; Max-Age=604800` (thêm `Secure` khi request đến qua HTTPS: Caddy đặt `X-Forwarded-Proto: https`, nginx của image ahlt-admin chuyển tiếp). Trình duyệt không giữ mật khẩu.
+  - **Access token**: JWT HS256 (`{"alg":"HS256","typ":"JWT"}`; header khác, `alg: none`, sai chữ ký hay sai `iss` đều bị từ chối), sống **15 phút**. Nội dung `{iss: "cllt-admin", sub: <mã tài khoản>, name, sid: <lần đăng nhập>, pwd: <password_changed_at>, iat, exp}` (giây Unix, `pwd` ms). Mọi đường dẫn có dữ liệu đòi `Authorization: Bearer <accessToken>`. Mỗi request server kiểm chữ ký, hạn, rồi đọc tài khoản: không còn, bị khoá, khác mã hay đã đổi mật khẩu sau lúc cấp (`pwd` khác) thì 401 `Phiên đăng nhập đã hết hạn`. Nhờ vậy khoá tài khoản, đặt lại hay đổi mật khẩu có hiệu lực ngay với cả access token đang dùng.
+  - **Refresh token**: 32 byte ngẫu nhiên (hex), sống **7 ngày** kể từ lần làm mới gần nhất, chỉ nằm trong cookie (JS của trang không đọc được); database chỉ giữ SHA-256 (migration 0036 `admin_refresh_tokens: id, account_id, family, token_hash, created_at, expires_at, used_at`, xoá tài khoản thì xoá theo). `POST /auth/refresh` (không cần access token) đổi cookie lấy access token mới **và** refresh token mới (cookie mới); token cũ đánh dấu đã dùng. Các token nối tiếp của một lần đăng nhập cùng `family` (= `sid`).
+  - **Dùng lại token đã đổi**: trong 30 giây (hai tab làm mới cùng lúc) chỉ trả access token, không đổi cookie (trình duyệt đã có cookie mới). Quá 30 giây thì coi là bị lộ: xoá cả lần đăng nhập (mọi token cùng `family`), 401, lịch sử ghi `admin.refresh.reuse`.
+  - Không có cookie, token lạ, hết hạn, đã huỷ, tài khoản bị khoá: 401 `Phiên đăng nhập đã hết, đăng nhập lại` và xoá cookie (`Max-Age=0`).
+  - `Authorization: Basic …` bị từ chối 401 `Đăng nhập bằng Basic đã bỏ: …`. Script gọi `POST /auth/login` lấy `accessToken` (hết hạn thì đăng nhập lại hay gọi `/auth/refresh` với cookie).
+- `POST /auth/logout` (không cần access token) xoá lần đăng nhập của refresh token trong cookie và xoá cookie. Access token đang có còn dùng được tới hết hạn (tối đa 15 phút); trang quản trị bỏ nó ngay. `GET /auth/me` trả `{actor, username, expiresAt}` (hết hạn access token) hay 401.
+- Mỗi tài khoản giữ tối đa 10 lần đăng nhập (`SESSIONS_PER_ACCOUNT`); đăng nhập thêm thì bỏ lần cũ nhất. Token hết hạn bị xoá mỗi lần tạo token mới.
+- Trang quản trị (`admin/src/api/http.ts`) giữ access token trong bộ nhớ của tab (không localStorage), gắn vào mọi request; còn dưới 30 giây hay chưa có (vừa tải lại trang) thì gọi `/auth/refresh` trước; gặp 401 thì làm mới một lần rồi gửi lại; làm mới không được thì về trang đăng nhập. Nhiều request cùng lúc chỉ làm mới một lần.
 - Mật khẩu băm PBKDF2-SHA256, muối 16 byte, 210.000 vòng (chuỗi `pbkdf2_sha256$<vòng>$<muối>$<băm>` giữ số vòng nên đổi số vòng sau này không làm hỏng mật khẩu cũ), băm trong `spawn_blocking` dùng chung semaphore với đăng nhập game, so trong thời gian hằng (`subtle`). Không có tài khoản thì vẫn băm một chuỗi giả cùng số vòng, để thời gian trả lời không lộ tên nào có thật.
-- Sai tên hay sai mật khẩu đều 401 `Sai tên đăng nhập hoặc mật khẩu`; tài khoản bị khoá (mật khẩu đúng) 401 `Tài khoản quản trị đã bị khoá`. Sai 5 lần trong 60 giây **với cùng một tên** (đăng nhập, Basic hay mật khẩu cũ khi đổi mật khẩu) thì tên đó bị chặn tới khi lần sai đầu tiên qua 60 giây (429); tên khác không bị ảnh hưởng. Cộng giới hạn tần suất chung ở dưới.
-- **Chống CSRF**: ngoài `SameSite=Strict`, mọi request ghi (POST, PUT, PATCH, DELETE) đi bằng cookie phải có header `X-Admin: 1`; thiếu thì 403 `Thiếu header X-Admin`. Request dùng Basic không cần.
-- Không bao giờ ghi mã phiên, mật khẩu, băm mật khẩu vào log, lịch sử thao tác hay JSON trả về. Tài khoản chỉ trả tên đăng nhập, họ tên, ngày sinh, email **che** (giữ 2 ký tự đầu và đuôi: `ng*********@gmail.com`; tài khoản cũ còn số điện thoại thì giữ 3 số cuối), cờ khoá.
+- Sai tên hay sai mật khẩu đều 401 `Sai tên đăng nhập hoặc mật khẩu`; tài khoản bị khoá (mật khẩu đúng) 401 `Tài khoản quản trị đã bị khoá`. Sai 5 lần trong 60 giây **với cùng một tên** (đăng nhập hay mật khẩu cũ khi đổi mật khẩu) thì tên đó bị chặn tới khi lần sai đầu tiên qua 60 giây (429); tên khác không bị ảnh hưởng. Cộng giới hạn tần suất chung ở dưới.
+- **Chống CSRF**: request có dữ liệu đi bằng header `Authorization: Bearer` (trang khác không gửi kèm được), không còn header `X-Admin`. Cookie refresh token `SameSite=Strict` và chỉ gửi tới `/auth`; trang khác có làm trình duyệt gọi `/auth/refresh` cũng không đọc được token trả về (không bật CORS).
+- Không bao giờ ghi access token, refresh token, mật khẩu, băm mật khẩu vào log, lịch sử thao tác hay JSON trả về. Tài khoản chỉ trả tên đăng nhập, họ tên, ngày sinh, email **che** (giữ 2 ký tự đầu và đuôi: `ng*********@gmail.com`; tài khoản cũ còn số điện thoại thì giữ 3 số cuối), cờ khoá.
 - Giới hạn: thân request tối đa 64 KB; cả API khoảng 20 request/giây, dồn tối đa 40 (thùng token chung; phần tĩnh không tính). Quá thì 429.
 - Không bật CORS. Khi phát triển, Vite chuyển `/api/v1/admin` và `/swagger` sang game-server; khi chạy thật cùng gốc.
 - Mọi phản hồi của cổng admin có `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`. `Cache-Control: no-cache` cho mọi thứ trừ `/assets/*` (Vite gắn hash vào tên file): `public, max-age=31536000, immutable`.
@@ -51,13 +56,13 @@ Thay token chung từ 01/12 (`crates/admin/src/accounts.rs`, migration 0027 `adm
 
 - Tên: 3–32 ký tự `a-z 0-9 _ . -`, gửi chữ hoa thì đổi thành chữ thường. Mật khẩu: 12–128 ký tự.
 - **Tài khoản đầu tiên** từ `GAME_ADMIN_USER` / `GAME_ADMIN_PASSWORD` khi bảng còn trống (xem [Bật](#bật)); lịch sử ghi `admin.bootstrap`, `actor` là `system`. Quên hết mật khẩu: người có quyền vào database xoá các dòng của bảng (`DELETE FROM admin_accounts`) rồi khởi động lại với hai biến này.
-- Không xoá tài khoản (giữ tên trong lịch sử thao tác), chỉ khoá. Khoá thì mọi phiên của tài khoản đó bị huỷ ngay và Basic đã nhớ bị quên. Không khoá được chính mình, nên luôn còn ít nhất một tài khoản đang mở (lệnh khoá chạy lần lượt; vẫn kiểm thêm "còn tài khoản mở khác" cho chắc).
-- Đặt lại mật khẩu cho **người khác** (mật khẩu của mình đổi ở `POST /auth/password`, cần mật khẩu cũ): mọi phiên của người đó bị huỷ.
+- Không xoá tài khoản (giữ tên trong lịch sử thao tác), chỉ khoá. Khoá thì mọi lần đăng nhập (refresh token) của tài khoản đó bị huỷ ngay và access token đang dùng bị từ chối từ request sau. Không khoá được chính mình, nên luôn còn ít nhất một tài khoản đang mở (lệnh khoá chạy lần lượt; vẫn kiểm thêm "còn tài khoản mở khác" cho chắc).
+- Đặt lại mật khẩu cho **người khác** (mật khẩu của mình đổi ở `POST /auth/password`, cần mật khẩu cũ): mọi lần đăng nhập của người đó bị huỷ, access token cũ hết dùng (`pwd` khác).
 - JSON trả về không bao giờ có mật khẩu hay chuỗi băm; lịch sử thao tác bỏ trường mật khẩu khỏi `request`.
 
 | | Request | Luật, lỗi | `data` |
 |---|---|---|---|
-| `GET /admin-accounts` | | | `[{id, username, locked, createdAt, lastLoginAt, passwordChangedAt, sessions, me}]` (`sessions` là số phiên đang mở, `me` là tài khoản của người gọi) |
+| `GET /admin-accounts` | | | `[{id, username, locked, createdAt, lastLoginAt, passwordChangedAt, sessions, me}]` (`sessions` là số lần đăng nhập còn sống: có refresh token chưa dùng, chưa hết hạn; `me` là tài khoản của người gọi) |
 | `POST /admin-accounts` | `{username, password}` | 400 tên hay mật khẩu sai dạng; 409 tên đã có | một dòng như trên |
 | `PATCH /admin-accounts/{id}` | `{locked}` | 400 `Không khoá được chính mình`; 404; 409 khi là tài khoản đang mở cuối cùng | một dòng như trên |
 | `POST /admin-accounts/{id}/password` | `{password}` | 400 khi là tài khoản của mình hay mật khẩu sai dạng; 404 | `{id, closedSessions}` |
@@ -65,7 +70,7 @@ Thay token chung từ 01/12 (`crates/admin/src/accounts.rs`, migration 0027 `adm
 ## Phát giao diện
 
 - `/api/v1/admin/*` là API. Đường dẫn API không có thì 404 JSON `Không có đường dẫn API này`, **không** rơi xuống giao diện.
-- `/swagger/` là Swagger UI, `/swagger/doc.json` là tài liệu OpenAPI 3.1 (như `/swagger/index.html`, `doc.json` của ola). Không cần đăng nhập để xem; muốn bấm "Try it out" thì bấm **Authorize** và nhập tên, mật khẩu quản trị (gửi `Authorization: Basic`). Giao diện Swagger được đóng gói sẵn trong file chạy (`utoipa-swagger-ui`, feature `vendored`), không tải từ mạng, chạy được dưới CSP ở trên.
+- `/swagger/` là Swagger UI, `/swagger/doc.json` là tài liệu OpenAPI 3.1 (như `/swagger/index.html`, `doc.json` của ola). Không cần đăng nhập để xem; muốn bấm "Try it out" thì gọi `POST /auth/login` trong Swagger, chép `accessToken`, bấm **Authorize** (`bearerAuth`) và dán vào. Giao diện Swagger được đóng gói sẵn trong file chạy (`utoipa-swagger-ui`, feature `vendored`), không tải từ mạng, chạy được dưới CSP ở trên.
 - Mọi đường dẫn còn lại: file trong `GAME_ADMIN_UI`. Không có file thì trả `index.html` (mã 200), để tải lại ở đường dẫn con của giao diện (`/players/12`, `/audit-logs`) vẫn ra trang.
 - Phần tĩnh không cần đăng nhập (chỉ là HTML/JS đã build, không có dữ liệu). Không có `GAME_ADMIN_UI` thì `/` là 404 JSON `Server chưa bật trang quản trị (GAME_ADMIN_UI)`.
 - Bản build không nhúng vào file chạy: build giao diện là bước riêng, server chỉ đọc thư mục.
@@ -96,8 +101,7 @@ Lỗi: cùng các trường, `success: false`, `error` thay cho `data` (`"error"
 | Mã | Khi nào |
 |---|---|
 | 400 | thân request, tham số hay đường dẫn sai kiểu (`Thân request sai: …`, `Tham số sai: …`, `Đường dẫn sai: …`), hay đúng kiểu nhưng sai luật (cấp ngoài bảng EXP, món không có, tiêu đề rỗng…). Bản sửa cấu hình, sự kiện sai luật thì có thêm `details.problems`: mọi lỗi, mỗi lỗi một câu |
-| 401 | chưa đăng nhập, sai tên hay mật khẩu, tài khoản quản trị bị khoá, phiên hết hạn, còn dùng Bearer token |
-| 403 | request ghi bằng cookie thiếu `X-Admin: 1` |
+| 401 | chưa đăng nhập, sai tên hay mật khẩu, tài khoản quản trị bị khoá, access token sai hay hết hạn (`Phiên đăng nhập đã hết hạn`: làm mới), refresh token không dùng được (`Phiên đăng nhập đã hết, đăng nhập lại`), còn dùng Basic |
 | 404 | không có nhân vật, tài khoản, tin Chợ trời, boss, đường dẫn API |
 | 405 | sai method |
 | 409 | người chơi đang online (sửa), không online (đẩy ra), boss đang mở, chưa rời game kịp; `version` cũ khi sửa cấu hình, sự kiện (`Có người vừa sửa … ; tải lại rồi sửa`) |
@@ -141,7 +145,7 @@ Bảng `admin_audit` (migration 0018):
 |---|---|
 | `id` | BIGSERIAL |
 | `at` | ms Unix |
-| `actor` | tên đăng nhập của admin (cả khi gọi bằng Basic); lần đăng nhập sai ghi tên đã gõ (cắt 40 ký tự); `system` cho việc server tự làm (`admin.bootstrap`). Dòng cũ trước 01/12 có `token`, `session:<8 ký tự>` |
+| `actor` | tên đăng nhập của admin (theo access token); lần đăng nhập sai ghi tên đã gõ (cắt 40 ký tự); `system` cho việc server tự làm (`admin.bootstrap`). Dòng cũ trước 01/12 có `token`, `session:<8 ký tự>` |
 | `action` | `admin.login`, `admin.bootstrap`, `admin.password`, `admin.account.create`, `admin.account.lock`, `admin.account.unlock`, `admin.account.password`, `mail.send`, `player.kick`, `player.edit`, `player.items.add`, `player.items.remove`, `gift_batch.create`, `gift_batch.edit`, `account.lock`, `account.unlock`, `server.announce`, `market.remove`, `boss.start`, `map_boss.edit`, `map_boss.respawn`, `events.set`, `events.schedule.add`, `events.schedule.edit`, `events.schedule.delete`, `config.<mục>.set`, `config.<mục>.reset`, `config.<mục>.restore` |
 | `target` | `admin:phong`, `character:123`, `gift_batch:4`, `characters:5`, `all`, `account:abc`, `listing:9`, `spawn:6`, `config:shops`, `event:2` |
 | `request` | thân request (JSONB); không bao giờ có mật khẩu |
@@ -240,6 +244,7 @@ Chỉ đọc (`crates/admin/src/social.rs`).
 | `GET /players/{id}/mails` | `{inbox, sent}`: hòm thư `[{id, title, body, sender, sentAt, expiresAt, read, claimed, xu, xuKhoa, luong, items}]` và Thư đã gửi `[{id, to, title, body, sentAt, claimed, items}]`, mỗi bên tối đa 50, mới trước ([mail.md](mail.md)); món như ở `GET /players/{id}` |
 | `GET /ranking?tab=` | `{tabs: [{id, name, column, empty}], tab, rows: [{rank, id, name, value, at, online}]}`: top 100 như trong game ([ranking.md](ranking.md)); `empty` là tab server chưa có dữ liệu (Sứ quân, 12 châu); 400 khi tab lạ |
 | `GET /gift-codes/usage` | `[{code, used}]`: số nhân vật đã nhận mỗi mã (đếm khoá `gift:` trong `mail_keys`, cả mã đã bỏ và người đã xoá thư) |
+| `GET /gift-codes/stats?days=` | `{totals, days, codes, batches}`, xem [Thống kê mã quà tặng](#thống-kê-mã-quà-tặng) |
 | `GET /gift-codes/{code}/players?limit=&offset=` | trang `{id, name, level, online}` theo mã nhân vật; mã không phân biệt hoa thường, `limit` tối đa 200 |
 | `GET /skills` | `[{id, name, element}]` (ô chọn kỹ năng của quái) |
 
@@ -259,6 +264,26 @@ tab **Lô mã dùng một lần**. Lưu thẳng trong database (không qua nháp
 | `PATCH /gift-batches/{id}` | `{disabled}` | 404 | một lô |
 | `GET /gift-batches/{id}/codes?used=&limit=&offset=` | | `used` `true` chỉ mã đã dùng, `false` chưa dùng; `limit` tối đa 200; 404 | trang `{code, usedBy, usedName, usedAt}` theo thứ tự chữ |
 | `GET /gift-batches/{id}/export?used=` | | 404 | `{codes}`: cả danh sách (nút tải `.txt` mã chưa dùng) |
+
+## Thống kê mã quà tặng
+
+Tab **Thống kê** của màn Mã quà tặng (`crates/admin/src/gift_stats.rs`, `GiftStore::gift_stats`). Một lượt nhập là một
+khoá thư `gift:<MÃ>` (mã dùng chung) hay `gift-batch:…` (mã của lô) trong `mail_keys`; khoá từng mã của lô
+(`gift-batch:<lô>:<MÃ>`) gộp về lô.
+
+| Mục | Cách tính |
+|---|---|
+| Lượt nhập hôm nay, 7 ngày | Theo `mail_keys.at` (migration 0034), ngày giờ Việt Nam; 7 ngày tính cả hôm nay |
+| Tổng lượt mã dùng chung | Số khoá `gift:`, cả mã đã bỏ khỏi cấu hình và người đã xoá thư |
+| Tổng mã lô đã dùng | `used` của các lô (mỗi mã một lần cả server) |
+| Thư quà chưa bấm nhận | Thư có khoá đó còn trong hòm thư mà `claimed` sai |
+| Mã dùng chung đang chạy | Mã trong cấu hình chưa hết hạn và chưa đủ `max_uses` |
+| Quà đã phát | Lượt × quà **hiện tại** của mã hay lô (sửa quà sau khi đã phát thì số này theo quà mới); mã đã bỏ không tính |
+| Theo ngày | `days` 1–90 (mặc định 30), mỗi ngày một dòng `{day, shared, batch}`, cả ngày không có lượt; khoá không có giờ (nhận trước migration 0034 mà thư đã xoá) không vào biểu đồ, vẫn đếm trong tổng |
+| Từng mã | `{code, active, used, maxUses, unclaimed, lastAt, given}`, nhiều lượt trước; mã đã bỏ mà có người nhận có `active: false` |
+| Từng lô | `{id, name, disabled, total, used, unclaimed, lastAt, given}`, mới trước |
+
+`given` là `{xu, xuKhoa, luong, items}` (`items` là tổng số lượng vật phẩm).
 
 ## Lịch sử trận và đồ
 
@@ -295,10 +320,11 @@ Mọi đường dẫn dưới `/api/v1/admin`; bảng dưới chỉ ghi phần `
 
 | | Request | `data` |
 |---|---|---|
-| `POST /auth/login` | `{username, password}` (tên không phân biệt hoa thường) | `{username, expiresAt}` + `Set-Cookie`; 401 `Sai tên đăng nhập hoặc mật khẩu` hay `Tài khoản quản trị đã bị khoá`; 429 |
-| `POST /auth/logout` | | `{ok}`, cookie `Max-Age=0` |
-| `GET /auth/me` | | `{actor, username, expiresAt}` (`expiresAt` null khi dùng Basic) |
-| `POST /auth/password` | `{current, new}` | đổi mật khẩu của mình: 400 khi sai mật khẩu đang dùng, mới trùng cũ hay sai dạng; 429 như đăng nhập. Xong thì huỷ mọi phiên khác của tài khoản (giữ phiên đang dùng) và quên mọi Basic đã nhớ: `{closedSessions}` |
+| `POST /auth/login` | `{username, password}` (tên không phân biệt hoa thường) | `{accessToken, tokenType, expiresIn, expiresAt, username}` + `Set-Cookie: cllt_refresh=…`; 401 `Sai tên đăng nhập hoặc mật khẩu` hay `Tài khoản quản trị đã bị khoá`; 429 |
+| `POST /auth/refresh` | cookie `cllt_refresh` | như đăng nhập (access token mới, cookie mới; trong 30 giây sau khi token đã đổi thì không có cookie); 401 `Phiên đăng nhập đã hết, đăng nhập lại` và cookie `Max-Age=0` |
+| `POST /auth/logout` | cookie `cllt_refresh` | `{ok}`, huỷ lần đăng nhập, cookie `Max-Age=0` |
+| `GET /auth/me` | | `{actor, username, expiresAt}` (hết hạn access token) |
+| `POST /auth/password` | `{current, new}` | đổi mật khẩu của mình: 400 khi sai mật khẩu đang dùng, mới trùng cũ hay sai dạng; 429 như đăng nhập. Xong thì huỷ mọi lần đăng nhập khác của tài khoản (giữ lần đang dùng) và trả access token mới (token cũ hết dùng vì `pwd` khác): `{closedSessions, token: {accessToken, …}}`. Lịch sử chỉ ghi `closedSessions` |
 
 ### Xem
 
@@ -381,10 +407,11 @@ AI này còn đơn giản (không tính trước nước của quái, không gi�
 
 ## Test
 
-- `crates/admin/src/tests.rs` (router qua `tower::ServiceExt::oneshot`, `MemoryStore`): thiếu đăng nhập, Bearer cũ, Basic sai tên hay mật khẩu 401; cookie HttpOnly, SameSite=Strict; ghi bằng cookie thiếu `X-Admin` 403, Basic không cần; đăng xuất rồi dùng lại 401; phiên quá 8 giờ (đồng hồ giả) 401; sai 5 lần với cùng tên thì tên đó 429 (cả Basic), tên khác không; tài khoản quản trị (tạo, trùng 409, sai dạng 400, khoá huỷ phiên và Basic đã nhớ, không tự khoá, mở lại, đặt lại mật khẩu huỷ phiên, không đặt lại cho mình, đổi mật khẩu của mình huỷ phiên khác và Basic cũ, lịch sử đúng tên và không có mật khẩu), tài khoản đầu tiên chỉ tạo khi bảng trống, băm có muối; giao diện `/`, `/players/1` trả `index.html`, `/api/v1/admin/khong-co` 404 JSON; envelope (traceId UUID v4, header `X-Trace-Id`, lỗi 401 và 405 cũng bọc); Swagger UI và `doc.json` (tắt được); file OpenAPI có đủ 52 thao tác, mỗi thao tác có 200, 500, 401 (trừ đăng xuất) và khớp `docs/admin-openapi.json`; cấu hình (tài khoản đầu tiên thiếu một biến, mật khẩu ngắn, tên sai dạng, không in mật khẩu), địa chỉ ngoài loopback; tìm, đọc, gửi thư (cùng khoá không gửi hai lần), sửa, khoá, lịch sử; vật phẩm, Chợ trời, boss, sự kiện, kiểm world.toml, mô phỏng; cấu hình (thử trước không lưu, lỗi có `details.problems`, `version` cũ 409, về mặc định, lịch sử, quay lại bản cũ, bản lưu lỗi thì khởi động bằng mặc định), xem trước đồ rơi, cảnh báo giá cửa hàng; sự kiện (mức gốc lưu được, lịch trong giờ lấy số lớn nhất, giờ sai 400, khởi động lại vẫn còn); lịch sử trận và đồ (trang, lọc nguồn, nguồn sai 400, nhân vật không có 404), thống kê rơi (3.000 trận bốc bằng `roll_with` khớp kỳ vọng trong 4 sai số chuẩn, quái không bao giờ ra gì thì lệch, trận thua và trận cũ không tính, lọc quái, `days` sai 400), biểu đồ theo cấp, Xuất TOML; lọc và sắp xếp người chơi, tin Chợ trời, lịch sử thao tác (khoảng sai 400, không phân biệt hoa thường); boss bản đồ (thử trước, khu ≥ 100, `count` lớn hơn số khu, trường lạ, spawn không có 404, lưu có hiệu lực ngay, `version` cũ 409, `hp: null`, Ra ngay khi đủ con 409 và sau khi hạ một con thì ra luôn, tắt thì biến mất, lịch sử, về mặc định).
+- `crates/admin/src/tests.rs` (router qua `tower::ServiceExt::oneshot`, `MemoryStore`): thiếu đăng nhập, Basic, token rác, ký bằng khoá khác, `alg: none`, sai tên/mã/mốc mật khẩu, hết hạn, sai `iss` đều 401; ký và kiểm JWT (sửa một ký tự là hỏng); đăng nhập trả Bearer và cookie refresh HttpOnly, SameSite=Strict, Path `/auth`, 7 ngày, `Secure` sau HTTPS; ghi bằng Bearer không cần `X-Admin`; làm mới đổi cookie, token cũ trong 30 giây không ra cookie, quá 30 giây thì huỷ cả lần đăng nhập (đồng hồ giả); access token hết sau 15 phút, refresh token sau 7 ngày; đăng xuất huỷ cả lần đăng nhập; mỗi tài khoản 10 lần đăng nhập, bỏ lần cũ nhất; sai 5 lần với cùng tên thì tên đó 429, tên khác không; tài khoản quản trị (tạo, trùng 409, sai dạng 400, khoá làm hết dùng cả access lẫn refresh token, không tự khoá, mở lại, đặt lại mật khẩu huỷ lần đăng nhập và token cũ, không đặt lại cho mình, đổi mật khẩu của mình huỷ lần đăng nhập khác, trả token mới, token cũ hết dùng, lịch sử đúng tên và không có mật khẩu hay token), tài khoản đầu tiên chỉ tạo khi bảng trống, băm có muối; giao diện `/`, `/players/1` trả `index.html`, `/api/v1/admin/khong-co` 404 JSON; envelope (traceId UUID v4, header `X-Trace-Id`, lỗi 401 và 405 cũng bọc); Swagger UI và `doc.json` (tắt được); file OpenAPI có đủ 68 thao tác, mỗi thao tác có 200, 500, 401 (trừ đăng xuất), chỉ đăng nhập, làm mới, đăng xuất không cần access token và khớp `docs/admin-openapi.json`; cấu hình (tài khoản đầu tiên thiếu một biến, mật khẩu ngắn, tên sai dạng, không in mật khẩu; `GAME_ADMIN_JWT_SECRET` ngắn hơn 32 ký tự, không in khoá), địa chỉ ngoài loopback; tìm, đọc, gửi thư (cùng khoá không gửi hai lần), sửa, khoá, lịch sử; vật phẩm, Chợ trời, boss, sự kiện, kiểm world.toml, mô phỏng; cấu hình (thử trước không lưu, lỗi có `details.problems`, `version` cũ 409, về mặc định, lịch sử, quay lại bản cũ, bản lưu lỗi thì khởi động bằng mặc định), xem trước đồ rơi, cảnh báo giá cửa hàng; sự kiện (mức gốc lưu được, lịch trong giờ lấy số lớn nhất, giờ sai 400, khởi động lại vẫn còn); lịch sử trận và đồ (trang, lọc nguồn, nguồn sai 400, nhân vật không có 404), thống kê rơi (3.000 trận bốc bằng `roll_with` khớp kỳ vọng trong 4 sai số chuẩn, quái không bao giờ ra gì thì lệch, trận thua và trận cũ không tính, lọc quái, `days` sai 400), biểu đồ theo cấp, Xuất TOML; lọc và sắp xếp người chơi, tin Chợ trời, lịch sử thao tác (khoảng sai 400, không phân biệt hoa thường); boss bản đồ (thử trước, khu ≥ 100, `count` lớn hơn số khu, trường lạ, spawn không có 404, lưu có hiệu lực ngay, `version` cũ 409, `hp: null`, Ra ngay khi đủ con 409 và sau khi hạ một con thì ra luôn, tắt thì biến mất, lịch sử, về mặc định).
 - `crates/server/src/accounts/tests.rs`: đăng nhập tài khoản khoá, câu báo, hết hạn thì vào được.
 - `crates/core/src/tuning/tests.rs`: áp bản sửa, khác biệt theo mã (boss bản đồ theo `spawn`), cảnh báo giá chỉ cho dòng đã sửa, boss bản đồ sai bị từ chối. `crates/core/src/boss/map/tests.rs`: `respawn_now` cho con đã chết ra ở lần đồng bộ sau. `crates/core/src/ground/tests.rs`: `dropPercent` không đổi số lần bốc, kỳ vọng khớp bảng. `crates/server/src/events/tests.rs`: lấy số lớn nhất, báo bắt đầu và kết thúc, luật lịch.
 - `crates/core/src/sim/tests.rs`: cùng seed cùng kết quả, cấp cao thắng nhiều hơn, nước chọn hợp lệ, dừng sớm.
 - `tests/admin_http.rs` (cổng game và cổng admin thật, HTTP/1.1 viết tay, cả PostgreSQL khi có `TEST_DATABASE_URL`): thư tới người online nhận MailNew ngay; lọc người chơi (cấp, bản đồ, online, sắp xếp), lịch sử thao tác (lệnh, đối tượng, kết quả, thời gian), Chợ trời (mọi tham số) chạy SQL thật; sửa khi online 409, với `kick` thì client nhận Kicked và database có giá trị mới; khoá thì bị đẩy ra, đăng nhập lại bị từ chối với câu khoá, mở khoá thì vào được; khoá lúc đã đăng nhập mà chưa vào game thì EnterGame bị từ chối; tìm, nhiệm vụ kẹt, Chợ trời; lịch sử có đủ các dòng.
+- `tests/admin_jwt_http.rs` (cổng admin thật, HTTP/1.1 viết tay, bộ nhớ và PostgreSQL khi có `TEST_DATABASE_URL`): đăng nhập trả Bearer và cookie refresh, ghi bằng Bearer, Basic 401; làm mới đổi cookie, token cũ trong 30 giây chỉ ra access token; token đã đổi từ lâu bị dùng lại thì xoá cả lần đăng nhập (SQL thật); đăng xuất; tài khoản thứ 11 lần đăng nhập bỏ lần cũ nhất, đếm lần đăng nhập còn sống; khoá tài khoản thì access và refresh token hết dùng; xoá tài khoản thì xoá refresh token.
 - `tests/admin_config_http.rs` (cổng game và cổng admin thật, cả PostgreSQL): admin thêm dòng rơi thì trận sau rơi theo bảng mới, dựng lại server vẫn còn; đổi giá lúc người chơi đang mở cửa hàng thì lần mua đó bị từ chối kèm cửa hàng mới, mua lại theo giá mới; EXP ×2 ở mức gốc thì người chơi mới thắng cùng quái nhận gấp đôi EXP và Xu khóa; thắng một trận rồi nhặt Xu khóa thì có dòng trận (món rơi, `rolled`, % sự kiện) và dòng đồ nguồn `pickup` với số dư đúng, admin sửa tiền thì có dòng `admin`, thống kê rơi có trận đó. Admin tắt Thủ Lĩnh Sơn Tặc qua `PATCH /map-bosses/34` thì người đứng trong khu nhận ngay gói Mobs báo boss không còn (trạng thái 2), dựng lại server vẫn tắt, về mặc định thì boss ra lại. Cuối mỗi test đưa cấu hình về mặc định (database dùng chung).
 - `crates/core/src/history/tests.rs`: không đổi thì không có dòng; tiền và chồng món; mặc đồ không ra dòng; nâng cấp ra một dòng mất, một dòng được. `crates/server/src/history.rs`: hàng đợi đầy thì đếm dòng bỏ; mọi mã gói có nguồn trong danh sách.

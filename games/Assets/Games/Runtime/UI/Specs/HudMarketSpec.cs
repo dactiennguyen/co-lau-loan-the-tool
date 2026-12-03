@@ -90,5 +90,16 @@ namespace Games.UI.Specs
             public static readonly Rect Withdraw = new Rect(300, 30, 86, 30);
             public const float ContentPad = 31.5f;
         }
+
+        // docs/app/hud-windows.md#bảng-chi-tiết-món-chợ-trời-comgasqb
+        public static class Detail
+        {
+            public const float Cell = 48, NameGap = 10, NameLine = 22, NameSize = 18, ElementSize = 23;
+            public const float SepGap = 4, SepH = 1, BoxGap = 4, BoxPad = 6, BoxBottom = 4, BoxAfter = 6;
+            public const float LabelW = 120, Line = 20, LineGap = 2, LineSize = 16, CoinGap = 4;
+            public static readonly Vector2 Coin = new Vector2(24, 23);
+            public static readonly string[] Labels = { "Giá bán", "Thời gian còn", "Người bán" };
+            public const string Expired = "Hết hạn";
+        }
     }
 }

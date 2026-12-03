@@ -5,6 +5,7 @@ import { env } from '@/config/env'
 export interface AdminSession {
   /** Tên đăng nhập của admin (như `actor` trong lịch sử thao tác). */
   username: string
+  /** Hết hạn access token lúc đăng nhập (token tự làm mới sau đó). */
   expiresAt: number | null
 }
 
@@ -14,7 +15,8 @@ interface AuthState {
   clear: () => void
 }
 
-// Chỉ nhớ là đã đăng nhập để vẽ khung; quyền thật nằm ở cookie HttpOnly, hết hạn thì API trả 401 và store bị xoá.
+// Chỉ nhớ là đã đăng nhập để vẽ khung; quyền thật là access token trong bộ nhớ (api/http.ts) và refresh token trong cookie
+// HttpOnly. Refresh token hết hạn hay bị huỷ thì API trả 401 và store bị xoá.
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({

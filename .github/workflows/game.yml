@@ -10,13 +10,15 @@ name: Game
 #     tcp://game.anhhungloanthe.com:7777 và tcp://game-dev.anhhungloanthe.com:17777). Phiên bản 0.1.<số lần chạy>,
 #     versionCode Android = số lần chạy. Mỗi bản build cũng build dữ liệu tải sau (Addressables: các bộ ảnh lớn, nén
 #     LZMA, games/README.md mục "Dữ liệu tải sau"); bản thường đưa nó lên artifact content-<nền tảng>.
+#   - Windows: ngoài file .zip còn bộ cài AnhHungLoanThe-Windows-Setup (NSIS chạy ngay trên runner Linux,
+#     games/installer, games/README.md mục "Bộ cài Windows"): cài cho người dùng hiện tại, không cần quyền admin.
 #   - macOS: runner Linux không ký được, nên job mac ký ad-hoc trên runner macOS (chưa notarize: lần đầu mở phải chuột
 #     phải › Open).
-#   - Release: trên main, tạo release `game-v<phiên bản>` (không đánh dấu Latest) với sáu file, rồi xoá mọi release và tag
+#   - Release: trên main, tạo release `game-v<phiên bản>` (không đánh dấu Latest) với tám file, rồi xoá mọi release và tag
 #     `game-v*` cũ: chỉ giữ bản mới nhất. GITHUB_TOKEN của repo này bị từ chối tạo release (403) nên dùng secret
 #     GAME_RELEASE_TOKEN (fine-grained, Contents read and write trên repo này).
-#   - Repo tải game: cũng trên main, đăng ba bản thường (Android, Windows, macOS; không có -Dev) lên repo công khai
-#     anhhungloanthe/anhhungloanthe-release, tên file cố định (AnhHungLoanThe-Android.apk…), đánh dấu Latest, rồi xoá
+#   - Repo tải game: cũng trên main, đăng các bản thường (Android, bộ cài và zip Windows, macOS; không có -Dev) lên repo
+#     công khai anhhungloanthe/anhhungloanthe-release, tên file cố định (AnhHungLoanThe-Android.apk…), đánh dấu Latest, rồi xoá
 #     mọi release v* cũ ở đó. Link trên web: https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest/
 #     download/<file>. Trước đó đăng dữ liệu tải sau vào release assets-<nền tảng>-<đời> (không xoá, game tự tải khi
 #     mở). Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo đó); thiếu thì bỏ qua hai bước này.
@@ -32,6 +34,7 @@ on:
       - "games/Packages/**"
       - "games/ProjectSettings/**"
       - "games/dotnet/**"
+      - "games/installer/**"
       - "game-server/tests/vectors/**"
       - ".github/workflows/game.yml"
   workflow_dispatch:
@@ -203,6 +206,11 @@ jobs:
               f="dist/$ARTIFACT${{ matrix.suffix }}-Windows-$VERSION.zip"
               # Thư mục *_DoNotShip (ký hiệu debug của Burst / IL2CPP) không đưa cho người chơi.
               (cd "$out" && zip -qr -9 "$GITHUB_WORKSPACE/$f" . -x '*_DoNotShip/*')
+              # Bộ cài .exe (NSIS; icoutils lấy icon của game cho bộ cài).
+              sudo apt-get update -qq
+              sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nsis icoutils > /dev/null
+              games/installer/build-windows.sh "$out" "dist/$ARTIFACT${{ matrix.suffix }}-Windows-Setup-$VERSION.exe" \
+                "$VERSION" "${{ matrix.flavor }}"
               ;;
             macOS)
               # Chưa nén: job mac ký rồi mới nén (ditto giữ quyền chạy và chữ ký).
@@ -211,7 +219,6 @@ jobs:
               ;;
           esac
           ls -la dist
-          echo "file=$f" >> "$GITHUB_OUTPUT"
           # Dữ liệu tải sau (Addressables, games/README.md mục "Dữ liệu tải sau"): CiBuild build ra games/ServerData/<nền
           # tảng>. Chỉ lấy của bản thường: bản -Dev có cùng dữ liệu, đọc chung một chỗ.
           if [ "${{ matrix.flavor }}" = production ]; then
@@ -244,7 +251,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: game-${{ matrix.name }}-${{ matrix.flavor }}
-          path: ${{ steps.pack.outputs.file }}
+          # Windows có hai file (.zip và bộ cài .exe), nền tảng khác một.
+          path: dist/*
           if-no-files-found: error
           retention-days: 7
 
@@ -336,7 +344,8 @@ jobs:
             echo "Bản build game $VERSION từ commit ${GITHUB_SHA::7}."
             echo
             echo "- Android: cài file .apk (bật cài từ nguồn không xác định)."
-            echo "- Windows: giải nén file .zip, chạy $ARTIFACT.exe."
+            echo "- Windows: chạy file -Windows-Setup .exe để cài (Start Menu, Desktop, gỡ trong Settings › Apps), hoặc giải"
+            echo "  nén file .zip rồi chạy $ARTIFACT.exe. Bộ cài chưa ký số: SmartScreen hỏi thì bấm More info › Run anyway."
             echo "- macOS: giải nén file .zip; lần đầu chuột phải vào $ARTIFACT.app › Open (bản chưa notarize)."
             echo
             echo "Bản thường chỉ chạy Online tới server Production (đăng nhập, tạo nhân vật; bản đồ, HUD, trận chưa nối server)."
@@ -406,7 +415,7 @@ jobs:
             echo "$tag: $(ls "$dir" | wc -l) file, $(du -sh "$dir" | cut -f1)"
           done
 
-      # Bản cho người chơi tải ở repo công khai riêng (link trên web): chỉ ba bản thường (không có -Dev), tên file không
+      # Bản cho người chơi tải ở repo công khai riêng (link trên web): chỉ các bản thường (không có -Dev), tên file không
       # kèm phiên bản, đánh dấu Latest, nên link releases/latest/download/<file> không bao giờ đổi. Tạo bản mới xong mới
       # xoá bản cũ (chỉ release v*, không đụng dữ liệu tải sau assets-*).
       - name: "Repo tải game: anhhungloanthe/anhhungloanthe-release"
@@ -421,6 +430,7 @@ jobs:
           fi
           mkdir -p pub
           cp "dist/$ARTIFACT-Android-$VERSION.apk" "pub/$ARTIFACT-Android.apk"
+          cp "dist/$ARTIFACT-Windows-Setup-$VERSION.exe" "pub/$ARTIFACT-Windows-Setup.exe"
           cp "dist/$ARTIFACT-Windows-$VERSION.zip" "pub/$ARTIFACT-Windows.zip"
           cp "dist/$ARTIFACT-macOS-$VERSION.zip" "pub/$ARTIFACT-macOS.zip"
           ls -la pub
@@ -429,7 +439,9 @@ jobs:
             echo "Anh Hùng Loạn Thế $VERSION."
             echo
             echo "- Android: tải $ARTIFACT-Android.apk rồi cài (cho phép cài ứng dụng từ nguồn không xác định)."
-            echo "- Windows: giải nén $ARTIFACT-Windows.zip, chạy $ARTIFACT.exe."
+            echo "- Windows: tải $ARTIFACT-Windows-Setup.exe rồi chạy để cài (không cần quyền admin; có lối tắt ở Start Menu và"
+            echo "  Desktop, gỡ trong Settings › Apps). Windows có thể báo \"Windows protected your PC\": bấm More info › Run anyway."
+            echo "  Không muốn cài: giải nén $ARTIFACT-Windows.zip, chạy $ARTIFACT.exe."
             echo "- macOS: giải nén $ARTIFACT-macOS.zip; lần đầu chuột phải vào $ARTIFACT.app › Open."
             echo
             echo "Lần đầu mở game sẽ hỏi tải thêm dữ liệu (hình ảnh, bản đồ, hiệu ứng); lần sau chỉ tải phần mới."

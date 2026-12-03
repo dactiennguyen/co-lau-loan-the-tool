@@ -39,6 +39,7 @@ namespace Games.Tests
             Assert.AreEqual((60u, 80u, 0u, 100u, 0u), (s.Player.Hp, s.Player.MaxHp, s.Player.Mp, s.Player.MaxMp, s.Player.Rage));
             Assert.AreEqual(50u, s.Mob.Hp);
             Assert.AreEqual((30, 0), (s.TurnSeconds, s.First));
+            Assert.AreEqual(1, s.Kind, "kiểu trận cuối gói: boss thế giới");
             Assert.AreEqual(BattleMessages.Cells, s.Board.Length);
             Assert.IsTrue(s.Board.All(v => v >= Piece.Sword), "bàn mới không có ô trống");
 
@@ -48,7 +49,9 @@ namespace Games.Tests
             Assert.IsTrue(b.Opponent.IsMob);
             Assert.AreEqual(1234, b.Opponent.Sprite, "hình quái theo server");
             Assert.AreEqual(("Lợn Rừng", 1, 30, true), (b.Opponent.Name, b.Opponent.Level, b.TurnSeconds, b.PlayerFirst));
+            Assert.AreEqual(1, b.Kind, "kiểu trận của server vào BattleStart.Kind");
         }
+
 
         [Test]
         public void Battle_turns_replay_to_the_server_board()

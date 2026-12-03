@@ -2,6 +2,7 @@ using System;
 using Games.Core.Auth;
 using Games.Core.Battle;
 using Games.Core.Specs;
+using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -214,8 +215,16 @@ namespace Games.UI.Screens
             if (struck.State != BattleFighterSpec.Hurt) struck.Hit(MoveFlag == BattleFighterSpec.Flags.Miss, MoveFlag == BattleFighterSpec.Flags.Block);
         }
 
+        // docs/app/battle-screen.md#nền
+        public void TintBackground(int rgb)
+        {
+            if (_background.sprite == null) return;
+            _background.color = rgb < 0 ? Color.white : (Color)new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+        }
+
         public void Present(float alpha)
         {
+            TintBackground(DayNight.BackdropTint(GameClock.UtcNowMs, HudPrefs.TimeOfDay, true));
             Board.Present(alpha);
             foreach (SidePanelView p in _panels) p.Present();
             Sparks.Present();

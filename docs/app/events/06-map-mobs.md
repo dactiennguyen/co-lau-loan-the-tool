@@ -669,6 +669,39 @@ Unity (bước 4, 01/12): `Core/World/MapSpawn.cs` (`Client` = ⌈1,5n⌉, `Feet
 `MapView` không còn vòng đặt sẵn (`MapViewSpec.SettleSteps` đã bỏ). Hằng ở `Core/Specs/SpawnSpec.cs`. Constructor cũ
 `new PlatformBody(lưới, x, y)` (dò đất ±20, không có thì rơi ngay) vẫn giữ cho các test cũ, không dùng cho bản đồ nữa.
 
+### Đăng nhập: y = 5
+
+Câu hỏi 03/12: "game gốc có cho nhân vật lên cao rồi rơi xuống lúc đăng nhập để không bị kẹt không?" [Đo code + gói]
+
+- **Client không làm.** Bản 1.2.0 (vc10, điện thoại đang chạy) giống 1.1.2 ở mọi chỗ trên:
+  - `sqis.J` 0xf36300 (= `sqir.J` 1.1.2) có cùng tập lời gọi JNI với `sqir.J` 0xee3c40 (`scripts/jni/jtrace.py` chạy trên cả
+    hai bản, chỉ khác tên rối): dựng nhân vật `sqlr.c()` (`sqlp.d()` cũ), `sqlr.a(sqcd)` 0x1275f2c đặt chỗ theo gói (`sqlp.a(sqcc)`
+    0x121f800 cũ), đọc `sqis.c` (đổi 4 thành 0) và `sqis.d`, `sqlr.d(II)` 0x12a1488, rồi camera `sqt.a(sqnq)`. Không có lời gọi
+    vật lý (`sqcg.a`), không dò sàn, không nâng y.
+  - Hàm vật lý mỗi tick `sqcg.a` 0x923f94 (330 124 byte) trùng từng lệnh với `sqcf.a` 0x8da148 của 1.1.2 khi che địa chỉ, ô GOT
+    và số kho chuỗi (1 dòng khác: trang `adrp`/`add` của một bảng). 49 hàm native của `sqlr` cùng cỡ với `sqlp`.
+  - Kho chuỗi 1.2.0 bắt đầu ở 0x3c5eab0 (1.1.2: 0x3a1b300); muốn chạy `jni/trace.sh` trên 1.2.0 thì sửa `BASE` trong
+    `strref.py`, `pool()` trong `jtrace.py` và chạy lại `strref.py index` với `SO=` bản 1.2.0 (trong bản sao, đừng ghi đè
+    `strref.json` của 1.1.2).
+- **Server gốc làm.** Mọi lần đăng nhập thật (`c2s/4` → `c2s/11` khu `ff`, số `-1`) bắt được từ 21/11 có `s2c/11` **y = 5**, x là
+  chỗ lưu: `bh2-2026-11-21` M24 (447, 5); `v111-2026-11-22` M12 (2784, 5), và M12 (2593, 5) ngay sau phiên trước thoát ở
+  (2593, 192) (`game-1.1.1-b` → `game-1.1.1-c`); `ml1-2026-11-23` M1 (593, 5) hai lần; `lg1-2026-11-25` M7 (100, 5) hai lần. Các
+  lần đăng nhập trước đó giữ y: 01/11 (`ct1` M1 (900, 544) ba lần, `g1` (370, 576), `n1`/`o1` (740, 512), `ch1` M4 (64, 384),
+  `q26` M8 (4704, 224)), 20/11 `vg1` M1 (90, 640). Sau trận, đổi khu: giữ chỗ (`bh2` (923, 320) sau `s2c/20`). Qua cổng, qua bản
+  đồ thế giới: chỗ cố định của cổng ((100, 32), (144, 192)…). Liệt kê bằng một bản quét `s2c/11` (`flag u8; mapId; tên; khu u8;
+  x i32; y i32`) qua `captures/**/*.jsonl`.
+- Vậy nhân vật **đứng ở mép trên** rồi rơi xuống mặt đứng đầu tiên của cột (bảng tick ở trên), dù chỗ lưu ở đâu, kể cả dưới nền.
+  Nhân vật có cánh thì lơ lửng ở mép trên (xem [cánh](#cánh-lúc-vào-bản-đồ)).
+- **Còn mở:** gói đầu tiên của nhân vật vừa tạo sau 21/11 (chưa bắt; cần Frida/bắt gói lúc tạo nhân vật trên điện thoại); game gốc
+  ở đáy bản đồ dưới nền làm gì (remake: `PlatformBody` ở trạng thái rơi, kẹp ở đáy, không nhảy được).
+- Remake: server `session::enter` gửi chân 37 (`movement::ENTER_FEET_Y`, = góc trên-trái y 5 qua `MapSpawn.FromServerFeet`),
+  nhân vật chưa rời chỗ xuất hiện thì giữ chỗ đó ([movement](../../../game-server/docs/rules/movement.md#đáy-bản-đồ-vào-bản-đồ)).
+  Ảnh kẹt 03/12 (M1, nhân vật cấp 2 lún trong đất, chân ở đáy 1104, thấp hơn mặt nền hàng 21 (1008) 96 đơn vị client): client
+  trước 636911c7 đọc chân (90, 672) của gói Map là góc trên-trái nên chân ở 1056 = đỉnh hàng 22 (không có đất), rơi xuống đáy và ở
+  trạng thái rơi mãi, không nhảy được; client gửi y 736, server lưu 735 và gửi lại chỗ đó ở mỗi lần đăng nhập, nên riêng bản client
+  đã sửa vẫn lún. Test: `SpawnFix07Tests.Old_client_read_server_feet_as_the_top_left_and_sank_under_the_floor`,
+  `A_spot_saved_at_the_bottom_still_sinks_with_the_client_fix_alone`, `Login_from_the_top_lands_on_the_first_surface_with_both_clients`.
+
 ### Âm thanh rơi và chạm đất
 
 - `sqlp.s` 0x12452e4: ở trạng thái 6 (`cmp w8, 6` 0x12475fc) bộ đếm `X` tăng **1** mỗi lần (`add w8, w8, 1` 0x1247a70); phát
@@ -729,6 +762,29 @@ Unity (bước 4, 01/12): `Core/World/MapSpawn.cs` (`Client` = ⌈1,5n⌉, `Feet
   `sqcf.a` 0xf293ec trong `sqir.e_`. Hộp bản ghi vẫn là hộp hiện tại của remake (`PortalPlacement.Record`); đơn vị hộp (A2) và cỡ biển
   (`ảnh / 2`) chưa đo trên điện thoại. Nhánh vào cổng vẫn đi
   `IMapEventSource.EnterGate` (bản offline `Games.Dev.MockMapEvents` trả bản đồ offline ở (200, 5)) → `WorldScreen.Enter`.
+  Chế độ Online đi đường dưới đây ([Chờ qua cổng](#chờ-qua-cổng)).
+
+### Chờ qua cổng
+
+REA tĩnh 03/12 (giả lập + trace, bằng chứng `captures/evidence-gate-wait/`: `emu/gate_q2.*`, `emu/gate_z.*`, `emu/jk_act.*`, `jni/`).
+
+| Lúc | Game gốc | Địa chỉ |
+|---|---|---|
+| Bấm vào cổng | chỉ khi `sqir.q` = 0 (giả lập: `q` = 1 thì không gửi, `aa` không chặn). Theo thứ tự: `sqir.b = null`; `sqir.a(false)` → `sqlp.d(false)` = `sqfk.d(Z)` ghi `F` = 0; gửi gói cổng; trả lệnh nút HUD (`sqag.a(sqd)`, `sqag.a(null, null)`); `sqir.M()`: `aa` = 1 và mở hộp chờ `sqjk(sqjp)` với `sqjp.a(10)` (10 s) và Runnable `sqiz`; cuối cùng `q` = 1 | `sqir.a(I)Z` 0xf70714 (`q` 0xf72fe4, gửi 0xf76d98, `q` = 1 0xf789e4); `sqir.M` 0xf7ce2c (`aa` 0xf7d050, 10 ở 0xf7d5b4) |
+| Cờ `F` của nhân vật | **không làm hình đứng yên.** `sqlp` kế thừa `sqfk`, không kế thừa `sqfa`, và không ghi đè `d(Z)`. Trong trace mọi hàm native của `sqir`, `sqlp`, `sqlf`, `sqcf`, `sqci`, chỉ `sqlp.d()` đọc `F` của chính nó (qua `sqfk.y()`, đặt `s` = 50), và `sqlp.d()` chỉ được gọi trong `sqir.J` lúc dựng cảnh. `sqfa.a_` 0xc31af4 và `sqci.a_` 0x951314 đọc `F` của chính hình (`sqfa`/`sqci`), không phải của `sqlp`. Ghi chép trước (checklist 07 #16) nói hình đứng yên là **sai** | `sqfk.d` 0xc5fe24, `sqfk.y` 0xc5fafc, `sqlp.d` 0x124a6ec; `jni/F_readers.txt` |
+| Trong lúc chờ | cảnh cũ vẫn chạy và vẽ; vật lý `sqir.e_` không đọc `aa`, đường phím không đọc `aa`. `aa` chỉ được đọc ở `sqir.e()` (trả `aa`), `sqir.g()` (lệnh "Vào" `d(0, 101)` chỉ khi `aa` = 0), `sqir.A()`. Hộp là Dialog modal (chặn chạm vào HUD bên dưới) | `sqir.e` 0xf08354, `sqir.g` 0xf089a8, `sqir.A` 0xf7dc7c |
+| Rời hộp cổng | `sqir.e_` bỏ `N` rồi ghi `q` = 0 | 0xf46998, `wzr` 0xf46a38, ghi 0xf46be0 |
+| Có bản đồ (`s2c/11`) | `sqlf.a(sqjh, [[B)` đổi cảnh (`sqiq.d(1)`, cảnh mới một lần, không mờ) rồi `C.w()` → đăng `com.f.sqm` → `sqm.run` → `com.f.sqa.x()` → `sqjk.a()` (ẩn hộp chờ). Cảnh mới là `sqir` mới (`aa` = `q` = 0) | `sqlf.a` 0x114e308 (`w` 0x114efb0); `sqm.run` 0x2495e1c; `sqa.x` 0x24c5e98 (0x24c6084) |
+| Bị từ chối (`s2c/1256`) | server gốc từ chối cổng bằng `s2c/1256` (bảng trên). `com.f.sqv.run`: `sqlf.q()` → `C().A()`: `aa` thì `z()`; rồi `com.f.sqa.a(sqa, chữ)` → `i(String)`: `sqjk.a()` (ẩn hộp) và toast | `sqv.run` 0x249d144 (`q` 0x249d60c); `sqlf.q` 0x11327bc (`A` 0x1132b74); `sqa.i` 0x251c760 (captures/evidence-npcmenu-0212) |
+| Hết 10 s | `sqjk.act` cộng delta vào `h` (giây) và gọi `g()` khi `h ≥ i` (giả lập: dt 0,25 → khung 40, h = 10,0; dt 0,04 → khung 251): ẩn hộp rồi chạy `sqiz.run` → `sqir.z()` | `sqjk.act` 0x2db0874, `sqjk.g` 0x2db2d34, `sqiz.run` 0xec9c10 |
+| `sqir.z()` | `aa` = 0; `com.mh.b.sqa.i()` (bộ Tự động: `i && s` thì `j()`); `q` = (`N` ≠ null), còn đứng ở cổng thì phải bước ra rồi vào lại; `sqcf.b()` (xoá cờ phím); `sqlp.f(0)` (đứng); `sqir.a(true)` (`F` = 1); `N` còn và `!s` thì trả lệnh nút HUD của cổng (`sqag.a(y)`, `sqag.a(this, y)`) | `sqir.z` 0xf7abd0 (`aa` 0xf7adf8, `q` 0xf7b34c, `b()` 0xf7b82c, `f(0)` 0xf7bb2c, `a(Z)` 0xf7bcac) |
+
+Remake (Online): `WorldScreen.EnterServerGate` → `GateWait.Enter`: `RemoteWorld.FlushMove` rồi `UsePortal` (gói riêng của remake), hộp
+`UiTimedWait` (`sqjk(sqjp)`, `TimedWaitSpec.Seconds` = 10), `Sent` = `q`, `Waiting` = `aa`. `WorldScreen.TrackGate` (mỗi tick sau vật
+lý): `GateNear` = null thì `Left()` (`q` = 0). `ShowServerMap` → `Arrived()` (tắt hộp, không `z()`); Notice → `Noticed()` (`aa` thì
+`z()`, rồi tắt hộp); hết giờ → `z()`. `z()` của remake: `PlatformBody.DropKeyFlags` (`sqcf.b`) và `PlatformBody.Stand` (`sqlp.f(0)`).
+Không làm hình đứng yên (dòng `F`). Chưa có: lệnh nút HUD "Vào" (`sqag`, checklist 07 #17b) và `com.mh.b.sqa.i()` (remake chưa có bộ
+Tự động đi đường của game). Offline giữ `IMapEventSource.EnterGate`.
 
 ## Đổi khu vực trong cùng map
 

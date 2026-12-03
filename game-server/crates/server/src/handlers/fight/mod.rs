@@ -13,7 +13,7 @@ use game_core::match3::Move;
 use game_core::rng::Rng;
 
 use crate::packets::battle::{
-    cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body,
+    cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body, Kind,
 };
 use crate::prelude::*;
 
@@ -245,7 +245,11 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         battle.mob.max_hp = j.max_hp;
         battle.mob.heart = 0.0;
     }
-    let body = start_body(spawn_id, mob, &battle, rules.turn_secs);
+    let kind = match boss {
+        Some(_) => Kind::WorldBoss,
+        None => Kind::Normal,
+    };
+    let body = start_body(spawn_id, mob, &battle, rules.turn_secs, kind);
     eprintln!("[{peer}] {} đánh {} (spawn {spawn_id})", c.name, mob.name);
     // Gán trận trước khi gửi: gửi lỗi thì kết nối đóng, `abandon` thả quái.
     conn.fight = Some(Fight {
@@ -486,7 +490,7 @@ pub(crate) async fn flee<W: AsyncWrite + Unpin>(
     let Some(f) = conn.fight.as_mut() else {
         return notice(w, "Không ở trong trận").await;
     };
-    f.battle.flee();
+    f.battle.surrender();
     finish(w, shared, conn, peer).await
 }
 

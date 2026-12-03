@@ -62,12 +62,15 @@ pub fn apply_result_with(
     let mut r = Rewards::default();
     // Boss thế giới: quà chia theo sát thương khi boss chết (`boss`), không thưởng theo trận.
     let world = cat.world_boss(b.spawn_id).is_some();
-    if result == BattleResult::Lost && !mob.boss && !world {
+    let surrendered = result == BattleResult::Fled && b.surrendered;
+    if (result == BattleResult::Lost || surrendered) && !mob.boss && !world {
         let lose = (rules.lose_exp_mul * (c.level as f64).powf(rules.lose_exp_pow)).round() as u64;
         r.lost_exp = lose.min(c.exp);
         c.exp -= r.lost_exp;
-        out.notices
-            .push(format!("Thua trận, mất {} kinh nghiệm", r.lost_exp));
+        if !surrendered {
+            out.notices
+                .push(format!("Thua trận, mất {} kinh nghiệm", r.lost_exp));
+        }
     }
     if result != BattleResult::Won {
         quests::battle_over(cat, p, mob.id, b.dealt, false, out);

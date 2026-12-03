@@ -53,6 +53,8 @@ services:
       GAME_ADMIN_USER: ${GAME_ADMIN_USER:-}
       GAME_ADMIN_PASSWORD: ${GAME_ADMIN_PASSWORD:-}
       GAME_ADMIN_SWAGGER: ${GAME_ADMIN_SWAGGER:-1}
+      # Khoá ký access token (JWT) của trang quản trị, ≥ 32 ký tự. Trống thì mỗi lần khởi động dùng khoá ngẫu nhiên.
+      GAME_ADMIN_JWT_SECRET: ${GAME_ADMIN_JWT_SECRET:-}
       GAME_LOG_DAYS: ${GAME_LOG_DAYS:-60}
       # Kết nối từ máy vào container mang IP cổng Docker, không phải 127.0.0.1, nên không được miễn như khi `cargo run`:
       # dev mặc định 0 = không giới hạn theo IP (giống chạy trên máy). Tần suất gói vẫn giới hạn như thường.

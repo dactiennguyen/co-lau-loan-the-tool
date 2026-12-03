@@ -10,19 +10,25 @@ namespace Games.UI.Specs
         public static readonly Rect Box = new Rect(BoxX, BoxY, 864, 481);
         public static readonly Vector4 Grow = new Vector4(1, 2, 1.5f, 1);
         public static readonly Rect Page = new Rect(0, 0, 864, 481);
-        public static readonly Rect LeftPanel = new Rect(20, 42, 246, 380);
+        public const float K = HudStageSpec.Width / 1079f;
+        public const float PanelBatchX = 122, PanelBatchY = 71, PanelW = 250, PanelH = 385;
+        public static readonly Rect LeftPanel = new Rect(PanelBatchX * K - BoxX, HudStageSpec.Height - (PanelBatchY + PanelH) * K - BoxY, PanelW * K, PanelH * K);
 
-        public static readonly Rect ElementRect = new Rect(31, 48.5f, 21, 21);
+        public const float ElementBatchX = 132, ElementBatchBottom = 426, ElementSize = 23;
+        public static readonly Rect ElementRect = new Rect(ElementBatchX * K - BoxX, HudStageSpec.Height - (ElementBatchBottom + ElementSize) * K - BoxY,
+            ElementSize * K, ElementSize * K);
 
-        public const float NameSize = 16, IdSize = 15;
-        public static readonly Rect Name = new Rect(50.5f, 50, 160, 20);
-        public static readonly Rect Id = new Rect(81, 72, 120, 18);
-        public static readonly Rect CopyRect = new Rect(182.7f, 73.6f, 16, 16);
+        public const float NameBatchX = 155, NameBatchTop = 446, NameBatchW = 207, TextBox = 17;
+        public const float NameSize = 14 * K, IdSize = 14 * K;
+        public const string Ellipsis = "...";
+        public static readonly Rect Name = new Rect(NameBatchX * K - BoxX, HudStageSpec.Height - NameBatchTop * K - BoxY, NameBatchW * K, TextBox * K);
+        public static readonly Rect Id = new Rect(82.1f, 73.4f, 94 * K, 16 * K);
+        public static readonly Rect CopyRect = new Rect(180.1f, 71.4f, 20 * K, 20 * K);
 
         // docs/app/hud-windows.md#ô-vật-phẩm-bản-thân-túi-đồ
         public static class Grid
         {
-            public const float Shrink = HudStageSpec.Width / 1079f;
+            public const float Shrink = K;
             public const float Cell = 48, Step = 50;
         }
 
@@ -41,42 +47,41 @@ namespace Games.UI.Specs
         public static readonly Rect CharacterFoot = new Rect(146, 253, 0, 0);
         public const float CharacterScale = 0.5f;
 
-        // docs/app/code-sources.md#runtimeuiscreensworldhudhudselfwindowcs
+        // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
         public static class Bar
         {
             public const string HpIcon = "unclassified/i-heart", ExpIcon = "unclassified/i-star", StaminaIcon = "unclassified/i-bean";
             public const string HpFill = "ui/x1/hud_bar_hp", StaminaFill = "ui/x1/hud_bar_gold";
-            public static readonly Vector2 HpIconSize = new Vector2(24, 22), ExpIconSize = new Vector2(23, 22), StaminaIconSize = new Vector2(24, 23);
-            public const float HpY = 322, ExpY = 345.5f, StaminaY = 369;
-            public const float IconCenterX = 40.5f, IconCenterDy = 10;
-            public const float X = 55, W = 200, H = 20, TroughRaise = 0.5f, TroughH = 21;
-            public const float TextSize = 14;
+            public static readonly Vector2 HpIconSize = new Vector2(24, 22) * K, ExpIconSize = new Vector2(23, 22) * K, StaminaIconSize = new Vector2(23, 22) * K;
+            public const float IconBatchX = 132, BatchX = 158, TroughBatchY = 152, BatchStep = 24, TroughBatchH = 22, FillBatchH = 20, BatchW = 202;
+            public const float IconX = IconBatchX * K - BoxX, X = BatchX * K - BoxX, W = BatchW * K, TroughH = TroughBatchH * K, H = FillBatchH * K;
+            public const float HpTroughY = HudStageSpec.Height - (TroughBatchY + TroughBatchH) * K - BoxY, Step = BatchStep * K;
+            public const float FillDy = (TroughBatchH - FillBatchH - 1) * K, TextH = TextBox * K, TextSize = 14 * K;
         }
 
-        // docs/app/code-sources.md#runtimeuiscreensworldhudhudselfwindowcs
+        // docs/app/hud-windows.md#ô-vật-phẩm-bản-thân-túi-đồ
         public static class HideHat
         {
-            public static readonly Rect Box = new Rect(29, 394, 20, 20);
-            public static readonly Rect Label = new Rect(56, 393, 100, 22);
-            public const float LabelSize = 15;
+            public static readonly Rect Box = new Rect(26.7f, 391.1f, 26 * K, 26 * K);
+            public static readonly Rect Label = new Rect(56.4f, 396.0f, 47 * K, 16 * K);
+            public const float LabelSize = 14 * K;
         }
 
-        // docs/app/code-sources.md#runtimeuiscreensworldhudhudselfwindowcs
+        // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
         public static class Money
         {
-            public const string GoldSuffix = "m-gold", XuLockSuffix = "m-xu-lock";
-            public const float XuX = 20, XuW = 159, XuLockX = 188, XuLockW = 161, GoldX = 356.6f, GoldW = 155.4f;
-            public const float Y = 432, H = 31;
-            public static readonly Vector2 GoldIcon = new Vector2(29, 18), XuLockIcon = new Vector2(24, 20), XuIcon = new Vector2(21, 20);
-            public const float IconScale = 1.25f, IconCenterDx = 18, IconCenterY = 447.5f;
-            public const float ValueDx = 34, ValuePad = 60, ValueSize = 16;
+            public const float BoxBatchX = 122, BoxBatchY = 30, BoxBatchW = 160, BoxBatchH = 32, BatchStep = 170;
+            public const float X = BoxBatchX * K - BoxX, Y = HudStageSpec.Height - (BoxBatchY + BoxBatchH) * K - BoxY;
+            public const float W = BoxBatchW * K, H = BoxBatchH * K, Step = BatchStep * K;
+            public static readonly Vector2 XuIcon = new Vector2(24, 23), XuLockIcon = new Vector2(26, 25), GoldIcon = new Vector2(33, 19);
+            public const float IconDx = 6, ValueGap = 3, ValueDy = 6, ValueBox = 20, ValueSize = 16 * K;
             public const string Plus = "ui/btn_coin_plus";
-            public const float PlusInset = 31, PlusY = 435.5f, PlusSize = 24;
+            public const float PlusSize = 24, PlusRight = 18, PlusRaise = 2, HitSize = 40, HitRight = 26, HitRaise = 10;
         }
 
-        public const float TabX = 386.6f, TabStep = 116.4f, TabY = 43, TabW = 112, TabH = 31;
+        public const float TabX = 385.0f, TabStep = 118 * K, TabY = 41.6f, TabW = 116 * K, TabH = 32 * K;
 
-        public static readonly Rect PagePanel = new Rect(277, 74, 568, 348);
+        public static readonly Rect PagePanel = new Rect(276.1f, 73.3f, 575 * K, 353 * K);
 
         // docs/app/hud-windows.md#lưới-túi-sqck
         public static class Bag

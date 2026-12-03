@@ -146,7 +146,7 @@ Không có dòng thời hạn: các chuỗi "Đã hết hạn", "Còn dưới 1 
 
 "Xu khóa" (41) và các món tiền là loại 22 trong bảng nhưng server cộng thẳng vào ví khi nhận, không nằm trong túi [open.md].
 
-Bản thân, tab Trang bị, phần liên quan túi: nút "Sắp xếp" (mục 2); dòng tiền và dòng "ID: " (`com.g.t.sqav`, icon `ui/ic_copy.png` 20, bấm để chép) [jadx]. Bố cục dòng tiền: Còn mở.
+Bản thân, tab Trang bị, phần liên quan túi: nút "Sắp xếp" (mục 2); dòng tiền và dòng "ID: " (`com.g.t.sqav`, icon `ui/ic_copy.png` 20, bấm để chép) [jadx]. Bố cục dòng tiền (`com.g.t.sqdn.a`, giả lập 03/12): [hud-windows.md](hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập). Chạm ô túi hay ô trang bị vẽ dấu chọn 4 góc (`sqbv`, [Dấu chọn ô](hud-windows.md#dấu-chọn-ô-comgtsqbv-đọc-tĩnh-một-phần)); bảng chi tiết món Chợ trời là `com.g.a.sqb`, không phải bảng túi ([mục riêng](hud-windows.md#bảng-chi-tiết-món-chợ-trời-comgasqb)).
 
 ## So sánh với đồ đang mặc: không có
 
@@ -244,7 +244,7 @@ Còn thiếu ở remake: hộp chờ "Vui lòng chờ..." và "Đang sửa chữ
 
 - **Nơi gọi `c2s/44`** (`sqnh.h(II)`, dùng vật phẩm trong trận): hộp Túi đồ trận `com.g.e.sqm.d7` gọi `listener.d(ô, 1008)` = `sqnc.d39` (0x151267c), nhánh món gọi `sqnh.h(II)` ở 0x151b100. Danh sách món lấy từ `sqcc.K` của `s2c/22`, không từ túi. Chi tiết: [battle-ui](battle-ui.md#túi-đồ-trong-trận-comgesqm).
 - ~~`com.f.sqa.q().z()`~~ **Đã đọc 03/12**: `z()` (0x24c71e0) = `com.g.e.sqjk.a(sqla.b().d())` (lớp từ `cs[60]` 0x24c7670, gọi 0x24c76dc); `sqjk.a(Stage)` (0x2db47a4) đưa `new sqjl(stage)` cho `com.d.sqar.b(Runnable)` (chạy ngay nếu đang ở luồng vẽ, không thì xếp hàng); `sqjl.run` (0x2da86b4) lấy hộp chờ chung `sqjk` (`d()`/`e()`), đặt chữ "Vui lòng chờ..." (`cs[2]`, 0x2da8b50) rồi `show(stage)`. Vậy sau Trang bị, Cởi ra, Vứt bỏ, Ẩn Nón game hiện hộp chờ modal "Vui lòng chờ..." tới khi gói trả lời đóng nó. Remake: nguồn dữ liệu trả kết quả đồng bộ nên hộp chờ sẽ đóng ngay, chưa dựng. Số F của "Đang sửa chữa..." = 15 (06 #65).
-- **Đơn vị của `sqjp.a(10)`** (hộp chờ): giây hay khung, chưa đọc `sqjk.act`.
+- ~~**Đơn vị của `sqjp.a(10)`** (hộp chờ): giây hay khung, chưa đọc `sqjk.act`.~~ **Đã đọc 03/12**: giây. `sqjk.act` 0x2db0874 cộng delta vào `h` và gọi `g()` khi `h ≥ 10` (giả lập `captures/evidence-gate-wait/emu/jk_act.out`; [Chờ qua cổng](events/06-map-mobs.md#chờ-qua-cổng)).
 - **Tab 1 (Chỉ số) của nút `sqff`**: nhánh `cmp w21, 1` dẫn tới `setVisible`, chưa đọc tham số boolean.
 - **`sqca.g(int)`** (0x2a204f8, giao diện `com.g.h.sqc`): chứa lại cùng các mã nút và chuỗi vứt bỏ; chưa biết ai gọi (có lẽ menu kiểu cũ `com.g.h.sqg`).
 - **`com.mh.sqhe`** (màn Nhân Vật kiểu J2ME, có "Mua Ô Trống", "Bạn có chắc muốn mua thêm ô trống rương đồ không? Phí mua 1 ô trống là "…): đọc thêm 03/12: hàm dựng `sqhe(sqpt, sqb)` chỉ được gọi ở `com.mh.sqlf.w()` (0x115edec, nơi duy nhất nạp chữ ký `(Lcom/mh/sqpt;Lcom/mh/sqb;)V`); `w()` được gọi từ một nhánh của bộ chia lệnh `sqlf.a37` (0x115d9ac); `com.f.sqa.e(II)` (0x24dea20) chỉ cập nhật màn này (`h(II)`) khi màn mã 241202 đang mở. Chưa biết lệnh nào dẫn tới nhánh đó, nên vẫn chưa biết người chơi còn mở được không. Cửa sổ Bản thân scene2d không có nút mua ô.
@@ -252,7 +252,8 @@ Còn thiếu ở remake: hộp chờ "Vui lòng chờ..." và "Đang sửa chữ
   `sqff` ("Sắp xếp"), `com.g.h.sqp`, `sqck` (lưới túi), `com.g.h.sqg`, `sqik`, `com.g.f.sqa` ×2 (nút 40 × 40), `sqfj` (thanh tab),
   `sqax`, `sqav` (dòng "ID: ", gắn vào `sqp` qua `sqp.a(Actor)`), `sqiu`; `sqca.draw` 0x2a0da18, `sqck.draw` 0x3783b3c không vẽ chữ
   nào; `com.g.h.sqp.draw` 0x30943d8 vẽ ba thanh `hud_bar_trough` (chuỗi `n`, `o`, `p`), không phải tiền. Tên ảnh `m-gold`, `m-xu` chỉ
-  có trong `com.mh.q.sqh` (đăng ký 0x1df2200). Bước tiếp: tìm nơi đọc các trường tĩnh đó của `com.mh.q.sqh`.
+  có trong `com.mh.q.sqh` (đăng ký 0x1df2200). Bước tiếp: tìm nơi đọc các trường tĩnh đó của `com.mh.q.sqh`. Đã loại 03/12: clinit
+  `com.mh.n.sqf` (0x1c7748c) đọc `sqh.E/F/D` (m-xu, m-xu-lock, m-gold) cho mã icon `art:` của Cẩm nang ([hud-windows](hud-windows.md#mã-icon-cẩm-nang-comgisqb--commhnsqf)), không phải tab Trang bị.
 - ~~Biểu tượng hệ ở bảng~~ **Đã đọc**: `sqf.a6` (0x1e8cef4) = `w ≥ 1 ? w : mẫu.h` (giả lập, [06 V27](checklist/06-gear-visuals.md#xác-minh-hai-bên-claude--codex-rea)); ô hình = hệ >> 1 (`asr w5, w23, 1` 0xaf31d4).
 - **`e()Z` trong `com.mh.sqfr.b`**: không thấy ghi vào trường nào của `sqr`.
 - Kết quả server của Sử dụng cho từng loại 10, 21, 22, 24 chưa đo.

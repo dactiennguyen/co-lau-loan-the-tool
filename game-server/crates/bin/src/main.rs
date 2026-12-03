@@ -105,9 +105,15 @@ async fn run(settings: Settings) {
         } else {
             "bộ nhớ"
         };
-        let admin = game_admin::Admin::new(shared.clone(), store_kind)
+        let mut admin = game_admin::Admin::new(shared.clone(), store_kind)
             .with_data_path(&data_path)
             .with_swagger(cfg.swagger);
+        match &cfg.jwt_secret {
+            Some(k) => admin = admin.with_jwt_secret(k.0.as_bytes()),
+            None => eprintln!(
+                "Quản trị: chưa đặt GAME_ADMIN_JWT_SECRET, dùng khoá ngẫu nhiên (khởi động lại thì trang quản trị tự làm mới token)."
+            ),
+        }
         // Bảng tài khoản quản trị trống thì tạo tài khoản đầu tiên từ GAME_ADMIN_USER / GAME_ADMIN_PASSWORD.
         let first = cfg.first.as_ref().map(|(u, p)| (u.as_str(), p.0.as_str()));
         match admin.bootstrap(first).await {

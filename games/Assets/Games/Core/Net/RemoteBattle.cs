@@ -331,6 +331,7 @@ namespace Games.Core.Net
                 Board = (short[])s.Board.Clone(),
                 TurnSeconds = s.TurnSeconds,
                 PlayerFirst = s.First == 0,
+                Kind = s.Kind,
             };
             b.Player.Id = PlayerId;
             Fill(b.Player, s.Player);

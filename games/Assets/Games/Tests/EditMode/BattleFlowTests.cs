@@ -547,5 +547,55 @@ namespace Games.Tests
             Assert.AreEqual(OfflineBattleSpec.Items.NoDamage, r.Units[0].Damage);
             Assert.IsNull(battle.PlayerItem(mana.Slot));
         }
+
+        [Test]
+        public void The_player_turn_times_out_into_idle_until_the_server_hands_over_the_turn()
+        {
+            var stage = new Stage();
+            (_, BattleStart start) = Open(11);
+            BattleFlow flow = Ready(stage, start);
+            Run(flow, flow.TurnRemainingMs / BattleFlowSpec.TickMs - 1);
+            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Run(flow, 2);
+            Assert.AreEqual(BattleFlow.Idle, flow.State);
+            Assert.IsFalse(flow.AcceptsInput);
+            Run(flow, 20);
+            Assert.AreEqual(BattleFlow.Idle, flow.State);
+            flow.OnTurn(false);
+            flow.Tick();
+            Assert.AreEqual(BattleFlow.Turn, flow.State);
+            Assert.AreEqual(1, flow.Side);
+        }
+
+        [Test]
+        public void Only_battle_kind_0_times_out_the_player_turn()
+        {
+            var stage = new Stage();
+            (_, BattleStart start) = Open(11);
+            start.Kind = 9;
+            BattleFlow flow = Ready(stage, start);
+            Run(flow, flow.TurnRemainingMs / BattleFlowSpec.TickMs + 20);
+            Assert.AreEqual(BattleFlow.Input, flow.State);
+        }
+
+        [Test]
+        public void A_world_boss_battle_from_the_server_keeps_input_open_after_the_turn_runs_out()
+        {
+            BattleStart boss = RemoteBattle.ToStart(BattleMessages.Start(NetVectorTests.Bytes("s2c BattleStart")));
+            Assert.AreEqual(1, boss.Kind);
+            Assert.IsTrue(boss.PlayerFirst);
+            var stage = new Stage();
+            BattleFlow flow = Ready(stage, boss);
+            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Run(flow, flow.TurnRemainingMs / BattleFlowSpec.TickMs + 20);
+            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Assert.IsTrue(flow.AcceptsInput);
+
+            BattleStart mob = RemoteBattle.ToStart(BattleMessages.Start(NetVectorTests.Bytes("s2c BattleStart")));
+            mob.Kind = 0;
+            flow = Ready(new Stage(), mob);
+            Run(flow, flow.TurnRemainingMs / BattleFlowSpec.TickMs + 20);
+            Assert.AreEqual(BattleFlow.Idle, flow.State);
+        }
     }
 }

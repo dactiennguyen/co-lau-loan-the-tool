@@ -489,6 +489,7 @@ dependencies = [
  "game-server",
  "game-storage",
  "getrandom 0.3.4",
+ "hmac 0.13.0",
  "pbkdf2",
  "serde",
  "serde_json",
@@ -570,6 +571,7 @@ dependencies = [
  "game-server",
  "game-storage",
  "serde_json",
+ "sha2 0.11.2",
  "sqlx",
  "tokio",
 ]

@@ -160,3 +160,36 @@ fn bad_codes_in_world_data_are_reported() {
         assert!(err.contains(want), "thiếu \"{want}\" trong: {err}");
     }
 }
+
+#[test]
+fn items_can_be_free_and_old_two_number_items_stay_locked() {
+    let text = format!(
+        "{}\n[[gift_code]]\ncode = \"MOKHOA\"\ntitle = \"Quà\"\nitems = [[1, 2], [4, 3, false], [4, 1, true]]\n",
+        crate::data::SAMPLE
+    );
+    let cat = Catalog::parse(&text).unwrap();
+    let g = find(&cat, "MOKHOA").unwrap();
+    assert_eq!(
+        g.items,
+        vec![
+            GiftItem::locked(1, 2),
+            GiftItem::free(4, 3),
+            GiftItem::locked(4, 1)
+        ]
+    );
+    let m = redeem(&cat, g, 7, 1, day(29)).unwrap();
+    let got: Vec<_> = m
+        .items
+        .iter()
+        .map(|i| (i.item_id, i.qty, i.locked))
+        .collect();
+    assert_eq!(got, vec![(1, 2, true), (4, 3, false), (4, 1, true)]);
+    // Ghi lại: món khoá vẫn là hai số, món không khoá thêm `false` (bản sửa cũ trong database giữ nguyên dạng).
+    assert_eq!(
+        serde_json::to_string(&g.items).unwrap(),
+        "[[1,2],[4,3,false],[4,1]]"
+    );
+    let back: Vec<GiftItem> = serde_json::from_str("[[1,2],[4,3,false]]").unwrap();
+    assert_eq!(back, vec![GiftItem::locked(1, 2), GiftItem::free(4, 3)]);
+    assert!(serde_json::from_str::<Vec<GiftItem>>("[[1]]").is_err());
+}

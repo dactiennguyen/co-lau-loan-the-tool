@@ -21,28 +21,31 @@ namespace Games.UI.Screens
             AspectRatioFitter cover = bg.gameObject.AddComponent<AspectRatioFitter>();
             cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             cover.aspectRatio = HudFrameSpec.FullScreen.Aspect;
+            (int sw, int sh) = Bu.StageSize();
+            float inset = Bu.SafeInset();
             RectTransform fitter = Hu.Fill(screen, "Fit");
-            fitter.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
-            RectTransform root = Hu.Node(fitter, "Page", 0, 0, HudStageSpec.Width, HudStageSpec.Height, Edge.C);
-            const float w = HudStageSpec.Width;
+            fitter.gameObject.AddComponent<HudFitWidth>().width = sw;
+            RectTransform root = Hu.Node(fitter, "Page", 0, 0, sw, sh);
+            float w = sw;
             Image plate = Hu.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - HudGuideSpec.PlateW) / 2, HudGuideSpec.PlateTop,
                 HudGuideSpec.PlateW, HudGuideSpec.PlateH);
             Hu.Txt(plate.transform, "Title", "Cẩm nang", HudGuideSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, HudGuideSpec.PlateW,
                 HudGuideSpec.PlateH, Edge.TL, HudFontSpec.Outline, Color.black);
-            Image close = Hu.Img(root, "Close", HudFrameSpec.Dialog.Close, HudGuideSpec.CloseRect);
+            Image close = Hu.Img(root, "Close", HudFrameSpec.Dialog.Close, HudGuideSpec.CloseRect(w));
             Hu.Click(close, Close);
 
             if (data.Empty)
             {
-                Panel(root, "Detail", HudGuideSpec.Empty);
+                Rect empty = HudGuideSpec.Empty(w, sh, inset);
+                Panel(root, "Detail", empty);
                 Label(root, "Empty", "Không có nội dung Cẩm nang.", HudGuideSpec.EmptySize, UiColor.Of(Palette.Gray), false, TextAnchor.MiddleCenter,
-                    HudGuideSpec.Empty);
+                    empty);
                 return;
             }
 
-            float listW = Mathf.Min(HudGuideSpec.ListMaxW, (int)(HudGuideSpec.ContentW * HudGuideSpec.ListRatio)),
-                bodyW = HudGuideSpec.ContentW - listW - HudGuideSpec.Gap;
-            const float top = HudGuideSpec.Top, h = HudGuideSpec.BodyH, pad = HudGuideSpec.Pad;
+            float contentW = HudGuideSpec.ContentW(w, inset), listW = HudGuideSpec.ListW(contentW),
+                bodyW = contentW - listW - HudGuideSpec.Gap, h = HudGuideSpec.BodyH(sh), pad = inset + HudGuideSpec.Pad;
+            const float top = HudGuideSpec.Top;
             Panel(root, "TopicsBg", pad, top, listW, h);
             Panel(root, "BodyBg", pad + listW + HudGuideSpec.Gap, top, bodyW, h);
             RectTransform topics = Scroll(root, "Topics", pad, top, listW, h, out ScrollRect topicScroll);
@@ -85,7 +88,7 @@ namespace Games.UI.Screens
             string[] names = new string[data.tabs.Length];
             for (int i = 0; i < names.Length; i++) names[i] = data.tabs[i].name;
             float tabsW = HudGuideSpec.TabStep * names.Length - HudGuideSpec.TabGap;
-            TabRow(root, "Tabs", names, 0, Mathf.Max(pad, (w - tabsW) / 2), HudGuideSpec.TabY, Mathf.Min(tabsW, HudGuideSpec.ContentW), HudGuideSpec.TabH,
+            TabRow(root, "Tabs", names, 0, Mathf.Max(HudGuideSpec.Pad, (w - tabsW) / 2), HudGuideSpec.TabY, Mathf.Min(tabsW, w - 2 * HudGuideSpec.Pad), HudGuideSpec.TabH,
                 HudGuideSpec.TabW, HudGuideSpec.TabGap, ShowTab);
             ShowTab(0);
         }
@@ -96,13 +99,10 @@ namespace Games.UI.Screens
         {
             const float x = GuideBodySpec.X;
             Hu.Txt(body, "Title", topic.name, GuideBodySpec.TitleSize, Ink, true, TextAnchor.MiddleLeft, x, GuideBodySpec.TitleY, w, GuideBodySpec.TitleH);
-            Image line = UiKit.Image("Rule", body, UiColor.Of(HudColorSpec.GuideRule));
-            line.raycastTarget = false;
-            Hu.Put(line.rectTransform, x, GuideBodySpec.RuleY, w, GuideBodySpec.RuleH);
-            Image diamond = UiKit.Image("RuleDiamond", body, UiColor.Of(HudColorSpec.GuideDiamond));
-            diamond.raycastTarget = false;
-            Hu.Put(diamond.rectTransform, x + w / 2 - GuideBodySpec.DiamondSize / 2, GuideBodySpec.DiamondY, GuideBodySpec.DiamondSize, GuideBodySpec.DiamondSize);
-            diamond.rectTransform.localRotation = Quaternion.Euler(0, 0, GuideBodySpec.DiamondAngle);
+            Hu.Img(body, "Rule", GuideBodySpec.Rule, x, GuideBodySpec.RuleY + (GuideBodySpec.RuleH - GuideBodySpec.RuleImageH) / 2, w,
+                GuideBodySpec.RuleImageH).raycastTarget = false;
+            Hu.Img(body, "RuleGem", GuideBodySpec.Gem, Mathf.Floor(x + w / 2 - GuideBodySpec.GemW / 2 + 0.5f),
+                GuideBodySpec.RuleY + (GuideBodySpec.RuleH - GuideBodySpec.GemH) / 2, GuideBodySpec.GemW, GuideBodySpec.GemH).raycastTarget = false;
             float y = GuideBodySpec.Start;
             for (int b = 0; b < topic.blocks.Length; b++)
             {
@@ -188,21 +188,30 @@ namespace Games.UI.Screens
             string kind = reference ?? "", arg = "";
             int colon = kind.IndexOf(':');
             if (colon >= 0) { arg = kind.Substring(colon + 1); kind = kind.Substring(0, colon); }
-            Sprite sprite = null;
-            if (Hu.Art != null)
-                switch (kind)
-                {
-                    case GuideIconSpec.Art: sprite = Hu.Art.Get(GuideIconSpec.ArtPrefix + arg); break;
-                    case GuideIconSpec.Chess: sprite = Hu.Art.Cell(HudAutoSpec.Pieces.Prefix + arg, HudAutoSpec.Pieces.Cells, 0); break;
-                    case GuideIconSpec.Element:
-                        sprite = int.TryParse(arg, out int e) ? Hu.Art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, e) : null; break;
-                    case GuideIconSpec.Skill: sprite = Hu.Art.Get(GuideIconSpec.BattleSkill); break;
-                }
+            Sprite sprite = Hu.Art != null ? GuideIconSprite(Hu.Art, kind, arg) : null;
             Image img = UiKit.Image(name, parent, sprite != null ? Color.white : new Color(1, 1, 1, 0), sprite);
             img.preserveAspect = true;
             img.raycastTarget = false;
             Hu.Put(img.rectTransform, x, y, size, size);
             return img;
+        }
+
+        // docs/app/hud-windows.md#cẩm-nang
+        internal static Sprite GuideIconSprite(HudArt art, string kind, string arg)
+        {
+            if (kind == GuideIconSpec.Art)
+            {
+                string key = GuideIconSpec.ArtKey(arg);
+                return key != null ? art.Get(key) : null;
+            }
+            if (!int.TryParse(arg, out int n) || n < 0) return null;
+            switch (kind)
+            {
+                case GuideIconSpec.Chess: return n < GuideIconSpec.ChessCount ? art.Cell(HudAutoSpec.Pieces.Prefix + n, HudAutoSpec.Pieces.Cells, 0) : null;
+                case GuideIconSpec.Skill: return n < GuideIconSpec.SkillCells ? art.Cell(GuideIconSpec.Skills, GuideIconSpec.SkillCells, n) : null;
+                case GuideIconSpec.Element: return n < GuideIconSpec.ElementCount ? art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, n) : null;
+                default: return null;
+            }
         }
     }
 }

@@ -8,7 +8,9 @@ use std::path::PathBuf;
 use super::auth::client as auth;
 use super::auth::{auth_body, options_body, pong_body, reason_body, welcome_body};
 use super::battle::client as battle_client;
-use super::battle::{cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body};
+use super::battle::{
+    cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body, Kind,
+};
 use super::character::client as character_client;
 use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
@@ -801,7 +803,7 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
     use game_core::match3::legal_moves;
     use game_core::rng::Rng;
     let rules = &cat.battle;
-    // Tấm hình khác 0 để client kiểm đúng chỗ của trường sprite trong BattleStart.
+    // Tấm hình và kiểu trận khác 0 để client kiểm đúng chỗ của trường sprite và kind trong BattleStart.
     let mob = &game_core::data::MobDef {
         sprite: 1234,
         ..cat.mob(1).unwrap().clone()
@@ -823,7 +825,7 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
         peach: 5.0,
     };
     let mut b = game_core::battle::Battle::new(1, mob, fighter, Rng::new(7));
-    let start = start_body(1, mob, &b, 30);
+    let start = start_body(1, mob, &b, 30, Kind::WorldBoss);
     let mv = legal_moves(&b.board)[0];
     let first = b.play(Side::Player, mv, rules).unwrap();
     let turn = turn_body(&first, &b);

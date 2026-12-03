@@ -486,7 +486,7 @@ const defaults: Record<ConfigKey, unknown> = {
     },
   ] satisfies QuestDef[],
   gift_codes: [
-    { code: "TANTHU", title: "Quà tân thủ", body: "Chúc bạn chơi vui!", xu: 10_000, xu_khoa: 0, luong: 0, items: [[1, 10]], min_level: 0 },
+    { code: "TANTHU", title: "Quà tân thủ", body: "Chúc bạn chơi vui!", xu: 10_000, xu_khoa: 0, luong: 0, items: [[1, 10], [415, 2, false]], min_level: 0 },
     { code: "ALPHA1", title: "Quà Alpha Test Ngày 1", body: "", xu: 0, xu_khoa: 50_000, luong: 20, items: [], until: "2026-11-30", min_level: 5 },
     { code: "NGUOIDAU", title: "Quà 100 người đầu", body: "", xu: 0, xu_khoa: 20_000, luong: 0, items: [[1, 5]], min_level: 0, max_uses: 100 },
     { code: "TET2027", title: "Lì xì Tết", body: "", xu: 0, xu_khoa: 0, luong: 50, items: [], min_level: 0, from: "2027-01-28", until: "2027-02-05" },
@@ -967,12 +967,18 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   const q = url.searchParams;
   if (method === "POST" && p === "/auth/login") {
     const u = String((body as { username?: string } | undefined)?.username ?? "quantri").trim().toLowerCase();
-    return { username: u, expiresAt: now + 8 * H };
+    return { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: u };
+  }
+  if (method === "POST" && p === "/auth/refresh") {
+    return { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: "quantri" };
   }
   if (method === "POST" && p === "/auth/password") {
     const b = body as { current: string; new: string };
     if (b.current === b.new) throw new Error("Mật khẩu mới phải khác mật khẩu cũ");
-    return { closedSessions: 1 };
+    return {
+      closedSessions: 1,
+      token: { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: "quantri" },
+    };
   }
   if (p === "/admin-accounts" && method === "GET") return adminAccounts;
   if (p === "/admin-accounts") {
@@ -997,7 +1003,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     return row;
   }
   if (p === "/auth/logout") return { ok: true };
-  if (p === "/auth/me") return { actor: "quantri", username: "quantri", expiresAt: now + 8 * H };
+  if (p === "/auth/me") return { actor: "quantri", username: "quantri", expiresAt: Date.now() + 15 * 60_000 };
   if (p === "/dashboard/overview") return { ...status, now: Date.now() };
   if (p === "/maps") return maps;
   if (p === "/players") {
@@ -1180,6 +1186,29 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     ];
     const list = tabs[tab]?.empty ? [] : [...rows].sort((a, b) => b.level - a.level).filter((_, i) => tab < 4 || i % 3 === tab - 4);
     return { tabs, tab, rows: list.map((r, i) => ({ rank: i + 1, id: r.id, name: r.name, value: tab === 3 ? 30 - i * 2 : r.level, at: now - (i + 1) * 5 * H, online: r.online })) };
+  }
+  if (p === "/gift-codes/stats") {
+    const n = Number(q.get("days") ?? 30);
+    const days = Array.from({ length: n }, (_, i) => {
+      const d = new Date(now - (n - 1 - i) * 86_400_000);
+      const k = n - 1 - i;
+      return { day: d.toISOString().slice(0, 10), shared: k > 20 ? 0 : Math.round(18 + 14 * Math.sin(i / 2) + (k < 3 ? 25 : 0)), batch: k > 6 ? 0 : (k * 7) % 13 };
+    });
+    const g = (xu: number, xuKhoa: number, luong: number, items: number) => ({ xu, xuKhoa, luong, items });
+    return {
+      totals: { shared: 272, batch: 352, today: days[n - 1].shared + days[n - 1].batch, week: 214, unclaimed: 37, activeCodes: 2, given: g(1_280_000, 15_840_000, 2_380, 1_896) },
+      days,
+      codes: [
+        { code: "TANTHU", active: true, used: 128, maxUses: 0, unclaimed: 21, lastAt: now - 4 * 60_000, given: g(1_280_000, 0, 0, 1_536) },
+        { code: "NGUOIDAU", active: true, used: 100, maxUses: 100, unclaimed: 6, lastAt: now - 2 * 86_400_000, given: g(0, 2_000_000, 0, 500) },
+        { code: "ALPHA1", active: true, used: 41, maxUses: 0, unclaimed: 0, lastAt: now - 5 * 86_400_000, given: g(0, 2_050_000, 820, 0) },
+        { code: "THUNGHIEM", active: false, used: 3, maxUses: 0, unclaimed: 1, lastAt: null, given: g(0, 0, 0, 0) },
+      ],
+      batches: [
+        { id: 2, name: "Phát ở fanpage tháng 12", disabled: false, total: 120, used: 40, unclaimed: 9, lastAt: now - 3 * H, given: g(0, 1_200_000, 0, 120) },
+        { id: 1, name: "Bồi thường bảo trì 28/11", disabled: true, total: 500, used: 312, unclaimed: 0, lastAt: now - 5 * 86_400_000, given: g(0, 3_120_000, 1_560, 0) },
+      ],
+    };
   }
   if (p === "/gift-codes/usage") return [{ code: "TANTHU", used: 128 }, { code: "ALPHA1", used: 41 }, { code: "NGUOIDAU", used: 100 }, { code: "THUNGHIEM", used: 3 }];
   if (p === "/gift-batches" && method === "POST") {

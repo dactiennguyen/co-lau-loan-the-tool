@@ -71,6 +71,7 @@ thêm `down -v`. Tên project compose là `game-server` (`name:` trong file), n�
   | `POSTGRES_USER`, `POSTGRES_DB` | `game`, `game` | chỉ có tác dụng khi volume còn trống (lần đầu tạo) |
   | `POSTGRES_PASSWORD` | (bắt buộc) | production dùng mật khẩu khác dev |
   | `GAME_ADMIN_SWAGGER`, `GAME_LOG_DAYS`, `GAME_CONNS_PER_IP`, `GAME_REGISTERS_PER_IP` | `1`, `60`, `0`, `0` / `0`, `60`, `8`, `3` | chuyển vào container (mục "Biến môi trường") |
+  | `GAME_ADMIN_JWT_SECRET` | trống (khoá ngẫu nhiên mỗi lần chạy) | khoá ký access token của trang quản trị; trên máy chủ `deploy-vps.sh` tự sinh nếu chưa có |
 
   `DATABASE_URL` trong `game-server/.env` (cho `cargo run` / `cargo test`) phải khớp bản dev:
   `postgres://POSTGRES_USER:POSTGRES_PASSWORD@127.0.0.1:POSTGRES_PORT/POSTGRES_DB`.
@@ -143,9 +144,10 @@ GAME_ADMIN_UI=../admin/dist cargo run                        # mở http://127.0
 | Biến | |
 |---|---|
 | `GAME_ADMIN_ADDR` | địa chỉ cổng quản trị; không đặt thì không mở. Chỉ nhận loopback (máy khác dùng `ssh -L 7780:127.0.0.1:7780 <máy chủ>`) |
-| `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD` | tài khoản quản trị đầu tiên: lúc khởi động, bảng tài khoản quản trị còn trống thì tạo từ hai biến này (tên 3–32 ký tự `a-z 0-9 _ . -`, mật khẩu ≥ 12 ký tự); đã có tài khoản thì bỏ qua và nhắc xoá mật khẩu. Bảng trống mà không đặt thì server không chạy. Người khác thêm ở màn Tài khoản quản trị; script gọi API bằng `curl -u tên:mật_khẩu` (HTTP Basic). `GAME_ADMIN_TOKEN` đã bỏ, còn đặt thì server báo lỗi |
+| `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD` | tài khoản quản trị đầu tiên: lúc khởi động, bảng tài khoản quản trị còn trống thì tạo từ hai biến này (tên 3–32 ký tự `a-z 0-9 _ . -`, mật khẩu ≥ 12 ký tự); đã có tài khoản thì bỏ qua và nhắc xoá mật khẩu. Bảng trống mà không đặt thì server không chạy. Người khác thêm ở màn Tài khoản quản trị; script gọi `POST /api/v1/admin/auth/login` lấy `accessToken` rồi gửi `Authorization: Bearer <accessToken>` (HTTP Basic đã bỏ). `GAME_ADMIN_TOKEN` đã bỏ, còn đặt thì server báo lỗi |
 | `GAME_ADMIN_UI` | thư mục giao diện đã build; không đặt thì chỉ có API |
 | `GAME_ADMIN_SWAGGER` | `0` tắt Swagger UI (`http://127.0.0.1:7780/swagger/`, mặc định bật) |
+| `GAME_ADMIN_JWT_SECRET` | khoá ký access token (JWT) của trang quản trị, ≥ 32 ký tự (`openssl rand -hex 32`). Không đặt thì mỗi lần khởi động dùng khoá ngẫu nhiên (trang quản trị tự làm mới token bằng refresh token) |
 | `GAME_LOG_DAYS` | số ngày giữ lịch sử trận và nhận, mất đồ (mặc định 60; docs/rules/admin.md#lịch-sử-trận-và-đồ) |
 | `GAME_BIND_ANY` | `1` cho cổng game và cổng quản trị nghe ngoài loopback; chỉ dùng trong Docker (image đặt sẵn), nơi compose chỉ mở cổng ra `127.0.0.1` |
 
@@ -161,7 +163,7 @@ Server đọc tham số dòng lệnh, rồi biến môi trường, rồi file `.
 | `DATABASE_URL` | trống: lưu trong bộ nhớ | `postgres://người_dùng:mật_khẩu@máy:cổng/database` (hay `postgresql://`) |
 | `GAME_BIND_ANY` | `0` | `0/1`, `true/false`, `on/off`, `yes/no`; chỉ dùng trong Docker |
 | `GAME_LOG_DAYS` | `60` | số nguyên 1–3650 |
-| `GAME_ADMIN_ADDR`, `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD`, `GAME_ADMIN_UI`, `GAME_ADMIN_SWAGGER` | không mở cổng quản trị | bảng trên; tên và mật khẩu đặt cùng nhau, `GAME_ADMIN_UI` phải có `index.html`, `GAME_ADMIN_SWAGGER` như `GAME_BIND_ANY` |
+| `GAME_ADMIN_ADDR`, `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD`, `GAME_ADMIN_UI`, `GAME_ADMIN_SWAGGER`, `GAME_ADMIN_JWT_SECRET` | không mở cổng quản trị | bảng trên; tên và mật khẩu đặt cùng nhau, `GAME_ADMIN_UI` phải có `index.html`, `GAME_ADMIN_SWAGGER` như `GAME_BIND_ANY`, `GAME_ADMIN_JWT_SECRET` ≥ 32 ký tự |
 | `GAME_CONNS_PER_IP` … `GAME_LIMIT_LOOPBACK` | [limits.md](docs/rules/limits.md) | số nguyên không âm |
 | `GAME_PORT`, `GAME_ADMIN_PORT`, `SERVER_IMAGE`, `ADMIN_IMAGE` | `7777`, `7780`, `ahlt-server`, `ahlt-admin` | chỉ `docker-compose.yml` ở gốc repo dùng (cổng mở ra máy, image) |
 
@@ -217,7 +219,8 @@ game-server/
     admin/            game-admin: API quản trị HTTP (axum) ở cổng riêng, REST /api/v1/admin, Swagger, phát trang admin/dist
       src/lib.rs        Config (GAME_ADMIN_*), router, bảng route và OpenAPI
       src/api.rs        envelope như ola, Page, phần chung của OpenAPI
-      src/auth.rs       đăng nhập (tên + mật khẩu), phiên cookie, Basic, X-Admin, chặn đoán mật khẩu, giới hạn tần suất
+      src/auth.rs       đăng nhập (tên + mật khẩu), access token JWT + refresh token xoay vòng, chặn đoán mật khẩu, giới hạn tần suất
+      src/jwt.rs        ký và kiểm JWT HS256
       src/accounts.rs   tài khoản quản trị: băm PBKDF2, tài khoản đầu tiên, tạo, khoá, đặt lại mật khẩu
       src/view.rs, actions.rs, events.rs   API xem; lệnh ghi có lịch sử; boss, kiểm world.toml, mô phỏng
       src/config.rs, drops.rs, shops.rs, server_events.rs   cấu hình sửa lúc chạy; xem trước đồ rơi; NPC cho cửa hàng; sự kiện và lịch
@@ -370,7 +373,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 14 | Map | `u16 mã, str tên, u16 rộng, u16 cao, u16 x, u16 y` (vị trí nhân vật), `u16 số NPC`, mỗi NPC: `u32 mã, str tên, u16 x, u16 y`, rồi `u16 số cổng`, mỗi cổng: `u32 mã, str tên, u16 x, u16 y` (x, y của NPC và cổng là chỗ chân: giữa đáy ô của `world.toml`, `(x + 16, y + 32)`, như game gốc đặt NPC), rồi `u8 có lưới`. Có lưới (1): `u16 tileset, u16 nền xa, u16 nền gần, u16 số hàng, u16 số cột`, rồi ba lớp, mỗi lớp `hàng × cột` byte (hình ô, loại ô, lớp 3), ô 32 đơn vị (`crates/core/src/layout/`). Client vẽ bản đồ hoàn toàn từ gói này, chỉ giữ ảnh. Gửi lúc vào game và sau khi qua cổng |
 | 15 | Position | `u16 x, u16 y`: vị trí server đang giữ, khi Move bị từ chối. Client phải đưa nhân vật về đây |
 | 16 | Mobs | quái của bản đồ. `u16 n`; mỗi con: `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ, u32 tấm hình (`sprite` của quái: hình trận N, hình đi N + 8; 0 chưa biết), u16 x, u16 y, u8 trạng thái (0 sẵn sàng, 1 đang bị đánh, 2 chưa hồi sinh)`. Boss bản đồ máu chung ([boss.md](docs/rules/boss.md#boss-bản-đồ)): 0 khi có con ở khu này (nhiều người đánh cùng lúc), 2 khi không có. Gửi sau Map, sau mỗi trận, và cho cả khu khi boss bản đồ xuất hiện hay bị hạ |
-| 17 | BattleStart | `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ, u32 tấm hình`, khối chỉ số người chơi, khối chỉ số quái, `u8 giây mỗi lượt, u8 ai đi trước (0 người chơi), u8×64 bàn`. **Khối chỉ số** (cả trong gói 18, 23, 25): `u32 HP, u32 HP tối đa, u32 nội lực, u32 nội lực tối đa, u32 nộ, u8 n`, rồi n hiệu ứng đang có trên bên đó, mỗi cái `u32 mã kỹ năng, u8 chỉ số (0 Tấn công, 1 P.Thủ, 2 Né tránh), u8 hướng (0 tăng, 1 giảm), u32 lượng, u8 số nước còn tác dụng` ([Kỹ năng](docs/rules/battle.md)). Nội lực vào trận là 0/100 |
+| 17 | BattleStart | `u32 mã spawn, u32 mã quái, str tên, u16 cấp, u8 hệ, u32 tấm hình`, khối chỉ số người chơi, khối chỉ số quái, `u8 giây mỗi lượt, u8 ai đi trước (0 người chơi), u8×64 bàn, u8 kiểu trận` (0 quái thường, boss bản đồ, tỷ thí; 1 boss thế giới; như byte thứ hai của `s2c/22` gốc, [hết giờ lượt](../docs/app/battle-screen.md#hết-giờ-lượt)). **Khối chỉ số** (cả trong gói 18, 23, 25): `u32 HP, u32 HP tối đa, u32 nội lực, u32 nội lực tối đa, u32 nộ, u8 n`, rồi n hiệu ứng đang có trên bên đó, mỗi cái `u32 mã kỹ năng, u8 chỉ số (0 Tấn công, 1 P.Thủ, 2 Né tránh), u8 hướng (0 tăng, 1 giảm), u32 lượng, u8 số nước còn tác dụng` ([Kỹ năng](docs/rules/battle.md)). Nội lực vào trận là 0/100 |
 | 18 | BattleTurn | một lượt (của người chơi hoặc quái): `u8 bên (0/1), u8 r1, c1, r2, c2, u16 n, n × u8 viên mới rơi, u16×7 số viên đã ăn, u32 sát thương, u8 hụt, u8 chí mạng, u8 gấp đôi, u32 hồi máu, u32 nội lực thêm, u8 thêm lượt`, khối người chơi, khối quái, `u8 lượt sau (0, 1; 255 hết trận), u8 có xếp lại [+ u8×64 bàn mới], u32 CRC của bàn` |
 | 19 | BattleSkip | `u8 bên`: hết giờ, bên đó mất lượt |
 | 20 | BattleEnd | `u8 kết quả (0 thua, 1 thắng, 2 bỏ chạy), u64 EXP, u64 Xu, u8 n, n × {u32 mã vật phẩm, str tên, u16 số lượng}`: n món vừa **rơi xuống đất** (không vào túi; Xu khóa là mã 41); sau đó GroundAdd (có đồ rơi), Notice (lên cấp, "… sắp hỏng, hãy sửa"…), CharacterInfo, Quests, Durability, Mobs |
@@ -487,7 +490,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |
-| API và trang quản trị: bật, tài khoản quản trị, phiên cookie, `X-Admin`, sửa người online, khoá tài khoản, lịch sử thao tác, cấu hình sửa lúc chạy (đồ rơi, cửa hàng, Đổi lượng), sự kiện và lịch (Xu khóa, EXP, tỉ lệ rơi), mô phỏng trận | [admin.md](docs/rules/admin.md) |
+| API và trang quản trị: bật, tài khoản quản trị, JWT + refresh token, sửa người online, khoá tài khoản, lịch sử thao tác, cấu hình sửa lúc chạy (đồ rơi, cửa hàng, Đổi lượng), sự kiện và lịch (Xu khóa, EXP, tỉ lệ rơi), mô phỏng trận | [admin.md](docs/rules/admin.md) |
 
 ## Việc tiếp theo
 
@@ -496,7 +499,7 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 1. **Client Unity**: `RemoteAuthService : IAuthService` dùng `System.Net.Sockets.TcpClient`, gửi các gói trên; màn tạo nhân vật lấy bảng lựa chọn từ gói 6; bỏ màn Chọn máy chủ.
 2. **Túi đồ**: gói cập nhật túi chỉ gửi phần đổi. Pháp sư và 14 cửa hàng thật đã có (30/11, [Pháp sư](docs/rules/smith.md)); Chế tạo đã có (30/11, [Chế tạo](docs/rules/craft.md)); còn: ô cánh và cánh nâng tới +16, thưởng hệ và thưởng bộ của đồ chế tạo, hào quang khi đủ 4 món +8/+12/+14/+16; Túi vải, Tẩy Tủy Đan, Tẩy Kinh Đan đã có (01/12, [Túi vải](docs/rules/items.md#túi-vải), [Tẩy điểm](docs/rules/characters.md#tẩy-điểm)), còn đo trên game gốc câu báo khi dùng và tẩy điểm có trả cả Thể Lực tự cộng không; đo R, trần, phí nâng cấp từ +7→+8 (và R theo loại món dưới +6) để thay các số đoán (+6→+7 và Luyện đá thất bại đã đo 30/11).
 3. **Nhiệm vụ**: trang quản trị đã có (30/11, [Quản trị](docs/rules/admin.md): nhiệm vụ kẹt, sửa tay bước và tiến độ khi offline); còn sửa định nghĩa nhiệm vụ không cần khởi động lại. Nhiệm vụ hằng ngày đã có (29/11), cả Nâng cấp trang bị (30/11); điểm năng động đã có (03/12, [Điểm năng động](docs/rules/activity.md): còn đo trên game gốc lúc đổi được, luật quái quá thấp, hạn mức các cấp khác); còn mã thật của Tiêu diệt Boss và Nâng cấp trang bị.
-4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback, thêm `Secure` cho cookie quản trị.
+4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback, cookie refresh token quản trị đã thêm `Secure` khi đi qua HTTPS (Caddy).
 5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): đồ rơi, cửa hàng, sự kiện và lịch sửa lúc chạy, lưu trong database (30/11); còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), sửa lúc chạy các mục khác của world.toml (quái, nhiệm vụ), thống kê đồ rơi thật, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).
 6. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
 7. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.

@@ -369,3 +369,81 @@ async fn a_worn_wing_and_hide_hat_are_saved_on_postgres() {
         "Cánh Tiên ở ô 7 cạnh thú, Ẩn Nón lưu trong database"
     );
 }
+
+/// Migration 0035: hai bình mẫu của server (1 Bình máu nhỏ, 2 Bình nội lực nhỏ; start_items cũ cho mỗi nhân vật 10 bình)
+/// game gốc không có nên client vẽ chữ thay icon. Sau migration chúng là Hoàn Linh Dược (0), Kim Đan Dược (10001) cùng
+/// số lượng, trong túi lẫn trong thư; Kiếm gỗ (3) giữ nguyên.
+#[tokio::test]
+async fn sample_potions_become_game_potions_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 1_000_000;
+    let (user, name) = (format!("binh_{tag}"), format!("Bình Mẫu {tag}"));
+    let pg = PgStore::connect(&url).await.unwrap();
+    let pool = pg.pool().clone();
+    let store: Arc<dyn Store> = Arc::new(pg);
+    let addr = start(
+        store.clone(),
+        world((1, MERCHANT.1, MERCHANT.2)),
+        fixed_day,
+        |s| s,
+    )
+    .await;
+    drop(new_player(addr, &user, &name).await);
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    edit(&store, &user, |p| {
+        p.bag = vec![item(0, 1, 10), item(1, 2, 10), item(2, 3, 1)]
+    })
+    .await;
+    let me = store.character(&user).await.unwrap().unwrap().id;
+    let gift = game_core::mail::NewMail {
+        title: "Quà".into(),
+        sender: "Hệ thống".into(),
+        items: vec![game_core::mail::MailItem {
+            item_id: 1,
+            qty: 10,
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let mail = store.send_mail(me, gift, 1).await.unwrap().unwrap().id;
+
+    sqlx::raw_sql(include_str!(
+        "../crates/storage/migrations/0035_sample_potions_to_game_items.sql"
+    ))
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let (mut r, mut w) = login(addr, &user).await;
+    let got = exchange(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
+    let rows: Vec<(u8, u32, String, u16)> = bag(&got)
+        .1
+        .into_iter()
+        .map(|b| (b.slot, b.item_id, b.name, b.qty))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (0, 0, "Hoàn Linh Dược".to_string(), 10),
+            (1, 10001, "Kim Đan Dược".to_string(), 10),
+            (2, 3, "Kiếm gỗ".to_string(), 1),
+        ]
+    );
+    let opened = store.open_mail(me, mail).await.unwrap().unwrap();
+    assert_eq!(
+        opened
+            .items
+            .iter()
+            .map(|i| (i.item_id, i.qty))
+            .collect::<Vec<_>>(),
+        [(0, 10)],
+        "quà trong thư cũng thành Hoàn Linh Dược"
+    );
+}
