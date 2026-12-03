@@ -64,6 +64,8 @@ namespace Games.Core.Net
             public const int MarketBuy = 93;
             public const int MarketCancel = 94;
             public const int MarketExtend = 95;
+            /// <summary>Tìm theo tên, xếp theo giá (game gốc không có, yêu cầu người dùng 03/12; trả MarketPage 91).</summary>
+            public const int MarketSearch = 96;
             public const int PickUp = 100;
             public const int SmithUpgrade = 110;
             public const int SmithFuse = 111;

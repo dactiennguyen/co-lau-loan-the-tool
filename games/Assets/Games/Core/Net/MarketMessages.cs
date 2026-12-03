@@ -39,7 +39,7 @@ namespace Games.Core.Net
     }
 
     /// <summary>
-    /// Gói Chợ trời 90–95 (game-server/README.md, bảng Giao thức; game-server/docs/rules/market.md). Vector byte:
+    /// Gói Chợ trời 90–96 (game-server/README.md, bảng Giao thức; game-server/docs/rules/market.md). Vector byte:
     /// game-server/tests/vectors/protocol.txt.
     /// </summary>
     public static class MarketMessages
@@ -54,6 +54,25 @@ namespace Games.Core.Net
         {
             var r = new PacketReader(payload);
             var v = (r.U8(), r.U16());
+            r.End();
+            return v;
+        }
+
+        /// <summary>Cách xếp của MarketSearch: mới đăng trước (như game gốc), giá mỗi cái tăng, giảm.</summary>
+        public const int SortNewest = 0, SortPriceUp = 1, SortPriceDown = 2;
+
+        /// <summary>Số ký tự tối đa của từ khoá tìm (server từ chối từ khoá dài hơn bằng Notice).</summary>
+        public const int QueryMax = 32;
+
+        /// <summary>MarketSearch 96 (C2S, game gốc không có; yêu cầu người dùng 03/12): <c>u8 mục, u16 trang (từ 1), u8 xếp, str tên</c>.
+        /// Server trả MarketPage 91 như gói xin trang.</summary>
+        public static byte[] Search(int category, int page, int sort, string name) =>
+            new PacketWriter().U8(category).U16(page).U8(sort).Str(name ?? "").ToArray();
+
+        public static (int category, int page, int sort, string name) SearchRequest(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var v = (r.U8(), r.U16(), r.U8(), r.Str());
             r.End();
             return v;
         }

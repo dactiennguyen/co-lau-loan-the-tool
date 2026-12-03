@@ -77,5 +77,38 @@ namespace Games.Core.World
         /// <summary>Câu hỏi trước Gia hạn: game gốc chưa đo (chữ của project).</summary>
         public static string ExtendAsk(string name, long fee, int hours) => $"Gia hạn {name} thêm {hours} giờ, phí {Money(fee)} Xu?";
         public const string Extended = "Gia hạn vật phẩm thành công";
+
+        // Tìm theo tên, xếp theo giá: game gốc không có (yêu cầu người dùng 03/12), chữ của project; luật như server
+        // (game-server/docs/rules/market.md#tìm-và-xếp).
+        public const string SearchButton = "Tìm", SearchHint = "Tên vật phẩm";
+        /// <summary>Nhãn nút xếp theo thứ tự xoay vòng, chỉ số = mã xếp (0 Mới nhất, 1 Giá tăng, 2 Giá giảm).</summary>
+        public static readonly string[] SortLabels = { "Mới nhất", "Giá tăng", "Giá giảm" };
+        public const string NoMatch = "Không có vật phẩm nào khớp.";
+
+        /// <summary>Chữ đưa về dạng so sánh như server: chữ thường, bỏ dấu (NFD bỏ dấu kết hợp), đ thành d.</summary>
+        public static string Fold(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            var sb = new System.Text.StringBuilder(text.Length);
+            foreach (char c in text.Normalize(System.Text.NormalizationForm.FormD))
+            {
+                System.Globalization.UnicodeCategory k = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c);
+                if (k == System.Globalization.UnicodeCategory.NonSpacingMark || k == System.Globalization.UnicodeCategory.SpacingCombiningMark ||
+                    k == System.Globalization.UnicodeCategory.EnclosingMark) continue;
+                char l = char.ToLowerInvariant(c);
+                sb.Append(l == 'đ' ? 'd' : l);
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Tên có chứa từ khoá (cắt dấu cách hai đầu, không phân biệt hoa thường, dấu); từ khoá rỗng thì khớp mọi tên.</summary>
+        public static bool NameMatches(string name, string query)
+        {
+            string q = Fold((query ?? "").Trim());
+            return q.Length == 0 || Fold(name).Contains(q);
+        }
+
+        /// <summary>Giá mỗi cái làm tròn xuống, như server (số lượng dưới 1 coi như 1).</summary>
+        public static long UnitPrice(long price, int quantity) => price / System.Math.Max(1, quantity);
     }
 }

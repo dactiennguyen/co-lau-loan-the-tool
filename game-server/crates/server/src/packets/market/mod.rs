@@ -76,6 +76,16 @@ pub mod client {
         Writer::new().u8(category).u16(page).into_bytes()
     }
 
+    /// MarketSearch 96: trang từ 1, `sort` 0 mới đăng trước, 1 giá mỗi cái tăng, 2 giảm.
+    pub fn market_search_of(category: u8, page: u16, sort: u8, name: &str) -> Vec<u8> {
+        Writer::new()
+            .u8(category)
+            .u16(page)
+            .u8(sort)
+            .str(name)
+            .into_bytes()
+    }
+
     pub fn market_sell(slot: u8, qty: u16, price: u64) -> Vec<u8> {
         Writer::new().u8(slot).u16(qty).u64(price).into_bytes()
     }

@@ -123,8 +123,36 @@ namespace Games.UI.Screens
                 ChipRow(page, cats, Mathf.Clamp(s.MarketCategoryIndex, 0, cats.Length - 1), r.x, r.y, r.width, r.height, MarketSpec.Chips.ChipW,
                     MarketSpec.Chips.Step, k => MarketAct(_hud.Market.Page(s, k, 1)));
             }
-            MarketList(page, s.MarketItems, MarketSpec.BuyTop, MarketSpec.BuyH, "Chưa có vật phẩm nào.");
+            MarketSearchRow(page, s);
+            bool filtered = s.MarketQuery.Trim().Length > 0;
+            MarketList(page, s.MarketItems, MarketSpec.BuyTop, MarketSpec.BuyH, filtered ? MailMarketText.NoMatch : "Chưa có vật phẩm nào.");
             PageRow(page, s, false);
+        }
+
+        /// <summary>Ô tìm theo tên, nút "Tìm" và nút xếp xoay vòng Mới nhất → Giá tăng → Giá giảm (giá mỗi cái) của tab Mua. Game gốc
+        /// không có (yêu cầu người dùng 03/12; docs/app/hud-windows.md#tìm-và-xếp-khác-game-gốc). Cả hai nút xin lại trang 1 của mục đang
+        /// chọn; luật lọc, xếp ở server (game-server/docs/rules/market.md#tìm-và-xếp).</summary>
+        void MarketSearchRow(RectTransform page, HudState s)
+        {
+            Rect fr = MarketSpec.Search.Field;
+            InputField query = Field(page, "SearchField", MailMarketText.SearchHint, Games.Core.Net.MarketMessages.QueryMax, fr.x, fr.y, fr.width, fr.height);
+            query.text = s.MarketQuery ?? "";
+            query.onValueChanged.AddListener(t => s.MarketQuery = t ?? "");
+            void Go() => MarketAct(_hud.Market.Page(s, s.MarketCategoryIndex, 1));
+            Rect b = MarketSpec.Search.Find;
+            SkinBtn(page, MailMarketText.SearchButton, HudFrameSpec.Button.Blue, b.x, b.y, b.width, b.height, () =>
+            {
+                s.MarketQuery = query.text ?? "";
+                Go();
+            }, MarketSpec.Search.ButtonSize).gameObject.name = "SearchFind";
+            Rect o = MarketSpec.Search.Sort;
+            int sort = Mathf.Clamp(s.MarketSort, 0, MailMarketText.SortLabels.Length - 1);
+            SkinBtn(page, MailMarketText.SortLabels[sort], sort == 0 ? HudFrameSpec.Button.Gray : HudFrameSpec.Button.Yellow, o.x, o.y, o.width, o.height, () =>
+            {
+                s.MarketQuery = query.text ?? "";
+                s.MarketSort = (sort + 1) % MailMarketText.SortLabels.Length;
+                Go();
+            }, MarketSpec.Search.ButtonSize).gameObject.name = "SearchSort";
         }
 
         /// <summary>"Trang p/N", mũi tên trang trước / sau và "Làm mới" (xin lại trang đang xem) của tab Mua hay Đang bán.</summary>

@@ -1,6 +1,6 @@
 # Chợ trời
 
-Thay mục "Chợ trời" của README cũ. Luật thuần ở `crates/core/src/market/`, lưu trữ (transaction, khoá dòng) ở `crates/storage/src/market.rs`, `memory/market.rs`, `postgres/market.rs`, gói ở `crates/server/src/handlers/market.rs` và `crates/server/src/packets/market/` (gói 90–95), việc trả món hết hạn ở `crates/server/src/tasks/market.rs`.
+Thay mục "Chợ trời" của README cũ. Luật thuần ở `crates/core/src/market/`, lưu trữ (transaction, khoá dòng) ở `crates/storage/src/market.rs`, `memory/market.rs`, `postgres/market.rs`, gói ở `crates/server/src/handlers/market.rs` và `crates/server/src/packets/market/` (gói 90–96), việc trả món hết hạn ở `crates/server/src/tasks/market.rs`.
 
 Mẫu là Chợ trời của Ngọc Nga (NPC 104, M1) trong game gốc ([14-npc](../../../docs/app/events/14-npc.md#ngọc-nga-chợ-trời) và các mục sau: bố cục, Mua, Đăng bán, Thu hồi, Gia hạn). Tiền bán được và món hết hạn về [Hòm thư](mail.md).
 
@@ -26,6 +26,31 @@ Game gốc có 9 mục theo loại đồ và giới tính: Vũ Khí, Nón Nam, N
 
 Mọi việc đổi túi, tiền chạy trong một transaction: khoá dòng nhân vật (`FOR NO KEY UPDATE`) rồi khoá dòng món (`FOR UPDATE`), ở mọi đường cùng thứ tự. Hai người cùng mua một món: người sau chờ, rồi thấy món không còn `status = 0` và nhận "Vật phẩm không còn trên chợ" (có test trên PostgreSQL). Việc trả món hết hạn lấy món bằng `FOR UPDATE SKIP LOCKED` (món đang có người mua thì để lần sau). Khoá dòng nhân vật là `NO KEY UPDATE` để thư gửi cho người bán (khoá ngoại tới dòng người bán) không thành khoá vòng với người bán đang thu hồi chính món đó.
 
+## Tìm và xếp
+
+**Khác game gốc (yêu cầu người dùng 03/12).** Game gốc không có tìm theo tên, không có xếp theo giá: gói xin trang duy nhất
+`c2s/1192` (`com.mh.sqnh.n(int,int)` 0x166b790 bản 1.1.2: `u8` luôn 0, `i32` mục, `i32` trang; bản 1.2.0 `sqnj.n157` giống hệt) không
+có chuỗi tìm hay trường xếp, cửa sổ `com.g.e.sqdi` không có ô nhập nào (REA đủ ở [hud-windows.md](../../../docs/app/hud-windows.md#tìm-và-xếp-khác-game-gốc)).
+
+Gói: C2S **MarketSearch 96** `u8 mục (0–8; 255 Đang bán), u16 trang (từ 1), u8 xếp, str tên`; server trả MarketPage 91, bố cục
+giữ nguyên. MarketPage 91 cũ không đổi (không lọc, mới đăng trước); client chỉ gửi 96 khi có từ khoá hay xếp khác 0. Luật thuần ở
+`crates/core/src/market/search.rs`.
+
+| Luật | Server |
+|---|---|
+| Phạm vi | lọc trong mục đang chọn (255: Đang bán của mình, cả món vừa hết hạn chưa về thư) |
+| Từ khoá | cắt dấu cách hai đầu; rỗng là không lọc; dài hơn 32 ký tự (`QUERY_MAX`, đếm ký tự Unicode) thì Notice "Từ khoá tìm tối đa 32 ký tự", không trả trang. Ô nhập của client giới hạn 32 |
+| So khớp | chuỗi con trên tên vật phẩm trong catalog (`[[item]] name`), không phân biệt hoa thường và dấu: NFD, bỏ dấu kết hợp, chữ thường, đ/Đ thành d (`market::fold`). "kiem go", "KIẾM GỖ", "kiếm" đều thấy Kiếm gỗ |
+| Cách lọc | handler tính danh sách mã vật phẩm khớp (`market::matching_items`) rồi đưa xuống store (`Filter`): Postgres `item_id = ANY($n)`, bộ nhớ lọc trong `Vec`. Không món nào khớp: trang rỗng, 1 trang |
+| Xếp | 0 mới đăng trước (mã giảm dần, như cũ); 1 giá mỗi cái tăng; 2 giá mỗi cái giảm. Giá mỗi cái = giá cả lần đăng ÷ số lượng, làm tròn xuống (`unit_price`); bằng nhau thì mã giảm dần (mới trước). Postgres `price / GREATEST(qty, 1)` trên bigint, bộ nhớ tính y hệt (`sort_listings`). Mã xếp khác 0–2: Notice "Không có cách xếp này" |
+| Trang | vẫn 20 món mỗi trang, `Page::bounds` trên số món **sau** khi lọc (trang ngoài khoảng về trang gần nhất) |
+| Mục lạ, gói sai | như MarketPage 91: mục lạ thì Notice "Không có mục này"; thiếu trường hay thừa byte thì đóng kết nối |
+| Trong trận | xem được như MarketPage |
+
+Test: `market::tests::search_folds_case_and_marks`, `price_sort_uses_the_price_of_one_and_newest_on_ties`,
+`memory::market::tests::search_filters_before_paging_and_sorts_by_price_of_one`, `tests/mail_tcp.rs` `market_search_over_tcp` (cũng
+chạy trên PostgreSQL trong `mail_and_market_on_postgres` khi có `TEST_DATABASE_URL`).
+
 ## Chưa có
 
-Tìm món theo tên, xếp theo giá; mục theo giới tính; các gói `c2s/1193`–`1195` chưa rõ nghĩa của game gốc (`1196`, `1197`, `1199` là bạn bè, xem [Bạn bè](friends.md)); lịch sử mua bán cho người chơi (dòng đã bán vẫn giữ trong database, `status`).
+Mục theo giới tính; các gói `c2s/1193`–`1195` chưa rõ nghĩa của game gốc (`1196`, `1197`, `1199` là bạn bè, xem [Bạn bè](friends.md)); lịch sử mua bán cho người chơi (dòng đã bán vẫn giữ trong database, `status`).

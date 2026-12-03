@@ -1004,7 +1004,33 @@ Menu id 17 mở "Chợ trời" `com.g.e.sqdi` (lớp 1104, rộng `f2913a` 560) 
 | Tab Bán, Đang bán | "Chọn vật phẩm trong hành trang để rao bán", "Bạn chưa ký gửi vật phẩm nào.", dòng `com.g.a.sqi` "Rút về", "Hết hạn, sẽ về hộp thư" | [Đo-bin]; bố cục [Đo Frida walkall], xem mục Chợ trời dưới |
 | Gói | mở: `c2s/116` → `s2c/116`; trang: `c2s/1192 (u8 0; i32 mục; i32 trang)` (14-npc.md) | [Đo CT1] |
 
-Remake: Online nối server từ bước 6 (960a2c8d): `MarketWindow` → `RemoteMailMarket` → `RemoteMarket` (gói 90–95, luật ở [market.md](../../game-server/docs/rules/market.md)); Offline/mock dùng dữ liệu giả.
+Remake: Online nối server từ bước 6 (960a2c8d): `MarketWindow` → `RemoteMailMarket` → `RemoteMarket` (gói 90–96, luật ở [market.md](../../game-server/docs/rules/market.md)); Offline/mock dùng dữ liệu giả.
+
+#### Tìm và xếp (khác game gốc)
+
+**Khác game gốc (yêu cầu người dùng 03/12).** Game gốc không có tìm theo tên, không có xếp theo giá ở Chợ trời. REA bản 1.1.2
+(`captures/apk-1.1.2-vc9`):
+
+- Gói xin trang chợ duy nhất là `c2s/1192`, dựng bằng `com.mh.sqnh.n(int,int)` (0x166b790): `u8` luôn 0 (`str wzr,[sp,0x20]` ở
+  0x166bb8c), `i32` mục, `i32` trang; không có chuỗi tìm, không có trường xếp. Bản 1.2.0 `sqnj.n157(int,int)` giống hệt.
+- Cửa sổ Chợ trời `com.g.e.sqdi`: trace JNI cả 67 hàm native, các lớp scene2d dùng là Actor, Stage, Button, Cell, Dialog, Label,
+  ScrollPane, Skin, Table, TextButton, Window; không có TextField, SelectBox, CheckBox. Không chuỗi nào về tìm hay xếp. Cửa sổ chỉ
+  gọi `sqnh.n(II)` và `sqnh.x()`.
+- Chữ "Tìm" chỉ có ở `com.g.p.sqi` (Sứ quân), "Sắp xếp" chỉ có ở `com.g.e.sqca` (sắp túi).
+
+Remake (vị trí, cỡ, chữ là của project, chỉ ở tab Mua, phần trống bên phải hàng tab; `HudMarketSpec.Search`):
+
+| Phần | Vị trí (đơn vị stage, gốc trên trái khung) | Ghi chú |
+|---|---|---|
+| Ô tìm `SearchField` | (476; 46) 200 × 32 | ô nhập chung của HUD (`ui/x1/input_bg`, chữ 16), gợi ý "Tên vật phẩm", tối đa 32 ký tự |
+| Nút "Tìm" `SearchFind` | (682; 46) 66 × 32 | `btn_blue`, chữ trắng đậm viền 15; xin trang 1 của mục đang chọn |
+| Nút xếp `SearchSort` | (754; 46) 120 × 32 | xoay vòng "Mới nhất" (`btn_gray`) → "Giá tăng" → "Giá giảm" (`btn_yellow`); mép phải 874 trùng danh sách |
+
+Cùng hàng (y 46, cao 32) với tab; tab Đang bán hết ở x 381, hàng mục bắt đầu ở y 85, nên không chồng. Có từ khoá mà không món nào
+khớp thì danh sách hiện "Không có vật phẩm nào khớp.". Từ khoá và cách xếp giữ trong `HudState.MarketQuery`, `MarketSort` (khi cửa
+sổ vẽ lại vì gói server); mũi tên trang và "Làm mới" giữ lọc, xếp đang chọn. Online: `RemoteMarket.Search` gửi MarketSearch 96 khi có
+từ khoá hay xếp khác "Mới nhất", còn lại gửi MarketPage 91 như cũ. Offline: `OfflineMailMarket.Search` lọc, xếp trên danh sách giả
+cùng luật (bỏ dấu, giá mỗi cái).
 
 ### BXH: "Bảng xếp hạng"
 

@@ -157,3 +157,53 @@ fn pages_clamp_to_what_exists() {
     assert_eq!(Page::bounds(41, 9), (3, 3, 40));
     assert_eq!(Page::bounds(20, 0), (1, 1, 0));
 }
+
+#[test]
+fn search_folds_case_and_marks() {
+    assert_eq!(fold("Kiếm Gỗ ĐẸP"), "kiem go dep");
+    assert_eq!(fold("Đá Quý"), "da quy");
+    let cat = Catalog::sample();
+    assert_eq!(matching_items(&cat, "  KIEM go ").unwrap(), Some(vec![3]));
+    assert_eq!(matching_items(&cat, "kiếm").unwrap(), Some(vec![3, 6]));
+    assert_eq!(matching_items(&cat, "duoc").unwrap(), Some(vec![0, 10001]));
+    assert_eq!(matching_items(&cat, "   ").unwrap(), None);
+    assert_eq!(matching_items(&cat, "zzzz").unwrap(), Some(vec![]));
+    assert!(matching_items(&cat, &"a".repeat(QUERY_MAX)).is_ok());
+    assert_eq!(
+        matching_items(&cat, &"ê".repeat(QUERY_MAX + 1)),
+        Err(QUERY_TOO_LONG.to_string())
+    );
+}
+
+#[test]
+fn price_sort_uses_the_price_of_one_and_newest_on_ties() {
+    let row = |id, price, qty| Listing {
+        id,
+        price,
+        item: MailItem {
+            item_id: 3,
+            qty,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    // Giá mỗi cái: 1 → 5.000; 2 → 3.333 (10.000 / 3); 3 → 4.000; 4 → 5.000; 5 → 3.000 (qty 0 coi như 1).
+    let all = [
+        row(1, 5_000, 1),
+        row(2, 10_000, 3),
+        row(3, 8_000, 2),
+        row(4, 5_000, 1),
+        row(5, 3_000, 0),
+    ];
+    let ids = |sort| {
+        let mut v: Vec<&Listing> = all.iter().collect();
+        sort_listings(&mut v, sort);
+        v.iter().map(|l| l.id).collect::<Vec<_>>()
+    };
+    assert_eq!(ids(Sort::Newest), vec![5, 4, 3, 2, 1]);
+    assert_eq!(ids(Sort::PriceUp), vec![5, 2, 3, 4, 1]);
+    assert_eq!(ids(Sort::PriceDown), vec![4, 1, 3, 2, 5]);
+    assert_eq!(unit_price(10_000, 3), 3_333);
+    assert_eq!(Sort::from_u8(3), None);
+    assert_eq!(Sort::from_u8(2).map(Sort::as_u8), Some(2));
+}

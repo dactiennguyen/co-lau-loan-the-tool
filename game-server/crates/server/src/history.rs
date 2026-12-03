@@ -129,7 +129,7 @@ pub fn source(op: u16) -> &'static str {
         c2s::LUONG_MENU | c2s::LUONG_EXCHANGE => "exchange",
         c2s::MAIL_SEND | c2s::MAIL_SENT_LIST => "mail_send",
         c2s::MAIL_LIST..=c2s::MAIL_DELETE_SPENT => "mail",
-        c2s::MARKET_OPEN..=c2s::MARKET_EXTEND => "market",
+        c2s::MARKET_OPEN..=c2s::MARKET_SEARCH => "market",
         c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM => "welfare",
         c2s::GIFT_CODE => "giftcode",
         c2s::CRAFT_LIST | c2s::CRAFT => "craft",

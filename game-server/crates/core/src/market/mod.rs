@@ -6,6 +6,9 @@ use crate::mail::{self, Mail, MailItem, NewMail, FULL_BAG};
 use crate::model::{BagItem, Character};
 use crate::wallet::{self, amount_text, Currency};
 
+mod search;
+pub use search::*;
+
 pub const LIST_FEE: u64 = 1_000;
 pub const LIST_MS: u64 = 24 * 3_600_000;
 /// %, trừ vào tiền người bán nhận.

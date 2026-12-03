@@ -81,7 +81,10 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   6 món, phí 1.000 Xu). Chợ trời: mục, trang, Làm mới, Mua (hỏi lại), Rao bán, Đang bán, Gia hạn, Thu hồi. Vector byte đủ 29 gói
   hai phía. **Còn:** bố cục tab Thư đã gửi, Gửi thư của game gốc chưa đo (vị trí trong `HudMailSendSpec` là của project); câu hỏi
   trước Gia hạn và phần sau "Bạn có thư mới:" chưa đo; bảng chi tiết món ở Chợ trời chưa hiện giá, người bán, thời gian còn (game gốc
-  có); tìm theo tên, xếp theo giá (server chưa có).
+  có). **Tìm theo tên, xếp theo giá: xong 03/12** (khác game gốc, yêu cầu người dùng 03/12): C2S MarketSearch 96, server lọc
+  không dấu và xếp theo giá mỗi cái trên cả Postgres lẫn bộ nhớ, trả MarketPage 91 cũ; tab Mua có ô tìm, nút "Tìm", nút xếp xoay
+  vòng Mới nhất / Giá tăng / Giá giảm ([market.md](../../game-server/docs/rules/market.md#tìm-và-xếp),
+  [hud-windows.md](../app/hud-windows.md#tìm-và-xếp-khác-game-gốc)); test live `NetMailMarketTests`, chưa thử bằng tay trong Play mode.
 - **Bước 6, mở vật phẩm (đập trứng, mở rương) xong 02/12** (test với server thật: bỏ 2 Trứng Gà và 1.200 Xu khóa bằng
   cổng quản trị, hỏi phí, đập, nhận OpenResult, Xu khóa và ô túi đổi đúng, Notice "Đập Trứng Gà thành công, trừ 500 Xu
   khóa"): `RemoteOpen` hỏi OpenFees 141 một lần mỗi phiên (game gốc nhận `s2c/1272` lúc vào game), bảng phí vào

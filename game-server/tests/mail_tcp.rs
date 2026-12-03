@@ -381,6 +381,86 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     assert_eq!(h.title, "Chợ trời: thu hồi vật phẩm");
 }
 
+async fn search(c: &mut Conn, category: u8, sort: u8, name: &str) -> Vec<Frame> {
+    let body = client::market_search_of(category, 1, sort, name);
+    ask(c, c2s::MARKET_SEARCH, &body).await
+}
+
+fn ids_of(frames: &[Frame]) -> Vec<u64> {
+    let p = client::market_page(find(frames, s2c::MARKET_PAGE)).unwrap();
+    p.rows.iter().map(|r| r.id).collect()
+}
+
+/// Tìm theo tên, xếp theo giá mỗi cái (MarketSearch 96, `docs/rules/market.md#tìm-và-xếp`). Chỉ xem Đang bán của
+/// chính mình và lọc trong mục, nên chạy được cả trên PostgreSQL đã có món của lần chạy trước.
+async fn market_search_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, user: &str) {
+    let id = id_of(store.as_ref(), user).await;
+    let mut a = login(addr, user).await;
+    enter(&mut a.0, &mut a.1).await;
+    set(store.as_ref(), id, |p| {
+        p.character.xu = 100_000;
+        p.bag = vec![
+            BagItem {
+                slot: 0,
+                item_id: 3,
+                qty: 1,
+                durability: 60,
+                ..Default::default()
+            },
+            BagItem {
+                slot: 1,
+                item_id: 6,
+                qty: 1,
+                durability: 60,
+                ..Default::default()
+            },
+            BagItem {
+                slot: 2,
+                item_id: 1,
+                qty: 10,
+                ..Default::default()
+            },
+        ];
+    })
+    .await;
+    // Giá mỗi cái: Kiếm gỗ 30.000, Kiếm sắt 10.000, Bình máu nhỏ 50.000 / 10 = 5.000.
+    let (go, _) = sell(&mut a, 0, 1, 30_000).await;
+    let (sat, _) = sell(&mut a, 1, 1, 10_000).await;
+    let (binh, _) = sell(&mut a, 2, 10, 50_000).await;
+
+    assert_eq!(ids_of(&search(&mut a, MINE, 0, "").await), [binh, sat, go]);
+    assert_eq!(ids_of(&search(&mut a, MINE, 1, "").await), [binh, sat, go]);
+    assert_eq!(
+        ids_of(&search(&mut a, MINE, 2, "  ").await),
+        [go, sat, binh]
+    );
+    assert_eq!(ids_of(&search(&mut a, MINE, 0, "KIEM").await), [sat, go]);
+    assert_eq!(ids_of(&search(&mut a, MINE, 2, "kiếm").await), [go, sat]);
+    assert_eq!(ids_of(&search(&mut a, MINE, 1, " bình MÁU ").await), [binh]);
+    let got = search(&mut a, MINE, 1, "không có món này").await;
+    let p = client::market_page(find(&got, s2c::MARKET_PAGE)).unwrap();
+    assert_eq!((p.category, p.pages, p.page, p.rows.len()), (MINE, 1, 1, 0));
+
+    // Mục Vũ Khí: chỉ món khớp tên (PostgreSQL có thể còn món của lần chạy trước).
+    let got = search(&mut a, 0, 0, "kiem go").await;
+    let p = client::market_page(find(&got, s2c::MARKET_PAGE)).unwrap();
+    assert!(p.rows.iter().all(|r| r.name == "Kiếm gỗ"), "{:?}", p.rows);
+    assert!(p.rows.iter().any(|r| r.id == go));
+
+    let long = "a".repeat(market::QUERY_MAX + 1);
+    assert_eq!(
+        note(&search(&mut a, MINE, 0, &long).await),
+        market::QUERY_TOO_LONG
+    );
+    assert_eq!(
+        note(&search(&mut a, MINE, 3, "").await),
+        "Không có cách xếp này"
+    );
+    assert_eq!(note(&search(&mut a, 9, 0, "").await), "Không có mục này");
+    let f = call(&mut a.0, &mut a.1, c2s::MARKET_SEARCH, &[0, 0, 1, 0]).await;
+    assert_eq!(f.opcode, s2c::ERROR, "thiếu chuỗi tên: sai bố cục");
+}
+
 #[tokio::test]
 async fn market_over_tcp() {
     let store = Arc::new(MemoryStore::default());
@@ -388,6 +468,14 @@ async fn market_over_tcp() {
     drop(new_player(addr, "cho_troi_01", "Người Bán Một").await);
     drop(new_player(addr, "cho_troi_02", "Người Mua Hai").await);
     market_flow(store, addr, "cho_troi_01", "cho_troi_02").await;
+}
+
+#[tokio::test]
+async fn market_search_over_tcp() {
+    let store = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), Catalog::sample(), fixed_day, |s| s).await;
+    drop(new_player(addr, "tim_cho_01", "Người Tìm Một").await);
+    market_search_flow(store, addr, "tim_cho_01").await;
 }
 
 #[tokio::test]
@@ -432,11 +520,12 @@ async fn mail_and_market_on_postgres() {
     let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     let tag = now() % 100_000_000;
     let addr = start(pg.clone(), Catalog::sample(), fixed_day, |s| s).await;
-    let users: Vec<String> = (1..=3).map(|i| format!("mk{i}_{tag}")).collect();
+    let users: Vec<String> = (1..=4).map(|i| format!("mk{i}_{tag}")).collect();
     for (i, u) in users.iter().enumerate() {
         drop(new_player(addr, u, &format!("Chợ {i} {tag}")).await);
     }
     market_flow(pg.clone(), addr, &users[0], &users[1]).await;
+    market_search_flow(pg.clone(), addr, &users[3]).await;
 
     let cat = Catalog::sample();
     let ids = [

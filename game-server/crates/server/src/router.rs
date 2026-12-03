@@ -96,7 +96,7 @@ where
                 | c2s::BOSS_BOARD
                 | c2s::PICK_UP
                 | c2s::SMITH_UPGRADE..=c2s::LUONG_EXCHANGE
-        ) || (c2s::MAIL_LIST..=c2s::MARKET_EXTEND).contains(&frame.opcode)
+        ) || (c2s::MAIL_LIST..=c2s::MARKET_SEARCH).contains(&frame.opcode)
             || (c2s::RANKING_OPEN..=c2s::RANKING_TAB).contains(&frame.opcode)
             || (c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM).contains(&frame.opcode)
             || (c2s::OPEN_ITEM..=c2s::OPEN_FEES).contains(&frame.opcode)
@@ -216,7 +216,7 @@ where
                 handlers::mailsend::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
             }
-            c2s::MARKET_OPEN..=c2s::MARKET_EXTEND => {
+            c2s::MARKET_OPEN..=c2s::MARKET_SEARCH => {
                 handlers::market::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
             }

@@ -170,6 +170,36 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Search_sends_96_only_when_filtering_or_sorting()
+        {
+            var rig = new Rig();
+            RemoteMarket market = rig.Market;
+            Assert.IsTrue(market.Search(2, 3, MarketMessages.SortNewest, "  "));
+            Assert.IsTrue(market.Search(2, 1, MarketMessages.SortPriceUp, ""));
+            Assert.IsTrue(market.Search(MarketMessages.Mine, 0, MarketMessages.SortNewest, "  Kiếm gỗ "));
+            Assert.IsTrue(market.Search(0, 1, 7, new string('a', 40)));
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.MarketPage, Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketSearch },
+                rig.Sent.Select(x => x.op).ToArray());
+            Assert.AreEqual((2, 3), MarketMessages.PageRequest(rig.Sent[0].payload), "không lọc, không xếp: gói cũ");
+            Assert.AreEqual((2, 1, MarketMessages.SortPriceUp, ""), MarketMessages.SearchRequest(rig.Sent[1].payload));
+            Assert.AreEqual((MarketMessages.Mine, 1, 0, "Kiếm gỗ"), MarketMessages.SearchRequest(rig.Sent[2].payload), "cắt dấu cách, trang từ 1");
+            Assert.AreEqual((0, 1, MarketMessages.SortPriceDown, new string('a', MarketMessages.QueryMax)), MarketMessages.SearchRequest(rig.Sent[3].payload),
+                "từ khoá tối đa 32 ký tự, xếp lạ về Giá giảm");
+        }
+
+        [Test]
+        public void Search_folds_like_the_server()
+        {
+            Assert.AreEqual("kiem go dep", MailMarketText.Fold("Kiếm Gỗ ĐẸP"));
+            Assert.AreEqual("da quy", MailMarketText.Fold("Đá Quý"));
+            Assert.IsTrue(MailMarketText.NameMatches("Bình máu nhỏ", " BINH mau "));
+            Assert.IsTrue(MailMarketText.NameMatches("Bình máu nhỏ", ""));
+            Assert.IsFalse(MailMarketText.NameMatches("Bình máu nhỏ", "kiếm"));
+            Assert.AreEqual(3333, MailMarketText.UnitPrice(10_000, 3));
+            Assert.AreEqual(3000, MailMarketText.UnitPrice(3000, 0));
+        }
+
+        [Test]
         public void Texts_and_local_checks()
         {
             const long now = 10L * 24 * 3_600_000;
@@ -349,12 +379,14 @@ namespace Games.Tests
                 Assert.IsTrue(a.Notices.Contains("Rao bán vật phẩm thành công"));
 
                 MarketListing seen = null;
+                int seenCategory = -1;
                 for (int cat = 0; cat < 9 && seen == null; cat++)
                 {
                     Assert.IsTrue(b.Market.RequestPage(cat, 1));
                     int want = cat;
                     b.Until(() => b.Market.Browse != null && b.Market.Browse.Category == want, "MarketPage mục " + cat);
                     seen = b.Market.Browse.Rows.FirstOrDefault(l => l.Id == listing.Id);
+                    if (seen != null) seenCategory = cat;
                 }
                 Assert.IsNotNull(seen, "B thấy món A rao");
                 ulong xuB = b.Xu;
@@ -379,6 +411,34 @@ namespace Games.Tests
                 int before = a.Count(Potion);
                 Assert.IsTrue(a.Market.Cancel(second.Id));
                 a.Until(() => a.Market.Mine.Rows.Count == 0 && a.Count(Potion) == before + 1, "Thu hồi");
+
+                // Tìm theo tên, xếp theo giá mỗi cái (MarketSearch 96; game gốc không có, yêu cầu người dùng 03/12).
+                // Giá mỗi cái: 1 bình 9.000; 2 bình 6.000 → 3.000; 1 bình 4.000.
+                var lots = new List<(int qty, ulong price)> { (1, 9000), (2, 6000), (1, 4000) };
+                foreach ((int qty, ulong price) in lots)
+                {
+                    int had = a.Market.Mine.Rows.Count;
+                    potionA = a.Character.Bag.First(r => r.ItemId == Potion);
+                    Assert.IsTrue(a.Market.Sell(potionA.Slot, qty, price));
+                    a.Until(() => a.Market.Mine.Rows.Count == had + 1, "rao bán lô " + price);
+                }
+                ulong[] newest = a.Market.Mine.Rows.Select(l => l.Id).ToArray();
+                ulong IdOf(ulong price) => a.Market.Mine.Rows.First(l => l.Price == price).Id;
+                ulong p9 = IdOf(9000), p6 = IdOf(6000), p4 = IdOf(4000);
+                CollectionAssert.AreEqual(new[] { p4, p6, p9 }, newest, "Đang bán: mới đăng trước");
+
+                Assert.IsTrue(a.Market.Search(MarketMessages.Mine, 1, MarketMessages.SortPriceUp, " BINH mau "));
+                a.Until(() => a.Market.Mine.Rows.Select(l => l.Id).SequenceEqual(new[] { p6, p4, p9 }), "Giá tăng theo giá mỗi cái");
+                Assert.IsTrue(a.Market.Search(MarketMessages.Mine, 1, MarketMessages.SortPriceDown, ""));
+                a.Until(() => a.Market.Mine.Rows.Select(l => l.Id).SequenceEqual(new[] { p9, p4, p6 }), "Giá giảm");
+                Assert.IsTrue(a.Market.Search(MarketMessages.Mine, 1, MarketMessages.SortNewest, "kiếm"));
+                a.Until(() => a.Market.Mine.Rows.Count == 0, "không món nào khớp \"kiếm\"");
+
+                // B tìm trong mục của bình: chỉ món có tên khớp, ba lô của A theo giá mỗi cái giảm dần.
+                Assert.IsTrue(b.Market.Search(seenCategory, 1, MarketMessages.SortPriceDown, "bình máu"));
+                b.Until(() => b.Market.Browse != null && b.Market.Browse.Rows.Any(l => l.Id == p9), "MarketSearch của B");
+                Assert.IsTrue(b.Market.Browse.Rows.All(l => MailMarketText.NameMatches(l.Name, "binh mau")), "chỉ món khớp tên");
+                CollectionAssert.AreEqual(new[] { p9, p4, p6 }, b.Market.Browse.Rows.Select(l => l.Id).Where(id => id == p9 || id == p4 || id == p6).ToArray());
                 Assert.IsTrue(a.Net.Connected && b.Net.Connected);
             }
         }

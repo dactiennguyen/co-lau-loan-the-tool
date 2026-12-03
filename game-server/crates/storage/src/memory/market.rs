@@ -54,13 +54,14 @@ impl MarketStore for MemoryStore {
         Box::pin(async move { Ok(n) })
     }
 
-    fn market_page(
-        &self,
+    fn market_page<'a>(
+        &'a self,
         category: u8,
         viewer: i64,
         page: u16,
+        filter: &'a Filter,
         now: u64,
-    ) -> BoxFuture<'_, Result<Page, StoreError>> {
+    ) -> BoxFuture<'a, Result<Page, StoreError>> {
         let m = self.market.lock().unwrap();
         let mut all: Vec<&Listing> = m
             .open
@@ -69,8 +70,9 @@ impl MarketStore for MemoryStore {
                 MINE => l.seller_id == viewer,
                 c => l.category == c && !l.expired(now),
             })
+            .filter(|l| filter.keeps(l.item.item_id))
             .collect();
-        all.sort_by_key(|l| std::cmp::Reverse(l.id));
+        sort_listings(&mut all, filter.sort);
         let (pages, page, skip) = Page::bounds(all.len(), page);
         let rows = all
             .into_iter()
@@ -207,5 +209,105 @@ impl MarketStore for MemoryStore {
             })
             .collect();
         Box::pin(async move { Ok(sent) })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::task::{Context, Poll, Waker};
+
+    use game_core::mail::MailItem;
+
+    use super::*;
+
+    /// `market_page` của bộ nhớ trả ngay, không cần runtime.
+    fn now_or_never<T>(f: BoxFuture<'_, T>) -> T {
+        let mut f = f;
+        match f.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+            Poll::Ready(v) => v,
+            Poll::Pending => panic!("bộ nhớ không chờ"),
+        }
+    }
+
+    #[test]
+    fn search_filters_before_paging_and_sorts_by_price_of_one() {
+        let store = MemoryStore::default();
+        {
+            let mut m = store.market.lock().unwrap();
+            // 1..=25: mã lẻ là Kiếm gỗ (3), mã chẵn Kiếm sắt (6); món 7 số lượng 4.
+            for id in 1..=25u64 {
+                m.open.push(Listing {
+                    id,
+                    seller_id: 9,
+                    category: 0,
+                    item: MailItem {
+                        item_id: if id % 2 == 1 { 3 } else { 6 },
+                        qty: if id == 7 { 4 } else { 1 },
+                        ..Default::default()
+                    },
+                    price: 1_000 * (id % 5 + 1),
+                    expires_at: u64::MAX,
+                    ..Default::default()
+                });
+            }
+        }
+        let page =
+            |page, filter: &Filter| now_or_never(store.market_page(0, 1, page, filter, 0)).unwrap();
+        let all = page(1, &Filter::default());
+        assert_eq!((all.pages, all.rows.len(), all.rows[0].id), (2, 20, 25));
+
+        let odd = Filter {
+            items: Some(vec![3]),
+            sort: Sort::Newest,
+        };
+        let p1 = page(1, &odd);
+        assert_eq!((p1.pages, p1.rows.len()), (1, 13), "13 món lẻ: 1 trang");
+        assert!(p1.rows.iter().all(|l| l.item.item_id == 3));
+
+        let none = Filter {
+            items: Some(vec![]),
+            sort: Sort::PriceUp,
+        };
+        let p = page(3, &none);
+        assert_eq!((p.pages, p.page, p.rows.len()), (1, 1, 0));
+
+        // Giá mỗi cái tăng dần, bằng nhau thì mới trước; món 7 (3.000 / 4 = 750) rẻ nhất.
+        let up = page(
+            1,
+            &Filter {
+                items: Some(vec![3]),
+                sort: Sort::PriceUp,
+            },
+        );
+        let ids: Vec<u64> = up.rows.iter().map(|l| l.id).collect();
+        assert_eq!(ids, [7, 25, 15, 5, 21, 11, 1, 17, 23, 13, 3, 19, 9]);
+        let down = page(
+            1,
+            &Filter {
+                items: Some(vec![3]),
+                sort: Sort::PriceDown,
+            },
+        );
+        let ids: Vec<u64> = down.rows.iter().map(|l| l.id).collect();
+        assert_eq!(ids, [19, 9, 23, 13, 3, 17, 21, 11, 1, 25, 15, 5, 7]);
+
+        // Trang 2 sau khi xếp: lấy tiếp đúng thứ tự trên toàn bộ món khớp.
+        let p2 = page(
+            2,
+            &Filter {
+                items: None,
+                sort: Sort::PriceUp,
+            },
+        );
+        assert_eq!((p2.page, p2.rows.len()), (2, 5));
+        let p1 = page(
+            1,
+            &Filter {
+                items: None,
+                sort: Sort::PriceUp,
+            },
+        );
+        let unit = |l: &Listing| unit_price(l.price, l.item.qty);
+        assert!(unit(p1.rows.last().unwrap()) <= unit(&p2.rows[0]));
     }
 }

@@ -36,5 +36,12 @@ namespace Games.UI.Screens
         public int MarketSellingPage = 1, MarketSellingPages = 1;
         /// <summary>Tab đang mở của Chợ trời (0 Mua, 1 Bán, 2 Đang bán): giữ khi cửa sổ vẽ lại vì gói server.</summary>
         public int MarketTab;
+
+        /// <summary>Từ khoá tìm của tab Mua ("" là không lọc). Game gốc không có (yêu cầu người dùng 03/12).</summary>
+        public string MarketQuery = "";
+        /// <summary>Cách xếp của tab Mua: 0 Mới nhất, 1 Giá tăng, 2 Giá giảm (giá mỗi cái; như MarketMessages.Sort*).</summary>
+        public int MarketSort;
+        /// <summary>Offline: toàn bộ món giả của tab Mua trước khi lọc, xếp (null khi chưa tìm lần nào hay ở chế độ Online).</summary>
+        public List<MarketItem> MarketOfflineAll;
     }
 }
