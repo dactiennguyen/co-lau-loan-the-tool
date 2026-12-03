@@ -7,12 +7,14 @@ using UnityEngine.UI;
 using AutoSpec = Games.UI.Specs.HudAutoSpec;
 using CommonSpec = Games.UI.Specs.HudCommonSpec;
 using PieceSpec = Games.UI.Specs.HudAutoSpec.Pieces;
+using LevelSpec = Games.UI.Specs.HudAutoSpec.Level;
+using Levels = Games.Core.Specs.AutoAiSpec.Levels;
 
 namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
-        public void Auto(bool bottom = false)
+        public void Auto(bool bottom = false, bool level = false)
         {
             HudState s = _hud.State;
             const float w = AutoSpec.W, scrollH = AutoSpec.ScrollH;
@@ -75,12 +77,14 @@ namespace Games.UI.Screens
             L("PercentSign", "%", AutoSpec.PercentSignY, AutoSpec.PercentSignX, AutoSpec.TextH);
             L("PieceTitle", "Thứ tự ưu tiên ăn quân:", AutoSpec.PieceTitleY);
             PieceOrder(c, s, w);
-            L("StopNote", "Chỉ tự dừng khi hết giờ tự động.", AutoSpec.StopNoteY);
-            L("PickTitle", "Nhặt rương, sửa đồ (miễn phí):", AutoSpec.PickTitleY);
-            L("PickNote", "Tích là có hiệu lực ngay, không cần bấm Bắt đầu và không tốn giờ tự động.", AutoSpec.PickNoteY, 0, AutoSpec.PickNoteH, true);
-            CheckBox(c, "Tự nhặt rương rơi trong tầm", s.AutoPickChest, 0, AutoSpec.PickChestY, v => s.AutoPickChest = v);
+            LevelRow(c, s, w);
+            const float sh = LevelSpec.Shift;
+            L("StopNote", "Chỉ tự dừng khi hết giờ tự động.", AutoSpec.StopNoteY + sh);
+            L("PickTitle", "Nhặt rương, sửa đồ (miễn phí):", AutoSpec.PickTitleY + sh);
+            L("PickNote", "Tích là có hiệu lực ngay, không cần bấm Bắt đầu và không tốn giờ tự động.", AutoSpec.PickNoteY + sh, 0, AutoSpec.PickNoteH, true);
+            CheckBox(c, "Tự nhặt rương rơi trong tầm", s.AutoPickChest, 0, AutoSpec.PickChestY + sh, v => s.AutoPickChest = v);
             var parts = new List<Image>();
-            CheckBox(c, "Tự sửa đồ hỏng sau trận", s.AutoRepair, 0, AutoSpec.RepairY, v =>
+            CheckBox(c, "Tự sửa đồ hỏng sau trận", s.AutoRepair, 0, AutoSpec.RepairY + sh, v =>
             {
                 s.AutoRepair = v;
                 foreach (Image p in parts) p.color = new Color(1, 1, 1, v ? 1 : HudColorSpec.DisabledAlpha);
@@ -91,13 +95,15 @@ namespace Games.UI.Screens
             {
                 int bit = 1 << i;
                 Image b = CheckBox(c, names[i], (s.AutoRepairMask & bit) != 0, px[i % AutoSpec.RepairColumns],
-                    AutoSpec.RepairTop + AutoSpec.RepairStep * (i / AutoSpec.RepairColumns),
+                    AutoSpec.RepairTop + sh + AutoSpec.RepairStep * (i / AutoSpec.RepairColumns),
                     v => s.AutoRepairMask = v ? s.AutoRepairMask | bit : s.AutoRepairMask & ~bit);
                 b.color = new Color(1, 1, 1, s.AutoRepair ? 1 : HudColorSpec.DisabledAlpha);
                 parts.Add(b);
             }
-            ContentHeight(c, AutoSpec.RepairTop + AutoSpec.RepairStep * AutoSpec.RepairRows + AutoSpec.ContentPad);
+            float contentH = AutoSpec.RepairTop + sh + AutoSpec.RepairStep * AutoSpec.RepairRows + AutoSpec.ContentPad;
+            ContentHeight(c, contentH);
             if (bottom) scroll.verticalNormalizedPosition = 0;
+            else if (level) scroll.verticalNormalizedPosition = 1 - Mathf.Clamp01(LevelSpec.ScrollTo / (contentH - scrollH));
 
             ColorBtn(f, s.AutoRunning ? "Dừng" : "Bắt đầu", s.AutoRunning ? CommonSpec.Button.Red : CommonSpec.Button.Blue, AutoSpec.Start, () =>
             {
@@ -105,6 +111,32 @@ namespace Games.UI.Screens
                 foreach (HudState.AutoMob m in s.AutoMobs) any |= m.Selected;
                 UiKit.Toast(f, any ? "Chưa nối máy chủ" : "Hãy chọn ít nhất một loại quái.");
             });
+        }
+
+        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chọn một trong ba mức, như ô tích của dải kỹ năng.
+        void LevelRow(RectTransform c, HudState s, float w)
+        {
+            Hu.Txt(c, "LevelTitle", "Mức tự đánh:", HudFontSpec.Size14, Ink, false, TextAnchor.UpperLeft, 0, LevelSpec.TitleY, w, AutoSpec.TextH);
+            var boxes = new Image[Levels.Names.Length];
+            const float box = CommonSpec.Check.Box;
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                int level = i;
+                float x = LevelSpec.ChoiceX[i];
+                boxes[i] = Hu.Img(c, "LevelCheck " + i, s.AutoLevel == level ? CommonSpec.Check.On : CommonSpec.Check.Off, x, LevelSpec.ChoiceY, box, box);
+                Text label = Hu.Txt(c, "LevelLabel " + i, Levels.Names[i], HudFontSpec.Size14, Ink, false, TextAnchor.MiddleLeft,
+                    x + box + CommonSpec.Check.LabelGap, LevelSpec.ChoiceY + box / 2 - CommonSpec.Check.LabelH / 2, LevelSpec.LabelW, CommonSpec.Check.LabelH);
+                void Pick()
+                {
+                    s.AutoLevel = level;
+                    for (int j = 0; j < boxes.Length; j++) Hu.SetSprite(boxes[j], s.AutoLevel == j ? CommonSpec.Check.On : CommonSpec.Check.Off);
+                }
+                Hu.Click(boxes[i], Pick);
+                Hu.Click(label, Pick).transition = Selectable.Transition.None;
+            }
+            Hu.Para(c, "LevelHelp", "Thường: chọn nước lợi nhất ngay lượt này. Khá: tính cả nước quái đáp lại, tránh nước để quái hạ mình hay được đi tiếp. " +
+                "Giỏi: đoán quái đi thế nào, tính tiếp khi được thêm lượt, tự cân dùng kỹ năng hay đổi viên. Thường, Khá dùng kỹ năng ngay khi đủ nội lực. Thứ tự ăn quân ở trên chỉ dùng khi hai nước bằng điểm.",
+                HudFontSpec.Size14, Ink, false, TextAnchor.UpperLeft, 0, LevelSpec.HintY, w, LevelSpec.HintH);
         }
 
         void PieceOrder(RectTransform c, HudState s, float w)

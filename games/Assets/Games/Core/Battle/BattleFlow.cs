@@ -60,6 +60,8 @@ namespace Games.Core.Battle
         int _turnStart;
         int _resultTick = NoResult;
         const int NoResult = int.MinValue;
+        readonly AutoAi _ai = new AutoAi();
+        Outcome _settled;
 
         public BattleFlow(IBattleStage stage, BattleStart start, Random rng = null, Random autoRng = null)
         {
@@ -96,6 +98,8 @@ namespace Games.Core.Battle
         public bool AcceptsInput => State == Input && Side == 0 && !Ended;
         public bool Awaiting => _awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
+        /// <summary>Thuật toán tự đánh của trận này (đã học giá trị quân từ các nước đã thấy).</summary>
+        public AutoAi Ai => _ai;
 
         // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
         public bool PacedPieces => State == Skill;
@@ -253,6 +257,7 @@ namespace Games.Core.Battle
                     if (_active != null)
                     {
                         Outcome o = Rules.Settle(_board, new ListRefill(_active.Refill));
+                        _settled = o;
                         _waves = o.Waves;
                         _wave = 0;
                         Change(_waves.Count > 0 ? Clear : SwapBack);
@@ -355,6 +360,9 @@ namespace Games.Core.Battle
                 _active = null;
                 _waves = new List<Wave>();
                 if (r.Skill <= 0) _resultTick = r.ArrivedTick;
+                // Bên đi trong _start chưa nhận kết quả này: tự đánh học giá trị quân từ trước/sau (docs/app/auto-fight-levels.md#học-giá-trị-quân).
+                _ai.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
+                _settled = null;
                 _stage.ApplyUnits(r);
                 if (r.End)
                 {
@@ -435,28 +443,24 @@ namespace Games.Core.Battle
             Change(Swap);
         }
 
+        // docs/app/auto-fight-levels.md: thuật toán riêng của bản làm lại, chạy một lần mỗi lượt của mình (không chạy mỗi tick).
         void PlayAuto()
         {
             AutoPlayConfig cfg = AutoPlay.Settings;
-            Fighter me = _start.Player;
-            int skill = _rejectedThisTurn ? -1 : AutoPlay.SkillToUse(me, cfg.Skill);
-            if (skill >= 0)
+            AutoChoice c = _ai.Decide(_board, _start, cfg, _rejectedThisTurn);
+            switch (c.Kind)
             {
-                TryCast(skill);
-                return;
-            }
-            if (!_rejectedThisTurn && AutoPlay.WantsPotion(cfg.Potion, me.Hp, me.HpMax, cfg.PotionPct, cfg.PotionTaken))
-            {
-                int slot = AutoPlay.PotionSlot(_start.Items);
-                if (slot >= 0)
-                {
+                case AutoChoice.Skill:
+                    TryCast(c.SkillId);
+                    break;
+                case AutoChoice.Item:
                     cfg.PotionTaken = true;
-                    if (TryItem(slot)) return;
-                }
+                    TryItem(c.Slot);
+                    break;
+                case AutoChoice.Swap:
+                    TryMove(c.Move);
+                    break;
             }
-            var w = new MobAiWeights();
-            Move? m = MobAi.Choose(_board, w, _rng);
-            if (m.HasValue) TryMove(m.Value);
         }
 
         void Hint()

@@ -21,7 +21,8 @@ namespace Games.UI.Screens
         public int AutoSkill { get => AutoPlay.Settings.Skill; set => AutoPlay.Settings.Skill = value; }
         public bool AutoPotion { get => AutoPlay.Settings.Potion; set => AutoPlay.Settings.Potion = value; }
         public int AutoPotionPct { get => AutoPlay.Settings.PotionPct; set => AutoPlay.Settings.PotionPct = value; }
-        public int[] AutoPieceOrder = { 0, 1, 2, 3, 4, 5, 6 };
+        public int AutoLevel { get => AutoPlay.Settings.Level; set => AutoPlay.Settings.Level = value; }
+        public int[] AutoPieceOrder => AutoPlay.Settings.PieceOrder;
         public bool AutoRows45 = true, AutoHeartWhenLow = true;
         public bool AutoPickChest = true, AutoRepair;
         public int AutoRepairMask = 0x7F;

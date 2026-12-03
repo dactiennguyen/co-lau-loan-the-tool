@@ -1,0 +1,354 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Battle;
+using Games.Core.Match3;
+using Games.Core.Specs;
+
+namespace Games.Core.Ai
+{
+    /// <summary>Một bên như phép tìm nước thấy (Fighter của app/core/src/battle.rs): HP, nội lực, sức mạnh và giá trị một viên.</summary>
+    public struct AiSide
+    {
+        public double Hp, HpMax, Mana, ManaMax, Power, PowerMax;
+        public double Sword, Heart, YinYang, Peach, SkillCost, SkillDamage;
+
+        public bool Full => PowerMax > 0 && Power >= PowerMax;
+    }
+
+    /// <summary>Cách chấm nước của từng mức (Strategy của battle.rs).</summary>
+    public sealed class AiStrategy
+    {
+        /// <summary>Giữ lượt đáng bao nhiêu kiếm của bên đi.</summary>
+        public double ExtraTurn = AutoAiSpec.ExtraTurnSwords;
+        /// <summary>Phần nước đáp của quái bị trừ (0: chỉ nhìn một nước).</summary>
+        public double Reply;
+        /// <summary>Nước đáp của quái tính trung bình theo cách quái thật chọn (MobAi) thay vì nước tốt nhất cho quái.</summary>
+        public bool Odds;
+        /// <summary>Nước được thêm lượt đáng phần này của nước tốt nhất sau nó (thay cho ExtraTurn cố định).</summary>
+        public double Lookahead;
+
+        public static AiStrategy For(int level)
+        {
+            switch (AutoAiSpec.Levels.Clamp(level))
+            {
+                case AutoAiSpec.Levels.Normal: return new AiStrategy();
+                case AutoAiSpec.Levels.Good: return new AiStrategy { Reply = AutoAiSpec.Reply };
+                default: return new AiStrategy { Reply = AutoAiSpec.Reply, Odds = true, Lookahead = AutoAiSpec.Lookahead };
+            }
+        }
+
+        public AiStrategy Flat() => new AiStrategy { ExtraTurn = 0, Reply = Reply, Odds = Odds, Lookahead = Lookahead };
+    }
+
+    public sealed class AiPick
+    {
+        public Move Move;
+        public double Score;
+        public int Rank;
+        public Outcome Outcome;
+    }
+
+    public struct AutoChoice
+    {
+        public const int None = 0, Skill = 1, Item = 2, Swap = 3;
+        public int Kind;
+        public int SkillId;
+        public int Slot;
+        public Move Move;
+    }
+
+    /// <summary>
+    /// Tự đánh trong trận của bản làm lại: thuật toán riêng (chuyển từ app/core/src/battle.rs v3 và cách runner_v3 học giá trị
+    /// quân), không phải của game gốc. Một đối tượng cho một trận: nó học sát thương mỗi kiếm, máu mỗi tim, nội lực mỗi âm dương,
+    /// sức mạnh mỗi đào, sát thương kỹ năng của hai bên từ các nước đã thấy.
+    /// </summary>
+    // docs/app/auto-fight-levels.md
+    public sealed class AutoAi
+    {
+        const int Kinds = 5;
+        const int KSword = 0, KHeart = 1, KYin = 2, KPeach = 3, KSkill = 4;
+
+        static readonly MobAiWeights MobModel = new MobAiWeights
+        {
+            name = "mob_ai",
+            piece = (double[])AutoAiSpec.Mob.Piece.Clone(),
+            cascade = AutoAiSpec.Mob.Cascade,
+            extraTurn = AutoAiSpec.Mob.ExtraTurn,
+            firstFound = AutoAiSpec.Mob.FirstFound,
+            castChance = AutoAiSpec.Mob.Cast,
+        };
+
+        /// <summary>Trọng số quái thật chọn nước (mob_ai của battle.rs).</summary>
+        public static MobAiWeights MobWeights => MobModel.Clone();
+
+        // Tổng và số viên đã thấy, theo bên (0 mình, 1 quái) và loại giá trị.
+        readonly double[,] _sum = new double[2, Kinds], _n = new double[2, Kinds];
+
+        public int Observed { get; private set; }
+
+        public double Value(int side, int kind)
+        {
+            double prior = Prior(side, kind), weight = PriorWeight(side, kind);
+            if (kind == KSkill)
+                return _n[side, kind] > 0 ? _sum[side, kind] / _n[side, kind] : Value(side, KSword) * AutoAiSpec.Prior.SkillSwords;
+            return (prior * weight + _sum[side, kind]) / (weight + _n[side, kind]);
+        }
+
+        public double Sword(int side) => Value(side, KSword);
+
+        static double Prior(int side, int kind)
+        {
+            switch (kind)
+            {
+                case KSword: return side == 0 ? AutoAiSpec.Prior.OwnSword : AutoAiSpec.Prior.MobSword;
+                case KHeart: return AutoAiSpec.Prior.Heart;
+                case KYin: return AutoAiSpec.Prior.YinYang;
+                case KPeach: return AutoAiSpec.Prior.Peach;
+                default: return 0;
+            }
+        }
+
+        static double PriorWeight(int side, int kind) =>
+            kind == KSword && side == 0 ? AutoAiSpec.Weight.OwnSword : kind == KSkill ? AutoAiSpec.Weight.Skill : AutoAiSpec.Weight.Piece;
+
+        void Learn(int side, int kind, double total, double pieces)
+        {
+            _sum[side, kind] += total;
+            _n[side, kind] += pieces;
+            Observed++;
+        }
+
+        /// <summary>
+        /// Học từ một kết quả (learn_from của runner_v3): <paramref name="before"/> là bên đi trước khi áp kết quả, <paramref name="o"/>
+        /// là các viên nước đổi chỗ đã ăn (null với kỹ năng, bình). Sát thương mỗi kiếm (bỏ đòn gấp đôi), máu mỗi tim (bỏ khi chạm
+        /// đỉnh), nội lực mỗi âm dương, sức mạnh mỗi đào, sát thương kỹ năng.
+        /// </summary>
+        public void Observe(MoveResult r, Outcome o, Fighter before, int side)
+        {
+            if (r == null || before == null || r.Item >= 0 || side < 0 || side > 1) return;
+            UnitChange? found = null;
+            foreach (UnitChange x in r.Units)
+                if (x.Id == before.Id) { found = x; break; }
+            if (found == null) return;
+            UnitChange u = found.Value;
+            if (r.Skill > 0)
+            {
+                if (u.Damage >= 0) Learn(side, KSkill, u.Damage, 1);
+                return;
+            }
+            if (o == null) return;
+            int swords = o.Count(Piece.Sword), hearts = o.Count(Piece.Heart), yins = o.Count(Piece.YinYang), peaches = o.Count(Piece.Peach);
+            if (swords > 0 && u.Damage >= 0 && !before.PowerFull) Learn(side, KSword, u.Damage, swords);
+            if (hearts > 0 && u.Hp != UnitChange.Same && before.Hp > 0 && u.Hp >= before.Hp && (before.HpMax <= 0 || u.Hp < before.HpMax))
+                Learn(side, KHeart, u.Hp - before.Hp, hearts);
+            if (yins > 0 && u.Mana != UnitChange.Same && u.Mana >= before.Mana && (before.ManaMax <= 0 || u.Mana < before.ManaMax))
+                Learn(side, KYin, u.Mana - before.Mana, yins);
+            if (peaches > 0 && u.Power != UnitChange.Same && !before.PowerFull && u.Power >= before.Power && (before.PowerMax <= 0 || u.Power < before.PowerMax))
+                Learn(side, KPeach, u.Power - before.Power, peaches);
+        }
+
+        /// <summary>Một bên cho phép tìm nước: chỉ số thật của client cộng giá trị quân đã học. <paramref name="skill"/>: kỹ năng bên đó
+        /// tích nội lực để dùng (−1: không có, nội lực không đáng gì).</summary>
+        public AiSide Side(Fighter f, int side, int skill)
+        {
+            double hp = f.Hp, max = f.HpMax;
+            if (max <= 0 && hp <= 0) hp = max = double.PositiveInfinity;
+            else if (max < hp) max = hp;
+            return new AiSide
+            {
+                Hp = hp, HpMax = max,
+                Mana = f.Mana, ManaMax = f.ManaMax > 0 ? f.ManaMax : AutoAiSpec.DefaultBar,
+                Power = f.Power, PowerMax = f.PowerMax > 0 ? f.PowerMax : AutoAiSpec.DefaultBar,
+                Sword = Value(side, KSword), Heart = Value(side, KHeart), YinYang = Value(side, KYin), Peach = Value(side, KPeach),
+                SkillCost = skill >= 0 ? BattleSkillSpec.Cost(skill) : 0,
+                SkillDamage = Value(side, KSkill),
+            };
+        }
+
+        /// <summary>Kỹ năng quái tích nội lực để dùng: kỹ năng đầu tiên nó có (bản Offline xét giá của kỹ năng đầu).</summary>
+        public static int MobSkill(Fighter mob)
+        {
+            if (mob?.Skills == null) return -1;
+            foreach (int id in mob.Skills)
+                if (id >= 0) return id;
+            return -1;
+        }
+
+        /// <summary>
+        /// Việc làm trong lượt của mình. Thường, Khá: kỹ năng tự dùng khi đủ nội lực (AutoPlay.SkillToUse), rồi bình, rồi nước đổi chỗ
+        /// theo mức. Giỏi: kỹ năng chỉ khi cast_skill thấy đáng hơn nước đổi chỗ tốt nhất, rồi bình, rồi nước đổi chỗ.
+        /// </summary>
+        public AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected)
+        {
+            Fighter me = start.Player, mob = start.Opponent;
+            int level = AutoAiSpec.Levels.Clamp(cfg.Level);
+            AiStrategy s = AiStrategy.For(level);
+            int usable = rejected ? -1 : AutoPlay.SkillToUse(me, cfg.Skill);
+            int planned = me.SkillLevel(cfg.Skill) >= 1 ? cfg.Skill : -1;
+            AiSide mine = Side(me, 0, planned), theirs = Side(mob, 1, MobSkill(mob));
+            int[] rank = Ranks(cfg.PieceOrder);
+            AiPick pick = null;
+            bool picked = false;
+            if (usable >= 0)
+            {
+                if (level != AutoAiSpec.Levels.Best) return new AutoChoice { Kind = AutoChoice.Skill, SkillId = usable };
+                pick = BestMove(board, mine, theirs, s, rank);
+                picked = true;
+                if (CastSkill(board, mine, theirs, s, pick?.Score)) return new AutoChoice { Kind = AutoChoice.Skill, SkillId = usable };
+            }
+            if (!rejected && AutoPlay.WantsPotion(cfg.Potion, me.Hp, me.HpMax, cfg.PotionPct, cfg.PotionTaken))
+            {
+                int slot = AutoPlay.PotionSlot(start.Items);
+                if (slot >= 0) return new AutoChoice { Kind = AutoChoice.Item, Slot = slot };
+            }
+            if (!picked) pick = BestMove(board, mine, theirs, s, rank);
+            return pick != null ? new AutoChoice { Kind = AutoChoice.Swap, Move = pick.Move } : new AutoChoice { Kind = AutoChoice.None };
+        }
+
+        /// <summary>Hạng của từng loại quân theo "Thứ tự ưu tiên ăn quân" (0 = ưu tiên nhất); loại không có trong danh sách xếp cuối.</summary>
+        public static int[] Ranks(int[] order)
+        {
+            var rank = new int[Match3Spec.KindCount];
+            for (int k = 0; k < rank.Length; k++) rank[k] = rank.Length + k;
+            if (order == null) return rank;
+            for (int i = order.Length - 1; i >= 0; i--)
+                if (order[i] >= 0 && order[i] < rank.Length) rank[order[i]] = i;
+            return rank;
+        }
+
+        static double SwordDamage(Outcome o, in AiSide f) => o.Count(Piece.Sword) * f.Sword * (f.Full ? AutoAiSpec.FullFactor : 1);
+
+        /// <summary>
+        /// Lượng HP một nước đổi được cho <paramref name="actor"/> (move_value): sát thương, máu hồi tới mức còn thiếu, nội lực quy ra
+        /// sát thương kỹ năng (tới đầy thanh), sức mạnh (đầy thanh = 3 kiếm), giữ lượt. Nước hạ được đối thủ là Kill.
+        /// </summary>
+        public static double MoveValue(Outcome o, in AiSide actor, in AiSide target, AiStrategy s)
+        {
+            double damage = SwordDamage(o, actor);
+            if (damage >= target.Hp) return AutoAiSpec.Kill;
+            double missing = actor.HpMax - actor.Hp;
+            if (double.IsNaN(missing) || missing < 0) missing = 0;
+            double v = damage + Math.Min(o.Count(Piece.Heart) * actor.Heart, missing) + (o.ExtraTurn ? s.ExtraTurn * actor.Sword : 0);
+            if (actor.SkillCost > 0)
+                v += Math.Min(Math.Max(0, actor.ManaMax - actor.Mana), o.Count(Piece.YinYang) * actor.YinYang) * actor.SkillDamage / actor.SkillCost;
+            if (actor.PowerMax > 0 && actor.Power < actor.PowerMax)
+                v += Math.Min(actor.PowerMax - actor.Power, o.Count(Piece.Peach) * actor.Peach) / actor.PowerMax * AutoAiSpec.PowerSwords * actor.Sword;
+            return v;
+        }
+
+        /// <summary>Bên đi sau nước <paramref name="o"/>: máu, nội lực, sức mạnh thêm; đòn kiếm lúc đầy sức mạnh tiêu hết sức mạnh.</summary>
+        static AiSide After(in AiSide f, Outcome o)
+        {
+            AiSide a = f;
+            a.Hp = Math.Min(f.HpMax, f.Hp + o.Count(Piece.Heart) * f.Heart);
+            a.Mana = Math.Min(f.ManaMax, f.Mana + o.Count(Piece.YinYang) * f.YinYang);
+            a.Power = f.Full && o.Count(Piece.Sword) > 0 ? 0 : Math.Min(f.PowerMax, f.Power + o.Count(Piece.Peach) * f.Peach);
+            return a;
+        }
+
+        /// <summary>
+        /// Nước đáp của quái trên <paramref name="t"/> (lượt nó) đáng bao nhiêu cho nó (answer_value): nước tốt nhất cho nó (Khá),
+        /// hay trung bình theo cách quái thật chọn, có kỹ năng nửa số lần khi đủ nội lực (Giỏi).
+        /// </summary>
+        public static double AnswerValue(Board t, in AiSide mob, in AiSide me, AiStrategy s)
+        {
+            double v = 0;
+            if (!s.Odds)
+            {
+                foreach (Move r in Rules.LegalMoves(t))
+                {
+                    Board u = t.Clone();
+                    u.Swap(r);
+                    v = Math.Max(v, MoveValue(Rules.Settle(u, null), mob, me, s));
+                }
+                return v;
+            }
+            foreach (MobOption a in MobAi.Options(t, MobModel)) v += a.P * MoveValue(a.Outcome, mob, me, s);
+            if (mob.SkillCost > 0 && mob.Mana >= mob.SkillCost)
+            {
+                double skill = mob.SkillDamage >= me.Hp ? AutoAiSpec.Kill : mob.SkillDamage;
+                v = AutoAiSpec.Mob.Cast * skill + (1 - AutoAiSpec.Mob.Cast) * v;
+            }
+            return v;
+        }
+
+        /// <summary>Nước tốt nhất sau một nước được thêm lượt, không nhìn tiếp (best_next).</summary>
+        public static double BestNext(Board t, in AiSide me, in AiSide mob, AiStrategy own)
+        {
+            double next = 0;
+            foreach (Move m in Rules.LegalMoves(t))
+            {
+                Board u = t.Clone();
+                u.Swap(m);
+                next = Math.Max(next, MoveValue(Rules.Settle(u, null), me, mob, own));
+            }
+            return next;
+        }
+
+        static int MoveRank(Board t, int[] rank)
+        {
+            if (rank == null) return 0;
+            bool[] first = Rules.FindRuns(t, out _);
+            int best = int.MaxValue;
+            for (int i = 0; i < first.Length; i++)
+            {
+                if (!first[i]) continue;
+                int k = Piece.KindIndex(t[i]);
+                if (k >= 0 && k < rank.Length && rank[k] < best) best = rank[k];
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Nước đổi chỗ tốt nhất trên các ô đã biết (best_move): giá trị của mình, trừ nước đáp của quái trên bàn còn lại (Khá, Giỏi);
+        /// nước được thêm lượt không bị đáp, ở Giỏi đáng thêm nước tốt nhất sau nó. Hai nước bằng điểm: nước ăn loại quân xếp trước
+        /// trong <paramref name="rank"/> thắng.
+        /// </summary>
+        public static AiPick BestMove(Board b, in AiSide me, in AiSide mob, AiStrategy s, int[] rank = null)
+        {
+            AiStrategy own = s.Lookahead != 0 ? s.Flat() : s;
+            AiPick best = null;
+            foreach (Move m in Rules.LegalMoves(b))
+            {
+                Board t = b.Clone();
+                t.Swap(m);
+                int r = MoveRank(t, rank);
+                Outcome o = Rules.Settle(t, null);
+                double score = MoveValue(o, me, mob, own);
+                if (score < AutoAiSpec.Kill)
+                {
+                    AiSide meAfter = After(me, o), mobAfter = mob;
+                    mobAfter.Hp = mob.Hp - SwordDamage(o, me);
+                    if (o.ExtraTurn && s.Lookahead != 0) score += s.Lookahead * BestNext(t, meAfter, mobAfter, own);
+                    else if (!o.ExtraTurn && s.Reply != 0) score -= s.Reply * AnswerValue(t, mobAfter, meAfter, s);
+                }
+                if (best == null || score > best.Score + AutoAiSpec.TieEps || (score >= best.Score - AutoAiSpec.TieEps && r < best.Rank))
+                    best = new AiPick { Move = m, Score = score, Rank = r, Outcome = o };
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Dùng kỹ năng thay cho nước đổi chỗ <paramref name="swapScore"/> (cast_skill): khi đòn ít nhất (3 kiếm) đã hạ được quái, khi
+        /// nội lực dồn tới 2 lần giá, hoặc khi sát thương trung bình trừ nước đáp của quái hơn nước đổi chỗ. Không còn nước đổi chỗ thì dùng.
+        /// </summary>
+        public static bool CastSkill(Board b, in AiSide me, in AiSide mob, AiStrategy s, double? swapScore)
+        {
+            if (!(me.SkillCost > 0) || me.Mana < me.SkillCost) return false;
+            if (swapScore == null) return true;
+            double factor = me.Full ? AutoAiSpec.FullFactor : 1;
+            double least = AutoAiSpec.LeastSkillSwords * me.Sword * factor;
+            double damage = me.SkillDamage + (me.Full ? AutoAiSpec.FullSkillSwords * me.Sword : 0);
+            if (least >= mob.Hp || me.Mana >= AutoAiSpec.ManaPile * me.SkillCost) return true;
+            double score;
+            if (damage >= mob.Hp) score = AutoAiSpec.SkillKill;
+            else
+            {
+                AiSide after = mob;
+                after.Hp = mob.Hp - damage;
+                score = damage - s.Reply * AnswerValue(b, after, me, s);
+            }
+            return score >= swapScore.Value;
+        }
+    }
+}

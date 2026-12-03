@@ -10,6 +10,10 @@ namespace Games.Core.Battle
         public bool Potion = true;
         public int PotionPct = A.DefaultPotionPct;
         public bool PotionTaken;
+        /// <summary>Mức tự đánh: Thường, Khá, Giỏi (docs/app/auto-fight-levels.md).</summary>
+        public int Level = AutoAiSpec.Levels.Default;
+        /// <summary>"Thứ tự ưu tiên ăn quân" của cửa sổ Tự động (mã loại quân 0…6): chỉ dùng khi hai nước bằng điểm.</summary>
+        public int[] PieceOrder = { 0, 1, 2, 3, 4, 5, 6 };
     }
 
     // docs/app/checklist/05-skill-select-logic.md#g-tự-chơi-trong-trận-commhsqmaq-0x12d4684
