@@ -125,15 +125,22 @@ async fn record(seed: u64, limit: usize) -> (String, Seen) {
     let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
     let mut board: Board = start.board;
     let mut seen = Seen::default();
+    let mut seq = 0;
     for _ in 0..limit {
         if seen.done() {
             break;
         }
         let mv = starving_move(&board);
         let got = cap
-            .send(&mut r, &mut w, c2s::BATTLE_MOVE, &client::battle_move(&mv))
+            .send(
+                &mut r,
+                &mut w,
+                c2s::BATTLE_MOVE,
+                &client::battle_move(&mv, seq),
+            )
             .await;
         assert!(!got.is_empty(), "server không trả lời nước {mv:?}");
+        seq = seq_after(&got, seq);
         for f in &got {
             match f.opcode {
                 s2c::BATTLE_TURN => {
@@ -217,13 +224,13 @@ async fn read_for(r: &mut OwnedReadHalf, ms: u64) -> Vec<Frame> {
     got
 }
 
-/// Hết giờ lượt (BattleSkip) tới client cùng lúc client gửi nước trên bàn cũ: server đã cho quái đi rồi trả lượt lại, nên nếu nhận
-/// thì nước được đi trên bàn có lượt quái, còn client đi trên bàn không có, hai bàn lệch nhau. Server không nhận nước tới trong
-/// 1,5 s sau BattleSkip; nước sau đó (client đã diễn xong lượt quái) thì nhận.
+/// Hết giờ lượt (BattleSkip) tới client cùng lúc client gửi nước trên bàn cũ: server đã cho quái đi rồi trả lượt lại. Nước mang số
+/// thứ tự gói cũ: server bỏ, không trả lời (bàn server không đổi); nước mang số của gói mới nhất (client đã nhận BattleSkip và lượt
+/// quái) thì nhận ngay. docs/app/battle-screen.md#số-thứ-tự-gói-trận
 #[tokio::test]
-async fn a_move_sent_before_the_timeout_reached_the_client_is_refused() {
+async fn a_move_sent_before_the_timeout_reached_the_client_is_dropped() {
     let mut cat = arena();
-    cat.battle.turn_secs = 2;
+    cat.battle.turn_secs = 1;
     let addr = start(Arc::new(MemoryStore::default()), cat, fixed_day, |s| {
         s.with_seed(SEED)
     })
@@ -233,15 +240,13 @@ async fn a_move_sent_before_the_timeout_reached_the_client_is_refused() {
     let old = client::battle_start(find(&got, s2c::BATTLE_START))
         .unwrap()
         .board;
-    tokio::time::sleep(std::time::Duration::from_millis(2050)).await;
+    tokio::time::sleep(std::time::Duration::from_millis(1050)).await;
     let late = read_for(&mut r, 100).await;
-    assert_eq!(
-        (late[0].opcode, late[0].payload.as_slice()),
-        (s2c::BATTLE_SKIP, &[0u8][..])
-    );
-    let skipped = std::time::Instant::now();
+    assert_eq!(client::battle_skip(&late[0].payload), Some((0, 1)));
     let mut board = old.clone();
     replay_all(&mut board, &late);
+    let seq = seq_after(&late, 0);
+    assert!(seq > 1, "lượt quái sau BattleSkip");
     let both: Vec<_> = match3::legal_moves(&old)
         .into_iter()
         .filter(|m| match3::is_legal(&board, m))
@@ -254,22 +259,22 @@ async fn a_move_sent_before_the_timeout_reached_the_client_is_refused() {
         &mut r,
         &mut w,
         c2s::BATTLE_MOVE,
-        &client::battle_move(&both[0]),
+        &client::battle_move(&both[0], 0),
     )
     .await;
-    assert_eq!(opcodes(&got), [s2c::NOTICE]);
-    assert_eq!(
-        client::notice(&got[0].payload).as_deref(),
-        Some("Hết giờ, mất lượt")
+    assert!(
+        got.is_empty(),
+        "nước theo gói cũ: không trả lời, {:?}",
+        opcodes(&got)
     );
-    tokio::time::sleep(std::time::Duration::from_millis(1600).saturating_sub(skipped.elapsed()))
-        .await;
-    let mv = match3::legal_moves(&board)[0];
-    let got = exchange(&mut r, &mut w, c2s::BATTLE_MOVE, &client::battle_move(&mv)).await;
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::BATTLE_MOVE,
+        &client::battle_move(&both[0], seq),
+    )
+    .await;
     let t = client::battle_turn(find(&got, s2c::BATTLE_TURN)).unwrap();
-    assert_eq!(
-        t.side, 0,
-        "nước sau khi client đã diễn lượt quái: server nhận"
-    );
+    assert_eq!((t.side, t.seq), (0, seq + 1));
     replay_all(&mut board, &got);
 }

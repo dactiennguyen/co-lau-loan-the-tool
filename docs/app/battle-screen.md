@@ -1105,15 +1105,22 @@ Báo lỗi 03/12 (Online, không tự đánh): "tự dưng vẽ lại bàn cờ 
   mỗi lượt quái client diễn nước của lượt **trước**, bàn lệch dần (nước kế của server không hợp lệ trên bàn client). Sửa:
   `OnTurn` không nhận lượt ngay khi còn kết quả quái chưa diễn (`MobResultWaiting`); `Input` diễn nó trước rồi mới tới lượt. Cả 5 kiểu độ
   trễ đều khớp CRC từng nước.
-- <a id="nước-gửi-trước-khi-biết-hết-giờ"></a>**Nước gửi trước khi biết hết giờ (sửa 03/12).** Server tính 30 s từ lúc gửi xong gói,
-  client tính từ lúc diễn xong (chậm hơn vài giây), nên BattleSkip có thể tới đúng lúc người chơi vuốt. Server cho quái đi, trả lượt, rồi
-  nhận nước cũ trên bàn đã có lượt quái (thử thật: `[19, 18]` rồi nước cũ được trả `[18, 18]`), còn client đi nước đó trên bàn chưa có.
-  Game gốc chặn bằng `seq` trong gói nước ([05-battle](events/05-battle.md)); server remake không nhận nước, kỹ năng, bình tới trong
-  1,5 s sau BattleSkip (client cần hơn 2 s để diễn lượt quái), trả Notice "Hết giờ, mất lượt"; client trả nước lại như mọi lần bị từ chối.
-  Test: `a_move_sent_before_the_timeout_reached_the_client_is_refused`.
+- <a id="số-thứ-tự-gói-trận"></a>**Số thứ tự gói trận (sửa 03/12).** Server tính 30 s từ lúc gửi xong gói, client tính từ lúc diễn
+  xong (chậm hơn vài giây), nên BattleSkip có thể tới đúng lúc người chơi vuốt. Trước đây server cho quái đi, trả lượt, rồi nhận nước cũ
+  trên bàn đã có lượt quái (thử thật: `[19, 18]` rồi nước cũ được trả `[18, 18]`), còn client đi nước đó trên bàn chưa có. Game gốc có
+  `seq` tăng dần: c2s/14, c2s/19, c2s/20 gửi lại `seq` của s2c/19, s2c/24 gần nhất, server trả `seq + 1`
+  ([05-battle](events/05-battle.md#luồng)); nước sai `seq` (cùng lúc sai ô, run2) không được trả lời
+  ([07-auto-battle](events/07-auto-battle.md)), riêng sai `seq` chưa thử tách nên remake cũng **bỏ, không trả lời**. Remake: mọi gói
+  trận mang `u32 seq` ở cuối (BattleTurn, BattleCast, BattleItem, BattleSkip; 0 lúc BattleStart, +1 mỗi gói); BattleMove, BattleSkill
+  và UseItem trong trận gửi kèm `seq` mới nhất client nhận (`RemoteBattle.Seq`); server (`Fight.seq`) bỏ gói có `seq` khác. BattleSkip
+  tới khi client đang chờ kết quả một nước thì nước đó chắc chắn bị bỏ, nên `RemoteBattle.OnSkip` trả nước lại ngay (`Rejected`),
+  không chờ Notice. Không phụ thuộc thời gian khứ hồi. Test: `a_move_sent_before_the_timeout_reached_the_client_is_dropped` (TCP),
+  `A_skip_while_a_move_is_pending_takes_the_move_back_and_the_next_move_sends_the_new_seq`, và trận ghi lại (client gửi đúng từng byte,
+  cả `seq`, server đã nhận).
 - <a id="bàn-client-lệch-bàn-server"></a>**Phát hiện lệch.** Server gửi CRC bàn sau mỗi nước (như `checkSumToSyncDataWithServer` của
   game gốc, `sqnc.a4`). Từ 03/12 `BattleFlow.CheckCrc` so CRC sau khi diễn xong mỗi kết quả (trừ nước xếp lại), lệch thì sự kiện
-  `Desynced` và `BattleController` ghi một dòng Crashlytics (`BattleViewSpec.DesyncLog`). Chưa có đường đồng bộ lại bàn; game gốc làm gì
+  `Desynced`; `BattleController` báo một lỗi non-fatal Crashlytics (`CrashReports.Report`, chữ `BattleViewSpec.DesyncLog`) ở lần lệch
+  đầu tiên của mỗi trận. Chưa có đường đồng bộ lại bàn; game gốc làm gì
   khi lệch: Còn mở.
 - Biển lượt (`TurnBanner`, vẽ trên `Notice`) có thể còn mờ dần vài tick đầu của biển hết nước khi người chơi vuốt ngay lúc tới lượt (thấy
   8 tick với trễ 1 tick); game gốc cũng có hai đối tượng `P`, `O` riêng, thứ tự vẽ: Còn mở. Ai gọi `sqnc.d(20)` trong game gốc vẫn chưa thấy

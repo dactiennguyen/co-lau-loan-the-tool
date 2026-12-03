@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use common::*;
 use game_core::data::{Catalog, Start};
-use game_core::match3::Board;
+use game_core::match3::{Board, Move};
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::boss;
 use game_server::client::{self, read_frame};
@@ -51,10 +51,12 @@ async fn challenge(c: &mut Conn) -> client::BattleStart {
     client::battle_start(find(&got, s2c::BATTLE_START)).unwrap()
 }
 
-async fn step(c: &mut Conn, board: &mut Board) -> Vec<Frame> {
-    let mv = client::battle_move(&best_sword_move(board));
+/// Một nước trên `(bàn, số thứ tự gói trận)` của người chơi đó.
+async fn step(c: &mut Conn, fight: &mut (Board, u32)) -> Vec<Frame> {
+    let mv = client::battle_move(&best_sword_move(&fight.0), fight.1);
     let got = exchange(&mut c.0, &mut c.1, c2s::BATTLE_MOVE, &mv).await;
-    replay_all(board, &got);
+    replay_all(&mut fight.0, &got);
+    fight.1 = seq_after(&got, fight.1);
     got
 }
 
@@ -87,11 +89,11 @@ async fn players_share_one_boss_hp_until_it_dies() {
             s.kind, 1,
             "boss thế giới: kiểu trận 1 như Bạch Hổ của game gốc"
         );
-        boards.push(s.board);
+        boards.push((s.board, 0));
     }
 
     let mut quitter = new_player(addr, "tho_san_04", "Thợ Săn Bốn").await;
-    let mut qb = challenge(&mut quitter).await.board;
+    let mut qb = (challenge(&mut quitter).await.board, 0);
     let quit_dmg = dealt(&step(&mut quitter, &mut qb).await);
     drop(quitter);
 
@@ -219,7 +221,13 @@ async fn players_share_one_boss_hp_until_it_dies() {
     let got = exchange(r, w, c2s::CHALLENGE, &client::challenge(BOSS)).await;
     let n = client::notice(find(&got, s2c::NOTICE)).unwrap();
     assert!(n.starts_with("Hổ Trắng chưa xuất hiện"), "{n}");
-    let got = exchange(r, w, c2s::BATTLE_MOVE, &[0, 0, 0, 1]).await;
+    let got = exchange(
+        r,
+        w,
+        c2s::BATTLE_MOVE,
+        &client::battle_move(&Move::new(0, 0, 0, 1), 0),
+    )
+    .await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("Không ở trong trận")
@@ -231,14 +239,14 @@ async fn a_player_who_left_still_gets_the_reward() {
     let store = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), cave(), fixed_day, |s| s).await;
     let mut a = new_player(addr, "tho_san_07", "Thợ Săn Bảy").await;
-    let mut board = challenge(&mut a).await.board;
+    let mut board = (challenge(&mut a).await.board, 0);
     let mut mine = 0;
     while mine < 20 {
         mine += dealt(&step(&mut a, &mut board).await);
     }
     drop(a);
     let mut b = new_player(addr, "tho_san_08", "Thợ Săn Tám").await;
-    let mut board = challenge(&mut b).await.board;
+    let mut board = (challenge(&mut b).await.board, 0);
     let mut end = None;
     for _ in 0..400 {
         let got = step(&mut b, &mut board).await;
@@ -286,7 +294,7 @@ async fn a_loser_leaves_alone_and_keeps_the_damage() {
     m.accuracy = 10_000;
     let addr = start(Arc::new(MemoryStore::default()), cat, fixed_day, |s| s).await;
     let mut a = new_player(addr, "tho_san_05", "Thợ Săn Năm").await;
-    let mut board = challenge(&mut a).await.board;
+    let mut board = (challenge(&mut a).await.board, 0);
     let mut mine = 0;
     let mut end = None;
     for _ in 0..50 {

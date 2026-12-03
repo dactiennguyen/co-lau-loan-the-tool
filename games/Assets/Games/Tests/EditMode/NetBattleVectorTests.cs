@@ -26,8 +26,13 @@ namespace Games.Tests
         {
             Same(V("c2s Challenge", Opcodes.C2S.Challenge).Bytes, BattleMessages.Challenge(1), "Challenge");
             byte[] move = V("c2s BattleMove", Opcodes.C2S.BattleMove).Bytes;
-            Same(move, BattleMessages.BattleMove(BattleMessages.BattleMove(move)), "BattleMove");
-            Same(V("c2s BattleSkill", Opcodes.C2S.BattleSkill).Bytes, BattleMessages.BattleSkill(1000), "BattleSkill");
+            Move m = BattleMessages.BattleMove(move, out uint moveSeq);
+            Assert.AreEqual(0u, moveSeq, "nước đầu: chưa có gói trận nào sau BattleStart");
+            Same(move, BattleMessages.BattleMove(m, moveSeq), "BattleMove");
+            byte[] skill = V("c2s BattleSkill", Opcodes.C2S.BattleSkill).Bytes;
+            Assert.AreEqual((1000u, 2u), (BattleMessages.BattleSkill(skill, out uint skillSeq), skillSeq));
+            Same(skill, BattleMessages.BattleSkill(1000, 2), "BattleSkill");
+            Same(V("c2s UseItem(battle)", Opcodes.C2S.UseItem).Bytes, BattleMessages.BattleUseItem(0, 3), "UseItem trong trận");
             Same(V("c2s Flee", Opcodes.C2S.Flee).Bytes, BattleMessages.Flee(), "Flee");
         }
 
@@ -60,17 +65,17 @@ namespace Games.Tests
             var board = new Board(s.Board);
 
             BattleTurnInfo t = BattleMessages.Turn(V("s2c BattleTurn", Opcodes.S2C.BattleTurn).Bytes);
-            Assert.AreEqual((0, 1), (t.Side, t.Next));
+            Assert.AreEqual((0, 1, 1u), (t.Side, t.Next, t.Seq));
             Assert.AreEqual(BattleMessages.BattleMove(V("c2s BattleMove", Opcodes.C2S.BattleMove).Bytes), t.Move);
             Assert.IsTrue(Rules.IsLegal(board, t.Move), "nước của server hợp lệ với luật client");
             Replay(board, t, "lượt mình");
 
             BattleTurnInfo mob = BattleMessages.Turn(V("s2c BattleTurn(mob)", Opcodes.S2C.BattleTurn).Bytes);
-            Assert.AreEqual(1, mob.Side);
+            Assert.AreEqual((1, 2u), (mob.Side, mob.Seq));
             Replay(board, mob, "lượt quái");
 
             BattleCastInfo c = BattleMessages.Cast(V("s2c BattleCast", Opcodes.S2C.BattleCast).Bytes);
-            Assert.AreEqual((0, 1000u, "Hỏa Cầu Thuật", 1), (c.Side, c.Skill, c.Name, c.Level));
+            Assert.AreEqual((0, 1000u, "Hỏa Cầu Thuật", 1, 3u), (c.Side, c.Skill, c.Name, c.Level, c.Seq));
             Assert.AreEqual(BattleCastInfo.BreakCells, c.Mode);
             Assert.IsNotEmpty(c.Cells);
             CollectionAssert.AreEqual(c.Cells.OrderBy(x => x).ToArray(), c.Cells, "server gửi ô đã sắp");
@@ -131,8 +136,9 @@ namespace Games.Tests
             BattleItemInfo it = BattleMessages.Item(V("s2c BattleItem", Opcodes.S2C.BattleItem).Bytes);
             Assert.AreEqual((0, 1u, "Bình máu nhỏ", 50u, 0u), (it.Side, it.ItemId, it.Name, it.Hp, it.Mp));
             Assert.AreEqual(80u, it.Player.MaxHp);
+            Assert.AreEqual(4u, it.Seq);
 
-            Assert.AreEqual(0, BattleMessages.Skip(V("s2c BattleSkip", Opcodes.S2C.BattleSkip).Bytes));
+            Assert.AreEqual((0, 6u), BattleMessages.Skip(V("s2c BattleSkip", Opcodes.S2C.BattleSkip).Bytes));
 
             BattleEndInfo e = BattleMessages.End(V("s2c BattleEnd", Opcodes.S2C.BattleEnd).Bytes);
             Assert.AreEqual((BattleEndInfo.Won, 12ul, 7ul), (e.Result, e.Exp, e.Xu));

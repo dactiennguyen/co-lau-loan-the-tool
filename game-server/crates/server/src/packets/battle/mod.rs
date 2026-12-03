@@ -140,8 +140,9 @@ pub(crate) fn start_body(
     board(body, &battle.board).u8(kind as u8).into_bytes()
 }
 
-/// Bảy số viên đã ăn theo thứ tự kiếm, tim, âm dương, đào, giọt, sao, vàng.
-pub(crate) fn turn_body(t: &Turn, b: &Battle) -> Vec<u8> {
+/// Bảy số viên đã ăn theo thứ tự kiếm, tim, âm dương, đào, giọt, sao, vàng. `seq`: số thứ tự gói của trận
+/// (docs/app/battle-screen.md#số-thứ-tự-gói-trận), client gửi lại trong nước kế tiếp.
+pub(crate) fn turn_body(t: &Turn, b: &Battle, seq: u32) -> Vec<u8> {
     let mut w = Writer::new()
         .u8(side_code(t.side))
         .u8(t.mv.r1 as u8)
@@ -169,7 +170,7 @@ pub(crate) fn turn_body(t: &Turn, b: &Battle) -> Vec<u8> {
         Some(nb) => board(w.u8(1), nb),
         None => w.u8(0),
     };
-    w.u32(t.crc).into_bytes()
+    w.u32(t.crc).u32(seq).into_bytes()
 }
 
 /// Số viên đã ăn gồm viên bị phá và viên rơi theo chuỗi.
@@ -180,6 +181,7 @@ pub(crate) fn cast_body(
     level: u8,
     c: &Cast,
     b: &Battle,
+    seq: u32,
 ) -> Vec<u8> {
     let mode = match (c.fire, c.cells.is_empty()) {
         (true, _) => 2,
@@ -219,7 +221,7 @@ pub(crate) fn cast_body(
         Some(nb) => board(w.u8(1), nb),
         None => w.u8(0),
     };
-    w.u32(c.crc).into_bytes()
+    w.u32(c.crc).u32(seq).into_bytes()
 }
 
 pub(crate) fn end_body(
@@ -243,25 +245,25 @@ pub(crate) fn end_body(
     body.into_bytes()
 }
 
-pub(crate) fn item_body(item: u32, name: &str, hp: u32, mp: u32, b: &Battle) -> Vec<u8> {
+pub(crate) fn item_body(item: u32, name: &str, hp: u32, mp: u32, b: &Battle, seq: u32) -> Vec<u8> {
     let body = Writer::new()
         .u8(side_code(Side::Player))
         .u32(item)
         .str(name)
         .u32(hp)
         .u32(mp);
-    fighter(body, b, Side::Player).into_bytes()
+    fighter(body, b, Side::Player).u32(seq).into_bytes()
 }
 
-pub(crate) fn skip_body(side: Side) -> Vec<u8> {
-    vec![side_code(side)]
+pub(crate) fn skip_body(side: Side, seq: u32) -> Vec<u8> {
+    Writer::new().u8(side_code(side)).u32(seq).into_bytes()
 }
 
 pub mod client {
     use super::*;
 
-    /// BattleItem: `(bên, mã vật phẩm, tên, HP hồi, nội lực hồi, chỉ số người chơi sau đó)`.
-    pub type BattleItem = (u8, u32, String, u32, u32, FighterInfo);
+    /// BattleItem: `(bên, mã vật phẩm, tên, HP hồi, nội lực hồi, chỉ số người chơi sau đó, số thứ tự gói)`.
+    pub type BattleItem = (u8, u32, String, u32, u32, FighterInfo, u32);
 
     pub fn battle_item(payload: &[u8]) -> Option<BattleItem> {
         let mut rd = Reader::new(payload);
@@ -272,8 +274,26 @@ pub mod client {
             rd.u32()?,
             rd.u32()?,
             read_fighter(&mut rd)?,
+            rd.u32()?,
         );
         rd.done().then_some(v)
+    }
+
+    /// BattleSkip: `(bên mất lượt, số thứ tự gói)`.
+    pub fn battle_skip(payload: &[u8]) -> Option<(u8, u32)> {
+        let mut rd = Reader::new(payload);
+        let v = (rd.u8()?, rd.u32()?);
+        rd.done().then_some(v)
+    }
+
+    /// Số thứ tự gói (4 byte cuối) của BattleTurn, BattleCast, BattleItem, BattleSkip; gói khác: None.
+    pub fn battle_seq(opcode: u16, payload: &[u8]) -> Option<u32> {
+        let tail = payload.len().checked_sub(4)?;
+        matches!(
+            opcode,
+            s2c::BATTLE_TURN | s2c::BATTLE_CAST | s2c::BATTLE_ITEM | s2c::BATTLE_SKIP
+        )
+        .then(|| u32::from_be_bytes(payload[tail..].try_into().unwrap()))
     }
 
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -305,6 +325,7 @@ pub mod client {
         pub next: u8,
         pub reshuffled: Option<game_core::match3::Board>,
         pub crc: u32,
+        pub seq: u32,
     }
 
     pub fn battle_cast(payload: &[u8]) -> Option<CastInfo> {
@@ -356,6 +377,7 @@ pub mod client {
                 None
             },
             crc: rd.u32()?,
+            seq: rd.u32()?,
         };
         rd.done().then_some(v)
     }
@@ -392,8 +414,25 @@ pub mod client {
         spawn.to_be_bytes().to_vec()
     }
 
-    pub fn battle_move(m: &game_core::match3::Move) -> Vec<u8> {
-        vec![m.r1 as u8, m.c1 as u8, m.r2 as u8, m.c2 as u8]
+    /// BattleMove: `u8 r1, c1, r2, c2, u32 seq` (số thứ tự của gói trận mới nhất client nhận).
+    pub fn battle_move(m: &game_core::match3::Move, seq: u32) -> Vec<u8> {
+        let mut v = vec![m.r1 as u8, m.c1 as u8, m.r2 as u8, m.c2 as u8];
+        v.extend(seq.to_be_bytes());
+        v
+    }
+
+    /// BattleSkill: `u32 mã kỹ năng, u32 seq`.
+    pub fn battle_skill(skill: u32, seq: u32) -> Vec<u8> {
+        let mut v = skill.to_be_bytes().to_vec();
+        v.extend(seq.to_be_bytes());
+        v
+    }
+
+    /// UseItem trong trận: `u8 ô túi, u32 seq`.
+    pub fn battle_use_item(slot: u8, seq: u32) -> Vec<u8> {
+        let mut v = vec![slot];
+        v.extend(seq.to_be_bytes());
+        v
     }
 
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -542,6 +581,7 @@ pub mod client {
         pub next: u8,
         pub reshuffled: Option<game_core::match3::Board>,
         pub crc: u32,
+        pub seq: u32,
     }
 
     pub fn battle_turn(payload: &[u8]) -> Option<TurnInfo> {
@@ -576,6 +616,7 @@ pub mod client {
                 None
             },
             crc: rd.u32()?,
+            seq: rd.u32()?,
         };
         rd.done().then_some(v)
     }

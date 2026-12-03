@@ -30,6 +30,7 @@ namespace Games.Core.Net
         readonly List<(int at, Action run)> _due = new List<(int, Action)>();
         readonly Queue<MoveResult> _mob = new Queue<MoveResult>();
         int _state, _now, _itemSlot = -1, _rejectAt = -1;
+        uint _seq;
         string _rejectText;
         bool _pending, _mobWanted, _rewardOpen;
         BattleStartInfo _offer, _info0;
@@ -44,8 +45,8 @@ namespace Games.Core.Net
             _send = send ?? throw new ArgumentNullException(nameof(send));
             _info = info ?? (() => null);
             r.On(Opcodes.S2C.BattleStart, f => OnStart(BattleMessages.Start(f.Payload)));
-            r.On(Opcodes.S2C.BattleTurn, f => OnOutcome(Result(BattleMessages.Turn(f.Payload))));
-            r.On(Opcodes.S2C.BattleCast, f => OnOutcome(Result(BattleMessages.Cast(f.Payload))));
+            r.On(Opcodes.S2C.BattleTurn, f => OnOutcome(BattleMessages.Turn(f.Payload)));
+            r.On(Opcodes.S2C.BattleCast, f => OnOutcome(BattleMessages.Cast(f.Payload)));
             r.On(Opcodes.S2C.BattleItem, f => OnItem(BattleMessages.Item(f.Payload)));
             r.On(Opcodes.S2C.BattleSkip, f => OnSkip(BattleMessages.Skip(f.Payload)));
             r.On(Opcodes.S2C.BattleEnd, f => OnEnd(BattleMessages.End(f.Payload)));
@@ -95,14 +96,17 @@ namespace Games.Core.Net
             Later(1, () => Turn?.Invoke(mine));
         }
 
-        public bool Swap(Move m) => Act(Opcodes.C2S.BattleMove, BattleMessages.BattleMove(m));
+        /// <summary>Số thứ tự gói trận mới nhất đã nhận; nước, kỹ năng, bình gửi kèm số này (docs/app/battle-screen.md#số-thứ-tự-gói-trận).</summary>
+        public uint Seq => _seq;
 
-        public bool UseSkill(int skill) => skill >= 0 && Act(Opcodes.C2S.BattleSkill, BattleMessages.BattleSkill((uint)skill));
+        public bool Swap(Move m) => Act(Opcodes.C2S.BattleMove, BattleMessages.BattleMove(m, _seq));
+
+        public bool UseSkill(int skill) => skill >= 0 && Act(Opcodes.C2S.BattleSkill, BattleMessages.BattleSkill((uint)skill, _seq));
 
         /// <summary>Dùng bình ở ô túi <paramref name="bagSlot"/> (UseItem 14, cùng gói như ngoài trận).</summary>
         public bool UseItem(int bagSlot)
         {
-            if (bagSlot < 0 || !Act(Opcodes.C2S.UseItem, CharacterMessages.UseItem(bagSlot))) return false;
+            if (bagSlot < 0 || !Act(Opcodes.C2S.UseItem, BattleMessages.BattleUseItem(bagSlot, _seq))) return false;
             _itemSlot = bagSlot;
             return true;
         }
@@ -182,6 +186,7 @@ namespace Games.Core.Net
             _reward = null;
             _rewardOpen = false;
             _itemSlot = -1;
+            _seq = 0;
             _state = Idle;
         }
 
@@ -212,9 +217,11 @@ namespace Games.Core.Net
             }
         }
 
-        void OnOutcome(MoveResult r)
+        void OnOutcome(BattleOutcomeInfo o)
         {
-            if (_state != Fighting || r == null) return;
+            if (_state != Fighting || o == null) return;
+            _seq = o.Seq;
+            MoveResult r = Result(o);
             if (r.Side == 0)
             {
                 Answered();
@@ -232,6 +239,7 @@ namespace Games.Core.Net
         void OnItem(BattleItemInfo it)
         {
             if (_state != Fighting) return;
+            _seq = it.Seq;
             Answered();
             var r = new MoveResult { Side = it.Side, Item = it.Side == 0 ? _itemSlot : -1, Skill = 0 };
             r.Units.Add(new UnitChange(it.Side == 0 ? PlayerId : MobId, UnitChange.Same, (int)it.Player.Hp, (int)it.Player.Mp, (int)it.Player.Rage));
@@ -241,10 +249,20 @@ namespace Games.Core.Net
             Later(2, () => Turn?.Invoke(it.Side != 0));
         }
 
-        void OnSkip(int side)
+        // docs/app/battle-screen.md#số-thứ-tự-gói-trận
+        void OnSkip((int side, uint seq) s)
         {
             if (_state != Fighting) return;
-            Later(1, () => Turn?.Invoke(side != 0));
+            _seq = s.seq;
+            if (_pending)
+            {
+                _pending = false;
+                _itemSlot = -1;
+                _rejectAt = -1;
+                _rejectText = null;
+                Rejected?.Invoke(null);
+            }
+            Later(1, () => Turn?.Invoke(s.side != 0));
         }
 
         void OnEnd(BattleEndInfo e)

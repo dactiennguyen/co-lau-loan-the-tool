@@ -131,8 +131,16 @@ async fn daily_flow(
         .board;
     let got = exchange(&mut r, &mut w, c2s::DAILY_MENU, &daily::menu(102)).await;
     assert_eq!(notice(&got), "Đang trong trận");
+    let mut seq = 0;
     for n in 1..=3 {
-        let got = exchange(&mut r, &mut w, c2s::USE_ITEM, &client::use_item(1)).await;
+        let got = exchange(
+            &mut r,
+            &mut w,
+            c2s::USE_ITEM,
+            &client::battle_use_item(1, seq),
+        )
+        .await;
+        seq = seq_after(&got, seq);
         assert!(
             got.iter().any(|f| f.opcode == s2c::BATTLE_ITEM),
             "{:?}",
@@ -147,7 +155,7 @@ async fn daily_flow(
         );
         replay_all(&mut board, &got);
     }
-    let got = fight_to_the_end(&mut r, &mut w, board).await;
+    let got = fight_on(&mut r, &mut w, board, seq).await;
     assert_eq!(
         client::battle_end(find(&got, s2c::BATTLE_END)).unwrap().0,
         1

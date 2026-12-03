@@ -34,15 +34,15 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             challenge(w, shared, conn, peer, spawn).await?;
         }
         c2s::BATTLE_MOVE => {
-            let cells = (rd.u8(), rd.u8(), rd.u8(), rd.u8());
-            let (Some(r1), Some(c1), Some(r2), Some(c2)) = cells else {
+            let cells = (rd.u8(), rd.u8(), rd.u8(), rd.u8(), rd.u32());
+            let (Some(r1), Some(c1), Some(r2), Some(c2), Some(seq)) = cells else {
                 return fail(w, "Gói BattleMove sai bố cục").await;
             };
             if !rd.done() {
                 return fail(w, "Gói BattleMove sai bố cục").await;
             }
             let mv = Move::new(r1 as usize, c1 as usize, r2 as usize, c2 as usize);
-            player_move(w, shared, conn, peer, mv).await?;
+            player_move(w, shared, conn, peer, mv, seq).await?;
         }
         c2s::FLEE => {
             if !rd.done() {
@@ -51,26 +51,29 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             flee(w, shared, conn, peer).await?;
         }
         c2s::BATTLE_SKILL => {
-            let Some(skill) = rd.u32().filter(|_| rd.done()) else {
+            let (Some(skill), Some(seq)) = (rd.u32(), rd.u32()) else {
                 return fail(w, "Gói BattleSkill sai bố cục").await;
             };
-            cast(w, shared, conn, peer, skill).await?;
+            if !rd.done() {
+                return fail(w, "Gói BattleSkill sai bố cục").await;
+            }
+            cast(w, shared, conn, peer, skill, seq).await?;
         }
         other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
     }
     Ok(())
 }
 
-/// Sau BattleSkip, client phải diễn lượt quái (biển lượt 15 tick, quái lướt 20 tick, đổi chỗ, ăn, rơi: hơn 2 s) mới cho đi lại;
-/// nước tới server sớm hơn chừng này là nước gửi trước khi client nhận BattleSkip. Server không nhận (Notice), như `seq` của
-/// gói nước đi trong game gốc (docs/app/events/05-battle.md): nhận thì nước được đi trên bàn đã có lượt quái, còn client đi
-/// trên bàn cũ, hai bàn lệch nhau (docs/app/battle-screen.md#nước-gửi-trước-khi-biết-hết-giờ).
-const STALE_AFTER_SKIP: Duration = Duration::from_millis(1500);
+/// Số thứ tự cho gói trận kế tiếp.
+fn next_seq(f: &mut Fight) -> u32 {
+    f.seq += 1;
+    f.seq
+}
 
-const STALE_NOTICE: &str = "Hết giờ, mất lượt";
-
-fn stale(f: &Fight) -> bool {
-    f.skipped.is_some_and(|t| t.elapsed() < STALE_AFTER_SKIP)
+/// Nước, kỹ năng, bình gửi theo một gói trận cũ (client chưa nhận BattleSkip hay lượt quái server đã gửi): bỏ, không trả lời,
+/// như `seq` của c2s/19 trong game gốc (docs/app/events/07-auto-battle.md: nước sai `seq` không được trả lời).
+fn stale(f: &Fight, seq: u32) -> bool {
+    seq != f.seq
 }
 
 pub(crate) fn turn_time(shared: &Shared) -> Duration {
@@ -267,7 +270,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
     conn.fight = Some(Fight {
         battle,
         deadline: Some(Instant::now() + turn_time(shared)),
-        skipped: None,
+        seq: 0,
         boss: boss.map(|j| j.session),
         map_boss: map_boss.map(|j| j.gen),
         zone: presence::zone(conn),
@@ -285,13 +288,14 @@ pub(crate) async fn player_move<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     mv: Move,
+    seq: u32,
 ) -> Result<(), String> {
     let id = conn.character_id.unwrap_or(0);
     let Some(f) = conn.fight.as_mut() else {
         return notice(w, "Không ở trong trận").await;
     };
-    if stale(f) {
-        return notice(w, STALE_NOTICE).await;
+    if stale(f, seq) {
+        return Ok(());
     }
     if let Some(end) = boss_sync(shared, f) {
         return boss_end(w, shared, conn, peer, end).await;
@@ -302,7 +306,8 @@ pub(crate) async fn player_move<W: AsyncWrite + Unpin>(
         Ok(t) => {
             f.deadline = None;
             boss_hit(shared, id, f, before);
-            send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle)).await?;
+            let seq = next_seq(f);
+            send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle, seq)).await?;
             next(w, shared, conn, peer).await
         }
     }
@@ -335,11 +340,15 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
             f.battle.mob.hp = hp;
         }
         match a {
-            MobAction::Move(t) => send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle)).await?,
+            MobAction::Move(t) => {
+                let seq = next_seq(f);
+                send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle, seq)).await?
+            }
             MobAction::Cast(k, c) => {
                 let name = cat.skill(k.id).map_or("", |d| d.name.as_str());
                 let level = cat.battle.mob_skill_level;
-                let body = cast_body(Side::Mob, &k, name, level, &c, &f.battle);
+                let seq = next_seq(f);
+                let body = cast_body(Side::Mob, &k, name, level, &c, &f.battle, seq);
                 send(w, s2c::BATTLE_CAST, &body).await?
             }
         }
@@ -371,9 +380,9 @@ pub(crate) async fn turn_timeout<W: AsyncWrite + Unpin>(
         return Ok(());
     };
     f.deadline = None;
-    f.skipped = Some(Instant::now());
     let side = f.battle.skip();
-    send(w, s2c::BATTLE_SKIP, &skip_body(side)).await?;
+    let seq = next_seq(f);
+    send(w, s2c::BATTLE_SKIP, &skip_body(side, seq)).await?;
     next(w, shared, conn, peer).await
 }
 
@@ -384,12 +393,14 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     slot: u8,
+    seq: Option<u32>,
 ) -> Result<(), String> {
     let Some(f) = conn.fight.as_mut() else {
         return notice(w, "Không ở trong trận").await;
     };
-    if stale(f) {
-        return notice(w, STALE_NOTICE).await;
+    match seq {
+        Some(s) if !stale(f, s) => {}
+        _ => return Ok(()),
     }
     if let Some(end) = boss_sync(shared, f) {
         return boss_end(w, shared, conn, peer, end).await;
@@ -439,7 +450,8 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     f.battle.player.mp += mp;
     f.deadline = None;
     f.battle.skip();
-    let body = item_body(item, &name, hp, mp, &f.battle);
+    let seq = next_seq(f);
+    let body = item_body(item, &name, hp, mp, &f.battle, seq);
     send(w, s2c::BATTLE_ITEM, &body).await?;
     send_outcome(w, &shared.cat(), &p, &out, true).await?;
     next(w, shared, conn, peer).await
@@ -451,10 +463,11 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     skill_id: u32,
+    seq: u32,
 ) -> Result<(), String> {
     match conn.fight.as_ref() {
         None => return notice(w, "Không ở trong trận").await,
-        Some(f) if stale(f) => return notice(w, STALE_NOTICE).await,
+        Some(f) if stale(f, seq) => return Ok(()),
         Some(_) => {}
     }
     // Cấp kỹ năng đọc từ database: chỉ học ngoài trận nên không đổi giữa trận.
@@ -496,7 +509,8 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
         Ok(c) => {
             f.deadline = None;
             boss_hit(shared, id, f, before);
-            let body = cast_body(Side::Player, &skill, &k.name, learned, &c, &f.battle);
+            let seq = next_seq(f);
+            let body = cast_body(Side::Player, &skill, &k.name, learned, &c, &f.battle, seq);
             send(w, s2c::BATTLE_CAST, &body).await?;
             next(w, shared, conn, peer).await
         }

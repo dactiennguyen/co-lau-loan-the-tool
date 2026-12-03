@@ -14,11 +14,16 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::USE_ITEM => {
-            let Some(slot) = rd.u8().filter(|_| rd.done()) else {
+            let Some(slot) = rd.u8() else {
                 return fail(w, "Gói UseItem sai bố cục").await;
             };
+            // Trong trận thêm u32 seq (docs/app/battle-screen.md#số-thứ-tự-gói-trận).
+            let seq = if rd.done() { None } else { rd.u32() };
+            if !rd.done() {
+                return fail(w, "Gói UseItem sai bố cục").await;
+            }
             if conn.fight.is_some() {
-                super::fight::use_item(w, shared, conn, peer, slot).await?;
+                super::fight::use_item(w, shared, conn, peer, slot, seq).await?;
             } else {
                 plain(w, shared, conn, peer, |cat, p, out| {
                     inventory::use_item(cat, p, slot, out)

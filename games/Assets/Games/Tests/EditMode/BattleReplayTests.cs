@@ -236,7 +236,7 @@ namespace Games.Tests
             List<Line> lines = Load();
             int first = lines.FindIndex(l => !l.Up && l.Opcode == Opcodes.S2C.BattleTurn && BattleMessages.Turn(l.Bytes).Side == 0);
             byte[] bad = (byte[])lines[first].Bytes.Clone();
-            bad[bad.Length - 1] ^= 0xff;
+            bad[bad.Length - 5] ^= 0xff;
             lines[first] = new Line { Up = false, Opcode = lines[first].Opcode, Bytes = bad };
             int at = 0;
             Open(lines, ref at);

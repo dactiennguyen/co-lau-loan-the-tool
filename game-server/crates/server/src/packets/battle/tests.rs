@@ -47,7 +47,8 @@ fn effects_ride_in_the_fighter_blocks() {
         amount: -35,
         left: 2,
     });
-    let got = client::battle_cast(&cast_body(Side::Mob, &k, &d.name, 1, &c, &b)).unwrap();
+    let got = client::battle_cast(&cast_body(Side::Mob, &k, &d.name, 1, &c, &b, 7)).unwrap();
+    assert_eq!(got.seq, 7);
     assert_eq!(
         (got.skill, got.drained, got.sapped, got.weakened),
         (2001, 0, 0, false)
@@ -72,7 +73,8 @@ fn effects_ride_in_the_fighter_blocks() {
     );
     let mv = game_core::match3::legal_moves(&b.board)[0];
     let t = b.play(Side::Player, mv, &cat.battle).unwrap();
-    let got = client::battle_turn(&turn_body(&t, &b)).unwrap();
+    let got = client::battle_turn(&turn_body(&t, &b, 8)).unwrap();
+    assert_eq!(got.seq, 8);
     assert_eq!(got.foe.effects[0].left, 5);
     assert_eq!(got.player.effects[0].left, 1);
 }

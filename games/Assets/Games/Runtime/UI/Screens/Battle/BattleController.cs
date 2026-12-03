@@ -30,7 +30,7 @@ namespace Games.UI.Screens
             _rng = rng;
             Flow = new BattleFlow(this, start, rng);
             Flow.Entered += OnEntered;
-            Flow.Desynced += (server, mine) => CrashReports.Log(string.Format(BattleViewSpec.DesyncLog, server, mine));
+            Flow.Desynced += OnDesynced;
             view.Board.Swiped += m => Flow.TryMove(m);
             view.Board.CanTouch = () => Flow.AcceptsInput;
             if (source != null)
@@ -45,6 +45,16 @@ namespace Games.UI.Screens
         void OnRejected(string text) => Flow.Reject();
 
         public BattleStart Start => _start;
+
+        bool _desyncReported;
+
+        // docs/app/battle-screen.md#bàn-client-lệch-bàn-server
+        void OnDesynced(uint server, uint mine)
+        {
+            if (_desyncReported) return;
+            _desyncReported = true;
+            CrashReports.Report(new InvalidOperationException(string.Format(BattleViewSpec.DesyncLog, server, mine)));
+        }
 
         void OnEntered(int state)
         {

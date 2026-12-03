@@ -193,20 +193,40 @@ pub fn replay_all(board: &mut Board, got: &[Frame]) {
     }
 }
 
+/// Số thứ tự gói trận mới nhất trong `got` (BattleTurn, BattleCast, BattleItem, BattleSkip); không có thì `seq`.
+pub fn seq_after(got: &[Frame], seq: u32) -> u32 {
+    got.iter()
+        .rev()
+        .find_map(|f| client::battle_seq(f.opcode, &f.payload))
+        .unwrap_or(seq)
+}
+
+/// Đánh tới hết trận vừa mở (chưa có gói trận nào sau BattleStart).
 pub async fn fight_to_the_end(
     r: &mut OwnedReadHalf,
     w: &mut OwnedWriteHalf,
+    board: Board,
+) -> Vec<Frame> {
+    fight_on(r, w, board, 0).await
+}
+
+/// Đánh tới hết trận từ bàn `board` và số thứ tự gói trận `seq` hiện tại.
+pub async fn fight_on(
+    r: &mut OwnedReadHalf,
+    w: &mut OwnedWriteHalf,
     mut board: Board,
+    mut seq: u32,
 ) -> Vec<Frame> {
     for _ in 0..500 {
         let got = exchange(
             r,
             w,
             c2s::BATTLE_MOVE,
-            &client::battle_move(&best_sword_move(&board)),
+            &client::battle_move(&best_sword_move(&board), seq),
         )
         .await;
         replay_all(&mut board, &got);
+        seq = seq_after(&got, seq);
         if got.iter().any(|f| f.opcode == s2c::BATTLE_END) {
             return got;
         }
