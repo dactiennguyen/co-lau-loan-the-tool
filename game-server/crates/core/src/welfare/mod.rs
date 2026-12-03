@@ -385,13 +385,42 @@ pub fn check_in(
         return Ok(Done::refused(CHECK_IN, e));
     }
     p.welfare.days |= bit;
+    let claimed = month_auto(cat, p, now, out);
     Ok(Done {
         what: CHECK_IN,
         ok: true,
         text: format!("Điểm danh ngày {}: nhận {}", today.day, g.text(cat)),
         pick: pick as u8,
-        claimed: Vec::new(),
+        claimed,
     })
+}
+
+/// Mốc tháng tự nhận lúc điểm danh đủ ngày, như game gốc: client 1.1.2 không có gói nhận mốc tháng, hộp mốc ghi "Tự
+/// nhận khi điểm danh đủ N ngày trong tháng" (`com.g.g.sql.a(FF)Z` 0x2f51244, docs/app/events/18-players-checkin.md).
+/// Mốc không trao được (túi đầy, Xu khóa vượt trần) giữ trạng thái nhận được: lần điểm danh sau trao tiếp, WelfareClaim
+/// phần 1 vẫn nhận được. Trả mã các mốc vừa trao.
+fn month_auto(cat: &Catalog, p: &mut Player, now: u64, out: &mut Outcome) -> Vec<u32> {
+    let ready: Vec<&Milestone> = statuses(cat, MONTH, p.character.level, &p.welfare, None, now)
+        .into_iter()
+        .filter(|(_, s)| *s == READY)
+        .map(|(m, _)| m)
+        .collect();
+    let mut claimed = Vec::new();
+    for m in ready {
+        match give(cat, p, &m.gift, out) {
+            Ok(()) => {
+                claimed.push(m.id);
+                out.notices.push(format!(
+                    "Điểm danh đủ {} ngày: nhận {}",
+                    m.need,
+                    m.gift.text(cat)
+                ));
+            }
+            Err(e) => out.notices.push(e),
+        }
+    }
+    p.welfare.month_claimed.extend(&claimed);
+    claimed
 }
 
 /// `id` là `ALL` hay mã một mốc của phần. Mốc không nhận được (túi đầy, Xu khóa vượt trần) giữ trạng thái nhận
