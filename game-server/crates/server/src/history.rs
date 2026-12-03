@@ -130,7 +130,9 @@ pub fn source(op: u16) -> &'static str {
         c2s::DAILY_MENU | c2s::DAILY_ACTION => "daily",
         c2s::PICK_UP => "pickup",
         c2s::OPEN_SHOP | c2s::BUY => "shop",
-        c2s::SMITH_UPGRADE..=c2s::SMITH_TRANSMUTE => "smith",
+        c2s::SMITH_UPGRADE..=c2s::SMITH_TRANSMUTE
+        | c2s::SMITH_REELEMENT
+        | c2s::SMITH_RING_MERGE => "smith",
         c2s::LUONG_MENU | c2s::LUONG_EXCHANGE => "exchange",
         c2s::MAIL_SEND | c2s::MAIL_SENT_LIST => "mail_send",
         c2s::MAIL_LIST..=c2s::MAIL_DELETE_SPENT => "mail",

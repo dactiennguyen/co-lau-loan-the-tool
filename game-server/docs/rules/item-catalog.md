@@ -15,8 +15,8 @@ Sinh bằng `tools/items-catalog.py`, đừng sửa tay. Đủ **731 món** củ
 | 1 Áo | 30 | 119 | 30 | 30 |
 | 2 Vũ khí | 33 | 77 | 33 | 33 |
 | 3 Nhẫn | 20 | 76 | 20 | 20 |
-| 4 Cánh | 6 | 0 | 6 | 0 |
-| 5 Huyết Châu, thú cưng | 10 | 1 | 10 | 0 |
+| 4 Cánh | 6 | 0 | 6 | 6 |
+| 5 Huyết Châu, thú cưng | 10 | 1 | 10 | 3 |
 | 7 Danh hiệu | 43 | 1 | 43 | 0 |
 | 8 Giày | 30 | 0 | 30 | 30 |
 | 9 Dây chuyền | 16 | 0 | 16 | 16 |
@@ -24,7 +24,7 @@ Sinh bằng `tools/items-catalog.py`, đừng sửa tay. Đủ **731 món** củ
 | 20 Bình | 2 | 0 | 2 | 2 |
 | 21 Búa | 1 | 0 | 1 | 1 |
 | 22 Nguyên liệu, vật phẩm khác | 75 | 3 | 74 | 15 |
-| 23 Tăng Kinh Nghiệm | 4 | 2 | 4 | 1 |
+| 23 Tăng Kinh Nghiệm | 4 | 2 | 4 | 2 |
 | 24 Tẩy điểm | 2 | 0 | 2 | 2 |
 | 29 Trứng, bảo rương | 11 | 0 | 11 | 11 |
 
@@ -46,17 +46,17 @@ Mỗi món còn dùng một trong các mức: ✅ Đã đo, 🟡 Đo một phầ
 | 10 Đá nâng cấp | 12 |  |  |  |  |  |
 | 20 Bình | 2 |  |  |  |  |  |
 | 21 Búa | 1 |  |  |  |  |  |
-| 22 Nguyên liệu, vật phẩm khác | 25 | 12 |  | 22 | 16 |  |
+| 22 Nguyên liệu, vật phẩm khác | 25 | 15 |  | 19 | 16 |  |
 | 23 Tăng Kinh Nghiệm | 2 | 1 |  | 1 |  |  |
 | 24 Tẩy điểm |  | 2 |  |  |  |  |
 | 29 Trứng, bảo rương | 3 | 7 |  |  | 1 |  |
-| **Tổng** | **200** | **32** | **2** | **26** | **60** | **6** |
+| **Tổng** | **200** | **35** | **2** | **23** | **60** | **6** |
 
 **❓ Chưa điều tra** (6): 135 Tiên Mão, 234 Tiên Y, 237 Ma Giáp, 408 Luyện Ngục Tầng 4, 696 Tiên Hài, 699 Giày Thần Long
 
 **📝 Chỉ có mô tả** (60): 17 Bình Huyết Linh (Đầy), 43 Đá cấp 9, 44 Xu khóa, 45 Đá cấp 11, 46 Đá cấp 12, 427 Tân binh Cờ Lau, 428 Fan Cứng, 429 Streamer, 430 Cờ Lau Loạn Thế, 595 Da Bậc 4, 596 Da Bậc 5, 597 Da Bậc 6, 601 Quặng Bậc 4, 602 Quặng Bậc 5, 603 Quặng Bậc 6, 607 Gỗ Bậc 4, 608 Gỗ Bậc 5, 609 Gỗ Bậc 6, 613 Linh Thạch Bậc 4, 614 Linh Thạch Bậc 5, 615 Linh Thạch Bậc 6, 631 Danh hiệu VIP 1, 632 Danh hiệu VIP 2, 633 Danh hiệu VIP 3, 634 Danh hiệu VIP 4, 635 Danh hiệu VIP 5, 636 Danh hiệu VIP 6, 637 Danh hiệu VIP 7, 638 Danh hiệu VIP 8, 639 Danh hiệu VIP 9, 640 Danh hiệu VIP 10, 641 Danh hiệu mùa Bảo Điển 2, 646 Bá Chủ Hồng Giang, 647 Bá Chủ Cửu Phong, 648 Bá Chủ Lạc Cốc, 649 Bá Chủ Bạch Nham, 650 Bá Chủ Phong Nguyên, 651 Bá Chủ Tiên Cốc, 652 Bá Chủ Tam Khê, 653 Bá Chủ Huyền Hồ, 654 Bá Chủ Nguyệt Đàm, 655 Bá Chủ Tân Trạch, 656 Bá Chủ Lam Lĩnh, 657 Bá Chủ Cổ Phong, 658 Hào Kiệt Hồng Giang, 659 Hào Kiệt Cửu Phong, 660 Hào Kiệt Lạc Cốc, 661 Hào Kiệt Bạch Nham, 662 Hào Kiệt Phong Nguyên, 663 Hào Kiệt Tiên Cốc, 664 Hào Kiệt Tam Khê, 665 Hào Kiệt Huyền Hồ, 666 Hào Kiệt Nguyệt Đàm, 667 Hào Kiệt Tân Trạch, 668 Hào Kiệt Lam Lĩnh, 669 Hào Kiệt Cổ Phong, 723 Vô địch Đấu trường, 724 Á quân Đấu trường, 725 Hạng ba Đấu trường, 726 Võ sĩ Lôi Đài
 
-**🟡 Đo một phần** (32): 6 Trứng Phượng Hoàng, 7 Tăng Kinh Nghiệm, 8 Bùa May Mắn, 11 Bùa Bảo Hộ, 12 Trứng Thần Long, 16 Bình Huyết Linh (Rỗng), 30 Mãng Cầu, 47 Tẩy Tủy Đan, 393 Cánh Tiên, 394 Cánh Tiên cấp 2, 395 Cánh Tiên cấp 3, 396 Cánh Quỷ, 397 Cánh Quỷ cấp 2, 398 Cánh Quỷ cấp 3, 432 Túi vải cấp 1, 433 Túi vải cấp 2, 619 Túi vải cấp 3, 620 Túi vải cấp 4, 621 Túi vải cấp 5, 627 Thú cưng Linh Điểu, 628 Thú cưng Thần Ưng, 629 Thú cưng Phượng Hoàng, 630 Thú cưng Thần Long, 642 Rương nguyên liệu hiếm, 645 Tẩy Kinh Đan, 717 Khai Linh Đan, 718 Tẩy Linh Phù, 719 Định Linh Phù, 720 Lam Thiết Bảo Rương, 721 Tử Kim Bảo Rương, 722 Xích Long Bảo Rương, 730 Rương Đá Nâng Cấp
+**🟡 Đo một phần** (35): 6 Trứng Phượng Hoàng, 7 Tăng Kinh Nghiệm, 8 Bùa May Mắn, 11 Bùa Bảo Hộ, 12 Trứng Thần Long, 16 Bình Huyết Linh (Rỗng), 18 Hỏa Linh Châu, 19 Lôi Linh Châu, 20 Thủy Linh Châu, 30 Mãng Cầu, 47 Tẩy Tủy Đan, 393 Cánh Tiên, 394 Cánh Tiên cấp 2, 395 Cánh Tiên cấp 3, 396 Cánh Quỷ, 397 Cánh Quỷ cấp 2, 398 Cánh Quỷ cấp 3, 432 Túi vải cấp 1, 433 Túi vải cấp 2, 619 Túi vải cấp 3, 620 Túi vải cấp 4, 621 Túi vải cấp 5, 627 Thú cưng Linh Điểu, 628 Thú cưng Thần Ưng, 629 Thú cưng Phượng Hoàng, 630 Thú cưng Thần Long, 642 Rương nguyên liệu hiếm, 645 Tẩy Kinh Đan, 717 Khai Linh Đan, 718 Tẩy Linh Phù, 719 Định Linh Phù, 720 Lam Thiết Bảo Rương, 721 Tử Kim Bảo Rương, 722 Xích Long Bảo Rương, 730 Rương Đá Nâng Cấp
 
 **🟡 Khoảng của loại** (2): 681 Giày Chiến, 685 Giày Ma Cà Rồng
 
@@ -107,110 +107,110 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 
 | Mã | Tên | Cấp | Giới tính | Độ bền | Chỉ số trên server | Điều tra | Server |
 |---|---|---|---|---|---|---|---|
-| 48 | Nón Lá | 1 | nam | 60 | phòng thủ 3, nội lực 5 | ✅ Đã đo chỉ số đo trên 21 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 50 | Tử Kim Quan | 21 | nam | 60 | phòng thủ 9 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 51 | Khăn rằn | 1 | nam | 60 | phòng thủ 4 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 54 | Nón Âu Lạc | 1 | nam | 60 | phòng thủ 4 | ✅ Đã đo chỉ số đo trên 8 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 59 | Nón Tiên Phong | 21 | nam | 60 | phòng thủ 9 | ✅ Đã đo chỉ số đo trên 7 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 60 | Vòng Cốt Hổ | 51 | nam | 60 | phòng thủ 15 | ✅ Đã đo chỉ số đo trên 14 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 63 | Nón Đại Tướng | 51 | nam | 60 | phòng thủ 15 | ✅ Đã đo chỉ số đo trên 21 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 68 | Nón Hào Kiệt | 21 | nam | 60 | phòng thủ 9 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 69 | Mặt Nạ Ma Cà Rồng | 51 | nam | 60 | phòng thủ 15 | ✅ Đã đo chỉ số đo trên 19 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 72 | Mặt Nạ Xương | 51 | nam | 60 | phòng thủ 15 | ✅ Đã đo chỉ số đo trên 17 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 75 | Khăn Long Quân | 51 | nam | 60 | phòng thủ 15 | ✅ Đã đo chỉ số đo trên 17 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 78 | Vòng Anh Hùng | 51 | nam | 60 | phòng thủ 15 | ✅ Đã đo chỉ số đo trên 21 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 84 | Tiên Mão | 101 | nam | 300 | phòng thủ 36, sinh lực 228, thể lực 10 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được |
-| 87 | Ma Ấn | 101 | nam | 300 | phòng thủ 36, sinh lực 218, cường lực 10 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
-| 90 | Mặt Nạ Tử Thần | 101 | nam | 300 | phòng thủ 36, sinh lực 206, thể lực 7 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
-| 93 | Nón Thần Long | 101 | nam | 300 | phòng thủ 36, sinh lực 235, cường lực 8 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được |
-| 99 | Khăn Vòng | 1 | nữ | 60 | phòng thủ 3, nội lực 4 | ✅ Đã đo chỉ số đo trên 12 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 104 | Búi Tóc | 21 | nữ | 60 | phòng thủ 9 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 105 | Nón Âu Lạc | 1 | nữ | 60 | phòng thủ 4 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 110 | Nón Tiên Phong | 21 | nữ | 60 | phòng thủ 9 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 111 | Vòng Cốt Hổ | 51 | nữ | 60 | phòng thủ 15 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 114 | Nón Đại Tướng | 51 | nữ | 60 | phòng thủ 15 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 119 | Nón Hào Kiệt | 21 | nữ | 60 | phòng thủ 9 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 120 | Nón Ác Ma | 51 | nữ | 60 | phòng thủ 15 | ✅ Đã đo khoảng chỉ số đo ở cửa hàng | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 123 | Nón Phù Thủy | 51 | nữ | 60 | phòng thủ 15 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 127 | Mão Âu Cơ | 51 | nữ | 60 | phòng thủ 15 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 130 | Vòng Anh Hùng | 51 | nữ | 60 | phòng thủ 15 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 135 | Tiên Mão | 101 | nữ | 300 | phòng thủ 36 | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được |
-| 138 | Ma Ấn | 101 | nữ | 300 | phòng thủ 36, sinh lực 187, thể lực 12 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
-| 141 | Mặt Nạ Tử Thần | 101 | nữ | 300 | phòng thủ 36, sinh lực 274, thể lực 12 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
-| 144 | Nón Thần Long | 101 | nữ | 300 | phòng thủ 36, sinh lực 232, nội lực 12 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
+| 48 | Nón Lá | 1 | nam | 60 | graphic 90200, phòng thủ 3, nội lực 5 | ✅ Đã đo chỉ số đo trên 21 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 50 | Tử Kim Quan | 21 | nam | 60 | graphic 90700, phòng thủ 9 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 51 | Khăn rằn | 1 | nam | 60 | graphic 90300, phòng thủ 4 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 54 | Nón Âu Lạc | 1 | nam | 60 | graphic 90400, phòng thủ 4 | ✅ Đã đo chỉ số đo trên 8 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 59 | Nón Tiên Phong | 21 | nam | 60 | graphic 90800, phòng thủ 9 | ✅ Đã đo chỉ số đo trên 7 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 60 | Vòng Cốt Hổ | 51 | nam | 60 | graphic 90900, phòng thủ 15 | ✅ Đã đo chỉ số đo trên 14 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 63 | Nón Đại Tướng | 51 | nam | 60 | graphic 91000, phòng thủ 15 | ✅ Đã đo chỉ số đo trên 21 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 68 | Nón Hào Kiệt | 21 | nam | 60 | graphic 91100, phòng thủ 9 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 69 | Mặt Nạ Ma Cà Rồng | 51 | nam | 60 | graphic 91200, phòng thủ 15 | ✅ Đã đo chỉ số đo trên 19 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 72 | Mặt Nạ Xương | 51 | nam | 60 | graphic 91300, phòng thủ 15 | ✅ Đã đo chỉ số đo trên 17 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 75 | Khăn Long Quân | 51 | nam | 60 | graphic 92000, phòng thủ 15 | ✅ Đã đo chỉ số đo trên 17 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 78 | Vòng Anh Hùng | 51 | nam | 60 | graphic 92400, phòng thủ 15 | ✅ Đã đo chỉ số đo trên 21 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 84 | Tiên Mão | 101 | nam | 300 | graphic 94000, phòng thủ 36, sinh lực 228, thể lực 10, hammers 5 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được |
+| 87 | Ma Ấn | 101 | nam | 300 | graphic 94100, phòng thủ 36, sinh lực 218, cường lực 10, hammers 5 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
+| 90 | Mặt Nạ Tử Thần | 101 | nam | 300 | graphic 94200, phòng thủ 36, sinh lực 206, thể lực 7, hammers 5 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
+| 93 | Nón Thần Long | 101 | nam | 300 | graphic 94300, phòng thủ 36, sinh lực 235, cường lực 8, hammers 5 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được |
+| 99 | Khăn Vòng | 1 | nữ | 60 | graphic 95500, phòng thủ 3, nội lực 4 | ✅ Đã đo chỉ số đo trên 12 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 104 | Búi Tóc | 21 | nữ | 60 | graphic 95700, phòng thủ 9 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 105 | Nón Âu Lạc | 1 | nữ | 60 | graphic 95400, phòng thủ 4 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 110 | Nón Tiên Phong | 21 | nữ | 60 | graphic 95800, phòng thủ 9 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 111 | Vòng Cốt Hổ | 51 | nữ | 60 | graphic 95900, phòng thủ 15 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 114 | Nón Đại Tướng | 51 | nữ | 60 | graphic 96000, phòng thủ 15 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 119 | Nón Hào Kiệt | 21 | nữ | 60 | graphic 96100, phòng thủ 9 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 120 | Nón Ác Ma | 51 | nữ | 60 | graphic 96200, phòng thủ 15 | ✅ Đã đo khoảng chỉ số đo ở cửa hàng | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 123 | Nón Phù Thủy | 51 | nữ | 60 | graphic 96300, phòng thủ 15 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 127 | Mão Âu Cơ | 51 | nữ | 60 | graphic 97100, phòng thủ 15 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 130 | Vòng Anh Hùng | 51 | nữ | 60 | graphic 97400, phòng thủ 15 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 135 | Tiên Mão | 101 | nữ | 300 | graphic 98000, phòng thủ 36, hammers 5 | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được |
+| 138 | Ma Ấn | 101 | nữ | 300 | graphic 98100, phòng thủ 36, sinh lực 187, thể lực 12, hammers 5 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
+| 141 | Mặt Nạ Tử Thần | 101 | nữ | 300 | graphic 98200, phòng thủ 36, sinh lực 274, thể lực 12, hammers 5 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
+| 144 | Nón Thần Long | 101 | nữ | 300 | graphic 98300, phòng thủ 36, sinh lực 232, nội lực 12, hammers 5 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
 
 ## 1 Áo
 
 | Mã | Tên | Cấp | Giới tính | Độ bền | Chỉ số trên server | Điều tra | Server |
 |---|---|---|---|---|---|---|---|
-| 147 | Áo Hào Kiệt | 1 | nam | 60 | phòng thủ 6, thân pháp 4 | ✅ Đã đo chỉ số đo trên 24 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 149 | Giáp Tiên Phong | 21 | nam | 60 | phòng thủ 11 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 150 | Áo Chiến | 1 | nam | 60 | phòng thủ 7 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 175 | Áo Long Quân | 51 | nam | 60 | phòng thủ 16 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 178 | Áo Anh Hùng | 51 | nam | 60 | phòng thủ 16 | ✅ Đã đo chỉ số đo trên 11 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 179 | Giáp Đại Tướng | 51 | nam | 60 | phòng thủ 16 | ✅ Đã đo chỉ số đo trên 11 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 183 | Tiên Bào | 101 | nam | 300 | phòng thủ 51, sinh lực 195, thể lực 4 | ✅ Đã đo chỉ số đo trên 7 món thật | mặc được |
-| 186 | Ma Giáp | 101 | nam | 300 | phòng thủ 51, sinh lực 188, cường lực 4 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
-| 187 | Áo Ma Cà Rồng | 51 | nam | 60 | phòng thủ 16 | ✅ Đã đo chỉ số đo trên 15 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 188 | Áo Quỷ | 51 | nam | 60 | phòng thủ 16 | ✅ Đã đo chỉ số đo trên 15 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 189 | Áo Tử Thần | 101 | nam | 300 | phòng thủ 51, sinh lực 157, cường lực 7 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được |
-| 192 | Giáp Thần Long | 101 | nam | 300 | phòng thủ 51, sinh lực 201, thể lực 6 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được |
-| 198 | Áo Lụa | 1 | nữ | 60 | phòng thủ 6, sinh lực 79 | ✅ Đã đo chỉ số đo trên 8 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 200 | Giáp Tiên Phong | 21 | nữ | 60 | phòng thủ 11 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 217 | Áo Hào Kiệt | 1 | nữ | 60 | phòng thủ 7 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 226 | Áo Âu Cơ | 51 | nữ | 60 | phòng thủ 16 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 227 | Giáp Đại Tướng | 51 | nữ | 60 | phòng thủ 16 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 229 | Giáp Anh Hùng | 51 | nữ | 60 | phòng thủ 16 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 234 | Tiên Y | 101 | nữ | 300 | phòng thủ 51 | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được |
-| 237 | Ma Giáp | 101 | nữ | 300 | phòng thủ 51 | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được |
-| 238 | Áo Phù Thủy | 51 | nữ | 60 | phòng thủ 16 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 239 | Áo Ma Cà Rồng | 51 | nữ | 60 | phòng thủ 16 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 240 | Áo Tử Thần | 101 | nữ | 300 | phòng thủ 51, sinh lực 225, cường lực 7 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
-| 243 | Giáp Thần Long | 101 | nữ | 300 | phòng thủ 51, sinh lực 236, thể lực 5 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
-| 502 | Áo Âu Lạc | 1 | nam | 60 | phòng thủ 7 | ✅ Đã đo chỉ số đo trên 8 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 509 | Áo Âu Lạc | 1 | nữ | 60 | phòng thủ 7 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 519 | Áo Thuật Sĩ | 21 | nam | 60 | phòng thủ 11 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 526 | Áo Thiếu Nữ | 21 | nữ | 60 | phòng thủ 11 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 536 | Áo Da Thú | 21 | nam | 60 | phòng thủ 11 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 541 | Áo Chiến | 21 | nữ | 60 | phòng thủ 11 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 147 | Áo Hào Kiệt | 1 | nam | 60 | graphic 70100, phòng thủ 6, thân pháp 4 | ✅ Đã đo chỉ số đo trên 24 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 149 | Giáp Tiên Phong | 21 | nam | 60 | graphic 70300, phòng thủ 11 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 150 | Áo Chiến | 1 | nam | 60 | graphic 71400, phòng thủ 7 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 175 | Áo Long Quân | 51 | nam | 60 | graphic 72000, phòng thủ 16 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 178 | Áo Anh Hùng | 51 | nam | 60 | graphic 72400, phòng thủ 16 | ✅ Đã đo chỉ số đo trên 11 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 179 | Giáp Đại Tướng | 51 | nam | 60 | graphic 71200, phòng thủ 16 | ✅ Đã đo chỉ số đo trên 11 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 183 | Tiên Bào | 101 | nam | 300 | graphic 74000, phòng thủ 51, sinh lực 195, thể lực 4, hammers 5 | ✅ Đã đo chỉ số đo trên 7 món thật | mặc được |
+| 186 | Ma Giáp | 101 | nam | 300 | graphic 74100, phòng thủ 51, sinh lực 188, cường lực 4, hammers 5 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
+| 187 | Áo Ma Cà Rồng | 51 | nam | 60 | graphic 71700, phòng thủ 16 | ✅ Đã đo chỉ số đo trên 15 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 188 | Áo Quỷ | 51 | nam | 60 | graphic 71800, phòng thủ 16 | ✅ Đã đo chỉ số đo trên 15 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 189 | Áo Tử Thần | 101 | nam | 300 | graphic 74200, phòng thủ 51, sinh lực 157, cường lực 7, hammers 5 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được |
+| 192 | Giáp Thần Long | 101 | nam | 300 | graphic 74300, phòng thủ 51, sinh lực 201, thể lực 6, hammers 5 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được |
+| 198 | Áo Lụa | 1 | nữ | 60 | graphic 75600, phòng thủ 6, sinh lực 79 | ✅ Đã đo chỉ số đo trên 8 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 200 | Giáp Tiên Phong | 21 | nữ | 60 | graphic 75400, phòng thủ 11 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 217 | Áo Hào Kiệt | 1 | nữ | 60 | graphic 75300, phòng thủ 7 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 226 | Áo Âu Cơ | 51 | nữ | 60 | graphic 77100, phòng thủ 16 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 227 | Giáp Đại Tướng | 51 | nữ | 60 | graphic 76500, phòng thủ 16 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 229 | Giáp Anh Hùng | 51 | nữ | 60 | graphic 77400, phòng thủ 16 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 234 | Tiên Y | 101 | nữ | 300 | graphic 78000, phòng thủ 51, hammers 5 | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được |
+| 237 | Ma Giáp | 101 | nữ | 300 | graphic 78100, phòng thủ 51, hammers 5 | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được |
+| 238 | Áo Phù Thủy | 51 | nữ | 60 | graphic 76700, phòng thủ 16 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 239 | Áo Ma Cà Rồng | 51 | nữ | 60 | graphic 76600, phòng thủ 16 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 240 | Áo Tử Thần | 101 | nữ | 300 | graphic 78200, phòng thủ 51, sinh lực 225, cường lực 7, hammers 5 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
+| 243 | Giáp Thần Long | 101 | nữ | 300 | graphic 78300, phòng thủ 51, sinh lực 236, thể lực 5, hammers 5 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
+| 502 | Áo Âu Lạc | 1 | nam | 60 | graphic 70700, phòng thủ 7 | ✅ Đã đo chỉ số đo trên 8 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 509 | Áo Âu Lạc | 1 | nữ | 60 | graphic 75800, phòng thủ 7 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 519 | Áo Thuật Sĩ | 21 | nam | 60 | graphic 71300, phòng thủ 11 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 526 | Áo Thiếu Nữ | 21 | nữ | 60 | graphic 76200, phòng thủ 11 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 536 | Áo Da Thú | 21 | nam | 60 | graphic 71600, phòng thủ 11 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 541 | Áo Chiến | 21 | nữ | 60 | graphic 76400, phòng thủ 11 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
 
 ## 2 Vũ khí
 
 | Mã | Tên | Cấp | Giới tính | Độ bền | Chỉ số trên server | Điều tra | Server |
 |---|---|---|---|---|---|---|---|
-| 246 | Đao Đại Hiệp | 1 |  | 60 | tấn công 7, cường lực 7 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 247 | Chiến Đao | 21 |  | 60 | tấn công 16 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 248 | Thiết Côn | 21 |  | 60 | tấn công 16 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 249 | Chùy Gỗ | 1 |  | 60 | tấn công 11, cường lực 9 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 252 | Cành Gai | 1 |  | 60 | tấn công 11, thân pháp 10 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 255 | Kiếm Hào Kiệt | 1 |  | 60 | tấn công 9, thân pháp 8 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 257 | Vũ Phiến | 21 |  | 60 | tấn công 16 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 261 | Rìu Âu Lạc | 1 |  | 60 | tấn công 10, nội lực 9 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 264 | Muôi Sắt | 1 |  | 60 | tấn công 11, cường lực 7 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 267 | Cự Chùy | 21 |  | 60 | tấn công 16 | ✅ Đã đo chỉ số đo trên 12 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 270 | Lam Dù | 21 |  | 60 | tấn công 16 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 273 | Ngư Tinh Kiếm | 1 |  | 60 | tấn công 8, cường lực 8 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
-| 277 | Thanh Lam Đao | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 14 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 278 | Kiếm Đại Tướng | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 15 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 282 | Lôi Kiếm | 101 |  | 300 | tấn công 30, nội lực 24, cường lực 19, chí mạng 4 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được |
-| 283 | Xà Kiếm | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 17 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 285 | Cổ Kiếm | 21 |  | 60 | tấn công 16 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
-| 286 | Kiếm Anh Hùng | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 287 | Quỷ Vong Kiếm | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 26 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 288 | Hỏa Kiếm | 101 |  | 300 | tấn công 30, thể lực 20, nội lực 20, cường lực 22 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được |
-| 292 | Băng Kiếm — Chế ở Pháp Sư từ 20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch. Mặc khi đánh Bạch Hổ Thống Lĩnh để làm đầy Bình Huyết Linh (từ cấp 51). | 51 |  | 60 | tấn công 27, thể lực 16, nội lực 13 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
-| 294 | Ma Kiếm | 101 |  | 300 | tấn công 30, thân pháp 19, thể lực 22, nội lực 21 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được |
-| 297 | Tiên Kiếm | 101 |  | 300 | tấn công 30, thân pháp 21, thể lực 23, nội lực 23 | ✅ Đã đo chỉ số đo trên 8 món thật | mặc được |
-| 299 | Liệt Hỏa Đao | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 13 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 300 | Lưỡi Hái Tử Thần | 101 |  | 300 | tấn công 30, cường lực 20, nội lực 24, thân pháp 20 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
-| 302 | Hỏa Phủ | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 12 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 303 | Đao Thần Long | 101 |  | 300 | tấn công 30, cường lực 24, chí mạng 5, thân pháp 20 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được |
-| 548 | Kim Đao | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 14 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 555 | Ngũ Độc Trảo | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 11 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 560 | Hắc Chùy | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 11 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 565 | Chổi Chà | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 14 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 574 | Lưỡi Hái | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 21 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 581 | Hổ Đao | 51 |  | 60 | tấn công 27 | ✅ Đã đo chỉ số đo trên 19 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 246 | Đao Đại Hiệp | 1 |  | 60 | graphic 80000, tấn công 7, cường lực 7 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 247 | Chiến Đao | 21 |  | 60 | graphic 81000, tấn công 16 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 248 | Thiết Côn | 21 |  | 60 | graphic 400000, tấn công 16 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 249 | Chùy Gỗ | 1 |  | 60 | graphic 82500, tấn công 11, cường lực 9 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 252 | Cành Gai | 1 |  | 60 | graphic 400200, tấn công 11, thân pháp 10 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 255 | Kiếm Hào Kiệt | 1 |  | 60 | graphic 80200, tấn công 9, thân pháp 8 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 257 | Vũ Phiến | 21 |  | 60 | graphic 400300, tấn công 16 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 261 | Rìu Âu Lạc | 1 |  | 60 | graphic 81800, tấn công 10, nội lực 9 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 264 | Muôi Sắt | 1 |  | 60 | graphic 80900, tấn công 11, cường lực 7 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 267 | Cự Chùy | 21 |  | 60 | graphic 81100, tấn công 16 | ✅ Đã đo chỉ số đo trên 12 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 270 | Lam Dù | 21 |  | 60 | graphic 400100, tấn công 16 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 273 | Ngư Tinh Kiếm | 1 |  | 60 | graphic 82000, tấn công 8, cường lực 8 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 277 | Thanh Lam Đao | 51 |  | 60 | graphic 400500, tấn công 27 | ✅ Đã đo chỉ số đo trên 14 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 278 | Kiếm Đại Tướng | 51 |  | 60 | graphic 80600, tấn công 27 | ✅ Đã đo chỉ số đo trên 15 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 282 | Lôi Kiếm | 101 |  | 300 | graphic 400600, tấn công 30, nội lực 24, cường lực 19, chí mạng 4, hammers 5 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được |
+| 283 | Xà Kiếm | 51 |  | 60 | graphic 80700, tấn công 27 | ✅ Đã đo chỉ số đo trên 17 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 285 | Cổ Kiếm | 21 |  | 60 | graphic 400700, tấn công 16 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 286 | Kiếm Anh Hùng | 51 |  | 60 | graphic 83100, tấn công 27 | ✅ Đã đo chỉ số đo trên 10 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 287 | Quỷ Vong Kiếm | 51 |  | 60 | graphic 82800, tấn công 27 | ✅ Đã đo chỉ số đo trên 26 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 288 | Hỏa Kiếm | 101 |  | 300 | graphic 401100, tấn công 30, thể lực 20, nội lực 20, cường lực 22, hammers 5 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được |
+| 292 | Băng Kiếm — Chế ở Pháp Sư từ 20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch. Mặc khi đánh Bạch Hổ Thống Lĩnh để làm đầy Bình Huyết Linh (từ cấp 51). | 51 |  | 60 | graphic 83200, tấn công 27, thể lực 16, nội lực 13 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
+| 294 | Ma Kiếm | 101 |  | 300 | graphic 89000, tấn công 30, thân pháp 19, thể lực 22, nội lực 21, hammers 5 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được |
+| 297 | Tiên Kiếm | 101 |  | 300 | graphic 89100, tấn công 30, thân pháp 21, thể lực 23, nội lực 23, hammers 5 | ✅ Đã đo chỉ số đo trên 8 món thật | mặc được |
+| 299 | Liệt Hỏa Đao | 51 |  | 60 | graphic 400800, tấn công 27 | ✅ Đã đo chỉ số đo trên 13 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 300 | Lưỡi Hái Tử Thần | 101 |  | 300 | graphic 89200, tấn công 30, cường lực 20, nội lực 24, thân pháp 20, hammers 5 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
+| 302 | Hỏa Phủ | 51 |  | 60 | graphic 400900, tấn công 27 | ✅ Đã đo chỉ số đo trên 12 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 303 | Đao Thần Long | 101 |  | 300 | graphic 89300, tấn công 30, cường lực 24, chí mạng 5, thân pháp 20, hammers 5 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được |
+| 548 | Kim Đao | 51 |  | 60 | graphic 82300, tấn công 27 | ✅ Đã đo chỉ số đo trên 14 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 555 | Ngũ Độc Trảo | 51 |  | 60 | graphic 82600, tấn công 27 | ✅ Đã đo chỉ số đo trên 11 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 560 | Hắc Chùy | 51 |  | 60 | graphic 400400, tấn công 27 | ✅ Đã đo chỉ số đo trên 11 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 565 | Chổi Chà | 51 |  | 60 | graphic 80800, tấn công 27 | ✅ Đã đo chỉ số đo trên 14 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 574 | Lưỡi Hái | 51 |  | 60 | graphic 82700, tấn công 27 | ✅ Đã đo chỉ số đo trên 21 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 581 | Hổ Đao | 51 |  | 60 | graphic 80400, tấn công 27 | ✅ Đã đo chỉ số đo trên 19 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
 
 ## 3 Nhẫn
 
@@ -228,25 +228,25 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 | 366 | Nhẫn Quỷ | 51 |  | 60 | tấn công 15 | ✅ Đã đo chỉ số đo trên 17 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
 | 369 | Nhẫn Ma Cà Rồng | 51 |  | 60 | tấn công 15 | ✅ Đã đo chỉ số đo trên 14 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
 | 372 | Nhẫn Chữ Thập | 51 |  | 60 | tấn công 15 | ✅ Đã đo chỉ số đo trên 15 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
-| 375 | Luyện Ngục Tầng 1 — Đeo để đánh quái tại Luyện Ngục 1 | 21 |  | 60 | sinh lực 50, fixed True | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được |
-| 381 | Tiên Nhẫn | 101 |  | 300 | tấn công 22, chí mạng 2, sinh lực 397 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được |
-| 384 | Ma Nhẫn | 101 |  | 300 | tấn công 22, chí mạng 3, sinh lực 373 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
-| 387 | Nhẫn Tử Thần | 101 |  | 300 | tấn công 22, chí mạng 2, sinh lực 413 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được |
-| 390 | Nhẫn Thần Long | 101 |  | 300 | tấn công 22, chí mạng 2, sinh lực 417 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được |
-| 402 | Luyện Ngục Tầng 2 — Đeo để đánh quái tại Luyện Ngục 1, 2 | 51 |  | 80 | sinh lực 100, fixed True | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
-| 405 | Luyện Ngục Tầng 3 — Đeo để đánh quái tại Luyện Ngục 1, 2, 3 | 51 |  | 120 | sinh lực 150, fixed True | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được |
-| 408 | Luyện Ngục Tầng 4 — Đeo để đánh quái tại Luyện Ngục 1, 2, 3, 4 | 101 |  | 150 | sinh lực 200, fixed True | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được |
+| 375 | Luyện Ngục Tầng 1 — Đeo để đánh quái tại Luyện Ngục 1 | 21 |  | 60 | sinh lực 50, fixed True, hammers 0 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được, Pháp sư (ghép nhẫn Luyện Ngục) (bán ở NPC) |
+| 381 | Tiên Nhẫn | 101 |  | 300 | tấn công 22, chí mạng 2, sinh lực 397, hammers 5 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được |
+| 384 | Ma Nhẫn | 101 |  | 300 | tấn công 22, chí mạng 3, sinh lực 373, hammers 5 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
+| 387 | Nhẫn Tử Thần | 101 |  | 300 | tấn công 22, chí mạng 2, sinh lực 413, hammers 5 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được |
+| 390 | Nhẫn Thần Long | 101 |  | 300 | tấn công 22, chí mạng 2, sinh lực 417, hammers 5 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được |
+| 402 | Luyện Ngục Tầng 2 — Đeo để đánh quái tại Luyện Ngục 1, 2 | 51 |  | 80 | sinh lực 100, fixed True, hammers 0 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được, Pháp sư (ghép nhẫn Luyện Ngục) |
+| 405 | Luyện Ngục Tầng 3 — Đeo để đánh quái tại Luyện Ngục 1, 2, 3 | 51 |  | 120 | sinh lực 150, fixed True, hammers 0 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được, Pháp sư (ghép nhẫn Luyện Ngục) |
+| 408 | Luyện Ngục Tầng 4 — Đeo để đánh quái tại Luyện Ngục 1, 2, 3, 4 | 101 |  | 150 | sinh lực 200, fixed True, hammers 0 | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được, Pháp sư (ghép nhẫn Luyện Ngục) |
 
 ## 4 Cánh
 
 | Mã | Tên | Xếp chồng | Ý nghĩa, cách dùng | Có được ở đâu | Hệ thống | Điều tra | Server |
 |---|---|---|---|---|---|---|---|
-| 393 | Cánh Tiên | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300): đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Chế ở Pháp sư → Chế tạo → Chế tạo cánh từ 1 Lông Vũ + 100 Kim Thạch + 100 Huyết Thạch (50%). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | có dữ liệu, chưa dùng được |
-| 394 | Cánh Tiên cấp 2 | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 2: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Quà VIP 10 (theo mô tả món). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | có dữ liệu, chưa dùng được |
-| 395 | Cánh Tiên cấp 3 | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 3: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Quà VIP 11 (theo mô tả món). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | có dữ liệu, chưa dùng được |
-| 396 | Cánh Quỷ | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300): đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Chế ở Pháp sư → Chế tạo → Chế tạo cánh từ 1 Vuốt Quỷ + 100 Kim Thạch + 100 Huyết Thạch (50%). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | có dữ liệu, chưa dùng được |
-| 397 | Cánh Quỷ cấp 2 | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 2: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Quà VIP 10 (theo mô tả món). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | có dữ liệu, chưa dùng được |
-| 398 | Cánh Quỷ cấp 3 | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 3: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Quà VIP 10 (theo mô tả món). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | có dữ liệu, chưa dùng được |
+| 393 | Cánh Tiên | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300): đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Chế ở Pháp sư → Chế tạo → Chế tạo cánh từ 1 Lông Vũ + 100 Kim Thạch + 100 Huyết Thạch (50%). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | mặc được |
+| 394 | Cánh Tiên cấp 2 | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 2: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Quà VIP 10 (theo mô tả món). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | mặc được |
+| 395 | Cánh Tiên cấp 3 | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 3: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Quà VIP 11 (theo mô tả món). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | mặc được |
+| 396 | Cánh Quỷ | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300): đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Chế ở Pháp sư → Chế tạo → Chế tạo cánh từ 1 Vuốt Quỷ + 100 Kim Thạch + 100 Huyết Thạch (50%). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | mặc được |
+| 397 | Cánh Quỷ cấp 2 | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 2: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Quà VIP 10 (theo mô tả món). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | mặc được |
+| 398 | Cánh Quỷ cấp 3 | 1 | Trang bị ô Cánh (cấp mặc 101, độ bền 300), bản cấp 3: đeo vào thì bay được trên bản đồ (client cho bay khi đang mặc món loại 4). Trong trận cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (tối đa 1 lần mỗi trận, sống lại với 30% máu). Cường hoá ở Pháp sư tới +16, chuyển hoá được. [Cẩm nang] | Quà VIP 10 (theo mô tả món). | trang bị: cánh | 🟡 Đo một phần còn thiếu: Cản đòn trong trận; Hồi sinh trong trận; Chỉ số cộng của cánh (tấn công, sinh lực…) | mặc được |
 
 ## 5 Huyết Châu, thú cưng
 
@@ -255,9 +255,9 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 | 399 | Huyết Châu | 1 | Món loại 5 (chung ô với thú cưng), cấp mặc 101, độ bền 300, không có mô tả và không có hình. Chưa thấy ở túi, Chợ trời hay cửa hàng nào; có lẽ là đồ đeo ô thú cưng bậc 101 [Đoán]. [Đoán] | Chưa thấy. | thú cưng | 📖 Có tài liệu còn thiếu: Công dụng, chỉ số | có dữ liệu, chưa dùng được |
 | 400 | Huyết Châu | 1 | Món loại 5 (chung ô với thú cưng), cấp mặc 101, độ bền 300, không có mô tả và không có hình. Chưa thấy ở túi, Chợ trời hay cửa hàng nào; có lẽ là đồ đeo ô thú cưng bậc 101 [Đoán]. [Đoán] | Chưa thấy. | thú cưng | 📖 Có tài liệu còn thiếu: Công dụng, chỉ số | có dữ liệu, chưa dùng được |
 | 401 | Huyết Châu | 1 | Món loại 5 (chung ô với thú cưng), cấp mặc 101, độ bền 300, không có mô tả và không có hình. Chưa thấy ở túi, Chợ trời hay cửa hàng nào; có lẽ là đồ đeo ô thú cưng bậc 101 [Đoán]. [Đoán] | Chưa thấy. | thú cưng | 📖 Có tài liệu còn thiếu: Công dụng, chỉ số | có dữ liệu, chưa dùng được |
-| 423 | Thú cưng Slime | 1 | Thú cưng, một món đồ đeo ở ô Thú cưng: chọn trong hành trang (Chức năng → Nhân vật) rồi Trang bị; đi theo sau lưng trên bản đồ (chạy, nhảy theo), đứng sau lưng trong trận, đứng yên thì tự làm động tác hay ngủ. Mỗi con có dòng chỉ số riêng (Slime ở Chợ trời có +16 thể lực (CT1), giá rẻ nhất 1.000 Xu); không có độ bền, không có phẩm chất. Open beta (21–24/11) đổi sang chỉ số %: 2% sinh lực, 1% hấp thu sát thương (2 nick; một con 3% / 2%). [Đo] | Vật phẩm sự kiện (mô tả món); Chợ trời mục Vật Phẩm Khác. Có trong túi nick một nick (mở khoá ô 2). | thú cưng | ✅ Đã đo  | có dữ liệu, chưa dùng được |
-| 424 | Thú cưng Chồn nhỏ | 1 | Thú cưng, một món đồ đeo ở ô Thú cưng: chọn trong hành trang (Chức năng → Nhân vật) rồi Trang bị; đi theo sau lưng trên bản đồ (chạy, nhảy theo), đứng sau lưng trong trận, đứng yên thì tự làm động tác hay ngủ. Mỗi con có dòng chỉ số riêng (Chồn nhỏ của symap có +19 cường lực (R3)); không có độ bền, không có phẩm chất. Open beta (21–24/11) đổi sang chỉ số %: 2% sức tấn công, 1% đánh xuyên giáp (3 nick); con +8 có thêm 3% sinh lực, 9% sát thương kỹ năng lên quái, 3% kinh nghiệm, 6% sức tấn công, 3% sát thương đánh thường lên quái. [Đo] | Vật phẩm sự kiện (mô tả món); Chợ trời mục Vật Phẩm Khác. | thú cưng | ✅ Đã đo  | có dữ liệu, chưa dùng được |
-| 425 | Thú cưng Dơi nhỏ | 1 | Thú cưng, một món đồ đeo ở ô Thú cưng: chọn trong hành trang (Chức năng → Nhân vật) rồi Trang bị; đi theo sau lưng trên bản đồ (bay theo), đứng sau lưng trong trận, đứng yên thì tự làm động tác hay ngủ. Mỗi con có dòng chỉ số riêng; không có độ bền, không có phẩm chất. Open beta (21–24/11) đổi sang chỉ số %: 2% chí mạng, 1% cản đòn (3 nick). [Đo] | Vật phẩm sự kiện (mô tả món); Chợ trời mục Vật Phẩm Khác. | thú cưng | ✅ Đã đo  | có dữ liệu, chưa dùng được |
+| 423 | Thú cưng Slime | 1 | Thú cưng, một món đồ đeo ở ô Thú cưng: chọn trong hành trang (Chức năng → Nhân vật) rồi Trang bị; đi theo sau lưng trên bản đồ (chạy, nhảy theo), đứng sau lưng trong trận, đứng yên thì tự làm động tác hay ngủ. Mỗi con có dòng chỉ số riêng (Slime ở Chợ trời có +16 thể lực (CT1), giá rẻ nhất 1.000 Xu); không có độ bền, không có phẩm chất. Open beta (21–24/11) đổi sang chỉ số %: 2% sinh lực, 1% hấp thu sát thương (2 nick; một con 3% / 2%). [Đo] | Vật phẩm sự kiện (mô tả món); Chợ trời mục Vật Phẩm Khác. Có trong túi nick một nick (mở khoá ô 2). | thú cưng | ✅ Đã đo  | mặc được |
+| 424 | Thú cưng Chồn nhỏ | 1 | Thú cưng, một món đồ đeo ở ô Thú cưng: chọn trong hành trang (Chức năng → Nhân vật) rồi Trang bị; đi theo sau lưng trên bản đồ (chạy, nhảy theo), đứng sau lưng trong trận, đứng yên thì tự làm động tác hay ngủ. Mỗi con có dòng chỉ số riêng (Chồn nhỏ của symap có +19 cường lực (R3)); không có độ bền, không có phẩm chất. Open beta (21–24/11) đổi sang chỉ số %: 2% sức tấn công, 1% đánh xuyên giáp (3 nick); con +8 có thêm 3% sinh lực, 9% sát thương kỹ năng lên quái, 3% kinh nghiệm, 6% sức tấn công, 3% sát thương đánh thường lên quái. [Đo] | Vật phẩm sự kiện (mô tả món); Chợ trời mục Vật Phẩm Khác. | thú cưng | ✅ Đã đo  | mặc được |
+| 425 | Thú cưng Dơi nhỏ | 1 | Thú cưng, một món đồ đeo ở ô Thú cưng: chọn trong hành trang (Chức năng → Nhân vật) rồi Trang bị; đi theo sau lưng trên bản đồ (bay theo), đứng sau lưng trong trận, đứng yên thì tự làm động tác hay ngủ. Mỗi con có dòng chỉ số riêng; không có độ bền, không có phẩm chất. Open beta (21–24/11) đổi sang chỉ số %: 2% chí mạng, 1% cản đòn (3 nick). [Đo] | Vật phẩm sự kiện (mô tả món); Chợ trời mục Vật Phẩm Khác. | thú cưng | ✅ Đã đo  | mặc được |
 | 627 | Thú cưng Linh Điểu | 1 | Thú cưng đồng hành ô Thú cưng, tăng sức tấn công và sinh lực (số chưa đo). Chưa có hình trên bản đồ trong bảng (graphic -1). Trùng tên Trứng Linh Điểu, có lẽ ra từ trứng đó [Đoán]. [Mô tả game] | Chưa có nguồn; có lẽ Trứng Linh Điểu [Đoán]. | thú cưng | 🟡 Đo một phần còn thiếu: Mô tả; Số tấn công / sinh lực; Trứng có nở ra thú không | có dữ liệu, chưa dùng được |
 | 628 | Thú cưng Thần Ưng | 1 | Thú cưng đồng hành ô Thú cưng, tăng sức tấn công và sinh lực (số chưa đo). Chưa có hình trên bản đồ trong bảng (graphic -1). Trùng tên Trứng Thần Ưng, có lẽ ra từ trứng đó [Đoán]. [Mô tả game] | Chưa có nguồn; có lẽ Trứng Thần Ưng [Đoán]. | thú cưng | 🟡 Đo một phần còn thiếu: Mô tả; Số tấn công / sinh lực; Trứng có nở ra thú không | có dữ liệu, chưa dùng được |
 | 629 | Thú cưng Phượng Hoàng | 1 | Thú cưng đồng hành ô Thú cưng, tăng sức tấn công và sinh lực (số chưa đo). Chưa có hình trên bản đồ trong bảng (graphic -1). Trùng tên Trứng Phượng Hoàng, có lẽ ra từ trứng đó [Đoán]. [Mô tả game] | Chưa có nguồn; có lẽ Trứng Phượng Hoàng [Đoán]. | thú cưng | 🟡 Đo một phần còn thiếu: Mô tả; Số tấn công / sinh lực; Trứng có nở ra thú không | có dữ liệu, chưa dùng được |
@@ -315,57 +315,57 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 
 | Mã | Tên | Cấp | Giới tính | Độ bền | Chỉ số trên server | Điều tra | Server |
 |---|---|---|---|---|---|---|---|
-| 670 | Giày Hào Kiệt | 1 | nam | 60 | phòng thủ 5, sinh lực 45 | ✅ Đã đo chỉ số đo trên 11 món thật | mặc được (rơi ở quái cấp 1–20) |
-| 671 | Giày Chiến | 1 | nam | 60 | phòng thủ 4, thể lực 7 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 1–20) |
-| 672 | Giày Lụa | 1 | nữ | 60 | phòng thủ 5, sinh lực 70 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 1–20) |
-| 673 | Giày Hào Kiệt | 1 | nữ | 60 | phòng thủ 4, thân pháp 5 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 1–20) |
-| 674 | Giày Âu Lạc | 1 | nam | 60 | phòng thủ 4, thân pháp 4 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 1–20) |
-| 675 | Giày Âu Lạc | 1 | nữ | 60 | phòng thủ 4, sinh lực 58 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 1–20) |
-| 676 | Giày Tiên Phong | 21 | nam | 60 | phòng thủ 9, sinh lực 92 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 21–50) |
-| 677 | Giày Tiên Phong | 21 | nữ | 60 | phòng thủ 9, sinh lực 109 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 21–50) |
-| 678 | Giày Thuật Sĩ | 21 | nam | 60 | phòng thủ 9, sinh lực 112 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 21–50) |
-| 679 | Giày Thiếu Nữ | 21 | nữ | 60 | phòng thủ 9, thể lực 8 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 21–50) |
-| 680 | Giày Da Thú | 21 | nam | 60 | phòng thủ 9, thân pháp 8 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 21–50) |
-| 681 | Giày Chiến | 21 | nữ | 60 | phòng thủ 9 | 🟡 Khoảng của loại chưa thấy món này; khoảng chỉ số đo của loại và bậc | mặc được (rơi ở quái cấp 21–50) |
-| 682 | Giày Long Quân | 51 | nam | 60 | phòng thủ 15, sinh lực 169 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 683 | Giày Anh Hùng | 51 | nam | 60 | phòng thủ 15, sinh lực 158 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 684 | Giày Đại Tướng | 51 | nam | 60 | phòng thủ 15, thể lực 15 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 685 | Giày Ma Cà Rồng | 51 | nam | 60 | phòng thủ 15 | 🟡 Khoảng của loại chưa thấy món này; khoảng chỉ số đo của loại và bậc | mặc được (rơi ở quái cấp 51–100) |
-| 686 | Giày Quỷ | 51 | nam | 60 | phòng thủ 15, thể lực 19 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 687 | Giày Âu Cơ | 51 | nữ | 60 | phòng thủ 15, sinh lực 181 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 688 | Giày Đại Tướng | 51 | nữ | 60 | phòng thủ 15, sinh lực 157 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 689 | Giày Anh Hùng | 51 | nữ | 60 | phòng thủ 15, thân pháp 17 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 690 | Giày Phù Thủy | 51 | nữ | 60 | phòng thủ 15, thân pháp 13 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 691 | Giày Ma Cà Rồng | 51 | nữ | 60 | phòng thủ 15, sinh lực 215 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 692 | Tiên Hài | 101 | nam | 300 | phòng thủ 36, thân pháp 9, sinh lực 187 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được |
-| 693 | Ma Hài | 101 | nam | 300 | phòng thủ 36, thân pháp 9, thể lực 11 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
-| 694 | Giày Tử Thần | 101 | nam | 300 | phòng thủ 36, thân pháp 11, thể lực 9 | ✅ Đã đo chỉ số đo trên 7 món thật | mặc được |
-| 695 | Giày Thần Long | 101 | nam | 300 | phòng thủ 36, thân pháp 11, sinh lực 240 | ✅ Đã đo chỉ số đo trên 7 món thật | mặc được |
-| 696 | Tiên Hài | 101 | nữ | 300 | phòng thủ 36 | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được |
-| 697 | Ma Hài | 101 | nữ | 300 | phòng thủ 36, thân pháp 8, thể lực 10 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
-| 698 | Giày Tử Thần | 101 | nữ | 300 | phòng thủ 36, thân pháp 8, nội lực 12 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
-| 699 | Giày Thần Long | 101 | nữ | 300 | phòng thủ 36 | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được |
+| 670 | Giày Hào Kiệt | 1 | nam | 60 | phòng thủ 5, sinh lực 45 | ✅ Đã đo chỉ số đo trên 11 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 671 | Giày Chiến | 1 | nam | 60 | phòng thủ 4, thể lực 7 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 672 | Giày Lụa | 1 | nữ | 60 | phòng thủ 5, sinh lực 70 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 673 | Giày Hào Kiệt | 1 | nữ | 60 | phòng thủ 4, thân pháp 5 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 674 | Giày Âu Lạc | 1 | nam | 60 | phòng thủ 4, thân pháp 4 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 675 | Giày Âu Lạc | 1 | nữ | 60 | phòng thủ 4, sinh lực 58 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 676 | Giày Tiên Phong | 21 | nam | 60 | phòng thủ 9, sinh lực 92 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 677 | Giày Tiên Phong | 21 | nữ | 60 | phòng thủ 9, sinh lực 109 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 678 | Giày Thuật Sĩ | 21 | nam | 60 | phòng thủ 9, sinh lực 112 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 679 | Giày Thiếu Nữ | 21 | nữ | 60 | phòng thủ 9, thể lực 8 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 680 | Giày Da Thú | 21 | nam | 60 | phòng thủ 9, thân pháp 8 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 681 | Giày Chiến | 21 | nữ | 60 | phòng thủ 9 | 🟡 Khoảng của loại chưa thấy món này; khoảng chỉ số đo của loại và bậc | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 682 | Giày Long Quân | 51 | nam | 60 | phòng thủ 15, sinh lực 169 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 683 | Giày Anh Hùng | 51 | nam | 60 | phòng thủ 15, sinh lực 158 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 684 | Giày Đại Tướng | 51 | nam | 60 | phòng thủ 15, thể lực 15 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 685 | Giày Ma Cà Rồng | 51 | nam | 60 | phòng thủ 15 | 🟡 Khoảng của loại chưa thấy món này; khoảng chỉ số đo của loại và bậc | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 686 | Giày Quỷ | 51 | nam | 60 | phòng thủ 15, thể lực 19 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 687 | Giày Âu Cơ | 51 | nữ | 60 | phòng thủ 15, sinh lực 181 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 688 | Giày Đại Tướng | 51 | nữ | 60 | phòng thủ 15, sinh lực 157 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 689 | Giày Anh Hùng | 51 | nữ | 60 | phòng thủ 15, thân pháp 17 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 690 | Giày Phù Thủy | 51 | nữ | 60 | phòng thủ 15, thân pháp 13 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 691 | Giày Ma Cà Rồng | 51 | nữ | 60 | phòng thủ 15, sinh lực 215 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 692 | Tiên Hài | 101 | nam | 300 | phòng thủ 36, thân pháp 9, sinh lực 187, hammers 5 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được |
+| 693 | Ma Hài | 101 | nam | 300 | phòng thủ 36, thân pháp 9, thể lực 11, hammers 5 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
+| 694 | Giày Tử Thần | 101 | nam | 300 | phòng thủ 36, thân pháp 11, thể lực 9, hammers 5 | ✅ Đã đo chỉ số đo trên 7 món thật | mặc được |
+| 695 | Giày Thần Long | 101 | nam | 300 | phòng thủ 36, thân pháp 11, sinh lực 240, hammers 5 | ✅ Đã đo chỉ số đo trên 7 món thật | mặc được |
+| 696 | Tiên Hài | 101 | nữ | 300 | phòng thủ 36, hammers 5 | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được |
+| 697 | Ma Hài | 101 | nữ | 300 | phòng thủ 36, thân pháp 8, thể lực 10, hammers 5 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
+| 698 | Giày Tử Thần | 101 | nữ | 300 | phòng thủ 36, thân pháp 8, nội lực 12, hammers 5 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được |
+| 699 | Giày Thần Long | 101 | nữ | 300 | phòng thủ 36, hammers 5 | ❓ Chưa điều tra chưa có số đo nào (bậc 101 chưa có khoảng) | mặc được |
 
 ## 9 Dây chuyền
 
 | Mã | Tên | Cấp | Giới tính | Độ bền | Chỉ số trên server | Điều tra | Server |
 |---|---|---|---|---|---|---|---|
-| 700 | Dây Chuyền Trơn | 1 |  | 60 | tấn công 9, chí mạng 1 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được (rơi ở quái cấp 1–20) |
-| 701 | Dây Chuyền Hào Kiệt | 1 |  | 60 | tấn công 7, nội lực 11 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 1–20) |
-| 702 | Dây Chuyền Âu Lạc | 1 |  | 60 | tấn công 7, nội lực 12 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20) |
-| 703 | Dây Chuyền Đại Hiệp | 21 |  | 60 | tấn công 11, chí mạng 1 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được (rơi ở quái cấp 21–50) |
-| 704 | Dây Chuyền Thái Cực | 21 |  | 60 | tấn công 11, chí mạng 1 | ✅ Đã đo chỉ số đo trên 7 món thật | mặc được (rơi ở quái cấp 21–50) |
-| 705 | Dây Chuyền Tiên Phong | 21 |  | 60 | tấn công 11, thân pháp 13 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được (rơi ở quái cấp 21–50) |
-| 706 | Dây Chuyền Đại Tướng | 51 |  | 60 | tấn công 15, cường lực 28 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 707 | Dây Chuyền Anh Hùng | 51 |  | 60 | tấn công 15, nội lực 30 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 708 | Dây Chuyền Long Cơ | 51 |  | 60 | tấn công 15, cường lực 22 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 709 | Dây Chuyền Quỷ | 51 |  | 60 | tấn công 15, chí mạng 1 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 710 | Dây Chuyền Ma Cà Rồng | 51 |  | 60 | tấn công 15, cường lực 30 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 711 | Dây Chuyền Chữ Thập | 51 |  | 60 | tấn công 15, chí mạng 3 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100) |
-| 712 | Tiên Liên | 101 |  | 300 | tấn công 22, chí mạng 3, cường lực 22 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
-| 713 | Ma Liên | 101 |  | 300 | tấn công 22, chí mạng 2, sinh lực 479 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được |
-| 714 | Dây Chuyền Tử Thần | 101 |  | 300 | tấn công 22, chí mạng 3, cường lực 19 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được |
-| 715 | Dây Chuyền Thần Long | 101 |  | 300 | tấn công 22, chí mạng 2, cường lực 19 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được |
+| 700 | Dây Chuyền Trơn | 1 |  | 60 | tấn công 9, chí mạng 1 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 701 | Dây Chuyền Hào Kiệt | 1 |  | 60 | tấn công 7, nội lực 11 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 702 | Dây Chuyền Âu Lạc | 1 |  | 60 | tấn công 7, nội lực 12 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được (rơi ở quái cấp 1–20; bán ở NPC) |
+| 703 | Dây Chuyền Đại Hiệp | 21 |  | 60 | tấn công 11, chí mạng 1 | ✅ Đã đo chỉ số đo trên 9 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 704 | Dây Chuyền Thái Cực | 21 |  | 60 | tấn công 11, chí mạng 1 | ✅ Đã đo chỉ số đo trên 7 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 705 | Dây Chuyền Tiên Phong | 21 |  | 60 | tấn công 11, thân pháp 13 | ✅ Đã đo chỉ số đo trên 6 món thật | mặc được (rơi ở quái cấp 21–50; bán ở NPC) |
+| 706 | Dây Chuyền Đại Tướng | 51 |  | 60 | tấn công 15, cường lực 28 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 707 | Dây Chuyền Anh Hùng | 51 |  | 60 | tấn công 15, nội lực 30 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 708 | Dây Chuyền Long Cơ | 51 |  | 60 | tấn công 15, cường lực 22 | ✅ Đã đo chỉ số đo trên 4 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 709 | Dây Chuyền Quỷ | 51 |  | 60 | tấn công 15, chí mạng 1 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 710 | Dây Chuyền Ma Cà Rồng | 51 |  | 60 | tấn công 15, cường lực 30 | ✅ Đã đo chỉ số đo trên 1 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 711 | Dây Chuyền Chữ Thập | 51 |  | 60 | tấn công 15, chí mạng 3 | ✅ Đã đo chỉ số đo trên 2 món thật | mặc được (rơi ở quái cấp 51–100; bán ở NPC) |
+| 712 | Tiên Liên | 101 |  | 300 | tấn công 22, chí mạng 3, cường lực 22, hammers 5 | ✅ Đã đo chỉ số đo trên 5 món thật | mặc được |
+| 713 | Ma Liên | 101 |  | 300 | tấn công 22, chí mạng 2, sinh lực 479, hammers 5 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được |
+| 714 | Dây Chuyền Tử Thần | 101 |  | 300 | tấn công 22, chí mạng 3, cường lực 19, hammers 5 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được |
+| 715 | Dây Chuyền Thần Long | 101 |  | 300 | tấn công 22, chí mạng 2, cường lực 19, hammers 5 | ✅ Đã đo chỉ số đo trên 3 món thật | mặc được |
 
 ## 10 Đá nâng cấp
 
@@ -375,7 +375,7 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 | 412 | Đá cấp 2 | 999 | Đá nâng cấp, giá trị 4 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29. [Đo] | Quái M1, M2; luyện. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá. | Pháp sư: nâng cấp, luyện đá | ✅ Đã đo  | Pháp sư (đá) (rơi ở quái cấp 1–20) |
 | 413 | Đá cấp 3 | 999 | Đá nâng cấp, giá trị 16 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29. [Đo] | Quái M2, M10 Cửu Phong; luyện. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá. | Pháp sư: nâng cấp, luyện đá | ✅ Đã đo  | Pháp sư (đá) (rơi ở quái cấp 11–40) |
 | 414 | Đá cấp 4 | 999 | Đá nâng cấp, giá trị 64 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29. [Đo] | Quái M10 Cửu Phong; luyện. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá. | Pháp sư: nâng cấp, luyện đá | ✅ Đã đo  | Pháp sư (đá) (rơi ở quái cấp 21–60) |
-| 415 | Đá cấp 5 | 999 | Đá nâng cấp, giá trị 256 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29. [Đo] | Luyện; quà ngày Điểm danh (×2); quà online 60 phút; quà tham gia Bạch Hổ; thư quà đạt cấp 20. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá. | Pháp sư: nâng cấp, luyện đá | ✅ Đã đo  | Pháp sư (đá) (rơi ở quái cấp 41–150; quà Phúc lợi) |
+| 415 | Đá cấp 5 | 999 | Đá nâng cấp, giá trị 256 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29. [Đo] | Luyện; quà ngày Điểm danh (×2); quà online 60 phút; quà tham gia Bạch Hổ; thư quà đạt cấp 20. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá. | Pháp sư: nâng cấp, luyện đá | ✅ Đã đo  | Pháp sư (đá) (rơi ở quái cấp 41–250; quà Phúc lợi) |
 | 416 | Đá cấp 6 | 999 | Đá nâng cấp, giá trị 1.024 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29. [Đo] | Cửa hàng [Lượng] 2 Lượng (ô 404); luyện; Điểm danh; quà online 180 phút; Rương Đá Nâng Cấp. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá. | Pháp sư: nâng cấp, luyện đá | ✅ Đã đo  | Pháp sư (đá) (quà Phúc lợi) |
 | 417 | Đá cấp 7 | 999 | Đá nâng cấp, giá trị 4.096 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29. [Đo] | Cửa hàng [Lượng] 7 Lượng (ô 405); luyện; Điểm danh, mốc tháng 14 ngày; Rương Đá Nâng Cấp. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá. | Pháp sư: nâng cấp, luyện đá | ✅ Đã đo  | Pháp sư (đá) (quà Phúc lợi) |
 | 418 | Đá cấp 8 | 999 | Đá nâng cấp, giá trị 16.384 Đá cấp 1 (Đá cấp k = 4^(k−1) Đá cấp 1; 4 viên cấp k = 1 viên cấp k+1). Dùng ở Pháp sư: Nâng cấp (đặt tối đa 18 viên, tỉ lệ = tổng giá trị / R của lần nâng, chạm trần thì thôi tăng; mọi viên đã đặt đều mất) và Luyện đá (2–24 viên ra 1 viên cấp cao hơn, phải trên 40%; phí ⌈0,4 × giá trị viên ra⌉ Xu khóa, hoặc Xu ở Luyện đá [Xu] khi mọi viên chưa khoá). Chồng 999 viên một ô từ bảng 29. [Đo] | Cửa hàng [Lượng] 30 Lượng (ô 406); luyện; Rương Đá Nâng Cấp. Đá rơi và đá Tách đá đã khoá; mua bằng Lượng thì chưa khoá. | Pháp sư: nâng cấp, luyện đá | ✅ Đã đo  | Pháp sư (đá) |
@@ -395,7 +395,7 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 
 | Mã | Tên | Xếp chồng | Ý nghĩa, cách dùng | Có được ở đâu | Hệ thống | Điều tra | Server |
 |---|---|---|---|---|---|---|---|
-| 10002 | Búa Sửa Chữa | 999 | Sửa trang bị về đầy độ bền, mỗi món tốn số búa riêng (`g` của bảng: thường 1, đồ cấp 101 và cánh 5, nhẫn Luyện Ngục 0 là không sửa được; món 1 búa: 0/60 → 60/60), không tốn Xu (gói c2s/48). Món hết độ bền không cộng chỉ số nào cho tới khi sửa; dưới 10% độ bền game báo 'X sắp hỏng, hãy sửa'. Cửa sổ Tự động của game có ô 'Tự sửa đồ hỏng sau trận'. [Đo] | Lái Buôn → Dược phẩm: 73 Xu (ô 2) hoặc 80 Xu khóa (ô 6); quà ngày Điểm danh (×5); Quà Alpha Test Ngày 1 (×10). | sửa đồ | ✅ Đã đo  | sửa đồ (quà Phúc lợi; bán ở NPC) |
+| 10002 | Búa Sửa Chữa | 999 | Sửa trang bị: 1 búa sửa 1 món về đầy độ bền (0/60 → 60/60), không tốn Xu (gói c2s/48). Món hết độ bền không cộng chỉ số nào cho tới khi sửa; dưới 10% độ bền game báo 'X sắp hỏng, hãy sửa'. Cửa sổ Tự động của game có ô 'Tự sửa đồ hỏng sau trận'. [Đo] | Lái Buôn → Dược phẩm: 73 Xu (ô 2) hoặc 80 Xu khóa (ô 6); quà ngày Điểm danh (×5); Quà Alpha Test Ngày 1 (×10). | sửa đồ | ✅ Đã đo  | sửa đồ (quà Phúc lợi; bán ở NPC) |
 
 ## 22 Nguyên liệu, vật phẩm khác
 
@@ -408,11 +408,11 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 | 13 | Lông Vũ | 999 | Mảnh hiếm chế Cánh Tiên (393) ở Pháp sư → Chế tạo → Chế tạo cánh: 1 mảnh + 100 Kim Thạch + 100 Huyết Thạch, 50% thành công, không tốn Xu; thất bại mất 1 mảnh, 50 Kim Thạch, 50 Huyết Thạch. [Cẩm nang] | Cơ hội khi mở Bình Huyết Linh (Đầy); Rương nguyên liệu hiếm (642). | Pháp sư: chế tạo (cánh) | 📖 Có tài liệu  | có dữ liệu, chưa dùng được |
 | 14 | Vuốt Quỷ | 999 | Mảnh hiếm chế Cánh Quỷ (396) ở Pháp sư → Chế tạo → Chế tạo cánh: 1 mảnh + 100 Kim Thạch + 100 Huyết Thạch, 50% thành công, không tốn Xu; thất bại mất 1 mảnh, 50 Kim Thạch, 50 Huyết Thạch. [Cẩm nang] | Cơ hội khi mở Bình Huyết Linh (Đầy); Rương nguyên liệu hiếm (642). | Pháp sư: chế tạo (cánh) | 📖 Có tài liệu  | có dữ liệu, chưa dùng được |
 | 15 | Bí Ngô | 999 | Vật phẩm sự kiện theo dịp; dịp: Halloween (bí ngô) [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu. [Mô tả game] | Sự kiện theo mùa (chưa có nguồn trong repo). | sự kiện | 📖 Có tài liệu còn thiếu: Đổi gì, ở đâu | có dữ liệu, chưa dùng được |
-| 16 | Bình Huyết Linh (Rỗng) | 999 | Bình rỗng để lấy nguyên liệu cánh: mặc Băng Kiếm (292, cấp 51) và mang bình trong túi khi đánh Bạch Hổ Thống Lĩnh; gây đủ sát thương thì bình thành Bình Huyết Linh (Đầy), tối đa 3 bình mỗi lần boss xuất hiện. Không mặc Băng Kiếm thì server báo 'Cần mặc Băng Kiếm để làm đầy Bình Huyết Linh'. [Đo] | Lái Buôn → Dược phẩm 4.000 Xu (ô 415); Pháp sư → Chế tạo → Đổi Băng Tâm lấy bình rỗng: 8 Băng Tâm đổi 1 bình (đã khoá, đo O1). | Bạch Hổ | 🟡 Đo một phần còn thiếu: Ngưỡng sát thương | có dữ liệu, chưa dùng được (rơi ở quái cấp 31–150) |
-| 18 | Hỏa Linh Châu | 999 | Nguyên liệu đổi hệ trang bị; theo tên có lẽ đổi món sang hệ Hỏa [Suy luận]. Menu Pháp sư đo ngày 01/11 (Nâng cấp, Luyện đá, Tách đá, Chế tạo) không có mục đổi hệ, nên chưa biết dùng ở NPC/cửa sổ nào và tốn bao nhiêu. [Mô tả game] | Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo (dữ liệu giả của remake có 'linh châu' trong túi). | đổi hệ trang bị | 📖 Có tài liệu còn thiếu: Đổi ở đâu, phí | có dữ liệu, chưa dùng được |
-| 19 | Lôi Linh Châu | 999 | Nguyên liệu đổi hệ trang bị; theo tên có lẽ đổi món sang hệ Lôi [Suy luận]. Menu Pháp sư đo ngày 01/11 (Nâng cấp, Luyện đá, Tách đá, Chế tạo) không có mục đổi hệ, nên chưa biết dùng ở NPC/cửa sổ nào và tốn bao nhiêu. [Mô tả game] | Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo (dữ liệu giả của remake có 'linh châu' trong túi). | đổi hệ trang bị | 📖 Có tài liệu còn thiếu: Đổi ở đâu, phí | có dữ liệu, chưa dùng được |
-| 20 | Thủy Linh Châu | 999 | Nguyên liệu đổi hệ trang bị; theo tên có lẽ đổi món sang hệ Thủy [Suy luận]. Menu Pháp sư đo ngày 01/11 (Nâng cấp, Luyện đá, Tách đá, Chế tạo) không có mục đổi hệ, nên chưa biết dùng ở NPC/cửa sổ nào và tốn bao nhiêu. [Mô tả game] | Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo (dữ liệu giả của remake có 'linh châu' trong túi). | đổi hệ trang bị | 📖 Có tài liệu còn thiếu: Đổi ở đâu, phí | có dữ liệu, chưa dùng được |
-| 21 | Băng Tâm | 999 | Nguyên liệu Băng Kiếm: Pháp sư → Chế tạo → Chế Băng Kiếm cần 20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch (100%; CR1 03/12: Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch). Trước CR1 còn Pháp sư → Chế tạo → Đổi Băng Tâm lấy bình rỗng (8 Băng Tâm = 1 Bình Huyết Linh (Rỗng)); CR1: dòng này không còn ở menu Chế tạo, server đã bỏ. [Đo] | Lái Buôn → Dược phẩm 500 Xu (ô cửa hàng 487). | Pháp sư: chế tạo Băng Kiếm | ✅ Đã đo  | có dữ liệu, chưa dùng được |
+| 16 | Bình Huyết Linh (Rỗng) | 999 | Bình rỗng để lấy nguyên liệu cánh: mặc Băng Kiếm (292, cấp 51) và mang bình trong túi khi đánh Bạch Hổ Thống Lĩnh; gây đủ sát thương thì bình thành Bình Huyết Linh (Đầy), tối đa 3 bình mỗi lần boss xuất hiện. Không mặc Băng Kiếm thì server báo 'Cần mặc Băng Kiếm để làm đầy Bình Huyết Linh'. [Đo] | Lái Buôn → Dược phẩm 4.000 Xu (ô 415); Pháp sư → Chế tạo → Đổi Băng Tâm lấy bình rỗng: 8 Băng Tâm đổi 1 bình (đã khoá, đo O1). | Bạch Hổ | 🟡 Đo một phần còn thiếu: Ngưỡng sát thương | có dữ liệu, chưa dùng được (rơi ở quái cấp 31–250) |
+| 18 | Hỏa Linh Châu | 999 | Nguyên liệu đổi hệ trang bị: Pháp sư → Chế tạo → Đổi hệ trang bị, 1 / 3 / 10 viên cho món bậc 1–21 / 51 / 101 [Đo CR1 lời cửa sổ]. Server đổi món sang hệ Hỏa (project đặt, CR1 chưa đổi thật). [Mô tả game] | Cửa hàng [Lượng] 30 Lượng [Đo 30/11]; server bán từ 04/12. | đổi hệ trang bị | 🟡 Đo một phần còn thiếu: Đổi hệ ở đâu, luật | Pháp sư (đổi hệ) (bán ở NPC) |
+| 19 | Lôi Linh Châu | 999 | Nguyên liệu đổi hệ trang bị: Pháp sư → Chế tạo → Đổi hệ trang bị, 1 / 3 / 10 viên cho món bậc 1–21 / 51 / 101 [Đo CR1 lời cửa sổ]. Server đổi món sang hệ Lôi (project đặt, CR1 chưa đổi thật). [Mô tả game] | Cửa hàng [Lượng] 30 Lượng [Đo 30/11]; server bán từ 04/12. | đổi hệ trang bị | 🟡 Đo một phần còn thiếu: Đổi hệ ở đâu, luật | Pháp sư (đổi hệ) (bán ở NPC) |
+| 20 | Thủy Linh Châu | 999 | Nguyên liệu đổi hệ trang bị: Pháp sư → Chế tạo → Đổi hệ trang bị, 1 / 3 / 10 viên cho món bậc 1–21 / 51 / 101 [Đo CR1 lời cửa sổ]. Server đổi món sang hệ Thủy (project đặt, CR1 chưa đổi thật). [Mô tả game] | Cửa hàng [Lượng] 30 Lượng [Đo 30/11]; server bán từ 04/12. | đổi hệ trang bị | 🟡 Đo một phần còn thiếu: Đổi hệ ở đâu, luật | Pháp sư (đổi hệ) (bán ở NPC) |
+| 21 | Băng Tâm | 999 | Nguyên liệu Băng Kiếm: Pháp sư → Chế tạo → Chế Băng Kiếm cần 20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch (100%, mặc vào thì khoá giao dịch). Hoặc Pháp sư → Chế tạo → Đổi Băng Tâm lấy bình rỗng: 8 Băng Tâm = 1 Bình Huyết Linh (Rỗng) (Đổi 1, 5 bình hay hết; không tốn Xu). [Đo] | Lái Buôn → Dược phẩm 500 Xu (ô cửa hàng 487). | Pháp sư: chế tạo (Băng Kiếm, đổi bình) | ✅ Đã đo  | có dữ liệu, chưa dùng được |
 | 22 | Hộp Quà Noel | 999 | Vật phẩm sự kiện theo dịp; dịp: Noel [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu. [Mô tả game] | Sự kiện theo mùa (chưa có nguồn trong repo). | sự kiện | 📖 Có tài liệu còn thiếu: Đổi gì, ở đâu | có dữ liệu, chưa dùng được |
 | 23 | Tất Noel Đỏ | 999 | Vật phẩm sự kiện theo dịp; dịp: Noel [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu. [Mô tả game] | Sự kiện theo mùa (chưa có nguồn trong repo). | sự kiện | 📖 Có tài liệu còn thiếu: Đổi gì, ở đâu | có dữ liệu, chưa dùng được |
 | 24 | Tất Noel Xanh | 999 | Vật phẩm sự kiện theo dịp; dịp: Noel [Đoán]. Repo không có sự kiện nào ngoài Lật hình may mắn nên chưa biết đổi hay dùng ở đâu. [Mô tả game] | Sự kiện theo mùa (chưa có nguồn trong repo). | sự kiện | 📖 Có tài liệu còn thiếu: Đổi gì, ở đâu | có dữ liệu, chưa dùng được |
@@ -442,25 +442,25 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 | 433 | Túi vải cấp 2 | 999 | Túi vải cấp 2: dùng để mở rộng hành trang thêm 6 ô, phải dùng sau Túi vải cấp 1. Túi mặc định 42 ô (bản 1.1.1); túi đầy thì mua, nhặt, tách đá bị từ chối ('Rương đã đầy… mua thêm ngăn chứa'). Chồng 999 từ bảng 29. [Mô tả game] | Cửa hàng [Lượng] 10 Lượng [Đo 30/11]. Cửa hàng [Lượng] 12 Lượng (ô 403). | mở rộng túi | 🟡 Đo một phần còn thiếu: Mua ô bằng Lượng (đường khác) | dùng được (bán ở NPC) |
 | 592 | Da Bậc 1 | 999 | Nguyên liệu chế Nón và Áo Bậc I (cấp mặc 21) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 2.400 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Quái map cấp 40 (M10 Cửu Phong, đống 2–6); thư Quà Alpha Test có Bậc 2, 3. | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 21–50) |
 | 593 | Da Bậc 2 | 999 | Nguyên liệu chế Nón và Áo Bậc II (cấp mặc 51) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 26.500 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 51–100) |
-| 594 | Da Bậc 3 | 999 | Nguyên liệu chế Nón và Áo Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 101–150) |
+| 594 | Da Bậc 3 | 999 | Nguyên liệu chế Nón và Áo Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 101–250) |
 | 595 | Da Bậc 4 | 999 | Nguyên liệu chế Nón và Áo bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
 | 596 | Da Bậc 5 | 999 | Nguyên liệu chế Nón và Áo bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
 | 597 | Da Bậc 6 | 999 | Nguyên liệu chế Nón và Áo bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
 | 598 | Quặng Bậc 1 | 999 | Nguyên liệu chế Vũ khí và Nhẫn Bậc I (cấp mặc 21) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 2.400 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Quái map cấp 40 (M10 Cửu Phong, đống 2–6); thư Quà Alpha Test có Bậc 2, 3. | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 21–50) |
 | 599 | Quặng Bậc 2 | 999 | Nguyên liệu chế Vũ khí và Nhẫn Bậc II (cấp mặc 51) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 26.500 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 51–100) |
-| 600 | Quặng Bậc 3 | 999 | Nguyên liệu chế Vũ khí và Nhẫn Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 101–150) |
+| 600 | Quặng Bậc 3 | 999 | Nguyên liệu chế Vũ khí và Nhẫn Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 101–250) |
 | 601 | Quặng Bậc 4 | 999 | Nguyên liệu chế Vũ khí và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
 | 602 | Quặng Bậc 5 | 999 | Nguyên liệu chế Vũ khí và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
 | 603 | Quặng Bậc 6 | 999 | Nguyên liệu chế Vũ khí và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
 | 604 | Gỗ Bậc 1 | 999 | Nguyên liệu chế Áo và Vũ khí Bậc I (cấp mặc 21) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 2.400 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Quái map cấp 40 (M10 Cửu Phong, đống 2–6); thư Quà Alpha Test có Bậc 2, 3. | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 21–50) |
 | 605 | Gỗ Bậc 2 | 999 | Nguyên liệu chế Áo và Vũ khí Bậc II (cấp mặc 51) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 26.500 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 51–100) |
-| 606 | Gỗ Bậc 3 | 999 | Nguyên liệu chế Áo và Vũ khí Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 101–150) |
+| 606 | Gỗ Bậc 3 | 999 | Nguyên liệu chế Áo và Vũ khí Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 101–250) |
 | 607 | Gỗ Bậc 4 | 999 | Nguyên liệu chế Áo và Vũ khí bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
 | 608 | Gỗ Bậc 5 | 999 | Nguyên liệu chế Áo và Vũ khí bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
 | 609 | Gỗ Bậc 6 | 999 | Nguyên liệu chế Áo và Vũ khí bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
 | 610 | Linh Thạch Bậc 1 | 999 | Nguyên liệu chế Nón và Nhẫn Bậc I (cấp mặc 21) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 2.400 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Quái map cấp 40 (M10 Cửu Phong, đống 2–6); thư Quà Alpha Test có Bậc 2, 3. | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 21–50) |
 | 611 | Linh Thạch Bậc 2 | 999 | Nguyên liệu chế Nón và Nhẫn Bậc II (cấp mặc 51) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 26.500 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 51–100) |
-| 612 | Linh Thạch Bậc 3 | 999 | Nguyên liệu chế Nón và Nhẫn Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 101–150) |
+| 612 | Linh Thạch Bậc 3 | 999 | Nguyên liệu chế Nón và Nhẫn Bậc III (cấp mặc 101) ở Pháp sư → Chế tạo → Chế tạo trang bị: mỗi món cần 24 viên của mỗi loại trong hai loại (Nón = Da + Linh Thạch, Áo = Da + Gỗ, Vũ khí = Quặng + Gỗ, Nhẫn = Quặng + Linh Thạch) và 90.000 Xu; Bậc II cần cấp 51, Bậc III cần cấp 101. Đồ ra có hệ ngẫu nhiên và phẩm chất (đo ra Nhẫn Thái Cực Quý). [Đo] | Thư Quà Alpha Test (×500); quái cấp cao (chưa đo map). | Pháp sư: chế tạo (trang bị) | ✅ Đã đo  | có dữ liệu, chưa dùng được (rơi ở quái cấp 101–250) |
 | 613 | Linh Thạch Bậc 4 | 999 | Nguyên liệu chế Nón và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
 | 614 | Linh Thạch Bậc 5 | 999 | Nguyên liệu chế Nón và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
 | 615 | Linh Thạch Bậc 6 | 999 | Nguyên liệu chế Nón và Nhẫn bậc cao (bậc 151/201), mô tả ghi 'chưa mở'. [Mô tả game] | Chưa mở. | Pháp sư: chế tạo (trang bị) | 📝 Chỉ có mô tả  | có dữ liệu, chưa dùng được |
@@ -482,7 +482,7 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 | Mã | Tên | Xếp chồng | Ý nghĩa, cách dùng | Có được ở đâu | Hệ thống | Điều tra | Server |
 |---|---|---|---|---|---|---|---|
 | 7 | Tăng Kinh Nghiệm | 999 | x2 kinh nghiệm thắng trận trong 24 giờ kể từ lúc dùng, giờ trôi cả khi offline; dùng thêm khi còn hiệu lực thì cộng dồn (còn 8 giờ 23 phút + 24 giờ = 32 giờ 23 phút). Dùng ngoài trận ở túi (c2s/84 → s2c/84, hiệu ứng 'ef7' tỉ lệ 200000); hiện ngôi sao 'x2' dưới avatar. Xu không nhân đôi. [Đo] | Cửa hàng [Lượng] của Lái Buôn 10 Lượng (ô 3); quà ngày Điểm danh; mốc tháng 28 ngày; quà thăng cấp 21 và 40; thư quà đạt cấp 20; giftcode (Open Beta, Alpha Test). | dùng vật phẩm ngoài trận | 🟡 Đo một phần còn thiếu: Có cộng chỉ số không; Hình | dùng được (quà Phúc lợi; bán ở NPC) |
-| 727 | Bùa Tự Động 1 giờ | 99 | Bùa cộng 1 giờ tự động đánh quái, cộng dồn không giới hạn; giờ chỉ trôi khi đang bật tự động. Cửa sổ Tự động (mở bằng c2s/1276) hiện 'Giờ tự động còn: H:MM:SS' và 'Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.' hoặc 'Miễn phí hôm nay: a / b (đặt lại lúc 0:00)'. [Mô tả game] | Cửa hàng [Lượng] 1 Lượng [Đo 30/11]. Cửa hàng Lượng (theo chữ của client, giá chưa đo); Chợ trời mục Vật Dụng (đã thấy). | tự động đánh | 📖 Có tài liệu còn thiếu: Giờ miễn phí; Giá | có dữ liệu, chưa dùng được |
+| 727 | Bùa Tự Động 1 giờ | 99 | Bùa cộng 1 giờ tự động đánh quái, cộng dồn không giới hạn; giờ chỉ trôi khi đang bật tự động. Cửa sổ Tự động (mở bằng c2s/1276) hiện 'Giờ tự động còn: H:MM:SS' và 'Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.' hoặc 'Miễn phí hôm nay: a / b (đặt lại lúc 0:00)'. [Mô tả game] | Cửa hàng [Lượng] 1 Lượng [Đo 30/11]. Cửa hàng Lượng (theo chữ của client, giá chưa đo); Chợ trời mục Vật Dụng (đã thấy). | tự động đánh | 📖 Có tài liệu còn thiếu: Giờ miễn phí; Giá | dùng được |
 | 731 | Ẩn Binh Phù (7 ngày) | 999 | Trong 7 ngày kể từ lúc dùng, không nhận kinh nghiệm khi đánh, tính cả khi không đăng nhập; dùng thêm thì cộng dồn, không huỷ sớm (giữ cấp để farm). [Mô tả game] | Cửa hàng [Lượng] 15 Lượng | dùng vật phẩm (hiệu ứng có thời hạn) | ✅ Đã đo  | có dữ liệu, chưa dùng được |
 | 732 | Ẩn Binh Phù (30 ngày) | 999 | Trong 30 ngày kể từ lúc dùng, không nhận kinh nghiệm khi đánh, tính cả khi không đăng nhập; dùng thêm thì cộng dồn, không huỷ sớm (giữ cấp để farm). [Mô tả game] | Cửa hàng [Lượng] 50 Lượng | dùng vật phẩm (hiệu ứng có thời hạn) | ✅ Đã đo  | có dữ liệu, chưa dùng được |
 
@@ -497,8 +497,8 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 
 | Mã | Tên | Xếp chồng | Ý nghĩa, cách dùng | Có được ở đâu | Hệ thống | Điều tra | Server |
 |---|---|---|---|---|---|---|---|
-| 10003 | Trứng Gà | 999 | Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 500 Xu khóa, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Đã thấy ra 252 Xu khóa, 1 Huyết Thạch, 1 Kim Đan Dược. [Đo] | Quái rơi (2% trận thắng, M2 Sói Xám…); Chợ trời (1.000–9.000 Xu). | đập trứng, mở rương | ✅ Đã đo  | đập được (500 Xu khóa) (rơi ở quái cấp 1–150) |
-| 10004 | Trứng Linh Điểu | 999 | Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 2.000 Xu khóa, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Tên trùng Thú cưng Linh Điểu (627), có thể trứng cho ra thú cưng đó [Đoán]. Đã đập thật được (nhật ký app 21/11). [Đo] | Chưa ghi được nguồn (nick có trong túi 21/11). | đập trứng, mở rương | ✅ Đã đo  | đập được (2.000 Xu khóa) (rơi ở quái cấp 31–150) |
+| 10003 | Trứng Gà | 999 | Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 500 Xu khóa, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Đã thấy ra 252 Xu khóa, 1 Huyết Thạch, 1 Kim Đan Dược. [Đo] | Quái rơi (2% trận thắng, M2 Sói Xám…); Chợ trời (1.000–9.000 Xu). | đập trứng, mở rương | ✅ Đã đo  | đập được (500 Xu khóa) (rơi ở quái cấp 1–250) |
+| 10004 | Trứng Linh Điểu | 999 | Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 2.000 Xu khóa, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Tên trùng Thú cưng Linh Điểu (627), có thể trứng cho ra thú cưng đó [Đoán]. Đã đập thật được (nhật ký app 21/11). [Đo] | Chưa ghi được nguồn (nick có trong túi 21/11). | đập trứng, mở rương | ✅ Đã đo  | đập được (2.000 Xu khóa) (rơi ở quái cấp 31–250) |
 | 5 | Trứng Thần Ưng | 999 | Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 5.000 Xu, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Tên trùng Thú cưng Thần Ưng (628), có thể trứng cho ra thú cưng đó [Đoán]. [Mô tả game] | Chưa có nguồn trong repo. | đập trứng, mở rương | ✅ Đã đo  | đập được (5.000 Xu) |
 | 6 | Trứng Phượng Hoàng | 999 | Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 15.000 Xu, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Tên trùng Thú cưng Phượng Hoàng (629), có thể trứng cho ra thú cưng đó [Đoán]. [Mô tả game] | Chưa có nguồn trong repo. | đập trứng, mở rương | 🟡 Đo một phần còn thiếu: Bảng quà | đập được (15.000 Xu) |
 | 12 | Trứng Thần Long | 999 | Trứng đập ra 1 vật phẩm ngẫu nhiên: bấm Dùng ở túi (c2s/84), tốn 35.000 Xu, cần 3 ô trống; server báo 'Đập … thành công, trừ …' và món ra vào ô trống. Tên trùng Thú cưng Thần Long (630), có thể trứng cho ra thú cưng đó [Đoán]. [Mô tả game] | Chưa có nguồn trong repo. | đập trứng, mở rương | 🟡 Đo một phần còn thiếu: Bảng quà, nguồn | đập được (35.000 Xu) |
@@ -604,15 +604,18 @@ Số đo và chữ đọc từ code cho các nhóm chưa có trên server (`tool
 - **Phí**: 15.000 Xu, cần 3 ô trống; thiếu Xu thì client hỏi 'Bạn không đủ Xu để đập trứng, Bạn có muốn nạp không' [Mô tả game] (data/items.json 6; chuỗi Java)
 - **Nguồn**: Chủ soái sứ quân giữ châu nhận 1 Trứng Phượng Hoàng (Quyền lợi giữ châu) [Code] (bảng chuỗi com.mh.ad.sqc)
 - **Bảng quà**: chưa tìm thấy (chưa đập) [Đo] (app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng "Bạn vừa nhận được …" ngay trước "Đập … thành công" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB)
+- **Trên server**: mở được (OpenItem hay UseItem), 15.000 Xu: 1–2 Đá cấp 6 70%, 1 Đá cấp 7 25%, 1 Đá cấp 8 5% [project đặt] (docs/rules/open.md#project-đặt; data/world.toml [[open]])
 
 ### 12: Trứng Thần Long
 
 - **Phí**: 35.000 Xu, cần 3 ô trống [Mô tả game] (data/items.json 12)
 - **Bảng quà, nguồn**: chưa tìm thấy [Đo] (app/cllt.db + captures/f3-2026-11-23/data/cllt.db, bảng logs: dòng "Bạn vừa nhận được …" ngay trước "Đập … thành công" của cùng nick (1.443/1.443 cặp cách nhau ≤ 200 ms), bỏ trùng giữa hai DB)
+- **Trên server**: mở được, 35.000 Xu: 1–2 Đá cấp 7 70%, 1 Đá cấp 8 30% [project đặt] (docs/rules/open.md#project-đặt; data/world.toml [[open]])
 
 ### 17: Bình Huyết Linh (Đầy)
 
 - **Quà**: 'Mở ra nhận Kim Thạch, Huyết Thạch và có cơ hội nhận Lông Vũ hoặc Vuốt Quỷ'; số lượng và tỉ lệ: chưa tìm thấy (không log mở bình nào) [Mô tả game] (data/items.json 17; logs không có)
+- **Trên server**: mở được, phí 0: 5–10 Kim Thạch 45%, 5–10 Huyết Thạch 45%, 1 Lông Vũ 5%, 1 Vuốt Quỷ 5%; một phần quà mỗi lần như mọi trứng đã đo (mô tả game kể nhiều món) [project đặt] (docs/rules/open.md#project-đặt; data/world.toml [[open]])
 
 ### 16: Bình Huyết Linh (Rỗng)
 
@@ -623,6 +626,7 @@ Số đo và chữ đọc từ code cho các nhóm chưa có trên server (`tool
 
 - **Dữ liệu bảng**: 642 chồng 999 (1 Lông Vũ hoặc Vuốt Quỷ); 720 cấp 51 chồng 99 (trang bị +12, cấp 51–100 ra đồ 51, từ 101 ra đồ 101); 721, 722 cấp 101 chồng 99 (đồ 101 +14 / +16); 730 cấp 0 chồng 99 (Đá cấp 6, 7 hoặc 8); tất cả 'đúng hệ, đúng giới' với 720–722 [Mô tả game] (data/items.json)
 - **Tỉ lệ, phí mở**: chưa tìm thấy (không log, không capture mở rương) [Đo] (logs, captures)
+- **Trên server**: mở được, phí 0: 642 Lông Vũ / Vuốt Quỷ 50 : 50; 730 Đá cấp 6 / 7 / 8 70 : 25 : 5; 720–722 một trang bị đúng giới tính, hệ nhân vật, +12 / +14 / +16, phẩm chất Hiếm, bốc đều trong danh sách món của [[open]] (720: đồ cấp 51 cho nhân vật 51–100, đồ cấp 101 từ 101), cần cấp 51 / 101 / 101 ("Cần đạt cấp 51 mới mở được Lam Thiết Bảo Rương") [project đặt] (docs/rules/open.md#project-đặt; data/world.toml [[open]])
 
 ### Chế tạo trang bị (Pháp sư): Chế tạo trang bị Bậc I–III
 
@@ -635,13 +639,12 @@ Số đo và chữ đọc từ code cho các nhóm chưa có trên server (`tool
 ### 292: Băng Kiếm
 
 - **Dữ liệu bảng**: vũ khí hệ Lôi (elementBits 2), cấp mặc 51, độ bền 60, graphic 83200, gender 2 [Mô tả game] (data/items.json 292)
-- **Công thức**: 20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch, 100% (cửa sổ abcd1007, 5 ô). CR1 (03/12): 'Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch'; thiếu Băng Tâm: 'Cần 20 Băng Tâm (đang có 2)'. Trước CR1 (J3): 'mỗi loại đủ trong một ô, mặc vào thì khoá giao dịch', thiếu 'Cần 20 Băng Tâm, 30 Kim Thạch và 30 Huyết Thạch' [Đo] (16-upgrade.md#chế-tạo-sau-cập-nhật-cr1)
+- **Công thức**: 20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch, 100%, mỗi loại đủ trong một ô, mặc vào thì khoá giao dịch (cửa sổ abcd1007); thiếu: 'Cần 20 Băng Tâm, 30 Kim Thạch và 30 Huyết Thạch' [Đo] (16-upgrade.md dòng 107, 120)
 - **Chỉ số**: chưa tìm thấy (chưa chế, không bản ghi) [Đo] (item-stats-observed.json không có 292)
 
-### Đổi Băng Tâm: Pháp sư → 3 Chế tạo → 3 Đổi Băng Tâm lấy bình rỗng (đã bỏ từ CR1)
+### Đổi Băng Tâm: Pháp sư → 3 Chế tạo → 3 Đổi Băng Tâm lấy bình rỗng
 
-- **Tỉ giá (trước CR1)**: 8 Băng Tâm = 1 Bình Huyết Linh (Rỗng), bình ra đã khoá; Đổi 1 / 5 / hết; không tốn Xu [Đo] (16-upgrade.md (J3, O1))
-- **CR1 (03/12)**: dòng này không còn ở menu Chế tạo của game gốc; chưa biết chuyển đi đâu hay bỏ hẳn. Server đã bỏ công thức 16 ([craft.md](craft.md#menu))
+- **Tỉ giá**: 8 Băng Tâm = 1 Bình Huyết Linh (Rỗng), bình ra đã khoá; Đổi 1 / 5 / hết; không tốn Xu [Đo] (16-upgrade.md (J3, O1))
 
 ### 9, 10, 21 (nguồn thêm): Kim Thạch, Huyết Thạch, Băng Tâm
 
@@ -683,7 +686,7 @@ Số đo và chữ đọc từ code cho các nhóm chưa có trên server (`tool
 ### 18–20: Hỏa / Lôi / Thủy Linh Châu
 
 - **Hiệu quả**: 'Nguyên liệu đổi hệ trang bị' (chồng 999) [Mô tả game] (data/items.json)
-- **Đổi ở đâu, phí**: chưa tìm thấy: client 1.1.2 không có chuỗi 'đổi hệ'/'Linh Châu'; menu Pháp sư 01/11 không có mục đổi hệ [Code] (captures/apk-1.1.2-vc9/lib/libgdx-flashds.so; o1 probe s2c/57)
+- **Đổi hệ ở đâu, luật**: Pháp sư → Chế tạo → Đổi hệ trang bị (cửa sổ 2 ô: 1 trang bị và Linh Châu); bậc 1, 21: 1 viên, bậc 51: 3 viên, bậc 101: 10 viên. Hệ mới theo loại Linh Châu, 100%, không tốn Xu là project đặt (CR1 chưa đổi thật lần nào) [Đo] (captures/cr1-2026-12-03 (abcd1005); docs/rules/smith.md#đổi-hệ-trang-bị)
 
 ### 8, 11: Bùa May Mắn, Bùa Bảo Hộ
 
@@ -730,7 +733,7 @@ Game gốc đánh dấu "Ngừng dùng" trong tên hay mô tả; server không k
 - Hoàn Linh Dược: mô tả 30% nhưng đo ⌊25%⌋ HP tối đa (344/344): game có đổi số không, bản remake theo số đo.
 - Trứng 4–6, 12: bảng quà và tỉ lệ; Trứng Linh Điểu… có cho đúng thú cưng 627–630 không; ba loại trả Xu chưa đập thử.
 - Bùa May Mắn (8), Bùa Bảo Hộ (11): còn dùng được ở Pháp sư không, đặt thế nào.
-- Linh Châu (18–20): đổi hệ ở NPC/cửa sổ nào, tốn bao nhiêu, đổi sang hệ theo tên hay ngẫu nhiên.
+- Linh Châu (18–20): Đổi hệ trang bị có tốn Xu, có tỉ lệ thất bại không, hệ mới theo loại Linh Châu hay ngẫu nhiên (CR1 chỉ đọc lời cửa sổ).
 - Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù: cửa sổ Khai Linh ở Pháp sư (sau bảng 29) chưa đo; số dòng, chỉ số.
 - Đá cấp 9/11/12 loại 22 (43, 45, 46) và Xu khóa 44: còn dùng không.
 - Túi vải: túi gốc 42 ô hay 48; cấp 3–5 lấy ở đâu; bảng giá.

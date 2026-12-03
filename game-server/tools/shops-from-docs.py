@@ -52,11 +52,11 @@ CURRENCY = {'Xu': 0, 'Xu khóa': 1, 'Lượng': 2}
 # Mã của game -> mã trên server (hai món trùng mã bình mẫu 1, 2 thì lấy 10000 + mã game, xem world.toml).
 SERVER_ID = {1: 10001, 2: 10002}
 # Món server chưa có công dụng: Bình Huyết Linh (Rỗng) và Băng Tâm (Bạch Hổ, chế Băng Kiếm), Khai Linh,
-# Tẩy Linh, Bùa Tự Động, Ẩn Binh Phù, Linh Châu. Tẩy Tủy Đan, Tẩy Kinh Đan, Túi vải đã dùng được (01/12) nên bán;
-# Vé may mắn dùng cho Lật hình may mắn (02/12, docs/rules/lucky.md) nên bán.
+# Tẩy Linh, Bùa Tự Động, Ẩn Binh Phù. Tẩy Tủy Đan, Tẩy Kinh Đan, Túi vải đã dùng được (01/12) nên bán;
+# Vé may mắn dùng cho Lật hình may mắn (02/12, docs/rules/lucky.md) nên bán; Linh Châu dùng cho Đổi hệ trang bị (04/12,
+# docs/rules/smith.md#đổi-hệ-trang-bị) nên bán.
 SKIP = {16: 'Bình Huyết Linh (Rỗng)', 21: 'Băng Tâm', 717: 'Khai Linh Đan',
-        718: 'Tẩy Linh Phù', 727: 'Bùa Tự Động 1 giờ', 731: 'Ẩn Binh Phù 7 ngày', 732: 'Ẩn Binh Phù 30 ngày',
-        18: 'Hỏa Linh Châu', 19: 'Lôi Linh Châu', 20: 'Thủy Linh Châu'}
+        718: 'Tẩy Linh Phù', 727: 'Bùa Tự Động 1 giờ', 731: 'Ẩn Binh Phù 7 ngày', 732: 'Ẩn Binh Phù 30 ngày'}
 
 # Giá open beta [Đo], thay giá alpha của 15-shops.md (docs/rules/shops.md#giá-open-beta):
 #   - Cửa hàng [Lượng]: đủ 23 dòng (ô, mã game, giá) của s2c/1190 đọc 30/11 (nick cấp 121), thứ tự như game.

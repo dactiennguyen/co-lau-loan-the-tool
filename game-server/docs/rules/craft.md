@@ -11,12 +11,12 @@ chế thật tháng 11 (trước cập nhật), **[Đoán]**; **project đặt**
 ## Menu
 
 Pháp sư → 3 Chế tạo: Chế tạo cánh, Chế tạo trang bị ("Cậu muốn chế tạo món gì?" → Nón, Áo, Vũ khí, Nhẫn, Giày, Dây
-chuyền → Bậc I (Lv 21), Bậc II (Lv 51), Bậc III (Lv 101)), Chế Băng Kiếm [Đo CR1]. Menu ở `data/world.toml` (NPC 161);
+chuyền → Bậc I (Lv 21), Bậc II (Lv 51), Bậc III (Lv 101)), Chế Băng Kiếm, Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục [Đo CR1]. Menu ở `data/world.toml` (NPC 161);
 client bắt các nút lá, tự hiện menu bậc và mở cửa sổ từ bảng CraftList.
 
-Chưa làm (ngoài phạm vi lần sửa CR1, tính năng riêng): ba dòng mới của game gốc **Đổi hệ trang bị**, **Ghép Nhẫn Luyện
-Ngục**, **Linh thú** (Khai Linh, Tẩy Linh, Phóng sinh). Server không hiện dòng giả cho chúng. Lời cửa sổ đã đo ở
-[16-upgrade.md](../../../docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1).
+Hai dòng tiếp theo của menu, **Đổi hệ trang bị** và **Ghép Nhẫn Luyện Ngục** (04/12), là việc của Pháp sư (gói 116, 117,
+cửa sổ 2 ô): [smith.md](smith.md#chế-tạo). **Linh thú** (Khai Linh, Tẩy Linh, Phóng sinh) chưa làm: server không hiện dòng
+giả. Lời cửa sổ đã đo ở [16-upgrade.md](../../../docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1).
 
 **Đổi Băng Tâm lấy bình rỗng** (8 Băng Tâm → 1 Bình Huyết Linh (Rỗng), công thức 16 cũ) không còn ở menu Chế tạo của game
 gốc [Đo CR1] nên đã bỏ khỏi server và client. Chưa biết game gốc chuyển việc này đi đâu hay bỏ hẳn (OPEN). Mã 16 để trống:

@@ -548,6 +548,18 @@ const defaults: Record<ConfigKey, unknown> = {
       armor: [2, 6, 23, 89, 177, 305, 633],
       weapon: [9, 30, 96, 409, 841, 1_521, 2_929],
     },
+    reelement: [
+      { min_level: 0, stones: 1 },
+      { min_level: 51, stones: 3 },
+      { min_level: 101, stones: 10 },
+    ],
+    linh_chau: [
+      { item: 18, element: 1 },
+      { item: 19, element: 2 },
+      { item: 20, element: 4 },
+    ],
+    ring_tiers: [375, 402, 405, 408],
+    ring_rate: 50,
   } satisfies SmithRules,
   crafts: [
     ...(

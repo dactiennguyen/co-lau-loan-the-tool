@@ -15,6 +15,10 @@ namespace Games.Core.World
         Split,
         FuseLock,
         FuseXu,
+        /// <summary>Chế tạo → Đổi hệ trang bị (cửa sổ 2 ô).</summary>
+        Reelement,
+        /// <summary>Chế tạo → Ghép Nhẫn Luyện Ngục (cửa sổ 2 ô).</summary>
+        RingMerge,
     }
 
     /// <summary>Vai của một món đã đặt vào lưới.</summary>
@@ -55,12 +59,20 @@ namespace Games.Core.World
         public SmithMode Mode { get; }
         public bool IsFuse => Mode == SmithMode.FuseLock || Mode == SmithMode.FuseXu;
 
+        /// <summary>Đổi hệ, Ghép Nhẫn: cửa sổ 2 ô của Chế tạo (<c>sqad</c> như Luyện đá, đo CR1), server trả chữ và cờ sẵn sàng.</summary>
+        public bool IsPair => Mode == SmithMode.Reelement || Mode == SmithMode.RingMerge;
+
+        /// <summary>Cửa sổ lưới + chữ (<c>sqad</c>): Luyện đá và hai cửa sổ 2 ô.</summary>
+        public bool IsGrid => IsFuse || IsPair;
+
         public SmithJob Job => Mode switch
         {
             SmithMode.Transmute => SmithJob.Transmute,
             SmithMode.Split => SmithJob.Split,
             SmithMode.FuseLock => SmithJob.Fuse,
             SmithMode.FuseXu => SmithJob.Fuse,
+            SmithMode.Reelement => SmithJob.Reelement,
+            SmithMode.RingMerge => SmithJob.RingMerge,
             _ => SmithJob.Upgrade,
         };
 
@@ -71,6 +83,8 @@ namespace Games.Core.World
             SmithMode.Split => SmithSpec.Window.Split,
             SmithMode.FuseLock => SmithSpec.Window.FuseLock,
             SmithMode.FuseXu => SmithSpec.Window.FuseXu,
+            SmithMode.Reelement => SmithSpec.Window.Reelement,
+            SmithMode.RingMerge => SmithSpec.Window.RingMerge,
             _ => SmithSpec.Window.Upgrade,
         };
 
@@ -80,17 +94,19 @@ namespace Games.Core.World
             SmithMode.Split => SmithSpec.Window.SplitPrompt,
             SmithMode.FuseLock => SmithSpec.Window.FusePrompt,
             SmithMode.FuseXu => SmithSpec.Window.FusePrompt,
+            SmithMode.Reelement => SmithSpec.Window.ReelementPrompt,
+            SmithMode.RingMerge => SmithSpec.Window.RingMergePrompt,
             _ => SmithSpec.Window.UpgradePrompt,
         };
 
-        public string TabLabel => IsFuse ? SmithSpec.TabFuse : Mode == SmithMode.Transmute ? SmithSpec.TabTransmute : SmithSpec.TabUpgrade;
-        public string StartLabel => IsFuse ? SmithSpec.StartFuse : SmithSpec.StartUpgrade;
+        public string TabLabel => IsGrid ? SmithSpec.TabFuse : Mode == SmithMode.Transmute ? SmithSpec.TabTransmute : SmithSpec.TabUpgrade;
+        public string StartLabel => IsGrid ? SmithSpec.StartFuse : SmithSpec.StartUpgrade;
 
-        /// <summary>Số ô lưới: 18, Tách đá 0, Luyện đá 24.</summary>
-        public int GridSize => IsFuse ? SmithSpec.FuseSlots : Mode == SmithMode.Split ? 0 : SmithSpec.UpgradeSlots;
+        /// <summary>Số ô lưới: 18, Tách đá 0, Luyện đá 24, Đổi hệ và Ghép Nhẫn 2.</summary>
+        public int GridSize => IsPair ? SmithSpec.PairSlots : IsFuse ? SmithSpec.FuseSlots : Mode == SmithMode.Split ? 0 : SmithSpec.UpgradeSlots;
 
         /// <summary>Có ô phải và mũi tên (<c>sqbm.r</c> = n &gt; 0): mọi cửa sổ của <c>sqjf</c> trừ Tách đá.</summary>
-        public bool HasRightSlot => !IsFuse && GridSize > 0;
+        public bool HasRightSlot => !IsGrid && GridSize > 0;
 
         public SmithPlaced Main { get; private set; }
         public SmithPlaced Target { get; private set; }
@@ -111,6 +127,8 @@ namespace Games.Core.World
         public static bool IsStone(int id) => id >= SmithSpec.StoneFirst && id <= SmithSpec.StoneLast;
         public static bool IsCharm(int id) => id >= SmithSpec.CharmFirst && id <= SmithSpec.CharmLast;
         public static bool IsTransmuter(int id) => id >= SmithSpec.TransmuterFirst && id <= SmithSpec.TransmuterLast;
+        public static bool IsLinhChau(int id) => id >= SmithSpec.LinhChauFirst && id <= SmithSpec.LinhChauLast;
+        public static bool IsHellRing(int id) => Array.IndexOf(SmithSpec.RingTiers, id) >= 0;
 
         bool IsEquipment(ItemStack it) => _def(it.ItemId)?.IsEquipment ?? false;
 
@@ -184,6 +202,7 @@ namespace Games.Core.World
         /// </summary>
         public string Put(int slot, ItemStack bag, int qty)
         {
+            if (IsPair) return PutPair(slot, bag);
             if (bag == null || PlacedFrom(slot) > 0 && !IsStone(bag.ItemId)) return SmithSpec.ItemChanged;
             DropReceived();
             int id = bag.ItemId;
@@ -225,6 +244,34 @@ namespace Games.Core.World
 
         string Refuse() => Mode == SmithMode.Transmute ? TransmuteNeed : NotSuitable;
 
+        /// <summary>
+        /// Đặt một món vào cửa sổ 2 ô (project đặt, CR1 chưa đặt món lần nào): Đổi hệ nhận 1 trang bị và 1 chồng Linh Châu (cả chồng), đặt
+        /// món cùng vai thì thay món cũ; Ghép Nhẫn nhận 2 nhẫn Luyện Ngục. Server kiểm phần còn lại (cùng tầng, độ bền, số Linh Châu) ở lần
+        /// hỏi giá.
+        /// </summary>
+        string PutPair(int slot, ItemStack bag)
+        {
+            if (bag == null) return SmithSpec.ItemChanged;
+            if (PlacedFrom(slot) > 0) return CraftSpec.AlreadyPicked;
+            DropReceived();
+            int id = bag.ItemId;
+            if (Mode == SmithMode.Reelement)
+            {
+                bool stone = IsLinhChau(id);
+                if (!stone && !IsEquipment(bag)) return NotSuitable;
+                Grid.RemoveAll(p => p.Role == SmithRole.Stone && IsLinhChau(p.Item.ItemId) == stone);
+                Grid.Add(Unit(slot, bag, stone ? bag.Quantity : 1, SmithRole.Stone));
+            }
+            else
+            {
+                if (!IsHellRing(id)) return NotSuitable;
+                if (GridUnits >= GridSize) return CraftSpec.Enough;
+                Grid.Add(Unit(slot, bag, 1, SmithRole.Stone));
+            }
+            Changed();
+            return null;
+        }
+
         /// <summary>Lời từ chối của server game gốc (docs/app/events/16-upgrade.md#từ-chối).</summary>
         public const string NotSuitable = "Vật phẩm không phù hợp";
         public const string TransmuteNeed = "Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá";
@@ -262,6 +309,12 @@ namespace Games.Core.World
                 Job = Job, Start = start, Careful = Mode == SmithMode.Careful, XuMode = Mode == SmithMode.FuseXu,
                 Item = Main != null && Main.Role != SmithRole.Received ? Main.Slot : -1, Target = Target?.Slot ?? -1,
             };
+            if (IsPair)
+            {
+                foreach (SmithPlaced p in Grid)
+                    if (p.Role != SmithRole.Received) q.Slots.Add(p.Slot);
+                return q;
+            }
             foreach (SmithPlaced p in Grid)
             {
                 switch (p.Role)
@@ -283,7 +336,7 @@ namespace Games.Core.World
         /// (<c>sqjf.h()</c>: <c>bl != null &amp;&amp; bk != 0</c>); Luyện đá khi lưới có món (<c>sqad.h()</c>: <c>br.size &gt; 0</c>).
         /// Món server trả (sau một lần Kết hợp) đã về túi nên không tính: lưới chỉ còn món nhận được thì nút tắt.
         /// </summary>
-        public bool StartLit => IsFuse ? GridUnits > 0 : Main != null && Ready;
+        public bool StartLit => IsGrid ? GridUnits > 0 : Main != null && Ready;
 
         /// <summary>
         /// Bấm Bắt đầu (<c>sqjf.e(11)</c> / <c>sqq</c> 11): null thì gửi; "" thì không làm gì (chưa có món ở ô trái);
@@ -291,7 +344,7 @@ namespace Games.Core.World
         /// </summary>
         public string StartCheck()
         {
-            if (IsFuse ? GridUnits == 0 : Main == null) return "";
+            if (IsGrid ? GridUnits == 0 : Main == null) return "";
             return Ready ? null : SmithSpec.NotEnough;
         }
 
@@ -355,9 +408,11 @@ namespace Games.Core.World
             Grid.Clear();
             Preview = null;
             int next = 0;
-            if (IsFuse)
+            if (IsGrid)
             {
+                // Hai cửa sổ 2 ô dùng chung lời kết quả của <c>sqad</c> (như Chế tạo, CraftSpec.Ok/Fail); món đã dùng nên cờ về 0.
                 Text = r.Success ? SmithSpec.FuseOk : SmithSpec.FuseFail;
+                if (IsPair) Ready = false;
             }
             else
             {

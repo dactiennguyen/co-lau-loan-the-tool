@@ -2,8 +2,10 @@
 //! Hàm ở đây chỉ đổi `Player`; server chạy chúng trong `Store::update_player`, từ chối thì bỏ mọi thay đổi.
 
 mod config;
+mod pair;
 
 pub use config::*;
+pub use pair::*;
 
 use crate::data::{Catalog, EquipSlot, ItemDef, STONE_MAX, TALK_RANGE};
 use crate::items::{self, Grant};
@@ -243,6 +245,10 @@ pub enum Job {
     Fuse = 1,
     Split = 2,
     Transmute = 3,
+    /// Chế tạo → Đổi hệ trang bị.
+    Reelement = 4,
+    /// Chế tạo → Ghép Nhẫn Luyện Ngục.
+    RingMerge = 5,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

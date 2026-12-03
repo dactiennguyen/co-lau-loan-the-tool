@@ -72,6 +72,11 @@ pub mod c2s {
     pub const SMITH_TRANSMUTE: u16 = 113;
     pub const LUONG_MENU: u16 = 114;
     pub const LUONG_EXCHANGE: u16 = 115;
+    /// Chế tạo → Đổi hệ trang bị (`docs/rules/smith.md#đổi-hệ-trang-bị`): `u8 việc, u8 n, n × u8 ô` (1 trang bị, 1 chồng
+    /// Linh Châu).
+    pub const SMITH_REELEMENT: u16 = 116;
+    /// Chế tạo → Ghép Nhẫn Luyện Ngục (`docs/rules/smith.md#ghép-nhẫn-luyện-ngục`): `u8 việc, u8 n, n × u8 ô` (2 nhẫn).
+    pub const SMITH_RING_MERGE: u16 = 117;
     /// Phúc lợi: điểm danh tháng, quà thăng cấp, quà online (docs/rules/welfare.md).
     pub const WELFARE_OPEN: u16 = 120;
     pub const WELFARE_CHECK_IN: u16 = 121;

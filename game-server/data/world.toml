@@ -838,6 +838,9 @@ count = 1
 # hoá. Phải đứng gần NPC này (game gốc cho làm ở mọi chỗ trong M1). Bảng tỉ lệ, phí, Lượng ở crates/core/src/smith/ (STEPS).
 [smith]
 npc = 161
+# Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục (Pháp sư → Chế tạo, docs/rules/smith.md#đổi-hệ-trang-bị): số trong code
+# (reelement, linh_chau, ring_tiers, ring_rate), đúng lời cửa sổ đo CR1: Linh Châu 1 / 3 / 10 viên cho món bậc 1–21 / 51 /
+# 101; ghép 2 nhẫn cùng tầng 375 → 402 → 405 → 408, 50%, miễn phí. Phần chưa đo là project đặt (xem docs).
 
 # Chế tạo ở Pháp sư (docs/rules/craft.md, docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1): Pháp sư → 3 Chế tạo.
 # Theo game gốc sau cập nhật [Đo CR1, 03/12; menu, phí, chữ cửa sổ, chưa chế thật]:
@@ -1869,6 +1872,10 @@ label = "Giày"
 label = "Dây chuyền"
 [[npc.menu.menu]]
 label = "Chế Băng Kiếm"
+[[npc.menu.menu]]
+label = "Đổi hệ trang bị"
+[[npc.menu.menu]]
+label = "Ghép Nhẫn Luyện Ngục"
 
 [[npc]]
 id = 104
@@ -11680,6 +11687,9 @@ rows = [
   { slot = 480, item = 616, price = 30 },
   { slot = 481, item = 617, price = 75 },
   { slot = 482, item = 618, price = 250 },
+  { slot = 493, item = 18, price = 30 },
+  { slot = 494, item = 19, price = 30 },
+  { slot = 495, item = 20, price = 30 },
 ]
 
 # Bà Tư Hạnh 103: Nón Nam [Xu] (cửa hàng 1 của game gốc).
@@ -11956,8 +11966,7 @@ rows = [
 ]
 
 # Chưa bán (server chưa có công dụng): Bình Huyết Linh (Rỗng) (ô 415), Băng Tâm (ô 487), Khai Linh Đan (ô 565), Bùa Tự
-# Động 1 giờ (ô 568), Ẩn Binh Phù 7 ngày (ô 571), Ẩn Binh Phù 30 ngày (ô 572), Tẩy Linh Phù (ô 566), Hỏa Linh Châu (ô
-# 493), Lôi Linh Châu (ô 494), Thủy Linh Châu (ô 495).
+# Động 1 giờ (ô 568), Ẩn Binh Phù 7 ngày (ô 571), Ẩn Binh Phù 30 ngày (ô 572), Tẩy Linh Phù (ô 566).
 
 # ---- Cửa hàng của game gốc: hết ----
 

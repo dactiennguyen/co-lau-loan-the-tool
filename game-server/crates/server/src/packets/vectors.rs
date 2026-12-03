@@ -548,6 +548,18 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             smith_client::smith_transmute(true, 7, 8, 26),
         ),
         (
+            "c2s",
+            "SmithReelement",
+            c2s::SMITH_REELEMENT,
+            smith_client::smith_slots(false, &[7, 26]),
+        ),
+        (
+            "c2s",
+            "SmithRingMerge",
+            c2s::SMITH_RING_MERGE,
+            smith_client::smith_slots(true, &[4, 5]),
+        ),
+        (
             "s2c",
             "SmithQuote",
             s2c::SMITH_QUOTE,

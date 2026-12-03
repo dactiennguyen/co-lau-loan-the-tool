@@ -20,8 +20,8 @@ namespace Games.Core.Net
     }
 
     /// <summary>
-    /// Pháp sư của chế độ Online (bước 6 của docs/remake/client-server-plan.md): gửi SmithUpgrade/Fuse/Split/Transmute
-    /// (110–113), nhận SmithQuote 110, SmithResult 111, UpgradePreview 151. Server trả lời không được bằng Notice: khi
+    /// Pháp sư của chế độ Online (bước 6 của docs/remake/client-server-plan.md): gửi SmithUpgrade/Fuse/Split/Transmute/Reelement/RingMerge
+    /// (110–113, 116, 117), nhận SmithQuote 110, SmithResult 111, UpgradePreview 151. Server trả lời không được bằng Notice: khi
     /// đang chờ một yêu cầu thì báo <see cref="Refused"/>.
     /// </summary>
     public sealed class RemoteSmith : ISmithService

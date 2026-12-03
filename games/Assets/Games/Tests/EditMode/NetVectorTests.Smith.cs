@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace Games.Tests
 {
-    /// <summary>Gói Pháp sư (c2s 110–113, s2c 110, 111, 151) so với vector của vectors.rs.</summary>
+    /// <summary>Gói Pháp sư (c2s 110–113, 116, 117, s2c 110, 111, 151) so với vector của vectors.rs.</summary>
     public partial class NetVectorTests
     {
         static void SameRequest(string key, int opcode, SmithRequest q)
@@ -34,6 +34,14 @@ namespace Games.Tests
             SameRequest("c2s SmithTransmute", Opcodes.C2S.SmithTransmute, new SmithRequest
             {
                 Job = SmithJob.Transmute, Start = true, Item = 7, Target = 8, Transmuter = 26,
+            });
+            SameRequest("c2s SmithReelement", Opcodes.C2S.SmithReelement, new SmithRequest
+            {
+                Job = SmithJob.Reelement, Slots = new List<int> { 7, 26 },
+            });
+            SameRequest("c2s SmithRingMerge", Opcodes.C2S.SmithRingMerge, new SmithRequest
+            {
+                Job = SmithJob.RingMerge, Start = true, Slots = new List<int> { 4, 5 },
             });
 
             SmithRequest up = SmithMessages.Request(Opcodes.C2S.SmithUpgrade, V("c2s SmithUpgrade", Opcodes.C2S.SmithUpgrade).Bytes);

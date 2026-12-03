@@ -89,6 +89,8 @@ namespace Games.Dev
                 case SmithJob.Upgrade: error = Upgrade(q); break;
                 case SmithJob.Fuse: error = Fuse(q); break;
                 case SmithJob.Split: error = Split(q); break;
+                case SmithJob.Reelement: error = Reelement(q); break;
+                case SmithJob.RingMerge: error = RingMerge(q); break;
                 default: error = Transmute(q); break;
             }
             if (error != null)
@@ -265,6 +267,86 @@ namespace Games.Dev
             var r = new SmithResult { Job = SmithJob.Transmute, Success = true, Text = $"Chuyển hoá thành công! {Name(dst.ItemId)} +{plus}, {Name(src.ItemId)} về +0" };
             r.Items.Add(Row(q.Item, src));
             r.Items.Add(Row(q.Target, dst));
+            Finished?.Invoke(r);
+            return null;
+        }
+
+        static string ElementName(int e) => e == 1 ? "Hỏa" : e == 2 ? "Lôi" : e == 4 ? "Thủy" : "không hệ";
+
+        /// <summary>Đổi hệ trang bị như server (game-server/crates/core/src/smith/pair.rs): Linh Châu 1 / 3 / 10 viên theo bậc, 100%.</summary>
+        string Reelement(SmithRequest q)
+        {
+            int gear = -1, stone = -1;
+            foreach (int slot in q.Slots)
+            {
+                ItemStack it = At(slot);
+                if (it == null) return Games.Core.Specs.SmithSpec.Window.ReelementPrompt;
+                if (SmithBench.IsLinhChau(it.ItemId)) stone = slot;
+                else if (Kind(it) >= 0) gear = slot;
+                else return SmithBench.NotSuitable;
+            }
+            if (gear < 0) return Games.Core.Specs.SmithSpec.Window.ReelementPrompt;
+            ItemStack g = At(gear);
+            int level = Level(g), need = level >= 101 ? 10 : level >= 51 ? 3 : 1;
+            string name = g.Plus > 0 ? $"{Name(g.ItemId)} +{g.Plus}" : Name(g.ItemId);
+            if (stone < 0) return $"Đổi hệ: {name} (hệ {ElementName(g.Element)})\nCần {need} Linh Châu";
+            ItemStack st = At(stone);
+            int element = 1 << (st.ItemId - Games.Core.Specs.SmithSpec.LinhChauFirst);
+            if (element == g.Element) return $"{name} đã là hệ {ElementName(element)}";
+            if (st.Quantity < need) return $"Cần {need} {Name(st.ItemId)} (đang có {st.Quantity})";
+            if (!q.Start)
+            {
+                string text = $"Đổi hệ: {name} (hệ {ElementName(g.Element)} → {ElementName(element)})\n{Name(st.ItemId)}: {st.Quantity}/{need}\nTỉ lệ thành công: 100%";
+                Quoted?.Invoke(new SmithQuote { Job = SmithJob.Reelement, Ready = true, Text = text, Rate = 100 });
+                return null;
+            }
+            g.Element = element;
+            g.Locked |= st.Locked;
+            Take(stone, need);
+            var r = new SmithResult { Job = SmithJob.Reelement, Success = true, Text = $"Đổi hệ thành công! {name} thành hệ {ElementName(element)}" };
+            r.Items.Add(Row(gear, g));
+            if (At(stone) is ItemStack left) r.Items.Add(Row(stone, left));
+            Finished?.Invoke(r);
+            return null;
+        }
+
+        /// <summary>Ghép Nhẫn Luyện Ngục như server: 2 nhẫn cùng tầng, 50%, thất bại mất 1 (khoá trước).</summary>
+        string RingMerge(SmithRequest q)
+        {
+            int[] tiers = Games.Core.Specs.SmithSpec.RingTiers;
+            foreach (int slot in q.Slots)
+                if (At(slot) is not ItemStack it || !SmithBench.IsHellRing(it.ItemId)) return SmithBench.NotSuitable;
+            if (q.Slots.Count < 2) return Games.Core.Specs.SmithSpec.Window.RingMergePrompt.Replace("Nhẫn: 0/2", $"Nhẫn: {q.Slots.Count}/2");
+            ItemStack a = At(q.Slots[0]), b = At(q.Slots[1]);
+            if (a.ItemId != b.ItemId) return "Cần 2 nhẫn cùng tầng";
+            int tier = Array.IndexOf(tiers, a.ItemId);
+            if (tier + 1 >= tiers.Length) return $"{Name(a.ItemId)} là tầng cao nhất";
+            int next = tiers[tier + 1];
+            if (!q.Start)
+            {
+                string text = Games.Core.Specs.SmithSpec.Window.RingMergePrompt.Replace("Nhẫn: 0/2", "Nhẫn: 2/2") + "\nThành công: " + Name(next)
+                    + (a.Locked || b.Locked ? " (khoá giao dịch)" : "");
+                Quoted?.Invoke(new SmithQuote { Job = SmithJob.RingMerge, Ready = true, Text = text, Rate = 50 });
+                return null;
+            }
+            bool ok = _rng.Next(100) < 50;
+            var r = new SmithResult { Job = SmithJob.RingMerge, Success = ok };
+            if (ok)
+            {
+                bool locked = a.Locked || b.Locked;
+                Take(q.Slots[0], 1);
+                Take(q.Slots[1], 1);
+                var made = new ItemStack { ItemId = next, Quantity = 1, Locked = locked };
+                int at = Give(made);
+                r.Text = "Ghép thành công! Nhận được " + Name(next);
+                if (at >= 0) r.Items.Add(Row(at, made));
+            }
+            else
+            {
+                int lose = b.Locked && !a.Locked ? q.Slots[1] : q.Slots[0];
+                Take(lose, 1);
+                r.Text = "Ghép thất bại, mất 1 " + Name(a.ItemId);
+            }
             Finished?.Invoke(r);
             return null;
         }

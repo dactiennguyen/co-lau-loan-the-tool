@@ -183,6 +183,17 @@ pub mod client {
             .into_bytes()
     }
 
+    /// SmithReelement 116, SmithRingMerge 117: `u8 việc, u8 n, n × u8 ô`.
+    pub fn smith_slots(start: bool, slots: &[u8]) -> Vec<u8> {
+        slots
+            .iter()
+            .fold(
+                Writer::new().u8(start as u8).u8(slots.len() as u8),
+                |w, &s| w.u8(s),
+            )
+            .into_bytes()
+    }
+
     pub fn luong_menu(npc: u32) -> Vec<u8> {
         Writer::new().u32(npc).into_bytes()
     }

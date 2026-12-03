@@ -26,6 +26,8 @@ namespace Games.Core.World
             if (label == SmithSpec.MenuFuse[0]) return SmithMode.FuseLock;
             if (label == SmithSpec.MenuFuse[1]) return SmithMode.FuseXu;
             if (label == SmithSpec.MenuSplit) return SmithMode.Split;
+            if (label == SmithSpec.MenuReelement) return SmithMode.Reelement;
+            if (label == SmithSpec.MenuRingMerge) return SmithMode.RingMerge;
             return null;
         }
 
