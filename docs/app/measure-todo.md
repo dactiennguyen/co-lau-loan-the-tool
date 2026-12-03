@@ -50,10 +50,10 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | [Thú cưng, Cánh, Hào quang, Ẩn Nón](#thú-cưng-cánh-hào-quang-ẩn-nón) | 6 | 3 | 1 | 10 |
 | [Rơi đồ, quái, boss](#rơi-đồ-quái-boss) | 9 | 6 | 0 | 15 |
 | [NPC, nhiệm vụ, cửa hàng, dùng vật phẩm](#npc-nhiệm-vụ-cửa-hàng-dùng-vật-phẩm) | 5 | 10 | 1 | 16 |
-| [Giao diện HUD và cửa sổ](#giao-diện-hud-và-cửa-sổ) | 0 | 3 | 17 | 20 |
+| [Giao diện HUD và cửa sổ](#giao-diện-hud-và-cửa-sổ) | 0 | 5 | 20 | 25 |
 | [Người chơi khác, online, chat](#người-chơi-khác-online-chat) | 0 | 5 | 2 | 7 |
 | [Luật chỉ ở server](#luật-chỉ-ở-server) | 0 | 11 | 3 | 14 |
-| **Tổng** | **37** | **64** | **53** | **154** |
+| **Tổng** | **37** | **66** | **56** | **159** |
 
 ### Mười việc nên làm trước
 
@@ -248,6 +248,8 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | GD19 | Mũi tên nhiệm vụ (`com.mh.sqmk`, `pointer_arrow`): NPC ngoài màn (elip quanh nhân vật, góc), trong màn (trên đầu NPC chỉ xuống), lúc NPC đang được chọn; thứ tự vẽ so với bóng chat, số nổi, biển `sqfu` | Thấp | Làm theo binary tĩnh, chưa có ảnh máy; `sqfr.a`, `sqkv.d()`, `sqno.c/d` chưa đọc lúc chạy | Video đi từ xa về phía NPC nhiệm vụ rồi chạm NPC; Frida đọc ba giá trị trên | `Core/World/QuestArrow.cs`, `MapView.QuestArrow.cs` | [quest-pathfind](quest-pathfind.md#mũi-tên-nhiệm-vụ-commhsqmk) |
 | GD20 | Đăng xuất rồi vào lại (chưa thoát app): hộp chào và các giới thiệu tân thủ có hiện lại, bàn tay chỉ Cẩm nang có hiện lại khi đã mở Cẩm nang trước đó | Thấp | Binary: đăng xuất gọi `com.f.sqa.v()` → `sqa.reset()` (xoá `u, v, w, x`), remake làm theo; chưa thấy trên máy | Điện thoại: nhân vật mới, mở Cẩm nang, đăng xuất, vào lại, chụp ảnh | `NewbieGuide`, `GuideWindow` | [newbie-guide](newbie-guide.md) |
 | GD21 | Toast trùng lời: hệ số nảy khi đếm thêm (`sqt.a(F)` đặt `squ.c = max(c, 0,12)`; `squ.draw` 0x32f9598 phóng nền theo `c / 0,12` nhân một số đọc từ `[sp, 0x40]`), tốc độ giảm `c` | Thấp | Số nhân đi qua ô nhớ stack, chưa lần ra nguồn | Frida đọc `squ.c` và cỡ nền khi gửi hai lần cùng một lời; hoặc giả lập `squ.draw` với `c` = 0,12 | `UiToast.Repeat` (remake chưa nảy) | [hud-windows](hud-windows.md#toast-trùng-lời) |
+| GD22 | Tự động: server trả gì cho `c2s/1276 [1]…` (bắt đầu) khi hết giờ, khi chưa đủ cấp, khi đủ (mã `b`, lời báo, `sqg.a`); có tự gửi `s2c/1276` khi giờ về 0 hay qua 0:00 không; Bùa Tự Động cộng vào `sqg.b` thế nào; nghĩa `sqg.f` (bắt được 127) | Trung | Client chỉ làm theo gói (`sqb.a(sqe)` 0x19bb104); mới có một gói lúc mở cửa sổ khi còn 0 giờ | Bot TS (nick có Bùa Tự Động hoặc giờ miễn phí) gửi `c2s/1276 [1][i16 n][i32…][u8 cờ]`, chờ hết giờ, ghi mọi `s2c/1276` | Server Rust `c2s/1276` (chưa có), `AutoWindow` | [auto-fight-original](auto-fight-original.md#server-trả-s2c1276) |
+| GD23 | Tự động: ảnh thanh HUD `com.g.b.sqj` (đang chạy, tạm dừng, trong trận "Tự động") và hàng hai nút của cửa sổ lúc đang chạy; rộng thật của thanh theo phông chelthmbd14 | Thấp | Đã giả lập bounds, ảnh, màu; thiếu bảng glyph chelthmbd14 và ảnh máy | Ảnh điện thoại lúc tự động chạy, lúc chạm màn cho tạm dừng | Thanh tự động (chưa có trong remake) | [auto-fight-original](auto-fight-original.md#thanh-hud-comgbsqj) |
 | UA1 | Đặc quyền: byte cuối `s2c/1209` trên máy chủ thật (nút HUD mở Đặc quyền hay Bảo Điển), nội dung thật của `RECHARGE_MONTHLY` (tên, hạn, mốc, quà, trạng thái) | Trung | Cờ `aa.sqa` và dữ liệu chỉ đến từ server; remake chưa có gói `c2s/1236`/`1239` với khoá này | Bot TS gửi `c2s/1236` và `c2s/1239` khoá `RECHARGE_MONTHLY`, ghi `s2c/1209` lúc vào game | `HudState.Privilege`, `PrivilegeWindow` | [hud-windows](hud-windows.md#đặc-quyền-comgesqfn) |
 | UA2 | Đặc quyền: nhãn kết quả dưới cùng (`sqs.a(String, Z)`), dáng nút "Nhận tất cả" khi tắt, nền chọn `sqbv.a`, dọc chữ trên thanh tiến độ | Thấp | Chưa có ảnh máy của cửa sổ này | Ảnh điện thoại khi có mốc chờ nhận và sau khi nhận, hoặc Frida đọc vị trí nhãn | `PrivilegeWindow`, `HudPrivilegeSpec` | [hud-windows](hud-windows.md#đặc-quyền-comgesqfn) |
 

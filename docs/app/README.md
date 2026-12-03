@@ -11,6 +11,7 @@ Mốc phân tích: file `colauloanthe.1.0.3.apk`, SHA-256 `f6173f90481980b4d81ad
 | Đánh quái: bàn cờ 8×8, các gói trong trận, phần thưởng | [Đánh quái](events/05-battle.md) |
 | Quái của map, toạ độ, di chuyển, đổi khu, code va chạm | [Bản đồ và quái](events/06-map-mobs.md) |
 | Đánh quái online hay offline, luật rơi/lấp, thuật toán bot, dữ liệu mẫu trận thắng | [Đánh quái tự động](events/07-auto-battle.md) |
+| Cửa sổ Tự động của game gốc: nút Bắt đầu / Dừng, gói `c2s/1276`/`s2c/1276`, thanh "Đang tự động - còn …" trên HUD, tạm dừng, hết giờ; khác gì bản làm lại | [Tự động của game gốc](auto-fight-original.md) |
 | Danh sách máy chủ, kết nối, heartbeat, 25 map, 100 khu và số người mỗi khu | [Máy chủ, bản đồ, khu vực](events/08-server-map-zone.md) |
 | Di chuyển của mình, vị trí/vào/ra/trang bị/HP của người khác, chat Thế giới, vật phẩm rơi | [Người chơi và chat](events/09-players-chat.md) |
 | Nhiệm vụ, chuỗi nhiệm vụ đã thấy, kết quả bot TS tự làm nhiệm vụ | [Nhiệm vụ](events/10-quests.md) |
