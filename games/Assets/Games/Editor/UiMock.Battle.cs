@@ -21,6 +21,7 @@ namespace Games.EditorTools
             "battle-rage-attack:3", "battle-rage-attack:8", "battle-rage-attack:11", "battle-dead:5", "battle-dead:14",
             "battle-pvp:0", "battle-pvp-attack:14", "battle-wing-attack:14", "battle-wing-hurt:12", "battle-wing-cast:6",
             "battle-surrender", "battle-surrender:1", "battle-surrender:2", "battle-hpbonus:0", "battle-hpbonus:1", "battle-hpbonus:4",
+            "battle-power-full:0", "battle-power-full:1", "battle-mana-full",
         };
 
         const int BattleSeed = 7, BattlePeachSeed = 1, BattlePeachRoom = 10;
@@ -157,6 +158,14 @@ namespace Games.EditorTools
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 30);
                     BattlePoses.HpBonus(s, arg);
+                    break;
+                case "battle-power-full":
+                case "battle-mana-full":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.FullBars(s, parts[0] == "battle-power-full", true);
+                    BattlePoses.Step(s, 4);
+                    BattlePoses.BlinkTo(s, parts[0] == "battle-power-full" && arg == 1);
                     break;
                 case "battle-settings":
                     Require(BattlePoses.StepUntil(s, Input), "input");

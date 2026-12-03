@@ -43,7 +43,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | Khu vực | Cao | Trung | Thấp | Tổng |
 |---|---:|---:|---:|---:|
 | [Bản đồ và di chuyển](#bản-đồ-và-di-chuyển) | 1 | 5 | 8 | 14 |
-| [Trận đấu và bàn cờ](#trận-đấu-và-bàn-cờ) | 0 | 7 | 11 | 18 |
+| [Trận đấu và bàn cờ](#trận-đấu-và-bàn-cờ) | 0 | 7 | 12 | 19 |
 | [Kỹ năng](#kỹ-năng) | 4 | 4 | 9 | 17 |
 | [Chỉ số, công thức trận, nhân vật](#chỉ-số-công-thức-trận-nhân-vật) | 5 | 3 | 1 | 9 |
 | [Trang bị và Thợ Rèn](#trang-bị-và-thợ-rèn) | 7 | 7 | 0 | 14 |
@@ -53,7 +53,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | [Giao diện HUD và cửa sổ](#giao-diện-hud-và-cửa-sổ) | 0 | 5 | 20 | 25 |
 | [Người chơi khác, online, chat](#người-chơi-khác-online-chat) | 0 | 5 | 2 | 7 |
 | [Luật chỉ ở server](#luật-chỉ-ở-server) | 0 | 11 | 3 | 14 |
-| **Tổng** | **37** | **66** | **56** | **159** |
+| **Tổng** | **37** | **66** | **57** | **160** |
 
 ### Mười việc nên làm trước
 
@@ -111,6 +111,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | TR16 | Lọc ảnh (Nearest/Linear) của từng texture remake vẽ | Thấp | Chốt tĩnh 03/12: bảng bộ nạp → lọc có địa chỉ, 310 ảnh đổi sang Point, chân dung HUD chụp vào RenderTexture 112 Bilinear như FrameBuffer `o.sqr` ([Lọc ảnh](texture-filter.md)); còn các ảnh không thấy nơi nạp và cách trộn alpha của chân dung ([Còn mở](texture-filter.md#còn-mở)) | Frida: trong một trận và ở HUD, liệt kê `Texture` đang vẽ với `getMinFilter()` và tên file (hook `sqp.a9`, `sqj.a4`) | `TextureFilterSpec.cs`, `HudPortraitCapture.cs` | [texture-filter](texture-filter.md#luật-nhập-ảnh-của-remake) |
 | TR17 | "Còn N lượt" trên máy: vị trí cụm chữ | Thấp | REA 03/12 đã chốt: N = tổng `flags[1]` (`sqsz.F`) cộng ở trạng thái 15, hiện ở gói lượt kế tiếp. `flags[1]` đã đo 03/12: số lượt thêm (0–5), remake gửi đúng số này ([Thêm lượt](events/07-auto-battle.md#thêm-lượt)) | Video một nước ăn 4 và một nước được hai lượt để đối chiếu vị trí cụm chữ | `BattleFlow.TurnsLeft`, `TurnBannerView` | [battle-screen](battle-screen.md#còn-n-lượt) |
 | TR18 | Thêm lượt: 293 / 1.280.576 nước luật cho lượt mà `flags[1] = 0` (171 trong số đó bên đó vẫn đi tiếp); hết giờ hay dùng bình khi còn lượt thêm thì mất phần còn lại không | Thấp | Luật (đoạn ≥ 4, cặp L/T 3 + 3 trừ chữ thập, cộng mọi đợt) khớp 99,977 % bộ F3; chưa có mẫu hết giờ hay dùng bình khi `G > 0`. Remake bỏ lượt thêm còn lại khi BattleSkip | Bot TS: in bàn từng đợt của 293 nước lệch (`captures/evidence-extra-turn/shapes/rule4.ts`, nhóm `Emiss`); một trận cố ý hết giờ ngay sau nước được hai lượt | `match3::bonus_turns`, `Battle::skip`, `Rules.BonusTurns`, `OfflineBattle.PassTurn` | [07-auto-battle](events/07-auto-battle.md#thêm-lượt), [battle](../../game-server/docs/rules/battle.md#thêm-lượt) |
+| TR19 | Nộ đầy: ruột thanh nộ tắt/hiện xen kẽ từng bước `A()` trông thế nào trên máy (chớp đều hay nháy theo khung hình), và thanh máu gần 0 tắt một bước trong ba | Thấp | REA 03/12 chốt bằng giả lập: `sqll.n` 1, 0, 1, 0 khi `sqce.p()`, `n ≥ 1` → độ rộng nộ −1 (chỉ máng); `S` quay 0–2, máu `sqoy.b ≤ 1` và `S == 2` → không vẽ ruột máu ([Nộ đầy](battle-screen.md#nộ-đầy-thanh-nộ-chớp)). Chưa có video nào của game gốc lúc nộ đầy | Video 60 khung/giây một trận tới lúc đầy nộ (đứng yên vài giây không đánh) và lúc máu đối thủ còn rất ít | `SidePanelView.Blink`, `PowerBlink.cs` | [battle-screen](battle-screen.md#nộ-đầy-thanh-nộ-chớp) |
 
 ## Kỹ năng
 

@@ -176,6 +176,23 @@ namespace Games.Dev
             }
         }
 
+        public static void FullBars(BattleScreen s, bool power, bool mana)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                Fighter f = s.Controller.Start.Side(side);
+                if (power) f.Power = f.PowerMax;
+                if (mana) f.Mana = f.ManaMax;
+                s.Stage.Panel(side).Set(f, true);
+            }
+        }
+
+        public static void BlinkTo(BattleScreen s, bool hidden)
+        {
+            for (int i = 0; i < 4 && s.Stage.Panel(0).PowerHidden != hidden; i++) s.Stage.Advance();
+            s.Controller?.Present(0);
+        }
+
         public static GameObject Surrender(BattleScreen s, int focus)
         {
             s.ShowSurrender();
