@@ -117,6 +117,8 @@ namespace Games.UI.Screens
                 _view.Entities.ChooseOverride = (npc, row) => remote.ChooseNpc(npc, row); // đã gửi thì hộp thoại hiện hộp chờ
             }
             HookSmith();
+            HookCraft();
+            HookElder();
             string who = App.Character != null ? App.Character.name ?? "" : "";
             if (!ReferenceEquals(_filledBy, WorldData.Source) || who != _filledFor)
             {
@@ -157,6 +159,7 @@ namespace Games.UI.Screens
             AttachFriends(null);
             AttachLucky(null);
             AttachBattle(null);
+            DropCraftWait();
             ResultDialogView.CloseShown();
             DropTransition();
             GameTicker t = GameTicker.Main;
@@ -290,8 +293,10 @@ namespace Games.UI.Screens
         {
             _shownMap = payload;
             _view = null;
-            if (open) Enter(payload);
-            else _pending = MapPacket.Read(payload);
+            MapData map = MapPacket.Read(payload);
+            (map.x, map.y) = MapSpawn.FromServerFeet(map.x, map.y);
+            _pending = map;
+            if (open && Root.gameObject.activeInHierarchy) Open();
         }
 
         void OnPositionCorrected(int x, int y) => _view?.Teleport(new Vector2(x, y) * MapSpec.ClientPerServer);

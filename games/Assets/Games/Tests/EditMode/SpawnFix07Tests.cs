@@ -44,6 +44,24 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Server_map_feet_become_the_original_top_left()
+        {
+            for (int n = 40; n < 1400; n++)
+            {
+                (int px, int py) = MapSpawn.FromServerFeet(n, n);
+                (float fx, float fy) = MapSpawn.Feet(px, py);
+                Assert.AreEqual(MapSpawn.Client(n), fy, "chân đúng chỗ server gửi " + n);
+                Assert.That(MapSpawn.Client(n) - fx, Is.InRange(-1.5f, 1.5f), "ngang lệch tối đa 1 đơn vị server " + n);
+            }
+            MapLayout l = Map("M1");
+            (int x, int y) = MapSpawn.FromServerFeet(90, 672);
+            (float sx, float sy) = MapSpawn.Feet(x, y);
+            PlatformBody b = PlatformBody.Spawn(l, sx, sy, MoveState.Stand);
+            for (int i = 0; i < 25; i++) b.Step(0, 0, false);
+            Assert.AreEqual(672 * 1.5f, b.Y, "nhân vật mới ở M1 đứng trên sàn, không rơi xuống hốc");
+        }
+
+        [Test]
         public void Spawn_stands_tick_one_turns_to_fall_without_moving_and_moves_from_tick_two()
         {
             MapLayout l = Map("M7");

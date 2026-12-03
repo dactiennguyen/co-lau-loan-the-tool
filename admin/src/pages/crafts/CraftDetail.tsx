@@ -15,6 +15,7 @@ export const SLOT_OPTIONS: { value: EquipSlotName; label: string }[] = [
   { value: 'ring', label: 'Nhẫn' },
   { value: 'necklace', label: 'Dây chuyền' },
   { value: 'pet', label: 'Thú cưng' },
+  { value: 'wing', label: 'Cánh' },
 ]
 export const slotLabel = (s: EquipSlotName | null) => SLOT_OPTIONS.find((o) => o.value === s)?.label ?? '—'
 

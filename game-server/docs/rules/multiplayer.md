@@ -32,16 +32,16 @@ Game gốc gửi đồ trong bản ghi người chơi `s2c/1167` (6 i32 `graphic
 hoá và hệ của **vũ khí**, Ẩn Nón), đổi đồ bằng `s2c/1166`, thú cưng riêng bằng `s2c/1212`
 ([09-players-chat](../../../docs/app/events/09-players-chat.md#s2c-1166)). Project gộp cả vào một khối đồ (`items::Look`): cuối mỗi
 khối người chơi (Players, PlayerEnter) và trong PlayerLook. Mọi thao tác đổi đồ đi qua `session::act`, nên sau mỗi thao tác server
-tính lại `items::look` từ đồ đang mặc; khác bản đã báo thì gửi PlayerLook (`presence::update`). PlayerUpdate chỉ còn cấp và trận.
+tính lại `items::look_of` từ đồ đang mặc và Ẩn Nón; khác bản đã báo thì gửi PlayerLook (`presence::update`). PlayerUpdate chỉ còn cấp và trận.
 
 | Trường | Nguồn ở server |
 |---|---|
 | thú cưng | `equip.pet` của món ô thú (`items::worn_pet`) |
 | nón, áo, vũ khí | `equip.graphic` của món đang mặc (bằng `graphic` trong `data/items.json`, test `items_are_the_original_games`); món mẫu, món không có trong dữ liệu: 0 |
-| cánh | luôn 0: server chưa có ô cánh (Cánh Tiên, Cánh Quỷ chưa mặc được) |
-| hào quang | luôn 0: server chưa có nguồn hào quang |
+| cánh | `equip.graphic` của món ô cánh ([items.md](items.md#cánh)) |
+| hào quang | `items::aura`: món thứ 4 cao nhất đạt +8, +12, +14, +16 ([items.md](items.md#hào-quang)) |
 | cường hoá, hệ vũ khí | `plus`, `element` của vũ khí đang cầm; không cầm thì 0 và −1 (game gốc gửi 255) |
-| Ẩn Nón | luôn 0: server chưa lưu (client chỉ bật tắt cho mình) |
+| Ẩn Nón | `characters.hide_hat`, đổi bằng HideHat ([items.md](items.md#ẩn-nón)) |
 
 Ô 3 của game gốc (−1 hay 0, mọi bộ đọc bỏ qua) không gửi. Game gốc chỉ có cấp cường hoá và hệ khi cờ tính năng bit 3 của `s2c/1259`
 bật; project luôn gửi. **Trận với người chơi** (chưa có) cần cùng các trường này trong bản ghi đối thủ (`sqpv.e` của game gốc đọc

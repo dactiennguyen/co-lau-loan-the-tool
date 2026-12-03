@@ -35,10 +35,7 @@ label = "Nhẫn\n[Xu]"
 }
 
 fn open(path: &[u8]) -> Open {
-    Open {
-        npc: 161,
-        path: Some(path.to_vec()),
-    }
+    Open::at(161, Some(path.to_vec()))
 }
 
 #[test]
@@ -61,27 +58,10 @@ fn an_npc_without_menu_says_hello_with_ok() {
         toml::from_str("id = 111\nname = \"Vệ Binh\"\nmap = 1\nx = 1\ny = 1").unwrap();
     assert_eq!(root(&npc), ("Xin chào".to_string(), ok()));
     assert_eq!(
-        pick(
-            &npc,
-            &Open {
-                npc: 111,
-                path: Some(vec![])
-            },
-            0
-        ),
+        pick(&npc, &Open::at(111, Some(vec![])), 0),
         Some(Picked::Close)
     );
-    assert_eq!(
-        pick(
-            &npc,
-            &Open {
-                npc: 111,
-                path: Some(vec![])
-            },
-            1
-        ),
-        None
-    );
+    assert_eq!(pick(&npc, &Open::at(111, Some(vec![])), 1), None);
 }
 
 #[test]
@@ -138,10 +118,7 @@ fn a_row_outside_the_open_menu_is_ignored() {
 #[test]
 fn a_quest_line_has_only_ok() {
     let npc = wizard();
-    let quest = Open {
-        npc: 161,
-        path: None,
-    };
+    let quest = Open::at(161, None);
     assert_eq!(pick(&npc, &quest, 0), Some(Picked::Close));
     assert_eq!(pick(&npc, &quest, 1), None);
 }
@@ -174,4 +151,66 @@ fn menus_are_checked() {
             "thiếu {want:?} trong {problems:?}"
         );
     }
+}
+
+#[test]
+fn elder_rows_are_routed_to_the_server() {
+    let cat = crate::data::Catalog::builtin();
+    let elder = cat.npc(102).unwrap();
+    let root = Open::at(102, Some(vec![]));
+    let labels: Vec<&str> = elder.menu.iter().map(|r| r.label.as_str()).collect();
+    assert_eq!(
+        labels,
+        [
+            "Mã quà tặng",
+            "Đổi lượng",
+            "Nhiệm vụ hàng ngày",
+            "Điểm năng động"
+        ]
+    );
+    assert_eq!(
+        choose(&cat, elder, &root, 1),
+        Some(Picked::Action(Action::Luong))
+    );
+    assert_eq!(
+        choose(&cat, elder, &root, 3),
+        Some(Picked::Action(Action::Activity))
+    );
+    // Mã quà tặng, Nhiệm vụ hàng ngày giữ như cũ.
+    assert_eq!(
+        choose(&cat, elder, &root, 0),
+        Some(Picked::Unavailable("Mã quà tặng".into()))
+    );
+    assert_eq!(
+        choose(&cat, elder, &root, 2),
+        Some(Picked::Unavailable("Nhiệm vụ hàng ngày".into()))
+    );
+    assert_eq!(choose(&cat, elder, &root, 4), None);
+    // Cùng chữ ở NPC khác, hay tắt trong cấu hình: không định tuyến.
+    assert_eq!(action(&cat, 106, "Đổi lượng"), None);
+    let mut off = cat.clone();
+    off.activity.npc = 0;
+    off.luong_exchange.npc = 0;
+    assert_eq!(
+        choose(&off, off.npc(102).unwrap(), &root, 3),
+        Some(Picked::Unavailable("Điểm năng động".into()))
+    );
+    assert_eq!(action(&off, 102, "Đổi lượng"), None);
+    // Pháp sư không có việc server tự làm.
+    assert_eq!(
+        choose(&cat, &wizard(), &open(&[]), 1),
+        Some(Picked::Unavailable("Tách đá".into()))
+    );
+}
+
+#[test]
+fn long_text_wraps_by_words() {
+    assert_eq!(wrap("một hai ba bốn", 7), "một hai\nba bốn");
+    assert_eq!(wrap("a\nbb cc", 4), "a\nbb\ncc");
+    assert_eq!(wrap("dàiquáđộrộng x", 3), "dàiquáđộrộng\nx");
+    assert_eq!(wrap("", 5), "");
+    let help = crate::activity::help(&crate::activity::ActivityRules::default());
+    let wrapped = wrap(&help, LINE_MAX);
+    assert!(wrapped.split('\n').all(|l| l.chars().count() <= LINE_MAX));
+    assert_eq!(wrapped.replace('\n', " "), help);
 }

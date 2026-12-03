@@ -1,5 +1,6 @@
 //! `Store` trong bộ nhớ (mất khi tắt), cho test và chạy thử.
 
+mod activity;
 mod admin;
 mod config;
 mod friends;

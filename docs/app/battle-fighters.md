@@ -415,7 +415,7 @@ lửa (mã 10) cũng là 1.
    `L = đối.y + đối.h − G.h` (đáy bằng đáy).
 3. Đang rảnh (`i < 1` và `r` là 0 hoặc 6): `e = max(5, sqfk.b(f, G.x, 2))`, `M = sqfk.b(L, G.y, 2)`.
 4. `g = max(n, 11)`, `c = true`.
-5. Rẽ: `z3` (nộ đầy) → `h()` (lửa giận) + `i = 13`, `h = 2`; không, `z4` (`flags[2]` = 3) → `i()` (vết chém) + `i = 13`, `h = 2`;
+5. <a id="lửa-giận-khi-nộ-đầy"></a>Rẽ: `z3` (nộ đầy) → `h()` (lửa giận) + `i = 13`, `h = 2`; không, `z4` (`flags[2]` = 3) → `i()` (vết chém) + `i = 13`, `h = 2`;
    không, và đang rảnh → **`a()`** (âm `atk_dash`) + **`b(2)`** ngay.
 
 Với `i = 13`, sau 13 tick (520 ms) tick tự gọi `a()` + `b(2)`. Từ `b(2)`: mỗi tick dời `e` ngang và `M` dọc; `e` là nửa quãng nên tới

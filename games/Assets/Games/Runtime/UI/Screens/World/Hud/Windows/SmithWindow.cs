@@ -23,6 +23,7 @@ namespace Games.UI.Screens
         const string SmithName = "Smith";
 
         SmithBench _smith;
+        SmithWindowLife _smithLife;
         ISmithService _smithService;
         int _smithTab;
         RectTransform _smithRoot;
@@ -49,7 +50,12 @@ namespace Games.UI.Screens
                 service.Previewed += OnSmithPreview;
                 service.Refused += OnSmithRefused;
             }
-            block.gameObject.AddComponent<SmithWindowLife>().Gone = DetachSmith;
+            SmithWindowLife life = block.gameObject.AddComponent<SmithWindowLife>();
+            _smithLife = life;
+            life.Gone = () =>
+            {
+                if (ReferenceEquals(_smithLife, life)) DetachSmith(); // cửa sổ cũ huỷ cuối khung không gỡ nghe của cửa sổ mới
+            };
             Image dim = Hu.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
             Hu.Click(dim, CloseSmith).transition = Selectable.Transition.None;

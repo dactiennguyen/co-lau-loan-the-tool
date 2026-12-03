@@ -88,6 +88,26 @@ fn standing_needs_ground_under_the_feet() {
 }
 
 #[test]
+fn the_first_tick_past_a_ledge_still_runs() {
+    // Bục hàng 1 hết ở x = 64 (mặt 32). Client xét đất rồi mới bước nên tick đầu qua mép vẫn chạy, thả phím thì đứng.
+    let g = grid();
+    assert_eq!(check(&g, at(60, 32, 1), 32, at(76, 32, 1)), Ok(()));
+    assert_eq!(check(&g, at(76, 32, 1), 32, at(76, 32, 0)), Ok(()));
+    assert!(
+        check(&g, at(60, 32, 1), 32, at(77, 32, 1)).is_err(),
+        "quá một bước"
+    );
+    assert!(
+        check(&g, at(60, 32, 1), 32, at(76, 40, 1)).is_err(),
+        "thấp hơn mép bục"
+    );
+    assert!(
+        !standing(&g, 76, 32),
+        "chỗ đứng gần nhất vẫn tính theo hitbox"
+    );
+}
+
+#[test]
 fn falling_does_not_pass_through_ground() {
     let g = grid();
     assert_eq!(check(&g, at(40, 70, 6), 64, at(40, 128, 7)), Ok(()));

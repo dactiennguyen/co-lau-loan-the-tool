@@ -1003,7 +1003,7 @@ export interface SmithRules {
   split: { ring: number[]; armor: number[]; weapon: number[] };
 }
 
-export type EquipSlotName = "weapon" | "armor" | "hat" | "shoes" | "ring" | "necklace" | "pet";
+export type EquipSlotName = "weapon" | "armor" | "hat" | "shoes" | "ring" | "necklace" | "pet" | "wing";
 
 export interface CraftOutput {
   /** Món cố định; 0 khi ra trang bị ngẫu nhiên theo `slot`. */

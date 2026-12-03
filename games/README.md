@@ -29,8 +29,9 @@ trên server), phần lớn bước 2 (Online: bản đồ, chỗ đứng, đi l
 cổng trong game), phần lớn bước 3 (Online: chỉ số, túi đồ, đồ mặc và các thao tác túi theo server) và phần lớn bước 5
 (Online: người chơi khác trong khu, chat, khu theo server; chưa vẽ đồ trên đất), phần lớn bước 4 (Online: trận đánh quái
 theo server, client chỉ hoạt cảnh); bước 6 có mã quà tặng (tab Giftcode của Phúc lợi), Hòm thư, Chợ trời, cửa hàng NPC,
-mở vật phẩm, bạn bè và chat riêng, Lật hình may mắn, Pháp sư (nâng cấp, chuyển hoá, tách đá, luyện đá). Các hệ thống còn
-lại (xếp hạng, nhiệm vụ ngày, điểm danh, chế tạo, boss…) vẫn là dữ liệu giả ở cả hai chế độ cho tới khi xong bước 6.
+mở vật phẩm, bạn bè và chat riêng, Lật hình may mắn, Pháp sư (nâng cấp, chuyển hoá, tách đá, luyện đá, chế tạo), Đổi
+lượng và Điểm năng động của Hương Lão. Các hệ thống còn lại (xếp hạng, nhiệm vụ ngày, điểm danh, boss…) vẫn là dữ liệu giả
+ở cả hai chế độ cho tới khi xong bước 6.
 
 | Chế độ | Dữ liệu | Khi nào |
 |---|---|---|
@@ -99,7 +100,7 @@ Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source =
 | Kỹ năng | Skills 24 vào tab Kỹ năng, "Nâng cấp" gửi LearnSkill 21 |
 | Mở vật phẩm (đập trứng, mở rương) | `RemoteOpen` (bước 6, bảng dưới) |
 | Hòm thư, Chợ trời | `RemoteMailMarket` (bước 6, bảng dưới) |
-| Cửa hàng NPC, Pháp sư, Lật hình | `RemoteShop`, `RemoteSmith`, `RemoteLuckyFlip` (bước 6, bảng dưới) |
+| Cửa hàng NPC, Pháp sư, Chế tạo, Lật hình | `RemoteShop`, `RemoteSmith`, `RemoteCraft`, `RemoteLuckyFlip` (bước 6, bảng dưới) |
 
 `Games.Core.Net.RemoteBattle` (bước 4) đổi gói trận của server thành sự kiện của `IBattleSource`; ở chế độ Online
 `GameApp` đặt `BattleData.Source = RemoteBattleSource` (Offline: `OfflineBattleSource`), nên `BattleFlow` và màn trận
@@ -166,6 +167,8 @@ trong `GameApp`, gắn vào HUD trong `WorldScreen`; Offline chạy bản giả 
 | Mở vật phẩm | `RemoteOpen` hỏi OpenFees 141 một lần mỗi phiên; nút Mở của `ItemInfoWindow` hỏi phí như `com.mh.i.sqa` rồi gửi OpenItem 140; hộp chờ `UiTimedWait` ("Vui lòng chờ...", quá 10 s toast "Máy chủ chưa phản hồi") tắt khi có OpenResult hay Notice | `MockWorld.Open` trên dữ liệu giả |
 | Lật hình may mắn (Sự kiện) | `EventsWindow` theo `com.g.e.sqcp`: chọn một ô rồi Chọn (1 lượt) hay Lật x10 (10 lượt) gửi LuckyFlip 200, LuckyResult 200 lật ô và hiện quà; mỗi lượt tốn 1 Vé may mắn (cửa hàng Lượng bán 5 Lượng). Luật và bảng quà tạm: [lucky.md](../game-server/docs/rules/lucky.md) | `MockLuckyFlip` |
 | Pháp sư | nút lá của menu NPC Pháp sư mở `SmithWindow` ở client (`WorldScreen.HookSmith`): Nâng cấp [Thường]/[Cẩn thận], Chuyển hoá, Tách đá (`com.g.e.sqjf`), Luyện đá (`com.g.e.sqad`); mỗi lần đặt / bỏ món gửi lại đủ ô (110–113, bắt đầu = 1), nhận SmithQuote 110, SmithResult 111, UpgradePreview 151 | `MockSmith` |
+| Chế tạo (Pháp sư) | `RemoteCraft` hỏi CraftList 160 một lần mỗi phiên (khi nói chuyện với Pháp sư hay chọn Chế tạo); `WorldScreen.HookCraft` bắt nút lá: Nón/Áo/Vũ khí/Nhẫn hiện menu bậc "Bậc I (Lv 21)"…, Đổi Băng Tâm hiện menu "Đổi 1 bình / 5 bình / hết" (lời như `s2c/57` game gốc), bậc, Chế tạo cánh, Chế Băng Kiếm mở `CraftWindow` (`com.g.e.sqad` n = 2 / 3 ô): đặt cả chồng ở Hành trang, chữ công thức và cờ sẵn sàng do client tính (`CraftBench`), Kết hợp gửi Craft 161; CraftResult 161 hay Notice (từ chối khi kết quả không về sau 0,75 s); nút đổi gửi Craft (16, 1 / 5 / 0) ngay | `MockCraft` chép công thức từ world.toml |
+| Hương Lão: Đổi lượng, Điểm năng động | không có gói riêng, không có cửa sổ (như game gốc: menu con `s2c/57`): server dựng menu con cho NpcChoose của hai dòng này và làm việc khi chọn (Notice, CharacterInfo), client vẽ NpcSay như mọi menu NPC. Đổi lượng: "Con muốn đổi gì." với hai dòng đổi, chọn là đổi ngay. Điểm năng động: lời điểm tuần / hạn mức / suất, Đổi Xu, Cách tính điểm (lời với nút OK), Đóng. Luật: [activity.md](../game-server/docs/rules/activity.md) | `MockElder` qua `WorldScreen.AttachElder` (`HookElder`, chỉ Offline): đổi trên ví giả, điểm tĩnh `MockElder.Points` (0) |
 
 Phía Unity: `NetConfig` (chế độ, URI), `NetSession` (bọc `NetClient`, ghi log; `Pump()` mỗi khung hình trong
 `GameApp.Update` để handler chạy trên luồng chính), `Services.Create` (Online: `RemoteAuthService`), `GameApp.SwitchNet`.

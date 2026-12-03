@@ -28,9 +28,9 @@ namespace Games
         /// server (Cường Lực, Thân Pháp, Nội Lực, Thể Lực).</summary>
         static readonly int[] ServerAttribute = { 0, 2, 1, 3 };
 
-        /// <summary>Ô trang bị của server (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng) → ô của client
-        /// (<see cref="ItemSpec.EquipSlots"/>: 4 vũ khí, 1 áo, 0 nón, 8 giày, 5 nhẫn, 9 dây chuyền, 7 thú), khi catalog không biết món.</summary>
-        static readonly int[] FallbackKind = { 4, 1, 0, 8, 5, 9, 7 };
+        /// <summary>Ô trang bị của server (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh) → ô của client
+        /// (<see cref="ItemSpec.EquipSlots"/>: 4 vũ khí, 1 áo, 0 nón, 8 giày, 5 nhẫn, 9 dây chuyền, 7 thú, 6 cánh), khi catalog không biết món.</summary>
+        static readonly int[] FallbackKind = { 4, 1, 0, 8, 5, 9, 7, 6 };
 
         readonly RemoteCharacter _ch;
         readonly RemotePlayers _players;
@@ -144,6 +144,8 @@ namespace Games
                     c.name = info.Character.Name;
                     c.level = info.Character.Level;
                     c.element = info.Character.Element;
+                    c.aura = info.Aura;
+                    c.hideHat = info.HideHat;
                 }
             }
             if (_ch.Skills != null)
@@ -290,6 +292,11 @@ namespace Games
         /// <summary>Mỗi gói LearnSkill lên một cấp; server kiểm hệ, kỹ năng trước, cấp nhân vật, điểm, rồi trả Skills và
         /// CharacterInfo (không được thì Notice).</summary>
         public void OpenedPanel(int panel) => _ch.OpenPanel(panel);
+
+        public void HideHat(CharacterRecord c)
+        {
+            if (c != null && !_ch.HideHat(c.hideHat)) c.hideHat = !c.hideHat;
+        }
 
         public string UpgradeSkill(HudState s, int skill, int amount)
         {

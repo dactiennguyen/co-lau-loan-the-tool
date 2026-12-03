@@ -16,12 +16,15 @@ namespace Games.Core.Net
         public uint[] Attributes = new uint[4];
         public uint Attack, Defense, Accuracy, Evasion, Crit;
         public ulong XuLock, Luong;
+        /// <summary>Loại hào quang 0–4 theo cấp cường hoá đồ đang mặc.</summary>
+        public int Aura;
+        public bool HideHat;
     }
 
     /// <summary>Một ô túi hay một món đang mặc (Bag, BagSlots, Equipment): mã, tên, số lượng và thuộc tính món.</summary>
     public sealed class ItemRow
     {
-        /// <summary>Ô túi (0..sức chứa − 1), hay ô trang bị (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền).</summary>
+        /// <summary>Ô túi (0..sức chứa − 1), hay ô trang bị (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh).</summary>
         public int Slot;
         public uint ItemId;
         public string Name = "";
@@ -105,6 +108,8 @@ namespace Games.Core.Net
             c.Crit = r.U32();
             c.XuLock = r.U64();
             c.Luong = r.U64();
+            c.Aura = r.U8();
+            c.HideHat = r.U8() == 1;
             r.End();
             return c;
         }
@@ -116,7 +121,8 @@ namespace Games.Core.Net
             foreach (int a in c.Allocated) w.U16(a);
             w.U32(c.SkillPoints);
             foreach (uint a in c.Attributes) w.U32(a);
-            return w.U32(c.Attack).U32(c.Defense).U32(c.Accuracy).U32(c.Evasion).U32(c.Crit).U64(c.XuLock).U64(c.Luong).ToArray();
+            return w.U32(c.Attack).U32(c.Defense).U32(c.Accuracy).U32(c.Evasion).U32(c.Crit).U64(c.XuLock).U64(c.Luong)
+                .U8(c.Aura).U8(c.HideHat ? 1 : 0).ToArray();
         }
 
         static ItemRow ReadItem(PacketReader r, int slot) => new ItemRow
@@ -264,6 +270,9 @@ namespace Games.Core.Net
         public static byte[] Unequip(int equipSlot) => new PacketWriter().U8(equipSlot).ToArray();
         public static byte[] UseItem(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();
         public static byte[] DropItem(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();
+
+        /// <summary>HideHat (C2S 25): <c>u8 ẩn</c>.</summary>
+        public static byte[] HideHat(bool hide) => new PacketWriter().U8(hide ? 1 : 0).ToArray();
 
         /// <summary>AddPoints (C2S 17): <c>u8 tiềm năng (0 Cường Lực, 1 Thân Pháp, 2 Nội Lực, 3 Thể Lực), u16 số điểm</c>.</summary>
         public static byte[] AddPoints(int stat, int amount) => new PacketWriter().U8(stat).U16(amount).ToArray();

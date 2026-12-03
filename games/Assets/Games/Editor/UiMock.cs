@@ -259,6 +259,8 @@ namespace Games.EditorTools
                     return await WfxAt(app, auth, wfxName);
                 case var smithName when IsSmithScreen(smithName):
                     return await SmithAt(app, auth, smithName);
+                case var craftName when IsCraftScreen(craftName):
+                    return await CraftAt(app, auth, craftName);
                 case var mockName when mockName.StartsWith("mock-"):
                     return await MockAt(app, auth, mockName);
                 case var skillTab when SkillTabScreens.Contains(skillTab):

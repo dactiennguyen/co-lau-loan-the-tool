@@ -224,7 +224,7 @@ namespace Games.Tests
             Assert.AreEqual(SmithMode.Split, SmithMenu.ModeOf("Tách đá"));
             Assert.IsNull(SmithMenu.ModeOf("Nâng cấp"));
             Assert.IsNull(SmithMenu.ModeOf("Chế tạo cánh"));
-            Assert.AreEqual(3, SmithMenu.Root.Count);
+            Assert.AreEqual(4, SmithMenu.Root.Count); // Nâng cấp, Luyện đá, Tách đá, Chế tạo
             IReadOnlyList<NpcRow> up = SmithMenu.Sub(SmithMenu.Root[0].Id);
             Assert.AreEqual(3, up.Count);
             Assert.AreEqual(SmithMode.Careful, SmithMenu.ModeOf(SmithMenu.LabelOf(up, up[1].Id)));

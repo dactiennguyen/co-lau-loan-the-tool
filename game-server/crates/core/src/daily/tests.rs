@@ -247,4 +247,22 @@ fn completing_pays_by_the_level_when_taken() {
     );
     assert_eq!(p.daily.quest, None);
     assert!(out.character_changed);
+    assert_eq!(
+        p.welfare.activity,
+        Default::default(),
+        "sample-world tắt Điểm năng động"
+    );
+
+    // Có [activity]: mỗi lần nhận thưởng cộng điểm năng động (docs/rules/activity.md).
+    let mut on = cat.clone();
+    on.activity.npc = 102;
+    hold(&on, &mut p, DailyKind::UseItem);
+    for _ in 0..3 {
+        used_item(&on, &mut p, &mut out);
+    }
+    act(&on, &mut p, 102, COMPLETE, DAY, &mut Outcome::default()).unwrap();
+    assert_eq!(
+        (p.welfare.activity.points, p.welfare.activity.quests),
+        (5, 1)
+    );
 }

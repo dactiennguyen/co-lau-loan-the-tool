@@ -112,6 +112,7 @@ namespace Games.Core.Net
         public bool AddPoints(int stat, int amount) => _send(Opcodes.C2S.AddPoints, CharacterMessages.AddPoints(stat, amount));
         public bool LearnSkill(int skill) => _send(Opcodes.C2S.LearnSkill, CharacterMessages.LearnSkill(skill));
         public bool OpenPanel(int panel) => _send(Opcodes.C2S.OpenPanel, CharacterMessages.OpenPanel(panel));
+        public bool HideHat(bool hide) => _send(Opcodes.C2S.HideHat, CharacterMessages.HideHat(hide));
         public bool Repair(int place, int slot) => _send(Opcodes.C2S.Repair, CharacterMessages.Repair(place, slot));
     }
 }

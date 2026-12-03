@@ -267,7 +267,10 @@ fn split_returns_the_measured_stones() {
         [(1, 1), (3, 3), (5, 1)]
     );
     // Bước +6→+7 đo được bằng ⌈R/2⌉ của từng loại: cùng luật cho từ +8.
-    for slot in EquipSlot::ALL.into_iter().filter(|&s| s != EquipSlot::Pet) {
+    for slot in EquipSlot::ALL
+        .into_iter()
+        .filter(|s| !SMITH_REFUSES.contains(s))
+    {
         assert_eq!(
             split_value(&D, slot, 7) - split_value(&D, slot, 6),
             need_for(&D, slot, 6).div_ceil(2),
@@ -636,5 +639,23 @@ fn bad_rules_are_reported() {
         "smith: split.ring cần không giảm",
     ] {
         assert!(p.iter().any(|x| x.starts_with(want)), "{want}: {p:#?}");
+    }
+}
+
+#[test]
+fn the_smith_refuses_pets_and_wings() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 1, stone(1), 3, 0, true);
+    for item in [424, 396] {
+        put(&mut p, 0, item, 1, 1, false);
+        let req = UpgradeRequest {
+            careful: false,
+            item: 0,
+            charm: None,
+            stones: vec![(1, 1)],
+        };
+        assert_eq!(quote_upgrade(&cat, &p, &req).text, NOT_SUITABLE, "{item}");
+        assert_eq!(quote_split(&cat, &p, 0).text, NOT_SUITABLE, "{item}");
     }
 }

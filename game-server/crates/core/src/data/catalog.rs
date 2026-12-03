@@ -71,6 +71,9 @@ pub struct Catalog {
     /// Lật hình may mắn (docs/rules/lucky.md).
     #[serde(default)]
     pub lucky_flip: crate::lucky::LuckyRules,
+    /// Điểm năng động của Hương Lão (docs/rules/activity.md).
+    #[serde(default)]
+    pub activity: crate::activity::ActivityRules,
 }
 
 pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
@@ -120,6 +123,10 @@ impl Catalog {
 
     pub fn max_durability(&self, id: u32) -> u32 {
         self.item(id).map_or(0, ItemDef::max_durability)
+    }
+
+    pub fn hammers(&self, id: u32) -> u32 {
+        self.item(id).map_or(0, ItemDef::hammers)
     }
 
     pub fn stack(&self, id: u32) -> u16 {
@@ -243,6 +250,7 @@ impl Catalog {
         crate::craft::problems(self, &mut out);
         crate::giftcode::problems(self, &mut out);
         crate::lucky::problems(self, &mut out);
+        crate::activity::problems(self, &mut out);
         out
     }
 }

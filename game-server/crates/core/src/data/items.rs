@@ -16,10 +16,11 @@ pub enum EquipSlot {
     Ring,
     Necklace,
     Pet,
+    Wing,
 }
 
 impl EquipSlot {
-    pub const ALL: [EquipSlot; 7] = [
+    pub const ALL: [EquipSlot; 8] = [
         EquipSlot::Weapon,
         EquipSlot::Armor,
         EquipSlot::Hat,
@@ -27,9 +28,10 @@ impl EquipSlot {
         EquipSlot::Ring,
         EquipSlot::Necklace,
         EquipSlot::Pet,
+        EquipSlot::Wing,
     ];
 
-    /// 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng (gói tin và database).
+    /// 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh (gói tin và database).
     pub fn index(self) -> u8 {
         self as u8
     }
@@ -47,6 +49,7 @@ impl EquipSlot {
             EquipSlot::Ring => "nhẫn",
             EquipSlot::Necklace => "dây chuyền",
             EquipSlot::Pet => "thú cưng",
+            EquipSlot::Wing => "cánh",
         }
     }
 }
@@ -105,6 +108,12 @@ fn default_durability() -> u32 {
     DEFAULT_DURABILITY
 }
 
+pub const DEFAULT_HAMMERS: u32 = 1;
+
+fn default_hammers() -> u32 {
+    DEFAULT_HAMMERS
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct EquipDef {
@@ -125,14 +134,17 @@ pub struct EquipDef {
     /// 0 là không bao giờ hỏng.
     #[serde(default = "default_durability")]
     pub durability: u32,
+    /// Số búa một lần sửa tốn (`g` của data/items.json); 0 là không sửa được. docs/app/inventory.md#theo-từng-loại-món
+    #[serde(default = "default_hammers")]
+    pub hammers: u32,
     /// Nam 0, nữ 1 (`appearance[0]`); `None` là cả hai.
     pub gender: Option<u8>,
     /// Chỉ số cố định như trên, không bốc theo `[gear]` (nhẫn Luyện Ngục).
     pub fixed: bool,
     /// Mã hình thú cưng (`PET_FIRST..=PET_LAST`, như `graphic` của game gốc); chỉ ô `pet`, 0 ở ô khác.
     pub pet: u16,
-    /// Mã tấm hình nón, áo, vũ khí (`graphic` của game gốc, `data/items.json`); 0 là hình mặc định
-    /// (docs/rules/multiplayer.md#đồ-người-khác-thấy).
+    /// Mã tấm hình nón, áo, vũ khí, cánh (`graphic` của game gốc, `data/items.json`); 0 là hình mặc định, ở ô cánh
+    /// bắt buộc khác 0 (docs/rules/multiplayer.md#đồ-người-khác-thấy).
     pub graphic: i32,
 }
 
@@ -184,6 +196,10 @@ impl ItemDef {
 impl ItemDef {
     pub fn max_durability(&self) -> u32 {
         self.equip.as_ref().map_or(0, |e| e.durability)
+    }
+
+    pub fn hammers(&self) -> u32 {
+        self.equip.as_ref().map_or(0, |e| e.hammers)
     }
 }
 
@@ -242,6 +258,9 @@ pub(crate) fn check_items(cat: &Catalog, out: &mut Vec<String>) {
                 out.push(format!(
                     "{at}: ô pet cần equip.pet trong {PET_FIRST}..={PET_LAST}, ô khác để pet = 0"
                 ));
+            }
+            if e.slot == EquipSlot::Wing && e.graphic <= 0 {
+                out.push(format!("{at}: ô wing cần equip.graphic (mã tấm cánh)"));
             }
         }
         if it.equip.is_some() && it.stack != 1 {

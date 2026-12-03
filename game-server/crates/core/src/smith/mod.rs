@@ -118,7 +118,7 @@ pub fn split_value(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
         EquipSlot::Ring | EquipSlot::Necklace => &s.split.ring,
         EquipSlot::Weapon => &s.split.weapon,
         EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes => &s.split.armor,
-        EquipSlot::Pet => return 0,
+        EquipSlot::Pet | EquipSlot::Wing => return 0,
     };
     let plus = plus.min(PLUS_MAX);
     let measured_to = (table.len() as u8).min(PLUS_MAX);
@@ -213,11 +213,17 @@ pub fn plus_name(cat: &Catalog, item: u32, plus: u8) -> String {
     }
 }
 
+/// Thú cưng và cánh: Thợ Rèn trả "Vật phẩm không phù hợp". Cánh của game gốc nâng được tới +16 (Cẩm nang) nhưng phí,
+/// đá cần và giá trị Tách đá của cánh chưa đo (docs/rules/smith.md).
+pub const SMITH_REFUSES: [EquipSlot; 2] = [EquipSlot::Pet, EquipSlot::Wing];
+
 fn gear_at<'a>(cat: &'a Catalog, p: &Player, slot: u8) -> Result<(BagItem, &'a ItemDef), String> {
     let b = items::at(&p.bag, slot).ok_or("Ô này không có đồ")?;
-    let def = cat
-        .item(b.item_id)
-        .filter(|d| d.equip.as_ref().is_some_and(|e| e.slot != EquipSlot::Pet));
+    let def = cat.item(b.item_id).filter(|d| {
+        d.equip
+            .as_ref()
+            .is_some_and(|e| !SMITH_REFUSES.contains(&e.slot))
+    });
     def.map(|d| (b, d)).ok_or_else(|| NOT_SUITABLE.to_string())
 }
 

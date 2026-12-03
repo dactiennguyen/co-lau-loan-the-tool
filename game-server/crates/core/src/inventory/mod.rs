@@ -184,17 +184,32 @@ pub fn repair(
     if max == 0 {
         return Err(format!("{name} không có độ bền"));
     }
+    let need = cat.hammers(item_id);
+    if need == 0 {
+        return Err("Không thể sửa chữa".into());
+    }
     if durability >= max {
         return Err(format!("{name} còn nguyên độ bền ({max}/{max})"));
     }
-    let hammer = p
+    let mut stacks: Vec<(u8, u16)> = p
         .bag
         .iter()
-        .rev()
-        .find(|b| cat.item(b.item_id).is_some_and(|i| i.repair))
-        .map(|b| b.slot)
-        .ok_or("Cần 1 búa để sửa chữa")?;
-    items::take_at(&mut p.bag, hammer, 1);
+        .filter(|b| cat.item(b.item_id).is_some_and(|i| i.repair))
+        .map(|b| (b.slot, b.qty))
+        .collect();
+    stacks.sort_by_key(|&(at, _)| std::cmp::Reverse(at));
+    if stacks.iter().map(|&(_, q)| q as u32).sum::<u32>() < need {
+        return Err(format!("Cần {need} búa để sửa chữa"));
+    }
+    let mut left = need;
+    for (at, qty) in stacks {
+        if left == 0 {
+            break;
+        }
+        let take = (qty as u32).min(left) as u16;
+        items::take_at(&mut p.bag, at, take);
+        left -= take as u32;
+    }
     match place {
         0 => {
             if let Some(e) = p.equipment.iter_mut().find(|e| e.slot == slot) {
@@ -297,6 +312,13 @@ pub fn unequip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Re
     out.notices.push(format!("Đã cởi {}", cat.item_name(item)));
     out.equipment_changed = true;
     out.bag_changed = true;
+    out.character_changed = true;
+    Ok(())
+}
+
+/// Ẩn Nón (docs/rules/items.md#ẩn-nón): chỉ đổi cách vẽ, nón vẫn mặc và vẫn cộng chỉ số.
+pub fn hide_hat(p: &mut Player, hide: bool, out: &mut Outcome) -> Result<(), String> {
+    p.character.hide_hat = hide;
     out.character_changed = true;
     Ok(())
 }

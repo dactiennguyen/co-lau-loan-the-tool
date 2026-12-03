@@ -286,6 +286,7 @@ namespace Games.UI.Screens
             Refresh();
             _windows.RefreshFromServer();
             _windows.RefreshSmith();
+            _windows.RefreshCraft();
             AppearanceChanged?.Invoke();
         }
 

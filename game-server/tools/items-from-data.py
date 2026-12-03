@@ -142,6 +142,8 @@ def items_block(game, have, obs) -> str:
                 parts.append('fixed = true')
             if it['durability'] != 60:
                 parts.append(f'durability = {it["durability"]}')
+            if it['durability'] > 0 and it['g'] != 1:
+                parts.append(f'hammers = {it["g"]}')
             if it['gender'] in (0, 1):
                 parts.append(f'gender = {it["gender"]}')
             out += [f'# {note}', '[[item]]', f'id = {sid(gid)}', f'name = {s(item_name(gid, it))}',

@@ -50,6 +50,9 @@ pub struct Shared {
     pub clock: fn() -> u64,
     /// Lịch sử trận và nhận, mất đồ (`history.rs`); `serve` chạy task ghi.
     pub history: Arc<crate::history::Recorder>,
+    /// Đổi Xu của Điểm năng động đếm suất rồi đổi dưới khoá này (một server), nên cả server không quá `slots` mỗi tuần
+    /// (`handlers/elder.rs`, docs/rules/activity.md).
+    pub(crate) activity: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Shared {
@@ -87,6 +90,7 @@ impl Shared {
             )),
             clock: inventory::now_ms,
             history: Arc::new(crate::history::Recorder::default()),
+            activity: Arc::new(tokio::sync::Mutex::new(())),
         }
     }
 
@@ -349,7 +353,7 @@ where
             ..pos
         }
     });
-    let look = items::look(&shared.cat(), &p.equipment);
+    let look = items::look_of(&shared.cat(), &p);
     presence::update(shared, conn, Some(c.level), Some(look));
     crate::handlers::welfare::seen(shared, conn, &p);
     if let Some(e) = refused {

@@ -251,14 +251,14 @@ pub struct Look {
     pub hat: i32,
     pub clothing: i32,
     pub weapon: i32,
-    /// 0 là không cánh: server chưa có ô cánh nên luôn 0.
+    /// Mã tấm cánh đang mặc (`equip.graphic` ô cánh), 0 là không cánh.
     pub wing: i32,
-    /// Loại hào quang 0..=4: server chưa có nguồn nên luôn 0.
+    /// Loại hào quang 0..=4 theo cấp cường hoá đồ đang mặc (`aura`).
     pub aura: i32,
     pub weapon_plus: u8,
     /// Hệ của vũ khí (1 Hỏa, 2 Lôi, 4 Thủy, 0 không hệ), −1 khi không cầm vũ khí.
     pub weapon_element: i8,
-    /// Server chưa lưu Ẩn Nón (client tự bật tắt cho mình) nên luôn `false`.
+    /// Ẩn Nón của nhân vật (`Character::hide_hat`): người khác vẽ tóc thay cho nón.
     pub hide_hat: bool,
 }
 
@@ -297,10 +297,40 @@ pub fn look(cat: &Catalog, equipment: &[Equipped]) -> Look {
         hat: graphic(EquipSlot::Hat),
         clothing: graphic(EquipSlot::Armor),
         weapon: graphic(EquipSlot::Weapon),
+        wing: graphic(EquipSlot::Wing),
+        aura: aura(cat, equipment),
         weapon_plus: weapon.map_or(0, |e| e.plus),
         weapon_element: weapon.map_or(-1, |e| e.element as i8),
         ..Look::NONE
     }
+}
+
+/// `look` của nhân vật, cộng Ẩn Nón.
+pub fn look_of(cat: &Catalog, p: &Player) -> Look {
+    Look {
+        hide_hat: p.character.hide_hat,
+        ..look(cat, &p.equipment)
+    }
+}
+
+/// Cấp cường hoá cho hào quang cấp 1..=4: Cẩm nang của game gốc "đủ 4 món từ +8, +12, +14, +16 có hào quang cấp 1
+/// đến 4" (docs/rules/items.md#hào-quang).
+pub const AURA_PLUS: [u8; 4] = [8, 12, 14, 16];
+/// Số món đang mặc phải đạt cấp đó.
+pub const AURA_ITEMS: usize = 4;
+
+/// Loại hào quang (0 là không) theo đồ đang mặc: món thứ `AURA_ITEMS` cao nhất về cấp cường hoá quyết định.
+pub fn aura(cat: &Catalog, equipment: &[Equipped]) -> i32 {
+    let mut plus: Vec<u8> = equipment
+        .iter()
+        .filter(|e| cat.item(e.item_id).is_some_and(|d| d.equip.is_some()))
+        .map(|e| e.plus)
+        .collect();
+    plus.sort_unstable_by(|a, b| b.cmp(a));
+    let Some(&fourth) = plus.get(AURA_ITEMS - 1) else {
+        return 0;
+    };
+    AURA_PLUS.iter().filter(|&&t| fourth >= t).count() as i32
 }
 
 pub fn broken(cat: &Catalog, item_id: u32, durability: u32) -> bool {

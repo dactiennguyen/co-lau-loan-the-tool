@@ -60,6 +60,7 @@ namespace Games.UI.Screens
             {
                 if (c == null) return;
                 c.hideHat = !c.hideHat;
+                WorldData.Source?.HideHat(c);
                 Hu.SetSprite(hide, c.hideHat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off);
                 rig?.Show(c, _hud.Options);
                 _hud.LookChanged();

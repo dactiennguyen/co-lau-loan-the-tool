@@ -36,7 +36,7 @@ Script tái tạo bảng không lưu trong repo. Cách làm: đọc bảng symbo
 | 5 | a41 | (int, int, boolean) | chưa đọc được | có |
 | 6 | a40 | (int, int) | i32; i32 |  |
 | 6 | d39 | (int) | i32; i32 |  |
-| 7 | b102 | (boolean) | u8; u8 |  |
+| 7 | b102 | (boolean) | u8; u8 | Ẩn Nón: `u8 0; u8 ẩn` (bản 1.1.2 `sqnh.b(Z)` 0x16460a4, [Ẩn Nón](../../game-server/docs/rules/items.md#ẩn-nón)) |
 | 8 | a42 | (Object, int, int, Object, Object, Object) | u8; u8; string; i32; i32; i32; i32; i32; i32 … |  |
 | 9 | a48 | (Object, byte) | string; u8; i32 | có |
 | 10 | d50 | (int, int) | i32; i32 | có |

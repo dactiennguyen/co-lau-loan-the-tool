@@ -31,6 +31,8 @@ pub(crate) fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
         .u32(st.crit)
         .u64(c.xu_khoa)
         .u64(c.luong)
+        .u8(items::aura(cat, &p.equipment) as u8)
+        .u8(c.hide_hat as u8)
         .into_bytes()
 }
 
@@ -179,6 +181,8 @@ pub mod client {
         pub accuracy: u32,
         pub evasion: u32,
         pub crit: u32,
+        /// Loại hào quang 0..=4 (`items::aura`).
+        pub aura: u8,
     }
 
     pub fn character_info(payload: &[u8]) -> Option<Info> {
@@ -211,9 +215,12 @@ pub mod client {
             accuracy: rd.u32()?,
             evasion: rd.u32()?,
             crit: rd.u32()?,
+            aura: 0,
         };
         info.character.xu_khoa = rd.u64()?;
         info.character.luong = rd.u64()?;
+        info.aura = rd.u8()?;
+        info.character.hide_hat = rd.u8()? == 1;
         rd.done().then_some(info)
     }
 
@@ -277,6 +284,10 @@ pub mod client {
     /// Repair: `u8 nơi (0 đang mặc, 1 túi), u8 ô`.
     pub fn repair(place: u8, slot: u8) -> Vec<u8> {
         vec![place, slot]
+    }
+
+    pub fn hide_hat(hide: bool) -> Vec<u8> {
+        vec![hide as u8]
     }
 
     pub fn drop_item(slot: u8) -> Vec<u8> {

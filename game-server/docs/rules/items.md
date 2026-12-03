@@ -223,7 +223,7 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
 | Hoàn Linh Dược | `use = { hp_percent = 25 }`: hồi ⌊25% HP tối đa⌋ | Mô tả ghi 30% nhưng 344/344 lần dùng trong trận (F3) hồi đúng ⌊25%⌋: +36 ở 145, +140 ở 561, +170 ở 682 |
 | Kim Đan Dược | `use = { mp = 25 }` | +25 nội lực mỗi viên (A1), tức 25% của 100 |
 | Tăng Kinh Nghiệm | `use = { exp_hours = 24 }` | x2 EXP 24 giờ, trôi cả lúc offline (`s2c/84`: 86.400.000 ms); dùng thêm khi còn hiệu lực thì **cộng dồn**: monoko dùng lúc còn 8 giờ 23 phút thì thành 32 giờ 23 phút |
-| Búa Sửa Chữa | `repair = true` | 1 búa sửa 1 món về đầy (0/60 → 60/60; 1.995/1.999 lần "Đã sửa" của app, trận sau độ bền 60), không tốn Xu |
+| Búa Sửa Chữa | `repair = true` | Mỗi món tốn số búa riêng (`equip.hammers`, mục [Độ bền](#độ-bền)); món 1 búa: 1 búa sửa về đầy (0/60 → 60/60; 1.995/1.999 lần "Đã sửa" của app, trận sau độ bền 60), không tốn Xu |
 
 ## x2 EXP
 
@@ -242,18 +242,67 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
 - Ô trang bị đang có đồ thì đồ cũ về đúng ô túi vừa trống. Cởi đồ cần một ô trống (ô trống nhỏ nhất).
 - Cởi đồ làm HP tối đa giảm thì HP bị giới hạn lại (vào game cũng vậy, khi công thức đổi).
 - Độ bền đi theo món: mặc món hỏng vẫn được, như game gốc, nhưng nó không cộng gì; cởi món hỏng rồi mặc lại vẫn hỏng.
-- Ô trang bị trong gói tin và database: 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng.
+- Ô trang bị trong gói tin và database: 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh.
 
 ## Thú cưng
 
 - Món loại 5 có hình (Slime 423, Chồn nhỏ 424, Dơi nhỏ 425: `graphic` 9302, 9300, 9301) mặc ở ô `pet`, cấp 1, cả hai giới,
   không độ bền (bảng vật phẩm của game ghi 0) nên không hỏng, không sửa. `equip.pet` là mã hình, phải trong 9300…9399
   (`com.mh.z.sqq.a(int)` của game gốc chỉ nhận dải này); món ô khác để 0.
-- Chỉ số: Chồn nhỏ cường lực 19 [Đo một món của Tiheo1]; Slime, Dơi nhỏ chưa đo nên không cộng gì [chưa đo].
+- Chỉ số: mỗi loài một dòng (bản alpha của game gốc, trước 03/11), lấy số lớn nhất đã thấy trên Chợ trời CT1 01/11
+  (`s2c/1192`, `captures/ct1-2026-11-01/scan-1.jsonl`): Slime thể lực 19 (10–19, 53 tin), Chồn nhỏ cường lực 19 (10–19,
+  36 tin; một món của Tiheo1 +19), Dơi nhỏ thân pháp 16 (10–16, 18 tin) [Đo]. Game gốc bốc mỗi món một số trong khoảng
+  đó; project để số cố định. ❓ Trần thật của Dơi nhỏ (18 tin chưa thấy quá 16); ❓ dòng % của bản open beta (21–24/11:
+  Slime 2% sinh lực + 1% hấp thu, Chồn 2% tấn công + 1% xuyên giáp, Dơi 2% chí mạng + 1% cản đòn) chưa làm.
 - Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long (627–630) có `graphic` −1 trong bảng của game: chưa có hình, chưa mặc được.
 - Thợ Rèn không nhận thú ("Vật phẩm không phù hợp") [project đặt: chưa đo game gốc]. Chợ trời xếp vào "Vật Phẩm Khác".
 - Người cùng khu thấy thú: mã hình đi trong khối đồ của người chơi (Players, PlayerEnter) và PlayerLook khi mặc/cởi, như
   `s2c/1212` của game gốc ([multiplayer.md](multiplayer.md#đồ-người-khác-thấy)).
+
+<a id="cánh"></a>
+
+## Cánh
+
+- Món loại 4 (Cánh Tiên 393–395 `graphic` 130000, Cánh Quỷ 396–398 `graphic` 130100) mặc ở ô `wing` (7), riêng với ô thú:
+  đeo cánh và thú cùng lúc được. Game gốc cũng vậy: ô trang bị của game gốc là `loại` của món, `sqp.a(sqcc, int)`
+  (0x30a067c) trả `J[loại]` khi `loại < J.length` (so 0x30a0bd8, `GetObjectArrayElement` 0x30a0dcc), ô Cánh của cửa sổ Bản
+  thân giữ loại 4, ô Thú loại 5 (`sqp.a[]` = {0, 1, 8, 6, 7, 2, 3, 9, 4, 5}, clinit 0x30a4538) [Đo code].
+- Cấp 101, độ bền 300, cả hai giới (`gender` 2), như bảng vật phẩm của game (test `items_are_the_original_games`).
+  `equip.graphic` bắt buộc khác 0 ở ô cánh: người khác vẽ `.fx` `graphic + 99` sau lưng, và client cho bay khi có cánh.
+- ❓ Chỉ số cộng: Cẩm nang ghi cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (1 lần mỗi trận, sống lại 30% máu), nhưng chưa
+  bắt được bản ghi nào của món loại 4 nên chưa biết số: không cộng gì.
+- ❓ Mòn trong trận: cánh chỉ mất 1 độ bền cơ bản mỗi trận, không có phần mòn thêm theo lượt quái như các ô khác
+  (`roll_wear` chỉ có 6 ô); game gốc chưa đo.
+- Sửa chữa tốn 5 búa (`hammers = 5`, `g` của bảng vật phẩm; popup "Cần 5 búa để sửa chữa"), như mục [Độ bền](#độ-bền).
+- Thợ Rèn chưa nhận cánh ("Vật phẩm không phù hợp", `smith::SMITH_REFUSES`): game gốc nâng cánh tới +16 nhưng phí, đá cần và
+  giá trị Tách đá của cánh chưa đo. Chợ trời xếp vào "Vật Phẩm Khác".
+
+<a id="hào-quang"></a>
+
+## Hào quang
+
+- Cẩm nang của game gốc (`cam-nang.json` trong gói asset base-137, trang "Trang bị 6 bậc, cường hoá +16"): "đủ 4 món từ +8,
+  +12, +14, +16 có hào quang cấp 1 đến 4". `items::aura`: xếp cấp cường hoá các món đang mặc giảm dần, món thứ 4 đạt
+  `AURA_PLUS` = [8, 12, 14, 16] tới đâu thì hào quang cấp đó.
+- Game gốc tính hào quang ở server: client chỉ đọc `ap` từ gói (`sqpv.a12` 0x187e12c cho bản ghi của mình, `sqpv.aa70`
+  0x18f0eb4 cho người khác), không có hàm nào trong client tính từ đồ (`sqcc.b()` 0x8ccd50 chỉ đặt cờ cánh; `sqcc.a()` chỉ
+  chép). Mẫu sống duy nhất: hào quang 1 với vũ khí +12 (khớp luật).
+- Gửi: CharacterInfo (`u8 hào quang` ở cuối) cho chính mình, khối đồ Players/PlayerEnter/PlayerLook cho người khác.
+- ❓ Món nào được tính (project tính mọi món đang mặc, kể cả giày, dây chuyền; thú và cánh hiện không nâng được nên luôn +0),
+  món hỏng có tính không (project: có).
+
+<a id="ẩn-nón"></a>
+
+## Ẩn Nón
+
+- Ô "Ẩn Nón" ở cửa sổ Bản thân (`com.g.h.sqp`): bấm thì `com.g.h.sqr.touchUp` (0x30856a8) đọc `CheckBox.isChecked()` rồi gọi
+  `sqnh.b(boolean)` (0x16460a4): `new sqm(7)` (0x16463bc), `b(0)`, `b(ẩn ? 1 : 0)` (0x164663c / 0x16467c8), gửi (`i(sqm)`
+  0x1646960) = **`c2s/7 u8 0; u8 ẩn`**; sau đó `com.f.sqa.q().z()`. Ô lấy trạng thái từ `sqin.f.ae` (bản ghi của mình,
+  `setChecked` 0x308d9b0 trong `sqp.j()`), `ae` đọc từ gói (`sqpv.a12` 0x187a0f8; người khác `sqpv.aa70` 0x18ee390), nên game
+  gốc lưu Ẩn Nón ở server [Đo code].
+- Project: `c2s/25 HideHat u8 ẩn` (opcode của project), lưu `characters.hide_hat` (migration 0033), trả CharacterInfo (`u8 Ẩn
+  Nón` ở cuối), cả khu nhận PlayerLook. Dùng được trong trận. Nón vẫn mặc và vẫn cộng chỉ số.
+- ❓ Gói trả lời của game gốc sau `c2s/7` (chưa bắt), `com.f.sqa.z()` làm gì, byte 0 của `c2s/7` có dùng cho cài đặt khác không.
 
 ## Bán cho NPC
 
@@ -277,9 +326,14 @@ Trang bị có `equip.durability` (mặc định 60 như 451/731 món của game
   ≥ 7 xuống ≤ 6); về 0 thì "**X đã hỏng**" (1.497/1.497 câu đến đúng trận về 0).
 - Món độ bền 0 **không cộng chỉ số** nào (HP bị giới hạn lại ngay) tới khi sửa [Đo Q6: món về 0 thì HP tối đa và sức
   đánh tụt ngay trận đó].
-- Sửa: gói Repair, 1 Búa Sửa Chữa (`repair = true`, lấy ở ô số lớn nhất) cho 1 món về đầy, không tốn Xu; `nơi` 0 là đồ
-  đang mặc (như `c2s/48 (0, ô)` của game gốc), 1 là món trong túi (game có biến thể `c2s/48` 3 tham số, chưa đo). Món
-  còn nguyên độ bền thì từ chối, khỏi mất búa (game chưa đo).
+- Sửa: gói Repair cho 1 món về đầy, không tốn Xu, tốn `equip.hammers` Búa Sửa Chữa (`repair = true`). Số búa là `m` của
+  mẫu món trong game gốc (`g` của `data/items.json`, client hiện "Cần m búa để sửa chữa",
+  [inventory.md](../../../docs/app/inventory.md#theo-từng-loại-món);
+  test `items_are_the_original_games` so từng món): mặc định 1; 5 cho đồ cấp 101 (nón, áo, vũ khí, nhẫn, giày, dây
+  chuyền), cánh; 0 cho 4 nhẫn Luyện Ngục, sửa thì từ chối "Không thể sửa chữa". Không đủ búa (cộng mọi ô) thì từ chối
+  "Cần m búa để sửa chữa", không trừ gì; đủ thì lấy từ ô số lớn nhất trước, hết ô thì sang ô kế dưới. `nơi` 0 là
+  đồ đang mặc (như `c2s/48 (0, ô)` của game gốc), 1 là món trong túi (game có biến thể `c2s/48` 3 tham số, chưa đo).
+  Món còn nguyên độ bền thì từ chối, khỏi mất búa (game chưa đo).
 - Database (migration `0008_durability_exp_x2.sql`): cột `durability` của `equipment`, `bag_items`; món có từ trước
   coi như đầy (server chặn về tối đa lúc vào game), món không có độ bền lưu 0. Món dữ liệu hiện không có thì giữ nguyên
   độ bền, để khi món được khai lại không bị coi là hỏng.
