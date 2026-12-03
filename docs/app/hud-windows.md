@@ -444,7 +444,7 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
   (`com.mh.a.sqs`): Thanh kiếm, Trái tim, Âm dương, Trái đào, Giọt nước, Ngôi sao, Thỏi vàng. Ảnh quân: `com.g.b.sqv` kế thừa `com.g.i.sqb("chess:" + i, 44, 44)`
   [bin-Java], nên ở bậc 2 là tấm `9220 + i` như [icon `chess:n`](#mã-icon-cẩm-nang-comgisqb--commhnsqf); cỡ, chỗ và dấu chọn ở
   [Ô quân](#ô-quân-comgbsqv).
-- **Dữ liệu giả** `HudState.auto*`: 0 giờ, không có quái (M24), 7 kỹ năng Lôi đã học (`autoSkillIds` 2000–2004, 2006, 2007 như ảnh).
+- **Dữ liệu giả**: chưa nhận `s2c/1276` (dòng một "Giờ tự động còn: ...", dòng hai rỗng), không có quái (M24), 7 kỹ năng Lôi đã học (`autoSkillIds` 2000–2004, 2006, 2007 như ảnh). Giờ, hàng nút, thanh HUD lúc chạy: mock `hud-auto-running`, `hud-auto-paused`, `hud-auto-battle`, `hud-auto-window-running`, `hud-auto-window-paused`, `hud-auto-window-free` ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại)). Danh sách quái lấy từ quái đang có trên bản đồ lúc mở cửa sổ (mỗi loại một dòng, quái thường).
   Icon là ô `mã % 1000` của `skills/skill<mã / 1000>`.
 - **Đã đọc bằng Frida:** dòng quái khi map có quái (CheckBox 32, bước 34) và mọi phần dưới dải kỹ năng (xem "Bố cục đọc lúc chạy").
 

@@ -110,6 +110,7 @@ namespace Games.Tests
             "c2s OpenItem", "c2s OpenFees", "s2c OpenFees", "s2c OpenResult", "s2c OpenResult(item)",
             "c2s FriendList", "c2s FriendAdd", "c2s FriendRemove", "c2s Whisper", "s2c Friends", "s2c Friends(empty)", "s2c Whisper",
             "c2s LuckyFlip", "s2c LuckyResult", "s2c LuckyResult(refused)",
+            "c2s AutoOpen", "c2s AutoStart", "c2s AutoStop", "s2c AutoStatus", "s2c AutoStatus(refused)",
             "c2s SmithUpgrade", "c2s SmithUpgrade(start)", "c2s SmithFuse", "c2s SmithSplit", "c2s SmithTransmute",
             "s2c SmithQuote", "s2c SmithQuote(fuse)", "s2c SmithResult", "s2c SmithResult(fail)", "s2c UpgradePreview",
             "c2s Challenge", "c2s BattleMove", "c2s BattleSkill", "c2s UseItem(battle)", "c2s Flee", "s2c BattleStart", "s2c BattleTurn", "s2c BattleTurn(mob)",
@@ -624,6 +625,30 @@ namespace Games.Tests
             Assert.AreEqual((false, LuckyMessages.Batch, 8, 0, 0), (no.Ok, no.Mode, no.Cell, no.Board.Count, no.Rewards.Count));
             Assert.AreEqual("Cần ít nhất 10 Vé may mắn để lật x10", no.Text);
             Same(refused, LuckyMessages.Result(no), "LuckyResult không được");
+        }
+
+        // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
+        [Test]
+        public void Auto_packets()
+        {
+            Same(V("c2s AutoOpen", Opcodes.C2S.Auto).Bytes, AutoMessages.OpenWindow(), "AutoOpen");
+            byte[] start = V("c2s AutoStart", Opcodes.C2S.Auto).Bytes;
+            Same(start, AutoMessages.Begin(new[] { 101, 102 }, 3), "AutoStart: ví dụ 01 0002 00000065 00000066 03 của game gốc");
+            (int kind, List<int> mobs, int flags) = AutoMessages.Read(start);
+            Assert.AreEqual((AutoMessages.Start, 3), (kind, flags));
+            CollectionAssert.AreEqual(new[] { 101, 102 }, mobs);
+            Same(V("c2s AutoStop", Opcodes.C2S.Auto).Bytes, AutoMessages.End(AutoMessages.StopNotice), "AutoStop");
+
+            byte[] ok = V("s2c AutoStatus", Opcodes.S2C.AutoStatus).Bytes;
+            AutoStatus st = AutoMessages.Status(ok);
+            Assert.AreEqual((AutoMessages.Start, 0, "", true), (st.Kind, st.Code, st.Text, st.Running));
+            Assert.AreEqual((3_723_000L, 1_800_000L, 3_600_000L, 10), (st.LeftMs, st.FreeUsedMs, st.FreeMaxMs, st.Level));
+            Same(ok, AutoMessages.Status(st), "AutoStatus");
+
+            byte[] refused = V("s2c AutoStatus(refused)", Opcodes.S2C.AutoStatus).Bytes;
+            AutoStatus no = AutoMessages.Status(refused);
+            Assert.AreEqual((2, "Đạt cấp 10 để dùng tự động.", false), (no.Code, no.Text, no.Running));
+            Same(refused, AutoMessages.Status(no), "AutoStatus không được");
         }
 
         /// <summary>Client gửi chỉ số trong bảng lựa chọn của nó nên số lựa chọn mỗi hàng phải khớp bảng của server.</summary>

@@ -40,6 +40,7 @@ namespace Games.Core.Specs
         {
             public const uint Blue = 0x0000FF;
             public const uint Green = 0x00FF00;
+            public const uint Gold = 0xFFD700;
             public const uint Orange = 0xFFA500;
             public const uint Forest = 0x228B22;
             public const uint LightGray = 0xBFBFBF;

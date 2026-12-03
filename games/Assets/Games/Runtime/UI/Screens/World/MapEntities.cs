@@ -289,6 +289,7 @@ namespace Games.UI.Screens
                 mapSprite = m.Sprite > 0 ? m.Sprite : art?.mapSprite ?? -1,
                 kind = art?.kind ?? 0,
                 iq = art?.iq ?? 0,
+                id = (int)m.MobId,
             };
         }
 

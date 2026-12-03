@@ -29,6 +29,13 @@ namespace Games.UI.Specs
         public const int RepairColumns = 4, RepairTop = 869, RepairStep = 36, RepairRows = 2, ContentPad = 4;
         public static readonly Rect Start = new Rect(185, 400, 130, 40);
 
+        /// <summary>Đang chạy hay tạm dừng: hai nút 130 cách 16 (<c>padLeft(16)</c>), hàng rộng 276 giữa cửa sổ nên nút trái lùi 73
+        /// (docs/app/auto-fight-original.md#hàng-nút-sqak-0x27b4104-gọi-mỗi-khung-hình-từ-act).</summary>
+        public static readonly Rect StartPair = new Rect(Start.x - 73, Start.y, 130, 40);
+        public static readonly Rect StopPair = new Rect(Start.x - 73 + 130 + 16, Start.y, 130, 40);
+        public const string StartText = "Bắt đầu", ResumeText = "Tiếp tục", StopText = "Dừng";
+        public const string StartDisabled = "ui/x1/btn_blue_disabled";
+
         // docs/app/hud-windows.md#ô-quân-comgbsqv
         public static class Pieces
         {

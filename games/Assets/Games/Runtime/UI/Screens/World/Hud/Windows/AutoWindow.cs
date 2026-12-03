@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Games.Core.Battle;
 using Games.Core.Skills;
 using Games.Core.Specs;
 using Games.UI.Specs;
@@ -23,10 +25,10 @@ namespace Games.UI.Screens
             Text L(string name, string text, float y, float x = 0, float h = AutoSpec.TextH, bool wrap = false) =>
                 wrap ? Hu.Para(c, name, text, HudFontSpec.Size14, Ink, false, TextAnchor.UpperLeft, x, y, w - x, h)
                      : Hu.Txt(c, name, text, HudFontSpec.Size14, Ink, false, TextAnchor.UpperLeft, x, y, w - x, h);
-            int sec = Mathf.Max(0, s.AutoSeconds);
-            L("Status", $"Giờ tự động còn: {sec / 3600}:{sec % 3600 / 60:00}:{sec % 60:00}", AutoSpec.StatusY);
-            L("Second", s.AutoFreeUsed >= 0 ? $"Miễn phí hôm nay: {s.AutoFreeUsed} / {s.AutoFreeMax} (đặt lại lúc 0:00)"
-                : "Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.", AutoSpec.SecondY);
+            _hud.AutoWindowOpened();
+            long now = AutoBar.Now();
+            Text line1 = L("Status", MapAutoFarm.Clock.Line1(now), AutoSpec.StatusY);
+            Text line2 = L("Second", MapAutoFarm.Clock.Line2(now), AutoSpec.SecondY);
             L("MobsTitle", "Chọn quái đánh (bản đồ đang đứng):", AutoSpec.MobsTitleY);
             Panel(c, "Mobs", 0, AutoSpec.MobsY, w, AutoSpec.MobsH);
             if (s.AutoMobs.Count == 0)
@@ -105,12 +107,56 @@ namespace Games.UI.Screens
             if (bottom) scroll.verticalNormalizedPosition = 0;
             else if (level) scroll.verticalNormalizedPosition = 1 - Mathf.Clamp01(LevelSpec.ScrollTo / (contentH - scrollH));
 
-            ColorBtn(f, s.AutoRunning ? "Dừng" : "Bắt đầu", s.AutoRunning ? CommonSpec.Button.Red : CommonSpec.Button.Blue, AutoSpec.Start, () =>
+            RectTransform row = Hu.Node(f, "Buttons", 0, 0, AutoSpec.Box.width, AutoSpec.Box.height);
+            int shown = -1;
+            void Row()
             {
-                bool any = false;
-                foreach (HudState.AutoMob m in s.AutoMobs) any |= m.Selected;
-                UiKit.Toast(f, any ? "Chưa nối máy chủ" : "Hãy chọn ít nhất một loại quái.");
-            });
+                int state = MapAutoFarm.Paused ? 2 : MapAutoFarm.Active ? 1 : 0;
+                if (state == shown) return;
+                shown = state;
+                DestroyChildren(row);
+                if (state == 0)
+                {
+                    ColorBtn(row, AutoSpec.StartText, CommonSpec.Button.Blue, AutoSpec.Start, () => PressStart(f, s));
+                    return;
+                }
+                Button left = ColorBtn(row, state == 2 ? AutoSpec.ResumeText : AutoSpec.StartText, CommonSpec.Button.Blue, AutoSpec.StartPair,
+                    () => PressStart(f, s));
+                if (state == 1)
+                {
+                    left.transition = Selectable.Transition.SpriteSwap;
+                    left.spriteState = new SpriteState { disabledSprite = Hu.Sliced(AutoSpec.StartDisabled, HudFrameSpec.Button.Slice) };
+                    left.interactable = false;
+                }
+                ColorBtn(row, AutoSpec.StopText, CommonSpec.Button.Red, AutoSpec.StopPair, () => _hud.AutoStop());
+            }
+            Row();
+            f.gameObject.AddComponent<AutoWindowTick>().Tick = () =>
+            {
+                long t = AutoBar.Now();
+                line1.text = MapAutoFarm.Clock.Line1(t);
+                line2.text = MapAutoFarm.Clock.Line2(t);
+                Row();
+            };
+        }
+
+        // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
+        void PressStart(RectTransform f, HudState s)
+        {
+            var ids = new List<int>();
+            foreach (HudState.AutoMob m in s.AutoMobs)
+                if (m.Selected) ids.Add(m.Id);
+            string r = _hud.AutoStart(AutoSettings.From(AutoPlay.Settings, ids));
+            if (r == null) Close();
+            else if (r.Length > 0) UiKit.Toast(f, r);
+        }
+
+        /// <summary>Hàng nút, hai dòng giờ dựng lại mỗi khung hình (<c>sqa.act</c> 0x27b648c gọi <c>k()</c>).</summary>
+        sealed class AutoWindowTick : MonoBehaviour
+        {
+            public Action Tick;
+
+            void Update() => Tick?.Invoke();
         }
 
         // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chọn một trong hai mức, như ô tích của dải kỹ năng.

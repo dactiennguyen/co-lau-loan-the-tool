@@ -61,6 +61,7 @@ namespace Games.UI.Screens
             _chat = new HudChat(root);
             _chat.Send = text => Say(HudState.ChatNear, text);
             _chat.Expand += () => _windows.Chat(HudState.ChatNear);
+            BuildAutoBar();
 
             _fps = Hu.Txt(root, "Fps", "", Spec.FpsSize, Color.white, true, TextAnchor.LowerLeft, Spec.Fps, Edge.BL, HudFontSpec.Outline);
             Hu.Txt(root, "Version", "v" + AppSpec.Version, Spec.FpsSize, Color.white, true, TextAnchor.LowerRight, Spec.Version, Edge.BR,

@@ -29,7 +29,13 @@ namespace Games.UI.Screens
         protected override void Build(RectTransform root)
         {
             _host = UiKit.Stretch(UiKit.Node("Battle", root));
+            _autoBar = AutoBar.Make(root);
+            _autoBar.BattleAuto = () => _controller != null && _controller.Flow.AutoActive;
         }
+
+        AutoBar _autoBar;
+
+        internal AutoBar AutoBar => _autoBar;
 
         public void Begin(BattleStart start, IBattleSource source)
         {
@@ -79,6 +85,7 @@ namespace Games.UI.Screens
             _lastTick = long.MinValue;
             _controller.Begin();
             _controller.Present(0);
+            _autoBar.transform.SetAsLastSibling();
         }
 
         int Scale => BoardScale > 0 ? BoardScale : HudPrefs.BoardScale;
@@ -174,7 +181,7 @@ namespace Games.UI.Screens
             if (_controller == null || !_controller.Flow.AutoActive) return;
             _controller.StopAutoThisBattle();
             _source?.StopAuto(BattleFlowSpec.AutoStop.First, BattleFlowSpec.AutoStop.Second);
-            MapAutoFarm.Stop(GameClock.UtcNowMs);
+            MapAutoFarm.BattleStop(GameClock.UtcNowMs);
             _stage.Buttons.SetAuto(false);
             Toast(BattleViewSpec.Buttons.AutoStopped);
         }

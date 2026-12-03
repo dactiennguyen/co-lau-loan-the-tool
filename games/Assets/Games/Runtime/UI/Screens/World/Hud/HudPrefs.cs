@@ -75,6 +75,12 @@ namespace Games.UI.Screens
             set => Set("crit_vibrate", value ? "on" : "off");
         }
 
+        // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
+        /// <summary>Cài đặt Tự động theo mã bản đồ (<c>sqlr.a(map, chuỗi)</c> khi Bắt đầu, <c>sqlr.f(map)</c> khi mở cửa sổ).</summary>
+        public static string AutoSettings(int map) => Get("auto_map_" + map, "");
+
+        public static void SaveAutoSettings(int map, string value) => Set("auto_map_" + map, value ?? "");
+
         public static event Action Changed;
         internal static void Notify() => Changed?.Invoke();
     }

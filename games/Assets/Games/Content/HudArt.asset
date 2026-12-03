@@ -245,6 +245,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: cc26d30bdf73c4c7a875480fcece46ce, type: 3}
   - key: unclassified/menu-tamgiac2
     sprite: {fileID: 21300000, guid: b3cd85ce8324f4a9eb79ccc0d1c56d32, type: 3}
+  - key: unclassified/auto_spin
+    sprite: {fileID: 21300000, guid: e58408e56c5c141f0beef094a42f8e99, type: 3}
   - key: unclassified/quest
     sprite: {fileID: 21300000, guid: 0e26fe5eb52954a8db28ce624d62afac, type: 3}
   - key: unclassified/quest-tab-active
