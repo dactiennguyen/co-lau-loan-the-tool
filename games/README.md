@@ -269,7 +269,9 @@ mở game, bằng Addressables (`com.unity.addressables`).
     chờ, CharacterCreateArt, CharacterSheets, CharacterExtraArt; khung tải "Đang nạp dữ liệu..." và `3/6`; game gốc
     không có bước này nên chữ là của bản làm lại) rồi sang màn đăng nhập. Bốn bộ còn lại (bản đồ, vật thể bản đồ, hiệu
     ứng nhân vật, đánh thường) nạp nền (`GameContent.LoadInBackground`) lúc người chơi ở màn Đăng nhập; vào bản đồ
-    (`GameApp.EnterGame`) chờ chúng xong, hộp chờ vẫn quay (project đặt 03/12). Mỗi lần mở app đều nạp lại (bộ nhớ),
+    (`GameApp.EnterGame`) chờ chúng xong trước khi gửi EnterGame, hộp chờ vẫn quay (project đặt 03/12); bộ nào lỗi thì nạp
+    lại một lần, vẫn lỗi thì ngắt kết nối, về màn tải với "Không nạp được dữ liệu game. Hãy thoát và mở lại game.".
+    Ưu tiên nạp cao giữ tới khi bốn bộ này xong. Mỗi lần mở app đều nạp lại (bộ nhớ),
     nhưng không tải lại: lần sau chỉ tải gói đã đổi (tên gói có mã băm).
   - Trước khi tải xong, khung tải và các hộp vẽ bằng bộ ảnh khởi động `Resources/BootArt` (vài ảnh trong
     `ContentSpec.BootKeys` cùng ba font, `ContentBuild` chép từ `HudArt`), `Hu.Art` dùng bộ này tới khi có `HudArt` đầy đủ.

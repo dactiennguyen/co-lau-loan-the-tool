@@ -30,10 +30,11 @@ namespace Games.Tests
             CollectionAssert.IsSubsetOf(ContentSpec.BootLoad, ContentSpec.Addresses);
             Assert.AreEqual(ContentSpec.BootLoad.Length, ContentSpec.BootLoad.Distinct().Count());
             // Màn tải, hộp thoại, bảng vật phẩm, hộp chờ, màn tạo nhân vật: phải có trước màn Đăng nhập.
-            foreach (string pre in new[] { HudArtSpec.Resource, ItemArtSpec.Resource, BattleViewSpec.ArtResource, CharacterCreateSpec.ArtResource, CharacterRigSpec.SheetsResource })
+            foreach (string pre in new[] { HudArtSpec.Resource, ItemArtSpec.Resource, BattleViewSpec.ArtResource, CharacterCreateSpec.ArtResource,
+                         CharacterRigSpec.SheetsResource, CharacterRigSpec.ExtraArtResource })
                 CollectionAssert.Contains(ContentSpec.BootLoad, pre);
             // Bộ lớn chỉ bản đồ dùng thì nạp nền.
-            foreach (string map in new[] { MapViewSpec.ArtResource, MapEntityViewSpec.ArtResource, CharacterRigSpec.FxArtResource })
+            foreach (string map in new[] { MapViewSpec.ArtResource, MapEntityViewSpec.ArtResource, CharacterRigSpec.FxArtResource, AttackViewSpec.ArtResource })
                 CollectionAssert.DoesNotContain(ContentSpec.BootLoad, map);
         }
 

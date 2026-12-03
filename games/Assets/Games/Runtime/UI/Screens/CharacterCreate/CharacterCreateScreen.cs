@@ -273,11 +273,14 @@ namespace Games.UI.Screens
                     Toast(error);
                     return;
                 }
-                // Vào game qua Auth như lúc đăng nhập: Online cần gửi EnterGame để server đưa nhân vật vào bản đồ.
+                // Vào game qua Auth như lúc đăng nhập: Online cần gửi EnterGame để server đưa nhân vật vào bản đồ. Có thể
+                // phải chờ ảnh bản đồ nạp nền xong: hiện hộp chờ như màn Đăng nhập.
+                UiWait.Show(Root, "");
                 await App.EnterGame();
             }
             finally
             {
+                UiWait.Hide();
                 _busy = false;
                 _enterButton.interactable = true;
             }

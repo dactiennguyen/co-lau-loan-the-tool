@@ -104,9 +104,26 @@ namespace Games
             return n;
         }
 
+        const string ContentFailedNotice = "Không nạp được dữ liệu game. Hãy thoát và mở lại game.";
+
         public async Task EnterGame()
         {
             Session session = Session;
+            // Các bộ ngoài ContentSpec.BootLoad (bản đồ, hiệu ứng nhân vật) còn nạp nền: chờ xong trước khi gửi EnterGame
+            // (Auth.Characters), vì server đưa nhân vật vào bản đồ và gửi gói ngay sau đó. Hộp chờ của màn trước vẫn quay.
+            if (!await GameContent.WhenBackgroundLoaded())
+            {
+                GameContent.RetryFailed();
+                if (!await GameContent.WhenBackgroundLoaded())
+                {
+                    if (Session != session) return;
+                    Services.Network?.Disconnect("Lỗi dữ liệu game");
+                    BackToLogin(ContentFailedNotice);
+                    return;
+                }
+            }
+            // Trong lúc chờ có thể đã mất kết nối hay đăng xuất (BackToLogin xoá Session): thôi.
+            if (Session != session) return;
             List<CharacterRecord> characters;
             try
             {
@@ -124,10 +141,6 @@ namespace Games
                 Show<CharacterCreateScreen>();
                 return;
             }
-            // Các bộ ngoài ContentSpec.BootLoad (bản đồ, hiệu ứng nhân vật) còn nạp nền: chờ xong, hộp chờ của màn trước vẫn quay.
-            await GameContent.WhenBackgroundLoaded();
-            // Trong lúc chờ có thể đã mất kết nối hay đăng xuất (BackToLogin xoá Session): thôi, đừng mở bản đồ.
-            if (Session != session || Character == null) return;
             Show<WorldScreen>();
         }
 

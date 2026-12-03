@@ -36,7 +36,8 @@ namespace Games
             private set
             {
                 _state = value;
-                if (value == Phase.Failed || value == Phase.Ready) RestoreLoading();
+                if (value == Phase.Failed) RestoreLoading();
+                if (value == Phase.Ready) RestoreAfterBackground();
                 if (value == Phase.Failed) CrashReports.Log($"ContentUpdater: lỗi ở bước {FailedAt} (HTTP {ErrorHttp}): {Error}");
             }
         }
@@ -98,6 +99,13 @@ namespace Games
         {
             _priority ??= Application.backgroundLoadingPriority;
             Application.backgroundLoadingPriority = ThreadPriority.High;
+        }
+
+        /// <summary>Giữ ưu tiên nạp cao tới khi các bộ nạp nền xong: đó là phần người chơi chờ lúc vào bản đồ.</summary>
+        async void RestoreAfterBackground()
+        {
+            await GameContent.WhenBackgroundLoaded();
+            RestoreLoading();
         }
 
         void RestoreLoading()

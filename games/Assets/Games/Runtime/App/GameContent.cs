@@ -35,8 +35,8 @@ namespace Games
 
         internal static void MarkReady() => Ready = true;
 
-        /// <summary>Còn bộ ảnh đang nạp nền.</summary>
-        public static bool Loading => Pending.Count > 0;
+        /// <summary>Bộ ảnh nạp nền bị lỗi, chưa nạp lại (<see cref="RetryFailed"/>).</summary>
+        static readonly HashSet<string> Failed = new HashSet<string>();
 
         public static T Load<T>(string address) where T : Object
         {
@@ -60,6 +60,7 @@ namespace Games
             foreach (string address in addresses)
             {
                 if (Loaded.ContainsKey(address) || Pending.ContainsKey(address)) continue;
+                Failed.Remove(address);
                 AsyncOperationHandle<Object> h = Addressables.LoadAssetAsync<Object>(address);
                 Pending[address] = (h, new TaskCompletionSource<bool>());
                 h.Completed += done => Settle(address, done);
@@ -77,6 +78,7 @@ namespace Games
             {
                 var error = new System.IO.InvalidDataException($"GameContent: nạp nền {address} lỗi ({h.OperationException?.Message})");
                 Debug.LogError(error.Message);
+                Failed.Add(address);
                 CrashReports.Report(error);
                 Addressables.Release(h);
             }
@@ -85,12 +87,16 @@ namespace Games
 
         /// <summary>
         /// Xong khi mọi bộ ảnh nạp nền đã xong (hay lỗi): <c>GameApp.EnterGame</c> chờ cái này trước khi vào bản đồ, để màn
-        /// bản đồ không đứng hình chờ nạp. Không có gì đang nạp thì xong ngay.
+        /// bản đồ không đứng hình chờ nạp. Không có gì đang nạp thì xong ngay. Trả false nếu còn bộ lỗi.
         /// </summary>
-        public static async Task WhenBackgroundLoaded()
+        public static async Task<bool> WhenBackgroundLoaded()
         {
-            foreach (var p in Pending.Values.ToList()) await p.done.Task;
+            while (Pending.Count > 0) await Pending.Values.First().done.Task;
+            return Failed.Count == 0;
         }
+
+        /// <summary>Nạp nền lại các bộ đã lỗi.</summary>
+        public static void RetryFailed() => LoadInBackground(Failed.ToList());
 
         static T Find<T>(string address) where T : Object
         {
@@ -98,12 +104,17 @@ namespace Games
             return UnityEditor.AssetDatabase.LoadAssetAtPath<T>(ContentSpec.Folder + "/" + address + ".asset");
 #else
             if (!Ready) return null;
-            // Đang nạp nền: đợi xong luôn (đứng hình chốc lát) thay vì trả null. WaitForCompletion gọi Settle ngay bên trong
-            // (xong thì Put, lỗi thì Release handle), nên sau đó chỉ đọc Loaded, không đụng handle nữa.
+            // Đang nạp nền: đợi xong luôn (đứng hình chốc lát) thay vì trả null. WaitForCompletion thường gọi Settle ngay bên
+            // trong (xong thì Put, lỗi thì Release handle): chỉ đọc handle khi nó còn hợp lệ.
             if (Pending.TryGetValue(address, out var pending))
             {
                 pending.handle.WaitForCompletion();
                 if (Loaded.TryGetValue(address, out Object waited) && waited is T ready) return ready;
+                if (pending.handle.IsValid() && pending.handle.Status == AsyncOperationStatus.Succeeded && pending.handle.Result is T result)
+                {
+                    Put(address, result);
+                    return result;
+                }
             }
             // Bộ chưa có trong ContentSpec.Addresses, hay nạp nền lỗi: thử nạp lại.
             AsyncOperationHandle<T> h = Addressables.LoadAssetAsync<T>(address);
