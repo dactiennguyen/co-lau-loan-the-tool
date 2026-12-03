@@ -158,13 +158,15 @@ Danh sách gộp, kiểm lại trong code ngày 03/12 (chi tiết từng phần 
 **Bước 7 (phát hành):** TLS cho cổng game (mật khẩu vẫn đi dạng chữ), tự nối lại khi rớt mạng, bản production bỏ
 `LocalAuthService`. Kiểm phiên bản giao thức đã có (Hello, giao thức 3: bản cũ được báo "Phiên bản game đã cũ").
 
-**Bot chơi thử (NetJourneyTests, agent đang chạy 03/12, chờ xác nhận từng mục):**
-- Gói Mobs vẫn báo quái đã chết sau quá thời gian hồi sinh (Chỉ Huy Sơn Tặc 52 s, Cóc Xanh 34 s; hồi sinh 15 s): có thể server không
-  gửi Mobs khi quái hồi sinh, client không thấy quái sống lại.
-- Bản đồ 2: một con Kẻ Quấy Phá đứng chỗ không đi tới được; có lúc không còn Kẻ Quấy Phá nào thách đấu được sau 25 s.
-- Phòng thủ của nhân vật đứng ở 25 từ khoảng cấp 11 tới cấp 30 (công vẫn tăng): bot không mặc giáp mới hay lỗi tính chỉ số.
-- Thua nhiều lần ở nhiệm vụ 11, 15–18, 20 (Kẻ Quấy Phá, Hỏa Hầu, Cá Sấu, Cóc Tía, Huyết Lang) phải đánh quái lấy cấp: cân bằng độ
-  khó so với game gốc cần xem.
+**Bot chơi thử (NetJourneyTests, 03/12: tới nhiệm vụ 19 trong 56 phút, 527 trận) báo lỗi thật, chưa sửa:**
+- **Server kéo nhân vật về khi nhảy cạnh cột thang** (ô 0x23 không có bit 0x08): bản đồ 2 cột 33, 52, 57, 69; bản đồ 4 cột 22.
+  Server đo đầu ở chân − 26 (`movement/mod.rs` "nhảy xuyên trần"), client ở chân − 34 (`PlatformBody.HeadRow`), và tick "đụng
+  trần" của client (`PlatformBody.Walk` JumpTick) có đầu nằm trong ô trần. NetJourney assert 0 lần kéo về nên đỏ tới khi sửa.
+- **Server không gửi Mobs khi quái hồi sinh** (cũng không khi người khác đánh/thả quái): Mobs chỉ gửi lúc vào game, qua cổng, đổi
+  khu và sau trận của chính mình; client giấu quái chết tới gói Mobs sau (`MapEntities.cs`), nên quái hồi sinh không hiện.
+- Cần xem (chưa chắc là lỗi): tỷ thí NPC vào trận với HP đang có; thua tỷ thí vẫn mất EXP; ngoài trận HP không tự hồi.
+- Phòng thủ 5–25 là do bot để đồ hỏng không sửa (bot đã sửa), không phải lỗi chỉ số. Thua nhiều ở nhiệm vụ 17–20 vì quái cấp 40
+  và bot không dùng kỹ năng; nhiệm vụ 17 đòi Huyết Lang cấp 40 là đúng dữ liệu gốc.
 
 ## Mục tiêu
 
