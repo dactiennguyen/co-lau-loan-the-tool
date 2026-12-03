@@ -1084,6 +1084,41 @@ N = 1 → 3, 2 → 4, 3 → 5, 4 → 6, 5 → 6, 6 → 7, 7 → 7, 8 → 8 tick 
     mình.
 - Tóm lại với quái: biển lượt 1,2 s ‖ chờ 25 tick → `c2s/14` → chờ server → con trỏ lướt + 20 tick → tráo → dây chuyền.
 
+### Xếp lại bàn và lệch bàn (chế độ Online)
+
+Báo lỗi 03/12 (Online, không tự đánh): "tự dưng vẽ lại bàn cờ và không hiển thị thông báo". Kiểm bằng trận thật của server, không suy luận:
+
+- **Trận ghi lại.** `game-server/tests/battle_replay_tcp.rs` đánh một trận qua TCP (server thật, kho trong bộ nhớ, mầm 22; quái không
+  chết, kỹ năng đủ ba kiểu bàn) và ghi từng gói vào `game-server/tests/vectors/battle-replay.txt`: 166 nước mình, 157 lượt quái, 13 kỹ năng
+  quái (2 không đụng bàn, 9 phá ô, 2 kiếm lửa), **9 lần xếp lại bàn** (5 sau nước mình, 3 sau nước quái, 1 sau kỹ năng). Người chơi chọn
+  nước để lại ít nước nhất (`starving_move`) cho bàn hết nước sớm.
+- **Chạy lại ở client** (`BattleReplayTests`): gói đi qua đúng đường Online `PacketRouter → RemoteBattle → RemoteBattleSource →
+  BattleController/BattleFlow → BattleStage`, client gửi đúng nước server đã nhận (so từng byte), gói trả lời tới sau 1, 7, 30 tick, hay
+  2–42 và 3–28 tick ngẫu nhiên (giữ thứ tự như TCP). Mỗi lần tới lượt mình: CRC bàn của flow bằng CRC server, hình từng ô trên màn bằng
+  bàn của flow. Mỗi lần xếp lại: vào trạng thái 20, biển `txt_no_move` hiện ≥ 19 tick (rõ hẳn ≥ 11 tick) rồi mới xoá bàn (10) và đổ bàn
+  mới (0) đúng bàn server gửi; số lần vào trạng thái 0 = 1 + số lần xếp lại. Remake không có đường nào khác dựng lại cả bàn, nên bàn đổi
+  mà không có biển chỉ có thể là bàn client **lệch** bàn server (viên rơi của server đổ lên bàn khác, quái đi nước trên bàn khác), không
+  phải bàn mới không kèm biển.
+- <a id="lượt-quái-chưa-diễn"></a>**Lượt quái bị bỏ (sửa 03/12).** Với độ trễ ngẫu nhiên (2–42 tick) bàn lệch ở nước 23: kết quả lượt
+  quái tới đúng tick trạng thái 7 → 8; tick sau gói lượt kế (`Later(1, GiveTurn)`) tới trước khi `BattleFlow.Tick` lấy kết quả ra, và
+  `OnTurn` thấy trạng thái 8, không có nước đang diễn nên `TakeTurn` cho mình đi luôn. Nước quái nằm lại trong hàng đợi, không diễn; từ đó
+  mỗi lượt quái client diễn nước của lượt **trước**, bàn lệch dần (nước kế của server không hợp lệ trên bàn client). Sửa:
+  `OnTurn` không nhận lượt ngay khi còn kết quả quái chưa diễn (`MobResultWaiting`); `Input` diễn nó trước rồi mới tới lượt. Cả 5 kiểu độ
+  trễ đều khớp CRC từng nước.
+- <a id="nước-gửi-trước-khi-biết-hết-giờ"></a>**Nước gửi trước khi biết hết giờ (sửa 03/12).** Server tính 30 s từ lúc gửi xong gói,
+  client tính từ lúc diễn xong (chậm hơn vài giây), nên BattleSkip có thể tới đúng lúc người chơi vuốt. Server cho quái đi, trả lượt, rồi
+  nhận nước cũ trên bàn đã có lượt quái (thử thật: `[19, 18]` rồi nước cũ được trả `[18, 18]`), còn client đi nước đó trên bàn chưa có.
+  Game gốc chặn bằng `seq` trong gói nước ([05-battle](events/05-battle.md)); server remake không nhận nước, kỹ năng, bình tới trong
+  1,5 s sau BattleSkip (client cần hơn 2 s để diễn lượt quái), trả Notice "Hết giờ, mất lượt"; client trả nước lại như mọi lần bị từ chối.
+  Test: `a_move_sent_before_the_timeout_reached_the_client_is_refused`.
+- <a id="bàn-client-lệch-bàn-server"></a>**Phát hiện lệch.** Server gửi CRC bàn sau mỗi nước (như `checkSumToSyncDataWithServer` của
+  game gốc, `sqnc.a4`). Từ 03/12 `BattleFlow.CheckCrc` so CRC sau khi diễn xong mỗi kết quả (trừ nước xếp lại), lệch thì sự kiện
+  `Desynced` và `BattleController` ghi một dòng Crashlytics (`BattleViewSpec.DesyncLog`). Chưa có đường đồng bộ lại bàn; game gốc làm gì
+  khi lệch: Còn mở.
+- Biển lượt (`TurnBanner`, vẽ trên `Notice`) có thể còn mờ dần vài tick đầu của biển hết nước khi người chơi vuốt ngay lúc tới lượt (thấy
+  8 tick với trễ 1 tick); game gốc cũng có hai đối tượng `P`, `O` riêng, thứ tự vẽ: Còn mở. Ai gọi `sqnc.d(20)` trong game gốc vẫn chưa thấy
+  (bảng trạng thái ở trên).
+
 ### Hạt bay sau khi ăn
 
 - Sửa 01/12 (checklist 03 #66): sao combo `sqel` từ `sqmx.c64` → `sqel.a(x, y, N − 1, "xN")`: `c = 30 + 5·(N − 1)`, bán kính `b` bắt đầu

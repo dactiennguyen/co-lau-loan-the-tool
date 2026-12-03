@@ -61,6 +61,18 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     Ok(())
 }
 
+/// Sau BattleSkip, client phải diễn lượt quái (biển lượt 15 tick, quái lướt 20 tick, đổi chỗ, ăn, rơi: hơn 2 s) mới cho đi lại;
+/// nước tới server sớm hơn chừng này là nước gửi trước khi client nhận BattleSkip. Server không nhận (Notice), như `seq` của
+/// gói nước đi trong game gốc (docs/app/events/05-battle.md): nhận thì nước được đi trên bàn đã có lượt quái, còn client đi
+/// trên bàn cũ, hai bàn lệch nhau (docs/app/battle-screen.md#nước-gửi-trước-khi-biết-hết-giờ).
+const STALE_AFTER_SKIP: Duration = Duration::from_millis(1500);
+
+const STALE_NOTICE: &str = "Hết giờ, mất lượt";
+
+fn stale(f: &Fight) -> bool {
+    f.skipped.is_some_and(|t| t.elapsed() < STALE_AFTER_SKIP)
+}
+
 pub(crate) fn turn_time(shared: &Shared) -> Duration {
     Duration::from_secs(shared.cat().battle.turn_secs as u64)
 }
@@ -255,6 +267,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
     conn.fight = Some(Fight {
         battle,
         deadline: Some(Instant::now() + turn_time(shared)),
+        skipped: None,
         boss: boss.map(|j| j.session),
         map_boss: map_boss.map(|j| j.gen),
         zone: presence::zone(conn),
@@ -277,6 +290,9 @@ pub(crate) async fn player_move<W: AsyncWrite + Unpin>(
     let Some(f) = conn.fight.as_mut() else {
         return notice(w, "Không ở trong trận").await;
     };
+    if stale(f) {
+        return notice(w, STALE_NOTICE).await;
+    }
     if let Some(end) = boss_sync(shared, f) {
         return boss_end(w, shared, conn, peer, end).await;
     }
@@ -355,6 +371,7 @@ pub(crate) async fn turn_timeout<W: AsyncWrite + Unpin>(
         return Ok(());
     };
     f.deadline = None;
+    f.skipped = Some(Instant::now());
     let side = f.battle.skip();
     send(w, s2c::BATTLE_SKIP, &skip_body(side)).await?;
     next(w, shared, conn, peer).await
@@ -371,6 +388,9 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     let Some(f) = conn.fight.as_mut() else {
         return notice(w, "Không ở trong trận").await;
     };
+    if stale(f) {
+        return notice(w, STALE_NOTICE).await;
+    }
     if let Some(end) = boss_sync(shared, f) {
         return boss_end(w, shared, conn, peer, end).await;
     }
@@ -432,8 +452,10 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     skill_id: u32,
 ) -> Result<(), String> {
-    if conn.fight.is_none() {
-        return notice(w, "Không ở trong trận").await;
+    match conn.fight.as_ref() {
+        None => return notice(w, "Không ở trong trận").await,
+        Some(f) if stale(f) => return notice(w, STALE_NOTICE).await,
+        Some(_) => {}
     }
     // Cấp kỹ năng đọc từ database: chỉ học ngoài trận nên không đổi giữa trận.
     let mut learned = 0u8;

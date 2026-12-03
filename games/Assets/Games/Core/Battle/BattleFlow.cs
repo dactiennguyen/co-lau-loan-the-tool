@@ -75,6 +75,8 @@ namespace Games.Core.Battle
         }
 
         public event Action<int> Entered;
+        /// <summary>Bàn của client sau một nước khác bàn server (CRC trong gói kết quả): (CRC server, CRC client).</summary>
+        public event Action<uint, uint> Desynced;
         public int State { get; private set; }
         public int Kind { get; }
         public int Wait { get; private set; }
@@ -133,8 +135,11 @@ namespace Games.Core.Battle
                 _waiting = false;
                 _stage.Waiting(false);
             }
-            if (State == Input && _active == null && _pendingMob == null) TakeTurn();
+            // docs/app/battle-screen.md#lượt-quái-chưa-diễn
+            if (State == Input && _active == null && _pendingMob == null && !MobResultWaiting) TakeTurn();
         }
+
+        bool MobResultWaiting => Side == 1 && _results.Count > 0;
 
         public void OnResult(MoveResult r)
         {
@@ -276,8 +281,8 @@ namespace Games.Core.Battle
                     break;
                 case Input:
                     if (_abort != null) Change(Idle);
-                    else if (Side == 1 && _results.Count > 0 && _results.Peek().Skill > 0) BeginCast(_results.Dequeue());
-                    else if (Side == 1 && _results.Count > 0) BeginMobMove();
+                    else if (MobResultWaiting && _results.Peek().Skill > 0) BeginCast(_results.Dequeue());
+                    else if (MobResultWaiting) BeginMobMove();
                     else if (TimedOut) TimeOut();
                     else if (Side == 0 && !_hinted && TurnElapsedMs >= BattleFlowSpec.HintMs) Hint();
                     break;
@@ -356,6 +361,7 @@ namespace Games.Core.Battle
                 _waves = new List<Wave>();
                 if (r.Skill <= 0) _resultTick = r.ArrivedTick;
                 _stage.ApplyUnits(r);
+                CheckCrc(r);
                 if (r.End)
                 {
                     Ended = true;
@@ -388,6 +394,14 @@ namespace Games.Core.Battle
                 _keepTimer = true;
                 Change(Input);
             }
+        }
+
+        // docs/app/battle-screen.md#bàn-client-lệch-bàn-server
+        void CheckCrc(MoveResult r)
+        {
+            if (!r.Crc.HasValue || r.Reshuffle != null) return;
+            uint mine = BoardHash.Crc32(_board);
+            if (mine != r.Crc.Value) Desynced?.Invoke(r.Crc.Value, mine);
         }
 
         // docs/app/battle-screen.md#hết-trận-dòng-thời-gian

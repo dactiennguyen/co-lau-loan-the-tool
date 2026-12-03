@@ -30,6 +30,7 @@ namespace Games.UI.Screens
             _rng = rng;
             Flow = new BattleFlow(this, start, rng);
             Flow.Entered += OnEntered;
+            Flow.Desynced += (server, mine) => CrashReports.Log(string.Format(BattleViewSpec.DesyncLog, server, mine));
             view.Board.Swiped += m => Flow.TryMove(m);
             view.Board.CanTouch = () => Flow.AcceptsInput;
             if (source != null)

@@ -108,6 +108,8 @@ namespace Games.Core.Battle
         public BattleReward Reward;
         /// <summary>Bên đi tiếp theo gói server (chế độ Online, <c>RemoteBattle</c>); −1 khi không có (Offline, hết trận).</summary>
         public int NextSide = -1;
+        /// <summary>CRC32 bàn của server sau nước này (gói BattleTurn/BattleCast, chế độ Online); null khi không có.</summary>
+        public uint? Crc;
         public int ArrivedTick;
     }
 }

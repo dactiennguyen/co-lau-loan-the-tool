@@ -367,6 +367,7 @@ namespace Games.Core.Net
                 End = o.Next == BattleOutcomeInfo.Over,
                 NextSide = o.Next == BattleOutcomeInfo.Over ? -1 : o.Next,
                 ColorFlag = o.Missed ? BattleFighterSpec.Flags.Miss : o.Crit ? BattleFighterSpec.Flags.Heavy : 0,
+                Crc = o.Crc,
             };
             if (o is BattleTurnInfo t) r.Move = t.Move;
             if (o is BattleCastInfo c)

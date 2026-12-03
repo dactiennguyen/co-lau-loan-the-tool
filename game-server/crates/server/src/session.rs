@@ -194,6 +194,8 @@ pub(crate) struct Fight {
     pub(crate) battle: Battle,
     /// Hết giờ lượt của người chơi (chỉ có khi tới lượt người chơi).
     pub(crate) deadline: Option<Instant>,
+    /// Lần gần nhất server cho người chơi hết giờ lượt (BattleSkip): nước tới ngay sau đó là nước client gửi trước khi biết.
+    pub(crate) skipped: Option<Instant>,
     pub(crate) boss: Option<u32>,
     /// Boss bản đồ máu chung: lần xuất hiện (`Instance::gen`) của con đang đánh ở khu `zone`.
     pub(crate) map_boss: Option<u32>,
