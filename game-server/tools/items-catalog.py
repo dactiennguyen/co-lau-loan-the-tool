@@ -137,7 +137,10 @@ def server_status(sid, item, drops, welfare_ids, shop_ids, opens=None, lucky=Non
     used = []
     if opens and sid in opens:
         o = opens[sid]
-        used.append(f'đập được ({o["fee"]:,} {["Xu", "Xu khóa", "Lượng"][o["currency"]]})'.replace(',', '.'))
+        cost = f'{o["fee"]:,} {["Xu", "Xu khóa", "Lượng"][o["currency"]]}'.replace(',', '.') if o['fee'] else 'không phí'
+        need = f', cần cấp {o["level"]}' if o.get('level') else ''
+        gear = ', ra trang bị' if any('gear' in g for g in o['gifts']) else ''
+        used.append(f'đập được ({cost}{need}{gear})')
     if lucky and sid == lucky:
         used.append('lật hình may mắn')
     if 'equip' in item:

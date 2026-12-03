@@ -1386,7 +1386,8 @@ gift = { xu_khoa = 43500, items = [[7, 3], [420, 1]] }
 
 # Đập trứng, mở rương (docs/rules/open.md): nút Mở của game gốc (c2s/51). Mỗi lần trả fee bằng currency (0 Xu,
 # 1 Xu khóa, 2 Lượng), mất 1 món, cần 3 ô trống, nhận đúng một phần quà chọn theo weight (số lượng bốc đều min..max),
-# món nhận được đã khoá giao dịch. Phí theo s2c/1272 của game gốc. Bảng quà đo trên log đập của app (31/10–23/11).
+# món nhận được đã khoá giao dịch. Phí theo s2c/1272 của game gốc. Bảng quà Trứng Gà, Linh Điểu, Thần Ưng đo trên log
+# đập của app (31/10–23/11); các bảng sau Thần Ưng là project đặt.
 # Trứng Gà: 1.876 lần (log app 01–27/11) [Đo]. weight = phần nghìn số lần ra phần quà đó.
 [[open]]
 item = 10003
@@ -1424,15 +1425,171 @@ gifts = [
 ]
 
 # Trứng Thần Ưng: phí 5.000 Xu; 3 lần đập trong log app ra 1, 1 và 2 Đá cấp 6 [Đo 3 lần]; bảng thật chắc có nhiều phần
-# hơn [Đoán]. Trứng Phượng Hoàng: 1 lần, ra 2 Đá cấp 6 (chưa đủ để khai).
-# Trứng Phượng Hoàng (15.000 Xu), Trứng Thần Long (35.000 Xu), các rương, Bình Huyết Linh (Đầy): chưa đo bảng quà,
-# chưa mở được.
+# hơn [Đoán].
 [[open]]
 item = 5
 fee = 5000
 currency = 0
 gifts = [
   { weight = 1, item = 416, min = 1, max = 2 },         # Đá cấp 6
+]
+
+# Các bảng dưới: phí theo s2c/1272 [Đo], bảng quà project đặt (game gốc chưa đo, không log mở nào). Không cho thú cưng
+# (627–630) hay món chưa dùng được làm quà.
+# Trứng Phượng Hoàng: 15.000 Xu. 1 lần đập trong log app ra 2 Đá cấp 6 [Đo 1 lần]; tỉ lệ project đặt.
+[[open]]
+item = 6
+fee = 15000
+currency = 0
+gifts = [
+  { weight = 70, item = 416, min = 1, max = 2 },        # Đá cấp 6
+  { weight = 25, item = 417 },                          # Đá cấp 7
+  { weight = 5, item = 418 },                           # Đá cấp 8
+]
+
+# Trứng Thần Long: 35.000 Xu; bảng quà project đặt.
+[[open]]
+item = 12
+fee = 35000
+currency = 0
+gifts = [
+  { weight = 70, item = 417, min = 1, max = 2 },        # Đá cấp 7
+  { weight = 30, item = 418 },                          # Đá cấp 8
+]
+
+# Bình Huyết Linh (Đầy): không có trong s2c/1272 (phí 0, client gửi ngay). Mô tả game: "nhận Kim Thạch, Huyết Thạch và
+# có cơ hội nhận Lông Vũ hoặc Vuốt Quỷ"; server cho đúng một phần quà mỗi lần như mọi trứng đã đo. Project đặt.
+[[open]]
+item = 17
+fee = 0
+currency = 0
+gifts = [
+  { weight = 45, item = 9, min = 5, max = 10 },         # Kim Thạch
+  { weight = 45, item = 10, min = 5, max = 10 },        # Huyết Thạch
+  { weight = 5, item = 13 },                            # Lông Vũ
+  { weight = 5, item = 14 },                            # Vuốt Quỷ
+]
+
+# Rương nguyên liệu hiếm: phí 0; "một Lông Vũ hoặc Vuốt Quỷ" (mô tả game), chia đều project đặt.
+[[open]]
+item = 642
+fee = 0
+currency = 0
+gifts = [
+  { weight = 50, item = 13 },                           # Lông Vũ
+  { weight = 50, item = 14 },                           # Vuốt Quỷ
+]
+
+# Rương Đá Nâng Cấp: phí 0; "Đá cấp 6, 7 hoặc 8" (mô tả game), tỉ lệ project đặt.
+[[open]]
+item = 730
+fee = 0
+currency = 0
+gifts = [
+  { weight = 70, item = 416 },                          # Đá cấp 6
+  { weight = 25, item = 417 },                          # Đá cấp 7
+  { weight = 5, item = 418 },                           # Đá cấp 8
+]
+
+# Bảo rương (mô tả game): 1 trang bị ngẫu nhiên, cường hoá +12 / +14 / +16, đúng hệ, đúng giới tính nhân vật; cần cấp
+# mặc của món (level). Phí 0. Quà gear: pools chọn theo cấp nhân vật (dòng cuối có min_level ≤ cấp), lọc giới tính
+# (món không giới tính luôn được), bốc đều; hệ của nhân vật, quality mặc định 1 (Hiếm, như đồ rơi), đã khoá giao dịch.
+# Danh sách món project đặt: cấp 51 là đủ 57 món cấp 51 của [[drop_band]] 51–100; cấp 101 là trang bị cấp 101 đã đo
+# (bỏ món chưa điều tra, cánh, nhẫn Luyện Ngục).
+# Lam Thiết Bảo Rương: +12; cấp 51–100 ra đồ cấp 51, từ 101 ra đồ cấp 101.
+[[open]]
+item = 720
+fee = 0
+currency = 0
+level = 51
+
+[[open.gifts]]
+weight = 1
+
+[open.gifts.gear]
+plus = 12
+
+[[open.gifts.gear.pools]]
+min_level = 51
+items = [
+  60, 63, 69, 72, 75, 78,                    # nón nam
+  111, 114, 120, 123, 127, 130,              # nón nữ
+  175, 178, 179, 187, 188,                   # áo nam
+  226, 227, 229, 238, 239,                   # áo nữ
+  277, 278, 283, 286, 287, 299, 302,         # vũ khí
+  548, 555, 560, 565, 574, 581,
+  354, 357, 363, 366, 369, 372,              # nhẫn
+  682, 683, 684, 685, 686,                   # giày nam
+  687, 688, 689, 690, 691,                   # giày nữ
+  706, 707, 708, 709, 710, 711,              # dây chuyền
+]
+
+[[open.gifts.gear.pools]]
+min_level = 101
+items = [
+  84, 87, 90, 93,                            # nón nam
+  138, 141, 144,                             # nón nữ (bỏ 135 Tiên Mão: chưa điều tra)
+  183, 186, 189, 192,                        # áo nam
+  240, 243,                                  # áo nữ (bỏ 234 Tiên Y, 237 Ma Giáp: chưa điều tra)
+  282, 288, 294, 297, 300, 303,              # vũ khí
+  381, 384, 387, 390,                        # nhẫn (bỏ 408 Luyện Ngục Tầng 4)
+  692, 693, 694, 695,                        # giày nam
+  697, 698,                                  # giày nữ (bỏ 696 Tiên Hài, 699 Giày Thần Long: chưa điều tra)
+  712, 713, 714, 715,                        # dây chuyền
+]
+
+# Tử Kim Bảo Rương: +14, đồ cấp 101.
+[[open]]
+item = 721
+fee = 0
+currency = 0
+level = 101
+
+[[open.gifts]]
+weight = 1
+
+[open.gifts.gear]
+plus = 14
+
+[[open.gifts.gear.pools]]
+min_level = 101
+items = [
+  84, 87, 90, 93,                            # nón nam
+  138, 141, 144,                             # nón nữ (bỏ 135 Tiên Mão: chưa điều tra)
+  183, 186, 189, 192,                        # áo nam
+  240, 243,                                  # áo nữ (bỏ 234 Tiên Y, 237 Ma Giáp: chưa điều tra)
+  282, 288, 294, 297, 300, 303,              # vũ khí
+  381, 384, 387, 390,                        # nhẫn (bỏ 408 Luyện Ngục Tầng 4)
+  692, 693, 694, 695,                        # giày nam
+  697, 698,                                  # giày nữ (bỏ 696 Tiên Hài, 699 Giày Thần Long: chưa điều tra)
+  712, 713, 714, 715,                        # dây chuyền
+]
+
+# Xích Long Bảo Rương: +16, đồ cấp 101.
+[[open]]
+item = 722
+fee = 0
+currency = 0
+level = 101
+
+[[open.gifts]]
+weight = 1
+
+[open.gifts.gear]
+plus = 16
+
+[[open.gifts.gear.pools]]
+min_level = 101
+items = [
+  84, 87, 90, 93,                            # nón nam
+  138, 141, 144,                             # nón nữ (bỏ 135 Tiên Mão: chưa điều tra)
+  183, 186, 189, 192,                        # áo nam
+  240, 243,                                  # áo nữ (bỏ 234 Tiên Y, 237 Ma Giáp: chưa điều tra)
+  282, 288, 294, 297, 300, 303,              # vũ khí
+  381, 384, 387, 390,                        # nhẫn (bỏ 408 Luyện Ngục Tầng 4)
+  692, 693, 694, 695,                        # giày nam
+  697, 698,                                  # giày nữ (bỏ 696 Tiên Hài, 699 Giày Thần Long: chưa điều tra)
+  712, 713, 714, 715,                        # dây chuyền
 ]
 
 # ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừng sửa tay. Bắt đầu ----

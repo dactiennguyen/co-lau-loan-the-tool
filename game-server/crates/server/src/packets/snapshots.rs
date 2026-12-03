@@ -788,7 +788,8 @@ fn open_packets() {
     check(
         "OpenFees",
         &fees_body(&Catalog::builtin()),
-        "00030000271300000000000001f4010000271400000000000007d00100000005000000000000138800",
+        "00050000271300000000000001f4010000271400000000000007d00100000005000000000000138800\
+         000000060000000000003a98000000000c00000000000088b800",
     );
     let o = Opened {
         item: 10003,
@@ -796,6 +797,8 @@ fn open_packets() {
         qty: 327,
         fee: 500,
         currency: Currency::XuKhoa,
+        plus: 0,
+        element: 0,
     };
     check(
         "OpenResult",

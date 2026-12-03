@@ -2,6 +2,7 @@
 
 use crate::prelude::*;
 use game_core::data::Panel;
+use game_core::open;
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     w: &mut W,
@@ -24,11 +25,29 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             if conn.fight.is_some() {
                 super::fight::use_item(w, shared, conn, peer, slot, seq).await?;
-            } else if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
-                inventory::use_item_at(cat, p, slot, (shared.clock)(), out)
+                return Ok(());
+            }
+            // Món có trong [[open]] mà không có `use`: Sử dụng là đập (game gốc nhận c2s/84 cho trứng,
+            // docs/rules/open.md). Số ngẫu nhiên lấy từ bản sao, chỉ ghi lại khi thật sự đập.
+            let mut rng = super::conn_rng(shared, conn).clone();
+            let (mut tried, mut opened) = (false, None);
+            let r = act(w, shared, conn, peer, |cat, p, out| {
+                if !open::on_use(cat, p, slot) {
+                    return inventory::use_item_at(cat, p, slot, (shared.clock)(), out);
+                }
+                tried = true;
+                let dice = (rng.next_u64(), rng.next_u64(), rng.next_u64());
+                opened = Some(open::open(cat, p, slot, dice, out)?);
+                Ok(())
             })
-            .await?
-            {
+            .await?;
+            if tried {
+                conn.rng = Some(rng);
+            }
+            if let Some((p, out)) = r {
+                if let Some(d) = opened {
+                    send(w, s2c::OPEN_RESULT, &crate::packets::open::result_body(&d)).await?;
+                }
                 send_outcome(w, &shared.cat(), &p, &out, true).await?;
                 if out.auto_changed {
                     super::auto::changed(w, shared, conn, &p.welfare.auto).await?;
