@@ -1258,7 +1258,7 @@ Remake (01/12): `Core/Battle/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) n�
   - **Chỗ chữ.** Đoạn chỉ ngang: `c(N, b, c, 1, d)`; chỉ dọc: `c(N, e, f, g, 1)`; ô ở chỗ giao chữ L/T (cả hai dải ≥ 3):
     **hai** lời gọi `c(N, e, f, g, d)` và `c(N, b, c, g, d)`. `sqmx.c64` (0x1451078): `x = (cột + ngang/2)·42 − 84 − (ngang lẻ ? 6 : 21) +
     sqbl.d_()`, `y = (hàng + dọc/2)·42 − 84 − (dọc lẻ ? 7 : 21) + sqbl.l()` (chia nguyên, 84 = viền 2 ô). Giả lập (gốc 1000, 2000):
-    `c(2, 2, 3, 1, 3)` → (1078, 1979); dài 4 → 1105; dài 5 → 1120; dọc `c(3, 1, 4, 3, 1)` → (1063, 1993), dọc 4 → 2021.
+    `c(2, 2, 3, 1, 3)` → (1078, 1993); dài 4 → 1105; dài 5 → 1120; dọc `c(3, 1, 4, 3, 1)` → (1078, 1993), dọc 4 → 2021.
   - **Một hiệu ứng mỗi lời gọi.** `c64` tìm trong `sqmx.F` một `sqel` có `a()` sai (0x14514c8…0x1451cbc) để dùng lại, không có thì
     `new sqel` (0x1452258) và thêm vào (0x145260c); giả lập: ô rảnh thì dùng lại, đang chạy thì tạo mới. `sqel.a(x, y, N − 1, "x" + N)`
     (0xbc10ac): sao tâm `(x, y)`, chữ `sqnn.a("xN", x, y + 3)`.
