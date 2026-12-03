@@ -89,7 +89,12 @@ namespace Games.Core.Net
         {
             string q = (name ?? "").Trim();
             if (q.Length == 0 && sort == MarketMessages.SortNewest) return RequestPage(category, page);
-            if (q.Length > MarketMessages.QueryMax) q = q.Substring(0, MarketMessages.QueryMax);
+            if (q.Length > MarketMessages.QueryMax)
+            {
+                int cut = MarketMessages.QueryMax;
+                if (char.IsHighSurrogate(q[cut - 1])) cut--; // không cắt đôi một ký tự ngoài BMP
+                q = q.Substring(0, cut);
+            }
             return _send(Opcodes.C2S.MarketSearch,
                 MarketMessages.Search(category, Math.Max(1, Math.Min(page, ushort.MaxValue)), Math.Max(0, Math.Min(sort, MarketMessages.SortPriceDown)), q));
         }

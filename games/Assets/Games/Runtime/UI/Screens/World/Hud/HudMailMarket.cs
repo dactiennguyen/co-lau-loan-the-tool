@@ -150,6 +150,7 @@ namespace Games.UI.Screens
             {
                 if (s.MarketQuery.Trim().Length == 0 && s.MarketSort == 0) return;
                 s.MarketOfflineAll = new List<HudState.MarketItem>(s.MarketItems);
+                s.MarketOfflinePages = s.MarketPages;
             }
             var rows = s.MarketOfflineAll.FindAll(it => MailMarketText.NameMatches(it.Name, s.MarketQuery));
             if (s.MarketSort != 0)
@@ -162,6 +163,8 @@ namespace Games.UI.Screens
             }
             s.MarketItems.Clear();
             s.MarketItems.AddRange(rows);
+            // Như Page::bounds của server: có lọc thì số trang theo số món khớp (20 món một trang).
+            s.MarketPages = s.MarketQuery.Trim().Length == 0 ? s.MarketOfflinePages : Math.Max(1, (rows.Count + Games.Core.Net.MarketMessages.PageSize - 1) / Games.Core.Net.MarketMessages.PageSize);
         }
 
         public string SellingPage(HudState s, int page)

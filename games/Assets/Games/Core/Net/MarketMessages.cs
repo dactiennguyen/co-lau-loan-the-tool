@@ -63,6 +63,8 @@ namespace Games.Core.Net
 
         /// <summary>Số ký tự tối đa của từ khoá tìm (server từ chối từ khoá dài hơn bằng Notice).</summary>
         public const int QueryMax = 32;
+        /// <summary>Số món một trang chợ (PAGE_SIZE của server).</summary>
+        public const int PageSize = 20;
 
         /// <summary>MarketSearch 96 (C2S, game gốc không có; yêu cầu người dùng 03/12): <c>u8 mục, u16 trang (từ 1), u8 xếp, str tên</c>.
         /// Server trả MarketPage 91 như gói xin trang.</summary>

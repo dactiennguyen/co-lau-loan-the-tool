@@ -136,20 +136,20 @@ namespace Games.UI.Screens
         {
             Rect fr = MarketSpec.Search.Field;
             InputField query = Field(page, "SearchField", MailMarketText.SearchHint, Games.Core.Net.MarketMessages.QueryMax, fr.x, fr.y, fr.width, fr.height);
-            query.text = s.MarketQuery ?? "";
-            query.onValueChanged.AddListener(t => s.MarketQuery = t ?? "");
+            query.text = s.MarketDraft ?? "";
+            query.onValueChanged.AddListener(t => s.MarketDraft = t ?? ""); // chỉ Tìm, nút xếp mới áp từ khoá: trang, mục, Làm mới giữ lọc đã áp
             void Go() => MarketAct(_hud.Market.Page(s, s.MarketCategoryIndex, 1));
             Rect b = MarketSpec.Search.Find;
             SkinBtn(page, MailMarketText.SearchButton, HudFrameSpec.Button.Blue, b.x, b.y, b.width, b.height, () =>
             {
-                s.MarketQuery = query.text ?? "";
+                s.MarketQuery = s.MarketDraft = query.text ?? "";
                 Go();
             }, MarketSpec.Search.ButtonSize).gameObject.name = "SearchFind";
             Rect o = MarketSpec.Search.Sort;
             int sort = Mathf.Clamp(s.MarketSort, 0, MailMarketText.SortLabels.Length - 1);
             SkinBtn(page, MailMarketText.SortLabels[sort], sort == 0 ? HudFrameSpec.Button.Gray : HudFrameSpec.Button.Yellow, o.x, o.y, o.width, o.height, () =>
             {
-                s.MarketQuery = query.text ?? "";
+                s.MarketQuery = s.MarketDraft = query.text ?? "";
                 s.MarketSort = (sort + 1) % MailMarketText.SortLabels.Length;
                 Go();
             }, MarketSpec.Search.ButtonSize).gameObject.name = "SearchSort";

@@ -188,7 +188,7 @@ namespace Games.EditorTools
                 {
                     // Tìm, xếp (khác game gốc, yêu cầu người dùng 03/12): từ đầu của tên món giả đầu tiên, rồi bấm nút xếp một lần (Giá tăng).
                     string first = hud.State.MarketItems.Count > 0 ? hud.State.MarketItems[0].Name : "";
-                    hud.State.MarketQuery = first.Split(' ')[0];
+                    hud.State.MarketQuery = hud.State.MarketDraft = first.Split(' ')[0];
                     hud.Open("market");
                     await Task.Delay(100);
                     ClickDeep(root, "SearchSort");

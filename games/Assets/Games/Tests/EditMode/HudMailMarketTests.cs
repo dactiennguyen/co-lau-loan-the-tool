@@ -217,12 +217,14 @@ namespace Games.Tests
             HudState.MarketItem Sale(string name, int price, int qty) => new HudState.MarketItem { Name = name, Price = price, Quantity = qty };
             HudState.MarketItem go = Sale("Kiếm gỗ", 30_000, 1), sat = Sale("Kiếm sắt", 10_000, 1), binh = Sale("Bình máu nhỏ", 50_000, 10);
             s.MarketItems.AddRange(new[] { go, sat, binh });
+            s.MarketPages = 3;
             OfflineMailMarket off = OfflineMailMarket.Instance;
             Assert.IsNull(off.Page(s, 0, 1));
             Assert.IsNull(s.MarketOfflineAll, "không lọc, không xếp: giữ nguyên danh sách giả");
             s.MarketQuery = "KIEM";
             off.Page(s, 0, 1);
             CollectionAssert.AreEqual(new[] { go, sat }, s.MarketItems);
+            Assert.AreEqual(1, s.MarketPages, "có lọc: số trang theo số món khớp (như Page::bounds)");
             s.MarketSort = 1;
             off.Page(s, 0, 1);
             CollectionAssert.AreEqual(new[] { sat, go }, s.MarketItems, "giá tăng");
@@ -239,12 +241,55 @@ namespace Games.Tests
             s.MarketSort = 0;
             off.Page(s, 0, 1);
             CollectionAssert.AreEqual(new[] { go, sat, binh }, s.MarketItems, "bỏ lọc: món cũ hiện lại theo thứ tự giả");
+            Assert.AreEqual(3, s.MarketPages, "bỏ lọc: trả lại số trang của danh sách giả");
             s.Xu = 100_000;
             s.BagOpen = 6;
             off.Buy(s, sat);
             s.MarketQuery = "kiếm";
             off.Page(s, 0, 1);
             CollectionAssert.AreEqual(new[] { go }, s.MarketItems, "món đã mua không hiện lại");
+        }
+
+        /// <summary>Chữ đang gõ chỉ áp khi bấm Tìm (hay nút xếp): mũi tên trang, chip mục, Làm mới giữ từ khoá đã áp.</summary>
+        [Test]
+        public void Typed_text_is_applied_only_by_the_find_button()
+        {
+            var canvas = new UnityEngine.GameObject("Canvas", typeof(UnityEngine.Canvas), typeof(UnityEngine.RectTransform));
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // vẽ lại bằng Object.Destroy báo lỗi trong EditMode
+            try
+            {
+                var root = new UnityEngine.GameObject("Hud", typeof(UnityEngine.RectTransform));
+                root.transform.SetParent(canvas.transform, false);
+                var hud = new WorldHud((UnityEngine.RectTransform)root.transform, null);
+                HudState s = hud.State;
+                s.MarketCategories.Add(new HudState.MarketCategory { Id = 0, Name = "Vũ Khí" });
+                s.MarketItems.Add(new HudState.MarketItem { Name = "Kiếm gỗ", Price = 30_000, Quantity = 1 });
+                s.MarketItems.Add(new HudState.MarketItem { Name = "Bình máu nhỏ", Price = 50_000, Quantity = 10 });
+                Assert.IsTrue(hud.Open("market"));
+                var field = Find(root.transform, "SearchField").GetComponent<UnityEngine.UI.InputField>();
+                field.text = "kiem";
+                Assert.AreEqual("kiem", s.MarketDraft);
+                Assert.AreEqual("", s.MarketQuery, "chưa bấm Tìm: chưa lọc");
+                Assert.IsNull(hud.Market.Page(s, 0, 1));
+                Assert.AreEqual(2, s.MarketItems.Count, "đổi trang, mục không áp chữ đang gõ");
+                Find(root.transform, "SearchFind").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.AreEqual("kiem", s.MarketQuery);
+                Assert.AreEqual(new[] { "Kiếm gỗ" }, s.MarketItems.Select(i => i.Name).ToArray());
+            }
+            finally
+            {
+                UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false;
+                UnityEngine.Object.DestroyImmediate(canvas);
+            }
+        }
+
+        static UnityEngine.Transform Find(UnityEngine.Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (UnityEngine.Transform c in t)
+                if (Find(c, name) is UnityEngine.Transform f)
+                    return f;
+            return null;
         }
 
         [Test]
