@@ -25,6 +25,15 @@ namespace Games.Core.Specs
         public const float BlinkBase = 0.85f, BlinkRange = 0.15f, BlinkTicks = 30f;
     }
 
+    // docs/app/battle-screen.md#còn-n-lượt
+    public static class BattleCountSpec
+    {
+        public const float ConW = 84f, ConH = 50f, LuotW = 91f, LuotH = 55f;
+        public const float DigitScale = 1.638f, Gap = 8.6f, Baseline = 48.5f, LuotAscent = 44.25f, DigitAscent = 27f;
+        public const float DigitOverlap = 1f, BandHeight = 1.5f;
+        public const int Added = 1, SkipKind = 1, MinShown = 1, Floor = 0;
+    }
+
     // docs/app/battle-screen.md#đồng-hồ-lượt
     public static class BattleClockSpec
     {

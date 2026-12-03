@@ -582,7 +582,7 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
   | `sqnc.d9` 0x14c6198, 0x14ca67c, 0x14cca7c, 0x14cf620 | `== 1`, `== 9`, `== 1`, `== 9` | `g ≠ 1` → `sqmx.m()` ẩn con trỏ ở mọi `d(s)`; các nhánh 9/1 khác trong bảng trạng thái | ẩn con trỏ chưa theo kiểu ([dưới](#máy-trạng-thái-sqnc)) |
   | `sqll.<init>` (Java, `jadx --show-bad-code`) | `!= 1` | chỉ khi `g ≠ 1` mới tạo thanh thời gian `Y` (`sqoy(179, sqjr.i)`) và đồng hồ `sqll.c`; `sqll.a28` 0x11e0b9c (khung dọc) bỏ thanh khi `g == 1`. Đồng hồ lượt chính `sqmx.e` (dựng ở `sqmx.t10` 0x13e2e88) có ở mọi kiểu | remake chưa vẽ thanh thời gian ở kiểu nào (khớp với 1) |
   | `sqma.a8` 0x12cb97c, `sqnc.e61` 0x154cd08, 0x154d608, 0x154e0fc | đối số | `sqh.a(…, g)` (xin nước ngay, #71); `sqsy.a(…, g)` ghi `A` | chưa theo kiểu |
-  | `sqnc.a4` 0x14b34cc, 0x14b989c | `== 1` | nhánh bàn mới / `G += F[1]` (`G` chỉ cộng khi `g == 0`) | chưa có ("Còn N lượt") |
+  | `sqnc.a4` 0x14b34cc, 0x14b989c | `== 1` | nhánh bàn mới / `G += sqsz.F` (`flags[1]`) chỉ khi `g ≠ 1` (sửa 03/12: trước ghi `g == 0`, giả lập `a4G.py` với g 0/1/2/9) | `BattleFlow` `TurnsLeft` khi `Kind ≠ 1` ([Còn N lượt](#còn-n-lượt)) |
   | `sqma.a3` 0x12c4ddc, `sqma.b1` 0x12c2e50, `sqma.a22` 0x12e8d8c, `sqma.b17` 0x12de1d4, `sqmb.d4` 0x12f60d4, `sqnc.d60` 0x1548524, `sqnc.g29` 0x150dcf0, `sqnc.u66` 0x1557e1c, `sqnc.w69` 0x1560a74, 0x1566264, 0x15683bc, 0x156c3d4 | `== 1` | nhánh riêng của trận Bạch Hổ, chưa gỡ | Còn mở ([03](checklist/03-battle-board.md#còn-mở)) |
   | `sqmb.A3` 0x12f2948, `sqmb.d4` 0x12facb8, `sqmx.a3` 0x13ccab4, `sqmx.b42` 0x142d688, `sqmx.t10` 0x13de158, `sqnc.e71` 0x1571494, `sqpv.K49` 0x18c46f8 | `== 9` | nhánh xem trận, chưa gỡ; server remake không gửi 9 | chưa có |
   | `sqma.a23` 0x12e9b90, `sqma.b17` 0x12dcc84, `sqmb.d4` 0x12f5f78, `sqnc.w69` 0x156d22c | đối số / `cbz` | truyền `g` vào hàm khác | chưa gỡ |
@@ -853,7 +853,7 @@ chạy cùng vòng này: `sqmb.e_()` (0x1308dcc) đọc `sqmb.w` (`sqnc`) rồi 
 | Biển báo lượt | Phóng to rồi về 1, hiện rồi mờ | Lượt của bạn / đối thủ (kiểu `c()`): 30 tick, phóng 1,4 → 1 trong 240 ms (lố rồi về), hiện 0–240 ms, mờ và dời 12 từ 960–1200 ms; biển khác: 1,3 → 1 trong 6 tick | `com.mh.o.sqd` (0x1ca84d8…), `sqmx.f33` |
 | Hạt sau khi ăn | Kiếm: mỗi ô một tinh thể vọt lên rồi lao vào đối thủ; viên khác: mỗi ô một chùm 6 hạt bay thẳng tới thanh máu / nội lực / nộ hoặc người của bên đi | tinh thể: điểm phụ `20 + random(40)`, pha 1 bước `Δ/14`, pha 2 bước 20 tăng 1 mỗi tick; chùm: chờ 4 tick, bước `Δx/30`, `Δy/40` | `sqmx.a56` 0x1436d08, `sqdc`, `sqld`, [Hạt bay](#hạt-bay-sau-khi-ăn) |
 | Combo | 20 sao `9204` toả tròn + chữ "x"N màu kem ở giữa đoạn | chữ 12 tick | `sqmx.c64`, `com.mh.sqel` |
-| Còn N lượt | `txt_con_*` + số `mb_numbers` + `txt_luot_*` | 40 tick | `o.sqd.a2` 0x1ca33e4 gọi `a(3, 40)` |
+| Còn N lượt | `txt_con_*` + số `mb_numbers` (×1,638) + `txt_luot_*`, vàng bên mình / đỏ đối thủ, khi gói lượt tới sau nước có cờ thêm lượt | 40 tick | `o.sqd.a2` 0x1ca33e4 gọi `a(3, 40)`; [Còn N lượt](#còn-n-lượt) |
 
 ### Viên cờ `com.mh.sqck`
 
@@ -1329,13 +1329,52 @@ Remake (01/12): `Core/Battle/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) n�
   | Đang đợi đối thủ! | `sqmx.q87` 0x149b110: `O.a(5, −1)` | không tự tắt; `f33` tắt khi hiện biển lượt (0x13f7ef8), `sqmx.r88` cũng `O.hide()` |
   | Còn N lượt | `sqmx.c85` → `o.sqd.a2` → `a(3, 40)` | 40 tick |
 
-- <a id="còn-n-lượt"></a>**Còn N lượt** (REA tĩnh 03/12, giả lập trong `captures/evidence-static-rea/sr-board/s/`): `sqnc.v68`
-  (vào trạng thái 7) đặt bên mới `j = !K`; khi cờ `I` bật và `G > 0` thì gọi `sqmx.c(j, G)`, ghi `H = G` rồi `G − 1`; `G == 0` thì
-  không vẽ (`nc_v68.py`); `F[0..20]` bị xoá ở **mọi** nhánh, không chỉ khi `G == 0` (giả lập lại 03/12, [Combo "xN"](#combo-xn)). `sqmx.c85` → `O.a(n, j)` → `o.sqd.a2(n, j)`: `H = n`, `I = j`, `a(3, 40)` (`mx_c85.py`).
-  `I` lấy từ `sqsy.b2` trong `sqnc.e61` (0x154eadc); `G += F[1]` trong `sqnc.a4` (0x14b9d00) chỉ khi `sqmb.g == 0` (`nc_a4G.py`).
-  Vẽ `o.sqe.a5` (0x1cb4118, `oe_a5.py`): `j = 0` vàng: `sqh.fc` (`txt_con_gold`), số `mb_numbers` hàng y 140, `sqh.fe`
-  (`txt_luot_gold`); `j = 1` đỏ: `sqh.fd`, hàng y 56, `sqh.ff`; cùng vị trí. Còn mở: `F[1]` và `sqsy.b2` ứng với trường nào của gói
-  kết quả, nên remake chưa gọi `TurnBannerView` kiểu `Count`.
+- <a id="còn-n-lượt"></a>**Còn N lượt** (REA tĩnh 03/12; giả lập cũ trong `captures/evidence-static-rea/sr-board/s/`, giả lập mới trong
+  `captures/evidence-extra-turn/s/`). **Đã gỡ xong:** N là số **lượt thêm** cộng dồn từ cờ thêm lượt của gói kết quả.
+  1. **Cộng.** `s2c/19` dựng mục hàng đợi `new sqsz(seq, 3)` (dispatcher `sqpv.c` 0x1804f88, `pv19.py`: luôn loại 3), `s2c/20` là loại 5;
+     `sqpv.a50` ghi `flags[1]` của gói vào byte **`sqsz.F`** (`flags[0..2]` → `D`, `F`, `C`, [05-battle](events/05-battle.md#s2c-19)).
+     Trạng thái 15 lấy mục chờ `y` rồi `G += y.F` (`sqnc.a4` đọc `F` 0x14b971c, ghi `G` 0x14b9d00) khi **`sqmb.g ≠ 1`** (`cmp w8, 1; b.ne`
+     0x14b98c8): giả lập `a4G.py` với loại 3 và 5, `F` 0/1/2, `g` 0/1/2/9, bên 0/1: `G` tăng đúng `F` ở mọi ô trừ `g = 1` (Bạch Hổ), không
+     phụ thuộc bên đi. (Ghi cũ "`F[1]`, chỉ khi `g == 0`" là sai: không phải mảng `sqnc.F` của combo, và `g = 2`, `9` cũng cộng.)
+  2. **Bật cờ `I`.** `s2c/24` (gói lượt) dựng `new sqsz(seq, 2)` (`pvop.py` với `OP=24`); `sqnc.w()` đưa loại 0/2 vào `sqnc.e(sqsz)` (`e61`
+     0x154b24c), hàm này gọi `sqnc.a(sqsz.e, …)` (`a43`: `K` = tới lượt mình) rồi `I = sqsy.b(sqsz.d)` (0x154e994 → 0x154eadc) và `d(7)`
+     (`e61.py`). `sqsy.b(n)` (0x1959424) = `(n | 2) == 2`, đúng với 0 và 2 (`sqsy_b.py`), nên **mọi gói lượt bật `I`**.
+  3. **Hiện.** `sqnc.v68` (vào trạng thái 7) đặt bên mới `j = !K`, lấy rồi xoá `I`, `G = max(G, 0)`; khi `I` và `G > 0`: `G − 1`,
+     `sqmx.c(j, G cũ)`, `H = G cũ` (`nc_v68.py`, `nc_v68b.py`), **trước** `sqmx.f(j)` (biển lượt/ánh chớp khung). `F[0..20]` (mảng combo)
+     bị xoá ở mọi nhánh ([Combo "xN"](#combo-xn)). `sqmx.c85` → `O.a(n, j)` → `o.sqd.a2(n, j)`: `H = n`, `I = j`, `a(3, 40)` (`mx_c85.py`).
+     `O` là đối tượng "biển khác" (như Hết nước đi), không phải biển lượt `P`; `f33` chỉ tắt `O` khi đang là biển chờ (5).
+
+  Vậy với ăn 4 (server gửi `flags[1] = 1`): nước xong `G = 1`, gói lượt kế tiếp (vẫn bên đó) hiện **"Còn 1 lượt"** 40 tick, vàng nếu là
+  mình, đỏ nếu là đối thủ, cùng lúc ánh chớp khung và không có biển lượt (bên không đổi, `f33`); `G` về 0 nên lượt sau không hiện nữa.
+  Server gửi `F = 2` thì hiện "Còn 2 lượt" rồi lượt sau "Còn 1 lượt". Không có âm riêng: `board_extra_turn` không bao giờ được phát
+  ([Âm thêm lượt](#âm-thêm-lượt)).
+
+  **Vẽ** `o.sqe.a1` 0x1cac800 với trạng thái 3 (`oe_a1_count.py`): tâm giữa bàn, tỉ lệ `s` = `kẹp(u/52; 0,8; 1,3)` × "Chữ thông báo" ×
+  `g(tick)` (phóng 1,3 → 1 trong 6 tick), không dời; dải đen cao **1,5 ×** chiều cao cụm × `s` (biển lượt dùng 1,6 × cao ảnh), rồi
+  `o.sqe.a5(sql, N, đỏ, cx, cy, s)` (0x1cb4118). `a5` lấy bảng phần `o.sqd.a(String)` (0x1caa0c8: một hàng `[x, đỉnh, rộng, cao]` cho
+  `txt_con`, mỗi chữ số, `txt_luot`; hằng `1.638`, `8.6`, `91` ghi trong hàm; lấy min đỉnh / max đáy để căn giữa dọc) và vẽ bằng
+  `sqj.a` (`oe_a5.py`, `o.sqf` lấy theo [Vẽ chữ số](#chữ-nổi-sát-thương-hồi-máu)). Bảng vị trí (đơn vị stage, tính từ tâm, nhân `s`):
+
+  | Phần | Ảnh | Công thức | Ví dụ N = 1 (giả lập, tâm 534, 235, s 1) |
+  |---|---|---|---|
+  | Tổng rộng | | `W = 84 + 8,6 + D + 8,6 + 91`, `D = (Σ bước − (n − 1))·1,638` (`o.sqd.u = 8.6`, `q = 1.638`) | 214,821 |
+  | `txt_con_gold` / `txt_con_red` (`sqh.fc`/`fd`) 84×50 | tâm | x `−W/2 + 42`, đỉnh `0` trong cụm | tâm (468,59; 230,375) |
+  | chữ số (`sqh.eW` = `mb_numbers`) | nguồn `(cột·22 + (22 − bước)/2, hàng·28, bước, 28)`, hàng 5 (y 140) vàng / 2 (y 56) đỏ | trái x `−W/2 + 92,6 + Σ (bước trước − 1)·1,638`, rộng `bước·1,638`, cao `28·1,638`; đỉnh `48,5 − 27·1,638` trong cụm (`r = 48.5`, `t = 27`) | nguồn (26,095; 140; 13,81; 28), đích (519,19; 209,649; 22,621; 45,864) |
+  | `txt_luot_gold` / `txt_luot_red` (`sqh.fe`/`ff`) 91×55 | tâm | x `W/2 − 45,5`, đỉnh `48,5 − 44,25` trong cụm (`s = 44.25`) | tâm (595,91; 237,125) |
+  | Cụm | | cao `H` = max đáy − min đỉnh = 59,25; đỉnh cụm ở `cy − H/2` | dải cao 88,875 |
+
+  N = 12: con tâm x 453,233, số trái 503,833 và 524,816, luot tâm 611,267 (`oe_a5.out`). Các ô `s = 2` nhân đúng 2 (cùng file).
+  **Remake (03/12):** `BattleFlow` cộng `TurnsLeft` += 1 khi lấy kết quả có `ExtraTurn` và `Kind ≠ BattleCountSpec.SkipKind` (1); vào
+  `Turn` (luôn từ gói lượt `OnTurn` → `TakeTurn`, tức đường `e61`) gọi `IBattleStage.ShowCount(bên, N)` rồi `ShowTurn`. `BattleController`
+  hiện `Notice` kiểu `Count`; `TurnBannerView` dựng các phần theo `BattleBanners.CountParts` (`BattleCountSpec`), màu theo bên, dải
+  `BattleCountSpec.BandHeight`. Cờ thêm lượt của server remake (`ExtraTurn`, u8 0/1 trong BattleTurn/BattleCast) đủ; server không đổi.
+  Mock `b03-xt-play:<ô>` (ăn 4 thật trong trận Offline), `b03-xt-count:<ô>:<bên>:<N>`; ảnh trong `captures/evidence-extra-turn/`.
+- <a id="âm-thêm-lượt"></a>**Âm thêm lượt** (`board_extra_turn`, REA tĩnh 03/12): chuỗi chỉ có một bản trong thư viện (0x3a24c4d), chỉ
+  `register_methods` của `sqfp` (0xc881e0) nạp nó (`strref.py str board_extra_turn`), và chỉ `special_clinit` của `sqfp` dùng nó: đăng ký âm
+  lượng `sqfp.a("board_extra_turn", {1.0})` (0xc810bc, trace `captures/evidence-audit-battle/r2/B-claude/all/com_mh_sqfp_154/clinit_154_20.trace`).
+  Không hàm nào của `sqfp` trả chuỗi này (trace mọi hàm, không có `cs[38]`; bảng `sqfp.f` chỉ có 8 âm viên), không lớp nào khác có nó
+  trong bảng chuỗi (khác `board_turn` ở `sqmx`, `board_combo`/`board_fill` ở `sqnc`). Giống `board_swap` ([Tráo không có âm](#tráo-không-có-âm)):
+  game **không phát** âm này; remake cũng không phát, `SoundSpec` chỉ giữ dòng âm lượng.
 
 ### Kỹ năng và hiệu ứng khác
 
@@ -1389,7 +1428,8 @@ Phần kỹ năng do một phần việc riêng làm tiếp; dưới đây là n
   0/1/2, trường `sqmx.V`), `com.mh.sqdt` (banner thắng/thua) [bin-Java].
 - Âm của bàn (`com.mh.sqfp`, file `sfx_<tên>_NN.wav`): `board_turn`, `board_swap`, `board_swap_fail`, `board_fill`, `board_drop`,
   `board_combo`, `board_extra_turn`, `board_upgrade`, và một âm mỗi loại viên `board_sword`, `board_heart`, `board_yinyang`,
-  `board_peach`, `board_water`, `board_star`, `board_gold`, `board_firesword` [bin-native]. Đã có trong
+  `board_peach`, `board_water`, `board_star`, `board_gold`, `board_firesword` [bin-native]; `board_extra_turn` và `board_swap` có trong bảng nhưng
+  không bao giờ được phát ([Âm thêm lượt](#âm-thêm-lượt)). Đã có trong
   `games/Assets/GameAssets/audio/sfx/` (`sfx_board_*_01.wav`, một số có `_02`).
 
 ### Tài sản

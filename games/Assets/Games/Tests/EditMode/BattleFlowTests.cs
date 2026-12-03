@@ -37,6 +37,7 @@ namespace Games.Tests
             public void ClearWave(Wave wave, int index, int side) => Log.Add("clear" + index);
             public void DropWave(Wave wave) => Log.Add("drop");
             public void ShowTurn(int side, bool changed) => Log.Add("turn" + side);
+            public void ShowCount(int side, int count) => Log.Add("count" + side + "x" + count);
             public void ClockStarted(int startTick, int turnMs) => Log.Add("clock");
             public void ClockStopped() { }
             public void ShowHint(Move move) => Hint = move;

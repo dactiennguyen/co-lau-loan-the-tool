@@ -185,6 +185,9 @@ namespace Games.UI.Screens
             if (side == 1) _view.Board.MobTurn();
         }
 
+        // docs/app/battle-screen.md#còn-n-lượt
+        public void ShowCount(int side, int count) => _view.Notice.Show(BattleBannerSpec.Count, count, side);
+
         public void ClockStarted(int startTick, int turnMs)
         {
             _clockStart = startTick;

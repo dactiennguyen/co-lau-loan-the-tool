@@ -24,6 +24,7 @@ namespace Games.Tests
             public void ClearWave(Wave wave, int index, int side) { }
             public void DropWave(Wave wave) { }
             public void ShowTurn(int side, bool changed) => Log.Add("turn" + side + (changed ? "+" : "="));
+            public void ShowCount(int side, int count) => Log.Add("count" + side + "x" + count);
             public void ClockStarted(int startTick, int turnMs) { }
             public void ClockStopped() { }
             public void ShowHint(Move move) { }
@@ -331,6 +332,84 @@ namespace Games.Tests
             Assert.AreEqual(10, b.LastCell);
             b.Select(20);
             Assert.AreEqual(20, b.LastCell);
+        }
+
+        static BattleFlow ExtraTurnFlow(Stage stage, int kind, int side)
+        {
+            var flow = new BattleFlow(stage, Start(true, kind));
+            flow.Begin();
+            flow.OnTurn(side == 0);
+            Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitMob + 1);
+            Move m = Rules.LegalMoves(flow.Board)[0];
+            if (side == 0) Assert.IsTrue(flow.TryMove(m));
+            var refill = new short[200];
+            for (int i = 0; i < refill.Length; i++) refill[i] = (short)(i * 5 % 6);
+            flow.OnResult(new MoveResult { Side = side, Move = m, ExtraTurn = true, Refill = refill });
+            for (int i = 0; i < 400 && flow.TurnsLeft == 0; i++) flow.Tick();
+            return flow;
+        }
+
+        [Test]
+        public void A_four_match_extra_turn_shows_con_1_luot_on_the_next_turn_packet_then_never_again()
+        {
+            var stage = new Stage();
+            BattleFlow flow = ExtraTurnFlow(stage, 0, 0);
+            Assert.AreEqual(1, flow.TurnsLeft);
+            Assert.IsFalse(stage.Log.Exists(x => x.StartsWith("count")));
+            Run(flow, 60);
+            flow.OnTurn(true);
+            Run(flow, 2);
+            int c = stage.Log.IndexOf("count0x1");
+            Assert.GreaterOrEqual(c, 0);
+            Assert.AreEqual("turn0=", stage.Log[c + 1]);
+            Assert.AreEqual(0, flow.TurnsLeft);
+            flow.OnTurn(false);
+            Run(flow, 60);
+            Assert.AreEqual(1, stage.Log.FindAll(x => x.StartsWith("count")).Count);
+        }
+
+        [Test]
+        public void The_mob_extra_turn_count_is_red_side_1_and_world_boss_battles_never_count()
+        {
+            var mob = new Stage();
+            BattleFlow flow = ExtraTurnFlow(mob, 0, 1);
+            Assert.AreEqual(1, flow.TurnsLeft);
+            flow.OnTurn(false);
+            Run(flow, 60);
+            Assert.Contains("count1x1", mob.Log);
+
+            var boss = new Stage();
+            BattleFlow b = ExtraTurnFlow(boss, BattleCountSpec.SkipKind, 0);
+            Assert.AreEqual(0, b.TurnsLeft);
+            b.OnTurn(true);
+            Run(b, 60);
+            Assert.IsFalse(boss.Log.Exists(x => x.StartsWith("count")));
+        }
+
+        [Test]
+        public void Con_n_luot_parts_match_the_emulated_o_sqe_a5_draws()
+        {
+            List<BattleBanners.CountPart> one = BattleBanners.CountParts("1", out float h);
+            Assert.AreEqual(59.25f, h, 1e-3);
+            Assert.AreEqual(3, one.Count);
+            Assert.AreEqual(-65.41f, one[0].X + one[0].W / 2, 1e-3);
+            Assert.AreEqual(-4.625f, one[0].Top + one[0].H / 2, 1e-3);
+            Assert.AreEqual(-14.81f, one[1].X, 1e-3);
+            Assert.AreEqual(-25.351f, one[1].Top, 1e-3);
+            Assert.AreEqual(22.621f, one[1].W, 1e-3);
+            Assert.AreEqual(45.864f, one[1].H, 1e-3);
+            Assert.AreEqual(26.095f, one[1].SrcX, 1e-3);
+            Assert.AreEqual(13.81f, one[1].SrcW, 1e-3);
+            Assert.AreEqual(61.91f, one[2].X + one[2].W / 2, 1e-2);
+            Assert.AreEqual(2.125f, one[2].Top + one[2].H / 2, 1e-3);
+
+            List<BattleBanners.CountPart> twelve = BattleBanners.CountParts("12", out _);
+            Assert.AreEqual(-80.767f, twelve[0].X + twelve[0].W / 2, 1e-3);
+            Assert.AreEqual(-30.167f, twelve[1].X, 1e-3);
+            Assert.AreEqual(-9.184f, twelve[2].X, 1e-3);
+            Assert.AreEqual(45.125f, twelve[2].SrcX, 1e-3);
+            Assert.AreEqual(77.267f, twelve[3].X + twelve[3].W / 2, 1e-3);
+            Assert.AreEqual(67.125f, BattleBanners.CountParts("3", out _)[1].SrcX, 1e-3);
         }
     }
 }

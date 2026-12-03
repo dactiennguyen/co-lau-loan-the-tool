@@ -13,9 +13,10 @@ namespace Games.UI.Screens
         readonly List<Image> _columns = new List<Image>();
         readonly Image _image;
         readonly Image _countLeft, _countRight;
-        readonly NumberView _count;
+        readonly RectTransform _digits;
+        readonly List<Image> _glyphs = new List<Image>();
         readonly CanvasGroup _group, _ink;
-        float _cx, _cy, _notice = 1, _imageH;
+        float _cx, _cy, _notice = 1, _imageH, _bandHeight = BattleLayoutSpec.Banner.BandHeight;
         int _cell = (int)BattleLayoutSpec.Banner.Cell;
         int _side, _kind, _duration, _ticks;
 
@@ -32,7 +33,7 @@ namespace Games.UI.Screens
             _image = Bu.Sprite(_root, "Image", null, 0, 0, 0, 0);
             _countLeft = Bu.Sprite(_root, "Con", null, 0, 0, 0, 0);
             _countRight = Bu.Sprite(_root, "Luot", null, 0, 0, 0, 0);
-            _count = new NumberView(_root, "Count");
+            _digits = Bu.Node(_root, "Count");
             Hide();
         }
 
@@ -49,7 +50,7 @@ namespace Games.UI.Screens
         public int Kind => _kind;
         public int Ticks => _ticks;
 
-        public void Show(int kind, int count = 0)
+        public void Show(int kind, int count = 0, int side = 0)
         {
             _kind = kind;
             _duration = BattleBanners.Duration(kind);
@@ -57,22 +58,11 @@ namespace Games.UI.Screens
             _box.gameObject.SetActive(true);
             _image.enabled = kind != BattleBannerSpec.Count;
             _countLeft.enabled = _countRight.enabled = kind == BattleBannerSpec.Count;
-            if (kind == BattleBannerSpec.Count)
-            {
-                _count.Root.gameObject.SetActive(true);
-                Vector2 left = Bu.Art != null ? Bu.Art.Size(BattleViewSpec.CountGold) : Vector2.zero;
-                Vector2 right = Bu.Art != null ? Bu.Art.Size(BattleViewSpec.TurnsGold) : Vector2.zero;
-                string text = count.ToString();
-                float numW = BattleNumbers.Width(text);
-                float total = left.x + numW + right.x;
-                Place(_countLeft, BattleViewSpec.CountGold, -total / 2, -left.y / 2, left);
-                _count.Show(text, BattleNumberSpec.RowGold, -total / 2 + left.x + numW / 2, -BattleNumberSpec.GlyphH / 2f);
-                Place(_countRight, BattleViewSpec.TurnsGold, -total / 2 + left.x + numW, -right.y / 2, right);
-                _imageH = Mathf.Max(left.y, right.y);
-            }
+            _bandHeight = kind == BattleBannerSpec.Count ? BattleCountSpec.BandHeight : BattleLayoutSpec.Banner.BandHeight;
+            _digits.gameObject.SetActive(kind == BattleBannerSpec.Count);
+            if (kind == BattleBannerSpec.Count) ShowCount(count, side);
             else
             {
-                _count.Hide();
                 string key = kind switch
                 {
                     BattleBannerSpec.Mine => BattleViewSpec.TurnMine,
@@ -85,6 +75,34 @@ namespace Games.UI.Screens
                 _imageH = size.y;
             }
             Present(0);
+        }
+
+        // docs/app/battle-screen.md#còn-n-lượt
+        void ShowCount(int count, int side)
+        {
+            bool red = side != 0;
+            int row = red ? BattleNumberSpec.RowRed : BattleNumberSpec.RowGold;
+            List<BattleBanners.CountPart> parts = BattleBanners.CountParts(count.ToString(), out float height);
+            int n = 0;
+            foreach (BattleBanners.CountPart p in parts)
+            {
+                var size = new Vector2(p.W, p.H);
+                if (p.Glyph == BattleBanners.CountCon) Place(_countLeft, red ? BattleViewSpec.CountRed : BattleViewSpec.CountGold, p.X, p.Top, size);
+                else if (p.Glyph == BattleBanners.CountLuot) Place(_countRight, red ? BattleViewSpec.TurnsRed : BattleViewSpec.TurnsGold, p.X, p.Top, size);
+                else
+                {
+                    if (n >= _glyphs.Count) _glyphs.Add(Bu.Sprite(_digits, "Glyph", null, 0, 0, 0, 0));
+                    Image g = _glyphs[n++];
+                    g.enabled = true;
+                    g.sprite = Bu.Art != null
+                        ? Bu.Art.Region(BattleViewSpec.Numbers, new Rect(p.SrcX, row * BattleNumberSpec.GlyphH, p.SrcW, BattleNumberSpec.GlyphH))
+                        : null;
+                    g.color = g.sprite != null ? Color.white : HudColorSpec.MissingSprite;
+                    Bu.Box(g.rectTransform, p.X, p.Top, p.W, p.H);
+                }
+            }
+            for (int i = n; i < _glyphs.Count; i++) _glyphs[i].enabled = false;
+            _imageH = height;
         }
 
         static void Place(Image img, string key, float x, float y, Vector2 size)
@@ -118,7 +136,7 @@ namespace Games.UI.Screens
             _ink.alpha = ink;
             float cy = _cy - BattleBanners.Shift(_kind, t) * factor;
             Bu.At(_root, _cx, cy);
-            float h = BattleLayoutSpec.Banner.BandHeight * _imageH * s;
+            float h = _bandHeight * _imageH * s;
             int top = BattleGeometry.Round(cy - h / 2), height = BattleGeometry.Round(h);
             List<(int x, int w, float alpha)> cols = BannerBand.Columns(BattleGeometry.Round(_cx - _side / 2f), _side, ink);
             while (_columns.Count < cols.Count) _columns.Add(Bu.Sprite(_band, "Column " + _columns.Count, null, 0, 0, 0, 0));

@@ -174,6 +174,7 @@ namespace Games.Tests
             public void ClearWave(Wave wave, int index, int side) { }
             public void DropWave(Wave wave) { }
             public void ShowTurn(int side, bool changed) { }
+            public void ShowCount(int side, int count) { }
             public void ClockStarted(int startTick, int turnMs) { }
             public void ClockStopped() { }
             public void ShowHint(Move move) { }
