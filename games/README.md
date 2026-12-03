@@ -199,15 +199,15 @@ thư, chợ của server vào `HudState`, việc của cửa sổ thành gói, O
 ## Build trên CI
 
 Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push lên `main` có đổi `games/Assets`,
-`games/Packages`, `games/ProjectSettings`; chạy tay được (Run workflow).
+`games/Packages`, `games/ProjectSettings`, `games/installer`; chạy tay được (Run workflow).
 
 | Job | Làm gì |
 |---|---|
 | Net | `dotnet test games/dotnet/NetTests` (lớp mạng), gồm vector byte chung với server và đăng ký/đăng nhập/tạo nhân vật trên game server build từ chính commit (kho bộ nhớ) |
-| Build | GameCI (`game-ci/unity-builder`, Unity 2022.3.62f3 trong Docker trên runner Linux) gọi `Games.EditorTools.CiBuild.Build` cho Android, Windows 64 bit, macOS, mỗi nền tảng hai bản: **production** (Online, server `GAME_SERVER_URI_PRODUCTION`, mặc định `tcp://game.anhhungloanthe.com:7777`) và **dev** (`CLLT_MOCK`: có dữ liệu giả, mặc định Offline, đổi sang server `GAME_SERVER_URI_DEV`, mặc định `tcp://game-dev.anhhungloanthe.com:17777`; tên "Anh Hùng Loạn Thế Dev", bundle id `.dev`). Cache `games/Library` theo nền tảng |
+| Build | GameCI (`game-ci/unity-builder`, Unity 2022.3.62f3 trong Docker trên runner Linux) gọi `Games.EditorTools.CiBuild.Build` cho Android, Windows 64 bit, macOS, mỗi nền tảng hai bản: **production** (Online, server `GAME_SERVER_URI_PRODUCTION`, mặc định `tcp://game.anhhungloanthe.com:7777`) và **dev** (`CLLT_MOCK`: có dữ liệu giả, mặc định Offline, đổi sang server `GAME_SERVER_URI_DEV`, mặc định `tcp://game-dev.anhhungloanthe.com:17777`; tên "Anh Hùng Loạn Thế Dev", bundle id `.dev`). Cache `games/Library` theo nền tảng. Windows ra cả `.zip` và bộ cài `-Windows-Setup-<phiên bản>.exe` (mục [Bộ cài Windows](#bộ-cài-windows)) |
 | macOS | runner Linux không ký được: đổi file chạy sang tên không dấu rồi ký ad-hoc (`codesign --sign -`) trên runner macOS, nén bằng `ditto` |
-| Release | chỉ trên `main`, sau Net, Build, macOS: release `game-v<phiên bản>` (không đánh dấu Latest) gồm `AnhHungLoanThe-<nền tảng>-<phiên bản>` và `AnhHungLoanThe-Dev-<nền tảng>-<phiên bản>` (`.apk`, `.zip`); tạo xong thì **xoá mọi release và tag `game-v*` cũ**, chỉ giữ bản mới nhất. Cần secret `GAME_RELEASE_TOKEN` (fine-grained, Contents read and write trên repo này): `GITHUB_TOKEN` của repo bị từ chối tạo release (HTTP 403) |
-| Repo tải game | cũng trên `main`, đăng lên repo công khai `anhhungloanthe/anhhungloanthe-release` (secret `GAME_PUBLIC_RELEASE_TOKEN`): trước hết dữ liệu tải sau vào release `assets-<nền tảng>-<đời>` (mục [Dữ liệu tải sau](#dữ-liệu-tải-sau)), rồi ba bản thường với tên cố định (`AnhHungLoanThe-Android.apk`, `-Windows.zip`, `-macOS.zip`) thành release `v<phiên bản>` đánh dấu Latest, và xoá mọi release `v*` cũ. Nút tải trên web trỏ vào `releases/latest/download/<file>` nên không phải sửa web khi ra bản mới |
+| Release | chỉ trên `main`, sau Net, Build, macOS: release `game-v<phiên bản>` (không đánh dấu Latest) gồm `AnhHungLoanThe-<nền tảng>-<phiên bản>` và `AnhHungLoanThe-Dev-<nền tảng>-<phiên bản>` (`.apk`, `.zip`, bộ cài Windows `.exe`); tạo xong thì **xoá mọi release và tag `game-v*` cũ**, chỉ giữ bản mới nhất. Cần secret `GAME_RELEASE_TOKEN` (fine-grained, Contents read and write trên repo này): `GITHUB_TOKEN` của repo bị từ chối tạo release (HTTP 403) |
+| Repo tải game | cũng trên `main`, đăng lên repo công khai `anhhungloanthe/anhhungloanthe-release` (secret `GAME_PUBLIC_RELEASE_TOKEN`): trước hết dữ liệu tải sau vào release `assets-<nền tảng>-<đời>` (mục [Dữ liệu tải sau](#dữ-liệu-tải-sau)), rồi các bản thường với tên cố định (`AnhHungLoanThe-Android.apk`, `-Windows-Setup.exe`, `-Windows.zip`, `-macOS.zip`) thành release `v<phiên bản>` đánh dấu Latest, và xoá mọi release `v*` cũ. Nút tải trên web trỏ vào `releases/latest/download/<file>` nên không phải sửa web khi ra bản mới |
 
 `CiBuild` (`Assets/Games/Editor/CiBuild.cs`) chỉ đặt cho lần build trên CI, không đổi ProjectSettings trên máy:
 
@@ -221,6 +221,24 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
   Open;
 - trước bản cài, build dữ liệu tải sau (`ContentBuild.Build`) ra `ServerData/<nền tảng>`; `-contentUrl <url>` đổi chỗ để
   dữ liệu (thử trên máy, `http://` thì bản đó cho phép tải qua http thường).
+
+### Bộ cài Windows
+
+Bước "Đóng gói" của job Build gọi `games/installer/build-windows.sh <thư mục build> <file .exe> <phiên bản> <flavor>`:
+NSIS (`makensis`, gói `nsis` của Ubuntu) chạy ngay trên runner Linux, không cần máy Windows. Script NSIS ở
+`games/installer/windows.nsi`.
+
+- Cài cho người dùng hiện tại, không hỏi quyền admin: mặc định `%LOCALAPPDATA%\Programs\AnhHungLoanThe` (bản Dev:
+  `AnhHungLoanThe-Dev`, tên "Anh Hùng Loạn Thế Dev", cài được cạnh bản thường), chọn được thư mục khác.
+- Lối tắt ở Start Menu và Desktop, trang cuối có ô "Mở Anh Hùng Loạn Thế"; mục gỡ cài đặt trong Settings › Apps
+  (`HKCU\...\Uninstall\AnhHungLoanThe`), giao diện tiếng Việt, icon lấy từ `AnhHungLoanThe.exe` (`wrestool`, gói `icoutils`).
+- Bản mới cài đè vào chỗ đã cài: xoá rồi chép lại đúng các file, thư mục cấp đầu của bản build (danh sách CI sinh từ thư
+  mục build, không xoá cả thư mục cài). Dữ liệu người chơi (tài khoản đã lưu, dữ liệu tải sau) ở
+  `AppData\LocalLow\Anh Hung Loan The\<tên game>`, cài lại hay gỡ đều giữ.
+- Chưa ký số: SmartScreen báo "Windows protected your PC", bấm More info › Run anyway. Muốn hết cần chứng chỉ ký code
+  (Azure Trusted Signing hay chứng chỉ OV/EV) rồi ký file bộ cài sau bước `makensis`.
+- Thử trên máy (Docker, như CI): `docker run --rm -v <thư mục build>:/b -v $PWD/games/installer:/i ubuntu:24.04 bash -c
+  'apt-get update -qq && apt-get install -y -qq nsis icoutils && bash /i/build-windows.sh /b /b/Setup.exe 0.1.0 production'`.
 
 ## Dữ liệu tải sau
 
