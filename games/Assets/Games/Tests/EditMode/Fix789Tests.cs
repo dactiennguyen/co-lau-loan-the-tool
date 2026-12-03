@@ -33,6 +33,11 @@ namespace Games.Tests
             var p = new MapPlace { type = MapPlace.Portal, id = 1013, name = "Lạc Cốc", x = 1183, y = 704 };
             Assert.AreEqual((1727, 984, 48, 48), PortalPlacement.Record(p), "bản ghi 32 × 32: d = ceil(3x/2) − f/2 (Frida 1167 → 1727), f = g = 48");
             Assert.AreEqual((NpcPlacement.RecordLeft(p.x), NpcPlacement.RecordTop(p.y)), (PortalPlacement.Record(p).left, PortalPlacement.Record(p).top));
+            // MT1 (03/12, Frida game 1.2.0 + s2c/11 cùng phiên): biển "Bản đồ" M1 x 0, y 656, w 64, h 32 → (−48, 960, 96, 48); chân = (16, 688).
+            var map = new MapPlace { type = MapPlace.Portal, id = 0, name = "Bản đồ", x = 16, y = 688, w = 64, h = 32 };
+            Assert.AreEqual((-48, 960, 96, 48), PortalPlacement.Record(map), "bản ghi rộng 64: d = ceil(1,5·x) − f/2, không lệch theo w");
+            var gate = new MapPlace { type = MapPlace.Portal, id = 1010, name = "Cổ Phong", x = 34 + 16, y = 336 + 32 };
+            Assert.AreEqual((27, 480, 48, 48), PortalPlacement.Record(gate), "Frida MT1: Cổ Phong x 34, y 336 → d 27, e 480");
             var r = (left: 125, top: 200, width: 48, height: 48);
             Assert.IsFalse(PortalPlacement.Touches(r, 100, 200), "nob.py: m (100,200,25,48) vs (125,200,48,48) → 0");
             Assert.IsTrue(PortalPlacement.Touches((124, 200, 48, 48), 100, 200));

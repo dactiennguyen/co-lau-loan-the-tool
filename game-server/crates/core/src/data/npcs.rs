@@ -70,12 +70,89 @@ pub struct PortalDef {
     /// chỗ chân của nhân vật sau khi qua cổng.
     pub x: u16,
     pub y: u16,
+    /// Chỉ dùng với `kind = "map"` (mặc định); hai loại kia bỏ trống.
+    #[serde(default)]
     pub to_map: u16,
+    #[serde(default)]
     pub to_x: u16,
+    #[serde(default)]
     pub to_y: u16,
-    /// 0 là không cần.
+    /// 0 là không cần. Cổng vào bản đồ có trên Bản đồ thế giới thì phải bằng `level` của dòng đó ([`WorldMapDef`]).
     #[serde(default)]
     pub min_level: u16,
+    #[serde(default, skip_serializing_if = "PortalKind::is_map")]
+    pub kind: PortalKind,
+}
+
+/// Loại cổng (docs/app/map-travel.md, game gốc MT1 03/12/2026).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PortalKind {
+    /// Dẫn tới `to_map`; server kiểm cấp (`min_level`), nhiệm vụ và map chưa mở của bản đồ đến ([`WorldMapDef`]).
+    #[default]
+    Map,
+    /// Biển "Bản đồ", "Trở Về", "Sơn Vi" (game gốc: cổng dẫn tới `"M99"`, server trả `s2c/13 ("M99", …)`): mở Bản đồ thế giới.
+    WorldMap,
+    /// Cổng không dẫn đi đâu (cổng ra của Luyện Ngục 5, 6): "Không thể chuyển khu vực".
+    Closed,
+}
+
+impl PortalKind {
+    pub fn is_map(&self) -> bool {
+        *self == PortalKind::Map
+    }
+}
+
+/// Bản đồ thế giới (như `s2c/11 "M99"` của game gốc, docs/app/map-travel.md): mỗi bản đồ một dòng, dòng = mã bản đồ − 1
+/// (M1 dòng 0 … M25 dòng 24). Mọi bản đồ từ 1 tới mã lớn nhất trong bảng phải có dòng.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorldMapDef {
+    /// Chỗ chân khi vào bằng Bản đồ thế giới, giống nhau ở mọi bản đồ; server thả xuống mặt đứng đầu tiên bên dưới.
+    #[serde(default)]
+    pub arrive_x: u16,
+    #[serde(default)]
+    pub arrive_y: u16,
+    #[serde(default, rename = "region")]
+    pub regions: Vec<RegionDef>,
+}
+
+/// Một dòng của Bản đồ thế giới.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegionDef {
+    pub map: u16,
+    /// Cấp yêu cầu (hiện trên Bản đồ thế giới; cũng là `min_level` của mọi cổng vào bản đồ này).
+    #[serde(default)]
+    pub level: u16,
+    /// Phải đã nhận nhiệm vụ này (đang làm hay đã xong) mới vào được, bằng cổng hay Bản đồ thế giới. 0 là không cần.
+    #[serde(default)]
+    pub quest: u32,
+    /// Chưa mở: luôn khoá, vào thì "Khu vực này hiện tại chưa mở" (game gốc: M16 Thiên Môn, M17 Mẫu Sơn). Không cần có
+    /// bản đồ trong `[[map]]`.
+    #[serde(default)]
+    pub closed: bool,
+}
+
+impl WorldMapDef {
+    /// Dòng của bản đồ `map`.
+    pub fn region(&self, map: u16) -> Option<&RegionDef> {
+        self.regions.iter().find(|r| r.map == map)
+    }
+
+    /// Dòng thứ `row` (0 là M1).
+    pub fn row(&self, row: u8) -> Option<&RegionDef> {
+        self.region(row as u16 + 1)
+    }
+
+    /// Số dòng: mã bản đồ lớn nhất của bảng.
+    pub fn rows(&self) -> usize {
+        self.regions
+            .iter()
+            .map(|r| r.map as usize)
+            .max()
+            .unwrap_or(0)
+    }
 }
 
 /// Chỗ chân của một ô từ góc trên-trái: giữa đáy ô. Game gốc đặt NPC theo bản ghi `s2c/11` (góc ô, rộng = cao = 32)
@@ -169,6 +246,9 @@ pub(crate) fn check_places(cat: &Catalog, out: &mut Vec<String>) {
     for p in &cat.portals {
         let at = format!("cổng {}", p.id);
         place(cat, out, &at, p.map, p.x, p.y);
+        if !p.kind.is_map() {
+            continue;
+        }
         place(
             cat,
             out,
@@ -179,6 +259,65 @@ pub(crate) fn check_places(cat: &Catalog, out: &mut Vec<String>) {
         );
         if p.min_level > max_level {
             out.push(format!("{at}: min_level {} quá cấp tối đa", p.min_level));
+        }
+        match cat.world_map.region(p.to_map) {
+            Some(r) if r.closed => out.push(format!(
+                "{at}: dẫn tới bản đồ {} chưa mở trên Bản đồ thế giới",
+                p.to_map
+            )),
+            Some(r) if r.level != p.min_level => out.push(format!(
+                "{at}: min_level {} khác cấp {} của bản đồ {} trên Bản đồ thế giới",
+                p.min_level, r.level, p.to_map
+            )),
+            _ => {}
+        }
+    }
+    check_world_map(cat, out);
+}
+
+fn check_world_map(cat: &Catalog, out: &mut Vec<String>) {
+    let wm = &cat.world_map;
+    if wm.regions.is_empty() {
+        return;
+    }
+    let max_level = cat.max_level();
+    duplicates(
+        out,
+        "dòng Bản đồ thế giới của bản đồ",
+        wm.regions.iter().map(|r| r.map as u32),
+    );
+    if wm.rows() > u8::MAX as usize {
+        out.push(format!(
+            "Bản đồ thế giới: {} dòng, tối đa {}",
+            wm.rows(),
+            u8::MAX
+        ));
+    }
+    for map in 1..=wm.rows() as u16 {
+        if wm.region(map).is_none() {
+            out.push(format!("Bản đồ thế giới: thiếu dòng của bản đồ {map}"));
+        }
+    }
+    for r in &wm.regions {
+        let at = format!("Bản đồ thế giới, bản đồ {}", r.map);
+        if r.map == 0 {
+            out.push(format!("{at}: mã bản đồ từ 1"));
+        }
+        if r.level > max_level {
+            out.push(format!("{at}: cấp {} quá cấp tối đa", r.level));
+        }
+        if r.quest != 0 && cat.quest(r.quest).is_none() {
+            out.push(format!("{at}: nhiệm vụ {} không có", r.quest));
+        }
+        if !r.closed {
+            place(
+                cat,
+                out,
+                &format!("{at}, chỗ đến"),
+                r.map,
+                wm.arrive_x,
+                wm.arrive_y,
+            );
         }
     }
 }

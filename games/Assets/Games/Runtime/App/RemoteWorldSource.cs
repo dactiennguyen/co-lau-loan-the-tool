@@ -16,7 +16,7 @@ namespace Games
     /// Nguồn dữ liệu HUD của chế độ Online (bước 3 của docs/remake/client-server-plan.md). Chỉ số, tiền, túi đồ, đồ đang
     /// mặc, độ bền lấy từ <see cref="RemoteCharacter"/>; mặc, cởi, dùng, vứt, sửa, xếp túi, cộng điểm, học kỹ năng gửi lên server và
     /// trả chuỗi rỗng (kết quả về bằng gói Bag/BagSlots/Equipment/CharacterInfo/Skills, lỗi về bằng Notice). Người chơi khác lấy từ
-    /// <see cref="RemotePlayers"/> (bước 5). Phần chưa nối (thư, chợ, bản đồ thế giới) dùng nguồn giả nếu bản build có (<c>CLLT_MOCK</c>), không thì báo
+    /// <see cref="RemotePlayers"/> (bước 5), Bản đồ thế giới từ <see cref="World"/>. Phần chưa nối (thư, chợ) dùng nguồn giả nếu bản build có (<c>CLLT_MOCK</c>), không thì báo
     /// "Chưa nối máy chủ".
     /// </summary>
     public sealed class RemoteWorldSource : IWorldDataSource
@@ -332,7 +332,19 @@ namespace Games
             return Sent(ok);
         }
 
-        public string EnterRegion(HudState s, int region) => _mock?.EnterRegion(s, region) ?? NotConnected;
+        /// <summary>Phần bản đồ của server (đổi bản đồ, Bản đồ thế giới); null thì Vào thành dùng nguồn giả (test, bản build cũ).</summary>
+        public RemoteWorld World { get; set; }
+
+        /// <summary>
+        /// Vào thành trên Bản đồ thế giới (docs/app/map-travel.md): gửi EnterRegion (như c2s/13 ("M99", dòng) của game gốc) rồi trả "".
+        /// Server kiểm khoá (cấp, nhiệm vụ, chưa mở) và đưa nhân vật tới chỗ đến của bản đồ đó bằng gói Map; không được thì Notice
+        /// với lời của game gốc. Màn bản đồ hiện hộp chờ "Vui lòng chờ..." như khi qua cổng (<see cref="RemoteWorld.RegionRequested"/>).
+        /// </summary>
+        public string EnterRegion(HudState s, int region)
+        {
+            if (World == null) return _mock?.EnterRegion(s, region) ?? NotConnected;
+            return Sent(World.EnterRegion(region));
+        }
 
         public IPlayerFeed Players(MapData map) => _players != null ? new RemotePlayerFeed(_players, map.id) : _mock?.Players(map);
     }

@@ -121,7 +121,12 @@ pub fn source(op: u16) -> &'static str {
         c2s::DROP_ITEM => "discard",
         c2s::REPAIR => "repair",
         c2s::ADD_POINTS | c2s::LEARN_SKILL => "skill",
-        c2s::TALK_NPC | c2s::MOVE | c2s::USE_PORTAL | c2s::OPEN_PANEL => "quest",
+        c2s::TALK_NPC
+        | c2s::MOVE
+        | c2s::USE_PORTAL
+        | c2s::OPEN_PANEL
+        | c2s::WORLD_MAP
+        | c2s::ENTER_REGION => "quest",
         c2s::DAILY_MENU | c2s::DAILY_ACTION => "daily",
         c2s::PICK_UP => "pickup",
         c2s::OPEN_SHOP | c2s::BUY => "shop",

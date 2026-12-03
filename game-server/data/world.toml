@@ -10642,6 +10642,261 @@ reward = { exp = 10190, xu = 4380 }
 
 # ---- Thế giới thật: hết ----
 
+# ---- Bản đồ thế giới, khoá bản đồ, cổng đặc biệt (viết tay; docs/app/map-travel.md, docs/rules/movement.md#khoá-bản-đồ) ----
+# Như s2c/11 "M99" của game gốc: mỗi bản đồ một dòng, dòng = mã bản đồ − 1 (M1 dòng 0 … M25 dòng 24); client vẽ 17 dòng đầu.
+# level: cấp yêu cầu, hiện trên Bản đồ thế giới (s2c/11 "M99"), cũng là min_level của mọi cổng vào bản đồ (server bắt bằng nhau).
+# quest: phải đã nhận nhiệm vụ chính này (đang làm hay đã xong), bằng cổng hay Bản đồ thế giới; thiếu thì "Bạn cần hoàn thành
+#   nhiệm vụ trước khi tới đây". Số chọn = nhiệm vụ có bước "Đến …"/"Trinh sát …" đầu tiên tới bản đồ đó. Luật này khớp mọi lần
+#   đo (cổng và Bản đồ thế giới của S1, B6, MP1–MP3, HB1, MT1, tq; 13 gói "M99" của 8 nhân vật) nhưng chưa chứng minh: mới
+#   chốt đúng một mốc (M3: nhiệm vụ 59 bị từ chối, 60 vào được). Chỉ đặt cho bản đồ đã thấy bị từ chối vì nhiệm vụ. M5 (23),
+#   M9 (55), M10 (19) theo luật thì cũng khoá, nhưng chưa lần đo nào thấy lời nhiệm vụ ở đó (cấp chặn trước, hay nhân vật đã
+#   qua mốc): để trống, có số đo thì thêm quest.
+# closed: chưa mở (M16 Thiên Môn, M17 Mẫu Sơn: cấp 10000 trong s2c/1274, s2c/11 "M99" ghi khoá và cấp 0): "Khu vực này hiện
+#   tại chưa mở". Bản làm lại chưa có hai bản đồ này.
+# Chỗ đến khi vào bằng Bản đồ thế giới: game gốc gửi s2c/11 (100, 32) (góc trên-trái khung 25 × 48) cho mọi bản đồ (22 bản đồ,
+# MT1 03/12 và HB1 02/12), tức chân (108, 64); server thả xuống mặt đứng đầu tiên bên dưới như khi qua cổng.
+[world_map]
+arrive_x = 108
+arrive_y = 64
+
+[[world_map.region]]
+map = 1    # Làng Thanh Khê
+level = 0
+
+[[world_map.region]]
+map = 2    # Trại Vân Sơn
+level = 10
+
+[[world_map.region]]
+map = 3    # Cổ Phong; HB1 nhiệm vụ 59 bị từ chối, nhiệm vụ 60 vào được (mốc chốt)
+level = 130
+quest = 60
+
+[[world_map.region]]
+map = 4    # Hồng Giang; S1 nhiệm vụ 9 bị từ chối; wangpt nhiệm vụ 14, B6 nhiệm vụ 25 vào được
+level = 20
+quest = 14
+
+[[world_map.region]]
+map = 5    # Lạc Cốc
+level = 40
+
+[[world_map.region]]
+map = 6    # Tân Trạch; wangpt cấp 110 nhiệm vụ 49 bị từ chối (MP3 23/11); nhiệm vụ 55, 59 vào được
+level = 110
+quest = 51
+
+[[world_map.region]]
+map = 7    # Nguyệt Đàm; MP2 cấp 100 bị từ chối; nhiệm vụ 49 vào được
+level = 100
+quest = 46
+
+[[world_map.region]]
+map = 8    # Bạch Nham; B6 nhiệm vụ 25 bị từ chối; nhiệm vụ 35 vào được
+level = 50
+quest = 26
+
+[[world_map.region]]
+map = 9    # Lam Lĩnh
+level = 120
+
+[[world_map.region]]
+map = 10    # Cửu Phong
+level = 30
+
+[[world_map.region]]
+map = 11    # Tiên Cốc; B6 nhiệm vụ 25 bị từ chối; nhiệm vụ 35 vào được
+level = 70
+quest = 33
+
+[[world_map.region]]
+map = 12    # Tam Khê; MP1 nhiệm vụ 35 bị từ chối; nhiệm vụ 42 vào được
+level = 80
+quest = 38
+
+[[world_map.region]]
+map = 13    # Phong Nguyên; B6 nhiệm vụ 25 bị từ chối; nhiệm vụ 35 vào được
+level = 60
+quest = 29
+
+[[world_map.region]]
+map = 14    # Huyền Hồ; MP1 nhiệm vụ 35 bị từ chối; nhiệm vụ 42 vào được
+level = 90
+quest = 42
+
+[[world_map.region]]
+map = 15    # Cổng Luyện Ngục
+level = 30
+
+[[world_map.region]]
+map = 16    # Thiên Môn
+level = 0
+closed = true
+
+[[world_map.region]]
+map = 17    # Mẫu Sơn
+level = 0
+closed = true
+
+[[world_map.region]]
+map = 18    # Luyện Ngục 1
+level = 30
+
+[[world_map.region]]
+map = 19    # Luyện Ngục 2
+level = 30
+
+[[world_map.region]]
+map = 20    # Luyện Ngục 3
+level = 30
+
+[[world_map.region]]
+map = 21    # Luyện Ngục 4
+level = 30
+
+[[world_map.region]]
+map = 22    # Luyện Ngục 5
+level = 30
+
+[[world_map.region]]
+map = 23    # Luyện Ngục 6
+level = 30
+
+[[world_map.region]]
+map = 24    # Hang Bạch Hổ
+level = 30
+
+[[world_map.region]]
+map = 25    # Rìa Hồng Giang
+level = 20
+
+# Biển dẫn tới Bản đồ thế giới (game gốc: bản ghi loại 0 của s2c/11 dẫn tới "M99"; server trả s2c/13 ("M99", …) và client mở
+# Bản đồ thế giới). Chỗ, tên của data/maps.json; mã server = mã gốc × 100 + mã bản đồ như các cổng khác. Biển "Bản đồ" rộng
+# 64 trong s2c/11 (gói Map của bản làm lại chưa mang rộng, cao: client coi là 32 × 32).
+[[portal]]
+id = 1
+name = "Bản đồ"
+map = 1
+x = 0
+y = 656
+kind = "world_map"
+
+[[portal]]
+id = 102
+name = "Bản đồ"
+map = 2
+x = 34
+y = 174
+kind = "world_map"
+
+[[portal]]
+id = 304
+name = "Bản đồ"
+map = 4
+x = 32
+y = 656
+kind = "world_map"
+
+[[portal]]
+id = 708
+name = "Bản đồ"
+map = 8
+x = 32
+y = 304
+kind = "world_map"
+
+[[portal]]
+id = 1213
+name = "Bản đồ"
+map = 13
+x = 32
+y = 176
+kind = "world_map"
+
+[[portal]]
+id = 1011
+name = "Bản đồ"
+map = 11
+x = 32
+y = 624
+kind = "world_map"
+
+[[portal]]
+id = 1112
+name = "Bản đồ"
+map = 12
+x = 2848
+y = 208
+kind = "world_map"
+
+[[portal]]
+id = 1314
+name = "Bản đồ"
+map = 14
+x = 32
+y = 624
+kind = "world_map"
+
+[[portal]]
+id = 506
+name = "Bản đồ"
+map = 6
+x = 32
+y = 1040
+kind = "world_map"
+
+[[portal]]
+id = 809
+name = "Bản đồ"
+map = 9
+x = 32
+y = 208
+kind = "world_map"
+
+[[portal]]
+id = 1415
+name = "Trở Về"
+map = 15
+x = 33
+y = 176
+kind = "world_map"
+
+[[portal]]
+id = 100815
+name = "Sơn Vi"
+map = 15
+x = 1022
+y = 432
+kind = "world_map"
+
+[[portal]]
+id = 203
+name = "Bản đồ"
+map = 3
+x = 32
+y = 656
+kind = "world_map"
+
+# Cổng ra của Luyện Ngục 5, 6 (vòng xoáy 21, 22 "Cổng Luyện Ngục" của s2c/11): game gốc trả "Không thể chuyển khu vực" và
+# s2c/1274 không có cạnh nào ra từ hai bản đồ này; muốn về phải dùng Bản đồ thế giới (MT1, MP1, HB1).
+[[portal]]
+id = 2122
+name = "Cổng Luyện Ngục"
+map = 22
+x = 97
+y = 200
+kind = "closed"
+
+[[portal]]
+id = 2223
+name = "Cổng Luyện Ngục"
+map = 23
+x = 97
+y = 200
+kind = "closed"
+
+# ---- Bản đồ thế giới: hết ----
+
 # ---- Cửa hàng của game gốc: sinh bằng tools/shops-from-docs.py, đừng sửa tay. Bắt đầu ----
 
 # Trang bị bán ở Bà Tư Hạnh và Lái Buôn (docs/app/events/15-shops.md). Chỉ số chính = giữa khoảng đo được của

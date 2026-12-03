@@ -8,7 +8,7 @@ pub(crate) use std::time::{Duration, Instant};
 pub(crate) use tokio::io::AsyncWrite;
 
 pub(crate) use game_core::battle::Battle;
-pub(crate) use game_core::data::{Catalog, PORTAL_RANGE};
+pub(crate) use game_core::data::Catalog;
 pub(crate) use game_core::layout::{Layouts, MapLayout};
 pub(crate) use game_core::mobs::Mobs;
 pub(crate) use game_core::model::{Account, Appearance, BagItem, Character, Player};

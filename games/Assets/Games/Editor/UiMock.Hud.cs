@@ -81,6 +81,12 @@ namespace Games.EditorTools
                 part = "privilege";
             }
             if (part == "world-empty") { s.ChatLines.Clear(); part = "world"; }
+            if (part != null && part.StartsWith("worldmap-net"))
+            {
+                MockWorldMapNet(s, c, part);
+                hud.ShowWorldMap();
+                part = null;
+            }
             if (part != null && part.StartsWith("welfare-net")) part = MockWelfareNet(hud, part);
             string lucky = part != null && part.StartsWith("events-") ? part : null;
             if (lucky != null) part = "events";
@@ -115,7 +121,26 @@ namespace Games.EditorTools
             "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
             "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
             "hud-welfare-net", "hud-welfare-net-checked", "hud-welfare-net-calendar", "hud-welfare-net-online", "hud-welfare-net-loading",
+            "hud-worldmap-net", "hud-worldmap-net-hb1",
         };
+
+        /// <summary>
+        /// Bản đồ thế giới Online (docs/app/map-travel.md): gói WorldMap như server trả (test Rust
+        /// <c>world_map_locks_match_every_captured_m99_packet</c>) cho phamnguyen cấp 2, nhiệm vụ 2 (ảnh MT1
+        /// captures/mt1-2026-12-03/w1.png: mọi vùng khoá trừ Thanh Khê) hay hoangbt cấp 146, nhiệm vụ 59 (HB1: M3, M16, M17 khoá).
+        /// Đứng ở Thanh Khê như ảnh.
+        /// </summary>
+        static void MockWorldMapNet(HudState s, CharacterRecord c, string part)
+        {
+            int[] levels = { 0, 10, 130, 20, 40, 110, 100, 50, 120, 30, 70, 80, 60, 90, 30, 0, 0, 30, 30, 30, 30, 30, 30, 30, 20 };
+            bool hb1 = part == "worldmap-net-hb1";
+            var locked = hb1 ? new HashSet<int> { 3, 16, 17 } : null;
+            c.level = hb1 ? 146 : 2;
+            var info = new WorldMapInfo { Open = true, Current = 0 };
+            for (int i = 0; i < levels.Length; i++)
+                info.Rows.Add(new WorldMapRow { Level = levels[i], Locked = locked != null ? locked.Contains(i + 1) : i > 0 });
+            WorldScreen.ApplyWorldMap(s, info, 1);
+        }
 
         static void FillHudLists(HudState s)
         {

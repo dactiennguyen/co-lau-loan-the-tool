@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Games.Core.Net;
 using Games.Core.World;
 
@@ -28,6 +29,43 @@ namespace Games.UI.Screens
                     remote.FlushMove(_view.Feet.x, _view.Feet.y, (int)_view.Body.State, _view.Body.FacingRight, (long)(GameClock.UnscaledTimeAsDouble * 1000));
                 return remote.UsePortal(gate.id);
             });
+        }
+
+        // docs/app/map-travel.md: Vào thành trên Bản đồ thế giới chờ như qua cổng (hộp "Vui lòng chờ...", tắt khi có Map hay
+        // Notice). Không có cổng để đứng nên không giữ cờ đã gửi.
+        GateWait _regionWait;
+
+        GateWait RegionWait => _regionWait ??= new GateWait { OnGate = () => false };
+
+        void OnRegionRequested() => RegionWait.Enter(Root, () => true);
+
+        void RequestWorldMap() => _remote?.RequestWorldMap();
+
+        // Gói WorldMap: đổ cấp, khoá vào HUD. Sau biển "Bản đồ" (Open) thì tắt hộp chờ của cổng như s2c/13 ("M99", …) của game gốc,
+        // nhân vật vẫn đứng ở biển (đi khỏi biển rồi quay lại mới gửi lại), rồi mở Bản đồ thế giới.
+        void OnWorldMap(WorldMapInfo info)
+        {
+            ApplyWorldMap(_hud.State, info, _view != null ? _view.Map.id : -1);
+            if (info.Open)
+            {
+                _gateWait?.Noticed();
+                if (_view != null) _hud.ShowWorldMap();
+            }
+            else _hud.WorldMapUpdated();
+        }
+
+        /// <summary>
+        /// Cấp, khoá từng dòng của gói WorldMap vào <see cref="HudState.WorldRegions"/>; null (server chưa gửi) thì bỏ dữ liệu mẫu,
+        /// mọi dòng mở, cấp 0 cho tới khi gói tới. Vùng đang đứng theo mã bản đồ đang hiện (dòng = mã − 1, như
+        /// <c>sqbx.a(sqjn[], String)</c> tìm mapId trong 17 mục đầu); chưa có bản đồ thì của gói.
+        /// </summary>
+        internal static void ApplyWorldMap(HudState s, WorldMapInfo info, int mapId)
+        {
+            s.WorldRegions = new List<HudState.WorldRegion>();
+            if (info != null)
+                foreach (WorldMapRow r in info.Rows) s.WorldRegions.Add(new HudState.WorldRegion { Level = r.Level, Locked = r.Locked });
+            int current = mapId > 0 ? mapId - 1 : info != null ? info.Current : -1;
+            s.CurrentRegion = WorldMapRules.InRange(current) ? current : -1;
         }
 
         void TrackGate()

@@ -32,7 +32,7 @@ use super::mail::{
 use super::mailsend::client as mailsend_client;
 use super::mailsend::{result_body as send_result_body, sent_list_body};
 use super::map::client as map;
-use super::map::{map_body, position_body};
+use super::map::{map_body, position_body, world_map_body};
 use super::market::client as market_client;
 use super::market::{id_body, info_body as market_info_body, listed_body, page_body};
 use super::open::client as open_client;
@@ -253,6 +253,14 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         // Bản đồ (bước 2).
         ("c2s", "Move", c2s::MOVE, map::move_as(1234, 608, 5, 1)),
         ("c2s", "UsePortal", c2s::USE_PORTAL, map::portal(1015)),
+        ("c2s", "WorldMap", c2s::WORLD_MAP, Vec::new()),
+        ("c2s", "EnterRegion", c2s::ENTER_REGION, map::enter_region(14)),
+        (
+            "s2c",
+            "WorldMap",
+            s2c::WORLD_MAP,
+            world_map_body(&Catalog::builtin(), &p, true),
+        ),
         ("c2s", "TalkNpc", c2s::TALK_NPC, map::talk(2001)),
         ("c2s", "NpcChoose", c2s::NPC_CHOOSE, map::choose(161, 2)),
         ("s2c", "Position", s2c::POSITION, position_body(300, 200)),

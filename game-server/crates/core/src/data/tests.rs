@@ -483,3 +483,55 @@ fn items_are_the_original_games() {
     );
     assert_eq!(checked, 322);
 }
+
+#[test]
+fn world_map_and_portal_kinds_are_checked() {
+    let mut cat = Catalog::builtin();
+    // 25 dòng, 13 biển mở Bản đồ thế giới, 2 cổng ra bị chặn (docs/app/map-travel.md).
+    assert_eq!(cat.world_map.rows(), 25);
+    let kinds = |k: PortalKind| cat.portals.iter().filter(|p| p.kind == k).count();
+    assert_eq!(
+        (kinds(PortalKind::WorldMap), kinds(PortalKind::Closed)),
+        (13, 2)
+    );
+    assert_eq!(
+        cat.world_map
+            .regions
+            .iter()
+            .filter(|r| r.quest != 0)
+            .map(|r| (r.map, r.quest))
+            .collect::<Vec<_>>(),
+        [
+            (3, 60),
+            (4, 14),
+            (6, 51),
+            (7, 46),
+            (8, 26),
+            (11, 33),
+            (12, 38),
+            (13, 29),
+            (14, 42)
+        ]
+    );
+
+    cat.world_map.regions.retain(|r| r.map != 5);
+    cat.world_map.regions[0].quest = 999;
+    cat.world_map.arrive_x = 60_000;
+    let portal = cat.portals.iter_mut().find(|p| p.id == 101001).unwrap();
+    portal.min_level = 120; // cổng Cổ Phong của M1: Bản đồ thế giới ghi 130
+    let wrong_kind = cat.portals.iter_mut().find(|p| p.id == 1).unwrap();
+    wrong_kind.kind = PortalKind::Map; // biển "Bản đồ" thành cổng thường: không có chỗ đến
+    let problems = cat.problems();
+    for want in [
+        "Bản đồ thế giới: thiếu dòng của bản đồ 5",
+        "Bản đồ thế giới, bản đồ 1: nhiệm vụ 999 không có",
+        "Bản đồ thế giới, bản đồ 1, chỗ đến: (60000, 64) nằm ngoài bản đồ 1 (4992 × 736)",
+        "cổng 101001: min_level 120 khác cấp 130 của bản đồ 3 trên Bản đồ thế giới",
+        "cổng 1, chỗ đến: bản đồ 0 không có",
+    ] {
+        assert!(
+            problems.iter().any(|p| p == want),
+            "thiếu {want:?} trong {problems:#?}"
+        );
+    }
+}

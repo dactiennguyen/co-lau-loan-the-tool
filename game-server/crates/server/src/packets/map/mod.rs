@@ -36,6 +36,21 @@ pub(crate) fn map_body(cat: &Catalog, layouts: &Layouts, c: &Character) -> Vec<u
     }
 }
 
+/// WorldMap (như `s2c/11 "M99"` của game gốc, docs/rules/movement.md#bản-đồ-thế-giới): `u8 mở (1: client mở bảng, sau biển
+/// "Bản đồ"; 0: trả lời WorldMap), u8 dòng đang đứng (255: bản đồ không có trên Bản đồ thế giới), u8 n, n × {u16 cấp, u8 khoá}`.
+pub(crate) fn world_map_body(cat: &Catalog, p: &Player, open: bool) -> Vec<u8> {
+    let rows = game_core::travel::rows(cat, p);
+    rows.iter()
+        .fold(
+            Writer::new()
+                .u8(open as u8)
+                .u8(game_core::travel::current_row(cat, p).unwrap_or(u8::MAX))
+                .u8(rows.len() as u8),
+            |w, &(level, locked)| w.u16(level).u8(locked as u8),
+        )
+        .into_bytes()
+}
+
 pub(crate) fn write_layout(w: Writer, l: &MapLayout) -> Writer {
     w.u16(l.tileset)
         .u16(l.far)
@@ -76,6 +91,34 @@ pub mod client {
 
     pub fn portal(id: u32) -> Vec<u8> {
         id.to_be_bytes().to_vec()
+    }
+
+    /// EnterRegion: vào thành ở dòng `row` của Bản đồ thế giới.
+    pub fn enter_region(row: u8) -> Vec<u8> {
+        vec![row]
+    }
+
+    /// WorldMap đã giải: mở bảng, dòng đang đứng (255 không có), `(cấp, khoá)` từng dòng.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct WorldMapInfo {
+        pub open: bool,
+        pub current: u8,
+        pub rows: Vec<(u16, bool)>,
+    }
+
+    pub fn world_map(payload: &[u8]) -> Option<WorldMapInfo> {
+        let mut rd = Reader::new(payload);
+        let open = rd.u8()? == 1;
+        let current = rd.u8()?;
+        let n = rd.u8()?;
+        let rows = (0..n)
+            .map(|_| Some((rd.u16()?, rd.u8()? == 1)))
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(WorldMapInfo {
+            open,
+            current,
+            rows,
+        })
     }
 
     /// Một NPC hoặc cổng trong gói Map: `(mã, tên, x, y)`.

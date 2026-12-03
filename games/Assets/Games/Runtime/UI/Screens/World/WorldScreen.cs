@@ -131,6 +131,7 @@ namespace Games.UI.Screens
                 _filledFor = who;
             }
             WorldData.Source?.Fill(_hud.State, App.Character);
+            if (_remote != null) ApplyWorldMap(_hud.State, _remote.WorldMap, map.id); // không để khoá mẫu của nguồn giả
             ApplyMailMarket(true); // Online: thư, chợ của server thay dữ liệu mẫu nguồn giả vừa đổ
             if (_remote != null) ApplyQuests(_remote.Quests);
             if (_players != null) ApplyZone();
@@ -163,6 +164,7 @@ namespace Games.UI.Screens
             AttachBattle(null);
             DropCraftWait();
             _gateWait?.Drop();
+            _regionWait?.Drop();
             ResultDialogView.CloseShown();
             DropTransition();
             GameTicker t = GameTicker.Main;
@@ -233,9 +235,15 @@ namespace Games.UI.Screens
                 _remote.Noticed -= OnNotice;
                 _remote.QuestsChanged -= OnQuests;
                 _remote.Announced -= OnAnnounce;
+                _remote.WorldMapReceived -= OnWorldMap;
+                _remote.RegionRequested -= OnRegionRequested;
+                _hud.WorldMapWanted -= RequestWorldMap;
             }
             _remote = remote;
             if (_remote == null) return;
+            _remote.WorldMapReceived += OnWorldMap;
+            _remote.RegionRequested += OnRegionRequested;
+            _hud.WorldMapWanted += RequestWorldMap;
             _remote.MapEntered += OnServerMap;
             _remote.PositionCorrected += OnPositionCorrected;
             _remote.PositionCorrected += OnPathMoved;
@@ -303,6 +311,7 @@ namespace Games.UI.Screens
         void ShowServerMap(byte[] payload, bool open)
         {
             _gateWait?.Arrived();
+            _regionWait?.Arrived();
             _shownMap = payload;
             _view = null;
             MapData map = MapPacket.Read(payload);
@@ -336,6 +345,7 @@ namespace Games.UI.Screens
         void OnNotice(string text)
         {
             _gateWait?.Noticed();
+            _regionWait?.Noticed();
             NpcDialog.Replied();
             _hud.State.Welfare.Answered(); // server từ chối Phúc lợi (đang trong trận…) chỉ gửi Notice, không có WelfareInfo
         }
@@ -351,6 +361,7 @@ namespace Games.UI.Screens
         void DropView(string waiting)
         {
             _gateWait?.Drop();
+            _regionWait?.Drop();
             foreach (Transform child in _viewport) UnityEngine.Object.Destroy(child.gameObject);
             _view = null;
             _shownMap = null;

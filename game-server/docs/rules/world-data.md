@@ -29,8 +29,12 @@ Bộ hiện có là **thế giới thật của game gốc**:
 - Boss thế giới Bạch Hổ Thống Lĩnh ở Hang Bạch Hổ, ô (17, 10), 21:00 mỗi ngày, mở 60 phút ([boss.md](boss.md)). Máu chung
   5,4 triệu là ước lượng từ bảng công trạng phiên 21/11 (game gốc giấu máu thật) [Đoán]; Tấn công ước theo cấp.
 - Nhiệm vụ chính 2–50 ([quests.md](quests.md)).
-- M22, M23 (Luyện Ngục 5, 6) không có quái, như cả hai lần vào game gốc (22/11 05:03, 02/12 11:24); cổng ra 21, 22 chưa
-  biết dẫn đi đâu nên chưa có cổng (chỉ tới, rời bằng dịch chuyển của admin). M24 có cổng 23 ↔ 1006 của M15.
+- M22, M23 (Luyện Ngục 5, 6) không có quái, như cả hai lần vào game gốc (22/11 05:03, 02/12 11:24); cổng ra 21, 22 bị
+  chặn như game gốc (`kind = "closed"`, "Không thể chuyển khu vực"): tới và rời bằng Bản đồ thế giới. M24 có cổng 23 ↔ 1006
+  của M15.
+- Bản đồ thế giới (`[world_map]`, viết tay sau vùng sinh): 25 dòng, cấp như `s2c/1274`, khoá theo nhiệm vụ cho M3, M4, M6,
+  M7, M8, M11–M14, M16 và M17 chưa mở; 13 biển mở Bản đồ thế giới (11 biển "Bản đồ", "Trở Về" và "Sơn Vi" của M15). Luật:
+  [movement.md](movement.md#khoá-bản-đồ).
 - Chưa có: NPC lính canh có nhiều chỗ đứng cùng mã thì chỉ giữ chỗ đầu.
 
 Phần thế giới sinh bằng `python3 tools/world-from-data.py` từ `data/maps.json`, `data/quests.json`, `data/items.json` ở
@@ -74,6 +78,18 @@ to_map = 2                                  # sang bản đồ 2 ở (96, 400)
 to_x = 96
 to_y = 400
 min_level = 3                               # 0 là không cần
+# kind = "world_map": biển "Bản đồ", mở Bản đồ thế giới (không cần to_map); kind = "closed": "Không thể chuyển khu vực"
+
+# Bản đồ thế giới (movement.md#bản-đồ-thế-giới): một dòng mỗi bản đồ từ 1 tới mã lớn nhất, dòng = mã − 1.
+[world_map]
+arrive_x = 108                              # chỗ chân khi Vào thành, mọi bản đồ
+arrive_y = 64
+
+[[world_map.region]]
+map = 3
+level = 130                                 # phải bằng min_level của mọi cổng vào bản đồ 3
+quest = 60                                  # phải đã nhận nhiệm vụ 60; 0 là không cần
+# closed = true: chưa mở, luôn khoá ("Khu vực này hiện tại chưa mở"), không cần có [[map]]
 ```
 
 ## Nhân vật
@@ -302,7 +318,10 @@ kỹ năng học trước không có, khác hệ hay quay vòng; quái tỷ thí
 - Hệ: phải có đủ ba hệ 1, 2, 4 trong `[[element]]` (tạo nhân vật chọn được), không có hệ khác; kỹ năng và quái chỉ dùng
   hệ có (hoặc 0). `crit_agility_divisor` > 0.
 - `level_exp`: bắt đầu bằng 0, tăng dần, ít nhất 2 mốc, tối đa 65535 mốc.
-- Bản đồ không nhỏ hơn một ô (32 × 32). `min_level` của cổng không quá cấp tối đa.
+- Bản đồ không nhỏ hơn một ô (32 × 32). `min_level` của cổng không quá cấp tối đa. Cổng `kind = "map"` (mặc định) phải có
+  chỗ đến; cổng vào bản đồ có trên Bản đồ thế giới phải có `min_level` bằng `level` của dòng, không dẫn vào dòng `closed`.
+- Bản đồ thế giới: không thiếu dòng nào từ bản đồ 1 tới mã lớn nhất, không trùng, tối đa 255 dòng; `quest` có trong
+  `[[quest]]`; cấp không quá cấp tối đa; chỗ đến chung nằm trong mọi bản đồ không `closed`.
 - Vật phẩm: `stack` > 0; trang bị có `stack = 1`; không vừa dùng được vừa mặc được; `use` phải có công dụng,
   `hp_percent` ≤ 100, `exp_hours` không đi cùng `hp`, `hp_percent`, `mp`; búa sửa đồ, đá không mặc hay dùng được;
   `stone` ≤ 12; không dùng mã 40–42 (tiền); `sell` không cao hơn `price` (khi có giá); món NPC bán phải có giá.

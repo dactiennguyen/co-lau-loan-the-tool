@@ -738,7 +738,7 @@ async fn whole_chain_through_the_portal() {
     let got = exchange(&mut r, &mut w, c2s::USE_PORTAL, &client::portal(1)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some("Cần đạt cấp 3 để đi qua Đường ra Rừng Tre")
+        Some("Bạn phải đạt cấp 3 mới vào được Rừng Tre")
     );
     walk(&mut r, &mut w, 200, 400).await;
 

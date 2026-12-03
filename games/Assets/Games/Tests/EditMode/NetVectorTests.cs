@@ -98,7 +98,7 @@ namespace Games.Tests
             "c2s Register", "c2s Login", "c2s EnterGame", "c2s CharacterOptions", "c2s CreateCharacter",
             "s2c RegisterResult(ok)", "s2c LoginResult(fail)", "s2c EnterResult(none)", "s2c EnterResult(yes)",
             "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)",
-            "c2s Move", "c2s UsePortal", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Mobs",
+            "c2s Move", "c2s UsePortal", "c2s WorldMap", "c2s EnterRegion", "s2c WorldMap", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Mobs",
             "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestGoals", "s2c QuestDone", "s2c Notice",
             "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "s2c Bag", "s2c BagSlots",
             "s2c Equipment", "s2c Durability", "s2c Effects", "c2s LearnSkill", "s2c Skills", "c2s OpenPanel",
@@ -215,6 +215,25 @@ namespace Games.Tests
             Same(V("c2s Move", Opcodes.C2S.Move).Bytes, WorldMessages.Move(1234, 608, 5, true), "Move");
             Same(V("c2s UsePortal", Opcodes.C2S.UsePortal).Bytes, WorldMessages.UsePortal(1015), "UsePortal");
             Same(V("c2s TalkNpc", Opcodes.C2S.TalkNpc).Bytes, WorldMessages.TalkNpc(2001), "TalkNpc");
+            Assert.IsEmpty(V("c2s WorldMap", Opcodes.C2S.WorldMap).Bytes);
+            Same(V("c2s EnterRegion", Opcodes.C2S.EnterRegion).Bytes, WorldMessages.EnterRegion(14), "EnterRegion");
+        }
+
+        // docs/app/map-travel.md: nhân vật mẫu cấp 12 ở bản đồ 1, thế giới thật: 25 dòng, M3 (130) khoá, M4 (20) khoá vì cấp.
+        [Test]
+        public void World_map_packet()
+        {
+            byte[] bytes = V("s2c WorldMap", Opcodes.S2C.WorldMap).Bytes;
+            WorldMapInfo info = WorldMessages.WorldMap(bytes);
+            Assert.IsTrue(info.Open);
+            Assert.AreEqual(0, info.Current);
+            Assert.AreEqual(25, info.Rows.Count);
+            Assert.AreEqual((0, false), (info.Rows[0].Level, info.Rows[0].Locked));
+            Assert.AreEqual((10, false), (info.Rows[1].Level, info.Rows[1].Locked));
+            Assert.AreEqual((130, true), (info.Rows[2].Level, info.Rows[2].Locked));
+            Assert.AreEqual((20, true), (info.Rows[3].Level, info.Rows[3].Locked));
+            Assert.AreEqual((0, true), (info.Rows[15].Level, info.Rows[15].Locked));
+            Same(bytes, WorldMessages.WorldMap(info), "WorldMap mã hoá lại");
         }
 
         [Test]
