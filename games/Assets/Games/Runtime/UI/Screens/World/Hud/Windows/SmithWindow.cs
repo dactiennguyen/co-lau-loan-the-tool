@@ -385,6 +385,8 @@ namespace Games.UI.Screens
             it.Plus = row.Plus;
             it.Element = row.Element;
             it.Quality = Items.Get(id)?.IsEquipment == true ? row.Quality : ItemSpec.Quality.None;
+            // Bản ghi của server mang chỉ số ở cấp mới (Online); bản ghi không có chỉ số thì giữ của món trong túi.
+            if (row.Stats != null && row.Stats.Count > 0) it.Stats = new List<KeyValuePair<int, int>>(row.Stats);
             return it;
         }
 

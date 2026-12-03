@@ -299,7 +299,7 @@ namespace Games.Dev
         static ItemRow Row(int slot, ItemStack it) => new ItemRow
         {
             Slot = slot, ItemId = (uint)it.ItemId, Name = Name(it.ItemId), Quantity = it.Quantity, Locked = it.Locked, Plus = it.Plus, Element = it.Element,
-            Quality = Math.Max(0, it.Quality),
+            Quality = Math.Max(0, it.Quality), Stats = new List<KeyValuePair<int, int>>(it.Stats),
         };
 
         static class SmithSpecText

@@ -85,6 +85,16 @@ async fn detail_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         .collect();
     assert_eq!(d.lines, want);
     assert!(d.lines.len() >= 2, "chính + phụ: {:?}", d.lines);
+
+    // Bản ghi món của Bag mang sẵn chỉ số như game gốc: mã it0, giá trị là tổng gốc + cường hoá, khớp ItemDetail.
+    let sorted = exchange(&mut r, &mut w, c2s::SORT_BAG, &[]).await;
+    let rows = client::bag_slots(find(&sorted, s2c::BAG_SLOTS)).unwrap();
+    let row = rows
+        .iter()
+        .find_map(|(_, b)| b.as_ref().filter(|b| b.item_id == id))
+        .unwrap();
+    let totals: Vec<(u8, u32)> = want.iter().map(|l| (l.0, l.2 + l.3)).collect();
+    assert_eq!(row.stats, totals);
     let b = gc::read_gear_bonus(find(&got, s2c::GEAR_BONUS)).unwrap();
     assert_eq!(
         (b.place, b.slot, b.element, b.match_percent, b.set_need),
@@ -102,7 +112,7 @@ async fn detail_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert!(
         d.lines
             .iter()
-            .all(|l| l.2 == gear::value(&eq, gear::Stat::ALL[l.0 as usize]) && l.3 == 0),
+            .all(|l| l.2 == gear::value(&eq, gear::Stat::from_code(l.0).unwrap()) && l.3 == 0),
         "mã 0: chỉ số của bảng"
     );
 

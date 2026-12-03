@@ -213,6 +213,9 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
 - **Khung chat nhỏ** (`sqba.layout` 0x3700fd8, giả lập `fix/emu/ba.py`, 464 × 174, y xuống): danh sách (10, 4, 404, 112), nút mở rộng
   (420, 6, 36, 36), kênh (10, 130, 76, 24), ô nhập (92, 120, 312, 44), gửi (410, 120, 44, 44). Remake `HudChatSpec` (sửa 03/12 ô nhập,
   danh sách, nút mở rộng).
+- **Khác game gốc (yêu cầu người dùng 03/12):** remake **bỏ dải 18+** (`ui/x1/age_banner`, x 254) khỏi màn bản đồ, và thêm chữ
+  **phiên bản** `v` + `Application.version` ở góc dưới-phải (`WorldHudSpec.Version`, mép phải 11, đáy 491, cỡ 14 trắng viền như dòng FPS).
+  Màn đăng nhập và tạo nhân vật vẫn giữ dải 18+.
 - Nút chat x = max((W − 464)/2 − 52, 305), y 438, 44 × 44 (`sqci.act` 0x377981c, `sqba.a8` 0x3700470; verify 02-78): chỉ đổi khi
   W > 1178. Remake `HudLogic.ChatButtonX`, `HudLiveX` đặt lại mỗi khung.
 - <a id="cỡ-stage"></a>**Cỡ stage** (`sqo.a6` 0x25b5e28, `sqo.a12` 0x25b8fa8; verify 02-34): nền ngang di động 960 × 500 (ExtendViewport
@@ -432,7 +435,9 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
   "Không dùng kỹ năng (chạm vào một kỹ năng để chọn).", ", cần … thành nội lực".
 - **Thanh trạng thái trên HUD** (`com.g.b.sqj`, 320 × 52): "Đang tự động - còn ", "Tạm dừng - còn ", "Tiếp tục", "Dừng".
 - **Tên** [Đo-bin]: ô sửa đồ (`com.mh.a.sqo.f6863c`, bit `1 << i`): Nón, Áo, Vũ khí, Nhẫn, Cánh, Giày, Dây chuyền. Quân
-  (`com.mh.a.sqs`): Thanh kiếm, Trái tim, Âm dương, Trái đào, Giọt nước, Ngôi sao, Thỏi vàng, ảnh `chess_piece_0…6` khung đầu.
+  (`com.mh.a.sqs`): Thanh kiếm, Trái tim, Âm dương, Trái đào, Giọt nước, Ngôi sao, Thỏi vàng. Ảnh quân: `com.g.b.sqv` kế thừa `com.g.i.sqb("chess:" + i, 44, 44)`
+  [bin-Java], nên ở bậc 2 là tấm `9220 + i` như [icon `chess:n`](#mã-icon-cẩm-nang-comgisqb--commhnsqf) (remake `PieceIcon` từ 03/12, giữ vị trí và cỡ 36
+  của `HudAutoSpec.Pieces`; `sqv.draw` riêng chưa đọc).
 - **Dữ liệu giả** `HudState.auto*`: 0 giờ, không có quái (M24), 7 kỹ năng Lôi đã học (`autoSkillIds` 2000–2004, 2006, 2007 như ảnh).
   Icon là ô `mã % 1000` của `skills/skill<mã / 1000>`.
 - **Đã đọc bằng Frida:** dòng quái khi map có quái (CheckBox 32, bước 34) và mọi phần dưới dải kỹ năng (xem "Bố cục đọc lúc chạy").
@@ -1047,7 +1052,7 @@ không vẽ gì. Giả lập 03/12 (`captures/evidence-static-rea/ui-c/s/`: `sqf
 | Mã | `sqf` (kiểu, số, ảnh) | Hợp lệ | Vẽ (`sqb.draw` 0x31a94a8) | Remake |
 |---|---|---|---|---|
 | `art:tên` | 2, 0, `sqc` tìm theo tên trong `sqh.es`, `sqh.bp`, `sqh.eh`, rồi {`m-xu`, `m-xu-lock`, `m-gold`} (`sqf.b` 0x1c75f48, mảng `sqf.i` dựng ở clinit 0x1c7748c) | tên có trong bốn bảng (bảng dưới) | `a7` 0x31b0adc: cả ảnh, co theo tỉ lệ min(d/w, e/h), giữa hộp | `HudGuideSpec.Icon.ArtNames`, `ArtKey`: `unclassified/tên`, riêng `i-wing` ở `pets-wings/i-wing` |
-| `chess:n` | 1, n, `null` | 0…8 | `a5` 0x31ad53c: bậc tài nguyên `sqk.b()` ∈ {1, 2, 4} thì thử tấm `sqdw.a(9220 + n)` trước; không có tấm thì khung 0 của `chess_piece_n.png` (294 × 42, 7 khung 42 × 42, nạp ở `a6` 0x31af588) giãn đủ hộp | khung 0 của `chess_piece_n` (7 ô) |
+| `chess:n` | 1, n, `null` | 0…8 | `a5` 0x31ad53c: bậc tài nguyên `sqk.b()` ∈ {1, 2, 4} thì thử tấm `sqdw.a(9220 + n)` trước; không có tấm thì khung 0 của `chess_piece_n.png` (294 × 42, 7 khung 42 × 42, nạp ở `a6` 0x31af588) giãn đủ hộp. Có tấm (máy, bậc 2): `sqdx.a(Batch, 1, k[0], x, y, s)` với `s = sqb.a(d, 42)` = d/42 (giả lập 03/12 `captures/evidence-piece-art/chessfx.py`, hộp 30: `sqdw.a(9223)`, `(1, 0, 100, 230, 0,714)`); `sqdx.a11` 0xb13ea0 vẽ từng mảnh của bước ở góc trên-trái hộp + lệch × `s/c`, cỡ × `s/c` (c = 4), không dùng neo | từ 03/12 `PieceIcon`: bước 0 động tác 1 của tấm `9220 + n`, tỉ lệ `size/42/4` (`HudGuideSpec.Icon.ChessAction`); trước đó khung 0 `chess_piece_n` |
 | `skill:n` | 3, n, `sqh.br` = `skill1` 378 × 42 | 0…8 | `a8` 0x31b1b30: ô n của 9 ô ngang (`sqh.b(n, 9, w)` = n·w/9), co theo tỉ lệ | ô n của `skills/skill1` (9 ô); trước 03/12 remake vẽ nhầm `battle_skill` |
 | `element:n` | 4, n, `sqh.H` = `elementsicon` 60 × 15 | 0…3 | `a8`: ô n của 4 ô | ô n của `elementsicon` (4 ô) |
 

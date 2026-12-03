@@ -172,17 +172,13 @@ namespace Games.Core.Net
             for (int i = 0; i < n; i++) stones.Add((r.U8(), r.U16()));
         }
 
-        static ItemRow ReadItem(PacketReader r, int slot) => new ItemRow
-        {
-            Slot = slot, ItemId = r.U32(), Name = r.Str(), Quantity = r.U16(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = r.U8(),
-        };
+        static ItemRow ReadItem(PacketReader r, int slot) => CharacterMessages.ReadItem(r, slot);
 
-        static PacketWriter WriteItem(PacketWriter w, ItemRow it) =>
-            w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8(it.Quality);
+        static PacketWriter WriteItem(PacketWriter w, ItemRow it) => CharacterMessages.WriteItem(w, it);
 
         /// <summary>
         /// SmithQuote (S2C 110): <c>u8 việc, u8 sẵn sàng, str chữ, u8 tỉ lệ, u64 phí, u8 tiền phí, u64 Lượng, u8 n</c>, n món sẽ ra
-        /// <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính.
+        /// <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính + chỉ số món.
         /// </summary>
         public static SmithQuote Quote(byte[] payload)
         {
@@ -225,7 +221,7 @@ namespace Games.Core.Net
 
         /// <summary>
         /// UpgradePreview (S2C 151): <c>u8 nơi, u8 ô, u32 mã, str tên, u8 phẩm chất, u8 cấp cường hoá, u8 hệ, u16 bậc, u8 n,
-        /// n × {u8 mã chỉ số, str tên, u32 gốc, u32 cường hoá}</c>.
+        /// n × {u8 mã chỉ số (bảng it0), str tên, u32 gốc, u32 cường hoá}</c>.
         /// </summary>
         public static SmithPreview Preview(byte[] payload)
         {

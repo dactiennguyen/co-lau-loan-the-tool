@@ -112,6 +112,10 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   lại đủ ô (c2s 110–113, bắt đầu = 1), nhận SmithQuote 110, SmithResult 111, UpgradePreview 151. Nút lá của menu NPC 161
   mở cửa sổ ở client (server vẫn trả "chưa mở" nếu gửi). Offline: `Games.Dev.MockSmith`. **Còn:** cỡ chữ dòng tiền,
   hộp "Chọn nhiều", ảnh tab, chữ nút tắt (OPEN trong README đó).
+- **Chỉ số trong bản ghi món 03/12 (giao thức 3)**: như game gốc, mọi bản ghi món server gửi (Bag, BagSlots, Equipment, thư,
+  Chợ trời, đồ trên đất, SmithQuote, SmithResult) mang sẵn `u8 n, n × {u8 mã it0, u32 tổng}`; cửa sổ chi tiết, Chợ trời, ô trái
+  Nâng cấp hiện chỉ số không cần hỏi ItemDetail 150 (vẫn giữ cho admin). Client giao thức 2 bị từ chối lúc bắt tay
+  ([items.md](../../game-server/docs/rules/items.md#chỉ-số-trong-bản-ghi-món)).
 - **Bước 6, Chế tạo ở Pháp sư xong 03/12** (chưa thử bằng tay trong Play mode; test với server thật `NetCraftTests`: cấp 31,
   chế Nhẫn Bậc I từ 30 Quặng + 24 Linh Thạch Bậc 1, Bậc II bị từ chối "Cần đạt cấp 51…", Đổi hết 8 Băng Tâm lấy 1 Bình Huyết
   Linh (Rỗng)): `RemoteCraft` gửi CraftList 160 (một lần mỗi phiên) và Craft 161, nhận CraftList 160, CraftResult 161. Cửa sổ là

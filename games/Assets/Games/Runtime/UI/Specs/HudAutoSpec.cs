@@ -35,8 +35,6 @@ namespace Games.UI.Specs
             public const float HelpY = 442, HelpH = 31, RowY = 477, RowH = 62, StateY = 539, StateH = 16;
             public const int Step = 54, FocusDx = 4, ImageDx = 7;
             public const float FocusY = -3, FocusSize = 42, ImageSize = 36;
-            public const string Prefix = "unclassified/chess_piece_";
-            public const int Cells = 7;
             public const float NumberY = 44, NumberW = 50, NumberH = 16;
             public static readonly Rect Prev = new Rect(0, 561, 100, 36);
             public static readonly Rect Next = new Rect(108, 561, 100, 36);

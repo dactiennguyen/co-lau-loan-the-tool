@@ -177,6 +177,39 @@ fn builtin_plus_table_matches_the_measured_tier_51_items() {
 }
 
 #[test]
+fn builtin_plus_table_matches_the_measured_tier_1_ring() {
+    // Đo J3: Nhẫn Trơn (bậc 1, Hiếm) +0 tấn công 5, chí mạng 1; +1 6, 2; +2 8, 2 (s2c/9, s2c/1258).
+    let cat = Catalog::builtin();
+    for (stat, at0, at1, at2) in [(Stat::Attack, 5, 6, 8), (Stat::Crit, 1, 2, 2)] {
+        assert_eq!(at0 + plus_add(&cat, 1, stat, at0, 1, 1), at1, "{stat:?} +1");
+        assert_eq!(at0 + plus_add(&cat, 1, stat, at0, 2, 1), at2, "{stat:?} +2");
+    }
+}
+
+#[test]
+fn stat_codes_are_the_it0_codes_of_the_game() {
+    // docs/app/events/13-drops-items.md#mã-chỉ-số-it0
+    let want = [
+        (Stat::Power, 1),
+        (Stat::Inner, 2),
+        (Stat::Agility, 3),
+        (Stat::Vitality, 4),
+        (Stat::Attack, 5),
+        (Stat::Defense, 6),
+        (Stat::Evasion, 7),
+        (Stat::Crit, 8),
+        (Stat::Hp, 9),
+        (Stat::Accuracy, 16),
+    ];
+    assert_eq!(want.len(), Stat::ALL.len());
+    for (s, code) in want {
+        assert_eq!(s.code(), code, "{s:?}");
+        assert_eq!(Stat::from_code(code), Some(s));
+    }
+    assert_eq!(Stat::from_code(0), None);
+}
+
+#[test]
 fn stats_add_the_rolled_lines_of_worn_gear() {
     let mut cat = with_kind(Catalog::builtin());
     cat.gear.kinds.last_mut().unwrap().subs = 0;

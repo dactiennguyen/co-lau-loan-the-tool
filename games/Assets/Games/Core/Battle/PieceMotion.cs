@@ -6,7 +6,7 @@ namespace Games.Core.Battle
     public struct PieceDraw
     {
         public bool Visible;
-        public int Frame;
+        public int Action, Frame;
         public float X, Y, Shift;
         public float ScaleX, ScaleY;
         public float PivotY;
@@ -156,13 +156,12 @@ namespace Games.Core.Battle
         public PieceDraw Draw(float alpha = 0)
         {
             alpha = Clamp01(alpha);
-            var d = new PieceDraw { X = A, Y = B, ScaleX = 1, ScaleY = 1, PivotY = B, Clip = -1, Frame = 0 };
+            var d = new PieceDraw { X = A, Y = B, ScaleX = 1, ScaleY = 1, PivotY = B, Clip = -1, Action = Row, Frame = 0 };
             d.Visible = Sheet >= 0 && Row != BattleBoardSpec.RowHidden && !(Row == BattleBoardSpec.RowBox && _box < 0);
             if (!d.Visible) return d;
             if (Row == BattleBoardSpec.RowClear)
             {
-                int i = Delay > 0 ? 0 : Math.Min(_clearAt, BattleBoardSpec.ClearFrames.Length - 1);
-                d.Frame = Delay > 0 ? 0 : BattleBoardSpec.ClearFrames[i];
+                d.Frame = BattleBoardSpec.ClearFrames[Delay > 0 ? 0 : Math.Min(_clearAt, BattleBoardSpec.ClearFrames.Length - 1)];
                 return d;
             }
             if (Row == BattleBoardSpec.RowBox)

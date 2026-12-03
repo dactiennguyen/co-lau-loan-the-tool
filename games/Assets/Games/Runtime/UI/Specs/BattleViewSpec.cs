@@ -8,7 +8,6 @@ namespace Games.UI.Specs
         public const string ArtResource = "BattleArt";
 
         public const string Background = "bkplay";
-        public const string PiecePrefix = "chess_piece_";
         public const string Crystal = "chess_crystal";
         public const string Numbers = "mb_numbers";
         public const string BoardFrame = "mb_board_frame", BoardFrameRed = "mb_board_frame_red";
@@ -20,6 +19,8 @@ namespace Games.UI.Specs
 
         public const int CursorSheetMine = 9243, CursorSheetTheirs = 9245, ArrowMine = 9241, ArrowTheirs = 9244;
         public const int SheetDivisor = 4, SmallSheetDivisor = 2;
+        // docs/app/battle-screen.md#viên-cờ-commhsqck
+        public const int PieceSheet = 9220, PieceSheets = 9;
 
         public const int FighterSlotPlayer = 2, FighterSlotOpponent = 5;
 

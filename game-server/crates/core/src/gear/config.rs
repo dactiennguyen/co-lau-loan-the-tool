@@ -36,9 +36,26 @@ impl Stat {
         Stat::Crit,
     ];
 
-    /// Mã trong gói ItemDetail, theo thứ tự `ALL`.
+    /// Mã chỉ số trong mọi bản ghi món và gói ItemDetail: đúng mã của bảng `it0` của game gốc
+    /// (docs/app/events/13-drops-items.md#mã-chỉ-số-it0), để client vẽ bằng mẫu chữ của `it0`.
     pub fn code(self) -> u8 {
-        self as u8
+        match self {
+            Stat::Power => 1,
+            Stat::Inner => 2,
+            Stat::Agility => 3,
+            Stat::Vitality => 4,
+            Stat::Attack => 5,
+            Stat::Defense => 6,
+            Stat::Evasion => 7,
+            Stat::Crit => 8,
+            Stat::Hp => 9,
+            Stat::Accuracy => 16,
+        }
+    }
+
+    /// Ngược của [`Stat::code`].
+    pub fn from_code(code: u8) -> Option<Stat> {
+        Stat::ALL.into_iter().find(|s| s.code() == code)
     }
 
     pub fn name(self) -> &'static str {

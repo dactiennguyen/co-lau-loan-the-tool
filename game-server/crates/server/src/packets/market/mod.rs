@@ -5,6 +5,7 @@ use game_core::market::{
     RULES,
 };
 
+use crate::packets::gear::stat_lines;
 use crate::prelude::*;
 
 pub(crate) fn info_body(counts: &[u32; 9]) -> Vec<u8> {
@@ -40,7 +41,8 @@ pub(crate) fn page_body(cat: &Catalog, p: &Page) -> Vec<u8> {
     p.rows
         .iter()
         .fold(w, |w, l| {
-            w.u64(l.id)
+            let w = w
+                .u64(l.id)
                 .u32(l.item.item_id)
                 .str(&cat.item_name(l.item.item_id))
                 .str(&l.seller)
@@ -51,7 +53,9 @@ pub(crate) fn page_body(cat: &Catalog, p: &Page) -> Vec<u8> {
                 .u32(l.item.durability)
                 .u32(cat.max_durability(l.item.item_id))
                 .u64(l.price)
-                .u64(l.expires_at)
+                .u64(l.expires_at);
+            let it = &l.item;
+            stat_lines(cat, w, it.item_id, it.roll, it.quality, it.plus)
         })
         .into_bytes()
 }
@@ -124,6 +128,8 @@ pub mod client {
         pub max_durability: u32,
         pub price: u64,
         pub expires_at: u64,
+        /// `(mã chỉ số it0, tổng)`.
+        pub stats: Vec<(u8, u32)>,
     }
 
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -158,6 +164,7 @@ pub mod client {
                 max_durability: rd.u32()?,
                 price: rd.u64()?,
                 expires_at: rd.u64()?,
+                stats: crate::packets::gear::client::read_stat_lines(&mut rd)?,
             });
         }
         rd.done().then_some(p)

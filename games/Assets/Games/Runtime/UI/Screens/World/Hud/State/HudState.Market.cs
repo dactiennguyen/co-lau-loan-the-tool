@@ -21,6 +21,8 @@ namespace Games.UI.Screens
             public int Element;
             /// <summary>Độ bền; -1 khi món không có độ bền.</summary>
             public int Durability = -1, MaxDurability;
+            /// <summary>Chỉ số món (mã it0, tổng): Online lấy từ bản ghi của MarketPage.</summary>
+            public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
         }
 
         public List<MarketCategory> MarketCategories = new List<MarketCategory>();

@@ -250,7 +250,8 @@ namespace Games.Tests
             Assert.AreEqual(10, HudClusterSpec.Zone.ArrowRect.height);
             Assert.AreEqual(new Rect(788, 82, 280, 64), HudClusterSpec.Row.Backing(5));
             Assert.AreEqual(86, HudClusterSpec.Row.WelfareDotY);
-            Assert.AreEqual(254, WorldHudSpec.AgeBannerRect.x);
+            // Dải 18+ (x 254) đã bỏ khỏi màn bản đồ theo yêu cầu 03/12; chữ phiên bản ở góc dưới-phải đối xứng dòng FPS.
+            Assert.AreEqual(HudStageSpec.Width - WorldHudSpec.Fps.x, WorldHudSpec.Version.xMax, 1e-4f);
             Assert.AreEqual(305, HudChatSpec.ButtonRect.x);
             Assert.AreEqual(new Rect(0, 29, 26, 40), HudQuestSpec.ArrowRect);
             Assert.AreEqual(new Rect(2, 137, 18, 13), WorldHudSpec.Card.Focus);

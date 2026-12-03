@@ -13,33 +13,6 @@ MonoBehaviour:
   m_Name: BattleArt
   m_EditorClassIdentifier: 
   sprites:
-  - key: chess_piece_0
-    sprite: {fileID: 21300000, guid: d181f60e6899c4cbfa35f318ddf5d5de, type: 3}
-    density: 1
-  - key: chess_piece_1
-    sprite: {fileID: 21300000, guid: 2448411adfe1e443683b7e6eb6fa3aae, type: 3}
-    density: 1
-  - key: chess_piece_2
-    sprite: {fileID: 21300000, guid: f29e7a355e38543c4b1ddbecf66ed42c, type: 3}
-    density: 1
-  - key: chess_piece_3
-    sprite: {fileID: 21300000, guid: c1041c430663942e083ec5f194d58b95, type: 3}
-    density: 1
-  - key: chess_piece_4
-    sprite: {fileID: 21300000, guid: eafb5b6d2accf48e9a228908efbd8177, type: 3}
-    density: 1
-  - key: chess_piece_5
-    sprite: {fileID: 21300000, guid: b1f5aa1aa9bd44697ba61e552d683bc9, type: 3}
-    density: 1
-  - key: chess_piece_6
-    sprite: {fileID: 21300000, guid: 86f1a09f3e53c4ef9bdc0b031ffd5605, type: 3}
-    density: 1
-  - key: chess_piece_7
-    sprite: {fileID: 21300000, guid: 8b990092c79c1454ba7ab7e3ddad4417, type: 3}
-    density: 1
-  - key: chess_piece_8
-    sprite: {fileID: 21300000, guid: 47cb9c269df5d44ebb842c4e84fbd7b3, type: 3}
-    density: 1
   - key: chess_crystal
     sprite: {fileID: 21300000, guid: 9d56329ed968547198c9a9da25cfe047, type: 3}
     density: 1
@@ -254,6 +227,33 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: c976107949191481e91168e2ee6e2b72, type: 3}
     density: 1
   sheets:
+  - id: 9220
+    image: {fileID: 2800000, guid: 80a51bd8493444636bb40534ae4f7b01, type: 3}
+    fx: {fileID: 4900000, guid: 1035f36852de344ed901dca68d0604b9, type: 3}
+  - id: 9221
+    image: {fileID: 2800000, guid: 9c8c355cd12804b16bc816690bc0e83e, type: 3}
+    fx: {fileID: 4900000, guid: 484ca1bd8c85f4b43b07bfb02e443f84, type: 3}
+  - id: 9222
+    image: {fileID: 2800000, guid: 348a26274b9914e5e9eb2ecddceae700, type: 3}
+    fx: {fileID: 4900000, guid: 567f618fae6c5490797b35f31143371d, type: 3}
+  - id: 9223
+    image: {fileID: 2800000, guid: 86ab8cda992644e699b2e19b51ecb803, type: 3}
+    fx: {fileID: 4900000, guid: 35463186f729b4906aa1353a4589bc99, type: 3}
+  - id: 9224
+    image: {fileID: 2800000, guid: 22c08e8f1f96641489a30b3ec3fbcc6d, type: 3}
+    fx: {fileID: 4900000, guid: 8a27fae20f9164db2a17e0076c5feb8c, type: 3}
+  - id: 9225
+    image: {fileID: 2800000, guid: c21da6cdbe71243daafe9b9ade0f87b7, type: 3}
+    fx: {fileID: 4900000, guid: 0716712fa0f014703bb33e79babae63e, type: 3}
+  - id: 9226
+    image: {fileID: 2800000, guid: 732690bf8ac2540afa5c9dc8ea7dc49e, type: 3}
+    fx: {fileID: 4900000, guid: 224d831d161a04ef586cecccc116b1e0, type: 3}
+  - id: 9227
+    image: {fileID: 2800000, guid: fa967f69942ca4530bc6c74ff76a7b38, type: 3}
+    fx: {fileID: 4900000, guid: 0e291521d25344de0971cf7661c51f1e, type: 3}
+  - id: 9228
+    image: {fileID: 2800000, guid: 13d5a9365776c44e09ae91860372fbab, type: 3}
+    fx: {fileID: 4900000, guid: 96e0b47564744467188cd867c6409191, type: 3}
   - id: 9200
     image: {fileID: 2800000, guid: cde4e8a3396fa4ced85b7be98eb5d9af, type: 3}
     fx: {fileID: 4900000, guid: 48466e0ca4b5d46939d9ab3ed8408cdf, type: 3}

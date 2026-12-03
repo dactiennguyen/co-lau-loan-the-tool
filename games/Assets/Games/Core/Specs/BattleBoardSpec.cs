@@ -7,7 +7,6 @@ namespace Games.Core.Specs
         public const int Grid = 8;
         public const int Border = 2;
         public const int Half = Cell / 2;
-        public const int SheetFrames = 7;
         public const int RowHidden = 0, RowIdle = 1, RowClear = 2, RowFall = 3, RowSwap = 4, RowBox = 5;
 
         public static readonly int[] ClearFrames = { 1, 1, 2, 3, 4, 4, 5, 6 };

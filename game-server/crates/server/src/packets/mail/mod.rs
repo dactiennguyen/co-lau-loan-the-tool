@@ -1,7 +1,8 @@
 //! Gói hòm thư (README.md, bảng giao thức).
 
-use game_core::mail::Mail;
+use game_core::mail::{Mail, MailItem};
 
+use crate::packets::gear::stat_lines;
 use crate::prelude::*;
 
 fn header(w: Writer, m: &Mail, now: u64) -> Writer {
@@ -44,16 +45,22 @@ pub(crate) fn content_body(cat: &Catalog, m: &Mail, now: u64) -> Vec<u8> {
         .u8(m.items.len() as u8);
     m.items
         .iter()
-        .fold(w, |w, it| {
-            w.u32(it.item_id)
-                .str(&cat.item_name(it.item_id))
-                .u16(it.qty)
-                .u8(it.locked as u8)
-                .u8(it.plus)
-                .u8(it.element)
-                .u8(it.quality)
-        })
+        .fold(w, |w, it| mail_item(cat, w, it))
         .into_bytes()
+}
+
+/// Một món của MailContent, MailSentList: `u32 mã, str tên, u16 số lượng, u8 khoá, u8 cấp cường hoá, u8 hệ,
+/// u8 phẩm chất`, rồi chỉ số món ([`stat_lines`]).
+pub(crate) fn mail_item(cat: &Catalog, w: Writer, it: &MailItem) -> Writer {
+    let w = w
+        .u32(it.item_id)
+        .str(&cat.item_name(it.item_id))
+        .u16(it.qty)
+        .u8(it.locked as u8)
+        .u8(it.plus)
+        .u8(it.element)
+        .u8(it.quality);
+    stat_lines(cat, w, it.item_id, it.roll, it.quality, it.plus)
 }
 
 pub(crate) fn result_body(id: u64, ok: bool) -> Vec<u8> {
@@ -112,7 +119,7 @@ pub mod client {
         rd.done().then_some(h)
     }
 
-    /// Một món trong thư: `(mã, tên, số lượng, khoá)` và cấp cường hoá, hệ, phẩm chất.
+    /// Một món trong thư: `(mã, tên, số lượng, khoá)`, cấp cường hoá, hệ, phẩm chất và chỉ số món.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct MailItemRow {
         pub item_id: u32,
@@ -122,6 +129,22 @@ pub mod client {
         pub plus: u8,
         pub element: u8,
         pub quality: u8,
+        /// `(mã chỉ số it0, tổng)`.
+        pub stats: Vec<(u8, u32)>,
+    }
+
+    /// Một món của MailContent, MailSentList.
+    pub(crate) fn read_mail_item(rd: &mut Reader) -> Option<MailItemRow> {
+        Some(MailItemRow {
+            item_id: rd.u32()?,
+            name: rd.str()?,
+            qty: rd.u16()?,
+            locked: rd.u8()? != 0,
+            plus: rd.u8()?,
+            element: rd.u8()?,
+            quality: rd.u8()?,
+            stats: crate::packets::gear::client::read_stat_lines(rd)?,
+        })
     }
 
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -153,15 +176,7 @@ pub mod client {
             items: Vec::new(),
         };
         for _ in 0..rd.u8()? {
-            m.items.push(MailItemRow {
-                item_id: rd.u32()?,
-                name: rd.str()?,
-                qty: rd.u16()?,
-                locked: rd.u8()? != 0,
-                plus: rd.u8()?,
-                element: rd.u8()?,
-                quality: rd.u8()?,
-            });
+            m.items.push(read_mail_item(&mut rd)?);
         }
         rd.done().then_some(m)
     }

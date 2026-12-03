@@ -6,8 +6,11 @@ namespace Games.Core.Net
     /// </summary>
     public static class Opcodes
     {
-        /// <summary>2: NpcSay có các nút của hộp thoại, thêm NpcChoose (game-server/docs/rules/npc-menu.md).</summary>
-        public const int ProtocolVersion = 2;
+        /// <summary>
+        /// 2: NpcSay có các nút của hộp thoại, thêm NpcChoose (game-server/docs/rules/npc-menu.md). 3: mọi bản ghi món có thêm
+        /// chỉ số món ở cuối, mã theo bảng <c>it0</c> của game gốc (game-server/docs/rules/items.md#chỉ-số-trong-bản-ghi-món).
+        /// </summary>
+        public const int ProtocolVersion = 3;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S

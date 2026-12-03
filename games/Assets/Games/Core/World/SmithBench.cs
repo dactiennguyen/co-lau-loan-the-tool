@@ -346,7 +346,11 @@ namespace Games.Core.World
         public void Result(SmithResult r, Func<ItemRow, ItemStack> stack)
         {
             if (r == null) return;
-            stack ??= row => new ItemStack { ItemId = (int)row.ItemId, Quantity = row.Quantity, Locked = row.Locked, Plus = row.Plus };
+            stack ??= row => new ItemStack
+            {
+                ItemId = (int)row.ItemId, Quantity = row.Quantity, Locked = row.Locked, Plus = row.Plus,
+                Stats = new List<KeyValuePair<int, int>>(row.Stats ?? new List<KeyValuePair<int, int>>()),
+            };
             MainFlash = TargetFlash = (-1, -1);
             Grid.Clear();
             Preview = null;

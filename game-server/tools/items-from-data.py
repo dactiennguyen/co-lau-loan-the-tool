@@ -274,9 +274,10 @@ SUBS = {
 # phòng thủ +7 38–45, thuộc tính +8 37–42), +9…+12 chia đều tới biên +12 của bản alpha (tấn công 149–163, phòng thủ
 # 116–124, thuộc tính 89–97), sinh lực theo phòng thủ × 8,5; bậc 21 theo dãy của một Nhẫn alpha +0…+8; bậc 1 = bậc 21
 # × 0,56 (tỉ lệ khoảng chính); bậc 101 = bậc 51 × 1,2 trừ tấn công và thuộc tính (khớp hai bước đo).
+# Bậc 1 tấn công +1, +2 và chí mạng +1, +2 [Đo J3: Nhẫn Trơn +0 5/1, +1 6/2, +2 8/2, docs/app/events/16-upgrade.md].
 PLUS = {
-    1: {'attack': [2, 3, 6, 10], 'defense': [1, 3, 5, 8], 'attr': [1, 2, 4, 7], 'hp': [10, 25, 40, 65],
-        'crit': [0, 1, 1, 1]},
+    1: {'attack': [1, 3, 6, 10], 'defense': [1, 3, 5, 8], 'attr': [1, 2, 4, 7], 'hp': [10, 25, 40, 65],
+        'crit': [1, 1, 1, 1]},
     21: {'attack': [3, 6, 11, 17, 24, 31, 39, 47], 'defense': [3, 5, 9, 14, 20, 26, 32, 39],
          'attr': [2, 4, 8, 12, 17, 23, 29, 35], 'hp': [20, 45, 75, 115, 160, 210, 265, 320],
          'crit': [1, 1, 1, 2, 2, 3, 3, 4]},

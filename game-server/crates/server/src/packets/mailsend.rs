@@ -24,15 +24,9 @@ pub(crate) fn sent_list_body(cat: &Catalog, list: &[Sent]) -> Vec<u8> {
                 .u64(s.sent_at)
                 .u8(s.status())
                 .u8(items.len() as u8);
-            items.iter().fold(w, |w, it| {
-                w.u32(it.item_id)
-                    .str(&cat.item_name(it.item_id))
-                    .u16(it.qty)
-                    .u8(it.locked as u8)
-                    .u8(it.plus)
-                    .u8(it.element)
-                    .u8(it.quality)
-            })
+            items
+                .iter()
+                .fold(w, |w, it| crate::packets::mail::mail_item(cat, w, it))
         })
         .into_bytes()
 }
@@ -89,15 +83,8 @@ pub mod client {
                 items: Vec::new(),
             };
             for _ in 0..rd.u8()? {
-                s.items.push(MailItemRow {
-                    item_id: rd.u32()?,
-                    name: rd.str()?,
-                    qty: rd.u16()?,
-                    locked: rd.u8()? != 0,
-                    plus: rd.u8()?,
-                    element: rd.u8()?,
-                    quality: rd.u8()?,
-                });
+                s.items
+                    .push(crate::packets::mail::client::read_mail_item(&mut rd)?);
             }
             list.push(s);
         }

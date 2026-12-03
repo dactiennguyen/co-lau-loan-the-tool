@@ -1,6 +1,8 @@
 //! Gói của nhân vật (README.md, bảng giao thức).
 
+use crate::packets::gear::stat_lines;
 use crate::prelude::*;
+use game_core::items::Grant;
 
 pub(crate) fn character(w: Writer, c: &Character) -> Writer {
     let w = w.str(&c.name).u8(c.element).u16(c.level);
@@ -40,12 +42,20 @@ pub(crate) fn traits(w: Writer, locked: bool, plus: u8, element: u8, quality: u8
     w.u8(locked as u8).u8(plus).u8(element).u8(quality)
 }
 
+/// Thuộc tính món rồi chỉ số món ([`stat_lines`]): đuôi chung của bản ghi món trong Bag, BagSlots, Equipment,
+/// SmithQuote, SmithResult.
+pub(crate) fn traits_and_stats(cat: &Catalog, w: Writer, g: &Grant) -> Writer {
+    let w = traits(w, g.locked, g.plus, g.element, g.quality);
+    stat_lines(cat, w, g.item_id, g.roll, g.quality, g.plus)
+}
+
 pub(crate) fn equipment_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     p.equipment
         .iter()
         .fold(Writer::new().u8(p.equipment.len() as u8), |w, e| {
             let w = w.u8(e.slot).u32(e.item_id).str(&cat.item_name(e.item_id));
-            traits(w, e.locked, e.plus, e.element, e.quality)
+            let w = traits(w, e.locked, e.plus, e.element, e.quality);
+            stat_lines(cat, w, e.item_id, e.roll, e.quality, e.plus)
         })
         .into_bytes()
 }
@@ -95,7 +105,8 @@ pub(crate) fn bag_item(cat: &Catalog, w: Writer, it: &BagItem) -> Writer {
         .u32(it.item_id)
         .str(&cat.item_name(it.item_id))
         .u16(it.qty);
-    traits(w, it.locked, it.plus, it.element, it.quality)
+    let w = traits(w, it.locked, it.plus, it.element, it.quality);
+    stat_lines(cat, w, it.item_id, it.roll, it.quality, it.plus)
 }
 
 /// Đổi tới bấy nhiêu ô thì gửi BagSlots, nhiều hơn thì gửi lại cả túi.
@@ -150,6 +161,7 @@ pub(crate) fn durability_body(cat: &Catalog, p: &Player) -> Vec<u8> {
 
 pub mod client {
     use super::*;
+    use crate::packets::gear::client::read_stat_lines;
 
     /// Các trường không có trong khối để 0 hoặc trống.
     pub(crate) fn read_character(rd: &mut Reader) -> Option<Character> {
@@ -234,6 +246,8 @@ pub mod client {
         pub plus: u8,
         pub element: u8,
         pub quality: u8,
+        /// `(mã chỉ số it0, tổng)` của khối chỉ số món.
+        pub stats: Vec<(u8, u32)>,
     }
 
     pub(crate) fn read_bag_item(rd: &mut Reader, slot: u8) -> Option<BagRow> {
@@ -246,6 +260,7 @@ pub mod client {
             plus: rd.u8()?,
             element: rd.u8()?,
             quality: rd.u8()?,
+            stats: read_stat_lines(rd)?,
         })
     }
 
@@ -351,6 +366,7 @@ pub mod client {
                     plus: rd.u8()?,
                     element: rd.u8()?,
                     quality: rd.u8()?,
+                    stats: read_stat_lines(&mut rd)?,
                 })
             })
             .collect::<Option<Vec<_>>>()?;
