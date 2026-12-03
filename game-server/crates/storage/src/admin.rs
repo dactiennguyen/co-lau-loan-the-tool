@@ -75,7 +75,7 @@ pub struct AdminAccount {
     pub password_changed_at: u64,
 }
 
-/// Một refresh token của trang quản trị (migration 0035). Chỉ giữ băm của token.
+/// Một refresh token của trang quản trị (migration 0036). Chỉ giữ băm của token.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdminRefresh {
     pub id: u64,
