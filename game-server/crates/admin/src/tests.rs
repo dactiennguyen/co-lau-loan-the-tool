@@ -2848,7 +2848,8 @@ async fn round_two_keys_are_editable_and_world_bosses_wait_for_the_open_session(
 
     // Pháp sư: bảng mặc định đủ 16 dòng; đổi một phí thì catalog đang chạy thấy ngay.
     let r = get(&app, "/api/v1/admin/config/smith").await;
-    let mut smith = r.json()["value"].clone();
+    let r0 = r.json()["value"].clone();
+    let mut smith = r0.clone();
     assert_eq!(smith["steps"].as_array().unwrap().len(), 16, "{smith}");
     smith["steps"][0]["fee_ring"] = json!(77);
     let r = call(
@@ -2873,6 +2874,26 @@ async fn round_two_keys_are_editable_and_world_bosses_wait_for_the_open_session(
             .as_str()
             .unwrap()
             .contains("trần cap cần 1–100%"),
+        "{}",
+        r.text
+    );
+    // Đập rẻ hơn tách: thử trước có cảnh báo, không chặn.
+    smith["steps"][3]["cap"] = r0["steps"][3]["cap"].clone();
+    smith["steps"][0]["need"] = json!(1);
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/smith?dryRun=true",
+        Some(json!({ "value": smith })),
+    )
+    .await;
+    assert_eq!(r.json()["problems"], json!([]), "{}", r.text);
+    assert!(
+        r.json()["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w.as_str().unwrap().contains("đập rồi tách có thể sinh đá")),
         "{}",
         r.text
     );
