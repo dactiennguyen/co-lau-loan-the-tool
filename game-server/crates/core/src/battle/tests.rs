@@ -616,3 +616,49 @@ fn skip_and_flee() {
         .play(Side::Mob, Move::new(0, 0, 0, 1), &BattleRules::default())
         .is_err());
 }
+
+#[test]
+fn a_move_that_leaves_no_legal_move_reshuffles_the_board_in_the_same_turn() {
+    let cat = Catalog::sample();
+    let r = BattleRules::default();
+    let mob = cat.mob(1).unwrap();
+    let mut shuffled = 0;
+    for seed in 1..40 {
+        let mut b = Battle::new(1, mob, player(), Rng::new(seed));
+        for f in [&mut b.player, &mut b.mob] {
+            f.hp = 1_000_000;
+            f.max_hp = 1_000_000;
+        }
+        for _ in 0..80 {
+            let before = b.board.clone();
+            let mv = match3::legal_moves(&before)[0];
+            let side = b.turn;
+            let t = b.play(side, mv, &r).unwrap();
+            let mut settled = before.clone();
+            settled.swap(&mv);
+            let mut refill = match3::ListRefill {
+                list: &t.spawns,
+                used: 0,
+            };
+            match3::settle(&mut settled, Some(&mut refill));
+            assert_eq!(
+                t.reshuffled.is_some(),
+                match3::legal_moves(&settled).is_empty(),
+                "xếp lại đúng khi và chỉ khi bàn sau nước hết nước đi"
+            );
+            match &t.reshuffled {
+                Some(nb) => {
+                    shuffled += 1;
+                    assert_eq!(nb, &b.board);
+                    assert!(!match3::has_run(nb) && !match3::legal_moves(nb).is_empty());
+                    assert_eq!(t.crc, nb.crc32(), "CRC của bàn mới");
+                }
+                None => assert_eq!(settled, b.board),
+            }
+        }
+    }
+    assert!(
+        shuffled > 0,
+        "có ít nhất một lần hết nước trong các trận thử"
+    );
+}
