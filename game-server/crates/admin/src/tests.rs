@@ -54,21 +54,40 @@ fn account(username: &str, password: &str) -> game_storage::AdminAccount {
     }
 }
 
+/// Khoá ký access token trong test.
+const JWT_SECRET: &[u8] = b"khoa-ky-access-token-cua-test-0123456789";
+
 /// `Admin` có sẵn tài khoản `ADMIN` / `PASSWORD` (đã có thì thôi).
 fn admin_of(shared: Shared) -> Admin {
     ready(shared.store.admin_account_create(account(ADMIN, PASSWORD))).unwrap();
-    Admin::new(shared, "bộ nhớ").with_iterations(ITER)
+    Admin::new(shared, "bộ nhớ")
+        .with_iterations(ITER)
+        .with_jwt_secret(JWT_SECRET)
 }
 
 fn app_with(shared: Shared, ui: Option<&Path>) -> Router {
     router(admin_of(shared), ui)
 }
 
-fn basic_auth(user: &str, password: &str) -> String {
-    use base64::Engine;
+/// Hạn 10 năm: vài test đặt đồng hồ server tới tương lai (`history_clock`).
+fn claims(id: u64, user: &str, pwd: u64) -> jwt::Claims {
+    let now = game_core::inventory::now_ms() / 1000;
+    jwt::Claims {
+        iss: jwt::ISSUER.into(),
+        sub: id.to_string(),
+        name: user.into(),
+        sid: "test".into(),
+        pwd,
+        iat: now,
+        exp: now + 10 * 365 * 86_400,
+    }
+}
+
+/// `Authorization: Bearer …` ký bằng `JWT_SECRET` cho tài khoản `id` / `user`, mật khẩu đổi lúc `pwd`.
+fn bearer(id: u64, user: &str, pwd: u64) -> String {
     format!(
-        "Basic {}",
-        base64::engine::general_purpose::STANDARD.encode(format!("{user}:{password}"))
+        "Bearer {}",
+        jwt::Keys::new(JWT_SECRET).sign(&claims(id, user, pwd))
     )
 }
 
@@ -126,10 +145,10 @@ fn body(v: Option<Value>) -> HttpBody {
     v.map_or_else(HttpBody::empty, |v| HttpBody::from(v.to_string()))
 }
 
-/// Request bằng Basic của tài khoản `ADMIN`.
+/// Request bằng access token của tài khoản `ADMIN` (mã 1, tạo trước mọi tài khoản khác).
 async fn call(app: &Router, method: Method, path: &str, v: Option<Value>) -> Res {
     let r = req(method, path, v.clone())
-        .header(header::AUTHORIZATION, basic_auth(ADMIN, PASSWORD))
+        .header(header::AUTHORIZATION, bearer(1, ADMIN, 1))
         .body(body(v))
         .unwrap();
     send(app, r).await
@@ -156,22 +175,37 @@ async fn login(app: &Router, username: &str, password: &str) -> Res {
     send(app, r).await
 }
 
-fn session_cookie(res: &Res) -> String {
+/// `cllt_refresh=<token>` từ Set-Cookie (để gửi lại bằng header Cookie).
+fn refresh_cookie(res: &Res) -> String {
     let c = res.headers[header::SET_COOKIE].to_str().unwrap();
+    assert!(c.starts_with("cllt_refresh="), "{c}");
     c.split(';').next().unwrap().to_string()
 }
 
-async fn with_cookie(app: &Router, method: Method, path: &str, cookie: &str, x_admin: bool) -> Res {
-    let mut b = req(method, path, Some(json!({}))).header(header::COOKIE, cookie);
-    if x_admin {
-        b = b.header("x-admin", "1");
+/// `Bearer <accessToken>` từ thân trả về của login / refresh.
+fn token_of(res: &Res) -> String {
+    let t = res.json()["accessToken"]
+        .as_str()
+        .unwrap_or_else(|| panic!("không có accessToken: {}", res.text))
+        .to_string();
+    format!("Bearer {t}")
+}
+
+async fn with_token(app: &Router, method: Method, path: &str, auth: &str, v: Option<Value>) -> Res {
+    let r = req(method, path, v.clone())
+        .header(header::AUTHORIZATION, auth)
+        .body(body(v))
+        .unwrap();
+    send(app, r).await
+}
+
+/// POST tới `/auth/refresh` hay `/auth/logout` với cookie refresh token.
+async fn auth_post(app: &Router, path: &str, cookie: Option<&str>) -> Res {
+    let mut b = req(Method::POST, path, None);
+    if let Some(c) = cookie {
+        b = b.header(header::COOKIE, c);
     }
-    send(
-        app,
-        b.body(body(Some(json!({ "text": "Bảo trì lúc 22:00" }))))
-            .unwrap(),
-    )
-    .await
+    send(app, b.body(body(None)).unwrap()).await
 }
 
 async fn new_player(store: &dyn Store, cat: &Catalog, user: &str, name: &str) -> i64 {
@@ -194,44 +228,69 @@ async fn new_player(store: &dyn Store, cat: &Catalog, user: &str, name: &str) ->
 }
 
 #[tokio::test]
-async fn every_data_path_needs_a_login() {
+async fn every_data_path_needs_a_valid_access_token() {
     let app = app();
-    let r = send(
-        &app,
-        req(Method::GET, "/api/v1/admin/dashboard/overview", None)
-            .body(body(None))
-            .unwrap(),
-    )
-    .await;
+    let overview = |auth: Option<String>| {
+        let app = app.clone();
+        async move {
+            let mut b = req(Method::GET, "/api/v1/admin/dashboard/overview", None);
+            if let Some(a) = auth {
+                b = b.header(header::AUTHORIZATION, a);
+            }
+            send(&app, b.body(body(None)).unwrap()).await
+        }
+    };
+    let r = overview(None).await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
     assert_eq!(r.error(), "Chưa đăng nhập");
-    let r = send(
-        &app,
-        req(Method::GET, "/api/v1/admin/dashboard/overview", None)
-            .header(
-                header::AUTHORIZATION,
-                "Bearer 0123456789abcdef0123456789abcdef",
-            )
-            .body(body(None))
-            .unwrap(),
-    )
-    .await;
+    // Basic đã bỏ.
+    let r = overview(Some("Basic cXVhbnRyaTptYXQta2hhdS10aHUtMTIz".into())).await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
-    assert!(r.error().contains("Token quản trị đã bỏ"), "{}", r.text);
-    for auth in [
-        basic_auth(ADMIN, "sai-mat-khau-123"),
-        basic_auth("khong-co", PASSWORD),
-    ] {
-        let r = send(
-            &app,
-            req(Method::GET, "/api/v1/admin/dashboard/overview", None)
-                .header(header::AUTHORIZATION, auth)
-                .body(body(None))
-                .unwrap(),
+    assert!(r.error().contains("Basic đã bỏ"), "{}", r.text);
+    // Token rác, ký bằng khoá khác, alg none, sai tên/mã/mốc mật khẩu, hết hạn, sai iss: đều 401 hết hạn.
+    let other = jwt::Keys::new(b"mot-khoa-khac-hoan-toan-0123456789abcdef");
+    let good = claims(1, ADMIN, 1);
+    let none = {
+        use base64::Engine;
+        let b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD;
+        format!(
+            "{}.{}.",
+            b64.encode(r#"{"alg":"none","typ":"JWT"}"#),
+            b64.encode(serde_json::to_vec(&good).unwrap())
         )
-        .await;
-        assert_eq!(r.status, StatusCode::UNAUTHORIZED);
-        assert_eq!(r.error(), "Sai tên đăng nhập hoặc mật khẩu");
+    };
+    let keys = jwt::Keys::new(JWT_SECRET);
+    for (bad, why) in [
+        ("Bearer 0123456789abcdef".to_string(), "rác"),
+        (format!("Bearer {}", other.sign(&good)), "khoá khác"),
+        (format!("Bearer {none}"), "alg none"),
+        (bearer(1, "khong-co", 1), "tên không có"),
+        (bearer(2, ADMIN, 1), "sai mã"),
+        (bearer(1, ADMIN, 2), "mốc đổi mật khẩu khác"),
+        (
+            format!(
+                "Bearer {}",
+                keys.sign(&jwt::Claims {
+                    exp: 1,
+                    ..good.clone()
+                })
+            ),
+            "hết hạn",
+        ),
+        (
+            format!(
+                "Bearer {}",
+                keys.sign(&jwt::Claims {
+                    iss: "khac".into(),
+                    ..good.clone()
+                })
+            ),
+            "sai iss",
+        ),
+    ] {
+        let r = overview(Some(bad)).await;
+        assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{why}");
+        assert_eq!(r.error(), "Phiên đăng nhập đã hết hạn", "{why}");
     }
     let r = get(&app, "/api/v1/admin/dashboard/overview").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
@@ -248,94 +307,128 @@ async fn every_data_path_needs_a_login() {
 }
 
 #[tokio::test]
-async fn a_cookie_session_works_and_writes_need_x_admin() {
+async fn login_gives_a_bearer_token_and_a_refresh_cookie_that_rotates() {
     let app = app();
     let r = login(&app, "QuanTri", PASSWORD).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    assert_eq!(r.json()["username"], ADMIN);
+    let j = r.json();
+    assert_eq!(
+        (
+            j["username"].as_str(),
+            j["tokenType"].as_str(),
+            j["expiresIn"].as_u64()
+        ),
+        (Some(ADMIN), Some("Bearer"), Some(900))
+    );
     let set = r.headers[header::SET_COOKIE].to_str().unwrap().to_string();
-    assert!(set.starts_with("cllt_admin="), "{set}");
     for part in [
         "HttpOnly",
         "SameSite=Strict",
-        "Path=/api/v1/admin",
-        "Max-Age=28800",
+        "Path=/api/v1/admin/auth",
+        "Max-Age=604800",
     ] {
         assert!(set.contains(part), "{set}");
     }
-    let cookie = session_cookie(&r);
-    let id = cookie.trim_start_matches("cllt_admin=");
-    assert_eq!(id.len(), 64);
-    assert!(!r.text.contains(id) && !r.text.contains(PASSWORD));
+    assert!(!set.contains("Secure"), "http thì không Secure: {set}");
+    let cookie = refresh_cookie(&r);
+    let raw = cookie.trim_start_matches("cllt_refresh=");
+    assert_eq!(raw.len(), 64);
+    assert!(!r.text.contains(raw) && !r.text.contains(PASSWORD));
+    let token = token_of(&r);
 
-    let ok = with_cookie(
+    // Access token dùng được cho đọc và ghi (không cần X-Admin).
+    let ok = with_token(
         &app,
         Method::GET,
         "/api/v1/admin/dashboard/overview",
-        &cookie,
-        false,
+        &token,
+        None,
     )
     .await;
-    assert_eq!(ok.status, StatusCode::OK);
-    let s = with_cookie(&app, Method::GET, "/api/v1/admin/auth/me", &cookie, false).await;
     assert_eq!(
-        (s.json()["actor"].as_str(), s.json()["username"].as_str()),
+        (ok.status, ok.json()["sessions"].as_u64()),
+        (StatusCode::OK, Some(1))
+    );
+    let me = with_token(&app, Method::GET, "/api/v1/admin/auth/me", &token, None).await;
+    assert_eq!(
+        (me.json()["actor"].as_str(), me.json()["username"].as_str()),
         (Some(ADMIN), Some(ADMIN))
     );
-    assert!(s.json()["expiresAt"].as_u64().is_some());
-    assert!(!s.text.contains(id));
+    assert_eq!(me.json()["expiresAt"], j["expiresAt"]);
+    let w = with_token(
+        &app,
+        Method::POST,
+        "/api/v1/admin/announcements",
+        &token,
+        Some(json!({ "text": "Bảo trì lúc 22:00" })),
+    )
+    .await;
+    assert_eq!(w.status, StatusCode::OK, "{}", w.text);
 
-    let no = with_cookie(
+    // Làm mới: access token mới, refresh token mới; token cũ còn đổi được trong 30 giây (tab khác) nhưng không ra cookie.
+    let r2 = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&cookie)).await;
+    assert_eq!(r2.status, StatusCode::OK, "{}", r2.text);
+    let cookie2 = refresh_cookie(&r2);
+    assert_ne!(cookie2, cookie);
+    let t2 = token_of(&r2);
+    assert_eq!(
+        with_token(&app, Method::GET, "/api/v1/admin/auth/me", &t2, None)
+            .await
+            .status,
+        StatusCode::OK
+    );
+    let again = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&cookie)).await;
+    assert_eq!(again.status, StatusCode::OK, "{}", again.text);
+    assert!(again.headers.get(header::SET_COOKIE).is_none());
+    // Sau HTTPS (Caddy) cookie có Secure.
+    let s = send(
         &app,
-        Method::POST,
-        "/api/v1/admin/announcements",
-        &cookie,
-        false,
+        req(Method::POST, "/api/v1/admin/auth/refresh", None)
+            .header(header::COOKIE, &cookie2)
+            .header("x-forwarded-proto", "https")
+            .body(body(None))
+            .unwrap(),
     )
     .await;
-    assert_eq!(no.status, StatusCode::FORBIDDEN);
-    assert_eq!(no.error(), "Thiếu header X-Admin");
-    let yes = with_cookie(
-        &app,
-        Method::POST,
-        "/api/v1/admin/announcements",
-        &cookie,
-        true,
-    )
-    .await;
-    assert_eq!(yes.status, StatusCode::OK, "{}", yes.text);
-    assert_eq!(yes.json()["recipients"], 0);
-    // Basic không cần X-Admin.
-    let b = post(
-        &app,
-        "/api/v1/admin/announcements",
-        json!({ "text": "Chào" }),
-    )
-    .await;
-    assert_eq!(b.status, StatusCode::OK);
+    assert_eq!(s.status, StatusCode::OK, "{}", s.text);
+    assert!(s.headers[header::SET_COOKIE]
+        .to_str()
+        .unwrap()
+        .contains("; Secure"));
+    let cookie3 = refresh_cookie(&s);
 
-    let out = with_cookie(
-        &app,
-        Method::POST,
-        "/api/v1/admin/auth/logout",
-        &cookie,
-        true,
-    )
-    .await;
+    // Không có cookie, cookie lạ: 401 và xoá cookie.
+    for c in [None, Some("cllt_refresh=khong-co")] {
+        let r = auth_post(&app, "/api/v1/admin/auth/refresh", c).await;
+        assert_eq!(
+            (r.status, r.error().as_str()),
+            (
+                StatusCode::UNAUTHORIZED,
+                "Phiên đăng nhập đã hết, đăng nhập lại"
+            )
+        );
+        assert!(r.headers[header::SET_COOKIE]
+            .to_str()
+            .unwrap()
+            .contains("Max-Age=0"));
+    }
+
+    // Đăng xuất: huỷ cả lần đăng nhập, xoá cookie.
+    let out = auth_post(&app, "/api/v1/admin/auth/logout", Some(&cookie3)).await;
     assert_eq!(out.status, StatusCode::OK);
     assert!(out.headers[header::SET_COOKIE]
         .to_str()
         .unwrap()
         .contains("Max-Age=0"));
-    let gone = with_cookie(
-        &app,
-        Method::GET,
-        "/api/v1/admin/dashboard/overview",
-        &cookie,
-        false,
-    )
-    .await;
-    assert_eq!(gone.status, StatusCode::UNAUTHORIZED);
+    for c in [&cookie, &cookie2, &cookie3] {
+        let r = auth_post(&app, "/api/v1/admin/auth/refresh", Some(c)).await;
+        assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{c}");
+    }
+    let s = get(&app, "/api/v1/admin/dashboard/overview").await;
+    assert_eq!(s.json()["sessions"], 0);
+    // Lịch sử đăng nhập không có token.
+    let logs = get(&app, "/api/v1/admin/logs?action=admin.&limit=50").await;
+    assert!(!logs.text.contains(raw) && !logs.text.contains(t2.trim_start_matches("Bearer ")));
 }
 
 #[tokio::test]
@@ -349,10 +442,10 @@ async fn five_wrong_logins_in_a_minute_lock_that_username() {
     let r = login(&app, ADMIN, PASSWORD).await;
     assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
     assert!(r.error().starts_with("Sai quá nhiều lần"), "{}", r.text);
-    // Basic của tên đó cũng bị chặn; tên khác không bị.
+    // Token đang có vẫn dùng được; tên khác không bị chặn.
     assert_eq!(
         get(&app, "/api/v1/admin/dashboard/overview").await.status,
-        StatusCode::TOO_MANY_REQUESTS
+        StatusCode::OK
     );
     let r = login(&app, "nguoi-khac", "sai-mat-khau-123").await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
@@ -365,43 +458,69 @@ fn clock() -> u64 {
 }
 
 #[tokio::test]
-async fn a_session_ends_after_eight_hours() {
+async fn access_tokens_last_15_minutes_refresh_tokens_7_days_and_reuse_ends_the_login() {
     let shared = shared_with(Arc::new(MemoryStore::default())).with_clock(clock);
     let app = app_with(shared, None);
-    let cookie = session_cookie(&login(&app, ADMIN, PASSWORD).await);
-    CLOCK.fetch_add(SESSION_TTL_MS - 1, Ordering::Relaxed);
-    let r = with_cookie(
-        &app,
-        Method::GET,
-        "/api/v1/admin/dashboard/overview",
-        &cookie,
-        false,
-    )
-    .await;
-    assert_eq!(r.status, StatusCode::OK);
-    CLOCK.fetch_add(1, Ordering::Relaxed);
-    let r = with_cookie(
-        &app,
-        Method::GET,
-        "/api/v1/admin/dashboard/overview",
-        &cookie,
-        false,
-    )
-    .await;
+    let r = login(&app, ADMIN, PASSWORD).await;
+    let (token, cookie) = (token_of(&r), refresh_cookie(&r));
+    let expires = r.json()["expiresAt"].as_u64().unwrap();
+    assert_eq!(expires, (clock() + ACCESS_TTL_MS) / 1000 * 1000);
+    let me = |t: String| {
+        let app = app.clone();
+        async move { with_token(&app, Method::GET, "/api/v1/admin/auth/me", &t, None).await }
+    };
+    CLOCK.store(expires - 1, Ordering::Relaxed);
+    assert_eq!(me(token.clone()).await.status, StatusCode::OK);
+    CLOCK.store(expires, Ordering::Relaxed);
+    let r = me(token.clone()).await;
+    assert_eq!(
+        (r.status, r.error().as_str()),
+        (StatusCode::UNAUTHORIZED, "Phiên đăng nhập đã hết hạn")
+    );
+    // Refresh token còn 7 ngày: đổi được, token mới dùng được.
+    let r = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&cookie)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let cookie2 = refresh_cookie(&r);
+    assert_eq!(me(token_of(&r)).await.status, StatusCode::OK);
+    // Quá 30 giây mà dùng lại token cũ: bị lộ, huỷ cả lần đăng nhập (cả token mới).
+    CLOCK.fetch_add(REFRESH_GRACE_MS + 1, Ordering::Relaxed);
+    let r = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&cookie)).await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED);
+    let r = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&cookie2)).await;
+    assert_eq!(
+        r.status,
+        StatusCode::UNAUTHORIZED,
+        "cả lần đăng nhập đã huỷ"
+    );
+    let logs = get(&app, "/api/v1/admin/logs?action=admin.refresh.reuse").await;
+    assert_eq!(logs.json()["items"][0]["actor"], ADMIN);
+
+    // Lần đăng nhập mới: hết 7 ngày không làm mới thì phải đăng nhập lại.
+    let c = refresh_cookie(&login(&app, ADMIN, PASSWORD).await);
+    CLOCK.fetch_add(REFRESH_TTL_MS - 1, Ordering::Relaxed);
+    let r = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&c)).await;
+    assert_eq!(r.status, StatusCode::OK, "còn 1 ms");
+    let c = refresh_cookie(&r);
+    CLOCK.fetch_add(REFRESH_TTL_MS, Ordering::Relaxed);
+    let r = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&c)).await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
 }
 
-#[test]
-fn sessions_are_capped_and_the_oldest_goes_first() {
-    let s = Sessions::default();
-    let first = s.open(1, "a", 1).unwrap().0;
-    for i in 0..SESSION_MAX as u64 {
-        s.open(1, "a", 2 + i).unwrap();
+#[tokio::test]
+async fn each_account_keeps_ten_logins_and_the_oldest_goes_first() {
+    let app = app();
+    let mut cookies = Vec::new();
+    for _ in 0..=SESSIONS_PER_ACCOUNT {
+        let r = login(&app, ADMIN, PASSWORD).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+        cookies.push(refresh_cookie(&r));
     }
-    assert_eq!(s.len(), SESSION_MAX);
-    assert!(s.expires(&first, 10).is_none());
-    assert_eq!(s.count_for(1), SESSION_MAX);
-    assert_eq!(s.close_account(1, None), SESSION_MAX);
+    let list = get(&app, "/api/v1/admin/admin-accounts").await.json();
+    assert_eq!(list[0]["sessions"], SESSIONS_PER_ACCOUNT as u64);
+    let r = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&cookies[0])).await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED, "lần cũ nhất bị bỏ");
+    let r = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&cookies[1])).await;
+    assert_eq!(r.status, StatusCode::OK);
 }
 
 #[tokio::test]
@@ -508,6 +627,45 @@ fn the_config_checks_the_first_account_and_refuses_open_addresses() {
     assert_eq!(c.addr.port(), 7780);
     assert_eq!(c.first.as_ref().unwrap().0, "quantri");
     assert!(!format!("{c:?}").contains("mat-khau-thu-123"));
+    assert!(c.jwt_secret.is_none());
+    // Khoá ký access token: ít nhất 32 ký tự, không in ra.
+    let e = Config::from_vars(vars(&[
+        ("GAME_ADMIN_ADDR", "127.0.0.1:7780"),
+        ("GAME_ADMIN_JWT_SECRET", "ngan-qua"),
+    ]))
+    .unwrap_err();
+    assert!(
+        e.contains("GAME_ADMIN_JWT_SECRET") && e.contains("32"),
+        "{e}"
+    );
+    let key = "0123456789abcdef0123456789abcdef-khoa";
+    let c = Config::from_vars(move |k: &str| match k {
+        "GAME_ADMIN_ADDR" => Some("127.0.0.1:7780".into()),
+        "GAME_ADMIN_JWT_SECRET" => Some(key.into()),
+        _ => None,
+    })
+    .unwrap()
+    .unwrap();
+    assert_eq!(c.jwt_secret.as_ref().unwrap().0, key);
+    assert!(!format!("{c:?}").contains(key));
+}
+
+#[test]
+fn access_tokens_are_signed_and_checked() {
+    let k = jwt::Keys::new(JWT_SECRET);
+    let c = claims(7, "phong", 42);
+    let t = k.sign(&c);
+    assert_eq!(t.split('.').count(), 3);
+    let now = c.iat * 1000;
+    assert_eq!(k.verify(&t, now), Some(c.clone()));
+    assert_eq!(k.verify(&t, c.exp * 1000), None, "hết hạn");
+    // Sửa một ký tự của phần nội dung hay chữ ký thì hỏng.
+    let mut parts: Vec<String> = t.split('.').map(String::from).collect();
+    parts[1].push('A');
+    assert_eq!(k.verify(&parts.join("."), now), None);
+    assert_eq!(k.verify(&format!("{t}x"), now), None);
+    assert_eq!(k.verify(&format!("{t}.thua"), now), None);
+    assert_eq!(jwt::Keys::random().verify(&t, now), None);
 }
 
 #[test]
@@ -1284,12 +1442,16 @@ async fn swagger_ui_and_the_openapi_file_are_served_without_login() {
     let spec: Value = serde_json::from_str(&r.text).unwrap();
     assert_eq!(spec["servers"][0]["url"], API_PREFIX);
     assert!(spec["paths"]["/players/{id}"]["patch"].is_object());
-    // Swagger đăng nhập bằng Basic (không còn Bearer token).
+    // Swagger đăng nhập bằng access token (JWT), không còn Basic hay cookie phiên.
+    let schemes = &spec["components"]["securitySchemes"];
     assert_eq!(
-        spec["components"]["securitySchemes"]["basicAuth"]["scheme"],
-        "basic"
+        (
+            schemes["bearerAuth"]["scheme"].as_str(),
+            schemes["bearerAuth"]["bearerFormat"].as_str()
+        ),
+        (Some("bearer"), Some("JWT"))
     );
-    assert!(spec["components"]["securitySchemes"]["bearerAuth"].is_null());
+    assert!(schemes["basicAuth"].is_null() && schemes["cookieAuth"].is_null());
     let r = send(
         &app,
         req(Method::GET, "/swagger/", None)
@@ -1325,18 +1487,18 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
             let codes = op["responses"].as_object().unwrap();
             assert!(codes.contains_key("200"), "{method} {path}");
             assert!(codes.contains_key("500"), "{method} {path}");
-            // Đăng xuất không cần đăng nhập; đăng nhập có 401 riêng (sai token).
+            // Đăng xuất không cần đăng nhập; đăng nhập và làm mới có 401 riêng (sai mật khẩu, refresh token hết dùng).
             assert_eq!(
                 codes.contains_key("401"),
                 path != "/auth/logout",
                 "{method} {path}"
             );
-            let public = path.starts_with("/auth/log");
+            let public = ["/auth/login", "/auth/refresh", "/auth/logout"].contains(&path.as_str());
             assert_eq!(op["security"] == json!([{}]), public, "{method} {path}");
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 66, "{ops:#?}");
+    assert_eq!(ops.len(), 67, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -2324,34 +2486,11 @@ async fn map_bosses_are_listed_edited_checked_and_respawned() {
     );
 }
 
-async fn as_user(
-    app: &Router,
-    method: Method,
-    path: &str,
-    user: &str,
-    pw: &str,
-    v: Option<Value>,
-) -> Res {
-    let r = req(method, path, v.clone())
-        .header(header::AUTHORIZATION, basic_auth(user, pw))
-        .body(body(v))
-        .unwrap();
-    send(app, r).await
-}
-
-async fn cookie_call(
-    app: &Router,
-    method: Method,
-    path: &str,
-    cookie: &str,
-    v: Option<Value>,
-) -> Res {
-    let r = req(method, path, v.clone())
-        .header(header::COOKIE, cookie)
-        .header("x-admin", "1")
-        .body(body(v))
-        .unwrap();
-    send(app, r).await
+/// Đăng nhập rồi trả (access token, cookie refresh token).
+async fn signed_in(app: &Router, user: &str, pw: &str) -> (String, String) {
+    let r = login(app, user, pw).await;
+    assert_eq!(r.status, StatusCode::OK, "{user}: {}", r.text);
+    (token_of(&r), refresh_cookie(&r))
 }
 
 #[tokio::test]
@@ -2400,12 +2539,12 @@ async fn admin_accounts_are_created_locked_unlocked_and_reset() {
     }
 
     // Người 2 đăng nhập; lịch sử ghi đúng tên.
-    let c2 = session_cookie(&login(&app, "nguoi2", pw2).await);
-    let r = cookie_call(
+    let (t2, c2) = signed_in(&app, "nguoi2", pw2).await;
+    let r = with_token(
         &app,
         Method::POST,
         "/api/v1/admin/announcements",
-        &c2,
+        &t2,
         Some(json!({ "text": "Chào" })),
     )
     .await;
@@ -2421,7 +2560,7 @@ async fn admin_accounts_are_created_locked_unlocked_and_reset() {
     assert_eq!(row2["sessions"], 1);
     assert!(row2["lastLoginAt"].as_u64().is_some());
 
-    // Không khoá được chính mình. Khoá người 2: phiên bị huỷ, đăng nhập và Basic báo khoá.
+    // Không khoá được chính mình. Khoá người 2: access token và refresh token hết dùng ngay, đăng nhập báo khoá.
     let r = patch(
         &app,
         &format!("/api/v1/admin/admin-accounts/{my_id}"),
@@ -2429,19 +2568,6 @@ async fn admin_accounts_are_created_locked_unlocked_and_reset() {
     )
     .await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
-    assert_eq!(
-        as_user(
-            &app,
-            Method::GET,
-            "/api/v1/admin/auth/me",
-            "nguoi2",
-            pw2,
-            None
-        )
-        .await
-        .status,
-        StatusCode::OK
-    );
     let r = patch(
         &app,
         &format!("/api/v1/admin/admin-accounts/{id2}"),
@@ -2449,31 +2575,23 @@ async fn admin_accounts_are_created_locked_unlocked_and_reset() {
     )
     .await;
     assert_eq!(
-        (r.status, r.json()["locked"].as_bool()),
-        (StatusCode::OK, Some(true)),
+        (
+            r.status,
+            r.json()["locked"].as_bool(),
+            r.json()["sessions"].as_u64()
+        ),
+        (StatusCode::OK, Some(true), Some(0)),
         "{}",
         r.text
     );
-    let r = cookie_call(&app, Method::GET, "/api/v1/admin/auth/me", &c2, None).await;
+    let r = with_token(&app, Method::GET, "/api/v1/admin/auth/me", &t2, None).await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED);
+    let r = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&c2)).await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
     let r = login(&app, "nguoi2", pw2).await;
     assert_eq!(
         (r.status, r.error().as_str()),
         (StatusCode::UNAUTHORIZED, "Tài khoản quản trị đã bị khoá")
-    );
-    let r = as_user(
-        &app,
-        Method::GET,
-        "/api/v1/admin/auth/me",
-        "nguoi2",
-        pw2,
-        None,
-    )
-    .await;
-    assert_eq!(
-        r.status,
-        StatusCode::UNAUTHORIZED,
-        "Basic đã nhớ cũng phải quên khi khoá"
     );
     let r = patch(
         &app,
@@ -2482,9 +2600,15 @@ async fn admin_accounts_are_created_locked_unlocked_and_reset() {
     )
     .await;
     assert_eq!(r.status, StatusCode::OK);
-    let c2 = session_cookie(&login(&app, "nguoi2", pw2).await);
+    let r = with_token(&app, Method::GET, "/api/v1/admin/auth/me", &t2, None).await;
+    assert_eq!(
+        r.status,
+        StatusCode::OK,
+        "mở lại thì token chưa hết hạn dùng tiếp"
+    );
+    let (t2, c2) = signed_in(&app, "nguoi2", pw2).await;
 
-    // Đặt lại mật khẩu người 2: phiên cũ bị huỷ, mật khẩu cũ hết dùng. Không đặt lại cho chính mình ở đây.
+    // Đặt lại mật khẩu người 2: lần đăng nhập cũ bị huỷ, token cũ và mật khẩu cũ hết dùng. Không đặt lại cho chính mình.
     let pw2b = "mat-khau-moi-cua-2";
     let r = post(
         &app,
@@ -2499,7 +2623,13 @@ async fn admin_accounts_are_created_locked_unlocked_and_reset() {
         r.text
     );
     assert_eq!(
-        cookie_call(&app, Method::GET, "/api/v1/admin/auth/me", &c2, None)
+        with_token(&app, Method::GET, "/api/v1/admin/auth/me", &t2, None)
+            .await
+            .status,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        auth_post(&app, "/api/v1/admin/auth/refresh", Some(&c2))
             .await
             .status,
         StatusCode::UNAUTHORIZED
@@ -2545,14 +2675,10 @@ async fn admin_accounts_are_created_locked_unlocked_and_reset() {
 }
 
 #[tokio::test]
-async fn changing_my_password_ends_my_other_sessions_and_the_old_basic() {
+async fn changing_my_password_ends_my_other_logins_and_gives_a_new_token() {
     let app = app();
-    let a = session_cookie(&login(&app, ADMIN, PASSWORD).await);
-    let b = session_cookie(&login(&app, ADMIN, PASSWORD).await);
-    assert_eq!(
-        get(&app, "/api/v1/admin/auth/me").await.status,
-        StatusCode::OK
-    );
+    let (ta, ca) = signed_in(&app, ADMIN, PASSWORD).await;
+    let (_, cb) = signed_in(&app, ADMIN, PASSWORD).await;
     let new = "mat-khau-moi-123456";
     for (body, why) in [
         (
@@ -2565,21 +2691,21 @@ async fn changing_my_password_ends_my_other_sessions_and_the_old_basic() {
         ),
         (json!({ "current": PASSWORD, "new": "ngan" }), "ngắn"),
     ] {
-        let r = cookie_call(
+        let r = with_token(
             &app,
             Method::POST,
             "/api/v1/admin/auth/password",
-            &a,
+            &ta,
             Some(body),
         )
         .await;
         assert_eq!(r.status, StatusCode::BAD_REQUEST, "{why}: {}", r.text);
     }
-    let r = cookie_call(
+    let r = with_token(
         &app,
         Method::POST,
         "/api/v1/admin/auth/password",
-        &a,
+        &ta,
         Some(json!({ "current": PASSWORD, "new": new })),
     )
     .await;
@@ -2589,28 +2715,46 @@ async fn changing_my_password_ends_my_other_sessions_and_the_old_basic() {
         "{}",
         r.text
     );
-    assert_eq!(
-        cookie_call(&app, Method::GET, "/api/v1/admin/auth/me", &a, None)
-            .await
-            .status,
-        StatusCode::OK
+    let fresh = format!(
+        "Bearer {}",
+        r.json()["token"]["accessToken"].as_str().unwrap()
     );
+    // Token mới dùng được; token cũ (cả token test ký sẵn) hết dùng vì mốc đổi mật khẩu đã khác.
+    let me = |t: String| {
+        let app = app.clone();
+        async move {
+            with_token(&app, Method::GET, "/api/v1/admin/auth/me", &t, None)
+                .await
+                .status
+        }
+    };
+    assert_eq!(me(fresh).await, StatusCode::OK);
+    assert_eq!(me(ta).await, StatusCode::UNAUTHORIZED);
+    assert_eq!(me(bearer(1, ADMIN, 1)).await, StatusCode::UNAUTHORIZED);
+    // Lần đăng nhập đang dùng giữ nguyên, lần kia bị huỷ.
+    let r = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&ca)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(me(token_of(&r)).await, StatusCode::OK);
+    let r = auth_post(&app, "/api/v1/admin/auth/refresh", Some(&cb)).await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED);
+    // Lịch sử không có token.
+    let logs = get_with(
+        &app,
+        "/api/v1/admin/logs?action=admin.password",
+        &token_of(&login(&app, ADMIN, new).await),
+    )
+    .await;
     assert_eq!(
-        cookie_call(&app, Method::GET, "/api/v1/admin/auth/me", &b, None)
-            .await
-            .status,
-        StatusCode::UNAUTHORIZED
+        logs.json()["items"][0]["result"]["closedSessions"],
+        1,
+        "{}",
+        logs.text
     );
-    assert_eq!(
-        get(&app, "/api/v1/admin/auth/me").await.status,
-        StatusCode::UNAUTHORIZED,
-        "Basic mật khẩu cũ"
-    );
-    let r = as_user(&app, Method::GET, "/api/v1/admin/auth/me", ADMIN, new, None).await;
-    assert_eq!(
-        (r.status, r.json()["expiresAt"].is_null()),
-        (StatusCode::OK, true)
-    );
+    assert!(!logs.text.contains("accessToken"), "{}", logs.text);
+}
+
+async fn get_with(app: &Router, path: &str, auth: &str) -> Res {
+    with_token(app, Method::GET, path, auth, None).await
 }
 
 #[tokio::test]

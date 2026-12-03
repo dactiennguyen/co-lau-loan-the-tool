@@ -133,7 +133,7 @@ export function LoginPage() {
               Đăng nhập
             </Typography.Title>
             <Typography.Text type="secondary">
-              Tài khoản quản trị của bạn. Sau khi vào, trình duyệt chỉ giữ cookie phiên 8 giờ, không giữ mật khẩu.
+              Tài khoản quản trị của bạn. Sau khi vào, trình duyệt giữ đăng nhập 7 ngày (cookie HttpOnly), không giữ mật khẩu.
             </Typography.Text>
           </div>
 

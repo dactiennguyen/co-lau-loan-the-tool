@@ -253,7 +253,7 @@ export function AdminLayout() {
               {screens.sm && (
                 <div style={{ lineHeight: 1.2 }}>
                   <div style={{ fontWeight: 600 }}>{session?.username ?? 'Quản trị viên'}</div>
-                  <div style={{ fontSize: 12, color: BRAND.textMuted }}>phiên 8 giờ</div>
+                  <div style={{ fontSize: 12, color: BRAND.textMuted }}>giữ đăng nhập 7 ngày</div>
                 </div>
               )}
             </div>

@@ -37,7 +37,20 @@ export interface SessionInfo {
   /** Tên đăng nhập (như `actor` trong lịch sử thao tác). */
   actor: string;
   username: string;
-  expiresAt: number | null;
+  /** Hết hạn access token đang dùng, ms Unix. */
+  expiresAt: number;
+}
+
+/** Access token từ POST /auth/login, /auth/refresh (refresh token nằm trong cookie HttpOnly). */
+export interface TokenInfo {
+  /** JWT, gửi bằng `Authorization: Bearer`. */
+  accessToken: string;
+  tokenType: 'Bearer';
+  /** Số giây còn sống. */
+  expiresIn: number;
+  /** Hết hạn, ms Unix. */
+  expiresAt: number;
+  username: string;
 }
 
 /** Một tài khoản quản trị (GET /admin-accounts); không bao giờ có mật khẩu. */

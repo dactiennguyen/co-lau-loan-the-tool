@@ -967,12 +967,18 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   const q = url.searchParams;
   if (method === "POST" && p === "/auth/login") {
     const u = String((body as { username?: string } | undefined)?.username ?? "quantri").trim().toLowerCase();
-    return { username: u, expiresAt: now + 8 * H };
+    return { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: u };
+  }
+  if (method === "POST" && p === "/auth/refresh") {
+    return { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: "quantri" };
   }
   if (method === "POST" && p === "/auth/password") {
     const b = body as { current: string; new: string };
     if (b.current === b.new) throw new Error("Mật khẩu mới phải khác mật khẩu cũ");
-    return { closedSessions: 1 };
+    return {
+      closedSessions: 1,
+      token: { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: "quantri" },
+    };
   }
   if (p === "/admin-accounts" && method === "GET") return adminAccounts;
   if (p === "/admin-accounts") {
@@ -997,7 +1003,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     return row;
   }
   if (p === "/auth/logout") return { ok: true };
-  if (p === "/auth/me") return { actor: "quantri", username: "quantri", expiresAt: now + 8 * H };
+  if (p === "/auth/me") return { actor: "quantri", username: "quantri", expiresAt: Date.now() + 15 * 60_000 };
   if (p === "/dashboard/overview") return { ...status, now: Date.now() };
   if (p === "/maps") return maps;
   if (p === "/players") {

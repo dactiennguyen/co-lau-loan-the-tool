@@ -17,7 +17,7 @@ const USAGE: &str =
     "game-server [--addr 127.0.0.1:7777] [--data data/world.toml] [--maps data/maps]";
 
 /// Biến server đọc, ngoài các biến giới hạn (`limits::ENV`).
-pub const KNOWN: [&str; 11] = [
+pub const KNOWN: [&str; 12] = [
     "GAME_SERVER_ADDR",
     "GAME_DATA",
     "GAME_MAPS",
@@ -29,6 +29,7 @@ pub const KNOWN: [&str; 11] = [
     "GAME_ADMIN_PASSWORD",
     "GAME_ADMIN_UI",
     "GAME_ADMIN_SWAGGER",
+    "GAME_ADMIN_JWT_SECRET",
 ];
 
 /// Biến chỉ `docker-compose.yml` dùng (cổng mở ra máy); có trong `.env` cũng không cảnh báo.

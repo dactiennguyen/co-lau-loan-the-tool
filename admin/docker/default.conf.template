@@ -10,12 +10,14 @@ server {
     resolver ${ADMIN_DNS_RESOLVER} valid=10s ipv6=off;
     set $api ${ADMIN_API_UPSTREAM};
 
-    # API quản trị và Swagger: chuyển sang game-server, giữ nguyên đường dẫn (cookie phiên có Path=/api/v1/admin).
+    # API quản trị và Swagger: chuyển sang game-server, giữ nguyên đường dẫn (cookie refresh token có Path=/api/v1/admin/auth).
     # Header bảo mật của các đường này do game-server gắn.
     location /api/ {
         proxy_pass $api;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # Caddy đặt https: server thêm Secure cho cookie refresh token.
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
         client_max_body_size 1m;
     }
     location /swagger {

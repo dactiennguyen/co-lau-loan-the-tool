@@ -75,6 +75,21 @@ pub struct AdminAccount {
     pub password_changed_at: u64,
 }
 
+/// Một refresh token của trang quản trị (migration 0035). Chỉ giữ băm của token.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdminRefresh {
+    pub id: u64,
+    pub account_id: u64,
+    /// Một lần đăng nhập: các token đổi nối tiếp nhau giữ cùng `family`.
+    pub family: String,
+    /// sha256 hex của token.
+    pub token_hash: String,
+    pub created_at: u64,
+    pub expires_at: u64,
+    /// Đã đổi lấy token mới lúc nào.
+    pub used_at: Option<u64>,
+}
+
 /// Tin vừa gỡ và thư trả món (`None` khi người bán đã có thư cùng khoá).
 pub type Removed = (Listing, Option<Mail>);
 
@@ -209,6 +224,37 @@ pub trait AdminStore: Send + Sync {
     fn admin_account_login(&self, id: u64, at: u64) -> BoxFuture<'_, Result<(), StoreError>>;
     /// Xoá hẳn: chỉ để test dọn database dùng chung (API không có lệnh xoá, tài khoản thôi dùng thì khoá).
     fn admin_account_delete(&self, id: u64) -> BoxFuture<'_, Result<bool, StoreError>>;
+
+    /// Thêm refresh token (`id` bỏ qua). Trước đó xoá mọi token đã hết hạn (tính tới `created_at`) và bỏ các lần đăng
+    /// nhập cũ nhất của tài khoản để còn tối đa `keep` lần (kể cả lần của token này).
+    fn admin_refresh_create(
+        &self,
+        token: AdminRefresh,
+        keep: usize,
+    ) -> BoxFuture<'_, Result<u64, StoreError>>;
+    /// Theo băm (sha256 hex) của token.
+    fn admin_refresh_get<'a>(
+        &'a self,
+        hash: &'a str,
+    ) -> BoxFuture<'a, Result<Option<AdminRefresh>, StoreError>>;
+    /// Đánh dấu đã dùng; `false` khi token đã dùng rồi hay không còn (hai request làm mới cùng lúc: chỉ một cái được).
+    fn admin_refresh_use(&self, id: u64, at: u64) -> BoxFuture<'_, Result<bool, StoreError>>;
+    /// Xoá cả một lần đăng nhập (mọi token cùng `family`); trả số token đã xoá.
+    fn admin_refresh_revoke<'a>(
+        &'a self,
+        family: &'a str,
+    ) -> BoxFuture<'a, Result<u64, StoreError>>;
+    /// Xoá mọi lần đăng nhập của tài khoản, trừ `keep`; trả số lần đăng nhập đã xoá.
+    fn admin_refresh_revoke_account<'a>(
+        &'a self,
+        account: u64,
+        keep: Option<&'a str>,
+    ) -> BoxFuture<'a, Result<u64, StoreError>>;
+    /// Số lần đăng nhập còn sống (có token chưa dùng, chưa hết hạn) của từng tài khoản: `(mã tài khoản, số)`.
+    fn admin_refresh_sessions(
+        &self,
+        now: u64,
+    ) -> BoxFuture<'_, Result<Vec<(u64, u64)>, StoreError>>;
 
     /// Số nhân vật đã có mỗi khoá chống trùng của thư bắt đầu bằng `prefix` (như `gift:` cho mã quà tặng), kể cả thư đã
     /// xoá (`mail_keys`).

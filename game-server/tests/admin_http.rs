@@ -23,13 +23,14 @@ use tokio::net::{TcpListener, TcpStream};
 async fn start_both(store: Arc<dyn Store>, tag: &str) -> (SocketAddr, AdminApi) {
     let game = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let admin = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let (user, id) = test_admin(store.as_ref(), &format!("http_{tag}")).await;
+    let (user, id, pwd) = test_admin(store.as_ref(), &format!("http_{tag}")).await;
     let addrs = (
         game.local_addr().unwrap(),
         AdminApi {
             addr: admin.local_addr().unwrap(),
             user,
             id,
+            pwd,
         },
     );
     let shared = Shared::with_today(store, fixed_day)
@@ -37,7 +38,9 @@ async fn start_both(store: Arc<dyn Store>, tag: &str) -> (SocketAddr, AdminApi) 
         .with_catalog(Catalog::sample())
         .with_seed(42);
     tokio::spawn(serve(game, shared.clone()));
-    let a = Admin::new(shared, "bộ nhớ").with_iterations(1_000);
+    let a = Admin::new(shared, "bộ nhớ")
+        .with_iterations(1_000)
+        .with_jwt_secret(ADMIN_JWT_SECRET);
     tokio::spawn(game_admin::serve(admin, a, None));
     addrs
 }

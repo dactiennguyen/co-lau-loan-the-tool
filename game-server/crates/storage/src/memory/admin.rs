@@ -278,8 +278,128 @@ impl AdminStore for MemoryStore {
         let mut m = self.inner.lock().unwrap();
         let before = m.admin_accounts.len();
         m.admin_accounts.retain(|a| a.id != id);
+        m.admin_refresh.retain(|t| t.account_id != id);
         let removed = m.admin_accounts.len() != before;
         Box::pin(async move { Ok(removed) })
+    }
+
+    fn admin_refresh_create(
+        &self,
+        mut t: AdminRefresh,
+        keep: usize,
+    ) -> BoxFuture<'_, Result<u64, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let now = t.created_at;
+        m.admin_refresh.retain(|x| x.expires_at > now);
+        // Lần đăng nhập còn sống của tài khoản (trừ lần của token này), mới trước.
+        let mut live: Vec<(u64, String)> = Vec::new();
+        for x in m
+            .admin_refresh
+            .iter()
+            .filter(|x| x.account_id == t.account_id && x.family != t.family && x.used_at.is_none())
+        {
+            match live.iter_mut().find(|(_, f)| *f == x.family) {
+                Some(e) => e.0 = e.0.max(x.created_at),
+                None => live.push((x.created_at, x.family.clone())),
+            }
+        }
+        live.sort_by(|a, b| b.0.cmp(&a.0));
+        let drop: Vec<String> = live
+            .into_iter()
+            .skip(keep.saturating_sub(1))
+            .map(|(_, f)| f)
+            .collect();
+        m.admin_refresh
+            .retain(|x| !(x.account_id == t.account_id && drop.contains(&x.family)));
+        t.id = m.admin_refresh.iter().map(|x| x.id).max().unwrap_or(0) + 1;
+        let id = t.id;
+        m.admin_refresh.push(t);
+        Box::pin(async move { Ok(id) })
+    }
+
+    fn admin_refresh_get<'a>(
+        &'a self,
+        hash: &'a str,
+    ) -> BoxFuture<'a, Result<Option<AdminRefresh>, StoreError>> {
+        let row = self
+            .inner
+            .lock()
+            .unwrap()
+            .admin_refresh
+            .iter()
+            .find(|x| x.token_hash == hash)
+            .cloned();
+        Box::pin(async move { Ok(row) })
+    }
+
+    fn admin_refresh_use(&self, id: u64, at: u64) -> BoxFuture<'_, Result<bool, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let ok = match m
+            .admin_refresh
+            .iter_mut()
+            .find(|x| x.id == id && x.used_at.is_none())
+        {
+            Some(x) => {
+                x.used_at = Some(at);
+                true
+            }
+            None => false,
+        };
+        Box::pin(async move { Ok(ok) })
+    }
+
+    fn admin_refresh_revoke<'a>(
+        &'a self,
+        family: &'a str,
+    ) -> BoxFuture<'a, Result<u64, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let before = m.admin_refresh.len();
+        m.admin_refresh.retain(|x| x.family != family);
+        let n = (before - m.admin_refresh.len()) as u64;
+        Box::pin(async move { Ok(n) })
+    }
+
+    fn admin_refresh_revoke_account<'a>(
+        &'a self,
+        account: u64,
+        keep: Option<&'a str>,
+    ) -> BoxFuture<'a, Result<u64, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let gone = |x: &AdminRefresh| x.account_id == account && keep != Some(x.family.as_str());
+        let mut families: Vec<&str> = m
+            .admin_refresh
+            .iter()
+            .filter(|x| gone(x) && x.used_at.is_none())
+            .map(|x| x.family.as_str())
+            .collect();
+        families.sort_unstable();
+        families.dedup();
+        let n = families.len() as u64;
+        m.admin_refresh.retain(|x| !gone(x));
+        Box::pin(async move { Ok(n) })
+    }
+
+    fn admin_refresh_sessions(
+        &self,
+        now: u64,
+    ) -> BoxFuture<'_, Result<Vec<(u64, u64)>, StoreError>> {
+        let m = self.inner.lock().unwrap();
+        let mut seen: Vec<(u64, &str)> = m
+            .admin_refresh
+            .iter()
+            .filter(|x| x.used_at.is_none() && x.expires_at > now)
+            .map(|x| (x.account_id, x.family.as_str()))
+            .collect();
+        seen.sort_unstable();
+        seen.dedup();
+        let mut out: Vec<(u64, u64)> = Vec::new();
+        for (a, _) in seen {
+            match out.last_mut() {
+                Some((b, n)) if *b == a => *n += 1,
+                _ => out.push((a, 1)),
+            }
+        }
+        Box::pin(async move { Ok(out) })
     }
 
     fn mail_key_counts<'a>(

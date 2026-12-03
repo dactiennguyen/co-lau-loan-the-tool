@@ -51,6 +51,8 @@ struct Memory {
     config: Vec<crate::ConfigVersion>,
     /// Tài khoản quản trị (`admin.rs`), theo mã.
     admin_accounts: Vec<crate::AdminAccount>,
+    /// Refresh token của trang quản trị (`admin.rs`).
+    admin_refresh: Vec<crate::AdminRefresh>,
 }
 
 impl Store for MemoryStore {

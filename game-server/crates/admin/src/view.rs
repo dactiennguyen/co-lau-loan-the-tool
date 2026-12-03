@@ -65,7 +65,8 @@ pub struct Status {
     pub quests: usize,
     pub items: usize,
     pub mobs: usize,
-    pub sessions: usize,
+    /// Lần đăng nhập quản trị còn sống (mọi tài khoản).
+    pub sessions: u64,
     pub now: u64,
 }
 
@@ -74,6 +75,10 @@ pub struct Status {
     responses((status = 200, body = ApiResponse<Status>)))]
 pub(crate) async fn overview(State(a): State<Admin>) -> Json<Status> {
     let cat = &a.shared.cat();
+    let sessions = match a.shared.store.admin_refresh_sessions(a.now()).await {
+        Ok(v) => v.iter().map(|(_, n)| n).sum(),
+        Err(_) => 0,
+    };
     Json(Status {
         protocol: PROTOCOL_VERSION,
         uptime_secs: a.started.elapsed().as_secs(),
@@ -84,7 +89,7 @@ pub(crate) async fn overview(State(a): State<Admin>) -> Json<Status> {
         quests: cat.quests.len(),
         items: cat.items.len(),
         mobs: cat.mobs.len(),
-        sessions: a.sessions.len(),
+        sessions,
         now: a.now(),
     })
 }

@@ -602,7 +602,7 @@
         "tags": [
           "Đăng nhập"
         ],
-        "summary": "Đăng nhập bằng tên + mật khẩu, nhận cookie phiên 8 giờ.",
+        "summary": "Đăng nhập bằng tên + mật khẩu: nhận access token (15 phút) trong thân và refresh token (7 ngày) trong cookie.",
         "operationId": "login",
         "requestBody": {
           "content": {
@@ -616,11 +616,11 @@
         },
         "responses": {
           "200": {
-            "description": "Đúng; header Set-Cookie có phiên (HttpOnly)",
+            "description": "Đúng; header Set-Cookie có refresh token (HttpOnly)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse_SessionInfo"
+                  "$ref": "#/components/schemas/ApiResponse_TokenOut"
                 }
               }
             }
@@ -676,11 +676,11 @@
         "tags": [
           "Đăng nhập"
         ],
-        "summary": "Xoá phiên của cookie (không có cookie cũng trả 200).",
+        "summary": "Huỷ lần đăng nhập của refresh token trong cookie và xoá cookie (không có cookie cũng trả 200). Access token đang có\ncòn dùng được tới hết hạn (tối đa 15 phút): trang quản trị bỏ nó ngay.",
         "operationId": "logout",
         "responses": {
           "200": {
-            "description": "Đã xoá phiên",
+            "description": "Đã huỷ lần đăng nhập",
             "content": {
               "application/json": {
                 "schema": {
@@ -730,7 +730,7 @@
         "tags": [
           "Đăng nhập"
         ],
-        "summary": "Ai đang gọi và phiên hết hạn lúc nào.",
+        "summary": "Ai đang gọi và access token hết hạn lúc nào.",
         "operationId": "me",
         "responses": {
           "200": {
@@ -791,7 +791,7 @@
         "tags": [
           "Đăng nhập"
         ],
-        "summary": "Đổi mật khẩu của mình; xong thì huỷ mọi phiên khác của tài khoản.",
+        "summary": "Đổi mật khẩu của mình; xong thì huỷ mọi lần đăng nhập khác của tài khoản và trả access token mới.",
         "operationId": "change_password",
         "requestBody": {
           "content": {
@@ -855,6 +855,70 @@
             }
           }
         }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": [
+          "Đăng nhập"
+        ],
+        "summary": "Đổi refresh token trong cookie lấy access token mới; refresh token cũng đổi mới (cookie mới).",
+        "operationId": "refresh",
+        "responses": {
+          "200": {
+            "description": "Access token mới; header Set-Cookie có refresh token mới",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_TokenOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không có, hết hạn, đã huỷ hay đã dùng refresh token: đăng nhập lại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {}
+        ]
       }
     },
     "/bosses": {
@@ -5773,7 +5837,8 @@
               },
               "sessions": {
                 "type": "integer",
-                "description": "Số phiên đăng nhập đang mở.",
+                "format": "int64",
+                "description": "Số lần đăng nhập còn sống (refresh token chưa hết hạn).",
                 "minimum": 0
               },
               "username": {
@@ -6957,7 +7022,8 @@
             "type": "object",
             "required": [
               "actor",
-              "username"
+              "username",
+              "expiresAt"
             ],
             "properties": {
               "actor": {
@@ -6966,12 +7032,9 @@
                 "example": "phong"
               },
               "expiresAt": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
+                "type": "integer",
                 "format": "int64",
-                "description": "Hết hạn phiên (ms Unix); `null` khi gọi bằng Basic.",
+                "description": "Hết hạn access token đang dùng, ms Unix.",
                 "minimum": 0
               },
               "username": {
@@ -7940,13 +8003,19 @@
           "data": {
             "type": "object",
             "required": [
-              "closedSessions"
+              "closedSessions",
+              "token"
             ],
             "properties": {
               "closedSessions": {
                 "type": "integer",
-                "description": "Số phiên khác của tài khoản vừa bị huỷ (phiên đang dùng giữ nguyên).",
+                "format": "int64",
+                "description": "Số lần đăng nhập khác của tài khoản vừa bị huỷ (lần đang dùng giữ nguyên).",
                 "minimum": 0
+              },
+              "token": {
+                "$ref": "#/components/schemas/TokenOut",
+                "description": "Access token mới (token cũ hết dùng vì đã đổi mật khẩu)."
               }
             }
           },
@@ -8308,6 +8377,7 @@
             "properties": {
               "closedSessions": {
                 "type": "integer",
+                "format": "int64",
                 "description": "Số phiên của tài khoản đó vừa bị huỷ.",
                 "minimum": 0
               },
@@ -8375,60 +8445,6 @@
                   "minimum": 0
                 },
                 "description": "Khu vừa có con mới."
-              }
-            }
-          },
-          "path": {
-            "type": "string",
-            "example": "/api/v1/admin/players"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32",
-            "example": 200,
-            "minimum": 0
-          },
-          "success": {
-            "type": "boolean",
-            "example": true
-          },
-          "timestamp": {
-            "type": "string",
-            "example": "2026-11-30T10:00:00Z"
-          },
-          "traceId": {
-            "type": "string",
-            "example": "550e8400-e29b-41d4-a716-446655440000"
-          }
-        }
-      },
-      "ApiResponse_SessionInfo": {
-        "type": "object",
-        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
-        "required": [
-          "success",
-          "status",
-          "traceId",
-          "timestamp",
-          "path",
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "object",
-            "required": [
-              "username",
-              "expiresAt"
-            ],
-            "properties": {
-              "expiresAt": {
-                "type": "integer",
-                "format": "int64",
-                "description": "Hết hạn phiên, ms Unix.",
-                "minimum": 0
-              },
-              "username": {
-                "type": "string"
               }
             }
           },
@@ -8737,6 +8753,8 @@
               },
               "sessions": {
                 "type": "integer",
+                "format": "int64",
+                "description": "Lần đăng nhập quản trị còn sống (mọi tài khoản).",
                 "minimum": 0
               },
               "store": {
@@ -8746,6 +8764,78 @@
                 "type": "integer",
                 "format": "int64",
                 "minimum": 0
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_TokenOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Access token (refresh token nằm trong cookie HttpOnly `cllt_refresh`, không trả trong thân).",
+            "required": [
+              "accessToken",
+              "tokenType",
+              "expiresIn",
+              "expiresAt",
+              "username"
+            ],
+            "properties": {
+              "accessToken": {
+                "type": "string",
+                "description": "JWT HS256, gửi bằng `Authorization: Bearer <accessToken>`."
+              },
+              "expiresAt": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Hết hạn, ms Unix.",
+                "minimum": 0
+              },
+              "expiresIn": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Số giây còn sống (900).",
+                "minimum": 0
+              },
+              "tokenType": {
+                "type": "string",
+                "example": "Bearer"
+              },
+              "username": {
+                "type": "string"
               }
             }
           },
@@ -8938,7 +9028,8 @@
                 },
                 "sessions": {
                   "type": "integer",
-                  "description": "Số phiên đăng nhập đang mở.",
+                  "format": "int64",
+                  "description": "Số lần đăng nhập còn sống (refresh token chưa hết hạn).",
                   "minimum": 0
                 },
                 "username": {
@@ -12325,7 +12416,8 @@
         "type": "object",
         "required": [
           "actor",
-          "username"
+          "username",
+          "expiresAt"
         ],
         "properties": {
           "actor": {
@@ -12334,12 +12426,9 @@
             "example": "phong"
           },
           "expiresAt": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": "integer",
             "format": "int64",
-            "description": "Hết hạn phiên (ms Unix); `null` khi gọi bằng Basic.",
+            "description": "Hết hạn access token đang dùng, ms Unix.",
             "minimum": 0
           },
           "username": {
@@ -12527,13 +12616,19 @@
       "PasswordOut": {
         "type": "object",
         "required": [
-          "closedSessions"
+          "closedSessions",
+          "token"
         ],
         "properties": {
           "closedSessions": {
             "type": "integer",
-            "description": "Số phiên khác của tài khoản vừa bị huỷ (phiên đang dùng giữ nguyên).",
+            "format": "int64",
+            "description": "Số lần đăng nhập khác của tài khoản vừa bị huỷ (lần đang dùng giữ nguyên).",
             "minimum": 0
+          },
+          "token": {
+            "$ref": "#/components/schemas/TokenOut",
+            "description": "Access token mới (token cũ hết dùng vì đã đổi mật khẩu)."
           }
         }
       },
@@ -13158,6 +13253,7 @@
         "properties": {
           "closedSessions": {
             "type": "integer",
+            "format": "int64",
             "description": "Số phiên của tài khoản đó vừa bị huỷ.",
             "minimum": 0
           },
@@ -13367,24 +13463,6 @@
             "type": "string"
           },
           "to": {
-            "type": "string"
-          }
-        }
-      },
-      "SessionInfo": {
-        "type": "object",
-        "required": [
-          "username",
-          "expiresAt"
-        ],
-        "properties": {
-          "expiresAt": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Hết hạn phiên, ms Unix.",
-            "minimum": 0
-          },
-          "username": {
             "type": "string"
           }
         }
@@ -13769,6 +13847,8 @@
           },
           "sessions": {
             "type": "integer",
+            "format": "int64",
+            "description": "Lần đăng nhập quản trị còn sống (mọi tài khoản).",
             "minimum": 0
           },
           "store": {
@@ -13948,6 +14028,42 @@
           }
         }
       },
+      "TokenOut": {
+        "type": "object",
+        "description": "Access token (refresh token nằm trong cookie HttpOnly `cllt_refresh`, không trả trong thân).",
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresIn",
+          "expiresAt",
+          "username"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT HS256, gửi bằng `Authorization: Bearer <accessToken>`."
+          },
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hết hạn, ms Unix.",
+            "minimum": 0
+          },
+          "expiresIn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số giây còn sống (900).",
+            "minimum": 0
+          },
+          "tokenType": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
       "Unlocked": {
         "type": "object",
         "required": [
@@ -14084,25 +14200,17 @@
       }
     },
     "securitySchemes": {
-      "basicAuth": {
+      "bearerAuth": {
         "type": "http",
-        "scheme": "basic",
-        "description": "Tên đăng nhập và mật khẩu quản trị (cho script và Swagger). Bấm Authorize rồi nhập."
-      },
-      "cookieAuth": {
-        "type": "apiKey",
-        "in": "cookie",
-        "name": "cllt_admin",
-        "description": "Phiên của trang quản trị (POST /auth/login). Lệnh ghi bằng cookie cần thêm header X-Admin: 1."
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Access token (JWT, 15 phút) lấy từ POST /auth/login hay POST /auth/refresh. Bấm Authorize rồi dán accessToken."
       }
     }
   },
   "security": [
     {
-      "basicAuth": []
-    },
-    {
-      "cookieAuth": []
+      "bearerAuth": []
     }
   ],
   "tags": [

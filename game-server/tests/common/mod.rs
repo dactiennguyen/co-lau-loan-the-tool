@@ -216,29 +216,39 @@ pub async fn fight_to_the_end(
 /// Mật khẩu của tài khoản quản trị test (`admin_api`).
 pub const ADMIN_PASSWORD: &str = "mat-khau-test-123";
 
-/// Cổng admin và tài khoản quản trị test dùng để gọi nó (HTTP Basic).
+/// Khoá ký access token của cổng admin trong test (`Admin::with_jwt_secret`).
+pub const ADMIN_JWT_SECRET: &[u8] = b"khoa-ky-access-token-cua-test-tich-hop";
+
+/// Cổng admin và tài khoản quản trị test dùng để gọi nó (Bearer).
 #[derive(Debug, Clone, Copy)]
 pub struct AdminApi {
     pub addr: std::net::SocketAddr,
     pub user: &'static str,
     pub id: u64,
+    /// `password_changed_at` của tài khoản (access token mang theo).
+    pub pwd: u64,
 }
 
 impl AdminApi {
-    /// `Authorization: Basic …` của tài khoản test.
+    /// `Authorization: Bearer …` của tài khoản test (ký bằng `ADMIN_JWT_SECRET`, sống 15 phút).
     pub fn auth(&self) -> String {
-        use base64::Engine;
-        format!(
-            "Basic {}",
-            base64::engine::general_purpose::STANDARD
-                .encode(format!("{}:{ADMIN_PASSWORD}", self.user))
-        )
+        let now = game_core::inventory::now_ms() / 1000;
+        let token = game_admin::jwt::Keys::new(ADMIN_JWT_SECRET).sign(&game_admin::jwt::Claims {
+            iss: game_admin::jwt::ISSUER.into(),
+            sub: self.id.to_string(),
+            name: self.user.into(),
+            sid: "test".into(),
+            pwd: self.pwd,
+            iat: now,
+            exp: now + 900,
+        });
+        format!("Bearer {token}")
     }
 }
 
 /// Tạo tài khoản quản trị `test_<tag>` (băm ít vòng cho nhanh). Dọn trước tài khoản `test_` cũ hơn 10 phút (test chết
-/// giữa chừng trên database dùng chung); cuối test gọi `drop_admin`.
-pub async fn test_admin(store: &dyn Store, tag: &str) -> (&'static str, u64) {
+/// giữa chừng trên database dùng chung); cuối test gọi `drop_admin`. Trả tên, mã, `password_changed_at`.
+pub async fn test_admin(store: &dyn Store, tag: &str) -> (&'static str, u64, u64) {
     let now = game_core::inventory::now_ms();
     for a in store.admin_accounts().await.unwrap() {
         if a.username.starts_with("test_") && a.created_at + 600_000 < now {
@@ -262,7 +272,7 @@ pub async fn test_admin(store: &dyn Store, tag: &str) -> (&'static str, u64) {
         .await
         .unwrap()
         .expect("tên test chưa có");
-    (user, id)
+    (user, id, now)
 }
 
 /// Xoá tài khoản quản trị test (database dùng chung không giữ tài khoản có mật khẩu nằm trong repo).

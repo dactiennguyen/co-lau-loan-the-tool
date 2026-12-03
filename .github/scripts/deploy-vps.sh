@@ -76,6 +76,19 @@ add_web() {
   fi
 }
 
+# Khoá ký access token của trang quản trị (JWT): chưa có thì sinh 32 byte ngẫu nhiên ngay trên máy chủ (không rời máy,
+# không in ra). Không có khoá server vẫn chạy với khoá ngẫu nhiên mỗi lần khởi động, nhưng giữ cố định thì deploy không
+# làm access token đang dùng hết hạn sớm.
+add_jwt_secret() {
+  local f="$1"
+  grep -q '^GAME_ADMIN_JWT_SECRET=.' "$f" && return 0
+  sed -i '/^GAME_ADMIN_JWT_SECRET=/d' "$f"
+  ensure_nl "$f"
+  printf 'GAME_ADMIN_JWT_SECRET=%s\n' "$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')" >>"$f"
+  chmod 600 "$f"
+  echo "  .env: thêm GAME_ADMIN_JWT_SECRET ngẫu nhiên"
+}
+
 # Cổng game mở ra ngoài cho bản Unity (NetConfig: game.anhhungloanthe.com:7777, game-dev.anhhungloanthe.com:17777):
 # GAME_BIND_IP=0.0.0.0 và GAME_PORT theo môi trường, ghi đè giá trị cũ trong .env. Chưa có TLS: mật khẩu đi dạng chữ
 # thường (docs/remake/client-server-plan.md, bước 7).
@@ -145,6 +158,7 @@ deploy() {
   for f in "${files[@]}"; do install -m 644 "$src/$f" "$dir/$f"; done
   fix_env "$dir/.env"
   add_web "$dir/.env" "$web_port"
+  add_jwt_secret "$dir/.env"
   open_game_port "$dir/.env" "$game_port"
   # Nối bằng &&: bên trong "( … ) ||" bash bỏ qua set -e, viết từng dòng thì pull hay up lỗi vẫn chạy tiếp và báo xanh.
   (

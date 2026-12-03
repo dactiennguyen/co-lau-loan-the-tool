@@ -13,6 +13,7 @@ mod error;
 mod events;
 mod gift_batches;
 mod history;
+pub mod jwt;
 mod map_bosses;
 mod server_events;
 mod shops;
@@ -45,7 +46,9 @@ pub use accounts::{
     PASSWORD_MIN,
 };
 pub use api::API_PREFIX;
-pub use auth::{Sessions, SESSION_COOKIE, SESSION_MAX, SESSION_TTL_MS};
+pub use auth::{
+    Limits, ACCESS_TTL_MS, REFRESH_COOKIE, REFRESH_GRACE_MS, REFRESH_TTL_MS, SESSIONS_PER_ACCOUNT,
+};
 pub use error::ApiError;
 pub use events::Events;
 
@@ -77,6 +80,9 @@ pub struct Config {
     pub ui: Option<PathBuf>,
     /// `GAME_ADMIN_SWAGGER=0` tắt Swagger UI (mặc định bật; cổng chỉ nghe loopback).
     pub swagger: bool,
+    /// `GAME_ADMIN_JWT_SECRET`: khoá ký access token (ít nhất 32 ký tự). Không đặt thì mỗi lần khởi động sinh khoá ngẫu
+    /// nhiên (access token cũ hết dùng, trang quản trị tự làm mới bằng refresh token).
+    pub jwt_secret: Option<Secret>,
 }
 
 /// `GAME_BIND_ANY=1`: cho nghe ngoài loopback, chỉ dùng trong Docker (compose chỉ mở cổng ra 127.0.0.1 của máy chạy).
@@ -127,11 +133,22 @@ impl Config {
                 .as_str(),
             "0" | "false" | "off" | "no"
         );
+        let jwt_secret = match get("GAME_ADMIN_JWT_SECRET").filter(|s| !s.trim().is_empty()) {
+            None => None,
+            Some(k) if k.trim().len() < jwt::SECRET_MIN => {
+                return Err(format!(
+                    "GAME_ADMIN_JWT_SECRET phải dài ít nhất {} ký tự (sinh bằng `openssl rand -hex 32`)",
+                    jwt::SECRET_MIN
+                ))
+            }
+            Some(k) => Some(Secret(k.trim().to_string())),
+        };
         Ok(Some(Self {
             addr,
             first,
             ui,
             swagger,
+            jwt_secret,
         }))
     }
 
@@ -161,7 +178,9 @@ pub fn first_account(
 #[derive(Clone)]
 pub struct Admin {
     pub(crate) shared: Shared,
-    pub(crate) sessions: Arc<Sessions>,
+    pub(crate) limits: Arc<Limits>,
+    /// Khoá ký access token (`jwt.rs`).
+    pub(crate) keys: jwt::Keys,
     /// Số vòng PBKDF2 cho mật khẩu mới (`accounts::ITERATIONS`; test đặt nhỏ cho nhanh).
     pub(crate) iterations: u32,
     /// Một lần khoá/mở tài khoản mỗi lúc (`accounts.rs`).
@@ -181,7 +200,8 @@ impl Admin {
     pub fn new(shared: Shared, store_kind: &'static str) -> Self {
         Self {
             shared,
-            sessions: Arc::new(Sessions::default()),
+            limits: Arc::new(Limits::default()),
+            keys: jwt::Keys::random(),
             iterations: ITERATIONS,
             account_lock: Arc::default(),
             started: Instant::now(),
@@ -201,6 +221,12 @@ impl Admin {
     /// Số vòng PBKDF2 cho mật khẩu mới (chỉ test đặt nhỏ hơn `ITERATIONS`).
     pub fn with_iterations(mut self, n: u32) -> Self {
         self.iterations = n.max(1);
+        self
+    }
+
+    /// Khoá ký access token (`GAME_ADMIN_JWT_SECRET`); mặc định là khoá ngẫu nhiên mỗi lần khởi động.
+    pub fn with_jwt_secret(mut self, secret: &[u8]) -> Self {
+        self.keys = jwt::Keys::new(secret);
         self
     }
 
@@ -225,7 +251,7 @@ impl Admin {
             Thời điểm trong `data` là ms Unix."
     ),
     servers((url = "/api/v1/admin")),
-    security(("basicAuth" = []), ("cookieAuth" = [])),
+    security(("bearerAuth" = [])),
     tags(
         (name = "Đăng nhập"),
         (name = "Tổng quan"),
@@ -307,6 +333,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .route_layer(middleware::from_fn_with_state(admin.clone(), auth::require));
     let (router, mut spec) = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(auth::login))
+        .routes(routes!(auth::refresh))
         .routes(routes!(auth::logout))
         .merge(protected)
         .split_for_parts();

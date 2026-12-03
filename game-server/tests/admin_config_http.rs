@@ -95,13 +95,14 @@ async fn start_both(store: Arc<dyn Store>, tag: &str) -> (SocketAddr, AdminApi) 
 async fn start_with(store: Arc<dyn Store>, cat: Catalog, tag: &str) -> (SocketAddr, AdminApi) {
     let game = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let admin = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let (user, id) = test_admin(store.as_ref(), tag).await;
+    let (user, id, pwd) = test_admin(store.as_ref(), tag).await;
     let addrs = (
         game.local_addr().unwrap(),
         AdminApi {
             addr: admin.local_addr().unwrap(),
             user,
             id,
+            pwd,
         },
     );
     let shared = shared_with(store.clone(), cat);
@@ -109,7 +110,9 @@ async fn start_with(store: Arc<dyn Store>, cat: Catalog, tag: &str) -> (SocketAd
     tokio::spawn(serve(game, shared.clone()));
     tokio::spawn(game_admin::serve(
         admin,
-        Admin::new(shared, "test").with_iterations(1_000),
+        Admin::new(shared, "test")
+            .with_iterations(1_000)
+            .with_jwt_secret(ADMIN_JWT_SECRET),
         None,
     ));
     addrs
