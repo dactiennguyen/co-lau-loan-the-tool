@@ -18,6 +18,20 @@ namespace Games.Core.Specs
             public static readonly HashSet<int> Types = new HashSet<int> { 0, 1, 2, 3, 8, 9 };
         }
 
+        // docs/app/inventory.md#dòng-bộ-đồ-comgasqeb
+        public static class Set
+        {
+            public const int Need = 4, Need2 = 6;
+            public const int SameElementBit = 1;
+            public static readonly HashSet<int> Types = new HashSet<int> { 0, 1, 2, 3, 8, 9 };
+            public const string Match = "Đúng hệ nhân vật: +", MatchEnd = "% chỉ số trang bị";
+            public const string Header = "Bộ cùng hệ (", Slash = "/", Close = ")";
+            public const string Full = "Đủ ", FullEnd = " món: ", FullMore = " món: thêm ";
+            public const string Plus = "+", Attack = "% tấn công", AttackAnd = "% tấn công, +", Hp = "% sinh lực";
+            public const string NamedOpen = " (", PartOpen = "(", PartClose = ") ", StatJoin = ", ";
+            public const string SameElementOnly = "Chỉ tính món đúng hệ";
+        }
+
         public const string DefaultTypeName = "Vật phẩm";
         public static readonly Dictionary<int, string> TypeNames = new Dictionary<int, string>
         {

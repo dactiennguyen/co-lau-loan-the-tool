@@ -241,8 +241,8 @@ namespace Games.UI
             }
             else if (_fx != null && _fxCode != 0)
             {
-                double t = GameClock.UnscaledTimeAsDouble;
-                int frame = (int)(t * WeaponFxSpec.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFxSpec.PulseFps) % CharacterRigSpec.FxFrameKey;
+                long t = GameTicker.LogicTick;
+                int frame = WeaponFx.LoopFrame(t) * CharacterRigSpec.FxFrameKey + (int)(t % CharacterRigSpec.FxFrameKey);
                 if (frame != _fxFrame) PlaceFx(_step);
             }
         }
@@ -273,8 +273,8 @@ namespace Games.UI
         void PlaceFx(int s)
         {
             if (_fx == null) return;
-            double t = GameClock.UnscaledTimeAsDouble;
-            _fxFrame = (int)(t * WeaponFxSpec.LoopFps) * CharacterRigSpec.FxFrameKey + (int)(t * WeaponFxSpec.PulseFps) % CharacterRigSpec.FxFrameKey;
+            long t = GameTicker.LogicTick;
+            _fxFrame = WeaponFx.LoopFrame(t) * CharacterRigSpec.FxFrameKey + (int)(t % CharacterRigSpec.FxFrameKey);
             Part p = _parts[CharacterRigSpec.WeaponSlot];
             Sprite[] steps = p != null && _motion < p.Sprites.Length ? p.Sprites[_motion] : null;
             if (_fxCode == 0 || steps == null || steps.Length == 0 || !_images[CharacterRigSpec.WeaponSlot].enabled)

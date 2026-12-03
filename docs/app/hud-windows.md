@@ -1218,7 +1218,7 @@ Nội dung giả:
 | "Yêu cầu cấp: N" | `Color.BLACK`, **`Color.RED`** khi cấp nhân vật (`sqcc.M`) thấp hơn cấp mặc (`sqr.i`) | 0x26df3f8 [Đo code] |
 | "Độ bền: r/l" | `BLACK`, **`RED`** khi r × 100 / l < 30 | 0x26e1468 [Đo code] |
 | Dòng chỉ số | `sqf.v[i].a()` màu **`Color.BLUE`** (0000ff); `com.mh.s.sqj.a()` (0x1ed4f60) thay "#" trong mẫu it0 bằng "+ " + số (âm: "- " + trị tuyệt đối), nên "+ 62 sức tấn công" | 0x26e3be0 [Đo code; ảnh 1011fe] |
-| Dòng bộ đồ | `sqe.b(món)`: dòng đang có `sqb.t` **165526**, chưa có `sqb.a` **666666**. Món của ảnh 02 không có dòng nào; dữ liệu giả chưa có bộ đồ nên bỏ dòng "Bộ cùng hệ" cũ | 0x26e580c [Đo code] |
+| Dòng bộ đồ | `sqe.b(món)`: dòng đang có `sqb.t` **165526**, chưa có `sqb.a` **666666**. Món của ảnh 02 không có dòng nào. Chữ, điều kiện, món nào tính: [inventory](inventory.md#dòng-bộ-đồ-comgasqeb); remake vẽ từ 03/12 (`ItemSets`) | 0x26e580c [Đo code] |
 | Mô tả | `sqr.c` màu `BLACK` | 0x26e6c34 [Đo code] |
 | Khác giới tính | `RED`, chữ `sqf.n`: "Đồ giành cho NAM", "Đồ giành cho NỮ", "Giành cho cả NAM & NỮ" | 0x26e862c, clinit `sqf` [Đo code] |
 | Sửa chữa | đồ có độ bền tối đa ≥ 1: "Cần " + `sqr.m` + " búa để sửa chữa" (hay "Không thể sửa chữa"), vẫn màu `RED` | 0x26ea478 [Đo code; ảnh fc1112] |

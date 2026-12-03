@@ -148,6 +148,26 @@ namespace Games.Dev
             s.BagItems.InsertRange(0, row);
         }
 
+        public static void SetRow(HudState s, int element)
+        {
+            if (s == null) return;
+            foreach (int kind in new[] { 0, 1, 4, 5, 8, 9 })
+                if (s.Equipped[kind] is ItemStack w)
+                {
+                    w.SetInfo = true;
+                    w.SetAttack = w.SetHp = 8;
+                    w.Set2Attack = w.Set2Hp = 10;
+                }
+            if (s.Equipped[9] is ItemStack other) other.Element = element == 1 ? 2 : 1;
+            ItemStack ring = Gear(366, element, 6, 2).Stat(5, 41).Stat(2, 12);
+            ring.SetInfo = true;
+            ring.MatchPercent = 5;
+            ring.SetAttack = ring.SetHp = 8;
+            ring.Set2Attack = ring.Set2Hp = 10;
+            if (s.BagItems.Count == 0) s.BagItems.Add(ring);
+            else s.BagItems[0] = ring;
+        }
+
         public static void Dress(HudState s, CharacterRecord c)
         {
             if (c == null || s == null) return;

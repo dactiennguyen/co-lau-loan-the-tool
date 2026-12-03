@@ -77,7 +77,7 @@ namespace Games.UI
         static readonly int NearTexId = Shader.PropertyToID(WeaponFxViewSpec.NearTexProperty), NearRectId = Shader.PropertyToID(WeaponFxViewSpec.NearRectProperty),
             EdgeId = Shader.PropertyToID(WeaponFxViewSpec.EdgeProperty);
 
-        public void Place(int sub, float dx, float dy, int w, int h, double seconds, bool mirrored)
+        public void Place(int sub, float dx, float dy, int w, int h, long tick, bool mirrored)
         {
             int tier = WeaponFx.TierOf(_code);
             if (_sheet == null || _weapon == null || tier == 0 || sub < 0 || sub >= _sheet.Subs.Count)
@@ -89,22 +89,22 @@ namespace Games.UI
             if (_weapon.glow != null && _glowMaterial != null && s.Glow[2] > 0)
             {
                 uint rgb = WeaponFxSpec.TierColors[tier];
-                float alpha = WeaponFx.GlowAlpha(tier, (int)(seconds * WeaponFxSpec.PulseFps));
+                float alpha = WeaponFx.GlowAlpha(tier, WeaponFx.PulseStep(tick));
                 float gx = dx - _sheet.GlowPad, gy = dy - _sheet.GlowPad;
                 _glow.texture = _weapon.glow;
                 _glow.SetQuad(Corners(gx, gy, s.Glow[2], s.Glow[3], null, CornerBuf), Uv(_weapon.glow, s.Glow, UvBuf), null, Tint(rgb, alpha));
             }
             else _glow.Clear();
 
-            PlaceElement(s, sub, tier, dx, dy, seconds);
-            PlaceStar(s, dx, dy, seconds, mirrored);
+            PlaceElement(s, sub, tier, dx, dy, tick);
+            PlaceStar(s, dx, dy, tick, mirrored);
         }
 
-        void PlaceElement(WfxSub s, int sub, int tier, float dx, float dy, double seconds)
+        void PlaceElement(WfxSub s, int sub, int tier, float dx, float dy, long tick)
         {
             int e = WeaponFx.ElementOf(_code);
             Texture2D page = e >= 0 && e < WeaponFxSpec.Elements.Length ? _weapon.Page(WeaponFxSpec.Elements[e]) : null;
-            int loopFrame = (int)(seconds * WeaponFxSpec.LoopFps);
+            int loopFrame = WeaponFx.LoopFrame(tick);
             if (page == null || _weapon.near == null || _fxMaterial == null
                 || !_sheet.TryFrame(WeaponFxSpec.Elements[e], tier, sub, loopFrame, out WfxFrame f))
             {
@@ -130,7 +130,7 @@ namespace Games.UI
             _element.SetQuad(pos, Uv(page, RectBuf, UvBuf), near, Color.white);
         }
 
-        void PlaceStar(WfxSub s, float dx, float dy, double seconds, bool mirrored)
+        void PlaceStar(WfxSub s, float dx, float dy, long tick, bool mirrored)
         {
             WfxStar star = _sheet.Star;
             Sprite glint = _art.glint;
@@ -153,7 +153,7 @@ namespace Games.UI
                 new Vector2(gr.xMin / tw, gr.yMax / th), new Vector2(gr.xMax / tw, gr.yMax / th),
                 new Vector2(gr.xMax / tw, gr.yMin / th), new Vector2(gr.xMin / tw, gr.yMin / th),
             };
-            float time = WeaponFx.StarTime(seconds), unit = _sheet.ArtScale, spin = mirrored ? -1f : 1f;
+            float time = WeaponFx.StarTimeAt(tick), unit = _sheet.ArtScale, spin = mirrored ? -1f : 1f;
             Color32 halo = Tint(star.HaloOf(WeaponFx.ElementOf(_code)), 1), rays = Tint(star.Rgb, 1);
             foreach (WfxFlash pt in s.Flash)
             {

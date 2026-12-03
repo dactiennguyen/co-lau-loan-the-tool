@@ -20,6 +20,8 @@ namespace Games.Core.Items
         /// <summary>Độ bền tối đa server gửi (chế độ Online); 0 thì theo bảng của game (<see cref="ItemDef.durability"/>).</summary>
         public int MaxDurability;
         public bool Locked;
+        public bool SetInfo;
+        public int MatchPercent, SetAttack, SetHp, Set2Attack, Set2Hp, SetId;
         public string Uid = "";
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
 
@@ -85,6 +87,8 @@ namespace Games.Core.Items
             }
             return Remember(new ItemDef { id = id, type = -1, name = name ?? "", stack = stackable ? 999 : 1 });
         }
+
+        public bool HasStat(int stat) => _statFormats.ContainsKey(stat);
 
         public string StatText(int stat, int value)
         {

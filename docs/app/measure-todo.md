@@ -174,7 +174,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | TC6 | Thú 627–630 (Linh Điểu… Thần Long), Huyết Châu 399–401: chỉ số, có mặc được | Trung | `graphic` −1, chưa thấy ở đâu | Đập Trứng Linh Điểu… (Bot TS) xem ra thú gì; quét Chợ trời | `world.toml` | [item-catalog](../../game-server/docs/rules/item-catalog.md#câu-hỏi-còn-mở) |
 | TC7 | Hào quang: món nào được tính (giày, dây chuyền, thú, cánh), món hỏng có tính | Cao | Mẫu sống duy nhất: hào quang 1 với vũ khí +12 | Bot TS đọc `ap` của người khác trong `s2c/1263`/`1167`, đối chiếu đồ họ mặc (`s2c/1166`); hoặc nick có 4 món +8 thử cởi/làm hỏng một món | `items::aura` (`AURA_PLUS`) | [items](../../game-server/docs/rules/items.md#hào-quang) |
 | TC8 | `s2c/1212`: nghĩa `cờ` (luôn 1 khi có thú) và `w` (kiểu 1, khối hai kiểu 2, ghép vào `sqlp.x`); đuôi mỗi mục `s2c/1263` | Trung | `sqiw` không đọc `cờ`; chưa thấy `w` ≠ −1 | Bắt gói lâu ở khu đông người; Frida đọc `sqlp.x` khi `w` đổi | `packets/players.rs`, vẽ người khác | [09-players-chat](events/09-players-chat.md#s2c-1212), [character-sprites](character-sprites.md#thú-cưng-trên-bản-đồ) |
-| TC9 | Gói trả lời sau `c2s/7` (Ẩn Nón), `com.f.sqa.z()` làm gì | Trung | Chưa bắt | Bắt gói lúc bấm ô Ẩn Nón | server HideHat (`c2s/25` của project) | [items](../../game-server/docs/rules/items.md#ẩn-nón) |
+| TC9 | Gói trả lời sau `c2s/7` (Ẩn Nón) | Trung | Chưa bắt (`com.f.sqa.z()` 0x24c71e0 đã đọc 03/12: hộp "Vui lòng chờ...") | Bắt gói lúc bấm ô Ẩn Nón | server HideHat (`c2s/25` của project) | [items](../../game-server/docs/rules/items.md#ẩn-nón) |
 | TC10 | Thú cưng trong trận (chỗ đứng 48/96, bay 75/108, thứ tự vẽ) | Thấp | Giả lập ✅, chưa đối chiếu máy | Video một trận của nhân vật có thú, có và không có cánh | `Core/Battle/BattlePet.cs` | [08](checklist/08-end-drops-npc-pet.md#cần-quay-video--điện-thoại) |
 
 ## Rơi đồ, quái, boss
@@ -284,7 +284,7 @@ mở" và các dòng "chỉ một bên" của lượt xác minh), không phải 
 | [03-battle-board](checklist/03-battle-board.md#còn-mở) | 16 | ai truyền `k` cho ruột thanh máu, ai phát `board_swap`, `sqmb.g` của trận quái, lề ba hộp, x dòng tên trong túi |
 | [04-fighters-skills](checklist/04-fighters-skills.md#còn-mở) | 12 | hộp 84 × 81 `sqbr.a24`, hộp quái theo động tác, `reset()` trong `sqnc.d`, loại `sqea`, tia sét 2004 `a7`/`a8` |
 | [05-skill-select-logic](checklist/05-skill-select-logic.md#danh-sách-) | 5 | ai đặt `sqad.q`, chờ trước khi áp kết quả kỹ năng (`sqnc.w69`), nhịp tự chơi `com.mh.a.sqa`, cấp `sqon.f` |
-| [06-gear-visuals](checklist/06-gear-visuals.md#danh-sách--và-cách-chốt) | 12 | neo trái/phải `sqlp.a_`, `sqjp.a()` khi lệch hào quang, đồng hồ hiệu ứng `sqfr.c`, ô Chợ trời `sqq.a4` |
+| [06-gear-visuals](checklist/06-gear-visuals.md#rea-tĩnh-0312) | 1 | #66 chỗ nhân vật ở Bản thân: vị trí bảng `T` sau layout scene2d (11 mục khác chốt 03/12) |
 | [07-spawn-move-mapchange](checklist/07-spawn-move-mapchange.md#rea-tĩnh-0312) | 0 | (03/12: #14 ✅, #25 ✅; #16 ❌ hộp chờ khi qua cổng, chờ lớp mạng đổi sang chờ `s2c/11`) |
 | [08-end-drops-npc-pet](checklist/08-end-drops-npc-pet.md#rea-tĩnh-0312) | 2 | bộ hiện `s2c/1256` (bảng nhảy `sqpv.c` là nhãn mã phẳng, cần Frida: GD9), ngưỡng khoảng cách trong `sqir.G()` khi chạm NPC đã chọn |
 | [09-skill-tab-layout](checklist/09-skill-tab-layout.md#cao-nhãn-chờ) | 1 | (03/12: nơi ghi `sqo.g` = `sqo.a(ZII)` từ `OrientationPolicy.b()`) còn: cây kỹ năng chơi dọc `z` = 0,72 (`sqfb.a18`, setter `OrientationPolicy.a(Z)`) |
@@ -294,8 +294,8 @@ mở" và các dòng "chỉ một bên" của lượt xác minh), không phải 
 | [verify-01-02-03-05](checklist/verify-01-02-03-05.md) | 20 | "chỉ một bên": bước hình quái, bộ đệm nhảy, thanh trễ HP, tên map, chấm thư, mũi tên gợi ý |
 | [verify-07-08-09](checklist/verify-07-08-09.md#rea-tĩnh-0312) | 0 | (03/12: 27 dòng đóng theo vòng 2–4 và REA tĩnh; dọc chữ bóng chat B11 sang GD18; nhặt, nâng cấp thuộc lớp mạng) |
 | [verify2/3/4](checklist/verify2-01-02-03-05.md#còn-mở) | 6 | chỗ nhóm `sqfq.a(float, float, boolean)`, `sqag.a5` cho 1068 × 500, ai gọi `sqb.reset()` (phần 07/08/09: B23, B26 đóng 03/12, B11 sang GD18) |
-| Luật server, `docs/app` | 8 | `items.md`: phần tĩnh của Ẩn Nón (`com.f.sqa.z()` nếu đọc được thân), `inventory.md`: `com.mh.sqhe` "Mua Ô Trống", lớp tab Trang bị; `character-sprites.md`: bảng `sqci` hàng hai, ba số đầu khối ngoại hình |
-| **Tổng** | **≈ 111** | |
+| Luật server, `docs/app` | 2 | [`inventory.md`](inventory.md#còn-mở): lệnh nào trong `sqlf.a37` dẫn tới `sqlf.w()` (màn `com.mh.sqhe` "Mua Ô Trống"), lớp vẽ dòng tiền tab Trang bị (`com.mh.q.sqh` `m-gold`/`m-xu`). Ẩn Nón `z()`, `sqci` hàng hai, đầu khối ngoại hình chốt 03/12 |
+| **Tổng** | **≈ 94** | |
 
 ## Đã loại khỏi danh sách
 

@@ -24,6 +24,7 @@ namespace Games.Core.Specs
         public const int LoopFrames = 12;
         public const float LoopFps = 12;
         public const float PulseFps = 25;
+        public const long LoopPerMille = 480, PerMille = 1000;
 
         public const int FlashLevel = 16;
         public const int TierShift = 2, TierMask = 7, ElementMask = 3, FlashShift = 5;

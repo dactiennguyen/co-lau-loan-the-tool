@@ -67,7 +67,7 @@ Mọi lớp có đúng 10 động tác, và **động tác cùng thứ tự ở 
 
 - Nhân vật ghép là lớp `com.mh.sqci` (cha `sqfa`). `sqfa.o` là **bộ đếm tick**: đọc 15 lần cách 60 ms ra 15, 16, 0, 2, 2, 5, 6, 7, 9, 10, 12, 13, 15, 17, 0, tức chạy 0 → 17 rồi quay lại, **mỗi tick ~40 ms**.
 - `sqfa.m` là **bảng tra tick → bước** của động tác đang chạy. Lúc đứng, nó chính là bảng tĩnh `sqci.a[0]` = mười số 0 rồi tám số 1: **bước 0 giữ 10 tick (0,40 s), bước 1 giữ 8 tick (0,32 s)**, cả vòng 0,72 s. Quay video màn hình 5 s cho cùng nhịp: 0,40 s và 0,32 s xen kẽ, 13 lần đổi.
-- Các bảng tĩnh khác của `sqci`: `c[0]` = 6 bước × 3 tick (khớp số bước động tác 1, chạy), `b[0]` = 4 bước 2-2-2-3 tick (động tác 2 hoặc 5), `d[0]` 9 số 0, `e[0]` 1 số 0, `f[0]` 5 số 0. Hàng thứ hai của mỗi bảng (`a[1]` = `[1]`, `b[1]` = `b[0]`…) chưa rõ dùng khi nào. Động tác nào dùng bảng nào, ngoài đứng = `a`, chưa đo. [Chưa rõ]
+- Các bảng tĩnh khác của `sqci`: `c[0]` = 6 bước × 3 tick (khớp số bước động tác 1, chạy), `b[0]` = 4 bước 2-2-2-3 tick (động tác 2 hoặc 5), `d[0]` 9 số 0, `e[0]` 1 số 0, `f[0]` 5 số 0. Hàng thứ hai của mỗi bảng (`a[1]` = `[1]`, `b[1]` = `b[0]`…) là bảng của **động tác 1** của chính hình đó: `sqfa.a_` (0xc31af4) tra `m[l]` với `l` = động tác đang chạy (`sqfa.b_(m)` 0xc307d0 đặt `l`); giả lập 03/12 với `m = {{0,0,0},{5,6}}`, `l = 1`: hàm đọc `m[1]`, bước theo `{5, 6}`. Hình nào dùng bảng nào: dòng "Bảng `b` là của chém" bên dưới (Frida 30/11). [Đo code]
 - Unity: [CharacterMotion.cs](../../games/Assets/Games/Core/Art/CharacterMotion.cs) giữ các bảng và tick 40 ms. Màn tạo nhân vật chạy động tác đứng theo bảng `a`.
 - **Trên bản đồ bước hình đi theo tick của thế giới** (checklist 01 #19): `sqfa.a_` (0xc31af4) tăng `o` trong vòng tick `sqir.e_` (gọi ở 0xf2676c), tối đa 2 tick mỗi khung. Unity: `CharacterRig.TickSource` (nhân vật mình = `PlatformBody.Steps`, người khác = bộ đếm tick của `MapPlayerLayer`); không có `TickSource` (trận, màn tạo nhân vật, cửa sổ) thì vẫn theo giờ thực.
 - Bảng `b` là của **chém**: hình `sqlp.f` (động tác 2) có `sqfa.m` = `sqci.b` (Frida 30/11 đọc bảng của từng hình trên nhân vật bản đồ: `e` = `a` đứng, `U` = `c` chạy, `f` = `b` chém, `V` = {0,0,0}/{1} nhảy, `h` = {0,0}/{1,1}/{2,2} rơi, `g` = sqcq thang {0,0,0}/{1,2,3,1,2,3}). [Đo]
@@ -694,12 +694,20 @@ Khối ngoại hình trong bản ghi người chơi ([Người chơi và chat](e
 | `trangBị[0]` | Mũ | `91100`, `95700`, `98100`, `91300`; 0 hoặc −1 khi không đội |
 | `trangBị[1]` | Quần áo | `70300`, `71300`, `76200`, `78000` |
 | `trangBị[2]` | Vũ khí | `400300`, `400700`, `81800`, `89000` |
-| 3 `i32` đầu khối ngoại hình | `[3, tấmTóc, 0]` | `[3, 50100, 0]` |
+| `i32` đầu khối, rồi phần tóc | `n` = số phần (3), `{tấmTóc, u8 ô 0, sqer gốc, sqer chọn}` (xem dưới) | `3`, `50100`, `0`, … |
 | `i32` sau hai lớp bảng màu | Tấm mặt | `60300` |
-| Hai nhóm 5 `i32` | `[thứTựMặt + 1, 12, 1, 2, 3]`, hai nhóm giống nhau | mặt `60300` → `4`; `60000` → `1` |
+| Hai `sqer` của mặt | `{số = thứTựMặt + 1, độDài 12, ba i32 màu 1, 2, 3}`, gốc và chọn giống nhau | mặt `60300` → `4`; `60000` → `1` |
 | `i32` mà code đang gọi là "marker 99000" | Tấm thân | luôn `99000` |
 
-Người chưa mặc gì có `trangBị` toàn 0: chỉ còn thân trần, mặt, tóc. Ba số `12, 1, 2, 3` và số `3` đầu khối chưa rõ nghĩa. [Chưa rõ]
+Người chưa mặc gì có `trangBị` toàn 0: chỉ còn thân trần, mặt, tóc.
+
+Đọc lại khối bằng giả lập bộ đọc bản ghi `sqpv.aa70` (0x18e9474) với một `s2c/1167` thật (23/11, cờ `7f`) ngày 03/12 [Đo code]: khối là
+`i32 n` (**số phần**, = 3; đổi thành 2 thì chỉ đọc tóc, mặt; 1 thì chỉ tóc), rồi n phần, mỗi phần `{i32 tấm; u8 ô; sqer gốc; sqer chọn}`
+với `sqer = {i32 số; i32 độDài; byte}` (`new sqeq(tấm)`, `new sqer(số, byte)`, gốc vào `d` và `f[0]`, chọn vào `e`). `ô` chọn trường:
+0 → `sqcc.Z` (tóc), 1 → `sqcc.aa` (mặt), 2 → `sqcc.ab` (thân, màu da); số khác bị bỏ (giả lập ô 5: không gán). Vậy cách chia cũ
+"`[3, tấmTóc, 0]`, `u8`" và "`[thứTựMặt + 1, 12, 1, 2, 3]`" là ranh giới đọc nhầm: `3` = số phần; `0` là byte `ô` của tóc ghép với 3 byte
+đầu của `số`; ở mặt, `sqer` có `số` = thứ tự mặt + 1, `độDài` = 12 và ba `i32` 1, 2, 3 là bảng màu 3 ô của mặt. Với thân, `99000` là tấm
+thân, `u8 2` là ô.
 
 ## Giới tính
 
