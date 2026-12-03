@@ -1,14 +1,16 @@
-# Tự động của game gốc: nút Bắt đầu / Dừng và giao diện lúc đang chạy
+# Tự động của game gốc: Bắt đầu / Dừng, vòng tự động, sau trận, cài đặt, gói 1276
 
 Ngày 03/12/2026, APK 1.1.2 (`captures/apk-1.1.2-vc9/lib/libgdx-flashds.so`). Chỉ REA tĩnh: trace JNI (`trace.sh`), giả lập unicorn
 (`scripts/jni/emu`), jadx, một gói bắt sẵn. Không điện thoại, không đăng nhập, không Frida. Bằng chứng (kịch bản và kết quả giả lập,
-trace) ở `captures/evidence-auto-original/` (`s/*.py` + `s/*.out`, `jni/*.trace`).
+trace) ở `captures/evidence-auto-original/`: `s/` (Bắt đầu / Dừng, thanh HUD), `w/` (vòng tự động, nhặt, sửa), `ui/` (ô cài đặt, lưu,
+phông), `srv/` (gói 1276, Bùa, server giả dev); `jni/*.trace` là trace tĩnh.
 
 Nhãn: **[Đo-bin]** đọc hoặc giả lập từ binary; **[Đo-ảnh]** đo trên ảnh máy; **[Frida]** đọc lúc chạy; **[Suy luận]** chưa chứng minh.
 
-Phạm vi theo người dùng (03/12): chỉ nút **Bắt đầu / Dừng** và **giao diện khi đang tự động**. Bố cục cửa sổ, các ô cài đặt (quái, kỹ năng,
-bình máu, thứ tự quân, nhặt, sửa) đã có ở [hud-windows](hud-windows.md#tự-động-comgbsqa), không chép lại. Thuật toán chọn nước trong trận
-(G4) không thuộc tài liệu này; bản làm lại dùng thuật toán riêng ([auto-fight-levels](auto-fight-levels.md)).
+Phạm vi: lần một (03/12 sáng) nút **Bắt đầu / Dừng** và **giao diện khi đang tự động**; lần hai (03/12 tối) vòng tự động ngoài bản đồ,
+trong trận, sau trận (nhặt, sửa), các ô cài đặt, lưu cài đặt, gói 1276 đầy đủ, Bùa Tự Động. Bố cục cửa sổ và ô đã có ở
+[hud-windows](hud-windows.md#tự-động-comgbsqa). Thuật toán chọn nước trong trận (G4, `com.mh.a.sqi`) không thuộc tài liệu này; bản làm lại
+dùng thuật toán riêng ([auto-fight-levels](auto-fight-levels.md)).
 
 ## Tóm tắt
 
@@ -52,12 +54,18 @@ Giả lập `a()`, `b()`, `d()` với C = 0…10 (`s/sqb_state.py`) [Đo-bin]:
 |---|---|---|---|---|
 | 0 | tắt | 0 | 0 | 0 |
 | 1 | đã gửi gói bắt đầu, chờ server | 1 | 0 | 0 |
-| 2, 3, 4, 6, 7, 10 | đang chạy (tìm quái, đi, thách đấu…) | 1 | 0 | 0 |
-| 5, 9 | trong trận | 1 | 0 | 1 |
+| 2 | tìm quái | 1 | 0 | 0 |
+| 3 | đang đi tới quái | 1 | 0 | 0 |
+| 4 | tới nơi, thách đấu (bấm phím 95) | 1 | 0 | 0 |
+| 5 | trận tự chơi vừa mở (chỉ một tick) | 1 | 0 | 1 |
+| 6 | trong trận / chờ về bản đồ sau trận | 1 | 0 | 0 |
+| 7 | chờ `N` ms rồi tìm quái lại | 1 | 0 | 0 |
+| 9 | đã rời bản đồ mà không có trận tự chơi | 1 | 0 | 1 |
+| 10 | chờ nhặt xong đồ trong tầm | 1 | 0 | 0 |
 | 8 | tạm dừng | 1 | 1 | 0 |
 
-Tick (`a(sqir)`, `s/sqb_tick.py`): ở C = 2, khi `com.mh.a.sqa.b()` đúng thì nhả phím (`m()`) và chuyển C = 5. Ở C = 5, khi `sqa.b()` sai
-thì chuyển C = 6. Ở C = 4 thì chuyển C = 9. Tên từng trạng thái chạy là [Suy luận]; ba cột `a/b/d` là [Đo-bin].
+Ba cột `a/b/d` là [Đo-bin]. Ý nghĩa từng trạng thái đọc từ hàm mỗi trạng thái gọi, ở
+bản nháp `captures/evidence-auto-original/w/newsec.md` (không đưa vào đây: logic do bản làm lại tự viết) [Đo-bin].
 
 ### Bấm "Bắt đầu" (`sqa.j()` 0x27b12d4)
 
@@ -199,7 +207,9 @@ Rộng thật phụ thuộc phông chelthmbd14; chưa có file phông để đo 
   - Riêng khi đang tự tìm đường nhiệm vụ (`com.mh.b.sqa.a()`) và chạm không trúng bảng nhiệm vụ `sqlf.o`, thì `com.mh.b.sqa.g()` dừng
     tìm đường. Việc này không thuộc tự động.
 - `sqb.h()` = `sqb.b("Tự động đã tạm dừng")` (0x19b899c, `s/sqb_flow2.py`): chỉ chạy khi C ∉ {0, 5, 8, 9}. Nhả phím đang giữ, dừng đi
-  đường, `Q` = lời báo, **C = 8**, gửi **`c2s/1276 [u8 2][u8 0]`**. Trong hàm này không có toast. Ai hiện `Q` thì còn mở.
+  đường, `Q` = lời báo, **C = 8**, gửi **`c2s/1276 [u8 2][u8 0]`**. Trong hàm này không có toast. `Q` chỉ được đọc bởi getter `sqb.f()`
+  0x19b5674 mà không ai gọi (đã xét cửa sổ, thanh HUD, bộ nghe chạm, `sqma`, `com.mh.a.sqa`, `com.f.sqab`, `sqnh`, `sqla`, `sqpv`): chữ
+  "Tự động đã tạm dừng" **không hiện ở đâu**; người chơi chỉ thấy chữ của thanh HUD [Đo-bin, trong phạm vi đã quét, `srv/`].
 - **Trong trận không tạm dừng được** (C = 5, 9): chạm, phím và nút thanh đều bị bỏ qua.
 - **Thanh khi tạm dừng**: "Tạm dừng - còn H:MM:SS", vòng quay đứng ở khung 0 với alpha 0,5, chữ "Tiếp tục" xanh. Cửa sổ có "Tiếp tục" và
   "Dừng".
@@ -207,8 +217,11 @@ Rộng thật phụ thuộc phông chelthmbd14; chưa có file phông để đo 
   `a(D)`: gửi lại gói bắt đầu với cài đặt cũ, C = 1, chờ server trả lời như lần đầu.
 - **Đổi map hoặc đổi khu lúc đang chạy** (tick, C = 2 hay 6 với `squd.d ≠ E` hoặc `squd.c ≠ F`): `a("Đã rời bản đồ, dừng tự động")`,
   gói `[2][1]` và toast.
-- Tick cũng có nhánh: hộp mã −240195 của màn bản đồ (`sqlf.t()` = `sqaf.c(−240195)`) mở quá 1,5 s (`com.mh.a.sqr`, 1500) thì
-  `sqlf.u()` đóng nó (`s/sqb_tick.py`). Đó là hộp nào thì còn mở.
+- Tick cũng tự đóng **hộp kết quả sau trận** "Thưởng" / "Điểm Phạt" (`com.mh.sqdn`, mã hộp **−241219** = `0xfffc51bd`, nạp ở 0x113496c
+  `mov w3, 0x51bd; movk w3, 0xfffc, lsl 16`; trước đây ghi nhầm −240195): `sqlf.t()` 0x11342f8 = hộp đang mở, mở quá 1 500 ms
+  (`com.mh.a.sqr`, hằng 1500) thì `sqlf.u()` 0x1134a50 đóng nó (`s/sqb_tick.py`, `srv/find_240195.py`) [Đo-bin]. Cùng mã ở nút "Đóng" 113
+  (`sqlf.d(−1, 113)` → `C.e(−241219)` 0x114534c, [battle-ui](battle-ui.md#đóng-hộp-commhsqlfd-113)). `sqlf.u()` có chạy các bước sau
+  đóng tay (nhiệm vụ, "Bạn nhận được", `c2s/31`) không thì chưa giả lập.
 
 ### HUD khác gì
 
@@ -259,6 +272,35 @@ Bản làm lại (03/12): `Core/Battle/MapAutoFarm.cs` (`sqb`), `Core/Battle/Aut
 | 8 | Lưu cài đặt | prefs theo mã map khi Bắt đầu; mở cửa sổ đọc lại | `HudPrefs.AutoSettings(map)`; chuỗi riêng (`AutoSettings.Write`), chuỗi `sqc.d()` của gốc chưa đọc | ✅ (định dạng chuỗi khác) |
 | 9 | Vào trận khi tự động | trận bật tự chơi | `WorldScreen.EnterBattle` đặt `BattleStart.AutoFight` khi đang tìm quái hay đã chém (C = 2, 4); tạm dừng hay đang chờ server thì trận đánh tay; nước đi bằng `AutoAi` của bản làm lại ([auto-fight-levels](auto-fight-levels.md)) | ✅ |
 
+### Cửa sổ và thanh: phần giao diện còn khác
+
+So 03/12 `AutoWindow.cs`, `HudAutoSpec.cs`, `AutoBar.cs`, `HudState.Auto.cs`, `AutoSettings.cs`, `WorldScreen.Auto.cs` với binary
+(bằng chứng `captures/evidence-auto-original/ui/`: `sqs_clinit.out`, `pieces_click.out`, `pieces_commit.out`, `layout.out`, `fontw.out`).
+Vị trí và cỡ phần dưới cửa sổ (tiêu đề thứ tự quân y 422, chú thích 442, hàng quân 477, dòng trạng thái 539, ba nút y 561 rộng
+100/100/110 cao 36, ô hàng 4-5 y 603, chú thích 637, ô tim 674, chữ dừng 714, nhặt 742/762/797, sửa 833, bảy ô từ 869 bước 36, cột x 24, 103,
+179, 302), chữ của mọi ô, hàng nút, dải kỹ năng, mặt nạ sửa mặc định 127 và "Tự sửa" mặc định tắt đã **khớp** [Đo-bin]. Phần còn khác:
+
+| # | Phần | Game gốc [Đo-bin] | Bản làm lại | Địa chỉ |
+|---|---|---|---|---|
+| U1 | Thứ tự quân mặc định | `sqs.h` = 0 Thanh kiếm, 1 Trái tim, 2 Âm dương, 3 Trái đào, **5 Ngôi sao, 4 Giọt nước**, 70 Thỏi vàng: hạng 5 là Ngôi sao, hạng 6 là Giọt nước | `AutoSettings.PieceOrder = {0,1,2,3,4,5,6}` (4 = Giọt nước, 5 = Ngôi sao): hạng 5 Giọt nước, hạng 6 Ngôi sao. Phải là `{0,1,2,3,5,4,6}`; "Mặc định" và phép thử "đang dùng thứ tự mặc định" cũng so với dãy này | `sqs` clinit 0x1a2120c |
+| U2 | Chạm một quân | `f = (f == i) ? −1 : i`: chạm lại quân đang chọn thì bỏ chọn (mất khung chọn, dòng trạng thái về mặc định/tự đặt) | `chosen = k` luôn chọn, không bỏ chọn được | `com.g.b.sqt` 0x27d6644 |
+| U3 | "< Trước" / "Sau >" khi chưa chọn quân | toast "Chạm vào một quân trước." | im lặng (`if (chosen < 0) return`) | `com.g.b.squ` 0x27d77fc |
+| U4 | Dòng "Đang dùng thứ tự mặc định." | chỉ khi thứ tự = `h` **và** cả hai ô "Ưu tiên ăn hàng 4, 5" và "HP thấp thì ưu tiên ăn tim" đang tích (`sqs.b()`); tích / bỏ một ô thì lưu và vẽ lại dòng này | chỉ so thứ tự; bỏ tích một ô vẫn ghi "mặc định", ô tích không vẽ lại dòng | `sqp.c()` 0x27db9ec, `sqs.b()` 0x1a181f4, `sqp.b()` 0x27db294 |
+| U5 | Nút "Mặc định" | `sqs.reset()`: thứ tự = `h`, **tích lại cả hai ô** (`k = l = true`), bỏ chọn, lưu | chỉ đặt lại thứ tự; hai ô giữ nguyên (ảnh ô cũng không đổi) | `com.g.b.sqq` 0x27d2024, `sqs.reset()` 0x1a1771c |
+| U6 | Ô số % máu: gõ | bộ lọc chỉ nhận 0–9, `setMaxLength(3)` | `CharacterValidation.Integer` (nhận cả dấu "−"); giới hạn 3 ký tự đã khớp (`PercentMax`) | `com.g.b.sqb.acceptChar` 0x27948b8 |
+| U7 | Ô số % máu: lúc Bắt đầu | trim; rỗng → 30; còn lại `parseInt` rồi kẹp 1..100 (0 → 1, 250 → 100, "007" → 7) và **viết số đã kẹp lại vào ô** | `onEndEdit`: số hợp lệ thì nhận nguyên, không kẹp; rỗng thì giữ số cũ; ô không được viết lại | `sqa.a(String, 30)` 0x27b33b4, `sqc.a(int)` 0x19d1b64 |
+| U8 | "Tự nhặt rương rơi trong tầm" mặc định | **tắt** (`auto_pick` chưa có = tắt) | `AutoPickChest = true` | `sqlr.n()` 0x12aa8f8 |
+| U9 | Bảy ô sửa khi "Tự sửa" tắt | mỗi `CheckBox` (cả ô lẫn chữ) `Touchable.disabled` và alpha 0,35: mờ cả chữ, bấm không được | chỉ `b.color` alpha của ảnh ô; chữ không mờ; ô và chữ vẫn bấm đổi được mặt nạ | `sql.b()` 0x27cefd0 |
+| U10 | Danh sách quái: thứ tự dòng | thứ tự gặp trong `sqjl.g`, **không sắp** | sắp theo cấp rồi theo tên (`MobChoices`) | `sqa.i()` 0x27a9fcc, nguồn 0x27aab28 |
+| U11 | Nhớ các ô | thứ tự quân + hai ô (`auto_piece_priority`) chung mọi bản đồ, lưu **ngay mỗi lần đổi**; `auto_pick`, `auto_repair`, `auto_repair_slots` lưu mỗi lần tích | thứ tự quân nằm trong chuỗi theo bản đồ, chỉ lưu khi Bắt đầu; hai ô thứ tự quân, nhặt, sửa, ô sửa chỉ ở bộ nhớ (mất khi mở lại game) | `sqs.a(sqs)` 0x1a1fbac, `sqlr.m(Z)` 0x12ab40c, `sqlr.n(Z)` 0x12ac4c8, `sqlr.e(I)` 0x12ad258 |
+| U12 | Thanh HUD: rộng và x | rộng = `(int)` rộng GlyphLayout (cắt, `fcvtzs` 0x25670dc), x = `round((W − rộng) / 2)` (làm tròn nửa lên) | `Mathf.Round` cho rộng chữ (nửa về chẵn) và x = `W/2 − Round(rộng/2)`: lệch được 1 px | `twelvelord.sqg.b` 0x25650ac |
+
+Rộng thanh tính từ `chelthm.fnt` (cùng md5 với APK, `games/Assets/GameAssets/fonts/msdf/chelthm.fnt.bytes`; `ui/fontw.out`) ở W = 1068
+[Đo-bin]: "Đang tự động - còn 1:02:03" + "Dừng" rộng 274, x 397; "Tạm dừng - còn 0:59:59" + "Tiếp tục" rộng 269, x 400; "Tự động" (trong trận)
+rộng 102, x 483. Chữ số không cùng bề rộng nên thanh có thể đổi 1 px khi đồng hồ chạy; game gốc cũng vậy.
+
+`sqb.Q` ("Tự động đã tạm dừng") không bao giờ hiện: getter `sqb.f()` 0x19b5674 không có nơi gọi [Đo-bin]; bản làm lại không hiện là đúng.
+
 ### Mặc định của bản làm lại (game gốc chưa đọc tới)
 
 Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`; đọc được nhánh tương ứng của tick `sqb.a(sqir)` thì thay:
@@ -272,7 +314,7 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
 - **Thách đấu không thành trận** (hộp VS huỷ, hay đã chém xong mà không mở hộp VS: server từ chối, chém trượt): bỏ con đó 10 s, về tìm
   quái; 3 lần liền (vào được một trận thì đếm lại) thì dừng với "Không vào được trận, đã dừng tự động" (chuỗi có trong tick, điều kiện
   chưa đọc).
-- **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp −240195 sau 1,5 s; hộp đó là hộp nào còn mở), rồi nhặt từng rương
+- **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp phần thưởng `com.mh.sqdn` mã −241219 sau 1,5 s), rồi nhặt từng rương
   trong ±200 × ±120 quanh nhân vật (khi tích "Tự nhặt rương"), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn
   Búa như sửa tay; Offline không sửa), rồi về tìm quái.
 - **Gói server tự gửi lúc đang tạm dừng** (dùng Bùa): giữ tạm dừng; game gốc dừng mọi gói tự gửi có giờ không chạy.
@@ -283,12 +325,9 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
 
 Tĩnh (đọc tiếp được trong binary):
 
-- Ai hiện `sqb.Q` ("Tự động đã tạm dừng") sau khi tạm dừng (`sqb.f()` có thể là getter, chưa tìm nơi gọi).
-- Hộp mã −240195 mà tick tự đóng sau 1,5 s là hộp nào (`sqaf.c(−240195)`).
 - Ý nghĩa `sqg.f` (u8, gói bắt được 127, mặc định 5).
 - Nhánh còn lại của tick `a(sqir)`: đi tìm quái, thách đấu, chuỗi "Không thấy quái đã chọn", "Không vào được trận…", có nhánh tự dừng khi
   `sqf.a(now)` về 0 hay không. Giả lập dừng sớm vì thiếu đối tượng.
-- Rộng thật của thanh: cần bảng glyph chelthmbd14 (không có file `.fnt` trong `games/`).
 
 Cần game chạy ([measure-todo GD22, GD23](measure-todo.md#giao-diện-hud-và-cửa-sổ)):
 
