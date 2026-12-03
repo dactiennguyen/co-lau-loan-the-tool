@@ -74,6 +74,9 @@ pub struct Catalog {
     /// Điểm năng động của Hương Lão (docs/rules/activity.md).
     #[serde(default)]
     pub activity: crate::activity::ActivityRules,
+    /// Giờ tự động đánh quái (docs/rules/auto.md).
+    #[serde(default)]
+    pub auto: crate::auto::AutoRules,
     /// Thư quà đạt cấp (docs/rules/mail.md#thư-quà-đạt-cấp).
     #[serde(default, rename = "level_mail")]
     pub level_mails: Vec<crate::mail::level::LevelMail>,
@@ -254,6 +257,7 @@ impl Catalog {
         crate::giftcode::problems(self, &mut out);
         crate::lucky::problems(self, &mut out);
         crate::activity::problems(self, &mut out);
+        crate::auto::problems(self, &mut out);
         crate::mail::level::problems(self, &mut out);
         out
     }

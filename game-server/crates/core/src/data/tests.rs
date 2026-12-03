@@ -303,8 +303,8 @@ fn items_with_durability_percent_heal_exp_x2_and_hammers() {
         "vật phẩm 2: use.hp_percent phải trong 0..=100",
         "vật phẩm 3: búa sửa đồ (repair) không thể mặc hay dùng được",
         "vật phẩm 4: use.bag_level phải trong 0..=5",
-        "vật phẩm 5: use.exp_hours, bag_level, reset_points, reset_skills không đi cùng nhau",
-        "vật phẩm 6: use.exp_hours, bag_level, reset_points, reset_skills không đi cùng nhau",
+        "vật phẩm 5: use.exp_hours, bag_level, reset_points, reset_skills, auto_minutes không đi cùng nhau",
+        "vật phẩm 6: use.exp_hours, bag_level, reset_points, reset_skills, auto_minutes không đi cùng nhau",
         "battle: wear_skill_chance, wear_hit_chance phải trong 0..=1",
     ] {
         assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");

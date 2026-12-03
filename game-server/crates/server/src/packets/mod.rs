@@ -1,6 +1,7 @@
 //! Thân gói server gửi xuống theo tính năng, và `client` cho test, client thử (README.md, bảng giao thức).
 
 pub(crate) mod auth;
+pub(crate) mod auto;
 pub(crate) mod battle;
 pub(crate) mod boss;
 pub(crate) mod character;

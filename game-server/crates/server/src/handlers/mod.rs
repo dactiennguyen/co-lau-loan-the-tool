@@ -1,6 +1,7 @@
 //! Xử lý gói của client theo tính năng; `router` chọn module theo opcode.
 
 pub(crate) mod auth;
+pub(crate) mod auto;
 pub(crate) mod boss;
 pub(crate) mod chat;
 pub(crate) mod craft;

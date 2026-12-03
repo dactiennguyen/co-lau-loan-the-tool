@@ -221,6 +221,14 @@ name = "Tẩy Kinh Đan"
 stack = 999
 use = { reset_skills = true }
 
+# Bùa Tự Động 1 giờ: cộng 60 phút giờ tự động đánh quái, cộng dồn không giới hạn (mô tả của data/items.json;
+# docs/rules/auto.md#bùa-tự-động). Chỉ ngoài trận. 728, 729 (8 giờ, 24 giờ) đã ngừng dùng ở game gốc, không khai công dụng.
+[[item]]
+id = 727
+name = "Bùa Tự Động 1 giờ"
+stack = 99
+use = { auto_minutes = 60 }
+
 # Đá nâng cấp của game gốc (mã 411–422, chồng 999 từ bảng 29 ngày 16/11). Đá cấp k = 4^(k−1) Đá cấp 1; dùng ở Pháp sư
 # (docs/app/events/16-upgrade.md#các-loại-đá).
 [[item]]
@@ -998,6 +1006,13 @@ npc = 102
 luong = 50
 xu = 50000
 xu_khoa = 55000
+
+# Giờ tự động đánh quái (cửa sổ Tự động, docs/rules/auto.md#cấu-hình): cấp mở (gói s2c/1276 bắt được: 10) và phút miễn
+# phí mỗi ngày, đặt lại lúc 0:00 giờ Việt Nam. Phút miễn phí là số project đặt (game gốc gửi trong s2c/1276, chưa đo khi
+# còn giờ). Bùa Tự Động 1 giờ (727) cộng 60 phút: use.auto_minutes của món.
+[auto]
+level = 10
+free_minutes = 60
 
 # Điểm năng động ở Hương Lão Trần Bá (14-npc.md#điểm-năng-động, docs/rules/activity.md): tuần từ 00:00 thứ Hai giờ Việt
 # Nam; các số theo chữ "Cách tính điểm" và menu của game gốc (G1, J1, WT1). Hạn mức = ⌊cấp / 10⌋ × xu_per_10_levels, Xu
@@ -12441,11 +12456,6 @@ name = "Hạng ba Đấu trường"
 [[item]]
 id = 726
 name = "Võ sĩ Lôi Đài"
-
-[[item]]
-id = 727
-name = "Bùa Tự Động 1 giờ"
-stack = 99
 
 [[item]]
 id = 730

@@ -55,7 +55,7 @@ impl EquipSlot {
 }
 
 /// `hp_percent` là % HP tối đa, làm tròn xuống; `mp` chỉ trong trận; `exp_hours`, `bag_level`, `reset_points`,
-/// `reset_skills` chỉ ngoài trận.
+/// `reset_skills`, `auto_minutes` chỉ ngoài trận.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UseEffect {
@@ -76,6 +76,9 @@ pub struct UseEffect {
     /// Tẩy Kinh Đan: kỹ năng về cấp 0, trả lại điểm kỹ năng đã tốn.
     #[serde(default)]
     pub reset_skills: bool,
+    /// Bùa Tự Động: cộng N phút giờ tự động đánh quái (`crate::auto`, docs/rules/auto.md#bùa-tự-động).
+    #[serde(default)]
+    pub auto_minutes: u32,
 }
 
 impl UseEffect {
@@ -86,6 +89,7 @@ impl UseEffect {
             self.bag_level > 0,
             self.reset_points,
             self.reset_skills,
+            self.auto_minutes > 0,
         ]
         .iter()
         .filter(|&&b| b)
@@ -232,7 +236,7 @@ pub(crate) fn check_items(cat: &Catalog, out: &mut Vec<String>) {
             // Các công dụng này chỉ ngoài trận: đi cùng hồi máu thì dùng trong trận sẽ mất phần đó.
             if e.kinds() > 1 || (e.kinds() == 1 && restores) {
                 out.push(format!(
-                    "{at}: use.exp_hours, bag_level, reset_points, reset_skills không đi cùng nhau hay cùng hp, hp_percent, mp"
+                    "{at}: use.exp_hours, bag_level, reset_points, reset_skills, auto_minutes không đi cùng nhau hay cùng hp, hp_percent, mp"
                 ));
             }
         }

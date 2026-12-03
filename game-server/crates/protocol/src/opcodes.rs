@@ -95,6 +95,11 @@ pub mod c2s {
     /// Lật hình may mắn (`docs/rules/lucky.md`, như `c2s/1189`): `u8 chế độ (0 Chọn, 1 Lật x10), u8 ô (0–8)`.
     /// Không trong trận.
     pub const LUCKY_FLIP: u16 = 200;
+    /// Tự động đánh quái (`docs/rules/auto.md`, như `c2s/1276`): `u8 loại`; 0 mở cửa sổ (hết gói); 1 bắt đầu
+    /// `u16 n, n × u32 mã loại quái, u8 cờ` (bit 0 có kỹ năng tự dùng, bit 1 dùng bình máu); 2 dừng `u8 lý do`
+    /// (0 bấm Dừng hay tạm dừng, 1 dừng có lời báo, 2 bấm "Tự chơi" trong trận). Dùng được trong trận (bắt đầu thì bị
+    /// từ chối).
+    pub const AUTO: u16 = 210;
 }
 
 pub mod s2c {
@@ -196,5 +201,8 @@ pub mod s2c {
     pub const ZONE: u16 = 181;
     /// Kết quả Lật hình may mắn (như `s2c/1189`): `u8 được, u8 chế độ, u8 ô, u8 n, n × thẻ, u8 m, m × thẻ, str chữ`.
     pub const LUCKY_RESULT: u16 = 200;
+    /// Giờ tự động (như `s2c/1276`): `u8 loại (0 mở, 1 bắt đầu, 2 dừng, 100 server tự gửi), u8 mã (0 được), str lời,
+    /// u8 đang chạy, u64 còn lại ms, u64 đã dùng miễn phí hôm nay ms, u64 hạn miễn phí mỗi ngày ms, u16 cấp mở`.
+    pub const AUTO_STATUS: u16 = 210;
     pub const ERROR: u16 = 255;
 }

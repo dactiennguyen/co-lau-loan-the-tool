@@ -247,7 +247,7 @@ Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` 
 | Thêm opcode | `crates/protocol/src/opcodes.rs` và bảng Giao thức dưới đây |
 | Một endpoint quản trị | `crates/admin/src/` (`view.rs` xem, `actions.rs` lệnh ghi có lịch sử, `events.rs` boss, mô phỏng, `config.rs` cấu hình, `server_events.rs` sự kiện), handler có `#[utoipa::path]`, `routes!` trong `crates/admin/src/lib.rs`, rồi `UPDATE_OPENAPI=1 cargo test -p game-admin openapi` (cập nhật `docs/admin-openapi.json`); kiểu TS trong `../admin/src/types/index.ts`, bảng trong `docs/rules/admin.md` |
 
-Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `lucky_tcp.rs`, `activity_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `bagitems_tcp.rs`, `admin_http.rs`, `admin_config_http.rs`, `metrics_tcp.rs`).
+Unit test nằm trong file `tests.rs` riêng cạnh mỗi module (Rust chỉ cho unit test gọi hàm nội bộ khi cùng crate). Test qua TCP nằm ở crate `tests/`, mỗi tính năng lớn một file (`tcp.rs`, `boss_tcp.rs`, `ground_tcp.rs`, `mail_tcp.rs`, `smith_tcp.rs`, `daily_tcp.rs`, `limits_tcp.rs`, `ranking_tcp.rs`, `welfare_tcp.rs`, `open_tcp.rs`, `lucky_tcp.rs`, `auto_tcp.rs`, `activity_tcp.rs`, `gear_tcp.rs`, `craft_tcp.rs`, `bagitems_tcp.rs`, `admin_http.rs`, `admin_config_http.rs`, `metrics_tcp.rs`).
 
 Comment trong code chỉ giữ điều code không tự nói được (thứ tự khoá, vì sao một bước phải trước bước khác, đơn vị). Luật và số đo của game gốc nằm ở `docs/rules/`, kèm nhãn [Đo] (đo trên game gốc), [Suy luận], [Đoán] và link tới tài liệu điều tra `docs/app/events/`.
 
@@ -256,7 +256,7 @@ Comment trong code chỉ giữ điều code không tự nói được (thứ t�
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200, 210) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng) và `&mut Outcome`; từ chối thì trả `Err(String)` là câu báo cho người chơi. Không gọi mạng hay database.
    - `config.rs` nếu có số trong world.toml: struct `serde` có `#[serde(default)]`, và hàm `problems(cat, &mut out)` kiểm dữ liệu.
@@ -359,6 +359,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 180 | ZoneList | rỗng: số người từng khu của bản đồ đang đứng. Trả Zones. Dùng được trong trận. Xem [Khu](docs/rules/zones.md) |
 | 181 | ZoneSwitch | `u8 khu`: đổi khu trong cùng bản đồ. Được: Zone, Mobs, Players, GroundList (khi có đồ). Không (đầy, đang ở đó, không có khu): chỉ Notice. Không trong trận |
 | 200 | LuckyFlip | `u8 chế độ (0 Chọn: 1 lượt, 1 Lật x10: 10 lượt), u8 ô (0–8)` (như `c2s/1189` của game gốc): lật hình may mắn, mỗi lượt trừ một Vé may mắn (món 39) trong túi. Được: LuckyResult, CharacterInfo, BagSlots (Notice "… Đã dừng sau N lượt" khi Lật x10 dừng sớm vì túi hay ví đầy). Không (thiếu vé, ô lạ, đủ lượt trong ngày, sự kiện tắt, túi đầy ở lượt đầu): Notice rồi LuckyResult không được, không mất gì. Không trong trận. Xem [Lật hình may mắn](docs/rules/lucky.md) |
+| 210 | Auto | tự động đánh quái (như `c2s/1276` của game gốc): `u8 loại`; 0 mở cửa sổ (hết gói); 1 bắt đầu `u16 n, n × u32 mã loại quái, u8 cờ` (bit 0 có kỹ năng tự dùng, bit 1 dùng bình máu); 2 dừng `u8 lý do` (0 bấm Dừng hay tạm dừng, 1 dừng có lời báo, 2 bấm "Tự chơi" trong trận). Luôn trả AutoStatus cùng loại; bắt đầu bị từ chối (chưa chọn quái, thiếu cấp, quái không ở bản đồ này, hết giờ, đang trong trận) thì mã khác 0 và lời, không có Notice. Xem [Tự động](docs/rules/auto.md) |
 
 ### Server → Client
 
@@ -444,6 +445,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 180 | Zones | `u8 n, n × {u8 khu, u8 độ đông (0 vắng, 1 vừa, 2 đông), u8 số người, u8 tối đa}` |
 | 181 | Zone | `u16 bản đồ, u8 khu, u8 số khu`: khu đang đứng. Gửi ngay sau Map (vào game, qua cổng) và sau khi đổi khu; client bỏ người, quái, đồ trên đất của khu cũ |
 | 200 | LuckyResult | trả lời LuckyFlip (như `s2c/1189`): `u8 được, u8 chế độ, u8 ô, u8 n, n ×` **thẻ** (9 thẻ của lưới lượt cuối; 0 khi không được), `u8 m, m ×` **thẻ** (quà đã nhận, mỗi lượt một), `str chữ` ("Bạn nhận được: Xu khóa x1.500, Đá cấp 5 x2"; không được thì là lời từ chối). **Thẻ**: `u32 mã món (tiền 40–42), str tên, u32 số lượng, u8 khoá` |
+| 210 | AutoStatus | giờ tự động (như `s2c/1276`): `u8 loại (0 mở, 1 bắt đầu, 2 dừng, 100 server tự gửi), u8 mã (0 được), str lời, u8 đang chạy, u64 còn lại ms, u64 đã dùng miễn phí hôm nay ms, u64 hạn miễn phí mỗi ngày ms, u16 cấp mở`. Server tự gửi (loại 100) khi hết giờ (lời "Đã hết giờ tự động, …", đang chạy 0), qua 0:00 lúc đang chạy, rời bản đồ lúc đang chạy (không lời), dùng Bùa Tự Động |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
@@ -453,7 +455,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200 khi chưa vào game;
+- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210 khi chưa vào game;
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 60 giây không nhận gói nào (client Unity gửi Ping mỗi 2 giây ngoài bản đồ, mỗi 30 giây trên bản đồ, như game gốc);
 - sai mật khẩu 5 lần trong một kết nối;
@@ -494,6 +496,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Đập trứng, mở rương: phí, bảng quà đo | [open.md](docs/rules/open.md) |
 | Lật hình may mắn: Vé may mắn, lưới 9 ô, Lật x10, bảng quà project chốt | [lucky.md](docs/rules/lucky.md) |
 | Điểm năng động của Hương Lão: điểm tuần, Đổi Xu một lần mỗi tuần, 500 suất | [activity.md](docs/rules/activity.md) |
+| Tự động đánh quái: giờ miễn phí mỗi ngày, Bùa Tự Động, cấp mở, đếm giờ khi chạy | [auto.md](docs/rules/auto.md) |
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |

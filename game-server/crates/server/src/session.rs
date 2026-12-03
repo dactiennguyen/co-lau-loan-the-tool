@@ -180,6 +180,8 @@ pub(crate) struct Conn {
     pub(crate) boss: Option<crate::handlers::boss::Link>,
     pub(crate) rng: Option<game_core::rng::Rng>,
     pub(crate) welfare: crate::handlers::welfare::Watch,
+    /// Đoạn tự động đang chạy (`handlers::auto`); None khi tắt hay tạm dừng.
+    pub(crate) auto: Option<crate::handlers::auto::Run>,
     pub(crate) gift: game_core::giftcode::Guard,
     /// Lần đổi khu thành công gần nhất (`zones::SWITCH_GAP`).
     pub(crate) zone_switched: Option<std::time::Instant>,
@@ -299,6 +301,7 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
         }
     }
     crate::handlers::welfare::leave(shared, conn, peer).await;
+    crate::handlers::auto::leave(shared, conn, peer).await;
     conn.character_id = None;
     conn.pos = None;
     conn.held = None;

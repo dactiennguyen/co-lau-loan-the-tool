@@ -24,11 +24,15 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             if conn.fight.is_some() {
                 super::fight::use_item(w, shared, conn, peer, slot, seq).await?;
-            } else {
-                plain(w, shared, conn, peer, |cat, p, out| {
-                    inventory::use_item(cat, p, slot, out)
-                })
-                .await?;
+            } else if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
+                inventory::use_item_at(cat, p, slot, (shared.clock)(), out)
+            })
+            .await?
+            {
+                send_outcome(w, &shared.cat(), &p, &out, true).await?;
+                if out.auto_changed {
+                    super::auto::changed(w, shared, conn, &p.welfare.auto).await?;
+                }
             }
         }
         c2s::EQUIP | c2s::UNEQUIP => {
