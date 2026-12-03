@@ -281,7 +281,7 @@ mở" và các dòng "chỉ một bên" của lượt xác minh), không phải 
 |---|---:|---|
 | [01-map](checklist/01-map.md#rea-tĩnh-0312) | 3 | đi trên dốc (nhánh dốc `sqcf.a`, thay khoảng bám ±20: ❌ chưa sửa), `sqg.a` nâng chữ, phần dọc thẻ sứ quân `sqag.c/d/e` |
 | [02-transition-hud](checklist/02-transition-hud.md#rea-tĩnh-0312) | 3 | bề rộng phông khi cắt tên (bảng `sqbi.b3`), danh hiệu `sqcc.V` (`sqpv.a12/aa70/e11`), dòng y của tên (glyph '0' của `sqv.a6`) |
-| [03-battle-board](checklist/03-battle-board.md#còn-mở) | 9 | `F[1]`/`sqsy.b2` của "Còn N lượt", nơi gọi `sqnc.a44`, N combo (`sqnc.a10`), nút `i-rank` mở gì, âm từng viên `sqfq.a()` |
+| [03-battle-board](checklist/03-battle-board.md#còn-mở) | 10 | kiểu trận chưa có trong gói mở trận Online (trận boss khoá khi hết giờ), `F[1]`/`sqsy.b2` của "Còn N lượt", nơi gọi `sqnc.a44`, N combo (`sqnc.a10`), nút `i-rank` mở gì, âm từng viên `sqfq.a()` |
 | [04-fighters-skills](checklist/04-fighters-skills.md#còn-mở) | 12 | hộp 84 × 81 `sqbr.a24`, hộp quái theo động tác, `reset()` trong `sqnc.d`, loại `sqea`, tia sét 2004 `a7`/`a8` |
 | [05-skill-select-logic](checklist/05-skill-select-logic.md#rea-tĩnh-0312) | 0 | đã đóng 03/12 (C2, C13, E13, G5, `sqon.f`); phần còn lại cần máy (KN7) |
 | [06-gear-visuals](checklist/06-gear-visuals.md#rea-tĩnh-0312) | 1 | #66 chỗ nhân vật ở Bản thân: vị trí bảng `T` sau layout scene2d (11 mục khác chốt 03/12) |
@@ -295,7 +295,7 @@ mở" và các dòng "chỉ một bên" của lượt xác minh), không phải 
 | [verify-07-08-09](checklist/verify-07-08-09.md#rea-tĩnh-0312) | 0 | (03/12: 27 dòng đóng theo vòng 2–4 và REA tĩnh; dọc chữ bóng chat B11 sang GD18; nhặt, nâng cấp thuộc lớp mạng) |
 | [verify2/3/4](checklist/verify2-01-02-03-05.md#còn-mở) | 4 | chỗ dọc tên map (02-49), `sqaf.c` chạm bản đồ (02-72b), `PetSmoothing` (01-104) (phần 07/08/09: B23, B26 đóng 03/12, B11 sang GD18; 03-122, 03-98 đóng 03/12) |
 | Luật server, `docs/app` | 2 | [`inventory.md`](inventory.md#còn-mở): lệnh nào trong `sqlf.a37` dẫn tới `sqlf.w()` (màn `com.mh.sqhe` "Mua Ô Trống"), lớp vẽ dòng tiền tab Trang bị (`com.mh.q.sqh` `m-gold`/`m-xu`). Ẩn Nón `z()`, `sqci` hàng hai, đầu khối ngoại hình chốt 03/12 |
-| **Tổng** | **55** | |
+| **Tổng** | **56** | |
 
 ## Đã loại khỏi danh sách
 

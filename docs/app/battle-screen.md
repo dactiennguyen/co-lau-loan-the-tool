@@ -548,7 +548,10 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
   `sqcz.a` = độ dài lượt × 1000 (không phải 15 s cố định). Giả lập `sqma.c13` 0x12d0b48 (`captures/evidence-static-rea/sr-board/s/c13t.py`):
   `j == 0`, `!A`, hết giờ và `g == 0` → `d(15)`; `g` 1 hay 9 không đổi trạng thái. Trạng thái 15 chỉ chờ gói (server chuyển lượt).
   Remake: `BattleFlow.TimedOut` (`Side == 0`, chưa hết trận, `Kind == BattleFlowSpec.TimeoutKind` = 0, hết `_turnMs`) → `Idle`,
-  khoá chạm tới khi có gói lượt; trước 03/12 remake để trạng thái nhập mở sau khi hết giờ.
+  khoá chạm tới khi có gói lượt; trước 03/12 remake để trạng thái nhập mở sau khi hết giờ. **Lệch còn lại:** gói mở trận Online của
+  remake (`BattleMessages.Start`) không mang kiểu trận, `RemoteBattle.ToStart` không đặt `BattleStart.Kind`, nên mọi trận Online là
+  `Kind` 0; trận boss bản đồ (game: `g = 1`, không khoá) trong remake vẫn khoá chạm khi hết giờ. Cần thêm byte kiểu trận vào gói
+  mở trận của server (chưa làm, [03 Còn mở](checklist/03-battle-board.md#còn-mở)).
 - `com.mh.sqdg(30, 30, 30, 10)`: 9 điểm quanh tâm, góc bắt đầu −90°, bước 40°, bán kính `30/2`, tâm `(15, ((30+30)/2 − 30) + 10)`
   (hàm dựng Java), hiệu ứng `sqdw.a(9212)` [bin-Java].
 
@@ -997,7 +1000,7 @@ hồ); `t = false`; switch; `f = s` (0x14c9bb4); `sqmx.a(s == 11)` (0x14cb5e0).
 | 9 | `sqmx.b(true)`, ẩn hộp Kỹ năng `sqv` và Túi đồ `sqm` | **30** (0x14c7c24) | `E = sqmx.g(i)` (banner, 51), `sqll.h(i)` (người thua `b(4)`), → 16 đè `E = 15` ([dòng thời gian](#hết-trận-dòng-thời-gian)) | `a48` (kết quả trận), `a50` (huỷ trận) |
 | 10 | `sqmx.b(true)`, âm `board_fill`, `sqmx.n()` (xoá cả bàn) | **22** (= giá trị `n()` trả, 0x14ccd28) | → 0 (0x14b27d0) | `a44` (bàn mới từ server), `a46` (kỹ năng), tick 20 |
 | 11 | `this.a(u, O, Q, R, S, T)` (áp kỹ năng) | — | `sqjr.j ≥ 1` → 5, không → 3 (0x14b40a8) | `a45` ("receive skill affect") |
-| 15 | `sqmx.b(true)`, `sqmx.l()`; `sqmb.g == 1` thì ẩn `sqv`/`sqm` | — | xử lý gói chờ `y` (`sqsz`): cờ `J`, `sqjr.d.f()`, `w()`… | tick 0, 2, 19; `sqma.c()`, `sqma.c13` (15 s), `a46`, `d39` |
+| 15 | `sqmx.b(true)`, `sqmx.l()`; `sqmb.g ≠ 1` thì `sqmx.m()` (ẩn con trỏ); **luôn** ẩn `sqv`/`sqm` với mọi `g` (giả lập `d(15)` 0x14c4cf0 với g = 0, 1, 9: `captures/evidence-static-rea/sr-board/s/d9_15.py`, 03/12) | — | xử lý gói chờ `y` (`sqsz`): cờ `J`, `sqjr.d.f()`, `w()`… | tick 0, 2, 19; `sqma.c()`, `sqma.c13` (15 s), `a46`, `d39` |
 | 16 | — | **15** (0x14c83a8) | `sqma.b()` (`b12`, gọi `o()`) | tick 9 |
 | 19 | — | **15** (0x14c8900) | → 15 (0x14b18f8) | `b52` |
 | 20 | `U = true`, `sqmx.p()` | **20** (0x14c87b0) | → 10 (0x14b2418) | không thấy lời gọi hằng 20 |
