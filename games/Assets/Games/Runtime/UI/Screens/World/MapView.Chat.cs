@@ -13,7 +13,7 @@ namespace Games.UI.Screens
         readonly Dictionary<int, ChatBubbleView> _playerBubbles = new Dictionary<int, ChatBubbleView>();
         int _heroClan;
 
-        public const int HeroSpeaker = -1;
+        public const int HeroSpeaker = ChatMessage.HeroSpeaker;
 
         public ChatBubbleView HeroBubble => _heroBubble;
 
@@ -27,15 +27,10 @@ namespace Games.UI.Screens
             return true;
         }
 
-        /// <summary>Người nói của một tin server cho bóng chat: chỉ kênh bản đồ (Lân cận); mã có trong người khác thì là người đó,
-        /// không có mà tên trùng tên mình thì là mình (server gửi lại cho người gửi, gói Players không có chính mình); null: không bóng.</summary>
-        internal static int? ChatSpeaker(ChatMessage m, IReadOnlyDictionary<ulong, PlayerInfo> others, string heroName)
-        {
-            if (m == null || m.Channel != ChatMessage.Map || m.From == 0) return null;
-            if (others != null && others.ContainsKey(m.From)) return (int)m.From;
-            if (!string.IsNullOrEmpty(heroName) && m.Name == heroName) return HeroSpeaker;
-            return (int)m.From;
-        }
+        /// <summary>Người nói của một tin server cho bóng chat; luật ở <see cref="ChatMessage.Speaker"/> (Core, để test Net chạy
+        /// được ngoài Unity).</summary>
+        internal static int? ChatSpeaker(ChatMessage m, IReadOnlyDictionary<ulong, PlayerInfo> others, string heroName) =>
+            ChatMessage.Speaker(m, others, heroName);
 
         /// <summary>Online: tin chat server gửi tới lúc đang ở bản đồ → bóng trên đầu người nói (sqaf.run 0x24a2d1c → sqir.a(int,String)
         /// 0xf9d0c0). Trả true khi đã hiện bóng.</summary>

@@ -49,6 +49,20 @@ namespace Games.Core.Net
         /// <summary>Mã nhân vật gửi; 0 là server.</summary>
         public ulong From;
         public string Name = "", Text = "";
+
+        /// <summary>Mã người nói của chính mình cho bóng chat.</summary>
+        public const int HeroSpeaker = -1;
+
+        /// <summary>Người nói của một tin server cho bóng chat (docs/app/map-players.md#bóng-chat-trên-bản-đồ): chỉ kênh bản đồ
+        /// (Lân cận); mã có trong người khác thì là người đó, không có mà tên trùng tên mình thì là mình (server gửi lại cho người
+        /// gửi, gói Players không có chính mình); null: không bóng.</summary>
+        public static int? Speaker(ChatMessage m, IReadOnlyDictionary<ulong, PlayerInfo> others, string heroName)
+        {
+            if (m == null || m.Channel != Map || m.From == 0) return null;
+            if (others != null && others.ContainsKey(m.From)) return (int)m.From;
+            if (!string.IsNullOrEmpty(heroName) && m.Name == heroName) return HeroSpeaker;
+            return (int)m.From;
+        }
     }
 
     /// <summary>
