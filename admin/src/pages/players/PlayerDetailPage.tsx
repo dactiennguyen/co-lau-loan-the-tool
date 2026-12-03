@@ -19,7 +19,7 @@ import {
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, LockOutlined, LogoutOutlined, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, KeyOutlined, LockOutlined, LogoutOutlined, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
 import { useKickPlayer, usePlayerDetail, useUnlockAccount } from '@/hooks/usePlayerQueries'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
@@ -27,6 +27,7 @@ import { EQUIP_SLOTS } from '@/lib/constants'
 import { ElementTag, ItemLinesCell, ItemNameCell, OnlineTag } from '@/components/GameCells'
 import type { Item, PlayerDetail, Quest } from '@/types'
 import { LockAccountModal } from './LockAccountModal'
+import { ResetPasswordModal } from './ResetPasswordModal'
 import { EditPlayerModal } from './EditPlayerModal'
 import { GiveItemModal, RemoveItemModal, type RemoveTarget } from './BagItemModals'
 import { HistoryTab } from './HistoryTab'
@@ -42,6 +43,7 @@ export function PlayerDetailPage() {
   const kick = useKickPlayer()
   const unlock = useUnlockAccount()
   const [lockOpen, setLockOpen] = useState(false)
+  const [passwordOpen, setPasswordOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
 
   if (isLoading) return <Card><Skeleton active /></Card>
@@ -130,6 +132,9 @@ export function PlayerDetailPage() {
                   Khoá
                 </Button>
               )}
+              <Button icon={<KeyOutlined />} onClick={() => setPasswordOpen(true)}>
+                Đặt lại mật khẩu
+              </Button>
               <Button type="primary" icon={<EditOutlined />} onClick={() => setEditOpen(true)}>
                 Sửa
               </Button>
@@ -203,6 +208,7 @@ export function PlayerDetailPage() {
       </Card>
 
       <LockAccountModal open={lockOpen} player={d} onClose={() => setLockOpen(false)} />
+      <ResetPasswordModal open={passwordOpen} player={d} onClose={() => setPasswordOpen(false)} />
       <EditPlayerModal open={editOpen} player={d} onClose={() => setEditOpen(false)} />
     </Space>
   )

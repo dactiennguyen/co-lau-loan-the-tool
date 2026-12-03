@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { Button, Card, Col, Empty, Row, Space, Spin, Statistic, Table, Typography, type TableColumnsType } from 'antd'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts'
-import { useMaps, useStatus } from '@/hooks/useStatusQueries'
+import { useMaps, useOpsMetrics, useStatus } from '@/hooks/useStatusQueries'
 import { formatUptime } from '@/lib/format'
+import { errorMessage } from '@/lib/apiError'
 import { BRAND, chartProps } from '@/theme'
 import { OnlineTag } from '@/components/GameCells'
 import type { MapPlayer, MapRow } from '@/types'
@@ -34,6 +35,9 @@ export function DashboardPage() {
   const navigate = useNavigate()
   const status = useStatus()
   const maps = useMaps()
+  // Cùng khoá với trang Số liệu vận hành (30 ngày) nên mở trang đó không phải tải lại.
+  const ops = useOpsMetrics(30)
+  const today = ops.data?.daily[ops.data.daily.length - 1]
   const [picked, setPicked] = useState<number | null>(null)
   const s = status.data
   const map = maps.data?.find((m) => m.id === picked)
@@ -79,6 +83,35 @@ export function DashboardPage() {
           {stat('Vật phẩm / Quái', s ? `${s.items} / ${s.mobs}` : undefined)}
         </Col>
       </Row>
+
+      <Card
+        size="small"
+        title="Số liệu vận hành hôm nay"
+        extra={
+          <Button type="link" style={{ paddingRight: 0 }} onClick={() => navigate('/stats/ops')}>
+            Xem chi tiết <ArrowRightOutlined />
+          </Button>
+        }
+      >
+        {ops.error ? (
+          <Typography.Text type="secondary">{errorMessage(ops.error, 'Không đọc được số liệu vận hành')}</Typography.Text>
+        ) : (
+          <Row gutter={[16, 16]}>
+            {(
+              [
+                ['Hoạt động hôm nay', today?.active],
+                ['Đăng ký hôm nay', today?.signups],
+                ['Đang online', ops.data?.online],
+                ['Đỉnh online hôm nay', today?.peakOnline],
+              ] as const
+            ).map(([title, v]) => (
+              <Col key={title} xs={12} md={6}>
+                <Statistic groupSeparator="." title={title} value={v ?? '—'} loading={ops.isLoading} />
+              </Col>
+            ))}
+          </Row>
+        )}
+      </Card>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>

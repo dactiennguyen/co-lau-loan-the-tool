@@ -11,6 +11,7 @@ import type {
   PlayerRow,
   RemoveReq,
   RemoveResult,
+  ResetPasswordResult,
   StuckRow,
 } from '@/types'
 
@@ -58,6 +59,11 @@ export const AdminPlayerService = {
       untilMs: untilMs,
       reason,
     })
+    return data
+  },
+  /** `password` null: server tự tạo mật khẩu 10 ký tự và trả về một lần. */
+  async resetPassword(username: string, password: string | null): Promise<ResetPasswordResult> {
+    const { data } = await http.post<ResetPasswordResult>(`/accounts/${encodeURIComponent(username)}/password`, { password })
     return data
   },
   async unlock(username: string): Promise<{ unlocked: boolean }> {

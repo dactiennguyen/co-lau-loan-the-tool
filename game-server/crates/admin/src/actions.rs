@@ -1,4 +1,4 @@
-//! Lệnh ghi (`docs/rules/admin.md#lệnh`): đẩy ra, khoá, gửi thư, thông báo, sửa nhân vật, gỡ tin Chợ trời.
+//! Lệnh ghi (`docs/rules/admin.md#lệnh`): đẩy ra, khoá, đặt lại mật khẩu, gửi thư, thông báo, sửa nhân vật, gỡ tin Chợ trời.
 //! Mọi lệnh ghi vào lịch sử thao tác, kể cả khi bị từ chối.
 
 use axum::extract::State;
@@ -231,6 +231,116 @@ pub(crate) async fn unlock(
         r,
     )
     .await
+}
+
+#[derive(Debug, Default, Deserialize, ToSchema)]
+pub(crate) struct PasswordReq {
+    /// Mật khẩu mới (6–50 ký tự). Bỏ trống hay `null` thì server tạo mật khẩu ngẫu nhiên 10 ký tự.
+    #[serde(default)]
+    password: Option<String>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub(crate) struct PasswordSet {
+    username: String,
+    /// Mật khẩu server vừa tạo (chỉ trả lần này, không lưu ở đâu); `null` khi quản trị viên tự nhập.
+    password: Option<String>,
+    /// Đang online thì đã bị đẩy ra.
+    kicked: bool,
+}
+
+/// Độ dài mật khẩu server tạo.
+pub const GENERATED_LEN: usize = 10;
+/// Chữ của mật khẩu server tạo: bỏ i, l, o, 0, 1 cho dễ đọc khi gửi cho người chơi.
+const GENERATED_CHARS: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
+pub const KICK_PASSWORD: &str = "Mật khẩu của tài khoản vừa được đặt lại, hãy đăng nhập lại";
+
+fn generated_password() -> Result<String, ApiError> {
+    let n = GENERATED_CHARS.len();
+    let limit = 256 / n * n; // bỏ byte từ `limit` trở lên để mọi chữ cùng xác suất
+    let mut out = String::with_capacity(GENERATED_LEN);
+    while out.len() < GENERATED_LEN {
+        let mut buf = [0u8; 32];
+        getrandom::fill(&mut buf).map_err(|_| ApiError::server("getrandom"))?;
+        for b in buf {
+            if (b as usize) < limit && out.len() < GENERATED_LEN {
+                out.push(GENERATED_CHARS[b as usize % n] as char);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Đặt lại mật khẩu của người chơi (quên mật khẩu): mật khẩu cũ hết dùng, đang online thì bị đẩy ra. Lịch sử thao tác
+/// không ghi mật khẩu.
+#[utoipa::path(post, path = "/accounts/{username}/password", tag = "Tài khoản",
+    params(("username" = String, Path, description = "Tên đăng nhập (không phân biệt hoa thường)")),
+    request_body = PasswordReq,
+    responses(
+        (status = 200, body = ApiResponse<PasswordSet>),
+        (status = 400, description = "Mật khẩu sai độ dài", body = ApiErrorBody),
+        (status = 404, description = "Không có tài khoản", body = ApiErrorBody),
+    ))]
+pub(crate) async fn reset_password(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(username): PathArg<String>,
+    Body(req): Body<PasswordReq>,
+) -> ApiResult<PasswordSet> {
+    let user = game_core::rules::normalize_username(&username);
+    let typed = req.password.filter(|p| !p.is_empty());
+    let generated = typed.is_none();
+    let r = async {
+        let password = match typed {
+            Some(p) => {
+                if let Some(e) = game_core::rules::check_password(&p) {
+                    return Err(ApiError::invalid(e));
+                }
+                p
+            }
+            None => generated_password()?,
+        };
+        if a.shared.store.find_account(&user).await?.is_none() {
+            return Err(ApiError::not_found(format!("Không có tài khoản {user}")));
+        }
+        let (salt, hash, iterations) =
+            game_server::accounts::new_password(&a.shared.hashing, &password)
+                .await
+                .map_err(ApiError::server)?;
+        if !a
+            .shared
+            .store
+            .set_password(&user, salt, hash, iterations)
+            .await?
+        {
+            return Err(ApiError::not_found(format!("Không có tài khoản {user}")));
+        }
+        let mut kicked = false;
+        if let Some(c) = a.shared.store.character(&user).await? {
+            kicked = a.shared.presence.kick(c.id, KICK_PASSWORD).await.is_some();
+        }
+        Ok(PasswordSet {
+            username: user.clone(),
+            password: generated.then_some(password),
+            kicked,
+        })
+    }
+    .await;
+    // Không dùng `done`: kết quả có mật khẩu vừa tạo, lịch sử chỉ ghi phần còn lại.
+    let logged = r
+        .as_ref()
+        .map(|v| json!({"username": v.username, "generated": generated, "kicked": v.kicked}))
+        .map_err(Clone::clone);
+    record(
+        &a,
+        &actor.0,
+        "account.password",
+        Some(format!("account:{user}")),
+        &json!({ "generated": generated }),
+        &logged,
+    )
+    .await;
+    r.map(Json)
 }
 
 /// Danh sách mã nhân vật (1–200), hay chuỗi `"all"`.

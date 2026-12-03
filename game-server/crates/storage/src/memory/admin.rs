@@ -130,6 +130,22 @@ impl AdminStore for MemoryStore {
         Box::pin(async move { Ok(found.is_some()) })
     }
 
+    fn set_password<'a>(
+        &'a self,
+        username: &'a str,
+        salt: [u8; 16],
+        hash: [u8; 32],
+        iterations: u32,
+    ) -> BoxFuture<'a, Result<bool, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let found = m.accounts.get_mut(username).map(|a| {
+            a.salt = salt;
+            a.hash = hash;
+            a.iterations = iterations;
+        });
+        Box::pin(async move { Ok(found.is_some()) })
+    }
+
     fn quest_steps(&self) -> BoxFuture<'_, Result<Vec<QuestStep>, StoreError>> {
         let m = self.inner.lock().unwrap();
         let mut counts: std::collections::BTreeMap<(u32, u8), u32> = Default::default();

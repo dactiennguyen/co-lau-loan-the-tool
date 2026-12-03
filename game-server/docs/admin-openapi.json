@@ -106,6 +106,98 @@
         }
       }
     },
+    "/accounts/{username}/password": {
+      "post": {
+        "tags": [
+          "Tài khoản"
+        ],
+        "summary": "Đặt lại mật khẩu của người chơi (quên mật khẩu): mật khẩu cũ hết dùng, đang online thì bị đẩy ra. Lịch sử thao tác\nkhông ghi mật khẩu.",
+        "operationId": "reset_password",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "description": "Tên đăng nhập (không phân biệt hoa thường)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PasswordSet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Mật khẩu sai độ dài",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có tài khoản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounts/{username}/unlock": {
       "post": {
         "tags": [
@@ -4226,6 +4318,80 @@
         }
       }
     },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "Tổng quan"
+        ],
+        "summary": "Số liệu vận hành.",
+        "operationId": "metrics",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Số ngày gần nhất (mặc định 30, 1–90), tính cả hôm nay (giờ Việt Nam).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_MetricsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/mobs": {
       "get": {
         "tags": [
@@ -7212,6 +7378,87 @@
           }
         }
       },
+      "ApiResponse_MetricsOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "now",
+              "online",
+              "hourly",
+              "daily",
+              "retention"
+            ],
+            "properties": {
+              "daily": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DayOut"
+                },
+                "description": "Đúng `days` ngày, kết thúc hôm nay, cũ trước."
+              },
+              "hourly": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/HourOut"
+                },
+                "description": "48 giờ gần nhất, cũ trước; giờ không có mẫu thì không có dòng."
+              },
+              "now": {
+                "type": "integer",
+                "format": "int64",
+                "description": "ms Unix lúc đọc.",
+                "minimum": 0
+              },
+              "online": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Số người đang online.",
+                "minimum": 0
+              },
+              "retention": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CohortOut"
+                },
+                "description": "Cùng các ngày của `daily`."
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_Page_AuditOut": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -8161,6 +8408,65 @@
               "token": {
                 "$ref": "#/components/schemas/TokenOut",
                 "description": "Access token mới (token cũ hết dùng vì đã đổi mật khẩu)."
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_PasswordSet": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "username",
+              "kicked"
+            ],
+            "properties": {
+              "kicked": {
+                "type": "boolean",
+                "description": "Đang online thì đã bị đẩy ra."
+              },
+              "password": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Mật khẩu server vừa tạo (chỉ trả lần này, không lưu ở đâu); `null` khi quản trị viên tự nhập."
+              },
+              "username": {
+                "type": "string"
               }
             }
           },
@@ -10834,6 +11140,50 @@
           }
         }
       },
+      "CohortOut": {
+        "type": "object",
+        "required": [
+          "day",
+          "size"
+        ],
+        "properties": {
+          "d1": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Bao nhiêu người trong số đó đăng nhập đúng 1, 7, 30 ngày sau; `null` khi ngày đó chưa tới.",
+            "minimum": 0
+          },
+          "d30": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "d7": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "day": {
+            "type": "string",
+            "description": "Ngày đăng ký, `yyyy-MM-dd`."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số tài khoản đăng ký ngày đó.",
+            "minimum": 0
+          }
+        }
+      },
       "ConfigKeyOut": {
         "type": "object",
         "required": [
@@ -11086,6 +11436,41 @@
           "target": {
             "type": "integer",
             "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "DayOut": {
+        "type": "object",
+        "required": [
+          "day",
+          "active",
+          "signups"
+        ],
+        "properties": {
+          "active": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số tài khoản đăng nhập trong ngày.",
+            "minimum": 0
+          },
+          "day": {
+            "type": "string",
+            "description": "`yyyy-MM-dd` giờ Việt Nam."
+          },
+          "peakOnline": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Số người online lớn nhất trong ngày; `null` khi không có mẫu.",
+            "minimum": 0
+          },
+          "signups": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số tài khoản đăng ký trong ngày.",
             "minimum": 0
           }
         }
@@ -11916,6 +12301,32 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "HourOut": {
+        "type": "object",
+        "required": [
+          "at",
+          "max",
+          "avg"
+        ],
+        "properties": {
+          "at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Đầu giờ, ms Unix.",
+            "minimum": 0
+          },
+          "avg": {
+            "type": "number",
+            "format": "double"
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số người online lớn nhất và trung bình của các mẫu trong giờ (mẫu mỗi 5 phút).",
+            "minimum": 0
           }
         }
       },
@@ -12828,6 +13239,51 @@
           }
         }
       },
+      "MetricsOut": {
+        "type": "object",
+        "required": [
+          "now",
+          "online",
+          "hourly",
+          "daily",
+          "retention"
+        ],
+        "properties": {
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayOut"
+            },
+            "description": "Đúng `days` ngày, kết thúc hôm nay, cũ trước."
+          },
+          "hourly": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HourOut"
+            },
+            "description": "48 giờ gần nhất, cũ trước; giờ không có mẫu thì không có dòng."
+          },
+          "now": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ms Unix lúc đọc.",
+            "minimum": 0
+          },
+          "online": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số người đang online.",
+            "minimum": 0
+          },
+          "retention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CohortOut"
+            },
+            "description": "Cùng các ngày của `daily`."
+          }
+        }
+      },
       "MobDropOut": {
         "type": "object",
         "required": [
@@ -13025,21 +13481,38 @@
       },
       "PasswordReq": {
         "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Mật khẩu mới (6–50 ký tự). Bỏ trống hay `null` thì server tạo mật khẩu ngẫu nhiên 10 ký tự."
+          }
+        }
+      },
+      "PasswordSet": {
+        "type": "object",
         "required": [
-          "current",
-          "new"
+          "username",
+          "kicked"
         ],
         "properties": {
-          "current": {
-            "type": "string",
-            "description": "Mật khẩu đang dùng."
+          "kicked": {
+            "type": "boolean",
+            "description": "Đang online thì đã bị đẩy ra."
           },
-          "new": {
-            "type": "string",
-            "description": "Mật khẩu mới, 12–128 ký tự, khác mật khẩu cũ."
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Mật khẩu server vừa tạo (chỉ trả lần này, không lưu ở đâu); `null` khi quản trị viên tự nhập."
+          },
+          "username": {
+            "type": "string"
           }
-        },
-        "additionalProperties": false
+        }
       },
       "PatchReq": {
         "type": "object",

@@ -54,6 +54,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 leave_game(shared, conn, peer).await;
                 conn.user = Some(a.username.clone());
                 eprintln!("[{peer}] đăng ký {}", a.username);
+                crate::tasks::metrics::mark(shared, &a.username, true).await;
             }
             send(w, s2c::REGISTER_RESULT, &auth_body(&result)).await?;
         }
@@ -77,6 +78,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     leave_game(shared, conn, peer).await;
                     conn.user = Some(a.username.clone());
                     eprintln!("[{peer}] đăng nhập {}", a.username);
+                    crate::tasks::metrics::mark(shared, &a.username, false).await;
                 }
                 Err(_) => conn.login_fails += 1,
             }

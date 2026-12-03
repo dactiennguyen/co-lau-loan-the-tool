@@ -16,6 +16,7 @@ import {
   GiftOutlined,
   HeartOutlined,
   KeyOutlined,
+  LineChartOutlined,
   LogoutOutlined,
   MailOutlined,
   NotificationOutlined,
@@ -92,6 +93,7 @@ const MENU_ITEMS = [
     type: 'group' as const,
     label: 'Nhật ký',
     children: [
+      { key: '/stats/ops', icon: <LineChartOutlined />, label: 'Số liệu vận hành' },
       { key: '/stats/drops', icon: <BarChartOutlined />, label: 'Thống kê rơi' },
       { key: '/audit-logs', icon: <AuditOutlined />, label: 'Lịch sử thao tác' },
     ],
@@ -128,6 +130,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/maps': 'Bản đồ, NPC, cổng và quái',
   '/gift-codes': 'Mã quà tặng',
   '/ranking': 'Bảng xếp hạng',
+  '/stats/ops': 'Số liệu vận hành',
   '/stats/drops': 'Thống kê rơi',
   '/audit-logs': 'Lịch sử thao tác',
   '/admin-accounts': 'Tài khoản quản trị',
