@@ -66,6 +66,13 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   nhận GiftCodeResult 123; tab Giftcode theo `com.g.g.sqn` của game gốc (REA 02/12,
   [hud-windows.md](../app/hud-windows.md#giftcode-nhập-mã)). **Còn:** gói 1277 game gốc gửi sau khi nhập được (chưa rõ);
   danh sách mã bên phải (game gốc có trang `< n / N >`, server chưa có gói).
+- **Bước 6, Phúc lợi (Điểm danh tháng, Quà thăng cấp, Quà online, chấm đỏ) nối 03/12** (EditMode + router giả; chưa thử với server
+  thật bằng tay): `RemoteWelfare` gửi WelfareOpen 120 khi cửa sổ mở và khi hiện tab Online / Điểm danh, WelfareCheckIn 121, WelfareClaim
+  122; giữ WelfareInfo 120 và WelfareDots 122 mới nhất, `WelfareView` đổ vào `HudState` (thay dữ liệu mẫu), nút theo
+  `com.g.g.sql` / `sqy.f()` của game gốc (`WelfareBox`), kết quả từ WelfareResult 121 (điểm danh được: toast) và Notice
+  ([hud-windows.md](../app/hud-windows.md#phúc-lợi-nối-máy-chủ)). **Còn:** mốc tháng (game gốc tự nhận khi điểm danh đủ ngày, server
+  bắt WelfareClaim phần 1 mà client không có nút), hộp "Mốc N ngày" (`com.g.e.sqaa`), chạm thẻ mốc để nhận một mốc, hiệu ứng xoay
+  ô quà khi điểm danh; tab Tri ân, Mua chung, Nạp đầu vẫn dữ liệu giả.
 - **Bước 6, Hòm thư và Chợ trời xong 02/12** (test với server thật hai nhân vật, `NetMailMarketTests`; chưa thử bằng tay trong
   Play mode): `RemoteMail` (gói 80–87), `RemoteMarket` (90–95), `RemoteMailMarket` thay `OfflineMailMarket` của cửa sổ ở chế độ
   Online. Hòm thư: danh sách, mở thư (nội dung, quà tiền vẽ như vật phẩm #40–#42), Nhận, Nhận hết, Xóa, **Xóa hết = MailDeleteSpent**
@@ -122,7 +129,7 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   mốc 10/20/30 trận thắng 2 điểm, Bạch Hổ 3 điểm), Đổi Xu một lần mỗi tuần, 500 suất cả server, migration 0031. **Còn:**
   Đổi Xu khi đủ điểm, câu báo đã đổi / hết suất, luật "quái không quá thấp", hạn mức các cấp khác chưa đo (số project đặt
   ghi trong activity.md); Cách tính điểm hiện trong hộp thoại NPC (game gốc: hộp `s2c/0`); Bảo Điển chưa có.
-- **Bước 6 còn lại** (vẫn dữ liệu giả hoặc "Chưa nối máy chủ"): xếp hạng, nhiệm vụ ngày, điểm danh và nhận quà Phúc lợi,
+- **Bước 6 còn lại** (vẫn dữ liệu giả hoặc "Chưa nối máy chủ"): xếp hạng, nhiệm vụ ngày, tab Tri ân / Mua chung / Nạp đầu của Phúc lợi,
   bảng boss / Bạch Hổ, chỉ số riêng của từng món (ItemDetail). Menu NPC: server
   vẫn trả "chưa mở" cho dòng cửa hàng / Pháp sư, client chặn lại và tự mở cửa sổ; nên chuyển sang server định tuyến các
   dòng này (chưa làm). Pháp sư và Mở vật phẩm coi Notice tới lúc đang chờ là lời từ chối (server không có gói từ chối

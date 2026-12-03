@@ -337,6 +337,7 @@ namespace Games.UI.Screens
         {
             _gateWait?.Noticed();
             NpcDialog.Replied();
+            _hud.State.Welfare.Answered(); // server từ chối Phúc lợi (đang trong trận…) chỉ gửi Notice, không có WelfareInfo
         }
 
         void OnQuests(IReadOnlyList<QuestInfo> quests)
@@ -443,21 +444,70 @@ namespace Games.UI.Screens
         void AttachWelfare(RemoteWelfare welfare)
         {
             if (_welfare == welfare) return;
-            if (_welfare != null) _welfare.GiftCodeResult -= OnGiftResult;
+            if (_welfare != null)
+            {
+                _welfare.GiftCodeResult -= OnGiftResult;
+                _welfare.Changed -= MarkWelfare;
+                _welfare.Result -= OnWelfareResult;
+            }
             _welfare = welfare;
             _hud.GiftHandler = null;
+            _hud.WelfareHandler = null;
             if (_welfare == null) return;
             GiftCodeBox box = _hud.State.Gift;
-            if (_welfareGeneration != _welfare.Generation) box.Reset(); // phiên mới: bỏ lần chờ của phiên cũ
+            if (_welfareGeneration != _welfare.Generation)
+            {
+                box.Reset(); // phiên mới: bỏ lần chờ của phiên cũ
+                _hud.State.Welfare.Answered();
+            }
             _welfareGeneration = _welfare.Generation;
             _welfare.GiftCodeResult += OnGiftResult;
+            _welfare.Changed += MarkWelfare;
+            _welfare.Result += OnWelfareResult;
             RemoteWelfare w = _welfare;
             _hud.GiftHandler = code => w.SendGiftCode(code) ? "" : RemoteWorldSource.Lost;
+            _hud.WelfareHandler = new WelfareHandler(w);
             (bool ok, string text)? missed = _welfare.TakeGiftResult();
             if (missed.HasValue) OnGiftResult(missed.Value.ok, missed.Value.text);
+            foreach (WelfareResult r in _welfare.TakeResults()) OnWelfareResult(r);
+            _welfareDirty = true;
         }
 
         void OnGiftResult(bool ok, string text) => _hud.State.Gift.Result(ok, text);
+
+        bool _welfareDirty;
+
+        void MarkWelfare() => _welfareDirty = true;
+
+        // docs/app/hud-windows.md#phúc-lợi-nối-máy-chủ
+        /// <summary>Kết quả điểm danh hay nhận: hết chờ. Điểm danh được thì báo lời (sql.a(Z,String,sqbf) 0x2f2d3c8 toast lời); không được,
+        /// hay nhận mốc, thì server đã gửi Notice cùng lời nên không báo lại. Ô quà vừa nhận (sql.k) game gốc vẽ thế nào chưa đọc: chưa vẽ.</summary>
+        void OnWelfareResult(WelfareResult r)
+        {
+            _hud.State.Welfare.Answered();
+            if (r.What == WelfareMessages.CheckIn && r.Ok) Toast(r.Text);
+            _welfareDirty = true;
+        }
+
+        /// <summary>Mỗi khung hình: bảng hay chấm đỏ Phúc lợi mới thì đổ vào HUD một lần rồi vẽ lại.</summary>
+        void ApplyWelfare()
+        {
+            if (!_welfareDirty || _welfare == null) return;
+            _welfareDirty = false;
+            if (_welfare.Info != null) _hud.State.Welfare.Answered(); // tiến độ mới cũng hết chờ (sqy.a(sqbe) đặt g = 0)
+            if (WorldData.Source is RemoteWorldSource source) source.ApplyWelfare(_hud.State);
+            else WelfareView.Apply(_hud.State, _welfare.Info, _welfare.Dots);
+            if (_view != null) _hud.WelfareUpdated();
+        }
+
+        sealed class WelfareHandler : IWelfareHandler
+        {
+            readonly RemoteWelfare _w;
+            public WelfareHandler(RemoteWelfare w) => _w = w;
+            public void Opened() => _w.Open();
+            public string CheckIn() => _w.CheckIn() ? "" : RemoteWorldSource.Lost;
+            public string Claim(int part, uint id) => _w.Claim(part, id) ? "" : RemoteWorldSource.Lost;
+        }
 
         void OnChat(ChatMessage m)
         {
@@ -501,6 +551,7 @@ namespace Games.UI.Screens
         {
             ApplyCharacter();
             ApplyMailMarket();
+            ApplyWelfare();
             _hud.TickGuide(_view == null || (_view.Entities?.Dialog?.Open ?? false) || _transition != null);
             if (_view == null) return;
             if (_free) _view.Layout();

@@ -1065,7 +1065,7 @@ Toạ độ trong bảng là toạ độ của trang Phúc lợi (= stage − (1
 | Giftcode (`sqn`) | Máng trái 378 × 393, có vé `gift_ic_ma_qua` 64, "Nhập mã quà tặng của bạn:" 5c2e16 đậm 18, ô `gift_input` 330,6 × 54 (gợi ý 826450 16), hai dòng "Lưu ý…" 82321e đậm 14, "Phần thưởng…" 826450 14, nút vàng "Xác nhận" 140,5 × 34. Máng phải 497 × 393, có nhãn vàng "Danh sách mã quà" và dòng `gift_row_dim` 472 × 72; mã đã nhập ghi xám 96877d, "Đã nhập" bên phải | [Đo-bin sqn] | `c2s/1278 u8 0` lúc mở Phúc lợi; gói này có phải danh sách mã không: [Còn mở] |
 | Nạp đầu (`sqb`, hộp riêng) | khung `gift_frame` 996 × 450 ở (36, 44); nút đóng (1012, 28); mỗi mốc một cột `gift_column_red` 245,6 × 359, bước 290 từ x 121; nhãn `gift_price_tab` 188 × 43 ("20K", 5d2901 đậm 20); ô quà quanh giữa cột; nút vàng "Nạp" 140,5 × 34 | "Quà Nạp Đầu", "Nạp" [Đo-bin] | `FIRST_CHARGE` |
 
-G1 (01/11) đo được khoá 5 phút sau 10 lần nhập sai, khác dòng "quá 5 lần… 24h" của cửa sổ. Không nút nào gửi gói: Nhận quà, Mở khoá, Xác nhận, Nạp chỉ báo trên máy.
+G1 (01/11) đo được khoá 5 phút sau 10 lần nhập sai, khác dòng "quá 5 lần… 24h" của cửa sổ. Offline không nút nào gửi gói: Nhận quà, Mở khoá, Xác nhận, Nạp chỉ báo trên máy. Online: Xác nhận (Giftcode), Điểm danh và Nhận quà (tab Online) gửi lên server ([Phúc lợi: nối máy chủ](#phúc-lợi-nối-máy-chủ)); Mở khoá, Nạp vẫn chỉ báo.
 
 <a id="giftcode-nhập-mã"></a>
 
@@ -1088,6 +1088,45 @@ Bản làm lại: `Core/World/GiftCodeBox.cs` (luật trên), `Core/Specs/GiftCo
 `WorldHud.GiftHandler` → `RemoteWelfare` (gói 123 của server), Offline báo "Chưa nối máy chủ" bằng lời đỏ. Server lỗi thì gửi
 thêm Notice (như `s2c/1256`), màn chơi hiện thành toast. Gói 1277 sau khi nhập được chưa làm (server không có gói tương ứng).
 
+<a id="phúc-lợi-nối-máy-chủ"></a>
+
+#### Phúc lợi: nối máy chủ (Điểm danh, Online; 03/12)
+
+Đọc 03/12 bằng JNI trace (`scripts/jni/trace.sh`) và giả lập (`jni/emu`, harness `captures/evidence-verify3-0105/harness/E.py`) trên
+`libgdx-flashds.so` 1.1.2; kịch bản ở scratchpad phiên (`wel-rea/sql_a7.py`, `sql_a28.py`, `sqy_f.py`, `sqy_b.py`, `sqy_a13.py`).
+Mỗi khoá sự kiện có một `com.g.g.sqy` (lớp 1314): `b` = định nghĩa (`sqbd`), `c` = tiến độ (`sqbe`), `d` = trạng thái từng mốc, `f` = đã
+có tiến độ, `g` = đang chờ, `h` = người nghe kết quả (tab Điểm danh `sql` đặt `sqm`). [Đo code + giả lập]
+
+| Việc | Game gốc | Địa chỉ | Bản làm lại |
+|---|---|---|---|
+| Hiện tab | `sqc.a(I, Z)` gọi `sqab.b()` của tab; `sql.b()` → `sqy.b()` → `sqa.d(khoá)` → `sqnh.x` = `c2s/1239` (tiến độ) | `sqc.a6` 0x2eca7d4, `sql.b2` 0x2f2ad94, `sqy.b2` 0x2fc133c, `sqa.d4` 0x2eaabe0 | mở cửa sổ và mỗi lần hiện tab Online / Điểm danh gửi WelfareOpen (server trả cả bảng); đang chờ bảng thì không gửi lại (`RemoteWelfare.Opening`, 15 s) |
+| Nút Điểm danh | chạm nút 142 × 36 (`com.g.g.sqd.a(FFFFFF)Z`): `sqbe.i` (đã có tiến độ) và `sqbe.j` (hôm nay đã điểm danh) thì bỏ qua; `sqy.g` (đang chờ) thì bỏ qua; không thì `g` = 1, `sqnh.a(64, 0)` = `c2s/1232` | `sql.a28` 0x2f51244 | `WelfareBox.CheckIn` → WelfareCheckIn 121 |
+| Nút Nhận quà | `sqy.f()`: `g` hay chưa có tiến độ (`f` = 0) thì bỏ qua; không mốc nào trạng thái 1 thì toast "Chưa có mốc nào nhận được."; đúng một mốc thì `sqy.b(i)` (`g` = 1, `c2s/1232 (sựKiện, mãMốc)`); từ hai mốc thì `g` = 1, `sqnh.f(sựKiện)` = `c2s/1233` | `sqv.a9` 0x2fb9424 gọi `sqy.f` 0x2fcdd4c, `sqy.b11` 0x2fcc498 | `WelfareBox.Claim` → WelfareClaim 122 `(phần, mã mốc)` hay `(phần, 0)` |
+| Hết chờ | kết quả `sqy.a(J, Z, String, sqbf)` đặt `g` = 0; tiến độ mới `sqy.a(sqbe)` cũng đặt `g` = 0 | 0x2fcf1ec, 0x2fc50ec | WelfareResult, WelfareInfo; thêm Notice (server từ chối chỉ gửi Notice) và hạn 15 s (game gốc không có hạn) |
+| Kết quả điểm danh | `sql.a(Z, String, sqbf)`: không được thì không làm gì (lời đến bằng `s2c/1256`); được thì toast lời (`com.g.o.sqr.a` → `sqt`), `k` = chỉ số quà ngày (`sqbf.b`, khung ô quà hôm nay), rồi chạy hiệu ứng xoay ô (`com.mh.f.sqa.j(II)[I` → `f`) | `sql.a7` 0x2f2d3c8 | WelfareResult việc 0 được: toast; không được: Notice của server đã báo. Chưa vẽ ô quà vừa nhận (xem Còn mở) |
+| Kết quả nhận một mốc | `sqy.a(J…)` không có người nghe (tab Online) thì toast lời | 0x2fcf1ec | server gửi Notice cùng lời nên client không toast WelfareResult của phần 1–3 (khỏi báo hai lần) |
+| Chạm mốc tháng | chỉ mở hộp "Mốc N ngày" (`sql.a(String, Array, Z, String)`): đã nhận (trạng thái 2) "Đã nhận", không thì "Tự nhận khi điểm danh đủ N ngày trong tháng"; **không gửi gói** | `sql.a28` | chưa dựng hộp (`com.g.e.sqaa`, xem [Cửa sổ gốc chưa có](#cửa-sổ-gốc-chưa-có-trong-remake-quét-0312)) |
+| Chấm đỏ | `s2c/1279 i32` | | WelfareDots: khác 0 là có chấm (`HudState.WelfareDot`, chấm HUD và chấm trong cửa sổ) |
+
+Mã: `Core/Net/WelfareMessages.cs` (gói), `Core/Net/RemoteWelfare.cs`, `Core/World/WelfareBox.cs` (luật nút), `Runtime/App/WelfareView.cs`
+(WelfareInfo → `HudState`: quà ngày một ô mỗi quà, Xu khóa là món #41 không ổ khoá, vật phẩm có ổ khoá), `WorldHud.Welfare.cs`
+(`IWelfareHandler`), `WorldScreen.cs` (`AttachWelfare`, `ApplyWelfare`, `OnWelfareResult`), `WelfareWindow.cs` (vẽ lại đúng tab, giữ chỗ
+cuộn dọc). Offline (`WelfareHandler` null) giữ như cũ. Mock: `hud-welfare-net`, `hud-welfare-net-checked`, `hud-welfare-net-calendar`,
+`hud-welfare-net-online`, `hud-welfare-net-loading` (bảng giả lập như WelfareInfo của server). Test: `NetWelfareTests`, `NetVectorTests.Welfare_packets`.
+
+**Còn mở (Phúc lợi Online):**
+
+- **Mốc tháng.** Game gốc tự nhận khi điểm danh đủ ngày (chữ "Tự nhận khi điểm danh đủ N ngày trong tháng", chạm mốc không gửi gói).
+  Server làm lại bắt client gửi WelfareClaim phần 1, client không có nút nào cho việc đó: quà mốc tháng chưa nhận được từ client.
+- Hiệu ứng xoay ô quà khi điểm danh (`sql.f`, `g`, `h`, `com.mh.f.sqa.j(II)[I`, `sql.act` 0x2f2f878) và cách vẽ ô quà vừa nhận (`sql.k`):
+  chưa đọc. `sql.b26` (`a(Batch, sqbe)` 0x2f4439c, vẽ thẻ "Ngày N" với rương `sqh.de` = `checkin_chest`) đọc `k` của một đối tượng rồi lấy
+  một món quà ngày, và cuối hàm đọc `sqy.g` cùng `sql.f` (nút lúc đang chờ / đang xoay); chưa giả lập. Khung `ui/x1/slot_frame_gold` mà
+  remake vẽ khi `CheckinRewardIndex` ≥ 0 không có nguồn và che kín ô (ảnh mock 03/12), nên Online chưa đặt `CheckinRewardIndex`.
+- Chạm một thẻ mốc ở tab Online (`sqv.a9` gọi `sqad.a(FF…)Z` rồi `sqy.b(I)`): thứ tự và điều kiện chưa giả lập xong, chưa làm.
+- Nhận quà tab Online khi đang chờ có làm nút mờ không: chưa đọc nhánh vẽ.
+- Trạng thái lúc chưa có tiến độ (`sqbe` null) của tab Điểm danh: remake vẽ ô trống, ngày theo `HudState` cũ.
+- Ổ khoá ô Xu khóa: game gốc có byte khoá riêng từng ô (25.000 Xu khóa có ổ khoá, 5.000 / 10.000 không); WelfareInfo không có trường này,
+  remake vẽ Xu khóa không ổ khoá.
 
 **Trường mới trong `HudState`** (chỉ thêm, không đổi tên trường cũ):
 

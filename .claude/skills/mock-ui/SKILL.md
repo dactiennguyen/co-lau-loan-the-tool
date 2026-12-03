@@ -123,6 +123,7 @@ Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r
 | `com.mh.sqdn` | post-battle reward dialog Thưởng/Điểm Phạt | `b` 0xa7bc20, `h()` 0xaa00fc; captures/evidence-battle-end/reward/report.md |
 | `com.mh.sqcf` / `sqlp` / `sqir` | map hero controller / hero / map scene (real key path `sqir.a(I)`) | REA.md §1, docs/app/events/06-map-mobs.md#cờ-phím |
 | `com.g.t.sqdo` + `com.mh.x.sqn` | FPS line (lb-while-bd-14 at 10,10) / its text | `act` 0x3826f54 |
+| `com.g.g.sqc` / `sqy` / `sql` / `sqv` / `sqa` | Phúc lợi frame / one per event key (state `g` waiting, `f` loaded) / Điểm danh tab / Online tab / packet router (`c` → 1236, `d` → 1239) | `sqy.f` 0x2fcdd4c (Nhận quà), `sql.a28` 0x2f51244 (touch), `sql.a7` 0x2f2d3c8 (check-in result); docs/app/hud-windows.md#phúc-lợi-nối-máy-chủ |
 
 Add a row whenever a new screen's class is found.
 

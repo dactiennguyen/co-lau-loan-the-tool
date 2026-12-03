@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Items;
+using Games.Core.Net;
+using Games.UI;
+using Games.UI.Screens;
+
+namespace Games
+{
+    /// <summary>
+    /// Bảng Phúc lợi của server (WelfareInfo, WelfareDots; game-server/docs/rules/welfare.md) vào <see cref="HudState"/>: tab Điểm danh
+    /// (ngày, cờ hôm nay, lịch tháng, 10 quà ngày), tab Online (Quà thăng cấp, Quà online, phút online) và chấm đỏ. Client chỉ hiển thị;
+    /// các tab server chưa có (Tri ân, Mua chung, Nạp đầu, danh sách mã quà) không đụng tới.
+    /// </summary>
+    public static class WelfareView
+    {
+        /// <summary>Mã vật phẩm Xu khóa của game (#41), như quà tiền trong thư (<see cref="RemoteMailMarket.XuLockItem"/>).</summary>
+        public const int XuLockItem = RemoteMailMarket.XuLockItem;
+
+        static ItemCatalog Cat => ItemArt.Catalog;
+
+        /// <summary>Đổ <paramref name="info"/> (null: chưa nhận, bỏ dữ liệu mẫu của nguồn giả) và mặt nạ <paramref name="dots"/>.</summary>
+        public static void Apply(HudState s, WelfareInfo info, int dots)
+        {
+            if (s == null) return;
+            s.WelfareDot = dots != 0;
+            s.WelfareLoaded = info != null;
+            s.CheckinRewards.Clear();
+            s.LevelUpMilestones.Clear();
+            s.OnlineMilestones.Clear();
+            if (info == null)
+            {
+                s.CheckedIn = false;
+                s.CheckinMask = 0;
+                s.OnlineMinutes = 0;
+                s.CheckinRewardIndex = -1;
+                return;
+            }
+            s.CheckedIn = info.CheckedToday;
+            if (!info.CheckedToday) s.CheckinRewardIndex = -1; // sang ngày mới: bỏ khung quà hôm qua (chỉ số chỉ có trong WelfareResult)
+            if (info.Day > 0) s.CheckinDay = info.Day;
+            if (info.MonthDays > 0) s.CheckinDaysInMonth = info.MonthDays;
+            s.CheckinMask = (int)info.Days;
+            if (Month(info.Month, out int year, out int month)) (s.CheckinYear, s.CheckinMonth) = (year, month);
+            foreach (WelfareGift g in info.Gifts)
+            {
+                List<HudState.Reward> r = Rewards(g);
+                // Mỗi quà ngày là một ô (s2c/1236 của game gốc: một bản ghi vật phẩm mỗi quà); quà nhiều món chỉ vẽ món đầu.
+                s.CheckinRewards.Add(r.Count > 0 ? r[0] : new HudState.Reward());
+            }
+            WelfarePart level = info.Part(WelfareMessages.Level);
+            if (level != null) Rows(level, s.LevelUpMilestones);
+            WelfarePart online = info.Part(WelfareMessages.Online);
+            if (online != null)
+            {
+                Rows(online, s.OnlineMilestones);
+                s.OnlineMinutes = (int)Math.Min(online.Progress, int.MaxValue);
+            }
+        }
+
+        /// <summary>"2026-11" → (2026, 11).</summary>
+        public static bool Month(string text, out int year, out int month)
+        {
+            year = month = 0;
+            string[] p = (text ?? "").Split('-');
+            return p.Length >= 2 && int.TryParse(p[0], out year) && int.TryParse(p[1], out month) && month >= 1 && month <= 12 && year > 0;
+        }
+
+        static void Rows(WelfarePart part, List<HudState.Milestone> into)
+        {
+            foreach (WelfareRow row in part.Rows)
+            {
+                var m = new HudState.Milestone { Id = row.Id, Need = (int)Math.Min(row.Need, int.MaxValue), State = row.Status };
+                m.Rewards.AddRange(Rewards(row.Gift));
+                into.Add(m);
+            }
+        }
+
+        /// <summary>
+        /// Ô quà: Xu khóa trước (món #41, không vẽ ổ khoá vì là tiền vào ví), rồi các món (mã client, tên server, đã khoá giao dịch như luật
+        /// "Mọi món đã khoá giao dịch" của server).
+        /// </summary>
+        public static List<HudState.Reward> Rewards(WelfareGift g)
+        {
+            var list = new List<HudState.Reward>();
+            if (g == null) return list;
+            if (g.XuLock > 0)
+            {
+                ItemDef d = Cat?.Get(XuLockItem);
+                list.Add(new HudState.Reward
+                {
+                    ItemId = XuLockItem, Icon = d?.icon ?? -1, Name = d?.name ?? "Xu khóa", Quantity = (int)Math.Min(g.XuLock, int.MaxValue), Locked = false,
+                });
+            }
+            foreach (WelfareGiftItem it in g.Items)
+            {
+                int id = RemoteWorldSource.ClientItemId(it.ItemId);
+                ItemDef d = Cat?.Get(id);
+                list.Add(new HudState.Reward { ItemId = id, Icon = d?.icon ?? -1, Name = string.IsNullOrEmpty(it.Name) ? d?.name ?? "" : it.Name, Quantity = Math.Max(1, it.Quantity), Locked = true });
+            }
+            return list;
+        }
+    }
+}

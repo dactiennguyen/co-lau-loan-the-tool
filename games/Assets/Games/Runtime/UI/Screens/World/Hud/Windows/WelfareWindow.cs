@@ -31,17 +31,36 @@ namespace Games.UI.Screens
             string[] names = { "Online", "Tri ân", "Mua chung", "Điểm danh", "Giftcode", "Nạp đầu" };
             string[] icons = CheckinWindowSpec.TabIcons;
             var tabs = new Image[CheckinWindowSpec.TabCount];
-            void Show(int k)
+            int shown = -1;
+            void Show(int k, bool refill)
             {
-                foreach (Transform child in page) UnityEngine.Object.Destroy(child.gameObject);
+                // Vẽ lại vì dữ liệu server đổi: giữ chỗ cuộn dọc của trang (lịch Điểm danh nằm dưới phần cuộn).
+                ScrollRect old = refill ? page.Find("Scroll")?.GetComponent<ScrollRect>() : null;
+                float keep = old != null ? old.verticalNormalizedPosition : 1;
+                var gone = new List<Transform>();
+                foreach (Transform child in page) gone.Add(child);
+                foreach (Transform child in gone)
+                {
+                    child.SetParent(null, false); // ra khỏi trang ngay: Find bên dưới chỉ thấy phần vừa dựng
+                    if (Application.isPlaying) UnityEngine.Object.Destroy(child.gameObject);
+                    else UnityEngine.Object.DestroyImmediate(child.gameObject); // test EditMode, UiMock
+                }
+                shown = k;
                 title.text = WelfareTitle(k, names, title.transform.parent);
                 for (int j = 0; j < CheckinWindowSpec.TabCount; j++)
                 {
                     tabs[j].sprite = Hu.Art != null ? Hu.Art.Get(j == k ? CheckinWindowSpec.TabOn : CheckinWindowSpec.Tab) : null;
                     WelfareTabLabel(tabs[j], j == k);
                 }
-                if (k == CheckinWindowSpec.CheckinTab) Checkin(page, s);
+                if (k == CheckinWindowSpec.CheckinTab) Checkin(page, s, WelfareCheckIn(page));
                 else WelfareTab(k, page, s, _hud.Character != null ? _hud.Character.level : 0);
+                if (old != null && page.Find("Scroll")?.GetComponent<ScrollRect>() is ScrollRect now)
+                {
+                    Canvas.ForceUpdateCanvases();
+                    now.verticalNormalizedPosition = keep;
+                }
+                // Hiện tab Online hay Điểm danh thì xin tiến độ (sqc.a(I,Z) 0x2eca7d4 gọi sqab.b(); sql.b() → sqy.b() → c2s/1239).
+                if (!refill && (k == CheckinWindowSpec.CheckinTab || k == OnlineTab)) _hud.WelfareOpened();
             }
             for (int i = 0; i < CheckinWindowSpec.TabCount; i++)
             {
@@ -50,13 +69,60 @@ namespace Games.UI.Screens
                     CheckinWindowSpec.TabY + CheckinWindowSpec.TabStep * i, CheckinWindowSpec.TabW, CheckinWindowSpec.TabH);
                 Hu.Img(tabs[i].transform, "Icon", icons[i], CheckinWindowSpec.TabIcon);
                 Hu.Txt(tabs[i].transform, "Label", names[i], CheckinWindowSpec.TabLabelSize, Color.white, true, TextAnchor.MiddleCenter, CheckinWindowSpec.TabLabel);
-                Hu.Click(tabs[i], () => Show(k));
+                Hu.Click(tabs[i], () => Show(k, false));
             }
-            if (s.WelfareDot) Hu.Img(w, "Dot", HudClusterSpec.BadgeDot, CheckinWindowSpec.DotRect);
-            Show(CheckinWindowSpec.CheckinTab);
+            GameObject dot = Hu.Img(w, "Dot", HudClusterSpec.BadgeDot, CheckinWindowSpec.DotRect).gameObject;
+            dot.SetActive(s.WelfareDot);
+            _welfareRefill = () =>
+            {
+                dot.SetActive(s.WelfareDot);
+                // Chỉ tab có dữ liệu Phúc lợi của server; tab Giftcode đang gõ dở thì không dựng lại.
+                if (shown == CheckinWindowSpec.CheckinTab || shown == OnlineTab) Show(shown, true);
+            };
+            Show(CheckinWindowSpec.CheckinTab, false);
         }
 
-        static void Checkin(RectTransform page, HudState s)
+        const int OnlineTab = 0;
+
+        /// <summary>Phần của WelfareClaim (game-server/docs/rules/welfare.md#gói): 2 Quà thăng cấp (<c>LEVEL_UP</c>), 3 Quà online
+        /// (<c>ONLINE_DAILY</c>).</summary>
+        const int LevelPart = 2, OnlinePart = 3;
+        Action _welfareRefill;
+
+        /// <summary>Bảng hay chấm đỏ Phúc lợi vừa đổi (gói của server): vẽ lại cửa sổ Phúc lợi đang mở ở đúng tab.</summary>
+        public void WelfareChanged()
+        {
+            if (Current == "Welfare") _welfareRefill?.Invoke();
+        }
+
+        /// <summary>Nút Điểm danh. Online: gửi WelfareCheckIn theo <see cref="WelfareBox.CheckIn"/>; Offline: không làm gì như trước.</summary>
+        Action WelfareCheckIn(Transform host)
+        {
+            IWelfareHandler h = _hud.WelfareHandler;
+            if (h == null) return null;
+            HudState s = _hud.State;
+            return () =>
+            {
+                string error = s.Welfare.CheckIn(s.WelfareLoaded, s.CheckedIn, h.CheckIn);
+                if (!string.IsNullOrEmpty(error)) UiKit.Toast(host, error);
+            };
+        }
+
+        /// <summary>Nút Nhận quà của phần <paramref name="part"/>. Online: <see cref="WelfareBox.Claim"/>; Offline (null): báo như trước.</summary>
+        Func<string> WelfareClaim(int part, List<HudState.Milestone> list)
+        {
+            IWelfareHandler h = _hud.WelfareHandler;
+            if (h == null) return null;
+            HudState s = _hud.State;
+            return () =>
+            {
+                var rows = new List<(long, int)>(list.Count);
+                foreach (HudState.Milestone m in list) rows.Add((m.Id, m.State));
+                return s.Welfare.Claim(part, s.WelfareLoaded, rows, h.Claim);
+            };
+        }
+
+        static void Checkin(RectTransform page, HudState s, Action checkIn)
         {
             page = CheckinScroll(page);
             Hu.Nine(page, "Trough", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, HudCheckinSpec.TroughRect);
@@ -72,7 +138,7 @@ namespace Games.UI.Screens
             CheckinCells(page, s);
             Rect b = HudCheckinSpec.ButtonRect;
             GiftBtn(page, s.CheckedIn ? "Đã điểm danh" : "Điểm danh", s.CheckedIn ? HudCheckinSpec.ButtonDisabled : HudWelfareSpec.Button.Yellow, false,
-                b.x, b.y, b.width, b.height, null);
+                b.x, b.y, b.width, b.height, checkIn);
             Hu.Nine(page, "Month", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, HudCheckinSpec.Month);
             Hu.Txt(page, "MonthLabel", "Mốc tháng", HudCheckinSpec.TitleSize, UiColor.Of(Palette.Gift.Ink), true, TextAnchor.MiddleLeft,
                 HudCheckinSpec.MonthLabel);
@@ -243,7 +309,7 @@ namespace Games.UI.Screens
         }
 
         static void SectionHeader(Transform parent, string name, string label, bool plum, string progress, string extra, string btnKey,
-            bool claimable, float y, bool goldIcon = false)
+            bool claimable, float y, bool goldIcon = false, Func<string> press = null)
         {
             Image plate = Hu.Img(parent, name + " Label", plum ? WelfareSpec.Header.Plum : WelfareSpec.Header.Gold, WelfareSpec.Header.PlateX, y,
                 WelfareSpec.Header.PlateW, WelfareSpec.Header.PlateH);
@@ -263,7 +329,12 @@ namespace Games.UI.Screens
                     WelfareSpec.Header.ExtraW, WelfareSpec.Header.PlateH);
             Transform host = parent;
             GiftBtn(parent, "Nhận quà", btnKey, !claimable, WelfareSpec.Header.ButtonX, y - WelfareSpec.Header.ButtonRise, WelfareSpec.Header.ButtonW,
-                WelfareSpec.Header.ButtonH, () => UiKit.Toast(host, claimable ? Offline : "Chưa có mốc nào nhận được."));
+                WelfareSpec.Header.ButtonH, () =>
+                {
+                    // Online: WelfareBox.Claim (sqy.f); Offline: báo trên máy như trước.
+                    string text = press != null ? press() : claimable ? Offline : WelfareBox.NothingReady;
+                    if (!string.IsNullOrEmpty(text)) UiKit.Toast(host, text);
+                });
         }
 
         static void CheckinCells(RectTransform page, HudState s)
@@ -327,11 +398,11 @@ namespace Games.UI.Screens
                     WelfareSpec.Calendar.MarkY);
         }
 
-        static void WelfareOnline(RectTransform page, HudState s, int level)
+        void WelfareOnline(RectTransform page, HudState s, int level)
         {
             RectTransform c = WelfareScroll(page, WelfareSpec.Online.ScrollH);
             SectionHeader(c, "LevelUp", "Quà thăng cấp:", false, "Cấp hiện tại: " + level, null, WelfareSpec.Button.Red,
-                s.LevelUpMilestones.Exists(m => m.State == 1), WelfareSpec.Online.LevelHeaderY);
+                s.LevelUpMilestones.Exists(m => m.State == 1), WelfareSpec.Online.LevelHeaderY, false, WelfareClaim(LevelPart, s.LevelUpMilestones));
             RectTransform row = CardRow(c, "LevelUpCards", WelfareSpec.Online.RowX, WelfareSpec.Online.LevelRowY, WelfareSpec.Online.RowW,
                 WelfareSpec.Online.RowH, WelfareSpec.Online.RowPad + WelfareSpec.Online.LevelStep * s.LevelUpMilestones.Count);
             for (int i = 0; i < s.LevelUpMilestones.Count; i++)
@@ -342,7 +413,7 @@ namespace Games.UI.Screens
             }
             FocusRow(row, s.LevelUpMilestones, WelfareSpec.Online.LevelX, WelfareSpec.Online.LevelStep, WelfareSpec.Online.LevelW);
             SectionHeader(c, "Online", "Quà online:", true, "Hôm nay đã online " + s.OnlineMinutes + " phút", null, WelfareSpec.Button.Plum,
-                s.OnlineMilestones.Exists(m => m.State == 1), WelfareSpec.Online.OnlineHeaderY);
+                s.OnlineMilestones.Exists(m => m.State == 1), WelfareSpec.Online.OnlineHeaderY, false, WelfareClaim(OnlinePart, s.OnlineMilestones));
             row = CardRow(c, "OnlineCards", WelfareSpec.Online.RowX, WelfareSpec.Online.OnlineRowY, WelfareSpec.Online.RowW, WelfareSpec.Online.RowH,
                 WelfareSpec.Online.RowPad + WelfareSpec.Online.OnlineStep * s.OnlineMilestones.Count);
             for (int i = 0; i < s.OnlineMilestones.Count; i++)

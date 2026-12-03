@@ -47,7 +47,8 @@ Nút **Phúc lợi** (thanh trên, có chấm đỏ khi còn quà) mở thẳng 
   4. `s2c/1279` = `i32 1`: Phúc lợi còn quà chưa nhận (chấm đỏ). Ở đây là quà Online; nhận xong quà Online thì server gửi `i32 0`.
 - **Mỗi ngày nhận ngẫu nhiên một** trong 10 món (akaito ngày 20 được Đá cấp 6, chỉ số 6, ô đó được đóng khung trên bảng). [Đo 1 lần]
 - **Bấm lại khi đã điểm danh** (bot TS, `--again`): `s2c/1232` = `i64 64; i64 0; u8 0; string "Hôm nay bạn đã điểm danh"; u8 0xff; u8 0xff; i32 0`, rồi `s2c/1256` cùng lời. Không có `s2c/1187` hay `s2c/1239`. [Đo PL1, akaito]
-- Nhận quà mốc tháng: có lẽ cũng `c2s/1232 (64, mãMốc)` khi đủ ngày [Suy luận, chưa đo]. `c2s/1237`, `c2s/1238` (rỗng) chưa thấy dùng.
+- Nhận quà mốc tháng: client 1.1.2 **không gửi gói nào**; chạm mốc ở lịch chỉ mở hộp "Mốc N ngày" với "Đã nhận" hay "Tự nhận khi điểm danh đủ N ngày trong tháng" (`com.g.g.sql.a(FF)Z` 0x2f51244, giả lập 03/12), nên server tự nhận mốc lúc điểm danh đủ ngày [Đo code; gói server gửi lúc đó chưa đo]. `c2s/1237`, `c2s/1238` (rỗng) chưa thấy dùng.
+- Nút Nhận quà của mọi khoá (`com.g.g.sqy.f()` 0x2fcdd4c): không mốc nào nhận được thì toast "Chưa có mốc nào nhận được."; đúng một mốc thì `c2s/1232 (sựKiện, mãMốc)`; từ hai mốc thì `c2s/1233 (sựKiện)`. Đang chờ trả lời (`sqy.g`) thì bỏ qua; hết chờ khi có `s2c/1232` hay `s2c/1239` ([hud-windows](../hud-windows.md#phúc-lợi-nối-máy-chủ)). [Đo code]
 
 ## Quà nạp, Quà tiêu, Quà Nạp Đầu (WT1)
 

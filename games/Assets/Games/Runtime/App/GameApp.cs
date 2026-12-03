@@ -73,7 +73,7 @@ namespace Games
                 _offlineBattle = BattleData.Source;
                 _offlineWorldKept = true;
             }
-            WorldData.Source = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, _offlineWorld, Services.Players) { Opener = Services.Open } : _offlineWorld;
+            WorldData.Source = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, _offlineWorld, Services.Players) { Opener = Services.Open, Welfare = Services.Welfare } : _offlineWorld;
             // Trận: Online theo server (bước 4), Offline là trận giả của Games.Dev.
             BattleData.Source = Services.Battle != null ? new RemoteBattleSource(Services.Battle, Services.RemoteCharacter) : _offlineBattle;
             // Nối server ở màn tải (SplashScreen), không phải lúc dựng dịch vụ.

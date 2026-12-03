@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
+using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Dev;
+using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using UnityEngine;
@@ -53,6 +55,9 @@ namespace Games.EditorTools
             s.BossMine = "Bạn: Bậc 3, hạng 18"; s.BossMineValue = "178.747";
             FillHudLists(s);
             hud.CloseAll();
+            // Các màn mock dùng chung một HUD: bỏ thông báo nổi của màn trước (vd. hud-welfare-net-checked) để không lọt sang ảnh sau.
+            foreach (Games.UI.UiToast old in UiKit.Overlay(screen.Root).GetComponentsInChildren<Games.UI.UiToast>(true))
+                UnityEngine.Object.DestroyImmediate(old.gameObject);
             hud.SetQuickRowOpen(name != "hud-collapsed", true);
             typeof(WorldHud).GetMethod("SetControlMode", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 .Invoke(hud, new object[] { name == "hud-dpad" });
@@ -76,6 +81,7 @@ namespace Games.EditorTools
                 part = "privilege";
             }
             if (part == "world-empty") { s.ChatLines.Clear(); part = "world"; }
+            if (part != null && part.StartsWith("welfare-net")) part = MockWelfareNet(hud, part);
             string lucky = part != null && part.StartsWith("events-") ? part : null;
             if (lucky != null) part = "events";
             string guideTopic = null;
@@ -87,6 +93,11 @@ namespace Games.EditorTools
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
             if (guideTopic != null) ClickDeep(FindDeep(screen.Root, "Topics"), guideTopic);
             if (lucky != null) LuckyAt(hud, lucky);
+            if (_welfareToast != null)
+            {
+                UiKit.Toast(screen.Root, _welfareToast);
+                _welfareToast = null;
+            }
             if (name == "hud-chat")
             {
                 Color clan = UiColor.Of(Palette.Chat.Clan);
@@ -103,6 +114,7 @@ namespace Games.EditorTools
             "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-2", "hud-guide-3", "hud-guide-3-1", "hud-guide-4", "hud-welfare-online", "hud-welfare-thanks",
             "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
             "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
+            "hud-welfare-net", "hud-welfare-net-checked", "hud-welfare-net-calendar", "hud-welfare-net-online", "hud-welfare-net-loading",
         };
 
         static void FillHudLists(HudState s)
@@ -210,6 +222,69 @@ namespace Games.EditorTools
             s.FirstChargeMilestones.Add(M(2, 50000, 0, R(41, 190, "Xu khóa", 150000), R(417, 173, "Đá cấp 7", 3)));
             s.FirstChargeMilestones.Add(M(3, 100000, 0, R(41, 190, "Xu khóa", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1)));
         }
+        /// <summary>Kết quả server vẽ lên mock (toast) sau khi cửa sổ đã mở.</summary>
+        static string _welfareToast;
+
+        /// <summary>Phúc lợi chế độ Online: bảng giả lập như WelfareInfo của server (data/world.toml [welfare], mã vật phẩm của server, 30/11/2026, cấp 121,
+        /// 95 phút online) đổ qua <see cref="WelfareView"/>, nút gửi vào một handler giả. Trả tên cửa sổ cho WorldHud.Open.</summary>
+        static string MockWelfareNet(WorldHud hud, string part)
+        {
+            HudState s = hud.State;
+            hud.WelfareHandler = new MockWelfareHandler();
+            bool checkedIn = part == "welfare-net-checked" || part == "welfare-net-calendar";
+            WelfareInfo info = part == "welfare-net-loading" ? null : MockWelfareInfo(checkedIn);
+            WelfareView.Apply(s, info, checkedIn ? WelfareMessages.DotOnline : WelfareMessages.DotOnline | WelfareMessages.DotCheckIn);
+            _welfareToast = null;
+            if (part == "welfare-net-checked") _welfareToast = "Điểm danh ngày 30: nhận 1 Đá cấp 6";
+            return part == "welfare-net-online" ? "welfare-online" : part == "welfare-net-calendar" ? "welfare-calendar" : "welfare";
+        }
+
+        static WelfareInfo MockWelfareInfo(bool checkedIn)
+        {
+            WelfareGift G(ulong xu, params (uint id, string name, int qty)[] items)
+            {
+                var g = new WelfareGift { XuLock = xu };
+                foreach ((uint id, string name, int qty) in items) g.Items.Add(new WelfareGiftItem(id, name, qty));
+                return g;
+            }
+            WelfareRow Row(uint id, uint need, int status, WelfareGift g) => new WelfareRow { Id = id, Need = need, Status = status, Gift = g };
+            uint days = 0;
+            for (int d = 21; d <= (checkedIn ? 30 : 29); d++) days |= 1u << (d - 1);
+            var info = new WelfareInfo { Month = "2026-11", CheckedToday = checkedIn, Day = 30, MonthDays = 30, Days = days, ResetAt = 1796058000000 };
+            info.Gifts.AddRange(new[]
+            {
+                G(1500), G(3000), G(0, (0, "Hoàn Linh Dược", 5)), G(0, (10001, "Kim Đan Dược", 5)), G(0, (10002, "Búa Sửa Chữa", 5)), G(0, (415, "Đá cấp 5", 2)),
+                G(0, (416, "Đá cấp 6", 1)), G(0, (417, "Đá cấp 7", 1)), G(0, (39, "Vé may mắn", 1)), G(0, (7, "Tăng Kinh Nghiệm", 1)),
+            });
+            var month = new WelfarePart { Part = WelfareMessages.Month, Name = "Điểm danh tháng", Period = "2026-11", Progress = checkedIn ? 10u : 9u };
+            month.Rows.Add(Row(299, 7, 1, G(0, (39, "Vé may mắn", 1))));
+            month.Rows.Add(Row(300, 14, 0, G(0, (417, "Đá cấp 7", 1))));
+            month.Rows.Add(Row(301, 21, 0, G(0, (35, "Bùa bảo vệ sơ cấp", 1))));
+            month.Rows.Add(Row(302, 28, 0, G(0, (7, "Tăng Kinh Nghiệm", 1), (39, "Vé may mắn", 1))));
+            var level = new WelfarePart { Part = WelfareMessages.Level, Name = "Quà thăng cấp", Period = "-", Progress = 121 };
+            level.Rows.Add(Row(303, 10, 2, G(25000)));
+            level.Rows.Add(Row(304, 21, 2, G(0, (7, "Tăng Kinh Nghiệm", 1))));
+            level.Rows.Add(Row(305, 30, 2, G(0, (0, "Hoàn Linh Dược", 10), (10001, "Kim Đan Dược", 10))));
+            level.Rows.Add(Row(306, 40, 2, G(0, (7, "Tăng Kinh Nghiệm", 1))));
+            level.Rows.Add(Row(307, 51, 2, G(0, (617, "Chuyển hoá trang bị trung cấp", 1))));
+            level.Rows.Add(Row(308, 75, 1, G(0, (419, "Đá cấp 9", 3))));
+            level.Rows.Add(Row(309, 101, 1, G(0, (36, "Bùa bảo vệ trung cấp", 1))));
+            var online = new WelfarePart { Part = WelfareMessages.Online, Name = "Online mỗi ngày", Period = "2026-11-30", Progress = 95 };
+            online.Rows.Add(Row(47, 30, 2, G(5000)));
+            online.Rows.Add(Row(48, 60, 1, G(0, (415, "Đá cấp 5", 1))));
+            online.Rows.Add(Row(49, 120, 0, G(10000)));
+            online.Rows.Add(Row(50, 180, 0, G(0, (416, "Đá cấp 6", 1))));
+            info.Parts.AddRange(new[] { month, level, online });
+            return info;
+        }
+
+        sealed class MockWelfareHandler : IWelfareHandler
+        {
+            public void Opened() { }
+            public string CheckIn() => "";
+            public string Claim(int part, uint id) => "";
+        }
+
         static HudState.PrivilegeProgram MockPrivilege()
         {
             HudState.Reward R(int id, int icon, string name, int qty) => new HudState.Reward { ItemId = id, Icon = icon, Name = name, Quantity = qty };

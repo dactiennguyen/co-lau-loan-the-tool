@@ -100,6 +100,8 @@ namespace Games
             }
             // Tab Giftcode đã nối server (bước 6) nhưng server chưa gửi danh sách mã: không hiện mã mẫu của nguồn giả.
             s?.GiftCodes.Clear();
+            // Điểm danh, Quà thăng cấp, Quà online, chấm đỏ Phúc lợi của server (bước 6) thay dữ liệu mẫu; tab server chưa có giữ như cũ.
+            ApplyWelfare(s);
             // Bảng phí đập của nguồn giả không dùng ở Online: hỏi server (một lần mỗi phiên), Apply đổ vào khi có.
             if (Opener != null)
             {
@@ -230,6 +232,15 @@ namespace Games
         public string Use(HudState s, int slot) => Sent(_ch.UseItem(slot));
 
         public string Drop(HudState s, int slot) => Sent(_ch.Drop(slot));
+
+        /// <summary>Phúc lợi của server (bước 6); null thì giữ dữ liệu của nguồn giả (test, bản build cũ).</summary>
+        public RemoteWelfare Welfare { get; set; }
+
+        /// <summary>Đổ bảng và chấm đỏ Phúc lợi mới nhất của server vào <paramref name="s"/> (<see cref="WelfareView"/>).</summary>
+        public void ApplyWelfare(HudState s)
+        {
+            if (Welfare != null) WelfareView.Apply(s, Welfare.Info, Welfare.Dots);
+        }
 
         RemoteOpen _opener;
         HudState _feeState;
