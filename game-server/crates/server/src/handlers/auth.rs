@@ -57,8 +57,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if let Ok(a) = &result {
                 leave_game(shared, conn, peer).await;
                 conn.user = Some(a.username.clone());
+                conn.login_hash = Some(a.hash);
                 eprintln!("[{peer}] đăng ký {}", a.username);
-                crate::tasks::metrics::mark(shared, &a.username, true).await;
+                crate::tasks::metrics::mark(shared, conn, &a.username, true).await;
             }
             send(w, s2c::REGISTER_RESULT, &auth_body(&result)).await?;
         }
@@ -81,8 +82,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 Ok(a) => {
                     leave_game(shared, conn, peer).await;
                     conn.user = Some(a.username.clone());
+                    conn.login_hash = Some(a.hash);
                     eprintln!("[{peer}] đăng nhập {}", a.username);
-                    crate::tasks::metrics::mark(shared, &a.username, false).await;
+                    crate::tasks::metrics::mark(shared, conn, &a.username, false).await;
                 }
                 Err(_) => conn.login_fails += 1,
             }
@@ -107,6 +109,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             match shared.store.find_account(&user).await {
                 Ok(Some(a)) if a.locked_at((shared.clock)()) => {
                     return fail(w, &accounts::locked_message(&a)).await;
+                }
+                // Quản trị viên đặt lại mật khẩu sau lúc đăng nhập: phiên đăng nhập bằng mật khẩu cũ phải đăng nhập lại.
+                Ok(Some(a)) if conn.login_hash.is_some_and(|h| h != a.hash) => {
+                    return fail(w, accounts::PASSWORD_CHANGED).await;
                 }
                 Ok(_) => {}
                 Err(e) => {

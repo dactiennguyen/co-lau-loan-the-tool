@@ -3,10 +3,13 @@
 
 mod common;
 
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 
 use common::*;
 use game_core::data::Catalog;
+use game_core::rules::Date;
+use game_protocol::{c2s, s2c, Reader};
 use game_storage::{Cohort, DayCount, MemoryStore, PgStore, Store};
 
 #[tokio::test]
@@ -30,6 +33,68 @@ async fn register_and_login_mark_the_day() {
         store.day_counts(today, today).await.unwrap()[0].active,
         2,
         "một người một lần mỗi ngày"
+    );
+}
+
+/// Ngày của `moving_day` (đổi được giữa test).
+static DAY: AtomicI64 = AtomicI64::new(0);
+
+fn moving_day() -> Date {
+    Date::from_days(DAY.load(Ordering::SeqCst))
+}
+
+#[tokio::test]
+async fn playing_past_midnight_counts_for_the_new_day() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let d = fixed_day().days();
+    DAY.store(d, Ordering::SeqCst);
+    let addr = start(store.clone(), Catalog::sample(), moving_day, |s| s).await;
+    let (mut r, mut w) = new_player(addr, "sltk0003", "QuaDem").await;
+    // Sang ngày mới, không đăng nhập lại: gói kế tiếp đánh dấu (ở tác vụ riêng, chờ chút).
+    DAY.store(d + 1, Ordering::SeqCst);
+    call(&mut r, &mut w, c2s::PING, &1u32.to_be_bytes()).await;
+    for _ in 0..100 {
+        if !store.day_counts(d + 1, d + 1).await.unwrap().is_empty() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert_eq!(
+        store.day_counts(d, d + 1).await.unwrap(),
+        vec![
+            DayCount {
+                day: d,
+                active: 1,
+                signups: 1
+            },
+            DayCount {
+                day: d + 1,
+                active: 1,
+                signups: 0
+            },
+        ]
+    );
+}
+
+#[tokio::test]
+async fn password_reset_blocks_enter_game_of_an_earlier_login() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), Catalog::sample(), fixed_day, |s| s).await;
+    drop(new_player(addr, "sltk0004", "DoiMatKhau").await);
+    // Đăng nhập bằng mật khẩu cũ, dừng ở màn chọn nhân vật; quản trị viên đặt lại mật khẩu.
+    let (mut r, mut w) = login(addr, "sltk0004").await;
+    let (salt, hash, iterations) =
+        game_server::accounts::new_password(&tokio::sync::Semaphore::new(1), "matkhaumoi")
+            .await
+            .unwrap();
+    assert!(store
+        .set_password("sltk0004", salt, hash, iterations)
+        .await
+        .unwrap());
+    let f = call(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
+    assert_eq!(
+        (f.opcode, Reader::new(&f.payload).str().as_deref()),
+        (s2c::ERROR, Some(game_server::accounts::PASSWORD_CHANGED))
     );
 }
 

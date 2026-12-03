@@ -989,11 +989,11 @@ function opsMetrics(days: number): OpsMetrics {
     const signups = i === 12 ? 0 : Math.round((14 + 18 * n) * weekend);
     const active = Math.round((150 + 40 * Math.sin(i / 6) + 30 * n) * weekend * (i === 0 ? 0.7 : 1));
     daily.push({ day, active, signups, peakOnline: i > 40 ? null : Math.round(active * (0.32 + 0.06 * noise(i + 11))) });
-    const keep = (k: number, rate: number) => (i < k ? null : Math.round(signups * rate * (0.8 + 0.4 * noise(i * k))));
+    const keep = (k: number, rate: number) => (i <= k ? null : Math.round(signups * rate * (0.8 + 0.4 * noise(i * k))));
     retention.push({ day, size: signups, d1: keep(1, 0.45), d7: keep(7, 0.22), d30: keep(30, 0.1) });
   }
   const today = daily[daily.length - 1];
-  if (today?.peakOnline != null) today.peakOnline = Math.max(today.peakOnline, status.online);
+  if (today) today.peakOnline = Math.max(today.peakOnline ?? 0, status.online);
   return { now: t, online: status.online, hourly, daily, retention };
 }
 

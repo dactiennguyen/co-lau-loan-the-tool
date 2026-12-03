@@ -3314,6 +3314,17 @@ async fn player_password_is_reset_generated_or_typed_and_never_logged() {
     .await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert_eq!(r.error(), "Mật khẩu từ 6 đến 50 ký tự!");
+    let r = post(
+        &app,
+        "/api/v1/admin/accounts/quenmk01/password",
+        json!({ "password": "matkhau10 " }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        r.error(),
+        "Mật khẩu không được có khoảng trắng ở đầu hay cuối"
+    );
     assert!(
         game_server::accounts::verify(&acc().await, "matkhau9"),
         "lỗi thì không đổi"
@@ -3323,7 +3334,7 @@ async fn player_password_is_reset_generated_or_typed_and_never_logged() {
 
     // Lịch sử thao tác có đủ lần, không có mật khẩu.
     let logs = get(&app, "/api/v1/admin/logs?action=account.password&limit=50").await;
-    assert_eq!(logs.json()["total"], 5, "{}", logs.text);
+    assert_eq!(logs.json()["total"], 6, "{}", logs.text);
     assert!(
         !logs.text.contains(&generated) && !logs.text.contains("matkhau9"),
         "{}",
@@ -3343,15 +3354,17 @@ async fn metrics_count_active_signups_peak_online_and_retention() {
     let shared = shared_with(store.clone()).with_clock(metrics_clock);
     let app = app_with(shared, None);
     let today = day().days();
-    // a, b đăng ký 7 ngày trước; a vào lại sau 1 và 7 ngày, b chỉ sau 1 ngày. c đăng ký hôm qua, chưa vào lại.
-    for (user, signup) in [("a", today - 7), ("b", today - 7), ("c", today - 1)] {
+    // a, b đăng ký 8 ngày trước; a vào lại sau 1 và 7 ngày (hôm qua), b chỉ sau 1 ngày. c đăng ký hôm qua: D1 của c là
+    // hôm nay, chưa hết ngày nên chưa tính.
+    for (user, signup) in [("a", today - 8), ("b", today - 8), ("c", today - 1)] {
         store.mark_signup(user, signup).await.unwrap();
         store.mark_active(user, signup).await.unwrap();
     }
     for (user, d) in [
-        ("a", today - 6),
-        ("b", today - 6),
-        ("a", today),
+        ("a", today - 7),
+        ("b", today - 7),
+        ("a", today - 1),
+        ("c", today),
         ("a", today),
     ] {
         store.mark_active(user, d).await.unwrap();
@@ -3377,26 +3390,26 @@ async fn metrics_count_active_signups_peak_online_and_retention() {
     assert_eq!(daily.len(), 10);
     assert_eq!(
         daily[9],
-        json!({"day": "2026-11-30", "active": 1, "signups": 0, "peakOnline": 9})
+        json!({"day": "2026-11-30", "active": 2, "signups": 0, "peakOnline": 9})
     );
     assert_eq!(
         daily[8],
-        json!({"day": "2026-11-29", "active": 1, "signups": 1, "peakOnline": null})
+        json!({"day": "2026-11-29", "active": 2, "signups": 1, "peakOnline": null})
     );
     assert_eq!(
-        daily[2],
-        json!({"day": "2026-11-23", "active": 2, "signups": 2, "peakOnline": null})
+        daily[1],
+        json!({"day": "2026-11-22", "active": 2, "signups": 2, "peakOnline": null})
     );
-    assert_eq!(daily[3]["active"], 2);
+    assert_eq!(daily[2]["active"], 2);
     assert_eq!(daily[6]["peakOnline"], 12, "{daily:?}");
     let ret = m["retention"].as_array().unwrap();
     assert_eq!(
-        ret[2],
-        json!({"day": "2026-11-23", "size": 2, "d1": 2, "d7": 1, "d30": null})
+        ret[1],
+        json!({"day": "2026-11-22", "size": 2, "d1": 2, "d7": 1, "d30": null})
     );
     assert_eq!(
         ret[8],
-        json!({"day": "2026-11-29", "size": 1, "d1": 0, "d7": null, "d30": null})
+        json!({"day": "2026-11-29", "size": 1, "d1": null, "d7": null, "d30": null})
     );
     assert_eq!(
         ret[9],

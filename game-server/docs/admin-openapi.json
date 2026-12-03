@@ -11153,7 +11153,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "Bao nhiêu người trong số đó đăng nhập đúng 1, 7, 30 ngày sau; `null` khi ngày đó chưa tới.",
+            "description": "Bao nhiêu người trong số đó vào game đúng 1, 7, 30 ngày sau; `null` khi ngày đó chưa hết (hôm nay hay sau nữa).",
             "minimum": 0
           },
           "d30": {
@@ -11464,7 +11464,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "Số người online lớn nhất trong ngày; `null` khi không có mẫu.",
+            "description": "Số người online lớn nhất trong ngày (mẫu 5 phút; hôm nay tính cả số đang online); `null` khi không có mẫu.",
             "minimum": 0
           },
           "signups": {

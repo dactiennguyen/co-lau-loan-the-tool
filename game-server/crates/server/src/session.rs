@@ -171,6 +171,11 @@ pub(crate) struct Conn {
     pub(crate) pos: Option<Pos>,
     pub(crate) fight: Option<Fight>,
     pub(crate) login_fails: u32,
+    /// Băm mật khẩu của tài khoản lúc đăng nhập hay đăng ký. EnterGame thấy khác (quản trị viên vừa đặt lại mật khẩu) thì
+    /// bắt đăng nhập lại.
+    pub(crate) login_hash: Option<[u8; 32]>,
+    /// Ngày (`Date::days`) đã đánh dấu tài khoản vào game gần nhất (`tasks::metrics`).
+    pub(crate) active_day: i64,
     pub(crate) session: Option<crate::presence::Session>,
     pub(crate) boss: Option<crate::handlers::boss::Link>,
     pub(crate) rng: Option<game_core::rng::Rng>,

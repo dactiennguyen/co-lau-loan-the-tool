@@ -253,7 +253,7 @@ pub(crate) struct PasswordSet {
 pub const GENERATED_LEN: usize = 10;
 /// Chữ của mật khẩu server tạo: bỏ i, l, o, 0, 1 cho dễ đọc khi gửi cho người chơi.
 const GENERATED_CHARS: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
-pub const KICK_PASSWORD: &str = "Mật khẩu của tài khoản vừa được đặt lại, hãy đăng nhập lại";
+pub const KICK_PASSWORD: &str = game_server::accounts::PASSWORD_CHANGED;
 
 fn generated_password() -> Result<String, ApiError> {
     let n = GENERATED_CHARS.len();
@@ -293,6 +293,11 @@ pub(crate) async fn reset_password(
     let r = async {
         let password = match typed {
             Some(p) => {
+                if p.trim() != p {
+                    return Err(ApiError::invalid(
+                        "Mật khẩu không được có khoảng trắng ở đầu hay cuối",
+                    ));
+                }
                 if let Some(e) = game_core::rules::check_password(&p) {
                     return Err(ApiError::invalid(e));
                 }
@@ -317,7 +322,8 @@ pub(crate) async fn reset_password(
         }
         let mut kicked = false;
         if let Some(c) = a.shared.store.character(&user).await? {
-            kicked = a.shared.presence.kick(c.id, KICK_PASSWORD).await.is_some();
+            // `Some(false)`: kết nối chưa rời kịp, không báo là đã đẩy ra (EnterGame sau đó vẫn bị chặn).
+            kicked = a.shared.presence.kick(c.id, KICK_PASSWORD).await == Some(true);
         }
         Ok(PasswordSet {
             username: user.clone(),

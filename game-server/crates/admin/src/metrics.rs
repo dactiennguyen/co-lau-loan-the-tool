@@ -48,7 +48,7 @@ pub struct DayOut {
     pub active: u32,
     /// Số tài khoản đăng ký trong ngày.
     pub signups: u32,
-    /// Số người online lớn nhất trong ngày; `null` khi không có mẫu.
+    /// Số người online lớn nhất trong ngày (mẫu 5 phút; hôm nay tính cả số đang online); `null` khi không có mẫu.
     pub peak_online: Option<u32>,
 }
 
@@ -58,7 +58,7 @@ pub struct CohortOut {
     pub day: String,
     /// Số tài khoản đăng ký ngày đó.
     pub size: u32,
-    /// Bao nhiêu người trong số đó đăng nhập đúng 1, 7, 30 ngày sau; `null` khi ngày đó chưa tới.
+    /// Bao nhiêu người trong số đó vào game đúng 1, 7, 30 ngày sau; `null` khi ngày đó chưa hết (hôm nay hay sau nữa).
     pub d1: Option<u32>,
     pub d7: Option<u32>,
     pub d30: Option<u32>,
@@ -144,6 +144,10 @@ pub(crate) async fn build(a: &Admin, days: u32) -> Result<MetricsOut, ApiError> 
         .map(|c| (c.day, c))
         .collect();
 
+    let online = a.shared.presence.online().min(u32::MAX as usize) as u32;
+    let p = peaks.entry(today).or_default();
+    *p = (*p).max(online);
+
     let mut daily = Vec::new();
     let mut retention = Vec::new();
     for day in first..=today {
@@ -155,7 +159,7 @@ pub(crate) async fn build(a: &Admin, days: u32) -> Result<MetricsOut, ApiError> 
             peak_online: peaks.get(&day).copied(),
         });
         let k = cohorts.get(&day).copied().unwrap_or_default();
-        let after = |n: i64, v: u32| (day + n <= today).then_some(v);
+        let after = |n: i64, v: u32| (day + n < today).then_some(v);
         retention.push(CohortOut {
             day: ymd(day),
             size: k.size,
@@ -167,7 +171,7 @@ pub(crate) async fn build(a: &Admin, days: u32) -> Result<MetricsOut, ApiError> 
 
     Ok(MetricsOut {
         now,
-        online: a.shared.presence.online().min(u32::MAX as usize) as u32,
+        online,
         hourly,
         daily,
         retention,

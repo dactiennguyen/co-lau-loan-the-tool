@@ -263,7 +263,7 @@ export function OpsMetricsPage() {
       <Card size="small" title="Giữ chân người chơi" loading={q.isLoading}>
         <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
           Mỗi dòng là những người đăng ký trong một ngày; các cột là bao nhiêu người trong số đó còn vào game sau 1, 7, 30
-          ngày. Ngày đó chưa tới thì để trống.
+          ngày. Ngày đó chưa hết (kể cả hôm nay) thì để trống.
         </Typography.Paragraph>
         <Table
           rowKey="day"

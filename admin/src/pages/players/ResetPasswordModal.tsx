@@ -137,6 +137,12 @@ export function ResetPasswordModal({ open, player, onClose }: { open: boolean; p
               rules={[
                 { required: true, message: 'Nhập mật khẩu mới' },
                 { min: MIN, max: MAX, message: `Mật khẩu từ ${MIN} đến ${MAX} ký tự` },
+                {
+                  validator: (_, v?: string) =>
+                    !v || v.trim() === v
+                      ? Promise.resolve()
+                      : Promise.reject(new Error('Không để khoảng trắng ở đầu hay cuối mật khẩu')),
+                },
               ]}
             >
               <Input.Password autoComplete="new-password" maxLength={MAX} showCount />

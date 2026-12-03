@@ -86,6 +86,9 @@ pub async fn register(
     }
 }
 
+/// Câu báo khi quản trị viên vừa đặt lại mật khẩu: đẩy người đang chơi ra, chặn EnterGame của phiên đăng nhập trước đó.
+pub const PASSWORD_CHANGED: &str = "Mật khẩu của tài khoản vừa được đặt lại, hãy đăng nhập lại";
+
 /// Muối mới và băm của `password` (số vòng `ITERATIONS`), cho quản trị viên đặt lại mật khẩu (docs/rules/admin.md).
 /// Không kiểm độ dài: người gọi kiểm bằng `rules::check_password`.
 pub async fn new_password(
