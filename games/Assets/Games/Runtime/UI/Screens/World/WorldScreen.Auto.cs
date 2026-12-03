@@ -48,6 +48,7 @@ namespace Games.UI.Screens
                 _hud.AutoStartHandler = OnAutoStart;
                 _hud.AutoStopHandler = () => MapAutoFarm.UserStop(AutoNow);
                 _hud.AutoBar.Place = () => (MapId, ZoneNow);
+                _hud.State.LoadAutoPieces();
                 MapAutoFarm.PathWalking = () => PathDriver.Path.Active;
                 MapAutoFarm.StopPathWalk = () => PathDriver.Stop(null);
             }
@@ -85,16 +86,19 @@ namespace Games.UI.Screens
 
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
         /// <summary>Mở cửa sổ: gửi <c>[0]</c>; danh sách quái của bản đồ đang đứng; đang chạy thì cài đặt đang dùng (<c>sqb.e()</c>),
-        /// không thì cài đặt đã lưu của bản đồ này (<c>sqlr.f(map)</c>).</summary>
+        /// không thì cài đặt đã lưu của bản đồ này (<c>sqlr.f(map)</c>); thứ tự quân và hai ô của nó thì chung mọi bản đồ
+        /// (<c>auto_piece_priority</c>).</summary>
         void OnAutoOpened()
         {
             MapAutoFarm.Send?.Invoke(AutoMessages.OpenWindow());
             HudState s = _hud.State;
             AutoSettings saved = MapAutoFarm.Active ? MapAutoFarm.Running : AutoSettings.Parse(HudPrefs.AutoSettings(MapId));
             saved?.Apply(AutoPlay.Settings);
+            s.LoadAutoPieces();
             s.AutoMobs = MobChoices(_view, saved);
         }
 
+        /// <summary>Danh sách quái (<c>sqa.i()</c> 0x27a9fcc): mỗi loại một dòng, theo thứ tự gặp trên bản đồ, không sắp.</summary>
         internal static List<HudState.AutoMob> MobChoices(MapView view, AutoSettings saved)
         {
             var list = new List<HudState.AutoMob>();
@@ -107,7 +111,6 @@ namespace Games.UI.Screens
                 if (list.Exists(a => a.Id == id)) continue;
                 list.Add(new HudState.AutoMob { Name = k.name, Level = k.level, Id = id, Selected = saved != null && saved.Mobs.Contains(id) });
             }
-            list.Sort((a, b) => a.Level != b.Level ? a.Level.CompareTo(b.Level) : string.CompareOrdinal(a.Name, b.Name));
             return list;
         }
 

@@ -266,7 +266,7 @@ Bản làm lại (03/12): `Core/Battle/MapAutoFarm.cs` (`sqb`), `Core/Battle/Aut
 | 2 | Hàng nút | tắt: một nút "Bắt đầu"; chạy: "Bắt đầu" bị tắt + "Dừng" đỏ (cách 16); tạm dừng: "Tiếp tục" + "Dừng"; dựng lại mỗi khung hình | `AutoWindow.Row()` mỗi khung hình; hai nút ở (112, 400) và (258, 400) (`HudAutoSpec.StartPair`, `StopPair`); nút tắt dùng `btn_blue_disabled` | ✅ (ảnh nút tắt của `blue-bd-2-16` chưa so) |
 | 3 | Dừng | `c2s/1276 [2][0]`, cửa sổ ở lại, về một nút | `MapAutoFarm.UserStop`; cửa sổ ở lại | ✅ |
 | 4 | Hai dòng trạng thái | dựng lại mỗi khung hình từ `s2c/1276`; dòng hai H:MM:SS / H:MM:SS khi có hạn miễn phí; chưa có số thì "..." và dòng hai rỗng | `AutoClock.Line1`, `Line2` mỗi khung hình | ✅ |
-| 5 | Thanh HUD `sqj` | có (mục trên) | `AutoBar`: giữa ngang, đỉnh 54, cao 30, rộng theo chữ (`o = rộng(m) + 44`), nền `quest-tab-active` lật, `auto_spin` 8 khung đổi mỗi 2 tick, chữ trắng chelthm đậm 14, "Dừng" `Color.GOLD`, "Tiếp tục" `Color.GREEN`; cũng hiện trong trận (`BattleScreen`) | ✅ (rộng chữ theo phông của remake, chưa có glyph chelthmbd14) |
+| 5 | Thanh HUD `sqj` | có (mục trên) | `AutoBar`: giữa ngang, đỉnh 54, cao 30, rộng theo chữ (`o = rộng(m) + 44`), nền `quest-tab-active` lật, `auto_spin` 8 khung đổi mỗi 2 tick, chữ trắng chelthm đậm 14, "Dừng" `Color.GOLD`, "Tiếp tục" `Color.GREEN`; cũng hiện trong trận (`BattleScreen`) | ✅ (rộng chữ đo bằng `chelthm.fnt` như GlyphLayout từ 03/12, U12) |
 | 6 | Tạm dừng khi chạm, bấm phím; chạy tiếp; dừng khi đổi map, khu | có | `WorldScreen.AutoFrame` (chạm không trúng thanh, phím, cần ảo, ngoài trận) → `Pause`; `Resume`; `CheckPlace` ở C = 2, 6 | ✅ |
 | 7 | Gói `c2s/1276` `[0]`, `[1]…`, `[2][0]`, `[2][1]`, `[2][2]`; `s2c/1276` | có | Auto 210 / AutoStatus 210, bố cục riêng của bản làm lại (str u16, giờ u64; bỏ `sqg.e`, `sqg.f`) | ✅ (bố cục khác, nghĩa như gốc) |
 | 8 | Lưu cài đặt | prefs theo mã map khi Bắt đầu; mở cửa sổ đọc lại | `HudPrefs.AutoSettings(map)`; chuỗi riêng (`AutoSettings.Write`), chuỗi `sqc.d()` của gốc chưa đọc | ✅ (định dạng chuỗi khác) |
@@ -294,6 +294,26 @@ Vị trí và cỡ phần dưới cửa sổ (tiêu đề thứ tự quân y 422
 | U10 | Danh sách quái: thứ tự dòng | thứ tự gặp trong `sqjl.g`, **không sắp** | sắp theo cấp rồi theo tên (`MobChoices`) | `sqa.i()` 0x27a9fcc, nguồn 0x27aab28 |
 | U11 | Nhớ các ô | thứ tự quân + hai ô (`auto_piece_priority`) chung mọi bản đồ, lưu **ngay mỗi lần đổi**; `auto_pick`, `auto_repair`, `auto_repair_slots` lưu mỗi lần tích | thứ tự quân nằm trong chuỗi theo bản đồ, chỉ lưu khi Bắt đầu; hai ô thứ tự quân, nhặt, sửa, ô sửa chỉ ở bộ nhớ (mất khi mở lại game) | `sqs.a(sqs)` 0x1a1fbac, `sqlr.m(Z)` 0x12ab40c, `sqlr.n(Z)` 0x12ac4c8, `sqlr.e(I)` 0x12ad258 |
 | U12 | Thanh HUD: rộng và x | rộng = `(int)` rộng GlyphLayout (cắt, `fcvtzs` 0x25670dc), x = `round((W − rộng) / 2)` (làm tròn nửa lên) | `Mathf.Round` cho rộng chữ (nửa về chẵn) và x = `W/2 − Round(rộng/2)`: lệch được 1 px | `twelvelord.sqg.b` 0x25650ac |
+
+**Đã sửa trong bản làm lại (03/12, cả 12 dòng):**
+
+- U1: `AutoFarmSpec.Window.DefaultPieceOrder` = {0,1,2,3,5,4,6}, mặc định của `AutoSettings` và `AutoPlayConfig` (`AutoPieces.Default()`).
+- U2–U5: `AutoPieces.Tap`, `Move`, `IsDefault`, `Reset`, `State`; `AutoWindow.PieceOrder` gọi chúng, toast
+  `Window.PickPieceFirst`, hai ô là `BoundCheckBox` nên "Mặc định" tích lại được, tích / bỏ thì vẽ lại dòng trạng thái.
+- U6–U7: ô % `onValidateInput` = `AutoPieces.PotionChar`; `PressStart` đọc `AutoPieces.PotionPct` và chỉ khi bắt đầu được (sau
+  các bước kiểm, như `sqg.run`) mới ghi `AutoPotionPct` và viết số lại vào ô. Bỏ `onEndEdit`.
+- U8, U11: `HudState.AutoPickChest`, `AutoRepair`, `AutoRepairMask` đọc, ghi thẳng `HudPrefs.AutoPick` (`auto_pick`, "on"/"off", mặc
+  định tắt), `AutoRepair` (`auto_repair`), `AutoRepairSlots` (`auto_repair_slots`, mặc định 127); thứ tự quân và hai ô lưu chung mọi
+  bản đồ ở `auto_piece_priority` (`AutoPieces.Write` = `o=…;e=…;h=…` như `sqs.d()`, mã quân 0…6 của bản làm lại), lưu mỗi lần đổi,
+  nạp lúc gắn tự động (`AttachAuto`) và mỗi lần mở cửa sổ (đè thứ tự trong chuỗi theo bản đồ cũ). Cửa sổ Cài đặt dùng chung các giá trị
+  này nên cũng lưu; ô sửa của cửa sổ Cài đặt chưa áp U9 (binary mới đọc cho `com.g.b.sql` của cửa sổ Tự động).
+  Đọc `auto_piece_priority`: từng khoá riêng như `ui/prefs2.out` (khoá thiếu giữ mặc định, `o` hỏng thì thứ tự mặc định); giả lập chưa
+  cho thấy `o` đúng được áp vào mảng (kết quả in ra vẫn `h`), bản làm lại áp khi đúng là hoán vị 0…6 [Suy luận].
+- U9: `BoundCheck.Enable` đặt alpha 0,35 cho cả ảnh ô lẫn chữ và tắt `raycastTarget` của cả hai.
+- U10: `WorldScreen.MobChoices` bỏ sắp.
+- U12: `AutoBar.Layout`: `(int)` rộng theo `BmFontWidth` (đọc `chelthm.fnt` qua `HudArt.headingMetrics`, cùng cách tính với
+  `ui/fontw.py`), `x = floor((W − w)/2 + 0,5)`; chưa có tệp phông (bộ ảnh khởi động) thì đo bằng phông Unity rồi cắt.
+- Test: `Tests/EditMode/AutoWindowTests.cs`.
 
 Rộng thanh tính từ `chelthm.fnt` (cùng md5 với APK, `games/Assets/GameAssets/fonts/msdf/chelthm.fnt.bytes`; `ui/fontw.out`) ở W = 1068
 [Đo-bin]: "Đang tự động - còn 1:02:03" + "Dừng" rộng 274, x 397; "Tạm dừng - còn 0:59:59" + "Tiếp tục" rộng 269, x 400; "Tự động" (trong trận)

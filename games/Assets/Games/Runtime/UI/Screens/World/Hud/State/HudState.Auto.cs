@@ -23,8 +23,19 @@ namespace Games.UI.Screens
         public int AutoPotionPct { get => AutoPlay.Settings.PotionPct; set => AutoPlay.Settings.PotionPct = value; }
         public int AutoLevel { get => AutoAiSpec.Levels.Clamp(AutoPlay.Settings.Level); set => AutoPlay.Settings.Level = AutoAiSpec.Levels.Clamp(value); }
         public int[] AutoPieceOrder => AutoPlay.Settings.PieceOrder;
+        /// <summary>Hai ô của thứ tự quân (<c>sqs.k</c>, <c>sqs.l</c>); nạp, lưu cùng thứ tự bằng <see cref="LoadAutoPieces"/>,
+        /// <see cref="SaveAutoPieces"/>.</summary>
         public bool AutoRows45 = true, AutoHeartWhenLow = true;
-        public bool AutoPickChest = true, AutoRepair;
-        public int AutoRepairMask = 0x7F;
+
+        // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U8, U11): đọc, ghi thẳng prefs mỗi lần tích.
+        public bool AutoPickChest { get => HudPrefs.AutoPick; set => HudPrefs.AutoPick = value; }
+        public bool AutoRepair { get => HudPrefs.AutoRepair; set => HudPrefs.AutoRepair = value; }
+        public int AutoRepairMask { get => HudPrefs.AutoRepairSlots; set => HudPrefs.AutoRepairSlots = value; }
+
+        /// <summary><c>sqs.e()</c> 0x1a1f368: nạp thứ tự quân và hai ô từ <c>auto_piece_priority</c> (chung mọi bản đồ).</summary>
+        public void LoadAutoPieces() => AutoPieces.Read(HudPrefs.AutoPiecePriority, AutoPieceOrder, out AutoRows45, out AutoHeartWhenLow);
+
+        /// <summary><c>sqs.a(sqs)</c> 0x1a1fbac: lưu ngay mỗi lần đổi thứ tự hay một trong hai ô.</summary>
+        public void SaveAutoPieces() => HudPrefs.AutoPiecePriority = AutoPieces.Write(AutoPieceOrder, AutoRows45, AutoHeartWhenLow);
     }
 }

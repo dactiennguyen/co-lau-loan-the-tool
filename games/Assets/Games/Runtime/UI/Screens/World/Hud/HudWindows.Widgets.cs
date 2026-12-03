@@ -76,6 +76,45 @@ namespace Games.UI.Screens
             return b;
         }
 
+        /// <summary>Ô tích đọc giá trị từ ngoài (<see cref="Sync"/> sau khi giá trị đổi không qua ô, như <c>setChecked</c> của scene2d),
+        /// tắt được như <c>Touchable.disabled</c> + alpha cả ô lẫn chữ.</summary>
+        sealed class BoundCheck
+        {
+            public Image Box;
+            public Text Label;
+            public Func<bool> Get;
+
+            public void Sync() => Hu.SetSprite(Box, Get() ? CommonSpec.Check.On : CommonSpec.Check.Off);
+
+            // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U9): sql.b() 0x27cefd0.
+            public void Enable(bool on)
+            {
+                float a = on ? 1 : HudColorSpec.DisabledAlpha;
+                Box.color = new Color(Box.color.r, Box.color.g, Box.color.b, a);
+                Box.raycastTarget = on;
+                if (Label == null) return;
+                Label.color = new Color(Label.color.r, Label.color.g, Label.color.b, a);
+                Label.raycastTarget = on;
+            }
+        }
+
+        static BoundCheck BoundCheckBox(Transform parent, string label, Func<bool> get, Action<bool> set, float x, float y)
+        {
+            const float box = CommonSpec.Check.Box;
+            var k = new BoundCheck { Get = get };
+            k.Box = Hu.Img(parent, "Check " + label, get() ? CommonSpec.Check.On : CommonSpec.Check.Off, x, y, box, box);
+            k.Label = Hu.Txt(parent, "CheckLabel " + label, label, CommonSpec.Check.FontSize, Ink, false, TextAnchor.MiddleLeft,
+                x + box + CommonSpec.Check.LabelGap, y + box / 2 - CommonSpec.Check.LabelH / 2, CommonSpec.Check.LabelW, CommonSpec.Check.LabelH);
+            void Toggle()
+            {
+                set(!get());
+                k.Sync();
+            }
+            Hu.Click(k.Box, Toggle);
+            Hu.Click(k.Label, Toggle).transition = Selectable.Transition.None;
+            return k;
+        }
+
         static InputField TextField(Transform parent, string name, string placeholder, int max, float x, float y, float w, float h)
         {
             const string bg = CommonSpec.Field.Background;

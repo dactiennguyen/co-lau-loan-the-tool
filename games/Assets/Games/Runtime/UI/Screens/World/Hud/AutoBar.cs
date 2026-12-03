@@ -74,10 +74,9 @@ namespace Games.UI.Screens
                 _left.text = m;
                 _right.text = n;
                 _right.color = MapAutoFarm.Paused ? Spec.Green : Spec.Gold;
-                _o = Mathf.Round(HudInfo.Width(_left, m)) + Spec.LeftPad;
-                float w = string.IsNullOrEmpty(n) ? _o + Spec.NoButtonPad : _o + Mathf.Round(HudInfo.Width(_right, n)) + Spec.ButtonPad;
-                w = Mathf.Round(w);
-                Hu.Put(_rt, Edge.T, HudStageSpec.Width / 2 - Mathf.Round(w / 2), Spec.Top, w, Spec.Height);
+                (float o, float w, float x) = Layout(m, n, HudStageSpec.Width, t => HudInfo.Width(_left, t));
+                _o = o;
+                Hu.Put(_rt, Edge.T, x, Spec.Top, w, Spec.Height);
                 Size(_top.rectTransform, w);
                 Size(_bottom.rectTransform, w);
                 Size(_left.rectTransform, _o - Spec.TextX);
@@ -87,6 +86,22 @@ namespace Games.UI.Screens
             int frame = paused ? 0 : (int)(GameTicker.LogicTick / Spec.TicksPerFrame % Spec.SpinFrames);
             if (Hu.Art != null && Hu.Art.Cell(Spec.Spin, Spec.SpinFrames, frame) is Sprite cell) _spin.sprite = cell;
             _spin.color = new Color(1, 1, 1, paused ? Spec.PausedAlpha : 1);
+        }
+
+        // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U12)
+        /// <summary>
+        /// <c>o = (int) rộng(m) + 44</c>; <c>w = o + 6</c> khi không có nút, <c>o + (int) rộng(n) + 20</c> khi có; trái
+        /// <c>x = round((W − w) / 2)</c> làm tròn nửa lên. Rộng chữ như <c>twelvelord.sqg.b</c> 0x25650ac: <c>GlyphLayout</c> của
+        /// chelthmbd14 (<see cref="HudArt.HeadingWidth"/>), cắt phần lẻ (<c>fcvtzs</c> 0x25670dc); chưa có tệp phông thì đo bằng
+        /// <paramref name="fallback"/>.
+        /// </summary>
+        public static (float o, float w, float x) Layout(string m, string n, float stageW, Func<string, float> fallback = null)
+        {
+            Games.Core.Art.BmFontWidth f = Hu.Art != null ? Hu.Art.HeadingWidth : null;
+            float W(string t) => string.IsNullOrEmpty(t) ? 0 : (int)(f != null ? f.Width(t, Spec.FontSize) : fallback != null ? fallback(t) : 0);
+            float o = W(m) + Spec.LeftPad;
+            float w = string.IsNullOrEmpty(n) ? o + Spec.NoButtonPad : o + W(n) + Spec.ButtonPad;
+            return (o, w, Mathf.Floor((stageW - w) / 2 + 0.5f));
         }
 
         static void Size(RectTransform r, float w) => r.sizeDelta = new Vector2(w * HudStageSpec.Scale, r.sizeDelta.y);

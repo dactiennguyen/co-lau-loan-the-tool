@@ -1,0 +1,107 @@
+using System;
+using System.Globalization;
+using W = Games.Core.Specs.AutoFarmSpec.Window;
+
+namespace Games.Core.Battle
+{
+    // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác
+    /// <summary>
+    /// Phần "Thứ tự ưu tiên ăn quân" của cửa sổ Tự động (<c>com.g.b.sqp</c>, <c>com.mh.a.sqs</c>) và ô % bình máu: chạm chọn,
+    /// dời, mặc định, dòng trạng thái, chuỗi lưu <c>auto_piece_priority</c>.
+    /// </summary>
+    public static class AutoPieces
+    {
+        /// <summary>Bản chép của <see cref="W.DefaultPieceOrder"/>.</summary>
+        public static int[] Default() => (int[])W.DefaultPieceOrder.Clone();
+
+        /// <summary><c>com.g.b.sqt</c> 0x27d6644: <c>f = (f == i) ? −1 : i</c>, chạm lại quân đang chọn thì bỏ chọn.</summary>
+        public static int Tap(int chosen, int i) => chosen == i ? -1 : i;
+
+        /// <summary><c>sqs.a(f, ±1)</c> 0x1a16854: đổi chỗ với ô kề, trả vị trí mới; ở đầu/cuối thì không đổi (trả lại <paramref name="chosen"/>).
+        /// Chưa chọn (<c>−1</c>) thì không làm gì, cửa sổ báo <see cref="W.PickPieceFirst"/>.</summary>
+        public static int Move(int[] order, int chosen, int d)
+        {
+            if (order == null || chosen < 0 || chosen >= order.Length) return chosen;
+            int to = chosen + d;
+            if (to < 0 || to >= order.Length) return chosen;
+            (order[chosen], order[to]) = (order[to], order[chosen]);
+            return to;
+        }
+
+        /// <summary><c>sqs.b()</c> 0x1a181f4: thứ tự bằng <c>h</c> và cả hai ô đang tích.</summary>
+        public static bool IsDefault(int[] order, bool rows45, bool heart)
+        {
+            if (!rows45 || !heart || order == null || order.Length != W.DefaultPieceOrder.Length) return false;
+            for (int i = 0; i < order.Length; i++)
+                if (order[i] != W.DefaultPieceOrder[i]) return false;
+            return true;
+        }
+
+        /// <summary><c>sqs.reset()</c> 0x1a1771c: thứ tự = <c>h</c>, <c>k = l = true</c>.</summary>
+        public static void Reset(int[] order, out bool rows45, out bool heart)
+        {
+            Array.Copy(W.DefaultPieceOrder, order, Math.Min(order.Length, W.DefaultPieceOrder.Length));
+            rows45 = heart = true;
+        }
+
+        /// <summary>Dòng trạng thái (<c>sqp.c()</c> 0x27db9ec).</summary>
+        public static string State(int[] order, int chosen, bool rows45, bool heart, string[] names) =>
+            chosen >= 0 ? $"Đang chọn: {names[order[chosen]]} (hạng {chosen + 1})."
+            : IsDefault(order, rows45, heart) ? W.DefaultOrderText : W.CustomOrderText;
+
+        /// <summary><c>sqs.d()</c> 0x1a19d44: <c>o=0,1,2,3,5,4,70;e=1;h=1</c> (bản làm lại ghi mã quân 0…6).</summary>
+        public static string Write(int[] order, bool rows45, bool heart) =>
+            "o=" + string.Join(",", order) + ";e=" + (rows45 ? "1" : "0") + ";h=" + (heart ? "1" : "0");
+
+        /// <summary><c>sqs.a(String)</c>: từng khoá riêng, khoá thiếu giữ mặc định (<c>"e=0"</c> → thứ tự mặc định, <c>k</c> tắt,
+        /// <c>l</c> bật; rỗng hay <c>"zzz"</c> → mặc định cả ba, <c>ui/prefs2.out</c>); <c>o</c> sai (thiếu, lặp, mã lạ) thì thứ tự
+        /// mặc định. Trả true khi đọc được thứ tự.</summary>
+        public static bool Read(string text, int[] order, out bool rows45, out bool heart)
+        {
+            Reset(order, out rows45, out heart);
+            if (string.IsNullOrEmpty(text)) return false;
+            bool read = false;
+            foreach (string part in text.Split(';'))
+            {
+                int eq = part.IndexOf('=');
+                if (eq < 0) continue;
+                string k = part.Substring(0, eq), v = part.Substring(eq + 1);
+                if (k == "o" && Order(v, order.Length) is int[] o)
+                {
+                    Array.Copy(o, order, o.Length);
+                    read = true;
+                }
+                else if (k == "e") rows45 = v == "1";
+                else if (k == "h") heart = v == "1";
+            }
+            return read;
+        }
+
+        static int[] Order(string v, int n)
+        {
+            string[] p = v.Split(',');
+            if (p.Length != n) return null;
+            var o = new int[n];
+            var seen = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                if (!int.TryParse(p[i], NumberStyles.None, CultureInfo.InvariantCulture, out int k) || k >= n || seen[k]) return null;
+                seen[k] = true;
+                o[i] = k;
+            }
+            return o;
+        }
+
+        /// <summary>Ô % chỉ nhận chữ số (<c>com.g.b.sqb.acceptChar</c> 0x27948b8).</summary>
+        public static bool PotionChar(char c) => c >= '0' && c <= '9';
+
+        /// <summary><c>sqa.a(String, 30)</c> 0x27b33b4 rồi <c>sqc.a(int)</c> 0x19d1b64: trim, rỗng thì 30, còn lại kẹp 1…100.</summary>
+        public static int PotionPct(string text)
+        {
+            string t = text?.Trim();
+            if (string.IsNullOrEmpty(t)) return W.PotionEmpty;
+            if (!long.TryParse(t, NumberStyles.None, CultureInfo.InvariantCulture, out long v)) return W.PotionEmpty;
+            return (int)Math.Max(W.PotionMin, Math.Min(W.PotionMax, v));
+        }
+    }
+}

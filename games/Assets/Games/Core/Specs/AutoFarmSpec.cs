@@ -70,5 +70,27 @@ namespace Games.Core.Specs
         /// <summary>Bit ô sửa đồ của cửa sổ (Nón, Áo, Vũ khí, Nhẫn, Cánh, Giày, Dây chuyền; <c>com.mh.a.sqo</c>, <c>1 &lt;&lt; i</c>)
         /// → ô trang bị của server (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 7 cánh).</summary>
         public static readonly int[] RepairSlots = { 2, 1, 0, 4, 7, 3, 5 };
+
+        // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác
+        /// <summary>Các ô của cửa sổ Tự động (<c>com.g.b.sqa</c>, <c>sqp</c>, <c>sql</c>; <c>com.mh.a.sqs</c>, <c>sqc</c>).</summary>
+        public static class Window
+        {
+            /// <summary>Thứ tự quân mặc định <c>sqs.h</c> (clinit 0x1a2120c) = 0, 1, 2, 3, 5, 4, 70 theo mã quân của game: Ngôi sao
+            /// hạng 5, Giọt nước hạng 6. Bản làm lại đánh số 0…6 (4 Giọt nước, 5 Ngôi sao, 6 Thỏi vàng). Chỉ đọc: chép trước khi sửa.</summary>
+            public static readonly int[] DefaultPieceOrder = { 0, 1, 2, 3, 5, 4, 6 };
+
+            /// <summary>"&lt; Trước" / "Sau &gt;" khi chưa chọn quân (<c>com.g.b.squ</c> 0x27d77fc).</summary>
+            public const string PickPieceFirst = "Chạm vào một quân trước.";
+
+            /// <summary>Dòng trạng thái thứ tự quân (<c>sqp.c()</c> 0x27db9ec).</summary>
+            public const string DefaultOrderText = "Đang dùng thứ tự mặc định.", CustomOrderText = "Đang dùng thứ tự tự đặt.";
+
+            /// <summary>% máu lúc Bắt đầu (<c>sqa.a(String, 30)</c> 0x27b33b4): rỗng thì 30; kẹp
+            /// <c>max(1, min(100, v))</c> (<c>sqc.a(int)</c> 0x19d1b64).</summary>
+            public const int PotionEmpty = SkillTreeSpec.Auto.DefaultPotionPct, PotionMin = 1, PotionMax = 100;
+
+            /// <summary>Mặt nạ ô sửa khi chưa lưu (<c>sqlr.p()</c> 0x12aca70): cả 7 ô.</summary>
+            public const int RepairMaskDefault = 127;
+        }
     }
 }
