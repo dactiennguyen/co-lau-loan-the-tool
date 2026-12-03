@@ -42,7 +42,7 @@ Lần đọc tĩnh thứ hai (30/11 chiều) điền phần lớn mục Còn m�
 | `com.g.e.sqm` (Dialog) + `com.g.t.sqco` (lưới) | Hộp **Túi đồ** trong trận: 6 cột ô 48 cách 53, chạm ô đang chọn là dùng (`c2s/44` qua `sqnc.d39`) | [battle-ui](battle-ui.md#túi-đồ-trong-trận-comgesqm) [bin-native] |
 | `com.g.e.sqeu` + `com.g.h.sqah` | Bảng **Cài đặt trận** (nút Cài đặt) | [battle-ui](battle-ui.md#cài-đặt-trận-comgesqeu) [bin-Java, bin-native] |
 | `com.g.e.sqbq` | Hộp nhập **Chat** (nút Chat) | [battle-ui](battle-ui.md#chat-trong-trận-comgesqbq) [bin-Java, bin-native] |
-| `com.mh.sqgp` | Kho hình của trận (viên `chess_piece_0..8`, `chess_crystal`, mũi tên chọn…) | jadx hàm dựng [bin-Java]; chi tiết ở phần Hoạt ảnh bàn cờ |
+| `com.mh.sqgp` | Kho hình của trận (viên: tấm fx `9220…9228`, dự phòng `chess_piece_0..8`; `chess_crystal`, mũi tên chọn…) | jadx hàm dựng [bin-Java]; chi tiết ở phần Hoạt ảnh bàn cờ |
 | `com.mh.sqfp` | Bảng tên âm thanh `sfx_<tên>_NN.wav` | bảng chuỗi: `atk_vs` (chỉ số 50), `board_turn` (40), `board_swap` (41), `atk_revive` (49)… [bin-native] |
 | `com.mh.sqir` | Cảnh bản đồ; log `fightingMonster`, `fightering monster err` | bảng chuỗi [bin-native] |
 | `com.g.e.sqgn` + `com.g.h.sqah` | Cài đặt, mục **TRẬN ĐẤU**: Bảng ghép, Nhân vật, Chữ thông báo | jadx `sqah` [bin-Java] |
@@ -841,7 +841,7 @@ chạy cùng vòng này: `sqmb.e_()` (0x1308dcc) đọc `sqmb.w` (`sqnc`) rồi 
 | Gợi ý | Mũi tên `9241` chỉ hướng một nước đi được, nhích 8 ↔ 9 đơn vị | sau **10 000 ms** kể từ đầu lượt, một lần mỗi lượt; nước chọn ngẫu nhiên | `sqcz.f()` (0xa04bb4), `sqma.c13` (0x12d0b48), `com.mh.sqdp` |
 | Tráo | Hai viên trượt thẳng tới chỗ của nhau | **14 đơn vị mỗi tick** mỗi trục (ô 42 = 3 tick = 120 ms), vẽ nội suy | `sqck.a5` → trạng thái 4, `sqck.b_` 0x9831a8, vẽ `sqck.d15` 0x97c8dc |
 | Tráo sai | Hai viên trượt sang (như Tráo), chờ, âm `board_swap_fail`, trượt về | trượt 3 tick, chờ `E = 4`, kiểm tra, trượt về, chờ `E = 4`: **10 lần cập nhật = 400 ms** từ lúc chạm tới trạng thái 15 | `sqnc.d9` trạng thái 1 → 2 (0x14bf9d0, 0x14c7e44) |
-| Ăn | Khung 1…6 của tấm viên theo dãy `{1, 1, 2, 3, 4, 4, 5, 6}`, rồi ẩn | 8 tick = 320 ms; cả đoạn chờ chung `cu.j` tick (0 với nước thường), không so le từng viên | `sqcm.d` (clinit 0x99b708), `sqbl.a7` 0x80fd98, `sqck.b_` |
+| Ăn | Bước `{1, 1, 2, 3, 4, 4, 5, 6}` của động tác 2 tấm fx `9220 + i` (bước 6 ngoài tấm: tick cuối trống), rồi ẩn ([Tấm](#tấm-viên-fx-9220)) | 8 tick = 320 ms; cả đoạn chờ chung `cu.j` tick (0 với nước thường), không so le từng viên | `sqcm.d` (clinit 0x99b708), `sqbl.a7` 0x80fd98, `sqck.b_` |
 | Dây chuyền | ăn → rơi + lấp → quét lại → ăn … | ăn chờ 8 tick; rơi chờ `sqcm.a(42·N) + 1` (N hàng: 1 → 3 … 8 → 8 tick); quét 0 | [Máy trạng thái](#máy-trạng-thái-sqnc) |
 | Bàn mới | Xoá kiểu hộp chéo, rồi cả bàn rơi vào | xoá ô (i, j) sau `i + j` tick, `E = 22`; rơi viên (r, c) từ hàng `r − 9` sau `(9 − r) + (c − 2)` tick, `E = 26` | `sqmx.n51` 0x1434bd8, `sqmx.o52` 0x143530c |
 | Nước của quái | Con trỏ đỏ tím lướt từ ô cũ tới ô nguồn, dừng, hiện mũi tên, rồi tráo | chờ 25 tick rồi gửi `c2s/14`; khi có nước: lướt (mỗi tick nửa quãng còn lại, ≥ 2) + chờ **20 tick = 800 ms** | [Lượt của đối thủ](#lượt-của-đối-thủ) |
@@ -857,15 +857,38 @@ chạy cùng vòng này: `sqmb.e_()` (0x1308dcc) đọc `sqmb.w` (`sqnc`) rồi 
 
 ### Viên cờ `com.mh.sqck`
 
-- **Tấm.** `chess_piece_0..8.png` 294×42 = **7 khung 42×42 xếp ngang**: khung 0 là viên đứng yên, khung 1–6 là hiệu ứng ăn
-  (`C = rộng/7`, `D = cao` trong hàm dựng `sqck`) [bin-Java, file]. Nếu `sqgp.f()` có tấm `.fx` thì dùng `sqdx[]` thay cho ảnh
-  (`sqgp.d`) [bin-Java]: tấm `9220 + i` (`sqgp.f11` 0xd152b8: `mov w8, 9`, `add w8, w21, 0x2404`) [bin-native]. Trong file
-  `9220.fx.bytes`, động tác 2 (ăn) là **12 tick** `{0,0,1,1,2,2,3,3,4,4,5,5}` có lệch riêng từng bước (bước 3 (0, 4), bước 4
-  (8, 0), bước 5 (0, 56)), hộp 168, neo 3 [file], khác dãy PNG 8 tick; khi có tấm fx `sqck` chạy động tác nào: Còn mở.
+- <a id="tấm-viên-fx-9220"></a>**Tấm: máy dùng tấm fx `9220 + i`, không dùng PNG (REA 03/12).** Hàm dựng `sqgp` gọi `sqgp.f()` (`f11`
+  0xd152b8) trước: dựng `sqdx[9]` từ `sqdw.a(9220 + i)` (`mov w8, 9`; `add w8, w21, 0x2404`; `sqgp.e = 9220`, `sqgp.j = 9` [bin-Java]).
+  Chỉ khi `f()` trả null mới nạp `chess_piece_i.png` (294×42, 7 khung 42×42, `C = rộng/7` trong hàm dựng `sqck`). Remake có đủ 9 tấm
+  nên chỉ đi đường fx; ảnh `s0.png` của máy (viên đào viền nâu đậm, màu đậm) khớp khung `9223`, không khớp khung 0 `chess_piece_3`.
+  Mỗi tấm có 7 động tác **trùng số hàng** `sqfa.l` của viên: 0 `{−1}`, 1/3/4/5/6 một bước (khung 0), 2 (ăn) 6 bước; hộp 168, neo 3
+  [file]. Cách `sqck` vẽ khi `x` (`sqdx[]`) khác null [bin-native]:
+  - Hàm dựng `sqck` gọi `sqfa.a(x[0], 0)`; `sqck.f(i)` (`f2` 0x9702f8) gọi `sqfa.b(x[i])` (GetMethodID `b` `(Lcom/mh/sqdx;)V`, chuỗi
+    pool 0xee / 0x5bf1) nếu `x` khác null, không thì `i = w[i]`. `sqck.a3` (đứng yên), `a5` (tráo), `a6` (rơi) gọi `f(i)`; `a7` (ăn) không.
+  - `sqfa.a(sqdx, l)` (`a5` 0xc132bc): `n = sqdx`, `m[k] = sqdu.d(k).k` (dãy tick của động tác k, theo **chỉ số**: `sqdu.d` 0xafeb98 =
+    `o[i]`), `l = l`, rồi `a_(neo của động tác)`. `sqfa.b(sqdx)` (`b6` 0xc1620c) giữ `l`, `o`, `E`, gọi `a(sqdx, l)`, `a_(E)` rồi kẹp `o`.
+  - `sqbl.a7` (0x80e31c, `b8` cũng vậy) gọi `ck.a(sqbl.d)` (0x80f248, `sqfa.a([[B)` `a20` 0xc2e2c0 chép bảng byte sang `m`) rồi
+    `ck.a(x, y, kt.i, cu.j)`. Vậy khi ăn `m[2]` là **`sqcm.d = {1,1,2,3,4,4,5,6}`** chứ không phải dãy 12 tick trong file.
+  - Vẽ: `sqck.a_` → `e18` (0x980cc8): `x` khác null (IsSameObject 0x981370) thì `sqfa.a_(sql, 0, 0)` không ảo; `sqfa.a_` (`a_8`) đọc
+    `w27 = m[l][o]` (GetIntArrayRegion 0xc1ba1c, bỏ qua nếu < 0) rồi `sqfa.a(sql, w27, 0, 0)` (`a10` 0xc2af6c) →
+    `n.a(sql, l, w27, A, B, h, E)` (0xc2bbe4). Tức là **động tác = hàng `l`, bước = `m[l][o]`**.
+  - `sqdx.a9` (0xb1053c) coi đối số đó là **chỉ số bước**: bỏ qua nếu `bước < 0` (`tbnz` 0xb10aa4) hoặc `bước ≥ sqdv.a()` (`cmp`
+    0xb10c6c; `sqdv.a` 0xafcdb8 = `g.length` = số bước). Lệch khung chia `c` (`sdiv`), vẽ 1/`c`; `c = 4` ở bậc 2 ([Cỡ vẽ](#cỡ-vẽ-tấm-trận)).
+  - Kết quả: viên đứng/rơi/tráo/xoá hộp vẽ bước 0 của động tác 1/3/4/5 (khung 0 trong hộp 168 → 42, neo giữa ở (A, B)). Khung 0
+    không phải lúc nào cũng phủ đủ hộp: lệch file / cỡ khung là `9220`, `9225`, `9228` (0, 0) 168×168; `9221` (0, 8) 168×152;
+    `9222`, `9223` (8, 4) 156×160; `9224` (16, 12) 136×144; `9226` vàng (4, 20) 160×128; `9227` (0, 8) 168×152 [file]. Mọi lệch và cỡ
+    chia hết cho 4 nên `sdiv` không cắt số (ví dụ đào `9223`: 39×40 lệch (2, 1)). Ăn: bước `{1,1,2,3,4,4,5,6}` của động tác 2 = khung 2, 2, 3, 4, 5, 5, 6 của tấm (lệch
+    file: `9220` bước 3 (0, 4), bước 4 (8, 0), bước 5 (0, 56); `9228` bước 4 (28, 0), bước 5 (52, 0)) và **tick cuối trống** (bước 6
+    ngoài 6 bước). Khác PNG (khung 1…6): khung 1 của tấm (bước 0) không bao giờ hiện. Dãy 12 tick của file không dùng.
+  - Trong lúc chờ `d` của hàng 2, `sqck.a7` đã gọi `b_(2)` (`o = 0`, `sqck.b_10` 0x976c24), và `a_12` không có nhánh riêng cho hàng 2,
+    nên viên vẽ bước `m[2][0] = 1`, không phải khung đứng yên.
+  - Remake (03/12): `PieceView` vẽ `SheetView(9220 + tấm, 1/4)` với động tác `PieceDraw.Action = Row`, bước `PieceDraw.Frame`;
+    co giãn (nảy, rơi) bằng `localScale` của nút `Scale` đặt ở `(A, tâmY + dời)`, xoá hộp bằng `RectMask2D`. `BattleViewSpec.PieceSheet`,
+    `PieceSheets`; `BattleArt.asset` có tấm `9220…9228`, bỏ `chess_piece_*`. Kiểm tra: `PieceArtTests`.
 - **Mã viên → tấm** (`sqkt.a()` 0x1098e80, hàm dựng `sqkt(e, f, g, h, i)`: `e` mã trong gói, `f` loại, `g` bit, `h` cấp, `i` tấm)
   [bin-native]:
 
-  | Mã | Loại | Cấp `h` | Tấm `chess_piece_i` |
+  | Mã | Loại | Cấp `h` | Tấm `i` (fx `9220 + i`) |
   |---|---|---:|---|
   | 0…5 | kiếm, tim, âm dương, đào, giọt, sao | 1 | 0…5 |
   | 10 | kiếm (Kiếm lửa) | 2 | **8** |
@@ -880,7 +903,7 @@ chạy cùng vòng này: `sqmb.e_()` (0x1308dcc) đọc `sqmb.w` (`sqnc`) rồi 
     đặt `J = sqtf.a(4)` (ngẫu nhiên 0…3). Không hàm vẽ nào trong 21 hàm của `sqck` và ~93 hàm của `sqmx` đọc cấp; ngoài
     `sqbl.a4/a5/a6` chỉ `sqnc.a12/b13` (logic ghép, nâng cấp) đọc `sqkt.h` [bin-native]. Khác biệt duy nhất trên màn: mã 10 dùng
     tấm 8 (Kiếm lửa); 11–15 và 20–25 dùng đúng tấm cấp 1.
-  - **`chess_piece_7`** (fx `9227`) được nạp (vòng 9 tấm trong `sqgp`) nhưng không mã viên nào trỏ tới tấm 7 ở 1.1.2 [bin-native].
+  - **Tấm 7** (fx `9227`, dự phòng `chess_piece_7`) được nạp (vòng 9 tấm trong `sqgp`) nhưng không mã viên nào trỏ tới tấm 7 ở 1.1.2 [bin-native].
 - **Trạng thái** = hàng `sqfa.l`, đặt qua `sqfa.b_(int)`; bảng khung theo hàng là `sqbl.d` =
   `{{−1}, {0}, sqcm.d, {0}, {0}, {0}, {0}}` (hàm dựng `sqbl`) [bin-Java], với `sqcm.d = {1, 1, 2, 3, 4, 4, 5, 6}` [bin-native].
   Mỗi tick `sqck.b_()` (0x9831a8) chạy: nếu `d ≥ 1` thì `d − 1` và chưa làm gì (chờ), không thì xử lý theo hàng
@@ -955,7 +978,7 @@ chạy cùng vòng này: `sqmb.e_()` (0x1308dcc) đọc `sqmb.w` (`sqnc`) rồi 
     `ArrowTransform`, `ArrowAnchor`, `ArrowSwitch`) vẽ bằng `DrawRegion.Place` như gợi ý; `StepMarks` tăng bộ đếm chỉ khi con trỏ hiện
     và đang chỉ (`Point`) hoặc đang lướt (`Glide`); `Deselect` dừng lướt (như `hide()` → trạng thái 0). Bản trước xoay mũi tên lệch 90°
     và dùng lệch 8/9 của gợi ý.
-- **Cỡ vẽ tấm trận (`sqdx.c`).** `sqdx` chỉ được dựng ở `sqdw.d(sheet)` (0xb2163c): `new sqdx(…, sqdw.a(sheet, sqk.b()))`;
+- <a id="cỡ-vẽ-tấm-trận"></a>**Cỡ vẽ tấm trận (`sqdx.c`).** `sqdx` chỉ được dựng ở `sqdw.d(sheet)` (0xb2163c): `new sqdx(…, sqdw.a(sheet, sqk.b()))`;
   `sqdw.a(sheet, k)` (0xb246e8) trả `2k` khi `k` là 1 hoặc 2 và `sheet` nằm trong mảng tĩnh `sqdw.d`, không thì `k` (`lsl`
   0xb24b44) [bin-native]. `sqdw.d` (clinit 0xb24b6c, 39 số): 9209, 9215, 9220…9228, 9241, 9243, 9244, 9245, 9201, 9202, 9203, 9216
   và các tấm kỹ năng `1000099…4007099`; không có 9204, 9212, 9206. `sqk.b()` = bậc tài nguyên, máy thử = 2 (Frida 30/11,
@@ -1373,7 +1396,8 @@ Phần kỹ năng do một phần việc riêng làm tiếp; dưới đây là n
 
 | Tài sản | Dùng ở | Đường dẫn trong `games/Assets/GameAssets/` |
 |---|---|---|
-| `chess_piece_0..8.png` 294×42 | viên, 7 khung | `unclassified/chess_piece_0.png` … `chess_piece_8.png` |
+| tấm `9220`…`9228` (khung 168, 7 động tác, neo 3) | viên (máy dùng tấm này, [Tấm](#tấm-viên-fx-9220)) | `vfx/battle/9220.*` … `9228.*` |
+| `chess_piece_0..8.png` 294×42 | dự phòng của viên khi thiếu tấm (remake không dùng) | `unclassified/chess_piece_0.png` … `chess_piece_8.png` |
 | tấm `9241`, `9244` (mũi tên 76×68, hộp 56×44, lệch −8, −12) | con trỏ, gợi ý | `vfx/battle/9241.png` + `.fx.bytes`, `9244.*` |
 | tấm `9243`, `9245` (khung 172×172, neo 3) | con trỏ | `vfx/battle/9243.*`, `9245.*` |
 | tấm `9215` (khung 248 và 192, 2 bước) | con trỏ | `vfx/battle/9215.*` |
@@ -1396,6 +1420,40 @@ Phần kỹ năng do một phần việc riêng làm tiếp; dưới đây là n
 
 Tấm `vfx/battle/*.fx.bytes` đọc được bằng `Games.Core.Art.FxSheet`; cỡ vẽ = cỡ tấm / `sqdx.c` (4 hoặc 2 ở bậc 2, xem
 [Chạm, chọn, gợi ý](#chạm-chọn-gợi-ý)).
+
+### Ảnh khác bản máy, bậc tài nguyên và lọc ảnh
+
+Rà 03/12 (tĩnh: `trace.sh`, r2, giả lập `emux`; script trong `captures/evidence-piece-art/`).
+
+**Tấm `sqdw.d`** (39 số, clinit 0xb24b6c theo thứ tự: 9209, 9215, 9220…9228, 9241, 9243, 9244, 9245, 1000099, 1001099, 1004099…1008099,
+2000099, 2003099, 2004099, 2006099…2008099, 4000099…4003099, 4005099…4007099, 9201, 9202, 9203, 9216). Remake:
+
+| Tấm | Máy (bậc 2) | Remake | Kết luận |
+|---|---|---|---|
+| `9220…9228` viên | tấm fx, 1/4 ([Tấm](#tấm-viên-fx-9220)) | trước 03/12: `chess_piece_i.png` (dự phòng) | sửa: `PieceView` vẽ tấm |
+| `9220 + n` icon `chess:n` (Cẩm nang, Tự động `com.g.b.sqv` = `sqb("chess:" + i, 44, 44)`) | `com.g.i.sqb.a5` 0x31ad53c: bậc ∈ {1, 2, 4} thì `sqdw.a(9220 + n)` (giả lập `chessfx.py`, bậc 2: gọi `sqdw.a(9223)` cho n = 3), vẽ `sqdx.a(Batch, 1, k[0], x, y, d/42)` (`a11` 0xb13ea0: tỉ lệ `d/42/c`, góc trên-trái hộp, lệch khung × tỉ lệ) | trước 03/12: khung 0 `chess_piece_n` | sửa: `PieceIcon` ([hud-windows](hud-windows.md#mã-icon-cẩm-nang-comgisqb--commhnsqf)) |
+| `9241`, `9243`, `9244`, `9245` con trỏ/mũi tên; `9201…9203` nổ; `9209` tinh thể; `9216` biểu tượng trạng thái; 22 tấm kỹ năng | tấm, 1/4 | `SheetView`/`FxFrames` chia `BattleViewSpec.SheetDivisor`, `SkillFxSpec.SheetDivisor` = 4 | đã khớp |
+| `9215` khung zoom | tấm, 1/4, chỉ khi có `s2c/1261` | không vẽ (không có gói) | đã khớp (xem `TR6` ở [measure-todo](measure-todo.md#trận-đấu-và-bàn-cờ)) |
+| ngoài danh sách: `9204` sao, `9212` vòng chờ, `9200`/`9207`/`9210` nhân vật, `9213`/`9214` dấu, `9206` cổng | tấm, 1/2 | chia 2 (`SmallSheetDivisor`, `BattleFighterSpec.Fx`, `StampDivisor`, `FxView` đơn vị `HudStageSpec.Scale`) | đã khớp |
+
+**Bậc tài nguyên.** `sqk.b()` = 2 trên máy thử. Nơi đọc bậc đã thấy: `sqdw.a(sheet, k)` (`c = 2k` cho 39 tấm trên, `k` cho tấm khác);
+`com.g.i.sqb.a5` (thử tấm khi bậc ∈ {1, 2, 4}); `com.mh.q.sqf` (lọc, dưới); TierImage `com.mh.q.sqj` (chọn cỡ theo `sqj.e2` 0x1e060dc,
+xem [hud-windows](hud-windows.md#viền-động-theo-cấp-cường-hoá)). `sqp.b(tên)` (0x25bbf3c) không theo bậc: đổi `.png` thành `.dat`, đọc một
+file. Remake không có thư mục `x1/`, `x2/` theo bậc cho các ảnh trên.
+
+**Lọc ảnh (filter)** trên máy, theo lớp:
+
+| Lớp | Lọc | Nguồn | Remake (`LicensedTextureImporter`: Bilinear, không mipmap) |
+|---|---|---|---|
+| `sqp` của tấm fx (`sqdw.d` đặt `sqp.c = true`) | Linear | `sqp.a9` 0x25c7940: `setFilter(c ? Linear : Nearest)` (GetStaticObjectField 0x25c8474 / 0x25c8708, gọi 0x25c8954) | khớp |
+| `sqp` thường `sqp.b("x.png")` (`c` để false): trong trận `skill_stat_updown`, `casting_ball`, `blood_throw`, `chess_crystal`, `star_blue`, `fire_rage*`, `barrier` (`sqgp`), `text_win/lose` (`sqmx` hàm dựng), `zoom_focus`; ngoài trận `magic_gate`, `blacksmith`, `font_*` | Nearest | như trên | Bilinear: **khác**, chưa đổi (dưới) |
+| TierImage `com.mh.q.sqj` | Linear khi `sqj.m` hoặc `sqc.d`, không thì Nearest | `sqj.a4` 0x1e0d294 (GetBooleanField `m` 0x1e0e384, `d` 0x1e0f480, setFilter 0x1e0fe34); giả lập `tierfilter.py`: (m, d) = (0, 0) → Nearest, (0, 1), (1, 0), (1, 1) → Linear | Bilinear: khác ở ảnh có `m = d = false`, chưa lập danh sách |
+| `com.mh.q.sqf` (SmallImage `sqg`, icon đồ `offline/i<n>.dat`) | Linear khi `sqk.b(sqk.b())` (bậc ∈ {1, 2, 4}), tức Linear ở bậc 2 | hàm dựng `sqf` [bin-Java] | khớp |
+
+Chưa đổi lọc trong importer: chưa chứng minh được ảnh `sqp` thường nào remake vẽ đúng bằng đường `sqp.b` đó (ví dụ banner Thắng/Thua:
+`sqmx` hàm dựng gọi `sqp.b("text_win.png")` nhưng `sqy` cũng nạp `sqgo.c("text_win")` qua lớp khác; remake không vẽ `blood_throw`,
+`casting_ball`, `skill_stat_updown`, `chess_crystal`, `star_blue`), và danh sách ảnh TierImage `m = d = false` chưa có. Việc đo:
+`TR16` ở [measure-todo](measure-todo.md#trận-đấu-và-bàn-cờ).
 
 ### Lớp để hook bằng Frida
 
@@ -1432,7 +1490,6 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
 | Âm `board_<loại>` khác (`board_drop`…) phát ở đâu (`sqfp.a(int)` 0xc7b500 trả tên). `board_swap`: không phát khi tráo ([Tráo không có âm](#tráo-không-có-âm)) | Quét JNI `sqnc`/`sqbl`/`sqma`/`sqmx`; giả lập đường tráo (02/12) | Tìm chỗ nạp id phương thức `sqfp.a(I)` trong bảng `cmethods` |
 | Pha 2 của `sqdc`: khung `i` khi tới đích bị đặt lại 1 (không ảnh hưởng vì đã ẩn); nhánh `sqo.g` (màn dọc) của `sqdc.a` | Giả lập 0xa300e4 với `sqo.g = 0` | Giả lập với `sqo.g = 1` |
 | Ô ứng viên của đợt đầu sau khi tráo (`sqnc.a25` → `a2`) và chữ thứ hai ở chỗ giao L/T của [Combo "xN"](#combo-xn) | Đếm N, chỗ chữ, đặt lại đã giả lập (03/12) | Giả lập `a25` với bàn có chữ L |
-| Khi có tấm fx viên `9220 + i`, `sqck` chạy động tác ăn nào (12 tick trong file hay dãy 8 tick) | Giải `9220.fx.bytes` | Đọc `sqck.a7` / `sqfa.b_(I)` khi `x != null` |
 | Bộ đếm `K`, `J` của `sqck.b_` (hàng `l − 2`, 0x985180) | Thấy đếm, chưa thấy vẽ | Đọc nhánh bảng nhảy 0x985180 và các hàm vẽ dùng `J`/`K` |
 | Trận mới có đi qua trạng thái 0 (cả bàn rơi vào) lúc mở màn không | Ai đặt 0: tick 10 | Đọc chỗ `sqmb.a20` gọi bộ điều khiển; Frida `d9` khi có trận được phép |
 | Khung vẽ `blood_throw` (đã biết chỗ dùng: `sqll.g = sqgp.p`, vẽ trong `sqll.a_27` khi `sqll.e ≤ 6` và đòn không trượt, xem [battle-fighters](battle-fighters.md#commhsqll-đội-chỗ-đứng-thứ-tự-vẽ)) | Hằng 5, 6 ở 0x11de858, 0x11debe4 | Đọc tuyến tính `sqll.a_27` 0x11de65c… |
