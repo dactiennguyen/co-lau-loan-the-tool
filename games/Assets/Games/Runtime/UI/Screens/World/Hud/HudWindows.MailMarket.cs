@@ -29,7 +29,7 @@ namespace Games.UI.Screens
                 return;
             }
             Transform t = _current.transform;
-            if (t.Find("ItemInfo") != null || t.Find("SellDialog") != null || t.Find("QuantityDialog") != null || UiKit.ModalOpen(t)) return;
+            if (t.Find("ItemInfo") != null || t.Find("MarketInfo") != null || t.Find("SellDialog") != null || t.Find("QuantityDialog") != null || UiKit.ModalOpen(t)) return;
             foreach (InputField input in t.GetComponentsInChildren<InputField>())
                 if (input.isFocused) return;
             _mailMarketStale = false;
