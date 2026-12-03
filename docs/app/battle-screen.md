@@ -1350,7 +1350,7 @@ Remake (01/12): `Core/Battle/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) n�
   ([Âm thêm lượt](#âm-thêm-lượt)).
 
   **Vẽ** `o.sqe.a1` 0x1cac800 với trạng thái 3 (`oe_a1_count.py`): tâm giữa bàn, tỉ lệ `s` = `kẹp(u/52; 0,8; 1,3)` × "Chữ thông báo" ×
-  `g(tick)` (phóng 1,3 → 1 trong 6 tick), không dời; dải đen cao **1,5 ×** chiều cao cụm × `s` (biển lượt dùng 1,6 × cao ảnh), rồi
+  `g(tick)` (phóng 1,3 → 1 trong 6 tick), không dời; dải đen cao **1,5 ×** chiều cao cụm × hệ số ô, không theo nhịp phóng (`F 3`: số phóng 1,075 mà dải vẫn 88,875; `captures/evidence-extra-turn/s/oe_a1_count.out`) (biển lượt dùng 1,6 × cao ảnh), rồi
   `o.sqe.a5(sql, N, đỏ, cx, cy, s)` (0x1cb4118). `a5` lấy bảng phần `o.sqd.a(String)` (0x1caa0c8: một hàng `[x, đỉnh, rộng, cao]` cho
   `txt_con`, mỗi chữ số, `txt_luot`; hằng `1.638`, `8.6`, `91` ghi trong hàm; lấy min đỉnh / max đáy để căn giữa dọc) và vẽ bằng
   `sqj.a` (`oe_a5.py`, `o.sqf` lấy theo [Vẽ chữ số](#chữ-nổi-sát-thương-hồi-máu)). Bảng vị trí (đơn vị stage, tính từ tâm, nhân `s`):

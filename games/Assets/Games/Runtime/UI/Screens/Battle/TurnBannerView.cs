@@ -136,7 +136,7 @@ namespace Games.UI.Screens
             _ink.alpha = ink;
             float cy = _cy - BattleBanners.Shift(_kind, t) * factor;
             Bu.At(_root, _cx, cy);
-            float h = _bandHeight * _imageH * s;
+            float h = _bandHeight * _imageH * (_kind == BattleBannerSpec.Count ? factor : s);
             int top = BattleGeometry.Round(cy - h / 2), height = BattleGeometry.Round(h);
             List<(int x, int w, float alpha)> cols = BannerBand.Columns(BattleGeometry.Round(_cx - _side / 2f), _side, ink);
             while (_columns.Count < cols.Count) _columns.Add(Bu.Sprite(_band, "Column " + _columns.Count, null, 0, 0, 0, 0));
