@@ -18,19 +18,19 @@ namespace Games.Core.Net
     }
 
     /// <summary>
-    /// Một công thức Chế tạo (CraftList, S2C 160; game-server <c>[[craft]]</c>). Nhóm: 0 trang bị, 1 cánh, 2 Băng Kiếm, 3 đổi
-    /// Băng Tâm. Món ra: <see cref="Item"/> cố định, hay 0 thì một trang bị ngẫu nhiên của ô <see cref="Slot"/> (mã ô của server,
+    /// Một công thức Chế tạo (CraftList, S2C 160; game-server <c>[[craft]]</c>). Nhóm: 0 trang bị, 1 cánh, 2 Băng Kiếm. Món ra: <see cref="Item"/> cố định, hay 0 thì một trang bị ngẫu nhiên của ô <see cref="Slot"/> (mã ô của server,
     /// 255 không có) ở cấp <see cref="OutLevel"/>.
     /// </summary>
     public sealed class CraftRecipe
     {
-        public const int Gear = 0, Wings = 1, IceSword = 2, Exchange = 3;
+        public const int Gear = 0, Wings = 1, IceSword = 2;
         public const int NoSlot = 255;
 
         public int Id, Group, Level, Rate = 100;
         public string Name = "";
         public ulong Xu;
-        public bool Repeat;
+        /// <summary>Phí trả bằng "Xu khóa hoặc Xu" (Bậc I, đo CR1); trả Xu khóa thì món ra khoá giao dịch.</summary>
+        public bool XuKhoa;
         public List<CraftInput> Inputs = new List<CraftInput>();
         public uint Item;
         public int Slot = NoSlot, OutLevel, Quantity = 1;
@@ -49,7 +49,7 @@ namespace Games.Core.Net
     /// </summary>
     public static class CraftMessages
     {
-        /// <summary>Craft (C2S 161): <c>u16 mã công thức, u16 số lần</c> (0 là hết, chỉ công thức đổi nhiều lần).</summary>
+        /// <summary>Craft (C2S 161): <c>u16 mã công thức, u16 số lần</c> (luôn 1; số khác server trả "Không có công thức này").</summary>
         public static byte[] Craft(int id, int times) => new PacketWriter().U16(id).U16(times).ToArray();
 
         public static (int id, int times) Craft(byte[] payload)
@@ -61,8 +61,8 @@ namespace Games.Core.Net
         }
 
         /// <summary>
-        /// CraftList (S2C 160): <c>u16 n</c>, mỗi công thức <c>u16 mã, u8 nhóm, str tên, u16 cấp cần, u8 tỉ lệ %, u64 Xu, u8 làm nhiều
-        /// lần, u8 k, k × {u32 mã, str tên, u16 số}, u32 món ra, u8 ô trang bị, u16 cấp món ra, u16 số món ra</c>.
+        /// CraftList (S2C 160): <c>u16 n</c>, mỗi công thức <c>u16 mã, u8 nhóm, str tên, u16 cấp cần, u8 tỉ lệ %, u64 Xu, u8 trả Xu
+        /// khóa hoặc Xu, u8 k, k × {u32 mã, str tên, u16 số}, u32 món ra, u8 ô trang bị, u16 cấp món ra, u16 số món ra</c>.
         /// </summary>
         public static List<CraftRecipe> CraftList(byte[] payload)
         {
@@ -73,7 +73,7 @@ namespace Games.Core.Net
             {
                 var c = new CraftRecipe
                 {
-                    Id = r.U16(), Group = r.U8(), Name = r.Str(), Level = r.U16(), Rate = r.U8(), Xu = r.U64(), Repeat = r.U8() != 0,
+                    Id = r.U16(), Group = r.U8(), Name = r.Str(), Level = r.U16(), Rate = r.U8(), Xu = r.U64(), XuKhoa = r.U8() != 0,
                 };
                 int k = r.U8();
                 for (int j = 0; j < k; j++) c.Inputs.Add(new CraftInput(r.U32(), r.Str(), r.U16()));
@@ -92,7 +92,7 @@ namespace Games.Core.Net
             var w = new PacketWriter().U16(list.Count);
             foreach (CraftRecipe c in list)
             {
-                w.U16(c.Id).U8(c.Group).Str(c.Name).U16(c.Level).U8(c.Rate).U64(c.Xu).U8(c.Repeat ? 1 : 0).U8(c.Inputs.Count);
+                w.U16(c.Id).U8(c.Group).Str(c.Name).U16(c.Level).U8(c.Rate).U64(c.Xu).U8(c.XuKhoa ? 1 : 0).U8(c.Inputs.Count);
                 foreach (CraftInput i in c.Inputs) w.U32(i.Item).Str(i.Name).U16(i.Quantity);
                 w.U32(c.Item).U8(c.Slot).U16(c.OutLevel).U16(c.Quantity);
             }

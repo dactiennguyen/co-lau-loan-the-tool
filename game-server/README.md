@@ -353,7 +353,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 141 | OpenFees | rỗng: hỏi bảng phí. Trả OpenFees (chỉ món có phí) |
 | 150 | ItemDetail | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: hỏi chỉ số một món. Trả ItemDetail; ô trống: Notice "Ô này không có đồ". Dùng được trong trận. Xem [Chỉ số riêng từng món](docs/rules/items.md#chỉ-số-riêng-từng-món) |
 | 160 | CraftList | rỗng: bảng công thức Chế tạo. Phải đứng gần Pháp sư. Trả CraftList. Xem [Chế tạo](docs/rules/craft.md) |
-| 161 | Craft | `u16 mã công thức, u16 số lần` (1; 0 là hết, chỉ công thức đổi): chế. Được: CraftResult, Notice, CharacterInfo, BagSlots. Không (thiếu nguyên liệu, Xu, cấp, chỗ, xa Pháp sư): chỉ Notice. Không trong trận |
+| 161 | Craft | `u16 mã công thức, u16 số lần` (phải là 1; số khác: Notice "Không có công thức này"): chế. Được: CraftResult, Notice, CharacterInfo, BagSlots. Không (thiếu nguyên liệu, Xu, cấp, chỗ, xa Pháp sư): chỉ Notice. Không trong trận |
 | 170 | FriendList | rỗng. Trả Friends. Dùng được trong trận. Xem [Bạn bè](docs/rules/friends.md) |
 | 171 | FriendAdd | `u64 mã nhân vật`: kết bạn một chiều. Được: Notice "Đã thêm X vào danh sách bạn bè.", Friends. Không (đã có, chính mình, không có nhân vật, đủ 100): chỉ Notice |
 | 172 | FriendRemove | `u64 mã nhân vật`. Trả Notice, Friends |
@@ -442,8 +442,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 150 | ItemDetail | `u8 nơi, u8 ô, u32 mã, str tên, u8 phẩm chất, u8 cấp cường hoá, u8 hệ, u16 bậc (1, 21, 51, 101), u8 n, n × {u8 mã chỉ số (bảng it0 như chỉ số món của Bag), str tên, u32 gốc (đã nhân phẩm chất), u32 phần cường hoá}`. Món không phải trang bị: n = 0. Client không cần gói này (bản ghi món đã có chỉ số); giữ cho công cụ |
 | 151 | UpgradePreview | như ItemDetail (nơi 1, ô túi của món, cấp cường hoá = cấp sau): chỉ số món sau lần nâng kế tiếp. Gửi ngay sau SmithQuote của nâng cấp (gói 110 với `bắt đầu` = 0) khi đứng gần Pháp sư và ô có trang bị chưa tới trần cường hoá của bậc, như `s2c/1258` của game gốc |
 | 152 | GearBonus | `u8 nơi, u8 ô, u8 hệ, u16 % đúng hệ, u8 đúng hệ nhân vật (0/1), u8 số món của bộ (0: món không tính vào bộ nào), u16 % tấn công của bộ, u16 % HP của bộ, u8 số món cùng hệ đang mặc, u8 bộ đang chạy (0/1)`. Gửi ngay sau ItemDetail: dòng "Đúng hệ nhân vật: +x%" và "Bộ cùng hệ (n/4)" của cửa sổ chi tiết. Xem [Thưởng hệ và bộ](docs/rules/items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ) |
-| 160 | CraftList | `u16 n`, mỗi công thức: `u16 mã, u8 nhóm (0 trang bị, 1 cánh, 2 Băng Kiếm, 3 đổi Băng Tâm), str tên, u16 cấp cần, u8 tỉ lệ %, u64 Xu mỗi lần, u8 làm nhiều lần, u8 k, k × {u32 mã, str tên, u16 số}, u32 món ra (0: trang bị ngẫu nhiên), u8 ô trang bị (255 không), u16 cấp món ra, u16 số món ra` |
-| 161 | CraftResult | `u16 mã, u16 số lần, u16 số lần thành công, u8 n, n × u32 món nhận` (mỗi mã một lần) |
+| 160 | CraftList | `u16 n`, mỗi công thức: `u16 mã, u8 nhóm (0 trang bị, 1 cánh, 2 Băng Kiếm), str tên, u16 cấp cần, u8 tỉ lệ %, u64 phí mỗi lần, u8 trả Xu khóa hoặc Xu (1: Bậc I, trả Xu khóa thì món ra khoá; 0: chỉ Xu; trước CR1 byte này là "làm nhiều lần"), u8 k, k × {u32 mã, str tên, u16 số}, u32 món ra (0: trang bị ngẫu nhiên), u8 ô trang bị (255 không), u16 cấp món ra, u16 số món ra` |
+| 161 | CraftResult | `u16 mã, u16 số lần (1), u16 số lần thành công (0, 1), u8 n, n × u32 món nhận` |
 | 170 | Friends | `u16 n, n × {u64 mã, str tên, u16 cấp, u8 đang trong game}`: người online trước, rồi theo tên |
 | 171 | Whisper | `u64 mã người gửi, str tên người gửi, u64 mã người nhận, str tên người nhận, str chữ` (chữ đã làm sạch) |
 | 180 | Zones | `u8 n, n × {u8 khu, u8 độ đông (0 vắng, 1 vừa, 2 đông), u8 số người, u8 tối đa}` |
@@ -487,7 +487,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Túi đồ, tiền, thuộc tính món, trang bị, độ bền | [items.md](docs/rules/items.md) |
 | Đồ rơi trên đất | [drops.md](docs/rules/drops.md) |
 | Danh mục đủ 731 vật phẩm: ý nghĩa, cách dùng, server dùng được chưa | [item-catalog.md](docs/rules/item-catalog.md) |
-| Chế tạo: trang bị Bậc I–III, cánh, Băng Kiếm, đổi Băng Tâm | [craft.md](docs/rules/craft.md) |
+| Chế tạo: trang bị 6 loại Bậc I–III, cánh, Băng Kiếm (theo CR1 03/12) | [craft.md](docs/rules/craft.md) |
 | Cửa hàng, Đổi lượng | [shops.md](docs/rules/shops.md) |
 | Pháp sư: nâng cấp, luyện đá, tách đá, chuyển hoá | [smith.md](docs/rules/smith.md) |
 | Hòm thư, gửi thư giữa người chơi, Thư đã gửi, thư quà đạt cấp | [mail.md](docs/rules/mail.md) |
@@ -511,7 +511,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên làm: [docs/remake/roadmap.md](../docs/remake/roadmap.md). Phần của server:
 
 1. **Client Unity**: `RemoteAuthService : IAuthService` dùng `System.Net.Sockets.TcpClient`, gửi các gói trên; màn tạo nhân vật lấy bảng lựa chọn từ gói 6; bỏ màn Chọn máy chủ.
-2. **Túi đồ**: gói cập nhật túi chỉ gửi phần đổi. Pháp sư và 14 cửa hàng thật đã có (30/11, [Pháp sư](docs/rules/smith.md)); Chế tạo đã có (30/11, [Chế tạo](docs/rules/craft.md)); còn: ô cánh và cánh nâng tới +16, thưởng hệ và thưởng bộ của đồ chế tạo, hào quang khi đủ 4 món +8/+12/+14/+16; Túi vải, Tẩy Tủy Đan, Tẩy Kinh Đan đã có (01/12, [Túi vải](docs/rules/items.md#túi-vải), [Tẩy điểm](docs/rules/characters.md#tẩy-điểm)), còn đo trên game gốc câu báo khi dùng và tẩy điểm có trả cả Thể Lực tự cộng không; đo R, trần, phí nâng cấp từ +7→+8 (và R theo loại món dưới +6) để thay các số đoán (+6→+7 và Luyện đá thất bại đã đo 30/11).
+2. **Túi đồ**: gói cập nhật túi chỉ gửi phần đổi. Pháp sư và 14 cửa hàng thật đã có (30/11, [Pháp sư](docs/rules/smith.md)); Chế tạo đã có (30/11, theo bản CR1 03/12: 6 loại trang bị, phí Xu khóa hoặc Xu; còn Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục, Linh thú, [Chế tạo](docs/rules/craft.md)); còn: ô cánh và cánh nâng tới +16, thưởng hệ và thưởng bộ của đồ chế tạo, hào quang khi đủ 4 món +8/+12/+14/+16; Túi vải, Tẩy Tủy Đan, Tẩy Kinh Đan đã có (01/12, [Túi vải](docs/rules/items.md#túi-vải), [Tẩy điểm](docs/rules/characters.md#tẩy-điểm)), còn đo trên game gốc câu báo khi dùng và tẩy điểm có trả cả Thể Lực tự cộng không; đo R, trần, phí nâng cấp từ +7→+8 (và R theo loại món dưới +6) để thay các số đoán (+6→+7 và Luyện đá thất bại đã đo 30/11).
 3. **Nhiệm vụ**: trang quản trị đã có (30/11, [Quản trị](docs/rules/admin.md): nhiệm vụ kẹt, sửa tay bước và tiến độ khi offline); còn sửa định nghĩa nhiệm vụ không cần khởi động lại. Nhiệm vụ hằng ngày đã có (29/11), cả Nâng cấp trang bị (30/11); điểm năng động đã có (03/12, [Điểm năng động](docs/rules/activity.md): còn đo trên game gốc lúc đổi được, luật quái quá thấp, hạn mức các cấp khác); còn mã thật của Tiêu diệt Boss và Nâng cấp trang bị.
 4. **TLS** (`tokio-rustls`) để nghe được ngoài máy; khi đó bỏ giới hạn loopback, cookie refresh token quản trị đã thêm `Secure` khi đi qua HTTPS (Caddy).
 5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): đồ rơi, cửa hàng, sự kiện và lịch sửa lúc chạy, lưu trong database (30/11); còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), sửa lúc chạy các mục khác của world.toml (quái, nhiệm vụ), thống kê đồ rơi thật, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).

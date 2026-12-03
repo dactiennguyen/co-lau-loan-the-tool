@@ -109,7 +109,7 @@ Món nguồn đã cường hoá → món đích +0 **cùng ô mặc** ("Trang b�
 
 ## Chế tạo
 
-Pháp sư → 3 Chế tạo: trang bị Bậc I–III, cánh, Băng Kiếm, đổi Băng Tâm lấy Bình Huyết Linh: [craft.md](craft.md).
+Pháp sư → 3 Chế tạo: trang bị 6 loại Bậc I–III, cánh, Băng Kiếm (theo CR1 03/12): [craft.md](craft.md).
 
 ## Dữ liệu
 

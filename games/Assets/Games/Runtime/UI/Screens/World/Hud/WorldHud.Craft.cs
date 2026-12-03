@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
-using Games.Core.Items;
 using Games.Core.Net;
 using Games.Core.World;
 
@@ -33,15 +32,6 @@ namespace Games.UI.Screens
             }
         }
 
-        /// <summary>Số món mã <paramref name="id"/> trong túi.</summary>
-        public long CountInBag(uint id)
-        {
-            long n = 0;
-            foreach (ItemStack it in State.BagItems)
-                if (it != null && it.ItemId == id) n += Math.Max(1, it.Quantity);
-            return n;
-        }
-
         /// <summary>Mở cửa sổ Chế tạo của một nút menu (công thức của cửa sổ đó).</summary>
         public void OpenCraft(CraftKind kind, IEnumerable<CraftRecipe> recipes)
         {
@@ -52,33 +42,6 @@ namespace Games.UI.Screens
                 return;
             }
             _windows.Craft(new CraftBench(kind, recipes), service);
-        }
-
-        /// <summary>Đổi Băng Tâm ngay (nút Đổi 1 bình / 5 bình / hết = 0), không cửa sổ: lời báo của server hiện qua Notice.</summary>
-        public void CraftNow(int recipe, int times)
-        {
-            ICraftService service = Craft;
-            if (service == null)
-            {
-                UiKit.Toast(_root, NotConnected);
-                return;
-            }
-            bool offline = !(service is RemoteCraft);
-            void Say(string text) => UiKit.Toast(_root, text);
-            void Done(CraftResultRow _) => Refresh();
-            if (offline)
-            {
-                service.Said += Say;
-                service.Refused += Say;
-                service.Crafted += Done;
-            }
-            if (!service.Craft(recipe, times)) UiKit.Toast(_root, RemoteWorldSource.Lost);
-            if (offline)
-            {
-                service.Said -= Say;
-                service.Refused -= Say;
-                service.Crafted -= Done;
-            }
         }
 
         /// <summary>Lời báo của menu Chế tạo (toast trên HUD).</summary>

@@ -12,7 +12,7 @@ using Spec = Games.UI.Specs.HudSmithSpec;
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Cửa sổ Chế tạo trang bị / cánh / Băng Kiếm của Pháp sư: <c>com.g.e.sqad</c> (cửa sổ Luyện đá) mở bằng <c>s2c/99</c> với n = 2 / 3 ô
+    /// Cửa sổ Chế tạo trang bị / cánh / Băng Kiếm của Pháp sư: <c>com.g.e.sqad</c> (cửa sổ Luyện đá) mở bằng <c>s2c/99</c> với n = 2 / 5 ô
     /// (captures/evidence-craft-0312/README.md). Tab Kết hợp: lưới nguyên liệu và chữ công thức; tab Hành trang: chọn cả chồng; nút Kết
     /// hợp gửi Craft (<see cref="ICraftService"/>: server hay nguồn giả Offline). Trạng thái ở <see cref="CraftBench"/>.
     /// </summary>
@@ -65,7 +65,7 @@ namespace Games.UI.Screens
         public void RefreshCraft()
         {
             if (Current != CraftName || _craft == null) return;
-            _craft.Sync(CraftBagItem, _hud.State.Xu);
+            _craft.Sync(CraftBagItem, _hud.State.Xu, _hud.State.XuLock);
             DrawCraft();
         }
 
@@ -215,14 +215,14 @@ namespace Games.UI.Screens
         {
             if (_craft == null) return;
             if (!ReferenceEquals(CraftBagItem(slot), raw)) { HudToast(SmithSpec.ItemChanged); return; }
-            string error = _craft.Put(slot, raw, CraftBagItem, CraftHave, _hud.State.Xu);
+            string error = _craft.Put(slot, raw, CraftBagItem, CraftHave, _hud.State.Xu, _hud.State.XuLock);
             if (error != null) HudToast(error);
             DrawCraft();
         }
 
         void CraftTakeOut(CraftPlaced p)
         {
-            _craft.TakeOut(p, CraftBagItem, CraftHave, _hud.State.Xu);
+            _craft.TakeOut(p, CraftBagItem, CraftHave, _hud.State.Xu, _hud.State.XuLock);
             DrawCraft();
         }
 

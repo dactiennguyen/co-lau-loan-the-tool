@@ -32,14 +32,18 @@ pub struct CraftOutput {
 #[serde(deny_unknown_fields)]
 pub struct CraftDef {
     pub id: u16,
-    /// Nhóm trong menu: 0 trang bị, 1 cánh, 2 Băng Kiếm, 3 đổi Băng Tâm.
+    /// Cửa sổ trong menu Chế tạo: 0 trang bị, 1 cánh, 2 Băng Kiếm (`GROUP_*`).
     pub group: u8,
     pub name: String,
     /// `[mã, số lượng]` mỗi lần làm.
     pub inputs: Vec<(u32, u16)>,
-    /// Phí mỗi lần, trả bằng Xu.
+    /// Phí mỗi lần, trả bằng Xu (hay Xu khóa khi `xu_khoa`).
     #[serde(default)]
     pub xu: u64,
+    /// Phí trả bằng "Xu khóa hoặc Xu" (Bậc I [Đo CR1]): Xu khóa nếu đủ, không thì Xu (thứ tự là project đặt); trả bằng
+    /// Xu khóa thì món ra khoá giao dịch [Đo CR1: "Dùng Xu khóa thì trang bị chế ra khoá giao dịch"].
+    #[serde(default)]
+    pub xu_khoa: bool,
     /// Cấp nhân vật cần.
     #[serde(default)]
     pub level: u16,
@@ -53,13 +57,18 @@ pub struct CraftDef {
     /// Phẩm chất của trang bị ngẫu nhiên.
     #[serde(default)]
     pub quality: u8,
-    /// Món ra khoá giao dịch.
+    /// Món ra luôn khoá giao dịch.
     #[serde(default)]
     pub locked: bool,
-    /// Làm nhiều lần trong một gói (Đổi 1, 5, hết).
+    /// Lấy phải bản khoá giao dịch của một trong các nguyên liệu này (bản khoá lấy trước) thì món ra khoá [Đo CR1 lời cửa
+    /// sổ cánh, Băng Kiếm: "Kim, Huyết khoá dùng trước, có dùng thì … khoá giao dịch"].
     #[serde(default)]
-    pub repeat: bool,
+    pub lock_from: Vec<u32>,
 }
+
+pub const GROUP_GEAR: u8 = 0;
+pub const GROUP_WINGS: u8 = 1;
+pub const GROUP_ICE_SWORD: u8 = 2;
 
 const INPUTS_MAX: usize = 8;
 const QTY_MAX: u16 = 999;
@@ -71,8 +80,8 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         if !seen.insert(c.id) {
             out.push(format!("{at}: khai hai lần"));
         }
-        if c.name.trim().is_empty() || c.group > 3 {
-            out.push(format!("{at}: cần tên, nhóm 0..=3"));
+        if c.name.trim().is_empty() || c.group > GROUP_ICE_SWORD {
+            out.push(format!("{at}: cần tên, nhóm 0..={GROUP_ICE_SWORD}"));
         }
         if c.inputs.is_empty() || c.inputs.len() > INPUTS_MAX {
             out.push(format!("{at}: cần 1–{INPUTS_MAX} nguyên liệu"));
@@ -80,6 +89,14 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         for &(id, q) in c.inputs.iter().chain(&c.fail_lose) {
             if cat.item(id).is_none() || q == 0 || q > QTY_MAX {
                 out.push(format!("{at}: nguyên liệu {id} ×{q} không hợp lệ"));
+            }
+        }
+        if c.xu_khoa && c.xu == 0 {
+            out.push(format!("{at}: xu_khoa cần phí xu > 0"));
+        }
+        for id in &c.lock_from {
+            if !c.inputs.iter().any(|&(i, _)| i == *id) {
+                out.push(format!("{at}: lock_from {id} không phải nguyên liệu"));
             }
         }
         if c.xu > XU_MAX || c.rate == 0 || c.rate > 100 || c.quality > 3 {

@@ -5,7 +5,7 @@ use game_core::data::Catalog;
 
 use crate::prelude::*;
 
-/// CraftList: `u16 n`, mỗi công thức `u16 mã, u8 nhóm, str tên, u16 cấp cần, u8 tỉ lệ %, u64 Xu, u8 làm nhiều lần,
+/// CraftList: `u16 n`, mỗi công thức `u16 mã, u8 nhóm, str tên, u16 cấp cần, u8 tỉ lệ %, u64 Xu, u8 trả Xu khóa hoặc Xu,
 /// u8 k, k × {u32 mã, str tên, u16 số}, u32 món ra (0: trang bị ngẫu nhiên), u8 ô trang bị (255: không), u16 cấp món
 /// ra, u16 số món ra`.
 pub(crate) fn list_body(cat: &Catalog, list: &[CraftDef]) -> Vec<u8> {
@@ -20,7 +20,7 @@ pub(crate) fn list_body(cat: &Catalog, list: &[CraftDef]) -> Vec<u8> {
                     .u16(c.level)
                     .u8(c.rate)
                     .u64(c.xu)
-                    .u8(c.repeat as u8)
+                    .u8(c.xu_khoa as u8)
                     .u8(inputs.len() as u8),
                 |w, &(id, q)| w.u32(id).str(&cat.item_name(id)).u16(q),
             );
@@ -59,7 +59,8 @@ pub mod client {
         pub level: u16,
         pub rate: u8,
         pub xu: u64,
-        pub repeat: bool,
+        /// Phí trả bằng Xu khóa hoặc Xu (Bậc I).
+        pub xu_khoa: bool,
         /// `(mã, tên, số)`.
         pub inputs: Vec<(u32, String, u16)>,
         pub item: u32,
@@ -76,7 +77,7 @@ pub mod client {
         let mut rd = Reader::new(payload);
         let mut out = Vec::new();
         for _ in 0..rd.u16()? {
-            let (id, group, name, level, rate, xu, repeat) = (
+            let (id, group, name, level, rate, xu, xu_khoa) = (
                 rd.u16()?,
                 rd.u8()?,
                 rd.str()?,
@@ -95,7 +96,7 @@ pub mod client {
                 level,
                 rate,
                 xu,
-                repeat,
+                xu_khoa,
                 inputs,
                 item: rd.u32()?,
                 slot: rd.u8()?,

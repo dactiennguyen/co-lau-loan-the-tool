@@ -1035,11 +1035,13 @@ export interface CraftOutput {
 
 export interface CraftDef {
   id: number;
-  /** 0 trang bị, 1 cánh, 2 Băng Kiếm, 3 đổi Băng Tâm. */
+  /** 0 trang bị, 1 cánh, 2 Băng Kiếm. */
   group: number;
   name: string;
   inputs: ItemQty[];
   xu: number;
+  /** Phí trả bằng Xu khóa hoặc Xu (Bậc I); trả Xu khóa thì món ra khoá giao dịch. */
+  xu_khoa: boolean;
   level: number;
   rate: number;
   output: CraftOutput;
@@ -1047,7 +1049,8 @@ export interface CraftDef {
   fail_lose: ItemQty[];
   quality: number;
   locked: boolean;
-  repeat: boolean;
+  /** Lấy phải bản khoá của các nguyên liệu này thì món ra khoá (cánh, Băng Kiếm: Kim Thạch 9, Huyết Thạch 10). */
+  lock_from: number[];
 }
 
 export interface LuckyPrize {

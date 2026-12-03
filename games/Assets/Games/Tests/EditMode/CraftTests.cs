@@ -9,8 +9,8 @@ using NUnit.Framework;
 namespace Games.Tests
 {
     /// <summary>
-    /// Chế tạo ở Pháp sư: cửa sổ <see cref="CraftBench"/> (chữ công thức đo O1), menu <see cref="CraftMenu"/>, <see cref="RemoteCraft"/>
-    /// (captures/evidence-craft-0312).
+    /// Chế tạo ở Pháp sư: cửa sổ <see cref="CraftBench"/> (chữ công thức đo O1, CR1), menu <see cref="CraftMenu"/>, <see cref="RemoteCraft"/>
+    /// (captures/evidence-craft-0312, captures/cr1-2026-12-03).
     /// </summary>
     public class CraftTests
     {
@@ -18,25 +18,23 @@ namespace Games.Tests
 
         static CraftRecipe R(int id, int group, string name, int level, ulong xu, int rate, params (int item, string name, int qty)[] inputs)
         {
-            var r = new CraftRecipe { Id = id, Group = group, Name = name, Level = level, Xu = xu, Rate = rate };
+            var r = new CraftRecipe { Id = id, Group = group, Name = name, Level = level, Xu = xu, Rate = rate, XuKhoa = group == 0 && level == 21 };
             foreach ((int item, string n, int qty) in inputs) r.Inputs.Add(new CraftInput((uint)item, n, qty));
             return r;
         }
 
-        /// <summary>Bảng như game-server data/world.toml (Nhẫn ba bậc, cánh, Băng Kiếm, đổi Băng Tâm).</summary>
+        /// <summary>Bảng như game-server data/world.toml (Nón Bậc I, II, Nhẫn ba bậc, Giày Bậc I, cánh, Băng Kiếm; phí đo CR1).</summary>
         static List<CraftRecipe> Table() => new List<CraftRecipe>
         {
-            R(1, 0, "Nón Bậc I", 21, 2400, 100, (592, "Da Bậc 1", 24), (610, "Linh Thạch Bậc 1", 24)),
-            R(12, 0, "Nhẫn Bậc III", 101, 90000, 100, (600, "Quặng Bậc 3", 24), (612, "Linh Thạch Bậc 3", 24)),
-            R(10, 0, "Nhẫn Bậc I", 21, 2400, 100, (Ore, "Quặng Bậc 1", 24), (Jade, "Linh Thạch Bậc 1", 24)),
-            R(11, 0, "Nhẫn Bậc II", 51, 26500, 100, (599, "Quặng Bậc 2", 24), (611, "Linh Thạch Bậc 2", 24)),
+            R(1, 0, "Nón Bậc I", 21, 1710, 100, (592, "Da Bậc 1", 24), (610, "Linh Thạch Bậc 1", 24)),
+            R(2, 0, "Nón Bậc II", 51, 18900, 100, (593, "Da Bậc 2", 24), (611, "Linh Thạch Bậc 2", 24)),
+            R(12, 0, "Nhẫn Bậc III", 101, 80400, 100, (600, "Quặng Bậc 3", 24), (612, "Linh Thạch Bậc 3", 24)),
+            R(10, 0, "Nhẫn Bậc I", 21, 2140, 100, (Ore, "Quặng Bậc 1", 24), (Jade, "Linh Thạch Bậc 1", 24)),
+            R(11, 0, "Nhẫn Bậc II", 51, 23700, 100, (599, "Quặng Bậc 2", 24), (611, "Linh Thạch Bậc 2", 24)),
+            R(17, 0, "Giày Bậc I", 21, 1890, 100, (592, "Da Bậc 1", 24), (604, "Gỗ Bậc 1", 24)),
             R(13, 1, "Cánh Tiên", 0, 0, 50, (Feather, "Lông Vũ", 1), (Gold, "Kim Thạch", 100), (Blood, "Huyết Thạch", 100)),
             R(14, 1, "Cánh Quỷ", 0, 0, 50, (Claw, "Vuốt Quỷ", 1), (Gold, "Kim Thạch", 100), (Blood, "Huyết Thạch", 100)),
             R(15, 2, "Băng Kiếm", 0, 0, 100, (Ice, "Băng Tâm", 20), (Gold, "Kim Thạch", 30), (Blood, "Huyết Thạch", 30)),
-            new CraftRecipe
-            {
-                Id = 16, Group = 3, Name = "Đổi Bình Huyết Linh (Rỗng)", Repeat = true, Item = 16, Inputs = { new CraftInput(Ice, "Băng Tâm", 8) },
-            },
         };
 
         static ItemStack It(int id, int qty) => new ItemStack { ItemId = id, Quantity = qty };
@@ -55,18 +53,21 @@ namespace Games.Tests
             bag.Items.AddRange(new[] { It(Ore, 86), It(Jade, 43), It(Blood, 1), It(Ice, 1) });
             List<CraftRecipe> t = Table();
             var gear = new CraftBench(CraftKind.Gear, new[] { t.First(r => r.Id == 10) });
-            Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 86/24\nLinh Thạch Bậc 1: 43/24\nXu: 2.400", gear.Prompt(bag.Have));
+            Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 86/24\nLinh Thạch Bậc 1: 43/24\nXu khóa hoặc Xu: 2.140", gear.Prompt(bag.Have));
             Assert.AreEqual(CraftSpec.TitleGear, gear.Title);
             Assert.AreEqual(2, gear.Slots);
+            var hat = new CraftBench(CraftKind.Gear, new[] { t.First(r => r.Id == 1) });
+            Assert.AreEqual("Nón Bậc I\nDa Bậc 1: 0/24\nLinh Thạch Bậc 1: 43/24\nXu khóa hoặc Xu: 1.710", hat.Prompt(bag.Have), "CR1 hat-I");
             var wings = new CraftBench(CraftKind.Wings, t.Where(r => r.Group == CraftRecipe.Wings));
             Assert.AreEqual("Cánh Tiên (Lông Vũ) hoặc Cánh Quỷ (Vuốt Quỷ): 50% thành công\nLông Vũ / Vuốt Quỷ: 0/1\nKim Thạch: 0/100\nHuyết Thạch: 1/100\n"
-                + "Thất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch", wings.Prompt(bag.Have));
+                + "Thất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch\nKim, Huyết khoá dùng trước, có dùng thì cánh khoá giao dịch", wings.Prompt(bag.Have));
             Assert.AreEqual("Chế tạo cánh", wings.Title);
-            Assert.AreEqual(3, wings.Slots);
+            Assert.AreEqual(5, wings.Slots);
             var ice = new CraftBench(CraftKind.IceSword, t.Where(r => r.Group == CraftRecipe.IceSword));
             Assert.AreEqual("Băng Kiếm: 100% thành công\nBăng Tâm: 1/20\nKim Thạch: 0/30\nHuyết Thạch: 1/30\n"
-                + "Mỗi loại cần đủ số trong một ô, mặc Băng Kiếm vào thì khoá giao dịch", ice.Prompt(bag.Have));
+                + "Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch", ice.Prompt(bag.Have));
             Assert.AreEqual("Chế tạo Băng Kiếm", ice.Title);
+            Assert.AreEqual(5, ice.Slots);
             Assert.AreEqual("Đang chế tạo trang bị...", gear.BusyText);
         }
 
@@ -77,6 +78,7 @@ namespace Games.Tests
             bag.Items.AddRange(new[] { It(Ore, 86), It(Jade, 43), It(Hammer, 3), It(Ore, 5) });
             var b = new CraftBench(CraftKind.Gear, new[] { Table().First(r => r.Id == 10) });
             b.Open(bag.Have);
+            Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 91/24\nLinh Thạch Bậc 1: 43/24\nXu khóa hoặc Xu: 2.140", b.Text, "lúc mở: tổng mọi chồng");
             Assert.IsFalse(b.StartLit, "lưới trống: nút Kết hợp tắt (sqad.h)");
             Assert.AreEqual("", b.StartCheck());
 
@@ -85,7 +87,8 @@ namespace Games.Tests
             Assert.IsNull(b.Shown(0, bag.At(0)), "cả chồng rời túi (sqk.h: bag[ô] = null)");
             Assert.AreSame(bag.At(1), b.Shown(1, bag.At(1)));
             Assert.AreEqual(CraftSpec.AlreadyPicked, b.Put(0, bag.At(0), bag.At, bag.Have, 10000));
-            Assert.AreEqual(CraftSpec.AlreadyPicked, b.Put(3, bag.At(3), bag.At, bag.Have, 10000), "chồng Quặng thứ hai");
+            Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 86/24\nLinh Thạch Bậc 1: 43/24\nXu khóa hoặc Xu: 2.140", b.Text, "chồng đã đặt: số của chồng (86, không 91)");
+            Assert.AreEqual(CraftSpec.Enough + "\n" + b.Text, b.Put(3, bag.At(3), bag.At, bag.Have, 10000), "chồng Quặng thứ hai khi đã đủ (CR1)");
             Assert.IsTrue(b.StartLit);
             Assert.IsFalse(b.Ready);
             Assert.AreEqual(SmithSpec.NotEnough, b.StartCheck());
@@ -94,12 +97,80 @@ namespace Games.Tests
             Assert.IsTrue(b.Ready);
             Assert.IsNull(b.StartCheck());
             Assert.AreEqual(10, b.Recipe.Id);
-            Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 91/24\nLinh Thạch Bậc 1: 43/24\nXu: 2.400", b.Text);
+            Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 86/24\nLinh Thạch Bậc 1: 43/24\nXu khóa hoặc Xu: 2.140", b.Text);
 
-            // Thiếu Xu: không sẵn sàng.
+            // Thiếu Xu: không sẵn sàng; đủ Xu khóa thì Bậc I sẵn sàng.
             b.TakeOut(b.Grid[1], bag.At, bag.Have, 1000);
             Assert.IsNull(b.Put(1, bag.At(1), bag.At, bag.Have, 1000));
             Assert.IsFalse(b.Ready);
+            b.Sync(bag.At, 1000, 2140);
+            Assert.IsTrue(b.Ready, "Bậc I: Xu khóa hoặc Xu");
+            b.Sync(bag.At, 1000, 2139);
+            Assert.IsFalse(b.Ready, "mỗi loại phải đủ một mình");
+        }
+
+        [Test]
+        public void The_window_counts_all_stacks_until_one_is_put_like_cr1()
+        {
+            // CR1: Nón Bậc II, túi 3 chồng Da Bậc 2 ×999 và 4 chồng Linh Thạch Bậc 2 ×999.
+            var bag = new Bag();
+            for (int i = 0; i < 3; i++) bag.Items.Add(It(593, 999));
+            for (int i = 0; i < 4; i++) bag.Items.Add(It(611, 999));
+            var b = new CraftBench(CraftKind.Gear, new[] { Table().First(r => r.Id == 2) });
+            b.Open(bag.Have);
+            Assert.AreEqual("Nón Bậc II\nDa Bậc 2: 2997/24\nLinh Thạch Bậc 2: 3996/24\nXu: 18.900", b.Text);
+            Assert.IsNull(b.Put(0, bag.At(0), bag.At, bag.Have, 100000));
+            Assert.AreEqual("Nón Bậc II\nDa Bậc 2: 999/24\nLinh Thạch Bậc 2: 3996/24\nXu: 18.900", b.Text);
+            Assert.IsFalse(b.Ready);
+            Assert.IsNull(b.Put(3, bag.At(3), bag.At, bag.Have, 100000));
+            Assert.AreEqual("Nón Bậc II\nDa Bậc 2: 999/24\nLinh Thạch Bậc 2: 999/24\nXu: 18.900", b.Text);
+            Assert.IsTrue(b.Ready);
+            const string enough = "Đã đủ nguyên liệu cần thiết\nNón Bậc II\nDa Bậc 2: 999/24\nLinh Thạch Bậc 2: 999/24\nXu: 18.900";
+            Assert.AreEqual(enough, b.Put(1, bag.At(1), bag.At, bag.Have, 100000));
+            Assert.AreEqual(enough, b.Put(5, bag.At(5), bag.At, bag.Have, 100000));
+            Assert.AreEqual(2, b.Grid.Count);
+            Assert.IsFalse(b.IsReady(bag.At, 18899, 100000), "Bậc II: Xu khóa không tính");
+        }
+
+        [Test]
+        public void A_short_stack_takes_a_second_stack_of_the_same_material()
+        {
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Ore, 10), It(Jade, 24), It(Ore, 20) });
+            var b = new CraftBench(CraftKind.Gear, new[] { Table().First(r => r.Id == 10) });
+            Assert.IsNull(b.Put(0, bag.At(0), bag.At, bag.Have, 5000));
+            Assert.IsNull(b.Put(1, bag.At(1), bag.At, bag.Have, 5000));
+            Assert.IsFalse(b.Ready, "Quặng 10/24");
+            Assert.AreEqual(CraftSpec.NotSuitable, b.Put(2, bag.At(2), bag.At, bag.Have, 5000), "trang bị 2 ô: lưới đầy");
+            b.TakeOut(b.Grid[1], bag.At, bag.Have, 5000);
+            Assert.IsNull(b.Put(2, bag.At(2), bag.At, bag.Have, 5000), "chồng đầu thiếu: đặt thêm (project đặt)");
+            Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 30/24\nLinh Thạch Bậc 1: 24/24\nXu khóa hoặc Xu: 2.140", b.Text, "hai chồng Quặng cộng lại");
+            Assert.AreEqual(CraftSpec.NotSuitable, b.Put(1, bag.At(1), bag.At, bag.Have, 5000), "2 ô đã dùng cho hai chồng Quặng");
+            Assert.IsFalse(b.Ready);
+        }
+
+        [Test]
+        public void Ice_hearts_short_in_the_whole_bag_are_refused_like_cr1()
+        {
+            var few = new Bag();
+            few.Items.Add(It(Ice, 2));
+            var b = new CraftBench(CraftKind.IceSword, Table().Where(r => r.Group == CraftRecipe.IceSword));
+            Assert.AreEqual("Cần 20 Băng Tâm (đang có 2)", b.Put(0, few.At(0), few.At, few.Have, 0));
+            Assert.AreEqual(0, b.Grid.Count, "không đặt");
+
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Ice, 2), It(Gold, 30), It(Ice, 15), It(Ice, 5) });
+            Assert.IsNull(b.Put(0, bag.At(0), bag.At, bag.Have, 0), "cả túi có 22");
+            Assert.IsNull(b.Put(2, bag.At(2), bag.At, bag.Have, 0));
+            Assert.IsNull(b.Put(3, bag.At(3), bag.At, bag.Have, 0), "2 + 15 + 5 ≥ 20");
+            Assert.IsNull(b.Put(1, bag.At(1), bag.At, bag.Have, 0));
+            Assert.AreEqual("Băng Kiếm: 100% thành công\nBăng Tâm: 22/20\nKim Thạch: 30/30\nHuyết Thạch: 0/30\n"
+                + "Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch", b.Text);
+            Assert.IsFalse(b.Ready, "thiếu Huyết Thạch");
+            bag.Items.Add(It(Blood, 30));
+            Assert.IsNull(b.Put(4, bag.At(4), bag.At, bag.Have, 0), "ô thứ năm");
+            Assert.IsTrue(b.Ready);
+            Assert.AreEqual(5, b.Grid.Count);
         }
 
         [Test]
@@ -145,7 +216,7 @@ namespace Games.Tests
             Assert.IsNull(b.Put(2, bag.At(2), bag.At, bag.Have, 0));
             Assert.AreEqual(14, b.Recipe.Id);
             Assert.IsTrue(b.Ready);
-            Assert.AreEqual(CraftSpec.NotSuitable, b.Put(3, bag.At(3), bag.At, bag.Have, 0), "hai mảnh cùng vai, lưới đầy");
+            Assert.AreEqual(CraftSpec.NotSuitable, b.Put(3, bag.At(3), bag.At, bag.Have, 0), "hai mảnh cùng vai");
         }
 
         [Test]
@@ -153,15 +224,16 @@ namespace Games.Tests
         {
             Assert.AreEqual(CraftAction.Wings, CraftMenu.ActionOf("Chế tạo cánh", out _));
             Assert.AreEqual(CraftAction.IceSword, CraftMenu.ActionOf("Chế Băng Kiếm", out _));
-            Assert.AreEqual(CraftAction.ExchangeMenu, CraftMenu.ActionOf("Đổi Băng Tâm lấy bình rỗng", out _));
+            Assert.AreEqual(CraftAction.None, CraftMenu.ActionOf("Đổi Băng Tâm lấy bình rỗng", out _), "không còn ở menu (CR1)");
             Assert.AreEqual(CraftAction.GearType, CraftMenu.ActionOf("Vũ khí", out int type));
             Assert.AreEqual(2, type);
+            Assert.AreEqual(CraftAction.GearType, CraftMenu.ActionOf("Giày", out type));
+            Assert.AreEqual(4, type);
+            Assert.AreEqual(CraftAction.GearType, CraftMenu.ActionOf("Dây chuyền", out type));
+            Assert.AreEqual(5, type);
             Assert.AreEqual(CraftAction.GearTier, CraftMenu.ActionOf("Bậc III (Lv 101)", out int tier));
             Assert.AreEqual(2, tier);
-            Assert.AreEqual(CraftAction.Exchange, CraftMenu.ActionOf("Đổi hết", out int times));
-            Assert.AreEqual(0, times);
-            CraftMenu.ActionOf("Đổi 5 bình", out times);
-            Assert.AreEqual(5, times);
+            Assert.AreEqual(CraftAction.None, CraftMenu.ActionOf("Đổi hết", out _));
             Assert.AreEqual(CraftAction.None, CraftMenu.ActionOf("Chế tạo trang bị", out _), "menu con của server");
             Assert.AreEqual(CraftAction.None, CraftMenu.ActionOf("Nâng cấp [Thường]", out _));
             Assert.AreEqual(CraftAction.None, CraftMenu.ActionOf("Bậc I", out _));
@@ -172,16 +244,15 @@ namespace Games.Tests
         {
             List<CraftRecipe> tiers = CraftMenu.Tiers(Table(), "Nhẫn");
             CollectionAssert.AreEqual(new[] { 10, 11, 12 }, tiers.Select(r => r.Id));
-            Assert.AreEqual("Chế tạo Nhẫn cần:\nBậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.400 Xu\nBậc II: Quặng Bậc 2 x24, Linh Thạch Bậc 2 x24, 26.500 Xu\n"
-                + "Bậc III: Quặng Bậc 3 x24, Linh Thạch Bậc 3 x24, 90.000 Xu", CraftMenu.TierText(tiers, "Nhẫn"));
+            // Lời CR1 (gear-type 3): Bậc I trả Xu khóa hoặc Xu, dòng cuối về khoá giao dịch.
+            Assert.AreEqual("Chế tạo Nhẫn cần:\nBậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu khóa hoặc Xu\nBậc II: Quặng Bậc 2 x24, Linh Thạch Bậc 2 x24, 23.700 Xu\n"
+                + "Bậc III: Quặng Bậc 3 x24, Linh Thạch Bậc 3 x24, 80.400 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch", CraftMenu.TierText(tiers, "Nhẫn"));
             CollectionAssert.AreEqual(new[] { "Bậc I (Lv 21)", "Bậc II (Lv 51)", "Bậc III (Lv 101)" }, CraftMenu.TierRows(tiers, "Nhẫn").Select(r => r.Label));
-            CraftRecipe ex = CraftMenu.ExchangeRecipe(Table());
-            Assert.AreEqual("Đổi 8 Băng Tâm lấy 1 Bình Huyết Linh (Rỗng). Bạn đang có 8 Băng Tâm.", CraftMenu.ExchangeText(ex, "Bình Huyết Linh (Rỗng)", 8));
-            CollectionAssert.AreEqual(new[] { "Đổi 1 bình", "Đổi 5 bình", "Đổi hết" }, CraftMenu.ExchangeMenuRows.Select(r => r.Label));
-            CollectionAssert.AreEqual(new[] { "Chế tạo cánh", "Chế tạo trang bị", "Chế Băng Kiếm", "Đổi Băng Tâm lấy bình rỗng" }, CraftMenu.Root.Select(r => r.Label));
-            CollectionAssert.AreEqual(new[] { "Nón", "Áo", "Vũ khí", "Nhẫn" }, CraftMenu.GearTypeRows.Select(r => r.Label));
+            CollectionAssert.AreEqual(new[] { 17 }, CraftMenu.Tiers(Table(), "Giày").Select(r => r.Id));
+            CollectionAssert.AreEqual(new[] { "Chế tạo cánh", "Chế tạo trang bị", "Chế Băng Kiếm" }, CraftMenu.Root.Select(r => r.Label));
+            CollectionAssert.AreEqual(new[] { "Nón", "Áo", "Vũ khí", "Nhẫn", "Giày", "Dây chuyền" }, CraftMenu.GearTypeRows.Select(r => r.Label));
             Assert.AreSame(CraftMenu.Root, SmithMenu.Sub(CraftMenu.RootRow), "Offline: Chế tạo trong menu gốc của Pháp sư");
-            var ids = CraftMenu.Root.Concat(CraftMenu.GearTypeRows).Concat(CraftMenu.ExchangeMenuRows).Concat(CraftMenu.TierRows(tiers, "Nhẫn")).Select(r => r.Id).ToList();
+            var ids = CraftMenu.Root.Concat(CraftMenu.GearTypeRows).Concat(CraftMenu.TierRows(tiers, "Nhẫn")).Select(r => r.Id).ToList();
             CollectionAssert.AllItemsAreUnique(ids);
         }
 
@@ -206,7 +277,9 @@ namespace Games.Tests
             CollectionAssert.IsEmpty(sent[0].body);
             router.Dispatch(new Frame(Opcodes.S2C.CraftList, CraftMessages.CraftList(Table())));
             Assert.AreEqual(1, lists);
-            Assert.AreEqual(8, craft.Recipes.Count);
+            Assert.AreEqual(Table().Count, craft.Recipes.Count);
+            Assert.IsTrue(craft.Recipes.First(r => r.Id == 1).XuKhoa, "Bậc I qua gói");
+            Assert.IsFalse(craft.Recipes.First(r => r.Id == 2).XuKhoa);
 
             // Notice khi không chờ: bỏ qua.
             router.Dispatch(new Frame(Opcodes.S2C.Notice, notice));
@@ -226,12 +299,12 @@ namespace Games.Tests
 
             // Notice khác (thư boss) tới trước CraftResult: không phải từ chối.
             refused = null;
-            craft.Craft(16, 0);
+            craft.Craft(15, 1);
             router.Dispatch(new Frame(Opcodes.S2C.Notice, new PacketWriter().Str("Bạn nhận được thư").ToArray()));
-            router.Dispatch(new Frame(Opcodes.S2C.CraftResult, CraftMessages.CraftResult(new CraftResultRow { Id = 16, Times = 3, Successes = 3, Items = { 16 } })));
+            router.Dispatch(new Frame(Opcodes.S2C.CraftResult, CraftMessages.CraftResult(new CraftResultRow { Id = 15, Times = 1, Successes = 1, Items = { 292 } })));
             craft.Tick(10);
             Assert.IsNull(refused);
-            Assert.AreEqual(3, done.Successes);
+            Assert.AreEqual(1, done.Successes);
             Assert.IsFalse(craft.Waiting);
 
             craft.Craft(10, 1);
