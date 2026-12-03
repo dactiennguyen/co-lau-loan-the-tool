@@ -530,7 +530,7 @@ Còn mở sau bước này: V1 (Codex chưa tự giải bên nhận cú lao), V1
 ## REA tĩnh (03/12)
 
 Chỉ REA tĩnh (r2, JNI trace, jadx, giả lập unicorn trên `libgdx-flashds.so` 1.1.2); không điện thoại. Giả lập ở
-`scratchpad/sr/` (`sqo_clamp.py`, `sqcg.py`, `sqj_e.py`, `sql_a37.py`, `kreset.py`). Địa chỉ ghi ở từng dòng.
+`captures/evidence-static-rea/sr-fighters/` (`sqo_clamp.py`, `sqcg.py`, `sqj_e.py`, `sql_a37.py`, `kreset.py`). Địa chỉ ghi ở từng dòng.
 
 | Kết quả | Dòng |
 |---|---|
