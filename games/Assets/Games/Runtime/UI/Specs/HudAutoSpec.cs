@@ -29,12 +29,12 @@ namespace Games.UI.Specs
         public const int RepairColumns = 4, RepairTop = 869, RepairStep = 36, RepairRows = 2, ContentPad = 4;
         public static readonly Rect Start = new Rect(185, 400, 130, 40);
 
-        // docs/app/hud-windows.md#tự-động-comgbsqa
+        // docs/app/hud-windows.md#ô-quân-comgbsqv
         public static class Pieces
         {
             public const float HelpY = 442, HelpH = 31, RowY = 477, RowH = 62, StateY = 539, StateH = 16;
-            public const int Step = 54, FocusDx = 4, ImageDx = 7;
-            public const float FocusY = -3, FocusSize = 42, ImageSize = 36;
+            public const int Column = 50, Gap = 4, Step = Column + Gap;
+            public const float ImageSize = 44, ImageDx = (Column - ImageSize) / 2;
             public const float NumberY = 44, NumberW = 50, NumberH = 16;
             public static readonly Rect Prev = new Rect(0, 561, 100, 36);
             public static readonly Rect Next = new Rect(108, 561, 100, 36);

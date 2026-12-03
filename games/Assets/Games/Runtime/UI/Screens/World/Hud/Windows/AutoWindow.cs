@@ -153,11 +153,10 @@ namespace Games.UI.Screens
                 for (int i = 0; i < s.AutoPieceOrder.Length; i++)
                 {
                     int piece = s.AutoPieceOrder[i], k = i;
-                    if (i == chosen)
-                        Hu.Nine(row, "Focus", CommonSpec.RowCardSelected, CommonSpec.RowCardSlice, PieceSpec.Step * i + PieceSpec.FocusDx, PieceSpec.FocusY,
-                            PieceSpec.FocusSize, PieceSpec.FocusSize);
-                    Image img = PieceIcon.Put(row, names[piece], piece, PieceSpec.Step * i + PieceSpec.ImageDx, 0, PieceSpec.ImageSize);
-                    Hu.Click(img, () => { chosen = k; Draw(); });
+                    float x = PieceSpec.Step * i + PieceSpec.ImageDx;
+                    Image img = PieceIcon.Put(row, names[piece], piece, x, 0, PieceSpec.ImageSize);
+                    Hu.Click(img, () => { chosen = k; Draw(); }).transition = Selectable.Transition.None;
+                    if (i == chosen) SkillFocus.Make(row).At(new Rect(x, 0, PieceSpec.ImageSize, PieceSpec.ImageSize));
                     Hu.Txt(row, "N" + i, (i + 1).ToString(), HudFontSpec.Size14, Ink, false, TextAnchor.UpperCenter, PieceSpec.Step * i, PieceSpec.NumberY,
                         PieceSpec.NumberW, PieceSpec.NumberH);
                 }

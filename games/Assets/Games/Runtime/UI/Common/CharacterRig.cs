@@ -365,7 +365,7 @@ namespace Games.UI
             {
                 name = $"Ramp {channel} {target & 0xFFFFFF:X6}",
                 wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear,
+                filterMode = CharacterRigSpec.RampFilter,
             };
             ramp.SetPixels32(pixels);
             ramp.Apply(false, true);

@@ -29,15 +29,22 @@ namespace Games.Tests
         {
             if (CharacterSheets.Load() == null) Assert.Ignore("no CharacterSheets resource");
             var host = new GameObject("Host", typeof(RectTransform));
+            HudInfo info = null;
             try
             {
-                var info = new HudInfo((RectTransform)host.transform, () => { });
+                info = new HudInfo((RectTransform)host.transform, () => { });
                 var c = new CharacterRecord { name = "test", level = 55, weapon = 83100, weaponLevel = 16, weaponElement = 1, wing = 130000, aura = 4 };
                 info.Show(c, null, new HudState { Hp = 1240, MaxHp = 1240, ExpPercent = 37.4f });
                 Transform portrait = host.transform.Find("Info/Portrait");
                 Assert.NotNull(portrait);
                 Assert.AreEqual(Spec.CircleRadius * 2 * HudStageSpec.Scale, ((RectTransform)portrait).sizeDelta.x, 0.01f);
-                Transform rig = portrait.Find("Character");
+                var shown = portrait.Find("Capture").GetComponent<RawImage>();
+                Assert.IsTrue(shown.enabled);
+                Assert.AreSame(info.Capture.Texture, shown.texture);
+                Assert.AreEqual(Spec.PortraitBox.width * HudStageSpec.Scale, shown.rectTransform.sizeDelta.x, 0.01f);
+                Assert.AreEqual(112, info.Capture.Texture.width, "FrameBuffer max(1, sqk.c()) · 56, sqk.c() = sqk.e(i) = 2 ở bậc 2 (0x1cf14cc)");
+                Assert.AreEqual(FilterMode.Bilinear, info.Capture.Texture.filterMode, "o.sqr.a3 setFilter(Linear, Linear) 0x1ced3b0");
+                Transform rig = info.Capture.Stage.Find("Character");
                 Assert.NotNull(rig);
                 Assert.Less(rig.localScale.x, 0, "sqr.a(true) = vùng lật ngang");
                 foreach (Image img in rig.GetComponentsInChildren<Image>(true))
@@ -49,6 +56,11 @@ namespace Games.Tests
             }
             finally
             {
+                if (info?.Capture != null)
+                {
+                    Object.DestroyImmediate(info.Capture.Host);
+                    Object.DestroyImmediate(info.Capture.Texture);
+                }
                 Object.DestroyImmediate(host);
             }
         }

@@ -77,10 +77,10 @@ namespace Games.EditorTools
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.mipmapEnabled = false;
+            importer.mipmapEnabled = TextureFilterSpec.Mipmaps(assetPath);
             importer.alphaIsTransparency = true;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.filterMode = FilterMode.Bilinear;
+            importer.filterMode = TextureFilterSpec.Filter(assetPath);
             if (bundled)
             {
                 var settings = new TextureImporterSettings();
