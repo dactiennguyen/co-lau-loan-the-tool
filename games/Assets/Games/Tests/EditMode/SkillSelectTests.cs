@@ -15,6 +15,7 @@ namespace Games.Tests
 {
     public class SkillSelectTests
     {
+        const int AutoBound = 200;
         static SkillTree _tree;
         static SkillTree Tree => _tree ??= SkillTree.Parse(File.ReadAllText("Assets/Games/Resources/SkillTree.txt"));
 
@@ -202,7 +203,7 @@ namespace Games.Tests
             for (int i = 0; i < BattleFlowSpec.FillWait + 3 + BattleFlowSpec.TurnWaitPlayer; i++) flow.Tick();
             Assert.IsTrue(flow.AcceptsInput);
             flow.SetAuto(true);
-            for (int i = 0; i < BattleFlowSpec.Open.AutoDelay + 1 && stage.Sent.Count == 0; i++) flow.Tick();
+            for (int i = 0; i < AutoBound && stage.Sent.Count == 0; i++) flow.Tick();
             return stage.Sent.FirstOrDefault();
         }
 

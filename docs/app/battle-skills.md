@@ -159,6 +159,13 @@ E = sqjv.a(E)           // 0x1533364; sqjv.a(n) = n < 1 ? n : (2n + 2)/3 (0x1039
   Trễ ngẫu nhiên lấy đúng các số `SkillScript` đã rút cho hiệu ứng, nên chờ khớp với hiệu ứng đang chạy. Ví dụ 1008: `max(7, 16) + 10`
   = 26 → 18 tick; 1003: 47 → 32 tick; 2008: `max(−3, 0) + 10` → 7 tick. Trước đây remake chờ 20 tick cho mọi mã.
 - Chưa giả lập: 1001 với `n = 0` (công thức cho 3) và mã ngoài 27 mã trên (remake để `Wait.Unknown` = −3, tức 7 tick).
+- <a id="chờ-hai-người-rảnh-trước-kỹ-năng"></a>**Chờ trước khi áp kết quả kỹ năng** (checklist 05 E13, 03/12). Gói `s2c/20` là một mục
+  `sqsz` trong hàng đợi như mọi gói kết quả; `sqnc.w69` (0x155f1a8, chạy ở trạng thái 15) chỉ lấy mục kế tiếp khi `y == null` và **cả
+  hai** người rảnh (`sqmx.d.a[0].f()` 0x155f904, `a[1].f()` 0x155fcc0, `sqa.f()` = động tác 0 hay 6; không thì về 0x1560244), rồi mới
+  tới nhánh `s2c/20` (`a45` 0x156db80 → `d(11)`, trạng thái 11 không đặt `E`, rồi `a46` đặt `E` như trên). Vậy: chờ hai người rảnh
+  (không đếm tick cố định), rồi trạng thái 11 với chờ `a46`. Remake: `BattleFlow.RunIdle` chỉ vào `Skill` khi
+  `IBattleStage.FightersSettled` (trước 03/12 vào ngay, chỉ gói hết trận mới chờ). Hai người rảnh cũng là cổng của gói nước đi thường
+  trong `w69`; phần đó thuộc khu bàn cờ (03), chưa đổi ở đây.
 
 ### Toạ độ theo thân nhân vật
 
@@ -646,6 +653,16 @@ Theo [checklist 05](checklist/05-skill-select-logic.md#sửa-bước-4).
 - **Tự động**: dải kỹ năng = `HudState.Skills` có cấp ≥ 1; `AutoSkill` lưu mã (`AutoPlay.Settings`, một cấu hình chung như `com.mh.a.sqc`);
   dòng chú thích `SkillRules.Note`. Tự chơi trong trận (`BattleFlow.PlayAuto`) theo `sqma.q`: kỹ năng → bình (ngưỡng + cờ đã uống
   `sqa.j`) → đổi viên.
+- <a id="nhịp-tự-chơi"></a>**Nhịp tự chơi** (checklist 05 G5, 03/12). Cổng là `com.mh.a.sqa.a6` 0x19addb0, `sqma.q14` 0x12d4e50 gọi
+  `(giờ, sqfr.c, sqf.d(), sqnc.z)`. `sqfr.c` tăng một mỗi khung trong `sqla.l` (0x10ebfa8 / 0x10ec084), nên một chuỗi khung liền nhau
+  là một phiên. Khi `k+1 != c && k != c` (0x19adf6c, 0x19ae990) thì mở phiên mới: `l` = giờ, `m` = 700 + `nextInt(701)` (0x19aec90),
+  `o` = false, `n` = `sqa.a7(l, m, z, x)` 0x19af690 = `x < 1 ? l+m : max(l+m, z+150+x)`. Sau đó `k = c`, cổng trả `giờ ≥ n`. `x` =
+  `sqf.d()` = `sqf.f.e` (mặc định `sqg.e` = 2500), `z` = `sqnc.z` = `sqsz.I` = `System.currentTimeMillis()` lúc dựng mục hàng đợi của
+  gói kết quả (jadx `sqsz.java:124`; gán vào `z` ở `w69` 0x156e35c và `e61` 0x154c2c0). Sau mỗi hành động `sqa.e()` 0x19afb0c đặt
+  `o = 1`, `p` = giờ (gọi ở 0x12d5ddc, 0x12d6fac, 0x12d9418, 0x12da480); phiên còn tiếp thì chặn tới `giờ − p ≥ 4001` (0x19ae29c).
+  Remake: `BattleFlow.AutoWait` = `max(⌈(700 + rng(0..700))/40⌉, tick nhận gói + ⌈(150 + 2500)/40⌉ − bây giờ)`, hằng ở
+  `BattleFlowSpec.Auto`; `MoveResult.ArrivedTick` giữ tick nhận gói, chỉ gói đổi viên (không phải kỹ năng) đặt mốc. Giá trị `sqg.e`
+  máy chủ gửi đè và độ lệch theo khung còn phải đo (`measure-todo.md`).
 
 ### Còn mở
 
@@ -655,7 +672,6 @@ Theo [checklist 05](checklist/05-skill-select-logic.md#sửa-bước-4).
 | Bình nào được tự uống: `sqa.a(Array)` 0x19b1ce4 đọc `sqf.p.a` (mã món) và `sqf.s` (số lượng), so với gì chưa giải (mã bị làm phẳng) | trace `sqa_a16` | Giả lập `sqa.a(Array)` với vài mã bình. Remake: cờ `BattleItem.Potion` do nguồn đặt |
 | Ai đặt lại cờ đã tự uống (`sqa.a(Z)` 0x19ac548, `sqa.a()` 0x19acdfc) | | Remake chưa đặt lại (`AutoPlayConfig.PotionTaken`) |
 | Nước đổi viên khi tự chơi: `com.mh.a.sqi` với thứ tự quân, `Z, Z` | | Remake vẫn dùng `MobAi` trọng số mặc định, chưa dùng thứ tự quân |
-| Cấp kỹ năng của người chơi trong trận (`sqon.f`, khối `s2c/22` chỉ có mã) | | Remake: `Fighter.SkillLevels`, nguồn offline lấy từ `MockSkills` |
 
 ## Tài sản
 

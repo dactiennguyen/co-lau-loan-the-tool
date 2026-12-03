@@ -167,6 +167,14 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
 - **Bảng nhiệm vụ**: nền `ui/dim_overlay` lề 4 ở (26, 179) 234 × 106, trong nhóm thân `k` nên trượt theo (`sqeb.l` 0x3879e04 thêm vào
   `k`, `sqeb.act` dời `k`); mũi tên (0, 179); chữ "Đang tìm đường..." GOLD khi đang tìm đường (`HudState.PathFinding`,
   `WorldHud.SetPathFinding`), không thì "Ấn để tìm đường" xám. Bản offline chưa có tìm đường nên cờ chỉ đặt từ mock.
+- <a id="chạm-bảng-nhiệm-vụ"></a>**Chạm bảng nhiệm vụ** (checklist 02 #67, REA tĩnh 03/12, `captures/evidence-static-rea/sr-hud/s/ec_click.py`,
+  `ef_click.py`, `ee_a3.py`). Thân `sqee` (jadx: `setBounds(rộng mũi tên, 0, sqeb.g − rộng mũi tên, 106)`) phủ đúng nền (26, 179)
+  234 × 106. Tìm đường do `ClickListener` `sqec` trên cả `sqeb` (`clicked` 0x3849db4): bỏ qua khi đích nằm trong nhóm tab `sqeg`
+  (`isDescendantOf` 0x384a9a8), và chỉ gọi `sqeb.j()` (tìm đường, `b(sqeb)` 0x3887404) khi tab đang chọn `s` = 0 (`a(sqeb)` 0x3887148
+  đọc `s`; tab 0 "Chính", 1 "Phụ" theo `sqdz` clinit 0x38455d4). Giả lập: `s` = 0 và ngoài tab thì tìm đường; `s` = 1, 2, −1 hay trong tab
+  thì không. `sqee` có `ClickListener` riêng `sqef` (0x384da44) chỉ cho ô biểu tượng nhỏ gần (200, 6…34) y lên trong thân (`sqee.a3`
+  0x384f50c), gọi `com.mh.t.sqb.d` rồi `com.g.m.sqe.c()/d()` (chức năng của ô đó chưa đọc, remake chưa có ô). Remake:
+  `HudQuestSpec.Tap` = (26, 29, 234, 106) trong thân (trước 03/12 cao 77), `HudQuest` chỉ phát `PathFind` ở tab Chính.
 - **Lúc chờ hộp đối đầu**: chỉ ẩn nhóm `sqlf.p` (nhiệm vụ, cụm phải, nút điều khiển, chat và nút chat: `WorldHud.SetPlayVisible`);
   khung nhân vật, dòng 18+ (x 254), thẻ mục tiêu và dòng FPS vẫn hiện.
 - Nút chat x = max((W − 464)/2 − 52, 305), y 438, 44 × 44 (`sqci.act` 0x377981c, `sqba.a8` 0x3700470; verify 02-78): chỉ đổi khi

@@ -53,8 +53,14 @@ namespace Games.Core.Specs
         public static class Open
         {
             public const bool OpenWithFill = true;
-            public const int AutoDelay = Mob.RequestDelay;
             public const int LungeTicks = 2;
+        }
+
+        // docs/app/battle-skills.md#nhịp-tự-chơi
+        public static class Auto
+        {
+            public const int BaseMs = 700, SpreadMs = 700;
+            public const int AfterResultMs = 150, GapMs = 2500;
         }
     }
 }

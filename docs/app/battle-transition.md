@@ -55,6 +55,17 @@ arm64 (địa chỉ kèm theo); **[gói]** theo `docs/app/events/`.
 | tick N đầu tiên có `A ≤ 0` và `B` | `L.d(id, 99030)` → `sqiq.d(2)`; `sqla.c().e(id)` **đóng hộp**; `J = true` (không vẽ nữa) | `sqdm.h3` 0xa5f680, `sqlf.d22` 0x113f2d4 |
 | tick N + 1 | `sqiq.e_` thấy `t = 2` → `sqiq.e(2)`: `sqir.dispose()` (bỏ cảnh bản đồ), luồng nạp dựng `sqmb` | 0xeabd64, 0xeb0e38, 0xeb512c |
 
+<a id="hộp-cập-nhật-từ-tick-sau"></a>
+
+**Hộp cập nhật lần đầu ở tick sau tick hiện** (REA tĩnh 03/12, `captures/evidence-static-rea/sr-hud/s/af_j1.py`, `ag_d.py`; trace
+`jni/af_j.short`, `jni/af/a18.short`, `jni/ag_d14.short`). Một tick của `sqaf.j_` (0x75b420): `e()`, rung màn (`sqnf`), rung máy
+(`sqdb.b()`), rồi đọc hộp đang mở `c` (0x75c664) **trước** khi đọc màn `b` (0x75c860). Giả lập: có hộp thì `c.d(true)` rồi
+`b.d(false)`; không có hộp thì chỉ `b.d(true)`; khi có hiệu ứng chuyển `j` thì chỉ `j.b()`, `j.a()` (không `d` nào). `sqag.d(Z)`
+(0x786d3c) là bước của một màn/hộp: xử lý phím khi `Z`, rồi gọi `g()` (0x78d1a0; giả lập `d(0)` gọi `g()`). Hộp đối đầu được tạo trong
+bước của màn (`sqir.e_` 0xf22234 → `sqaf.a(sqfg, Z)` = `a18` 0x7682fc, ghi `c` ngay ở 0x768f60), tức sau lúc `j_` đã đọc `c`; `j_` không
+đọc lại `c` trong tick đó. Vậy `sqdm.h3` chạy lần đầu ở tick sau tick hộp hiện. Remake `BattleTransition.Step` tạo hộp ở tick `Wait`
+về 0 và không gọi `VsDialogView.Step` trong tick đó (trước 03/12 gọi luôn, nên mọi mốc của hộp sớm một tick).
+
 ## Hộp đối đầu `com.mh.sqdm`
 
 `sqdm extends sqfg implements sqfx`, `super(1)` [bin-Java]. Hàm dựng cho bản đồ: `(sqfk hình mình, sqfk hình đối thủ, bool z2 = false,
@@ -216,7 +227,6 @@ dựng lại bản đồ ở chỗ đứng cũ rồi hiện HUD.
 
 | Việc | Đã thử | Cách tiếp |
 |---|---|---|
-| Hộp có chạy `h3` ngay trong tick hiện không (remake chạy luôn, nên tấm đầu tiên đã lệch 8) | Thấy `sqla.c().a(t, false)` trong `sqir.e_` (0xf22224); chưa đọc thứ tự cập nhật màn và lớp hộp thoại trong vòng chính | đọc `com.f.sqa` vòng render/update và `sqaf.j_` (0x75b420) |
 | Màn hình khi `sqiq.p == null` (giữa bản đồ và bàn cờ) | `sqiq.a4` chỉ vẽ `p` | đọc `com.f.sqa` vẽ khung, `sqaf.a12` 0x75e508 |
 | Có lớp tối sau hộp không | `sqdm.b` không tô nền (giả lập); `sqaf.a12` chưa đọc | giả lập `sqaf.a12` với một `sqdm` giả |
 | Bề rộng chữ của `sqey.c` so với phông Unity | Thuật toán cắt đã đọc ([Cắt tên](#cắt-tên)); remake đo bằng phông `Body` của nhãn ở cỡ 18, game đo bằng `sqey.c` (BitmapFont), nên chỗ cắt có thể lệch một ký tự với tên sát 100 | đo `sqb.a(char)` của `sqey.c` bằng giả lập `font.py` cho vài ký tự rồi so |

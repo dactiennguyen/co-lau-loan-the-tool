@@ -44,7 +44,7 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | 4 | Dòng 18+ và thẻ mục tiêu trong lúc chờ | ẩn | chưa tìm lớp vẽ | — | — | ❓ → ❌ (sửa sau bước 3): cả hai vẽ trong `sqir.a(sql,II)` 0xed3e9c (18+ khi `sqfe.b`, thẻ khi `sqlp.G != null`), không xét trạng thái đánh; game vẫn hiện, remake ẩn |
 | 5 | Quái đang đánh: động tác 1 từ khung 0, đứng yên | `Core/Specs/MobSpec.cs:9` `Fight.Action = 1`; `MapView.Attack.cs:126-133` | `kf.b(1)`: `m = 1`, `sqfa.b_(1)`, `g(0)` | 0xf24864, 0x1055fc4 | giả lập (30/11, `kfb1.py`, chưa chạy lại) | ✅ |
 | 6 | Chờ 10 tick trước hộp | `Core/Specs/BattleFxSpec.cs:84` `ShowAfter = 10`; `BattleTransition.cs:78` | `X = 10` lúc trúng; `sqir.e_` trừ 1 mỗi tick; `X == 0` → `sqla.c().a(t, false)` | 0xf579dc, 0xf1e814…0xf1ecbc, 0xf22224 | r2 (30/11) | ✅ |
-| 7 | Hộp có cập nhật ngay trong tick hiện | `BattleTransition.cs:80-84`: tạo rồi `Step()` luôn | chưa đọc thứ tự vòng cập nhật | `sqaf.j_` 0x75b420 | — | ❓ |
+| 7 | Hộp có cập nhật ngay trong tick hiện | `BattleTransition.cs:80-84`: tạo rồi `Step()` luôn | `sqaf.j_` đọc `c` (0x75c664) trước khi cập nhật màn `b` (0x75c860); hộp được tạo trong lúc cập nhật màn (`sqir.e_` 0xf22234 → `sqaf.a18` 0x7682fc, gán `c` ở 0x768f60), nên cập nhật lần đầu ở tick sau ([battle-transition](../battle-transition.md#hộp-cập-nhật-từ-tick-sau)) | `sqaf.j_` 0x75b420 | trace JNI 03/12 | ❌ **đã sửa** 03/12 (`BattleTransition`: không `Step()` trong tick tạo hộp) |
 | 8 | Bố cục ba hộp | `BattleFxSpec.cs:85-93`; `VsDialogView.cs:28-29`, `:130` | `i3 = (W − 300)/2`, `i4 = (500 − 164)/2 = 168`; `j` (i3 − 40, 168, 300, 100), `k` ((W − 20)/2, 272, 20, 20), `l` (i3 + 40, 296, 300, 100); khung chân dung (`j.a` + 4, `j.b` + 4, 58, 92), (`l.a` + 238, …). W = 1068: `j.a` 344 → 364, `l.a` 424 → 404. W = 984: 302 → 322, 382 → 362 | `sqdm.java:203-215` | jadx | ✅ |
 | 9 | Trượt 3 tick | `Core/Battle/BattleFx.cs:168-178` (`Slide` 20, bước 8) | `j.a` 344 → 352 → 359 → 364 (bước 8, 7, 5); `o.a`, `p.a` theo | `sqdm.h` 0xa5f680 | giả lập (`h3.py`) | ✅ |
 | 10 | Giữ 20 tick, đóng khi có `s2c/22` | `BattleFx.cs:180-187` | `A` giảm từ lần cập nhật thứ 4; `A ≤ 0` và `B` thì gọi `com.f.sqa.q()`, `sqla.c()` để đóng (lần thứ 23 khi `B` bật trước đó). Không có `B`: `A` dừng ở 0, chờ | 0xa5f680 | giả lập (`h3.py`, `h3_noB.py`, `h3_sqa.py`) | ✅ |
@@ -62,9 +62,9 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | 22 | Ô hệ | `VsDialogView.cs:107-109` `elementsicon` ô `hệ >> 1`, 15 × 15 | `sqds.c(g, x, y, hệ)` → ô `hệ >> 1` | 0xa73ab8 | giả lập (30/11) | ✅ |
 | 23 | Cắt tên | `VsDialogView.cs:110` `TextMeasure.Shorten(…, 18, 100)` | `com.f.sqa.a(tên, sqey.c, 100)`: thay 3 ký tự cuối bằng `.` | 0x24f47c0; `sqdm.java:215`, `:228` | jadx + giả lập (30/11) | ✅ thuật toán (bề rộng phông: Còn mở) |
 | 24 | Dòng IQ | `BattleFxSpec.cs:99-103` | `< 3` Siêu gà, `< 7` Bờm, `< 10` Ma lanh, `== 11` Tốc chiến, còn lại Tuyệt đỉnh | `sqdm.java:226` | jadx | ✅ |
-| 25 | Dòng 3 bên mình | `VsDialogView.cs:42` truyền `null` | vẽ `sqcc.V`; chưa thấy gói nào ghi | 0xa6e884 | — | ❓ |
+| 25 | Dòng 3 bên mình | `VsDialogView.cs:42` truyền `null` | vẽ `sqcc.V`; chưa thấy gói nào ghi | 0xa6e884 | 03/12: ba chuỗi "Hào Kiệt/Đại Hiệp/Chiến Vương" chỉ dùng trong `sqpv.a12`, `aa70`, `e11` (trace `captures/evidence-static-rea/sr-hud/jni/pv/`); chưa nối hàm nào với `sqin.f.V` của hộp | ❓ |
 | 26 | Lấp lánh giữa | `BattleFx.cs:205-231`; `BattleFxSpec.cs:107-113`; tâm `VsDialogView.cs:47-48` | `crystal_blue` 3 ô 15; 1 hạt ô 0 → 1 → 2, rồi 8 hạt toả 5 mỗi 2 tick, ô 2 → 1 → 0, tắt sau 9 lần; tâm (`k.a` + 10, `k.b` + 10) | `sqeo.a_` 0xbc805c, vẽ 0xbca16c; `sqdm.java:206` | giả lập (30/11, `eo.py`) + jadx | ✅ |
-| 27 | Nền tối sau hộp | không có | `sqdm.b` không tô nền; lớp hộp thoại chưa đọc | `sqaf.a12` 0x75e508 | — | ❓ |
+| 27 | Nền tối sau hộp | không có | `sqdm.b` không tô nền; lớp hộp thoại chưa đọc | `sqaf.a12` 0x75e508 | 03/12: trace `sqaf.a12`, `a18`: `a18` dựng `j` (`com.mh.sqaq`, lớp trừu tượng, `a(IIIIII)` với `sqfg.t, u, b, c`) rồi vẽ ở `a12` trước hộp `c`; lớp con của `j` và việc nó có tô tối hay không chưa gỡ | ❓ |
 | 28 | Đổi sang bàn cờ | `BattleTransition.cs:87-90`, `:72-76`: trễ 1 tick sau khi hộp đóng | hộp đóng ở tick N, `sqiq.e_` thấy `t = 2` ở tick N + 1 | 0xeabd64, 0xeb0e38 | r2 (30/11) | ✅ |
 | 29 | Màn giữa bản đồ và bàn cờ | không có | `sqiq.p == null` tới khi luồng nạp gán `sqmb` | `sqiq.a4` | — | ❓ |
 | 30 | Hết giờ: trả bản đồ | `WorldScreen.Attack.cs:45-50`, `MapView.Attack.cs:126-133` | `sqir.v()`: `X = 0`, `sqlp.f(0)`, quái về `b(0)`, `O = false`, hiện HUD | 0xf52b64 | r2 (30/11) | ✅ |
@@ -112,7 +112,7 @@ Giả lập lại trong phiên này (`sqv.py`). Remake: `Runtime/UI/Specs/HudInf
 | 59 | Mũi tên thu hàng | `HudClusterSpec.cs:43` (762,25; 82,25) 26 × 40, lật | `sqj.a(g, sqh.z, lật, 788, 418, 0)` y lên: `menu-tamgiac` lật, mép phải 788, đỉnh 82 | `draw` 0x39248e0 | giả lập + ảnh | ✅ |
 | 60 | Thu hàng: khoảng và thời gian | `HudClusterSpec.cs:41` 280; `HudStageSpec.cs:8` 0,25 s | `k()` = 280 khi `sqfd.c()` = 0, 0 khi = 1; `new sqfd(0.25f, …)` | `k` 0x393f728; `sqfq.java` | giả lập + jadx | ✅ (đường cong của `sqfd`: Còn mở) → **❌** (sửa sau bước 3): giả lập `sqfd.c()` 0x38eafb8: `c = 1 − (1 − q)²` (q 0,25 → 0,4375; 0,5 → 0,75); hàng dời `G.width·(1 − c)` → chậm dần. Remake `Vector2.Lerp` tuyến tính |
 | 61 | Chấm đỏ Phúc lợi | `HudClusterSpec.cs:51` | chưa đọc | — | ảnh | ❓ → **❌** (sửa sau bước 3): `sqfq.draw`: nếu `com.g.g.sqe.a()` (0x392cd90) thì `sqfq.a12(batch, K, x, y)` (0x392d09c) với `K` = ô Phúc lợi; `a12` vẽ `ui/badge_dot_red` ở (K.x + K.w − 12, K.y + K.h − 12) y lên, 14 × 14 → x icon + 32, đỉnh icon − 2. Remake 12 × 12 ở y 86,7 |
-| 62 | Vùng chạm các nút | ảnh của từng nút | `sqfr.touchDown`, `sqfq.hit` dùng các `Rectangle` trên | 0x390d584, 0x3939c70 | — | ❓ |
+| 62 | Vùng chạm các nút | ảnh của từng nút | `sqfq.hit` kiểm `contains` trên các `Rectangle` `G`, `D`, `z` và `E` (khi `S`); `sqfr.touchDown` chia việc bằng `contains` trên cùng các hình chữ nhật bố cục: vùng chạm = chỗ vẽ | 0x390d584, 0x3939c70 | trace JNI 03/12 | ✅ (03/12; trước: ❓) |
 
 ## 4. Bảng nhiệm vụ (`com.g.t.sqeb`)
 
@@ -122,7 +122,7 @@ Giả lập lại trong phiên này (`sqv.py`). Remake: `Runtime/UI/Specs/HudInf
 | 64 | Tab Chính / Phụ | `HudQuestSpec.cs:12-16` x 30 / 112, y 157, 72 × 22 | nhóm tab `sqeg` (0, 157) 260 × 22; chỗ từng tab chưa đọc | log Frida t-menu | ảnh | ✅ (ảnh chồng lệch ≤ 1) |
 | 65 | Chữ nhiệm vụ | `HudQuestSpec.cs:18-21`, `HudQuest.cs:33-35` | tên chelthm16 ffd700, mục tiêu chelthm14 00ff00, "Ấn để tìm đường" chelthm14 d1d1d1 | log Frida t-menu | ảnh | ✅ → **❌** (sửa sau bước 3): `sqeb.k` 0x38751d8: khi đang tìm đường (`x`) đặt chữ "Đang tìm đường..." màu GOLD, không thì "Ấn để tìm đường" màu xám `v`; remake luôn "Ấn để tìm đường" (`HudQuest.cs:35`) |
 | 66 | Mũi tên thu | `HudQuestSpec.cs:24-25` (0,2; 178,7) 26 × 40 | Image (0, 179) 26 × 40 | log Frida t-menu | ảnh | ✅ → **❌** (sửa sau bước 3): nhỏ: game (0, 179); remake (0,2; 178,7) (`HudQuestSpec.cs:24-25`) |
-| 67 | Vùng chạm tìm đường | `HudQuestSpec.cs:22` (26, 179) 234 × 77 | thân (26, 179) 234 × 106; bộ nghe chưa đọc | — | — | ❓ |
+| 67 | Vùng chạm tìm đường | `HudQuestSpec.cs:22` (26, 179) 234 × 77, cả hai tab | `sqec.clicked` 0x3849db4 chỉ tìm đường khi tab `s == 0` (Chính; `sqeb.a18` 0x3887148 đọc `s`, id tab từ `sqdz` clinit 0x38455d4: 0 Chính, 1 Phụ) và chỗ chạm không thuộc nhóm tab `sqeg`, rồi `sqeb.b19` 0x3887404 → `j()`. Bộ nghe gắn vào thân `sqee` (rộng mũi tên, 0, g − rộng, 106) = (26, 179) 234 × 106. Bộ nghe `sqef` chỉ bắt ô nhỏ (`sqee.a3` 0x384f50c, x ≈ 200, y 6–34) | `sqec.clicked` 0x3849db4, `sqeb.b19` 0x3887404 | trace JNI + giả lập 03/12 | ❌ **đã sửa** 03/12 (`HudQuestSpec.Tap` cao 106, `HudQuest` bỏ qua khi tab Phụ; [hud-windows](../hud-windows.md#chạm-bảng-nhiệm-vụ)) |
 | 68 | Thu bảng: khoảng | `HudQuestSpec.cs:10` 290 | `sqfd(0.25f, …)`; khoảng chưa đọc | `sqeb.act` 0x386cf5c | — | ❓ → **❌** (sửa sau bước 3): giả lập `sqeb.act` 0x386cf5c: nhóm thân dời `x = −(1 − c)·(260 + squ.b())` (c = 0 → −260 khi lề trái 0), `c` của `sqfd` chậm dần như #60; remake dời 290, tuyến tính (`HudQuestSpec.cs:10`) |
 
 ## 5. Nút điều khiển (`com.g.t.sqag`, joystick `com.g.t.sqct`)
@@ -149,7 +149,7 @@ Giả lập lại trong phiên này (`sqv.py`). Remake: `Runtime/UI/Specs/HudInf
 | 81 | Chữ thẻ mục tiêu | `WorldHudSpec.cs:15-16`, `WorldHud.cs:106-121` vàng 14, bóng, (22, 132) | chữ `sqlp.L` ("tên lvN"), chelthmsd14 ffd700 ở (22, 132), neo 8 | `sqlp.j` 0x1279d7c; `com.a.sqd` a11 0x6ca8fc (log Frida `atk1/combo1.out`) | ảnh (`atk1/s0.png`: chữ bắt đầu x ≈ 22, tâm y ≈ 142) | ✅ |
 | 82 | Dấu trước chữ thẻ | không có | ảnh máy có tam giác đỏ (giống `iconfocus`) ở x ≈ 3–19 trước chữ | `atk1/s0.png` | ảnh | ❌ thẻ mục tiêu thiếu dấu tam giác đỏ |
 | 83 | Nền tối của thẻ | không có | ảnh máy có dải tối sau chữ; lệnh vẽ chưa tìm | — | ảnh | ❓ → ❌ (sửa sau bước 3): NinePatch `ui/dim_overlay` (`sqk.aA`) trong `sqir.a(sql,II)` 0xed3e9c |
-| 84 | Dấu chọn trên quái | `Runtime/UI/Specs/AttackViewSpec.cs:10-11` 32,5 × 23,5, cách nhãn 9 | `iconfocus` (`sqh.q`, ảnh 18 × 13) vẽ trên nhãn con `sqlp.I`; lệnh vẽ chưa giả lập | `sqkf.a_` 0x104e4a0 | — | ❓ |
+| 84 | Dấu chọn trên quái | `Runtime/UI/Specs/AttackViewSpec.cs:10-11` 32,5 × 23,5, cách nhãn 9 | `iconfocus` (`sqh.q`, ảnh 18 × 13) vẽ trên nhãn con `sqlp.I`; lệnh vẽ chưa giả lập | `sqkf.a_` 0x104e4a0; `sqj.e2` 0x1e060dc, `sqh.a(Z, …)` 0x1d643c4 | trace JNI 03/12 | ✅ (03/12; trước: ❓): cỡ `d × e` do `sqj.e2` dựng bằng `sqh.a(Z, …, logic)` (Z ? cỡ đo : cỡ logic), bậc 2 ra 32 × 23 = `AttackViewSpec.FocusSize`; neo giữa-đáy ở B + J − 15 (`FocusLift` 15, [01-map #83](01-map.md)); không nhún riêng |
 
 ## Tổng
 
@@ -180,15 +180,15 @@ Nhiều dòng ✅ có phần phụ còn mở (ghi trong ô "Khớp?" và bảng 
 |---|---|---|---|
 | 3 | Khung nhân vật góc trên-trái có còn trong lúc chờ không | `sqir.a2` gọi `sqir.U.a(g)` ở 0xed87a0, không đọc `sqlf.p`; có đọc cờ tĩnh `a` ở 0xed8720 (cùng kiểu với đoạn bắt lỗi 0xed7898) | xác định lớp của cờ `a` (bảng `cfields` quanh 0xed8700); giả lập `sqir.a2` với `O = true` |
 | 4 | Dòng 18+ và thẻ mục tiêu trong lúc chờ | chưa tìm lớp vẽ dòng 18+ | `strref.py str "180 phút"`; thẻ mục tiêu: tìm nơi gọi `sqd` a11 0x6ca8fc với `sqlp.L` |
-| 7 | Hộp có cập nhật ngay trong tick hiện | — | đọc `sqaf.j_` 0x75b420 và vòng `com.f.sqa` |
+| 7 | ~~Hộp có cập nhật ngay trong tick hiện~~ ❌ đã sửa 03/12 | `sqaf.j_` 0x75c664 / 0x75c860 | — |
 | 21 | Dịch dọc chữ hộp VS | `sqd.a` vẽ ở `y − 4` | cần ảnh máy của hộp, hoặc giả lập `com.a.sqd.a` với phông thật |
-| 23 | Bề rộng phông khi cắt tên | thuật toán đã đọc | giả lập `sqb.a(char)` 0x24f4efc với `sqey.c` |
-| 25 | Dòng 3 bên mình `sqcc.V` | chưa thấy gói nào ghi | `strref.py` tìm `SetObjectField V` |
-| 27, 29 | Nền tối sau hộp; màn khi `sqiq.p == null` | `sqdm.b` không tô nền | giả lập `sqaf.a12` 0x75e508 |
-| 32, 33 | Chỗ đứng và quái sau trận | luồng `c2s/11` → `s2c/11`, `s2c/43` đã đọc | bắt gói sau một trận, so `x, y` của `s2c/11` với chỗ đứng trước trận |
+| 23 | Bề rộng phông khi cắt tên | thuật toán đã đọc | 03/12: `sqey.c` là phông bitmap `sqbi` (`font_black.png`), bề rộng `sqdh.a4` 0xa53944; giả lập `sqbi.b3` 0x7d73a0 (118 KB) để lấy bảng |
+| 25 | Dòng 3 bên mình `sqcc.V` | chưa thấy gói nào ghi; 03/12 chuỗi danh hiệu ở `sqpv.a12`, `aa70`, `e11` | gỡ ba hàm đó, tìm `SetObjectField V` của `sqcc` |
+| 27, 29 | Nền tối sau hộp; màn khi `sqiq.p == null` | `sqdm.b` không tô nền | 03/12: `a12` vẽ `j` (`com.mh.sqaq` trừu tượng, dựng ở `a18`) trước hộp; cần lớp con của `j`. Hoặc ảnh máy (measure-todo GD1) |
+| 32, 33 | Chỗ đứng và quái sau trận | luồng `c2s/11` → `s2c/11`, `s2c/43` đã đọc | chuyển [measure-todo](../measure-todo.md) BD5 (03/12) |
 | 37 | Thanh trễ HP | — | `squ.a()` 0x1cfbc54 |
-| 43 | Dòng y của tên | — | giả lập `sqv.a6` 0x1d06070 với phông thật |
-| 46, 62, 67 | Vùng chạm khung nhân vật, nút cụm phải, bảng nhiệm vụ | — | giả lập `sqfq.hit` 0x3939c70, `sqfr.touchDown` 0x390d584, bộ nghe của `sqeb` |
+| 43 | Dòng y của tên | — | 03/12: `sqv.a6` = `ascent + (yoffset + height/2)·scaleY` của glyph '0'; còn tính số liệu glyph của phông |
+| 46, 62, 67 | Vùng chạm khung nhân vật, nút cụm phải, bảng nhiệm vụ (03/12: #62 ✅, #67 ❌ đã sửa) | — | giả lập `sqfq.hit` 0x3939c70, `sqfr.touchDown` 0x390d584, bộ nghe của `sqeb` |
 | 53 | Nhánh `R = true` (`R = !sqo.d()`) cho bước 54, nút phải nhất ở W − 204 | ảnh máy 29/11 và 30/11 đều bước 50 (nhánh `R = false`) | đọc `sqo.d()` để biết điều kiện |
 | 54 | Khi nào dùng `i-mail-2`, `i-map` | `draw` chọn giữa hai ảnh | giả lập `draw` với các cờ khác |
 | 55, 61 | Chấm đỏ thư và Phúc lợi | — | tìm lệnh vẽ `badge` trong `sqfq.draw` (giả lập thêm trạng thái có thư) |
@@ -196,7 +196,7 @@ Nhiều dòng ✅ có phần phụ còn mở (ghi trong ô "Khớp?" và bảng 
 | 76 | 4 nút: `a(II)` cho đỉnh nút lên ở y 358 (tâm 386), ảnh máy tâm 378 | `sqag.a5` đặt `P = 8`, và joystick dùng `r = 122` (= 114 + 8); chưa thấy `P` được cộng vào 4 nút | giả lập `sqag.a7` 0x36ada54 (đổi chế độ) và `sqag.layout` |
 | 74 | Vùng chết của joystick | `u = 0,06·v` = 10,5 có thể là vùng chết (remake 0,15 × bán kính) | đọc `sqcu.touchDragged` 0x37b07ec; joystick có chạy theo ngón tay không (`sqcu.touchDown` 0x37acbe8) |
 | 78, 80 | Nút chat và dòng 18+ ở màn 984 | `sqci.a2` đọc `getSafeInset*`, `Graphics.getWidth` | giả lập `sqci.a2` với `Gdx.graphics` giả đủ trường |
-| 83, 84 | Nền thẻ mục tiêu; `iconfocus` trên quái (cỡ, cách nhãn, nhịp nhún) | `sqh.q` 18 × 13 | giả lập `sqkf.a_` 0x104e4a0 với `sqlp.I` = con đó |
+| 83, 84 | Nền thẻ mục tiêu; `iconfocus` trên quái (cỡ, cách nhãn, nhịp nhún) (03/12: #84 ✅) | `sqh.q` 18 × 13 | giả lập `sqkf.a_` 0x104e4a0 với `sqlp.I` = con đó |
 
 ## Cần quay video / điện thoại
 
@@ -357,6 +357,8 @@ Ngày 01/12. Codex chạy lại được sau sự cố `503 Usage storage is bus
 
 - #7 (thứ tự `sqaf.j_`: Codex nói hộp cập nhật lần đầu ở tick sau), #21, #23, #25 (danh hiệu "Hào Kiệt"/"Đại Hiệp"/"Chiến Vương" của `sqpv`),
   #27, #29, #32, #33, #43 (dòng y), #62, #67, #84.
+- 03/12 ([REA tĩnh](#rea-tĩnh-0312)): #62, #84 ✅; #7, #67 ❌ đã sửa; #32, #33 chuyển sang [measure-todo](../measure-todo.md) (BD5, cần
+  gói sau trận); #21, #27, #29 thuộc GD1 (cần ảnh từng khung). Còn ❓ đọc tĩnh được: #23, #25, #43 (ghi chỗ đã thử ở mục dưới).
 - Câu hỏi phụ trên dòng ✅: #40 nhánh `G = 3` (Codex), #64 tab "Đấu" khi `squd.d == 28`, #30 `sqlp.f(0)`, #47 lề trên khác 0, #54 khi nào `S` tắt.
 
 ### Danh sách ❌ cuối, sẵn để sửa
@@ -526,3 +528,24 @@ Giả lập lại trước khi sửa: `captures/evidence-fixv3/s/` (kịch bản
   `HudCluster.Show` ẩn nút nạp khi cờ tắt và đặt thư ở `HudLogic.MailX` (718 / `HudClusterSpec.Round.MailXNoTopup` 768), chấm đỏ ở
   `HudLogic.MailDot` = (thư.x + `DotDx` 32, `Y` + `DotDy` −2, 14, 14) theo badge 0x393544c: (750, 12) khi hiện, (800, 12) khi ẩn.
   [hud-windows](../hud-windows.md#nút-nạp-ẩn).
+
+<a id="rea-tĩnh-0312"></a>
+
+## REA tĩnh 03/12
+
+Không có điện thoại, không đăng nhập. Bằng chứng: `captures/evidence-static-rea/sr-hud/` (`jni/` trace JNI, `s/` kịch bản giả lập).
+
+- **#7 ❌ đã sửa**: [battle-transition](../battle-transition.md#hộp-cập-nhật-từ-tick-sau). `BattleTransition` không bước hộp VS trong
+  tick tạo nó.
+- **#62 ✅**: `sqfq.hit` 0x3939c70 kiểm `contains` trên `G`, `D`, `z`, `E` (khi `S`); `sqfr.touchDown` 0x390d584 dùng cùng các hình chữ
+  nhật bố cục. Vùng chạm trùng chỗ vẽ, như remake.
+- **#67 ❌ đã sửa**: [hud-windows](../hud-windows.md#chạm-bảng-nhiệm-vụ). Vùng chạm cao 106 (cả thân), chỉ tìm đường ở tab Chính.
+- **#84 ✅**: cỡ 32 × 23 (`sqj.e2` 0x1e060dc → `sqh.a(Z, …)` 0x1d643c4, bậc tài nguyên 2), neo giữa-đáy ở B + J − 15, khớp
+  `AttackViewSpec`.
+- **#23 ❓**: `sqey.c` = `new sqbi()`, phông bitmap từ `font_black.png` (`sqbi`/`sqdh`). Bề rộng ký tự là `sqdh.a4` 0xa53944 (`a(char)`),
+  bảng dựng trong `sqbi.b3` 0x7d73a0 (hàm 118 KB). Chưa giả lập được `sqbi.b3` để lấy bảng bề rộng.
+- **#25 ❓**: xem dòng #25; ba chuỗi danh hiệu chỉ ở `sqpv.a12`, `aa70`, `e11`, chưa chứng minh ghi vào `sqin.f.V`.
+- **#43 ❓**: `sqv.a6` 0x1d06070 trả `ascent + (glyph('0').yoffset + glyph('0').height / 2) · scaleY`; `sqv.a3` 0x1d051ac vẽ qua
+  `a4`/`b5` (`Math.round`). Chưa tính số liệu glyph của phông libGDX dùng ở đây.
+- **#37 (câu hỏi phụ: nhịp)**: `sql.d3` 0x1cc77fc gọi `squ.a()` ở 0x1cc9ab8; ai gọi `sql.d()` từ `sqir.e_` chưa gỡ (thanh ghi đi qua ô ngăn xếp).
+- **#32, #33**: cần gói `s2c/11` / `s2c/43` sau trận, chuyển sang measure-todo BD5.

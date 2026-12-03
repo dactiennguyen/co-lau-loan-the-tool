@@ -209,6 +209,47 @@ namespace Games.Tests
             Assert.Contains("cursor", stage.Log);
         }
 
+        static int Ticks(int ms) => (ms + BattleFlowSpec.TickMs - 1) / BattleFlowSpec.TickMs;
+
+        [Test]
+        public void Auto_waits_700_to_1400_ms_before_the_first_move()
+        {
+            var stage = new Stage();
+            (_, BattleStart start) = Open(3);
+            var flow = new BattleFlow(stage, start, new Random(1), new Random(7));
+            flow.Begin();
+            flow.OnTurn(true);
+            Run(flow, BattleFlowSpec.FillWait + 1 + 1 + BattleFlowSpec.TurnWaitPlayer + 1);
+            Assert.IsTrue(flow.AcceptsInput);
+            flow.SetAuto(true);
+            int ms = BattleFlowSpec.Auto.BaseMs + new Random(7).Next(BattleFlowSpec.Auto.SpreadMs + 1);
+            Assert.AreEqual(Ticks(ms), flow.AutoDelay, "com.mh.a.sqa.a6 0x19aec90: m = 700 + nextInt(701), chưa có gói (x<1 → l+m)");
+        }
+
+        [Test]
+        public void Auto_waits_2650_ms_after_the_last_result_arrived()
+        {
+            var stage = new Stage();
+            (OfflineBattle battle, BattleStart start) = Open(9, false);
+            var flow = new BattleFlow(stage, start, new Random(1), new Random(7));
+            flow.Begin();
+            flow.OnTurn(false);
+            Run(flow, 400);
+            Assert.AreEqual(BattleFlow.Input, flow.State);
+            int arrived = flow.Now;
+            flow.OnResult(battle.MobMove());
+            Run(flow, 1);
+            for (int i = 0; i < 400 && flow.State != BattleFlow.Input; i++) flow.Tick();
+            flow.OnTurn(true);
+            for (int i = 0; i < 400 && !flow.AcceptsInput; i++) flow.Tick();
+            Assert.IsTrue(flow.AcceptsInput);
+            flow.SetAuto(true);
+            int rolled = Ticks(BattleFlowSpec.Auto.BaseMs + new Random(7).Next(BattleFlowSpec.Auto.SpreadMs + 1));
+            int gate = arrived + Ticks(BattleFlowSpec.Auto.AfterResultMs + BattleFlowSpec.Auto.GapMs) - flow.Now;
+            Assert.Greater(gate, 0);
+            Assert.AreEqual(Math.Max(rolled, gate), flow.AutoDelay, "sqa.a7 0x19af690: max(l+m, z+150+x), x = sqg.e 2500");
+        }
+
         [Test]
         public void A_turn_change_during_input_shows_the_banner_for_the_other_side()
         {
@@ -357,6 +398,29 @@ namespace Games.Tests
             Run(flow, 400);
             Assert.AreEqual(1, stage.Units);
             if (r.Reshuffle == null) CollectionAssert.AreEqual(battle.Board.Cells, flow.Board.Cells);
+        }
+
+        [Test]
+        public void A_skill_result_waits_in_idle_until_both_fighters_rest()
+        {
+            var stage = new Stage();
+            (OfflineBattle battle, BattleStart start) = Open(14);
+            BattleFlow flow = Ready(stage, start);
+            start.Player.Mana = 100;
+            int skill = start.Player.Skills[0];
+            Assert.IsTrue(flow.TryCast(skill));
+            stage.Settled = false;
+            flow.OnResult(battle.PlayerSkill(skill));
+            for (int t = 0; t < 50; t++)
+            {
+                flow.Tick();
+                Assert.AreEqual(BattleFlow.Idle, flow.State, "sqnc.w 0x155f904 / 0x155fcc0 trước nhánh s2c/20 0x156db80");
+            }
+            Assert.IsFalse(stage.Log.Contains("cast" + skill));
+            stage.Settled = true;
+            flow.Tick();
+            Assert.AreEqual(BattleFlow.Skill, flow.State);
+            Assert.Contains("cast" + skill, stage.Log);
         }
 
         [Test]

@@ -74,7 +74,7 @@ còn lại (khi tắt bùa).
 | # | Phần tử | Remake (file:line, value) | Binary (value) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
 | C1 | Bấm nút khi tối | `BSc:107–116` toast `"Chưa tới lượt của bạn."` | cùng chuỗi, `sqad.a1` | 0x3681a2c, chuỗi ở register `sqad` 0x36942b0 | strref + r2 | ✅ |
-| C2 | Khi nào nút sáng | `BC:133` sáng khi `side == 0` (lượt mình), cả lúc bàn còn rơi | `sqdk.b(mã, q)`: chỉ sáng khi `sqad.q == 2`; ai đặt `q` chưa gỡ | `sqdk.b` 0x38166d8, `sqad.a16` 0x3692f1c | r2 ([battle-skills](../battle-skills.md#nút-và-hộp-kỹ-năng)) | ❓ |
+| C2 | Khi nào nút sáng | `BC:133` sáng khi `side == 0` (lượt mình), cả lúc bàn còn rơi | `sqdk.b(mã, q)`: chỉ sáng khi `sqad.q == 2`; ai đặt `q` chưa gỡ | `sqdk.b` 0x38166d8, `sqad.a16` 0x3692f1c | r2 ([battle-skills](../battle-skills.md#nút-và-hộp-kỹ-năng)); 03/12: trace mọi hàm của `sqad` (`captures/evidence-static-rea/sr-hud/jni/sqad_*`), chỉ `sqad.a2` ghi `q` (SetIntField 0x3682de4), giá trị `sqdk.a(sqdm)` 0x36834bc với `sqlf.w` (`sqmb`): `sqmb.t()` = `sqdk.a(z1, z2, g)`, `z2` = `sqma.e()` = `j == 0 && f == 8 && !A` (lượt mình, trạng thái 8, chưa hết trận). Bàn còn rơi (trạng thái ≠ 8) thì nút tắt. Remake `BattleController.ButtonMode` sáng khi `Flow.AcceptsInput` = `State == Input && Side == 0 && !Ended`: cùng điều kiện | ✅ (03/12; trước: ❓) |
 | C3 | Trận cấm kỹ năng | không có (`BattleStart` không có kiểu trận) | `sqmb.g == 9` thì không mở hộp, hiện "Kiểu quyết đấu: Không chơi Tuyệt Chiêu" | `sqmx.a81` 0x1497584 (`cmp w8, 9`) | r2 | ❌ |
 | C4 | Danh sách và thứ tự | `SD:17` mọi `id > 0` của `Fighter.Skills`, giữ thứ tự | 9 mã của `s2c/22` bỏ `-1` (`cmn w8, 1`), theo thứ tự gói; lưới chỉ đếm `sqon.f ≥ 1` | `sqpv.e11` 0x1867258; `sqex.a6` 0x38c1074 | trace + r2 + capture (88 `s2c/22`) | ✅ |
 | C5 | Ô chọn sẵn | `SD:95` `Select(0)` | `show` đặt `sqv.c = 0` | `sqv.show10` 0x2891250 | trace | ✅ |
@@ -85,7 +85,7 @@ còn lại (khi tắt bùa).
 | C10 | Chạm lại ô đang chọn | `SD:90–91` thiếu nội lực: thôi; đủ: gọi `use(id)`, **chỉ đóng hộp khi `use` trả true** | thiếu: thôi, không báo; đủ: ~~đóng hộp trước rồi `listener.d`~~ **`listener.d(mã, 999999)` trước, rồi `f()` = `a(−240181, false)` + `hide`** (sửa giá trị sau bước 3, giả lập) | `sqv.e8` 0x28901d0 (`b.ge`), 0x28904f8, 0x289097c; `f9` 0x2890d44 / 0x2890f34 | trace + r2 | ❌ |
 | C11 | Xác nhận, chọn mục tiêu, hồi chiêu | không có | không có (không chuỗi hỏi lại, server chọn ô mục tiêu) | `sqv.e8` | trace + capture | ✅ |
 | C12 | Trừ nội lực phía client khi gửi | `BF:134–143` không đổi nội lực, chờ kết quả | sau khi gửi chỉ `sqnc.o += 1`, `q = 5`, `r = true`; nội lực đổi theo gói trả | `sqnc.d39` 0x151f4c8, 0x151f714, 0x151fb10 | trace | ✅ |
-| C13 | Cổng phía bộ điều khiển | `BF:83, 136` chỉ nhận khi `State == Input`, lượt mình, chưa hết trận | `sqjs.a(sqnc.f, sqnc.x)`: chặn khi `x` bật hoặc trạng thái 9 / 16, mọi trạng thái khác cho qua (cổng thật là nút sáng `q == 2`) | `sqjs.a1` 0x1036dc8, gọi đầu `d39` | giả lập (`js.py`, 52 ca) | ❓ |
+| C13 | Cổng phía bộ điều khiển | `BF:83, 136` chỉ nhận khi `State == Input`, lượt mình, chưa hết trận | `sqjs.a(sqnc.f, sqnc.x)`: chặn khi `x` bật hoặc trạng thái 9 / 16, mọi trạng thái khác cho qua (cổng thật là nút sáng `q == 2`) | `sqjs.a1` 0x1036dc8, gọi đầu `d39` | giả lập (`js.py`, 52 ca); 03/12: hộp chỉ mở được khi nút sáng (C2: `q == 2` ⇔ trạng thái 8, lượt mình, chưa hết trận), nên cổng `sqjs` không bao giờ gặp trạng thái khác 8 từ nút; remake chặn ở `TryCast` bằng `AcceptsInput`, cùng tập trường hợp | ✅ tương đương (03/12; trước: ❓) |
 | C14 | Hộp khi trận kết thúc | hộp `_dialog` (`BSc:140`) không đóng khi hết trận hay đổi lượt | trạng thái 9 (hết trận) ẩn `sqv` và `sqm`; trạng thái 15 ẩn khi `sqmb.g == 1` | `sqnc` máy trạng thái 0x14c7c24 ([battle-screen](../battle-screen.md#máy-trạng-thái-sqnc)) | r2 | ❌ |
 
 ## D. Gói gửi và gói trả
@@ -117,7 +117,7 @@ Luật phía server không đọc được từ client. Dòng nào chỉ có cap
 | E10 | 1001 Hỏa Kiếm Thuật | `OB:125–135` biến 5–7 ô thành Kiếm lửa, `BF:232, 257–258` không phá, hàng thành thì rơi ngay | 7–10 ô ở cấp cao (symap cấp 86), mô tả cấp 1 "5 đến 7"; không phá, hàng thành rơi ngay | | capture (5 lần, 02/11) | ❌ (sửa sau bước 3; trước: ✅) |
 | E11 | Server kiểm gì khi nhận `c2s/20` | `OB:88` đã có kỹ năng, đủ nội lực, đúng lượt | chưa rõ | | cần: gửi `c2s/20` khi thiếu nội lực hoặc ngoài lượt và ghi gói trả | ❓ |
 | E12 | Bùa theo lượt (1002 +tấn công 5 lượt, 2001 / 2002 6 lượt, 2004 giảm phòng thủ, 4001 hồi %, 4002 trừ năng lượng) | không tính chỉ số; biểu tượng giữ tới hết trận (`BI:28` `Remove` không ai gọi) | thời hạn theo mô tả `s2c/30`; ai gỡ biểu tượng (`sqmx.a70`) chưa tìm ra | | cần: gói khi bùa hết hạn; tìm lời gọi `sqmx.a70` | ❌ (sửa sau bước 3; trước: ❓) |
-| E13 | Chờ trước khi áp kết quả kỹ năng | `BSS:65` `Open.CastWait = 20` tick | `E = sqjv.a(max(a74, m) + 10)`, `a74` theo mã, `m` = 16 chỉ với 1008 ([battle-skills](../battle-skills.md#chờ-sau-kỹ-năng-sqnca46)) | `sqnc.a46` 0x1532b90, 0x1532f3c, 0x1533364; `a74` giả lập | | **đã sửa** 02/12 (`SkillScript.CastWait`, checklist 13 R6) |
+| E13 | Chờ trước khi áp kết quả kỹ năng | `BSS:65` `Open.CastWait = 20` tick | `E = sqjv.a(max(a74, m) + 10)`, `a74` theo mã, `m` = 16 chỉ với 1008 ([battle-skills](../battle-skills.md#chờ-sau-kỹ-năng-sqnca46)) | `sqnc.a46` 0x1532b90, 0x1532f3c, 0x1533364; `a74` giả lập; cổng hai bên rảnh `sqnc.w69` 0x155f904 / 0x155fcc0 trước nhánh `s2c/20` 0x156db80 | r2 + trace `w69` | ✅ phần `a46` (**đã sửa** 02/12, `SkillScript.CastWait`, checklist 13 R6); ❌ cổng hai bên rảnh, **đã sửa** 03/12 ([battle-skills](../battle-skills.md#chờ-hai-người-rảnh-trước-kỹ-năng), `BattleFlow.RunIdle` chờ `FightersSettled`) |
 
 ## F. Quái dùng kỹ năng
 
@@ -140,11 +140,12 @@ Nút "Tự chơi" thay nút Kỹ năng khi đang tự đánh trên bản đồ (
 | G2 | Điều kiện dùng | không có | tìm `sqon` có `a == sqc.f` và `f ≥ 1`; cần `e ≥ 1` và `nội lực ≥ e` | `sqa.a11` 0x19b0910; `sqa.a12` 0x19b0ef8, 0x19b1098 | trace + r2 | ❌ |
 | G3 | Bình máu | không có | không dùng kỹ năng thì xét `sqa.a(sqc.g, máu, máu tối đa, sqc.h)` (luật B6), đúng thì lấy ô bình từ `sqmb.f.K` (`sqa.a(Array)`) rồi dùng như nút Túi đồ (`c2s/44`) | 0x12d6784, 0x12d6d48, 0x12d7108 | trace + giả lập | ❌ |
 | G4 | Nước đổi viên | `BF:335–337` `MobAi` trọng số mặc định, bỏ qua `AutoPieceOrder`, `AutoRows45`, `AutoHeartWhenLow` | `com.mh.a.sqi.a(bàn, …, sqs thứ tự quân, Z, Z)` rồi `sqi.a(list, Random)`; một cờ lấy từ `sqa.b(me.L, sqc.f, me.v)`; chi tiết `sqi` chưa gỡ | 0x12d8ce0, 0x12d8fcc, 0x12d9274 | trace | ❌ |
-| G5 | Nhịp tự chơi | `BF:96, 428–429` `Open.AutoDelay` | cổng thời gian `sqa.a(JJIJ)` với `System.currentTimeMillis` | 0x12d4e50 | trace | ❓ |
+| G5 | Nhịp tự chơi | `BF:96, 428–429` `Open.AutoDelay` cố định | `com.mh.a.sqa.a6` 0x19addb0: phiên mới khi `sqfr.c` ngắt quãng, `m` = 700 + `nextInt(701)` (0x19aec90), hạn `n = max(l+m, z+150+x)` (`sqa.a7` 0x19af690), `x` = `sqg.e` 2500, `z` = giờ nhận gói kết quả (`sqsz.I`) ([battle-skills](../battle-skills.md#nhịp-tự-chơi)) | 0x12d4e50, 0x19addb0, 0x19af690, 0x19afb0c | trace + giả lập (`captures/evidence-static-rea/sr-hud/s/asqa_seq*.py`) | ❌ **đã sửa** 03/12 (`BattleFlow.AutoWait`, `BattleFlowSpec.Auto`); `sqg.e` máy chủ gửi đè: [measure-todo](../measure-todo.md) |
 
 ## Đếm
 
 - ✅ 19 · ❌ 26 · ❓ 11 (tổng 56 dòng). Bảng ❓ dưới có thêm một mục ngoài bảng (cấp `sqon.f` trong trận).
+- 03/12 (REA tĩnh, [mục dưới](#rea-tĩnh-0312)): C2, C13, `sqon.f` thành ✅; E13 thêm một ❌ đã sửa; G5 ❌ đã sửa. Không còn ❓ đọc tĩnh được trong file này.
 
 ## Danh sách ❌ và cách sửa
 
@@ -175,18 +176,18 @@ Nút "Tự chơi" thay nút Kỹ năng khi đang tự đánh trên bản đồ (
 
 | # | Thiếu gì | Bằng chứng sẽ chốt |
 |---|---|---|
-| C2 | ai đặt `sqad.q` = 2 (nút sáng), có tắt trong lúc bàn rơi không | đọc `sqad.a16` 0x3692f1c và nơi gọi; hoặc Frida đọc `sqad.q` trong một trận |
-| C13 | remake chặt hơn binary (binary cho qua mọi trạng thái trừ 9 / 16) | gắn với C2: nếu nút chỉ sáng ở trạng thái 8 thì hai bên tương đương |
+| C2 | ~~ai đặt `sqad.q` = 2~~ ✅ 03/12: `sqad.a2` 0x3682de4, `q == 2` ⇔ `sqma.e()` | |
+| C13 | ~~remake chặt hơn binary~~ ✅ 03/12: nút chỉ sáng ở trạng thái 8, hai bên tương đương | |
 | D1 | chưa có lớp mạng | khi nối server: dựng `c2s/20` = `uuid; seq; mã` (seq = seq của gói `s2c/19`/`s2c/24` gần nhất, như `sqnc.o`) |
 | D3 | chưa có bộ đọc `s2c/20` | dựng theo `sqpv.L52`, đối chiếu mẫu B1, Q4 |
 | E5 | viên khác bị kỹ năng phá có tính cho người dùng không | `s2c/20` với ô kiếm/tim/đào bị phá, so đơn vị |
 | E6 | công thức sát thương kỹ năng theo cấp | nhiều `s2c/20` của một kỹ năng ở các cấp khác nhau, kèm chỉ số nhân vật (`s2c/9`) |
 | E11 | server kiểm gì với `c2s/20` | gửi thử khi thiếu nội lực / ngoài lượt bằng bot TS và ghi gói trả |
 | E12 | thời hạn bùa, ai gỡ biểu tượng | gói lúc bùa hết hạn; tìm lời gọi `sqmx.a70` ngoài `sqmx` |
-| E13 | chờ bao nhiêu tick trước khi áp kết quả kỹ năng | đọc nhánh `s2c/20` trong `sqnc.w69` 0x155f1a8 và trạng thái 11 |
+| E13 | ~~chờ bao nhiêu tick~~ ✅ 03/12: `a46` + cổng hai bên rảnh trong `w69` (đã sửa) | |
 | F3 | khi nào quái dùng kỹ năng | đếm nội lực quái (đọc cả `s2c/19`) trước mỗi lần dùng trong `cllt.db` |
-| G5 | nhịp tự chơi | giả lập `com.mh.a.sqa.a(JJIJ)Z` với các hằng của `com.mh.a.sqb` (3000, 15000, 2000, 500, 600 ms…) |
-| — | cấp `sqon.f` của nhân vật trong trận lấy từ đâu (khối `s2c/22` chỉ có mã) | `sqpv.f13` 0x18876f8 ghi `f` rồi gọi `a([Lcom/mh/sqon;)V`: gỡ xem là gói nào |
+| G5 | ~~nhịp tự chơi~~ ❌ đã sửa 03/12; còn `sqg.e` máy chủ gửi đè | bắt gói / Frida đọc `sqf.f.e` ([measure-todo](../measure-todo.md)) |
+| — | ~~cấp `sqon.f` lấy từ đâu~~ ✅ 03/12: `s2c/10` kiểu 32 (`sqpv.f13` 0x1882038) → `sqgb.a(sqon[])` → `com.f.sqa.a(sqon[])` đặt `sqin.f.L` | |
 
 ## Cần quay video/điện thoại
 
@@ -486,3 +487,25 @@ Theo mục "Cần sửa" của `docs/app/checklist/verify4-01-02-03-05.md` (cây
   - `sqf` (giờ Bùa Tự Động, `com.mh.a.sqf`) remake chưa có, nên không có gì để làm rỗng. Bật hay tắt tự đánh không xoá cờ bình.
   - Test: `Fix789bTests.Session_reset_stops_map_auto_and_clears_the_potion_flag`, `Logout_runs_the_session_reset`;
     `VerifyFixV2Tests.Potion_flag_clears_on_leave_and_on_auto_farm_reset` gọi `Reset(0)`.
+
+<a id="rea-tĩnh-0312"></a>
+
+## REA tĩnh 03/12
+
+Không có điện thoại, không đăng nhập. Bằng chứng: `captures/evidence-static-rea/sr-hud/` (`jni/` trace JNI, `s/` kịch bản giả lập).
+
+- **C2 ✅**: trace đủ 16 hàm của `sqad` (`sqad_methods.txt`); chỉ `sqad.a2` 0x3682a64 ghi `q` (SetIntField 0x3682de4). Giá trị là
+  `sqdk.a(sqdm)` (0x36834bc) với `sqlf.w` (`sqmb`); `sqmb.t()` = `sqdk.a(z1, z2, g)` với `z2` = `sqma.e()` = `j == 0 && f == 8 && !A`.
+  Nút sáng (`q == 2`) đúng khi lượt mình, trạng thái 8 (chờ nước), chưa hết trận; bàn còn rơi thì tắt. Remake: `BattleController.ButtonMode`
+  theo `BattleFlow.AcceptsInput`, cùng điều kiện.
+- **C13 ✅ tương đương**: hệ quả của C2; mọi lần bấm tới `sqjs.a1` đều ở trạng thái 8.
+- **E13**: phần `a46` đã sửa 02/12. Thêm: `sqnc.w69` chỉ vào nhánh `s2c/20` (0x156db80) khi cả hai nhân vật đã rảnh (0x155f904,
+  0x155fcc0). Remake trước đó áp kỹ năng ngay; nay `BattleFlow.RunIdle` chờ `IBattleStage.FightersSettled`
+  ([battle-skills](../battle-skills.md#chờ-hai-người-rảnh-trước-kỹ-năng)). Test `BattleFlowTests.A_skill_result_waits_in_idle_until_both_fighters_rest`.
+- **G5 ❌ đã sửa**: [battle-skills](../battle-skills.md#nhịp-tự-chơi). Remake trước dùng `Open.AutoDelay` cố định; nay `BattleFlow.AutoWait`
+  = `max(⌈(700 + rng(0..700))/40⌉, tick nhận gói + ⌈2650/40⌉ − bây giờ)`, hằng `BattleFlowSpec.Auto`, mốc `MoveResult.ArrivedTick`. Test
+  `BattleFlowTests.Auto_waits_700_to_1400_ms_before_the_first_move`, `Auto_waits_2650_ms_after_the_last_result_arrived`. Chuyển sang
+  measure-todo: giá trị `sqg.e` khi máy chủ gửi đè và độ lệch theo khung (cổng chạy theo giờ thật, remake theo tick 40 ms).
+- **`sqon.f` ✅**: cấp kỹ năng của mình lấy từ `s2c/10` kiểu 32: `sqpv.f13` 0x1882038 dựng `sqon` (ghi `f` ở 0x18876f8) →
+  `sqgb.a(sqon[])` → `com.f.sqa.a(sqon[])` đặt `sqin.f.L`. Trận đọc `sqin.f.L`, không đọc từ `s2c/22`. Remake đọc cấp từ gói Skills của thế
+  giới (`RemoteBattleSource.Learned`), cùng nguồn.

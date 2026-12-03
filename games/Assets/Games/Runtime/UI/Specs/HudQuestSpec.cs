@@ -21,7 +21,7 @@ namespace Games.UI.Specs
         public static readonly Rect Goal = new Rect(30, 48, 250, 18);
         public static readonly Rect Hint = new Rect(30, 65, 250, 18);
         public const string HintIdle = "Ấn để tìm đường", HintFinding = "Đang tìm đường...";
-        public static readonly Rect Tap = new Rect(26, 29, 234, 77);
+        public static readonly Rect Tap = new Rect(26, 29, 234, 106);
 
         public const string Arrow = "unclassified/menu-tamgiac";
         public static readonly Rect ArrowRect = new Rect(0, 29, 26, 40);

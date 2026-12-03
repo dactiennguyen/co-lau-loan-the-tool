@@ -45,7 +45,7 @@ namespace Games.Core.Battle
 
         readonly IBattleStage _stage;
         readonly BattleStart _start;
-        readonly Random _rng;
+        readonly Random _rng, _autoRng;
         readonly Queue<MoveResult> _results = new Queue<MoveResult>();
         MoveResult _abort;
         readonly int _turnMs;
@@ -58,12 +58,15 @@ namespace Games.Core.Battle
         int _bannerSide = -1;
         bool _awaiting, _keepTimer, _turnOpen, _hinted, _cast, _turnKnown, _waiting, _firstTurn, _rejected, _rejectedThisTurn;
         int _turnStart;
+        int _resultTick = NoResult;
+        const int NoResult = int.MinValue;
 
-        public BattleFlow(IBattleStage stage, BattleStart start, Random rng = null)
+        public BattleFlow(IBattleStage stage, BattleStart start, Random rng = null, Random autoRng = null)
         {
             _stage = stage;
             _start = start;
             _rng = rng ?? new Random();
+            _autoRng = autoRng ?? new Random();
             _board = new Board(start.Board);
             _turnMs = (start.TurnSeconds > 0 ? start.TurnSeconds : BattleFlowSpec.DefaultTurnSeconds) * BattleClockSpec.SecondMs;
             Side = start.PlayerFirst ? 0 : 1;
@@ -108,7 +111,7 @@ namespace Games.Core.Battle
         public void SetAuto(bool on)
         {
             Auto = on;
-            AutoDelay = AutoActive && AcceptsInput ? BattleFlowSpec.Open.AutoDelay : 0;
+            AutoDelay = AutoActive && AcceptsInput ? AutoWait() : 0;
         }
 
         // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
@@ -136,6 +139,7 @@ namespace Games.Core.Battle
         public void OnResult(MoveResult r)
         {
             if (r == null || Ended) return;
+            r.ArrivedTick = Now;
             if (r.Aborted)
             {
                 // Không có nước nào để diễn: nước đổi chỗ đang chờ thì đổi lại; hết trận khi tới Idle/Input.
@@ -325,6 +329,8 @@ namespace Games.Core.Battle
             if (_awaiting && _active == null) return;
             if (_active != null && _active.Skill > 0 && !_cast)
             {
+                // docs/app/battle-skills.md#chờ-hai-người-rảnh-trước-kỹ-năng
+                if (!_stage.FightersSettled) return;
                 _awaiting = false;
                 _cast = true;
                 if (_active.Fire)
@@ -338,6 +344,7 @@ namespace Games.Core.Battle
                 MoveResult r = _active;
                 _active = null;
                 _waves = new List<Wave>();
+                if (r.Skill <= 0) _resultTick = r.ArrivedTick;
                 _stage.ApplyUnits(r);
                 if (r.End)
                 {
@@ -476,7 +483,6 @@ namespace Games.Core.Battle
             _stage.HideHint();
             bool timed = s == Swap || s == SwapBack || s == Turn || s == Input;
             if (!timed && !_keepTimer) _stage.ClockStopped();
-            bool keep = _keepTimer;
             _keepTimer = false;
             State = s;
             Wait = 0;
@@ -529,8 +535,7 @@ namespace Games.Core.Battle
                     break;
                 case Input:
                     _stage.ClockStarted(_turnStart, _turnMs);
-                    if (AutoActive && Side == 0 && !keep) AutoDelay = BattleFlowSpec.Open.AutoDelay;
-                    if (AutoActive && Side == 0 && keep) AutoDelay = 1;
+                    if (AutoActive && Side == 0) AutoDelay = AutoWait();
                     break;
                 case End:
                     Wait = BattleFlowSpec.End.PauseTicks;
@@ -553,6 +558,17 @@ namespace Games.Core.Battle
             }
             Entered?.Invoke(s);
         }
+
+        // docs/app/battle-skills.md#nhịp-tự-chơi
+        int AutoWait()
+        {
+            int ticks = Ceil(BattleFlowSpec.Auto.BaseMs + _autoRng.Next(BattleFlowSpec.Auto.SpreadMs + 1));
+            if (_resultTick != NoResult)
+                ticks = Math.Max(ticks, _resultTick + Ceil(BattleFlowSpec.Auto.AfterResultMs + BattleFlowSpec.Auto.GapMs) - Now);
+            return Math.Max(1, ticks);
+        }
+
+        static int Ceil(int ms) => (ms + BattleFlowSpec.TickMs - 1) / BattleFlowSpec.TickMs;
 
         // docs/app/battle-screen.md#máy-trạng-thái-sqnc
         public static int TurnWait(int side, bool changed) =>

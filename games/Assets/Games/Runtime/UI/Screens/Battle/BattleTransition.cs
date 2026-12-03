@@ -82,10 +82,12 @@ namespace Games.UI.Screens
                 Entered?.Invoke(_start);
                 return;
             }
+            bool opened = false;
             if (Wait > 0 && --Wait == 0)
             {
                 _dialog = new VsDialogView(_parent, _width, _height, _player, _options, _target, _mobSheet);
                 _dialog.Model.Ready = _start != null;
+                opened = true;
             }
             if (_rejected && _start == null)
             {
@@ -93,7 +95,8 @@ namespace Games.UI.Screens
                 Cancelled?.Invoke();
                 return;
             }
-            if (_dialog == null) return;
+            // docs/app/battle-transition.md#hộp-cập-nhật-từ-tick-sau
+            if (_dialog == null || opened) return;
             _dialog.Step();
             if (_source == null && _dialog.Model.Ticks >= BattleViewSpec.DevTimeoutTicks) _dialog.Model.Expire();
             if (!_dialog.Model.Closed) return;

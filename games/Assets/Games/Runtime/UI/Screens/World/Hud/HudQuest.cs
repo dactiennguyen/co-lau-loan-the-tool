@@ -37,7 +37,11 @@ namespace Games.UI.Screens
             _goal = Hu.Txt(_body, "Goal", "", Spec.GoalSize, UiColor.Of(Palette.Gdx.Green), true, TextAnchor.MiddleLeft, Spec.Goal);
             _hint = Hu.Txt(_body, "Hint", Spec.HintIdle, Spec.HintSize, UiColor.Of(HudColorSpec.QuestHint), true, TextAnchor.MiddleLeft, Spec.Hint);
             Image tap = Hu.Hit(_body, "Tap", Spec.Tap);
-            Hu.Click(tap, () => PathFind?.Invoke());
+            // docs/app/hud-windows.md#chạm-bảng-nhiệm-vụ
+            Hu.Click(tap, () =>
+            {
+                if (!_side) PathFind?.Invoke();
+            });
 
             _arrow = Hu.Img(root, "Toggle", Spec.Arrow, Spec.ArrowRect);
             Hu.Click(_arrow, Toggle);
