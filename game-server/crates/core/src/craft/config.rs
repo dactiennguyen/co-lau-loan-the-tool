@@ -58,6 +58,9 @@ pub struct CraftDef {
     /// Phẩm chất của trang bị ngẫu nhiên.
     #[serde(default)]
     pub quality: u8,
+    /// Tỉ lệ % trang bị ngẫu nhiên ra Sử Thi thay cho `quality` (0: luôn `quality`).
+    #[serde(default)]
+    pub epic_rate: u8,
     /// Món ra luôn khoá giao dịch.
     #[serde(default)]
     pub locked: bool,
@@ -100,8 +103,15 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 out.push(format!("{at}: lock_from {id} không phải nguyên liệu"));
             }
         }
-        if c.xu > XU_MAX || c.rate == 0 || c.rate > 100 || !Quality::is_valid_id(c.quality) {
-            out.push(format!("{at}: xu ≤ {XU_MAX}, rate 1–100, quality 0..=3"));
+        if c.xu > XU_MAX
+            || c.rate == 0
+            || c.rate > 100
+            || c.epic_rate > 100
+            || !Quality::is_valid_id(c.quality)
+        {
+            out.push(format!(
+                "{at}: xu ≤ {XU_MAX}, rate 1–100, epic_rate 0–100, quality 0..=3"
+            ));
         }
         let o = &c.output;
         match (o.item, o.slot) {

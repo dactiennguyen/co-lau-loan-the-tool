@@ -976,6 +976,7 @@ fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>
         },
         fail_lose: Vec::new(),
         quality: 2,
+        epic_rate: 0,
         locked: false,
         lock_from: Vec::new(),
     };
@@ -996,6 +997,7 @@ fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>
         },
         fail_lose: vec![(2, 1), (1, 50)],
         quality: 0,
+        epic_rate: 0,
         locked: false,
         lock_from: vec![1],
     };

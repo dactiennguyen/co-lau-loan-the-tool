@@ -48,7 +48,7 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
 - **Khoá**: "Dùng Xu khóa thì trang bị chế ra khoá giao dịch" [Đo CR1 menu] → trả Xu khóa thì món ra khoá. Trả Xu thì món
   ra chưa khoá [Đo O1, trước cập nhật]. Nguyên liệu trang bị đang khoá có làm món ra khoá không: chưa đo (OPEN, server: không).
 - Món ra: một trang bị ngẫu nhiên của ô đó ở cấp mặc của bậc, **đúng giới tính** nhân vật [Đoán], hệ ngẫu nhiên, phẩm
-  chất **Quý** [Đoán: một mẫu O1 Quý], có mã bốc chỉ số riêng ([items.md](items.md#chỉ-số-riêng-từng-món)). Món giày,
+  chất **Quý** [Đoán: một mẫu O1 Quý] hay 10% **Sử Thi** (`epic_rate`, project đặt), có mã bốc chỉ số riêng ([items.md](items.md#chỉ-số-riêng-từng-món)). Món giày,
   dây chuyền bốc trong các món không cố định của ô `shoes`, `necklace` ở cấp 21, 51, 101 có trong bảng vật phẩm (Giày
   676–699, Dây chuyền 703–715). Món ra sau cập nhật (giới tính, phẩm chất, thưởng hệ, thưởng bộ) chưa đo lại. Game gốc:
   "Đồ chế tạo: có cơ hội có thưởng hệ và thưởng bộ" [Cẩm nang] (O1: "+5% chỉ số trang bị" đúng hệ). Server có cả hai qua

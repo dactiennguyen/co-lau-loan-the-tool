@@ -1086,6 +1086,8 @@ export interface CraftDef {
   /** Thất bại mất các món này thay cho `inputs` (rỗng: mất cả `inputs`). */
   fail_lose: ItemQty[];
   quality: number;
+  /** Tỉ lệ % trang bị ngẫu nhiên ra Sử Thi thay cho `quality` (0: luôn `quality`). */
+  epic_rate: number;
   locked: boolean;
   /** Lấy phải bản khoá của các nguyên liệu này thì món ra khoá (cánh, Băng Kiếm: Kim Thạch 9, Huyết Thạch 10). */
   lock_from: number[];
