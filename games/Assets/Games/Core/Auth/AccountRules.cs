@@ -1,7 +1,6 @@
 using System;
 using System.Text;
 using System.Text.RegularExpressions;
-using Games.Core.Specs;
 
 namespace Games.Core.Auth
 {

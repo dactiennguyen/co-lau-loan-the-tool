@@ -1,8 +1,7 @@
 using System;
-using Games.Core.Battle;
-using Games.Core.Specs;
+using Games.Core.Battle.Presentation;
 using UnityEngine;
-using SwordFx = Games.Core.Specs.SkillFxSpec.Sword;
+using SwordFx = Games.Core.Battle.Presentation.SkillFxSpec.Sword;
 
 namespace Games.UI.Screens
 {

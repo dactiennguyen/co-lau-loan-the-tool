@@ -86,7 +86,7 @@ Mọi lớp có đúng 10 động tác, và **động tác cùng thứ tự ở 
 - **Hiệu ứng**: không có sprite hiệu ứng riêng. Vệt chém là khung động tác 2 của chính tấm vũ khí: kiếm gỗ 89900 có vệt cam, kiếm của nhân vật thử trên điện thoại có vệt xanh. Cánh của nhân vật thử là động tác 2 của `.fx` cánh ([Cánh](#cánh-sau-lưng)). [Đo: so khung video với ảnh mock; nguồn cánh: Đo code]
 - **Hiệu ứng vũ khí** (quầng, vòng hệ của vũ khí +N) khi chém: khung động tác 2 của tấm vũ khí là các mục `subs[i]` có `mode = smear` của `wfx_<meta>.dat` ([Hiệu ứng vũ khí](#hiệu-ứng-vũ-khí)), nên `CharacterRig` (vẽ hiệu ứng theo số khung vũ khí đang vẽ) dùng đúng khung smear mà không cần mã riêng. Trên video, kiếm sét của nhân vật thử có vệt xanh sáng ở bước 1. [Đo dữ liệu wfx. Còn mở: so điểm ảnh vệt sáng với Unity, vì nhân vật mock không có vũ khí +N]
 - **Video** (13 khung/s, `atk-noMob.mp4`): khung 19 đứng, 20 giơ kiếm ra sau (bước 0), 21 vung kiếm với vệt lớn (bước 1), 22 theo đà (bước 2), 23 về tư thế như đứng (bước 3 trông gần giống đứng). [Đo]
-- Unity: `MoveState.Attack = 4`, [PlatformBody.Attack.cs](../../games/Assets/Games/Core/World/PlatformBody.Attack.cs) (đếm 9 tick rồi về đứng), [MapAttack.cs](../../games/Assets/Games/Core/World/MapAttack.cs) (bảng, hộp đánh), `MapView` vẽ `CharacterRig.Play(2, Single(bước))` theo tick của thân. Mock: `mock.sh OUT attack:0,attack:2,attack:4,attack:6,attack:8` (bước 0, 1, 2, 3, 3). So khung: bước 0/1/2 của mock khớp khung 20/21/22 của video về dáng người và hướng vệt (`captures/atk1-2026-11-30/compare.png`).
+- Unity: `MoveState.Attack = 4`, [PlatformBody.Attack.cs](../../games/Assets/Games/Core/Map/PlatformBody.Attack.cs) (đếm 9 tick rồi về đứng), [MapAttack.cs](../../games/Assets/Games/Core/Map/MapAttack.cs) (bảng, hộp đánh), `MapView` vẽ `CharacterRig.Play(2, Single(bước))` theo tick của thân. Mock: `mock.sh OUT attack:0,attack:2,attack:4,attack:6,attack:8` (bước 0, 1, 2, 3, 3). So khung: bước 0/1/2 của mock khớp khung 20/21/22 của video về dáng người và hướng vệt (`captures/atk1-2026-11-30/compare.png`).
 
 ### Ví dụ: động tác 0, bước 0
 
@@ -611,7 +611,7 @@ Thú đi **bám mặt đất**: gặp hố không có ô đứng được thì y
 - Hộp khung: trái-trên = (x − ax, y − ay), cỡ (w, h) **đơn vị `.pet` ×1 = đơn vị client** (`sqh.c = w_ảnh / tầng × sqae.c`, `sqae.c` = rộng ảnh / rộng tầng = 1 với ảnh ×2 đúng khổ). Tỉ lệ thú = 1.
 - Quay trái (`sqi.d()`) → vẽ cùng hộp, ảnh lật ngang (cờ `TRANS_MIRROR` 2), không lật quanh điểm neo. Ảnh gốc nhìn sang phải.
 
-**Unity:** `PetSheet` (Core/Art), `PetRandom`, `PetGround`, `PetFollow`, `PetAnimator`, `PetSmoothing`, `Pet` (Core/World), `PetView` (Runtime/UI/Screens/World).
+**Unity:** `PetSheet` (Core/Art), `PetRandom`, `PetGround`, `PetFollow`, `PetAnimator`, `PetSmoothing`, `Pet` (Core/Pet), `PetView` (Runtime/UI/Screens/World).
 - Thú của mình chạy **cùng tick với nhân vật**: `PlatformBody.AfterStep` (gọi sau mỗi bước 40 ms) → `MapPlayerLayer.HeroStepped`, nên mỗi tick thú thấy đúng chân của tick đó; vẽ với `α = PlatformBody.Alpha` (phần dư / 0,04), như `sqfr.b`. Thú người khác chạy theo `GameTicker` (tối đa `MapViewSpec.PetCatchUpTicks` tick mỗi khung), `α` = phần lẻ của thời gian / 0,04.
 - Cờ cánh của chủ = `CharacterRecord.wing ≠ 0`.
 - Hằng: `PetSpec`. Test: `PetTests` (vector chạy từ code native, cả chủ có cánh qua hố; nội suy; y vẽ đơn điệu khi nhảy ở 60 khung/giây), `MapPlayersTests`.

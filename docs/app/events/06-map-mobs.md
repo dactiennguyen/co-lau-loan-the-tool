@@ -627,7 +627,7 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
       quét từ `[299]` xuống, gặp ô khác 0 đầu tiên thì gọi `b(mã)` rồi đặt ô đó 0 (`sqag_d7.out`: `[102]` 2 → 0); `sqag.d(false)` không
       ghi. `sqfr.d()` 0xc8b954 xoá cả bảng; gọi từ tick vật lý khi ra khỏi thang (0x8eecc8, [cờ phím](#cờ-phím)), `sqla.h` 0x10c5324,
       `sqaf.a_` 0x76f9ac, `sqaf.a(sqai…)` 0x776ec4, `sqai.h`, `sqaf.dispose`… (mở/đóng hộp thoại, đổi màn; đường hộp thoại chưa làm).
-    - Unity: `KeyFeed` (`Core/World/KeyFeed.cs`): `Stick(bit)` gửi bit đổi theo thứ tự trên, `Jump(giữ)` cho nút nhảy, mỗi mã một trạng
+    - Unity: `KeyFeed` (`Core/Map/KeyFeed.cs`): `Stick(bit)` gửi bit đổi theo thứ tự trên, `Jump(giữ)` cho nút nhảy, mỗi mã một trạng
       thái xuống như `sqfr.d` (nhả là lên hẳn, `sqaf.g_`). `Stick` luôn đi hết 4 bit như `sqct.f()` (vòng 7: trước đây dừng ở lần nhấn bị
       cổng chặn, bit đổi còn lại không gửi nên `_down` kẹt); trả true nếu có lần nhấn bị chặn. `KeyFeed.Clear()` là `sqfr.d()`: đưa mọi mã
       về lên mà không gửi gì. `WorldScreen.LatchInput` mỗi khung: cần (vùng chết, cung)
@@ -646,7 +646,7 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
     - Unity: `DayNight.Hour(ms)`, `Period(đặt, giờ)`, `Enabled(bậc)`, `BackdropTint(ms, đặt, bật)`; `MapView` dùng giờ UTC+7 và `HudPrefs.TimeOfDay`.
     - Chưa làm: màu nhuộm lớp ô (`sqss.b(sqks.c(…))`) và nhân vật (`squ.a(sqks.b(…))`).
   - Gửi `c2s/1169` (`i32 x; i32 y; i32 state; u8 phím[5]`, `com.mh.sqnh.a` 0x164f624, gọi ở cuối `sqcf.a` với `sqlp.j` và `sqcf.e`) khi di chuyển, khoảng 100–145 ms một gói, không gửi khi đứng yên; hai gói state 0 khi dừng. [Đo gói]
-  - Unity: `PlatformBody` (games/Assets/Games/Core/World/PlatformBody.cs: nhảy, rơi, chạm đất, thang, bay và va tường khi bay sau cờ `Flying`), `DayNight` (pha và màu nhuộm), `MapView.Move` (tư thế, thang động tác 5), `MapView.Follow` (camera), `MapView.SetBackdropTint` (nhuộm nền theo giờ máy), `WorldScreen` (giữ lên/xuống để leo). Chưa làm: gửi `c2s/1169`, hình cánh, nhuộm lớp ô và nhân vật. `MapView.ShowHero` gọi `PlatformBody.Apply(nhân vật)`: tốc độ, lực nhảy theo cấp (`SetLevel`) và `Flying = wing ≠ 0` (bản ghi của remake giữ hình cánh đang mặc thay cho danh sách đồ; có cánh ⇔ có món loại 4). Nút nhảy cũng là phím lên (`sqla.c(−1)`, đổi thành 99 ở `sqla.a(IZ)I` 0x10c5d20; remake: `KeyFeed.Jump`, xem [phím ảo](#phím-ảo)). Cờ bay cho thú: `MapView.HeroFlies`; người khác: `PlatformBody.Flies(bản ghi)` (= `ao ≠ 0`). Người khác không chạy vật lý (vị trí nội suy từ `s2c/1262`), nên tốc độ theo cấp của họ không dùng tới.
+  - Unity: `PlatformBody` (games/Assets/Games/Core/Map/PlatformBody.cs: nhảy, rơi, chạm đất, thang, bay và va tường khi bay sau cờ `Flying`), `DayNight` (pha và màu nhuộm), `MapView.Move` (tư thế, thang động tác 5), `MapView.Follow` (camera), `MapView.SetBackdropTint` (nhuộm nền theo giờ máy), `WorldScreen` (giữ lên/xuống để leo). Chưa làm: gửi `c2s/1169`, hình cánh, nhuộm lớp ô và nhân vật. `MapView.ShowHero` gọi `PlatformBody.Apply(nhân vật)`: tốc độ, lực nhảy theo cấp (`SetLevel`) và `Flying = wing ≠ 0` (bản ghi của remake giữ hình cánh đang mặc thay cho danh sách đồ; có cánh ⇔ có món loại 4). Nút nhảy cũng là phím lên (`sqla.c(−1)`, đổi thành 99 ở `sqla.a(IZ)I` 0x10c5d20; remake: `KeyFeed.Jump`, xem [phím ảo](#phím-ảo)). Cờ bay cho thú: `MapView.HeroFlies`; người khác: `PlatformBody.Flies(bản ghi)` (= `ao ≠ 0`). Người khác không chạy vật lý (vị trí nội suy từ `s2c/1262`), nên tốc độ theo cấp của họ không dùng tới.
   - Cách đọc: chú thích từng lệnh `blr` theo bảng hàm `JNIEnv` (field, method lấy từ `GetFieldID/GetMethodID` lưu vào `cfields/cmethods`, chuỗi trong kho `string_pool` 0x3a23300, tên lớp từ `cstrings` mà `register_methods` tạo), rồi dựng lại gán ô nhớ ngăn xếp, gọi hàm và điều kiện theo từng khối (bản sao công cụ tạm: `scratchpad/unity-physics/tools/`, gitignore). Lời gọi `Call*Method` đi qua stub PLT của `JNIEnv_::Call…` (ví dụ `CallStaticIntMethod` 0x39e42f0), mảng qua `native_jvm::utils::baload/bastore`.
 
 - **Đi tới một con quái** = di chuyển đến khi hitbox nhân vật (trong bộ nhớ là field `Y`, `com.mh.sqlu`, 25×81 đơn vị client) chồng lên `sqiz.g` của quái. Không cần bấm gì. [Đo]
@@ -670,9 +670,9 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
 - Camera: mép trên = `m.b − (cao >> 1)` (xem [Toạ độ và di chuyển](#toạ-độ-và-di-chuyển)), nên y = 5 cho mép trên −242. Checklist 07 #5 ghi
   −218 (= 8 + 24 − 250, tức tâm hitbox); con số đó trái với `sqt.n = (c >> 1, d >> 1)` của camera nên Unity giữ công thức cũ.
 
-Unity (bước 4, 01/12): `Core/World/MapSpawn.cs` (`Client` = ⌈1,5n⌉, `Feet`, `Packet` là nghịch đảo dùng khi mock giữ chỗ sau trận,
+Unity (bước 4, 01/12): `Core/Map/MapSpawn.cs` (`Client` = ⌈1,5n⌉, `Feet`, `Packet` là nghịch đảo dùng khi mock giữ chỗ sau trận,
 `BeforeBattle`/`StartState`/`FacingRight` là `sqir.c`/`sqir.d`); `PlatformBody.Spawn` dựng ở trạng thái cho trước, không dò đất;
-`MapView` không còn vòng đặt sẵn (`MapViewSpec.SettleSteps` đã bỏ). Hằng ở `Core/Specs/SpawnSpec.cs`. Constructor cũ
+`MapView` không còn vòng đặt sẵn (`MapViewSpec.SettleSteps` đã bỏ). Hằng ở `Core/Map/SpawnSpec.cs`. Constructor cũ
 `new PlatformBody(lưới, x, y)` (dò đất ±20, không có thì rơi ngay) vẫn giữ cho các test cũ, không dùng cho bản đồ nữa.
 
 ### Đăng nhập: y = 5

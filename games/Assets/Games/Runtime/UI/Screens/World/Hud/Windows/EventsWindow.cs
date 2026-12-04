@@ -1,7 +1,6 @@
 using System;
 using Games.Core.Items;
-using Games.Core.Net;
-using Games.Core.World;
+using Games.Core.Lucky;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;

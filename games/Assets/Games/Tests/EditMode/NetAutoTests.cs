@@ -6,14 +6,16 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using Games.Core.Ai;
 using Games.Core.Auth;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Net;
+using Games.Core.Battle.Rules;
+using Games.Core.Character;
+using Games.Core.Map;
 using Games.Core.Match3;
 using Games.Core.Net;
 using Games.Core.Skills;
-using Games.Core.Specs;
-using Games.Core.World;
 using NUnit.Framework;
-using AiLevels = Games.Core.Specs.AutoAiSpec.Levels;
+using AiLevels = Games.Core.Ai.AutoAiSpec.Levels;
 
 namespace Games.Tests
 {

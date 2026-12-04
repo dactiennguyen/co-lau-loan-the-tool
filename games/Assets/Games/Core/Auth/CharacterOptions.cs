@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Specs;
+using Games.Core.Common;
 
 namespace Games.Core.Auth
 {

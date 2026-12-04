@@ -1,5 +1,5 @@
 using System;
-using Games.Core.Specs;
+using Games.Core.Common;
 
 namespace Games.Core.Art
 {

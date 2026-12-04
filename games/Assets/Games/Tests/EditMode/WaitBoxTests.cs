@@ -1,6 +1,5 @@
 using System.Linq;
 using Games.Core.Art;
-using Games.Core.Specs;
 using Games.UI.Screens;
 using Games.UI;
 using NUnit.Framework;

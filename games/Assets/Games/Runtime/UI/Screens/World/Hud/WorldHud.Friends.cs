@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Games.Core.Net;
+using Games.Core.Friends;
 
 namespace Games.UI.Screens
 {

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Globalization;
-using Games.Core.Specs;
 
 namespace Games.Core.Skills
 {

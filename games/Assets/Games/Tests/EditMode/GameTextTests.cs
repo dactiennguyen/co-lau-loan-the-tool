@@ -1,4 +1,4 @@
-using Games.Core.World;
+using Games.Core.Common;
 using NUnit.Framework;
 
 namespace Games.Tests

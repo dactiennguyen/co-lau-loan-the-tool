@@ -1,9 +1,9 @@
 using System;
 using System.Threading.Tasks;
 using Games.Core.Auth;
-using Games.Core.Battle;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
-using Games.Core.Specs;
 using Games.Dev;
 using Games.UI.Screens;
 using UnityEngine;

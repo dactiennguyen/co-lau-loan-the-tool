@@ -159,9 +159,9 @@ chạy một lần mỗi lượt của mình (khi `AutoDelay` về 0), không ch
 
 - `games/Assets/Games/Core/Ai/AutoAi.cs`: cách chấm, tìm nước, học giá trị, bình được phép, `Decide`.
 - `games/Assets/Games/Core/Ai/AutoActions.cs`: `best_action`, `skill_score`, `skill_effect`, `destroy_patterns`, mulberry32.
-- `games/Assets/Games/Core/Specs/AutoAiSpec.cs`: mức, hằng số (`Actions`: của `battle_actions.rs`), giá trị ban đầu, trọng số `mob_ai`.
-- `games/Assets/Games/Core/Battle/BattleFlow.cs` (`PlayAuto`, `Observe` trước `ApplyUnits`), `AutoPlay.cs` (`Level`, `PieceOrder`, `MpPotion`, `MpPotionPct`).
-- `games/Assets/Games/Core/Net/RemoteBattle.cs` (`MobSkills`: kỹ năng của quái Online), `Runtime/UI/Screens/Battle/BattleController.cs`
+- `games/Assets/Games/Core/Ai/AutoAiSpec.cs`: mức, hằng số (`Actions`: của `battle_actions.rs`), giá trị ban đầu, trọng số `mob_ai`.
+- `games/Assets/Games/Core/Battle/Rules/BattleFlow.cs` (`PlayAuto`, `Observe` trước `ApplyUnits`), `AutoPlay.cs` (`Level`, `PieceOrder`, `MpPotion`, `MpPotionPct`).
+- `games/Assets/Games/Core/Battle/Net/RemoteBattle.cs` (`MobSkills`: kỹ năng của quái Online), `Runtime/UI/Screens/Battle/BattleController.cs`
   (`AutoAi.Tree`, ô bình mana, `Meet`).
 - Test: `games/Assets/Games/Tests/EditMode/AutoAiTests.cs`, `AutoAiSim.cs`; Online: `NetAutoTests.cs` (cần `GAME_SERVER_URI` và cổng
   quản trị, như CI job "Net": `dotnet test games/dotnet/NetTests`).

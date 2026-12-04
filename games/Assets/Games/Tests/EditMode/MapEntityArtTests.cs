@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Games.Core.Battle;
+using Games.Core.Battle.Presentation;
 using Games.UI.Screens;
 using NUnit.Framework;
 

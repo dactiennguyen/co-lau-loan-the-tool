@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Games.Core.Battle;
+using Games.Core.Battle.Rules;
 using Games.UI.Screens;
 
 namespace Games.Dev

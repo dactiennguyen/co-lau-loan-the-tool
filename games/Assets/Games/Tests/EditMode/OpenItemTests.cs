@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using Games.Core.Character;
+using Games.Core.Items;
 using Games.Core.Net;
-using Games.Core.Specs;
+using Games.Core.Open;
 using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;

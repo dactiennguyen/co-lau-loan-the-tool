@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using Games.Core.Auth;
+using Games.Core.GiftCode;
 using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Welfare;
 using NUnit.Framework;
 
 namespace Games.Tests

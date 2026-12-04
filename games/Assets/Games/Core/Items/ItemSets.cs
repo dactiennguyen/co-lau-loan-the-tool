@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using Games.Core.Specs;
-using SetSpec = Games.Core.Specs.ItemSpec.Set;
+using SetSpec = Games.Core.Items.ItemSpec.Set;
 
 namespace Games.Core.Items
 {

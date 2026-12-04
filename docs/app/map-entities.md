@@ -165,7 +165,7 @@ không thì `kh.d − sqcc.M` ≥ 5 → `Color.CYAN` (0, 1, 1, 1), còn lại (c
 bóng `sqb.v` (0, 0, 0, 0,75). [Đo code]
 `kh.g` là byte `d` của bản ghi quái trong `s2c/43` / `s2c/1177` (`sqki.a` ghi a, b, d, c, e, f rồi `g` ở 0x106b3dc). Gói đã bắt: Chỉ Huy Sơn Tặc g 2 (vàng); Thủ Lĩnh Sơn Tặc, Tướng Xích Vũ, Tướng Thiết Kích, Tướng Vũ Kình, Tướng Nham Hổ, Thạch Khôi g 1 (đỏ); mọi quái thường g 0. Export lấy `kind` từ byte này; boss chưa bắt được gói nào (Tướng Thiết Hổ, Tướng Trấn Vũ, Đàm Xuyên, Hào Trưởng phía Bắc/Nam, Tướng Hùng Liệt) để `kind` 0. Unity `MobSpec.NameColor.RedKind = 1, GoldKind = 2`.
 
-Unity: `MobWalker` (sinh, bước, quay đầu), `MobLabel` (nhãn, ô hệ, tấm quả cầu) trong `Core/World/MapEntities.cs`; `MobView` trong
+Unity: `MobWalker` (sinh, bước, quay đầu), `MobLabel` (nhãn, ô hệ, tấm quả cầu) trong `Core/Map/MapEntities.cs`; `MobView` trong
 `Runtime/UI/Screens/World/MapEntities.cs`. Bản đồ có ô của server trong `MapEntities.json` (M1, M4, M7, M11, M12, M18–M21) dùng đúng
 ô đó; bản đồ khác xáo các ô 2.
 
@@ -213,7 +213,7 @@ bước 120, chân dung lệch 8 và lún 6; cao hộp 82/102 cho J.b() + I.b() 
 | Nhặt | chọn hòm rồi chạm → `sqir.c(sqhj)`: hộp món với hai nút "Nhặt" / "Bỏ qua"; "Nhặt" gửi `c2s/1188 (uuid)`. `s2c/1183` xoá hòm ngay (không bay, không âm), đóng hộp nếu đang mở | `sqir.c81` 0xfca2d8, `sqir.b72` 0xfa9edc |
 | Đổi mục tiêu | `sqlp.i()` duyệt người chơi → NPC → quái → đồ rơi (`sqjl.d, f, g, i`) | 0x126dcb8 |
 
-Unity (bước 4, 01/12): `Core/World/GroundDrop.cs` (nảy, hết hạn, nháy, `Focus`), hằng `Core/Specs/DropSpec.cs`; vẽ ở
+Unity (bước 4, 01/12): `Core/Map/GroundDrop.cs` (nảy, hết hạn, nháy, `Focus`), hằng `Core/Map/DropSpec.cs`; vẽ ở
 `MapView.Drops.cs` trong nút "Drops" của `MapEntityLayer` (giữa "Places" và "Mobs", cùng lớp vật +7); chạm hòm chưa chọn thì chọn, chạm
 lần nữa mở hộp món (`HudWindows.Pickup`, `ItemInfo` với hai nút); "Nhặt" → `IMapEventSource.Pick` → `MapView.RemoveDrop`. `SwitchTarget`
 xoay thêm qua đồ rơi sau quái. Còn mở (không đoán):
@@ -257,7 +257,7 @@ con quái, `Pick` luôn nhận, thỉnh thoảng cho người chơi giả nói (
 | File | Việc |
 |---|---|
 | `games/Assets/Games/Core/Art/FxSheet.cs` | Đọc `.fx`, bước theo nhịp, gốc theo cờ neo |
-| `games/Assets/Games/Core/World/MapEntities.cs` | `MapEntityDraw`, `NpcPlacement`, `PortalPlacement`, `MobLanes`, `MobWalker`, `MobLabel`, `MobNameColor`, `NpcDialogLayout` |
+| `games/Assets/Games/Core/Map/MapEntities.cs` | `MapEntityDraw`, `NpcPlacement`, `PortalPlacement`, `MobLanes`, `MobWalker`, `MobLabel`, `MobNameColor`, `NpcDialogLayout` |
 | `games/Assets/Games/Runtime/UI/Screens/World/MapEntities.cs` | `MapEntityLayer`: vẽ NPC/cổng/quái trong `MapView`, chạm NPC |
 | `games/Assets/Games/Runtime/UI/Screens/World/FxView.cs` | Vẽ một bước `.fx` bằng RawImage |
 | `games/Assets/Games/Runtime/UI/Screens/World/NpcDialog.cs` | Hộp thoại (offline: chọn dòng chỉ đóng hộp) |

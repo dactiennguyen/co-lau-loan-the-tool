@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Games.Core.Art;
-using Games.Core.Battle;
-using Games.Core.Specs;
+using Games.Core.AutoFarm;
+using Games.Core.Common;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
-using FarmWindow = Games.Core.Specs.AutoFarmSpec.Window;
+using FarmWindow = Games.Core.AutoFarm.AutoFarmSpec.Window;
 using TextDy = Games.UI.Specs.HudAutoSpec.TextDy;
 using AutoSpec = Games.UI.Specs.HudAutoSpec;
 

@@ -22,7 +22,7 @@ hành vi còn mở (cây nào được xin, chạm hai lần).
   `y_remake = 500 − (Y_đáy_batch + h)·k − 7` (y xuống, gốc là `HudSelfSpec.Box`). Batch của khung cây: x 382, đáy 71 (khớp `Bag.PaneBatchX/Y`).
 - Đường dẫn remake tính từ `games/Assets/Games/` trong worktree integ. Viết tắt: `SW` = `Runtime/UI/Screens/World/Hud/Windows/SelfWindow.cs`,
   `HSS` = `Runtime/UI/Specs/HudSelfSpec.cs`, `HST` = `Runtime/UI/Specs/HudSkillTabSpec.cs`, `SR` = `Core/Skills/SkillRules.cs`,
-  `STS` = `Core/Specs/SkillTreeSpec.cs`.
+  `STS` = `Core/Skills/SkillTreeSpec.cs`.
 
 Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch · ❓ chưa chứng minh được (xem "Còn mở").
 
@@ -361,7 +361,7 @@ Giả lập (`captures/evidence-fix789/sqbt.py`, `sqbtact.py`, `sqdf.py`; ra `09
   (`captures/evidence-fix789b/a13/cmp_cs.out`).
   Không xoay ảnh. Số “9 khung, 0,04 s” của Codex đúng ở số ô và chu kỳ; “hiệu ứng 9 khung” thì sai.
 
-Unity: `Core/Art/WaitSpinner.cs` (`Advance`, `Piece`), hằng `Core/Specs/WaitSpinnerSpec.cs` (ô đổi sang y xuống); `SelfWindow.SkillWait`
+Unity: `Core/Art/WaitSpinner.cs` (`Advance`, `Piece`), hằng `Core/Art/WaitSpinnerSpec.cs` (ô đổi sang y xuống); `SelfWindow.SkillWait`
 vẽ bốn `FxView` "Star i" trong nút "Spinner" 45 × 45, gốc theo neo của động tác (`FxAction.Origin`, chia 2), cập nhật mỗi khung bằng
 `GameClock.UnscaledDeltaTime`. Còn mở: `sqdx.a(Batch, IIFF)` chưa giả lập riêng (Unity dùng neo giữa và chia 2 như các tấm khác).
 

@@ -1,4 +1,4 @@
-using Games.Core.Net;
+using Games.Core.Shop;
 using Games.UI.Screens;
 
 namespace Games

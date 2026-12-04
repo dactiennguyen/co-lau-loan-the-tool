@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Games.Core.Ai;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Skills;
-using Games.Core.Specs;
 using Games.Dev;
 using Games.UI.Screens;
 using NUnit.Framework;
-using TreeCheck = Games.Core.Specs.SkillTreeSpec.Check;
+using TreeCheck = Games.Core.Skills.SkillTreeSpec.Check;
 
 namespace Games.Tests
 {

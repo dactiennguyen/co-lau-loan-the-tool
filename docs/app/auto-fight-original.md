@@ -254,8 +254,8 @@ Rộng thật phụ thuộc phông chelthmbd14; chưa có file phông để đo 
 
 ## Khác với bản làm lại
 
-Bản làm lại (03/12): `Core/Battle/MapAutoFarm.cs` (`sqb`), `Core/Battle/AutoClock.cs` (`sqf` + `sqg`), `Core/Battle/AutoSettings.cs`
-(`sqc`), `Core/World/AutoSeek.cs`, `Core/Net/AutoMessages.cs`, `Core/Net/RemoteAuto.cs`, `Runtime/UI/Screens/World/Hud/AutoBar.cs`
+Bản làm lại (03/12): `Core/AutoFarm/AutoFarmController.cs` (`sqb`), `Core/AutoFarm/AutoClock.cs` (`sqf` + `sqg`), `Core/AutoFarm/AutoSettings.cs`
+(`sqc`), `Core/AutoFarm/AutoSeek.cs`, `Core/AutoFarm/AutoMessages.cs`, `Core/AutoFarm/RemoteAuto.cs`, `Runtime/UI/Screens/World/Hud/AutoBar.cs`
 (`sqj`), `Runtime/UI/Screens/World/Hud/Windows/AutoWindow.cs` (`sqa`), `Runtime/UI/Screens/World/WorldScreen.Auto.cs`, nguồn giả
 `Dev/MockAuto.cs`; server [game-server/docs/rules/auto.md](../../game-server/docs/rules/auto.md). Mock `hud-auto-running`,
 `hud-auto-paused`, `hud-auto-battle`, `hud-auto-window-running`, `hud-auto-window-paused`, `hud-auto-window-free`.

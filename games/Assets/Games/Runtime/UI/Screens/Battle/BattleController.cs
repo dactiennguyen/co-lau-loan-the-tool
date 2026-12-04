@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Ai;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
-using Games.Core.Specs;
 using Games.UI.Specs;
 
 namespace Games.UI.Screens

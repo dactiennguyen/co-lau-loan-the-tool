@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Ai;
-using Games.Core.Battle;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Skills;
-using Games.Core.Specs;
 using OfflineDestroy = Games.Dev.OfflineBattleSpec.Destroy;
 
 namespace Games.Dev

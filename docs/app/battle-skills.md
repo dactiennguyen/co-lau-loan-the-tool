@@ -385,7 +385,7 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
     `A ± (86 + 50i)`, y `B + 3`, khi còn trước đuôi, khúc cuối cắt còn `|đuôi − x| + 2`. Thứ tự vẽ: đầu, các khúc, đuôi.
   - Theo tick: T4 (`o = 3`, `H = 0`) tia dài `|0 − A|` (bên 1 chạm x = 0, bên 0 với A = 316 tới x 632; game làm vậy thật); T5 một phần ba
     đường (đuôi sát đầu); T6–T9 tới `x2`. Ví dụ bên 0 (316, 385) → 861: T6 đầu 316…404, 8 khúc 402…765, đuôi 763…861.
-  - Remake: `Core/Battle/ShockBolt.cs` (`Reach`, `Build`), vẽ khung bằng `FxFrames`; hằng `SkillFxSpec.Shock`.
+  - Remake: `Core/Battle/Presentation/ShockBolt.cs` (`Reach`, `Build`), vẽ khung bằng `FxFrames`; hằng `SkillFxSpec.Shock`.
 - **Đầu lâu** của nhánh 2004 trong `a74` (0x148c638): `a69(t, 1, 0, 0)` khi `sqce.g > 0` của bên bị đánh. `sqce.e(I)` chỉ được
   `sqnc.a46` (0x1531148, nhánh 2004) gọi ngay trước `a74`, với `sqnc.P = t + 1` (`a45` 0x1527a40); `t` = `sqsz.t` = số đọc thứ 4 của
   `s2c/20` (sau số đầu, số long, mã kỹ năng; `sqpv.L52` 0x18cd130). Vậy đầu lâu hiện khi `t + 1 > 0`. Remake: `MoveResult.SkillArg`
@@ -712,11 +712,11 @@ Theo [checklist 05](checklist/05-skill-select-logic.md#sửa-bước-4).
 
 Đã dựng (30/11), toạ độ và nhịp theo các mục trên; chưa so với video:
 
-- `games/Assets/Games/Core/Battle/SkillScript.cs`: bảng [Từng kỹ năng trong `a74`](#từng-kỹ-năng-trong-a74) thành danh sách lời gọi
+- `games/Assets/Games/Core/Battle/Presentation/SkillScript.cs`: bảng [Từng kỹ năng trong `a74`](#từng-kỹ-năng-trong-a74) thành danh sách lời gọi
   (`SkillPlan`: hiệu ứng, phản ứng, biểu tượng, kiếm), dùng `MoveResult.Targets` = `k`, `Cells` = `j`. Hằng số ở `SkillScriptSpec`.
 - `SkillEffect.cs` + `SkillEffect.More.cs`: các lớp `sqnr`, `sqns`, `sqnw`, `sqof`/`sqoh`, `sqnt`, `sqnu`, `sqnx`, `sqoa`, `sqob`, `sqoc`,
-  `sqog`. `ChainEffect.cs` (`sqny`, logic ở `Core/Battle/SkillChain.cs`), `OrbEffect.cs` (`sqod`, logic `Core/Battle/OrbSwarm.cs`),
-  `SwordEffect.cs` (`sqef` + `sqei`), `BuffIcons.cs` (`sqop`, logic `Core/Battle/BuffRow.cs`), `LegacyImages.cs` (ảnh cũ 2000002/3,
+  `sqog`. `ChainEffect.cs` (`sqny`, logic ở `Core/Battle/Presentation/SkillChain.cs`), `OrbEffect.cs` (`sqod`, logic `Core/Battle/Presentation/OrbSwarm.cs`),
+  `SwordEffect.cs` (`sqef` + `sqei`), `BuffIcons.cs` (`sqop`, logic `Core/Battle/Presentation/BuffRow.cs`), `LegacyImages.cs` (ảnh cũ 2000002/3,
   1003003–5 với phép J2ME 2 và 5). Hằng số ở `SkillFxSpec`.
 - Thử: `Tests/EditMode/SkillScriptTests.cs`; ảnh: `mock.sh OUT skill-all` (27 mã, `skill-buffs`, `skill-mob:2000:18`),
   `skill:<mã>:<tick>[:<bên>]`.

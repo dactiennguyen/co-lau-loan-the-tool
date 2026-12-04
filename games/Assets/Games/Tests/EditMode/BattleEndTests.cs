@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Games.Core.Battle;
-using Games.Core.Specs;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using NUnit.Framework;
 
 namespace Games.Tests

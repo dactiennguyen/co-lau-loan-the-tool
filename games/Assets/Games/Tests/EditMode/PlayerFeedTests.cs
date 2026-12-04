@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Games.Core.Net;
-using Games.Core.World;
+using Games.Core.Players;
 using NUnit.Framework;
 using static Games.Tests.NetPlayersTests;
 

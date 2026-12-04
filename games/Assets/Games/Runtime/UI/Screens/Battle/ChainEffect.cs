@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Battle;
+using Games.Core.Battle.Presentation;
+using Games.Core.Skills;
 using UnityEngine;
-using ChainFx = Games.Core.Specs.SkillFxSpec.Chain;
-using Games.Core.Specs;
+using ChainFx = Games.Core.Battle.Presentation.SkillFxSpec.Chain;
 
 namespace Games.UI.Screens
 {

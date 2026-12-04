@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Games.Core.Net;
-using Games.Core.World;
+using Games.Core.Chat;
+using Games.Core.Players;
 using Games.UI.Specs;
 using UnityEngine;
 

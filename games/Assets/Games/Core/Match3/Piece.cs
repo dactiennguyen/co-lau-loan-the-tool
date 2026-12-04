@@ -1,5 +1,3 @@
-using Games.Core.Specs;
-
 namespace Games.Core.Match3
 {
     public static class Piece

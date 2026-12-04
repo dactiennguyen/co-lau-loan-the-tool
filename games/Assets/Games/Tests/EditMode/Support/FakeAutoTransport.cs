@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Battle;
-using Games.Core.Net;
+using Games.Core.AutoFarm;
 
 namespace Games.Tests
 {

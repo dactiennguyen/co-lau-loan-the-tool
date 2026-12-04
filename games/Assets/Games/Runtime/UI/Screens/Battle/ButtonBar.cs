@@ -1,11 +1,11 @@
 using System;
-using Games.Core.Battle;
+using Games.Core.Battle.Presentation;
+using Games.Core.Skills;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
-using Games.Core.Specs;
 using ButtonsView = Games.UI.Specs.BattleViewSpec.Buttons;
-using ButtonsLayout = Games.Core.Specs.BattleLayoutSpec.Buttons;
+using ButtonsLayout = Games.Core.Battle.Presentation.BattleLayoutSpec.Buttons;
 using ButtonMode = Games.UI.Specs.BattleViewSpec.ButtonMode;
 using PortraitView = Games.UI.Specs.BattleViewSpec.Portrait;
 

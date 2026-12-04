@@ -1,5 +1,5 @@
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
+using Games.Core.Quest;
 using NUnit.Framework;
 
 namespace Games.Tests

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
 using Games.Core.Items;
-using Games.Core.Specs;
 using NUnit.Framework;
 
 namespace Games.Tests

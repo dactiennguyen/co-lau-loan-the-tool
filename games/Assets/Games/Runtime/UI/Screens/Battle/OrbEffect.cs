@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Games.Core.Battle;
+using Games.Core.Battle.Presentation;
+using Games.Core.Skills;
 using UnityEngine;
-using Games.Core.Specs;
-using OrbsFx = Games.Core.Specs.SkillFxSpec.Orbs;
+using OrbsFx = Games.Core.Battle.Presentation.SkillFxSpec.Orbs;
 
 namespace Games.UI.Screens
 {

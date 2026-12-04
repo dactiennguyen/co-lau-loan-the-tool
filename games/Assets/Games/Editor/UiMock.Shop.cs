@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 using System.Threading.Tasks;
 using Games.Core.Auth;
-using Games.Core.Net;
+using Games.Core.Shop;
 using Games.Dev;
 using Games.UI.Screens;
 

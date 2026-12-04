@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Items;
-using Games.Core.World;
+using Games.Core.Mail;
 
 namespace Games.UI.Screens
 {
@@ -169,7 +169,7 @@ namespace Games.UI.Screens
             s.MarketItems.Clear();
             s.MarketItems.AddRange(rows);
             // Như Page::bounds của server: có lọc thì số trang theo số món khớp (20 món một trang).
-            s.MarketPages = s.MarketQuery.Trim().Length == 0 ? s.MarketOfflinePages : Math.Max(1, (rows.Count + Games.Core.Net.MarketMessages.PageSize - 1) / Games.Core.Net.MarketMessages.PageSize);
+            s.MarketPages = s.MarketQuery.Trim().Length == 0 ? s.MarketOfflinePages : Math.Max(1, (rows.Count + Games.Core.Market.MarketMessages.PageSize - 1) / Games.Core.Market.MarketMessages.PageSize);
         }
 
         public string SellingPage(HudState s, int page)
@@ -190,7 +190,7 @@ namespace Games.UI.Screens
             Put(s, free, Stack(it));
             s.MarketItems.Remove(it);
             s.MarketOfflineAll?.Remove(it);
-            return Games.Core.Net.RemoteMarket.BoughtText;
+            return Games.Core.Market.RemoteMarket.BoughtText;
         }
 
         public string Cancel(HudState s, HudState.MarketItem it)

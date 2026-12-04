@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Character;
 using Games.Core.Net;
 using Games.UI.Screens;
 using Games.UI.Specs;

@@ -1,4 +1,4 @@
-using Games.Core.Specs;
+using Games.Core.Common;
 using UnityEngine;
 
 namespace Games.UI.Specs

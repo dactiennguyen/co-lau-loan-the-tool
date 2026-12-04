@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Games.Controls;
-using Games.Core.Battle;
-using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Rules;
+using Games.Core.Character;
+using Games.Core.Map;
 using UnityEngine;
-using FarmPhase = Games.Core.Specs.AutoFarmSpec.Phase;
-using FarmLoop = Games.Core.Specs.AutoFarmSpec.Loop;
+using FarmPhase = Games.Core.AutoFarm.AutoFarmSpec.Phase;
+using FarmLoop = Games.Core.AutoFarm.AutoFarmSpec.Loop;
 
 namespace Games.UI.Screens
 {

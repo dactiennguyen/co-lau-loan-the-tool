@@ -54,7 +54,7 @@ lượng và Điểm năng động của Hương Lão. Các hệ thống còn l�
 - Online, đã đăng nhập mà mất kết nối (đứt mạng, Kicked, Error): về màn Đăng nhập, báo lý do. Đăng xuất đóng kết nối
   (server lưu nhân vật); lần đăng nhập sau nối lại.
 
-Mã (namespace `Games.Core.Net`, không phụ thuộc Unity):
+Mã (namespace `Games.Core.Net`, không phụ thuộc Unity; gói của từng nghiệp vụ nằm trong thư mục nghiệp vụ, ví dụ `AuthMessages` ở `Games.Core.Auth`):
 
 | Lớp | Làm gì |
 |---|---|
@@ -74,7 +74,7 @@ EnterGame (có nhân vật thì server vào game luôn, client đọc khối nh�
 gói 7 (chỉ số lựa chọn theo bảng của client, server có cùng số lựa chọn mỗi hàng), xong thì màn Tạo nhân vật gọi
 `GameApp.EnterGame` như lúc đăng nhập.
 
-`Games.Core.Net.RemoteWorld` (bước 2, dựng cùng `NetClient` nên nghe được Map/Mobs/Quests gửi ngay sau EnterGame):
+`Games.Core.Map.RemoteWorld` (bước 2, dựng cùng `NetClient` nên nghe được Map/Mobs/Quests gửi ngay sau EnterGame):
 
 | Gói | Client làm gì (chế độ Online) |
 |---|---|
@@ -87,7 +87,7 @@ gói 7 (chỉ số lựa chọn theo bảng của client, server có cùng số 
 | Quests 10, QuestGoals 27, QuestDone 12, Notice 13 | nhiệm vụ đầu lên bảng nhiệm vụ HUD và cửa sổ Nhiệm vụ; QuestGoals (ngay sau Quests) gộp theo mã nhiệm vụ cho dấu hỏi trên NPC và "Ấn để tìm đường" ([quest-pathfind](../docs/app/quest-pathfind.md)); QuestDone, Notice hiện toast (đến lúc đang trong trận thì giữ lại tối đa 20 câu, hiện khi về bản đồ); nhiều NpcSay liền nhau của một NPC gộp vào một hộp thoại |
 | UsePortal 10 | `WorldScreen.UseNearestPortal()`; chưa có nút trong game (checklist 07 mục 17b), tạm dùng menu **Games › Mạng › Qua cổng gần nhất** khi đang Play |
 
-`Games.Core.Net.RemoteCharacter` (bước 3) giữ bản mới nhất của CharacterInfo, Bag (cộng các BagSlots), Equipment,
+`Games.Core.Character.RemoteCharacter` (bước 3) giữ bản mới nhất của CharacterInfo, Bag (cộng các BagSlots), Equipment,
 Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source = RemoteWorldSource` (Offline: nguồn giả của
 `Games.Dev`), nên các cửa sổ HUD không phải sửa:
 
@@ -102,7 +102,7 @@ Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source =
 | Hòm thư, Chợ trời | `RemoteMailMarket` (bước 6, bảng dưới) |
 | Cửa hàng NPC, Pháp sư, Chế tạo, Lật hình | `RemoteShop`, `RemoteSmith`, `RemoteCraft`, `RemoteLuckyFlip` (bước 6, bảng dưới) |
 
-`Games.Core.Net.RemoteBattle` (bước 4) đổi gói trận của server thành sự kiện của `IBattleSource`; ở chế độ Online
+`Games.Core.Battle.Net.RemoteBattle` (bước 4) đổi gói trận của server thành sự kiện của `IBattleSource`; ở chế độ Online
 `GameApp` đặt `BattleData.Source = RemoteBattleSource` (Offline: `OfflineBattleSource`), nên `BattleFlow` và màn trận
 không đổi cách chạy. Server là chuẩn: bàn, sát thương, nội lực, nộ, viên rơi, đồ rơi đều theo gói server; client chơi lại
 viên rơi server gửi (`ListRefill`) trên cùng luật match-3, nên bàn client ra đúng CRC32 server gửi sau mỗi lượt.
@@ -118,7 +118,7 @@ viên rơi server gửi (`ListRefill`) trên cùng luật match-3, nên bàn cli
 Server chưa có: chat trong trận, điểm phạt khi thua (server không gửi EXP bị trừ), đồng hồ lượt theo giờ server (client
 đếm 30 s từ lúc nhận gói nên chậm hơn server một chút).
 
-`Games.Core.Net.RemotePlayers` (bước 5) giữ người chơi khác trong khu, khu đang đứng, danh sách khu và đồ trên đất;
+`Games.Core.Players.RemotePlayers` (bước 5) giữ người chơi khác trong khu, khu đang đứng, danh sách khu và đồ trên đất;
 gói Map xoá người và đồ của chỗ cũ, gói Players là cả danh sách mới (vào bản đồ, qua cổng, đổi khu):
 
 | Phần | Online |
@@ -128,12 +128,12 @@ gói Map xoá người và đồ của chỗ cũ, gói Players là cả danh sá
 | Khu vực | mở cửa sổ thì gửi ZoneList 180, Zones 180 điền dân số và độ đông (2 là chữ đỏ); bấm khu thì `WorldHud.ZoneHandler` gửi ZoneSwitch 181, khu đổi khi server trả Zone 181 (cũng tới ngay sau Map) |
 | Đồ trên đất | GroundList 100 / GroundAdd 101 / GroundRemove 102 vào `RemotePlayers.Ground`, `PickUp(id)` gửi PickUp 100; chưa vẽ lên bản đồ |
 
-`Games.Core.Net.RemoteWelfare` (bước 6) gửi mã quà tặng (GiftCode 123) và nhận kết quả (GiftCodeResult 123). Tab Giftcode
+`Games.Core.Welfare.RemoteWelfare` (bước 6) gửi mã quà tặng (GiftCode 123) và nhận kết quả (GiftCodeResult 123). Tab Giftcode
 chạy theo `GiftCodeBox` (luật của `com.g.g.sqn` game gốc, [hud-windows.md](../docs/app/hud-windows.md#giftcode-nhập-mã)):
 ô trống báo lời đỏ, đang chờ hay 2 s sau kết quả thì nút mờ, lời server thay dòng "Phần thưởng…" (xanh khi được, đỏ khi
 không), được thì xoá ô; quà vào hòm thư (hòm thư chưa nối).
 
-`Games.Core.Net.RemoteMail`, `RemoteMarket` (bước 6) giữ thư, nội dung thư đã mở, chấm Thư, Thư đã gửi, luật và trang của Chợ trời;
+`Games.Core.Mail.RemoteMail`, `RemoteMarket` (bước 6) giữ thư, nội dung thư đã mở, chấm Thư, Thư đã gửi, luật và trang của Chợ trời;
 `RemoteMailMarket` (Runtime/App) biến việc của cửa sổ thành gói và đổ dữ liệu server vào `HudState` (`WorldScreen.ApplyMailMarket`
 mỗi khung hình khi có gói mới, cửa sổ đang mở vẽ lại giữ tab, thư đang chọn, chỗ cuộn; đang có hộp hỏi, bảng chi tiết hay đang gõ thì
 chờ). Offline: `OfflineMailMarket` chạy trên dữ liệu giả của `Games.Dev` (nhận quà, rao bán vẫn qua `IWorldDataSource`).
@@ -147,7 +147,7 @@ chờ). Offline: `OfflineMailMarket` chạy trên dữ liệu giả của `Games
 | Bán | hộp Rao bán → MarketSell 92 (phí, giờ, luật từ MarketInfo); MarketListed thì xin lại Đang bán |
 | Đang bán | mở tab: MarketPage 255; chạm món: Gia hạn 95, Thu hồi 94 ("Thu hồi X về hành trang?"); nút "Rút về" = Thu hồi |
 
-`Games.Core.Net.RemoteFriends` (bước 6, [friends.md](../game-server/docs/rules/friends.md)) giữ danh sách bạn của gói
+`Games.Core.Friends.RemoteFriends` (bước 6, [friends.md](../game-server/docs/rules/friends.md)) giữ danh sách bạn của gói
 Friends 170 gần nhất và tin chat riêng Whisper 171 (tới lúc không ở bản đồ thì giữ lại tối đa 50 tin). HUD đi qua
 `IFriendHandler` (`WorldHud.FriendHandler`; Online là `RemoteFriendHandler`, Offline null: sửa trên máy như trước):
 
@@ -158,7 +158,7 @@ Friends 170 gần nhất và tin chat riêng Whisper 171 (tới lúc không ở 
 | Kết bạn | FriendAdd 171 (như `c2s/1197`); server trả Notice "Đã thêm X vào danh sách bạn bè." và Friends. Game gốc kết bạn từ menu ô mục tiêu, bản làm lại chưa có menu đó: tạm dùng **Games › Mạng › Kết bạn với người gần nhất** khi đang Play |
 | Chat với X (popup của dòng bạn), chạm một tin ở tab Riêng | hộp "Chat với X" (ô chữ, OK, Đóng), OK gửi Whisper 173. Server gửi Whisper cho cả hai bên; tin vào tab Riêng của cửa sổ Trò chuyện (tên người gửi; tin của mình "mình → người nhận"), lỗi (không trực tuyến, chat quá nhanh) bằng Notice |
 
-Các hệ thống khác của bước 6 (mỗi hệ một lớp `Games.Core.Net.Remote*`, một thuộc tính của `Services`, xoá khi đổi phiên
+Các hệ thống khác của bước 6 (mỗi hệ một lớp `Games.Core.<NghiệpVụ>.Remote*`, một thuộc tính của `Services`, xoá khi đổi phiên
 trong `GameApp`, gắn vào HUD trong `WorldScreen`; Offline chạy bản giả trong `Games.Dev`):
 
 | Hệ | Online | Offline |
@@ -445,11 +445,17 @@ Code đang được refactor theo [docs/remake/unity-refactor.md](../docs/remake
 ```text
 Assets/Games/
   Core/                       C# thuần, noEngineReferences (không dùng UnityEngine)
+    Common/                   Dùng chung nhiều nghiệp vụ: GameText, Palette
+    Net/                      Chỉ lớp mạng chung: NetClient, GameConnection, Transport, Frame, Packet, PacketRouter, Opcodes…
     Match3/  Ai/  Auth/  Skills/  Items/  Art/  Controls/
-    Battle/                   Luật trận + hoạt cảnh trận + Auto trong trận (sẽ tách Rules/Presentation)
-    World/                    Nhiều nghiệp vụ trộn chung (sẽ chia ra theo nghiệp vụ, giai đoạn D)
-    Net/                      Lớp mạng chung + <Tên>Messages + Remote<Tên> của mọi nghiệp vụ
-    Specs/                    Hằng số, số đo đối chiếu binary, cả chữ hiển thị (chữ sẽ ra JSON, giai đoạn F)
+    Map/                      Bản đồ và đi lại: PlatformBody, MapData, MapEntities, PathPlanner, đồ rơi, gói Map/World
+    Battle/
+      Rules/                  Luật trận: BattleFlow, BattleModels, BattleResult
+      Presentation/           Hoạt cảnh trận: BattleFx, BoardFx, FighterMotion, SkillScript, SoundMixer…
+      Net/                    Gói trận và phiên trận Online: BattleMessages, RemoteBattle
+    <Nghiệp vụ>/              AutoFarm, Character, Chat, Craft, Daily, Friends, GiftCode, Lucky, Mail, Market, Open, Pet,
+                              Players, Privilege, Quest, Shop, Smith, Welfare: luật, <Tên>Spec (hằng số, số đo, còn cả chữ
+                              hiển thị tới giai đoạn F), <Tên>Messages, Remote<Tên>
   Runtime/
     App/                      GameApp (điểm vào, App.Show<T>), Services, NetConfig, ScreenRouter
     UI/
@@ -473,7 +479,7 @@ Cấu trúc **đích** (code mới viết theo cấu trúc này ngay): [Cấu tr
 
 **Chia theo nghiệp vụ**
 
-- Nghiệp vụ mới (hay đang sửa lớn) nằm trong `Core/<NghiệpVụ>/`, namespace `Games.Core.<NghiệpVụ>`: luật `<Tên>.cs`, hằng số `<Tên>Spec.cs`, gói tin `<Tên>Messages.cs`, phiên Online `Remote<Tên>.cs`, lỗi `<Tên>Error.cs`. Không thêm file mới vào `Core/World/`, `Core/Net/` (trừ phần mạng chung) hay `Core/Specs/`.
+- Nghiệp vụ mới (hay đang sửa lớn) nằm trong `Core/<NghiệpVụ>/`, namespace `Games.Core.<NghiệpVụ>`: luật `<Tên>.cs`, hằng số `<Tên>Spec.cs`, gói tin `<Tên>Messages.cs`, phiên Online `Remote<Tên>.cs`, lỗi `<Tên>Error.cs`. `Core/Net/` chỉ giữ phần mạng chung; không tạo lại thư mục gom nhiều nghiệp vụ (`Core/World/`, `Core/Specs/` đã bỏ ở giai đoạn D).
 - Core không dùng `UnityEngine`. Core không gọi lên `Runtime`. Trong Core, luật trận (`Battle`) không gọi `Ai` hay `Net` trực tiếp: nhận interface qua constructor.
 - `Kit` (bộ dựng UI) không gọi lên `Screens`.
 
@@ -533,7 +539,7 @@ Cấu trúc **đích** (code mới viết theo cấu trúc này ngay): [Cấu tr
 2. `dotnet test` xanh (khi giai đoạn A đã sửa xong project này).
 3. Không có chữ hiển thị mới viết thẳng trong code; không có `static` đọc/ghi mới.
 4. Giao diện đổi thì có ảnh UiMock so sánh.
-   Refactor không đổi hành vi (đổi tên, bỏ alias, tách hàm tại chỗ): `games/dotnet/IlCompare/ilcmp.sh <rev-trước>` phải ra `differences: 0` (so IL của Core, Runtime, Dev theo vị trí, không theo tên).
+   Refactor không đổi hành vi (đổi tên, bỏ alias, tách hàm tại chỗ): `games/dotnet/IlCompare/ilcmp.sh <rev-trước>` phải ra `differences: 0` (so IL của Core, Runtime, Dev theo vị trí, không theo tên). Dời file, đổi namespace: `ilcmp.sh --ignore-namespace <rev-trước>` (ghép kiểu theo tên đơn giản, thành viên theo tên + chữ ký).
 5. Cập nhật README này và `docs/remake/unity-refactor.md` nếu đổi cấu trúc.
 
 ## Thêm một tính năng mới

@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
-using Games.Core.Battle;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
-using Games.Core.Specs;
+using Games.Core.Skills;
 using UnityEngine;
 
 namespace Games.Dev

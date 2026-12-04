@@ -1,8 +1,9 @@
 using System.Linq;
-using Games.Core.Battle;
+using Games.Core.Battle.Net;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Net;
-using Games.Core.Specs;
 using NUnit.Framework;
 
 namespace Games.Tests

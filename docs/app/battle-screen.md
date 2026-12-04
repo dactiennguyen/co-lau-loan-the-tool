@@ -192,7 +192,7 @@ Banner hiện từ T+31 tới T+46: 16 tick = 0,64 s = 24 bước, không bao gi
 Khoảng 2,4–4,7 s đo được từ `s2c/19` end = 1 tới `c2s/11` = thời gian đòn cuối chạy và chờ hai người rảnh, cộng 47 tick (1,88 s) cố
 định; không ngẫu nhiên (suy từ thời điểm gói, chưa đo).
 
-Remake (02/12, nhánh `fix-battle-result`): `Core/Battle/BattleFlow.cs` (`TryEnd`, `Reward`), `BattleFlowSpec.End` (`PauseTicks` 30,
+Remake (02/12, nhánh `fix-battle-result`): `Core/Battle/Rules/BattleFlow.cs` (`TryEnd`, `Reward`), `BattleFlowSpec.End` (`PauseTicks` 30,
 `LeaveTicks` 15), `FighterMotion.Settled`, `FighterMotion.Die` (luật ≥ 5 động tác, `BattleFighterSpec.MobDownMinMotions`),
 `BattleController.TakeEnd` / `ShowEnd` / `FightersSettled`; `ApplyUnits` không còn gọi `Die()`. Thử: `BattleFlowTests`
 (`The_end_is_taken_at_T_…`, `The_end_waits_in_idle_…`), `BattleLiveTests.A_killing_blow_waits_…`, `BattleEndTests`.
@@ -218,7 +218,7 @@ Chưa làm / còn mở:
 theo thanh ghi: lần đọc 1 → `w28` → `w`, 2 → `[sp, 0x14]` → `y`, 3 → `[sp, 0x10]` → `x`, 4 → `w22` → `n`; `z = 0` (`stur wzr`
 0x18cf330) [bin-native, giả lập `result/scripts/sqpv_a53.py`].
 
-| Thứ tự | Kiểu | Ô `sqsz` | `sqnc.a48` ghi | Remake `BattleReward` (`Core/Battle/BattleResult.cs`) |
+| Thứ tự | Kiểu | Ô `sqsz` | `sqnc.a48` ghi | Remake `BattleReward` (`Core/Battle/Rules/BattleResult.cs`) |
 |---|---|---|---|---|
 | — | byte | `v` (won) | `sqnc.i = won`; `sqdn.o = (won == 1)` | `Won` |
 | 1 | i32 | `w` (EXP) | `sqdn.k = won == 1 ? w − x : 0` | `Exp`, `Gain` |
@@ -264,7 +264,7 @@ Remake: **một** mô hình `BattleReward` cho cả gói và hộp thưởng: `B
     `Advance()` n lần.
 - Mỗi bước `A()` (trace `sqmx_A38`): `G` (`sqdc`), `H` (`sqc`), `I` (`sqld`), `U` (`sqef`), `V` (`sqei`), rồi `sqll.a_()` (0x140cd1c:
   hai người, bộ đếm `e`, cổng giữ thanh, ba thanh mỗi bên, tia `j`, `k`), rồi `L.a_()` (0x140d01c, banner `sqdt`).
-- Remake trước 02/12: mọi thứ một bước mỗi tick, không có `sqjv`. Nay: `Core/Battle/StepPacer.cs` (`BattleFlowSpec.Pace` 3/2).
+- Remake trước 02/12: mọi thứ một bước mỗi tick, không có `sqjv`. Nay: `Core/Battle/Presentation/StepPacer.cs` (`BattleFlowSpec.Pace` 3/2).
   `BattleStage.Step()` (mỗi tick): rung màn, `Board.Step`, `EffectsLayer.StepTick` (số nổi, combo, sao), `BuffIcons.Step`, rồi
   `Advance()` × `StepPacer.Next()`, rồi biển lượt. `BattleStage.Advance()` (một bước `A()`): `EffectsLayer.Step` (tinh thể, chùm hạt,
   nổ `sqke`), `SkillCaster.Step` (hiệu ứng kỹ năng, `SwordEffect`, phản ứng chờ), hai `FighterView.Step`, `HitCount`, cổng giữ và ba
@@ -373,7 +373,7 @@ Xem bảng [Kiểm lại bằng binary](#kiểm-lại-bằng-binary-3011-tối):
 - Vẽ `sqmx.e32` (0x13f35a8, giả lập `e32.py`): theo màu con trỏ (`sqex.a()`), bên 0 khung `u` = `mb_board_frame`, chớp `w` =
   `mb_board_frame_flash`; bên khác `v` = `mb_board_frame_red`, `x` = `mb_board_frame_red_flash` (clinit `sqmx` 0x149d698 + clinit
   `q.sqh`: `eQ`, `eR`, `eX`, ô kế, lề 21). α = 0: chỉ khung; 0 < α < 1: khung rồi chớp α; **α = 1: chỉ chớp** (bỏ khung).
-- Remake (01/12): `BoardFlash` (`Core/Battle/BoardFx.cs`), `BattleBoardSpec.Flash`, `BoardView.Flash(bên)` từ `BattleController.ShowTurn`.
+- Remake (01/12): `BoardFlash` (`Core/Battle/Presentation/BoardFx.cs`), `BattleBoardSpec.Flash`, `BoardView.Flash(bên)` từ `BattleController.ShowTurn`.
 
 ### Bàn cờ
 
@@ -1252,7 +1252,7 @@ dấu `σ = tx < W/2 ? +1 : −1` (ở 1068: 533 → +1, 534 → −1):
   `sqmx.j` / `sqmx.A` không đọc `sqll.H` / `sqll.I` (`traces/j37.trace`, `A38.trace`). Tức người chạy **sau** mọi danh sách hiệu ứng: đòn lao do `sqef`
   bắt đầu (`a66` → `b(2)`) đã dời bước đầu trong cùng tick.
 
-Remake (01/12): `Core/Battle/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) nằm ở `BattleStage.Hold`. `BattleStage.Struck(bên, n, m)`
+Remake (01/12): `Core/Battle/Presentation/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) nằm ở `BattleStage.Hold`. `BattleStage.Struck(bên, n, m)`
 (đòn kỹ năng, ăn kiếm `BattleController.ClearWave` với `Flags.SwordHold` = 26, đòn lao của kiếm kỹ năng 24) đặt `Side = bên`,
 `Ticks = Merge(Ticks, m)`; `SkillHitKind.Bars` (4001) chỉ `Merge`. `BattleStage.Step` (sửa 02/12): `Board` → `Effects` → `Skills` →
 **người** (`FighterView.Step`) → `Count.Step()` (phản ứng) → thứ tự vẽ người → `SidePanelView.Step` (bỏ bên `Hold.Consume(bên)`, trả true thì đã trừ một tick giữ) → `Sparks`
@@ -1329,7 +1329,7 @@ REA 03/12, giả lập unicorn `captures/evidence-bar-full/emu/` (`ns.py`, `a28n
 | Ruột nộ lúc `n[i] ≥ 1` | không vẽ (độ rộng −1), máng vẫn vẽ ở `(x + 12, y + 65)` | `sqll.a28` 0x11e020c, `o.sqa.a4` 0x1c94b94 | khung trái (121, 77): máng (133, 142) không ruột |
 | Ruột nộ lúc `n[i] = 0` | như cũ `(x + 14, y + 67)`, độ rộng `sqoy` | như trên | nộ đầy: 179 |
 
-Remake (03/12): `Core/Battle/PowerBlink.cs` (`Step(full)`, `Hidden`, `Full(power, max)` = `power ≥ max`, `BattleBarSpec.BlinkSet` = 1).
+Remake (03/12): `Core/Battle/Presentation/PowerBlink.cs` (`Step(full)`, `Hidden`, `Full(power, max)` = `power ≥ max`, `BattleBarSpec.BlinkSet` = 1).
 `SidePanelView` giữ `_powerFull` từ `Fighter` lúc dựng và mỗi lần `Set` (gói đơn vị); `SidePanelView.Blink()` chạy trong
 `BattleStage.Advance` cho cả hai bên **trước** `Hold.Consume`; `Present` tắt ảnh `Power` khi `Hidden`. Test: `PowerBlinkTests`,
 `BattleLiveTests.Full_power_hides_the_power_fill_every_other_step_on_that_side_only_even_while_its_bars_are_held`,

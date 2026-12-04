@@ -78,7 +78,7 @@ chế (tỉ lệ, chọn món, hệ, mã bốc), chỉ lấy khi công thức c�
 ## Cửa sổ ở client
 
 Game gốc giữ cửa sổ ở server (`c2s/97` đặt chồng, `s2c/92` trả chữ và cờ sẵn sàng); server này chỉ có CraftList và
-Craft, nên client (`games/…/Core/World/CraftBench.cs`) tự dựng chữ và cờ theo luật game gốc:
+Craft, nên client (`games/…/Core/Craft/CraftBench.cs`) tự dựng chữ và cờ theo luật game gốc:
 
 - Số ô [Đo CR1]: trang bị 2, cánh 5, Băng Kiếm 5.
 - Chữ lúc mở đếm **tổng mọi chồng** trong túi ("Nón Bậc II\nDa Bậc 2: 2997/24\nLinh Thạch Bậc 2: 3996/24\nXu: 18.900");

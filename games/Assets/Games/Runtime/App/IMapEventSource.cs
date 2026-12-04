@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Games.Core.World;
+using Games.Core.Map;
 
 namespace Games
 {

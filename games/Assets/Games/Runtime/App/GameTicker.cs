@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
 using UnityEngine;
 
 namespace Games

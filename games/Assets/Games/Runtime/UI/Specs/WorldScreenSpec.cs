@@ -1,6 +1,4 @@
 using Games.Core.Controls;
-using Games.Core.Specs;
-using Games.Core.World;
 
 namespace Games.UI.Specs
 {

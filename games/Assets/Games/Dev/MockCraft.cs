@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
+using Games.Core.Craft;
 using Games.Core.Items;
-using Games.Core.Net;
-using Games.Core.Specs;
 using Games.UI;
 using Games.UI.Screens;
 using UnityEngine;
@@ -187,7 +186,7 @@ namespace Games.Dev
             return string.Join(", ", parts);
         }
 
-        static string ShopDots(long v) => Games.Core.World.ShopRules.Dots((ulong)Math.Max(0, v));
+        static string ShopDots(long v) => Games.Core.Shop.ShopRules.Dots((ulong)Math.Max(0, v));
 
         ItemDef PickGear(CraftRecipe c)
         {

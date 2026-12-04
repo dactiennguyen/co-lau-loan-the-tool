@@ -1,5 +1,4 @@
 using Games.Core.Controls;
-using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;

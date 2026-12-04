@@ -1,7 +1,6 @@
-using Games.Core.Battle;
+using Games.Core.Battle.Presentation;
 using Games.UI.Specs;
 using UnityEngine;
-using Games.Core.Specs;
 
 namespace Games.UI.Screens
 {

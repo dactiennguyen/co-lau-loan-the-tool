@@ -1,6 +1,5 @@
 using Games.Core.Art;
 using Games.Core.Items;
-using Games.Core.Specs;
 using NUnit.Framework;
 
 namespace Games.Tests

@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Games.Core.Auth;
-using Games.Core.Battle;
+using Games.Core.Battle.Net;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
+using Games.Core.Character;
+using Games.Core.Map;
 using Games.Core.Match3;
 using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
 using NUnit.Framework;
 
 namespace Games.Tests

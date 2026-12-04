@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.GiftCode;
+using Games.Core.Welfare;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;

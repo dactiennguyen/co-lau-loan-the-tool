@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Battle;
+using Games.Core.Battle.Rules;
 using Games.Core.Skills;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
-using SkillDialogSpec = Games.Core.Specs.BattleSkillSpec.Dialog;
-using Games.Core.Specs;
+using SkillDialogSpec = Games.Core.Skills.BattleSkillSpec.Dialog;
 
 namespace Games.UI.Screens
 {

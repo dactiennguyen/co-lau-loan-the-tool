@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
 using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;

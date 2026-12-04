@@ -1,5 +1,5 @@
 using System;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;

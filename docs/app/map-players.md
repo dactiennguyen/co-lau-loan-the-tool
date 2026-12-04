@@ -59,7 +59,7 @@ thấy](../../game-server/docs/rules/multiplayer.md#đồ-người-khác-thấy)
   - Cập nhật có thời điểm t chỉ bắt đầu chạy lúc t + 200 ms. `sqmu.r` = 200 là hằng `sqmu.a` = 200 trong jadx.
   - Giữa hai cập nhật, x, y đi **thẳng đều**: 300 → 304 → 308 → 312 qua các bước 40 ms.
   - Trạng thái và hướng đổi khi tới cập nhật mới.
-- Unity: `PlayerTrack` (Core/World) giữ các cập nhật, vẽ ở `now − 200 ms`, nội suy thẳng x, y, lấy trạng thái và hướng của cập nhật trước (`PlayerTrackSpec.DelayMs`). Test: `MapPlayersTests`, `MapFix01Tests`.
+- Unity: `PlayerTrack` (Core/Players) giữ các cập nhật, vẽ ở `now − 200 ms`, nội suy thẳng x, y, lấy trạng thái và hướng của cập nhật trước (`PlayerTrackSpec.DelayMs`). Test: `MapPlayersTests`, `MapFix01Tests`.
 
 <a id="chỉnh-thời-điểm"></a>
 
@@ -81,14 +81,14 @@ thấy](../../game-server/docs/rules/multiplayer.md#đồ-người-khác-thấy)
 - `MapPlayerLayer`, `PlayerView`, `PetView`: [MapPlayers.cs](../../games/Assets/Games/Runtime/UI/Screens/World/MapPlayers.cs).
   - Người chơi khác nằm dưới nhân vật của mình, trên lớp quái.
   - Mỗi người là một `CharacterRig` với neo bản đồ, nhãn không phải của mình, hiệu ứng vũ khí theo cài đặt, cánh, hào quang và thú cưng.
-- `IWorldDataSource.Players(MapData)` trả `IPlayerFeed`. `Poll(now, vào, đi, ra)` dùng các kiểu `MapPlayer` và `PlayerMove` (Core/World).
+- `IWorldDataSource.Players(MapData)` trả `IPlayerFeed`. `Poll(now, vào, đi, ra)` dùng các kiểu `MapPlayer` và `PlayerMove` (Core/Players).
 
 <a id="người-chơi-giả-trong-dev"></a>
 
 ### Người chơi giả trong Dev
 
 - `Games.Dev.MockPlayers` (bảng `MockPlayersSpec`) sinh 3 người ở hai bên chỗ xuất hiện, đặt trên mặt đất của lưới.
-- Tên giả: NguoiChoiA (Cánh Tiên, Slime, vũ khí +12 Lôi), NguoiChoiB (Cánh Quỷ, +5 Hỏa, chạy qua lại, gửi một cập nhật mỗi 100 ms như `s2c/1262`), NguoiChoiC (hào quang kiểu 4, Chồn nhỏ, +16 Thủy). Thú của họ và của nhân vật mình đi cùng một đường: `PetView` + `Pet` (Core/World), chạy theo tick ở `MapPlayerLayer`.
+- Tên giả: NguoiChoiA (Cánh Tiên, Slime, vũ khí +12 Lôi), NguoiChoiB (Cánh Quỷ, +5 Hỏa, chạy qua lại, gửi một cập nhật mỗi 100 ms như `s2c/1262`), NguoiChoiC (hào quang kiểu 4, Chồn nhỏ, +16 Thủy). Thú của họ và của nhân vật mình đi cùng một đường: `PetView` + `Pet` (Core/Pet), chạy theo tick ở `MapPlayerLayer`.
 - Nhân vật mình ở Play mode có thú Chồn nhỏ (`MockPlayersSpec.HeroPet` = 9300, đặt trong `MockWorld`); mock UI tắt nó (`MockWorld.HeroPet` = 0) trừ khi cảnh có `pet=`.
 - Mock UI tắt người giả, trừ khi cảnh có `players=N`.
 - Cảnh mock:
@@ -115,8 +115,8 @@ thấy](../../game-server/docs/rules/multiplayer.md#đồ-người-khác-thấy)
 | Hàng đợi | `sqkq.a(chữ)` thêm vào danh sách tối đa 5 câu (đầy thì bỏ câu đầu); câu kế hiện khi bóng trống | `sqkq.a1` 0x1092290, `a3` 0x109329c |
 | Biến thể | mình (`sqlp.u`) 1 = `_me`; người khác 0; người khác cùng sứ quân (`sqcc.f.ag` và `p.ag` cùng mã dương) 2 = `_clan` | `sqlp.a38` 0x126cf6c, `sqlp.a_12` 0x123a410…0x123b8d0 |
 
-Unity (bước 4, 01/12): `Core/World/ChatBubble.cs` (hàng đợi, 65 tick, `Wrap`, `Frame`, `Tail`, `TextBox`, `Variant`), hằng
-`Core/Specs/ChatBubbleSpec.cs`; `Runtime/UI/Screens/World/ChatBubbleView.cs` (khung NinePatch 2 điểm ảnh tệp = 1 đơn vị, đuôi, mỗi dòng
+Unity (bước 4, 01/12): `Core/Chat/ChatBubble.cs` (hàng đợi, 65 tick, `Wrap`, `Frame`, `Tail`, `TextBox`, `Variant`), hằng
+`Core/Chat/ChatBubbleSpec.cs`; `Runtime/UI/Screens/World/ChatBubbleView.cs` (khung NinePatch 2 điểm ảnh tệp = 1 đơn vị, đuôi, mỗi dòng
 một `Text` căn giữa); `MapView.Say(người, chữ)` (−1 = mình), tick theo bản đồ. Offline: gửi ở kênh Lân cận (`WorldHud.ChatSent`)
 hiện bóng của mình, người chơi giả nói qua `IMapEventSource.Chat`. Kịch bản mock: `fix07:chat:M1+x=400+y=600+players=3+tag=0`
 (`+clan=1` cho người nói cùng sứ quân).

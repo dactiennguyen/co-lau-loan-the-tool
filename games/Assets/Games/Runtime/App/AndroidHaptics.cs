@@ -1,6 +1,6 @@
 #if UNITY_ANDROID
 using UnityEngine;
-using FighterHaptics = Games.Core.Specs.BattleFighterSpec.Haptics;
+using FighterHaptics = Games.Core.Battle.Presentation.BattleFighterSpec.Haptics;
 
 namespace Games
 {

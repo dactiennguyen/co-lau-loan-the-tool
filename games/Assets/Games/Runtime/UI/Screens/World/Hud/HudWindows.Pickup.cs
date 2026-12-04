@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Items;
-using Games.Core.Specs;
+using Games.Core.Map;
 using UnityEngine;
 
 namespace Games.UI.Screens

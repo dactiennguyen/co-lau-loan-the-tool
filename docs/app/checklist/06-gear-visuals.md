@@ -24,7 +24,7 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 | 2 | Áo mặc định theo giới (khung chém chung với áo) | `CharacterLook.cs:41`: 79900 nữ / 79800 nam | 79899, `cmp w8, 1` rồi +100 khi nữ | 0x87d75c…0x87d768 | r2 | ✅ |
 | 3 | Khung vũ khí khi chém, theo loại vũ khí | `CharacterRig` chạy động tác 2 của tấm vũ khí, không phân loại vũ khí | Không có nhánh theo loại vũ khí. Lệnh vẽ lớp `sqci.a11` chỉ đọc `G, H, I, M, N, O, c, d, e, g, h, i, j, k, x, y` (khung, dx, dy, tấm, bản ghi), không đọc loại món. Cả 35 tấm vũ khí (80000…89900, 400000…401100) là `.meta` v3 với số bước 2, 6, **4**, 2, 3, 4, 3, 1, 1, 1: động tác 2 có 4 bước | `sqci.a11` 0x95b030 | trace + giả lập (bộ đọc `sqbm.a(byte[])` 0x814390) | ✅ |
 | 4 | Nam và nữ khi chém | cùng bảng, cùng tấm vũ khí; chỉ áo mặc định đổi | không có nhánh giới tính trong lệnh vẽ lớp (danh sách trường ở dòng 3) | 0x95b030 | trace | ✅ |
-| 5 | Thứ tự bước và thời gian giữ khi chém | `Core/Specs/MotionSpec.cs:9` `{0,0,1,1,2,2,3,3,3}` | `sqci.b` = `{0,0,1,1,2,2,3,3,3}` × 2 hàng | clinit `sqci` 0x96add8 | giả lập | ✅ |
+| 5 | Thứ tự bước và thời gian giữ khi chém | `Core/Art/MotionSpec.cs:9` `{0,0,1,1,2,2,3,3,3}` | `sqci.b` = `{0,0,1,1,2,2,3,3,3}` × 2 hàng | clinit `sqci` 0x96add8 | giả lập | ✅ |
 | 6 | Lệch trái/phải của khung (neo) | `MapViewSpec.Anchor` (89,142) trái / (97,142) phải, lật cả gốc rig | tài liệu ghi `am` −4 / +2 (`sqlp.a_` 0x123950c), lần này không đọc lại | 0x123950c | — | ✅ (03/12) |
 | 7 | Hiệu ứng vũ khí bám khung vũ khí đang vẽ, lật theo hướng | `Runtime/UI/Common/CharacterRig.cs:251-267` `PlaceFx(frame, dx, dy, w, h, t, FacingRight)` | `sqci.a11` đọc `O` (mã `.meta` vũ khí), `N` (bản ghi), `c/d/e` (khung, dx, dy) rồi gọi `af.sqg`; cùng gốc, cùng lật | 0x95b030 | trace | ✅ |
 
@@ -36,12 +36,12 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 |---|---|---|---|---|---|---|
 | 8 | Cánh của mình lấy từ đồ đang mặc | `CharacterRig.cs:136` `Wing = c.wing`; không chỗ nào đặt `c.wing` từ đồ mặc (`Dev/MockWorld.cs:151-160` `Dress` chỉ đặt mũ, áo, vũ khí; `wing` chỉ có ở `Editor/UiMock.World.cs:83`, `Dev/MockPlayers.cs:38`). Mặc Cánh Tiên vào ô cánh không hiện cánh | `sqew.a(sqcc)` gọi `sqcc.b()`: duyệt `sqcc.J`, món đầu tiên có loại `sqr.d == 4` thì đặt `sqcc.ak = true`, rồi `new sqew(sqr.f)` (`graphic` 130000 / 130100) | `sqew.a8` 0xbf40d0 (gọi `b()` 0xbf428c, `<init>(I)` 0xbf4970); `sqcc.b3` 0x8ccd50, `cmp w8, 4` 0x8cdd28, `SetBooleanField ak` 0x8cde70 | trace + r2 | ❌ |
 | 9 | Cánh người khác | `MapPlayers.cs:31` `look.wing` | `sqew.f(sqcc.ao)` (`trangBị[4]`), 0 thì không có | trận: `sqll.c6` 0x11b3768; bản đồ: `sqlp.b` 0x1228778 (tài liệu) | trace | ✅ |
-| 10 | Hào quang: ô nào, kiểu nào | `Core/Specs/DecorSpec.cs:18-25`: `trangBị[5]`, kiểu 1→{1}, 2→{2}, 3→{3}, 4→{3,2}, `.fx` 9109 + phần | `sql.a(ap)` gắn cho cả 6 `sqci` của nhân vật bản đồ; hàm dựng Java: 1 → `e=f(1)`, 2 → `f=f(2)`, 3 → `g=f(3)`, 4 → `g=f(3)`, `f=f(2)` | `sql.a(I)` 0x1220e60, `a(Lsql;)` 0x1221b80…0x1225064; `sql.java:50-67` | trace + jadx | ✅ |
+| 10 | Hào quang: ô nào, kiểu nào | `Core/Art/DecorSpec.cs:18-25`: `trangBị[5]`, kiểu 1→{1}, 2→{2}, 3→{3}, 4→{3,2}, `.fx` 9109 + phần | `sql.a(ap)` gắn cho cả 6 `sqci` của nhân vật bản đồ; hàm dựng Java: 1 → `e=f(1)`, 2 → `f=f(2)`, 3 → `g=f(3)`, 4 → `g=f(3)`, `f=f(2)` | `sql.a(I)` 0x1220e60, `a(Lsql;)` 0x1221b80…0x1225064; `sql.java:50-67` | trace + jadx | ✅ |
 | 11 | `.fx` cánh 130099 | `FxSheet`/`FxCounter` đọc giữ ô = byte cao của `Extra` | bộ đọc của game: động tác 0 giữ 8, bảng `[0,1]`, lặp; 1 giữ 8 `[0,1]`; 2 giữ **2** `[0,1,1,0]`; khung chung 168 × 162 | `sqdu.a(byte[])` 0xaff9f4 | giả lập | ✅ |
 | 12 | `.fx` hào quang 9110 | `FxSheet` | 15 bước, bảng 0…14, giữ 2, lặp, 136 × 150 | 0xaff9f4 | giả lập | ✅ |
 | 13 | Động tác cánh theo trạng thái (đứng, chạy, nhảy, rơi, thang, chém) | `DecorSpec.cs:9` `ActionByMotion = {0,1,2}` theo động tác `.meta`; nhảy (3), rơi (4), thang (5) ẩn | `sqlp.f(n)` luôn `sqew.b_(0)`, rồi `b_(1)` khi n = 1 (chạy), `b_(2)` khi n = 4 (chém); n = 0, 2, 3, 5…9 chỉ `b_(0)`. `sqlp.a(sqcc)` chỉ gắn `sqew` vào `e` (đứng), `U` (chạy), `f` (chém); `V`, `h`, `g` (nhảy, rơi, thang) không có cánh | `sqlp.f19` 0x124b1e0; gắn cánh 0x1221fe0, 0x1222c34, 0x122387c | giả lập + trace | ✅ |
 | 14 | Cánh có chạy lại từ đầu khi đổi trạng thái | `Runtime/UI/Common/RigDecor.cs:82-83`: mỗi lần `Play` đổi động tác thân là `Clock.Set` + `Restart()`, kể cả khi động tác cánh không đổi (đứng → nhảy → đứng) | `sqfa.b_(m)` chỉ đặt `o = 0` khi `m` khác động tác đang chạy; cùng động tác thì giữ `o`. Đứng → nhảy → đứng: cánh giữ bước cũ (lúc nhảy `V` không có cánh nên `sqew` không được tick) | `sqfa.b_28` 0xc307d0 (giả lập: l=0,m=0 giữ o=1; l=0,m=1 đặt o=0) | giả lập | ❌ |
-| 15 | Bay khi đeo cánh | `Core/World/PlatformBody.Fly.cs:11` `Flies = c.wing != 0` | `sqlp.f` chép `sqcc.ak` vào `sqlp.t`; `sqcf.a1` đọc `sqlp.t` ở 10 chỗ (luật bay) | `SET t` trong `sqlp.f` (giả lập), `sqcf.a1` 0x8da148 (0x8dd94c, 0x8ea6fc, …) | giả lập + trace | ✅ điều kiện (03/12; luật bay thuộc 01-map) |
+| 15 | Bay khi đeo cánh | `Core/Map/PlatformBody.Fly.cs:11` `Flies = c.wing != 0` | `sqlp.f` chép `sqcc.ak` vào `sqlp.t`; `sqcf.a1` đọc `sqlp.t` ở 10 chỗ (luật bay) | `SET t` trong `sqlp.f` (giả lập), `sqcf.a1` 0x8da148 (0x8dd94c, 0x8ea6fc, …) | giả lập + trace | ✅ điều kiện (03/12; luật bay thuộc 01-map) |
 | 16 | Lật và thứ tự vẽ cánh, thân, hào quang | `RigDecor.cs:47` cánh `SetSiblingIndex(0)` (sau thân), lật theo gốc rig; `RigDecor.cs:63,93-103` hào quang cuối, lật hai lần nên không lật, x = `floor(3·(phải ? 3 : 13)/2)`, y = 162/2/3 = 27 | `sqci.a_`: `w.e(h)` → `w.a_(x, y)` → `this.b(x, y)` (5 lớp, có hiệu ứng vũ khí) → `v.a_(x + sqjp.a(h == 2 ? 3 : 13), y + 27)`; không gọi `e()` cho hào quang | `sqci.a_6` 0x951314 | giả lập | ✅ |
 | 17 | `sqjp.a(n)` = `floor(3n/2)` chỉ khi `sqjp.a()` đúng | `Core/Art/DecorLayout.cs:8` luôn `floor(3n/2)` | điều kiện `sqjp.a()` (`sqfe.n`, `sqk.b(sqk.b())`) chưa đọc lại | 0x101feb4 (tài liệu) | — | ✅ (03/12; bậc 0, 3 xem BD10) |
 | 73 | Ô mặc cánh, cùng lúc với thú | game-server `EquipSlot::Wing` (ô 7), thú ô 6; client `ItemSpec.EquipSlots[4] = 6`, `RemoteWorldSource.FallbackKind[7] = 6` | ô = `loại` của món: `sqp.a(sqcc, int)` trả `J[loại]`; ô Cánh của Bản thân giữ loại 4, ô Thú loại 5 | 0x30a067c (so 0x30a0bd8, `GetObjectArrayElement` 0x30a0dcc); clinit `sqp` 0x30a4538 | trace | ✅ |
@@ -70,7 +70,7 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 
 | # | Phần tử | Remake (file:line, value) | Binary (value) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
-| 26 | Bậc ô theo cấp (`q.sqe.d`) | `Core/Specs/WeaponFxSpec.cs:6`, `SlotFxSpec.cs:11` | 0, 1,1,1,1, 2,2,2,2, 3,3,3,3, 4,4, 5,5 | clinit `q.sqe` 0x1d4c700 | giả lập | ✅ |
+| 26 | Bậc ô theo cấp (`q.sqe.d`) | `Core/Art/WeaponFxSpec.cs:6`, `SlotFxSpec.cs:11` | 0, 1,1,1,1, 2,2,2,2, 3,3,3,3, 4,4, 5,5 | clinit `q.sqe` 0x1d4c700 | giả lập | ✅ |
 | 27 | Bậc hiệu ứng vũ khí = max(0, d[cấp] − 1) | `Core/Art/WeaponFx.cs:11` | `af.sqh.a(I)`: `subs w20, w20, 1; b.lt` → 0 | 0x235a4a0, 0x235a638 | r2 | ✅ |
 | 28 | Màu quầng theo bậc | `WeaponFxSpec.cs:11` 0, 46B0FF, C864FF, FFB028, FF562E | `af.sqh.b` = 0, 4632831, 13133055, 16756776, 16733742 (cùng 5 màu); `af.sqh.d9` trả đúng các số đó | clinit `af.sqh` 0x235dd80; 0x235b538 | giả lập | ✅ |
 | 29 | Độ đục quầng theo bậc | `WeaponFxSpec.cs:12` 0; 0,7; 0,8; 0,9; 1 | `af.sqh.c` = 0; 0,7; 0,8; 0,9; 1 | 0x235dd80 | giả lập | ✅ |
@@ -285,7 +285,7 @@ Thứ tự theo mức thấy rõ. Đường dẫn tính từ `games/Assets/Games
 2. **#8 Cánh (và bay) của mình lấy từ đồ mặc.** `Dev/MockWorld.cs:151-160` (`Dress`) và mọi chỗ dựng `CharacterRecord` từ đồ mặc: `c.wing`
    = `graphic` của món đầu tiên loại 4 đang mặc, không có thì 0 → `sqcc.b()` 0x8ccd50 (`cmp w8, 4` 0x8cdd28, `ak` 0x8cde70),
    `sqew.a(sqcc)` 0xbf40d0.
-3. **#18 Trận: cánh có ở mọi hình.** `Core/Specs/DecorSpec.cs:9` + `Runtime/UI/Common/RigDecor.cs:77-85`: trong trận không ẩn cánh ở
+3. **#18 Trận: cánh có ở mọi hình.** `Core/Art/DecorSpec.cs:9` + `Runtime/UI/Common/RigDecor.cs:77-85`: trong trận không ẩn cánh ở
    động tác `.meta` 6, 7, 8, 9 → `sqll.c6` 0x11b2afc (gắn `sqew` cho 6 `sqci` và `sqnm` 0x11b8620).
 4. **#19 Trận: động tác cánh theo trạng thái.** Bảng riêng cho trận theo trạng thái `sqeb`: 0 → 0, 1 (vung) → **2**, 2 (lao) → **1**,
    3 → 0, 4 → 0, 5 (về) → **1**, 6 → 0, 7 → 0, 8 → 0, 9 → **1** → `sqeb.b` 0xb499a4 (`b_(2)` 0xb4c280, `b_(1)` 0xb4e11c).
@@ -328,7 +328,7 @@ Thứ tự theo mức thấy rõ. Đường dẫn tính từ `games/Assets/Games
     0x1ee2f54, `squ.a` 0x1ef1f6c. `HudMarketSpec.cs:64` `CellSize` 47 → **48** → `com.g.a.sqi.a3` 0x2712648.
 24. **#60 Dòng bộ đồ.** `ItemInfoWindow.cs:77-78` (giữa vòng chỉ số và mô tả): thêm các dòng `sqe.b(món)` → 0x26e580c; cần đọc `sqe.b` (`b3` 0x26d9024)
     (chữ, màu) trước khi làm.
-25. **#31 Bảng nhịp quầng vũ khí.** `Core/Specs/WeaponFxSpec.cs:16-22`: thay bằng đúng `q.sqe.m` (= `SlotFxSpec.GlowPulse`) → clinit
+25. **#31 Bảng nhịp quầng vũ khí.** `Core/Art/WeaponFxSpec.cs:16-22`: thay bằng đúng `q.sqe.m` (= `SlotFxSpec.GlowPulse`) → clinit
     `q.sqe` 0x1d4c700.
 26. **Độ bền −1.** `ItemInfoWindow.cs:75`: bỏ `it.Durability >= 0`, chỉ xét `d.durability >= 1` → `sqe.a4` 0x26e12a0.
 27. **Bảng vật phẩm màn dọc.** `Runtime/UI/Specs/HudItemInfoSpec.cs:26-27`: rộng `min(360, (int)(W × 0,82))` trên điện thoại →

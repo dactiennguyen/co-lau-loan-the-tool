@@ -1,6 +1,5 @@
 using System;
-using Games.Core.Battle;
-using Games.Core.Specs;
+using Games.Core.Battle.Presentation;
 using PortraitView = Games.UI.Specs.BattleViewSpec.Portrait;
 
 namespace Games.UI.Screens

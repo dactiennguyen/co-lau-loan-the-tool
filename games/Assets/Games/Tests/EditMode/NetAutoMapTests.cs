@@ -5,14 +5,17 @@ using System.Linq;
 using System.Threading;
 using Games.Core.Ai;
 using Games.Core.Auth;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Net;
+using Games.Core.Battle.Rules;
+using Games.Core.Character;
+using Games.Core.Map;
 using Games.Core.Net;
+using Games.Core.Players;
 using Games.Core.Skills;
-using Games.Core.Specs;
-using Games.Core.World;
 using NUnit.Framework;
-using FarmPhase = Games.Core.Specs.AutoFarmSpec.Phase;
-using FarmLoop = Games.Core.Specs.AutoFarmSpec.Loop;
+using FarmPhase = Games.Core.AutoFarm.AutoFarmSpec.Phase;
+using FarmLoop = Games.Core.AutoFarm.AutoFarmSpec.Loop;
 
 namespace Games.Tests
 {

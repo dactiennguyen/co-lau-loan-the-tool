@@ -43,8 +43,8 @@ trường trùng tên giữ riêng theo lớp, hook tới `sqdx.a`). Script và 
   `captures/evidence-hb/mock/skill_<mã>_<tick>.png` (1000:22, 1006:21, 1007:16, 4007:20, 1001:14, 1008:12, 1005:19, 4002:8).
   `skill_1006_21.png` cho thấy đúng cái mà bản chép Python dự báo: cột lửa thân nằm lệch trái và tụt xuống mép dưới màn.
 
-Ký hiệu file (dưới `games/Assets/Games/` của worktree fix-loi): `SS` = `Core/Battle/SkillScript.cs`, `SSS` =
-`Core/Specs/SkillScriptSpec.cs`, `SFS` = `Core/Specs/SkillFxSpec.cs`, `SE` = `Runtime/UI/Screens/Battle/SkillEffect.cs`, `SEM` =
+Ký hiệu file (dưới `games/Assets/Games/` của worktree fix-loi): `SS` = `Core/Battle/Presentation/SkillScript.cs`, `SSS` =
+`Core/Battle/Presentation/SkillScriptSpec.cs`, `SFS` = `Core/Battle/Presentation/SkillFxSpec.cs`, `SE` = `Runtime/UI/Screens/Battle/SkillEffect.cs`, `SEM` =
 `SkillEffect.More.cs`, `EL` = `EffectsLayer.cs`, `SW` = `SwordEffect.cs`, `SC` = `SkillCaster.cs`, `BC` = `BattleController.cs`.
 
 ## Chung
@@ -420,7 +420,7 @@ Codex lượt rộng cho rất ít kết luận: 15/82 dòng có ✅/❌, 52 dò
   - Với 4001, `a74` gọi `sqll.g(10)` (0x147c2ac). Mọi phản ứng `sqmx.a/c(t, n, m)` cũng đi `sqll.g(m)` (battle-fighters
     "Ai gọi"), ví dụ m = 22 ở 1000.
   - Remake: `SkillHit.Bars` bị bỏ (`SC:50` chỉ nhận `Struck`). Số thứ hai `Ticks` của mọi `Struck` cũng bị bỏ (bộ 4 ở `SC:50` không
-    chứa nó). `BarMotion.Tick` (`Core/Battle/GemFlight.cs:154–179`) chạy mỗi tick, không có cổng `l`.
+    chứa nó). `BarMotion.Tick` (`Core/Battle/Presentation/GemFlight.cs:154–179`) chạy mỗi tick, không có cổng `l`.
   - Kết luận ❌: thanh máu/mana/nộ của remake không dừng sau `l` tick như game. Mức thấy được còn tùy lúc `s2c/19` đặt giá trị
     mới so với `l`.
 - **4003-4 (sửa sau bước 3).** `sqll.c(t, 10)` (`c32` 0x11f4084), giả lập với `sqce.n/o` (máu, máu tối đa) và bảng `q` giả
@@ -479,7 +479,7 @@ Không có ❌ nào của Claude bị lật. Ba ❌ Codex nêu khác Claude (100
 10. **H9** `BC:120–121` → bỏ `Effects.Explode(…)` cho ô Kiếm lửa. Game không có lớp nào vẽ 9201 ngoài `sqke`, và `sqke` chỉ do
     `sqef`/`sqnt`/`sqnu`/`sqoi` dựng. Bằng chứng: bảng chuỗi lớp (`settle/sqke_refs.py`), `sqmx.k(I)` chỉ gọi ở 0x146dbd8,
     0x1470ad8, 0x1471884.
-11. **4001-4 / N2** `SC:49–50` (bộ `_hits` bỏ `Ticks` và `Bars`) và `Core/Battle/GemFlight.cs:154–179` (`BarMotion`):
+11. **4001-4 / N2** `SC:49–50` (bộ `_hits` bỏ `Ticks` và `Bars`) và `Core/Battle/Presentation/GemFlight.cs:154–179` (`BarMotion`):
     - giữ một bộ đếm `l` cho mỗi `SidePanelView`;
     - mỗi `Struck(n, m)` và `Bars(m)` làm `l = l == 0 ? m : (l < m ? (l + m) / 2 : l)`;
     - các thanh chỉ `Tick()` khi `l ≥ 1`, rồi `l−−`.
@@ -510,16 +510,16 @@ Làm 01/12 ở worktree `fix-hb` (đã có sẵn các sửa Lôi của `fix-loi`
 
 | Mục | Dòng ❌ | Sửa (file:line) | Binary đã kiểm lại | Test |
 |---|---|---|---|---|
-| 1. Tâm ô | H0, 1000-2, 1001-1, 1006-2, 1006-8, 1007-2, 1007-6, 1008-1 | `Core/Battle/SkillScript.cs:125` (1000/4000/4008 `CellX/CellY + half`), `:133` (1001), `:155` (1006), `:163` (1007), `:172–173` (4007, y2 = `Toward(0, y, o)`), `:183` (4006), `:190` (1008); bỏ `ColX/RowY` (không còn ai dùng). `Tests/EditMode/SkillScriptTests.cs:30, 50–58, 66` sửa theo tâm ô | `a74hb_rerun.out`: 1000 (630,141)/(582,381), 4000 (630,237)/(630,189), 4008 (438,189)/(630,333)/(486,429), 1001 (558,165)…(702,309), 1006 (654,309), 4006 (510,309), 1007 (534,333)/(630,477), 4007 (462,237,y2 30)/(606,381,y2 48), 1008 (582,477,y2 60). Địa chỉ 0x147e12c, 0x147e2f8, 0x14704fc, 0x1481968, 0x14803ec, 0x1482ca8, 0x146eed8, 0x147cc58 (qua `sqmx.b/c` 0x13e939c/0x13e9cb4) | `HB.Fireball_1000_ice_arrow_4000_and_meteor_4008…`, `HB.Fire_rings_1001…`, `HB.Columns_1006_and_4006…`, `HB.Lava_1007_ice_swords_4007_and_phoenix_1008…` |
+| 1. Tâm ô | H0, 1000-2, 1001-1, 1006-2, 1006-8, 1007-2, 1007-6, 1008-1 | `Core/Battle/Presentation/SkillScript.cs:125` (1000/4000/4008 `CellX/CellY + half`), `:133` (1001), `:155` (1006), `:163` (1007), `:172–173` (4007, y2 = `Toward(0, y, o)`), `:183` (4006), `:190` (1008); bỏ `ColX/RowY` (không còn ai dùng). `Tests/EditMode/SkillScriptTests.cs:30, 50–58, 66` sửa theo tâm ô | `a74hb_rerun.out`: 1000 (630,141)/(582,381), 4000 (630,237)/(630,189), 4008 (438,189)/(630,333)/(486,429), 1001 (558,165)…(702,309), 1006 (654,309), 4006 (510,309), 1007 (534,333)/(630,477), 4007 (462,237,y2 30)/(606,381,y2 48), 1008 (582,477,y2 60). Địa chỉ 0x147e12c, 0x147e2f8, 0x14704fc, 0x1481968, 0x14803ec, 0x1482ca8, 0x146eed8, 0x147cc58 (qua `sqmx.b/c` 0x13e939c/0x13e9cb4) | `HB.Fireball_1000_ice_arrow_4000_and_meteor_4008…`, `HB.Fire_rings_1001…`, `HB.Columns_1006_and_4006…`, `HB.Lava_1007_ice_swords_4007_and_phoenix_1008…` |
 | 1b. 1008 / 4007 y2 (việc bỏ `BoardFactor` của lượt Lôi) | 1007-6, 1008-1 | 4007 `SkillScript.cs:173` từ `0` thành `SkillStage.Toward(0, y, o)`; 1008 `:191` giữ công thức, đúng số khi y đã là tâm ô | `a75(4007, 462, 237, 462, 30, 13)`, `(606, 381, 606, 48, 18)`; `a75(1008, 582, 477, 582, 60, 10)` | như trên (pin 30, 48, 60) |
-| 2. Neo khi nổ 1006 | 1006-5 | `Runtime/UI/Screens/Battle/SkillEffect.cs:142–148` (tới nơi: `_flip = false`, `_anchor = X.OwnAnchor`), `:234` (một lời `Show`); `Core/Specs/SkillFxSpec.cs:8` `ColumnBurstAnchor = 1006` → `OwnAnchor = -1` | `bin_1006m.json` chạy lại: T20–T27 `(1006099, 1, bước, 801, 420, lật 0, neo 36)`; `sqnv.a_` 0x16c2578 → `sqc.a(sql, III)` 0x6dd388 | `HB.Column_1006_burst_uses_the_action_own_anchor_36_without_mirroring` (neo của tấm = 36, ô 0,1,1,2,2,3,3,3 ở T20–T27, tắt T28, góc vẽ trái + đáy, không lật) |
+| 2. Neo khi nổ 1006 | 1006-5 | `Runtime/UI/Screens/Battle/SkillEffect.cs:142–148` (tới nơi: `_flip = false`, `_anchor = X.OwnAnchor`), `:234` (một lời `Show`); `Core/Battle/Presentation/SkillFxSpec.cs:8` `ColumnBurstAnchor = 1006` → `OwnAnchor = -1` | `bin_1006m.json` chạy lại: T20–T27 `(1006099, 1, bước, 801, 420, lật 0, neo 36)`; `sqnv.a_` 0x16c2578 → `sqc.a(sql, III)` 0x6dd388 | `HB.Column_1006_burst_uses_the_action_own_anchor_36_without_mirroring` (neo của tấm = 36, ô 0,1,1,2,2,3,3,3 ở T20–T27, tắt T28, góc vẽ trái + đáy, không lật) |
 | 3. Nhịp Drop | 1007-5, 1007-8 | `SkillEffect.cs:162–166`: tick hết chờ chỉ `_delay--`; tick sau `Play(0)`; Ring tách riêng ở `:154–161` (giữ như cũ) | `bin_1007m.json`: chờ 10 → ô `[1]` T11 … T21, tắt T22; `bin_1007c.json` (chờ 13) T14–T24; `bin_4007c.json` T14–T25 (12 lần), tắt T26. `sqnw.b_` 0x16c6b80 | `HB.Lava_1007_and_ice_swords_4007_change_action_the_tick_after_the_wait_ends` |
 | 4. `o = −1` của Still | 4001-2, 4003-2, H6 | `SkillEffect.cs:100` `_tick = -1` sau `Play(0)` | `bin_4001.json`: `o` −1 lúc đặt, T1–T12 (12 lần), tắt T13; `bin_4003_0.json` T1–T16, tắt T17. `sqof.a` 0x170ec1c, `sqoh.a` 0x1712ec0 | `HB.Heal_4001_and_ice_blade_4003_start_from_entry_0` |
 | 5. Nhịp 4002 | 4002-3, H5 (phần ❌) | `Runtime/UI/Screens/Battle/SkillEffect.More.cs:71` `_tick = -1`; `:123` tới nơi `Play(1)` rồi đi tiếp `_tick++` (bỏ `return false`) | `bin_4002_0/1.json`: bay T1–T6 ô 0,0,1,1,2,2; tới nơi T7 ô `[1]`; T7–T13, tắt T14. `sqog.a` 0x1710280, `sqog.b_` 0x17113f4 | `HB.Poison_4002_flies_from_entry_0_and_bursts_from_entry_1` |
 | 6. Luồng chưởng 2 | 1005-4 | `SkillEffect.cs:174–188`: tới nơi `Bursts`, `Play(0)`, rồi rơi xuống nhánh đếm trễ ngay tick đó; hết trễ ở động tác 0 lần sau thì tắt | `bin_1005_0.json`: tới nơi T15, luồng 2 T18 (`l = 1, o = 1`, tại 801), đợt 2 T19; `bin_1005_1.json`: T14, T17, T18. `sqnu.b_` 0x16bbd64 | `HB.Palm_1005_second_stream_three_ticks_after_arrival_and_its_wave_replaces_the_first` (cả hai bên) |
 | 7. Đợt 2 thay đợt 1 | 1005-5 | `EffectsLayer.cs:131–140` `Explode` trả về hàm gỡ vụ nổ; `SkillEffect.cs:24–27, 197–208` giữ 6 hàm gỡ, đợt sau gỡ 6 vụ cũ trước khi đặt; bộ số ngẫu nhiên của hiệu ứng tạo một lần (đợt 2 không lặp y hệt đợt 1, như `sqtf` chạy tiếp); `SkillCaster.cs:67` không đổi (lambda trả kết quả `Explode`) | `bin_1005_0.json` T19: chỉ còn 6 vụ mới (vụ T18 ở (814,362) mất); `e[i].a(x, y, c)` trên cùng 6 `sqke` 0x16bda0c | như mục 6 (6 vụ đặt T(tới), 6 vụ T(tới + 4), 6 lần gỡ ở T(tới + 4)) |
 | 8. Ô đầu của `sqke` có chờ (kể cả 2005-4 của Lôi) | H7, K-4, 1004-6, 1005-6, 10/2005-4 | `EffectsLayer.cs:176–180`: `if (b.Delay > 0) { if (--b.Delay == 0) b.Age++; } else b.Age++;`. Một chỗ cho mọi người dùng `sqke` (kiếm 1003/2005/4004, 1004, 1005, 4005); không thêm cờ riêng cho kiếm | `ke_rerun.out`: c = 0 → ô `[0]` lúc đặt, T1–T8, tắt T9; c = 3 → T3 ô `[1]` … T10, tắt T11; c = 25 → T25 … T32, tắt T33; c = 1 → T1 … T8. Cùng lớp `sqke` (`sqke.a` 0x10459a4, `sqke.b_` 0x104634c, `sqfa.a_` 0xc31af4) do `sqef`, `sqnt`, `sqnu`, `sqoi` dựng (`sqke_refs_rerun.out`) | `HB.Burst_with_a_wait_shows_entry_1_when_the_wait_ends_and_draws_8_times`, `HB.Sword_bursts_of_2005_show_entry_1_at_the_end_of_the_wait_and_draw_8_times` (mỗi tick T1–T40) |
-| 9. Âm chém | H3, K-6 | `Core/Specs/SkillScriptSpec.cs:54` `Sword.Sounds`; `Core/Battle/SkillScript.cs:277–281` `SlashSound`; `Runtime/UI/Screens/Battle/BattleController.cs:229–230` phát sau âm niệm; `Resources/BattleArt.asset:368–373` thêm 3 khóa (`sfx_skill_slash_{fire,lightning,ice}_01.wav`) | `snd_rerun.out`: `sqfp.d` 0xc7bfd8 chỉ khác null ở 1003 `skill_slash_fire`, 2005 `skill_slash_lightning`, 4004 `skill_slash_ice`; `snk_snj_rerun.out`: `sqnk.run` 0x1687764 → `sqnj.c` 0x1689a2c tra `sqnj.d.get(tên)` | `HB.Swords_1003_2005_4004_also_play_the_slash_sound` |
+| 9. Âm chém | H3, K-6 | `Core/Battle/Presentation/SkillScriptSpec.cs:54` `Sword.Sounds`; `Core/Battle/Presentation/SkillScript.cs:277–281` `SlashSound`; `Runtime/UI/Screens/Battle/BattleController.cs:229–230` phát sau âm niệm; `Resources/BattleArt.asset:368–373` thêm 3 khóa (`sfx_skill_slash_{fire,lightning,ice}_01.wav`) | `snd_rerun.out`: `sqfp.d` 0xc7bfd8 chỉ khác null ở 1003 `skill_slash_fire`, 2005 `skill_slash_lightning`, 4004 `skill_slash_ice`; `snk_snj_rerun.out`: `sqnk.run` 0x1687764 → `sqnj.c` 0x1689a2c tra `sqnj.d.get(tên)` | `HB.Swords_1003_2005_4004_also_play_the_slash_sound` |
 | 10. Bỏ nổ trên bàn | H9 | `BattleController.cs:119–120` bỏ `Effects.Explode(…)` cho ô Kiếm lửa; bỏ hằng thừa `BattleViewSpec.Open.ExplosionDelay`, `BattleBoardSpec.Fire.Variant` | `sqke_refs_rerun.out`: trong 481 lớp chỉ `sqef`, `sqke`, `sqnt`, `sqnu` có `com.mh.sqke` trong bảng chuỗi | `BattleLiveTests.Breaking_a_fire_sword_piece_draws_no_board_explosion` |
 
 Thêm cho test: `EffectsLayer.BurstStates` (`EffectsLayer.cs:142–148`, `internal`, chỉ đọc) để test đọc (chờ, tuổi) từng vụ nổ.
@@ -722,7 +722,7 @@ dời `A`, `B` tối đa `r`, `s` và kẹp ở đích (0xc63410 → `g` 0xc63c8
   (hàm dựng Java `sqlc(sqdx, int)` không chạy). Cờ lặp và ô của động tác 2 trong `9209.fx.bytes` chưa đọc; tạm coi như động tác 1
   (cùng bảng, battle-fighters.md).
 - ✅ (03/12) Đối số thứ hai của `sqll.c` (10) không được dùng: `sqll.c32` 0x11f4084 chỉ giữ `w2` (`mov w21, w2` 0x11f40a8), không đọc `w3`.
-- ❓ (ngoài phạm vi, cho chủ checklist tia trúng đòn) `HitSpark` (`Core/Battle/HitSpark.cs:43–60`, `BattleFighterSpec.Spark` `Land = 4`,
+- ❓ (ngoài phạm vi, cho chủ checklist tia trúng đòn) `HitSpark` (`Core/Battle/Presentation/HitSpark.cs:43–60`, `BattleFighterSpec.Spark` `Land = 4`,
   `Fall = 5`, `Floor = 40`) là trường hợp riêng `rand(100) = 40`, `rand(20) = 0` của pha 2 ở trên. `sqlc.b_` thật lấy đích 2 bằng
   `+rand(20)` ngang và `+rand(100)` dọc, bước đầu `|Δ|/14`, `|Δ|/10` + `rand(2)` rồi tăng 1 mỗi tick ở **cả hai trục**. Nên REA lại
   `HitSpark` với `spark_ticks2.py`.
@@ -773,7 +773,7 @@ Ghi chú thêm. Đề cho Opus chép địa chỉ `sqmx.a79` = 0x1484494 từ ch
    - Test: 1005 bên 0, chờ đợt 1 ô k = 0 và chờ đợt 2 ô k = 0 → ô k vẽ ô 4…8 ở T19–T23 tại chỗ mới, tắt T24. Chờ đợt 1 = 3, chờ đợt 2 = 0 →
      T19 ô 2 (vụ cũ hiện ô 1 ở T18), tới ô 8 ở T25, tắt T26. Nguồn: `sqke.a` 0x10459a4, `sqfa.b_(I)` 0xc307d0, `sqnu` 0x16bda0c; log `claude/run_1005.out`,
      `blind/work/ticks4b.log`.
-2. **Âm thứ hai của `a74` cho 21 kỹ năng** (`Core/Battle/SkillScript.cs:277–281`, `Core/Specs/SkillScriptSpec.cs:51–55`,
+2. **Âm thứ hai của `a74` cho 21 kỹ năng** (`Core/Battle/Presentation/SkillScript.cs:277–281`, `Core/Battle/Presentation/SkillScriptSpec.cs:51–55`,
    `Runtime/UI/Screens/Battle/BattleController.cs:229–230`, `Resources/BattleArt.asset`).
    - Hàm âm thứ hai làm đúng như `sqfp.d`:
      - 1003/2005/4004 → `skill_slash_fire` / `skill_slash_lightning` / `skill_slash_ice`;
@@ -920,7 +920,7 @@ thật, chỉ thay `sqtf.a(I)I` / `sqtf.a()I`). Bằng chứng mới ở `captur
 
 ### Sửa
 
-- `Core/Battle/BarHold.cs` (mới): `Side`, `Ticks`, `Merge(l, n)` = `sqll.g`, `Struck(bên, m)`, `Bars(m)`, `Holds(bên)` = cổng của `sqll.a_`.
+- `Core/Battle/Presentation/BarHold.cs` (mới): `Side`, `Ticks`, `Merge(l, n)` = `sqll.g`, `Struck(bên, m)`, `Bars(m)`, `Holds(bên)` = cổng của `sqll.a_`.
 - `Runtime/UI/Screens/Battle/BattleStage.cs`:
   - `Hold` (một cho cả trận), `Sparks` (bể `j`, 25, động tác 1), `ManaSparks` (bể `k`, 10, động tác 2), đều ở nút riêng `Hit Sparks`,
     `Mana Sparks` sau `Fighters`, trước `Buff Icons`.
@@ -929,7 +929,7 @@ thật, chỉ thay `sqtf.a(I)I` / `sqtf.a()I`). Bằng chứng mới ở `captur
   - `Step`: bỏ `p.Step()` ở đầu; sau `Skills.Step()` mới chạy pha `sqll.a_`: `for bên: if (!Hold.Holds(bên)) Panel(bên).Step()`, rồi
     `Sparks.Step()`, `ManaSparks.Step()`. `Present` vẽ hai bể.
 - `Runtime/UI/Screens/Battle/SparkPool.cs` (mới): bể cố định `HitSpark` + `SheetView`, `Spawn(gốc, chờ, tối đa)` lấp chỗ trống theo thứ tự.
-- `Core/Battle/HitSpark.cs`: pha bay như cũ nhưng luôn gọi `rand(2)`; tới nơi → đích `(X + rand(20), Y + 40 + rand(100))`, bước
+- `Core/Battle/Presentation/HitSpark.cs`: pha bay như cũ nhưng luôn gọi `rand(2)`; tới nơi → đích `(X + rand(20), Y + 40 + rand(100))`, bước
   `|Δ|/14`, `|Δ|/10` + `rand(2)`, dời ngay; rơi `+1` mỗi tick cả hai trục, tắt khi tới. `Edge(x, y, w, h, phải, hiện, tối đa)` = `a33`.
   Thêm `ToX`, `ToY`, `Falling` (đọc cho test).
 - `SidePanelView`: nhớ `HpMax`, `ManaMax` của mô hình; `HpEdge`, `ManaEdge` thay `HpBar`; `internal Shown` (đọc cho test).
@@ -1024,7 +1024,7 @@ Làm 02/12 trong worktree `fix-hb` (chưa commit). Đầu vào: `captures/eviden
   - Đầu-cuối (`react_e2e.out`, 9 kịch bản): `a34(1, 15, false)` → phản ứng T6; `(0, 32, false)` → T23; `(1, 36, true)` → không; `(1, 10)`
     → T1; `(1, 8)` → không; hai đòn chồng nhau (ăn kiếm rồi kỹ năng → T9; kỹ năng rồi ăn kiếm → không).
 - Remake cũ không có: đòn kỹ năng thường (`rush` sai) không làm người bị đánh đổi dáng. Thêm:
-  - `Core/Battle/HitCount.cs` (mới): `Left` = `e`, `Queued` = `f`, `Rush` = `aa`; `Struck(n, rush)` = phần `e/f/aa` của `a34`; `Step()` trả
+  - `Core/Battle/Presentation/HitCount.cs` (mới): `Left` = `e`, `Queued` = `f`, `Rush` = `aa`; `Struck(n, rush)` = phần `e/f/aa` của `a34`; `Step()` trả
     true đúng tick `e` 10 → 9 khi `aa` sai, và nạp `f` khi về 0. `port_check.py`: bản Python của đúng mã này khớp 239/239 dòng lưới và
     9/9 kịch bản theo từng tick.
   - `BattleStage`: `Count`; `Struck(bên, n, m, rush = false)` gọi `Count.Struck` trước tia; `React` gọi `FighterMotion.Hit(cờ == Trượt,

@@ -1,8 +1,9 @@
 using System;
 using Games.Core.Auth;
-using Games.Core.Battle;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Battle.Net;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
+using Games.Core.Map;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;

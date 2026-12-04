@@ -1,6 +1,5 @@
 using System.Collections.Generic;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Chat;
 using NUnit.Framework;
 
 namespace Games.Tests

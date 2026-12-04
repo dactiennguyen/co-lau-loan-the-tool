@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using Games.Core.Auth;
-using Games.Core.Battle;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Controls;
+using Games.Core.Map;
+using Games.Core.Players;
 using NUnit.Framework;
 
 namespace Games.Tests

@@ -1,8 +1,8 @@
 using System;
 using Games.Core.Auth;
-using Games.Core.Battle;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.AutoFarm;
+using Games.Core.Common;
+using Games.Core.Map;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;

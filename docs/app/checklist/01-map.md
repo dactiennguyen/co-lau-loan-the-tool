@@ -24,32 +24,32 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
-| 1 | Tick | `Core/Specs/PhysicsSpec.cs:6` 0,04 s | `sqes.a` = 0.04f, `b` = 40 ms | jadx `sqes.java` | jadx | ✅ |
-| 2 | Giới hạn 2 tick/khung, trần 0,25 s, `fmod` phần dư | `Core/World/FrameTicks.cs:14-25` | dt 0,016×3 → 0, 0, 1 tick (dư 0,008); 0,1 → 2 (dư 0,028); 0,3 → 2 (dư 0,038); 1,0 → 2 (dư 0,008) | `sqes.a(F)` 0xbdbbe0 | giả lập | ✅ (cùng số) |
+| 1 | Tick | `Core/Map/PhysicsSpec.cs:6` 0,04 s | `sqes.a` = 0.04f, `b` = 40 ms | jadx `sqes.java` | jadx | ✅ |
+| 2 | Giới hạn 2 tick/khung, trần 0,25 s, `fmod` phần dư | `Core/Map/FrameTicks.cs:14-25` | dt 0,016×3 → 0, 0, 1 tick (dư 0,008); 0,1 → 2 (dư 0,028); 0,3 → 2 (dư 0,038); 1,0 → 2 (dư 0,008) | `sqes.a(F)` 0xbdbbe0 | giả lập | ✅ (cùng số) |
 | 3 | Hitbox nhân vật | `PhysicsSpec.cs:17` 25 × 48 | `m = new sqno(A, B, sqjp.a(17), sqjp.b())` = 25 × 48 | `sqlp.java:173` | jadx | ✅ |
-| 4 | Tốc độ chạy theo cấp | `Core/World/PlatformBody.cs:13-17` `floor(1,5·min(max(0,cấp)/10 + 7, 9))` → 10/12/13 | `sqlp.b(I)`: cấp −5, 0, 9 → 7; 10, 19 → 8; 20, 25, 99 → 9; `sqlp.c(sqcc)` đọc `sqcc.M`, gọi `b`, `sqjp.a`, nhân `sqlp.N` = 1 | `sqlp.b` 0x1234104, `sqlp.c` 0x1233408 | giả lập | ✅ |
+| 4 | Tốc độ chạy theo cấp | `Core/Map/PlatformBody.cs:13-17` `floor(1,5·min(max(0,cấp)/10 + 7, 9))` → 10/12/13 | `sqlp.b(I)`: cấp −5, 0, 9 → 7; 10, 19 → 8; 20, 25, 99 → 9; `sqlp.c(sqcc)` đọc `sqcc.M`, gọi `b`, `sqjp.a`, nhân `sqlp.N` = 1 | `sqlp.b` 0x1234104, `sqlp.c` 0x1233408 | giả lập | ✅ |
 | 5 | Lực nhảy theo cấp | `PlatformBody.cs:16` `min(max(0,cấp)/10 + 14, 16)` | `sqlp.e(I)`: 14 / 15 / 16 ở cùng các mốc; `sqlp.c` ghi `sqlp.a` = 14, 15, 16 cho cấp 5, 15, 30 | `sqlp.e` 0x12344a0 | giả lập | ✅ |
 | 6 | Bảng hướng dx / dy (bay, 8 hướng) | `PhysicsSpec.cs:26-27` | `sqlp.b` = {0,0,0,0,−1,−1,−1,0,1,1,1}, `sqlp.c` = {0,−1,1,0,0,−1,1,0,0,−1,1} | clinit `sqlp` 0x1298f58 | giả lập | ✅ |
-| 7 | Trạng thái 0–8 (đứng, chạy, thang, rời thang, chém, lên, rơi, chạm đất, bám thang) | `Core/World/MoveState.cs:4-15` | `sqlp.f(n)`: 0/7 → hình đứng/rơi, 1 → chạy, 2/8 → `sqcq` (thang), 4 → chém | `sqlp.f` 0x124b1e0 | giả lập (kịch bản `mapchar/t15.py`) | ✅ |
+| 7 | Trạng thái 0–8 (đứng, chạy, thang, rời thang, chém, lên, rơi, chạm đất, bám thang) | `Core/Map/MoveState.cs:4-15` | `sqlp.f(n)`: 0/7 → hình đứng/rơi, 1 → chạy, 2/8 → `sqcq` (thang), 4 → chém | `sqlp.f` 0x124b1e0 | giả lập (kịch bản `mapchar/t15.py`) | ✅ |
 | 8 | Nhảy: đầu đi qua được (bit 0x08) ở hàng `m.b − 3` | `PlatformBody.cs:120`, `Walk.cs:14` (`HeadAi` −33 + 30) | hàng `(m.b + ai + d(20))/48` | `sqcf.a` 0x8da148, nhánh 5 0x8dc6ec | r2 (đọc 30/11, không đọc lại trong phiên này) | ✅ |
 | 9 | Lên: `q += l; y −= d(q) − d(q cũ); l −= 1`, l = 0 → rơi | `Walk.cs:48-56` | như cột remake | nhánh 5 0x8dc6ec | r2 | ✅ |
 | 10 | Rơi: bắt đầu 1, +2 mỗi tick, trần = lực nhảy | `Walk.cs:57-63`, `PhysicsSpec.cs:9-10` | `sqlp.f(6)` đặt `l = 1` (0x1253bdc); `m.b += d(l); l += 2; l = min(l, a)` | 0x8de020, 0x8e1b7c, 0x8e6098 | r2 | ✅ |
 | 11 | Chạm đất (dốc lên, dốc xuống, đất khi `rP ≠ rF`, dò `d(5)` = 7 từ hai mép) | `Walk.cs:75-88` | như cột remake | 0x8e852c…0x8ff574 | r2 | ✅ |
 | 12 | Đứng / chạy trên đất: dò ô ở hàng chân, cột `m.a + 7` và `m.a + m.c − 7` | `Walk.cs:33-46`: `Surface(...)` trong khoảng **±20** (`PhysicsSpec.Snap`) | không có khoảng bám ±20; xét ô hàng chân, rồi nhánh dốc riêng theo `i` | 0x8fa38c…0x9063c4, chạy phải 0x90c2b4 | r2 | ❌ ([REA tĩnh 03/12](#rea-tĩnh-0312)): lệch thấy được khi đi lên/xuống dốc; chưa sửa |
 | 13 | Chạm đất giữ 1 tick | `PhysicsSpec.cs:11` `LandTicks` = 1 | `sqlp.a_()` chạy trước vật lý, đổi 7 → 0 | `sqlp.a_` 0x123c048, `sqir.e_` gọi ở 0xf2676c trước `sqcf.a` 0xf293ec | r2 | ✅ |
-| 14 | Tường khi đi ngang (`sqt.h`/`sqt.g`, bit 0x01/0x02/0x40), trên không chỉ chặn | `Core/World/PlatformBody.Walls.cs:7-48` | `sqt.h` 0x7381f0, `sqt.g` 0x737e9c; trên không cờ đẩy = 0 (0x934758) | như cột binary | r2 | ✅ |
-| 15 | Bảng hình nhảy (động tác 3) | `Core/Specs/MotionSpec.cs:12` `JumpUp` {0,0,0,1}, giữ bước cuối | `sqhq.g` = {{0,0,0},{1}} | clinit `sqhq` 0xe22e4c | giả lập | ✅ |
+| 14 | Tường khi đi ngang (`sqt.h`/`sqt.g`, bit 0x01/0x02/0x40), trên không chỉ chặn | `Core/Map/PlatformBody.Walls.cs:7-48` | `sqt.h` 0x7381f0, `sqt.g` 0x737e9c; trên không cờ đẩy = 0 (0x934758) | như cột binary | r2 | ✅ |
+| 15 | Bảng hình nhảy (động tác 3) | `Core/Art/MotionSpec.cs:12` `JumpUp` {0,0,0,1}, giữ bước cuối | `sqhq.g` = {{0,0,0},{1}} | clinit `sqhq` 0xe22e4c | giả lập | ✅ |
 | 16 | Bảng hình rơi / chạm đất (động tác 4) | `MotionSpec.cs:12` `FallDown` {0,0,1}, `Landing` {2} | `sqem.g` = {{0,0},{1,1},{2,2}} | clinit `sqem` 0xbc5ddc | giả lập | ✅ |
 | 17 | Bảng hình đứng (thở) | `MotionSpec.cs:7` 10 × 0 rồi 8 × 1, lặp | `sqci.a` = {{10×0, 8×1}, {1}} | clinit `sqci` 0x96add8 | giả lập | ✅ bảng và lặp ([REA tĩnh 03/12](#rea-tĩnh-0312)): hàng 0 quay vòng, không sang hàng {1} |
 | 18 | Bảng hình chạy | `MotionSpec.cs:8` 6 bước × 3 tick | `sqci.c` = {{0,0,0,1,1,1,…,5,5,5},{0}} | clinit `sqci` 0x96add8 | giả lập | ✅ |
 | 19 | Hình nhân vật chạy theo tick | `Runtime/UI/Common/CharacterRig.cs:189-221` lấy bước theo `GameClock.UnscaledTimeAsDouble` (giờ thực) | `sqfa.a_()` tăng bước trong vòng tick (tối đa 2 tick/khung) | `sqfa.a_` 0xc31af4 | r2 | ❌ nhẹ: khi máy giật, hình nhảy cóc nhiều bước; bước đổi lệch nhịp với vật lý tới 1 tick |
-| 20 | Thang: bám (6 tick), leo bằng tốc độ chạy, ra khỏi thang khi đầu hết thang (`d(10)` = 15), lùi `f/3` | `Core/World/PlatformBody.Ladder.cs:14-114`, `Core/Specs/LadderSpec.cs:6-10` | `sqcq.g` = {{0,0,0},{1,2,3,1,2,3}}; `sqlp.c_` 0x8eced8; nhánh 2 0x8dc3ec, nhánh 3 0x8dc574 | clinit `sqcq` 0x9a96bc | giả lập (bảng) + r2 (luồng) | ✅ |
+| 20 | Thang: bám (6 tick), leo bằng tốc độ chạy, ra khỏi thang khi đầu hết thang (`d(10)` = 15), lùi `f/3` | `Core/Map/PlatformBody.Ladder.cs:14-114`, `Core/Map/LadderSpec.cs:6-10` | `sqcq.g` = {{0,0,0},{1,2,3,1,2,3}}; `sqlp.c_` 0x8eced8; nhánh 2 0x8dc3ec, nhánh 3 0x8dc574 | clinit `sqcq` 0x9a96bc | giả lập (bảng) + r2 (luồng) | ✅ |
 | 21 | Bước ra khỏi thang sang ngang: ±16 rồi rơi | `LadderSpec.cs:8` 16 | `sqlp.c_(m.a ∓ 16)`, `sqlp.d(6, 4/8)` | nhánh 2 0x8dc3ec | r2 | ✅ |
 | 22 | Hình thang của mình (động tác 5, bước 1–3 khi leo, 0 khi rời) | `PlatformBody.Ladder.cs:11`, `Runtime/UI/Screens/World/MapView.cs:108-112` | `sqcq.g[1]` = {1,2,3,1,2,3}, `g[0]` = {0,0,0} | 0x9a96bc | giả lập | ✅ |
-| 23 | Bay bằng cánh: bật khi có món loại 4, 8 hướng bằng tốc độ chạy, không rơi | `Core/World/PlatformBody.Fly.cs:9-81` (`Flying = wing ≠ 0`) | `sqcc.b()` đặt `ak` (0x8cdd28); `sqlp.t` chép `ak` (0x124b738); trạng thái 1 `sqlp.e(b[k]·i, c[k]·i)` (0x926bc8); chỉ `f(6)` khi `!t` (0x905c38) | như cột binary | r2 | ✅ |
+| 23 | Bay bằng cánh: bật khi có món loại 4, 8 hướng bằng tốc độ chạy, không rơi | `Core/Map/PlatformBody.Fly.cs:9-81` (`Flying = wing ≠ 0`) | `sqcc.b()` đặt `ak` (0x8cdd28); `sqlp.t` chép `ak` (0x124b738); trạng thái 1 `sqlp.e(b[k]·i, c[k]·i)` (0x926bc8); chỉ `f(6)` khi `!t` (0x905c38) | như cột binary | r2 | ✅ |
 | 24 | Bay: nhả hết phím | `PlatformBody.Fly.cs:27-32` về đứng (trạng thái 0) | chưa đọc nhánh này | `sqcf.a` 0x8fcb48…0x8ff090 | — | ✅ ([REA tĩnh 03/12](#rea-tĩnh-0312), 07 #12): nhả hết phím thì về 0 ngay tick đó, giữ y |
 | 25 | Cờ lên giữ tới tick sau, xoá sau nhảy (`sqcf.e[0]`) | `PlatformBody.Keys.cs` (`KeyDown`, `KeyUp`), `PlatformBody.Walk.cs` (`ConsumeUp`) (vòng 6; trước là `_upLatch`) | nhả phím xoá cờ ở `sqcf.a(int)` 0x93d550; nhảy xoá ở 0x8f54fc. Bước 3: bấm lên còn đặt bộ đệm 6 tick `sqcf.l` (`sqmi.a()`), nhảy xét `sqcf.b(sqlp)` = `!sqlp.t && l.b()` | như cột binary; `sqcf.a(int, sqlp)` 0x938f14, `sqcf.b(sqlp)` 0x942ac0, gọi ở 0x901de0 | r2 + giả lập (bước 3) | ✅ → ❌ (sửa sau bước 3) |
-| 26 | Joystick 8 cung | `Core/Specs/StickSpec.cs:10-12` bắt đầu {330,30,70,110,150,210,250,290}, rộng {60,40,40,40,60,40,40,40}, phím {8,9,1,5,4,6,2,10} | `sqct.i/j/k` cùng số; phím ảo `D` = {−1,−2,−3,−4} | clinit `com.g.t.sqct` 0x37c3ccc | giả lập | ✅ |
+| 26 | Joystick 8 cung | `Core/Controls/StickSpec.cs:10-12` bắt đầu {330,30,70,110,150,210,250,290}, rộng {60,40,40,40,60,40,40,40}, phím {8,9,1,5,4,6,2,10} | `sqct.i/j/k` cùng số; phím ảo `D` = {−1,−2,−3,−4} | clinit `com.g.t.sqct` 0x37c3ccc | giả lập | ✅ |
 | 27 | Chỗ xuất hiện: rơi xuống từ y của gói Map | `Runtime/UI/Screens/World/MapView.cs:72-74` chạy tới 500 tick ngay lúc dựng (`MapViewSpec.SettleSteps`), nên hiện ra đã đứng trên đất | chưa thấy vòng "đặt sẵn" nào; nhân vật bắt đầu ở trạng thái rơi | `sqir.J` 0xee3c40 | — | ❌ → đã sửa (07 #2–#4, verify2 B1 PASS; [REA tĩnh 03/12](#rea-tĩnh-0312)) |
 
 ## 2. Camera và làm mượt
@@ -60,8 +60,8 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | 29 | Kẹp ngang: quá phải → `C − rộng`, rồi âm → 0 | `MapView.cs:176-177` | như cột remake | 0x72e6bc | r2 | ✅ |
 | 30 | Kẹp dọc: dưới tối đa `D − h + B`, trên tối thiểu `−h/2` | `MapView.cs:178-181` | `sqjf.a5(y, 1104, 500, 110, 250)`: −300 → −250; 900 → 714; 100, 700 giữ | `sqjf.a5` 0xfdb470 | giả lập | ✅ |
 | 31 | `B` (camera xuống quá đáy) | `Runtime/UI/Specs/MapViewSpec.cs:19` 110 | `sqjf.a2(false, n)` = 110 (ngang); `(true, n)` = **140 + max(0, n)** (dọc), `n = max(0, round(H·60/889) − 60)` với H = cao khung camera (sửa giá trị sau bước 3) | `sqjf.a2` 0xfdaee0, `sqag.a(F)` 0x36a1db8 | giả lập | ✅ ngang; ❌ dọc: remake luôn 110, game từ 140 trở lên khi chơi dọc |
-| 32 | Làm mượt nhân vật (`sqlp.ad`) | `Runtime/UI/Screens/World/MapView.Motion.cs:14-39`, `Core/World/PetSmoothing.cs:30-32` | `sqsp.a(cũ, mới, α, 96)`: (100,106,0,25) → −4; (…,0,5) → −3; (100,95,0,3) → 4; α −1 → −6; α 1 → 0; lệch 200 → 0 | `sqsp.a(IIFI)` 0x1932934 | giả lập | ✅ |
-| 33 | Ngưỡng làm mượt | `Core/Specs/DecorSpec.cs:108` 96 | `sqsp.a()` = 2 × `sqjp.b()` = 96 | `sqsp.a()` 0x193271c | giả lập | ✅ |
+| 32 | Làm mượt nhân vật (`sqlp.ad`) | `Runtime/UI/Screens/World/MapView.Motion.cs:14-39`, `Core/Pet/PetSmoothing.cs:30-32` | `sqsp.a(cũ, mới, α, 96)`: (100,106,0,25) → −4; (…,0,5) → −3; (100,95,0,3) → 4; α −1 → −6; α 1 → 0; lệch 200 → 0 | `sqsp.a(IIFI)` 0x1932934 | giả lập | ✅ |
+| 33 | Ngưỡng làm mượt | `Core/Art/DecorSpec.cs:108` 96 | `sqsp.a()` = 2 × `sqjp.b()` = 96 | `sqsp.a()` 0x193271c | giả lập | ✅ |
 | 34 | Làm mượt camera (`sqt.r`) | `MapView.Motion.cs:27-33` | `sqt.c`/`sqt.b(sql,II)` gọi `a(IFIJ)`, `b(IFIJ)` của `sqsq` | 0x728c70, 0x72b5d4 | trace | ✅ |
 | 35 | Dải trời trên cùng khi stage > 600 | `MapView.cs:222-224` (`SkyBandFrom` 600, `SkyBandTrim` 590) | `sqt.l = cao − 590` khi cao > 600; màu điểm ảnh trên-trái của nền xa | `sqt.b(sql,II)` 0x726218 | r2 | ✅ |
 
@@ -70,27 +70,27 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
 | 36 | Bảng 9 tick, 4 bước | `MotionSpec.cs:9` {0,0,1,1,2,2,3,3,3} | `sqci.b` = {{0,0,1,1,2,2,3,3,3} × 2} | clinit `sqci` 0x96add8 | giả lập | ✅ |
-| 37 | Hết chém sau 9 tick, về đứng | `Core/World/PlatformBody.Attack.cs:44-49` | `sqfa.c_` so bước với độ dài − 1; `sqlp.a_` gọi `f(0)` | 0xc357b4, 0x123e4c0 | r2 | ✅ |
+| 37 | Hết chém sau 9 tick, về đứng | `Core/Map/PlatformBody.Attack.cs:44-49` | `sqfa.c_` so bước với độ dài − 1; `sqlp.a_` gọi `f(0)` | 0xc357b4, 0x123e4c0 | r2 | ✅ |
 | 38 | Chỉ chém khi đứng / chạy; trên không, chạm đất, đang chém → đệm; thang → chỉ `sqcf.b()` | `PlatformBody.Attack.cs:15-33` | phím 95: trạng thái 0, 1 → `sqcf.a(sqlp)`; 4, 5, 6, 7 → `sqcf.m.a()`; 2, 3, 8 → `sqcf.b()` | `sqcf.a(int, sqlp)` 0x938f14 | giả lập | ✅ |
 | 39 | Đệm chém 6 tick | `PhysicsSpec.cs:32`, `PlatformBody.Attack.cs:51-59` | `sqmi.a()` đặt 6; `c()` 6 → 5 … → 0, rồi giữ 0; `b()` = còn > 0; `clear()` → 0 | `sqmi` 0x1349578 / 0x1349f10 / 0x1349b78 / 0x1349878 | giả lập | ✅ |
-| 40 | Hộp đánh 39 × 48 | `Core/Specs/AttackSpec.cs:9` | `n = new sqno(A, B, sqjp.a(26), sqjp.b())` = 39 × 48 | `sqlp.java:174` | jadx | ✅ |
-| 41 | Chỗ hộp đánh: phải `m.a + 25`, trái `m.a − 39`, đỉnh `m.b` | `Core/World/MapAttack.cs:13-17` | `sqlp.f(4)` với m = (462, 528): cờ lật 2 (quay phải) → n = (487, 528); cờ 0 → (423, 528) | `sqlp.f` 0x124b1e0 | giả lập | ✅ |
+| 40 | Hộp đánh 39 × 48 | `Core/Map/AttackSpec.cs:9` | `n = new sqno(A, B, sqjp.a(26), sqjp.b())` = 39 × 48 | `sqlp.java:174` | jadx | ✅ |
+| 41 | Chỗ hộp đánh: phải `m.a + 25`, trái `m.a − 39`, đỉnh `m.b` | `Core/Map/MapAttack.cs:13-17` | `sqlp.f(4)` với m = (462, 528): cờ lật 2 (quay phải) → n = (487, 528); cờ 0 → (423, 528) | `sqlp.f` 0x124b1e0 | giả lập | ✅ |
 | 42 | So hộp: mép chạm không tính, rộng/cao < 1 không giao | `MapAttack.cs:22-24` | `sqno.a(o)` → `b(a,b,c,d)` | 0x16a0528 → 0x16a0eac | r2 | ✅ |
-| 43 | Hitbox quái: rộng `C − d(12)` = C − 18, cao `d(20)` = 30, ở đáy hộp | `AttackSpec.cs:10`, `Core/Specs/MobSpec.cs:17` | hàm dựng `sqkf` đặt tạm `b(A, B, C − 12, 20)`; ngay sau đó `sqir.a18` (sinh quái) đặt lại `kf.b(A, B, C − d(12), d(20))` = C − 18, cao 30 (sửa lời giải thích sau bước 3, giá trị không đổi) | `sqkf.a(sqkh, sqcc, Texture)` 0x10480a0; `sqir.a18` 0xf129c0 (`mov w8, 0xc`), 0xf12b30 (`mov w9, 0x14`), gọi 0xf12ddc | giả lập + r2 | ✅ |
+| 43 | Hitbox quái: rộng `C − d(12)` = C − 18, cao `d(20)` = 30, ở đáy hộp | `AttackSpec.cs:10`, `Core/Map/MobSpec.cs:17` | hàm dựng `sqkf` đặt tạm `b(A, B, C − 12, 20)`; ngay sau đó `sqir.a18` (sinh quái) đặt lại `kf.b(A, B, C − d(12), d(20))` = C − 18, cao 30 (sửa lời giải thích sau bước 3, giá trị không đổi) | `sqkf.a(sqkh, sqcc, Texture)` 0x10480a0; `sqir.a18` 0xf129c0 (`mov w8, 0xc`), 0xf12b30 (`mov w9, 0x14`), gọi 0xf12ddc | giả lập + r2 | ✅ |
 | 44 | Lệch x của hitbox quái theo hướng (+3 phải / +15 trái) | `AttackSpec.cs:10` | chưa đọc được trong code (số lấy từ Frida 30/11) | `sqkf.a_()` 0x10579dc | — | ❓ → ❌ (sửa sau bước 3) |
 | 45 | Thử trúng sau vật lý trong mỗi tick | `Runtime/UI/Screens/World/MapView.Motion.cs:23-31` (`HeroStepped` → `CheckAttackHit`) | `sqir.e_`: quái đi 0xf24110 → `sqlp.a_` 0xf2676c → vật lý 0xf293ec → thử hộp 0xf30620 → chọn 0xf31a38 | `sqir.e_` 0xf19ea8 | r2 (theo thứ tự địa chỉ gọi) | ✅ |
 | 46 | Quái đi trước nhân vật trong cùng tick | quái đi theo bộ đếm riêng `Runtime/UI/Screens/World/MapEntities.cs:80` (sau pha nhân vật) | quái đi (0xf24110) trước `sqlp.a_` và vật lý | `sqir.e_` 0xf19ea8 | r2 | ❌ nhẹ: lúc thử hộp đánh, quái có thể lệch 1 tick (3–6 đơn vị) |
 | 47 | Khung từng lớp + chỗ đặt, nữ, quay phải, vũ khí 83100 +6 hệ Lôi (4 bước) | `CharacterRig` + `.meta`; mock `attack:0/2/4/6` | video `f020`–`f023` | — | ảnh: NCC đường chéo 0,51 / 0,71 / 0,58 / 0,58, ô sai bước ≤ 0,39; cả 4 cùng độ lệch (−340, +229) như lúc đứng `f018` | ✅ |
 | 48 | Vệt smear khi chém (khung `smear` của `wfx`) | `Runtime/UI/Common/WeaponFxView.cs` | trong khung `f021` | — | ảnh (NCC 0,71 gồm cả vệt) | ✅ |
 | 49 | Nam, kiếm gỗ 89900, quay phải / trái; các vũ khí khác | mock `attack:N:…+gender=0+weapon=89900` dựng được (vệt cam là khung của tấm 89900) | không có video | — | — | ❓ cần quay video |
-| 50 | Cánh khi chém: động tác 2, giữ 2 tick, lặp | `Core/Art/FxSheet.cs:35,79` (đọc cờ lặp từ tệp), `Core/Specs/DecorSpec.cs:9` | bộ đọc `.fx` của game `sqdu.a` trên 130099 và 130199: động tác 2 có `e` = 1 (lặp), `f` = 2 (giữ) | `sqdu.a(byte[])` 0xaff9f4 | giả lập | ✅ (giải được mục mở "8 tick so với 9 tick": lặp lại bước 0 ở tick 8) |
+| 50 | Cánh khi chém: động tác 2, giữ 2 tick, lặp | `Core/Art/FxSheet.cs:35,79` (đọc cờ lặp từ tệp), `Core/Art/DecorSpec.cs:9` | bộ đọc `.fx` của game `sqdu.a` trên 130099 và 130199: động tác 2 có `e` = 1 (lặp), `f` = 2 (giữ) | `sqdu.a(byte[])` 0xaff9f4 | giả lập | ✅ (giải được mục mở "8 tick so với 9 tick": lặp lại bước 0 ở tick 8) |
 
 ## 4. Hiệu ứng vũ khí
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
 | 51 | Mã hiệu ứng theo cấp + hệ | `Core/Art/WeaponFx.cs:15-20` | `sqi.a(cấp, hệ, bật)`: +0…+4 → 0; +5…+8 → 5/6/7 (lửa/sét/băng), 4 (không hệ); +9…+12 → 9/10/11/8; +13, +14 → 13…; +15 → 17/18/19/16; +16 → 49/50/51/48; tắt → 0 | `af.sqi.a` 0x23610b8 | giả lập | ✅ |
-| 52 | Bảng bậc theo cấp +0…+16 | `Core/Specs/WeaponFxSpec.cs:6` | `q.sqe.d` = {0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,5,5} | clinit `q.sqe` 0x1d4c700 | giả lập | ✅ |
+| 52 | Bảng bậc theo cấp +0…+16 | `Core/Art/WeaponFxSpec.cs:6` | `q.sqe.d` = {0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,5,5} | clinit `q.sqe` 0x1d4c700 | giả lập | ✅ |
 | 53 | Màu quầng theo bậc | `WeaponFxSpec.cs:11` 46B0FF, C864FF, FFB028, FF562E | `af.sqh.b` = {0, 0x46B0FF, 0xC864FF, 0xFFB028, 0xFF562E} | clinit `af.sqh` 0x235dd80 | giả lập | ✅ |
 | 54 | Độ đục quầng | `WeaponFxSpec.cs:12-13` {0, 0,7, 0,8, 0,9, 1} × 0,8 | `af.sqh.c` = {0, 0,7, 0,8, 0,9, 1} | 0x235dd80 | giả lập | ✅ |
 | 55 | Nhịp quầng (bậc ô 4, 5) | `WeaponFxSpec.cs:15-22` (48 số, làm tròn 3 chữ số) | `q.sqe.l` = {F,F,F,F,T,T}; `q.sqe.m` 48 số, lệch tối đa 0,0004 so với remake | 0x1d4c700 | giả lập | ✅ |
@@ -102,7 +102,7 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
-| 59 | Động tác cánh theo trạng thái: đứng 0, chạy 1, chém 2 | `Core/Specs/DecorSpec.cs:9-12` | `sqlp.f(n)` luôn gọi `sqew.b_(0)`, rồi `b_(1)` khi n = 1, `b_(2)` khi n = 4; n = 2, 7, 8 chỉ `b_(0)` | `sqlp.f` 0x124b1e0 | giả lập (`mapchar/t15.py`) | ✅ |
+| 59 | Động tác cánh theo trạng thái: đứng 0, chạy 1, chém 2 | `Core/Art/DecorSpec.cs:9-12` | `sqlp.f(n)` luôn gọi `sqew.b_(0)`, rồi `b_(1)` khi n = 1, `b_(2)` khi n = 4; n = 2, 7, 8 chỉ `b_(0)` | `sqlp.f` 0x124b1e0 | giả lập (`mapchar/t15.py`) | ✅ |
 | 60 | Giữ tick: động tác 0, 1 giữ 8; động tác 2 giữ 2; cả ba lặp | `FxSheet.cs:29-35` đọc `Extra`/`Loop` | `sqdu.a`: động tác 0 `f` 8 `e` 1, động tác 1 `f` 8 `e` 1, động tác 2 `f` 2 `e` 1 (cả 130099 và 130199) | 0xaff9f4 | giả lập | ✅ |
 | 61 | Ẩn cánh khi nhảy, rơi, thang | `DecorSpec.cs:12` (`Hidden` cho động tác ≥ 3) | `sqlp.a(sqcc)` chỉ gắn `sqew` vào `e`, `U`, `f` | 0x121f800 | r2 (đọc 30/11) | ✅ |
 | 62 | Thứ tự vẽ: cánh → 5 lớp → hiệu ứng vũ khí → hào quang | `Runtime/UI/Common/RigDecor.cs` | `sqci.a_`: `w.e(lật)`, `w.a_`, `sqci.b`, `v` | `sqci.a_` 0x951314 | r2 (đọc 30/11) | ✅ |
@@ -113,7 +113,7 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
-| 65 | Chỗ tên: giữa khung (x + 42), đỉnh `y − b() − 10`, căn 1 | `Core/Art/CharacterLabelLayout.cs:21-23`, `Core/Specs/LabelSpec.cs:7-9` | `sqlp.b(sql, 500, 300)` vẽ tên ở (542, 273, căn 1) khi `b()` = 17 | `sqlp.b(sql,II)` 0x1292fa4 | giả lập | ✅ |
+| 65 | Chỗ tên: giữa khung (x + 42), đỉnh `y − b() − 10`, căn 1 | `Core/Art/CharacterLabelLayout.cs:21-23`, `Core/Art/LabelSpec.cs:7-9` | `sqlp.b(sql, 500, 300)` vẽ tên ở (542, 273, căn 1) khi `b()` = 17 | `sqlp.b(sql,II)` 0x1292fa4 | giả lập | ✅ |
 | 66 | Màu: của mình CYAN, người khác giữ màu đang đặt (trắng) | `LabelSpec.cs:11-12` | `u` = 0: `setColor(CYAN)`, vẽ, `setColor(WHITE)`; `u` = 1: vẽ luôn | 0x1292fa4 | giả lập | ✅ |
 | 67 | Phông chelthmsd14, cao dòng 17, bóng (0,0,0,0,75) lệch 2 ở cỡ 48 | `LabelSpec.cs:9-14`, `Runtime/UI/Specs/CharacterLabelSpec.cs:8` | `sqey.p` (jadx), `com.a.sqd.b()` = (int)(lineHeight × 1,2) | 0x6c84fc | jadx + r2 | ✅ |
 | 68 | Nâng chữ −0,5 (`TextRaise`) | `CharacterLabelSpec.cs:6` | không có trong game: bù khác biệt phông TTF / msdf | — | — | ❓ (`sqg.a` đặt nét chữ theo y chưa đọc) |
@@ -124,22 +124,22 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
-| 71 | Tốc độ đi `d(2…4)` = 3, 4, 6 mỗi tick | `Core/World/MapEntities.cs:84` | `kf.i = d(sqtf.a(2, 4))` | 0xf13228 | r2 (đọc 30/11) | ✅ |
+| 71 | Tốc độ đi `d(2…4)` = 3, 4, 6 mỗi tick | `Core/Map/MapEntities.cs:84` | `kf.i = d(sqtf.a(2, 4))` | 0xf13228 | r2 (đọc 30/11) | ✅ |
 | 72 | Hệ số tốc độ | `Runtime/UI/Specs/MapEntityViewSpec.cs:15` `MobSpeedScale` = 0,75 | không có, quái đi đủ tốc độ | `sqkg.a` 0x1065edc | r2 | ❌ cố ý (yêu cầu ngày 30/11): quái đi chậm hơn game 25 % |
 | 73 | Hướng đi `{0,0,−1,1}` (trái 2, phải 3) | `MobSpec.cs:15-16` | `sqkf.a` = {0,0,−1,1}, `sqkf.b` = {−1,1,0,0} | clinit `sqkf` 0x1063e80 | giả lập | ✅ |
 | 74 | Làn: hàng `(B + D − d(5))/48`, cột mép trước của hitbox, ô khác 0 thì quay đầu; ô 2 coi như mở | `MapEntities.cs:90,108-119` | `sqkg.a`; lớp 3 đổi 2 → 0 lúc vào bản đồ | 0x1065edc, 0xee6680…0xee6e30 | r2 (đọc 30/11) | ✅ |
 | 75 | Quay đầu: chỉ lật hình (`sqfa.e(2)` khi sang phải) | `MapEntities.cs:121` | `kf.e(h)`: `h = 3` → `x = 2` → `sqfa.e(2)` | `sqkf.e(I)` 0x105b7b4 | giả lập | ✅ |
 | 76 | Quay đầu đặt lại nhịp hình | không đặt lại | `kf.c(0, h)` = `e(h)` rồi `b(0)`: `sqfa.b_(0)` và `g(0)` (về bước 0) | `sqkf.c` 0x1057558, `sqkf.b(I)` 0x1055fc4 | giả lập | ❌ nhẹ: trong game, mỗi lần quay đầu hình đi bắt đầu lại từ bước 0 |
 | 77 | Nhịp hình đi lúc vào bản đồ | `Runtime/UI/Screens/World/MapEntities.cs:330` lệch `chỉSố × 7` tick mỗi con | mỗi con `b(0)` → `g(0)` lúc sinh; mọi con tick cùng nhịp (`kf.a_()` → `sqfa.a_()`) | 0x1055fc4, `sqkf.a_` 0x10579dc | giả lập | ❌ nhẹ: trong game, quái sinh cùng lúc bước cùng nhịp; remake cho lệch nhau |
-| 78 | Bị đánh: dừng đi, hình động tác 1 từ bước 0 | `Core/Specs/MobSpec.cs:9`, `Runtime/UI/Screens/World/MapEntities.cs:328-329` | `kf.b(1)`: `m = 1`, `sqfa.b_(1)`, `g(0)` | 0x1055fc4 | giả lập | ✅ |
+| 78 | Bị đánh: dừng đi, hình động tác 1 từ bước 0 | `Core/Map/MobSpec.cs:9`, `Runtime/UI/Screens/World/MapEntities.cs:328-329` | `kf.b(1)`: `m = 1`, `sqfa.b_(1)`, `g(0)` | 0x1055fc4 | giả lập | ✅ |
 | 79 | Làm mượt khi vẽ quái | không có: quái vẽ ở vị trí tick | vòng vẽ `sqjl.a(sql,II,sqno)` đọc `sqfr.b`, `sqfr.c`, gọi `sqjl.a(sqfk, F, I, J)` / `b(…)` cho từng vật trong khung camera; hàm này ép kiểu `sqlp` hoặc `sqkf` rồi gọi `a(FIJ)I` (quái có `sqsq w`) | 0x1003094…0x1004400, `sqjl.a` 0x10077c0 | trace | ❌ thấy được: quái nhích từng 3–6 đơn vị mỗi 40 ms (giật ở 60 khung/s); game vẽ mượt |
-| 80 | Nhãn: hộp `(A + C/2 − (N + 17)/2, B + J − O/2, N + 17, O)` | `Core/World/MapEntities.cs:145-149` | `sqkf.a_(sql, −900, −500)` với A 1000, B 600, J −8, O 17, N 50: NinePatch (94, 84, 67, 17); `y` = C/2 = 27 (init) | `sqkf.a_` 0x104e4a0 | giả lập | ✅ |
+| 80 | Nhãn: hộp `(A + C/2 − (N + 17)/2, B + J − O/2, N + 17, O)` | `Core/Map/MapEntities.cs:145-149` | `sqkf.a_(sql, −900, −500)` với A 1000, B 600, J −8, O 17, N 50: NinePatch (94, 84, 67, 17); `y` = C/2 = 27 (init) | `sqkf.a_` 0x104e4a0 | giả lập | ✅ |
 | 81 | Ô hệ: `(trái, đỉnh + (O − 15)/2)`, chỉ số `c >> 1` khi c ≤ 5; tên ở trái + 17, căn 8 | `MapEntities.cs:141`, `Runtime/UI/Screens/World/MapEntities.cs:338-343` | `sqds.b(sql, 94, 85, 1)`; tên `(111, 84, 8)` | 0x104e4a0 | giả lập | ✅ |
-| 82 | Màu tên: g = 1 đỏ, g = 2 vàng, không thì CYAN khi cấp quái − cấp mình ≥ 5, còn lại trắng | `Core/Specs/MobSpec.cs:47` `BossKind` = 2 → đỏ, `EliteKind` = 1 → vàng; dữ liệu `MapEntities.json` cho mọi quái `kind` 0, boss 2 (`src/cli/export-map-entities.ts:92,101,105`) | init: g 1 → RED, g 2 → GOLD, g 0/3 → CYAN khi chênh ≥ 5, còn lại WHITE. `s2c/43` bắt được: Chỉ Huy Sơn Tặc có `g` = 2 | `sqkf.a(sqkh,…)` 0x10480a0 | giả lập | ❌ thấy được: tên Chỉ Huy Sơn Tặc hiện trắng/xanh thay vì vàng; hai hằng đảo nhau so với binary (boss vẫn đỏ chỉ vì bản xuất đặt 2) |
+| 82 | Màu tên: g = 1 đỏ, g = 2 vàng, không thì CYAN khi cấp quái − cấp mình ≥ 5, còn lại trắng | `Core/Map/MobSpec.cs:47` `BossKind` = 2 → đỏ, `EliteKind` = 1 → vàng; dữ liệu `MapEntities.json` cho mọi quái `kind` 0, boss 2 (`src/cli/export-map-entities.ts:92,101,105`) | init: g 1 → RED, g 2 → GOLD, g 0/3 → CYAN khi chênh ≥ 5, còn lại WHITE. `s2c/43` bắt được: Chỉ Huy Sơn Tặc có `g` = 2 | `sqkf.a(sqkh,…)` 0x10480a0 | giả lập | ❌ thấy được: tên Chỉ Huy Sơn Tặc hiện trắng/xanh thay vì vàng; hai hằng đảo nhau so với binary (boss vẫn đỏ chỉ vì bản xuất đặt 2) |
 | 83 | Dấu chọn `iconfocus`: đáy-giữa ở `(A + C/2, B + J − 15)`, không nhún | `Runtime/UI/Screens/World/MapView.Attack.cs:163-166`: đáy ở `B + J − 8 − 9` = B + J − 17 | `sqj.b(sql, sqh.q, 127, 77, 33)` với B + J + y = 92: đáy = B + J − 15, không đổi theo O (17 hay 25) | 0x104e4a0 | giả lập | ❌ nhẹ: dấu cao hơn game 2 đơn vị (≈ 4 px) |
 | 84 | Cỡ `iconfocus` | `Runtime/UI/Specs/AttackViewSpec.cs:10` 32,5 × 23,5 | ảnh ×2 65 × 47, vẽ nửa cỡ | — | ảnh (`s11.png` đo 31 × 21) | ✅ |
 | 85 | Hình đặt ở `B + e()` = B + 3 | `MapEntities.cs:327` (`SpriteDrop` 3) | `e()` = K = 3 | `sqkf.e` 0x1052ca8 | r2 | ✅ |
-| 86 | Lớp vật dời +7 | `Core/Specs/MapEntitySpec.cs:6` | chưa thấy trong code | — | — | ❓ → ✅ (sửa sau bước 3) |
+| 86 | Lớp vật dời +7 | `Core/Map/MapEntitySpec.cs:6` | chưa thấy trong code | — | — | ❓ → ✅ (sửa sau bước 3) |
 
 ## 8. Đổi mục tiêu
 
@@ -150,14 +150,14 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 | 89 | Điểm người chơi (mép trái hitbox, chân − 81) | `MapAttack.cs:74-75` | `sqlp.a_(x, y)`: `B = m.b + m.d − D`, `ai` = −33 | 0x125c7f8 | r2 (giả lập 30/11) | ✅ |
 | 90 | Điểm NPC `(sqjn.d, sqjn.e)` | `MapAttack.cs:81-82` | công thức `jn.d` khớp ảnh s0s; bộ đọc `s2c/11 → sqjn` chưa tìm thấy | — | ảnh | ✅ |
 | 91 | Thẻ quái `tên lv cấp`; NPC tên; người chơi `tên lv cấp: máu/máuMax` | `MapView.Attack.cs:19-29`, `MapAttack.cs:77-79` | `sqlp.j()` | 0x1279d7c | r2 | ✅ |
-| 92 | Nhóm nghìn bằng dấu chấm | `Core/World/GameText.cs:9` | `sqte.a(J, ".")`: 999 → "999", 1000 → "1.000", 1234567 → "1.234.567"; mọi số < 1000, kể cả số âm, trả `String.valueOf`: −1000 → "-1000" | 0x1961998 | giả lập | ✅ → ❌ nhẹ (sửa sau bước 3) |
+| 92 | Nhóm nghìn bằng dấu chấm | `Core/Common/GameText.cs:9` | `sqte.a(J, ".")`: 999 → "999", 1000 → "1.000", 1234567 → "1.234.567"; mọi số < 1000, kể cả số âm, trả `String.valueOf`: −1000 → "-1000" | 0x1961998 | giả lập | ✅ → ❌ nhẹ (sửa sau bước 3) |
 | 93 | Tự chọn: mép phải 60, bỏ chọn 96 | `AttackSpec.cs:12-14` | code có `m.a ∓ 80`, `m.b ± 30`; số 60 / 96 chỉ đo bằng Frida | `sqlp.o()` 0x127dea0 | r2 (một phần) | ❓ → ❌ (sửa sau bước 3) |
 
 ## 9. NPC và cổng
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
-| 94 | Chỗ NPC: `A = jn.d + (48 − C)/2`, `B = jn.e + 16 + 48 − D` | `Core/World/MapEntities.cs:16-20` | như cột remake | `sqkv.a(sqjn)` 0x10a608c, 0x10a63d4…0x10a6704 | r2 + ảnh (s0s: 480,5 so với 480) | ✅ |
+| 94 | Chỗ NPC: `A = jn.d + (48 − C)/2`, `B = jn.e + 16 + 48 − D` | `Core/Map/MapEntities.cs:16-20` | như cột remake | `sqkv.a(sqjn)` 0x10a608c, 0x10a63d4…0x10a6704 | r2 + ảnh (s0s: 480,5 so với 480) | ✅ |
 | 95 | Tên NPC GOLD, giữa, đỉnh `B − 20` | `MapEntities.cs:24`, `MapEntitySpec.cs:12` | `sqey.p.setColor(GOLD)`, `a(g, tên, A + C/2, B − 20, 1)` | 0x10ab2c8 | r2 | ✅ |
 | 96 | Dấu hỏi nhiệm vụ đáy ở B − 10; ảnh chọn ở `B − (quest ? cao + 10 : 15)` | `MapEntities.cs:26`, `MapEntitySpec.cs:13-14` | `sqkv.h()` | 0x10adb90 | r2 | ✅ → ❌ thiếu (sửa sau bước 3) |
 | 97 | Biển cổng: mép trái / phải theo nửa bản đồ, tên ở `B + round(D·11/32) − 11` | `MapEntities.cs:39-47` | `sqfu.c(a, b)` | 0xce70a0 | r2 | ✅ |
@@ -167,7 +167,7 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
-| 99 | Trễ 200 ms, nội suy thẳng | `Core/World/PlayerTrack.cs:36`, `DecorSpec.cs:116` | `sqmu.a` = 200 | jadx `sqmu.java:12,61` | jadx | ✅ |
+| 99 | Trễ 200 ms, nội suy thẳng | `Core/Players/PlayerTrack.cs:36`, `DecorSpec.cs:116` | `sqmu.a` = 200 | jadx `sqmu.java:12,61` | jadx | ✅ |
 | 100 | Chỉnh thời điểm cập nhật (`sqmu.b`, hằng 120, 60, 16, 40) | dùng thẳng thời điểm gói | chưa đọc | `sqmu.b` 0x13bd714 | — | ❓ → ❌ (sửa sau bước 3) |
 | 101 | Hình khi người khác ở thang (trạng thái 2, 8) | `PlayerTrack.cs:72-73` dùng `LadderHold` {0,0,0}: luôn bước 0 | `sqlp.f(2)`, `f(8)` đặt `d = sqcq`, hàng `g[1]` = {1,2,3,1,2,3} | 0x124b1e0, 0x9a96bc | giả lập | ❌ thấy được: người khác trên thang đứng ở tư thế rời thang, không có tư thế leo |
 | 102 | Người khác ở trạng thái 3 (rời thang) | `PlayerTrack.cs:62,74`: rơi vào nhánh mặc định, hình đứng | `sqlp.f(3)`: giả lập dừng (thiếu dữ liệu `sqcq`) | 0x124b1e0 | — | ❌ → đã sửa ([REA tĩnh 03/12](#rea-tĩnh-0312)) |
@@ -179,9 +179,9 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch (ghi người chơi thấ
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
-| 106 | Hạt giống SplitMix64 `(chủ × golden) ^ mã` | `Core/World/PetRandom.cs:11`; test `PetTests.cs:62` −7588674450172185081 | `sqe.a(77, 9302)` dựng `sqf(−7588674450172185081)` | 0x2093bb4 | giả lập | ✅ |
-| 107 | Độ lệch làm mượt (6 vector của `Smoothing_matches_sqsp_offsets`) | `Core/World/PetSmoothing.cs`, `PetTests.cs:326-331` | cả 6 kết quả trùng (dòng 32) | 0x1932934 | giả lập | ✅ |
-| 108 | Đi theo, mặt đất, động tác (replay từng tick) | `Core/World/PetFollow.cs`, `PetGround.cs`, `PetAnimator.cs`; vector của `PetTests.cs:187,235,320` sinh từ giả lập 30/11 | không chạy lại cả replay trong phiên này | `z.sqi.a` 0x209dec0, `z.sqd.a` 0x207a61c | — | ✅ (theo test có sẵn; chỉ kiểm lại hạt giống và độ lệch) |
+| 106 | Hạt giống SplitMix64 `(chủ × golden) ^ mã` | `Core/Pet/PetRandom.cs:11`; test `PetTests.cs:62` −7588674450172185081 | `sqe.a(77, 9302)` dựng `sqf(−7588674450172185081)` | 0x2093bb4 | giả lập | ✅ |
+| 107 | Độ lệch làm mượt (6 vector của `Smoothing_matches_sqsp_offsets`) | `Core/Pet/PetSmoothing.cs`, `PetTests.cs:326-331` | cả 6 kết quả trùng (dòng 32) | 0x1932934 | giả lập | ✅ |
+| 108 | Đi theo, mặt đất, động tác (replay từng tick) | `Core/Pet/PetFollow.cs`, `PetGround.cs`, `PetAnimator.cs`; vector của `PetTests.cs:187,235,320` sinh từ giả lập 30/11 | không chạy lại cả replay trong phiên này | `z.sqi.a` 0x209dec0, `z.sqd.a` 0x207a61c | — | ✅ (theo test có sẵn; chỉ kiểm lại hạt giống và độ lệch) |
 
 ## Tóm tắt
 
@@ -282,9 +282,9 @@ riêng ngay sau.
 | 93 | ❓ | — | **❌, tôi tự chứng minh.** Giả lập `sqlp.o()` 0x127dea0 (`lpo.py`, quét dx/dy) cho thấy game chọn quái khi `|kf.A − m.a| ≤ 80` và `|kf.B − m.b| ≤ 30`, hai mép đều tính (dx ±80 chọn, ±81 không; dy ±30 chọn, ±31 không). Hằng nằm ở `sub/add w, w27, 0x50` (0x12821d4 / 0x12821d8) và `add w9, w9, 0x1e` (0x128209c) / `sub w8, w8, 0x1e` (0x12821e8). Mục tiêu đang chọn được giữ theo **cùng** khung đó (`lpo_keep.py`: dx 80 giữ, dx 81 xoá `sqlp.I` trước rồi mới tìm lại); không có ngưỡng bỏ chọn riêng. Chọn gần nhất bằng `max(|dx|, |dy|)`. Remake: chọn khi dx < 60, bỏ khi dx > 96. |
 | 94, 95, 97, 103, 105 | ✅ | ❓ (công thức từ bản ghi đúng; `GOLD`; `d` vẽ trước `c`) | Codex không phản bác. Ghi chú dòng 94: `jn.f = jn.g = 48` là dữ liệu (đo Frida/ảnh), không phải hằng của binary. Giữ ✅. Dòng 103: tôi trace lại vòng vẽ, thứ tự là `f` (sqii) → `i`/`h` (sqhj) → `j` (sqkm/sqfk) → `d` (sqlp) → `c`. |
 | 96 | ✅ | ❓ (nêu: remake gọi `BubbleBottom(…, false, 0)` và không có dấu hỏi) | **❌ thiếu.** Công thức đúng, nhưng remake không bao giờ vẽ dấu hỏi nhiệm vụ: `Runtime/UI/Screens/World/MapEntities.cs:198` luôn truyền `quest = false`, và `MapEntitySpec.Npc.QuestGap` không được dùng ở đâu. Game vẽ dấu hỏi `quest` khi `sqkv.e()` (0x10ac52c) đúng, tức NPC là đích của bước nhiệm vụ đang theo. |
-| 98 | ✅ | ❌ | **Codex đúng: ❌ thiếu.** `sqir.J` 0xee3c40: `jn.a == 1` (`cmp w8, 1` ở 0xeee068) → `new sqii(sqir.R (sqij), jn)` (0xeee614), là vòng xoáy 9206. Remake: gói Map chỉ có hai danh sách, NPC (2) và Cổng (0) (`Core/World/MapData.cs:99-101`); mọi chỗ không phải NPC thành `GateView` (biển gỗ, `Runtime/UI/Screens/World/MapEntities.cs:47`). `MapEntitySpec.Portal.Sheet` (9206) và `NameGap` (64) không được dùng. Ở bản đồ có chỗ loại 1 (M15 Luyện Ngục), người chơi sẽ thấy biển gỗ hoặc không thấy gì thay cho vòng xoáy. Hằng thì đúng. |
+| 98 | ✅ | ❌ | **Codex đúng: ❌ thiếu.** `sqir.J` 0xee3c40: `jn.a == 1` (`cmp w8, 1` ở 0xeee068) → `new sqii(sqir.R (sqij), jn)` (0xeee614), là vòng xoáy 9206. Remake: gói Map chỉ có hai danh sách, NPC (2) và Cổng (0) (`Core/Map/MapData.cs:99-101`); mọi chỗ không phải NPC thành `GateView` (biển gỗ, `Runtime/UI/Screens/World/MapEntities.cs:47`). `MapEntitySpec.Portal.Sheet` (9206) và `NameGap` (64) không được dùng. Ở bản đồ có chỗ loại 1 (M15 Luyện Ngục), người chơi sẽ thấy biển gỗ hoặc không thấy gì thay cho vòng xoáy. Hằng thì đúng. |
 | 99 | ✅ | ❓ | **✅, đã chứng minh bằng giả lập** (`mu3.py`, `sqmu.a(JIIII)` 0x13b52b0). Hai mốc (1000 ms, x 100) và (1120 ms, x 220): now 1260 → x 160; 1290 → 190; 1320 → 220. Trễ 200 ms, nội suy thẳng, đúng như remake. |
-| 100 | ❓ | ❌ | **Codex đúng: ❌.** Giả lập `sqmu.b(sqkj)` 0x13bd714 (`mu.py`, `mu2.py`), với p = mốc trước (đã sửa) và gap = e − p. Trạng thái c ≠ 0 và gap ≤ 180: `e' = p + 120 + clamp(gap − 120, −60, 60) / 10` (chia cắt về 0). Cụ thể gap ≤ 60 → +114; 100 → +118; 119–121 → +120; 150 → +123; 180 → +126. Gap > 180: giữ nguyên. Trạng thái c = 0: `e' = max(e, p + 40)`. Có `Math.max(JJ)J` ở 0x13c0018 và hằng −60 ở 0x13be7e4. Remake `PlayerTrack.Push` (`Core/World/PlayerTrack.cs:26`) dùng thẳng thời điểm gói. Người chơi thấy: gói đến dồn thì người khác trong remake chạy vụt; game dàn đều khoảng 120 ms mỗi mốc. |
+| 100 | ❓ | ❌ | **Codex đúng: ❌.** Giả lập `sqmu.b(sqkj)` 0x13bd714 (`mu.py`, `mu2.py`), với p = mốc trước (đã sửa) và gap = e − p. Trạng thái c ≠ 0 và gap ≤ 180: `e' = p + 120 + clamp(gap − 120, −60, 60) / 10` (chia cắt về 0). Cụ thể gap ≤ 60 → +114; 100 → +118; 119–121 → +120; 150 → +123; 180 → +126. Gap > 180: giữ nguyên. Trạng thái c = 0: `e' = max(e, p + 40)`. Có `Math.max(JJ)J` ở 0x13c0018 và hằng −60 ở 0x13be7e4. Remake `PlayerTrack.Push` (`Core/Players/PlayerTrack.cs:26`) dùng thẳng thời điểm gói. Người chơi thấy: gói đến dồn thì người khác trong remake chạy vụt; game dàn đều khoảng 120 ms mỗi mốc. |
 | 101 | ❌ | ❓ | **Giữ ❌.** Giả lập `t15b.py`: `sqlp.f(2)` gọi `sqcq.b_(1)` rồi `b()` (`o = 0`); `f(8)` gọi `b_(1)`, `e(0)`. Động tác 1 = hàng `g[1]` {1,2,3,1,2,3}. Remake `PlayerTrack.cs:72-73` dùng `LadderHold` {0,0,0}. |
 | 102 | ❓ | ❓ | Khớp, vẫn ❓. `f(3)` trong giả lập dừng ở AALOAD (thiếu bảng của `sqcq`). |
 | 104 | ❓ | ❌ | **Codex đúng: ❌ nhẹ.** `sqir.K` 0xf16b44 ghi `sqlp.a(J)` cho mọi `sqlp` trong `sqjl.d` (0xf18388) ở đầu mỗi tick; `sqlp.a(J)` 0x123483c → `ad.a(m.a, m.b, J)` (0x12357dc). Vòng vẽ cộng `sqlp.a/b(FIJ)` (0x1005480 / 0x1005678) → `sqsq.a(IFIJ)` 0x1930f04. Giả lập `sq.py`: hàm trả 0 khi mốc ghi khác tick hiện tại, gọi `sqsp.a(cũ, mới, α, 96)` khi trùng. Còn vị trí người khác cập nhật theo tick trong `sqlp.a(sqt)` 0x1261110 (gọi `sqmu.a(currentTimeMillis, …)` 0x1262080). Vậy game = mẫu theo tick + làm mượt trong tick, chậm tối đa 1 tick, và bước nhảy > 96 thì vẽ ngay. Remake lấy mẫu theo giờ thực mỗi khung (`MapPlayers.cs:63`): vẫn mượt, nhưng không có độ trễ 1 tick và ngưỡng 96. |
@@ -320,7 +320,7 @@ riêng ngay sau.
 | 76, 77, 79 | ❌ | ❌ (cùng địa chỉ: `sqkf.c` 0x1057558 → `b(0)` → `sqfa.g(0)`; mọi quái bắt đầu bước 0; vẽ quái qua `sqsq`) | Khớp. |
 | 82, 83, 87, 93 | ❌ | ❓ (82: luật màu g 2 → RED, g 1 → GOLD khớp binary, còn nghi dữ liệu; 83, 87, 93: chưa tìm ra hàm) | Codex không phản bác. Giữ ❌ (bằng chứng ở bảng lượt 30/11 và bước 1–2). |
 | 86 | ✅ | ❓ (nhánh "vật trong khung camera" dùng 5, hoặc 7 khi `x()` = 10, rồi qua `sqjp.a`) | **Giữ ✅, có ghi chú.** r2 0x1003e80: `cmp w8, 0xa` → `mov w8, 7` (0x1003e90), không thì `mov w8, 5` (0x1003eec); `x()` là `sqfk.x()` 0xc5f4d0 = trường `z`. `z` = 10 chỉ do hàm dựng `sqlp` (`i(10)`, jadx `sqlp.java:177`), quái `sqkf` giữ `z` = 0, nên quái và chỗ đặt vẫn +7. Một `sqlp` nằm trong danh sách vật của khung camera thì dời `d(7)` = 10; remake không có vật như vậy. |
-| 92 | ✅ | ❌ (số âm không nhóm) | **Codex đúng, ❌ nhẹ.** Giả lập `sqte.a(J, ".")` 0x1961998: −5, −999, −1000, −1234567 → `String.valueOf` ("-1000", "-1234567"); 1000 → nhóm. Remake `GameText.Grouped` (`Core/World/GameText.cs:11-21`) nhóm theo trị tuyệt đối rồi thêm dấu trừ: −1000 → "-1.000". |
+| 92 | ✅ | ❌ (số âm không nhóm) | **Codex đúng, ❌ nhẹ.** Giả lập `sqte.a(J, ".")` 0x1961998: −5, −999, −1000, −1234567 → `String.valueOf` ("-1000", "-1234567"); 1000 → nhóm. Remake `GameText.Grouped` (`Core/Common/GameText.cs:11-21`) nhóm theo trị tuyệt đối rồi thêm dấu trừ: −1000 → "-1.000". |
 
 **Đếm lượt 01/12 (81 dòng)**: cùng kết luận 32 dòng (trong đó 31 và 44 cùng ❌ nhưng khác giá trị). Codex ❓ ở chỗ Claude đã có kết luận: 41
 dòng (37 dòng Claude ✅, 4 dòng Claude ❌), Codex không phản bác dòng nào; riêng 4, 5 tôi kiểm thêm bằng giả lập và giữ ✅. Khác kết luận
@@ -354,24 +354,24 @@ nào và đều giữ ✅, trừ dòng 96: Codex nêu đúng chỗ thiếu, tôi
 | # | Remake file:line | → giá trị binary | Địa chỉ |
 |---|---|---|---|
 | 79 | Vẽ quái `Runtime/UI/Screens/World/MapEntities.cs:327` (đặt ở vị trí tick) | ghi vị trí cũ đầu tick (`kf.a(J)`), vẽ `cũ + sqsp.a(cũ, mới, α, 96)` cho x và y | `sqir.K` 0xf194c0; `sqjl.a(sqfk,FIJ)` 0x10077c0 / `b` 0x10082dc; `sqsp.a` 0x1932934 |
-| 82 | `Core/Specs/MobSpec.cs:47` `BossKind = 2, EliteKind = 1`; `src/cli/export-map-entities.ts:92,101,105` đặt `kind` cứng | g 1 → RED, g 2 → GOLD, g 0/3 → CYAN khi chênh ≥ 5, còn lại WHITE; `kind` lấy byte `g` của `s2c/43` | `sqkf.a(sqkh,sqcc,Texture)` 0x10480a0 |
-| 101 | `Core/World/PlayerTrack.cs:72-73` (`LadderHold` {0,0,0}) | trạng thái 2/8 → `sqcq` động tác 1 = {1,2,3,1,2,3} | `sqlp.f` 0x124b1e0; `sqcq.g` clinit 0x9a96bc |
-| 100 | `Core/World/PlayerTrack.cs:26` (`Push` dùng thẳng `TimeMs`) | c ≠ 0 và gap ≤ 180: `e' = p + 120 + clamp(gap − 120, −60, 60)/10`; gap > 180: giữ nguyên; c = 0: `e' = max(e, p + 40)`; p = mốc trước đã sửa | `sqmu.b(sqkj)` 0x13bd714 (max 0x13c0018, −60 0x13be7e4) |
+| 82 | `Core/Map/MobSpec.cs:47` `BossKind = 2, EliteKind = 1`; `src/cli/export-map-entities.ts:92,101,105` đặt `kind` cứng | g 1 → RED, g 2 → GOLD, g 0/3 → CYAN khi chênh ≥ 5, còn lại WHITE; `kind` lấy byte `g` của `s2c/43` | `sqkf.a(sqkh,sqcc,Texture)` 0x10480a0 |
+| 101 | `Core/Players/PlayerTrack.cs:72-73` (`LadderHold` {0,0,0}) | trạng thái 2/8 → `sqcq` động tác 1 = {1,2,3,1,2,3} | `sqlp.f` 0x124b1e0; `sqcq.g` clinit 0x9a96bc |
+| 100 | `Core/Players/PlayerTrack.cs:26` (`Push` dùng thẳng `TimeMs`) | c ≠ 0 và gap ≤ 180: `e' = p + 120 + clamp(gap − 120, −60, 60)/10`; gap > 180: giữ nguyên; c = 0: `e' = max(e, p + 40)`; p = mốc trước đã sửa | `sqmu.b(sqkj)` 0x13bd714 (max 0x13c0018, −60 0x13be7e4) |
 | 104 | `Runtime/UI/Screens/World/MapPlayers.cs:63` (lấy mẫu theo giờ thực mỗi khung) | lấy mẫu `sqmu` một lần mỗi tick (giờ hệ thống), ghi vị trí cũ đầu tick, vẽ `cũ + sqsp.a(cũ, mới, α, 96)` | `sqlp.a(sqt)` 0x1261110; `sqir.K` 0xf18388; vòng vẽ 0x1005480 / 0x1005678 |
-| 44 | `Core/Specs/AttackSpec.cs:10` (`MobHitRight 3, MobHitLeft 15`), `Core/World/MapAttack.cs:26` | x hộp trúng = A *trước bước đi* + `(C − w) >> 1` (= A_cũ + 9, vì `sqir.a18` đặt lại rộng w = C − 18, cao 30 ở 0xf12ddc), không phụ thuộc hướng; y = B + D − 30 | `sqkf.b(IIII)` 0x105d080 (G 0x105dc74); `sqkf.a_()` 0x10579dc; `sqkg.a` 0x1065edc (`a_()` 0x1066200 trước `d(II)` 0x106791c); thử hộp 0xf30620 |
-| 93 | `Core/Specs/AttackSpec.cs:12-14` (60 / 30 / 96), `Core/World/MapAttack.cs:43,51` | chọn và giữ khi `|kf.A − m.a| ≤ 80` và `|kf.B − m.b| ≤ 30` (hai mép đều tính); không có ngưỡng bỏ chọn riêng; chọn con có `max(|dx|,|dy|)` nhỏ nhất | `sqlp.o()` 0x127dea0 (0x12821d4 / 0x12821d8 / 0x128209c / 0x12821e8) |
-| 98 | `Core/World/MapData.cs:99-101` (gói Map không có loại 1), `Runtime/UI/Screens/World/MapEntities.cs:47` (mọi chỗ không phải NPC → `GateView`) | loại 1 → `sqii(sqij 9206, jn)`: `A = (jn.f − W)/2 + jn.d`, `B = (jn.g − H)/2 + jn.e`, tên vàng ở `B − 64` | `sqir.J` 0xeee068 / 0xeee614; `sqii.a_` 0xe7a9e8 (0xe7d840) |
+| 44 | `Core/Map/AttackSpec.cs:10` (`MobHitRight 3, MobHitLeft 15`), `Core/Map/MapAttack.cs:26` | x hộp trúng = A *trước bước đi* + `(C − w) >> 1` (= A_cũ + 9, vì `sqir.a18` đặt lại rộng w = C − 18, cao 30 ở 0xf12ddc), không phụ thuộc hướng; y = B + D − 30 | `sqkf.b(IIII)` 0x105d080 (G 0x105dc74); `sqkf.a_()` 0x10579dc; `sqkg.a` 0x1065edc (`a_()` 0x1066200 trước `d(II)` 0x106791c); thử hộp 0xf30620 |
+| 93 | `Core/Map/AttackSpec.cs:12-14` (60 / 30 / 96), `Core/Map/MapAttack.cs:43,51` | chọn và giữ khi `|kf.A − m.a| ≤ 80` và `|kf.B − m.b| ≤ 30` (hai mép đều tính); không có ngưỡng bỏ chọn riêng; chọn con có `max(|dx|,|dy|)` nhỏ nhất | `sqlp.o()` 0x127dea0 (0x12821d4 / 0x12821d8 / 0x128209c / 0x12821e8) |
+| 98 | `Core/Map/MapData.cs:99-101` (gói Map không có loại 1), `Runtime/UI/Screens/World/MapEntities.cs:47` (mọi chỗ không phải NPC → `GateView`) | loại 1 → `sqii(sqij 9206, jn)`: `A = (jn.f − W)/2 + jn.d`, `B = (jn.g − H)/2 + jn.e`, tên vàng ở `B − 64` | `sqir.J` 0xeee068 / 0xeee614; `sqii.a_` 0xe7a9e8 (0xe7d840) |
 | 96 | `Runtime/UI/Screens/World/MapEntities.cs:198` (`BubbleBottom(Top, false, 0)`, không có dấu hỏi) | khi `sqkv.e()`: dấu `quest` đáy-giữa ở `(A + C/2, B − 10)`; ảnh chọn ở `B − (cao quest + 10)` | `sqkv.e()` 0x10ac52c; `sqkv.h()` 0x10adb90 |
-| 76 | `Core/World/MapEntities.cs:121` (`Turn` chỉ đổi hướng) | quay đầu = `kf.c(0, h)` → `e(h)` + `b(0)` (hình đi về bước 0) | `sqkf.c` 0x1057558, `sqkf.b(I)` 0x1055fc4 |
+| 76 | `Core/Map/MapEntities.cs:121` (`Turn` chỉ đổi hướng) | quay đầu = `kf.c(0, h)` → `e(h)` + `b(0)` (hình đi về bước 0) | `sqkf.c` 0x1057558, `sqkf.b(I)` 0x1055fc4 |
 | 77 | `Runtime/UI/Screens/World/MapEntities.cs:330` (`Index × MobPhase`) | mọi quái bắt đầu bước 0 và tick cùng nhịp | `sqkf.b(I)` 0x1055fc4, `sqkf.a_` 0x10579dc |
 | 83 | `Runtime/UI/Screens/World/MapView.Attack.cs:164-165` (đáy B + J − 17) | đáy-giữa iconfocus ở `B + J − 15`, không phụ thuộc O | `sqkf.a_(sql,II)` 0x104e4a0 (`sqj.b(…, 127, 77, 33)`) |
 | 46 | `Runtime/UI/Screens/World/MapEntities.cs:80` (quái bước sau nhân vật) | trong một tick: ghi vị trí cũ → quái đi (`sqkg.a`) → `sqlp.a_` → vật lý → thử hộp | `sqir.e_` 0xf1b454, 0xf24110, 0xf2676c, 0xf293ec, 0xf30620 |
 | 19 | `Runtime/UI/Common/CharacterRig.cs:189-221` (bước hình theo giờ thực) | bước hình tăng trong vòng tick (tối đa 2 tick/khung) | `sqfa.a_` 0xc31af4 |
 | 31 | `Runtime/UI/Specs/MapViewSpec.cs:19` (`BelowMap` 110 cố định) | `sqjf.a2(g, n)`: ngang (g false) 110; dọc (g true) `140 + n`, `n = max(0, round(H·60/889) − 60)`, H = cao khung camera | `sqjf.a2` 0xfdaee0; `sqag.a(F)` 0x36a1db8; người gọi `sqt.a(sqno)` 0x732ab4 (cờ `g`), 0x7330b8, 0x73325c |
 | 87 | `Runtime/UI/Screens/World/MapView.Attack.cs:80-105` (không có đồ rơi) | thứ tự người chơi → NPC → quái → đồ rơi (`sqjl.i`) | `sqlp.i()` 0x126dcb8 |
-| 25 | `Core/World/PlatformBody.cs:58-66` (`_upLatch` giữ tới khi dùng nếu còn giữ phím, xoá sau tick đầu nếu đã nhả) | bấm lên: `l = 6` (bộ đệm `sqmi`); đầu mỗi tick `l` giảm 1 (dừng ở 0); đứng/chạy nhảy khi `!bay && l > 0` (rồi mới xét ô đầu, dòng 8); nhảy xong `l = 0`, `e[0] = false`; nhả phím không đổi `l`, giữ phím không đặt lại `l` | `sqcf.a(int, sqlp)` 0x938f14; `sqmi.a` 0x1349578, `sqmi.c` 0x1349f10; `l.c()` 0x8da92c; `sqcf.b(sqlp)` 0x942ac0 gọi ở 0x901de0; xoá 0x8f4a98, 0x8f54fc; nhả `sqcf.a(int)` 0x93d550 |
+| 25 | `Core/Map/PlatformBody.cs:58-66` (`_upLatch` giữ tới khi dùng nếu còn giữ phím, xoá sau tick đầu nếu đã nhả) | bấm lên: `l = 6` (bộ đệm `sqmi`); đầu mỗi tick `l` giảm 1 (dừng ở 0); đứng/chạy nhảy khi `!bay && l > 0` (rồi mới xét ô đầu, dòng 8); nhảy xong `l = 0`, `e[0] = false`; nhả phím không đổi `l`, giữ phím không đặt lại `l` | `sqcf.a(int, sqlp)` 0x938f14; `sqmi.a` 0x1349578, `sqmi.c` 0x1349f10; `l.c()` 0x8da92c; `sqcf.b(sqlp)` 0x942ac0 gọi ở 0x901de0; xoá 0x8f4a98, 0x8f54fc; nhả `sqcf.a(int)` 0x93d550 |
 | 58 | `Runtime/UI/Screens/World/MapPlayers.cs:37` (đọc `HudPrefs.OtherWeaponFx` một lần trong hàm dựng `PlayerView`) | xét `sqlr.l()` mỗi lần vẽ người khác: đổi cài đặt áp dụng ngay cho mọi người đang có | `sqci.a(sql,FFIZI)` 0x95b030 (gọi 0x95fccc); `af.sqi.a(sqcc)` 0x235f1b0 (0x2360f4c) |
-| 92 | `Core/World/GameText.cs:11-21` (nhóm theo trị tuyệt đối, thêm "-") | mọi số < 1000, kể cả số âm, trả `String.valueOf(n)` không nhóm (−1000 → "-1000") | `sqte.a(J, String)` 0x1961998 |
+| 92 | `Core/Common/GameText.cs:11-21` (nhóm theo trị tuyệt đối, thêm "-") | mọi số < 1000, kể cả số âm, trả `String.valueOf(n)` không nhóm (−1000 → "-1000") | `sqte.a(J, String)` 0x1961998 |
 | 72 | `Runtime/UI/Specs/MapEntityViewSpec.cs:15` (`MobSpeedScale` 0,75) | không có hệ số (cố ý giữ theo yêu cầu 30/11) | `sqkg.a` 0x1065edc |
 
 Lưu ý khi sửa dòng 44 và 46 cùng lúc: hộp trúng của quái phải lấy A *trước* bước đi của chính tick đó.
@@ -386,22 +386,22 @@ Ngày 01/12, trong cây `integ-gameplay` (chưa commit). Đường dẫn tính t
 
 | # | Đã sửa | File |
 |---|---|---|
-| 79 | Quái ghi `PrevA/PrevB` đầu tick (`MobWalker.Record`, như `sqir.K`), vẽ hình, nhãn và `iconfocus` ở `cũ + sqsp.a(cũ, mới, α, 96)` (`PetSmoothing.Offset`); α = `PlatformBody.Alpha` khi quái chạy theo tick của nhân vật | `Core/World/MapEntities.cs`, `Runtime/UI/Screens/World/MapEntities.cs`, `MapView.cs` |
-| 82 | `MobSpec.NameColor.RedKind = 1, GoldKind = 2`. Kiểm lại bằng r2 trước khi sửa: nhánh g 1 đọc `RED` (0x10497c8), g 2 đọc `GOLD` (0x1049a20); `sqkh.g` = byte `d` của bản ghi `s2c/43`/`s2c/1177` (`sqki.a` ghi `g` ở 0x106b3dc). Export lấy `kind` từ byte này; boss chưa bắt gói giữ 0. `map-entities.md` ghi ngược màu, đã sửa | `Core/Specs/MobSpec.cs`, `Core/World/MapEntities.cs`, `src/cli/export-map-entities.ts`, `Resources/MapEntities.json` |
-| 101 | Trạng thái 2, 8 của người khác: `MotionSpec.LadderClimb` {1,2,3,1,2,3}. Cờ lặp của bảng `sqcq` chưa đọc, giữ không lặp | `Core/World/PlayerTrack.cs` |
-| 100 | `PlayerTrack.Retime` trong `Push`: c = 0 → `max(e, p + 40)`; gap ≤ 180 → `p + 120 + kẹp(gap − 120, ±60)/10`; gap > 180 giữ | `Core/World/PlayerTrack.cs`, `Core/Specs/DecorSpec.cs` (`PlayerTrackSpec.Retime`) |
+| 79 | Quái ghi `PrevA/PrevB` đầu tick (`MobWalker.Record`, như `sqir.K`), vẽ hình, nhãn và `iconfocus` ở `cũ + sqsp.a(cũ, mới, α, 96)` (`PetSmoothing.Offset`); α = `PlatformBody.Alpha` khi quái chạy theo tick của nhân vật | `Core/Map/MapEntities.cs`, `Runtime/UI/Screens/World/MapEntities.cs`, `MapView.cs` |
+| 82 | `MobSpec.NameColor.RedKind = 1, GoldKind = 2`. Kiểm lại bằng r2 trước khi sửa: nhánh g 1 đọc `RED` (0x10497c8), g 2 đọc `GOLD` (0x1049a20); `sqkh.g` = byte `d` của bản ghi `s2c/43`/`s2c/1177` (`sqki.a` ghi `g` ở 0x106b3dc). Export lấy `kind` từ byte này; boss chưa bắt gói giữ 0. `map-entities.md` ghi ngược màu, đã sửa | `Core/Map/MobSpec.cs`, `Core/Map/MapEntities.cs`, `src/cli/export-map-entities.ts`, `Resources/MapEntities.json` |
+| 101 | Trạng thái 2, 8 của người khác: `MotionSpec.LadderClimb` {1,2,3,1,2,3}. Cờ lặp của bảng `sqcq` chưa đọc, giữ không lặp | `Core/Players/PlayerTrack.cs` |
+| 100 | `PlayerTrack.Retime` trong `Push`: c = 0 → `max(e, p + 40)`; gap ≤ 180 → `p + 120 + kẹp(gap − 120, ±60)/10`; gap > 180 giữ | `Core/Players/PlayerTrack.cs`, `Core/Art/DecorSpec.cs` (`PlayerTrackSpec.Retime`) |
 | 104 | Người khác lấy mẫu một lần mỗi tick (tối đa 2 tick/khung), vẽ `mới + sqsp.a(cũ, mới, α, 96)`; `Feet` là vị trí tick | `Runtime/UI/Screens/World/MapPlayers.cs` |
-| 44 | Hộp quái = (A trước bước đi + `(C − (C − 18)) >> 1`, B + D − 30, C − 18, 30), không theo hướng; bỏ `MobHitRight/Left` | `Core/World/MapEntities.cs` (`HitShift`, `HitLeft`, `Tick`), `Core/World/MapAttack.cs`, `Core/Specs/AttackSpec.cs` |
-| 46 | Quái đi trong `PlatformBody.BeforeStep` (sau khi lưu vị trí cũ, trước `sqlp.a_()` và vật lý), thử hộp trong `AfterStep`; bộ đếm riêng của quái chỉ còn khi nhân vật không chạy tick (camera tự do của mock) | `Core/World/PlatformBody.cs`, `MapView.cs`, `MapView.Motion.cs`, `Runtime/UI/Screens/World/MapEntities.cs` |
-| 98 | `VortexView` (9206, `PortalPlacement.Box`, tên vàng `B − 64`) cho chỗ `type` 1 hoặc có mã trong `maps[].vortices` của `MapEntities.json` (export đọc chỗ loại 1 của `s2c/11`). Gói Map giữ nguyên định dạng | `Runtime/UI/Screens/World/MapEntities.cs`, `MapEntityArt.cs`, `Core/World/MapData.cs` (`MapPlace.Vortex`), `Runtime/UI/Specs/MapEntityViewSpec.cs`, export |
-| 96 | Dấu `quest` 25 × 25 đáy-giữa `(A + C/2, B − 10)` khi `o && đích nhiệm vụ`; `o` đổi mỗi 20 tick, bắt đầu tắt (hàm dựng `o = false`); ảnh chọn ở B − 35 / B − 15 theo dấu. Đích là `MapEntityLayer.QuestTarget` (mã chỗ); nối từ `HudState` còn chờ (thư mục `Hud/**` thuộc khu 02) | `Runtime/UI/Screens/World/MapEntities.cs`, `Core/Specs/MapEntitySpec.cs` |
-| 76, 77 | `MobWalker.Frame`: 0 lúc sinh, +1 mỗi tick (`kf.a_`), về 0 mỗi lần quay đầu; bỏ lệch `chỉSố × 7` (`MobPhase`) | `Core/World/MapEntities.cs`, `Runtime/UI/Screens/World/MapEntities.cs`, `MapEntityViewSpec.cs` |
+| 44 | Hộp quái = (A trước bước đi + `(C − (C − 18)) >> 1`, B + D − 30, C − 18, 30), không theo hướng; bỏ `MobHitRight/Left` | `Core/Map/MapEntities.cs` (`HitShift`, `HitLeft`, `Tick`), `Core/Map/MapAttack.cs`, `Core/Map/AttackSpec.cs` |
+| 46 | Quái đi trong `PlatformBody.BeforeStep` (sau khi lưu vị trí cũ, trước `sqlp.a_()` và vật lý), thử hộp trong `AfterStep`; bộ đếm riêng của quái chỉ còn khi nhân vật không chạy tick (camera tự do của mock) | `Core/Map/PlatformBody.cs`, `MapView.cs`, `MapView.Motion.cs`, `Runtime/UI/Screens/World/MapEntities.cs` |
+| 98 | `VortexView` (9206, `PortalPlacement.Box`, tên vàng `B − 64`) cho chỗ `type` 1 hoặc có mã trong `maps[].vortices` của `MapEntities.json` (export đọc chỗ loại 1 của `s2c/11`). Gói Map giữ nguyên định dạng | `Runtime/UI/Screens/World/MapEntities.cs`, `MapEntityArt.cs`, `Core/Map/MapData.cs` (`MapPlace.Vortex`), `Runtime/UI/Specs/MapEntityViewSpec.cs`, export |
+| 96 | Dấu `quest` 25 × 25 đáy-giữa `(A + C/2, B − 10)` khi `o && đích nhiệm vụ`; `o` đổi mỗi 20 tick, bắt đầu tắt (hàm dựng `o = false`); ảnh chọn ở B − 35 / B − 15 theo dấu. Đích là `MapEntityLayer.QuestTarget` (mã chỗ); nối từ `HudState` còn chờ (thư mục `Hud/**` thuộc khu 02) | `Runtime/UI/Screens/World/MapEntities.cs`, `Core/Map/MapEntitySpec.cs` |
+| 76, 77 | `MobWalker.Frame`: 0 lúc sinh, +1 mỗi tick (`kf.a_`), về 0 mỗi lần quay đầu; bỏ lệch `chỉSố × 7` (`MobPhase`) | `Core/Map/MapEntities.cs`, `Runtime/UI/Screens/World/MapEntities.cs`, `MapEntityViewSpec.cs` |
 | 83 | Đáy `iconfocus` ở `B + J − 15` (`AttackViewSpec.FocusLift` = 15 thay `FocusGap` 9), x = A + C/2 | `MapView.Attack.cs`, `Runtime/UI/Specs/AttackViewSpec.cs` |
 | 19 | `CharacterRig.TickSource`: bước hình theo tick (nhân vật mình `Body.Steps`, người khác bộ đếm của `MapPlayerLayer`) | `Runtime/UI/Common/CharacterRig.cs`, `MapView.cs`, `MapPlayers.cs` |
 | 31 | `MapCamera.BelowMap`: ngang 110, dọc `140 + max(0, round(H·60/889) − 60)` theo `HudPrefs.Orientation` | `Runtime/UI/Screens/World/MapCamera.cs`, `MapView.cs`, `MapViewSpec.cs` |
-| 25 | `PlatformBody.JumpBuffer` = 6 lúc bấm, trừ 1 đầu tick, nhảy khi > 0 rồi về 0; nhả không xoá, giữ không đặt lại; chém xoá | `Core/World/PlatformBody*.cs`, `Core/Specs/PhysicsSpec.cs` |
-| 92 | `GameText.Grouped`: số < 1000 (kể cả âm) trả nguyên | `Core/World/GameText.cs`, `Core/Specs/GameTextSpec.cs` |
-| 93 | Chọn và giữ trong `|dx| ≤ 80`, `|dy| ≤ 30`, gần nhất theo `max`; bỏ `DeselectAfter` | `Core/World/MapAttack.cs`, `Core/Specs/AttackSpec.cs` |
+| 25 | `PlatformBody.JumpBuffer` = 6 lúc bấm, trừ 1 đầu tick, nhảy khi > 0 rồi về 0; nhả không xoá, giữ không đặt lại; chém xoá | `Core/Map/PlatformBody*.cs`, `Core/Map/PhysicsSpec.cs` |
+| 92 | `GameText.Grouped`: số < 1000 (kể cả âm) trả nguyên | `Core/Common/GameText.cs`, `Core/Common/GameTextSpec.cs` |
+| 93 | Chọn và giữ trong `|dx| ≤ 80`, `|dy| ≤ 30`, gần nhất theo `max`; bỏ `DeselectAfter` | `Core/Map/MapAttack.cs`, `Core/Map/AttackSpec.cs` |
 | 58 | Đã đúng trong cây này (khu 06): `PlayerView.WeaponFx` xét `HudPrefs.OtherWeaponFx` mỗi khung | — |
 
 Không sửa: 72 (hệ số 0,75 giữ theo yêu cầu), 87 (chưa có đồ rơi, khu 08), các mục sinh/đặt xuống/hướng sau trận/bay (khu 07).
@@ -488,7 +488,7 @@ trong vòng `n` lần (`sqla_render.trace`); `sqla.l` 0x10ebd84 đọc/ghi `f` (
 EditMode 526/526 (`captures/evidence-fix789b/editmode.xml`).
 
 - **01-93a, một đồng hồ logic chung.**
-  - `Core/World/FrameTicks.cs:15` làm đúng `sqes.a` 0xbdbbe0: dt ≤ 0 bỏ qua, cộng `min(dt, 0,25)`, `n = floor(acc / 0,04)`, `acc −= n·0,04`,
+  - `Core/Map/FrameTicks.cs:15` làm đúng `sqes.a` 0xbdbbe0: dt ≤ 0 bỏ qua, cộng `min(dt, 0,25)`, `n = floor(acc / 0,04)`, `acc −= n·0,04`,
     trả `min(n, 2)`. So 615 khung (cả dt 0, âm, lớn) với native: trùng từng giá trị (`captures/evidence-fix789b/steps-native.out` =
     `steps-remake.out`).
   - `Runtime/App/GameTicker.cs:54` giữ một `FrameTicks`, thôi lấy `floor(Time.time / 0,04)`. Mỗi khung: pha `Input`; rồi mỗi bước

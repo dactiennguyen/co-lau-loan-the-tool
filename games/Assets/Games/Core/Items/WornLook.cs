@@ -1,6 +1,6 @@
 using System.Collections.Generic;
+using Games.Core.Art;
 using Games.Core.Auth;
-using Games.Core.Specs;
 
 namespace Games.Core.Items
 {

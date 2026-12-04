@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Items;
-using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
-using ActionSpec = Games.Core.Specs.ItemActionSpec;
+using ActionSpec = Games.Core.Items.ItemActionSpec;
 using InfoSpec = Games.UI.Specs.HudItemInfoSpec;
 
 namespace Games.UI.Screens

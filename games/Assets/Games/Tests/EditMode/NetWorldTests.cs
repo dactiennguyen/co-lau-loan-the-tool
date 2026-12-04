@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Games.Core.Auth;
+using Games.Core.Map;
 using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
 using NUnit.Framework;
 
 namespace Games.Tests

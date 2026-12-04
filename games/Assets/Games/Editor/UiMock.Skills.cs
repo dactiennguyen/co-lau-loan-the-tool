@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Games.Core.Auth;
-using Games.Core.Battle;
+using Games.Core.Battle.Rules;
 using Games.Dev;
 using Games.UI.Screens;
 using UnityEngine;

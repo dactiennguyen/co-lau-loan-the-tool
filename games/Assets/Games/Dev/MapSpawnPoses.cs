@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
+using Games.Core.Players;
 using Games.UI.Screens;
 using UnityEngine;
 

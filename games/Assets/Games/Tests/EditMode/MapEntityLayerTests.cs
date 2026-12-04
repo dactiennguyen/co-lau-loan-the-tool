@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;

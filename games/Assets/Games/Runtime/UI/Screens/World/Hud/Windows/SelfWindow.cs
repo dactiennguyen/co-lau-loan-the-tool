@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Items;
+using Games.Core.Map;
 using Games.Core.Skills;
-using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -34,7 +34,7 @@ namespace Games.UI.Screens
             _selfTab = tab;
             if (!_selfRebuild)
             {
-                _hud.WorldSource?.OpenedPanel(Games.Core.Net.Panels.Character);
+                _hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Character);
                 OpenedTab(tab);
             }
             _addPointStat = -1;
@@ -124,8 +124,8 @@ namespace Games.UI.Screens
         /// <summary>Tab Chỉ số, Kỹ năng: bước 3, 4 của Nhiệm vụ tân thủ (OpenPanel).</summary>
         void OpenedTab(int tab)
         {
-            if (tab == StatsTab) _hud.WorldSource?.OpenedPanel(Games.Core.Net.Panels.Stats);
-            else if (tab == SkillsTab) _hud.WorldSource?.OpenedPanel(Games.Core.Net.Panels.Skills);
+            if (tab == StatsTab) _hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Stats);
+            else if (tab == SkillsTab) _hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Skills);
         }
 
         static float EquipSize => StageMode.Portrait ? SelfPortrait.Equip.Size : SelfSpec.Equip.Size;

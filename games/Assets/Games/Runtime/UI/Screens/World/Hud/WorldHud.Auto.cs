@@ -1,5 +1,5 @@
 using System;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
 
 namespace Games.UI.Screens
 {

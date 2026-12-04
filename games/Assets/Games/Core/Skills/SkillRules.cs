@@ -1,9 +1,8 @@
 using System.Collections.Generic;
-using Games.Core.Specs;
-using TreeCheck = Games.Core.Specs.SkillTreeSpec.Check;
-using TreeDetail = Games.Core.Specs.SkillTreeSpec.Detail;
-using TreeAuto = Games.Core.Specs.SkillTreeSpec.Auto;
-using TreeLine = Games.Core.Specs.SkillTreeSpec.Line;
+using TreeCheck = Games.Core.Skills.SkillTreeSpec.Check;
+using TreeDetail = Games.Core.Skills.SkillTreeSpec.Detail;
+using TreeAuto = Games.Core.Skills.SkillTreeSpec.Auto;
+using TreeLine = Games.Core.Skills.SkillTreeSpec.Line;
 
 namespace Games.Core.Skills
 {

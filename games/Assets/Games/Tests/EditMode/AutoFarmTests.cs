@@ -1,10 +1,9 @@
 using System.Collections.Generic;
-using Games.Core.Battle;
-using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Rules;
+using Games.Core.Map;
 using NUnit.Framework;
-using FarmPhase = Games.Core.Specs.AutoFarmSpec.Phase;
+using FarmPhase = Games.Core.AutoFarm.AutoFarmSpec.Phase;
 
 namespace Games.Tests.EditMode
 {

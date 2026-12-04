@@ -469,8 +469,8 @@ thì vẽ ảnh đó giữa ô thay chữ.
 **Trạng thái rỗng** (`sqs.a(String)` 0x3664b64: Label `lb-regular-16` 666666 giữa danh sách): "Đang tải…" (`reset`), "Hiện chưa có chương
 trình nào" (`sqbd.a` = false, `sqs.a(sqbd)` 0x3639060), "Chương trình này chưa có mốc nào" (`sqs.m()`).
 
-**Remake.** `HudWindows.Privilege()` (`Hud/Windows/PrivilegeWindow.cs`), hằng `HudPrivilegeSpec`, chữ và luật `Core/Specs/PrivilegeSpec.cs`,
-`Core/World/PrivilegeRules.cs` (test `PrivilegeRulesTests`), dữ liệu `HudState.Privilege` (null = "Đang tải…"). Mock `hud-privilege` (dữ liệu
+**Remake.** `HudWindows.Privilege()` (`Hud/Windows/PrivilegeWindow.cs`), hằng `HudPrivilegeSpec`, chữ và luật `Core/Privilege/PrivilegeSpec.cs`,
+`Core/Privilege/PrivilegeRules.cs` (test `PrivilegeRulesTests`), dữ liệu `HudState.Privilege` (null = "Đang tải…"). Mock `hud-privilege` (dữ liệu
 giả: 6 mốc, đã nạp 350), `hud-privilege-loading`. Bấm Nhận / Nhận tất cả chưa gửi gì: server remake chưa có chương trình
 `RECHARGE_MONTHLY` (gói `c2s/1236`/`1239` với khoá này chưa xử lý). Ảnh: `captures/evidence-static-rea/ui-a/`.
 
@@ -1249,7 +1249,7 @@ G1 (01/11) đo được khoá 5 phút sau 10 lần nhập sai, khác dòng "quá
 | Lời | `o` trống: vẽ "Phần thưởng sẽ được gửi vào hộp thư." (`sqey.q`, `sqd.c`) ở y + 222. `o` có chữ: vẽ `o` **thay dòng đó**, cùng chữ `sqey.q`, x + 12, rộng = máng − 24, căn giữa, xuống dòng; màu `sqb.t` 165526 khi được, `sqb.r` fe0000 khi không. Lời giữ tới lần bấm sau | `sqn.draw` 0x2f680b8 |
 | Nút | `sqd.a(Batch, 0, "Xác nhận", −71, 240, 142, 36, Z)`: Z = 0 (mờ) khi `m` = 1 hay `n` > 0 | `sqn.draw` |
 
-Bản làm lại: `Core/World/GiftCodeBox.cs` (luật trên), `Core/Specs/GiftCodeSpec.cs`, `GiftCodeView` trong
+Bản làm lại: `Core/GiftCode/GiftCodeBox.cs` (luật trên), `Core/GiftCode/GiftCodeSpec.cs`, `GiftCodeView` trong
 `Runtime/UI/Screens/World/Hud/Windows/WelfareWindow.cs` (vẽ mỗi khung hình, nút mờ bằng màu như `GiftBtn`); Online gửi qua
 `WorldHud.GiftHandler` → `RemoteWelfare` (gói 123 của server), Offline báo "Chưa nối máy chủ" bằng lời đỏ. Server lỗi thì gửi
 thêm Notice (như `s2c/1256`), màn chơi hiện thành toast. Gói 1277 sau khi nhập được chưa làm (server không có gói tương ứng).
@@ -1274,7 +1274,7 @@ có tiến độ, `g` = đang chờ, `h` = người nghe kết quả (tab Điể
 | Chạm mốc tháng | chỉ mở hộp "Mốc N ngày" (`sql.a(String, Array, Z, String)`): đã nhận (trạng thái 2) "Đã nhận", không thì "Tự nhận khi điểm danh đủ N ngày trong tháng"; **không gửi gói** | `sql.a28` | chưa dựng hộp (`com.g.e.sqaa`, xem [Cửa sổ gốc chưa có](#cửa-sổ-gốc-chưa-có-trong-remake-quét-0312)) |
 | Chấm đỏ | `s2c/1279 i32` | | WelfareDots: khác 0 là có chấm (`HudState.WelfareDot`, chấm HUD và chấm trong cửa sổ) |
 
-Mã: `Core/Net/WelfareMessages.cs` (gói), `Core/Net/RemoteWelfare.cs`, `Core/World/WelfareBox.cs` (luật nút), `Runtime/App/WelfareView.cs`
+Mã: `Core/Welfare/WelfareMessages.cs` (gói), `Core/Welfare/RemoteWelfare.cs`, `Core/Welfare/WelfareBox.cs` (luật nút), `Runtime/App/WelfareView.cs`
 (WelfareInfo → `HudState`: quà ngày một ô mỗi quà, Xu khóa là món #41 không ổ khoá, vật phẩm có ổ khoá), `WorldHud.Welfare.cs`
 (`IWelfareHandler`), `WorldScreen.cs` (`AttachWelfare`, `ApplyWelfare`, `OnWelfareResult`), `WelfareWindow.cs` (vẽ lại đúng tab, giữ chỗ
 cuộn dọc). Offline (`WelfareHandler` null) giữ như cũ. Mock: `hud-welfare-net`, `hud-welfare-net-checked`, `hud-welfare-net-calendar`,

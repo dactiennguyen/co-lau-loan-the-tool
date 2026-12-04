@@ -1,5 +1,5 @@
 using Games.Core.Auth;
-using Games.Core.World;
+using Games.Core.Map;
 using Games.UI.Screens;
 using UnityEngine;
 

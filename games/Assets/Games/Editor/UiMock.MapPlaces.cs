@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Games.Core.World;
+using Games.Core.Map;
 using Games.UI.Screens;
 
 namespace Games.EditorTools

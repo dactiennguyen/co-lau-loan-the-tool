@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Items;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Mail;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -197,7 +196,7 @@ namespace Games.UI.Screens
         void MarketSearchRow(RectTransform page, HudState s)
         {
             Rect fr = _marketGeo.SearchField;
-            InputField query = Field(page, "SearchField", MailMarketText.SearchHint, Games.Core.Net.MarketMessages.QueryMax, fr.x, fr.y, fr.width, fr.height);
+            InputField query = Field(page, "SearchField", MailMarketText.SearchHint, Games.Core.Market.MarketMessages.QueryMax, fr.x, fr.y, fr.width, fr.height);
             query.text = s.MarketDraft ?? "";
             query.onValueChanged.AddListener(t => s.MarketDraft = t ?? ""); // chỉ Tìm, nút xếp mới áp từ khoá: trang, mục, Làm mới giữ lọc đã áp
             void Go() => MarketAct(_hud.Market.Page(s, s.MarketCategoryIndex, 1));

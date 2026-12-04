@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using Games.Core.Battle;
+using Games.Core.Ai;
+using Games.Core.AutoFarm;
 using Games.Core.Skills;
-using Games.Core.Specs;
 
 namespace Games.UI.Screens
 {

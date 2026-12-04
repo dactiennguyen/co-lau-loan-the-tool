@@ -5,9 +5,11 @@ using System.Linq;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using Games.Core.Auth;
+using Games.Core.Character;
+using Games.Core.Craft;
 using Games.Core.Items;
+using Games.Core.Map;
 using Games.Core.Net;
-using Games.Core.World;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -128,7 +130,7 @@ namespace Games.Tests
                 Assert.AreEqual(1, crafted[1].Successes);
                 Assert.AreEqual(1, crafted[1].Items.Count);
                 bench.Result(crafted[1]);
-                Assert.AreEqual(Games.Core.Specs.CraftSpec.Ok, bench.Text);
+                Assert.AreEqual(Games.Core.Craft.CraftSpec.Ok, bench.Text);
                 uint made = crafted[1].Items[0];
                 NetKit.Until(net, () => Find(ch, (int)made) != null && Find(ch, Jade) == null && ch.Info.Xu == xu0 - 2140, "túi có nhẫn mới, hết Linh Thạch, trừ 2.140 Xu");
                 Assert.IsFalse(Find(ch, (int)made).Locked, "trả Xu: nhẫn chưa khoá");

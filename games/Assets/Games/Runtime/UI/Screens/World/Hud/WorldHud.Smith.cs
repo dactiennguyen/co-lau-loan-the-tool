@@ -1,5 +1,4 @@
-using Games.Core.Net;
-using Games.Core.World;
+using Games.Core.Smith;
 
 namespace Games.UI.Screens
 {

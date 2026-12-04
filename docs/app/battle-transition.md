@@ -217,8 +217,8 @@ dựng lại bản đồ ở chỗ đứng cũ rồi hiện HUD.
 
 ## Remake
 
-- `Core/Battle/BattleFx.cs`: `VsDialogModel` (trượt, giữ, hết giờ), `VsSpark` (lấp lánh). Hằng: `BattleVsSpec`, `BattleSparkSpec`
-  (`Core/Specs/BattleFxSpec.cs`), `BattleViewSpec.Vs`.
+- `Core/Battle/Presentation/BattleFx.cs`: `VsDialogModel` (trượt, giữ, hết giờ), `VsSpark` (lấp lánh). Hằng: `BattleVsSpec`, `BattleSparkSpec`
+  (`Core/Battle/Presentation/BattleFxSpec.cs`), `BattleViewSpec.Vs`.
 - `Runtime/UI/Screens/Battle/VsDialogView.cs`: bố cục trên; `BattleTransition.cs`: đếm 10 tick, chạy hộp, đổi màn trễ 1 tick.
 - `Runtime/UI/Screens/World/MapView.Attack.cs`: `CharacterRig.Hold` cho tư thế chém, `MobView.Fighting` cho quái.
 - Mock từng tick từ lúc chém: `mock.sh OUT attack-enter:<tick>` (`UiMock.AttackEnterScreens`, `BattlePoses.Enter`).

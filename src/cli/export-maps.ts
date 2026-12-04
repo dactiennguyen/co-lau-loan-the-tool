@@ -2,7 +2,7 @@
 //   npm run export:maps [-- MAP_ID ...]      (default: every map found in captures/**/*.jsonl)
 // The server sends the layout to the client in its Map packet (game-server/README.md); the client keeps only the pictures.
 //
-// File <id>.bin, big-endian (read by game-server/crates/core/src/layout/ and games/Assets/Games/Core/World/MapLayout.cs):
+// File <id>.bin, big-endian (read by game-server/crates/core/src/layout/ and games/Assets/Games/Core/Map/MapData.cs (MapLayout)):
 //   "CLMP" u8 version=1, u16 tileset, u16 far background, u16 near background, u16 rows, u16 cols,
 //   then three layers of rows × cols bytes, row by row from the top, one byte per tile of 32 server units:
 //   tiles (layer 1: code n = cell n−1 of tileset <tileset>.png counted row by row, 96 px cells; 0 nothing),

@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using Games.Core.Art;
 using Games.Core.Auth;
-using Games.Core.Specs;
 using NUnit.Framework;
 
 namespace Games.Tests

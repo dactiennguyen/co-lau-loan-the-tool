@@ -1,7 +1,7 @@
-using Games.Core.Battle;
-using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Battle.Net;
+using Games.Core.Battle.Rules;
+using Games.Core.Map;
+using Games.Core.Players;
 using UnityEngine;
 
 namespace Games.UI.Screens

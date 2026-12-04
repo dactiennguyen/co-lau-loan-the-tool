@@ -1,6 +1,9 @@
 // Công cụ cho ilcmp.sh (xem chú thích ở đó).
 // ilcmp BEFORE.dll AFTER.dll: so IL từng method; tên định nghĩa trong assembly được thay bằng vị trí (kiểu thứ i, thành viên thứ j)
 // nên đổi tên thuần không tạo khác biệt. In method khác nhau (theo tên bên AFTER), hằng số khác, số thành viên khác.
+// ilcmp --ignore-namespace BEFORE.dll AFTER.dll: ghép kiểu theo tên đơn giản (kiểu lồng: Ngoài+Trong), bỏ namespace; thành viên theo
+// tên + chữ ký; trong IL và chữ ký, kiểu của assembly cũng so theo tên đơn giản. Dùng khi dời file, đổi namespace (giai đoạn D):
+// thứ tự kiểu, thứ tự file không còn quan trọng, nhưng đổi tên kiểu hay thành viên thì hiện ra là khác.
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
@@ -8,11 +11,12 @@ using System.Text;
 
 class Asm
 {
-    public PEReader Pe; public MetadataReader Md;
+    public PEReader Pe; public MetadataReader Md; public readonly bool ByName;
     public Dictionary<int, string> TypeKey = new(), MemberKey = new();
-    public Asm(string path)
+    public Asm(string path, bool byName = false)
     {
-        Pe = new PEReader(File.OpenRead(path)); Md = Pe.GetMetadataReader();
+        Pe = new PEReader(File.OpenRead(path)); Md = Pe.GetMetadataReader(); ByName = byName;
+        if (byName) { KeyByName(); return; }
         int ti = 0;
         foreach (var th in Md.TypeDefinitions)
         {
@@ -22,6 +26,22 @@ class Asm
             int fi = 0; foreach (var f in t.GetFields()) MemberKey[MetadataTokens.GetToken(f)] = tk + ".f" + (fi++);
         }
     }
+    // Khoá theo tên (--ignore-namespace): kiểu = tên đơn giản, kiểu lồng nối bằng "+"; hai kiểu cùng tên trong một assembly (khác
+    // namespace) thì thêm "@namespace". Thành viên = khoá kiểu + tên + chữ ký (chữ ký đọc bằng Blob, sau khi mọi kiểu đã có khoá).
+    void KeyByName()
+    {
+        var simple = Md.TypeDefinitions.ToDictionary(h => h, Simple);
+        var dup = simple.Values.GroupBy(n => n).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+        foreach (var (h, n) in simple) TypeKey[MetadataTokens.GetToken(h)] = dup.Contains(n) ? n + "@" + Ns(h) : n;
+        foreach (var th in Md.TypeDefinitions)
+        {
+            var t = Md.GetTypeDefinition(th); string tk = TypeKey[MetadataTokens.GetToken(th)];
+            foreach (var m in t.GetMethods()) { var d = Md.GetMethodDefinition(m); MemberKey[MetadataTokens.GetToken(m)] = tk + "::" + Md.GetString(d.Name) + ":" + Blob(d.Signature); }
+            foreach (var f in t.GetFields()) MemberKey[MetadataTokens.GetToken(f)] = tk + "." + Md.GetString(Md.GetFieldDefinition(f).Name);
+        }
+    }
+    string Simple(TypeDefinitionHandle h) { var t = Md.GetTypeDefinition(h); var d = t.GetDeclaringType(); return d.IsNil ? Md.GetString(t.Name) : Simple(d) + "+" + Md.GetString(t.Name); }
+    string Ns(TypeDefinitionHandle h) { var t = Md.GetTypeDefinition(h); var d = t.GetDeclaringType(); return d.IsNil ? Md.GetString(t.Namespace) : Ns(d); }
     public string Name(TypeDefinitionHandle h) { var t = Md.GetTypeDefinition(h); var n = Md.GetString(t.Namespace) + "." + Md.GetString(t.Name); var d = t.GetDeclaringType(); return d.IsNil ? n : Name(d) + "+" + Md.GetString(t.Name); }
     public string Tok(int token)
     {
@@ -30,7 +50,7 @@ class Asm
         var h = MetadataTokens.EntityHandle(token);
         switch (h.Kind)
         {
-            case HandleKind.TypeReference: { var r = Md.GetTypeReference((TypeReferenceHandle)h); return "TR:" + Md.GetString(r.Namespace) + "." + Md.GetString(r.Name); }
+            case HandleKind.TypeReference: { var r = Md.GetTypeReference((TypeReferenceHandle)h); return "TR:" + (ByName ? "" : Md.GetString(r.Namespace) + ".") + Md.GetString(r.Name); }
             case HandleKind.MemberReference:
             {
                 var r = Md.GetMemberReference((MemberReferenceHandle)h);
@@ -48,15 +68,17 @@ class Asm
                 }
                 return "MR:" + Tok(MetadataTokens.GetToken(r.Parent)) + "::" + name + ":" + Blob(r.Signature);
             }
-            case HandleKind.TypeSpecification: return "TS:" + Blob(Md.GetTypeSpecification((TypeSpecificationHandle)h).Signature);
+            case HandleKind.TypeSpecification: return "TS:" + Blob(Md.GetTypeSpecification((TypeSpecificationHandle)h).Signature, true);
             case HandleKind.MethodSpecification: { var s = Md.GetMethodSpecification((MethodSpecificationHandle)h); return "MS:" + Tok(MetadataTokens.GetToken(s.Method)) + "<" + Blob(s.Signature) + ">"; }
             case HandleKind.StandaloneSignature: return "SS:" + Blob(Md.GetStandaloneSignature((StandaloneSignatureHandle)h).Signature);
         }
         return "?" + h.Kind;
     }
-    // Blob chữ ký: thay coded index TypeDef/TypeRef bằng khoá ổn định (đọc thô, đủ cho so sánh).
-    public string Blob(BlobHandle b)
+    // Blob chữ ký: thay coded index TypeDef/TypeRef bằng khoá ổn định (đọc thô, đủ cho so sánh theo vị trí). Chế độ theo tên đọc
+    // đúng cấu trúc chữ ký (SigText): đọc thô có thể lấy nhầm một byte số đếm làm mã kiểu, mà số hàng của bảng kiểu đổi khi dời file.
+    public string Blob(BlobHandle b, bool isType = false)
     {
+        if (ByName) return SigText.Decode(this, b, isType);
         var r = Md.GetBlobReader(b); var sb = new StringBuilder();
         while (r.RemainingBytes > 0)
         {
@@ -68,6 +90,46 @@ class Asm
         }
         return sb.ToString();
     }
+}
+
+// Chữ ký đọc theo cấu trúc (chế độ theo tên): kiểu của assembly thành khoá tên (Asm.Tok), kiểu ngoài thành TR:tên.
+sealed class SigText : ISignatureTypeProvider<string, object>
+{
+    readonly Asm A;
+    SigText(Asm a) => A = a;
+    public static string Decode(Asm a, BlobHandle b, bool isType)
+    {
+        var d = new SignatureDecoder<string, object>(new SigText(a), a.Md, null);
+        var r = a.Md.GetBlobReader(b);
+        if (isType) return d.DecodeType(ref r);
+        var h = r.ReadSignatureHeader(); r.Reset();
+        switch (h.Kind)
+        {
+            case SignatureKind.Field: return "F " + d.DecodeFieldSignature(ref r);
+            case SignatureKind.LocalVariables: return "L(" + string.Join(",", d.DecodeLocalSignature(ref r)) + ")";
+            case SignatureKind.MethodSpecification: return "<" + string.Join(",", d.DecodeMethodSpecificationSignature(ref r)) + ">";
+            case SignatureKind.Method: case SignatureKind.Property:
+            {
+                var m = d.DecodeMethodSignature(ref r);
+                return h.RawValue.ToString("x2") + "`" + m.GenericParameterCount + "(" + string.Join(",", m.ParameterTypes) + "/" + m.RequiredParameterCount + ")" + m.ReturnType;
+            }
+        }
+        return "?" + BitConverter.ToString(a.Md.GetBlobBytes(b));
+    }
+    public string GetArrayType(string e, ArrayShape s) => e + "[" + s.Rank + ":" + string.Join(",", s.Sizes) + ":" + string.Join(",", s.LowerBounds) + "]";
+    public string GetByReferenceType(string e) => e + "&";
+    public string GetFunctionPointerType(MethodSignature<string> s) => "fn(" + string.Join(",", s.ParameterTypes) + ")" + s.ReturnType;
+    public string GetGenericInstantiation(string g, System.Collections.Immutable.ImmutableArray<string> a) => g + "<" + string.Join(",", a) + ">";
+    public string GetGenericMethodParameter(object c, int i) => "!!" + i;
+    public string GetGenericTypeParameter(object c, int i) => "!" + i;
+    public string GetModifiedType(string m, string u, bool req) => u + (req ? " modreq " : " modopt ") + m;
+    public string GetPinnedType(string e) => e + " pinned";
+    public string GetPointerType(string e) => e + "*";
+    public string GetPrimitiveType(PrimitiveTypeCode t) => t.ToString();
+    public string GetSZArrayType(string e) => e + "[]";
+    public string GetTypeFromDefinition(MetadataReader r, TypeDefinitionHandle h, byte k) => "[" + A.Tok(MetadataTokens.GetToken(h)) + "]";
+    public string GetTypeFromReference(MetadataReader r, TypeReferenceHandle h, byte k) => "[" + A.Tok(MetadataTokens.GetToken(h)) + "]";
+    public string GetTypeFromSpecification(MetadataReader r, object c, TypeSpecificationHandle h, byte k) => A.Tok(MetadataTokens.GetToken(h));
 }
 
 static class P
@@ -113,8 +175,68 @@ static class P
         return "=" + BitConverter.ToString(a.Md.GetBlobBytes(a.Md.GetConstant(c).Value));
     }
 
+    static bool SameField(Asm A, FieldDefinition p, Asm B, FieldDefinition q)
+    {
+        if (A.Blob(p.Signature) != B.Blob(q.Signature) || p.Attributes != q.Attributes || Const(A, p) != Const(B, q)) return false;
+        if (p.GetRelativeVirtualAddress() == 0) return true;
+        var da = A.Pe.GetSectionData(p.GetRelativeVirtualAddress()); var db = B.Pe.GetSectionData(q.GetRelativeVirtualAddress());
+        int len = Math.Min(64, Math.Min(da.Length, db.Length));
+        unsafe { return new ReadOnlySpan<byte>(da.Pointer, len).SequenceEqual(new ReadOnlySpan<byte>(db.Pointer, len)); }
+    }
+
+    static bool DiffIl(Asm A, MethodDefinition p, Asm B, MethodDefinition q, string n)
+    {
+        var ia = Il(A, p); var ib = Il(B, q);
+        if (ia.SequenceEqual(ib)) return false;
+        Console.WriteLine($"IL {n} ({A.Md.GetString(p.Name)})");
+        int j = 0; while (j < Math.Min(ia.Count, ib.Count) && ia[j] == ib[j]) j++;
+        for (int t = j; t < Math.Min(j + 4, Math.Max(ia.Count, ib.Count)); t++)
+            Console.WriteLine($"   {(t < ia.Count ? ia[t] : "-"),-70} | {(t < ib.Count ? ib[t] : "-")}");
+        return true;
+    }
+
+    // --ignore-namespace: ghép kiểu, trường, method theo khoá tên (Asm.KeyByName), không theo vị trí.
+    static int ByName(string before, string after)
+    {
+        var A = new Asm(before, true); var B = new Asm(after, true);
+        var ta = A.Md.TypeDefinitions.ToDictionary(h => A.TypeKey[MetadataTokens.GetToken(h)]);
+        var tb = B.Md.TypeDefinitions.ToDictionary(h => B.TypeKey[MetadataTokens.GetToken(h)]);
+        int bad = 0;
+        foreach (var key in ta.Keys.Union(tb.Keys).OrderBy(k => k, StringComparer.Ordinal))
+        {
+            if (!tb.ContainsKey(key)) { Console.WriteLine($"TYPE ONLY BEFORE {A.Name(ta[key])}"); bad++; continue; }
+            if (!ta.ContainsKey(key)) { Console.WriteLine($"TYPE ONLY AFTER {B.Name(tb[key])}"); bad++; continue; }
+            var x = A.Md.GetTypeDefinition(ta[key]); var y = B.Md.GetTypeDefinition(tb[key]);
+            string tn = B.Name(tb[key]);
+            if (A.Name(ta[key]) != tn) Console.WriteLine($"move type {A.Name(ta[key])} -> {tn}");
+            if (x.Attributes != y.Attributes) { Console.WriteLine($"ATTR {tn}"); bad++; }
+            if (A.Tok(MetadataTokens.GetToken(x.BaseType.IsNil ? default : x.BaseType)) != B.Tok(MetadataTokens.GetToken(y.BaseType.IsNil ? default : y.BaseType)) && !x.BaseType.IsNil) { Console.WriteLine($"BASE {tn}"); bad++; }
+            var fa = x.GetFields().ToDictionary(f => A.MemberKey[MetadataTokens.GetToken(f)]);
+            var fb = y.GetFields().ToDictionary(f => B.MemberKey[MetadataTokens.GetToken(f)]);
+            // Thứ tự trường quyết định bố cục struct: phải giữ nguyên.
+            if (!fa.Keys.SequenceEqual(fb.Keys)) { Console.WriteLine($"FIELD ORDER {tn}"); bad++; }
+            foreach (var k in fa.Keys.Union(fb.Keys))
+            {
+                if (!fa.ContainsKey(k) || !fb.ContainsKey(k)) { Console.WriteLine($"FIELD ONLY {(fa.ContainsKey(k) ? "BEFORE" : "AFTER")} {k}"); bad++; continue; }
+                if (!SameField(A, A.Md.GetFieldDefinition(fa[k]), B, B.Md.GetFieldDefinition(fb[k]))) { Console.WriteLine($"FIELD {k}"); bad++; }
+            }
+            var ma = x.GetMethods().ToDictionary(m => A.MemberKey[MetadataTokens.GetToken(m)]);
+            var mb = y.GetMethods().ToDictionary(m => B.MemberKey[MetadataTokens.GetToken(m)]);
+            foreach (var k in ma.Keys.Union(mb.Keys))
+            {
+                if (!ma.ContainsKey(k) || !mb.ContainsKey(k)) { Console.WriteLine($"METHOD ONLY {(ma.ContainsKey(k) ? "BEFORE" : "AFTER")} {k}"); bad++; continue; }
+                var p = A.Md.GetMethodDefinition(ma[k]); var q = B.Md.GetMethodDefinition(mb[k]);
+                if (p.Attributes != q.Attributes || p.ImplAttributes != q.ImplAttributes) { Console.WriteLine($"SIG {tn}.{B.Md.GetString(q.Name)}"); bad++; }
+                if (DiffIl(A, p, B, q, tn + "." + B.Md.GetString(q.Name))) bad++;
+            }
+        }
+        Console.WriteLine($"types: {tb.Count}, differences: {bad}");
+        return bad == 0 ? 0 : 1;
+    }
+
     static int Main(string[] args)
     {
+        if (args[0] == "--ignore-namespace") return ByName(args[1], args[2]);
         var A = new Asm(args[0]); var B = new Asm(args[1]);
         var ta = A.Md.TypeDefinitions.ToList(); var tb = B.Md.TypeDefinitions.ToList();
         int bad = 0;

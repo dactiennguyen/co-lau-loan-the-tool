@@ -152,7 +152,7 @@ Giả lập 01/12 (scratchpad `fix08b/emu/zca2.py`, `sqi.py`), chạy thật `z.
 - **Mỗi tick** `z.sqd.a(động tác 0, yên = 1, đứngĐất = !thú bay)`; hướng = `sqj.g`. Không dò đất (`sqp` = null).
 - **Vẽ** trong `sqeb.a_13`: bóng → thú → nhân vật, cùng ma trận phóng của `sqll.a11` như bóng.
 
-Remake: `Core/Battle/BattlePet.cs` (đặt chỗ bằng `PetFollow.Distance`, `PetSpec.Follow.Hover`; mỗi tick `PetAnimator.Tick(Idle, true, !bay)`),
+Remake: `Core/Battle/Presentation/BattlePet.cs` (đặt chỗ bằng `PetFollow.Distance`, `PetSpec.Follow.Hover`; mỗi tick `PetAnimator.Tick(Idle, true, !bay)`),
 `FighterView` dựng `PetView` của bản đồ trong nút "Pet" giữa "Shadow" và "Body", phóng `k` quanh chân như bóng. Thú trên bản đồ giữ nguyên.
 Chạy `PetFollow.Step` với bản đồ null không dùng được: hàm đó coi chủ là "trên không" (đất = MaxValue) nên lệch với binary.
 
@@ -476,7 +476,7 @@ Giả lập 02/12 (`captures/evidence-hb/h57/`, mã máy thật, người là b�
   lại; remake giữ đúng như thế (`BattleStage.React` chỉ bỏ `Hurt`). Lúc gọi `Die()` so với tick phản ứng phụ thuộc người gọi `sqll.h`,
   vẫn Còn mở (B15).
 
-Remake (02/12): `Core/Battle/HitCount.cs` (`Left` = `e`, `Queued` = `f`, `Rush` = `aa`) ở `BattleStage.Count`; `BattleStage.Struck(bên, n,
+Remake (02/12): `Core/Battle/Presentation/HitCount.cs` (`Left` = `e`, `Queued` = `f`, `Rush` = `aa`) ở `BattleStage.Count`; `BattleStage.Struck(bên, n,
 m, rush)` gọi `Count.Struck(n, rush)` (ăn kiếm và đòn lao của kiếm kỹ năng `rush = true`); `BattleStage.Step` chạy người rồi
 `Count.Step()`, đúng lúc thì `FighterMotion.Hit(cờ = trượt, cờ = đỡ)` cho người bên `Hold.Side` nếu chưa ở `Hurt`. Cờ là `MoveFlag`,
 cờ của gói đòn mới nhất (`sqnc.a8` ghi lại `sqjr` ở mọi gói). Hằng `BattleFighterSpec.React` (`At = 9`, `QueueMin = 5`).
@@ -609,7 +609,7 @@ Tất cả qua `sqfp`/`sqnj` [bin-native]; file đều có trong `games/Assets/G
   `atk_dash_01` 28 240 byte → +319; `r_endtime_zero.out`: độ dài 0, 44, 132 byte → +1000). Cả 80 tệp `sfx` đều có đầu WAV 44 byte, PCM
   16 bit, nên `samples × channels × 2` của Unity đúng bằng `length − 44`.
 
-Remake: `Core/Battle/SoundMixer.cs` (chặn 50 ms, 6 kênh, `Variant`, `Volume`, `LengthMs`, `EndAt`; `Entry.Last` bắt đầu ở
+Remake: `Core/Battle/Presentation/SoundMixer.cs` (chặn 50 ms, 6 kênh, `Variant`, `Volume`, `LengthMs`, `EndAt`; `Entry.Last` bắt đầu ở
 `SoundSpec.NoVariant` = −1), `BattleUi.Play` dùng 6 `AudioSource` trên
 `Camera.main`, `BattleArt.Sounds(key)` trả mọi biến thể theo thứ tự (`_01`, `_02`). Hằng ở `SoundSpec` (`Master = 80`, `Voices = 6`,
 `GapMs = 50`, `PitchSpread = 0.03`). Khoá không có trong bảng phát ở 0.8.

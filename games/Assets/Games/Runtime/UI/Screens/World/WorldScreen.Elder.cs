@@ -1,5 +1,6 @@
 using System;
-using Games.Core.Net;
+using Games.Core.Daily;
+using Games.Core.Map;
 
 namespace Games.UI.Screens
 {

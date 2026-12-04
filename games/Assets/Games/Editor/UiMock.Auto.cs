@@ -2,14 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
-using Games.Core.Battle;
-using Games.Core.Net;
-using Games.Core.Specs;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
+using Games.Core.Skills;
 using Games.Dev;
 using Games.UI;
 using Games.UI.Screens;
 using UnityEngine;
-using FarmPhase = Games.Core.Specs.AutoFarmSpec.Phase;
+using FarmPhase = Games.Core.AutoFarm.AutoFarmSpec.Phase;
 
 namespace Games.EditorTools
 {

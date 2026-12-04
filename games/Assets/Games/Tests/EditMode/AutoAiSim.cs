@@ -1,6 +1,7 @@
 using System;
 using Games.Core.Ai;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Skills;
 using Games.Dev;

@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Art;
-using Games.Core.Battle;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.AutoFarm;
+using Games.Core.Common;
+using Games.Core.Map;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,7 +15,7 @@ using FontSpec = Games.UI.Specs.HudAutoSpec.Font;
 using LineSpec = Games.UI.Specs.HudAutoSpec.Line;
 using PadSpec = Games.UI.Specs.HudAutoSpec.Pad;
 using TextDy = Games.UI.Specs.HudAutoSpec.TextDy;
-using Levels = Games.Core.Specs.AutoAiSpec.Levels;
+using Levels = Games.Core.Ai.AutoAiSpec.Levels;
 
 namespace Games.UI.Screens
 {

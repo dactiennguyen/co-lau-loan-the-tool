@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
-using Games.Core.World;
+using Games.Core.Shop;
 using Games.UI.Screens;
 using UnityEngine;
 

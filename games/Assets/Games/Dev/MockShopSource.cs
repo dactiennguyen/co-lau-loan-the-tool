@@ -1,7 +1,7 @@
 using System.Collections.Generic;
+using Games.Core.Shop;
 using Games.UI;
 using Games.Core.Items;
-using Games.Core.Net;
 using Games.UI.Screens;
 using UnityEngine;
 

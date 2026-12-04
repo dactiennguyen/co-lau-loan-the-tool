@@ -8,11 +8,14 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using Games.Core.Ai;
 using Games.Core.Auth;
-using Games.Core.Battle;
+using Games.Core.Battle.Net;
+using Games.Core.Battle.Rules;
+using Games.Core.Character;
+using Games.Core.Map;
 using Games.Core.Match3;
 using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Quest;
+using Games.Core.Shop;
 using NUnit.Framework;
 
 namespace Games.Tests

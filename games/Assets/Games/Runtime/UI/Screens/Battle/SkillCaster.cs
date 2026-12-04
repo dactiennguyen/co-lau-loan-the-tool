@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Games.Core.Battle;
-using Games.Core.Specs;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using UnityEngine;
 
 namespace Games.UI.Screens

@@ -1,6 +1,6 @@
 using System;
-using Games.Core.Battle;
-using Games.Core.Specs;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Rules;
 using Games.Dev;
 using Games.UI.Screens;
 using Games.UI.Specs;

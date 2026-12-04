@@ -1,5 +1,4 @@
-using Games.Core.Net;
-using Games.Core.Specs;
+using Games.Core.AutoFarm;
 using Games.UI.Screens;
 using UnityEngine;
 

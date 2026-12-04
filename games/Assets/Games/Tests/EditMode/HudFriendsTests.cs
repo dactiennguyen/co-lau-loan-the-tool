@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using Games.Core.Character;
+using Games.Core.Friends;
 using Games.Core.Net;
 using Games.UI.Screens;
 using NUnit.Framework;

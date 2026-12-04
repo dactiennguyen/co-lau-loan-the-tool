@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
+using Games.Core.Character;
 using Games.Core.Items;
+using Games.Core.Mail;
+using Games.Core.Market;
 using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
 using Games.UI.Screens;
 using NUnit.Framework;
 

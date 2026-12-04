@@ -1,6 +1,6 @@
 # Lật hình may mắn
 
-Luật thuần ở `crates/core/src/lucky/` (bảng `[lucky_flip]`, bốc lưới, lật), gói ở `crates/server/src/packets/lucky/`, nối với kết nối ở `crates/server/src/handlers/lucky.rs`. Client Unity: `games/Assets/Games/Runtime/Core/Net/RemoteLuckyFlip.cs`, cửa sổ Sự kiện `EventsWindow.cs`.
+Luật thuần ở `crates/core/src/lucky/` (bảng `[lucky_flip]`, bốc lưới, lật), gói ở `crates/server/src/packets/lucky/`, nối với kết nối ở `crates/server/src/handlers/lucky.rs`. Client Unity: `games/Assets/Games/Runtime/Core/Lucky/RemoteLuckyFlip.cs`, cửa sổ Sự kiện `EventsWindow.cs`.
 
 Nhãn: **[Code]** đọc từ binary client 1.1.2 (tĩnh, không chạy game), **[Đoán]**; "project đặt" là luật riêng của server này. Bằng chứng (bảng lớp, gói, vị trí, trace): `captures/evidence-luckyflip-0212/README.md` (thư mục `captures/` không vào git).
 

@@ -2,7 +2,7 @@
 using System.IO;
 using System.Xml;
 using UnityEditor.Android;
-using FighterHaptics = Games.Core.Specs.BattleFighterSpec.Haptics;
+using FighterHaptics = Games.Core.Battle.Presentation.BattleFighterSpec.Haptics;
 
 namespace Games.EditorTools
 {

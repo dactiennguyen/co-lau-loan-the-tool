@@ -108,7 +108,7 @@ namespace Games.UI.Screens
         /// <summary>Mặt nạ 7 ô sửa (<c>sqlr.p()</c> 0x12aca70 / <c>e(I)</c> 0x12ad258, tệp <c>auto_repair_slots</c>, số thập phân), mặc định 127.</summary>
         public static int AutoRepairSlots
         {
-            get => int.TryParse(Get("auto_repair_slots", ""), out int v) ? v : Games.Core.Specs.AutoFarmSpec.Window.RepairMaskDefault;
+            get => int.TryParse(Get("auto_repair_slots", ""), out int v) ? v : Games.Core.AutoFarm.AutoFarmSpec.Window.RepairMaskDefault;
             set => Set("auto_repair_slots", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
@@ -124,7 +124,7 @@ namespace Games.UI.Screens
         /// <summary>Ngưỡng % mana của ô trên (tệp <c>auto_mp_pct</c>), mặc định 30 như ô bình máu.</summary>
         public static int AutoMpPct
         {
-            get => int.TryParse(Get("auto_mp_pct", ""), out int v) ? v : Games.Core.Specs.AutoFarmSpec.Window.PotionEmpty;
+            get => int.TryParse(Get("auto_mp_pct", ""), out int v) ? v : Games.Core.AutoFarm.AutoFarmSpec.Window.PotionEmpty;
             set => Set("auto_mp_pct", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 

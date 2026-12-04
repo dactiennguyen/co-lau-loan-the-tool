@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
-using Games.Core.Net;
-using Games.Core.World;
+using Games.Core.Craft;
 
 namespace Games.UI.Screens
 {
