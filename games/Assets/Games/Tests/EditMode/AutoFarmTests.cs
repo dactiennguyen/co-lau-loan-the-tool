@@ -218,6 +218,31 @@ namespace Games.Tests.EditMode
         }
 
         [Test]
+        public void A_missed_swing_goes_back_to_seeking_without_stopping_and_skips_only_a_mob_never_hit()
+        {
+            MapAutoFarm.Begin(Mobs(7), 5, 0);
+            MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
+            for (int round = 0; round < 3 * AutoFarmSpec.Loop.ChallengeTries; round++)
+            {
+                MapAutoFarm.Phase = P.Challenging;
+                MapAutoFarm.SwingMissed(100 + round, 1000);
+                Assert.AreEqual(P.Seeking, MapAutoFarm.Phase, "trượt nhiều con khác nhau: vẫn chạy");
+            }
+            Assert.AreEqual(0, MapAutoFarm.ChallengeFails, "trượt không tính là thách đấu hỏng");
+            Assert.IsEmpty(_toasts);
+            for (int i = 0; i < AutoFarmSpec.Loop.ChallengeTries; i++)
+            {
+                Assert.IsFalse(MapAutoFarm.Skipped(7, 1000));
+                MapAutoFarm.Phase = P.Challenging;
+                MapAutoFarm.SwingMissed(7, 1000);
+            }
+            Assert.IsTrue(MapAutoFarm.Skipped(7, 1000), "trượt mãi cùng một con: bỏ con đó một lúc");
+            Assert.AreEqual(P.Seeking, MapAutoFarm.Phase);
+            MapAutoFarm.SwingMissed(8, 1000);
+            Assert.AreEqual(P.Seeking, MapAutoFarm.Phase, "không đang chém thì bỏ qua");
+        }
+
+        [Test]
         public void A_battle_wins_back_the_challenge_count()
         {
             MapAutoFarm.Begin(Mobs(7), 5, 0);

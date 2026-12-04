@@ -421,6 +421,7 @@ namespace Games.UI.Screens
                 _players.ChatReceived -= OnChat;
                 _players.ZonesReceived -= OnZones;
                 _players.ZoneChanged -= OnZoneChanged;
+                _players.GroundChanged -= SyncGround;
                 _hud.ZonesWanted -= RequestZones;
             }
             _players = players;
@@ -430,6 +431,7 @@ namespace Games.UI.Screens
             _players.ChatReceived += OnChat;
             _players.ZonesReceived += OnZones;
             _players.ZoneChanged += OnZoneChanged;
+            _players.GroundChanged += SyncGround;
             _hud.ZonesWanted += RequestZones;
             RemotePlayers p = _players;
             _hud.ChatHandler = (channel, text) => channel switch
@@ -440,6 +442,7 @@ namespace Games.UI.Screens
             };
             _hud.ZoneHandler = zone => p.SwitchZone(zone) ? "" : RemoteWorldSource.Lost;
             foreach (ChatMessage m in _players.TakeBacklog()) ShowChat(m, false); // tin tới lúc chưa ở bản đồ: không bóng (sqaf.run cần f_() == 1)
+            SyncGround();
             ApplyZone();
             if (_view != null) _hud.Refresh(); // chưa có bản đồ thì Open vẽ HUD sau
         }

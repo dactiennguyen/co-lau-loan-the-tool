@@ -235,6 +235,17 @@ xoay thêm qua đồ rơi sau quái. Còn mở (không đoán):
 `sqj.b(sql, sqc, x, y, neo)` 0x1e20a3c vẽ `sql.a(tex, x, y, sqj.d, sqj.e, neo)`. Ở bậc 2 (máy đo): `itemchest` 38 × 27, `iconfocus` 32 × 23,
 `quest` 21 × 29, `i-npc-action-normal` 35 × 38 (giả lập `captures/evidence-fix789/qje2t.py`, `sqjb.py`).
 
+### Đồ rơi Online
+
+Từ 04/12 (trước đó Online không vẽ, không nhặt được đồ rơi): `WorldScreen.Ground.cs` dựng hòm theo `RemotePlayers.Ground` (GroundList,
+GroundAdd, GroundRemove) mỗi lần màn bản đồ dựng xong và mỗi lần server đổi danh sách (`GroundChanged`): bản ghi `(món, giây còn lại =
+ms còn tới khi mất / 1000, x · 1,5, y · 1,5)` như `sqir.a71` (A = x, đáy ở y, hướng ±1 ngẫu nhiên); món server đã xoá thì bỏ khỏi bản đồ.
+"Nhặt" (tay hay tự động) gửi PickUp; hòm chỉ mất khi server trả GroundRemove (nhặt được, người khác nhặt, hết hạn). Server cho nhặt ở
+đâu cũng được ([drops.md](../../game-server/docs/rules/drops.md)), tự động vẫn chỉ nhặt trong ±200 × ±120 như Offline.
+
+Tự nhặt bỏ qua món người khác làm rơi còn trong 16 s giữ riêng (server từ chối "Không thể nhặt vật phẩm của người khác"). Client không biết
+mã nhân vật của mình, nên món giữ riêng được coi là của mình khi nó chưa có trên đất lúc vào trận (`RememberGroundBeforeFight`).
+
 ### Đồ rơi trong bản offline
 
 `Games.Dev.MockMapEvents` (`IMapEventSource`, đăng ký ở `MapEvents.Source`): sau mỗi trận đánh quái thả một hòm (món 415, 600 s) ở chỗ

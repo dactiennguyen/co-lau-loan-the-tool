@@ -29,6 +29,8 @@ namespace Games.Core.Battle
         public static int Map = -1, Zone = -1;
         public static int ChallengeFails;
         static readonly Dictionary<long, long> SkipUntil = new Dictionary<long, long>();
+        static long _missMob = -1;
+        static int _misses;
         /// <summary>Gửi một gói Auto đã dựng; false khi không gửi được.</summary>
         public static Func<byte[], bool> Send;
         public static Action<string> Toast;
@@ -102,6 +104,8 @@ namespace Games.Core.Battle
             Q = null;
             ChallengeFails = 0;
             SkipUntil.Clear();
+            _missMob = -1;
+            _misses = 0;
             Phase = P.Waiting;
             Post(AutoMessages.Begin(Running.Mobs, Running.Flags));
         }
@@ -216,6 +220,8 @@ namespace Games.Core.Battle
             if (Phase != P.Seeking && Phase != P.Challenging) return false;
             Phase = P.Battle;
             ChallengeFails = 0;
+            _missMob = -1;
+            _misses = 0;
             return true;
         }
 
@@ -235,6 +241,27 @@ namespace Games.Core.Battle
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             Phase = P.Seeking;
             if (++ChallengeFails >= AutoFarmSpec.Loop.ChallengeTries) StopWith(T.CantEnter, now);
+        }
+
+        /// <summary>
+        /// Nhát chém hết mà không trúng con nào (quái vừa đi khỏi tầm): về tìm quái, không tính là thách đấu hỏng (Online quái tự đi
+        /// nên trượt thường gặp; trước đây ba lần trượt liền là dừng hẳn tự động). Trượt <see cref="AutoFarmSpec.Loop.ChallengeTries"/>
+        /// lần liền cùng một con thì bỏ con đó <see cref="AutoFarmSpec.Loop.UnreachableMs"/> ms (hộp chém không bao giờ trúng nó).
+        /// </summary>
+        public static void SwingMissed(long mob, long now)
+        {
+            if (Phase != P.Challenging) return;
+            Phase = P.Seeking;
+            if (mob != _missMob)
+            {
+                _missMob = mob;
+                _misses = 0;
+            }
+            if (++_misses < AutoFarmSpec.Loop.ChallengeTries) return;
+            if (mob >= 0) SkipUntil[mob] = now + AutoFarmSpec.Loop.UnreachableMs;
+            TargetMob = BattleFlowSpec.AutoStop.NoTarget;
+            _missMob = -1;
+            _misses = 0;
         }
 
         /// <summary>Bỏ con <paramref name="mob"/> tới <paramref name="until"/> (không tới được).</summary>

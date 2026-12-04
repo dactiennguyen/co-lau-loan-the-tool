@@ -199,8 +199,10 @@ namespace Games.UI.Screens
                     Seek(now);
                     break;
                 case P.Challenging:
+                    // Nhát chém hết mà không trúng: về tìm lại. Trúng thì OnFight mở hộp VS (_transition); hộp bị huỷ (server từ
+                    // chối, hết giờ chờ) mới là thách đấu hỏng (CancelFight → ChallengeFailed).
                     if (_transition == null && _view.Fighting < 0 && _view.Body != null && _view.Body.State != MoveState.Attack)
-                        MapAutoFarm.ChallengeFailed(_challengeKey, now);
+                        MapAutoFarm.SwingMissed(_challengeKey, now);
                     break;
                 case P.AfterBattle:
                     AfterBattle(now);
@@ -301,6 +303,7 @@ namespace Games.UI.Screens
             {
                 if (d.Gone || _picked.Contains(d.Uid) || Mathf.Abs(d.A - _view.Feet.x) > L.PickRangeX || Mathf.Abs(d.B - _view.Feet.y) > L.PickRangeY)
                     continue;
+                if (!MayAutoPick(d)) continue;
                 _picked.Add(d.Uid);
                 Pick(d);
                 return true;

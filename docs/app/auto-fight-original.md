@@ -331,11 +331,13 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
 - **Đi tới quái**: `AutoSeek` dùng bộ tìm đường của "Ấn để tìm đường" ([quest-pathfind](quest-pathfind.md#bộ-tìm-đường-của-remake)) tới chỗ
   hộp chém (hướng đang quay) chạm hộp quái, tìm lại sau 25 tick (quái tự đi); hỏng 3 lần với một con thì bỏ con đó 10 s. Tới nơi thì chém
   như nút chém (một lần thách đấu mỗi nhát, server kiểm làn).
-- **Thách đấu không thành trận** (hộp VS huỷ, hay đã chém xong mà không mở hộp VS: server từ chối, chém trượt): bỏ con đó 10 s, về tìm
-  quái; 3 lần liền (vào được một trận thì đếm lại) thì dừng với "Không vào được trận, đã dừng tự động" (chuỗi có trong tick, điều kiện
-  chưa đọc).
+- **Thách đấu không thành trận** (hộp VS huỷ: server từ chối, hết giờ chờ): bỏ con đó 10 s, về tìm quái; 3 lần liền (vào được một trận
+  thì đếm lại) thì dừng với "Không vào được trận, đã dừng tự động" (chuỗi có trong tick, điều kiện chưa đọc).
+- **Chém trượt** (nhát chém hết mà không trúng con nào, quái vừa đi khỏi tầm; 04/12): về tìm quái, **không** tính là thách đấu hỏng
+  (`MapAutoFarm.SwingMissed`). Trước đó trượt cũng đếm, ba lần trượt liền là dừng hẳn tự động, mà Online quái tự đi nên trượt thường gặp.
+  Trượt 3 lần liền cùng một con thì bỏ con đó 10 s.
 - **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp phần thưởng `com.mh.sqdn` mã −241219 sau 1,5 s), rồi nhặt từng rương
-  trong ±200 × ±120 quanh nhân vật (khi tích "Tự nhặt rương"), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn
+  trong ±200 × ±120 quanh nhân vật (khi tích "Tự nhặt rương"; Online từ 04/12, [map-entities](map-entities.md#đồ-rơi-online)), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn
   Búa như sửa tay; Offline không sửa), rồi về tìm quái.
 - **Gói server tự gửi lúc đang tạm dừng** (dùng Bùa): giữ tạm dừng; game gốc dừng mọi gói tự gửi có giờ không chạy.
 - **Server**: giờ miễn phí, thứ tự trừ, lời từ chối, lúc tự gửi: [game-server/docs/rules/auto.md](../../game-server/docs/rules/auto.md).

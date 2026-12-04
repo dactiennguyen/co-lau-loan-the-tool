@@ -21,6 +21,7 @@ namespace Games.UI.Screens
             _view.GateEntered += EnterGate;
             foreach (GroundDropRecord r in _pendingDrops) _view.AddDrop(r, Random.value < 0.5f ? -1 : 1);
             _pendingDrops.Clear();
+            SyncGround();
         }
 
         void AskPickup(GroundDrop drop)
@@ -33,6 +34,12 @@ namespace Games.UI.Screens
         {
             _asking = null;
             if (_view == null || drop == null || drop.Gone) return;
+            // Online: món của server, chỉ mất khi server trả GroundRemove.
+            if (_players != null)
+            {
+                PickOnline(drop);
+                return;
+            }
             if (MapEvents.Source != null && MapEvents.Source.Pick(_view.Map, drop.Uid)) _view.RemoveDrop(drop.Uid);
         }
 

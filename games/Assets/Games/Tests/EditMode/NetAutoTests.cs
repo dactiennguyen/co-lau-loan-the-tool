@@ -25,11 +25,11 @@ namespace Games.Tests
     /// </summary>
     public class NetAutoTests
     {
-        const string Pass = "matkhau-12345";
+        internal const string Pass = "matkhau-12345";
 
         /// <summary>Sân khấu giả, nhưng áp kết quả vào hai bên và trừ bình như <c>BattleController.ApplyUnits</c> / <c>SpendItem</c>:
         /// tự đánh đọc máu, nội lực, sức mạnh, bình từ <see cref="BattleStart"/>.</summary>
-        sealed class Stage : IBattleStage
+        internal sealed class Stage : IBattleStage
         {
             readonly RemoteBattle _battle;
             readonly BattleStart _start;
@@ -97,7 +97,7 @@ namespace Games.Tests
             public void RequestMobMove() => _battle.RequestMobMove();
         }
 
-        static SkillTree LoadTree()
+        internal static SkillTree LoadTree()
         {
             string rel = Path.Combine("games", "Assets", "Games", "Resources", "SkillTree.txt");
             foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Environment.CurrentDirectory })
@@ -113,7 +113,7 @@ namespace Games.Tests
         }
 
         /// <summary>Đăng ký, tạo nhân vật, rồi qua cổng quản trị: lên cấp (có điểm kỹ năng) và bỏ bình vào túi.</summary>
-        static string Prepare(int level, (int map, int x, int y) at, params (int item, int qty)[] items)
+        internal static string Prepare(int level, (int map, int x, int y)? at, params (int item, int qty)[] items)
         {
             NetKit.LiveUri();
             HttpClient http = NetSmithTests.Admin();
@@ -137,15 +137,15 @@ namespace Games.Tests
             Match m = Regex.Match(NetSmithTests.Send(http, HttpMethod.Get, "players?q=" + user), "\"id\"\\s*:\\s*(\\d+)");
             Assert.IsTrue(m.Success, "không thấy nhân vật vừa tạo");
             string id = m.Groups[1].Value;
-            NetSmithTests.Send(http, new HttpMethod("PATCH"), $"players/{id}",
-                $"{{\"level\":{level},\"map\":{at.map},\"x\":{at.x},\"y\":{at.y},\"kick\":true}}");
+            string place = at is (int map, int x, int y) p ? $",\"map\":{p.map},\"x\":{p.x},\"y\":{p.y}" : "";
+            NetSmithTests.Send(http, new HttpMethod("PATCH"), $"players/{id}", $"{{\"level\":{level}{place},\"kick\":true}}");
             foreach ((int item, int qty) in items)
                 NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{item},\"qty\":{qty},\"kick\":true}}");
             return user;
         }
 
         /// <summary>Học kỹ năng bằng hết điểm: mỗi vòng thử lên một cấp mọi kỹ năng chưa tối đa (server từ chối cái chưa học được).</summary>
-        static void LearnAll(NetClient net, RemoteCharacter ch)
+        internal static void LearnAll(NetClient net, RemoteCharacter ch)
         {
             for (int round = 0; round < 12; round++)
             {
@@ -162,7 +162,7 @@ namespace Games.Tests
             }
         }
 
-        static void Fill(BattleStart start, RemoteCharacter ch)
+        internal static void Fill(BattleStart start, RemoteCharacter ch)
         {
             var ids = new List<int>();
             var levels = new List<int>();

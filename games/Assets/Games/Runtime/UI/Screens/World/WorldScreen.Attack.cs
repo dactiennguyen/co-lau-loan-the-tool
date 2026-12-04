@@ -73,6 +73,7 @@ namespace Games.UI.Screens
 
         void StartTransition(BattleTarget target, int mobSheet)
         {
+            RememberGroundBeforeFight();
             _hud.SetPlayVisible(false);
             (int w, int h) = Bu.StageSize();
             _transition = new BattleTransition(Root, w, h, App != null ? App.Character : null,
