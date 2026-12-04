@@ -21,6 +21,7 @@ namespace Games
     {
         readonly AutoFarmController _auto;
         readonly Canvas _main;
+        readonly DesktopWindow _desktop;
         readonly PowerSaver _saver = new PowerSaver();
         Canvas _canvas;
         RectTransform _block;
@@ -33,10 +34,12 @@ namespace Games
         bool _unlockWanted;
 
         /// <param name="main">canvas chính của app: tắt vẽ khi màn treo máy hiện.</param>
-        public PowerSaverOverlay(AutoFarmController auto, Canvas main)
+        /// <param name="desktop">bản máy tính: không cho máy ngủ / App Nap khi đang treo (null: không làm gì).</param>
+        public PowerSaverOverlay(AutoFarmController auto, Canvas main, DesktopWindow desktop = null)
         {
             _auto = auto;
             _main = main;
+            _desktop = desktop;
         }
 
         /// <summary>Màn treo máy đang hiện.</summary>
@@ -65,8 +68,10 @@ namespace Games
                 _saver.Wake(nowMs);
             }
             else if (_saver.Showing && touched && KeyPressed()) _saver.Wake(nowMs, byKey: true);
-            _saver.Tick(_auto != null && _auto.Active && !_auto.Paused, touched, _keepScreenOn, _delaySeconds, nowMs);
+            bool running = _auto != null && _auto.Active && !_auto.Paused;
+            _saver.Tick(running, touched, _keepScreenOn, _delaySeconds, nowMs);
             ApplyAwake(_saver.KeepAwake);
+            _desktop?.SetBusy(running, _saver.KeepAwake);
             ApplyShown(_saver.Showing);
             if (_shown) Refresh(dt, nowMs);
         }

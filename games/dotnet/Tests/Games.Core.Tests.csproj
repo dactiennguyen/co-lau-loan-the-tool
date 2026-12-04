@@ -25,6 +25,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/Arena/DuelInviteTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoFarm/PowerSaverOverlayTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/AutoFarm/QuitPromptTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BagDialogTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BattleBubbleViewTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BattleDialogLayoutTests.cs" />

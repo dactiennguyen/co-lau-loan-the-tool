@@ -101,6 +101,13 @@ namespace Games.UI.Screens
         /// <summary>Nguồn giả của chế độ Offline (Games.Dev); null khi không có app (test).</summary>
         internal OfflineMocks Mocks => _app?.Services?.Offline;
 
+        /// <summary>Game tự thoát (vd. đổi màn dọc/ngang): qua <see cref="GameApp.Quit"/> để không hỏi Ẩn / Tắt hẳn khi đang tự động.</summary>
+        internal void QuitGame()
+        {
+            if (_app != null) _app.Quit();
+            else Application.Quit();
+        }
+
         /// <summary>HUD trống, cài đặt tự chơi của phiên, nguồn dữ liệu đổ dữ liệu ban đầu (<see cref="IWorldDataSource.Seed"/>).</summary>
         HudState NewHudState()
         {

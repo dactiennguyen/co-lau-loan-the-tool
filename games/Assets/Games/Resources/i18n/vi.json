@@ -79,6 +79,11 @@
       "connection_lost": "Mất kết nối máy chủ: {reason}",
       "content_failed": "Không nạp được dữ liệu game. Hãy thoát và mở lại game."
     },
+    "quit": {
+      "body": "Tự động đang chạy. Ẩn game để tự động đánh tiếp, hay tắt hẳn game?",
+      "exit": "Tắt hẳn",
+      "hide": "Ẩn"
+    },
     "server": {
       "name": "Máy chủ 1"
     },

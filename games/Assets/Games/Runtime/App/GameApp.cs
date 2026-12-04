@@ -42,6 +42,12 @@ namespace Games
         /// <summary>Màn treo máy và giữ màn hình sáng khi tự động (docs/app/auto-power-saver.md).</summary>
         public PowerSaverOverlay PowerSaver { get; private set; }
 
+        /// <summary>Lệnh hệ thống của bản máy tính: ẩn cửa sổ, không cho máy ngủ khi treo (docs/app/auto-power-saver.md).</summary>
+        public DesktopWindow Desktop { get; } = new DesktopWindow();
+
+        /// <summary>Bấm X khi đang tự động trên máy tính: hỏi Ẩn / Tắt hẳn (docs/app/auto-power-saver.md).</summary>
+        public QuitPrompt QuitPrompt { get; private set; }
+
         readonly AutoLink _autoLink = new AutoLink();
 
         /// <summary>Ẩn nút đổi chế độ ở màn Đăng nhập (<see cref="NetModeSwitch"/>) khi chụp mock-ui, vì game gốc không có dòng này.</summary>
@@ -80,7 +86,13 @@ namespace Games
             BuildServices(net);
             RectTransform screens = UiRoot.Build(transform);
             Screens = new ScreenRouter(this, screens);
-            PowerSaver = new PowerSaverOverlay(AutoFarm, screens.GetComponentInParent<Canvas>());
+            PowerSaver = new PowerSaverOverlay(AutoFarm, screens.GetComponentInParent<Canvas>(), Desktop);
+            QuitPrompt = new QuitPrompt(AutoFarm, screens, DesktopWindow.IsPlayer, Desktop.Hide, Application.Quit, () =>
+            {
+                Desktop.Show();
+                PowerSaver.Unlock();
+            });
+            Application.wantsToQuit += QuitPrompt.OnWantsToQuit;
         }
 
         void BuildServices(NetConfig net)
@@ -111,7 +123,18 @@ namespace Games
             PowerSaver.Tick(Time.unscaledDeltaTime, GameClock.UtcNowMs, PowerSaverOverlay.InputThisFrame());
         }
 
-        void OnDestroy() => Services?.Network?.Dispose();
+        void OnDestroy()
+        {
+            if (QuitPrompt != null) Application.wantsToQuit -= QuitPrompt.OnWantsToQuit;
+            Services?.Network?.Dispose();
+        }
+
+        /// <summary>Game tự thoát (đổi màn dọc/ngang, bản cập nhật bắt buộc…): không hỏi Ẩn / Tắt hẳn.</summary>
+        public void Quit()
+        {
+            if (QuitPrompt != null) QuitPrompt.QuitNow();
+            else Application.Quit();
+        }
 
         public T Get<T>() where T : UiScreen, new() => Screens.Get<T>();
 

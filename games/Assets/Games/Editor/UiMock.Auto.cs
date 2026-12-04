@@ -20,7 +20,7 @@ namespace Games.EditorTools
         public static readonly string[] AutoScreens =
         {
             "hud-auto-running", "hud-auto-paused", "hud-auto-battle", "hud-auto-window-running", "hud-auto-window-paused", "hud-auto-window-free",
-            "hud-auto-saver",
+            "hud-auto-saver", "hud-auto-quit",
         };
 
         /// <summary>Giờ giả: còn 1:02:03, đã dùng 0:30:00 / 1:00:00 miễn phí (mock <c>hud-auto-window-free</c>), không miễn phí ở các mock khác.</summary>
@@ -146,6 +146,13 @@ namespace Games.EditorTools
             AutoRunning(app, paused ? AutoFarmPhase.Paused : AutoFarmPhase.Seeking, screen.View != null ? screen.View.Map.id : -1);
             hud.AutoBar.Refresh();
             if (name == "hud-auto-saver") PowerSaverMock(app);
+            if (name == "hud-auto-quit")
+            {
+                // docs/app/auto-power-saver.md#máy-tính-bấm-x-khi-đang-tự-động: bấm X trên máy tính khi đang tự động.
+                var prompt = new QuitPrompt(app.AutoFarm, app.Get<WorldScreen>().Root, true, null, null, null);
+                prompt.OnWantsToQuit();
+                AfterShot.Add(() => UnityEngine.Object.DestroyImmediate(prompt.Dialog));
+            }
             if (name.StartsWith("hud-auto-window"))
             {
                 hud.Open("auto");

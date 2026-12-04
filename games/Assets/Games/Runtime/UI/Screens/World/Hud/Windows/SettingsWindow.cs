@@ -64,7 +64,7 @@ namespace Games.UI.Screens
                 // docs/remake/portrait-mode.md#cài-đặt: lưu ngay (sqlr "screen_orient"), áp dụng khi mở lại game; hộp com.g.e.sqam Thoát | Hủy.
                 HudPrefs.Orientation = i;
                 if (StageMode.NeedsRestart(i))
-                    UiKit.Ask(f, i == StageMode.PortraitValue ? SetSpec.RestartPortrait : SetSpec.RestartLandscape, Application.Quit, null,
+                    UiKit.Ask(f, i == StageMode.PortraitValue ? SetSpec.RestartPortrait : SetSpec.RestartLandscape, Hud.QuitGame, null,
                         SetSpec.RestartQuit, SetSpec.RestartCancel);
             });
             Sec(L.T("settings.section.scene"), SetSpec.RowY.SceneSection);

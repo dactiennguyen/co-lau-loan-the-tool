@@ -44,8 +44,37 @@ Mục **TREO MÁY** chèn giữa THÔNG BÁO và TÀI KHOẢN (y 777 của nội
 
 Mọi nền tảng đều có (máy tính cũng đỡ tốn GPU khi treo); đổi có hiệu lực sau tối đa 0,5 s.
 
+## Máy tính: bấm X khi đang tự động
+
+Bản Windows và macOS (không phải điện thoại, không phải Editor). Code: luật `Core/AutoFarm/QuitGuard.cs`; hộp hỏi
+`Runtime/App/QuitPrompt.cs` (gắn `Application.wantsToQuit` trong `GameApp.Awake`); lệnh hệ thống `Runtime/App/DesktopWindow.cs`.
+Test: `Tests/EditMode/AutoFarm/QuitGuardTests.cs` (dotnet), `QuitPromptTests.cs` (Unity). Mock: `hud-auto-quit`.
+
+- Game chạy tiếp khi cửa sổ ẩn hay mất tiêu điểm vì project bật `runInBackground` và `visibleInBackground`.
+- **Bấm X** (cũng như Alt+F4, Cmd+Q, nút đỏ của macOS) khi tự động đang bật (kể cả đang tạm dừng): không thoát mà hiện hộp hỏi
+  (`UiKit.Ask`, kiểu hộp Thoát | Hủy của game) "Tự động đang chạy. Ẩn game để tự động đánh tiếp, hay tắt hẳn game?":
+  - **Ẩn** (nút xanh, Enter): Windows thu nhỏ cửa sổ xuống thanh tác vụ (`user32.ShowWindow` SW_MINIMIZE); macOS ẩn app như
+    Cmd+H (`[NSApp hide:]`, mở lại bằng biểu tượng ở Dock). Tự động đánh tiếp. Bấm X lần sau lại hỏi.
+  - **Tắt hẳn**: thoát game.
+  - Màn treo máy đang hiện thì tắt đi để thấy hộp hỏi. Bấm X thêm khi hộp đang hiện: không mở hộp thứ hai.
+  - Game đang ẩn mà người chơi bấm Close ở thanh tác vụ (Windows) hay Quit ở Dock (macOS): game hiện lại rồi mới hỏi
+    (`DesktopWindow.Show`: Windows `ShowWindow` SW_RESTORE + `SetForegroundWindow`, macOS `[NSApp unhide:]` +
+    `activateIgnoringOtherApps:`). Windows nhớ cửa sổ của game từ khung đầu tiên game ở trước.
+- Tự động tắt: bấm X thoát ngay như cũ.
+- Game tự thoát thì không hỏi: đổi màn dọc/ngang trong Cài đặt gọi `GameApp.Quit` (qua `WorldHud.QuitGame`).
+- **Không cho máy ngủ khi treo** (`DesktopWindow.SetBusy`, gọi từ `PowerSaverOverlay.Tick`):
+  - Windows: tự động đang chạy và ô "Giữ màn hình sáng khi tự động" bật thì `SetThreadExecutionState(ES_CONTINUOUS |
+    ES_SYSTEM_REQUIRED)` (máy không tự ngủ, màn hình vẫn được tắt); thôi thì trả lại `ES_CONTINUOUS`.
+  - macOS: tự động đang chạy thì `NSProcessInfo beginActivityWithOptions:` để App Nap không làm chậm game khi ẩn:
+    `NSActivityUserInitiated` (không cho máy tự ngủ) khi ô trên bật, `NSActivityUserInitiatedAllowingIdleSystemSleep` khi tắt.
+- Không chặn được: tắt bằng Task Manager / Force Quit; máy ngủ vì gập máy hay người chơi chọn Sleep thì game dừng.
+- Tắt máy / đăng xuất khi tự động đang bật: macOS hỏi app thoát, game chặn và hiện hộp hỏi nên macOS báo app không cho tắt máy
+  (người chơi chọn Tắt hẳn rồi tắt máy lại). Windows khi tắt máy: chưa thử.
+
 ## Giới hạn
 
 - Ẩn app hay tắt màn bằng nút nguồn thì game vẫn dừng như trước: phần này chỉ giúp người chơi để màn mở mà ít tốn pin. Treo cả
   khi tắt app cần server đánh hộ (chưa làm).
 - Chưa thử trên máy thật (Android/iOS): độ sáng màn không đổi (chỉ màn đen), mức tiết kiệm pin chưa đo.
+- Phần máy tính (hộp hỏi khi bấm X, ẩn cửa sổ, chặn ngủ / App Nap) chưa chạy trên bản build Windows hay macOS thật: Editor không
+  gọi các lệnh hệ thống này, test chỉ kiểm luật và hộp hỏi.
