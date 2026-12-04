@@ -789,6 +789,7 @@ REA tĩnh 03/12 (giả lập + trace, bằng chứng `captures/evidence-gate-wai
 | Có bản đồ (`s2c/11`) | `sqlf.a(sqjh, [[B)` đổi cảnh (`sqiq.d(1)`, cảnh mới một lần, không mờ) rồi `C.w()` → đăng `com.f.sqm` → `sqm.run` → `com.f.sqa.x()` → `sqjk.a()` (ẩn hộp chờ). Cảnh mới là `sqir` mới (`aa` = `q` = 0) | `sqlf.a` 0x114e308 (`w` 0x114efb0); `sqm.run` 0x2495e1c; `sqa.x` 0x24c5e98 (0x24c6084) |
 | Bị từ chối (`s2c/1256`) | server gốc từ chối cổng bằng `s2c/1256` (bảng trên). `com.f.sqv.run`: `sqlf.q()` → `C().A()`: `aa` thì `z()`; rồi `com.f.sqa.a(sqa, chữ)` → `i(String)`: `sqjk.a()` (ẩn hộp) và toast | `sqv.run` 0x249d144 (`q` 0x249d60c); `sqlf.q` 0x11327bc (`A` 0x1132b74); `sqa.i` 0x251c760 (captures/evidence-npcmenu-0212) |
 | Hết 10 s | `sqjk.act` cộng delta vào `h` (giây) và gọi `g()` khi `h ≥ i` (giả lập: dt 0,25 → khung 40, h = 10,0; dt 0,04 → khung 251): ẩn hộp rồi chạy `sqiz.run` → `sqir.z()` | `sqjk.act` 0x2db0874, `sqjk.g` 0x2db2d34, `sqiz.run` 0xec9c10 |
+| Bấm nút "Vào" (lệnh 101) | `sqag.b()` → `sqir.d(−1, 101)`, nhánh 101 của bảng nhảy (0xf5f708). Giả lập 04/12 (`emu/cmd101.py`, `cmd101.out`): **không xét `q`, không đổi `q`, không xét `aa`**. Theo thứ tự: `sqir.M()` (`aa` = 1, hộp chờ 10 s); `sqir.a(false)`; `sqcf.b()` (xoá cờ phím); `sqlp.f(0)` (đứng); gửi gói cổng `sqnh.b(sqin.o, mã)`; trả lệnh nút HUD (`sqag.a(sqd)`, `sqag.a(null, null)`). `sqir.a(Z)` chạy riêng chỉ gọi `sqlp.d(Z)` (`cmd101_aZ.out`), nên xoá cờ phím và đứng là của nhánh 101. Nên sau khi bị từ chối hay hết giờ mà vẫn đứng ở cổng (`q` = 1) thì phím không gửi nữa, nhưng bấm Vào vẫn gửi. `aa` = 1 thì nút đã ẩn (`sqir.g()`) và hộp modal chặn chạm | `sqir.d` 0xf5f5a8 (`sub w8, w21, 0x65` 0xf5f6e4, bảng 0x5c80e0) |
 | `sqir.z()` | `aa` = 0; `com.mh.b.sqa.i()` (bộ Tự động: `i && s` thì `j()`); `q` = (`N` ≠ null), còn đứng ở cổng thì phải bước ra rồi vào lại; `sqcf.b()` (xoá cờ phím); `sqlp.f(0)` (đứng); `sqir.a(true)` (`F` = 1); `N` còn và `!s` thì trả lệnh nút HUD của cổng (`sqag.a(y)`, `sqag.a(this, y)`) | `sqir.z` 0xf7abd0 (`aa` 0xf7adf8, `q` 0xf7b34c, `b()` 0xf7b82c, `f(0)` 0xf7bb2c, `a(Z)` 0xf7bcac) |
 
 Remake (Online): `WorldScreen.EnterServerGate` → `GateWait.Enter`: `RemoteWorld.FlushMove` rồi `UsePortal` (gói riêng của remake), hộp
@@ -802,7 +803,7 @@ Không làm hình đứng yên (dòng `F`).
 `sqjk.a()` → `sqjo.run` ẩn hộp **đang hiện** `e()` = `sqjk.m` (0x2dac340), kể cả hộp thay thế. Remake: `UiTimedWait.Show` ẩn hộp cũ không
 gọi timeout (đúng như game); `GateWait.Box` chỉ trả hộp khi nó còn là `UiTimedWait.Current`; `Arrived`/`Noticed` ẩn hộp đang hiện nếu cổng
 đã mở hộp. Test `GateWaitTests.A_second_timed_wait_replaces_the_gate_box_without_its_timeout_like_sqjn`,
-`New_map_after_a_replaced_box_clears_the_gate`. Chưa có: lệnh nút HUD "Vào" (`sqag`, checklist 07 #17b) và `com.mh.b.sqa.i()` (remake chưa có bộ
+`New_map_after_a_replaced_box_clears_the_gate`. Nút "Vào" (từ 04/12): `WorldScreen.PressGate` gọi `PlatformBody.DropKeyFlags`, `Stand` rồi `GateWait.Press` (gửi dù `Sent`, giữ nguyên `Sent`); test `GateWaitTests.Vao_button_*`. Chưa có: `com.mh.b.sqa.i()` (remake chưa có bộ
 Tự động đi đường của game). Offline giữ `IMapEventSource.EnterGate`.
 
 ## Đổi khu vực trong cùng map
