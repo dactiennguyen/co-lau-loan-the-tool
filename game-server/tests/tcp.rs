@@ -2192,6 +2192,96 @@ async fn logging_in_drops_from_the_top_of_the_map_like_the_original() {
     assert!(!rejected(&got));
 }
 
+/// Mặc cánh: client lơ lửng ở chân 37 lúc vào bản đồ rồi bay ở trạng thái đứng, chạy (docs/rules/movement.md#bay-bằng-cánh).
+/// Trước đây server coi là "đứng trên không" và kéo về bằng Position: nhân vật đứng im.
+#[tokio::test]
+async fn winged_players_fly_in_the_air() {
+    use game_core::data::EquipSlot;
+    use game_core::model::Equipped;
+    use game_core::movement::{state, ENTER_FEET_Y};
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let store = Arc::new(MemoryStore::default());
+    let cat = Catalog::builtin();
+    let wing = 393;
+    assert_eq!(
+        cat.item(wing)
+            .and_then(|i| i.equip.as_ref())
+            .map(|e| e.slot),
+        Some(EquipSlot::Wing),
+        "Cánh Tiên"
+    );
+    let shared = Shared::with_today(store.clone(), || Date {
+        year: 2026,
+        month: 12,
+        day: 4,
+    })
+    .with_walk_speed(u32::MAX)
+    .with_catalog(cat)
+    .with_seed(7);
+    tokio::spawn(serve(listener, shared));
+    let go = |x: u16, y: u16, st: u8| client::move_as(x, y, st, 1);
+    let rejected = |got: &[Frame]| got.iter().any(|f| f.opcode == s2c::POSITION);
+
+    let (ra, wa, _, _) = new_player(addr, "bay_canh", "Người Bay").await;
+    drop((ra, wa));
+    let id = store.character("bay_canh").await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(move |p| {
+                (p.character.x, p.character.y) = (190, 288);
+                p.equipment = vec![Equipped {
+                    slot: EquipSlot::Wing.index(),
+                    item_id: wing,
+                    durability: 300,
+                    ..Default::default()
+                }];
+            }),
+        )
+        .await
+        .unwrap();
+    let (mut r, mut w, a, _) = login_and_enter(addr, "bay_canh").await;
+    assert_eq!((a.character.x, a.character.y), (190, ENTER_FEET_Y));
+    for (x, y, st) in [
+        (190, ENTER_FEET_Y, state::STAND),
+        (200, ENTER_FEET_Y, state::RUN),
+        (210, ENTER_FEET_Y - 9, state::RUN),
+        (210, ENTER_FEET_Y + 40, state::RUN),
+        (210, ENTER_FEET_Y + 40, state::STAND),
+    ] {
+        let got = exchange(&mut r, &mut w, c2s::MOVE, &go(x, y, st)).await;
+        assert!(
+            !rejected(&got),
+            "bay tới ({x}, {y}) trạng thái {st}: {:?}",
+            opcodes(&got)
+        );
+    }
+    let got = exchange(&mut r, &mut w, c2s::MOVE, &go(210, 90, state::FALL)).await;
+    assert!(!rejected(&got));
+    let got = exchange(&mut r, &mut w, c2s::MOVE, &go(210, 60, state::FALL)).await;
+    assert!(
+        rejected(&got),
+        "cánh không đổi Rơi: đang rơi mà đi lên vẫn bị kéo về"
+    );
+    drop((r, w));
+
+    // Cởi cánh: đứng trên không lại bị kéo về.
+    store
+        .update_player(id, Box::new(|p| p.equipment.clear()))
+        .await
+        .unwrap();
+    let (mut r, mut w, _, _) = login_and_enter(addr, "bay_canh").await;
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::MOVE,
+        &go(200, ENTER_FEET_Y, state::RUN),
+    )
+    .await;
+    assert!(rejected(&got), "không cánh: đứng trên không");
+}
+
 /// Quản trị viên dời chỗ lúc offline (`keep_spot`): lần đăng nhập kế tiếp đứng đúng chỗ đó (thả xuống chỗ đứng được),
 /// không rơi từ mép trên; lần sau nữa lại rơi từ mép trên như thường.
 #[tokio::test]

@@ -729,6 +729,8 @@ Câu hỏi 03/12: "game gốc có cho nhân vật lên cao rồi rơi xuống l�
 - Unity: `CharacterRecord.flies` (`WornLook.Flies`: món loại 4 ở bất kỳ ô nào), `PlatformBody.Flies` = `flies` hoặc có hình cánh
   (hình cánh của mình cũng chỉ có khi mặc món loại 4). `MapView.ShowHero` gọi `Body.Apply` ngay sau khi dựng, trước tick vật lý đầu.
   Mock: nhân vật mock (`mock-*`) mặc Cánh Quỷ; khoá `wing=0` trong kịch bản `fix07:mock:` cởi mọi món loại 4 (`Games.Dev.MockWing`).
+- Online: bay gửi Move trạng thái 0/1 ở chỗ không có đất; server nhận khi đang mặc cánh
+  ([movement.md#bay-bằng-cánh](../../../game-server/docs/rules/movement.md#bay-bằng-cánh)).
 - Cờ cánh không đổi Nhảy (5) và Rơi (6): giả lập `sqlp.a_()` + `sqcf.a` với `t = 1` và `t = 0` từ trạng thái 5 hoặc 6 cho cùng dãy trạng
   thái và đỉnh hitbox (M7, M1, M24; `captures/evidence-fix789b/b3/wingfall-native.out`). Unity (sửa vòng 2): `PlatformBody.Physics` không
   chuyển Nhảy/Rơi sang bay (`wingfall-remake.out`). Sửa vòng 3 (02/12): chỉ sang `Fly` từ đứng (0) hoặc chạy (1), không từ chạm đất (7):

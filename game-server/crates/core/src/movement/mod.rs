@@ -164,6 +164,21 @@ pub fn check(layout: &MapLayout, from: Spot, ground_y: u16, to: Spot) -> Result<
     Ok(())
 }
 
+/// Như `check` khi đang mặc cánh (món loại 4): client bay ở trạng thái đứng (0) và chạy (1), đứng yên giữa trời được, bay
+/// xuống qua ô thang, không xét trần (docs/rules/movement.md#bay-bằng-cánh). Hai trạng thái đó chỉ còn biên và tốc độ;
+/// nhảy, rơi, chạm đất, thang vẫn như `check` vì cánh không đổi Nhảy, Rơi.
+pub fn check_winged(
+    layout: &MapLayout,
+    from: Spot,
+    ground_y: u16,
+    to: Spot,
+) -> Result<(), &'static str> {
+    if matches!(to.state, state::STAND | state::RUN) {
+        return Ok(());
+    }
+    check(layout, from, ground_y, to)
+}
+
 fn support_below(layout: &MapLayout, x: i32, y: i32) -> bool {
     let reach = (JUMP_HEIGHT + SLACK) as i32;
     [x - HALF, x, x + HALF].into_iter().any(|cx| {

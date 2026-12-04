@@ -648,6 +648,11 @@ pub(crate) fn zone(conn: &Conn) -> u8 {
     conn.session.as_ref().map_or(0, Session::zone)
 }
 
+/// Đang mặc cánh (`Look::wing` của đồ đã báo, cập nhật sau mỗi lần đổi đồ): client bay được (docs/rules/movement.md#bay-bằng-cánh).
+pub(crate) fn winged(conn: &Conn) -> bool {
+    conn.session.as_ref().is_some_and(|s| s.look.wing > 0)
+}
+
 pub(crate) fn moved(
     shared: &Shared,
     conn: &mut Conn,

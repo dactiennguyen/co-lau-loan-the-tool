@@ -114,6 +114,18 @@ kiểm biên và tốc độ. Luật đọc trong code game gốc
 - Đi lên khi nhảy, rơi, chạm đất thì đầu (chân − 32) không vào ô thiếu bit `0x08` (trần).
 - Bám thang, leo thang thì thân ở ô thang; rời thang thì cách ô thang tối đa một ô.
 
+### Bay bằng cánh
+
+- Client mặc món loại 4 (ô cánh, [items](items.md#cánh)) thì bay ở trạng thái **đứng (0)** và **chạy (1)**: lơ lửng ở chân
+  `ENTER_FEET_Y` lúc vào bản đồ (không rơi), đứng yên giữa trời, lên, xuống, chéo bằng tốc độ chạy, bay xuống qua ô thang, không
+  xét trần ([06-map-mobs](../../../docs/app/events/06-map-mobs.md#cánh-lúc-vào-bản-đồ),
+  [cờ lên khi bay](../../../docs/app/events/06-map-mobs.md#cờ-lên-khi-bay)) [Đo code].
+- Server (`movement::check_winged`, chọn theo `presence::winged`: `Look::wing` > 0 của đồ đã báo) không xét đất dưới chân và rơi
+  xuyên nền cho hai trạng thái đó; vẫn kiểm biên và tốc độ (bay dọc bằng tốc độ chạy, dưới 400). Nhảy, rơi, chạm đất, thang vẫn theo
+  các luật trên, vì cánh không đổi Nhảy, Rơi. Trước đây server coi bay là "đứng trên không" và gửi Position mỗi gói: nhân vật mặc cánh
+  đứng im ở chỗ cũ (lỗi "đeo cánh không di chuyển được").
+- Test: `wings_fly_in_the_stand_and_run_states` (`crates/core/src/movement/tests.rs`), `winged_players_fly_in_the_air` (`tests/tcp.rs`).
+
 ### Đáy bản đồ, vào bản đồ
 
 - Client đứng ở đáy bản đồ (cột không có nền bên dưới) là `y = cao`; server đổi thành `cao − 1`.
@@ -142,8 +154,8 @@ kiểm biên và tốc độ. Luật đọc trong code game gốc
 ### Đối chiếu dữ liệu
 
 Trên 12 bản đồ có lưới, mọi NPC và cổng đều tới được khi đứng trên mặt đất; quái đi qua lại trên
-đường của nó (lớp 3) và thách đấu tính theo cả đường ([battle](battle.md#thách-đấu)). Chưa có: bay bằng cánh (client có, server chưa có món cánh), lưới
-M6. Người chơi khác cùng bản đồ: [multiplayer.md](multiplayer.md).
+đường của nó (lớp 3) và thách đấu tính theo cả đường ([battle](battle.md#thách-đấu)). Bay bằng cánh: [mục trên](#bay-bằng-cánh). Chưa có:
+lưới M6. Người chơi khác cùng bản đồ: [multiplayer.md](multiplayer.md).
 
 ## Lưới bản đồ
 

@@ -61,6 +61,12 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if !rd.done() {
                 return bad_layout(w, "Move").await;
             }
+            // Mặc cánh thì client bay ở trạng thái đứng, chạy (docs/rules/movement.md#bay-bằng-cánh).
+            let check = if presence::winged(conn) {
+                movement::check_winged
+            } else {
+                movement::check
+            };
             let Some(pos) = conn.pos.as_mut() else {
                 return fail_with(w, &CommonError::NotInGame).await;
             };
@@ -98,7 +104,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             pos.at = now;
             let ok = shared.cat().inside(pos.map, x, y)
                 && jump_at.is_none_or(|t| now - t <= movement::JUMP_TIME)
-                && layout.is_none_or(|l| movement::check(l, from, pos.ground_y, to).is_ok())
+                && layout.is_none_or(|l| check(l, from, pos.ground_y, to).is_ok())
                 && pos.budget.spend((pos.x, pos.y), (x, y));
             if ok {
                 (pos.x, pos.y, pos.dirty) = (x, y, true);
