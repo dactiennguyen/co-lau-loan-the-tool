@@ -120,7 +120,7 @@ namespace Games.UI.Screens
 
             Header("PickTitle", "Nhặt rương, sửa đồ (miễn phí)");
             const float gap = AutoSpec.PickGap;
-            Hint("PickNote", "Tích là có hiệu lực ngay, không cần bấm Bắt đầu và không tốn giờ tự động.", col.Row(PadSpec.Block, LineSpec.Hint(1)));
+            Hint("PickNote", "Làm sau mỗi trận tự động. Đổi là có hiệu lực ngay, không tốn thêm giờ.", col.Row(PadSpec.Block, LineSpec.Hint(1)));
             CheckBox(c, "Tự nhặt rương rơi trong tầm", s.AutoPickChest, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoPickChest = v, FontSpec.Check, box,
                 true, LineSpec.Check, Dy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U9): sql.b() 0x27cefd0, "Tự sửa" tắt thì 7 ô

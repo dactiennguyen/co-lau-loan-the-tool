@@ -448,8 +448,11 @@ Tiểu Yêu Dê, Heo Tím sét), `hud-auto-level` (Mức tự đánh, Bình máu
 
 - [x] **Bình mana**: `AutoPlayConfig.MpPotion` / `MpPotionPct`, `AutoAi.Potions`, `best_action` cân bình nội lực; tối đa 2 bình mỗi trận.
 - [x] **Kỹ năng khi đã bỏ dải chọn**: `AutoAi.Decide` cân mọi kỹ năng đã học đủ nội lực (`AutoActions.Best`), không còn đọc `cfg.Skill`.
-- [ ] **Thứ tự ăn quân và ba ô** (`AutoPieceOrder`, `AutoRows45`, `AutoHeartWhenLow`, `AutoRows45BeforeSkill`) không còn hiện; quyết định
-  thuật toán bỏ hẳn hay dùng giá trị mặc định cố định.
+- [x] **Thứ tự ăn quân và ba ô** (`AutoPieceOrder`, `AutoRows45`, `AutoHeartWhenLow`, `AutoRows45BeforeSkill`) không hiện: người dùng
+  chốt 04/12 không cần, `best_action` tự chọn nước đi; thứ tự quân giữ mặc định, chỉ để `AutoActions.Best` phân hạng.
+- [x] **Chú thích "Nhặt rương, sửa đồ"**: nhặt và sửa chỉ chạy sau mỗi trận tự động (`WorldScreen.AfterBattle`), nên chú thích ghi
+  "Làm sau mỗi trận tự động. Đổi là có hiệu lực ngay, không tốn thêm giờ." (trước ghi "không cần bấm Bắt đầu", dễ hiểu là
+  không bật tự động cũng nhặt).
 
 
 ### Bản 1.2.0: thanh HUD và trong trận
