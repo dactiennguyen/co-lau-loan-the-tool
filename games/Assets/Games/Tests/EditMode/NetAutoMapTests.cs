@@ -288,7 +288,9 @@ namespace Games.Tests
                     Assert.AreEqual(endDrops, dropped, "mọi món BattleEnd báo đều hiện trên đất (GroundAdd)");
                     Assert.AreEqual(dropped, picked, "nhặt hết đồ trận mình rơi");
                     Assert.IsFalse(notices.Any(n => n.Contains("người khác") || n.Contains("Không thể")), "không bị từ chối khi nhặt");
-                    Assert.Less(farm.Clock.Left(now2), startLeft, "server trừ giờ tự động");
+                    // Tự động không giới hạn giờ (AutoFarmSpec.UnlimitedLeftMs) thì server không trừ giờ; có giới hạn thì phải trừ.
+                    if (farm.Clock.Unlimited) Assert.AreEqual(long.MaxValue, farm.Clock.Left(now2), "không giới hạn giờ tự động");
+                    else Assert.Less(farm.Clock.Left(now2), startLeft, "server trừ giờ tự động");
 
                     // Dừng: server chốt giờ, trả đang chạy 0.
                     farm.UserStop(now2);

@@ -136,7 +136,7 @@ Nhánh `fix-lunge2` đang sửa `BattleStage` (rung chỉ vùng giữa, thanh n�
 ### 7. Bỏ rác nhỏ mỗi khung hình
 
 - **Khoá chuỗi khi lấy khung:** [BattleArt.cs:70](../../games/Assets/Games/Runtime/UI/Screens/Battle/BattleArt.cs#L70) và [:84](../../games/Assets/Games/Runtime/UI/Screens/Battle/BattleArt.cs#L84) ghép chuỗi khoá mỗi lần lấy khung. Đổi sang mảng `Sprite` tính sẵn theo sheet, hoặc khoá số.
-- **Phát âm thanh:** [BattleUi.cs:109](../../games/Assets/Games/Runtime/UI/Screens/Battle/BattleUi.cs#L109) gọi `Camera.main` mỗi lần phát. Nhánh `fix-lunge2` đã đổi sang 6 `AudioSource` giữ sẵn; kiểm lại sau khi nhánh đó vào main.
+- **Phát âm thanh:** xong. [BattleSound.cs](../../games/Assets/Games/Runtime/UI/Screens/Battle/BattleSound.cs) giữ sẵn `SoundSpec.Voices` `AudioSource` trên camera chính, chỉ gọi `Camera.main` lúc tạo (trước đây `BattleUi.cs` gọi mỗi lần phát).
 - **Chữ số:** `BattleNumbers.Layout` tạo `List` mới mỗi lần đổi chữ. Dùng một list giữ sẵn.
 - **Tìm âm thanh:** `BattleArt.Sound()` tìm tuyến tính. Đổi sang `Dictionary` dựng một lần.
 
