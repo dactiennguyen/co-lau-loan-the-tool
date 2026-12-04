@@ -12,6 +12,8 @@ namespace Games.UI.Screens
         Toggle _remember, _agree;
         Button _submitButton;
         Text _message;
+        /// <summary>Nút chữ đổi chế độ mạng; null khi bản này không có nút.</summary>
+        Text _netMode;
         bool _busy;
         bool _usesArtwork;
 
@@ -22,7 +24,7 @@ namespace Games.UI.Screens
             {
                 _usesArtwork = true;
                 BuildArtwork(root, art);
-                NetModeSwitch.Build(root, App, () => _busy);
+                _netMode = NetModeSwitch.Build(root, App, () => _busy);
                 Keyboard(Submit, _username, _password);
                 return;
             }
@@ -37,13 +39,13 @@ namespace Games.UI.Screens
             _submitButton = AuthChrome.Button(panel, "Login", L.T("login.button.login"), Submit, AuthChrome.Orange, LoginScreenSpec.LoginButton);
             AuthChrome.Button(panel, "ToRegister", L.T("login.button.register"), () => App.Show<RegisterScreen>(), AuthChrome.Green, LoginScreenSpec.RegisterButton);
             _agree = AuthChrome.Agree(panel, LoginScreenSpec.AgreeBox, LoginScreenSpec.AgreeText, true);
-            NetModeSwitch.Build(root, App, () => _busy);
+            _netMode = NetModeSwitch.Build(root, App, () => _busy);
             Keyboard(Submit, _username, _password);
         }
 
         public override void OnShow()
         {
-            NetModeSwitch.Refresh(Root, App);
+            NetModeSwitch.Refresh(_netMode, App);
             Tell(App.TakeNotice(out bool box), box);
             _password.text = "";
             if (AppPrefs.Remember)

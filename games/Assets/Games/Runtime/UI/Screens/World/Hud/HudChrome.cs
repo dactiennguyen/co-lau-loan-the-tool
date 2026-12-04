@@ -60,13 +60,28 @@ namespace Games.UI.Screens
             return new Rect(r.x + (HudStageSpec.Width - sw) / 2f, r.y + (HudStageSpec.Height - sh) / 2f, r.width, r.height);
         }
 
-        internal static void Corners(RectTransform f, float w, float h)
+        /// <summary>Bốn ảnh góc của khung (<see cref="Corners"/>).</summary>
+        internal readonly struct FrameCorners
+        {
+            public readonly Image TopLeft, TopRight, BottomLeft, BottomRight;
+
+            public FrameCorners(Image topLeft, Image topRight, Image bottomLeft, Image bottomRight)
+            {
+                TopLeft = topLeft;
+                TopRight = topRight;
+                BottomLeft = bottomLeft;
+                BottomRight = bottomRight;
+            }
+        }
+
+        internal static FrameCorners Corners(RectTransform f, float w, float h)
         {
             const float c = HudFrameSpec.Corner.Size;
-            UiKit.Img(f, "CornerTL", HudFrameSpec.Corner.TL, 0, 0, c, c);
-            UiKit.Img(f, "CornerTR", HudFrameSpec.Corner.TR, w - c, 0, c, c);
-            UiKit.Img(f, "CornerBL", HudFrameSpec.Corner.BL, 0, h - c, c, c);
-            UiKit.Img(f, "CornerBR", HudFrameSpec.Corner.BR, w - c, h - c, c, c);
+            Image tl = UiKit.Img(f, "CornerTL", HudFrameSpec.Corner.TL, 0, 0, c, c);
+            Image tr = UiKit.Img(f, "CornerTR", HudFrameSpec.Corner.TR, w - c, 0, c, c);
+            Image bl = UiKit.Img(f, "CornerBL", HudFrameSpec.Corner.BL, 0, h - c, c, c);
+            Image br = UiKit.Img(f, "CornerBR", HudFrameSpec.Corner.BR, w - c, h - c, c, c);
+            return new FrameCorners(tl, tr, bl, br);
         }
 
         internal static Image Panel(Transform parent, string name, float x, float y, float w, float h) =>
@@ -90,10 +105,14 @@ namespace Games.UI.Screens
         internal static Button Btn(Transform parent, string label, bool blue, Rect r, Action click) =>
             Btn(parent, label, blue, r.x, r.y, r.width, r.height, click);
 
-        internal static Image Tab(Transform parent, string label, bool active, float x, float y, float w, float h, Action click)
+        internal static Image Tab(Transform parent, string label, bool active, float x, float y, float w, float h, Action click) =>
+            Tab(parent, label, active, x, y, w, h, click, out _);
+
+        /// <param name="text">chữ của tab (con <c>Label</c>).</param>
+        internal static Image Tab(Transform parent, string label, bool active, float x, float y, float w, float h, Action click, out Text text)
         {
             Image bg = UiKit.Nine(parent, label, active ? HudFrameSpec.Tab.Active : HudFrameSpec.Tab.Normal, HudFrameSpec.Tab.Slice, x, y, w, h);
-            UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(HudFrameSpec.Tab.FontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, w, h);
+            text = UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(HudFrameSpec.Tab.FontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, w, h);
             UiKit.Click(bg, click);
             return bg;
         }
@@ -289,8 +308,7 @@ namespace Games.UI.Screens
         internal static Image IconTab(Transform parent, string label, string icon, bool active, float x, float y, float w, float h, Action click,
             float iconSize = ListSpec.IconTab.IconSize)
         {
-            Image tab = Tab(parent, label, active, x, y, w, h, click);
-            Text t = tab.transform.Find("Label").GetComponent<Text>();
+            Image tab = Tab(parent, label, active, x, y, w, h, click, out Text t);
             float tw = t.preferredWidth / HudStageSpec.Scale, total = iconSize + ListSpec.IconTab.Gap + tw, x0 = (w - total) / 2;
             UiKit.Img(tab.transform, "Icon", icon, x0, (h - iconSize) / 2, iconSize, iconSize);
             UiKit.Put(t.rectTransform, x0 + iconSize + ListSpec.IconTab.Gap, 0, tw + ListSpec.IconTab.LabelPad, h);
@@ -392,8 +410,10 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Hàng nút giữa, dưới bảng chi tiết (Chi tiết món, Cộng điểm, Chi tiết Chợ trời); mỗi nút rộng theo chữ.</summary>
-        internal static void ButtonRow(RectTransform f, float w, float by, List<(string label, Action act)> buttons)
+        /// <returns>các nút theo thứ tự của <paramref name="buttons"/>.</returns>
+        internal static List<Image> ButtonRow(RectTransform f, float w, float by, List<(string label, Action act)> buttons)
         {
+            var made = new List<Image>(buttons.Count);
             const float bh = InfoSpec.ButtonH, gap = InfoSpec.ButtonGap;
             var widths = new List<float>();
             foreach ((string label, Action act) bt in buttons)
@@ -410,8 +430,10 @@ namespace Games.UI.Screens
                 Image bg = UiKit.Nine(f, buttons[i].label, HudFrameSpec.Button.Blue, InfoSpec.ButtonSlice, bx, by, widths[i], bh);
                 UiKit.Txt(bg.transform, "Label", buttons[i].label, TextStyle.Heading(InfoSpec.ButtonSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline, UiColor.Of(Palette.Hud.TitleStroke)), 0, 0, widths[i], bh);
                 UiKit.Click(bg, buttons[i].act);
+                made.Add(bg);
                 bx += widths[i] + gap;
             }
+            return made;
         }
 
         /// <summary>Dời mọi con của ô trong bảng chi tiết vào một khung cuộn dọc (nội dung cao <paramref name="contentH"/>).</summary>

@@ -19,6 +19,8 @@ namespace Games.UI.Screens
         HudState _state;
 
         bool _edgeOpen;
+        /// <summary>Nền mờ của bảng (khung hướng dẫn tân thủ trỏ vào).</summary>
+        readonly Image _backing;
 
         public event Action PathFind;
         public GameObject Root { get; }
@@ -31,7 +33,7 @@ namespace Games.UI.Screens
             _home = _body.anchoredPosition;
             _slide = _body.gameObject.AddComponent<HudSlide>();
             _slide.seconds = HudStageSpec.SlideSeconds;
-            UiKit.Nine(_body, "Backing", HudClusterSpec.DimOverlay, HudClusterSpec.DimSlice, P ? Spec.Portrait.Backing : Spec.Backing);
+            _backing = UiKit.Nine(_body, "Backing", HudClusterSpec.DimOverlay, HudClusterSpec.DimSlice, P ? Spec.Portrait.Backing : Spec.Backing);
 
             _mainTab = Tab(_body, L.T("quest.hud.tab_main"), Spec.MainTabX, () => Select(false));
             _sideTab = Tab(_body, L.T("quest.hud.tab_side"), Spec.SideTabX, () => Select(true));
@@ -91,7 +93,7 @@ namespace Games.UI.Screens
             Place(false);
         }
 
-        internal RectTransform Backing => (RectTransform)_body.Find("Backing");
+        internal RectTransform Backing => _backing.rectTransform;
 
         void Toggle()
         {

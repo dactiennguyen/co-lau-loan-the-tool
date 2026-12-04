@@ -19,6 +19,9 @@ namespace Games.Core.Smith
 
         /// <summary>Server không làm (Notice, như <c>s2c/1256</c> của game gốc) khi đang chờ một yêu cầu: lời của server.</summary>
         event Action<string> Refused;
+
+        /// <summary>Lời của <see cref="Refused"/> đã hiện trên màn (Online: Notice của server qua RemoteWorld), cửa sổ không báo lại.</summary>
+        bool RefusalShown { get; }
     }
 
     /// <summary>
@@ -63,6 +66,9 @@ namespace Games.Core.Smith
 
         /// <summary>Số yêu cầu đã gửi chưa có trả lời.</summary>
         public int Pending => _pending;
+
+        /// <summary>Notice của server đã hiện qua RemoteWorld.</summary>
+        public bool RefusalShown => true;
 
         void Answered()
         {

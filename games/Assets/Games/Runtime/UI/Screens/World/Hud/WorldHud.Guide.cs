@@ -139,29 +139,29 @@ namespace Games.UI.Screens
                     if (!HudFree()) return null;
                     if (!_cluster.Open) _cluster.SetOpen(true, false);
                     Rect r = new Rect(w - Spec.MenuAreaW, portrait ? Spec.Portrait.MenuAreaTop : 0, Spec.MenuAreaW, Spec.MenuAreaH);
-                    foreach (string name in RoundButtons)
-                        if (_cluster.Root.transform.Find(name) is RectTransform rt && rt.gameObject.activeInHierarchy) r = Union(r, StageRect(rt));
+                    foreach (RectTransform rt in _cluster.RoundButtons)
+                        if (rt != null && rt.gameObject.activeInHierarchy) r = Union(r, StageRect(rt));
                     if (_cluster.Open) r = Union(r, Graphics(_cluster.QuickRow));
                     return Clip(r, w, h);
                 }
                 case GuideStep.FunctionButton:
                     if (!HudFree()) return null;
-                    return _cluster.Root.transform.Find("Menu") is RectTransform menu ? StageRect(menu) : (Rect?)null;
+                    return _cluster.MenuButton != null ? StageRect(_cluster.MenuButton) : (Rect?)null;
                 case GuideStep.HudGauge:
                     if (!HudFree()) return null;
                     return StageRect(_info.Root);
                 case GuideStep.GuideTile:
                 {
-                    if (_windows.Current != "Menu" || !(Deep(_windows.CurrentRoot, L.T("menu.item.guide")) is RectTransform tile)) return null;
+                    if (!_windows.MenuTile(L.T("menu.item.guide"), out RectTransform tile, out RectTransform label)) return null;
                     // Ảnh t05: bảng Menu cuộn xuống cho thấy ô Cẩm nang (nhóm Hệ thống, cuối danh sách; ai cuộn còn mở). Chỉ cuộn một lần
                     // lúc bước bắt đầu, để người chơi vẫn kéo được.
                     ScrollRect scroll = tile.GetComponentInParent<ScrollRect>();
-                    if (restart && scroll != null && scroll.viewport != null && !Inside(StageRect(scroll.viewport), Tile(tile)))
+                    if (restart && scroll != null && scroll.viewport != null && !Inside(StageRect(scroll.viewport), Tile(tile, label)))
                     {
                         scroll.verticalNormalizedPosition = 0;
                         Canvas.ForceUpdateCanvases();
                     }
-                    return Tile(tile);
+                    return Tile(tile, label);
                 }
                 case GuideStep.TabStats:
                 case GuideStep.TabSkills:
@@ -181,11 +181,11 @@ namespace Games.UI.Screens
                 }
                 case GuideStep.PotentialAddOne:
                     // Nút id 1 "Cộng +1" của bảng (com.g.h.sqn.a(1, Rect)).
-                    return AddPointChild(AttributeSpec.AddOne);
+                    return AddPointPart(_windows.AddPointAddOne);
                 case GuideStep.PotentialWrongStat:
                 case GuideStep.PotentialClose:
                     // Nút "btn-close" của bảng (esqa.d()); remake: nút Close của ô AddPoint.
-                    return AddPointChild("Close");
+                    return AddPointPart(_windows.AddPointClose);
                 case GuideStep.SkillFirst:
                 {
                     // Ô kỹ năng 0 của cây (sqff.a(0, Rect)).
@@ -201,18 +201,12 @@ namespace Games.UI.Screens
             return null;
         }
 
-        /// <summary>Con của khung bảng cộng điểm (ô <c>AddPoint</c> của Bản thân).</summary>
-        Rect? AddPointChild(string name)
-        {
-            if (!_windows.AddPointOpen) return null;
-            Transform frame = _windows.CurrentRoot.Find("AddPoint/Frame");
-            return frame != null && frame.Find(name) is RectTransform rt && rt.gameObject.activeInHierarchy ? StageRect(rt) : (Rect?)null;
-        }
+        /// <summary>Nút của bảng cộng điểm (ô <c>AddPoint</c> của Bản thân) đang mở.</summary>
+        Rect? AddPointPart(RectTransform part) =>
+            _windows.AddPointOpen && part != null && part.gameObject.activeInHierarchy ? StageRect(part) : (Rect?)null;
 
         /// <summary>Ô Menu: ảnh và nhãn dưới nó.</summary>
-        Rect Tile(RectTransform tile) => tile.Find("Label") is RectTransform label ? Union(StageRect(tile), StageRect(label)) : StageRect(tile);
-
-        static readonly string[] RoundButtons = { "Mail", "Topup", "Menu", "Map" };
+        Rect Tile(RectTransform tile, RectTransform label) => Union(StageRect(tile), StageRect(label));
 
         /// <summary>Đích trên HUD: không có cửa sổ nào đè lên.</summary>
         bool HudFree() => _windows.Current == null && _logoutDialog == null;

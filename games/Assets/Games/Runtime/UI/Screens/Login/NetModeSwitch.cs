@@ -17,9 +17,10 @@ namespace Games.UI.Screens
         const int FontSize = 16;
 
         /// <param name="busy">màn đang đăng nhập: không đổi chế độ giữa chừng.</param>
-        public static void Build(RectTransform root, GameApp app, System.Func<bool> busy)
+        /// <returns>chữ của nút (để <see cref="Refresh"/>), null khi bản này không có nút.</returns>
+        public static Text Build(RectTransform root, GameApp app, System.Func<bool> busy)
         {
-            if (!NetConfig.CanOverride) return;
+            if (!NetConfig.CanOverride) return null;
             Text label = UiKit.Label("NetMode", root, Describe(app.Services.Net), TextStyle.Body(FontSize, Color.white, TextAnchor.LowerLeft));
             label.raycastTarget = true;
             var shadow = label.gameObject.AddComponent<Shadow>();
@@ -34,15 +35,15 @@ namespace Games.UI.Screens
                 label.text = Describe(app.Services.Net);
             });
             UiKit.Corner(label.rectTransform, Vector2.zero, Size, new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
+            return label;
         }
 
         /// <summary>Cập nhật chữ khi màn hiện lại (đổi bằng menu Games › Mạng trong lúc chạy).</summary>
-        public static void Refresh(RectTransform root, GameApp app)
+        public static void Refresh(Text label, GameApp app)
         {
-            Transform t = root.Find("NetMode");
-            if (t == null) return;
-            t.gameObject.SetActive(!app.HideNetModeSwitch);
-            t.GetComponent<Text>().text = Describe(app.Services.Net);
+            if (label == null) return;
+            label.gameObject.SetActive(!app.HideNetModeSwitch);
+            label.text = Describe(app.Services.Net);
         }
 
         static string Name(string uri) =>

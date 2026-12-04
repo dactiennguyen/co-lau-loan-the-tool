@@ -16,6 +16,9 @@ namespace Games.UI.Screens
     {
         public ItemInfoWindow(HudWindows host) : base(host) { }
 
+        /// <summary>Tên bảng chi tiết món trong cửa sổ đang mở (<see cref="HudWindows.DetailShell"/>).</summary>
+        internal const string PopupName = "ItemInfo";
+
         /// <param name="bonus">GearBonus của server (Online); null thì Online hỏi server rồi dựng lại popup khi có trả lời.</param>
         public void Open(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null)
         {
@@ -25,7 +28,7 @@ namespace Games.UI.Screens
             ItemDef d = Items.Get(it.ItemId) ?? new ItemDef { id = it.ItemId, name = L.F("item.info.unknown_name", ("id", it.ItemId)) };
 
             float ih = InfoSpec.IH;
-            (GameObject popup, RectTransform f, RectTransform b, float w) = Host.DetailShell("ItemInfo", ih);
+            (GameObject popup, RectTransform f, RectTransform b, float w) = Host.DetailShell(PopupName, ih);
             float iw = w - InfoSpec.FrameW;
             const float left = InfoSpec.Left, nameTop = InfoSpec.NameTop, nameH = InfoSpec.NameH, step = InfoSpec.Step;
             float width = iw - InfoSpec.Inset;
@@ -105,8 +108,8 @@ namespace Games.UI.Screens
             void SendOpen()
             {
                 Done(Hud.WorldSource?.Open(s, bagSlot));
-                if (Hud.WorldSource is RemoteWorldSource remote && remote.OpenWaiting)
-                    UiTimedWait.Show(Host.HudRoot, () => !remote.OpenWaiting, () => HudToast(TimedWaitSpec.TimeoutText));
+                if (Hud.WorldSource is IWorldDataSource source && source.OpenWaiting)
+                    UiTimedWait.Show(Host.HudRoot, () => !source.OpenWaiting, () => HudToast(TimedWaitSpec.TimeoutText));
             }
 
             void OpenItem()
@@ -177,23 +180,23 @@ namespace Games.UI.Screens
         /// </summary>
         void AskBonus(GameObject popup, ItemStack it, ItemDef d, int wornKind, int bagSlot, List<(string label, Action act)> custom, GearBonusRow bonus)
         {
-            if (bonus != null || ItemCatalog.EquipKind(d.type) < 0 || !(Hud.WorldSource is RemoteWorldSource remote)) return;
-            if (!remote.AskBonus(wornKind, bagSlot, out int place, out int slot)) return;
+            if (bonus != null || ItemCatalog.EquipKind(d.type) < 0 || !(Hud.WorldSource is IWorldDataSource source)) return;
+            if (!source.AskBonus(wornKind, bagSlot, out int place, out int slot)) return;
             Action<GearBonusRow> arrived = null;
             arrived = row =>
             {
                 if (popup == null)
                 {
-                    remote.BonusArrived -= arrived;
+                    source.BonusArrived -= arrived;
                     return;
                 }
                 if (row.Place != place || row.Slot != slot) return;
-                remote.BonusArrived -= arrived;
+                source.BonusArrived -= arrived;
                 if (ItemSets.FromBonus(row).Count == 0) return;
                 UnityEngine.Object.Destroy(popup);
                 Open(it, wornKind, bagSlot, custom, row);
             };
-            remote.BonusArrived += arrived;
+            source.BonusArrived += arrived;
         }
     }
 }

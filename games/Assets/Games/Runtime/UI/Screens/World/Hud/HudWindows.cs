@@ -27,6 +27,9 @@ namespace Games.UI.Screens
         string _currentName;
         /// <summary>Cửa sổ (class) dựng <see cref="_current"/>; null khi cửa sổ đang mở còn là phần <c>partial</c>.</summary>
         HudWindowBase _owner;
+        /// <summary>Bảng chi tiết nổi của <see cref="DetailShell"/> theo tên (ItemInfo, MarketInfo, AddPoint).</summary>
+        readonly Dictionary<string, HudPopup> _popups = new Dictionary<string, HudPopup>();
+        FrameCorners _dialogCorners;
 
         // Cửa sổ đã tách (giai đoạn H), xếp theo tên.
         readonly AddPointWindow _addPoint;
@@ -103,6 +106,12 @@ namespace Games.UI.Screens
         public void AddPoint(int stat) => _addPoint.Open(stat);
         /// <summary>Bảng "Cộng điểm tiềm năng" (ô <c>AddPoint</c> trong Bản thân) đang mở.</summary>
         internal bool AddPointOpen => _addPoint.IsOpen;
+
+        /// <summary>Nút "Cộng +1" của bảng Cộng điểm đang mở, null khi đóng (khung hướng dẫn tân thủ).</summary>
+        internal RectTransform AddPointAddOne => _addPoint.AddOne;
+
+        /// <summary>Nút đóng của bảng Cộng điểm đang mở, null khi đóng (khung hướng dẫn tân thủ).</summary>
+        internal RectTransform AddPointClose => _addPoint.CloseButton;
         /// <summary>Chỉ số của bảng cộng điểm đang mở, −1 khi đóng.</summary>
         internal int AddPointStat => _addPoint.Stat;
         /// <param name="scrollTo"><see cref="AutoWindow.ScrollLevel"/>, <see cref="AutoWindow.ScrollBottom"/> hay null (đầu cửa sổ).</param>
@@ -130,8 +139,9 @@ namespace Games.UI.Screens
             _itemInfo.Open(it, wornKind, bagSlot, custom, bonus);
         public void Mail() => _mail.Open();
         /// <summary>Ô chi tiết thư bên phải của Hòm thư (tab Thư đã gửi dùng chung).</summary>
-        internal void MailDetail(RectTransform f, string title, string from, string body, List<ItemStack> items, bool claimed, bool loaded) =>
-            _mail.Detail(f, title, from, body, items, claimed, loaded);
+        internal void MailDetail(RectTransform f, MailWindow.DetailHints hints, string title, string from, string body, List<ItemStack> items, bool claimed,
+            bool loaded) =>
+            _mail.Detail(f, hints, title, from, body, items, claimed, loaded);
         /// <summary>Dựng lại Hòm thư theo tab và thư đang chọn.</summary>
         internal void MailView() => _mail.View();
         internal void MailSendTab(RectTransform f, HudState s) => _mailSend.SendTab(f, s);
@@ -139,6 +149,8 @@ namespace Games.UI.Screens
         public void Market() => _market.Open(0);
         public void Market(int tab) => _market.Open(tab);
         public void Menu() => _menu.Open();
+        /// <summary>Ô nhãn <paramref name="label"/> của bảng Menu đang mở (ảnh, nhãn dưới ảnh).</summary>
+        internal bool MenuTile(string label, out RectTransform icon, out RectTransform text) => _menu.Tile(label, out icon, out text);
         public void Pickup(ItemStack it, Action pick) => _pickup.Open(it, pick);
         public bool PickupOpen => _pickup.IsOpen;
         public void Privilege() => _privilege.Open();
@@ -249,7 +261,7 @@ namespace Games.UI.Screens
             Image frame = UiKit.Nine(root, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x - growL, y - growT, fw, fh, Edge.C);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
-            Corners(f, fw, fh);
+            _dialogCorners = Corners(f, fw, fh);
             const float plateW = HudFrameSpec.Dialog.PlateW, plateH = HudFrameSpec.Dialog.PlateH;
             Image plate = UiKit.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (fw - plateW) / 2,
                 HudFrameSpec.Dialog.PlateTop, plateW, plateH);
@@ -260,6 +272,9 @@ namespace Games.UI.Screens
             UiKit.Click(close, Close);
             return content;
         }
+
+        /// <summary>Góc khung của <see cref="Dialog(string, string, float, float, float, float, float, float, float, float)"/> dựng gần nhất.</summary>
+        internal FrameCorners DialogCorners => _dialogCorners;
 
         internal RectTransform Dialog(string name, string title, Rect box, Vector4 grow = default) =>
             Dialog(name, title, box.x, box.y, box.width, box.height, grow.x, grow.y, grow.z, grow.w);
@@ -280,13 +295,17 @@ namespace Games.UI.Screens
         /// Bảng chi tiết nổi trong cửa sổ đang mở (Chi tiết món, Cộng điểm, Chi tiết Chợ trời): lớp chặn chạm tên <paramref name="name"/>
         /// (thay bảng cùng tên đang có), khung, ô trong cao <paramref name="ih"/>, nút đóng. Chạm ra ngoài hay nút đóng: <see cref="ClosePopup"/>.
         /// </summary>
-        internal (GameObject popup, RectTransform frame, RectTransform inner, float w) DetailShell(string name, float ih)
+        internal (GameObject popup, RectTransform frame, RectTransform inner, float w) DetailShell(string name, float ih) => DetailShell(name, ih, out _);
+
+        /// <param name="close">nút đóng của bảng.</param>
+        internal (GameObject popup, RectTransform frame, RectTransform inner, float w) DetailShell(string name, float ih, out Image close)
         {
-            Transform old = _current.transform.Find(name);
-            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
+            HudPopup slot = Popup(name);
+            slot.CloseIn(_current.transform);
             Image block = UiKit.Image(name, _current.transform, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             GameObject popup = block.gameObject;
+            slot.Track(popup);
             UiKit.Click(block, () => ClosePopup(popup)).transition = Selectable.Transition.None;
             float iw = DetailWidth(Application.isMobilePlatform, StageSize.Current().w);
             float w = iw + InfoSpec.FrameW, h = ih + InfoSpec.FrameH;
@@ -301,7 +320,7 @@ namespace Games.UI.Screens
             RectTransform f = frame.rectTransform;
             Corners(f, w, h);
             Image inner = UiKit.Nine(f, "Detail", HudFrameSpec.Panel.Key, InfoSpec.InnerSlice, InfoSpec.IX, InfoSpec.IY, iw, ih);
-            Image close = UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, w - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
+            close = UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, w - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
             UiKit.Click(close, () => ClosePopup(popup));
             return (popup, f, inner.rectTransform, w);
         }
@@ -321,8 +340,16 @@ namespace Games.UI.Screens
         /// <summary>Huỷ bảng nổi tên <paramref name="name"/> trong cửa sổ đang mở (Pháp sư, Chế tạo: đóng Chi tiết món trước khi đổi tab, đặt món).</summary>
         internal void ClosePopupNamed(string name)
         {
-            Transform t = _current != null ? _current.transform.Find(name) : null;
-            if (t != null) UnityEngine.Object.Destroy(t.gameObject);
+            if (_current != null && _popups.TryGetValue(name, out HudPopup slot)) slot.CloseIn(_current.transform);
+        }
+
+        /// <summary>Bảng chi tiết tên <paramref name="name"/> (<see cref="DetailShell"/>) đang mở trong cửa sổ đang mở.</summary>
+        internal bool PopupOpen(string name) => _current != null && _popups.TryGetValue(name, out HudPopup slot) && slot.OpenIn(_current.transform);
+
+        HudPopup Popup(string name)
+        {
+            if (!_popups.TryGetValue(name, out HudPopup slot)) _popups[name] = slot = new HudPopup();
+            return slot;
         }
 
         internal void HudToast(string text)

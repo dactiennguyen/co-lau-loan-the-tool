@@ -32,6 +32,9 @@ namespace Games.Core.Craft
         /// <summary>Lệnh chế bị từ chối: lời của server (Online lời đó đã hiện qua Notice).</summary>
         event Action<string> Refused;
 
+        /// <summary>Lời của <see cref="Refused"/> đã hiện trên màn (Online: Notice của server qua RemoteWorld), cửa sổ không báo lại.</summary>
+        bool RefusalShown { get; }
+
         /// <summary>Lời báo kèm một lần chế được (Offline; Online server gửi Notice).</summary>
         event Action<string> Said;
     }
@@ -48,6 +51,9 @@ namespace Games.Core.Craft
         bool _asked, _listPending;
         string? _notice;
         float _noticeAge;
+
+        /// <summary>Notice của server đã hiện qua RemoteWorld.</summary>
+        public bool RefusalShown => true;
 
         public RemoteCraft(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 

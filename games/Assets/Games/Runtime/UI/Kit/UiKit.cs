@@ -344,7 +344,10 @@ namespace Games.UI
             return button;
         }
 
-        public static Toggle Toggle(string name, Transform parent, string label, bool on)
+        public static Toggle Toggle(string name, Transform parent, string label, bool on) => Toggle(name, parent, label, on, out _);
+
+        /// <param name="text">chữ cạnh ô (con <c>Label</c>).</param>
+        public static Toggle Toggle(string name, Transform parent, string label, bool on, out Text text)
         {
             RectTransform row = Row(name, parent, UiKitSpec.Toggle.RowSpacing, UiKitSpec.Toggle.RowHeight);
             HorizontalLayoutGroup layout = row.GetComponent<HorizontalLayoutGroup>();
@@ -358,8 +361,8 @@ namespace Games.UI
             Image check = Image("Check", box.transform, Theme.primary, Rounded);
             Stretch(check.rectTransform, UiKitSpec.Toggle.CheckInset);
 
-            Text t = Label("Label", row, label, TextStyle.Body(UiKitSpec.Toggle.LabelSize, Theme.muted));
-            Size(t.gameObject, flex: 1);
+            text = Label("Label", row, label, TextStyle.Body(UiKitSpec.Toggle.LabelSize, Theme.muted));
+            Size(text.gameObject, flex: 1);
 
             Toggle toggle = row.gameObject.AddComponent<Toggle>();
             toggle.targetGraphic = box;
@@ -383,32 +386,42 @@ namespace Games.UI
                 t.fontSize = fontSize;
                 t.color = Theme.text;
             }
-            Transform arrow = go.transform.Find("Arrow");
+            RectTransform arrow = DropdownArrow(dropdown);
             if (arrow != null)
             {
                 arrow.GetComponent<Image>().enabled = false;
                 Text a = Label("Glyph", arrow, UiKitSpec.Dropdown.ArrowGlyph, TextStyle.Body(fontSize, Theme.muted, TextAnchor.MiddleCenter));
                 Stretch(a.rectTransform);
             }
-            Transform template = go.transform.Find("Template");
+            RectTransform template = dropdown.template;
             if (template != null)
             {
                 template.GetComponent<Image>().color = Theme.panel;
-                var rt = (RectTransform)template;
-                rt.sizeDelta = new Vector2(rt.sizeDelta.x, UiKitSpec.Dropdown.TemplateHeight);
-                Transform item = template.Find("Viewport/Content/Item");
+                template.sizeDelta = new Vector2(template.sizeDelta.x, UiKitSpec.Dropdown.TemplateHeight);
+                var item = dropdown.itemText != null ? (RectTransform)dropdown.itemText.transform.parent : null;
                 if (item != null)
                 {
-                    ((RectTransform)item).sizeDelta = new Vector2(0, fontSize + UiKitSpec.Dropdown.ItemPad);
-                    Image bg = item.Find("Item Background")?.GetComponent<Image>();
-                    if (bg != null) bg.color = Theme.field;
-                    Image check = item.Find("Item Checkmark")?.GetComponent<Image>();
-                    if (check != null) check.color = Theme.primary;
+                    item.sizeDelta = new Vector2(0, fontSize + UiKitSpec.Dropdown.ItemPad);
+                    Toggle row = item.GetComponent<Toggle>();
+                    if (row != null && row.targetGraphic is Image bg) bg.color = Theme.field;
+                    if (row != null && row.graphic is Image check) check.color = Theme.primary;
                 }
-                Transform content = template.Find("Viewport/Content");
-                if (content != null) ((RectTransform)content).sizeDelta = new Vector2(0, fontSize + UiKitSpec.Dropdown.ItemPad);
+                ScrollRect list = template.GetComponent<ScrollRect>();
+                if (list != null && list.content != null) list.content.sizeDelta = new Vector2(0, fontSize + UiKitSpec.Dropdown.ItemPad);
             }
             return dropdown;
+        }
+
+        /// <summary>
+        /// Ô mũi tên của hộp chọn dựng bằng <see cref="DefaultControls.CreateDropdown"/>: con trực tiếp không phải chữ đang chọn
+        /// (<see cref="UnityEngine.UI.Dropdown.captionText"/>) và không phải <see cref="UnityEngine.UI.Dropdown.template"/>.
+        /// </summary>
+        public static RectTransform DropdownArrow(Dropdown dropdown)
+        {
+            Transform caption = dropdown.captionText != null ? dropdown.captionText.transform : null;
+            foreach (Transform child in dropdown.transform)
+                if (child != caption && child != dropdown.template) return (RectTransform)child;
+            return null;
         }
 
         public static void Spacer(Transform parent, float height)

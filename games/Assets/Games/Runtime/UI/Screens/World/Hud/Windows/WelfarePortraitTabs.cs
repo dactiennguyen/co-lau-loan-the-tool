@@ -39,7 +39,7 @@ namespace Games.UI.Screens
         RectTransform WelfarePortraitScroll(RectTransform page, float height)
         {
             Rect view = new Rect(0, _welfareScroll.y, _welfarePageW, _welfareScroll.height);
-            RectTransform c = Scroll(page, "Scroll", view, out _);
+            RectTransform c = Scroll(page, "Scroll", view, out _pageScroll);
             ContentHeight(c, Mathf.Max(view.height, height));
             return c;
         }

@@ -58,8 +58,7 @@ namespace Games.UI.Screens
                 _stale = false;
                 return;
             }
-            Transform t = CurrentRoot;
-            if (t.Find("ItemInfo") != null || UiKit.ModalOpen(t)) return;
+            if (Host.PopupOpen(ItemInfoWindow.PopupName) || UiKit.ModalOpen(CurrentRoot)) return;
             _stale = false;
             int stat = Host.AddPointStat;
             int pick = _skillPick;
@@ -155,8 +154,7 @@ namespace Games.UI.Screens
                 for (int j = 0; j < names.Length; j++) pages[j].gameObject.SetActive(j == k);
                 if (k == SkillsTab) enterSkills?.Invoke();
             }, selectOnClick: false);
-            BagPage(pages[0], s);
-            BagItems(pages[0], s);
+            BagItems(BagPage(pages[0], s), s);
             StatsPage(pages[1], s);
             enterSkills = SkillsPage(pages[SkillsTab], s);
             for (int j = 0; j < names.Length; j++) pages[j].gameObject.SetActive(j == tab);
@@ -311,7 +309,8 @@ namespace Games.UI.Screens
             });
         }
 
-        void BagPage(RectTransform page, HudState s)
+        /// <returns>nút Sắp xếp.</returns>
+        Button BagPage(RectTransform page, HudState s)
         {
             bool p = StageMode.Portrait;
             Panel(page, "Bag", p ? SelfPortrait.PagePanel : SelfSpec.PagePanel);
@@ -346,14 +345,14 @@ namespace Games.UI.Screens
                 });
             }
             _bagFocus = SkillFocus.Make(grid);
-            Pressed(Btn(page, L.T("self.bag.sort"), true, p ? SelfPortrait.Bag.SortButton : SelfSpec.Bag.SortButton, null));
+            Button sort = Btn(page, L.T("self.bag.sort"), true, p ? SelfPortrait.Bag.SortButton : SelfSpec.Bag.SortButton, null);
+            Pressed(sort);
+            return sort;
         }
 
-        void BagItems(RectTransform page, HudState s)
+        void BagItems(Button sort, HudState s)
         {
-            Transform sort = page.Find(L.T("self.bag.sort"));
-            if (sort != null && sort.GetComponent<Button>() is Button b)
-                b.onClick.AddListener(() => { Hud.WorldSource?.Sort(s); Hud.OpenSelf(0); });
+            if (sort != null) sort.onClick.AddListener(() => { Hud.WorldSource?.Sort(s); Hud.OpenSelf(0); });
         }
 
         void StatsPage(RectTransform page, HudState s)

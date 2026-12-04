@@ -29,6 +29,12 @@ namespace Games.UI.Screens
 
         public GameObject Root { get; }
 
+        /// <summary>Nút tròn Chức năng (Menu).</summary>
+        internal RectTransform MenuButton { get; }
+
+        /// <summary>Bốn nút tròn góc phải: Thư, Nạp, Chức năng, Bản đồ.</summary>
+        internal System.Collections.Generic.IReadOnlyList<RectTransform> RoundButtons { get; }
+
         public HudCluster(RectTransform parent, Actions a)
         {
             RectTransform root = UiKit.Stretch(UiKit.Node("Cluster", parent));
@@ -40,6 +46,8 @@ namespace Games.UI.Screens
             _topup = topup.gameObject;
             Image menu = Round(root, "Menu", Spec.Round.Menu, Spec.Round.MenuX, a.Menu);
             Image map = Round(root, "Map", Spec.Round.Map, Spec.Round.MapX, a.Map);
+            MenuButton = menu.rectTransform;
+            RoundButtons = new[] { _mail, topup.rectTransform, MenuButton, map.rectTransform };
             _mailDot = UiKit.Img(root, "MailDot", Spec.BadgeDot, Spec.Round.MailDot, Edge.TR).gameObject;
 
             _mapName = UiKit.Txt(root, "MapName", "", TextStyle.Body(_portrait ? Spec.Portrait.MapNameSize : Spec.MapNameSize, Color.white, TextAnchor.MiddleCenter), Spec.MapName, Edge.TR);

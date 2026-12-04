@@ -1,4 +1,4 @@
-// Chép từ [[shop]] của game-server/data/world.toml (03/12: Giáp, Trang sức open beta; mã 10001–10004 đổi về 1–4 như RemoteWorldSource.ClientItemId).
+// Chép từ [[shop]] của game-server/data/world.toml (03/12: Giáp, Trang sức open beta; mã 10001–10004 đổi về 1–4 như ServerItemIds.ClientItemId).
 namespace Games.Dev
 {
     static class MockShopsData

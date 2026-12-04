@@ -51,17 +51,6 @@ namespace Games
 
         static ItemCatalog Cat => ItemArt.Catalog;
 
-        /// <summary>Mã client cho món chỉ server có (đồ mẫu 1–4 của server): <see cref="ServerOnlyBase"/> + mã server.</summary>
-        public const int ServerOnlyBase = 900000;
-
-        /// <summary>
-        /// Mã vật phẩm server → client (game-server/docs/rules/items.md): server để 1–4 cho đồ mẫu riêng (client không có,
-        /// đổi sang <see cref="ServerOnlyBase"/> + mã) và dời 4 món gốc mang mã đó sang 10001–10004 (đổi về 1–4); còn lại trùng
-        /// mã của game.
-        /// </summary>
-        public static int ClientItemId(uint id) =>
-            id >= 10001 && id <= 10004 ? (int)(id - 10000) : id >= 1 && id <= 4 ? ServerOnlyBase + (int)id : (int)id;
-
         /// <summary>Độ bền tối đa mặc định của trang bị bên server (game-server/docs/rules/items.md#độ-bền).</summary>
         const int ServerDurability = 60;
 
@@ -72,7 +61,7 @@ namespace Games
         /// </summary>
         static ItemDef ServerTemplate(int id, string name)
         {
-            switch (id - ServerOnlyBase)
+            switch (id - ServerItemIds.ServerOnlyBase)
             {
                 case 1:
                 case 2:
@@ -204,7 +193,7 @@ namespace Games
 
         internal static ItemStack Stack(ItemRow row, DurabilityRow? durability)
         {
-            int id = ClientItemId(row.ItemId);
+            int id = ServerItemIds.ClientItemId(row.ItemId);
             ItemDef d = Cat?.Get(id);
             if (Cat != null) // món bảng của game không có: đồ mẫu của server, hay món lạ hiện bằng tên server gửi
                 d = d == null && ServerTemplate(id, row.Name) is ItemDef t ? Cat.Remember(t) : Cat.Remember(id, row.Name, row.Quantity > 1);
@@ -321,7 +310,7 @@ namespace Games
             if (fees == null) return;
             s.OpenFees.Clear();
             foreach (OpenFeeRow f in fees)
-                s.OpenFees[ClientItemId(f.Item)] = new HudState.OpenFee { Fee = (int)Math.Min(f.Fee, int.MaxValue), Currency = ClientCurrency(f.Currency) };
+                s.OpenFees[ServerItemIds.ClientItemId(f.Item)] = new HudState.OpenFee { Fee = (int)Math.Min(f.Fee, int.MaxValue), Currency = ClientCurrency(f.Currency) };
         }
 
         public static int ClientCurrency(int server) => server == OpenFeeRow.Xu ? ItemActionSpec.OpenFee.CurrencyXu

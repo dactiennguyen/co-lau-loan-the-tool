@@ -1,3 +1,4 @@
+using Games.Core.Items;
 using Games.Core.Shop;
 
 namespace Games.UI.Screens
@@ -72,7 +73,7 @@ namespace Games.UI.Screens
             _hud.ShowShop(ForClient(list), tab, (t, r, q) => shop != null && shop.Buy(npc, t.Id, r.Slot, q) ? null : RemoteWorldSource.Lost);
         }
 
-        /// <summary>Bản sao của gói Shop với mã vật phẩm của client (<see cref="RemoteWorldSource.ClientItemId"/>); ô, mã cửa hàng giữ nguyên để gửi Buy.</summary>
+        /// <summary>Bản sao của gói Shop với mã vật phẩm của client (<see cref="ServerItemIds.ClientItemId"/>); ô, mã cửa hàng giữ nguyên để gửi Buy.</summary>
         static ShopList ForClient(ShopList list)
         {
             var copy = new ShopList { Npc = list.Npc, NpcName = list.NpcName };
@@ -82,7 +83,7 @@ namespace Games.UI.Screens
                 foreach (ShopRow r in t.Rows)
                     tab.Rows.Add(new ShopRow
                     {
-                        Slot = r.Slot, ItemId = (uint)RemoteWorldSource.ClientItemId(r.ItemId), Name = r.Name, Currency = r.Currency, Price = r.Price,
+                        Slot = r.Slot, ItemId = (uint)ServerItemIds.ClientItemId(r.ItemId), Name = r.Name, Currency = r.Currency, Price = r.Price,
                         SellPrice = r.SellPrice,
                     });
                 copy.Shops.Add(tab);

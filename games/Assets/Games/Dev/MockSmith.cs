@@ -35,6 +35,9 @@ namespace Games.Dev
 
         public MockSmith(HudState s) => _s = s;
 
+        /// <summary>Không có server: cửa sổ báo lời từ chối.</summary>
+        public bool RefusalShown => false;
+
         public event Action<SmithQuote> Quoted;
         public event Action<SmithResult> Finished;
         public event Action<SmithPreview> Previewed;

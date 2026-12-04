@@ -59,14 +59,16 @@ namespace Games.UI.Screens
             };
             string[] icons = CheckinWindowSpec.TabIcons;
             TabStrip tabs = null;
+            var tabViews = new TabView[CheckinWindowSpec.TabCount];
             int shown = -1;
             void Show(int k, bool refill)
             {
                 // Vẽ lại vì dữ liệu server đổi: giữ chỗ cuộn dọc của trang (lịch Điểm danh nằm dưới phần cuộn).
-                ScrollRect old = refill ? page.Find("Scroll")?.GetComponent<ScrollRect>() : null;
+                ScrollRect old = refill ? _pageScroll : null;
                 float keep = old != null ? old.verticalNormalizedPosition : 1;
-                // Ra khỏi trang ngay: Find bên dưới chỉ thấy phần vừa dựng; test EditMode, UiMock huỷ ngay.
+                // Ra khỏi trang ngay; test EditMode, UiMock huỷ ngay.
                 page.ClearChildren(detach: true, immediateOutsidePlay: true);
+                _pageScroll = null;
                 shown = k;
                 title.text = WelfareTitle(k, names, title.transform.parent);
                 tabs.Select(k);
@@ -74,10 +76,10 @@ namespace Games.UI.Screens
                 else if (k == CheckinWindowSpec.CheckinTab) Checkin(page, s, WelfareCheckIn(page));
                 else if (portrait) WelfareTabPortrait(k, page, s, Hud.Character != null ? Hud.Character.level : 0);
                 else WelfareTab(k, page, s, Hud.Character != null ? Hud.Character.level : 0);
-                if (old != null && page.Find("Scroll")?.GetComponent<ScrollRect>() is ScrollRect now)
+                if (old != null && _pageScroll != null)
                 {
                     Canvas.ForceUpdateCanvases();
-                    now.verticalNormalizedPosition = keep;
+                    _pageScroll.verticalNormalizedPosition = keep;
                 }
                 // Hiện tab Online hay Điểm danh thì xin tiến độ (sqc.a(I,Z) 0x2eca7d4 gọi sqab.b(); sql.b() → sqy.b() → c2s/1239).
                 if (!refill && (k == CheckinWindowSpec.CheckinTab || k == OnlineTab)) Hud.WelfareOpened();
@@ -86,17 +88,18 @@ namespace Games.UI.Screens
             {
                 Image tab = UiKit.Img(w, names[i], i == CheckinWindowSpec.CheckinTab ? CheckinWindowSpec.TabOn : CheckinWindowSpec.Tab, CheckinWindowSpec.TabX,
                     CheckinWindowSpec.TabY + CheckinWindowSpec.TabStep * i, CheckinWindowSpec.TabW, CheckinWindowSpec.TabH);
-                UiKit.Img(tab.transform, "Icon", icons[i], CheckinWindowSpec.TabIcon);
-                UiKit.Txt(tab.transform, "Label", names[i], TextStyle.Heading(CheckinWindowSpec.TabLabelSize, Color.white, TextAnchor.MiddleCenter), CheckinWindowSpec.TabLabel);
-                if (portrait) WelfarePortraitTab(tab, i, i == CheckinWindowSpec.CheckinTab, sw);
+                TabView view = tabViews[i] = new TabView { Tab = tab };
+                view.Icon = UiKit.Img(tab.transform, "Icon", icons[i], CheckinWindowSpec.TabIcon);
+                view.Label = UiKit.Txt(tab.transform, "Label", names[i], TextStyle.Heading(CheckinWindowSpec.TabLabelSize, Color.white, TextAnchor.MiddleCenter), CheckinWindowSpec.TabLabel);
+                if (portrait) WelfarePortraitTab(view, i, i == CheckinWindowSpec.CheckinTab, sw);
                 UiKit.Click(tab, click);
                 return tab;
             }
             void PaintTab(Image tab, int j, bool on)
             {
                 tab.sprite = HudArt.Current != null ? HudArt.Current.Get(on ? CheckinWindowSpec.TabOn : CheckinWindowSpec.Tab) : null;
-                if (portrait) WelfarePortraitTab(tab, j, on, sw);
-                WelfareTabLabel(tab, on);
+                if (portrait) WelfarePortraitTab(tabViews[j], j, on, sw);
+                WelfareTabLabel(tabViews[j].Label, on);
             }
             tabs = new TabStrip(CheckinWindowSpec.TabCount, MakeTab, PaintTab, k => Show(k, false), selectOnClick: false);
             // Chưa có nạp (HudState.TopUpEnabled): ẩn tab "Nạp đầu", tab cuối nên các tab khác không dời.
@@ -106,9 +109,10 @@ namespace Games.UI.Screens
             {
                 // sqf.c(Batch): tab có chấm (sqc.a(I)Z) vẽ ảnh sqk.H 18 × 18 ở (mép phải ô tab đang vẽ − 20, đỉnh hàng + 2). Bản làm lại có
                 // một cờ chấm (s2c/1279), đặt ở tab Điểm danh.
-                Image tab = tabs[CheckinWindowSpec.CheckinTab];
-                dot = UiKit.Img(tab.transform, "Dot", HudClusterSpec.BadgeDot, 0, 0, WelfarePortrait.DotSize, WelfarePortrait.DotSize).gameObject;
-                WelfarePortraitTab(tab, CheckinWindowSpec.CheckinTab, true, sw);
+                TabView view = tabViews[CheckinWindowSpec.CheckinTab];
+                view.Dot = UiKit.Img(view.Tab.transform, "Dot", HudClusterSpec.BadgeDot, 0, 0, WelfarePortrait.DotSize, WelfarePortrait.DotSize);
+                dot = view.Dot.gameObject;
+                WelfarePortraitTab(view, CheckinWindowSpec.CheckinTab, true, sw);
             }
             else dot = UiKit.Img(w, "Dot", HudClusterSpec.BadgeDot, CheckinWindowSpec.DotRect).gameObject;
             dot.SetActive(s.WelfareDot);
@@ -126,19 +130,29 @@ namespace Games.UI.Screens
         /// <summary>Vùng cuộn của trang (khung trang ngang 922 rộng). Khi dọc kéo cao bằng ScrollPane dọc chia tỉ lệ thu trang.</summary>
         Rect _welfareScroll = WelfareSpec.Scroll;
 
+        /// <summary>Phần cuộn (con <c>Scroll</c>) của trang đang hiện; null khi trang không có (Giftcode, Nạp đầu).</summary>
+        ScrollRect _pageScroll;
+
+        /// <summary>Ô tab bên trái: nền, icon, chữ; chấm đỏ chỉ ở tab Điểm danh khi dọc.</summary>
+        sealed class TabView
+        {
+            public Image Tab, Icon, Dot;
+            public Text Label;
+        }
+
         /// <summary>Đặt tab Phúc lợi khi dọc: ô, icon, chữ theo sqf.c(Batch) (docs/remake/portrait-mode.md#phúc-lợi).</summary>
-        static void WelfarePortraitTab(Image tab, int i, bool on, float stageW)
+        static void WelfarePortraitTab(TabView tab, int i, bool on, float stageW)
         {
             Rect r = WelfarePortrait.Tab(i, stageW), at = on ? WelfarePortrait.On(r) : r;
-            UiKit.Put(tab.rectTransform, Edge.TL, at.x, at.y, at.width, at.height);
+            UiKit.Put(tab.Tab.rectTransform, Edge.TL, at.x, at.y, at.width, at.height);
             float dx = r.x - at.x, dy = r.y - at.y;
-            if (tab.transform.Find("Icon") is RectTransform icon)
-                UiKit.Put(icon, Edge.TL, dx + WelfarePortrait.IconDx, dy + (on ? WelfarePortrait.IconOnDy : WelfarePortrait.IconDy), WelfarePortrait.IconSize,
+            if (tab.Icon != null)
+                UiKit.Put(tab.Icon.rectTransform, Edge.TL, dx + WelfarePortrait.IconDx, dy + (on ? WelfarePortrait.IconOnDy : WelfarePortrait.IconDy), WelfarePortrait.IconSize,
                     WelfarePortrait.IconSize);
-            if (tab.transform.Find("Dot") is RectTransform dot)
-                UiKit.Put(dot, Edge.TL, at.width - WelfarePortrait.DotRight, dy + WelfarePortrait.DotDy, WelfarePortrait.DotSize, WelfarePortrait.DotSize);
-            if (tab.transform.Find("Label") is RectTransform label)
-                UiKit.Put(label, Edge.TL, dx + WelfarePortrait.LabelDx - WelfarePortrait.LabelW / 2, dy + WelfarePortrait.LabelDy - WelfarePortrait.LabelH / 2,
+            if (tab.Dot != null)
+                UiKit.Put(tab.Dot.rectTransform, Edge.TL, at.width - WelfarePortrait.DotRight, dy + WelfarePortrait.DotDy, WelfarePortrait.DotSize, WelfarePortrait.DotSize);
+            if (tab.Label != null)
+                UiKit.Put(tab.Label.rectTransform, Edge.TL, dx + WelfarePortrait.LabelDx - WelfarePortrait.LabelW / 2, dy + WelfarePortrait.LabelDy - WelfarePortrait.LabelH / 2,
                     WelfarePortrait.LabelW, WelfarePortrait.LabelH);
         }
 
@@ -159,7 +173,7 @@ namespace Games.UI.Screens
         void CheckinPortrait(RectTransform page, HudState s, Action checkIn)
         {
             Rect view = new Rect(0, _welfareScroll.y, CheckinP.W, _welfareScroll.height);
-            RectTransform c = Scroll(page, "Scroll", view, out _);
+            RectTransform c = Scroll(page, "Scroll", view, out _pageScroll);
             ContentHeight(c, Mathf.Max(view.height, CheckinP.ContentH));
             void Trough(string name, Rect r) => UiKit.Nine(c, name, WelfareSpec.Trough, CheckinP.TroughSlice, r);
             void Plate(string name, string text, float y)
@@ -194,9 +208,8 @@ namespace Games.UI.Screens
             GiftBtn(c, s.CheckedIn ? L.T("welfare.checkin.done") : L.T("welfare.checkin.button"), s.CheckedIn ? HudCheckinSpec.ButtonDisabled : WelfareSpec.Button.Yellow, false,
                 CheckinP.Button.x, CheckinP.Button.y, CheckinP.Button.width, CheckinP.Button.height, checkIn);
 
-            int done = 0;
-            for (int d = 1; d <= s.CheckinDaysInMonth; d++)
-                if ((s.CheckinMask & (1 << (d - 1))) != 0) done++;
+            CheckinCalendar calendar = Calendar(s);
+            int done = calendar.Done;
             int goal = WelfareSpec.Calendar.MonthGoal, step = WelfareSpec.Calendar.MarkStep;
             Say("MonthTitle", L.T("welfare.checkin.month_goal"), WelfareSpec.Header.TextSize, GiftInk, TextAnchor.MiddleLeft, CheckinP.MonthTitle.x, CheckinP.MonthTitle.y);
             Rect bar = CheckinP.Bar;
@@ -217,18 +230,15 @@ namespace Games.UI.Screens
             IReadOnlyList<string> week = Weekdays;
             for (int k = 0; k < 7; k++)
                 Say("Week " + k, week[k], HudCheckinSpec.CanSize, GiftBrown, TextAnchor.MiddleCenter, CheckinP.WeekX + CheckinP.DayStep * k, CheckinP.WeekMid);
-            int first = ((int)new DateTime(s.CheckinYear, s.CheckinMonth, 1).DayOfWeek + 6) % 7;
-            for (int d = 1; d <= s.CheckinDaysInMonth; d++)
+            foreach (CheckinDay day in calendar.Days)
             {
-                int cell = first + d - 1;
-                float x = CheckinP.DayX + CheckinP.DayStep * (cell % 7), y = CheckinP.DayY + CheckinP.DayStep * (cell / 7);
-                bool checkedDay = (s.CheckinMask & (1 << (d - 1))) != 0;
-                bool missed = !checkedDay && d < s.CheckinDay, today = d == s.CheckinDay;
-                UiKit.Nine(c, "Cell " + d, today ? CheckinP.TodayArt : missed ? CheckinP.MissedArt : CheckinP.CellArt, CheckinP.CellSlice, x, y, CheckinP.DaySize,
+                int d = day.Day;
+                float x = CheckinP.DayX + CheckinP.DayStep * day.Column, y = CheckinP.DayY + CheckinP.DayStep * day.Row;
+                UiKit.Nine(c, "Cell " + d, day.Today ? CheckinP.TodayArt : day.Missed ? CheckinP.MissedArt : CheckinP.CellArt, CheckinP.CellSlice, x, y, CheckinP.DaySize,
                     CheckinP.DaySize);
-                Say("Day " + d, d.ToString(), HudCheckinSpec.CanSize, missed ? GiftGray : GiftInk, TextAnchor.MiddleLeft, x + CheckinP.DayTextDx,
+                Say("Day " + d, d.ToString(), HudCheckinSpec.CanSize, day.Missed ? GiftGray : GiftInk, TextAnchor.MiddleLeft, x + CheckinP.DayTextDx,
                     y + CheckinP.DayTextDy);
-                if (checkedDay)
+                if (day.Checked)
                     UiKit.Img(c, "Check " + d, CheckinP.Check, x + CheckinP.CheckDx, y + CheckinP.CheckDx, CheckinP.CheckSize, CheckinP.CheckSize);
             }
             Say("Summary", L.F("welfare.checkin.summary", ("done", done), ("days", s.CheckinDaysInMonth)), HudCheckinSpec.CanSize, GiftInk, TextAnchor.MiddleLeft, CheckinP.Summary.x,
@@ -293,7 +303,7 @@ namespace Games.UI.Screens
             UiKit.Nine(page, "Month", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, HudCheckinSpec.Month);
             UiKit.Txt(page, "MonthLabel", L.T("welfare.checkin.month_goal"), TextStyle.Heading(HudCheckinSpec.TitleSize, UiColor.Of(Palette.Gift.Ink), TextAnchor.MiddleLeft),
                 HudCheckinSpec.MonthLabel);
-            CheckinCalendar(page, s);
+            CheckinMonth(page, s);
         }
 
         static readonly Color GiftMuted = UiColor.Of(Palette.Gift.Muted), GiftCream = UiColor.Of(Palette.Gift.Cream),
@@ -319,9 +329,8 @@ namespace Games.UI.Screens
         static readonly IReadOnlyList<string> Weekdays = new TextList("welfare.week.mon", "welfare.week.tue", "welfare.week.wed", "welfare.week.thu",
             "welfare.week.fri", "welfare.week.sat", "welfare.week.sun");
 
-        static void WelfareTabLabel(Image tab, bool active)
+        static void WelfareTabLabel(Text t, bool active)
         {
-            Text t = tab.transform.Find("Label")?.GetComponent<Text>();
             if (t == null) return;
             t.color = active ? GiftRust : Color.white;
             foreach (Shadow sh in t.GetComponents<Shadow>()) UnityEngine.Object.DestroyImmediate(sh);
@@ -385,7 +394,7 @@ namespace Games.UI.Screens
 
         RectTransform WelfareScroll(RectTransform page, float height)
         {
-            RectTransform content = Scroll(page, "Scroll", _welfareScroll, out _);
+            RectTransform content = Scroll(page, "Scroll", _welfareScroll, out _pageScroll);
             ContentHeight(content, Mathf.Max(_welfareScroll.height, height));
             return content;
         }
@@ -470,12 +479,14 @@ namespace Games.UI.Screens
         {
             const float height = WelfareSpec.Checkin.Height;
             Rect view = _welfareScroll;
-            RectTransform content = Scroll(page, "Scroll", view, out _);
+            RectTransform content = Scroll(page, "Scroll", view, out _pageScroll);
             ContentHeight(content, height - view.y);
             return UiKit.Node(content, "Inner", 0, -view.y, view.width, height);
         }
 
-        static void CheckinCalendar(RectTransform page, HudState s)
+        static CheckinCalendar Calendar(HudState s) => new CheckinCalendar(s.CheckinYear, s.CheckinMonth, s.CheckinDaysInMonth, s.CheckinMask, s.CheckinDay);
+
+        static void CheckinMonth(RectTransform page, HudState s)
         {
             void At(string name, string text, float size, Color color, bool bold, TextAnchor align, float x, float y, float outline = 0)
             {
@@ -489,17 +500,11 @@ namespace Games.UI.Screens
             IReadOnlyList<string> week = Weekdays;
             for (int k = 0; k < 7; k++)
                 At("Week " + k, week[k], textSize, GiftBrown, true, TextAnchor.MiddleCenter, WelfareSpec.Calendar.WeekX + step * k, WelfareSpec.Calendar.WeekY);
-            int first = ((int)new DateTime(s.CheckinYear, s.CheckinMonth, 1).DayOfWeek + 6) % 7;
-            int done = 0;
-            for (int d = 1; d <= s.CheckinDaysInMonth; d++)
-            {
-                int cell = first + d - 1, col = cell % 7, row = cell / 7;
-                bool checkedDay = (s.CheckinMask & (1 << (d - 1))) != 0;
-                if (checkedDay) done++;
-                bool bright = checkedDay || d == s.CheckinDay;
-                At("Day " + d, d.ToString(), textSize, bright ? GiftInk : GiftGray, true, TextAnchor.MiddleLeft, WelfareSpec.Calendar.DayX + step * col,
-                    WelfareSpec.Calendar.DayY + step * row);
-            }
+            CheckinCalendar calendar = Calendar(s);
+            int done = calendar.Done;
+            foreach (CheckinDay day in calendar.Days)
+                At("Day " + day.Day, day.Day.ToString(), textSize, day.Bright ? GiftInk : GiftGray, true, TextAnchor.MiddleLeft, WelfareSpec.Calendar.DayX + step * day.Column,
+                    WelfareSpec.Calendar.DayY + step * day.Row);
             Vector2 summary = WelfareSpec.Calendar.Summary, monthBar = WelfareSpec.Calendar.MonthBar;
             At("Summary", L.F("welfare.checkin.summary", ("done", done), ("days", s.CheckinDaysInMonth)), textSize, GiftInk, true, TextAnchor.MiddleLeft, summary.x, summary.y);
             At("MonthBar", L.F("welfare.checkin.month_bar", ("done", done), ("goal", WelfareSpec.Calendar.MonthGoal)), textSize, Color.white, true, TextAnchor.MiddleCenter, monthBar.x, monthBar.y,

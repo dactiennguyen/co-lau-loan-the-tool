@@ -48,8 +48,8 @@ namespace Games.UI.Screens
             if (name.StartsWith("guide-") && int.TryParse(name.Substring("guide-".Length), out int g) && g >= 0)
             {
                 Guide();
-                Transform tabs = _current != null ? _current.transform.Find("Fit/Page/Tabs/Content") : null;
-                return tabs != null && g < tabs.childCount && Press(tabs.GetChild(g));
+                Image tab = _guide.TabAt(g);
+                return tab != null && Press(tab.transform);
             }
             return false;
         }

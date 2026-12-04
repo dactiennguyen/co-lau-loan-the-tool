@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -31,8 +32,23 @@ namespace Games.UI.Screens
     {
         public MenuWindow(HudWindows host) : base(host) { }
 
+        /// <summary>Ô của lần dựng gần nhất theo nhãn: ảnh và nhãn dưới ảnh (khung hướng dẫn tân thủ trỏ vào ô Cẩm nang).</summary>
+        readonly Dictionary<string, (Image icon, Text label)> _tiles = new Dictionary<string, (Image icon, Text label)>();
+
+        /// <summary>Ô nhãn <paramref name="label"/> của bảng Menu đang mở: ảnh và nhãn dưới nó.</summary>
+        internal bool Tile(string label, out RectTransform icon, out RectTransform text)
+        {
+            icon = text = null;
+            if (Current != "Menu" || !_tiles.TryGetValue(label, out (Image icon, Text label) tile) || tile.icon == null) return false;
+            if (!tile.icon.gameObject.activeInHierarchy) return false;
+            icon = tile.icon.rectTransform;
+            text = tile.label.rectTransform;
+            return true;
+        }
+
         public void Open()
         {
+            _tiles.Clear();
             RectTransform root = Begin("Menu", true);
             Rect box = MenuSpec.Box, items = MenuSpec.Items;
             bool portrait = StageMode.Portrait;
@@ -97,7 +113,8 @@ namespace Games.UI.Screens
                         MenuSpec.IconSize, MenuSpec.IconSize);
                     Action open = item.open;
                     UiKit.Click(icon, () => open());
-                    UiKit.Txt(icon.transform, "Label", item.label, TextStyle.Body(MenuSpec.ItemSize, Ink, TextAnchor.MiddleCenter), MenuSpec.ItemLabel);
+                    Text text = UiKit.Txt(icon.transform, "Label", item.label, TextStyle.Body(MenuSpec.ItemSize, Ink, TextAnchor.MiddleCenter), MenuSpec.ItemLabel);
+                    _tiles.TryAdd(item.label, (icon, text));
                 }
             }
             float contentH = MenuSpec.GroupStep * groups.Length + MenuSpec.GroupContentPad;

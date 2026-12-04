@@ -70,4 +70,26 @@ namespace Games.UI.Screens
         /// <summary>Host gọi khi đóng gốc do cửa sổ này dựng (nút đóng, bấm ra ngoài, mở cửa sổ khác). Gỡ đúng những gì lúc mở đã đăng ký.</summary>
         protected internal virtual void OnHide() { }
     }
+
+    /// <summary>
+    /// Một bảng nổi dựng thẳng trong gốc cửa sổ đang mở (Chi tiết món, hộp số lượng, hộp mua…): giữ tham chiếu thay cho tra theo
+    /// tên. Bảng chỉ tính là đang mở khi còn sống và còn là con của gốc đang mở: gốc dựng lại hay cửa sổ khác mở thì bảng cũ không
+    /// tính nữa (như <c>root.Find(tên)</c> trước đây).
+    /// </summary>
+    sealed class HudPopup
+    {
+        GameObject _popup;
+
+        /// <summary>Bảng vừa dựng (thay bảng trước).</summary>
+        public void Track(GameObject popup) => _popup = popup;
+
+        /// <summary>Bảng còn sống, là con trực tiếp của <paramref name="root"/>.</summary>
+        public bool OpenIn(Transform root) => _popup != null && root != null && _popup.transform.parent == root;
+
+        /// <summary>Huỷ bảng nếu nó đang mở trong <paramref name="root"/>.</summary>
+        public void CloseIn(Transform root)
+        {
+            if (OpenIn(root)) Object.Destroy(_popup);
+        }
+    }
 }

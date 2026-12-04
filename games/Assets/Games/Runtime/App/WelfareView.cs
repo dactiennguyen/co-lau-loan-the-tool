@@ -95,7 +95,7 @@ namespace Games
             }
             foreach (WelfareGiftItem it in g.Items)
             {
-                int id = RemoteWorldSource.ClientItemId(it.ItemId);
+                int id = ServerItemIds.ClientItemId(it.ItemId);
                 ItemDef d = Cat?.Get(id);
                 list.Add(new HudState.Reward { ItemId = id, Icon = d?.icon ?? -1, Name = string.IsNullOrEmpty(it.Name) ? d?.name ?? "" : it.Name, Quantity = Math.Max(1, it.Quantity), Locked = true });
             }

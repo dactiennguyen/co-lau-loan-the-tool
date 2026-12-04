@@ -20,6 +20,12 @@ namespace Games.UI.Screens
     {
         public MailSendWindow(HudWindows host) : base(host) { }
 
+        /// <summary>Hộp chọn số lượng món đính kèm đang dựng trong gốc Hòm thư.</summary>
+        readonly HudPopup _quantity = new HudPopup();
+
+        /// <summary>Hộp chọn số lượng đang mở (Hòm thư hoãn vẽ lại khi có gói mới).</summary>
+        internal bool QuantityOpen => _quantity.OpenIn(CurrentRoot);
+
         public void SentTab(RectTransform f, HudState s)
         {
             if (s.SentSelected != null && !s.SentMails.Contains(s.SentSelected)) s.SentSelected = null;
@@ -49,14 +55,10 @@ namespace Games.UI.Screens
             }).Fill(s.SentMails);
             if (s.SentMails.Count == 0)
                 UiKit.Txt(f, "Empty", SendSpec.NoSent, TextStyle.Body(HudMailSpec.HintSize, Ink, TextAnchor.MiddleCenter), HudMailSpec.Layout.Now.List);
-            UiKit.Txt(f, "Pick", L.T("mail.window.pick"), TextStyle.Body(HudMailSpec.HintSize, Ink, TextAnchor.MiddleCenter), HudMailSpec.Layout.Now.Pick);
-            Image line = UiKit.Image("Line", f, UiColor.Of(HudColorSpec.MailDivider));
-            line.raycastTarget = false;
-            UiKit.Put(line.rectTransform, HudMailSpec.Layout.Now.Line);
-            UiKit.Txt(f, "NoItem", L.T("mail.window.no_item"), TextStyle.Body(HudMailSpec.HintSize, Ink, TextAnchor.MiddleCenter), HudMailSpec.Layout.Now.NoItem);
+            MailWindow.DetailHints hints = MailWindow.Hints(f);
             HudState.SentMail sel = s.SentSelected;
             if (sel != null)
-                Host.MailDetail(f, sel.Title, SendSpec.SentDetailTo + sel.To + "    " + sel.Time + (sel.Received ? "" : "    " + SendSpec.Waiting),
+                Host.MailDetail(f, hints, sel.Title, SendSpec.SentDetailTo + sel.To + "    " + sel.Time + (sel.Received ? "" : "    " + SendSpec.Waiting),
                     sel.Body, sel.Items, sel.Received, true);
         }
 
@@ -181,8 +183,7 @@ namespace Games.UI.Screens
         /// số lượng (tối đa cả chồng), rồi món vào ô đính kèm.</summary>
         void ChooseAttachment(HudState s, int slot)
         {
-            Transform info = CurrentRoot != null ? CurrentRoot.Find("ItemInfo") : null;
-            if (info != null) UnityEngine.Object.Destroy(info.gameObject);
+            Host.ClosePopupNamed(ItemInfoWindow.PopupName);
             ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
             if (it == null) return;
             if (it.Locked)
@@ -212,11 +213,11 @@ namespace Games.UI.Screens
             if (CurrentRoot == null || it == null) return;
             ItemDef d = Items.Get(it.ItemId);
             int stack = Mathf.Max(1, it.Quantity), quantity = stack;
-            Transform old = CurrentRoot.Find("QuantityDialog");
-            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
+            _quantity.CloseIn(CurrentRoot);
             Image block = UiKit.Image("QuantityDialog", CurrentRoot, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             GameObject go = block.gameObject;
+            _quantity.Track(go);
             go.AddComponent<UiModal>();
             void CloseDialog() => UnityEngine.Object.Destroy(go);
 

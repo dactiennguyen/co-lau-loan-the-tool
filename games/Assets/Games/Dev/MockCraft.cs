@@ -15,6 +15,9 @@ namespace Games.Dev
     /// </summary>
     sealed class MockCraft : ICraftService
     {
+        /// <summary>Không có server: cửa sổ báo lời từ chối.</summary>
+        public bool RefusalShown => false;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => OfflineMocks.Registered.Craft = (state, who) => new MockCraft(state, who);
 

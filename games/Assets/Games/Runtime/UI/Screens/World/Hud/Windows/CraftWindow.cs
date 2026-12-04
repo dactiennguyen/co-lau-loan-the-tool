@@ -144,7 +144,7 @@ namespace Games.UI.Screens
 
         void CraftTab(int tab)
         {
-            Host.ClosePopupNamed("ItemInfo");
+            Host.ClosePopupNamed(ItemInfoWindow.PopupName);
             _craftTab = tab;
             DrawCraft();
         }
@@ -211,7 +211,7 @@ namespace Games.UI.Screens
         {
             ItemStack raw = CraftBagItem(slot), shown = _craft.Shown(slot, raw);
             if (shown == null) return;
-            Host.ItemInfo(shown, -1, -1, new List<(string, Action)> { (SmithSpec.Pick, () => { Host.ClosePopupNamed("ItemInfo"); CraftPut(slot, raw); }) });
+            Host.ItemInfo(shown, -1, -1, new List<(string, Action)> { (SmithSpec.Pick, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); CraftPut(slot, raw); }) });
         }
 
         /// <summary>Chạm chồng trong lưới: "Bỏ ra" (<c>com.g.l.sqq</c> 10; "Bắt đầu" chỉ khi có món ô trái, cửa sổ này không có).</summary>
@@ -219,7 +219,7 @@ namespace Games.UI.Screens
         {
             ItemStack it = p != null ? CraftBagItem(p.Slot) : null;
             if (it == null) return;
-            Host.ItemInfo(it, -1, -1, new List<(string, Action)> { (SmithSpec.TakeOut, () => { Host.ClosePopupNamed("ItemInfo"); CraftTakeOut(p); }) });
+            Host.ItemInfo(it, -1, -1, new List<(string, Action)> { (SmithSpec.TakeOut, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); CraftTakeOut(p); }) });
         }
 
         void CraftPut(int slot, ItemStack raw)
@@ -273,7 +273,7 @@ namespace Games.UI.Screens
         void OnCraftRefused(string text)
         {
             CraftIdle();
-            if (!(_craftService is RemoteCraft)) HudToast(text); // Online: Notice đã hiện qua RemoteWorld
+            if (_craftService?.RefusalShown != true) HudToast(text);
         }
     }
 

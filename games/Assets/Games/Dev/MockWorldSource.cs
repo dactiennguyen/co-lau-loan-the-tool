@@ -1,4 +1,6 @@
+using System;
 using Games.Core.Common;
+using Games.Core.Items;
 using Games.Core.Map;
 using Games.UI.Screens;
 using UnityEngine;
@@ -21,6 +23,19 @@ namespace Games.Dev
         public string Repair(HudState s, int kind) => MockWorld.Repair(s, kind);
         public string RepairBag(HudState s, int slot) => MockWorld.RepairBag(s, slot);
         public string Open(HudState s, int slot) => MockWorld.Open(s, slot);
+        /// <summary>Mở món xong ngay trong <see cref="Open"/>.</summary>
+        public bool OpenWaiting => false;
+        /// <summary>Không có server để hỏi: bảng chi tiết dùng thưởng tự tính.</summary>
+        public bool AskBonus(int kind, int bagSlot, out int place, out int slot)
+        {
+            place = slot = -1;
+            return false;
+        }
+        public event Action<GearBonusRow> BonusArrived
+        {
+            add { }
+            remove { }
+        }
         public string Use(HudState s, int slot) => MockWorld.Use(s, slot);
         public string Drop(HudState s, int slot) => MockWorld.Drop(s, slot);
         public void Sort(HudState s) => MockWorld.Sort(s);

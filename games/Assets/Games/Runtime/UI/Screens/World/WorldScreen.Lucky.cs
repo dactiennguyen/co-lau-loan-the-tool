@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Items;
 using Games.Core.Lucky;
 
 namespace Games.UI.Screens
@@ -32,12 +33,12 @@ namespace Games.UI.Screens
             _hud.State.Lucky.Result(r.Ok, r.Cell, Cards(r.Board), Cards(r.Rewards), r.Text);
         }
 
-        /// <summary>Thẻ của server → mã của client (<see cref="RemoteWorldSource.ClientItemId"/>).</summary>
+        /// <summary>Thẻ của server → mã của client (<see cref="ServerItemIds.ClientItemId"/>).</summary>
         static List<LuckyBoard.Card> Cards(List<LuckyCard> list)
         {
             var cards = new List<LuckyBoard.Card>(list.Count);
             foreach (LuckyCard c in list)
-                cards.Add(new LuckyBoard.Card(RemoteWorldSource.ClientItemId(c.ItemId), c.Name, (int)System.Math.Min(c.Quantity, int.MaxValue), c.Locked));
+                cards.Add(new LuckyBoard.Card(ServerItemIds.ClientItemId(c.ItemId), c.Name, (int)System.Math.Min(c.Quantity, int.MaxValue), c.Locked));
             return cards;
         }
     }

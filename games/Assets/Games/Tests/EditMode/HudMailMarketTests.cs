@@ -130,7 +130,7 @@ namespace Games.Tests
             Assert.AreEqual((501ul, 1, 5000, 5, "NguoiA", "23 giờ 10 phút"), (it.Id, it.ItemId, it.Price, it.Quantity, it.Seller, it.TimeLeft));
             HudState.MarketItem own = s.MarketSelling.Single();
             Assert.AreEqual((502ul, ""), (own.Id, own.TimeLeft), "hết hạn: cửa sổ hiện \"Hết hạn, sẽ về hộp thư\"");
-            Assert.AreEqual(RemoteWorldSource.ServerOnlyBase + 1, own.ItemId, "đồ mẫu 1 của server");
+            Assert.AreEqual(ServerItemIds.ServerOnlyBase + 1, own.ItemId, "đồ mẫu 1 của server");
         }
 
         [Test]

@@ -4,6 +4,7 @@ using Games.Core.Battle.Net;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
 using Games.Core.Common;
+using Games.Core.Items;
 using Games.Core.Match3;
 
 namespace Games
@@ -83,7 +84,7 @@ namespace Games
             if (_character != null)
                 foreach (ItemRow it in _character.Bag)
                     if (Potion(it.ItemId) is bool hp)
-                        start.Items.Add(new BattleItem { Slot = it.Slot, ItemId = RemoteWorldSource.ClientItemId(it.ItemId), Quantity = it.Quantity, Potion = hp });
+                        start.Items.Add(new BattleItem { Slot = it.Slot, ItemId = ServerItemIds.ClientItemId(it.ItemId), Quantity = it.Quantity, Potion = hp });
             Started?.Invoke(start);
         }
 

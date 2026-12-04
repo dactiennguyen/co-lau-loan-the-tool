@@ -14,8 +14,15 @@ namespace Games.UI.Screens
     {
         public GuideWindow(HudWindows host) : base(host) { }
 
+        /// <summary>Hàng tab chủ đề của lần dựng gần nhất.</summary>
+        TabStrip _tabs;
+
+        /// <summary>Tab chủ đề thứ <paramref name="i"/> của Cẩm nang đang mở, null khi không có.</summary>
+        internal Image TabAt(int i) => Current == "Guide" && _tabs != null && i >= 0 && i < _tabs.Count ? _tabs[i] : null;
+
         public void Open()
         {
+            _tabs = null;
             Hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Guide);
             var data = GuideData.Load();
             RectTransform screen = Begin("Guide", false);
@@ -104,10 +111,10 @@ namespace Games.UI.Screens
             for (int i = 0; i < names.Length; i++) names[i] = data.tabs[i].name;
             float tabsW = HudGuideSpec.TabStep * names.Length - HudGuideSpec.TabGap;
             if (portrait)
-                TabRow(root, "Tabs", names, 0, HudGuideSpec.Portrait.TabX(w, tabsW), HudGuideSpec.TabY, Mathf.Min(tabsW, w), HudGuideSpec.TabH,
+                _tabs = TabRow(root, "Tabs", names, 0, HudGuideSpec.Portrait.TabX(w, tabsW), HudGuideSpec.TabY, Mathf.Min(tabsW, w), HudGuideSpec.TabH,
                     HudGuideSpec.TabW, HudGuideSpec.TabGap, ShowTab);
             else
-                TabRow(root, "Tabs", names, 0, Mathf.Max(HudGuideSpec.Pad, (w - tabsW) / 2), HudGuideSpec.TabY, Mathf.Min(tabsW, w - 2 * HudGuideSpec.Pad), HudGuideSpec.TabH,
+                _tabs = TabRow(root, "Tabs", names, 0, Mathf.Max(HudGuideSpec.Pad, (w - tabsW) / 2), HudGuideSpec.TabY, Mathf.Min(tabsW, w - 2 * HudGuideSpec.Pad), HudGuideSpec.TabH,
                     HudGuideSpec.TabW, HudGuideSpec.TabGap, ShowTab);
             ShowTab(0);
         }

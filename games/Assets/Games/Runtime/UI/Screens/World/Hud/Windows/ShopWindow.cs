@@ -27,6 +27,8 @@ namespace Games.UI.Screens
         ShopList _shopList;
         int _shopTab = -1;
         ShopBuy _shopBuy;
+        /// <summary>Hộp số lượng mua (<see cref="ShopAsk"/>) đang dựng trong gốc cửa hàng.</summary>
+        readonly HudPopup _ask = new HudPopup();
 
         public ShopWindow(HudWindows host) : base(host) { }
 
@@ -189,11 +191,11 @@ namespace Games.UI.Screens
         void ShopAsk(ShopTab tab, ShopRow row, string itemName, int max)
         {
             if (CurrentRoot == null) return;
-            Transform old = CurrentRoot.Find("ShopAsk");
-            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
+            _ask.CloseIn(CurrentRoot);
             Image block = UiKit.Image("ShopAsk", CurrentRoot, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             GameObject go = block.gameObject;
+            _ask.Track(go);
             go.AddComponent<UiModal>();
             void CloseAsk() => UnityEngine.Object.Destroy(go);
 

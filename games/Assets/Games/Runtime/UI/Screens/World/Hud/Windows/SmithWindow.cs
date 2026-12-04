@@ -164,7 +164,7 @@ namespace Games.UI.Screens
 
         void SmithTab(int tab)
         {
-            Host.ClosePopupNamed("ItemInfo");
+            Host.ClosePopupNamed(ItemInfoWindow.PopupName);
             _smithTab = tab;
             DrawSmith();
         }
@@ -325,9 +325,9 @@ namespace Games.UI.Screens
         {
             ItemStack raw = SmithBagItem(slot), shown = _smith.Shown(slot, raw);
             if (shown == null) return;
-            var buttons = new List<(string, Action)> { (SmithSpec.Pick, () => { Host.ClosePopupNamed("ItemInfo"); SmithPut(slot, raw, 1); }) };
+            var buttons = new List<(string, Action)> { (SmithSpec.Pick, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithPut(slot, raw, 1); }) };
             if (_smith.CanPickMany(slot, raw))
-                buttons.Add((SmithSpec.PickMany, () => { Host.ClosePopupNamed("ItemInfo"); SmithAskQuantity(slot, raw); }));
+                buttons.Add((SmithSpec.PickMany, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithAskQuantity(slot, raw); }));
             SmithInfo(shown, buttons);
         }
 
@@ -335,8 +335,8 @@ namespace Games.UI.Screens
         void SmithPlacedInfo(SmithPlaced p)
         {
             if (p == null) return;
-            var buttons = new List<(string, Action)> { (SmithSpec.TakeOut, () => { Host.ClosePopupNamed("ItemInfo"); SmithTakeOut(p); }) };
-            if (_smith.Main != null) buttons.Add((SmithSpec.Begin, () => { Host.ClosePopupNamed("ItemInfo"); SmithBegin(); }));
+            var buttons = new List<(string, Action)> { (SmithSpec.TakeOut, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithTakeOut(p); }) };
+            if (_smith.Main != null) buttons.Add((SmithSpec.Begin, () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SmithBegin(); }));
             SmithInfo(p.Item, buttons);
         }
 
@@ -431,25 +431,11 @@ namespace Games.UI.Screens
         void OnSmithRefused(string text)
         {
             SmithIdle();
-            if (!(_smithService is RemoteSmith)) HudToast(text); // Online: Notice đã hiện qua RemoteWorld
+            if (_smithService?.RefusalShown != true) HudToast(text);
         }
 
-        /// <summary>Món sau việc: bản trong túi nếu đã có (Offline), không thì dựng từ bản ghi server (Online, túi về sau).</summary>
-        ItemStack SmithStack(ItemRow row)
-        {
-            ItemStack bag = SmithBagItem(row.Slot);
-            int id = RemoteWorldSource.ClientItemId(row.ItemId);
-            if (bag != null && bag.ItemId == id && bag.Plus == row.Plus && bag.Quantity == row.Quantity) return bag.Clone();
-            ItemStack it = bag != null && bag.ItemId == id ? bag.Clone() : new ItemStack { ItemId = id };
-            it.Quantity = Math.Max(1, row.Quantity);
-            it.Locked = row.Locked;
-            it.Plus = row.Plus;
-            it.Element = row.Element;
-            it.Quality = Items.Get(id)?.IsEquipment == true ? row.Quality : Quality.None;
-            // Bản ghi của server mang chỉ số ở cấp mới (Online); bản ghi không có chỉ số thì giữ của món trong túi.
-            if (row.Stats != null && row.Stats.Count > 0) it.Stats = new List<KeyValuePair<int, int>>(row.Stats);
-            return it;
-        }
+        /// <summary>Món sau việc (<see cref="SmithResultItem.From"/>) theo món đang ở ô túi của bản ghi.</summary>
+        ItemStack SmithStack(ItemRow row) => SmithResultItem.From(row, SmithBagItem(row.Slot), Items);
 
         void SmithFlash(RectTransform slot, bool main, float size)
         {

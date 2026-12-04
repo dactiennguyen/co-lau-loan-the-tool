@@ -25,7 +25,15 @@ namespace Games.UI.Screens
         public AddPointWindow(HudWindows host) : base(host) { }
 
         /// <summary>Bảng đang mở trong cửa sổ Bản thân.</summary>
-        internal bool IsOpen => Current == "Self" && CurrentRoot.Find(Name) != null;
+        internal bool IsOpen => Current == "Self" && Host.PopupOpen(Name);
+
+        /// <summary>Nút "Cộng +1" của bảng đang mở, null khi đóng.</summary>
+        internal RectTransform AddOne => IsOpen && _addOne != null ? _addOne.rectTransform : null;
+
+        /// <summary>Nút đóng của bảng đang mở, null khi đóng.</summary>
+        internal RectTransform CloseButton => IsOpen && _close != null ? _close.rectTransform : null;
+
+        Image _addOne, _close;
 
         /// <summary>Chỉ số của bảng đang mở, −1 khi đóng.</summary>
         internal int Stat => IsOpen ? _stat : -1;
@@ -37,7 +45,7 @@ namespace Games.UI.Screens
             HudState s = Hud.State;
             CharacterRecord c = Hud.Character;
             int element = c != null ? c.element : AttributeSpec.None;
-            (_, RectTransform f, RectTransform b, float w) = Host.DetailShell(Name, PointSpec.PaneH);
+            (_, RectTransform f, RectTransform b, float w) = Host.DetailShell(Name, PointSpec.PaneH, out _close);
             float textW = w - InfoSpec.FrameW - InfoSpec.Inset;
             const float left = InfoSpec.Left, lineH = PointSpec.LineH, step = PointSpec.LineH + PointSpec.LineGap;
             int value = stat < s.Attributes.Length ? s.Attributes[stat] : 0;
@@ -71,8 +79,8 @@ namespace Games.UI.Screens
                 }, AttributeSpec.AddManyAsk + AttributeSpec.Names[stat], true);
             }
 
-            ButtonRow(f, w, InfoSpec.IY + PointSpec.PaneH + InfoSpec.ButtonsTop,
-                new List<(string label, Action act)> { (AttributeSpec.AddOne, One), (AttributeSpec.AddMany, Many) });
+            _addOne = ButtonRow(f, w, InfoSpec.IY + PointSpec.PaneH + InfoSpec.ButtonsTop,
+                new List<(string label, Action act)> { (AttributeSpec.AddOne, One), (AttributeSpec.AddMany, Many) })[0];
         }
     }
 }

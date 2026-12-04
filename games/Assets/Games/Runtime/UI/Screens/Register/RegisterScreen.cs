@@ -163,7 +163,7 @@ namespace Games.UI.Screens
             ((Image)dropdown.targetGraphic).pixelsPerUnitMultiplier = AuthArtSpec.FieldSlice;
             dropdown.ClearOptions();
             dropdown.transition = Selectable.Transition.None;
-            var arrow = (RectTransform)go.transform.Find("Arrow");
+            RectTransform arrow = UiKit.DropdownArrow(dropdown);
             UiKit.Corner(arrow, new Vector2(1, .5f), Spec.ChoiceArrowSize, Spec.ChoiceArrowMargin);
             dropdown.captionText.font = dropdown.itemText.font = _art.regular;
             dropdown.captionText.color = dropdown.itemText.color = Color.black;
@@ -184,8 +184,9 @@ namespace Games.UI.Screens
             var item = (RectTransform)dropdown.itemText.transform.parent;
             item.sizeDelta = new Vector2(0, Spec.ChoiceItemHeight);
             scroll.content.sizeDelta = new Vector2(0, Spec.ChoiceItemHeight);
-            item.Find("Item Background").GetComponent<Image>().color = Color.clear;
-            var highlight = (Image)item.GetComponent<Toggle>().graphic;
+            Toggle row = item.GetComponent<Toggle>();
+            ((Image)row.targetGraphic).color = Color.clear;
+            var highlight = (Image)row.graphic;
             UiKit.Stretch(highlight.rectTransform);
             highlight.type = Image.Type.Sliced;
             dropdown.itemText.rectTransform.offsetMin = new Vector2(Spec.ChoiceItemTextLeft, 0);

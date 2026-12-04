@@ -94,7 +94,7 @@ namespace Games.Tests
             Assert.AreEqual(Quality.None, s.BagItems[0].Quality, "đồ không phải trang bị: không phẩm chất");
             Assert.IsNull(s.BagItems[1]);
             Assert.AreEqual(2, s.BagItems[3].ItemId, "10002 của server là mã 2 của game");
-            Assert.AreEqual(RemoteWorldSource.ServerOnlyBase + 3, s.BagItems[4].ItemId, "đồ mẫu 1–4 của server: mã riêng");
+            Assert.AreEqual(ServerItemIds.ServerOnlyBase + 3, s.BagItems[4].ItemId, "đồ mẫu 1–4 của server: mã riêng");
             Assert.AreEqual("Kiếm gỗ", ItemArt.Catalog.Name(s.BagItems[4].ItemId), "hiện tên server gửi");
             ItemDef sword = ItemArt.Catalog.Get(s.BagItems[4].ItemId);
             CollectionAssert.Contains(ItemSlotRules.Actions(sword.type, false, false), ItemAction.Equip, "đồ mẫu Kiếm gỗ mặc được");

@@ -20,6 +20,15 @@ namespace Games.UI.Screens
     {
         public MarketWindow(HudWindows host) : base(host) { }
 
+        /// <summary>Tên bảng chi tiết món đang rao (<see cref="HudWindows.DetailShell"/>).</summary>
+        internal const string InfoPopupName = "MarketInfo";
+
+        /// <summary>Hộp Rao bán đang dựng trong gốc Chợ trời.</summary>
+        readonly HudPopup _sell = new HudPopup();
+
+        /// <summary>Hộp Rao bán đang mở (Chợ trời hoãn vẽ lại khi có gói mới).</summary>
+        internal bool SellOpen => _sell.OpenIn(CurrentRoot);
+
         /// <summary>Người chơi mở Chợ trời ở tab <paramref name="tab"/> (Online: MarketOpen rồi xin trang của tab).</summary>
         public void Open(int tab)
         {
@@ -268,11 +277,11 @@ namespace Games.UI.Screens
             if (CurrentRoot == null || it == null) return;
             ItemDef d = Items.Get(it.ItemId);
             int stack = it.Quantity, quantity = 1;
-            Transform old = CurrentRoot.Find("SellDialog");
-            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
+            _sell.CloseIn(CurrentRoot);
             Image block = UiKit.Image("SellDialog", CurrentRoot, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             GameObject go = block.gameObject;
+            _sell.Track(go);
             go.AddComponent<UiModal>();
             void CloseDialog() => UnityEngine.Object.Destroy(go);
 
@@ -382,7 +391,7 @@ namespace Games.UI.Screens
             ItemStack stack = OfflineMailMarket.Stack(it);
             ItemDef d = Items.Get(it.ItemId) ?? new ItemDef { id = it.ItemId, name = it.Name };
             const float ih = HudItemInfoSpec.IH, left = HudItemInfoSpec.Left;
-            (GameObject popup, RectTransform f, RectTransform b, float w) = Host.DetailShell("MarketInfo", ih);
+            (GameObject popup, RectTransform f, RectTransform b, float w) = Host.DetailShell(InfoPopupName, ih);
             float cw = w - HudItemInfoSpec.FrameW - 2 * left;
             const float cell = MarketSpec.Detail.Cell;
             EmptySlot(b, "IconFrame", left, left, cell);

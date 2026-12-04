@@ -89,10 +89,9 @@ namespace Games.UI.Screens
 
         internal static Toggle Agreement(RectTransform panel, LoginArt art, UnityEngine.Rect rect)
         {
-            Toggle agree = ArtToggle(panel, "Agree", "", true, art);
+            Toggle agree = ArtToggle(panel, "Agree", "", true, art, out Text label);
             UiKit.Place((RectTransform)agree.transform, ArtworkRect(rect));
             UiKit.Place(agree.targetGraphic.rectTransform, AgreementBox);
-            Text label = agree.transform.Find("Label").GetComponent<Text>();
             label.text = "";
             float line = rect.height / 2;
             Runs(agree.transform, art.body, art.heading, AgreementFirstRunX, 0, line, L.T("auth.agreement.read"), L.T("auth.agreement.terms"));
@@ -189,7 +188,11 @@ namespace Games.UI.Screens
             };
         }
 
-        internal static Toggle ArtToggle(Transform parent, string name, string label, bool on, LoginArt art)
+        internal static Toggle ArtToggle(Transform parent, string name, string label, bool on, LoginArt art) =>
+            ArtToggle(parent, name, label, on, art, out _);
+
+        /// <param name="text">chữ cạnh ô (con <c>Label</c>).</param>
+        internal static Toggle ArtToggle(Transform parent, string name, string label, bool on, LoginArt art, out Text text)
         {
             RectTransform row = UiKit.Node(name, parent);
             Image box = UiKit.Image("Box", row, Color.white, art.checkOff);
@@ -197,7 +200,7 @@ namespace Games.UI.Screens
             Image check = UiKit.Image("Check", box.transform, Color.white, art.checkOn);
             UiKit.Stretch(check.rectTransform);
             check.raycastTarget = false;
-            Text text = ArtText("Label", row, label, art.heading, Size14, Ink, TextAnchor.MiddleLeft);
+            text = ArtText("Label", row, label, art.heading, Size14, Ink, TextAnchor.MiddleLeft);
             UiKit.Stretch(text.rectTransform);
             text.rectTransform.offsetMin = new Vector2(CheckLabelInset, 0);
             text.raycastTarget = true;

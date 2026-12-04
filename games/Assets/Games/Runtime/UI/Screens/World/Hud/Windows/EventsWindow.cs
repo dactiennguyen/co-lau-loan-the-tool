@@ -95,7 +95,7 @@ namespace Games.UI.Screens
             UiKit.Txt(f, "Flips", LuckyBoard.FlipsLabel + LuckyTickets(), TextStyle.Body(Spec.TextSize, Color.black, TextAnchor.MiddleCenter), flips);
             Btn(f, board.ChooseLabel, true, choose, () => LuckyPress(LuckyMessages.Single));
             Btn(f, LuckyBoard.Flip10, true, flip10, () => LuckyPress(LuckyMessages.Batch));
-            GrowDialog(f, extra);
+            GrowDialog(f, Host.DialogCorners, extra);
 
             LuckyView view = f.gameObject.AddComponent<LuckyView>();
             (view.board, view.tickets, view.rebuild) = (board, LuckyTickets, Refresh);
@@ -159,7 +159,7 @@ namespace Games.UI.Screens
 
         /// <summary>Cửa sổ lớn thêm <paramref name="extra"/> theo chiều dọc, giữ tâm (bảng fill-parent canh giữa re-pack,
         /// <c>sqcp</c> 0x2a5c070): khung, nội dung, hai góc dưới.</summary>
-        static void GrowDialog(RectTransform content, float extra)
+        static void GrowDialog(RectTransform content, FrameCorners corners, float extra)
         {
             if (extra <= 0) return;
             float k = extra * HudStageSpec.Scale;
@@ -167,8 +167,8 @@ namespace Games.UI.Screens
             frame.sizeDelta += new Vector2(0, k);
             frame.anchoredPosition += new Vector2(0, k / 2);
             content.sizeDelta += new Vector2(0, k);
-            foreach (string corner in new[] { "CornerBL", "CornerBR" })
-                if (frame.Find(corner) is RectTransform rt) rt.anchoredPosition -= new Vector2(0, k);
+            corners.BottomLeft.rectTransform.anchoredPosition -= new Vector2(0, k);
+            corners.BottomRight.rectTransform.anchoredPosition -= new Vector2(0, k);
         }
     }
 

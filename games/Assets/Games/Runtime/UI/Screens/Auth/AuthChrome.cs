@@ -105,12 +105,11 @@ namespace Games.UI.Screens
 
         public static Toggle Agree(RectTransform panel, UnityEngine.Rect box, UnityEngine.Rect text, bool on)
         {
-            Toggle toggle = UiKit.Toggle("Agree", panel, "", on);
+            Toggle toggle = UiKit.Toggle("Agree", panel, "", on, out Text label);
             var rt = (RectTransform)toggle.transform;
             UiKit.Place(rt, new UnityEngine.Rect(box.x, box.y, text.xMax - box.x, text.height));
             rt.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
             UiKit.Size(toggle.targetGraphic.gameObject, height: box.height, width: box.width);
-            Text label = rt.Find("Label").GetComponent<Text>();
             label.supportRichText = true;
             label.fontSize = LoginScreenSpec.TextFont;
             label.color = UiKit.Theme.text;
