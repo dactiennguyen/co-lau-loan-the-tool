@@ -52,7 +52,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             Ok(f) => f,
             Err(e) => {
                 eprintln!("[{peer}] lỗi database: {e:?}");
-                return fail(w, SERVER_ERROR).await;
+                return fail_with(w, &CommonError::ServerError).await;
             }
         };
         let Some((batch, row)) = found else {
@@ -89,7 +89,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         Ok(Claimed::Taken) => result(w, Err(GiftCodeError::Taken.into())).await,
         Err(e) => {
             eprintln!("[{peer}] lỗi database: {e:?}");
-            fail(w, SERVER_ERROR).await
+            fail_with(w, &CommonError::ServerError).await
         }
     }
 }

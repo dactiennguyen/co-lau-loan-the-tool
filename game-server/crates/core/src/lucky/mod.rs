@@ -133,7 +133,7 @@ fn take_one(cat: &Catalog, p: &mut Player, c: &Card) -> Result<(), GameError> {
             Grant::new(c.item, qty)
         };
         if !items::add_grants(cat, &mut bag, items::capacity(&p.character), &[g]) {
-            return Err(LuckyError::FullBag.into());
+            return Err(crate::action::CommonError::FullBag.into());
         }
     }
     p.bag = bag;

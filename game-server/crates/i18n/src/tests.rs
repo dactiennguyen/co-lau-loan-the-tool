@@ -222,7 +222,7 @@ fn other_locales_only_translate_known_keys() {
 
 #[test]
 fn nested_messages_are_translated_in_the_same_locale() {
-    let full: GameError = WelfareError::FullBag.into();
+    let full: GameError = CommonError::FullBag.into();
     let m = WelfareNotice::ClaimedSome {
         n: 1,
         skipped: 2,
@@ -294,6 +294,15 @@ fn texts_unchanged() {
         (
             Box::new(CommonError::NoSuchNpc { npc: 7 }),
             "Không có NPC 7",
+        ),
+        (Box::new(CommonError::ServerError), "Lỗi máy chủ, thử lại sau"),
+        (
+            Box::new(CommonError::FullBag),
+            "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa",
+        ),
+        (
+            Box::new(ProtocolError::UnknownOpcode { opcode: 999 }),
+            "Opcode không hỗ trợ: 999",
         ),
         (
             Box::new(ProtocolError::BadLayout {
@@ -799,7 +808,7 @@ fn texts_unchanged() {
             "Không đủ Xu khóa để thực hiện",
         ),
         (
-            Box::new(ShopsError::BagFull),
+            Box::new(CommonError::FullBag),
             "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa",
         ),
         (
@@ -1037,11 +1046,6 @@ fn texts_unchanged_mail_giftcode_friends_chat_zones() {
         (
             Box::new(M::Expired),
             "Thư đã hết hạn, không nhận quà được nữa",
-        ),
-        (Box::new(M::FullBag), game_core::mail::FULL_BAG),
-        (
-            Box::new(M::FullBag),
-            "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa",
         ),
         (Box::new(M::NotFound), "Thư không tồn tại"),
         (Box::new(M::NothingToClaim), "Không có quà nào để nhận"),
@@ -1693,7 +1697,7 @@ fn welfare_texts() -> Cases {
     use WelfareError as E;
     use WelfareNotice as N;
     let s = String::from;
-    let full = || Box::new(GameError::from(E::FullBag));
+    let full = || Box::new(GameError::from(CommonError::FullBag));
     vec![
         (Box::new(PartName::CheckIn), "Điểm danh"),
         (Box::new(PartName::Month), "Điểm danh tháng"),
@@ -1711,7 +1715,7 @@ fn welfare_texts() -> Cases {
             }),
             "Không có mốc 47 trong Quà thăng cấp",
         ),
-        (Box::new(E::FullBag), FULL_BAG),
+        (Box::new(CommonError::FullBag), FULL_BAG),
         (Box::new(N::Checked), "Hôm nay bạn đã điểm danh"),
         (Box::new(N::Already), "Phần thưởng này đã nhận rồi"),
         (
@@ -1836,7 +1840,7 @@ fn lucky_texts() -> Cases {
         (Box::new(E::Pick), "Vui lòng chọn 1 ô để lật"),
         (Box::new(E::Closed), "Sự kiện Lật hình may mắn chưa mở"),
         (Box::new(E::BadMode), "Không thể thực hiện"),
-        (Box::new(E::FullBag), FULL_BAG),
+        (Box::new(CommonError::FullBag), FULL_BAG),
         (Box::new(E::Failed), "Không lật được"),
         (
             Box::new(N::Received {
@@ -1846,7 +1850,7 @@ fn lucky_texts() -> Cases {
         ),
         (
             Box::new(N::Stopped {
-                reason: Box::new(E::FullBag.into()),
+                reason: Box::new(CommonError::FullBag.into()),
                 after: 3,
             }),
             "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa. Đã dừng sau 3 lượt",

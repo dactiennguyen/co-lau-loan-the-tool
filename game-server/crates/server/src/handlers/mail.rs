@@ -67,7 +67,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             notice_with(w, &msg).await
         }
-        other => fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => unknown_opcode(w, other).await,
     }
 }
 
@@ -80,7 +80,9 @@ pub(crate) async fn db<W: AsyncWrite + Unpin, T>(
         Ok(v) => Ok(v),
         Err(e) => {
             eprintln!("[{peer}] lỗi database (hòm thư, Chợ trời): {e:?}");
-            fail(w, SERVER_ERROR).await.and(Err(SERVER_ERROR.into()))
+            fail_with(w, &CommonError::ServerError)
+                .await
+                .and(Err(crate::text::tr(&CommonError::ServerError)))
         }
     }
 }

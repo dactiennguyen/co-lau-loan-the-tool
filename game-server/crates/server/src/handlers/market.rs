@@ -135,7 +135,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 }
             }
         }
-        other => fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => unknown_opcode(w, other).await,
     }
 }
 

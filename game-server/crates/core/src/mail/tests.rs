@@ -31,7 +31,7 @@ fn a_mail_is_claimed_whole_or_not_at_all() {
     let sword = MailItem::grant(&cat, Grant::locked(3, 1));
     let mut mails = vec![gift(1, 5_000, vec![sword])];
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::One(1), 0);
-    assert_eq!(r.refused, Some(MailError::FullBag.into()));
+    assert_eq!(r.refused, Some(crate::action::CommonError::FullBag.into()));
     assert!(r.claimed.is_empty() && !r.money_changed);
     assert_eq!(
         (c.xu_khoa, mails[0].claimed),
@@ -106,7 +106,7 @@ fn claim_all_takes_what_fits_and_says_so() {
     let mut bag = full_bag(&cat);
     let mut more = vec![gift(7, 0, vec![sword])];
     let r = claim(&cat, &mut c, &mut bag, &mut more, Pick::All, 0);
-    assert_eq!(r.refused, Some(MailError::FullBag.into()));
+    assert_eq!(r.refused, Some(crate::action::CommonError::FullBag.into()));
 }
 
 #[test]

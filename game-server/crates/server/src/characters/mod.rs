@@ -6,7 +6,7 @@ use game_core::items;
 use game_core::model::{Appearance, Character};
 use game_storage::{Store, StoreError};
 
-use crate::accounts::SERVER_ERROR;
+use game_core::action::CommonError;
 
 pub async fn create(
     store: &dyn Store,
@@ -25,7 +25,7 @@ pub async fn create(
         Err(StoreError::NameTaken) => Err("Tên nhân vật đã có người dùng".into()),
         Err(e) => {
             eprintln!("lỗi database: {e:?}");
-            Err(SERVER_ERROR.into())
+            Err(crate::text::tr(&CommonError::ServerError))
         }
     }
 }

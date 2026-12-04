@@ -11,7 +11,6 @@ pub enum ShopsError {
     NoRow,
     BadQty,
     NotEnough { currency: String },
-    BagFull,
     NoExchange { npc: String },
     ComeCloser { npc: String },
     NoOption,
@@ -24,7 +23,6 @@ impl Msg for ShopsError {
             Self::NoRow => "shops.no_row",
             Self::BadQty => "shops.bad_qty",
             Self::NotEnough { .. } => "shops.not_enough",
-            Self::BagFull => "shops.bag_full",
             Self::NoExchange { .. } => "shops.no_exchange",
             Self::ComeCloser { .. } => "shops.come_closer",
             Self::NoOption => "shops.no_option",
@@ -35,9 +33,7 @@ impl Msg for ShopsError {
         match self {
             Self::NotEnough { currency } => vec![("currency", currency.clone())],
             Self::NoExchange { npc } | Self::ComeCloser { npc } => vec![("npc", npc.clone())],
-            Self::NoShop | Self::NoRow | Self::BadQty | Self::BagFull | Self::NoOption => {
-                Vec::new()
-            }
+            Self::NoShop | Self::NoRow | Self::BadQty | Self::NoOption => Vec::new(),
         }
     }
 }

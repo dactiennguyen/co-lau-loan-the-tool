@@ -11,7 +11,6 @@ use common::*;
 use game_core::action::Outcome;
 use game_core::data::Catalog;
 use game_core::items::BAG_CAPACITY;
-use game_core::mail::FULL_BAG;
 use game_core::model::{BagItem, Player};
 use game_core::welfare::{self as wf, ALL, DOT_CHECK_IN, DOT_LEVEL, DOT_ONLINE};
 use game_protocol::{c2s, s2c, Frame};
@@ -19,6 +18,8 @@ use game_server::client::welfare::{self, Info, ResultInfo};
 use game_server::client::{self, read_frame};
 use game_storage::{MemoryStore, PgStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
+
+const FULL_BAG: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
 
 type Conn = (OwnedReadHalf, OwnedWriteHalf);
 

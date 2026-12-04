@@ -18,8 +18,6 @@ pub const LIST_MAX: usize = 50;
 /// Tên người gửi của thư hệ thống, lưu trong database cùng thư. Chưa vào i18n: `NewMail::system` được gọi từ boss,
 /// Chợ trời, admin (ngoài nghiệp vụ hòm thư).
 pub const SYSTEM: &str = "Hệ Thống";
-/// Câu túi đầy của welfare, lucky, market (chưa chuyển sang enum); hòm thư dùng `MailError::FullBag` (cùng câu).
-pub const FULL_BAG: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
 
 /// Kết quả xoá một thư.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -308,10 +306,12 @@ pub fn claim(
     let n = out.claimed.len();
     match pick {
         Pick::One(_) if out.refused.is_some() || n > 0 => {}
-        Pick::One(_) if skipped > 0 => out.refused = Some(MailError::FullBag.into()),
+        Pick::One(_) if skipped > 0 => {
+            out.refused = Some(crate::action::CommonError::FullBag.into())
+        }
         Pick::One(_) => out.refused = Some(MailError::NotFound.into()),
         Pick::All if !any => out.refused = Some(MailError::NothingToClaim.into()),
-        Pick::All if n == 0 => out.refused = Some(MailError::FullBag.into()),
+        Pick::All if n == 0 => out.refused = Some(crate::action::CommonError::FullBag.into()),
         Pick::All if skipped > 0 => out.notice = Some(MailNotice::ClaimedBagFull { count: n }),
         Pick::All => out.notice = Some(MailNotice::Claimed { count: n }),
     }

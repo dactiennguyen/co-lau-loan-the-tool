@@ -41,15 +41,8 @@ impl Msg for PartName {
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum WelfareError {
     Closed,
-    NoPart {
-        part: u8,
-    },
-    NoMilestone {
-        id: u32,
-        part: PartName,
-    },
-    /// Túi không đủ chỗ cho quà (cùng câu với thư, `mail::FULL_BAG`).
-    FullBag,
+    NoPart { part: u8 },
+    NoMilestone { id: u32, part: PartName },
 }
 
 impl Msg for WelfareError {
@@ -58,7 +51,6 @@ impl Msg for WelfareError {
             Self::Closed => "welfare.closed",
             Self::NoPart { .. } => "welfare.no_part",
             Self::NoMilestone { .. } => "welfare.no_milestone",
-            Self::FullBag => "welfare.full_bag",
         }
     }
 
@@ -66,14 +58,14 @@ impl Msg for WelfareError {
         match self {
             Self::NoPart { part } => vec![("part", part.to_string())],
             Self::NoMilestone { id, .. } => vec![("id", id.to_string())],
-            Self::Closed | Self::FullBag => Vec::new(),
+            Self::Closed => Vec::new(),
         }
     }
 
     fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
         match self {
             Self::NoMilestone { part, .. } => vec![("name", Box::new(*part))],
-            Self::Closed | Self::NoPart { .. } | Self::FullBag => Vec::new(),
+            Self::Closed | Self::NoPart { .. } => Vec::new(),
         }
     }
 }

@@ -8,7 +8,7 @@ use std::time::Duration;
 use common::*;
 use game_core::data::Catalog;
 use game_core::items::{Grant, BAG_CAPACITY};
-use game_core::mail::{MailItem, NewMail, Pick, FULL_BAG};
+use game_core::mail::{MailItem, NewMail, Pick};
 use game_core::market::{self, MINE};
 use game_core::model::BagItem;
 use game_protocol::{c2s, s2c, Frame};
@@ -17,6 +17,8 @@ use game_storage::MailStore;
 use game_storage::PgStore;
 use game_storage::{MemoryStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
+
+const FULL_BAG: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
 
 type Conn = (OwnedReadHalf, OwnedWriteHalf);
 

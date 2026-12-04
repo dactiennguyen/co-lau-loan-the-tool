@@ -91,6 +91,18 @@ pub(crate) async fn fail_with<W: AsyncWrite + Unpin, M: game_core::action::Msg +
     fail(w, &crate::text::tr(msg)).await
 }
 
+/// Opcode không thuộc nhóm gói đang xử lý: gửi Error rồi trả `Err` để đóng kết nối.
+pub(crate) async fn unknown_opcode<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    opcode: u16,
+) -> Result<(), String> {
+    fail_with(
+        w,
+        &game_core::action::ProtocolError::UnknownOpcode { opcode },
+    )
+    .await
+}
+
 /// Gói của client sai bố cục (`packet`: tên gói, ví dụ `"Challenge"`): gửi Error rồi trả `Err` để đóng kết nối.
 pub(crate) async fn bad_layout<W: AsyncWrite + Unpin>(
     w: &mut W,

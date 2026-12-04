@@ -116,7 +116,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             Some((part, id))
         }
-        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => return unknown_opcode(w, other).await,
     };
     if !rd.done() {
         return bad_layout(w, &format!("Phúc lợi {opcode}")).await;

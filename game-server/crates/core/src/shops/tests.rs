@@ -253,7 +253,7 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     while items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(306, 1)]) {}
     assert_eq!(
         fail(&mut p, 5, 391, 1),
-        GameError::from(ShopsError::BagFull)
+        GameError::from(CommonError::FullBag)
     );
     p.character.x = 3000;
     assert_eq!(

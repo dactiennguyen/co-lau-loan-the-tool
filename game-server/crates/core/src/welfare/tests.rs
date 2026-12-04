@@ -21,7 +21,7 @@ fn refused(e: impl Into<GameError>) -> WelfareNotice {
 }
 
 fn full_bag_refused() -> WelfareNotice {
-    refused(WelfareError::FullBag)
+    refused(crate::action::CommonError::FullBag)
 }
 
 fn player(level: u16) -> Player {
@@ -602,7 +602,7 @@ fn full_bag_keeps_the_milestone_for_later() {
         said(WelfareNotice::ClaimedSome {
             n: 2,
             skipped: 2,
-            reason: Box::new(WelfareError::FullBag.into())
+            reason: Box::new(crate::action::CommonError::FullBag.into())
         })
     );
     assert_eq!(d.claimed, [47, 49]);

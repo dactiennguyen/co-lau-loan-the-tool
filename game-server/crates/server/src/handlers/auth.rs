@@ -105,14 +105,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 Ok(_) => {}
                 Err(e) => {
                     eprintln!("[{peer}] lỗi database: {e:?}");
-                    return fail(w, SERVER_ERROR).await;
+                    return fail_with(w, &CommonError::ServerError).await;
                 }
             }
             let found = match shared.store.character(&user).await {
                 Ok(found) => found,
                 Err(e) => {
                     eprintln!("[{peer}] lỗi database: {e:?}");
-                    return fail(w, SERVER_ERROR).await;
+                    return fail_with(w, &CommonError::ServerError).await;
                 }
             };
             let Some(c) = found else {
@@ -152,7 +152,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 .await;
             let Some(p) = snap.filter(|_| r.is_ok()) else {
                 eprintln!("[{peer}] lỗi database: {r:?}");
-                return fail(w, SERVER_ERROR).await;
+                return fail_with(w, &CommonError::ServerError).await;
             };
             conn.character_id = Some(c.id);
             let c = &p.character;
@@ -215,7 +215,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             send(w, s2c::CREATE_RESULT, &body).await?;
         }
-        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => return unknown_opcode(w, other).await,
     }
     Ok(())
 }

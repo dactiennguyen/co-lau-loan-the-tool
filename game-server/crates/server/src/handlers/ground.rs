@@ -21,7 +21,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             pick_up(w, shared, conn, peer, id).await?;
         }
-        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => return unknown_opcode(w, other).await,
     }
     Ok(())
 }

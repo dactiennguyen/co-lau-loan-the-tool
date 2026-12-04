@@ -21,8 +21,6 @@ pub enum LuckyError {
     Pick,
     Closed,
     BadMode,
-    /// Túi không đủ chỗ cho quà (cùng câu với thư, `mail::FULL_BAG`).
-    FullBag,
     /// Lần bấm bị từ chối trước khi tới luật (server: `act` đã báo lời khác).
     Failed,
 }
@@ -36,7 +34,6 @@ impl Msg for LuckyError {
             Self::Pick => "lucky.pick",
             Self::Closed => "lucky.closed",
             Self::BadMode => "lucky.bad_mode",
-            Self::FullBag => "lucky.full_bag",
             Self::Failed => "lucky.failed",
         }
     }
@@ -48,7 +45,7 @@ impl Msg for LuckyError {
                 vec![("need", need.to_string()), ("ticket", ticket.clone())]
             }
             Self::DailyFull { max } => vec![("max", max.to_string())],
-            Self::Pick | Self::Closed | Self::BadMode | Self::FullBag | Self::Failed => Vec::new(),
+            Self::Pick | Self::Closed | Self::BadMode | Self::Failed => Vec::new(),
         }
     }
 }

@@ -142,7 +142,7 @@ pub fn buy(
         ..Grant::new(row.item, qty)
     };
     if !items::give(cat, p, &[g]) {
-        return Err(ShopsError::BagFull.into());
+        return Err(CommonError::FullBag.into());
     }
     wallet::pay(&mut p.character, row.currency, cost)?;
     out.notices.push(ShopsNotice::Bought {

@@ -269,7 +269,7 @@ where
             c2s::AUTO => {
                 handlers::auto::packet(w, shared, conn, peer, &frame.payload).await?;
             }
-            other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+            other => return unknown_opcode(w, other).await,
         }
     }
 }

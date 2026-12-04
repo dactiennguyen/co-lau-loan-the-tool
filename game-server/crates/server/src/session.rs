@@ -373,7 +373,7 @@ where
         .await;
     let Some(p) = snap.filter(|_| r.is_ok()) else {
         eprintln!("[{peer}] lỗi database: {r:?}");
-        return fail(w, SERVER_ERROR).await.map(|()| None);
+        return fail_with(w, &CommonError::ServerError).await.map(|()| None);
     };
     conn.held = now_held;
     shared.history.items(

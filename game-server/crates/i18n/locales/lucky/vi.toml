@@ -8,8 +8,6 @@ daily_full = "Hôm nay bạn đã lật đủ %{max} lượt, hãy quay lại v�
 pick = "Vui lòng chọn 1 ô để lật"
 closed = "Sự kiện Lật hình may mắn chưa mở"
 bad_mode = "Không thể thực hiện"
-# Cùng câu với thư (mail::FULL_BAG).
-full_bag = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa"
 failed = "Không lật được"
 
 # Câu đầu của chữ kết quả (`com.mh.s.sqs.a`).

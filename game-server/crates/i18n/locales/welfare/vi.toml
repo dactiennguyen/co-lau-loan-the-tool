@@ -10,8 +10,6 @@ part_online = "Online mỗi ngày"
 closed = "Điểm danh chưa mở"
 no_part = "Không có phần %{part} trong Phúc lợi"
 no_milestone = "Không có mốc %{id} trong %{name}"
-# Cùng câu với thư (mail::FULL_BAG).
-full_bag = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa"
 
 checked = "Hôm nay bạn đã điểm danh"
 already = "Phần thưởng này đã nhận rồi"

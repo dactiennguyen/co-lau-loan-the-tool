@@ -206,7 +206,7 @@ fn full_bag_refuses_the_first_flip_and_stops_a_batch() {
         &mut Outcome::default(),
     )
     .unwrap_err();
-    assert_eq!(e, GameError::from(LuckyError::FullBag));
+    assert_eq!(e, GameError::from(crate::action::CommonError::FullBag));
     assert_eq!(p, before);
 
     // Còn một ô trống: Đá cấp 5 chồng lên nhau nên cả 10 lượt vào một ô.
@@ -238,7 +238,7 @@ fn batch_stops_when_items_stop_fitting() {
     assert_eq!(
         out.notices,
         [Notice::from(LuckyNotice::Stopped {
-            reason: Box::new(LuckyError::FullBag.into()),
+            reason: Box::new(crate::action::CommonError::FullBag.into()),
             after: 3
         })]
     );

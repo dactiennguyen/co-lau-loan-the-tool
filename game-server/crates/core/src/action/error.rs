@@ -40,6 +40,10 @@ pub enum CommonError {
     NoSuchNpc {
         npc: u32,
     },
+    /// Lỗi database hay việc nền của server; chi tiết chỉ ghi log.
+    ServerError,
+    /// Túi không đủ ô cho đồ nhận về (hòm thư, phúc lợi, lật thẻ, cửa hàng, chợ trời).
+    FullBag,
 }
 
 impl Msg for CommonError {
@@ -50,13 +54,20 @@ impl Msg for CommonError {
             Self::SlotEmpty => "common.slot_empty",
             Self::ItemGone => "common.item_gone",
             Self::NoSuchNpc { .. } => "common.no_such_npc",
+            Self::ServerError => "common.server_error",
+            Self::FullBag => "common.full_bag",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
             Self::NoSuchNpc { npc } => vec![("npc", npc.to_string())],
-            Self::NotInGame | Self::InBattle | Self::SlotEmpty | Self::ItemGone => Vec::new(),
+            Self::NotInGame
+            | Self::InBattle
+            | Self::SlotEmpty
+            | Self::ItemGone
+            | Self::ServerError
+            | Self::FullBag => Vec::new(),
         }
     }
 }
@@ -66,18 +77,22 @@ impl Msg for CommonError {
 pub enum ProtocolError {
     /// `packet`: tên gói như trong `protocol/src/opcodes.rs` viết hoa chữ đầu (Challenge, BattleMove…).
     BadLayout { packet: String },
+    /// Opcode không có trong nhóm gói đang xử lý.
+    UnknownOpcode { opcode: u16 },
 }
 
 impl Msg for ProtocolError {
     fn key(&self) -> &'static str {
         match self {
             Self::BadLayout { .. } => "protocol.bad_layout",
+            Self::UnknownOpcode { .. } => "protocol.unknown_opcode",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
             Self::BadLayout { packet } => vec![("packet", packet.clone())],
+            Self::UnknownOpcode { opcode } => vec![("opcode", opcode.to_string())],
         }
     }
 }

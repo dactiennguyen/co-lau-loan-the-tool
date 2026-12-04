@@ -326,7 +326,7 @@ fn give(cat: &Catalog, p: &mut Player, g: &Gift, out: &mut Outcome) -> Result<()
             .map(|&(id, qty)| Grant::locked(id, qty))
             .collect();
         if !items::give(cat, p, &grants) {
-            return Err(WelfareError::FullBag.into());
+            return Err(crate::action::CommonError::FullBag.into());
         }
         out.bag_changed = true;
     }

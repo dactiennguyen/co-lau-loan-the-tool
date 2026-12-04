@@ -11,8 +11,6 @@ pub enum MailError {
     NoGift,
     AlreadyClaimed,
     Expired,
-    /// Câu của game gốc khi túi không đủ chỗ.
-    FullBag,
     NotFound,
     /// Nhận hết khi không còn thư nào có quà.
     NothingToClaim,
@@ -46,7 +44,6 @@ impl Msg for MailError {
             Self::NoGift => "mail.no_gift",
             Self::AlreadyClaimed => "mail.already_claimed",
             Self::Expired => "mail.expired",
-            Self::FullBag => "mail.full_bag",
             Self::NotFound => "mail.not_found",
             Self::NothingToClaim => "mail.nothing_to_claim",
             Self::HasGift => "mail.has_gift",
@@ -73,7 +70,6 @@ impl Msg for MailError {
             Self::NoGift
             | Self::AlreadyClaimed
             | Self::Expired
-            | Self::FullBag
             | Self::NotFound
             | Self::NothingToClaim
             | Self::HasGift

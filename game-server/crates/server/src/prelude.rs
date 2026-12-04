@@ -19,7 +19,6 @@ pub(crate) use game_core::{characters, common, daily, inventory, items, movement
 pub(crate) use game_protocol::{c2s, s2c, Frame, FrameError, Reader, Writer, PROTOCOL_VERSION};
 pub(crate) use game_storage::Store;
 
-pub(crate) use crate::accounts::SERVER_ERROR;
-pub(crate) use crate::net::{bad_layout, fail, fail_with, send};
+pub(crate) use crate::net::{bad_layout, fail, fail_with, send, unknown_opcode};
 pub(crate) use crate::presence;
 pub(crate) use crate::session::*;

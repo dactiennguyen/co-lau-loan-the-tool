@@ -228,7 +228,7 @@ async fn used<W: AsyncWrite + Unpin>(
         Ok(n) => Ok(Some(n)),
         Err(e) => {
             eprintln!("[{peer}] lỗi database: {e:?}");
-            fail(w, SERVER_ERROR).await.map(|()| None)
+            fail_with(w, &CommonError::ServerError).await.map(|()| None)
         }
     }
 }

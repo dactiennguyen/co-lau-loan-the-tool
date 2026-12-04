@@ -46,7 +46,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 Ok(None) => return fail_with(w, &ZonesError::NoCharacter).await,
                 Err(e) => {
                     eprintln!("[{peer}] lỗi database: {e:?}");
-                    return fail(w, SERVER_ERROR).await;
+                    return fail_with(w, &CommonError::ServerError).await;
                 }
             };
             // Vị trí đang đứng là của kết nối (database có thể chưa lưu bước mới nhất).
@@ -63,7 +63,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             presence::send_players(w, &others).await?;
             super::ground::send_list(w, shared, room).await
         }
-        other => fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => unknown_opcode(w, other).await,
     }
 }
 

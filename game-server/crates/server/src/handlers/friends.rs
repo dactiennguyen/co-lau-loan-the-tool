@@ -56,7 +56,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             return presence::whisper(w, shared, conn, to.min(i64::MAX as u64) as i64, &text).await;
         }
-        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => return unknown_opcode(w, other).await,
     }
     send_list(w, shared, peer, me).await
 }
@@ -83,5 +83,5 @@ async fn db_error<W: AsyncWrite + Unpin>(
     e: game_storage::StoreError,
 ) -> Result<(), String> {
     eprintln!("[{peer}] lỗi database: {e:?}");
-    fail(w, SERVER_ERROR).await
+    fail_with(w, &CommonError::ServerError).await
 }

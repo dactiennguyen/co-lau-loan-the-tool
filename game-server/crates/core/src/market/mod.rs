@@ -2,7 +2,7 @@
 //! Từ chối thì không đổi gì; server chạy trong một transaction khoá dòng nhân vật rồi dòng món.
 
 use crate::data::{Catalog, EquipSlot};
-use crate::mail::{self, Mail, MailItem, NewMail, FULL_BAG};
+use crate::mail::{self, Mail, MailItem, NewMail};
 use crate::model::{BagItem, Character};
 use crate::wallet::{self, amount_text, Currency};
 
@@ -43,6 +43,8 @@ pub fn rules() -> MarketLabel {
     }
 }
 pub const GONE: &str = "Vật phẩm không còn trên chợ";
+/// Như `CommonError::FullBag`; còn là chuỗi tới khi `Done` chuyển sang `GameError`.
+const FULL_BAG: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
 
 pub fn category_of(cat: &Catalog, item_id: u32) -> u8 {
     let Some(def) = cat.item(item_id) else {

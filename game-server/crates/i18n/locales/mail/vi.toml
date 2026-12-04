@@ -4,7 +4,6 @@
 no_gift = "Thư này không có quà"
 already_claimed = "Thư này đã nhận quà rồi"
 expired = "Thư đã hết hạn, không nhận quà được nữa"
-full_bag = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa"
 not_found = "Thư không tồn tại"
 nothing_to_claim = "Không có quà nào để nhận"
 # [project: game gốc cho xoá, project chặn để không mất đồ]
