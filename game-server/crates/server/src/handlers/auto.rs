@@ -2,7 +2,7 @@
 //! database lúc dừng, rời game, qua 0:00, hết giờ.
 //! Kết nối giữ lúc bắt đầu đoạn chạy chưa chốt (`Run::since`); router gọi `watch` trước mỗi lần chờ và thức dậy ở `due`.
 
-use game_core::auto::{self, Status};
+use game_core::auto::{self, AutoError, Status};
 use game_core::model::AutoTime;
 
 use crate::packets::auto::status_body;
@@ -91,8 +91,12 @@ pub(crate) async fn watch<W: AsyncWrite + Unpin>(
         return reply(w, auto::PUSH, auto::OK, "", &st).await;
     }
     let st = auto::status(&cat.auto, &a, None, now);
-    let text = if left_map { "" } else { auto::OUT_OF_TIME };
-    reply(w, auto::PUSH, auto::OK, text, &st).await
+    let text = if left_map {
+        String::new()
+    } else {
+        crate::text::tr(&AutoError::OutOfTime)
+    };
+    reply(w, auto::PUSH, auto::OK, &text, &st).await
 }
 
 /// Rời game: chốt đoạn đang chạy.
@@ -189,7 +193,8 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     return Ok(());
                 };
                 let st = auto::status(&cat.auto, &a, None, now);
-                return reply(w, auto::START, auto::IN_FIGHT, auto::FIGHTING, &st).await;
+                let text = crate::text::tr(&CommonError::InBattle);
+                return reply(w, auto::START, auto::IN_FIGHT, &text, &st).await;
             }
             let run = conn.auto.take();
             let map = conn.pos.map_or(0, |p| p.map);
@@ -208,6 +213,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let a = p.welfare.auto;
             if let Some((code, text)) = refused {
                 let st = auto::status(&cat.auto, &a, None, now);
+                let text = crate::text::tr(&text);
                 return reply(w, auto::START, code, &text, &st).await;
             }
             conn.auto = Some(Run {

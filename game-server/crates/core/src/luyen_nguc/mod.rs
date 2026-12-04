@@ -5,8 +5,12 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::action::GameError;
 use crate::data::Catalog;
 use crate::model::Player;
+
+mod messages;
+pub use messages::{LuyenNgucError, LuyenNgucNotice};
 
 /// `[luyen_nguc]` của `data/world.toml`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -31,12 +35,6 @@ impl Default for LuyenNgucRules {
 
 const EXP_PERCENT_MAX: u32 = 10_000;
 
-/// Lời của game gốc lúc thách đấu quái mà thiếu nhẫn (`s2c/1256`, HB1 02/12, đúng từng chữ). Game gốc mở trận rồi thua
-/// ngay ở nước 0; bản làm lại chặn trước khi mở trận (người dùng 04/12), lời này cũng gửi lúc vào bản đồ.
-pub fn need_ring(floor: u8) -> String {
-    format!("Cần đeo Nhẫn Luyện Ngục {floor} trở lên còn độ bền để đánh quái ở đây")
-}
-
 /// Tầng Luyện Ngục của bản đồ `map`, nếu có.
 pub fn floor(cat: &Catalog, map: u16) -> Option<u8> {
     cat.luyen_nguc
@@ -52,26 +50,29 @@ pub fn ring_tier(cat: &Catalog, item_id: u32) -> Option<u8> {
     u8::try_from(i + 1).ok()
 }
 
-/// Đánh quái ở bản đồ `map` được không: bản đồ không phải Luyện Ngục, hay đang đeo Nhẫn Luyện Ngục tầng đủ cao còn
-/// độ bền. `Err` là lời từ chối.
-pub fn check(cat: &Catalog, p: &Player, map: u16) -> Result<(), String> {
-    let Some(need) = floor(cat, map) else {
-        return Ok(());
-    };
+/// Tầng còn thiếu nhẫn ở bản đồ `map`: bản đồ Luyện Ngục mà không đeo Nhẫn Luyện Ngục tầng đủ cao còn độ bền.
+fn missing_ring(cat: &Catalog, p: &Player, map: u16) -> Option<u8> {
+    let need = floor(cat, map)?;
     let ok = p.equipment.iter().any(|e| {
         ring_tier(cat, e.item_id).is_some_and(|t| t >= need)
             && !crate::items::broken(cat, e.item_id, e.durability)
     });
-    if ok {
-        Ok(())
-    } else {
-        Err(need_ring(need))
+    (!ok).then_some(need)
+}
+
+/// Đánh quái ở bản đồ `map` được không: bản đồ không phải Luyện Ngục, hay đang đeo Nhẫn Luyện Ngục tầng đủ cao còn
+/// độ bền. Lời từ chối như game gốc lúc thách đấu mà thiếu nhẫn (`s2c/1256`, HB1 02/12); game gốc mở trận rồi thua
+/// ngay ở nước 0, bản làm lại chặn trước khi mở trận (người dùng 04/12).
+pub fn check(cat: &Catalog, p: &Player, map: u16) -> Result<(), GameError> {
+    match missing_ring(cat, p, map) {
+        Some(floor) => Err(LuyenNgucError::NeedRing { floor }.into()),
+        None => Ok(()),
     }
 }
 
 /// Lời báo lúc vừa tới bản đồ `map` (game gốc gửi `s2c/1256` ngay khi vào tầng): chỉ khi đánh quái ở đây sẽ bị chặn.
-pub fn arrival_notice(cat: &Catalog, p: &Player, map: u16) -> Option<String> {
-    check(cat, p, map).err()
+pub fn arrival_notice(cat: &Catalog, p: &Player, map: u16) -> Option<LuyenNgucNotice> {
+    missing_ring(cat, p, map).map(|floor| LuyenNgucNotice::NeedRing { floor })
 }
 
 /// % EXP thắng trận với quái đứng ở bản đồ `map` (100 ngoài Luyện Ngục).

@@ -2,7 +2,7 @@
 
 use tokio::sync::watch;
 
-use game_core::boss::{Pool, Snapshot};
+use game_core::boss::{BossError, Pool, Snapshot};
 
 use crate::packets::boss::{board_body, hp_body};
 use crate::prelude::*;
@@ -80,7 +80,7 @@ pub(crate) async fn board<W: AsyncWrite + Unpin>(
     let id = conn.character_id.unwrap_or(0);
     let body = {
         let Some(mut pool) = shared.bosses.get(spawn) else {
-            return notice(w, &format!("Không có boss thế giới {spawn}")).await;
+            return notice_with(w, &BossError::NoSuchBoss { spawn }).await;
         };
         pool.advance(common::time::now_ms());
         board_body(&pool.board(spawn, id))

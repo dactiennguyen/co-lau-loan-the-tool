@@ -5,9 +5,12 @@
 //! số còn lại tính từ lúc bắt đầu (`status`), nên không cần ghi database mỗi giây.
 
 mod config;
+mod messages;
 
 pub use config::*;
+pub use messages::AutoError;
 
+use crate::action::GameError;
 use crate::data::Catalog;
 use crate::model::{AutoTime, Player};
 use crate::welfare::{day_of, next_reset};
@@ -38,19 +41,8 @@ pub const BAD_MOB: u8 = 5;
 /// Tầng Luyện Ngục mà thiếu nhẫn (`docs/rules/luyen-nguc.md`): mọi lần thách đấu đều bị chặn, không chạy giờ.
 pub const NO_RING: u8 = 6;
 
-/// Chữ của client game gốc (`com.g.b.sqa.j()`, `com.mh.a.sqf`), server dùng lại khi từ chối.
-pub const PICK_MOBS: &str = "Hãy chọn ít nhất một loại quái.";
-pub const OUT_OF_TIME: &str = "Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ.";
-/// [project đặt]
-pub const NOT_HERE: &str = "Quái đã chọn không có ở bản đồ này.";
-pub const FIGHTING: &str = "Đang trong trận";
-
 /// Tối đa số loại quái trong gói bắt đầu.
 pub const MOBS_MAX: usize = 64;
-
-pub fn low_level(level: u16) -> String {
-    format!("Đạt cấp {level} để dùng tự động.")
-}
 
 /// Số giờ gửi cho client (`com.mh.a.sqg`): đang chạy, còn lại, đã dùng miễn phí hôm nay, hạn miễn phí, cấp mở.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,21 +122,21 @@ pub fn check_start(
     map: u16,
     mobs: &[u32],
     now: u64,
-) -> Result<(), (u8, String)> {
+) -> Result<(), (u8, GameError)> {
     let r = &cat.auto;
     if mobs.is_empty() {
-        return Err((NO_MOBS, PICK_MOBS.into()));
+        return Err((NO_MOBS, AutoError::PickMobs.into()));
     }
     if p.character.level < r.level {
-        return Err((LOW_LEVEL, low_level(r.level)));
+        return Err((LOW_LEVEL, AutoError::LowLevel { level: r.level }.into()));
     }
     let here = |id: u32| cat.spawns.iter().any(|s| s.map == map && s.mob == id);
     if mobs.iter().any(|&m| cat.mob(m).is_none() || !here(m)) {
-        return Err((BAD_MOB, NOT_HERE.into()));
+        return Err((BAD_MOB, AutoError::NotHere.into()));
     }
     crate::luyen_nguc::check(cat, p, map).map_err(|e| (NO_RING, e))?;
     if left(r, &p.welfare.auto, now) == 0 {
-        return Err((NO_TIME, OUT_OF_TIME.into()));
+        return Err((NO_TIME, AutoError::OutOfTime.into()));
     }
     Ok(())
 }

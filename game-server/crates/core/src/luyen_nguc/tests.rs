@@ -1,5 +1,5 @@
 use super::*;
-use crate::action::Outcome;
+use crate::action::{Notice, Outcome};
 use crate::battle::rewards::apply_result_at;
 use crate::battle::{Battle, BattleResult, Fighter};
 use crate::model::{Character, Equipped};
@@ -7,6 +7,10 @@ use crate::rng::Rng;
 use crate::travel;
 
 const RING: u8 = 3;
+
+fn need_ring(floor: u8) -> GameError {
+    LuyenNgucError::NeedRing { floor }.into()
+}
 
 fn hero(map: u16, ring: Option<(u32, u32)>) -> Player {
     Player {
@@ -48,10 +52,6 @@ fn floors_and_rings_follow_the_original() {
         .map(|&i| ring_tier(&cat, i))
         .collect();
     assert_eq!(tiers, [Some(1), Some(2), Some(3), Some(4), None]);
-    assert_eq!(
-        need_ring(1),
-        "Cần đeo Nhẫn Luyện Ngục 1 trở lên còn độ bền để đánh quái ở đây"
-    );
 }
 
 #[test]
@@ -94,7 +94,12 @@ fn entering_a_floor_without_the_ring_warns_like_the_original() {
             Ok(travel::Passage::Moved)
         );
         assert_eq!(p.character.map, 18);
-        assert_eq!(out.notices.contains(&need_ring(1)), warned, "{ring:?}");
+        assert_eq!(
+            out.notices
+                .contains(&Notice::from(LuyenNgucNotice::NeedRing { floor: 1 })),
+            warned,
+            "{ring:?}"
+        );
     }
 }
 

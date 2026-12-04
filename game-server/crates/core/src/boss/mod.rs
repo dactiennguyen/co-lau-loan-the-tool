@@ -6,9 +6,11 @@ use std::sync::{Mutex, MutexGuard};
 
 mod config;
 mod map;
+mod messages;
 
 pub use config::*;
 pub use map::*;
+pub use messages::{BossError, BossNotice, BossText};
 
 use crate::data::Catalog;
 use crate::items::Grant;
@@ -66,13 +68,15 @@ pub enum Event {
         session: u32,
         end: End,
         killer: Option<String>,
-        leaders: Vec<(String, String)>,
+        /// Người đứng đầu mỗi bậc (`BossText::Leader…`).
+        leaders: Vec<BossText>,
     },
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Award {
-    pub titles: Vec<String>,
+    /// Tên quà ở BossReward (`BossText::Title…`).
+    pub titles: Vec<BossText>,
     pub prize: Prize,
     pub gifts: Vec<Gift>,
     /// Cùng mã phiên và nhân vật làm khoá chống gửi trùng của thư, và ngày trong thư.
@@ -95,32 +99,62 @@ pub struct Gift {
 }
 
 impl Gift {
-    /// Khoá chống trùng: boss, lúc mở phiên, loại quà; người nhận đã nằm trong khoá của bảng thư.
-    pub fn mail(&self, cat: &Catalog, spawn: u32, boss: &str, started: u64) -> NewMail {
+    /// Tiêu đề và nội dung thư quà (server dịch); ngày là ngày mở phiên, giờ Việt Nam.
+    pub fn mail_texts(&self, boss: &str, started: u64) -> (BossText, BossText) {
         let d = Date::from_days(((started + VN_MS) / DAY_MS) as i64);
-        let day = format!("{:02}/{:02}/{}", d.day, d.month, d.year);
-        let (title, body, key) = match self.kind {
+        let (day, month, year) = (d.day, d.month, d.year);
+        let boss = boss.to_string();
+        match self.kind {
             GiftKind::Join => (
-                format!("Quà tham gia {boss}"),
-                format!(
-                    "Bạn đã đánh {boss} ngày {day} đủ ngưỡng tham gia của bậc {}",
-                    self.range
-                ),
-                "join".to_string(),
+                BossText::MailJoinTitle { boss: boss.clone() },
+                BossText::MailJoinBody {
+                    boss,
+                    day,
+                    month,
+                    year,
+                    range: self.range.clone(),
+                },
             ),
-            GiftKind::Top(n) => (
-                format!("Quà hạng {n} {boss}"),
-                format!(
-                    "Bạn đứng hạng {n} về sát thương ở bậc {} khi đánh {boss} ngày {day}",
-                    self.range
-                ),
-                "top".to_string(),
+            GiftKind::Top(rank) => (
+                BossText::MailTopTitle {
+                    rank,
+                    boss: boss.clone(),
+                },
+                BossText::MailTopBody {
+                    rank,
+                    range: self.range.clone(),
+                    boss,
+                    day,
+                    month,
+                    year,
+                },
             ),
             GiftKind::Killer => (
-                format!("Quà kết liễu {boss}"),
-                format!("Bạn đã kết liễu {boss} ngày {day}"),
-                "kill".to_string(),
+                BossText::MailKillerTitle { boss: boss.clone() },
+                BossText::MailKillerBody {
+                    boss,
+                    day,
+                    month,
+                    year,
+                },
             ),
+        }
+    }
+
+    /// Thư quà với tiêu đề, nội dung đã dịch từ `mail_texts`. Khoá chống trùng: boss, lúc mở phiên, loại quà; người
+    /// nhận đã nằm trong khoá của bảng thư.
+    pub fn mail(
+        &self,
+        cat: &Catalog,
+        spawn: u32,
+        started: u64,
+        title: String,
+        body: String,
+    ) -> NewMail {
+        let key = match self.kind {
+            GiftKind::Join => "join",
+            GiftKind::Top(_) => "top",
+            GiftKind::Killer => "kill",
         };
         let mut m = NewMail::system(title, body).with_key(format!("boss:{spawn}:{started}:{key}"));
         m.xu = self.prize.xu;
@@ -371,7 +405,8 @@ impl Pool {
         let leaders = (1..=self.def.tiers.len() as u8)
             .filter_map(|t| {
                 let top = ranked(self.parts.values(), t).into_iter().next()?;
-                Some((top.name.clone(), self.def.tier_label(t)))
+                let tier = &self.def.tiers[t as usize - 1];
+                Some(leader(top.name.clone(), tier))
             })
             .collect();
         self.events.push(Event::Ended {
@@ -652,6 +687,36 @@ fn ranked<'a>(parts: impl Iterator<Item = &'a Part>, tier: u8) -> Vec<&'a Part> 
     v
 }
 
+/// Tên quà tham gia của bậc `tier` (từ 1).
+fn join_title(tier: u8, t: &BossTier) -> BossText {
+    match t.max_level {
+        u16::MAX => BossText::TitleJoin {
+            tier,
+            min: t.min_level,
+        },
+        max => BossText::TitleJoinRange {
+            tier,
+            min: t.min_level,
+            max,
+        },
+    }
+}
+
+/// Người đứng đầu bậc `t` trong lời báo boss chết.
+fn leader(name: String, t: &BossTier) -> BossText {
+    match t.max_level {
+        u16::MAX => BossText::Leader {
+            name,
+            min: t.min_level,
+        },
+        max => BossText::LeaderRange {
+            name,
+            min: t.min_level,
+            max,
+        },
+    }
+}
+
 pub fn awards<'a>(
     def: &WorldBossDef,
     parts: impl Iterator<Item = &'a Part> + Clone,
@@ -666,7 +731,7 @@ pub fn awards<'a>(
             }
             let mut a = Award::default();
             let range = def.tier_range(tier);
-            let mut give = |title: String, kind: GiftKind, prize: &Prize| {
+            let mut give = |title: BossText, kind: GiftKind, prize: &Prize| {
                 if !prize.is_empty() {
                     a.titles.push(title);
                     a.prize.add(prize);
@@ -678,20 +743,16 @@ pub fn awards<'a>(
                     });
                 }
             };
-            give(
-                format!("Quà tham gia bậc {tier} ({})", def.tier_label(tier)),
-                GiftKind::Join,
-                &t.reward,
-            );
+            give(join_title(tier, t), GiftKind::Join, &t.reward);
             if rank < def.top as usize {
-                give(
-                    format!("Hạng {} bậc {tier}", rank + 1),
-                    GiftKind::Top(rank as u32 + 1),
-                    &def.top_reward,
-                );
+                let title = BossText::TitleTop {
+                    rank: rank as u32 + 1,
+                    tier,
+                };
+                give(title, GiftKind::Top(rank as u32 + 1), &def.top_reward);
             }
             if killer == Some(p.id) {
-                give("Kết liễu".to_string(), GiftKind::Killer, &def.killer_reward);
+                give(BossText::TitleKiller, GiftKind::Killer, &def.killer_reward);
             }
             if !a.prize.is_empty() {
                 out.insert(p.id, a);

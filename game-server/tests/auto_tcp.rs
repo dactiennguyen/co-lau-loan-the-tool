@@ -17,6 +17,10 @@ use game_server::client;
 use game_server::client::auto::{self as ac, AutoStatus};
 use game_storage::{MemoryStore, PgStore, Store};
 
+/// Lời của client game gốc mà server gửi lại (`locales/auto/vi.toml`).
+const PICK_MOBS: &str = "Hãy chọn ít nhất một loại quái.";
+const OUT_OF_TIME: &str = "Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ.";
+
 /// 02/12/2026 10:00 giờ Việt Nam.
 const T: u64 = 1_796_180_400_000;
 const MIN: u64 = 60_000;
@@ -131,7 +135,7 @@ async fn auto_flow(
     let got = exchange(&mut r, &mut w, c2s::AUTO, &ac::start(&[], 0)).await;
     assert_eq!(
         (one(&got).code, one(&got).text.as_str()),
-        (auto::NO_MOBS, auto::PICK_MOBS)
+        (auto::NO_MOBS, PICK_MOBS)
     );
     let got = exchange(&mut r, &mut w, c2s::AUTO, &ac::start(&[2], 0)).await;
     assert_eq!(one(&got).code, auto::BAD_MOB);
@@ -198,7 +202,7 @@ async fn auto_flow(
         AutoStatus {
             kind: auto::PUSH,
             code: auto::OK,
-            text: auto::OUT_OF_TIME.into(),
+            text: OUT_OF_TIME.into(),
             status: st(false, 0, 60 * MIN),
         }
     );
@@ -206,7 +210,7 @@ async fn auto_flow(
     let got = exchange(&mut r, &mut w, c2s::AUTO, &ac::start(&[1], 0)).await;
     assert_eq!(
         (one(&got).code, one(&got).text.as_str()),
-        (auto::NO_TIME, auto::OUT_OF_TIME)
+        (auto::NO_TIME, OUT_OF_TIME)
     );
     assert_eq!(
         account(&store, user).await,

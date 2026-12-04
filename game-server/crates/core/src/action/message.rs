@@ -1,8 +1,11 @@
+use crate::battle::BattleNotice;
+use crate::boss::BossNotice;
 use crate::craft::CraftNotice;
 use crate::friends::FriendsNotice;
 use crate::giftcode::GiftCodeNotice;
 use crate::ground::GroundNotice;
 use crate::inventory::InventoryNotice;
+use crate::luyen_nguc::LuyenNgucNotice;
 use crate::mail::MailNotice;
 use crate::market::MarketNotice;
 use crate::open::OpenNotice;
@@ -34,6 +37,9 @@ pub enum Notice {
     Friends(FriendsNotice),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
+    Battle(BattleNotice),
+    Boss(BossNotice),
+    LuyenNguc(LuyenNgucNotice),
 }
 
 impl Notice {
@@ -59,6 +65,9 @@ impl Msg for Notice {
             Self::GiftCode(n) => n.key(),
             Self::Friends(n) => n.key(),
             Self::Text(_) => TEXT_KEY,
+            Self::Battle(n) => n.key(),
+            Self::Boss(n) => n.key(),
+            Self::LuyenNguc(n) => n.key(),
         }
     }
 
@@ -74,6 +83,9 @@ impl Msg for Notice {
             Self::GiftCode(n) => n.args(),
             Self::Friends(n) => n.args(),
             Self::Text(s) => vec![("text", s.clone())],
+            Self::Battle(n) => n.args(),
+            Self::Boss(n) => n.args(),
+            Self::LuyenNguc(n) => n.args(),
         }
     }
 }
@@ -252,5 +264,23 @@ impl<const N: usize> PartialEq<[String; N]> for Notices {
 impl<N: Into<Notice>> FromIterator<N> for Notices {
     fn from_iter<I: IntoIterator<Item = N>>(iter: I) -> Self {
         Self(iter.into_iter().map(Into::into).collect())
+    }
+}
+
+impl From<BattleNotice> for Notice {
+    fn from(n: BattleNotice) -> Self {
+        Self::Battle(n)
+    }
+}
+
+impl From<BossNotice> for Notice {
+    fn from(n: BossNotice) -> Self {
+        Self::Boss(n)
+    }
+}
+
+impl From<LuyenNgucNotice> for Notice {
+    fn from(n: LuyenNgucNotice) -> Self {
+        Self::LuyenNguc(n)
     }
 }

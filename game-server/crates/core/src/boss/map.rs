@@ -187,8 +187,6 @@ pub struct MapHit {
     pub killed: bool,
 }
 
-pub const NOT_HERE: &str = "chưa xuất hiện ở khu này";
-
 /// Mọi boss bản đồ; giữ trong một `Mutex` của server, không giữ qua `.await`.
 pub struct MapBosses {
     bosses: HashMap<u32, Boss>,
@@ -485,14 +483,14 @@ impl MapBosses {
             .map_or_else(Vec::new, |b| b.live.keys().copied().collect())
     }
 
-    pub fn join(&mut self, spawn: u32, zone: u8, id: i64) -> Result<MapJoined, &'static str> {
+    /// `None` khi khu này không có con nào (`BossError::NotHere`).
+    pub fn join(&mut self, spawn: u32, zone: u8, id: i64) -> Option<MapJoined> {
         let i = self
             .bosses
             .get_mut(&spawn)
-            .and_then(|b| b.live.get_mut(&zone))
-            .ok_or(NOT_HERE)?;
+            .and_then(|b| b.live.get_mut(&zone))?;
         i.fighters.insert(id);
-        Ok(MapJoined {
+        Some(MapJoined {
             gen: i.gen,
             hp: i.hp,
             max_hp: i.max_hp,

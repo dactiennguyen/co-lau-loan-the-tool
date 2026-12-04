@@ -5,6 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use game_core::action::{CommonError, Msg, Notice, ProtocolError};
+use game_core::auto::AutoError;
+use game_core::battle::{BattleError, BattleNotice};
+use game_core::boss::{BossError, BossNotice, BossText};
 use game_core::chat::ChatError;
 use game_core::common::Quality;
 use game_core::craft::{CraftError, CraftNotice};
@@ -12,6 +15,7 @@ use game_core::friends::{FriendsError, FriendsNotice};
 use game_core::giftcode::{GiftCodeError, GiftCodeNotice};
 use game_core::ground::{GroundError, GroundNotice};
 use game_core::inventory::{InventoryError, InventoryNotice};
+use game_core::luyen_nguc::{LuyenNgucError, LuyenNgucNotice};
 use game_core::mail::{MailError, MailNotice, MailText};
 use game_core::market::{MarketCategory, MarketError, MarketLabel, MarketNotice};
 use game_core::open::{OpenError, OpenNotice};
@@ -59,6 +63,14 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<SmithError>(&mut v);
     each::<SmithLine>(&mut v);
     each::<SmithDone>(&mut v);
+    each::<BattleError>(&mut v);
+    each::<BattleNotice>(&mut v);
+    each::<BossError>(&mut v);
+    each::<BossNotice>(&mut v);
+    each::<BossText>(&mut v);
+    each::<LuyenNgucError>(&mut v);
+    each::<LuyenNgucNotice>(&mut v);
+    each::<AutoError>(&mut v);
     v
 }
 
@@ -443,6 +455,266 @@ fn texts_unchanged() {
                 currency: s("Xu"),
             }),
             "Đã bán 2 Bình máu nhỏ được 1.000 Xu",
+        ),
+        // battle (core::battle, mobs, handlers/fight)
+        (Box::new(BattleError::Over), "Trận đã kết thúc"),
+        (Box::new(BattleError::NotYourTurn), "Chưa tới lượt"),
+        (Box::new(BattleError::BadMove), "Nước đi không hợp lệ"),
+        (
+            Box::new(BattleError::NoMana { need: 25, have: 0 }),
+            "Không đủ nội lực: cần 25, có 0",
+        ),
+        (Box::new(BattleError::MobBusy), "Quái đang bị người khác đánh"),
+        (Box::new(BattleError::MobDead), "Quái chưa hồi sinh"),
+        (
+            Box::new(BattleError::NoSuchMob { mob: 999 }),
+            "Không có quái 999",
+        ),
+        (
+            Box::new(BattleError::ComeCloser {
+                mob: s("Sói Xám"),
+            }),
+            "Hãy lại gần Sói Xám để thách đấu",
+        ),
+        (Box::new(BattleError::NotInBattle), "Không ở trong trận"),
+        (
+            Box::new(BattleError::OutOfBattleOnly {
+                item: s("Tẩy Tủy Đan"),
+            }),
+            "Tẩy Tủy Đan chỉ dùng được ngoài trận",
+        ),
+        (Box::new(BattleError::MpFull), "Nội lực đã đầy"),
+        (Box::new(BattleError::HpMpFull), "HP và nội lực đã đầy"),
+        (
+            Box::new(BattleError::NotLearned {
+                skill: s("Liệt Hỏa Chi Kiếm"),
+            }),
+            "Chưa học Liệt Hỏa Chi Kiếm",
+        ),
+        (
+            Box::new(BattleError::NoBattleEffect {
+                skill: s("Hồi Xuân"),
+            }),
+            "Hồi Xuân không có tác dụng trong trận",
+        ),
+        (
+            Box::new(BattleNotice::LostExp { exp: 41 }),
+            "Thua trận, mất 41 kinh nghiệm",
+        ),
+        (
+            Box::new(BattleNotice::NoReward {
+                mob: s("Lợn Rừng"),
+                gap: 20,
+            }),
+            "Cao hơn Lợn Rừng quá 20 cấp: không có thưởng",
+        ),
+        (Box::new(BattleNotice::LevelUp { level: 2 }), "Lên cấp 2!"),
+        // boss
+        (
+            Box::new(BossError::NotOpen {
+                boss: s("Hổ Trắng"),
+                at: s("21:00"),
+            }),
+            "Hổ Trắng chưa xuất hiện (lần tới lúc 21:00)",
+        ),
+        (
+            Box::new(BossError::TooLow {
+                level: 30,
+                boss: s("Bạch Hổ"),
+            }),
+            "Cần đạt cấp 30 để đánh Bạch Hổ",
+        ),
+        (
+            Box::new(BossError::NoSuchBoss { spawn: 7 }),
+            "Không có boss thế giới 7",
+        ),
+        (
+            Box::new(BossError::NotHere {
+                boss: s("Thủ Lĩnh Mẫu"),
+            }),
+            "Thủ Lĩnh Mẫu chưa xuất hiện ở khu này",
+        ),
+        (
+            Box::new(BossNotice::Escaped {
+                boss: s("Hổ Trắng"),
+            }),
+            "Hổ Trắng đã tẩu thoát",
+        ),
+        (
+            Box::new(BossNotice::MailSent {
+                title: s("Quà tham gia Hổ Trắng"),
+            }),
+            "Quà tham gia Hổ Trắng đã gửi vào hộp thư",
+        ),
+        (
+            Box::new(BossNotice::Opened {
+                boss: s("Bạch Hổ"),
+                map: s("Hang Bạch Hổ"),
+            }),
+            "Bạch Hổ đã phá vỡ Phong Ấn, đang ẩn náu tại Hang Bạch Hổ",
+        ),
+        (
+            Box::new(BossNotice::Killed {
+                boss: s("Bạch Hổ"),
+                killer: s("?"),
+            }),
+            "Bạch Hổ vừa bị tiêu diệt bởi @?. Xem kết quả ở bảng công trạng",
+        ),
+        (
+            Box::new(BossNotice::KilledLeaders {
+                boss: s("Bạch Hổ"),
+                killer: s("An"),
+                leaders: s("@An (cấp 30–50) và @Bình (cấp 151+)"),
+            }),
+            "Bạch Hổ vừa bị tiêu diệt bởi @An, công lớn thuộc về @An (cấp 30–50) và @Bình (cấp 151+). Xem kết quả ở bảng công trạng",
+        ),
+        (
+            Box::new(BossNotice::EscapedFrom {
+                boss: s("Bạch Hổ"),
+                map: s("Hang Bạch Hổ"),
+            }),
+            "Bạch Hổ đã tẩu thoát khỏi Hang Bạch Hổ",
+        ),
+        (
+            Box::new(BossNotice::MapBossStill {
+                boss: s("Hổ Tinh"),
+                map: s("Bạch Nham"),
+                zone: 79,
+            }),
+            "Hổ Tinh vẫn đang ở Bạch Nham khu 79",
+        ),
+        (
+            Box::new(BossNotice::MapBossAppeared {
+                boss: s("Hổ Tinh"),
+                map: s("Tam Khê"),
+                zone: 52,
+            }),
+            "Hổ Tinh đã xuất hiện tại Tam Khê khu 52",
+        ),
+        (
+            Box::new(BossNotice::MapBossZones {
+                boss: s("Thủ Lĩnh Sơn Tặc"),
+                map: s("Làng Thanh Khê"),
+                zones: vec![0, 1, 2],
+            }),
+            "BOSS Thủ Lĩnh Sơn Tặc đang ở Làng Thanh Khê: khu 0, 1, 2",
+        ),
+        (
+            Box::new(BossText::TitleJoin { tier: 1, min: 1 }),
+            "Quà tham gia bậc 1 (cấp 1+)",
+        ),
+        (
+            Box::new(BossText::TitleJoinRange {
+                tier: 1,
+                min: 1,
+                max: 50,
+            }),
+            "Quà tham gia bậc 1 (cấp 1–50)",
+        ),
+        (
+            Box::new(BossText::TitleTop { rank: 1, tier: 1 }),
+            "Hạng 1 bậc 1",
+        ),
+        (Box::new(BossText::TitleKiller), "Kết liễu"),
+        (
+            Box::new(BossText::Leader {
+                name: s("Bình"),
+                min: 151,
+            }),
+            "@Bình (cấp 151+)",
+        ),
+        (
+            Box::new(BossText::LeaderRange {
+                name: s("An"),
+                min: 30,
+                max: 50,
+            }),
+            "@An (cấp 30–50)",
+        ),
+        (Box::new(BossText::LeaderSep), " và "),
+        (
+            Box::new(BossText::MailJoinTitle {
+                boss: s("Bạch Hổ Thống Lĩnh"),
+            }),
+            "Quà tham gia Bạch Hổ Thống Lĩnh",
+        ),
+        (
+            Box::new(BossText::MailJoinBody {
+                boss: s("Bạch Hổ Thống Lĩnh"),
+                day: 21,
+                month: 11,
+                year: 2026,
+                range: s("1-50"),
+            }),
+            "Bạn đã đánh Bạch Hổ Thống Lĩnh ngày 21/11/2026 đủ ngưỡng tham gia của bậc 1-50",
+        ),
+        (
+            Box::new(BossText::MailTopTitle {
+                rank: 2,
+                boss: s("Hổ Trắng"),
+            }),
+            "Quà hạng 2 Hổ Trắng",
+        ),
+        (
+            Box::new(BossText::MailTopBody {
+                rank: 2,
+                range: s("151+"),
+                boss: s("Hổ Trắng"),
+                day: 1,
+                month: 2,
+                year: 2027,
+            }),
+            "Bạn đứng hạng 2 về sát thương ở bậc 151+ khi đánh Hổ Trắng ngày 01/02/2027",
+        ),
+        (
+            Box::new(BossText::MailKillerTitle {
+                boss: s("Bạch Hổ Thống Lĩnh"),
+            }),
+            "Quà kết liễu Bạch Hổ Thống Lĩnh",
+        ),
+        (
+            Box::new(BossText::MailKillerBody {
+                boss: s("Hổ Trắng"),
+                day: 5,
+                month: 12,
+                year: 2026,
+            }),
+            "Bạn đã kết liễu Hổ Trắng ngày 05/12/2026",
+        ),
+        (Box::new(BossText::PrizeXu { amount: 1100 }), "1100 Xu"),
+        (
+            Box::new(BossText::PrizeXuKhoa { amount: 5000 }),
+            "5000 Xu khóa",
+        ),
+        (
+            Box::new(BossText::PrizeItem {
+                qty: 3,
+                item: s("Đá cấp 5"),
+            }),
+            "3 Đá cấp 5",
+        ),
+        // luyen-nguc
+        (
+            Box::new(LuyenNgucError::NeedRing { floor: 1 }),
+            "Cần đeo Nhẫn Luyện Ngục 1 trở lên còn độ bền để đánh quái ở đây",
+        ),
+        (
+            Box::new(LuyenNgucNotice::NeedRing { floor: 4 }),
+            "Cần đeo Nhẫn Luyện Ngục 4 trở lên còn độ bền để đánh quái ở đây",
+        ),
+        // auto
+        (Box::new(AutoError::PickMobs), "Hãy chọn ít nhất một loại quái."),
+        (
+            Box::new(AutoError::LowLevel { level: 10 }),
+            "Đạt cấp 10 để dùng tự động.",
+        ),
+        (
+            Box::new(AutoError::NotHere),
+            "Quái đã chọn không có ở bản đồ này.",
+        ),
+        (
+            Box::new(AutoError::OutOfTime),
+            "Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ.",
         ),
         (Box::new(Quality::Rare), "Hiếm"),
         // Cửa hàng NPC, Đổi lượng.
