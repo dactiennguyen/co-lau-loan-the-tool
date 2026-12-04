@@ -30,7 +30,7 @@ namespace Games.Tests
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
             _host = new GameObject("Host", typeof(RectTransform));
             _router = new PacketRouter();
-            var battle = new RemoteBattle(_router, (op, data) => true, () => null);
+            var battle = new RemoteBattleSession(_router, (op, data) => true, () => null);
             _src = new RemoteBattleSource(battle, null);
             BattleStart start = null;
             _src.Started += s => start = s;

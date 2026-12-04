@@ -53,7 +53,7 @@ namespace Games.Tests
                     var world = new RemoteWorld(net);
                     var ch = new RemoteCharacter(net);
                     var players = new RemotePlayers(net);
-                    var battle = new RemoteBattle(net, () => ch.Info);
+                    var battle = new RemoteBattleSession(net, () => ch.Info);
                     var auto = new RemoteAuto(net);
                     var auth = new RemoteAuthService(net, "s1");
                     var notices = new List<string>();

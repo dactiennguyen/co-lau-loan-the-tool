@@ -51,7 +51,7 @@ namespace Games.Tests
         {
             int[] expected = { 3, 4, 5, 6, 6, 7, 7, 8 };
             for (int n = 1; n <= 8; n++)
-                Assert.AreEqual(expected[n - 1], BattleFlow.DropTicks(BattleBoardSpec.Cell * n) + BattleFlowSpec.DropExtra, "rows " + n);
+                Assert.AreEqual(expected[n - 1], BattlePacing.DropTicks(BattleBoardSpec.Cell * n) + BattleFlowSpec.DropExtra, "rows " + n);
         }
 
         [Test]
@@ -87,7 +87,7 @@ namespace Games.Tests
             p.Fall(0, -2, 0, 3, 2, 0);
             int ticks = 0;
             while (p.Row == BattleBoardSpec.RowFall) { p.Step(); ticks++; }
-            Assert.AreEqual(BattleFlow.DropTicks(5 * BattleBoardSpec.Cell), ticks);
+            Assert.AreEqual(BattlePacing.DropTicks(5 * BattleBoardSpec.Cell), ticks);
             Assert.AreEqual(PieceMotion.CellY(3), p.Y);
             Assert.AreEqual(0, p.Bounce);
             PieceDraw d = p.Draw(0.5f);

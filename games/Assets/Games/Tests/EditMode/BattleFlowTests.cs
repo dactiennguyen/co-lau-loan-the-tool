@@ -168,8 +168,8 @@ namespace Games.Tests
             int waves = flow.Waves.Count;
             Run(flow, BattleFlowSpec.ClearWait + 1);
             Assert.AreEqual(BattleState.Drop, flow.State);
-            int rows = BattleFlow.DropRows(flow.Waves[0], 8);
-            Assert.AreEqual(BattleFlow.DropTicks(BattleBoardSpec.Cell * rows) + BattleFlowSpec.DropExtra, flow.Wait);
+            int rows = BattlePacing.DropRows(flow.Waves[0], 8);
+            Assert.AreEqual(BattlePacing.DropTicks(BattleBoardSpec.Cell * rows) + BattleFlowSpec.DropExtra, flow.Wait);
             Run(flow, 400);
             Assert.AreEqual(waves, stage.Log.FindAll(x => x == "drop").Count);
             Assert.AreEqual(1, stage.Units);
@@ -389,7 +389,7 @@ namespace Games.Tests
             flow.OnResult(r);
             flow.Tick();
             Assert.AreEqual(BattleState.Skill, flow.State);
-            int wait = BattleFlow.CastWait(skill, stage.CastReturn);
+            int wait = BattlePacing.CastWait(skill, stage.CastReturn);
             Assert.AreEqual(wait, flow.Wait);
             Assert.Contains("cast" + skill, stage.Log);
             Run(flow, wait + 1);
@@ -437,7 +437,7 @@ namespace Games.Tests
             flow.Tick();
             Assert.AreEqual(BattleState.Skill, flow.State);
             Assert.IsTrue(flow.PacedPieces, "d(11) → sqmx.a(true) 0x14cb5e0");
-            int wait = BattleFlow.CastWait(skill, stage.CastReturn);
+            int wait = BattlePacing.CastWait(skill, stage.CastReturn);
             for (int i = 0; i < wait; i++)
             {
                 flow.Tick();
@@ -504,11 +504,11 @@ namespace Games.Tests
             w.Spawns.Add(new Spawn(7 * 8 + 2, 1));
             w.Spawns.Add(new Spawn(6 * 8 + 2, 1));
             w.Spawns.Add(new Spawn(7 * 8 + 3, 1));
-            List<(int cell, int startRow)> s = BattleFlow.SpawnStarts(w, 8);
+            List<(int cell, int startRow)> s = BattlePacing.SpawnStarts(w, 8);
             Assert.AreEqual(-2, s[0].startRow);
             Assert.AreEqual(-3, s[1].startRow);
             Assert.AreEqual(-2, s[2].startRow);
-            Assert.AreEqual(9, BattleFlow.DropRows(w, 8));
+            Assert.AreEqual(9, BattlePacing.DropRows(w, 8));
         }
 
         [Test]
@@ -537,7 +537,7 @@ namespace Games.Tests
         [Test]
         public void An_item_result_before_the_turn_packet_still_hands_the_turn_to_the_mob()
         {
-            // Online (RemoteBattle.OnItem): kết quả bình diễn ở tick sau, lượt quái tới thêm một tick sau nữa. Trước đây cờ chờ
+            // Online (RemoteBattleSession.OnItem): kết quả bình diễn ở tick sau, lượt quái tới thêm một tick sau nữa. Trước đây cờ chờ
             // không tắt nên trận đứng im ở Idle, không hỏi nước quái, và server ngắt kết nối khi client im lặng.
             var stage = new Stage();
             (OfflineBattle battle, BattleStart start) = Open(11);
@@ -601,7 +601,7 @@ namespace Games.Tests
         [Test]
         public void A_world_boss_battle_from_the_server_keeps_input_open_after_the_turn_runs_out()
         {
-            BattleStart boss = RemoteBattle.ToStart(BattleMessages.Start(NetVectorTests.Bytes("s2c BattleStart")));
+            BattleStart boss = BattleWireMapper.ToStart(BattleMessages.Start(NetVectorTests.Bytes("s2c BattleStart")));
             Assert.AreEqual(1, boss.Kind);
             Assert.IsTrue(boss.PlayerFirst);
             var stage = new Stage();
@@ -611,7 +611,7 @@ namespace Games.Tests
             Assert.AreEqual(BattleState.Input, flow.State);
             Assert.IsTrue(flow.AcceptsInput);
 
-            BattleStart mob = RemoteBattle.ToStart(BattleMessages.Start(NetVectorTests.Bytes("s2c BattleStart")));
+            BattleStart mob = BattleWireMapper.ToStart(BattleMessages.Start(NetVectorTests.Bytes("s2c BattleStart")));
             mob.Kind = 0;
             flow = Ready(new Stage(), mob);
             Run(flow, flow.TurnRemainingMs / BattleFlowSpec.TickMs + 20);
@@ -667,29 +667,29 @@ namespace Games.Tests
             [Test]
             public void The_turn_wait_is_15_for_the_mob_5_on_a_side_change_and_0_for_an_extra_turn()
             {
-                Assert.AreEqual(15, BattleFlow.TurnWait(1, true));
-                Assert.AreEqual(15, BattleFlow.TurnWait(1, false));
-                Assert.AreEqual(5, BattleFlow.TurnWait(0, true));
-                Assert.AreEqual(0, BattleFlow.TurnWait(0, false));
+                Assert.AreEqual(15, BattlePacing.TurnWait(1, true));
+                Assert.AreEqual(15, BattlePacing.TurnWait(1, false));
+                Assert.AreEqual(5, BattlePacing.TurnWait(0, true));
+                Assert.AreEqual(0, BattlePacing.TurnWait(0, false));
             }
 
             [Test]
             public void The_turn_banner_shows_only_on_a_side_change_outside_battle_kinds_1_and_9()
             {
-                Assert.IsTrue(BattleFlow.TurnBanner(true, 0));
-                Assert.IsFalse(BattleFlow.TurnBanner(false, 0));
-                Assert.IsFalse(BattleFlow.TurnBanner(true, 1));
-                Assert.IsFalse(BattleFlow.TurnBanner(true, 9));
-                Assert.IsTrue(BattleFlow.TurnBanner(true, 2));
+                Assert.IsTrue(BattlePacing.TurnBanner(true, 0));
+                Assert.IsFalse(BattlePacing.TurnBanner(false, 0));
+                Assert.IsFalse(BattlePacing.TurnBanner(true, 1));
+                Assert.IsFalse(BattlePacing.TurnBanner(true, 9));
+                Assert.IsTrue(BattlePacing.TurnBanner(true, 2));
             }
 
             [Test]
             public void The_turn_sound_plays_on_a_side_change_outside_battle_kind_9()
             {
-                Assert.IsTrue(BattleFlow.TurnSound(true, 0));
-                Assert.IsTrue(BattleFlow.TurnSound(true, 1));
-                Assert.IsFalse(BattleFlow.TurnSound(false, 1));
-                Assert.IsFalse(BattleFlow.TurnSound(true, 9));
+                Assert.IsTrue(BattlePacing.TurnSound(true, 0));
+                Assert.IsTrue(BattlePacing.TurnSound(true, 1));
+                Assert.IsFalse(BattlePacing.TurnSound(false, 1));
+                Assert.IsFalse(BattlePacing.TurnSound(true, 9));
             }
 
             [Test]

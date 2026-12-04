@@ -84,7 +84,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Online: server tự mở trận (tỷ thí với NPC sau TalkNpc, spawn 0). Mở hộp VS như thách đấu thường; <see cref="RemoteBattle.Challenge"/>
+        /// Online: server tự mở trận (tỷ thí với NPC sau TalkNpc, spawn 0). Mở hộp VS như thách đấu thường; <see cref="RemoteBattleSession.Challenge"/>
         /// nhận trận đã mở thay vì gửi gói.
         /// </summary>
         void OnBattleOffered(BattleStartInfo s)
@@ -108,7 +108,7 @@ namespace Games.UI.Screens
         void CancelFight()
         {
             AutoFarm.ChallengeFailed(_challengeKey, AutoNow);
-            // Hộp VS hết giờ khi server chưa trả lời: bỏ lời thách đấu, trận mở muộn thì RemoteBattle tự Flee. Bị từ chối thì đã Idle.
+            // Hộp VS hết giờ khi server chưa trả lời: bỏ lời thách đấu, trận mở muộn thì RemoteBattleSession tự Flee. Bị từ chối thì đã Idle.
             App?.Services.Battle?.Surrender();
             _transition = null;
             _hud.SetPlayVisible(true);

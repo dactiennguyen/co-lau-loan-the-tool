@@ -41,12 +41,12 @@ namespace Games.Tests
     }
 
     /// <summary>Sân khấu giả của trận Online: lượt đi, kỹ năng, bình và yêu cầu nước đi của quái gửi thẳng qua
-    /// <see cref="RemoteBattle"/>.</summary>
+    /// <see cref="RemoteBattleSession"/>.</summary>
     internal class RemoteFakeStage : FakeStage
     {
-        protected readonly RemoteBattle Battle;
+        protected readonly RemoteBattleSession Battle;
 
-        public RemoteFakeStage(RemoteBattle battle) => Battle = battle;
+        public RemoteFakeStage(RemoteBattleSession battle) => Battle = battle;
 
         public override void SendSwap(Move move) => Battle.Swap(move);
         public override void SendSkill(int skill) => Battle.UseSkill(skill);

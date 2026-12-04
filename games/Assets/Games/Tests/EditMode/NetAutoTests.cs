@@ -36,7 +36,7 @@ namespace Games.Tests
             readonly BattleStart _start;
             public readonly List<string> Sent = new List<string>();
 
-            public Stage(RemoteBattle battle, BattleStart start) : base(battle) => _start = start;
+            public Stage(RemoteBattleSession battle, BattleStart start) : base(battle) => _start = start;
 
             public override void ApplyUnits(MoveResult r)
             {
@@ -171,7 +171,7 @@ namespace Games.Tests
                 {
                     var world = new RemoteWorld(net);
                     var ch = new RemoteCharacter(net);
-                    var battle = new RemoteBattle(net, () => ch.Info);
+                    var battle = new RemoteBattleSession(net, () => ch.Info);
                     var auth = new RemoteAuthService(net, "s1");
                     // CRC của bàn server theo từng kết quả (Moved): BattleItem không mang CRC.
                     var crcs = new List<uint?>();

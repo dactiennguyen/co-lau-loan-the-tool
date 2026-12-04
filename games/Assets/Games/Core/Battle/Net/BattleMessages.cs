@@ -92,7 +92,7 @@ namespace Games.Core.Battle.Net
     }
 
     /// <summary>BattleItem (S2C 23): dùng bình trong trận; chỉ có khối người chơi. Bình tốn một lượt: còn lượt thêm thì đi tiếp
-    /// (<c>RemoteBattle</c> tự đếm), không thì chuyển lượt.</summary>
+    /// (<c>RemoteBattleSession</c> tự đếm), không thì chuyển lượt.</summary>
     public sealed class BattleItemInfo
     {
         public int Side;

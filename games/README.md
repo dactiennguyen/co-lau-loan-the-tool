@@ -102,7 +102,7 @@ Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source =
 | Hòm thư, Chợ trời | `RemoteMailMarket` (bước 6, bảng dưới) |
 | Cửa hàng NPC, Pháp sư, Chế tạo, Lật hình | `RemoteShop`, `RemoteSmith`, `RemoteCraft`, `RemoteLuckyFlip` (bước 6, bảng dưới) |
 
-`Games.Core.Battle.Net.RemoteBattle` (bước 4) đổi gói trận của server thành sự kiện của `IBattleSource`; ở chế độ Online
+`Games.Core.Battle.Net.RemoteBattleSession` (bước 4) đổi gói trận của server thành sự kiện của `IBattleSource`; ở chế độ Online
 `GameApp` đặt `BattleData.Source = RemoteBattleSource` (Offline: `OfflineBattleSource`), nên `BattleFlow` và màn trận
 không đổi cách chạy. Server là chuẩn: bàn, sát thương, nội lực, nộ, viên rơi, đồ rơi đều theo gói server; client chơi lại
 viên rơi server gửi (`ListRefill`) trên cùng luật match-3, nên bàn client ra đúng CRC32 server gửi sau mỗi lượt.
@@ -111,7 +111,7 @@ viên rơi server gửi (`ListRefill`) trên cùng luật match-3, nên bàn cli
 |---|---|
 | Challenge 11 → BattleStart 17 | bấm quái: gửi Move ngay (bỏ nhịp 100 ms, server so chỗ đứng với điểm sinh của quái, cách tối đa 96 đơn vị) rồi Challenge(mã spawn); hộp VS chờ BattleStart. Server từ chối thì chỉ có Notice: hộp VS tắt, Notice hiện toast. BattleStart tự tới (tỷ thí NPC, spawn 0) cũng mở hộp VS |
 | BattleMove 12, BattleSkill 22, UseItem 14 → BattleTurn 18, BattleCast 25, BattleItem 23 | đổi viên, kỹ năng, uống bình (ô túi bên server; bình máu mã 0, 1, bình nội lực 10001, 2). Server gửi lượt mình và mọi lượt quái liền một lúc; lượt quái được giữ và đưa ra từng lượt khi `BattleFlow` xin (`RequestMobMove`), để hoạt cảnh đi đúng thứ tự. Server từ chối (chỉ có Notice; Notice tới lúc chờ chỉ tính là từ chối nếu sau khoảng 0,75 s kết quả chưa về, vì Notice khác như thư thưởng boss cũng tới giữa trận) thì `BattleFlow.Reject()`: đổi viên trả về chỗ cũ, tự đánh không thử lại kỹ năng/bình trong lượt đó |
-| BattleSkip 19 | hết giờ lượt: lượt sang bên kia. Mọi gói trận mang `seq`; nước, kỹ năng, bình gửi lại `seq` mới nhất (`RemoteBattle.Seq`). BattleSkip tới khi nước của mình đang chờ: server sẽ bỏ nước đó, client trả nước lại ngay ([số thứ tự gói trận](../docs/app/battle-screen.md#số-thứ-tự-gói-trận)) |
+| BattleSkip 19 | hết giờ lượt: lượt sang bên kia. Mọi gói trận mang `seq`; nước, kỹ năng, bình gửi lại `seq` mới nhất (`RemoteBattleSession.Seq`). BattleSkip tới khi nước của mình đang chờ: server sẽ bỏ nước đó, client trả nước lại ngay ([số thứ tự gói trận](../docs/app/battle-screen.md#số-thứ-tự-gói-trận)) |
 | Flee 13 → BattleEnd 20 | Đầu hàng gửi Flee, bỏ các lượt còn lại |
 | BattleEnd 20, CharacterInfo 8 | kết quả trận giữ lại tới BattleEnd để có EXP, Xu, đồ rơi; hộp Thưởng lấy cấp/EXP mới từ CharacterInfo server gửi sau trận. Về bản đồ không rắc đồ rơi giả (đồ trên đất của server, bước 5) |
 
@@ -450,10 +450,13 @@ Assets/Games/
     Match3/  Ai/  Auth/  Skills/  Items/  Art/  Controls/
     Map/                      Bản đồ và đi lại: PlatformBody, MapData, MapEntities, PathPlanner, đồ rơi, gói Map/World
     Battle/
-      Rules/                  Luật trận: BattleFlow, BattleModels, BattleResult, SkillTargets, AutoPlayConfig,
-                              IBattleAdvisor (tự đánh cài ở Ai); chỉ dùng Common, Items, Match3, Skills
+      Rules/                  Luật trận: BattleFlow (máy trạng thái, chỉ điều phối) với TurnClock (đồng hồ lượt), HintTimer,
+                              AutoDriver (tự đánh trong trận), ResultQueue, BattlePacing (nhịp hoạt cảnh); BattleModels,
+                              BattleResult, SkillTargets, AutoPlayConfig, IBattleStage, IBattleAdvisor (tự đánh cài ở Ai);
+                              chỉ dùng Common, Items, Match3, Skills
       Presentation/           Hoạt cảnh trận: BattleFx, BoardFx, FighterMotion, SkillScript, SoundMixer…
-      Net/                    Gói trận và phiên trận Online: BattleMessages, RemoteBattle
+      Net/                    Gói trận và phiên trận Online: BattleMessages, RemoteBattleSession (máy trạng thái của
+                              phiên), BattleWireMapper (gói → mô hình của BattleFlow)
     <Nghiệp vụ>/              AutoFarm, Character, Chat, Craft, Daily, Friends, GiftCode, Lucky, Mail, Market, Open, Pet,
                               Players, Privilege, Quest, Shop, Smith, Welfare: luật, <Tên>Spec (hằng số, số đo, còn cả chữ
                               hiển thị tới giai đoạn F), <Tên>Messages, Remote<Tên>, <Tên>Error (enum lỗi + <Tên>ErrorText)

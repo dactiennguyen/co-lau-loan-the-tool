@@ -16,21 +16,21 @@ using NUnit.Framework;
 namespace Games.Tests
 {
     /// <summary>
-    /// Trận chế độ Online (bước 4): <see cref="RemoteBattle"/> chạy cùng đúng <see cref="BattleFlow"/> của client (sân khấu giả, không
+    /// Trận chế độ Online (bước 4): <see cref="RemoteBattleSession"/> chạy cùng đúng <see cref="BattleFlow"/> của client (sân khấu giả, không
     /// hoạt cảnh). Ca không cần server: chuỗi gói vector của server qua bộ định tuyến, kiểm thứ tự sự kiện (lượt quái chỉ nhả khi client
     /// hỏi, lượt cuối chờ BattleEnd, nước bị từ chối trả lượt lại). Ca server thật (<c>GAME_SERVER_URI</c>): đi bộ tới con quái gần nhất,
     /// thách đấu, đánh tới hết trận; mỗi lượt của mình bàn client phải có đúng CRC server gửi.
     /// </summary>
     public class NetBattleTests
     {
-        /// <summary>Sân khấu giả: không vẽ gì, gửi nước qua <see cref="RemoteBattle"/>, đếm lời hỏi lượt quái.</summary>
+        /// <summary>Sân khấu giả: không vẽ gì, gửi nước qua <see cref="RemoteBattleSession"/>, đếm lời hỏi lượt quái.</summary>
         sealed class Stage : RemoteFakeStage
         {
             public int MobRequests, Applied;
             public bool? Ended;
             public MoveResult LastApplied;
 
-            public Stage(RemoteBattle battle) : base(battle) { }
+            public Stage(RemoteBattleSession battle) : base(battle) { }
 
             public override void ApplyUnits(MoveResult result)
             {
@@ -47,11 +47,11 @@ namespace Games.Tests
             }
         }
 
-        static (RemoteBattle battle, PacketRouter router, List<(int op, byte[] payload)> sent) Fake()
+        static (RemoteBattleSession battle, PacketRouter router, List<(int op, byte[] payload)> sent) Fake()
         {
             var router = new PacketRouter();
             var sent = new List<(int, byte[])>();
-            var battle = new RemoteBattle(router, (op, p) =>
+            var battle = new RemoteBattleSession(router, (op, p) =>
             {
                 sent.Add((op, p));
                 return true;
@@ -59,7 +59,7 @@ namespace Games.Tests
             return (battle, router, sent);
         }
 
-        static void Tick(RemoteBattle b, BattleFlow f, int n)
+        static void Tick(RemoteBattleSession b, BattleFlow f, int n)
         {
             for (int i = 0; i < n; i++)
             {
@@ -84,7 +84,7 @@ namespace Games.Tests
             BattleBlowInfo last = BattleMessages.Blow(Vec("s2c BattleBlow(end)"));
             Assert.AreEqual((0u, BattleOutcomeInfo.Over, 0), (last.Player.Hp, last.Next, last.NextSeconds));
 
-            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
             BattleStart start = null;
             battle.Started += (s, _) => start = s;
             Assert.IsTrue(battle.Challenge(1));
@@ -143,12 +143,12 @@ namespace Games.Tests
 
         /// <summary>
         /// game-server/docs/rules/battle.md#thêm-lượt: bình tốn một lượt. Sau nước được hai lượt thêm còn một lượt thêm: bình thứ nhất vẫn
-        /// là lượt mình, bình thứ hai hết lượt thêm thì chuyển lượt cho quái (BattleItem không có byte bên đi tiếp, RemoteBattle tự đếm).
+        /// là lượt mình, bình thứ hai hết lượt thêm thì chuyển lượt cho quái (BattleItem không có byte bên đi tiếp, RemoteBattleSession tự đếm).
         /// </summary>
         [Test]
         public void A_potion_spends_one_turn_and_keeps_the_extra_ones()
         {
-            (RemoteBattle battle, PacketRouter router, _) = Fake();
+            (RemoteBattleSession battle, PacketRouter router, _) = Fake();
             var turns = new List<bool>();
             battle.Turn += turns.Add;
             Assert.IsTrue(battle.Challenge(1));
@@ -189,7 +189,7 @@ namespace Games.Tests
         [TestCase(3)]
         public void A_blow_after_my_move_lands_after_the_move(int gap)
         {
-            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
             BattleStart start = null;
             battle.Started += (s, _) => start = s;
             Assert.IsTrue(battle.Challenge(1));
@@ -217,7 +217,7 @@ namespace Games.Tests
         [Test]
         public void Vector_battle_runs_through_the_client_flow_in_order()
         {
-            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
             BattleStart start = null;
             battle.Started += (s, _) => start = s;
             Assert.IsTrue(battle.Challenge(1));
@@ -319,7 +319,7 @@ namespace Games.Tests
         [Test]
         public void A_skip_while_a_move_is_pending_takes_the_move_back_and_the_next_move_sends_the_new_seq()
         {
-            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
             BattleStart start = null;
             battle.Started += (s, _) => start = s;
             battle.Challenge(1);
@@ -364,7 +364,7 @@ namespace Games.Tests
         [Test]
         public void A_skip_closes_input_at_once_so_a_swipe_before_the_mob_turn_sends_nothing()
         {
-            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
             BattleStart start = null;
             battle.Started += (s, _) => start = s;
             battle.Challenge(1);
@@ -404,7 +404,7 @@ namespace Games.Tests
         [Test]
         public void Battle_packets_sent_before_an_offer_is_accepted_play_after_join()
         {
-            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
             BattleStartInfo offered = null;
             battle.Offered += o => offered = o;
             var events = new List<string>();
@@ -435,7 +435,7 @@ namespace Games.Tests
         [Test]
         public void Mob_turns_wait_for_the_client_and_skips_pass_the_turn()
         {
-            (RemoteBattle battle, PacketRouter router, _) = Fake();
+            (RemoteBattleSession battle, PacketRouter router, _) = Fake();
             var events = new List<string>();
             battle.Turn += mine => events.Add(mine ? "mine" : "mob");
             battle.Moved += r => events.Add("moved" + r.Side);
@@ -459,7 +459,7 @@ namespace Games.Tests
         [Test]
         public void Rejected_challenge_and_fleeing_swallow_the_rest()
         {
-            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
             var rejected = new List<string>();
             int started = 0, moved = 0;
             battle.Rejected += t => rejected.Add(t);
@@ -498,7 +498,7 @@ namespace Games.Tests
         [Test]
         public void Declined_offer_still_flees()
         {
-            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
 
             // Không ai nhận trận server tự mở: Flee ngay (server đang giữ trận, không Flee thì mọi gói bị "Đang trong trận").
             router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
@@ -524,7 +524,7 @@ namespace Games.Tests
         public void Boss_end_without_a_last_turn_ends_the_flow(bool midSwap)
         {
             // Boss thế giới bị hạ hay tẩu thoát giữa trận: server chỉ gửi BattleEnd, không có lượt cuối.
-            (RemoteBattle battle, PacketRouter router, _) = Fake();
+            (RemoteBattleSession battle, PacketRouter router, _) = Fake();
             BattleStart start = null;
             battle.Started += (st, _) => start = st;
             Assert.IsTrue(battle.Challenge(1));
@@ -558,7 +558,7 @@ namespace Games.Tests
             {
                 var world = new RemoteWorld(net);
                 var character = new RemoteCharacter(net);
-                var battle = new RemoteBattle(net, () => character.Info);
+                var battle = new RemoteBattleSession(net, () => character.Info);
                 var auth = new RemoteAuthService(net, "s1");
                 var crcs = new List<uint>();
                 BattleEndInfo end = null;
@@ -641,7 +641,7 @@ namespace Games.Tests
             {
                 var world = new RemoteWorld(net);
                 var character = new RemoteCharacter(net);
-                var battle = new RemoteBattle(net, () => character.Info);
+                var battle = new RemoteBattleSession(net, () => character.Info);
                 var auth = new RemoteAuthService(net, "s1");
                 BattleEndInfo end = null;
                 net.Router.On(Opcodes.S2C.BattleEnd, f => end = BattleMessages.End(f.Payload));
@@ -698,7 +698,7 @@ namespace Games.Tests
             {
                 var world = new RemoteWorld(net);
                 var character = new RemoteCharacter(net);
-                var battle = new RemoteBattle(net, () => character.Info);
+                var battle = new RemoteBattleSession(net, () => character.Info);
                 var auth = new RemoteAuthService(net, "s1");
                 int itemPackets = 0;
                 BattleEndInfo end = null;
@@ -736,7 +736,7 @@ namespace Games.Tests
                 {
                     foreach (UnitChange u in r.Units)
                     {
-                        if (u.Id != RemoteBattle.PlayerId) continue;
+                        if (u.Id != BattleWireMapper.PlayerId) continue;
                         if (u.Hp != UnitChange.Same) hp = u.Hp;
                         else if (u.Damage > 0) hp = Math.Max(0, hp - u.Damage);
                     }

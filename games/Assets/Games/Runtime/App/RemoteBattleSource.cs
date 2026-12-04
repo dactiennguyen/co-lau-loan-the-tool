@@ -9,18 +9,18 @@ using Games.Core.Match3;
 namespace Games
 {
     /// <summary>
-    /// Trận theo server (chế độ Online, bước 4 của docs/remake/client-server-plan.md): <see cref="RemoteBattle"/> đổi gói server thành
+    /// Trận theo server (chế độ Online, bước 4 của docs/remake/client-server-plan.md): <see cref="RemoteBattleSession"/> đổi gói server thành
     /// sự kiện trận; lớp này điền những gì server không gửi trong BattleStart: tên, cấp, hệ, kỹ năng đã học của người chơi (CharacterInfo,
     /// Skills), túi bình dùng được trong trận (Bag), hình và IQ của quái (từ con quái trên bản đồ).
     /// </summary>
     public sealed class RemoteBattleSource : IBattleSource
     {
-        readonly RemoteBattle _battle;
+        readonly RemoteBattleSession _battle;
         readonly RemoteCharacter _character;
         BattleTarget _target;
         CharacterRecord _player;
 
-        public RemoteBattleSource(RemoteBattle battle, RemoteCharacter character)
+        public RemoteBattleSource(RemoteBattleSession battle, RemoteCharacter character)
         {
             _battle = battle ?? throw new ArgumentNullException(nameof(battle));
             _character = character;
@@ -37,7 +37,7 @@ namespace Games
         public event Action<string> Rejected;
         public event Action TurnLost;
 
-        public RemoteBattle Battle => _battle;
+        public RemoteBattleSession Battle => _battle;
 
         public void Challenge(BattleTarget target, CharacterRecord player)
         {

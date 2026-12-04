@@ -125,7 +125,7 @@ namespace Games.Core.Battle.Rules
         public bool Aborted;
         public bool Won;
         public BattleReward? Reward;
-        /// <summary>Bên đi tiếp theo gói server (chế độ Online, <c>RemoteBattle</c>); −1 khi không có (Offline, hết trận).</summary>
+        /// <summary>Bên đi tiếp theo gói server (chế độ Online, <c>RemoteBattleSession</c>); −1 khi không có (Offline, hết trận).</summary>
         public int NextSide = -1;
         /// <summary>CRC32 bàn của server sau nước này (gói BattleTurn/BattleCast, chế độ Online); null khi không có.</summary>
         public uint? Crc;

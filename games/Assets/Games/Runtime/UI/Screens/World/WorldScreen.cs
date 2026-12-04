@@ -487,10 +487,10 @@ namespace Games.UI.Screens
         int _welfareGeneration = -1;
 
         // Chế độ Online (bước 6): mã quà tặng của tab Giftcode. Kết quả tới lúc màn ẩn (trong trận) thì lấy lại khi hiện.
-        RemoteBattle _battle;
+        RemoteBattleSession _battle;
 
         // Chế độ Online (bước 4): trận server tự mở khi màn này đang hiện (tỷ thí với NPC).
-        void AttachBattle(RemoteBattle battle)
+        void AttachBattle(RemoteBattleSession battle)
         {
             if (_battle == battle) return;
             if (_battle != null) _battle.Offered -= OnBattleOffered;

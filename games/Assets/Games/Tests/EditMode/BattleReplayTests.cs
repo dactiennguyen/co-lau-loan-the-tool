@@ -18,7 +18,7 @@ namespace Games.Tests
 {
     /// <summary>
     /// Chạy lại một trận thật của server (game-server/tests/vectors/battle-replay.txt, ghi qua TCP bởi battle_replay_tcp.rs) qua đúng
-    /// đường của client Online: PacketRouter → RemoteBattle → RemoteBattleSource → BattleController/BattleFlow → BattleStage. Client gửi
+    /// đường của client Online: PacketRouter → RemoteBattleSession → RemoteBattleSource → BattleController/BattleFlow → BattleStage. Client gửi
     /// đúng nước server đã nhận; gói trả lời tới sau <c>latency</c> tick. Mỗi lần tới lượt mình: bàn của flow ra đúng CRC server gửi, hình
     /// trên bàn đúng từng viên. Mỗi lần server xếp lại bàn (lượt mình, lượt quái, kỹ năng): trạng thái 20 và biển "hết nước" hiện đủ
     /// 20 tick, rồi bàn mới là bàn server gửi; không có lần dựng lại bàn nào khác.
@@ -88,7 +88,7 @@ namespace Games.Tests
             _inbox.Clear();
             _host = new GameObject("Host", typeof(RectTransform));
             _router = new PacketRouter();
-            var battle = new RemoteBattle(_router, (op, data) =>
+            var battle = new RemoteBattleSession(_router, (op, data) =>
             {
                 _sentOpcode = op;
                 _sent = data;

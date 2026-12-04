@@ -950,7 +950,7 @@ không đổi kiểu nút. Nút lệnh "Chọn" của HUD (`sqag.a`, remake `Hud
   `c2s/15`, dựng hộp đối đầu `sqdm` ([battle-transition](../battle-transition.md#dòng-thời-gian-quái-thường-bấm-nút-chém)); hộp hiện sau 10
   tick và giữ tới `s2c/22`, dài hơn phần còn lại của nhát chém (≤ 8 tick). Server gốc không từ chối thách đấu vì khoảng cách (mục
   [Cách liệt kê toàn bộ bot của map](#1-qua-gói-tin)), nên client gốc không có đường "bị từ chối giữa nhát chém". Remake có đường đó
-  (server kiểm khoảng cách, [battle](../../../game-server/docs/rules/battle.md#thách-đấu)): `RemoteBattle` nhận Notice, hộp VS đóng,
+  (server kiểm khoảng cách, [battle](../../../game-server/docs/rules/battle.md#thách-đấu)): `RemoteBattleSession` nhận Notice, hộp VS đóng,
   `MapView.EndFight` thả quái. Trước 03/12 `CheckAttackHit` thử lại hộp ở tick kế của **cùng** nhát chém, nên trên PC (trễ mạng
   ~40–80 ms) một nhát gửi `c2s/15` tới 3 lần và hiện 3 toast "Hãy lại gần … để thách đấu" chồng nhau. Nay một nhát chém chỉ thách đấu
   một lần (`MapView._swingHit`, đặt lại khi nhát mới bắt đầu); thách lại phải chém lại. `sqir.e_` có thử hộp khi `O` đang bật hay

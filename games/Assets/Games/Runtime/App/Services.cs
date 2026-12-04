@@ -62,7 +62,7 @@ namespace Games
         /// <summary>Chế tạo ở Pháp sư trên server (bước 6); null ở chế độ Offline.</summary>
         public RemoteCraft Craft { get; private set; }
         /// <summary>Trận đấu trên server (bước 4); null ở chế độ Offline.</summary>
-        public RemoteBattle Battle { get; private set; }
+        public RemoteBattleSession Battle { get; private set; }
 
         /// <summary>Nguồn giả của chế độ Offline (Games.Dev); các ô null khi bản build không có Games.Dev.</summary>
         public OfflineMocks Offline { get; set; } = new OfflineMocks();
@@ -100,7 +100,7 @@ namespace Games
                     Craft = new RemoteCraft(network.Client),
                 };
                 RemoteCharacter character = services.RemoteCharacter;
-                services.Battle = new RemoteBattle(network.Client, () => character.Info);
+                services.Battle = new RemoteBattleSession(network.Client, () => character.Info);
                 services.Auth = new RemoteAuthService(network.Client, services.Server.id);
                 services.MailMarket = new RemoteMailMarket(new RemoteMail(network.Client), new RemoteMarket(network.Client), services.RemoteCharacter);
             }

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Games.Core.Battle.Net
 {
-    /// <summary>Trận chế độ Online (Core/Battle/Net/RemoteBattle.cs).</summary>
+    /// <summary>Trận chế độ Online (Core/Battle/Net/RemoteBattleSession.cs).</summary>
     public static class RemoteBattleSpec
     {
         /// <summary>Nộ đầy: <c>rage_full</c> trong <c>[battle]</c> của game-server/data/world.toml (server không gửi trong gói).</summary>
