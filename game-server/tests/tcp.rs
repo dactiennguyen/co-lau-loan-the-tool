@@ -1111,12 +1111,49 @@ async fn winning_a_battle_against_a_mob() {
 }
 
 #[tokio::test]
-async fn fleeing_and_disconnecting_free_the_mob() {
+async fn each_player_fights_their_own_copy_of_a_small_mob() {
     let addr = start_arena(Arc::new(MemoryStore::default()), 30).await;
-    let (mut r, mut w) = arena_player(addr, "dau_si_02", "Đấu Sĩ Hai").await;
-    exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
+    let (mut r, mut w) = arena_player(addr, "dau_si_05", "Đấu Sĩ Năm").await;
+    let (mut r2, mut w2) = arena_player(addr, "dau_si_06", "Đấu Sĩ Sáu").await;
+    let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
+    assert!(got.iter().any(|f| f.opcode == s2c::BATTLE_START));
+    let got = exchange(&mut r2, &mut w2, c2s::CHALLENGE, &client::challenge(1)).await;
+    assert!(
+        got.iter().any(|f| f.opcode == s2c::BATTLE_START),
+        "quái nhỏ: người khác đang đánh thì mình vẫn đánh bản riêng"
+    );
+    assert!(
+        got.iter().all(|f| f.opcode != s2c::MOBS),
+        "không báo cả khu"
+    );
+    let got = exchange(&mut r, &mut w, c2s::FLEE, &[]).await;
+    assert_eq!(client::mobs(find(&got, s2c::MOBS)).unwrap()[0].state, 0);
+    let got = exchange(&mut r2, &mut w2, c2s::FLEE, &[]).await;
+    assert_eq!(
+        client::battle_end(find(&got, s2c::BATTLE_END)),
+        Some((2, 0, 0, vec![]))
+    );
+}
 
+#[tokio::test]
+async fn a_big_mob_is_shared_and_fleeing_or_disconnecting_frees_it() {
+    let mut cat = arena(30);
+    cat.mobs.iter_mut().find(|m| m.id == 1).unwrap().boss = true;
+    let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
+    let (mut r, mut w) = arena_player(addr, "dau_si_02", "Đấu Sĩ Hai").await;
     let (mut r2, mut w2) = arena_player(addr, "dau_si_03", "Đấu Sĩ Ba").await;
+    let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
+    assert!(
+        got.iter().all(|f| f.opcode != s2c::MOBS),
+        "người đánh không nhận Mobs lúc vào trận"
+    );
+    let f = wait_for(&mut r2, s2c::MOBS).await;
+    assert_eq!(
+        client::mobs(&f.payload).unwrap()[0].state,
+        1,
+        "cả khu thấy quái to đang bị đánh"
+    );
+
     let got = exchange(&mut r2, &mut w2, c2s::CHALLENGE, &client::challenge(1)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
@@ -1129,6 +1166,12 @@ async fn fleeing_and_disconnecting_free_the_mob() {
         Some((2, 0, 0, vec![]))
     );
     assert_eq!(client::mobs(find(&got, s2c::MOBS)).unwrap()[0].state, 0);
+    let f = wait_for(&mut r2, s2c::MOBS).await;
+    assert_eq!(
+        client::mobs(&f.payload).unwrap()[0].state,
+        0,
+        "cả khu thấy quái to được thả"
+    );
 
     let got = exchange(&mut r2, &mut w2, c2s::CHALLENGE, &client::challenge(1)).await;
     assert!(got.iter().any(|f| f.opcode == s2c::BATTLE_START));
@@ -1143,6 +1186,41 @@ async fn fleeing_and_disconnecting_free_the_mob() {
         }
     }
     assert!(freed, "quái vẫn bị giữ sau khi người đánh mất kết nối");
+}
+
+#[tokio::test]
+async fn the_zone_sees_a_big_mob_die_and_respawn() {
+    let mut cat = arena(30);
+    cat.mobs.iter_mut().find(|m| m.id == 1).unwrap().boss = true;
+    cat.spawns
+        .iter_mut()
+        .find(|s| s.id == 1)
+        .unwrap()
+        .respawn_secs = 1;
+    let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
+    let (mut r, mut w) = arena_player(addr, "dau_si_07", "Đấu Sĩ Bảy").await;
+    let (mut r2, _w2) = arena_player(addr, "dau_si_08", "Đấu Sĩ Tám").await;
+    let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
+    let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
+    let got = fight_on(&mut r, &mut w, start.board, 0).await;
+    assert_eq!(
+        client::battle_end(find(&got, s2c::BATTLE_END)).unwrap().0,
+        1,
+        "thắng"
+    );
+    let states: Vec<u8> = {
+        let mut v = Vec::new();
+        for _ in 0..3 {
+            let f = wait_for(&mut r2, s2c::MOBS).await;
+            v.push(client::mobs(&f.payload).unwrap()[0].state);
+        }
+        v
+    };
+    assert_eq!(
+        states,
+        vec![1, 2, 0],
+        "đang bị đánh, chết, hồi sinh sau respawn_secs"
+    );
 }
 
 #[tokio::test]

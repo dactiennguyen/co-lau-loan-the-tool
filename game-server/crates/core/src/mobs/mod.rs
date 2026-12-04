@@ -1,4 +1,5 @@
-//! Quái trên bản đồ, dùng chung mọi kết nối: một con chỉ một người đánh được một lúc.
+//! Quái to trên bản đồ (`boss = true` không qua bể boss), dùng chung mọi kết nối: một con chỉ một người đánh được một lúc.
+//! Quái nhỏ không vào đây: mỗi người đánh một bản riêng (docs/rules/battle.md#quái-trên-bản-đồ).
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -69,14 +70,23 @@ impl Mobs {
         Ok(())
     }
 
-    /// `killed` là thời gian hồi sinh nếu người chơi thắng.
-    pub fn release(&self, spawn: u32, zone: u8, conn: u64, killed: Option<Duration>, now: Instant) {
+    /// `killed` là thời gian hồi sinh nếu người chơi thắng. `true` khi con quái đúng là `conn` đang giữ (trạng thái đổi).
+    pub fn release(
+        &self,
+        spawn: u32,
+        zone: u8,
+        conn: u64,
+        killed: Option<Duration>,
+        now: Instant,
+    ) -> bool {
         let mut m = self.inner.lock().unwrap();
-        if let Some(slot) = m.get_mut(&(spawn, zone)) {
-            if slot.fighter == Some(conn) {
+        match m.get_mut(&(spawn, zone)) {
+            Some(slot) if slot.fighter == Some(conn) => {
                 slot.fighter = None;
                 slot.dead_until = killed.map(|d| now + d);
+                true
             }
+            _ => false,
         }
     }
 }

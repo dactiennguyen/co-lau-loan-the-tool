@@ -10,6 +10,7 @@ use game_core::battle::{mob_skills, BattleResult, Fighter, MobAction, Side, Skil
 use game_core::boss::{End, JoinError, Joined, MapBosses, MapJoined};
 use game_core::data::{near_span, MobDef, CHALLENGE_RANGE};
 use game_core::match3::Move;
+use game_core::mobs::MobState;
 use game_core::rng::Rng;
 
 use crate::packets::battle::{
@@ -191,13 +192,51 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
             None => notice(w, &format!("Không có quái {spawn_id}")).await,
         };
     }
-    if let Err(e) = shared
-        .mobs
-        .reserve(spawn_id, presence::zone(conn), conn.id, Instant::now())
-    {
-        return notice(w, e).await;
+    // Quái nhỏ: mỗi người đánh một bản riêng, không giữ chỗ (người dùng 04/12). Quái to (`boss = true` không qua bể boss)
+    // dùng chung: một người đánh một lúc, giữ hay thả thì báo cả khu.
+    if mob.boss {
+        let zone = presence::zone(conn);
+        if let Err(e) = shared.mobs.reserve(spawn_id, zone, conn.id, Instant::now()) {
+            return notice(w, e).await;
+        }
+        tell_zone(shared, conn.character_id, spawn_id, zone);
     }
     begin(w, shared, conn, peer, &p, spawn_id, mob, None, None).await
+}
+
+/// Báo trạng thái quái của khu cho mọi người ở đó, trừ `except` (người đang đánh nhận Mobs sau trận của mình).
+fn tell_zone(shared: &Shared, except: Option<i64>, spawn_id: u32, zone: u8) {
+    let Some(map) = shared.cat().spawn(spawn_id).map(|s| s.map) else {
+        return;
+    };
+    let body = mobs_body(shared, map, zone);
+    match except {
+        Some(id) => shared
+            .presence
+            .send_in_room_except((map, zone), id, s2c::MOBS, &body),
+        None => shared.presence.send_in_room((map, zone), s2c::MOBS, &body),
+    }
+}
+
+/// Thả quái to người này đang giữ và báo cả khu; thắng thì quái chờ `respawn_secs` rồi báo cả khu lần nữa lúc hồi sinh.
+/// Quái nhỏ không giữ chỗ nên không làm gì.
+fn release_mob(shared: &Shared, conn: &Conn, spawn: u32, zone: u8, killed: Option<Duration>) {
+    if !shared
+        .mobs
+        .release(spawn, zone, conn.id, killed, Instant::now())
+    {
+        return;
+    }
+    tell_zone(shared, conn.character_id, spawn, zone);
+    if let Some(wait) = killed {
+        let shared = shared.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(wait).await;
+            if shared.mobs.state(spawn, zone, Instant::now()) == MobState::Ready {
+                tell_zone(&shared, None, spawn, zone);
+            }
+        });
+    }
 }
 
 /// Quái của NPC không đứng trên bản đồ: BattleStart có mã spawn 0.
@@ -629,17 +668,14 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
                 .leave(spawn, zone, gen, id);
         }
         (None, None) => {
-            // Quái thường thắng xong vẫn đứng đó, đánh lại được ngay như game gốc (người dùng 04/12); chỉ boss
-            // (không qua bể boss) mới chờ `respawn_secs`.
-            let is_boss = cat.mob(battle.mob_id).is_some_and(|m| m.boss);
+            // Quái thường thắng xong vẫn đứng đó, đánh lại được ngay như game gốc (người dùng 04/12); chỉ quái to
+            // (`boss = true` không qua bể boss) mới chờ `respawn_secs`.
             let respawn = cat
                 .spawn(spawn)
                 .map(|s| Duration::from_secs(s.respawn_secs as u64));
-            let killed = respawn.filter(|_| result == BattleResult::Won && is_boss);
+            let killed = respawn.filter(|_| result == BattleResult::Won);
             // Thả quái trước khi ghi database: lỗi database đóng kết nối, quái không bị giữ mãi.
-            shared
-                .mobs
-                .release(spawn, zone, conn.id, killed, Instant::now());
+            release_mob(shared, conn, spawn, zone, killed);
         }
     }
     let Some(mob) = cat.mob(battle.mob_id).cloned() else {
@@ -763,9 +799,7 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
             .unwrap()
             .leave(battle.spawn_id, zone, gen, id);
     }
-    shared
-        .mobs
-        .release(battle.spawn_id, zone, conn.id, None, Instant::now());
+    release_mob(shared, conn, battle.spawn_id, zone, None);
     let (Some(id), Some(pos)) = (conn.character_id, conn.pos.as_mut()) else {
         return;
     };

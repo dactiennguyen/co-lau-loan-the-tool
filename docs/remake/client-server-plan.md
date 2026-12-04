@@ -168,8 +168,9 @@ Danh sách gộp, kiểm lại trong code ngày 03/12 (chi tiết từng phần 
 - **Server kéo nhân vật về khi nhảy cạnh cột thang** (ô 0x23 không có bit 0x08): bản đồ 2 cột 33, 52, 57, 69; bản đồ 4 cột 22.
   Server đo đầu ở chân − 26 (`movement/mod.rs` "nhảy xuyên trần"), client ở chân − 34 (`PlatformBody.HeadRow`), và tick "đụng
   trần" của client (`PlatformBody.Walk` JumpTick) có đầu nằm trong ô trần. NetJourney assert 0 lần kéo về nên đỏ tới khi sửa.
-- **Server không gửi Mobs khi quái hồi sinh** (cũng không khi người khác đánh/thả quái): Mobs chỉ gửi lúc vào game, qua cổng, đổi
-  khu và sau trận của chính mình; client giấu quái chết tới gói Mobs sau (`MapEntities.cs`), nên quái hồi sinh không hiện.
+- ~~**Server không gửi Mobs khi quái hồi sinh** (cũng không khi người khác đánh/thả quái)~~ Sửa 04/12: quái nhỏ mỗi người đánh
+  bản riêng (không chết, không giữ chỗ); quái to gửi Mobs cho cả khu khi vào trận, hết trận và hồi sinh
+  ([battle.md](../../game-server/docs/rules/battle.md#quái-trên-bản-đồ)).
 - Cần xem (chưa chắc là lỗi): tỷ thí NPC vào trận với HP đang có; thua tỷ thí vẫn mất EXP; ngoài trận HP không tự hồi.
 - Phòng thủ 5–25 là do bot để đồ hỏng không sửa (bot đã sửa), không phải lỗi chỉ số. Thua nhiều ở nhiệm vụ 17–20 vì quái cấp 40
   và bot không dùng kỹ năng; nhiệm vụ 17 đòi Huyết Lang cấp 40 là đúng dữ liệu gốc.

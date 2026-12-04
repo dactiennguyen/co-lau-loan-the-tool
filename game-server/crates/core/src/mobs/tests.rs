@@ -11,9 +11,9 @@ fn one_fighter_at_a_time_then_respawn() {
         mobs.reserve(1, 0, 8, t0),
         Err("Quái đang bị người khác đánh")
     );
-    mobs.release(1, 0, 8, None, t0); // không phải người đang đánh: không làm gì
+    assert!(!mobs.release(1, 0, 8, None, t0)); // không phải người đang đánh: không làm gì
     assert_eq!(mobs.state(1, 0, t0), MobState::Fighting);
-    mobs.release(1, 0, 7, Some(Duration::from_secs(10)), t0);
+    assert!(mobs.release(1, 0, 7, Some(Duration::from_secs(10)), t0));
     assert_eq!(mobs.state(1, 0, t0), MobState::Dead);
     assert_eq!(mobs.reserve(1, 0, 8, t0), Err("Quái chưa hồi sinh"));
     let later = t0 + Duration::from_secs(10);

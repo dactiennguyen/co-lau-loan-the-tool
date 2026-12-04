@@ -276,10 +276,18 @@ quái thường, tỷ thí vẫn theo lượt (người dùng 04/12):
 
 ## Quái trên bản đồ
 
-Mỗi `[[spawn]]` là một con đứng ở (x, y). Một con chỉ một người đánh một lúc (trừ boss thế giới có máu chung); bị
-đánh xong (thắng, thua hay bỏ chạy) thì vẫn đứng đó và đánh lại được ngay, như game gốc (người dùng thấy trên máy, 04/12).
-Riêng quái `boss = true` không qua bể boss thắng xong thì biến mất `respawn_secs` giây. Trạng thái quái giữ trong bộ nhớ
-server (`mobs`), tắt server thì mọi con hồi sinh.
+Mỗi `[[spawn]]` là một con đứng ở (x, y). Người dùng chốt 04/12:
+
+- **Quái nhỏ** (`boss = false`): mỗi người đánh một bản riêng. Người khác đang đánh thì mình vẫn thách đấu được, trận và
+  thưởng tính riêng; server không giữ chỗ nên Mobs luôn báo trạng thái 0. Đánh xong (thắng, thua hay bỏ chạy) quái vẫn
+  đứng đó và đánh lại được ngay, như game gốc (người dùng thấy trên máy, 04/12).
+- **Quái to** (`boss = true` không qua bể boss, ví dụ Thủ Lĩnh Sơn Tặc, các Tướng): dùng chung, một người đánh một lúc;
+  người thứ hai bị báo "Quái đang bị người khác đánh". Vào trận, hết trận và hồi sinh đều gửi Mobs cho cả khu (trừ người
+  đang đánh, họ nhận Mobs sau trận), nên mọi người thấy con quái đứng đánh (1), biến mất khi bị hạ (2) và hiện lại sau
+  `respawn_secs` giây (0).
+- **Boss bản đồ và boss thế giới**: máu chung, nhiều người đánh cùng lúc ([boss.md](boss.md)).
+
+Trạng thái quái to giữ trong bộ nhớ server (`mobs`), tắt server thì mọi con hồi sinh.
 
 ## Thách đấu
 
