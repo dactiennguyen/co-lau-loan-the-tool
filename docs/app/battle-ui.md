@@ -442,7 +442,7 @@ Ba số đếm lùi về 0 nên mọi dòng kết thúc ở `"   0"`. Remake: `R
   còn trong ô** gọi `sqag.b()` (0x36b33c8) = `x.d(−1, y.a())`. Remake: `HudActionPress` (nhấn đổi ảnh và hạ chữ, nhả trong ô mới bắn).
 - Remake: `HudActionButton` thuộc `HudControls` (lớp HUD, không thuộc hộp), `WorldHud.SetAction` / `ClearAction`; hằng
   `HudControlsSpec.Action`. Lệnh riêng của bản đồ: từ 04/12 có "Vào" (101) khi đứng ở cổng (`WorldScreen.ShowGateCommand`,
-  [map-travel](map-travel.md#hộp-chờ-và-nút-vào)); "Nói Chuyện", "Nhặt" của `sqir` chưa có, nên ngoài cổng trả nút là ẩn.
+  [map-travel](map-travel.md#hộp-chờ-và-nút-vào-video-mt1)); "Nói Chuyện", "Nhặt" của `sqir` chưa có, nên ngoài cổng trả nút là ẩn.
 
 ### Đóng hộp (`com.mh.sqlf.d`, 113)
 
