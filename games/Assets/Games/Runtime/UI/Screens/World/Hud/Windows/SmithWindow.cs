@@ -25,7 +25,6 @@ namespace Games.UI.Screens
         const string SmithName = "Smith";
 
         SmithBench _smith;
-        SmithWindowLife _smithLife;
         ISmithService _smithService;
         int _smithTab;
         RectTransform _smithRoot;
@@ -41,8 +40,7 @@ namespace Games.UI.Screens
         /// <summary>Mở cửa sổ của một nút menu Pháp sư: cửa sổ rỗng, tab đầu (như <c>sqjf.a(S,S,I)</c> rồi <c>show</c>).</summary>
         public void Open(SmithMode mode, ISmithService service)
         {
-            RectTransform block = Begin(SmithName, false);
-            DetachSmith();
+            RectTransform block = Begin(SmithName, false); // Begin đóng cửa sổ đang mở: OnHide của Pháp sư cũ đã gỡ nghe
             _smith = new SmithBench(mode, id => Items.Get(id));
             _smithService = service;
             _smithTab = 0;
@@ -54,12 +52,6 @@ namespace Games.UI.Screens
                 service.Previewed += OnSmithPreview;
                 service.Refused += OnSmithRefused;
             }
-            SmithWindowLife life = block.gameObject.AddComponent<SmithWindowLife>();
-            _smithLife = life;
-            life.Gone = () =>
-            {
-                if (ReferenceEquals(_smithLife, life)) DetachSmith(); // cửa sổ cũ huỷ cuối khung không gỡ nghe của cửa sổ mới
-            };
             Image dim = UiKit.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
             UiKit.Click(dim, CloseSmith).transition = Selectable.Transition.None;
@@ -73,6 +65,9 @@ namespace Games.UI.Screens
         {
             if (Current == SmithName) DrawSmith();
         }
+
+        /// <summary>Đóng (nút, chạm ngoài, mở cửa sổ khác) hay HUD bị huỷ: gỡ nghe dịch vụ, đóng hộp chờ.</summary>
+        protected internal override void OnHide() => DetachSmith();
 
         void DetachSmith()
         {
@@ -488,13 +483,6 @@ namespace Games.UI.Screens
             Btn(fr, SmithSpec.Cancel, false, bx + Spec.Quantity.ButtonW + Spec.Quantity.ButtonGap, Spec.Quantity.ButtonTop, Spec.Quantity.ButtonW,
                 Spec.Quantity.ButtonH, () => UnityEngine.Object.Destroy(go));
         }
-    }
-
-    /// <summary>Gỡ nghe Pháp sư khi cửa sổ bị đóng bằng bất kỳ đường nào (<see cref="HudWindows.Close"/>).</summary>
-    sealed class SmithWindowLife : MonoBehaviour
-    {
-        public Action Gone;
-        void OnDestroy() => Gone?.Invoke();
     }
 
     /// <summary>Mũi tên <c>sqbq</c>: khung (tick / 2) mod 11 của <c>pointer_arrow</c>, tick 40 ms.</summary>

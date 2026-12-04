@@ -94,4 +94,13 @@ namespace Games.UI.Screens
             if (!Mathf.Approximately(transform.localScale.x, k)) transform.localScale = new Vector3(k, k, 1);
         }
     }
+
+    /// <summary>Trên gốc HUD: gốc bị huỷ (màn huỷ, thoát game) thì gọi <see cref="Gone"/> để cửa sổ đang mở gỡ đăng ký dịch vụ
+    /// (<see cref="HudWindows.Teardown"/>), vì khi đó không ai gọi <see cref="HudWindows.Close"/>.</summary>
+    sealed class HudTeardown : MonoBehaviour
+    {
+        public Action Gone;
+
+        void OnDestroy() => Gone?.Invoke();
+    }
 }

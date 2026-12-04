@@ -114,6 +114,8 @@ namespace Games.UI.Screens
         internal RectTransform AddPointClose => _addPoint.CloseButton;
         /// <summary>Chỉ số của bảng cộng điểm đang mở, −1 khi đóng.</summary>
         internal int AddPointStat => _addPoint.Stat;
+        /// <summary>Bảng Cộng điểm đang mở: cập nhật chữ tại chỗ theo <see cref="HudState"/> (Bản thân cập nhật tại chỗ).</summary>
+        internal void AddPointBind() => _addPoint.Bind();
         /// <param name="scrollTo"><see cref="AutoWindow.ScrollLevel"/>, <see cref="AutoWindow.ScrollBottom"/> hay null (đầu cửa sổ).</param>
         public void Auto(string scrollTo = null) => _auto.Open(scrollTo);
         public void BachHo() => _bachHo.Open();
@@ -159,9 +161,17 @@ namespace Games.UI.Screens
         public void Self(int tab) => _self.Open(tab);
         /// <summary>Thẻ đang chọn của Bản thân, −1 khi Bản thân đóng.</summary>
         internal int SelfTab => _self.Tab;
+        /// <summary>Nút thẻ <paramref name="tab"/> của Bản thân đang mở, null khi đóng (khung hướng dẫn tân thủ).</summary>
+        internal RectTransform SelfTabButton(int tab) => _self.TabButton(tab);
+        /// <summary>Nút "+" của chỉ số <paramref name="stat"/> ở thẻ Chỉ số đang hiện, null khi không thấy.</summary>
+        internal RectTransform SelfStatPlus(int stat) => _self.StatPlus(stat);
+        /// <summary>Ô kỹ năng mã <paramref name="id"/> ở thẻ Kỹ năng đang hiện, null khi không thấy.</summary>
+        internal RectTransform SelfSkillCell(int id) => _self.SkillCell(id);
+        /// <summary>Nút "Nâng cấp" ở thẻ Kỹ năng đang hiện, null khi ẩn.</summary>
+        internal RectTransform SelfUpgrade => _self.UpgradeButton;
         /// <summary>Mã kỹ năng đang chọn ở thẻ Kỹ năng, −1 khi chưa chọn hay thẻ khác.</summary>
         internal int SkillPickId => _self.SkillPickId;
-        /// <summary>Dữ liệu server vừa đổi (Online): vẽ lại Bản thân đang mở ở đúng thẻ (<see cref="SelfWindow.RefreshFromServer"/>).</summary>
+        /// <summary>Dữ liệu server vừa đổi (Online): cập nhật Bản thân đang mở tại chỗ (<see cref="SelfWindow.RefreshFromServer"/>).</summary>
         public void RefreshFromServer() => _self.RefreshFromServer();
         public void RetrySelf() => _self.Retry();
         public void Settings() => _settings.Open();
@@ -180,7 +190,7 @@ namespace Games.UI.Screens
         public void Todo(string title) => _todo.Open(title);
         public void TopUp() => _topUp.Open();
         public void Welfare() => _welfare.Open();
-        /// <summary>Bảng hay chấm đỏ Phúc lợi vừa đổi (gói của server): vẽ lại cửa sổ Phúc lợi đang mở ở đúng tab.</summary>
+        /// <summary>Bảng hay chấm đỏ Phúc lợi vừa đổi (gói của server): cập nhật cửa sổ Phúc lợi đang mở tại chỗ.</summary>
         public void WelfareChanged() => _welfare.Changed();
         internal GameObject WhisperBox(Transform parent, long id, string name) => _whisperBox.Open(parent, id, name);
         public void Chat(int channel) => _worldChat.Open(channel);
@@ -220,11 +230,26 @@ namespace Games.UI.Screens
             HudWindowBase owner = _owner;
             _owner = null;
             owner?.OnHide();
+            _itemInfo.DropBonus(); // bảng Chi tiết món nằm trong gốc sắp huỷ
             if (_current != null)
             {
                 if (Application.isPlaying) UnityEngine.Object.Destroy(_current);
                 else UnityEngine.Object.DestroyImmediate(_current); // test EditMode, UiMock: dựng lại cửa sổ (nút Mặc định của Cài đặt)
             }
+            _current = null;
+            _currentName = null;
+        }
+
+        /// <summary>
+        /// HUD bị huỷ (gốc HUD huỷ cùng màn, test huỷ canvas) mà không qua <see cref="Close"/>: gỡ đăng ký của cửa sổ đang mở
+        /// (<see cref="HudWindowBase.OnHide"/>) và của bảng Chi tiết món, không huỷ node (đang huỷ cùng gốc).
+        /// </summary>
+        internal void Teardown()
+        {
+            HudWindowBase owner = _owner;
+            _owner = null;
+            owner?.OnHide();
+            _itemInfo.DropBonus();
             _current = null;
             _currentName = null;
         }

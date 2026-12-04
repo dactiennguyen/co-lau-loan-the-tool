@@ -105,6 +105,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/QuestPathTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/RememberVaultTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ResultDialogViewTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/SelfWindowBindTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/SelfWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/SheetViewTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/SidePanelViewTests.cs" />
@@ -122,6 +123,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/WaitSpinnerTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WeaponFxClockTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WorldMapTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Welfare/WelfareWindowTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />

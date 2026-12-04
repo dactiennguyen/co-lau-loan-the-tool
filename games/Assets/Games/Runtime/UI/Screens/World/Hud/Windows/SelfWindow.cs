@@ -30,7 +30,10 @@ namespace Games.UI.Screens
         /// <summary>Open() đang dựng lại vì dữ liệu server đổi, không phải người chơi mở: không gửi OpenPanel.</summary>
         bool _rebuild;
         Action<int> _repickSkill;
+        /// <summary>Khung đã đổi (xem <see cref="SelfShape"/>): chờ dựng lại ở <see cref="Retry"/>.</summary>
         bool _stale;
+        /// <summary>Node của lần dựng gần nhất (cập nhật tại chỗ, đích hướng dẫn tân thủ); chỉ có nghĩa khi Bản thân đang mở.</summary>
+        SelfView _view;
 
         public SelfWindow(HudWindows host) : base(host) { }
 
@@ -41,12 +44,35 @@ namespace Games.UI.Screens
         internal int SkillPickId => Current == Name && _tab == SkillsTab ? _skillPick : -1;
 
         /// <summary>
-        /// Dữ liệu server vừa đổi (chế độ Online): vẽ lại cửa sổ Bản thân đang mở ở đúng thẻ, kể cả ô cộng điểm nếu còn mở.
-        /// Đang xem một món hay đang có hộp hỏi thì để tới khi đóng (<see cref="Retry"/> mỗi khung hình), khỏi mất popup.
+        /// Những gì quyết định khung của cửa sổ: cùng khung thì <see cref="Bind"/> cập nhật tại chỗ, khác thì dựng lại. Nhân vật (so tham
+        /// chiếu) và hệ quyết định ảnh hệ, màu chỉ số chính, cây kỹ năng; số ô túi mở quyết định lưới; nút nạp quyết định dấu "+" của ô tiền;
+        /// số dòng chỉ số quyết định trang Chỉ số.
+        /// </summary>
+        (bool portrait, CharacterRecord character, int element, bool topUp, int bagOpen, int statRows) SelfShape()
+        {
+            HudState s = Hud.State;
+            CharacterRecord c = Hud.Character;
+            return (StageMode.Portrait, c, c != null ? c.element : 0, s.TopUpEnabled, s.BagOpen, StatRows(s).Count);
+        }
+
+        /// <summary>
+        /// Dữ liệu server vừa đổi (chế độ Online): cập nhật cửa sổ Bản thân đang mở tại chỗ (<see cref="Bind"/>), giữ thẻ, chỗ cuộn túi,
+        /// kỹ năng đang chọn, bảng Cộng điểm và bảng Chi tiết món. Khung đổi (<see cref="SelfShape"/>) thì dựng lại ở đúng thẻ như trước;
+        /// đang xem một món hay đang có hộp hỏi thì để tới khi đóng (<see cref="Retry"/> mỗi khung hình), khỏi mất popup.
         /// </summary>
         public void RefreshFromServer()
         {
-            _stale = Current == Name;
+            if (Current != Name || _view == null)
+            {
+                _stale = false;
+                return;
+            }
+            if (!_stale && _view.Shape.Equals(SelfShape()))
+            {
+                Bind();
+                return;
+            }
+            _stale = true;
             Retry();
         }
 
@@ -69,6 +95,113 @@ namespace Games.UI.Screens
             if (pick >= 0 && _tab == SkillsTab) _repickSkill?.Invoke(pick);
         }
 
+        /// <summary>
+        /// Cập nhật cửa sổ đang mở theo <see cref="HudState"/> (cùng khung): chữ, thanh, tiền, ô hệ thống dùng lại node; ô đồ mặc và ô túi
+        /// chỉ dựng lại (đúng chỗ) ô có món đổi; trang Kỹ năng vẽ lại cấp và chi tiết kỹ năng đang chọn; bảng Cộng điểm cập nhật chữ.
+        /// </summary>
+        protected internal override void Bind()
+        {
+            SelfView v = _view;
+            if (Current != Name || v == null) return;
+            HudState s = Hud.State;
+            CharacterRecord c = Hud.Character;
+            v.Name.text = Ellipsize(v.Name, c != null ? c.name : "", v.NameWidth);
+            v.Id.text = IdLine(v.Id, s, v.Portrait);
+            v.Rig?.Show(c, Hud.Options);
+            for (int i = 0; i < v.Bars.Length; i++)
+            {
+                (float ratio, string text) = BarValue(s, i);
+                v.Bars[i].fill.fillAmount = Mathf.Clamp01(ratio);
+                v.Bars[i].text.text = text;
+            }
+            if (c != null) UiKit.SetSprite(v.HideHat, HideHatKey(c));
+            for (int i = 0; i < v.Money.Length; i++) v.Money[i].text = Dots(MoneyValue(s, i));
+            foreach ((int kind, HudRun run) in v.Worn)
+                if (run.Refresh() && v.EquipFocusKind == kind) _equipFocus?.Hide();
+            foreach ((int slot, HudRun run) in v.Bag)
+                if (run.Refresh() && v.BagFocusSlot == slot) _bagFocus?.Hide();
+            v.Potential.text = s.Potential.ToString();
+            for (int i = 0; i < v.AttrValues.Length; i++) v.AttrValues[i].text = AttrValue(s, i);
+            List<KeyValuePair<string, string>> stats = StatRows(s);
+            for (int i = 0; i < v.StatKeys.Length && i < stats.Count; i++)
+            {
+                v.StatKeys[i].text = stats[i].Key;
+                v.StatKeys[i].name = stats[i].Key;
+                v.StatValues[i].text = stats[i].Value;
+                v.StatValues[i].name = stats[i].Key + " Value";
+            }
+            v.RefreshSkills?.Invoke();
+            Host.AddPointBind();
+        }
+
+        /// <summary>Nút thẻ <paramref name="tab"/> (Trang bị, Chỉ số, Kỹ năng) của cửa sổ đang mở.</summary>
+        internal RectTransform TabButton(int tab) =>
+            Current == Name && _view != null && tab >= 0 && tab < _view.Tabs.Length ? Shown(_view.Tabs[tab]) : null;
+
+        /// <summary>Nút "+" của chỉ số <paramref name="stat"/> khi thẻ Chỉ số đang hiện.</summary>
+        internal RectTransform StatPlus(int stat) =>
+            Current == Name && _view != null && stat >= 0 && stat < _view.StatPlus.Length ? Shown(_view.StatPlus[stat]) : null;
+
+        /// <summary>Ô kỹ năng mã <paramref name="id"/> của cây khi thẻ Kỹ năng đang hiện.</summary>
+        internal RectTransform SkillCell(int id) => Current == Name && _view?.SkillCell != null ? Shown(_view.SkillCell(id)) : null;
+
+        /// <summary>Nút "Nâng cấp" khi thẻ Kỹ năng đang hiện và nút không ẩn.</summary>
+        internal RectTransform UpgradeButton => Current == Name && _view?.Upgrade != null ? Shown(_view.Upgrade) : null;
+
+        static RectTransform Shown(Component c) => c != null && c.gameObject.activeInHierarchy ? (RectTransform)c.transform : null;
+
+        /// <summary>Node của một lần dựng Bản thân mà <see cref="Bind"/> cập nhật.</summary>
+        sealed class SelfView
+        {
+            public (bool, CharacterRecord, int, bool, int, int) Shape;
+            public bool Portrait;
+            public Text Name, Id;
+            public float NameWidth;
+            public CharacterRig Rig;
+            public readonly (Image fill, Text text)[] Bars = new (Image, Text)[3];
+            public Image HideHat;
+            public readonly Text[] Money = new Text[3];
+            public readonly List<(int kind, HudRun run)> Worn = new List<(int, HudRun)>();
+            public readonly List<(int slot, HudRun run)> Bag = new List<(int, HudRun)>();
+            /// <summary>Ô đang có dấu chọn (bấm gần nhất), −1 khi chưa bấm.</summary>
+            public int EquipFocusKind = -1, BagFocusSlot = -1;
+            public Image[] Tabs = Array.Empty<Image>();
+            public Text Potential;
+            public Text[] AttrValues = Array.Empty<Text>();
+            public Image[] StatPlus = Array.Empty<Image>();
+            public Text[] StatKeys = Array.Empty<Text>(), StatValues = Array.Empty<Text>();
+            public Action RefreshSkills;
+            public Func<int, Image> SkillCell;
+            public Button Upgrade;
+        }
+
+        static string IdLine(Text idText, HudState s, bool portrait)
+        {
+            string line = "ID: " + s.Id;
+            return portrait ? Ellipsize(idText, line, SelfPortrait.Id.width) : line;
+        }
+
+        static string HideHatKey(CharacterRecord c) => c != null && c.hideHat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off;
+
+        /// <summary>Thanh HP (0), EXP (1), Thể lực (2): phần đầy và chữ.</summary>
+        static (float ratio, string text) BarValue(HudState s, int row) => row switch
+        {
+            0 => (s.MaxHp > 0 ? (float)s.Hp / s.MaxHp : 0, $"{s.Hp}/{s.MaxHp}"),
+            1 => (s.ExpPercent / 100f, HudInfo.Percent(s.ExpPercent)),
+            _ => (s.MaxStamina > 0 ? (float)s.Stamina / s.MaxStamina : 0, $"{s.Stamina}/{s.MaxStamina}"),
+        };
+
+        /// <summary>Ô tiền Xu (0), Xu khoá (1), Lượng (2).</summary>
+        static long MoneyValue(HudState s, int slot) => slot == 0 ? s.Xu : slot == 1 ? s.XuLock : s.Luong;
+
+        static string AttrValue(HudState s, int i) => s.Attributes.Length > i ? s.Attributes[i].ToString() : "0";
+
+        static List<KeyValuePair<string, string>> StatRows(HudState s) => s.Stats.Count > 0 ? s.Stats : HudSelfSpec.Stats.Defaults;
+
+        static ItemStack WornAt(HudState s, int kind) => kind < s.Equipped.Length ? s.Equipped[kind] : null;
+
+        static ItemStack BagAt(HudState s, int slot) => slot < s.BagItems.Count ? s.BagItems[slot] : null;
+
         public void Open(int tab)
         {
             CharacterRecord c = Hud.Character;
@@ -89,6 +222,8 @@ namespace Games.UI.Screens
             }
             _skillPick = -1;
             _repickSkill = null;
+            var v = new SelfView { Shape = SelfShape(), Portrait = portrait };
+            _view = v;
 
             SelfGeo g = SelfLayout();
             Panel(f, "Left", g.Panel);
@@ -99,12 +234,14 @@ namespace Games.UI.Screens
             Rect nameRect = g.Name;
             Text nameText = UiKit.Txt(f, "Name", c != null ? c.name : "", TextStyle.Heading(g.NameSize, Ink, TextAnchor.MiddleLeft), nameRect);
             nameText.text = Ellipsize(nameText, nameText.text, nameRect.width);
+            (v.Name, v.NameWidth) = (nameText, nameRect.width);
             Text idText = UiKit.Txt(f, "Id", "ID: " + s.Id, TextStyle.Heading(g.IdSize, Ink, TextAnchor.MiddleLeft), g.Id);
-            if (portrait) idText.text = Ellipsize(idText, idText.text, SelfPortrait.Id.width);
+            idText.text = IdLine(idText, s, portrait);
+            v.Id = idText;
             Image copy = UiKit.Img(f, "Copy", HudCommonSpec.Copy, g.Copy);
             UiKit.Click(copy, () => { GUIUtility.systemCopyBuffer = s.Id.ToString(); UiKit.Toast(f, L.T("self.toast.id_copied")); });
             _equipFocus = SkillFocus.Make(f);
-            WornItems(f, s);
+            WornItems(f, v);
             RectTransform stand = UiKit.Node(f, "Character", g.CharacterFoot);
             CharacterRig rig = null;
             if (c != null && CharacterSheets.Load() != null)
@@ -112,28 +249,26 @@ namespace Games.UI.Screens
                 rig = new CharacterRig(stand, CharacterSheets.Load(), SelfSpec.CharacterScale * HudStageSpec.Scale) { FacingRight = true };
                 rig.Show(c, Hud.Options);
             }
-            StatBar(f, "Hp", SelfSpec.Bar.HpIcon, g.HpIconSize, SelfSpec.Bar.HpFill, 0,
-                s.MaxHp > 0 ? (float)s.Hp / s.MaxHp : 0, $"{s.Hp}/{s.MaxHp}");
-            StatBar(f, "Exp", SelfSpec.Bar.ExpIcon, g.ExpIconSize, HudCommonSpec.BarExp, 1,
-                s.ExpPercent / 100f, HudInfo.Percent(s.ExpPercent));
-            StatBar(f, "Stamina", SelfSpec.Bar.StaminaIcon, g.StaminaIconSize, SelfSpec.Bar.StaminaFill, 2,
-                s.MaxStamina > 0 ? (float)s.Stamina / s.MaxStamina : 0, $"{s.Stamina}/{s.MaxStamina}");
-            Image hide = UiKit.Img(f, "HideHat", c != null && c.hideHat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off,
-                g.HideHatBox);
+            v.Rig = rig;
+            v.Bars[0] = StatBar(f, "Hp", SelfSpec.Bar.HpIcon, g.HpIconSize, SelfSpec.Bar.HpFill, 0, BarValue(s, 0));
+            v.Bars[1] = StatBar(f, "Exp", SelfSpec.Bar.ExpIcon, g.ExpIconSize, HudCommonSpec.BarExp, 1, BarValue(s, 1));
+            v.Bars[2] = StatBar(f, "Stamina", SelfSpec.Bar.StaminaIcon, g.StaminaIconSize, SelfSpec.Bar.StaminaFill, 2, BarValue(s, 2));
+            Image hide = UiKit.Img(f, "HideHat", HideHatKey(c), g.HideHatBox);
+            v.HideHat = hide;
             UiKit.Txt(f, "HideHatLabel", L.T("self.hide_hat"), TextStyle.Heading(g.HideHatLabelSize, Ink, TextAnchor.MiddleLeft), g.HideHatLabel);
             UiKit.Click(hide, () =>
             {
                 if (c == null) return;
                 c.hideHat = !c.hideHat;
                 Hud.WorldSource?.HideHat(c);
-                UiKit.SetSprite(hide, c.hideHat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off);
+                UiKit.SetSprite(hide, HideHatKey(c));
                 rig?.Show(c, Hud.Options);
                 Hud.LookChanged();
             });
 
-            Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, s.Xu, s.TopUpEnabled);
-            Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, s.XuLock, s.TopUpEnabled);
-            Money(f, "Luong", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 2, s.Luong, false);
+            v.Money[0] = Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, MoneyValue(s, 0), s.TopUpEnabled);
+            v.Money[1] = Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, MoneyValue(s, 1), s.TopUpEnabled);
+            v.Money[2] = Money(f, "Luong", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 2, MoneyValue(s, 2), false);
 
             string[] names = { L.T("self.tab.gear"), L.T("self.tab.stats"), L.T("self.tab.skills") };
             TabStrip tabs = null;
@@ -154,9 +289,11 @@ namespace Games.UI.Screens
                 for (int j = 0; j < names.Length; j++) pages[j].gameObject.SetActive(j == k);
                 if (k == SkillsTab) enterSkills?.Invoke();
             }, selectOnClick: false);
-            BagItems(BagPage(pages[0], s), s);
-            StatsPage(pages[1], s);
-            enterSkills = SkillsPage(pages[SkillsTab], s);
+            v.Tabs = new Image[names.Length];
+            for (int i = 0; i < names.Length; i++) v.Tabs[i] = tabs[i];
+            BagItems(BagPage(pages[0], s, v), s);
+            StatsPage(pages[1], s, v);
+            enterSkills = SkillsPage(pages[SkillsTab], s, v);
             for (int j = 0; j < names.Length; j++) pages[j].gameObject.SetActive(j == tab);
         }
 
@@ -203,8 +340,8 @@ namespace Games.UI.Screens
             };
         }
 
-        const int StatsTab = 1;
-        const int SkillsTab = 2;
+        /// <summary>Thẻ Chỉ số, Kỹ năng (bước tân thủ chỉ vào hai thẻ này).</summary>
+        internal const int StatsTab = 1, SkillsTab = 2;
 
         /// <summary>Tab Chỉ số, Kỹ năng: bước 3, 4 của Nhiệm vụ tân thủ (OpenPanel).</summary>
         void OpenedTab(int tab)
@@ -222,8 +359,10 @@ namespace Games.UI.Screens
         }
 
         // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
-        static void StatBar(RectTransform f, string name, string iconKey, Vector2 iconSize, string fillKey, int row, float ratio, string text)
+        /// <returns>phần đầy và chữ của thanh.</returns>
+        static (Image fill, Text text) StatBar(RectTransform f, string name, string iconKey, Vector2 iconSize, string fillKey, int row, (float ratio, string text) value)
         {
+            (float ratio, string text) = value;
             bool p = StageMode.Portrait;
             float x = p ? SelfPortrait.Bar.X : SelfSpec.Bar.X, w = p ? SelfPortrait.Bar.W : SelfSpec.Bar.W, h = p ? SelfPortrait.Bar.H : SelfSpec.Bar.H;
             float troughH = p ? SelfPortrait.Bar.TroughH : SelfSpec.Bar.TroughH;
@@ -235,12 +374,14 @@ namespace Games.UI.Screens
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
             fill.fillAmount = Mathf.Clamp01(ratio);
-            UiKit.Txt(f, name + " Text", text, TextStyle.Heading(p ? SelfPortrait.Bar.TextSize : SelfSpec.Bar.TextSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), x, y, w,
+            Text label = UiKit.Txt(f, name + " Text", text, TextStyle.Heading(p ? SelfPortrait.Bar.TextSize : SelfSpec.Bar.TextSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), x, y, w,
                 p ? SelfPortrait.Bar.TextH : SelfSpec.Bar.TextH);
+            return (fill, label);
         }
 
         // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
-        void Money(RectTransform f, string name, string iconKey, Vector2 icon, int slot, long value, bool plus)
+        /// <returns>chữ số tiền.</returns>
+        Text Money(RectTransform f, string name, string iconKey, Vector2 icon, int slot, long value, bool plus)
         {
             bool p = StageMode.Portrait;
             float k = p ? 1 : SelfSpec.BatchScale, y = p ? SelfPortrait.Money.Y : SelfSpec.Money.Y, h = p ? SelfPortrait.Money.BoxH : SelfSpec.Money.H;
@@ -250,8 +391,8 @@ namespace Games.UI.Screens
             float iconTop = y + (SelfSpec.Money.BoxBatchH - (int)(SelfSpec.Money.BoxBatchH - icon.y) / 2 - icon.y) * k;
             UiKit.Img(f, name + " Icon", iconKey, x + SelfSpec.Money.IconDx * k, iconTop, icon.x * k, icon.y * k);
             float vx = (SelfSpec.Money.IconDx + icon.x + SelfSpec.Money.ValueGap) * k;
-            UiKit.Txt(f, name + " Value", Dots(value), TextStyle.Body(p ? SelfPortrait.Money.ValueSize : SelfSpec.Money.ValueSize, Color.black, TextAnchor.MiddleLeft), x + vx, y + SelfSpec.Money.ValueDy * k, w - vx, SelfSpec.Money.ValueBox * k);
-            if (!plus) return;
+            Text valueText = UiKit.Txt(f, name + " Value", Dots(value), TextStyle.Body(p ? SelfPortrait.Money.ValueSize : SelfSpec.Money.ValueSize, Color.black, TextAnchor.MiddleLeft), x + vx, y + SelfSpec.Money.ValueDy * k, w - vx, SelfSpec.Money.ValueBox * k);
+            if (!plus) return valueText;
             // Gốc ngang vẽ ảnh + cao hơn tâm ô 6 (đỉnh ô − 2) và thò ra mép phải 6; người dùng 04/12 muốn nằm gọn giữa ô.
             float hitY = p ? y + SelfPortrait.Money.HitDy : y + SelfSpec.Money.HitDy * k;
             Image hit = UiKit.Img(f, name + " Plus Hit", "", x + w - SelfSpec.Money.HitRight * k, hitY,
@@ -262,6 +403,7 @@ namespace Games.UI.Screens
                 SelfSpec.Money.PlusSize * k, SelfSpec.Money.PlusSize * k);
             img.raycastTarget = false;
             UiKit.Click(hit, Host.TopUp);
+            return valueText;
         }
 
         static string Ellipsize(Text t, string s, float width)
@@ -278,39 +420,46 @@ namespace Games.UI.Screens
             return t.cachedTextGeneratorForLayout.GetPreferredWidth(s, settings) / t.pixelsPerUnit <= width * HudStageSpec.Scale;
         }
 
-        void WornItems(RectTransform f, HudState s)
+        void WornItems(RectTransform f, SelfView v)
         {
             bool p = StageMode.Portrait;
             for (int i = 0; i < SelfSpec.Equip.Left.Length; i++)
             {
                 float y = p ? SelfPortrait.Equip.Top + SelfPortrait.Equip.Step * i : SelfSpec.Equip.Top + SelfSpec.Equip.Step * i;
-                WornItem(f, s, SelfSpec.Equip.Left[i], p ? SelfPortrait.Equip.LeftX : SelfSpec.Equip.LeftX, y);
-                WornItem(f, s, SelfSpec.Equip.Right[i], p ? SelfPortrait.Equip.RightX : SelfSpec.Equip.RightX, y);
+                WornItem(f, v, SelfSpec.Equip.Left[i], p ? SelfPortrait.Equip.LeftX : SelfSpec.Equip.LeftX, y);
+                WornItem(f, v, SelfSpec.Equip.Right[i], p ? SelfPortrait.Equip.RightX : SelfSpec.Equip.RightX, y);
             }
         }
 
-        void WornItem(RectTransform f, HudState s, int kind, float x, float y)
+        /// <summary>Ô đồ mặc loại <paramref name="kind"/>: một nhóm node (<see cref="HudRun"/>) dựng lại tại chỗ khi món đổi.</summary>
+        void WornItem(RectTransform f, SelfView v, int kind, float x, float y)
         {
-            ItemStack it = kind < s.Equipped.Length ? s.Equipped[kind] : null;
-            if (it == null)
-            {
-                EquipSlot(f, kind, x, y);
-                return;
-            }
-            EmptySlot(f, "Equip " + kind, x, y, EquipSize);
             bool title = kind == ItemCatalog.EquipKind(ItemActionSpec.TitleType);
             var box = new Rect(x, y, EquipSize, EquipSize);
-            ItemSlot(f, "Worn " + kind, it, x, y, EquipSize, () =>
+            void Build()
             {
-                _bagFocus?.Hide();
-                _equipFocus?.At(box);
-                if (title) Host.Titles();
-                else Host.ItemInfo(it, kind, -1);
-            });
+                ItemStack it = WornAt(Hud.State, kind);
+                if (it == null)
+                {
+                    EquipSlot(f, kind, x, y);
+                    return;
+                }
+                EmptySlot(f, "Equip " + kind, x, y, EquipSize);
+                ItemSlot(f, "Worn " + kind, it, x, y, EquipSize, () =>
+                {
+                    ItemStack now = WornAt(Hud.State, kind) ?? it;
+                    _bagFocus?.Hide();
+                    _equipFocus?.At(box);
+                    v.EquipFocusKind = kind;
+                    if (title) Host.Titles();
+                    else Host.ItemInfo(now, kind, -1);
+                });
+            }
+            v.Worn.Add((kind, new HudRun(f, () => ItemSlotKey(WornAt(Hud.State, kind)), Build)));
         }
 
         /// <returns>nút Sắp xếp.</returns>
-        Button BagPage(RectTransform page, HudState s)
+        Button BagPage(RectTransform page, HudState s, SelfView v)
         {
             bool p = StageMode.Portrait;
             Panel(page, "Bag", p ? SelfPortrait.PagePanel : SelfSpec.PagePanel);
@@ -332,17 +481,24 @@ namespace Games.UI.Screens
                     UiKit.Img(grid, "Locked " + i, HudListSpec.SlotLocked, x, y, cell, cell);
                     continue;
                 }
-                EmptySlot(grid, "Cell " + i, x, y, cell);
-                ItemStack it = i < s.BagItems.Count ? s.BagItems[i] : null;
-                if (it == null) continue;
                 int slot = i;
                 var box = new Rect(x, y, cell, cell);
-                ItemSlot(grid, "Item " + i, it, x, y, cell, () =>
+                // Ô túi: một nhóm node dựng lại tại chỗ khi món trong ô đổi.
+                void Build()
                 {
-                    _equipFocus?.Hide();
-                    _bagFocus?.At(box, clip);
-                    Host.ItemInfo(it, -1, slot);
-                });
+                    EmptySlot(grid, "Cell " + slot, x, y, cell);
+                    ItemStack it = BagAt(Hud.State, slot);
+                    if (it == null) return;
+                    ItemSlot(grid, "Item " + slot, it, x, y, cell, () =>
+                    {
+                        ItemStack now = BagAt(Hud.State, slot) ?? it;
+                        _equipFocus?.Hide();
+                        _bagFocus?.At(box, clip);
+                        v.BagFocusSlot = slot;
+                        Host.ItemInfo(now, -1, slot);
+                    });
+                }
+                v.Bag.Add((slot, new HudRun(grid, () => ItemSlotKey(BagAt(Hud.State, slot)), Build)));
             }
             _bagFocus = SkillFocus.Make(grid);
             Button sort = Btn(page, L.T("self.bag.sort"), true, p ? SelfPortrait.Bag.SortButton : SelfSpec.Bag.SortButton, null);
@@ -355,17 +511,19 @@ namespace Games.UI.Screens
             if (sort != null) sort.onClick.AddListener(() => { Hud.WorldSource?.Sort(s); Hud.OpenSelf(0); });
         }
 
-        void StatsPage(RectTransform page, HudState s)
+        void StatsPage(RectTransform page, HudState s, SelfView v)
         {
             if (StageMode.Portrait)
             {
-                StatsPagePortrait(page, s);
+                StatsPagePortrait(page, s, v);
                 return;
             }
             Panel(page, "Stats", SelfSpec.PagePanel);
             UiKit.Txt(page, "PotentialTitle", L.T("self.stats.potential_title"), TextStyle.Body(SelfSpec.Stats.TitleSize, Ink, TextAnchor.MiddleLeft), SelfSpec.Stats.PotentialTitle);
-            UiKit.Txt(page, "Potential", s.Potential.ToString(), TextStyle.Body(SelfSpec.Stats.TitleSize, Ink, TextAnchor.MiddleRight), SelfSpec.Stats.Potential);
+            v.Potential = UiKit.Txt(page, "Potential", s.Potential.ToString(), TextStyle.Body(SelfSpec.Stats.TitleSize, Ink, TextAnchor.MiddleRight), SelfSpec.Stats.Potential);
             IReadOnlyList<string> attrs = AttributeSpec.Names;
+            v.AttrValues = new Text[attrs.Count];
+            v.StatPlus = new Image[attrs.Count];
             int element = Hud.Character != null ? Hud.Character.element : AttributeSpec.None;
             const float cardH = SelfSpec.Stats.CardH, size = SelfSpec.Stats.TextSize;
             for (int i = 0; i < attrs.Count; i++)
@@ -374,56 +532,64 @@ namespace Games.UI.Screens
                     w = i % 2 == 0 ? SelfSpec.Stats.LeftW : SelfSpec.Stats.RightW;
                 Card(page, attrs[i], HudCommonSpec.RowCard, x, y, w, cardH);
                 UiKit.Txt(page, attrs[i] + " Name", attrs[i], TextStyle.Body(size, AttributeRules.IsMain(element, i) ? GdxRed : Color.black, TextAnchor.MiddleLeft), x + SelfSpec.Stats.NameDx, y, SelfSpec.Stats.NameW, cardH);
-                UiKit.Txt(page, attrs[i] + " Value", s.Attributes.Length > i ? s.Attributes[i].ToString() : "0", TextStyle.Body(size, Color.black, TextAnchor.MiddleRight),
+                v.AttrValues[i] = UiKit.Txt(page, attrs[i] + " Value", AttrValue(s, i), TextStyle.Body(size, Color.black, TextAnchor.MiddleRight),
                     x + w - SelfSpec.Stats.ValueInset, y, SelfSpec.Stats.ValueW, cardH);
                 int stat = i;
-                UiKit.Click(UiKit.Img(page, attrs[i] + " Plus", HudCommonSpec.IconPlus, x + w - SelfSpec.Stats.PlusInset, y + SelfSpec.Stats.PlusDy,
-                    SelfSpec.Stats.PlusSize, SelfSpec.Stats.PlusSize), () => Host.AddPoint(stat));
+                v.StatPlus[i] = UiKit.Img(page, attrs[i] + " Plus", HudCommonSpec.IconPlus, x + w - SelfSpec.Stats.PlusInset, y + SelfSpec.Stats.PlusDy,
+                    SelfSpec.Stats.PlusSize, SelfSpec.Stats.PlusSize);
+                UiKit.Click(v.StatPlus[i], () => Host.AddPoint(stat));
             }
             UiKit.Img(page, "Line1", SelfSpec.Stats.Line, SelfSpec.Stats.LineRect);
             UiKit.Txt(page, "StatsTitle", L.T("self.stats.title"), TextStyle.Body(SelfSpec.Stats.TitleSize, Ink, TextAnchor.MiddleLeft), SelfSpec.Stats.StatsTitle);
-            List<KeyValuePair<string, string>> stats = s.Stats.Count > 0 ? s.Stats : HudSelfSpec.Stats.Defaults;
+            List<KeyValuePair<string, string>> stats = StatRows(s);
             int half = (stats.Count + 1) / 2;
+            v.StatKeys = new Text[stats.Count];
+            v.StatValues = new Text[stats.Count];
             for (int i = 0; i < stats.Count; i++)
             {
                 bool right = i >= half;
                 int row = right ? i - half : i;
                 float y = SelfSpec.Stats.RowTop + SelfSpec.Stats.RowStep * row, x = right ? SelfSpec.Stats.RowRightX : SelfSpec.Stats.RowLeftX,
                     vx = right ? SelfSpec.Stats.ValueRightX : SelfSpec.Stats.ValueLeftX;
-                UiKit.Txt(page, stats[i].Key, stats[i].Key, TextStyle.Body(size, Color.black, TextAnchor.MiddleLeft), x, y, SelfSpec.Stats.RowNameW, SelfSpec.Stats.RowH);
-                UiKit.Txt(page, stats[i].Key + " Value", stats[i].Value, TextStyle.Heading(size, Color.black, TextAnchor.MiddleRight), vx, y,
+                v.StatKeys[i] = UiKit.Txt(page, stats[i].Key, stats[i].Key, TextStyle.Body(size, Color.black, TextAnchor.MiddleLeft), x, y, SelfSpec.Stats.RowNameW, SelfSpec.Stats.RowH);
+                v.StatValues[i] = UiKit.Txt(page, stats[i].Key + " Value", stats[i].Value, TextStyle.Heading(size, Color.black, TextAnchor.MiddleRight), vx, y,
                     SelfSpec.Stats.RowValueW, SelfSpec.Stats.RowH);
             }
         }
 
         // docs/remake/portrait-mode.md#cửa-sổ: sqax.draw 0x36dc9f0 giả lập ở rộng 432 (HudSelfSpec.Portrait.Stats); chữ vẽ từ đỉnh, cao sqd.b() = 20.
-        void StatsPagePortrait(RectTransform page, HudState s)
+        void StatsPagePortrait(RectTransform page, HudState s, SelfView v)
         {
             Panel(page, "Stats", SelfPortrait.PagePanel);
             UiKit.Txt(page, "PotentialTitle", L.T("self.stats.potential_title"), TextStyle.Body(PortraitStats.TitleSize, Ink, TextAnchor.MiddleLeft), PortraitStats.PotentialTitle);
-            UiKit.Txt(page, "Potential", s.Potential.ToString(), TextStyle.Body(PortraitStats.TitleSize, Ink, TextAnchor.MiddleRight), PortraitStats.Potential);
+            v.Potential = UiKit.Txt(page, "Potential", s.Potential.ToString(), TextStyle.Body(PortraitStats.TitleSize, Ink, TextAnchor.MiddleRight), PortraitStats.Potential);
             IReadOnlyList<string> attrs = AttributeSpec.Names;
+            v.AttrValues = new Text[attrs.Count];
+            v.StatPlus = new Image[attrs.Count];
             int element = Hud.Character != null ? Hud.Character.element : AttributeSpec.None;
             for (int i = 0; i < attrs.Count; i++)
             {
                 float x = i % 2 == 0 ? PortraitStats.X : PortraitStats.CardRightX, y = PortraitStats.CardTopY + (i < 2 ? 0 : PortraitStats.CardStep);
                 Card(page, attrs[i], HudCommonSpec.RowCard, x, y, PortraitStats.CardW, PortraitStats.CardH);
                 UiKit.Txt(page, attrs[i] + " Name", attrs[i], TextStyle.Body(PortraitStats.TextSize, AttributeRules.IsMain(element, i) ? GdxRed : Color.black, TextAnchor.MiddleLeft), x + PortraitStats.NameDx, y + PortraitStats.TextDy, PortraitStats.RowNameW, PortraitStats.LineH);
-                UiKit.Txt(page, attrs[i] + " Value", s.Attributes.Length > i ? s.Attributes[i].ToString() : "0", TextStyle.Body(PortraitStats.TextSize, Color.black, TextAnchor.MiddleRight), x + PortraitStats.ValueRight - PortraitStats.RowValueW, y + PortraitStats.TextDy, PortraitStats.RowValueW, PortraitStats.LineH);
+                v.AttrValues[i] = UiKit.Txt(page, attrs[i] + " Value", AttrValue(s, i), TextStyle.Body(PortraitStats.TextSize, Color.black, TextAnchor.MiddleRight), x + PortraitStats.ValueRight - PortraitStats.RowValueW, y + PortraitStats.TextDy, PortraitStats.RowValueW, PortraitStats.LineH);
                 int stat = i;
-                UiKit.Click(UiKit.Img(page, attrs[i] + " Plus", HudCommonSpec.IconPlus, x + PortraitStats.PlusDx, y + PortraitStats.PlusDy, PortraitStats.PlusSize, PortraitStats.PlusSize), () => Host.AddPoint(stat));
+                v.StatPlus[i] = UiKit.Img(page, attrs[i] + " Plus", HudCommonSpec.IconPlus, x + PortraitStats.PlusDx, y + PortraitStats.PlusDy, PortraitStats.PlusSize, PortraitStats.PlusSize);
+                UiKit.Click(v.StatPlus[i], () => Host.AddPoint(stat));
             }
             UiKit.Img(page, "Line1", SelfSpec.Stats.Line, PortraitStats.LineRect);
             UiKit.Txt(page, "StatsTitle", L.T("self.stats.title"), TextStyle.Body(PortraitStats.TitleSize, Ink, TextAnchor.MiddleLeft), PortraitStats.StatsTitle);
-            List<KeyValuePair<string, string>> stats = s.Stats.Count > 0 ? s.Stats : HudSelfSpec.Stats.Defaults;
+            List<KeyValuePair<string, string>> stats = StatRows(s);
             int half = (stats.Count + 1) / 2;
+            v.StatKeys = new Text[stats.Count];
+            v.StatValues = new Text[stats.Count];
             for (int i = 0; i < stats.Count; i++)
             {
                 bool right = i >= half;
                 int row = right ? i - half : i;
                 float y = PortraitStats.RowTop + PortraitStats.RowStep * row, x = right ? PortraitStats.RowRightX : PortraitStats.RowLeftX, vr = right ? PortraitStats.ValueRightRight : PortraitStats.ValueLeftRight;
-                UiKit.Txt(page, stats[i].Key, stats[i].Key, TextStyle.Body(PortraitStats.TextSize, Color.black, TextAnchor.MiddleLeft), x, y, PortraitStats.RowNameW, PortraitStats.LineH);
-                UiKit.Txt(page, stats[i].Key + " Value", stats[i].Value, TextStyle.Heading(PortraitStats.TextSize, Color.black, TextAnchor.MiddleRight), vr - PortraitStats.RowValueW, y,
+                v.StatKeys[i] = UiKit.Txt(page, stats[i].Key, stats[i].Key, TextStyle.Body(PortraitStats.TextSize, Color.black, TextAnchor.MiddleLeft), x, y, PortraitStats.RowNameW, PortraitStats.LineH);
+                v.StatValues[i] = UiKit.Txt(page, stats[i].Key + " Value", stats[i].Value, TextStyle.Heading(PortraitStats.TextSize, Color.black, TextAnchor.MiddleRight), vr - PortraitStats.RowValueW, y,
                     PortraitStats.RowValueW, PortraitStats.LineH);
             }
         }
@@ -437,7 +603,7 @@ namespace Games.UI.Screens
         }
 
         // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4
-        Action SkillsPage(RectTransform page, HudState s)
+        Action SkillsPage(RectTransform page, HudState s, SelfView v)
         {
             SelfGeo g = SelfLayout();
             bool portrait = g.Portrait;
@@ -541,6 +707,14 @@ namespace Games.UI.Screens
                 treeView.Select(k);
                 Pick(k);
             };
+            // Cập nhật tại chỗ (Bind): cấp, điểm, ảnh ô theo Skills mới; kỹ năng đang chọn giữ, chi tiết và nút Nâng cấp tính lại.
+            v.RefreshSkills = () =>
+            {
+                DrawTree();
+                if (state.Selected >= 0) Pick(state.Selected);
+            };
+            v.SkillCell = id => treeView.Icon(tree.FindIndex(d => d.Id == id));
+            v.Upgrade = upgrade;
             return Enter;
         }
 

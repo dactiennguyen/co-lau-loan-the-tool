@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Games.UI.Screens
@@ -67,8 +69,85 @@ namespace Games.UI.Screens
 
         protected void HudToast(string text) => Host.HudToast(text);
 
-        /// <summary>Host gọi khi đóng gốc do cửa sổ này dựng (nút đóng, bấm ra ngoài, mở cửa sổ khác). Gỡ đúng những gì lúc mở đã đăng ký.</summary>
+        /// <summary>
+        /// Host gọi khi đóng gốc do cửa sổ này dựng (nút đóng, bấm ra ngoài, mở cửa sổ khác, dựng lại chính nó) và khi HUD bị huỷ mà
+        /// cửa sổ còn mở (<see cref="HudWindows.Teardown"/>). Gỡ đúng những gì <c>Open</c> đã đăng ký với dịch vụ sống lâu (đăng ký sau
+        /// khi dựng khung, vì <c>Begin</c> gọi <c>OnHide</c> của chủ cũ).
+        /// </summary>
         protected internal virtual void OnHide() { }
+
+        /// <summary>
+        /// Dữ liệu của <see cref="HudState"/> vừa đổi khi cửa sổ đang mở: cập nhật tại chỗ (giữ node, thẻ, chỗ cuộn, bảng nổi) thay vì
+        /// huỷ và dựng lại. Mặc định không làm gì.
+        /// </summary>
+        protected internal virtual void Bind() { }
+    }
+
+    /// <summary>
+    /// Một nhóm node liền nhau do <c>build</c> dựng vào <c>parent</c> (ô đồ, ô quà, nút, lịch…), dựng lại đúng chỗ cũ (cùng thứ tự
+    /// trong cha) chỉ khi khoá của thứ nó vẽ đổi (<see cref="Refresh"/>); khoá không đổi thì giữ nguyên node (không mất lượt bấm đang
+    /// dở, không mất chỗ cuộn). Lần dựng đầu chỉ ghi lại các node mới, cây node như khi gọi <c>build</c> thẳng.
+    /// </summary>
+    sealed class HudRun
+    {
+        readonly Transform _parent;
+        readonly Func<object> _key;
+        readonly Action _build;
+        readonly List<GameObject> _nodes = new List<GameObject>();
+        object _shown;
+        Transform _before;
+
+        /// <param name="key">khoá của thứ đang vẽ, so bằng <c>Equals</c> (giá trị, tuple, chuỗi; null cũng được).</param>
+        public HudRun(Transform parent, Func<object> key, Action build)
+        {
+            _parent = parent;
+            _key = key;
+            _build = build;
+            Draw(_key(), _parent.childCount);
+        }
+
+        /// <summary>Node đứng ngay sau nhóm (không thuộc nhóm nào): chỗ dựng lại khi nhóm đang rỗng. Không đặt thì nhóm rỗng dựng ở cuối cha.</summary>
+        public HudRun Before(Transform next)
+        {
+            _before = next;
+            return this;
+        }
+
+        /// <summary>Các node đang có của nhóm, theo thứ tự dựng.</summary>
+        public IReadOnlyList<GameObject> Nodes => _nodes;
+
+        /// <summary>Dựng lại nhóm ở chỗ cũ nếu khoá đổi; trả true khi đã dựng lại.</summary>
+        public bool Refresh()
+        {
+            object key = _key();
+            if (Equals(key, _shown)) return false;
+            int at = _nodes.Count > 0 && _nodes[0] != null ? _nodes[0].transform.GetSiblingIndex()
+                : _before != null ? _before.GetSiblingIndex() : _parent.childCount;
+            foreach (GameObject node in _nodes)
+            {
+                if (node == null) continue;
+                if (Application.isPlaying)
+                {
+                    node.transform.SetParent(null, false); // ra khỏi cha ngay: chỗ của node mới tính đúng, Destroy chạy cuối khung
+                    UnityEngine.Object.Destroy(node);
+                }
+                else UnityEngine.Object.DestroyImmediate(node); // test EditMode, UiMock
+            }
+            _nodes.Clear();
+            Draw(key, at);
+            return true;
+        }
+
+        void Draw(object key, int at)
+        {
+            _shown = key;
+            int from = _parent.childCount;
+            _build();
+            int made = _parent.childCount - from;
+            for (int j = 0; j < made; j++) _nodes.Add(_parent.GetChild(from + j).gameObject);
+            if (at >= from) return;
+            for (int j = 0; j < _nodes.Count; j++) _nodes[j].transform.SetSiblingIndex(at + j);
+        }
     }
 
     /// <summary>
@@ -89,7 +168,7 @@ namespace Games.UI.Screens
         /// <summary>Huỷ bảng nếu nó đang mở trong <paramref name="root"/>.</summary>
         public void CloseIn(Transform root)
         {
-            if (OpenIn(root)) Object.Destroy(_popup);
+            if (OpenIn(root)) UnityEngine.Object.Destroy(_popup);
         }
     }
 }

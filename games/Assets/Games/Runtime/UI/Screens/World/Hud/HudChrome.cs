@@ -346,6 +346,19 @@ namespace Games.UI.Screens
             return cell;
         }
 
+        /// <summary>
+        /// Khoá của những gì <see cref="ItemSlot"/> vẽ cho <paramref name="it"/> (ảnh, số lượng, +, khoá, hỏng, pha lấp lánh); null khi ô
+        /// trống. Cùng khoá thì ô giữ nguyên khi cập nhật tại chỗ (<see cref="HudRun"/>).
+        /// </summary>
+        internal static object ItemSlotKey(ItemStack it)
+        {
+            if (it == null) return null;
+            ItemDef d = Items.Get(it.ItemId);
+            // Không có Uid (gói Online dựng ItemStack mới mỗi lần) thì pha lấp lánh theo đối tượng: để ngoài khoá, ô giữ pha cũ.
+            int phase = string.IsNullOrEmpty(it.Uid) ? -1 : SlotFx.Phase(it.Uid, it);
+            return (it.ItemId, it.Quantity, it.Plus, it.Locked, it.Durability, it.MaxDurabilityOf(d), phase);
+        }
+
         static Text Corner(Transform cell, string name, string text, Color color, float size, float k)
         {
             const float inset = InfoSpec.Slot.CornerInset, box = InfoSpec.Slot.CornerBoxH;

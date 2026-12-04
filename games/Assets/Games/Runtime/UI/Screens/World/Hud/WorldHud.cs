@@ -61,6 +61,7 @@ namespace Games.UI.Screens
             _quest = new HudQuest(root);
             _quest.PathFind += () => QuestPathFind?.Invoke();
             _windows = new HudWindows(root, this);
+            root.gameObject.AddComponent<HudTeardown>().Gone = _windows.Teardown;
             _cluster = new HudCluster(root, new HudCluster.Actions
             {
                 Mail = _windows.Mail,

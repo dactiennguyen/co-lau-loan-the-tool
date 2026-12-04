@@ -35,13 +35,10 @@ namespace Games.UI.Screens
         /// <summary>Cửa sổ Chế tạo đang mở (mock, test).</summary>
         internal CraftBench Bench => Current == CraftName ? _craft : null;
 
-        CraftWindowLife _craftLife;
-
         /// <summary>Mở cửa sổ rỗng ở tab đầu (như <c>sqad.a(S,S,I)</c> rồi <c>show</c>).</summary>
         public void Open(CraftBench bench, ICraftService service)
         {
-            RectTransform block = Begin(CraftName, false);
-            DetachCraft();
+            RectTransform block = Begin(CraftName, false); // Begin đóng cửa sổ đang mở: OnHide của Chế tạo cũ đã gỡ nghe
             _craft = bench;
             _craftService = service;
             _craftTab = 0;
@@ -51,14 +48,7 @@ namespace Games.UI.Screens
                 service.Refused += OnCraftRefused;
                 service.Said += HudToast;
             }
-            CraftWindowLife life = block.gameObject.AddComponent<CraftWindowLife>();
-            _craftLife = life;
-            // Destroy của Unity chạy cuối khung: cửa sổ cũ bị huỷ sau khi cửa sổ mới đã nghe thì không được gỡ nghe của cửa sổ mới.
-            life.Gone = () =>
-            {
-                if (ReferenceEquals(_craftLife, life)) DetachCraft();
-            };
-            life.Service = service;
+            block.gameObject.AddComponent<CraftWindowLife>().Service = service;
             Image dim = UiKit.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
             UiKit.Click(dim, Close).transition = Selectable.Transition.None;
@@ -74,6 +64,9 @@ namespace Games.UI.Screens
             _craft.Sync(CraftBagItem, Hud.State.Xu, Hud.State.XuLock);
             DrawCraft();
         }
+
+        /// <summary>Đóng (nút, chạm ngoài, mở cửa sổ khác) hay HUD bị huỷ: gỡ nghe dịch vụ, đóng hộp chờ.</summary>
+        protected internal override void OnHide() => DetachCraft();
 
         void DetachCraft()
         {
@@ -277,14 +270,11 @@ namespace Games.UI.Screens
         }
     }
 
-    /// <summary>Gỡ nghe Chế tạo khi cửa sổ đóng; mỗi khung đếm hạn chờ sau Notice (<see cref="ICraftService.Tick"/>).</summary>
+    /// <summary>Mỗi khung đếm hạn chờ sau Notice của Chế tạo đang mở (<see cref="ICraftService.Tick"/>); gỡ nghe ở <see cref="CraftWindow.OnHide"/>.</summary>
     sealed class CraftWindowLife : MonoBehaviour
     {
-        public Action Gone;
         public ICraftService Service;
 
         void Update() => Service?.Tick(Time.unscaledDeltaTime);
-
-        void OnDestroy() => Gone?.Invoke();
     }
 }

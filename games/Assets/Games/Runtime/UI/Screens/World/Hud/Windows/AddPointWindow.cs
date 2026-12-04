@@ -34,9 +34,28 @@ namespace Games.UI.Screens
         internal RectTransform CloseButton => IsOpen && _close != null ? _close.rectTransform : null;
 
         Image _addOne, _close;
+        Text _points, _statName, _now, _desc;
 
         /// <summary>Chỉ số của bảng đang mở, −1 khi đóng.</summary>
         internal int Stat => IsOpen ? _stat : -1;
+
+        static string PointsText(HudState s) => AttributeSpec.PointsLine + s.Potential;
+
+        static string NowText(HudState s, int stat) => AttributeSpec.NowLine + (stat < s.Attributes.Length ? s.Attributes[stat] : 0);
+
+        static Color StatNameInk(int element, int stat) => AttributeRules.IsMain(element, stat) ? GdxRed : TextInk;
+
+        /// <summary>Bảng đang mở: chữ theo <see cref="HudState"/> mới (Bản thân cập nhật tại chỗ), giữ bảng và nút.</summary>
+        protected internal override void Bind()
+        {
+            if (!IsOpen || _points == null) return;
+            HudState s = Hud.State;
+            int element = Hud.Character != null ? Hud.Character.element : AttributeSpec.None;
+            _points.text = PointsText(s);
+            _statName.color = StatNameInk(element, _stat);
+            _now.text = NowText(s, _stat);
+            _desc.text = AttributeRules.Description(element, _stat);
+        }
 
         public void Open(int stat)
         {
@@ -48,11 +67,10 @@ namespace Games.UI.Screens
             (_, RectTransform f, RectTransform b, float w) = Host.DetailShell(Name, PointSpec.PaneH, out _close);
             float textW = w - InfoSpec.FrameW - InfoSpec.Inset;
             const float left = InfoSpec.Left, lineH = PointSpec.LineH, step = PointSpec.LineH + PointSpec.LineGap;
-            int value = stat < s.Attributes.Length ? s.Attributes[stat] : 0;
-            UiKit.Txt(b, "Points", AttributeSpec.PointsLine + s.Potential, TextStyle.Body(InfoSpec.LineSize, Ink, TextAnchor.MiddleLeft), left, left, textW, lineH);
-            UiKit.Txt(b, "Stat", AttributeSpec.StatLine + AttributeSpec.Names[stat], TextStyle.Body(InfoSpec.LineSize, AttributeRules.IsMain(element, stat) ? GdxRed : TextInk, TextAnchor.MiddleLeft), left, left + step, textW, lineH);
-            UiKit.Txt(b, "Now", AttributeSpec.NowLine + value, TextStyle.Body(InfoSpec.LineSize, TextInk, TextAnchor.MiddleLeft), left, left + step * 2, textW, lineH);
-            UiKit.Txt(b, "Desc", AttributeRules.Description(element, stat), TextStyle.Body(InfoSpec.LineSize, StatInk, TextAnchor.UpperLeft).Wrapped(), left,
+            _points = UiKit.Txt(b, "Points", PointsText(s), TextStyle.Body(InfoSpec.LineSize, Ink, TextAnchor.MiddleLeft), left, left, textW, lineH);
+            _statName = UiKit.Txt(b, "Stat", AttributeSpec.StatLine + AttributeSpec.Names[stat], TextStyle.Body(InfoSpec.LineSize, StatNameInk(element, stat), TextAnchor.MiddleLeft), left, left + step, textW, lineH);
+            _now = UiKit.Txt(b, "Now", NowText(s, stat), TextStyle.Body(InfoSpec.LineSize, TextInk, TextAnchor.MiddleLeft), left, left + step * 2, textW, lineH);
+            _desc = UiKit.Txt(b, "Desc", AttributeRules.Description(element, stat), TextStyle.Body(InfoSpec.LineSize, StatInk, TextAnchor.UpperLeft).Wrapped(), left,
                 left + step * PointSpec.DescLine, textW, PointSpec.PaneH - left - step * PointSpec.DescLine);
 
             void Added(string msg)

@@ -180,6 +180,7 @@ namespace Games.UI.Screens
         /// </summary>
         void AskBonus(GameObject popup, ItemStack it, ItemDef d, int wornKind, int bagSlot, List<(string label, Action act)> custom, GearBonusRow bonus)
         {
+            DropBonus(); // một bảng Chi tiết món một lúc: câu hỏi của bảng trước không cần nữa
             if (bonus != null || ItemCatalog.EquipKind(d.type) < 0 || !(Hud.WorldSource is IWorldDataSource source)) return;
             if (!source.AskBonus(wornKind, bagSlot, out int place, out int slot)) return;
             Action<GearBonusRow> arrived = null;
@@ -187,16 +188,27 @@ namespace Games.UI.Screens
             {
                 if (popup == null)
                 {
-                    source.BonusArrived -= arrived;
+                    DropBonus();
                     return;
                 }
                 if (row.Place != place || row.Slot != slot) return;
-                source.BonusArrived -= arrived;
+                DropBonus();
                 if (ItemSets.FromBonus(row).Count == 0) return;
                 UnityEngine.Object.Destroy(popup);
                 Open(it, wornKind, bagSlot, custom, row);
             };
             source.BonusArrived += arrived;
+            (_bonusSource, _bonusArrived) = (source, arrived);
+        }
+
+        IWorldDataSource _bonusSource;
+        Action<GearBonusRow> _bonusArrived;
+
+        /// <summary>Gỡ nghe trả lời GearBonus của bảng đang chờ (bảng mới mở, gốc cửa sổ đóng, HUD bị huỷ).</summary>
+        internal void DropBonus()
+        {
+            if (_bonusSource != null) _bonusSource.BonusArrived -= _bonusArrived;
+            (_bonusSource, _bonusArrived) = (null, null);
         }
     }
 }

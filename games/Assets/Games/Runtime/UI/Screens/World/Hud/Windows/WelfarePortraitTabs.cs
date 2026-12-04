@@ -75,23 +75,33 @@ namespace Games.UI.Screens
 
         /// <summary>Hàng đầu một phần khi dọc (sqab.a(Batch, Z, S, S, Z, I, Z, F) 0x2fdb700): nhãn (8, đỉnh + 4), chữ tiến độ trái ở
         /// (12, đỉnh + 56), chữ thêm sau nó 18, nút "Nhận quà" (rộng − 148, đỉnh + 2).</summary>
-        void PortraitHeader(Transform c, string name, string label, bool plum, string progress, bool gold, string extra, string btnKey,
-            bool claimable, float top, Func<string> press)
+        /// <param name="claimable">có mốc nhận được (nút sáng); đọc lại khi nút dựng lại.</param>
+        /// <returns>chữ tiến độ (không vàng: cập nhật tại chỗ được khi không có chữ thêm) và nút "Nhận quà" (dựng lại khi
+        /// <paramref name="claimable"/> đổi).</returns>
+        (Text progress, HudRun button) PortraitHeader(Transform c, string name, string label, bool plum, string progress, bool gold, string extra, string btnKey,
+            Func<bool> claimable, float top, Func<string> press)
         {
             PortraitPlate(c, name + " Label", label, plum, PageC.PlateX, top + PageC.PlateDy, PageC.PlateW);
             float mid = top + PageC.ProgressDy, width;
+            Text progressText = null;
             if (gold) width = PortraitGoldText(c, name + " Progress", progress, WelfareSpec.Header.TextSize, GiftAccent, PageC.ProgressX, mid, false);
-            else width = TextWidth(PortraitSay(c, name + " Progress", progress, WelfareSpec.Header.TextSize, GiftAccent, true, TextAnchor.MiddleLeft,
+            else width = TextWidth(progressText = PortraitSay(c, name + " Progress", progress, WelfareSpec.Header.TextSize, GiftAccent, true, TextAnchor.MiddleLeft,
                 PageC.ProgressX, mid));
             if (!string.IsNullOrEmpty(extra))
                 PortraitSay(c, name + " Extra", extra, WelfareSpec.Header.TextSize, GiftRed, true, TextAnchor.MiddleLeft,
                     PageC.ProgressX + width + PageC.ExtraGap, mid);
             Transform host = c;
-            GiftBtn(c, L.T("welfare.button.claim"), btnKey, !claimable, _welfarePageW - PageC.ButtonRight, top + PageC.ButtonDy, PageC.ButtonW, PageC.ButtonH, () =>
+            float pageW = _welfarePageW;
+            var button = new HudRun(c, () => claimable(), () =>
             {
-                string text = press != null ? press() : claimable ? Offline : WelfareBox.NothingReady;
-                if (!string.IsNullOrEmpty(text)) UiKit.Toast(host, text);
+                bool ready = claimable();
+                GiftBtn(c, L.T("welfare.button.claim"), btnKey, !ready, pageW - PageC.ButtonRight, top + PageC.ButtonDy, PageC.ButtonW, PageC.ButtonH, () =>
+                {
+                    string text = press != null ? press() : ready ? Offline : WelfareBox.NothingReady;
+                    if (!string.IsNullOrEmpty(text)) UiKit.Toast(host, text);
+                });
             });
+            return (progressText, button);
         }
 
         static int PortraitFocus(List<HudState.Milestone> list)
@@ -154,39 +164,74 @@ namespace Games.UI.Screens
         // com.g.g.sqv khi dọc: hai phần chồng nhau, chữ tiến độ dưới nhãn, thanh phút dưới hàng thẻ online.
         void WelfareOnlinePortrait(RectTransform page, HudState s, int level)
         {
-            int maxNeed = 0;
-            foreach (HudState.Milestone m in s.OnlineMilestones) maxNeed = Mathf.Max(maxNeed, m.Need);
             RectTransform c = WelfarePortraitScroll(page, PageOnline.Height);
             float pw = _welfarePageW;
 
-            PortraitHeader(c, "LevelUp", L.T("welfare.online.level_title"), false, L.F("welfare.online.level_now", ("level", level)), false, null,
+            (Text levelNow, HudRun levelClaim) = PortraitHeader(c, "LevelUp", L.T("welfare.online.level_title"), false, LevelNowLine(level), false, null,
                 WelfareSpec.Button.Red,
-                s.LevelUpMilestones.Exists(m => m.State == 1), 0, WelfareClaim(LevelPart, s.LevelUpMilestones));
+                () => s.LevelUpMilestones.Exists(m => m.State == 1), 0, WelfareClaim(LevelPart, s.LevelUpMilestones));
             UiKit.Nine(c, "LevelUpCards Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, PageC.HeaderH, pw, PageOnline.LevelTrough);
-            int n = s.LevelUpMilestones.Count;
-            RectTransform row = PortraitRow(c, "LevelUpCards", PageOnline.LevelRowY, PageOnline.LevelCardW, PageOnline.LevelCardH, n,
-                PortraitFocus(s.LevelUpMilestones));
-            for (int i = 0; i < n; i++)
-                PortraitCard(row, "Card " + i, s.LevelUpMilestones[i], "Lv." + s.LevelUpMilestones[i].Need, false, i, n, PageOnline.LevelCardW,
-                    PageOnline.LevelCardH);
+            Action levelCards = PortraitRowRun(c, "LevelUpCards", PageOnline.LevelRowY, s.LevelUpMilestones, m => "Lv." + m.Need, PageOnline.LevelCardW,
+                PageOnline.LevelCardH);
 
             float top = PageOnline.OnlineTop, trough = top + PageC.HeaderH;
-            PortraitHeader(c, "Online", L.T("welfare.online.title"), true, L.F("welfare.online.today", ("minutes", s.OnlineMinutes)), false, null,
+            (Text today, HudRun onlineClaim) = PortraitHeader(c, "Online", L.T("welfare.online.title"), true, TodayLine(s), false, null,
                 WelfareSpec.Button.Plum,
-                s.OnlineMilestones.Exists(m => m.State == 1), top, WelfareClaim(OnlinePart, s.OnlineMilestones));
+                () => s.OnlineMilestones.Exists(m => m.State == 1), top, WelfareClaim(OnlinePart, s.OnlineMilestones));
             UiKit.Nine(c, "OnlineCards Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, trough, pw, PageOnline.OnlineTrough);
-            n = s.OnlineMilestones.Count;
-            row = PortraitRow(c, "OnlineCards", trough + PageOnline.OnlineRowDy, PageOnline.OnlineCardW, PageOnline.OnlineCardH, n,
-                PortraitFocus(s.OnlineMilestones));
-            for (int i = 0; i < n; i++)
-                PortraitCard(row, "Card " + i, s.OnlineMilestones[i], s.OnlineMilestones[i].Need + "'", false, i, n, PageOnline.OnlineCardW,
-                    PageOnline.OnlineCardH);
-            if (maxNeed > 0)
+            Action onlineCards = PortraitRowRun(c, "OnlineCards", trough + PageOnline.OnlineRowDy, s.OnlineMilestones, m => m.Need + "'", PageOnline.OnlineCardW,
+                PageOnline.OnlineCardH);
+            // Cuối trang (nhóm rỗng khi chưa có mốc online dựng lại ở cuối).
+            int MaxNeed()
             {
+                int max = 0;
+                foreach (HudState.Milestone m in s.OnlineMilestones) max = Mathf.Max(max, m.Need);
+                return max;
+            }
+            var bar = new HudRun(c, () => OnlineBarLine(s), () =>
+            {
+                int maxNeed = MaxNeed();
+                if (maxNeed <= 0) return;
                 float bw = Mathf.Min(PageOnline.BarMax, pw - PageOnline.BarTrim);
                 PortraitBar(c, "OnlineBar", (pw - bw) / 2, trough + PageOnline.BarDy, bw, (float)Mathf.Min(s.OnlineMinutes, maxNeed) / maxNeed,
-                    L.F("welfare.online.bar", ("done", Mathf.Min(s.OnlineMinutes, maxNeed)), ("max", maxNeed)));
-            }
+                    OnlineBarLine(s));
+            });
+            _bindPage = () =>
+            {
+                levelNow.text = LevelNowLine(Hud.Character != null ? Hud.Character.level : 0);
+                levelClaim.Refresh();
+                levelCards();
+                today.text = TodayLine(s);
+                onlineClaim.Refresh();
+                onlineCards();
+                bar.Refresh();
+            };
+        }
+
+        /// <summary>
+        /// Hàng thẻ mốc khi dọc (<see cref="PortraitRow"/> + <see cref="PortraitCard"/>). Cập nhật tại chỗ: cùng số thẻ thì chỉ thẻ đổi dựng
+        /// lại (giữ chỗ cuộn ngang), khác số thẻ thì dựng lại cả hàng (chỗ thẻ theo số thẻ).
+        /// </summary>
+        Action PortraitRowRun(RectTransform c, string name, float rowY, List<HudState.Milestone> list, Func<HudState.Milestone, string> label, float cardW, float cardH)
+        {
+            List<HudRun> cards = null;
+            var row = new HudRun(c, () => list.Count, () =>
+            {
+                int n = list.Count;
+                RectTransform content = PortraitRow(c, name, rowY, cardW, cardH, n, PortraitFocus(list));
+                cards = new List<HudRun>(n);
+                for (int i = 0; i < n; i++)
+                {
+                    int k = i;
+                    cards.Add(new HudRun(content, () => MilestoneKey(list[k]), () =>
+                        PortraitCard(content, "Card " + k, list[k], label(list[k]), false, k, n, cardW, cardH)));
+                }
+            });
+            return () =>
+            {
+                if (row.Refresh()) return;
+                foreach (HudRun card in cards) card.Refresh();
+            };
         }
 
         // com.g.g.sqae khi dọc: "Quà nạp" rồi "Quà tiêu", nhãn thẻ là số + thỏi vàng, hai dòng thưởng dưới quà.
@@ -203,7 +248,7 @@ namespace Games.UI.Screens
         void ThanksSection(RectTransform c, int k, string name, string label, string progress, string extra, List<HudState.Milestone> list)
         {
             float top = PageThanks.SectionTop(k), trough = top + PageC.HeaderH;
-            PortraitHeader(c, name, label, false, progress, true, extra, WelfareSpec.Button.Red, list.Exists(m => m.State == 1), top, null);
+            PortraitHeader(c, name, label, false, progress, true, extra, WelfareSpec.Button.Red, () => list.Exists(m => m.State == 1), top, null);
             UiKit.Nine(c, name + "Cards Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, trough, _welfarePageW, PageThanks.Trough);
             int n = list.Count;
             RectTransform row = PortraitRow(c, name + "Cards", trough + PageThanks.RowDy, PageThanks.CardW, PageThanks.CardH, n, PortraitFocus(list));

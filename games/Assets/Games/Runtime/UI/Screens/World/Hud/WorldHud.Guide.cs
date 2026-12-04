@@ -178,16 +178,15 @@ namespace Games.UI.Screens
                 case GuideStep.PotentialTab:
                 case GuideStep.SkillTab:
                 {
-                    if (Host._windows.Current != "Self") return null;
-                    string tab = step == GuideStep.TabStats || step == GuideStep.PotentialTab ? L.T("self.tab.stats") : L.T("self.tab.skills");
-                    return Deep(Host._windows.CurrentRoot, tab, true) is RectTransform t ? StageRect(t) : (Rect?)null;
+                    int tab = step == GuideStep.TabStats || step == GuideStep.PotentialTab ? SelfWindow.StatsTab : SelfWindow.SkillsTab;
+                    return Host._windows.SelfTabButton(tab) is RectTransform t ? StageRect(t) : (Rect?)null;
                 }
                 case GuideStep.PotentialPlus:
                 {
                     // Nút "+" của chỉ số chính (sqax.a(m, Rect) 0x390689c, 24 × 24 ở game gốc).
                     int m = AttributeRules.Main(Host.Character != null ? Host.Character.element : AttributeSpec.None);
-                    if (Host._windows.Current != "Self" || m < 0 || Host._windows.AddPointOpen) return null;
-                    return Deep(Host._windows.CurrentRoot, AttributeSpec.Names[m] + " Plus") is RectTransform plus ? StageRect(plus) : (Rect?)null;
+                    if (m < 0 || Host._windows.AddPointOpen) return null;
+                    return Host._windows.SelfStatPlus(m) is RectTransform plus ? StageRect(plus) : (Rect?)null;
                 }
                 case GuideStep.PotentialAddOne:
                     // Nút id 1 "Cộng +1" của bảng (com.g.h.sqn.a(1, Rect)).
@@ -200,13 +199,12 @@ namespace Games.UI.Screens
                 {
                     // Ô kỹ năng 0 của cây (sqff.a(0, Rect)).
                     List<SkillDef> tree = SkillTree();
-                    if (Host._windows.Current != "Self" || tree == null || tree.Count == 0) return null;
-                    return Deep(Host._windows.CurrentRoot, "Icon " + tree[0].Id) is RectTransform cell ? StageRect(cell) : (Rect?)null;
+                    if (tree == null || tree.Count == 0) return null;
+                    return Host._windows.SelfSkillCell(tree[0].Id) is RectTransform cell ? StageRect(cell) : (Rect?)null;
                 }
                 case GuideStep.SkillUpgrade:
                     // Nút "Nâng cấp" (sqcb.g(), com.g.v.sqfj).
-                    if (Host._windows.Current != "Self") return null;
-                    return Deep(Host._windows.CurrentRoot, SkillTreeSpec.Detail.Upgrade, true) is RectTransform up ? StageRect(up) : (Rect?)null;
+                    return Host._windows.SelfUpgrade is RectTransform up ? StageRect(up) : (Rect?)null;
             }
             return null;
         }
@@ -246,15 +244,6 @@ namespace Games.UI.Screens
                 u = u is Rect v ? Union(v, r) : r;
             }
             return u ?? StageRect(node);
-        }
-
-        /// <summary>Con đang hiện tên <paramref name="name"/>; <paramref name="button"/>: chỉ lấy nút (thẻ Bản thân, khỏi trùng tên chữ trong trang).</summary>
-        static Transform Deep(Transform t, string name, bool button = false)
-        {
-            if (t == null) return null;
-            foreach (Transform c in t.GetComponentsInChildren<Transform>(false))
-                if (c.name == name && (!button || c.GetComponent<Button>() != null)) return c;
-            return null;
         }
 
         static Rect Union(Rect a, Rect b) => Rect.MinMaxRect(Mathf.Min(a.xMin, b.xMin), Mathf.Min(a.yMin, b.yMin), Mathf.Max(a.xMax, b.xMax), Mathf.Max(a.yMax, b.yMax));

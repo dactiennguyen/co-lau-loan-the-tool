@@ -29,7 +29,7 @@ namespace Games.Tests
         static WelfareRow Row(uint id, uint need, int status, WelfareGift g) => new WelfareRow { Id = id, Need = need, Status = status, Gift = g };
 
         /// <summary>Bảng như server gửi cho nhân vật cấp 80 ngày 20/11/2026, đã online 70 phút.</summary>
-        static WelfareInfo Sample(bool checkedIn)
+        internal static WelfareInfo Sample(bool checkedIn)
         {
             var info = new WelfareInfo { Month = "2026-11", CheckedToday = checkedIn, Day = 20, MonthDays = 30, Days = checkedIn ? 0x000c0000u : 0x00040000u };
             info.Gifts.Add(G(1500));
