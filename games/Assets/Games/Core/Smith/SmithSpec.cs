@@ -79,13 +79,6 @@ namespace Games.Core.Smith
         /// <summary>Bảng chi tiết của ô kết quả (<c>sqbm.o</c> 0x315d12c): tiêu đề "Cấp kế tiếp", không có nút.</summary>
         public static string NextLevel => L.T("smith.detail.next_level");
 
-        /// <summary>Hộp bận khi bấm Bắt đầu: "Đang " + chữ thường của tiêu đề + "..." (<c>sqjf.f()</c> = <c>sqaz.a(tiêu đề, "Nâng cấp")</c>).</summary>
-        public static string BusyPrefix => L.T("smith.busy.prefix");
-        public const string BusySuffix = "...";
-
-        /// <summary>Hộp bận tự đóng sau 60 s không trả lời (<c>com.f.sqa.a(String, F)</c> → <c>sqav.a(Stage, chữ, 60f)</c>).</summary>
-        public const float BusyTimeout = 60f;
-
         /// <summary>
         /// Chữ kết quả trong bảng chữ bên phải (<c>sqk.sqr.run</c>, <c>squ.run</c>); "|n|" chọn màu ở <see cref="TextColors"/>:
         /// 2 FOREST thành công, 1 RED thất bại.

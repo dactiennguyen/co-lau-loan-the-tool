@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Daily;
 using Games.Core.Net;
 using Games.Core.Text;
 
@@ -8,7 +7,7 @@ namespace Games.Core.Map
 {
     /// <summary>
     /// Phần bản đồ của chế độ Online (bước 2 của docs/remake/client-server-plan.md): nhận Map, Position, Mobs, NpcSay,
-    /// Quests, QuestDone, Notice, WorldMap, DailyQuest và giữ bản mới nhất; gửi Move, UsePortal, WorldMap, EnterRegion, TalkNpc, NpcChoose. Đăng ký gói ngay khi dựng (trước
+    /// Quests, QuestDone, Notice, WorldMap và giữ bản mới nhất; gửi Move, UsePortal, WorldMap, EnterRegion, TalkNpc, NpcChoose. Đăng ký gói ngay khi dựng (trước
     /// EnterGame) vì server gửi Map, Mobs, Quests liền sau EnterResult. Event chạy trên luồng gọi Pump (Unity: luồng chính).
     /// </summary>
     public sealed class RemoteWorld
@@ -80,23 +79,6 @@ namespace Games.Core.Map
                 QuestCompleted?.Invoke(id, name, rewards);
                 Announce(Completed(name, rewards));
             });
-            // Nhiệm vụ ngày (như s2c/1195): lúc vào game (khi đang giữ), sau Nhận / Hoàn thành / Hủy ở Hương Lão, khi tiến độ đổi.
-            r.On(Opcodes.S2C.DailyQuest, f =>
-            {
-                DailyNews n = DailyMessages.Quest(f.Payload);
-                switch (n.Kind)
-                {
-                    case DailyNews.KindQuest: Daily = n; break;
-                    case DailyNews.KindProgress:
-                        if (Daily != null) (Daily.Progress, Daily.Target) = (n.Progress, n.Target);
-                        break;
-                    default: Daily = null; break;
-                }
-                DailyChanged?.Invoke(n);
-                // Game gốc không có lời báo khi trả (NP1); bản làm lại báo phần thưởng như QuestDone.
-                if (n.Kind == DailyNews.KindDone)
-                    Announce(Completed(n.Name, n.Rewards));
-            });
             r.On(Opcodes.S2C.Notice, f =>
             {
                 string text = WorldMessages.Notice(f.Payload);
@@ -135,15 +117,9 @@ namespace Games.Core.Map
         public event Action<uint, string, string[]>? QuestCompleted;
         public event Action<string>? Noticed;
 
-        /// <summary>Nhiệm vụ ngày đang giữ (DailyQuest loại 1, tiến độ cộng các gói loại 3); null khi không giữ.</summary>
-        public DailyNews? Daily { get; private set; }
-
-        /// <summary>Một gói DailyQuest vừa tới (<see cref="Daily"/> đã đổi theo).</summary>
-        public event Action<DailyNews>? DailyChanged;
-
         /// <summary>
-        /// Câu cần báo người chơi (Notice, QuestDone đã ghép chữ). Không ai nghe (đang trong trận, đang tải) thì giữ lại tối
-        /// đa <see cref="BacklogMax"/> câu cho <see cref="TakeBacklog"/>.
+        /// Câu cần báo người chơi (Notice; QuestDone và nhiệm vụ ngày đã trả, đã ghép chữ). Không ai nghe (đang trong trận, đang tải)
+        /// thì giữ lại tối đa <see cref="BacklogMax"/> câu cho <see cref="TakeBacklog"/>.
         /// </summary>
         public event Action<string>? Announced;
 
@@ -154,6 +130,12 @@ namespace Games.Core.Map
         static string Completed(string name, string[] rewards) => rewards.Length > 0
             ? L.F("quest.notice.completed_rewards", ("name", name), ("rewards", string.Join(", ", rewards)))
             : L.F("quest.notice.completed", ("name", name));
+
+        /// <summary>
+        /// Báo xong một nhiệm vụ không đến qua gói của bản đồ (nhiệm vụ ngày: <c>RemoteDaily.Completed</c>, nối khi dựng phiên), cùng
+        /// lời và hàng chờ như QuestDone.
+        /// </summary>
+        public void AnnounceCompleted(string name, string[] rewards) => Announce(Completed(name, rewards));
 
         void Announce(string text)
         {
@@ -181,7 +163,6 @@ namespace Games.Core.Map
             WorldMap = null;
             Mobs = Array.Empty<MobInfo>();
             Quests = Array.Empty<QuestInfo>();
-            Daily = null;
             _goals = null;
             _backlog.Clear();
             _hasLast = false;

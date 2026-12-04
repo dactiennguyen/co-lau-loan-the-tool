@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Games.Core.Auth;
 using Games.Core.Character;
 using Games.Core.Common;
+using Games.Core.Daily;
 using Games.Core.Map;
 using Games.Core.Net;
 using Games.Core.Welfare;
@@ -53,6 +54,7 @@ namespace Games.Tests
             {
                 var ch = new RemoteCharacter(net);
                 var world = new RemoteWorld(net);
+                var daily = new RemoteDaily(net);
                 var welfare = new RemoteWelfare(net);
                 int giftOpened = 0, closed = 0;
                 welfare.GiftCodeOpened += () => giftOpened++;
@@ -117,9 +119,9 @@ namespace Games.Tests
                 Assert.AreEqual("Hôm nay con đã nhận 0/3 nhiệm vụ hàng ngày.", says[6].text);
                 CollectionAssert.AreEqual(new[] { "Nhận nhiệm vụ" }, Labels(says[6].rows));
                 Assert.IsTrue(world.ChooseNpc(102, 0));
-                NetKit.Until(net, () => notices.Count > 2 && world.Daily != null, "Notice và DailyQuest sau khi nhận");
+                NetKit.Until(net, () => notices.Count > 2 && daily.Quest != null, "Notice và DailyQuest sau khi nhận");
                 Assert.AreEqual("Nhận nhiệm vụ hàng ngày thành công.", notices[2]);
-                StringAssert.Contains("%d", world.Daily.Text);
+                StringAssert.Contains("%d", daily.Quest.Text);
                 Assert.IsTrue(net.Connected);
             }
         }

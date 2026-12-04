@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Items;
 using Games.Core.Smith;
@@ -246,7 +247,7 @@ namespace Games.UI.Screens
             if (_craftBusy != null) return;
             if (_craftService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
             _craftBusy = UiKit.Loading(CurrentRoot, _craft.BusyText);
-            _craftBusy.CloseAfter = SmithSpec.BusyTimeout;
+            _craftBusy.CloseAfter = BenchBusySpec.Timeout;
             if (!_craftService.Craft(_craft.Recipe.Id, 1))
             {
                 CraftIdle();

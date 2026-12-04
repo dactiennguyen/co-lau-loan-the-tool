@@ -13,7 +13,7 @@ namespace Games.Core.Text
         /// <summary>Nút menu Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1, CR1).</summary>
         public static class Smith
         {
-            /// <summary>Lời NPC và hai nút gốc của menu (menu Offline chép lại đúng cây nút của server, <c>SmithMenu.Root</c>).</summary>
+            /// <summary>Lời NPC và hai nút gốc của menu (menu Offline chép lại đúng cây nút của server, <c>SmithNpcMenu.Root</c>).</summary>
             public const string Greeting = "Cậu muốn ta giúp việc gì.";
             public const string MenuUpgradeRoot = "Nâng cấp", MenuFuseRoot = "Luyện đá";
             public static readonly IReadOnlyList<string> MenuUpgrade = new string[] { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]", "Chuyển hoá trang bị" };

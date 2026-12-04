@@ -6,6 +6,7 @@ using Games.Core.Items;
 using Games.Core.Map;
 using Games.Core.Net;
 using Games.Core.Smith;
+using Games.Core.SmithNpc;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
@@ -133,8 +134,8 @@ namespace Games.Tests
         [Test]
         public void Spirit_windows_open_from_the_linh_thu_menu_and_take_one_item_per_role()
         {
-            CollectionAssert.AreEqual(new[] { "Khai Linh", "Tẩy Linh", "Phóng sinh" }, System.Linq.Enumerable.Select(CraftMenu.SpiritRows, r => r.Label));
-            Assert.AreSame(CraftMenu.SpiritRows, SmithMenu.Sub(CraftMenu.SpiritRow));
+            CollectionAssert.AreEqual(new[] { "Khai Linh", "Tẩy Linh", "Phóng sinh" }, System.Linq.Enumerable.Select(SmithNpcMenu.SpiritRows, r => r.Label));
+            Assert.AreSame(SmithNpcMenu.SpiritRows, SmithNpcMenu.Sub(SmithNpcMenu.SpiritRow));
             Assert.AreEqual(SmithMode.SpiritOpen, SmithMenu.ModeOf("Khai Linh"));
             Assert.AreEqual(SmithMode.SpiritWash, SmithMenu.ModeOf("Tẩy Linh"));
             Assert.AreEqual(SmithMode.SpiritRelease, SmithMenu.ModeOf("Phóng sinh"));
@@ -197,7 +198,7 @@ namespace Games.Tests
         {
             Assert.AreEqual(SmithMode.Reelement, SmithMenu.ModeOf("Đổi hệ trang bị"));
             Assert.AreEqual(SmithMode.RingMerge, SmithMenu.ModeOf("Ghép Nhẫn Luyện Ngục"));
-            CollectionAssert.Contains(new List<string>(System.Linq.Enumerable.Select(CraftMenu.Root, r => r.Label)), "Ghép Nhẫn Luyện Ngục");
+            CollectionAssert.Contains(new List<string>(System.Linq.Enumerable.Select(SmithNpcMenu.CraftRows, r => r.Label)), "Ghép Nhẫn Luyện Ngục");
             SmithBench e = Bench(SmithMode.Reelement), m = Bench(SmithMode.RingMerge);
             Assert.AreEqual("Đổi hệ trang bị", e.Title);
             Assert.AreEqual("Ghép Nhẫn Luyện Ngục", m.Title);
@@ -343,11 +344,11 @@ namespace Games.Tests
             Assert.AreEqual(SmithMode.Split, SmithMenu.ModeOf("Tách đá"));
             Assert.IsNull(SmithMenu.ModeOf("Nâng cấp"));
             Assert.IsNull(SmithMenu.ModeOf("Chế tạo cánh"));
-            Assert.AreEqual(4, SmithMenu.Root.Count); // Nâng cấp, Luyện đá, Tách đá, Chế tạo
-            IReadOnlyList<NpcRow> up = SmithMenu.Sub(SmithMenu.Root[0].Id);
+            Assert.AreEqual(4, SmithNpcMenu.Root.Count); // Nâng cấp, Luyện đá, Tách đá, Chế tạo
+            IReadOnlyList<NpcRow> up = SmithNpcMenu.Sub(SmithNpcMenu.Root[0].Id);
             Assert.AreEqual(3, up.Count);
             Assert.AreEqual(SmithMode.Careful, SmithMenu.ModeOf(SmithMenu.LabelOf(up, up[1].Id)));
-            Assert.IsNull(SmithMenu.Sub(SmithMenu.Root[2].Id));
+            Assert.IsNull(SmithNpcMenu.Sub(SmithNpcMenu.Root[2].Id));
             Assert.AreEqual("", SmithMenu.LabelOf(null, 1));
         }
 

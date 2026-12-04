@@ -3,7 +3,7 @@ using System.Linq;
 using Games.Core.Craft;
 using Games.Core.Items;
 using Games.Core.Net;
-using Games.Core.Smith;
+using Games.Core.SmithNpc;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -249,10 +249,10 @@ namespace Games.Tests
                 + "Bậc III: Quặng Bậc 3 x24, Linh Thạch Bậc 3 x24, 80.400 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch", CraftMenu.TierText(tiers, "Nhẫn"));
             CollectionAssert.AreEqual(new[] { "Bậc I (Lv 21)", "Bậc II (Lv 51)", "Bậc III (Lv 101)" }, CraftMenu.TierRows(tiers, "Nhẫn").Select(r => r.Label));
             CollectionAssert.AreEqual(new[] { 17 }, CraftMenu.Tiers(Table(), "Giày").Select(r => r.Id));
-            CollectionAssert.AreEqual(new[] { "Chế tạo cánh", "Chế tạo trang bị", "Chế Băng Kiếm", "Đổi hệ trang bị", "Ghép Nhẫn Luyện Ngục", "Linh thú" }, CraftMenu.Root.Select(r => r.Label));
+            CollectionAssert.AreEqual(new[] { "Chế tạo cánh", "Chế tạo trang bị", "Chế Băng Kiếm", "Đổi hệ trang bị", "Ghép Nhẫn Luyện Ngục", "Linh thú" }, SmithNpcMenu.CraftRows.Select(r => r.Label));
             CollectionAssert.AreEqual(new[] { "Nón", "Áo", "Vũ khí", "Nhẫn", "Giày", "Dây chuyền" }, CraftMenu.GearTypeRows.Select(r => r.Label));
-            Assert.AreSame(CraftMenu.Root, SmithMenu.Sub(CraftMenu.RootRow), "Offline: Chế tạo trong menu gốc của Pháp sư");
-            var ids = CraftMenu.Root.Concat(CraftMenu.GearTypeRows).Concat(CraftMenu.TierRows(tiers, "Nhẫn")).Select(r => r.Id).ToList();
+            Assert.AreSame(SmithNpcMenu.CraftRows, SmithNpcMenu.Sub(SmithNpcMenu.CraftRow), "Offline: Chế tạo trong menu gốc của Pháp sư");
+            var ids = SmithNpcMenu.CraftRows.Concat(CraftMenu.GearTypeRows).Concat(CraftMenu.TierRows(tiers, "Nhẫn")).Select(r => r.Id).ToList();
             CollectionAssert.AllItemsAreUnique(ids);
         }
 

@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Shop;
-using Games.Core.Smith;
 using Games.Core.Text;
 
 namespace Games.Core.Craft
@@ -276,6 +276,6 @@ namespace Games.Core.Craft
         }
 
         /// <summary>Hộp bận: "Đang " + chữ thường của tiêu đề + "..." (như cửa sổ Pháp sư).</summary>
-        public string BusyText => SmithSpec.BusyPrefix + Title.Trim().ToLowerInvariant() + SmithSpec.BusySuffix;
+        public string BusyText => BenchBusySpec.Prefix + Title.Trim().ToLowerInvariant() + BenchBusySpec.Suffix;
     }
 }

@@ -4,6 +4,7 @@ using Games.Core.Battle.Net;
 using Games.Core.Character;
 using Games.Core.Common;
 using Games.Core.Craft;
+using Games.Core.Daily;
 using Games.Core.Friends;
 using Games.Core.Lucky;
 using Games.Core.Mail;
@@ -35,6 +36,9 @@ namespace Games
 
         /// <summary>Bản đồ, quái, nhiệm vụ từ server (bước 2); null ở chế độ Offline.</summary>
         public RemoteWorld World { get; private set; }
+
+        /// <summary>Nhiệm vụ ngày từ server (DailyQuest); null ở chế độ Offline. Trả nhiệm vụ thì báo qua <see cref="RemoteWorld.AnnounceCompleted"/>.</summary>
+        public RemoteDaily Daily { get; private set; }
 
         /// <summary>Nhân vật, túi đồ từ server (bước 3); null ở chế độ Offline.</summary>
         public RemoteCharacter RemoteCharacter { get; private set; }
@@ -87,10 +91,11 @@ namespace Games
             if (net.Mode == NetMode.Online)
             {
                 var network = new NetSession(net.Uri);
-                // RemoteWorld đăng ký gói trước EnterGame: server gửi Map, Mobs, Quests liền sau EnterResult.
+                // RemoteWorld, RemoteDaily đăng ký gói trước EnterGame: server gửi Map, Mobs, Quests, DailyQuest liền sau EnterResult.
                 services = new Services(null)
                 {
-                    Network = network, World = new RemoteWorld(network.Client), RemoteCharacter = new RemoteCharacter(network.Client),
+                    Network = network, World = new RemoteWorld(network.Client), Daily = new RemoteDaily(network.Client),
+                    RemoteCharacter = new RemoteCharacter(network.Client),
                     Players = new RemotePlayers(network.Client), Welfare = new RemoteWelfare(network.Client), Shop = new RemoteShop(network.Client),
                     Open = new RemoteOpen(network.Client),
                     Friends = new RemoteFriends(network.Client),
@@ -99,6 +104,7 @@ namespace Games
                     Smith = new RemoteSmith(network.Client),
                     Craft = new RemoteCraft(network.Client),
                 };
+                services.Daily.Completed += services.World.AnnounceCompleted;
                 RemoteCharacter character = services.RemoteCharacter;
                 services.Battle = new RemoteBattleSession(network.Client, () => character.Info);
                 services.Auth = new RemoteAuthService(network.Client, services.Server.id);

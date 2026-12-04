@@ -384,7 +384,7 @@ namespace Games.UI.Screens
             if (_smithBusy != null) return;
             if (_smithService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
             _smithBusy = UiKit.Loading(CurrentRoot, _smith.BusyText);
-            _smithBusy.CloseAfter = SmithSpec.BusyTimeout;
+            _smithBusy.CloseAfter = BenchBusySpec.Timeout;
             if (!_smithService.Send(_smith.Request(true)))
             {
                 SmithIdle();

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Games.Core.Smith;
 using Games.Core.Text;
 
 namespace Games.Core.Craft
@@ -23,7 +22,7 @@ namespace Games.Core.Craft
 
         /// <summary>
         /// Nhãn menu của server (game-server data/world.toml, Pháp sư → Chế tạo; đo CR1). Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục mở cửa sổ
-        /// Pháp sư 2 ô (<see cref="SmithSpec.MenuReelement"/>); Linh thú bản làm lại chưa có nên không hiện; dòng Đổi Băng Tâm lấy bình rỗng
+        /// Pháp sư 2 ô (Thợ rèn, <c>SmithSpec.MenuReelement</c>); Linh thú bản làm lại chưa có nên không hiện; dòng Đổi Băng Tâm lấy bình rỗng
         /// không còn ở menu này từ CR1.
         /// </summary>
         public const string MenuRoot = ServerTextSpec.Craft.MenuRoot, MenuWings = ServerTextSpec.Craft.MenuWings, MenuGear = ServerTextSpec.Craft.MenuGear,

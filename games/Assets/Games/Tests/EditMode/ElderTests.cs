@@ -177,12 +177,14 @@ namespace Games.Tests
             var router = new PacketRouter();
             var welfare = new RemoteWelfare(router, (op, b) => true);
             var world = new RemoteWorld(router, (op, b) => true);
+            var daily = new RemoteDaily(router);
+            daily.Completed += world.AnnounceCompleted;
             int opened = 0;
             welfare.GiftCodeOpened += () => opened++;
             var said = new List<string>();
             world.Announced += said.Add;
             var news = new List<int>();
-            world.DailyChanged += n => news.Add(n.Kind);
+            daily.Changed += n => news.Add(n.Kind);
 
             router.Dispatch(new Frame(Opcodes.S2C.GiftCodeOpen, GiftMessages.GiftCodeOpen()));
             Assert.AreEqual(1, opened);
@@ -192,22 +194,22 @@ namespace Games.Tests
                 Kind = DailyNews.KindQuest, Id = 116, Name = "Sử dụng vật phẩm", Text = "Sử dụng %d vật phẩm trong trận đấu", Target = 3,
             })));
             var s = new HudState();
-            WorldScreen.ApplyDaily(s, world.Daily);
+            WorldScreen.ApplyDaily(s, daily.Quest);
             Assert.AreEqual(("Sử dụng vật phẩm", "Sử dụng 0/3 vật phẩm trong trận đấu"), (s.SideQuestTitle, s.SideQuestGoal));
             router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews { Kind = DailyNews.KindProgress, Progress = 2, Target = 3 })));
-            WorldScreen.ApplyDaily(s, world.Daily);
+            WorldScreen.ApplyDaily(s, daily.Quest);
             Assert.AreEqual("Sử dụng 2/3 vật phẩm trong trận đấu", s.SideQuestGoal);
             router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews
             {
                 Kind = DailyNews.KindDone, Name = "Sử dụng vật phẩm", Rewards = new[] { "727 kinh nghiệm", "590 xu khóa" },
             })));
-            Assert.IsNull(world.Daily);
-            WorldScreen.ApplyDaily(s, world.Daily);
+            Assert.IsNull(daily.Quest);
+            WorldScreen.ApplyDaily(s, daily.Quest);
             Assert.AreEqual(("", ""), (s.SideQuestTitle, s.SideQuestGoal));
             CollectionAssert.AreEqual(new[] { "Hoàn thành Sử dụng vật phẩm: 727 kinh nghiệm, 590 xu khóa" }, said);
             CollectionAssert.AreEqual(new[] { DailyNews.KindQuest, DailyNews.KindProgress, DailyNews.KindDone }, news);
             router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews { Kind = DailyNews.KindProgress, Progress = 1, Target = 3 })));
-            Assert.IsNull(world.Daily, "tiến độ khi không giữ nhiệm vụ: bỏ qua");
+            Assert.IsNull(daily.Quest, "tiến độ khi không giữ nhiệm vụ: bỏ qua");
         }
 
         /// <summary>Online: GiftCodeOpen đóng hộp thoại NPC và hộp chờ, mở cửa sổ Phúc lợi ở tab Giftcode trên một HUD thật.</summary>

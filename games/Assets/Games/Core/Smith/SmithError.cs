@@ -1,4 +1,3 @@
-using Games.Core.Craft;
 using Games.Core.Text;
 
 namespace Games.Core.Smith

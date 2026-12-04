@@ -225,6 +225,7 @@ namespace Games
             Session = null;
             Character = null;
             Services.World?.Reset();
+            Services.Daily?.Reset();
             Services.RemoteCharacter?.Reset();
             Services.Players?.Reset();
             Services.Welfare?.Reset();

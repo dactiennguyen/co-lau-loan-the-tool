@@ -69,11 +69,23 @@ namespace Games.UI.Screens
             open?.Invoke(GiftTab);
         }
 
+        /// <summary>Nhiệm vụ ngày của server (chế độ Online); null ở Offline.</summary>
+        RemoteDaily _daily;
+
+        /// <summary>Online: nghe DailyQuest khi màn đang hiện.</summary>
+        void AttachDaily(RemoteDaily daily)
+        {
+            if (_daily == daily) return;
+            if (_daily != null) _daily.Changed -= OnDaily;
+            _daily = daily;
+            if (_daily != null) _daily.Changed += OnDaily;
+        }
+
         /// <summary>Online: DailyQuest vừa tới, vẽ lại tab Phụ của khung nhiệm vụ.</summary>
         void OnDaily(DailyNews news)
         {
-            if (_remote == null) return;
-            ApplyDaily(_hud.State, _remote.Daily);
+            if (_daily == null) return;
+            ApplyDaily(_hud.State, _daily.Quest);
             _hud.Refresh();
         }
 

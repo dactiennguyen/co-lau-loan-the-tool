@@ -4,7 +4,6 @@ using System.Text;
 using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Shop;
-using Games.Core.Smith;
 using Games.Core.Text;
 
 namespace Games.Core.Craft
@@ -26,13 +25,13 @@ namespace Games.Core.Craft
     /// <summary>
     /// Menu Chế tạo của Pháp sư (NPC 161) ở phía client. Online: server gửi Chế tạo → Chế tạo cánh / Chế tạo trang bị (Nón, Áo, Vũ
     /// khí, Nhẫn, Giày, Dây chuyền) / Chế Băng Kiếm và trả "chưa mở" cho nút lá, nên client bắt nút lá: mở cửa sổ, hay tự hiện menu bậc
-    /// như <c>s2c/57</c> của game gốc (lời đo CR1). Offline: dựng lại cả cây đó.
+    /// như <c>s2c/57</c> của game gốc (lời đo CR1). Offline: nút Chế tạo và menu con của nó dựng ở <c>SmithNpc/SmithNpcMenu</c> (ghép
+    /// cả dòng của Thợ rèn); menu loại, bậc dựng ở đây.
     /// </summary>
     public static class CraftMenu
     {
-        /// <summary>Mã dòng của menu client dựng: không trùng mã dòng của server (0…).</summary>
-        public const byte RootRow = 4, WingsRow = 40, GearRow = 41, IceSwordRow = 42, ReelementRow = 43, RingMergeRow = 44, SpiritRow = 45,
-            SpiritBase = 46, TypeBase = 50, TierBase = 60;
+        /// <summary>Mã dòng của menu client dựng: không trùng mã dòng của server (0…) và của menu Offline Pháp sư (1…46).</summary>
+        public const byte TypeBase = 50, TierBase = 60;
 
         /// <summary>Việc của nút có nhãn <paramref name="label"/>; <paramref name="index"/> = loại / bậc.</summary>
         public static CraftAction ActionOf(string label, out int index)
@@ -106,17 +105,6 @@ namespace Games.Core.Craft
                 rows[i] = new NpcRow((byte)(TierBase + i), TierName(tiers[i], type) + CraftSpec.TierLevelPrefix + tiers[i].Level + CraftSpec.TierLevelSuffix);
             return rows;
         }
-
-        /// <summary>Menu con Offline của nút Chế tạo (server: data/world.toml).</summary>
-        public static IReadOnlyList<NpcRow> Root { get; } = new[]
-        {
-            new NpcRow(WingsRow, CraftSpec.MenuWings), new NpcRow(GearRow, CraftSpec.MenuGear), new NpcRow(IceSwordRow, CraftSpec.MenuIceSword),
-            new NpcRow(ReelementRow, SmithSpec.MenuReelement), new NpcRow(RingMergeRow, SmithSpec.MenuRingMerge),
-            new NpcRow(SpiritRow, SmithSpec.MenuSpirit),
-        };
-
-        /// <summary>Menu con Offline của Linh thú: Khai Linh, Tẩy Linh, Phóng sinh (lời "Cậu muốn ta giúp việc gì.", đo CR1).</summary>
-        public static IReadOnlyList<NpcRow> SpiritRows { get; } = Rows(SpiritBase, SmithSpec.MenuSpiritJobs);
 
         /// <summary>Menu con Offline của Chế tạo trang bị: Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền.</summary>
         public static IReadOnlyList<NpcRow> GearTypeRows { get; } = Rows(TypeBase, CraftSpec.GearTypes);

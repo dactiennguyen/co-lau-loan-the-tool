@@ -196,7 +196,7 @@ namespace Games.Core.Character
         /// <summary>LearnSkill (C2S 21): <c>u32 mã kỹ năng</c>; mỗi gói lên một cấp.</summary>
         public static byte[] LearnSkill(int skill) => new PacketWriter().U32((uint)skill).ToArray();
 
-        /// <summary>OpenPanel (C2S 24): <c>u8 bảng</c>, số trong <see cref="Games.Core.Quest.Panels"/>.</summary>
+        /// <summary>OpenPanel (C2S 24): <c>u8 bảng</c>, số trong <c>Quest/Panels</c> (bước <c>open</c> của Nhiệm vụ tân thủ).</summary>
         public static byte[] OpenPanel(int panel) => new PacketWriter().U8((byte)panel).ToArray();
 
         public static byte[] Equip(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();

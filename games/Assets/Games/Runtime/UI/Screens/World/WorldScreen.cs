@@ -103,6 +103,7 @@ namespace Games.UI.Screens
             if (App != null && App.Services.Network != null) App.Services.Network.InWorld = true;
             Listen();
             Attach(Remote);
+            AttachDaily(App != null ? App.Services.Daily : null);
             AttachCharacter(App != null ? App.Services.RemoteCharacter : null);
             AttachPlayers(App != null ? App.Services.Players : null);
             AttachWelfare(App != null ? App.Services.Welfare : null);
@@ -171,7 +172,7 @@ namespace Games.UI.Screens
             if (_remote != null)
             {
                 ApplyQuests(_remote.Quests);
-                ApplyDaily(_hud.State, _remote.Daily);
+                ApplyDaily(_hud.State, _daily?.Quest);
             }
             if (_players != null) ApplyZone();
             _hud.Show(App.Character, map);
@@ -193,6 +194,7 @@ namespace Games.UI.Screens
         {
             if (App != null && App.Services.Network != null) App.Services.Network.InWorld = false;
             Attach(null);
+            AttachDaily(null);
             AttachCharacter(null);
             AttachPlayers(null);
             AttachWelfare(null);
@@ -275,7 +277,6 @@ namespace Games.UI.Screens
                 _remote.NpcClosed -= NpcDialog.Replied;
                 _remote.Noticed -= OnNotice;
                 _remote.QuestsChanged -= OnQuests;
-                _remote.DailyChanged -= OnDaily;
                 _remote.Announced -= OnAnnounce;
                 _remote.WorldMapReceived -= OnWorldMap;
                 _remote.RegionRequested -= OnRegionRequested;
@@ -294,7 +295,6 @@ namespace Games.UI.Screens
             _remote.NpcClosed += NpcDialog.Replied;
             _remote.Noticed += OnNotice;
             _remote.QuestsChanged += OnQuests;
-            _remote.DailyChanged += OnDaily;
             _remote.Announced += OnAnnounce;
         }
 

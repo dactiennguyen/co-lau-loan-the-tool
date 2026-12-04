@@ -1,4 +1,4 @@
-# Giai đoạn D: bảng dời file của Core (D1, D2)
+# Giai đoạn D: bảng dời file của Core (D1, D2, D3)
 
 ## Giai đoạn D1: dời file
 
@@ -213,46 +213,83 @@ Bước D2: dời kiểu và thành viên để mỗi thư mục chỉ dùng th�
 | `MapAttack.PlayerLabel` | `MapPlayer.PlayerLabel` (`Players`) |
 | `BattleFlow.Ai` (tự `new AutoAi()`) | bỏ; `BattleFlow(stage, start, advisor, …)` nhận `IBattleAdvisor`, người dựng trận (`BattleController`, test) tạo `new AutoAi()` và giữ nó để đặt `Tree`, `Meet` |
 
-### Phụ thuộc giữa các thư mục sau D2
+Bảng phụ thuộc giữa các thư mục và vòng còn lại sau D2 đã cập nhật ở [Giai đoạn D3](#giai-đoạn-d3-cắt-hai-vòng-còn-lại).
 
-Tính bằng script từ dòng `using Games.Core.…` và tên đầy đủ `Games.Core.…` trong code (không tính comment):
+## Giai đoạn D3: cắt hai vòng còn lại
+
+Bước D3: cắt `Craft` ↔ `Smith` và `Map` → `Daily`, không đổi hành vi (`ilcmp.sh --ignore-namespace 6d7f278e`: 133 khác biệt, giải thích ở
+Nhật ký D3 của [unity-refactor.md](unity-refactor.md#nhật-ký)). Đường dẫn tính từ `games/Assets/Games/Core/`.
+
+### Menu Pháp sư ở trên cả hai nghiệp vụ
+
+Menu NPC 161 ghép dòng của Thợ rèn và Chế tạo nên dựng ở thư mục mới `SmithNpc/` (`Games.Core.SmithNpc`), dùng `Smith` và `Craft`; hai
+nghiệp vụ không dùng nhau. Mỗi nghiệp vụ vẫn tự đọc nút lá của mình (`SmithMenu.ModeOf`, `CraftMenu.ActionOf`); menu loại, bậc của Chế tạo
+trang bị (mã dòng 50…, 60…) ở lại `CraftMenu`.
+
+| Cũ | Mới |
+|---|---|
+| `SmithMenu.Greeting`, `Root`, `Sub(id)`, mã dòng `UpgradeMenu` 1, `FuseMenu` 2, `SplitRow` 3, `UpgradeBase` 10, `FuseBase` 20 (`Smith/SmithMenu.cs`) | `SmithNpcMenu.Greeting`, `Root`, `Sub(id)`, cùng mã (`SmithNpc/SmithNpcMenu.cs`, file mới) |
+| `CraftMenu.Root` (menu con của Chế tạo: cánh, trang bị, Băng Kiếm, Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục, Linh thú), `CraftMenu.SpiritRows`, `RootRow` 4, `WingsRow`…`SpiritRow` 40–45, `SpiritBase` 46 | `SmithNpcMenu.CraftRows`, `SmithNpcMenu.SpiritRows`, `CraftRow` 4, `WingsRow`…`SpiritRow` 40–45, `SpiritBase` 46 |
+| `SmithSpec.BusyPrefix` (khoá `smith.busy.prefix` giữ nguyên), `BusySuffix`, `BusyTimeout` (hộp bận của cả hai cửa sổ) | `Common/BenchBusySpec.cs` (file mới): `Prefix`, `Suffix`, `Timeout` |
+
+Còn lại là `using` thừa (`CraftError.cs`, `SmithError.cs`, `SmithBench.cs`) và `cref` sang nghiệp vụ kia trong comment (`CraftSpec.cs`) đổi
+thành chữ thường. Chữ lỗi của hai bàn đã tách từ giai đoạn E2/F (`CraftErrorText`, `SmithErrorText`, khoá `craft.error.*`,
+`smith.error.*`), không còn dùng chung.
+
+### Nhiệm vụ ngày ra khỏi RemoteWorld
+
+| Cũ | Mới |
+|---|---|
+| handler DailyQuest trong constructor `RemoteWorld`, `RemoteWorld.Daily`, `DailyChanged`, `Daily = null` trong `Reset` | `Daily/RemoteDaily.cs` (file mới): handler, `Quest`, `Changed`, `Reset()`; event mới `Completed(tên, quà)` chạy sau `Changed` khi trả nhiệm vụ |
+| `Announce(Completed(n.Name, n.Rewards))` trong handler đó | `RemoteWorld.AnnounceCompleted(name, rewards)` (public, cùng lời và hàng chờ như QuestDone); `Services.Create` nối `Daily.Completed += World.AnnounceCompleted` |
+
+`Runtime`: `Services.Daily` (dựng cạnh `World`, trước EnterGame), `GameApp.BackToLogin` gọi `Daily?.Reset()`, `WorldScreen.AttachDaily`
+(nghe `Changed` khi màn hiện, như `Attach(RemoteWorld)` trước đây), `ApplyDaily` đọc `_daily?.Quest`.
+
+`Character/CharacterMessages.cs`: `cref` `Games.Core.Quest.Panels` (không cũ, `Quest/Panels.cs` vẫn có) chỉ trong comment, đổi thành chữ
+thường `<c>Quest/Panels</c>` để `Character` không nhắc tới `Quest`.
+
+### Phụ thuộc giữa các thư mục sau D3
+
+Tính bằng script từ dòng `using Games.Core.…` và tên đầy đủ `Games.Core.…` trong code (không tính comment); `Text` (bảng chữ) thư mục nào
+cũng dùng được, không ghi. So với bảng sau D2: `Common` hiện thêm ở nhiều dòng vì sau D2 (giai đoạn E) có `Element`, `Quality` và hàm bảng hằng
+`ReadOnlyLists.IndexOf` trong `Common`; thư mục `Sound` có từ sau D2.
 
 | Thư mục | Dùng |
 |---|---|
-| `Ai` | Battle.Rules, Match3, Skills |
+| `Ai` | Battle.Rules, Common, Match3, Skills |
 | `Art` | Common |
 | `Auth` | Art, Common, Net |
-| `AutoFarm` | Battle.Rules, Map, Net, Skills |
-| `Battle.Net` | Battle.Presentation, Battle.Rules, Character, Map, Match3, Net, Skills |
-| `Battle.Presentation` | Art, Battle.Rules, Match3, Skills |
+| `AutoFarm` | Battle.Rules, Common, Items, Map, Net, Skills |
+| `Battle.Net` | Battle.Presentation, Battle.Rules, Character, Common, Map, Match3, Net, Skills |
+| `Battle.Presentation` | Art, Battle.Rules, Common, Match3, Skills |
 | `Battle.Rules` | Common, Match3, Skills |
-| `Character` | Auth, Items, Net |
+| `Character` | Auth, Common, Items, Net |
 | `Chat` | Map |
 | `Common` | |
 | `Controls` | |
-| `Craft` | Items, Map, Net, Shop, Smith |
+| `Craft` | Common, Items, Map, Net, Shop |
 | `Daily` | Net |
 | `Friends` | Map, Net |
 | `GiftCode` | Common, Net |
 | `Items` | Art, Common, Net |
 | `Lucky` | Items, Net |
 | `Mail` | Common, Items, Net |
-| `Map` | Art, Common, Controls, Daily, Items, Net |
-| `Market` | Character, Items, Net |
-| `Match3` | |
+| `Map` | Art, Common, Controls, Items, Net |
+| `Market` | Character, Common, Items, Net |
+| `Match3` | Common |
 | `Net` | |
 | `Open` | Net |
-| `Pet` | Art, Map |
+| `Pet` | Art, Common, Map |
 | `Players` | Art, Auth, Common, Map, Net |
 | `Privilege` | Common |
 | `Quest` | Map |
 | `Shop` | Items, Net |
-| `Skills` | |
-| `Smith` | Character, Craft, Items, Map, Net |
+| `Skills` | Common |
+| `Smith` | Character, Common, Items, Map, Net |
+| `SmithNpc` | Craft, Map, Smith |
+| `Sound` | |
 | `Welfare` | GiftCode, Lucky, Net |
 
-Vòng còn lại: `Craft` ↔ `Smith`. Menu NPC thợ rèn ghép dòng của cả hai (`SmithMenu` dùng `CraftMenu.Root`, `SpiritRows`, `CraftSpec.MenuRoot`;
-`CraftMenu` dùng `SmithSpec.Menu*`) và hai bàn dùng chữ của nhau (`CraftSpec.AlreadyPicked`, `Enough` trong `SmithBench`; `SmithSpec.NotEnough`,
-`ItemChanged`, `Busy*` trong `CraftBench`). Cắt cần dựng lại menu NPC (một chỗ ghép menu ở trên cả hai), không phải dời một kiểu: để lại.
-Hướng chưa đẹp nhưng không thành vòng: `Map` → `Daily` (`RemoteWorld` nhận gói DailyQuest và giữ `Daily`; tách ra `RemoteDaily` phải đổi cách
-`Runtime` nối phiên), `Character/CharacterMessages.cs` trỏ `Games.Core.Quest.Panels` trong một `cref` của comment.
+Không còn vòng: đồ thị trên không có chu trình (kiểm bằng script). `Craft` và `Smith` không nhắc tới nhau, kể cả `cref` (chỉ còn chữ thường
+trong comment); `Map` không còn dùng `Daily`.

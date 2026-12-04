@@ -1,5 +1,6 @@
 using System;
 using Games.Core.Smith;
+using Games.Core.SmithNpc;
 
 namespace Games.UI.Screens
 {
@@ -7,7 +8,8 @@ namespace Games.UI.Screens
     {
         /// <summary>
         /// Nút của Pháp sư (NPC 161) mở cửa sổ ở client (game gốc: <c>s2c/96</c>, <c>s2c/1258</c>, <c>s2c/1260</c> mở
-        /// <c>sqjf</c> / <c>sqad</c>). Online: menu của server, chỉ bắt nút lá và không gửi lựa chọn. Offline: menu dựng ở client.
+        /// <c>sqjf</c> / <c>sqad</c>). Online: menu của server, chỉ bắt nút lá và không gửi lựa chọn. Offline: menu dựng ở client
+        /// (<see cref="SmithNpcMenu"/>).
         /// </summary>
         void HookSmith()
         {
@@ -23,9 +25,9 @@ namespace Games.UI.Screens
                         _hud.OpenSmith(mode);
                         return false;
                     }
-                    if (server == null && SmithMenu.Sub(row) is var rows && rows != null)
+                    if (server == null && SmithNpcMenu.Sub(row) is var rows && rows != null)
                     {
-                        e.ShowSay(npc, "", SmithMenu.Greeting, rows);
+                        e.ShowSay(npc, "", SmithNpcMenu.Greeting, rows);
                         return false;
                     }
                 }
@@ -35,7 +37,7 @@ namespace Games.UI.Screens
                 e.TalkOverride = npc =>
                 {
                     if (npc.Place.id != SmithSpec.Npc) return false;
-                    e.ShowSay(npc.Place.id, "", SmithMenu.Greeting, SmithMenu.Root);
+                    e.ShowSay(npc.Place.id, "", SmithNpcMenu.Greeting, SmithNpcMenu.Root);
                     return true;
                 };
         }

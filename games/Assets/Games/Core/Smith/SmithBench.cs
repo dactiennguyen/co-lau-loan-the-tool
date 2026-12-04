@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Character;
 using Games.Core.Common;
-using Games.Core.Craft;
 using Games.Core.Items;
 
 namespace Games.Core.Smith
@@ -367,8 +366,8 @@ namespace Games.Core.Smith
             long.TryParse((text ?? "").Trim(), out long v) && v >= 0 ? (int)Math.Min(v, Math.Max(1, max)) : 0;
 
         /// <summary>Hộp bận khi bấm Bắt đầu: "Đang " + chữ thường của tiêu đề + "..." (<c>sqaz.a(tiêu đề, "Nâng cấp")</c>).</summary>
-        public string BusyText => SmithSpec.BusyPrefix + (string.IsNullOrWhiteSpace(Title) ? SmithSpec.TabUpgrade : Title).Trim().ToLowerInvariant()
-            + SmithSpec.BusySuffix;
+        public string BusyText => BenchBusySpec.Prefix + (string.IsNullOrWhiteSpace(Title) ? SmithSpec.TabUpgrade : Title).Trim().ToLowerInvariant()
+            + BenchBusySpec.Suffix;
 
         /// <summary>Đã vẽ hiệu ứng lên cấp: không phát lại ở lần vẽ sau.</summary>
         public void ClearFlash() => MainFlash = TargetFlash = (-1, -1);

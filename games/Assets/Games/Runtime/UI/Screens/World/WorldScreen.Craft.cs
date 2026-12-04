@@ -12,7 +12,7 @@ namespace Games.UI.Screens
         /// Nút Chế tạo của Pháp sư (NPC 161). Online: menu của server tới Chế tạo cánh / Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền / Chế
         /// Băng Kiếm, server trả "chưa mở" cho các nút lá đó nên client bắt lại: menu bậc do client hiện (như <c>s2c/57</c> game gốc, lời
         /// đo CR1), bậc và cánh, Băng Kiếm mở cửa sổ (<c>s2c/99</c>). Offline: cả cây menu ở client (nút gốc trong
-        /// <see cref="SmithMenu.Root"/>). Bảng công thức hỏi một lần khi chọn Chế tạo (hay lúc bấm nút lá nếu chưa có).
+        /// <see cref="Games.Core.SmithNpc.SmithNpcMenu.Root"/>). Bảng công thức hỏi một lần khi chọn Chế tạo (hay lúc bấm nút lá nếu chưa có).
         /// </summary>
         void HookCraft()
         {
