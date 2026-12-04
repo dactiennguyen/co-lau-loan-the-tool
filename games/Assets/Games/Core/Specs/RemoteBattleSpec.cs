@@ -6,6 +6,10 @@ namespace Games.Core.Specs
         /// <summary>Nộ đầy: <c>rage_full</c> trong <c>[battle]</c> của game-server/data/world.toml (server không gửi trong gói).</summary>
         public const int RageFull = 100;
 
+        /// <summary>Kiểu trận tính giờ của BattleStart (Bạch Hổ, Luyện Ngục; game-server/docs/rules/battle.md#trận-tính-giờ): lượt luôn là của
+        /// mình, quái đánh theo đồng hồ (BattleBlow).</summary>
+        public const int TimedKind = 1;
+
         /// <summary>Cấp kỹ năng của quái: <c>mob_skill_level</c> trong <c>[battle]</c> của world.toml (server không gửi).</summary>
         public const int MobSkillLevel = 1;
 

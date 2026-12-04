@@ -31,6 +31,10 @@ name = "boss_tcp"
 path = "boss_tcp.rs"
 
 [[test]]
+name = "luyen_nguc_tcp"
+path = "luyen_nguc_tcp.rs"
+
+[[test]]
 name = "activity_tcp"
 path = "activity_tcp.rs"
 

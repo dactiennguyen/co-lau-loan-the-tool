@@ -152,6 +152,10 @@ pub mod s2c {
     pub const QUEST_GOALS: u16 = 27;
     /// Bản đồ thế giới của nhân vật (như `s2c/11 "M99"`): trả lời WorldMap (mở 0), hay sau UsePortal ở biển "Bản đồ" (mở 1).
     pub const WORLD_MAP: u16 = 28;
+    /// Trận tính giờ (BattleStart kiểu 1: Bạch Hổ, Luyện Ngục): quái đánh một đòn theo đồng hồ (như `s2c/21` của game gốc):
+    /// `u32 sát thương, u8 hụt (1 hụt, 2 cản đòn), u8 chí mạng, chỉ số người chơi, chỉ số quái, u8 lượt sau (0 người
+    /// chơi, 255 hết trận), u16 giây tới đòn kế (0 khi hết trận)`. Không có số thứ tự gói: nước đang gửi vẫn hợp lệ.
+    pub const BATTLE_BLOW: u16 = 29;
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;
     pub const BAG_SLOTS: u16 = 42;

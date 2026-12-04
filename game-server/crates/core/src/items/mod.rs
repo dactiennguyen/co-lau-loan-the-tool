@@ -345,7 +345,12 @@ pub fn wear(cat: &Catalog, p: &mut Player, extra: &[u32]) -> Vec<String> {
             continue;
         }
         let before = e.durability;
-        let lose = 1 + extra.get(e.slot as usize).copied().unwrap_or(0);
+        // Nhẫn Luyện Ngục mất đúng 1 mỗi trận, không thêm theo đòn quái (docs/rules/luyen-nguc.md).
+        let lose = if crate::luyen_nguc::ring_tier(cat, e.item_id).is_some() {
+            1
+        } else {
+            1 + extra.get(e.slot as usize).copied().unwrap_or(0)
+        };
         e.durability = before.saturating_sub(lose);
         let warn = max * WARN_PERCENT / 100;
         let name = cat.item_name(e.item_id);

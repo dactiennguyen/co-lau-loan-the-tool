@@ -116,7 +116,7 @@ namespace Games.Tests
             "s2c SmithQuote", "s2c SmithQuote(fuse)", "s2c SmithResult", "s2c SmithResult(fail)", "s2c UpgradePreview",
             "c2s Challenge", "c2s BattleMove", "c2s BattleSkill", "c2s UseItem(battle)", "c2s Flee", "s2c BattleStart", "s2c BattleTurn", "s2c BattleTurn(mob)",
             "s2c BattleCast", "s2c BattleItem", "s2c BattleTurn(end)", "s2c BattleTurn(reshuffle)", "s2c BattleSkip", "s2c BattleEnd",
-            "s2c BattleEnd(fled)",
+            "s2c BattleEnd(fled)", "s2c BattleBlow", "s2c BattleBlow(end)",
             "c2s CraftList", "c2s Craft", "s2c CraftList", "s2c CraftResult",
             "c2s WelfareOpen", "c2s WelfareCheckIn", "c2s WelfareClaim", "c2s WelfareClaim(all)", "s2c WelfareInfo", "s2c WelfareResult(check-in)",
             "s2c WelfareResult(claim)", "s2c WelfareResult(refused)", "s2c WelfareDots",

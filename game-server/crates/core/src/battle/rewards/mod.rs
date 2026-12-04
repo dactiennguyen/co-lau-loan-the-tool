@@ -90,7 +90,14 @@ pub fn apply_result_with(
             1.0 + rules.exp_gap_bonus * (-d).min(rules.exp_bonus_levels as i32) as f64
         };
         r.exp = (cat.mob_exp(mob) as f64 * factor).round() as u64 + b.exp;
-        // % kinh nghiệm của thú cưng, trước x2 của Tăng Kinh Nghiệm và sự kiện.
+        // Quái Luyện Ngục (theo bản đồ của spawn, trận với NPC không tính): x2 so với quái ngoài (docs/rules/luyen-nguc.md).
+        let floor_pct = cat
+            .spawn(b.spawn_id)
+            .map_or(100, |s| crate::luyen_nguc::exp_percent(cat, s.map));
+        if floor_pct != 100 {
+            r.exp = r.exp.saturating_mul(floor_pct as u64) / 100;
+        }
+        // % kinh nghiệm của thú cưng, sau Luyện Ngục, trước x2 của Tăng Kinh Nghiệm và sự kiện.
         if st.exp_pct > 0 {
             r.exp = r.exp.saturating_mul(100 + st.exp_pct as u64) / 100;
         }

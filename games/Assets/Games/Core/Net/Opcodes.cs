@@ -140,6 +140,9 @@ namespace Games.Core.Net
             /// <summary>Bản đồ thế giới của nhân vật (như s2c/11 "M99"): <c>u8 mở, u8 dòng đang đứng (255 không có), u8 n,
             /// n × {u16 cấp, u8 khoá}</c>. Mở = 1 sau UsePortal ở biển "Bản đồ" (client mở bảng).</summary>
             public const int WorldMap = 28;
+            /// <summary>Trận tính giờ (BattleStart kiểu 1): quái đánh một đòn theo đồng hồ: <c>u32 sát thương, u8 hụt (1 hụt, 2 cản đòn),
+            /// u8 chí mạng, khối người chơi, khối quái, u8 lượt sau (0, 255 hết trận), u16 giây tới đòn kế</c>. Không có seq.</summary>
+            public const int BattleBlow = 29;
             public const int Effects = 40;
             public const int Durability = 41;
             public const int BagSlots = 42;

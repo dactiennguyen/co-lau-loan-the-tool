@@ -40,7 +40,8 @@ của bàn, mỗi ô một byte theo hàng. Client chạy lại lượt bằng `
 
 Server giữ bàn và bộ sinh số, kiểm từng nước đi, sinh viên mới, chạy AI quái, tính sát thương. Client chỉ gửi nước đi.
 
-- **Lượt**: người chơi đi trước, mỗi lượt `turn_secs` giây (30). Hết giờ thì mất lượt (BattleSkip) và quái đi.
+- **Lượt**: người chơi đi trước, mỗi lượt `turn_secs` giây (30). Hết giờ thì mất lượt (BattleSkip) và quái đi. Bạch Hổ và
+  quái Luyện Ngục không theo lượt: [Trận tính giờ](#trận-tính-giờ).
 - **Hết trận**: HP một bên về 0. Bỏ chạy: giữ HP lúc đó, không thưởng. Đầu hàng: như bỏ chạy, thêm mất EXP ([Đầu hàng](#đầu-hàng)).
 - **HP mang qua trận** (vào trận với HP đang có, hết trận lưu lại). **Nội lực thì không**: vào trận là 0/100
   (100 = 4 thành), hết trận là mất, như game gốc [Đo T1,
@@ -220,6 +221,8 @@ EXP gốc (quái không khai exp) = round(1,113 × cấp quái^1,522) (cấp 10:
 EXP gốc khớp trong ±5% với 38 loại quái cấp 7–95. Khi khớp phải trừ các trận có vật phẩm x2 EXP (nhân đôi cả EXP gốc
 lẫn sao, giọt; Xu không đổi). Server làm x2 như vậy ([items.md](items.md#x2-exp)).
 
+Quái Luyện Ngục 1–4 (M18–M21): EXP x2 trước các hệ số trên, thách đấu cần Nhẫn Luyện Ngục ([luyen-nguc.md](luyen-nguc.md)).
+
 ### Thua
 
 Như game gốc, **hồi đầy HP** (243/259 trận ngay sau trận thua bắt đầu đầy HP) [Đo] và **mất EXP** theo cấp:
@@ -246,6 +249,27 @@ khi boss chết, gửi thư; [boss.md](boss.md)), như Bạch Hổ của game g�
 ### Hao độ bền
 
 Sau mọi kết quả (thắng, thua, bỏ chạy, cả đầu hàng như B1) [Đo]: [items.md](items.md#độ-bền).
+
+## Trận tính giờ
+
+Game gốc có kiểu trận này ở Sơn Tặc (bản cũ, Q6–Q9) và Bạch Hổ (BH2): người chơi đi liên tục, quái không đổi viên mà
+đánh theo đồng hồ qua `s2c/21`, khoảng 25–31 s một đòn [Đo, [05-battle](../../../docs/app/events/05-battle.md#trận-tính-giờ)].
+Trận Luyện Ngục cũng vậy (người dùng 04/12; trận thua ngay của HB1 cũng đến bằng `s2c/21`).
+
+Server làm cho **boss thế giới** (Bạch Hổ) và **quái đứng ở tầng Luyện Ngục** ([luyen-nguc.md](luyen-nguc.md)); boss bản đồ,
+quái thường, tỷ thí vẫn theo lượt (người dùng 04/12):
+
+- BattleStart kiểu 1; byte giây mỗi lượt là giây tới đòn đầu. Lượt luôn là của người chơi: nước, kỹ năng, bình không trao
+  lượt, không có lượt thêm, không có BattleSkip.
+- Mỗi `timed_blow_secs` giây (`[battle]`, mặc định bốc đều 25–31 s, người dùng 04/12) quái đánh **một đòn bằng một nước
+  ăn 3 kiếm** của nó: cùng công thức kiếm (hụt, cản đòn, chí mạng, hấp thụ); quái không ăn viên nên không có nộ, không hồi
+  máu, không dùng kỹ năng [project đặt; game gốc: Sơn Tặc cấp 9 đánh 46 ≈ 3 × 15]. Gói BattleBlow mang máu hai bên và giây
+  tới đòn kế; đồng hồ không đặt lại khi người chơi đi nước.
+- Hết HP vì đòn theo giờ là thua (BattleBlow lượt sau 255, rồi BattleEnd như thua thường). Mỗi đòn tính là một lượt quái
+  cho hao độ bền ([items.md](items.md#độ-bền)).
+- Client (`BattleFlow`): đồng hồ tới đòn quái đếm từ lúc vào trận (không chờ màn rải viên) và vẫn chạy khi đang diễn nước.
+  Đòn tới lúc kết quả nước của mình chưa áp (cùng tick hay còn đang diễn) thì áp sau nước đó, vì kết quả nước mang HP từ
+  trước đòn; HP cuối luôn là của đòn.
 
 ## Quái trên bản đồ
 

@@ -35,6 +35,8 @@ pub const LOW_LEVEL: u8 = 2;
 pub const NO_TIME: u8 = 3;
 pub const IN_FIGHT: u8 = 4;
 pub const BAD_MOB: u8 = 5;
+/// Tầng Luyện Ngục mà thiếu nhẫn (`docs/rules/luyen-nguc.md`): mọi lần thách đấu đều bị chặn, không chạy giờ.
+pub const NO_RING: u8 = 6;
 
 /// Chữ của client game gốc (`com.g.b.sqa.j()`, `com.mh.a.sqf`), server dùng lại khi từ chối.
 pub const PICK_MOBS: &str = "Hãy chọn ít nhất một loại quái.";
@@ -121,7 +123,7 @@ pub fn next_check(r: &AutoRules, a: &AutoTime, since: u64, now: u64) -> u64 {
     now.saturating_add(st.left_ms).min(next_reset(since))
 }
 
-/// Kiểm gói bắt đầu: có quái, đủ cấp, quái có trong dữ liệu và trên bản đồ `map`, còn giờ. Trả mã và lời từ chối.
+/// Kiểm gói bắt đầu: có quái, đủ cấp, quái có trong dữ liệu và trên bản đồ `map`, đủ nhẫn Luyện Ngục, còn giờ. Trả mã và lời từ chối.
 pub fn check_start(
     cat: &Catalog,
     p: &Player,
@@ -140,6 +142,7 @@ pub fn check_start(
     if mobs.iter().any(|&m| cat.mob(m).is_none() || !here(m)) {
         return Err((BAD_MOB, NOT_HERE.into()));
     }
+    crate::luyen_nguc::check(cat, p, map).map_err(|e| (NO_RING, e))?;
     if left(r, &p.welfare.auto, now) == 0 {
         return Err((NO_TIME, OUT_OF_TIME.into()));
     }

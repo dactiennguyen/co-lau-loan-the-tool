@@ -397,7 +397,7 @@ Trang bị có `equip.durability` (mặc định 60 như 451/731 món của game
 
 - Sau **mỗi trận** (thắng, thua, bỏ chạy, cả khi thoát giữa trận; B1: đầu hàng cũng mòn) mọi món đang mặc còn độ bền
   **mất 1**: vũ khí mất đúng 1 ở 96% số trận; nón, áo, nhẫn, giày, dây chuyền mất 1 ở 72%, 2 ở 22%, 3 trở lên ở 4%
-  (1–2% không mất, chưa rõ vì sao).
+  (1–2% không mất, chưa rõ vì sao). Nhẫn Luyện Ngục mất đúng 1, không thêm theo lượt quái ([luyen-nguc.md](luyen-nguc.md#độ-bền-nhẫn)).
 - Thêm 1 theo xác suất: vũ khí `wear_skill_chance` = 10% cho mỗi lần dùng kỹ năng (game: +0,098 mỗi kỹ năng, +0,009
   mỗi lần đổi viên); các món khác bốc riêng `wear_hit_chance` = 4% cho mỗi lượt của quái (game: +0,031 đến 0,039 mỗi
   lượt quái; thua thêm ~0,25). Trung bình mỗi trận vũ khí mất ~1,08, món khác ~1,32, như game. Hai số ở `[battle]`.

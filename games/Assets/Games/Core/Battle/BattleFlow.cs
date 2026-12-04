@@ -49,7 +49,10 @@ namespace Games.Core.Battle
         readonly Random _rng, _autoRng;
         readonly Queue<MoveResult> _results = new Queue<MoveResult>();
         MoveResult _abort;
-        readonly int _turnMs;
+        int _turnMs;
+        bool _clockSet;
+        // Đòn theo giờ tới khi kết quả nước của mình chưa áp: áp sau nước đó (kết quả nước mang HP tuyệt đối từ trước đòn).
+        MoveResult _heldBlow;
         Board _board;
         Move _move;
         MoveResult _active, _pendingMob, _end;
@@ -59,7 +62,7 @@ namespace Games.Core.Battle
         int _bannerSide = -1;
         int _turnsLeft;
         bool _awaiting, _keepTimer, _turnOpen, _hinted, _cast, _turnKnown, _waiting, _firstTurn, _rejected, _rejectedThisTurn;
-        int _turnStart;
+        int _turnStart, _hintStart;
         int _resultTick = NoResult;
         const int NoResult = int.MinValue;
         readonly AutoAi _ai = new AutoAi();
@@ -112,6 +115,12 @@ namespace Games.Core.Battle
         {
             AutoPlay.Clear();
             AutoStopped = false;
+            // Trận tính giờ: server đếm tới đòn đầu từ lúc gửi BattleStart, không chờ màn rải viên.
+            if (Timed)
+            {
+                _turnStart = Now;
+                _clockSet = true;
+            }
             if (BattleFlowSpec.Open.OpenWithFill) Change(Fill);
             else Change(Idle);
         }
@@ -163,6 +172,11 @@ namespace Games.Core.Battle
         {
             if (r == null || Ended) return;
             r.ArrivedTick = Now;
+            if (r.Blow)
+            {
+                OnBlow(r);
+                return;
+            }
             if (r.Aborted)
             {
                 // Không có nước nào để diễn: nước đổi chỗ đang chờ thì đổi lại; hết trận khi tới Idle/Input.
@@ -180,6 +194,35 @@ namespace Games.Core.Battle
                 return;
             }
             _results.Enqueue(r);
+        }
+
+        /// <summary>Trận tính giờ (kiểu <see cref="RemoteBattleSpec.TimedKind"/>): lượt luôn là của mình, quái không đi viên.</summary>
+        public bool Timed => Kind == RemoteBattleSpec.TimedKind;
+
+        // game-server/docs/rules/battle.md#trận-tính-giờ: đòn theo đồng hồ của quái tới bất cứ lúc nào. Máu trừ ngay, nước đang diễn không bị
+        // ngắt, lượt không đổi, đồng hồ đếm lại tới đòn kế. Đòn hết trận đi đường hết trận không qua nước (như Aborted).
+        void OnBlow(MoveResult r)
+        {
+            if (r.End)
+            {
+                _abort = r;
+                if (_awaiting && _active == null)
+                {
+                    _awaiting = false;
+                    if (State == Swap) _rejected = true;
+                }
+                return;
+            }
+            if (_active != null)
+            {
+                _heldBlow = r;
+                return;
+            }
+            _stage.ApplyUnits(r);
+            if (r.NextMs > 0) _turnMs = r.NextMs;
+            _turnStart = r.ArrivedTick;
+            _clockSet = true;
+            if (State != Fill && State != End) _stage.ClockStarted(_turnStart, _turnMs);
         }
 
         /// <summary>
@@ -303,7 +346,7 @@ namespace Games.Core.Battle
                     else if (MobResultWaiting && _results.Peek().Skill > 0) BeginCast(_results.Dequeue());
                     else if (MobResultWaiting) BeginMobMove();
                     else if (TimedOut) TimeOut();
-                    else if (Side == 0 && !_hinted && TurnElapsedMs >= BattleFlowSpec.HintMs) Hint();
+                    else if (Side == 0 && !_hinted && (Now - _hintStart) * BattleFlowSpec.TickMs >= BattleFlowSpec.HintMs) Hint();
                     break;
                 case End:
                     _stage.ShowEnd(Won);
@@ -357,6 +400,7 @@ namespace Games.Core.Battle
             {
                 _active = _abort;
                 _abort = null;
+                _heldBlow = null;
                 _awaiting = false;
                 _results.Clear();
             }
@@ -386,6 +430,12 @@ namespace Games.Core.Battle
                 _ai.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
                 _settled = null;
                 _stage.ApplyUnits(r);
+                if (_heldBlow != null && !r.End)
+                {
+                    MoveResult b = _heldBlow;
+                    _heldBlow = null;
+                    OnBlow(b);
+                }
                 CheckCrc(r);
                 if (Kind != BattleCountSpec.SkipKind) _turnsLeft += r.ExtraTurns;
                 if (r.End)
@@ -448,7 +498,10 @@ namespace Games.Core.Battle
             _turnOpen = true;
             _hinted = false;
             _rejectedThisTurn = false;
-            _turnStart = Now;
+            // Trận tính giờ: đồng hồ là của đòn quái (BattleBlow), nước của mình không đặt lại.
+            if (!Timed || !_clockSet) _turnStart = Now;
+            _clockSet = true;
+            _hintStart = Now;
             Change(Turn);
             if (side != 1) return;
             if (_firstTurn) MobDelay = BattleFlowSpec.Mob.RequestDelay;
@@ -528,7 +581,8 @@ namespace Games.Core.Battle
         {
             _stage.HideHint();
             bool timed = s == Swap || s == SwapBack || s == Turn || s == Input;
-            if (!timed && !_keepTimer) _stage.ClockStopped();
+            // Trận tính giờ: đồng hồ tới đòn quái chạy cả lúc diễn nước của mình.
+            if (!timed && !_keepTimer && !(Timed && s != End && !Ended)) _stage.ClockStopped();
             _keepTimer = false;
             State = s;
             Wait = 0;

@@ -214,6 +214,12 @@ namespace Games.UI.Screens
         public void ApplyUnits(MoveResult r)
         {
             if (r.Item >= 0) SpendItem(r.Item);
+            // Trận tính giờ: đòn theo đồng hồ của quái không có viên kiếm bay, diễn như một nước 3 kiếm (game-server/docs/rules/battle.md#trận-tính-giờ).
+            if (r.Blow)
+            {
+                _view.Fighter(1).Attack(_view.Fighter(0), BattleFighterSpec.Flags.SwordHits, r.ColorFlag, false);
+                _view.Struck(0, BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.SwordHold, true);
+            }
             Fighter actor = _start.Side(r.Side);
             bool full = actor.PowerFull;
             int[] before = { _start.Player.Hp, _start.Opponent.Hp }, dealt = new int[2];

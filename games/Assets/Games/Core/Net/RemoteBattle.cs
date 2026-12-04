@@ -50,6 +50,7 @@ namespace Games.Core.Net
             r.On(Opcodes.S2C.BattleCast, f => OnOutcome(BattleMessages.Cast(f.Payload)));
             r.On(Opcodes.S2C.BattleItem, f => OnItem(BattleMessages.Item(f.Payload)));
             r.On(Opcodes.S2C.BattleSkip, f => OnSkip(BattleMessages.Skip(f.Payload)));
+            r.On(Opcodes.S2C.BattleBlow, f => OnBlow(BattleMessages.Blow(f.Payload)));
             r.On(Opcodes.S2C.BattleEnd, f => OnEnd(BattleMessages.End(f.Payload)));
             r.On(Opcodes.S2C.Notice, f => OnNotice(WorldMessages.Notice(f.Payload)));
             r.On(Opcodes.S2C.CharacterInfo, f => OnCharacter(CharacterMessages.Info(f.Payload)));
@@ -257,9 +258,40 @@ namespace Games.Core.Net
             var r = new MoveResult { Side = it.Side, Item = it.Side == 0 ? _itemSlot : -1, Skill = 0 };
             r.Units.Add(new UnitChange(it.Side == 0 ? PlayerId : MobId, UnitChange.Same, (int)it.Player.Hp, (int)it.Player.Mp, (int)it.Player.Rage));
             _itemSlot = -1;
-            // Không có byte "bên đi tiếp": server luôn chuyển lượt sau khi dùng bình (fight::use_item).
+            // Không có byte "bên đi tiếp": server luôn chuyển lượt sau khi dùng bình (fight::use_item), trừ trận tính giờ (lượt luôn của mình).
+            bool timed = _info0 != null && _info0.Kind == RemoteBattleSpec.TimedKind;
             Later(1, () => Moved?.Invoke(r));
-            Later(2, () => Turn?.Invoke(it.Side != 0));
+            Later(2, () => Turn?.Invoke(timed || it.Side != 0));
+        }
+
+        // game-server/docs/rules/battle.md#trận-tính-giờ: đòn theo đồng hồ tới bất cứ lúc nào, cả khi nước của mình đang chờ.
+        void OnBlow(BattleBlowInfo b)
+        {
+            if (b == null || Held(() => OnBlow(b)) || _state != Fighting) return;
+            MoveResult r = BlowResult(b);
+            if (r.End) _final = r;
+            // Sau các kết quả server gửi trước nó (Later(1) của nước, bình), đúng thứ tự gói.
+            else Later(1, () => Moved?.Invoke(r));
+        }
+
+        /// <summary>Đổi BattleBlow sang <see cref="MoveResult"/> (bên quái, <see cref="MoveResult.Blow"/>).</summary>
+        public static MoveResult BlowResult(BattleBlowInfo b)
+        {
+            bool end = b.Next == BattleOutcomeInfo.Over;
+            var r = new MoveResult
+            {
+                Side = 1,
+                Blow = true,
+                End = end,
+                NextSide = end ? -1 : b.Next,
+                NextMs = b.NextSeconds * BattleClockSpec.SecondMs,
+                ColorFlag = b.Missed ? BattleFighterSpec.Flags.Miss
+                    : b.Blocked ? BattleFighterSpec.Flags.Block
+                    : b.Crit ? BattleFighterSpec.Flags.Heavy : 0,
+            };
+            r.Units.Add(new UnitChange(MobId, (int)b.Damage, (int)b.Mob.Hp, (int)b.Mob.Mp, (int)b.Mob.Rage));
+            r.Units.Add(new UnitChange(PlayerId, UnitChange.Same, (int)b.Player.Hp, (int)b.Player.Mp, (int)b.Player.Rage));
+            return r;
         }
 
         // docs/app/battle-screen.md#số-thứ-tự-gói-trận
