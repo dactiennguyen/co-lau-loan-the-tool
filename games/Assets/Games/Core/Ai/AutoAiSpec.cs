@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Ai
 {
     /// <summary>
@@ -71,7 +73,7 @@ namespace Games.Core.Ai
         /// <summary>Quái chọn nước thế nào (mob_ai của battle.rs, docs/app/events/07-auto-battle.md#cách-quái-chọn-nước).</summary>
         public static class Mob
         {
-            public static readonly double[] Piece = { 0.379, 0.412, 0.255, 0.163, -0.068, -0.054, -0.028 };
+            public static readonly IReadOnlyList<double> Piece = new double[] { 0.379, 0.412, 0.255, 0.163, -0.068, -0.054, -0.028 };
             public const double Cascade = -0.014, ExtraTurn = 1.485, FirstFound = 1.024, Cast = 0.5;
         }
     }

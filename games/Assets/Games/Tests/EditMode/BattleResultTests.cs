@@ -58,7 +58,7 @@ namespace Games.Tests
             Assert.AreEqual((544, 186), l.ExpSpark);
             Assert.AreEqual((544, 212), l.PointsSpark);
             Assert.AreEqual((287, 262, 339), (l.TextY(l.ExpRowY), l.TextY(l.PointsRowY), l.TextY(l.BonusRowY)));
-            Assert.AreEqual(26, BattleResultSpec.Rule.Length);
+            Assert.AreEqual(26, BattleResultSpec.Rule.Count);
         }
 
         [Test]

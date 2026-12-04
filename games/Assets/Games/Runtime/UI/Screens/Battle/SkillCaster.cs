@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
+using Games.Core.Common;
 using UnityEngine;
 
 namespace Games.UI.Screens
@@ -39,10 +40,10 @@ namespace Games.UI.Screens
             return s;
         }
 
-        public SkillPlan Cast(MoveResult r, int element = -1)
+        public SkillPlan Cast(MoveResult r, Element element = Element.None)
         {
             SkillStage s = Stage();
-            if (element > 0) s.Boxes[r.Side].Element = element;
+            if (element > Element.None) s.Boxes[r.Side].Element = (int)element;
             SkillPlan plan = SkillScript.Plan(r.Skill, r.Side, s, r.Targets, r.Cells, _rng.Next, r.SkillArg);
             foreach (SkillSpawn spawn in plan.Spawns) _live.Add(Make(spawn));
             foreach (SkillHit hit in plan.Hits)

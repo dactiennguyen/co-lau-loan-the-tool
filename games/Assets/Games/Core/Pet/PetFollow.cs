@@ -1,5 +1,6 @@
 using System;
 using Games.Core.Art;
+using Games.Core.Common;
 using Games.Core.Map;
 
 namespace Games.Core.Pet
@@ -43,8 +44,8 @@ namespace Games.Core.Pet
 
         public static int MotionFor(bool flies, int ownerState, bool flying, bool moved)
         {
-            bool ladder = Array.IndexOf(PetSpec.Owner.LadderStates, ownerState) >= 0;
-            bool air = Array.IndexOf(PetSpec.Owner.AirStates, ownerState) >= 0;
+            bool ladder = PetSpec.Owner.LadderStates.IndexOf(ownerState) >= 0;
+            bool air = PetSpec.Owner.AirStates.IndexOf(ownerState) >= 0;
             if (flies) return ladder || air || flying || moved ? PetSpec.Motion.Move : PetSpec.Motion.Idle;
             if (ladder) return PetSpec.Motion.Hang;
             if (flying) return PetSpec.Motion.Fly;
@@ -90,7 +91,7 @@ namespace Games.Core.Pet
             int lastX = _ownerX, lastY = _ownerY;
             _ownerX = o.X;
             _ownerY = o.FeetY;
-            bool ladder = !_flies && Array.IndexOf(PetSpec.Owner.LadderStates, o.State) >= 0;
+            bool ladder = !_flies && PetSpec.Owner.LadderStates.IndexOf(o.State) >= 0;
             int targetX = ladder ? o.X : o.X + (o.FacingLeft ? 1 : -1) * Distance(o.Flying);
             int dx = targetX - X;
             if (!Moving && Math.Abs(dx) > PetSpec.Follow.StartGap) Moving = true;

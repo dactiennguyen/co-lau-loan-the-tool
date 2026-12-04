@@ -102,7 +102,7 @@ namespace Games.UI
         void PlaceElement(WfxSub s, int sub, int tier, float dx, float dy, long tick)
         {
             int e = WeaponFx.ElementOf(_code);
-            Texture2D page = e >= 0 && e < WeaponFxSpec.Elements.Length ? _weapon.Page(WeaponFxSpec.Elements[e]) : null;
+            Texture2D page = e >= 0 && e < WeaponFxSpec.Elements.Count ? _weapon.Page(WeaponFxSpec.Elements[e]) : null;
             int loopFrame = WeaponFx.LoopFrame(tick);
             if (page == null || _weapon.near == null || _fxMaterial == null
                 || !_sheet.TryFrame(WeaponFxSpec.Elements[e], tier, sub, loopFrame, out WfxFrame f))

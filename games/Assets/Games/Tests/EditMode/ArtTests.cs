@@ -73,9 +73,9 @@ namespace Games.Tests
             Assert.AreEqual(0xFF000000u, hair[0]);
             Assert.AreEqual(0xFFFFFFFFu, hair[255]);
             Assert.IsFalse(Recolor.IsExact(RecolorChannel.Skin, 0xD1F9FF), "the same colour on the other channel is another ramp");
-            for (int i = 1; i < CharacterOptionSpec.HairColors.Length; i++)
+            for (int i = 1; i < CharacterOptionSpec.HairColors.Count; i++)
                 Assert.IsTrue(Recolor.IsExact(RecolorChannel.Hair, CharacterOptionSpec.HairColors[i]), "hair " + (i + 1));
-            for (int i = 1; i < CharacterOptionSpec.SkinColors.Length; i++)
+            for (int i = 1; i < CharacterOptionSpec.SkinColors.Count; i++)
                 Assert.IsTrue(Recolor.IsExact(RecolorChannel.Skin, CharacterOptionSpec.SkinColors[i]), "skin " + (i + 1));
             uint[] grey = Recolor.Ramp(RecolorChannel.Hair, 0xFF82817E);
             Assert.AreEqual(0xFF000000u, grey[0]);

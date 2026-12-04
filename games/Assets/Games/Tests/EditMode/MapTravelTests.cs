@@ -19,7 +19,7 @@ namespace Games.Tests
             var info = new WorldMapInfo { Open = open, Current = current };
             int[] levels = { 0, 10, 130, 20, 40, 110, 100, 50, 120, 30, 70, 80, 60, 90, 30, 0, 0, 30, 30, 30, 30, 30, 30, 30, 20 };
             var locked = new HashSet<int> { 3, 6, 9, 16, 17 };
-            for (int i = 0; i < levels.Length; i++) info.Rows.Add(new WorldMapRow { Level = levels[i], Locked = locked.Contains(i + 1) });
+            for (int i = 0; i < levels.Length; i++) info.Rows.Add(new WorldMapRow(levels[i], locked.Contains(i + 1)));
             return info;
         }
 

@@ -4,21 +4,37 @@ using Games.Core.Net;
 namespace Games.Core.Open
 {
     /// <summary>Một dòng bảng phí đập (OpenFees, S2C 140). Loại tiền theo mã của server: 0 Xu, 1 Xu khóa, 2 Lượng.</summary>
-    public struct OpenFeeRow
+    public readonly struct OpenFeeRow
     {
         public const int Xu = 0, XuLock = 1, Luong = 2;
 
-        public uint Item;
-        public ulong Fee;
-        public int Currency;
+        public readonly uint Item;
+        public readonly ulong Fee;
+        public readonly int Currency;
+
+        public OpenFeeRow(uint item, ulong fee, int currency)
+        {
+            Item = item;
+            Fee = fee;
+            Currency = currency;
+        }
     }
 
     /// <summary>Kết quả một lần đập (OpenResult, S2C 141): món đã đập, quà (mã món hay tiền 40–42), số lượng, phí đã trả.</summary>
-    public struct OpenResultRow
+    public readonly struct OpenResultRow
     {
-        public uint Item, Gift, Quantity;
-        public ulong Fee;
-        public int Currency;
+        public readonly uint Item, Gift, Quantity;
+        public readonly ulong Fee;
+        public readonly int Currency;
+
+        public OpenResultRow(uint item, uint gift, uint quantity, ulong fee, int currency)
+        {
+            Item = item;
+            Gift = gift;
+            Quantity = quantity;
+            Fee = fee;
+            Currency = currency;
+        }
     }
 
     /// <summary>
@@ -44,7 +60,7 @@ namespace Games.Core.Open
             var r = new PacketReader(payload);
             int n = r.U16();
             var rows = new List<OpenFeeRow>(n);
-            for (int i = 0; i < n; i++) rows.Add(new OpenFeeRow { Item = r.U32(), Fee = r.U64(), Currency = r.U8() });
+            for (int i = 0; i < n; i++) rows.Add(new OpenFeeRow(r.U32(), r.U64(), r.U8()));
             r.End();
             return rows;
         }
@@ -60,7 +76,7 @@ namespace Games.Core.Open
         public static OpenResultRow OpenResult(byte[] payload)
         {
             var r = new PacketReader(payload);
-            var v = new OpenResultRow { Item = r.U32(), Gift = r.U32(), Quantity = r.U32(), Fee = r.U64(), Currency = r.U8() };
+            var v = new OpenResultRow(r.U32(), r.U32(), r.U32(), r.U64(), r.U8());
             r.End();
             return v;
         }

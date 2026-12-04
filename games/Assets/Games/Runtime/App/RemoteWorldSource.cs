@@ -214,7 +214,7 @@ namespace Games
                 Locked = row.Locked,
                 Plus = row.Plus,
                 Element = row.Element,
-                Quality = d != null && d.IsEquipment ? row.Quality : ItemSpec.Quality.None,
+                Quality = d != null && d.IsEquipment ? row.Quality : Quality.None,
                 Durability = durability.HasValue ? (int)durability.Value.Current : -1,
                 MaxDurability = durability.HasValue ? (int)durability.Value.Max : 0,
                 // Chỉ số món đi kèm bản ghi như game gốc (mã it0, tổng đã cộng cường hoá): xem chi tiết không cần hỏi server.

@@ -158,7 +158,7 @@ namespace Games.Tests
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
             var r = new MoveResult { Side = 0, Skill = 1003 };
             _stage.Fighter(0).Cast();
-            _stage.Skills.Cast(r, 1);
+            _stage.Skills.Cast(r, Element.Fire);
             int lunge = -1;
             for (int t = 1; t <= 40 && lunge < 0; t++)
             {
@@ -425,8 +425,8 @@ namespace Games.Tests
             bool waited = false;
             Assert.IsTrue(Until(() =>
             {
-                if (_ctl.Flow.Ended && _ctl.Flow.State == BattleFlow.Idle && !_ctl.FightersSettled) waited = true;
-                return _ctl.Flow.State == BattleFlow.End;
+                if (_ctl.Flow.Ended && _ctl.Flow.State == BattleState.Idle && !_ctl.FightersSettled) waited = true;
+                return _ctl.Flow.State == BattleState.End;
             }, 400), "lấy gói hết trận");
             Assert.IsTrue(waited, "đòn kết liễu còn đang chạy khi kết quả áp: sqnc.w chờ");
             Assert.IsTrue(_stage.Fighter(0).Motion.Settled && _stage.Fighter(1).Motion.Settled, "T: cả hai sqa.f()");
@@ -463,7 +463,7 @@ namespace Games.Tests
             bool left = false;
             _ctl.Left += () => left = true;
             Assert.IsTrue(Play(Piece.Sword), "có nước ăn kiếm");
-            Assert.IsTrue(Until(() => _ctl.Flow.Ended && _ctl.Flow.State == BattleFlow.Idle && !_ctl.FightersSettled, 400), "đang chờ hai người rảnh");
+            Assert.IsTrue(Until(() => _ctl.Flow.Ended && _ctl.Flow.State == BattleState.Idle && !_ctl.FightersSettled, 400), "đang chờ hai người rảnh");
             _ctl.Present(0);
             Assert.IsTrue(ButtonBar.Enabled(BattleViewSpec.Buttons.Surrender, _ctl.ButtonMode), "sqdk.a(ZZI) 0x3816390: q ≠ 0 tới destroyall");
             _ctl.Surrender();
@@ -631,7 +631,7 @@ namespace Games.Tests
         public void Skill_4003_bursts_the_mana_pool_from_the_fill_end_then_15_hp_sparks_and_holds_the_target_16_ticks()
         {
             Bars(1, 600, 300, true);
-            _stage.Skills.Cast(new MoveResult { Side = 0, Skill = 4003 }, 4);
+            _stage.Skills.Cast(new MoveResult { Side = 0, Skill = 4003 }, Element.Water);
             GemTarget mana = _stage.Panel(1).ManaTarget, hp = _stage.Panel(1).HpTarget;
             int fw = BattleLayoutSpec.Side.FillW, hw = BattleLayoutSpec.Side.HpW;
             (int x, int y) m = (mana.X - fw / 2 + fw - fw * 300 / 1000, mana.Y), h = (hp.X - hw / 2 + hw - hw * 600 / 1000, hp.Y);
@@ -693,10 +693,10 @@ namespace Games.Tests
         [Test]
         public void Heal_4001_merges_10_into_the_hold_and_keeps_the_last_struck_side()
         {
-            _stage.Skills.Cast(new MoveResult { Side = 1, Skill = 4001 }, 4);
+            _stage.Skills.Cast(new MoveResult { Side = 1, Skill = 4001 }, Element.Water);
             Assert.AreEqual((0, 10), (_stage.Hold.Side, _stage.Hold.Ticks), "a74 4001: g(10), không đổi d");
             _stage.Struck(1, 15, 16);
-            _stage.Skills.Cast(new MoveResult { Side = 1, Skill = 4001 }, 4);
+            _stage.Skills.Cast(new MoveResult { Side = 1, Skill = 4001 }, Element.Water);
             Assert.AreEqual((1, 13), (_stage.Hold.Side, _stage.Hold.Ticks), "g(16) gộp 10 → 13, rồi g(10) giữ 13");
         }
 
@@ -726,7 +726,7 @@ namespace Games.Tests
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
             FighterMotion caster = _stage.Fighter(0).Motion;
             _stage.Fighter(0).Cast();
-            _stage.Skills.Cast(new MoveResult { Side = 0, Skill = 1003 }, 1);
+            _stage.Skills.Cast(new MoveResult { Side = 0, Skill = 1003 }, Element.Fire);
             for (int t = 1; t < SkillScriptSpec.Sword.HitDelay; t++) _stage.Advance();
             Assert.AreEqual(caster.HomeX, caster.X);
             _stage.Advance();
@@ -738,7 +738,7 @@ namespace Games.Tests
         public void A_plain_skill_hit_hurts_the_struck_fighter_when_e_drops_to_9()
         {
             FighterMotion target = _stage.Fighter(0).Motion;
-            _stage.Skills.Cast(new MoveResult { Side = 1, Skill = 4003 }, 4);
+            _stage.Skills.Cast(new MoveResult { Side = 1, Skill = 4003 }, Element.Water);
             Assert.AreEqual((15, false), (_stage.Count.Left, _stage.Count.Rush), "sqmx.c(t, 15, 16) → a34: e = 15, aa = 0");
             for (int t = 1; t <= 6; t++)
             {

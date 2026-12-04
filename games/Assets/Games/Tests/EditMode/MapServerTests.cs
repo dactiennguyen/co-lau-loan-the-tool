@@ -18,7 +18,7 @@ namespace Games.Tests
             return MapPacket.Read(offline.bytes);
         }
 
-        static MobInfo Mob(uint spawn, string name, int x, int state = MobInfo.Ready) =>
+        static MobInfo Mob(uint spawn, string name, int x, MobState state = MobState.Ready) =>
             new MobInfo { Spawn = spawn, MobId = 1, Name = name, Level = 3, Element = 2, X = x, Y = 608, State = state };
 
         static void WithView(MapData map, IReadOnlyList<MobInfo> mobs, System.Action<MapView> body)
@@ -40,7 +40,7 @@ namespace Games.Tests
         public void Server_mobs_replace_the_local_spawns_and_follow_each_Mobs_packet()
         {
             MapData map = OfflineMap();
-            var first = new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(2, "Không Có Hình", 600), Mob(3, "Gà Điên", 900, MobInfo.Dead) };
+            var first = new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(2, "Không Có Hình", 600), Mob(3, "Gà Điên", 900, MobState.Dead) };
             WithView(map, first, view =>
             {
                 Assume.That(view.Entities, Is.Not.Null);
@@ -55,7 +55,7 @@ namespace Games.Tests
                 Assert.AreEqual(col, Mathf.FloorToInt((mobs[0].Walker.X + mobs[0].Walker.Width - 1) / MapSpec.ClientTile), "đứng ở cột server đặt");
 
                 MapEntityLayer.MobView keep = mobs[0];
-                view.Entities.SetServerMobs(new List<MobInfo> { Mob(1, "Gà Điên", 300, MobInfo.Fighting), Mob(3, "Gà Điên", 900), Mob(4, "Gà Điên", 1200) });
+                view.Entities.SetServerMobs(new List<MobInfo> { Mob(1, "Gà Điên", 300, MobState.Fighting), Mob(3, "Gà Điên", 900), Mob(4, "Gà Điên", 1200) });
                 mobs = view.Entities.Mobs;
                 Assert.AreEqual(new uint[] { 1, 3, 4 }, new[] { mobs[0].Spawn, mobs[1].Spawn, mobs[2].Spawn }, "bỏ con 2, thêm con 4");
                 Assert.AreSame(keep, mobs[0], "con cũ giữ nguyên (không đặt lại chỗ đi)");
@@ -72,7 +72,7 @@ namespace Games.Tests
             {
                 MapEntityLayer.MobView boss = view.Entities.Mobs[1];
                 MapEntityLayer.MobView mob = view.Entities.Mobs[0];
-                view.SetServerMobs(new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(9, "Thủ Lĩnh Sơn Tặc", 600, MobInfo.Dead) });
+                view.SetServerMobs(new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(9, "Thủ Lĩnh Sơn Tặc", 600, MobState.Dead) });
                 Assert.AreSame(boss, view.Entities.Mobs[1], "đang chờ ra lại: giữ con cũ (ẩn)");
                 view.SetServerMobs(new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(9, "Thủ Lĩnh Sơn Tặc", 1200) });
                 Assert.AreEqual(2, view.Entities.Mobs.Count);
@@ -104,7 +104,7 @@ namespace Games.Tests
                 view.Fight(0);
                 view.EndFight();
                 Assert.AreEqual(0, view.Target);
-                view.SetServerMobs(new List<MobInfo> { Mob(2, "Gà Điên", 600, MobInfo.Dead), Mob(3, "Gà Điên", 900) });
+                view.SetServerMobs(new List<MobInfo> { Mob(2, "Gà Điên", 600, MobState.Dead), Mob(3, "Gà Điên", 900) });
                 Assert.AreEqual(-1, view.Target, "con đang nhắm chưa hồi sinh: bỏ nhắm");
                 Assert.AreEqual("", view.TargetLabel);
             });

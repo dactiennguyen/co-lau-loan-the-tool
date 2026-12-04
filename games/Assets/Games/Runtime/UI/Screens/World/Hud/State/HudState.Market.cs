@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Common;
 using Games.Core.Items;
 
 namespace Games.UI.Screens
@@ -13,7 +14,8 @@ namespace Games.UI.Screens
 
         public sealed class MarketItem
         {
-            public int ItemId, Icon = -1, Price, Quantity = 1, Quality = ItemSpec.Quality.None, Plus;
+            public int ItemId, Icon = -1, Price, Quantity = 1, Plus;
+            public Quality Quality = Quality.None;
             public string Name = "", Seller = "", Uuid = "";
             public string TimeLeft = "";
             /// <summary>Mã tin của server (chế độ Online); 0 với món giả.</summary>

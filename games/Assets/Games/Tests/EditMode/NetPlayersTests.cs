@@ -56,7 +56,7 @@ namespace Games.Tests
             players.ZoneChanged += z => zoneEvents++;
             router.Dispatch(new Frame(Opcodes.S2C.Zone, ZoneMessages.Zone(2, 4, 100)));
             Assert.AreEqual((2, 4, 100, 1), (players.Map, players.Zone, players.ZoneCount, zoneEvents));
-            router.Dispatch(new Frame(Opcodes.S2C.Zones, ZoneMessages.Zones(new[] { new ZoneRow { Zone = 0, Crowd = 1, Count = 9, Max = 20 } })));
+            router.Dispatch(new Frame(Opcodes.S2C.Zones, ZoneMessages.Zones(new[] { new ZoneRow(0, 1, 9, 20) })));
             Assert.AreEqual(9, players.Zones[0].Count);
 
             var item = new GroundItemInfo { Id = 77, ItemId = 41, Name = "Xu khóa", Quantity = 5, X = 10, Y = 20 };

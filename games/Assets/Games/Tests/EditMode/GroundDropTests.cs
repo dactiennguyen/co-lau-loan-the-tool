@@ -37,7 +37,7 @@ namespace Games.Tests
             for (int t = 1; t < 400 && rest < 0; t++)
             {
                 d.Tick(map, 0);
-                if (d.Phase == DropSpec.PhaseRest) rest = t;
+                if (d.Phase == DropPhase.Rest) rest = t;
             }
             Assert.AreEqual((tick, bottom), (rest, d.Y + d.Height), "droptick.py / dropslope.py (sqhg.a3 0xdb3b9c)");
         }
@@ -46,7 +46,7 @@ namespace Games.Tests
         {
             var d = new GroundDrop(new GroundDropRecord { Uid = "u", ItemId = 1, Seconds = 100000, X = x, Y = y }, 0, dir);
             var l = Map(code);
-            return string.Join(" ", Enumerable.Range(0, ticks).Select(_ => { d.Tick(l, 0); return $"{d.X},{d.Y},{d.Phase},{d.Dir}"; }));
+            return string.Join(" ", Enumerable.Range(0, ticks).Select(_ => { d.Tick(l, 0); return $"{d.X},{d.Y},{(int)d.Phase},{d.Dir}"; }));
         }
 
         [Test]
@@ -71,7 +71,7 @@ namespace Games.Tests
             var d = new GroundDrop(new GroundDropRecord { Uid = "u", ItemId = 1, Seconds = 100000, X = 621, Y = 1174 }, 0, 1);
             for (int t = 0; t < 100; t++) d.Tick(l, 0);
             Assert.AreEqual(1511, d.Y, "bot.py: tick 100 B = 1511, vẫn rơi");
-            Assert.AreEqual(DropSpec.PhaseDown, d.Phase);
+            Assert.AreEqual(DropPhase.Down, d.Phase);
         }
 
         [Test]
@@ -119,7 +119,7 @@ namespace Games.Tests
         {
             GroundDrop d = Drop(13 * 48);
             for (int t = 0; t < 30; t++) d.Tick(Floor(), 0);
-            Assert.AreEqual((DropSpec.PhaseRest, 13 * 48 - 27), (d.Phase, d.Y));
+            Assert.AreEqual((DropPhase.Rest, 13 * 48 - 27), (d.Phase, d.Y));
         }
 
         [Test]

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Map;
 
@@ -28,7 +29,7 @@ namespace Games.Core.Smith
             if (label == SmithSpec.MenuSplit) return SmithMode.Split;
             if (label == SmithSpec.MenuReelement) return SmithMode.Reelement;
             if (label == SmithSpec.MenuRingMerge) return SmithMode.RingMerge;
-            int spirit = Array.IndexOf(SmithSpec.MenuSpiritJobs, label);
+            int spirit = SmithSpec.MenuSpiritJobs.IndexOf(label);
             if (spirit >= 0) return SmithMode.SpiritOpen + spirit;
             return null;
         }
@@ -59,10 +60,10 @@ namespace Games.Core.Smith
             _ => null,
         };
 
-        static NpcRow[] Rows(byte first, string[] labels)
+        static NpcRow[] Rows(byte first, IReadOnlyList<string> labels)
         {
-            var rows = new NpcRow[labels.Length];
-            for (int i = 0; i < labels.Length; i++) rows[i] = new NpcRow((byte)(first + i), labels[i]);
+            var rows = new NpcRow[labels.Count];
+            for (int i = 0; i < labels.Count; i++) rows[i] = new NpcRow((byte)(first + i), labels[i]);
             return rows;
         }
     }

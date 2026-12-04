@@ -56,7 +56,7 @@ namespace Games.Core.Ai
     /// <summary>Một hành động của mình và điểm (tính bằng HP), như Scored của battle_actions.rs.</summary>
     public sealed class ScoredAction
     {
-        public int Kind;
+        public AutoChoiceKind Kind;
         public Move Move;
         public int SkillId = -1;
         public BattleItem Item;
@@ -81,8 +81,6 @@ namespace Games.Core.Ai
     // docs/app/auto-fight-levels.md#chọn-hành-động
     public static class AutoActions
     {
-        public const int Swap = AutoChoice.Swap, Skill = AutoChoice.Skill, Item = AutoChoice.Item;
-
         static readonly Dictionary<long, SkillEffect> Cache = new Dictionary<long, SkillEffect>();
 
         // Các mẫu như regex không cờ của battle-actions.ts (số là chữ số ASCII).
@@ -171,8 +169,9 @@ namespace Games.Core.Ai
         {
             var list = new List<SkillEffect>();
             if (tree == null || me?.Skills == null) return list;
-            foreach (int id in me.Skills)
+            foreach (FighterSkill skill in me.Skills)
             {
+                int id = skill.Id;
                 if (skip != null && skip.Contains(id)) continue;
                 int level = me.SkillLevel(id);
                 if (level < 1) continue;
@@ -224,7 +223,7 @@ namespace Games.Core.Ai
             var all = new List<ScoredAction>();
             AiPick pick = AutoAi.BestMove(b, me, mob, s, rank);
             double perMana = me.SkillCost > 0 ? me.SkillDamage / me.SkillCost : 0;
-            if (pick != null) all.Add(new ScoredAction { Kind = Swap, Move = pick.Move, Score = pick.Score });
+            if (pick != null) all.Add(new ScoredAction { Kind = AutoChoiceKind.Swap, Move = pick.Move, Score = pick.Score });
             var castable = new List<SkillEffect>();
             if (skills != null)
                 foreach (SkillEffect e in skills)
@@ -244,7 +243,7 @@ namespace Games.Core.Ai
             foreach (SkillEffect e in castable)
             {
                 double v = SkillScore(b, e, me, mob, s, charged ? perMana * AiActions.Spend : 0, perMana, swapScore);
-                all.Add(new ScoredAction { Kind = Skill, SkillId = e.Id, Score = v });
+                all.Add(new ScoredAction { Kind = AutoChoiceKind.Skill, SkillId = e.Id, Score = v });
             }
             if (s.Reply != 0 && potions != null)
                 foreach (AiPotion p in potions)
@@ -262,7 +261,7 @@ namespace Games.Core.Ai
                     // Phần thêm của bản làm lại (thử Online 04/12): nước đáp chỉ thấy các ô đã biết, viên mới rơi xuống thì không. Máu không
                     // chịu nổi đòn mạnh nhất quái có thể đánh ở lượt sau (mob_threat) thì bình máu đứng trên mọi việc trừ việc hạ được quái.
                     if (p.Hp && me.Hp <= MobThreat(mob) && after.Hp > me.Hp) score = Math.Max(score, AiActions.DangerPotion);
-                    all.Add(new ScoredAction { Kind = Item, Item = p.Item, HpPotion = p.Hp, Score = score });
+                    all.Add(new ScoredAction { Kind = AutoChoiceKind.Item, Item = p.Item, HpPotion = p.Hp, Score = score });
                 }
             // Sắp ổn định (List.Sort không ổn định).
             var order = new List<(ScoredAction a, int i)>(all.Count);

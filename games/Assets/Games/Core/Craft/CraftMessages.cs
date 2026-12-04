@@ -4,11 +4,11 @@ using Games.Core.Net;
 namespace Games.Core.Craft
 {
     /// <summary>Một nguyên liệu của công thức: mã món, tên (server gửi kèm), số mỗi lần.</summary>
-    public struct CraftInput
+    public readonly struct CraftInput
     {
-        public uint Item;
-        public string Name;
-        public int Quantity;
+        public readonly uint Item;
+        public readonly string Name;
+        public readonly int Quantity;
 
         public CraftInput(uint item, string name, int quantity)
         {

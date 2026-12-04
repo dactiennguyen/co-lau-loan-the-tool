@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Ai;
 using Games.Core.Battle.Rules;
+using Games.Core.Common;
 using Games.Core.Match3;
 using Games.Core.Skills;
 using OfflineDestroy = Games.Dev.OfflineBattleSpec.Destroy;
@@ -48,7 +49,7 @@ namespace Games.Dev
         public BattleStart Open(string playerName, int playerLevel, BattleTarget target, int playerElement = 1, IReadOnlyList<OwnedSkill> learned = null)
         {
             Board = Rules.NewBoard(_refill);
-            (int[] skills, int[] levels) = PlayerSkills(playerElement, learned);
+            FighterSkill[] skills = PlayerSkills(playerElement, learned);
             int mobElement = MobElement(target.Element);
             Start = new BattleStart
             {
@@ -59,13 +60,13 @@ namespace Games.Dev
                     Hp = OfflineBattleSpec.PlayerHp, HpMax = OfflineBattleSpec.PlayerHp,
                     ManaMax = OfflineBattleSpec.ManaMax, PowerMax = OfflineBattleSpec.PowerMax,
                     Mana = BuffPlayer ? OfflineBattleSpec.ManaMax : 0,
-                    Element = playerElement,
-                    Skills = skills, SkillLevels = levels,
+                    Element = (Element)playerElement,
+                    Skills = skills,
                 },
                 Opponent = new Fighter
                 {
                     Id = target.MobId, Name = target.Name, Level = target.Level, IsMob = true, Sprite = target.Sprite,
-                    Element = target.Element, Iq = target.Iq, Skills = TreeIds(mobElement), SkillLevels = MobLevels(),
+                    Element = target.Element > 0 ? (Element)target.Element : Element.None, Iq = target.Iq, Skills = MobSkills(mobElement),
                     Hp = OfflineBattleSpec.MobHp, HpMax = OfflineBattleSpec.MobHp,
                     ManaMax = OfflineBattleSpec.ManaMax, PowerMax = OfflineBattleSpec.PowerMax,
                 },
@@ -92,45 +93,35 @@ namespace Games.Dev
 
         public static int MobElement(int element) => element == 2 ? 2 : element == 4 ? 4 : 1;
 
-        static int[] TreeIds(int element)
+        static FighterSkill[] MobSkills(int element)
         {
-            var ids = new int[SkillTreeSpec.Slots];
-            for (int i = 0; i < ids.Length; i++) ids[i] = element * BattleSkillSpec.Stride + i;
-            return ids;
+            var skills = new FighterSkill[SkillTreeSpec.Slots];
+            for (int i = 0; i < skills.Length; i++) skills[i] = new FighterSkill(element * BattleSkillSpec.Stride + i, OfflineBattleSpec.MobSkills.Level);
+            return skills;
         }
 
-        static int[] MobLevels()
-        {
-            var levels = new int[SkillTreeSpec.Slots];
-            for (int i = 0; i < levels.Length; i++) levels[i] = OfflineBattleSpec.MobSkills.Level;
-            return levels;
-        }
-
-        static (int[] skills, int[] levels) PlayerSkills(int element, IReadOnlyList<OwnedSkill> learned)
+        static FighterSkill[] PlayerSkills(int element, IReadOnlyList<OwnedSkill> learned)
         {
             if (BuffPlayer)
             {
-                var all = (int[])BattleSkillSpec.Ids.Clone();
-                var lv = new int[all.Length];
-                for (int i = 0; i < all.Length; i++) lv[i] = Math.Max(1, SkillRules.Level(learned, all[i]));
-                return (all, lv);
+                var all = new FighterSkill[BattleSkillSpec.Ids.Count];
+                for (int i = 0; i < all.Length; i++) all[i] = new FighterSkill(BattleSkillSpec.Ids[i], Math.Max(1, SkillRules.Level(learned, BattleSkillSpec.Ids[i])));
+                return all;
             }
-            var ids = new int[SkillTreeSpec.Slots];
-            var levels = new int[SkillTreeSpec.Slots];
-            for (int i = 0; i < ids.Length; i++)
+            var skills = new FighterSkill[SkillTreeSpec.Slots];
+            for (int i = 0; i < skills.Length; i++)
             {
                 int id = element * BattleSkillSpec.Stride + i;
                 int level = learned != null ? SkillRules.Level(learned, id) : i == 0 ? OfflineBattleSpec.Learned.Fallback : 0;
-                ids[i] = level >= 1 ? id : -1;
-                levels[i] = level;
+                skills[i] = new FighterSkill(level >= 1 ? id : -1, level);
             }
-            return (ids, levels);
+            return skills;
         }
 
         public MoveResult PlayerSkill(int skill)
         {
             Fighter p = Start.Player;
-            if (Over || Side != 0 || skill < 0 || Array.IndexOf(p.Skills, skill) < 0 || p.Mana < BattleSkillSpec.Cost(skill)) return null;
+            if (Over || Side != 0 || skill < 0 || Array.FindIndex(p.Skills, s => s.Id == skill) < 0 || p.Mana < BattleSkillSpec.Cost(skill)) return null;
             return Cast(0, skill);
         }
 
@@ -154,7 +145,7 @@ namespace Games.Dev
         {
             if (Over || Side != 1) return null;
             Fighter mob = Start.Opponent;
-            if (mob.Skills.Length > 0 && MobAi.WantsSkill(mob.Mana, BattleSkillSpec.Cost(mob.Skills[0]), _mobWeights, _rng) && PickMobSkill(mob) is int skill)
+            if (mob.Skills.Length > 0 && MobAi.WantsSkill(mob.Mana, BattleSkillSpec.Cost(mob.Skills[0].Id), _mobWeights, _rng) && PickMobSkill(mob) is int skill)
                 return Cast(1, skill);
             Move? m = MobAi.Choose(Board, _mobWeights, _rng);
             return m.HasValue ? Apply(1, m.Value) : null;
@@ -171,12 +162,13 @@ namespace Games.Dev
         {
             int total = 0;
             int[] w = OfflineBattleSpec.MobSkills.Weights;
-            foreach (int id in mob.Skills)
-                if (id >= 0 && mob.Mana >= BattleSkillSpec.Cost(id)) total += w[BattleSkillSpec.Index(id) % w.Length];
+            foreach (FighterSkill s in mob.Skills)
+                if (s.Id >= 0 && mob.Mana >= BattleSkillSpec.Cost(s.Id)) total += w[BattleSkillSpec.Index(s.Id) % w.Length];
             if (total <= 0) return null;
             int x = _rng.Next(total);
-            foreach (int id in mob.Skills)
+            foreach (FighterSkill s in mob.Skills)
             {
+                int id = s.Id;
                 if (id < 0 || mob.Mana < BattleSkillSpec.Cost(id)) continue;
                 x -= w[BattleSkillSpec.Index(id) % w.Length];
                 if (x < 0) return id;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Games.Core.Art;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Smith;
 using Games.UI.Specs;
@@ -262,7 +263,7 @@ namespace Games.UI.Screens
             while (i < text.Length)
             {
                 int end = text[i] == '|' ? text.IndexOf('|', i + 1) : -1;
-                if (end > i + 1 && int.TryParse(text.Substring(i + 1, end - i - 1), out int c) && c >= 0 && c < SmithSpec.TextColors.Length)
+                if (end > i + 1 && int.TryParse(text.Substring(i + 1, end - i - 1), out int c) && c >= 0 && c < SmithSpec.TextColors.Count)
                 {
                     if (open) sb.Append("</color>");
                     sb.Append("<color=#").Append(SmithSpec.TextColors[c].ToString("X6")).Append('>');
@@ -448,7 +449,7 @@ namespace Games.UI.Screens
             it.Locked = row.Locked;
             it.Plus = row.Plus;
             it.Element = row.Element;
-            it.Quality = Items.Get(id)?.IsEquipment == true ? row.Quality : ItemSpec.Quality.None;
+            it.Quality = Items.Get(id)?.IsEquipment == true ? row.Quality : Quality.None;
             // Bản ghi của server mang chỉ số ở cấp mới (Online); bản ghi không có chỉ số thì giữ của món trong túi.
             if (row.Stats != null && row.Stats.Count > 0) it.Stats = new List<KeyValuePair<int, int>>(row.Stats);
             return it;

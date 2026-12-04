@@ -112,8 +112,8 @@ namespace Games.Tests
             _ctl = new BattleController(start, _src, _stage, rng);
             _ctl.Flow.Entered += s =>
             {
-                if (s == BattleFlow.NoMove) _noMoves++;
-                if (s == BattleFlow.Fill) _fills++;
+                if (s == BattleState.NoMove) _noMoves++;
+                if (s == BattleState.Fill) _fills++;
             };
             _ctl.Flow.Desynced += (server, mine) => _desyncs++;
             _ctl.Begin();
@@ -141,7 +141,7 @@ namespace Games.Tests
             }
             _ctl.Step();
             _ctl.Present(0);
-            bool now = _ctl.Flow.State == BattleFlow.NoMove;
+            bool now = _ctl.Flow.State == BattleState.NoMove;
             if (now && !_inNoMove) _noticeTicks = _clearTicks = 0;
             if (_inNoMove && !now)
             {
@@ -186,7 +186,7 @@ namespace Games.Tests
             var boards = new List<short[]>();
             _ctl.Flow.Entered += s =>
             {
-                if (s == BattleFlow.NoMove) boards.Add((short[])_ctl.Flow.Board.Cells.Clone());
+                if (s == BattleState.NoMove) boards.Add((short[])_ctl.Flow.Board.Cells.Clone());
             };
             var expected = new List<short[]>();
             while (at < lines.Count && lines[at].Opcode != Opcodes.C2S.Flee)

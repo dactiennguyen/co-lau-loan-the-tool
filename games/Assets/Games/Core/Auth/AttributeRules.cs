@@ -9,7 +9,7 @@ namespace Games.Core.Auth
         {
             if (element < 0) return AttributeSpec.None;
             int i = element / AttributeSpec.ElementDivisor;
-            return i < AttributeSpec.MainByElementHalf.Length ? AttributeSpec.MainByElementHalf[i] : AttributeSpec.None;
+            return i < AttributeSpec.MainByElementHalf.Count ? AttributeSpec.MainByElementHalf[i] : AttributeSpec.None;
         }
 
         public static bool IsMain(int element, int stat) => stat >= 0 && Main(element) == stat;

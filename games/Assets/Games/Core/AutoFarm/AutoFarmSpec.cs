@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Games.Core.Skills;
 
 namespace Games.Core.AutoFarm
@@ -5,13 +6,6 @@ namespace Games.Core.AutoFarm
     // docs/app/auto-fight-original.md#trạng-thái-commhasqbc
     public static class AutoFarmSpec
     {
-        /// <summary><c>com.mh.a.sqb.C</c>: 0 tắt, 1 chờ server, 2 tìm quái và đi, 4 đã chém (chờ vào trận), 5 trong trận, 6 sau
-        /// trận (nhặt, sửa), 8 tạm dừng. Tên từng trạng thái chạy là của bản làm lại; ba nhóm a/b/d là của binary.</summary>
-        public static class Phase
-        {
-            public const int Off = 0, Waiting = 1, Seeking = 2, Challenging = 4, Battle = 5, AfterBattle = 6, Paused = 8, BattleAlt = 9;
-        }
-
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
         public static class Text
         {
@@ -71,7 +65,7 @@ namespace Games.Core.AutoFarm
 
         /// <summary>Bit ô sửa đồ của cửa sổ (Nón, Áo, Vũ khí, Nhẫn, Cánh, Giày, Dây chuyền; <c>com.mh.a.sqo</c>, <c>1 &lt;&lt; i</c>)
         /// → ô trang bị của server (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 7 cánh).</summary>
-        public static readonly int[] RepairSlots = { 2, 1, 0, 4, 7, 3, 5 };
+        public static readonly IReadOnlyList<int> RepairSlots = new int[] { 2, 1, 0, 4, 7, 3, 5 };
 
         // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác
         /// <summary>Các ô của cửa sổ Tự động (<c>com.g.b.sqa</c>, <c>sqp</c>, <c>sql</c>; <c>com.mh.a.sqs</c>, <c>sqc</c>).</summary>

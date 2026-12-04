@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Battle.Presentation
 {
     // docs/app/battle-skills.md#giải-phẫu-từng-hiệu-ứng
@@ -42,11 +44,11 @@ namespace Games.Core.Battle.Presentation
             public const int Rows = 3, RowFirst = 30, RowStep = 25, Spread = 10, JitterX = 5, JitterY = 10;
             public const int Wait = 25, WaitRandom = 6;
             public const int SlashImage = 1003003, SlashW = 95, SlashH = 62;
-            public static readonly int[][] SlashFrames =
-            {
+            public static readonly IReadOnlyList<IReadOnlyList<int>> SlashFrames =
+            new int[][] {
                 new[] { 0, 0, 95, 11, 0, 54 }, new[] { 0, 11, 95, 19, 0, 43 }, new[] { 0, 30, 95, 43, 0, 17 }, new[] { 0, 73, 95, 34, 0, 7 },
             };
-            public static readonly int[] SlashTicks = { 0, 0, 1, 1, 2, 2, 3, 3, 3 };
+            public static readonly IReadOnlyList<int> SlashTicks = new int[] { 0, 0, 1, 1, 2, 2, 3, 3, 3 };
         }
 
         // docs/app/battle-skills.md#biểu-tượng-tănggiảm-chỉ-số-sqop

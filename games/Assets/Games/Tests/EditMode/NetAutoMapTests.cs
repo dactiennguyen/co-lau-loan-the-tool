@@ -14,7 +14,6 @@ using Games.Core.Net;
 using Games.Core.Players;
 using Games.Core.Skills;
 using NUnit.Framework;
-using FarmPhase = Games.Core.AutoFarm.AutoFarmSpec.Phase;
 using FarmLoop = Games.Core.AutoFarm.AutoFarmSpec.Loop;
 
 namespace Games.Tests
@@ -100,8 +99,8 @@ namespace Games.Tests
                     var run = new AutoSettings { Mobs = new List<int> { (int)kind.MobId } };
                     Assert.IsNull(farm.StartPressed(run, ch.Info.Character.Level, map.id, players.Zone, NowMs(clock)));
                     farm.Begin(run, map.id, players.Zone);
-                    NetKit.Until(net, () => farm.Phase == FarmPhase.Seeking || !farm.Active, "server cho chạy tự động");
-                    Assert.AreEqual(FarmPhase.Seeking, farm.Phase, string.Join("; ", notices));
+                    NetKit.Until(net, () => farm.Phase == AutoFarmPhase.Seeking || !farm.Active, "server cho chạy tự động");
+                    Assert.AreEqual(AutoFarmPhase.Seeking, farm.Phase, string.Join("; ", notices));
                     long startLeft = farm.Clock.Left(NowMs(clock));
 
                     var seek = new AutoSeek();
@@ -127,7 +126,7 @@ namespace Games.Tests
                     long afterAt = -1;
                     double next = 0;
                     var log = new List<string>();
-                    int lastPhase = -1;
+                    AutoFarmPhase? lastPhase = null;
                     long lastReport = 0;
 
                     void Dump()
@@ -158,10 +157,10 @@ namespace Games.Tests
                         farm.CheckPlace(map.id, players.Zone, now);
                         switch (farm.Phase)
                         {
-                            case FarmPhase.Seeking:
+                            case AutoFarmPhase.Seeking:
                             {
                                 MobInfo mob = world.Mobs
-                                    .Where(m => m.MobId == kind.MobId && m.State == MobInfo.Ready && !farm.Skipped(m.Spawn, now))
+                                    .Where(m => m.MobId == kind.MobId && m.State == MobState.Ready && !farm.Skipped(m.Spawn, now))
                                     .OrderBy(m => Math.Abs(m.X * MapSpec.ClientPerServer - body.X) + Math.Abs(m.Y * MapSpec.ClientPerServer - body.Y))
                                     .FirstOrDefault();
                                 if (mob == null)
@@ -187,7 +186,7 @@ namespace Games.Tests
                                         if (battle.Challenge(mob.Spawn))
                                         {
                                             target = mob.Spawn;
-                                            farm.Phase = FarmPhase.Challenging;
+                                            farm.Phase = AutoFarmPhase.Challenging;
                                         }
                                         break;
                                     default:
@@ -198,7 +197,7 @@ namespace Games.Tests
                                 }
                                 break;
                             }
-                            case FarmPhase.Challenging:
+                            case AutoFarmPhase.Challenging:
                                 if (start != null && farm.EnteredBattle())
                                 {
                                     fought++;
@@ -219,9 +218,9 @@ namespace Games.Tests
                                     seek.Reset();
                                 }
                                 break;
-                            case FarmPhase.Battle:
+                            case AutoFarmPhase.Battle:
                                 flow.Tick();
-                                if (flow.State == BattleFlow.Gone && flow.Ended)
+                                if (flow.State == BattleState.Gone && flow.Ended)
                                 {
                                     if (flow.Won) won++;
                                     log.Add($"trận {fought}: {(flow.Won ? "thắng" : "thua")}, " +
@@ -231,7 +230,7 @@ namespace Games.Tests
                                     afterAt = now;
                                 }
                                 break;
-                            case FarmPhase.AfterBattle:
+                            case AutoFarmPhase.AfterBattle:
                                 // Như WorldScreen.AfterBattle: chờ hộp kết quả, nhặt từng món trong tầm (món của trận mình), rồi tìm tiếp.
                                 if (now - afterAt < FarmLoop.ResultCloseMs) break;
                                 // Như WorldScreen.PickNearby: hòm (ServerGround.Record, đã rơi xuống đất: đáy ở y) trong ±PickRange quanh chân,
@@ -259,16 +258,16 @@ namespace Games.Tests
                                 if (asked.Any(id2 => players.Ground.ContainsKey(id2))) break; // chờ GroundRemove
                                 picked = asked.Count(id2 => mine.Contains(id2));
                                 seek.Reset();
-                                farm.Phase = FarmPhase.Seeking;
+                                farm.Phase = AutoFarmPhase.Seeking;
                                 break;
                         }
-                        if (farm.Phase == FarmPhase.Seeking || farm.Phase == FarmPhase.Challenging)
+                        if (farm.Phase == AutoFarmPhase.Seeking || farm.Phase == AutoFarmPhase.Challenging)
                         {
                             body.Step();
                             world.ReportMove(body.X, body.Y, (int)body.State, body.FacingRight, now);
                         }
                         // Đủ trận thắng và đã qua bước sau trận (nhặt xong, về tìm quái).
-                        return (won >= Battles && farm.Phase == FarmPhase.Seeking) || fought >= Battles + 2;
+                        return (won >= Battles && farm.Phase == AutoFarmPhase.Seeking) || fought >= Battles + 2;
                     }, "vòng tự động", 240);
                     }
                     catch (Exception)

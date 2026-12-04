@@ -37,7 +37,7 @@ namespace Games.Tests
                 Assert.AreEqual(BattleBoardSpec.Cell, rest.Width / BattleViewSpec.SheetDivisor, id + ": hộp 168 vẽ 1/4");
                 Assert.AreEqual(FxAction.HCenter | FxAction.VCenter, rest.Anchor, id + ": neo 3");
                 FxAction eat = fx.Action(BattleBoardSpec.RowClear);
-                Assert.AreEqual(BattleBoardSpec.ClearFrames[BattleBoardSpec.ClearFrames.Length - 1], eat.Steps.Length,
+                Assert.AreEqual(BattleBoardSpec.ClearFrames[BattleBoardSpec.ClearFrames.Count - 1], eat.Steps.Length,
                     id + ": sqbl.a7 gán sqcm.d làm bước của động tác 2, bước cuối (6) ngoài tấm nên tick cuối trống");
             }
         }

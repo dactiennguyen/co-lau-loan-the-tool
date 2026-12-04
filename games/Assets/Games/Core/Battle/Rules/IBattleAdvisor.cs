@@ -18,10 +18,18 @@ namespace Games.Core.Battle.Rules
         AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected, int bonusLeft);
     }
 
+    /// <summary>Loại hành động tự đánh chọn cho một lượt.</summary>
+    public enum AutoChoiceKind
+    {
+        None = 0,
+        Skill = 1,
+        Item = 2,
+        Swap = 3,
+    }
+
     public struct AutoChoice
     {
-        public const int None = 0, Skill = 1, Item = 2, Swap = 3;
-        public int Kind;
+        public AutoChoiceKind Kind;
         public int SkillId;
         public int Slot;
         /// <summary>Bình đã chọn là bình máu (cờ <c>PotionTaken</c>: một bình máu mỗi trận); false với bình nội lực.</summary>

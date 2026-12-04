@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Net;
 
@@ -12,7 +13,8 @@ namespace Games.Core.Map
         public string Name = "";
         public uint Quantity;
         public int X, Y;
-        public int Element, Quality;
+        public int Element;
+        public Quality Quality;
         /// <summary>Mã nhân vật được nhặt trước (đánh rơi ra món này).</summary>
         public ulong Owner;
         /// <summary>Còn bao lâu thì người khác cũng nhặt được, và còn bao lâu thì món biến mất (ms, tính lúc server gửi).</summary>
@@ -44,7 +46,7 @@ namespace Games.Core.Map
             for (int i = 0; i < n; i++)
                 list.Add(new GroundItemInfo
                 {
-                    Id = r.U64(), ItemId = r.U32(), Name = r.Str(), Quantity = r.U32(), X = r.U16(), Y = r.U16(), Element = r.U8(), Quality = r.U8(),
+                    Id = r.U64(), ItemId = r.U32(), Name = r.Str(), Quantity = r.U32(), X = r.U16(), Y = r.U16(), Element = r.U8(), Quality = (Quality)r.U8(),
                     Owner = r.U64(), ProtectMs = r.U32(), ExpireMs = r.U32(), Stats = ItemStatLines.Read(r),
                 });
             r.End();
@@ -55,7 +57,7 @@ namespace Games.Core.Map
         {
             var w = new PacketWriter().U16(map).U16(items.Count);
             foreach (GroundItemInfo it in items)
-                ItemStatLines.Write(w.U64(it.Id).U32(it.ItemId).Str(it.Name).U32(it.Quantity).U16(it.X).U16(it.Y).U8(it.Element).U8(it.Quality)
+                ItemStatLines.Write(w.U64(it.Id).U32(it.ItemId).Str(it.Name).U32(it.Quantity).U16(it.X).U16(it.Y).U8(it.Element).U8((int)it.Quality)
                     .U64(it.Owner).U32(it.ProtectMs).U32(it.ExpireMs), it.Stats);
             return w.ToArray();
         }

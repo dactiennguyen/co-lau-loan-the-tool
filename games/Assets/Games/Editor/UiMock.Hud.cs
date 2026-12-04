@@ -149,7 +149,7 @@ namespace Games.EditorTools
             c.level = hb1 ? 146 : 2;
             var info = new WorldMapInfo { Open = true, Current = 0 };
             for (int i = 0; i < levels.Length; i++)
-                info.Rows.Add(new WorldMapRow { Level = levels[i], Locked = locked != null ? locked.Contains(i + 1) : i > 0 });
+                info.Rows.Add(new WorldMapRow(levels[i], locked != null ? locked.Contains(i + 1) : i > 0));
             WorldScreen.ApplyWorldMap(s, info, 1);
         }
 

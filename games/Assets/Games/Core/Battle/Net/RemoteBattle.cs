@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Match3;
 using Games.Core.Net;
@@ -431,7 +432,7 @@ namespace Games.Core.Battle.Net
             b.Opponent.Id = MobId;
             b.Opponent.Name = s.Name;
             b.Opponent.Level = s.Level;
-            b.Opponent.Element = s.Element;
+            b.Opponent.Element = (Element)s.Element;
             b.Opponent.Sprite = s.Sprite;
             b.Opponent.IsMob = true;
             Fill(b.Opponent, s.Mob);
@@ -447,14 +448,10 @@ namespace Games.Core.Battle.Net
         /// </summary>
         static void MobSkills(Fighter f)
         {
-            if (Array.IndexOf(BattleSkillSpec.Elements, f.Element) < 0) return;
-            f.Skills = new int[SkillTreeSpec.Slots];
-            f.SkillLevels = new int[SkillTreeSpec.Slots];
+            if (BattleSkillSpec.Elements.IndexOf(f.Element) < 0) return;
+            f.Skills = new FighterSkill[SkillTreeSpec.Slots];
             for (int i = 0; i < SkillTreeSpec.Slots; i++)
-            {
-                f.Skills[i] = f.Element * BattleSkillSpec.Stride + i;
-                f.SkillLevels[i] = RemoteBattleSpec.MobSkillLevel;
-            }
+                f.Skills[i] = new FighterSkill((int)f.Element * BattleSkillSpec.Stride + i, RemoteBattleSpec.MobSkillLevel);
         }
 
         static void Fill(Fighter f, BattleSideInfo s)

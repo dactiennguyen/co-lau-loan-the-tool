@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Battle.Rules
 {
     // docs/app/battle-ui.md#hộp-kết-quả-sau-trận-commhsqdn
@@ -24,8 +26,8 @@ namespace Games.Core.Battle.Rules
         public const int TextX = 29, TextLift = 3;
         public const int RuleX = 3, RuleTrim = 6;
 
-        public static readonly int[][] Rule =
-        {
+        public static readonly IReadOnlyList<IReadOnlyList<int>> Rule =
+        new int[][] {
             new[] { 0xadb1b0, 117, 0, 117, -4 }, new[] { 0xadb1b0, 119, 0, 119, -4 }, new[] { 0xadb1b0, 117, -4, 114, -4 },
             new[] { 0xadb1b0, 119, -4, 122, -4 }, new[] { 0xadb1b0, 114, -4, 114, -2 }, new[] { 0xadb1b0, 122, -4, 122, -2 },
             new[] { 0xadb1b0, 114, -2, 115, -2 }, new[] { 0xadb1b0, 122, -2, 121, -2 }, new[] { 0xadb1b0, 117, 0, 17, 0 },
@@ -44,8 +46,8 @@ namespace Games.Core.Battle.Rules
         {
             public const int Cell = 15, Columns = 3, Count = 8, TrigShift = 14;
             public const int LastFrame = 2, RadiusStart = 1, RadiusStep = 12, Repeats = 3;
-            public static readonly int[] Cos = { 0, 11585, 16384, 11585, 0, -11585, -16384, -11585 };
-            public static readonly int[] Sin = { -16384, -11585, 0, 11585, 16384, 11585, 0, -11585 };
+            public static readonly IReadOnlyList<int> Cos = new int[] { 0, 11585, 16384, 11585, 0, -11585, -16384, -11585 };
+            public static readonly IReadOnlyList<int> Sin = new int[] { -16384, -11585, 0, 11585, 16384, 11585, 0, -11585 };
         }
 
         // docs/app/battle-ui.md#đóng-hộp-commhsqlfd-113

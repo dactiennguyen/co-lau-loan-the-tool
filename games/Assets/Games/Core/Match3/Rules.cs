@@ -27,9 +27,9 @@ namespace Games.Core.Match3
 
     public sealed class Outcome
     {
-        public readonly int[] Cleared = new int[Piece.Kinds.Length];
-        public readonly int[] InRuns = new int[Piece.Kinds.Length];
-        public readonly int[] BySkill = new int[Piece.Kinds.Length];
+        public readonly int[] Cleared = new int[Piece.Kinds.Count];
+        public readonly int[] InRuns = new int[Piece.Kinds.Count];
+        public readonly int[] BySkill = new int[Piece.Kinds.Count];
         public readonly List<(short kind, int length)> Runs = new List<(short, int)>();
         public readonly List<Wave> Waves = new List<Wave>();
         // docs/app/events/07-auto-battle.md#thêm-lượt

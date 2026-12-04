@@ -65,7 +65,7 @@ namespace Games.UI.Screens
                 _preview = new CharacterPreview(UiKit.Center(UiKit.Node("Stage", root), Spec.FallbackPreviewSize, Spec.StoneOffset + Spec.FallbackPreviewLift));
 
             RectTransform form = BuildPanel(root);
-            for (int i = 0; i < CharacterOptionSet.DisplayOrder.Length; i++)
+            for (int i = 0; i < CharacterOptionSet.DisplayOrder.Count; i++)
             {
                 int row = CharacterOptionSet.DisplayOrder[i];
                 Rect r = Spec.FirstRow;
@@ -287,7 +287,7 @@ namespace Games.UI.Screens
             {
                 name = _nameInput.text,
                 serverId = App.Server.id,
-                element = CharacterOptionSpec.ElementIds[Mathf.Clamp(_look.element, 0, CharacterOptionSpec.ElementIds.Length - 1)],
+                element = CharacterOptionSpec.ElementIds[Mathf.Clamp(_look.element, 0, CharacterOptionSpec.ElementIds.Count - 1)],
                 appearance = _look.Clone(),
             };
             try

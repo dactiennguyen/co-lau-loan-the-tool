@@ -168,7 +168,7 @@ namespace Games.UI.Screens
 
         // sqax.a[]; sqa.a/b/c(−1) cho chuỗi tên rỗng.
         static string StatName(int stat) =>
-            stat >= 0 && stat < Games.Core.Auth.AttributeSpec.Names.Length ? Games.Core.Auth.AttributeSpec.Names[stat] : "";
+            stat >= 0 && stat < Games.Core.Auth.AttributeSpec.Names.Count ? Games.Core.Auth.AttributeSpec.Names[stat] : "";
 
         /// <summary>Đối số side của <c>sqa.a15</c>: chỉ bước Nâng cấp là 1 (0x375c4d4); a14 và các bước khác 0.</summary>
         public static int Side(GuideStep s) => s == GuideStep.SkillUpgrade ? Spec.SideAbove : Spec.SideBelow;

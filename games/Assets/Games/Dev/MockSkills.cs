@@ -12,7 +12,7 @@ namespace Games.Dev
         public static List<OwnedSkill> Current { get; set; } = new List<OwnedSkill>();
 
         public static int Element(CharacterRecord c) =>
-            c != null && Array.IndexOf(BattleSkillSpec.Elements, c.element) >= 0 ? c.element : BattleSkillSpec.Elements[0];
+            c != null && BattleSkillSpec.Elements.IndexOf((Element)c.element) >= 0 ? c.element : (int)BattleSkillSpec.Elements[0];
 
         public static List<OwnedSkill> Build(int element, int[] levels, SkillTree tree)
         {

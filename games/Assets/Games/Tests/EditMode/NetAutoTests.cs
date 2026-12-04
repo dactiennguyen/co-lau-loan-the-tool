@@ -137,21 +137,16 @@ namespace Games.Tests
 
         internal static void Fill(BattleStart start, RemoteCharacter ch)
         {
-            var ids = new List<int>();
-            var levels = new List<int>();
+            var skills = new List<FighterSkill>();
             foreach (SkillRow s in ch.Skills)
                 if (s.Level > 0 && s.Usable)
-                {
-                    ids.Add((int)s.Id);
-                    levels.Add(s.Level);
-                }
+                    skills.Add(new FighterSkill((int)s.Id, s.Level));
             start.Player.Name = ch.Info?.Character?.Name ?? "";
-            start.Player.Skills = ids.ToArray();
-            start.Player.SkillLevels = levels.ToArray();
+            start.Player.Skills = skills.ToArray();
             // Như RemoteBattleSource.OnStarted: bình máu, bình nội lực của túi (mã client: Kim Đan Dược 10001 → 1).
             foreach (ItemRow it in ch.Bag)
             {
-                bool hp = Array.IndexOf(RemoteBattleSpec.HpPotions, it.ItemId) >= 0, mp = Array.IndexOf(RemoteBattleSpec.MpPotions, it.ItemId) >= 0;
+                bool hp = RemoteBattleSpec.HpPotions.IndexOf(it.ItemId) >= 0, mp = RemoteBattleSpec.MpPotions.IndexOf(it.ItemId) >= 0;
                 if (!hp && !mp) continue;
                 int client = it.ItemId >= 10001 && it.ItemId <= 10004 ? (int)(it.ItemId - 10000) : (int)it.ItemId;
                 start.Items.Add(new BattleItem { Slot = it.Slot, ItemId = client, Quantity = it.Quantity, Potion = hp });
@@ -213,7 +208,7 @@ namespace Games.Tests
                         Assert.IsNotNull(start, "server từ chối: " + string.Join("; ", rejected));
                         Fill(start, ch);
                         TestContext.Out.WriteLine($"{AiLevels.Names[level]}, trận {n + 1}: {start.Opponent.Name} cấp {start.Opponent.Level}, HP {start.Player.Hp}/{start.Opponent.Hp}; " +
-                            $"kỹ năng {string.Join(", ", start.Player.Skills.Select((k, i) => $"{k} cấp {start.Player.SkillLevels[i]}"))}; " +
+                            $"kỹ năng {string.Join(", ", start.Player.Skills.Select(k => $"{k.Id} cấp {k.Level}"))}; " +
                             $"bình {string.Join(", ", start.Items.Select(i => $"ô {i.Slot} mã {i.ItemId} × {i.Quantity}"))}");
 
                         var stage = new Stage(battle, start);
@@ -252,7 +247,7 @@ namespace Games.Tests
                                     checks++;
                                 }
                             }
-                            return flow.State == BattleFlow.Gone && flow.Ended;
+                            return flow.State == BattleState.Gone && flow.Ended;
                         }, "hết trận", 300);
                         battle.Started -= started;
                         battle.Rejected -= refused;

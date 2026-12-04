@@ -60,7 +60,7 @@ namespace Games.Core.Shop
         public static string Title(ShopTab tab)
         {
             if (tab == null) return ShopSpec.DefaultTitle;
-            if (tab.Id >= 0 && tab.Id < ShopSpec.Titles.Length) return ShopSpec.Titles[tab.Id];
+            if (tab.Id >= 0 && tab.Id < ShopSpec.Titles.Count) return ShopSpec.Titles[tab.Id];
             return string.IsNullOrEmpty(tab.Name) ? ShopSpec.DefaultTitle : Normalize(tab.Name);
         }
 

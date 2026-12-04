@@ -199,13 +199,13 @@ namespace Games.Tests
                 Assert.AreEqual(ButtonMode.Theirs, _stage.Buttons.Mode);
                 Assert.IsTrue(StepUntil(() => _ctl.Flow.AcceptsInput));
                 _ctl.Present(0);
-                Assert.AreEqual(BattleFlow.Input, _ctl.Flow.State);
+                Assert.AreEqual(BattleState.Input, _ctl.Flow.State);
                 Assert.AreEqual(0, _ctl.Flow.Side);
                 Assert.AreEqual(ButtonMode.Mine, _stage.Buttons.Mode);
                 Assert.IsTrue(_ctl.Flow.TryMove(Games.Core.Match3.Rules.LegalMoves(_ctl.Flow.Board)[0]));
                 _ctl.Present(0);
                 Assert.AreEqual(ButtonMode.Theirs, _stage.Buttons.Mode);
-                Assert.IsTrue(StepUntil(() => _ctl.Flow.Side == 1 && _ctl.Flow.State == BattleFlow.Input));
+                Assert.IsTrue(StepUntil(() => _ctl.Flow.Side == 1 && _ctl.Flow.State == BattleState.Input));
                 Assert.AreEqual(ButtonMode.Theirs, _stage.Buttons.Mode);
             }
             finally

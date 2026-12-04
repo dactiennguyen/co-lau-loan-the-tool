@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Games.Core.Art;
 using Games.UI.Specs;
 using UnityEngine;
@@ -100,10 +101,10 @@ namespace Games.UI.Screens
             return _cometFrames = frames;
         }
 
-        static Color[] Colors(float[][] rgba)
+        static Color[] Colors(IReadOnlyList<IReadOnlyList<float>> rgba)
         {
-            var c = new Color[rgba.Length];
-            for (int i = 0; i < rgba.Length; i++) c[i] = new Color(rgba[i][0], rgba[i][1], rgba[i][2], rgba[i][3]);
+            var c = new Color[rgba.Count];
+            for (int i = 0; i < rgba.Count; i++) c[i] = new Color(rgba[i][0], rgba[i][1], rgba[i][2], rgba[i][3]);
             return c;
         }
     }

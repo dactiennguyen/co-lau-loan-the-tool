@@ -326,7 +326,7 @@ namespace Games.Tests
             {
                 var b = new OfflineBattle(new Random(seed), null, Tree);
                 b.Open("hero", 3, new BattleTarget { MobId = "mob1", Name = "Gà", Element = 4, Button = false });
-                CollectionAssert.AreEqual(Enumerable.Range(4000, 9), b.Start.Opponent.Skills);
+                CollectionAssert.AreEqual(Enumerable.Range(4000, 9), b.Start.Opponent.Skills.Select(s => s.Id));
                 b.Start.Opponent.Mana = 100;
                 MoveResult r = b.MobMove();
                 if (r != null && r.Skill > 0) used.Add(r.Skill);
@@ -341,7 +341,7 @@ namespace Games.Tests
         {
             var b = new OfflineBattle(new Random(1), null, Tree);
             BattleStart s = b.Open("hero", 30, new BattleTarget { MobId = "mob1", Name = "Gà", Element = 1 }, 1, Owned(1, 4, 2, 0, 1));
-            CollectionAssert.AreEqual(new[] { 1000, 1001, -1, 1003, -1, -1, -1, -1, -1 }, s.Player.Skills);
+            CollectionAssert.AreEqual(new[] { 1000, 1001, -1, 1003, -1, -1, -1, -1, -1 }, s.Player.Skills.Select(k => k.Id));
             Assert.AreEqual(4, s.Player.SkillLevel(1000));
             Assert.IsNull(b.PlayerSkill(1002), "chưa học thì không dùng được");
             OfflineBattle.BuffPlayer = true;

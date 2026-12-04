@@ -24,9 +24,9 @@ namespace Games.Tests
         {
             Assert.AreEqual(2, items.Count);
             Assert.AreEqual((1u, "Bình máu nhỏ", 5, true, 0, 0, 0),
-                (items[0].ItemId, items[0].Name, items[0].Quantity, items[0].Locked, items[0].Plus, items[0].Element, items[0].Quality));
+                (items[0].ItemId, items[0].Name, items[0].Quantity, items[0].Locked, items[0].Plus, items[0].Element, (int)items[0].Quality));
             Assert.AreEqual((3u, "Kiếm gỗ", 1, false, 2, 1, 1),
-                (items[1].ItemId, items[1].Name, items[1].Quantity, items[1].Locked, items[1].Plus, items[1].Element, items[1].Quality));
+                (items[1].ItemId, items[1].Name, items[1].Quantity, items[1].Locked, items[1].Plus, items[1].Element, (int)items[1].Quality));
             Assert.IsEmpty(items[0].Stats);
             CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 4) }, items[1].Stats);
         }
@@ -131,7 +131,7 @@ namespace Games.Tests
             MarketPageData p = MarketMessages.PageData(pageBytes);
             Assert.AreEqual((0, "Vũ Khí", 9, 2, 1), (p.Category, p.Name, p.Pages, p.Page, p.Rows.Count));
             MarketListing l = p.Rows[0];
-            Assert.AreEqual((501ul, 3u, "Kiếm gỗ", CharName, 1, 2, 1, 1), (l.Id, l.ItemId, l.Name, l.Seller, l.Quantity, l.Plus, l.Element, l.Quality));
+            Assert.AreEqual((501ul, 3u, "Kiếm gỗ", CharName, 1, 2, 1, 1), (l.Id, l.ItemId, l.Name, l.Seller, l.Quantity, l.Plus, l.Element, (int)l.Quality));
             Assert.AreEqual((55u, 60u, 240_000ul, 1_764_086_400_000ul), (l.Durability, l.MaxDurability, l.Price, l.ExpiresAt));
             CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 4) }, l.Stats);
             Same(pageBytes, MarketMessages.PageData(p), "MarketPage mã hoá lại");

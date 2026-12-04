@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Games.Core.Common;
 
 namespace Games.Core.Items
 {
@@ -15,7 +16,8 @@ namespace Games.Core.Items
 
     public sealed class ItemStack
     {
-        public int ItemId, Quantity = 1, Durability = -1, Element, Plus, Quality = ItemSpec.Quality.None;
+        public int ItemId, Quantity = 1, Durability = -1, Element, Plus;
+        public Quality Quality = Quality.None;
         /// <summary>Độ bền tối đa server gửi (chế độ Online); 0 thì theo bảng của game (<see cref="ItemDef.durability"/>).</summary>
         public int MaxDurability;
         public bool Locked;

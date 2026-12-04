@@ -16,9 +16,9 @@ namespace Games.Core.Items
         // docs/app/hud-windows.md#phẩm-chất-của-món
         public static class Quality
         {
-            public const int None = -1, Max = 3;
-            public static readonly string[] Names = { "Thường", "Hiếm", "Quý", "Sử Thi" };
-            public static readonly HashSet<int> Types = new HashSet<int> { 0, 1, 2, 3, 8, 9 };
+            public const Common.Quality Max = Common.Quality.Epic;
+            public static readonly IReadOnlyList<string> Names = new string[] { "Thường", "Hiếm", "Quý", "Sử Thi" };
+            public static readonly IReadOnlyCollection<int> Types = new HashSet<int> { 0, 1, 2, 3, 8, 9 };
         }
 
         // docs/app/inventory.md#dòng-bộ-đồ-comgasqeb
@@ -26,7 +26,7 @@ namespace Games.Core.Items
         {
             public const int Need = 4, Need2 = 6;
             public const int SameElementBit = 1;
-            public static readonly HashSet<int> Types = new HashSet<int> { 0, 1, 2, 3, 8, 9 };
+            public static readonly IReadOnlyCollection<int> Types = new HashSet<int> { 0, 1, 2, 3, 8, 9 };
             public const string Match = "Đúng hệ nhân vật: +", MatchEnd = "% chỉ số trang bị";
             public const string Header = "Bộ cùng hệ (", Slash = "/", Close = ")";
             public const string Full = "Đủ ", FullEnd = " món: ", FullMore = " món: thêm ";
@@ -36,7 +36,7 @@ namespace Games.Core.Items
         }
 
         public const string DefaultTypeName = "Vật phẩm";
-        public static readonly Dictionary<int, string> TypeNames = new Dictionary<int, string>
+        public static readonly IReadOnlyDictionary<int, string> TypeNames = new Dictionary<int, string>
         {
             [0] = "Nón",
             [1] = "Áo",
@@ -55,7 +55,7 @@ namespace Games.Core.Items
             [29] = "Trứng, bảo rương",
         };
 
-        public static readonly Dictionary<int, int> EquipSlots = new Dictionary<int, int>
+        public static readonly IReadOnlyDictionary<int, int> EquipSlots = new Dictionary<int, int>
         {
             [0] = 0,
             [1] = 1,
