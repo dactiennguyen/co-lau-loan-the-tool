@@ -90,7 +90,21 @@ Giống `ApiResponse` của ola. Thành công:
 }
 ```
 
-Lỗi: cùng các trường, `success: false`, `error` thay cho `data` (`"error": "Cần lý do khoá"`), có khi thêm `details` (`{"problems": [..]}` khi kiểm cấu hình không qua). `traceId` là UUID v4 mới cho mỗi request, cũng có ở header `X-Trace-Id`; `timestamp` là giờ UTC (RFC 3339). Middleware `api::envelope` bọc mọi response dưới `/api/v1/admin`, kể cả lỗi không do handler (sai method 405, 429 của giới hạn tần suất); handler chỉ trả `data` hay `{"error"}`.
+Lỗi: cùng các trường, `success: false`, `code` (mã cho máy đọc, [bảng](#lỗi)) và `error` (câu hiện cho người dùng) thay cho `data`, có khi thêm `details` (`{"problems": [..]}` khi kiểm cấu hình không qua):
+
+```json
+{
+  "success": false,
+  "status": 400,
+  "traceId": "550e8400-e29b-41d4-a716-446655440000",
+  "timestamp": "2026-11-30T10:00:00Z",
+  "path": "/api/v1/admin/accounts/tiheo/lock",
+  "code": "invalid",
+  "error": "Cần lý do khoá"
+}
+```
+
+`traceId` là UUID v4 mới cho mỗi request, cũng có ở header `X-Trace-Id`; `timestamp` là giờ UTC (RFC 3339). Middleware `api::envelope` bọc mọi response dưới `/api/v1/admin`, kể cả lỗi không do handler (sai method 405, 429 của giới hạn tần suất; `code` khi đó theo mã HTTP, `ErrorCode::of_status`); handler chỉ trả `data` hay `{"error", "code"}`. Lịch sử thao tác ghi lệnh bị từ chối là `{status, code, error}`.
 
 - Tên trường trong JSON (cả request và response) là **camelCase**: `xuKhoa`, `dedupKey`, `untilMs`, `mapName`… Thời điểm trong `data` vẫn là ms Unix (số), như mọi nơi khác của game. Riêng `value` của cấu hình, bản nháp đồ rơi và phần quà của lô mã giữ dạng snake_case của world.toml.
 - Thân request có **trường lạ** thì 400 `Thân request sai: unknown field …` (mọi lệnh ghi có `deny_unknown_fields`), không âm thầm bỏ qua: gõ `xu_khoa` thay `xuKhoa` trong thư sẽ bị từ chối thay vì gửi thư thiếu tiền.
@@ -99,16 +113,39 @@ Lỗi: cùng các trường, `success: false`, `error` thay cho `data` (`"error"
 
 ## Lỗi
 
-| Mã | Khi nào |
-|---|---|
-| 400 | thân request, tham số hay đường dẫn sai kiểu (`Thân request sai: …`, `Tham số sai: …`, `Đường dẫn sai: …`), hay đúng kiểu nhưng sai luật (cấp ngoài bảng EXP, món không có, tiêu đề rỗng…). Bản sửa cấu hình, sự kiện sai luật thì có thêm `details.problems`: mọi lỗi, mỗi lỗi một câu |
-| 401 | chưa đăng nhập, sai tên hay mật khẩu, tài khoản quản trị bị khoá, access token sai hay hết hạn (`Phiên đăng nhập đã hết hạn`: làm mới), refresh token không dùng được (`Phiên đăng nhập đã hết, đăng nhập lại`), còn dùng Basic |
-| 404 | không có nhân vật, tài khoản, tin Chợ trời, boss, đường dẫn API |
-| 405 | sai method: `Đường dẫn này không nhận method đó` (header `Allow` có các method đúng) |
-| 413 | thân request quá 64 KB: `Thân request quá lớn (tối đa 64 KB)` |
-| 409 | người chơi đang online (sửa), không online (đẩy ra), boss đang mở, chưa rời game kịp; `version` cũ khi sửa cấu hình, sự kiện (`Có người vừa sửa … ; tải lại rồi sửa`) |
-| 429 | quá tần suất, sai mật khẩu quá nhiều với cùng tên, đang có mô phỏng khác |
-| 500 | lỗi database (`Lỗi máy chủ, thử lại sau`; chi tiết chỉ ghi log) |
+`code` là mã cố định cho máy đọc (`ErrorCode` trong `crates/admin/src/error.rs`), quyết định mã HTTP; không đổi tên mã đã có.
+`error` là câu cho người dùng, lấy từ i18n ([i18n.md](i18n.md)): `crates/i18n/locales/admin/vi.toml` (enum
+`core::admin::AdminError`; chữ trong dữ liệu trả về như tên mục cấu hình, loại vật phẩm là `AdminText`), lỗi máy chủ là
+`CommonError::ServerError` như game. Câu kiểm dữ liệu `{at}: …` của core (cấu hình, sự kiện, lô mã) và câu của server
+(`presence::BUSY`) đi nguyên văn. Test `error_codes_are_documented` so bảng này với `ErrorCode::ALL`.
+
+| `code` | HTTP | Khi nào |
+|---|---|---|
+| `bad_request` | 400 | thân request, tham số hay đường dẫn sai kiểu (`Thân request sai: …`, `Tham số sai: …`, `Đường dẫn sai: …`), trường lạ |
+| `invalid` | 400 | đúng kiểu nhưng sai luật: cấp ngoài bảng EXP, món không có, tiêu đề rỗng, sort lạ… |
+| `config_invalid` | 400 | bản sửa cấu hình, sự kiện, bản nháp đồ rơi, phần quà của lô mã không qua kiểm dữ liệu; cấu hình, sự kiện, bản nháp có thêm `details.problems`: mọi lỗi, mỗi lỗi một câu |
+| `wrong_password` | 400 | đổi mật khẩu của mình: mật khẩu đang dùng gõ sai |
+| `unauthorized` | 401 | không gửi access token (`Chưa đăng nhập`) |
+| `wrong_login` | 401 | đăng nhập sai tên hay mật khẩu |
+| `account_locked` | 401 | đăng nhập vào tài khoản quản trị đã khoá |
+| `token_expired` | 401 | access token sai, hết hạn hay đã thu hồi (`Phiên đăng nhập đã hết hạn`): làm mới |
+| `login_again` | 401 | refresh token không dùng được (`Phiên đăng nhập đã hết, đăng nhập lại`) |
+| `basic_auth_removed` | 401 | còn gửi `Authorization: Basic` |
+| `not_found` | 404 | không có nhân vật, tài khoản, tin Chợ trời, boss, lô, sự kiện, phiên bản cấu hình, ô túi trống |
+| `route_not_found` | 404 | không có đường dẫn API (`Không có đường dẫn API này`), server chưa bật trang quản trị |
+| `method_not_allowed` | 405 | sai method: `Đường dẫn này không nhận method đó` (header `Allow` có các method đúng) |
+| `conflict` | 409 | trạng thái không cho làm: boss đang mở, tắt, đủ con; tài khoản quản trị cuối cùng; tên đã có; túi không đủ ô; ô đã đổi từ lúc xem; server không chạy từ file world.toml |
+| `player_online` | 409 | sửa thẳng nhân vật đang online mà không gửi `kick` |
+| `player_offline` | 409 | đẩy ra người không online |
+| `kick_pending` | 409 | đã đẩy ra nhưng kết nối chưa rời game kịp: thử lại |
+| `player_busy` | 409 | nhân vật đang thoát ở nơi khác: thử lại |
+| `stale_version` | 409 | `version` cũ khi sửa cấu hình, sự kiện (`Có người vừa sửa … ; tải lại rồi sửa`), boss bản đồ vừa bị bỏ khỏi bảng |
+| `payload_too_large` | 413 | thân request quá 64 KB: `Thân request quá lớn (tối đa 64 KB)` |
+| `unsupported_media_type` | 415 | thân request không phải JSON |
+| `too_many_requests` | 429 | quá tần suất request của cả cổng |
+| `login_throttled` | 429 | sai mật khẩu quá nhiều lần với cùng tên |
+| `sim_busy` | 429 | đang có mô phỏng khác |
+| `server_error` | 500 | lỗi database hay lỗi trong server (`Lỗi máy chủ, thử lại sau`; chi tiết chỉ ghi log) |
 
 ## Sửa người đang online
 

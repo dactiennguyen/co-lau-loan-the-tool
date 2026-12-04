@@ -10,6 +10,7 @@ use sha2::Sha256;
 use subtle::ConstantTimeEq;
 use utoipa::ToSchema;
 
+use game_core::admin::AdminError;
 use game_storage::AdminAccount;
 
 use super::actions::{done, record};
@@ -31,24 +32,28 @@ pub fn normalize(username: &str) -> String {
 }
 
 /// Tên đã chữ thường: 3–32 ký tự `a–z 0–9 _ . -`.
-pub fn check_username(u: &str) -> Result<(), String> {
+pub fn check_username(u: &str) -> Result<(), AdminError> {
     let n = u.chars().count();
     if !(USERNAME_MIN..=USERNAME_MAX).contains(&n)
         || !u
             .chars()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '.' | '-'))
     {
-        return Err(format!(
-            "Tên đăng nhập {USERNAME_MIN}–{USERNAME_MAX} ký tự, chỉ gồm chữ thường không dấu, số, _ . -"
-        ));
+        return Err(AdminError::BadUsername {
+            min: USERNAME_MIN as u64,
+            max: USERNAME_MAX as u64,
+        });
     }
     Ok(())
 }
 
-pub fn check_password(p: &str) -> Result<(), String> {
+pub fn check_password(p: &str) -> Result<(), AdminError> {
     let n = p.chars().count();
     if !(PASSWORD_MIN..=PASSWORD_MAX).contains(&n) {
-        return Err(format!("Mật khẩu phải {PASSWORD_MIN}–{PASSWORD_MAX} ký tự"));
+        return Err(AdminError::BadPassword {
+            min: PASSWORD_MIN as u64,
+            max: PASSWORD_MAX as u64,
+        });
     }
     Ok(())
 }
@@ -154,8 +159,9 @@ impl Admin {
             );
         };
         let user = normalize(user);
-        check_username(&user).map_err(|e| format!("GAME_ADMIN_USER: {e}"))?;
-        check_password(password).map_err(|e| format!("GAME_ADMIN_PASSWORD: {e}"))?;
+        check_username(&user).map_err(|e| format!("GAME_ADMIN_USER: {}", game_i18n::vi(&e)))?;
+        check_password(password)
+            .map_err(|e| format!("GAME_ADMIN_PASSWORD: {}", game_i18n::vi(&e)))?;
         let (pw, iterations) = (password.to_string(), self.iterations);
         let hash = hashed(self, move || hash_password(&pw, iterations))
             .await
@@ -237,7 +243,7 @@ async fn by_id(a: &Admin, id: u64) -> Result<AdminAccount, ApiError> {
         .await?
         .into_iter()
         .find(|x| x.id == id)
-        .ok_or_else(|| ApiError::not_found(format!("Không có tài khoản quản trị {id}")))
+        .ok_or_else(|| ApiError::not_found(AdminError::NoAdminAccount { id }))
 }
 
 /// Mọi tài khoản quản trị (không bao giờ có mật khẩu hay chuỗi băm).
@@ -295,9 +301,9 @@ pub(crate) async fn create(
             token_epoch: 0,
         };
         let Some(id) = a.shared.store.admin_account_create(acc.clone()).await? else {
-            return Err(ApiError::conflict(format!(
-                "Tên đăng nhập {username} đã có"
-            )));
+            return Err(ApiError::conflict(AdminError::UsernameTaken {
+                username: username.clone(),
+            }));
         };
         Ok(out(0, &AdminAccount { id, ..acc }, caller.account))
     }
@@ -343,7 +349,7 @@ pub(crate) async fn patch(
         let acc = by_id(&a, id).await?;
         target = Some(acc.username.clone());
         if req.locked && acc.id == caller.account {
-            return Err(ApiError::invalid("Không khoá được chính mình"));
+            return Err(ApiError::invalid(AdminError::CannotLockSelf));
         }
         if req.locked && !acc.locked {
             let open = a
@@ -355,9 +361,7 @@ pub(crate) async fn patch(
                 .filter(|x| !x.locked && x.id != acc.id)
                 .count();
             if open == 0 {
-                return Err(ApiError::conflict(
-                    "Phải còn ít nhất một tài khoản quản trị đang mở",
-                ));
+                return Err(ApiError::conflict(AdminError::LastOpenAdmin));
             }
         }
         a.shared.store.admin_account_lock(id, req.locked).await?;
@@ -425,9 +429,7 @@ pub(crate) async fn reset_password(
         let acc = by_id(&a, id).await?;
         target = Some(acc.username.clone());
         if acc.id == caller.account {
-            return Err(ApiError::invalid(
-                "Mật khẩu của mình đổi ở Đổi mật khẩu (cần mật khẩu cũ)",
-            ));
+            return Err(ApiError::invalid(AdminError::OwnPasswordElsewhere));
         }
         check_password(&req.password).map_err(ApiError::invalid)?;
         let (pw, iterations) = (req.password.clone(), a.iterations);

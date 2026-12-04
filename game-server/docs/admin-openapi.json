@@ -5983,9 +5983,15 @@
           "traceId",
           "timestamp",
           "path",
+          "code",
           "error"
         ],
         "properties": {
+          "code": {
+            "type": "string",
+            "description": "Mã lỗi cố định cho máy đọc (`docs/rules/admin.md#lỗi`): `invalid`, `not_found`, `player_online`, `stale_version`…",
+            "example": "invalid"
+          },
           "details": {
             "type": [
               "object",

@@ -127,8 +127,8 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     )
     .await;
     assert_eq!(
-        (st, e["error"].as_str()),
-        (409, Some("Người chơi đang online"))
+        (st, e["error"].as_str(), e["code"].as_str()),
+        (409, Some("Người chơi đang online"), Some("player_online"))
     );
     // Lệnh sẽ không qua kiểm thì không đẩy ai ra, kể cả có `kick` (kiểm trước khi đẩy).
     for (path, body, want) in [

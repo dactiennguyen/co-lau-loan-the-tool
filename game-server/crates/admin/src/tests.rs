@@ -118,6 +118,11 @@ impl Res {
     fn error(&self) -> String {
         self.raw()["error"].as_str().unwrap_or("").to_string()
     }
+
+    /// Mã lỗi cho máy đọc (`code` của envelope).
+    fn code(&self) -> String {
+        self.raw()["code"].as_str().unwrap_or("").to_string()
+    }
 }
 
 async fn send(app: &Router, req: Request<HttpBody>) -> Res {
@@ -245,10 +250,12 @@ async fn every_data_path_needs_a_valid_access_token() {
     let r = overview(None).await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
     assert_eq!(r.error(), "Chưa đăng nhập");
+    assert_eq!(r.code(), "unauthorized");
     // Basic đã bỏ.
     let r = overview(Some("Basic cXVhbnRyaTptYXQta2hhdS10aHUtMTIz".into())).await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
     assert!(r.error().contains("Basic đã bỏ"), "{}", r.text);
+    assert_eq!(r.code(), "basic_auth_removed");
     // Token rác, ký bằng khoá khác, alg none, sai tên/mã/mốc mật khẩu, hết hạn, sai iss: đều 401 hết hạn.
     let other = jwt::Keys::new(b"mot-khoa-khac-hoan-toan-0123456789abcdef");
     let good = claims(1, ADMIN, 1);
@@ -293,6 +300,7 @@ async fn every_data_path_needs_a_valid_access_token() {
         let r = overview(Some(bad)).await;
         assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{why}");
         assert_eq!(r.error(), "Phiên đăng nhập đã hết hạn", "{why}");
+        assert_eq!(r.code(), "token_expired", "{why}");
     }
     let r = get(&app, "/api/v1/admin/dashboard/overview").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
@@ -440,10 +448,12 @@ async fn five_wrong_logins_in_a_minute_lock_that_username() {
         let r = login(&app, ADMIN, "sai-mat-khau-123").await;
         assert_eq!(r.status, StatusCode::UNAUTHORIZED);
         assert_eq!(r.error(), "Sai tên đăng nhập hoặc mật khẩu");
+        assert_eq!(r.code(), "wrong_login");
     }
     let r = login(&app, ADMIN, PASSWORD).await;
     assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
     assert!(r.error().starts_with("Sai quá nhiều lần"), "{}", r.text);
+    assert_eq!(r.code(), "login_throttled");
     // Token đang có vẫn dùng được; tên khác không bị chặn.
     assert_eq!(
         get(&app, "/api/v1/admin/dashboard/overview").await.status,
@@ -557,6 +567,7 @@ async fn the_ui_is_served_with_index_html_for_any_page_but_not_for_the_api() {
     let r = get(&app, "/api/v1/admin/khong-co").await;
     assert_eq!(r.status, StatusCode::NOT_FOUND);
     assert_eq!(r.error(), "Không có đường dẫn API này");
+    assert_eq!(r.code(), "route_not_found");
     std::fs::remove_dir_all(&dir).unwrap();
 
     let r = send(
@@ -747,6 +758,7 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     .await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert_eq!(r.error(), "Cần tiêu đề");
+    assert_eq!(r.code(), "invalid");
     let r = post(&app, "/api/v1/admin/mails", json!({ "to": [id], "title": "a", "dedupKey": "x", "items": [{ "item": 999_999, "qty": 1 }] })).await;
     assert_eq!(r.error(), "Không có vật phẩm 999999");
     let r = post(
@@ -759,6 +771,7 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     let r = post(&app, "/api/v1/admin/mails", json!({ "title": "a" })).await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert!(r.error().starts_with("Thân request sai"), "{}", r.text);
+    assert_eq!(r.code(), "bad_request");
 
     // Sửa khi offline.
     let map = &cat.maps[1];
@@ -812,6 +825,7 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     let r = post(&app, &format!("/api/v1/admin/players/{id}/kick"), json!({})).await;
     assert_eq!(r.status, StatusCode::CONFLICT);
     assert_eq!(r.error(), "Người chơi không online");
+    assert_eq!(r.code(), "player_offline");
 
     // Khoá rồi mở khoá.
     let r = post(
@@ -1442,12 +1456,17 @@ async fn every_api_response_has_the_ola_envelope() {
         (json!(false), json!(401))
     );
     assert_eq!(e["error"], "Chưa đăng nhập");
+    assert_eq!(e["code"], "unauthorized");
     assert!(e.get("data").is_none());
-    // Lỗi không do handler (sai method) cũng bọc.
+    // Lỗi không do handler (sai method) cũng bọc, mã lỗi theo mã HTTP.
     let r = call(&app, Method::DELETE, "/api/v1/admin/maps", None).await;
     assert_eq!(r.status, StatusCode::METHOD_NOT_ALLOWED);
     assert_eq!(r.raw()["success"], false);
     assert!(!r.error().is_empty());
+    assert_eq!(r.code(), "method_not_allowed");
+    // Thành công thì không có `code`.
+    let r = get(&app, "/api/v1/admin/maps").await;
+    assert!(r.raw().get("code").is_none(), "{}", r.text);
     assert_eq!(api::iso_utc(1_796_095_800_000), "2026-12-01T03:30:00Z");
 }
 
@@ -1592,6 +1611,7 @@ async fn config_is_checked_previewed_saved_and_survives_a_restart() {
     let r = call(&app, Method::PUT, path, Some(bad.clone())).await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
     assert!(r.error().starts_with("Bản sửa có 1 lỗi"), "{}", r.text);
+    assert_eq!(r.code(), "config_invalid");
     assert_eq!(r.raw()["details"]["problems"].as_array().unwrap().len(), 1);
     let r = call(&app, Method::PUT, &format!("{path}?dryRun=true"), Some(bad)).await;
     assert_eq!(
@@ -1623,6 +1643,7 @@ async fn config_is_checked_previewed_saved_and_survives_a_restart() {
     )
     .await;
     assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.text);
+    assert_eq!(r.code(), "stale_version");
     let g = get(&app, path).await.json();
     assert_eq!(
         (g["overridden"].clone(), g["version"].clone()),
@@ -3462,4 +3483,39 @@ async fn metrics_count_active_signups_peak_online_and_retention() {
             .len(),
         30
     );
+}
+
+/// Mỗi mã lỗi có đúng một dòng `| `mã` | HTTP | … |` trong bảng của docs/rules/admin.md#lỗi, mã HTTP khớp; mã không trùng.
+#[test]
+fn error_codes_are_documented() {
+    use super::error::ErrorCode;
+    let doc = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/rules/admin.md"),
+    )
+    .unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    for c in ErrorCode::ALL {
+        assert!(seen.insert(c.as_str()), "mã {} trùng", c.as_str());
+        let row = format!("| `{}` | {} |", c.as_str(), c.status().as_u16());
+        assert_eq!(
+            doc.matches(&row).count(),
+            1,
+            "docs/rules/admin.md thiếu dòng {row}"
+        );
+        assert_eq!(ErrorCode::of_status(c.status()).status(), c.status());
+    }
+    let rows = doc
+        .lines()
+        .filter(|l| {
+            l.starts_with("| `") && l.contains("` | ") && {
+                let code = l[3..].split('`').next().unwrap_or("");
+                !code.is_empty()
+                    && code.chars().all(|ch| ch.is_ascii_lowercase() || ch == '_')
+                    && l.split('|')
+                        .nth(2)
+                        .is_some_and(|s| s.trim().parse::<u16>().is_ok())
+            }
+        })
+        .count();
+    assert_eq!(rows, ErrorCode::ALL.len(), "bảng mã lỗi có dòng thừa");
 }
