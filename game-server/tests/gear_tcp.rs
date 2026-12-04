@@ -14,6 +14,9 @@ use game_server::client;
 use game_server::client::gear as gc;
 use game_storage::{MemoryStore, PgStore, Store};
 
+/// `CommonError::SlotEmpty` (`common.slot_empty`).
+const SLOT_EMPTY: &str = "Ô này không có đồ";
+
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     cat.welfare = Default::default();
@@ -81,7 +84,7 @@ async fn detail_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(d.name, cat.item_name(id));
     let want: Vec<(u8, String, u32, u32)> = gear::lines(&cat, id, 3_000_000_001, 3, 4)
         .iter()
-        .map(|l| (l.stat.code(), l.stat.name().to_string(), l.base, l.plus))
+        .map(|l| (l.stat.code(), game_i18n::vi(&l.stat), l.base, l.plus))
         .collect();
     assert_eq!(d.lines, want);
     assert!(d.lines.len() >= 2, "chính + phụ: {:?}", d.lines);
@@ -118,10 +121,7 @@ async fn detail_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 
     let got = exchange(&mut r, &mut w, c2s::ITEM_DETAIL, &gc::item_detail(1, 30)).await;
     assert!(got.iter().all(|f| f.opcode != s2c::ITEM_DETAIL));
-    assert_eq!(
-        client::notice(find(&got, s2c::NOTICE)).unwrap(),
-        game_core::open::NO_ITEM
-    );
+    assert_eq!(client::notice(find(&got, s2c::NOTICE)).unwrap(), SLOT_EMPTY);
 }
 
 #[tokio::test]

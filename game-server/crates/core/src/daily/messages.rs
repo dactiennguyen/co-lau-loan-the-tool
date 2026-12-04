@@ -78,12 +78,6 @@ impl Msg for DailyError {
 pub enum DailyNotice {
     Accepted,
     Cancelled,
-    LevelUp {
-        level: u16,
-    },
-    RewardExp {
-        exp: u64,
-    },
     RewardXuKhoa {
         xu: u64,
     },
@@ -106,8 +100,6 @@ impl Msg for DailyNotice {
         match self {
             Self::Accepted => "daily.accepted",
             Self::Cancelled => "daily.cancelled",
-            Self::LevelUp { .. } => "daily.level_up",
-            Self::RewardExp { .. } => "daily.reward_exp",
             Self::RewardXuKhoa { .. } => "daily.reward_xu_khoa",
             Self::Menu { .. } => "daily.menu",
             Self::AcceptLabel => "daily.accept_label",
@@ -119,8 +111,6 @@ impl Msg for DailyNotice {
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::LevelUp { level } => vec![("level", level.to_string())],
-            Self::RewardExp { exp } => vec![("exp", exp.to_string())],
             Self::RewardXuKhoa { xu } => vec![("xu", xu.to_string())],
             Self::Menu { taken, per_day } => {
                 vec![

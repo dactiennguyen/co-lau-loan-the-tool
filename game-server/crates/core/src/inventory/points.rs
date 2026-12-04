@@ -42,7 +42,7 @@ pub fn add_points(
         .ok_or(InventoryError::StatMaxed)?;
     c.points -= count as u32;
     out.notices.push(InventoryNotice::PointsAdded {
-        stat: name.to_string(),
+        stat: *name,
         count: count as u32,
     });
     out.character_changed = true;

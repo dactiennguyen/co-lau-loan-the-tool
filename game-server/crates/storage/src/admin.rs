@@ -1,6 +1,7 @@
 //! Đọc và sửa cho API quản trị (`docs/rules/admin.md`): lịch sử thao tác, tìm người chơi, khoá tài khoản,
 //! nhiệm vụ kẹt, gỡ tin Chợ trời.
 
+use game_core::action::Translate;
 use game_core::data::Catalog;
 use game_core::friends::Friend;
 use game_core::mail::Mail;
@@ -207,6 +208,7 @@ pub trait AdminStore: Send + Sync {
         cat: &'a Catalog,
         id: u64,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Option<Removed>, StoreError>>;
 
     /// Mọi tài khoản quản trị, theo mã.
@@ -279,21 +281,6 @@ pub trait AdminStore: Send + Sync {
         limit: usize,
         offset: usize,
     ) -> BoxFuture<'a, Result<(Vec<Friend>, u64), StoreError>>;
-}
-
-/// Thư trả món khi quản trị viên gỡ tin.
-pub fn removed_mail(cat: &Catalog, l: &Listing) -> game_core::mail::NewMail {
-    let mut m = game_core::mail::NewMail::system(
-        "Chợ trời: vật phẩm bị gỡ",
-        format!(
-            "{} x{} đã bị quản trị viên gỡ khỏi Chợ trời, vật phẩm được gửi trả về hộp thư.",
-            cat.item_name(l.item.item_id),
-            l.item.qty
-        ),
-    );
-    m.items = vec![l.item];
-    m.key = Some(format!("market-remove:{}", l.id));
-    m
 }
 
 /// `%`, `_`, `\` thành chữ thường trong LIKE.

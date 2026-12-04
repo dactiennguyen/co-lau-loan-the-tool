@@ -2,13 +2,11 @@
 
 use game_core::data::Catalog;
 use game_core::lucky::{Card, Flipped};
-use game_core::wallet::Currency;
 
 use crate::prelude::*;
 
 fn card(w: Writer, cat: &Catalog, c: &Card) -> Writer {
-    let name =
-        Currency::of_item(c.item).map_or_else(|| cat.item_name(c.item), |m| m.name().to_string());
+    let name = crate::text::item_name(cat, c.item);
     w.u32(c.item).str(&name).u32(c.qty).u8(c.locked as u8)
 }
 

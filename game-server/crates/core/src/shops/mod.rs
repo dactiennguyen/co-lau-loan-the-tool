@@ -27,7 +27,8 @@ pub struct Row {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shop {
     pub id: u16,
-    pub name: String,
+    /// Tên trong `[[shop]]` của world.toml; `None`: cửa hàng `shop = [...]` của NPC, tên là `ShopsNotice::NpcShopName`.
+    pub name: Option<String>,
     pub rows: Vec<Row>,
 }
 
@@ -39,7 +40,7 @@ pub fn of_npc(cat: &Catalog, npc_id: u32) -> Vec<Shop> {
         .filter(|s| s.npc == npc_id)
         .map(|s| Shop {
             id: s.id,
-            name: s.name.clone(),
+            name: Some(s.name.clone()),
             rows: s
                 .rows
                 .iter()
@@ -56,7 +57,7 @@ pub fn of_npc(cat: &Catalog, npc_id: u32) -> Vec<Shop> {
     if let Some(n) = cat.npc(npc_id).filter(|n| !n.shop.is_empty()) {
         out.push(Shop {
             id: NPC_LIST_SHOP,
-            name: "Cửa hàng".into(),
+            name: None,
             rows: n
                 .shop
                 .iter()
@@ -125,7 +126,7 @@ pub fn buy(
     let cost = row.price.saturating_mul(qty as u64);
     if wallet::balance(&p.character, row.currency) < cost {
         return Err(ShopsError::NotEnough {
-            currency: row.currency.name().into(),
+            currency: row.currency,
         }
         .into());
     }
@@ -158,13 +159,12 @@ pub fn buy(
 pub struct Exchange {
     /// 0 lấy Xu, 1 lấy Xu khóa.
     pub option: u8,
-    pub label: String,
+    /// Chữ trên nút.
+    pub label: ShopsNotice,
     pub luong: u64,
     pub currency: Currency,
     pub amount: u64,
 }
-
-pub const EXCHANGE_TEXT: &str = "Con muốn đổi gì.";
 
 pub fn exchange_menu(cat: &Catalog, p: &Player, npc_id: u32) -> Result<Vec<Exchange>, GameError> {
     let r = &cat.luong_exchange;
@@ -189,12 +189,11 @@ pub fn exchange_menu(cat: &Catalog, p: &Player, npc_id: u32) -> Result<Vec<Excha
         .filter(|&(_, _, amount)| amount > 0)
         .map(|(option, currency, amount)| Exchange {
             option,
-            label: format!(
-                "{} lượng nhận {} {}",
-                r.luong,
-                amount_text(amount),
-                currency.name()
-            ),
+            label: ShopsNotice::ExchangeLabel {
+                luong: r.luong,
+                amount: amount_text(amount),
+                currency,
+            },
             luong: r.luong,
             currency,
             amount,
@@ -221,7 +220,7 @@ pub fn exchange(
     wallet::gain(c, e.currency, e.amount);
     out.notices.push(ShopsNotice::Exchanged {
         amount: amount_text(e.amount),
-        currency: e.currency.name().into(),
+        currency: e.currency,
     });
     out.character_changed = true;
     Ok(())

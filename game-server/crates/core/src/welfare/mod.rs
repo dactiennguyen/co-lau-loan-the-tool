@@ -6,7 +6,7 @@ mod config;
 mod messages;
 
 pub use config::*;
-pub use messages::{PartName, WelfareError, WelfareNotice};
+pub use messages::{GiftPart, PartName, WelfareError, WelfareNotice};
 
 use crate::action::{GameError, Notice, Outcome};
 use crate::common::{days_in_month, Date};

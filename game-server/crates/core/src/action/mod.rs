@@ -6,9 +6,13 @@
 //! - Nghiệp vụ chưa chuyển sang enum vẫn trả câu ghép sẵn: `GameError::Text`, `Notice::Text` (đang chuyển dần).
 
 mod error;
+mod list;
 mod message;
 mod outcome;
 
-pub use error::{CommonError, GameError, ProtocolError};
-pub use message::{Msg, Notice, Notices};
+pub use error::{CommonError, CommonNotice, GameError, ProtocolError};
+pub use list::{List, Name};
+#[cfg(test)]
+pub(crate) use message::test_translate;
+pub use message::{Msg, Notice, Notices, Translate};
 pub use outcome::Outcome;

@@ -1,6 +1,6 @@
 //! Gói Pháp sư, Đổi lượng, cửa hàng (README.md, bảng giao thức).
 
-use game_core::shops::{self, Exchange};
+use game_core::shops::{self, Exchange, ShopsNotice};
 use game_core::smith::{Done, Job, Quote};
 
 use crate::packets::character::{bag_item, traits_and_stats};
@@ -11,7 +11,11 @@ pub(crate) fn shop_body(cat: &Catalog, npc: u32) -> Vec<u8> {
     let list = shops::of_npc(cat, npc);
     let mut w = Writer::new().u32(npc).str(name).u8(list.len() as u8);
     for s in &list {
-        w = w.u16(s.id).str(&s.name).u16(s.rows.len() as u16);
+        let shop_name = match &s.name {
+            Some(n) => n.clone(),
+            None => crate::text::tr(&ShopsNotice::NpcShopName),
+        };
+        w = w.u16(s.id).str(&shop_name).u16(s.rows.len() as u16);
         for r in &s.rows {
             let sell = cat.item(r.item).map_or(0, |i| i.sell);
             w = w
@@ -66,11 +70,11 @@ pub(crate) fn luong_menu_body(cat: &Catalog, npc: u32, menu: &[Exchange]) -> Vec
             Writer::new()
                 .u32(npc)
                 .str(name)
-                .str(shops::EXCHANGE_TEXT)
+                .str(&crate::text::tr(&ShopsNotice::ExchangeText))
                 .u8(menu.len() as u8),
             |w, e| {
                 w.u8(e.option)
-                    .str(&e.label)
+                    .str(&crate::text::tr(&e.label))
                     .u64(e.luong)
                     .u8(e.currency as u8)
                     .u64(e.amount)

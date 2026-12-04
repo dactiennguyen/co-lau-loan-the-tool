@@ -12,5 +12,7 @@ failed = "Không lật được"
 
 # Câu đầu của chữ kết quả (`com.mh.s.sqs.a`).
 received = "Bạn nhận được: %{list}"
+# Một dòng của %{list} (LuckyRow), nối bằng common.list_*.
+row = "%{name} x%{qty}"
 # %{reason}: câu của lỗi ở lượt không nhận được.
 stopped = "%{reason}. Đã dừng sau %{after} lượt"

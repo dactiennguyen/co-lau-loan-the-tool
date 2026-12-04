@@ -8,7 +8,9 @@ use crate::prelude::*;
 pub(crate) fn tabs_body() -> Vec<u8> {
     TABS.iter()
         .fold(Writer::new().u8(TABS.len() as u8), |w, (id, name, col)| {
-            w.u8(*id).str(name).str(col)
+            w.u8(*id)
+                .str(&crate::text::tr(name))
+                .str(&crate::text::tr(col))
         })
         .into_bytes()
 }

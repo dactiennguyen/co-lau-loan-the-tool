@@ -2,7 +2,7 @@
 
 use strum::EnumIter;
 
-use crate::action::{GameError, Msg};
+use crate::action::{GameError, List, Msg, Name};
 
 /// `ticket`: tên của vé trong world.toml.
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
@@ -53,7 +53,7 @@ impl Msg for LuckyError {
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum LuckyNotice {
     /// Chữ kết quả trong gói LuckyResult (`com.mh.s.sqs.a`); `list`: các món đã gộp (`received_list`).
-    Received { list: String },
+    Received { list: List<LuckyRow> },
     /// Lật x10 dừng giữa chừng: `reason` là lỗi của lượt không nhận được, `after` số lượt đã lật.
     Stopped { reason: Box<GameError>, after: u32 },
 }
@@ -68,7 +68,7 @@ impl Msg for LuckyNotice {
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::Received { list } => vec![("list", list.clone())],
+            Self::Received { .. } => Vec::new(),
             Self::Stopped { after, .. } => vec![("after", after.to_string())],
         }
     }
@@ -76,7 +76,28 @@ impl Msg for LuckyNotice {
     fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
         match self {
             Self::Stopped { reason, .. } => vec![("reason", Box::new(reason.as_ref()))],
-            Self::Received { .. } => Vec::new(),
+            Self::Received { list } => vec![("list", Box::new(list))],
         }
+    }
+}
+
+/// Một dòng của chữ kết quả: "Đá cấp 5 x2", "Xu khóa x1.500". `qty`: số đã viết thành chữ (`wallet::amount_text`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LuckyRow {
+    pub name: Name,
+    pub qty: String,
+}
+
+impl Msg for LuckyRow {
+    fn key(&self) -> &'static str {
+        "lucky.row"
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        vec![("qty", self.qty.clone())]
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        vec![("name", Box::new(&self.name))]
     }
 }

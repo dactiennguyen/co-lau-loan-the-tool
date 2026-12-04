@@ -13,7 +13,7 @@ fn builtin_table_matches_the_original_level_20_mail() {
     let m = &due(&cat, 19, 20, text)[0];
     assert_eq!(m.title, text(&MailText::LevelTitle { level: 20 }));
     assert_eq!(m.body, text(&MailText::LevelBody { level: 20 }));
-    assert_eq!(m.sender, crate::mail::SYSTEM);
+    assert_eq!(m.sender, text(&MailText::Sender));
     assert_eq!(m.key.as_deref(), Some("level:20"));
     assert_eq!(m.xu_khoa, 4_350);
     let items: Vec<(u32, u16)> = m.items.iter().map(|i| (i.item_id, i.qty)).collect();

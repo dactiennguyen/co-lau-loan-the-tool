@@ -708,6 +708,7 @@ dependencies = [
  "base64",
  "game-admin",
  "game-core",
+ "game-i18n",
  "game-protocol",
  "game-public",
  "game-server",

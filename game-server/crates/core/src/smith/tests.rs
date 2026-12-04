@@ -520,7 +520,7 @@ fn fuse_locks_unless_xu_mode_with_unlocked_stones() {
             ql(L::FuseTarget { level: 2 }),
             ql(L::Fee {
                 fee: 2,
-                currency: "Xu".into()
+                currency: Currency::Xu
             }),
             ql(L::Rate { rate: 50 })
         ]
@@ -1163,7 +1163,7 @@ fn spirit_open_adds_one_level_and_a_random_step_per_pill_up_to_eight() {
         SmithDone::SpiritOpen {
             pet: "Thú cưng Dơi nhỏ +1".into(),
             pct: 3,
-            stat: l.stat.name().to_lowercase()
+            stat: l.stat.lower()
         }
     );
     assert_eq!(items::at(&p.bag, 1).unwrap().qty, 19);

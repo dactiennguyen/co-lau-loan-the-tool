@@ -241,7 +241,7 @@ pub(crate) fn end_body(
         let qty = d.qty.min(u16::MAX as u32) as u16;
         body = body
             .u32(d.item_id)
-            .str(&game_core::ground::name(cat, d.item_id))
+            .str(&crate::text::item_name(cat, d.item_id))
             .u16(qty);
     }
     body.into_bytes()

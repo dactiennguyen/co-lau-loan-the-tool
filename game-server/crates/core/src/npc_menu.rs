@@ -3,6 +3,7 @@
 //! con, client vẽ lại nút trong cùng hộp thoại. Server nhớ một menu đang mở cho mỗi kết nối, gói NpcChoose không nói
 //! tầng nào. Hàm ở đây không đổi `Player`.
 
+use crate::action::{CommonError, CommonNotice};
 use crate::data::{Catalog, MenuRow, NpcDef, TALK_RANGE};
 
 /// Nút duy nhất của hộp thoại không có menu (lời nhiệm vụ, NPC chỉ chào).
@@ -61,6 +62,9 @@ pub enum Action {
     Daily,
 }
 
+// Ba chữ dưới đây là chữ của dòng `[[npc.menu]]` trong world.toml (nội dung game) mà `action` so để nhận ra việc server
+// tự làm, không phải lời server ghép: không vào i18n (docs/rules/i18n.md#không-đưa-vào-i18n).
+
 /// Chữ của dòng Đổi lượng (game gốc, J1).
 pub const LUONG_LABEL: &str = "Đổi lượng";
 /// Chữ của dòng Mã quà tặng (game gốc, G1).
@@ -87,19 +91,20 @@ pub enum Picked {
 
 /// NPC `npc_id` nói chuyện được từ chỗ `(map, x, y)` (chân nhân vật) không: cùng bản đồ và trong `TALK_RANGE` quanh
 /// chân NPC ([`NpcDef::reaches`]).
-pub fn reach(cat: &Catalog, map: u16, x: u16, y: u16, npc_id: u32) -> Result<&NpcDef, String> {
+pub fn reach(cat: &Catalog, map: u16, x: u16, y: u16, npc_id: u32) -> Result<&NpcDef, CommonError> {
     let npc = cat
         .npc(npc_id)
-        .ok_or_else(|| format!("Không có NPC {npc_id}"))?;
+        .ok_or(CommonError::NoSuchNpc { npc: npc_id })?;
     if npc.map != map {
-        return Err(format!(
-            "Hãy đến {} để gặp {}",
-            cat.map_name(npc.map),
-            npc.name
-        ));
+        return Err(CommonError::GoToNpc {
+            map: cat.map_name(npc.map),
+            npc: npc.name.clone(),
+        });
     }
     if !npc.reaches(x, y, TALK_RANGE) {
-        return Err(format!("Hãy lại gần {} để nói chuyện", npc.name));
+        return Err(CommonError::TalkCloser {
+            npc: npc.name.clone(),
+        });
     }
     Ok(npc)
 }
@@ -220,8 +225,10 @@ pub fn wrap(text: &str, width: usize) -> String {
 }
 
 /// Lời báo khi bấm một việc bản này chưa có.
-pub fn unavailable_notice(label: &str) -> String {
-    format!("{label}: chức năng này chưa mở.")
+pub fn unavailable_notice(label: &str) -> CommonNotice {
+    CommonNotice::Unavailable {
+        label: label.to_string(),
+    }
 }
 
 #[cfg(test)]

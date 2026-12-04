@@ -9,3 +9,18 @@ item_gone = "Vật phẩm không còn trong dữ liệu"
 no_such_npc = "Không có NPC %{npc}"
 server_error = "Lỗi máy chủ, thử lại sau"
 full_bag = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa"
+# Tiền (wallet): %{currency} là tên tiền (names.currency.*).
+no_money = "Không đủ %{currency} để thực hiện"
+money_full = "%{currency} đã tới mức tối đa, không nhận thêm được"
+no_fee = "Không đủ Xu khóa và Xu để thực hiện"
+# Nói chuyện với NPC (npc_menu::reach).
+go_to_npc = "Hãy đến %{map} để gặp %{npc}"
+talk_closer = "Hãy lại gần %{npc} để nói chuyện"
+# CommonNotice
+level_up = "Lên cấp %{level}!"
+reward_exp = "%{exp} kinh nghiệm"
+unavailable = "%{label}: chức năng này chưa mở."
+# Danh sách lời (action::List): các phần nối bằng ", ".
+list_empty = ""
+list_one = "%{first}"
+list_more = "%{first}, %{rest}"

@@ -101,7 +101,9 @@ fn a_leaf_is_unavailable_without_line_breaks() {
     );
     assert_eq!(
         unavailable_notice("Tách đá"),
-        "Tách đá: chức năng này chưa mở."
+        crate::action::CommonNotice::Unavailable {
+            label: "Tách đá".into()
+        }
     );
 }
 

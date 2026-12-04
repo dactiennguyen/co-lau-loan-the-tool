@@ -20,3 +20,6 @@ month_reward = "Điểm danh đủ %{need} ngày: nhận %{gift}"
 claimed = "Đã nhận %{n} phần thưởng"
 # %{reason}: câu của lỗi làm mốc đầu tiên không nhận được.
 claimed_some = "Đã nhận %{n} phần thưởng, còn %{skipped} phần thưởng chưa nhận: %{reason}"
+# Phần của quà (GiftPart), nối bằng common.list_*.
+gift_money = "%{amount} %{currency}"
+gift_item = "%{qty} %{item}"

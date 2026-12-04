@@ -38,7 +38,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     // Mã dùng chung (world.toml / cấu hình) trước, rồi mã của lô (database).
     let claim = if let Some(g) = gc::find(&cat, &code) {
         conn.gift.record(Outcome::Known, now);
-        match gc::redeem(&cat, g, id, level, today) {
+        match gc::redeem(&cat, g, id, level, today, crate::text::translate()) {
             Ok(mail) => GiftClaim {
                 to: id,
                 mail,
@@ -66,7 +66,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         if row.used_at.is_some() {
             return result(w, Err(GiftCodeError::Taken.into())).await;
         }
-        match gc::redeem(&cat, &batch.template, id, level, today) {
+        match gc::redeem(
+            &cat,
+            &batch.template,
+            id,
+            level,
+            today,
+            crate::text::translate(),
+        ) {
             Ok(mail) => GiftClaim {
                 to: id,
                 mail: mail.with_key(gc::batch_key(batch.id, batch.per_character, &code)),

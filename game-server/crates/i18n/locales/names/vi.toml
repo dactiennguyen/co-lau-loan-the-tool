@@ -10,3 +10,53 @@ unknown = "?"
 [names.gender]
 male = "Nam"
 female = "Nữ"
+
+# wallet::Currency
+[names.currency]
+xu = "Xu"
+xu_khoa = "Xu khóa"
+luong = "Lượng"
+
+# gear::Stat (gói ItemDetail, admin).
+[names.stat]
+power = "Cường lực"
+agility = "Thân pháp"
+inner = "Nội lực"
+vitality = "Thể lực"
+attack = "Tấn công"
+defense = "Phòng thủ"
+hp = "Sinh lực"
+accuracy = "Chính xác"
+evasion = "Né tránh"
+crit = "Chí mạng"
+absorb = "Hấp thu sát thương"
+pierce = "Đánh xuyên giáp"
+block = "Cản đòn"
+attack_pct = "Sức tấn công"
+hp_pct = "Sinh lực"
+exp_pct = "Kinh nghiệm"
+defense_pct = "Phòng thủ"
+normal_vs_mob = "Sát thương đánh thường lên quái"
+skill_vs_mob = "Sát thương kỹ năng lên quái"
+
+# gear::StatLower: tên viết thường chữ đầu, trong câu Khai Linh.
+[names.stat_lower]
+power = "cường lực"
+agility = "thân pháp"
+inner = "nội lực"
+vitality = "thể lực"
+attack = "tấn công"
+defense = "phòng thủ"
+hp = "sinh lực"
+accuracy = "chính xác"
+evasion = "né tránh"
+crit = "chí mạng"
+absorb = "hấp thu sát thương"
+pierce = "đánh xuyên giáp"
+block = "cản đòn"
+attack_pct = "sức tấn công"
+hp_pct = "sinh lực"
+exp_pct = "kinh nghiệm"
+defense_pct = "phòng thủ"
+normal_vs_mob = "sát thương đánh thường lên quái"
+skill_vs_mob = "sát thương kỹ năng lên quái"

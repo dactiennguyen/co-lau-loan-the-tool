@@ -24,7 +24,7 @@ mod use_item;
 
 pub use bag::{drop_item, repair, sort_bag};
 pub use equip::{equip, hide_hat, unequip};
-pub use messages::{InventoryError, InventoryNotice};
+pub use messages::{InventoryError, InventoryNotice, PointStat};
 pub use points::{add_points, reset_points};
 pub use skills::{learn_skill, reset_skills};
 pub use trade::{sell, shop_near};

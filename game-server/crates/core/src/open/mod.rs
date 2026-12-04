@@ -14,9 +14,6 @@ use crate::wallet::{self, amount_text, Currency};
 
 /// Game gốc: "cần 3 ô trống" trong mô tả trứng.
 pub const FREE_SLOTS: usize = 3;
-/// Câu của `CommonError::SlotEmpty`, chỉ còn cho `gear` (chưa chuyển sang enum lời); code mới dùng
-/// `CommonError::SlotEmpty`.
-pub const NO_ITEM: &str = "Ô này không có đồ";
 
 /// Kết quả một lần đập; tiền thì `gift` là mã tiền (40–42). Quà trang bị: `plus`, `element` của món ra (0 với quà khác).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,10 +104,7 @@ pub fn open(
     }
     let cur = o.currency();
     if wallet::balance(&p.character, cur) < o.fee {
-        return Err(OpenError::LackFee {
-            currency: cur.name().into(),
-        }
-        .into());
+        return Err(OpenError::LackFee { currency: cur }.into());
     }
     let (g, qty) = pick(o, (dice.0, dice.1));
     let mut got = Opened {
@@ -171,7 +165,7 @@ pub fn open(
         wallet::gain(&mut p.character, money, qty as u64);
         out.notices.push(OpenNotice::ReceivedMoney {
             amount: amount_text(qty as u64),
-            currency: money.name().into(),
+            currency: money,
         });
     } else {
         let grant = Grant::locked(gift, qty.min(u16::MAX as u32) as u16);
@@ -195,7 +189,7 @@ fn finish(o: &OpenDef, name: &str, got: Opened, out: &mut Outcome) -> Opened {
         OpenNotice::Smashed {
             item,
             fee: amount_text(o.fee),
-            currency: got.currency.name().into(),
+            currency: got.currency,
         }
     });
     out.bag_changed = true;

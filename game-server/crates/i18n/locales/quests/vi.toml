@@ -3,9 +3,7 @@
 [quests]
 bag_full = "Túi đầy: hãy dọn túi rồi nói chuyện với %{giver} để nhận thưởng nhiệm vụ \"%{quest}\""
 bag_full_no_giver = "Túi đầy: hãy dọn túi rồi nói chuyện với người giao nhiệm vụ để nhận thưởng nhiệm vụ \"%{quest}\""
-level_up = "Lên cấp %{level}!"
 # Dòng phần thưởng của gói QuestDone.
-reward_exp = "%{exp} kinh nghiệm"
 reward_xu_khoa = "%{xu} Xu khóa"
 reward_item = "%{qty} %{item}"
 # Lời NPC ở bước giao đồ khi chưa đủ.

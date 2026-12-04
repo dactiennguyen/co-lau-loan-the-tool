@@ -10,11 +10,11 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
-use crate::action::GameError;
+use crate::action::{GameError, Translate};
 use crate::common::Date;
 use crate::data::Catalog;
 use crate::items::Grant;
-use crate::mail::{MailItem, NewMail};
+use crate::mail::{MailItem, MailText, NewMail};
 
 mod messages;
 pub use messages::{GiftCodeError, GiftCodeNotice};
@@ -200,13 +200,15 @@ pub fn batch_shape_problem(prefix: &str, len: usize) -> Option<String> {
 }
 
 /// Kiểm mã còn dùng được với nhân vật này (hạn, ngày bắt đầu, người được dùng, cấp); `Ok` là thư quà cần gửi, khoá
-/// `gift:<MÃ>`. Tổng số lượt và mã đã dùng chưa thì database kiểm lúc gửi (`GiftStore::claim_gift`).
+/// `gift:<MÃ>`. Tổng số lượt và mã đã dùng chưa thì database kiểm lúc gửi (`GiftStore::claim_gift`). `text` dịch tên
+/// người gửi (`MailText::Sender`).
 pub fn redeem(
     cat: &Catalog,
     g: &GiftCode,
     character_id: i64,
     level: u16,
     today: Date,
+    text: Translate,
 ) -> Result<NewMail, GameError> {
     if g.until
         .as_deref()
@@ -228,7 +230,8 @@ pub fn redeem(
     if level < g.min_level {
         return Err(GiftCodeError::LowLevel.into());
     }
-    let mut m = NewMail::system(g.title.clone(), g.body.clone()).with_key(mail_key(&g.code));
+    let mut m = NewMail::system(text(&MailText::Sender), g.title.clone(), g.body.clone())
+        .with_key(mail_key(&g.code));
     (m.xu, m.xu_khoa, m.luong) = (g.xu, g.xu_khoa, g.luong);
     m.items = g
         .items

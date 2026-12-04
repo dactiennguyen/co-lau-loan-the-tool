@@ -15,9 +15,6 @@ pub mod send;
 pub use messages::{MailError, MailNotice, MailText};
 
 pub const LIST_MAX: usize = 50;
-/// Tên người gửi của thư hệ thống, lưu trong database cùng thư. Chưa vào i18n: `NewMail::system` được gọi từ boss,
-/// Chợ trời, admin (ngoài nghiệp vụ hòm thư).
-pub const SYSTEM: &str = "Hệ Thống";
 
 /// Kết quả xoá một thư.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,11 +88,16 @@ pub struct NewMail {
 }
 
 impl NewMail {
-    pub fn system(title: impl Into<String>, body: impl Into<String>) -> Self {
+    /// Thư Hệ Thống: `sender` là `MailText::Sender` đã dịch, lưu trong database cùng thư.
+    pub fn system(
+        sender: impl Into<String>,
+        title: impl Into<String>,
+        body: impl Into<String>,
+    ) -> Self {
         NewMail {
             title: title.into(),
             body: body.into(),
-            sender: SYSTEM.into(),
+            sender: sender.into(),
             ..Default::default()
         }
     }

@@ -3,6 +3,7 @@
 use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, Row};
 
+use game_core::action::Translate;
 use game_core::data::Catalog;
 use game_core::mail::{Mail, MailItem};
 use game_core::market::*;
@@ -238,16 +239,17 @@ impl MarketStore for PgStore {
         buyer: i64,
         id: u64,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Done, StoreError>> {
         Box::pin(async move {
             let mut tx = self.pool().begin().await.map_err(db)?;
             let mut c = mail::lock_purse(&mut tx, buyer).await?;
             let mut bag = pg::bag_rows(&mut tx, buyer).await?;
             let Some(l) = lock_listing(&mut tx, id).await? else {
-                return Ok(Err(GONE.into()));
+                return Ok(Err(MarketError::Gone.into()));
             };
             let bag_before = bag.clone();
-            let note = match buy(cat, buyer, &mut c, &mut bag, &l, now) {
+            let note = match buy(cat, buyer, &mut c, &mut bag, &l, now, text) {
                 Ok(n) => n,
                 Err(e) => return Ok(Err(e)),
             };
@@ -271,6 +273,7 @@ impl MarketStore for PgStore {
         seller: i64,
         id: u64,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Done, StoreError>> {
         Box::pin(async move {
             let mut tx = self.pool().begin().await.map_err(db)?;
@@ -280,11 +283,11 @@ impl MarketStore for PgStore {
                 .await?
                 .filter(|l| l.seller_id == seller)
             else {
-                return Ok(Err(GONE.into()));
+                return Ok(Err(MarketError::Gone.into()));
             };
             let bag_before = bag.clone();
             close(&mut tx, id, 2, None, now).await?;
-            let sent = match cancel(cat, &mut bag, game_core::items::capacity(&c), &l) {
+            let sent = match cancel(cat, &mut bag, game_core::items::capacity(&c), &l, text) {
                 Some(note) => mail::insert_mail(&mut tx, seller, note, now).await?,
                 None => None,
             };
@@ -313,7 +316,7 @@ impl MarketStore for PgStore {
                 .await?
                 .filter(|l| l.seller_id == seller)
             else {
-                return Ok(Err(GONE.into()));
+                return Ok(Err(MarketError::Gone.into()));
             };
             if let Err(e) = extend(&mut c, &mut l, now) {
                 return Ok(Err(e));
@@ -341,6 +344,7 @@ impl MarketStore for PgStore {
         &'a self,
         cat: &'a Catalog,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Vec<(i64, Mail)>, StoreError>> {
         Box::pin(async move {
             const BATCH: i64 = 100;
@@ -361,7 +365,8 @@ impl MarketStore for PgStore {
                 for l in rows.iter().map(listing_row) {
                     close(&mut tx, l.id, 3, None, now).await?;
                     if let Some(m) =
-                        mail::insert_mail(&mut tx, l.seller_id, expired_mail(cat, &l), now).await?
+                        mail::insert_mail(&mut tx, l.seller_id, expired_mail(cat, &l, text), now)
+                            .await?
                     {
                         batch.push((l.seller_id, m));
                     }

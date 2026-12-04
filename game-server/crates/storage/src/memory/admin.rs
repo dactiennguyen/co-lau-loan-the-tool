@@ -1,7 +1,9 @@
 //! Phần quản trị của `MemoryStore` (`crate::admin`).
 
+use game_core::action::Translate;
 use game_core::data::Catalog;
 use game_core::friends::Friend;
+use game_core::market::removed_mail;
 use game_core::model::{Account, Player};
 
 use super::MemoryStore;
@@ -204,15 +206,16 @@ impl AdminStore for MemoryStore {
         cat: &'a Catalog,
         id: u64,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Option<Removed>, StoreError>> {
         let mut m = self.market.lock().unwrap();
         let r = m.open.iter().position(|l| l.id == id).map(|i| {
             let l = m.open.remove(i);
-            let mail = self
-                .mail
-                .lock()
-                .unwrap()
-                .insert(l.seller_id, removed_mail(cat, &l), now);
+            let mail =
+                self.mail
+                    .lock()
+                    .unwrap()
+                    .insert(l.seller_id, removed_mail(cat, &l, text), now);
             (l, mail)
         });
         Box::pin(async move { Ok(r) })

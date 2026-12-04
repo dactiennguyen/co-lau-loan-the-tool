@@ -1,4 +1,4 @@
-use super::Notices;
+use super::{Notice, Notices};
 
 /// Kết quả của một thao tác: lời, thông báo, và phần nào của nhân vật đã đổi (server gửi lại đúng các gói đó).
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -8,8 +8,8 @@ pub struct Outcome {
     /// NPC không có việc nhiệm vụ: server gửi lời và menu gốc của NPC này (`npc_menu::root`), sau các lời trong `says`.
     pub greeted: Option<u32>,
     pub accepted: Vec<u32>,
-    /// `(mã, các dòng phần thưởng)`.
-    pub completed: Vec<(u32, Vec<crate::quests::QuestNotice>)>,
+    /// `(mã, các dòng phần thưởng)`: `CommonNotice::RewardExp`, `QuestNotice::Reward*`.
+    pub completed: Vec<(u32, Vec<Notice>)>,
     /// Gói Notice theo thứ tự.
     pub notices: Notices,
     pub quests_changed: bool,

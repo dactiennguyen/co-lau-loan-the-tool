@@ -1,7 +1,7 @@
 //! Kết quả trận ghi vào nhân vật; hao độ bền sau trận. Luật: docs/rules/battle.md#phần-thưởng
 
 use super::{Battle, BattleNotice, BattleResult};
-use crate::action::Outcome;
+use crate::action::{CommonNotice, Outcome};
 use crate::characters;
 use crate::data::{Catalog, MobDef};
 use crate::events::{self, GameEvent};
@@ -126,7 +126,7 @@ pub fn apply_result_with(
     }
     c.xu = c.xu.saturating_add(r.xu);
     if characters::gain_exp(c, r.exp, cat) > 0 {
-        out.notices.push(BattleNotice::LevelUp {
+        out.notices.push(CommonNotice::LevelUp {
             level: p.character.level,
         });
     }

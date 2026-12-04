@@ -10,6 +10,18 @@ fn cat() -> Catalog {
     Catalog::builtin()
 }
 
+/// Quà viết thành chữ như câu tiếng Việt (câu thật do i18n ghép, test ở crate `game-i18n`).
+fn plain(gift: &crate::action::List<GiftPart>) -> String {
+    gift.items()
+        .iter()
+        .map(|p| match p {
+            GiftPart::Money { amount, .. } => format!("{amount} Xu khóa"),
+            GiftPart::Item { qty, item } => format!("{qty} {item}"),
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 fn said(n: WelfareNotice) -> Notice {
     n.into()
 }
@@ -97,7 +109,7 @@ fn data_matches_the_original_game() {
             gift(0, &[(7, 1)]),
         ]
     );
-    let names: Vec<String> = r.day.iter().map(|g| g.text(&cat)).collect();
+    let names: Vec<String> = r.day.iter().map(|g| plain(&g.text(&cat))).collect();
     assert_eq!(
         names,
         [
@@ -115,7 +127,7 @@ fn data_matches_the_original_game() {
     );
     let rows = |ms: &[Milestone]| -> Vec<(u32, u32, String)> {
         ms.iter()
-            .map(|m| (m.id, m.need, m.gift.text(&cat)))
+            .map(|m| (m.id, m.need, plain(&m.gift.text(&cat))))
             .collect()
     };
     let own = |v: &[(u32, u32, &str)]| -> Vec<(u32, u32, String)> {

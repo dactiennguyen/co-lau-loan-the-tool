@@ -208,7 +208,7 @@ async fn choose<W: AsyncWrite + Unpin>(
         Ok(d) => d,
         Err(e) => {
             conn.npc_menu = None;
-            return notice(w, &e).await;
+            return notice_with(w, &e).await;
         }
     };
     if let Some(dynamic) = open.dynamic.clone() {
@@ -227,7 +227,7 @@ async fn choose<W: AsyncWrite + Unpin>(
         }
         Some(Picked::Unavailable(label)) => {
             conn.npc_menu = None;
-            notice(w, &npc_menu::unavailable_notice(&label)).await?;
+            notice_with(w, &npc_menu::unavailable_notice(&label)).await?;
         }
         Some(Picked::Menu { path, text, rows }) => {
             send(w, s2c::NPC_SAY, &npc_say_body(npc, &def.name, &text, &rows)).await?;

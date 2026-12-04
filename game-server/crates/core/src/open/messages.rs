@@ -3,8 +3,9 @@
 use strum::EnumIter;
 
 use crate::action::Msg;
+use crate::wallet::Currency;
 
-/// Tên món lấy từ world.toml; `currency` là tên tiền (`Currency::name`).
+/// Tên món lấy từ world.toml; `currency`: tên tiền (`names.currency.*`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum OpenError {
     NotOpenable {
@@ -20,7 +21,7 @@ pub enum OpenError {
         slots: usize,
     },
     LackFee {
-        currency: String,
+        currency: Currency,
     },
 }
 
@@ -41,7 +42,14 @@ impl Msg for OpenError {
                 vec![("level", level.to_string()), ("item", item.clone())]
             }
             Self::NeedRoom { slots } => vec![("slots", slots.to_string())],
-            Self::LackFee { currency } => vec![("currency", currency.clone())],
+            Self::LackFee { .. } => Vec::new(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::LackFee { currency } => vec![("currency", Box::new(*currency))],
+            _ => Vec::new(),
         }
     }
 }
@@ -59,7 +67,7 @@ pub enum OpenNotice {
     },
     ReceivedMoney {
         amount: String,
-        currency: String,
+        currency: Currency,
     },
     Received {
         qty: u32,
@@ -73,7 +81,7 @@ pub enum OpenNotice {
     Smashed {
         item: String,
         fee: String,
-        currency: String,
+        currency: Currency,
     },
 }
 
@@ -95,19 +103,18 @@ impl Msg for OpenNotice {
             Self::ReceivedGearPlus { item, plus } => {
                 vec![("item", item.clone()), ("plus", plus.to_string())]
             }
-            Self::ReceivedMoney { amount, currency } => {
-                vec![("amount", amount.clone()), ("currency", currency.clone())]
-            }
+            Self::ReceivedMoney { amount, .. } => vec![("amount", amount.clone())],
             Self::Received { qty, item } => vec![("qty", qty.to_string()), ("item", item.clone())],
-            Self::Smashed {
-                item,
-                fee,
-                currency,
-            } => vec![
-                ("item", item.clone()),
-                ("fee", fee.clone()),
-                ("currency", currency.clone()),
-            ],
+            Self::Smashed { item, fee, .. } => vec![("item", item.clone()), ("fee", fee.clone())],
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::ReceivedMoney { currency, .. } | Self::Smashed { currency, .. } => {
+                vec![("currency", Box::new(*currency))]
+            }
+            _ => Vec::new(),
         }
     }
 }

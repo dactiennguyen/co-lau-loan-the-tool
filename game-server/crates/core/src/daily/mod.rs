@@ -1,7 +1,7 @@
 //! Nhiệm vụ hằng ngày: nhận, hủy, trả ở NPC; tiến độ do server tự đếm. Luật: docs/rules/daily.md
 //! Hàm chỉ đổi `Player` và `Outcome::daily`; server chạy trong `Store::update_player`: tiến độ, EXP, Xu khóa cùng một transaction.
 
-use crate::action::{CommonError, GameError, Notice, Outcome};
+use crate::action::{CommonError, CommonNotice, GameError, Notice, Outcome};
 use crate::characters;
 use crate::common::Date;
 mod config;
@@ -201,9 +201,9 @@ pub fn act(
             let (exp, xu) = d.reward(q.level);
             let mut lines: Vec<Notice> = Vec::new();
             if exp > 0 {
-                lines.push(DailyNotice::RewardExp { exp }.into());
+                lines.push(CommonNotice::RewardExp { exp }.into());
                 if characters::gain_exp(&mut p.character, exp, cat) > 0 {
-                    out.notices.push(DailyNotice::LevelUp {
+                    out.notices.push(CommonNotice::LevelUp {
                         level: p.character.level,
                     });
                 }

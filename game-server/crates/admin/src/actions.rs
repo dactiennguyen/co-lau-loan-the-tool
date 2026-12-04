@@ -460,7 +460,7 @@ pub(crate) fn check_mail(
     ] {
         if v > MONEY_MAX {
             return Err(ApiError::invalid(AdminError::MoneyPerMail {
-                currency: c.name().to_string(),
+                currency: game_i18n::vi(&c),
                 max: MONEY_MAX,
             }));
         }
@@ -497,7 +497,11 @@ pub(crate) fn check_mail(
         xu_khoa: r.xu_khoa,
         luong: r.luong,
         items,
-        ..NewMail::system(title, r.body.trim())
+        ..NewMail::system(
+            game_i18n::vi(&game_core::mail::MailText::Sender),
+            title,
+            r.body.trim(),
+        )
     })
 }
 
@@ -797,7 +801,7 @@ pub(crate) fn check_edit(cat: &game_core::data::Catalog, r: &EditReq) -> Result<
     ] {
         if v.is_some_and(|v| v > i64::MAX as u64) {
             return Err(ApiError::invalid(AdminError::MoneyTooLarge {
-                currency: c.name().to_string(),
+                currency: game_i18n::vi(&c),
             }));
         }
     }
@@ -1002,7 +1006,7 @@ pub(crate) async fn market_remove(
         let Some((l, mail)) = a
             .shared
             .store
-            .market_remove(&a.shared.cat(), id, now)
+            .market_remove(&a.shared.cat(), id, now, game_i18n::translate_vi())
             .await?
         else {
             return Err(ApiError::not_found(AdminError::ListingGone));

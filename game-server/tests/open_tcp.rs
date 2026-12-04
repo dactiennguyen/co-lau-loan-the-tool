@@ -14,6 +14,9 @@ use game_server::client;
 use game_server::client::open as oc;
 use game_storage::{MemoryStore, PgStore, Store};
 
+/// `CommonError::SlotEmpty` (`common.slot_empty`).
+const SLOT_EMPTY: &str = "Ô này không có đồ";
+
 const SEED: u64 = 42;
 const EGG: u32 = 10003;
 /// Câu người chơi thấy (`crates/i18n/locales/open/vi.toml`).
@@ -128,7 +131,7 @@ async fn open_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 
     // Ô trống, món không mở được.
     let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(41)).await;
-    assert_eq!(notices(&got), [open::NO_ITEM]);
+    assert_eq!(notices(&got), [SLOT_EMPTY]);
     let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(0)).await;
     assert_eq!(notices(&got), ["Đá cấp 1 không mở được"]);
 }

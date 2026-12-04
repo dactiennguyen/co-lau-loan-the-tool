@@ -1,5 +1,5 @@
 use super::*;
-use crate::action::Notice;
+use crate::action::{CommonNotice, Notice};
 use crate::battle::{BattleNotice, Fighter};
 use crate::model::Character;
 use crate::rng::Rng;
@@ -269,7 +269,12 @@ fn every_battle_wears_the_gear() {
     assert!(out.durability_changed);
     let mut out = Outcome::default();
     wear_after(&cat, &mut p, &[0; 6], &mut out);
-    assert_eq!(out.notices, ["Áo vải đã hỏng"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(crate::inventory::InventoryNotice::Broken {
+            item: "Áo vải".into()
+        })]
+    );
     assert_eq!(p.character.hp, 60, "HP tối đa 80 → 60");
 
     let mut b = battle_with(&cat, BattleResult::Won, 50);
@@ -353,7 +358,6 @@ fn rewarded_wins_count_for_the_activity_milestones() {
 fn a_win_reports_battle_then_quests_then_daily_then_activity() {
     use crate::daily::{DailyKind, News};
     use crate::model::{DailyQuest, QuestProgress};
-    use crate::quests::QuestNotice;
     let extra = r#"
 [[quest]]
 id = 900
@@ -392,8 +396,8 @@ reward = { exp = 5000 }
     assert_eq!(
         out.notices,
         [
-            Notice::from(BattleNotice::LevelUp { level: 2 }),
-            QuestNotice::LevelUp {
+            Notice::from(CommonNotice::LevelUp { level: 2 }),
+            CommonNotice::LevelUp {
                 level: p.character.level
             }
             .into(),
@@ -401,7 +405,10 @@ reward = { exp = 5000 }
     );
     assert_eq!(
         out.completed,
-        [(900, vec![QuestNotice::RewardExp { exp: 5000 }])]
+        [(
+            900,
+            vec![Notice::from(CommonNotice::RewardExp { exp: 5000 })]
+        )]
     );
     assert_eq!(
         out.daily,

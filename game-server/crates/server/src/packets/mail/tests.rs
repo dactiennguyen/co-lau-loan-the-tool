@@ -1,6 +1,8 @@
 use super::*;
 use game_core::items::Grant;
-use game_core::mail::{MailItem, SYSTEM};
+use game_core::mail::MailItem;
+
+const SYSTEM: &str = "Hệ Thống";
 
 #[test]
 fn packets_read_back() {

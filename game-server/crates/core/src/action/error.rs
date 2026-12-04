@@ -25,6 +25,7 @@ use crate::rules::AccountError;
 use crate::shops::ShopsError;
 use crate::smith::SmithError;
 use crate::travel::TravelError;
+use crate::wallet::Currency;
 use crate::welfare::WelfareError;
 use crate::zones::ZonesError;
 
@@ -46,6 +47,25 @@ pub enum CommonError {
     ServerError,
     /// Túi không đủ ô cho đồ nhận về (hòm thư, phúc lợi, lật thẻ, cửa hàng, chợ trời).
     FullBag,
+    /// Không đủ tiền (`wallet::pay`).
+    NoMoney {
+        currency: Currency,
+    },
+    /// Tiền đã ở mức tối đa, không nhận thêm (`wallet::over_cap`).
+    MoneyFull {
+        currency: Currency,
+    },
+    /// Không đủ Xu khóa cộng Xu cho phí (`wallet::pay_fee`).
+    NoFee,
+    /// NPC ở bản đồ khác (`npc_menu::reach`). `map`, `npc`: tên trong world.toml.
+    GoToNpc {
+        map: String,
+        npc: String,
+    },
+    /// Đứng xa NPC quá (`npc_menu::reach`).
+    TalkCloser {
+        npc: String,
+    },
 }
 
 impl Msg for CommonError {
@@ -58,18 +78,66 @@ impl Msg for CommonError {
             Self::NoSuchNpc { .. } => "common.no_such_npc",
             Self::ServerError => "common.server_error",
             Self::FullBag => "common.full_bag",
+            Self::NoMoney { .. } => "common.no_money",
+            Self::MoneyFull { .. } => "common.money_full",
+            Self::NoFee => "common.no_fee",
+            Self::GoToNpc { .. } => "common.go_to_npc",
+            Self::TalkCloser { .. } => "common.talk_closer",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
             Self::NoSuchNpc { npc } => vec![("npc", npc.to_string())],
+            Self::GoToNpc { map, npc } => vec![("map", map.clone()), ("npc", npc.clone())],
+            Self::TalkCloser { npc } => vec![("npc", npc.clone())],
             Self::NotInGame
             | Self::InBattle
             | Self::SlotEmpty
             | Self::ItemGone
             | Self::ServerError
-            | Self::FullBag => Vec::new(),
+            | Self::FullBag
+            | Self::NoMoney { .. }
+            | Self::MoneyFull { .. }
+            | Self::NoFee => Vec::new(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::NoMoney { currency } | Self::MoneyFull { currency } => {
+                vec![("currency", Box::new(*currency))]
+            }
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// Thông báo dùng ở nhiều nghiệp vụ (i18n `common.*`).
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum CommonNotice {
+    /// Lên cấp sau khi nhận kinh nghiệm (trận, nhiệm vụ, nhiệm vụ ngày).
+    LevelUp { level: u16 },
+    /// Dòng phần thưởng kinh nghiệm (gói QuestDone, nhiệm vụ ngày).
+    RewardExp { exp: u64 },
+    /// Bấm một việc của NPC mà bản này chưa có; `label`: chữ trên nút (world.toml).
+    Unavailable { label: String },
+}
+
+impl Msg for CommonNotice {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::LevelUp { .. } => "common.level_up",
+            Self::RewardExp { .. } => "common.reward_exp",
+            Self::Unavailable { .. } => "common.unavailable",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::LevelUp { level } => vec![("level", level.to_string())],
+            Self::RewardExp { exp } => vec![("exp", exp.to_string())],
+            Self::Unavailable { label } => vec![("label", label.clone())],
         }
     }
 }
@@ -218,6 +286,13 @@ impl Msg for GameError {
         match self {
             Self::Welfare(e) => e.nested(),
             Self::Characters(e) => e.nested(),
+            Self::Common(e) => e.nested(),
+            Self::Shops(e) => e.nested(),
+            Self::Open(e) => e.nested(),
+            Self::Smith(e) => e.nested(),
+            Self::Inventory(e) => e.nested(),
+            Self::Ground(e) => e.nested(),
+            Self::Market(e) => e.nested(),
             _ => Vec::new(),
         }
     }

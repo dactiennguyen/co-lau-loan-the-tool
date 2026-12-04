@@ -181,9 +181,9 @@ pub(crate) struct RankingQ {
 #[serde(rename_all = "camelCase")]
 pub struct RankTabOut {
     pub id: u8,
-    pub name: &'static str,
+    pub name: String,
     /// Tên cột số.
-    pub column: &'static str,
+    pub column: String,
     /// Server chưa có dữ liệu cho tab này (bảng luôn rỗng).
     pub empty: bool,
 }
@@ -228,8 +228,8 @@ pub(crate) async fn ranking(
             .iter()
             .map(|&(id, name, column)| RankTabOut {
                 id,
-                name,
-                column,
+                name: game_i18n::vi(&name),
+                column: game_i18n::vi(&column),
                 empty: ranking::source(id) == Some(ranking::Source::Empty),
             })
             .collect(),

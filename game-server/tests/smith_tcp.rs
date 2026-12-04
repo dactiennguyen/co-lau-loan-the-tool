@@ -162,7 +162,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let cat = Catalog::builtin();
     let want: Vec<(u8, String, u32, u32)> = game_core::gear::lines(&cat, 306, 0, 0, 1)
         .iter()
-        .map(|l| (l.stat.code(), l.stat.name().to_string(), l.base, l.plus))
+        .map(|l| (l.stat.code(), game_i18n::vi(&l.stat), l.base, l.plus))
         .collect();
     assert_eq!(pre.lines, want);
     assert!(pre.lines.iter().any(|l| l.3 > 0), "{:?}", pre.lines);

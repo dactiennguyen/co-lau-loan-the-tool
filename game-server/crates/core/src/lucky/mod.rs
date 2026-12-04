@@ -7,9 +7,9 @@ mod config;
 mod messages;
 
 pub use config::*;
-pub use messages::{LuckyError, LuckyNotice};
+pub use messages::{LuckyError, LuckyNotice, LuckyRow};
 
-use crate::action::{GameError, Notice, Outcome};
+use crate::action::{GameError, List, Name, Notice, Outcome};
 use crate::data::Catalog;
 use crate::items::{self, Grant};
 use crate::model::{Player, Welfare};
@@ -93,14 +93,14 @@ pub fn deal(r: &LuckyRules, rng: &mut Rng) -> Vec<Card> {
     (0..CELLS).map(|_| pick(r, rng)).collect()
 }
 
-fn card_name(cat: &Catalog, item: u32) -> String {
-    Currency::of_item(item).map_or_else(|| cat.item_name(item), |c| c.name().to_string())
+fn card_name(cat: &Catalog, item: u32) -> Name {
+    Currency::of_item(item).map_or_else(|| Name::Text(cat.item_name(item)), Name::Money)
 }
 
 /// "Đá cấp 5 x2, Xu khóa x1.500" (phần sau "Bạn nhận được: "): cùng tên thì gộp, cộng số lượng, theo thứ tự nhận
 /// (`com.mh.s.sqs.a(String[], int[])`, số qua `com.mh.v.sqb.e`: dấu chấm ngăn nghìn). Không nhận gì thì rỗng.
-pub fn received_list(cat: &Catalog, rewards: &[Card]) -> String {
-    let mut rows: Vec<(String, u64)> = Vec::new();
+pub fn received_list(cat: &Catalog, rewards: &[Card]) -> List<LuckyRow> {
+    let mut rows: Vec<(Name, u64)> = Vec::new();
     for c in rewards {
         let name = card_name(cat, c.item);
         match rows.iter_mut().find(|(n, _)| *n == name) {
@@ -108,10 +108,13 @@ pub fn received_list(cat: &Catalog, rewards: &[Card]) -> String {
             None => rows.push((name, c.qty as u64)),
         }
     }
-    rows.iter()
-        .map(|(n, q)| format!("{n} x{}", amount_text(*q)))
+    rows.into_iter()
+        .map(|(name, q)| LuckyRow {
+            name,
+            qty: amount_text(q),
+        })
         .collect::<Vec<_>>()
-        .join(", ")
+        .into()
 }
 
 /// Trừ một vé và nhận `c`; không nhận được (túi đầy, ví đầy) thì không đổi gì.

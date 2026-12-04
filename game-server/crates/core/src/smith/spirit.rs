@@ -257,13 +257,6 @@ pub fn spirit_lines(cat: &Catalog, item: u32, roll: u32, quality: u8) -> Vec<Lin
     out
 }
 
-fn lower_first(s: &str) -> String {
-    let mut c = s.chars();
-    c.next()
-        .map(|f| f.to_lowercase().chain(c).collect())
-        .unwrap_or_default()
-}
-
 /// Lời cửa sổ Khai Linh lúc trống.
 pub fn open_prompt(cat: &Catalog) -> SmithError {
     let s = &cat.smith.spirit;
@@ -506,7 +499,7 @@ pub fn spirit_open(
         text: SmithDone::SpiritOpen {
             pet: plus_name(cat, plan.pet.item_id, plus),
             pct: spirit_step(cat, plan.pet.quality),
-            stat: lower_first(cat.smith.spirit.pool[i].stat.name()),
+            stat: cat.smith.spirit.pool[i].stat.lower(),
         },
         items: received(&before, &p.bag),
     })

@@ -1,6 +1,6 @@
 //! Gói đồ trên đất (README.md, bảng giao thức).
 
-use game_core::ground::{name, Ground, GroundItem};
+use game_core::ground::{Ground, GroundItem};
 
 use crate::packets::gear::stat_lines;
 use crate::prelude::*;
@@ -9,7 +9,7 @@ fn write_item(cat: &Catalog, g: &Ground, w: Writer, it: &GroundItem, now: u64) -
     let w = w
         .u64(it.id)
         .u32(it.item_id)
-        .str(&name(cat, it.item_id))
+        .str(&crate::text::item_name(cat, it.item_id))
         .u32(it.qty)
         .u16(it.x)
         .u16(it.y)

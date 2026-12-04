@@ -247,7 +247,7 @@ fn completing_pays_by_the_level_when_taken() {
         [News::Done {
             name: "Sử dụng vật phẩm".into(),
             rewards: vec![
-                Notice::from(DailyNotice::RewardExp { exp }),
+                Notice::from(CommonNotice::RewardExp { exp }),
                 Notice::from(DailyNotice::RewardXuKhoa { xu })
             ]
         }]

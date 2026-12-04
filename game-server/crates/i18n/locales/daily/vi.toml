@@ -14,9 +14,7 @@ no_action = "Không có việc %{action} trong menu nhiệm vụ ngày"
 
 accepted = "Nhận nhiệm vụ hàng ngày thành công."
 cancelled = "Hủy nhiệm vụ thành công"
-level_up = "Lên cấp %{level}!"
 # Dòng phần thưởng của gói DailyQuest (xong).
-reward_exp = "%{exp} kinh nghiệm"
 reward_xu_khoa = "%{xu} xu khóa"
 # Menu nhiệm vụ ngày (gói DailyMenu, NpcSay của Hương Lão Trần Bá).
 menu = "Hôm nay con đã nhận %{taken}/%{per_day} nhiệm vụ hàng ngày."

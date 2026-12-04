@@ -235,7 +235,7 @@ pub(crate) async fn players(
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct LineOut {
-    pub stat: &'static str,
+    pub stat: String,
     pub base: u32,
     pub plus: u32,
     /// Dòng tính bằng % (`Stat::percent`): admin hiện "Sinh lực 3%" cho khỏi lẫn với Sinh lực cộng thẳng.
@@ -287,7 +287,7 @@ pub(crate) fn item_out(
         lines: gear::lines(cat, item_id, roll, quality, plus)
             .into_iter()
             .map(|l| LineOut {
-                stat: l.stat.name(),
+                stat: game_i18n::vi(&l.stat),
                 base: l.base,
                 plus: l.plus,
                 pct: l.stat.percent(),
@@ -324,7 +324,7 @@ pub fn worn_out(cat: &Catalog, e: &Equipped) -> ItemOut {
 #[serde(rename_all = "camelCase")]
 pub struct StatsOut {
     pub potentials: [u32; 4],
-    pub potential_names: [&'static str; 4],
+    pub potential_names: [String; 4],
     pub alloc: [u16; 4],
     pub attack: u32,
     pub defense: u32,
@@ -482,7 +482,7 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
         live: None,
         stats: StatsOut {
             potentials: s.potentials,
-            potential_names: game_core::model::STATS,
+            potential_names: game_core::model::STATS.map(|s| game_i18n::vi(&s)),
             alloc: c.alloc,
             attack: s.attack,
             defense: s.defense,
@@ -771,7 +771,7 @@ pub struct ItemDefOut {
 /// (`wallet::MONEY_*`), không có trong bảng vật phẩm.
 pub(crate) fn item_name(cat: &Catalog, id: u32) -> String {
     match (cat.item(id), Currency::of_item(id)) {
-        (None, Some(c)) => c.name().to_string(),
+        (None, Some(c)) => game_i18n::vi(&c),
         _ => cat.item_name(id),
     }
 }
@@ -780,7 +780,7 @@ pub(crate) fn item_name(cat: &Catalog, id: u32) -> String {
 fn money_def(c: Currency) -> ItemDefOut {
     ItemDefOut {
         id: c.item_id(),
-        name: c.name().to_string(),
+        name: game_i18n::vi(&c),
         kind: game_i18n::vi(&AdminText::KindMoney),
         stack: 1,
         level: 0,

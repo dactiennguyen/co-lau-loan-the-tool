@@ -89,7 +89,7 @@ pub enum AdminError {
     BadDedupKey {
         max: u64,
     },
-    /// `currency`: tên tiền (`Currency::name`).
+    /// `currency`: tên tiền (`vi(&Currency)`).
     MoneyPerMail {
         currency: String,
         max: u64,

@@ -172,7 +172,10 @@ fn refusals_change_nothing() {
                 ..Default::default()
             },
             0,
-            "Không đủ Xu để thực hiện".into(),
+            crate::action::CommonError::NoMoney {
+                currency: crate::wallet::Currency::Xu,
+            }
+            .into(),
         ),
         (
             draft(&[(0, 1)]),

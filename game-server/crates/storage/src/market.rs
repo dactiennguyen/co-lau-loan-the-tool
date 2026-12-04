@@ -1,12 +1,14 @@
 //! Chợ trời trong `Store` (`docs/rules/market.md`).
 
+use game_core::action::Translate;
 use game_core::data::Catalog;
 use game_core::mail::Mail;
 use game_core::market::{Done, Filter, Page};
 
 use crate::{BoxFuture, StoreError};
 
-/// Khoá dòng nhân vật rồi khoá dòng món (thứ tự này ở mọi đường), nên một món không bán được hai lần.
+/// Khoá dòng nhân vật rồi khoá dòng món (thứ tự này ở mọi đường), nên một món không bán được hai lần. `text` dịch chữ
+/// của thư Chợ trời gửi (`MarketMail`, người gửi), database lưu câu đã dịch.
 pub trait MarketStore: Send + Sync {
     fn market_counts(&self, now: u64) -> BoxFuture<'_, Result<[u32; 9], StoreError>>;
     /// Trang `page` của mục `category` (`MINE`: món đang bán của `viewer`, kể cả món vừa hết hạn chưa trả về), sau khi
@@ -35,6 +37,7 @@ pub trait MarketStore: Send + Sync {
         buyer: i64,
         id: u64,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Done, StoreError>>;
     fn market_cancel<'a>(
         &'a self,
@@ -42,6 +45,7 @@ pub trait MarketStore: Send + Sync {
         seller: i64,
         id: u64,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Done, StoreError>>;
     fn market_extend(
         &self,
@@ -54,5 +58,6 @@ pub trait MarketStore: Send + Sync {
         &'a self,
         cat: &'a Catalog,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Vec<(i64, Mail)>, StoreError>>;
 }

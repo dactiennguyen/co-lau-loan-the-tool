@@ -19,7 +19,10 @@ const SEED: u64 = 7;
 const PICK: &str = "Vui lòng chọn 1 ô để lật";
 
 fn received_text(cat: &Catalog, rewards: &[Card]) -> String {
-    format!("Bạn nhận được: {}", lucky::received_list(cat, rewards))
+    format!(
+        "Bạn nhận được: {}",
+        game_i18n::vi(&lucky::received_list(cat, rewards))
+    )
 }
 
 fn daily_full(max: u32) -> String {

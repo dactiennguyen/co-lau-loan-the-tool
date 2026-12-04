@@ -1,3 +1,4 @@
+use super::error::CommonNotice;
 use crate::activity::ActivityNotice;
 use crate::battle::BattleNotice;
 use crate::boss::BossNotice;
@@ -28,6 +29,19 @@ pub trait Msg {
     fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
         Vec::new()
     }
+}
+
+/// Hàm dịch lời truyền từ biên (server, admin: `game_i18n::tr` ở ngôn ngữ của người nhận) vào hàm của core hay storage
+/// phải ghi chữ vào database, như tiêu đề, nội dung và người gửi của thư Hệ Thống.
+pub type Translate<'a> = &'a (dyn Fn(&dyn Msg) -> String + Send + Sync);
+
+/// `Translate` cho test của core (không có i18n): khoá và tham số thay cho câu, như `GameError` in ra log.
+#[cfg(test)]
+pub(crate) fn test_translate() -> Translate<'static> {
+    fn any(msg: &dyn Msg) -> String {
+        format!("{} {:?}", msg.key(), msg.args())
+    }
+    &any
 }
 
 /// Để `nested` trả lời con đang nằm trong enum mà không phải chép.
@@ -70,6 +84,7 @@ pub enum Notice {
     Activity(ActivityNotice),
     Lucky(LuckyNotice),
     Quest(QuestNotice),
+    Common(CommonNotice),
 }
 
 impl Notice {
@@ -103,6 +118,7 @@ impl Msg for Notice {
             Self::Activity(n) => n.key(),
             Self::Lucky(n) => n.key(),
             Self::Quest(n) => n.key(),
+            Self::Common(n) => n.key(),
         }
     }
 
@@ -126,6 +142,7 @@ impl Msg for Notice {
             Self::Activity(n) => n.args(),
             Self::Lucky(n) => n.args(),
             Self::Quest(n) => n.args(),
+            Self::Common(n) => n.args(),
         }
     }
 
@@ -133,6 +150,10 @@ impl Msg for Notice {
         match self {
             Self::Welfare(n) => n.nested(),
             Self::Lucky(n) => n.nested(),
+            Self::Shops(n) => n.nested(),
+            Self::Open(n) => n.nested(),
+            Self::Inventory(n) => n.nested(),
+            Self::Ground(n) => n.nested(),
             _ => Vec::new(),
         }
     }
@@ -360,5 +381,11 @@ impl From<BossNotice> for Notice {
 impl From<LuyenNgucNotice> for Notice {
     fn from(n: LuyenNgucNotice) -> Self {
         Self::LuyenNguc(n)
+    }
+}
+
+impl From<CommonNotice> for Notice {
+    fn from(n: CommonNotice) -> Self {
+        Self::Common(n)
     }
 }
