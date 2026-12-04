@@ -28,6 +28,15 @@ namespace Games.Core.Specs
             public const float SignTextUnit = 1 / 32f;
             public const int FacesLeft = 0, FacesRight = 1;
             public const int KeyReach = 10;
+
+            /// <summary>
+            /// Nút lệnh HUD khi đứng ở cổng (lệnh 101 trong hàm dựng <c>sqir</c>, docs/app/map-travel.md#hộp-chờ-và-nút-vào): bấm thì
+            /// qua cổng như phím hướng, kể cả vòng xoáy (loại 1 chỉ vào được bằng nút này).
+            /// </summary>
+            public const int EnterCommand = 101;
+
+            // i18n: map.gate.enter
+            public static string EnterLabel => "Vào";
         }
     }
 }

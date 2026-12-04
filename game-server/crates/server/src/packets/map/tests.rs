@@ -86,3 +86,37 @@ fn npcs_and_portals_are_sent_at_their_feet() {
             .any(|(id, _, x, y)| (*id, *x, *y) == (p.id, p.x + 16, p.y + 32)));
     }
 }
+
+#[test]
+fn luyen_nguc_gates_are_sent_as_vortices() {
+    // Game gốc (LN1, REA 04/12): năm cổng của M15 và cổng ra của M18–M24 là bản ghi loại 1 (vòng xoáy 9206); biển "Trở Về",
+    // "Sơn Vi" vẫn là loại 0.
+    let cat = Catalog::builtin();
+    let at = |map| {
+        let c = Character {
+            map,
+            ..Default::default()
+        };
+        client::map(&map_body(&cat, &Layouts::default(), &c)).unwrap()
+    };
+    let m15 = at(15);
+    let mut vortices = m15.vortices.clone();
+    vortices.sort_unstable();
+    assert_eq!(vortices, [100015, 100115, 100215, 100315, 100615]);
+    assert!(
+        m15.portals.len() > vortices.len(),
+        "M15 còn biển Trở Về, Sơn Vi"
+    );
+    for (map, exit) in [
+        (18, 1718),
+        (19, 1819),
+        (20, 1920),
+        (21, 2021),
+        (22, 2122),
+        (23, 2223),
+        (24, 2324),
+    ] {
+        assert_eq!(at(map).vortices, [exit], "cổng ra của M{map}");
+    }
+    assert!(at(1).vortices.is_empty());
+}

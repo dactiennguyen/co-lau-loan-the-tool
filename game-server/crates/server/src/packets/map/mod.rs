@@ -26,9 +26,10 @@ pub(crate) fn map_body(cat: &Catalog, layouts: &Layouts, c: &Character) -> Vec<u
         w = w.u32(n.id).str(&n.name).u16(x).u16(y);
     }
     w = w.u16(portals.len() as u16);
+    // Byte cuối là hình của cổng (0 biển, 1 vòng xoáy), như byte loại của bản ghi `s2c/11` game gốc.
     for p in portals {
         let (x, y) = p.feet();
-        w = w.u32(p.id).str(&p.name).u16(x).u16(y);
+        w = w.u32(p.id).str(&p.name).u16(x).u16(y).u8(p.look.code());
     }
     match layouts.get(c.map) {
         Some(layout) => write_layout(w.u8(1), layout).into_bytes(),
@@ -134,6 +135,8 @@ pub mod client {
         pub y: u16,
         pub npcs: Vec<Spot>,
         pub portals: Vec<Spot>,
+        /// Mã các cổng vẽ thành vòng xoáy (byte hình = 1).
+        pub vortices: Vec<u32>,
         /// Lưới ô, nếu bản đồ có trong `data/maps/maps.toml`.
         pub layout: Option<game_core::layout::MapLayout>,
     }
@@ -142,13 +145,19 @@ pub mod client {
         let mut rd = Reader::new(payload);
         let (id, name, width, height) = (rd.u16()?, rd.str()?, rd.u16()?, rd.u16()?);
         let (x, y) = (rd.u16()?, rd.u16()?);
-        let mut spots = || -> Option<Vec<Spot>> {
-            (0..rd.u16()?)
-                .map(|_| Some((rd.u32()?, rd.str()?, rd.u16()?, rd.u16()?)))
-                .collect()
-        };
-        let npcs = spots()?;
-        let portals = spots()?;
+        let npcs = (0..rd.u16()?)
+            .map(|_| Some((rd.u32()?, rd.str()?, rd.u16()?, rd.u16()?)))
+            .collect::<Option<Vec<Spot>>>()?;
+        let (mut portals, mut vortices) = (Vec::new(), Vec::new());
+        for _ in 0..rd.u16()? {
+            let spot: Spot = (rd.u32()?, rd.str()?, rd.u16()?, rd.u16()?);
+            match rd.u8()? {
+                0 => {}
+                1 => vortices.push(spot.0),
+                _ => return None,
+            }
+            portals.push(spot);
+        }
         let layout = match rd.u8()? {
             0 => None,
             1 => {
@@ -177,6 +186,7 @@ pub mod client {
             y,
             npcs,
             portals,
+            vortices,
             layout,
         })
     }

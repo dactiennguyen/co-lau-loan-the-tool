@@ -215,6 +215,9 @@ Làm ngày 03/12 (server `crates/core/src/travel/`, `[world_map]` của `game-se
 | Biển "Bản đồ", "Trở Về", "Sơn Vi" | `s2c/13 ("M99", …)`, client mở Bản đồ thế giới | 13 cổng `kind = "world_map"`: UsePortal trả WorldMap mở = 1, client tắt hộp chờ và mở bảng, không đổi chỗ |
 | Gói `s2c/1274` | Đồ thị và cấp lúc đăng nhập | Không cần: bản làm lại có giao thức riêng, tự tìm đường đọc `world.toml` |
 | Hộp chờ "Vui lòng chờ..." | Hiện từ lúc gửi tới lúc có trả lời, nút Vào ẩn | Có (`GateWait`, [Chờ qua cổng](events/06-map-mobs.md#chờ-qua-cổng)); Vào thành dùng một `GateWait` riêng |
+| Vòng xoáy (loại 1) | Năm cổng ở M15 và cổng ra M18–M24 là bản ghi loại 1: vẽ vòng xoáy 9206 đúng ô cổng, tên vàng; chỉ vào bằng nút Vào | Từ 04/12 (giao thức 4): 12 cổng `look = "vortex"` trong `world.toml`, gói Map mang `u8` hình mỗi cổng, client dựng `VortexView` (trước đó vẽ thành biển dồn ra mép bản đồ và không vào được) |
+| Nút Vào | Đứng ở cổng (biển hay vòng xoáy) thì nút lệnh HUD là "Vào" (lệnh 101), ẩn khi hộp chờ mở | Từ 04/12: `WorldScreen.ShowGateCommand` (`HudActionButton`); hộp kết quả trận giữ nút "Đóng" thì nhường |
+| Chỗ đến khi qua vòng xoáy | M15 → M18–M21 góc (144, 192), → M24 (144, 320); về M15 góc (262, 160), (460, 160), (640, 160), (802, 288), (172, 416) theo cổng ra M18, M19, M20, M21, M24 (pl1) | Từ 04/12 `to_x`, `to_y` = góc + (8, 32) [Suy luận theo (100, 32) → (108, 64)] |
 
 **So ảnh (03/12):** mock `hud-worldmap-net` (cờ khoá của phamnguyen cấp 2: chỉ M1 mở, cấp và khoá đi qua `ApplyWorldMap` như gói
 WorldMap thật) so với ảnh máy `captures/mt1-2026-12-03/w1.png` cùng nhân vật: 10 ổ khoá và Thanh Khê không khoá trùng từng điểm ảnh

@@ -7,7 +7,7 @@ namespace Games.UI.Screens
     // docs/app/events/06-map-mobs.md#qua-cổng
     sealed partial class MapView
     {
-        public MapEntityLayer.GateView GateNear { get; private set; }
+        public MapEntityLayer.GateSpot GateNear { get; private set; }
         public event Action<MapPlace> GateEntered;
 
         void FindGate()
@@ -16,7 +16,7 @@ namespace Games.UI.Screens
             float left = Body.X - PhysicsSpec.Width / 2, top = Body.Y - PhysicsSpec.Height;
             if (GateNear != null && !PortalPlacement.Touches(GateNear.Record, left, top)) GateNear = null;
             if (GateNear != null) return;
-            foreach (MapEntityLayer.GateView g in Entities.Gates)
+            foreach (MapEntityLayer.GateSpot g in Entities.GateSpots)
                 if (PortalPlacement.Touches(g.Record, left, top)) { GateNear = g; return; }
         }
 

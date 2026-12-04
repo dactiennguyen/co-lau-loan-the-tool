@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Net;
+using Games.Core.Specs;
 using Games.Core.World;
 
 namespace Games.UI.Screens
@@ -71,6 +72,45 @@ namespace Games.UI.Screens
         void TrackGate()
         {
             if (_view != null && _view.GateNear == null) _gateWait?.Left();
+            ShowGateCommand();
+        }
+
+        GateCommand _gateCommand;
+
+        void ShowGateCommand()
+        {
+            _gateCommand ??= new GateCommand(_hud.ActionButton);
+            _gateCommand.Update(_view?.GateNear != null, _gateWait != null && _gateWait.Waiting, _result != null, PressGate);
+        }
+
+        void PressGate()
+        {
+            if (_view == null || _gateWait != null && _gateWait.Waiting) return;
+            _view.EnterGate();
+            ShowGateCommand();
+        }
+    }
+
+    /// <summary>
+    /// Nút "Vào" của HUD (docs/app/map-travel.md#hộp-chờ-và-nút-vào): hiện khi đứng ở cổng (<c>sqir.N</c>, biển hay vòng xoáy),
+    /// ẩn khi hộp "Vui lòng chờ..." đang mở (<c>sqir.g()</c> chỉ ra lệnh 101 khi <c>aa</c> = 0) và trả lại khi bị từ chối hay hết
+    /// giờ (<c>sqir.z()</c>). Hộp kết quả trận giữ nút cho "Đóng" thì nhường, không xoá nút của hộp.
+    /// </summary>
+    sealed class GateCommand
+    {
+        readonly HudActionButton _button;
+
+        public GateCommand(HudActionButton button) { _button = button; }
+
+        public bool Shown { get; private set; }
+
+        public void Update(bool atGate, bool waiting, bool taken, System.Action press)
+        {
+            bool want = atGate && !waiting && !taken;
+            if (want == Shown) return;
+            Shown = want;
+            if (want) _button.Set(MapEntitySpec.Portal.EnterLabel, press);
+            else if (!taken) _button.Clear();
         }
     }
 }

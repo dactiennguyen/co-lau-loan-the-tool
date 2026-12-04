@@ -441,7 +441,8 @@ Ba số đếm lùi về 0 nên mọi dòng kết thúc ở `"   0"`. Remake: `R
 - **Bấm.** `com.g.t.sqap.touchDown` (0x369ae50) trong ô `c` khi `b` thì `button.a(true)`; `touchUp` (0x369e2d4) `button.a(false)` và **chỉ khi
   còn trong ô** gọi `sqag.b()` (0x36b33c8) = `x.d(−1, y.a())`. Remake: `HudActionPress` (nhấn đổi ảnh và hạ chữ, nhả trong ô mới bắn).
 - Remake: `HudActionButton` thuộc `HudControls` (lớp HUD, không thuộc hộp), `WorldHud.SetAction` / `ClearAction`; hằng
-  `HudControlsSpec.Action`. Remake chưa có lệnh riêng nào của bản đồ cho nút này ("Vào", "Nói Chuyện", "Nhặt" của `sqir`), nên trả nút là ẩn.
+  `HudControlsSpec.Action`. Lệnh riêng của bản đồ: từ 04/12 có "Vào" (101) khi đứng ở cổng (`WorldScreen.ShowGateCommand`,
+  [map-travel](map-travel.md#hộp-chờ-và-nút-vào)); "Nói Chuyện", "Nhặt" của `sqir` chưa có, nên ngoài cổng trả nút là ẩn.
 
 ### Đóng hộp (`com.mh.sqlf.d`, 113)
 
@@ -503,7 +504,8 @@ Còn mở (hộp kết quả):
 - `c2s/31` khi đổi cấp (bước 5 của [Đóng hộp](#đóng-hộp-commhsqlfd-113)): `IWorldDataSource` / `IBattleSource` không có chỗ, nghĩa gói chưa rõ.
 - `sqlf.v()` phần nhiệm vụ (`sqmo.a/b/c`, hộp "nhiệm vụ đã xong") và `sqlf.E()` hộp "Bạn nhận được: " (`sqin.n`): remake chưa có.
 - Ai đọc `sqir.s`: remake không chặn nhân vật khi hộp mở.
-- Lệnh riêng của bản đồ trên nút HUD ("Vào" 101, "Nói Chuyện" 107, "Nhặt" 110/2000 trong hàm dựng `sqir`): khi nào gắn vào `sqag`.
+- Lệnh riêng của bản đồ trên nút HUD ("Nói Chuyện" 107, "Nhặt" 110/2000 trong hàm dựng `sqir`): khi nào gắn vào `sqag`. "Vào" 101
+  đã làm theo số đo (đứng ở cổng thì hiện), chưa REA chỗ gắn.
 - `sqte.a` với số âm (chữ `ab/O` khi `O < 0`): remake `ResultText.Group` in `-N` không nhóm.
 - Đỉnh chữ "Đóng" theo `sqd.b()` của chelthm16 (MSDF): remake căn giữa dọc, chưa so ảnh máy.
 

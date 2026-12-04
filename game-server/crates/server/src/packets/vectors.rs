@@ -97,6 +97,9 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     x2.exp_x2_until = 1_000_000 + 3_600_000;
     let mut no_layout = p.character.clone();
     no_layout.map = 999;
+    // Cổng Luyện Ngục của dữ liệu thật: năm vòng xoáy và hai biển (hình 1 và 0 trong gói Map).
+    let mut luyen_nguc = p.character.clone();
+    luyen_nguc.map = 15;
     let shared = Shared::with_today(
         std::sync::Arc::new(game_storage::MemoryStore::default()),
         || Date {
@@ -280,6 +283,12 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "Map(no layout)",
             s2c::MAP,
             map_body(&cat, &layouts, &no_layout),
+        ),
+        (
+            "s2c",
+            "Map(M15)",
+            s2c::MAP,
+            map_body(&Catalog::builtin(), &Layouts::default(), &luyen_nguc),
         ),
         ("s2c", "Mobs", s2c::MOBS, mobs_body(&shared, 2, 0)),
         (

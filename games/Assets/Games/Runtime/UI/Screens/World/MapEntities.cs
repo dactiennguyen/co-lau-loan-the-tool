@@ -19,6 +19,7 @@ namespace Games.UI.Screens
         readonly List<NpcView> _npcs = new List<NpcView>();
         readonly List<GateView> _gates = new List<GateView>();
         readonly List<VortexView> _vortices = new List<VortexView>();
+        readonly List<GateSpot> _spots = new List<GateSpot>();
         readonly List<MobView> _mobs = new List<MobView>();
         readonly MobLanes _lanes;
         long _tick = -1;
@@ -74,8 +75,18 @@ namespace Games.UI.Screens
             foreach (MapPlace p in map.places)
             {
                 if (p.type == MapPlace.Npc) _npcs.Add(new NpcView(this, p));
-                else if (p.type == MapPlace.Vortex || listed != null && System.Array.IndexOf(listed.vortices, (int)p.id) >= 0) _vortices.Add(new VortexView(this, p));
-                else _gates.Add(new GateView(this, p));
+                else if (p.type == MapPlace.Vortex || listed != null && System.Array.IndexOf(listed.vortices, (int)p.id) >= 0)
+                {
+                    var v = new VortexView(this, p);
+                    _vortices.Add(v);
+                    _spots.Add(v);
+                }
+                else
+                {
+                    var g = new GateView(this, p);
+                    _gates.Add(g);
+                    _spots.Add(g);
+                }
             }
             _mobRoot = mobRoot;
             if (serverMobs != null) SetServerMobs(serverMobs);
@@ -467,17 +478,39 @@ namespace Games.UI.Screens
 
         public IReadOnlyList<GateView> Gates => _gates;
 
-        public sealed class GateView
+        /// <summary>Mọi chỗ qua cổng (biển và vòng xoáy) theo thứ tự trong gói, như danh sách bản ghi <c>sqir</c> duyệt mỗi tick.</summary>
+        public IReadOnlyList<GateSpot> GateSpots => _spots;
+
+        /// <summary>
+        /// Một chỗ qua cổng (docs/app/events/06-map-mobs.md#qua-cổng): hộp bản ghi <c>(jn.d, jn.e, jn.f, jn.g)</c> cắt hitbox thì là
+        /// <c>sqir.N</c>, kể cả biển <c>sqfu</c> lẫn vòng xoáy <c>sqii</c>. <see cref="Dir"/>, <see cref="Left"/>, <see cref="Width"/>
+        /// là hướng và hộp hình mà phím hướng so (chỉ biển vào bằng phím).
+        /// </summary>
+        public abstract class GateSpot
         {
             public readonly MapPlace Place;
-            public readonly int Left, Top, Width, Height;
-            public readonly int Dir;
             public readonly (int left, int top, int width, int height) Record;
 
-            public GateView(MapEntityLayer layer, MapPlace p)
+            protected GateSpot(MapPlace p)
             {
                 Place = p;
                 Record = PortalPlacement.Record(p);
+            }
+
+            public abstract int Dir { get; }
+            public abstract int Left { get; }
+            public abstract int Width { get; }
+        }
+
+        public sealed class GateView : GateSpot
+        {
+            public override int Left { get; }
+            public override int Width { get; }
+            public override int Dir { get; }
+            public readonly int Top, Height;
+
+            public GateView(MapEntityLayer layer, MapPlace p) : base(p)
+            {
                 Dir = PortalPlacement.Dir(p, layer._map.layout?.cols ?? 0);
                 RectTransform node = UiKit.Node("Portal " + p.id, layer._root);
                 node.anchorMin = node.anchorMax = node.pivot = new Vector2(0, 1);
@@ -485,7 +518,10 @@ namespace Games.UI.Screens
                 Texture2D tex = layer._art != null ? layer._art.signpost : null;
                 int w = tex != null ? tex.width / 2 : MapEntityViewSpec.Gate.SignWidth, h = tex != null ? tex.height / 2 : MapEntityViewSpec.Gate.SignHeight;
                 (int left, int top, bool pointsLeft) = PortalPlacement.Sign(p.x, p.y, w, h, layer._map.layout?.cols ?? 0);
-                (Left, Top, Width, Height) = (left, top, w, h);
+                Left = left;
+                Width = w;
+                Top = top;
+                Height = h;
                 if (tex != null)
                 {
                     RawImage img = new GameObject("Sign", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
@@ -504,20 +540,25 @@ namespace Games.UI.Screens
             public void Animate(long tick) { }
         }
 
-        public sealed class VortexView
+        public sealed class VortexView : GateSpot
         {
             readonly FxView _sprite;
             readonly FxAction _spin;
-            public readonly MapPlace Place;
-            public readonly int Left, Top, Width;
+            public override int Left { get; }
+            public override int Width { get; }
+            public readonly int Top;
 
-            public VortexView(MapEntityLayer layer, MapPlace p)
+            /// <summary><c>sqii.d</c> = 1 như mọi vòng xoáy; không dùng vì loại 1 không vào bằng phím.</summary>
+            public override int Dir => MapEntitySpec.Portal.FacesRight;
+
+            public VortexView(MapEntityLayer layer, MapPlace p) : base(p)
             {
-                Place = p;
                 FxSheet fx = layer._art != null ? layer._art.Fx(MapEntitySpec.Portal.Sheet) : null;
                 _spin = fx?.Action(0);
                 int boxW = _spin?.Width ?? MapEntityViewSpec.Vortex.BoxWidth, boxH = _spin?.Height ?? MapEntityViewSpec.Vortex.BoxHeight;
-                (Left, Top) = PortalPlacement.Box(p.x, p.y, boxW, boxH);
+                (int left, int top) = PortalPlacement.Box(p.x, p.y, boxW, boxH);
+                Left = left;
+                Top = top;
                 Width = boxW / MapEntitySpec.Npc.SheetDivisor;
                 RectTransform node = UiKit.Node("Vortex " + p.id, layer._root);
                 node.anchorMin = node.anchorMax = node.pivot = new Vector2(0, 1);

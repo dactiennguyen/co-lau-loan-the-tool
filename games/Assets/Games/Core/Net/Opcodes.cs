@@ -9,8 +9,9 @@ namespace Games.Core.Net
         /// <summary>
         /// 2: NpcSay có các nút của hộp thoại, thêm NpcChoose (game-server/docs/rules/npc-menu.md). 3: mọi bản ghi món có thêm
         /// chỉ số món ở cuối, mã theo bảng <c>it0</c> của game gốc (game-server/docs/rules/items.md#chỉ-số-trong-bản-ghi-món).
+        /// 4: mỗi cổng trong gói Map có thêm <c>u8</c> hình (0 biển, 1 vòng xoáy).
         /// </summary>
-        public const int ProtocolVersion = 3;
+        public const int ProtocolVersion = 4;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S

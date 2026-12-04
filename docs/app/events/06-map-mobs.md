@@ -771,6 +771,10 @@ Câu hỏi 03/12: "game gốc có cho nhân vật lên cao rồi rơi xuống l�
   (`ảnh / 2`) chưa đo trên điện thoại. Nhánh vào cổng vẫn đi
   `IMapEventSource.EnterGate` (bản offline `Games.Dev.MockMapEvents` trả bản đồ offline ở (200, 5)) → `WorldScreen.Enter`.
   Chế độ Online đi đường dưới đây ([Chờ qua cổng](#chờ-qua-cổng)).
+- Unity 04/12 (giao thức 4): gói Map mang `u8` hình mỗi cổng (`MapPlace.Portal` 0 / `MapPlace.Vortex` 1). `GateView` (biển) và
+  `VortexView` (vòng xoáy) cùng là `MapEntityLayer.GateSpot` với `Record = PortalPlacement.Record(place)`; `FindGate` duyệt
+  `GateSpots` theo thứ tự gói, như `sqir.N` nhận cả `sqfu` lẫn `sqii`. Vòng xoáy không vào bằng phím (`EntersByKey` loại 1), chỉ bằng
+  nút Vào của HUD.
 
 ### Chờ qua cổng
 

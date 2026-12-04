@@ -162,7 +162,7 @@ Danh sách gộp, kiểm lại trong code ngày 03/12 (chi tiết từng phần 
 - Nhiệm vụ phụ / nhiều nhiệm vụ trên HUD.
 
 **Bước 7 (phát hành):** TLS cho cổng game (mật khẩu vẫn đi dạng chữ), tự nối lại khi rớt mạng, bản production bỏ
-`LocalAuthService`. Kiểm phiên bản giao thức đã có (Hello, giao thức 3: bản cũ được báo "Phiên bản game đã cũ").
+`LocalAuthService`. Kiểm phiên bản giao thức đã có (Hello, giao thức 4 từ 04/12: bản cũ được báo "Phiên bản game đã cũ").
 
 **Bot chơi thử (NetJourneyTests, 03/12: tới nhiệm vụ 19 trong 56 phút, 527 trận) báo lỗi thật, chưa sửa:**
 - **Server kéo nhân vật về khi nhảy cạnh cột thang** (ô 0x23 không có bit 0x08): bản đồ 2 cột 33, 52, 57, 69; bản đồ 4 cột 22.

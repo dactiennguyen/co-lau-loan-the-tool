@@ -82,6 +82,35 @@ pub struct PortalDef {
     pub min_level: u16,
     #[serde(default, skip_serializing_if = "PortalKind::is_map")]
     pub kind: PortalKind,
+    /// Hình của cổng trên bản đồ, gửi trong gói Map (byte loại `jn.a` của bản ghi `s2c/11` game gốc).
+    #[serde(default, skip_serializing_if = "PortalLook::is_sign")]
+    pub look: PortalLook,
+}
+
+/// Hình của cổng (docs/app/events/06-map-mobs.md#qua-cổng): game gốc dựng `sqfu` (biển) cho loại 0, `sqii` (vòng xoáy 9206) cho
+/// loại 1. Vòng xoáy không vào bằng phím hướng, chỉ bằng nút Vào.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PortalLook {
+    /// Biển chỉ đường ở mép bản đồ (loại 0).
+    #[default]
+    Sign,
+    /// Vòng xoáy đặt đúng ô cổng, tên vàng phía trên (loại 1): năm cổng ở M15, cổng ra của Luyện Ngục và Hang Bạch Hổ.
+    Vortex,
+}
+
+impl PortalLook {
+    pub fn is_sign(&self) -> bool {
+        *self == PortalLook::Sign
+    }
+
+    /// Byte loại trong gói Map.
+    pub fn code(self) -> u8 {
+        match self {
+            PortalLook::Sign => 0,
+            PortalLook::Vortex => 1,
+        }
+    }
 }
 
 /// Loại cổng (docs/app/map-travel.md, game gốc MT1 03/12/2026).

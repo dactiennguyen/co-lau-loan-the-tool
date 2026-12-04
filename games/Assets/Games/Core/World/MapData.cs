@@ -97,9 +97,14 @@ namespace Games.Core.World
         {
             var r = new PacketReader(payload);
             var m = new MapData { id = r.U16(), name = r.Str(), width = r.U16(), height = r.U16(), x = r.U16(), y = r.U16() };
-            foreach (int type in new[] { MapPlace.Npc, MapPlace.Portal })
-                for (int n = r.U16(); n > 0; n--)
-                    m.places.Add(new MapPlace { type = type, id = r.U32(), name = r.Str(), x = r.U16(), y = r.U16() });
+            for (int n = r.U16(); n > 0; n--)
+                m.places.Add(new MapPlace { type = MapPlace.Npc, id = r.U32(), name = r.Str(), x = r.U16(), y = r.U16() });
+            for (int n = r.U16(); n > 0; n--)
+            {
+                var p = new MapPlace { id = r.U32(), name = r.Str(), x = r.U16(), y = r.U16() };
+                p.type = PortalType(r.U8());
+                m.places.Add(p);
+            }
             int hasLayout = r.U8();
             if (hasLayout == 1) m.layout = MapLayout.Read(r);
             else if (hasLayout != 0) throw new FormatException("Cờ lưới " + hasLayout + " không hợp lệ");
@@ -107,15 +112,22 @@ namespace Games.Core.World
             return m;
         }
 
+        // Byte hình của cổng (giao thức 4), như byte loại jn.a của bản ghi s2c/11 game gốc: 0 biển (sqfu), 1 vòng xoáy (sqii).
+        static int PortalType(int look)
+        {
+            if (look != MapPlace.Portal && look != MapPlace.Vortex) throw new FormatException("Hình cổng " + look + " không hợp lệ");
+            return look;
+        }
+
         public static byte[] Write(MapData m)
         {
             PacketWriter w = new PacketWriter().U16(m.id).Str(m.name).U16(m.width).U16(m.height).U16(m.x).U16(m.y);
-            foreach (int type in new[] { MapPlace.Npc, MapPlace.Portal })
-            {
-                List<MapPlace> list = m.places.FindAll(p => p.type == type);
-                w.U16(list.Count);
-                foreach (MapPlace p in list) w.U32(p.id).Str(p.name).U16(p.x).U16(p.y);
-            }
+            List<MapPlace> npcs = m.places.FindAll(p => p.type == MapPlace.Npc);
+            w.U16(npcs.Count);
+            foreach (MapPlace p in npcs) w.U32(p.id).Str(p.name).U16(p.x).U16(p.y);
+            List<MapPlace> gates = m.places.FindAll(p => p.type != MapPlace.Npc);
+            w.U16(gates.Count);
+            foreach (MapPlace p in gates) w.U32(p.id).Str(p.name).U16(p.x).U16(p.y).U8(p.type);
             w.U8(m.layout != null ? 1 : 0);
             m.layout?.Write(w);
             return w.ToArray();

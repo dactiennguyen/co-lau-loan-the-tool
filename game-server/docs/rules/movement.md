@@ -63,6 +63,8 @@ Mốc nhiệm vụ của từng bản đồ là nhiệm vụ có bước "Đến
   chung của mọi bản đồ (`arrive_x`, `arrive_y`: chân (108, 64), tức `s2c/11` (100, 32) của game gốc ở cả 22 bản đồ đã vào),
   server thả xuống mặt đứng như khi qua cổng. Bước "Đến …" của nhiệm vụ xong ngay khi vào.
 - Biển "Bản đồ", "Trở Về", "Sơn Vi" (`kind = "world_map"`): UsePortal trả WorldMap với mở = 1, client mở bảng; không đổi chỗ.
+- Hình của cổng (`look`, gửi trong gói Map): mặc định biển ở mép bản đồ; `look = "vortex"` là vòng xoáy đặt đúng ô cổng (năm cổng
+  của M15 và cổng ra M18–M24, như bản ghi loại 1 của game gốc). Vòng xoáy chỉ vào bằng nút Vào; luật qua cổng không đổi.
 - Client không gửi EnterRegion cho dòng khoá (nút Vào thành mờ, như game gốc); server vẫn kiểm.
 
 ## Kiểm tra di chuyển

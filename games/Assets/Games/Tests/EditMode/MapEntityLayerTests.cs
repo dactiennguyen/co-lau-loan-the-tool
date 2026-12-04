@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using System.Linq;
+using Games.Core.Net;
+using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Screens;
 using Games.UI.Specs;
@@ -96,6 +99,92 @@ namespace Games.Tests
                 Assert.AreEqual((NpcPlacement.RecordLeft(241) + (48 - 41) / 2, NpcPlacement.RecordTop(201) + (48 - 41) / 2), (v.Left, v.Top), "A = (jn.f − W)/2 + jn.d");
             }
             finally { Object.DestroyImmediate(go); }
+        }
+
+        /// <summary>Bản đồ offline M1 với một vòng xoáy (loại 1) đúng chỗ nhân vật đứng sau khi rơi xuống.</summary>
+        static MapData WithVortexUnderHero(out MapPlace vortex)
+        {
+            TextAsset offline = Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap);
+            Assume.That(offline, Is.Not.Null);
+            MapData map = MapPacket.Read(offline.bytes);
+            map.places.Clear();
+            var go = new GameObject("Probe", typeof(RectTransform));
+            Vector2 feet;
+            try
+            {
+                var probe = new MapView((RectTransform)go.transform, map, null, null, new List<MobInfo>());
+                Assume.That(probe.Body, Is.Not.Null);
+                for (int i = 0; i < 200 && probe.Body.State != MoveState.Stand; i++) probe.StepHero();
+                feet = probe.Feet;
+            }
+            finally { Object.DestroyImmediate(go); }
+            vortex = new MapPlace
+            {
+                type = MapPlace.Vortex, id = 100015, name = "Luyện Ngục 1",
+                x = Mathf.RoundToInt(feet.x / MapSpec.ClientPerServer), y = Mathf.RoundToInt(feet.y / MapSpec.ClientPerServer),
+            };
+            map.places.Add(vortex);
+            return map;
+        }
+
+        [Test]
+        public void Standing_in_a_vortex_finds_the_gate_but_arrow_keys_do_not_enter()
+        {
+            MapData map = WithVortexUnderHero(out MapPlace vortex);
+            var go = new GameObject("World", typeof(RectTransform));
+            try
+            {
+                var view = new MapView((RectTransform)go.transform, map, null, null, new List<MobInfo>());
+                for (int i = 0; i < 200 && view.Body.State != MoveState.Stand; i++) view.StepHero();
+                view.StepHero();
+                Assert.IsInstanceOf<MapEntityLayer.VortexView>(view.GateNear, "sqir.N là cả sqii, không chỉ biển sqfu");
+                Assert.AreEqual(PortalPlacement.Record(vortex), view.GateNear.Record);
+                MapPlace entered = null;
+                view.GateEntered += p => entered = p;
+                Assert.IsFalse(view.GateKey(AttackSpec.Key.Right), "loại 1 không vào bằng phím");
+                Assert.IsFalse(view.GateKey(AttackSpec.Key.Left));
+                Assert.IsNull(entered);
+                Assert.IsTrue(view.EnterGate(), "nút Vào");
+                Assert.AreSame(vortex, entered);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void The_hud_shows_Vao_while_standing_at_a_gate()
+        {
+            var host = new GameObject("Host", typeof(RectTransform));
+            try
+            {
+                var action = new HudActionButton(host.transform);
+                var gate = new GateCommand(action);
+                int pressed = 0;
+                System.Action press = () => pressed++;
+
+                gate.Update(atGate: false, waiting: false, taken: false, press);
+                Assert.IsFalse(action.Shown, "không đứng ở cổng: không có lệnh");
+                gate.Update(atGate: true, waiting: false, taken: false, press);
+                Assert.AreEqual((true, MapEntitySpec.Portal.EnterLabel), (action.Shown, action.Label), "lệnh 101 của sqir khi có N");
+                action.Press(true);
+                action.Release(true);
+                Assert.AreEqual(1, pressed, "bấm Vào thì qua cổng");
+
+                gate.Update(atGate: true, waiting: true, taken: false, press);
+                Assert.IsFalse(action.Shown, "hộp chờ mở (aa = 1): nút ẩn (video MT1)");
+                gate.Update(atGate: true, waiting: false, taken: false, press);
+                Assert.IsTrue(action.Shown, "bị từ chối hay hết giờ: z() trả lệnh của cổng");
+
+                action.Set("Đóng", () => { });
+                gate.Update(atGate: true, waiting: false, taken: true, press);
+                Assert.AreEqual((true, "Đóng"), (action.Shown, action.Label), "hộp kết quả trận giữ nút");
+                action.Clear();
+                gate.Update(atGate: true, waiting: false, taken: false, press);
+                Assert.AreEqual((true, MapEntitySpec.Portal.EnterLabel), (action.Shown, action.Label), "đóng hộp mà còn ở cổng: Vào lại");
+
+                gate.Update(atGate: false, waiting: false, taken: false, press);
+                Assert.IsFalse(action.Shown, "rời cổng thì trả nút");
+            }
+            finally { Object.DestroyImmediate(host); }
         }
     }
 }
