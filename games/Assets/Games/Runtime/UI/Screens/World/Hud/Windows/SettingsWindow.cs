@@ -5,6 +5,7 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using SetSpec = Games.UI.Specs.HudSettingsSpec;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

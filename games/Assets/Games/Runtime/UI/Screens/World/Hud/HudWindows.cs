@@ -3,26 +3,78 @@ using Games.Core.Common;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
+    /// <summary>
+    /// Mở/đóng cửa sổ HUD: giữ cửa sổ đang mở (<see cref="Current"/>), khung chung (<see cref="Begin"/>, <see cref="Dialog(string, string, float, float, float, float, float, float, float, float)"/>)
+    /// và một đối tượng cho mỗi cửa sổ đã tách thành class (<see cref="HudWindowBase"/>). API cũ (<c>Zone()</c>, <c>Friends()</c>…) giữ dạng
+    /// hàm một dòng chuyển tới cửa sổ, để WorldHud, Dev, UiMock và test không phải đổi. Cửa sổ chưa tách vẫn là file <c>partial</c>.
+    /// </summary>
     sealed partial class HudWindows
     {
-        public static readonly Color Ink = UiColor.Of(Palette.Navy);
-        public static readonly Color GroupInk = UiColor.Of(Palette.Blue);
-        public static readonly Color Muted = UiColor.Of(Palette.Hud.Muted);
-
         readonly RectTransform _hudRoot;
         readonly WorldHud _hud;
         RectTransform _layer;
         GameObject _current;
         string _currentName;
+        /// <summary>Cửa sổ (class) dựng <see cref="_current"/>; null khi cửa sổ đang mở còn là phần <c>partial</c>.</summary>
+        HudWindowBase _owner;
+
+        // Cửa sổ đã tách (giai đoạn H), xếp theo tên.
+        readonly BachHoWindow _bachHo;
+        readonly BaoDienWindow _baoDien;
+        readonly CommunityWindow _community;
+        readonly FirstChargeWindow _firstCharge;
+        readonly FriendsWindow _friends;
+        readonly MenuWindow _menu;
+        readonly PrivilegeWindow _privilege;
+        readonly QuestsWindow _quests;
+        readonly RankingWindow _ranking;
+        readonly TodoWindow _todo;
+        readonly TopUpWindow _topUp;
+        readonly WhisperBox _whisperBox;
+        readonly ZoneWindow _zone;
 
         public HudWindows(RectTransform hudRoot, WorldHud hud)
         {
             _hudRoot = hudRoot;
             _hud = hud;
+            _bachHo = new BachHoWindow(this);
+            _baoDien = new BaoDienWindow(this);
+            _community = new CommunityWindow(this);
+            _firstCharge = new FirstChargeWindow(this);
+            _friends = new FriendsWindow(this);
+            _menu = new MenuWindow(this);
+            _privilege = new PrivilegeWindow(this);
+            _quests = new QuestsWindow(this);
+            _ranking = new RankingWindow(this);
+            _todo = new TodoWindow(this);
+            _topUp = new TopUpWindow(this);
+            _whisperBox = new WhisperBox(this);
+            _zone = new ZoneWindow(this);
         }
+
+        public void BachHo() => _bachHo.Open();
+        public void BaoDien() => _baoDien.Open();
+        public void Community() => _community.Open();
+        public void FirstCharge() => _firstCharge.Open();
+        public void Friends() => _friends.Open();
+        /// <summary>Danh sách bạn vừa đổi (gói Friends, hay thêm trên máy): vẽ lại cửa sổ Bạn bè đang mở.</summary>
+        public void FriendsChanged() => _friends.Changed();
+        public void Menu() => _menu.Open();
+        public void Privilege() => _privilege.Open();
+        public void Quests(int tab = 0) => _quests.Open(tab);
+        public void Ranking() => _ranking.Open();
+        public void Todo(string title) => _todo.Open(title);
+        public void TopUp() => _topUp.Open();
+        internal GameObject WhisperBox(Transform parent, long id, string name) => _whisperBox.Open(parent, id, name);
+        public void Zone() => _zone.Open();
+        /// <summary>Danh sách khu vừa đổi (<see cref="WorldHud.ZonesUpdated"/>): vẽ lại cửa sổ Khu vực đang mở.</summary>
+        public void ZonesChanged() => _zone.Changed();
+
+        internal WorldHud Hud => _hud;
 
         RectTransform Layer
         {
@@ -90,6 +142,9 @@ namespace Games.UI.Screens
 
         public void Close()
         {
+            HudWindowBase owner = _owner;
+            _owner = null;
+            owner?.OnHide();
             if (_current != null)
             {
                 if (Application.isPlaying) UnityEngine.Object.Destroy(_current);
@@ -99,7 +154,10 @@ namespace Games.UI.Screens
             _currentName = null;
         }
 
-        RectTransform Begin(string name, bool outsideCloses)
+        /// <summary>Ghi cửa sổ (class) vừa dựng gốc đang mở, để <see cref="Close"/> gọi <see cref="HudWindowBase.OnHide"/> của nó.</summary>
+        internal void Own(HudWindowBase window) => _owner = window;
+
+        internal RectTransform Begin(string name, bool outsideCloses)
         {
             Close();
             Image block = UiKit.Image(name, Layer, new Color(0, 0, 0, 0));
@@ -110,7 +168,7 @@ namespace Games.UI.Screens
             return block.rectTransform;
         }
 
-        RectTransform Dialog(string name, string title, float x, float y, float w, float h,
+        internal RectTransform Dialog(string name, string title, float x, float y, float w, float h,
             float growL = 0, float growT = 0, float growR = 0, float growB = 0)
         {
             RectTransform root = Begin(name, false);
@@ -130,88 +188,21 @@ namespace Games.UI.Screens
             return content;
         }
 
-        /// <summary>Đổi ô viết theo stage dọc thật (x, y từ góc trên trái) sang toạ độ <see cref="Dialog(string, string, Rect, Vector4)"/>
-        /// (neo giữa, khung thiết kế ngang 1068×500).</summary>
-        static Rect FromStage(Rect r)
-        {
-            (int sw, int sh) = StageSize.Current();
-            return new Rect(r.x + (HudStageSpec.Width - sw) / 2f, r.y + (HudStageSpec.Height - sh) / 2f, r.width, r.height);
-        }
-
-        RectTransform Dialog(string name, string title, Rect box, Vector4 grow = default) =>
+        internal RectTransform Dialog(string name, string title, Rect box, Vector4 grow = default) =>
             Dialog(name, title, box.x, box.y, box.width, box.height, grow.x, grow.y, grow.z, grow.w);
 
-        void Corners(RectTransform f, float w, float h)
+        internal RectTransform Win(string name, string title, float left, float top, float w, float h, float scale = 1)
         {
-            const float c = HudFrameSpec.Corner.Size;
-            UiKit.Img(f, "CornerTL", HudFrameSpec.Corner.TL, 0, 0, c, c);
-            UiKit.Img(f, "CornerTR", HudFrameSpec.Corner.TR, w - c, 0, c, c);
-            UiKit.Img(f, "CornerBL", HudFrameSpec.Corner.BL, 0, h - c, c, c);
-            UiKit.Img(f, "CornerBR", HudFrameSpec.Corner.BR, w - c, h - c, c, c);
+            RectTransform c = Dialog(name, title, left, top, w, h);
+            if (scale != 1) c.parent.localScale = new Vector3(scale, scale, 1);
+            return c;
         }
 
-        static Image Panel(Transform parent, string name, float x, float y, float w, float h) =>
-            UiKit.Nine(parent, name, HudFrameSpec.Panel.Key, HudFrameSpec.Panel.Slice, x, y, w, h);
+        internal RectTransform Win(string name, string title, Rect box, float scale = 1) => Win(name, title, box.x, box.y, box.width, box.height, scale);
 
-        static Image Panel(Transform parent, string name, Rect r) => Panel(parent, name, r.x, r.y, r.width, r.height);
-
-        static Image Card(Transform parent, string name, string key, float x, float y, float w, float h) =>
-            UiKit.Nine(parent, name, key, HudCommonSpec.RowCardSlice, x, y, w, h);
-
-        static Image Card(Transform parent, string name, string key, Rect r) => Card(parent, name, key, r.x, r.y, r.width, r.height);
-
-        static Button Btn(Transform parent, string label, bool blue, float x, float y, float w, float h, Action click)
+        internal void HudToast(string text)
         {
-            string key = blue ? HudFrameSpec.Button.Blue : HudFrameSpec.Button.Gray;
-            Image bg = UiKit.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
-            UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(HudFrameSpec.Button.FontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, w, h);
-            return UiKit.Click(bg, click);
+            if (!string.IsNullOrEmpty(text)) UiKit.Toast(_hudRoot, text);
         }
-
-        static Button Btn(Transform parent, string label, bool blue, Rect r, Action click) =>
-            Btn(parent, label, blue, r.x, r.y, r.width, r.height, click);
-
-        static Image Tab(Transform parent, string label, bool active, float x, float y, float w, float h, Action click)
-        {
-            Image bg = UiKit.Nine(parent, label, active ? HudFrameSpec.Tab.Active : HudFrameSpec.Tab.Normal, HudFrameSpec.Tab.Slice, x, y, w, h);
-            UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(HudFrameSpec.Tab.FontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, w, h);
-            UiKit.Click(bg, click);
-            return bg;
-        }
-
-        static Image Tab(Transform parent, string label, bool active, Rect r, Action click) =>
-            Tab(parent, label, active, r.x, r.y, r.width, r.height, click);
-
-        static void SetTab(Image tab, bool active)
-        {
-            tab.sprite = UiKit.Sliced(active ? HudFrameSpec.Tab.Active : HudFrameSpec.Tab.Normal, HudFrameSpec.Tab.Slice);
-            Outline o = tab.GetComponentInChildren<Outline>();
-            if (o != null) o.effectColor = Color.black;
-        }
-
-        static RectTransform Scroll(Transform parent, string name, float x, float y, float w, float h, out ScrollRect scroll)
-        {
-            RectTransform view = UiKit.Node(parent, name, x, y, w, h);
-            view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
-            view.gameObject.AddComponent<RectMask2D>();
-            RectTransform content = UiKit.Node("Content", view);
-            content.anchorMin = new Vector2(0, 1);
-            content.anchorMax = new Vector2(1, 1);
-            content.pivot = new Vector2(0, 1);
-            content.anchoredPosition = Vector2.zero;
-            content.sizeDelta = new Vector2(0, h * HudStageSpec.Scale);
-            scroll = view.gameObject.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = view;
-            scroll.horizontal = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = UiKitSpec.Scroll.Sensitivity;
-            return content;
-        }
-
-        static RectTransform Scroll(Transform parent, string name, Rect r, out ScrollRect scroll) =>
-            Scroll(parent, name, r.x, r.y, r.width, r.height, out scroll);
-
-        static void ContentHeight(RectTransform content, float h) => content.sizeDelta = new Vector2(0, h * HudStageSpec.Scale);
     }
 }

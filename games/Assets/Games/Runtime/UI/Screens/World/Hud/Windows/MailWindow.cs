@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using MailContentSpec = Games.UI.Specs.HudMailSpec.Content;
 using MailRowSpec = Games.UI.Specs.HudMailSpec.Row;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
@@ -129,12 +130,6 @@ namespace Games.UI.Screens
             var cells = new List<(float x, float tint)>();
             for (int i = 0; i < count; i++) cells.Add((MailContentSpec.GiftX + MailContentSpec.GiftStep * i, claimed ? MailContentSpec.ClaimedTint : 1f));
             return cells;
-        }
-
-        internal static void Tint(Transform node, float k)
-        {
-            foreach (Graphic g in node.GetComponentsInChildren<Graphic>(true))
-                if (!(g is Text)) g.color = new Color(g.color.r * k, g.color.g * k, g.color.b * k, g.color.a);
         }
 
         static RectTransform GiftRow(RectTransform detail, int count)

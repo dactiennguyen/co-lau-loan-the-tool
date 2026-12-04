@@ -9,6 +9,7 @@ using ClanLogSpec = Games.UI.Specs.HudClanSpec.Log;
 using CommonSpec = Games.UI.Specs.HudCommonSpec;
 using MembersSpec = Games.UI.Specs.HudClanSpec.Members;
 using OverviewSpec = Games.UI.Specs.HudClanSpec.Overview;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

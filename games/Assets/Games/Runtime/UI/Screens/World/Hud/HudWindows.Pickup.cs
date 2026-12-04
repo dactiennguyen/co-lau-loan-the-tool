@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Items;
 using Games.Core.Map;
 using UnityEngine;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

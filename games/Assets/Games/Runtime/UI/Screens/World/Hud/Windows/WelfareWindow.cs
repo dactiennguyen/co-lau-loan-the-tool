@@ -11,6 +11,7 @@ using CheckinWindowSpec = Games.UI.Specs.HudCheckinSpec.Window;
 using WelfareSpec = Games.UI.Specs.HudWelfareSpec;
 using WelfarePortrait = Games.UI.Specs.HudWelfareSpec.Portrait;
 using CheckinP = Games.UI.Specs.HudCheckinSpec.Portrait;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
@@ -293,9 +294,7 @@ namespace Games.UI.Screens
             CheckinCalendar(page, s);
         }
 
-        static readonly Color GiftInk = UiColor.Of(Palette.Gift.Ink), GiftAccent = UiColor.Of(Palette.Gift.Accent),
-            GiftMuted = UiColor.Of(Palette.Gift.Muted), GiftCream = UiColor.Of(Palette.Gift.Cream),
-            GiftDark = UiColor.Of(Palette.Gift.Dark), GiftCardInk = UiColor.Of(Palette.Gift.CardInk),
+        static readonly Color GiftMuted = UiColor.Of(Palette.Gift.Muted), GiftCream = UiColor.Of(Palette.Gift.Cream),
             GiftYellow = UiColor.Of(Palette.Gift.Yellow), GiftRed = UiColor.Of(Palette.Gift.Red),
             GiftBrown = UiColor.Of(Palette.Gift.Brown), GiftGray = UiColor.Of(Palette.Gift.Gray), GiftRust = UiColor.Of(Palette.Gift.Rust);
 
@@ -342,44 +341,6 @@ namespace Games.UI.Screens
                 case 4: WelfareGiftcode(page, s); break;
                 case 5: FirstCharge(); break;
             }
-        }
-
-        static Button GiftBtn(Transform parent, string label, string key, bool dim, float x, float y, float w, float h, Action click)
-        {
-            Image bg = UiKit.Nine(parent, label, key, WelfareSpec.Button.Slice, x, y, w, h);
-            if (dim) bg.color = HudColorSpec.Gdx.Gray;
-            UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(WelfareSpec.Button.FontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, w, h);
-            return UiKit.Click(bg, click);
-        }
-
-        static Button GiftBtn(Transform parent, string label, bool enabled, float x, float y, float w, float h, Action click) =>
-            GiftBtn(parent, label, WelfareSpec.Button.Yellow, !enabled, x, y, w, h, click);
-
-        static Button GiftBtn(Transform parent, string label, bool enabled, Rect r, Action click) =>
-            GiftBtn(parent, label, WelfareSpec.Button.Yellow, !enabled, r.x, r.y, r.width, r.height, click);
-
-        static string ShortQty(int q) =>
-            q >= WelfareSpec.Million
-                ? (q / (float)WelfareSpec.Million).ToString(WelfareSpec.MillionFormat, System.Globalization.CultureInfo.InvariantCulture) + WelfareSpec.MillionSuffix
-                : q >= WelfareSpec.KiloFrom ? (q / WelfareSpec.Kilo) + WelfareSpec.KiloSuffix : q.ToString();
-
-        static void GiftCell(Transform parent, string name, HudState.Reward r, bool dim, float x, float y, float size = WelfareSpec.Cell.Size)
-        {
-            Image cell = Card(parent, name, HudCommonSpec.RowCard, x, y, size, size);
-            Image icon = null;
-            if (r.Icon >= 0)
-                icon = UiKit.Img(cell.transform, "Icon", ItemArtSpec.KeyPrefix + r.Icon, size * WelfareSpec.Cell.IconInset,
-                    size * WelfareSpec.Cell.IconInset, size * WelfareSpec.Cell.IconScale, size * WelfareSpec.Cell.IconScale);
-            else
-                UiKit.Txt(cell.transform, "Name", r.Name, TextStyle.Body(HudListSpec.ItemCell.NameSize, Muted, TextAnchor.MiddleCenter).Wrapped(), HudListSpec.ItemCell.NamePad,
-                    HudListSpec.ItemCell.NamePad, size - 2 * HudListSpec.ItemCell.NamePad, size - 2 * HudListSpec.ItemCell.NamePad);
-            if (dim)
-            {
-                cell.color = UiColor.Of(HudColorSpec.GiftLockedCell);
-                if (icon != null) icon.color = WelfareSpec.Colors.DimIcon;
-            }
-            UiKit.Txt(cell.transform, "Qty", ShortQty(r.Quantity), TextStyle.Heading(HudListSpec.ItemCell.QuantitySize, dim ? UiColor.Of(HudColorSpec.GiftDimQuantity) : Color.white, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), 0, 0, size - WelfareSpec.Cell.QuantityInsetX, size);
-            if (r.Locked) UiKit.Img(cell.transform, "Lock", HudListSpec.ItemCell.Lock, HudListSpec.ItemCell.LockRect);
         }
 
         static Image GiftCard(Transform parent, string name, HudState.Milestone m, string label, bool locked, float x, float y, float w, float h,

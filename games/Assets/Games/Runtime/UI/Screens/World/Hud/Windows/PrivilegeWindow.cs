@@ -7,13 +7,16 @@ using UnityEngine;
 using UnityEngine.UI;
 using InfoSpec = Games.UI.Specs.HudPrivilegeSpec.Info;
 using RowSpec = Games.UI.Specs.HudPrivilegeSpec.Row;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class PrivilegeWindow : HudWindowBase
     {
+        public PrivilegeWindow(HudWindows host) : base(host) { }
+
         // docs/app/hud-windows.md#đặc-quyền-comgesqfn
-        public void Privilege()
+        public void Open()
         {
             RectTransform screen = Begin("Privilege", false);
             Image bg = UiKit.Img(screen, "Background", HudFrameSpec.FullScreen.Background, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
@@ -39,11 +42,11 @@ namespace Games.UI.Screens
             {
                 bool bao = i == 1;
                 Tab(root, names[i], i == 0, tab0 + HudBaoDienSpec.TabStep * i, HudBaoDienSpec.TabY, HudBaoDienSpec.TabW, HudBaoDienSpec.TabH,
-                    () => { if (bao) BaoDien(); });
+                    () => { if (bao) Host.BaoDien(); });
             }
             Image close = UiKit.Img(root, "Close", HudFrameSpec.Dialog.Close, portrait ? HudBaoDienSpec.Portrait.Close(sw) : HudBaoDienSpec.CloseRect);
             UiKit.Click(close, Close);
-            PrivilegePanel(root, _hud.State.Privilege, portrait, sw, sh);
+            PrivilegePanel(root, Hud.State.Privilege, portrait, sw, sh);
         }
 
         static void PrivilegePanel(RectTransform root, HudState.PrivilegeProgram p, bool portrait = false, float sw = 0, float sh = 0)

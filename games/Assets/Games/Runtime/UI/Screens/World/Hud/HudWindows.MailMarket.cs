@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

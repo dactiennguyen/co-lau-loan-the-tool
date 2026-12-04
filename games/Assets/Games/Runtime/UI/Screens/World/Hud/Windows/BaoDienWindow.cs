@@ -3,12 +3,15 @@ using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class BaoDienWindow : HudWindowBase
     {
-        public void BaoDien()
+        public BaoDienWindow(HudWindows host) : base(host) { }
+
+        public void Open()
         {
             RectTransform root = Begin("BaoDien", false);
             Image bg = UiKit.Img(root, "Background", HudFrameSpec.FullScreen.Background, 0, 0, 0, 0);

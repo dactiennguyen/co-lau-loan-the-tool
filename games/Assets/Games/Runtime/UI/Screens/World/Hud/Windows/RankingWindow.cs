@@ -4,14 +4,17 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using RankSpec = Games.UI.Specs.HudRankingSpec;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class RankingWindow : HudWindowBase
     {
-        public void Ranking()
+        public RankingWindow(HudWindows host) : base(host) { }
+
+        public void Open()
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             Rect box = RankSpec.Box;
             float dw = 0, dh = 0;
             if (StageMode.Portrait)
@@ -56,7 +59,7 @@ namespace Games.UI.Screens
                     UiKit.Txt(mine.transform, "None", L.T("ranking.window.not_ranked"), TextStyle.Body(RankSpec.EmptySize, Ink, TextAnchor.MiddleCenter), 0, 0,
                         rowW, RankSpec.RowH);
                 else
-                    RankCells(mine.transform, data.MyRank, _hud.Character != null ? _hud.Character.name : "", data.MyReachedAt, data.MyValue, dw);
+                    RankCells(mine.transform, data.MyRank, Hud.Character != null ? Hud.Character.name : "", data.MyReachedAt, data.MyValue, dw);
             }
 
             string[] names = new string[s.RankTabs.Count];

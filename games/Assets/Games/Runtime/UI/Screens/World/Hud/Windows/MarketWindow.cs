@@ -12,6 +12,7 @@ using ListSpec = Games.UI.Specs.HudListSpec;
 using MarketSpec = Games.UI.Specs.HudMarketSpec;
 using SellSpec = Games.UI.Specs.HudMarketSpec.SellDialog;
 using MkPortrait = Games.UI.Specs.HudMarketSpec.Portrait;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

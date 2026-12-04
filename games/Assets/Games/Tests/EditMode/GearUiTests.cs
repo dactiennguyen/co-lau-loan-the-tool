@@ -98,7 +98,7 @@ namespace Games.Tests
             var label = new UnityEngine.GameObject("Qty", typeof(UnityEngine.RectTransform)).AddComponent<UnityEngine.UI.Text>();
             label.transform.SetParent(go.transform, false);
             label.color = UnityEngine.Color.white;
-            HudWindows.Tint(go.transform, Games.UI.Specs.HudMailSpec.Content.ClaimedTint);
+            HudChrome.Tint(go.transform, Games.UI.Specs.HudMailSpec.Content.ClaimedTint);
             Assert.AreEqual(new UnityEngine.Color(0.45f, 0.45f, 0.45f, 0.8f), img.color, "sqdc.draw setColor(0.45, 0.45, 0.45, alpha) 0x37e6918");
             Assert.AreEqual(UnityEngine.Color.white, label.color);
             UnityEngine.Object.DestroyImmediate(go);

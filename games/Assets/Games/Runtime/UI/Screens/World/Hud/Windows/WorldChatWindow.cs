@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using ChatSpec = Games.UI.Specs.HudWorldChatSpec;
 using ChatPortrait = Games.UI.Specs.HudWorldChatSpec.Portrait;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

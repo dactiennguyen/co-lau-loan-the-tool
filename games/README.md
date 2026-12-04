@@ -470,7 +470,8 @@ Assets/Games/
       Framework/UiScreen.cs   Lớp cha của mọi màn: dựng một lần, hiện/ẩn, Tab/Enter
       Common/                 Phần dùng chung giữa các màn (CharacterRig, WeaponFxView…)
       Screens/<Màn>/          Splash, Auth, Login, Register, CharacterCreate, Lobby, World, Battle
-        World/Hud/Windows/    Cửa sổ HUD (hiện là một class partial HudWindows, giai đoạn H tách ra)
+        World/Hud/            HudWindows (router mở/đóng cửa sổ), HudWindowBase (gốc của cửa sổ), HudChrome (hàm dựng chung)
+        World/Hud/Windows/    Cửa sổ HUD: đang tách khỏi partial HudWindows thành class <Tên>Window (giai đoạn H)
       Specs/                  Số đo giao diện
   Resources/i18n/vi.json      Bảng chữ tiếng Việt (gốc, luôn có trong bản cài)
   Dev/                        Dữ liệu giả cho chế độ Offline

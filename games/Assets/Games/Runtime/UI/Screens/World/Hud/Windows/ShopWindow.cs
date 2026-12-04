@@ -8,6 +8,7 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using AskSpec = Games.UI.Specs.HudShopSpec.Ask;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
@@ -326,7 +327,7 @@ namespace Games.UI.Screens
             {
                 if (_shown[i] == v[i] || Values[i] == null) continue;
                 _shown[i] = v[i];
-                Values[i].text = HudWindows.Dots(v[i]);
+                Values[i].text = HudChrome.Dots(v[i]);
             }
         }
     }

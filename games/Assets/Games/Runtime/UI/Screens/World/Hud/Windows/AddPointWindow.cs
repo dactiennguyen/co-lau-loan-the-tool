@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using InfoSpec = Games.UI.Specs.HudItemInfoSpec;
 using PointSpec = Games.UI.Specs.HudItemInfoSpec.AddPoint;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

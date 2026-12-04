@@ -65,7 +65,7 @@ namespace Games.UI.Screens
                 BattleItem it = list[i];
                 float cx = BagUi.Gap + i % BagUi.Columns * BagUi.Pitch, cy = BagUi.Gap + i / BagUi.Columns * BagUi.Pitch;
                 Image slot = UiKit.Img(pane, "Slot " + it.Slot, HudListSpec.SlotEmpty, cx, cy, BagUi.Cell, BagUi.Cell);
-                HudWindows.ItemSlot(pane, "Item " + it.Slot, new ItemStack { ItemId = it.ItemId, Quantity = it.Quantity }, cx, cy, BagUi.Cell, null);
+                HudChrome.ItemSlot(pane, "Item " + it.Slot, new ItemStack { ItemId = it.ItemId, Quantity = it.Quantity }, cx, cy, BagUi.Cell, null);
                 UiKit.Click(slot, () =>
                 {
                     bool same = selected == k;

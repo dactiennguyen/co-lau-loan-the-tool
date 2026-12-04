@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using GuideBodySpec = Games.UI.Specs.HudGuideSpec.Body;
 using GuideIconSpec = Games.UI.Specs.HudGuideSpec.Icon;
 using GuideTopicSpec = Games.UI.Specs.HudGuideSpec.Topic;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

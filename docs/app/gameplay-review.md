@@ -78,8 +78,8 @@ thứ tự quầng → khung → sao chổi → tia (`sqd.a15`), chữ +N và s�
 |---|---|---|---|---|
 | **cao** | Tab Bán của Chợ trời không hiện đồ trong túi: chỉ có ô thẻ trống | `MarketWindow.MarketSell` (`MarketWindow.cs:115–129`) vẽ `RowCard` cho mỗi ô, không đọc `s.BagItems` | lưới `com.g.t.sqck` (`sqdi.java:98`); `sqck.a11` vẽ `slot_empty` 48 (0x3786f04) rồi món (`sqf.a11`) | **ĐÚNG** |
 | vừa | Thư có hơn 6 quà thì quà thứ 7 trở đi không hiện | `MailWindow.cs:83`, `MailContentSpec.MaxGifts = 6` | `sqdc.draw` lặp tới `size` (`cmp; b.ge` 0x37e6f0c), +50 mỗi ô (0x37e7c58) | **ĐÚNG** |
-| vừa | Ô quà trong thư thiếu nền `slot_empty` | `MailWindow.cs:83` gọi thẳng `ItemSlot` (gốc là ảnh icon, `HudWindows.Widgets.cs:226`) | `sqdc.draw` vẽ `aM` 48 × 48 (`mov w7, 0x30` 0x37e7a20) trước món | **ĐÚNG** |
-| thấp | Số lượng ở danh sách Chợ trời: remake hiện khi > 1, không xét món chồng được; định dạng dấu chấm | `HudWindows.Widgets.cs:208–210` | `sqq.a4`: `sqr.b()` (chồng được) rồi `cmp 1; b.lt` (0x1ee8134), định dạng `squ.a(long)` | **ĐÚNG** |
+| vừa | Ô quà trong thư thiếu nền `slot_empty` | `MailWindow.cs:83` gọi thẳng `ItemSlot` (gốc là ảnh icon, `HudChrome.cs`) | `sqdc.draw` vẽ `aM` 48 × 48 (`mov w7, 0x30` 0x37e7a20) trước món | **ĐÚNG** |
+| thấp | Số lượng ở danh sách Chợ trời: remake hiện khi > 1, không xét món chồng được; định dạng dấu chấm | `HudChrome.cs–210` | `sqq.a4`: `sqr.b()` (chồng được) rồi `cmp 1; b.lt` (0x1ee8134), định dạng `squ.a(long)` | **ĐÚNG** |
 | thấp | Ô danh sách Chợ trời 47 thay vì 48 | `HudMarketSpec.cs:64` | `com.g.a.sqi.a3` `mov w8, 0x30` (0x2712648) | **ĐÚNG** |
 | thấp | Túi trong trận bỏ cấp, khoá, độ bền của món | `BagDialog.cs:67` dựng `ItemStack` chỉ có mã + số lượng | `sqco.draw` → `sqf.a11` đọc cường hoá, khoá, độ bền | **ĐÚNG**; túi trận thường chỉ có bình nên ít khi thấy |
 

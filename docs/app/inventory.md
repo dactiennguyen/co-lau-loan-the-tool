@@ -217,7 +217,7 @@ Online mọi món chưa có dòng nào (như đồ Hiếm thật); muốn hiện
 
 ## 5. Khác với bản làm lại
 
-So với `games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/ItemInfoWindow.cs`, `SelfWindow.cs`, `HudWindows.Widgets.cs`, `Dev/MockWorld.cs` (trước khi sửa 30/11):
+So với `games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/ItemInfoWindow.cs`, `SelfWindow.cs`, `HudChrome.cs`, `Dev/MockWorld.cs` (trước khi sửa 30/11):
 
 | Chỗ | Remake | Game |
 |---|---|---|

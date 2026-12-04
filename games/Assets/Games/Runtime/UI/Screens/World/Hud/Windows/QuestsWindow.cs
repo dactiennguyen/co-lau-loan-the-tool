@@ -1,17 +1,23 @@
+using Games.Core.Common;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using CommonSpec = Games.UI.Specs.HudCommonSpec;
 using QuestsPortrait = Games.UI.Specs.HudQuestsSpec.Portrait;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class QuestsWindow : HudWindowBase
     {
-        public void Quests(int tab = 0)
+        public QuestsWindow(HudWindows host) : base(host) { }
+
+        static readonly Color NameRedInk = UiColor.Of(Palette.Name.Red);
+
+        public void Open(int tab = 0)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             bool portrait = StageMode.Portrait;
             (int sw, int sh) = StageSize.Current();
             Rect box = HudQuestsSpec.Box, detail = HudQuestsSpec.Detail, empty = HudQuestsSpec.Empty, nameRect = HudQuestsSpec.Name;

@@ -3,14 +3,17 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using CommunitySpec = Games.UI.Specs.HudCommunitySpec;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class CommunityWindow : HudWindowBase
     {
-        public void Community()
+        public CommunityWindow(HudWindows host) : base(host) { }
+
+        public void Open()
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             const int cols = CommunitySpec.Columns;
             int rows = Mathf.Max(1, (s.SocialLinks.Count + cols - 1) / cols);
             float h = CommunitySpec.BaseH + (rows - 1) * CommunitySpec.RowStep;

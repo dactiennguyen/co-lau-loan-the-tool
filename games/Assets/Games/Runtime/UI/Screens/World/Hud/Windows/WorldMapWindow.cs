@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.HudWorldMapSpec;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

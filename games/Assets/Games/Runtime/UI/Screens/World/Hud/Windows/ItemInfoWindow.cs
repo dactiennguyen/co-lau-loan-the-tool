@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using ActionSpec = Games.Core.Items.ItemActionSpec;
 using InfoSpec = Games.UI.Specs.HudItemInfoSpec;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

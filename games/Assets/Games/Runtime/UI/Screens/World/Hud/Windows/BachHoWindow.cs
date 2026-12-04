@@ -6,14 +6,17 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using BossRowSpec = Games.UI.Specs.HudBachHoSpec.Row;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class BachHoWindow : HudWindowBase
     {
-        public void BachHo()
+        public BachHoWindow(HudWindows host) : base(host) { }
+
+        public void Open()
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             Rect box = HudBachHoSpec.Box;
             Vector4 grow = HudBachHoSpec.Grow;
             float dw = 0, dh = 0, scale = 1;

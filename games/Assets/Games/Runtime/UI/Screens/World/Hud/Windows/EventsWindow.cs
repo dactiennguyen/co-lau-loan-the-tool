@@ -6,6 +6,7 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.HudEventsSpec;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

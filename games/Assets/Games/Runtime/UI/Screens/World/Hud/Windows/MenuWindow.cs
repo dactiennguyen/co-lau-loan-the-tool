@@ -4,12 +4,16 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using MenuSpec = Games.UI.Specs.HudFrameSpec.Menu;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    /// <summary>Hộp "chưa làm" của remake cho nút chưa có cửa sổ riêng.</summary>
+    sealed class TodoWindow : HudWindowBase
     {
-        public void Todo(string title)
+        public TodoWindow(HudWindows host) : base(host) { }
+
+        public void Open(string title)
         {
             Rect box = HudFrameSpec.Todo.Box;
             if (StageMode.Portrait)
@@ -21,8 +25,13 @@ namespace Games.UI.Screens
             RectTransform f = Dialog("Todo", title, box);
             UiKit.Txt(f, "Text", L.T("menu.todo.text"), TextStyle.Body(HudFrameSpec.Todo.FontSize, Ink, TextAnchor.MiddleCenter), HudFrameSpec.Todo.Text);
         }
+    }
 
-        public void Menu()
+    sealed class MenuWindow : HudWindowBase
+    {
+        public MenuWindow(HudWindows host) : base(host) { }
+
+        public void Open()
         {
             RectTransform root = Begin("Menu", true);
             Rect box = MenuSpec.Box, items = MenuSpec.Items;
@@ -44,35 +53,35 @@ namespace Games.UI.Screens
             {
                 (L.T("menu.group.character"), new (string, string, Action)[]
                 {
-                    (MenuSpec.Character, L.T("menu.item.character"), () => _hud.OpenSelf(0)),
-                    (MenuSpec.Titles, L.T("menu.item.titles"), Titles),
-                    (MenuSpec.Quests, L.T("menu.item.quests"), () => Quests()),
-                    (MenuSpec.BaoDien, L.T("menu.item.bao_dien"), BaoDien),
+                    (MenuSpec.Character, L.T("menu.item.character"), () => Hud.OpenSelf(0)),
+                    (MenuSpec.Titles, L.T("menu.item.titles"), Host.Titles),
+                    (MenuSpec.Quests, L.T("menu.item.quests"), () => Host.Quests()),
+                    (MenuSpec.BaoDien, L.T("menu.item.bao_dien"), Host.BaoDien),
                 }),
                 (L.T("menu.group.social"), new (string, string, Action)[]
                 {
-                    (MenuSpec.Friends, L.T("menu.item.friends"), Friends),
-                    (MenuSpec.Clan, L.T("menu.item.clan"), () => Clan()),
-                    (MenuSpec.World, L.T("menu.item.world"), World),
-                    (MenuSpec.Community, L.T("menu.item.community"), Community),
+                    (MenuSpec.Friends, L.T("menu.item.friends"), Host.Friends),
+                    (MenuSpec.Clan, L.T("menu.item.clan"), () => Host.Clan()),
+                    (MenuSpec.World, L.T("menu.item.world"), Host.World),
+                    (MenuSpec.Community, L.T("menu.item.community"), Host.Community),
                 }),
-                (L.T("menu.group.shop"), _hud.State.TopUpEnabled
+                (L.T("menu.group.shop"), Hud.State.TopUpEnabled
                     ? new (string, string, Action)[]
                     {
-                        (MenuSpec.Market, L.T("menu.item.market"), Market),
-                        (HudClusterSpec.Round.Topup, L.T("menu.item.topup"), TopUp),
-                        (MenuSpec.Ranking, L.T("menu.item.ranking"), Ranking),
+                        (MenuSpec.Market, L.T("menu.item.market"), Host.Market),
+                        (HudClusterSpec.Round.Topup, L.T("menu.item.topup"), Host.TopUp),
+                        (MenuSpec.Ranking, L.T("menu.item.ranking"), Host.Ranking),
                     }
                     : new (string, string, Action)[]
                     {
-                        (MenuSpec.Market, L.T("menu.item.market"), Market),
-                        (MenuSpec.Ranking, L.T("menu.item.ranking"), Ranking),
+                        (MenuSpec.Market, L.T("menu.item.market"), Host.Market),
+                        (MenuSpec.Ranking, L.T("menu.item.ranking"), Host.Ranking),
                     }),
                 (L.T("menu.group.system"), new (string, string, Action)[]
                 {
-                    (MenuSpec.Guide, L.T("menu.item.guide"), Guide),
-                    (MenuSpec.Settings, L.T("menu.item.settings"), Settings),
-                    (MenuSpec.Logout, L.T("menu.item.logout"), _hud.AskLogout),
+                    (MenuSpec.Guide, L.T("menu.item.guide"), Host.Guide),
+                    (MenuSpec.Settings, L.T("menu.item.settings"), Host.Settings),
+                    (MenuSpec.Logout, L.T("menu.item.logout"), Hud.AskLogout),
                 }),
             };
             for (int g = 0; g < groups.Length; g++)

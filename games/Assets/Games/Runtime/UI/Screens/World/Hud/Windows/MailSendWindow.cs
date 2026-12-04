@@ -10,6 +10,7 @@ using UnityEngine.UI;
 using MailRowSpec = Games.UI.Specs.HudMailSpec.Row;
 using SendSpec = Games.UI.Specs.HudMailSendSpec;
 using SellSpec = Games.UI.Specs.HudMarketSpec.SellDialog;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

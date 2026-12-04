@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.HudSmithSpec;
 using SmithPortrait = Games.UI.Specs.HudSmithSpec.Portrait;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

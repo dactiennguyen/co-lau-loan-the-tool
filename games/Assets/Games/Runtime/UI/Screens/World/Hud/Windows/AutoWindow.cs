@@ -17,6 +17,7 @@ using LineSpec = Games.UI.Specs.HudAutoSpec.Line;
 using PadSpec = Games.UI.Specs.HudAutoSpec.Pad;
 using TextDy = Games.UI.Specs.HudAutoSpec.TextDy;
 using Levels = Games.Core.Battle.Rules.AutoPlaySpec.Levels;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
@@ -409,6 +410,49 @@ namespace Games.UI.Screens
             view.Show(a, step, false);
             float left = (bw - (x1 - x0) * px) / 2 - x0 * px, top = (bh - (y1 - y0) * px) / 2 - y0 * px;
             view.Root.anchoredPosition = new Vector2(left, -top) * HudStageSpec.Scale;
+        }
+
+        /// <summary>Ô tích đọc giá trị từ ngoài (<see cref="Sync"/> sau khi giá trị đổi không qua ô, như <c>setChecked</c> của scene2d),
+        /// tắt được như <c>Touchable.disabled</c> + alpha cả ô lẫn chữ.</summary>
+        sealed class BoundCheck
+        {
+            public Image Box;
+            public Text Label;
+            public Func<bool> Get;
+            public string On = CommonSpec.Check.On, Off = CommonSpec.Check.Off;
+
+            public void Sync() => UiKit.SetSprite(Box, Get() ? On : Off);
+
+            // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U9): sql.b() 0x27cefd0. Chữ mờ hai lần
+            // (0,35 · 0,35): ảnh window-3/4 cho chữ "Nón" đậm nhất 217 trên nền 245, đúng 0,1225 của mực 0b1b59; ô ảnh đúng 0,35.
+            public void Enable(bool on)
+            {
+                float a = on ? 1 : HudColorSpec.DisabledAlpha;
+                Box.color = new Color(Box.color.r, Box.color.g, Box.color.b, a);
+                Box.raycastTarget = on;
+                if (Label == null) return;
+                Label.color = new Color(Label.color.r, Label.color.g, Label.color.b, a * a);
+                Label.raycastTarget = on;
+            }
+        }
+
+        static BoundCheck BoundCheckBox(Transform parent, string label, Func<bool> get, Action<bool> set, float x, float y,
+            float size = CommonSpec.Check.FontSize, bool bold = false, float labelH = CommonSpec.Check.LabelH, float labelDy = 0,
+            string onArt = CommonSpec.Check.On, string offArt = CommonSpec.Check.Off)
+        {
+            const float box = CommonSpec.Check.Box;
+            var k = new BoundCheck { Get = get, On = onArt, Off = offArt };
+            k.Box = UiKit.Img(parent, "Check " + label, get() ? onArt : offArt, x, y, box, box);
+            k.Label = UiKit.Txt(parent, "CheckLabel " + label, label, new TextStyle(size, Ink, bold, TextAnchor.MiddleLeft),
+                x + box + CommonSpec.Check.LabelGap, y + box / 2 - labelH / 2 + labelDy, CommonSpec.Check.LabelW, labelH);
+            void Toggle()
+            {
+                set(!get());
+                k.Sync();
+            }
+            UiKit.Click(k.Box, Toggle);
+            UiKit.Click(k.Label, Toggle).transition = Selectable.Transition.None;
+            return k;
         }
     }
 }

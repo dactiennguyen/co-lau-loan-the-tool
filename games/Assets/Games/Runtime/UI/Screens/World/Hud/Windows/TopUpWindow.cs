@@ -6,14 +6,17 @@ using CardSpec = Games.UI.Specs.HudTopUpSpec.Card;
 using CommonSpec = Games.UI.Specs.HudCommonSpec;
 using TopUpSpec = Games.UI.Specs.HudTopUpSpec;
 using TopUpPortrait = Games.UI.Specs.HudTopUpSpec.Portrait;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class TopUpWindow : HudWindowBase
     {
-        public void TopUp()
+        public TopUpWindow(HudWindows host) : base(host) { }
+
+        public void Open()
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             RectTransform root = Begin("TopUp", false);
             if (StageMode.Portrait)
             {

@@ -16,6 +16,7 @@ using SkillTab = Games.UI.Specs.HudSkillTabSpec;
 using SelfPortrait = Games.UI.Specs.HudSelfSpec.Portrait;
 using PortraitStats = Games.UI.Specs.HudSelfSpec.Portrait.Stats;
 using TreePortrait = Games.UI.Specs.HudSkillTabSpec.Portrait;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {

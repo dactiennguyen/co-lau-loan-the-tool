@@ -3,6 +3,7 @@ using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
@@ -57,7 +58,7 @@ namespace Games.UI.Screens
         static string WelfareWin => StageMode.Portrait ? "Window/" : "Fit/Window/";
         static string WelfareScrollPath => StageMode.Portrait ? "Window/PageClip/Page/Scroll" : "Fit/Window/Page/Scroll";
 
-        bool Press(string path) => _current != null && Press(_current.transform.Find(path));
+        internal bool Press(string path) => _current != null && Press(_current.transform.Find(path));
 
         bool ScrollToEnd(string path)
         {

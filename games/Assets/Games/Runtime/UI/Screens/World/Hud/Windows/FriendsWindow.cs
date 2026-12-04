@@ -7,17 +7,20 @@ using CommonSpec = Games.UI.Specs.HudCommonSpec;
 using FriendRowSpec = Games.UI.Specs.HudFriendsSpec.Row;
 using PopupSpec = Games.UI.Specs.HudFriendsSpec.Popup;
 using FriendsPortrait = Games.UI.Specs.HudFriendsSpec.Portrait;
+using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class FriendsWindow : HudWindowBase
     {
-        Action _friendsRefill;
+        Action _refill;
+
+        public FriendsWindow(HudWindows host) : base(host) { }
 
         /// <summary>Danh sách bạn vừa đổi (gói Friends, hay thêm trên máy): vẽ lại cửa sổ Bạn bè đang mở.</summary>
-        public void FriendsChanged()
+        public void Changed()
         {
-            if (Current == "Friends") _friendsRefill?.Invoke();
+            if (Current == "Friends") _refill?.Invoke();
         }
 
         /// <summary>Bố cục Bạn bè theo hướng màn hình (<see cref="FriendsLayout"/>): khung, danh sách, hàng rộng thêm khi dọc.</summary>
@@ -40,9 +43,9 @@ namespace Games.UI.Screens
             };
         }
 
-        public void Friends()
+        public void Open()
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             const float rowH = FriendRowSpec.Height;
             FriendsGeo g = FriendsLayout();
             float w = g.ListW, h = g.ListH;
@@ -90,22 +93,22 @@ namespace Games.UI.Screens
                     UiKit.Txt(it.transform, "Label", text, TextStyle.Body(PopupSpec.ItemSize, SlateInk, TextAnchor.MiddleCenter), 0, 0, PopupSpec.ItemW, PopupSpec.ItemH);
                     UiKit.Click(it, act);
                 }
-                Item(L.F("friends.popup.chat", ("name", fr.Name)), PopupSpec.ChatY, () => { UnityEngine.Object.Destroy(popup.gameObject); WhisperBox(f, fr.Id, fr.Name); });
+                Item(L.F("friends.popup.chat", ("name", fr.Name)), PopupSpec.ChatY, () => { UnityEngine.Object.Destroy(popup.gameObject); Host.WhisperBox(f, fr.Id, fr.Name); });
                 Item(L.T("friends.popup.delete"), PopupSpec.DeleteY, () =>
                 {
                     UnityEngine.Object.Destroy(popup.gameObject);
                     UiKit.Confirm(f, L.T("friends.window.title"), L.F("friends.confirm.delete", ("name", fr.Name)), () =>
                     {
                         // Online: gửi FriendRemove, server trả Notice rồi Friends (vẽ lại qua FriendsChanged). Offline: xoá trên máy.
-                        string error = _hud.RemoveFriend(fr);
+                        string error = Hud.RemoveFriend(fr);
                         if (!string.IsNullOrEmpty(error)) UiKit.Toast(f, error);
-                        else if (_hud.FriendHandler == null) Draw();
+                        else if (Hud.FriendHandler == null) Draw();
                     }, null, L.T("friends.popup.delete"), L.T("common.button.cancel"));
                 });
             }
-            _friendsRefill = Draw;
+            _refill = Draw;
             Draw();
-            _hud.FriendsOpened(); // Online: xin danh sách (c2s/1196 của game gốc); cửa sổ vẽ lại khi server trả Friends
+            Hud.FriendsOpened(); // Online: xin danh sách (c2s/1196 của game gốc); cửa sổ vẽ lại khi server trả Friends
         }
     }
 }
