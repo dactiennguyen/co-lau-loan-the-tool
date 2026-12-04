@@ -248,7 +248,8 @@ trong `[gear]` của `world.toml`.
     444, Chính xác 1.845, Né tránh 922, HP 1.003, khớp đúng công thức **không** thưởng gì [Đo MN1, 30/11; test
     `a_high_level_lightning_character_matches_the_game_and_gets_no_bonus_from_rare_gear`], và mọi bản ghi đồ Hiếm có
     y = z = 0.
-  - Bậc 6 món (`B`, `C` của bản ghi) chưa biết số, chưa khai; thêm một `[[gear.sets]]` với `need = 6` khi đo được.
+  - Bậc 6 món (`B`, `C` của bản ghi, m = 6): chưa thấy số trên đồ thật; **suy luận 04/12** (người dùng nhờ): 6 món
+    cùng hệ +15% tấn công, +15% sinh lực, từ Quý, thay bậc 4 (lấy bậc cao nhất). Sửa `[[gear.sets]]` `need = 6` khi đo được.
 - **Gói GearBonus** (152) đi ngay sau ItemDetail: % đúng hệ của món và món có cùng hệ nhân vật không; bậc bộ thấp nhất
   món đó tính vào (số món, % tấn công, % HP), số món cùng hệ đang mặc, bộ của hệ đó có đang chạy không. Client dùng để
   vẽ "Đúng hệ nhân vật: +x%" và "Bộ cùng hệ (n/4)" như popup của game gốc.

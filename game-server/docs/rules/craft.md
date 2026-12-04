@@ -51,8 +51,9 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
   chất **Quý** [Đoán: một mẫu O1 Quý], có mã bốc chỉ số riêng ([items.md](items.md#chỉ-số-riêng-từng-món)). Món giày,
   dây chuyền bốc trong các món không cố định của ô `shoes`, `necklace` ở cấp 21, 51, 101 có trong bảng vật phẩm (Giày
   676–699, Dây chuyền 703–715). Món ra sau cập nhật (giới tính, phẩm chất, thưởng hệ, thưởng bộ) chưa đo lại. Game gốc:
-  "Đồ chế tạo: có cơ hội có thưởng hệ và thưởng bộ" [Cẩm nang] (O1: "+5% chỉ số trang bị" đúng hệ): server chưa có hai
-  thưởng này.
+  "Đồ chế tạo: có cơ hội có thưởng hệ và thưởng bộ" [Cẩm nang] (O1: "+5% chỉ số trang bị" đúng hệ). Server có cả hai qua
+  luật chung của trang bị ([items.md](items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ)): món chế ra phẩm Quý nên có "+5%" khi trùng hệ
+  nhân vật và tính vào bộ cùng hệ; "có cơ hội" là hệ bốc ngẫu nhiên [Suy luận 04/12].
 - Cánh [Đo CR1 lời cửa sổ]: thất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch (thay cho cả nguyên liệu). "Kim, Huyết
   khoá dùng trước, có dùng thì cánh khoá giao dịch": server lấy bản khoá trước (mọi nguyên liệu, `items::remove`), lấy phải
   Kim Thạch hay Huyết Thạch khoá thì cánh ra khoá. Cánh mặc vào ô cánh (ô `wing`, [items.md](items.md)).

@@ -1460,7 +1460,10 @@ gift = { xu_khoa = 43500, items = [[7, 3], [420, 1]] }
 # Đập trứng, mở rương (docs/rules/open.md): nút Mở của game gốc (c2s/51). Mỗi lần trả fee bằng currency (0 Xu,
 # 1 Xu khóa, 2 Lượng), mất 1 món, cần 3 ô trống, nhận đúng một phần quà chọn theo weight (số lượng bốc đều min..max),
 # món nhận được đã khoá giao dịch. Phí theo s2c/1272 của game gốc. Bảng quà Trứng Gà, Linh Điểu, Thần Ưng đo trên log
-# đập của app (31/10–23/11); các bảng sau Thần Ưng là project đặt.
+# đập của app (31/10–23/11); Thần Ưng, Phượng Hoàng, Thần Long, Bình Huyết Linh (Đầy), hai rương là suy luận (04/12,
+# docs/rules/open.md#bảng-suy-luận): cùng khuôn với hai trứng đã đo, khoảng 60% là phần "hoàn vốn" (Xu khóa ở trứng rẻ,
+# đá ở trứng Xu), phần còn lại là búa, bình, nguyên liệu, và một phần hiếm cấp đá cao hơn. Giá trị trung bình mỗi lần
+# khoảng 40–55% phí (Trứng Gà, Linh Điểu đo được khoảng 50–55%, lấy Đá cấp 6 ≈ 2 Lượng).
 # Trứng Gà: 1.876 lần (log app 01–27/11) [Đo]. weight = phần nghìn số lần ra phần quà đó.
 [[open]]
 item = 10003
@@ -1497,53 +1500,74 @@ gifts = [
   { weight = 8, item = 21 },                            # Băng Tâm
 ]
 
-# Trứng Thần Ưng: phí 5.000 Xu; 3 lần đập trong log app ra 1, 1 và 2 Đá cấp 6 [Đo 3 lần]; bảng thật chắc có nhiều phần
-# hơn [Đoán].
+# Trứng Thần Ưng: phí 5.000 Xu; 3 lần đập trong log app ra 1, 1 và 2 Đá cấp 6 [Đo 3 lần]. Phần còn lại suy luận theo
+# Linh Điểu (số lượng gấp khoảng 1,5): Đá cấp 6 là phần chính (ba lần đo đều ra nó), hiếm 1,5% ra Đá cấp 7.
 [[open]]
 item = 5
 fee = 5000
 currency = 0
 gifts = [
-  { weight = 1, item = 416, min = 1, max = 2 },         # Đá cấp 6
+  { weight = 620, item = 416, min = 1, max = 2 },       # Đá cấp 6 (đo: 1, 1, 2)
+  { weight = 100, item = 10002, min = 5, max = 6 },     # Búa Sửa Chữa
+  { weight = 80, item = 0, min = 3, max = 4 },          # Hoàn Linh Dược
+  { weight = 80, item = 10001, min = 3, max = 4 },      # Kim Đan Dược
+  { weight = 55, item = 9, min = 2, max = 3 },          # Kim Thạch
+  { weight = 30, item = 10, min = 1, max = 2 },         # Huyết Thạch
+  { weight = 20, item = 21, min = 1, max = 2 },         # Băng Tâm
+  { weight = 15, item = 417 },                          # Đá cấp 7
 ]
 
-# Các bảng dưới: phí theo s2c/1272 [Đo], bảng quà project đặt (game gốc chưa đo, không log mở nào). Không cho thú cưng
-# (627–630) hay món chưa dùng được làm quà.
-# Trứng Phượng Hoàng: 15.000 Xu. 1 lần đập trong log app ra 2 Đá cấp 6 [Đo 1 lần]; tỉ lệ project đặt.
+# Các bảng dưới: phí theo s2c/1272 [Đo], bảng quà suy luận (game gốc chưa đo). Không cho thú cưng (627–630) hay món
+# chưa dùng được làm quà.
+# Trứng Phượng Hoàng: 15.000 Xu (gấp 3 Thần Ưng). 1 lần đập trong log app ra 2 Đá cấp 6 [Đo 1 lần]; còn lại suy luận.
 [[open]]
 item = 6
 fee = 15000
 currency = 0
 gifts = [
-  { weight = 70, item = 416, min = 1, max = 2 },        # Đá cấp 6
-  { weight = 25, item = 417 },                          # Đá cấp 7
-  { weight = 5, item = 418 },                           # Đá cấp 8
+  { weight = 550, item = 416, min = 2, max = 5 },       # Đá cấp 6 (đo: 2)
+  { weight = 180, item = 417 },                         # Đá cấp 7
+  { weight = 70, item = 10002, min = 8, max = 10 },     # Búa Sửa Chữa
+  { weight = 50, item = 0, min = 5, max = 6 },          # Hoàn Linh Dược
+  { weight = 50, item = 10001, min = 5, max = 6 },      # Kim Đan Dược
+  { weight = 40, item = 9, min = 3, max = 5 },          # Kim Thạch
+  { weight = 30, item = 10, min = 2, max = 3 },         # Huyết Thạch
+  { weight = 20, item = 21, min = 3, max = 4 },         # Băng Tâm
+  { weight = 10, item = 418 },                          # Đá cấp 8
 ]
 
-# Trứng Thần Long: 35.000 Xu; bảng quà project đặt.
+# Trứng Thần Long: 35.000 Xu, trứng đắt nhất: phần chính Đá cấp 7, có nguyên liệu chế cánh; suy luận.
 [[open]]
 item = 12
 fee = 35000
 currency = 0
 gifts = [
-  { weight = 70, item = 417, min = 1, max = 2 },        # Đá cấp 7
-  { weight = 30, item = 418 },                          # Đá cấp 8
+  { weight = 550, item = 417, min = 2, max = 3 },       # Đá cấp 7
+  { weight = 150, item = 416, min = 4, max = 6 },       # Đá cấp 6
+  { weight = 80, item = 9, min = 5, max = 8 },          # Kim Thạch
+  { weight = 60, item = 10, min = 3, max = 5 },         # Huyết Thạch
+  { weight = 60, item = 21, min = 4, max = 6 },         # Băng Tâm
+  { weight = 40, item = 13 },                           # Lông Vũ
+  { weight = 40, item = 14 },                           # Vuốt Quỷ
+  { weight = 20, item = 418 },                          # Đá cấp 8
 ]
 
 # Bình Huyết Linh (Đầy): không có trong s2c/1272 (phí 0, client gửi ngay). Mô tả game: "nhận Kim Thạch, Huyết Thạch và
-# có cơ hội nhận Lông Vũ hoặc Vuốt Quỷ"; server cho đúng một phần quà mỗi lần như mọi trứng đã đo. Project đặt.
+# có cơ hội nhận Lông Vũ hoặc Vuốt Quỷ"; server cho đúng một phần quà mỗi lần như mọi trứng đã đo (gói OpenResult một
+# món). Suy luận: bình đầy tốn Băng Kiếm (20 Băng Tâm) và một trận Bạch Hổ, nên phần Kim / Huyết lớn (cánh cần 100 mỗi
+# loại) và một phần năm ra mảnh cánh.
 [[open]]
 item = 17
 fee = 0
 currency = 0
 gifts = [
-  { weight = 45, item = 9, min = 5, max = 10 },         # Kim Thạch
-  { weight = 45, item = 10, min = 5, max = 10 },        # Huyết Thạch
-  { weight = 5, item = 13 },                            # Lông Vũ
-  { weight = 5, item = 14 },                            # Vuốt Quỷ
+  { weight = 40, item = 9, min = 15, max = 30 },        # Kim Thạch
+  { weight = 40, item = 10, min = 15, max = 30 },       # Huyết Thạch
+  { weight = 10, item = 13 },                           # Lông Vũ
+  { weight = 10, item = 14 },                           # Vuốt Quỷ
 ]
 
-# Rương nguyên liệu hiếm: phí 0; "một Lông Vũ hoặc Vuốt Quỷ" (mô tả game), chia đều project đặt.
+# Rương nguyên liệu hiếm: phí 0; "ngẫu nhiên một Lông Vũ hoặc Vuốt Quỷ" (mô tả game): một món, chia đều (suy luận).
 [[open]]
 item = 642
 fee = 0
@@ -1553,7 +1577,7 @@ gifts = [
   { weight = 50, item = 14 },                           # Vuốt Quỷ
 ]
 
-# Rương Đá Nâng Cấp: phí 0; "Đá cấp 6, 7 hoặc 8" (mô tả game), tỉ lệ project đặt.
+# Rương Đá Nâng Cấp: phí 0; "Đá cấp 6, 7 hoặc 8" (mô tả game), tỉ lệ project đặt (người dùng giữ nguyên 04/12).
 [[open]]
 item = 730
 fee = 0
@@ -13000,6 +13024,14 @@ element_match_percent = [0, 0, 5, 5]
 need = 4
 attack_percent = 8
 hp_percent = 8
+min_quality = 2
+
+# Bậc 6 món: game gốc có trường bậc thứ hai (m = 6, `B`, `C` trong bản ghi món) nhưng chưa thấy số; suy luận 04/12: đủ
+# 6 món cùng hệ +15% tấn công, +15% sinh lực (thay bậc 4, không cộng dồn).
+[[gear.sets]]
+need = 6
+attack_percent = 15
+hp_percent = 15
 min_quality = 2
 
 [[gear.kinds]]

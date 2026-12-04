@@ -225,7 +225,7 @@ async fn chests_give_gear_and_use_item_opens_them_too() {
     let (item, gift, qty, fee, _) = oc::open_result(find(&got, s2c::OPEN_RESULT)).unwrap();
     assert_eq!((item, fee), (17, 0));
     assert!([9, 10, 13, 14].contains(&gift), "{gift}");
-    assert!((1..=10).contains(&qty));
+    assert!((1..=30).contains(&qty), "Kim / Huyết 15–30, mảnh cánh 1");
     assert_eq!(
         notices(&got).last().unwrap(),
         "Mở Bình Huyết Linh (Đầy) thành công"

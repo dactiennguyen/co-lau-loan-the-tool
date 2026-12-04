@@ -189,18 +189,22 @@ fn shares(cat: &Catalog, item: u32) -> Vec<(u32, u32, u32, u64)> {
 fn the_project_tables_load_as_documented() {
     let cat = Catalog::builtin();
     assert!(cat.problems().is_empty(), "{:?}", cat.problems());
-    assert_eq!(
-        shares(&cat, 6),
-        [(416, 1, 2, 70), (417, 1, 1, 25), (418, 1, 1, 5)]
-    );
-    assert_eq!(shares(&cat, 12), [(417, 1, 2, 70), (418, 1, 1, 30)]);
+    // Bảng suy luận 04/12 (docs/rules/open.md#bảng-suy-luận): trứng khớp các lần đo (Thần Ưng 1–2, Phượng Hoàng 2 Đá cấp 6).
+    let first = |item| shares(&cat, item)[0];
+    assert_eq!(first(5), (416, 1, 2, 62));
+    assert_eq!(first(6), (416, 2, 5, 55));
+    assert_eq!(first(12), (417, 2, 3, 55));
+    for item in [5, 6, 12] {
+        let total: u64 = shares(&cat, item).iter().map(|s| s.3).sum();
+        assert!((97..=100).contains(&total), "trứng {item}: {total}%");
+    }
     assert_eq!(
         shares(&cat, 17),
         [
-            (9, 5, 10, 45),
-            (10, 5, 10, 45),
-            (13, 1, 1, 5),
-            (14, 1, 1, 5)
+            (9, 15, 30, 40),
+            (10, 15, 30, 40),
+            (13, 1, 1, 10),
+            (14, 1, 1, 10)
         ]
     );
     assert_eq!(shares(&cat, 642), [(13, 1, 1, 50), (14, 1, 1, 50)]);

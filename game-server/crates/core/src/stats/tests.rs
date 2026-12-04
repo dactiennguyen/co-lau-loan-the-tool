@@ -187,8 +187,15 @@ fn four_fine_items_of_one_element_make_a_set_and_matching_items_add_five_percent
     // Đúng hệ 5% của mỗi món Quý: thân pháp 47, 39, 39 → +2, +2, +2 (làm tròn); tấn công 62, 52, 48 → +3, +3, +2.
     assert_eq!(s.potentials[1], 615 + 6);
     let attack = (0.8 * 621.0 + 0.15625 * 10.0) as u32 + 162 + 8;
-    assert_eq!(s.attack, attack * 108 / 100, "bộ 4 món: +8% tấn công");
-    assert!(s.max_hp > base.max_hp * 108 / 100);
+    // Sáu món Quý cùng hệ: bậc 6 món (+15%, suy luận 04/12) thay bậc 4, không cộng dồn.
+    assert_eq!(s.attack, attack * 115 / 100, "bộ 6 món: +15% tấn công");
+    assert!(s.max_hp > base.max_hp * 115 / 100);
+    // Năm món Quý: bậc 4 món.
+    p.equipment[5].quality = 1;
+    assert_eq!(
+        crate::gear::active_set(&cat, &p).map(|(_, t)| t.need),
+        Some(4)
+    );
     // Ba món Quý còn độ bền, ba món Hiếm: chưa đủ bộ.
     for e in p.equipment.iter_mut().skip(3) {
         e.quality = 1;
@@ -199,7 +206,7 @@ fn four_fine_items_of_one_element_make_a_set_and_matching_items_add_five_percent
     assert!(crate::gear::active_set(&cat, &p).is_some());
     p.equipment[3].durability = 0;
     assert!(crate::gear::active_set(&cat, &p).is_none());
-    // Khác hệ nhân vật: không có 5%, nhưng bộ 4 món Thủy vẫn là bộ.
+    // Khác hệ nhân vật: không có 5%, nhưng bộ Thủy vẫn là bộ (đủ 6 món: bậc 6).
     let (cat, mut p) = measured_lightning(2);
     for e in &mut p.equipment {
         e.element = 4;
@@ -208,7 +215,7 @@ fn four_fine_items_of_one_element_make_a_set_and_matching_items_add_five_percent
     assert_eq!(s.potentials[1], 615);
     assert_eq!(
         crate::gear::active_set(&cat, &p).map(|(el, t)| (el, t.need)),
-        Some((4, 4))
+        Some((4, 6))
     );
-    assert_eq!(s.max_hp, 1_003 * 108 / 100);
+    assert_eq!(s.max_hp, 1_003 * 115 / 100);
 }

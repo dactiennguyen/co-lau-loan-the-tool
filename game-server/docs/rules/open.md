@@ -37,19 +37,27 @@ Log đập của app desktop (`cllt.db`, 01–27/11, 2.037 lần đập ghép đ
 
 - Bảng phí `s2c/1272` đọc lại ngày 30/11 (nick cấp 121): đúng 5 món 3, 4, 5, 6, 12 với phí như trên và Trứng Thần Long 35.000 Xu. Rương, Bình Huyết Linh (Đầy) không có trong bảng: client gửi ngay, không hỏi phí. [Đo]
 - Bảng cũ (1.320 lần của F3) ghi Xu khóa 250–434 và "2 Búa, 2 Hoàn Linh, 2 Kim Đan": không thấy trong 1.876 lần (434 có lẽ lẫn dòng nhặt Xu khóa có VIP).
-- Trứng Phượng Hoàng, Trứng Thần Long, các rương, Bình Huyết Linh (Đầy): chưa đo bảng quà (không có trong log app); server dùng bảng project đặt dưới đây (measure-todo NV10).
+- Trứng Thần Ưng (ngoài Đá cấp 6), Phượng Hoàng, Thần Long, các rương, Bình Huyết Linh (Đầy): chưa đo bảng quà (không có trong log app); server dùng bảng suy luận dưới đây (measure-todo NV10).
 - Game gốc gửi `c2s/84` (Sử dụng) cho Trứng Gà cũng đập được (app Rust làm vậy, 16-upgrade.md); client gốc dùng `c2s/51`.
 
 ### Project đặt
 
-Phí theo `s2c/1272` [Đo]; quà theo mô tả game [Mô tả game], **tỉ lệ, số lượng và danh sách món là project đặt** (03/12), sửa trong `[[open]]` của `data/world.toml`. Không cho thú cưng (627–630) hay món chưa dùng được.
+<a id="bảng-suy-luận"></a>Phí theo `s2c/1272` [Đo]; quà theo mô tả game [Mô tả game], **tỉ lệ, số lượng và danh sách món là suy luận** (người dùng nhờ suy 04/12; bảo rương và Rương Đá Nâng Cấp giữ bảng 03/12), sửa trong `[[open]]` của `data/world.toml`. Không cho thú cưng (627–630) hay món chưa dùng được.
+
+Cách suy cho trứng, theo khuôn hai trứng đã đo:
+
+- Khoảng 60% số lần là phần "hoàn vốn": Xu khóa ở Trứng Gà, Linh Điểu; ở trứng trả bằng Xu là đá (ba lần Thần Ưng, một lần Phượng Hoàng đo được đều ra Đá cấp 6, nên giữ đúng các số đo đó trong khoảng).
+- Phần còn lại giống hai trứng đã đo: Búa Sửa Chữa, Hoàn Linh, Kim Đan, Kim Thạch, Huyết Thạch, Băng Tâm, số lượng tăng theo phí; thêm một phần hiếm 1–2% ra đá cao hơn một cấp. Thần Long (đắt nhất) có thêm Lông Vũ, Vuốt Quỷ.
+- Giá trị trung bình mỗi lần khoảng 40–55% phí (Đá cấp N = 4^(N−1) Đá cấp 1, Đá cấp 6 ≈ 2 Lượng ≈ 2.200 Xu khóa; Trứng Gà, Linh Điểu đo được khoảng 50–55%): Thần Ưng 46%, Phượng Hoàng 42%, Thần Long 43%.
+- Bình Huyết Linh (Đầy): mô tả kể nhiều món nhưng gói OpenResult chỉ mang một món, nên vẫn một phần mỗi lần; bình đầy tốn Băng Kiếm (20 Băng Tâm) và một trận Bạch Hổ, nên phần Kim / Huyết lớn (cánh cần 100 mỗi loại) và 20% ra mảnh cánh.
 
 | Món | Phí | Cấp | Quà (phần trăm, một phần mỗi lần) |
 |---|---|---|---|
-| Trứng Phượng Hoàng (6) | 15.000 Xu | | 1–2 Đá cấp 6 70% (khớp lần đo duy nhất: 2 Đá cấp 6); 1 Đá cấp 7 25%; 1 Đá cấp 8 5% |
-| Trứng Thần Long (12) | 35.000 Xu | | 1–2 Đá cấp 7 70%; 1 Đá cấp 8 30% |
-| Bình Huyết Linh (Đầy) (17) | 0 | | 5–10 Kim Thạch 45%; 5–10 Huyết Thạch 45%; 1 Lông Vũ 5%; 1 Vuốt Quỷ 5%. Mô tả game kể nhiều món ("nhận Kim Thạch, Huyết Thạch và có cơ hội nhận Lông Vũ hoặc Vuốt Quỷ"); server cho đúng một phần như mọi trứng đã đo (lệch có chủ ý, chưa đo) |
-| Rương nguyên liệu hiếm (642) | 0 | | 1 Lông Vũ 50%; 1 Vuốt Quỷ 50% |
+| Trứng Thần Ưng (5) | 5.000 Xu | | 1–2 Đá cấp 6 62% (khớp ba lần đo); 5–6 Búa 10%; 3–4 Hoàn Linh 8%; 3–4 Kim Đan 8%; 2–3 Kim Thạch 5,5%; 1–2 Huyết Thạch 3%; 1–2 Băng Tâm 2%; 1 Đá cấp 7 1,5% |
+| Trứng Phượng Hoàng (6) | 15.000 Xu | | 2–5 Đá cấp 6 55% (khớp lần đo duy nhất: 2 Đá cấp 6); 1 Đá cấp 7 18%; 8–10 Búa 7%; 5–6 Hoàn Linh 5%; 5–6 Kim Đan 5%; 3–5 Kim Thạch 4%; 2–3 Huyết Thạch 3%; 3–4 Băng Tâm 2%; 1 Đá cấp 8 1% |
+| Trứng Thần Long (12) | 35.000 Xu | | 2–3 Đá cấp 7 55%; 4–6 Đá cấp 6 15%; 5–8 Kim Thạch 8%; 3–5 Huyết Thạch 6%; 4–6 Băng Tâm 6%; 1 Lông Vũ 4%; 1 Vuốt Quỷ 4%; 1 Đá cấp 8 2% |
+| Bình Huyết Linh (Đầy) (17) | 0 | | 15–30 Kim Thạch 40%; 15–30 Huyết Thạch 40%; 1 Lông Vũ 10%; 1 Vuốt Quỷ 10%. Mô tả game kể nhiều món ("nhận Kim Thạch, Huyết Thạch và có cơ hội nhận Lông Vũ hoặc Vuốt Quỷ"); server cho đúng một phần như mọi trứng đã đo (lệch có chủ ý, chưa đo) |
+| Rương nguyên liệu hiếm (642) | 0 | | 1 Lông Vũ 50%; 1 Vuốt Quỷ 50% ("ngẫu nhiên một Lông Vũ hoặc Vuốt Quỷ") |
 | Rương Đá Nâng Cấp (730) | 0 | | 1 Đá cấp 6 70%; 1 Đá cấp 7 25%; 1 Đá cấp 8 5% |
 | Lam Thiết Bảo Rương (720) | 0 | 51 | 1 trang bị +12: cấp nhân vật 51–100 bốc trong 57 món cấp 51 của `[[drop_band]]` 51–100, từ 101 bốc trong 33 món cấp 101 |
 | Tử Kim Bảo Rương (721) | 0 | 101 | 1 trang bị cấp 101 +14 |
