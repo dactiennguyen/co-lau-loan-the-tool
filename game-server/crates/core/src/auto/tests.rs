@@ -10,6 +10,7 @@ fn rules(free_minutes: u32) -> AutoRules {
     AutoRules {
         level: 10,
         free_minutes,
+        unlimited: false,
     }
 }
 
@@ -124,13 +125,44 @@ fn status_counts_the_unsettled_run_without_changing_the_account() {
 fn next_check_is_when_time_runs_out_or_midnight() {
     let r = rules(60);
     let a = AutoTime::default();
-    assert_eq!(next_check(&r, &a, T, T + MIN), T + 60 * MIN);
+    assert_eq!(next_check(&r, &a, T, T + MIN), Some(T + 60 * MIN));
     // 23:50: 0:00 tới trước khi hết giờ.
     let late = crate::welfare::next_reset(T) - 10 * MIN;
-    assert_eq!(next_check(&r, &a, late, late), late + 10 * MIN);
+    assert_eq!(next_check(&r, &a, late, late), Some(late + 10 * MIN));
     // Thức dậy đúng 0:00 (hay trễ hơn): đã tới hạn chốt.
-    assert_eq!(next_check(&r, &a, late, late + 10 * MIN), late + 10 * MIN);
-    assert!(next_check(&r, &a, late, late + 12 * MIN) <= late + 12 * MIN);
+    assert_eq!(
+        next_check(&r, &a, late, late + 10 * MIN),
+        Some(late + 10 * MIN)
+    );
+    assert!(next_check(&r, &a, late, late + 12 * MIN).unwrap() <= late + 12 * MIN);
+}
+
+#[test]
+fn unlimited_never_runs_out_and_keeps_charm_time() {
+    let r = AutoRules {
+        unlimited: true,
+        ..rules(0)
+    };
+    let mut a = AutoTime::default();
+    add_minutes(&mut a, 60);
+    assert_eq!(left(&r, &a, T), UNLIMITED_LEFT_MS);
+    assert_eq!(next_check(&r, &a, T, T + MIN), None, "không cần thức dậy");
+    charge(&r, &mut a, T, T + 3 * DAY_MS);
+    assert_eq!(a.bought_ms, 60 * MIN, "giờ của Bùa để dành");
+    assert_eq!(a.free_used_ms, 0);
+    let st = status(&r, &a, Some(T), T + DAY_MS);
+    assert!(st.running);
+    assert_eq!(st.left_ms, UNLIMITED_LEFT_MS);
+    // Cấp vẫn xét; không bao giờ hết giờ.
+    let mut c = cat(0);
+    c.auto.unlimited = true;
+    assert!(check_start(&c, &player(10), 2, &[1], T).is_ok());
+    assert_eq!(
+        check_start(&c, &player(9), 2, &[1], T).unwrap_err().0,
+        LOW_LEVEL
+    );
+    // Tắt lại thì giờ của Bùa còn nguyên.
+    assert_eq!(left(&rules(0), &a, T), 60 * MIN);
 }
 
 #[test]
@@ -185,6 +217,7 @@ fn rules_out_of_range_are_problems() {
     c.auto = AutoRules {
         level: 0,
         free_minutes: 24 * 60 + 1,
+        unlimited: false,
     };
     let p = c.problems();
     assert!(p.iter().any(|s| s.contains("auto: level")), "{p:?}");

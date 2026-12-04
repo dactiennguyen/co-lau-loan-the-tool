@@ -7,9 +7,21 @@ namespace Games.UI.Specs
     {
         public static readonly Rect Box = new Rect(274, 22, 520, 450);
         public static readonly Rect Body = new Rect(20, 50, 480, 370);
-        public const float ContentHeight = 1112;
+        // Bỏ mục "TỰ ĐỘNG" của game gốc (y 531…744, cao 213): mọi dòng từ ÂM THANH dời lên 213; game gốc nội dung 1112.
+        public const float Removed = 213;
+        public const float ContentHeight = 1112 - Removed;
 
         public const float LabelSize = 14, LabelH = 16;
+
+        /// <summary>Tiêu đề mục (ĐIỀU KHIỂN, ÂM THANH…): bản làm lại tự chỉnh màu (docs/app/sound-settings.md#màu-cửa-sổ-cài-đặt), game gốc
+        /// viết cùng cỡ, cùng màu xanh đậm với chữ thường. Chữ đậm nâu vàng, kẻ mảnh vàng nhạt chạy từ sau chữ tới mép phải.</summary>
+        public static class Header
+        {
+            public const uint Ink = 0x8C5A10, Line = 0xD2A94E;
+            public const float Size = 15, LineAlpha = 0.75f, LineH = 2, LineGap = 8, LineRightPad = 12;
+            /// <summary>Đường kẻ nằm giữa chiều cao chữ (tính từ đỉnh ô chữ).</summary>
+            public const float LineDy = 8;
+        }
         public const float SectionX = 0, SectionW = 300;
         public const float RowX = 12, RowW = 110;
 
@@ -17,16 +29,14 @@ namespace Games.UI.Specs
         public static class Check
         {
             public const float Size = 32, LabelDx = 38, LabelDy = 8, LabelW = 300;
+            /// <summary>Ô tích xanh bo góc như cửa sổ Tự động (người dùng chọn 04/12), không phải ô viền sẫm <c>ui/x1/checkbox_on/off</c> của game gốc.</summary>
+            public const string On = HudAutoSpec.CheckOn, Off = HudAutoSpec.CheckOff;
             public static readonly Vector2 WeaponFx = new Vector2(12, 214);
             public static readonly Vector2 Vibrate = new Vector2(12, 485);
-            public static readonly Vector2 PickChest = new Vector2(12, 586);
-            public static readonly Vector2 Repair = new Vector2(12, 622);
-            public static readonly Vector2 Sound = new Vector2(12, 764);
-            public static readonly Vector2 Music = new Vector2(40, 800);
-            public static readonly Vector2 Effects = new Vector2(40, 836);
-            public static readonly Vector2 BossNotice = new Vector2(12, 946);
-            public static readonly float[] PartX = { 40, 119, 195, 318 };
-            public const int PartY = 658, PartRowStep = 36, PartsPerRow = 4;
+            public static readonly Vector2 Sound = new Vector2(12, 764 - Removed);
+            public static readonly Vector2 Music = new Vector2(40, 800 - Removed);
+            public static readonly Vector2 Effects = new Vector2(40, 836 - Removed);
+            public static readonly Vector2 BossNotice = new Vector2(12, 946 - Removed);
         }
 
         // docs/app/code-sources.md#runtimeuiscreensworldhudhudsettingswindowcs
@@ -36,10 +46,9 @@ namespace Games.UI.Specs
             public const float ScreenSection = 68, Orientation = 100;
             public const float SceneSection = 136, Time = 156;
             public const float BattleSection = 260, Board = 292, Character = 345, Notice = 398;
-            public const float AutoSection = 531;
-            public const float SoundSection = 744, Volume = 888;
-            public const float NoticeSection = 926;
-            public const float AccountSection = 990, Id = 1012;
+            public const float SoundSection = 744 - Removed, Volume = 888 - Removed;
+            public const float NoticeSection = 926 - Removed;
+            public const float AccountSection = 990 - Removed, Id = 1012 - Removed;
         }
 
         public static readonly Rect MoveSegments = new Rect(128, 20, 236, 34);
@@ -72,10 +81,10 @@ namespace Games.UI.Specs
             public const int CharacterMin = 50, CharacterMax = 200;
             public const float CharacterMarkY = 371, CharacterMarkW = 37;
             public static readonly Vector2 Notice = new Vector2(122, 386);
-            public const int NoticeMin = 25, NoticeMax = 100, NoticeValue = 100;
+            public const int NoticeMin = 25, NoticeMax = 100;
             public const float NoticeMarkY = 424, NoticeMarkW = 37;
-            public static readonly Vector2 Volume = new Vector2(128, 874);
-            public const int VolumeMin = 0, VolumeMax = 100, VolumeValue = 50;
+            public static readonly Vector2 Volume = new Vector2(128, 874 - Removed);
+            public const int VolumeMin = Games.Core.Sound.SoundLevels.VolumeMin, VolumeMax = Games.Core.Sound.SoundLevels.VolumeMax;
 
             public const string Minus = "ui/x1/icon_minus";
             public const string Trough = "unclassified/set_slider_trough", Fill = "unclassified/set_slider_fill", Knob = "unclassified/set_slider_knob";
@@ -106,13 +115,14 @@ namespace Games.UI.Specs
         }
 
         public static readonly Rect DefaultButton = new Rect(164, 445, 140, 36);
-        public static readonly Rect AutoNote = new Rect(12, 551, 468, 31);
-        public static readonly Rect IdValue = new Rect(122, 1012, 120, 16);
-        public static readonly Rect CopyRect = new Rect(198, 1010, 20, 20);
-        public static readonly Rect BlockButton = new Rect(12, 1040, 208, 32);
+        /// <summary>"Mặc định": Bảng ghép, Nhân vật, Chữ thông báo về 100 % (như hộp cài đặt trong trận).</summary>
+        public const int DefaultPercent = 100;
+        public static readonly Rect IdValue = new Rect(122, 1012 - Removed, 120, 16);
+        public static readonly Rect CopyRect = new Rect(198, 1010 - Removed, 20, 20);
+        public static readonly Rect BlockButton = new Rect(12, 1040 - Removed, 208, 32);
         public const string Delete = "ui/x1/btn_red";
         public static readonly Vector4 DeleteSlice = new Vector4(14, 14, 14, 14);
-        public static readonly Rect DeleteRect = new Rect(12, 1080, 156, 32);
+        public static readonly Rect DeleteRect = new Rect(12, 1080 - Removed, 156, 32);
         public const float DeleteSize = 16;
 
         public const float SectionHeadSize = 14, SectionHeadX = 16.6f, SectionHeadW = 300, SectionHeadH = 18;

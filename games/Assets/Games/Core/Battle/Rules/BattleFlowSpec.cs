@@ -79,9 +79,11 @@ namespace Games.Core.Battle.Rules
         }
 
         // docs/app/battle-skills.md#nhịp-tự-chơi
+        /// <summary>Nhịp tự đánh: chờ <see cref="MoveMs"/> sau khi bàn nhận nước (game gốc 700 + ngẫu nhiên 0…700; bản làm lại cố định),
+        /// không sớm hơn <see cref="AfterResultMs"/> + <see cref="GapMs"/> sau gói kết quả đổi viên trước (như game gốc).</summary>
         public static class Auto
         {
-            public const int BaseMs = 700, SpreadMs = 700;
+            public const int MoveMs = 1000;
             public const int AfterResultMs = 150, GapMs = 2500;
         }
     }

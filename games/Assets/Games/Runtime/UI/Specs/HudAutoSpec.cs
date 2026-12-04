@@ -15,13 +15,13 @@ namespace Games.UI.Specs
 
         /// <summary>
         /// Màn dọc (cửa sổ của bản làm lại, không có trong game gốc): khung 500 rộng như bản ngang, đặt bằng khung Dialog dọc dùng chung
-        /// (<see cref="HudPortraitDialogSpec"/>), vùng cuộn cao thêm cho vừa cả cột 751 (10 + 18, 2 + 15, 2 + 15, 14 + 25, 4 + 15, 4 + 180,
-        /// 14 + 25, 4 + 32, 2 + 45, 14 + 25, 4 + 36, 4 + 36, 14 + 25, 4 + 15, 4 + 32, 4 + 32, 4, 2 · (32 + 4)): khung 869, không cần cuộn.
-        /// Stage thấp hơn thì bớt phần thêm cho khung vừa stage trừ hàng 6 đáy.
+        /// (<see cref="HudPortraitDialogSpec"/>), vùng cuộn cao thêm cho vừa cả cột khi mở hết 816 (10 + 18, 2 + 15, 10 + 36, 14 + 25,
+        /// 4 + 15, 4 + 180, 14 + 25, 4 + 32, 2 + 45, 14 + 25, 4 + 36, 4 + 36, 14 + 25, 4 + 15, 4 + 32, 4 + 32, 4 + 32, 4, 2 · (32 + 4)):
+        /// không cần cuộn. Stage thấp hơn thì bớt phần thêm cho khung vừa stage trừ hàng 6 đáy.
         /// </summary>
         public static class Portrait
         {
-            public const float ContentH = 751;
+            public const float ContentH = 816;
             public static float Extra(float stageH) => Mathf.Max(0, Mathf.Min(ContentH - ScrollH, stageH - HudPortraitDialogSpec.BottomRow - Box.height));
         }
 
@@ -128,6 +128,30 @@ namespace Games.UI.Specs
             public const float LabelW = 100;
             public const int HelpLines = 3;
         }
+
+        // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
+        /// <summary>Hàng "Thua [ô] trận thì dừng" dưới dòng giờ (phần thêm của bản làm lại): ô số như ô % (64 × 36, ba chữ số), chữ cách 8.</summary>
+        public static class Loss
+        {
+            public const float RowH = PotionRowH, FieldW = PercentW, Gap = 8;
+            public const int MaxChars = 3;
+            // i18n: auto.loss.before, auto.loss.after
+            public static string Before => "Thua";
+            public static string After => "trận thì dừng (0 là không dừng)";
+        }
+
+        /// <summary>Bốn ô loại đồ dưới "Tự nhặt" (phần thêm của bản làm lại), một hàng, cùng cột với ô sửa đồ.</summary>
+        public static class PickKinds
+        {
+            // i18n: auto.pick.item, auto.pick.stone, auto.pick.xu, auto.pick.xu_khoa
+            public static string Item => "Đồ";
+            public static string Stone => "Đá";
+            public static string Xu => "Xu";
+            public static string XuKhoa => "Xu khóa";
+        }
+
+        /// <summary>Khối ô loại đồ nhặt, khối ô sửa đồ trượt xuống khi tích, thu lên khi bỏ (giây, chậm dần cuối); các hàng dưới dời theo.</summary>
+        public const float SlideSeconds = 0.18f;
 
         public const int RepairColumns = 4, RepairRows = 2;
         /// <summary>Bảy ô sửa đồ (<c>sqo.b</c>, CheckBox "default"): bảng lùi 24, ô <c>padRight(10).padBottom(4)</c>, 4 cột vì 460 − 24 ≥ 420.</summary>

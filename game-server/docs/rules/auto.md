@@ -10,6 +10,12 @@ Nhãn: **[game gốc]** đọc từ client hay gói bắt được; **[project �
 
 ## Giờ tự động
 
+**Không giới hạn** (`[auto].unlimited = true`, đang bật trong `world.toml` từ 04/12, người dùng chốt) [project đặt]: không đếm giờ, không
+trừ miễn phí hay giờ Bùa, bắt đầu không bao giờ bị từ chối vì hết giờ, không thức dậy để chốt (không có lúc hết giờ; qua 0:00 không gửi
+gì). AutoStatus gửi còn lại = `i64::MAX` (`auto::UNLIMITED_LEFT_MS`; không dùng `u64::MAX` vì client đọc thành −1 rồi kẹp về 0 = hết giờ): client hiểu là không giới hạn, không hiện giờ còn lại. Bùa Tự
+Động vẫn cộng giờ, để dành cho khi tắt cờ. Đang chạy mà quản trị tắt cờ (sửa cấu hình lúc chạy) thì chỉ tính giờ từ lúc tắt:
+khi cờ bật, mỗi lần `watch` dời đầu đoạn tới bây giờ. Các mục dưới là cách tính khi tắt cờ.
+
 - **Còn lại** = phút miễn phí còn hôm nay + giờ của Bùa Tự Động [project đặt]. Gói `s2c/1276` của game gốc có ba số: còn lại,
   đã dùng miễn phí hôm nay, hạn miễn phí mỗi ngày [game gốc]; cách server gốc ghép chúng chưa đo.
 - **Miễn phí mỗi ngày**: `[auto].free_minutes`, đặt lại lúc 0:00 giờ Việt Nam [game gốc: chữ "(đặt lại lúc 0:00)"]. Số phút là
@@ -65,6 +71,7 @@ giới hạn [game gốc: mô tả món]. Notice "Đã dùng Bùa Tự Động 1
 |---|---|---|
 | `level` | 10 | cấp mở tự động (`sqg.g`, gói bắt được: 10) |
 | `free_minutes` | 0 (world.toml: 60) | phút miễn phí mỗi ngày, 0 là không có; tối đa 1440 |
+| `unlimited` | false (world.toml: true) | không tính giờ (mục [Giờ tự động](#giờ-tự-động)) |
 
 ## Lưu
 

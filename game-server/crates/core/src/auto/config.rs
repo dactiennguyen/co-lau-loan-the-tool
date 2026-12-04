@@ -15,6 +15,9 @@ pub struct AutoRules {
     /// Phút miễn phí mỗi ngày (giờ Việt Nam), đặt lại lúc 0:00; 0 là không có (cửa sổ hiện "Mua thêm giờ: …").
     /// [project đặt] game gốc gửi số này trong `s2c/1276`; gói bắt được (nick còn 0 giờ) là 0.
     pub free_minutes: u32,
+    /// Không tính giờ: bắt đầu không bao giờ hết giờ, server không tự dừng vì giờ, giờ không bị trừ (Bùa vẫn cộng, để dành khi
+    /// tắt lại). AutoStatus gửi còn lại = `UNLIMITED_LEFT_MS`. [project đặt]
+    pub unlimited: bool,
 }
 
 impl Default for AutoRules {
@@ -22,6 +25,7 @@ impl Default for AutoRules {
         AutoRules {
             level: crate::auto::LEVEL,
             free_minutes: 0,
+            unlimited: false,
         }
     }
 }

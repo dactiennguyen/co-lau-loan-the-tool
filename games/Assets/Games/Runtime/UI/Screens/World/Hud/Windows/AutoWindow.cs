@@ -41,6 +41,20 @@ namespace Games.UI.Screens
             }
         }
 
+        /// <summary>
+        /// Một khối hàng liền nhau của cột (docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng): <c>Clip</c> đặt ở chỗ khối
+        /// sau khi xếp, <c>Inner</c> giữ các hàng ở toạ độ cột lúc dựng. Khối ẩn được thì trượt xuống / thu lên (<see cref="UiSlide"/>,
+        /// cắt bằng RectMask2D trong lúc trượt), các khối dưới dời theo.
+        /// </summary>
+        sealed class AutoSection
+        {
+            public RectTransform Clip, Inner;
+            public RectMask2D Mask;
+            public float Top, Height, Placed;
+            public Func<bool> Shown;
+            public UiSlide Slide;
+        }
+
         // docs/app/auto-fight-original.md#bản-120-cửa-sổ-tự-động
         public void Auto(string scrollTo = null)
         {
@@ -54,58 +68,36 @@ namespace Games.UI.Screens
                 : Win("Auto", "Tự động", AutoSpec.Box);
             RectTransform c = Scroll(f, "Body", AutoSpec.ScrollX, AutoSpec.ScrollY, w, scrollH, out ScrollRect scroll);
             var col = new AutoColumn();
+            var sections = new List<AutoSection>();
+            RectTransform cur = c;
+            void Section(string name, Func<bool> shown = null)
+            {
+                if (sections.Count > 0) sections[sections.Count - 1].Height = col.Y - sections[sections.Count - 1].Top;
+                RectTransform clip = HudUi.Node(c, name, 0, col.Y, w, 0);
+                RectMask2D mask = clip.gameObject.AddComponent<RectMask2D>();
+                mask.enabled = false;
+                RectTransform inner = HudUi.Node(clip, name + " Rows", 0, -col.Y, w, 0);
+                sections.Add(new AutoSection
+                {
+                    Clip = clip, Inner = inner, Mask = mask, Top = col.Y, Shown = shown, Slide = new UiSlide(shown == null || shown()),
+                });
+                cur = inner;
+            }
             Text Hint(string name, string text, float y, float x = 0, int lines = 1) =>
-                HudUi.Para(c, name, text, FontSpec.Hint, AutoHintInk, false, TextAnchor.UpperLeft, x, y + TextDy.Hint, w - x, LineSpec.Hint(lines));
+                HudUi.Para(cur, name, text, FontSpec.Hint, AutoHintInk, false, TextAnchor.UpperLeft, x, y + TextDy.Hint, w - x, LineSpec.Hint(lines));
             void Header(string name, string text)
             {
                 float y = col.Row(PadSpec.Header, AutoSpec.Header.H);
-                HudUi.Txt(c, name, text, FontSpec.Header, AutoHeaderInk, true, TextAnchor.UpperLeft, 0, y + TextDy.Header, w, LineSpec.Header);
-                Image rule = UiKit.Image(name + " Rule", c, AutoRuleInk);
+                HudUi.Txt(cur, name, text, FontSpec.Header, AutoHeaderInk, true, TextAnchor.UpperLeft, 0, y + TextDy.Header, w, LineSpec.Header);
+                Image rule = UiKit.Image(name + " Rule", cur, AutoRuleInk);
                 rule.raycastTarget = false;
                 HudUi.Put(rule.rectTransform, 0, y + LineSpec.Header + AutoSpec.Header.RuleGap, w, AutoSpec.Header.RuleH);
             }
-            _hud.AutoWindowOpened();
-            long now = GameClock.UtcNowMs;
-            Text line1 = HudUi.Txt(c, "Status", _hud.AutoFarm.Clock.Line1(now), FontSpec.Status, AutoStatusInk, true, TextAnchor.UpperLeft, 0,
-                col.Row(PadSpec.Status, LineSpec.Status) + TextDy.Status, w, LineSpec.Status);
-            Text line2 = Hint("Second", _hud.AutoFarm.Clock.Line2(now), col.Row(PadSpec.Line, LineSpec.Hint(1)));
-            Hint("StopNote", "Chỉ tự dừng khi hết giờ tự động.", col.Row(PadSpec.Line, LineSpec.Hint(1)));
-
-            Header("MobsTitle", "Quái đánh");
-            Hint("MobsHint", "Quái của bản đồ đang đứng, tích để chọn.", col.Row(PadSpec.Hint, LineSpec.Hint(1)));
-            float mobs = col.Row(PadSpec.Block, AutoSpec.MobsH);
-            HudUi.Nine(c, "Mobs", AutoSpec.MobsPanel, AutoSpec.MobsPanelSlice, 0, mobs, w, AutoSpec.MobsH);
-            // Game gốc xếp chữ này dọc từng ký tự (lỗi của bản gốc, ảnh window-1); bản làm lại giữ một dòng ngang.
-            if (s.AutoMobs.Count == 0)
-                Hint("NoMobs", "Bản đồ này không có quái thường.", mobs + AutoSpec.NoMobsDy, AutoSpec.NoMobsX);
-            else
+            // Ô số như ô % (khung-12, chữ cỡ 18 giữa ô), chỉ nhận chữ số.
+            InputField NumberField(string name, int max, float x, float y, float fw, float fh, int value)
             {
-                // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: mỗi quái một dòng [ô tích][icon hệ][hình][tên], chạm
-                // chỗ nào trên dòng cũng tích / bỏ; ScrollPane riêng vừa đúng 4 dòng, lề trên dưới bằng nhau, ít dòng thì nằm giữa khung.
-                const float viewH = RowSpec.ViewH;
-                RectTransform list = Scroll(c, "MobList", 0, mobs + RowSpec.Pad, w, viewH, out _);
-                float total = RowSpec.Step * s.AutoMobs.Count - RowSpec.Gap, first = Mathf.Max(0, (viewH - total) / 2);
-                for (int i = 0; i < s.AutoMobs.Count; i++)
-                    MobRow(list, s.AutoMobs[i], first + RowSpec.Step * i, w);
-                ContentHeight(list, Mathf.Max(viewH, total));
-            }
-
-            float levelTop = col.Y;
-            LevelRow(c, s, w, col, Header);
-
-            // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: không dải kỹ năng, không mục thứ tự ăn quân (người dùng
-            // 04/12); hai hàng bình máu / bình mana.
-            Header("PotionTitle", "Bình máu, mana");
-            const float box = CommonSpec.Check.Box;
-            InputField PotionRow(string name, string label, bool on, Action<bool> changed, int pctValue, float padTop)
-            {
-                float y = col.Row(padTop, AutoSpec.PotionRowH);
-                CheckBox(c, label, on, 0, y + (AutoSpec.PotionRowH - box) / 2, changed, FontSpec.Check, box, true, LineSpec.Check, TextDy.Check,
-                    AutoSpec.CheckOn, AutoSpec.CheckOff);
-                // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U6, U7): chỉ nhận 0–9, đọc lúc Bắt đầu.
-                InputField field = Field(c, name, "", AutoSpec.PercentMax, AutoSpec.Potions.X, y, AutoSpec.PercentW, AutoSpec.PotionRowH,
-                    AutoSpec.PercentField, AutoSpec.PercentSlice);
-                field.text = pctValue.ToString();
+                InputField field = Field(cur, name, "", max, x, y, fw, fh, AutoSpec.PercentField, AutoSpec.PercentSlice);
+                field.text = value.ToString();
                 field.characterValidation = InputField.CharacterValidation.None;
                 field.onValidateInput = (text, at, ch) => AutoPieces.PotionChar(ch) ? ch : '\0';
                 if (field.textComponent != null)
@@ -115,7 +107,62 @@ namespace Games.UI.Screens
                     field.textComponent.alignment = TextAnchor.MiddleCenter;
                     field.textComponent.rectTransform.anchoredPosition += new Vector2(0, -TextDy.Field * HudStageSpec.Scale);
                 }
-                HudUi.Txt(c, name + "Sign", "%", FontSpec.Check, Ink, true, TextAnchor.UpperLeft, AutoSpec.Potions.X + AutoSpec.PercentW + AutoSpec.PercentSignGap,
+                return field;
+            }
+            _hud.AutoWindowOpened();
+            long now = GameClock.UtcNowMs;
+            AutoClock clock = _hud.AutoFarm.Clock;
+            // Giờ không giới hạn: không có dòng giờ còn lại, không có dòng mua thêm giờ.
+            Section("ClockRows", () => !clock.Unlimited);
+            Text line1 = HudUi.Txt(cur, "Status", clock.Line1(now), FontSpec.Status, AutoStatusInk, true, TextAnchor.UpperLeft, 0,
+                col.Row(PadSpec.Status, LineSpec.Status) + TextDy.Status, w, LineSpec.Status);
+            Text line2 = Hint("Second", clock.Line2(now), col.Row(PadSpec.Line, LineSpec.Hint(1)));
+
+            Section("MainRows");
+            float lossY = col.Row(PadSpec.Status, AutoSpec.Loss.RowH);
+            float lossTextY = lossY + (AutoSpec.Loss.RowH - LineSpec.Check) / 2 + TextDy.Check;
+            Text lossBefore = HudUi.Txt(cur, "LossBefore", AutoSpec.Loss.Before, FontSpec.Check, Ink, true, TextAnchor.UpperLeft, 0, lossTextY, w,
+                LineSpec.Check);
+            float lossX = Mathf.Ceil(TextWidth(lossBefore)) + AutoSpec.Loss.Gap;
+            InputField loss = NumberField("LossLimit", AutoSpec.Loss.MaxChars, lossX, lossY, AutoSpec.Loss.FieldW, AutoSpec.Loss.RowH, s.AutoLossLimit);
+            float afterX = lossX + AutoSpec.Loss.FieldW + AutoSpec.Loss.Gap;
+            HudUi.Txt(cur, "LossAfter", AutoSpec.Loss.After, FontSpec.Check, Ink, true, TextAnchor.UpperLeft, afterX, lossTextY, w - afterX,
+                LineSpec.Check);
+
+            Header("MobsTitle", "Quái đánh");
+            Hint("MobsHint", "Quái của bản đồ đang đứng, tích để chọn.", col.Row(PadSpec.Hint, LineSpec.Hint(1)));
+            float mobs = col.Row(PadSpec.Block, AutoSpec.MobsH);
+            HudUi.Nine(cur, "Mobs", AutoSpec.MobsPanel, AutoSpec.MobsPanelSlice, 0, mobs, w, AutoSpec.MobsH);
+            // Game gốc xếp chữ này dọc từng ký tự (lỗi của bản gốc, ảnh window-1); bản làm lại giữ một dòng ngang.
+            if (s.AutoMobs.Count == 0)
+                Hint("NoMobs", "Bản đồ này không có quái thường.", mobs + AutoSpec.NoMobsDy, AutoSpec.NoMobsX);
+            else
+            {
+                // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: mỗi quái một dòng [ô tích][icon hệ][hình][tên], chạm
+                // chỗ nào trên dòng cũng tích / bỏ; ScrollPane riêng vừa đúng 4 dòng, lề trên dưới bằng nhau, ít dòng thì nằm giữa khung.
+                const float viewH = RowSpec.ViewH;
+                RectTransform list = Scroll(cur, "MobList", 0, mobs + RowSpec.Pad, w, viewH, out _);
+                float total = RowSpec.Step * s.AutoMobs.Count - RowSpec.Gap, first = Mathf.Max(0, (viewH - total) / 2);
+                for (int i = 0; i < s.AutoMobs.Count; i++)
+                    MobRow(list, s.AutoMobs[i], first + RowSpec.Step * i, w);
+                ContentHeight(list, Mathf.Max(viewH, total));
+            }
+
+            float levelTop = col.Y;
+            LevelRow(cur, s, w, col, Header);
+
+            // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: không dải kỹ năng, không mục thứ tự ăn quân (người dùng
+            // 04/12); hai hàng bình máu / bình mana.
+            Header("PotionTitle", "Bình máu, mana");
+            const float box = CommonSpec.Check.Box;
+            InputField PotionRow(string name, string label, bool on, Action<bool> changed, int pctValue, float padTop)
+            {
+                float y = col.Row(padTop, AutoSpec.PotionRowH);
+                CheckBox(cur, label, on, 0, y + (AutoSpec.PotionRowH - box) / 2, changed, FontSpec.Check, box, true, LineSpec.Check, TextDy.Check,
+                    AutoSpec.CheckOn, AutoSpec.CheckOff);
+                // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U6, U7): chỉ nhận 0–9, đọc lúc Bắt đầu.
+                InputField field = NumberField(name, AutoSpec.PercentMax, AutoSpec.Potions.X, y, AutoSpec.PercentW, AutoSpec.PotionRowH, pctValue);
+                HudUi.Txt(cur, name + "Sign", "%", FontSpec.Check, Ink, true, TextAnchor.UpperLeft, AutoSpec.Potions.X + AutoSpec.PercentW + AutoSpec.PercentSignGap,
                     y + (AutoSpec.PotionRowH - LineSpec.Check) / 2 + TextDy.Check, w, LineSpec.Check);
                 return field;
             }
@@ -123,46 +170,79 @@ namespace Games.UI.Screens
             InputField mpPct = PotionRow("MpPercent", AutoSpec.Potions.Mp, s.AutoMpPotion, v => s.AutoMpPotion = v, s.AutoMpPotionPct,
                 AutoSpec.Potions.RowPad);
 
-            Header("PickTitle", "Nhặt rương, sửa đồ (miễn phí)");
+            Header("PickTitle", "Nhặt rương, sửa đồ");
             const float gap = AutoSpec.PickGap;
-            Hint("PickNote", "Làm sau mỗi trận tự động. Đổi là có hiệu lực ngay, không tốn thêm giờ.", col.Row(PadSpec.Block, LineSpec.Hint(1)));
-            CheckBox(c, "Tự nhặt rương rơi trong tầm", s.AutoPickChest, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoPickChest = v, FontSpec.Check, box,
+            Hint("PickNote", "Làm sau mỗi trận tự động. Đổi là có hiệu lực ngay.", col.Row(PadSpec.Block, LineSpec.Hint(1)));
+            CheckBox(cur, "Tự nhặt rương rơi trong tầm", s.AutoPickChest, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoPickChest = v, FontSpec.Check, box,
                 true, LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
-            // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U9): sql.b() 0x27cefd0, "Tự sửa" tắt thì 7 ô
-            // Touchable.disabled + alpha 0,35 (cả ô lẫn chữ).
-            var parts = new List<BoundCheck>();
-            CheckBox(c, "Tự sửa đồ hỏng sau trận", s.AutoRepair, 0, col.Row(gap, AutoSpec.CheckH), v =>
+            float[] px = AutoSpec.RepairX;
+
+            // Loại đồ nhặt: chỉ hiện khi tích "Tự nhặt" (trượt xuống / thu lên).
+            Section("PickKindRows", () => s.AutoPickChest);
+            float kinds = col.Row(gap, AutoSpec.CheckH);
+            string[] kindNames = { AutoSpec.PickKinds.Item, AutoSpec.PickKinds.Stone, AutoSpec.PickKinds.Xu, AutoSpec.PickKinds.XuKhoa };
+            for (int i = 0; i < AutoPickKinds.Order.Count; i++)
             {
-                s.AutoRepair = v;
-                foreach (BoundCheck p in parts) p.Enable(v);
-            }, FontSpec.Check, box, true, LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
+                int bit = AutoPickKinds.Bit(AutoPickKinds.Order[i]);
+                BoundCheckBox(cur, kindNames[i], () => (s.AutoPickKinds & bit) != 0, v => s.AutoPickKinds = v ? s.AutoPickKinds | bit : s.AutoPickKinds & ~bit,
+                    px[i % AutoSpec.RepairColumns], kinds, FontSpec.Small, true, LineSpec.Small, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
+            }
+
+            Section("RepairRow");
+            CheckBox(cur, "Tự sửa đồ hỏng sau trận", s.AutoRepair, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoRepair = v, FontSpec.Check, box, true,
+                LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
+
+            // Bảy ô sửa đồ: chỉ hiện khi tích "Tự sửa" (1.2.0 để mờ, U9; bản làm lại ẩn hẳn theo ý người dùng).
+            Section("RepairSlotRows", () => s.AutoRepair);
             col.Y += gap;
             string[] names = { "Nón", "Áo", "Vũ khí", "Nhẫn", "Cánh", "Giày", "Dây chuyền" };
-            float[] px = AutoSpec.RepairX;
             float slots = col.Y;
             for (int i = 0; i < names.Length; i++)
             {
                 int bit = 1 << i;
-                BoundCheck b = BoundCheckBox(c, names[i], () => (s.AutoRepairMask & bit) != 0,
+                BoundCheckBox(cur, names[i], () => (s.AutoRepairMask & bit) != 0,
                     v => s.AutoRepairMask = v ? s.AutoRepairMask | bit : s.AutoRepairMask & ~bit,
                     px[i % AutoSpec.RepairColumns], slots + (AutoSpec.CheckH + gap) * (i / AutoSpec.RepairColumns), FontSpec.Small, true, LineSpec.Small,
                     TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
-                b.Enable(s.AutoRepair);
-                parts.Add(b);
             }
             col.Y = slots + (AutoSpec.CheckH + gap) * AutoSpec.RepairRows;
-            float contentH = col.Y;
-            ContentHeight(c, contentH);
+            sections[sections.Count - 1].Height = col.Y - sections[sections.Count - 1].Top;
+
+            float contentH = 0;
+            void Layout()
+            {
+                float y = 0;
+                foreach (AutoSection x in sections)
+                {
+                    float open = x.Slide.Open, h = x.Height * open;
+                    x.Placed = y;
+                    x.Clip.gameObject.SetActive(open > 0);
+                    x.Mask.enabled = x.Slide.Moving;
+                    HudUi.Put(x.Clip, 0, y, w, h);
+                    // Lúc thu lên các hàng trượt lên theo (phần dưới của khối ra trước), không chỉ bị cắt.
+                    HudUi.Put(x.Inner, 0, -x.Top - (1 - open) * x.Height, w, 0);
+                    y += h;
+                }
+                contentH = y;
+                ContentHeight(c, contentH);
+            }
+            Layout();
+            float Placed(float y)
+            {
+                for (int i = sections.Count - 1; i >= 0; i--)
+                    if (y >= sections[i].Top) return sections[i].Placed + Mathf.Min(y - sections[i].Top, sections[i].Height * sections[i].Slide.Open);
+                return y;
+            }
             float target = scrollTo switch
             {
-                AutoScrollLevel => levelTop,
+                AutoScrollLevel => Placed(levelTop),
                 AutoScrollBottom => contentH,
                 _ => 0,
             };
             scroll.verticalNormalizedPosition = contentH > scrollH ? 1 - Mathf.Clamp01(target / (contentH - scrollH)) : 1;
 
             RectTransform row = HudUi.Node(f, "Buttons", 0, extra, AutoSpec.Box.width, AutoSpec.Box.height);
-            void Start() => PressStart(f, s, pct, mpPct);
+            void Start() => PressStart(f, s, pct, mpPct, loss);
             int shown = -1;
             void Row()
             {
@@ -189,16 +269,21 @@ namespace Games.UI.Screens
             f.gameObject.AddComponent<AutoWindowTick>().Tick = () =>
             {
                 long t = GameClock.UtcNowMs;
-                line1.text = _hud.AutoFarm.Clock.Line1(t);
-                line2.text = _hud.AutoFarm.Clock.Line2(t);
+                line1.text = clock.Line1(t);
+                line2.text = clock.Line2(t);
+                bool moved = false;
+                foreach (AutoSection x in sections)
+                    if (x.Shown != null)
+                        moved |= x.Slide.Step(x.Shown(), GameClock.UnscaledDeltaTime, AutoSpec.SlideSeconds, GameClock.Frozen || x == sections[0]);
+                if (moved) Layout();
                 Row();
             };
         }
 
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
         /// <summary>Qua các bước kiểm thì <c>sqg.run</c> 0x2798624 đọc ô % (<c>sqa.a(String, 30)</c>: rỗng → 30, kẹp 1…100), viết số đã
-        /// kẹp lại vào ô, rồi bắt đầu và đóng cửa sổ.</summary>
-        void PressStart(RectTransform f, HudState s, InputField pct, InputField mpPct)
+        /// kẹp lại vào ô, rồi bắt đầu và đóng cửa sổ. Ô thua đọc như vậy (rỗng → 10, kẹp 0…999).</summary>
+        void PressStart(RectTransform f, HudState s, InputField pct, InputField mpPct, InputField loss)
         {
             var ids = new List<int>();
             foreach (HudState.AutoMob m in s.AutoMobs)
@@ -208,8 +293,12 @@ namespace Games.UI.Screens
             int mp = AutoPieces.PotionPct(mpPct != null ? mpPct.text : null);
             s.AutoMpPotionPct = mp;
             if (mpPct != null) mpPct.text = mp.ToString();
+            int lossLimit = AutoSettings.ReadLossLimit(loss != null ? loss.text : null);
+            s.AutoLossLimit = lossLimit;
+            if (loss != null) loss.text = lossLimit.ToString();
             AutoSettings settings = AutoSettings.From(_hud.AutoFarm.Play, ids);
             settings.PotionPct = percent;
+            settings.LossLimit = lossLimit;
             string r = _hud.AutoStart(settings);
             if (r == null)
             {

@@ -24,6 +24,7 @@ const CHARM: u32 = 727;
 
 static CLOCK_MEMORY: AtomicU64 = AtomicU64::new(T);
 static CLOCK_PG: AtomicU64 = AtomicU64::new(T);
+static CLOCK_UNLIMITED: AtomicU64 = AtomicU64::new(T);
 
 fn clock_memory() -> u64 {
     CLOCK_MEMORY.load(Ordering::SeqCst)
@@ -33,12 +34,17 @@ fn clock_pg() -> u64 {
     CLOCK_PG.load(Ordering::SeqCst)
 }
 
+fn clock_unlimited() -> u64 {
+    CLOCK_UNLIMITED.load(Ordering::SeqCst)
+}
+
 /// Thế giới mẫu, quái 1 có ở bản đồ xuất phát (1), Bùa Tự Động như thế giới thật, 60 phút miễn phí mỗi ngày.
 fn world() -> Catalog {
     let mut cat = Catalog::sample();
     cat.auto = AutoRules {
         level: 10,
         free_minutes: 60,
+        unlimited: false,
     };
     cat.spawns.push(SpawnDef {
         id: 900,
@@ -295,4 +301,42 @@ async fn a_bad_auto_packet_closes_the_connection() {
     let (mut r, mut w) = new_player(addr, "auto_02", "Tự Động Hai").await;
     let f = call(&mut r, &mut w, c2s::AUTO, &[1, 0, 1]).await;
     assert_eq!(f.opcode, s2c::ERROR);
+}
+
+/// Không tính giờ rồi quản trị tắt cờ lúc đang chạy: chỉ trừ giờ chạy sau lúc tắt, không trừ 6 giờ chạy miễn phí trước đó.
+#[tokio::test]
+async fn turning_unlimited_off_mid_run_charges_only_after_the_switch() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let clock = &CLOCK_UNLIMITED;
+    clock.store(T, Ordering::SeqCst);
+    let mut cat = world();
+    cat.auto.unlimited = true;
+    let cell = Arc::new(std::sync::Mutex::new(None));
+    let keep = cell.clone();
+    let addr = start(store.clone(), cat, fixed_day, move |s| {
+        *keep.lock().unwrap() = Some(s.catalog.clone());
+        s.with_clock(clock_unlimited)
+    })
+    .await;
+    let catalog = cell.lock().unwrap().clone().unwrap();
+    let (mut r, mut w) = new_player(addr, "auto_03", "Tự Động Ba").await;
+    update(&store, "auto_03", |p| p.character.level = 10).await;
+
+    let got = exchange(&mut r, &mut w, c2s::AUTO, &ac::start(&[1], 0)).await;
+    let s = one(&got);
+    assert!(s.status.running);
+    assert_eq!(s.status.left_ms, auto::UNLIMITED_LEFT_MS);
+
+    // 6 giờ chạy không tính giờ; hai gói để chắc `watch` sau gói đầu đã chạy (dời đầu đoạn) trước khi đổi cấu hình.
+    clock.store(T + 360 * MIN, Ordering::SeqCst);
+    for _ in 0..2 {
+        let got = exchange(&mut r, &mut w, c2s::AUTO, &ac::open()).await;
+        assert_eq!(one(&got).status.left_ms, auto::UNLIMITED_LEFT_MS);
+    }
+    catalog.replace(world(), "auto");
+
+    clock.store(T + 370 * MIN, Ordering::SeqCst);
+    let got = exchange(&mut r, &mut w, c2s::AUTO, &ac::stop(auto::STOP_PLAIN)).await;
+    assert_eq!(one(&got).status, st(false, 50 * MIN, 10 * MIN));
+    assert_eq!(account(&store, "auto_03").await.free_used_ms, 10 * MIN);
 }

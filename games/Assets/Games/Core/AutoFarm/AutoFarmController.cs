@@ -38,6 +38,8 @@ namespace Games.Core.AutoFarm
         public AutoSettings Running;
         public int Map = -1, Zone = -1;
         public int ChallengeFails;
+        /// <summary>Số trận thua của lần chạy này (bấm Bắt đầu thì về 0; tạm dừng rồi chạy tiếp vẫn giữ).</summary>
+        public int Losses { get; private set; }
         readonly Dictionary<long, long> _skipUntil = new Dictionary<long, long>();
         long _missMob = -1;
         int _misses;
@@ -97,12 +99,18 @@ namespace Games.Core.AutoFarm
             if (Active) return "";
             if (s == null || s.Mobs.Count == 0) return FarmText.PickMob;
             if (level < Clock.Level) return FarmText.Level(Clock.Level);
-            if (Clock.Known && Clock.Left(now) <= 0) return FarmText.OutOfTime;
+            if (Clock.Known && !Clock.Unlimited && Clock.Left(now) <= 0) return FarmText.OutOfTime;
             return null;
         }
 
-        /// <summary><c>sqb.a(sqc)</c> 0x19b58e4: giữ cài đặt, bản đồ, khu; C = 1; gửi gói bắt đầu.</summary>
+        /// <summary><c>sqb.a(sqc)</c> 0x19b58e4: giữ cài đặt, bản đồ, khu; C = 1; gửi gói bắt đầu. Lần chạy mới: đếm thua lại từ 0.</summary>
         public void Begin(AutoSettings s, int map, int zone)
+        {
+            Losses = 0;
+            Send(s, map, zone);
+        }
+
+        void Send(AutoSettings s, int map, int zone)
         {
             Running = s.Copy();
             Map = map;
@@ -126,7 +134,7 @@ namespace Games.Core.AutoFarm
         public void OnStatus(AutoStatus st, long now)
         {
             if (st == null) return;
-            Clock.Set(st.Running, st.LeftMs, st.FreeUsedMs, st.FreeMaxMs, st.Level, now);
+            Clock.Set(st.Running, st.LeftMs, st.FreeUsedMs, st.FreeMaxMs, st.Level, now, st.Unlimited);
             if (!string.IsNullOrEmpty(st.Text)) _transport.Toast(st.Text);
             if (st.Kind == AutoMessages.Start && Phase == FarmPhase.Waiting)
             {
@@ -175,7 +183,7 @@ namespace Games.Core.AutoFarm
         {
             if (!Paused) return;
             if (map != Map || Running == null) StopWith(FarmText.LeftMap, now);
-            else Begin(Running, map, zone);
+            else Send(Running, map, zone);
         }
 
         /// <summary>Nút "Tự chơi" trong trận (<c>sqa.h()</c> → <c>sqb.i()</c>): gửi <c>[2][2]</c>, rồi <c>j()</c>.</summary>
@@ -196,7 +204,8 @@ namespace Games.Core.AutoFarm
         public (string left, string right) BarText(bool battleAuto, long now)
         {
             if (battleAuto && Busy) return (AutoFarmSpec.Bar.InBattle, "");
-            string m = (Paused ? AutoFarmSpec.Bar.PausedPrefix : AutoFarmSpec.Bar.RunningPrefix) + AutoClock.Format(Clock.Left(now));
+            string m = Clock.Unlimited ? Paused ? AutoFarmSpec.Bar.PausedOnly : AutoFarmSpec.Bar.Running
+                : (Paused ? AutoFarmSpec.Bar.PausedPrefix : AutoFarmSpec.Bar.RunningPrefix) + AutoClock.Format(Clock.Left(now));
             return (m, Paused ? AutoFarmSpec.Bar.Resume : AutoFarmSpec.Bar.Stop);
         }
 
@@ -232,10 +241,17 @@ namespace Games.Core.AutoFarm
             return true;
         }
 
-        /// <summary>Trận xong: C = 6 (nhặt, sửa rồi về 2).</summary>
-        public void LeftBattle()
+        /// <summary>Trận tự động xong: C = 6 (nhặt, sửa rồi về 2). Thua thì đếm; đủ số trận thua đặt trong cửa sổ
+        /// (<see cref="AutoSettings.LossLimit"/>, 0 là không dừng) thì dừng có lời. Phần đếm thua là của bản làm lại.</summary>
+        /// <param name="lost">trận có kết quả và là thua; trận bị huỷ (không có gói kết quả) không tính là thua.</param>
+        public void LeftBattle(bool lost, long now)
         {
-            if (Busy) Phase = FarmPhase.AfterBattle;
+            if (!Busy) return;
+            Phase = FarmPhase.AfterBattle;
+            if (!lost) return;
+            Losses++;
+            int limit = Running?.LossLimit ?? 0;
+            if (limit > 0 && Losses >= limit) StopWith(FarmText.Lost(Losses), now);
         }
 
         /// <summary>Lời thách đấu không thành trận (hộp VS huỷ, hay đã chém mà không mở trận: server từ chối, chém trượt): bỏ con

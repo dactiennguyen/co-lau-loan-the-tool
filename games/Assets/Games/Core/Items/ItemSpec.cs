@@ -10,6 +10,9 @@ namespace Games.Core.Items
         /// <summary>Đá cấp 1…12: <c>com.mh.sqx.a(I)Z</c> 0x1efce78 đúng với mã 411–422.</summary>
         public const int StoneFirst = 411, StoneLast = 422;
 
+        /// <summary>Mã món tiền rơi trên đất (game-server wallet: <c>MONEY_XU</c>, <c>MONEY_XU_KHOA</c>, <c>MONEY_LUONG</c>).</summary>
+        public const int Xu = 40, XuKhoa = 41, Luong = 42;
+
         // docs/app/hud-windows.md#biểu-tượng-hệ-trong-bảng-vật-phẩm
         public const int ElementCellShift = 1;
 

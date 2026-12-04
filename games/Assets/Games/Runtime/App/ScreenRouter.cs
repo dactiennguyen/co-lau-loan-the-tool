@@ -43,6 +43,7 @@ namespace Games
             Current = next;
             next.Root.gameObject.SetActive(true);
             next.OnShow();
+            _app?.Music?.Play(GameMusic.TrackFor(next));
             return next;
         }
 

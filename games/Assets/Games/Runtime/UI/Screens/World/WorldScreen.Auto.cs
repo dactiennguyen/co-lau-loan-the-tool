@@ -25,6 +25,10 @@ namespace Games.UI.Screens
         readonly AutoSeek _seek = new AutoSeek();
         long _challengeKey = -1;
         long _afterAt = -1;
+        // Lúc tới tầm chém (đứng chờ AttackDelayMs) và lúc xong việc sau trận (chờ SeekDelayMs); −1: chưa chờ.
+        long _inRangeAt = -1, _doneAt = -1;
+        /// <summary>Con <see cref="_inRangeAt"/> đang đếm cho: đổi con thì đếm lại từ đầu.</summary>
+        long _inRangeKey = -1;
         readonly HashSet<int> _repaired = new HashSet<int>();
         readonly HashSet<string> _picked = new HashSet<string>();
 
@@ -119,6 +123,7 @@ namespace Games.UI.Screens
             HudState s = _hud.State;
             AutoSettings saved = AutoFarm.Active ? AutoFarm.Running : AutoSettings.Parse(HudPrefs.AutoSettings(MapId));
             saved?.Apply(AutoFarm.Play);
+            s.AutoLossLimit = saved?.LossLimit ?? FarmLoop.LossLimitDefault;
             s.LoadAutoPieces();
             s.AutoMobs = MobChoices(_view, saved);
         }
@@ -158,6 +163,7 @@ namespace Games.UI.Screens
             if (PathDriver.Path.Active) PathDriver.Stop(null);
             _seek.Reset();
             _challengeKey = -1;
+            _inRangeAt = _doneAt = -1;
             AutoFarm.Begin(s, MapId, ZoneNow);
             return null;
         }
@@ -207,6 +213,7 @@ namespace Games.UI.Screens
             _keys.Stick(0);
             _view?.Body?.DropKeys();
             _seek.Reset();
+            _inRangeAt = -1;
         }
 
         /// <summary>Một tick logic, trước khi nhân vật bước (<c>sqb.a(sqir)</c>).</summary>
@@ -240,17 +247,28 @@ namespace Games.UI.Screens
             if (index < 0)
             {
                 _keys.Stick(0);
+                _inRangeAt = -1;
                 return;
             }
             MobWalker w = _view.Entities.Mobs[index].Walker;
-            switch (_seek.Tick(_view.Body, _keys, w, key, out int mask))
+            AutoSeek.Outcome outcome = _seek.Tick(_view.Body, _keys, w, key, out int mask);
+            if (outcome != AutoSeek.Outcome.InRange) _inRangeAt = -1;
+            switch (outcome)
             {
                 case AutoSeek.Outcome.Walking:
                     _keys.Stick(mask);
                     break;
                 case AutoSeek.Outcome.InRange:
+                    // Tới tầm thì đứng AttackDelayMs rồi mới chém; quái đi khỏi tầm trong lúc chờ thì đi tiếp (không tính hỏng).
                     _keys.Stick(0);
+                    if (_inRangeAt < 0 || _inRangeKey != key)
+                    {
+                        _inRangeAt = now;
+                        _inRangeKey = key;
+                    }
+                    if (now - _inRangeAt < FarmLoop.AttackDelayMs) break;
                     if (!_view.Attack()) break;
+                    _inRangeAt = -1;
                     _challengeKey = key;
                     AutoFarm.Phase = FarmPhase.Challenging;
                     break;
@@ -308,24 +326,30 @@ namespace Games.UI.Screens
                 CloseResult();
             }
             HudState s = _hud.State;
-            if (s.AutoPickChest && PickNearby()) return;
-            if (s.AutoRepair) RepairBroken(s.AutoRepairMask);
-            _afterAt = -1;
+            if (_doneAt < 0)
+            {
+                if (s.AutoPickChest && PickNearby(s.AutoPickKinds)) return;
+                if (s.AutoRepair) RepairBroken(s.AutoRepairMask);
+                _doneAt = now;
+            }
+            if (now - _doneAt < FarmLoop.SeekDelayMs) return;
+            _afterAt = _doneAt = -1;
             _repaired.Clear();
             _picked.Clear();
             _seek.Reset();
             AutoFarm.Phase = FarmPhase.Seeking;
         }
 
-        /// <summary>Nhặt một rương trong tầm mỗi tick (mỗi rương một lần); true khi vừa nhặt.</summary>
-        bool PickNearby()
+        /// <summary>Nhặt một rương trong tầm mỗi tick (mỗi rương một lần), chỉ các loại đang tích trong <paramref name="kinds"/>
+        /// (<see cref="AutoPickKinds"/>); true khi vừa nhặt.</summary>
+        bool PickNearby(int kinds)
         {
             if (_view == null) return false;
             foreach (GroundDrop d in _view.Drops)
             {
                 if (d.Gone || _picked.Contains(d.Uid) || Mathf.Abs(d.X - _view.Feet.x) > FarmLoop.PickRangeX || Mathf.Abs(d.Y - _view.Feet.y) > FarmLoop.PickRangeY)
                     continue;
-                if (!MayAutoPick(d)) continue;
+                if (!AutoPickKinds.Allows(kinds, d.ItemId) || !MayAutoPick(d)) continue;
                 _picked.Add(d.Uid);
                 Pick(d);
                 return true;

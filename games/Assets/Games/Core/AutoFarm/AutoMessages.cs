@@ -11,6 +11,8 @@ namespace Games.Core.AutoFarm
         public bool Running;
         public long LeftMs, FreeUsedMs, FreeMaxMs;
         public int Level;
+        /// <summary>Còn lại là <see cref="AutoFarmSpec.UnlimitedLeftMs"/>: máy chủ không tính giờ (<see cref="LeftMs"/> = <c>long.MaxValue</c>).</summary>
+        public bool Unlimited;
     }
 
     /// <summary>
@@ -57,13 +59,15 @@ namespace Games.Core.AutoFarm
 
         /// <summary>
         /// AutoStatus (S2C 210): <c>u8 loại, u8 mã, str lời, u8 đang chạy, u64 còn lại ms, u64 đã dùng miễn phí ms,
-        /// u64 hạn miễn phí ms, u16 cấp mở</c>.
+        /// u64 hạn miễn phí ms, u16 cấp mở</c>. Còn lại = <see cref="AutoFarmSpec.UnlimitedLeftMs"/> là không giới hạn giờ.
         /// </summary>
         public static AutoStatus Status(byte[] payload)
         {
             var r = new PacketReader(payload);
             var v = new AutoStatus { Kind = r.U8(), Code = r.U8(), Text = r.Str(), Running = r.U8() != 0 };
-            v.LeftMs = (long)r.U64();
+            ulong left = r.U64();
+            v.Unlimited = left == AutoFarmSpec.UnlimitedLeftMs;
+            v.LeftMs = v.Unlimited ? long.MaxValue : (long)left;
             v.FreeUsedMs = (long)r.U64();
             v.FreeMaxMs = (long)r.U64();
             v.Level = r.U16();
@@ -72,7 +76,7 @@ namespace Games.Core.AutoFarm
         }
 
         public static byte[] Status(AutoStatus v) =>
-            new PacketWriter().U8(v.Kind).U8(v.Code).Str(v.Text ?? "").U8(v.Running ? 1 : 0).U64((ulong)v.LeftMs).U64((ulong)v.FreeUsedMs)
+            new PacketWriter().U8(v.Kind).U8(v.Code).Str(v.Text ?? "").U8(v.Running ? 1 : 0).U64(v.Unlimited ? AutoFarmSpec.UnlimitedLeftMs : (ulong)v.LeftMs).U64((ulong)v.FreeUsedMs)
                 .U64((ulong)v.FreeMaxMs).U16(v.Level).ToArray();
     }
 }

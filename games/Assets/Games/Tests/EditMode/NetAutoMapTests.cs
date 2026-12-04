@@ -223,11 +223,12 @@ namespace Games.Tests
                                 flow.Tick();
                                 if (flow.State == BattleFlow.Gone && flow.Ended)
                                 {
-                                    if (flow.Won) won++;
+                                    bool battleWon = flow.Won;
+                                    if (battleWon) won++;
                                     log.Add($"trận {fought}: {(flow.Won ? "thắng" : "thua")}, " +
                                         string.Join(" ", stage.Sent.GroupBy(x => x.Split(' ')[0]).Select(g => $"{g.Key} {g.Count()}")));
                                     flow = null;
-                                    farm.LeftBattle();
+                                    farm.LeftBattle(!battleWon, now);
                                     afterAt = now;
                                 }
                                 break;

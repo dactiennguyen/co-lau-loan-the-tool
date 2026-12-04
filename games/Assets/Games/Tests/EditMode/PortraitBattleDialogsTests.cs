@@ -99,11 +99,11 @@ namespace Games.Tests
         [Test]
         public void Auto_window_fits_the_portrait_stage_without_scrolling()
         {
-            Assert.AreEqual(403, HudAutoSpec.Portrait.Extra(H));
-            Assert.AreEqual(403, HudAutoSpec.Portrait.Extra(889));
+            Assert.AreEqual(468, HudAutoSpec.Portrait.Extra(H), "cột mở hết 816 − vùng cuộn 348");
+            Assert.AreEqual(417, HudAutoSpec.Portrait.Extra(889), "stage thấp: 889 − 6 − 466");
             Assert.AreEqual(0, HudAutoSpec.Portrait.Extra(400));
             Rect box = HudPortraitDialogSpec.Box(HudAutoSpec.Box.width, HudAutoSpec.Box.height + HudAutoSpec.Portrait.Extra(H), W, H);
-            Assert.AreEqual(new Rect(0, 97, 500, 869), box);
+            Assert.AreEqual(new Rect(0, 64, 500, 934), box);
             Rect small = HudPortraitDialogSpec.Box(HudAutoSpec.Box.width, HudAutoSpec.Box.height + HudAutoSpec.Portrait.Extra(889), W, 889);
             Assert.GreaterOrEqual(small.y, 0);
             Assert.LessOrEqual(small.yMax, 889);

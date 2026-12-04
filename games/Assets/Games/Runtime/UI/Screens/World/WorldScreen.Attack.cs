@@ -128,9 +128,10 @@ namespace Games.UI.Screens
 
         void LeaveBattle()
         {
-            App.Get<BattleScreen>().Finished -= LeaveBattle;
-            AutoFarm.LeftBattle();
-            _afterAt = -1;
+            BattleScreen battle = App.Get<BattleScreen>();
+            battle.Finished -= LeaveBattle;
+            AutoFarm.LeftBattle(battle.Lost, AutoNow);
+            _afterAt = _doneAt = -1;
             _hud.SetPlayVisible(true);
             if (_view != null)
             {

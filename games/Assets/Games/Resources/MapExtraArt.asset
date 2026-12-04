@@ -34,3 +34,12 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 0a651d623f07940f4a85800d9d674be9, type: 3}
     - {fileID: 8300000, guid: d4922b7249e404258b2a6630deac6851, type: 3}
+  - key: music_title
+    clips:
+    - {fileID: 8300000, guid: 60a027df86f7944bb835b026c0ce2eb2, type: 3}
+  - key: music_map
+    clips:
+    - {fileID: 8300000, guid: 2a0bff7f0f1ec48f883ffc48535b7905, type: 3}
+  - key: music_battle
+    clips:
+    - {fileID: 8300000, guid: b3309c706b5434e9d97f33b3647fa126, type: 3}

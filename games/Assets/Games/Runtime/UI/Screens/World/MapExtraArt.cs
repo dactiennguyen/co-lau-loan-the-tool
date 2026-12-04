@@ -48,12 +48,13 @@ namespace Games.UI.Screens
     {
         public static void Play(string key)
         {
-            if (Application.isBatchMode) return;
+            float level = HudPrefs.EffectsLevel;
+            if (Application.isBatchMode || level <= 0) return;
             AudioClip clip = MapExtraArt.Load() is MapExtraArt art ? art.Sound(key) : null;
             if (clip == null) return;
             Camera cam = Camera.main;
             AudioSource src = cam == null ? null : cam.TryGetComponent(out AudioSource found) ? found : cam.gameObject.AddComponent<AudioSource>();
-            if (src != null) src.PlayOneShot(clip);
+            if (src != null) src.PlayOneShot(clip, level);
         }
     }
 }

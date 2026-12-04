@@ -67,7 +67,12 @@ pub fn use_item_at(
     }
     if effect.auto_minutes > 0 {
         crate::auto::add_minutes(&mut p.welfare.auto, effect.auto_minutes);
-        let left = crate::auto::left(&cat.auto, &p.welfare.auto, now);
+        // Không tính giờ (`[auto].unlimited`): báo giờ Bùa để dành, không phải số "không giới hạn".
+        let left = if cat.auto.unlimited {
+            p.welfare.auto.bought_ms
+        } else {
+            crate::auto::left(&cat.auto, &p.welfare.auto, now)
+        };
         out.notices.push(InventoryNotice::AutoTime {
             item: def.name.clone(),
             left: crate::auto::clock_text(left),

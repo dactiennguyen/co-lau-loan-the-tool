@@ -271,6 +271,7 @@ Bản làm lại (03/12): `Core/AutoFarm/AutoFarmController.cs` (`sqb`), `Core/A
 | 7 | Gói `c2s/1276` `[0]`, `[1]…`, `[2][0]`, `[2][1]`, `[2][2]`; `s2c/1276` | có | Auto 210 / AutoStatus 210, bố cục riêng của bản làm lại (str u16, giờ u64; bỏ `sqg.e`, `sqg.f`) | ✅ (bố cục khác, nghĩa như gốc) |
 | 8 | Lưu cài đặt | prefs theo mã map khi Bắt đầu; mở cửa sổ đọc lại | `HudPrefs.AutoSettings(map)`; chuỗi riêng (`AutoSettings.Write`), chuỗi `sqc.d()` của gốc chưa đọc | ✅ (định dạng chuỗi khác) |
 | 9 | Vào trận khi tự động | trận bật tự chơi | `WorldScreen.EnterBattle` đặt `BattleStart.AutoFight` khi đang tìm quái hay đã chém (C = 2, 4); tạm dừng hay đang chờ server thì trận đánh tay; nước đi bằng `AutoAi` của bản làm lại ([auto-fight-levels](auto-fight-levels.md)) | ✅ |
+| 10 | Mục "TỰ ĐỘNG" trong Cài đặt | 1.1.2 có (y 531, khối `com.g.b.sql` như cửa sổ Tự động: lời chú, "Tự nhặt rương", "Tự sửa đồ" và 7 ô món) | bỏ theo ý người dùng (04/12): chỉ chỉnh trong cửa sổ Tự động (có thêm loại đồ nhặt, ô món ẩn khi chưa tích); các dòng từ ÂM THANH trong Cài đặt dời lên 213 (`HudSettingsSpec.Removed`) | ❌ (cố ý) |
 
 ### Cửa sổ và thanh: phần giao diện còn khác
 
@@ -326,19 +327,31 @@ rộng 102, x 483. Chữ số không cùng bề rộng nên thanh có thể đ�
 Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`; đọc được nhánh tương ứng của tick `sqb.a(sqir)` thì thay:
 
 - **Chọn quái**: con gần nhất (|dx| + |dy| tới chân nhân vật) trong các loại đã chọn, đang hiện, không ai đánh; giữ con đang nhắm khi còn
-  hợp lệ. Không có con nào thì đứng chờ (không dừng: "Chỉ tự dừng khi hết giờ tự động."). Chuỗi "Không thấy quái đã chọn" của binary chưa
-  biết dùng lúc nào nên chưa hiện.
+  hợp lệ. Không có con nào thì đứng chờ (không dừng). Chuỗi "Không thấy quái đã chọn" của binary chưa biết dùng lúc nào nên chưa hiện.
 - **Đi tới quái**: `AutoSeek` dùng bộ tìm đường của "Ấn để tìm đường" ([quest-pathfind](quest-pathfind.md#bộ-tìm-đường-của-remake)) tới chỗ
-  hộp chém (hướng đang quay) chạm hộp quái, tìm lại sau 25 tick (quái tự đi); hỏng 3 lần với một con thì bỏ con đó 10 s. Tới nơi thì chém
-  như nút chém (một lần thách đấu mỗi nhát, server kiểm làn).
+  hộp chém (hướng đang quay) chạm hộp quái, tìm lại sau 25 tick (quái tự đi); hỏng 3 lần với một con thì bỏ con đó 10 s. Tới nơi thì
+  **đứng 0,5 s** (`Loop.AttackDelayMs`, người dùng chốt 04/12: như người thật) rồi chém như nút chém (một lần thách đấu mỗi nhát, server
+  kiểm làn); quái đi khỏi tầm trong lúc chờ thì đi tiếp, không tính hỏng. Đi bộ không chờ.
 - **Thách đấu không thành trận** (hộp VS huỷ: server từ chối, hết giờ chờ): bỏ con đó 10 s, về tìm quái; 3 lần liền (vào được một trận
   thì đếm lại) thì dừng với "Không vào được trận, đã dừng tự động" (chuỗi có trong tick, điều kiện chưa đọc).
 - **Chém trượt** (nhát chém hết mà không trúng con nào, quái vừa đi khỏi tầm; 04/12): về tìm quái, **không** tính là thách đấu hỏng
   (`MapAutoFarm.SwingMissed`). Trước đó trượt cũng đếm, ba lần trượt liền là dừng hẳn tự động, mà Online quái tự đi nên trượt thường gặp.
   Trượt 3 lần liền cùng một con thì bỏ con đó 10 s.
 - **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp phần thưởng `com.mh.sqdn` mã −241219 sau 1,5 s), rồi nhặt từng rương
-  trong ±200 × ±120 quanh nhân vật (khi tích "Tự nhặt rương"; Online từ 04/12, [map-entities](map-entities.md#đồ-rơi-online)), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn
-  Búa như sửa tay; Offline không sửa), rồi về tìm quái.
+  trong ±200 × ±120 quanh nhân vật (khi tích "Tự nhặt rương"; Online từ 04/12, [map-entities](map-entities.md#đồ-rơi-online)), chỉ các loại
+  đang tích (Đồ, Đá, Xu, Xu khóa; xem dưới), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay;
+  Offline không sửa), rồi **chờ 0,5 s** (`Loop.SeekDelayMs`) mới về tìm quái.
+- **Loại đồ nhặt** (04/12, người dùng chốt): bốn ô Đồ / Đá / Xu / Xu khóa dưới "Tự nhặt", mặc định tích cả bốn, lưu prefs
+  `auto_pick_kinds` (mặt nạ bit theo `AutoPickKind`). Phân theo mã món rơi (`AutoPickKinds.Of`): 40 Xu và 42 Lượng → Xu, 41 Xu khóa,
+  411–422 → Đá, còn lại → Đồ.
+- **Thua N trận thì dừng** (04/12, người dùng chốt): ô "Thua [10] trận thì dừng (0 là không dừng)" ở đầu cửa sổ, lưu cùng cài đặt của
+  bản đồ (phần thứ bảy của `AutoSettings.Write`; chuỗi cũ sáu phần đọc ra 10). Đếm **tổng** trận thua trong một lần chạy
+  (`AutoFarmController.Losses`, `LeftBattle(won, now)`): bấm Bắt đầu thì về 0, tạm dừng rồi Tiếp tục vẫn giữ. Đủ N thì dừng có lời
+  "Đã thua N trận, dừng tự động" (gói dừng `[2][1]`).
+- **Không giới hạn giờ** (04/12, người dùng chốt; server `[auto].unlimited`): AutoStatus gửi còn lại = u64 tối đa
+  (`AutoFarmSpec.UnlimitedLeftMs`), `AutoClock.Unlimited`. Thanh HUD chỉ ghi "Đang tự động" / "Tạm dừng" (không giờ còn lại), cửa sổ
+  ẩn hai dòng giờ (cả "Mua thêm giờ…" / "Miễn phí hôm nay…"), Bắt đầu không báo hết giờ. Không ghi chữ "miễn phí" ở đâu (người dùng
+  dặn); tiêu đề "Nhặt rương, sửa đồ (miễn phí)" của 1.2.0 bỏ phần "(miễn phí)".
 - **Gói server tự gửi lúc đang tạm dừng** (dùng Bùa): giữ tạm dừng; game gốc dừng mọi gói tự gửi có giờ không chạy.
 - **Server**: giờ miễn phí, thứ tự trừ, lời từ chối, lúc tự gửi: [game-server/docs/rules/auto.md](../../game-server/docs/rules/auto.md).
 - **Hết giờ Offline**: nguồn giả không tự gửi gói, thanh đứng 0:00:00 như lúc chờ server.
@@ -414,7 +427,7 @@ cố ý khác ở vài chỗ theo người dùng: [Cửa sổ Tự động theo 
 
 Từ 04/12 (người dùng chốt) cửa sổ của bản làm lại **cố ý khác 1.2.0** ở các điểm dưới; kiểu dáng giữ như 1.2.0 (tiêu đề nâu có gạch, gợi
 ý xám, ô tích `checkbox-0/1` 32, chữ chelthm16 đậm, ô % `khung-12`, nút cỡ 16). Phần đầu (giờ, "Mua thêm giờ…" / "Miễn phí hôm
-nay…", "Chỉ tự dừng…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / Dừng) không đổi.
+nay…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / Dừng) không đổi, trừ các điểm ghi ở bảng.
 
 | Phần | 1.2.0 | Bản làm lại |
 |---|---|---|
@@ -423,6 +436,10 @@ nay…", "Chỉ tự dừng…"), mục nhặt / sửa và hàng nút (Bắt đ�
 | Thứ tự ăn quân | 7 quân có số hạng, dòng trạng thái, "< Trước" / "Sau >" / "Mặc định", ba ô "Ưu tiên ăn hàng 4, 5…", "HP thấp thì ưu tiên ăn tim", "Ăn hàng 4, 5 trước khi dùng kỹ năng" + lời chú | **bỏ khỏi cửa sổ**; dữ liệu và prefs (`AutoPieces`, `HudState.AutoPieceOrder`, `AutoRows45…`, `auto_piece_priority`) giữ nguyên, chỉ không hiện |
 | Mức tự đánh | không có | hàng "Mức tự đánh" (Thường / Thông minh) gắn `HudState.AutoLevel` ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)) |
 | Bình | một hàng "Dùng bình máu khi HP dưới [30]%" | mục "Bình máu, mana": "Dùng bình máu khi máu dưới [30]%" (vẫn là `AutoPlay.Settings.Potion` / `PotionPct`) và **"Dùng bình mana khi mana dưới [30]%"** mới; hai ô số thẳng cột ở x 284, cùng luật (chỉ 0–9, rỗng → 30, kẹp 1…100, viết lại lúc Bắt đầu) |
+| Dòng "Chỉ tự dừng khi hết giờ tự động." | có | thay bằng hàng **"Thua [ô] trận thì dừng (0 là không dừng)"** (padTop 10, cao 36, ô số như ô %) |
+| Hai dòng giờ | luôn có | ẩn khi giờ không giới hạn; hàng thua lên đầu |
+| Ô sửa đồ | 7 ô luôn hiện, mờ 0,35 khi "Tự sửa" tắt (U9) | **ẩn hẳn** khi "Tự sửa" tắt; tích thì trượt xuống, bỏ thì thu lên (0,18 s, chậm dần cuối, `HudAutoSpec.SlideSeconds`), các hàng dưới dời theo |
+| Loại đồ nhặt | không có | hàng **Đồ / Đá / Xu / Xu khóa** (cột như ô sửa) chỉ hiện khi tích "Tự nhặt", trượt như ô sửa |
 | Dòng quái | ô tích + "Tên (Lv.N)", bước 34, dòng thứ năm bị cắt | [ô tích][icon hệ][hình quái][Tên (Lv.N)], bước 40, cả dòng là một nút; mọi phần cùng đường giữa dọc; khung 180 vừa đúng 4 dòng với lề trên, dưới bằng nhau 12, không dòng nào cắt nửa lúc đứng yên; ít hơn 4 dòng thì khối dòng nằm giữa khung; nhiều hơn thì cuộn, cuộn hết dòng cuối cũng cách đáy 12 |
 
 **Bình mana**: `HudState.AutoMpPotion` / `AutoMpPotionPct` đọc ghi `HudPrefs.AutoMpPotion` (`auto_mp_potion`, "on"/"off", mặc định
@@ -438,9 +455,14 @@ lấy từ loại quái trên bản đồ (`WorldScreen.MobChoices` điền `Aut
 
 Mock: `hud-auto` (không có quái), `hud-auto-mobs` (năm quái Lạc Cốc M5 từ `MapEntities.json`: Hổ Vằn lửa, Báo Đốm sét, Voi Mập nước,
 Tiểu Yêu Dê, Heo Tím sét), `hud-auto-level` (Mức tự đánh, Bình máu, mana), `hud-auto-bottom` (nhặt, sửa), `hud-auto-mobs-paused`,
-`hud-auto-mobs-stopped`. Test: `AutoWindowTests.Window_has_level_potions_and_repair_but_no_skills_or_pieces`,
+`hud-auto-mobs-stopped`, `hud-auto-bottom-open` (đã tích nhặt và sửa: bốn ô loại đồ, bảy ô sửa), `hud-auto-unlimited` (không có dòng
+giờ). Cột chia khối (`AutoSection`): mỗi khối là một `Clip` (RectMask2D bật khi đang trượt) chứa `Inner` giữ toạ độ cột lúc dựng; khối ẩn
+cao 0 và tắt. Mở cửa sổ khi đã tích thì khối mở sẵn, không trượt; đồng hồ game đứng (mock) thì trượt tới cuối ngay. Test: `AutoWindowTests.Window_has_level_potions_and_repair_but_no_skills_or_pieces`,
 `Window_rows_follow_the_custom_layout`, `Mob_rows_show_element_image_and_name_and_toggle_anywhere`, `Few_mob_rows_sit_centred_in_the_panel`,
-`Mana_potion_prefs_round_trip_and_default_to_30`.
+`Mana_potion_prefs_round_trip_and_default_to_30`, `Sliding_open_or_shut_ends_where_a_freshly_opened_window_puts_every_row`,
+`Slide_eases_out_and_snaps_when_the_clock_is_frozen`, `Unlimited_time_hides_the_clock_rows_and_the_buy_line`; `AutoFarmTests`
+`Unlimited_time_has_no_clock_and_never_runs_out`, `Losing_the_set_number_of_battles_stops_the_run`,
+`Settings_keep_the_loss_limit_and_old_strings_default_to_ten`, `Pick_kinds_split_drops_into_items_stones_xu_and_locked_xu`.
 
 #### Cửa sổ Tự động: còn làm
 
@@ -451,7 +473,7 @@ Tiểu Yêu Dê, Heo Tím sét), `hud-auto-level` (Mức tự đánh, Bình máu
 - [x] **Thứ tự ăn quân và ba ô** (`AutoPieceOrder`, `AutoRows45`, `AutoHeartWhenLow`, `AutoRows45BeforeSkill`) không hiện: người dùng
   chốt 04/12 không cần, `best_action` tự chọn nước đi; thứ tự quân giữ mặc định, chỉ để `AutoActions.Best` phân hạng.
 - [x] **Chú thích "Nhặt rương, sửa đồ"**: nhặt và sửa chỉ chạy sau mỗi trận tự động (`WorldScreen.AfterBattle`), nên chú thích ghi
-  "Làm sau mỗi trận tự động. Đổi là có hiệu lực ngay, không tốn thêm giờ." (trước ghi "không cần bấm Bắt đầu", dễ hiểu là
+  "Làm sau mỗi trận tự động. Đổi là có hiệu lực ngay." (bỏ "không tốn thêm giờ" khi tự động không tính giờ, 04/12; trước ghi "không cần bấm Bắt đầu", dễ hiểu là
   không bật tự động cũng nhặt).
 
 

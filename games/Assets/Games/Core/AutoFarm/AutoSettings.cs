@@ -21,6 +21,8 @@ namespace Games.Core.AutoFarm
         public int PotionPct = TreeAuto.DefaultPotionPct;
         public int Level = AutoPlaySpec.Levels.Default;
         public int[] PieceOrder = AutoPieces.Default();
+        /// <summary>Thua đủ chừng này trận trong lần chạy thì dừng; 0 là không dừng (phần thêm của bản làm lại).</summary>
+        public int LossLimit = AutoFarmSpec.Loop.LossLimitDefault;
 
         /// <summary><c>sqc.a()</c> 0x19d1ee0: bit 0 khi có kỹ năng tự dùng, bit 1 khi bật bình máu.</summary>
         public int Flags => (Skill != TreeAuto.None ? AutoFarmSpec.FlagSkill : 0) | (Potion ? AutoFarmSpec.FlagPotion : 0);
@@ -28,6 +30,7 @@ namespace Games.Core.AutoFarm
         public AutoSettings Copy() => new AutoSettings
         {
             Mobs = new List<int>(Mobs), Skill = Skill, Potion = Potion, PotionPct = PotionPct, Level = Level, PieceOrder = (int[])PieceOrder.Clone(),
+            LossLimit = LossLimit,
         };
 
         /// <summary>Đưa vào cài đặt tự chơi trong trận (<see cref="AutoFarmController.Play"/>).</summary>
@@ -45,11 +48,21 @@ namespace Games.Core.AutoFarm
             Mobs = new List<int>(mobs), Skill = c.Skill, Potion = c.Potion, PotionPct = c.PotionPct, Level = c.Level, PieceOrder = (int[])c.PieceOrder.Clone(),
         };
 
-        /// <summary><c>quái,quái;kỹ năng;bình (0/1);%;mức;thứ tự</c>.</summary>
+        /// <summary><c>quái,quái;kỹ năng;bình (0/1);%;mức;thứ tự;thua tối đa</c>.</summary>
         public string Write() => string.Join(";", string.Join(",", Mobs), Skill.ToString(CultureInfo.InvariantCulture), Potion ? "1" : "0",
-            PotionPct.ToString(CultureInfo.InvariantCulture), Level.ToString(CultureInfo.InvariantCulture), string.Join(",", PieceOrder));
+            PotionPct.ToString(CultureInfo.InvariantCulture), Level.ToString(CultureInfo.InvariantCulture), string.Join(",", PieceOrder),
+            LossLimit.ToString(CultureInfo.InvariantCulture));
 
-        /// <summary>Đọc lại <see cref="Write"/>; chuỗi hỏng hay rỗng thì null.</summary>
+        /// <summary>Ô "thua … trận thì dừng": chỉ chữ số; rỗng hay hỏng thì mặc định, kẹp 0…<see cref="AutoFarmSpec.Loop.LossLimitMax"/>.</summary>
+        public static int ReadLossLimit(string text)
+        {
+            string t = text?.Trim();
+            if (string.IsNullOrEmpty(t) || !long.TryParse(t, NumberStyles.None, CultureInfo.InvariantCulture, out long v))
+                return AutoFarmSpec.Loop.LossLimitDefault;
+            return (int)Math.Min(AutoFarmSpec.Loop.LossLimitMax, v);
+        }
+
+        /// <summary>Đọc lại <see cref="Write"/>; chuỗi hỏng hay rỗng thì null. Chuỗi cũ sáu phần (chưa có ô thua) thì thua tối đa mặc định.</summary>
         public static AutoSettings Parse(string text)
         {
             if (string.IsNullOrEmpty(text)) return null;
@@ -72,6 +85,9 @@ namespace Games.Core.AutoFarm
                 seen[k] = true;
                 s.PieceOrder[i] = k;
             }
+            // Số trận thua hỏng (sửa tay, quá int) thì về mặc định, giữ phần còn lại của bộ cài đặt.
+            if (p.Length >= 7 && int.TryParse(p[6], NumberStyles.None, CultureInfo.InvariantCulture, out int loss))
+                s.LossLimit = Math.Min(AutoFarmSpec.Loop.LossLimitMax, loss);
             return s;
         }
     }

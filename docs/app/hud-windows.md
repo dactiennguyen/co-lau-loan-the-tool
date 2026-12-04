@@ -815,7 +815,7 @@ giá trị chỉ đo được trên ảnh. Công cụ (thư mục session, chép
   - Nhãn chelthm14 `0b1b59`.
   - Mốc thanh trượt ("50 %", "tối đa 120 %") regular14 `5a6a80`.
   - Chữ ô chọn chelthmbd16, nhưng ô đang chọn trông nâu đậm trên ảnh nên giữ 3a2400 [Đo ảnh].
-  - Game 1.1.2 có thêm các dòng "Chữ thông báo", "Rung máy khi chí mạng" và mục "TỰ ĐỘNG"; remake đã có (`SettingsWindow`: `Row("Chữ thông báo")`, `Check("Rung máy khi chí mạng")`, `Sec("TỰ ĐỘNG")`, rà 03/12).
+  - Game 1.1.2 có thêm các dòng "Chữ thông báo", "Rung máy khi chí mạng" và mục "TỰ ĐỘNG"; remake có "Chữ thông báo", "Rung máy" (`SettingsWindow`, rà 03/12); mục "TỰ ĐỘNG" bỏ từ 04/12 theo ý người dùng, chỉ chỉnh trong cửa sổ Tự động ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại) dòng 10), các dòng sau dời lên 213.
 - **Bản đồ thế giới:**
   - Bản 1.1.2 là màn scene2d mới (Dialog `com.g.e.sqkm` chứa `com.g.h.sqby`) có hình bản đồ; chi tiết ở mục
     [Bản đồ thế giới (đọc lúc chạy)](#bản-đồ-thế-giới-đọc-lúc-chạy-3011).
@@ -851,7 +851,7 @@ là (rộng, x, y đỉnh tính từ dưới, căn): căn 8 trái, 1 giữa, 16 
 | Sứ quân | khung 274,16 520 × 462; tab x 24 + 118n, y 46; Tổng quan, Hoạt động, Thành viên, Nhật ký: mọi hộp và chữ như chú thích trong mã | treewalk + sqd |
 | Tự động | khung 284,14 500 × 466 (nội dung 460 ở (20, 44), cuộn 348, nút 130 × 40 ở (185, 400)); mọi nhãn chelthm14, CheckBox 32, số thứ tự 1…7 dưới quân | stagewalk + jadx |
 | Nạp Lượng | khung `sqf` (34, 42) 1000 × 454; ScrollPane `sqj` (58, 78) 952 × 400; `sqai`: đầu 48, ô thẻ 146 × 332, cách 8, lề 18; chữ đầu và thẻ theo lệnh vẽ | heapfields + treewalk + sqd |
-| Cài đặt | khung 274,22 520 × 450; nội dung cuộn 480 × 1112 với đủ các mục của 1.1.2 (đã dựng lại: thêm Chữ thông báo, Rung máy, TỰ ĐỘNG, ÂM THANH, Âm lượng, THÔNG BÁO, TÀI KHOẢN); ảnh thanh chọn `set_seg_track/on/press` (sqh cK/cL/cM) và thanh trượt `set_slider_*` (sqh fm/fn/fo/fp) đọc từ bảng chuỗi `sqeq`/`sqeu`; ô sửa đồ mờ 0,35 khi tắt "Tự sửa" | treewalk + bảng chuỗi |
+| Cài đặt | khung 274,22 520 × 450; nội dung cuộn 480 × 1112 với đủ các mục của 1.1.2 (đã dựng lại: thêm Chữ thông báo, Rung máy, ÂM THANH, Âm lượng, THÔNG BÁO, TÀI KHOẢN; TỰ ĐỘNG bỏ 04/12 nên bản làm lại cao 899); ảnh thanh chọn `set_seg_track/on/press` (sqh cK/cL/cM) và thanh trượt `set_slider_*` (sqh fm/fn/fo/fp) đọc từ bảng chuỗi `sqeq`/`sqeu`; ô sửa đồ mờ 0,35 khi tắt "Tự sửa" (game gốc; bản làm lại bỏ mục này) | treewalk + bảng chuỗi |
 | Khu vực | khung 314,78 440 × 339; màu đỏ của số khu và "n/20" theo trường `g` = 2 của `com.mh.squd` (không theo số người: 15/20 cũng đỏ); `HudState.zoneStatus` | heapfields + sqd |
 | Thư / Sự kiện / Bạch Hổ | khung 166,23 736 × 448 / 286,79 495 × 337 / 233,13 602 × 469 | treewalk |
 | Chỉ số Bản thân | `com.g.t.sqax`: a = Cường Lực, Nội Lực, Thân Pháp, Thể Lực; b = 6 chỉ số; c = byte [0, 2, 1, 0]; d 40, e 5, f 5, g 24 | statfields |

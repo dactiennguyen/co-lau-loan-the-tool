@@ -12,6 +12,8 @@ namespace Games.Core.AutoFarm
     {
         public bool Known { get; private set; }
         public bool Running { get; private set; }
+        /// <summary>Máy chủ không tính giờ (<see cref="AutoFarmSpec.UnlimitedLeftMs"/>): không hết giờ, không hiện giờ còn lại.</summary>
+        public bool Unlimited { get; private set; }
         public long LeftMs { get; private set; }
         public long FreeUsedMs { get; private set; }
         public long FreeMaxMs { get; private set; }
@@ -19,10 +21,11 @@ namespace Games.Core.AutoFarm
         public long ReceivedAt { get; private set; }
 
         /// <summary><c>sqf.a(sqg, J)</c> 0x19e4a24: lưu, kẹp số âm về 0 (<c>max(0, …)</c>).</summary>
-        public void Set(bool running, long left, long freeUsed, long freeMax, int level, long now)
+        public void Set(bool running, long left, long freeUsed, long freeMax, int level, long now, bool unlimited = false)
         {
             Known = true;
             Running = running;
+            Unlimited = unlimited;
             LeftMs = Math.Max(0, left);
             FreeUsedMs = Math.Max(0, freeUsed);
             FreeMaxMs = Math.Max(0, freeMax);
@@ -32,14 +35,14 @@ namespace Games.Core.AutoFarm
 
         public void Clear()
         {
-            Known = Running = false;
+            Known = Running = Unlimited = false;
             LeftMs = FreeUsedMs = FreeMaxMs = 0;
             Level = AutoFarmSpec.DefaultLevel;
             ReceivedAt = 0;
         }
 
         /// <summary><c>sqf.a(now)</c>: <c>max(0, b − (now − h))</c> khi đang chạy, <c>b</c> khi không.</summary>
-        public long Left(long now) => Running ? Math.Max(0, LeftMs - (now - ReceivedAt)) : LeftMs;
+        public long Left(long now) => Unlimited ? long.MaxValue : Running ? Math.Max(0, LeftMs - (now - ReceivedAt)) : LeftMs;
 
         /// <summary><c>sqf.b(now)</c>: <c>c + (now − h)</c> khi đang chạy, <c>c</c> khi không.</summary>
         public long Used(long now) => Running ? FreeUsedMs + Math.Max(0, now - ReceivedAt) : FreeUsedMs;

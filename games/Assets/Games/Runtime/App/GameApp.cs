@@ -35,6 +35,9 @@ namespace Games
         /// </summary>
         public AutoFarmController AutoFarm { get; private set; }
 
+        /// <summary>Nhạc nền theo màn (<see cref="ScreenRouter.Show{T}"/> đổi bài).</summary>
+        public GameMusic Music { get; private set; }
+
         readonly AutoLink _autoLink = new AutoLink();
 
         /// <summary>Ẩn nút đổi chế độ ở màn Đăng nhập (<see cref="NetModeSwitch"/>) khi chụp mock-ui, vì game gốc không có dòng này.</summary>
@@ -69,6 +72,7 @@ namespace Games
             NetConfig net = NetConfig.Load();
             CrashReports.Init(net);
             AutoFarm = new AutoFarmController(_autoLink);
+            Music = new GameMusic(gameObject);
             BuildServices(net);
             Screens = new ScreenRouter(this, UiRoot.Build(transform));
         }
@@ -96,6 +100,7 @@ namespace Games
             Games.UI.FrameRate.Tick();
             Screens.Tick();
             GameTicker.Main.Advance();
+            Music.Tick(Time.unscaledDeltaTime);
         }
 
         void OnDestroy() => Services?.Network?.Dispose();

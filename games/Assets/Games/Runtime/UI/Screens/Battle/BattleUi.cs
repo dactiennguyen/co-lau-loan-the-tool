@@ -106,13 +106,15 @@ namespace Games.UI.Screens
         {
             System.Collections.Generic.List<AudioClip> clips = Art != null ? Art.Sounds(key) : null;
             if (clips == null || clips.Count == 0 || Application.isBatchMode) return;
+            float level = HudPrefs.EffectsLevel;
+            if (level <= 0) return;
             long now = (long)(Time.realtimeSinceStartupAsDouble * 1000);
             AudioClip Clip(int i) => clips[Mathf.Min(i, clips.Count - 1)];
             if (!Mixer.Play(key, clips.Count, now, i => SoundMixer.LengthMs(Clip(i).samples, Clip(i).channels), () => Random.value, out SoundShot shot)) return;
             AudioSource src = Voice(shot.Voice);
             if (src == null) return;
             src.clip = Clip(shot.Variant);
-            src.volume = shot.Volume;
+            src.volume = shot.Volume * level;
             src.pitch = shot.Pitch;
             src.panStereo = SoundSpec.Pan;
             src.Play();

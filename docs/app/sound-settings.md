@@ -1,0 +1,64 @@
+# Âm thanh và các mục Cài đặt (bản làm lại tự thiết kế)
+
+Game gốc có mục ÂM THANH trong Cài đặt (`e.sqgr`, [code-sources](code-sources.md)) nhưng cách nó tắt tiếng, chỉnh âm lượng và
+phát nhạc nền chưa REA. Ngày 04/12 người dùng chọn tự thiết kế phần này; bố cục cửa sổ vẫn theo game gốc.
+
+## Bốn mục ÂM THANH
+
+| Mục | Tệp prefs (`cllt.`) | Mặc định | Tác dụng |
+|---|---|---|---|
+| Bật âm thanh | `sound_on` | bật | tắt là im hết (nhạc nền và hiệu ứng); hai ô dưới mờ đi nhưng vẫn giữ lựa chọn riêng |
+| Nhạc nền | `sound_music` | bật | tắt nhạc nền, tiếng hiệu ứng vẫn còn |
+| Hiệu ứng | `sound_effects` | bật | tắt tiếng bàn cờ, kỹ năng, đi lại, rơi đồ |
+| Âm lượng | `sound_volume` | 80 | 0–100, bước 10, nhân chung cho cả hai |
+
+Công thức (`Core/Sound/SoundLevels.cs`):
+
+- Hiệu ứng: `âm lượng / 100` nếu bật âm thanh và bật hiệu ứng, ngược lại 0. Nhân vào âm lượng riêng từng tiếng của
+  `SoundSpec.Volumes` (`BattleUi.Play`, `MapSounds.Play`); 0 thì không phát.
+- Nhạc nền: `âm lượng / 100 × 0,6` nếu bật âm thanh và bật nhạc nền, ngược lại 0. Nhạc nhỏ hơn hiệu ứng để không lấn tiếng bàn cờ.
+
+Mọi thay đổi có hiệu lực ngay, không cần mở lại game.
+
+## Nhạc nền
+
+`Runtime/App/GameMusic.cs`, `GameApp.Music`; `ScreenRouter.Show` báo màn mới.
+
+| Màn | Bài |
+|---|---|
+| Tải, Đăng nhập, Đăng ký, Tạo nhân vật, Sảnh | `music_title` |
+| Bản đồ | `music_map` |
+| Trận đấu | `music_battle` |
+
+- Lặp vô hạn. Đổi màn thì bài cũ nhỏ dần 0,6 s, bài mới to dần 0,6 s; cùng bài thì không phát lại từ đầu.
+- Âm lượng về 0 (tắt nhạc, tắt âm thanh, âm lượng 0) thì tạm dừng; bật lại chạy tiếp chỗ cũ.
+- File `GameAssets/audio/music_*.ogg` (bản gốc của game), khai trong `Resources/MapExtraArt.asset` nên nằm trong bản cài
+  (khoảng 1,5 MB), nhập dạng Streaming để không giải nén cả bài vào bộ nhớ.
+
+## Các mục khác của Cài đặt nối cùng lúc
+
+- **Rung máy khi chí mạng**: cùng tệp `crit_vibrate` với ô trong hộp cài đặt trong trận.
+- **Chữ thông báo**: cùng tệp `notice_scale` với thanh trong hộp cài đặt trong trận.
+- **Mặc định**: Bảng ghép, Nhân vật, Chữ thông báo về 100 % rồi dựng lại cửa sổ, như nút cùng tên trong trận.
+- Mục **TỰ ĐỘNG** của game gốc bỏ khỏi Cài đặt từ 04/12 ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại) dòng 10).
+
+Chưa nối: "Thông báo boss, chat thế giới", "Danh sách chặn", "Xóa tài khoản".
+
+Test: `Tests/EditMode/SoundSettingsTests.cs`.
+
+## Màu cửa sổ Cài đặt
+
+Bản làm lại tự chỉnh, người dùng chọn ngày 04/12. Khung, nút và thanh trượt vẫn là ảnh của game gốc.
+
+- **Tiêu đề mục** (ĐIỀU KHIỂN, MÀN HÌNH, KHUNG CẢNH, TRẬN ĐẤU, ÂM THANH, THÔNG BÁO, TÀI KHOẢN):
+  - chữ đậm cỡ 15, màu nâu vàng `8c5a10`;
+  - một đường kẻ vàng nhạt `d2a94e` (độ đậm 75 %, dày 2) bắt đầu sau chữ 8 đơn vị, chạy tới cách mép phải 12;
+  - game gốc viết tiêu đề cùng cỡ, cùng màu xanh đậm `0b1b59` với chữ thường.
+- Bề rộng chữ tiêu đề đo ở tỉ lệ canvas 1 (`ScaleFreeWidth`). Đo bằng `preferredWidth` thì lệch khi canvas đổi tỉ lệ sau lúc dựng, như khi chụp mock màn dọc.
+- **Ô tích:** dùng `unclassified/checkbox-0/1` (ô xanh bo góc, dấu tích xanh lá) như cửa sổ Tự động, thay cho ô viền sẫm `ui/x1/checkbox_on/off`.
+- Chưa đổi:
+  - núm thanh trượt vẫn xanh ngọc, vì bộ ảnh không có núm vàng;
+  - chữ thường vẫn xanh đậm;
+  - mốc thanh trượt vẫn xám `5a6a80`.
+
+Code: `HudSettingsSpec.Header`, `HudSettingsSpec.Check.On/Off`, `SettingsWindow.Settings` (`Sec`).

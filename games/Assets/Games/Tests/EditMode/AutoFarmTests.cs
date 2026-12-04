@@ -52,6 +52,105 @@ namespace Games.Tests.EditMode
         }
 
         [Test]
+        public void Unlimited_time_has_no_clock_and_never_runs_out()
+        {
+            var st = new AutoStatus { Kind = AutoMessages.Start, Running = true, Unlimited = true, Level = 10 };
+            AutoStatus back = AutoMessages.Status(AutoMessages.Status(st));
+            Assert.IsTrue(back.Unlimited, "u64 tối đa là không giới hạn");
+            Assert.AreEqual(long.MaxValue, back.LeftMs);
+            AutoStatus plain = AutoMessages.Status(AutoMessages.Status(St(AutoMessages.Start, true, 5_000)));
+            Assert.IsFalse(plain.Unlimited);
+            Assert.AreEqual(5_000, plain.LeftMs);
+
+            _farm.Begin(Mobs(7), 5, 0);
+            _farm.OnStatus(back, 0);
+            Assert.IsTrue(_farm.Clock.Unlimited);
+            Assert.AreEqual(("Đang tự động", "Dừng"), _farm.BarText(false, 999_999_999), "không có giờ còn lại");
+            Assert.IsTrue(_farm.Pause());
+            Assert.AreEqual(("Tạm dừng", "Tiếp tục"), _farm.BarText(false, 0));
+            _farm.UserStop(0);
+            _farm.Clock.Set(false, 0, 0, 0, 10, 0, true);
+            Assert.IsNull(_farm.StartPressed(Mobs(7), 10, 1, 0, 0), "không giới hạn thì không báo hết giờ");
+            foreach (string text in new[] { _farm.BarText(false, 0).left, AutoFarmSpec.Bar.Running, AutoFarmSpec.Bar.PausedOnly })
+                StringAssert.DoesNotContain("iễn phí", text, "người dùng: không ghi miễn phí");
+        }
+
+        [Test]
+        public void Losing_the_set_number_of_battles_stops_the_run()
+        {
+            AutoSettings s = Mobs(7);
+            s.LossLimit = 3;
+            _farm.Begin(s, 5, 0);
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            void Fight(bool won)
+            {
+                _farm.Phase = FarmPhase.Seeking;
+                Assert.IsTrue(_farm.EnteredBattle());
+                _farm.LeftBattle(!won, 0);
+            }
+            Fight(false);
+            Fight(true);
+            Assert.AreEqual(1, _farm.Losses, "đếm tổng trận thua, thắng không đặt lại");
+            Fight(false);
+            Assert.IsTrue(_farm.Pause());
+            _farm.Resume(5, 0, 0);
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            Assert.AreEqual(2, _farm.Losses, "tạm dừng rồi chạy tiếp vẫn giữ số thua");
+            Fight(false);
+            Assert.IsFalse(_farm.Active, "thua đủ 3 trận thì dừng");
+            Assert.Contains("Đã thua 3 trận, dừng tự động", _io.Toasts);
+            var last = _io.Sent[_io.Sent.Count - 1];
+            Assert.AreEqual((AutoMessages.Stop, AutoMessages.StopNotice), (last.kind, last.extra));
+
+            _farm.Begin(s, 5, 0);
+            Assert.AreEqual(0, _farm.Losses, "bấm Bắt đầu lại thì đếm lại");
+            s.LossLimit = 0;
+            _farm.Begin(s, 5, 0);
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            for (int i = 0; i < 20; i++) Fight(false);
+            Assert.IsTrue(_farm.Active, "0 là không dừng");
+        }
+
+        [Test]
+        public void Settings_keep_the_loss_limit_and_old_strings_default_to_ten()
+        {
+            AutoSettings s = Mobs(7, 8);
+            Assert.AreEqual(10, s.LossLimit, "mặc định 10");
+            s.LossLimit = 25;
+            AutoSettings back = AutoSettings.Parse(s.Write());
+            Assert.AreEqual(25, back.LossLimit);
+            CollectionAssert.AreEqual(new[] { 7, 8 }, back.Mobs);
+            Assert.AreEqual(25, back.Copy().LossLimit);
+            AutoSettings old = AutoSettings.Parse("7,8;2003;1;30;1;0,1,2,3,5,4,6");
+            Assert.IsNotNull(old, "chuỗi cũ sáu phần vẫn đọc được");
+            Assert.AreEqual(10, old.LossLimit);
+            AutoSettings bad = AutoSettings.Parse("7;2003;1;30;1;0,1,2,3,5,4,6;99999999999");
+            Assert.IsNotNull(bad, "số trận thua hỏng không làm mất cả bộ cài đặt");
+            Assert.AreEqual((10, 2003), (bad.LossLimit, bad.Skill));
+            CollectionAssert.AreEqual(new[] { 7 }, bad.Mobs);
+            Assert.AreEqual(10, AutoSettings.ReadLossLimit(""), "rỗng → mặc định");
+            Assert.AreEqual(0, AutoSettings.ReadLossLimit("0"));
+            Assert.AreEqual(999, AutoSettings.ReadLossLimit("5000"));
+        }
+
+        [Test]
+        public void Pick_kinds_split_drops_into_items_stones_xu_and_locked_xu()
+        {
+            Assert.AreEqual(AutoPickKind.Xu, AutoPickKinds.Of(40));
+            Assert.AreEqual(AutoPickKind.XuKhoa, AutoPickKinds.Of(41));
+            Assert.AreEqual(AutoPickKind.Xu, AutoPickKinds.Of(42), "Lượng tính vào ô Xu");
+            Assert.AreEqual(AutoPickKind.Stone, AutoPickKinds.Of(411));
+            Assert.AreEqual(AutoPickKind.Stone, AutoPickKinds.Of(422));
+            Assert.AreEqual(AutoPickKind.Item, AutoPickKinds.Of(423));
+            Assert.AreEqual(AutoPickKind.Item, AutoPickKinds.Of(727));
+            Assert.AreEqual(15, AutoFarmSpec.Window.PickKindsDefault, "mặc định nhặt cả bốn loại");
+            int noStones = AutoFarmSpec.Window.PickKindsDefault & ~AutoPickKinds.Bit(AutoPickKind.Stone);
+            Assert.IsFalse(AutoPickKinds.Allows(noStones, 415));
+            Assert.IsTrue(AutoPickKinds.Allows(noStones, 41));
+            Assert.IsTrue(AutoPickKinds.Allows(noStones, 100));
+        }
+
+        [Test]
         public void Start_checks_in_order_paused_running_mobs_level_time()
         {
             Assert.AreEqual(AutoFarmSpec.Text.PickMob, _farm.StartPressed(Mobs(), 50, 1, 0, 0));
@@ -139,7 +238,7 @@ namespace Games.Tests.EditMode
             Assert.IsFalse(_farm.Pause());
             Assert.AreEqual(("Tự động", ""), _farm.BarText(true, 0));
             Assert.AreEqual(AutoFarmController.BarTap.Ignored, _farm.TapBar(true, true, 5, 0, 0));
-            _farm.LeftBattle();
+            _farm.LeftBattle(false, 0);
             Assert.AreEqual(FarmPhase.AfterBattle, _farm.Phase);
             _farm.Phase = FarmPhase.Seeking;
             _farm.Pause();
@@ -235,7 +334,7 @@ namespace Games.Tests.EditMode
                     _farm.ChallengeFailed(i, 0);
                 }
                 Assert.IsTrue(_farm.EnteredBattle());
-                _farm.LeftBattle();
+                _farm.LeftBattle(false, 0);
                 _farm.Phase = FarmPhase.Seeking;
             }
             Assert.AreEqual(FarmPhase.Seeking, _farm.Phase);

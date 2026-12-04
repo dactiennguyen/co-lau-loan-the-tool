@@ -75,6 +75,37 @@ namespace Games.UI.Screens
             set => Set("crit_vibrate", value ? "on" : "off");
         }
 
+        // docs/app/sound-settings.md: mục ÂM THANH của Cài đặt (bản làm lại tự thiết kế), mặc định bật cả, âm lượng 80.
+        public static bool SoundOn
+        {
+            get => Get("sound_on", "on") == "on";
+            set => Set("sound_on", value ? "on" : "off");
+        }
+
+        public static bool MusicOn
+        {
+            get => Get("sound_music", "on") == "on";
+            set => Set("sound_music", value ? "on" : "off");
+        }
+
+        public static bool EffectsOn
+        {
+            get => Get("sound_effects", "on") == "on";
+            set => Set("sound_effects", value ? "on" : "off");
+        }
+
+        public static int Volume
+        {
+            get => Games.Core.Sound.SoundLevels.ClampVolume(int.TryParse(Get("sound_volume", ""), out int v) ? v : Games.Core.Sound.SoundLevels.VolumeDefault);
+            set => Set("sound_volume", Games.Core.Sound.SoundLevels.ClampVolume(value).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Hệ số tiếng hiệu ứng lúc này (<see cref="Games.Core.Sound.SoundLevels.Effects"/>).</summary>
+        public static float EffectsLevel => Games.Core.Sound.SoundLevels.Effects(SoundOn, EffectsOn, Volume);
+
+        /// <summary>Âm lượng nhạc nền lúc này (<see cref="Games.Core.Sound.SoundLevels.Music"/>).</summary>
+        public static float MusicLevel => Games.Core.Sound.SoundLevels.Music(SoundOn, MusicOn, Volume);
+
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
         /// <summary>Cài đặt Tự động theo mã bản đồ (<c>sqlr.a(map, chuỗi)</c> khi Bắt đầu, <c>sqlr.f(map)</c> khi mở cửa sổ).</summary>
         public static string AutoSettings(int map) => Get("auto_map_" + map, "");
@@ -96,6 +127,14 @@ namespace Games.UI.Screens
         {
             get => Get("auto_pick", "off") == "on";
             set => Set("auto_pick", value ? "on" : "off");
+        }
+
+        // docs/app/auto-fight-original.md#khác-với-bản-làm-lại
+        /// <summary>Các loại đồ "Tự nhặt" nhặt (bit theo <c>AutoPickKind</c>: Đồ, Đá, Xu, Xu khóa; tệp <c>auto_pick_kinds</c>), mặc định cả bốn.</summary>
+        public static int AutoPickKinds
+        {
+            get => int.TryParse(Get("auto_pick_kinds", ""), out int v) ? v : Games.Core.AutoFarm.AutoFarmSpec.Window.PickKindsDefault;
+            set => Set("auto_pick_kinds", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         /// <summary>"Tự sửa đồ hỏng sau trận" (<c>sqlr.o()</c> 0x12ab9b4 / <c>n(Z)</c> 0x12ac4c8, tệp <c>auto_repair</c>), mặc định tắt.</summary>

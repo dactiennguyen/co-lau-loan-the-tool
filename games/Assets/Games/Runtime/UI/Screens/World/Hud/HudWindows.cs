@@ -90,7 +90,11 @@ namespace Games.UI.Screens
 
         public void Close()
         {
-            if (_current != null) UnityEngine.Object.Destroy(_current);
+            if (_current != null)
+            {
+                if (Application.isPlaying) UnityEngine.Object.Destroy(_current);
+                else UnityEngine.Object.DestroyImmediate(_current); // test EditMode, UiMock: dựng lại cửa sổ (nút Mặc định của Cài đặt)
+            }
             _current = null;
             _currentName = null;
         }

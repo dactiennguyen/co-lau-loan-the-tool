@@ -660,9 +660,10 @@ Theo [checklist 05](checklist/05-skill-select-logic.md#sửa-bước-4).
   `sqf.d()` = `sqf.f.e` (mặc định `sqg.e` = 2500), `z` = `sqnc.z` = `sqsz.I` = `System.currentTimeMillis()` lúc dựng mục hàng đợi của
   gói kết quả (jadx `sqsz.java:124`; gán vào `z` ở `w69` 0x156e35c và `e61` 0x154c2c0). Sau mỗi hành động `sqa.e()` 0x19afb0c đặt
   `o = 1`, `p` = giờ (gọi ở 0x12d5ddc, 0x12d6fac, 0x12d9418, 0x12da480); phiên còn tiếp thì chặn tới `giờ − p ≥ 4001` (0x19ae29c).
-  Remake: `BattleFlow.AutoWait` = `max(⌈(700 + rng(0..700))/40⌉, tick nhận gói + ⌈(150 + 2500)/40⌉ − bây giờ)`, hằng ở
-  `BattleFlowSpec.Auto`; `MoveResult.ArrivedTick` giữ tick nhận gói, chỉ gói đổi viên (không phải kỹ năng) đặt mốc. Giá trị `sqg.e`
-  máy chủ gửi đè và độ lệch theo khung còn phải đo (`measure-todo.md`).
+  Remake: `BattleFlow.AutoWait` = `max(⌈1000/40⌉, tick nhận gói + ⌈(150 + 2500)/40⌉ − bây giờ)`, hằng ở `BattleFlowSpec.Auto`. Phần
+  `700 + rng(0..700)` của game gốc đổi thành cố định 1000 ms (người dùng chốt 04/12, khác game gốc có chủ ý); mốc 2650 ms sau gói kết
+  quả giữ như game gốc. `MoveResult.ArrivedTick` giữ tick nhận gói, chỉ gói đổi viên (không phải kỹ năng) đặt mốc. Không hiện gì trong
+  lúc chờ; người chơi đánh tay không chờ. Giá trị `sqg.e` máy chủ gửi đè và độ lệch theo khung còn phải đo (`measure-todo.md`).
 
 ### Còn mở
 

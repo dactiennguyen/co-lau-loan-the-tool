@@ -45,6 +45,11 @@ pub const OUT_OF_TIME: &str = "Đã hết giờ tự động, dùng Bùa Tự Đ
 pub const NOT_HERE: &str = "Quái đã chọn không có ở bản đồ này.";
 pub const FIGHTING: &str = "Đang trong trận";
 
+/// Còn lại gửi cho client khi `[auto].unlimited`: client hiểu là không giới hạn giờ (không hiện giờ, không hết giờ).
+/// `i64::MAX`, không phải `u64::MAX`: client đọc `(long)r.U64()`, bản chưa biết số này vẫn thấy một số dương rất lớn (còn
+/// giờ) thay vì −1 bị kẹp về 0 (hết giờ).
+pub const UNLIMITED_LEFT_MS: u64 = i64::MAX as u64;
+
 /// Tối đa số loại quái trong gói bắt đầu.
 pub const MOBS_MAX: usize = 64;
 
@@ -71,8 +76,11 @@ pub fn free_used(a: &AutoTime, now: u64) -> u64 {
     }
 }
 
-/// Còn lại = miễn phí còn hôm nay + giờ của Bùa Tự Động.
+/// Còn lại = miễn phí còn hôm nay + giờ của Bùa Tự Động; không tính giờ thì `UNLIMITED_LEFT_MS`.
 pub fn left(r: &AutoRules, a: &AutoTime, now: u64) -> u64 {
+    if r.unlimited {
+        return UNLIMITED_LEFT_MS;
+    }
     r.free_ms()
         .saturating_sub(free_used(a, now))
         .saturating_add(a.bought_ms)
@@ -80,8 +88,11 @@ pub fn left(r: &AutoRules, a: &AutoTime, now: u64) -> u64 {
 
 /// Trừ giờ đã chạy từ `since` tới `now`: mỗi ngày (giờ Việt Nam) trừ miễn phí của ngày đó trước, rồi tới giờ của Bùa.
 /// Đoạn vắt qua 0:00 (router thức dậy lúc 0:00 nên `now` đã là ngày mới) cắt ở 0:00: phần trước tính vào ngày cũ, phần
-/// sau vào ngày mới.
+/// sau vào ngày mới. Không tính giờ thì không trừ gì.
 pub fn charge(r: &AutoRules, a: &mut AutoTime, since: u64, now: u64) {
+    if r.unlimited {
+        return;
+    }
     let mut from = since;
     while from < now {
         let to = now.min(next_reset(from));
@@ -117,10 +128,13 @@ pub fn status(r: &AutoRules, a: &AutoTime, since: Option<u64>, now: u64) -> Stat
 }
 
 /// Lúc server cần chốt đoạn đang chạy: hết giờ hay 0:00 sau lúc bắt đầu đoạn, cái nào tới trước (thức dậy đúng 0:00
-/// thì `now` đã tới hạn, không lùi sang 0:00 hôm sau).
-pub fn next_check(r: &AutoRules, a: &AutoTime, since: u64, now: u64) -> u64 {
+/// thì `now` đã tới hạn, không lùi sang 0:00 hôm sau). Không tính giờ thì không bao giờ (`None`).
+pub fn next_check(r: &AutoRules, a: &AutoTime, since: u64, now: u64) -> Option<u64> {
+    if r.unlimited {
+        return None;
+    }
     let st = status(r, a, Some(since), now);
-    now.saturating_add(st.left_ms).min(next_reset(since))
+    Some(now.saturating_add(st.left_ms).min(next_reset(since)))
 }
 
 /// Kiểm gói bắt đầu: có quái, đủ cấp, quái có trong dữ liệu và trên bản đồ `map`, đủ nhẫn Luyện Ngục, còn giờ. Trả mã và lời từ chối.

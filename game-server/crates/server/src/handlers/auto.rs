@@ -19,15 +19,16 @@ pub(crate) struct Run {
     seen: AutoTime,
 }
 
-fn check_at(cat: &Catalog, run: &Run, now: u64) -> u64 {
+/// Lúc cần chốt đoạn đang chạy; None khi không tính giờ (`[auto].unlimited`).
+fn check_at(cat: &Catalog, run: &Run, now: u64) -> Option<u64> {
     auto::next_check(&cat.auto, &run.seen, run.since, now)
 }
 
-/// Lúc router cần thức dậy để chốt (hết giờ, 0:00).
+/// Lúc router cần thức dậy để chốt (hết giờ, 0:00); không tính giờ thì không cần thức.
 pub(crate) fn due(shared: &Shared, conn: &Conn) -> Option<Instant> {
     let run = conn.auto.as_ref()?;
     let now = (shared.clock)();
-    let at = check_at(&shared.cat(), run, now);
+    let at = check_at(&shared.cat(), run, now)?;
     Some(Instant::now() + Duration::from_millis(at.saturating_sub(now)))
 }
 
@@ -74,7 +75,17 @@ pub(crate) async fn watch<W: AsyncWrite + Unpin>(
     let now = (shared.clock)();
     let cat = shared.cat();
     let left_map = conn.pos.is_none_or(|p| p.map != run.map);
-    if !left_map && now < check_at(&cat, &run, now) {
+    if cat.auto.unlimited {
+        // Không tính giờ: dời đầu đoạn tới bây giờ, để khi quản trị tắt `[auto].unlimited` lúc đang chạy thì chỉ tính
+        // giờ từ lúc tắt, không trừ lại những giờ đã chạy miễn phí.
+        if let Some(r) = conn.auto.as_mut() {
+            r.since = now;
+        }
+    }
+    let Some(run) = conn.auto else {
+        return Ok(());
+    };
+    if !left_map && check_at(&cat, &run, now).is_none_or(|at| now < at) {
         return Ok(());
     }
     let Some(a) = settle(w, shared, conn, peer).await? else {

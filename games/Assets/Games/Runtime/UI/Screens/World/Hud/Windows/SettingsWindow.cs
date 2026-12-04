@@ -23,16 +23,25 @@ namespace Games.UI.Screens
             RectTransform f = Dialog("Settings", "Cài đặt", box);
             RectTransform c = Scroll(f, "Body", body, out _);
             ContentHeight(c, SetSpec.ContentHeight);
-            void Sec(string t, float y) => Label(c, t, t, SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, SetSpec.SectionX, y, SetSpec.SectionW, SetSpec.LabelH);
+            Color headInk = UiColor.Of(SetSpec.Header.Ink), lineInk = UiColor.Of(SetSpec.Header.Line);
+            lineInk.a = SetSpec.Header.LineAlpha;
+            void Sec(string t, float y)
+            {
+                Text head = Label(c, t, t, SetSpec.Header.Size, headInk, true, TextAnchor.UpperLeft, SetSpec.SectionX, y, SetSpec.SectionW, SetSpec.LabelH);
+                float x = SetSpec.SectionX + ScaleFreeWidth(head) + SetSpec.Header.LineGap;
+                Image line = UiKit.Image(t + " Line", c, lineInk);
+                line.raycastTarget = false;
+                HudUi.Put(line.rectTransform, x, y + SetSpec.Header.LineDy, body.width - SetSpec.Header.LineRightPad - x, SetSpec.Header.LineH);
+            }
             void Row(string t, float y, float x = SetSpec.RowX) => Label(c, t, t, SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, x, y, SetSpec.RowW, SetSpec.LabelH);
             Image Check(string t, bool on, Vector2 at, Action<bool> set)
             {
                 float x = at.x, y = at.y;
-                Image box = HudUi.Img(c, "Check " + t, on ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, x, y, SetSpec.Check.Size, SetSpec.Check.Size);
+                Image box = HudUi.Img(c, "Check " + t, on ? SetSpec.Check.On : SetSpec.Check.Off, x, y, SetSpec.Check.Size, SetSpec.Check.Size);
                 Label(c, t + " Label", t, SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, x + SetSpec.Check.LabelDx, y + SetSpec.Check.LabelDy,
                     SetSpec.Check.LabelW, SetSpec.LabelH);
                 bool v = on;
-                HudUi.Click(box, () => { v = !v; HudUi.SetSprite(box, v ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off); set?.Invoke(v); });
+                HudUi.Click(box, () => { v = !v; HudUi.SetSprite(box, v ? SetSpec.Check.On : SetSpec.Check.Off); set?.Invoke(v); });
                 return box;
             }
 
@@ -66,38 +75,38 @@ namespace Games.UI.Screens
                 v => HudPrefs.CharacterScale = v);
             Marks(c, SetSpec.Slider.CharacterMarkY, "50 %", "200 %", SetSpec.Slider.CharacterMarkW);
             Row("Chữ thông báo", SetSpec.RowY.Notice);
-            SliderRow(c, "Notice", SetSpec.Slider.Notice, SetSpec.Slider.NoticeMin, SetSpec.Slider.NoticeMax, SetSpec.Slider.NoticeValue, null);
+            SliderRow(c, "Notice", SetSpec.Slider.Notice, SetSpec.Slider.NoticeMin, SetSpec.Slider.NoticeMax, HudPrefs.NoticeScale, v => HudPrefs.NoticeScale = v);
             Marks(c, SetSpec.Slider.NoticeMarkY, "25 %", "100 %", SetSpec.Slider.NoticeMarkW);
-            Btn(c, "Mặc định", true, SetSpec.DefaultButton, null);
-            Check("Rung máy khi chí mạng", false, SetSpec.Check.Vibrate, null);
-            Sec("TỰ ĐỘNG", SetSpec.RowY.AutoSection);
-            HudUi.Para(c, "AutoNote", "Tích là có hiệu lực ngay, không cần bấm Bắt đầu và không tốn giờ tự động.", SetSpec.LabelSize, Ink, false,
-                TextAnchor.UpperLeft, SetSpec.AutoNote);
-            HudState s = _hud.State;
-            Check("Tự nhặt rương rơi trong tầm", s.AutoPickChest, SetSpec.Check.PickChest, v => s.AutoPickChest = v);
-            var parts = new System.Collections.Generic.List<Image>();
-            Check("Tự sửa đồ hỏng sau trận", s.AutoRepair, SetSpec.Check.Repair,
-                v => { s.AutoRepair = v; foreach (Image p in parts) p.color = new Color(1, 1, 1, v ? 1 : HudColorSpec.DisabledAlpha); });
-            string[] names = { "Nón", "Áo", "Vũ khí", "Nhẫn", "Cánh", "Giày", "Dây chuyền" };
-            float[] px = SetSpec.Check.PartX;
-            for (int i = 0; i < names.Length; i++)
+            // Như nút Mặc định của hộp cài đặt trong trận: ba thanh về 100 % rồi dựng lại cửa sổ.
+            Btn(c, "Mặc định", true, SetSpec.DefaultButton, () =>
             {
-                int bit = 1 << i;
-                Image b = Check(names[i], (s.AutoRepairMask & bit) != 0,
-                    new Vector2(px[i % SetSpec.Check.PartsPerRow], SetSpec.Check.PartY + SetSpec.Check.PartRowStep * (i / SetSpec.Check.PartsPerRow)),
-                    v => s.AutoRepairMask = v ? s.AutoRepairMask | bit : s.AutoRepairMask & ~bit);
-                b.color = new Color(1, 1, 1, s.AutoRepair ? 1 : HudColorSpec.DisabledAlpha);
-                parts.Add(b);
-            }
+                HudPrefs.BoardScale = HudPrefs.CharacterScale = HudPrefs.NoticeScale = SetSpec.DefaultPercent;
+                Settings();
+            });
+            // Cùng tệp với ô rung máy của hộp cài đặt trong trận (crit_vibrate).
+            Check("Rung máy khi chí mạng", HudPrefs.CritVibrate, SetSpec.Check.Vibrate, v => HudPrefs.CritVibrate = v);
+            // Mục "TỰ ĐỘNG" (nhặt rương, sửa đồ) của game gốc bỏ: chỉ chỉnh trong cửa sổ Tự động (docs/app/auto-fight-original.md#khác-với-bản-làm-lại dòng 10).
             Sec("ÂM THANH", SetSpec.RowY.SoundSection);
-            Check("Bật âm thanh", true, SetSpec.Check.Sound, null);
-            Check("Nhạc nền", true, SetSpec.Check.Music, null);
-            Check("Hiệu ứng", true, SetSpec.Check.Effects, null);
+            // docs/app/sound-settings.md: bản làm lại tự thiết kế; tắt "Bật âm thanh" thì hai ô dưới mờ đi (vẫn bấm được, giữ lựa chọn).
+            var soundParts = new List<Image>();
+            void DimSound(bool on)
+            {
+                foreach (Image p in soundParts) p.color = new Color(1, 1, 1, on ? 1 : HudColorSpec.DisabledAlpha);
+            }
+            Check("Bật âm thanh", HudPrefs.SoundOn, SetSpec.Check.Sound, v =>
+            {
+                HudPrefs.SoundOn = v;
+                DimSound(v);
+            });
+            soundParts.Add(Check("Nhạc nền", HudPrefs.MusicOn, SetSpec.Check.Music, v => HudPrefs.MusicOn = v));
+            soundParts.Add(Check("Hiệu ứng", HudPrefs.EffectsOn, SetSpec.Check.Effects, v => HudPrefs.EffectsOn = v));
+            DimSound(HudPrefs.SoundOn);
             Row("Âm lượng", SetSpec.RowY.Volume);
-            SliderRow(c, "Volume", SetSpec.Slider.Volume, SetSpec.Slider.VolumeMin, SetSpec.Slider.VolumeMax, SetSpec.Slider.VolumeValue, null);
+            SliderRow(c, "Volume", SetSpec.Slider.Volume, SetSpec.Slider.VolumeMin, SetSpec.Slider.VolumeMax, HudPrefs.Volume, v => HudPrefs.Volume = v);
             Sec("THÔNG BÁO", SetSpec.RowY.NoticeSection);
             Check("Thông báo boss, chat thế giới", true, SetSpec.Check.BossNotice, null);
             Sec("TÀI KHOẢN", SetSpec.RowY.AccountSection);
+            HudState s = _hud.State;
             Row("ID nhân vật", SetSpec.RowY.Id);
             Label(c, "Id", s.Id.ToString(), SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, SetSpec.IdValue);
             Image copy = HudUi.Img(c, "Copy", HudCommonSpec.Copy, SetSpec.CopyRect);
@@ -106,6 +115,15 @@ namespace Games.UI.Screens
             Image del = HudUi.Nine(c, "Xóa tài khoản", SetSpec.Delete, SetSpec.DeleteSlice, SetSpec.DeleteRect);
             HudUi.Txt(del.transform, "Label", "Xóa tài khoản", SetSpec.DeleteSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0,
                 SetSpec.DeleteRect.width, SetSpec.DeleteRect.height, Edge.TL, HudFontSpec.Outline, Color.black);
+        }
+
+        /// <summary>Bề rộng chữ (đơn vị stage) đo ở tỉ lệ 1 như <c>NpcDialog.Wrap</c>: không lệch theo <c>Canvas.scaleFactor</c> lúc dựng
+        /// (<see cref="TextWidth"/> dùng <c>preferredWidth</c>, lệch khi canvas đổi tỉ lệ sau khi dựng, ví dụ mock dọc).</summary>
+        static float ScaleFreeWidth(Text t)
+        {
+            TextGenerationSettings set = t.GetGenerationSettings(Vector2.zero);
+            set.scaleFactor = 1;
+            return t.cachedTextGeneratorForLayout.GetPreferredWidth(t.text, set) / HudStageSpec.Scale;
         }
 
         // Khi dọc thanh trượt ngắn hơn 20: e.sqgr dọc (Frida P-settings.tw.log) nút + ở 238 (ngang 258), rãnh 198, "100 %" ở 270, mốc phải 356.

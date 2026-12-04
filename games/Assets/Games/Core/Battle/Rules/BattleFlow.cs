@@ -44,7 +44,7 @@ namespace Games.Core.Battle.Rules
 
         readonly IBattleStage _stage;
         readonly BattleStart _start;
-        readonly Random _rng, _autoRng;
+        readonly Random _rng;
         readonly Queue<MoveResult> _results = new Queue<MoveResult>();
         MoveResult _abort;
         int _turnMs;
@@ -69,14 +69,13 @@ namespace Games.Core.Battle.Rules
 
         /// <param name="advisor">thuật toán tự đánh của trận này (<c>Games.Core.Ai.AutoAi</c>), một đối tượng cho một trận.</param>
         /// <param name="autoPlay">cài đặt tự chơi (cửa sổ Tự động) dùng chung của phiên; null: cài đặt mặc định riêng của trận này.</param>
-        public BattleFlow(IBattleStage stage, BattleStart start, IBattleAdvisor advisor, Random rng = null, Random autoRng = null, AutoPlayConfig autoPlay = null)
+        public BattleFlow(IBattleStage stage, BattleStart start, IBattleAdvisor advisor, Random rng = null, AutoPlayConfig autoPlay = null)
         {
             _stage = stage;
             _advisor = advisor;
             _autoPlay = autoPlay ?? new AutoPlayConfig();
             _start = start;
             _rng = rng ?? new Random();
-            _autoRng = autoRng ?? new Random();
             _board = new Board(start.Board);
             _turnMs = (start.TurnSeconds > 0 ? start.TurnSeconds : BattleFlowSpec.DefaultTurnSeconds) * BattleFlowSpec.SecondMs;
             Side = start.PlayerFirst ? 0 : 1;
@@ -698,9 +697,11 @@ namespace Games.Core.Battle.Rules
         public int TurnsLeft => _turnsLeft;
 
         // docs/app/battle-skills.md#nhịp-tự-chơi
+        /// <summary>Tự đánh đi sau <see cref="BattleFlowSpec.Auto.MoveMs"/> kể từ lúc bàn nhận nước (rơi xong, hiện xong chữ lượt), và không
+        /// sớm hơn mốc của game gốc sau gói kết quả đổi viên trước (<c>sqa.a7</c>).</summary>
         int AutoWait()
         {
-            int ticks = Ceil(BattleFlowSpec.Auto.BaseMs + _autoRng.Next(BattleFlowSpec.Auto.SpreadMs + 1));
+            int ticks = Ceil(BattleFlowSpec.Auto.MoveMs);
             if (_resultTick != NoResult)
                 ticks = Math.Max(ticks, _resultTick + Ceil(BattleFlowSpec.Auto.AfterResultMs + BattleFlowSpec.Auto.GapMs) - Now);
             return Math.Max(1, ticks);

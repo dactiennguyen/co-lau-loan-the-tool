@@ -420,7 +420,7 @@ namespace Games.Tests
             start.Board = (short[])B(SwordsAndHearts).Cells.Clone();
             var stage = new Stage();
             var ai = new AutoAi();
-            var flow = new BattleFlow(stage, start, ai, new Random(1), new Random(2), cfg);
+            var flow = new BattleFlow(stage, start, ai, new Random(1), autoPlay: cfg);
             ai.Tree = Tree;
             flow.Begin();
             flow.OnTurn(true);

@@ -29,6 +29,10 @@ namespace Games.UI.Screens
 
         public event Action Finished;
 
+        /// <summary>Trận vừa xong có kết quả và là thua (đọc trong <see cref="Finished"/>; tự động đếm trận thua); trận bị huỷ
+        /// (không có gói kết quả) thì không.</summary>
+        public bool Lost => _controller != null && _controller.Flow.Ended && !_controller.Flow.Won;
+
         internal BattleController Controller => _controller;
         internal int StageWidth;
         internal int BoardScale;

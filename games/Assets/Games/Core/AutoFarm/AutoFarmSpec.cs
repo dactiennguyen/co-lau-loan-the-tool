@@ -21,6 +21,9 @@ namespace Games.Core.AutoFarm
             public const string Paused = "Tự động đã tạm dừng";
             public const string CantEnter = "Không vào được trận, đã dừng tự động";
             public static string Level(int n) => $"Đạt cấp {n} để dùng tự động.";
+            // i18n: auto.stop.lost
+            /// <summary>Dừng vì đã thua đủ số trận đặt trong cửa sổ (phần thêm của bản làm lại).</summary>
+            public static string Lost(int n) => $"Đã thua {n} trận, dừng tự động";
         }
 
         // docs/app/auto-fight-original.md#hết-giờ
@@ -38,7 +41,15 @@ namespace Games.Core.AutoFarm
         {
             public const string InBattle = "Tự động", RunningPrefix = "Đang tự động - còn ", PausedPrefix = "Tạm dừng - còn ";
             public const string Stop = "Dừng", Resume = "Tiếp tục";
+            // i18n: auto.bar.running, auto.bar.paused
+            /// <summary>Chữ trái khi giờ không giới hạn (<see cref="AutoClock.Unlimited"/>): không có giờ còn lại.</summary>
+            public static string Running => "Đang tự động";
+            public static string PausedOnly => "Tạm dừng";
         }
+
+        /// <summary>Còn lại (u64) máy chủ gửi khi tự động không giới hạn giờ (game-server/docs/rules/auto.md#cấu-hình). Là
+        /// <c>long.MaxValue</c>, không phải <c>ulong.MaxValue</c>: bản client cũ đọc <c>(long)</c> vẫn thấy còn giờ, không thành −1.</summary>
+        public const ulong UnlimitedLeftMs = long.MaxValue;
 
         /// <summary>Cấp mở mặc định trước khi nhận <c>s2c/1276</c> (<c>sqg.g</c> = 10).</summary>
         public const int DefaultLevel = 10;
@@ -67,6 +78,12 @@ namespace Games.Core.AutoFarm
             public const int SeekFailures = 3;
             /// <summary>Con không tới được, hay đã chém mà không vào trận, thì bỏ qua chừng này ms rồi mới thử lại.</summary>
             public const long UnreachableMs = 10000;
+            /// <summary>Tới tầm chém thì đứng chừng này ms rồi mới chém; đi bộ không chờ.</summary>
+            public const long AttackDelayMs = 500;
+            /// <summary>Sau trận (đóng hộp kết quả, nhặt, sửa xong) chờ chừng này ms rồi mới tìm quái tiếp.</summary>
+            public const long SeekDelayMs = 500;
+            /// <summary>Thua đủ chừng này trận trong một lần chạy thì dừng (mặc định của ô trong cửa sổ; 0 là không dừng).</summary>
+            public const int LossLimitDefault = 10, LossLimitMax = 999;
         }
 
         /// <summary>Bit ô sửa đồ của cửa sổ (Nón, Áo, Vũ khí, Nhẫn, Cánh, Giày, Dây chuyền; <c>com.mh.a.sqo</c>, <c>1 &lt;&lt; i</c>)
@@ -89,6 +106,9 @@ namespace Games.Core.AutoFarm
 
             /// <summary>Mặt nạ ô sửa khi chưa lưu (<c>sqlr.p()</c> 0x12aca70): cả 7 ô.</summary>
             public const int RepairMaskDefault = 127;
+
+            /// <summary>Mặt nạ loại đồ nhặt khi chưa lưu (bit theo <see cref="AutoPickKind"/>): cả bốn loại.</summary>
+            public const int PickKindsDefault = (1 << AutoPickKinds.Count) - 1;
         }
     }
 }
