@@ -61,6 +61,7 @@ namespace Games.UI.Screens
             Hu.Click(dim, CloseSmith).transition = Selectable.Transition.None;
             _smithRoot = Hu.Node(block, "Window", Spec.Box, Edge.C);
             DrawSmith();
+            if (_smith.AsksWhenEmpty) service?.Send(_smith.Request(false));
         }
 
         /// <summary>Dữ liệu túi / tiền vừa đổi (server): vẽ lại cửa sổ Pháp sư nếu đang mở.</summary>
@@ -302,12 +303,16 @@ namespace Games.UI.Screens
             DrawSmith();
         }
 
-        /// <summary>Hỏi giá với đúng các món đang đặt (server không giữ cửa sổ); cửa sổ trống thì về lời nhắc.</summary>
+        /// <summary>
+        /// Hỏi giá với đúng các món đang đặt (server không giữ cửa sổ); cửa sổ trống thì về lời nhắc, cửa sổ Linh thú hỏi thêm server
+        /// lời lúc trống theo luật đang chạy (<see cref="SmithBench.AsksWhenEmpty"/>).
+        /// </summary>
         void SmithAsk()
         {
             if (_smith.Empty)
             {
                 _smith.ShowPrompt();
+                if (_smith.AsksWhenEmpty) _smithService?.Send(_smith.Request(false)); // không được thì giữ lời đang có, không báo
                 return;
             }
             if (_smithService == null || !_smithService.Send(_smith.Request(false))) HudToast(RemoteWorldSource.Lost);

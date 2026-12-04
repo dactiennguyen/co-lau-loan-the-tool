@@ -319,11 +319,13 @@ pub const AURA_PLUS: [u8; 4] = [8, 12, 14, 16];
 /// Số món đang mặc phải đạt cấp đó.
 pub const AURA_ITEMS: usize = 4;
 
-/// Loại hào quang (0 là không) theo đồ đang mặc: món thứ `AURA_ITEMS` cao nhất về cấp cường hoá quyết định.
+/// Loại hào quang (0 là không) theo đồ đang mặc: món thứ `AURA_ITEMS` cao nhất về cấp cường hoá quyết định. Thú cưng
+/// không tính: "+N" của thú là số lần Khai Linh (docs/rules/smith.md#linh-thú), không phải cường hoá.
 pub fn aura(cat: &Catalog, equipment: &[Equipped]) -> i32 {
     let mut plus: Vec<u8> = equipment
         .iter()
         .filter(|e| cat.item(e.item_id).is_some_and(|d| d.equip.is_some()))
+        .filter(|e| !crate::smith::is_pet(cat, e.item_id))
         .map(|e| e.plus)
         .collect();
     plus.sort_unstable_by(|a, b| b.cmp(a));

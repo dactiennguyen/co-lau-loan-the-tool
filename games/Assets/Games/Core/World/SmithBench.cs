@@ -148,6 +148,8 @@ namespace Games.Core.World
         public (int from, int to) TargetFlash { get; private set; } = (-1, -1);
 
         int _quietQuotes;
+        /// <summary>Lời lúc trống server gửi gần nhất (cửa sổ Linh thú); null thì dùng lời viết sẵn <see cref="Prompt"/>.</summary>
+        string _emptyText;
 
         public static bool IsStone(int id) => id >= SmithSpec.StoneFirst && id <= SmithSpec.StoneLast;
         public static bool IsCharm(int id) => id >= SmithSpec.CharmFirst && id <= SmithSpec.CharmLast;
@@ -158,14 +160,20 @@ namespace Games.Core.World
         bool IsEquipment(ItemStack it) => _def(it.ItemId)?.IsEquipment ?? false;
         bool IsPet(int id) => _def(id)?.type == SmithSpec.PetType;
 
-        /// <summary>Vai của món trong cửa sổ Linh thú: 0 thú cưng, 1 Khai Linh Đan / Tẩy Linh Phù; −1 không dùng được.</summary>
+        /// <summary>
+        /// Vai của món trong cửa sổ Linh thú: 0 thú cưng, 1 vật phẩm của việc (Khai Linh, Tẩy Linh), −1 không dùng được (trang bị khác,
+        /// mọi món không phải thú ở Phóng sinh). Mã Khai Linh Đan / Tẩy Linh Phù do server giữ (<c>smith.spirit.pill/wash</c>, admin sửa
+        /// được), nên client nhận mọi vật phẩm ở ô thứ hai và lần hỏi giá trả "Vật phẩm không phù hợp" nếu sai món.
+        /// </summary>
         int SpiritRole(int id)
         {
             if (IsPet(id)) return 0;
-            if (Mode == SmithMode.SpiritOpen && id == SmithSpec.SpiritPill) return 1;
-            if (Mode == SmithMode.SpiritWash && id == SmithSpec.SpiritWash) return 1;
-            return -1;
+            if (Mode == SmithMode.SpiritRelease || (_def(id)?.IsEquipment ?? false)) return -1;
+            return 1;
         }
+
+        /// <summary>Cửa sổ trống vẫn hỏi server (0 ô) để lấy lời lúc trống theo luật đang chạy: ba cửa sổ Linh thú.</summary>
+        public bool AsksWhenEmpty => IsSpirit;
 
         void Changed() => Version++;
 
@@ -216,7 +224,7 @@ namespace Games.Core.World
         }
 
         /// <summary>Có nút "Chọn nhiều": món là đá và đặt thêm được hơn 1 viên (<c>sqo.a()</c> 0x3243da0).</summary>
-        public bool CanPickMany(int slot, ItemStack bag) => bag != null && IsStone(bag.ItemId) && MaxMore(slot, bag) > 1;
+        public bool CanPickMany(int slot, ItemStack bag) => bag != null && !IsPair && IsStone(bag.ItemId) && MaxMore(slot, bag) > 1;
 
         void DropReceived()
         {
@@ -339,7 +347,7 @@ namespace Games.Core.World
         /// <summary>Đặt lại về lời nhắc khi cửa sổ trống.</summary>
         public void ShowPrompt()
         {
-            Text = Prompt;
+            Text = _emptyText ?? Prompt;
             Ready = false;
             Changed();
         }
@@ -391,10 +399,13 @@ namespace Games.Core.World
             return Ready ? null : SmithSpec.NotEnough;
         }
 
-        /// <summary>Kết quả hỏi giá. Lần hỏi chỉ để lấy xem trước (sau một kết quả) thì giữ chữ và cờ.</summary>
+        /// <summary>
+        /// Kết quả hỏi giá. Lần hỏi chỉ để lấy xem trước (sau một kết quả) thì giữ chữ và cờ. Trả lời của việc khác (cửa sổ trước đã
+        /// đóng trước khi server trả lời) bỏ qua. Cửa sổ đang trống thì nhớ chữ làm lời lúc trống.
+        /// </summary>
         public void Quote(SmithQuote q)
         {
-            if (q == null) return;
+            if (q == null || q.Job != Job) return;
             if (_quietQuotes > 0)
             {
                 _quietQuotes--;
@@ -402,6 +413,7 @@ namespace Games.Core.World
             }
             Text = q.Text ?? "";
             Ready = q.Ready;
+            if (Empty && AsksWhenEmpty) _emptyText = Text;
             Changed();
         }
 

@@ -25,10 +25,10 @@ namespace Games.Core.Specs
         public const int PairSlots = 2;
 
         /// <summary>
-        /// Linh thú (Chế tạo → Linh thú, game-server <c>smith.spirit</c>, docs/rules/smith.md#linh-thú): Khai Linh Đan (nâng thú +1),
-        /// Tẩy Linh Phù (thú về +0); số ô của Khai Linh (thú, Khai Linh Đan), Tẩy Linh (thú, Tẩy Linh Phù), Phóng sinh (thú) là project đặt.
+        /// Linh thú (Chế tạo → Linh thú, game-server <c>smith.spirit</c>, docs/rules/smith.md#linh-thú): số ô của Khai Linh (thú, Khai Linh
+        /// Đan), Tẩy Linh (thú, Tẩy Linh Phù), Phóng sinh (thú) là project đặt. Mã Khai Linh Đan, Tẩy Linh Phù và các số của luật không
+        /// viết ở client: món nào dùng được, lời lúc trống và báo giá đều do server trả (admin sửa <c>smith.spirit</c> là client theo).
         /// </summary>
-        public const int SpiritPill = 717, SpiritWash = 718;
         public const int SpiritOpenSlots = 2, SpiritWashSlots = 2, SpiritReleaseSlots = 1;
 
         /// <summary>Loại vật phẩm thú cưng (bảng it1, <see cref="ItemSpec.TypeNames"/>: 5).</summary>
@@ -102,7 +102,11 @@ namespace Games.Core.Specs
             public const string RingMergePrompt =
                 "Ghép Nhẫn Luyện Ngục: 50% thành công, miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)";
 
-            /// <summary>Tiêu đề và lời lúc trống của ba cửa sổ Linh thú (project đặt, như lời mặc định của server; game gốc chưa đo).</summary>
+            /// <summary>
+            /// Tiêu đề và lời lúc trống của ba cửa sổ Linh thú (project đặt; game gốc chưa đo). Lời lúc trống chỉ hiện tạm khi chưa có
+            /// trả lời của server (mở cửa sổ là client hỏi giá với 0 ô, server trả lời theo luật <c>smith.spirit</c> đang chạy) hoặc khi
+            /// không có kết nối; viết đúng lời mặc định của server.
+            /// </summary>
             public const string SpiritOpen = "Khai Linh", SpiritWash = "Tẩy Linh", SpiritRelease = "Phóng sinh";
             public const string SpiritOpenPrompt =
                 "Khai Linh: 1 thú cưng và 1 Khai Linh Đan\nMỗi lần +1 (tối đa +8), thêm % một chỉ số ngẫu nhiên\nThường 3%, Hiếm 4%, Quý 5%, Sử Thi 6%";

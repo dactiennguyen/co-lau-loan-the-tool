@@ -188,6 +188,10 @@ Server trả SmithQuote / SmithResult với việc 6, 7, 8.
 | Chồn nhỏ | 2% sức tấn công, 1% đánh xuyên giáp |
 | Dơi nhỏ | 2% chí mạng, 1% cản đòn |
 
+**Client:** không viết sẵn mã món hay số của luật. Mở cửa sổ (và khi bỏ hết món) client gửi gói 118 việc 0 với 0 ô, server trả
+SmithQuote mang lời lúc trống theo `smith.spirit` đang chạy; ô thứ hai nhận mọi vật phẩm không phải trang bị, sai món thì lần hỏi
+giá trả "Vật phẩm không phù hợp".
+
 **Lưu trữ các lần Khai Linh:**
 - Các lần Khai Linh nằm trong mã bốc (`roll`) của thú: 8 lần × 4 bit, lần 1 ở bit thấp. Mỗi ô là vị trí trong `spirit.pool` + 1 (0 là chưa có).
 - `plus` của món là số lần Khai Linh (hiện "+N" ở tên). Cấp khi Khai Linh, Tẩy Linh, Phóng sinh đọc từ mã bốc, nên admin không cho thú kèm + (cho thú +0 rồi Khai Linh).

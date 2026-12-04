@@ -646,6 +646,9 @@ fn the_aura_follows_the_fourth_highest_plus_of_the_worn_gear() {
     let mut five = set([16, 16, 16, 8]).to_vec();
     five.push(worn(EquipSlot::Shoes, 670, 14));
     assert_eq!(aura(&five), 3, "bốn món cao nhất");
+    let mut pet = set([16, 16, 16, 0]).to_vec();
+    pet.push(worn(EquipSlot::Pet, 425, 8));
+    assert_eq!(aura(&pet), 0, "thú +8 (Khai Linh) không phải cường hoá");
     assert_eq!(items::look(&cat, &set([12; 4])).aura, 2);
 }
 

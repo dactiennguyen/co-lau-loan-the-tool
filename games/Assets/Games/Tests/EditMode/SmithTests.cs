@@ -142,9 +142,22 @@ namespace Games.Tests
             Assert.IsTrue(o.IsGrid && o.IsPair && !o.HasRightSlot);
             Assert.AreEqual("Kết hợp", w.StartLabel);
 
-            // Khai Linh: thú + chồng Khai Linh Đan; món cùng vai thay món cũ; Tẩy Linh Phù không dùng ở đây.
+            // Cửa sổ trống vẫn hỏi server (0 ô): lời lúc trống theo luật smith.spirit đang chạy, không phải lời viết sẵn.
+            Assert.IsTrue(o.Empty && o.AsksWhenEmpty);
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 0 }, SmithMessages.Request(o.Request(false)));
+            o.Quote(new SmithQuote { Job = SmithJob.SpiritOpen, Text = "Khai Linh: 1 thú cưng và 2 Khai Linh Đan" });
+            Assert.AreEqual("Khai Linh: 1 thú cưng và 2 Khai Linh Đan", o.Text);
+            o.ShowPrompt(); // lấy hết món ra: giữ lời server, không về lời viết sẵn
+            Assert.AreEqual("Khai Linh: 1 thú cưng và 2 Khai Linh Đan", o.Text);
+            o.Quote(new SmithQuote { Job = SmithJob.SpiritWash, Text = "Tẩy Linh" }); // trả lời muộn của cửa sổ trước
+            Assert.AreEqual("Khai Linh: 1 thú cưng và 2 Khai Linh Đan", o.Text);
+            Assert.IsFalse(Bench(SmithMode.Reelement).AsksWhenEmpty);
+
+            // Khai Linh: thú + một chồng vật phẩm; món cùng vai thay món cũ. Client không biết mã Khai Linh Đan (server giữ, admin sửa
+            // được): mọi vật phẩm không phải trang bị vào ô thứ hai, lần hỏi giá của server báo sai món.
             Assert.AreEqual(SmithBench.NotSuitable, o.Put(0, It(Sword), 1));
-            Assert.AreEqual(SmithBench.NotSuitable, o.Put(0, It(718), 1));
+            Assert.IsFalse(o.CanPickMany(9, It(Stone1, 5)), "ô thứ hai lấy cả chồng: không có Chọn nhiều");
+            Assert.IsNull(o.Put(0, It(718), 1));
             Assert.IsNull(o.Put(1, It(Slime), 1));
             Assert.IsNull(o.Put(2, It(717, 5), 1));
             Assert.IsNull(o.Put(3, It(717, 2), 1));
@@ -155,11 +168,11 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { 1, 3 }, q.Slots);
             CollectionAssert.AreEqual(new byte[] { 1, 0, 2, 1, 3 }, SmithMessages.Request(q));
 
-            // Tẩy Linh: thú và Tẩy Linh Phù (Định Linh Phù không dùng: thú về +0).
+            // Tẩy Linh: thú và một chồng vật phẩm (server nhận Tẩy Linh Phù).
             Assert.IsNull(w.Put(4, It(Slime), 1));
+            Assert.IsNull(w.Put(6, It(719, 3), 1));
             Assert.IsNull(w.Put(5, It(718, 2), 1));
-            Assert.AreEqual(SmithBench.NotSuitable, w.Put(6, It(719, 3), 1));
-            Assert.AreEqual(SmithBench.NotSuitable, w.Put(7, It(717), 1));
+            Assert.AreEqual(SmithBench.NotSuitable, w.Put(7, It(Sword), 1));
             CollectionAssert.AreEqual(new[] { 4, 5 }, w.Request(false).Slots);
 
             // Phóng sinh: chỉ thú cưng, đặt thú khác thì thay.
@@ -281,7 +294,7 @@ namespace Games.Tests
         {
             SmithBench f = Bench(SmithMode.FuseLock);
             f.Put(5, It(Stone1, 4), 4);
-            f.Quote(new SmithQuote { Ready = true });
+            f.Quote(new SmithQuote { Job = SmithJob.Fuse, Ready = true });
             f.Result(new SmithResult
             {
                 Job = SmithJob.Fuse, Success = true,

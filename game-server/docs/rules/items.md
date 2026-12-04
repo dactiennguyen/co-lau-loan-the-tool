@@ -362,7 +362,7 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
   0x18f0eb4 cho người khác), không có hàm nào trong client tính từ đồ (`sqcc.b()` 0x8ccd50 chỉ đặt cờ cánh; `sqcc.a()` chỉ
   chép). Mẫu sống duy nhất: hào quang 1 với vũ khí +12 (khớp luật).
 - Gửi: CharacterInfo (`u8 hào quang` ở cuối) cho chính mình, khối đồ Players/PlayerEnter/PlayerLook cho người khác.
-- ❓ Món nào được tính (project tính mọi món đang mặc, kể cả giày, dây chuyền; thú và cánh hiện không nâng được nên luôn +0),
+- ❓ Món nào được tính (project tính mọi món đang mặc, kể cả giày, dây chuyền; cánh hiện không nâng được nên luôn +0; thú không tính vì "+N" của thú là số lần Khai Linh, không phải cường hoá),
   món hỏng có tính không (project: có).
 
 <a id="ẩn-nón"></a>

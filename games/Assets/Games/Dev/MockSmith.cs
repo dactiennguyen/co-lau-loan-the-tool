@@ -368,6 +368,8 @@ namespace Games.Dev
         };
 
         static readonly int[] SpiritStep = { 3, 4, 5, 6 };
+        /// <summary>Khai Linh Đan, Tẩy Linh Phù của luật mặc định server (<c>smith.spirit.pill/wash</c>); client thật không biết mã.</summary>
+        const int SpiritPill = 717, SpiritWashItem = 718;
         const int SpiritMax = 8;
 
         static string StatName(int code) => code switch
@@ -383,6 +385,7 @@ namespace Games.Dev
         /// 3% (Thường) một chỉ số ngẫu nhiên, trùng thì cộng dồn; Tẩy Linh 1 Tẩy Linh Phù đưa thú về +0; Phóng sinh trả 1 Khai Linh Đan
         /// mỗi cấp +.
         /// </summary>
+
         string Spirit(SmithRequest q)
         {
             int pet = -1, item = -1;
@@ -391,8 +394,8 @@ namespace Games.Dev
                 ItemStack it = At(slot);
                 if (it == null) return SpiritPrompt(q.Job);
                 if (Kind(it) == Games.Core.Specs.SmithSpec.PetType) pet = slot;
-                else if (q.Job == SmithJob.SpiritOpen && it.ItemId == Games.Core.Specs.SmithSpec.SpiritPill) item = slot;
-                else if (q.Job == SmithJob.SpiritWash && it.ItemId == Games.Core.Specs.SmithSpec.SpiritWash) item = slot;
+                else if (q.Job == SmithJob.SpiritOpen && it.ItemId == SpiritPill) item = slot;
+                else if (q.Job == SmithJob.SpiritWash && it.ItemId == SpiritWashItem) item = slot;
                 else return SmithBench.NotSuitable;
             }
             if (pet < 0) return SpiritPrompt(q.Job);
@@ -405,7 +408,7 @@ namespace Games.Dev
                 case SmithJob.SpiritOpen:
                 {
                     if (level >= SpiritMax) return $"{name} đã đạt cấp tối đa (+{SpiritMax})";
-                    if (item < 0) return $"Khai Linh: {name}\nCần 1 {Name(Games.Core.Specs.SmithSpec.SpiritPill)}";
+                    if (item < 0) return $"Khai Linh: {name}\nCần 1 {Name(SpiritPill)}";
                     ItemStack st = At(item);
                     int step = SpiritStep[Math.Max(0, Math.Min(3, p.Quality))];
                     if (!q.Start)
@@ -436,7 +439,7 @@ namespace Games.Dev
                 case SmithJob.SpiritWash:
                 {
                     if (level == 0) return $"{name} chưa Khai Linh lần nào";
-                    if (item < 0) return $"Tẩy Linh: {name}\nCần 1 {Name(Games.Core.Specs.SmithSpec.SpiritWash)}";
+                    if (item < 0) return $"Tẩy Linh: {name}\nCần 1 {Name(SpiritWashItem)}";
                     if (!q.Start)
                     {
                         Quoted?.Invoke(new SmithQuote
@@ -462,7 +465,7 @@ namespace Games.Dev
                 {
                     if (!q.Start)
                     {
-                        string back = level > 0 ? $"Nhận lại: {level} {Name(Games.Core.Specs.SmithSpec.SpiritPill)}" : "Không nhận lại gì";
+                        string back = level > 0 ? $"Nhận lại: {level} {Name(SpiritPill)}" : "Không nhận lại gì";
                         Quoted?.Invoke(new SmithQuote { Job = q.Job, Ready = true, Rate = 100, Text = $"Phóng sinh: {name}\nThú cưng sẽ mất hẳn\n{back}" });
                         return null;
                     }
@@ -471,7 +474,7 @@ namespace Games.Dev
                     r.Text = $"Đã phóng sinh {name}";
                     if (level > 0)
                     {
-                        var made = new ItemStack { ItemId = Games.Core.Specs.SmithSpec.SpiritPill, Quantity = level, Locked = p.Locked };
+                        var made = new ItemStack { ItemId = SpiritPill, Quantity = level, Locked = p.Locked };
                         int at = Give(made);
                         if (at >= 0) r.Items.Add(Row(at, made));
                     }

@@ -154,7 +154,7 @@ Có tài liệu giao thức trong `docs/app/events/`, xếp theo thứ tự nên
   1. **Deploy**: server production trước, rồi Game publish bản client mới (client gửi gói 116–118, đọc byte cản đòn).
   2. **Thử thật trên bản build**: Khai Linh tới +8, Tẩy Linh, Phóng sinh; dòng % hiện ở túi, ô mặc, Chợ trời, thư; cản đòn hiện chữ "Cản" trong trận; EXP thêm theo % kinh nghiệm. Mới chạy test và mock.
   3. **Đo nốt** (TB11, TC4 trong [measure-todo.md](../app/measure-todo.md)): cửa sổ thật, tỉ lệ ra từng chỉ số, % của phẩm chất khác Thường, Phóng sinh trả gì, Định Linh Phù dùng làm gì, dòng mặc định của Slime.
-  4. **Client đọc mã món từ server**: `SmithSpec.SpiritPill/Wash` (717, 718) và lời cửa sổ lúc trống (`SpiritOpenPrompt`, `SpiritReleasePrompt`: 1 viên, +8, 3/4/5/6%) đang viết cứng; admin đổi `spirit` thì client từ chối đặt món mới hoặc hiện số cũ tới lần báo giá đầu (S).
+  4. ~~**Client đọc mã món từ server**~~: **xong 04/12**. Client không còn mã Khai Linh Đan, Tẩy Linh Phù: ô thứ hai nhận mọi vật phẩm (không phải trang bị), server báo sai món ở lần hỏi giá; mở cửa sổ hay bỏ hết món thì client hỏi giá với 0 ô và hiện lời lúc trống của server (`SmithBench.AsksWhenEmpty`). Admin sửa `smith.spirit` là client theo ngay, không cần bản game mới.
   5. **Chỉ số trận đo game gốc**: cách tính cản đòn, hấp thu, xuyên giáp hiện là project đặt; khi có số đo thì sửa `battle` (S–M).
   6. **Thú còn thiếu**: hình cho 4 thú 627–630, thú cưng trong trận so với video (TC10).
 
