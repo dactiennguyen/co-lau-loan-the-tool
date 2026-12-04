@@ -16,23 +16,23 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class MarketWindow : HudWindowBase
     {
-        public void Market() => Market(0);
+        public MarketWindow(HudWindows host) : base(host) { }
 
         /// <summary>Người chơi mở Chợ trời ở tab <paramref name="tab"/> (Online: MarketOpen rồi xin trang của tab).</summary>
-        public void Market(int tab)
+        public void Open(int tab)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             s.MarketTab = tab;
-            _hud.Market.Opened(s, tab, true);
-            MarketView(tab);
+            Hud.Market.Opened(s, tab, true);
+            View(tab);
         }
 
         /// <summary>Dựng cửa sổ ở tab <paramref name="tab"/> (mở, bấm, gói server về).</summary>
-        void MarketView(int tab)
+        public void View(int tab)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             s.MarketTab = tab;
             _marketGeo = MarketLayout();
             RectTransform f = Dialog("Market", L.T("market.window.title"), _marketGeo.Box);
@@ -56,7 +56,7 @@ namespace Games.UI.Screens
                 MarketSpec.TabH, click, MarketSpec.TabIconSize), SetTab, k =>
             {
                 s.MarketTab = k;
-                _hud.Market.Opened(s, k, false);
+                Hud.Market.Opened(s, k, false);
                 Show(k);
             });
             Show(tab);
@@ -65,7 +65,7 @@ namespace Games.UI.Screens
         /// <summary>Vẽ lại Chợ trời ở tab đang mở, giữ chỗ cuộn, rồi báo câu trả lời của việc vừa làm.</summary>
         void MarketAct(string msg)
         {
-            KeepScroll(() => MarketView(_hud.State.MarketTab));
+            Host.KeepScroll(() => View(Hud.State.MarketTab));
             HudToast(msg);
         }
 
@@ -177,7 +177,7 @@ namespace Games.UI.Screens
             {
                 Rect r = _marketGeo.Chips;
                 ChipRow(page, cats, Mathf.Clamp(s.MarketCategoryIndex, 0, cats.Length - 1), r.x, r.y, r.width, r.height, MarketSpec.Chips.ChipW,
-                    MarketSpec.Chips.Step, k => MarketAct(_hud.Market.Page(s, k, 1)));
+                    MarketSpec.Chips.Step, k => MarketAct(Hud.Market.Page(s, k, 1)));
             }
             MarketSearchRow(page, s);
             bool filtered = s.MarketQuery.Trim().Length > 0;
@@ -194,7 +194,7 @@ namespace Games.UI.Screens
             InputField query = Field(page, "SearchField", MailMarketText.SearchHint, Games.Core.Market.MarketMessages.QueryMax, fr.x, fr.y, fr.width, fr.height);
             query.text = s.MarketDraft ?? "";
             query.onValueChanged.AddListener(t => s.MarketDraft = t ?? ""); // chỉ Tìm, nút xếp mới áp từ khoá: trang, mục, Làm mới giữ lọc đã áp
-            void Go() => MarketAct(_hud.Market.Page(s, s.MarketCategoryIndex, 1));
+            void Go() => MarketAct(Hud.Market.Page(s, s.MarketCategoryIndex, 1));
             Rect b = _marketGeo.SearchFind;
             SkinBtn(page, MailMarketText.SearchButton, HudFrameSpec.Button.Blue, b.x, b.y, b.width, b.height, () =>
             {
@@ -215,7 +215,7 @@ namespace Games.UI.Screens
         void PageRow(RectTransform page, HudState s, bool selling)
         {
             int at = selling ? s.MarketSellingPage : s.MarketPage, pages = Mathf.Max(1, selling ? s.MarketSellingPages : s.MarketPages);
-            void Go(int p) => MarketAct(selling ? _hud.Market.SellingPage(s, p) : _hud.Market.Page(s, s.MarketCategoryIndex, p));
+            void Go(int p) => MarketAct(selling ? Hud.Market.SellingPage(s, p) : Hud.Market.Page(s, s.MarketCategoryIndex, p));
             UiKit.Txt(page, "PageNo", L.F("market.page.number", ("page", at), ("pages", pages)), TextStyle.Body(MarketSpec.Pages.NumberSize, GdxRed, TextAnchor.MiddleCenter), _marketGeo.Number);
             if (at > 1)
             {
@@ -265,12 +265,12 @@ namespace Games.UI.Screens
         void SellDialog(HudState s, int slot)
         {
             ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
-            if (_current == null || it == null) return;
+            if (CurrentRoot == null || it == null) return;
             ItemDef d = Items.Get(it.ItemId);
             int stack = it.Quantity, quantity = 1;
-            Transform old = _current.transform.Find("SellDialog");
+            Transform old = CurrentRoot.Find("SellDialog");
             if (old != null) UnityEngine.Object.Destroy(old.gameObject);
-            Image block = UiKit.Image("SellDialog", _current.transform, new Color(0, 0, 0, 0));
+            Image block = UiKit.Image("SellDialog", CurrentRoot, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();
@@ -342,19 +342,12 @@ namespace Games.UI.Screens
             SkinBtn(c, SellSpec.Sell, HudFrameSpec.Button.Yellow, bx, y7, SellSpec.ButtonW, SellSpec.ButtonH, () =>
             {
                 if (!long.TryParse(price.text, out long value) || value < 1) return;
-                string msg = _hud.Market.Sell(s, slot, quantity, value);
+                string msg = Hud.Market.Sell(s, slot, quantity, value);
                 CloseDialog();
                 MarketAct(msg);
             }, SellSpec.ButtonSize);
             SkinBtn(c, SellSpec.Cancel, HudFrameSpec.Button.Gray, bx + SellSpec.ButtonW + SellSpec.ButtonGap, y7, SellSpec.ButtonW, SellSpec.ButtonH, CloseDialog,
                 SellSpec.ButtonSize);
-        }
-
-        static Button SkinBtn(Transform parent, string label, string key, float x, float y, float w, float h, Action click, float size)
-        {
-            Image bg = UiKit.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
-            UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(size, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, w, h);
-            return UiKit.Click(bg, click);
         }
 
         void MarketSelling(RectTransform page, HudState s)
@@ -367,29 +360,29 @@ namespace Games.UI.Screens
         /// (docs/app/events/14-npc.md: Mua, Thu hồi; câu Gia hạn là của project).</summary>
         void MarketDetail(HudState.MarketItem it, bool mine)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             var buttons = new List<(string label, Action act)>();
             if (mine)
             {
-                buttons.Add((L.T("market.button.extend"), () => UiKit.Ask(_current.transform,
+                buttons.Add((L.T("market.button.extend"), () => UiKit.Ask(CurrentRoot,
                     MailMarketText.ExtendAsk(it.Name, Math.Max(0, s.MarketListFee), s.MarketListHours > 0 ? s.MarketListHours : 24),
-                    () => MarketAct(_hud.Market.Extend(s, it)), null)));
+                    () => MarketAct(Hud.Market.Extend(s, it)), null)));
                 buttons.Add((L.T("market.button.cancel"), () => AskCancel(it)));
             }
             else
-                buttons.Add((L.T("market.button.buy"), () => UiKit.Ask(_current.transform, MailMarketText.BuyAsk(it.Name, it.Price), () => MarketAct(_hud.Market.Buy(s, it)), null)));
+                buttons.Add((L.T("market.button.buy"), () => UiKit.Ask(CurrentRoot, MailMarketText.BuyAsk(it.Name, it.Price), () => MarketAct(Hud.Market.Buy(s, it)), null)));
             MarketInfo(it, buttons);
         }
 
         // docs/app/hud-windows.md#bảng-chi-tiết-món-chợ-trời-comgasqb
         void MarketInfo(HudState.MarketItem it, List<(string label, Action act)> buttons)
         {
-            if (_current == null || it == null) return;
-            CharacterRecord c = _hud.Character;
+            if (CurrentRoot == null || it == null) return;
+            CharacterRecord c = Hud.Character;
             ItemStack stack = OfflineMailMarket.Stack(it);
             ItemDef d = Items.Get(it.ItemId) ?? new ItemDef { id = it.ItemId, name = it.Name };
             const float ih = HudItemInfoSpec.IH, left = HudItemInfoSpec.Left;
-            (GameObject popup, RectTransform f, RectTransform b, float w) = DetailShell("MarketInfo", ih);
+            (GameObject popup, RectTransform f, RectTransform b, float w) = Host.DetailShell("MarketInfo", ih);
             float cw = w - HudItemInfoSpec.FrameW - 2 * left;
             const float cell = MarketSpec.Detail.Cell;
             EmptySlot(b, "IconFrame", left, left, cell);
@@ -471,7 +464,7 @@ namespace Games.UI.Screens
         }
 
         void AskCancel(HudState.MarketItem it) =>
-            UiKit.Ask(_current.transform, MailMarketText.CancelAsk(it.Name), () => MarketAct(_hud.Market.Cancel(_hud.State, it)), null);
+            UiKit.Ask(CurrentRoot, MailMarketText.CancelAsk(it.Name), () => MarketAct(Hud.Market.Cancel(Hud.State, it)), null);
 
         void MarketList(RectTransform page, List<HudState.MarketItem> items, float top, float h, string emptyText, bool mine = false)
         {

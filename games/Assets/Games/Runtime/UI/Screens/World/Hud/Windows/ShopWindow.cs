@@ -22,11 +22,13 @@ namespace Games.UI.Screens
     /// Cửa sổ cửa hàng NPC theo <c>com.g.e.sqhr</c> (1.2.0 <c>com.g.e.sqhw</c>), hộp số lượng <c>com.g.e.sqhz</c>
     /// (captures/evidence-shop-0212/README.md). Một cửa sổ hiện một cửa hàng (một bảng <c>s2c/1190</c> của game gốc).
     /// </summary>
-    sealed partial class HudWindows
+    sealed class ShopWindow : HudWindowBase
     {
         ShopList _shopList;
         int _shopTab = -1;
         ShopBuy _shopBuy;
+
+        public ShopWindow(HudWindows host) : base(host) { }
 
         /// <summary>Mã cửa hàng đang mở, −1 khi cửa sổ cửa hàng đóng.</summary>
         internal int ShopOpen => Current == "Shop" ? _shopTab : -1;
@@ -35,21 +37,20 @@ namespace Games.UI.Screens
         internal uint ShopNpc => Current == "Shop" && _shopList != null ? _shopList.Npc : 0;
 
         /// <summary>Mở (hay vẽ lại với gói mới) cửa hàng <paramref name="tabId"/> của <paramref name="list"/>; <paramref name="pick"/>: dòng chọn sẵn.</summary>
-        public void Shop(ShopList list, int tabId, ShopBuy buy, int pick = -1)
+        public void Open(ShopList list, int tabId, ShopBuy buy, int pick = -1)
         {
             _shopList = list;
             _shopTab = tabId;
             _shopBuy = buy;
             ShopTab tab = list?.Find(tabId) ?? (list != null && list.Shops.Count > 0 ? list.Shops[0] : null);
             if (tab != null) _shopTab = tab.Id;
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             (int sw, int sh) = StageSize.Current();
             ShopGeo g = ShopLayout(sw, sh);
             Rect fr = g.Frame;
             // Dialog() đặt khung theo Edge.C (khung thiết kế 1068 × 500 ở giữa màn): đổi từ toạ độ sân khấu thật.
             Rect design = new Rect(fr.x - (sw - HudStageSpec.Width) / 2f, fr.y - (sh - HudStageSpec.Height) / 2f, fr.width, fr.height);
             RectTransform c = Dialog("Shop", ShopRules.Title(tab), design);
-            _currentName = "Shop";
             Transform block = c.parent.parent;
             Image dim = UiKit.Nine(block, "Dim", HudShopSpec.Dim, HudShopSpec.DimSlice, 0, 0, sw, sh);
             UiKit.Stretch(dim.rectTransform);
@@ -130,7 +131,7 @@ namespace Games.UI.Screens
         void ShopInfo(RectTransform info, ShopRow row, float infoW)
         {
             info.ClearChildren();
-            CharacterRecord c = _hud.Character;
+            CharacterRecord c = Hud.Character;
             ItemDef d = Items?.Get((int)row.ItemId);
             float w = infoW - 2 * HudShopSpec.InfoInset, y = 0;
             foreach (ShopInfoLine line in ShopRules.Info(d, row, c != null ? c.level : 1))
@@ -172,12 +173,12 @@ namespace Games.UI.Screens
 
         void ShopSend(ShopTab tab, ShopRow row, int quantity)
         {
-            if (_current == null) return;
+            if (CurrentRoot == null) return;
             string msg = _shopBuy != null ? _shopBuy(tab, row, quantity) : Offline;
             if (msg == null)
             {
-                UiWait.Show(_current.transform);
-                ShopWaitTimer t = _current.GetComponent<ShopWaitTimer>() ?? _current.AddComponent<ShopWaitTimer>();
+                UiWait.Show(CurrentRoot);
+                ShopWaitTimer t = CurrentRoot.GetComponent<ShopWaitTimer>() ?? CurrentRoot.gameObject.AddComponent<ShopWaitTimer>();
                 t.Left = ShopSpec.BuyWaitSeconds;
                 return;
             }
@@ -187,10 +188,10 @@ namespace Games.UI.Screens
         /// <summary>Hộp số lượng <c>com.g.e.sqhz</c>: nền window_bg, "Mua " + tên, − [ô] +, "Tổng: N" + icon, Mua / Hủy.</summary>
         void ShopAsk(ShopTab tab, ShopRow row, string itemName, int max)
         {
-            if (_current == null) return;
-            Transform old = _current.transform.Find("ShopAsk");
+            if (CurrentRoot == null) return;
+            Transform old = CurrentRoot.Find("ShopAsk");
             if (old != null) UnityEngine.Object.Destroy(old.gameObject);
-            Image block = UiKit.Image("ShopAsk", _current.transform, new Color(0, 0, 0, 0));
+            Image block = UiKit.Image("ShopAsk", CurrentRoot, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();

@@ -371,12 +371,12 @@ namespace Games.Tests
         {
             HudState s = OfflineState();
             s.MailAttach.AddRange(new[] { (0, 9), (0, 1), (1, 1), (2, 1), (7, 1) });
-            List<(int slot, int quantity)> keep = HudWindows.Attachments(s);
+            List<(int slot, int quantity)> keep = MailSendWindow.Attachments(s);
             CollectionAssert.AreEqual(new[] { (0, 5) }, keep, "số lượng tối đa cả chồng; bỏ ô trùng, món khoá, ô trống");
             CollectionAssert.AreEqual(keep, s.MailAttach);
 
             s.MailAttachItem[0] = s.BagItems[0].ItemId + 1; // ô 0 đã thành món khác (xếp túi, gói server)
-            CollectionAssert.IsEmpty(HudWindows.Attachments(s), "ô đổi món thì bỏ, không gửi nhầm");
+            CollectionAssert.IsEmpty(MailSendWindow.Attachments(s), "ô đổi món thì bỏ, không gửi nhầm");
             CollectionAssert.IsEmpty(s.MailAttachItem);
         }
     }

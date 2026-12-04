@@ -12,23 +12,25 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class MailWindow : HudWindowBase
     {
+        public MailWindow(HudWindows host) : base(host) { }
+
         /// <summary>Người chơi mở Hòm thư: tab Danh sách thư, chưa chọn thư (Online: xin MailList).</summary>
-        public void Mail()
+        public void Open()
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             s.MailTab = 0;
             s.MailSelected = null;
             s.SentSelected = null;
-            _hud.Mail.ListOpened(s);
-            MailView();
+            Hud.Mail.ListOpened(s);
+            View();
         }
 
         /// <summary>Dựng cửa sổ theo <see cref="HudState.MailTab"/> và thư đang chọn (mở, bấm, gói server về).</summary>
-        void MailView()
+        public void View()
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             HudMailSpec.Layout lay = HudMailSpec.Layout.Now;
             RectTransform f;
             if (StageMode.Portrait)
@@ -46,22 +48,22 @@ namespace Games.UI.Screens
                 {
                     if (s.MailTab == k) return;
                     s.MailTab = k;
-                    if (k == 0) _hud.Mail.ListOpened(s);
-                    else if (k == 1) _hud.Mail.SentOpened(s);
-                    MailView();
+                    if (k == 0) Hud.Mail.ListOpened(s);
+                    else if (k == 1) Hud.Mail.SentOpened(s);
+                    View();
                 });
             }
             Panel(f, "List", lay.List);
             Panel(f, "Detail", lay.Detail);
-            if (s.MailTab == 1) MailSentTab(f, s);
-            else if (s.MailTab == 2) MailSendTab(f, s);
+            if (s.MailTab == 1) Host.MailSentTab(f, s);
+            else if (s.MailTab == 2) Host.MailSendTab(f, s);
             else MailListTab(f, s);
         }
 
         /// <summary>Vẽ lại Hòm thư giữ chỗ cuộn, rồi báo câu trả lời của việc vừa làm.</summary>
         void MailAct(string msg)
         {
-            KeepScroll(MailView);
+            Host.KeepScroll(View);
             HudToast(msg);
         }
 
@@ -77,7 +79,7 @@ namespace Games.UI.Screens
                 UiKit.Click(row, () =>
                 {
                     s.MailSelected = m;
-                    MailAct(_hud.Mail.Open(s, m));
+                    MailAct(Hud.Mail.Open(s, m));
                 });
             }).Fill(s.Mails);
             UiKit.Txt(f, "Pick", L.T("mail.window.pick"), TextStyle.Body(HudMailSpec.HintSize, Ink, TextAnchor.MiddleCenter), lay.Pick);
@@ -86,24 +88,25 @@ namespace Games.UI.Screens
             UiKit.Put(line.rectTransform, lay.Line);
             UiKit.Txt(f, "NoItem", L.T("mail.window.no_item"), TextStyle.Body(HudMailSpec.HintSize, Ink, TextAnchor.MiddleCenter), lay.NoItem);
             Btn(f, L.T("mail.window.delete_all"), true, lay.DeleteAll,
-                () => UiKit.Ask(_current.transform, MailMarketText.DeleteAllAsk, () => MailAct(_hud.Mail.DeleteSpent(s)), null));
+                () => UiKit.Ask(CurrentRoot, MailMarketText.DeleteAllAsk, () => MailAct(Hud.Mail.DeleteSpent(s)), null));
             Btn(f, L.T("mail.window.delete"), sel != null, lay.Delete, () =>
             {
                 if (sel == null) return;
                 // Thư còn quà: server không xoá (game-server/docs/rules/mail.md), báo luôn thay cho câu hỏi mất quà của game gốc.
                 if (sel.Claimable) HudToast(MailMarketText.DeleteGift);
-                else UiKit.Ask(_current.transform, MailMarketText.DeleteAsk, () => MailAct(_hud.Mail.Delete(s, sel)), null);
+                else UiKit.Ask(CurrentRoot, MailMarketText.DeleteAsk, () => MailAct(Hud.Mail.Delete(s, sel)), null);
             });
             Btn(f, L.T("mail.window.claim"), sel != null && sel.Claimable, lay.Claim, () =>
             {
-                if (sel != null && sel.Claimable) MailAct(_hud.Mail.Claim(s, sel));
+                if (sel != null && sel.Claimable) MailAct(Hud.Mail.Claim(s, sel));
             });
-            Btn(f, L.T("mail.window.claim_all"), true, lay.ClaimAll, () => MailAct(_hud.Mail.ClaimAll(s)));
+            Btn(f, L.T("mail.window.claim_all"), true, lay.ClaimAll, () => MailAct(Hud.Mail.ClaimAll(s)));
             if (sel != null) MailContentView(f, s, sel);
         }
 
-        /// <summary>Chữ, dấu bên phải của dòng dời theo bề rộng dòng (sqdf.a15: neo ở rộng − 8, tiêu đề rộng − 118).</summary>
-        static Rect Grow(Rect r, float dx, bool widen = false) => widen ? new Rect(r.x, r.y, r.width + dx, r.height) : new Rect(r.x + dx, r.y, r.width, r.height);
+        /// <summary>Chữ, dấu bên phải của dòng dời theo bề rộng dòng (sqdf.a15: neo ở rộng − 8, tiêu đề rộng − 118). Tab Thư đã gửi
+        /// (<see cref="MailSendWindow"/>) dùng chung.</summary>
+        internal static Rect Grow(Rect r, float dx, bool widen = false) => widen ? new Rect(r.x, r.y, r.width + dx, r.height) : new Rect(r.x + dx, r.y, r.width, r.height);
 
         static Image MailRow(RectTransform list, HudState.Mail m, float x, float y)
         {
@@ -156,11 +159,12 @@ namespace Games.UI.Screens
         void MailContentView(RectTransform f, HudState s, HudState.Mail m)
         {
             s.MailExtras.TryGetValue(m, out HudState.MailExtra extra);
-            MailDetail(f, m.Title, L.F("mail.window.from", ("sender", m.Sender), ("time", m.Time)), extra != null ? extra.Body : MailMarketText.Loading, extra?.Items,
+            Detail(f, m.Title, L.F("mail.window.from", ("sender", m.Sender), ("time", m.Time)), extra != null ? extra.Body : MailMarketText.Loading, extra?.Items,
                 m.Claimed, extra != null);
         }
 
-        void MailDetail(RectTransform f, string title, string from, string body, List<ItemStack> items, bool claimed, bool loaded)
+        /// <summary>Ô chi tiết bên phải (thư nhận, cả thư đã gửi của <see cref="MailSendWindow"/>).</summary>
+        public void Detail(RectTransform f, string title, string from, string body, List<ItemStack> items, bool claimed, bool loaded)
         {
             Transform pick = f.Find("Pick"), none = f.Find("NoItem");
             float cg = HudMailSpec.Layout.Now.ContentGrow;
@@ -182,7 +186,7 @@ namespace Games.UI.Screens
                     ItemStack it = items[i];
                     RectTransform gift = UiKit.Node(row, "Gift " + i, cells[i].x, 0, size, size);
                     EmptySlot(gift, "Slot", 0, 0, size);
-                    ItemSlot(gift, "Item", it, 0, 0, size, () => ItemInfo(it, -1, -1));
+                    ItemSlot(gift, "Item", it, 0, 0, size, () => Host.ItemInfo(it, -1, -1));
                     if (cells[i].tint < 1) Tint(gift, cells[i].tint);
                 }
             }

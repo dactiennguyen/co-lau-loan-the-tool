@@ -12,8 +12,10 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class TitlesWindow : HudWindowBase
     {
+        public TitlesWindow(HudWindows host) : base(host) { }
+
         public static string ExpiryText(long ms)
         {
             if (ms == 0) return L.T("titles.expiry.forever");
@@ -65,9 +67,9 @@ namespace Games.UI.Screens
             };
         }
 
-        public void Titles()
+        public void Open()
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             TitlesGeo g = TitlesLayout();
             bool portrait = g.Portrait;
             float sc = g.Scale, cw = g.ContentW;

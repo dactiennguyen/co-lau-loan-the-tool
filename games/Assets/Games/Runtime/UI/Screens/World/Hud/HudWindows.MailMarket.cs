@@ -6,7 +6,8 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    // Vẽ lại Hòm thư / Chợ trời khi gói server về (chế độ Online, bước 6).
+    // Vẽ lại Hòm thư / Chợ trời khi gói server về (chế độ Online, bước 6). Cần gốc đang mở của host nên ở lại đây; dựng lại qua
+    // MailWindow / MarketWindow.
     sealed partial class HudWindows
     {
         bool _mailMarketStale;
@@ -34,12 +35,12 @@ namespace Games.UI.Screens
             foreach (InputField input in t.GetComponentsInChildren<InputField>())
                 if (input.isFocused) return;
             _mailMarketStale = false;
-            if (Current == "Mail") KeepScroll(MailView);
-            else KeepScroll(() => MarketView(_hud.State.MarketTab));
+            if (Current == "Mail") KeepScroll(_mail.View);
+            else KeepScroll(() => _market.View(_hud.State.MarketTab));
         }
 
         /// <summary>Dựng lại cửa sổ đang mở mà giữ chỗ cuộn của các danh sách (theo đường dẫn tên trong cửa sổ).</summary>
-        void KeepScroll(Action build)
+        internal void KeepScroll(Action build)
         {
             var saved = new Dictionary<string, Vector2>();
             if (_current != null)

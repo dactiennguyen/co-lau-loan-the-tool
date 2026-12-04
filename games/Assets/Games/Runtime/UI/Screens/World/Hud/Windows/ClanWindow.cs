@@ -13,11 +13,13 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class ClanWindow : HudWindowBase
     {
-        public void Clan(int tab = 0)
+        public ClanWindow(HudWindows host) : base(host) { }
+
+        public void Open(int tab)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             Rect box = HudClanSpec.Box;
             float scale = 1;
             if (StageMode.Portrait)

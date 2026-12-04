@@ -215,7 +215,7 @@ bước 120, chân dung lệch 8 và lún 6; cao hộp 82/102 cho J.b() + I.b() 
 
 Unity (bước 4, 01/12): `Core/Map/GroundDrop.cs` (nảy, hết hạn, nháy, `Focus`), hằng `Core/Map/DropSpec.cs`; vẽ ở
 `MapView.Drops.cs` trong nút "Drops" của `MapEntityLayer` (giữa "Places" và "Mobs", cùng lớp vật +7); chạm hòm chưa chọn thì chọn, chạm
-lần nữa mở hộp món (`HudWindows.Pickup`, `ItemInfo` với hai nút); "Nhặt" → `IMapEventSource.Pick` → `MapView.RemoveDrop`. `SwitchTarget`
+lần nữa mở hộp món (`PickupWindow`, `ItemInfo` với hai nút); "Nhặt" → `IMapEventSource.Pick` → `MapView.RemoveDrop`. `SwitchTarget`
 xoay thêm qua đồ rơi sau quái. Còn mở (không đoán):
 
 - **Trôi ngang:** không có (`c` = 0 sau hàm dựng, `A += c·f`); `f` chỉ dùng cho kẹp ngang ở bảng trên.

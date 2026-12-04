@@ -7,27 +7,24 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class WorldMapWindow : HudWindowBase
     {
-        public void WorldMap() => WorldMap(true);
-
-        /// <summary>Server bảo mở (biển "Bản đồ"): dữ liệu vừa tới, không xin lại.</summary>
-        public void WorldMapShow() => WorldMap(false);
+        public WorldMapWindow(HudWindows host) : base(host) { }
 
         /// <summary>Cấp, khoá vừa tới (gói WorldMap): vẽ lại Bản đồ thế giới đang mở.</summary>
-        public void WorldMapChanged()
+        public void Changed()
         {
-            if (Current == "WorldMap") WorldMap(false);
+            if (Current == "WorldMap") Open(false);
         }
 
         // docs/app/hud-windows.md#bản-đồ-thế-giới, docs/app/map-travel.md: game gốc mở bảng rồi mới xin "M99" (sqkm), khoá và cấp
         // vẽ khi s2c/11 "M99" về.
         /// <param name="ask">mở bởi người chơi: xin dữ liệu mới (Online).</param>
-        void WorldMap(bool ask)
+        public void Open(bool ask)
         {
             RectTransform root = Begin("WorldMap", false);
-            HudState s = _hud.State;
-            int characterLevel = _hud.Character != null ? _hud.Character.level : 0;
+            HudState s = Hud.State;
+            int characterLevel = Hud.Character != null ? Hud.Character.level : 0;
             int current = WorldMapRules.CurrentOf(s);
             int selected = WorldMapRules.FirstSelected(current);
             Spec.Region[] regions = Spec.Regions;
@@ -58,12 +55,12 @@ namespace Games.UI.Screens
             void EnterSelected()
             {
                 if (!WorldMapRules.EnterEnabled(selected, WorldMapRules.LockedOf(s, selected))) return;
-                if (_hud.WorldSource == null)
+                if (Hud.WorldSource == null)
                 {
                     HudToast(Offline);
                     return;
                 }
-                string msg = _hud.WorldSource.EnterRegion(s, selected);
+                string msg = Hud.WorldSource.EnterRegion(s, selected);
                 Close();
                 HudToast(msg);
             }
@@ -124,7 +121,7 @@ namespace Games.UI.Screens
             Refresh();
 
             scroll.gameObject.AddComponent<WorldMapCentre>().On(regions[selected].Hit);
-            if (ask) _hud.WantWorldMap();
+            if (ask) Hud.WantWorldMap();
         }
 
         static void WorldMapBlur(RectTransform root)

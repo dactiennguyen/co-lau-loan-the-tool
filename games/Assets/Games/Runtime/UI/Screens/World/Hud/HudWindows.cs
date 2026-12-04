@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Items;
+using Games.Core.Shop;
 using Games.Core.Smith;
 using Games.UI.Specs;
 using UnityEngine;
@@ -32,6 +33,7 @@ namespace Games.UI.Screens
         readonly AutoWindow _auto;
         readonly BachHoWindow _bachHo;
         readonly BaoDienWindow _baoDien;
+        readonly ClanWindow _clan;
         readonly CommunityWindow _community;
         readonly CraftWindow _craft;
         readonly EventsWindow _events;
@@ -39,17 +41,25 @@ namespace Games.UI.Screens
         readonly FriendsWindow _friends;
         readonly GuideWindow _guide;
         readonly ItemInfoWindow _itemInfo;
+        readonly MailWindow _mail;
+        readonly MailSendWindow _mailSend;
+        readonly MarketWindow _market;
         readonly MenuWindow _menu;
+        readonly PickupWindow _pickup;
         readonly PrivilegeWindow _privilege;
         readonly QuestsWindow _quests;
         readonly RankingWindow _ranking;
         readonly SelfWindow _self;
         readonly SettingsWindow _settings;
+        readonly ShopWindow _shop;
         readonly SmithWindow _smith;
+        readonly TitlesWindow _titles;
         readonly TodoWindow _todo;
         readonly TopUpWindow _topUp;
         readonly WelfareWindow _welfare;
         readonly WhisperBox _whisperBox;
+        readonly WorldChatWindow _worldChat;
+        readonly WorldMapWindow _worldMap;
         readonly ZoneWindow _zone;
 
         public HudWindows(RectTransform hudRoot, WorldHud hud)
@@ -60,6 +70,7 @@ namespace Games.UI.Screens
             _auto = new AutoWindow(this);
             _bachHo = new BachHoWindow(this);
             _baoDien = new BaoDienWindow(this);
+            _clan = new ClanWindow(this);
             _community = new CommunityWindow(this);
             _craft = new CraftWindow(this);
             _events = new EventsWindow(this);
@@ -67,17 +78,25 @@ namespace Games.UI.Screens
             _friends = new FriendsWindow(this);
             _guide = new GuideWindow(this);
             _itemInfo = new ItemInfoWindow(this);
+            _mail = new MailWindow(this);
+            _mailSend = new MailSendWindow(this);
+            _market = new MarketWindow(this);
             _menu = new MenuWindow(this);
+            _pickup = new PickupWindow(this);
             _privilege = new PrivilegeWindow(this);
             _quests = new QuestsWindow(this);
             _ranking = new RankingWindow(this);
             _self = new SelfWindow(this);
             _settings = new SettingsWindow(this);
+            _shop = new ShopWindow(this);
             _smith = new SmithWindow(this);
+            _titles = new TitlesWindow(this);
             _todo = new TodoWindow(this);
             _topUp = new TopUpWindow(this);
             _welfare = new WelfareWindow(this);
             _whisperBox = new WhisperBox(this);
+            _worldChat = new WorldChatWindow(this);
+            _worldMap = new WorldMapWindow(this);
             _zone = new ZoneWindow(this);
         }
 
@@ -90,6 +109,7 @@ namespace Games.UI.Screens
         public void Auto(string scrollTo = null) => _auto.Open(scrollTo);
         public void BachHo() => _bachHo.Open();
         public void BaoDien() => _baoDien.Open();
+        public void Clan(int tab = 0) => _clan.Open(tab);
         public void Community() => _community.Open();
         public void Craft(CraftBench bench, ICraftService service) => _craft.Open(bench, service);
         /// <summary>Cửa sổ Chế tạo đang mở (mock, test).</summary>
@@ -108,7 +128,19 @@ namespace Games.UI.Screens
         /// <param name="bonus">GearBonus của server (Online); null thì Online hỏi server rồi dựng lại popup khi có trả lời.</param>
         public void ItemInfo(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null) =>
             _itemInfo.Open(it, wornKind, bagSlot, custom, bonus);
+        public void Mail() => _mail.Open();
+        /// <summary>Ô chi tiết thư bên phải của Hòm thư (tab Thư đã gửi dùng chung).</summary>
+        internal void MailDetail(RectTransform f, string title, string from, string body, List<ItemStack> items, bool claimed, bool loaded) =>
+            _mail.Detail(f, title, from, body, items, claimed, loaded);
+        /// <summary>Dựng lại Hòm thư theo tab và thư đang chọn.</summary>
+        internal void MailView() => _mail.View();
+        internal void MailSendTab(RectTransform f, HudState s) => _mailSend.SendTab(f, s);
+        internal void MailSentTab(RectTransform f, HudState s) => _mailSend.SentTab(f, s);
+        public void Market() => _market.Open(0);
+        public void Market(int tab) => _market.Open(tab);
         public void Menu() => _menu.Open();
+        public void Pickup(ItemStack it, Action pick) => _pickup.Open(it, pick);
+        public bool PickupOpen => _pickup.IsOpen;
         public void Privilege() => _privilege.Open();
         public void Quests(int tab = 0) => _quests.Open(tab);
         public void Ranking() => _ranking.Open();
@@ -121,17 +153,33 @@ namespace Games.UI.Screens
         public void RefreshFromServer() => _self.RefreshFromServer();
         public void RetrySelf() => _self.Retry();
         public void Settings() => _settings.Open();
+        /// <summary>Mở (hay vẽ lại với gói mới) cửa hàng <paramref name="tabId"/> của <paramref name="list"/>; <paramref name="pick"/>: dòng chọn sẵn.</summary>
+        public void Shop(ShopList list, int tabId, ShopBuy buy, int pick = -1) => _shop.Open(list, tabId, buy, pick);
+        /// <summary>Mã cửa hàng đang mở, −1 khi cửa sổ cửa hàng đóng.</summary>
+        internal int ShopOpen => _shop.ShopOpen;
+        /// <summary>Mã NPC của cửa hàng đang mở, 0 khi đóng.</summary>
+        internal uint ShopNpc => _shop.ShopNpc;
         public void Smith(SmithMode mode, ISmithService service) => _smith.Open(mode, service);
         /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>
         internal SmithBench SmithBench => _smith.Bench;
         /// <summary>Dữ liệu túi / tiền vừa đổi (server): vẽ lại cửa sổ Pháp sư nếu đang mở.</summary>
         public void RefreshSmith() => _smith.Refresh();
+        public void Titles() => _titles.Open();
         public void Todo(string title) => _todo.Open(title);
         public void TopUp() => _topUp.Open();
         public void Welfare() => _welfare.Open();
         /// <summary>Bảng hay chấm đỏ Phúc lợi vừa đổi (gói của server): vẽ lại cửa sổ Phúc lợi đang mở ở đúng tab.</summary>
         public void WelfareChanged() => _welfare.Changed();
         internal GameObject WhisperBox(Transform parent, long id, string name) => _whisperBox.Open(parent, id, name);
+        public void Chat(int channel) => _worldChat.Open(channel);
+        /// <summary>Có tin mới (<see cref="WorldHud.Hear"/>): vẽ lại danh sách của cửa sổ Trò chuyện đang mở, giữ chữ đang gõ.</summary>
+        public void ChatChanged() => _worldChat.Changed();
+        public void World() => _worldChat.Open(HudState.ChatWorld);
+        public void WorldMap() => _worldMap.Open(true);
+        /// <summary>Cấp, khoá vừa tới (gói WorldMap): vẽ lại Bản đồ thế giới đang mở.</summary>
+        public void WorldMapChanged() => _worldMap.Changed();
+        /// <summary>Server bảo mở (biển "Bản đồ"): dữ liệu vừa tới, không xin lại.</summary>
+        public void WorldMapShow() => _worldMap.Open(false);
         public void Zone() => _zone.Open();
         /// <summary>Danh sách khu vừa đổi (<see cref="WorldHud.ZonesUpdated"/>): vẽ lại cửa sổ Khu vực đang mở.</summary>
         public void ZonesChanged() => _zone.Changed();
@@ -167,6 +215,16 @@ namespace Games.UI.Screens
             }
             _current = null;
             _currentName = null;
+        }
+
+        /// <summary>
+        /// Đóng bảng chi tiết <paramref name="popup"/> (nút đóng, bấm ra ngoài); bảng mở từ hộp nhặt (<see cref="PickupWindow"/>) thì đóng
+        /// cả hộp. Bảng chi tiết món (ItemInfo, Chợ trời, Cộng điểm) dùng chung.
+        /// </summary>
+        internal void ClosePopup(GameObject popup)
+        {
+            if (popup != null) UnityEngine.Object.Destroy(popup);
+            if (_currentName == PickupWindow.Name) Close();
         }
 
         /// <summary>Ghi cửa sổ (class) vừa dựng gốc đang mở, để <see cref="Close"/> gọi <see cref="HudWindowBase.OnHide"/> của nó.</summary>

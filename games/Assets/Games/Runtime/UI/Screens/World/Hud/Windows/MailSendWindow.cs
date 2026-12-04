@@ -14,10 +14,13 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    // Tab Thư đã gửi và Gửi thư của Hòm thư (bước 6). Bố cục của game gốc chưa đo: xem HudMailSendSpec.
-    sealed partial class HudWindows
+    /// <summary>Tab Thư đã gửi và Gửi thư của Hòm thư (bước 6), dựng trong khung của <see cref="MailWindow"/>. Bố cục của game gốc
+    /// chưa đo: xem <see cref="HudMailSendSpec"/>.</summary>
+    sealed class MailSendWindow : HudWindowBase
     {
-        void MailSentTab(RectTransform f, HudState s)
+        public MailSendWindow(HudWindows host) : base(host) { }
+
+        public void SentTab(RectTransform f, HudState s)
         {
             if (s.SentSelected != null && !s.SentMails.Contains(s.SentSelected)) s.SentSelected = null;
             RectTransform list = Scroll(f, "Rows", HudMailSpec.Layout.Now.List, out _);
@@ -26,22 +29,22 @@ namespace Games.UI.Screens
             {
                 Image row = Card(list, m.Title, HudCommonSpec.RowCardDim, HudMailSpec.RowX, top, MailRowSpec.W + g, MailRowSpec.H);
                 UiKit.Img(row.transform, "Icon", MailRowSpec.IconOpen, MailRowSpec.Icon);
-                UiKit.Txt(row.transform, "Title", m.Title, TextStyle.Heading(MailRowSpec.TitleSize, Ink, TextAnchor.MiddleLeft), Grow(MailRowSpec.Title, g, true));
+                UiKit.Txt(row.transform, "Title", m.Title, TextStyle.Heading(MailRowSpec.TitleSize, Ink, TextAnchor.MiddleLeft), MailWindow.Grow(MailRowSpec.Title, g, true));
                 UiKit.Txt(row.transform, "To", SendSpec.SentTo + m.To, TextStyle.Body(MailRowSpec.SmallSize, Ink, TextAnchor.MiddleLeft), MailRowSpec.From);
                 UiKit.Txt(row.transform, "Time", m.Time, TextStyle.Body(MailRowSpec.SmallSize, UiColor.Of(Palette.Gray), TextAnchor.MiddleRight),
                     (m.Received ? MailRowSpec.TimeClaimedX : MailRowSpec.TimeX) + g, MailRowSpec.TimeY, MailRowSpec.TimeW, MailRowSpec.TimeH);
                 if (m.Received)
                 {
-                    Image stamp = UiKit.Img(row.transform, "Claimed", MailRowSpec.Stamp, Grow(MailRowSpec.StampRect, g));
+                    Image stamp = UiKit.Img(row.transform, "Claimed", MailRowSpec.Stamp, MailWindow.Grow(MailRowSpec.StampRect, g));
                     stamp.rectTransform.localEulerAngles = new Vector3(0, 0, MailRowSpec.StampAngle);
                 }
                 else
                     UiKit.Txt(row.transform, "Waiting", SendSpec.Waiting, TextStyle.Body(MailRowSpec.SmallSize, UiColor.Of(Palette.Gdx.Orange), TextAnchor.MiddleRight),
-                        Grow(MailRowSpec.Gift, g));
+                        MailWindow.Grow(MailRowSpec.Gift, g));
                 UiKit.Click(row, () =>
                 {
                     s.SentSelected = m;
-                    KeepScroll(MailView);
+                    Host.KeepScroll(Host.MailView);
                 });
             }).Fill(s.SentMails);
             if (s.SentMails.Count == 0)
@@ -53,7 +56,7 @@ namespace Games.UI.Screens
             UiKit.Txt(f, "NoItem", L.T("mail.window.no_item"), TextStyle.Body(HudMailSpec.HintSize, Ink, TextAnchor.MiddleCenter), HudMailSpec.Layout.Now.NoItem);
             HudState.SentMail sel = s.SentSelected;
             if (sel != null)
-                MailDetail(f, sel.Title, SendSpec.SentDetailTo + sel.To + "    " + sel.Time + (sel.Received ? "" : "    " + SendSpec.Waiting),
+                Host.MailDetail(f, sel.Title, SendSpec.SentDetailTo + sel.To + "    " + sel.Time + (sel.Received ? "" : "    " + SendSpec.Waiting),
                     sel.Body, sel.Items, sel.Received, true);
         }
 
@@ -77,7 +80,7 @@ namespace Games.UI.Screens
             return keep;
         }
 
-        void MailSendTab(RectTransform f, HudState s)
+        public void SendTab(RectTransform f, HudState s)
         {
             List<(int slot, int quantity)> attach = Attachments(s);
             Rect lr = HudMailSpec.Layout.Now.List;
@@ -110,8 +113,8 @@ namespace Games.UI.Screens
                 (int slot, int quantity) = attach[i];
                 ItemStack shown = s.BagItems[slot].Clone();
                 shown.Quantity = quantity;
-                ItemSlot(form, "Attached " + i, shown, x, SendSpec.AttachY, SendSpec.AttachSize, () => ItemInfo(shown, -1, -1,
-                    new List<(string label, Action act)> { (SendSpec.TakeOut, () => { s.MailAttach.RemoveAll(a => a.slot == slot); KeepScroll(MailView); }) }));
+                ItemSlot(form, "Attached " + i, shown, x, SendSpec.AttachY, SendSpec.AttachSize, () => Host.ItemInfo(shown, -1, -1,
+                    new List<(string label, Action act)> { (SendSpec.TakeOut, () => { s.MailAttach.RemoveAll(a => a.slot == slot); Host.KeepScroll(Host.MailView); }) }));
             }
             UiKit.Txt(form, "Fee", SendSpec.Fee1 + MailMarketText.Money(MailMarketText.SendFee) + SendSpec.Fee2, TextStyle.Heading(SendSpec.LabelSize, UiColor.Of(SellSpec.FeeInk), TextAnchor.MiddleLeft), SendSpec.Fee);
 
@@ -127,8 +130,15 @@ namespace Games.UI.Screens
                     HudToast(MailErrorText.Of(bad));
                     return;
                 }
-                UiKit.Ask(_current.transform, MailMarketText.SendAsk(to, items.Count), () => MailAct(_hud.Mail.Send(s, to, title, s.MailBody ?? "", items)), null);
+                UiKit.Ask(CurrentRoot, MailMarketText.SendAsk(to, items.Count), () => MailAct(Hud.Mail.Send(s, to, title, s.MailBody ?? "", items)), null);
             });
+        }
+
+        /// <summary>Vẽ lại Hòm thư giữ chỗ cuộn, rồi báo câu trả lời của việc vừa làm (như <c>MailWindow.MailAct</c>).</summary>
+        void MailAct(string msg)
+        {
+            Host.KeepScroll(Host.MailView);
+            HudToast(msg);
         }
 
         /// <summary>Túi bên phải của tab Gửi thư: chạm một món → "Chọn" (món xếp chồng hỏi số lượng); món đã đính mờ đi, chạm → "Bỏ ra".</summary>
@@ -157,11 +167,11 @@ namespace Games.UI.Screens
                 {
                     if (attached)
                     {
-                        ItemInfo(it, -1, -1, new List<(string label, Action act)>
-                            { (SendSpec.TakeOut, () => { s.MailAttach.RemoveAll(a => a.slot == slot); KeepScroll(MailView); }) });
+                        Host.ItemInfo(it, -1, -1, new List<(string label, Action act)>
+                            { (SendSpec.TakeOut, () => { s.MailAttach.RemoveAll(a => a.slot == slot); Host.KeepScroll(Host.MailView); }) });
                         return;
                     }
-                    ItemInfo(it, -1, -1, new List<(string label, Action act)> { (SendSpec.Choose, () => ChooseAttachment(s, slot)) });
+                    Host.ItemInfo(it, -1, -1, new List<(string label, Action act)> { (SendSpec.Choose, () => ChooseAttachment(s, slot)) });
                 });
                 if (attached) Tint(img.transform, HudMailSpec.Content.ClaimedTint);
             }
@@ -171,7 +181,7 @@ namespace Games.UI.Screens
         /// số lượng (tối đa cả chồng), rồi món vào ô đính kèm.</summary>
         void ChooseAttachment(HudState s, int slot)
         {
-            Transform info = _current != null ? _current.transform.Find("ItemInfo") : null;
+            Transform info = CurrentRoot != null ? CurrentRoot.Find("ItemInfo") : null;
             if (info != null) UnityEngine.Object.Destroy(info.gameObject);
             ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
             if (it == null) return;
@@ -190,7 +200,7 @@ namespace Games.UI.Screens
                 s.MailAttach.RemoveAll(a => a.slot == slot);
                 s.MailAttach.Add((slot, quantity));
                 s.MailAttachItem[slot] = it.ItemId;
-                KeepScroll(MailView);
+                Host.KeepScroll(Host.MailView);
             }
             if (it.Quantity > 1) QuantityDialog(it, SendSpec.Choose, SendSpec.Set, Put);
             else Put(1);
@@ -199,12 +209,12 @@ namespace Games.UI.Screens
         /// <summary>Hộp chọn số lượng (−, ô số, +, Tối đa; như hàng số lượng của Rao bán <c>com.g.e.sqee</c>).</summary>
         void QuantityDialog(ItemStack it, string title, string ok, Action<int> done)
         {
-            if (_current == null || it == null) return;
+            if (CurrentRoot == null || it == null) return;
             ItemDef d = Items.Get(it.ItemId);
             int stack = Mathf.Max(1, it.Quantity), quantity = stack;
-            Transform old = _current.transform.Find("QuantityDialog");
+            Transform old = CurrentRoot.Find("QuantityDialog");
             if (old != null) UnityEngine.Object.Destroy(old.gameObject);
-            Image block = UiKit.Image("QuantityDialog", _current.transform, new Color(0, 0, 0, 0));
+            Image block = UiKit.Image("QuantityDialog", CurrentRoot, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();
@@ -240,7 +250,7 @@ namespace Games.UI.Screens
             count.contentType = InputField.ContentType.IntegerNumber;
             void SetQuantity(int n)
             {
-                quantity = SellQuantity(n, stack);
+                quantity = MarketWindow.SellQuantity(n, stack);
                 count.text = quantity.ToString();
             }
             SetQuantity(stack);

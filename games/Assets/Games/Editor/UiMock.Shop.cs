@@ -36,8 +36,9 @@ namespace Games.EditorTools
             if (ask)
             {
                 object windows = typeof(WorldHud).GetField("_windows", Any).GetValue(hud);
+                object shopWindow = windows.GetType().GetField("_shop", Any).GetValue(windows);
                 ShopRow row = list.Find(shop).Rows[0];
-                windows.GetType().GetMethod("ShopAsk", Any).Invoke(windows, new object[] { list.Find(shop), row, "Hoàn Linh Dược", 6 });
+                shopWindow.GetType().GetMethod("ShopAsk", Any).Invoke(shopWindow, new object[] { list.Find(shop), row, "Hoàn Linh Dược", 6 });
             }
             await Task.Yield();
             return true;

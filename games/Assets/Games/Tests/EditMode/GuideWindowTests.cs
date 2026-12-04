@@ -43,13 +43,13 @@ namespace Games.Tests
             Assert.AreEqual("Hệ thống", HudState.ChatChannelName(HudState.ChatSystem));
             Assert.AreEqual("Chung", HudState.ChatChannelName(6));
             Assert.AreEqual("Chung", HudState.ChatChannelName(-1));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.Near), HudWindows.ChannelColor(HudState.ChatAll));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.Near), HudWindows.ChannelColor(HudState.ChatNear));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.World), HudWindows.ChannelColor(HudState.ChatWorld));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.Clan), HudWindows.ChannelColor(HudState.ChatClan));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.Private), HudWindows.ChannelColor(HudState.ChatPrivate));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.Other), HudWindows.ChannelColor(HudState.ChatSystem));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.Near), HudWindows.ChannelColor(6));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.Near), WorldChatWindow.ChannelColor(HudState.ChatAll));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.Near), WorldChatWindow.ChannelColor(HudState.ChatNear));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.World), WorldChatWindow.ChannelColor(HudState.ChatWorld));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.Clan), WorldChatWindow.ChannelColor(HudState.ChatClan));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.Private), WorldChatWindow.ChannelColor(HudState.ChatPrivate));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.Other), WorldChatWindow.ChannelColor(HudState.ChatSystem));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.Near), WorldChatWindow.ChannelColor(6));
         }
 
         static void Same(Rect expected, Rect actual) => Assert.AreEqual(expected, actual, $"{expected} vs {actual}");

@@ -1089,7 +1089,7 @@ Giả lập 03/12 (`captures/evidence-static-rea/ui-c/s/`: `chan.py`, `sqi.py`, 
 | lịch sử chat sứ quân `com.mh.ad.sqk` | `com.g.p.sqct.a(sqk)` 0x34a38b4 (mọi dòng, kể cả dòng hệ thống của sứ quân) | 3 Sứ quân |
 | tin hệ thống | `com.mh.d.sqh.a(String)` 0x1bcfdcc, gọi từ `com.f.sqh.run()` và `com.g.m.sqr.a()` | 5 Hệ thống |
 
-Remake (`HudState.ChatChannels`, `HudState.ChatChannelName`, `HudWindows.ChannelColor`) khớp bảng trên; tin máy chủ remake
+Remake (`HudState.ChatChannels`, `HudState.ChatChannelName`, `WorldChatWindow.ChannelColor`) khớp bảng trên; tin máy chủ remake
 `ChatMessage.Map/World/Server` vào kênh 1/2/5 (`WorldScreen.OnChat`). Sửa 03/12: kênh ngoài 0…5 nay vẽ d6d6d6 và nhãn "Chung"
 như game (trước vẽ ff7a6e, nhãn rỗng).
 
@@ -1541,7 +1541,7 @@ trên-trái vùng nội dung (x, đỉnh) của bảng, y xuống, rộng w. [Đ
 | Dòng món | bắt đầu ở 57 + khung + 6, bước 20 (regular16): phẩm chất (`sqe.a` dùng chung), "Yêu cầu cấp: " (RED khi cấp < yêu cầu), "Độ bền: w/l" khi l ≥ 1 (RED dưới 30 %), chỉ số `BLUE`, mô tả `BLACK` (xuống dòng), giới tính `RED`, "Cần m búa để sửa chữa" / "Không thể sửa chữa" `RED`. **Không có dòng bộ đồ** (khác `sqe`) | `a6` 0x26b9248 | `Line`, `LineSize` |
 
 Khác với bản trước của remake: bảng chi tiết Chợ trời dùng chung `ItemInfo` của túi (ô giữa, tên dưới ô, có dòng bộ đồ, không có giá, thời
-gian, người bán). Sửa 03/12: `HudWindows.MarketInfo` (`Hud/Windows/MarketWindow.cs`). Ảnh mock: `captures/evidence-static-rea/ui-b/crop-market-detail*.png`.
+gian, người bán). Sửa 03/12: `MarketWindow.MarketInfo` (`Hud/Windows/MarketWindow.cs`). Ảnh mock: `captures/evidence-static-rea/ui-b/crop-market-detail*.png`.
 Không có ảnh máy của bảng này.
 
 Còn mở: loại tiền `sqq.c` (remake chưa nhận, vẽ Xu); chuỗi thời gian còn của remake vẫn là `MailMarketText.TimeLeft` ("23 giờ 10 phút"), game

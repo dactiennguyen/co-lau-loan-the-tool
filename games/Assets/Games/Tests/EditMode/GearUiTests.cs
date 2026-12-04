@@ -107,27 +107,27 @@ namespace Games.Tests
         [Test]
         public void Mail_draws_every_gift_50_apart_and_claimed_ones_at_045()
         {
-            var cells = HudWindows.GiftCells(8, true);
+            var cells = MailWindow.GiftCells(8, true);
             Assert.AreEqual(8, cells.Count, "không giới hạn 6 quà");
             for (int i = 0; i < cells.Count; i++)
             {
                 Assert.AreEqual(Games.UI.Specs.HudMailSpec.Content.GiftX + 50 * i, cells[i].x, 1e-4);
                 Assert.AreEqual(0.45f, cells[i].tint, 1e-6);
             }
-            Assert.AreEqual(1f, HudWindows.GiftCells(3, false)[2].tint);
-            Assert.AreEqual(0, HudWindows.GiftCells(0, false).Count);
+            Assert.AreEqual(1f, MailWindow.GiftCells(3, false)[2].tint);
+            Assert.AreEqual(0, MailWindow.GiftCells(0, false).Count);
         }
 
         [Test]
         public void Sell_tab_lists_the_whole_bag_with_locked_cells_after_it()
         {
             Assert.AreEqual(16, Games.UI.Specs.HudMarketSpec.Sell.Cols);
-            Assert.AreEqual(48, HudWindows.SellSlots(42), "42 / 16 + 1 = 3 hàng");
-            Assert.AreEqual(64, HudWindows.SellSlots(48), "48 / 16 + 1 = 4 hàng");
-            Assert.AreEqual(1, HudWindows.SellQuantity(0, 999));
-            Assert.AreEqual(999, HudWindows.SellQuantity(5000, 999));
-            Assert.AreEqual(7, HudWindows.SellQuantity(7, 999));
-            Assert.AreEqual(1, HudWindows.SellQuantity(3, 1));
+            Assert.AreEqual(48, MarketWindow.SellSlots(42), "42 / 16 + 1 = 3 hàng");
+            Assert.AreEqual(64, MarketWindow.SellSlots(48), "48 / 16 + 1 = 4 hàng");
+            Assert.AreEqual(1, MarketWindow.SellQuantity(0, 999));
+            Assert.AreEqual(999, MarketWindow.SellQuantity(5000, 999));
+            Assert.AreEqual(7, MarketWindow.SellQuantity(7, 999));
+            Assert.AreEqual(1, MarketWindow.SellQuantity(3, 1));
         }
 
         [Test]

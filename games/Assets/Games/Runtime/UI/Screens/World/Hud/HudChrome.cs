@@ -449,5 +449,13 @@ namespace Games.UI.Screens
             gen.Populate(t.text, settings);
             return Mathf.Max(1, gen.lineCount);
         }
+
+        /// <summary>Nút nền da có chữ viền (Chợ trời).</summary>
+        internal static Button SkinBtn(Transform parent, string label, string key, float x, float y, float w, float h, Action click, float size)
+        {
+            Image bg = UiKit.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
+            UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(size, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, w, h);
+            return UiKit.Click(bg, click);
+        }
     }
 }

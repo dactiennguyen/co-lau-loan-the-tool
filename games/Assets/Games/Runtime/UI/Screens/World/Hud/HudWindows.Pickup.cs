@@ -2,33 +2,28 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Items;
 using Games.Core.Map;
-using UnityEngine;
-using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    // docs/app/map-entities.md#đồ-rơi-trên-bản-đồ
-    sealed partial class HudWindows
+    /// <summary>Hộp nhặt đồ rơi: bảng chi tiết của món với Nhặt / Bỏ qua. docs/app/map-entities.md#đồ-rơi-trên-bản-đồ</summary>
+    sealed class PickupWindow : HudWindowBase
     {
-        const string PickupName = "Pickup";
+        /// <summary>Tên gốc của hộp nhặt; <see cref="HudWindows.ClosePopup"/> đóng cả gốc này khi đóng bảng chi tiết.</summary>
+        internal const string Name = "Pickup";
 
-        public bool PickupOpen => _current != null && _currentName == PickupName;
+        public PickupWindow(HudWindows host) : base(host) { }
 
-        public void Pickup(ItemStack it, Action pick)
+        public bool IsOpen => Current == Name;
+
+        public void Open(ItemStack it, Action pick)
         {
             if (it == null) return;
-            Begin(PickupName, true);
-            ItemInfo(it, -1, -1, new List<(string label, Action act)>
+            Begin(Name, true);
+            Host.ItemInfo(it, -1, -1, new List<(string label, Action act)>
             {
                 (DropSpec.Pick, () => { Close(); pick?.Invoke(); }),
                 (DropSpec.Skip, Close),
             });
-        }
-
-        void ClosePopup(GameObject popup)
-        {
-            if (popup != null) UnityEngine.Object.Destroy(popup);
-            if (_currentName == PickupName) Close();
         }
     }
 }

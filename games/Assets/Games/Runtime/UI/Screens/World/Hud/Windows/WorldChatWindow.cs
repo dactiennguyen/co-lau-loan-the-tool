@@ -10,21 +10,21 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class WorldChatWindow : HudWindowBase
     {
-        public void World() => Chat(HudState.ChatWorld);
+        Action _refill;
 
-        Action _chatRefill;
+        public WorldChatWindow(HudWindows host) : base(host) { }
 
         /// <summary>Có tin mới (<see cref="WorldHud.Hear"/>): vẽ lại danh sách của cửa sổ Trò chuyện đang mở, giữ chữ đang gõ.</summary>
-        public void ChatChanged()
+        public void Changed()
         {
-            if (Current == "World") _chatRefill?.Invoke();
+            if (Current == "World") _refill?.Invoke();
         }
 
-        public void Chat(int channel)
+        public void Open(int channel)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             bool portrait = StageMode.Portrait;
             float stageH = StageSize.Current().h;
             RectTransform f;
@@ -51,7 +51,7 @@ namespace Games.UI.Screens
             int shown = channel;
             Btn(f, L.T("chat.window.send"), true, g.Send, () => Send());
 
-            _chatRefill = () => Fill(shown, true);
+            _refill = () => Fill(shown, true);
 
             void Fill(int k, bool keepInput = false)
             {
@@ -75,7 +75,7 @@ namespace Games.UI.Screens
                         long peer = line.PeerId;
                         string peerName = line.PeerName;
                         t.raycastTarget = true;
-                        UiKit.Click(t, () => WhisperBox(f, peer, peerName)).transition = Selectable.Transition.None;
+                        UiKit.Click(t, () => Host.WhisperBox(f, peer, peerName)).transition = Selectable.Transition.None;
                     }
                     y += hgt + ChatSpec.LineGap;
                     n++;
@@ -111,7 +111,7 @@ namespace Games.UI.Screens
                 string text = input.text.Trim();
                 if (!input.interactable) return;
                 if (text.Length == 0) { UiKit.Toast(f, L.T("chat.window.empty_input")); return; }
-                string error = _hud.Say(shown, text);
+                string error = Hud.Say(shown, text);
                 if (!string.IsNullOrEmpty(error)) UiKit.Toast(f, error);
                 else input.text = "";
             }
