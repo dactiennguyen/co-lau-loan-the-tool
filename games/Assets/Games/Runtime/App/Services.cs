@@ -2,6 +2,7 @@ using Games.Core.Auth;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Net;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Friends;
 using Games.Core.Lucky;

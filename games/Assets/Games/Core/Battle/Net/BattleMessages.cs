@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Net;
 
@@ -279,6 +280,22 @@ namespace Games.Core.Battle.Net
             for (int i = 0; i < n; i++) e.Drops.Add((r.U32(), r.Str(), r.U16()));
             r.End();
             return e;
+        }
+
+        // docs/app/battle-screen.md#dữ-liệu-gói-hết-trận
+        /// <summary>Phần thưởng trong gói hết trận của game gốc (<see cref="BattleReward"/>).</summary>
+        public static BattleReward Reward(bool won, PacketReader r)
+        {
+            var w = new BattleReward { Won = won, Exp = (int)r.U32(), Money = (int)r.U32(), Bonus = (int)r.U32() };
+            int n = (int)r.U32();
+            w.From = new int[n];
+            w.To = new int[n];
+            for (int k = 0; k < n; k++)
+            {
+                w.From[k] = (int)r.U32();
+                w.To[k] = (int)r.U32();
+            }
+            return w;
         }
 
         static BattleSideInfo Side(PacketReader r)

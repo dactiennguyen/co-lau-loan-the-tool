@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Games.Core.Ai;
+using Games.Core.Battle.Rules;
 using TreeAuto = Games.Core.Skills.SkillTreeSpec.Auto;
 
 namespace Games.Core.AutoFarm
@@ -19,7 +19,7 @@ namespace Games.Core.AutoFarm
         public int Skill = TreeAuto.None;
         public bool Potion = true;
         public int PotionPct = TreeAuto.DefaultPotionPct;
-        public int Level = AutoAiSpec.Levels.Default;
+        public int Level = AutoPlaySpec.Levels.Default;
         public int[] PieceOrder = AutoPieces.Default();
 
         /// <summary><c>sqc.a()</c> 0x19d1ee0: bit 0 khi có kỹ năng tự dùng, bit 1 khi bật bình máu.</summary>
@@ -36,7 +36,7 @@ namespace Games.Core.AutoFarm
             c.Skill = Skill;
             c.Potion = Potion;
             c.PotionPct = PotionPct;
-            c.Level = AutoAiSpec.Levels.Clamp(Level);
+            c.Level = AutoPlaySpec.Levels.Clamp(Level);
             if (PieceOrder != null && PieceOrder.Length == c.PieceOrder.Length) Array.Copy(PieceOrder, c.PieceOrder, PieceOrder.Length);
         }
 

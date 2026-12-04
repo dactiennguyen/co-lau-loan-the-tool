@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Games.Core.Auth;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Map;
 using Games.Core.Open;

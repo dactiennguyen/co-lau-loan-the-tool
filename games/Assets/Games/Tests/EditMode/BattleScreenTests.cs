@@ -39,7 +39,7 @@ namespace Games.Tests
             {
                 screen.Create(null, host.transform);
                 screen.Root.gameObject.SetActive(true);
-                var look = new Games.Core.Auth.CharacterRecord { name = "test", level = 15, element = 1 };
+                var look = new Games.Core.Common.CharacterRecord { name = "test", level = 15, element = 1 };
                 var source = new OfflineBattleSource { Seed = 7 };
                 BattleStart start = null;
                 source.Started += s => start = s;

@@ -344,7 +344,7 @@ namespace Games.Tests
             Assert.IsFalse(r.Driver.Path.Active, "kết thúc, không treo");
             Assert.AreEqual(new[] { QuestPathSpec.NoRoute }, r.Toasts.ToArray(), "báo không tìm được đường");
             Assert.AreEqual(x0, r.Body.X, 0.01f, "đứng yên trong lúc tìm");
-            Assert.Less(worst, QuestPathSpec.SearchBudgetMs * 4 + 20, "mỗi tick chỉ tìm tới ngân sách (cộng một thao tác thử)");
+            Assert.Less(worst, PathPlannerSpec.SearchBudgetMs * 4 + 20, "mỗi tick chỉ tìm tới ngân sách (cộng một thao tác thử)");
         }
     }
 }

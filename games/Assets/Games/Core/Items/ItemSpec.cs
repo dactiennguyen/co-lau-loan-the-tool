@@ -7,6 +7,9 @@ namespace Games.Core.Items
     {
         public const int AnyGender = 2;
 
+        /// <summary>Đá cấp 1…12: <c>com.mh.sqx.a(I)Z</c> 0x1efce78 đúng với mã 411–422.</summary>
+        public const int StoneFirst = 411, StoneLast = 422;
+
         // docs/app/hud-windows.md#biểu-tượng-hệ-trong-bảng-vật-phẩm
         public const int ElementCellShift = 1;
 

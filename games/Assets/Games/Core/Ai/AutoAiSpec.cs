@@ -1,26 +1,12 @@
 namespace Games.Core.Ai
 {
     /// <summary>
-    /// Thuật toán tự đánh của bản làm lại (không phải của game gốc), chuyển từ app/core/src/battle.rs (v3): hai mức người chơi chọn
-    /// và các hằng số của phép tìm nước.
+    /// Thuật toán tự đánh của bản làm lại (không phải của game gốc), chuyển từ app/core/src/battle.rs (v3): các hằng số của phép
+    /// tìm nước. Hai mức người chơi chọn nằm ở <see cref="Games.Core.Battle.Rules.AutoPlaySpec.Levels"/>.
     /// </summary>
     // docs/app/auto-fight-levels.md
     public static class AutoAiSpec
     {
-        // docs/app/auto-fight-levels.md#hai-mức (người dùng chốt 04/12: Thường và Thông minh, cả hai chọn hành động như best_action của Rust)
-        public static class Levels
-        {
-            public const int Normal = 0, Smart = 1;
-            public const int Default = Smart;
-            public static readonly string[] Names = { "Thường", "Thông minh" };
-
-            /// <summary>Mức đang dùng: Thường giữ Thường; mọi giá trị khác (Siêu cấp = 1 đã lưu, Giỏi = 2 của bản ba mức, số lạ) là Thông minh.</summary>
-            public static int Clamp(int level) => level == Normal ? Normal : Smart;
-
-            /// <summary>Số mẫu phá thử cho mỗi kỹ năng (samples của ActionOptions): Thông minh 16 như Rust, Thường 8 (nhanh hơn, kém chính xác hơn).</summary>
-            public static int Samples(int level) => Clamp(level) == Normal ? 8 : 16;
-        }
-
         // docs/app/auto-fight-levels.md#chọn-hành-động
         /// <summary>Hằng số của best_action (app/core/src/battle_actions.rs), đổi sang thang của bản làm lại (Kill = 1e9 thay cho 1e4).</summary>
         public static class Actions

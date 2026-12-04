@@ -1,6 +1,4 @@
-using Games.Core.Battle.Rules;
-
-namespace Games.Core.Battle.Presentation
+namespace Games.Core.Battle.Rules
 {
     // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
     public sealed class StepPacer

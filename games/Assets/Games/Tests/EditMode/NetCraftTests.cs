@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using Games.Core.Auth;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Items;
 using Games.Core.Map;

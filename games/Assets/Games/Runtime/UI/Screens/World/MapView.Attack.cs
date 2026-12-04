@@ -20,7 +20,7 @@ namespace Games.UI.Screens
         {
             get
             {
-                if (TargetPlayer >= 0) return MapAttack.PlayerLabel(Roster?.Find(TargetPlayer));
+                if (TargetPlayer >= 0) return MapPlayer.PlayerLabel(Roster?.Find(TargetPlayer));
                 if (TargetNpc != null) return TargetNpc.Place.name;
                 if (!MobShown(Target)) return "";
                 MapEntityArt.Mob k = Entities.Mobs[Target].Kind;

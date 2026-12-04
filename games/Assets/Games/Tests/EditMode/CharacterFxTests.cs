@@ -1,5 +1,6 @@
 using System.IO;
 using Games.Core.Art;
+using Games.Core.Common;
 using Games.Core.Map;
 using NUnit.Framework;
 

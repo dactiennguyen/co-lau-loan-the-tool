@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Players;
 using Games.UI.Screens;
@@ -72,7 +72,7 @@ namespace Games.Dev
                     view.Say(MapView.HeroSpeaker, MockMapEventsSpec.HeroLine);
                     int first = Key("speaker", MockPlayersSpec.FirstId);
                     if (Key("clan", 0) != 0 && view.Roster?.Find(first) is MapPlayer p && p.Look != null)
-                        p.Look.clan = new Games.Core.Art.ClanTag { id = hero?.clan?.id ?? 1, name = hero?.clan?.name ?? "" };
+                        p.Look.clan = new Games.Core.Common.ClanTag { id = hero?.clan?.id ?? 1, name = hero?.clan?.name ?? "" };
                     if (!view.Say(first, MockMapEventsSpec.OtherLine)) throw new InvalidOperationException("fix07 chat: không thấy người chơi " + first);
                     Ticks(screen, 1);
                     break;

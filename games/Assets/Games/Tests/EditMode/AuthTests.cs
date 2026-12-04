@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Games.Core.Auth;
+using Games.Core.Common;
 using NUnit.Framework;
 
 namespace Games.Tests

@@ -152,7 +152,7 @@ Giả lập 01/12 (scratchpad `fix08b/emu/zca2.py`, `sqi.py`), chạy thật `z.
 - **Mỗi tick** `z.sqd.a(động tác 0, yên = 1, đứngĐất = !thú bay)`; hướng = `sqj.g`. Không dò đất (`sqp` = null).
 - **Vẽ** trong `sqeb.a_13`: bóng → thú → nhân vật, cùng ma trận phóng của `sqll.a11` như bóng.
 
-Remake: `Core/Battle/Presentation/BattlePet.cs` (đặt chỗ bằng `PetFollow.Distance`, `PetSpec.Follow.Hover`; mỗi tick `PetAnimator.Tick(Idle, true, !bay)`),
+Remake: `Core/Pet/BattlePet.cs` (đặt chỗ bằng `PetFollow.Distance`, `PetSpec.Follow.Hover`; mỗi tick `PetAnimator.Tick(Idle, true, !bay)`),
 `FighterView` dựng `PetView` của bản đồ trong nút "Pet" giữa "Shadow" và "Body", phóng `k` quanh chân như bóng. Thú trên bản đồ giữ nguyên.
 Chạy `PetFollow.Step` với bản đồ null không dùng được: hàm đó coi chủ là "trên không" (đất = MaxValue) nên lệch với binary.
 

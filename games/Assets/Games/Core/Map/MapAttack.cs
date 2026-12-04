@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Art;
-using Games.Core.Common;
 using Games.Core.Controls;
-using Games.Core.Players;
 
 namespace Games.Core.Map
 {
@@ -89,10 +87,6 @@ namespace Games.Core.Map
 
         public static (float x, float y) PlayerSwitchPoint(float feetX, float feetY) =>
             (feetX - PhysicsSpec.Width / 2, feetY - PhysicsSpec.Height + PhysicsSpec.HeadAi);
-
-        public static string PlayerLabel(MapPlayer p) => p == null || p.Look == null ? "" :
-            p.Look.name + AttackSpec.Player.Level + p.Look.level + AttackSpec.Player.Hp
-            + GameText.Grouped(p.Hp, AttackSpec.Player.Thousands) + AttackSpec.Player.HpMax + GameText.Grouped(p.HpMax, AttackSpec.Player.Thousands);
 
         public static int HeroLeft(float x) => (int)(x - PhysicsSpec.Width / 2);
         public static int HeroTop(float y) => (int)(y - PhysicsSpec.Height);

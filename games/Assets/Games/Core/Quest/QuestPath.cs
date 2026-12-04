@@ -117,8 +117,8 @@ namespace Games.Core.Quest
                     if (feed != null && feed.Bits != 0) return Outcome.Walking;
                     _search = new PathSearch(body, feed, b => InGoal(b, left, top), GoalX(left));
                 }
-                // Mỗi tick chỉ tìm tới ngân sách (QuestPathSpec.SearchBudgetMs); trong lúc tìm nhân vật đứng yên (mask 0).
-                PathSearch.State st = _search.Step(QuestPathSpec.SearchBudgetMs);
+                // Mỗi tick chỉ tìm tới ngân sách (PathPlannerSpec.SearchBudgetMs); trong lúc tìm nhân vật đứng yên (mask 0).
+                PathSearch.State st = _search.Step(PathPlannerSpec.SearchBudgetMs);
                 if (st == PathSearch.State.Running) return Outcome.Walking;
                 if (st == PathSearch.State.Failed)
                 {

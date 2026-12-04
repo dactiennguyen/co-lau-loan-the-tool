@@ -61,7 +61,7 @@ namespace Games
         }
 
         /// <summary>Nhân vật đang chơi (tên nhân vật, <c>null</c> khi về màn đăng nhập).</summary>
-        public static void SetCharacter(Games.Core.Auth.CharacterRecord character)
+        public static void SetCharacter(Games.Core.Common.CharacterRecord character)
         {
             _user = character?.name ?? "";
             SetKey("level", character != null ? character.level.ToString() : "");

@@ -15,7 +15,7 @@ using FontSpec = Games.UI.Specs.HudAutoSpec.Font;
 using LineSpec = Games.UI.Specs.HudAutoSpec.Line;
 using PadSpec = Games.UI.Specs.HudAutoSpec.Pad;
 using TextDy = Games.UI.Specs.HudAutoSpec.TextDy;
-using Levels = Games.Core.Ai.AutoAiSpec.Levels;
+using Levels = Games.Core.Battle.Rules.AutoPlaySpec.Levels;
 
 namespace Games.UI.Screens
 {

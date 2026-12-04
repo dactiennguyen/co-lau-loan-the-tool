@@ -1,4 +1,4 @@
-using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.UI.Screens;
 

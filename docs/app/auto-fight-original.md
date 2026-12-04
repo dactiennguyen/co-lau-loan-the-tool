@@ -297,7 +297,7 @@ Vị trí và cỡ phần dưới cửa sổ (tiêu đề thứ tự quân y 422
 
 **Đã sửa trong bản làm lại (03/12, cả 12 dòng):**
 
-- U1: `AutoFarmSpec.Window.DefaultPieceOrder` = {0,1,2,3,5,4,6}, mặc định của `AutoSettings` và `AutoPlayConfig` (`AutoPieces.Default()`).
+- U1: `AutoPlaySpec.DefaultPieceOrder` = {0,1,2,3,5,4,6}, mặc định của `AutoSettings` (`AutoPieces.Default()`) và `AutoPlayConfig`.
 - U2–U5: `AutoPieces.Tap`, `Move`, `IsDefault`, `Reset`, `State`; `AutoWindow.PieceOrder` gọi chúng, toast
   `Window.PickPieceFirst`, hai ô là `BoundCheckBox` nên "Mặc định" tích lại được, tích / bỏ thì vẽ lại dòng trạng thái.
 - U6–U7: ô % `onValidateInput` = `AutoPieces.PotionChar`; `PressStart` đọc `AutoPieces.PotionPct` và chỉ khi bắt đầu được (sau

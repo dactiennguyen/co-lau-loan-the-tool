@@ -358,7 +358,7 @@ Tài liệu: [Hộp kết quả sau trận](../battle-ui.md#hộp-kết-quả-sa
    lệnh của HUD (`HudActionButton`, có ảnh bấm), `WorldScreen.ShowResult` mở hộp dưới lớp HUD; đóng thì trả nút và xoá phím; số "+N" theo
    `sqdn.d` (0 là "   0").
 3. Bản offline: `Dev/OfflineReward.cs` (mới; số trận run4) và `OfflineBattle.Finish` gắn `Reward`. `Resources/BattleArt.asset` thêm tấm 9213, 9214.
-4. **#36–#40 thú trong trận** `Core/Battle/Presentation/BattlePet.cs` (mới), `FighterView` (nút "Pet" giữa "Shadow" và "Body"). Giả lập `z.sqc.a(II)`,
+4. **#36–#40 thú trong trận** `Core/Pet/BattlePet.cs` (mới), `FighterView` (nút "Pet" giữa "Shadow" và "Body"). Giả lập `z.sqc.a(II)`,
    `z.sqc.a()` với `sqi` thật và `sqp` = null: thú đi sau lưng 48 (chủ có cánh 96), thú bay 75 (108) và cao 20; đứng yên, động tác 0, yên,
    đứngĐất = không bay; hướng = bên 1. Dùng lại `PetView`, `Pet`, `PetFollow.Distance`, `PetAnimator` của bản đồ (không sửa file bản đồ).
    Không dùng `PetFollow.Step` vì với bản đồ null nó coi chủ trên không, khác binary.

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Auth;
+using Games.Core.Common;
 using UnityEngine;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.LobbySpec;

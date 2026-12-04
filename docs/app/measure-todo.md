@@ -180,7 +180,7 @@ các ❓ trùng nhau giữa checklist và các file `verify*`. Đường dẫn r
 | TC7 | Hào quang: món nào được tính (giày, dây chuyền, thú, cánh), món hỏng có tính | Cao | Mẫu sống duy nhất: hào quang 1 với vũ khí +12 | Bot TS đọc `ap` của người khác trong `s2c/1263`/`1167`, đối chiếu đồ họ mặc (`s2c/1166`); hoặc nick có 4 món +8 thử cởi/làm hỏng một món | `items::aura` (`AURA_PLUS`) | [items](../../game-server/docs/rules/items.md#hào-quang) |
 | TC8 | `s2c/1212`: nghĩa `cờ` (luôn 1 khi có thú) và `w` (kiểu 1, khối hai kiểu 2, ghép vào `sqlp.x`); đuôi mỗi mục `s2c/1263` | Trung | `sqiw` không đọc `cờ`; chưa thấy `w` ≠ −1 | Bắt gói lâu ở khu đông người; Frida đọc `sqlp.x` khi `w` đổi | `packets/players.rs`, vẽ người khác | [09-players-chat](events/09-players-chat.md#s2c-1212), [character-sprites](character-sprites.md#thú-cưng-trên-bản-đồ) |
 | TC9 | Gói trả lời sau `c2s/7` (Ẩn Nón) | Trung | Chưa bắt (`com.f.sqa.z()` 0x24c71e0 đã đọc 03/12: hộp "Vui lòng chờ...") | Bắt gói lúc bấm ô Ẩn Nón | server HideHat (`c2s/25` của project) | [items](../../game-server/docs/rules/items.md#ẩn-nón) |
-| TC10 | Thú cưng trong trận (chỗ đứng 48/96, bay 75/108, thứ tự vẽ) | Thấp | Giả lập ✅, chưa đối chiếu máy | Video một trận của nhân vật có thú, có và không có cánh | `Core/Battle/Presentation/BattlePet.cs` | [08](checklist/08-end-drops-npc-pet.md#cần-quay-video--điện-thoại) |
+| TC10 | Thú cưng trong trận (chỗ đứng 48/96, bay 75/108, thứ tự vẽ) | Thấp | Giả lập ✅, chưa đối chiếu máy | Video một trận của nhân vật có thú, có và không có cánh | `Core/Pet/BattlePet.cs` | [08](checklist/08-end-drops-npc-pet.md#cần-quay-video--điện-thoại) |
 
 ## Rơi đồ, quái, boss
 

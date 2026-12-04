@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
-using Games.Core.Auth;
 using Games.Core.Battle.Net;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
+using Games.Core.Common;
 using Games.Core.Match3;
 using Games.Core.Skills;
 using Games.Dev;
@@ -581,7 +581,7 @@ namespace Games.Tests
         [Test]
         public void A_timed_battle_shows_a_time_bar_on_the_mob_side_that_fills_by_whole_seconds_and_blinks_when_full()
         {
-            Open(7, null, RemoteBattleSpec.TimedKind);
+            Open(7, null, BattleFlowSpec.TimedKind);
             Assert.IsTrue(_stage.Panel(1).TimeBar);
             Assert.IsFalse(_stage.Panel(0).TimeBar);
             Image fill = _host.transform.GetComponentsInChildren<Image>(true).First(i => i.name == "Power" && i.transform.parent.parent.name == "Opponent Panel");
@@ -592,13 +592,13 @@ namespace Games.Tests
                 Assert.AreEqual(BattleUi.Art.Get(BattleViewSpec.Side.TimeTrough), trough.sprite);
             }
             BattleFlow f = _ctl.Flow;
-            int periodS = f.TurnMs / BattleClockSpec.SecondMs;
+            int periodS = f.TurnMs / BattleFlowSpec.SecondMs;
             Assert.Greater(periodS, 1);
             Tick();
             Assert.AreEqual(BattleBarSpec.TimeMin, _stage.Panel(1).Time, "0 s: 1");
-            Assert.IsTrue(Until(() => f.TurnElapsedMs >= BattleClockSpec.SecondMs * (periodS / 2), 5000));
+            Assert.IsTrue(Until(() => f.TurnElapsedMs >= BattleFlowSpec.SecondMs * (periodS / 2), 5000));
             Tick();
-            Assert.AreEqual(f.TurnElapsedMs / BattleClockSpec.SecondMs * BattleBarSpec.TimeFull / periodS, _stage.Panel(1).Time);
+            Assert.AreEqual(f.TurnElapsedMs / BattleFlowSpec.SecondMs * BattleBarSpec.TimeFull / periodS, _stage.Panel(1).Time);
             Assert.AreEqual(_stage.Panel(1).Time / (float)BattleBarSpec.TimeFull, fill.fillAmount, 1e-4);
             Assert.IsFalse(_stage.Panel(1).PowerHidden, "chưa đầy không chớp");
             Assert.IsTrue(Until(() => f.TurnElapsedMs >= f.TurnMs, 5000));

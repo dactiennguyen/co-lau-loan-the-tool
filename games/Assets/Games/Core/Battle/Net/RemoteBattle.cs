@@ -268,7 +268,7 @@ namespace Games.Core.Battle.Net
             _itemSlot = -1;
             // Không có byte "bên đi tiếp": dùng bình tốn một lượt (game-server/docs/rules/battle.md#thêm-lượt): còn lượt thêm thì bớt một
             // và đi tiếp, hết thì chuyển lượt; trận tính giờ lượt luôn của mình.
-            bool timed = _info0 != null && _info0.Kind == RemoteBattleSpec.TimedKind;
+            bool timed = _info0 != null && _info0.Kind == BattleFlowSpec.TimedKind;
             bool keep = timed || _bonus > 0;
             _bonus = keep && !timed ? _bonus - 1 : 0;
             Later(1, () => Moved?.Invoke(r));
@@ -279,7 +279,7 @@ namespace Games.Core.Battle.Net
         /// hết trận, trận tính giờ) thì không còn.</summary>
         void CountBonus(MoveResult r)
         {
-            bool timed = _info0 != null && _info0.Kind == RemoteBattleSpec.TimedKind;
+            bool timed = _info0 != null && _info0.Kind == BattleFlowSpec.TimedKind;
             _bonus = r.End || timed || r.NextSide != r.Side ? 0 : Math.Max(0, _bonus + r.ExtraTurns - 1);
         }
 
@@ -303,7 +303,7 @@ namespace Games.Core.Battle.Net
                 Blow = true,
                 End = end,
                 NextSide = end ? -1 : b.Next,
-                NextMs = b.NextSeconds * BattleClockSpec.SecondMs,
+                NextMs = b.NextSeconds * BattleFlowSpec.SecondMs,
                 ColorFlag = b.Missed ? BattleFighterSpec.Flags.Miss
                     : b.Blocked ? BattleFighterSpec.Flags.Block
                     : b.Crit ? BattleFighterSpec.Flags.Heavy : 0,
@@ -489,60 +489,13 @@ namespace Games.Core.Battle.Net
                 r.Skill = (int)c.Skill;
                 r.Fire = c.Mode == BattleCastInfo.FireSwords;
                 if (c.Mode != BattleCastInfo.NoBoard) r.Cells.AddRange(c.Cells);
-                r.Targets.AddRange(SkillTargets(r.Skill, c.Cells));
+                r.Targets.AddRange(SkillTargets.Anchors(r.Skill, c.Cells));
                 if (c.Weakened) r.SkillArg = 0;
             }
             BattleSideInfo actor = o.Side == 0 ? o.Player : o.Mob, target = o.Side == 0 ? o.Mob : o.Player;
             r.Units.Add(new UnitChange(o.Side == 0 ? PlayerId : MobId, (int)o.Damage, (int)actor.Hp, (int)actor.Mp, (int)actor.Rage));
             r.Units.Add(new UnitChange(o.Side == 0 ? MobId : PlayerId, UnitChange.Same, (int)target.Hp, (int)target.Mp, (int)target.Rage));
             return r;
-        }
-
-        /// <summary>
-        /// Điểm neo của hiệu ứng kỹ năng từ các ô server phá (đã sắp, đã bỏ trùng): ô trên trái của từng vùng (lấy tham lam theo thứ
-        /// tự ô), ô đầu của từng hàng hay cột. Kỹ năng phá ngẫu nhiên, kiếm lửa: không có điểm neo.
-        /// </summary>
-        public static List<int> SkillTargets(int skill, IReadOnlyList<int> cells)
-        {
-            var anchors = new List<int>();
-            if (cells == null || cells.Count == 0 || !SkillBoardSpec.Pattern.TryGetValue(skill, out var p)) return anchors;
-            const int n = Match3Spec.BoardSize;
-            var set = new HashSet<int>(cells);
-            switch (p.kind)
-            {
-                case SkillBoardSpec.Block:
-                {
-                    var covered = new HashSet<int>();
-                    foreach (int a in cells)
-                    {
-                        if (covered.Contains(a) || a / n + p.h > n || a % n + p.w > n) continue;
-                        bool full = true;
-                        for (int dr = 0; dr < p.h && full; dr++)
-                            for (int dc = 0; dc < p.w && full; dc++) full = set.Contains(a + dr * n + dc);
-                        if (!full) continue;
-                        anchors.Add(a);
-                        for (int dr = 0; dr < p.h; dr++)
-                            for (int dc = 0; dc < p.w; dc++) covered.Add(a + dr * n + dc);
-                    }
-                    break;
-                }
-                case SkillBoardSpec.Row:
-                    for (int row = 0; row < n; row++)
-                        if (set.Contains(row * n) && AllInLine(set, row * n, 1, n)) anchors.Add(row * n);
-                    break;
-                case SkillBoardSpec.Column:
-                    for (int col = 0; col < n; col++)
-                        if (set.Contains(col) && AllInLine(set, col, n, n)) anchors.Add(col);
-                    break;
-            }
-            return anchors;
-        }
-
-        static bool AllInLine(HashSet<int> set, int start, int step, int n)
-        {
-            for (int i = 0; i < n; i++)
-                if (!set.Contains(start + i * step)) return false;
-            return true;
         }
 
         /// <summary>

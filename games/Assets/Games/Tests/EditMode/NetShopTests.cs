@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Map;
 using Games.Core.Net;

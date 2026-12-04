@@ -75,7 +75,7 @@ namespace Games.Dev
             foreach ((int slot, int qty) in stones)
             {
                 ItemStack it = At(slot);
-                if (it == null || !SmithBench.IsStone(it.ItemId)) { error = SmithBench.NotSuitable; return 0; }
+                if (it == null || !ItemKinds.IsStone(it.ItemId)) { error = SmithBench.NotSuitable; return 0; }
                 v += StoneValue(it.ItemId - 410) * qty;
             }
             return v;

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Games.Core.Character;
+using Games.Core.Items;
 using Games.Core.Net;
 
 namespace Games.Core.Market

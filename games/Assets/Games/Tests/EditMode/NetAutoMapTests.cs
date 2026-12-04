@@ -43,7 +43,7 @@ namespace Games.Tests
             string user = NetAutoTests.Prepare(15, null, (0, 5));
             SkillTree tree = NetAutoTests.LoadTree();
             var memory = new AiMemory();
-            var settings = new AutoPlayConfig { Level = AutoAiSpec.Levels.Smart, Potion = true, PotionPct = 50 };
+            var settings = new AutoPlayConfig { Level = AutoPlaySpec.Levels.Smart, Potion = true, PotionPct = 50 };
             var io = new FakeAutoTransport { Connected = false };
             var farm = new AutoFarmController(io, settings);
             var clock = Stopwatch.StartNew();
@@ -204,9 +204,10 @@ namespace Games.Tests
                                     fought++;
                                     NetAutoTests.Fill(start, ch);
                                     stage = new NetAutoTests.Stage(battle, start);
-                                    flow = new BattleFlow(stage, start, new Random(fought), autoPlay: settings);
-                                    flow.Ai.Tree = tree;
-                                    flow.Ai.Meet(start.Player, start.Opponent, memory);
+                                    var ai = new AutoAi();
+                                    flow = new BattleFlow(stage, start, ai, new Random(fought), autoPlay: settings);
+                                    ai.Tree = tree;
+                                    ai.Meet(start.Player, start.Opponent, memory);
                                     flow.Begin();
                                     battle.Join();
                                     flow.SetAuto(true);

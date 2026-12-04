@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Games.Core.Common;
 using Games.Core.Net;
 
 namespace Games.Core.Auth

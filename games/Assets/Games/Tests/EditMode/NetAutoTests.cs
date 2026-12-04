@@ -6,16 +6,16 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using Games.Core.Ai;
 using Games.Core.Auth;
-using Games.Core.AutoFarm;
 using Games.Core.Battle.Net;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Match3;
 using Games.Core.Net;
 using Games.Core.Skills;
 using NUnit.Framework;
-using AiLevels = Games.Core.Ai.AutoAiSpec.Levels;
+using AiLevels = Games.Core.Battle.Rules.AutoPlaySpec.Levels;
 
 namespace Games.Tests
 {
@@ -217,9 +217,10 @@ namespace Games.Tests
                             $"bình {string.Join(", ", start.Items.Select(i => $"ô {i.Slot} mã {i.ItemId} × {i.Quantity}"))}");
 
                         var stage = new Stage(battle, start);
-                        var flow = new BattleFlow(stage, start, new Random(3 + n), autoPlay: settings);
-                        flow.Ai.Tree = tree;
-                        flow.Ai.Meet(start.Player, start.Opponent, memory);
+                        var ai = new AutoAi();
+                        var flow = new BattleFlow(stage, start, ai, new Random(3 + n), autoPlay: settings);
+                        ai.Tree = tree;
+                        ai.Meet(start.Player, start.Opponent, memory);
                         int moved = 0, checks = 0, lastChecked = 0;
                         var mismatches = new List<string>();
                         Action<bool> turn = flow.OnTurn;

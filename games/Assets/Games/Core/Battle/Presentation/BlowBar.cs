@@ -1,3 +1,5 @@
+using Games.Core.Battle.Rules;
+
 namespace Games.Core.Battle.Presentation
 {
     // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ
@@ -5,9 +7,9 @@ namespace Games.Core.Battle.Presentation
     {
         public static int Width(int elapsedMs, int periodMs)
         {
-            int period = periodMs / BattleClockSpec.SecondMs;
+            int period = periodMs / BattleFlowSpec.SecondMs;
             if (period <= 0) return BattleBarSpec.TimeFull;
-            int w = elapsedMs / BattleClockSpec.SecondMs * BattleBarSpec.TimeFull / period;
+            int w = elapsedMs / BattleFlowSpec.SecondMs * BattleBarSpec.TimeFull / period;
             return w < BattleBarSpec.TimeMin ? BattleBarSpec.TimeMin : w > BattleBarSpec.TimeFull ? BattleBarSpec.TimeFull : w;
         }
 

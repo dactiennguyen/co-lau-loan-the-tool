@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using Games.Core.Auth;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Net;
 using Games.Core.Welfare;

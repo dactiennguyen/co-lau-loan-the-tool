@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using Games.Core.Battle.Rules;
 using FarmWindow = Games.Core.AutoFarm.AutoFarmSpec.Window;
 
 namespace Games.Core.AutoFarm
@@ -11,8 +12,8 @@ namespace Games.Core.AutoFarm
     /// </summary>
     public static class AutoPieces
     {
-        /// <summary>Bản chép của <see cref="W.DefaultPieceOrder"/>.</summary>
-        public static int[] Default() => (int[])FarmWindow.DefaultPieceOrder.Clone();
+        /// <summary>Bản chép của <see cref="AutoPlaySpec.DefaultPieceOrder"/>.</summary>
+        public static int[] Default() => (int[])AutoPlaySpec.DefaultPieceOrder.Clone();
 
         /// <summary><c>com.g.b.sqt</c> 0x27d6644: <c>f = (f == i) ? −1 : i</c>, chạm lại quân đang chọn thì bỏ chọn.</summary>
         public static int Tap(int chosen, int i) => chosen == i ? -1 : i;
@@ -32,9 +33,9 @@ namespace Games.Core.AutoFarm
         /// trước khi dùng kỹ năng" (<c>m</c>) không tích.</summary>
         public static bool IsDefault(int[] order, bool rows45, bool heart, bool beforeSkill = false)
         {
-            if (!rows45 || !heart || beforeSkill || order == null || order.Length != FarmWindow.DefaultPieceOrder.Length) return false;
+            if (!rows45 || !heart || beforeSkill || order == null || order.Length != AutoPlaySpec.DefaultPieceOrder.Length) return false;
             for (int i = 0; i < order.Length; i++)
-                if (order[i] != FarmWindow.DefaultPieceOrder[i]) return false;
+                if (order[i] != AutoPlaySpec.DefaultPieceOrder[i]) return false;
             return true;
         }
 
@@ -44,7 +45,7 @@ namespace Games.Core.AutoFarm
         /// <summary>1.2.0 <c>sqt.reset()</c> 0x1a8de78: thêm <c>m = false</c>.</summary>
         public static void Reset(int[] order, out bool rows45, out bool heart, out bool beforeSkill)
         {
-            Array.Copy(FarmWindow.DefaultPieceOrder, order, Math.Min(order.Length, FarmWindow.DefaultPieceOrder.Length));
+            Array.Copy(AutoPlaySpec.DefaultPieceOrder, order, Math.Min(order.Length, AutoPlaySpec.DefaultPieceOrder.Length));
             rows45 = heart = true;
             beforeSkill = false;
         }

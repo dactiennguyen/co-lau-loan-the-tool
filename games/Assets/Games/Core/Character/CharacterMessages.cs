@@ -1,124 +1,10 @@
 using System.Collections.Generic;
 using Games.Core.Auth;
+using Games.Core.Items;
 using Games.Core.Net;
-using Games.Core.Quest;
 
 namespace Games.Core.Character
 {
-    /// <summary>Gói CharacterInfo (S2C 8): khối nhân vật rồi chỉ số. Thứ tự tiềm năng: Cường Lực, Thân Pháp, Nội Lực, Thể Lực.</summary>
-    public sealed class CharacterInfo
-    {
-        public CharacterBlock Character = new CharacterBlock();
-        public ulong Exp, ExpNext;
-        public uint Hp, MaxHp;
-        public ulong Xu;
-        public int Map, X, Y;
-        public uint Potential;
-        public int[] Allocated = new int[4];
-        public uint SkillPoints;
-        public uint[] Attributes = new uint[4];
-        public uint Attack, Defense, Accuracy, Evasion, Crit;
-        public ulong XuLock, Luong;
-        /// <summary>Loại hào quang 0–4 theo cấp cường hoá đồ đang mặc.</summary>
-        public int Aura;
-        public bool HideHat;
-    }
-
-    /// <summary>Một ô túi hay một món đang mặc (Bag, BagSlots, Equipment): mã, tên, số lượng và thuộc tính món.</summary>
-    public sealed class ItemRow
-    {
-        /// <summary>Ô túi (0..sức chứa − 1), hay ô trang bị (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh).</summary>
-        public int Slot;
-        public uint ItemId;
-        public string Name = "";
-        public int Quantity = 1;
-        public bool Locked;
-        public int Plus;
-        /// <summary>1 Hỏa, 2 Lôi, 4 Thủy, 0 không.</summary>
-        public int Element;
-        /// <summary>0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi.</summary>
-        public int Quality;
-        /// <summary>Chỉ số món: (mã chỉ số theo bảng <c>it0</c>, tổng đã cộng cường hoá), như <see cref="Games.Core.Items.ItemStack.Stats"/>.</summary>
-        public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
-    }
-
-    /// <summary>
-    /// Khối chỉ số ở cuối mọi bản ghi món (Bag, BagSlots, Equipment, thư, Chợ trời, đồ trên đất, SmithQuote, SmithResult):
-    /// <c>u8 n, n × {u8 mã chỉ số, u32 giá trị}</c>. Mã theo bảng <c>it0</c> của game gốc (1 cường lực, 2 nội lực, 3 thân pháp,
-    /// 4 thể lực, 5 sức tấn công, 6 phòng thủ, 7 né tránh, 8 % chí mạng, 9 sinh lực, 16 chính xác), giá trị là tổng đã cộng
-    /// cường hoá, như <c>n × {mã; giá trị}</c> cuối bản ghi món của game gốc (docs/app/events/12-skills-items.md).
-    /// Món không phải trang bị: n = 0.
-    /// </summary>
-    public static class ItemStatLines
-    {
-        public static List<KeyValuePair<int, int>> Read(PacketReader r)
-        {
-            int n = r.U8();
-            var list = new List<KeyValuePair<int, int>>(n);
-            for (int i = 0; i < n; i++)
-            {
-                int code = r.U8();
-                uint v = r.U32();
-                list.Add(new KeyValuePair<int, int>(code, v > int.MaxValue ? int.MaxValue : (int)v));
-            }
-            return list;
-        }
-
-        public static PacketWriter Write(PacketWriter w, IReadOnlyList<KeyValuePair<int, int>> stats)
-        {
-            int n = stats?.Count ?? 0;
-            w.U8(n);
-            for (int i = 0; i < n; i++) w.U8(stats[i].Key).U32((uint)System.Math.Max(0, stats[i].Value));
-            return w;
-        }
-    }
-
-    /// <summary>Độ bền một món (gói Durability): nơi 0 đang mặc, 1 túi.</summary>
-    public readonly struct DurabilityRow
-    {
-        public const int Worn = 0, Bag = 1;
-        public readonly int Place, Slot;
-        public readonly uint Current, Max;
-
-        public DurabilityRow(int place, int slot, uint current, uint max)
-        {
-            Place = place;
-            Slot = slot;
-            Current = current;
-            Max = max;
-        }
-    }
-
-    /// <summary>Hiệu ứng có hạn giờ (gói Effects): loại (1 x2 EXP), phần trăm, ms còn lại.</summary>
-    public readonly struct EffectRow
-    {
-        public readonly int Kind, Percent;
-        public readonly ulong MsLeft;
-
-        public EffectRow(int kind, int percent, ulong msLeft)
-        {
-            Kind = kind;
-            Percent = percent;
-            MsLeft = msLeft;
-        }
-    }
-
-    /// <summary>Một kỹ năng của hệ nhân vật (gói Skills): cấp đã học (0 chưa học) và cái cần để lên cấp sau.</summary>
-    public sealed class SkillRow
-    {
-        public uint Id;
-        public string Name = "";
-        /// <summary>Kỹ năng phải học trước; 0 không cần.</summary>
-        public uint Requires;
-        public int Level, MaxLevel;
-        /// <summary>Cấp nhân vật và điểm kỹ năng cần cho cấp sau; 0 khi đã tối đa.</summary>
-        public int NextLevel, NextPoints;
-        /// <summary>Nội lực, sát thương ở cấp đang có (cấp 1 khi chưa học).</summary>
-        public uint Mana, Damage;
-        public bool Usable;
-        public string Text = "", NextText = "";
-    }
-
     /// <summary>
     /// Gói nhân vật và túi đồ (bước 3 của docs/remake/client-server-plan.md). Bố cục: game-server/README.md; vector byte:
     /// game-server/tests/vectors/protocol.txt.
@@ -309,7 +195,7 @@ namespace Games.Core.Character
         /// <summary>LearnSkill (C2S 21): <c>u32 mã kỹ năng</c>; mỗi gói lên một cấp.</summary>
         public static byte[] LearnSkill(int skill) => new PacketWriter().U32((uint)skill).ToArray();
 
-        /// <summary>OpenPanel (C2S 24): <c>u8 bảng</c>, số trong <see cref="Panels"/>.</summary>
+        /// <summary>OpenPanel (C2S 24): <c>u8 bảng</c>, số trong <see cref="Games.Core.Quest.Panels"/>.</summary>
         public static byte[] OpenPanel(int panel) => new PacketWriter().U8((byte)panel).ToArray();
 
         public static byte[] Equip(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();

@@ -7,7 +7,7 @@ using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Skills;
 using NUnit.Framework;
-using AiLevels = Games.Core.Ai.AutoAiSpec.Levels;
+using AiLevels = Games.Core.Battle.Rules.AutoPlaySpec.Levels;
 
 namespace Games.Tests
 {
@@ -419,8 +419,9 @@ namespace Games.Tests
             BattleStart start = Start(130, 1000);
             start.Board = (short[])B(SwordsAndHearts).Cells.Clone();
             var stage = new Stage();
-            var flow = new BattleFlow(stage, start, new Random(1), new Random(2), cfg);
-            flow.Ai.Tree = Tree;
+            var ai = new AutoAi();
+            var flow = new BattleFlow(stage, start, ai, new Random(1), new Random(2), cfg);
+            ai.Tree = Tree;
             flow.Begin();
             flow.OnTurn(true);
             for (int i = 0; i < 400 && !flow.AcceptsInput; i++) flow.Tick();
@@ -432,8 +433,8 @@ namespace Games.Tests
             r.Units.Add(new UnitChange("hero", 45, 130, 0, 0));
             r.Units.Add(new UnitChange("mob", UnitChange.Same, 955, UnitChange.Same, UnitChange.Same));
             flow.OnResult(r);
-            for (int i = 0; i < 400 && flow.Ai.Observed == 0; i++) flow.Tick();
-            Assert.AreEqual((AutoAiSpec.Prior.OwnSword * AutoAiSpec.Weight.OwnSword + 45) / (AutoAiSpec.Weight.OwnSword + 3), flow.Ai.Sword(0), 1e-9,
+            for (int i = 0; i < 400 && ai.Observed == 0; i++) flow.Tick();
+            Assert.AreEqual((AutoAiSpec.Prior.OwnSword * AutoAiSpec.Weight.OwnSword + 45) / (AutoAiSpec.Weight.OwnSword + 3), ai.Sword(0), 1e-9,
                 "BattleFlow cho AutoAi học sát thương mỗi kiếm từ nước của mình");
         }
 

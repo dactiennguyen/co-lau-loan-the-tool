@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -322,11 +323,11 @@ namespace Games.Tests
             {
                 Assert.AreEqual((0, -3, 1, 2, 2, 7, 17), (StepPacer.Ticks(0), StepPacer.Ticks(-3), StepPacer.Ticks(1), StepPacer.Ticks(2), StepPacer.Ticks(3),
                     StepPacer.Ticks(10), StepPacer.Ticks(25)));
-                Assert.AreEqual(18, SkillScript.CastWait(1008, 7), "1008: max(7, 16) + 10 = 26 → 18");
-                Assert.AreEqual(12, SkillScript.CastWait(1002, 7), "7 + 10 = 17 → 12");
-                Assert.AreEqual(7, SkillScript.CastWait(2008, -3), "max(−3, 0) + 10 = 10 → 7");
-                Assert.AreEqual(32, SkillScript.CastWait(1003, 37), "37 + 10 = 47 → 32");
-                Assert.AreEqual(17, SkillScript.CastWait(1000, 15));
+                Assert.AreEqual(18, BattleFlow.CastWait(1008, 7), "1008: max(7, 16) + 10 = 26 → 18");
+                Assert.AreEqual(12, BattleFlow.CastWait(1002, 7), "7 + 10 = 17 → 12");
+                Assert.AreEqual(7, BattleFlow.CastWait(2008, -3), "max(−3, 0) + 10 = 10 → 7");
+                Assert.AreEqual(32, BattleFlow.CastWait(1003, 37), "37 + 10 = 47 → 32");
+                Assert.AreEqual(17, BattleFlow.CastWait(1000, 15));
             }
         }
     }

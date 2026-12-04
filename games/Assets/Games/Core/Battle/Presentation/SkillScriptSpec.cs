@@ -34,8 +34,7 @@ namespace Games.Core.Battle.Presentation
         // docs/app/battle-skills.md#chờ-sau-kỹ-năng-sqnca46
         public static class Wait
         {
-            public const int Back = 3, Add = 10;
-            public const int Phoenix = 1008, PhoenixFloor = 16;
+            public const int Back = 3;
             public const int MeteorFloor = 15, ColumnFloor = 10;
             public const int Unknown = -3;
 

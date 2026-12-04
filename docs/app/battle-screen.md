@@ -210,7 +210,7 @@ Chưa làm / còn mở:
   đặt `sqlf.l = (g ≠ 9)` và có thể dựng `sqdn` từ số còn lại của trận trước (`sqlf.D` cần `sqdn.m`, `n` khác null): chưa kiểm.
 - **Chờ của kỹ năng.** `sqnc.a46` (0x1532854…0x15334ac): `E = sqmx.a74(…)` (độ dài theo bước `A()`), `E < m` thì `E = m` (`m` = 16 chỉ
   ở lối ra vòng của nhánh 1008, 0x1530024; còn lại 0), `E += 10` (0x1532f3c), rồi `E = sqjv.a(E)` = `E < 1 ? E : (2E + 2) / 3`
-  (0x1533364). Giá trị `a74` từng mã và remake (`SkillScript.CastWait`): [battle-skills](battle-skills.md#chờ-sau-kỹ-năng-sqnca46).
+  (0x1533364). Giá trị `a74` từng mã và remake (`BattleFlow.CastWait`): [battle-skills](battle-skills.md#chờ-sau-kỹ-năng-sqnca46).
 
 #### Dữ liệu gói hết trận
 
@@ -233,7 +233,7 @@ hàm dựng `sqsz(seq, 8)` (`sqsz.c`, jadx `sqsz.java:121-132`), còn `z` luôn 
 `a48(…, z, A, B)` nhận đúng ô `z` (126), không phải `c` (77). Vậy `sqdn.p = 0` và `Z = R + p = R`.
 
 Gói mẫu `01 00000008 00000004 00000000 000000f9 …`: EXP 8, tiền 4, x = 0, n = 249 (ghi chép cũ "7 byte + u8 n" là `x` + `n`).
-Remake: **một** mô hình `BattleReward` cho cả gói và hộp thưởng: `BattleReward.Read(won, PacketReader)`, `MoveResult.Reward`,
+Remake: **một** mô hình `BattleReward` cho cả gói và hộp thưởng: `BattleMessages.Reward(won, PacketReader)`, `MoveResult.Reward`,
 `BattleFlow.Reward` (lấy lúc T), `BattleController.Reward` (= `Flow.Reward`), `BattleScreen.OnLeft` → `ShowResult` →
 `ResultDialogView` / `ResultDialogModel` (`Q = Gain`, `S = Bonus`, `Z = Money + Extra`, `K`/`L` từ `From`/`To`), xem
 [battle-ui](battle-ui.md#dữ-liệu-của-hộp).
@@ -264,7 +264,7 @@ Remake: **một** mô hình `BattleReward` cho cả gói và hộp thưởng: `B
     `Advance()` n lần.
 - Mỗi bước `A()` (trace `sqmx_A38`): `G` (`sqdc`), `H` (`sqc`), `I` (`sqld`), `U` (`sqef`), `V` (`sqei`), rồi `sqll.a_()` (0x140cd1c:
   hai người, bộ đếm `e`, cổng giữ thanh, ba thanh mỗi bên, tia `j`, `k`), rồi `L.a_()` (0x140d01c, banner `sqdt`).
-- Remake trước 02/12: mọi thứ một bước mỗi tick, không có `sqjv`. Nay: `Core/Battle/Presentation/StepPacer.cs` (`BattleFlowSpec.Pace` 3/2).
+- Remake trước 02/12: mọi thứ một bước mỗi tick, không có `sqjv`. Nay: `Core/Battle/Rules/StepPacer.cs` (`BattleFlowSpec.Pace` 3/2).
   `BattleStage.Step()` (mỗi tick): rung màn, `Board.Step`, `EffectsLayer.StepTick` (số nổi, combo, sao), `BuffIcons.Step`, rồi
   `Advance()` × `StepPacer.Next()`, rồi biển lượt. `BattleStage.Advance()` (một bước `A()`): `EffectsLayer.Step` (tinh thể, chùm hạt,
   nổ `sqke`), `SkillCaster.Step` (hiệu ứng kỹ năng, `SwordEffect`, phản ứng chờ), hai `FighterView.Step`, `HitCount`, cổng giữ và ba
@@ -1444,7 +1444,7 @@ có tín hiệu nào. ❓ Chưa có video game gốc lúc nộ đầy: [measure-
   | Cụm | | cao `H` = max đáy − min đỉnh = 59,25; đỉnh cụm ở `cy − H/2` | dải cao 88,875 |
 
   N = 12: con tâm x 453,233, số trái 503,833 và 524,816, luot tâm 611,267 (`oe_a5.out`). Các ô `s = 2` nhân đúng 2 (cùng file).
-  **Remake (03/12):** `BattleFlow` cộng `TurnsLeft += MoveResult.ExtraTurns` (số lượt thêm, như `G += F`) khi `Kind ≠ BattleCountSpec.SkipKind` (1); vào
+  **Remake (03/12):** `BattleFlow` cộng `TurnsLeft += MoveResult.ExtraTurns` (số lượt thêm, như `G += F`) khi `Kind ≠ BattleFlowSpec.Count.SkipKind` (1); vào
   `Turn` (luôn từ gói lượt `OnTurn` → `TakeTurn`, tức đường `e61`) gọi `IBattleStage.ShowCount(bên, N)` rồi `ShowTurn`. `BattleController`
   hiện `Notice` kiểu `Count`; `TurnBannerView` dựng các phần theo `BattleBanners.CountParts` (`BattleCountSpec`), màu theo bên, dải
   `BattleCountSpec.BandHeight`. Server remake gửi số lượt thêm (u8 `ExtraTurns` trong BattleTurn/BattleCast) theo luật đo được của server gốc

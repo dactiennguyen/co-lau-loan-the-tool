@@ -14,6 +14,5 @@ namespace Games.Core.Art
         public const uint OtherNameColor = Palette.Opaque | Palette.Name.White;
         public const uint TagColor = 0xFFFFD660;
         public const uint ShadowColor = 0xBF000000;
-        public static readonly string[] ClanRoleNames = { "Quân sĩ", "Tinh binh", "Thống lĩnh", "Quân sư", "Chủ soái" };
     }
 }

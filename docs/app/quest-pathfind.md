@@ -172,7 +172,7 @@ Còn mở: thứ tự vẽ so với bóng chat, số nổi (game vẽ mũi tên 
   sao `KeyFeed`, A* không chặt theo số tick + khoảng ngang / 13, tối đa 6000 chỗ nghỉ (như bot `NetJourneyTests`). Chuỗi bấm thật
   ra đúng chỗ đã thử vì cùng vật lý, cùng phím.
 - **Không đứng hình** (03/12): `PathSearch` giữ hàng đợi, tập đã thăm và chỗ nghỉ đang mở giữa các tick; `QuestPath.Tick` gọi
-  `Step(QuestPathSpec.SearchBudgetMs = 4)` mỗi tick và để nhân vật đứng yên (mask 0) tới khi tìm xong. Trước khi tìm nhả hết phím
+  `Step(PathPlannerSpec.SearchBudgetMs = 4)` mỗi tick và để nhân vật đứng yên (mask 0) tới khi tìm xong. Trước khi tìm nhả hết phím
   ảo (bản sao bắt đầu với bảng phím trống như bản thật); tìm xong mà nhân vật đã dời thì tìm lại. Hết chỗ thử hay quá 6000 chỗ nghỉ:
   "Không tìm được đường tới đích" ngay, không thử lại 4 lần. Chọn chia tick trên luồng chính thay vì luồng nền vì an toàn hơn (không
   chia sẻ trạng thái giữa luồng, huỷ chỉ là bỏ đối tượng). Chuỗi phím giữ dạng danh sách liên kết (không chép cả chuỗi mỗi thao

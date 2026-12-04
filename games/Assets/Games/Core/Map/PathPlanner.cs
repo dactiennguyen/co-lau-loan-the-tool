@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Controls;
-using Games.Core.Quest;
 
 namespace Games.Core.Map
 {
@@ -18,7 +17,7 @@ namespace Games.Core.Map
         /// <summary>Tìm trọn trong một lần gọi (test, đo). Trong game dùng <see cref="PathSearch"/> chia qua nhiều tick.
         /// null khi không tìm được trong <paramref name="maxNodes"/> chỗ nghỉ; <paramref name="failure"/> nói vì sao.</summary>
         public static List<int> Plan(PlatformBody start, KeyFeed feed, Func<PlatformBody, bool> goal, float targetX, out string failure,
-            int maxNodes = QuestPathSpec.MaxNodes)
+            int maxNodes = PathPlannerSpec.MaxNodes)
         {
             var search = new PathSearch(start, feed, goal, targetX, maxNodes);
             while (search.Step(double.PositiveInfinity) == PathSearch.State.Running) { }
@@ -111,7 +110,7 @@ namespace Games.Core.Map
         readonly int _maxNodes;
         readonly Dictionary<(int, int, bool), int> _seen = new Dictionary<(int, int, bool), int>();
         readonly MinHeap<Node> _queue = new MinHeap<Node>();
-        readonly List<int> _scratch = new List<int>(QuestPathSpec.SettleTicks + 64);
+        readonly List<int> _scratch = new List<int>(PathPlannerSpec.SettleTicks + 64);
         Node _current;
         int _macro;
 
@@ -126,7 +125,7 @@ namespace Games.Core.Map
         public readonly float StartX, StartY;
         public readonly MoveState StartState;
 
-        public PathSearch(PlatformBody start, KeyFeed feed, Func<PlatformBody, bool> goal, float targetX, int maxNodes = QuestPathSpec.MaxNodes)
+        public PathSearch(PlatformBody start, KeyFeed feed, Func<PlatformBody, bool> goal, float targetX, int maxNodes = PathPlannerSpec.MaxNodes)
         {
             _goal = goal;
             _targetX = targetX;
@@ -169,7 +168,7 @@ namespace Games.Core.Map
                     Status = State.Found;
                     return false;
                 }
-                var key = ((int)(b.X / QuestPathSpec.CellSize), (int)(b.Y / QuestPathSpec.CellSize), b.OnLadder);
+                var key = ((int)(b.X / PathPlannerSpec.CellSize), (int)(b.Y / PathPlannerSpec.CellSize), b.OnLadder);
                 if (_seen.TryGetValue(key, out int c) && c <= cost) continue;
                 _seen[key] = cost;
                 if (++Expanded > _maxNodes)
@@ -198,7 +197,7 @@ namespace Games.Core.Map
             _scratch.Clear();
             foreach (int mask in macro) Tick(n, mask);
             int still = 0;
-            for (int i = 0; i < QuestPathSpec.SettleTicks && !Rest(n.Body, still); i++)
+            for (int i = 0; i < PathPlannerSpec.SettleTicks && !Rest(n.Body, still); i++)
             {
                 float x = n.Body.X, y = n.Body.Y;
                 Tick(n, 0);
@@ -206,7 +205,7 @@ namespace Games.Core.Map
             }
             if (!Rest(n.Body, still)) return;
             n.Masks = new Path(from.Masks, _scratch.ToArray());
-            int h = (int)(Math.Abs(n.Body.X - _targetX) / QuestPathSpec.HeuristicDiv);
+            int h = (int)(Math.Abs(n.Body.X - _targetX) / PathPlannerSpec.HeuristicDiv);
             _queue.Enqueue(n, n.Masks.Count + h);
         }
 

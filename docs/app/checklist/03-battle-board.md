@@ -97,7 +97,7 @@ Cả 15 ca: binary = remake.
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
-| 48 | Tráo: 14 đơn vị/tick mỗi trục, vẽ nội suy | `Core/Battle/Presentation/PieceMotion.cs:142-146`, `:181-185`, `Core/Battle/Presentation/BattleBoardSpec.cs:15` | `sqck.b_` có hằng 14 (`sqfk.c(p, q, 14, 14)`) | `sqck.b_` 0x9831a8, `sqck.d15` 0x97c8dc † | r2 | ✅ |
+| 48 | Tráo: 14 đơn vị/tick mỗi trục, vẽ nội suy | `Core/Battle/Presentation/PieceMotion.cs:142-146`, `:181-185`, `Core/Battle/Rules/BattleBoardSpec.cs:15` | `sqck.b_` có hằng 14 (`sqfk.c(p, q, 14, 14)`) | `sqck.b_` 0x9831a8, `sqck.d15` 0x97c8dc † | r2 | ✅ |
 | 49 | Chờ sau tráo `E = 4`, rồi rẽ: có đoạn → 3, không → 2 | `BattleFlow.cs:385-390`, `:182-198`, `Core/Battle/Rules/BattleFlowSpec.cs:10` | `mov w8, 4`; `mov w8, 3` / `mov w8, 2` | 0x14d6894, 0x14bf884, 0x14bf9d0 | r2 | ✅ |
 | 50 | Tráo sai: trượt về, `E = 4`, âm `board_swap_fail` | `BattleFlow.cs:391-396`, `BattleFlowSpec.cs:11` | `mov w8, 4`; `cs[34] = 'board_swap_fail'` | 0x14d96c8, 0x14c7e44 | r2 + trace | ✅ |
 | 51 | Âm `board_swap` mỗi lần tráo | `BattleFlow.cs:386` phát | chuỗi chỉ nằm trong bảng `sqfp`; không thấy `sqnc`/`sqmx` nạp | `strref str board_swap` (chỉ `sqfp` register 0xc881e0) | trace | ❓ → ✅ (REA 02/12): giả lập cả đường tráo không có lời phát âm nào, `board_swap` chỉ nằm trong bảng `sqfp` ([battle-screen](../battle-screen.md#tráo-không-có-âm)); remake đã bỏ âm tráo (không còn lời phát `board_swap`): khớp |

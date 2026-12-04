@@ -296,11 +296,6 @@ namespace Games.Core.Battle.Presentation
             return SkillScriptSpec.Wait.Unknown;
         }
 
-        // docs/app/battle-skills.md#chờ-sau-kỹ-năng-sqnca46
-        /// <param name="skillWait">Wait returned by the skill script (<c>a74</c>).</param>
-        public static int CastWait(int code, int skillWait) =>
-            StepPacer.Ticks(Math.Max(skillWait, code == SkillScriptSpec.Wait.Phoenix ? SkillScriptSpec.Wait.PhoenixFloor : 0) + SkillScriptSpec.Wait.Add);
-
         static void LateHit(SkillPlan p, int t, int most) => p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, most, most - SkillScriptSpec.LateHitBars));
 
         public static string CastSound(int code) => (code / BattleSkillSpec.Stride) switch

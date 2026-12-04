@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Ai;
-using Games.Core.AutoFarm;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Match3;
@@ -37,10 +36,11 @@ namespace Games.UI.Screens
             // Tự đánh (docs/app/auto-fight-levels.md#chọn-hành-động): bảng kỹ năng để đọc hiệu ứng, ô bình mana của cửa sổ Tự động.
             autoPlay.MpPotion = HudPrefs.AutoMpPotion;
             autoPlay.MpPotionPct = HudPrefs.AutoMpPct;
-            Flow = new BattleFlow(this, start, rng, autoPlay: autoPlay);
-            Flow.Ai.Tree = SkillTreeData.Tree;
+            var ai = new AutoAi();
+            Flow = new BattleFlow(this, start, ai, rng, autoPlay: autoPlay);
+            ai.Tree = SkillTreeData.Tree;
             // Tự đánh nhớ những gì đã học qua các trận trong phiên (theo nhân vật, loại quái), như runner_v3.
-            Flow.Ai.Meet(start.Player, start.Opponent, aiMemory);
+            ai.Meet(start.Player, start.Opponent, aiMemory);
             Flow.Entered += OnEntered;
             Flow.Desynced += OnDesynced;
             view.Board.Swiped += m => Flow.TryMove(m);

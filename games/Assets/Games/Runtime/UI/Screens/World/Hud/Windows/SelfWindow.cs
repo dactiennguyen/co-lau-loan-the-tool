@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Map;
 using Games.Core.Skills;

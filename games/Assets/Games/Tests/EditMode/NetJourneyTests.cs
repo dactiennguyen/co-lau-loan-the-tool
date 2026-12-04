@@ -712,7 +712,7 @@ namespace Games.Tests
                 }
                 _fights++;
                 var stage = new JourneyStage(_battle);
-                var flow = new BattleFlow(stage, start, new Random(_fights));
+                var flow = new BattleFlow(stage, start, new AutoAi(), new Random(_fights));
                 Action<bool> onTurn = flow.OnTurn;
                 Action<MoveResult> onMoved = flow.OnResult;
                 Action<string> onRej = _ => flow.Reject();
