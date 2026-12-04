@@ -91,6 +91,7 @@ export function CraftsPage() {
           {(c.locked || c.xu_khoa || c.lock_from.length > 0 || (c.output.slot != null && c.quality > 0)) && (
             <div>
               {c.output.slot != null && c.quality > 0 && <Tag color={QUALITY_COLORS[c.quality]}>{QUALITY_NAMES[c.quality]}</Tag>}
+              {c.output.slot != null && c.quality < 3 && c.epic_rate > 0 && <Tag color={QUALITY_COLORS[3]}>{c.epic_rate}% {QUALITY_NAMES[3]}</Tag>}
               {c.locked && <Tag>khoá</Tag>}
               {c.xu_khoa && <Tag>Xu khóa hoặc Xu</Tag>}
               {c.lock_from.length > 0 && <Tag>khoá theo nguyên liệu</Tag>}
@@ -187,6 +188,7 @@ export function CraftsPage() {
                 output: { item: 1, slot: null, level: 0, qty: 1 },
                 fail_lose: [],
                 quality: 0,
+                epic_rate: 0,
                 locked: false,
                 lock_from: [],
               }),

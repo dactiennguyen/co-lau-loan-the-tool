@@ -868,6 +868,7 @@ xu_khoa = true
 level = 21
 output = { slot = "hat", level = 21 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 2
@@ -878,6 +879,7 @@ xu = 18900
 level = 51
 output = { slot = "hat", level = 51 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 3
@@ -888,6 +890,7 @@ xu = 64300
 level = 101
 output = { slot = "hat", level = 101 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 4
@@ -899,6 +902,7 @@ xu_khoa = true
 level = 21
 output = { slot = "armor", level = 21 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 5
@@ -909,6 +913,7 @@ xu = 20800
 level = 51
 output = { slot = "armor", level = 51 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 6
@@ -919,6 +924,7 @@ xu = 70700
 level = 101
 output = { slot = "armor", level = 101 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 7
@@ -930,6 +936,7 @@ xu_khoa = true
 level = 21
 output = { slot = "weapon", level = 21 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 8
@@ -940,6 +947,7 @@ xu = 26500
 level = 51
 output = { slot = "weapon", level = 51 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 9
@@ -950,6 +958,7 @@ xu = 90000
 level = 101
 output = { slot = "weapon", level = 101 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 10
@@ -961,6 +970,7 @@ xu_khoa = true
 level = 21
 output = { slot = "ring", level = 21 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 11
@@ -971,6 +981,7 @@ xu = 23700
 level = 51
 output = { slot = "ring", level = 51 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 12
@@ -981,6 +992,7 @@ xu = 80400
 level = 101
 output = { slot = "ring", level = 101 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 17
@@ -992,6 +1004,7 @@ xu_khoa = true
 level = 21
 output = { slot = "shoes", level = 21 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 18
@@ -1002,6 +1015,7 @@ xu = 20800
 level = 51
 output = { slot = "shoes", level = 51 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 19
@@ -1012,6 +1026,7 @@ xu = 70700
 level = 101
 output = { slot = "shoes", level = 101 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 20
@@ -1023,6 +1038,7 @@ xu_khoa = true
 level = 21
 output = { slot = "necklace", level = 21 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 21
@@ -1033,6 +1049,7 @@ xu = 23700
 level = 51
 output = { slot = "necklace", level = 51 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 22
@@ -1043,6 +1060,7 @@ xu = 80400
 level = 101
 output = { slot = "necklace", level = 101 }
 quality = 2
+epic_rate = 10
 
 [[craft]]
 id = 13

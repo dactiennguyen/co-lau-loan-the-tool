@@ -249,6 +249,26 @@ namespace Games
 
         public string RepairBag(HudState s, int slot) => Sent(_ch.Repair(DurabilityRow.Bag, slot));
 
+        /// <summary>
+        /// Hỏi server thưởng đúng hệ, bộ cùng hệ của món đang mặc ở ô <paramref name="kind"/> (client) hay ở ô túi
+        /// <paramref name="bagSlot"/> (game-server/docs/rules/items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ); trả lời về
+        /// <see cref="BonusArrived"/> với (nơi, ô) của server. False khi không gửi được hay không biết ô.
+        /// </summary>
+        public bool AskBonus(int kind, int bagSlot, out int place, out int slot)
+        {
+            place = kind >= 0 ? DurabilityRow.Worn : DurabilityRow.Bag;
+            slot = bagSlot;
+            if (kind >= 0 && !_wornSlot.TryGetValue(kind, out slot)) return false;
+            return slot >= 0 && _ch.ItemDetail(place, slot);
+        }
+
+        /// <summary>GearBonus của server (trả lời <see cref="AskBonus"/>).</summary>
+        public event Action<GearBonusRow> BonusArrived
+        {
+            add => _ch.BonusArrived += value;
+            remove => _ch.BonusArrived -= value;
+        }
+
         public string Use(HudState s, int slot) => Sent(_ch.UseItem(slot));
 
         public string Drop(HudState s, int slot) => Sent(_ch.Drop(slot));

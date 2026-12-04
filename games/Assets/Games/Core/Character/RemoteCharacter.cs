@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Items;
 using Games.Core.Net;
 
 namespace Games.Core.Character
@@ -62,6 +63,7 @@ namespace Games.Core.Character
                 Skills = CharacterMessages.Skills(f.Payload);
                 Changed?.Invoke();
             });
+            r.On(Opcodes.S2C.GearBonus, f => BonusArrived?.Invoke(CharacterMessages.GearBonus(f.Payload)));
         }
 
         /// <summary>CharacterInfo gần nhất; null khi chưa vào game.</summary>
@@ -84,6 +86,9 @@ namespace Games.Core.Character
 
         /// <summary>Một gói nhân vật hay túi đồ vừa tới.</summary>
         public event Action? Changed;
+
+        /// <summary>GearBonus trả lời <see cref="ItemDetail"/>.</summary>
+        public event Action<GearBonusRow>? BonusArrived;
 
         /// <summary>Đăng xuất, mất kết nối: quên nhân vật cũ.</summary>
         public void Reset()
@@ -115,5 +120,8 @@ namespace Games.Core.Character
         public bool OpenPanel(int panel) => _send(Opcodes.C2S.OpenPanel, CharacterMessages.OpenPanel(panel));
         public bool HideHat(bool hide) => _send(Opcodes.C2S.HideHat, CharacterMessages.HideHat(hide));
         public bool Repair(int place, int slot) => _send(Opcodes.C2S.Repair, CharacterMessages.Repair(place, slot));
+
+        /// <summary>Hỏi chỉ số và thưởng đúng hệ, bộ cùng hệ của món ở (nơi, ô); trả lời về <see cref="BonusArrived"/>.</summary>
+        public bool ItemDetail(int place, int slot) => _send(Opcodes.C2S.ItemDetail, CharacterMessages.ItemDetail(place, slot));
     }
 }

@@ -13,7 +13,8 @@ namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
-        public void ItemInfo(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null)
+        /// <param name="bonus">GearBonus của server (Online); null thì Online hỏi server rồi dựng lại popup khi có trả lời.</param>
+        public void ItemInfo(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null)
         {
             if (_current == null || it == null) return;
             HudState s = _hud.State;
@@ -64,7 +65,8 @@ namespace Games.UI.Screens
             if (maxDurability >= 1)
                 Line("Durability", L.F("item.info.durability", ("now", it.Durability), ("max", maxDurability)), it.Durability * 100 / maxDurability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
-            foreach (SetLine set in ItemSets.Lines(it, s.Equipped, c?.element ?? 0, s.GearSets, Items)) Line("Set", set.Text, set.Active ? SqbTeal : SqbGray);
+            List<SetLine> sets = bonus != null ? ItemSets.FromBonus(bonus) : ItemSets.Lines(it, s.Equipped, c?.element ?? 0, s.GearSets, Items);
+            foreach (SetLine set in sets) Line("Set", set.Text, set.Active ? SqbTeal : SqbGray);
             if (d.description.Length > 0)
             {
                 Text desc = HudUi.Para(b, "Desc", d.description, InfoSpec.LineSize, TextInk, false, TextAnchor.UpperLeft, left, cy - lineH / 2, iw - left * 2,
@@ -163,6 +165,33 @@ namespace Games.UI.Screens
                     buttons.Add((ItemSlotRules.Label(a), () => Act(a)));
             if (custom != null) buttons = custom;
             ButtonRow(f, w, InfoSpec.IY + ih + InfoSpec.ButtonsTop, buttons);
+            AskBonus(popup, it, d, wornKind, bagSlot, custom, bonus);
+        }
+
+        /// <summary>
+        /// Online: hỏi server thưởng đúng hệ, bộ cùng hệ của món đang mặc hay trong túi (ItemDetail → GearBonus,
+        /// game-server/docs/rules/items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ); có dòng để vẽ thì dựng lại popup với các dòng đó.
+        /// Popup đã đóng thì bỏ qua trả lời.
+        /// </summary>
+        void AskBonus(GameObject popup, ItemStack it, ItemDef d, int wornKind, int bagSlot, List<(string label, Action act)> custom, GearBonusRow bonus)
+        {
+            if (bonus != null || ItemCatalog.EquipKind(d.type) < 0 || !(_hud.WorldSource is RemoteWorldSource remote)) return;
+            if (!remote.AskBonus(wornKind, bagSlot, out int place, out int slot)) return;
+            Action<GearBonusRow> arrived = null;
+            arrived = row =>
+            {
+                if (popup == null)
+                {
+                    remote.BonusArrived -= arrived;
+                    return;
+                }
+                if (row.Place != place || row.Slot != slot) return;
+                remote.BonusArrived -= arrived;
+                if (ItemSets.FromBonus(row).Count == 0) return;
+                UnityEngine.Object.Destroy(popup);
+                ItemInfo(it, wornKind, bagSlot, custom, row);
+            };
+            remote.BonusArrived += arrived;
         }
 
         internal static float DetailWidth(bool phone, int stageWidth) =>

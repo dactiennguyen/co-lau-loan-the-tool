@@ -56,9 +56,10 @@ pub(crate) fn detail_body(cat: &Catalog, d: &Detail) -> Vec<u8> {
 }
 
 /// GearBonus: `u8 nơi, u8 ô, u8 hệ, u16 % đúng hệ, u8 đúng hệ nhân vật (0/1), u8 số món của bộ (0: không tính vào bộ),
-/// u16 % tấn công của bộ, u16 % HP của bộ, u8 số món cùng hệ đang mặc, u8 bộ đang chạy (0/1)`.
+/// u16 % tấn công của bộ, u16 % HP của bộ, u8 số món cùng hệ đang mặc, u8 bộ đang chạy (0/1), u8 n, n × {u8 số món,
+/// u16 % tấn công, u16 % HP, u8 số món cùng hệ đang mặc} (mọi bậc món tính vào), u8 số món của bậc đang chạy (0: không)`.
 pub(crate) fn bonus_body(b: &Bonus) -> Vec<u8> {
-    Writer::new()
+    let w = Writer::new()
         .u8(b.place)
         .u8(b.slot)
         .u8(b.element)
@@ -69,6 +70,16 @@ pub(crate) fn bonus_body(b: &Bonus) -> Vec<u8> {
         .u16(b.set_hp_percent.min(u16::MAX as u32) as u16)
         .u8(b.set_count)
         .u8(b.set_active as u8)
+        .u8(b.tiers.len() as u8);
+    b.tiers
+        .iter()
+        .fold(w, |w, t| {
+            w.u8(t.need)
+                .u16(t.attack_percent.min(u16::MAX as u32) as u16)
+                .u16(t.hp_percent.min(u16::MAX as u32) as u16)
+                .u8(t.count)
+        })
+        .u8(b.active_need)
         .into_bytes()
 }
 
@@ -106,6 +117,9 @@ pub mod client {
         pub set_hp_percent: u16,
         pub set_count: u8,
         pub set_active: bool,
+        /// `(số món, % tấn công, % HP, số món cùng hệ đang mặc)`.
+        pub tiers: Vec<(u8, u16, u16, u8)>,
+        pub active_need: u8,
     }
 
     pub fn read_gear_bonus(payload: &[u8]) -> Option<BonusRow> {
@@ -121,6 +135,8 @@ pub mod client {
             set_hp_percent: rd.u16()?,
             set_count: rd.u8()?,
             set_active: rd.u8()? == 1,
+            tiers: rd.list_u8(|rd| Some((rd.u8()?, rd.u16()?, rd.u16()?, rd.u8()?)))?,
+            active_need: rd.u8()?,
         };
         rd.done().then_some(row)
     }

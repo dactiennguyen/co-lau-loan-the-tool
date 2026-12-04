@@ -370,6 +370,10 @@ fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
         (5, true, 4, 4, true)
     );
     assert_eq!((b.set_attack_percent, b.set_hp_percent), (8, 8));
+    // Bậc 6 món của mặc định: món tính vào cả hai bậc, bậc đang chạy là 4.
+    let needs: Vec<(u8, u8)> = b.tiers.iter().map(|t| (t.need, t.count)).collect();
+    assert_eq!(needs, vec![(4, 4), (6, 4)]);
+    assert_eq!(b.active_need, 4);
     // Món Hiếm cùng hệ khi bộ 4 món Quý vẫn chạy: không thuộc bộ, không báo "đang chạy".
     p.equipment.push(Equipped {
         slot: 4,
@@ -385,7 +389,9 @@ fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
         (0, 0, 0, false),
         "Hiếm: không thưởng"
     );
+    assert!(b.tiers.is_empty() && b.active_need == 0);
     p.equipment[0].quality = 1;
     let b = bonus(&cat, &p, &detail(&cat, &p, WORN, 1).unwrap());
     assert_eq!((b.set_count, b.set_active), (3, false), "còn 3 món Quý");
+    assert_eq!(b.active_need, 0);
 }

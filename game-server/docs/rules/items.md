@@ -251,8 +251,11 @@ trong `[gear]` của `world.toml`.
   - Bậc 6 món (`B`, `C` của bản ghi, m = 6): chưa thấy số trên đồ thật; **suy luận 04/12** (người dùng nhờ): 6 món
     cùng hệ +15% tấn công, +15% sinh lực, từ Quý, thay bậc 4 (lấy bậc cao nhất). Sửa `[[gear.sets]]` `need = 6` khi đo được.
 - **Gói GearBonus** (152) đi ngay sau ItemDetail: % đúng hệ của món và món có cùng hệ nhân vật không; bậc bộ thấp nhất
-  món đó tính vào (số món, % tấn công, % HP), số món cùng hệ đang mặc, bộ của hệ đó có đang chạy không. Client dùng để
-  vẽ "Đúng hệ nhân vật: +x%" và "Bộ cùng hệ (n/4)" như popup của game gốc.
+  món đó tính vào (số món, % tấn công, % HP), số món cùng hệ đang mặc, bộ của hệ đó có đang chạy không; rồi mọi bậc món
+  tính vào (số món, % tấn công, % HP, số món cùng hệ đủ phẩm chất của bậc) và số món của bậc đang chạy nếu đó là bộ của
+  hệ món này (0: không). Client Online gửi ItemDetail khi mở popup một món đang mặc hay trong túi, rồi vẽ "Đúng hệ nhân
+  vật: +x% chỉ số trang bị" (xanh khi cùng hệ nhân vật), "Bộ cùng hệ (n/6)" và một dòng "Đủ k món: +a% tấn công, +h%
+  sinh lực" cho mỗi bậc (xanh ở bậc đang chạy), như popup của game gốc.
 
 Danh mục đủ 731 món của game, ý nghĩa, cách dùng và server đã dùng được chưa: [item-catalog.md](item-catalog.md).
 

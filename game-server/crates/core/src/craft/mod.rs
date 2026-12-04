@@ -7,6 +7,7 @@ pub use config::*;
 pub use messages::{CraftError, CraftNotice};
 
 use crate::action::{GameError, Outcome};
+use crate::common::Quality;
 use crate::data::Catalog;
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
@@ -172,7 +173,7 @@ pub fn craft(
         let g = match c.output.slot {
             Some(_) => {
                 let item = pick_gear(cat, p, c, &mut rng).ok_or(CraftError::NoRecipe)?;
-                Grant {
+                let mut g = Grant {
                     locked,
                     element: crate::ground::ELEMENTS[rng.below(crate::ground::ELEMENTS.len())],
                     quality: c.quality,
@@ -182,7 +183,12 @@ pub fn craft(
                         0
                     },
                     ..Grant::new(item, 1)
+                };
+                let epic = Quality::Epic.id();
+                if c.quality < epic && c.epic_rate > 0 && rng.below(100) < c.epic_rate as usize {
+                    g.quality = epic;
                 }
+                g
             }
             None => Grant {
                 locked,

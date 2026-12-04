@@ -107,6 +107,12 @@ export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (f
               <Select size="small" aria-label="Phẩm chất trang bị ngẫu nhiên" value={craft.quality} options={QUALITY_OPTIONS} onChange={(v) => onChange((c) => void (c.quality = v))} style={{ width: 100 }} />
             </Space>
           )}
+          {craft.output.slot != null && craft.quality < 3 && (
+            <Space size={6}>
+              <Typography.Text type="secondary">Ra {QUALITY_NAMES[3]}</Typography.Text>
+              <IntInput size="small" aria-label="Tỉ lệ ra Sử Thi" min={0} max={100} width={80} suffix="%" value={craft.epic_rate} onChange={(v) => onChange((c) => void (c.epic_rate = v))} />
+            </Space>
+          )}
           <Space size={6}>
             <Switch size="small" aria-label="Món ra khoá giao dịch" checked={craft.locked} onChange={(v) => onChange((c) => void (c.locked = v))} />
             <Typography.Text type="secondary">Khoá giao dịch</Typography.Text>

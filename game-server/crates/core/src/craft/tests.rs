@@ -352,3 +352,41 @@ fn config_checks_xu_khoa_and_lock_from() {
     assert!(out.iter().any(|e| e.contains("lock_from 592")), "{out:?}");
     assert!(out.iter().any(|e| e.contains("nhóm 0..=2")), "{out:?}");
 }
+
+/// Nhẫn Bậc II ×400 lần: `epic_rate = 10` ra Sử Thi khoảng 10%, còn lại đúng `quality`.
+fn epic_count(cat: &Catalog) -> usize {
+    (0..400u64)
+        .filter(|&seed| {
+            let mut p = at_smith(cat, 60, 30_000, &[(599, 24), (611, 24)]);
+            let made = craft(cat, &mut p, 11, 1, seed, &mut Outcome::default()).unwrap();
+            let q = p
+                .bag
+                .iter()
+                .find(|b| b.item_id == made.items[0])
+                .unwrap()
+                .quality;
+            assert!(q == 2 || q == Quality::Epic.id(), "{q}");
+            q == Quality::Epic.id()
+        })
+        .count()
+}
+
+#[test]
+fn gear_recipes_come_out_epic_one_time_in_ten() {
+    let mut cat = Catalog::builtin();
+    let gear = cat.crafts.iter().filter(|c| c.output.slot.is_some());
+    assert!(gear.clone().count() == 18 && gear.clone().all(|c| c.epic_rate == 10));
+    let n = epic_count(&cat);
+    assert!((20..=60).contains(&n), "10%: {n}/400");
+    cat.crafts.iter_mut().for_each(|c| c.epic_rate = 0);
+    assert_eq!(epic_count(&cat), 0, "epic_rate 0: luôn đúng quality");
+}
+
+#[test]
+fn config_checks_epic_rate() {
+    let mut cat = Catalog::builtin();
+    cat.crafts[0].epic_rate = 101;
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(out.iter().any(|e| e.contains("epic_rate 0–100")), "{out:?}");
+}

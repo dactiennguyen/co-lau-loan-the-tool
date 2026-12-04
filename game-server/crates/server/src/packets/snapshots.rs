@@ -855,12 +855,29 @@ fn gear_and_craft_packets() {
         set_hp_percent: 8,
         set_count: 3,
         set_active: false,
+        tiers: vec![
+            game_core::gear::BonusTier {
+                need: 4,
+                attack_percent: 8,
+                hp_percent: 8,
+                count: 3,
+            },
+            game_core::gear::BonusTier {
+                need: 6,
+                attack_percent: 15,
+                hp_percent: 15,
+                count: 3,
+            },
+        ],
+        active_need: 0,
     };
     check(
         "GearBonus",
         &super::gear::bonus_body(&b),
-        "01070400050104000800080300",
+        "010704000501040008000803000204000800080306000f000f0300",
     );
+    let row = super::gear::client::read_gear_bonus(&super::gear::bonus_body(&b)).unwrap();
+    assert_eq!(row.tiers, vec![(4, 8, 8, 3), (6, 15, 15, 3)]);
 }
 
 #[test]

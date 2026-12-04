@@ -282,8 +282,18 @@ pub fn active_set<'a>(cat: &'a Catalog, p: &crate::model::Player) -> Option<(u8,
     })
 }
 
-/// Thưởng của một món cho cửa sổ chi tiết (gói GearBonus).
+/// Một bậc bộ cùng hệ mà món tính vào (gói GearBonus).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BonusTier {
+    pub need: u8,
+    pub attack_percent: u32,
+    pub hp_percent: u32,
+    /// Số món đang mặc cùng hệ với món này, đủ phẩm chất của bậc.
+    pub count: u8,
+}
+
+/// Thưởng của một món cho cửa sổ chi tiết (gói GearBonus).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bonus {
     pub place: u8,
     pub slot: u8,
@@ -301,6 +311,10 @@ pub struct Bonus {
     pub set_count: u8,
     /// Bậc bộ cao nhất đang chạy có phải bộ của hệ món này.
     pub set_active: bool,
+    /// Mọi bậc món này tính vào, theo thứ tự `[[gear.sets]]` (bậc đầu là `set_need`).
+    pub tiers: Vec<BonusTier>,
+    /// `need` của bậc đang chạy khi đó là bộ của hệ món này và món tính vào bậc đó; 0: không.
+    pub active_need: u8,
 }
 
 pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
@@ -312,6 +326,15 @@ pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
         .iter()
         .find(|t| d.quality >= t.min_quality)
         .filter(|_| equip);
+    let tiers: Vec<&SetTier> = if equip {
+        cat.gear
+            .sets
+            .iter()
+            .filter(|t| d.quality >= t.min_quality)
+            .collect()
+    } else {
+        Vec::new()
+    };
     Bonus {
         place: d.place,
         slot: d.slot,
@@ -327,6 +350,18 @@ pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
         set_hp_percent: tier.map_or(0, |t| t.hp_percent),
         set_count: tier.map_or(0, |t| set_count(cat, p, d.element, t.min_quality)),
         set_active: tier.is_some() && active_set(cat, p).is_some_and(|(el, _)| el == d.element),
+        tiers: tiers
+            .iter()
+            .map(|t| BonusTier {
+                need: t.need,
+                attack_percent: t.attack_percent,
+                hp_percent: t.hp_percent,
+                count: set_count(cat, p, d.element, t.min_quality),
+            })
+            .collect(),
+        active_need: active_set(cat, p)
+            .filter(|(el, t)| *el == d.element && d.quality >= t.min_quality && equip)
+            .map_or(0, |(_, t)| t.need),
     }
 }
 
