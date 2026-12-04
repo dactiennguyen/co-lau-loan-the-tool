@@ -47,6 +47,51 @@ namespace Games.UI.Specs
         public const float LineFactor = HudCommonSpec.LineFactor;
 
         public static readonly Rect Upgrade = new Rect(706.6f, 426.7f, 140 * K, 42 * K);
+
+        // docs/remake/portrait-mode.md#cửa-sổ: cây khi dọc. sqca.h tạo sqik(460, true) → sqfb(0,72) (jadx sqik.<init>); sqfb.draw 0x38db6e8 với
+        // z < 1 không vẽ ảnh nền mà gọi sqfb.a(Batch, W/2, H, alpha) 0x38dfd4c vẽ đường; giả lập ở W 190, H 282 (Frida v.sqff 190 × 282).
+        public static class Portrait
+        {
+            public const float Z = 0.72f, ViewW = 190, ViewH = 282, CenterX = ViewW / 2, BaseDx = -21;
+            public const float Slot = SlotBase;
+            public static readonly Rect Level = new Rect(0, SlotBase - LevelInset - LevelBoxH, SlotBase - LevelInset, LevelBoxH);
+
+            /// <summary>sqfb.a(IF) 0x38d7cd4: x = W/2 − 21 + Math.round((dx + 21) · z); đỉnh = −dy − 42 (y không thu).</summary>
+            public static Rect SlotRect(int i) =>
+                new Rect(CenterX + BaseDx + Mathf.Floor((SlotTable[i].x - BaseDx) * Z + 0.5f), -SlotTable[i].y - SlotBase, Slot, Slot);
+
+            /// <summary>Màu đường sqfb.j/k/l (clinit 0x38e7564…).</summary>
+            public const int ColorOuter = 0xa58550, ColorMid = 0xebd296, ColorInner = 0xfef3c6;
+
+            /// <summary>Đường dọc a(x, đáy, đỉnh) 0x38e30ac (y lên): (x − 3, 6), (x − 2, 4), (x − 1, 2); đường ngang b(x1, x2, y) 0x38e3ab0:
+            /// (x1 − 3, y − 3, x2 − x1 + 6, 6), (x1 − 2, y − 2, x2 − x1 + 4, 4), (x1 − 2, y − 1, x2 − x1 + 4, 2); mũi tên c(x, đỉnh, đáy) 0x38e448c
+            /// = a(x, đáy + 10, đỉnh) + vùng (134, 141, 20, 15) của skill_tree_bg vẽ 16 × 12 ở (x − 8, đáy).</summary>
+            public static readonly Vector3Int[] Vertical = { new Vector3Int(95, 220, 235) };
+            public static readonly Vector3Int[] Horizontal = { new Vector3Int(29, 160, 220) };
+            public static readonly Vector3Int[] Arrows =
+            {
+                new Vector3Int(29, 220, 192), new Vector3Int(29, 146, 121), new Vector3Int(29, 75, 51),
+                new Vector3Int(95, 220, 157), new Vector3Int(95, 111, 87),
+                new Vector3Int(160, 220, 192), new Vector3Int(160, 146, 121), new Vector3Int(160, 75, 51),
+            };
+            public static readonly Rect ArrowSrc = new Rect(134, 141, 20, 15);
+            public const float ArrowW = 16, ArrowH = 12, ArrowDx = -8, ShaftGap = 10;
+
+            /// <summary>Ba lớp của một đường dọc (x, đáy, đỉnh, y lên), đổi sang y xuống trong vùng cây.</summary>
+            public static Rect[] VerticalRects(int x, int bottom, int top) => new[]
+            {
+                Down(x - 3, bottom, 6, top - bottom), Down(x - 2, bottom, 4, top - bottom), Down(x - 1, bottom, 2, top - bottom),
+            };
+
+            public static Rect[] HorizontalRects(int x1, int x2, int y) => new[]
+            {
+                Down(x1 - 3, y - 3, x2 - x1 + 6, 6), Down(x1 - 2, y - 2, x2 - x1 + 4, 4), Down(x1 - 2, y - 1, x2 - x1 + 4, 2),
+            };
+
+            public static Rect ArrowRect(int x, int bottom) => Down(x + ArrowDx, bottom, ArrowW, ArrowH);
+
+            static Rect Down(float x, float y, float w, float h) => new Rect(x, ViewH - y - h, w, h);
+        }
         public const string ButtonPressed = "ui/x1/btn_blue_pressed";
 
         // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4

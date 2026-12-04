@@ -148,9 +148,12 @@ namespace Games.UI.Screens
         // docs/app/checklist/08-end-drops-npc-pet.md#rea-tĩnh-0312
         public void TapBody(NpcView npc)
         {
-            if (npc.Selected) Talk(npc);
-            else Select(npc);
+            if (!npc.Selected) Select(npc);
+            else if (ActSelected == null || !ActSelected(npc)) Talk(npc);
         }
+
+        /// <summary>Chạm thân NPC đã chọn: đường hành động <c>sqir.G()</c> của bản đồ (xét tầm, ngoài tầm thì tự đi tới).</summary>
+        public Func<NpcView, bool> ActSelected;
 
         public event Action<NpcView> NpcSelected;
 

@@ -19,8 +19,9 @@ namespace Games.UI.Screens
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();
 
-            float labelW = BattleGeometry.ChatWidth(Bu.StageSize().w), pad = BattleDialogLayout.ChatInsetStart;
-            Rect box = BattleDialogLayout.Chat(labelW);
+            (int stageW, int stageH) = Bu.StageSize();
+            float labelW = BattleGeometry.ChatWidth(stageW), pad = BattleDialogLayout.ChatInsetStart;
+            Rect box = BattleDialogLayout.Chat(labelW, bottom: BattleDialogLayout.ChatBottom(StageMode.Portrait, stageH));
             float x = box.x, y = box.y, w = box.width, h = box.height;
             const int border = DialogSpec.Notice.FrameBorder;
             Image frame = Hu.Nine(block.transform, "Frame", DialogSpec.Notice.Frame, border, border, border, border, x, y, w, h, Edge.B);

@@ -20,6 +20,7 @@ namespace Games.EditorTools
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
             "mock-market-sell", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
+            "mock-whisper",
         };
 
         const int SlotFxTicks = 6;
@@ -92,6 +93,14 @@ namespace Games.EditorTools
                 case "mock-toast":
                     UiKit.Toast(root, "Đã trang bị Thanh Lam Đao");
                     break;
+                case "mock-whisper":
+                {
+                    // Hộp "Chat với X" (WhisperBox), mở như "Chat với" của cửa sổ Bạn bè.
+                    hud.Open("friends");
+                    var windows = (HudWindows)typeof(WorldHud).GetField("_windows", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(hud);
+                    windows.WhisperBox(root, 1, "Hoa Mai");
+                    break;
+                }
                 case "mock-toast3":
                     UiKit.Toast(root, "Đã trang bị Thanh Lam Đao");
                     UiKit.Toast(root, "Nhận được 30.000 Xu khóa");

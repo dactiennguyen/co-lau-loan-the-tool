@@ -67,6 +67,10 @@ namespace Games.UI.Specs
         {
             public const int Half = 248, RightGap = 548, MinX = 256;
             public const float Y = HudInfoSpec.Y;
+            // docs/remake/portrait-mode.md#khung-chân-dung-thứ-hai-khi-dọc: sql.e() = sqi.a(sqo.h, sqo.g) (0x1cc0db0) trả W − 254 khi dọc,
+            // sql.g() = sqi.a(sqo.g) (0x1cc106c) + squ.e() trả 290 khi dọc (giả lập 03/12: 500 → 246, 1068 → 814, 983 → 729).
+            public const int PortraitRightGap = 254;
+            public const float PortraitY = 290;
             public const float NoExpShift = 11;
             public const bool Mirrored = false;
         }

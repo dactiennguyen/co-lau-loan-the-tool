@@ -4,6 +4,7 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.CharacterCreateSpec;
+using Portrait = Games.UI.Specs.CharacterCreateSpec.Portrait;
 
 namespace Games.UI.Screens
 {
@@ -33,7 +34,8 @@ namespace Games.UI.Screens
             if (_art != null && _art.background != null)
             {
                 Image background = UiKit.Image("Background", root, Color.white, _art.background);
-                UiKit.Stretch(background.rectTransform);
+                if (StageMode.Portrait) AuthArtwork.Cover(background);
+                else UiKit.Stretch(background.rectTransform);
                 background.raycastTarget = false;
             }
             if (_art != null && _art.ageBanner != null)
@@ -45,14 +47,18 @@ namespace Games.UI.Screens
             if (_art != null && _art.stone != null)
             {
                 Image stone = UiKit.Image("Stone", root, Color.white, _art.stone);
-                UiKit.Center(stone.rectTransform, Spec.StoneSize, Spec.StoneOffset);
+                if (StageMode.Portrait) UiKit.Corner(stone.rectTransform, new Vector2(0.5f, 0), Spec.StoneSize, PortraitStone(Spec.StoneSize.x / 2, 0));
+                else UiKit.Center(stone.rectTransform, Spec.StoneSize, Spec.StoneOffset);
                 stone.raycastTarget = false;
             }
 
             if (_art != null && _art.clothing != null && _art.clothingFrames != null && _art.hair != null && _art.hairFrames != null &&
                 _art.faces != null && _art.faceFrames != null)
             {
-                RectTransform stage = UiKit.Center(UiKit.Node("Stage", root), Vector2.zero, Spec.FeetOffset);
+                RectTransform stage = StageMode.Portrait
+                    ? UiKit.Corner(UiKit.Node("Stage", root), new Vector2(0.5f, 0), Vector2.zero,
+                        PortraitStone(Portrait.FeetFromStone.x * HudStageSpec.Scale, Spec.StoneSize.y - Portrait.FeetFromStone.y * HudStageSpec.Scale))
+                    : UiKit.Center(UiKit.Node("Stage", root), Vector2.zero, Spec.FeetOffset);
                 _artworkPreview = new CharacterRig(stage, CharacterSheets.Load(), Spec.CharacterZoom) { FacingRight = Spec.CharacterMirrored };
             }
             else
@@ -69,9 +75,19 @@ namespace Games.UI.Screens
 
             RectTransform buttons = UiKit.Stretch(UiKit.Node("Buttons", root));
             Button exit = BottomButton(buttons, "Exit", "Thoát", App.Logout);
-            UiKit.Corner((RectTransform)exit.transform, Vector2.zero, Spec.ButtonSize, new Vector2(Spec.ExitLeft, Spec.ButtonBottom));
             _enterButton = BottomButton(buttons, "Enter", "Vào game", Create);
-            UiKit.Corner((RectTransform)_enterButton.transform, new Vector2(0.5f, 0), Spec.ButtonSize, new Vector2(0, Spec.ButtonBottom));
+            if (StageMode.Portrait)
+            {
+                // sqbp.layout: "Vào game" bên trái, "Thoát" bên phải, cách giữa màn 12 mỗi bên.
+                float side = Portrait.ButtonGap * HudStageSpec.Scale + Spec.ButtonSize.x / 2;
+                UiKit.Corner((RectTransform)_enterButton.transform, new Vector2(0.5f, 0), Spec.ButtonSize, new Vector2(-side, Spec.ButtonBottom));
+                UiKit.Corner((RectTransform)exit.transform, new Vector2(0.5f, 0), Spec.ButtonSize, new Vector2(side, Spec.ButtonBottom));
+            }
+            else
+            {
+                UiKit.Corner((RectTransform)exit.transform, Vector2.zero, Spec.ButtonSize, new Vector2(Spec.ExitLeft, Spec.ButtonBottom));
+                UiKit.Corner((RectTransform)_enterButton.transform, new Vector2(0.5f, 0), Spec.ButtonSize, new Vector2(0, Spec.ButtonBottom));
+            }
             Keyboard(Create, _nameInput);
         }
 
@@ -80,7 +96,9 @@ namespace Games.UI.Screens
             Sprite panelSprite = _art != null && _art.panel != null ? _art.panel : UiKit.Rounded;
             Image panel = UiKit.Image("Form", root, _art != null && _art.panel != null ? Color.white : Theme.panel, panelSprite);
             panel.pixelsPerUnitMultiplier = Spec.PanelSlice;
-            RectTransform form = UiKit.Center(panel.rectTransform, Spec.PanelSize, Spec.PanelOffset);
+            RectTransform form = StageMode.Portrait
+                ? UiKit.Corner(panel.rectTransform, new Vector2(0.5f, 0), Spec.PanelSize, new Vector2(0, Portrait.FormBottom * HudStageSpec.Scale))
+                : UiKit.Center(panel.rectTransform, Spec.PanelSize, Spec.PanelOffset);
 
             Text title = Label(form, "Title", "Tạo Nhân Vật", HeadingFont, Spec.TitleFont, Color.white, TextAnchor.MiddleCenter, false);
             UiKit.Place(title.rectTransform, Spec.Title);
@@ -109,6 +127,13 @@ namespace Games.UI.Screens
             if (_art != null && _art.input != null) ((Text)_nameInput.placeholder).font = BodyFont;
             UiKit.Place((RectTransform)_nameInput.transform, Spec.Name);
             return form;
+        }
+
+        /// <summary>Điểm (x, y) tính từ mép trái-dưới của bệ đá khi dọc → vị trí neo giữa-đáy màn (Unity units).</summary>
+        static Vector2 PortraitStone(float x, float y)
+        {
+            float w = StageSize.Current().w;
+            return new Vector2((Portrait.StoneLeft(w) - w / 2) * HudStageSpec.Scale + x, Portrait.StoneBottom * HudStageSpec.Scale + y);
         }
 
         Text Selector(RectTransform form, int row, Rect rect)

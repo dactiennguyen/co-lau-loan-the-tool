@@ -4,6 +4,7 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using ChatSpec = Games.UI.Specs.HudWorldChatSpec;
+using ChatPortrait = Games.UI.Specs.HudWorldChatSpec.Portrait;
 
 namespace Games.UI.Screens
 {
@@ -22,19 +23,36 @@ namespace Games.UI.Screens
         public void Chat(int channel)
         {
             HudState s = _hud.State;
-            RectTransform f = Dialog("World", "Trò chuyện", ChatSpec.Box);
-            const float l = ChatSpec.ListX, w = ChatSpec.ListW;
-            Image list = Panel(f, "List", l, ChatSpec.ListY, w, ChatSpec.ListH);
-            RectTransform rows = Scroll(list.transform, "Rows", ChatSpec.RowsX, ChatSpec.RowsY, w - ChatSpec.RowsInset, ChatSpec.RowsH, out ScrollRect scroll);
+            bool portrait = StageMode.Portrait;
+            float stageH = StageSize.Current().h;
+            RectTransform f;
+            if (portrait)
+            {
+                (int sw, int sh) = StageSize.Current();
+                f = Dialog("World", "Trò chuyện", FromStage(HudPortraitDialogSpec.Box(ChatPortrait.W, ChatPortrait.H(stageH), sw, sh)));
+            }
+            else f = Dialog("World", "Trò chuyện", ChatSpec.Box);
+            float l = portrait ? ChatPortrait.X : ChatSpec.ListX, w = portrait ? ChatPortrait.ContentW : ChatSpec.ListW;
+            float listY = portrait ? ChatPortrait.ListTop : ChatSpec.ListY, listH = portrait ? ChatPortrait.ListH(stageH) : ChatSpec.ListH;
+            Image list = Panel(f, "List", l, listY, w, listH);
+            float rowsW = portrait ? w - 2 * ChatPortrait.RowsInset : w - ChatSpec.RowsInset;
+            RectTransform rows = portrait
+                ? Scroll(list.transform, "Rows", ChatPortrait.RowsInset, ChatPortrait.RowsInset, rowsW, listH - 2 * ChatPortrait.RowsInset, out ScrollRect scroll)
+                : Scroll(list.transform, "Rows", ChatSpec.RowsX, ChatSpec.RowsY, rowsW, ChatSpec.RowsH, out scroll);
+            float rowsH = portrait ? listH - 2 * ChatPortrait.RowsInset : ChatSpec.RowsH, lineW = rowsW - (ChatSpec.ListW - ChatSpec.RowsInset - (ChatSpec.ListW - ChatSpec.LineInset));
             Text empty = Label(list.transform, "Empty", "Chưa có tin nhắn nào.", ChatSpec.EmptySize, Color.black, false, TextAnchor.MiddleCenter,
-                0, ChatSpec.EmptyY, w, ChatSpec.ListH);
-            RectTransform bar = Hu.Node(f, "Bar", ChatSpec.BarX, ChatSpec.BarY, w, ChatSpec.BarH);
-            InputField input = Field(f, "Input", "", ChatSpec.InputMax, l, ChatSpec.InputY, ChatSpec.InputW, ChatSpec.InputH, HudCommonSpec.Field.Background,
+                0, ChatSpec.EmptyY, w, listH);
+            RectTransform bar = portrait
+                ? Hu.Node(f, "Bar", l, ChatPortrait.BarY(stageH), w, ChatPortrait.BarH)
+                : Hu.Node(f, "Bar", ChatSpec.BarX, ChatSpec.BarY, w, ChatSpec.BarH);
+            float inputY = portrait ? ChatPortrait.InputY(stageH) : ChatSpec.InputY, inputH = portrait ? ChatPortrait.InputH : ChatSpec.InputH;
+            float inputW = portrait ? w - ChatPortrait.SendW - ChatPortrait.SendGap : ChatSpec.InputW;
+            InputField input = Field(f, "Input", "", ChatSpec.InputMax, l, inputY, inputW, inputH, HudCommonSpec.Field.Background,
                 HudCommonSpec.Field.Slice);
             if (input.placeholder is Text phText) { phText.color = HudColorSpec.Gdx.DarkGray; phText.fontSize = Mathf.RoundToInt(ChatSpec.FontSize * HudStageSpec.Scale); }
             input.textComponent.fontSize = Mathf.RoundToInt(ChatSpec.FontSize * HudStageSpec.Scale);
             int shown = channel;
-            Btn(f, "Gửi", true, ChatSpec.Send, () => Send());
+            Btn(f, "Gửi", true, portrait ? new Rect(l + w - ChatPortrait.SendW, inputY, ChatPortrait.SendW, inputH) : ChatSpec.Send, () => Send());
 
             _chatRefill = () => Fill(shown, true);
 
@@ -53,8 +71,8 @@ namespace Games.UI.Screens
                     string c = ColorUtility.ToHtmlStringRGB(ChannelColor(line.Channel));
                     string who = string.IsNullOrEmpty(line.Name) ? "" : $"<color=#{Palette.Chat.Name:x6}>{NoTags(line.Name)}</color>: ";
                     Text t = Hu.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.Text)}", ChatSpec.FontSize, Ink, false,
-                        TextAnchor.UpperLeft, ChatSpec.LineX, y, w - ChatSpec.LineInset, ChatSpec.LineH);
-                    float hgt = WrapHeight(t, ChatSpec.LineX, y, w - ChatSpec.LineInset);
+                        TextAnchor.UpperLeft, ChatSpec.LineX, y, lineW, ChatSpec.LineH);
+                    float hgt = WrapHeight(t, ChatSpec.LineX, y, lineW);
                     if (k == HudState.ChatPrivate && line.PeerId != 0)
                     {
                         // "Chọn một tin riêng để trả lời": chạm tin thì mở hộp "Chat với X" (cách game gốc chọn tin: chưa đo).
@@ -67,7 +85,7 @@ namespace Games.UI.Screens
                     n++;
                 }
                 empty.gameObject.SetActive(n == 0);
-                ContentHeight(rows, Mathf.Max(ChatSpec.RowsH, y));
+                ContentHeight(rows, Mathf.Max(rowsH, y));
                 scroll.verticalNormalizedPosition = 0;
                 string hint = k switch
                 {
@@ -83,9 +101,11 @@ namespace Games.UI.Screens
                 input.interactable = k == HudState.ChatNear || k == HudState.ChatWorld || k == HudState.ChatClan;
                 if (k == HudState.ChatWorld)
                 {
-                    Image box = Hu.Img(bar, "HideWorld", s.HideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, 0, 0, ChatSpec.CheckSize, ChatSpec.CheckSize);
-                    Hu.Txt(bar, "HideWorldLabel", "Ẩn chat thế giới trên màn chơi", ChatSpec.CheckLabelSize, Ink, true, TextAnchor.MiddleLeft,
-                        ChatSpec.CheckLabel);
+                    float cs = portrait ? ChatPortrait.CheckSize : ChatSpec.CheckSize;
+                    Image box = Hu.Img(bar, "HideWorld", s.HideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, 0, portrait ? ChatPortrait.CheckY : 0, cs, cs);
+                    // Dọc: nhãn của CheckBox là " Ẩn chat…" có dấu cách đầu (Frida P-chat-open.tw.log Label 44,169).
+                    Hu.Txt(bar, "HideWorldLabel", portrait ? " Ẩn chat thế giới trên màn chơi" : "Ẩn chat thế giới trên màn chơi", ChatSpec.CheckLabelSize, Ink, true, TextAnchor.MiddleLeft,
+                        portrait ? ChatPortrait.CheckLabel : ChatSpec.CheckLabel);
                     Hu.Click(box, () => { s.HideWorldChat = !s.HideWorldChat; Hu.SetSprite(box, s.HideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off); });
                 }
             }
@@ -102,17 +122,34 @@ namespace Games.UI.Screens
 
             string[] icons = ChatSpec.ChannelIcons;
             var tabs = new Image[HudState.ChatChannels.Length];
+            Transform tabParent = portrait ? TabStrip(f, l, ChatPortrait.TabsY, w, ChatPortrait.TabsH, ChatPortrait.TabStep * tabs.Length - (ChatPortrait.TabStep - ChatPortrait.TabW)) : f;
             for (int i = 0; i < tabs.Length; i++)
             {
                 int k = i;
-                tabs[i] = IconTab(f, HudState.ChatChannels[i], icons[i], i == channel, ChatSpec.TabX + ChatSpec.TabStep * i, ChatSpec.TabY,
-                    ChatSpec.TabW, ChatSpec.TabH, () =>
+                tabs[i] = IconTab(tabParent, HudState.ChatChannels[i], icons[i], i == channel,
+                    portrait ? ChatPortrait.TabStep * i : ChatSpec.TabX + ChatSpec.TabStep * i, portrait ? ChatPortrait.TabY : ChatSpec.TabY,
+                    portrait ? ChatPortrait.TabW : ChatSpec.TabW, portrait ? ChatPortrait.TabH : ChatSpec.TabH, () =>
                 {
                     for (int j = 0; j < tabs.Length; j++) SetTab(tabs[j], j == k);
                     Fill(k);
                 });
             }
             Fill(channel);
+        }
+
+        /// <summary>Hàng tab cuộn ngang (ScrollPane của sqkb khi dọc: 6 tab 708 rộng trong 460).</summary>
+        static RectTransform TabStrip(Transform parent, float x, float y, float w, float h, float contentW)
+        {
+            RectTransform view = Hu.Node(parent, "Tabs", x, y, w, h);
+            view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
+            view.gameObject.AddComponent<RectMask2D>();
+            RectTransform content = Hu.Node(view, "Content", 0, 0, contentW, h);
+            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = view;
+            scroll.vertical = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            return content;
         }
 
         // docs/app/hud-windows.md#kênh-chat-đọc-tĩnh-0312

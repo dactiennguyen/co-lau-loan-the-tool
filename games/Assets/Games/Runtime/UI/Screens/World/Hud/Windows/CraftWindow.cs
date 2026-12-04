@@ -8,6 +8,7 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.HudSmithSpec;
+using SmithPortrait = Games.UI.Specs.HudSmithSpec.Portrait;
 
 namespace Games.UI.Screens
 {
@@ -56,7 +57,7 @@ namespace Games.UI.Screens
             Image dim = Hu.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
             Hu.Click(dim, Close).transition = Selectable.Transition.None;
-            _craftRoot = Hu.Node(block, "Window", Spec.Box, Edge.C);
+            _craftRoot = SmithWindowNode(block);
             bench.Open(CraftHave);
             DrawCraft();
         }
@@ -101,7 +102,8 @@ namespace Games.UI.Screens
             if (_craftRoot == null || _craft == null) return;
             Clear(_craftRoot);
             CraftBench b = _craft;
-            float w = Spec.Box.width, h = Spec.Box.height;
+            SmithGeo g = SmithLayout();
+            float w = g.W, h = g.H;
             Image frame = Hu.Nine(_craftRoot, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, 0, 0, w, h);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
@@ -110,27 +112,30 @@ namespace Games.UI.Screens
             Image plate = Hu.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, Spec.PlateTop, plateW, plateH);
             Hu.Txt(plate.transform, "Title", b.Title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH, Edge.TL,
                 HudFontSpec.Outline, Color.black);
-            Hu.Click(Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, Spec.Close), Close);
-            Tab(f, SmithSpec.TabFuse, _craftTab == 0, Spec.Tab0, () => CraftTab(0));
-            Tab(f, SmithSpec.TabBag, _craftTab == 1, Spec.Tab1, () => CraftTab(1));
-            RectTransform stack = Hu.Node(f, "Stack", Spec.Stack);
+            Hu.Click(Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), Close);
+            Tab(f, SmithSpec.TabFuse, _craftTab == 0, g.Tab0, () => CraftTab(0));
+            Tab(f, SmithSpec.TabBag, _craftTab == 1, g.Tab1, () => CraftTab(1));
+            RectTransform stack = Hu.Node(f, "Stack", g.Stack);
             if (_craftTab == 1)
             {
-                CraftBag(stack);
+                CraftBag(stack, g);
             }
             else
             {
-                CraftGrid(stack);
-                Image panel = Panel(stack, "Text", Spec.Fuse.Text);
+                int n = Math.Max(b.Slots, b.Grid.Count);
+                CraftGrid(stack, g);
+                Rect textRect = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW) : Spec.Fuse.Text;
+                Image panel = Panel(stack, "Text", textRect);
                 Text t = Hu.Para(panel.transform, "Body", SmithRich(b.Text), Spec.TextPanel.Size, Color.black, false, TextAnchor.UpperLeft,
-                    Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, Spec.TextPanel.Width, Spec.Fuse.Text.height - Spec.TextPanel.Top);
+                    Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width,
+                    textRect.height - Spec.TextPanel.Top);
                 t.verticalOverflow = VerticalWrapMode.Truncate;
-                CraftStart(f);
+                CraftStart(f, g);
             }
             HudState s = _hud.State;
-            SmithMoney(f, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Xu);
-            SmithMoney(f, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.XuLock);
-            SmithMoney(f, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Luong);
+            SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Xu);
+            SmithMoney(f, g, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.XuLock);
+            SmithMoney(f, g, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Luong);
         }
 
         void CraftTab(int tab)
@@ -140,9 +145,9 @@ namespace Games.UI.Screens
             DrawCraft();
         }
 
-        void CraftStart(RectTransform f)
+        void CraftStart(RectTransform f, SmithGeo g)
         {
-            Image bg = Hu.Nine(f, "Start", Spec.StartUp, Spec.StartSlice, Spec.Start);
+            Image bg = Hu.Nine(f, "Start", Spec.StartUp, Spec.StartSlice, g.Start);
             Hu.Txt(bg.transform, "Label", SmithSpec.StartFuse, Spec.StartFont, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.Start.width,
                 Spec.Start.height, Edge.TL, HudFontSpec.Outline, Color.black).raycastTarget = false;
             Button button = Hu.Click(bg, CraftBegin);
@@ -155,34 +160,36 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Lưới <c>sqj</c> n ô (căn giữa như <c>sqfs</c>), mỗi ô một chồng đã đặt.</summary>
-        void CraftGrid(RectTransform stack)
+        void CraftGrid(RectTransform stack, SmithGeo g)
         {
-            Image panel = Panel(stack, "Grid", Spec.Fuse.Grid);
             List<CraftPlaced> grid = _craft.Grid;
             int n = Math.Max(_craft.Slots, grid.Count);
-            float left = HudCraftSpec.Cells.Left(n);
+            Image panel = Panel(stack, "Grid", g.Portrait ? SmithPortrait.FuseGrid(n, g.ContentW) : Spec.Fuse.Grid);
+            float left = g.Portrait ? SmithPortrait.CellLeft(n, g.ContentW) : HudCraftSpec.Cells.Left(n);
+            int cols = g.Portrait ? SmithPortrait.Columns(g.ContentW) : HudCraftSpec.Cells.Columns;
             for (int i = 0; i < n; i++)
             {
-                float x = left + HudCraftSpec.Cells.Step * (i % HudCraftSpec.Cells.Columns);
-                float y = HudCraftSpec.Cells.Top + HudCraftSpec.Cells.Step * (i / HudCraftSpec.Cells.Columns);
+                float x = left + HudCraftSpec.Cells.Step * (i % cols);
+                float y = HudCraftSpec.Cells.Top + HudCraftSpec.Cells.Step * (i / cols);
                 CraftPlaced p = i < grid.Count ? grid[i] : null;
                 ItemStack it = p != null ? CraftBagItem(p.Slot) : null;
                 SmithSlot(panel.transform, "Cell " + i, it, x, y, HudCraftSpec.Cells.Size, it != null ? () => CraftPlacedInfo(p) : (Action)null);
             }
         }
 
-        void CraftBag(RectTransform stack)
+        void CraftBag(RectTransform stack, SmithGeo g)
         {
             HudState s = _hud.State;
-            Panel(stack, "Bag", 0, 0, Spec.Stack.width, Spec.Stack.height);
-            float inner = Spec.Stack.width - 2 * Spec.Bag.Inset;
-            RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, Spec.Stack.height - 2 * Spec.Bag.Inset, out _);
+            Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
+            float inner = g.Stack.width - 2 * Spec.Bag.Inset;
+            RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, g.Stack.height - 2 * Spec.Bag.Inset, out _);
             int open = Math.Max(0, s.BagOpen);
-            int rows = (open + Spec.Bag.Columns - 1) / Spec.Bag.Columns;
-            float x0 = (inner - (Spec.Bag.Columns * Spec.Bag.Step - (Spec.Bag.Step - Spec.Bag.Size))) / 2;
-            for (int i = 0; i < rows * Spec.Bag.Columns; i++)
+            int cols = g.Portrait ? SmithPortrait.BagColumns(g.ContentW) : Spec.Bag.Columns;
+            int rows = (open + cols - 1) / cols;
+            float x0 = (inner - (cols * Spec.Bag.Step - (Spec.Bag.Step - Spec.Bag.Size))) / 2;
+            for (int i = 0; i < rows * cols; i++)
             {
-                float x = x0 + Spec.Bag.Step * (i % Spec.Bag.Columns), y = Spec.Bag.Top + Spec.Bag.Step * (i / Spec.Bag.Columns);
+                float x = x0 + Spec.Bag.Step * (i % cols), y = Spec.Bag.Top + Spec.Bag.Step * (i / cols);
                 if (i >= open)
                 {
                     Hu.Img(list, "Locked " + i, HudListSpec.SlotLocked, x, y, Spec.Bag.Size, Spec.Bag.Size);
@@ -192,7 +199,7 @@ namespace Games.UI.Screens
                 int slot = i;
                 SmithSlot(list, "Bag " + i, shown, x, y, Spec.Bag.Size, shown != null ? () => CraftBagInfo(slot) : (Action)null);
             }
-            ContentHeight(list, Mathf.Max(Spec.Stack.height - 2 * Spec.Bag.Inset, Spec.Bag.Top + Spec.Bag.Step * rows));
+            ContentHeight(list, Mathf.Max(g.Stack.height - 2 * Spec.Bag.Inset, Spec.Bag.Top + Spec.Bag.Step * rows));
         }
 
         /// <summary>Chạm món ở Hành trang: bảng chi tiết với "Chọn" (<c>com.g.l.sqo</c> 20; "Chọn nhiều" chỉ cho đá).</summary>

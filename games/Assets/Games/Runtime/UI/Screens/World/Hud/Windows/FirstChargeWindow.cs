@@ -9,6 +9,11 @@ namespace Games.UI.Screens
     {
         public void FirstCharge()
         {
+            if (StageMode.Portrait)
+            {
+                FirstChargePortrait();
+                return;
+            }
             HudState s = _hud.State;
             RectTransform root = Begin("FirstCharge", false);
             RectTransform fit = Hu.Fill(root, "Fit");

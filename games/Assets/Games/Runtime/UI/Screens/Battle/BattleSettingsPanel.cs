@@ -45,7 +45,9 @@ namespace Games.UI.Screens
             Hu.Txt(frame.transform, "Title", S.Title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, plateX, plateY, S.TitleW,
                 HudFrameSpec.Dialog.PlateH, Edge.TL, 0.5f, Color.black);
             int[] values = { HudPrefs.BoardScale, HudPrefs.CharacterScale, HudPrefs.NoticeScale };
-            int[] max = { BattleGeometry.MaxScale((int)stageW, (int)stageH, Mathf.RoundToInt(Bu.SafeInset())), S.Max[1], S.Max[2] };
+            int boardMax = StageMode.Portrait ? BattlePortrait.MaxScale((int)stageW, (int)stageH)
+                : BattleGeometry.MaxScale((int)stageW, (int)stageH, Mathf.RoundToInt(Bu.SafeInset()));
+            int[] max = { boardMax, S.Max[1], S.Max[2] };
             string[] maxMarks = { S.MaxPrefix + max[0] + S.Percent, S.MaxMark[1], S.MaxMark[2] };
             for (int i = 0; i < S.Rows.Length; i++)
             {

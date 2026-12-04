@@ -39,5 +39,17 @@ namespace Games.UI.Specs
         }
 
         public const float EmptySize = 16;
+
+        /// <summary>Khi dọc: hàm dựng Java <c>com.g.e.sqfn</c> nhánh <c>sqo.g</c> (khung W × H, lề trái 0, Stack W × (H − 76)) và
+        /// <c>com.g.t.sqs(w, h)</c>: <c>com.g.t.sqfn.a(w − 24)</c> 0x3904240 (giả lập: đúng khi &lt; 640) chọn bố cục hẹp: bảng trái
+        /// (w − 24) × 170 rồi danh sách (w − 24) × (h − 238) padTop 8.</summary>
+        public static class Portrait
+        {
+            public const float InfoH = 170, ListCut = 238;
+            public static float ContentW(float stageW) => stageW - 2 * Pad;
+            public static float BodyH(float stageH) => stageH - 76 - 60;
+            public static float ListY => Top + InfoH + Gap;
+            public static float ListH(float stageH) => stageH - 76 - ListCut;
+        }
     }
 }

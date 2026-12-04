@@ -48,7 +48,7 @@ namespace Games.UI.Screens
 
         public bool Attack()
         {
-            if (Body == null || Fighting >= 0 || !Body.StartAttack()) return false;
+            if (Body == null || Fighting >= 0 || TargetAct() || !Body.StartAttack()) return false;
             _attackBox = MapAttack.Box(Body.X, Body.Y, Body.FacingRight);
             _boxSteps = Body.Steps;
             _swingHit = false;
@@ -80,6 +80,24 @@ namespace Games.UI.Screens
         }
 
         internal CharacterRig Hero => _hero;
+
+        // docs/app/events/06-map-mobs.md#nút-chém-khi-chọn-npc
+        public bool TargetAct()
+        {
+            if (Body == null || TargetNpc == null) return false;
+            MapPlace p = TargetNpc.Place;
+            int left = NpcPlacement.RecordLeft(p.x), top = NpcPlacement.RecordTop(p.y);
+            int heroLeft = MapAttack.HeroLeft(Body.X);
+            if (MapAttack.InActReach(heroLeft, MapAttack.HeroTop(Body.Y), left, top))
+            {
+                Body.DropKeys();
+                Entities?.Talk(TargetNpc);
+            }
+            else Body.WalkToward(MapAttack.WalkKey(heroLeft, left));
+            return true;
+        }
+
+        int? WalkGoal() => TargetNpc != null ? NpcPlacement.RecordLeft(TargetNpc.Place.x) : (int?)null;
 
         internal void ShowAttackPose()
         {
@@ -192,7 +210,7 @@ namespace Games.UI.Screens
                 Target = MapAttack.AutoSelect(Body.X - PhysicsSpec.Width / 2, Body.Y - PhysicsSpec.Height, Walkers(), Target);
         }
 
-        public bool WalkingTo { get; set; }
+        public bool WalkingTo => Body != null && Body.WalkingTo;
 
         public event Action<Vector2> Tapped;
 

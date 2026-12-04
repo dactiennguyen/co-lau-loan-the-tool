@@ -226,6 +226,30 @@ MonoBehaviour:
   - key: 99099
     sprite: {fileID: 21300000, guid: c976107949191481e91168e2ee6e2b72, type: 3}
     density: 1
+  - key: bkplay_v
+    sprite: {fileID: 21300000, guid: f42620e85ec6c427fa3a14b150b00412, type: 3}
+    density: 2
+  - key: mb_panel_fill
+    sprite: {fileID: 21300000, guid: f894b50ddd5ed458d96a159bd02475f2, type: 3}
+    density: 2
+  - key: mb_panel_top_mid
+    sprite: {fileID: 21300000, guid: 130f53a5ebf1949bc86c1d076619c701, type: 3}
+    density: 2
+  - key: mb_panel_top_end
+    sprite: {fileID: 21300000, guid: b1c3cba1ea0e248e0a22a6d06743fc53, type: 3}
+    density: 2
+  - key: bhud_mp_trough_v
+    sprite: {fileID: 21300000, guid: 1d8aaf7bf3ca24e5ea41acd8e528e0c6, type: 3}
+    density: 2
+  - key: bhud_mp_fill_v
+    sprite: {fileID: 21300000, guid: 3b838fe6bff674be18e8f580d8984e1d, type: 3}
+    density: 2
+  - key: bhud_power_trough_v
+    sprite: {fileID: 21300000, guid: b37afeb6c6d204919a716836576b96db, type: 3}
+    density: 2
+  - key: bhud_power_fill_v
+    sprite: {fileID: 21300000, guid: 73b4a55c4ca6e4a7bb91e392ced8ec50, type: 3}
+    density: 2
   sheets:
   - id: 9220
     image: {fileID: 2800000, guid: 80a51bd8493444636bb40534ae4f7b01, type: 3}

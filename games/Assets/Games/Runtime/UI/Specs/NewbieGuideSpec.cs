@@ -51,6 +51,13 @@ namespace Games.UI.Specs
         /// <c>D</c> và (hàng nhanh mở) <c>G</c>.</summary>
         public const float MenuAreaW = 300, MenuAreaH = 150;
 
+        /// <summary>Màn dọc (Frida <c>P-map.tw.log</c>, 03/12, stage 500 × 1068): <c>v.sqef [0,179 240x106]</c> (rộng 240, ngang 260),
+        /// <c>v.sqfu [200,10 300x150]</c> (đỉnh 10, ngang 0); vùng điều khiển <c>v.sqag [0,918 500x150]</c> vẫn là 150 đáy màn.</summary>
+        public static class Portrait
+        {
+            public const float QuestW = 240, MenuAreaTop = 10;
+        }
+
         // Lớp phủ sqk.draw 0x37a4524.
         public const float HolePad = 6;
         public static readonly Color Dim = new Color(0, 0, 0, 0.65f);

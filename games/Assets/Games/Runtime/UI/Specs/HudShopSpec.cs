@@ -39,6 +39,36 @@ namespace Games.UI.Specs
             return new Rect((stageW - w) / 2, top, w, FrameH);
         }
 
+        /// <summary>
+        /// Màn dọc: <c>sqhr.a()</c> 0x2c9d494 đọc <c>sqo.g</c> (0x2c9ec70) vào <c>t</c> (giả lập 04/12, scratchpad w5emu/hr.py). Khi <c>t</c>:
+        /// bề rộng bảng <c>f = min(sqo.h, 400) − 20 − 20</c> = 360, lưới <c>sqck(360)</c> ô 360 × 250 một hàng, ô thông tin <c>sqcn(360)</c>
+        /// 360 × 250 <c>padTop(8)</c> hàng dưới, hàng trống cuối cao 88 (ngang 40). Khung (bảng <c>n</c>) 400 × 660, đặt như bản ngang
+        /// (<c>sqat.a(W, S, o, t)</c> với <c>t</c> đúng: Dialog lấp stage tỉ lệ 1; giả lập <c>sqat</c> 0x28f6f60). Hàng tiền:
+        /// <c>sqhr.draw</c> 0x2cb6868 gọi <c>sqdn.a(Batch, x + 20, y + 20 + 48, w − 40)</c> (y lên) → <c>sqdn.a4</c> 0x381c0c4: ba ô rộng
+        /// <c>sqdn.b(360)</c> = (360 − 20)/3 = 113, cách 10, cao 32, đỉnh = đáy khung − 20 − 48 − 32. Nút Mua và nút đóng theo công thức
+        /// ngang (<c>c3</c> 0x2caf590, <c>b2</c> 0x2cae48c không đọc cờ).
+        /// </summary>
+        public static class Portrait
+        {
+            public const float MaxW = 400, PaneH = 250, InfoTop = 8, BottomRow = 88;
+            public const float MoneyGap = 10, MoneyLift = 48;
+
+            public static float FrameW(float stageW) => Mathf.Min(stageW, MaxW);
+            public static float ContentW(float stageW) => FrameW(stageW) - 2 * PadX;
+            public const float FrameH = PadTop + PaneH + InfoTop + PaneH + BottomRow + PadBottom;
+            public static float InfoY => PadTop + PaneH + InfoTop;
+            public static int MoneyW(float contentW) => (int)(contentW - 2 * MoneyGap) / 3;
+            public static float MoneyTop => FrameH - PadBottom - MoneyLift - MoneyH;
+            public static int Columns(float contentW) => Mathf.Max(1, (int)((contentW - 2 * PaneInset - 2 * GridPadX + CellGap) / Step));
+
+            public static Rect Frame(float stageW, float stageH)
+            {
+                float w = FrameW(stageW);
+                float top = stageH - 6 - Mathf.Floor((stageH - 6 - FrameH) / 2) - FrameH;
+                return new Rect((stageW - w) / 2, top, w, FrameH);
+            }
+        }
+
         /// <summary>Nền mờ <c>com.d.sqk.aA</c> = ui/dim_overlay vẽ đầu tiên trong <c>sqhr.draw</c> trên cả Dialog (0, 0, W, H).</summary>
         public const string Dim = "ui/x1/dim_overlay";
         public static readonly Vector4 DimSlice = new Vector4(4, 4, 4, 4);

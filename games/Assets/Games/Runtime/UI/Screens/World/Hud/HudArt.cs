@@ -69,6 +69,20 @@ namespace Games.UI.Screens
             return s;
         }
 
+        /// <summary>Một vùng (x, y từ trên xuống, theo pixel của tệp ảnh) như TextureRegion của game.</summary>
+        public Sprite Region(string key, Rect pixels)
+        {
+            string id = $"{key}@{pixels}";
+            if (_sliced.TryGetValue(id, out Sprite s)) return s;
+            Sprite src = Get(key);
+            if (src == null) return null;
+            Rect r = src.rect;
+            s = Sprite.Create(src.texture, new Rect(r.x + pixels.x, r.y + r.height - pixels.y - pixels.height, pixels.width, pixels.height),
+                new Vector2(0.5f, 0.5f), src.pixelsPerUnit);
+            _sliced[id] = s;
+            return s;
+        }
+
         public Sprite Cell(string key, int count, int index)
         {
             string id = $"{key}#{count}#{index}";

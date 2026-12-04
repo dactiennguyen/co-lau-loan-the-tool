@@ -101,6 +101,17 @@ namespace Games.Core.World
             p.Look.name + AttackSpec.Player.Level + p.Look.level + AttackSpec.Player.Hp
             + GameText.Grouped(p.Hp, AttackSpec.Player.Thousands) + AttackSpec.Player.HpMax + GameText.Grouped(p.HpMax, AttackSpec.Player.Thousands);
 
+        public static int HeroLeft(float x) => (int)(x - PhysicsSpec.Width / 2);
+        public static int HeroTop(float y) => (int)(y - PhysicsSpec.Height);
+
+        // docs/app/events/06-map-mobs.md#nút-chém-khi-chọn-npc
+        public static bool InActReach(int heroLeft, int heroTop, int left, int top) =>
+            Math.Abs(heroLeft - left) < AttackSpec.ActReachX && Math.Abs(heroTop - top) < AttackSpec.ActReachY;
+
+        public static int WalkKey(int heroLeft, int left) => heroLeft < left ? AttackSpec.Key.Right : AttackSpec.Key.Left;
+
+        public static bool WalkArrived(int heroLeft, int left) => Math.Abs(heroLeft - left) < AttackSpec.ActReachX;
+
         public static (float x, float y) NpcSwitchPoint(MapPlace p) =>
             ((float)Math.Ceiling((p.x - AttackSpec.NpcPointLeft) * (double)MapSpec.ClientPerServer), (float)Math.Ceiling((p.y - AttackSpec.NpcPointUp) * (double)MapSpec.ClientPerServer));
     }

@@ -11,8 +11,17 @@ namespace Games.UI.Screens
     {
         public void Settings()
         {
-            RectTransform f = Dialog("Settings", "Cài đặt", SetSpec.Box);
-            RectTransform c = Scroll(f, "Body", SetSpec.Body, out _);
+            bool portrait = StageMode.Portrait;
+            _sliderNarrow = portrait ? SetSpec.Portrait.SliderNarrow : 0;
+            Rect box = SetSpec.Box, body = SetSpec.Body;
+            if (portrait)
+            {
+                float h = StageSize.Current().h - SetSpec.Portrait.Top - SetSpec.Portrait.Bottom;
+                box = FromStage(new Rect(0, SetSpec.Portrait.Top, SetSpec.Portrait.W, h));
+                body = new Rect(SetSpec.Portrait.BodyX, SetSpec.Portrait.BodyY, SetSpec.Portrait.BodyW, h - SetSpec.Portrait.BodyY - SetSpec.Portrait.BodyBottom);
+            }
+            RectTransform f = Dialog("Settings", "Cài đặt", box);
+            RectTransform c = Scroll(f, "Body", body, out _);
             ContentHeight(c, SetSpec.ContentHeight);
             void Sec(string t, float y) => Label(c, t, t, SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, SetSpec.SectionX, y, SetSpec.SectionW, SetSpec.LabelH);
             void Row(string t, float y, float x = SetSpec.RowX) => Label(c, t, t, SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, x, y, SetSpec.RowW, SetSpec.LabelH);
@@ -36,15 +45,22 @@ namespace Games.UI.Screens
             });
             Sec("MÀN HÌNH", SetSpec.Y.ScreenSection);
             Row("Hướng", SetSpec.Y.Orientation);
-            Segments(c, "Orientation", new[] { "Ngang", "Dọc" }, HudPrefs.Orientation, SetSpec.OrientationSegments, i => HudPrefs.Orientation = i);
+            Segments(c, "Orientation", new[] { "Ngang", "Dọc" }, HudPrefs.Orientation, SetSpec.OrientationSegments, i =>
+            {
+                // docs/remake/portrait-mode.md#cài-đặt: lưu ngay (sqlr "screen_orient"), áp dụng khi mở lại game; hộp com.g.e.sqam Thoát | Hủy.
+                HudPrefs.Orientation = i;
+                if (StageMode.NeedsRestart(i))
+                    UiKit.Ask(f, i == StageMode.PortraitValue ? SetSpec.RestartPortrait : SetSpec.RestartLandscape, Application.Quit, null,
+                        SetSpec.RestartQuit, SetSpec.RestartCancel);
+            });
             Sec("KHUNG CẢNH", SetSpec.Y.SceneSection);
             Row("Thời gian", SetSpec.Y.Time);
-            Segments(c, "Time", new[] { "Tự động", "Sáng", "Hoàng hôn", "Đêm" }, HudPrefs.TimeOfDay, SetSpec.TimeSegments, i => HudPrefs.TimeOfDay = i);
+            Segments(c, "Time", new[] { "Tự động", "Sáng", "Hoàng hôn", "Đêm" }, HudPrefs.TimeOfDay, portrait ? SetSpec.Portrait.TimeSegments : SetSpec.TimeSegments, i => HudPrefs.TimeOfDay = i);
             Check("Hiệu ứng vũ khí người khác", HudPrefs.OtherWeaponFx, SetSpec.Check.WeaponFx, v => HudPrefs.OtherWeaponFx = v);
             Sec("TRẬN ĐẤU", SetSpec.Y.BattleSection);
             Row("Bảng ghép", SetSpec.Y.Board);
-            SliderRow(c, "Board", SetSpec.Slider.Board, SetSpec.Slider.BoardMin, SetSpec.Slider.BoardMax, HudPrefs.BoardScale, v => HudPrefs.BoardScale = v);
-            Marks(c, SetSpec.Slider.BoardMarkY, "50 %", "tối đa 120 %", SetSpec.Slider.BoardMarkW);
+            SliderRow(c, "Board", SetSpec.Slider.Board, SetSpec.Slider.BoardMin, portrait ? SetSpec.Portrait.BoardMax : SetSpec.Slider.BoardMax, HudPrefs.BoardScale, v => HudPrefs.BoardScale = v);
+            Marks(c, SetSpec.Slider.BoardMarkY, "50 %", portrait ? SetSpec.Portrait.BoardMark : "tối đa 120 %", SetSpec.Slider.BoardMarkW);
             Row("Nhân vật", SetSpec.Y.Character);
             SliderRow(c, "Character", SetSpec.Slider.Character, SetSpec.Slider.CharacterMin, SetSpec.Slider.CharacterMax, HudPrefs.CharacterScale,
                 v => HudPrefs.CharacterScale = v);
@@ -92,11 +108,14 @@ namespace Games.UI.Screens
                 SetSpec.DeleteRect.width, SetSpec.DeleteRect.height, Edge.TL, HudFontSpec.Outline, Color.black);
         }
 
+        // Khi dọc thanh trượt ngắn hơn 20: e.sqgr dọc (Frida P-settings.tw.log) nút + ở 238 (ngang 258), rãnh 198, "100 %" ở 270, mốc phải 356.
+        static float _sliderNarrow;
+
         static void Marks(RectTransform c, float y, string min, string max, float maxW)
         {
             Color ink = UiColor.Of(HudColorSpec.SliderMark);
             Hu.Txt(c, "Min " + min, min, SetSpec.Mark.Size, ink, false, TextAnchor.UpperLeft, SetSpec.Mark.MinX, y, SetSpec.Mark.MinW, SetSpec.Mark.H);
-            Hu.Txt(c, "Max " + max, max, SetSpec.Mark.Size, ink, false, TextAnchor.UpperRight, SetSpec.Mark.MaxRight - maxW - SetSpec.Mark.MaxPad, y,
+            Hu.Txt(c, "Max " + max, max, SetSpec.Mark.Size, ink, false, TextAnchor.UpperRight, SetSpec.Mark.MaxRight - _sliderNarrow - maxW - SetSpec.Mark.MaxPad, y,
                 maxW + SetSpec.Mark.MaxPad, SetSpec.Mark.H);
         }
 
@@ -141,14 +160,14 @@ namespace Games.UI.Screens
         {
             const float button = SetSpec.Slider.ButtonSize, knobSize = SetSpec.Slider.KnobSize, inset = SetSpec.Slider.FillInset;
             Image minus = Hu.Img(f, name + " Minus", SetSpec.Slider.Minus, x, y + SetSpec.Slider.ButtonDy, button, button);
-            Image plus = Hu.Img(f, name + " Plus", HudCommonSpec.IconPlus, x + SetSpec.Slider.PlusDx, y + SetSpec.Slider.ButtonDy, button, button);
-            float tx = x + SetSpec.Slider.TroughDx, tw = SetSpec.Slider.TroughW;
+            Image plus = Hu.Img(f, name + " Plus", HudCommonSpec.IconPlus, x + SetSpec.Slider.PlusDx - _sliderNarrow, y + SetSpec.Slider.ButtonDy, button, button);
+            float tx = x + SetSpec.Slider.TroughDx, tw = SetSpec.Slider.TroughW - _sliderNarrow;
             Hu.Img(f, name + " Trough", SetSpec.Slider.Trough, tx, y + SetSpec.Slider.TroughDy, tw, SetSpec.Slider.TroughH);
             Image fill = Hu.Img(f, name + " Fill", SetSpec.Slider.Fill, tx + inset, y + SetSpec.Slider.FillDy, tw - 2 * inset, SetSpec.Slider.FillH);
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
             Image knob = Hu.Img(f, name + " Knob", SetSpec.Slider.Knob, 0, y + SetSpec.Slider.KnobDy, knobSize, knobSize);
-            Text text = Label(f, name + " Value", "", SetSpec.Slider.ValueSize, Ink, false, TextAnchor.UpperRight, x + SetSpec.Slider.ValueDx,
+            Text text = Label(f, name + " Value", "", SetSpec.Slider.ValueSize, Ink, false, TextAnchor.UpperRight, x + SetSpec.Slider.ValueDx - _sliderNarrow,
                 y + SetSpec.Slider.ValueDy, SetSpec.Slider.ValueW, SetSpec.Slider.ValueH);
             int v = value;
             void Show()

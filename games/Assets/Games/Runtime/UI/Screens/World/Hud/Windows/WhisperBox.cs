@@ -16,6 +16,9 @@ namespace Games.UI.Screens
         /// </summary>
         internal GameObject WhisperBox(Transform parent, long id, string name)
         {
+            // Dọc: game gốc dùng hộp chat chung com.g.e.sqbq (com.g.e.sqbe.a(sqfd) 0x29474b0 gọi sqbq.a(Stage, "Chat với " + tên, sqbj,
+            // null)), nên vẽ đúng hộp đó (BattleDialogLayout.Chat: rộng 21 + sqau.a(W) + 15, đáy cách đáy màn sqbq.c()).
+            if (StageMode.Portrait) return WhisperPortrait(parent, id, name);
             Image block = UiKit.Image("Whisper", UiKit.Overlay(parent), new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             GameObject go = block.gameObject;
@@ -42,5 +45,14 @@ namespace Games.UI.Screens
             }
             return go;
         }
+
+        GameObject WhisperPortrait(Transform parent, long id, string name) =>
+            ChatDialog.Open(parent, text =>
+            {
+                text = (text ?? "").Trim();
+                if (text.Length == 0) { UiKit.Toast(parent, "Chưa nhập nội dung chat."); return; }
+                string error = _hud.Whisper(id, name, text);
+                if (!string.IsNullOrEmpty(error)) UiKit.Toast(parent, error);
+            }, "Chat với " + (name ?? ""), true);
     }
 }

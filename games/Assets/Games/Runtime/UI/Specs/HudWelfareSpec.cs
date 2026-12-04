@@ -50,6 +50,51 @@ namespace Games.UI.Specs
 
         public static readonly Rect Scroll = new Rect(0, 46, 922, 428);
 
+        // docs/remake/portrait-mode.md#phúc-lợi: khung com.g.g.sqf (lớp con sqc) khi dọc, giả lập 04/12 trên 1.1.2. sqf.d(FF) 0x2f0e1a0 đặt
+        // k = 6, m = W − 12, l = 42, n = H − 48 (khung), t = min(340, W − 132) (tấm tên), y = (W − 36)/3 (bước cột), x = 86 (hàng tab đầu),
+        // ScrollPane (22, 86 + 74·hàng + 6) rộng W − 44, cách đáy 26. sqf.c(Batch) 0x2f2062c vẽ: tab sqh.dN 112 × 68 ở (18 + c·y + (y − 112)/2,
+        // 86 + 74·hàng), tab đang chọn sqh.dO (x − 6, y − 4) 124 × 76, icon 36 ở (x + 42, y + 5) (chọn: y + 2), chữ giữa (x + 56, y + 51);
+        // tấm tên sqd.a9 0x2edc2f4: ảnh (k + (m − t)/2, 4) t × 80, chữ giữa (W/2, 38); nút đóng (k + m − 40, 24) 44 × 44.
+        // sqf.b(Batch) 0x2f1fcc4: khung (k, l, m, n). 500 × 1068, 7 tab (1.2.0): ScrollPane (22, 314) 456 × 728 khớp Frida P-welfare.tw.log.
+        public static class Portrait
+        {
+            public const float FrameX = 6, FrameTop = 42, FrameTrim = 12, FrameBottomTrim = 48;
+            /// <summary>sqd.z = sql(gift_frame, 52, 52, 52, 52) (sqd clinit 0x2eee84c).</summary>
+            public static readonly Vector4 FrameSlice = new Vector4(52, 52, 52, 52);
+            public const float PlateMax = 340, PlateTrim = 132, PlateTop = 4, PlateH = 80, TitleMid = 38, TitleH = 40;
+            public const float CloseInset = 40, CloseTop = 24, CloseSize = 44;
+            public const int Columns = 3;
+            public const float ColX = 18, ColTrim = 36;
+            public const float TabTop = 86, TabStep = 74, TabW = 112, TabH = 68;
+            public const float OnDx = -6, OnDy = -4, OnW = 124, OnH = 76;
+            public const float IconDx = 42, IconDy = 5, IconOnDy = 2, IconSize = 36;
+            public const float LabelDx = 56, LabelDy = 51, LabelW = 100, LabelH = 20;
+            public const float DotRight = 20, DotDy = 2, DotSize = 18;
+            public const float ScrollX = 22, ScrollTrim = 44, ScrollGap = 6, ScrollBottom = 26;
+
+            public static float Pitch(float stageW) => (stageW - ColTrim) / Columns;
+            public static int Rows(int tabs) => (tabs + Columns - 1) / Columns;
+            public static Rect Frame(float stageW, float stageH) => new Rect(FrameX, FrameTop, stageW - FrameTrim, stageH - FrameBottomTrim);
+            public static float PlateW(float stageW) => Mathf.Min(PlateMax, stageW - PlateTrim);
+            public static Rect Plate(float stageW) => new Rect(FrameX + (stageW - FrameTrim - PlateW(stageW)) / 2, PlateTop, PlateW(stageW), PlateH);
+            public static Rect Close(float stageW) => new Rect(FrameX + stageW - FrameTrim - CloseInset, CloseTop, CloseSize, CloseSize);
+
+            /// <summary>Ô tab thứ <paramref name="i"/> (chưa chọn); tab đang chọn lấy <see cref="On"/>.</summary>
+            public static Rect Tab(int i, float stageW)
+            {
+                float p = Pitch(stageW);
+                return new Rect(ColX + (i % Columns) * p + (p - TabW) / 2, TabTop + (i / Columns) * TabStep, TabW, TabH);
+            }
+
+            public static Rect On(Rect tab) => new Rect(tab.x + OnDx, tab.y + OnDy, OnW, OnH);
+
+            public static Rect View(int tabs, float stageW, float stageH)
+            {
+                float top = TabTop + Rows(tabs) * TabStep + ScrollGap;
+                return new Rect(ScrollX, top, stageW - ScrollTrim, stageH - top - ScrollBottom);
+            }
+        }
+
         public const string Trough = "ui/gift_trough";
         public static readonly Vector4 TroughSlice = new Vector4(24, 24, 24, 24);
         public const float RowInset = 6;

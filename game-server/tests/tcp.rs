@@ -1096,11 +1096,11 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
     assert!(slots.len() == 1 && *slot > 0, "ô 0 (chưa khoá) không đổi");
     let row = row.as_ref().unwrap();
     assert_eq!((row.item_id, row.qty, row.locked), (1, 1, true));
-    assert_eq!(mobs[0].state, 2, "chưa hồi sinh");
+    assert_eq!(mobs[0].state, 0, "quái thường thắng xong vẫn đứng đó");
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
-    assert_eq!(
-        client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some("Quái chưa hồi sinh")
+    assert!(
+        got.iter().all(|f| f.opcode != s2c::NOTICE),
+        "đánh lại được ngay"
     );
 }
 

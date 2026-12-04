@@ -189,6 +189,16 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 2261ec419547a43c6a28a44fe6f4ebc9, type: 3}
   - key: unclassified/checkin_chest
     sprite: {fileID: 21300000, guid: 599f89cccdf1d41a599f80927c1e26fe, type: 3}
+  - key: unclassified/checkin_chest_big
+    sprite: {fileID: 21300000, guid: f26a9b7273d454411b41918159a11b4d, type: 3}
+  - key: unclassified/cal_check
+    sprite: {fileID: 21300000, guid: 07a7d7945497743b0a6b79b403fc19bb, type: 3}
+  - key: ui/gift_cal_cell
+    sprite: {fileID: 21300000, guid: a343ecc90806a40079e8888b2876bcba, type: 3}
+  - key: ui/gift_cal_missed
+    sprite: {fileID: 21300000, guid: 4fe83c141b8ea4439a2bab2b5a3b4933, type: 3}
+  - key: ui/gift_cal_today
+    sprite: {fileID: 21300000, guid: 61e55e07c3ee14852a43cdac55ca480f, type: 3}
   - key: unclassified/elementsicon
     sprite: {fileID: 21300000, guid: 52231b57fcfd246ab873da21de9aa8a0, type: 3}
   - key: unclassified/hand

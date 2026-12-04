@@ -124,6 +124,109 @@ namespace Games.UI.Specs
             };
         }
 
+        // docs/remake/portrait-mode.md#cửa-sổ: Bản thân khi dọc. Toạ độ tính từ góc trên-trái khung (Dialog dọc không nới, tỉ lệ 1).
+        // Nguồn: giả lập com.g.e.sqca.h 1.1.2 0x29df3f4 (sqo.g = 1, sqo.f() = 1068 bề ngang quy về ngang, sqo.d() Android),
+        // sqp.draw 0x30943d8, sqp.a(I) 0x3086824, sqca.draw 0x2a0da18, sqck.layout 0x37823b0, sqax.draw 0x36dc9f0, sqfb.draw 0x38db6e8,
+        // sqfb.a(Batch,IIF) 0x38dfd4c; cây Frida P-char*.tw.log (1.2.0 e.sqcb) cho các actor.
+        public static class Portrait
+        {
+            /// <summary>Rộng nội dung = min(stage rộng, (int)(sqo.f() · 0,82)) − 20 − 20 (sqca.h); máy 1068 → 460.</summary>
+            public const float ContentW = 460, W = ContentW + 40, H = 44 + 290 + 8 + 342 + 88 + 20;
+            /// <summary>sqca.n = rộng nội dung − sqp.a(), sqp.a() 0x3087b0c = rãnh hud_bar_trough 202 + 44.</summary>
+            public const float EquipW = ContentW - (202 + 44);
+            public const float PanelX = 20, PanelTopY = 44;
+            public static readonly Rect Panel = new Rect(PanelX, PanelTopY, ContentW, 290);
+            // sqp.draw với s = EquipW, y lên trong sqp đổi sang y xuống.
+            public static readonly Rect ElementRect = new Rect(PanelX + 10, PanelTopY + 7, 23, 23);
+            public static readonly Rect Name = new Rect(PanelX + 33, PanelTopY + 10, EquipW - 43, 17);
+            public const float NameSize = 14, IdSize = 14;
+            // Frida P-char.tw.log v.sqav (84, 208) 86 × 22: Label 62 × 16 ở (84, 211), nút chép 20 × 20 ở (150, 209).
+            public static readonly Rect Id = new Rect(84, 76, 62, 16);
+            public static readonly Rect CopyRect = new Rect(150, 74, 20, 20);
+
+            public static class Equip
+            {
+                public const float LeftX = PanelX + 10, RightX = PanelX + EquipW - 58, Top = PanelTopY + 29, Size = 48, Step = 50;
+            }
+
+            // Thanh: icon (x + s + 8), rãnh (x + s + 34) 202 × 22, đỉnh rãnh = đỉnh ô trang bị, bước 24; chữ giữa rãnh, đỉnh = đỉnh thanh.
+            public static class Bar
+            {
+                public const float IconX = PanelX + EquipW + 8, X = PanelX + EquipW + 34, W = 202, TroughH = 22, H = 20;
+                public const float HpTroughY = PanelTopY + 29, Step = 24, FillDy = 1, TextH = 17, TextSize = 14;
+                public static readonly Vector2 HpIconSize = new Vector2(24, 22), ExpIconSize = new Vector2(23, 22), StaminaIconSize = new Vector2(23, 22);
+            }
+
+            // Frida P-char.tw.log CheckBox (242, 286): Image 26 × 26, Label 47 × 16 ở (272, 291).
+            public static class HideHat
+            {
+                public static readonly Rect Box = new Rect(242, 151, 26, 26);
+                public static readonly Rect Label = new Rect(272, 156, 47, 16);
+                public const float LabelSize = 14;
+            }
+
+            /// <summary>Chân nhân vật: x giữa hai cột ô (PanelX + EquipW / 2 = sqca.draw Q + 27); y giữ khoảng cách tới đỉnh khung trái như bản ngang (còn mở).</summary>
+            public static readonly Rect CharacterFoot = new Rect(PanelX + EquipW / 2, PanelTopY + (253 - 41.6f) / K, 0, 0);
+
+            // sqca.draw: sqdn.a(Batch, bảng.x + 20, bảng.y + 20 + 48, bảng.rộng − 40, dọc) → ba ô (int)((460 − 20) / 3) = 146, cách 10, cao 32.
+            public static class Money
+            {
+                // sqca.draw truyền y = bảng.getY() + 20 + 48 cho sqdn.a(Batch, IIIZ) 0x381c0c4, rồi NinePatch.draw(x, y, 146, 32) (giả lập).
+                // getY() là toạ độ trong Table cha (đặt ở y 6, hàng đáy Dialog, Frida P-char.tw.log) mà batch vẽ theo stage, nên ô nằm thấp
+                // hơn bảng 6: đỉnh ô = H − 20 − 48 − 32 + 6 (máy: ô 833..865 y xuống, khung 135 → 698).
+                public const float X = 20, BoxH = 32, Y = H - 20 - 48 - BoxH + HudPortraitDialogSpec.BottomRow, W = 146, Step = 156, ValueSize = 16;
+                // Nút + com.g.f.sqa.a(F,F,F) 0x2e80f2c: actor 40 ở (round(phải − 26), round(đáy + 16 − 20)) theo toạ độ stage của bảng
+                // → Frida P-char.tw.log f.sqa (140, 205 y lên) = đỉnh 688 = đỉnh ô − 10; ảnh btn_coin_plus 24 vẽ ở getY() + 8 (0x2e8169c) cũng lệch 6
+                // như ô → đỉnh ảnh = đỉnh actor + 14 (máy: tâm + trùng tâm ô).
+                public const float HitDy = -4 - HudPortraitDialogSpec.BottomRow, PlusInHit = 8 + HudPortraitDialogSpec.BottomRow;
+            }
+
+            // Frida P-char.tw.log v.sqfn: 3 TextButton 116 × 32 ở x 73 + 118n, đỉnh 477 (khung 135).
+            public const float TabX = 73, TabStep = 118, TabY = 342, TabW = 116, TabH = 32;
+            /// <summary>Stack 460 × 310 dưới hàng tab (sqca.h: ô 460 × 342, padTop 8).</summary>
+            public static readonly Rect PagePanel = new Rect(20, 374, ContentW, 310);
+
+            public static class Bag
+            {
+                public const int Cols = 8;
+                public const float Inset = 14;
+                public const float ViewX = 20 + Inset, ViewY = 374 + Inset, ViewW = ContentW - 2 * Inset, ViewH = 310 - 2 * Inset;
+                /// <summary>sqck.j() = (rộng − (8 · 48 + 7 · 2)) / 2 = 17 (cột = sqfe.a(432, 48, 2) = 8); sqck.a() = 3.</summary>
+                public const float X = ViewX + 17, Y = ViewY + 3;
+                // Frida v.sqfj (340, 871) 140 × 42.
+                public static readonly Rect SortButton = new Rect(340, 736, 140, 42);
+            }
+
+            // sqax.draw ở rộng 432, cao 282 (gốc nội dung (34, 388)): thẻ rộng (int)((W − 5) / 2), cột phải ở W − rộng thẻ.
+            public static class Stats
+            {
+                public const float X = Bag.ViewX, Y = Bag.ViewY, W = Bag.ViewW, LineH = 20, TitleSize = 16, TextSize = 16;
+                public static readonly Rect PotentialTitle = new Rect(X, Y, 220, LineH);
+                public static readonly Rect Potential = new Rect(X + W - 100, Y, 100, LineH);
+                public const float CardW = 213, CardH = 40, CardRightX = X + W - CardW, CardTopY = Y + 25, CardStep = 45;
+                public const float NameDx = 5, ValueRight = 174, PlusDx = 184, PlusDy = 8, PlusSize = 24, TextDy = 10;
+                public static readonly Rect LineRect = new Rect(X, Y + 119, W, 1);
+                public static readonly Rect StatsTitle = new Rect(X, Y + 125, 220, LineH);
+                public const float RowTop = Y + 150, RowStep = 20, RowLeftX = X, RowRightX = X + 219, ValueLeftRight = X + 203, ValueRightRight = X + 422;
+                public const float RowNameW = 160, RowValueW = 100;
+            }
+
+            // Frida P-char-skills.tw.log e.sqip (20, 509) 460 × 310: cây ScrollPane 218 × 310 (sqfb 190 = 0,72 · …), cột phải 237
+            // (sqik(460, true): 460 − 218 − 5), nhãn điểm cao 25, chi tiết ScrollPane (243, 534) 237 × 285, chữ v.sqco (257, 548) 209 × 257.
+            public static class Skills
+            {
+                public static readonly Rect Tree = new Rect(20, 374, 218, 310);
+                public static readonly Rect View = new Rect(34, 388, 190, 282);
+                public static readonly Rect Points = new Rect(243, 374, 237, 25);
+                public static readonly Rect Detail = new Rect(243, 399, 237, 285);
+                public static readonly Rect Text = new Rect(257, 413, 209, 257);
+                /// <summary>Lời nhắc "Chọn kỹ năng…": cao hơn tâm khung chi tiết 9,25 như bản ngang (Skills.Hint so với Skills.Detail); chưa đọc sqcn.</summary>
+                public static readonly Rect Hint = new Rect(Detail.x, Detail.y + Detail.height / 2 - 9.25f - 11, Detail.width, 22);
+                /// <summary>Nút Nâng cấp dùng chung sqca.G (sqff) với Sắp xếp (docs/app/checklist/09-skill-tab-layout.md): cùng chỗ Bag.SortButton.</summary>
+                public static readonly Rect Upgrade = Bag.SortButton;
+            }
+        }
+
         // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4
         public static class Skills
         {

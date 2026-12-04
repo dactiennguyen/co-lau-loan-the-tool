@@ -12,17 +12,17 @@ namespace Games.UI.Screens
             string[] welfare = { "welfare-online", "welfare-thanks", "welfare-groupbuy", null, "welfare-giftcode", "welfare-firstcharge" };
             string[] welfareTabs = { "Online", "Tri ân", "Mua chung", "Điểm danh", "Giftcode", "Nạp đầu" };
             int w = Array.IndexOf(welfare, name);
-            if (w >= 0) { Welfare(); return Press("Fit/Window/" + welfareTabs[w]); }
+            if (w >= 0) { Welfare(); return Press(WelfareWin + welfareTabs[w]); }
             switch (name)
             {
                 case "world": World(); return true;
                 case "firstcharge": FirstCharge(); return true;
-                case "welfare-calendar": Welfare(); return ScrollToEnd("Fit/Window/Page/Scroll");
+                case "welfare-calendar": Welfare(); return ScrollToEnd(WelfareScrollPath);
                 case "welfare-giftcode-used": // mock: kết quả server trả sau khi bấm Xác nhận (so với game gốc)
                     _hud.State.Gift.Result(false, "Nhân vật này đã dùng mã rồi");
                     Welfare();
-                    return Press("Fit/Window/Giftcode");
-                case "welfare-online-end": Welfare(); Press("Fit/Window/Online"); return ScrollToEnd("Fit/Window/Page/Scroll");
+                    return Press(WelfareWin + "Giftcode");
+                case "welfare-online-end": Welfare(); Press(WelfareWin + "Online"); return ScrollToEnd(WelfareScrollPath);
                 case "chat-near": Chat(HudState.ChatNear); return true;
                 case "community": Community(); return true;
                 case "market": Market(); return true;
@@ -46,6 +46,10 @@ namespace Games.UI.Screens
             }
             return false;
         }
+
+        /// <summary>Đường tới cửa sổ Phúc lợi: khi dọc không có lớp Fit, trang nằm trong PageClip.</summary>
+        static string WelfareWin => StageMode.Portrait ? "Window/" : "Fit/Window/";
+        static string WelfareScrollPath => StageMode.Portrait ? "Window/PageClip/Page/Scroll" : "Fit/Window/Page/Scroll";
 
         bool Press(string path) => _current != null && Press(_current.transform.Find(path));
 

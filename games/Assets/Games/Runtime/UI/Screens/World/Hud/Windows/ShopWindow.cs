@@ -45,7 +45,8 @@ namespace Games.UI.Screens
             if (tab != null) _shopTab = tab.Id;
             HudState s = _hud.State;
             (int sw, int sh) = Bu.StageSize();
-            Rect fr = S.Frame(sw, sh);
+            bool portrait = StageMode.Portrait;
+            Rect fr = portrait ? S.Portrait.Frame(sw, sh) : S.Frame(sw, sh);
             // Dialog() đặt khung theo Edge.C (khung thiết kế 1068 × 500 ở giữa màn): đổi từ toạ độ sân khấu thật.
             Rect design = new Rect(fr.x - (sw - HudStageSpec.Width) / 2f, fr.y - (sh - HudStageSpec.Height) / 2f, fr.width, fr.height);
             RectTransform c = Dialog("Shop", ShopRules.Title(tab), design);
@@ -56,15 +57,18 @@ namespace Games.UI.Screens
             dim.raycastTarget = false;
             dim.transform.SetAsFirstSibling();
 
-            float gw = S.GridW(sw), infoX = S.PadX + gw + S.PaneGap;
-            Panel(c, "GridPane", S.PadX, S.PadTop, gw, S.PaneH);
-            Panel(c, "InfoPane", infoX, S.PadTop, S.InfoW, S.PaneH);
-            float viewW = gw - 2 * S.PaneInset, viewH = S.PaneH - 2 * S.PaneInset;
+            // Ngang: lưới và ô thông tin cùng hàng; dọc: hai ô rộng 360 chồng nhau (HudShopSpec.Portrait).
+            float cw = S.Portrait.ContentW(sw);
+            float gw = portrait ? cw : S.GridW(sw), paneH = portrait ? S.Portrait.PaneH : S.PaneH;
+            float infoX = portrait ? S.PadX : S.PadX + gw + S.PaneGap, infoY = portrait ? S.Portrait.InfoY : S.PadTop, infoW = portrait ? cw : S.InfoW;
+            Panel(c, "GridPane", S.PadX, S.PadTop, gw, paneH);
+            Panel(c, "InfoPane", infoX, infoY, infoW, paneH);
+            float viewW = gw - 2 * S.PaneInset, viewH = paneH - 2 * S.PaneInset;
             RectTransform grid = Scroll(c, "Grid", S.PadX + S.PaneInset, S.PadTop + S.PaneInset, viewW, viewH, out _);
-            RectTransform info = Hu.Node(c, "Info", infoX + S.InfoInset, S.PadTop + S.InfoInset, S.InfoW - 2 * S.InfoInset, S.PaneH - 2 * S.InfoInset);
+            RectTransform info = Hu.Node(c, "Info", infoX + S.InfoInset, infoY + S.InfoInset, infoW - 2 * S.InfoInset, paneH - 2 * S.InfoInset);
 
             List<ShopRow> rows = tab != null ? tab.Rows : new List<ShopRow>();
-            int cols = S.Columns(sw);
+            int cols = portrait ? S.Portrait.Columns(cw) : S.Columns(sw);
             float gx = S.GridPadX, gy = S.GridTop - S.PaneInset;
             ContentHeight(grid, Mathf.Max(viewH, gy + S.Step * ((rows.Count + cols - 1) / cols)));
             var focus = BagDialog.FocusCorners.Make(grid);
@@ -77,7 +81,7 @@ namespace Games.UI.Screens
                 focus.gameObject.SetActive(true);
                 focus.transform.SetAsLastSibling();
                 focus.At(gx + S.Step * (i % cols), gy + S.Step * (i / cols));
-                ShopInfo(info, rows[i]);
+                ShopInfo(info, rows[i], infoW);
             }
 
             for (int i = 0; i < rows.Count; i++)
@@ -90,7 +94,7 @@ namespace Games.UI.Screens
             }
             if (pick >= 0 && pick < rows.Count) Select(pick);
             else Hu.Para(info, "Placeholder", ShopSpec.Placeholder, S.PlaceholderSize, Color.black, false, TextAnchor.MiddleCenter, 0, 0,
-                S.InfoW - 2 * S.InfoInset, S.PaneH - 2 * S.InfoInset);
+                infoW - 2 * S.InfoInset, paneH - 2 * S.InfoInset);
 
             Btn(c, ShopSpec.Buy, true, fr.width - S.BuyRight - S.BuyW, fr.height - S.BuyBottom - S.BuyH, S.BuyW, S.BuyH, () =>
             {
@@ -111,24 +115,26 @@ namespace Games.UI.Screens
             live.Values = new Text[3];
             string[] icons = { HudCommonSpec.Xu, HudCommonSpec.XuLock, HudCommonSpec.Gold };
             Vector2[] sizes = { S.XuIcon, S.XuLockIcon, S.GoldIcon };
+            float moneyW = portrait ? S.Portrait.MoneyW(cw) : S.MoneyW, moneyStep = portrait ? moneyW + S.Portrait.MoneyGap : S.MoneyStep;
+            float moneyY = portrait ? S.Portrait.MoneyTop : fr.height - S.MoneyBottom;
             for (int i = 0; i < 3; i++)
             {
-                float x = S.MoneyX + S.MoneyStep * i, y = fr.height - S.MoneyBottom;
-                Image box = Hu.Nine(c, "Money " + i, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, S.MoneyW, S.MoneyH);
+                float x = S.MoneyX + moneyStep * i, y = moneyY;
+                Image box = Hu.Nine(c, "Money " + i, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, moneyW, S.MoneyH);
                 Vector2 sz = sizes[i];
                 Hu.Img(box.transform, "Icon", icons[i], S.MoneyIconX, (S.MoneyH - sz.y) / 2, sz.x, sz.y);
                 float tx = S.MoneyIconX + sz.x + S.MoneyTextGap;
-                live.Values[i] = Hu.Txt(box.transform, "Value", "", S.MoneySize, Color.black, false, TextAnchor.MiddleLeft, tx, 0, S.MoneyW - tx, S.MoneyH);
+                live.Values[i] = Hu.Txt(box.transform, "Value", "", S.MoneySize, Color.black, false, TextAnchor.MiddleLeft, tx, 0, moneyW - tx, S.MoneyH);
             }
             live.Refresh();
         }
 
-        void ShopInfo(RectTransform info, ShopRow row)
+        void ShopInfo(RectTransform info, ShopRow row, float infoW)
         {
             DestroyChildren(info);
             CharacterRecord c = _hud.Character;
             ItemDef d = Items?.Get((int)row.ItemId);
-            float w = S.InfoW - 2 * S.InfoInset, y = 0;
+            float w = infoW - 2 * S.InfoInset, y = 0;
             foreach (ShopInfoLine line in ShopRules.Info(d, row, c != null ? c.level : 1))
             {
                 if (line.Kind == ShopLine.Name)

@@ -10,6 +10,7 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.HudSmithSpec;
+using SmithPortrait = Games.UI.Specs.HudSmithSpec.Portrait;
 
 namespace Games.UI.Screens
 {
@@ -59,7 +60,7 @@ namespace Games.UI.Screens
             Image dim = Hu.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
             Hu.Click(dim, CloseSmith).transition = Selectable.Transition.None;
-            _smithRoot = Hu.Node(block, "Window", Spec.Box, Edge.C);
+            _smithRoot = SmithWindowNode(block);
             DrawSmith();
             if (_smith.AsksWhenEmpty) service?.Send(_smith.Request(false));
         }
@@ -87,12 +88,55 @@ namespace Games.UI.Screens
         /// <summary>Nút đóng / chạm ngoài khung (<c>sqjf.i()</c>): đồ về túi ở client, không gửi gói nào.</summary>
         void CloseSmith() => Close();
 
+        /// <summary>Bố cục khung Pháp sư / Luyện đá / Chế tạo theo hướng (ngang: số cũ của <see cref="Spec"/>; dọc: <see cref="SmithPortrait"/>).</summary>
+        internal struct SmithGeo
+        {
+            public bool Portrait;
+            public float W, H, ContentW;
+            public Rect Close, Tab0, Tab1, Stack, Start;
+            public float MoneyX, MoneyY, MoneyW, MoneyStep;
+        }
+
+        internal static SmithGeo SmithLayout()
+        {
+            if (!StageMode.Portrait)
+                return new SmithGeo
+                {
+                    W = Spec.Box.width, H = Spec.Box.height, ContentW = Spec.Stack.width, Close = Spec.Close, Tab0 = Spec.Tab0, Tab1 = Spec.Tab1,
+                    Stack = Spec.Stack, Start = Spec.Start, MoneyX = Spec.Money.X, MoneyY = Spec.Money.Y, MoneyW = Spec.Money.W, MoneyStep = Spec.Money.Step,
+                };
+            (int sw, _) = StageSize.Current();
+            float w = SmithPortrait.W(sw), cw = SmithPortrait.ContentW(sw), mw = SmithPortrait.MoneyW(cw);
+            return new SmithGeo
+            {
+                Portrait = true, W = w, H = SmithPortrait.H, ContentW = cw, Close = new Rect(w - Spec.Close.width, Spec.Close.y, Spec.Close.width, Spec.Close.height),
+                Tab0 = SmithPortrait.Tab(0, cw), Tab1 = SmithPortrait.Tab(1, cw), Stack = SmithPortrait.Stack(cw), Start = SmithPortrait.Start(cw),
+                MoneyX = SmithPortrait.MoneyX, MoneyY = SmithPortrait.MoneyY, MoneyW = mw, MoneyStep = mw + SmithPortrait.MoneyGap,
+            };
+        }
+
+        /// <summary>Khung trên stage dọc thật (x, đỉnh): Dialog lấp stage, tỉ lệ 1, khung giữa phần trên hàng nút rỗng (<c>sqat.a</c> 0x28f6f60).</summary>
+        internal static Rect SmithPortraitBox(int stageW, int stageH)
+        {
+            float w = SmithPortrait.W(stageW);
+            Rect box = HudPortraitDialogSpec.Box(w, SmithPortrait.H, stageW, stageH);
+            return new Rect(box.x, box.y, w, SmithPortrait.H);
+        }
+
+        static RectTransform SmithWindowNode(RectTransform block)
+        {
+            if (!StageMode.Portrait) return Hu.Node(block, "Window", Spec.Box, Edge.C);
+            (int sw, int sh) = StageSize.Current();
+            return Hu.PutPortrait(UiKit.Node("Window", block), Edge.TL, SmithPortraitBox(sw, sh));
+        }
+
         void DrawSmith()
         {
             if (_smithRoot == null || _smith == null) return;
             Clear(_smithRoot);
             SmithBench b = _smith;
-            float w = Spec.Box.width, h = Spec.Box.height;
+            SmithGeo g = SmithLayout();
+            float w = g.W, h = g.H;
             Image frame = Hu.Nine(_smithRoot, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, 0, 0, w, h);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
@@ -101,18 +145,18 @@ namespace Games.UI.Screens
             Image plate = Hu.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, Spec.PlateTop, plateW, plateH);
             Hu.Txt(plate.transform, "Title", b.Title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH, Edge.TL,
                 HudFontSpec.Outline, Color.black);
-            Hu.Click(Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, Spec.Close), CloseSmith);
-            Tab(f, b.TabLabel, _smithTab == 0, Spec.Tab0, () => SmithTab(0));
-            Tab(f, SmithSpec.TabBag, _smithTab == 1, Spec.Tab1, () => SmithTab(1));
-            RectTransform stack = Hu.Node(f, "Stack", Spec.Stack);
-            if (_smithTab == 1) SmithBag(stack);
-            else if (b.IsGrid) SmithFuse(stack);
-            else SmithUpgrade(stack);
-            if (_smithTab == 0) SmithStart(f);
+            Hu.Click(Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), CloseSmith);
+            Tab(f, b.TabLabel, _smithTab == 0, g.Tab0, () => SmithTab(0));
+            Tab(f, SmithSpec.TabBag, _smithTab == 1, g.Tab1, () => SmithTab(1));
+            RectTransform stack = Hu.Node(f, "Stack", g.Stack);
+            if (_smithTab == 1) SmithBag(stack, g);
+            else if (b.IsGrid) SmithFuse(stack, g);
+            else SmithUpgrade(stack, g);
+            if (_smithTab == 0) SmithStart(f, g);
             HudState s = _hud.State;
-            SmithMoney(f, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Xu);
-            SmithMoney(f, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.XuLock);
-            SmithMoney(f, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Luong);
+            SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Xu);
+            SmithMoney(f, g, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.XuLock);
+            SmithMoney(f, g, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Luong);
             b.ClearFlash();
         }
 
@@ -123,18 +167,18 @@ namespace Games.UI.Screens
             DrawSmith();
         }
 
-        void SmithMoney(RectTransform f, int i, string icon, Vector2 iconSize, long value)
+        void SmithMoney(RectTransform f, SmithGeo g, int i, string icon, Vector2 iconSize, long value)
         {
-            float x = Spec.Money.X + Spec.Money.Step * i, y = Spec.Money.Y;
-            Image box = Hu.Nine(f, "Money " + i, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, Spec.Money.W, Spec.Money.H);
+            float x = g.MoneyX + g.MoneyStep * i, y = g.MoneyY, mw = g.MoneyW;
+            Image box = Hu.Nine(f, "Money " + i, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, mw, Spec.Money.H);
             Hu.Img(box.transform, "Icon", icon, Spec.Money.IconX, (Spec.Money.H - iconSize.y) / 2, iconSize.x, iconSize.y);
             float tx = Spec.Money.IconX + iconSize.x + Spec.Money.IconGap;
-            Hu.Txt(box.transform, "Value", Dots(value), Spec.Money.ValueSize, Color.black, false, TextAnchor.MiddleLeft, tx, 0, Spec.Money.W - tx, Spec.Money.H);
+            Hu.Txt(box.transform, "Value", Dots(value), Spec.Money.ValueSize, Color.black, false, TextAnchor.MiddleLeft, tx, 0, mw - tx, Spec.Money.H);
         }
 
-        void SmithStart(RectTransform f)
+        void SmithStart(RectTransform f, SmithGeo g)
         {
-            Image bg = Hu.Nine(f, "Start", Spec.StartUp, Spec.StartSlice, Spec.Start);
+            Image bg = Hu.Nine(f, "Start", Spec.StartUp, Spec.StartSlice, g.Start);
             Hu.Txt(bg.transform, "Label", _smith.StartLabel, Spec.StartFont, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.Start.width,
                 Spec.Start.height, Edge.TL, HudFontSpec.Outline, Color.black).raycastTarget = false;
             Button button = Hu.Click(bg, SmithBegin);
@@ -146,51 +190,66 @@ namespace Games.UI.Screens
             button.interactable = _smith.StartLit;
         }
 
-        void SmithUpgrade(RectTransform stack)
+        void SmithUpgrade(RectTransform stack, SmithGeo g)
         {
             SmithBench b = _smith;
             const float size = Spec.Upgrade.Slot;
             Vector2 left = b.HasRightSlot ? Spec.Upgrade.Left : Spec.Upgrade.LeftAlone;
+            Rect arrowRect = Spec.Upgrade.Arrow;
+            Vector2 rightPos = Spec.Upgrade.Right;
+            Rect gridRect = Spec.Upgrade.Grid, textRect = Spec.Upgrade.Text;
+            if (g.Portrait)
+            {
+                left = new Vector2(SmithPortrait.SlotLeft(g.ContentW, !b.HasRightSlot), 0);
+                arrowRect = new Rect(left.x + SmithPortrait.ArrowDx, Spec.Upgrade.Arrow.y, Spec.Upgrade.Arrow.width, Spec.Upgrade.Arrow.height);
+                rightPos = new Vector2(left.x + SmithPortrait.RightDx, 0);
+                gridRect = SmithPortrait.UpgradeGrid(g.ContentW);
+                textRect = SmithPortrait.UpgradeText(g.ContentW);
+            }
             Image l = SmithSlot(stack, "Left", b.Main?.Item, left.x, left.y, size, b.Main != null ? () => SmithPlacedInfo(b.Main) : (Action)null);
             if (b.Main != null) SmithFlash(l.rectTransform, true, size);
             if (b.HasRightSlot)
             {
-                Image arrow = Hu.Img(stack, "Arrow", Spec.Upgrade.ArrowSheet, Spec.Upgrade.Arrow);
+                Image arrow = Hu.Img(stack, "Arrow", Spec.Upgrade.ArrowSheet, arrowRect);
                 if (arrow.sprite != null) arrow.gameObject.AddComponent<SmithArrow>().Frames = UiKit.Strip(arrow.sprite);
                 ItemStack right = b.RightItem;
                 Action tap = right == null ? (Action)null
                     : b.Mode == SmithMode.Transmute ? () => SmithPlacedInfo(b.Target) : (Action)(() => SmithInfo(right, null));
-                Image r = SmithSlot(stack, "Right", right, Spec.Upgrade.Right.x, Spec.Upgrade.Right.y, size, tap);
+                Image r = SmithSlot(stack, "Right", right, rightPos.x, rightPos.y, size, tap);
                 if (right != null) SmithFlash(r.rectTransform, false, size);
             }
-            SmithGrid(stack, Spec.Upgrade.Grid, b.GridSize);
-            SmithText(stack, Spec.Upgrade.Text);
+            SmithGrid(stack, gridRect, b.GridSize, g);
+            SmithText(stack, textRect, g);
         }
 
-        void SmithFuse(RectTransform stack)
+        void SmithFuse(RectTransform stack, SmithGeo g)
         {
-            SmithGrid(stack, Spec.Fuse.Grid, _smith.GridSize);
-            SmithText(stack, Spec.Fuse.Text);
+            int n = Math.Max(_smith.GridSize, _smith.Grid.Count);
+            SmithGrid(stack, g.Portrait ? SmithPortrait.FuseGrid(n, g.ContentW) : Spec.Fuse.Grid, _smith.GridSize, g);
+            SmithText(stack, g.Portrait ? SmithPortrait.FuseText(n, g.ContentW) : Spec.Fuse.Text, g);
         }
 
-        void SmithGrid(RectTransform stack, Rect r, int cells)
+        void SmithGrid(RectTransform stack, Rect r, int cells, SmithGeo g)
         {
             Image panel = Panel(stack, "Grid", r);
             List<SmithPlaced> grid = _smith.Grid;
             int n = Math.Max(cells, grid.Count);
+            int cols = g.Portrait ? SmithPortrait.Columns(g.ContentW) : Spec.Cells.Columns;
+            float left0 = g.Portrait ? SmithPortrait.CellLeft(n, g.ContentW) : Spec.Cells.Left;
             for (int i = 0; i < n; i++)
             {
-                float x = Spec.Cells.Left + Spec.Cells.Step * (i % Spec.Cells.Columns), y = Spec.Cells.Top + Spec.Cells.Step * (i / Spec.Cells.Columns);
+                float x = left0 + Spec.Cells.Step * (i % cols), y = Spec.Cells.Top + Spec.Cells.Step * (i / cols);
                 SmithPlaced p = i < grid.Count ? grid[i] : null;
                 SmithSlot(panel.transform, "Cell " + i, p?.Item, x, y, Spec.Cells.Size, p != null ? () => SmithPlacedInfo(p) : (Action)null);
             }
         }
 
-        void SmithText(RectTransform stack, Rect r)
+        void SmithText(RectTransform stack, Rect r, SmithGeo g)
         {
             Image panel = Panel(stack, "Text", r);
             Text t = Hu.Para(panel.transform, "Body", SmithRich(_smith.Text), Spec.TextPanel.Size, Color.black, false, TextAnchor.UpperLeft,
-                Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, Spec.TextPanel.Width, r.height - Spec.TextPanel.Top);
+                Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width,
+                r.height - Spec.TextPanel.Top);
             t.verticalOverflow = VerticalWrapMode.Truncate;
         }
 
@@ -227,18 +286,19 @@ namespace Games.UI.Screens
             return cell;
         }
 
-        void SmithBag(RectTransform stack)
+        void SmithBag(RectTransform stack, SmithGeo g)
         {
             HudState s = _hud.State;
-            Panel(stack, "Bag", 0, 0, Spec.Stack.width, Spec.Stack.height);
-            float inner = Spec.Stack.width - 2 * Spec.Bag.Inset;
-            RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, Spec.Stack.height - 2 * Spec.Bag.Inset, out _);
+            Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
+            float inner = g.Stack.width - 2 * Spec.Bag.Inset;
+            RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, g.Stack.height - 2 * Spec.Bag.Inset, out _);
             int open = Math.Max(0, s.BagOpen);
-            int rows = (open + Spec.Bag.Columns - 1) / Spec.Bag.Columns;
-            float x0 = (inner - (Spec.Bag.Columns * Spec.Bag.Step - (Spec.Bag.Step - Spec.Bag.Size))) / 2;
-            for (int i = 0; i < rows * Spec.Bag.Columns; i++)
+            int cols = g.Portrait ? SmithPortrait.BagColumns(g.ContentW) : Spec.Bag.Columns;
+            int rows = (open + cols - 1) / cols;
+            float x0 = (inner - (cols * Spec.Bag.Step - (Spec.Bag.Step - Spec.Bag.Size))) / 2;
+            for (int i = 0; i < rows * cols; i++)
             {
-                float x = x0 + Spec.Bag.Step * (i % Spec.Bag.Columns), y = Spec.Bag.Top + Spec.Bag.Step * (i / Spec.Bag.Columns);
+                float x = x0 + Spec.Bag.Step * (i % cols), y = Spec.Bag.Top + Spec.Bag.Step * (i / cols);
                 if (i >= open)
                 {
                     Hu.Img(list, "Locked " + i, HudListSpec.SlotLocked, x, y, Spec.Bag.Size, Spec.Bag.Size);
@@ -249,7 +309,7 @@ namespace Games.UI.Screens
                 int slot = i;
                 SmithSlot(list, "Bag " + i, shown, x, y, Spec.Bag.Size, shown != null ? () => SmithBagInfo(slot) : (Action)null);
             }
-            ContentHeight(list, Mathf.Max(Spec.Stack.height - 2 * Spec.Bag.Inset, Spec.Bag.Top + Spec.Bag.Step * rows));
+            ContentHeight(list, Mathf.Max(g.Stack.height - 2 * Spec.Bag.Inset, Spec.Bag.Top + Spec.Bag.Step * rows));
         }
 
         ItemStack SmithBagItem(int slot)

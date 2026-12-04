@@ -40,7 +40,9 @@ namespace Games.UI.Screens
                     empty.gameObject.SetActive(k == 0);
                 });
             }
-            Image close = Hu.Img(root, "Close", HudFrameSpec.Dialog.Close, HudBaoDienSpec.CloseRect, Edge.TR);
+            // Dọc: sqr.h() đặt nút ở (W − 40, 4) (HudBaoDienSpec.Portrait); neo phải nên tính theo khung ngang.
+            Rect closeRect = StageMode.Portrait ? HudBaoDienSpec.Portrait.Close(HudStageSpec.Width) : HudBaoDienSpec.CloseRect;
+            Image close = Hu.Img(root, "Close", HudFrameSpec.Dialog.Close, closeRect, Edge.TR);
             Hu.Click(close, Close);
         }
     }

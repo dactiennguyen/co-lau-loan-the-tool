@@ -43,5 +43,27 @@ namespace Games.UI.Specs
             {9284, new Vector2(280, 138)}, {9285, new Vector2(260, 136)}, {9286, new Vector2(256, 132)}, {9287, new Vector2(256, 134)},
             {9288, new Vector2(238, 150)}, {9289, new Vector2(244, 154)}, {9290, new Vector2(230, 134)}, {9291, new Vector2(192, 190)},
         };
+
+        /// <summary>Khi dọc: hàm dựng Java <c>com.g.r.sqa</c> nhánh <c>sqo.g</c>; rộng nội dung <c>sqat.a(480, nền)</c> 0x28f5b14 →
+        /// <c>sqat.a(IZIFF)</c> 0x28f637c = min(480, W − 20 − 20) (giả lập: 460 ở W 500). Hàng tab ScrollPane rộng nội dung cao 36, padTop 6;
+        /// danh sách nội dung × 300, khung phải nội dung × 270 padTop 12 (hình 72, cuộn 270 − 128 padTop 4, nút 120 × 40 padTop 8);
+        /// khung 44 + 36 + 6 + 300 + 12 + 270 + 12 + 20 = 700. Dòng <c>growX().height(60).padLeft(16).padRight(16).padBottom(6)</c>
+        /// (<c>sqa.c</c> 0x34df088…0x34df580) trong nền cuộn lùi 14: rộng nội dung − 60.</summary>
+        public static class Portrait
+        {
+            public const float Pad = 20, H = 700, MaxContent = 480;
+            public const float TabY = 46, TabH = 32, TabGap = 2;
+            public const float ListY = 86, ListH = 300, RightGap = 12, RightH = 270, ArtH = 72, DetailGap = 4, WearGap = 8;
+            public const float RowInset = 60, NameTrim = 74;
+            public const float TextInset = 14, NameDy = 14, StateDy = 42, DescDy = 65, DescBottom = 7;
+            public static float ContentW(float stageW) => Mathf.Min(MaxContent, stageW - 2 * Pad);
+            public static float W(float stageW) => ContentW(stageW) + 2 * Pad;
+            public static Rect List(float cw) => new Rect(Pad, ListY, cw, ListH);
+            public static Rect Art(float cw) => new Rect(Pad, ListY + ListH + RightGap, cw, ArtH);
+            public static Rect Detail(float cw) => new Rect(Pad, Art(cw).yMax + DetailGap, cw, RightH - 128);
+            public static float WearY(float cw) => Detail(cw).yMax + WearGap;
+            public static Rect Empty(float cw) => new Rect(0, (ListH - 22) / 2, cw, 22);
+            public static float RowW(float cw) => cw - RowInset;
+        }
     }
 }

@@ -21,22 +21,34 @@ namespace Games.UI.Screens
             RectTransform root = UiKit.Stretch(UiKit.Node("Controls", parent));
             Root = root.gameObject;
 
-            const float size = Spec.Stick.Size, areaH = Spec.Stick.AreaH, areaY = Spec.Stick.AreaY;
+            bool portrait = StageMode.Portrait;
+            int stageH = StageSize.Current().h;
+            (Rect attackRect, Rect jumpRect, Rect targetRect) = portrait
+                ? Spec.Portrait.Buttons(HudStageSpec.PortraitWidth, HudStageSpec.PortraitHeight, stageH)
+                : (Spec.AttackRect, Spec.JumpRect, Spec.TargetRect);
+            float size = portrait ? Spec.Portrait.StickSize : Spec.Stick.Size;
             Image zone = UiKit.Image("Joystick", root, new Color(0, 0, 0, 0));
-            Hu.Put(zone.rectTransform, Edge.BL, 0, areaY, Spec.Stick.AreaWidth(HudStageSpec.Width), areaH);
+            if (portrait)
+            {
+                float areaH = Spec.Portrait.AreaHeight(stageH);
+                Hu.PutPortrait(zone.rectTransform, Edge.BL, new Rect(0, HudStageSpec.PortraitHeight - areaH, jumpRect.x - Spec.Portrait.AreaGap, areaH));
+            }
+            else Hu.Put(zone.rectTransform, Edge.BL, 0, Spec.Stick.AreaY, Spec.Stick.AreaWidth(HudStageSpec.Width), Spec.Stick.AreaH);
             zone.gameObject.AddComponent<HudStickArea>();
             _stick = zone.gameObject;
             Image ring = Hu.Img(zone.transform, "Ring", Spec.Stick.Ring, 0, 0, size, size);
             ring.rectTransform.anchorMin = ring.rectTransform.anchorMax = Vector2.zero;
             ring.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            ring.rectTransform.anchoredPosition = new Vector2(Spec.Stick.CenterX, Spec.Stick.RestUp) * HudStageSpec.Scale;
+            ring.rectTransform.anchoredPosition = (portrait
+                ? new Vector2(Spec.Portrait.StickCenterX, Spec.Portrait.CenterUp(stageH))
+                : new Vector2(Spec.Stick.CenterX, Spec.Stick.RestUp)) * HudStageSpec.Scale;
             Image knob = Hu.Img(ring.transform, "Knob", Spec.Stick.Knob, 0, 0, size, size);
             knob.rectTransform.anchorMin = knob.rectTransform.anchorMax = knob.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             knob.rectTransform.anchoredPosition = Vector2.zero;
             VirtualJoystick joystick = zone.gameObject.AddComponent<VirtualJoystick>();
-            joystick.Setup(ring.rectTransform, knob.rectTransform, Spec.Stick.KnobTravel * HudStageSpec.Scale, false);
+            joystick.Setup(ring.rectTransform, knob.rectTransform, (portrait ? Spec.Portrait.KnobTravel : Spec.Stick.KnobTravel) * HudStageSpec.Scale, false);
             joystick.Recenter = Float;
-            joystick.TapSlop = Spec.Stick.DeadZone * HudStageSpec.Scale;
+            joystick.TapSlop = (portrait ? Spec.Portrait.DeadZone : Spec.Stick.DeadZone) * HudStageSpec.Scale;
             joystick.TapMs = Spec.Stick.TapMs;
             joystick.Tapped += p => MapTap?.Invoke(p);
             Joystick = joystick;
@@ -49,12 +61,16 @@ namespace Games.UI.Screens
             Pad(pad, "Left", Spec.Pad.Left, Spec.Pad.LeftCenter, Vector2.left);
             Pad(pad, "Right", Spec.Pad.Right, Spec.Pad.RightCenter, Vector2.right);
             Pad(pad, "Down", Spec.Pad.Down, Spec.Pad.DownCenter, Vector2.down);
+            if (portrait) pad.anchoredPosition = Spec.Portrait.PadShift(stageH) * HudStageSpec.Scale;
 
-            Image jump = Hu.Img(root, "Jump", Spec.Jump, Spec.JumpRect, Edge.BR);
+            Image jump = Hu.Img(root, "Jump", Spec.Jump, jumpRect, Edge.BR);
+            if (portrait) Hu.PutPortrait(jump.rectTransform, Edge.BR, jumpRect);
             HudPress.On(jump, Spec.Jump, Spec.JumpDown, () => GameInput.ButtonDown(GameAction.Jump), () => GameInput.ButtonUp(GameAction.Jump));
-            Image target = Hu.Img(root, "Target", Spec.Target, Spec.TargetRect, Edge.BR);
+            Image target = Hu.Img(root, "Target", Spec.Target, targetRect, Edge.BR);
+            if (portrait) Hu.PutPortrait(target.rectTransform, Edge.BR, targetRect);
             HudPress.On(target, Spec.Target, Spec.TargetDown, () => SwitchTarget?.Invoke(), null);
-            Image attack = Hu.Img(root, "Attack", Spec.Attack, Spec.AttackRect, Edge.BR);
+            Image attack = Hu.Img(root, "Attack", Spec.Attack, attackRect, Edge.BR);
+            if (portrait) Hu.PutPortrait(attack.rectTransform, Edge.BR, attackRect);
             HudPress.On(attack, Spec.Attack, Spec.AttackDown, () => GameInput.ButtonDown(GameAction.Attack), () => GameInput.ButtonUp(GameAction.Attack));
             ActionButton = new HudActionButton(root);
 
@@ -68,7 +84,8 @@ namespace Games.UI.Screens
         {
             const float k = HudStageSpec.Scale;
             (int w, int h) = Bu.StageSize();
-            (float x, float y) = Games.Core.Controls.Stick.Float(center.x / k, center.y / k, touch.x / k, touch.y / k, Spec.Stick.FloatBeyond, Spec.Stick.FloatHalf, w, h);
+            (float x, float y) = Games.Core.Controls.Stick.Float(center.x / k, center.y / k, touch.x / k, touch.y / k, StageMode.Portrait ? Spec.Portrait.FloatBeyond : Spec.Stick.FloatBeyond,
+                StageMode.Portrait ? Spec.Portrait.FloatHalf : Spec.Stick.FloatHalf, w, h);
             return new Vector2(x, y) * k;
         }
 

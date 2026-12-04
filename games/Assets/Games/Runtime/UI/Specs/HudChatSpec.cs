@@ -31,7 +31,28 @@ namespace Games.UI.Specs
 
         public const string Button = "unclassified/iconchat";
         public static readonly Rect ButtonRect = new Rect(305, 438, 44, 44);
+        // docs/remake/portrait-mode.md#hud-bản-đồ: com.g.t.sqci khi dọc 16,736 40×40 (Frida P-map.tw.log 03/12, khung dọc 500×1068).
+        public static readonly Rect PortraitButtonRect = new Rect(16, 736, 40, 40);
         public const float ButtonPanelWidth = 464, ButtonGap = 8, ButtonMinX = 305;
+
+        // docs/remake/portrait-mode.md#thanh-chat-khi-dọc: sqba.a(FFZ) 0x3700470 khi dọc (giả lập 03/12) setBounds(b(w, true) = 8,
+        // a(h, true) = 268 + R (0x36ff54c, R = sqag.a(h): 1068 → 280, 889 → 268), c(w, true) = w − 16 (0x36ffad8), …); cao 150 lúc mở
+        // (Frida P-chat.tw.log v.sqba 8, 638, 484 × 150). Bên trong theo sqba.layout 0x3700fd8 (giả lập ở 464 × 174 và 484 × 150, khớp
+        // tw.log: ô nhập 100, 734, 332 × 44; danh sách 18, 642, 424 × 88; kênh 18, 744; gửi 438, 734; mở rộng 448, 644).
+        public static class Portrait
+        {
+            public const float X = 8, Bottom = 268, SidePad = 16, Height = 150;
+            public const float ListRight = 60, ListBottom = 62, ExpandRight = 44, RowBottom = 54, ChannelBottom = 44, InputRight = 152, SendRight = 54;
+
+            public static Rect Panel(int stageW, int stageH) =>
+                new Rect(X, HudStageSpec.PortraitHeight - (Bottom + HudControlsSpec.Portrait.Lift(stageH)) - Height, stageW - SidePad, Height);
+
+            public static Rect Messages(float w, float h) => new Rect(HudChatSpec.Messages.x, HudChatSpec.Messages.y, w - ListRight, h - ListBottom);
+            public static Rect Expand(float w) => new Rect(w - ExpandRight, ExpandRect.y, ExpandRect.width, ExpandRect.height);
+            public static Rect Channel(float h) => new Rect(ChannelRect.x, h - ChannelBottom, ChannelRect.width, ChannelRect.height);
+            public static Rect Input(float w, float h) => new Rect(InputRect.x, h - RowBottom, w - InputRight, InputRect.height);
+            public static Rect Send(float w, float h) => new Rect(w - SendRight, h - RowBottom, SendRect.width, SendRect.height);
+        }
 
         public const int MaxLines = 100;
         public const float ColumnSpacing = 1.5f;

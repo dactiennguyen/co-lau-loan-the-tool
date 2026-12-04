@@ -396,7 +396,7 @@ namespace Games.EditorTools
                 hit = null;
                 foreach (Transform c in world.Root.GetComponentsInChildren<Transform>(false))
                 {
-                    if (c.IsChildOf(overlay) || !(c is RectTransform rt) || c.GetComponent<IPointerClickHandler>() == null) continue;
+                    if (c.IsChildOf(overlay) || !(c is RectTransform rt) || c.GetComponent<IPointerClickHandler>() == null && c.GetComponent<IPointerDownHandler>() == null) continue;
                     if (c.GetComponent<Selectable>() is Selectable sel && !sel.interactable) continue;
                     if (rt.rect.Contains(rt.InverseTransformPoint(w))) hit = c.gameObject;
                 }
@@ -408,7 +408,9 @@ namespace Games.EditorTools
                 }
             }
             Log($"Hướng dẫn {hud.GuideStep} ({g.Caption.Replace('\n', ' ')}): bấm {hit.name}");
-            ExecuteEvents.ExecuteHierarchy(hit, new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
+            var press = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            if (ExecuteEvents.ExecuteHierarchy(hit, press, ExecuteEvents.pointerClickHandler) == null)
+                ExecuteEvents.ExecuteHierarchy(hit, press, ExecuteEvents.pointerDownHandler);
             await Task.Delay(800);
             if (++_guideTaps % 3 == 0) await Shot(app, "huong-dan-" + _guideTaps);
             return true;

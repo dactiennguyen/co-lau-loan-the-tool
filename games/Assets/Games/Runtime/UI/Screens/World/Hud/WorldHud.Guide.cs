@@ -117,7 +117,8 @@ namespace Games.UI.Screens
         /// <summary>Đích của bước (stage, y xuống), null khi đích bị che hay không có trên màn (<c>sqa.a(Actor, Rect)</c>, <c>sqa.b</c>).</summary>
         Rect? GuideTarget(GuideStep step, bool restart)
         {
-            float w = StageWidth, h = HudStageSpec.Height;
+            bool portrait = StageMode.Portrait;
+            float w = StageWidth, h = portrait && _root.rect.height > 0 ? _root.rect.height / HudStageSpec.Scale : HudStageSpec.Height;
             switch (step)
             {
                 case GuideStep.IntroControls:
@@ -130,13 +131,13 @@ namespace Games.UI.Screens
                     RectTransform backing = _quest.Backing;
                     if (backing == null) return null;
                     Rect b = StageRect(backing);
-                    return new Rect(b.x - Spec.QuestBackingX, b.y, Spec.QuestW, Spec.QuestH);
+                    return new Rect(b.x - Spec.QuestBackingX, b.y, portrait ? Spec.Portrait.QuestW : Spec.QuestW, Spec.QuestH);
                 }
                 case GuideStep.IntroMenu:
                 {
                     if (!HudFree()) return null;
                     if (!_cluster.Open) _cluster.SetOpen(true, false);
-                    Rect r = new Rect(w - Spec.MenuAreaW, 0, Spec.MenuAreaW, Spec.MenuAreaH);
+                    Rect r = new Rect(w - Spec.MenuAreaW, portrait ? Spec.Portrait.MenuAreaTop : 0, Spec.MenuAreaW, Spec.MenuAreaH);
                     foreach (string name in RoundButtons)
                         if (_cluster.Root.transform.Find(name) is RectTransform rt && rt.gameObject.activeInHierarchy) r = Union(r, StageRect(rt));
                     if (_cluster.Open) r = Union(r, Graphics(_cluster.QuickRow));

@@ -26,13 +26,22 @@ namespace Games.UI.Screens
             _ => new Vector2(0.5f, 0.5f),
         };
 
-        public static RectTransform Put(RectTransform rt, Edge e, float x, float y, float w, float h)
+        // Toạ độ viết theo khung thiết kế ngang 1068×500: neo phải/dưới giữ khoảng cách tới mép, nên đúng cả khi stage dọc.
+        public static RectTransform Put(RectTransform rt, Edge e, float x, float y, float w, float h) =>
+            Put(rt, e, x, y, w, h, HudStageSpec.Width, HudStageSpec.Height);
+
+        /// <summary>Như <see cref="Put(RectTransform, Edge, float, float, float, float)"/> nhưng toạ độ viết theo khung dọc 500×1068
+        /// (bố cục dọc đọc từ nhánh dọc của game gốc, docs/remake/portrait-mode.md).</summary>
+        public static RectTransform PutPortrait(RectTransform rt, Edge e, Rect r) =>
+            Put(rt, e, r.x, r.y, r.width, r.height, HudStageSpec.Height, HudStageSpec.Width);
+
+        static RectTransform Put(RectTransform rt, Edge e, float x, float y, float w, float h, float frameW, float frameH)
         {
             Vector2 a = Anchor(e);
             rt.anchorMin = rt.anchorMax = a;
             rt.pivot = new Vector2(0, 1);
             rt.sizeDelta = new Vector2(w, h) * HudStageSpec.Scale;
-            rt.anchoredPosition = new Vector2((x - a.x * HudStageSpec.Width) * HudStageSpec.Scale, ((1 - a.y) * HudStageSpec.Height - y) * HudStageSpec.Scale);
+            rt.anchoredPosition = new Vector2((x - a.x * frameW) * HudStageSpec.Scale, ((1 - a.y) * frameH - y) * HudStageSpec.Scale);
             return rt;
         }
 

@@ -127,6 +127,14 @@ namespace Games.UI.Screens
             return content;
         }
 
+        /// <summary>Đổi ô viết theo stage dọc thật (x, y từ góc trên trái) sang toạ độ <see cref="Dialog(string, string, Rect, Vector4)"/>
+        /// (neo giữa, khung thiết kế ngang 1068×500).</summary>
+        static Rect FromStage(Rect r)
+        {
+            (int sw, int sh) = StageSize.Current();
+            return new Rect(r.x + (HudStageSpec.Width - sw) / 2f, r.y + (HudStageSpec.Height - sh) / 2f, r.width, r.height);
+        }
+
         RectTransform Dialog(string name, string title, Rect box, Vector4 grow = default) =>
             Dialog(name, title, box.x, box.y, box.width, box.height, grow.x, grow.y, grow.z, grow.w);
 

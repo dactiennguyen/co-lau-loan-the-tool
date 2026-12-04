@@ -7,6 +7,7 @@ using Games.Core.Specs;
 using B = Games.UI.Specs.BattleViewSpec.Buttons;
 using L = Games.Core.Specs.BattleLayoutSpec.Buttons;
 using M = Games.UI.Specs.BattleViewSpec.ButtonMode;
+using P = Games.UI.Specs.BattleViewSpec.Portrait;
 
 namespace Games.UI.Screens
 {
@@ -15,14 +16,17 @@ namespace Games.UI.Screens
         readonly Image[] _main = new Image[3];
         readonly Text[] _labels = new Text[3];
         readonly Image _chat, _settings;
+        readonly Text _chatLabel;
+        readonly bool _portrait;
         bool _auto;
         int _mode = -1;
 
         public event Action Skill, Bag, Surrender, Auto, Chat, Settings;
 
-        public ButtonBar(Transform leftEdge, Transform rightEdge, int width, int height, bool autoFight, float safeInset = 0)
+        public ButtonBar(Transform leftEdge, Transform rightEdge, int width, int height, bool autoFight, float safeInset = 0, bool portrait = false)
         {
             _auto = autoFight;
+            _portrait = portrait;
             RectTransform root = Bu.Node(leftEdge, "Buttons");
             RectTransform right = Bu.Node(rightEdge, "Buttons");
             for (int i = 0; i < _main.Length; i++)
@@ -37,6 +41,9 @@ namespace Games.UI.Screens
             }
             _chat = Bu.Img(right, B.Chat, B.Chat, 0, 0, L.Small, L.Small);
             Hu.Click(_chat, () => Chat?.Invoke());
+            if (portrait)
+                _chatLabel = Bu.Txt(right, B.Chat + " Label", B.ChatLabel, B.LabelFont, Color.white, TextAnchor.UpperCenter, 0, 0, 2 * L.Size, L.Size / 2f,
+                    Bu.Title, 1);
             _settings = Bu.Img(right, B.Settings, B.Settings, 0, 0, L.Small, L.Small);
             Hu.Click(_settings, () => Settings?.Invoke());
             Layout(width, height, safeInset);
@@ -46,6 +53,11 @@ namespace Games.UI.Screens
 
         public void Layout(int width, int height, float safeInset = 0)
         {
+            if (_portrait)
+            {
+                LayoutPortrait(width, height);
+                return;
+            }
             int left = BattleGeometry.ButtonLeft(safeInset);
             for (int i = 0; i < _main.Length; i++)
             {
@@ -54,6 +66,22 @@ namespace Games.UI.Screens
             }
             Bu.Box(_chat.rectTransform, BattleGeometry.ChatX(width), 0, L.Small, L.Small);
             Bu.Box(_settings.rectTransform, BattleGeometry.SettingsX(width), 0, L.Small, L.Small);
+        }
+
+        // docs/remake/portrait-mode.md#trận-đánh
+        void LayoutPortrait(int width, int height)
+        {
+            int top = BattlePortrait.ButtonTop(height), labelTop = BattlePortrait.LabelTop(height);
+            for (int i = 0; i < _main.Length; i++)
+            {
+                int x = BattlePortrait.ButtonX(width, i);
+                Bu.Box(_main[i].rectTransform, x, top, L.Size, L.Size);
+                Bu.Box(_labels[i].rectTransform, x + L.LabelX - L.Size, labelTop, 2 * L.Size, L.Size / 2f);
+            }
+            int chat = BattlePortrait.ChatX(width);
+            Bu.Box(_chat.rectTransform, chat + P.ChatInset, top + P.ChatInset, L.Small, L.Small);
+            Bu.Box(_chatLabel.rectTransform, chat + L.LabelX - L.Size, labelTop, 2 * L.Size, L.Size / 2f);
+            Bu.Box(_settings.rectTransform, BattlePortrait.SettingsX(width), 0, L.Small, L.Small);
         }
 
         void Press(int i)

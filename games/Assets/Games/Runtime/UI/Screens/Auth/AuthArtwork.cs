@@ -17,19 +17,23 @@ namespace Games.UI.Screens
 
         internal static Text Chrome(RectTransform root, GameApp app, LoginArt art)
         {
-            Image background = UiKit.Image("AuthBackground", root, Color.white, art.background);
-            UiKit.Stretch(background.rectTransform);
+            bool portrait = StageMode.Portrait;
+            Image background = UiKit.Image("AuthBackground", root, Color.white, art.Background);
+            if (portrait) Cover(background);
+            else UiKit.Stretch(background.rectTransform);
             background.raycastTarget = false;
 
             Image age = UiKit.Image("Age", root, Color.white, art.age);
-            UiKit.Corner(age.rectTransform, new Vector2(0, 1), UiSpec.Chrome.AgeSize, UiSpec.Chrome.AgeMargin);
+            UiKit.Corner(age.rectTransform, new Vector2(0, 1), UiSpec.Chrome.AgeSize, portrait ? Vector2.zero : UiSpec.Chrome.AgeMargin);
             age.raycastTarget = false;
 
             Text title = ArtText("GameTitle", root, app.title, art.heading, GameTitleFont, Color.white, TextAnchor.MiddleCenter, true);
-            UiKit.Corner(title.rectTransform, new Vector2(0.5f, 1), GameTitleSize, GameTitleMargin);
+            if (portrait)
+                UiKit.Center(title.rectTransform, GameTitleSize, new Vector2(0, LoginScreenSpec.Portrait.LogoRaise(StageSize.Current().h) * HudStageSpec.Scale));
+            else UiKit.Corner(title.rectTransform, new Vector2(0.5f, 1), GameTitleSize, GameTitleMargin);
             Text version = ArtText("Version", root, $"Phiên bản: {AppSpec.Version}", art.heading, Size16,
                 Color.white, TextAnchor.UpperRight);
-            UiKit.Corner(version.rectTransform, new Vector2(1, 1), VersionSize, UiSpec.Chrome.VersionMargin);
+            UiKit.Corner(version.rectTransform, new Vector2(1, 1), VersionSize, portrait ? Edges(LoginScreenSpec.Portrait.Edge) : UiSpec.Chrome.VersionMargin);
             Button quit = ArtButton(root, "Quit", "Thoát game", art.red, art, () =>
             {
 #if UNITY_EDITOR
@@ -38,12 +42,33 @@ namespace Games.UI.Screens
                 Application.Quit();
 #endif
             }, Size16);
-            UiKit.Corner((RectTransform)quit.transform, new Vector2(1, 1), UiSpec.Chrome.QuitSize, UiSpec.Chrome.QuitMargin);
+            UiKit.Corner((RectTransform)quit.transform, new Vector2(1, 1), UiSpec.Chrome.QuitSize, portrait
+                ? new Vector2(LoginScreenSpec.Portrait.Edge, LoginScreenSpec.Portrait.QuitTop) * HudStageSpec.Scale
+                : UiSpec.Chrome.QuitMargin);
 
-            Text fps = ArtText("Fps", root, "", art.heading, Size14, Color.white, TextAnchor.LowerLeft, true);
-            UiKit.Corner(fps.rectTransform, new Vector2(0, 0), FpsSize, new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
+            Text fps = ArtText("Fps", root, "", art.heading, Size14, Color.white, portrait ? TextAnchor.UpperLeft : TextAnchor.LowerLeft, true);
+            if (portrait)
+                UiKit.Corner(fps.rectTransform, new Vector2(0, 1), FpsSize,
+                    new Vector2(LoginScreenSpec.Portrait.FpsLeft, LoginScreenSpec.Portrait.FpsTop) * HudStageSpec.Scale);
+            else UiKit.Corner(fps.rectTransform, new Vector2(0, 0), FpsSize, new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
             FpsPingLabel.Attach(fps, () => app.Services?.Network?.Ping ?? -1);
             return fps;
+        }
+
+        /// <summary>Mép màn khi dọc (stage units → Unity), như <c>sqht.u()</c>.</summary>
+        internal static Vector2 Edges(float stage) => new Vector2(stage, stage) * HudStageSpec.Scale;
+
+        /// <summary>Ảnh nền phủ kín, giữ tỉ lệ, đặt giữa (cắt phần thừa), như <c>sql.a(Texture, W, H)</c> 0x2584f00 và
+        /// <c>Scaling.fill</c> của màn tải; dùng khi dọc (bản ngang giữ cách kéo giãn cũ).</summary>
+        internal static void Cover(Image image)
+        {
+            RectTransform rt = image.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            AspectRatioFitter fit = image.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            Sprite s = image.sprite;
+            fit.aspectRatio = s != null && s.rect.height > 0 ? s.rect.width / s.rect.height : 1;
         }
 
         internal static RectTransform Panel(RectTransform root, LoginArt art, string name, string title, Vector2 size, Vector2 offset)

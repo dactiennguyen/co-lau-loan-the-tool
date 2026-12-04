@@ -26,19 +26,19 @@ namespace Games.UI.Screens
         {
             RectTransform root = Hu.Node(parent, "Quest", Spec.Root);
             Root = root.gameObject;
-            _body = Hu.Node(root, "Body", Spec.Body);
+            _body = Hu.Node(root, "Body", P ? Spec.Portrait.Body : Spec.Body);
             _home = _body.anchoredPosition;
             _slide = _body.gameObject.AddComponent<HudSlide>();
             _slide.seconds = HudStageSpec.SlideSeconds;
-            Hu.Nine(_body, "Backing", HudClusterSpec.DimOverlay, HudClusterSpec.DimSlice, Spec.Backing);
+            Hu.Nine(_body, "Backing", HudClusterSpec.DimOverlay, HudClusterSpec.DimSlice, P ? Spec.Portrait.Backing : Spec.Backing);
 
             _mainTab = Tab(_body, "Chính", Spec.MainTabX, () => Select(false));
             _sideTab = Tab(_body, "Phụ", Spec.SideTabX, () => Select(true));
 
-            _title = Hu.Txt(_body, "Title", "", Spec.TitleSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.MiddleLeft, Spec.Title);
-            _goal = Hu.Txt(_body, "Goal", "", Spec.GoalSize, UiColor.Of(Palette.Gdx.Green), true, TextAnchor.MiddleLeft, Spec.Goal);
-            _hint = Hu.Txt(_body, "Hint", Spec.HintIdle, Spec.HintSize, UiColor.Of(HudColorSpec.QuestHint), true, TextAnchor.MiddleLeft, Spec.Hint);
-            Image tap = Hu.Hit(_body, "Tap", Spec.Tap);
+            _title = Hu.Txt(_body, "Title", "", Spec.TitleSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.MiddleLeft, P ? Spec.Portrait.Title : Spec.Title);
+            _goal = Hu.Txt(_body, "Goal", "", Spec.GoalSize, UiColor.Of(Palette.Gdx.Green), true, TextAnchor.MiddleLeft, P ? Spec.Portrait.Goal : Spec.Goal);
+            _hint = Hu.Txt(_body, "Hint", Spec.HintIdle, Spec.HintSize, UiColor.Of(HudColorSpec.QuestHint), true, TextAnchor.MiddleLeft, P ? Spec.Portrait.Hint : Spec.Hint);
+            Image tap = Hu.Hit(_body, "Tap", P ? Spec.Portrait.Tap : Spec.Tap);
             // docs/app/hud-windows.md#chạm-bảng-nhiệm-vụ
             Hu.Click(tap, () =>
             {
@@ -102,11 +102,13 @@ namespace Games.UI.Screens
         void Place(bool instant)
         {
             _slide.open = _home;
-            _slide.closed = _home - new Vector2((Spec.CollapseShift + LeftInset()) * HudStageSpec.Scale, 0);
+            _slide.closed = _home - new Vector2(((P ? Spec.Portrait.CollapseShift : Spec.CollapseShift) + LeftInset()) * HudStageSpec.Scale, 0);
             _slide.Go(_open, instant);
             Hu.Put(_arrow.rectTransform, Spec.ArrowRect);
             Hu.FlipX(_arrow.rectTransform, _open);
         }
+
+        static bool P => StageMode.Portrait;
 
         static float LeftInset() => Screen.height > 0 ? Screen.safeArea.xMin * Bu.StageSize().h / Screen.height : 0;
 

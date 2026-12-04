@@ -53,6 +53,7 @@ namespace Games
         void Awake()
         {
             Application.targetFrameRate = AppSpec.TargetFrameRate;
+            StageMode.ApplyScreen();
             ThemeLoader.Apply(UiKit.Theme);
             _skipValidationWanted = skipValidation;
             NetConfig net = NetConfig.Load();

@@ -7,6 +7,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using CheckinWindowSpec = Games.UI.Specs.HudCheckinSpec.Window;
 using WelfareSpec = Games.UI.Specs.HudWelfareSpec;
+using WelfarePortrait = Games.UI.Specs.HudWelfareSpec.Portrait;
+using CheckinP = Games.UI.Specs.HudCheckinSpec.Portrait;
 
 namespace Games.UI.Screens
 {
@@ -16,18 +18,36 @@ namespace Games.UI.Screens
         {
             HudState s = _hud.State;
             RectTransform root = Begin("Welfare", false);
-            RectTransform fit = Hu.Fill(root, "Fit");
-            fit.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
-            RectTransform w = Hu.Node(fit, "Window", CheckinWindowSpec.Box, Edge.C);
-            Image frame = Hu.Nine(w, "Frame", HudWelfareSpec.Frame, HudWelfareSpec.FrameSlice, CheckinWindowSpec.FrameRect);
+            bool portrait = StageMode.Portrait;
+            (int sw, int sh) = StageSize.Current();
+            _welfareScroll = WelfareSpec.Scroll;
+            RectTransform w;
+            Rect frameRect = CheckinWindowSpec.FrameRect, plateRect = CheckinWindowSpec.PlateRect, titleRect = CheckinWindowSpec.Title;
+            Rect closeRect = CheckinWindowSpec.CloseRect;
+            if (portrait)
+            {
+                // docs/remake/portrait-mode.md#phúc-lợi: toàn màn, toạ độ stage dọc thật (sqf.d(FF), sqf.b/c(Batch)).
+                w = Hu.Node(root, "Window", 0, 0, sw, sh);
+                frameRect = WelfarePortrait.Frame(sw, sh);
+                plateRect = WelfarePortrait.Plate(sw);
+                titleRect = new Rect(0, WelfarePortrait.TitleMid - WelfarePortrait.PlateTop - WelfarePortrait.TitleH / 2, plateRect.width, WelfarePortrait.TitleH);
+                closeRect = WelfarePortrait.Close(sw);
+            }
+            else
+            {
+                RectTransform fit = Hu.Fill(root, "Fit");
+                fit.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
+                w = Hu.Node(fit, "Window", CheckinWindowSpec.Box, Edge.C);
+            }
+            Image frame = Hu.Nine(w, "Frame", HudWelfareSpec.Frame, portrait ? WelfarePortrait.FrameSlice : HudWelfareSpec.FrameSlice, frameRect);
             frame.raycastTarget = true;
-            Image plate = Hu.Img(w, "TitlePlate", HudWelfareSpec.TitlePlum, CheckinWindowSpec.PlateRect);
-            Text title = Hu.Txt(plate.transform, "Title", "Điểm Danh", CheckinWindowSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, CheckinWindowSpec.Title,
+            Image plate = Hu.Img(w, "TitlePlate", HudWelfareSpec.TitlePlum, plateRect);
+            Text title = Hu.Txt(plate.transform, "Title", "Điểm Danh", CheckinWindowSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, titleRect,
                 Edge.TL, HudFontSpec.Outline, Color.black);
-            Image close = Hu.Img(w, "Close", HudWelfareSpec.Close, CheckinWindowSpec.CloseRect);
+            Image close = Hu.Img(w, "Close", HudWelfareSpec.Close, closeRect);
             Hu.Click(close, Close);
 
-            RectTransform page = Hu.Node(w, "Page", CheckinWindowSpec.Page);
+            RectTransform page = portrait ? WelfarePortraitPage(w, sw, sh) : Hu.Node(w, "Page", CheckinWindowSpec.Page);
             string[] names = { "Online", "Tri ân", "Mua chung", "Điểm danh", "Giftcode", "Nạp đầu" };
             string[] icons = CheckinWindowSpec.TabIcons;
             var tabs = new Image[CheckinWindowSpec.TabCount];
@@ -50,9 +70,12 @@ namespace Games.UI.Screens
                 for (int j = 0; j < CheckinWindowSpec.TabCount; j++)
                 {
                     tabs[j].sprite = Hu.Art != null ? Hu.Art.Get(j == k ? CheckinWindowSpec.TabOn : CheckinWindowSpec.Tab) : null;
+                    if (portrait) WelfarePortraitTab(tabs[j], j, j == k, sw);
                     WelfareTabLabel(tabs[j], j == k);
                 }
-                if (k == CheckinWindowSpec.CheckinTab) Checkin(page, s, WelfareCheckIn(page));
+                if (k == CheckinWindowSpec.CheckinTab && portrait) CheckinPortrait(page, s, WelfareCheckIn(page));
+                else if (k == CheckinWindowSpec.CheckinTab) Checkin(page, s, WelfareCheckIn(page));
+                else if (portrait) WelfareTabPortrait(k, page, s, _hud.Character != null ? _hud.Character.level : 0);
                 else WelfareTab(k, page, s, _hud.Character != null ? _hud.Character.level : 0);
                 if (old != null && page.Find("Scroll")?.GetComponent<ScrollRect>() is ScrollRect now)
                 {
@@ -69,9 +92,19 @@ namespace Games.UI.Screens
                     CheckinWindowSpec.TabY + CheckinWindowSpec.TabStep * i, CheckinWindowSpec.TabW, CheckinWindowSpec.TabH);
                 Hu.Img(tabs[i].transform, "Icon", icons[i], CheckinWindowSpec.TabIcon);
                 Hu.Txt(tabs[i].transform, "Label", names[i], CheckinWindowSpec.TabLabelSize, Color.white, true, TextAnchor.MiddleCenter, CheckinWindowSpec.TabLabel);
+                if (portrait) WelfarePortraitTab(tabs[i], i, i == CheckinWindowSpec.CheckinTab, sw);
                 Hu.Click(tabs[i], () => Show(k, false));
             }
-            GameObject dot = Hu.Img(w, "Dot", HudClusterSpec.BadgeDot, CheckinWindowSpec.DotRect).gameObject;
+            GameObject dot;
+            if (portrait)
+            {
+                // sqf.c(Batch): tab có chấm (sqc.a(I)Z) vẽ ảnh sqk.H 18 × 18 ở (mép phải ô tab đang vẽ − 20, đỉnh hàng + 2). Bản làm lại có
+                // một cờ chấm (s2c/1279), đặt ở tab Điểm danh.
+                Image tab = tabs[CheckinWindowSpec.CheckinTab];
+                dot = Hu.Img(tab.transform, "Dot", HudClusterSpec.BadgeDot, 0, 0, WelfarePortrait.DotSize, WelfarePortrait.DotSize).gameObject;
+                WelfarePortraitTab(tab, CheckinWindowSpec.CheckinTab, true, sw);
+            }
+            else dot = Hu.Img(w, "Dot", HudClusterSpec.BadgeDot, CheckinWindowSpec.DotRect).gameObject;
             dot.SetActive(s.WelfareDot);
             _welfareRefill = () =>
             {
@@ -83,6 +116,118 @@ namespace Games.UI.Screens
         }
 
         const int OnlineTab = 0;
+
+        /// <summary>Vùng cuộn của trang (khung trang ngang 922 rộng). Khi dọc kéo cao bằng ScrollPane dọc chia tỉ lệ thu trang.</summary>
+        static Rect _welfareScroll = WelfareSpec.Scroll;
+
+        /// <summary>Đặt tab Phúc lợi khi dọc: ô, icon, chữ theo sqf.c(Batch) (docs/remake/portrait-mode.md#phúc-lợi).</summary>
+        static void WelfarePortraitTab(Image tab, int i, bool on, float stageW)
+        {
+            Rect r = WelfarePortrait.Tab(i, stageW), at = on ? WelfarePortrait.On(r) : r;
+            Hu.Put(tab.rectTransform, Edge.TL, at.x, at.y, at.width, at.height);
+            float dx = r.x - at.x, dy = r.y - at.y;
+            if (tab.transform.Find("Icon") is RectTransform icon)
+                Hu.Put(icon, Edge.TL, dx + WelfarePortrait.IconDx, dy + (on ? WelfarePortrait.IconOnDy : WelfarePortrait.IconDy), WelfarePortrait.IconSize,
+                    WelfarePortrait.IconSize);
+            if (tab.transform.Find("Dot") is RectTransform dot)
+                Hu.Put(dot, Edge.TL, at.width - WelfarePortrait.DotRight, dy + WelfarePortrait.DotDy, WelfarePortrait.DotSize, WelfarePortrait.DotSize);
+            if (tab.transform.Find("Label") is RectTransform label)
+                Hu.Put(label, Edge.TL, dx + WelfarePortrait.LabelDx - WelfarePortrait.LabelW / 2, dy + WelfarePortrait.LabelDy - WelfarePortrait.LabelH / 2,
+                    WelfarePortrait.LabelW, WelfarePortrait.LabelH);
+        }
+
+        /// <summary>Trang khi dọc: nằm trong ScrollPane (22, 240) (W − 44) × (H − 266) của sqf.d(FF), cắt theo khung đó, tỉ lệ 1. Gốc trang
+        /// lùi lên 46 để vùng cuộn của trang (y 46) trùng đỉnh ScrollPane. Mỗi tab dựng bố cục dọc riêng (<see cref="CheckinPortrait"/>,
+        /// <see cref="WelfareTabPortrait"/>).</summary>
+        static RectTransform WelfarePortraitPage(RectTransform w, float sw, float sh)
+        {
+            Rect view = WelfarePortrait.View(CheckinWindowSpec.TabCount, sw, sh);
+            RectTransform clip = Hu.Node(w, "PageClip", view);
+            clip.gameObject.AddComponent<RectMask2D>();
+            _welfareScroll = new Rect(WelfareSpec.Scroll.x, WelfareSpec.Scroll.y, WelfareSpec.Scroll.width, view.height);
+            _welfarePageW = view.width;
+            return Hu.Node(clip, "Page", 0, -WelfareSpec.Scroll.y, CheckinWindowSpec.Page.width, WelfareSpec.Scroll.y + view.height);
+        }
+
+        // docs/remake/portrait-mode.md#phúc-lợi: trang Điểm danh khi dọc (com.g.g.sql giả lập, HudCheckinSpec.Portrait).
+        static void CheckinPortrait(RectTransform page, HudState s, Action checkIn)
+        {
+            Rect view = new Rect(0, _welfareScroll.y, CheckinP.W, _welfareScroll.height);
+            RectTransform c = Scroll(page, "Scroll", view, out _);
+            ContentHeight(c, Mathf.Max(view.height, CheckinP.ContentH));
+            void Trough(string name, Rect r) => Hu.Nine(c, name, WelfareSpec.Trough, CheckinP.TroughSlice, r);
+            void Plate(string name, string text, float y)
+            {
+                float x = (CheckinP.W - CheckinP.LabelW) / 2;
+                Image plate = Hu.Nine(c, name, WelfareSpec.Header.Gold, CheckinP.LabelSlice, x, y, CheckinP.LabelW, CheckinP.LabelH);
+                Hu.Txt(plate.transform, "Text", text, WelfareSpec.Header.TextSize, GiftInk, true, TextAnchor.MiddleCenter, 0, 0, CheckinP.LabelW, CheckinP.LabelH);
+            }
+            void Say(string name, string text, float size, Color color, TextAnchor align, float x, float mid, float outline = 0)
+            {
+                const float tw = WelfareSpec.Calendar.TextW, th = WelfareSpec.Calendar.TextH;
+                float left = align == TextAnchor.MiddleLeft ? x : x - tw / 2;
+                Hu.Txt(c, name, text, size, color, true, align, left, mid - th / 2, tw, th, Edge.TL, outline, Color.black);
+            }
+
+            Trough("Calendar", CheckinP.Calendar);
+            Trough("TodayBox", CheckinP.Today);
+            Trough("MonthBox", CheckinP.Month);
+
+            Plate("TodayLabel", "Quà hôm nay", CheckinP.Today.y + CheckinP.LabelInset);
+            Rect card = CheckinP.DayCard;
+            Hu.Img(c, "DayCard", s.CheckedIn ? WelfareSpec.Card.Done : WelfareSpec.Card.On, card);
+            Say("Day", "Ngày " + s.CheckinDay, WelfareSpec.Header.TextSize, GiftDark, TextAnchor.MiddleCenter, card.x + card.width / 2, CheckinP.DayTextMid);
+            Hu.Img(c, "Chest", HudCheckinSpec.Chest, CheckinP.Chest);
+            Say("Can", "Có thể nhận được", HudCheckinSpec.CanSize, GiftAccent, TextAnchor.MiddleCenter, CheckinP.Can.x, CheckinP.Can.y);
+            for (int i = 0; i < WelfareSpec.Checkin.Rewards; i++)
+            {
+                float x = CheckinP.CellX + CheckinP.CellStepX * (i % WelfareSpec.Checkin.Columns), y = CheckinP.CellY + CheckinP.CellStepY * (i / WelfareSpec.Checkin.Columns);
+                if (i < s.CheckinRewards.Count) GiftCell(c, "Reward " + i, s.CheckinRewards[i], false, x, y, CheckinP.CellSize);
+                else Card(c, "Reward " + i, HudCommonSpec.RowCard, x, y, CheckinP.CellSize, CheckinP.CellSize);
+            }
+            GiftBtn(c, s.CheckedIn ? "Đã điểm danh" : "Điểm danh", s.CheckedIn ? HudCheckinSpec.ButtonDisabled : WelfareSpec.Button.Yellow, false,
+                CheckinP.Button.x, CheckinP.Button.y, CheckinP.Button.width, CheckinP.Button.height, checkIn);
+
+            int done = 0;
+            for (int d = 1; d <= s.CheckinDaysInMonth; d++)
+                if ((s.CheckinMask & (1 << (d - 1))) != 0) done++;
+            int goal = WelfareSpec.Calendar.MonthGoal, step = WelfareSpec.Calendar.MarkStep;
+            Say("MonthTitle", "Mốc tháng", WelfareSpec.Header.TextSize, GiftInk, TextAnchor.MiddleLeft, CheckinP.MonthTitle.x, CheckinP.MonthTitle.y);
+            Rect bar = CheckinP.Bar;
+            Hu.Nine(c, "MonthBar", CheckinP.BarTrack, CheckinP.BarSlice, bar);
+            float fill = (bar.width - 2 * CheckinP.FillInset) * Mathf.Clamp01((float)done / goal);
+            if (fill > 0) Hu.Nine(c, "MonthFill", CheckinP.BarFill, CheckinP.FillSlice, bar.x + CheckinP.FillInset, bar.y + CheckinP.FillInset, fill, CheckinP.FillH);
+            Say("MonthBarText", $"{done} / {goal} ngày", HudCheckinSpec.CanSize, Color.white, TextAnchor.MiddleCenter, bar.x + bar.width / 2, CheckinP.BarTextMid,
+                HudFontSpec.Outline);
+            for (int days = step; days <= goal; days += step)
+            {
+                bool big = days == goal;
+                Rect r = CheckinP.ChestAt(days, goal, big);
+                Hu.Img(c, "Mark Chest " + days, big ? CheckinP.ChestBig : CheckinP.ChestSmall, r);
+                Say("Mark " + days, days + " ngày", HudCheckinSpec.CanSize, GiftBrown, TextAnchor.MiddleCenter, r.x + r.width / 2, CheckinP.MarkMid);
+            }
+
+            Plate("MonthLabel", $"Tháng {s.CheckinMonth} / {s.CheckinYear}", CheckinP.Calendar.y + CheckinP.LabelInset);
+            string[] week = { "T2", "T3", "T4", "T5", "T6", "T7", "CN" };
+            for (int k = 0; k < 7; k++)
+                Say("Week " + k, week[k], HudCheckinSpec.CanSize, GiftBrown, TextAnchor.MiddleCenter, CheckinP.WeekX + CheckinP.DayStep * k, CheckinP.WeekMid);
+            int first = ((int)new DateTime(s.CheckinYear, s.CheckinMonth, 1).DayOfWeek + 6) % 7;
+            for (int d = 1; d <= s.CheckinDaysInMonth; d++)
+            {
+                int cell = first + d - 1;
+                float x = CheckinP.DayX + CheckinP.DayStep * (cell % 7), y = CheckinP.DayY + CheckinP.DayStep * (cell / 7);
+                bool checkedDay = (s.CheckinMask & (1 << (d - 1))) != 0;
+                bool missed = !checkedDay && d < s.CheckinDay, today = d == s.CheckinDay;
+                Hu.Nine(c, "Cell " + d, today ? CheckinP.TodayArt : missed ? CheckinP.MissedArt : CheckinP.CellArt, CheckinP.CellSlice, x, y, CheckinP.DaySize,
+                    CheckinP.DaySize);
+                Say("Day " + d, d.ToString(), HudCheckinSpec.CanSize, missed ? GiftGray : GiftInk, TextAnchor.MiddleLeft, x + CheckinP.DayTextDx,
+                    y + CheckinP.DayTextDy);
+                if (checkedDay)
+                    Hu.Img(c, "Check " + d, CheckinP.Check, x + CheckinP.CheckDx, y + CheckinP.CheckDx, CheckinP.CheckSize, CheckinP.CheckSize);
+            }
+            Say("Summary", $"Đã điểm danh {done} / {s.CheckinDaysInMonth} ngày", HudCheckinSpec.CanSize, GiftInk, TextAnchor.MiddleLeft, CheckinP.Summary.x,
+                CheckinP.Summary.y);
+        }
 
         /// <summary>Phần của WelfareClaim (game-server/docs/rules/welfare.md#gói): 2 Quà thăng cấp (<c>LEVEL_UP</c>), 3 Quà online
         /// (<c>ONLINE_DAILY</c>).</summary>
@@ -272,8 +417,8 @@ namespace Games.UI.Screens
 
         static RectTransform WelfareScroll(RectTransform page, float height)
         {
-            RectTransform content = Scroll(page, "Scroll", WelfareSpec.Scroll, out _);
-            ContentHeight(content, Mathf.Max(WelfareSpec.Scroll.height, height));
+            RectTransform content = Scroll(page, "Scroll", _welfareScroll, out _);
+            ContentHeight(content, Mathf.Max(_welfareScroll.height, height));
             return content;
         }
 
@@ -356,7 +501,7 @@ namespace Games.UI.Screens
         static RectTransform CheckinScroll(RectTransform page)
         {
             const float height = WelfareSpec.Checkin.Height;
-            Rect view = WelfareSpec.Scroll;
+            Rect view = _welfareScroll;
             RectTransform content = Scroll(page, "Scroll", view, out _);
             ContentHeight(content, height - view.y);
             return Hu.Node(content, "Inner", 0, -view.y, view.width, height);

@@ -16,7 +16,15 @@ namespace Games.UI.Screens
         public void Clan(int tab = 0)
         {
             HudState s = _hud.State;
-            RectTransform f = Win("Clan", "Sứ quân", HudClanSpec.Box);
+            Rect box = HudClanSpec.Box;
+            float scale = 1;
+            if (StageMode.Portrait)
+            {
+                (int sw, int sh) = StageSize.Current();
+                box = FromStage(HudPortraitDialogSpec.Box(HudClanSpec.Portrait.W, HudClanSpec.Portrait.H, sw, sh));
+                scale = HudPortraitDialogSpec.Scale(HudClanSpec.Portrait.W, sw);
+            }
+            RectTransform f = Win("Clan", "Sứ quân", box, scale);
             if (string.IsNullOrEmpty(s.ClanName)) ClanList(f, s);
             else ClanMine(f, s, tab);
         }

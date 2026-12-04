@@ -1,5 +1,6 @@
 using System.IO;
 using Games.UI.Screens;
+using Games.UI.Specs;
 using UnityEditor;
 using UnityEngine;
 
@@ -19,6 +20,7 @@ namespace Games.EditorTools
             if (create) art = ScriptableObject.CreateInstance<LoginArt>();
             art.background = Load<Sprite>("ui/x1/bg_login.jpg");
             art.splash = Load<Sprite>("ui/x1/splash.jpg");
+            art.backgroundPortrait = Load<Sprite>(LoginScreenSpec.Portrait.Background);
             art.panel = Load<Sprite>("unclassified/panel-login-3.png");
             art.input = Load<Sprite>("unclassified/khung-12.png");
             art.orange = Load<Sprite>("unclassified/btn-orange-2.png");

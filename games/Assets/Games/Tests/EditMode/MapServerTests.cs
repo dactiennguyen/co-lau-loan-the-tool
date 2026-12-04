@@ -178,6 +178,13 @@ namespace Games.Tests
             });
         }
 
+        // docs/app/events/06-map-mobs.md#nút-chém-khi-chọn-npc: sqir.G() chỉ nói chuyện khi nhân vật trong tầm NPC.
+        static void NearNpc(MapView view, MapEntityLayer.NpcView npc)
+        {
+            Assume.That(view.Body, Is.Not.Null);
+            view.Body.Place(NpcPlacement.RecordLeft(npc.Place.x) + PhysicsSpec.Width / 2, NpcPlacement.RecordTop(npc.Place.y) + PhysicsSpec.Height);
+        }
+
         [Test]
         public void First_tap_on_an_npc_body_only_selects_it_the_second_talks()
         {
@@ -190,6 +197,7 @@ namespace Games.Tests
                 view.Entities.TapBody(npc);
                 Assert.IsTrue(npc.Selected);
                 Assert.AreEqual(0, asked, "sqir.g: chạm thân NPC chưa chọn chỉ chọn (sqlp.a(Object))");
+                NearNpc(view, npc);
                 view.Entities.TapBody(npc);
                 Assert.AreEqual(1, asked, "đã chọn thì chạm thân đi đường hành động sqir.G()");
             });
@@ -222,6 +230,7 @@ namespace Games.Tests
                 a.Button.onClick.Invoke();
                 Assert.AreEqual(0, asked, "A đã bị bỏ chọn nên chạm lại chỉ chọn, không nói");
                 Assert.AreSame(a, view.TargetNpc);
+                NearNpc(view, a);
                 a.Button.onClick.Invoke();
                 Assert.AreEqual(1, asked, "chạm lần hai mới nói");
 

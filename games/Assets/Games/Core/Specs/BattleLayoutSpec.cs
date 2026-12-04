@@ -92,6 +92,8 @@ namespace Games.Core.Specs
         public static class ChatBox
         {
             public const int Min = 100, Max = 600, Trim = 60, Bottom = 30;
+            // Dọc: sqbq.c() = sqag.a(sqo.g, 30) (0x29c21e4 → 0x36a2158) = max(30, 60 + R), R = max(0, round(H·60/889) − 60) (giả lập 04/12: H 1068 → 72).
+            public const int PortraitBottom = 60;
         }
 
         // docs/app/battle-ui.md#cài-đặt-trận-comgesqeu

@@ -75,10 +75,22 @@ namespace Games.UI.Screens
             _input.onEndEdit.AddListener(_ => { if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) Submit(); });
             Image send = Hu.Img(bg.transform, "Send", Spec.Send, Spec.SendRect);
             Hu.Click(send, Submit);
+            if (StageMode.Portrait)
+            {
+                (int sw, int sh) = StageSize.Current();
+                Rect panel = Spec.Portrait.Panel(sw, sh);
+                Hu.PutPortrait(bg.rectTransform, Edge.BL, panel);
+                Hu.Put(view, Spec.Portrait.Messages(panel.width, panel.height));
+                Hu.Put(expand.rectTransform, Spec.Portrait.Expand(panel.width));
+                Hu.Put(channel.rectTransform, Spec.Portrait.Channel(panel.height));
+                Hu.Put((RectTransform)_input.transform, Spec.Portrait.Input(panel.width, panel.height));
+                Hu.Put(send.rectTransform, Spec.Portrait.Send(panel.width, panel.height));
+            }
 
             Image open = Hu.Img(root, "ChatButton", Spec.Button, Spec.ButtonRect, Edge.BL);
             Hu.Click(open, Open);
-            open.gameObject.AddComponent<HudLiveX>().x = HudLogic.ChatButtonX;
+            if (StageMode.Portrait) Hu.PutPortrait(open.rectTransform, Edge.BL, Spec.PortraitButtonRect);
+            else open.gameObject.AddComponent<HudLiveX>().x = HudLogic.ChatButtonX;
             _button = open.gameObject;
             _panel.SetActive(false);
             root.gameObject.AddComponent<OutsideTap>().Chat = this;

@@ -38,7 +38,7 @@ namespace Games.UI.Screens
         {
             _label.text = label ?? "";
             _fire = fire;
-            Place(StageSize.Current(), HudPrefs.Orientation == MapViewSpec.PortraitOrientation);
+            Place(StageSize.Current(), StageMode.Portrait);
             _node.gameObject.SetActive(true);
         }
 

@@ -4,25 +4,31 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using L = Games.Core.Specs.BattleLayoutSpec.Side;
+using P = Games.UI.Specs.BattleViewSpec.Portrait;
 
 namespace Games.UI.Screens
 {
     sealed class SidePanelView
     {
         readonly RectTransform _root;
-        readonly Image _hpUnder, _hp, _mana, _power;
+        readonly Image _hpUnder, _hp, _mana, _power, _manaTrough, _powerTrough;
         readonly Text _name, _level, _hpText;
         readonly BarMotion _hpBar = new BarMotion(), _manaBar = new BarMotion(), _powerBar = new BarMotion();
         readonly PowerBlink _blink = new PowerBlink();
         bool _powerFull;
         int _x, _y;
+        readonly bool _portrait;
+        readonly int _shift;
+        (int x, int y, int w, int h) _manaFill, _powerFill;
         int _hpNow, _manaNow, _powerNow, _hpMax, _manaMax, _hpBonus, _textHp, _textMax;
 
         public readonly bool Right;
 
-        public SidePanelView(Transform parent, int x, int y, bool right, Fighter f)
+        public SidePanelView(Transform parent, int x, int y, bool right, Fighter f, bool portrait = false)
         {
             Right = right;
+            _portrait = portrait;
+            _shift = portrait ? P.RowShift : 0;
             _root = Bu.Node(parent, right ? "Opponent Panel" : "Player Panel");
             RectTransform back = Bu.Node(_root, "Back", 0, 0, L.Width, 0);
             if (right)
@@ -31,12 +37,24 @@ namespace Games.UI.Screens
                 back.localScale = new Vector3(-1, 1, 1);
                 Bu.At(back, L.FlipCenter, 0);
             }
-            Nine(back, "Panel", BattleViewSpec.Side.PanelTall, BattleViewSpec.Side.PanelSlice, 0, L.PanelTop, L.Width, L.PanelHeight);
-            Bu.Nine(back, "Trough", BattleViewSpec.Side.Trough, L.TroughH / 2f, L.TroughX, L.TroughY, L.TroughW, L.TroughH);
-            _hpUnder = Nine(back, "Hp Under", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, L.HpX, L.HpY, L.HpW, L.HpH);
-            _hp = Nine(back, "Hp", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, L.HpX, L.HpY, L.HpW, L.HpH);
-            _mana = Bar(back, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, L.ManaY);
-            _power = Bar(back, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, L.PowerY);
+            Nine(back, "Panel", portrait ? BattleViewSpec.Side.PanelShort : BattleViewSpec.Side.PanelTall, BattleViewSpec.Side.PanelSlice, 0, L.PanelTop, L.Width,
+                portrait ? P.PanelHeight : L.PanelHeight);
+            Bu.Nine(back, "Trough", BattleViewSpec.Side.Trough, L.TroughH / 2f, L.TroughX, L.TroughY + _shift, L.TroughW, L.TroughH);
+            _hpUnder = Nine(back, "Hp Under", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, L.HpX, L.HpY + _shift, L.HpW, L.HpH);
+            _hp = Nine(back, "Hp", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, L.HpX, L.HpY + _shift, L.HpW, L.HpH);
+            if (portrait)
+            {
+                RectTransform bars = Bu.Node(parent, right ? "Opponent Bars" : "Player Bars");
+                _manaTrough = Bu.Img(bars, "Mana Trough", P.ManaTrough, 0, 0);
+                _mana = Vertical(bars, "Mana", P.ManaFill);
+                _powerTrough = Bu.Img(bars, "Power Trough", P.PowerTrough, 0, 0);
+                _power = Vertical(bars, "Power", P.PowerFill);
+            }
+            else
+            {
+                _mana = Bar(back, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, L.ManaY);
+                _power = Bar(back, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, L.PowerY);
+            }
             float badgeX = right ? L.BadgeRightX : L.BadgeLeftX;
             Image badge = Bu.Img(_root, "Badge", BattleViewSpec.Side.Badge, badgeX - L.BadgeW / 2f, L.LineY - L.BadgeH / 2f, L.BadgeW, L.BadgeH);
             _level = Bu.Txt(_root, "Level", f.Level.ToString(), BattleViewSpec.Side.LevelFont, Color.white, TextAnchor.MiddleCenter,
@@ -44,10 +62,15 @@ namespace Games.UI.Screens
             string name = badge.sprite != null || f.Level < 1 ? f.Name : BattleViewSpec.Side.LevelPrefix + f.Level + " " + f.Name;
             _name = Bu.Txt(_root, "Name", name, BattleViewSpec.Side.NameFont, Color.white, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
                 right ? L.NameRightX : L.NameLeftX, L.LineY - L.BadgeH / 2f, L.NameW, L.BadgeH, Bu.Heading, HudFontSpec.Outline);
+            if (portrait)
+            {
+                _name.color = UiColor.Of(P.NameInk);
+                foreach (Shadow sh in _name.GetComponents<Shadow>()) sh.effectColor = UiColor.Of(P.NameOutline);
+            }
             _name.horizontalOverflow = HorizontalWrapMode.Wrap;
             _name.verticalOverflow = VerticalWrapMode.Truncate;
             _hpText = Bu.Txt(_root, "Hp Text", "", BattleViewSpec.Side.NameFont, Color.white, TextAnchor.MiddleCenter,
-                L.HpTextX - L.HpTextW / 2f, L.HpTextMid - L.HpTextH / 2f, L.HpTextW, L.HpTextH, Bu.Heading, HudFontSpec.Outline);
+                L.HpTextX - L.HpTextW / 2f, L.HpTextMid + _shift - L.HpTextH / 2f, L.HpTextW, L.HpTextH, Bu.Heading, HudFontSpec.Outline);
             _hpText.horizontalOverflow = HorizontalWrapMode.Overflow;
             _hpBar.Start(0, f.Hp, f.HpMax);
             _manaBar.Start(0, f.Mana, f.ManaMax);
@@ -104,6 +127,28 @@ namespace Games.UI.Screens
             return img;
         }
 
+        static Image Vertical(Transform parent, string name, string key)
+        {
+            Image img = Bu.Img(parent, name, key, 0, 0);
+            img.type = Image.Type.Filled;
+            img.fillMethod = Image.FillMethod.Vertical;
+            img.fillOrigin = (int)Image.OriginVertical.Bottom;
+            return img;
+        }
+
+        // docs/remake/portrait-mode.md#trận-đánh
+        public void PlaceBars((int x, int y, int w, int h) mana, (int x, int y, int w, int h) power)
+        {
+            if (!_portrait) return;
+            _manaFill = BattlePortrait.Fill(mana);
+            _powerFill = BattlePortrait.Fill(power);
+            Bu.Box(_manaTrough.rectTransform, mana.x, mana.y, mana.w, mana.h);
+            Bu.Box(_powerTrough.rectTransform, power.x, power.y, power.w, power.h);
+            Bu.Box(_mana.rectTransform, _manaFill.x, _manaFill.y, _manaFill.w, _manaFill.h);
+            Bu.Box(_power.rectTransform, _powerFill.x, _powerFill.y, _powerFill.w, _powerFill.h);
+            Present();
+        }
+
         public void Move(int x, int y)
         {
             _x = x;
@@ -111,12 +156,18 @@ namespace Games.UI.Screens
             Bu.At(_root, x, y);
         }
 
-        public (int x, int y) HpEdge => HitSpark.Edge(_x + L.HpX, _y + L.HpY, L.HpW, L.HpH, Right, _hpNow, _hpMax);
-        public (int x, int y) ManaEdge => HitSpark.Edge(_x + L.TroughX + L.FillInset, _y + L.ManaY + L.FillInset, L.FillW, L.FillH, Right, _manaNow, _manaMax);
+        public (int x, int y) HpEdge => HitSpark.Edge(_x + L.HpX, _y + L.HpY + _shift, L.HpW, L.HpH, Right, _hpNow, _hpMax);
+        public (int x, int y) ManaEdge => _portrait
+            ? HitSpark.Edge(_manaFill.x, _manaFill.y, _manaFill.w, _manaFill.h, Right, _manaNow, _manaMax)
+            : HitSpark.Edge(_x + L.TroughX + L.FillInset, _y + L.ManaY + L.FillInset, L.FillW, L.FillH, Right, _manaNow, _manaMax);
 
-        public GemTarget HpTarget => GemTarget.Bar(_x + L.HpX, _y + L.HpY, L.HpW, L.HpH);
-        public GemTarget ManaTarget => GemTarget.Bar(_x + L.TroughX + L.FillInset, _y + L.ManaY + L.FillInset, L.FillW, L.FillH);
-        public GemTarget PowerTarget => GemTarget.Bar(_x + L.TroughX + L.FillInset, _y + L.PowerY + L.FillInset, L.FillW, L.FillH);
+        public GemTarget HpTarget => GemTarget.Bar(_x + L.HpX, _y + L.HpY + _shift, L.HpW, L.HpH);
+        public GemTarget ManaTarget => _portrait
+            ? GemTarget.Bar(_manaFill.x, _manaFill.y, _manaFill.w, _manaFill.h)
+            : GemTarget.Bar(_x + L.TroughX + L.FillInset, _y + L.ManaY + L.FillInset, L.FillW, L.FillH);
+        public GemTarget PowerTarget => _portrait
+            ? GemTarget.Bar(_powerFill.x, _powerFill.y, _powerFill.w, _powerFill.h)
+            : GemTarget.Bar(_x + L.TroughX + L.FillInset, _y + L.PowerY + L.FillInset, L.FillW, L.FillH);
 
         public void Set(Fighter f, bool instant = false)
         {
@@ -160,8 +211,17 @@ namespace Games.UI.Screens
             var layers = BattleGeometry.HpLayers(_hpBonus, BattleGeometry.HpWidth(_hpBar.Shown, _hpBar.Max));
             _hpUnder.enabled = _hp.enabled = false;
             for (int i = 0; i < layers.Length; i++) Layer(i < layers.Length - 1 ? _hpUnder : _hp, layers[i].layer, layers[i].width);
-            _mana.fillAmount = _manaBar.Width(L.FillW) / (float)L.FillW;
-            _power.fillAmount = _powerBar.Width(L.FillW) / (float)L.FillW;
+            if (_portrait)
+            {
+                int fillH = Mathf.Max(1, _manaFill.h);
+                _mana.fillAmount = BattlePortrait.Drawn(BattlePortrait.ManaPixels(_manaBar.Shown, _manaBar.Max), fillH) / (float)fillH;
+                _power.fillAmount = BattlePortrait.Drawn(BattlePortrait.PowerPixels(BattlePortrait.PowerPoints(_powerBar.Shown, _powerBar.Max)), fillH) / (float)fillH;
+            }
+            else
+            {
+                _mana.fillAmount = _manaBar.Width(L.FillW) / (float)L.FillW;
+                _power.fillAmount = _powerBar.Width(L.FillW) / (float)L.FillW;
+            }
             _power.enabled = !_blink.Hidden;
             if (_hpBar.Shown != _textHp || _hpMax != _textMax || _hpText.text.Length == 0)
             {

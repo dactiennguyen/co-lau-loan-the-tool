@@ -15,6 +15,10 @@ namespace Games.UI.Screens
         readonly FighterView[] _fighters = new FighterView[2];
         readonly RectTransform _center, _rightEdge;
         readonly Image _background;
+        readonly RectTransform _panelFill;
+        readonly System.Collections.Generic.List<Image> _tiles = new System.Collections.Generic.List<Image>();
+        Image _stripMid, _stripLeft, _stripRight;
+        readonly bool _portrait;
         int _scale, _notice;
         float _inset;
 
@@ -58,19 +62,30 @@ namespace Games.UI.Screens
             Height = height;
             _scale = scalePercent;
             _inset = safeInset;
+            _portrait = StageMode.Portrait;
             _center = Group(root, "Center", 0.5f, -width / 2f);
             RectTransform leftEdge = Group(root, "Left", 0, 0);
             _rightEdge = Group(root, "Right", 1, -width);
             root = _center;
-            _background = Bu.Img(root, "Background", BattleViewSpec.Background, 0, 0);
-            Cell = BattleGeometry.Cell(width, height, scalePercent, Mathf.RoundToInt(safeInset));
-            (int bx, int by) = BattleGeometry.Origin(width, height, Cell);
-            Board = new BoardView(root, bx, by, Cell, BattleGeometry.FramePad(width, height, Cell));
-            _panels[0] = new SidePanelView(root, 0, 0, false, start.Player);
-            _panels[1] = new SidePanelView(root, 0, 0, true, start.Opponent);
+            _background = Bu.Img(root, "Background", _portrait ? BattleViewSpec.Portrait.Backdrop : BattleViewSpec.Background, 0, 0);
+            if (_portrait)
+            {
+                _panelFill = Bu.Node(root, "Panel Fill");
+                RectTransform strip = Bu.Node(root, "Panel Strip");
+                _stripMid = Bu.Img(strip, "Mid", BattleViewSpec.Portrait.StripMid, 0, 0);
+                _stripLeft = Bu.Img(strip, "Left", BattleViewSpec.Portrait.StripEnd, 0, 0);
+                _stripRight = Bu.Img(strip, "Right", BattleViewSpec.Portrait.StripEnd, 0, 0);
+                _stripRight.rectTransform.pivot = new Vector2(0.5f, 1);
+                _stripRight.rectTransform.localScale = new Vector3(-1, 1, 1);
+            }
+            Cell = CellFor(width, height, scalePercent, safeInset);
+            (int bx, int by) = OriginFor(width, height, Cell);
+            Board = new BoardView(root, bx, by, Cell, PadFor(width, height, Cell), _portrait);
+            _panels[0] = new SidePanelView(root, 0, 0, false, start.Player, _portrait);
+            _panels[1] = new SidePanelView(root, 0, 0, true, start.Opponent, _portrait);
             RectTransform fighters = Bu.Node(root, "Fighters");
-            (int px, int py) = BattleGeometry.Spot(BattleViewSpec.FighterSlotPlayer, width, height, Cell);
-            (int ox, int oy) = BattleGeometry.Spot(BattleViewSpec.FighterSlotOpponent, width, height, Cell);
+            (int px, int py) = SpotFor(BattleViewSpec.FighterSlotPlayer, width, height, Cell, by);
+            (int ox, int oy) = SpotFor(BattleViewSpec.FighterSlotOpponent, width, height, Cell, by);
             _fighters[0] = new FighterView(fighters, start.Player, px, py, false, look, options, rng);
             _fighters[1] = new FighterView(fighters, start.Opponent, ox, oy, true, start.Opponent.IsMob ? null : start.Opponent.Look, options, rng);
             foreach (FighterView f in _fighters) f.Motion.Heavy += OnHeavy;
@@ -86,12 +101,53 @@ namespace Games.UI.Screens
             Chat = new BattleBubbleView(root);
             Effects.Numbers.SetAsLastSibling();
             End = new EndBannerView(root, 0, 0);
-            Buttons = new ButtonBar(leftEdge, _rightEdge, width, height, start.AutoFight, safeInset);
+            Buttons = new ButtonBar(leftEdge, _rightEdge, width, height, start.AutoFight, safeInset, _portrait);
             Buttons.SetKind(start.Kind);
             Layout(width, height, scalePercent, safeInset);
         }
 
         public RectTransform Center => _center;
+
+        public bool Portrait => _portrait;
+
+        int CellFor(int width, int height, int scalePercent, float safeInset) => _portrait
+            ? BattlePortrait.Cell(width, height, scalePercent)
+            : BattleGeometry.Cell(width, height, scalePercent, Mathf.RoundToInt(safeInset));
+
+        (int x, int y) OriginFor(int width, int height, int u) => _portrait ? BattlePortrait.Origin(width, height, u) : BattleGeometry.Origin(width, height, u);
+
+        int PadFor(int width, int height, int u) => _portrait ? BattlePortrait.FramePad(width, height, u) : BattleGeometry.FramePad(width, height, u);
+
+        (int x, int y) SpotFor(int slot, int width, int height, int u, int boardY) =>
+            _portrait ? BattlePortrait.Spot(slot, width, boardY) : BattleGeometry.Spot(slot, width, height, u);
+
+        // docs/remake/portrait-mode.md#trận-đánh
+        void LayoutBackdrop(int width, int height, int boardY)
+        {
+            if (!_portrait)
+            {
+                Vector2 art = Bu.Art != null ? Bu.Art.Size(BattleViewSpec.Background) : new Vector2(width, height);
+                (float gx, float gy, float gw, float gh) = BattleGeometry.Cover(width, height, art.x, art.y);
+                Bu.Box(_background.rectTransform, gx, gy, gw, gh);
+                return;
+            }
+            (float x, float y, float size) = BattlePortrait.Backdrop(width, boardY);
+            Bu.Box(_background.rectTransform, x, y, size, size);
+            int top = BattlePortrait.PanelTop(boardY), tile = BattleViewSpec.Portrait.Tile, n = 0;
+            for (int ty = top; ty < height; ty += tile)
+                for (int tx = 0; tx < width; tx += tile, n++)
+                {
+                    if (n == _tiles.Count) _tiles.Add(Bu.Img(_panelFill, "Fill", BattleViewSpec.Portrait.PanelFill, 0, 0));
+                    _tiles[n].gameObject.SetActive(true);
+                    Bu.Box(_tiles[n].rectTransform, tx, ty, tile, tile);
+                }
+            for (int i = n; i < _tiles.Count; i++) _tiles[i].gameObject.SetActive(false);
+            float sy = top - BattleViewSpec.Portrait.StripLift;
+            int endW = BattleViewSpec.Portrait.StripEndW, stripH = BattleViewSpec.Portrait.StripH;
+            Bu.Box(_stripMid.rectTransform, endW, sy, width - 2 * endW, stripH);
+            Bu.Box(_stripLeft.rectTransform, 0, sy, endW, stripH);
+            Bu.Box(_stripRight.rectTransform, width - endW / 2f, sy, endW, stripH);
+        }
 
         // docs/app/battle-fighters.md#rung-màn-khi-đòn-nặng
         public static Vector2 CenterAt(int width) => new Vector2(-width / 2f * Bu.S, 0);
@@ -107,18 +163,18 @@ namespace Games.UI.Screens
             _inset = safeInset;
             _center.anchoredPosition = CenterAt(width);
             _rightEdge.anchoredPosition = new Vector2(-width * Bu.S, 0);
-            Vector2 art = Bu.Art != null ? Bu.Art.Size(BattleViewSpec.Background) : new Vector2(width, height);
-            (float gx, float gy, float gw, float gh) = BattleGeometry.Cover(width, height, art.x, art.y);
-            Bu.Box(_background.rectTransform, gx, gy, gw, gh);
-            Cell = BattleGeometry.Cell(width, height, scalePercent, Mathf.RoundToInt(safeInset));
-            (int bx, int by) = BattleGeometry.Origin(width, height, Cell);
-            Board.Layout(bx, by, Cell, BattleGeometry.FramePad(width, height, Cell));
-            (int left, int right, int top) = BattleGeometry.Panels(bx, by, Cell);
+            Cell = CellFor(width, height, scalePercent, safeInset);
+            (int bx, int by) = OriginFor(width, height, Cell);
+            LayoutBackdrop(width, height, by);
+            Board.Layout(bx, by, Cell, PadFor(width, height, Cell));
+            (int left, int right, int top) = _portrait ? BattlePortrait.Panels(width, by) : BattleGeometry.Panels(bx, by, Cell);
             _panels[0].Move(left, top);
             _panels[1].Move(right, top);
+            for (int side = 0; side < 2 && _portrait; side++)
+                _panels[side].PlaceBars(BattlePortrait.Bar(side == 1, false, bx, by, Cell), BattlePortrait.Bar(side == 1, true, bx, by, Cell));
             for (int side = 0; side < 2; side++)
             {
-                (int fx, int fy) = BattleGeometry.Spot(side == 0 ? BattleViewSpec.FighterSlotPlayer : BattleViewSpec.FighterSlotOpponent, width, height, Cell);
+                (int fx, int fy) = SpotFor(side == 0 ? BattleViewSpec.FighterSlotPlayer : BattleViewSpec.FighterSlotOpponent, width, height, Cell, by);
                 _fighters[side].Rehome(fx, fy);
             }
             (int ccx, int ccy) = BattleGeometry.BoardCenter(bx, by, Cell);
@@ -126,7 +182,7 @@ namespace Games.UI.Screens
             float notice = BattleGeometry.NoticeScale(_notice);
             Notice.Move(ccx, ccy, Cell, notice, BattleBoardSpec.Grid * Cell);
             TurnBanner.Move(ccx, ccy, Cell, notice, BattleBoardSpec.Grid * Cell);
-            (int kx, int ky) = BattleGeometry.Clock(height, bx, by, Cell);
+            (int kx, int ky) = _portrait ? BattlePortrait.Clock(width, by) : BattleGeometry.Clock(height, bx, by, Cell);
             Clock.Move(kx, ky);
             (int ex, int ey) = BattleGeometry.BannerCenter(width, height);
             End.Move(ex, ey);

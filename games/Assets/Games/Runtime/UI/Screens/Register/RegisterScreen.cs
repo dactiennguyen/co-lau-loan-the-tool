@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.RegisterSpec;
+using Narrow = Games.UI.Specs.RegisterSpec.Portrait;
 
 namespace Games.UI.Screens
 {
@@ -28,43 +29,51 @@ namespace Games.UI.Screens
             UiKit.Stretch(UiKit.Image("Dim", root, UiColor.Of(Palette.Black, Spec.DimAlpha)).rectTransform);
             Image panelImage = UiKit.Image("RegisterPanel", root, Color.white, _art.panel);
             panelImage.pixelsPerUnitMultiplier = Spec.PanelSlice;
-            RectTransform panel = UiKit.Center(panelImage.rectTransform, Spec.PanelSize, Spec.PanelOffset);
+            RectTransform panel = UiKit.Center(panelImage.rectTransform, Pick(Spec.PanelSize, Narrow.PanelSize), Spec.PanelOffset);
             Corner(panel, _art.topLeft, 0, 1);
             Corner(panel, _art.topRight, 1, 1);
             Corner(panel, _art.bottomLeft, 0, 0);
             Corner(panel, _art.bottomRight, 1, 0);
-            Image title = Picture(panel, "TitlePlate", _art.title, Spec.Title);
+            Image title = Picture(panel, "TitlePlate", _art.title, Pick(Spec.Title, Narrow.Title));
             title.pixelsPerUnitMultiplier = Spec.PanelSlice;
             Text heading = AuthArtwork.ArtText("Title", title.transform, "Đăng ký", _art.bold, AuthArtSpec.Size18, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Stretch(heading.rectTransform);
-            _close = Button(panel, "Back", _art.close, Spec.Close, () => App.Show<LoginScreen>());
-            _username = Field(panel, "Username", "Tên đăng nhập", InputKind.Text, AccountSpec.UsernameMax, Spec.Username);
-            _fullName = Field(panel, "FullName", "Họ và tên", InputKind.Text, AccountSpec.FullNameMax, Spec.FullName);
-            _password = Field(panel, "Password", "Mật khẩu", InputKind.Password, AccountSpec.PasswordMax, Spec.Password);
-            _confirm = Field(panel, "Confirm", "Nhập lại mật khẩu", InputKind.Password, AccountSpec.PasswordMax, Spec.Confirm);
+            _close = Button(panel, "Back", _art.close, Pick(Spec.Close, Narrow.Close), () => App.Show<LoginScreen>());
+            _username = Field(panel, "Username", "Tên đăng nhập", InputKind.Text, AccountSpec.UsernameMax, Pick(Spec.Username, Narrow.Username));
+            _fullName = Field(panel, "FullName", "Họ và tên", InputKind.Text, AccountSpec.FullNameMax, Pick(Spec.FullName, Narrow.FullName));
+            _password = Field(panel, "Password", "Mật khẩu", InputKind.Password, AccountSpec.PasswordMax, Pick(Spec.Password, Narrow.Password));
+            _confirm = Field(panel, "Confirm", "Nhập lại mật khẩu", InputKind.Password, AccountSpec.PasswordMax, Pick(Spec.Confirm, Narrow.Confirm));
             BuildBirthDate(panel);
-            _email = Field(panel, "Email", "Email Gmail VD: tenban@gmail.com", InputKind.Email, AccountSpec.EmailMax, Spec.Email);
+            _email = Field(panel, "Email", "Email Gmail VD: tenban@gmail.com", InputKind.Email, AccountSpec.EmailMax, Pick(Spec.Email, Narrow.Email));
 
-            RectTransform row = UiKit.Place(UiKit.Node("Agree", panel), Spec.Agreement);
+            Rect agreement = Pick(Spec.Agreement, Narrow.Agreement);
+            RectTransform row = UiKit.Place(UiKit.Node("Agree", panel), agreement);
             Image box = Picture(row, "Box", _art.checkOff, Spec.AgreeBox);
             Image tick = UiKit.Image("Check", box.transform, Color.white, _art.checkOn);
             UiKit.Stretch(tick.rectTransform);
             tick.raycastTarget = false;
             Text terms = AuthArtwork.ArtText("Label", row, "", _art.regular, AuthArtSpec.Size14, Color.black, TextAnchor.MiddleLeft);
-            UiKit.Place(terms.rectTransform, new Rect(Spec.AgreeTextX, 0, Spec.Agreement.width - Spec.AgreeTextX, Spec.Agreement.height));
+            UiKit.Place(terms.rectTransform, new Rect(Spec.AgreeTextX, 0, agreement.width - Spec.AgreeTextX, agreement.height));
             terms.raycastTarget = true;
-            AuthArtwork.Runs(row, _art.regular, _art.bold, Spec.AgreeTextX, 0, Spec.Agreement.height,
-                "Tôi đã đọc và đồng ý với ", "Điều khoản", " và ", "Chính sách bảo mật.");
+            if (StageMode.Portrait)
+            {
+                // sqfx.a(true): hàng 1 [ô tích][h][i], hàng 2 [ô trống][j k] colspan 2 lùi theo cột chữ.
+                AuthArtwork.Runs(row, _art.regular, _art.bold, Spec.AgreeTextX, 0, Spec.Agreement.height, "Tôi đã đọc và đồng ý với ", "Điều khoản");
+                AuthArtwork.Runs(row, _art.regular, _art.bold, Spec.AgreeTextX, Narrow.AgreeLine2, Spec.Agreement.height, " và ", "Chính sách bảo mật.");
+            }
+            else
+                AuthArtwork.Runs(row, _art.regular, _art.bold, Spec.AgreeTextX, 0, Spec.Agreement.height,
+                    "Tôi đã đọc và đồng ý với ", "Điều khoản", " và ", "Chính sách bảo mật.");
             _agree = row.gameObject.AddComponent<Toggle>();
             _agree.targetGraphic = box;
             _agree.graphic = tick;
             _agree.toggleTransition = Toggle.ToggleTransition.None;
-            _submitButton = Button(panel, "Register", _art.submit, Spec.RegisterButton, Submit);
+            _submitButton = Button(panel, "Register", _art.submit, Pick(Spec.RegisterButton, Narrow.RegisterButton), Submit);
             ((Image)_submitButton.targetGraphic).pixelsPerUnitMultiplier = Spec.PanelSlice;
             UiKit.Stretch(AuthArtwork.ArtText("Label", _submitButton.transform, "Đăng ký ngay", _art.bold, Spec.SubmitFont,
                 Color.white, TextAnchor.MiddleCenter).rectTransform);
             _message = AuthArtwork.ArtText("Message", panel, "", _art.bold, Spec.MessageFont, Color.white, TextAnchor.MiddleCenter, true);
-            UiKit.Place(_message.rectTransform, Spec.Message);
+            UiKit.Place(_message.rectTransform, Pick(Spec.Message, Narrow.Message));
 
             Keyboard(Submit, _username, _fullName, _password, _confirm, _email);
             _username.onValueChanged.AddListener(_ => Validate(_username));
@@ -73,6 +82,9 @@ namespace Games.UI.Screens
             _fullName.onEndEdit.AddListener(_ => Validate(_fullName));
             _email.onEndEdit.AddListener(_ => Validate(_email));
         }
+
+        /// <summary>Dọc: bố cục hẹp của <c>sqfx.a(true)</c> (<see cref="Narrow"/>); ngang giữ bố cục cũ.</summary>
+        static T Pick<T>(T landscape, T portrait) => StageMode.Portrait ? portrait : landscape;
 
         static Image Picture(Transform parent, string name, Sprite sprite, Rect rect)
         {
@@ -119,11 +131,11 @@ namespace Games.UI.Screens
         void BuildBirthDate(RectTransform panel)
         {
             Text label = AuthArtwork.ArtText("BirthLabel", panel, "Ngày sinh", _art.bold, Spec.InputFont, Color.black, TextAnchor.MiddleLeft);
-            UiKit.Place(label.rectTransform, Spec.BirthLabel);
+            UiKit.Place(label.rectTransform, Pick(Spec.BirthLabel, Narrow.BirthLabel));
             _thisYear = GameClock.LocalNow.Year;
-            _day = Choice(panel, "BirthDay", Spec.BirthDay);
-            _month = Choice(panel, "BirthMonth", Spec.BirthMonth);
-            _year = Choice(panel, "BirthYear", Spec.BirthYear);
+            _day = Choice(panel, "BirthDay", Pick(Spec.BirthDay, Narrow.BirthDay));
+            _month = Choice(panel, "BirthMonth", Pick(Spec.BirthMonth, Narrow.BirthMonth));
+            _year = Choice(panel, "BirthYear", Pick(Spec.BirthYear, Narrow.BirthYear));
             _month.AddOptions(Numbers(12));
             var years = new List<string>();
             for (int y = _thisYear; y > _thisYear - AccountSpec.BirthYears; y--) years.Add(y.ToString());

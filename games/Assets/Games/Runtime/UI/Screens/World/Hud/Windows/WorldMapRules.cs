@@ -50,6 +50,18 @@ namespace Games.UI.Screens
             return 1 - Mathf.Cos(2 * Mathf.PI * o / Spec.BobPeriod);
         }
 
+        /// <summary>Cỡ nội dung cuộn: <c>com.g.h.sqbz</c> (WidgetGroup trong ScrollPane) muốn 1080 × 720, ScrollPane kéo nó ra bằng khung
+        /// nhìn khi khung lớn hơn (dọc 500 × 1068: Frida P-worldmap.tw.log sqbz 1080 × 1068).</summary>
+        public static Vector2 ContentSize(float viewW, float viewH) => new Vector2(Mathf.Max(Spec.MapW, viewW), Mathf.Max(Spec.MapH, viewH));
+
+        /// <summary>Chỗ ảnh bản đồ trong nội dung: <c>sqbz.layout</c> (0x319162c) đặt Group ở (sqbx.a(rộng, 1080), sqbx.a(cao, 720)),
+        /// <c>sqbx.a(F,I)</c> (0x3181ab8) = làm tròn (cỡ − ảnh) · 0,5. Dọc 1068: y 174 (Frida Group (−173, 174)).</summary>
+        public static Vector2 MapOffset(float viewW, float viewH)
+        {
+            Vector2 c = ContentSize(viewW, viewH);
+            return new Vector2(Mathf.Floor((c.x - Spec.MapW) * 0.5f + 0.5f), Mathf.Floor((c.y - Spec.MapH) * 0.5f + 0.5f));
+        }
+
         public static Vector2 ScrollFor(Rect hit, float viewW, float viewH) =>
             new Vector2(Mathf.Clamp(hit.x + hit.width / 2 - viewW / 2, 0, Mathf.Max(0, Spec.MapW - viewW)),
                 Mathf.Clamp(hit.y + hit.height / 2 - viewH / 2, 0, Mathf.Max(0, Spec.MapH - viewH)));

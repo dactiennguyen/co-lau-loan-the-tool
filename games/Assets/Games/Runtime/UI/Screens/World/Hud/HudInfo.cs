@@ -132,7 +132,8 @@ namespace Games.UI.Screens
             void LateUpdate()
             {
                 var rt = (RectTransform)transform;
-                Vector2 p = new Vector2(HudLogic.SelectedX(Bu.StageSize().w) - Spec.X, -(Spec.Selected.Y - Spec.Y)) * HudStageSpec.Scale;
+                bool portrait = StageMode.Portrait;
+                Vector2 p = new Vector2(HudLogic.SelectedX(Bu.StageSize().w, portrait) - Spec.X, -(HudLogic.SelectedY(portrait) - Spec.Y)) * HudStageSpec.Scale;
                 if (rt.anchoredPosition != p) rt.anchoredPosition = p;
             }
         }

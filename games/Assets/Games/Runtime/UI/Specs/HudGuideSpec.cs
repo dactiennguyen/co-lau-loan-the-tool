@@ -84,5 +84,23 @@ namespace Games.UI.Specs
                 return ArtKeys.TryGetValue(name, out string key) ? key : ArtPrefix + name;
             }
         }
+
+        /// <summary>Khi dọc: hàm dựng Java <c>com.g.e.sqbw</c> nhánh <c>sqo.g</c>: lề trái 0, hàng tab <c>sqat.a(sqfj)</c> rộng W,
+        /// danh sách (W − 24) × 240 rồi nội dung (W − 24) × (H − 76 − 272) padTop 8; <c>sqd</c> rộng W − 24 − 58. Nút đóng
+        /// <c>sqbw.b()</c> 0x29d17fc giả lập: <c>setPosition(x + W − 40, y + H − 40 − lề trên)</c> → (W − 40, 4).</summary>
+        public static class Portrait
+        {
+            public const float ListH = 240, BodyCut = 272, CloseInset = 40, CloseTop = 4;
+            public static float ContentW(float stageW) => stageW - 2 * Pad;
+            public static float BodyY => Top + ListH + Gap;
+            public static float BodyH(float stageH) => stageH - 76 - BodyCut;
+            public static Rect CloseRect(float stageW) => new Rect(stageW - CloseInset, CloseTop, CloseSize, CloseSize);
+            public static float TabX(float stageW, float tabsW) => tabsW < stageW ? (stageW - tabsW) / 2 : 0;
+
+            /// <summary>Lưới icon thân bài: 4 cột chia đều phần thân (ngang: (706 − 2·29) / 4 = 162 đúng bước Frida b5), dọc thì thu
+            /// theo thân hẹp. Thân bài là nội dung riêng của remake nên đây là khớp gọn, không phải số đo nhị phân.</summary>
+            public static float IconCell(float textW) =>
+                Mathf.Min(Body.IconCell, (textW + BodyInset - 2 * (Body.IconX0 - Body.IconLabelInset)) / Body.IconsPerRow);
+        }
     }
 }

@@ -103,7 +103,9 @@ namespace Games.UI
             Stretch(block.rectTransform);
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();
-            const float stageW = HudStageSpec.Width, stageH = HudStageSpec.Height;
+            (int realW, int realH) = StageSize.Current();
+            bool portrait = StageMode.Portrait;
+            float stageW = portrait ? realW : HudStageSpec.Width, stageH = portrait ? realH : HudStageSpec.Height;
             const Games.UI.Screens.Edge centre = Games.UI.Screens.Edge.C;
             float bodyW = AskLayout.BodyWidth(stageW);
             Text b = Games.UI.Screens.Hu.Para(block.transform, "Body", body, DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), false, TextAnchor.MiddleCenter, 0, 0,
@@ -115,6 +117,12 @@ namespace Games.UI
             float yesW = AskLayout.ButtonWidth(yesText.preferredWidth / HudStageSpec.Scale, DialogSpec.Ask.YesUp, DialogSpec.Ask.YesDown);
             float noW = AskLayout.ButtonWidth(noText.preferredWidth / HudStageSpec.Scale, DialogSpec.Ask.NoUp, DialogSpec.Ask.NoDown);
             AskBox box = AskLayout.Layout(stageW, stageH, bodyH, yesW, noW);
+            if (portrait)
+            {
+                Vector2 d = new Vector2((HudStageSpec.Width - realW) / 2f, (HudStageSpec.Height - realH) / 2f);
+                Rect Shift(Rect r) => new Rect(r.position + d, r.size);
+                box = new AskBox(Shift(box.Frame), Shift(box.Body), Shift(box.Yes), Shift(box.No));
+            }
             const int frameBorder = DialogSpec.Notice.FrameBorder, buttonBorder = DialogSpec.Notice.ButtonBorder;
             Image frame = Games.UI.Screens.Hu.Nine(block.transform, "Box", DialogSpec.Notice.Frame, frameBorder, frameBorder, frameBorder, frameBorder,
                 box.Frame.x, box.Frame.y, box.Frame.width, box.Frame.height, centre);
@@ -233,11 +241,17 @@ namespace Games.UI
         {
             var root = overlay as RectTransform;
             float stageW = root != null && root.rect.width > 0 ? root.rect.width / HudStageSpec.Scale : HudStageSpec.Width;
+            // Dọc: lớp phủ vẫn theo khung thiết kế ngang, nên lấy rộng stage thật (sqv.a1: tối đa max(220, min(600, W − 64))).
+            bool portrait = StageMode.Portrait;
+            if (portrait) stageW = StageSize.Current().w;
             float maxW = Mathf.Max(ToastSpec.MinWidth, Mathf.Min(ToastSpec.MaxWidth, stageW - ToastSpec.StageMargin));
             Text t = toast.Label;
             t.text = text;
+            if (portrait) t.horizontalOverflow = HorizontalWrapMode.Wrap;
             Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.TL, 0, 0, maxW - ToastSpec.TextPad, ToastSpec.MeasureHeight);
             float textW = Mathf.Ceil(Mathf.Min(t.preferredWidth / HudStageSpec.Scale, maxW - ToastSpec.TextPad));
+            // Chữ chưa chạm tối đa thì game gốc không ngắt (rộng = ceil(chữ) + 168): khi dọc giữ một dòng, khỏi ngắt vì làm tròn điểm ảnh.
+            if (portrait && t.preferredWidth / HudStageSpec.Scale < maxW - ToastSpec.TextPad) t.horizontalOverflow = HorizontalWrapMode.Overflow;
             float w = Mathf.Max(ToastSpec.MinWidth, Mathf.Min(maxW, textW + ToastSpec.TextPad));
             Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.TL, ToastSpec.TextLeft, 0, w - ToastSpec.TextPad, ToastSpec.InitialTextHeight);
             float textH = Mathf.Ceil(t.preferredHeight / HudStageSpec.Scale);

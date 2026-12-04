@@ -574,10 +574,13 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
                 .leave(spawn, zone, gen, id);
         }
         (None, None) => {
+            // Quái thường thắng xong vẫn đứng đó, đánh lại được ngay như game gốc (người dùng 04/12); chỉ boss
+            // (không qua bể boss) mới chờ `respawn_secs`.
+            let is_boss = cat.mob(battle.mob_id).is_some_and(|m| m.boss);
             let respawn = cat
                 .spawn(spawn)
                 .map(|s| Duration::from_secs(s.respawn_secs as u64));
-            let killed = respawn.filter(|_| result == BattleResult::Won);
+            let killed = respawn.filter(|_| result == BattleResult::Won && is_boss);
             // Thả quái trước khi ghi database: lỗi database đóng kết nối, quái không bị giữ mãi.
             shared
                 .mobs

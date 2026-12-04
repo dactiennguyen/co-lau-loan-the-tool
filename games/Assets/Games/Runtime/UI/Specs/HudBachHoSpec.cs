@@ -31,5 +31,18 @@ namespace Games.UI.Specs
             public static readonly Rect Level = new Rect(352, 0, 80, 31.3f);
             public static readonly Rect Damage = new Rect(418, 0, 100, 31.3f);
         }
+
+        /// <summary>Khi dọc (giả lập <c>sqjv.a</c> 0x2ddedd4, <c>sqo.g</c> đúng, <c>sqo.f()</c> = 1068 như máy thật): rộng
+        /// <c>sqat.a(sqo.f()/2, nền)</c> = min(534, W − 40) = 460 cho danh sách <c>sqbn</c> và hàng của mình (ngang 534); danh sách cao 380
+        /// (<c>mov w8, 0x17c</c> 0x2de0128; ngang 220 ở 0x2de04f4). <c>sqjv.a(FF)</c> 0x2e017e8 → <c>sqat.a(W, S, khung)</c> 0x28f6634: khung
+        /// (460 + 28 + 40) × (469 + 160) = 528 × 629 thu 500/528 như Nhiệm vụ.</summary>
+        public static class Portrait
+        {
+            public const float LandscapeContent = 534, ListGrow = 380 - 220, FramePad = 602 - 534;
+            public static float ContentW(float stageW) => Mathf.Min(LandscapeContent, stageW - 40);
+            public static float Shrink(float stageW) => ContentW(stageW) - LandscapeContent;
+            public static float FrameW(float stageW) => ContentW(stageW) + FramePad;
+            public const float FrameH = 469 + ListGrow;
+        }
     }
 }

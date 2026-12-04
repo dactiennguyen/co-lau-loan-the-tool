@@ -22,43 +22,60 @@ namespace Games.UI.Screens
             AspectRatioFitter cover = bg.gameObject.AddComponent<AspectRatioFitter>();
             cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             cover.aspectRatio = HudFrameSpec.FullScreen.Aspect;
+            // Dọc (HudPrivilegeSpec.Portrait, HudBaoDienSpec.Portrait): trang cỡ stage dọc thật, không thu cả trang ngang 1068 × 500.
+            bool portrait = StageMode.Portrait;
+            (int sw, int sh) = portrait ? StageSize.Current() : ((int)HudStageSpec.Width, (int)HudStageSpec.Height);
             RectTransform fitter = Hu.Fill(screen, "Fit");
-            fitter.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
-            RectTransform root = Hu.Node(fitter, "Page", 0, 0, HudStageSpec.Width, HudStageSpec.Height, Edge.C);
-            Image plate = Hu.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, HudBaoDienSpec.PlateRect);
+            fitter.gameObject.AddComponent<HudFitWidth>().width = sw;
+            RectTransform root = portrait ? Hu.Node(fitter, "Page", 0, 0, sw, sh) : Hu.Node(fitter, "Page", 0, 0, sw, sh, Edge.C);
+            Rect plateRect = portrait
+                ? new Rect(HudBaoDienSpec.Portrait.PlateX(sw), HudBaoDienSpec.PlateRect.y, HudBaoDienSpec.PlateRect.width, HudBaoDienSpec.PlateRect.height)
+                : HudBaoDienSpec.PlateRect;
+            Image plate = Hu.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, plateRect);
             Hu.Txt(plate.transform, "Title", PrivilegeSpec.Title, HudBaoDienSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, HudBaoDienSpec.Title,
                 Edge.TL, HudFontSpec.Outline, UiColor.Of(Palette.Hud.TitleStroke));
             string[] names = { PrivilegeSpec.TabRecharge, PrivilegeSpec.TabBaoDien };
+            float tab0 = portrait ? HudBaoDienSpec.Portrait.Tab0X(sw) : HudBaoDienSpec.TabX;
             for (int i = 0; i < names.Length; i++)
             {
                 bool bao = i == 1;
-                Tab(root, names[i], i == 0, HudBaoDienSpec.TabX + HudBaoDienSpec.TabStep * i, HudBaoDienSpec.TabY, HudBaoDienSpec.TabW, HudBaoDienSpec.TabH,
+                Tab(root, names[i], i == 0, tab0 + HudBaoDienSpec.TabStep * i, HudBaoDienSpec.TabY, HudBaoDienSpec.TabW, HudBaoDienSpec.TabH,
                     () => { if (bao) BaoDien(); });
             }
-            Image close = Hu.Img(root, "Close", HudFrameSpec.Dialog.Close, HudBaoDienSpec.CloseRect);
+            Image close = Hu.Img(root, "Close", HudFrameSpec.Dialog.Close, portrait ? HudBaoDienSpec.Portrait.Close(sw) : HudBaoDienSpec.CloseRect);
             Hu.Click(close, Close);
-            PrivilegePanel(root, _hud.State.Privilege);
+            PrivilegePanel(root, _hud.State.Privilege, portrait, sw, sh);
         }
 
-        static void PrivilegePanel(RectTransform root, HudState.PrivilegeProgram p)
+        static void PrivilegePanel(RectTransform root, HudState.PrivilegeProgram p, bool portrait = false, float sw = 0, float sh = 0)
         {
-            const float pad = HudPrivilegeSpec.Pad, top = HudPrivilegeSpec.Top, h = HudPrivilegeSpec.BodyH;
-            float infoW = HudPrivilegeSpec.InfoW(HudPrivilegeSpec.ContentW);
-            float listX = pad + infoW + HudPrivilegeSpec.Gap, listW = HudPrivilegeSpec.ContentW - infoW - HudPrivilegeSpec.Gap;
-            Image info = Panel(root, "Info", pad, top, infoW, h);
-            Panel(root, "ListBg", listX, top, listW, h);
+            const float pad = HudPrivilegeSpec.Pad, top = HudPrivilegeSpec.Top;
+            float h = HudPrivilegeSpec.BodyH, contentW = HudPrivilegeSpec.ContentW;
+            float infoW = HudPrivilegeSpec.InfoW(contentW), infoH = h;
+            float listX = pad + infoW + HudPrivilegeSpec.Gap, listY = top, listW = contentW - infoW - HudPrivilegeSpec.Gap, listH = h;
+            if (portrait)
+            {
+                contentW = infoW = listW = HudPrivilegeSpec.Portrait.ContentW(sw);
+                h = HudPrivilegeSpec.Portrait.BodyH(sh);
+                infoH = HudPrivilegeSpec.Portrait.InfoH;
+                listX = pad;
+                listY = HudPrivilegeSpec.Portrait.ListY;
+                listH = HudPrivilegeSpec.Portrait.ListH(sh);
+            }
+            Image info = Panel(root, "Info", pad, top, infoW, infoH);
+            Panel(root, "ListBg", listX, listY, listW, listH);
             const float inset = HudPrivilegeSpec.PanelInset;
-            RectTransform list = Scroll(root, "List", listX + inset, top + inset, listW - 2 * inset, h - 2 * inset, out ScrollRect scroll);
+            RectTransform list = Scroll(root, "List", listX + inset, listY + inset, listW - 2 * inset, listH - 2 * inset, out ScrollRect scroll);
             float bottomY = top + h + HudPrivilegeSpec.BottomGap;
             bool loaded = p != null && p.Open && p.ProgressLoaded;
-            Button all = Btn(root, PrivilegeSpec.ClaimAll, true, pad + HudPrivilegeSpec.ContentW - HudPrivilegeSpec.ClaimAllW, bottomY,
+            Button all = Btn(root, PrivilegeSpec.ClaimAll, true, pad + contentW - HudPrivilegeSpec.ClaimAllW, bottomY,
                 HudPrivilegeSpec.ClaimAllW, HudPrivilegeSpec.BottomH, null);
             all.gameObject.SetActive(loaded);
             if (p == null || !p.Open || p.Milestones.Count == 0)
             {
                 string message = p == null ? PrivilegeSpec.Loading : !p.Open ? PrivilegeSpec.NoProgram : PrivilegeSpec.NoMilestones;
                 Label(list, "Empty", message, HudPrivilegeSpec.EmptySize, UiColor.Of(Palette.Gray), false, TextAnchor.MiddleCenter, 0, 0,
-                    listW - 2 * inset, h - 2 * inset);
+                    listW - 2 * inset, listH - 2 * inset);
                 if (p != null && p.Open) PrivilegeInfo(info.rectTransform, p, infoW - 2 * inset);
                 return;
             }
@@ -72,7 +89,7 @@ namespace Games.UI.Screens
                 PrivilegeRow(list, i, p.Milestones[i], loaded, 0, y, rowW);
                 y += RowSpec.H + RowSpec.Gap;
             }
-            ContentHeight(list, Mathf.Max(h - 2 * inset, y));
+            ContentHeight(list, Mathf.Max(listH - 2 * inset, y));
             scroll.verticalNormalizedPosition = 1;
         }
 

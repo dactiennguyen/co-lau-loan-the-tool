@@ -61,6 +61,31 @@ namespace Games.Core.World
 
         public void PressJump() => KeyDown(AttackSpec.Key.Up);
 
+        // docs/app/events/06-map-mobs.md#nút-chém-khi-chọn-npc
+        public bool WalkingTo { get; private set; }
+
+        public Func<int?> WalkGoal;
+
+        public void WalkToward(int code)
+        {
+            WalkingTo = true;
+            int i = PhysicsSpec.Keys.Index(code);
+            if (i < 0 || i >= PhysicsSpec.Keys.Count) return;
+            _keys[i] = true;
+            _keys[PhysicsSpec.Keys.Opposite(i)] = false;
+        }
+
+        bool WalkStopped()
+        {
+            if (!WalkingTo || State != MoveState.Run) return false;
+            int? goal = WalkGoal?.Invoke();
+            if (goal.HasValue && !MapAttack.WalkArrived(MapAttack.HeroLeft(X), goal.Value)) return false;
+            WalkingTo = false;
+            ClearKeys();
+            Set(MoveState.Stand);
+            return true;
+        }
+
         // docs/app/battle-ui.md#đóng-hộp-commhsqlfd-113
         public void ReleaseKeys()
         {

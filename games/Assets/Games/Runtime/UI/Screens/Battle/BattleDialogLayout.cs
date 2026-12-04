@@ -68,11 +68,16 @@ namespace Games.UI.Screens
 
         public static float ChatInsetEnd => C.TablePad + C.DialogPad;
 
-        public static Rect Chat(float labelW, float stageW = HudStageSpec.Width, float stageH = HudStageSpec.Height)
+        public static Rect Chat(float labelW, float stageW = HudStageSpec.Width, float stageH = HudStageSpec.Height, float bottom = BattleLayoutSpec.ChatBox.Bottom)
         {
             float w = ChatInsetStart + labelW + ChatInsetEnd;
             float h = ChatInsetStart + C.LabelH + C.FieldTop + C.FieldH + C.ButtonTop + C.ButtonH + ChatInsetEnd;
-            return new Rect(BattleGeometry.Round((stageW - w) / 2), stageH - BattleLayoutSpec.ChatBox.Bottom - h, w, h);
+            return new Rect(BattleGeometry.Round((stageW - w) / 2), stageH - bottom - h, w, h);
         }
+
+        // docs/remake/portrait-mode.md#tiến-độ: sqbq.c() = sqag.a(sqo.g, 30); dọc = max(30, 60 + R) với R của nút lệnh HUD.
+        public static int ChatBottom(bool portrait, int stageH) => portrait
+            ? Math.Max(BattleLayoutSpec.ChatBox.Bottom, BattleLayoutSpec.ChatBox.PortraitBottom + HudActionButton.PortraitLift(stageH))
+            : BattleLayoutSpec.ChatBox.Bottom;
     }
 }

@@ -45,6 +45,12 @@ namespace Games.UI.Screens
         public static int SelectedX(int stageWidth) =>
             Math.Max(Math.Min((stageWidth - HudInfoSpec.Selected.Half) / 2, stageWidth - HudInfoSpec.Selected.RightGap), HudInfoSpec.Selected.MinX);
 
+        // docs/remake/portrait-mode.md#khung-chân-dung-thứ-hai-khi-dọc
+        public static int SelectedX(int stageWidth, bool portrait) =>
+            portrait ? stageWidth - HudInfoSpec.Selected.PortraitRightGap : SelectedX(stageWidth);
+
+        public static float SelectedY(bool portrait) => portrait ? HudInfoSpec.Selected.PortraitY : HudInfoSpec.Selected.Y;
+
         // docs/app/hud-windows.md#ngôi-sao-x2-exp
         public static string EffectTime(long ms)
         {
@@ -158,6 +164,7 @@ namespace Games.UI.Screens
     {
         void LateUpdate()
         {
+            if (StageMode.Portrait) return; // vùng dọc cố định theo sqag.a(w, h, true): HudControls đặt một lần
             var rt = (RectTransform)transform;
             (int sw, int sh) = Bu.StageSize();
             float w = HudControlsSpec.Stick.AreaWidth(sw) * HudStageSpec.Scale, h = HudControlsSpec.Stick.AreaHeight(sh) * HudStageSpec.Scale;

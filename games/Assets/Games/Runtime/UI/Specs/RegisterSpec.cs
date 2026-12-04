@@ -47,5 +47,46 @@ namespace Games.UI.Specs
 
         public const int DefaultYearIndex = 30;
         public const string ArtResource = "GameRegister";
+
+        /// <summary>
+        /// Màn đăng ký khi dọc (Unity units trong khung, như bản ngang; docs/remake/portrait-mode.md). <c>com.g.e.sqfx.a(F, F)</c>
+        /// 0x2bff300 → <c>a(Stage)</c> 0x2bea648: hẹp = <c>a(stage rộng)</c> 0x2bea2dc = <c>sqo.f() · 0,5 + 20 + 60 &gt; rộng</c>
+        /// (sqo.f() = bề rộng stage ngang, 1068 trên máy) → khi dọc (rộng 500) dựng lại nội dung bằng <c>a(true)</c> 0x2bd777c
+        /// (giả lập): mỗi ô nhập một hàng 400 × 40 (padTop 10 hàng đầu, 6 các hàng sau, lề 10), ba ô ngày sinh (400 − 12) / 3 =
+        /// 129,33 cách 4, dòng đồng ý xuống hai hàng 25 (hàng hai lùi theo cột chữ), ô nút 42 padTop 10. Bản ngang: hai ô một hàng,
+        /// ngày sinh (sqo.f()/2 − 24 − 8) / 3. Lề khung (25 mỗi bên, 64 trên, 22,6 dưới) giữ theo bản ngang.
+        /// </summary>
+        public static class Portrait
+        {
+            const float S = HudStageSpec.Scale;
+            public const float NarrowHalf = 0.5f, NarrowAdd = 20 + 60;
+            /// <summary><c>sqfx.a(F)</c> 0x2bea2dc: bố cục hẹp khi <c>sqo.f() · 0,5 + 20 + 60 &gt; rộng stage</c>.</summary>
+            public static bool Narrow(float landscapeW, float stageW) => landscapeW * NarrowHalf + NarrowAdd > stageW;
+            public const float FieldStage = 400, RowStage = 40 + 6, BirthGapStage = 4, AgreeRowStage = 25, ButtonPadStage = 10;
+            public const float Left = 37, FieldW = FieldStage * S, Row = RowStage * S;
+            public const float BirthW = (FieldStage - 3 * BirthGapStage) / 3 * S, BirthGap = BirthGapStage * S;
+            public const float Top = 64, PanelW = Left * 2 + FieldW;
+            public static readonly Rect Title = new Rect((PanelW - 284) / 2, -7, 284, 48);
+            public static readonly Rect Close = new Rect(PanelW - 42, 0, 42, 42);
+            public static readonly Rect Username = new Rect(Left, Top, FieldW, 48);
+            public static readonly Rect FullName = new Rect(Left, Top + Row, FieldW, 48);
+            public static readonly Rect Password = new Rect(Left, Top + 2 * Row, FieldW, 48);
+            public static readonly Rect Confirm = new Rect(Left, Top + 3 * Row, FieldW, 48);
+            // Nhãn "Ngày sinh" và hàng ngày sinh cách hàng trên như bản ngang (BirthLabel − Password = 48, BirthDay − Password = 84).
+            public static readonly Rect BirthLabel = new Rect(Left, Confirm.y + 48, 250, 36);
+            // Ba ô chỉ rộng 3 · 129,33 + 2 · 4 = 396 trong ô 400 (growX): bảng con căn giữa (Table mặc định center) → lùi 2.
+            public const float BirthInset = (FieldStage - 3 * (FieldStage - 3 * BirthGapStage) / 3 - 2 * BirthGapStage) / 2 * S;
+            public static readonly Rect BirthDay = new Rect(Left + BirthInset, Confirm.y + 84, BirthW, 48);
+            public static readonly Rect BirthMonth = new Rect(BirthDay.x + BirthW + BirthGap, BirthDay.y, BirthW, 48);
+            public static readonly Rect BirthYear = new Rect(BirthDay.x + 2 * (BirthW + BirthGap), BirthDay.y, BirthW, 48);
+            public static readonly Rect Email = new Rect(Left, BirthDay.y + Row, FieldW, 48);
+            public static readonly Rect Agreement = new Rect(Left, Email.y + Row, FieldW, 35 + AgreeRowStage * S);
+            public const float AgreeLine2 = AgreeRowStage * S;
+            public static readonly Rect RegisterButton =
+                new Rect((PanelW - 168) / 2, Agreement.y + 2 * AgreeRowStage * S + ButtonPadStage * S, 168, 50);
+            // Khoảng từ đỉnh nút tới đáy khung giữ như bản ngang (430 − 357).
+            public static readonly Vector2 PanelSize = new Vector2(PanelW, RegisterButton.y + RegisterSpec.PanelSize.y - RegisterSpec.RegisterButton.y);
+            public static readonly Rect Message = new Rect(12, PanelSize.y + 5, PanelW - 24, 38);
+        }
     }
 }

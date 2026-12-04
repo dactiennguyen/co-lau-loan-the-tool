@@ -33,6 +33,13 @@ namespace Games.UI.Screens
 
             WorldMapBlur(root);
             RectTransform content = WorldMapScroll(root, out ScrollRect scroll);
+            if (StageMode.Portrait)
+            {
+                (int sw, int sh) = StageSize.Current();
+                content.sizeDelta = WorldMapRules.ContentSize(sw, sh) * HudStageSpec.Scale;
+                Vector2 mapAt = WorldMapRules.MapOffset(sw, sh);
+                content = Hu.Node(content, "MapGroup", mapAt.x, mapAt.y, Spec.MapW, Spec.MapH);
+            }
             Hu.Img(content, "Map", Spec.Map, 0, 0, Spec.MapW, Spec.MapH);
 
             var names = new Text[regions.Length];

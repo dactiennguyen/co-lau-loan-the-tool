@@ -248,7 +248,7 @@ namespace Games.EditorTools
         static void ClickBagSlot(int index)
         {
             GameObject dialog = GameObject.Find("Bag Dialog") ?? throw new InvalidOperationException("Không thấy hộp Túi đồ");
-            Transform pane = dialog.transform.Find("Pane");
+            Transform pane = dialog.transform.Find("Pane/Content") ?? dialog.transform.Find("Pane");
             int seen = 0;
             foreach (Transform child in pane)
             {

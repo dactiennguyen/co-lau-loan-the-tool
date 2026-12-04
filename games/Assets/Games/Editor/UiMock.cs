@@ -32,6 +32,8 @@ namespace Games.EditorTools
         {
             EditorApplication.update += Tick;
             _readyAt = EditorApplication.timeSinceStartup + 3;
+            // Màn tải và Đăng nhập dựng trước khi Run chạy: theo cỡ mock ngay từ đầu, không theo hướng lưu trong PlayerPrefs.
+            if (SessionState.GetBool(Pending, false)) Games.UI.StageSize.ScreenOverride = Size();
         }
 
         [MenuItem("Games/Mock UI/Chụp các màn")]

@@ -102,6 +102,40 @@ namespace Games.UI.Specs
             public const float ContentPad = 31.5f;
         }
 
+        // docs/remake/portrait-mode.md#cửa-sổ: e.sqdm (1.1.2 com.g.e.sqdi) khi dọc, Frida P-shop.tw.log 03/12 (tab Mua), stage 500 × 1068.
+        // Khung 500 × 700 (0, 181); nội dung 460 = sqat.a7 (0x28f637c) kẹp sqdi.f2913a 560 ở stage − 20 − 20; Stack (20, 80) 460 × 560 (nội dung
+        // 636 − tab 36 − hàng dưới 40); hàng mục (20, 85); danh sách (20, 118) 460 × 474; "Trang" sqdt (50, 605) 260 × 30, Làm mới (340, 599).
+        // Danh sách 1 cột: sqdi.j = 1 khi dọc (sqdi.c 0x2aa7788) → com.g.t.sqar(…, j, 68, 8); thẻ rộng sqau.a(III) (0x36d084c) =
+        // (rộng sqar − (cột − 1)·8 − 6) / cột = (417 − 6) / 1 = 411, lề trái 14 + 3 (ảnh máy: thẻ 37…448).
+        // Ô tiền khi dọc: sqdi.draw (0x2af5b8c) nhánh h đọc getX/getY/getWidth của bảng w và lề N/O/P rồi gọi com.g.t.sqdn.a(Batch, III)
+        // (số nguyên); sqdn.a4 (0x381c0c4) đặt 3 ô ở x, x + w + 10 (0x381cb44), x + 2w + 20 (0x381cbb0), cao sqdn.b = 32. Rộng ô nguyên
+        // ⌊(460 − 20) / 3⌋ = 146: ảnh máy P-shop.png mép ô 20 / 166 | 176 / 322 | 332 / 478, đỉnh 654, đáy 686.
+        // Cao Stack: hằng sqdi (jadx 1.1.2) 316 ngang / 560 dọc; trong Stack hàng mục 38, hàng trang 40, cách 8, dòng nhắc Bán 26 (cũng hằng sqdi):
+        // ngang 316 − 38 − 40 − 8 = 230, 316 − 48 = 268, 316 − 26 = 290 khớp số cũ; dọc Mua 474 (khớp Frida), Đang bán 512, túi 534.
+        // Tab Bán / Đang bán khi dọc chưa có ảnh máy; lưới túi rộng 432 → 8 cột theo cùng công thức ngang.
+        public static class Portrait
+        {
+            public const float W = 500, H = 700;
+            public const float ContentW = 460, StackH = 560;
+            public const float BuyH = StackH - 86, SellingH = StackH - 48;
+            public static readonly Rect Number = new Rect(50, 605, 260, 30);
+            public static readonly Rect Refresh = new Rect(340, 599, 140, 42);
+            public const float MoneyX = 20, MoneyGap = 10, MoneyY = 654, MoneyH = 32;
+            public const float MoneyW = (int)(ContentW - 2 * MoneyGap) / 3, MoneyStep = MoneyW + MoneyGap;
+            public const int Columns = 1;
+            public const float CardX = 17, CardW = 411;
+            public static readonly Rect Bag = new Rect(20, 106, ContentW, StackH - 26);
+            public const float GridW = ContentW - 28, GridH = StackH - 26 - 28;
+            public const int Cols = (int)((GridW - 2 * Sell.GridPad + Sell.CellGap) / Sell.Step);
+
+            // Ô tìm, nút Tìm, nút xếp (của project, game gốc không có): hàng tab dọc không còn chỗ, nên đặt một hàng ngay trên danh sách
+            // Mua (danh sách lùi xuống 36). Đề xuất của project.
+            public static readonly Rect SearchField = new Rect(20, BuyTop, 254, TabH);
+            public static readonly Rect SearchFind = new Rect(280, BuyTop, 66, TabH);
+            public static readonly Rect SearchSort = new Rect(352, BuyTop, 128, TabH);
+            public const float SearchRow = TabH + 4;
+        }
+
         // docs/app/hud-windows.md#bảng-chi-tiết-món-chợ-trời-comgasqb
         public static class Detail
         {

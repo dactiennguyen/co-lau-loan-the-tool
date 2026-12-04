@@ -1,0 +1,98 @@
+using Games.UI.Screens;
+using Games.UI.Specs;
+using NUnit.Framework;
+using UnityEngine;
+using C = Games.UI.Specs.HudClusterSpec.Portrait;
+using Chat = Games.UI.Specs.HudChatSpec.Portrait;
+
+namespace Games.Tests
+{
+    // docs/remake/portrait-mode.md#hud-bản-đồ: cụm trên phải, khung chân dung thứ hai, bàn phím 4 nút, thanh chat khi dọc.
+    public class PortraitHudTopTests
+    {
+        [Test]
+        public void Cluster_matches_the_portrait_branch_of_sqfq()
+        {
+            // Giả lập sqfq.a(500, 1068, true) + layout 0x39198f0 + draw 0x39248e0; cụm (200, 10) như Frida v.sqfu.
+            Assert.AreEqual(new Rect(262, 50, 38, 38), C.Mail);
+            Assert.AreEqual(new Rect(289, 4, 38, 38), C.Topup);
+            Assert.AreEqual(new Rect(304, 50, 38, 38), C.Menu);
+            Assert.AreEqual(new Rect(346, 50, 38, 38), C.Map);
+            Assert.AreEqual(new Rect(288, 48, 14, 14), C.MailDot);
+            Assert.AreEqual(new Rect(388, 55, 112, 28), C.NameBacking);
+            Assert.AreEqual(new Rect(392, 58, 104, 22), C.MapName);
+            // sqfq draw: đỉnh chữ = đáy nền + (28 + sqd.b())/2, b() = 17 regular14 → đỉnh chữ hoa = nền.y + 10 (ảnh máy 65.3).
+            Assert.AreEqual(C.NameBacking.y + 10, C.MapNameCapTop);
+            Assert.AreEqual(new Rect(388, 85, 112, 26), C.Zone.Box);
+            // Chữ "Khu N": tâm (rộng − 14)/2 có mũi tên, rộng/2 không mũi tên (a11 0x3930da4: x 437 / 444 khi ô ở 388).
+            Assert.AreEqual(49f, C.Zone.Text.center.x);
+            Assert.AreEqual(56f, C.Zone.TextNoArrow.center.x);
+            Assert.AreEqual(new Rect(86, 10, 14, 10), C.Zone.ArrowRect);
+        }
+
+        [Test]
+        public void Quick_row_is_shorter_and_lower_in_portrait()
+        {
+            // G = (W − (54n + 14), …, 54n + 14, 60): n = 5 → nền 216, 115, 284 × 60; n = 4 → 270, 115, 230 × 60.
+            Assert.AreEqual(new Rect(216, 115, 284, 60), C.Row.Backing(5));
+            Assert.AreEqual(new Rect(270, 115, 230, 60), C.Row.Backing(4));
+            Assert.AreEqual(new Rect(190, 115, 26, 40), C.Row.Toggle(5));
+            Assert.AreEqual(new Rect(244, 115, 26, 40), C.Row.Toggle(4));
+            Assert.AreEqual(230, C.Row.IconX(5, 0));
+            Assert.AreEqual(446, C.Row.IconX(5, 4));
+            Assert.AreEqual(284, C.Row.IconX(4, 0));
+            // Chữ dưới icon (a14 0x3936b3c): tâm x icon.x + 20, y lên 911 → hộp chữ trên 157 như bản ngang 128 = 500 − 372.
+            Assert.AreEqual(C.Row.IconSize / 2, HudClusterSpec.Row.LabelW / 2 - C.Row.LabelDx);
+            Assert.AreEqual(157, C.Row.LabelY);
+            Assert.AreEqual(1068 - 911, C.Row.LabelY);
+            Assert.AreEqual(28, C.Row.WelfareDotDx);
+            Assert.AreEqual(119, C.Row.WelfareDotY);
+            // Bản ngang không đổi.
+            Assert.AreEqual(new Rect(788, 82, 280, 64), HudClusterSpec.Row.Backing(5));
+            Assert.AreEqual(798, HudClusterSpec.Row.IconX(5, 0));
+        }
+
+        [Test]
+        public void Selected_frame_moves_under_the_cluster_in_portrait()
+        {
+            Assert.AreEqual(246, HudLogic.SelectedX(500, true));
+            Assert.AreEqual(814, HudLogic.SelectedX(1068, true));
+            Assert.AreEqual(729, HudLogic.SelectedX(983, true));
+            Assert.AreEqual(290f, HudLogic.SelectedY(true));
+            Assert.AreEqual(410, HudLogic.SelectedX(1068, false));
+            Assert.AreEqual(HudInfoSpec.Selected.Y, HudLogic.SelectedY(false));
+        }
+
+        [Test]
+        public void Dpad_shifts_by_the_portrait_offset_of_sqag()
+        {
+            // (O, P): ngang (0, 8), dọc (−73, 40 + R); pad ngang đã gồm (0, 8).
+            Assert.AreEqual(new Vector2(-73, 44), HudControlsSpec.Portrait.PadShift(1068));
+            Assert.AreEqual(new Vector2(-73, 32), HudControlsSpec.Portrait.PadShift(889));
+            // Tâm nút lên khi dọc ở 1068: x 199 − 73 = 126, cách đáy (500 − 378) + 44 = 166.
+            Vector2 up = HudControlsSpec.Pad.UpCenter;
+            Assert.AreEqual(126f, up.x + HudControlsSpec.Portrait.PadShift(1068).x);
+            Assert.AreEqual(166f, HudStageSpec.Height - up.y + HudControlsSpec.Portrait.PadShift(1068).y);
+        }
+
+        [Test]
+        public void Open_chat_bar_matches_frida()
+        {
+            Rect panel = Chat.Panel(500, 1068);
+            Assert.AreEqual(new Rect(8, 638, 484, 150), panel);
+            Assert.AreEqual(new Rect(10, 4, 424, 88), Chat.Messages(panel.width, panel.height));
+            Assert.AreEqual(new Rect(440, 6, 36, 36), Chat.Expand(panel.width));
+            Assert.AreEqual(new Rect(10, 106, 76, 24), Chat.Channel(panel.height));
+            Assert.AreEqual(new Rect(92, 96, 332, 44), Chat.Input(panel.width, panel.height));
+            Assert.AreEqual(new Rect(430, 96, 44, 44), Chat.Send(panel.width, panel.height));
+            // Cùng công thức layout 0x3700fd8 cho ra bố cục ngang 464 × 174.
+            Assert.AreEqual(HudChatSpec.Messages, Chat.Messages(464, 174));
+            Assert.AreEqual(HudChatSpec.ExpandRect, Chat.Expand(464));
+            Assert.AreEqual(HudChatSpec.ChannelRect, Chat.Channel(174));
+            Assert.AreEqual(HudChatSpec.InputRect, Chat.Input(464, 174));
+            Assert.AreEqual(HudChatSpec.SendRect, Chat.Send(464, 174));
+            // Đáy 268 + R: 889 → 268.
+            Assert.AreEqual(1068 - 268 - 150, Chat.Panel(500, 889).y);
+        }
+    }
+}

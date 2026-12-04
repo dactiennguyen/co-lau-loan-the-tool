@@ -9,6 +9,18 @@ namespace Games.UI.Specs
         public const float ListX = 20, ListY = 44, ListW = 428, ListH = 290;
         public static readonly Rect Empty = new Rect(14, 14, 400, 262);
 
+        // docs/remake/portrait-mode.md#cửa-sổ: e.sqbf khi dọc (Frida P-friends.tw.log 03/12): khung 500 × 624 (bảng 0,219), ScrollPane
+        // (20, 44) 460 × 560 (hằng sqbe.c = 560, 1.1.2), danh sách v.sqbn (34, 277) 432 × 532 lùi 14. Dòng bạn com.g.a.sqc.a1 (1.1.2 0x26d1738)
+        // vẽ theo bề rộng dòng: chấm ở x = rộng − 10 (0x26d3324), chữ ở x + 10 (0x26d20c0), nên dòng dọc rộng thêm 32 và chấm dời theo mép phải.
+        public static class Portrait
+        {
+            public const float W = 500, H = 624;
+            public const float ListW = 460, ListH = 560;
+            public static readonly Rect Empty = new Rect(14, 14, 432, 532);
+            public const float RowW = 432;
+            public const float RowGrow = RowW - Row.W;
+        }
+
         // docs/app/hud-windows.md#bạn-bè-comgesqbe
         public static class Row
         {

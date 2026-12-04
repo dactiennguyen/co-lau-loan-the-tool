@@ -65,6 +65,7 @@ namespace Games.UI.Screens
 
             Entities = new MapEntityLayer(_world, MapEntityLayer.OverlayRoot(viewport), map, HudStageSpec.Scale, serverMobs);
             Entities.NpcSelected += SelectNpc;
+            Entities.ActSelected = _ => TargetAct();
             IPlayerFeed feed = WorldData.Source?.Players(map);
             RosterFeed roster = feed != null ? new RosterFeed(feed) : null;
             Roster = roster?.Roster;
@@ -78,6 +79,7 @@ namespace Games.UI.Screens
                 Body.FacingRight = MapSpawn.FacingRight;
                 Body.BeforeStep = WorldTick;
                 Body.AfterStep = HeroStepped;
+                Body.WalkGoal = WalkGoal;
                 Body.Sound = MapSounds.Play;
             }
             BuildDrops(world: _world);
@@ -232,7 +234,7 @@ namespace Games.UI.Screens
             if (x + viewW > Map.Width) x = Map.Width - viewW;
             if (x < 0) x = 0;
             float y = top - Mathf.Floor(viewH / 2);
-            float low = (Map.Height - MapViewSpec.MapHeightTrim) - viewH + MapCamera.BelowMap(HudPrefs.Orientation == MapViewSpec.PortraitOrientation, viewH);
+            float low = (Map.Height - MapViewSpec.MapHeightTrim) - viewH + MapCamera.BelowMap(StageMode.Portrait, viewH);
             if (y > low) y = low;
             else if (y < -Mathf.Floor(viewH / 2)) y = -Mathf.Floor(viewH / 2);
             return new Vector2(x, y);

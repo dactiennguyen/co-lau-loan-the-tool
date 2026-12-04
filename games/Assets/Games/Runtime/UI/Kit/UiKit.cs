@@ -413,20 +413,72 @@ namespace Games.UI
     {
         internal static Vector2Int? ScreenOverride;
 
-        public static (int w, int h) Of(int screenWidth, int screenHeight)
+        public static (int w, int h) Of(int screenWidth, int screenHeight) => Of(screenWidth, screenHeight, StageMode.Portrait);
+
+        // com.tlgdx.twelvelord.sqo: tối thiểu ngang 960×500, dọc 500×889 (HudStageSpec), cạnh còn lại theo tỉ lệ màn hình.
+        public static (int w, int h) Of(int screenWidth, int screenHeight, bool portrait)
         {
-            if (screenWidth <= 0 || screenHeight <= 0) return ((int)HudStageSpec.Width, (int)HudStageSpec.Height);
-            long w = screenWidth, h = screenHeight, mw = HudStageSpec.MinWidth, mh = HudStageSpec.MinHeight;
+            if (screenWidth <= 0 || screenHeight <= 0)
+                return portrait ? ((int)HudStageSpec.Height, (int)HudStageSpec.Width) : ((int)HudStageSpec.Width, (int)HudStageSpec.Height);
+            long w = screenWidth, h = screenHeight;
+            long mw = portrait ? HudStageSpec.PortraitMinWidth : HudStageSpec.MinWidth, mh = portrait ? HudStageSpec.PortraitMinHeight : HudStageSpec.MinHeight;
             return mh * w >= mw * h ? ((int)(mh * w / h), (int)mh) : ((int)mw, (int)(mw * h / w));
         }
 
         public static (int w, int h) Current()
         {
             Vector2Int s = ScreenOverride ?? new Vector2Int(Screen.width, Screen.height);
-            return Of(s.x, s.y);
+            bool portrait = StageMode.Portrait;
+            // Khi vừa đổi hướng, Screen có thể còn kích thước cũ một hai khung hình: lấy theo hướng đã chọn.
+            if (portrait != s.y > s.x) s = new Vector2Int(s.y, s.x);
+            return Of(s.x, s.y, portrait);
         }
 
         public static float CanvasHeight() => Current().h * HudStageSpec.Scale;
+    }
+
+    /// <summary>
+    /// Hướng màn hình của phiên chơi. Như game gốc (AndroidLauncher.onCreate đọc files/orientation.txt, Cài đặt › MÀN HÌNH ›
+    /// Hướng "áp dụng sau khi mở lại game"), hướng chỉ đọc một lần lúc mở game; mock thì theo kích thước giả (cao &gt; rộng = dọc).
+    /// </summary>
+    public static class StageMode
+    {
+        public const int Landscape = 0, PortraitValue = 1;
+        static int? _boot;
+
+        public static bool Portrait
+        {
+            get
+            {
+                if (StageSize.ScreenOverride is Vector2Int o) return o.y > o.x;
+                return Boot == PortraitValue;
+            }
+        }
+
+        /// <summary>Chạy batch (test, mock) thì bỏ hướng đã lưu trong PlayerPrefs dùng chung với Editor: luôn ngang, dọc chỉ qua ScreenOverride.</summary>
+        static int Boot => _boot ??= Application.isBatchMode ? Landscape : Games.UI.Screens.HudPrefs.Orientation;
+
+        /// <summary>Hướng đã lưu khác hướng đang chạy: cần mở lại game.</summary>
+        public static bool NeedsRestart(int chosen) => chosen != Boot;
+
+        /// <summary>Gọi một lần lúc mở game: dọc = khoá dọc (setRequestedOrientation 7), ngang = xoay theo cảm biến ngang (6).</summary>
+        public static void ApplyScreen()
+        {
+            if (Application.isEditor) return;
+            if (Boot == PortraitValue)
+            {
+                Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = false;
+                Screen.autorotateToPortraitUpsideDown = false;
+                Screen.autorotateToPortrait = true;
+                Screen.orientation = ScreenOrientation.Portrait;
+            }
+            else
+            {
+                Screen.autorotateToPortrait = Screen.autorotateToPortraitUpsideDown = false;
+                Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = true;
+                Screen.orientation = ScreenOrientation.AutoRotation;
+            }
+        }
     }
 
     sealed class StageCanvas : MonoBehaviour

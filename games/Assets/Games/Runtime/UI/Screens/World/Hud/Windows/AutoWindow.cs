@@ -45,8 +45,13 @@ namespace Games.UI.Screens
         public void Auto(string scrollTo = null)
         {
             HudState s = _hud.State;
-            const float w = AutoSpec.W, scrollH = AutoSpec.ScrollH;
-            RectTransform f = Win("Auto", "Tự động", AutoSpec.Box);
+            const float w = AutoSpec.W;
+            bool portrait = StageMode.Portrait;
+            (int sw, int sh) = StageSize.Current();
+            float extra = portrait ? AutoSpec.Portrait.Extra(sh) : 0, scrollH = AutoSpec.ScrollH + extra;
+            RectTransform f = portrait
+                ? Win("Auto", "Tự động", FromStage(HudPortraitDialogSpec.Box(AutoSpec.Box.width, AutoSpec.Box.height + extra, sw, sh)))
+                : Win("Auto", "Tự động", AutoSpec.Box);
             RectTransform c = Scroll(f, "Body", AutoSpec.ScrollX, AutoSpec.ScrollY, w, scrollH, out ScrollRect scroll);
             var col = new AutoColumn();
             Text Hint(string name, string text, float y, float x = 0, int lines = 1) =>
@@ -154,9 +159,9 @@ namespace Games.UI.Screens
                 AutoScrollBottom => contentH,
                 _ => 0,
             };
-            scroll.verticalNormalizedPosition = 1 - Mathf.Clamp01(target / (contentH - scrollH));
+            scroll.verticalNormalizedPosition = contentH > scrollH ? 1 - Mathf.Clamp01(target / (contentH - scrollH)) : 1;
 
-            RectTransform row = Hu.Node(f, "Buttons", 0, 0, AutoSpec.Box.width, AutoSpec.Box.height);
+            RectTransform row = Hu.Node(f, "Buttons", 0, extra, AutoSpec.Box.width, AutoSpec.Box.height);
             void Start() => PressStart(f, s, pct, mpPct);
             int shown = -1;
             void Row()

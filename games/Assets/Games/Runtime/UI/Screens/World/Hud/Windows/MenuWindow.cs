@@ -10,20 +10,35 @@ namespace Games.UI.Screens
     {
         public void Todo(string title)
         {
-            RectTransform f = Dialog("Todo", title, HudFrameSpec.Todo.Box);
+            Rect box = HudFrameSpec.Todo.Box;
+            if (StageMode.Portrait)
+            {
+                // Hộp riêng của remake: đặt như khung Dialog dọc dùng chung (giữa phần trên hàng nút rỗng 6).
+                (int sw, int sh) = StageSize.Current();
+                box = FromStage(HudPortraitDialogSpec.Box(box.width, box.height, sw, sh));
+            }
+            RectTransform f = Dialog("Todo", title, box);
             Label(f, "Text", "Chưa làm", HudFrameSpec.Todo.FontSize, Ink, false, TextAnchor.MiddleCenter, HudFrameSpec.Todo.Text);
         }
 
         public void Menu()
         {
             RectTransform root = Begin("Menu", true);
-            Image frame = Hu.Nine(root, "Frame", HudFrameSpec.Panel.Plain, MenuSpec.FrameSlice, MenuSpec.Box, Edge.TR);
+            Rect box = MenuSpec.Box, items = MenuSpec.Items;
+            bool portrait = StageMode.Portrait;
+            if (portrait)
+            {
+                float h = MenuSpec.Portrait.Height(StageSize.Current().h);
+                box = new Rect(box.x, MenuSpec.Portrait.Top, box.width, h);
+                items = new Rect(items.x, items.y, items.width, h - items.y - MenuSpec.Portrait.ItemsBottom);
+            }
+            Image frame = Hu.Nine(root, "Frame", HudFrameSpec.Panel.Plain, MenuSpec.FrameSlice, box, Edge.TR);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
-            Corners(f, MenuSpec.Box.width, MenuSpec.Box.height);
+            Corners(f, box.width, box.height);
             Label(f, "Title", "Menu", MenuSpec.TitleSize, Ink, false, TextAnchor.MiddleCenter, MenuSpec.Title);
 
-            RectTransform content = Scroll(f, "Items", MenuSpec.Items, out _);
+            RectTransform content = Scroll(f, "Items", items, out _);
             var groups = new (string name, (string icon, string label, Action open)[] items)[]
             {
                 ("Nhân vật", new (string, string, Action)[]
@@ -69,7 +84,9 @@ namespace Games.UI.Screens
                     Label(icon.transform, "Label", item.label, MenuSpec.ItemSize, Ink, false, TextAnchor.MiddleCenter, MenuSpec.ItemLabel);
                 }
             }
-            ContentHeight(content, MenuSpec.GroupStep * groups.Length + MenuSpec.GroupContentPad);
+            float contentH = MenuSpec.GroupStep * groups.Length + MenuSpec.GroupContentPad;
+            // Khung dọc đủ chỗ cho cả nội dung thì không cuộn (Frida P-menu: "đủ mục, không cuộn").
+            ContentHeight(content, portrait && items.height >= MenuSpec.Portrait.Content ? items.height : contentH);
         }
     }
 }

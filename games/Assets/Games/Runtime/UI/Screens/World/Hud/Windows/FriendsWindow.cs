@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using CommonSpec = Games.UI.Specs.HudCommonSpec;
 using FriendRowSpec = Games.UI.Specs.HudFriendsSpec.Row;
 using PopupSpec = Games.UI.Specs.HudFriendsSpec.Popup;
+using FriendsPortrait = Games.UI.Specs.HudFriendsSpec.Portrait;
 
 namespace Games.UI.Screens
 {
@@ -21,8 +22,17 @@ namespace Games.UI.Screens
         public void Friends()
         {
             HudState s = _hud.State;
-            const float w = HudFriendsSpec.ListW, h = HudFriendsSpec.ListH, rowH = FriendRowSpec.Height;
-            RectTransform f = Win("Friends", "Bạn bè", HudFriendsSpec.Box);
+            const float rowH = FriendRowSpec.Height;
+            bool portrait = StageMode.Portrait;
+            float w = portrait ? FriendsPortrait.ListW : HudFriendsSpec.ListW, h = portrait ? FriendsPortrait.ListH : HudFriendsSpec.ListH;
+            float grow = portrait ? FriendsPortrait.RowGrow : 0;
+            Rect box = HudFriendsSpec.Box, empty = portrait ? FriendsPortrait.Empty : HudFriendsSpec.Empty;
+            if (portrait)
+            {
+                (int sw, int sh) = StageSize.Current();
+                box = FromStage(HudPortraitDialogSpec.Box(FriendsPortrait.W, FriendsPortrait.H, sw, sh));
+            }
+            RectTransform f = Win("Friends", "Bạn bè", box);
             Panel(f, "List", HudFriendsSpec.ListX, HudFriendsSpec.ListY, w, h);
             RectTransform rows = Scroll(f, "Rows", HudFriendsSpec.ListX, HudFriendsSpec.ListY, w, h, out _);
             RectTransform popup = null;
@@ -32,18 +42,18 @@ namespace Games.UI.Screens
                 popup = null;
                 DestroyChildren(rows);
                 if (s.Friends.Count == 0)
-                    Label(rows, "Empty", "Chưa có bạn bè.", HudFontSpec.Size16, Ink, false, TextAnchor.MiddleCenter, HudFriendsSpec.Empty);
+                    Label(rows, "Empty", "Chưa có bạn bè.", HudFontSpec.Size16, Ink, false, TextAnchor.MiddleCenter, empty);
                 for (int i = 0; i < s.Friends.Count; i++)
                 {
                     HudState.Friend fr = s.Friends[i];
                     float top = FriendRowSpec.Top + rowH * i;
-                    Image row = Hu.Hit(rows, "Row " + i, FriendRowSpec.X, top, FriendRowSpec.W, rowH);
-                    Label(rows, "Name " + i, fr.Name, HudFontSpec.Size18, Ink, false, TextAnchor.UpperLeft, FriendRowSpec.TextX, top, FriendRowSpec.TextW,
+                    Image row = Hu.Hit(rows, "Row " + i, FriendRowSpec.X, top, FriendRowSpec.W + grow, rowH);
+                    Label(rows, "Name " + i, fr.Name, HudFontSpec.Size18, Ink, false, TextAnchor.UpperLeft, FriendRowSpec.TextX, top, FriendRowSpec.TextW + grow,
                         FriendRowSpec.NameH);
                     Label(rows, "Level " + i, "Lv " + fr.Level + (fr.Online ? " - Đang online" : " - Đang offline"), HudFontSpec.Size16,
-                        fr.Online ? ForestInk : LightGrayInk, false, TextAnchor.UpperLeft, FriendRowSpec.TextX, top + FriendRowSpec.LevelDy, FriendRowSpec.TextW,
+                        fr.Online ? ForestInk : LightGrayInk, false, TextAnchor.UpperLeft, FriendRowSpec.TextX, top + FriendRowSpec.LevelDy, FriendRowSpec.TextW + grow,
                         FriendRowSpec.LevelH);
-                    Hu.Img(rows, "Dot " + i, fr.Online ? CommonSpec.Online : CommonSpec.Offline, FriendRowSpec.DotX, top + FriendRowSpec.DotDy,
+                    Hu.Img(rows, "Dot " + i, fr.Online ? CommonSpec.Online : CommonSpec.Offline, FriendRowSpec.DotX + grow, top + FriendRowSpec.DotDy,
                         FriendRowSpec.DotSize, FriendRowSpec.DotSize);
                     float rowY = top;
                     Hu.Click(row, () => Popup(fr, rowY)).transition = Selectable.Transition.None;
@@ -53,8 +63,8 @@ namespace Games.UI.Screens
             void Popup(HudState.Friend fr, float rowY)
             {
                 if (popup != null) UnityEngine.Object.Destroy(popup.gameObject);
-                popup = Hu.Node(f, "Popup", HudFriendsSpec.Box.width - PopupSpec.Right,
-                    Mathf.Clamp(HudFriendsSpec.ListY + rowY + PopupSpec.Drop, PopupSpec.MinY, HudFriendsSpec.Box.height - PopupSpec.BottomPad),
+                popup = Hu.Node(f, "Popup", box.width - PopupSpec.Right,
+                    Mathf.Clamp(HudFriendsSpec.ListY + rowY + PopupSpec.Drop, PopupSpec.MinY, box.height - PopupSpec.BottomPad),
                     PopupSpec.W, PopupSpec.H);
                 Image bg = Hu.Nine(popup, "Panel", PopupSpec.Panel, PopupSpec.Slice, 0, 0, PopupSpec.W, PopupSpec.H);
                 bg.raycastTarget = true;

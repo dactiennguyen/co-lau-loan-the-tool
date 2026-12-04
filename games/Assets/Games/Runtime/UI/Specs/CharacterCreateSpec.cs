@@ -42,5 +42,26 @@ namespace Games.UI.Specs
         public static readonly Vector2 NamePadding = new Vector2(12, 2);
         public const float ButtonSlice = 1f / 1.2f;
         public const string ArtResource = "CharacterCreateArt";
+
+        /// <summary>Màn tạo nhân vật khi dọc (stage units; docs/remake/portrait-mode.md). Chưa có ảnh máy: số lấy từ giả lập.</summary>
+        public static class Portrait
+        {
+            // com.g.t.sqbp.layout 0x3741d04 (giả lập, sqo.g): bảng q (giữa khung p) setPosition(W/2, 76 + prefH/2) trục y lên →
+            // đáy khung cách đáy màn 76 (= sqbp.b); ngang (W/2 + 158, H/2).
+            public const float FormBottom = 76;
+            // Cùng hàm: "Vào game" (W/2 − 12 − rộng, 20), "Thoát" (W/2 + 12, 20); ngang "Vào game" giữa, "Thoát" (10, 20).
+            public const float ButtonGap = 12;
+            // new sqda(Stage) (jadx, nhánh sqo.g && sqda.B != null): bệ đá (⌊(W − rộng bệ) / 2⌋, round(H − B.a()) − 40 − cao bệ),
+            // B.a() = sqbp.a() 0x3741844 = p.prefH + 76 → đáy bệ cao hơn đỉnh khung 40.
+            public const float StoneAboveForm = 40;
+            /// <summary>Mép trái bệ đá (stage units).</summary>
+            public static float StoneLeft(float stageW) => Mathf.Floor((stageW - StoneSize.x / HudStageSpec.Scale) / 2);
+            /// <summary>Đáy bệ đá tính từ đáy màn (stage units).</summary>
+            public static float StoneBottom => FormBottom + PanelSize.y / HudStageSpec.Scale + StoneAboveForm;
+            // sqda.s() 0xa24a1c đặt nhân vật theo bệ (m) và cỡ bệ (j, k), không đọc cờ dọc: chân lệch bệ như bản ngang
+            // (FeetOffset − mép trên trái bệ = (79,5, 9)).
+            public static readonly Vector2 FeetFromStone = new Vector2(79.5f, 316 - 307);
+            // sqda.c(sql) 0xa154f4: nền lobby0 vẽ bằng sql.a(Texture, W, H) 0x2584f00 (phủ kín giữ tỉ lệ, đặt giữa).
+        }
     }
 }

@@ -250,7 +250,8 @@ Sau mọi kết quả (thắng, thua, bỏ chạy, cả đầu hàng như B1) [�
 ## Quái trên bản đồ
 
 Mỗi `[[spawn]]` là một con đứng ở (x, y). Một con chỉ một người đánh một lúc (trừ boss thế giới có máu chung); bị
-đánh thắng thì biến mất `respawn_secs` giây (thua hay bỏ chạy thì sẵn sàng ngay). Trạng thái quái giữ trong bộ nhớ
+đánh xong (thắng, thua hay bỏ chạy) thì vẫn đứng đó và đánh lại được ngay, như game gốc (người dùng thấy trên máy, 04/12).
+Riêng quái `boss = true` không qua bể boss thắng xong thì biến mất `respawn_secs` giây. Trạng thái quái giữ trong bộ nhớ
 server (`mobs`), tắt server thì mọi con hồi sinh.
 
 ## Thách đấu

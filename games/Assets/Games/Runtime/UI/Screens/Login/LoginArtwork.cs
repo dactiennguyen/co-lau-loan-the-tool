@@ -38,7 +38,9 @@ namespace Games.UI.Screens
                 _remember.isOn = false;
                 Say(_message, "Đã xóa tài khoản ghi nhớ trên máy.", true);
             });
-            UiKit.Corner(clearText.rectTransform, new Vector2(1, 0), LoginScreenSpec.ClearSize, new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
+            UiKit.Corner(clearText.rectTransform, new Vector2(1, 0), LoginScreenSpec.ClearSize, StageMode.Portrait
+                ? LoginScreenSpec.Portrait.ClearMargin * HudStageSpec.Scale
+                : new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
         }
     }
 }

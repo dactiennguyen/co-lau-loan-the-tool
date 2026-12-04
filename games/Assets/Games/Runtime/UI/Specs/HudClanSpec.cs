@@ -101,5 +101,13 @@ namespace Games.UI.Specs
             public const float RowX = 16, RowW = 448, RowH = 47;
             public const float TextX = 26, TextW = 428, TimeDy = 5, TimeH = 18, TextDy = 22, TextH = 20;
         }
+
+        /// <summary>Khi dọc (docs/remake/portrait-mode.md): <c>com.g.p.sqi</c> kế thừa <c>com.g.e.sqba</c>, <c>sqba.a(FF)</c> 0x2925b68 gọi
+        /// <c>sqat.a(Window, Stage, khung)</c> 0x28f6634 (không cờ dọc); không hàm native nào của <c>sqi</c>/<c>sqba</c> đọc <c>sqo</c>/<c>squ</c>,
+        /// nên khung giữ 520 × 462 (treewalk 30/11) và thu min(1, W/520) như khung Dialog dọc dùng chung.</summary>
+        public static class Portrait
+        {
+            public const float W = 520, H = 462;
+        }
     }
 }

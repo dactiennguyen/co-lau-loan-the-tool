@@ -73,12 +73,15 @@ namespace Games.UI.Screens
 
         float StageW => _root.rect.width > 0 ? _root.rect.width / HudStageSpec.Scale : HudStageSpec.Width;
 
+        /// <summary>Cao stage: ngang luôn 500; dọc lấy cao thật của lớp phủ (lấp màn), nền tối và hộp chữ phủ hết màn dọc.</summary>
+        float StageH => StageMode.Portrait && _root.rect.height > 0 ? _root.rect.height / HudStageSpec.Scale : HudStageSpec.Height;
+
         /// <summary><c>sqk.a(mode, rect, actor, text)</c> 0x379f368. <paramref name="target"/>: đích chưa nới, đơn vị stage, y xuống.
         /// Cùng bước gọi lại mỗi khung hình: đồng hồ bàn tay chỉ đặt lại khi bước đổi. <paramref name="side"/>: đối số side của <c>sqa.a15</c>.</summary>
         public void Show(int mode, Rect target, string text, bool restart, int side = Spec.SideBelow)
         {
             if (restart || !Visible) _shownAt = GameClock.UnscaledTime;
-            float w = StageW, h = HudStageSpec.Height;
+            float w = StageW, h = StageH;
             if (Visible && mode == Mode && target == Target && text == _text.text && w == _laidW && side == _side)
             {
                 if (_root.GetSiblingIndex() != _root.parent.childCount - 1) _root.SetAsLastSibling();

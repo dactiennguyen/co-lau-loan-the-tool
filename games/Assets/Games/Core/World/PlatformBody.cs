@@ -127,6 +127,7 @@ namespace Games.Core.World
 
         void Physics(int dir, int vertical)
         {
+            if (WalkStopped()) return;
             if (Flying && (State == MoveState.Stand || State == MoveState.Run))
             {
                 Fly(dir, vertical);

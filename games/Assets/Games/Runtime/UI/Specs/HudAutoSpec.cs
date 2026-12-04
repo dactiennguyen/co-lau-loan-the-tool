@@ -13,6 +13,18 @@ namespace Games.UI.Specs
         public static readonly Rect Box = new Rect(284, 14, 500, 466);
         public const float W = 460, ScrollH = 348, ScrollX = 20, ScrollY = 44;
 
+        /// <summary>
+        /// Màn dọc (cửa sổ của bản làm lại, không có trong game gốc): khung 500 rộng như bản ngang, đặt bằng khung Dialog dọc dùng chung
+        /// (<see cref="HudPortraitDialogSpec"/>), vùng cuộn cao thêm cho vừa cả cột 751 (10 + 18, 2 + 15, 2 + 15, 14 + 25, 4 + 15, 4 + 180,
+        /// 14 + 25, 4 + 32, 2 + 45, 14 + 25, 4 + 36, 4 + 36, 14 + 25, 4 + 15, 4 + 32, 4 + 32, 4, 2 · (32 + 4)): khung 869, không cần cuộn.
+        /// Stage thấp hơn thì bớt phần thêm cho khung vừa stage trừ hàng 6 đáy.
+        /// </summary>
+        public static class Portrait
+        {
+            public const float ContentH = 751;
+            public static float Extra(float stageH) => Mathf.Max(0, Mathf.Min(ContentH - ScrollH, stageH - HudPortraitDialogSpec.BottomRow - Box.height));
+        }
+
         /// <summary>Kiểu chữ <c>sql</c> (<c>a()</c> 0x28e43e4): tiêu đề chelthm18 nâu, dòng giờ chelthm16 xanh lá, gợi ý regular14 xám
         /// (wrap), ô tích và "%" chelthm16 xanh đậm; ô sửa đồ và số thứ tự quân giữ kiểu "default" chelthm14.</summary>
         public static class Font

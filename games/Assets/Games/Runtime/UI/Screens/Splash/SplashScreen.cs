@@ -47,9 +47,11 @@ namespace Games.UI.Screens
         {
             // Cùng nền với màn Đăng nhập (AuthArtwork.Chrome: LoginArt.background phủ kín màn).
             LoginArt art = LoginArt.Load();
-            Sprite bg = art != null ? art.background : null;
+            Sprite bg = art != null ? art.Background : null;
             Image background = UiKit.Image("Background", root, bg != null ? Color.white : Color.black, bg);
-            UiKit.Stretch(background.rectTransform);
+            // Dọc: ảnh dọc phủ kín giữ tỉ lệ (màn tải com.d.sqa: Image(com.d.sqk.c()) Scaling.fill; sqk.c() 0x243adf4 chọn ảnh dọc khi sqo.g).
+            if (StageMode.Portrait && bg != null) AuthArtwork.Cover(background);
+            else UiKit.Stretch(background.rectTransform);
             background.raycastTarget = false;
             _loading = UiLoadingBox.Build(root);
         }

@@ -44,7 +44,23 @@ namespace Games.UI.Specs
 
         public static readonly Rect MoveSegments = new Rect(128, 20, 236, 34);
         public static readonly Rect OrientationSegments = new Rect(128, 88, 236, 34);
+        // Ảnh máy 03/12 (captures/portrait-2026-12-03/L-orient-prompt.png, P-orient-back.png); chữ trong binary bị mã hoá.
+        public const string RestartPortrait = "Cần mở lại game để chuyển sang màn hình dọc.\nThoát game ngay?";
+        public const string RestartLandscape = "Cần mở lại game để chuyển sang màn hình ngang.\nThoát game ngay?";
+        public const string RestartQuit = "Thoát", RestartCancel = "Hủy";
         public static readonly Rect TimeSegments = new Rect(12, 174, 468, 34);
+
+        // docs/remake/portrait-mode.md#cửa-sổ: e.sqgr khi dọc (Frida P-settings.tw.log 03/12, stage 500×1068): khung 0,22 500×1018,
+        // cuộn 20,72 460×938 (nội dung 1111), "Thời gian" 4 nút 110 rộng (448), Bảng ghép "tối đa 110 %" (ngang 120 %).
+        public static class Portrait
+        {
+            public const float Top = 22, Bottom = 28, W = 500;
+            public const float BodyX = 20, BodyY = 50, BodyW = 460, BodyBottom = 30;
+            public static readonly Rect TimeSegments = new Rect(12, 174, 448, 34);
+            public const int BoardMax = 110;
+            public const string BoardMark = "tối đa 110 %";
+            public const float SliderNarrow = 20;
+        }
 
         // docs/app/code-sources.md#runtimeuiscreensworldhudhudsettingswindowcs
         public static class Slider

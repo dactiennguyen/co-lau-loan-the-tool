@@ -22,7 +22,8 @@ namespace Games.UI.Screens
             cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             cover.aspectRatio = HudFrameSpec.FullScreen.Aspect;
             (int sw, int sh) = Bu.StageSize();
-            float inset = Bu.SafeInset();
+            bool portrait = StageMode.Portrait;
+            float inset = portrait ? 0 : Bu.SafeInset();
             RectTransform fitter = Hu.Fill(screen, "Fit");
             fitter.gameObject.AddComponent<HudFitWidth>().width = sw;
             RectTransform root = Hu.Node(fitter, "Page", 0, 0, sw, sh);
@@ -31,7 +32,7 @@ namespace Games.UI.Screens
                 HudGuideSpec.PlateW, HudGuideSpec.PlateH);
             Hu.Txt(plate.transform, "Title", "Cẩm nang", HudGuideSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, HudGuideSpec.PlateW,
                 HudGuideSpec.PlateH, Edge.TL, HudFontSpec.Outline, Color.black);
-            Image close = Hu.Img(root, "Close", HudFrameSpec.Dialog.Close, HudGuideSpec.CloseRect(w));
+            Image close = Hu.Img(root, "Close", HudFrameSpec.Dialog.Close, portrait ? HudGuideSpec.Portrait.CloseRect(w) : HudGuideSpec.CloseRect(w));
             Hu.Click(close, Close);
 
             if (data.Empty)
@@ -46,10 +47,20 @@ namespace Games.UI.Screens
             float contentW = HudGuideSpec.ContentW(w, inset), listW = HudGuideSpec.ListW(contentW),
                 bodyW = contentW - listW - HudGuideSpec.Gap, h = HudGuideSpec.BodyH(sh), pad = inset + HudGuideSpec.Pad;
             const float top = HudGuideSpec.Top;
-            Panel(root, "TopicsBg", pad, top, listW, h);
-            Panel(root, "BodyBg", pad + listW + HudGuideSpec.Gap, top, bodyW, h);
-            RectTransform topics = Scroll(root, "Topics", pad, top, listW, h, out ScrollRect topicScroll);
-            RectTransform body = Scroll(root, "Body", pad + listW + HudGuideSpec.Gap, top, bodyW, h, out ScrollRect bodyScroll);
+            // Dọc (HudGuideSpec.Portrait): danh sách trên (W − 24) × 240, nội dung dưới cùng rộng; ngang: hai cột cạnh nhau.
+            float listH = h, bodyX = pad + listW + HudGuideSpec.Gap, bodyY = top;
+            if (portrait)
+            {
+                listW = bodyW = HudGuideSpec.Portrait.ContentW(w);
+                listH = HudGuideSpec.Portrait.ListH;
+                h = HudGuideSpec.Portrait.BodyH(sh);
+                bodyX = pad;
+                bodyY = HudGuideSpec.Portrait.BodyY;
+            }
+            Panel(root, "TopicsBg", pad, top, listW, listH);
+            Panel(root, "BodyBg", bodyX, bodyY, bodyW, h);
+            RectTransform topics = Scroll(root, "Topics", pad, top, listW, listH, out ScrollRect topicScroll);
+            RectTransform body = Scroll(root, "Body", bodyX, bodyY, bodyW, h, out ScrollRect bodyScroll);
 
             int tab = 0;
             void ShowTopic(int k)
@@ -79,7 +90,7 @@ namespace Games.UI.Screens
                         listW - GuideTopicSpec.Inset - GuideTopicSpec.NameInset, GuideTopicSpec.H);
                     Hu.Click(row, () => ShowTopic(k)).transition = Selectable.Transition.None;
                 }
-                ContentHeight(topics, Mathf.Max(h, GuideTopicSpec.ContentPad + GuideTopicSpec.Step * list.Length));
+                ContentHeight(topics, Mathf.Max(listH, GuideTopicSpec.ContentPad + GuideTopicSpec.Step * list.Length));
                 topicScroll.verticalNormalizedPosition = 1;
                 if (list.Length > 0) ShowTopic(0);
                 else Clear(body);
@@ -88,8 +99,12 @@ namespace Games.UI.Screens
             string[] names = new string[data.tabs.Length];
             for (int i = 0; i < names.Length; i++) names[i] = data.tabs[i].name;
             float tabsW = HudGuideSpec.TabStep * names.Length - HudGuideSpec.TabGap;
-            TabRow(root, "Tabs", names, 0, Mathf.Max(HudGuideSpec.Pad, (w - tabsW) / 2), HudGuideSpec.TabY, Mathf.Min(tabsW, w - 2 * HudGuideSpec.Pad), HudGuideSpec.TabH,
-                HudGuideSpec.TabW, HudGuideSpec.TabGap, ShowTab);
+            if (portrait)
+                TabRow(root, "Tabs", names, 0, HudGuideSpec.Portrait.TabX(w, tabsW), HudGuideSpec.TabY, Mathf.Min(tabsW, w), HudGuideSpec.TabH,
+                    HudGuideSpec.TabW, HudGuideSpec.TabGap, ShowTab);
+            else
+                TabRow(root, "Tabs", names, 0, Mathf.Max(HudGuideSpec.Pad, (w - tabsW) / 2), HudGuideSpec.TabY, Mathf.Min(tabsW, w - 2 * HudGuideSpec.Pad), HudGuideSpec.TabH,
+                    HudGuideSpec.TabW, HudGuideSpec.TabGap, ShowTab);
             ShowTab(0);
         }
 
@@ -113,14 +128,15 @@ namespace Games.UI.Screens
                 {
                     const int perRow = GuideBodySpec.IconsPerRow;
                     const float size = GuideBodySpec.IconSize;
-                    const float cw = GuideBodySpec.IconCell;
+                    float cw = StageMode.Portrait ? HudGuideSpec.Portrait.IconCell(w) : GuideBodySpec.IconCell;
+                    float labelW = GuideBodySpec.IconLabelW - (GuideBodySpec.IconCell - cw);
                     y += GuideBodySpec.IconsTop;
                     for (int i = 0; i < block.icons.Length; i++)
                     {
                         float ix = GuideBodySpec.IconX0 - GuideBodySpec.IconLabelInset + cw * (i % perRow), iy = y + GuideBodySpec.IconRowStep * (i / perRow);
                         GuideIconImage(body, "Icon " + b + "." + i, block.icons[i].icon, ix + (cw - size) / 2, iy, size);
                         Hu.Txt(body, "IconLabel " + b + "." + i, block.icons[i].label, GuideBodySpec.IconLabelSize, Ink, true, TextAnchor.MiddleCenter,
-                            ix + GuideBodySpec.IconLabelInset, iy + GuideBodySpec.IconLabelDy, GuideBodySpec.IconLabelW, GuideBodySpec.IconLabelH);
+                            ix + GuideBodySpec.IconLabelInset, iy + GuideBodySpec.IconLabelDy, labelW, GuideBodySpec.IconLabelH);
                     }
                     y += GuideBodySpec.IconRowStep * ((block.icons.Length + perRow - 1) / perRow) + GuideBodySpec.BlockGap;
                 }

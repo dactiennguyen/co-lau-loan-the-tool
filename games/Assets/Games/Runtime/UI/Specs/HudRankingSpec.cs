@@ -39,5 +39,15 @@ namespace Games.UI.Specs
 
         public const double UtcOffsetHours = 7;
         public const string AtFormat = "dd/MM/yyyy HH:mm";
+
+        /// <summary>Khi dọc (giả lập <c>sqfr.c</c> 0x2b8ffcc với <c>sqo.g</c>): cột rộng <c>sqo.h</c> − 40 (tab, thân; ngang 455),
+        /// danh sách <c>sqo.h</c> − 68 (ngang <c>com.mh.ab.sqb.a(1068)</c> = 427) cao 520 (<c>sqfr.s</c>, ngang 206), hàng của mình
+        /// <c>sqb.b</c> = − 15, cột tên <c>sqb.g</c> (237 / 232); thân cao 624 (ngang 310). <c>sqfr.a(FF)</c> 0x2bbd0ec →
+        /// <c>sqat.a(W, S, c, t)</c> 0x28f6f60 với t = <c>sqo.g</c>: Dialog lấp stage, tỉ lệ 1.</summary>
+        public static class Portrait
+        {
+            public const float Column = 455, ListGrow = 624 - 310;
+            public static float Grow(float stageW) => stageW - 40 - Column;
+        }
     }
 }

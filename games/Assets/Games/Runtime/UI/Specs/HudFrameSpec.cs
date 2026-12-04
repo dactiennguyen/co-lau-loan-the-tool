@@ -79,6 +79,20 @@ namespace Games.UI.Specs
                 Community = "unclassified/i-social";
             public const string Market = "unclassified/i-market", Ranking = "unclassified/i-rank";
             public const string Guide = "unclassified/i-tutorial", Settings = "unclassified/i-config", Logout = "unclassified/i-logout";
+
+            // docs/remake/portrait-mode.md#cửa-sổ: com.g.e.sqbl.a(Stage) 1.1.2 0x2956b14 (giả lập): padTop = sqfq.a() + 4, padRight = squ.f() (0 trên máy);
+            // sqfq.a() 0x393d894 = stage cao − (sqfq.y + G.y) = đáy hàng sự kiện (dọc 115 + 60 = 175, HudClusterSpec.Portrait); ô cuộn cao
+            // max(60, min(nội dung, H − padTop − 8 − phần khung)), phần khung 84 (Frida P-menu.tw.log: khung 300 × 485, cuộn 280 × 401 ở 54).
+            // Nội dung (Frida): nhóm = nhãn 15 + 2 + hàng 61, cách nhóm 6; 1.1.2 mỗi nhóm một hàng → 4 · 78 + 3 · 6 = 330.
+            public static class Portrait
+            {
+                public const float Top = 175 + 4, Bottom = 8, Chrome = 84, MinScroll = 60;
+                public const float Content = 4 * (15 + 2 + 61) + 3 * 6;
+                public const float ItemsBottom = 30;
+
+                public static float Height(float stageH) =>
+                    Mathf.Max(MinScroll, Mathf.Min(Content, stageH - Top - Bottom - Chrome)) + Chrome;
+            }
         }
     }
 }

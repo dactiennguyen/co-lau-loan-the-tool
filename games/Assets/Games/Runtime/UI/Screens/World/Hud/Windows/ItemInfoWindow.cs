@@ -177,6 +177,11 @@ namespace Games.UI.Screens
             float w = iw + InfoSpec.FrameW, h = ih + InfoSpec.FrameH;
             float x = (HudStageSpec.Width - w) / 2, y = (InfoSpec.AreaH - h) / 2;
             Image frame = Hu.Nine(block.transform, "Frame", HudFrameSpec.Panel.Plain, InfoSpec.FrameSlice, x, y, w, h);
+            if (StageMode.Portrait)
+            {
+                (int sw, int sh) = StageSize.Current();
+                Hu.PutPortrait(frame.rectTransform, Edge.TL, DetailPortraitBox(w, h, sw, sh));
+            }
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, w, h);
@@ -184,6 +189,18 @@ namespace Games.UI.Screens
             Image close = Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, w - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
             Hu.Click(close, () => ClosePopup(popup));
             return (popup, f, inner.rectTransform, w);
+        }
+
+        /// <summary>
+        /// Bảng chi tiết khi dọc (<c>sqcl</c> 1.1.2, cũng là bảng chi tiết Chợ trời <c>com.g.a.sqb</c> và Cộng điểm <c>com.g.e.sqa</c>):
+        /// <c>sqcl.a(FF)</c> 0x2a3a3ec / <c>sqa.a(FF)</c> 0x283571c gọi <c>sqat.a(Window, Stage, bảng)</c> 0x28f6634 → Dialog lấp stage,
+        /// thu min(1, W/w, H/h) (= 1 với 400 ở 500), khung giữa phần trên hàng nút rỗng 6 (<see cref="HudPortraitDialogSpec"/>). Cỡ bảng không
+        /// đổi theo hướng (<c>sqcl</c>, <c>com.g.a.sqe</c>, <c>sqb</c> không đọc <c>sqo.g</c>).
+        /// </summary>
+        internal static Rect DetailPortraitBox(float w, float h, int stageW, int stageH)
+        {
+            Rect box = HudPortraitDialogSpec.Box(w, h, stageW, stageH);
+            return new Rect(box.x, box.y, w, h);
         }
 
         static void ButtonRow(RectTransform f, float w, float by, List<(string label, Action act)> buttons)

@@ -25,6 +25,9 @@ namespace Games.Core.Specs
 
         public const int NpcPointLeft = 32, NpcPointUp = 48;
 
+        // docs/app/events/06-map-mobs.md#nút-chém-khi-chọn-npc
+        public const int ActReachX = 60, ActReachY = 40;
+
         // docs/app/events/06-map-mobs.md#đổi-mục-tiêu-người-chơi
         public static class Player
         {

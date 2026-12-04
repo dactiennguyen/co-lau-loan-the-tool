@@ -79,7 +79,8 @@ namespace Games.UI.Screens
                 _right.color = MapAutoFarm.Paused ? Spec.Green : Spec.Gold;
                 (float o, float w, float x) = Layout(m, n, HudStageSpec.Width, t => HudInfo.Width(_left, t));
                 _o = o;
-                Hu.Put(_rt, Edge.T, x, Spec.Top, w, Spec.Height);
+                if (StageMode.Portrait) Hu.Put(_rt, Edge.B, x, HudStageSpec.Height - PortraitBottom(StageSize.Current().h) - Spec.Height, w, Spec.Height);
+                else Hu.Put(_rt, Edge.T, x, Spec.Top, w, Spec.Height);
                 Size(_top.rectTransform, w);
                 Size(_bottom.rectTransform, w);
                 Size(_left.rectTransform, _o - Spec.TextX);
@@ -106,6 +107,9 @@ namespace Games.UI.Screens
             float w = string.IsNullOrEmpty(n) ? o + Spec.NoButtonPad : o + W(n) + Spec.ButtonPad;
             return (o, w, Mathf.Floor((stageW - w) / 2 + 0.5f));
         }
+
+        /// <summary>Đáy thanh (y lên) khi dọc: 320 + R.</summary>
+        public static float PortraitBottom(int stageH) => Spec.PortraitBottom + HudActionButton.PortraitLift(stageH);
 
         static void Size(RectTransform r, float w) => r.sizeDelta = new Vector2(w * HudStageSpec.Scale, r.sizeDelta.y);
 
