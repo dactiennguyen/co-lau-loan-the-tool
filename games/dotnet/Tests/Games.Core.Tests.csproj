@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Chạy test EditMode của Core bằng `dotnet test` (không cần Unity). -->
+  <!-- Test EditMode chạy bằng `dotnet test`, không cần Unity: mọi file trong Tests/EditMode trừ
+       - Net*Tests.cs: thuộc dotnet/NetTests (CI chạy cùng server thật);
+       - các file dưới đây: dùng UnityEngine, Runtime (Games.UI, Games), Dev hay Editor, hoặc dựa vào file như thế.
+         Chỉ chạy trong bộ EditMode của Unity (.claude/skills/mock-ui/scripts/unity-tests.sh).
+       Thêm file test mới dùng Unity: thêm một dòng Remove ở đây (CI job net chạy project này, biên dịch lỗi là đỏ).
+       Khi một file không còn dùng Unity (refactor giai đoạn D, docs/remake/unity-refactor.md): xoá dòng của nó. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -8,6 +13,93 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Games/Tests/EditMode/**/*.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Net*Tests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Net*Tests.*.cs" />
+    <!-- Đặt thư mục làm việc về games/ như trong Unity. -->
+    <Compile Include="DotnetSetup.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="../../Assets/Games/Tests/EditMode/AppVersionTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/AutoAiSim.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/AutoAiTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/AutoWindowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/BattleAreaATests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/BattleAreaCFixTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/BattleBoardFix03Tests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/BattleFlowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/BattleLiveTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/BattleMathTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/BattleReplayTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/BattleResultFix08Tests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/BoardPaceArrowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/ChallengeRangeTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/ChatBubbleOnlineTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/ContentTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/DecorTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/ElderTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/FighterMotionTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/FighterRigTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Fix789Tests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Fix789bTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/GameTickerTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/GateWaitTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/GearUiTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/GuideWindowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/HitSparkTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/HoaBangSkillTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/HudClusterTapTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/HudEffectTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/HudFix02Tests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/HudFriendsTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/HudMailMarketTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/HudPortraitTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/HudServerTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/IntegReviewFixTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/LoiSkillTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/LuckyWindowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/MapEntityTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/MapFix01Tests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/MapPlayersTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/MapReviewFixTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/MapServerTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/MapTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/MapTravelTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/NewbieGuideTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/NoMoveNoticeTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/NpcAttackTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/OpenItemTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PetTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PieceArtTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PlayAuditFixTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PlayerFeedTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitBattleDialogsTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitBattleTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitHudTopTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitLoginTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitMiscWindowsTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitModeTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitSelfMailTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitSmithTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitWelfareTabsTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitWindowsTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/QuestPathBenchTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/QuestPathTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/RememberVaultTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/RewardDialogFixTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/SkillScriptTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/SkillSelectTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/SkillTabFix09Tests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/SmithTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/StaticReaMapTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/SurrenderDialogTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/TextureFilterTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/UiSweepBTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/VerifyFix0105Tests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/VerifyFixV2Tests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/VerifyFixV3Tests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/WaitBoxTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/WeaponFxClockTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/WorldMapTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />

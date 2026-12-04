@@ -916,37 +916,9 @@ namespace Games.Tests
         }
     }
 
-    sealed class JourneyStage : IBattleStage
+    sealed class JourneyStage : RemoteFakeStage
     {
-        readonly RemoteBattle _battle;
-        public JourneyStage(RemoteBattle battle) => _battle = battle;
-        public void FillBoard(Board board) { }
-        public void ClearBoard(Board board) { }
-        public void SwapPieces(Move move) { }
-        public void SwapBack(Move move) { }
-        public void ClearWave(Wave wave, int index, int side) { }
-        public void DropWave(Wave wave) { }
-        public void ShowTurn(int side, bool changed) { }
-        public void ShowCount(int side, int count) { }
-        public void ClockStarted(int startTick, int turnMs) { }
-        public void ClockStopped() { }
-        public void ShowHint(Move move) { }
-        public void HideHint() { }
-        public void ApplyUnits(MoveResult result) { }
-        public bool FightersSettled => true;
-        public void TakeEnd(bool won) { }
-        public void ShowEnd(bool won) { }
-        public void ShowNoMoves() { }
-        public void Leave() { }
-        public void MobGlide(Move move) { }
-        public void MobCursor(Move move) { }
-        public void Waiting(bool on) { }
-        public void Sound(string key) { }
-        public void SendSwap(Move move) => _battle.Swap(move);
-        public void SendSkill(int skill) => _battle.UseSkill(skill);
-        public void SendItem(int slot) => _battle.UseItem(slot);
-        public int CastSkill(MoveResult result) => 0;
-        public void RequestMobMove() => _battle.RequestMobMove();
+        public JourneyStage(RemoteBattle battle) : base(battle) { }
     }
 
     /// <summary>Đi lại bằng vật lý client: tìm đường bằng cách thử các thao tác phím trên bản sao <see cref="PlatformBody"/>, rồi bấm thật theo nhịp 40 ms.</summary>

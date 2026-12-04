@@ -29,31 +29,14 @@ namespace Games.Tests
 
         /// <summary>Sân khấu giả, nhưng áp kết quả vào hai bên và trừ bình như <c>BattleController.ApplyUnits</c> / <c>SpendItem</c>:
         /// tự đánh đọc máu, nội lực, sức mạnh, bình từ <see cref="BattleStart"/>.</summary>
-        internal sealed class Stage : IBattleStage
+        internal sealed class Stage : RemoteFakeStage
         {
-            readonly RemoteBattle _battle;
             readonly BattleStart _start;
             public readonly List<string> Sent = new List<string>();
 
-            public Stage(RemoteBattle battle, BattleStart start)
-            {
-                _battle = battle;
-                _start = start;
-            }
+            public Stage(RemoteBattle battle, BattleStart start) : base(battle) => _start = start;
 
-            public void FillBoard(Board board) { }
-            public void ClearBoard(Board board) { }
-            public void SwapPieces(Move move) { }
-            public void SwapBack(Move move) { }
-            public void ClearWave(Wave wave, int index, int side) { }
-            public void DropWave(Wave wave) { }
-            public void ShowTurn(int side, bool changed) { }
-            public void ShowCount(int side, int count) { }
-            public void ClockStarted(int startTick, int turnMs) { }
-            public void ClockStopped() { }
-            public void ShowHint(Move move) { }
-            public void HideHint() { }
-            public void ApplyUnits(MoveResult r)
+            public override void ApplyUnits(MoveResult r)
             {
                 if (r.Item >= 0 && _start.Items.Find(x => x.Slot == r.Item) is BattleItem it && --it.Quantity <= 0) _start.Items.Remove(it);
                 foreach (UnitChange u in r.Units)
@@ -65,36 +48,24 @@ namespace Games.Tests
                     if (u.Power != UnitChange.Same) f.Power = u.Power;
                 }
             }
-            public bool FightersSettled => true;
-            public void TakeEnd(bool won) { }
-            public void ShowEnd(bool won) { }
-            public void ShowNoMoves() { }
-            public void Leave() { }
-            public void MobGlide(Move move) { }
-            public void MobCursor(Move move) { }
-            public void Waiting(bool on) { }
-            public void Sound(string key) { }
 
-            public void SendSwap(Move move)
+            public override void SendSwap(Move move)
             {
                 Sent.Add("swap");
-                _battle.Swap(move);
+                base.SendSwap(move);
             }
 
-            public void SendSkill(int skill)
+            public override void SendSkill(int skill)
             {
                 Sent.Add("skill " + skill);
-                _battle.UseSkill(skill);
+                base.SendSkill(skill);
             }
 
-            public void SendItem(int slot)
+            public override void SendItem(int slot)
             {
                 Sent.Add("item " + slot);
-                _battle.UseItem(slot);
+                base.SendItem(slot);
             }
-
-            public int CastSkill(MoveResult result) => 0;
-            public void RequestMobMove() => _battle.RequestMobMove();
         }
 
         internal static SkillTree LoadTree()

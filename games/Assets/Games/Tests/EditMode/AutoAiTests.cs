@@ -429,36 +429,10 @@ namespace Games.Tests
             Assert.AreEqual(77, ai.Value(0, 4), 1e-9, "sát thương kỹ năng lấy trung bình các lần đã thấy");
         }
 
-        sealed class Stage : IBattleStage
+        sealed class Stage : FakeStage
         {
             public readonly List<Move> Swaps = new List<Move>();
-            public void FillBoard(Board board) { }
-            public void ClearBoard(Board board) { }
-            public void SwapPieces(Move move) { }
-            public void SwapBack(Move move) { }
-            public void ClearWave(Wave wave, int index, int side) { }
-            public void DropWave(Wave wave) { }
-            public void ShowTurn(int side, bool changed) { }
-            public void ShowCount(int side, int count) { }
-            public void ClockStarted(int startTick, int turnMs) { }
-            public void ClockStopped() { }
-            public void ShowHint(Move move) { }
-            public void HideHint() { }
-            public void ApplyUnits(MoveResult result) { }
-            public bool FightersSettled => true;
-            public void TakeEnd(bool won) { }
-            public void ShowEnd(bool won) { }
-            public void ShowNoMoves() { }
-            public void Leave() { }
-            public void MobGlide(Move move) { }
-            public void MobCursor(Move move) { }
-            public void Waiting(bool on) { }
-            public void Sound(string key) { }
-            public void SendSwap(Move move) => Swaps.Add(move);
-            public void SendSkill(int skill) { }
-            public void SendItem(int slot) { }
-            public int CastSkill(MoveResult result) => 0;
-            public void RequestMobMove() { }
+            public override void SendSwap(Move move) => Swaps.Add(move);
         }
 
         [Test]

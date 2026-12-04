@@ -1,0 +1,218 @@
+# Refactor code Unity (`games/`) và đưa chữ ra JSON (i18n)
+
+Kế hoạch dọn code C# của bản Unity: chia theo nghiệp vụ, bỏ trạng thái toàn cục, đặt tên rõ, kiểu dữ liệu rõ, tách các class quá to, và đưa mọi chữ hiển thị ra file JSON theo ngôn ngữ. Viết ngày 04/12/2026, từ một lượt review ba phần (Core, giao diện, server). Chỉ sửa `games/`; server Rust không thuộc kế hoạch này.
+
+Quy tắc viết code mới (áp dụng ngay, kể cả trước khi refactor xong) nằm ở [games/README.md](../../games/README.md#quy-tắc-viết-code). Khi một giai đoạn xong, cập nhật cột Trạng thái dưới đây và phần Cấu trúc của README.
+
+## Mục tiêu
+
+- Mỗi nghiệp vụ (Thợ rèn, Chợ, Thư, Phúc lợi, Auto…) nằm trong một thư mục, giữ cả luật, gói tin, hằng số và chữ của nó.
+- Không còn biến `static` đọc/ghi dùng làm trạng thái; phụ thuộc truyền qua constructor hay `App.Services`.
+- Không còn tên dịch ngược (`Q`, `_w`, `S0`, `D()`) làm tên trường, hàm; tên gốc chỉ nằm trong comment.
+- Trạng thái và mã là `enum`, lỗi là `enum`, không phải `int` trần hay câu tiếng Việt.
+- Mỗi cửa sổ HUD là một class riêng; giao diện dựng bằng một bộ hàm chung trong `Kit`.
+- Mọi chữ người chơi thấy lấy từ `GameAssets/i18n/<ngôn ngữ>.json` qua `L.T` / `L.F`.
+- **Không đổi hành vi.** Màn hình giữ nguyên từng điểm ảnh, gói tin giữ nguyên từng byte, mọi test cũ vẫn qua.
+
+## Hiện trạng (đo 04/12)
+
+| Mục | Số đo |
+|---|---|
+| Code `Core/` + `Runtime/` (không tính test) | khoảng 66.500 dòng C# |
+| `HudWindows`: một class `partial` | 37 file, 7.957 dòng; mọi cửa sổ dùng chung trường private |
+| `Core/World/` | 46 file trộn Thợ rèn, Chế tạo, Phúc lợi, Quà, Thư, Chợ, Nhiệm vụ, Thú, vật lý đi lại |
+| Tính năng Auto | rải ở 5 thư mục: `Ai/`, `Battle/` (AutoPlay, AutoClock, AutoSettings, MapAutoFarm), `World/AutoSeek`, `Net/` (RemoteAuto, AutoMessages), `Specs/` |
+| `MapAutoFarm` | `static class`, khoảng 20 trường public đọc/ghi (`Q`, `I`, `Send`, `Toast`, `KeyUp`…) |
+| Vòng phụ thuộc trong Core | Battle ↔ Ai (`BattleFlow` tự `new AutoAi()`), Battle ↔ Net (`BattleReward.Read(PacketReader)`), Battle → World, Battle → Auth |
+| Trạng thái dạng `int` | `BattleFlow` 13 trạng thái `const int` + 13 cờ `bool`; cả Core chỉ có 18 `enum` |
+| Lỗi dạng câu chữ | ví dụ `SmithBench.Put` trả `$"Tối đa {GridSize} viên đá"` |
+| Bộ dựng UI | ba bộ song song: `UiKit`, `Hu` (`HudUi.cs`), `Bu` (`BattleUi.cs`); `Hu.Txt` 14 tham số, gọi 144 lần; `Kit` gọi ngược lên `Screens` |
+| Bố cục dọc/ngang | 104 chỗ `portrait ?` và 72 chỗ `StageMode.Portrait` trong cửa sổ |
+| Chữ tiếng Việt viết trong code | 1.184 chuỗi (906 câu khác nhau) ở 140 file của `Core/` + `Runtime/`; khoảng 480 trong `Specs` (đa số `const string`), khoảng 200 câu có `$"…{x}"`. `Dev/` và `Editor/` thêm khoảng 900 chuỗi dữ liệu giả, không chuyển |
+| Chuỗi so khớp với chữ server | `CraftMenu.cs:57` (`"Bậc " + Roman[i]`), `AutoActions.cs:151` (`"Được đi tiếp"`), `ClanWindow.cs:198` (`"Chủ soái"`): **không được dịch** |
+| Test | 145 file, khoảng 1.115 `[Test]`; `dotnet/Tests` (test không cần Unity) **đang hỏng**: 423 lỗi biên dịch vì 68 file test dùng `UnityEngine`/`Runtime`. `dotnet/Core` vẫn biên dịch được |
+
+## Nguyên tắc khi làm
+
+- **Mỗi giai đoạn một worktree** dưới `.claude/worktrees/`, gộp vào main sớm. Chỉ gộp khi người dùng bảo; chỉ commit khi người dùng nói commit.
+- **Test Unity chạy trên mirror** bằng `.claude/skills/mock-ui/scripts/unity-tests.sh` (xem `.claude/skills/mock-ui/REA.md`), không bao giờ chạy trong project `games/` đang mở.
+- **Mốc so sánh**: trước giai đoạn đầu, chụp UiMock mọi màn ở cả dọc và ngang (giai đoạn A). Mỗi giai đoạn sau chụp lại và so từng điểm ảnh; khác ở đâu phải giải thích được hoặc sửa.
+- **Dời file luôn kèm `.meta`** (`git mv a.cs b.cs; git mv a.cs.meta b.cs.meta`) để giữ GUID. Không tạo file `.meta` tay.
+- **Namespace theo thư mục**: `Core/Smith/` → `Games.Core.Smith`. Đổi namespace trong cùng bước dời file.
+- **Đụng độ với session khác**: giai đoạn D và H chạm rất nhiều file. Làm lúc không có session nào đang sửa HUD/Core, giữ nhánh sống ngắn, gộp ngay.
+- **Không đổi**: mọi số đo đã đối chiếu với binary (chỉ dời chỗ, không đổi giá trị); `MobSpeedScale` 0,75; byte gói tin.
+- **Mỗi bước nhỏ phải biên dịch và qua test** trước khi sang bước tiếp; không gom nhiều giai đoạn vào một lần gộp.
+
+## Cấu trúc đích
+
+```text
+Assets/Games/
+  Core/                         C# thuần, noEngineReferences
+    Common/                     Rng, Clock, GameText, kiểu dùng chung (Element, Quality, ItemId…)
+    Text/                       L (bảng chữ), TextTable (đọc JSON), ServerTextSpec (chữ của server, không dịch)
+    Net/                        chỉ phần chung: NetClient, Transport, Packet, PacketRouter, Opcodes, Frame
+    Items/                      ItemCatalog, ItemKinds (phân loại đá, trang bị…), WornLook
+    Map/                        PlatformBody.*, MapData, MapSpawn, PathPlanner, MoveState, GroundDrop
+    Battle/
+      Rules/                    BattleFlow + các phần tách ra, BattleModels, SkillTargets, BattleResult
+      Presentation/             BattleFx, BoardFx, OrbSwarm, ScreenShake, SoundMixer, CritVibration…
+      Net/                      BattleMessages, RemoteBattleSession, BattleWireMapper
+    Match3/  Ai/  Auth/  Skills/  Art/
+    <Nghiệp vụ>/                Smith, Craft, Mail, Market, Welfare, Quest, Pet, AutoFarm, Shop, Lucky,
+                                GiftCode, Friends, Privilege, Chat…; mỗi thư mục:
+      <Tên>.cs                  luật thuần (vd. SmithBench, chia strategy theo chế độ)
+      <Tên>Spec.cs              hằng số, số đo (không có chữ hiển thị)
+      <Tên>Messages.cs          đọc/ghi gói
+      Remote<Tên>.cs            phiên Online (đăng ký handler, giữ state)
+      <Tên>Error.cs             enum lỗi (nếu có)
+  Runtime/
+    App/                        GameApp, Services, NetConfig, nạp bảng chữ
+    UI/
+      Kit/                      MỘT bộ dựng UI (TextStyle, Img, Nine, Txt), TabStrip, ScrollList<T>, UiNode
+      Framework/                UiScreen, HudWindowBase
+      Screens/<Màn>/            màn lớn (World, Battle, Login…)
+        World/Hud/Windows/<Nghiệp vụ>/
+                                <Tên>Window.cs (class riêng, kế thừa HudWindowBase), <Tên>Geo.cs (bố cục
+                                dọc/ngang), <Tên>ViewModel.cs
+      Specs/                    chỉ số đo dùng chung nhiều màn
+  Tests/EditMode/<Nghiệp vụ>/   test theo nghiệp vụ, tên <Class>Tests.cs
+  GameAssets/i18n/vi.json       bảng chữ tiếng Việt (gốc)
+```
+
+Hướng phụ thuộc: `Runtime → Core`; trong Core, nghiệp vụ → `Common`, `Text`, `Net`, `Items`; `Battle/Rules` không biết `Ai` (nhận `IBattleAdvisor`), không biết `Net`. `Kit` không biết `Screens`.
+
+## Các giai đoạn
+
+| # | Giai đoạn | Rủi ro | Cần xong trước | Trạng thái |
+|---|---|---|---|---|
+| A | Lưới an toàn | thấp | — | xong 04/12 |
+| B | Đổi tên cho dễ đọc | thấp | A | chưa làm |
+| C | Bỏ trạng thái static | vừa | A | chưa làm |
+| D | Chia Core theo nghiệp vụ, cắt vòng phụ thuộc | vừa (nhiều file) | B, C | chưa làm |
+| E | Kiểu rõ (enum trạng thái, enum lỗi, Element, Quality) | vừa | D | chưa làm |
+| F | i18n: chữ ra JSON | thấp–vừa | D, E | chưa làm |
+| G | Một bộ dựng UI, component dùng chung | vừa | F | chưa làm |
+| H | Tách HudWindows, mỗi cửa sổ một class | cao | G | chưa làm |
+| I | Tách BattleFlow, RemoteBattle | cao | A, E | chưa làm |
+
+### A. Lưới an toàn
+
+1. Sửa `games/dotnet/Tests`: chỉ include các file test không dùng `UnityEngine`/`Runtime`/`Dev`/`Editor` (hay chuyển test thuần Core vào `Tests/EditMode/Core/` và include thư mục đó). `dotnet test` phải chạy xanh.
+2. Gom fake `IBattleStage` đang viết lại ở 5 file (`BattleFlowTests:26`, `AutoAiTests:432`, `NetBattleTests:24`, `NetAutoTests:32`, `BattleBoardFix03Tests:16`) thành `Tests/EditMode/Support/FakeStage.cs`.
+3. Chụp UiMock mọi màn, cả dọc và ngang, lưu làm mốc (ngoài repo, ví dụ `captures/refactor-baseline/`, gitignore).
+
+Xong khi: `dotnet test` xanh, Unity EditMode xanh, có bộ ảnh mốc.
+
+### B. Đổi tên
+
+- Trường, hàm dịch ngược → tên theo nghĩa: `ResultDialogModel` (`_w, _x, _y, _z, Q, R, S0, T, U, V, N, K, L` ở `BattleResult.cs:146-154`), `PieceMotion.A/B/P/Q`, `SkillStage.D()/E()`, biến `w24` (`SkillScript.cs`), `MapEntities` A/B/C/D, `GroundDrop` A/B. Tên gốc giữ trong `/// <c>sqxx.Q</c>`.
+- Bỏ 31 alias một chữ (`using T = …Spec.Text`).
+- Viết tắt khó hiểu: `Hu`, `Bu`, `_mk`, tham số `s/c/f/w` trong hàm dài.
+- Test đặt tên theo đợt sửa → theo nghiệp vụ: `Fix789*Tests`, `VerifyFixV2/V3`, `BattleAreaCFixTests`, `HudFix02Tests`, `BattleBoardFix03Tests` → gộp vào `<Class>Tests` tương ứng.
+- Partial `UiMock.Fix07/Fix08b/Board03/Hud02/Map01` → tên theo màn.
+- Sửa 9 link chết tới `docs/rules/*.md` và `HudCheckinSpec.cs:5` (trỏ `HudPanels.cs` không còn). Comment dài toàn địa chỉ `0x…`: chuyển bằng chứng sang docs, comment giữ một câu "vì sao" và một link.
+
+Chỉ đổi tên, không đổi logic. Xong khi: test xanh, ảnh khớp mốc.
+
+### C. Bỏ trạng thái static
+
+- `MapAutoFarm` → `sealed class AutoFarmController` (instance), nhận `IAutoTransport` (thay `Send`, `Toast`, `KeyUp`, `PathWalking`, `StopPathWalk`) và `IClock`; `Q`, `I` đổi tên theo nghĩa. `WorldScreen.Auto.cs:50-54` tạo instance thay vì gán delegate.
+- Tương tự: `AutoPlay.Settings`, `MapSpawn.Saved/FacingRight`, `PathPlanner.LastFailure`, `MapAttack.Frame`, `WorldScreen.OfflineElder`, `WelfareWindow._welfareScroll`, `WelfarePortraitTabs._welfarePageW`.
+- `WorldData.Source` (service locator, 31 chỗ dùng) → truyền qua `App.Services`.
+- Test không còn ghi đè biến toàn cục (`MapAutoFarm.Q = "q"` ở `VerifyFixV3Tests.cs:170`).
+
+Xong khi: trong `Core/`, `Runtime/` không còn trường `public static` thiếu `const`/`readonly` (trừ bảng chữ `L` và `App.Services`); test xanh.
+
+### D. Chia Core theo nghiệp vụ
+
+1. Dời file theo [Cấu trúc đích](#cấu-trúc-đích), mỗi nghiệp vụ một lần (Smith, rồi Craft, Mail/Market, Welfare, Quest, Pet, AutoFarm, Map, Battle). `Spec`, `Messages`, `Remote*` của nghiệp vụ dời theo. Namespace đổi theo thư mục.
+2. Cắt vòng phụ thuộc:
+
+   | Vòng | Cách cắt |
+   |---|---|
+   | Battle → Ai (`BattleFlow.cs:68` `new AutoAi()`) | `Battle/Rules` định nghĩa `IBattleAdvisor`; `Ai` cài đặt; `BattleFlow` nhận qua constructor |
+   | Battle → Net (`BattleReward.Read(PacketReader)`, `BattleResult.cs:27`) | Đọc gói chuyển sang `Battle/Net/BattleMessages` |
+   | Luật chọn ô kỹ năng trong `RemoteBattle.cs:501-546` | Chuyển sang `Battle/Rules/SkillTargets` |
+   | `MapAutoFarm` dùng `Net.AutoMessages` | Qua `IAutoTransport` (giai đoạn C) |
+   | Battle → World (`BattlePet`), Battle → Auth (`BattleModels`) | Kiểu dùng chung chuyển xuống `Common` hay `Items` |
+   | `CharacterInfo` (`Net/CharacterMessages.cs:6`) dùng như model khắp nơi | Tách `Character` (model) khỏi bản đọc gói |
+   | `SmithBench.IsStone` | Chuyển sang `Items/ItemKinds` |
+
+3. Tuỳ chọn khi đã ổn: mỗi nghiệp vụ lớn một `.asmdef` để trình biên dịch chặn phụ thuộc ngược.
+
+Xong khi: không còn `Core/World/`; không file nào trong `Battle/Rules` `using Games.Core.Ai` hay `Games.Core.Net`; test xanh.
+
+### E. Kiểu rõ
+
+- Trạng thái: `enum BattleState` (thay `const int Fill = 0, Swap = 1…` ở `BattleFlow.cs:42`), `enum AutoFarmPhase` (gộp `BattleFlowSpec.AutoStop.Idle` và `AutoFarmSpec.Phase.Off` đang trùng nghĩa), các chỗ "state là int" còn lại.
+- Dữ liệu game: `enum Element` (Hỏa 1, Lôi 2, Thủy 4; giá trị giữ đúng số trên gói), `enum Quality`; `Fighter` bỏ sentinel `Element = -1` và hai mảng song song `Skills`/`SkillLevels` (gộp thành mảng struct).
+- Lỗi: `SmithBench.Put` và các hàm trả câu tiếng Việt → trả `enum <Tên>Error`; câu chữ sinh ở giai đoạn F bằng khoá `"<nghiệp vụ>.error.<tên>"`.
+- `SmithBench`: mỗi chế độ (Upgrade, Fuse, Pair, Spirit) một strategy, thay `switch Mode` ở mọi property (`SmithBench.cs:78-134`).
+- Mảng `public static readonly T[]` (131 chỗ) → `IReadOnlyList<T>`; Dictionary/HashSet public → `IReadOnlyDictionary`/`IReadOnlyCollection`.
+- DTO đọc từ gói: `readonly struct` hay trường `readonly`.
+- Bật `#nullable enable` cho từng thư mục đã xong D.
+
+Xong khi: test xanh, ảnh khớp, byte gói không đổi (test vector).
+
+### F. i18n: chữ ra JSON
+
+**Quyết định (04/12):**
+
+- Khoá **đặt theo tính năng**, chữ thường, phân cấp bằng dấu chấm: `<nghiệp vụ>.<chỗ>.<tên>`, ví dụ `smith.tab.upgrade`, `smith.error.grid_full`, `welfare.checkin.claim`, `common.button.ok`. Chữ dùng ở nhiều nơi để dưới `common.`.
+- Tham số **có tên**: `"Tối đa {max} viên đá"`, gọi `L.F("smith.error.grid_full", ("max", 9))`. Không dùng `{0}`.
+- `vi.json` là gốc, nằm trong `Resources` (luôn có trong bản build, làm bản dự phòng). Ngôn ngữ khác thêm sau, có thể tải qua Addressables.
+
+**Bước:**
+
+1. Hạ tầng
+   - `Core/Text/L.cs`: `L.T(key)`, `L.F(key, params (string, object)[])`, `L.Use(TextTable)`. Thiếu khoá: lùi về `vi`, vẫn thiếu thì trả chính khoá (dễ thấy trên màn).
+   - `Core/Text/TextTable.cs`: đọc JSON lồng nhau thành bảng phẳng `"smith.tab.upgrade" → "Nâng cấp"`. Core không dính Unity: nhận `string` JSON.
+   - `Runtime/App`: nạp `Resources/i18n/vi.json` lúc khởi động, gọi `L.Use`.
+   - Test: (a) mọi khoá gọi trong code có trong `vi.json`; (b) không có khoá thừa; (c) placeholder của mọi ngôn ngữ khớp `vi`; (d) JSON hợp lệ, không trùng khoá.
+2. Chuyển `Specs` (khoảng 480 chuỗi): `public const string TabUpgrade = "Nâng cấp"` → `public static string TabUpgrade => L.T("smith.tab.upgrade")`. Nơi gọi giữ nguyên. 3 chỗ `case "…":` viết lại thành `if`/bảng.
+3. Chuyển chữ viết thẳng trong `Runtime/UI/Screens` (khoảng 490), `MailMarketText`, `AccountRules`, `GameConnection`, `AutoActions`, `LuckyBoard`, `RemoteWorldSource`, `GameApp`, `ContentCache`. Câu `$"…{x}"` → `L.F`.
+4. Chuỗi so khớp chữ server (`"Chủ soái"`, `"Được đi tiếp"`, `"Bậc "`…) → `Core/Text/ServerTextSpec.cs`, comment "chữ của server, không dịch". Về lâu dài server nên gửi mã số.
+5. Test chặn: quét `Core/`, `Runtime/`; chuỗi có dấu tiếng Việt ngoài comment, `[Tooltip]`, log và `ServerTextSpec` là test đỏ.
+
+Ngoài phạm vi: chữ server gửi (tên vật phẩm, lời NPC, nhiệm vụ, thông báo) vẫn tiếng Việt cho tới khi server có i18n; `Dev/`, `Editor/` không chuyển.
+
+Khi thêm ngôn ngữ thật: `en.json`, chọn ngôn ngữ trong Cài đặt (lưu `HudPrefs`), font dự phòng cho bộ chữ khác (Thái, Trung…), chụp UiMock từng màn tìm chữ tràn khung (bố cục đang đo theo chữ tiếng Việt).
+
+Xong khi: test chặn xanh, ảnh khớp mốc (chữ y hệt).
+
+### G. Một bộ dựng UI
+
+- Gộp `UiKit`, `Hu`, `Bu` thành một builder trong `Kit`; chữ nhận `TextStyle` (record: cỡ, màu, đậm, căn, viền…) thay 14 tham số vị trí.
+- `Kit` không `using Games.UI.Screens` (`UiWait.cs:4`, `UiKit.Dialogs.cs:71-84`, `UiKit.cs:459` dùng `HudPrefs`): phần cần dùng chung dời xuống `Kit`.
+- Component: `TabStrip` (thay vòng dựng tab ở Welfare, Self, Market, Clan, Titles, BachHo, Quests, BaoDien, WorldChat, Widgets), `ScrollList<T>`, `UiNode.ClearChildren()` (thay `Clear` ở `HudWindows.Widgets.cs:206`, vòng tay ở `WelfareWindow.cs:59-66`, `Destroy` chép ở 7 file).
+- Bố cục dọc/ngang: mỗi cửa sổ một struct geometry chọn một lần theo `StageMode` (mẫu `SmithGeo` ở `SmithWindow.cs:92`), thay `portrait ? a : b` từng dòng.
+
+Xong khi: chỉ còn một bộ hàm dựng; ảnh khớp mốc.
+
+### H. Tách HudWindows
+
+- `Framework/HudWindowBase`: vòng đời `Open`, `Close`, `Bind(viewModel)`, `OnShow`/`OnHide` gỡ đăng ký đối xứng.
+- Mỗi cửa sổ một class giữ state riêng, làm lần lượt, mỗi cửa sổ một lần gộp: Smith, Craft, Welfare (+ PortraitTabs), Self, AddPoint, Market, Mail, MailSend, Shop, Settings, Clan, Titles, Ranking, Quests, BachHo, BaoDien, Friends, WorldChat, Whisper, Community, Events, Privilege, TopUp, FirstCharge, Zone, WorldMap, Guide, Menu, ItemInfo, Auto. `HudWindows` chỉ còn mở/đóng.
+- Bỏ `.Find("…")` (27 chỗ): giữ tham chiếu view.
+- Cập nhật tại chỗ bằng `Bind(state)` thay vì huỷ và dựng lại cả trang khi có gói mới (`WelfareWindow.cs:55-87`, `RetrySelf` ở `HudWindows.cs:70-87`). Bước này có thể đổi cảm giác (vị trí cuộn, focus): người dùng thử tay.
+- Bỏ phân nhánh Online/Offline trong UI (`is RemoteSmith` `SmithWindow.cs:438`, `is RemoteCraft` `CraftWindow.cs:272`, `is RemoteWorldSource` `WorldScreen.cs:313,523`, `ItemInfoWindow.cs:104`): service khai báo hành vi qua interface. Ánh xạ `ItemRow → ItemStack` (`SmithWindow.cs:442-456`) chuyển về Core.
+- Lịch điểm danh đang chép đôi (`WelfareWindow.cs:192-219` và `:525-531`) → `Core/Welfare/CheckinCalendar`.
+- `HudState` (`HudState.cs:8-55`) → view-model theo nghiệp vụ.
+- `WorldScreen.*` và `WorldHud.*` (cùng chia một state): tách theo cùng cách sau khi HudWindows xong.
+
+Xong khi: `grep -l "partial class HudWindows"` chỉ còn file router; ảnh khớp; người dùng đã thử tay các cửa sổ có `Bind`.
+
+### I. Tách logic trận
+
+- `BattleFlow` (701 dòng) chỉ điều phối; tách `TurnClock` (đồng hồ, thanh thời gian), `HintTimer`, `AutoDriver`, `ResultQueue`, phần nhịp hoạt cảnh. Ba hàm `Change`, `RunIdle`, `Run` (77–82 dòng) chia nhỏ. ~13 cờ `bool` gom vào state rõ.
+- `RemoteBattle` (574 dòng) → `RemoteBattleSession` (máy trạng thái, dòng 23-410) và `BattleWireMapper` (`ToStart`, `Result`, `Reward`, dòng 415-574).
+- Kiểm tra: test trận hiện có + đánh thật một trận thường, một trận tính giờ (Luyện Ngục hay Bạch Hổ), một trận Auto.
+
+Xong khi: test xanh, ba trận thật chạy đúng.
+
+## Nhật ký
+
+| Ngày | Giai đoạn | Commit | Ghi chú |
+|---|---|---|---|
+| 04/12 | — | — | Viết kế hoạch |
+| 04/12 | A | (commit này) | `dotnet/Tests` xanh (310 test; 81 file dùng Unity liệt kê trong csproj, `Net*` để cho `NetTests`), CI job `net` chạy nó. `NetTests` trước đây bỏ sót `NetVectorTests.Smith/Craft.cs` (partial): đã thêm, 116 test xanh với server thật. Fake `IBattleStage` chép ở 9 file → `Tests/EditMode/Support/FakeStage.cs` (`FakeStage`, `RemoteFakeStage`). Unity EditMode 1.276 test, 0 lỗi. Ảnh mốc UiMock: `captures/refactor-baseline/{ngang,doc}` (139 kịch bản + `all`) |

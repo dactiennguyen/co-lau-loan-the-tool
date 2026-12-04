@@ -13,37 +13,15 @@ namespace Games.Tests
 {
     public class BattleBoardFix03Tests
     {
-        sealed class Stage : IBattleStage
+        sealed class Stage : FakeStage
         {
             public readonly List<string> Log = new List<string>();
             public int Requests;
-            public void FillBoard(Board board) => Log.Add("fill");
-            public void ClearBoard(Board board) { }
-            public void SwapPieces(Move move) { }
-            public void SwapBack(Move move) { }
-            public void ClearWave(Wave wave, int index, int side) { }
-            public void DropWave(Wave wave) { }
-            public void ShowTurn(int side, bool changed) => Log.Add("turn" + side + (changed ? "+" : "="));
-            public void ShowCount(int side, int count) => Log.Add("count" + side + "x" + count);
-            public void ClockStarted(int startTick, int turnMs) { }
-            public void ClockStopped() { }
-            public void ShowHint(Move move) { }
-            public void HideHint() { }
-            public void ApplyUnits(MoveResult result) { }
-            public bool FightersSettled => true;
-            public void TakeEnd(bool won) { }
-            public void ShowEnd(bool won) { }
-            public void ShowNoMoves() { }
-            public void Leave() { }
-            public void MobGlide(Move move) { }
-            public void MobCursor(Move move) { }
-            public void Waiting(bool on) => Log.Add(on ? "wait" : "unwait");
-            public void Sound(string key) { }
-            public void SendSwap(Move move) { }
-            public void SendSkill(int skill) { }
-            public void SendItem(int slot) { }
-            public int CastSkill(MoveResult result) => 0;
-            public void RequestMobMove() => Requests++;
+            public override void FillBoard(Board board) => Log.Add("fill");
+            public override void ShowTurn(int side, bool changed) => Log.Add("turn" + side + (changed ? "+" : "="));
+            public override void ShowCount(int side, int count) => Log.Add("count" + side + "x" + count);
+            public override void Waiting(bool on) => Log.Add(on ? "wait" : "unwait");
+            public override void RequestMobMove() => Requests++;
         }
 
         static BattleStart Start(bool playerFirst = true, int kind = 0)

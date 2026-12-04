@@ -21,50 +21,26 @@ namespace Games.Tests
     public class NetBattleTests
     {
         /// <summary>Sân khấu giả: không vẽ gì, gửi nước qua <see cref="RemoteBattle"/>, đếm lời hỏi lượt quái.</summary>
-        sealed class Stage : IBattleStage
+        sealed class Stage : RemoteFakeStage
         {
-            readonly RemoteBattle _battle;
             public int MobRequests, Applied;
             public bool? Ended;
-
-            public Stage(RemoteBattle battle) => _battle = battle;
-
-            public void FillBoard(Board board) { }
-            public void ClearBoard(Board board) { }
-            public void SwapPieces(Move move) { }
-            public void SwapBack(Move move) { }
-            public void ClearWave(Wave wave, int index, int side) { }
-            public void DropWave(Wave wave) { }
-            public void ShowTurn(int side, bool changed) { }
-            public void ShowCount(int side, int count) { }
-            public void ClockStarted(int startTick, int turnMs) { }
-            public void ClockStopped() { }
-            public void ShowHint(Move move) { }
-            public void HideHint() { }
             public MoveResult LastApplied;
-            public void ApplyUnits(MoveResult result)
+
+            public Stage(RemoteBattle battle) : base(battle) { }
+
+            public override void ApplyUnits(MoveResult result)
             {
                 Applied++;
                 LastApplied = result;
             }
-            public bool FightersSettled => true;
-            public void TakeEnd(bool won) => Ended = won;
-            public void ShowEnd(bool won) { }
-            public void ShowNoMoves() { }
-            public void Leave() { }
-            public void MobGlide(Move move) { }
-            public void MobCursor(Move move) { }
-            public void Waiting(bool on) { }
-            public void Sound(string key) { }
-            public void SendSwap(Move move) => _battle.Swap(move);
-            public void SendSkill(int skill) => _battle.UseSkill(skill);
-            public void SendItem(int slot) => _battle.UseItem(slot);
-            public int CastSkill(MoveResult result) => 0;
 
-            public void RequestMobMove()
+            public override void TakeEnd(bool won) => Ended = won;
+
+            public override void RequestMobMove()
             {
                 MobRequests++;
-                _battle.RequestMobMove();
+                base.RequestMobMove();
             }
         }
 

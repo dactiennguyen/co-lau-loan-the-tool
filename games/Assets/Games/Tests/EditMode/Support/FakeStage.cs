@@ -1,0 +1,56 @@
+using Games.Core.Battle;
+using Games.Core.Match3;
+using Games.Core.Net;
+
+namespace Games.Tests
+{
+    /// <summary>
+    /// Sân khấu trận giả cho test <see cref="BattleFlow"/>: mọi hàm không làm gì, võ sĩ luôn đứng yên
+    /// (<see cref="FightersSettled"/>), tung kỹ năng trả 0 tick. Test cần ghi lại hay chuyển tiếp hàm nào thì kế thừa và
+    /// <c>override</c> đúng hàm đó.
+    /// </summary>
+    internal class FakeStage : IBattleStage
+    {
+        public virtual void FillBoard(Board board) { }
+        public virtual void ClearBoard(Board board) { }
+        public virtual void SwapPieces(Move move) { }
+        public virtual void SwapBack(Move move) { }
+        public virtual void ClearWave(Wave wave, int index, int side) { }
+        public virtual void DropWave(Wave wave) { }
+        public virtual void ShowTurn(int side, bool changed) { }
+        public virtual void ShowCount(int side, int count) { }
+        public virtual void ClockStarted(int startTick, int turnMs) { }
+        public virtual void ClockStopped() { }
+        public virtual void ShowHint(Move move) { }
+        public virtual void HideHint() { }
+        public virtual void ApplyUnits(MoveResult result) { }
+        public virtual bool FightersSettled => true;
+        public virtual void TakeEnd(bool won) { }
+        public virtual void ShowEnd(bool won) { }
+        public virtual void ShowNoMoves() { }
+        public virtual void Leave() { }
+        public virtual void MobGlide(Move move) { }
+        public virtual void MobCursor(Move move) { }
+        public virtual void Waiting(bool on) { }
+        public virtual void Sound(string key) { }
+        public virtual void SendSwap(Move move) { }
+        public virtual void SendSkill(int skill) { }
+        public virtual void SendItem(int slot) { }
+        public virtual int CastSkill(MoveResult result) => 0;
+        public virtual void RequestMobMove() { }
+    }
+
+    /// <summary>Sân khấu giả của trận Online: lượt đi, kỹ năng, bình và yêu cầu nước đi của quái gửi thẳng qua
+    /// <see cref="RemoteBattle"/>.</summary>
+    internal class RemoteFakeStage : FakeStage
+    {
+        protected readonly RemoteBattle Battle;
+
+        public RemoteFakeStage(RemoteBattle battle) => Battle = battle;
+
+        public override void SendSwap(Move move) => Battle.Swap(move);
+        public override void SendSkill(int skill) => Battle.UseSkill(skill);
+        public override void SendItem(int slot) => Battle.UseItem(slot);
+        public override void RequestMobMove() => Battle.RequestMobMove();
+    }
+}

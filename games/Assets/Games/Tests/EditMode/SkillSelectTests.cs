@@ -159,36 +159,12 @@ namespace Games.Tests
             Assert.IsFalse(AutoPlay.WantsPotion(true, 29, 100, 30, true), "sqa.j bật thì không uống");
         }
 
-        sealed class Stage : IBattleStage
+        sealed class Stage : FakeStage
         {
             public readonly List<string> Sent = new List<string>();
-            public void FillBoard(Board board) { }
-            public void ClearBoard(Board board) { }
-            public void SwapPieces(Move move) { }
-            public void SwapBack(Move move) { }
-            public void ClearWave(Wave wave, int index, int side) { }
-            public void DropWave(Wave wave) { }
-            public void ShowTurn(int side, bool changed) { }
-            public void ShowCount(int side, int count) { }
-            public void ClockStarted(int startTick, int turnMs) { }
-            public void ClockStopped() { }
-            public void ShowHint(Move move) { }
-            public void HideHint() { }
-            public void ApplyUnits(MoveResult result) { }
-            public bool FightersSettled => true;
-            public void TakeEnd(bool won) { }
-            public void ShowEnd(bool won) { }
-            public void ShowNoMoves() { }
-            public void Leave() { }
-            public void MobGlide(Move move) { }
-            public void MobCursor(Move move) { }
-            public void Waiting(bool on) { }
-            public void Sound(string key) { }
-            public void SendSwap(Move move) => Sent.Add("swap");
-            public void SendSkill(int skill) => Sent.Add("skill" + skill);
-            public void SendItem(int slot) => Sent.Add("item" + slot);
-            public int CastSkill(MoveResult result) => 0;
-            public void RequestMobMove() { }
+            public override void SendSwap(Move move) => Sent.Add("swap");
+            public override void SendSkill(int skill) => Sent.Add("skill" + skill);
+            public override void SendItem(int slot) => Sent.Add("item" + slot);
         }
 
         static string AutoMove(Action<BattleStart> setup, bool taken = false)

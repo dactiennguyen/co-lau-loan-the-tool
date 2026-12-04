@@ -440,31 +440,120 @@ Login dùng nền `bg_login.jpg`, khung `panel-login-3.png` (đã có thẻ tiê
 
 ## Cấu trúc
 
+Code đang được refactor theo [docs/remake/unity-refactor.md](../docs/remake/unity-refactor.md) (bảng giai đoạn và trạng thái ở đó). Cấu trúc **hiện tại** (04/12):
+
 ```text
 Assets/Games/
-  Core/                       C# thuần, không phụ thuộc Unity
-    Match3/                   Bàn cờ: đoạn ≥3, rơi, lấp, chuỗi, thêm lượt, kiếm lửa nổ 3×3, nước hợp lệ, CRC32
-    Ai/                       Quái chọn nước bằng bốc thăm có trọng số (chưa nối vào trận)
-    Auth/                     Luật tài khoản, đăng ký/đăng nhập/tạo nhân vật trên máy
-    Net/                      Lớp mạng: khung gói, GameConnection, PacketRouter, mã gói (mục "Kết nối server")
+  Core/                       C# thuần, noEngineReferences (không dùng UnityEngine)
+    Match3/  Ai/  Auth/  Skills/  Items/  Art/  Controls/
+    Battle/                   Luật trận + hoạt cảnh trận + Auto trong trận (sẽ tách Rules/Presentation)
+    World/                    Nhiều nghiệp vụ trộn chung (sẽ chia ra theo nghiệp vụ, giai đoạn D)
+    Net/                      Lớp mạng chung + <Tên>Messages + Remote<Tên> của mọi nghiệp vụ
+    Specs/                    Hằng số, số đo đối chiếu binary, cả chữ hiển thị (chữ sẽ ra JSON, giai đoạn F)
   Runtime/
-    App/GameApp.cs            Điểm vào, chuyển màn, lưu tài khoản ra file
+    App/                      GameApp (điểm vào, App.Show<T>), Services, NetConfig, ScreenRouter
     UI/
-      Kit/                    UiKit (dựng phần tử), Theme + ThemeLoader (hình thật), UiSpec (kích thước chung)
+      Kit/                    UiKit, Theme, hộp thoại dùng chung
       Framework/UiScreen.cs   Lớp cha của mọi màn: dựng một lần, hiện/ẩn, Tab/Enter
-      Common/                 Phần dùng chung giữa các màn (CharacterPreview)
-      Screens/                Mỗi màn một thư mục: <Tên>Screen.cs, và <Tên>Spec.cs nếu có số đo riêng
-        Splash/  Auth/ (khung, logo, nút thoát dùng chung cho đăng nhập/đăng ký)
-        Login/  Register/  CharacterCreate/  Lobby/  World/  Battle/ …
-  Editor/                     Menu Games: scene chính, build macOS; nhập hình Licensed
-  Tests/EditMode/             Test bàn cờ và tài khoản
-dotnet/                       Chạy test Core không cần Unity
+      Common/                 Phần dùng chung giữa các màn (CharacterRig, WeaponFxView…)
+      Screens/<Màn>/          Splash, Auth, Login, Register, CharacterCreate, Lobby, World, Battle
+        World/Hud/Windows/    Cửa sổ HUD (hiện là một class partial HudWindows, giai đoạn H tách ra)
+      Specs/                  Số đo giao diện
+  Dev/                        Dữ liệu giả cho chế độ Offline
+  Editor/                     Menu Games, UiMock, build
+  Tests/EditMode/             Test (Unity Test Runner)
+dotnet/                       Biên dịch Core và chạy test không cần Unity
 ```
 
-Thêm một màn mới:
-1. Tạo `Screens/<Tên>/<Tên>Screen.cs`, kế thừa `UiScreen`, dựng giao diện trong `Build`.
-2. Số đo riêng của màn đặt trong `<Tên>Spec.cs` (`partial class UiSpec`).
-3. Chuyển tới bằng `App.Show<TênScreen>()`.
+Cấu trúc **đích** (code mới viết theo cấu trúc này ngay): [Cấu trúc đích](../docs/remake/unity-refactor.md#cấu-trúc-đích).
+
+## Quy tắc viết code
+
+Áp dụng cho mọi code mới và mọi chỗ đang sửa, kể cả trước khi refactor xong. Người review (người hay AI) kiểm theo danh sách này.
+
+**Chia theo nghiệp vụ**
+
+- Nghiệp vụ mới (hay đang sửa lớn) nằm trong `Core/<NghiệpVụ>/`, namespace `Games.Core.<NghiệpVụ>`: luật `<Tên>.cs`, hằng số `<Tên>Spec.cs`, gói tin `<Tên>Messages.cs`, phiên Online `Remote<Tên>.cs`, lỗi `<Tên>Error.cs`. Không thêm file mới vào `Core/World/`, `Core/Net/` (trừ phần mạng chung) hay `Core/Specs/`.
+- Core không dùng `UnityEngine`. Core không gọi lên `Runtime`. Trong Core, luật trận (`Battle`) không gọi `Ai` hay `Net` trực tiếp: nhận interface qua constructor.
+- `Kit` (bộ dựng UI) không gọi lên `Screens`.
+
+**Trạng thái và phụ thuộc**
+
+- Không có trường `static` đọc/ghi làm trạng thái (`public static int Phase`, `public static Action Send`). Trạng thái nằm trong instance; phụ thuộc truyền qua constructor hay `App.Services`.
+- Không có service locator tĩnh mới.
+
+**Tên**
+
+- Tên theo nghĩa, tiếng Anh cho code (`TargetMobId`, `StoppedAtMs`). Tên riêng của game giữ tiếng Việt không dấu khi không có từ tương đương (`BachHo`, `LuyenNguc`).
+- Không dùng tên dịch ngược làm tên trường/hàm (`Q`, `_w`, `S0`, `D()`); tên gốc để trong comment: `/// <summary>Hp còn lại (<c>sqdn.Q</c>).</summary>`.
+- Không alias một chữ (`using T = …`), không viết tắt khó đoán (`Hu`, `_mk`).
+
+**Kiểu**
+
+- Trạng thái, chế độ, mã là `enum` (`BattleState`, `Element`, `Quality`), không phải `const int`. Giá trị enum giữ đúng số trên gói tin.
+- Lỗi là `enum <Tên>Error` (hay kết quả có kiểu), không phải câu tiếng Việt; câu chữ sinh ở UI từ khoá chữ.
+- Bảng hằng public dùng `IReadOnlyList<T>` / `IReadOnlyDictionary`, không để `static readonly T[]` (vẫn sửa được phần tử).
+
+**Chữ hiển thị (i18n)**
+
+- Không viết chữ người chơi thấy thẳng trong code. Khoá **đặt theo tính năng**: `<nghiệp vụ>.<chỗ>.<tên>`, chữ thường, ví dụ `smith.tab.upgrade`, `smith.error.grid_full`, `common.button.ok`. Tham số có tên: `"Tối đa {max} viên đá"`.
+- Khi đã có `Core/Text/L` (giai đoạn F bước 1): thêm khoá vào `GameAssets/i18n/vi.json`, gọi `L.T("…")` hay `L.F("…", ("max", 9))`.
+- Khi chưa có `L`: chữ đặt trong `<Tên>Spec` dạng `public static string X => "…";` (không `const`), comment khoá dự định `// i18n: smith.tab.upgrade`, để giai đoạn F chuyển máy móc.
+- Chữ dùng để so khớp với chữ server gửi (`"Chủ soái"`, `"Được đi tiếp"`) không phải chữ hiển thị: đặt trong `ServerTextSpec` (hay `<Tên>Spec` kèm comment "chữ của server, không dịch"), không đưa vào bảng chữ.
+- Log, `[Tooltip]`, comment và dữ liệu giả trong `Dev/`, `Editor/` không cần qua bảng chữ.
+
+**Số đo và comment**
+
+- Số đo đối chiếu binary đặt trong `<Tên>Spec` với tên rõ, kèm một dòng nguồn ngắn. Bằng chứng dài (địa chỉ `0x…`, chuỗi hàm `sqxx`, giả lập) để trong `docs/app/` hay `docs/remake/`, comment chỉ trỏ link.
+- Comment nói "vì sao", không kể lại code. Không ghi ngày hay "người dùng bảo" trong comment; quyết định ghi vào docs.
+
+**Giao diện**
+
+- Cửa sổ HUD mới là một class riêng (`<Tên>Window`), giữ state của mình; không thêm method vào `partial class HudWindows`. Sau giai đoạn H: kế thừa `HudWindowBase`.
+- Bố cục dọc/ngang: một struct geometry cho cửa sổ (mẫu `SmithGeo` trong `SmithWindow.cs`), chọn một lần theo `StageMode`; không rải `portrait ? a : b` từng dòng.
+- Dựng bằng bộ hàm trong `Kit`; không tạo bộ dựng mới. Tab, danh sách, xoá con dùng component chung (khi có `TabStrip`, `ScrollList<T>`, `ClearChildren`).
+- Không tra node bằng `.Find("tên")`: giữ tham chiếu. Có dữ liệu mới thì cập nhật view, không huỷ và dựng lại cả trang.
+- UI không phân nhánh `is Remote…` / Online-Offline và không tự ánh xạ dữ liệu gói: service trả model của Core.
+- `OnShow` đăng ký gì thì `OnHide` gỡ đúng như vậy.
+
+**Test**
+
+- Test đặt ở `Tests/EditMode/<NghiệpVụ>/<Class>Tests.cs`, tên theo class/nghiệp vụ, không theo đợt sửa (`Fix789Tests`, `VerifyFixV3`).
+- Test luật thuần không dùng `UnityEngine`, `Runtime`, `Dev`, `Editor`, để chạy được bằng `dotnet test`.
+- Fake dùng chung (stage trận, transport, clock) để ở `Tests/EditMode/Support/`, không viết lại trong từng file.
+- Sửa giao diện: chụp UiMock trước/sau (skill `mock-ui`).
+
+**Dời file**
+
+- Dời bằng `git mv` cả file `.cs` lẫn `.cs.meta` để giữ GUID; không tạo `.meta` tay.
+
+**Trước khi xong**
+
+1. Unity EditMode xanh, chạy trên mirror bằng `.claude/skills/mock-ui/scripts/unity-tests.sh` (không chạy trong project đang mở).
+2. `dotnet test` xanh (khi giai đoạn A đã sửa xong project này).
+3. Không có chữ hiển thị mới viết thẳng trong code; không có `static` đọc/ghi mới.
+4. Giao diện đổi thì có ảnh UiMock so sánh.
+5. Cập nhật README này và `docs/remake/unity-refactor.md` nếu đổi cấu trúc.
+
+## Thêm một tính năng mới
+
+Ví dụ: tính năng **Bạn bè** (danh sách, kết bạn, xoá). Mỗi bước biên dịch và qua test.
+
+1. **Luật và số đo.** Tài liệu điều tra ở `docs/app/` (REA, số đo game gốc). Luật server ở `game-server/docs/rules/friends.md`.
+2. **Core.** Tạo `Core/Friends/`:
+   - `FriendsSpec.cs`: hằng số, số đo (giới hạn số bạn…).
+   - `FriendList.cs`: luật thuần, trả `FriendsError` khi từ chối.
+   - `FriendsError.cs`: `enum`.
+   - `FriendMessages.cs`: đọc/ghi gói bằng `PacketReader`/`PacketWriter`, opcode trong `Net/Opcodes.cs`.
+   - `RemoteFriends.cs`: interface `IFriendsService` + bản Online (đăng ký handler trên `PacketRouter`). Bản Offline ở `Dev/`.
+3. **Chữ.** Thêm khoá `friends.*` vào `GameAssets/i18n/vi.json` (khi chưa có `L`: `FriendsSpec` dạng `static string`, xem Quy tắc).
+4. **Service.** Đăng ký `IFriendsService` trong `App.Services` (Online/Offline chọn ở đây, không ở UI).
+5. **Giao diện.** `Runtime/UI/Screens/World/Hud/Windows/Friends/FriendsWindow.cs` (class riêng) + `FriendsGeo.cs` (bố cục dọc/ngang) + số đo trong `Runtime/UI/Specs/` nếu dùng chung. Mở từ HUD qua router cửa sổ.
+6. **Test.** `Tests/EditMode/Friends/FriendListTests.cs` (luật, không Unity), `FriendMessagesTests.cs` (byte gói, dùng vector chung với server nếu có), test cửa sổ nếu có hành vi giao diện.
+7. **Mock.** Thêm màn vào UiMock, chụp và so với game gốc (skill `mock-ui`).
+8. **Tài liệu.** Cập nhật mục Kết nối server ở README này và `docs/remake/roadmap.md`.
+
+Thêm một màn mới (cả màn hình, không phải cửa sổ HUD): tạo `Screens/<Tên>/<Tên>Screen.cs` kế thừa `UiScreen`, dựng giao diện trong `Build`, số đo trong `Runtime/UI/Specs/<Tên>Spec.cs`, chuyển tới bằng `App.Show<TênScreen>()`.
 
 ## Test không cần Unity
 
@@ -475,7 +564,11 @@ export DOTNET_ROOT=/Volumes/D/dotnet
 /Volumes/D/dotnet/dotnet test games/dotnet/Tests/Games.Core.Tests.csproj
 ```
 
-Lệnh này biên dịch `Core` với C# 9, .NET Standard 2.1 (giống Unity 2022.3) và chạy các test trong `Tests/EditMode`. Phần `Runtime`, `Editor` cần thư viện của Unity nên chỉ biên dịch được trong Unity.
+Lệnh này biên dịch `Core` với C# 9, .NET Standard 2.1 (giống Unity 2022.3) và chạy các test trong `Tests/EditMode` không dùng Unity. Phần `Runtime`, `Editor` cần thư viện của Unity nên chỉ biên dịch được trong Unity.
+
+- `dotnet/Tests`: mọi file trong `Tests/EditMode` (cả `Support/`) trừ `Net*Tests*.cs` và các file test dùng `UnityEngine`, `Runtime`, `Dev`, `Editor` (danh sách `Compile Remove` trong csproj). Thêm một file test dùng Unity thì thêm một dòng `Remove`; file nào hết dùng Unity thì xoá dòng của nó. CI (job `net` của `game.yml`) chạy project này, biên dịch lỗi là đỏ và chặn Release.
+- `dotnet/NetTests`: `Net*Tests.cs`, phần partial `Net*Tests.*.cs` và `Support/`. Không có `GAME_SERVER_URI` thì phần nối server thật bỏ qua.
+- `DotnetSetup.cs` (chỉ có trong `dotnet/Tests`) đặt thư mục làm việc về `games/` như trong Unity, để test đọc được `Assets/Games/Resources/…`.
 
 ## Việc tiếp theo
 

@@ -1,8 +1,9 @@
 name: Game
 
 # Build bản cài của game Unity (games/), games/README.md mục "Build trên CI".
-#   - Net: test lớp mạng (Core/Net) bằng dotnet: vector byte chung với server Rust, đăng ký/đăng nhập/tạo nhân vật trên
-#     game server build từ chính commit này (kho bộ nhớ).
+#   - Net: test bằng dotnet, không cần Unity: trước hết test Core (games/dotnet/Tests), rồi test lớp mạng (Core/Net):
+#     vector byte chung với server Rust, đăng ký/đăng nhập/tạo nhân vật trên game server build từ chính commit này (kho
+#     bộ nhớ).
 #   - Build: GameCI (game-ci/unity-builder, Unity trong Docker trên runner Linux) gọi Games.EditorTools.CiBuild.Build cho
 #     Android (APK, IL2CPP, ký bằng keystore riêng của game), Windows 64 bit và macOS (Mono), mỗi nền tảng hai bản:
 #     production (Online tới server Production) và dev (có dữ liệu giả, mặc định Offline để thử giao diện, đổi được sang
@@ -58,7 +59,7 @@ env:
 
 jobs:
   net:
-    name: "Net: test lớp mạng + kết nối server thật"
+    name: "Net: test Core + lớp mạng + kết nối server thật"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -71,6 +72,10 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+
+      - name: Test Core (không cần Unity, không cần server)
+        # Tests/EditMode trừ Net* và các file dùng Unity (danh sách trong csproj).
+        run: dotnet test games/dotnet/Tests/Games.Core.Tests.csproj --logger "console;verbosity=minimal"
 
       - name: Rust
         uses: dtolnay/rust-toolchain@master

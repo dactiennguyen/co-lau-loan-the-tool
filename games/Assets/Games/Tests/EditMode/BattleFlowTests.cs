@@ -23,43 +23,40 @@ namespace Games.Tests
         [TearDown]
         public void Rebuff() => OfflineBattle.BuffPlayer = _buff;
 
-        sealed class Stage : IBattleStage
+        sealed class Stage : FakeStage
         {
             public readonly List<string> Log = new List<string>();
+            public readonly List<string> Sounds = new List<string>();
             public int Requests, Sent, Units, Leaves;
             public Move? Hint;
             public bool Settled = true;
-
-            public void FillBoard(Board board) => Log.Add("fill");
-            public void ClearBoard(Board board) => Log.Add("clearboard");
-            public void SwapPieces(Move move) => Log.Add("swap");
-            public void SwapBack(Move move) => Log.Add("swapback");
-            public void ClearWave(Wave wave, int index, int side) => Log.Add("clear" + index);
-            public void DropWave(Wave wave) => Log.Add("drop");
-            public void ShowTurn(int side, bool changed) => Log.Add("turn" + side);
-            public void ShowCount(int side, int count) => Log.Add("count" + side + "x" + count);
-            public void ClockStarted(int startTick, int turnMs) => Log.Add("clock");
-            public void ClockStopped() { }
-            public void ShowHint(Move move) => Hint = move;
-            public void HideHint() { }
-            public void ApplyUnits(MoveResult result) => Units++;
-            public bool FightersSettled => Settled;
-            public void TakeEnd(bool won) => Log.Add("take");
-            public void ShowEnd(bool won) => Log.Add(won ? "win" : "lose");
-            public void ShowNoMoves() => Log.Add("nomove");
-            public void Leave() => Leaves++;
-            public void MobGlide(Move move) => Log.Add("glide");
-            public void MobCursor(Move move) => Log.Add("cursor");
-            public void Waiting(bool on) { }
-            public readonly List<string> Sounds = new List<string>();
-            public void Sound(string key) => Sounds.Add(key);
-            public void SendSwap(Move move) => Sent++;
-            public void RequestMobMove() => Requests++;
-            public void SendSkill(int skill) => Sent++;
-            public void SendItem(int slot) => Sent++;
             public int CastReturn = 7;
 
-            public int CastSkill(MoveResult result)
+            public override void FillBoard(Board board) => Log.Add("fill");
+            public override void ClearBoard(Board board) => Log.Add("clearboard");
+            public override void SwapPieces(Move move) => Log.Add("swap");
+            public override void SwapBack(Move move) => Log.Add("swapback");
+            public override void ClearWave(Wave wave, int index, int side) => Log.Add("clear" + index);
+            public override void DropWave(Wave wave) => Log.Add("drop");
+            public override void ShowTurn(int side, bool changed) => Log.Add("turn" + side);
+            public override void ShowCount(int side, int count) => Log.Add("count" + side + "x" + count);
+            public override void ClockStarted(int startTick, int turnMs) => Log.Add("clock");
+            public override void ShowHint(Move move) => Hint = move;
+            public override void ApplyUnits(MoveResult result) => Units++;
+            public override bool FightersSettled => Settled;
+            public override void TakeEnd(bool won) => Log.Add("take");
+            public override void ShowEnd(bool won) => Log.Add(won ? "win" : "lose");
+            public override void ShowNoMoves() => Log.Add("nomove");
+            public override void Leave() => Leaves++;
+            public override void MobGlide(Move move) => Log.Add("glide");
+            public override void MobCursor(Move move) => Log.Add("cursor");
+            public override void Sound(string key) => Sounds.Add(key);
+            public override void SendSwap(Move move) => Sent++;
+            public override void RequestMobMove() => Requests++;
+            public override void SendSkill(int skill) => Sent++;
+            public override void SendItem(int slot) => Sent++;
+
+            public override int CastSkill(MoveResult result)
             {
                 Log.Add("cast" + result.Skill);
                 return CastReturn;

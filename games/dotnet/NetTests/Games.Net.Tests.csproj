@@ -9,6 +9,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Games/Tests/EditMode/Net*Tests.cs" />
+    <!-- Phần partial (NetVectorTests.Smith.cs…). -->
+    <Compile Include="../../Assets/Games/Tests/EditMode/Net*Tests.*.cs" />
+    <!-- Đồ dùng chung của test (FakeStage…). -->
+    <Compile Include="../../Assets/Games/Tests/EditMode/Support/**/*.cs" />
     <!-- Dùng RemoteWelfare (Runtime/App) và HUD Unity: chỉ chạy trong bộ EditMode của Unity. -->
     <Compile Remove="../../Assets/Games/Tests/EditMode/NetWelfareTests.cs" />
   </ItemGroup>
