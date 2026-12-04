@@ -4,10 +4,10 @@ mod config;
 
 pub use config::*;
 
+use crate::action::Outcome;
 use crate::data::Catalog;
 use crate::items::{self, Grant};
 use crate::model::Player;
-use crate::quests::Outcome;
 use crate::wallet::{self, amount_text, Currency};
 
 /// Game gốc: "cần 3 ô trống" trong mô tả trứng.

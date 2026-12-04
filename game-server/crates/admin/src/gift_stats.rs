@@ -148,7 +148,7 @@ pub(crate) async fn stats(
     State(a): State<Admin>,
     QueryArg(q): QueryArg<StatsQ>,
 ) -> ApiResult<GiftStatsOut> {
-    let now = game_core::inventory::now_ms();
+    let now = game_core::common::time::now_ms();
     Ok(Json(build(&a, q.days.unwrap_or(DAYS_DEFAULT), now).await?))
 }
 

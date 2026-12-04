@@ -15,6 +15,7 @@ mod presence;
 mod router;
 mod session;
 mod tasks;
+mod text;
 
 pub use catalog_cell::CatalogCell;
 pub use net::{handle, serve, Incoming};

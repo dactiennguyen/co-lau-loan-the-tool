@@ -17,7 +17,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     match opcode {
         c2s::PICK_UP => {
             let Some(id) = rd.u64().filter(|_| rd.done()) else {
-                return fail(w, "Gói PickUp sai bố cục").await;
+                return bad_layout(w, "PickUp").await;
             };
             pick_up(w, shared, conn, peer, id).await?;
         }
@@ -104,7 +104,7 @@ pub(crate) async fn pick_up<W: AsyncWrite + Unpin>(
     id: u64,
 ) -> Result<(), String> {
     let (Some(who), Some(pos)) = (conn.character_id, conn.pos) else {
-        return fail(w, "Chưa vào game").await;
+        return fail_with(w, &CommonError::NotInGame).await;
     };
     let map = (pos.map, presence::zone(conn));
     let it = match shared.ground.take(map, id, who) {
@@ -112,7 +112,7 @@ pub(crate) async fn pick_up<W: AsyncWrite + Unpin>(
         Err(e) => return notice(w, e.text()).await,
     };
     let done = act(w, shared, conn, peer, |cat, p, out| {
-        ground::grant(cat, p, &it, out)
+        ground::grant(cat, p, &it, out).map_err(GameError::from)
     })
     .await;
     match done {

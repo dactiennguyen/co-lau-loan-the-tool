@@ -19,7 +19,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     match opcode {
         c2s::BOSS_BOARD => {
             let Some(spawn) = rd.u32().filter(|_| rd.done()) else {
-                return fail(w, "Gói BossBoard sai bố cục").await;
+                return bad_layout(w, "BossBoard").await;
             };
             board(w, shared, conn, spawn).await?;
         }
@@ -82,7 +82,7 @@ pub(crate) async fn board<W: AsyncWrite + Unpin>(
         let Some(mut pool) = shared.bosses.get(spawn) else {
             return notice(w, &format!("Không có boss thế giới {spawn}")).await;
         };
-        pool.advance(inventory::now_ms());
+        pool.advance(common::time::now_ms());
         board_body(&pool.board(spawn, id))
     };
     send(w, s2c::BOSS_BOARD, &body).await

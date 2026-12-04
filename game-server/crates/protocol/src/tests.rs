@@ -39,3 +39,19 @@ fn a_short_string_reads_as_none() {
     let mut r = Reader::new(&[0, 5, b'a', b'b']);
     assert_eq!(r.str(), None);
 }
+
+#[test]
+fn lists_and_flags() {
+    let mut r = Reader::new(&[2, 7, 9, 0, 1, 3, 0, 1]);
+    assert_eq!(r.list_u8(|r| r.u8()), Some(vec![7, 9]));
+    assert_eq!(r.list_u16(|r| r.u8()), Some(vec![3]));
+    assert_eq!(r.flag(), Some(false));
+    assert_eq!(r.flag(), Some(true));
+    assert!(r.done());
+    assert_eq!(Reader::new(&[2]).flag(), None, "chỉ 0 hoặc 1");
+    assert_eq!(
+        Reader::new(&[3, 1, 2]).list_u8(|r| r.u8()),
+        None,
+        "thiếu phần tử"
+    );
+}

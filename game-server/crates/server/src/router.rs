@@ -20,7 +20,7 @@ where
     loop {
         presence::update(shared, conn, None, None);
         handlers::welfare::watch(w, shared, conn).await?;
-        let now_ms = inventory::now_ms();
+        let now_ms = common::time::now_ms();
         handlers::effects::watch(w, conn, now_ms).await?;
         handlers::auto::watch(w, shared, conn, peer).await?;
         let turn_at = conn.fight.as_ref().and_then(|f| f.deadline);
@@ -123,7 +123,7 @@ where
             return fail(w, "Chưa đăng nhập").await;
         }
         if in_game && conn.pos.is_none() {
-            return fail(w, "Chưa vào game").await;
+            return fail_with(w, &CommonError::NotInGame).await;
         }
         let blocked_in_battle = matches!(
             frame.opcode,
@@ -160,7 +160,7 @@ where
                     | c2s::MAIL_SEND
             );
         if blocked_in_battle && conn.fight.is_some() {
-            notice(w, "Đang trong trận").await?;
+            notice_with(w, &CommonError::InBattle).await?;
             continue;
         }
         conn.op = frame.opcode;

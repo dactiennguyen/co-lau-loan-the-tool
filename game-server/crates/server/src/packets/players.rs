@@ -131,9 +131,7 @@ pub mod client {
 
     pub fn players(payload: &[u8]) -> Option<Vec<PlayerInfo>> {
         let mut rd = Reader::new(payload);
-        let v = (0..rd.u16()?)
-            .map(|_| read_player(&mut rd))
-            .collect::<Option<Vec<_>>>()?;
+        let v = rd.list_u16(|rd| read_player(rd))?;
         rd.done().then_some(v)
     }
 

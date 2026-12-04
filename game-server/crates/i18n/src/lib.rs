@@ -1,0 +1,45 @@
+//! Lời hiển thị theo ngôn ngữ (docs/rules/i18n.md). Core chỉ tạo enum có khoá ([`Msg`]); server và admin gọi [`tr`].
+//!
+//! File: `locales/<nghiệp vụ>/<ngôn ngữ>.toml`, tên thư mục trùng `docs/rules/<nghiệp vụ>.md`, mọi khoá trong file bắt
+//! đầu bằng tên thư mục. Ngôn ngữ mặc định và dự phòng: tiếng Việt. File được nhúng vào binary lúc build.
+
+use game_core::action::Msg;
+use game_core::common::Quality;
+
+rust_i18n::i18n!("locales", fallback = "vi");
+
+/// Ngôn ngữ của mọi lời hiện nay (client chưa gửi ngôn ngữ, docs/rules/i18n.md#thêm-ngôn-ngữ).
+pub const DEFAULT_LOCALE: &str = "vi";
+
+/// Câu của `msg` ở `locale`; thiếu câu ở `locale` thì lấy tiếng Việt.
+pub fn tr<M: Msg + ?Sized>(locale: &str, msg: &M) -> String {
+    let text = rust_i18n::t!(msg.key(), locale = locale);
+    let args = msg.args();
+    if args.is_empty() {
+        return text.into_owned();
+    }
+    let (keys, values): (Vec<&str>, Vec<String>) = args.into_iter().unzip();
+    rust_i18n::replace_patterns(&text, &keys, &values)
+}
+
+/// `tr` ở ngôn ngữ mặc định.
+pub fn vi<M: Msg + ?Sized>(msg: &M) -> String {
+    tr(DEFAULT_LOCALE, msg)
+}
+
+/// Tên phẩm chất theo mã (admin); mã lạ là `names.quality.unknown`.
+pub fn quality_name(locale: &str, id: u8) -> String {
+    struct Unknown;
+    impl Msg for Unknown {
+        fn key(&self) -> &'static str {
+            "names.quality.unknown"
+        }
+    }
+    match Quality::from_id(id) {
+        Some(q) => tr(locale, &q),
+        None => tr(locale, &Unknown),
+    }
+}
+
+#[cfg(test)]
+mod tests;

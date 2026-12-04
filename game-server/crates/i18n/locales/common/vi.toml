@@ -1,0 +1,9 @@
+# Câu dùng ở từ hai nghiệp vụ trở lên (core::action::CommonError). Chỉ gom câu giống hệt từng ký tự.
+[common]
+# Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum (GameError::Text, Notice::Text).
+text = "%{text}"
+not_in_game = "Chưa vào game"
+in_battle = "Đang trong trận"
+slot_empty = "Ô này không có đồ"
+item_gone = "Vật phẩm không còn trong dữ liệu"
+no_such_npc = "Không có NPC %{npc}"

@@ -1,5 +1,6 @@
 //! `[[open]]` của `data/world.toml`: món đập hay mở được, phí, bảng quà. Luật: docs/rules/open.md#cấu-hình
 
+use crate::common::Quality;
 use std::collections::HashSet;
 
 use serde::Deserialize;
@@ -113,7 +114,7 @@ fn gear_problems(cat: &Catalog, at: &str, o: &OpenDef, g: &GearGift, out: &mut V
     if g.plus > PLUS_MAX {
         out.push(format!("{at}: gear plus {} ngoài 0..={PLUS_MAX}", g.plus));
     }
-    if g.quality > 3 {
+    if !Quality::is_valid_id(g.quality) {
         out.push(format!("{at}: gear quality {} ngoài 0..=3", g.quality));
     }
     if g.pools.is_empty() || g.pools.len() > POOLS_MAX {

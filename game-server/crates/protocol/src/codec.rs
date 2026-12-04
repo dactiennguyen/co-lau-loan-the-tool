@@ -78,6 +78,24 @@ impl<'a> Reader<'a> {
     pub fn raw(&mut self, n: usize) -> Option<Vec<u8>> {
         Some(self.take(n)?.to_vec())
     }
+    /// `u8 n` rồi `n` phần tử, mỗi phần tử đọc bằng `item`; một phần tử sai là cả danh sách `None`.
+    pub fn list_u8<T>(&mut self, mut item: impl FnMut(&mut Self) -> Option<T>) -> Option<Vec<T>> {
+        let n = self.u8()?;
+        (0..n).map(|_| item(self)).collect()
+    }
+    /// Như `list_u8` với `u16 n`.
+    pub fn list_u16<T>(&mut self, mut item: impl FnMut(&mut Self) -> Option<T>) -> Option<Vec<T>> {
+        let n = self.u16()?;
+        (0..n).map(|_| item(self)).collect()
+    }
+    /// `u8` 0 (false) hoặc 1 (true); giá trị khác là gói sai (`None`).
+    pub fn flag(&mut self) -> Option<bool> {
+        match self.u8()? {
+            0 => Some(false),
+            1 => Some(true),
+            _ => None,
+        }
+    }
     pub fn done(&self) -> bool {
         self.at == self.buf.len()
     }

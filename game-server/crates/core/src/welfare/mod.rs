@@ -6,11 +6,11 @@ mod config;
 
 pub use config::*;
 
+use crate::action::Outcome;
 use crate::data::Catalog;
 use crate::items::{self, Grant};
 use crate::mail::FULL_BAG;
 use crate::model::{Player, Welfare};
-use crate::quests::Outcome;
 use crate::rules::{days_in_month, Date};
 use crate::wallet::{self, Currency};
 
@@ -375,7 +375,7 @@ pub fn check_in(
     let today = day_of(now);
     let bit = 1u32 << (today.day - 1);
     if p.welfare.days & bit != 0 {
-        out.notices.push(CHECKED.into());
+        out.notices.push(CHECKED);
         return Ok(Done::refused(CHECK_IN, CHECKED.into()));
     }
     let pick = day_pick(gifts.len(), p.character.id, today, seed);
@@ -454,13 +454,13 @@ pub fn claim(
             _ => None,
         };
         if let Some(text) = refused {
-            out.notices.push(text.into());
+            out.notices.push(text);
             return Ok(Done::refused(part, text.into()));
         }
         vec![m]
     };
     if targets.is_empty() {
-        out.notices.push(NOTHING.into());
+        out.notices.push(NOTHING);
         return Ok(Done::refused(part, NOTHING.into()));
     }
     let mut claimed = Vec::new();

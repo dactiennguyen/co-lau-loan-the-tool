@@ -14,20 +14,20 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     payload: &[u8],
 ) -> Result<(), String> {
     let Some(pos) = conn.pos else {
-        return fail(w, "Chưa vào game").await;
+        return fail_with(w, &CommonError::NotInGame).await;
     };
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::ZONE_LIST => {
             if !rd.done() {
-                return fail(w, "Gói ZoneList sai bố cục").await;
+                return bad_layout(w, "ZoneList").await;
             }
             let body = zones_body(&shared.presence.zone_counts(pos.map));
             send(w, s2c::ZONES, &body).await
         }
         c2s::ZONE_SWITCH => {
             let Some(zone) = rd.u8().filter(|_| rd.done()) else {
-                return fail(w, "Gói ZoneSwitch sai bố cục").await;
+                return bad_layout(w, "ZoneSwitch").await;
             };
             if zone == presence::zone(conn) {
                 return notice(w, zones::SAME).await;

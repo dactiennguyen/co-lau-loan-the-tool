@@ -22,12 +22,12 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let mut rd = Reader::new(payload);
     if opcode == c2s::OPEN_FEES {
         if !rd.done() {
-            return fail(w, "Gói OpenFees sai bố cục").await;
+            return bad_layout(w, "OpenFees").await;
         }
         return send(w, s2c::OPEN_FEES, &fees_body(&shared.cat())).await;
     }
     let Some(slot) = rd.u8().filter(|_| rd.done()) else {
-        return fail(w, "Gói OpenItem sai bố cục").await;
+        return bad_layout(w, "OpenItem").await;
     };
     open_slot(w, shared, conn, peer, slot).await
 }

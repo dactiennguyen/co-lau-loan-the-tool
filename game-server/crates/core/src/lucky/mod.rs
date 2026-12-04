@@ -7,11 +7,11 @@ mod config;
 
 pub use config::*;
 
+use crate::action::Outcome;
 use crate::data::Catalog;
 use crate::items::{self, Grant};
 use crate::mail::FULL_BAG;
 use crate::model::{Player, Welfare};
-use crate::quests::Outcome;
 use crate::rng::Rng;
 use crate::wallet::{self, amount_text, Currency};
 use crate::welfare::day_of;

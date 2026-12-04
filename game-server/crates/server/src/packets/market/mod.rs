@@ -108,9 +108,7 @@ pub mod client {
 
     pub fn market_info(payload: &[u8]) -> Option<MarketInfo> {
         let mut rd = Reader::new(payload);
-        let categories = (0..rd.u8()?)
-            .map(|_| Some((rd.u8()?, rd.str()?, rd.u32()?)))
-            .collect::<Option<Vec<_>>>()?;
+        let categories = rd.list_u8(|rd| Some((rd.u8()?, rd.str()?, rd.u32()?)))?;
         let info = MarketInfo {
             categories,
             rules: rd.str()?,

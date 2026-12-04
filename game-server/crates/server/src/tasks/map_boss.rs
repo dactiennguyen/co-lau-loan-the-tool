@@ -12,8 +12,8 @@ pub const TICK: Duration = Duration::from_millis(500);
 
 /// Trạng thái mới đã đồng bộ với `cat` (lúc khởi động hay đổi cả catalog trong test).
 pub(crate) fn fresh(cat: &Catalog) -> Arc<Mutex<MapBosses>> {
-    let mut b = MapBosses::new(inventory::now_ms());
-    b.sync(cat, inventory::now_ms());
+    let mut b = MapBosses::new(common::time::now_ms());
+    b.sync(cat, common::time::now_ms());
     // Boss lang thang ra lúc khởi động không qua `report`: nhịp đầu báo "vẫn đang ở" cho cả server.
     b.remind_soon();
     Arc::new(Mutex::new(b))
@@ -32,7 +32,7 @@ pub(crate) async fn run(shared: Shared) {
 /// ngay sau khi đổi cấu hình hay "Ra ngay" để không chờ nhịp kế tiếp; trả các thay đổi.
 pub fn refresh(shared: &Shared) -> Vec<Change> {
     let cat = shared.cat();
-    let now = inventory::now_ms();
+    let now = common::time::now_ms();
     let (changes, reminders) = {
         let mut b = shared.map_bosses.lock().unwrap();
         let changes = b.sync(&cat, now);

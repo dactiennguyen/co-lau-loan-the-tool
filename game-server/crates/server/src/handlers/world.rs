@@ -18,12 +18,12 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     match opcode {
         c2s::TALK_NPC => {
             let Some(npc) = rd.u32().filter(|_| rd.done()) else {
-                return fail(w, "Gói TalkNpc sai bố cục").await;
+                return bad_layout(w, "TalkNpc").await;
             };
             // Nói chuyện lại thì bỏ menu cũ (như `c2s/13` của game gốc đặt về menu gốc).
             conn.npc_menu = None;
             if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
-                quests::talk(cat, p, npc, out)
+                quests::talk(cat, p, npc, out).map_err(GameError::from)
             })
             .await?
             {
@@ -41,28 +41,28 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::NPC_CHOOSE => {
             let (Some(npc), Some(row)) = (rd.u32(), rd.u8()) else {
-                return fail(w, "Gói NpcChoose sai bố cục").await;
+                return bad_layout(w, "NpcChoose").await;
             };
             if !rd.done() {
-                return fail(w, "Gói NpcChoose sai bố cục").await;
+                return bad_layout(w, "NpcChoose").await;
             }
             choose(w, shared, conn, peer, npc, row).await?;
         }
         c2s::MOVE => {
             let (Some(x), Some(y)) = (rd.u16(), rd.u16()) else {
-                return fail(w, "Gói Move sai bố cục").await;
+                return bad_layout(w, "Move").await;
             };
             // Move bản cũ chỉ có x, y (README, bảng giao thức).
             let (state, facing) = match (rd.u8(), rd.u8()) {
                 (Some(st), Some(f)) if movement::state::valid(st) && f <= 1 => (st, Some(f)),
                 (None, None) => (movement::state::RUN, None),
-                _ => return fail(w, "Gói Move sai bố cục").await,
+                _ => return bad_layout(w, "Move").await,
             };
             if !rd.done() {
-                return fail(w, "Gói Move sai bố cục").await;
+                return bad_layout(w, "Move").await;
             }
             let Some(pos) = conn.pos.as_mut() else {
-                return fail(w, "Chưa vào game").await;
+                return fail_with(w, &CommonError::NotInGame).await;
             };
             let state = if facing.is_none() && x == pos.x {
                 movement::state::STAND
@@ -116,7 +116,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::USE_PORTAL => {
             let Some(id) = rd.u32().filter(|_| rd.done()) else {
-                return fail(w, "Gói UsePortal sai bố cục").await;
+                return bad_layout(w, "UsePortal").await;
             };
             let mut passage = Passage::Moved;
             if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
@@ -137,7 +137,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::WORLD_MAP => {
             if !rd.done() {
-                return fail(w, "Gói WorldMap sai bố cục").await;
+                return bad_layout(w, "WorldMap").await;
             }
             // Chỉ đọc nhân vật (cấp, nhiệm vụ); `act` cũng lấy chỗ đứng của kết nối.
             if let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? {
@@ -146,10 +146,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::ENTER_REGION => {
             let Some(row) = rd.u8().filter(|_| rd.done()) else {
-                return fail(w, "Gói EnterRegion sai bố cục").await;
+                return bad_layout(w, "EnterRegion").await;
             };
             if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
-                travel::enter_region(cat, p, row, out)
+                travel::enter_region(cat, p, row, out).map_err(GameError::from)
             })
             .await?
             {
@@ -201,7 +201,7 @@ async fn choose<W: AsyncWrite + Unpin>(
         return send(w, s2c::NPC_CLOSE, &[]).await;
     };
     let Some(pos) = conn.pos else {
-        return fail(w, "Chưa vào game").await;
+        return fail_with(w, &CommonError::NotInGame).await;
     };
     let cat = shared.cat();
     let def = match npc_menu::reach(&cat, pos.map, pos.x, pos.y, npc) {

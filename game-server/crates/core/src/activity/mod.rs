@@ -10,9 +10,9 @@ mod config;
 
 pub use config::*;
 
+use crate::action::Outcome;
 use crate::data::Catalog;
 use crate::model::{Activity, Player};
-use crate::quests::Outcome;
 use crate::rules::Date;
 use crate::wallet::{self, amount_text, Currency};
 

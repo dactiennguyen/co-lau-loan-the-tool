@@ -1,0 +1,106 @@
+# Quy tắc viết code server
+
+Áp dụng cho mọi code mới và mọi chỗ sửa trong `game-server/`. Mục "Thêm một tính năng mới" của README là các bước cụ thể;
+file này là các luật mà các bước đó phải theo. Lời cho người chơi: [i18n.md](i18n.md).
+
+## Tầng và hướng phụ thuộc
+
+```
+protocol (đọc/ghi gói) → core (luật game) → storage (Store) → server / admin → bin
+                                └→ i18n (câu theo ngôn ngữ) → server / admin
+```
+
+| Crate | Được làm | Không được làm |
+|---|---|---|
+| `core` | Luật, công thức, kiểm dữ liệu world.toml, enum lời | Mạng, database, đọc đồng hồ hệ thống trong hàm luật, ghép câu cho người chơi |
+| `i18n` | File câu `locales/`, hàm `tr`, test câu | Luật game |
+| `storage` | Đọc/ghi database trong transaction | Luật game (gọi hàm của `core` thay vì viết lại) |
+| `server` | Đọc gói, gọi luật qua `act()`, dịch lời, gửi gói | Luật game, câu viết thẳng trong code |
+| `admin` | API quản trị | Như `server` |
+
+## Hàm nghiệp vụ trong `core`
+
+- Dạng chuẩn: `fn(cat: &Catalog, p: &mut Player, …, out: &mut Outcome) -> Result<T, GameError>`.
+- Giờ là tham số (`now: u64`, mili giây Unix), không gọi `common::time::now_ms()` trong hàm luật, để test truyền được giờ cố định.
+  Được có một hàm bọc mỏng gọi `now_ms()` cho server, như `inventory::use_item` bọc `use_item_at`.
+- Từ chối thì trả lỗi và **không cần tự hoàn tác**: `act()` của server bỏ mọi thay đổi khi hàm trả `Err`.
+- Đánh dấu phần đã đổi trong `out` (`bag_changed`, `character_changed`…) để server chỉ gửi lại các gói đó.
+- Mỗi module chỉ để `pub` những hàm server hoặc nghiệp vụ khác cần; phần còn lại `pub(crate)` hay riêng.
+- Đầu `mod.rs` có một dòng doc trỏ tới `docs/rules/<nghiệp vụ>.md`.
+
+## Lời cho người chơi: enum, không viết câu
+
+- Mỗi nghiệp vụ có `XxxError` (lỗi, từ chối) và `XxxNotice` (thông báo sau khi làm được) trong
+  `crates/core/src/<nghiệp vụ>/messages.rs`. Mẫu: [inventory/messages.rs](../../crates/core/src/inventory/messages.rs).
+- Mỗi enum cài trait `Msg` (`core::action`): `key()` trả khoá i18n `"<nghiệp vụ>.<tên>"`, `args()` trả tham số. Câu nằm ở
+  `crates/i18n/locales/<nghiệp vụ>/vi.toml`.
+- Biến thể mang **dữ liệu**, không mang câu: `NeedHammers { need: u32 }`, không phải `NeedHammers(String)`. Tên món, NPC, kỹ
+  năng lấy từ world.toml nên là `String`.
+- Một câu có hai dạng (ví dụ có số lượng và không có) thì hai biến thể (`Dropped`, `DroppedMany`), không chọn khoá theo giá trị
+  của trường, vì test i18n chỉ thấy được biến thể.
+- Lỗi dùng ở từ hai nghiệp vụ trở lên (chưa vào game, đang trong trận, ô túi trống, món không còn trong dữ liệu…) là
+  `CommonError`. Chỉ gom câu **giống hệt từng ký tự**; câu gần giống thì để riêng (nhiều câu là lời đo từ game gốc).
+- Thêm `XxxError` mới thì thêm biến thể vào `GameError` (`core/src/action/error.rs`) và `impl From<XxxError> for GameError`;
+  thêm `XxxNotice` thì thêm vào `Notice` (`core/src/action/message.rs`). Thêm cả hai vào `all_messages()` trong
+  `crates/i18n/src/tests.rs`.
+- Server dịch ở biên: `notice_with(w, &msg)`, `fail_with(w, &msg)`, `bad_layout(w, "TênGói")`, hoặc `crate::text::tr(&msg)`
+  khi câu nằm trong thân một gói. `act()` tự dịch lỗi và `send_outcome` tự dịch `out.notices`.
+
+### Nghiệp vụ chưa chuyển
+
+`GameError::Text(String)` và `Notice::Text(String)` giữ câu ghép sẵn của nghiệp vụ chưa chuyển, để chuyển dần từng nghiệp vụ mà
+code vẫn chạy. **Code mới không dùng hai biến thể này.** Hàm cũ trả `Result<_, String>` vẫn gọi được trong closure của `act()`
+bằng `?` hoặc `.map_err(GameError::from)`.
+
+Chuyển một nghiệp vụ (mỗi nghiệp vụ một commit):
+1. Tạo `messages.rs` với `XxxError`, `XxxNotice` cho mọi câu của nghiệp vụ; câu cũ chép **nguyên văn** vào `vi.toml`.
+2. Đổi các hàm sang `Result<_, GameError>`, `Err(XxxError::… .into())`, `out.notices.push(XxxNotice::…)`.
+3. Thêm enum vào `GameError` / `Notice`, `all_messages()` và một dòng vào `texts_unchanged` cho mỗi câu, với giá trị mẫu và câu
+   cũ: test này chứng minh người chơi thấy y như trước.
+4. Test của nghiệp vụ so enum (`assert_eq!(r, Err(E::HpFull.into()))`), không so câu.
+5. `cargo test --workspace`: test TCP vẫn so câu qua gói tin và phải qua nguyên.
+
+Đã chuyển: `inventory`, `CommonError`, `ProtocolError`. Còn lại: smith, market, mail, quests, welfare, daily, giftcode, craft,
+battle/fight, boss, shops, open, lucky, activity, auto, friends, chat, ranking, travel, zones, admin.
+
+## Số có nghĩa nghiệp vụ là enum
+
+- Mã hệ, phẩm chất, vị trí món, tiền tệ, kênh chat… là enum (`core::common::{Element, Quality, ItemPlace}`,
+  `wallet::Currency`, `chat::Channel`). Database, gói tin và world.toml vẫn lưu số: chỉ đổi `from_id` / `id()` ở chỗ đọc vào
+  và ghi ra, trong luật luôn dùng enum.
+- Kiểm cấu hình dùng enum (`Quality::is_valid_id(q)`), không viết `q > 3`.
+- Enum có `#[derive(EnumIter)]` (strum) khi cần liệt kê mọi giá trị cho test.
+- Tên hiển thị: có trong world.toml thì lấy từ `Catalog` (`cat.element_name(id)`, `cat.item_name(id)`); không có thì khoá
+  `names.*` trong i18n (`names.quality.*`).
+- Hằng số đo từ game gốc giữ là `const` trong code, kèm nhãn nguồn (`[Đo CR1]`); số cân bằng game đặt trong world.toml.
+
+## Hàm dùng chung
+
+Đặt ở **tầng thấp nhất** mà mọi chỗ dùng đều đã phụ thuộc vào. Chỉ tách khi đã có **từ ba chỗ** dùng giống nhau. Không tạo
+crate hay module `utils`.
+
+| Cần | Dùng | Ở |
+|---|---|---|
+| Đọc danh sách trong gói | `rd.list_u8(\|rd\| …)`, `rd.list_u16(…)` | `protocol/src/codec.rs` |
+| Đọc cờ 0/1 | `rd.flag()` (giá trị khác là gói sai) | `protocol/src/codec.rs` |
+| Gói sai bố cục | `bad_layout(w, "TênGói")` | `server/src/net.rs` |
+| Báo lỗi rồi đóng kết nối | `fail_with(w, &msg)` | `server/src/net.rs` |
+| Notice | `notice_with(w, &msg)` | `server/src/session.rs` |
+| Chạy thao tác trong transaction | `act()`, `plain()` | `server/src/session.rs` |
+| Giờ, hằng mili giây | `common::time::{now_ms, SECOND_MS, MINUTE_MS, HOUR_MS, hours_minutes}` | `core/src/common/time.rs` |
+| Mã hệ, phẩm chất, vị trí món | `common::{Element, Quality, ItemPlace}` | `core/src/common/kinds.rs` |
+| Kết quả, lỗi, lời | `action::{Outcome, GameError, CommonError, Notice, Msg}` | `core/src/action/` |
+| Dịch lời | `game_i18n::tr`, `crate::text::tr` (server) | `i18n/src/lib.rs` |
+
+## Test
+
+- Unit test ở `tests.rs` cạnh module; test qua TCP ở crate `tests/`.
+- Test nghiệp vụ so enum. Câu chữ chỉ được kiểm ở crate `i18n` (`texts_unchanged`) và ở test TCP.
+- Không đổi byte của gói cũ: `packets/snapshots.rs` và `tests/vectors/protocol.txt` (test C# của Unity đọc cùng file) phải qua
+  nguyên.
+- Trước khi xong: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`
+  (thêm `TEST_DATABASE_URL` nếu đụng database).
+
+## Log
+
+Log chỉ cho người vận hành, không dịch, không đưa vào i18n. Hiện dùng `eprintln!("[{peer}] …")`; sẽ chuyển sang `tracing`.

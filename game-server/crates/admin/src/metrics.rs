@@ -18,7 +18,7 @@ pub const DAYS_DEFAULT: u32 = 30;
 pub const DAYS_MAX: u32 = 90;
 /// Số giờ của biểu đồ online theo giờ.
 pub const HOURS: u64 = 48;
-const HOUR_MS: u64 = 3_600_000;
+use game_core::common::time::HOUR_MS;
 const DAY_MS: i64 = 86_400_000;
 /// Giờ Việt Nam lệch UTC (ms).
 const VN_MS: i64 = 7 * 3_600_000;

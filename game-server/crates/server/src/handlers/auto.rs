@@ -137,40 +137,39 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     payload: &[u8],
 ) -> Result<(), String> {
-    const BAD: &str = "Gói Auto sai bố cục";
     let mut rd = Reader::new(payload);
     let Some(kind) = rd.u8() else {
-        return fail(w, BAD).await;
+        return bad_layout(w, "Auto").await;
     };
     let mut mobs = Vec::new();
     match kind {
         auto::OPEN => {}
         auto::START => {
             let Some(n) = rd.u16() else {
-                return fail(w, BAD).await;
+                return bad_layout(w, "Auto").await;
             };
             if n as usize > auto::MOBS_MAX {
-                return fail(w, BAD).await;
+                return bad_layout(w, "Auto").await;
             }
             for _ in 0..n {
                 let Some(m) = rd.u32() else {
-                    return fail(w, BAD).await;
+                    return bad_layout(w, "Auto").await;
                 };
                 mobs.push(m);
             }
             if rd.u8().is_none() {
-                return fail(w, BAD).await;
+                return bad_layout(w, "Auto").await;
             }
         }
         auto::STOP => {
             if rd.u8().is_none() {
-                return fail(w, BAD).await;
+                return bad_layout(w, "Auto").await;
             }
         }
-        _ => return fail(w, BAD).await,
+        _ => return bad_layout(w, "Auto").await,
     }
     if !rd.done() {
-        return fail(w, BAD).await;
+        return bad_layout(w, "Auto").await;
     }
     watch(w, shared, conn, peer).await?;
     let now = (shared.clock)();

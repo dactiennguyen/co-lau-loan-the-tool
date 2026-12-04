@@ -68,7 +68,7 @@ impl Shared {
         Self {
             bosses: Arc::new(crate::tasks::boss::Bosses::new(
                 &catalog,
-                inventory::now_ms(),
+                common::time::now_ms(),
             )),
             map_bosses: crate::tasks::map_boss::fresh(&catalog),
             ground: Arc::new(game_core::ground::Ground::new(catalog.ground.clone())),
@@ -90,7 +90,7 @@ impl Shared {
             ranking: Arc::new(crate::handlers::ranking::Cache::new(
                 crate::handlers::ranking::CACHE_TTL,
             )),
-            clock: inventory::now_ms,
+            clock: common::time::now_ms,
             history: Arc::new(crate::history::Recorder::default()),
             activity: Arc::new(tokio::sync::Mutex::new(())),
         }
@@ -134,7 +134,7 @@ impl Shared {
         // Boss thế giới dựng phiên từ world.toml trước khi có bản sửa: đưa về bản đang chạy (chưa ai vào game).
         let (_, errors) = self
             .bosses
-            .reconfigure(&self.cat(), inventory::now_ms(), true);
+            .reconfigure(&self.cat(), common::time::now_ms(), true);
         w.extend(errors);
         w.extend(
             self.events
@@ -152,7 +152,7 @@ impl Shared {
     pub fn with_catalog(mut self, catalog: Catalog) -> Self {
         self.bosses = Arc::new(crate::tasks::boss::Bosses::new(
             &catalog,
-            inventory::now_ms(),
+            common::time::now_ms(),
         ));
         self.map_bosses = crate::tasks::map_boss::fresh(&catalog);
         self.ground = Arc::new(game_core::ground::Ground::new(catalog.ground.clone()));
@@ -313,6 +313,7 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
 }
 
 /// `f` từ chối thì bỏ thay đổi của nó, gửi Notice với câu từ chối và trả `None`.
+/// Lỗi của `f` là `GameError`: hàm nghiệp vụ chưa chuyển (trả `String`) thì gọi kèm `?` hoặc `.map_err(GameError::from)`.
 pub(crate) async fn act<W, F>(
     w: &mut W,
     shared: &Shared,
@@ -322,16 +323,16 @@ pub(crate) async fn act<W, F>(
 ) -> Result<Option<(Player, Outcome)>, String>
 where
     W: AsyncWrite + Unpin,
-    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), String> + Send,
+    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
 {
     let (Some(id), Some(pos)) = (conn.character_id, conn.pos) else {
-        return fail(w, "Chưa vào game").await.map(|()| None);
+        return fail_with(w, &CommonError::NotInGame).await.map(|()| None);
     };
     let cat = &*shared.cat();
     let layouts = shared.layouts.as_ref();
     let mut out = Outcome::default();
     let mut snap: Option<Player> = None;
-    let mut refused = None;
+    let mut refused: Option<GameError> = None;
     let mut deltas = Vec::new();
     let held = conn.held.take();
     let mut now_held = None;
@@ -394,9 +395,9 @@ where
     let look = items::look_of(&shared.cat(), &p);
     presence::update(shared, conn, Some(c.level), Some(look));
     crate::handlers::welfare::seen(shared, conn, &p);
-    crate::handlers::effects::seen(conn, &p.character, inventory::now_ms());
+    crate::handlers::effects::seen(conn, &p.character, common::time::now_ms());
     if let Some(e) = refused {
-        notice(w, &e).await?;
+        notice_with(w, &e).await?;
         return Ok(None);
     }
     crate::handlers::mail::level_up(shared, peer, id, from_level, p.character.level).await;
@@ -412,7 +413,7 @@ pub(crate) async fn plain<W, F>(
 ) -> Result<(), String>
 where
     W: AsyncWrite + Unpin,
-    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), String> + Send,
+    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
 {
     if let Some((p, out)) = act(w, shared, conn, peer, f).await? {
         send_outcome(w, &shared.cat(), &p, &out, true).await?;
@@ -422,6 +423,14 @@ where
 
 pub(crate) async fn notice<W: AsyncWrite + Unpin>(w: &mut W, text: &str) -> Result<(), String> {
     send(w, s2c::NOTICE, &notice_body(text)).await
+}
+
+/// Notice với câu của enum lời (dịch bằng `crate::text::tr`).
+pub(crate) async fn notice_with<W: AsyncWrite + Unpin, M: Msg + ?Sized>(
+    w: &mut W,
+    msg: &M,
+) -> Result<(), String> {
+    notice(w, &crate::text::tr(msg)).await
 }
 
 pub(crate) async fn send_bag<W: AsyncWrite + Unpin>(
@@ -469,7 +478,7 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
         send(w, s2c::QUEST_DONE, &quest_done_body(*id, name, lines)).await?;
     }
     for n in &out.notices {
-        send(w, s2c::NOTICE, &notice_body(n)).await?;
+        send(w, s2c::NOTICE, &notice_body(&crate::text::tr(n))).await?;
     }
     for d in &out.daily {
         send(
@@ -501,7 +510,7 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
             send(w, s2c::DURABILITY, &durability_body(cat, p)).await?;
         }
         if out.effects_changed {
-            let body = effects_body(&p.character, inventory::now_ms());
+            let body = effects_body(&p.character, common::time::now_ms());
             send(w, s2c::EFFECTS, &body).await?;
         }
     }

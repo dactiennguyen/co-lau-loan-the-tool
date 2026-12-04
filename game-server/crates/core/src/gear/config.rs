@@ -1,5 +1,6 @@
 //! Bảng `[gear]` của `data/world.toml`: khoảng chỉ số theo loại và bậc, phẩm chất, cường hoá. Luật: docs/rules/items.md#chỉ-số-riêng-từng-món
 
+use crate::common::Quality;
 use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
@@ -248,7 +249,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if g.quality_percent.iter().any(|&p| p == 0 || p > PERCENT_MAX) {
         out.push(format!("gear: quality_percent cần 1–{PERCENT_MAX}"));
     }
-    if g.shop_quality > 3 {
+    if !Quality::is_valid_id(g.shop_quality) {
         out.push("gear: shop_quality ngoài 0..=3".into());
     }
     if g.element_match_percent.iter().any(|&p| p > PERCENT_MAX) {
@@ -263,7 +264,10 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 t.need
             ));
         }
-        if t.attack_percent > PERCENT_MAX || t.hp_percent > PERCENT_MAX || t.min_quality > 3 {
+        if t.attack_percent > PERCENT_MAX
+            || t.hp_percent > PERCENT_MAX
+            || !Quality::is_valid_id(t.min_quality)
+        {
             out.push(format!(
                 "gear.sets need {}: % cần 0–{PERCENT_MAX}, min_quality 0..=3",
                 t.need

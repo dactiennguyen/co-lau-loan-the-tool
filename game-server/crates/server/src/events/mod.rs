@@ -181,7 +181,7 @@ impl Events {
     }
 
     pub fn effective(&self) -> Percents {
-        self.effective_at(game_core::inventory::now_ms())
+        self.effective_at(game_core::common::time::now_ms())
     }
 
     pub fn xu_khoa_percent(&self) -> u32 {

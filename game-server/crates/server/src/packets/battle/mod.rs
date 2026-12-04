@@ -65,7 +65,7 @@ pub(crate) fn board(w: Writer, b: &game_core::match3::Board) -> Writer {
 pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
     let cat = &shared.cat();
     let now = Instant::now();
-    let now_ms = inventory::now_ms();
+    let now_ms = common::time::now_ms();
     let here: Vec<_> = cat
         .spawns
         .iter()
@@ -374,12 +374,8 @@ pub mod client {
             rd.u32()?,
             rd.u8()?,
         );
-        let cells = (0..rd.u16()?)
-            .map(|_| rd.u8())
-            .collect::<Option<Vec<_>>>()?;
-        let spawns = (0..rd.u16()?)
-            .map(|_| rd.u8().map(|v| v as i8 as i16))
-            .collect::<Option<Vec<_>>>()?;
+        let cells = rd.list_u16(|rd| rd.u8())?;
+        let spawns = rd.list_u16(|rd| rd.u8().map(|v| v as i8 as i16))?;
         let mut cleared = [0u16; 7];
         for c in cleared.iter_mut() {
             *c = rd.u16()?;
@@ -487,21 +483,19 @@ pub mod client {
 
     pub fn mobs(payload: &[u8]) -> Option<Vec<MobRow>> {
         let mut rd = Reader::new(payload);
-        let rows = (0..rd.u16()?)
-            .map(|_| {
-                Some(MobRow {
-                    spawn: rd.u32()?,
-                    mob: rd.u32()?,
-                    name: rd.str()?,
-                    level: rd.u16()?,
-                    element: rd.u8()?,
-                    sprite: rd.u32()?,
-                    x: rd.u16()?,
-                    y: rd.u16()?,
-                    state: rd.u8()?,
-                })
+        let rows = rd.list_u16(|rd| {
+            Some(MobRow {
+                spawn: rd.u32()?,
+                mob: rd.u32()?,
+                name: rd.str()?,
+                level: rd.u16()?,
+                element: rd.u8()?,
+                sprite: rd.u32()?,
+                x: rd.u16()?,
+                y: rd.u16()?,
+                state: rd.u8()?,
             })
-            .collect::<Option<Vec<_>>>()?;
+        })?;
         rd.done().then_some(rows)
     }
 
@@ -528,19 +522,17 @@ pub mod client {
     fn read_fighter(rd: &mut Reader) -> Option<FighterInfo> {
         let (hp, max_hp, mp, max_mp, rage) =
             (rd.u32()?, rd.u32()?, rd.u32()?, rd.u32()?, rd.u32()?);
-        let effects = (0..rd.u8()?)
-            .map(|_| {
-                let (skill, stat, down, amount, left) =
-                    (rd.u32()?, rd.u8()?, rd.u8()?, rd.u32()?, rd.u8()?);
-                let amount = amount as i64;
-                Some(EffectInfo {
-                    skill,
-                    stat,
-                    amount: if down == 1 { -amount } else { amount },
-                    left,
-                })
+        let effects = rd.list_u8(|rd| {
+            let (skill, stat, down, amount, left) =
+                (rd.u32()?, rd.u8()?, rd.u8()?, rd.u32()?, rd.u8()?);
+            let amount = amount as i64;
+            Some(EffectInfo {
+                skill,
+                stat,
+                amount: if down == 1 { -amount } else { amount },
+                left,
             })
-            .collect::<Option<Vec<_>>>()?;
+        })?;
         Some(FighterInfo {
             hp,
             max_hp,
@@ -624,9 +616,7 @@ pub mod client {
         let mut rd = Reader::new(payload);
         let side = rd.u8()?;
         let (r1, c1, r2, c2) = (rd.u8()?, rd.u8()?, rd.u8()?, rd.u8()?);
-        let spawns = (0..rd.u16()?)
-            .map(|_| rd.u8().map(|v| v as i8 as i16))
-            .collect::<Option<Vec<_>>>()?;
+        let spawns = rd.list_u16(|rd| rd.u8().map(|v| v as i8 as i16))?;
         let mut cleared = [0u16; 7];
         for c in cleared.iter_mut() {
             *c = rd.u16()?;
@@ -677,9 +667,7 @@ pub mod client {
     pub fn battle_end(payload: &[u8]) -> Option<BattleEnd> {
         let mut rd = Reader::new(payload);
         let (result, exp, xu) = (rd.u8()?, rd.u64()?, rd.u64()?);
-        let items = (0..rd.u8()?)
-            .map(|_| Some((rd.u32()?, rd.str()?, rd.u16()?)))
-            .collect::<Option<Vec<_>>>()?;
+        let items = rd.list_u8(|rd| Some((rd.u32()?, rd.str()?, rd.u16()?)))?;
         rd.done().then_some((result, exp, xu, items))
     }
 }

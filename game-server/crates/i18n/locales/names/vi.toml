@@ -1,0 +1,7 @@
+# Tên của các enum không có trong world.toml (tên hệ, vật phẩm, NPC, kỹ năng lấy từ world.toml).
+[names.quality]
+common = "Thường"
+rare = "Hiếm"
+precious = "Quý"
+epic = "Sử Thi"
+unknown = "?"

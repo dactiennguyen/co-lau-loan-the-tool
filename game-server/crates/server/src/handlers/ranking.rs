@@ -54,7 +54,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         _ => rd.u8(),
     };
     let Some(tab) = tab.filter(|_| rd.done()) else {
-        return fail(w, "Gói xếp hạng sai bố cục").await;
+        return bad_layout(w, "xếp hạng").await;
     };
     let Some(src) = ranking::source(tab) else {
         return notice(w, ranking::BAD_TAB).await;

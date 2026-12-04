@@ -77,7 +77,7 @@ pub mod client {
 
     /// Đọc khối [`stat_lines`]: `(mã chỉ số it0, tổng)`.
     pub(crate) fn read_stat_lines(rd: &mut Reader) -> Option<Vec<(u8, u32)>> {
-        (0..rd.u8()?).map(|_| Some((rd.u8()?, rd.u32()?))).collect()
+        rd.list_u8(|rd| Some((rd.u8()?, rd.u32()?)))
     }
 
     #[derive(Debug, Clone, PartialEq, Eq)]

@@ -2,8 +2,8 @@
 
 use sqlx::Row as _;
 
+use game_core::common::time::now_ms;
 use game_core::friends::{Added, Friend};
-use game_core::inventory::now_ms;
 
 use super::PgStore;
 use crate::{BoxFuture, FriendStore, StoreError};

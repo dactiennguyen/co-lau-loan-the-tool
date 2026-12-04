@@ -2,9 +2,10 @@
 //! Luật: docs/rules/movement.md#khoá-bản-đồ. Số đo của game gốc: docs/app/map-travel.md.
 //! Hàm chỉ đổi `Player` và `Outcome`; server chạy chúng trong `Store::update_player` (một transaction).
 
+use crate::action::Outcome;
 use crate::data::{Catalog, PortalKind, PORTAL_RANGE};
 use crate::model::Player;
-use crate::quests::{self, Outcome};
+use crate::quests;
 
 /// Lời từ chối, đúng từng byte chữ của `s2c/1256` game gốc (captures MT1, HB1, MP1–MP3, B6).
 pub const CLOSED: &str = "Khu vực này hiện tại chưa mở";

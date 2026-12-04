@@ -15,11 +15,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
 ) -> Result<(), String> {
     let mut rd = Reader::new(payload);
     let Some(raw) = rd.str().filter(|_| rd.done()) else {
-        return fail(w, "Gói GiftCode sai bố cục").await;
+        return bad_layout(w, "GiftCode").await;
     };
     let (Some(id), Some(level)) = (conn.character_id, conn.session.as_ref().map(|s| s.level()))
     else {
-        return fail(w, "Chưa vào game").await;
+        return fail_with(w, &CommonError::NotInGame).await;
     };
     let code = gc::normalize(&raw);
     if code.is_empty() {
@@ -76,7 +76,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             Err(e) => return result(w, Err(e)).await,
         }
     };
-    match shared.store.claim_gift(claim, inventory::now_ms()).await {
+    match shared.store.claim_gift(claim, common::time::now_ms()).await {
         Ok(Claimed::Sent(m)) => {
             eprintln!("[{peer}] nhập mã {code}: thư {}", m.id);
             result(w, Ok(())).await?;

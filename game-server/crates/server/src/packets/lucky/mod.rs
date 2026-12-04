@@ -60,9 +60,7 @@ pub mod client {
     }
 
     fn rows(rd: &mut Reader) -> Option<Vec<CardRow>> {
-        (0..rd.u8()?)
-            .map(|_| Some((rd.u32()?, rd.str()?, rd.u32()?, rd.u8()? != 0)))
-            .collect()
+        rd.list_u8(|rd| Some((rd.u32()?, rd.str()?, rd.u32()?, rd.u8()? != 0)))
     }
 
     pub fn lucky_result(payload: &[u8]) -> Option<LuckyResult> {

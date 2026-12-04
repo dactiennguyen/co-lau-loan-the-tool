@@ -15,11 +15,11 @@
 use serde::{Deserialize, Serialize};
 
 use super::{at_smith, finish, plus_name, received, Done, Quote, BAG_NO_ROOM, NOT_SUITABLE};
+use crate::action::Outcome;
 use crate::data::{Catalog, EquipSlot};
 use crate::gear::{Line, Stat};
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
-use crate::quests::Outcome;
 use crate::rng::Rng;
 use crate::wallet::Currency;
 

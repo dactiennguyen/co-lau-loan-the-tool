@@ -18,7 +18,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     match opcode {
         c2s::MAIL_SENT_LIST => {
             if !payload.is_empty() {
-                return fail(w, "Gói Thư đã gửi sai bố cục").await;
+                return bad_layout(w, "Thư đã gửi").await;
             }
             let list = shared.store.sent_mails(me, send::SENT_LIST_MAX).await;
             let list = db(w, peer, list).await?;
@@ -31,14 +31,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::MAIL_SEND => {
             let Some(draft) = read(payload) else {
-                return fail(w, "Gói gửi thư sai bố cục").await;
+                return bad_layout(w, "gửi thư").await;
             };
             let draft = match draft.checked() {
                 Ok(d) => d,
                 Err(e) => return result(w, false, &e).await,
             };
             let cat = shared.cat();
-            let now = inventory::now_ms();
+            let now = common::time::now_ms();
             let r = shared.store.send_player_mail(&cat, me, draft, now).await;
             let p = match db(w, peer, r).await? {
                 Ok(p) => p,
@@ -57,14 +57,12 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
 fn read(payload: &[u8]) -> Option<Draft> {
     let mut rd = Reader::new(payload);
     let (to, title, body) = (rd.str()?, rd.str()?, rd.str()?);
-    let items = (0..rd.u8()?)
-        .map(|_| {
-            Some(Attach {
-                slot: rd.u8()?,
-                qty: rd.u16()?,
-            })
+    let items = rd.list_u8(|rd| {
+        Some(Attach {
+            slot: rd.u8()?,
+            qty: rd.u16()?,
         })
-        .collect::<Option<Vec<_>>>()?;
+    })?;
     rd.done().then_some(Draft {
         to,
         title,

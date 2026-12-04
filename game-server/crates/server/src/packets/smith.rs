@@ -236,9 +236,7 @@ pub mod client {
             fee: rd.u64()?,
             fee_currency: rd.u8()?,
             luong: rd.u64()?,
-            preview: (0..rd.u8()?)
-                .map(|_| read_item(&mut rd, 0))
-                .collect::<Option<Vec<_>>>()?,
+            preview: rd.list_u8(|rd| read_item(rd, 0))?,
         };
         rd.done().then_some(q)
     }
@@ -257,12 +255,10 @@ pub mod client {
             job: rd.u8()?,
             success: rd.u8()? != 0,
             text: rd.str()?,
-            items: (0..rd.u8()?)
-                .map(|_| {
-                    let slot = rd.u8()?;
-                    read_item(&mut rd, slot)
-                })
-                .collect::<Option<Vec<_>>>()?,
+            items: rd.list_u8(|rd| {
+                let slot = rd.u8()?;
+                read_item(rd, slot)
+            })?,
         };
         rd.done().then_some(r)
     }
@@ -282,9 +278,8 @@ pub mod client {
             npc: rd.u32()?,
             name: rd.str()?,
             text: rd.str()?,
-            options: (0..rd.u8()?)
-                .map(|_| Some((rd.u8()?, rd.str()?, rd.u64()?, rd.u8()?, rd.u64()?)))
-                .collect::<Option<Vec<_>>>()?,
+            options: rd
+                .list_u8(|rd| Some((rd.u8()?, rd.str()?, rd.u64()?, rd.u8()?, rd.u64()?)))?,
         };
         rd.done().then_some(m)
     }

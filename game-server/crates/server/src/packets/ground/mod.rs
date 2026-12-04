@@ -64,24 +64,22 @@ pub mod client {
     pub fn ground_items(payload: &[u8]) -> Option<(u16, Vec<GroundRow>)> {
         let mut rd = Reader::new(payload);
         let map = rd.u16()?;
-        let rows = (0..rd.u16()?)
-            .map(|_| {
-                Some(GroundRow {
-                    id: rd.u64()?,
-                    item_id: rd.u32()?,
-                    name: rd.str()?,
-                    qty: rd.u32()?,
-                    x: rd.u16()?,
-                    y: rd.u16()?,
-                    element: rd.u8()?,
-                    quality: rd.u8()?,
-                    owner: rd.u64()? as i64,
-                    protect_ms: rd.u32()?,
-                    expire_ms: rd.u32()?,
-                    stats: crate::packets::gear::client::read_stat_lines(&mut rd)?,
-                })
+        let rows = rd.list_u16(|rd| {
+            Some(GroundRow {
+                id: rd.u64()?,
+                item_id: rd.u32()?,
+                name: rd.str()?,
+                qty: rd.u32()?,
+                x: rd.u16()?,
+                y: rd.u16()?,
+                element: rd.u8()?,
+                quality: rd.u8()?,
+                owner: rd.u64()? as i64,
+                protect_ms: rd.u32()?,
+                expire_ms: rd.u32()?,
+                stats: crate::packets::gear::client::read_stat_lines(rd)?,
             })
-            .collect::<Option<Vec<_>>>()?;
+        })?;
         rd.done().then_some((map, rows))
     }
 

@@ -30,33 +30,33 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     match opcode {
         c2s::CHALLENGE => {
             let Some(spawn) = rd.u32().filter(|_| rd.done()) else {
-                return fail(w, "Gói Challenge sai bố cục").await;
+                return bad_layout(w, "Challenge").await;
             };
             challenge(w, shared, conn, peer, spawn).await?;
         }
         c2s::BATTLE_MOVE => {
             let cells = (rd.u8(), rd.u8(), rd.u8(), rd.u8(), rd.u32());
             let (Some(r1), Some(c1), Some(r2), Some(c2), Some(seq)) = cells else {
-                return fail(w, "Gói BattleMove sai bố cục").await;
+                return bad_layout(w, "BattleMove").await;
             };
             if !rd.done() {
-                return fail(w, "Gói BattleMove sai bố cục").await;
+                return bad_layout(w, "BattleMove").await;
             }
             let mv = Move::new(r1 as usize, c1 as usize, r2 as usize, c2 as usize);
             player_move(w, shared, conn, peer, mv, seq).await?;
         }
         c2s::FLEE => {
             if !rd.done() {
-                return fail(w, "Gói Flee sai bố cục").await;
+                return bad_layout(w, "Flee").await;
             }
             flee(w, shared, conn, peer).await?;
         }
         c2s::BATTLE_SKILL => {
             let (Some(skill), Some(seq)) = (rd.u32(), rd.u32()) else {
-                return fail(w, "Gói BattleSkill sai bố cục").await;
+                return bad_layout(w, "BattleSkill").await;
             };
             if !rd.done() {
-                return fail(w, "Gói BattleSkill sai bố cục").await;
+                return bad_layout(w, "BattleSkill").await;
             }
             cast(w, shared, conn, peer, skill, seq).await?;
         }
@@ -104,7 +104,7 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
         return notice(w, &format!("Không có quái {spawn_id}")).await;
     };
     let Some(pos) = conn.pos else {
-        return fail(w, "Chưa vào game").await;
+        return fail_with(w, &CommonError::NotInGame).await;
     };
     let (sx, sy) = shared
         .map_bosses
@@ -142,7 +142,7 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
         let joined = shared
             .bosses
             .get(spawn_id)
-            .map(|mut pool| pool.join(c.id, &c.name, c.level, inventory::now_ms()));
+            .map(|mut pool| pool.join(c.id, &c.name, c.level, common::time::now_ms()));
         return match joined {
             Some(Ok(j)) => {
                 // Điểm năng động: vào trận boss thế giới (Bạch Hổ) một lần mỗi ngày (docs/rules/activity.md).
@@ -253,7 +253,7 @@ pub(crate) async fn duel<W: AsyncWrite + Unpin>(
         return notice(w, &format!("Không có quái {mob_id}")).await;
     };
     if conn.fight.is_some() {
-        return notice(w, "Đang trong trận").await;
+        return notice_with(w, &CommonError::InBattle).await;
     }
     begin(w, shared, conn, peer, p, 0, mob, None, None).await
 }
@@ -509,16 +509,16 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     let me = f.battle.player;
     let mut used = None;
     let done = act(w, shared, conn, peer, |cat, p, out| {
-        let it = items::at(&p.bag, slot).ok_or("Ô này không có đồ")?;
-        let def = cat
-            .item(it.item_id)
-            .ok_or("Vật phẩm không còn trong dữ liệu")?;
+        let it = items::at(&p.bag, slot).ok_or(CommonError::SlotEmpty)?;
+        let def = cat.item(it.item_id).ok_or(CommonError::ItemGone)?;
         let e = def
             .use_effect
             .as_ref()
-            .ok_or(format!("{} không dùng được", def.name))?;
+            .ok_or_else(|| inventory::InventoryError::NotUsable {
+                item: def.name.clone(),
+            })?;
         if !e.heals() && e.mp == 0 {
-            return Err(format!("{} chỉ dùng được ngoài trận", def.name));
+            return Err(format!("{} chỉ dùng được ngoài trận", def.name).into());
         }
         // Hồi theo HP tối đa trong trận (Hoàn Linh Dược: `docs/rules/items.md`).
         let hp = e.heal(me.max_hp).min(me.max_hp.saturating_sub(me.hp));
@@ -693,7 +693,15 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     let mut rewards = Rewards::default();
     let exp_percent = shared.events.exp_percent();
     let done = act(w, shared, conn, peer, |cat, p, out| {
-        rewards = apply_result_with(cat, p, &battle, &mob, inventory::now_ms(), exp_percent, out);
+        rewards = apply_result_with(
+            cat,
+            p,
+            &battle,
+            &mob,
+            common::time::now_ms(),
+            exp_percent,
+            out,
+        );
         wear_after(cat, p, &extra_wear, out);
         Ok(())
     })

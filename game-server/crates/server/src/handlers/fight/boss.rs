@@ -26,7 +26,7 @@ pub(crate) fn boss_sync(shared: &Shared, f: &mut Fight) -> Option<End> {
     }
     let session = f.boss?;
     let mut pool = shared.bosses.get(f.battle.spawn_id)?;
-    match pool.hp_of(session, inventory::now_ms()) {
+    match pool.hp_of(session, common::time::now_ms()) {
         Ok(hp) => {
             f.battle.mob.hp = hp;
             None
@@ -64,7 +64,7 @@ pub(crate) fn boss_hit(shared: &Shared, id: i64, f: &mut Fight, before: u64) {
     let Some(mut pool) = shared.bosses.get(spawn) else {
         return;
     };
-    let h = pool.hit(session, id, amount, inventory::now_ms());
+    let h = pool.hit(session, id, amount, common::time::now_ms());
     if let Some(s) = h.broadcast {
         crate::handlers::boss::push_hp(shared, &pool, spawn, &s);
     }
@@ -132,12 +132,14 @@ fn map_boss_hit(shared: &Shared, f: &mut Fight, gen: u32, before: u64) {
     let (spawn, zone) = (f.battle.spawn_id, f.zone);
     let amount = f.battle.dealt.saturating_sub(before);
     let cat = shared.cat();
-    let hit =
-        shared
-            .map_bosses
-            .lock()
-            .unwrap()
-            .hit(&cat, spawn, zone, gen, amount, inventory::now_ms());
+    let hit = shared.map_bosses.lock().unwrap().hit(
+        &cat,
+        spawn,
+        zone,
+        gen,
+        amount,
+        common::time::now_ms(),
+    );
     match hit {
         Some(h) => {
             f.battle.dealt -= amount - h.credited as u64;

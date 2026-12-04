@@ -107,9 +107,7 @@ pub mod client {
 
     pub fn mail_list(payload: &[u8]) -> Option<Vec<MailHeader>> {
         let mut rd = Reader::new(payload);
-        let v = (0..rd.u8()?)
-            .map(|_| read_header(&mut rd))
-            .collect::<Option<Vec<_>>>()?;
+        let v = rd.list_u8(|rd| read_header(rd))?;
         rd.done().then_some(v)
     }
 

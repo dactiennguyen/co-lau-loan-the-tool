@@ -14,10 +14,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
 ) -> Result<(), String> {
     let mut rd = Reader::new(payload);
     let (Some(place), Some(slot)) = (rd.u8(), rd.u8()) else {
-        return fail(w, "Gói ItemDetail sai bố cục").await;
+        return bad_layout(w, "ItemDetail").await;
     };
     if !rd.done() || place > gear::BAG {
-        return fail(w, "Gói ItemDetail sai bố cục").await;
+        return bad_layout(w, "ItemDetail").await;
     }
     let mut found = None;
     act(w, shared, conn, peer, |cat, p, _| {

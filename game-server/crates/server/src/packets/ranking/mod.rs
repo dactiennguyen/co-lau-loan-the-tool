@@ -43,26 +43,22 @@ pub mod client {
     /// `(mã tab, tên, tên cột)`.
     pub fn ranking_tabs(payload: &[u8]) -> Option<Vec<(u8, String, String)>> {
         let mut rd = Reader::new(payload);
-        let v = (0..rd.u8()?)
-            .map(|_| Some((rd.u8()?, rd.str()?, rd.str()?)))
-            .collect::<Option<Vec<_>>>()?;
+        let v = rd.list_u8(|rd| Some((rd.u8()?, rd.str()?, rd.str()?)))?;
         rd.done().then_some(v)
     }
 
     pub fn ranking_list(payload: &[u8]) -> Option<Board> {
         let mut rd = Reader::new(payload);
         let tab = rd.u8()?;
-        let rows = (0..rd.u8()?)
-            .map(|_| {
-                Some(Row {
-                    rank: rd.u32()?,
-                    id: rd.u64()? as i64,
-                    name: rd.str()?,
-                    value: rd.u32()?,
-                    at: rd.u64()?,
-                })
+        let rows = rd.list_u8(|rd| {
+            Some(Row {
+                rank: rd.u32()?,
+                id: rd.u64()? as i64,
+                name: rd.str()?,
+                value: rd.u32()?,
+                at: rd.u64()?,
             })
-            .collect::<Option<Vec<_>>>()?;
+        })?;
         let mine = Mine {
             rank: rd.u32()?,
             value: rd.u32()?,

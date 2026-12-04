@@ -180,6 +180,11 @@ impl Catalog {
         self.elements.iter().find(|e| e.id == id)
     }
 
+    /// Tên hệ trong world.toml (`[[element]] name`); món không hệ (mã 0) hay mã lạ là `None`.
+    pub fn element_name(&self, id: u8) -> Option<&str> {
+        self.element(id).map(|e| e.name.as_str())
+    }
+
     pub fn skill(&self, id: u32) -> Option<&SkillDef> {
         self.skills.iter().find(|k| k.id == id)
     }

@@ -399,7 +399,7 @@ fn a_full_bag_keeps_the_reward_waiting() {
     let mut out = Outcome::default();
     talk_near(&cat, &mut p, 1, &mut out).unwrap();
     assert_eq!(state(&p, 1), Some((3, 0, false)), "chờ nhận thưởng");
-    assert!(out.notices[0].starts_with("Túi đầy"));
+    assert!(out.notices[0].as_text().unwrap().starts_with("Túi đầy"));
     assert_eq!((p.character.level, p.character.xu), (1, 0));
 
     p.bag.pop();

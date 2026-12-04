@@ -72,7 +72,7 @@ fn app_with(shared: Shared, ui: Option<&Path>) -> Router {
 
 /// Hạn 10 năm: vài test đặt đồng hồ server tới tương lai (`history_clock`).
 fn claims(id: u64, user: &str, pwd: u64) -> jwt::Claims {
-    let now = game_core::inventory::now_ms() / 1000;
+    let now = game_core::common::time::now_ms() / 1000;
     jwt::Claims {
         iss: jwt::ISSUER.into(),
         sub: id.to_string(),
@@ -2234,7 +2234,7 @@ async fn players_market_and_logs_can_be_filtered_and_sorted() {
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
 
     // Hai tin: An bán 5.000, Bình bán 9.000.
-    let now = game_core::inventory::now_ms();
+    let now = game_core::common::time::now_ms();
     for (id, price) in [(a, 5_000), (b, 9_000)] {
         store
             .market_list(&cat, id, 0, 1, price, now)
@@ -3078,7 +3078,7 @@ async fn round_two_keys_are_editable_and_world_bosses_wait_for_the_open_session(
     assert!(r.text.contains("Boss đang mở phiên"), "{}", r.text);
     // Hạ boss (phiên hết, chờ ra lại): sửa được; boss đã chết giữ máu 0, phiên sau lấy máu mới.
     {
-        let now = game_core::inventory::now_ms();
+        let now = game_core::common::time::now_ms();
         let mut pool = shared.bosses.get(spawn).unwrap();
         let s = pool.join(1, "An", 10, now).unwrap();
         pool.hit(s.session, 1, u64::MAX, now);
@@ -3147,7 +3147,7 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
     let a = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
     let b = new_player(store.as_ref(), &cat, "khac0001", "Trần Hưng").await;
     let app = app_with(shared_with(store.clone()), None);
-    let now = game_core::inventory::now_ms();
+    let now = game_core::common::time::now_ms();
 
     let tanthu = game_core::giftcode::find(&cat, "TANTHU").unwrap();
     for who in [a, b] {

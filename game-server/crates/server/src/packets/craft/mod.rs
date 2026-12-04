@@ -86,9 +86,7 @@ pub mod client {
                 rd.u64()?,
                 rd.u8()? != 0,
             );
-            let inputs = (0..rd.u8()?)
-                .map(|_| Some((rd.u32()?, rd.str()?, rd.u16()?)))
-                .collect::<Option<Vec<_>>>()?;
+            let inputs = rd.list_u8(|rd| Some((rd.u32()?, rd.str()?, rd.u16()?)))?;
             out.push(RecipeRow {
                 id,
                 group,
@@ -111,9 +109,7 @@ pub mod client {
     pub fn read_craft_result(payload: &[u8]) -> Option<(u16, u16, u16, Vec<u32>)> {
         let mut rd = Reader::new(payload);
         let head = (rd.u16()?, rd.u16()?, rd.u16()?);
-        let items = (0..rd.u8()?)
-            .map(|_| rd.u32())
-            .collect::<Option<Vec<_>>>()?;
+        let items = rd.list_u8(|rd| rd.u32())?;
         rd.done().then_some((head.0, head.1, head.2, items))
     }
 }

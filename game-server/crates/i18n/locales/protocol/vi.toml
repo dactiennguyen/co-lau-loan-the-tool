@@ -1,0 +1,3 @@
+# Gói của client sai (core::action::ProtocolError). Server gửi Error rồi đóng kết nối.
+[protocol]
+bad_layout = "Gói %{packet} sai bố cục"

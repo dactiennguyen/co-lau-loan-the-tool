@@ -24,22 +24,18 @@ enum Request {
 
 /// `u8 n, n × u8 ô`.
 fn read_slots(rd: &mut Reader) -> Option<Vec<u8>> {
-    (0..rd.u8()?).map(|_| rd.u8()).collect()
+    rd.list_u8(|rd| rd.u8())
 }
 
 /// `u8 n, n × {u8 ô, u16 số viên}`.
 fn read_stones(rd: &mut Reader) -> Option<Vec<(u8, u16)>> {
-    (0..rd.u8()?).map(|_| Some((rd.u8()?, rd.u16()?))).collect()
+    rd.list_u8(|rd| Some((rd.u8()?, rd.u16()?)))
 }
 
 /// `(bắt đầu?, yêu cầu)` của gói 110–113, 116–118; sai bố cục là `None`.
 fn parse(op: u16, payload: &[u8]) -> Option<(bool, Request)> {
     let mut rd = Reader::new(payload);
-    let start = match rd.u8()? {
-        0 => false,
-        1 => true,
-        _ => return None,
-    };
+    let start = rd.flag()?;
     let req = match op {
         c2s::SMITH_UPGRADE => {
             let careful = rd.u8()? != 0;
@@ -90,7 +86,7 @@ where
         return luong(w, shared, conn, peer, op, payload).await;
     }
     let Some((start, req)) = parse(op, payload) else {
-        return fail(w, &format!("Gói {op} (Pháp sư) sai bố cục")).await;
+        return bad_layout(w, &format!("{op} (Pháp sư)")).await;
     };
     let job = match &req {
         Request::Upgrade(_) => Job::Upgrade,
@@ -180,10 +176,10 @@ where
         Some(0)
     };
     let (Some(npc), Some(option)) = (npc, option) else {
-        return fail(w, "Gói Đổi lượng sai bố cục").await;
+        return bad_layout(w, "Đổi lượng").await;
     };
     if !rd.done() {
-        return fail(w, "Gói Đổi lượng sai bố cục").await;
+        return bad_layout(w, "Đổi lượng").await;
     }
     if op == c2s::LUONG_EXCHANGE {
         let Some(seen) = seen(shared, conn) else {
@@ -197,7 +193,7 @@ where
                 changed = true;
                 return Err(SHOP_STALE.into());
             }
-            shops::exchange(cat, p, npc, option, out)
+            shops::exchange(cat, p, npc, option, out).map_err(GameError::from)
         })
         .await?;
         if let Some((p, out)) = r {
@@ -261,10 +257,10 @@ where
     if op == c2s::BUY {
         let (npc, shop_id, slot, qty) = (rd.u32(), rd.u16(), rd.u32(), rd.u16());
         let (Some(npc), Some(shop_id), Some(slot), Some(qty)) = (npc, shop_id, slot, qty) else {
-            return fail(w, "Gói Buy sai bố cục").await;
+            return bad_layout(w, "Buy").await;
         };
         if !rd.done() {
-            return fail(w, "Gói Buy sai bố cục").await;
+            return bad_layout(w, "Buy").await;
         }
         let Some(seen) = seen(shared, conn) else {
             notice(w, SHOP_STALE).await?;
@@ -300,7 +296,7 @@ where
         return Ok(());
     }
     let Some(npc) = rd.u32().filter(|_| rd.done()) else {
-        return fail(w, "Gói OpenShop sai bố cục").await;
+        return bad_layout(w, "OpenShop").await;
     };
     open_shop(w, shared, conn, peer, npc).await
 }

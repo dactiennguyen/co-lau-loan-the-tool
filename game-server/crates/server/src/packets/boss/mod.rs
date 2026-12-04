@@ -154,12 +154,8 @@ pub mod client {
     pub fn reward(payload: &[u8]) -> Option<(u32, String, Vec<String>, Vec<String>)> {
         let mut rd = Reader::new(payload);
         let (spawn, boss) = (rd.u32()?, rd.str()?);
-        let titles = (0..rd.u8()?)
-            .map(|_| rd.str())
-            .collect::<Option<Vec<_>>>()?;
-        let lines = (0..rd.u8()?)
-            .map(|_| rd.str())
-            .collect::<Option<Vec<_>>>()?;
+        let titles = rd.list_u8(|rd| rd.str())?;
+        let lines = rd.list_u8(|rd| rd.str())?;
         rd.done().then_some((spawn, boss, titles, lines))
     }
 }

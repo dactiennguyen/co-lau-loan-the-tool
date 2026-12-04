@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 game-protocol = { workspace = true, features = ["io"] }
 game-core.workspace = true
+game-i18n.workspace = true
 game-storage.workspace = true
 tokio.workspace = true
 pbkdf2.workspace = true

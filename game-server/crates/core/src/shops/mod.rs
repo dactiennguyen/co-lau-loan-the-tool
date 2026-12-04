@@ -4,11 +4,11 @@ mod config;
 
 pub use config::*;
 
+use crate::action::{GameError, Outcome};
 use crate::data::{Catalog, TALK_RANGE};
 use crate::inventory::{shop_near, TRADE_MAX};
 use crate::items::{self, Grant};
 use crate::model::Player;
-use crate::quests::Outcome;
 use crate::wallet::{self, amount_text, Currency};
 
 /// Mã của cửa hàng dựng từ `shop = [...]` của NPC.
@@ -101,7 +101,7 @@ pub fn buy(
     req: BuyRequest,
     gear_roll: u32,
     out: &mut Outcome,
-) -> Result<(), String> {
+) -> Result<(), GameError> {
     let BuyRequest {
         npc: npc_id,
         shop: shop_id,
@@ -126,7 +126,7 @@ pub fn buy(
     }
     let cost = row.price.saturating_mul(qty as u64);
     if wallet::balance(&p.character, row.currency) < cost {
-        return Err(format!("Không đủ {} để thực hiện", row.currency.name()));
+        return Err(format!("Không đủ {} để thực hiện", row.currency.name()).into());
     }
     let rolled = crate::gear::rollable(cat, row.item);
     let g = Grant {

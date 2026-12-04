@@ -1,5 +1,6 @@
 //! Boss, kiểm `world.toml`, mô phỏng trận (`docs/rules/admin.md`). Sự kiện ở `server_events.rs`.
 
+use game_core::common::Quality;
 use std::time::Duration;
 
 use axum::extract::State;
@@ -253,7 +254,7 @@ pub(crate) fn spec_player(cat: &Catalog, s: &PlayerSpec) -> Result<Player, ApiEr
                 g.item
             )));
         };
-        if g.quality > 3 || g.plus > 16 {
+        if !Quality::is_valid_id(g.quality) || g.plus > 16 {
             return Err(ApiError::invalid("Phẩm chất 0–3, cường hoá 0–16"));
         }
         equipment.push(Equipped {

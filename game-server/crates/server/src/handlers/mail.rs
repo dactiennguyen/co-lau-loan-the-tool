@@ -19,17 +19,17 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         _ => Some(0),
     };
     let Some(mail_id) = id.filter(|_| rd.done()) else {
-        return fail(w, "Gói hòm thư sai bố cục").await;
+        return bad_layout(w, "hòm thư").await;
     };
     let me = conn.character_id.unwrap_or(0);
     let store = shared.store.as_ref();
-    let now = inventory::now_ms();
+    let now = common::time::now_ms();
     let changes = matches!(
         opcode,
         c2s::MAIL_CLAIM | c2s::MAIL_CLAIM_ALL | c2s::MAIL_DELETE | c2s::MAIL_DELETE_SPENT
     );
     if changes && conn.fight.is_some() {
-        return notice(w, "Đang trong trận").await;
+        return notice_with(w, &CommonError::InBattle).await;
     }
     match opcode {
         c2s::MAIL_LIST => send_list(w, shared, me, peer).await,
@@ -91,7 +91,7 @@ async fn send_list<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
 ) -> Result<(), String> {
     let mails = db(w, peer, shared.store.mails(me, mail::LIST_MAX).await).await?;
-    let body = list_body(&mails, inventory::now_ms());
+    let body = list_body(&mails, common::time::now_ms());
     send(w, s2c::MAIL_LIST, &body).await
 }
 
@@ -120,7 +120,7 @@ async fn claim<W: AsyncWrite + Unpin>(
 ) -> Result<(), String> {
     let me = conn.character_id.unwrap_or(0);
     let cat = shared.cat();
-    let now = inventory::now_ms();
+    let now = common::time::now_ms();
     let done = db(w, peer, shared.store.claim_mail(&cat, me, pick, now).await).await?;
     let changed = done.money_changed || done.bag != done.bag_before;
     if changed {
@@ -177,7 +177,7 @@ pub(crate) async fn level_up(shared: &Shared, peer: SocketAddr, id: i64, from: u
         return;
     }
     let mails = mail::level::due(&shared.cat(), from, to);
-    let now = inventory::now_ms();
+    let now = common::time::now_ms();
     for m in mails {
         let title = m.title.clone();
         match shared.store.send_mail(id, m, now).await {
@@ -190,6 +190,6 @@ pub(crate) async fn level_up(shared: &Shared, peer: SocketAddr, id: i64, from: u
 
 pub fn push(shared: &Shared, to: i64, m: &Mail) {
     let pr = &shared.presence;
-    pr.send_to(&[to], s2c::MAIL_NEW, &new_body(m, inventory::now_ms()));
+    pr.send_to(&[to], s2c::MAIL_NEW, &new_body(m, common::time::now_ms()));
     pr.send_to(&[to], s2c::MAIL_UNREAD, &unread_body(true));
 }

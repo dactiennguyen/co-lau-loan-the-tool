@@ -17,25 +17,6 @@ use super::api::{ApiErrorBody, ApiResponse, Page, PageQ};
 use super::error::{ApiError, ApiResult, PathArg, QueryArg};
 use super::Admin;
 
-pub fn element_name(e: u8) -> &'static str {
-    match e {
-        1 => "Hỏa",
-        2 => "Lôi",
-        4 => "Thủy",
-        _ => "",
-    }
-}
-
-pub fn quality_name(q: u8) -> &'static str {
-    match q {
-        0 => "Thường",
-        1 => "Hiếm",
-        2 => "Quý",
-        3 => "Sử Thi",
-        _ => "?",
-    }
-}
-
 /// Email: giữ 2 ký tự đầu và đuôi `@…` ("ng*********@gmail.com"). Tài khoản tạo trước khi đăng ký bằng email
 /// (cột còn số điện thoại): giữ 3 ký tự cuối như trước.
 pub fn mask_email(email: &str) -> String {
@@ -52,6 +33,11 @@ pub fn mask_email(email: &str) -> String {
             "*".repeat(hidden) + &chars[hidden..].iter().collect::<String>()
         }
     }
+}
+
+/// Tên hệ trong world.toml; món không hệ là chuỗi rỗng.
+fn element_name(cat: &Catalog, e: u8) -> String {
+    cat.element_name(e).unwrap_or_default().to_string()
 }
 
 #[derive(Serialize, ToSchema)]
@@ -266,9 +252,9 @@ pub struct ItemOut {
     pub locked: bool,
     pub plus: u8,
     pub element: u8,
-    pub element_name: &'static str,
+    pub element_name: String,
     pub quality: u8,
-    pub quality_name: &'static str,
+    pub quality_name: String,
     pub roll: u32,
     pub lines: Vec<LineOut>,
 }
@@ -292,9 +278,9 @@ pub(crate) fn item_out(
         locked,
         plus,
         element,
-        element_name: element_name(element),
+        element_name: element_name(cat, element),
         quality,
-        quality_name: quality_name(quality),
+        quality_name: game_i18n::quality_name(game_i18n::DEFAULT_LOCALE, quality),
         roll,
         lines: gear::lines(cat, item_id, roll, quality, plus)
             .into_iter()
@@ -427,7 +413,7 @@ pub struct CharacterOut {
     pub id: i64,
     pub name: String,
     pub element: u8,
-    pub element_name: &'static str,
+    pub element_name: String,
     pub level: u16,
     pub exp: u64,
     pub exp_to_next: u64,
@@ -474,7 +460,7 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
             id: c.id,
             name: c.name.clone(),
             element: c.element,
-            element_name: element_name(c.element),
+            element_name: element_name(cat, c.element),
             level: c.level,
             exp: c.exp,
             exp_to_next: cat.exp_to_next(c.level),

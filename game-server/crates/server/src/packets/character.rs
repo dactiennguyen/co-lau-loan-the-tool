@@ -271,15 +271,13 @@ pub mod client {
     /// `None` là ô vừa trống.
     pub fn bag_slots(payload: &[u8]) -> Option<Vec<(u8, Option<BagRow>)>> {
         let mut rd = Reader::new(payload);
-        let v = (0..rd.u8()?)
-            .map(|_| {
-                let slot = rd.u8()?;
-                Some(match rd.u8()? {
-                    0 => (slot, None),
-                    _ => (slot, Some(read_bag_item(&mut rd, slot)?)),
-                })
+        let v = rd.list_u8(|rd| {
+            let slot = rd.u8()?;
+            Some(match rd.u8()? {
+                0 => (slot, None),
+                _ => (slot, Some(read_bag_item(rd, slot)?)),
             })
-            .collect::<Option<Vec<_>>>()?;
+        })?;
         rd.done().then_some(v)
     }
 
@@ -287,12 +285,10 @@ pub mod client {
     pub fn bag(payload: &[u8]) -> Option<(u8, Vec<BagRow>)> {
         let mut rd = Reader::new(payload);
         let capacity = rd.u8()?;
-        let rows = (0..rd.u8()?)
-            .map(|_| {
-                let slot = rd.u8()?;
-                read_bag_item(&mut rd, slot)
-            })
-            .collect::<Option<Vec<_>>>()?;
+        let rows = rd.list_u8(|rd| {
+            let slot = rd.u8()?;
+            read_bag_item(rd, slot)
+        })?;
         rd.done().then_some((capacity, rows))
     }
 
@@ -316,18 +312,14 @@ pub mod client {
     /// Effects: `[(loại, phần trăm, ms còn lại)]`.
     pub fn effects(payload: &[u8]) -> Option<Vec<(u8, u16, u64)>> {
         let mut rd = Reader::new(payload);
-        let v = (0..rd.u8()?)
-            .map(|_| Some((rd.u8()?, rd.u16()?, rd.u64()?)))
-            .collect::<Option<Vec<_>>>()?;
+        let v = rd.list_u8(|rd| Some((rd.u8()?, rd.u16()?, rd.u64()?)))?;
         rd.done().then_some(v)
     }
 
     /// Durability: `[(nơi, ô, độ bền, tối đa)]`.
     pub fn durability(payload: &[u8]) -> Option<Vec<(u8, u8, u32, u32)>> {
         let mut rd = Reader::new(payload);
-        let v = (0..rd.u8()?)
-            .map(|_| Some((rd.u8()?, rd.u8()?, rd.u32()?, rd.u32()?)))
-            .collect::<Option<Vec<_>>>()?;
+        let v = rd.list_u8(|rd| Some((rd.u8()?, rd.u8()?, rd.u32()?, rd.u32()?)))?;
         rd.done().then_some(v)
     }
 
@@ -357,23 +349,21 @@ pub mod client {
     /// Equipment đủ thuộc tính; `qty` luôn 1, `slot` là ô trang bị.
     pub fn equipment_rows(payload: &[u8]) -> Option<Vec<BagRow>> {
         let mut rd = Reader::new(payload);
-        let v = (0..rd.u8()?)
-            .map(|_| {
-                let slot = rd.u8()?;
-                let (item_id, name) = (rd.u32()?, rd.str()?);
-                Some(BagRow {
-                    slot,
-                    item_id,
-                    name,
-                    qty: 1,
-                    locked: rd.u8()? != 0,
-                    plus: rd.u8()?,
-                    element: rd.u8()?,
-                    quality: rd.u8()?,
-                    stats: read_stat_lines(&mut rd)?,
-                })
+        let v = rd.list_u8(|rd| {
+            let slot = rd.u8()?;
+            let (item_id, name) = (rd.u32()?, rd.str()?);
+            Some(BagRow {
+                slot,
+                item_id,
+                name,
+                qty: 1,
+                locked: rd.u8()? != 0,
+                plus: rd.u8()?,
+                element: rd.u8()?,
+                quality: rd.u8()?,
+                stats: read_stat_lines(rd)?,
             })
-            .collect::<Option<Vec<_>>>()?;
+        })?;
         rd.done().then_some(v)
     }
 
@@ -401,24 +391,22 @@ pub mod client {
 
     pub fn skills(payload: &[u8]) -> Option<Vec<SkillRow>> {
         let mut rd = Reader::new(payload);
-        let v = (0..rd.u16()?)
-            .map(|_| {
-                Some(SkillRow {
-                    id: rd.u32()?,
-                    name: rd.str()?,
-                    requires: rd.u32()?,
-                    level: rd.u8()?,
-                    max_level: rd.u8()?,
-                    next_level: rd.u16()?,
-                    next_points: rd.u8()?,
-                    mp: rd.u32()?,
-                    damage: rd.u32()?,
-                    usable: rd.u8()? == 1,
-                    text: rd.str()?,
-                    next_text: rd.str()?,
-                })
+        let v = rd.list_u16(|rd| {
+            Some(SkillRow {
+                id: rd.u32()?,
+                name: rd.str()?,
+                requires: rd.u32()?,
+                level: rd.u8()?,
+                max_level: rd.u8()?,
+                next_level: rd.u16()?,
+                next_points: rd.u8()?,
+                mp: rd.u32()?,
+                damage: rd.u32()?,
+                usable: rd.u8()? == 1,
+                text: rd.str()?,
+                next_text: rd.str()?,
             })
-            .collect::<Option<Vec<_>>>()?;
+        })?;
         rd.done().then_some(v)
     }
 }

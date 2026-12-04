@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use game_core::inventory::now_ms;
+use game_core::common::time::now_ms;
 use game_core::model::Player;
 use game_core::ranking::{self, Entry, Mine, Row, Source};
 

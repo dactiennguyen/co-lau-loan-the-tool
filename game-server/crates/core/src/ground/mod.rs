@@ -12,10 +12,10 @@ mod expect;
 pub use config::*;
 pub use expect::*;
 
+use crate::action::Outcome;
 use crate::data::{Catalog, MobDef};
 use crate::items::{self, Grant};
 use crate::model::Player;
-use crate::quests::Outcome;
 use crate::rng::Rng;
 use crate::wallet::{self, Currency};
 
@@ -189,7 +189,7 @@ impl Ground {
     }
 
     pub fn now(&self) -> u64 {
-        crate::inventory::now_ms() + self.skew_ms.load(Ordering::Relaxed)
+        crate::common::time::now_ms() + self.skew_ms.load(Ordering::Relaxed)
     }
 
     pub fn advance(&self, ms: u64) {

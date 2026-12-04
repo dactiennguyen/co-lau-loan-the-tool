@@ -200,20 +200,24 @@ khớp gói server đang gửi; đổi gói có chủ ý thì `WRITE_VECTORS=1 c
 
 ```
 game-server/
-  Cargo.toml          workspace: 6 crate + crate test
+  Cargo.toml          workspace: 7 crate + crate test
   data/               world.toml (thế giới), maps/*.bin (lưới ô), maps.toml
   docs/rules/         luật và số đo của game gốc, mỗi tính năng một file (bảng ở mục Luật)
   crates/
     protocol/         game-protocol: Reader, Writer, opcode (opcodes.rs), khung gói; đọc/ghi khung qua tokio sau feature "io"
     core/             game-core: luật game thuần, không mạng, không database, không giao thức
+      src/action/       Outcome (kết quả một thao tác), GameError, CommonError, Notice, trait Msg (khoá i18n của lời)
+      src/common/       dùng chung: time (now_ms, HOUR_MS…), kinds (Element, Quality, ItemPlace)
       src/model/        Character, BagItem, Equipped, Player… (kiểu dữ liệu chung)
       src/data/         Catalog: đọc world.toml, mỗi phần tự kiểm dữ liệu (check_*)
-      src/<tính năng>/  mod.rs (luật), config.rs (phần của world.toml, nếu có), tests.rs
+      src/<tính năng>/  mod.rs (luật), messages.rs (enum lời), config.rs (phần của world.toml, nếu có), tests.rs
+    i18n/             game-i18n: câu cho người chơi theo ngôn ngữ, locales/<tính năng>/vi.toml, hàm tr (docs/rules/i18n.md)
     storage/          game-storage: trait Store, MailStore, MarketStore, AdminStore, ConfigStore; memory/, postgres/; migrations/
     server/           game-server: thư viện cổng game TCP
       src/net.rs        nghe TCP, khung gói, gửi gói, đóng kết nối
       src/router.rs     vòng một kết nối: thứ tự Hello → đăng nhập → vào game, chặn trong trận, chọn handler theo opcode
-      src/session.rs    Shared (dùng chung), Conn (một kết nối), act() chạy một thao tác trong transaction, send_outcome
+      src/session.rs    Shared (dùng chung), Conn (một kết nối), act() chạy một thao tác trong transaction, send_outcome, notice_with
+      src/text.rs       dịch enum lời sang câu (game_i18n)
       src/catalog_cell.rs  catalog đổi được lúc chạy (bản sửa của quản trị viên), `Shared::cat()`, shop_version
       src/handlers/     xử lý gói của client, mỗi tính năng một file
       src/packets/      tạo thân gói server gửi (và client::… đọc lại, cho test), mỗi tính năng một module; snapshots.rs
@@ -236,11 +240,12 @@ game-server/
   tools/              script sinh dữ liệu (world-from-data.py, shops-from-docs.py, items-from-data.py, items-catalog.py, skills-to-toml.py…)
 ```
 
-Hướng phụ thuộc: `core` không dùng crate nào của project; `storage` dùng `core`; `server` dùng cả ba; `admin` dùng `server` (chỉ API công khai và `admin_support`), `server` không biết gì về `admin`; `bin` ghép `server` và `admin`; `tests` chỉ dùng API công khai. Compiler giữ ranh giới này: luật trong `core` không gọi được mạng hay database.
+Hướng phụ thuộc: `core` không dùng crate nào của project; `i18n` và `storage` dùng `core`; `server` dùng cả bốn; `admin` dùng `server` (chỉ API công khai và `admin_support`), `server` không biết gì về `admin`; `bin` ghép `server` và `admin`; `tests` chỉ dùng API công khai. Compiler giữ ranh giới này: luật trong `core` không gọi được mạng hay database.
 
 | Muốn sửa | Ở đâu |
 |---|---|
-| Luật, công thức, câu báo của một tính năng | `crates/core/src/<tính năng>/mod.rs`, test ở `tests.rs` cạnh nó |
+| Luật, công thức của một tính năng | `crates/core/src/<tính năng>/mod.rs`, test ở `tests.rs` cạnh nó |
+| Câu báo cho người chơi | enum ở `crates/core/src/<tính năng>/messages.rs`, câu ở `crates/i18n/locales/<tính năng>/vi.toml` ([i18n.md](docs/rules/i18n.md)) |
 | Số liệu trong world.toml và cách kiểm | `crates/core/src/<tính năng>/config.rs` hay `crates/core/src/data/` |
 | Bố cục một gói server gửi | `crates/server/src/packets/<tính năng>`; test chụp byte ở `packets/snapshots.rs` |
 | Đọc gói client gửi, gọi luật, trả lời | `crates/server/src/handlers/<tính năng>.rs` |
@@ -254,18 +259,23 @@ Comment trong code chỉ giữ điều code không tự nói được (thứ t�
 
 ## Thêm một tính năng mới
 
+Quy tắc chung (tầng, enum lời, số là enum, hàm dùng chung, test): [docs/rules/code.md](docs/rules/code.md). Lời cho người
+chơi: [docs/rules/i18n.md](docs/rules/i18n.md).
+
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
 2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200, 210) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
-   - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng) và `&mut Outcome`; từ chối thì trả `Err(String)` là câu báo cho người chơi. Không gọi mạng hay database.
+   - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng), giờ `now` nếu cần và `&mut Outcome`; trả `Result<_, GameError>`. Không gọi mạng hay database, không ghép câu.
+   - `messages.rs`: `FriendsError` (từ chối) và `FriendsNotice` (thông báo), cài `Msg` với khoá `friends.*`; thêm vào `GameError` / `Notice` (`crates/core/src/action/`). Câu ở `crates/i18n/locales/friends/vi.toml`; thêm enum vào `all_messages()` của `crates/i18n/src/tests.rs`. Mẫu: `inventory/messages.rs`.
+   - Mã có nghĩa (loại, trạng thái…) là enum có `from_id`/`id`, không so số trần.
    - `config.rs` nếu có số trong world.toml: struct `serde` có `#[serde(default)]`, và hàm `problems(cat, &mut out)` kiểm dữ liệu.
-   - `tests.rs`: test luật, gồm mọi số đo trong `docs/rules/friends.md`.
+   - `tests.rs`: test luật, gồm mọi số đo trong `docs/rules/friends.md`; so lỗi và thông báo bằng enum, không so câu.
    - Khai `pub mod friends;` trong `crates/core/src/lib.rs`. Có `config.rs` thì thêm trường vào `Catalog` (`crates/core/src/data/catalog.rs`) và gọi `crate::friends::problems` trong `Catalog::problems`.
 4. **Lưu trữ** (nếu cần bảng mới). Thêm migration `crates/storage/migrations/00NN_friends.sql` (số tiếp theo; không sửa migration đã có). Thêm trait `FriendStore` ở `crates/storage/src/friends.rs`, cài cho `MemoryStore` (`memory/`) và `PgStore` (`postgres/`), rồi thêm vào ràng buộc của `Store` trong `store.rs`. Thao tác đổi cả nhân vật lẫn bảng mới thì chạy trong một transaction và khoá dòng nhân vật trước (như `postgres/mail.rs`). Dữ liệu chỉ thuộc một nhân vật và đọc cùng nhân vật thì đưa vào `Player` và `update_player` thay vì trait mới.
 5. **Gói server gửi.** Tạo `crates/server/src/packets/friends/mod.rs`: hàm `*_body(...) -> Vec<u8>` dùng `Writer`, và module `client` với hàm đọc lại từng gói (`Reader`) cho test; khai trong `packets/mod.rs` và cho `client.rs` re-export. Thêm một test chụp byte vào `packets/snapshots.rs`.
-6. **Xử lý gói.** Tạo `crates/server/src/handlers/friends.rs`: đọc gói bằng `Reader` (sai bố cục thì `fail(w, "Gói … sai bố cục")`), gọi luật qua `act(w, shared, conn, peer, |cat, p, out| friends::…)` để chạy trong transaction của nhân vật, rồi gửi gói và `send_outcome`. Khai trong `handlers/mod.rs`. Trong `crates/server/src/router.rs`: thêm opcode vào danh sách cần đã vào game, vào danh sách chặn khi đang trong trận nếu cần, và một nhánh trong `match` gọi handler. Gói cho người chơi khác đi qua `presence` (`send_to`, `send_on_map`).
+6. **Xử lý gói.** Tạo `crates/server/src/handlers/friends.rs`: đọc gói bằng `Reader` (`rd.list_u8`, `rd.flag()`; sai bố cục thì `bad_layout(w, "TênGói")`), lời gửi riêng bằng `notice_with(w, &msg)` / `fail_with(w, &msg)`, gọi luật qua `act(w, shared, conn, peer, |cat, p, out| friends::…)` để chạy trong transaction của nhân vật, rồi gửi gói và `send_outcome`. Khai trong `handlers/mod.rs`. Trong `crates/server/src/router.rs`: thêm opcode vào danh sách cần đã vào game, vào danh sách chặn khi đang trong trận nếu cần, và một nhánh trong `match` gọi handler. Gói cho người chơi khác đi qua `presence` (`send_to`, `send_on_map`).
 7. **Việc chạy nền** (nếu có, như hết hạn): `crates/server/src/tasks/friends.rs`, chạy bằng `tokio::spawn` trong `serve` (`net.rs`). Không giữ `Mutex` qua `.await`.
 8. **Test TCP.** `tests/friends_tcp.rs` (thêm `[[test]]` vào `tests/Cargo.toml`): hai người chơi thật qua socket, dùng `common::` để đăng ký và vào game; có một luồng trên PostgreSQL nếu tính năng ghi database (chạy khi có `TEST_DATABASE_URL`, xem `tests/mail_tcp.rs`).
 9. **Tài liệu.** Thêm các dòng vào bảng Giao thức dưới đây, thêm `docs/rules/friends.md` vào bảng Luật, cập nhật Việc tiếp theo và `docs/remake/roadmap.md`.
@@ -509,6 +519,8 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |
+| Quy tắc viết code: tầng, enum lời, số là enum, hàm dùng chung, test | [code.md](docs/rules/code.md) |
+| Lời theo ngôn ngữ: file locales, khoá, tham số, test, thêm ngôn ngữ | [i18n.md](docs/rules/i18n.md) |
 | API và trang quản trị: bật, tài khoản quản trị, JWT + refresh token, sửa người online, khoá tài khoản, lịch sử thao tác, cấu hình sửa lúc chạy (đồ rơi, cửa hàng, Đổi lượng), sự kiện và lịch (Xu khóa, EXP, tỉ lệ rơi), mô phỏng trận | [admin.md](docs/rules/admin.md) |
 
 ## Việc tiếp theo

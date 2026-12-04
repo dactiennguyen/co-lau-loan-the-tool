@@ -43,9 +43,7 @@ pub mod client {
     /// `(mã món, phí, loại tiền)`.
     pub fn open_fees(payload: &[u8]) -> Option<Vec<(u32, u64, u8)>> {
         let mut rd = Reader::new(payload);
-        let v = (0..rd.u16()?)
-            .map(|_| Some((rd.u32()?, rd.u64()?, rd.u8()?)))
-            .collect::<Option<Vec<_>>>()?;
+        let v = rd.list_u16(|rd| Some((rd.u32()?, rd.u64()?, rd.u8()?)))?;
         rd.done().then_some(v)
     }
 

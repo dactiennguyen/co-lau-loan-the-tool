@@ -14,7 +14,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     match opcode {
         c2s::DAILY_MENU => {
             let Some(npc) = rd.u32().filter(|_| rd.done()) else {
-                return fail(w, "Gói DailyMenu sai bố cục").await;
+                return bad_layout(w, "DailyMenu").await;
             };
             let today = (shared.today)();
             let mut menu = None;
@@ -30,14 +30,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::DAILY_ACTION => {
             let (Some(npc), Some(action)) = (rd.u32(), rd.u8()) else {
-                return fail(w, "Gói DailyAction sai bố cục").await;
+                return bad_layout(w, "DailyAction").await;
             };
             if !rd.done() {
-                return fail(w, "Gói DailyAction sai bố cục").await;
+                return bad_layout(w, "DailyAction").await;
             }
             let today = (shared.today)();
             plain(w, shared, conn, peer, |cat, p, out| {
-                daily::act(cat, p, npc, action, today, out)
+                daily::act(cat, p, npc, action, today, out).map_err(GameError::from)
             })
             .await?;
         }

@@ -1,6 +1,9 @@
 use super::*;
+use crate::action::{CommonError, GameError, Notice};
 use crate::items::starter_bag;
 use crate::model::Character;
+use InventoryError as E;
+use InventoryNotice as N;
 
 fn player(cat: &Catalog) -> Player {
     Player {
@@ -33,18 +36,28 @@ fn potions_heal_up_to_the_max() {
         (60, 9),
         "chỉ hồi tới mức tối đa"
     );
-    assert_eq!(out.notices, ["Dùng Bình máu nhỏ: +50 HP"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(N::Healed {
+            item: "Bình máu nhỏ".into(),
+            hp: 50
+        })]
+    );
     assert_eq!(
         use_item(&cat, &mut p, 0, &mut Outcome::default()).unwrap_err(),
-        "HP đã đầy"
+        GameError::from(E::HpFull)
     );
     assert_eq!(
         use_item(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
-        "Bình nội lực nhỏ chỉ dùng được trong trận"
+        GameError::from(E::BattleOnly {
+            item: "Bình nội lực nhỏ".into()
+        })
     );
     assert_eq!(
         use_item(&cat, &mut p, 2, &mut Outcome::default()).unwrap_err(),
-        "Kiếm gỗ không dùng được"
+        GameError::from(E::NotUsable {
+            item: "Kiếm gỗ".into()
+        })
     );
     assert_eq!(items::count(&p.bag, 1), 9);
 }
@@ -77,13 +90,18 @@ fn equip_swaps_and_unequip_needs_room() {
     assert_eq!(stats::of(&cat, &p).max_hp, 60 + 20);
     assert_eq!(
         equip(&cat, &mut p, 0, &mut Outcome::default()).unwrap_err(),
-        "Bình máu nhỏ không mặc được"
+        GameError::from(E::NotWearable {
+            item: "Bình máu nhỏ".into()
+        })
     );
     items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(6, 1)]);
     let slot = p.bag.iter().find(|b| b.item_id == 6).unwrap().slot;
     assert_eq!(
         equip(&cat, &mut p, slot, &mut Outcome::default()).unwrap_err(),
-        "Cần đạt cấp 5 để mặc Kiếm sắt"
+        GameError::from(E::LevelToWear {
+            level: 5,
+            item: "Kiếm sắt".into()
+        })
     );
     p.character.level = 5;
     equip(&cat, &mut p, slot, &mut Outcome::default()).unwrap();
@@ -95,12 +113,12 @@ fn equip_swaps_and_unequip_needs_room() {
     assert_eq!(p.character.hp, 84);
     assert_eq!(
         unequip(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
-        "Ô áo đang trống"
+        GameError::from(E::EquipSlotEmpty { slot: "áo".into() })
     );
     while items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(5, 1)]) {}
     assert_eq!(
         unequip(&cat, &mut p, 0, &mut Outcome::default()).unwrap_err(),
-        "Túi đầy, không cởi được"
+        GameError::from(E::BagFullUnequip)
     );
 }
 
@@ -141,23 +159,42 @@ fn repair_costs_one_hammer_and_fills_the_durability() {
     p.equipment[0].durability = 0;
     assert_eq!(stats::of(&cat, &p).max_hp, 60, "áo hỏng không cộng HP");
     let fix = |p: &mut Player, place, slot| repair(&cat, p, place, slot, &mut Outcome::default());
-    assert_eq!(fix(&mut p, 0, 1).unwrap_err(), "Cần 1 búa để sửa chữa");
+    assert_eq!(
+        fix(&mut p, 0, 1).unwrap_err(),
+        GameError::from(E::NeedHammers { need: 1 })
+    );
     items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(10002, 2)]);
-    assert_eq!(fix(&mut p, 0, 0).unwrap_err(), "Ô vũ khí đang trống");
+    assert_eq!(
+        fix(&mut p, 0, 0).unwrap_err(),
+        GameError::from(E::EquipSlotEmpty {
+            slot: "vũ khí".into()
+        })
+    );
     assert_eq!(
         fix(&mut p, 1, 0).unwrap_err(),
-        "Bình máu nhỏ không có độ bền"
+        GameError::from(E::NoDurability {
+            item: "Bình máu nhỏ".into()
+        })
     );
     let mut out = Outcome::default();
     repair(&cat, &mut p, 0, 1, &mut out).unwrap();
-    assert_eq!(out.notices, ["Đã sửa Áo vải (60/60)"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(N::Repaired {
+            item: "Áo vải".into(),
+            max: 60
+        })]
+    );
     assert!(out.bag_changed && out.durability_changed && out.character_changed);
     assert_eq!(p.equipment[0].durability, 60);
     assert_eq!(items::count(&p.bag, 10002), 1);
     assert_eq!(stats::of(&cat, &p).max_hp, 80);
     assert_eq!(
         fix(&mut p, 0, 1).unwrap_err(),
-        "Áo vải còn nguyên độ bền (60/60)"
+        GameError::from(E::FullyRepaired {
+            item: "Áo vải".into(),
+            max: 60
+        })
     );
     p.bag
         .iter_mut()
@@ -186,7 +223,10 @@ fn repair_takes_the_items_own_hammer_count_across_stacks() {
     let mut p = real_player(&[(1, 10002, 3)]);
     p.bag.insert(0, worn(393, 10));
     let fix = |p: &mut Player| repair(&cat, p, 1, 0, &mut Outcome::default());
-    assert_eq!(fix(&mut p).unwrap_err(), "Cần 5 búa để sửa chữa");
+    assert_eq!(
+        fix(&mut p).unwrap_err(),
+        GameError::from(E::NeedHammers { need: 5 })
+    );
     assert_eq!(items::count(&p.bag, 10002), 3, "thiếu búa thì không trừ");
     p.bag.push(BagItem {
         slot: 2,
@@ -197,7 +237,13 @@ fn repair_takes_the_items_own_hammer_count_across_stacks() {
     });
     let mut out = Outcome::default();
     repair(&cat, &mut p, 1, 0, &mut out).unwrap();
-    assert_eq!(out.notices, ["Đã sửa Cánh Tiên (300/300)"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(N::Repaired {
+            item: "Cánh Tiên".into(),
+            max: 300
+        })]
+    );
     assert_eq!(items::at(&p.bag, 0).unwrap().durability, 300);
     assert_eq!(
         (items::at(&p.bag, 1).map(|b| b.qty), items::at(&p.bag, 2)),
@@ -206,7 +252,7 @@ fn repair_takes_the_items_own_hammer_count_across_stacks() {
     );
     let mut p = real_player(&[(1, 10002, 9)]);
     p.bag.insert(0, worn(375, 0));
-    assert_eq!(fix(&mut p).unwrap_err(), "Không thể sửa chữa");
+    assert_eq!(fix(&mut p).unwrap_err(), GameError::from(E::NotRepairable));
     assert_eq!(items::count(&p.bag, 10002), 9);
 }
 
@@ -221,7 +267,11 @@ fn exp_x2_lasts_24_hours_and_stacks() {
     use_item_at(&cat, &mut p, slot, t0, &mut out).unwrap();
     assert_eq!(
         out.notices,
-        ["Đã dùng Tăng Kinh Nghiệm: x2 EXP còn 24 giờ 00 phút"]
+        [Notice::from(N::ExpX2 {
+            item: "Tăng Kinh Nghiệm".into(),
+            hours: 24,
+            minutes: 0
+        })]
     );
     assert!(out.effects_changed && out.bag_changed && out.character_changed);
     assert_eq!(exp_x2_left(&p.character, t0), 24 * HOUR_MS);
@@ -231,7 +281,11 @@ fn exp_x2_lasts_24_hours_and_stacks() {
     use_item_at(&cat, &mut p, slot, t1, &mut out).unwrap();
     assert_eq!(
         out.notices,
-        ["Đã dùng Tăng Kinh Nghiệm: x2 EXP còn 32 giờ 23 phút"]
+        [Notice::from(N::ExpX2 {
+            item: "Tăng Kinh Nghiệm".into(),
+            hours: 32,
+            minutes: 23
+        })]
     );
     assert_eq!(items::count(&p.bag, 7), 0);
     let mut p = player(&cat);
@@ -251,12 +305,20 @@ fn hoan_linh_duoc_heals_a_quarter_of_max_hp() {
     let mut out = Outcome::default();
     use_item(&cat, &mut p, slot, &mut out).unwrap();
     assert_eq!(p.character.hp, 10 + 15, "⌊25% × 60⌋");
-    assert_eq!(out.notices, ["Dùng Hoàn Linh Dược: +15 HP"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(N::Healed {
+            item: "Hoàn Linh Dược".into(),
+            hp: 15
+        })]
+    );
     items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(10001, 1)]);
     let slot = p.bag.iter().find(|b| b.item_id == 10001).unwrap().slot;
     assert_eq!(
         use_item(&cat, &mut p, slot, &mut Outcome::default()).unwrap_err(),
-        "Kim Đan Dược chỉ dùng được trong trận"
+        GameError::from(E::BattleOnly {
+            item: "Kim Đan Dược".into()
+        })
     );
 }
 
@@ -266,10 +328,16 @@ fn drop_and_sort_the_bag() {
     let mut p = player(&cat);
     let mut out = Outcome::default();
     drop_item(&cat, &mut p, 1, &mut out).unwrap();
-    assert_eq!(out.notices, ["Đã vứt bỏ Bình nội lực nhỏ ×10"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(N::DroppedMany {
+            item: "Bình nội lực nhỏ".into(),
+            qty: 10
+        })]
+    );
     assert_eq!(
         drop_item(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
-        "Ô này không có đồ"
+        GameError::from(CommonError::SlotEmpty)
     );
     assert_eq!(p.bag.iter().map(|b| b.slot).collect::<Vec<_>>(), [0, 2, 3]);
     let mut out = Outcome::default();
@@ -290,7 +358,7 @@ fn points_go_into_stats() {
     let mut p = player(&cat);
     assert_eq!(
         add_points(&mut p, 0, 1, &mut Outcome::default()).unwrap_err(),
-        "Chỉ còn 0 điểm tiềm năng"
+        GameError::from(E::PointsLeft { left: 0 })
     );
     p.character.points = 5;
     add_points(&mut p, 3, 3, &mut Outcome::default()).unwrap();
@@ -298,7 +366,7 @@ fn points_go_into_stats() {
     assert_eq!(stats::of(&cat, &p).max_hp, 78);
     assert_eq!(
         add_points(&mut p, 4, 1, &mut Outcome::default()).unwrap_err(),
-        "Chỉ số không có"
+        GameError::from(E::NoSuchStat)
     );
 }
 
@@ -310,27 +378,39 @@ fn learning_skills_follows_the_game() {
     let learn = |p: &mut Player, id| learn_skill(&cat, p, id, &mut Outcome::default());
     assert_eq!(
         learn(&mut p, 2000).unwrap_err(),
-        "Xích Lôi Công không thuộc hệ của bạn"
+        GameError::from(E::WrongElement {
+            skill: "Xích Lôi Công".into()
+        })
     );
     assert_eq!(
         learn(&mut p, 1000).unwrap_err(),
-        "Cần đạt cấp 2 để học Hỏa Cầu Thuật cấp 1"
+        GameError::from(E::LevelToLearn {
+            need: 2,
+            skill: "Hỏa Cầu Thuật".into(),
+            next: 1
+        })
     );
     p.character.level = 10;
     assert_eq!(
         learn(&mut p, 1000).unwrap_err(),
-        "Không đủ điểm kỹ năng: cần 1, có 0"
+        GameError::from(E::SkillPoints { cost: 1, have: 0 })
     );
     p.character.skill_points = 9;
     assert_eq!(
         learn(&mut p, 1003).unwrap_err(),
-        "Phải học Hỏa Cầu Thuật trước"
+        GameError::from(E::LearnFirst {
+            skill: "Hỏa Cầu Thuật".into()
+        })
     );
     learn(&mut p, 1000).unwrap();
     learn(&mut p, 1000).unwrap();
     assert_eq!(
         learn(&mut p, 1000).unwrap_err(),
-        "Cần đạt cấp 12 để học Hỏa Cầu Thuật cấp 3"
+        GameError::from(E::LevelToLearn {
+            need: 12,
+            skill: "Hỏa Cầu Thuật".into(),
+            next: 3
+        })
     );
     learn(&mut p, 1003).unwrap();
     assert_eq!(p.character.skill_points, 9 - 1 - 1 - 2);
@@ -349,7 +429,9 @@ fn learning_skills_follows_the_game() {
     assert_eq!(p.character.skill_points, 100 - 8 - 20);
     assert_eq!(
         learn(&mut p, 1000).unwrap_err(),
-        "Hỏa Cầu Thuật đã đạt cấp tối đa"
+        GameError::from(E::SkillMaxed {
+            skill: "Hỏa Cầu Thuật".into()
+        })
     );
 }
 
@@ -362,11 +444,15 @@ fn selling_at_a_shop() {
     assert_eq!((p.character.xu, items::count(&p.bag, 1)), (120, 6));
     assert_eq!(
         sell(&cat, &mut p, 4, 0, 1, &mut Outcome::default()).unwrap_err(),
-        "Hãy lại gần Bà Bán Thuốc để mua bán"
+        GameError::from(E::ComeCloser {
+            npc: "Bà Bán Thuốc".into()
+        })
     );
     assert_eq!(
         sell(&cat, &mut p, 1, 0, 1, &mut Outcome::default()).unwrap_err(),
-        "Trưởng Làng không bán hàng"
+        GameError::from(E::NoShop {
+            npc: "Trưởng Làng".into()
+        })
     );
     p.bag[0].locked = true;
     sell(&cat, &mut p, 2, 0, 2, &mut Outcome::default()).unwrap();
@@ -389,7 +475,9 @@ fn gendered_gear_needs_the_right_character() {
     let s = slot(&p, 227);
     assert_eq!(
         equip(&cat, &mut p, s, &mut Outcome::default()).unwrap_err(),
-        "Giáp Đại Tướng chỉ dành cho nhân vật nữ"
+        GameError::from(E::FemaleOnly {
+            item: "Giáp Đại Tướng".into()
+        })
     );
     let s = slot(&p, 179);
     equip(&cat, &mut p, s, &mut Outcome::default()).unwrap();
@@ -427,14 +515,22 @@ fn bag_cloth_must_go_in_level_order_and_is_used_up() {
     for slot in [1, 2] {
         let before = p.clone();
         let err = use_item(&cat, &mut p, slot, &mut Outcome::default()).unwrap_err();
-        assert!(err.starts_with("Phải dùng Túi vải cấp"), "{err}");
+        assert!(
+            err.as_text().unwrap().starts_with("Phải dùng Túi vải cấp"),
+            "{err}"
+        );
         assert_eq!(p, before, "từ chối thì không mất món");
     }
     let mut out = Outcome::default();
     use_item(&cat, &mut p, 0, &mut out).unwrap();
     assert_eq!(
         out.notices,
-        ["Đã dùng Túi vải cấp 1: hành trang thêm 6 ô (48/90 ô)"]
+        [Notice::from(N::BagExpanded {
+            item: "Túi vải cấp 1".into(),
+            added: 6,
+            cap: 48,
+            max: 90
+        })]
     );
     assert!(out.character_changed && out.bag_changed);
     assert_eq!(items::capacity(&p.character), 48);
@@ -462,7 +558,10 @@ fn tay_tuy_dan_returns_every_allocated_point() {
     use_item(&cat, &mut p, 4, &mut out).unwrap();
     assert_eq!(
         out.notices,
-        ["Đã dùng Tẩy Tủy Đan: nhận lại 106 điểm tiềm năng"]
+        [Notice::from(N::PointsReset {
+            item: "Tẩy Tủy Đan".into(),
+            points: 106
+        })]
     );
     assert_eq!((p.character.points, p.character.alloc), (116, [0; 4]));
     let max_hp = stats::of(&cat, &p).max_hp;
@@ -471,7 +570,7 @@ fn tay_tuy_dan_returns_every_allocated_point() {
     assert_eq!(items::count(&p.bag, 47), 1);
     assert_eq!(
         use_item(&cat, &mut p, 4, &mut Outcome::default()).unwrap_err(),
-        "Chưa cộng điểm tiềm năng nào"
+        GameError::from(E::NoPointsSpent)
     );
     assert_eq!(items::count(&p.bag, 47), 1, "từ chối thì không mất món");
 }
@@ -502,9 +601,10 @@ fn tay_kinh_dan_resets_skills_and_refunds_what_they_cost() {
     use_item(&cat, &mut p, 7, &mut out).unwrap();
     assert_eq!(
         out.notices,
-        [format!(
-            "Đã dùng Tẩy Kinh Đan: nhận lại {spent} điểm kỹ năng"
-        )]
+        [Notice::from(N::SkillsReset {
+            item: "Tẩy Kinh Đan".into(),
+            points: spent
+        })]
     );
     assert!(out.skills_changed && out.character_changed && out.bag_changed);
     assert_eq!(p.character.skill_points, 200);
@@ -516,7 +616,7 @@ fn tay_kinh_dan_resets_skills_and_refunds_what_they_cost() {
     p.bag = real_player(&[(7, 645, 1)]).bag;
     assert_eq!(
         use_item(&cat, &mut p, 7, &mut Outcome::default()).unwrap_err(),
-        "Chưa học kỹ năng nào"
+        GameError::from(E::NoSkillsLearned)
     );
 }
 
@@ -599,7 +699,10 @@ fn a_wing_goes_in_its_own_slot_next_to_the_pet_from_level_101() {
     items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(396, 1), (424, 1)]);
     assert_eq!(
         equip(&cat, &mut p, 0, &mut Outcome::default()).unwrap_err(),
-        "Cần đạt cấp 101 để mặc Cánh Quỷ"
+        GameError::from(E::LevelToWear {
+            level: 101,
+            item: "Cánh Quỷ".into()
+        })
     );
     p.character.level = 101;
     p.character.appearance[0] = 1;

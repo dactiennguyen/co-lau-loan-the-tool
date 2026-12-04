@@ -14,18 +14,18 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     payload: &[u8],
 ) -> Result<(), String> {
     let Some(me) = conn.character_id else {
-        return fail(w, "Chưa vào game").await;
+        return fail_with(w, &CommonError::NotInGame).await;
     };
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::FRIEND_LIST => {
             if !rd.done() {
-                return fail(w, "Gói FriendList sai bố cục").await;
+                return bad_layout(w, "FriendList").await;
             }
         }
         c2s::FRIEND_ADD | c2s::FRIEND_REMOVE => {
             let Some(id) = rd.u64().filter(|_| rd.done()) else {
-                return fail(w, "Gói bạn bè sai bố cục").await;
+                return bad_layout(w, "bạn bè").await;
             };
             let id = id.min(i64::MAX as u64) as i64;
             let text = if opcode == c2s::FRIEND_REMOVE {
@@ -52,10 +52,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::WHISPER => {
             let (Some(to), Some(text)) = (rd.u64(), rd.str()) else {
-                return fail(w, "Gói Whisper sai bố cục").await;
+                return bad_layout(w, "Whisper").await;
             };
             if !rd.done() {
-                return fail(w, "Gói Whisper sai bố cục").await;
+                return bad_layout(w, "Whisper").await;
             }
             return presence::whisper(w, shared, conn, to.min(i64::MAX as u64) as i64, &text).await;
         }

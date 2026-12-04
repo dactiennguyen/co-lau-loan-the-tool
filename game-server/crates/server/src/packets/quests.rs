@@ -170,9 +170,7 @@ pub mod client {
     pub fn npc_say(payload: &[u8]) -> Option<NpcSay> {
         let mut rd = Reader::new(payload);
         let (npc, name, text) = (rd.u32()?, rd.str()?, rd.str()?);
-        let rows = (0..rd.u8()?)
-            .map(|_| Some((rd.u8()?, rd.str()?)))
-            .collect::<Option<Vec<_>>>()?;
+        let rows = rd.list_u8(|rd| Some((rd.u8()?, rd.str()?)))?;
         rd.done().then_some((npc, name, text, rows))
     }
 
@@ -180,9 +178,7 @@ pub mod client {
     pub fn quest_done(payload: &[u8]) -> Option<(u32, String, Vec<String>)> {
         let mut rd = Reader::new(payload);
         let (id, name) = (rd.u32()?, rd.str()?);
-        let lines = (0..rd.u8()?)
-            .map(|_| rd.str())
-            .collect::<Option<Vec<_>>>()?;
+        let lines = rd.list_u8(|rd| rd.str())?;
         rd.done().then_some((id, name, lines))
     }
 

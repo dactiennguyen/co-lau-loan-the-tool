@@ -1,5 +1,6 @@
 //! Bảng `[ground]` và `[[drop_band]]` của `data/world.toml`. Luật: docs/rules/drops.md#cấu-hình
 
+use crate::common::Quality;
 use serde::{Deserialize, Serialize};
 
 use crate::data::Catalog;
@@ -107,7 +108,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             if r.items.is_empty() {
                 out.push(format!("{at}: lần bốc không có món nào (items)"));
             }
-            if r.quality > 3 {
+            if !Quality::is_valid_id(r.quality) {
                 out.push(format!("{at}: phẩm chất {} ngoài 0..=3", r.quality));
             }
             for &id in &r.items {

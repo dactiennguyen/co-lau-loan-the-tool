@@ -10,7 +10,7 @@ pub(crate) async fn run(shared: Shared) {
     every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         every.tick().await;
-        expire(&shared, inventory::now_ms()).await;
+        expire(&shared, common::time::now_ms()).await;
     }
 }
 

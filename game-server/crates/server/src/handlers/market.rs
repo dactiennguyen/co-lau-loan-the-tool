@@ -19,26 +19,26 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let me = conn.character_id.unwrap_or(0);
     let store = shared.store.as_ref();
     let cat = shared.cat();
-    let now = inventory::now_ms();
+    let now = common::time::now_ms();
     let trades = matches!(
         opcode,
         c2s::MARKET_SELL | c2s::MARKET_BUY | c2s::MARKET_CANCEL | c2s::MARKET_EXTEND
     );
-    let bad = || format!("Gói Chợ trời {opcode} sai bố cục");
+    let packet = format!("Chợ trời {opcode}");
     match opcode {
         c2s::MARKET_OPEN => {
             if !rd.done() {
-                return fail(w, &bad()).await;
+                return bad_layout(w, &packet).await;
             }
             let counts = db(w, peer, store.market_counts(now).await).await?;
             send(w, s2c::MARKET_INFO, &info_body(&counts)).await
         }
         c2s::MARKET_PAGE => {
             let (Some(category), Some(page)) = (rd.u8(), rd.u16()) else {
-                return fail(w, &bad()).await;
+                return bad_layout(w, &packet).await;
             };
             if !rd.done() {
-                return fail(w, &bad()).await;
+                return bad_layout(w, &packet).await;
             }
             if category != MINE && category as usize >= market::CATEGORIES.len() {
                 return notice(w, "Không có mục này").await;
@@ -50,10 +50,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let (Some(category), Some(page), Some(sort), Some(query)) =
                 (rd.u8(), rd.u16(), rd.u8(), rd.str())
             else {
-                return fail(w, &bad()).await;
+                return bad_layout(w, &packet).await;
             };
             if !rd.done() {
-                return fail(w, &bad()).await;
+                return bad_layout(w, &packet).await;
             }
             if category != MINE && category as usize >= market::CATEGORIES.len() {
                 return notice(w, "Không có mục này").await;
@@ -75,16 +75,16 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 _ => rd.u64().is_some(),
             };
             if !ok || !rd.done() {
-                return fail(w, &bad()).await;
+                return bad_layout(w, &packet).await;
             }
-            notice(w, "Đang trong trận").await
+            notice_with(w, &CommonError::InBattle).await
         }
         c2s::MARKET_SELL => {
             let (Some(slot), Some(qty), Some(price)) = (rd.u8(), rd.u16(), rd.u64()) else {
-                return fail(w, &bad()).await;
+                return bad_layout(w, &packet).await;
             };
             if !rd.done() {
-                return fail(w, &bad()).await;
+                return bad_layout(w, &packet).await;
             }
             let r = store.market_list(&cat, me, slot, qty, price, now).await;
             let Some(t) = trade(w, peer, r).await? else {
@@ -97,7 +97,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::MARKET_BUY | c2s::MARKET_CANCEL | c2s::MARKET_EXTEND => {
             let Some(id) = rd.u64().filter(|_| rd.done()) else {
-                return fail(w, &bad()).await;
+                return bad_layout(w, &packet).await;
             };
             let r = match opcode {
                 c2s::MARKET_BUY => store.market_buy(&cat, me, id, now).await,
@@ -160,7 +160,7 @@ async fn send_page<W: AsyncWrite + Unpin>(
     page: u16,
     filter: &Filter,
 ) -> Result<(), String> {
-    let now = inventory::now_ms();
+    let now = common::time::now_ms();
     let p = db(
         w,
         peer,

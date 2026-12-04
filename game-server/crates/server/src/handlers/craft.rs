@@ -16,7 +16,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let mut rd = Reader::new(payload);
     if opcode == c2s::CRAFT_LIST {
         if !rd.done() {
-            return fail(w, "Gói CraftList sai bố cục").await;
+            return bad_layout(w, "CraftList").await;
         }
         let mut ok = false;
         act(w, shared, conn, peer, |cat, p, _| {
@@ -32,10 +32,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         return Ok(());
     }
     let (Some(id), Some(times)) = (rd.u16(), rd.u16()) else {
-        return fail(w, "Gói Craft sai bố cục").await;
+        return bad_layout(w, "Craft").await;
     };
     if !rd.done() {
-        return fail(w, "Gói Craft sai bố cục").await;
+        return bad_layout(w, "Craft").await;
     }
     // Chỉ lấy số ngẫu nhiên khi công thức cần (tỉ lệ dưới 100%, trang bị ngẫu nhiên), như cửa hàng.
     let seed = if craft::def(&shared.cat(), id).is_some_and(craft::random) {

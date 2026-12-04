@@ -1,8 +1,8 @@
 //! Nhiệm vụ hằng ngày: nhận, hủy, trả ở NPC; tiến độ do server tự đếm. Luật: docs/rules/daily.md
 //! Hàm chỉ đổi `Player` và `Outcome::daily`; server chạy trong `Store::update_player`: tiến độ, EXP, Xu khóa cùng một transaction.
 
+use crate::action::Outcome;
 use crate::characters;
-use crate::quests::Outcome;
 use crate::rules::Date;
 mod config;
 
@@ -136,8 +136,7 @@ pub fn act(
             p.daily.day = Some(today);
             p.daily.taken = taken + 1;
             p.daily.quest = Some(q);
-            out.notices
-                .push("Nhận nhiệm vụ hàng ngày thành công.".into());
+            out.notices.push("Nhận nhiệm vụ hàng ngày thành công.");
             out.daily.push(News::Quest(q));
         }
         CANCEL => {
@@ -145,7 +144,7 @@ pub fn act(
                 return Err("Con chưa nhận nhiệm vụ hàng ngày nào.".into());
             }
             out.daily.push(News::None);
-            out.notices.push("Hủy nhiệm vụ thành công".into());
+            out.notices.push("Hủy nhiệm vụ thành công");
         }
         COMPLETE => {
             let q = p

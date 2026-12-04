@@ -330,7 +330,7 @@ pub(crate) async fn apply(
         if key == tuning::WORLD_BOSSES {
             // Mỗi phiên boss giữ bản cấu hình riêng: đưa về bản vừa lưu ngay (đã kiểm không boss nào đang mở). Boss vừa
             // mở xen vào giữa thì đồng hồ boss đưa về sau khi phiên đó hết (`tasks::boss::run`).
-            a.shared.bosses.reconfigure(&a.shared.cat(), game_core::inventory::now_ms(), false);
+            a.shared.bosses.reconfigure(&a.shared.cat(), game_core::common::time::now_ms(), false);
         }
         if key == tuning::MOBS || key == tuning::SPAWNS {
             // Tên, cấp quái và chỗ đứng nằm trong gói Mobs: gửi lại cho mọi khu đang có người.

@@ -8,11 +8,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::*;
+use game_core::action::Outcome;
 use game_core::data::Catalog;
 use game_core::items::BAG_CAPACITY;
 use game_core::mail::FULL_BAG;
 use game_core::model::{BagItem, Player};
-use game_core::quests::Outcome;
 use game_core::welfare::{self as wf, ALL, CHECKED, DOT_CHECK_IN, DOT_LEVEL, DOT_ONLINE};
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::welfare::{self, Info, ResultInfo};

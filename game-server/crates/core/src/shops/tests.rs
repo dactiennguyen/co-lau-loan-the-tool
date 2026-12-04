@@ -240,7 +240,12 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     while items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(306, 1)]) {}
     assert_eq!(fail(&mut p, 5, 391, 1), BAG_FULL);
     p.character.x = 3000;
-    assert_eq!(fail(&mut p, 5, 391, 1), "Hãy lại gần Bà Tư Hạnh để mua bán");
+    assert_eq!(
+        fail(&mut p, 5, 391, 1),
+        crate::action::GameError::from(crate::inventory::InventoryError::ComeCloser {
+            npc: "Bà Tư Hạnh".into()
+        })
+    );
 }
 
 #[test]

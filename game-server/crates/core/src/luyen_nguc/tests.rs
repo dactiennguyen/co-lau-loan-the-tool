@@ -1,8 +1,8 @@
 use super::*;
+use crate::action::Outcome;
 use crate::battle::rewards::apply_result_at;
 use crate::battle::{Battle, BattleResult, Fighter};
 use crate::model::{Character, Equipped};
-use crate::quests::Outcome;
 use crate::rng::Rng;
 use crate::travel;
 

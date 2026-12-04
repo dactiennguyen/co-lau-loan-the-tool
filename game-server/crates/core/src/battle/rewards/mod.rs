@@ -1,12 +1,13 @@
 //! Kết quả trận ghi vào nhân vật; hao độ bền sau trận. Luật: docs/rules/battle.md#phần-thưởng
 
 use super::{Battle, BattleResult};
+use crate::action::Outcome;
 use crate::characters;
 use crate::data::{Catalog, MobDef};
 use crate::inventory;
 use crate::items;
 use crate::model::Player;
-use crate::quests::{self, Outcome};
+use crate::quests;
 use crate::stats;
 
 /// Đồ rơi không ở đây: rơi xuống đất (`ground`).
@@ -24,7 +25,7 @@ pub fn apply_result(
     mob: &MobDef,
     out: &mut Outcome,
 ) -> Rewards {
-    apply_result_at(cat, p, b, mob, inventory::now_ms(), out)
+    apply_result_at(cat, p, b, mob, crate::common::time::now_ms(), out)
 }
 
 /// `now` là ms Unix.

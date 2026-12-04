@@ -266,7 +266,10 @@ fn month_milestones_at_7_14_21_28_days_come_with_the_check_in_and_reset_next_mon
         );
         if id.is_some() {
             assert_eq!(out.notices.len(), 1, "ngày {have}: {:?}", out.notices);
-            assert!(out.notices[0].starts_with(&format!("Điểm danh đủ {have} ngày: nhận ")));
+            assert!(out.notices[0]
+                .as_text()
+                .unwrap()
+                .starts_with(&format!("Điểm danh đủ {have} ngày: nhận ")));
         } else {
             assert!(out.notices.is_empty());
         }
@@ -361,7 +364,10 @@ fn a_month_milestone_that_does_not_fit_stays_ready_until_the_bag_has_room() {
     let mut out = Outcome::default();
     let d = check_in(&cat, &mut p, day8, 0, &mut out).unwrap();
     assert_eq!(d.claimed, [299]);
-    assert!(out.notices[0].starts_with("Điểm danh đủ 7 ngày: nhận "));
+    assert!(out.notices[0]
+        .as_text()
+        .unwrap()
+        .starts_with("Điểm danh đủ 7 ngày: nhận "));
     assert_eq!(dots(&cat, 10, &p.welfare, None, day8) & DOT_MONTH, 0);
 }
 

@@ -16,16 +16,16 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
 ) -> Result<(), String> {
     let mut rd = Reader::new(payload);
     let (Some(mode), Some(cell)) = (rd.u8(), rd.u8()) else {
-        return fail(w, "Gói LuckyFlip sai bố cục").await;
+        return bad_layout(w, "LuckyFlip").await;
     };
     if !rd.done() {
-        return fail(w, "Gói LuckyFlip sai bố cục").await;
+        return bad_layout(w, "LuckyFlip").await;
     }
     // Mọi lần bấm đều có LuckyResult để client hết chờ (cả khi từ chối trước khi lật).
     if conn.fight.is_some() {
-        const IN_FIGHT: &str = "Đang trong trận";
-        notice(w, IN_FIGHT).await?;
-        return send(w, s2c::LUCKY_RESULT, &refused_body(mode, cell, IN_FIGHT)).await;
+        let text = crate::text::tr(&CommonError::InBattle);
+        notice(w, &text).await?;
+        return send(w, s2c::LUCKY_RESULT, &refused_body(mode, cell, &text)).await;
     }
     // Một số của bộ sinh của kết nối cho mỗi lần bấm; mọi lượt của lần đó bốc từ bộ sinh con này.
     let seed = super::conn_rng(shared, conn).next_u64();
@@ -41,7 +41,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             Err(e) => {
                 refused = Some(e.clone());
-                Err(e)
+                Err(e.into())
             }
         }
     })

@@ -82,3 +82,22 @@ pub(crate) async fn fail<W: AsyncWrite + Unpin>(w: &mut W, message: &str) -> Res
     let _ = send(w, s2c::ERROR, &crate::packets::auth::reason_body(message)).await;
     Err(message.to_string())
 }
+
+/// Như `fail` với câu của enum lời.
+pub(crate) async fn fail_with<W: AsyncWrite + Unpin, M: game_core::action::Msg + ?Sized>(
+    w: &mut W,
+    msg: &M,
+) -> Result<(), String> {
+    fail(w, &crate::text::tr(msg)).await
+}
+
+/// Gói của client sai bố cục (`packet`: tên gói, ví dụ `"Challenge"`): gửi Error rồi trả `Err` để đóng kết nối.
+pub(crate) async fn bad_layout<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    packet: &str,
+) -> Result<(), String> {
+    let e = game_core::action::ProtocolError::BadLayout {
+        packet: packet.to_string(),
+    };
+    fail_with(w, &e).await
+}

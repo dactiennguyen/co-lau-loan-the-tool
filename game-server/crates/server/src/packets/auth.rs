@@ -118,9 +118,7 @@ pub mod client {
             let mut choices = Vec::new();
             for _ in 0..n {
                 let name = rd.str()?;
-                let colors = (0..rd.u8()?)
-                    .map(|_| rd.u32())
-                    .collect::<Option<Vec<_>>>()?;
+                let colors = rd.list_u8(|rd| rd.u32())?;
                 choices.push((name, colors));
             }
             out.push((title, choices));

@@ -112,14 +112,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         c2s::WELFARE_OPEN | c2s::WELFARE_CHECK_IN => None,
         c2s::WELFARE_CLAIM => {
             let (Some(part), Some(id)) = (rd.u8(), rd.u32()) else {
-                return fail(w, "Gói WelfareClaim sai bố cục").await;
+                return bad_layout(w, "WelfareClaim").await;
             };
             Some((part, id))
         }
         other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
     };
     if !rd.done() {
-        return fail(w, &format!("Gói Phúc lợi {opcode} sai bố cục")).await;
+        return bad_layout(w, &format!("Phúc lợi {opcode}")).await;
     }
     let now = (shared.clock)();
     let since = conn.welfare.since;

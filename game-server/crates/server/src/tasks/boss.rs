@@ -55,7 +55,7 @@ pub(crate) async fn run(shared: Shared) {
     every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         every.tick().await;
-        let now = inventory::now_ms();
+        let now = common::time::now_ms();
         // Bản sửa của quản trị viên (khoá `world_bosses`) chưa vào được phiên đang mở thì vào khi phiên đó hết.
         shared.bosses.reconfigure(&shared.cat(), now, false);
         for &spawn in &spawns {
@@ -133,7 +133,7 @@ pub(crate) fn reward_body(cat: &Catalog, spawn: u32, award: &Award, lines: &[Str
 async fn pay(shared: &Shared, spawn: u32, session: u32, id: i64, award: Award) {
     let cat = shared.cat();
     let boss = names(&cat, spawn).0;
-    let now = inventory::now_ms();
+    let now = common::time::now_ms();
     let mut sent = Vec::new();
     for g in &award.gifts {
         let m = g.mail(&cat, spawn, &boss, award.started);

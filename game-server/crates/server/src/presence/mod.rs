@@ -702,7 +702,7 @@ pub(crate) async fn chat<W: AsyncWrite + Unpin>(
         return fail(w, &format!("Kênh chat không có: {code}")).await;
     };
     let Some(s) = conn.session.as_mut() else {
-        return fail(w, "Chưa vào game").await;
+        return fail_with(w, &CommonError::NotInGame).await;
     };
     let text = match chat::clean(text) {
         Ok(t) => t,
@@ -728,7 +728,7 @@ pub(crate) async fn whisper<W: AsyncWrite + Unpin>(
     text: &str,
 ) -> Result<(), String> {
     let Some(s) = conn.session.as_mut() else {
-        return fail(w, "Chưa vào game").await;
+        return fail_with(w, &CommonError::NotInGame).await;
     };
     if to == s.char_id {
         return notice(w, friends::WHISPER_SELF).await;

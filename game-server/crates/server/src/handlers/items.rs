@@ -16,12 +16,12 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     match opcode {
         c2s::USE_ITEM => {
             let Some(slot) = rd.u8() else {
-                return fail(w, "Gói UseItem sai bố cục").await;
+                return bad_layout(w, "UseItem").await;
             };
             // docs/app/battle-screen.md#số-thứ-tự-gói-trận
             let seq = if rd.done() { None } else { rd.u32() };
             if !rd.done() {
-                return fail(w, "Gói UseItem sai bố cục").await;
+                return bad_layout(w, "UseItem").await;
             }
             if conn.fight.is_some() {
                 super::fight::use_item(w, shared, conn, peer, slot, seq).await?;
@@ -56,7 +56,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::EQUIP | c2s::UNEQUIP => {
             let Some(slot) = rd.u8().filter(|_| rd.done()) else {
-                return fail(w, "Gói Equip/Unequip sai bố cục").await;
+                return bad_layout(w, "Equip/Unequip").await;
             };
             let on = opcode == c2s::EQUIP;
             plain(w, shared, conn, peer, |cat, p, out| {
@@ -70,10 +70,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::ADD_POINTS => {
             let (Some(stat), Some(count)) = (rd.u8(), rd.u16()) else {
-                return fail(w, "Gói AddPoints sai bố cục").await;
+                return bad_layout(w, "AddPoints").await;
             };
             if !rd.done() {
-                return fail(w, "Gói AddPoints sai bố cục").await;
+                return bad_layout(w, "AddPoints").await;
             }
             plain(w, shared, conn, peer, |cat, p, out| {
                 inventory::add_points(p, stat, count, out)?;
@@ -84,10 +84,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::SELL => {
             let (Some(npc), Some(slot), Some(qty)) = (rd.u32(), rd.u8(), rd.u16()) else {
-                return fail(w, "Gói Sell sai bố cục").await;
+                return bad_layout(w, "Sell").await;
             };
             if !rd.done() {
-                return fail(w, "Gói Sell sai bố cục").await;
+                return bad_layout(w, "Sell").await;
             }
             plain(w, shared, conn, peer, |cat, p, out| {
                 inventory::sell(cat, p, npc, slot, qty, out)
@@ -96,7 +96,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::LEARN_SKILL => {
             let Some(skill) = rd.u32().filter(|_| rd.done()) else {
-                return fail(w, "Gói LearnSkill sai bố cục").await;
+                return bad_layout(w, "LearnSkill").await;
             };
             plain(w, shared, conn, peer, |cat, p, out| {
                 inventory::learn_skill(cat, p, skill, out)?;
@@ -107,7 +107,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::OPEN_PANEL => {
             let Some(panel) = rd.u8().filter(|_| rd.done()).and_then(Panel::from_u8) else {
-                return fail(w, "Gói OpenPanel sai bố cục").await;
+                return bad_layout(w, "OpenPanel").await;
             };
             // Trong trận thì bỏ qua, không báo: mở bảng không phải thao tác của người chơi cần trả lời.
             if conn.fight.is_some() {
@@ -121,7 +121,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::HIDE_HAT => {
             let Some(hide) = rd.u8().filter(|&v| v <= 1 && rd.done()) else {
-                return fail(w, "Gói HideHat sai bố cục").await;
+                return bad_layout(w, "HideHat").await;
             };
             plain(w, shared, conn, peer, |_, p, out| {
                 inventory::hide_hat(p, hide == 1, out)
@@ -130,10 +130,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::REPAIR => {
             let (Some(place), Some(slot)) = (rd.u8(), rd.u8()) else {
-                return fail(w, "Gói Repair sai bố cục").await;
+                return bad_layout(w, "Repair").await;
             };
             if !rd.done() {
-                return fail(w, "Gói Repair sai bố cục").await;
+                return bad_layout(w, "Repair").await;
             }
             plain(w, shared, conn, peer, |cat, p, out| {
                 inventory::repair(cat, p, place, slot, out)
@@ -142,7 +142,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::DROP_ITEM => {
             let Some(slot) = rd.u8().filter(|_| rd.done()) else {
-                return fail(w, "Gói DropItem sai bố cục").await;
+                return bad_layout(w, "DropItem").await;
             };
             plain(w, shared, conn, peer, |cat, p, out| {
                 inventory::drop_item(cat, p, slot, out)
@@ -151,7 +151,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::SORT_BAG => {
             if !rd.done() {
-                return fail(w, "Gói SortBag sai bố cục").await;
+                return bad_layout(w, "SortBag").await;
             }
             plain(w, shared, conn, peer, |_, p, out| {
                 inventory::sort_bag(p, out)

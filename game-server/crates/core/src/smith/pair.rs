@@ -7,10 +7,10 @@
 //! nhẫn khoá, tầng cuối không ghép tiếp, mọi lời từ chối và kết quả.
 
 use super::{at_smith, finish, gear_at, plus_name, received, Done, Quote, NOT_SUITABLE};
+use crate::action::Outcome;
 use crate::data::Catalog;
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
-use crate::quests::Outcome;
 use crate::wallet::Currency;
 
 /// Lời cửa sổ Đổi hệ lúc trống [Đo CR1].
@@ -19,13 +19,9 @@ pub const REELEMENT_PROMPT: &str =
 /// Ô của hai cửa sổ [Đo CR1: `s2c/99` n = 2].
 pub const PAIR_SLOTS: usize = 2;
 
-pub fn element_name(e: u8) -> &'static str {
-    match e {
-        1 => "Hỏa",
-        2 => "Lôi",
-        4 => "Thủy",
-        _ => "không hệ",
-    }
+/// Tên hệ cho lời của Pháp sư; món không hệ là "không hệ" (chuyển vào i18n khi chuyển nghiệp vụ smith).
+fn element_name(cat: &Catalog, e: u8) -> &str {
+    cat.element_name(e).unwrap_or("không hệ")
 }
 
 /// Lời cửa sổ Ghép Nhẫn Luyện Ngục với `n` nhẫn đã đặt (`n` = 0 là lời lúc trống [Đo CR1]).
@@ -100,11 +96,11 @@ pub fn plan_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<Reeleme
     let Some((stone, element)) = stone else {
         return Err(format!(
             "Đổi hệ: {name} (hệ {})\nCần {need} Linh Châu",
-            element_name(gear.element)
+            element_name(cat, gear.element)
         ));
     };
     if element == gear.element {
-        return Err(format!("{name} đã là hệ {}", element_name(element)));
+        return Err(format!("{name} đã là hệ {}", element_name(cat, element)));
     }
     if stone.qty < need {
         return Err(format!(
@@ -141,8 +137,8 @@ pub fn quote_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
     let mut text = format!(
         "Đổi hệ: {} (hệ {} → {})\n{}: {}/{}\nTỉ lệ thành công: 100%",
         plus_name(cat, plan.gear.item_id, plan.gear.plus),
-        element_name(plan.gear.element),
-        element_name(plan.element),
+        element_name(cat, plan.gear.element),
+        element_name(cat, plan.element),
         cat.item_name(plan.stone.item_id),
         plan.stone.qty,
         plan.need,
@@ -185,7 +181,7 @@ pub fn reelement(
         text: format!(
             "Đổi hệ thành công! {} thành hệ {}",
             plus_name(cat, plan.gear.item_id, plan.gear.plus),
-            element_name(plan.element)
+            element_name(cat, plan.element)
         ),
         items: received(&before, &p.bag),
     })

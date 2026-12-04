@@ -1,5 +1,6 @@
 //! Bảng `[[craft]]` của `data/world.toml`: công thức Chế tạo ở Pháp sư. Luật: docs/rules/craft.md#cấu-hình
 
+use crate::common::Quality;
 use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
@@ -99,7 +100,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 out.push(format!("{at}: lock_from {id} không phải nguyên liệu"));
             }
         }
-        if c.xu > XU_MAX || c.rate == 0 || c.rate > 100 || c.quality > 3 {
+        if c.xu > XU_MAX || c.rate == 0 || c.rate > 100 || !Quality::is_valid_id(c.quality) {
             out.push(format!("{at}: xu ≤ {XU_MAX}, rate 1–100, quality 0..=3"));
         }
         let o = &c.output;
