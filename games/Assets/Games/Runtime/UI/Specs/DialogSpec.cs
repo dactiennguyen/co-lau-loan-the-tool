@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -15,12 +16,12 @@ namespace Games.UI.Specs
         public const float BodyLeft = 24, BodyTop = 50, BodyWidthTrim = 48, BodyHeight = 60;
         public const float ButtonGap = 24;
         public const float ButtonBottom = 14;
-        public const string Yes = "Đồng ý";
-        public const string No = "Hủy";
+        public static string Yes => L.T("common.button.agree");
+        public static string No => L.T("common.button.cancel");
 
         public static class Notice
         {
-            public const string Close = "Đóng";
+            public static string Close => L.T("common.button.close");
             public const float Pad = 10 + 5, BodyW = 600, ButtonW = 100, ButtonH = 36;
             public const int TitleFont = 18;
             public const float TitleHeight = 30;
@@ -37,7 +38,8 @@ namespace Games.UI.Specs
         // docs/app/battle-screen.md#hộp-đầu-hàng
         public static class Ask
         {
-            public const string Yes = "OK", No = "Hủy";
+            public static string Yes => L.T("common.button.ok");
+            public static string No => L.T("common.button.cancel");
             public const float ButtonSide = 10;
             public const float DialogPad = 10, Space = 6, TablePad = 5, ButtonTop = 10;
             public const float BodyMax = 600, BodyMin = 100, BodyMargin = 60;
@@ -62,7 +64,7 @@ namespace Games.UI.Specs
         /// </summary>
         public static class Wait
         {
-            public const string Text = "Vui lòng chờ...";
+            public static string Text => L.T("common.text.please_wait");
             public const float DialogPad = 10, TablePad = 6;
             /// <summary>Ô vòng quay <c>com.g.t.sqbt</c> 45 × 45; tâm (22, 22) tính từ góc trên trái
             /// (<c>floor(x + (w − 1)/2)</c>, <c>floor(y + (h + 1)/2)</c> trong toạ độ y lên của libGDX).</summary>
@@ -76,7 +78,7 @@ namespace Games.UI.Specs
 
         public static class Loading
         {
-            public const string Text = "Đang tải...";
+            public static string Text => L.T("common.text.loading");
             public const float DimAlpha = 0.35f;
             public static readonly Vector2 SpinnerSize = new Vector2(56, 56), SpinnerOffset = new Vector2(0, 16);
             public const int Dots = 8;

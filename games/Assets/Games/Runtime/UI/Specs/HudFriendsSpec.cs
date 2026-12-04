@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -45,7 +46,8 @@ namespace Games.UI.Specs
         // chỗ đặt chưa REA: tạm theo khung Notice (ui/x1/window_bg) và nút xanh/xám của cửa sổ HUD.
         public static class Whisper
         {
-            public const string Ok = "OK", Close = "Đóng";
+            public static string Ok => L.T("common.button.ok");
+            public static string Close => L.T("common.button.close");
             public const float W = 520, H = 170, Pad = 20, TitleH = 30, TitleSize = 18;
             public const float FieldY = 62, FieldH = 38;
             public const float ButtonW = 100, ButtonH = 36, ButtonY = 116, ButtonGap = 20;

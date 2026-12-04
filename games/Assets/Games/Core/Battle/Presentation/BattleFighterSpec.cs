@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Text;
 
 namespace Games.Core.Battle.Presentation
 {
@@ -52,7 +53,7 @@ namespace Games.Core.Battle.Presentation
             public const int TextDrop = 20, TextTicks = 20;
             public const string Miss = "txt_miss", Block = "txt_block", Revive = "txt_revive", ReviveSound = "atk_revive";
             public const string Dash = "atk_dash", Swing = "atk_swing", HitMiss = "atk_miss", HitBlock = "atk_block", HitHeavy = "atk_hit_heavy", Hit = "atk_hit";
-            public const string Roar = "boss_tiger_roar", RoarName = "Bạch Hổ";
+            public const string Roar = "boss_tiger_roar", RoarName = ServerTextSpec.Battle.RoarName;
         }
 
         // docs/app/battle-fighters.md#rung-màn-khi-đòn-nặng

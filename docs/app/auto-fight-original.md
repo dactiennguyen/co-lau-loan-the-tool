@@ -475,7 +475,7 @@ Tĩnh (đọc tiếp được trong binary):
 - Nhánh còn lại của tick `a(sqir)`: đi tìm quái, thách đấu, chuỗi "Không thấy quái đã chọn", "Không vào được trận…", có nhánh tự dừng khi
   `sqf.a(now)` về 0 hay không. Giả lập dừng sớm vì thiếu đối tượng.
 
-Cần game chạy ([measure-todo GD22, GD23](measure-todo.md#giao-diện-hud-và-cửa-sổ)):
+Cần game chạy ([measure-todo GD22](measure-todo.md#giao-diện-hud-và-cửa-sổ); GD23 xong 03/12):
 
 - Server làm gì với `c2s/1276 [1]…` khi hết giờ, khi chưa đủ cấp (mã `b`, lời báo `c`); có tự gửi `s2c/1276` khi hết giờ hay khi qua 0:00;
   Bùa Tự Động cộng vào `b` thế nào.

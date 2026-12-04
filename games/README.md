@@ -446,6 +446,8 @@ Code đang được refactor theo [docs/remake/unity-refactor.md](../docs/remake
 Assets/Games/
   Core/                       C# thuần, noEngineReferences (không dùng UnityEngine); bật nullable (csc.rsp)
     Common/                   Dùng chung nhiều nghiệp vụ: GameText, Palette, CharacterRecord (ngoại hình nhân vật)
+    Text/                     Bảng chữ: L (L.T, L.F), TextTable (đọc JSON), TextList/TextMap (bảng hằng theo khoá),
+                              ServerTextSpec (chữ của server, không dịch)
     Net/                      Chỉ lớp mạng chung: NetClient, GameConnection, Transport, Frame, Packet, PacketRouter, Opcodes…
     Match3/  Ai/  Auth/  Skills/  Items/  Art/  Controls/
     Map/                      Bản đồ và đi lại: PlatformBody, MapData, MapEntities, PathPlanner, đồ rơi, gói Map/World
@@ -458,10 +460,10 @@ Assets/Games/
       Net/                    Gói trận và phiên trận Online: BattleMessages, RemoteBattleSession (máy trạng thái của
                               phiên), BattleWireMapper (gói → mô hình của BattleFlow)
     <Nghiệp vụ>/              AutoFarm, Character, Chat, Craft, Daily, Friends, GiftCode, Lucky, Mail, Market, Open, Pet,
-                              Players, Privilege, Quest, Shop, Smith, Welfare: luật, <Tên>Spec (hằng số, số đo, còn cả chữ
-                              hiển thị tới giai đoạn F), <Tên>Messages, Remote<Tên>, <Tên>Error (enum lỗi + <Tên>ErrorText)
+                              Players, Privilege, Quest, Shop, Smith, Welfare: luật, <Tên>Spec (hằng số, số đo; chữ hiển thị
+                              là thuộc tính đọc L.T), <Tên>Messages, Remote<Tên>, <Tên>Error (enum lỗi + <Tên>ErrorText)
   Runtime/
-    App/                      GameApp (điểm vào, App.Show<T>), Services, NetConfig, ScreenRouter
+    App/                      GameApp (điểm vào, App.Show<T>), Services, NetConfig, ScreenRouter, TextLoader (nạp vi.json)
     UI/
       Kit/                    UiKit, Theme, hộp thoại dùng chung
       Framework/UiScreen.cs   Lớp cha của mọi màn: dựng một lần, hiện/ẩn, Tab/Enter
@@ -469,6 +471,7 @@ Assets/Games/
       Screens/<Màn>/          Splash, Auth, Login, Register, CharacterCreate, Lobby, World, Battle
         World/Hud/Windows/    Cửa sổ HUD (hiện là một class partial HudWindows, giai đoạn H tách ra)
       Specs/                  Số đo giao diện
+  Resources/i18n/vi.json      Bảng chữ tiếng Việt (gốc, luôn có trong bản cài)
   Dev/                        Dữ liệu giả cho chế độ Offline
   Editor/                     Menu Games, UiMock, build
   Tests/EditMode/             Test (Unity Test Runner)
@@ -511,8 +514,7 @@ Cấu trúc **đích** (code mới viết theo cấu trúc này ngay): [Cấu tr
 **Chữ hiển thị (i18n)**
 
 - Không viết chữ người chơi thấy thẳng trong code. Khoá **đặt theo tính năng**: `<nghiệp vụ>.<chỗ>.<tên>`, chữ thường, ví dụ `smith.tab.upgrade`, `smith.error.grid_full`, `common.button.ok`. Tham số có tên: `"Tối đa {max} viên đá"`.
-- Khi đã có `Core/Text/L` (giai đoạn F bước 1): thêm khoá vào `GameAssets/i18n/vi.json`, gọi `L.T("…")` hay `L.F("…", ("max", 9))`.
-- Khi chưa có `L`: chữ đặt trong `<Tên>Spec` dạng `public static string X => "…";` (không `const`), comment khoá dự định `// i18n: smith.tab.upgrade`, để giai đoạn F chuyển máy móc.
+- Thêm chữ: xem [Thêm một chữ hiển thị](#thêm-một-chữ-hiển-thị). Phần chưa chuyển (giai đoạn F2: `Screens/`, `MailMarketText`, `AccountRules`, `GameConnection`…) còn viết thẳng; sửa chỗ nào thì chuyển chỗ đó.
 - Chữ dùng để so khớp với chữ server gửi (`"Chủ soái"`, `"Được đi tiếp"`) không phải chữ hiển thị: đặt trong `ServerTextSpec` (hay `<Tên>Spec` kèm comment "chữ của server, không dịch"), không đưa vào bảng chữ.
 - Log, `[Tooltip]`, comment và dữ liệu giả trong `Dev/`, `Editor/` không cần qua bảng chữ.
 
@@ -561,12 +563,23 @@ Ví dụ: tính năng **Bạn bè** (danh sách, kết bạn, xoá). Mỗi bư�
    - `FriendsError.cs`: `enum`.
    - `FriendMessages.cs`: đọc/ghi gói bằng `PacketReader`/`PacketWriter`, opcode trong `Net/Opcodes.cs`.
    - `RemoteFriends.cs`: interface `IFriendsService` + bản Online (đăng ký handler trên `PacketRouter`). Bản Offline ở `Dev/`.
-3. **Chữ.** Thêm khoá `friends.*` vào `GameAssets/i18n/vi.json` (khi chưa có `L`: `FriendsSpec` dạng `static string`, xem Quy tắc).
+3. **Chữ.** Thêm khoá `friends.*` vào `Resources/i18n/vi.json`, gọi `L.T`/`L.F` (xem [Thêm một chữ hiển thị](#thêm-một-chữ-hiển-thị)).
 4. **Service.** Đăng ký `IFriendsService` trong `App.Services` (Online/Offline chọn ở đây, không ở UI).
 5. **Giao diện.** `Runtime/UI/Screens/World/Hud/Windows/Friends/FriendsWindow.cs` (class riêng) + `FriendsGeo.cs` (bố cục dọc/ngang) + số đo trong `Runtime/UI/Specs/` nếu dùng chung. Mở từ HUD qua router cửa sổ.
 6. **Test.** `Tests/EditMode/Friends/FriendListTests.cs` (luật, không Unity), `FriendMessagesTests.cs` (byte gói, dùng vector chung với server nếu có), test cửa sổ nếu có hành vi giao diện.
 7. **Mock.** Thêm màn vào UiMock, chụp và so với game gốc (skill `mock-ui`).
 8. **Tài liệu.** Cập nhật mục Kết nối server ở README này và `docs/remake/roadmap.md`.
+
+### Thêm một chữ hiển thị
+
+Mọi chữ người chơi thấy nằm trong `Assets/Games/Resources/i18n/vi.json` (bảng gốc, JSON lồng nhau, đọc thành khoá phẳng). `Runtime/App/TextLoader` nạp nó vào `Core/Text/L` trước cảnh đầu; Editor ngoài Play Mode, UiMock, test EditMode và `dotnet test` đọc thẳng file trên đĩa.
+
+1. **Đặt khoá** theo tính năng: `<nghiệp vụ>.<chỗ>.<tên>`, chữ thường, gạch dưới trong một đoạn: `smith.tab.upgrade`, `smith.error.grid_full`, `mail.send.to_hint`. Chữ dùng nhiều nơi (nút OK, Hủy, Đóng, "Vui lòng chờ...") lấy sẵn dưới `common.` (`common.button.cancel`, `common.text.please_wait`); chỉ dùng chung khi nghĩa giống hệt.
+2. **Thêm vào `vi.json`** đúng chỗ trong cây: `{"smith": {"tab": {"upgrade": "Nâng cấp"}}}`. Tham số có tên trong ngoặc nhọn: `"Tối đa {max} viên đá"` (có thể kèm định dạng `{n:N0}`; `{{`/`}}` là dấu ngoặc). Không trùng khoá, lá chỉ là chuỗi.
+3. **Gọi trong code**: `L.T("smith.tab.upgrade")`, `L.F("smith.error.grid_full", ("max", 9))`. Chữ của một `<Tên>Spec` là thuộc tính `public static string TabUpgrade => L.T("smith.tab.upgrade");` (không `const`: `const` thì bảng chữ không đổi được; vì vậy không dùng chữ trong `case`, tham số mặc định hay thuộc tính attribute). Bảng hằng nhiều chữ: `new TextList("item.quality.common", …)` (thay `string[]`), bảng số → chữ: `new TextMap { { 0, "item.type.hat" } }`; hai lớp này đọc chữ mỗi lần lấy nên để trong `static readonly` vẫn được.
+4. **Lỗi**: một `<Tên>ErrorText.Of(lỗi)` trả `L.T("<nghiệp vụ>.error.<tên>")`, tên khoá là tên thành viên enum viết thường, gạch dưới.
+5. **Chữ so với chữ server gửi** (nhãn nút menu NPC, tên công thức, chức trong sứ quân, mô tả kỹ năng) không phải chữ hiển thị: để trong `Core/Text/ServerTextSpec`, không đưa vào `vi.json`.
+6. **Test** `Tests/EditMode/Text/TextTableTests.cs` kiểm: JSON hợp lệ, không trùng khoá, khoá đúng dạng; mọi khoá trong `L.T`/`L.F`/`TextList`/`TextMap` có trong `vi.json`; mọi khoá của `vi.json` có code dùng (khoá thừa là đỏ); placeholder của mọi ngôn ngữ khác (`en.json`… khi có) khớp `vi`.
 
 Thêm một màn mới (cả màn hình, không phải cửa sổ HUD): tạo `Screens/<Tên>/<Tên>Screen.cs` kế thừa `UiScreen`, dựng giao diện trong `Build`, số đo trong `Runtime/UI/Specs/<Tên>Spec.cs`, chuyển tới bằng `App.Show<TênScreen>()`.
 

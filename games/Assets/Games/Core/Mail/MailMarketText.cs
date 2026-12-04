@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Common;
+using Games.Core.Text;
 
 namespace Games.Core.Mail
 {
@@ -50,11 +51,11 @@ namespace Games.Core.Mail
         public static string NewMail(string title) => "Bạn có thư mới: " + title;
 
         // Gửi thư (18-players-checkin.md, inventory.md: com.g.l.sqk, com.g.l.sqj).
-        public const string NoItem = "Chưa chọn vật phẩm để gửi!";
+        public static string NoItem => L.T("mail.error.no_item");
         public const string LockedItem = "Vật phẩm không thể gửi!";
-        public const string NoRecipient = "Chưa nhập tên người nhận";
-        public const string NoTitle = "Chưa nhập chủ đề";
-        public const string TooMany = "Chỉ đính kèm được tối đa 6 vật phẩm";
+        public static string NoRecipient => L.T("mail.error.no_recipient");
+        public static string NoTitle => L.T("mail.error.no_title");
+        public static string TooMany => L.T("mail.error.too_many");
         public const int SendItemsMax = 6;
         public const long SendFee = 1000;
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Items;
+using Games.Core.Text;
 
 namespace Games.Core.Smith
 {
@@ -41,35 +42,46 @@ namespace Games.Core.Smith
         public const int UpgradeSlots = 18, FuseSlots = 24;
 
         /// <summary>Nhãn tab: <c>sqjf.l</c> "Nâng cấp", Chuyển hoá khi key "TRANSMUTE", <c>sqad.l</c> "Kết hợp"; tab 1 "Hành trang".</summary>
-        public const string TabUpgrade = "Nâng cấp", TabTransmute = "Chuyển hoá", TabFuse = "Kết hợp", TabBag = "Hành trang";
+        public static string TabUpgrade => L.T("smith.tab.upgrade");
+        public static string TabTransmute => L.T("smith.tab.transmute");
+        public static string TabFuse => L.T("smith.tab.fuse");
+        public static string TabBag => L.T("smith.tab.bag");
 
         /// <summary>Nút dưới phải: <c>sqjf.b5</c> "Bắt đầu", <c>sqad.b3</c> "Kết hợp".</summary>
-        public const string StartUpgrade = "Bắt đầu", StartFuse = "Kết hợp";
+        public static string StartUpgrade => L.T("common.button.start");
+        public static string StartFuse => L.T("smith.button.fuse");
 
         /// <summary>Nút của bảng chi tiết: <c>com.g.l.sqo</c> (túi) 20 "Chọn", 21 "Chọn nhiều"; <c>com.g.l.sqq</c> (ô cửa sổ) 10 "Bỏ ra", 11 "Bắt đầu".</summary>
-        public const string Pick = "Chọn", PickMany = "Chọn nhiều", TakeOut = "Bỏ ra", Begin = "Bắt đầu";
+        public static string Pick => L.T("common.button.choose");
+        public static string PickMany => L.T("smith.button.pick_many");
+        public static string TakeOut => L.T("common.button.take_out");
+        public static string Begin => L.T("common.button.start");
 
         /// <summary>Hộp số lượng <c>com.g.e.sqhz</c> của "Chọn nhiều": "Đặt " + tên + " vào lưới", nút "Đặt" / "Hủy".</summary>
-        public const string PlacePrefix = "Đặt ", PlaceSuffix = " vào lưới", Place = "Đặt", Cancel = "Hủy";
+        public static string PlacePrefix => L.T("smith.place.prefix");
+        public static string PlaceSuffix => L.T("smith.place.suffix");
+        public static string Place => L.T("common.button.place");
+        public static string Cancel => L.T("common.button.cancel");
 
         /// <summary>Lời của client (<c>sqo</c>, <c>sqq</c>, <c>sqhz</c>, <c>com.d.sqk.f</c>).</summary>
-        public const string NotEnough = "Chưa đủ nguyên liệu. Vui lòng thử lại!";
-        public const string BadQuantity = "Số lượng không chính xác!";
-        public const string ItemChanged = "Vật phẩm đã thay đổi, vui lòng chọn lại.";
-        public const string NoItem = "Vật phẩm không tồn tại!";
+        public static string NotEnough => L.T("smith.error.not_enough");
+        public static string BadQuantity => L.T("common.error.bad_quantity");
+        public static string ItemChanged => L.T("smith.error.item_changed");
+        public static string NoItem => L.T("smith.error.no_item");
 
         /// <summary>Lời từ chối của server game gốc khi đặt món (docs/app/events/16-upgrade.md#từ-chối).</summary>
-        public const string NotSuitable = "Vật phẩm không phù hợp";
-        public const string TransmuteNeed = "Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá";
+        public static string NotSuitable => L.T("smith.error.not_suitable");
+        public static string TransmuteNeed => L.T("smith.error.transmute_need");
 
         /// <summary>Lưới Nâng cấp hết chỗ.</summary>
-        public static string GridFull(int max) => $"Tối đa {max} viên đá";
+        public static string GridFull(int max) => L.F("smith.error.grid_full", ("max", max));
 
         /// <summary>Bảng chi tiết của ô kết quả (<c>sqbm.o</c> 0x315d12c): tiêu đề "Cấp kế tiếp", không có nút.</summary>
-        public const string NextLevel = "Cấp kế tiếp";
+        public static string NextLevel => L.T("smith.detail.next_level");
 
         /// <summary>Hộp bận khi bấm Bắt đầu: "Đang " + chữ thường của tiêu đề + "..." (<c>sqjf.f()</c> = <c>sqaz.a(tiêu đề, "Nâng cấp")</c>).</summary>
-        public const string BusyPrefix = "Đang ", BusySuffix = "...";
+        public static string BusyPrefix => L.T("smith.busy.prefix");
+        public const string BusySuffix = "...";
 
         /// <summary>Hộp bận tự đóng sau 60 s không trả lời (<c>com.f.sqa.a(String, F)</c> → <c>sqav.a(Stage, chữ, 60f)</c>).</summary>
         public const float BusyTimeout = 60f;
@@ -78,9 +90,12 @@ namespace Games.Core.Smith
         /// Chữ kết quả trong bảng chữ bên phải (<c>sqk.sqr.run</c>, <c>squ.run</c>); "|n|" chọn màu ở <see cref="TextColors"/>:
         /// 2 FOREST thành công, 1 RED thất bại.
         /// </summary>
-        public const string UpgradeOk = "|2|Nâng cấp thành công", UpgradeFail = "|1|Nâng cấp thất bại";
-        public const string TransmuteOk = "|2|Chuyển hoá thành công", TransmuteFail = "|1|Chuyển hoá thất bại";
-        public const string FuseOk = "|2|Kết hợp thành công", FuseFail = "|1|Kết hợp thất bại";
+        public static string UpgradeOk => L.T("smith.result.upgrade_ok");
+        public static string UpgradeFail => L.T("smith.result.upgrade_fail");
+        public static string TransmuteOk => L.T("smith.result.transmute_ok");
+        public static string TransmuteFail => L.T("smith.result.transmute_fail");
+        public static string FuseOk => L.T("smith.result.fuse_ok");
+        public static string FuseFail => L.T("smith.result.fuse_fail");
 
         /// <summary>Màu của "|n|" (<c>com.a.sqd.b[]</c>, clinit): BLACK, RED, FOREST, BLUE, ORANGE, GOLD, CYAN, WHITE (libGDX <c>Color</c>, RGB).</summary>
         public static readonly IReadOnlyList<uint> TextColors =
@@ -94,45 +109,48 @@ namespace Games.Core.Smith
         /// </summary>
         public static class Window
         {
-            public const string Upgrade = "Nâng cấp [thường]", Careful = "Nâng cấp [cẩn thận]", Transmute = "Chuyển hoá trang bị",
-                Split = "Tách đá trang bị", FuseLock = "Luyện đá [Xu khóa]", FuseXu = "Luyện đá [Xu]";
+            public static string Upgrade => L.T("smith.window.upgrade");
+            public static string Careful => L.T("smith.window.careful");
+            public static string Transmute => L.T("smith.window.transmute");
+            public static string Split => L.T("smith.window.split");
+            public static string FuseLock => L.T("smith.window.fuse_lock");
+            public static string FuseXu => L.T("smith.window.fuse_xu");
 
-            public const string UpgradePrompt = "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)";
-            public const string TransmutePrompt =
-                "Nguồn: chưa có (trang bị đã cường hoá)\nĐích: chưa có (trang bị +0 cùng loại, bậc bằng hoặc cao hơn)\nVật phẩm: chưa có (sơ cấp tới +10, trung cấp tới +13, cao cấp tới +16)";
-            public const string SplitPrompt = "Cần chọn trang bị đã nâng cấp";
-            public const string FusePrompt = "Cần chọn đá số lượng 2 đến 24";
+            public static string UpgradePrompt => L.T("smith.window.upgrade_prompt");
+            public static string TransmutePrompt => L.T("smith.window.transmute_prompt");
+            public static string SplitPrompt => L.T("smith.window.split_prompt");
+            public static string FusePrompt => L.T("smith.window.fuse_prompt");
 
             /// <summary>Tiêu đề và lời lúc trống của hai cửa sổ 2 ô trong Chế tạo (đo CR1, captures/cr1-2026-12-03).</summary>
-            public const string Reelement = "Đổi hệ trang bị", RingMerge = "Ghép Nhẫn Luyện Ngục";
-            public const string ReelementPrompt = "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên";
-            public const string RingMergePrompt =
-                "Ghép Nhẫn Luyện Ngục: 50% thành công, miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)";
+            public static string Reelement => L.T("smith.window.reelement");
+            public static string RingMerge => L.T("smith.window.ring_merge");
+            public static string ReelementPrompt => L.T("smith.window.reelement_prompt");
+            public static string RingMergePrompt => L.T("smith.window.ring_merge_prompt");
 
             /// <summary>
             /// Tiêu đề và lời lúc trống của ba cửa sổ Linh thú (project đặt; game gốc chưa đo). Lời lúc trống chỉ hiện tạm khi chưa có
             /// trả lời của server (mở cửa sổ là client hỏi giá với 0 ô, server trả lời theo luật <c>smith.spirit</c> đang chạy) hoặc khi
             /// không có kết nối; viết đúng lời mặc định của server.
             /// </summary>
-            public const string SpiritOpen = "Khai Linh", SpiritWash = "Tẩy Linh", SpiritRelease = "Phóng sinh";
-            public const string SpiritOpenPrompt =
-                "Khai Linh: 1 thú cưng và 1 Khai Linh Đan\nMỗi lần +1 (tối đa +8), thêm % một chỉ số ngẫu nhiên\nThường 3%, Hiếm 4%, Quý 5%, Sử Thi 6%";
-            public const string SpiritWashPrompt = "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nThú về +0, xoá hết các dòng Khai Linh";
-            public const string SpiritReleasePrompt =
-                "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại 1 Khai Linh Đan mỗi cấp +";
+            public static string SpiritOpen => L.T("smith.window.spirit_open");
+            public static string SpiritWash => L.T("smith.window.spirit_wash");
+            public static string SpiritRelease => L.T("smith.window.spirit_release");
+            public static string SpiritOpenPrompt => L.T("smith.window.spirit_open_prompt");
+            public static string SpiritWashPrompt => L.T("smith.window.spirit_wash_prompt");
+            public static string SpiritReleasePrompt => L.T("smith.window.spirit_release_prompt");
         }
 
         /// <summary>Nhãn các nút của Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1).</summary>
         public const int Npc = 161;
-        public static readonly IReadOnlyList<string> MenuUpgrade = new string[] { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]", "Chuyển hoá trang bị" };
-        public static readonly IReadOnlyList<string> MenuFuse = new string[] { "Luyện đá [Xu khóa]", "Luyện đá [Xu]" };
-        public const string MenuSplit = "Tách đá";
+        public static readonly IReadOnlyList<string> MenuUpgrade = ServerTextSpec.Smith.MenuUpgrade;
+        public static readonly IReadOnlyList<string> MenuFuse = ServerTextSpec.Smith.MenuFuse;
+        public const string MenuSplit = ServerTextSpec.Smith.MenuSplit;
 
         /// <summary>Nút trong Chế tạo (đo CR1: dòng 3, 4 của menu Chế tạo) mở cửa sổ Pháp sư 2 ô.</summary>
-        public const string MenuReelement = "Đổi hệ trang bị", MenuRingMerge = "Ghép Nhẫn Luyện Ngục";
+        public const string MenuReelement = ServerTextSpec.Smith.MenuReelement, MenuRingMerge = ServerTextSpec.Smith.MenuRingMerge;
 
         /// <summary>Nút Linh thú của Chế tạo và menu con của nó (đo CR1: "Cậu muốn ta giúp việc gì." → Khai Linh, Tẩy Linh, Phóng sinh).</summary>
-        public const string MenuSpirit = "Linh thú";
-        public static readonly IReadOnlyList<string> MenuSpiritJobs = new string[] { "Khai Linh", "Tẩy Linh", "Phóng sinh" };
+        public const string MenuSpirit = ServerTextSpec.Smith.MenuSpirit;
+        public static readonly IReadOnlyList<string> MenuSpiritJobs = ServerTextSpec.Smith.MenuSpiritJobs;
     }
 }

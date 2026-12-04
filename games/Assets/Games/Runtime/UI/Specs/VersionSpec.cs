@@ -1,3 +1,5 @@
+using Games.Core.Text;
+
 namespace Games.UI.Specs
 {
     /// <summary>
@@ -23,17 +25,18 @@ namespace Games.UI.Specs
         public const int TimeoutSeconds = 4, Tries = 2;
 
         /// <summary>Chữ hộp bắt buộc cập nhật (<c>sqd.i</c>), dùng khi JSON không có <c>message</c> (<c>sqp.b</c>).</summary>
-        public const string Required = "Đã có phiên bản mới, vui lòng cập nhật để tiếp tục chơi.";
+        public static string Required => L.T("version.required");
 
         /// <summary>Nút của hộp bắt buộc (<c>sqb.a(String, String)</c> 0x1b5ed2c): Cập nhật mở <c>updateUrl</c> rồi thoát, Thoát thì thoát.</summary>
-        public const string Update = "Cập nhật", Quit = "Thoát";
+        public static string Update => L.T("version.update");
+        public static string Quit => L.T("common.button.quit");
 
         /// <summary>
         /// Có bản mới hơn nhưng chưa bắt buộc: game gốc chỉ ghi log ("Co ban moi hon (khong bat buoc)"); bản làm lại hỏi một
         /// lần mỗi bản (người dùng 04/12). Để sau thì không hỏi lại bản đó.
         /// </summary>
-        public static string Optional(string latest) => $"Đã có phiên bản {latest}.\nBạn có muốn cập nhật ngay không?";
-        public const string Later = "Để sau";
+        public static string Optional(string latest) => L.F("version.optional", ("latest", latest));
+        public static string Later => L.T("version.later");
 
         /// <summary>PlayerPrefs: bản người chơi đã chọn Để sau.</summary>
         public const string SkippedKey = "version.skipped";

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Smith;
+using Games.Core.Text;
 
 namespace Games.Core.Craft
 {
@@ -16,53 +17,60 @@ namespace Games.Core.Craft
         public const int GearSlots = 2, WingsSlots = 5, IceSwordSlots = 5;
 
         /// <summary>Tiêu đề cửa sổ (chuỗi thứ ba của <c>s2c/99</c>).</summary>
-        public const string TitleGear = "Chế tạo trang bị", TitleWings = "Chế tạo cánh", TitleIceSword = "Chế tạo Băng Kiếm";
+        public static string TitleGear => L.T("craft.title.gear");
+        public static string TitleWings => L.T("craft.title.wings");
+        public static string TitleIceSword => L.T("craft.title.ice_sword");
 
         /// <summary>
         /// Nhãn menu của server (game-server data/world.toml, Pháp sư → Chế tạo; đo CR1). Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục mở cửa sổ
         /// Pháp sư 2 ô (<see cref="SmithSpec.MenuReelement"/>); Linh thú bản làm lại chưa có nên không hiện; dòng Đổi Băng Tâm lấy bình rỗng
         /// không còn ở menu này từ CR1.
         /// </summary>
-        public const string MenuRoot = "Chế tạo", MenuWings = "Chế tạo cánh", MenuGear = "Chế tạo trang bị", MenuIceSword = "Chế Băng Kiếm";
+        public const string MenuRoot = ServerTextSpec.Craft.MenuRoot, MenuWings = ServerTextSpec.Craft.MenuWings, MenuGear = ServerTextSpec.Craft.MenuGear,
+            MenuIceSword = ServerTextSpec.Craft.MenuIceSword;
 
         /// <summary>Lời của menu Chế tạo trang bị ("Cậu muốn chế tạo món gì?") và sáu loại (đo CR1).</summary>
-        public const string GearAsk = "Cậu muốn chế tạo món gì?";
-        public static readonly IReadOnlyList<string> GearTypes = new string[] { "Nón", "Áo", "Vũ khí", "Nhẫn", "Giày", "Dây chuyền" };
+        public static string GearAsk => L.T("craft.menu.gear_ask");
+        public static readonly IReadOnlyList<string> GearTypes = ServerTextSpec.Craft.GearTypes;
 
         /// <summary>
         /// Lời menu một loại (đo CR1): "Chế tạo Nhẫn cần:" rồi mỗi bậc một dòng "Bậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu khóa
         /// hoặc Xu", Bậc II, III "… Xu", dòng cuối <see cref="LockedXuNote"/>.
         /// </summary>
-        public const string TierAskPrefix = "Chế tạo ", TierAskSuffix = " cần:";
+        public static string TierAskPrefix => L.T("craft.menu.tier_ask_prefix");
+        public static string TierAskSuffix => L.T("craft.menu.tier_ask_suffix");
 
         /// <summary>Tên tiền của phí Bậc I (menu "1.710 Xu khóa hoặc Xu", cửa sổ "Xu khóa hoặc Xu: 1.710") và Bậc II, III ("Xu").</summary>
-        public const string XuOrLocked = "Xu khóa hoặc Xu", Xu = "Xu";
+        public static string XuOrLocked => L.T("craft.fee.xu_or_locked");
+        public static string Xu => L.T("common.currency.xu");
 
         /// <summary>Dòng cuối lời menu một loại (đo CR1).</summary>
-        public const string LockedXuNote = "Dùng Xu khóa thì trang bị chế ra khoá giao dịch";
+        public static string LockedXuNote => L.T("craft.fee.locked_note");
 
         /// <summary>Nút bậc: "Bậc I (Lv 21)".</summary>
         public const string TierLevelPrefix = " (Lv ", TierLevelSuffix = ")";
 
         /// <summary>Dòng cuối cố định của lời cửa sổ cánh và Băng Kiếm (đo CR1; server game gốc gửi, CraftList của server này không có).</summary>
-        public const string WingsFail = "Thất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch";
-        public const string WingsLock = "Kim, Huyết khoá dùng trước, có dùng thì cánh khoá giao dịch";
-        public const string IceSwordNote = "Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch";
+        public static string WingsFail => L.T("craft.note.wings_fail");
+        public static string WingsLock => L.T("craft.note.wings_lock");
+        public static string IceSwordNote => L.T("craft.note.ice_sword");
 
         /// <summary>
         /// Đặt thêm một chồng nguyên liệu đã đủ số (đo CR1, <c>s2c/0</c>): dòng này rồi xuống dòng và chữ cửa sổ, "Đã đủ nguyên liệu cần
         /// thiết\nNón Bậc II\nDa Bậc 2: 999/24\n…".
         /// </summary>
-        public const string Enough = "Đã đủ nguyên liệu cần thiết";
+        public static string Enough => L.T("craft.error.enough");
 
         /// <summary>Đặt Băng Tâm khi thiếu (đo CR1, <c>s2c/1256</c>): "Cần 20 Băng Tâm (đang có 2)".</summary>
-        public static string IceLack(int need, string? name, long have) => $"Cần {need} {name} (đang có {have})";
+        public static string IceLack(int need, string? name, long have) => L.F("craft.error.ice_lack", ("need", need), ("name", name), ("have", have));
 
         /// <summary>Kết quả trong bảng chữ (<c>com.d.sqk.a(B, Array)</c> 0x2458f84 → <c>squ</c>): chung với Luyện đá, không theo tiêu đề.</summary>
-        public const string Ok = "|2|Kết hợp thành công", Fail = "|1|Kết hợp thất bại";
+        public static string Ok => L.T("craft.result.ok");
+        public static string Fail => L.T("craft.result.fail");
 
         /// <summary>Lời từ chối của server game gốc khi đặt món (docs/app/events/16-upgrade.md#từ-chối).</summary>
-        public const string AlreadyPicked = "Vật phẩm này đã được chọn rồi", NotSuitable = "Vật phẩm không phù hợp";
+        public static string AlreadyPicked => L.T("craft.error.already_picked");
+        public static string NotSuitable => L.T("craft.error.not_suitable");
 
         /// <summary>
         /// Server từ chối chỉ bằng Notice, nhưng Notice cũng tới vì việc khác (thư thưởng boss). Notice tới lúc đang chờ chỉ tính là từ

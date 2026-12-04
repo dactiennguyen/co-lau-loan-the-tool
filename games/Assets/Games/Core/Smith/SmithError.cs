@@ -1,10 +1,11 @@
 using Games.Core.Craft;
+using Games.Core.Text;
 
 namespace Games.Core.Smith
 {
     /// <summary>
     /// Lý do <see cref="SmithBench.Put"/> không đặt được món, hay <see cref="SmithBench.StartCheck"/> không gửi Bắt đầu. Chữ ở
-    /// <see cref="SmithErrorText.Of"/> (khoá i18n dự định <c>smith.error.&lt;tên&gt;</c>, tên viết thường, gạch dưới).
+    /// <see cref="SmithErrorText.Of"/> (khoá i18n <c>smith.error.&lt;tên&gt;</c>, tên viết thường, gạch dưới).
     /// </summary>
     public enum SmithError
     {
@@ -30,7 +31,7 @@ namespace Games.Core.Smith
         NotEnough,
     }
 
-    /// <summary>Chữ của <see cref="SmithError"/>: chỗ duy nhất đổi lỗi thành câu (giai đoạn F thay bằng khoá i18n).</summary>
+    /// <summary>Chữ của <see cref="SmithError"/>: chỗ duy nhất đổi lỗi thành câu (khoá trong <c>Resources/i18n/vi.json</c>).</summary>
     public static class SmithErrorText
     {
         /// <summary>Câu báo người chơi; <see cref="SmithError.None"/> là null, <see cref="SmithError.NothingPlaced"/> là "".
@@ -38,15 +39,15 @@ namespace Games.Core.Smith
         public static string? Of(SmithError error, int gridSize = 0) => error switch
         {
             SmithError.None => null,
-            SmithError.ItemChanged => SmithSpec.ItemChanged,
-            SmithError.AlreadyPicked => CraftSpec.AlreadyPicked,
-            SmithError.NotSuitable => SmithSpec.NotSuitable,
-            SmithError.TransmuteNeed => SmithSpec.TransmuteNeed,
-            SmithError.GridFull => SmithSpec.GridFull(gridSize),
-            SmithError.FuseGridFull => SmithSpec.Window.FusePrompt,
-            SmithError.NotUpgraded => SmithSpec.Window.SplitPrompt,
-            SmithError.Enough => CraftSpec.Enough,
-            SmithError.NotEnough => SmithSpec.NotEnough,
+            SmithError.ItemChanged => L.T("smith.error.item_changed"),
+            SmithError.AlreadyPicked => L.T("smith.error.already_picked"),
+            SmithError.NotSuitable => L.T("smith.error.not_suitable"),
+            SmithError.TransmuteNeed => L.T("smith.error.transmute_need"),
+            SmithError.GridFull => L.F("smith.error.grid_full", ("max", gridSize)),
+            SmithError.FuseGridFull => L.T("smith.error.fuse_grid_full"),
+            SmithError.NotUpgraded => L.T("smith.error.not_upgraded"),
+            SmithError.Enough => L.T("smith.error.enough"),
+            SmithError.NotEnough => L.T("smith.error.not_enough"),
             _ => "",
         };
     }

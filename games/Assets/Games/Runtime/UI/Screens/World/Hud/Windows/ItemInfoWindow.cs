@@ -83,8 +83,8 @@ namespace Games.UI.Screens
                 HudToast(msg);
             }
 
-            void Ask(string text, Action yes, string ok = ActionSpec.ConfirmYes, string no = ActionSpec.ConfirmNo) =>
-                UiKit.Ask(_current.transform, text, yes, null, ok, no);
+            void Ask(string text, Action yes, string ok = null, string no = null) =>
+                UiKit.Ask(_current.transform, text, yes, null, ok ?? ActionSpec.ConfirmYes, no ?? ActionSpec.ConfirmNo);
 
             void Repair()
             {

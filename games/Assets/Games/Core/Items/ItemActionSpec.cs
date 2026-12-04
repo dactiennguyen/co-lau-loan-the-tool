@@ -1,3 +1,5 @@
+using Games.Core.Text;
+
 namespace Games.Core.Items
 {
     // docs/app/inventory.md#3-nút-của-bảng-chi-tiết-theo-loại
@@ -5,35 +7,54 @@ namespace Games.Core.Items
     {
         public const int MaxEquipType = 9, TitleType = 7, OpenType = 29;
 
-        public const string Use = "Sử dụng", Equip = "Trang bị", Unequip = "Cởi ra", Repair = "Sửa chữa", Drop = "Vứt bỏ", Open = "Mở";
+        public static string Use => L.T("item.action.use");
+        public static string Equip => L.T("item.action.equip");
+        public static string Unequip => L.T("item.action.unequip");
+        public static string Repair => L.T("item.action.repair");
+        public static string Drop => L.T("item.action.drop");
+        public static string Open => L.T("item.action.open");
 
-        public const string ConfirmYes = "OK", ConfirmNo = "Hủy";
-        public const string DropAsk = "Bạn có chắc là muốn vứt bỏ ", DropAskEnd = " này không?";
-        public const string RepairAsk = "Bạn có chắc là muốn sửa chữa ", RepairAskMid = " này không? Cần ", RepairAskEnd = " búa.";
-        public const string BindAsk = "Sau khi sử dụng, ", BindAskEnd = " sẽ bị khóa. Bạn có muốn sử dụng không?";
-        public const string Repairing = "Đang sửa chữa...";
+        public static string ConfirmYes => L.T("common.button.ok");
+        public static string ConfirmNo => L.T("common.button.cancel");
+        public static string DropAsk => L.T("item.action.drop_ask");
+        public static string DropAskEnd => L.T("item.action.drop_ask_end");
+        public static string RepairAsk => L.T("item.action.repair_ask");
+        public static string RepairAskMid => L.T("item.action.repair_ask_mid");
+        public static string RepairAskEnd => L.T("item.action.repair_ask_end");
+        public static string BindAsk => L.T("item.action.bind_ask");
+        public static string BindAskEnd => L.T("item.action.bind_ask_end");
+        public static string Repairing => L.T("item.action.repairing");
         public const float RepairWaitSeconds = 15f;
 
-        public const string RepairNeed = "Cần ", RepairNeedEnd = " búa để sửa chữa", RepairNever = "Không thể sửa chữa";
+        public static string RepairNeed => L.T("item.action.repair_need");
+        public static string RepairNeedEnd => L.T("item.action.repair_need_end");
+        public static string RepairNever => L.T("item.action.repair_never");
 
         // docs/app/inventory.md#4-dùng-từng-nút
         public static class OpenFee
         {
             public const int Free = 0, Enough = 1, NoXuLock = 2, NoXu = 3;
             public const int CurrencyXu = 1, CurrencyXuLock = 0;
-            public const string Ask = "Đập 1 ", AskMid = " mất ", AskEnd = ". Bạn có muốn đập không?";
-            public const string Xu = "Xu", XuLock = "Xu khóa";
-            public const string NoXuLockText = "Bạn không đủ Xu khóa để đập trứng";
-            public const string NoXuText = "Bạn không đủ Xu để đập trứng, Bạn có muốn nạp không";
-            public const string NoXuNoTopUpText = "Bạn không đủ Xu để đập trứng";
-            public const string Yes = "Có", No = "Không";
+            public static string Ask => L.T("item.open_fee.ask");
+            public static string AskMid => L.T("item.open_fee.ask_mid");
+            public static string AskEnd => L.T("item.open_fee.ask_end");
+            public static string Xu => L.T("common.currency.xu");
+            public static string XuLock => L.T("common.currency.xu_locked");
+            public static string NoXuLockText => L.T("item.open_fee.no_xu_locked");
+            public static string NoXuText => L.T("item.open_fee.no_xu");
+            public static string NoXuNoTopUpText => L.T("item.open_fee.no_xu_no_topup");
+            public static string Yes => L.T("common.button.yes");
+            public static string No => L.T("common.button.no");
         }
 
         // docs/app/inventory.md#1-ô-túi-phần-thêm
         public static class Quantity
         {
             public const long Plain = 10000, Thousand = 1000, Million = 1000000, Billion = 1000000000;
-            public const string K = "K", Tr = "Tr", Ty = "Tỷ", Dot = ".";
+            public static string K => L.T("common.number.thousand");
+            public static string Tr => L.T("common.number.million");
+            public static string Ty => L.T("common.number.billion");
+            public const string Dot = ".";
         }
     }
 }

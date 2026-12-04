@@ -91,7 +91,7 @@ Chỉ chia khi một lớp ôm nhiều trách nhiệm khác nhau. Hiện có m�
 
 - **Hiện tại:**
   - `Auth`, `Network`, `World` đi qua `App.Services`.
-  - Nguồn trận và nguồn dữ liệu bản đồ lại là biến static toàn cục ([BattleData.cs](../../games/Assets/Games/Runtime/App/BattleData.cs), [WorldData.cs](../../games/Assets/Games/Runtime/App/WorldData.cs)), do `Games.Dev` tự gán lúc khởi động ([OfflineBattleSource.cs:14](../../games/Assets/Games/Dev/OfflineBattleSource.cs#L14), [MockWorldSource.cs:11](../../games/Assets/Games/Dev/MockWorldSource.cs#L11)).
+  - Nguồn trận và nguồn dữ liệu bản đồ lại là biến static toàn cục (`Runtime/App/BattleData.cs`, `WorldData.cs`; đã bỏ ở giai đoạn C, 3495a9e5), do `Games.Dev` tự gán lúc khởi động ([OfflineBattleSource.cs:14](../../games/Assets/Games/Dev/OfflineBattleSource.cs#L14), [MockWorldSource.cs:11](../../games/Assets/Games/Dev/MockWorldSource.cs#L11)).
   - Bản phát hành không có `Games.Dev` nên hai biến này là `null`, và code phải tự kiểm ở nhiều chỗ ([WorldMapWindow.cs:39](../../games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/WorldMapWindow.cs#L39)).
 - **Việc cần làm:**
   - Thêm `Services.Battle` (kiểu `IBattleSource`) và `Services.WorldData` (kiểu `IWorldDataSource`).

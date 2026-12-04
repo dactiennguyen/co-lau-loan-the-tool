@@ -1,3 +1,5 @@
+using Games.Core.Text;
+
 namespace Games.UI.Specs
 {
     // docs/app/code-sources.md#runtimeappgameappcs
@@ -5,7 +7,7 @@ namespace Games.UI.Specs
     {
         /// <summary>Phiên bản bản build (<c>PlayerSettings.bundleVersion</c>, CiBuild ghi <c>0.1.&lt;số lần chạy&gt;</c>), hiện ở màn Đăng nhập.</summary>
         public static string Version => UnityEngine.Application.version;
-        public const string DefaultTitle = "Anh Hùng Loạn Thế";
+        public static string DefaultTitle => L.T("app.title");
         public const int FakeNetworkDelayMs = 350;
         public const int TargetFrameRate = 60;
         public const string AccountsFile = "accounts.json";
@@ -13,7 +15,7 @@ namespace Games.UI.Specs
         public static class Server
         {
             public const string Id = "s1";
-            public const string Name = "Máy chủ 1";
+            public static string Name => L.T("app.server.name");
         }
 
         public static class Prefs

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -15,32 +17,29 @@ namespace Games.UI.Specs
 
         // Chữ: chuỗi tĩnh của com.g.u.sqa (clinit) và các nhánh của sqa.a(sqk) 0x3749284. Lời chào gốc ghi "Cờ Lau Loạn Thế";
         // remake dùng tên "Anh Hùng Loạn Thế" (người dùng chọn 02/12).
-        public const string Welcome = "Chào mừng bạn đến với thế giới của Anh Hùng Loạn Thế!";
-        public const string WelcomeTitle = "Thông báo", WelcomeClose = "Đóng";
-        public static readonly string[] Intro =
-        {
-            "Đây là khu vực điều khiển.\nDi chuyển nhân vật và tấn công.",
-            "Tiếp theo là khu vực hiển thị nhiệm vụ hiện tại của bạn.",
-            "Cuối cùng là khu vực menu.\nGồm menu chính và các phím chức năng.",
-        };
-        public const string FunctionButton = "Chạm vào nút \"Menu\"";
-        public const string GuideTile = "Chọn \"Cẩm nang\" để mở bảng cẩm nang";
-        public const string HudGauge = "Chạm vào khung nhân vật để mở bảng thông tin nhân vật";
-        public const string TabStats = "Chọn \"Chỉ số\" để xem thông tin tiềm năng";
-        public const string TabSkills = "Chọn \"Kỹ năng\" để xem thông tin kỹ năng";
-        public const string Continue = "Tiếp tục";
+        public static string Welcome => L.T("guide.newbie.welcome");
+        public static string WelcomeTitle => L.T("common.title.notice");
+        public static string WelcomeClose => L.T("common.button.close");
+        public static readonly IReadOnlyList<string> Intro = new TextList(
+            "guide.newbie.intro.controls", "guide.newbie.intro.quest", "guide.newbie.intro.menu");
+        public static string FunctionButton => L.T("guide.newbie.function_button");
+        public static string GuideTile => L.T("guide.newbie.guide_tile");
+        public static string HudGauge => L.T("guide.newbie.hud_gauge");
+        public static string TabStats => L.T("guide.newbie.tab_stats");
+        public static string TabSkills => L.T("guide.newbie.tab_skills");
+        public static string Continue => L.T("common.button.continue");
 
         // Nhiệm vụ 3 (captures/evidence-newbie-guide/quest3.md): chữ các thẻ (sqa.a(sqg) 0x375d3d8), kỹ năng (sqa.e() 0x375d974, nhánh 18),
         // đóng bảng (cs[38], 0x37553ec). Ba chuỗi theo chỉ số chính m (clinit, tên sqax.a[]): n[m] (sqa.a(I) 0x3743a40) cho bước "+",
         // o[m] (sqa.b(I) 0x3744558) cho "Cộng +1", p[m] (sqa.c(I) 0x3744ee8) cho bước chọn nhầm chỉ số.
-        public const string PotentialTab = "Chọn \"Chỉ số\" để cộng\nđiểm tiềm năng";
-        public const string SkillTab = "Chọn \"Kỹ năng\" để dùng\nđiểm kỹ năng";
-        public const string SkillFirst = "Chọn kỹ năng đầu tiên";
-        public const string SkillUpgrade = "Bấm \"Nâng cấp\" để cộng\n1 điểm kỹ năng";
-        public const string PotentialClose = "Đóng bảng cộng điểm để tiếp tục";
-        public static string PotentialPlus(string stat) => "Bấm \"+\" để cộng điểm vào\n" + stat + ", chỉ số chính của hệ";
-        public static string PotentialAddOne(string stat) => "Bấm \"Cộng +1\" để cộng 1 điểm\nvào " + stat;
-        public static string PotentialWrongStat(string stat) => "Đóng bảng này để cộng vào\n" + stat + ", chỉ số chính của hệ";
+        public static string PotentialTab => L.T("guide.newbie.potential_tab");
+        public static string SkillTab => L.T("guide.newbie.skill_tab");
+        public static string SkillFirst => L.T("guide.newbie.skill_first");
+        public static string SkillUpgrade => L.T("guide.newbie.skill_upgrade");
+        public static string PotentialClose => L.T("guide.newbie.potential_close");
+        public static string PotentialPlus(string stat) => L.F("guide.newbie.potential_plus", ("stat", stat));
+        public static string PotentialAddOne(string stat) => L.F("guide.newbie.potential_add_one", ("stat", stat));
+        public static string PotentialWrongStat(string stat) => L.F("guide.newbie.potential_wrong_stat", ("stat", stat));
 
         /// <summary>Vùng điều khiển <c>com.g.v.sqag</c>: hàm dựng <c>setBounds(0, 0, W, 150)</c> (y lên) = 150 đáy màn.</summary>
         public const float ControlsH = 150;

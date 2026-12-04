@@ -1,8 +1,10 @@
+using Games.Core.Text;
+
 namespace Games.Core.AutoFarm
 {
     /// <summary>
     /// Kết quả bấm "Bắt đầu" / "Tiếp tục" của Tự động (<see cref="AutoFarmController.StartPressed"/>). Chữ ở
-    /// <see cref="AutoFarmErrorText.Of"/> (khoá i18n dự định <c>auto.error.&lt;tên&gt;</c>).
+    /// <see cref="AutoFarmErrorText.Of"/> (khoá i18n <c>auto.error.&lt;tên&gt;</c>).
     /// </summary>
     public enum AutoFarmError
     {
@@ -16,7 +18,7 @@ namespace Games.Core.AutoFarm
         OutOfTime,
     }
 
-    /// <summary>Chữ của <see cref="AutoFarmError"/>: chỗ duy nhất đổi lỗi thành câu (giai đoạn F thay bằng khoá i18n).</summary>
+    /// <summary>Chữ của <see cref="AutoFarmError"/>: chỗ duy nhất đổi lỗi thành câu (khoá trong <c>Resources/i18n/vi.json</c>).</summary>
     public static class AutoFarmErrorText
     {
         /// <summary>
@@ -26,9 +28,9 @@ namespace Games.Core.AutoFarm
         public static string? Of(AutoFarmError error, int level = 0) => error switch
         {
             AutoFarmError.None => null,
-            AutoFarmError.PickMob => AutoFarmSpec.Text.PickMob,
-            AutoFarmError.LevelTooLow => AutoFarmSpec.Text.Level(level),
-            AutoFarmError.OutOfTime => AutoFarmSpec.Text.OutOfTime,
+            AutoFarmError.PickMob => L.T("auto.error.pick_mob"),
+            AutoFarmError.LevelTooLow => L.F("auto.error.level_too_low", ("level", level)),
+            AutoFarmError.OutOfTime => L.T("auto.error.out_of_time"),
             _ => "",
         };
     }

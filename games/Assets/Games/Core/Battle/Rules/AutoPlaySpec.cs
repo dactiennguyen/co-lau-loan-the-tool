@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Text;
 
 namespace Games.Core.Battle.Rules
 {
@@ -10,7 +11,7 @@ namespace Games.Core.Battle.Rules
         {
             public const int Normal = 0, Smart = 1;
             public const int Default = Smart;
-            public static readonly IReadOnlyList<string> Names = new string[] { "Thường", "Thông minh" };
+            public static readonly IReadOnlyList<string> Names = new TextList("auto.level.normal", "auto.level.smart");
 
             /// <summary>Mức đang dùng: Thường giữ Thường; mọi giá trị khác (Siêu cấp = 1 đã lưu, Giỏi = 2 của bản ba mức, số lạ) là Thông minh.</summary>
             public static int Clamp(int level) => level == Normal ? Normal : Smart;

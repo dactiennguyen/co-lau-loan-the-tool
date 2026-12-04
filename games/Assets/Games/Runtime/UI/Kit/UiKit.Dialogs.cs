@@ -61,8 +61,10 @@ namespace Games.UI
             return go;
         }
 
-        public static GameObject Notice(Transform parent, string title, string body, string button = DialogSpec.Notice.Close, Action onClose = null)
+        /// <param name="button">Nhãn nút; null là <see cref="DialogSpec.Notice.Close"/>.</param>
+        public static GameObject Notice(Transform parent, string title, string body, string button = null, Action onClose = null)
         {
+            button ??= DialogSpec.Notice.Close;
             Image block = Image("Notice", Overlay(parent), new Color(0, 0, 0, 0));
             Stretch(block.rectTransform);
             GameObject go = block.gameObject;
@@ -108,13 +110,14 @@ namespace Games.UI
             Mathf.Min(Mathf.Ceil(body.preferredHeight / HudStageSpec.Scale), DialogSpec.Notice.BodyMaxHeight);
 
         public static GameObject Confirm(Transform parent, string title, string body, Action onYes, Action onNo = null,
-            string yes = DialogSpec.Yes, string no = DialogSpec.No) =>
-            Dialog(parent, title, body, new DialogButton(yes, onYes, true), new DialogButton(no, onNo));
+            string yes = null, string no = null) =>
+            Dialog(parent, title, body, new DialogButton(yes ?? DialogSpec.Yes, onYes, true), new DialogButton(no ?? DialogSpec.No, onNo));
 
         // docs/app/battle-screen.md#hộp-đầu-hàng
-        public static GameObject Ask(Transform parent, string body, Action onYes, Action onNo = null, string yes = DialogSpec.Ask.Yes,
-            string no = DialogSpec.Ask.No)
+        public static GameObject Ask(Transform parent, string body, Action onYes, Action onNo = null, string yes = null, string no = null)
         {
+            yes ??= DialogSpec.Ask.Yes;
+            no ??= DialogSpec.Ask.No;
             Image block = Image("Ask", Overlay(parent), new Color(0, 0, 0, 0));
             Stretch(block.rectTransform);
             GameObject go = block.gameObject;
@@ -301,8 +304,9 @@ namespace Games.UI
             return Mathf.Max(ToastSpec.Duration.Min, Mathf.Min(cap, ToastSpec.Duration.Base + ToastSpec.Duration.PerChar * text.Length));
         }
 
-        public static UiLoading Loading(Transform parent, string text = DialogSpec.Loading.Text)
+        public static UiLoading Loading(Transform parent, string text = null)
         {
+            text ??= DialogSpec.Loading.Text;
             Image dim = Image("Loading", Overlay(parent), new Color(0, 0, 0, DialogSpec.Loading.DimAlpha));
             Stretch(dim.rectTransform);
 

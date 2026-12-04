@@ -1,3 +1,5 @@
+using Games.Core.Text;
+
 namespace Games.UI.Specs
 {
     /// <summary>
@@ -9,14 +11,14 @@ namespace Games.UI.Specs
     public static class TimedWaitSpec
     {
         /// <summary><c>sqjp.a</c> mặc định <c>sqjk.b</c> = "Vui lòng chờ...".</summary>
-        public const string Text = DialogSpec.Wait.Text;
+        public static string Text => DialogSpec.Wait.Text;
 
         /// <summary><c>sqjp.a(10)</c> ghi trường <c>c</c> (0x2dac9ec) → <c>sqjk.i</c>; <c>sqjk.act</c> cộng delta vào <c>h</c> (giây,
         /// 0x2db0cfc) và gọi <c>g()</c> khi <c>h ≥ i</c> (<c>fcmp</c> 0x2db1b9c, <c>b.ge</c>).</summary>
         public const float Seconds = 10;
 
         /// <summary>Runnable <c>com.g.l.sqd.run</c> (0x321caec): toast <c>com.g.o.sqr.a</c> chuỗi này (pool 49763).</summary>
-        public const string TimeoutText = "Máy chủ chưa phản hồi. Vui lòng thử lại!";
+        public static string TimeoutText => L.T("common.error.timeout");
 
         public const float DialogPad = 10, DialogSpace = 6, CellPad = 4;
         public const float Spinner = DialogSpec.Wait.Spinner, LabelTop = 12, LabelWidth = 260;

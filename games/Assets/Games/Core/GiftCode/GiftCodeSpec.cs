@@ -1,4 +1,5 @@
 using Games.Core.Common;
+using Games.Core.Text;
 
 namespace Games.Core.GiftCode
 {
@@ -12,10 +13,10 @@ namespace Games.Core.GiftCode
         public const float ResultCooldown = 2f;
 
         /// <summary>Lời khi bấm Xác nhận với ô trống (chuỗi của <c>sqn.f</c>).</summary>
-        public const string Empty = "Bạn chưa nhập mã quà tặng.";
+        public static string Empty => L.T("giftcode.error.empty");
 
         /// <summary>Bản làm lại: chế độ Offline không có server để nhập mã.</summary>
-        public const string NotConnected = "Chưa nối máy chủ";
+        public static string NotConnected => L.T("giftcode.error.not_connected");
 
         /// <summary>Màu lời kết quả: được <c>sqb.t</c>, không <c>sqb.r</c> (<c>sqn.draw</c>).</summary>
         public const uint OkInk = Palette.DarkGreen, ErrorInk = Palette.Red;

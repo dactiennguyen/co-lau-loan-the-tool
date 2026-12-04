@@ -10,8 +10,9 @@ namespace Games.UI.Screens
 {
     static class ChatDialog
     {
-        public static GameObject Open(Transform parent, Action<string> send, string label = ChatUi.Label, bool sendEmpty = false)
+        public static GameObject Open(Transform parent, Action<string> send, string label = null, bool sendEmpty = false)
         {
+            label ??= ChatUi.Label;
             Transform overlay = UiKit.Overlay(parent);
             Image block = UiKit.Image("Chat Dialog", overlay, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);

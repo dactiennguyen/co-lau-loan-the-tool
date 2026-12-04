@@ -1,3 +1,5 @@
+using Games.Core.Text;
+
 namespace Games.Core.Map
 {
     /// <summary>Pha của đồ rơi trên bản đồ (<see cref="GroundDrop"/>): nằm yên, bật lên, rơi xuống.</summary>
@@ -19,6 +21,7 @@ namespace Games.Core.Map
 
         public const int FocusLift = 4;
 
-        public const string Pick = "Nhặt", Skip = "Bỏ qua";
+        public static string Pick => L.T("map.drop.pick");
+        public static string Skip => L.T("map.drop.skip");
     }
 }

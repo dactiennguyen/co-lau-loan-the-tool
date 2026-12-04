@@ -1,0 +1,715 @@
+{
+  "common": {
+    "button": {
+      "agree": "Đồng ý",
+      "cancel": "Hủy",
+      "choose": "Chọn",
+      "close": "Đóng",
+      "continue": "Tiếp tục",
+      "no": "Không",
+      "ok": "OK",
+      "place": "Đặt",
+      "quit": "Thoát",
+      "retry": "Thử lại",
+      "start": "Bắt đầu",
+      "stop": "Dừng",
+      "take_out": "Bỏ ra",
+      "yes": "Có"
+    },
+    "currency": {
+      "xu": "Xu",
+      "xu_locked": "Xu khóa"
+    },
+    "element": {
+      "fire": "Hỏa",
+      "thunder": "Lôi",
+      "water": "Thủy"
+    },
+    "error": {
+      "bad_quantity": "Số lượng không chính xác!",
+      "timeout": "Máy chủ chưa phản hồi. Vui lòng thử lại!"
+    },
+    "number": {
+      "billion": "Tỷ",
+      "million": "Tr",
+      "thousand": "K"
+    },
+    "text": {
+      "loading": "Đang tải...",
+      "max": "Tối đa",
+      "please_wait": "Vui lòng chờ..."
+    },
+    "title": {
+      "notice": "Thông báo"
+    }
+  },
+  "account": {
+    "error": {
+      "birth_date_empty": "Vui lòng chọn ngày sinh!",
+      "birth_date_future": "Ngày sinh không được sau hôm nay!",
+      "birth_date_invalid": "Ngày sinh không hợp lệ!",
+      "character_name_chars": "Tên nhân vật chỉ gồm chữ, số và dấu cách!",
+      "character_name_empty": "Chưa nhập tên nhân vật",
+      "character_name_length": "Tên nhân vật từ {min} đến {max} ký tự!",
+      "confirm_mismatch": "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!",
+      "email_empty": "Vui lòng nhập email!",
+      "email_invalid": "Địa chỉ Gmail không hợp lệ!",
+      "email_not_gmail": "Chỉ nhận email Gmail (đuôi @gmail.com)!",
+      "full_name_empty": "Vui lòng nhập họ và tên!",
+      "full_name_length": "Họ và tên từ {min} đến {max} ký tự!",
+      "password_length": "Mật khẩu từ {min} đến {max} ký tự!",
+      "username_chars": "Tên tài khoản chỉ gồm chữ không dấu, số và dấu gạch dưới!",
+      "username_length": "Tên tài khoản từ {min} đến {max} ký tự!"
+    }
+  },
+  "app": {
+    "server": {
+      "name": "Máy chủ 1"
+    },
+    "title": "Anh Hùng Loạn Thế"
+  },
+  "attribute": {
+    "add": {
+      "many": "Cộng nhiều",
+      "many_ask": "Cộng ",
+      "no_points": "Hết điểm tiềm năng!",
+      "now_line": "Hiện tại: ",
+      "one": "Cộng +1",
+      "points_line": "Điểm tiềm năng: ",
+      "stat_line": "Chỉ số: "
+    },
+    "error": {
+      "bad_amount": "Số lượng không chính xác!"
+    },
+    "hint": {
+      "agility_attack": "Thân pháp = Tấn công, phòng thủ, chính xác, né tránh, chí mạng",
+      "agility_guard": "Thân pháp = Phòng thủ, chính xác, né tránh, chí mạng",
+      "inner": "Nội lực = Tấn công",
+      "no_inner": "Không cần tăng nội lực",
+      "no_strength": "Không cần tăng cường lực",
+      "strength": "Cường lực = Tấn công",
+      "vitality": "Thể lực = HP"
+    },
+    "name": {
+      "agility": "Thân Pháp",
+      "inner": "Nội Lực",
+      "strength": "Cường Lực",
+      "vitality": "Thể Lực"
+    }
+  },
+  "auth": {
+    "trial": {
+      "character_name": "Nhân Vật Thử"
+    }
+  },
+  "auto": {
+    "bar": {
+      "in_battle": "Tự động",
+      "paused_prefix": "Tạm dừng - còn ",
+      "running_prefix": "Đang tự động - còn "
+    },
+    "error": {
+      "level_too_low": "Đạt cấp {level} để dùng tự động.",
+      "out_of_time": "Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ.",
+      "pick_mob": "Hãy chọn ít nhất một loại quái."
+    },
+    "level": {
+      "normal": "Thường",
+      "smart": "Thông minh"
+    },
+    "status": {
+      "buy": "Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.",
+      "free": "Miễn phí hôm nay: {used} / {max} (đặt lại lúc 0:00)",
+      "time_prefix": "Giờ tự động còn: "
+    },
+    "text": {
+      "cant_enter": "Không vào được trận, đã dừng tự động",
+      "left_map": "Đã rời bản đồ, dừng tự động",
+      "paused": "Tự động đã tạm dừng"
+    },
+    "window": {
+      "custom_order": "Đang dùng thứ tự tự đặt.",
+      "default_order": "Đang dùng thứ tự mặc định.",
+      "pick_piece_first": "Chạm vào một quân trước.",
+      "potion_hp": "Dùng bình máu khi máu dưới",
+      "potion_mp": "Dùng bình mana khi mana dưới"
+    }
+  },
+  "battle": {
+    "bag": {
+      "title": "Túi đồ"
+    },
+    "button": {
+      "auto": "Tự chơi",
+      "auto_stopped": "Bạn tự đánh tiếp trận này.",
+      "bag": "Túi đồ",
+      "confirm_leave": "Bạn muốn thoát khỏi trận đấu",
+      "not_your_turn": "Chưa tới lượt của bạn.",
+      "skill": "Kỹ năng",
+      "surrender": "Đầu hàng"
+    },
+    "chat": {
+      "label": "Chat"
+    },
+    "result": {
+      "collected": "Điểm Thu Thập",
+      "level": "Cấp: ",
+      "penalty": "Điểm Phạt",
+      "reward": "Thưởng"
+    },
+    "settings": {
+      "default": "Mặc định",
+      "max_mark": {
+        "board": "tối đa 120 %",
+        "character": "200 %",
+        "notice": "100 %"
+      },
+      "max_prefix": "tối đa ",
+      "row": {
+        "board": "Bảng ghép",
+        "character": "Nhân vật",
+        "notice": "Chữ thông báo"
+      },
+      "title": "Cài đặt trận",
+      "vibrate": "Rung máy khi chí mạng"
+    },
+    "side": {
+      "level_prefix": "Lv."
+    },
+    "vs": {
+      "iq": "IQ: ",
+      "iq_fast": "Tốc chiến",
+      "iq_name": {
+        "bom": "Bờm",
+        "ma_lanh": "Ma lanh",
+        "sieu_ga": "Siêu gà"
+      },
+      "iq_top": "Tuyệt đỉnh",
+      "level": "Cấp: "
+    }
+  },
+  "character": {
+    "option": {
+      "face": {
+        "chat_phac": "Chất Phác",
+        "da_nghi": "Đa Nghi",
+        "de_thuong": "Dễ Thương",
+        "khoi_ngo": "Khôi Ngô",
+        "kien_dinh": "Kiên Định",
+        "ngay_tho": "Ngây Thơ",
+        "vui_ve": "Vui Vẻ"
+      },
+      "gender": {
+        "female": "Nữ",
+        "male": "Nam"
+      },
+      "hair": {
+        "bui": "Búi",
+        "duoi_ga": "Đuôi Gà",
+        "ngan": "Ngắn",
+        "ngo": "Ngố",
+        "nhim": "Nhím",
+        "thu_sinh": "Thư Sinh"
+      },
+      "hair_color": {
+        "bac": "Bạc",
+        "cam": "Cam",
+        "den": "Đen",
+        "do": "Đỏ",
+        "hong": "Hồng",
+        "nau": "Nâu",
+        "tim": "Tím",
+        "vang": "Vàng",
+        "xam": "Xám",
+        "xanh_da_troi": "Xanh da trời",
+        "xanh_duong": "Xanh dương",
+        "xanh_la": "Xanh lá",
+        "xanh_neon": "Xanh neon",
+        "xanh_ngoc_lam": "Xanh ngọc lam",
+        "xanh_xam": "Xanh xám"
+      },
+      "skin_color": {
+        "den": "Đen",
+        "do": "Đỏ",
+        "tai": "Tái",
+        "trang": "Trắng",
+        "vang": "Vàng"
+      },
+      "title": {
+        "element": "Hệ",
+        "face": "Khuôn Mặt",
+        "gender": "Giới Tính",
+        "hair": "Kiểu Tóc",
+        "hair_color": "Màu Tóc",
+        "skin": "Màu Da"
+      }
+    }
+  },
+  "content": {
+    "ask": {
+      "need_data": "Cần tải dữ liệu game!",
+      "new_update": "Phát hiện có bản cập nhật mới!",
+      "refuse": "Từ chối",
+      "size": "\nDung lượng cần tải: {size}\nBạn có muốn tải về không?"
+    },
+    "error": {
+      "boot_failed": "Không khởi động được dữ liệu game.\nVui lòng thử lại.",
+      "check_network": "\nVui lòng kiểm tra kết nối mạng rồi thử lại.",
+      "code": "\n(Mã lỗi: M-{code})",
+      "download_failed": "Tải dữ liệu thất bại.",
+      "unfinished": "Dữ liệu game đang dở dang và không kết nối được máy chủ.",
+      "unreachable": "Không thể kết nối tới máy chủ."
+    },
+    "status": {
+      "checking": "Đang tải thông tin dữ liệu...",
+      "downloading": "Đang tải dữ liệu...",
+      "loading": "Đang nạp dữ liệu..."
+    }
+  },
+  "craft": {
+    "error": {
+      "already_picked": "Vật phẩm này đã được chọn rồi",
+      "enough": "Đã đủ nguyên liệu cần thiết",
+      "ice_lack": "Cần {need} {name} (đang có {have})",
+      "item_changed": "Vật phẩm đã thay đổi, vui lòng chọn lại.",
+      "not_enough": "Chưa đủ nguyên liệu. Vui lòng thử lại!",
+      "not_suitable": "Vật phẩm không phù hợp"
+    },
+    "fee": {
+      "locked_note": "Dùng Xu khóa thì trang bị chế ra khoá giao dịch",
+      "xu_or_locked": "Xu khóa hoặc Xu"
+    },
+    "menu": {
+      "gear_ask": "Cậu muốn chế tạo món gì?",
+      "tier_ask_prefix": "Chế tạo ",
+      "tier_ask_suffix": " cần:"
+    },
+    "note": {
+      "ice_sword": "Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch",
+      "wings_fail": "Thất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch",
+      "wings_lock": "Kim, Huyết khoá dùng trước, có dùng thì cánh khoá giao dịch"
+    },
+    "result": {
+      "fail": "|1|Kết hợp thất bại",
+      "ok": "|2|Kết hợp thành công"
+    },
+    "title": {
+      "gear": "Chế tạo trang bị",
+      "ice_sword": "Chế tạo Băng Kiếm",
+      "wings": "Chế tạo cánh"
+    }
+  },
+  "giftcode": {
+    "error": {
+      "empty": "Bạn chưa nhập mã quà tặng.",
+      "not_connected": "Chưa nối máy chủ"
+    }
+  },
+  "guide": {
+    "newbie": {
+      "function_button": "Chạm vào nút \"Menu\"",
+      "guide_tile": "Chọn \"Cẩm nang\" để mở bảng cẩm nang",
+      "hud_gauge": "Chạm vào khung nhân vật để mở bảng thông tin nhân vật",
+      "intro": {
+        "controls": "Đây là khu vực điều khiển.\nDi chuyển nhân vật và tấn công.",
+        "menu": "Cuối cùng là khu vực menu.\nGồm menu chính và các phím chức năng.",
+        "quest": "Tiếp theo là khu vực hiển thị nhiệm vụ hiện tại của bạn."
+      },
+      "potential_add_one": "Bấm \"Cộng +1\" để cộng 1 điểm\nvào {stat}",
+      "potential_close": "Đóng bảng cộng điểm để tiếp tục",
+      "potential_plus": "Bấm \"+\" để cộng điểm vào\n{stat}, chỉ số chính của hệ",
+      "potential_tab": "Chọn \"Chỉ số\" để cộng\nđiểm tiềm năng",
+      "potential_wrong_stat": "Đóng bảng này để cộng vào\n{stat}, chỉ số chính của hệ",
+      "skill_first": "Chọn kỹ năng đầu tiên",
+      "skill_tab": "Chọn \"Kỹ năng\" để dùng\nđiểm kỹ năng",
+      "skill_upgrade": "Bấm \"Nâng cấp\" để cộng\n1 điểm kỹ năng",
+      "tab_skills": "Chọn \"Kỹ năng\" để xem thông tin kỹ năng",
+      "tab_stats": "Chọn \"Chỉ số\" để xem thông tin tiềm năng",
+      "welcome": "Chào mừng bạn đến với thế giới của Anh Hùng Loạn Thế!"
+    }
+  },
+  "item": {
+    "action": {
+      "bind_ask": "Sau khi sử dụng, ",
+      "bind_ask_end": " sẽ bị khóa. Bạn có muốn sử dụng không?",
+      "drop": "Vứt bỏ",
+      "drop_ask": "Bạn có chắc là muốn vứt bỏ ",
+      "drop_ask_end": " này không?",
+      "equip": "Trang bị",
+      "open": "Mở",
+      "repair": "Sửa chữa",
+      "repair_ask": "Bạn có chắc là muốn sửa chữa ",
+      "repair_ask_end": " búa.",
+      "repair_ask_mid": " này không? Cần ",
+      "repair_need": "Cần ",
+      "repair_need_end": " búa để sửa chữa",
+      "repair_never": "Không thể sửa chữa",
+      "repairing": "Đang sửa chữa...",
+      "unequip": "Cởi ra",
+      "use": "Sử dụng"
+    },
+    "open_fee": {
+      "ask": "Đập 1 ",
+      "ask_end": ". Bạn có muốn đập không?",
+      "ask_mid": " mất ",
+      "no_xu": "Bạn không đủ Xu để đập trứng, Bạn có muốn nạp không",
+      "no_xu_no_topup": "Bạn không đủ Xu để đập trứng",
+      "no_xu_locked": "Bạn không đủ Xu khóa để đập trứng"
+    },
+    "quality": {
+      "common": "Thường",
+      "epic": "Sử Thi",
+      "precious": "Quý",
+      "rare": "Hiếm"
+    },
+    "set": {
+      "attack": "% tấn công",
+      "attack_and": "% tấn công, +",
+      "full": "Đủ ",
+      "full_end": " món: ",
+      "full_more": " món: thêm ",
+      "header": "Bộ cùng hệ (",
+      "hp": "% sinh lực",
+      "match": "Đúng hệ nhân vật: +",
+      "match_end": "% chỉ số trang bị",
+      "same_element_only": "Chỉ tính món đúng hệ"
+    },
+    "type": {
+      "armor": "Áo",
+      "default": "Vật phẩm",
+      "egg": "Trứng, bảo rương",
+      "exp": "Tăng Kinh Nghiệm",
+      "hammer": "Búa",
+      "hat": "Nón",
+      "necklace": "Dây chuyền",
+      "pet": "Thú cưng",
+      "potion": "Bình",
+      "reset_points": "Tẩy điểm",
+      "ring": "Nhẫn",
+      "shoes": "Giày",
+      "stone": "Đá nâng cấp",
+      "title": "Danh hiệu",
+      "weapon": "Vũ khí",
+      "wings": "Cánh"
+    }
+  },
+  "mail": {
+    "error": {
+      "no_item": "Chưa chọn vật phẩm để gửi!",
+      "no_recipient": "Chưa nhập tên người nhận",
+      "no_title": "Chưa nhập chủ đề",
+      "too_many": "Chỉ đính kèm được tối đa 6 vật phẩm"
+    },
+    "send": {
+      "attach": "Đính kèm:",
+      "body": "Nội dung:",
+      "body_hint": "Nội dung (không bắt buộc)",
+      "fee_prefix": "Phí gửi thư: ",
+      "fee_suffix": " Xu",
+      "send": "Gửi thư",
+      "subject": "Chủ đề:",
+      "subject_hint": "Chủ đề",
+      "to": "Người nhận:",
+      "to_hint": "Tên nhân vật"
+    },
+    "sent": {
+      "detail_to": "Người nhận: ",
+      "none": "Chưa gửi thư nào.",
+      "to": "Gửi: ",
+      "waiting": "chưa nhận"
+    }
+  },
+  "map": {
+    "drop": {
+      "pick": "Nhặt",
+      "skip": "Bỏ qua"
+    },
+    "gate": {
+      "enter": "Vào"
+    }
+  },
+  "market": {
+    "detail": {
+      "expired": "Hết hạn",
+      "price": "Giá bán",
+      "seller": "Người bán",
+      "time_left": "Thời gian còn"
+    },
+    "sell": {
+      "fee": "Phí đăng bán ",
+      "fee_end": " giờ",
+      "fee_mid": " Xu, bán trong ",
+      "price": "Giá bán (Xu)",
+      "price_hint": "Nhập giá",
+      "quantity": "Số lượng",
+      "title": "Rao bán"
+    }
+  },
+  "privilege": {
+    "progress": {
+      "prefix": "Đã nạp ",
+      "suffix": " Lượng"
+    },
+    "row": {
+      "claim": "Nhận",
+      "claimed": "Đã nhận",
+      "not_reached": "Chưa đạt",
+      "suffix": " Lượng"
+    },
+    "tab": {
+      "bao_dien": "Bảo Điển",
+      "recharge": "Nạp tích lũy"
+    },
+    "window": {
+      "claim_all": "Nhận tất cả",
+      "claimable": "Có phần thưởng đang chờ nhận",
+      "end_prefix": "Kết thúc vào lúc: ",
+      "loading": "Đang tải…",
+      "no_milestones": "Chương trình này chưa có mốc nào",
+      "no_program": "Hiện chưa có chương trình nào",
+      "nothing_claimable": "Chưa có phần thưởng nào nhận được",
+      "title": "Đặc quyền"
+    }
+  },
+  "quest": {
+    "error": {
+      "no_route": "Không tìm được đường tới đích",
+      "not_routable": "Bước này không tự tìm đường được",
+      "stuck": "Bị kẹt, đã dừng tìm đường"
+    },
+    "hud": {
+      "hint_finding": "Đang tìm đường...",
+      "hint_idle": "Ấn để tìm đường"
+    },
+    "path": {
+      "no_boss": "Không thấy boss trên bản đồ"
+    }
+  },
+  "self": {
+    "stat": {
+      "accuracy": "Chính Xác",
+      "agility": "Thân Pháp",
+      "attack": "Tấn Công",
+      "crit": "Chí Mạng",
+      "defense": "P.Thủ",
+      "dodge": "Né Tránh",
+      "hp": "Sinh Lực",
+      "inner": "Nội Lực",
+      "strength": "Cường Lực",
+      "vitality": "Thể Lực"
+    }
+  },
+  "settings": {
+    "battle": {
+      "board_mark_portrait": "tối đa 110 %"
+    },
+    "restart": {
+      "landscape": "Cần mở lại game để chuyển sang màn hình ngang.\nThoát game ngay?",
+      "portrait": "Cần mở lại game để chuyển sang màn hình dọc.\nThoát game ngay?"
+    }
+  },
+  "shop": {
+    "ask": {
+      "prefix": "Mua ",
+      "total": "Tổng: "
+    },
+    "button": {
+      "buy": "Mua"
+    },
+    "error": {
+      "weekly_limit": "Đã hết lượt mua tuần này"
+    },
+    "info": {
+      "durability": "Độ bền: ",
+      "element": "Hệ: ",
+      "element_random": "Hệ: Ngẫu nhiên",
+      "level": "Yêu cầu cấp: ",
+      "price": "Giá mua: "
+    },
+    "title": {
+      "giap_nam": "Giáp Nam",
+      "giap_nu": "Giáp Nữ",
+      "non_nam": "Nón Nam",
+      "non_nu": "Nón Nữ",
+      "trang_suc": "Trang sức",
+      "vat_pham": "Vật Phẩm",
+      "vu_khi": "Vũ Khí"
+    },
+    "window": {
+      "placeholder": "Chọn vật phẩm để xem thông tin.",
+      "title": "Cửa hàng"
+    }
+  },
+  "skill": {
+    "auto": {
+      "need_head": ", cần ",
+      "need_tail": " thành nội lực.",
+      "none_learned": "Chưa học kỹ năng nào.",
+      "not_used": "Không dùng kỹ năng (chạm vào một kỹ năng để chọn).",
+      "picked": "Đã chọn: "
+    },
+    "battle": {
+      "cost_prefix": "Tiêu hao nội lực: ",
+      "cost_suffix": " thành nội lực",
+      "no_skills": "Kiểu quyết đấu: Không chơi Tuyệt Chiêu",
+      "title": "Kỹ năng"
+    },
+    "check": {
+      "level_head": "Yêu cầu nhân vật đạt cấp ",
+      "maxed": "Kỹ năng đã đạt cấp tối đa!",
+      "points_head": "Cần ",
+      "points_tail": " điểm kỹ năng!",
+      "prerequisite_head": "Cần phải học kỹ năng ",
+      "prerequisite_tail": " trước!"
+    },
+    "detail": {
+      "conditions": "Điều kiện để học",
+      "current": "Cấp hiện tại: ",
+      "hint": "Chọn kỹ năng để xem chi tiết.",
+      "mana_head": "- Tiêu hao nội lực: ",
+      "mana_tail": " thành nội lực",
+      "max_level": "Cấp tối đa: ",
+      "maxed": "Đã đạt cấp tối đa",
+      "need_level": "+ Nhân vật đạt cấp: ",
+      "need_points_head": "+ Tiêu hao: ",
+      "need_points_tail": " điểm kỹ năng",
+      "need_skill": "+ Phải học: ",
+      "next": "Cấp kế tiếp: ",
+      "not_learned": "Chưa học",
+      "points": "Điểm kỹ năng: ",
+      "upgrade": "Nâng cấp"
+    },
+    "name": {
+      "bach_bang_chi_kiem": "Bách Băng Chi Kiếm",
+      "bach_loi_uy_vu": "Bách Lôi Uy Vũ",
+      "bang_dao_kich": "Băng Đao Kích",
+      "bang_long_chuong": "Băng Long Chưởng",
+      "bang_tien_thuat": "Băng Tiễn Thuật",
+      "chan_loi_ma_cong": "Chấn Lôi Ma Công",
+      "dai_luc_cong": "Đại Lực Công",
+      "doc_thuy_am_thuat": "Độc Thủy Ám Thuật",
+      "dung_nham_dia_nguc": "Dung Nham Địa Ngục",
+      "han_luu_thanh_thuy": "Hàn Lưu Thánh Thủy",
+      "hoa_cau_thuat": "Hỏa Cầu Thuật",
+      "hoa_kiem_thuat": "Hỏa Kiếm Thuật",
+      "hoa_long_chuong": "Hỏa Long Chưởng",
+      "hoa_phung_lieu_nguyen": "Hỏa Phụng Liêu Nguyên",
+      "huyet_loi_loan_tram": "Huyết Lôi Loạn Trảm",
+      "kim_cang_ho_the": "Kim Cang Hộ Thể",
+      "lien_hoan_loi_cau": "Liên Hoàn Lôi Cầu",
+      "liet_hoa_chi_kiem": "Liệt Hỏa Chi Kiếm",
+      "loi_than_nhap_the": "Lôi Thần Nhập Thể",
+      "loi_tien_cong": "Lôi Tiễn Công",
+      "mua_sao_bang": "Mưa Sao Băng",
+      "nghich_thuy_han_kiem": "Nghịch Thủy Hàn Kiếm",
+      "phich_lich_hoa_su": "Phích Lịch Hỏa Sư",
+      "thien_hoa_kich": "Thiên Hỏa Kích",
+      "thien_loi_oanh_kich": "Thiên Lôi Oanh Kích",
+      "tuyet_son_ap_dinh": "Tuyết Sơn Áp Đỉnh",
+      "xich_loi_cong": "Xích Lôi Công"
+    }
+  },
+  "smith": {
+    "busy": {
+      "prefix": "Đang "
+    },
+    "button": {
+      "fuse": "Kết hợp",
+      "pick_many": "Chọn nhiều"
+    },
+    "detail": {
+      "next_level": "Cấp kế tiếp"
+    },
+    "error": {
+      "already_picked": "Vật phẩm này đã được chọn rồi",
+      "enough": "Đã đủ nguyên liệu cần thiết",
+      "fuse_grid_full": "Cần chọn đá số lượng 2 đến 24",
+      "grid_full": "Tối đa {max} viên đá",
+      "item_changed": "Vật phẩm đã thay đổi, vui lòng chọn lại.",
+      "no_item": "Vật phẩm không tồn tại!",
+      "not_enough": "Chưa đủ nguyên liệu. Vui lòng thử lại!",
+      "not_suitable": "Vật phẩm không phù hợp",
+      "not_upgraded": "Cần chọn trang bị đã nâng cấp",
+      "transmute_need": "Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá"
+    },
+    "place": {
+      "prefix": "Đặt ",
+      "suffix": " vào lưới"
+    },
+    "result": {
+      "fuse_fail": "|1|Kết hợp thất bại",
+      "fuse_ok": "|2|Kết hợp thành công",
+      "transmute_fail": "|1|Chuyển hoá thất bại",
+      "transmute_ok": "|2|Chuyển hoá thành công",
+      "upgrade_fail": "|1|Nâng cấp thất bại",
+      "upgrade_ok": "|2|Nâng cấp thành công"
+    },
+    "tab": {
+      "bag": "Hành trang",
+      "fuse": "Kết hợp",
+      "transmute": "Chuyển hoá",
+      "upgrade": "Nâng cấp"
+    },
+    "window": {
+      "careful": "Nâng cấp [cẩn thận]",
+      "fuse_lock": "Luyện đá [Xu khóa]",
+      "fuse_prompt": "Cần chọn đá số lượng 2 đến 24",
+      "fuse_xu": "Luyện đá [Xu]",
+      "reelement": "Đổi hệ trang bị",
+      "reelement_prompt": "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên",
+      "ring_merge": "Ghép Nhẫn Luyện Ngục",
+      "ring_merge_prompt": "Ghép Nhẫn Luyện Ngục: 50% thành công, miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)",
+      "spirit_open": "Khai Linh",
+      "spirit_open_prompt": "Khai Linh: 1 thú cưng và 1 Khai Linh Đan\nMỗi lần +1 (tối đa +8), thêm % một chỉ số ngẫu nhiên\nThường 3%, Hiếm 4%, Quý 5%, Sử Thi 6%",
+      "spirit_release": "Phóng sinh",
+      "spirit_release_prompt": "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại 1 Khai Linh Đan mỗi cấp +",
+      "spirit_wash": "Tẩy Linh",
+      "spirit_wash_prompt": "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nThú về +0, xoá hết các dòng Khai Linh",
+      "split": "Tách đá trang bị",
+      "split_prompt": "Cần chọn trang bị đã nâng cấp",
+      "transmute": "Chuyển hoá trang bị",
+      "transmute_prompt": "Nguồn: chưa có (trang bị đã cường hoá)\nĐích: chưa có (trang bị +0 cùng loại, bậc bằng hoặc cao hơn)\nVật phẩm: chưa có (sơ cấp tới +10, trung cấp tới +13, cao cấp tới +16)",
+      "upgrade": "Nâng cấp [thường]",
+      "upgrade_prompt": "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)"
+    }
+  },
+  "splash": {
+    "status": {
+      "checking": "Đang kiểm tra phiên bản...",
+      "connecting": "Đang kết nối máy chủ..."
+    }
+  },
+  "topup": {
+    "balance": "Số dư:"
+  },
+  "version": {
+    "later": "Để sau",
+    "optional": "Đã có phiên bản {latest}.\nBạn có muốn cập nhật ngay không?",
+    "required": "Đã có phiên bản mới, vui lòng cập nhật để tiếp tục chơi.",
+    "update": "Cập nhật"
+  },
+  "worldmap": {
+    "button": {
+      "enter": "Vào thành"
+    },
+    "region": {
+      "bach_nham": "Bạch Nham",
+      "co_phong": "Cổ Phong",
+      "cuu_phong": "Cửu Phong",
+      "hong_giang": "Hồng Giang",
+      "huyen_ho": "Huyền Hồ",
+      "lac_coc": "Lạc Cốc",
+      "lam_linh": "Lam Lĩnh",
+      "luyen_nguc": "Luyện Ngục",
+      "mau_son": "Mẫu Sơn",
+      "nguyet_dam": "Nguyệt Đàm",
+      "phong_nguyen": "Phong Nguyên",
+      "tam_khe": "Tam Khê",
+      "tan_trach": "Tân Trạch",
+      "thanh_khe": "Thanh Khê",
+      "thien_mon": "Thiên Môn",
+      "tien_coc": "Tiên Cốc",
+      "van_son": "Vân Sơn"
+    }
+  }
+}

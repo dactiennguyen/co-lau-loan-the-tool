@@ -256,7 +256,7 @@ pub(crate) async fn create(
             .ok_or_else(|| ApiError::not_found(AdminError::BatchGone))?;
         if (b.total as usize) < req.count as usize {
             return Err(ApiError::conflict(AdminError::BatchShort {
-                count: b.total as u64,
+                count: b.total,
                 id: b.id,
             }));
         }
