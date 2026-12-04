@@ -1422,7 +1422,7 @@ fn lucky_sample() -> game_core::lucky::Flipped {
 }
 
 /// Báo giá mẫu của Nâng cấp [Cẩn thận]: không có món xem trước (server chỉ gửi món sẽ ra ở Luyện đá, Tách đá).
-fn smith_quote() -> Quote {
+fn smith_quote() -> Quote<String> {
     Quote {
         ready: true,
         text: "Cần: 83 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 5 Lượng\nTỉ lệ thành công: 96%"

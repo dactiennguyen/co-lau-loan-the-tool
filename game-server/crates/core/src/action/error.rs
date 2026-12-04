@@ -4,6 +4,7 @@ use strum::EnumIter;
 
 use super::message::{Msg, TEXT_KEY};
 use crate::inventory::InventoryError;
+use crate::smith::SmithError;
 
 /// Lỗi dùng ở nhiều nghiệp vụ (i18n `common.*`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
@@ -67,6 +68,7 @@ pub enum GameError {
     Common(CommonError),
     Protocol(ProtocolError),
     Inventory(InventoryError),
+    Smith(SmithError),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
 }
@@ -87,6 +89,7 @@ impl Msg for GameError {
             Self::Common(e) => e.key(),
             Self::Protocol(e) => e.key(),
             Self::Inventory(e) => e.key(),
+            Self::Smith(e) => e.key(),
             Self::Text(_) => TEXT_KEY,
         }
     }
@@ -96,6 +99,7 @@ impl Msg for GameError {
             Self::Common(e) => e.args(),
             Self::Protocol(e) => e.args(),
             Self::Inventory(e) => e.args(),
+            Self::Smith(e) => e.args(),
             Self::Text(s) => vec![("text", s.clone())],
         }
     }
@@ -140,6 +144,12 @@ impl From<ProtocolError> for GameError {
 impl From<InventoryError> for GameError {
     fn from(e: InventoryError) -> Self {
         Self::Inventory(e)
+    }
+}
+
+impl From<SmithError> for GameError {
+    fn from(e: SmithError) -> Self {
+        Self::Smith(e)
     }
 }
 

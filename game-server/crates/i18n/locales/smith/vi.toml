@@ -1,0 +1,94 @@
+# Pháp sư: Nâng cấp, Luyện đá, Tách đá, Chuyển hoá, Đổi hệ, Ghép Nhẫn Luyện Ngục, Linh thú (docs/rules/smith.md).
+# Lỗi: core::smith::SmithError; dòng báo giá: core::smith::SmithLine; câu kết quả: core::smith::SmithDone.
+[smith]
+no_smith = "Không có Pháp sư"
+come_closer = "Hãy lại gần %{npc}"
+bad_qty = "Số lượng không chính xác!"
+not_enough_qty = "Vật phẩm không đủ số lượng"
+not_suitable = "Vật phẩm không phù hợp"
+need_item_and_stones = "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)"
+need_upgraded = "Cần chọn trang bị đã nâng cấp"
+bag_no_room = "Rương đồ không đủ ô trống"
+need_transmute = "Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá"
+transmute_same_kind = "Trang bị đích phải cùng loại với trang bị nguồn"
+transmute_tier = "Trang bị đích phải cùng bậc hoặc cao hơn trang bị nguồn"
+transmute_max = "%{item} chỉ chuyển được trang bị tới +%{max}"
+need_fuse_count = "Cần chọn đá số lượng %{min} đến %{max}"
+fuse_rate_too_low = "Tỉ lệ trên %{rate}% mới có thể thực hiện"
+fuse_too_high = "Không luyện được đá cao hơn Đá cấp 12"
+no_stone_item = "Không có Đá cấp này trong dữ liệu"
+no_luong = "Không đủ Lượng để thực hiện"
+no_xu = "Không đủ Xu khóa và Xu để thực hiện"
+no_currency = "Không đủ %{currency} để thực hiện"
+plus_maxed = "%{item} đã đạt cấp cường hoá tối đa (+%{cap})"
+charm_too_low = "%{item} chỉ dùng cho lần nâng tới +%{max}"
+too_many_stones = "Tối đa %{max} viên đá"
+need_items = "Cần %{need} %{item} (đang có %{have})"
+
+# Đổi hệ, Ghép Nhẫn Luyện Ngục (pair.rs).
+[smith.pair]
+# [Đo CR1] lời cửa sổ Đổi hệ lúc trống.
+reelement_prompt = "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên"
+reelement_need = "Đổi hệ: %{item} (hệ %{element})\nCần %{need} Linh Châu"
+reelement_need_no_element = "Đổi hệ: %{item} (hệ không hệ)\nCần %{need} Linh Châu"
+already_element = "%{item} đã là hệ %{element}"
+# [Đo CR1] lời cửa sổ Ghép Nhẫn Luyện Ngục lúc trống (n = 0).
+ring_prompt = "Ghép Nhẫn Luyện Ngục: %{rate}% thành công, miễn phí\nNhẫn: %{n}/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)"
+ring_same_tier = "Cần 2 nhẫn cùng tầng"
+ring_worn = "%{item} chưa còn nguyên độ bền"
+ring_top = "%{item} là tầng cao nhất"
+
+# Linh thú (spirit.rs).
+[smith.spirit]
+open_prompt = "Khai Linh: 1 thú cưng và %{cost} %{pill}\nMỗi lần +1 (tối đa +%{max}), thêm % một chỉ số ngẫu nhiên\nThường %{common}%, Hiếm %{rare}%, Quý %{precious}%, Sử Thi %{epic}%"
+wash_prompt = "Tẩy Linh: 1 thú cưng và 1 %{item}\nThú về +0, xoá hết các dòng Khai Linh"
+release_prompt = "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn"
+release_prompt_refund = "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại %{n} %{item} mỗi cấp +"
+maxed = "%{pet} đã đạt cấp tối đa (+%{max})"
+open_need_pill = "Khai Linh: %{pet}\nCần %{cost} %{pill}"
+never_opened = "%{pet} chưa Khai Linh lần nào"
+wash_need_item = "Tẩy Linh: %{pet}\nCần 1 %{item}"
+
+# Dòng của báo giá (gói SmithQuote): server nối các dòng bằng "\n".
+[smith.line]
+fee_xu_khoa = "Cần: %{fee} Xu khóa (không đủ sẽ sử dụng cả Xu)"
+fee = "Cần: %{fee} %{currency}"
+luong = "Cần: %{luong} Lượng"
+rate = "Tỉ lệ thành công: %{rate}%"
+fail_to = "Thất bại: về +%{plus}"
+fuse_target = "Luyện thành Đá cấp %{level}"
+fuse_target_locked = "Luyện thành Đá cấp %{level} Khóa"
+# %{items}: "3 Đá cấp 1, 1 Đá cấp 4, " (dấu phẩy cả sau món cuối, như câu của game gốc).
+received = "Nhận được: %{items}"
+transmute = "Nguồn: %{source} (bậc %{source_tier})\nĐích: %{target} (bậc %{target_tier})\nVật phẩm: %{item} (tối đa +%{max})\nSau khi chuyển: %{target} +%{plus} và bị khoá giao dịch, %{source_item} về +0"
+reelement = "Đổi hệ: %{item} (hệ %{from} → %{to})"
+reelement_from_none = "Đổi hệ: %{item} (hệ không hệ → %{to})"
+item_count = "%{item}: %{have}/%{need}"
+reelement_locked_note = "Dùng Linh Châu khoá thì trang bị khoá giao dịch"
+ring_result = "Thành công: %{item}"
+ring_result_locked = "Thành công: %{item} (khoá giao dịch)"
+open_header = "Khai Linh: %{pet}"
+open_step = "+%{level} → +%{next}: thêm %{pct}% một chỉ số ngẫu nhiên"
+pet_locked_note = "Dùng %{item} khoá thì thú cưng khoá giao dịch"
+wash_header = "Tẩy Linh: %{pet}"
+wash_step = "Về +0, xoá %{level} lần Khai Linh"
+release_header = "Phóng sinh: %{pet}"
+release_gone = "Thú cưng sẽ mất hẳn"
+release_back = "Nhận lại: %{qty} %{item}"
+release_nothing = "Không nhận lại gì"
+
+# Câu kết quả (gói SmithResult).
+[smith.done]
+upgrade_ok = "Nâng cấp thành công! %{item} +%{plus}"
+upgrade_fail = "Nâng cấp thất bại! %{item}"
+upgrade_fail_charm = "Nâng cấp thất bại! Bùa bảo vệ giữ %{item}"
+fuse_ok = "Luyện đá thành công! Nhận được 1 %{item}"
+fuse_fail = "Luyện đá thất bại! Mất %{lost} viên đá, còn lại 1 %{kept}"
+split = "Tách đá thành công! Nhận được: %{items}"
+transmute = "Chuyển hoá thành công! %{target}, %{source} về +0"
+reelement = "Đổi hệ thành công! %{item} thành hệ %{element}"
+ring_ok = "Ghép thành công! Nhận được %{item}"
+ring_fail = "Ghép thất bại, mất 1 %{item}"
+spirit_open = "Khai Linh thành công! %{pet}: thêm %{pct}% %{stat}"
+spirit_wash = "Tẩy Linh thành công! %{pet} về +0"
+spirit_release = "Đã phóng sinh %{pet}"

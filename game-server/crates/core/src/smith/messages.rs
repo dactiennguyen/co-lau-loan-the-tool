@@ -1,0 +1,596 @@
+//! Lời của Pháp sư: từ chối (`SmithError`), các dòng của báo giá (`SmithLine`) và câu kết quả (`SmithDone`). Câu:
+//! `crates/i18n/locales/smith/vi.toml`.
+//!
+//! Báo giá và kết quả đi trong thân gói SmithQuote, SmithResult: core trả enum, server dịch từng dòng rồi nối bằng `\n`.
+//! Tên món có cấp + (`plus_name`, "Nhẫn Trơn +3") và tên hệ lấy từ world.toml nên là chuỗi.
+
+use strum::EnumIter;
+
+use crate::action::{GameError, Msg};
+use crate::wallet::amount_text;
+
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum SmithError {
+    NoSmith,
+    ComeCloser {
+        npc: String,
+    },
+    BadQty,
+    NotEnoughQty,
+    NotSuitable,
+    NeedItemAndStones,
+    NeedUpgraded,
+    BagNoRoom,
+    NeedTransmute,
+    TransmuteSameKind,
+    TransmuteTier,
+    TransmuteMax {
+        item: String,
+        max: u8,
+    },
+    NeedFuseCount {
+        min: u32,
+        max: u32,
+    },
+    FuseRateTooLow {
+        rate: u32,
+    },
+    FuseTooHigh,
+    NoStoneItem,
+    NoLuong,
+    /// Phí Xu khóa: thiếu thì lấy cả Xu.
+    NoXu,
+    /// `currency`: tên tiền (`Currency::name`).
+    NoCurrency {
+        currency: String,
+    },
+    PlusMaxed {
+        item: String,
+        cap: u8,
+    },
+    CharmTooLow {
+        item: String,
+        max: u8,
+    },
+    TooManyStones {
+        max: u32,
+    },
+    /// Cửa sổ Đổi hệ lúc trống [Đo CR1].
+    ReelementPrompt,
+    ReelementNeed {
+        item: String,
+        element: String,
+        need: u16,
+    },
+    /// Như `ReelementNeed`, món không hệ.
+    ReelementNeedNoElement {
+        item: String,
+        need: u16,
+    },
+    AlreadyElement {
+        item: String,
+        element: String,
+    },
+    NeedItems {
+        need: u16,
+        item: String,
+        have: u16,
+    },
+    /// Cửa sổ Ghép Nhẫn Luyện Ngục với `n` nhẫn đã đặt (`n` = 0 là lời lúc trống [Đo CR1]).
+    RingPrompt {
+        rate: u8,
+        n: usize,
+    },
+    RingSameTier,
+    RingWorn {
+        item: String,
+    },
+    RingTop {
+        item: String,
+    },
+    /// Cửa sổ Khai Linh lúc trống; `common`…`epic`: % mỗi lần theo phẩm chất.
+    OpenPrompt {
+        cost: u16,
+        pill: String,
+        max: u8,
+        common: u32,
+        rare: u32,
+        precious: u32,
+        epic: u32,
+    },
+    WashPrompt {
+        item: String,
+    },
+    /// Cửa sổ Phóng sinh lúc trống, không trả lại gì.
+    ReleasePrompt,
+    ReleasePromptRefund {
+        n: u16,
+        item: String,
+    },
+    SpiritMaxed {
+        pet: String,
+        max: u8,
+    },
+    OpenNeedPill {
+        pet: String,
+        cost: u16,
+        pill: String,
+    },
+    NeverOpened {
+        pet: String,
+    },
+    WashNeedItem {
+        pet: String,
+        item: String,
+    },
+}
+
+impl Msg for SmithError {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::NoSmith => "smith.no_smith",
+            Self::ComeCloser { .. } => "smith.come_closer",
+            Self::BadQty => "smith.bad_qty",
+            Self::NotEnoughQty => "smith.not_enough_qty",
+            Self::NotSuitable => "smith.not_suitable",
+            Self::NeedItemAndStones => "smith.need_item_and_stones",
+            Self::NeedUpgraded => "smith.need_upgraded",
+            Self::BagNoRoom => "smith.bag_no_room",
+            Self::NeedTransmute => "smith.need_transmute",
+            Self::TransmuteSameKind => "smith.transmute_same_kind",
+            Self::TransmuteTier => "smith.transmute_tier",
+            Self::TransmuteMax { .. } => "smith.transmute_max",
+            Self::NeedFuseCount { .. } => "smith.need_fuse_count",
+            Self::FuseRateTooLow { .. } => "smith.fuse_rate_too_low",
+            Self::FuseTooHigh => "smith.fuse_too_high",
+            Self::NoStoneItem => "smith.no_stone_item",
+            Self::NoLuong => "smith.no_luong",
+            Self::NoXu => "smith.no_xu",
+            Self::NoCurrency { .. } => "smith.no_currency",
+            Self::PlusMaxed { .. } => "smith.plus_maxed",
+            Self::CharmTooLow { .. } => "smith.charm_too_low",
+            Self::TooManyStones { .. } => "smith.too_many_stones",
+            Self::ReelementPrompt => "smith.pair.reelement_prompt",
+            Self::ReelementNeed { .. } => "smith.pair.reelement_need",
+            Self::ReelementNeedNoElement { .. } => "smith.pair.reelement_need_no_element",
+            Self::AlreadyElement { .. } => "smith.pair.already_element",
+            Self::NeedItems { .. } => "smith.need_items",
+            Self::RingPrompt { .. } => "smith.pair.ring_prompt",
+            Self::RingSameTier => "smith.pair.ring_same_tier",
+            Self::RingWorn { .. } => "smith.pair.ring_worn",
+            Self::RingTop { .. } => "smith.pair.ring_top",
+            Self::OpenPrompt { .. } => "smith.spirit.open_prompt",
+            Self::WashPrompt { .. } => "smith.spirit.wash_prompt",
+            Self::ReleasePrompt => "smith.spirit.release_prompt",
+            Self::ReleasePromptRefund { .. } => "smith.spirit.release_prompt_refund",
+            Self::SpiritMaxed { .. } => "smith.spirit.maxed",
+            Self::OpenNeedPill { .. } => "smith.spirit.open_need_pill",
+            Self::NeverOpened { .. } => "smith.spirit.never_opened",
+            Self::WashNeedItem { .. } => "smith.spirit.wash_need_item",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::ComeCloser { npc } => vec![("npc", npc.clone())],
+            Self::TransmuteMax { item, max } | Self::CharmTooLow { item, max } => {
+                vec![("item", item.clone()), ("max", max.to_string())]
+            }
+            Self::NeedFuseCount { min, max } => {
+                vec![("min", min.to_string()), ("max", max.to_string())]
+            }
+            Self::FuseRateTooLow { rate } => vec![("rate", rate.to_string())],
+            Self::NoCurrency { currency } => vec![("currency", currency.clone())],
+            Self::PlusMaxed { item, cap } => vec![("item", item.clone()), ("cap", cap.to_string())],
+            Self::TooManyStones { max } => vec![("max", max.to_string())],
+            Self::ReelementNeed {
+                item,
+                element,
+                need,
+            } => vec![
+                ("item", item.clone()),
+                ("element", element.clone()),
+                ("need", need.to_string()),
+            ],
+            Self::ReelementNeedNoElement { item, need } => {
+                vec![("item", item.clone()), ("need", need.to_string())]
+            }
+            Self::AlreadyElement { item, element } => {
+                vec![("item", item.clone()), ("element", element.clone())]
+            }
+            Self::NeedItems { need, item, have } => vec![
+                ("need", need.to_string()),
+                ("item", item.clone()),
+                ("have", have.to_string()),
+            ],
+            Self::RingPrompt { rate, n } => vec![("rate", rate.to_string()), ("n", n.to_string())],
+            Self::RingWorn { item } | Self::RingTop { item } | Self::WashPrompt { item } => {
+                vec![("item", item.clone())]
+            }
+            Self::OpenPrompt {
+                cost,
+                pill,
+                max,
+                common,
+                rare,
+                precious,
+                epic,
+            } => vec![
+                ("cost", cost.to_string()),
+                ("pill", pill.clone()),
+                ("max", max.to_string()),
+                ("common", common.to_string()),
+                ("rare", rare.to_string()),
+                ("precious", precious.to_string()),
+                ("epic", epic.to_string()),
+            ],
+            Self::ReleasePromptRefund { n, item } => {
+                vec![("n", n.to_string()), ("item", item.clone())]
+            }
+            Self::SpiritMaxed { pet, max } => vec![("pet", pet.clone()), ("max", max.to_string())],
+            Self::OpenNeedPill { pet, cost, pill } => vec![
+                ("pet", pet.clone()),
+                ("cost", cost.to_string()),
+                ("pill", pill.clone()),
+            ],
+            Self::NeverOpened { pet } => vec![("pet", pet.clone())],
+            Self::WashNeedItem { pet, item } => vec![("pet", pet.clone()), ("item", item.clone())],
+            Self::NoSmith
+            | Self::BadQty
+            | Self::NotEnoughQty
+            | Self::NotSuitable
+            | Self::NeedItemAndStones
+            | Self::NeedUpgraded
+            | Self::BagNoRoom
+            | Self::NeedTransmute
+            | Self::TransmuteSameKind
+            | Self::TransmuteTier
+            | Self::FuseTooHigh
+            | Self::NoStoneItem
+            | Self::NoLuong
+            | Self::NoXu
+            | Self::ReelementPrompt
+            | Self::RingSameTier
+            | Self::ReleasePrompt => Vec::new(),
+        }
+    }
+}
+
+/// `(số lượng, tên)` thành "3 Đá cấp 1, 1 Đá cấp 4, " như câu "Nhận được" của game gốc (dấu phẩy cả sau món cuối).
+fn list_text(items: &[(u16, String)]) -> String {
+    items
+        .iter()
+        .map(|(n, name)| format!("{n} {name}, "))
+        .collect()
+}
+
+/// Một dòng của báo giá (gói SmithQuote).
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum SmithLine {
+    /// Phí Xu khóa, thiếu thì lấy cả Xu.
+    FeeXuKhoa {
+        fee: u64,
+    },
+    /// `currency`: tên tiền (`Currency::name`).
+    Fee {
+        fee: u64,
+        currency: String,
+    },
+    Luong {
+        luong: u64,
+    },
+    Rate {
+        rate: u32,
+    },
+    FailTo {
+        plus: u8,
+    },
+    FuseTarget {
+        level: u8,
+    },
+    FuseTargetLocked {
+        level: u8,
+    },
+    /// `items`: `(số lượng, tên)` các món nhận được.
+    Received {
+        items: Vec<(u16, String)>,
+    },
+    /// `source_tier`, `target_tier`: bậc viết số La Mã (`tier_name`).
+    Transmute {
+        source: String,
+        source_tier: String,
+        target: String,
+        target_tier: String,
+        item: String,
+        max: u8,
+        plus: u8,
+        source_item: String,
+    },
+    Reelement {
+        item: String,
+        from: String,
+        to: String,
+    },
+    /// Như `Reelement`, món đang không hệ.
+    ReelementFromNone {
+        item: String,
+        to: String,
+    },
+    /// "Lôi Linh Châu: 5/1": số đang đặt / số cần.
+    ItemCount {
+        item: String,
+        have: u16,
+        need: u16,
+    },
+    ReelementLockedNote,
+    RingResult {
+        item: String,
+    },
+    RingResultLocked {
+        item: String,
+    },
+    OpenHeader {
+        pet: String,
+    },
+    OpenStep {
+        level: u8,
+        next: u8,
+        pct: u32,
+    },
+    PetLockedNote {
+        item: String,
+    },
+    WashHeader {
+        pet: String,
+    },
+    WashStep {
+        level: u8,
+    },
+    ReleaseHeader {
+        pet: String,
+    },
+    ReleaseGone,
+    ReleaseBack {
+        qty: u16,
+        item: String,
+    },
+    ReleaseNothing,
+}
+
+impl Msg for SmithLine {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::FeeXuKhoa { .. } => "smith.line.fee_xu_khoa",
+            Self::Fee { .. } => "smith.line.fee",
+            Self::Luong { .. } => "smith.line.luong",
+            Self::Rate { .. } => "smith.line.rate",
+            Self::FailTo { .. } => "smith.line.fail_to",
+            Self::FuseTarget { .. } => "smith.line.fuse_target",
+            Self::FuseTargetLocked { .. } => "smith.line.fuse_target_locked",
+            Self::Received { .. } => "smith.line.received",
+            Self::Transmute { .. } => "smith.line.transmute",
+            Self::Reelement { .. } => "smith.line.reelement",
+            Self::ReelementFromNone { .. } => "smith.line.reelement_from_none",
+            Self::ItemCount { .. } => "smith.line.item_count",
+            Self::ReelementLockedNote => "smith.line.reelement_locked_note",
+            Self::RingResult { .. } => "smith.line.ring_result",
+            Self::RingResultLocked { .. } => "smith.line.ring_result_locked",
+            Self::OpenHeader { .. } => "smith.line.open_header",
+            Self::OpenStep { .. } => "smith.line.open_step",
+            Self::PetLockedNote { .. } => "smith.line.pet_locked_note",
+            Self::WashHeader { .. } => "smith.line.wash_header",
+            Self::WashStep { .. } => "smith.line.wash_step",
+            Self::ReleaseHeader { .. } => "smith.line.release_header",
+            Self::ReleaseGone => "smith.line.release_gone",
+            Self::ReleaseBack { .. } => "smith.line.release_back",
+            Self::ReleaseNothing => "smith.line.release_nothing",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::FeeXuKhoa { fee } => vec![("fee", amount_text(*fee))],
+            Self::Fee { fee, currency } => {
+                vec![("fee", amount_text(*fee)), ("currency", currency.clone())]
+            }
+            Self::Luong { luong } => vec![("luong", luong.to_string())],
+            Self::Rate { rate } => vec![("rate", rate.to_string())],
+            Self::FailTo { plus } => vec![("plus", plus.to_string())],
+            Self::FuseTarget { level } | Self::FuseTargetLocked { level } => {
+                vec![("level", level.to_string())]
+            }
+            Self::Received { items } => vec![("items", list_text(items))],
+            Self::Transmute {
+                source,
+                source_tier,
+                target,
+                target_tier,
+                item,
+                max,
+                plus,
+                source_item,
+            } => vec![
+                ("source", source.clone()),
+                ("source_tier", source_tier.clone()),
+                ("target", target.clone()),
+                ("target_tier", target_tier.clone()),
+                ("item", item.clone()),
+                ("max", max.to_string()),
+                ("plus", plus.to_string()),
+                ("source_item", source_item.clone()),
+            ],
+            Self::Reelement { item, from, to } => vec![
+                ("item", item.clone()),
+                ("from", from.clone()),
+                ("to", to.clone()),
+            ],
+            Self::ReelementFromNone { item, to } => {
+                vec![("item", item.clone()), ("to", to.clone())]
+            }
+            Self::ItemCount { item, have, need } => vec![
+                ("item", item.clone()),
+                ("have", have.to_string()),
+                ("need", need.to_string()),
+            ],
+            Self::RingResult { item }
+            | Self::RingResultLocked { item }
+            | Self::PetLockedNote { item } => vec![("item", item.clone())],
+            Self::OpenHeader { pet } | Self::WashHeader { pet } | Self::ReleaseHeader { pet } => {
+                vec![("pet", pet.clone())]
+            }
+            Self::OpenStep { level, next, pct } => vec![
+                ("level", level.to_string()),
+                ("next", next.to_string()),
+                ("pct", pct.to_string()),
+            ],
+            Self::WashStep { level } => vec![("level", level.to_string())],
+            Self::ReleaseBack { qty, item } => {
+                vec![("qty", qty.to_string()), ("item", item.clone())]
+            }
+            Self::ReelementLockedNote | Self::ReleaseGone | Self::ReleaseNothing => Vec::new(),
+        }
+    }
+}
+
+/// Câu kết quả (gói SmithResult).
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum SmithDone {
+    UpgradeOk {
+        item: String,
+        plus: u8,
+    },
+    /// `item`: tên kèm cấp + sau khi lùi.
+    UpgradeFail {
+        item: String,
+    },
+    UpgradeFailCharm {
+        item: String,
+    },
+    FuseOk {
+        item: String,
+    },
+    /// `kept`: tên viên ở lại ô cũ.
+    FuseFail {
+        lost: u32,
+        kept: String,
+    },
+    Split {
+        items: Vec<(u16, String)>,
+    },
+    Transmute {
+        target: String,
+        source: String,
+    },
+    Reelement {
+        item: String,
+        element: String,
+    },
+    RingOk {
+        item: String,
+    },
+    RingFail {
+        item: String,
+    },
+    /// `stat`: tên chỉ số viết thường chữ đầu.
+    SpiritOpen {
+        pet: String,
+        pct: u32,
+        stat: String,
+    },
+    SpiritWash {
+        pet: String,
+    },
+    SpiritRelease {
+        pet: String,
+    },
+}
+
+impl Msg for SmithDone {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::UpgradeOk { .. } => "smith.done.upgrade_ok",
+            Self::UpgradeFail { .. } => "smith.done.upgrade_fail",
+            Self::UpgradeFailCharm { .. } => "smith.done.upgrade_fail_charm",
+            Self::FuseOk { .. } => "smith.done.fuse_ok",
+            Self::FuseFail { .. } => "smith.done.fuse_fail",
+            Self::Split { .. } => "smith.done.split",
+            Self::Transmute { .. } => "smith.done.transmute",
+            Self::Reelement { .. } => "smith.done.reelement",
+            Self::RingOk { .. } => "smith.done.ring_ok",
+            Self::RingFail { .. } => "smith.done.ring_fail",
+            Self::SpiritOpen { .. } => "smith.done.spirit_open",
+            Self::SpiritWash { .. } => "smith.done.spirit_wash",
+            Self::SpiritRelease { .. } => "smith.done.spirit_release",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::UpgradeOk { item, plus } => {
+                vec![("item", item.clone()), ("plus", plus.to_string())]
+            }
+            Self::UpgradeFail { item }
+            | Self::UpgradeFailCharm { item }
+            | Self::FuseOk { item }
+            | Self::RingOk { item }
+            | Self::RingFail { item } => vec![("item", item.clone())],
+            Self::FuseFail { lost, kept } => {
+                vec![("lost", lost.to_string()), ("kept", kept.clone())]
+            }
+            Self::Split { items } => vec![("items", list_text(items))],
+            Self::Transmute { target, source } => {
+                vec![("target", target.clone()), ("source", source.clone())]
+            }
+            Self::Reelement { item, element } => {
+                vec![("item", item.clone()), ("element", element.clone())]
+            }
+            Self::SpiritOpen { pet, pct, stat } => vec![
+                ("pet", pet.clone()),
+                ("pct", pct.to_string()),
+                ("stat", stat.clone()),
+            ],
+            Self::SpiritWash { pet } | Self::SpiritRelease { pet } => vec![("pet", pet.clone())],
+        }
+    }
+}
+
+/// Một dòng của báo giá: dòng của Pháp sư hay lời từ chối (kể cả lỗi của nghiệp vụ chưa chuyển, như ví tiền).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QuoteLine {
+    Smith(SmithLine),
+    Game(GameError),
+}
+
+impl Msg for QuoteLine {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Smith(l) => l.key(),
+            Self::Game(e) => e.key(),
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Smith(l) => l.args(),
+            Self::Game(e) => e.args(),
+        }
+    }
+}
+
+impl From<SmithLine> for QuoteLine {
+    fn from(l: SmithLine) -> Self {
+        Self::Smith(l)
+    }
+}
+
+impl From<GameError> for QuoteLine {
+    fn from(e: GameError) -> Self {
+        Self::Game(e)
+    }
+}
+
+impl From<SmithError> for QuoteLine {
+    fn from(e: SmithError) -> Self {
+        Self::Game(e.into())
+    }
+}

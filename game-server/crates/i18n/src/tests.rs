@@ -7,6 +7,7 @@ use std::path::Path;
 use game_core::action::{CommonError, Msg, Notice, ProtocolError};
 use game_core::common::Quality;
 use game_core::inventory::{InventoryError, InventoryNotice};
+use game_core::smith::{SmithDone, SmithError, SmithLine};
 use strum::IntoEnumIterator;
 
 use super::*;
@@ -22,6 +23,9 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<Quality>(&mut v);
     each::<InventoryError>(&mut v);
     each::<InventoryNotice>(&mut v);
+    each::<SmithError>(&mut v);
+    each::<SmithLine>(&mut v);
+    each::<SmithDone>(&mut v);
     v
 }
 
@@ -409,7 +413,433 @@ fn texts_unchanged() {
         ),
         (Box::new(Quality::Rare), "Hiếm"),
     ];
+    let cases = cases.into_iter().chain(smith_cases());
     for (m, want) in cases {
         assert_eq!(vi(m.as_ref()), want, "{}", m.key());
     }
+}
+
+/// Câu của Pháp sư trước khi chuyển (giá trị mẫu lấy từ test cũ của `core::smith`).
+fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
+    use SmithDone as D;
+    use SmithError as E;
+    use SmithLine as L;
+    let s = String::from;
+    vec![
+        (Box::new(E::NoSmith), "Không có Pháp sư"),
+        (
+            Box::new(E::ComeCloser { npc: s("Pháp sư") }),
+            "Hãy lại gần Pháp sư",
+        ),
+        (Box::new(E::BadQty), "Số lượng không chính xác!"),
+        (Box::new(E::NotEnoughQty), "Vật phẩm không đủ số lượng"),
+        (Box::new(E::NotSuitable), "Vật phẩm không phù hợp"),
+        (
+            Box::new(E::NeedItemAndStones),
+            "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)",
+        ),
+        (Box::new(E::NeedUpgraded), "Cần chọn trang bị đã nâng cấp"),
+        (Box::new(E::BagNoRoom), "Rương đồ không đủ ô trống"),
+        (
+            Box::new(E::NeedTransmute),
+            "Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá",
+        ),
+        (
+            Box::new(E::TransmuteSameKind),
+            "Trang bị đích phải cùng loại với trang bị nguồn",
+        ),
+        (
+            Box::new(E::TransmuteTier),
+            "Trang bị đích phải cùng bậc hoặc cao hơn trang bị nguồn",
+        ),
+        (
+            Box::new(E::TransmuteMax {
+                item: s("Chuyển hoá trang bị sơ cấp"),
+                max: 10,
+            }),
+            "Chuyển hoá trang bị sơ cấp chỉ chuyển được trang bị tới +10",
+        ),
+        (
+            Box::new(E::NeedFuseCount { min: 2, max: 24 }),
+            "Cần chọn đá số lượng 2 đến 24",
+        ),
+        (
+            Box::new(E::FuseRateTooLow { rate: 40 }),
+            "Tỉ lệ trên 40% mới có thể thực hiện",
+        ),
+        (
+            Box::new(E::FuseTooHigh),
+            "Không luyện được đá cao hơn Đá cấp 12",
+        ),
+        (
+            Box::new(E::NoStoneItem),
+            "Không có Đá cấp này trong dữ liệu",
+        ),
+        (Box::new(E::NoLuong), "Không đủ Lượng để thực hiện"),
+        (Box::new(E::NoXu), "Không đủ Xu khóa và Xu để thực hiện"),
+        (
+            Box::new(E::NoCurrency { currency: s("Xu") }),
+            "Không đủ Xu để thực hiện",
+        ),
+        (
+            Box::new(E::PlusMaxed {
+                item: s("Nhẫn Thái Cực"),
+                cap: 8,
+            }),
+            "Nhẫn Thái Cực đã đạt cấp cường hoá tối đa (+8)",
+        ),
+        (
+            Box::new(E::CharmTooLow {
+                item: s("Bùa bảo vệ sơ cấp"),
+                max: 8,
+            }),
+            "Bùa bảo vệ sơ cấp chỉ dùng cho lần nâng tới +8",
+        ),
+        (
+            Box::new(E::TooManyStones { max: 18 }),
+            "Tối đa 18 viên đá",
+        ),
+        (
+            Box::new(E::ReelementPrompt),
+            "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên",
+        ),
+        (
+            Box::new(E::ReelementNeed {
+                item: s("Nhẫn Trơn +3"),
+                element: s("Hỏa"),
+                need: 1,
+            }),
+            "Đổi hệ: Nhẫn Trơn +3 (hệ Hỏa)\nCần 1 Linh Châu",
+        ),
+        (
+            Box::new(E::ReelementNeedNoElement {
+                item: s("Nhẫn Trơn"),
+                need: 3,
+            }),
+            "Đổi hệ: Nhẫn Trơn (hệ không hệ)\nCần 3 Linh Châu",
+        ),
+        (
+            Box::new(E::AlreadyElement {
+                item: s("Nhẫn Trơn +3"),
+                element: s("Hỏa"),
+            }),
+            "Nhẫn Trơn +3 đã là hệ Hỏa",
+        ),
+        (
+            Box::new(E::NeedItems {
+                need: 3,
+                item: s("Thủy Linh Châu"),
+                have: 2,
+            }),
+            "Cần 3 Thủy Linh Châu (đang có 2)",
+        ),
+        (
+            Box::new(E::RingPrompt { rate: 50, n: 0 }),
+            "Ghép Nhẫn Luyện Ngục: 50% thành công, miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên \
+             tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)",
+        ),
+        (Box::new(E::RingSameTier), "Cần 2 nhẫn cùng tầng"),
+        (
+            Box::new(E::RingWorn {
+                item: s("Luyện Ngục Tầng 1"),
+            }),
+            "Luyện Ngục Tầng 1 chưa còn nguyên độ bền",
+        ),
+        (
+            Box::new(E::RingTop {
+                item: s("Luyện Ngục Tầng 4"),
+            }),
+            "Luyện Ngục Tầng 4 là tầng cao nhất",
+        ),
+        (
+            Box::new(E::OpenPrompt {
+                cost: 1,
+                pill: s("Khai Linh Đan"),
+                max: 8,
+                common: 3,
+                rare: 4,
+                precious: 5,
+                epic: 6,
+            }),
+            "Khai Linh: 1 thú cưng và 1 Khai Linh Đan\nMỗi lần +1 (tối đa +8), thêm % một chỉ số ngẫu nhiên\nThường 3%, Hiếm 4%, \
+             Quý 5%, Sử Thi 6%",
+        ),
+        (
+            Box::new(E::WashPrompt {
+                item: s("Tẩy Linh Phù"),
+            }),
+            "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nThú về +0, xoá hết các dòng Khai Linh",
+        ),
+        (
+            Box::new(E::ReleasePrompt),
+            "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn",
+        ),
+        (
+            Box::new(E::ReleasePromptRefund {
+                n: 1,
+                item: s("Khai Linh Đan"),
+            }),
+            "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại 1 Khai Linh Đan mỗi cấp +",
+        ),
+        (
+            Box::new(E::SpiritMaxed {
+                pet: s("Thú cưng Dơi nhỏ +8"),
+                max: 8,
+            }),
+            "Thú cưng Dơi nhỏ +8 đã đạt cấp tối đa (+8)",
+        ),
+        (
+            Box::new(E::OpenNeedPill {
+                pet: s("Thú cưng Dơi nhỏ"),
+                cost: 1,
+                pill: s("Khai Linh Đan"),
+            }),
+            "Khai Linh: Thú cưng Dơi nhỏ\nCần 1 Khai Linh Đan",
+        ),
+        (
+            Box::new(E::NeverOpened {
+                pet: s("Thú cưng Slime"),
+            }),
+            "Thú cưng Slime chưa Khai Linh lần nào",
+        ),
+        (
+            Box::new(E::WashNeedItem {
+                pet: s("Thú cưng Slime +3"),
+                item: s("Tẩy Linh Phù"),
+            }),
+            "Tẩy Linh: Thú cưng Slime +3\nCần 1 Tẩy Linh Phù",
+        ),
+        (
+            Box::new(L::FeeXuKhoa { fee: 1_000 }),
+            "Cần: 1.000 Xu khóa (không đủ sẽ sử dụng cả Xu)",
+        ),
+        (
+            Box::new(L::Fee {
+                fee: 2,
+                currency: s("Xu"),
+            }),
+            "Cần: 2 Xu",
+        ),
+        (Box::new(L::Luong { luong: 0 }), "Cần: 0 Lượng"),
+        (Box::new(L::Rate { rate: 16 }), "Tỉ lệ thành công: 16%"),
+        (Box::new(L::FailTo { plus: 4 }), "Thất bại: về +4"),
+        (Box::new(L::FuseTarget { level: 2 }), "Luyện thành Đá cấp 2"),
+        (
+            Box::new(L::FuseTargetLocked { level: 6 }),
+            "Luyện thành Đá cấp 6 Khóa",
+        ),
+        (
+            Box::new(L::Received {
+                items: vec![(2, s("Đá cấp 1"))],
+            }),
+            "Nhận được: 2 Đá cấp 1, ",
+        ),
+        (
+            Box::new(L::Received {
+                items: vec![(3, s("Đá cấp 1")), (1, s("Đá cấp 4"))],
+            }),
+            "Nhận được: 3 Đá cấp 1, 1 Đá cấp 4, ",
+        ),
+        (
+            Box::new(L::Transmute {
+                source: s("Nhẫn Quỷ +1"),
+                source_tier: s("II"),
+                target: s("Anh Hùng Nhẫn"),
+                target_tier: s("II"),
+                item: s("Chuyển hoá trang bị sơ cấp"),
+                max: 10,
+                plus: 1,
+                source_item: s("Nhẫn Quỷ"),
+            }),
+            "Nguồn: Nhẫn Quỷ +1 (bậc II)\nĐích: Anh Hùng Nhẫn (bậc II)\nVật phẩm: Chuyển hoá trang bị sơ cấp \
+             (tối đa +10)\nSau khi chuyển: Anh Hùng Nhẫn +1 và bị khoá giao dịch, Nhẫn Quỷ về +0",
+        ),
+        (
+            Box::new(L::Reelement {
+                item: s("Nhẫn Trơn +3"),
+                from: s("Hỏa"),
+                to: s("Lôi"),
+            }),
+            "Đổi hệ: Nhẫn Trơn +3 (hệ Hỏa → Lôi)",
+        ),
+        (
+            Box::new(L::ReelementFromNone {
+                item: s("Nhẫn Trơn"),
+                to: s("Lôi"),
+            }),
+            "Đổi hệ: Nhẫn Trơn (hệ không hệ → Lôi)",
+        ),
+        (
+            Box::new(L::ItemCount {
+                item: s("Lôi Linh Châu"),
+                have: 5,
+                need: 1,
+            }),
+            "Lôi Linh Châu: 5/1",
+        ),
+        (
+            Box::new(L::ReelementLockedNote),
+            "Dùng Linh Châu khoá thì trang bị khoá giao dịch",
+        ),
+        (
+            Box::new(L::RingResult {
+                item: s("Luyện Ngục Tầng 2"),
+            }),
+            "Thành công: Luyện Ngục Tầng 2",
+        ),
+        (
+            Box::new(L::RingResultLocked {
+                item: s("Luyện Ngục Tầng 2"),
+            }),
+            "Thành công: Luyện Ngục Tầng 2 (khoá giao dịch)",
+        ),
+        (
+            Box::new(L::OpenHeader {
+                pet: s("Thú cưng Dơi nhỏ"),
+            }),
+            "Khai Linh: Thú cưng Dơi nhỏ",
+        ),
+        (
+            Box::new(L::OpenStep {
+                level: 0,
+                next: 1,
+                pct: 3,
+            }),
+            "+0 → +1: thêm 3% một chỉ số ngẫu nhiên",
+        ),
+        (
+            Box::new(L::PetLockedNote {
+                item: s("Khai Linh Đan"),
+            }),
+            "Dùng Khai Linh Đan khoá thì thú cưng khoá giao dịch",
+        ),
+        (
+            Box::new(L::WashHeader {
+                pet: s("Thú cưng Slime +3"),
+            }),
+            "Tẩy Linh: Thú cưng Slime +3",
+        ),
+        (
+            Box::new(L::WashStep { level: 3 }),
+            "Về +0, xoá 3 lần Khai Linh",
+        ),
+        (
+            Box::new(L::ReleaseHeader {
+                pet: s("Thú cưng Slime +2"),
+            }),
+            "Phóng sinh: Thú cưng Slime +2",
+        ),
+        (Box::new(L::ReleaseGone), "Thú cưng sẽ mất hẳn"),
+        (
+            Box::new(L::ReleaseBack {
+                qty: 2,
+                item: s("Khai Linh Đan"),
+            }),
+            "Nhận lại: 2 Khai Linh Đan",
+        ),
+        (Box::new(L::ReleaseNothing), "Không nhận lại gì"),
+        (
+            Box::new(D::UpgradeOk {
+                item: s("Kiếm gỗ"),
+                plus: 3,
+            }),
+            "Nâng cấp thành công! Kiếm gỗ +3",
+        ),
+        (
+            Box::new(D::UpgradeFail {
+                item: s("Kiếm gỗ +4"),
+            }),
+            "Nâng cấp thất bại! Kiếm gỗ +4",
+        ),
+        (
+            Box::new(D::UpgradeFailCharm {
+                item: s("Kiếm gỗ +7"),
+            }),
+            "Nâng cấp thất bại! Bùa bảo vệ giữ Kiếm gỗ +7",
+        ),
+        (
+            Box::new(D::FuseOk {
+                item: s("Đá cấp 2"),
+            }),
+            "Luyện đá thành công! Nhận được 1 Đá cấp 2",
+        ),
+        (
+            Box::new(D::FuseFail {
+                lost: 1,
+                kept: s("Đá cấp 1"),
+            }),
+            "Luyện đá thất bại! Mất 1 viên đá, còn lại 1 Đá cấp 1",
+        ),
+        (
+            Box::new(D::Split {
+                items: vec![(2, s("Đá cấp 1"))],
+            }),
+            "Tách đá thành công! Nhận được: 2 Đá cấp 1, ",
+        ),
+        (
+            Box::new(D::Transmute {
+                target: s("Anh Hùng Nhẫn +1"),
+                source: s("Nhẫn Quỷ"),
+            }),
+            "Chuyển hoá thành công! Anh Hùng Nhẫn +1, Nhẫn Quỷ về +0",
+        ),
+        (
+            Box::new(D::Reelement {
+                item: s("Nhẫn Trơn +3"),
+                element: s("Lôi"),
+            }),
+            "Đổi hệ thành công! Nhẫn Trơn +3 thành hệ Lôi",
+        ),
+        (
+            Box::new(D::RingOk {
+                item: s("Luyện Ngục Tầng 2"),
+            }),
+            "Ghép thành công! Nhận được Luyện Ngục Tầng 2",
+        ),
+        (
+            Box::new(D::RingFail {
+                item: s("Luyện Ngục Tầng 1"),
+            }),
+            "Ghép thất bại, mất 1 Luyện Ngục Tầng 1",
+        ),
+        (
+            Box::new(D::SpiritOpen {
+                pet: s("Thú cưng Dơi nhỏ +1"),
+                pct: 3,
+                stat: s("sức tấn công"),
+            }),
+            "Khai Linh thành công! Thú cưng Dơi nhỏ +1: thêm 3% sức tấn công",
+        ),
+        (
+            Box::new(D::SpiritWash {
+                pet: s("Thú cưng Slime"),
+            }),
+            "Tẩy Linh thành công! Thú cưng Slime về +0",
+        ),
+        (
+            Box::new(D::SpiritRelease {
+                pet: s("Thú cưng Slime +2"),
+            }),
+            "Đã phóng sinh Thú cưng Slime +2",
+        ),
+    ]
+}
+
+#[test]
+fn smith_quote_lines_join_like_before() {
+    use game_core::smith::QuoteLine;
+    // Báo giá Luyện đá và Nâng cấp (thiếu Lượng) như câu `format!` cũ: các dòng nối bằng "\n".
+    let lines: Vec<QuoteLine> = vec![
+        SmithLine::FuseTargetLocked { level: 3 }.into(),
+        SmithLine::FeeXuKhoa { fee: 7 }.into(),
+        SmithLine::Rate { rate: 100 }.into(),
+        SmithError::NoLuong.into(),
+        game_core::action::GameError::Text("câu cũ".into()).into(),
+    ];
+    let text: Vec<String> = lines.iter().map(vi).collect();
+    assert_eq!(
+        text.join("\n"),
+        "Luyện thành Đá cấp 3 Khóa\nCần: 7 Xu khóa (không đủ sẽ sử dụng cả Xu)\nTỉ lệ thành công: 100%\nKhông đủ Lượng để \
+         thực hiện\ncâu cũ"
+    );
 }

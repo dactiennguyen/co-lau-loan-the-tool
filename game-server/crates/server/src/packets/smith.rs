@@ -26,7 +26,8 @@ pub(crate) fn shop_body(cat: &Catalog, npc: u32) -> Vec<u8> {
     w.into_bytes()
 }
 
-pub(crate) fn quote_body(cat: &Catalog, job: Job, q: &Quote) -> Vec<u8> {
+/// `q`: báo giá đã dịch (`handlers::smith` dịch các dòng của core rồi nối bằng `\n`).
+pub(crate) fn quote_body(cat: &Catalog, job: Job, q: &Quote<String>) -> Vec<u8> {
     let w = Writer::new()
         .u8(job as u8)
         .u8(q.ready as u8)
@@ -45,7 +46,8 @@ pub(crate) fn quote_body(cat: &Catalog, job: Job, q: &Quote) -> Vec<u8> {
         .into_bytes()
 }
 
-pub(crate) fn result_body(cat: &Catalog, job: Job, d: &Done) -> Vec<u8> {
+/// `d`: kết quả đã dịch.
+pub(crate) fn result_body(cat: &Catalog, job: Job, d: &Done<String>) -> Vec<u8> {
     let w = Writer::new()
         .u8(job as u8)
         .u8(d.success as u8)

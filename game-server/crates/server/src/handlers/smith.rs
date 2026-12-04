@@ -6,6 +6,12 @@ use game_core::smith::{self as sm, Job};
 use crate::packets::gear::detail_body;
 use crate::packets::smith::{luong_menu_body, quote_body, result_body, shop_body};
 use crate::prelude::*;
+use crate::text::tr;
+
+/// Chữ của gói SmithQuote: các dòng của báo giá đã dịch, nối bằng `\n`.
+fn quote_text(lines: &[sm::QuoteLine]) -> String {
+    lines.iter().map(tr).collect::<Vec<_>>().join("\n")
+}
 
 /// 0..100.
 fn roll(shared: &Shared, conn: &mut Conn) -> u32 {
@@ -121,6 +127,7 @@ where
         })
         .await?;
         if let Some(q) = quote {
+            let q = q.map_text(|lines| quote_text(&lines));
             send(w, s2c::SMITH_QUOTE, &quote_body(&shared.cat(), job, &q)).await?;
         }
         if let Some(d) = preview {
@@ -151,6 +158,7 @@ where
     })
     .await?;
     if let (Some((p, out)), Some(d)) = (r, done) {
+        let d = d.map_text(|t| tr(&t));
         send(w, s2c::SMITH_RESULT, &result_body(&shared.cat(), job, &d)).await?;
         send_outcome(w, &shared.cat(), &p, &out, true).await?;
     }
