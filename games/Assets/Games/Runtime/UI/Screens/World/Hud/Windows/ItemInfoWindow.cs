@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Common;
 using Games.Core.Items;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,7 +18,7 @@ namespace Games.UI.Screens
             if (_current == null || it == null) return;
             HudState s = _hud.State;
             CharacterRecord c = _hud.Character;
-            ItemDef d = Items.Get(it.ItemId) ?? new ItemDef { id = it.ItemId, name = "Vật phẩm " + it.ItemId };
+            ItemDef d = Items.Get(it.ItemId) ?? new ItemDef { id = it.ItemId, name = L.F("item.info.unknown_name", ("id", it.ItemId)) };
 
             float ih = InfoSpec.IH;
             (GameObject popup, RectTransform f, RectTransform b, float w) = DetailShell("ItemInfo", ih);
@@ -52,16 +53,16 @@ namespace Games.UI.Screens
             }
             if (quality)
             {
-                string label = "Phẩm chất: ";
+                string label = L.T("item.info.quality");
                 Text t = Label(b, "Quality", label, InfoSpec.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, cy - lineH / 2, InfoSpec.QualityW, lineH);
                 Label(b, "QualityName", ItemSpec.Quality.Names[(int)it.Quality], InfoSpec.LineSize, QualityOf(it.Quality), false,
                     TextAnchor.MiddleLeft, left + t.preferredWidth / HudStageSpec.Scale, cy - lineH / 2, InfoSpec.QualityW, lineH);
                 cy += step;
             }
-            Line("Level", "Yêu cầu cấp: " + d.level, c != null && c.level < d.level ? GdxRed : TextInk);
+            Line("Level", L.F("item.info.level", ("level", d.level)), c != null && c.level < d.level ? GdxRed : TextInk);
             int maxDurability = it.MaxDurabilityOf(d);
             if (maxDurability >= 1)
-                Line("Durability", $"Độ bền: {it.Durability}/{maxDurability}", it.Durability * 100 / maxDurability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
+                Line("Durability", L.F("item.info.durability", ("now", it.Durability), ("max", maxDurability)), it.Durability * 100 / maxDurability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
             foreach (SetLine set in ItemSets.Lines(it, s.Equipped, c?.element ?? 0, s.GearSets, Items)) Line("Set", set.Text, set.Active ? SqbTeal : SqbGray);
             if (d.description.Length > 0)
@@ -71,7 +72,7 @@ namespace Games.UI.Screens
                 cy += step * Mathf.Max(1, Mathf.CeilToInt(desc.preferredHeight / HudStageSpec.Scale / lineH));
             }
             int myGender = c != null && c.appearance != null && c.appearance.gender == 1 ? 1 : 0;
-            if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? "Đồ giành cho NAM" : "Đồ giành cho NỮ", GdxRed);
+            if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? L.T("item.info.gender_male") : L.T("item.info.gender_female"), GdxRed);
             if (maxDurability > 0) Line("Repair", ItemSlotRules.RepairLine(d.hammers), GdxRed);
             ScrollBody(b, cy, ih);
 

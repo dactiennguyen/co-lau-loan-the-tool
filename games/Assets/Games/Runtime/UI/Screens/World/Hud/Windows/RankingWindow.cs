@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,15 +23,15 @@ namespace Games.UI.Screens
             }
             Rect Grow(Rect r, float x, float w, float y, float h) => new Rect(r.x + x, r.y + y, r.width + w, r.height + h);
             float rowW = RankSpec.RowW + dw;
-            RectTransform f = Dialog("Ranking", "Bảng xếp hạng", box);
+            RectTransform f = Dialog("Ranking", L.T("ranking.window.title"), box);
             Panel(f, "List", Grow(RankSpec.List, 0, dw, 0, dh));
-            Label(f, "HeadRank", "Hạng", RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, RankSpec.HeadRank);
-            Label(f, "HeadName", "Tên nhân vật", RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, Grow(RankSpec.HeadName, dw / 2, 0, 0, 0));
+            Label(f, "HeadRank", L.T("ranking.head.rank"), RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, RankSpec.HeadRank);
+            Label(f, "HeadName", L.T("ranking.head.name"), RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, Grow(RankSpec.HeadName, dw / 2, 0, 0, 0));
             Text headValue = Label(f, "HeadValue", "", RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, Grow(RankSpec.HeadValue, dw, 0, 0, 0));
             Rect rowsRect = Grow(RankSpec.Rows, 0, dw, 0, dh);
             RectTransform rows = Scroll(f, "Rows", rowsRect, out ScrollRect scroll);
             VBar(scroll, rowsRect.width, rowsRect.height);
-            Text empty = Label(f, "Empty", "Chưa có dữ liệu xếp hạng.", RankSpec.EmptySize, Ink, false, TextAnchor.MiddleCenter,
+            Text empty = Label(f, "Empty", L.T("ranking.window.empty"), RankSpec.EmptySize, Ink, false, TextAnchor.MiddleCenter,
                 Grow(RankSpec.Empty, 0, dw, 0, dh));
             Image mine = Card(f, "Mine", HudCommonSpec.RowCardSelected, Grow(RankSpec.Mine, 0, dw, dh, 0));
 
@@ -52,7 +53,7 @@ namespace Games.UI.Screens
                 ContentHeight(rows, Mathf.Max(rowsRect.height, RankSpec.ContentPad + RankSpec.RowStep * n));
                 scroll.verticalNormalizedPosition = 1;
                 if (data == null || data.MyRank < 0)
-                    Label(mine.transform, "None", "Bạn chưa có tên trong bảng", RankSpec.EmptySize, Ink, false, TextAnchor.MiddleCenter, 0, 0,
+                    Label(mine.transform, "None", L.T("ranking.window.not_ranked"), RankSpec.EmptySize, Ink, false, TextAnchor.MiddleCenter, 0, 0,
                         rowW, RankSpec.RowH);
                 else
                     RankCells(mine.transform, data.MyRank, _hud.Character != null ? _hud.Character.name : "", data.MyReachedAt, data.MyValue, dw);
@@ -81,7 +82,7 @@ namespace Games.UI.Screens
             Label(row, "Name", NoTags(name), RankSpec.Row.NameSize, Ink, false, TextAnchor.MiddleCenter, RankSpec.Row.NameX + dw / 2,
                 time ? RankSpec.Row.NameTimedY : 0, RankSpec.Row.NameW, time ? RankSpec.Row.NameTimedH : RankSpec.RowH);
             Rect at = RankSpec.Row.At, val = RankSpec.Row.Value;
-            if (time) Label(row, "At", "Đạt lúc " + AtText(reachedAt), RankSpec.Row.AtSize, HudColorSpec.Gdx.Gray, false, TextAnchor.MiddleCenter,
+            if (time) Label(row, "At", L.F("ranking.row.reached_at", ("time", AtText(reachedAt))), RankSpec.Row.AtSize, HudColorSpec.Gdx.Gray, false, TextAnchor.MiddleCenter,
                 new Rect(at.x + dw / 2, at.y, at.width, at.height));
             Label(row, "Value", value.ToString(), RankSpec.Row.ValueSize, HudColorSpec.Gdx.DarkGray, false, TextAnchor.MiddleCenter,
                 new Rect(val.x + dw, val.y, val.width, val.height));

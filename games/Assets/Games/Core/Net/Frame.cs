@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Text;
 
 namespace Games.Core.Net
 {
@@ -17,7 +18,7 @@ namespace Games.Core.Net
 
         public PacketReader Reader() => new PacketReader(Payload);
 
-        public override string ToString() => $"gói {Opcode} ({Payload.Length} byte)";
+        public override string ToString() => L.F("net.frame.text", ("opcode", Opcode), ("bytes", Payload.Length));
     }
 
     /// <summary>

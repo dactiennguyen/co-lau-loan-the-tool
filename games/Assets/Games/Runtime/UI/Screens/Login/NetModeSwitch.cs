@@ -1,4 +1,5 @@
 using Games.Core.Net;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -49,9 +50,9 @@ namespace Games.UI.Screens
 
         static string Describe(NetConfig net)
         {
-            if (net.Mode == NetMode.Offline) return "Chế độ: Offline (không cần server) ▸ bấm để đổi";
+            if (net.Mode == NetMode.Offline) return L.T("login.net_mode.offline");
             string name = Name(net.serverUri);
-            return $"Chế độ: Online · {(name.Length > 0 ? name + " " : "")}({net.Uri.Host}:{net.Uri.Port}) ▸ bấm để đổi";
+            return L.F("login.net_mode.online", ("name", name.Length > 0 ? name + " " : ""), ("host", net.Uri.Host), ("port", net.Uri.Port));
         }
 
         /// <summary>

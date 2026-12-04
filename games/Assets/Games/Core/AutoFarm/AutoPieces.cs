@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using Games.Core.Battle.Rules;
 using Games.Core.Common;
+using Games.Core.Text;
 using FarmWindow = Games.Core.AutoFarm.AutoFarmSpec.Window;
 
 namespace Games.Core.AutoFarm
@@ -53,7 +54,7 @@ namespace Games.Core.AutoFarm
 
         /// <summary>Dòng trạng thái (<c>sqp.c()</c> 0x27db9ec).</summary>
         public static string State(int[] order, int chosen, bool rows45, bool heart, string[] names, bool beforeSkill = false) =>
-            chosen >= 0 ? $"Đang chọn: {names[order[chosen]]} (hạng {chosen + 1})."
+            chosen >= 0 ? L.F("auto.pieces.chosen", ("name", names[order[chosen]]), ("rank", chosen + 1))
             : IsDefault(order, rows45, heart, beforeSkill) ? FarmWindow.DefaultOrderText : FarmWindow.CustomOrderText;
 
         /// <summary><c>sqs.d()</c> 0x1a19d44: <c>o=0,1,2,3,5,4,70;e=1;h=1</c> (bản làm lại ghi mã quân 0…6).</summary>

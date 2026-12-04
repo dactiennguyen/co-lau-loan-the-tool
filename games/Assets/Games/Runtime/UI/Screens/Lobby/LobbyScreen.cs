@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Games.Core.Auth;
 using Games.Core.Common;
+using Games.Core.Text;
 using UnityEngine;
 using UnityEngine.UI;
 using Spec = Games.UI.Specs.LobbySpec;
@@ -30,10 +31,10 @@ namespace Games.UI.Screens
             card.anchoredPosition = Spec.MenuPosition;
             _info = UiKit.Label("Info", card, "", Spec.InfoFont, Theme.muted, TextAnchor.UpperLeft);
             UiKit.Size(_info.gameObject, height: Spec.InfoHeight);
-            UiKit.Button("Map", card, "Vào bản đồ", EnterMap);
-            UiKit.Button("Battle", card, "Đánh thử (sắp có)", null).interactable = false;
+            UiKit.Button("Map", card, L.T("lobby.button.enter_map"), EnterMap);
+            UiKit.Button("Battle", card, L.T("lobby.button.battle_soon"), null).interactable = false;
             RectTransform row = UiKit.Row("Row", card, Spec.RowSpacing, Spec.RowHeight);
-            UiKit.Button("Logout", row, "Đăng xuất", () => App.Logout(), false);
+            UiKit.Button("Logout", row, L.T("common.button.logout"), () => App.Logout(), false);
         }
 
         /// <summary>Chờ các bộ ảnh bản đồ nạp nền xong (có hộp chờ) rồi mới mở bản đồ, khỏi đứng hình.</summary>
@@ -55,10 +56,12 @@ namespace Games.UI.Screens
         {
             CharacterRecord c = App.Character;
             string element = CharacterOptionSet.ElementName(c.element);
-            _who.text = $"{c.name}   ·   Cấp {c.level}" + (element.Length > 0 ? $"   ·   Hệ {element}" : "") + $"   ·   {App.Server.name}";
+            _who.text = L.F("lobby.who.name_level", ("name", c.name), ("level", c.level)) +
+                        (element.Length > 0 ? L.F("lobby.who.element", ("element", element)) : "") + $"   ·   {App.Server.name}";
             string owner = string.IsNullOrEmpty(App.Session.FullName) ? "" : $" ({App.Session.FullName})";
-            _info.text = $"Tài khoản: {App.Session.Username}{owner}\nMáy chủ: {App.Server.name}\nNhân vật: {c.name}, cấp {c.level}\n\n" +
-                        "Đây là sảnh chờ. Vào bản đồ để xem Làng Thanh Khê (chưa nối server); trận đấu nối vào ở bước sau.";
+            _info.text = L.F("lobby.info.account", ("username", App.Session.Username), ("owner", owner), ("server", App.Server.name), ("name", c.name),
+                             ("level", c.level)) +
+                         L.T("lobby.info.intro");
             _preview.Show(c.appearance, App.CharacterOptions);
         }
     }

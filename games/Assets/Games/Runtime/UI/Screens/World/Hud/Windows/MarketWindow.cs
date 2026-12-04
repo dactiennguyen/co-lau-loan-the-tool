@@ -4,6 +4,7 @@ using Games.Core.Art;
 using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Mail;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -33,7 +34,7 @@ namespace Games.UI.Screens
             HudState s = _hud.State;
             s.MarketTab = tab;
             _marketGeo = MarketLayout();
-            RectTransform f = Dialog("Market", "Chợ trời", _marketGeo.Box);
+            RectTransform f = Dialog("Market", L.T("market.window.title"), _marketGeo.Box);
             RectTransform page = HudUi.Node(f, "Page", 0, 0, _marketGeo.Box.width, _marketGeo.Box.height);
 
             void Show(int tab)
@@ -47,7 +48,7 @@ namespace Games.UI.Screens
                 Money(page, HudCommonSpec.Gold, Dots(s.Luong), _marketGeo.MoneyRect(2));
             }
 
-            string[] names = { "Mua", "Bán", "Đang bán" };
+            string[] names = { L.T("market.tab.buy"), L.T("market.tab.sell"), L.T("market.tab.selling") };
             var tabs = new Image[names.Length];
             string[] icons = MarketSpec.TabIcons;
             float[] tw = MarketSpec.TabW;
@@ -186,7 +187,7 @@ namespace Games.UI.Screens
             }
             MarketSearchRow(page, s);
             bool filtered = s.MarketQuery.Trim().Length > 0;
-            MarketList(page, s.MarketItems, _marketGeo.BuyTop, _marketGeo.BuyH, filtered ? MailMarketText.NoMatch : "Chưa có vật phẩm nào.");
+            MarketList(page, s.MarketItems, _marketGeo.BuyTop, _marketGeo.BuyH, filtered ? MailMarketText.NoMatch : L.T("market.list.empty"));
             PageRow(page, s, false);
         }
 
@@ -221,7 +222,7 @@ namespace Games.UI.Screens
         {
             int at = selling ? s.MarketSellingPage : s.MarketPage, pages = Mathf.Max(1, selling ? s.MarketSellingPages : s.MarketPages);
             void Go(int p) => MarketAct(selling ? _hud.Market.SellingPage(s, p) : _hud.Market.Page(s, s.MarketCategoryIndex, p));
-            Label(page, "PageNo", $"Trang {at}/{pages}", MarketSpec.Pages.NumberSize, GdxRed, false, TextAnchor.MiddleCenter, _marketGeo.Number);
+            Label(page, "PageNo", L.F("market.page.number", ("page", at), ("pages", pages)), MarketSpec.Pages.NumberSize, GdxRed, false, TextAnchor.MiddleCenter, _marketGeo.Number);
             if (at > 1)
             {
                 Image prev = HudUi.Img(page, "Prev", MarketSpec.Pages.Arrow, _marketGeo.Prev);
@@ -230,12 +231,12 @@ namespace Games.UI.Screens
             }
             if (at < pages)
                 HudUi.Click(HudUi.Img(page, "Next", MarketSpec.Pages.Arrow, _marketGeo.Next), () => Go(at + 1));
-            Btn(page, "Làm mới", true, _marketGeo.Refresh, () => Go(at));
+            Btn(page, L.T("common.button.refresh"), true, _marketGeo.Refresh, () => Go(at));
         }
 
         void MarketSell(RectTransform page, HudState s)
         {
-            Label(page, "Prompt", "Chọn vật phẩm trong hành trang để rao bán", MarketSpec.Sell.PromptSize, GroupInk, false, TextAnchor.MiddleLeft,
+            Label(page, "Prompt", L.T("market.sell.pick_prompt"), MarketSpec.Sell.PromptSize, GroupInk, false, TextAnchor.MiddleLeft,
                 MarketSpec.Sell.Prompt);
             Panel(page, "Bag", _marketGeo.Bag);
             const float cell = MarketSpec.Sell.Cell, step = MarketSpec.Sell.Step;
@@ -365,7 +366,7 @@ namespace Games.UI.Screens
 
         void MarketSelling(RectTransform page, HudState s)
         {
-            MarketList(page, s.MarketSelling, MarketSpec.SellingTop, _marketGeo.SellingH, "Bạn chưa ký gửi vật phẩm nào.", true);
+            MarketList(page, s.MarketSelling, MarketSpec.SellingTop, _marketGeo.SellingH, L.T("market.selling.empty"), true);
             PageRow(page, s, true);
         }
 
@@ -377,13 +378,13 @@ namespace Games.UI.Screens
             var buttons = new List<(string label, Action act)>();
             if (mine)
             {
-                buttons.Add(("Gia hạn", () => UiKit.Ask(_current.transform,
+                buttons.Add((L.T("market.button.extend"), () => UiKit.Ask(_current.transform,
                     MailMarketText.ExtendAsk(it.Name, Math.Max(0, s.MarketListFee), s.MarketListHours > 0 ? s.MarketListHours : 24),
                     () => MarketAct(_hud.Market.Extend(s, it)), null)));
-                buttons.Add(("Thu hồi", () => AskCancel(it)));
+                buttons.Add((L.T("market.button.cancel"), () => AskCancel(it)));
             }
             else
-                buttons.Add(("Mua", () => UiKit.Ask(_current.transform, MailMarketText.BuyAsk(it.Name, it.Price), () => MarketAct(_hud.Market.Buy(s, it)), null)));
+                buttons.Add((L.T("market.button.buy"), () => UiKit.Ask(_current.transform, MailMarketText.BuyAsk(it.Name, it.Price), () => MarketAct(_hud.Market.Buy(s, it)), null)));
             MarketInfo(it, buttons);
         }
 
@@ -455,15 +456,15 @@ namespace Games.UI.Screens
             }
             if (quality)
             {
-                Text t = Label(b, "Quality", "Phẩm chất: ", MarketSpec.Detail.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, cy, HudItemInfoSpec.QualityW, lh);
+                Text t = Label(b, "Quality", L.T("item.info.quality"), MarketSpec.Detail.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, cy, HudItemInfoSpec.QualityW, lh);
                 Label(b, "QualityName", ItemSpec.Quality.Names[(int)it.Quality], MarketSpec.Detail.LineSize, QualityOf(it.Quality), false,
                     TextAnchor.MiddleLeft, left + t.preferredWidth / HudStageSpec.Scale, cy, HudItemInfoSpec.QualityW, lh);
                 cy += lh;
             }
-            Line("Level", "Yêu cầu cấp: " + d.level, c != null && c.level < d.level ? GdxRed : TextInk);
+            Line("Level", L.F("item.info.level", ("level", d.level)), c != null && c.level < d.level ? GdxRed : TextInk);
             int maxDurability = stack.MaxDurabilityOf(d);
             if (maxDurability >= 1)
-                Line("Durability", $"Độ bền: {stack.Durability}/{maxDurability}",
+                Line("Durability", L.F("item.info.durability", ("now", stack.Durability), ("max", maxDurability)),
                     stack.Durability * 100 / maxDurability < HudItemInfoSpec.RepairWarnPercent ? GdxRed : TextInk);
             foreach (KeyValuePair<int, int> st in stack.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
             if (d.description.Length > 0)
@@ -472,7 +473,7 @@ namespace Games.UI.Screens
                 cy += lh * Mathf.Max(1, WrappedLines(desc, cw));
             }
             int myGender = c != null && c.appearance != null && c.appearance.gender == 1 ? 1 : 0;
-            if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? "Đồ giành cho NAM" : "Đồ giành cho NỮ", GdxRed);
+            if (d.gender <= 1 && d.gender != myGender) Line("Gender", d.gender == 0 ? L.T("item.info.gender_male") : L.T("item.info.gender_female"), GdxRed);
             if (maxDurability > 0) Line("Repair", ItemSlotRules.RepairLine(d.hammers), GdxRed);
             ScrollBody(b, cy, ih);
             ButtonRow(f, w, HudItemInfoSpec.IY + ih + HudItemInfoSpec.ButtonsTop, buttons);
@@ -499,14 +500,14 @@ namespace Games.UI.Screens
                 ItemCell(row.transform, "Cell", it.Icon, it.Name, it.Quantity, Items.Get(it.ItemId)?.Stackable ?? false, false, MarketSpec.List.CellX,
                     MarketSpec.List.CellY, MarketSpec.List.CellSize, it.Plus, SlotFx.Phase(it.Uuid, it));
                 Label(row.transform, "Name", ItemSlotRules.Title(it.Name, it.Plus), MarketSpec.List.TextSize, Ink, false, TextAnchor.MiddleLeft, MarketSpec.List.Name);
-                Text price = Label(row.transform, "Price", "Giá: " + Dots(it.Price), MarketSpec.List.TextSize, GdxRed, false, TextAnchor.MiddleLeft,
+                Text price = Label(row.transform, "Price", L.F("market.list.price", ("price", Dots(it.Price))), MarketSpec.List.TextSize, GdxRed, false, TextAnchor.MiddleLeft,
                     MarketSpec.List.Price);
                 HudUi.Img(row.transform, "Xu", HudCommonSpec.Xu, MarketSpec.List.Price.x + price.preferredWidth / HudStageSpec.Scale + MarketSpec.List.XuGap,
                     MarketSpec.List.XuY, MarketSpec.List.XuW, MarketSpec.List.XuH);
-                string time = mine && string.IsNullOrEmpty(it.TimeLeft) ? "Hết hạn, sẽ về hộp thư" : it.TimeLeft;
+                string time = mine && string.IsNullOrEmpty(it.TimeLeft) ? L.T("market.list.expired") : it.TimeLeft;
                 Rect tr = MarketSpec.List.Time, wr = MarketSpec.List.Withdraw;
                 Label(row.transform, "Time", time, MarketSpec.List.TextSize, SqbOrange, false, TextAnchor.MiddleRight, tr.x + _marketGeo.Shift, tr.y, tr.width, tr.height);
-                if (mine) Btn(row.transform, "Rút về", false, wr.x + _marketGeo.Shift, wr.y, wr.width, wr.height, () => AskCancel(it));
+                if (mine) Btn(row.transform, L.T("market.button.withdraw"), false, wr.x + _marketGeo.Shift, wr.y, wr.width, wr.height, () => AskCancel(it));
                 HudUi.Click(row, () => MarketDetail(it, mine));
             }
             ContentHeight(rows, Mathf.Max(h, MarketSpec.List.ContentPad + MarketSpec.List.Step * ((items.Count + cols - 1) / cols)));

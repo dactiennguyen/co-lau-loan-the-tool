@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,7 +14,7 @@ namespace Games.UI.Screens
             const int cols = CommunitySpec.Columns;
             int rows = Mathf.Max(1, (s.SocialLinks.Count + cols - 1) / cols);
             float h = CommunitySpec.BaseH + (rows - 1) * CommunitySpec.RowStep;
-            RectTransform f = Dialog("Community", "Cộng đồng", CommunitySpec.BoxX, (HudStageSpec.Height - h) / 2 - CommunitySpec.BoxRaise,
+            RectTransform f = Dialog("Community", L.T("community.title"), CommunitySpec.BoxX, (HudStageSpec.Height - h) / 2 - CommunitySpec.BoxRaise,
                 CommunitySpec.BoxW, h);
             for (int i = 0; i < s.SocialLinks.Count; i++)
             {
@@ -32,9 +33,9 @@ namespace Games.UI.Screens
         static (string, string) SocialStyle(int type) => type switch
         {
             CommunitySpec.TypeFanpage => ("Fanpage", CommunitySpec.FanpageIcon),
-            CommunitySpec.TypeGroup => ("Nhóm Facebook", CommunitySpec.GroupIcon),
+            CommunitySpec.TypeGroup => (L.T("community.type.group"), CommunitySpec.GroupIcon),
             CommunitySpec.TypeZalo => ("Zalo", CommunitySpec.ZaloIcon),
-            _ => ("Cộng đồng", CommunitySpec.OtherIcon),
+            _ => (L.T("community.type.other"), CommunitySpec.OtherIcon),
         };
     }
 }

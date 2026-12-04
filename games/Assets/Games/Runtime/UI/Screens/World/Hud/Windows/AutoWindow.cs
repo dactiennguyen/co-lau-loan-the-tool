@@ -4,6 +4,7 @@ using Games.Core.Art;
 using Games.Core.AutoFarm;
 using Games.Core.Common;
 using Games.Core.Map;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -50,8 +51,8 @@ namespace Games.UI.Screens
             (int sw, int sh) = StageSize.Current();
             float extra = portrait ? AutoSpec.Portrait.Extra(sh) : 0, scrollH = AutoSpec.ScrollH + extra;
             RectTransform f = portrait
-                ? Win("Auto", "Tự động", FromStage(HudPortraitDialogSpec.Box(AutoSpec.Box.width, AutoSpec.Box.height + extra, sw, sh)))
-                : Win("Auto", "Tự động", AutoSpec.Box);
+                ? Win("Auto", L.T("auto.window.title"), FromStage(HudPortraitDialogSpec.Box(AutoSpec.Box.width, AutoSpec.Box.height + extra, sw, sh)))
+                : Win("Auto", L.T("auto.window.title"), AutoSpec.Box);
             RectTransform c = Scroll(f, "Body", AutoSpec.ScrollX, AutoSpec.ScrollY, w, scrollH, out ScrollRect scroll);
             var col = new AutoColumn();
             Text Hint(string name, string text, float y, float x = 0, int lines = 1) =>
@@ -69,15 +70,15 @@ namespace Games.UI.Screens
             Text line1 = HudUi.Txt(c, "Status", _hud.AutoFarm.Clock.Line1(now), FontSpec.Status, AutoStatusInk, true, TextAnchor.UpperLeft, 0,
                 col.Row(PadSpec.Status, LineSpec.Status) + TextDy.Status, w, LineSpec.Status);
             Text line2 = Hint("Second", _hud.AutoFarm.Clock.Line2(now), col.Row(PadSpec.Line, LineSpec.Hint(1)));
-            Hint("StopNote", "Chỉ tự dừng khi hết giờ tự động.", col.Row(PadSpec.Line, LineSpec.Hint(1)));
+            Hint("StopNote", L.T("auto.window.stop_note"), col.Row(PadSpec.Line, LineSpec.Hint(1)));
 
-            Header("MobsTitle", "Quái đánh");
-            Hint("MobsHint", "Quái của bản đồ đang đứng, tích để chọn.", col.Row(PadSpec.Hint, LineSpec.Hint(1)));
+            Header("MobsTitle", L.T("auto.window.mobs_title"));
+            Hint("MobsHint", L.T("auto.window.mobs_hint"), col.Row(PadSpec.Hint, LineSpec.Hint(1)));
             float mobs = col.Row(PadSpec.Block, AutoSpec.MobsH);
             HudUi.Nine(c, "Mobs", AutoSpec.MobsPanel, AutoSpec.MobsPanelSlice, 0, mobs, w, AutoSpec.MobsH);
             // Game gốc xếp chữ này dọc từng ký tự (lỗi của bản gốc, ảnh window-1); bản làm lại giữ một dòng ngang.
             if (s.AutoMobs.Count == 0)
-                Hint("NoMobs", "Bản đồ này không có quái thường.", mobs + AutoSpec.NoMobsDy, AutoSpec.NoMobsX);
+                Hint("NoMobs", L.T("auto.window.no_mobs"), mobs + AutoSpec.NoMobsDy, AutoSpec.NoMobsX);
             else
             {
                 // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: mỗi quái một dòng [ô tích][icon hệ][hình][tên], chạm
@@ -95,7 +96,7 @@ namespace Games.UI.Screens
 
             // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: không dải kỹ năng, không mục thứ tự ăn quân (người dùng
             // 04/12); hai hàng bình máu / bình mana.
-            Header("PotionTitle", "Bình máu, mana");
+            Header("PotionTitle", L.T("auto.window.potion_title"));
             const float box = CommonSpec.Check.Box;
             InputField PotionRow(string name, string label, bool on, Action<bool> changed, int pctValue, float padTop)
             {
@@ -123,24 +124,24 @@ namespace Games.UI.Screens
             InputField mpPct = PotionRow("MpPercent", AutoSpec.Potions.Mp, s.AutoMpPotion, v => s.AutoMpPotion = v, s.AutoMpPotionPct,
                 AutoSpec.Potions.RowPad);
 
-            Header("PickTitle", "Nhặt rương, sửa đồ (miễn phí)");
+            Header("PickTitle", L.T("auto.window.pick_title"));
             const float gap = AutoSpec.PickGap;
-            Hint("PickNote", "Làm sau mỗi trận tự động. Đổi là có hiệu lực ngay, không tốn thêm giờ.", col.Row(PadSpec.Block, LineSpec.Hint(1)));
-            CheckBox(c, "Tự nhặt rương rơi trong tầm", s.AutoPickChest, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoPickChest = v, FontSpec.Check, box,
+            Hint("PickNote", L.T("auto.window.pick_note"), col.Row(PadSpec.Block, LineSpec.Hint(1)));
+            CheckBox(c, L.T("auto.window.pick_chest"), s.AutoPickChest, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoPickChest = v, FontSpec.Check, box,
                 true, LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U9): sql.b() 0x27cefd0, "Tự sửa" tắt thì 7 ô
             // Touchable.disabled + alpha 0,35 (cả ô lẫn chữ).
             var parts = new List<BoundCheck>();
-            CheckBox(c, "Tự sửa đồ hỏng sau trận", s.AutoRepair, 0, col.Row(gap, AutoSpec.CheckH), v =>
+            CheckBox(c, L.T("auto.window.repair"), s.AutoRepair, 0, col.Row(gap, AutoSpec.CheckH), v =>
             {
                 s.AutoRepair = v;
                 foreach (BoundCheck p in parts) p.Enable(v);
             }, FontSpec.Check, box, true, LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             col.Y += gap;
-            string[] names = { "Nón", "Áo", "Vũ khí", "Nhẫn", "Cánh", "Giày", "Dây chuyền" };
+            IReadOnlyList<string> names = RepairParts;
             float[] px = AutoSpec.RepairX;
             float slots = col.Y;
-            for (int i = 0; i < names.Length; i++)
+            for (int i = 0; i < names.Count; i++)
             {
                 int bit = 1 << i;
                 BoundCheck b = BoundCheckBox(c, names[i], () => (s.AutoRepairMask & bit) != 0,
@@ -232,7 +233,7 @@ namespace Games.UI.Screens
         // (tiêu đề nâu có gạch, ô tích chelthm16, lời chú xám).
         void LevelRow(RectTransform c, HudState s, float w, AutoColumn col, Action<string, string> header)
         {
-            header("LevelTitle", "Mức tự đánh");
+            header("LevelTitle", L.T("auto.window.level_title"));
             float y = col.Row(PadSpec.Block, AutoSpec.CheckH);
             var boxes = new Image[Levels.Names.Count];
             const float box = CommonSpec.Check.Box;
@@ -251,8 +252,7 @@ namespace Games.UI.Screens
                 HudUi.Click(boxes[i], Pick);
                 HudUi.Click(label, Pick).transition = Selectable.Transition.None;
             }
-            HudUi.Para(c, "LevelHelp", "Thường: tự cân đổi viên, dùng kỹ năng hay uống bình, tránh nước để quái hạ mình. Thông minh: như Thường, tính " +
-                "tiếp nước sau khi được đi tiếp và thử kỹ năng kỹ hơn.",
+            HudUi.Para(c, "LevelHelp", L.T("auto.window.level_help"),
                 FontSpec.Hint, AutoHintInk, false, TextAnchor.UpperLeft, 0, col.Row(PadSpec.Line, LineSpec.Hint(LevelSpec.HelpLines)) + TextDy.Hint, w,
                 LineSpec.Hint(LevelSpec.HelpLines));
         }

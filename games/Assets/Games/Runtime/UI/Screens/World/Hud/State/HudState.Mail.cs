@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Items;
+using Games.Core.Text;
 
 namespace Games.UI.Screens
 {
@@ -13,7 +14,7 @@ namespace Games.UI.Screens
 
         public sealed class Mail
         {
-            public string Title = "", Sender = "Hệ Thống", Time = "";
+            public string Title = "", Sender = L.T("mail.sender.system"), Time = "";
             public bool Read, Claimed, Gift;
             /// <summary>Mã thư của server (chế độ Online); 0 với thư giả.</summary>
             public ulong Id;

@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,7 +19,7 @@ namespace Games.UI.Screens
                 box = FromStage(HudPortraitDialogSpec.Box(box.width, box.height, sw, sh));
             }
             RectTransform f = Dialog("Todo", title, box);
-            Label(f, "Text", "Chưa làm", HudFrameSpec.Todo.FontSize, Ink, false, TextAnchor.MiddleCenter, HudFrameSpec.Todo.Text);
+            Label(f, "Text", L.T("menu.todo.text"), HudFrameSpec.Todo.FontSize, Ink, false, TextAnchor.MiddleCenter, HudFrameSpec.Todo.Text);
         }
 
         public void Menu()
@@ -36,42 +37,42 @@ namespace Games.UI.Screens
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, box.width, box.height);
-            Label(f, "Title", "Menu", MenuSpec.TitleSize, Ink, false, TextAnchor.MiddleCenter, MenuSpec.Title);
+            Label(f, "Title", L.T("menu.title"), MenuSpec.TitleSize, Ink, false, TextAnchor.MiddleCenter, MenuSpec.Title);
 
             RectTransform content = Scroll(f, "Items", items, out _);
             var groups = new (string name, (string icon, string label, Action open)[] items)[]
             {
-                ("Nhân vật", new (string, string, Action)[]
+                (L.T("menu.group.character"), new (string, string, Action)[]
                 {
-                    (MenuSpec.Character, "Nhân vật", () => _hud.OpenSelf(0)),
-                    (MenuSpec.Titles, "Danh hiệu", Titles),
-                    (MenuSpec.Quests, "Nhiệm vụ", () => Quests()),
-                    (MenuSpec.BaoDien, "Bảo điển", BaoDien),
+                    (MenuSpec.Character, L.T("menu.item.character"), () => _hud.OpenSelf(0)),
+                    (MenuSpec.Titles, L.T("menu.item.titles"), Titles),
+                    (MenuSpec.Quests, L.T("menu.item.quests"), () => Quests()),
+                    (MenuSpec.BaoDien, L.T("menu.item.bao_dien"), BaoDien),
                 }),
-                ("Xã hội", new (string, string, Action)[]
+                (L.T("menu.group.social"), new (string, string, Action)[]
                 {
-                    (MenuSpec.Friends, "Bạn bè", Friends),
-                    (MenuSpec.Clan, "Sứ quân", () => Clan()),
-                    (MenuSpec.World, "Thế Giới", World),
-                    (MenuSpec.Community, "Cộng đồng", Community),
+                    (MenuSpec.Friends, L.T("menu.item.friends"), Friends),
+                    (MenuSpec.Clan, L.T("menu.item.clan"), () => Clan()),
+                    (MenuSpec.World, L.T("menu.item.world"), World),
+                    (MenuSpec.Community, L.T("menu.item.community"), Community),
                 }),
-                ("Thương quán", _hud.State.TopUpEnabled
+                (L.T("menu.group.shop"), _hud.State.TopUpEnabled
                     ? new (string, string, Action)[]
                     {
-                        (MenuSpec.Market, "Bảo Các", Market),
-                        (HudClusterSpec.Round.Topup, "Nạp Lượng", TopUp),
-                        (MenuSpec.Ranking, "BXH", Ranking),
+                        (MenuSpec.Market, L.T("menu.item.market"), Market),
+                        (HudClusterSpec.Round.Topup, L.T("menu.item.topup"), TopUp),
+                        (MenuSpec.Ranking, L.T("menu.item.ranking"), Ranking),
                     }
                     : new (string, string, Action)[]
                     {
-                        (MenuSpec.Market, "Bảo Các", Market),
-                        (MenuSpec.Ranking, "BXH", Ranking),
+                        (MenuSpec.Market, L.T("menu.item.market"), Market),
+                        (MenuSpec.Ranking, L.T("menu.item.ranking"), Ranking),
                     }),
-                ("Hệ thống", new (string, string, Action)[]
+                (L.T("menu.group.system"), new (string, string, Action)[]
                 {
-                    (MenuSpec.Guide, "Cẩm nang", Guide),
-                    (MenuSpec.Settings, "Cài đặt", Settings),
-                    (MenuSpec.Logout, "Đăng xuất", _hud.AskLogout),
+                    (MenuSpec.Guide, L.T("menu.item.guide"), Guide),
+                    (MenuSpec.Settings, L.T("menu.item.settings"), Settings),
+                    (MenuSpec.Logout, L.T("menu.item.logout"), _hud.AskLogout),
                 }),
             };
             for (int g = 0; g < groups.Length; g++)

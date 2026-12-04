@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Character;
 using Games.Core.Net;
+using Games.Core.Text;
 
 namespace Games.Core.Market
 {
@@ -13,7 +14,7 @@ namespace Games.Core.Market
     public sealed class RemoteMarket
     {
         /// <summary>Câu client tự hiện khi mua được (game gốc không có Notice, docs/app/events/14-npc.md#mua).</summary>
-        public const string BoughtText = "Mua vật phẩm thành công!";
+        public static string BoughtText => L.T("market.notice.bought");
 
         readonly Func<int, byte[], bool> _send;
         readonly List<string> _said = new List<string>();

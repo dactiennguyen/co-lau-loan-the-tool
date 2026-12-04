@@ -9,6 +9,7 @@ using Games.Core.Map;
 using Games.Core.Open;
 using Games.Core.Players;
 using Games.Core.Skills;
+using Games.Core.Text;
 using Games.Core.Welfare;
 using Games.UI;
 using Games.UI.Screens;
@@ -24,8 +25,8 @@ namespace Games
     /// </summary>
     public sealed class RemoteWorldSource : IWorldDataSource
     {
-        public const string NotConnected = "Chưa nối máy chủ";
-        public const string Lost = "Mất kết nối máy chủ";
+        public static string NotConnected => L.T("common.error.not_connected");
+        public static string Lost => L.T("common.error.lost_connection");
 
         /// <summary>Thứ tự tiềm năng của client (<see cref="AttributeSpec.Names"/>: Cường Lực, Nội Lực, Thân Pháp, Thể Lực) → của
         /// server (Cường Lực, Thân Pháp, Nội Lực, Thể Lực).</summary>
@@ -134,16 +135,16 @@ namespace Games
                 s.Stats.Clear();
                 void Stat(string name, string value) => s.Stats.Add(new KeyValuePair<string, string>(name, value));
                 string N(uint v) => v.ToString(CultureInfo.InvariantCulture);
-                Stat("Cường Lực", N(info.Attributes[0]));
-                Stat("Thân Pháp", N(info.Attributes[1]));
-                Stat("Tấn Công", N(info.Attack));
-                Stat("Chính Xác", N(info.Accuracy));
-                Stat("Sinh Lực", N(info.MaxHp));
-                Stat("Nội Lực", N(info.Attributes[2]));
-                Stat("Thể Lực", N(info.Attributes[3]));
-                Stat("P.Thủ", N(info.Defense));
-                Stat("Né Tránh", N(info.Evasion));
-                Stat("Chí Mạng", N(info.Crit) + "%");
+                Stat(L.T("self.stat.strength"), N(info.Attributes[0]));
+                Stat(L.T("self.stat.agility"), N(info.Attributes[1]));
+                Stat(L.T("self.stat.attack"), N(info.Attack));
+                Stat(L.T("self.stat.accuracy"), N(info.Accuracy));
+                Stat(L.T("self.stat.hp"), N(info.MaxHp));
+                Stat(L.T("self.stat.inner"), N(info.Attributes[2]));
+                Stat(L.T("self.stat.vitality"), N(info.Attributes[3]));
+                Stat(L.T("self.stat.defense"), N(info.Defense));
+                Stat(L.T("self.stat.dodge"), N(info.Evasion));
+                Stat(L.T("self.stat.crit"), N(info.Crit) + "%");
                 if (c != null)
                 {
                     c.name = info.Character.Name;

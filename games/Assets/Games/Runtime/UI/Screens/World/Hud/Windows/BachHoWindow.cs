@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Games.Core.Auth;
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -27,7 +28,7 @@ namespace Games.UI.Screens
                 box = new Rect(frame.x + grow.x, frame.y + grow.y, fw - grow.x - grow.z, HudBachHoSpec.Portrait.FrameH - grow.y - grow.w);
             }
             Rect Wide(Rect r) => new Rect(r.x, r.y, r.width + dw, r.height);
-            RectTransform f = Dialog("BachHo", "Kết quả Bạch Hổ", box, grow);
+            RectTransform f = Dialog("BachHo", L.T("bachho.window.title"), box, grow);
             if (scale != 1) f.parent.localScale = new Vector3(scale, scale, 1);
             Label(f, "Status", s.BossStatus, HudBachHoSpec.StatusSize, Ink, false,
                 TextAnchor.MiddleCenter, Wide(HudBachHoSpec.Status));
@@ -53,7 +54,7 @@ namespace Games.UI.Screens
             for (int i = 0; i < HudBachHoSpec.Tiers; i++)
             {
                 int k = i;
-                tabs[i] = Tab(f, "Bậc " + (i + 1), i == s.BossTier, HudBachHoSpec.TabX + HudBachHoSpec.TabStep * i, HudBachHoSpec.TabY,
+                tabs[i] = Tab(f, L.F("bachho.tab.tier", ("tier", i + 1)), i == s.BossTier, HudBachHoSpec.TabX + HudBachHoSpec.TabStep * i, HudBachHoSpec.TabY,
                     HudBachHoSpec.TabW, HudBachHoSpec.TabH, () =>
                 {
                     for (int j = 0; j < HudBachHoSpec.Tiers; j++) SetTab(tabs[j], j == k);
@@ -66,7 +67,8 @@ namespace Games.UI.Screens
                 new Rect(mine.x, mine.y + dh, mine.width + dw, mine.height));
             Label(f, "MineValue", s.BossMineValue, HudBachHoSpec.MineSize, Ink, false, TextAnchor.MiddleRight,
                 new Rect(mineValue.x + dw, mineValue.y + dh, mineValue.width, mineValue.height));
-            Btn(f, "Làm mới", true, new Rect(refresh.x + dw / 2, refresh.y + dh, refresh.width, refresh.height), () => UiKit.Toast(f, "Chưa nối máy chủ"));
+            Btn(f, L.T("common.button.refresh"), true, new Rect(refresh.x + dw / 2, refresh.y + dh, refresh.width, refresh.height),
+                () => UiKit.Toast(f, L.T("common.error.not_connected")));
         }
 
         /// <param name="dw">dọc: danh sách hẹp hơn ngang (<see cref="HudBachHoSpec.Portrait"/>); cột cấp và sát thương giữ khoảng cách tới mép phải.</param>

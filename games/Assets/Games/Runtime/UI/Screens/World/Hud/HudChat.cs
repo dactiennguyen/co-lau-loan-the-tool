@@ -1,5 +1,6 @@
 using System;
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -57,7 +58,7 @@ namespace Games.UI.Screens
             HudUi.Click(expand, () => Expand?.Invoke());
 
             Image channel = HudUi.Nine(bg.transform, "Channel", Spec.Channel, Spec.ChannelSlice, Spec.ChannelRect);
-            HudUi.Txt(channel.transform, "Label", "Lân cận", Spec.ChannelSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.ChannelRect.width, Spec.ChannelRect.height, Edge.TL, HudFontSpec.Outline);
+            HudUi.Txt(channel.transform, "Label", L.T("chat.channel.near"), Spec.ChannelSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.ChannelRect.width, Spec.ChannelRect.height, Edge.TL, HudFontSpec.Outline);
             var style = new InputStyle
             {
                 Sprite = HudUi.Sliced(Spec.Input, Spec.InputSlice),
@@ -70,7 +71,7 @@ namespace Games.UI.Screens
                 Padding = new Vector2(Spec.InputPadX * HudStageSpec.Scale, Spec.InputPadY * HudStageSpec.Scale),
                 Transition = Selectable.Transition.None,
             };
-            _input = UiKit.Input("Input", bg.transform, "Nhập tin nhắn...", InputKind.Text, Spec.MaxChars, style);
+            _input = UiKit.Input("Input", bg.transform, L.T("chat.bar.input_hint"), InputKind.Text, Spec.MaxChars, style);
             HudUi.Put((RectTransform)_input.transform, Spec.InputRect);
             _input.onEndEdit.AddListener(_ => { if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) Submit(); });
             Image send = HudUi.Img(bg.transform, "Send", Spec.Send, Spec.SendRect);
@@ -162,7 +163,7 @@ namespace Games.UI.Screens
             string text = _input.text.Trim();
             if (text.Length == 0)
             {
-                UiKit.Toast(_toastHost, "Chưa nhập nội dung chat.");
+                UiKit.Toast(_toastHost, L.T("chat.window.empty_input"));
                 return;
             }
             // WorldHud.Say: Offline thì thêm dòng ngay, Online thì chờ server gửi lại. Gửi hỏng thì giữ chữ để gửi lại.

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Auth;
 using Games.Core.Common;
 using Games.Core.Skills;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -151,7 +152,7 @@ namespace Games.UI.Screens
                     return StageRect(_info.Root);
                 case GuideStep.GuideTile:
                 {
-                    if (_windows.Current != "Menu" || !(Deep(_windows.CurrentRoot, "Cẩm nang") is RectTransform tile)) return null;
+                    if (_windows.Current != "Menu" || !(Deep(_windows.CurrentRoot, L.T("menu.item.guide")) is RectTransform tile)) return null;
                     // Ảnh t05: bảng Menu cuộn xuống cho thấy ô Cẩm nang (nhóm Hệ thống, cuối danh sách; ai cuộn còn mở). Chỉ cuộn một lần
                     // lúc bước bắt đầu, để người chơi vẫn kéo được.
                     ScrollRect scroll = tile.GetComponentInParent<ScrollRect>();
@@ -168,7 +169,7 @@ namespace Games.UI.Screens
                 case GuideStep.SkillTab:
                 {
                     if (_windows.Current != "Self") return null;
-                    string tab = step == GuideStep.TabStats || step == GuideStep.PotentialTab ? "Chỉ số" : "Kỹ năng";
+                    string tab = step == GuideStep.TabStats || step == GuideStep.PotentialTab ? L.T("self.tab.stats") : L.T("self.tab.skills");
                     return Deep(_windows.CurrentRoot, tab, true) is RectTransform t ? StageRect(t) : (Rect?)null;
                 }
                 case GuideStep.PotentialPlus:

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Mail;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -47,11 +48,11 @@ namespace Games.UI.Screens
             ContentHeight(list, Mathf.Max(HudMailSpec.Layout.Now.List.height, HudMailSpec.RowTop + HudMailSpec.RowStep * s.SentMails.Count));
             if (s.SentMails.Count == 0)
                 Label(f, "Empty", SendSpec.NoSent, HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Layout.Now.List);
-            Label(f, "Pick", "Chọn thư để xem nội dung.", HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Layout.Now.Pick);
+            Label(f, "Pick", L.T("mail.window.pick"), HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Layout.Now.Pick);
             Image line = UiKit.Image("Line", f, UiColor.Of(HudColorSpec.MailDivider));
             line.raycastTarget = false;
             HudUi.Put(line.rectTransform, HudMailSpec.Layout.Now.Line);
-            Label(f, "NoItem", "(Không có vật phẩm)", HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Layout.Now.NoItem);
+            Label(f, "NoItem", L.T("mail.window.no_item"), HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Layout.Now.NoItem);
             HudState.SentMail sel = s.SentSelected;
             if (sel != null)
                 MailDetail(f, sel.Title, SendSpec.SentDetailTo + sel.To + "    " + sel.Time + (sel.Received ? "" : "    " + SendSpec.Waiting),

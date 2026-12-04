@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Games.Core.Items;
+using Games.Core.Text;
 
 namespace Games.Core.Lucky
 {
@@ -25,11 +26,13 @@ namespace Games.Core.Lucky
         /// <summary>Vé may mắn.</summary>
         public const int Ticket = 39;
 
-        public const string Pick = "Vui lòng chọn 1 ô để lật";
-        public const string Choose = "Chọn", Continue = "Tiếp tục", Flip10 = "Lật x10";
-        public const string FlipsLabel = "Số lượt lật còn lại của bạn là: ";
-        public const string Received = "Bạn nhận được: ";
-        public const string NotConnected = "Chưa nối máy chủ";
+        public static string Pick => L.T("lucky.error.pick");
+        public static string Choose => L.T("common.button.choose");
+        public static string Continue => L.T("common.button.continue");
+        public static string Flip10 => L.T("lucky.button.flip10");
+        public static string FlipsLabel => L.T("lucky.text.flips");
+        public static string Received => L.T("lucky.text.received");
+        public static string NotConnected => L.T("common.error.not_connected");
 
         /// <summary>Một thẻ (mã của client); <see cref="ItemId"/> &lt; 0 là ô trống.</summary>
         public struct Card

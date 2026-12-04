@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,7 +11,12 @@ namespace Games.UI.Screens
         public bool OpenByName(string name)
         {
             string[] welfare = { "welfare-online", "welfare-thanks", "welfare-groupbuy", null, "welfare-giftcode", "welfare-firstcharge" };
-            string[] welfareTabs = { "Online", "Tri ân", "Mua chung", "Điểm danh", "Giftcode", "Nạp đầu" };
+            // Tên nút tab = chữ trên tab (WelfareWindow).
+            string[] welfareTabs =
+            {
+                L.T("welfare.tab.online"), L.T("welfare.tab.thanks"), L.T("welfare.tab.group_buy"), L.T("welfare.tab.checkin"),
+                L.T("welfare.tab.giftcode"), L.T("welfare.tab.first_charge"),
+            };
             int w = Array.IndexOf(welfare, name);
             if (w >= 0) { Welfare(); return Press(WelfareWin + welfareTabs[w]); }
             switch (name)
@@ -19,15 +25,15 @@ namespace Games.UI.Screens
                 case "firstcharge": FirstCharge(); return true;
                 case "welfare-calendar": Welfare(); return ScrollToEnd(WelfareScrollPath);
                 case "welfare-giftcode-used": // mock: kết quả server trả sau khi bấm Xác nhận (so với game gốc)
-                    _hud.State.Gift.Result(false, "Nhân vật này đã dùng mã rồi");
+                    _hud.State.Gift.Result(false, L.T("giftcode.mock.already_used"));
                     Welfare();
-                    return Press(WelfareWin + "Giftcode");
-                case "welfare-online-end": Welfare(); Press(WelfareWin + "Online"); return ScrollToEnd(WelfareScrollPath);
+                    return Press(WelfareWin + L.T("welfare.tab.giftcode"));
+                case "welfare-online-end": Welfare(); Press(WelfareWin + L.T("welfare.tab.online")); return ScrollToEnd(WelfareScrollPath);
                 case "chat-near": Chat(HudState.ChatNear); return true;
                 case "community": Community(); return true;
                 case "market": Market(); return true;
-                case "market-sell": Market(); return Press("Frame/Content/Bán");
-                case "market-selling": Market(); return Press("Frame/Content/Đang bán");
+                case "market-sell": Market(); return Press("Frame/Content/" + L.T("market.tab.sell"));
+                case "market-selling": Market(); return Press("Frame/Content/" + L.T("market.tab.selling"));
                 case "ranking": Ranking(); return true;
                 case "guide": Guide(); return true;
                 case "worldmap-select": WorldMap(); return Press("Scroll/Content/" + HudWorldMapSpec.Regions[2].Name);

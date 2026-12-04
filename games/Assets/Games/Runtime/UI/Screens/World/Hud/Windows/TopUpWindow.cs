@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -25,24 +26,23 @@ namespace Games.UI.Screens
             Image frame = HudUi.Nine(w, "Frame", HudWelfareSpec.Frame, HudWelfareSpec.FrameSlice, TopUpSpec.FrameBox);
             frame.raycastTarget = true;
             Image plate = HudUi.Img(w, "TitlePlate", HudWelfareSpec.TitleOrange, TopUpSpec.PlateBox);
-            HudUi.Txt(plate.transform, "Title", "Nạp Lượng", TopUpSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, TopUpSpec.Title, Edge.TL,
+            HudUi.Txt(plate.transform, "Title", L.T("topup.title"), TopUpSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, TopUpSpec.Title, Edge.TL,
                 HudFontSpec.Outline, Color.black);
             HudUi.Click(HudUi.Img(w, "Close", HudWelfareSpec.Close, TopUpSpec.CloseBox), Close);
 
             Image have = HudUi.Img(w, "HaveLabel", HudWelfareSpec.Header.Gold, TopUpSpec.HaveLabelBox);
-            HudUi.Txt(w, "HaveText", "Lượng hiện có:", HudFontSpec.Size16, GiftInk, false, TextAnchor.UpperCenter, TopUpSpec.HaveText);
+            HudUi.Txt(w, "HaveText", L.T("topup.have"), HudFontSpec.Size16, GiftInk, false, TextAnchor.UpperCenter, TopUpSpec.HaveText);
             Text value = HudUi.Txt(w, "Have", Dots(s.Luong), HudFontSpec.Size18, GiftAccent, false, TextAnchor.UpperLeft, TopUpSpec.HaveValue);
             HudUi.Img(w, "HaveIcon", CommonSpec.Gold, TopUpSpec.HaveIconX + TextWidth(value) + TopUpSpec.HaveIconGap, TopUpSpec.HaveIconY,
                 TopUpSpec.GoldW, TopUpSpec.GoldH);
-            string note = s.TopUpPending > 0 ? s.TopUpPending + " giao dịch đang xử lý, Lượng sẽ về hộp thư."
-                : "Lượng được gửi vào hộp thư sau khi thanh toán.";
+            string note = s.TopUpPending > 0 ? L.F("topup.pending", ("count", s.TopUpPending)) : L.T("topup.note");
             HudUi.Txt(w, "Note", note, HudFontSpec.Size16, GiftAccent, false, TextAnchor.MiddleRight, TopUpSpec.Note);
 
             const float tx = TopUpSpec.TroughX, ty = TopUpSpec.TroughY, tw = TopUpSpec.TroughW, th = TopUpSpec.TroughH;
             HudUi.Nine(w, "Trough", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, tx, ty, tw, th);
             if (!s.TopUpOpen || s.TopUpPacks.Count == 0)
             {
-                HudUi.Txt(w, "Closed", s.TopUpOpen ? "Đang tải danh sách gói..." : "Cửa hàng nạp tạm đóng, vui lòng quay lại sau.", HudFontSpec.Size16,
+                HudUi.Txt(w, "Closed", s.TopUpOpen ? L.T("topup.loading") : L.T("topup.closed"), HudFontSpec.Size16,
                     GiftInk, true, TextAnchor.MiddleCenter, tx, ty + th / 2 - TopUpSpec.ClosedH / 2, tw, TopUpSpec.ClosedH);
                 return;
             }
@@ -64,7 +64,7 @@ namespace Games.UI.Screens
             frame.raycastTarget = true;
             Rect plateRect = TopUpPortrait.Plate(frameRect);
             Image plate = HudUi.Img(w, "TitlePlate", HudWelfareSpec.TitleOrange, plateRect);
-            HudUi.Txt(plate.transform, "Title", "Nạp Lượng", TopUpSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter,
+            HudUi.Txt(plate.transform, "Title", L.T("topup.title"), TopUpSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter,
                 0, HudWelfareSpec.Portrait.TitleMid - HudWelfareSpec.Portrait.PlateTop - HudWelfareSpec.Portrait.TitleH / 2, plateRect.width,
                 HudWelfareSpec.Portrait.TitleH, Edge.TL, HudFontSpec.Outline, Color.black);
             HudUi.Click(HudUi.Img(w, "Close", HudWelfareSpec.Close, TopUpPortrait.Close(frameRect)), Close);
@@ -81,8 +81,7 @@ namespace Games.UI.Screens
                 TopUpSpec.HaveValue.width, TopUpSpec.HaveValue.height);
             HudUi.Img(page, "HaveIcon", CommonSpec.Gold, TopUpPortrait.HaveValueX + TextWidth(value) + TopUpSpec.HaveIconGap,
                 label.y + TopUpSpec.HaveIconY - TopUpSpec.HaveLabelBox.y, TopUpSpec.GoldW, TopUpSpec.GoldH);
-            string note = s.TopUpPending > 0 ? s.TopUpPending + " giao dịch đang xử lý, Lượng sẽ về hộp thư."
-                : "Lượng được gửi vào hộp thư sau khi thanh toán.";
+            string note = s.TopUpPending > 0 ? L.F("topup.pending", ("count", s.TopUpPending)) : L.T("topup.note");
             HudUi.Txt(page, "Note", note, HudFontSpec.Size16, GiftAccent, false, TextAnchor.MiddleCenter, 0, TopUpPortrait.NoteMid - TopUpSpec.Note.height / 2,
                 cw, TopUpSpec.Note.height);
 
@@ -91,7 +90,7 @@ namespace Games.UI.Screens
             HudUi.Nine(page, "Trough", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, tx, cardsTop, cw - 2 * tx, cardsH - 3);
             if (!s.TopUpOpen || n == 0)
             {
-                HudUi.Txt(page, "Closed", s.TopUpOpen ? "Đang tải danh sách gói..." : "Cửa hàng nạp tạm đóng, vui lòng quay lại sau.", HudFontSpec.Size16,
+                HudUi.Txt(page, "Closed", s.TopUpOpen ? L.T("topup.loading") : L.T("topup.closed"), HudFontSpec.Size16,
                     GiftInk, true, TextAnchor.MiddleCenter, 0, cardsTop + (cardsH - 3) / 2 - TopUpSpec.ClosedH / 2, cw, TopUpSpec.ClosedH);
                 ContentHeight(page, Mathf.Max(ch, TopUpPortrait.ContentH(ch, n)));
                 return;
@@ -131,10 +130,10 @@ namespace Games.UI.Screens
             {
                 float bw = Mathf.Min(w - CardSpec.BonusPad, CardSpec.BonusMaxW);
                 Image bonus = HudUi.Img(c, "Bonus", CardSpec.Bonus, (w - bw) / 2, CardSpec.BonusY + amountShift, bw, CardSpec.BonusH);
-                HudUi.Txt(bonus.transform, "Text", "Tặng thêm " + p.Bonus, HudFontSpec.Size13, Color.white, true, TextAnchor.MiddleCenter, 0, 0, bw,
+                HudUi.Txt(bonus.transform, "Text", L.F("topup.card.bonus", ("bonus", p.Bonus)), HudFontSpec.Size13, Color.white, true, TextAnchor.MiddleCenter, 0, 0, bw,
                     CardSpec.BonusH, Edge.TL, HudFontSpec.Outline, Color.black);
             }
-            string price = p.Bought ? "Đã mua" : string.IsNullOrEmpty(p.Price) ? "Chưa có giá" : p.Price;
+            string price = p.Bought ? L.T("topup.card.bought") : string.IsNullOrEmpty(p.Price) ? L.T("topup.card.no_price") : p.Price;
             float bwid = Mathf.Min(CardSpec.PriceMaxW, w - CardSpec.PricePad);
             Image btn = HudUi.Nine(c, "Price", p.Bought ? HudFrameSpec.Button.Gray : HudFrameSpec.Button.Yellow, HudFrameSpec.Button.Slice, (w - bwid) / 2,
                 CardSpec.PriceY + priceShift, bwid, CardSpec.PriceH + priceGrow);

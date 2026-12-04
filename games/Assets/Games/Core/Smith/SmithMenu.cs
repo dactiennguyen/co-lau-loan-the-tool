@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Map;
+using Games.Core.Text;
 
 namespace Games.Core.Smith
 {
@@ -12,7 +13,8 @@ namespace Games.Core.Smith
     /// </summary>
     public static class SmithMenu
     {
-        public const string Greeting = "Cậu muốn ta giúp việc gì.";
+        /// <summary>Lời Pháp sư khi mở menu Offline: chép lời NPC của server (chữ của server, không dịch).</summary>
+        public const string Greeting = ServerTextSpec.Smith.Greeting;
 
         const byte UpgradeMenu = 1, FuseMenu = 2, SplitRow = 3, UpgradeBase = 10, FuseBase = 20;
 
@@ -46,7 +48,8 @@ namespace Games.Core.Smith
         /// <summary>Nút gốc Offline (như menu của server: Nâng cấp, Luyện đá, Tách đá, Chế tạo).</summary>
         public static IReadOnlyList<NpcRow> Root { get; } = new[]
         {
-            new NpcRow(UpgradeMenu, "Nâng cấp"), new NpcRow(FuseMenu, "Luyện đá"), new NpcRow(SplitRow, SmithSpec.MenuSplit),
+            new NpcRow(UpgradeMenu, ServerTextSpec.Smith.MenuUpgradeRoot), new NpcRow(FuseMenu, ServerTextSpec.Smith.MenuFuseRoot),
+            new NpcRow(SplitRow, SmithSpec.MenuSplit),
             new NpcRow(CraftMenu.RootRow, CraftSpec.MenuRoot),
         };
 

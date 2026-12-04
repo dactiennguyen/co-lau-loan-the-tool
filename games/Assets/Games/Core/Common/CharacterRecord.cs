@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Text;
 
 namespace Games.Core.Common
 {
@@ -50,7 +51,8 @@ namespace Games.Core.Common
         public int role;
 
         // docs/app/character-sprites.md#tên-và-thẻ-sứ-quân-trên-đầu
-        public static readonly IReadOnlyList<string> RoleNames = new string[] { "Quân sĩ", "Tinh binh", "Thống lĩnh", "Quân sư", "Chủ soái" };
+        public static readonly IReadOnlyList<string> RoleNames =
+            new TextList("clan.role.soldier", "clan.role.elite", "clan.role.commander", "clan.role.strategist", "clan.role.leader");
 
         public bool Visible => id > 0;
 

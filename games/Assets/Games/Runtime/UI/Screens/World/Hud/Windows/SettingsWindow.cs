@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,7 +21,7 @@ namespace Games.UI.Screens
                 box = FromStage(new Rect(0, SetSpec.Portrait.Top, SetSpec.Portrait.W, h));
                 body = new Rect(SetSpec.Portrait.BodyX, SetSpec.Portrait.BodyY, SetSpec.Portrait.BodyW, h - SetSpec.Portrait.BodyY - SetSpec.Portrait.BodyBottom);
             }
-            RectTransform f = Dialog("Settings", "Cài đặt", box);
+            RectTransform f = Dialog("Settings", L.T("settings.title"), box);
             RectTransform c = Scroll(f, "Body", body, out _);
             ContentHeight(c, SetSpec.ContentHeight);
             void Sec(string t, float y) => Label(c, t, t, SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, SetSpec.SectionX, y, SetSpec.SectionW, SetSpec.LabelH);
@@ -36,16 +37,16 @@ namespace Games.UI.Screens
                 return box;
             }
 
-            Sec("ĐIỀU KHIỂN", SetSpec.RowY.ControlSection);
-            Row("Di chuyển", SetSpec.RowY.Move);
-            Segments(c, "Move", new[] { "Joystick", "4 nút" }, HudPrefs.Dpad ? 1 : 0, SetSpec.MoveSegments, i =>
+            Sec(L.T("settings.section.control"), SetSpec.RowY.ControlSection);
+            Row(L.T("settings.row.move"), SetSpec.RowY.Move);
+            Segments(c, "Move", new[] { L.T("settings.move.joystick"), L.T("settings.move.dpad") }, HudPrefs.Dpad ? 1 : 0, SetSpec.MoveSegments, i =>
             {
                 HudPrefs.Dpad = i == 1;
                 _hud.SetControlMode(i == 1);
             });
-            Sec("MÀN HÌNH", SetSpec.RowY.ScreenSection);
-            Row("Hướng", SetSpec.RowY.Orientation);
-            Segments(c, "Orientation", new[] { "Ngang", "Dọc" }, HudPrefs.Orientation, SetSpec.OrientationSegments, i =>
+            Sec(L.T("settings.section.screen"), SetSpec.RowY.ScreenSection);
+            Row(L.T("settings.row.orientation"), SetSpec.RowY.Orientation);
+            Segments(c, "Orientation", new[] { L.T("settings.orientation.landscape"), L.T("settings.orientation.portrait") }, HudPrefs.Orientation, SetSpec.OrientationSegments, i =>
             {
                 // docs/remake/portrait-mode.md#cài-đặt: lưu ngay (sqlr "screen_orient"), áp dụng khi mở lại game; hộp com.g.e.sqam Thoát | Hủy.
                 HudPrefs.Orientation = i;
@@ -53,34 +54,35 @@ namespace Games.UI.Screens
                     UiKit.Ask(f, i == StageMode.PortraitValue ? SetSpec.RestartPortrait : SetSpec.RestartLandscape, Application.Quit, null,
                         SetSpec.RestartQuit, SetSpec.RestartCancel);
             });
-            Sec("KHUNG CẢNH", SetSpec.RowY.SceneSection);
-            Row("Thời gian", SetSpec.RowY.Time);
-            Segments(c, "Time", new[] { "Tự động", "Sáng", "Hoàng hôn", "Đêm" }, HudPrefs.TimeOfDay, portrait ? SetSpec.Portrait.TimeSegments : SetSpec.TimeSegments, i => HudPrefs.TimeOfDay = i);
-            Check("Hiệu ứng vũ khí người khác", HudPrefs.OtherWeaponFx, SetSpec.Check.WeaponFx, v => HudPrefs.OtherWeaponFx = v);
-            Sec("TRẬN ĐẤU", SetSpec.RowY.BattleSection);
-            Row("Bảng ghép", SetSpec.RowY.Board);
+            Sec(L.T("settings.section.scene"), SetSpec.RowY.SceneSection);
+            Row(L.T("settings.row.time"), SetSpec.RowY.Time);
+            Segments(c, "Time", new[] { L.T("settings.time.auto"), L.T("settings.time.day"), L.T("settings.time.dusk"), L.T("settings.time.night") },
+                HudPrefs.TimeOfDay, portrait ? SetSpec.Portrait.TimeSegments : SetSpec.TimeSegments, i => HudPrefs.TimeOfDay = i);
+            Check(L.T("settings.check.weapon_fx"), HudPrefs.OtherWeaponFx, SetSpec.Check.WeaponFx, v => HudPrefs.OtherWeaponFx = v);
+            Sec(L.T("settings.section.battle"), SetSpec.RowY.BattleSection);
+            Row(L.T("battle.settings.row.board"), SetSpec.RowY.Board);
             SliderRow(c, "Board", SetSpec.Slider.Board, SetSpec.Slider.BoardMin, portrait ? SetSpec.Portrait.BoardMax : SetSpec.Slider.BoardMax, HudPrefs.BoardScale, v => HudPrefs.BoardScale = v);
-            Marks(c, SetSpec.Slider.BoardMarkY, "50 %", portrait ? SetSpec.Portrait.BoardMark : "tối đa 120 %", SetSpec.Slider.BoardMarkW);
-            Row("Nhân vật", SetSpec.RowY.Character);
+            Marks(c, SetSpec.Slider.BoardMarkY, "50 %", portrait ? SetSpec.Portrait.BoardMark : L.T("battle.settings.max_mark.board"), SetSpec.Slider.BoardMarkW);
+            Row(L.T("battle.settings.row.character"), SetSpec.RowY.Character);
             SliderRow(c, "Character", SetSpec.Slider.Character, SetSpec.Slider.CharacterMin, SetSpec.Slider.CharacterMax, HudPrefs.CharacterScale,
                 v => HudPrefs.CharacterScale = v);
-            Marks(c, SetSpec.Slider.CharacterMarkY, "50 %", "200 %", SetSpec.Slider.CharacterMarkW);
-            Row("Chữ thông báo", SetSpec.RowY.Notice);
+            Marks(c, SetSpec.Slider.CharacterMarkY, "50 %", L.T("battle.settings.max_mark.character"), SetSpec.Slider.CharacterMarkW);
+            Row(L.T("battle.settings.row.notice"), SetSpec.RowY.Notice);
             SliderRow(c, "Notice", SetSpec.Slider.Notice, SetSpec.Slider.NoticeMin, SetSpec.Slider.NoticeMax, SetSpec.Slider.NoticeValue, null);
-            Marks(c, SetSpec.Slider.NoticeMarkY, "25 %", "100 %", SetSpec.Slider.NoticeMarkW);
-            Btn(c, "Mặc định", true, SetSpec.DefaultButton, null);
-            Check("Rung máy khi chí mạng", false, SetSpec.Check.Vibrate, null);
-            Sec("TỰ ĐỘNG", SetSpec.RowY.AutoSection);
-            HudUi.Para(c, "AutoNote", "Tích là có hiệu lực ngay, không cần bấm Bắt đầu và không tốn giờ tự động.", SetSpec.LabelSize, Ink, false,
+            Marks(c, SetSpec.Slider.NoticeMarkY, "25 %", L.T("battle.settings.max_mark.notice"), SetSpec.Slider.NoticeMarkW);
+            Btn(c, L.T("battle.settings.default"), true, SetSpec.DefaultButton, null);
+            Check(L.T("battle.settings.vibrate"), false, SetSpec.Check.Vibrate, null);
+            Sec(L.T("settings.section.auto"), SetSpec.RowY.AutoSection);
+            HudUi.Para(c, "AutoNote", L.T("settings.auto.note"), SetSpec.LabelSize, Ink, false,
                 TextAnchor.UpperLeft, SetSpec.AutoNote);
             HudState s = _hud.State;
-            Check("Tự nhặt rương rơi trong tầm", s.AutoPickChest, SetSpec.Check.PickChest, v => s.AutoPickChest = v);
+            Check(L.T("auto.window.pick_chest"), s.AutoPickChest, SetSpec.Check.PickChest, v => s.AutoPickChest = v);
             var parts = new System.Collections.Generic.List<Image>();
-            Check("Tự sửa đồ hỏng sau trận", s.AutoRepair, SetSpec.Check.Repair,
+            Check(L.T("auto.window.repair"), s.AutoRepair, SetSpec.Check.Repair,
                 v => { s.AutoRepair = v; foreach (Image p in parts) p.color = new Color(1, 1, 1, v ? 1 : HudColorSpec.DisabledAlpha); });
-            string[] names = { "Nón", "Áo", "Vũ khí", "Nhẫn", "Cánh", "Giày", "Dây chuyền" };
+            IReadOnlyList<string> names = RepairParts;
             float[] px = SetSpec.Check.PartX;
-            for (int i = 0; i < names.Length; i++)
+            for (int i = 0; i < names.Count; i++)
             {
                 int bit = 1 << i;
                 Image b = Check(names[i], (s.AutoRepairMask & bit) != 0,
@@ -89,24 +91,28 @@ namespace Games.UI.Screens
                 b.color = new Color(1, 1, 1, s.AutoRepair ? 1 : HudColorSpec.DisabledAlpha);
                 parts.Add(b);
             }
-            Sec("ÂM THANH", SetSpec.RowY.SoundSection);
-            Check("Bật âm thanh", true, SetSpec.Check.Sound, null);
-            Check("Nhạc nền", true, SetSpec.Check.Music, null);
-            Check("Hiệu ứng", true, SetSpec.Check.Effects, null);
-            Row("Âm lượng", SetSpec.RowY.Volume);
+            Sec(L.T("settings.section.sound"), SetSpec.RowY.SoundSection);
+            Check(L.T("settings.sound.on"), true, SetSpec.Check.Sound, null);
+            Check(L.T("settings.sound.music"), true, SetSpec.Check.Music, null);
+            Check(L.T("settings.sound.effects"), true, SetSpec.Check.Effects, null);
+            Row(L.T("settings.row.volume"), SetSpec.RowY.Volume);
             SliderRow(c, "Volume", SetSpec.Slider.Volume, SetSpec.Slider.VolumeMin, SetSpec.Slider.VolumeMax, SetSpec.Slider.VolumeValue, null);
-            Sec("THÔNG BÁO", SetSpec.RowY.NoticeSection);
-            Check("Thông báo boss, chat thế giới", true, SetSpec.Check.BossNotice, null);
-            Sec("TÀI KHOẢN", SetSpec.RowY.AccountSection);
-            Row("ID nhân vật", SetSpec.RowY.Id);
+            Sec(L.T("settings.section.notice"), SetSpec.RowY.NoticeSection);
+            Check(L.T("settings.notice.boss"), true, SetSpec.Check.BossNotice, null);
+            Sec(L.T("settings.section.account"), SetSpec.RowY.AccountSection);
+            Row(L.T("settings.row.character_id"), SetSpec.RowY.Id);
             Label(c, "Id", s.Id.ToString(), SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, SetSpec.IdValue);
             Image copy = HudUi.Img(c, "Copy", HudCommonSpec.Copy, SetSpec.CopyRect);
             HudUi.Click(copy, () => GUIUtility.systemCopyBuffer = s.Id.ToString());
-            Btn(c, "Danh sách chặn (0)", true, SetSpec.BlockButton, null);
-            Image del = HudUi.Nine(c, "Xóa tài khoản", SetSpec.Delete, SetSpec.DeleteSlice, SetSpec.DeleteRect);
-            HudUi.Txt(del.transform, "Label", "Xóa tài khoản", SetSpec.DeleteSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0,
+            Btn(c, L.T("settings.button.block_list"), true, SetSpec.BlockButton, null);
+            Image del = HudUi.Nine(c, L.T("settings.button.delete_account"), SetSpec.Delete, SetSpec.DeleteSlice, SetSpec.DeleteRect);
+            HudUi.Txt(del.transform, "Label", L.T("settings.button.delete_account"), SetSpec.DeleteSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0,
                 SetSpec.DeleteRect.width, SetSpec.DeleteRect.height, Edge.TL, HudFontSpec.Outline, Color.black);
         }
+
+        /// <summary>Các ô "Tự sửa" theo bit của <c>AutoRepairMask</c> (Cài đặt và cửa sổ Tự động): tên loại trang bị.</summary>
+        static readonly IReadOnlyList<string> RepairParts = new TextList("item.type.hat", "item.type.armor", "item.type.weapon", "item.type.ring",
+            "item.type.wings", "item.type.shoes", "item.type.necklace");
 
         // Khi dọc thanh trượt ngắn hơn 20: e.sqgr dọc (Frida P-settings.tw.log) nút + ở 238 (ngang 258), rãnh 198, "100 %" ở 270, mốc phải 356.
         float _sliderNarrow;

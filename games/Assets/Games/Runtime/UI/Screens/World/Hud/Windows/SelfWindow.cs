@@ -6,6 +6,7 @@ using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Map;
 using Games.Core.Skills;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -29,9 +30,9 @@ namespace Games.UI.Screens
             if (portrait)
             {
                 (int sw, int sh) = StageSize.Current();
-                f = Dialog("Self", "Bản thân", FromStage(HudPortraitDialogSpec.Box(SelfPortrait.W, SelfPortrait.H, sw, sh)));
+                f = Dialog("Self", L.T("self.window.title"), FromStage(HudPortraitDialogSpec.Box(SelfPortrait.W, SelfPortrait.H, sw, sh)));
             }
-            else f = Dialog("Self", "Bản thân", SelfSpec.Box, SelfSpec.Grow);
+            else f = Dialog("Self", L.T("self.window.title"), SelfSpec.Box, SelfSpec.Grow);
             _selfTab = tab;
             if (!_selfRebuild)
             {
@@ -54,7 +55,7 @@ namespace Games.UI.Screens
                 portrait ? SelfPortrait.Id : SelfSpec.Id);
             if (portrait) idText.text = Ellipsize(idText, idText.text, SelfPortrait.Id.width);
             Image copy = HudUi.Img(f, "Copy", HudCommonSpec.Copy, portrait ? SelfPortrait.CopyRect : SelfSpec.CopyRect);
-            HudUi.Click(copy, () => { GUIUtility.systemCopyBuffer = s.Id.ToString(); UiKit.Toast(f, "Đã sao chép ID"); });
+            HudUi.Click(copy, () => { GUIUtility.systemCopyBuffer = s.Id.ToString(); UiKit.Toast(f, L.T("self.toast.id_copied")); });
             _equipFocus = SkillFocus.Make(f);
             WornItems(f, s);
             RectTransform stand = HudUi.Node(f, "Character", portrait ? SelfPortrait.CharacterFoot : SelfSpec.CharacterFoot);
@@ -72,7 +73,7 @@ namespace Games.UI.Screens
                 s.MaxStamina > 0 ? (float)s.Stamina / s.MaxStamina : 0, $"{s.Stamina}/{s.MaxStamina}");
             Image hide = HudUi.Img(f, "HideHat", c != null && c.hideHat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off,
                 portrait ? SelfPortrait.HideHat.Box : SelfSpec.HideHat.Box);
-            Label(f, "HideHatLabel", "Ẩn Nón", portrait ? SelfPortrait.HideHat.LabelSize : SelfSpec.HideHat.LabelSize, Ink, true, TextAnchor.MiddleLeft,
+            Label(f, "HideHatLabel", L.T("self.hide_hat"), portrait ? SelfPortrait.HideHat.LabelSize : SelfSpec.HideHat.LabelSize, Ink, true, TextAnchor.MiddleLeft,
                 portrait ? SelfPortrait.HideHat.Label : SelfSpec.HideHat.Label);
             HudUi.Click(hide, () =>
             {
@@ -88,7 +89,7 @@ namespace Games.UI.Screens
             Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, s.XuLock, s.TopUpEnabled);
             Money(f, "Luong", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 2, s.Luong, false);
 
-            string[] names = { "Trang bị", "Chỉ số", "Kỹ năng" };
+            string[] names = { L.T("self.tab.gear"), L.T("self.tab.stats"), L.T("self.tab.skills") };
             var tabs = new Image[names.Length];
             var pages = new RectTransform[names.Length];
             int shown = tab;
@@ -264,12 +265,12 @@ namespace Games.UI.Screens
                 });
             }
             _bagFocus = SkillFocus.Make(grid);
-            Pressed(Btn(page, "Sắp xếp", true, p ? SelfPortrait.Bag.SortButton : SelfSpec.Bag.SortButton, null));
+            Pressed(Btn(page, L.T("self.bag.sort"), true, p ? SelfPortrait.Bag.SortButton : SelfSpec.Bag.SortButton, null));
         }
 
         void BagItems(RectTransform page, HudState s)
         {
-            Transform sort = page.Find("Sắp xếp");
+            Transform sort = page.Find(L.T("self.bag.sort"));
             if (sort != null && sort.GetComponent<Button>() is Button b)
                 b.onClick.AddListener(() => { _hud.WorldSource?.Sort(s); _hud.OpenSelf(0); });
         }
@@ -282,7 +283,7 @@ namespace Games.UI.Screens
                 return;
             }
             Panel(page, "Stats", SelfSpec.PagePanel);
-            Label(page, "PotentialTitle", "ĐIỂM TIỀM NĂNG", SelfSpec.Stats.TitleSize, Ink, false, TextAnchor.MiddleLeft, SelfSpec.Stats.PotentialTitle);
+            Label(page, "PotentialTitle", L.T("self.stats.potential_title"), SelfSpec.Stats.TitleSize, Ink, false, TextAnchor.MiddleLeft, SelfSpec.Stats.PotentialTitle);
             Label(page, "Potential", s.Potential.ToString(), SelfSpec.Stats.TitleSize, Ink, false, TextAnchor.MiddleRight, SelfSpec.Stats.Potential);
             IReadOnlyList<string> attrs = AttributeSpec.Names;
             int element = _hud.Character != null ? _hud.Character.element : AttributeSpec.None;
@@ -301,7 +302,7 @@ namespace Games.UI.Screens
                     SelfSpec.Stats.PlusSize, SelfSpec.Stats.PlusSize), () => AddPoint(stat));
             }
             HudUi.Img(page, "Line1", SelfSpec.Stats.Line, SelfSpec.Stats.LineRect);
-            Label(page, "StatsTitle", "CHỈ SỐ", SelfSpec.Stats.TitleSize, Ink, false, TextAnchor.MiddleLeft, SelfSpec.Stats.StatsTitle);
+            Label(page, "StatsTitle", L.T("self.stats.title"), SelfSpec.Stats.TitleSize, Ink, false, TextAnchor.MiddleLeft, SelfSpec.Stats.StatsTitle);
             List<KeyValuePair<string, string>> stats = s.Stats.Count > 0 ? s.Stats : HudSelfSpec.Stats.Defaults;
             int half = (stats.Count + 1) / 2;
             for (int i = 0; i < stats.Count; i++)
@@ -321,7 +322,7 @@ namespace Games.UI.Screens
         void StatsPagePortrait(RectTransform page, HudState s)
         {
             Panel(page, "Stats", SelfPortrait.PagePanel);
-            Label(page, "PotentialTitle", "ĐIỂM TIỀM NĂNG", PortraitStats.TitleSize, Ink, false, TextAnchor.MiddleLeft, PortraitStats.PotentialTitle);
+            Label(page, "PotentialTitle", L.T("self.stats.potential_title"), PortraitStats.TitleSize, Ink, false, TextAnchor.MiddleLeft, PortraitStats.PotentialTitle);
             Label(page, "Potential", s.Potential.ToString(), PortraitStats.TitleSize, Ink, false, TextAnchor.MiddleRight, PortraitStats.Potential);
             IReadOnlyList<string> attrs = AttributeSpec.Names;
             int element = _hud.Character != null ? _hud.Character.element : AttributeSpec.None;
@@ -337,7 +338,7 @@ namespace Games.UI.Screens
                 HudUi.Click(HudUi.Img(page, attrs[i] + " Plus", HudCommonSpec.IconPlus, x + PortraitStats.PlusDx, y + PortraitStats.PlusDy, PortraitStats.PlusSize, PortraitStats.PlusSize), () => AddPoint(stat));
             }
             HudUi.Img(page, "Line1", SelfSpec.Stats.Line, PortraitStats.LineRect);
-            Label(page, "StatsTitle", "CHỈ SỐ", PortraitStats.TitleSize, Ink, false, TextAnchor.MiddleLeft, PortraitStats.StatsTitle);
+            Label(page, "StatsTitle", L.T("self.stats.title"), PortraitStats.TitleSize, Ink, false, TextAnchor.MiddleLeft, PortraitStats.StatsTitle);
             List<KeyValuePair<string, string>> stats = s.Stats.Count > 0 ? s.Stats : HudSelfSpec.Stats.Defaults;
             int half = (stats.Count + 1) / 2;
             for (int i = 0; i < stats.Count; i++)

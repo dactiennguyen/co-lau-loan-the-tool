@@ -8,6 +8,7 @@ using Games.Core.Controls;
 using Games.Core.GiftCode;
 using Games.Core.Map;
 using Games.Core.Players;
+using Games.Core.Text;
 using Games.Core.Welfare;
 using Games.UI.Specs;
 using UnityEngine;
@@ -30,7 +31,7 @@ namespace Games.UI.Screens
         RemoteWorld _remote;
         byte[] _shownMap;
 
-        const string NoMap = "Không có bản đồ: server chưa gửi và thiếu Resources/OfflineMap.bytes";
+        static string NoMap => L.T("world.map.none");
 
         /// <summary>Phần bản đồ của server (chế độ Online); null ở Offline.</summary>
         RemoteWorld Remote => App != null ? App.Services.World : null;
@@ -116,7 +117,7 @@ namespace Games.UI.Screens
             {
                 // Online: bản đồ server gửi lúc vào game hay qua cổng (có thể tới trước khi màn này hiện). Chưa có thì bỏ bản
                 // đồ cũ (phiên trước, chế độ Offline) và chờ.
-                if (_remote.MapPayload == null && _pending == null) DropView("Đang chờ bản đồ từ server…");
+                if (_remote.MapPayload == null && _pending == null) DropView(L.T("world.map.waiting"));
                 else if (_remote.MapPayload != null && !ReferenceEquals(_remote.MapPayload, _shownMap)) ShowServerMap(_remote.MapPayload, false);
                 foreach (string text in _remote.TakeBacklog()) Toast(text);
             }
@@ -175,7 +176,7 @@ namespace Games.UI.Screens
             }
             if (_players != null) ApplyZone();
             _hud.Show(App.Character, map);
-            _waiting.text = "Server không gửi lưới cho bản đồ này.";
+            _waiting.text = L.T("world.map.no_grid");
             _waiting.gameObject.SetActive(map.layout == null);
             if (App.Character != null) _view.ShowHero(App.Character, App.CharacterOptions);
             Place();
@@ -436,7 +437,7 @@ namespace Games.UI.Screens
             s.QuestProgress = (int)q.Progress;
             s.QuestName = s.QuestTitle = q.Name;
             s.QuestDescription = q.Description;
-            if (q.Step >= q.Steps.Count) s.QuestGoal = "Chờ nhận thưởng";
+            if (q.Step >= q.Steps.Count) s.QuestGoal = L.T("quest.hud.await_reward");
             else
             {
                 QuestStepInfo st = q.Steps[q.Step];

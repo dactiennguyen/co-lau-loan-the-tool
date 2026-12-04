@@ -1,6 +1,7 @@
 using System;
 using Games.Core.Items;
 using Games.Core.Lucky;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,7 +32,7 @@ namespace Games.UI.Screens
         {
             HudState s = _hud.State;
             LuckyBoard board = s.Lucky;
-            RectTransform f = Dialog("Events", "Lật hình may mắn", Spec.Box, Spec.Grow);
+            RectTransform f = Dialog("Events", L.T("events.lucky.title"), Spec.Box, Spec.Grow);
             Panel(f, "Cards", Spec.Cards);
             Panel(f, "Info", Spec.Info);
             LuckyInfo(f, board);
@@ -123,7 +124,7 @@ namespace Games.UI.Screens
             LuckyBoard.Card card = board.Selected >= 0 ? board.Cards[board.Selected] : LuckyBoard.Card.None;
             if (card.Empty)
             {
-                HudUi.Para(f, "Text", "Chọn vật phẩm để xem thông tin.", Spec.TextSize, Color.black, false, TextAnchor.MiddleCenter, Spec.Text);
+                HudUi.Para(f, "Text", L.T("shop.window.placeholder"), Spec.TextSize, Color.black, false, TextAnchor.MiddleCenter, Spec.Text);
                 return;
             }
             ItemDef d = Items.Get(card.ItemId);

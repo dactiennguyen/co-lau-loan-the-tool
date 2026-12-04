@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Games.Core.Common;
+using Games.Core.Text;
 
 namespace Games.Core.Items
 {
@@ -59,7 +60,7 @@ namespace Games.Core.Items
 
         public ItemDef? Get(int id) => _items.TryGetValue(id, out ItemDef d) ? d : null;
 
-        public string Name(int id) => Get(id)?.name ?? "Vật phẩm " + id;
+        public string Name(int id) => Get(id)?.name ?? L.F("item.info.unknown_name", ("id", id));
 
         readonly HashSet<int> _remembered = new HashSet<int>();
 
@@ -96,7 +97,7 @@ namespace Games.Core.Items
         public string StatText(int stat, int value)
         {
             string number = (value >= 0 ? "+ " : "- ") + Math.Abs(value).ToString(CultureInfo.InvariantCulture);
-            if (!_statFormats.TryGetValue(stat, out string f) || string.IsNullOrEmpty(f)) return number + " (chỉ số " + stat + ")";
+            if (!_statFormats.TryGetValue(stat, out string f) || string.IsNullOrEmpty(f)) return L.F("item.stat.unknown", ("number", number), ("stat", stat));
             int at = f.IndexOf('#');
             return at < 0 ? number + " " + f : f.Substring(0, at) + number + f.Substring(at + 1);
         }

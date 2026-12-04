@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Daily;
 using Games.Core.Net;
+using Games.Core.Text;
 
 namespace Games.Core.Map
 {
@@ -77,7 +78,7 @@ namespace Games.Core.Map
             {
                 (uint id, string name, string[] rewards) = WorldMessages.QuestDone(f.Payload);
                 QuestCompleted?.Invoke(id, name, rewards);
-                Announce(rewards.Length > 0 ? $"Hoàn thành {name}: {string.Join(", ", rewards)}" : $"Hoàn thành {name}");
+                Announce(Completed(name, rewards));
             });
             // Nhiệm vụ ngày (như s2c/1195): lúc vào game (khi đang giữ), sau Nhận / Hoàn thành / Hủy ở Hương Lão, khi tiến độ đổi.
             r.On(Opcodes.S2C.DailyQuest, f =>
@@ -94,7 +95,7 @@ namespace Games.Core.Map
                 DailyChanged?.Invoke(n);
                 // Game gốc không có lời báo khi trả (NP1); bản làm lại báo phần thưởng như QuestDone.
                 if (n.Kind == DailyNews.KindDone)
-                    Announce(n.Rewards.Length > 0 ? $"Hoàn thành {n.Name}: {string.Join(", ", n.Rewards)}" : $"Hoàn thành {n.Name}");
+                    Announce(Completed(n.Name, n.Rewards));
             });
             r.On(Opcodes.S2C.Notice, f =>
             {
@@ -148,6 +149,11 @@ namespace Games.Core.Map
 
         public const int BacklogMax = 20;
         readonly List<string> _backlog = new List<string>();
+
+        /// <summary>Lời báo xong nhiệm vụ (QuestDone, nhiệm vụ ngày): "Hoàn thành X: quà, quà" hay "Hoàn thành X".</summary>
+        static string Completed(string name, string[] rewards) => rewards.Length > 0
+            ? L.F("quest.notice.completed_rewards", ("name", name), ("rewards", string.Join(", ", rewards)))
+            : L.F("quest.notice.completed", ("name", name));
 
         void Announce(string text)
         {

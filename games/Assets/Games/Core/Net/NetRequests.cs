@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Games.Core.Text;
 
 namespace Games.Core.Net
 {
@@ -50,8 +51,8 @@ namespace Games.Core.Net
         {
             _send = send ?? throw new ArgumentNullException(nameof(send));
             _router = router ?? throw new ArgumentNullException(nameof(router));
-            _router.On(Opcodes.S2C.Error, f => FailAll(ReasonOf(f, "Máy chủ báo lỗi")));
-            _router.On(Opcodes.S2C.Kicked, f => FailAll(ReasonOf(f, "Bị đẩy ra khỏi máy chủ")));
+            _router.On(Opcodes.S2C.Error, f => FailAll(ReasonOf(f, L.T("net.error.server_error"))));
+            _router.On(Opcodes.S2C.Kicked, f => FailAll(ReasonOf(f, L.T("net.error.kicked"))));
         }
 
         public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(10);
@@ -70,7 +71,7 @@ namespace Games.Core.Net
             _ = Task.Delay(limit).ContinueWith(_ =>
             {
                 Forget(p);
-                if (p.Fail(new TimeoutException($"Máy chủ không trả lời sau {limit.TotalSeconds:0} s"))) _dead.Enqueue(p);
+                if (p.Fail(new TimeoutException(L.F("net.error.request_timeout", ("seconds", limit.TotalSeconds))))) _dead.Enqueue(p);
             }, TaskScheduler.Default);
             return p;
         }
@@ -83,7 +84,7 @@ namespace Games.Core.Net
             {
                 p.Cancel();
                 Forget(p);
-                return Task.FromException<Frame>(new IOException("Chưa kết nối máy chủ"));
+                return Task.FromException<Frame>(new IOException(L.T("net.error.not_connected")));
             }
             return p.Task;
         }

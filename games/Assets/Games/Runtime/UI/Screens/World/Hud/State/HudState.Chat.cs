@@ -1,15 +1,17 @@
 using System.Collections.Generic;
+using Games.Core.Text;
 
 namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
-        public static readonly string[] ChatChannels = { "Chung", "Lân cận", "Thế giới", "Sứ quân", "Riêng", "Hệ thống" };
+        public static readonly IReadOnlyList<string> ChatChannels = new TextList("chat.channel.all", "chat.channel.near", "chat.channel.world",
+            "chat.channel.clan", "chat.channel.private", "chat.channel.system");
         public const int ChatAll = 0, ChatNear = 1, ChatWorld = 2, ChatClan = 3, ChatPrivate = 4, ChatSystem = 5;
 
         // docs/app/hud-windows.md#kênh-chat-đọc-tĩnh-0312
         public static string ChatChannelName(int channel) =>
-            channel >= 0 && channel < ChatChannels.Length ? ChatChannels[channel] : ChatChannels[ChatAll];
+            channel >= 0 && channel < ChatChannels.Count ? ChatChannels[channel] : ChatChannels[ChatAll];
 
         public sealed class ChatLine
         {

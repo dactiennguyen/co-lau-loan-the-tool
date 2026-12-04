@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Lucky;
+using Games.Core.Text;
 
 namespace Games.Core.Welfare
 {
@@ -20,7 +21,7 @@ namespace Games.Core.Welfare
     public sealed class WelfareBox
     {
         /// <summary>Lời khi bấm Nhận quà mà không mốc nào nhận được (<c>sqy.f()</c> → <c>com.g.o.sqr.a</c>, toast).</summary>
-        public const string NothingReady = "Chưa có mốc nào nhận được.";
+        public static string NothingReady => L.T("welfare.error.nothing_ready");
 
         /// <summary>Phần điểm danh (như WelfareMessages.CheckIn); 1–3 là phần của WelfareClaim.</summary>
         public const int CheckInPart = 0;

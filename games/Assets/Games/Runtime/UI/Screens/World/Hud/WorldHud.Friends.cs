@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Friends;
+using Games.Core.Text;
 
 namespace Games.UI.Screens
 {
@@ -34,7 +35,7 @@ namespace Games.UI.Screens
         {
             if (online != null) return online.Add(id);
             foreach (HudState.Friend f in s.Friends)
-                if (f.Id == id) return f.Name + " đã có trong danh sách bạn bè";
+                if (f.Id == id) return L.F("friends.error.already_added", ("name", f.Name));
             s.Friends.Add(new HudState.Friend { Id = id, Name = name ?? "", Level = level, Online = isOnline });
             return "";
         }

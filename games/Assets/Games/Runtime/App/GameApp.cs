@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Games.Core.Auth;
 using Games.Core.AutoFarm;
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
@@ -117,7 +118,7 @@ namespace Games
             return n;
         }
 
-        const string ContentFailedNotice = "Không nạp được dữ liệu game. Hãy thoát và mở lại game.";
+        static string ContentFailedNotice => L.T("app.error.content_failed");
 
         /// <summary>Chờ nạp nền tối đa bao lâu mỗi lượt: bộ ảnh đã tải về máy từ splash, quá lâu là kẹt.</summary>
         static readonly TimeSpan ContentWait = TimeSpan.FromSeconds(60);
@@ -143,7 +144,7 @@ namespace Games
                 if (!await WaitBackgroundContent())
                 {
                     if (Session != session) return;
-                    Services.Network?.Disconnect("Lỗi dữ liệu game");
+                    Services.Network?.Disconnect(L.T("app.disconnect.content_error"));
                     BackToLogin(ContentFailedNotice);
                     return;
                 }
@@ -196,7 +197,7 @@ namespace Games
         public void Logout()
         {
             // Server giữ đăng nhập theo kết nối: đóng để server lưu và đưa nhân vật ra khỏi bản đồ.
-            Services.Network?.Disconnect("Đăng xuất");
+            Services.Network?.Disconnect(L.T("app.disconnect.logout"));
             BackToLogin(null);
         }
 
@@ -235,7 +236,7 @@ namespace Games
             // Server đóng kèm câu báo (Kicked/Error: khoá tài khoản kèm thời hạn và lý do, vào game ở nơi khác): hộp thông báo với nguyên
             // câu của server; đứt mạng thì dòng "Mất kết nối máy chủ: …" như trước.
             if (Services.Network != null && Services.Network.ByServer) BackToLogin(reason, true);
-            else BackToLogin($"Mất kết nối máy chủ: {reason}");
+            else BackToLogin(L.F("app.error.connection_lost", ("reason", reason)));
         }
 
         /// <summary>

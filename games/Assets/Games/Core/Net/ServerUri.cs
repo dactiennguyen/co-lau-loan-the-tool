@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
+using Games.Core.Text;
 
 namespace Games.Core.Net
 {
@@ -35,25 +36,25 @@ namespace Games.Core.Net
             error = null;
             if (string.IsNullOrWhiteSpace(text))
             {
-                error = "Địa chỉ server trống";
+                error = L.T("net.uri.empty");
                 return false;
             }
             text = text.Trim();
             if (!text.Contains("://")) text = "tcp://" + text;
             if (!Uri.TryCreate(text, UriKind.Absolute, out Uri u) || string.IsNullOrEmpty(u.Host))
             {
-                error = $"Địa chỉ server sai: {text} (ví dụ tcp://127.0.0.1:7777)";
+                error = L.F("net.uri.invalid", ("text", text));
                 return false;
             }
             string scheme = u.Scheme.ToLowerInvariant();
             if (scheme != "tcp")
             {
-                error = $"Chưa hỗ trợ kiểu kết nối {scheme}:// (chỉ có tcp://)";
+                error = L.F("net.uri.scheme", ("scheme", scheme));
                 return false;
             }
             if (u.AbsolutePath != "/" && u.AbsolutePath != "")
             {
-                error = $"Địa chỉ server không có đường dẫn: {text}";
+                error = L.F("net.uri.path", ("text", text));
                 return false;
             }
             uri = new ServerUri(scheme, u.Host, u.IsDefaultPort || u.Port <= 0 ? DefaultPort : u.Port);

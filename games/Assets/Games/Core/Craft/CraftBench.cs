@@ -4,6 +4,7 @@ using System.Text;
 using Games.Core.Items;
 using Games.Core.Shop;
 using Games.Core.Smith;
+using Games.Core.Text;
 
 namespace Games.Core.Craft
 {
@@ -141,15 +142,15 @@ namespace Games.Core.Craft
             else if (Kind == CraftKind.Wings && _recipes.Count > 1)
             {
                 CraftRecipe b = _recipes[1];
-                sb.Append(main.Name).Append(" (").Append(Name(main, 0)).Append(") hoặc ").Append(b.Name).Append(" (").Append(Name(b, 0))
-                    .Append("): ").Append(main.Rate).Append("% thành công");
+                sb.Append(L.F("craft.bench.rate_either", ("a", main.Name), ("a_input", Name(main, 0)), ("b", b.Name), ("b_input", Name(b, 0)),
+                    ("rate", main.Rate)));
                 sb.Append('\n').Append(Name(main, 0)).Append(" / ").Append(Name(b, 0)).Append(": ")
                     .Append(Count(main, 0) + Count(b, 0)).Append('/').Append(Need(main, 0));
                 first = 1;
             }
             else
             {
-                sb.Append(main.Name).Append(": ").Append(main.Rate).Append("% thành công");
+                sb.Append(L.F("craft.bench.rate", ("name", main.Name), ("rate", main.Rate)));
             }
             for (int i = first; i < main.Inputs.Count; i++)
                 sb.Append('\n').Append(Name(main, i)).Append(": ").Append(Count(main, i)).Append('/').Append(Need(main, i));
