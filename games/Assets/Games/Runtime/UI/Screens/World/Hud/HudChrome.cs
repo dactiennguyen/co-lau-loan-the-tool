@@ -192,6 +192,16 @@ namespace Games.UI.Screens
 
         internal static float TextWidth(Text t) => t.preferredWidth / HudStageSpec.Scale;
 
+        /// <summary>Đặt chữ xuống dòng ở (x, y) rộng w, trả chiều cao theo số dòng (Cẩm nang, Chat thế giới).</summary>
+        internal static float WrapHeight(Text t, float x, float y, float w)
+        {
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            UiKit.Put(t.rectTransform, x, y, w * HudGuideSpec.Body.WrapRatio, HudGuideSpec.Body.LineH);
+            float h = Mathf.Max(HudGuideSpec.Body.LineH, t.preferredHeight / HudStageSpec.Scale + HudGuideSpec.Body.WrapPad);
+            UiKit.Put(t.rectTransform, x, y, w, h);
+            return h;
+        }
+
         internal static InputField Field(Transform parent, string name, string placeholder, int max, float x, float y, float w, float h,
             string bgKey = HudCommonSpec.Field.Background, float slice = HudCommonSpec.Field.Slice)
         {

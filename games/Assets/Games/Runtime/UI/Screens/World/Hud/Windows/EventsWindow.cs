@@ -10,28 +10,30 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class EventsWindow : HudWindowBase
     {
+        public EventsWindow(HudWindows host) : base(host) { }
+
         /// <summary>Nút Sự kiện: cửa sổ "Lật hình may mắn" (<c>com.g.e.sqcp</c>). Mở cửa sổ thì đặt lại như <c>sqcp.show</c> → <c>d()</c>.</summary>
-        public void Events()
+        public void Open()
         {
-            LuckyBoard board = _hud.State.Lucky;
+            LuckyBoard board = Hud.State.Lucky;
             if (!board.Waiting) board.Reset();
-            EventsBuild();
+            Build();
         }
 
         /// <summary>Vẽ lại cửa sổ Sự kiện đang mở theo <see cref="HudState.Lucky"/> (không đặt lại).</summary>
-        internal void EventsRefresh()
+        public void Refresh()
         {
-            if (Current == "Events") EventsBuild();
+            if (Current == "Events") Build();
         }
 
         /// <summary>Số lượt còn lại: Online là số Vé may mắn trong túi (<c>sqin.a(39)</c>), Offline là số của nguồn giả.</summary>
-        int LuckyTickets() => _hud.LuckyHandler != null ? LuckyBoard.Tickets(_hud.State.BagItems) : _hud.State.LuckyFlips;
+        int LuckyTickets() => Hud.LuckyHandler != null ? LuckyBoard.Tickets(Hud.State.BagItems) : Hud.State.LuckyFlips;
 
-        void EventsBuild()
+        void Build()
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             LuckyBoard board = s.Lucky;
             RectTransform f = Dialog("Events", L.T("events.lucky.title"), Spec.Box, Spec.Grow);
             Panel(f, "Cards", Spec.Cards);
@@ -46,7 +48,7 @@ namespace Games.UI.Screens
                     UiKit.Click(hit, () =>
                     {
                         board.Select(cell);
-                        EventsRefresh();
+                        Refresh();
                     });
                 }
             if (board.Selected >= 0)
@@ -96,7 +98,7 @@ namespace Games.UI.Screens
             GrowDialog(f, extra);
 
             LuckyView view = f.gameObject.AddComponent<LuckyView>();
-            (view.board, view.tickets, view.rebuild) = (board, LuckyTickets, EventsRefresh);
+            (view.board, view.tickets, view.rebuild) = (board, LuckyTickets, Refresh);
             view.Sync();
         }
 
@@ -137,11 +139,11 @@ namespace Games.UI.Screens
         /// <summary>Chọn (<c>sqcp.h</c>) / Lật x10 (<c>sqcp.i</c>).</summary>
         void LuckyPress(int mode)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             LuckyBoard board = s.Lucky;
             LuckyOutcome offline = null;
-            Func<int, int, string> send = _hud.LuckyHandler;
-            WorldHud.OfflineLuckyFlip flip = _hud.Mocks?.Lucky;
+            Func<int, int, string> send = Hud.LuckyHandler;
+            WorldHud.OfflineLuckyFlip flip = Hud.Mocks?.Lucky;
             if (send == null && flip != null)
                 send = (m, c) =>
                 {
@@ -150,9 +152,9 @@ namespace Games.UI.Screens
                 };
             string say = board.Press(mode, send);
             if (offline != null) board.Result(true, offline.Cell, offline.Board, offline.Rewards, offline.Text);
-            else if (board.Waiting) UiWait.Show(_hudRoot); // màn chờ com.f.sqa.q().z(), tắt khi có trả lời
+            else if (board.Waiting) UiWait.Show(Host.HudRoot); // màn chờ com.f.sqa.q().z(), tắt khi có trả lời
             HudToast(say);
-            EventsRefresh();
+            Refresh();
         }
 
         /// <summary>Cửa sổ lớn thêm <paramref name="extra"/> theo chiều dọc, giữ tâm (bảng fill-parent canh giữa re-pack,

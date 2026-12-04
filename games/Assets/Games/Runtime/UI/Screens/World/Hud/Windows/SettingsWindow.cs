@@ -10,9 +10,11 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class SettingsWindow : HudWindowBase
     {
-        public void Settings()
+        public SettingsWindow(HudWindows host) : base(host) { }
+
+        public void Open()
         {
             bool portrait = StageMode.Portrait;
             _sliderNarrow = portrait ? SetSpec.Portrait.SliderNarrow : 0;
@@ -53,7 +55,7 @@ namespace Games.UI.Screens
             Segments(c, "Move", new[] { L.T("settings.move.joystick"), L.T("settings.move.dpad") }, HudPrefs.Dpad ? 1 : 0, SetSpec.MoveSegments, i =>
             {
                 HudPrefs.Dpad = i == 1;
-                _hud.SetControlMode(i == 1);
+                Hud.SetControlMode(i == 1);
             });
             Sec(L.T("settings.section.screen"), SetSpec.RowY.ScreenSection);
             Row(L.T("settings.row.orientation"), SetSpec.RowY.Orientation);
@@ -85,7 +87,7 @@ namespace Games.UI.Screens
             Btn(c, L.T("battle.settings.default"), true, SetSpec.DefaultButton, () =>
             {
                 HudPrefs.BoardScale = HudPrefs.CharacterScale = HudPrefs.NoticeScale = SetSpec.DefaultPercent;
-                Settings();
+                Open();
             });
             // Cùng tệp với ô rung máy của hộp cài đặt trong trận (crit_vibrate).
             Check(L.T("battle.settings.vibrate"), HudPrefs.CritVibrate, SetSpec.Check.Vibrate, v => HudPrefs.CritVibrate = v);
@@ -121,7 +123,7 @@ namespace Games.UI.Screens
             }
             Segments(c, "PowerSaver", saverOptions, HudPrefs.PowerSaverDelay, SetSpec.PowerSaverSegments, i => HudPrefs.PowerSaverDelay = i);
             Sec(L.T("settings.section.account"), SetSpec.RowY.AccountSection);
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             Row(L.T("settings.row.character_id"), SetSpec.RowY.Id);
             UiKit.Txt(c, "Id", s.Id.ToString(), TextStyle.Body(SetSpec.LabelSize, Ink, TextAnchor.UpperLeft), SetSpec.IdValue);
             Image copy = UiKit.Img(c, "Copy", HudCommonSpec.Copy, SetSpec.CopyRect);

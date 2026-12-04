@@ -29,21 +29,26 @@ namespace Games.UI.Screens
 
         // Cửa sổ đã tách (giai đoạn H), xếp theo tên.
         readonly AddPointWindow _addPoint;
+        readonly AutoWindow _auto;
         readonly BachHoWindow _bachHo;
         readonly BaoDienWindow _baoDien;
         readonly CommunityWindow _community;
         readonly CraftWindow _craft;
+        readonly EventsWindow _events;
         readonly FirstChargeWindow _firstCharge;
         readonly FriendsWindow _friends;
+        readonly GuideWindow _guide;
         readonly ItemInfoWindow _itemInfo;
         readonly MenuWindow _menu;
         readonly PrivilegeWindow _privilege;
         readonly QuestsWindow _quests;
         readonly RankingWindow _ranking;
         readonly SelfWindow _self;
+        readonly SettingsWindow _settings;
         readonly SmithWindow _smith;
         readonly TodoWindow _todo;
         readonly TopUpWindow _topUp;
+        readonly WelfareWindow _welfare;
         readonly WhisperBox _whisperBox;
         readonly ZoneWindow _zone;
 
@@ -52,21 +57,26 @@ namespace Games.UI.Screens
             _hudRoot = hudRoot;
             _hud = hud;
             _addPoint = new AddPointWindow(this);
+            _auto = new AutoWindow(this);
             _bachHo = new BachHoWindow(this);
             _baoDien = new BaoDienWindow(this);
             _community = new CommunityWindow(this);
             _craft = new CraftWindow(this);
+            _events = new EventsWindow(this);
             _firstCharge = new FirstChargeWindow(this);
             _friends = new FriendsWindow(this);
+            _guide = new GuideWindow(this);
             _itemInfo = new ItemInfoWindow(this);
             _menu = new MenuWindow(this);
             _privilege = new PrivilegeWindow(this);
             _quests = new QuestsWindow(this);
             _ranking = new RankingWindow(this);
             _self = new SelfWindow(this);
+            _settings = new SettingsWindow(this);
             _smith = new SmithWindow(this);
             _todo = new TodoWindow(this);
             _topUp = new TopUpWindow(this);
+            _welfare = new WelfareWindow(this);
             _whisperBox = new WhisperBox(this);
             _zone = new ZoneWindow(this);
         }
@@ -76,6 +86,8 @@ namespace Games.UI.Screens
         internal bool AddPointOpen => _addPoint.IsOpen;
         /// <summary>Chỉ số của bảng cộng điểm đang mở, −1 khi đóng.</summary>
         internal int AddPointStat => _addPoint.Stat;
+        /// <param name="scrollTo"><see cref="AutoWindow.ScrollLevel"/>, <see cref="AutoWindow.ScrollBottom"/> hay null (đầu cửa sổ).</param>
+        public void Auto(string scrollTo = null) => _auto.Open(scrollTo);
         public void BachHo() => _bachHo.Open();
         public void BaoDien() => _baoDien.Open();
         public void Community() => _community.Open();
@@ -84,10 +96,15 @@ namespace Games.UI.Screens
         internal CraftBench CraftBench => _craft.Bench;
         /// <summary>Túi / tiền vừa đổi (server): bỏ chồng đã hết khỏi lưới, vẽ lại nếu đang mở.</summary>
         public void RefreshCraft() => _craft.Refresh();
+        /// <summary>Nút Sự kiện: cửa sổ "Lật hình may mắn", mở thì đặt lại bảng.</summary>
+        public void Events() => _events.Open();
+        /// <summary>Vẽ lại cửa sổ Sự kiện đang mở theo <see cref="HudState.Lucky"/> (không đặt lại).</summary>
+        internal void EventsRefresh() => _events.Refresh();
         public void FirstCharge() => _firstCharge.Open();
         public void Friends() => _friends.Open();
         /// <summary>Danh sách bạn vừa đổi (gói Friends, hay thêm trên máy): vẽ lại cửa sổ Bạn bè đang mở.</summary>
         public void FriendsChanged() => _friends.Changed();
+        public void Guide() => _guide.Open();
         /// <param name="bonus">GearBonus của server (Online); null thì Online hỏi server rồi dựng lại popup khi có trả lời.</param>
         public void ItemInfo(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null) =>
             _itemInfo.Open(it, wornKind, bagSlot, custom, bonus);
@@ -103,6 +120,7 @@ namespace Games.UI.Screens
         /// <summary>Dữ liệu server vừa đổi (Online): vẽ lại Bản thân đang mở ở đúng thẻ (<see cref="SelfWindow.RefreshFromServer"/>).</summary>
         public void RefreshFromServer() => _self.RefreshFromServer();
         public void RetrySelf() => _self.Retry();
+        public void Settings() => _settings.Open();
         public void Smith(SmithMode mode, ISmithService service) => _smith.Open(mode, service);
         /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>
         internal SmithBench SmithBench => _smith.Bench;
@@ -110,6 +128,9 @@ namespace Games.UI.Screens
         public void RefreshSmith() => _smith.Refresh();
         public void Todo(string title) => _todo.Open(title);
         public void TopUp() => _topUp.Open();
+        public void Welfare() => _welfare.Open();
+        /// <summary>Bảng hay chấm đỏ Phúc lợi vừa đổi (gói của server): vẽ lại cửa sổ Phúc lợi đang mở ở đúng tab.</summary>
+        public void WelfareChanged() => _welfare.Changed();
         internal GameObject WhisperBox(Transform parent, long id, string name) => _whisperBox.Open(parent, id, name);
         public void Zone() => _zone.Open();
         /// <summary>Danh sách khu vừa đổi (<see cref="WorldHud.ZonesUpdated"/>): vẽ lại cửa sổ Khu vực đang mở.</summary>
@@ -117,7 +138,7 @@ namespace Games.UI.Screens
 
         internal WorldHud Hud => _hud;
 
-        /// <summary>Gốc HUD (dưới lớp cửa sổ): hộp chờ phủ cả HUD (<c>SkillWait</c>, <c>UiTimedWait</c>).</summary>
+        /// <summary>Gốc HUD (dưới lớp cửa sổ): hộp chờ phủ cả HUD (<c>SkillWait</c>, <c>UiTimedWait</c>, màn chờ của Sự kiện).</summary>
         internal RectTransform HudRoot => _hudRoot;
 
         RectTransform Layer

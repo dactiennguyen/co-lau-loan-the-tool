@@ -15,11 +15,13 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed partial class WelfareWindow : HudWindowBase
     {
-        public void Welfare()
+        public WelfareWindow(HudWindows host) : base(host) { }
+
+        public void Open()
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             RectTransform root = Begin("Welfare", false);
             bool portrait = StageMode.Portrait;
             (int sw, int sh) = StageSize.Current();
@@ -70,15 +72,15 @@ namespace Games.UI.Screens
                 tabs.Select(k);
                 if (k == CheckinWindowSpec.CheckinTab && portrait) CheckinPortrait(page, s, WelfareCheckIn(page));
                 else if (k == CheckinWindowSpec.CheckinTab) Checkin(page, s, WelfareCheckIn(page));
-                else if (portrait) WelfareTabPortrait(k, page, s, _hud.Character != null ? _hud.Character.level : 0);
-                else WelfareTab(k, page, s, _hud.Character != null ? _hud.Character.level : 0);
+                else if (portrait) WelfareTabPortrait(k, page, s, Hud.Character != null ? Hud.Character.level : 0);
+                else WelfareTab(k, page, s, Hud.Character != null ? Hud.Character.level : 0);
                 if (old != null && page.Find("Scroll")?.GetComponent<ScrollRect>() is ScrollRect now)
                 {
                     Canvas.ForceUpdateCanvases();
                     now.verticalNormalizedPosition = keep;
                 }
                 // Hiện tab Online hay Điểm danh thì xin tiến độ (sqc.a(I,Z) 0x2eca7d4 gọi sqab.b(); sql.b() → sqy.b() → c2s/1239).
-                if (!refill && (k == CheckinWindowSpec.CheckinTab || k == OnlineTab)) _hud.WelfareOpened();
+                if (!refill && (k == CheckinWindowSpec.CheckinTab || k == OnlineTab)) Hud.WelfareOpened();
             }
             Image MakeTab(int i, Action click)
             {
@@ -110,7 +112,7 @@ namespace Games.UI.Screens
             }
             else dot = UiKit.Img(w, "Dot", HudClusterSpec.BadgeDot, CheckinWindowSpec.DotRect).gameObject;
             dot.SetActive(s.WelfareDot);
-            _welfareRefill = () =>
+            _refill = () =>
             {
                 dot.SetActive(s.WelfareDot);
                 // Chỉ tab có dữ liệu Phúc lợi của server; tab Giftcode đang gõ dở thì không dựng lại.
@@ -236,20 +238,20 @@ namespace Games.UI.Screens
         /// <summary>Phần của WelfareClaim (game-server/docs/rules/welfare.md#gói): 2 Quà thăng cấp (<c>LEVEL_UP</c>), 3 Quà online
         /// (<c>ONLINE_DAILY</c>).</summary>
         const int LevelPart = 2, OnlinePart = 3;
-        Action _welfareRefill;
+        Action _refill;
 
         /// <summary>Bảng hay chấm đỏ Phúc lợi vừa đổi (gói của server): vẽ lại cửa sổ Phúc lợi đang mở ở đúng tab.</summary>
-        public void WelfareChanged()
+        public void Changed()
         {
-            if (Current == "Welfare") _welfareRefill?.Invoke();
+            if (Current == "Welfare") _refill?.Invoke();
         }
 
         /// <summary>Nút Điểm danh. Online: gửi WelfareCheckIn theo <see cref="WelfareBox.CheckIn"/>; Offline: không làm gì như trước.</summary>
         Action WelfareCheckIn(Transform host)
         {
-            IWelfareHandler h = _hud.WelfareHandler;
+            IWelfareHandler h = Hud.WelfareHandler;
             if (h == null) return null;
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             return () =>
             {
                 string error = s.Welfare.CheckIn(s.WelfareLoaded, s.CheckedIn, h.CheckIn);
@@ -260,9 +262,9 @@ namespace Games.UI.Screens
         /// <summary>Nút Nhận quà của phần <paramref name="part"/>. Online: <see cref="WelfareBox.Claim"/>; Offline (null): báo như trước.</summary>
         Func<string> WelfareClaim(int part, List<HudState.Milestone> list)
         {
-            IWelfareHandler h = _hud.WelfareHandler;
+            IWelfareHandler h = Hud.WelfareHandler;
             if (h == null) return null;
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             return () =>
             {
                 var rows = new List<(long, int)>(list.Count);
@@ -339,7 +341,7 @@ namespace Games.UI.Screens
                 case 1: WelfareThanks(page, s); break;
                 case 2: WelfareGroupBuy(page, s); break;
                 case 4: WelfareGiftcode(page, s); break;
-                case 5: FirstCharge(); break;
+                case 5: Host.FirstCharge(); break;
             }
         }
 
@@ -645,7 +647,7 @@ namespace Games.UI.Screens
                 WelfareSpec.Giftcode.Message);
             GiftCodeBox gift = s.Gift;
             Button confirm = GiftBtn(page, L.T("common.button.confirm"), true, WelfareSpec.Giftcode.Confirm,
-                () => gift.Submit(input.text, code => _hud.GiftHandler != null ? _hud.GiftHandler(code) : GiftCodeSpec.NotConnected));
+                () => gift.Submit(input.text, code => Hud.GiftHandler != null ? Hud.GiftHandler(code) : GiftCodeSpec.NotConnected));
             GiftCodeView view = input.gameObject.AddComponent<GiftCodeView>(); // trên ô (trang giữ qua các tab, ô thì không)
             (view.box, view.input, view.mail, view.message, view.confirm) = (gift, input, mail, message, confirm);
             view.Sync();

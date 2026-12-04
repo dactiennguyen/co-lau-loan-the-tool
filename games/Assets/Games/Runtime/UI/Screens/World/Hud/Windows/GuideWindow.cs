@@ -10,11 +10,13 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class GuideWindow : HudWindowBase
     {
-        public void Guide()
+        public GuideWindow(HudWindows host) : base(host) { }
+
+        public void Open()
         {
-            _hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Guide);
+            Hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Guide);
             var data = GuideData.Load();
             RectTransform screen = Begin("Guide", false);
             Image bg = UiKit.Img(screen, "Background", HudFrameSpec.FullScreen.Background, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
@@ -177,15 +179,6 @@ namespace Games.UI.Screens
             text = Bold(text);
             Text t = UiKit.Txt(parent, name, text, TextStyle.Body(GuideBodySpec.TextSize, GuideBodyInk, TextAnchor.UpperLeft).Wrapped(), x, y, w, GuideBodySpec.LineH);
             return y + WrapHeight(t, x, y, w);
-        }
-
-        internal static float WrapHeight(Text t, float x, float y, float w)
-        {
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            UiKit.Put(t.rectTransform, x, y, w * GuideBodySpec.WrapRatio, GuideBodySpec.LineH);
-            float h = Mathf.Max(GuideBodySpec.LineH, t.preferredHeight / HudStageSpec.Scale + GuideBodySpec.WrapPad);
-            UiKit.Put(t.rectTransform, x, y, w, h);
-            return h;
         }
 
         static string Bold(string s)

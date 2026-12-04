@@ -19,7 +19,7 @@ using static Games.UI.Screens.HudChrome;
 namespace Games.UI.Screens
 {
     // docs/remake/portrait-mode.md#phúc-lợi: các tab ngoài Điểm danh khi dọc (HudWelfarePageSpec, giả lập com.g.g.sqv/sqae/sqs/sqn/sqb).
-    sealed partial class HudWindows
+    sealed partial class WelfareWindow
     {
         /// <summary>Rộng trang Phúc lợi khi dọc (ScrollPane rộng W − 44 của sqf.d(FF)).</summary>
         float _welfarePageW = CheckinP.W;
@@ -32,7 +32,7 @@ namespace Games.UI.Screens
                 case 1: WelfareThanksPortrait(page, s); break;
                 case 2: WelfareGroupBuyPortrait(page, s); break;
                 case 4: WelfareGiftcodePortrait(page, s); break;
-                case 5: FirstCharge(); break;
+                case 5: Host.FirstCharge(); break;
             }
         }
 
@@ -309,7 +309,7 @@ namespace Games.UI.Screens
                 PageGift.MailMid - WelfareSpec.Giftcode.Mail.height / 2, pw - 2 * PageGift.MessageInset, WelfareSpec.Giftcode.Message.height);
             GiftCodeBox gift = s.Gift;
             Button confirm = GiftBtn(c, L.T("common.button.confirm"), true, mid - PageGift.ButtonW / 2, PageGift.ButtonTop, PageGift.ButtonW, PageGift.ButtonH,
-                () => gift.Submit(input.text, code => _hud.GiftHandler != null ? _hud.GiftHandler(code) : GiftCodeSpec.NotConnected));
+                () => gift.Submit(input.text, code => Hud.GiftHandler != null ? Hud.GiftHandler(code) : GiftCodeSpec.NotConnected));
             GiftCodeView view = input.gameObject.AddComponent<GiftCodeView>();
             (view.box, view.input, view.mail, view.message, view.confirm) = (gift, input, mail, message, confirm);
             view.Sync();

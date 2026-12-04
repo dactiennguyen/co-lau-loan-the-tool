@@ -21,8 +21,10 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class AutoWindow : HudWindowBase
     {
+        public AutoWindow(HudWindows host) : base(host) { }
+
         /// <summary>Các ô "Tự sửa" theo bit của <c>AutoRepairMask</c> (cửa sổ Tự động): tên loại trang bị.</summary>
         static readonly IReadOnlyList<string> RepairParts = new TextList("item.type.hat", "item.type.armor", "item.type.weapon", "item.type.ring",
             "item.type.wings", "item.type.shoes", "item.type.necklace");
@@ -31,7 +33,7 @@ namespace Games.UI.Screens
             AutoHintInk = UiColor.Of(Palette.Auto.Hint), AutoStatusInk = UiColor.Of(Palette.Green);
 
         /// <summary>Các mục để mock cuộn tới: <c>level</c> (Mức tự đánh rồi bình máu, mana), <c>bottom</c> (nhặt, sửa).</summary>
-        public const string AutoScrollLevel = "level", AutoScrollBottom = "bottom";
+        public const string ScrollLevel = "level", ScrollBottom = "bottom";
 
         /// <summary>Con trỏ y của cột (Table một cột của scene2d): mỗi hàng cộng <c>padTop</c> rồi cao của hàng.</summary>
         sealed class AutoColumn
@@ -62,9 +64,9 @@ namespace Games.UI.Screens
         }
 
         // docs/app/auto-fight-original.md#bản-120-cửa-sổ-tự-động
-        public void Auto(string scrollTo = null)
+        public void Open(string scrollTo = null)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             const float w = AutoSpec.W;
             bool portrait = StageMode.Portrait;
             (int sw, int sh) = StageSize.Current();
@@ -115,9 +117,9 @@ namespace Games.UI.Screens
                 }
                 return field;
             }
-            _hud.AutoWindowOpened();
+            Hud.AutoWindowOpened();
             long now = GameClock.UtcNowMs;
-            AutoClock clock = _hud.AutoFarm.Clock;
+            AutoClock clock = Hud.AutoFarm.Clock;
             // Giờ không giới hạn: không có dòng giờ còn lại, không có dòng mua thêm giờ.
             Section("ClockRows", () => !clock.Unlimited);
             Text line1 = UiKit.Txt(cur, "Status", clock.Line1(now), TextStyle.Heading(FontSpec.Status, AutoStatusInk, TextAnchor.UpperLeft), 0,
@@ -241,8 +243,8 @@ namespace Games.UI.Screens
             }
             float target = scrollTo switch
             {
-                AutoScrollLevel => Placed(levelTop),
-                AutoScrollBottom => contentH,
+                ScrollLevel => Placed(levelTop),
+                ScrollBottom => contentH,
                 _ => 0,
             };
             scroll.verticalNormalizedPosition = contentH > scrollH ? 1 - Mathf.Clamp01(target / (contentH - scrollH)) : 1;
@@ -252,7 +254,7 @@ namespace Games.UI.Screens
             int shown = -1;
             void Row()
             {
-                int state = _hud.AutoFarm.Paused ? 2 : _hud.AutoFarm.Active ? 1 : 0;
+                int state = Hud.AutoFarm.Paused ? 2 : Hud.AutoFarm.Active ? 1 : 0;
                 if (state == shown) return;
                 shown = state;
                 row.ClearChildren();
@@ -269,7 +271,7 @@ namespace Games.UI.Screens
                     left.spriteState = new SpriteState { disabledSprite = UiKit.Sliced(AutoSpec.StartDisabled, HudFrameSpec.Button.Slice) };
                     left.interactable = false;
                 }
-                ColorBtn(row, AutoSpec.StopText, CommonSpec.Button.Red, AutoSpec.StopPair, () => _hud.AutoStop(), AutoSpec.ButtonFont, TextDy.Button);
+                ColorBtn(row, AutoSpec.StopText, CommonSpec.Button.Red, AutoSpec.StopPair, () => Hud.AutoStop(), AutoSpec.ButtonFont, TextDy.Button);
             }
             Row();
             f.gameObject.AddComponent<AutoWindowTick>().Tick = () =>
@@ -302,10 +304,10 @@ namespace Games.UI.Screens
             int lossLimit = AutoSettings.ReadLossLimit(loss != null ? loss.text : null);
             s.AutoLossLimit = lossLimit;
             if (loss != null) loss.text = lossLimit.ToString();
-            AutoSettings settings = AutoSettings.From(_hud.AutoFarm.Play, ids);
+            AutoSettings settings = AutoSettings.From(Hud.AutoFarm.Play, ids);
             settings.PotionPct = percent;
             settings.LossLimit = lossLimit;
-            string r = _hud.AutoStart(settings);
+            string r = Hud.AutoStart(settings);
             if (r == null)
             {
                 s.AutoPotionPct = percent;
