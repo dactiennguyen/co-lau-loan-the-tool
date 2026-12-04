@@ -704,7 +704,8 @@ P5, trận tính giờ với Sơn Tặc cấp 9. Trận bắt đầu khi nhân v
 - **A1 (31/10), trận theo lượt, bot gửi `c2s/44` qua cầu nối trong game:**
   - Hoàn Linh Dược lại cho +36 ở HP tối đa 145 (24 → 60), tức khoảng 25%.
   - Kim Đan Dược cho nội lực +25 mỗi viên (0 → 25 → 50), 4 lần.
-  - Dùng bình là **mất lượt**: sau `s2c/44` là nước của quái.
+  - Dùng bình là **mất lượt**: sau `s2c/44` là nước của quái (lúc không có lượt thêm). Bản làm lại: bình tốn một lượt, còn lượt thêm
+    thì đi tiếp ([battle](../../../game-server/docs/rules/battle.md#thêm-lượt), người dùng chốt 04/12).
 
   Xem [07-auto-battle](07-auto-battle.md#đo-trên-máy-a1). [Đo]
 - Trước đó Sơn Tặc đánh 3 lần theo đồng hồ (`s2c/21` mỗi ~31 s), mỗi lần 38: 145 → 107 → 69 → 31. Thoát trận bằng Đầu hàng (`c2s/11` rồi `c2s/40`): `s2c/1256` "Rời trận, mất 25 kinh nghiệm". [Đo]

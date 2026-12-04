@@ -146,7 +146,7 @@ namespace Games.Dev
             else return null;
             var r = new MoveResult { Seq = ++_seq, Side = 0, Item = slot };
             r.Units.Add(new UnitChange(p.Id, OfflineBattleSpec.Items.NoDamage, p.Hp, p.Mana, p.Power));
-            _bonus = 0;
+            // Bình tốn một lượt: còn lượt thêm thì bớt một và đi tiếp (game-server/docs/rules/battle.md#thêm-lượt).
             Finish(r, 0);
             return r;
         }

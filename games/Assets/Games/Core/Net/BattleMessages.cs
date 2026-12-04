@@ -89,7 +89,8 @@ namespace Games.Core.Net
         public bool Weakened;
     }
 
-    /// <summary>BattleItem (S2C 23): dùng bình trong trận; chỉ có khối người chơi, server luôn chuyển lượt sau đó.</summary>
+    /// <summary>BattleItem (S2C 23): dùng bình trong trận; chỉ có khối người chơi. Bình tốn một lượt: còn lượt thêm thì đi tiếp
+    /// (<c>RemoteBattle</c> tự đếm), không thì chuyển lượt.</summary>
     public sealed class BattleItemInfo
     {
         public int Side;

@@ -62,8 +62,7 @@ nên có trận còn 15/234 HP vẫn không uống rồi chết. Khi máu dướ
 nước hay kỹ năng hạ được quái.
 
 Máy chủ vừa từ chối thì lượt đó chỉ đổi viên; kỹ năng vừa bị từ chối không thử lại trong trận. Còn lượt thêm (`BattleFlow.TurnsLeft`)
-thì không uống bình: dùng bình khi còn lượt thêm mất phần còn lại (game-server/docs/rules/battle.md#thêm-lượt) và quái chưa tới lượt
-đánh. Số bình còn trong túi do màn trận trừ khi kết quả bình về (`BattleController.SpendItem`).
+thì chưa uống bình: quái chưa tới lượt đánh nên để bình tới lượt cuối (bình tốn một lượt, game-server/docs/rules/battle.md#thêm-lượt). Số bình còn trong túi do màn trận trừ khi kết quả bình về (`BattleController.SpendItem`).
 
 ## Chấm một nước
 

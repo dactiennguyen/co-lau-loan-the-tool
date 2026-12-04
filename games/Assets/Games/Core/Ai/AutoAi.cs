@@ -232,8 +232,8 @@ namespace Games.Core.Ai
         /// năng đã học đủ nội lực và các bình được phép uống trên cùng thang HP, lấy hành động điểm cao nhất. Bình máu chỉ khi bật, máu
         /// dưới ngưỡng % và chưa uống trong trận; bình nội lực chỉ khi bật, nội lực dưới ngưỡng % và chưa uống đủ
         /// <see cref="AutoAiSpec.Actions.MaxMpPotions"/>. Máy chủ vừa từ chối thì lượt này chỉ đổi chỗ, và kỹ năng bị từ chối không thử lại
-        /// trong trận. <paramref name="bonusLeft"/>: số lượt thêm còn sau lượt này (<c>BattleFlow.TurnsLeft</c>); còn thì không uống bình,
-        /// vì dùng bình khi còn lượt thêm mất phần còn lại (game-server/docs/rules/battle.md#thêm-lượt) và quái chưa tới lượt đánh.
+        /// trong trận. <paramref name="bonusLeft"/>: số lượt thêm còn sau lượt này (<c>BattleFlow.TurnsLeft</c>); còn thì chưa uống bình:
+        /// quái chưa tới lượt đánh nên để bình tới lượt cuối (bình tốn một lượt, game-server/docs/rules/battle.md#thêm-lượt).
         /// </summary>
         public AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected, int bonusLeft = 0)
         {

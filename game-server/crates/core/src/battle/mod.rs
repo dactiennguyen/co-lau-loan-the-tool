@@ -804,6 +804,18 @@ impl Battle {
         }
     }
 
+    /// Dùng bình: tốn một lượt như một nước (hiệu ứng bớt một nước). Còn lượt thêm thì bớt một và bên đó đi tiếp, hết thì chuyển
+    /// lượt như [`Battle::skip`] (`docs/rules/battle.md#thêm-lượt`). Trả bên vừa dùng.
+    pub fn spend_turn(&mut self) -> Side {
+        let side = self.turn;
+        if self.result.is_none() && !self.timed && self.bonus > 0 {
+            self.bonus -= 1;
+            self.tick();
+            return side;
+        }
+        self.skip()
+    }
+
     pub fn skip(&mut self) -> Side {
         let side = self.turn;
         if self.result.is_none() {

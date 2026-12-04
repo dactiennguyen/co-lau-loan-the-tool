@@ -31,6 +31,8 @@ namespace Games.Core.Net
         readonly Queue<MoveResult> _mob = new Queue<MoveResult>();
         readonly List<Action> _held = new List<Action>();
         int _state, _now, _itemSlot = -1, _rejectAt = -1;
+        /// <summary>Lượt thêm còn lại của bên đang đi, đếm như <c>Battle::bonus</c> của server (BattleItem không có byte bên đi tiếp).</summary>
+        int _bonus;
         uint _seq;
         string _rejectText;
         bool _pending, _mobWanted, _rewardOpen;
@@ -198,6 +200,7 @@ namespace Games.Core.Net
             _reward = null;
             _rewardOpen = false;
             _itemSlot = -1;
+            _bonus = 0;
             _seq = 0;
             _held.Clear();
             _state = Idle;
@@ -236,6 +239,7 @@ namespace Games.Core.Net
             if (o == null || Held(() => OnOutcome(o)) || _state != Fighting) return;
             _seq = o.Seq;
             MoveResult r = Result(o);
+            CountBonus(r);
             if (r.Side == 0)
             {
                 Answered();
@@ -258,10 +262,21 @@ namespace Games.Core.Net
             var r = new MoveResult { Side = it.Side, Item = it.Side == 0 ? _itemSlot : -1, Skill = 0 };
             r.Units.Add(new UnitChange(it.Side == 0 ? PlayerId : MobId, UnitChange.Same, (int)it.Player.Hp, (int)it.Player.Mp, (int)it.Player.Rage));
             _itemSlot = -1;
-            // Không có byte "bên đi tiếp": server luôn chuyển lượt sau khi dùng bình (fight::use_item), trừ trận tính giờ (lượt luôn của mình).
+            // Không có byte "bên đi tiếp": dùng bình tốn một lượt (game-server/docs/rules/battle.md#thêm-lượt): còn lượt thêm thì bớt một
+            // và đi tiếp, hết thì chuyển lượt; trận tính giờ lượt luôn của mình.
             bool timed = _info0 != null && _info0.Kind == RemoteBattleSpec.TimedKind;
+            bool keep = timed || _bonus > 0;
+            _bonus = keep && !timed ? _bonus - 1 : 0;
             Later(1, () => Moved?.Invoke(r));
-            Later(2, () => Turn?.Invoke(timed || it.Side != 0));
+            Later(2, () => Turn?.Invoke(keep == (it.Side == 0)));
+        }
+
+        /// <summary>Đếm lượt thêm sau một nước như <c>Battle::end_turn</c>: cộng lượt thêm của nước, đi tiếp thì bớt một, chuyển lượt (hay
+        /// hết trận, trận tính giờ) thì không còn.</summary>
+        void CountBonus(MoveResult r)
+        {
+            bool timed = _info0 != null && _info0.Kind == RemoteBattleSpec.TimedKind;
+            _bonus = r.End || timed || r.NextSide != r.Side ? 0 : Math.Max(0, _bonus + r.ExtraTurns - 1);
         }
 
         // game-server/docs/rules/battle.md#trận-tính-giờ: đòn theo đồng hồ tới bất cứ lúc nào, cả khi nước của mình đang chờ.
@@ -299,6 +314,7 @@ namespace Games.Core.Net
         {
             if (Held(() => OnSkip(s)) || _state != Fighting) return;
             _seq = s.seq;
+            _bonus = 0;
             if (s.side == 0) TurnLost?.Invoke();
             if (_pending)
             {

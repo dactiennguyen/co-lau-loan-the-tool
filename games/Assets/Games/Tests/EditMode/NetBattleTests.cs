@@ -163,6 +163,46 @@ namespace Games.Tests
         }
 
         /// <summary>
+        /// game-server/docs/rules/battle.md#thêm-lượt: bình tốn một lượt. Sau nước được hai lượt thêm còn một lượt thêm: bình thứ nhất vẫn
+        /// là lượt mình, bình thứ hai hết lượt thêm thì chuyển lượt cho quái (BattleItem không có byte bên đi tiếp, RemoteBattle tự đếm).
+        /// </summary>
+        [Test]
+        public void A_potion_spends_one_turn_and_keeps_the_extra_ones()
+        {
+            (RemoteBattle battle, PacketRouter router, _) = Fake();
+            var turns = new List<bool>();
+            battle.Turn += turns.Add;
+            Assert.IsTrue(battle.Challenge(1));
+            byte[] start = (byte[])Vec("s2c BattleStart").Clone(); // bản chép: Vec dùng chung mảng
+            start[start.Length - 1] = 0; // trận theo lượt (byte cuối là kiểu trận)
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, start));
+            Tick(battle, null, 1);
+            battle.Join();
+            Tick(battle, null, 5);
+            turns.Clear();
+
+            // Đuôi BattleTurn không xếp lại bàn: bên đi tiếp, cờ xếp lại, CRC, seq (10 byte); trước đó hai khối 21 byte và lượt thêm.
+            byte[] turn = (byte[])Vec("s2c BattleTurn").Clone();
+            turn[turn.Length - 10 - 2 * 21 - 1] = 2;
+            turn[turn.Length - 10] = 0;
+            BattleTurnInfo t = BattleMessages.Turn(turn);
+            Assert.AreEqual((0, 2, 0), (t.Side, t.ExtraTurns, t.Next));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, turn));
+            Tick(battle, null, 5);
+            CollectionAssert.AreEqual(new[] { true }, turns, "nước được thêm lượt: đi tiếp");
+
+            Assert.IsTrue(battle.UseItem(0));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleItem, Vec("s2c BattleItem")));
+            Tick(battle, null, 5);
+            CollectionAssert.AreEqual(new[] { true, true }, turns, "còn một lượt thêm: bình không trao lượt");
+
+            Assert.IsTrue(battle.UseItem(0));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleItem, Vec("s2c BattleItem")));
+            Tick(battle, null, 5);
+            CollectionAssert.AreEqual(new[] { true, true, false }, turns, "hết lượt thêm: bình chuyển lượt cho quái");
+        }
+
+        /// <summary>
         /// Đòn theo giờ tới sau kết quả nước của mình (cùng tick hay lúc nước còn đang diễn): áp sau nước đó, vì kết quả nước mang HP
         /// tuyệt đối từ trước đòn; HP cuối là của đòn.
         /// </summary>

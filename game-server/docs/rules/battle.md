@@ -23,8 +23,10 @@ nhau. Đổi luật thì đổi cả hai bên.
    chữ thập 3 + 3 → 0, L/T 3 + 4 → 1, hai đoạn 4 cắt nhau → 2, chữ U ba đoạn 3 → 2, đoạn 3 rời → 0. Lượt thêm cộng dồn (`Battle::bonus`):
    bên đó đi tiếp tới khi hết; BattleTurn, BattleCast gửi số lượt thêm của nước đó (u8, như `flags[1]` của game gốc). Kỹ năng: lượt thêm
    của chuỗi rơi sau kỹ năng (đợt phá không tính) + 1 khi "đi tiếp" trúng. [Đo, khớp 1.280.283 / 1.280.576 nước bộ F3 và 203 trận ngày
-   02/12: [07-auto-battle](../../../docs/app/events/07-auto-battle.md#thêm-lượt)] Hết giờ hay dùng bình khi còn lượt thêm thì mất phần
-   còn lại [Đoán, chưa có mẫu: [measure-todo](../../../docs/app/measure-todo.md#trận-đấu-và-bàn-cờ) TR18].
+   02/12: [07-auto-battle](../../../docs/app/events/07-auto-battle.md#thêm-lượt)] Hết giờ khi còn lượt thêm thì mất phần còn lại
+   [Đoán, chưa có mẫu: [measure-todo](../../../docs/app/measure-todo.md#trận-đấu-và-bàn-cờ) TR18]. **Dùng bình tốn một lượt**
+   (`Battle::spend_turn`): còn lượt thêm thì bớt một và vẫn lượt mình, hết thì chuyển lượt [Người dùng chốt 04/12; game gốc chưa đo
+   lúc còn lượt thêm]. BattleItem không có byte bên đi tiếp: client đếm lượt thêm còn lại từ BattleTurn, BattleCast (`RemoteBattle`).
 
 Hết nước thì server xếp lại bàn (tới khi không có đoạn sẵn và còn nước). Bàn mới không có viên đặc biệt.
 

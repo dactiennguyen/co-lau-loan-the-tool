@@ -445,7 +445,7 @@ async fn blow<W: AsyncWrite + Unpin>(
     Ok(())
 }
 
-/// Bình bị trừ và lưu ngay, rồi mất lượt (tính là một nước: hiệu ứng bớt một nước).
+/// Bình bị trừ và lưu ngay, rồi tốn một lượt (`Battle::spend_turn`: còn lượt thêm thì đi tiếp, không thì quái đi).
 pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
@@ -510,7 +510,7 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     if !f.battle.timed {
         f.deadline = None;
     }
-    f.battle.skip();
+    f.battle.spend_turn();
     let seq = next_seq(f);
     let body = item_body(item, &name, hp, mp, &f.battle, seq);
     send(w, s2c::BATTLE_ITEM, &body).await?;

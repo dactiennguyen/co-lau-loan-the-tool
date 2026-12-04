@@ -664,7 +664,7 @@ fn a_move_that_leaves_no_legal_move_reshuffles_the_board_in_the_same_turn() {
     );
 }
 
-/// docs/rules/battle.md#thêm-lượt: `flags[1] = 2` cho bên đó đi thêm hai nước; hết giờ hay dùng bình thì mất phần còn lại.
+/// docs/rules/battle.md#thêm-lượt: `flags[1] = 2` cho bên đó đi thêm hai nước; hết giờ thì mất phần còn lại.
 #[test]
 fn extra_turns_add_up_and_a_skip_drops_the_rest() {
     let cat = Catalog::sample();
@@ -681,6 +681,27 @@ fn extra_turns_add_up_and_a_skip_drops_the_rest() {
     assert_eq!((b.turn, b.bonus), (Side::Mob, 2));
     assert_eq!(b.skip(), Side::Mob);
     assert_eq!((b.turn, b.bonus), (Side::Player, 0));
+}
+
+/// docs/rules/battle.md#thêm-lượt (người dùng chốt 04/12): dùng bình tốn một lượt; còn lượt thêm thì đi tiếp, hết thì chuyển lượt.
+#[test]
+fn a_potion_spends_one_turn_and_keeps_the_extra_ones() {
+    let cat = Catalog::sample();
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(4));
+    b.end_turn(Side::Player, 2);
+    assert_eq!((b.turn, b.bonus), (Side::Player, 1));
+    assert_eq!(b.spend_turn(), Side::Player);
+    assert_eq!(
+        (b.turn, b.bonus),
+        (Side::Player, 0),
+        "bình tốn một lượt thêm, vẫn lượt mình"
+    );
+    assert_eq!(b.spend_turn(), Side::Player);
+    assert_eq!(
+        (b.turn, b.bonus),
+        (Side::Mob, 0),
+        "hết lượt thêm thì bình chuyển lượt"
+    );
 }
 
 #[test]
