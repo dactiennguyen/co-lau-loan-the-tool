@@ -24,7 +24,7 @@ Nhãn: **[game gốc]** đọc từ client hay gói bắt được; **[project �
 ## Gói
 
 - **Mở cửa sổ** (`[0]`): trả AutoStatus loại 0 với số giờ hiện tại (đang chạy thì gồm cả đoạn chưa chốt).
-- **Bắt đầu** (`[1] n, mã quái × n, cờ`): kiểm theo thứ tự của client game gốc (`com.g.b.sqa.j()`), rồi thêm hai bước của server.
+- **Bắt đầu** (`[1] n, mã quái × n, cờ`): kiểm theo thứ tự của client game gốc (`com.g.b.sqa.j()`), rồi thêm ba bước của server.
   Bị từ chối thì AutoStatus loại 1 có mã khác 0 và lời; client hiện lời bằng toast (game gốc: "Nếu chuỗi c khác rỗng thì hiện
   toast c"). Server không gửi Notice để khỏi báo hai lần.
 
@@ -34,6 +34,7 @@ Nhãn: **[game gốc]** đọc từ client hay gói bắt được; **[project �
   | không có quái | 1 | "Hãy chọn ít nhất một loại quái." [game gốc] |
   | cấp < `[auto].level` | 2 | "Đạt cấp n để dùng tự động." [game gốc] |
   | mã quái lạ hay không có điểm sinh ở bản đồ đang đứng | 5 | "Quái đã chọn không có ở bản đồ này." [project đặt] |
+  | tầng Luyện Ngục mà không đeo nhẫn tầng đó trở lên còn độ bền ([luyen-nguc.md](luyen-nguc.md)) | 6 | "Cần đeo Nhẫn Luyện Ngục N trở lên còn độ bền để đánh quái ở đây" [project đặt] |
   | còn 0 | 3 | "Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ." [game gốc] |
 
   Được thì mã 0, đang chạy 1. Đang chạy mà bắt đầu lại (client chạy tiếp sau tạm dừng gửi lại gói này) thì chốt đoạn cũ rồi mở

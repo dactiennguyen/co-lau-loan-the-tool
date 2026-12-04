@@ -41,7 +41,12 @@ namespace Games.Tests
             public void ClockStopped() { }
             public void ShowHint(Move move) { }
             public void HideHint() { }
-            public void ApplyUnits(MoveResult result) => Applied++;
+            public MoveResult LastApplied;
+            public void ApplyUnits(MoveResult result)
+            {
+                Applied++;
+                LastApplied = result;
+            }
             public bool FightersSettled => true;
             public void TakeEnd(bool won) => Ended = won;
             public void ShowEnd(bool won) { }
@@ -85,6 +90,110 @@ namespace Games.Tests
         }
 
         static byte[] Vec(string name) => NetVectorTests.Bytes(name);
+
+        /// <summary>
+        /// Trận tính giờ (BattleStart kiểu 1: Bạch Hổ, Luyện Ngục; game-server/docs/rules/battle.md#trận-tính-giờ): đòn theo giờ của quái
+        /// (BattleBlow) trừ máu ngay, không đổi lượt, đồng hồ đếm tới đòn kế; tới cả khi nước của mình đang chờ; bình không trao lượt; đòn
+        /// hết HP kết thúc trận thua sau BattleEnd.
+        /// </summary>
+        [Test]
+        public void Timed_battle_blows_keep_the_turn_and_end_the_battle()
+        {
+            BattleBlowInfo blow = BattleMessages.Blow(Vec("s2c BattleBlow"));
+            Assert.AreEqual((7u, false, false, 0, 27), (blow.Damage, blow.Missed, blow.Crit, blow.Next, blow.NextSeconds));
+            Assert.AreEqual((0x35u, 0x50u), (blow.Player.Hp, blow.Player.MaxHp));
+            BattleBlowInfo last = BattleMessages.Blow(Vec("s2c BattleBlow(end)"));
+            Assert.AreEqual((0u, BattleOutcomeInfo.Over, 0), (last.Player.Hp, last.Next, last.NextSeconds));
+
+            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            BattleStart start = null;
+            battle.Started += (s, _) => start = s;
+            Assert.IsTrue(battle.Challenge(1));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            Tick(battle, null, 1);
+            Assert.AreEqual(RemoteBattleSpec.TimedKind, start.Kind, "vector BattleStart là trận kiểu 1");
+
+            var stage = new Stage(battle);
+            var flow = new BattleFlow(stage, start, new Random(1));
+            Assert.IsTrue(flow.Timed);
+            var turns = new List<bool>();
+            battle.Turn += mine =>
+            {
+                turns.Add(mine);
+                flow.OnTurn(mine);
+            };
+            battle.Moved += flow.OnResult;
+            flow.Begin();
+            battle.Join();
+            Tick(battle, flow, 200);
+            Assert.IsTrue(flow.AcceptsInput);
+
+            // Đòn theo giờ lúc đang nhận nước: máu trừ, vẫn lượt mình, đồng hồ đếm lại 27 s.
+            router.Dispatch(new Frame(Opcodes.S2C.BattleBlow, Vec("s2c BattleBlow")));
+            Tick(battle, flow, 2);
+            Assert.AreEqual(1, stage.Applied);
+            Assert.AreEqual(0, stage.MobRequests, "quái không đi viên");
+            Assert.IsTrue(flow.AcceptsInput);
+            Assert.AreEqual(0, flow.Side);
+            Assert.AreEqual(27 * BattleClockSpec.SecondMs, flow.TurnMs);
+            Assert.Greater(flow.TurnRemainingMs, 26 * BattleClockSpec.SecondMs);
+
+            // Bình trong trận tính giờ: lượt vẫn là của mình.
+            Assert.IsTrue(flow.TryItem(0));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleItem, Vec("s2c BattleItem")));
+            Tick(battle, flow, 200);
+            Assert.AreEqual(true, turns.Last(), "bình không trao lượt cho quái");
+            Assert.IsTrue(flow.AcceptsInput);
+
+            // Đòn hết HP khi nước của mình đang chờ: nước đổi lại, trận thua sau BattleEnd.
+            Move mv = BattleMessages.BattleMove(Vec("c2s BattleMove"));
+            Assert.IsTrue(flow.TryMove(mv));
+            Assert.Greater(flow.BlowElapsedMs, BattleClockSpec.SecondMs);
+            int clock = flow.TurnElapsedMs;
+            router.Dispatch(new Frame(Opcodes.S2C.BattleBlow, Vec("s2c BattleBlow(end)")));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleEnd, Vec("s2c BattleEnd(fled)")));
+            Tick(battle, flow, 2);
+            Assert.Less(flow.BlowElapsedMs, BattleClockSpec.SecondMs, "đòn hết trận cũng đặt lại thanh thời gian (w69)");
+            Assert.Greater(flow.TurnElapsedMs, clock, "đồng hồ số không bị đặt lại");
+            Tick(battle, flow, 600);
+            Assert.IsTrue(flow.Ended);
+            Assert.IsFalse(flow.Won);
+            Assert.AreEqual(false, stage.Ended, "thua");
+            Assert.AreEqual(0, stage.MobRequests);
+        }
+
+        /// <summary>
+        /// Đòn theo giờ tới sau kết quả nước của mình (cùng tick hay lúc nước còn đang diễn): áp sau nước đó, vì kết quả nước mang HP
+        /// tuyệt đối từ trước đòn; HP cuối là của đòn.
+        /// </summary>
+        [TestCase(0)]
+        [TestCase(3)]
+        public void A_blow_after_my_move_lands_after_the_move(int gap)
+        {
+            (RemoteBattle battle, PacketRouter router, var sent) = Fake();
+            BattleStart start = null;
+            battle.Started += (s, _) => start = s;
+            Assert.IsTrue(battle.Challenge(1));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            Tick(battle, null, 1);
+            var stage = new Stage(battle);
+            var flow = new BattleFlow(stage, start, new Random(1));
+            battle.Turn += flow.OnTurn;
+            battle.Moved += flow.OnResult;
+            flow.Begin();
+            battle.Join();
+            Tick(battle, flow, 200);
+            Assert.IsTrue(flow.AcceptsInput);
+
+            Assert.IsTrue(flow.TryMove(BattleMessages.BattleMove(Vec("c2s BattleMove"))));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn")));
+            Tick(battle, flow, gap);
+            router.Dispatch(new Frame(Opcodes.S2C.BattleBlow, Vec("s2c BattleBlow")));
+            Tick(battle, flow, 600);
+            Assert.AreEqual(2, stage.Applied, "nước rồi đòn");
+            Assert.IsTrue(stage.LastApplied.Blow, "HP cuối là của đòn, không bị kết quả nước cũ hơn ghi đè");
+            Assert.AreEqual(27 * BattleClockSpec.SecondMs, flow.TurnMs);
+        }
 
         [Test]
         public void Vector_battle_runs_through_the_client_flow_in_order()

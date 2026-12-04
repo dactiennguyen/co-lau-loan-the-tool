@@ -104,6 +104,8 @@ namespace Games.UI.Screens
         {
             _source?.Tick();
             Flow.Tick();
+            // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ
+            if (Flow.Timed) _view.Panel(1).SetTime(BlowBar.Width(Flow.BlowElapsedMs, Flow.TurnMs));
             _view.Step(Flow.PacedPieces);
             if (_clockStart >= 0) _view.Clock.Run(Flow.TurnRemainingMs);
         }
@@ -214,6 +216,12 @@ namespace Games.UI.Screens
         public void ApplyUnits(MoveResult r)
         {
             if (r.Item >= 0) SpendItem(r.Item);
+            // Trận tính giờ: đòn theo đồng hồ của quái không có viên kiếm bay, diễn như một nước 3 kiếm (game-server/docs/rules/battle.md#trận-tính-giờ).
+            if (r.Blow)
+            {
+                _view.Fighter(1).Attack(_view.Fighter(0), BattleFighterSpec.Flags.SwordHits, r.ColorFlag, false);
+                _view.Struck(0, BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.SwordHold, true);
+            }
             Fighter actor = _start.Side(r.Side);
             bool full = actor.PowerFull;
             int[] before = { _start.Player.Hp, _start.Opponent.Hp }, dealt = new int[2];

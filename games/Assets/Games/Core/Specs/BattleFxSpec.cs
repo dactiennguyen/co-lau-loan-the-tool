@@ -80,6 +80,8 @@ namespace Games.Core.Specs
         public const int Divisor = 6, SnapWithin = 5;
         public const int GrowSnapTenths = 3, Tenths = 10;
         public const int BlinkSet = 1;
+        // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ
+        public const int TimeFull = 179, TimeMin = 1;
     }
 
     // docs/app/battle-transition.md#banner-thắngthua

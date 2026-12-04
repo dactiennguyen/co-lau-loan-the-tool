@@ -23,8 +23,8 @@ END = '# ---- Thế giới thật: hết ----'
 
 # Bản đồ đưa vào server: mã gốc -> (rộng, cao); mã server = số sau "M". Kích thước = số cột, số hàng của lưới s2c/11
 # × 32. Bản đồ mới thêm vào cuối để mã chỗ quái (spawn) cũ không đổi: [[map_boss]] ngoài vùng sinh trỏ tới mã đó.
-# M15 Cổng Luyện Ngục và M18–M21 Luyện Ngục 1–4: tới bằng Bản đồ thế giới như game gốc (server chưa kiểm Nhẫn Luyện
-# Ngục). M22, M23 (Luyện Ngục 5, 6): không có quái ở cả hai lần vào (MP1 22/11 05:03, HB1 02/12 11:24). Biển dẫn tới Bản đồ
+# M15 Cổng Luyện Ngục và M18–M21 Luyện Ngục 1–4: tới bằng Bản đồ thế giới như game gốc (đánh quái cần Nhẫn Luyện
+# Ngục: `[luyen_nguc]`, docs/rules/luyen-nguc.md). M22, M23 (Luyện Ngục 5, 6): không có quái ở cả hai lần vào (MP1 22/11 05:03, HB1 02/12 11:24). Biển dẫn tới Bản đồ
 # thế giới ("Bản đồ", "Trở Về", "Sơn Vi") và cổng ra bị chặn 21, 22 của M22, M23 không sinh ở đây: viết tay trong khối
 # "Bản đồ thế giới" của world.toml (docs/app/map-travel.md). M24 Hang Bạch Hổ: không có quái thường, chỉ boss Bạch Hổ lúc
 # 21:00 (BACH_HO); cổng 23 ↔ 1006 của M15.

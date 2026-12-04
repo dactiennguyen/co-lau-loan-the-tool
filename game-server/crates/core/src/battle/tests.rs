@@ -748,3 +748,55 @@ fn block_stops_a_whole_normal_hit_and_absorb_cuts_the_damage() {
     let d = round(t.cleared[0] as f64 * h / 3.0).max(1);
     assert_eq!(t.damage, round(d as f64 * 0.5).max(1));
 }
+
+#[test]
+fn a_timed_battle_keeps_the_turn_and_the_mob_hits_on_the_clock() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap();
+    let rules = BattleRules::default();
+    let mut b = Battle::new(1, mob, player(), Rng::new(1));
+    b.timed = true;
+    b.player.evasion = 0;
+    b.mob.accuracy = 1_000_000;
+    // Người chơi đi liên tục: hết nước vẫn là lượt mình, quái không đi viên.
+    for _ in 0..3 {
+        let mv = match3::legal_moves(&b.board)[0];
+        b.play(Side::Player, mv, &rules).unwrap();
+        if b.result.is_some() {
+            break;
+        }
+        assert_eq!(b.turn, Side::Player);
+        assert!(b.mob_turn(cat.mob_ai(mob), &[], &rules).is_none());
+    }
+    // Bình (skip) cũng không trao lượt.
+    b.skip();
+    assert_eq!(b.turn, Side::Player);
+    // Đòn theo giờ: như 3 kiếm của quái.
+    let mut b = Battle::new(1, mob, player(), Rng::new(2));
+    b.timed = true;
+    b.mob.accuracy = 1_000_000;
+    let three = round(hit3(&b.mob, &b.player, &rules)).max(1);
+    let hit = b.timed_blow(&rules).unwrap();
+    assert!(!hit.missed && !hit.blocked);
+    let expected = if hit.crit {
+        round(hit3(&b.mob, &b.player, &rules) * rules.crit_multiplier).max(1)
+    } else {
+        three
+    };
+    assert_eq!(hit.damage, expected.min(100));
+    assert_eq!(b.player.hp, 100 - hit.damage);
+    assert_eq!(b.mob_actions, 1);
+    // Tới khi hết HP thì thua; trận xong không đánh nữa.
+    while b.result.is_none() {
+        b.timed_blow(&rules).unwrap();
+    }
+    assert_eq!(b.result, Some(BattleResult::Lost));
+    assert!(b.timed_blow(&rules).is_none());
+    // Giờ tới đòn kế bốc trong 25–31 s.
+    for _ in 0..50 {
+        assert!((25..=31).contains(&b.next_blow_secs(&rules)));
+    }
+    // Trận theo lượt không có đòn theo giờ.
+    let mut t = Battle::new(1, mob, player(), Rng::new(3));
+    assert!(t.timed_blow(&rules).is_none());
+}

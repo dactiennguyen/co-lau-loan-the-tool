@@ -1,0 +1,144 @@
+use super::*;
+use crate::battle::rewards::apply_result_at;
+use crate::battle::{Battle, BattleResult, Fighter};
+use crate::model::{Character, Equipped};
+use crate::quests::Outcome;
+use crate::rng::Rng;
+use crate::travel;
+
+const RING: u8 = 3;
+
+fn hero(map: u16, ring: Option<(u32, u32)>) -> Player {
+    Player {
+        character: Character {
+            id: 1,
+            name: "Thử".into(),
+            level: 120,
+            map,
+            x: 100,
+            y: 100,
+            ..Default::default()
+        },
+        equipment: ring
+            .map(|(item_id, durability)| Equipped {
+                slot: RING,
+                item_id,
+                durability,
+                ..Default::default()
+            })
+            .into_iter()
+            .collect(),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn floors_and_rings_follow_the_original() {
+    let cat = Catalog::builtin();
+    let floors: Vec<_> = [18, 19, 20, 21, 15, 22, 24, 1]
+        .iter()
+        .map(|&m| floor(&cat, m))
+        .collect();
+    assert_eq!(
+        floors,
+        [Some(1), Some(2), Some(3), Some(4), None, None, None, None]
+    );
+    let tiers: Vec<_> = [375, 402, 405, 408, 372]
+        .iter()
+        .map(|&i| ring_tier(&cat, i))
+        .collect();
+    assert_eq!(tiers, [Some(1), Some(2), Some(3), Some(4), None]);
+    assert_eq!(
+        need_ring(1),
+        "Cần đeo Nhẫn Luyện Ngục 1 trở lên còn độ bền để đánh quái ở đây"
+    );
+}
+
+#[test]
+fn fighting_needs_a_ring_of_that_floor_or_higher_with_durability() {
+    let cat = Catalog::builtin();
+    // Không nhẫn, nhẫn thường, nhẫn hết độ bền: bị chặn.
+    for ring in [None, Some((372, 50)), Some((408, 0))] {
+        assert_eq!(
+            check(&cat, &hero(18, ring), 18),
+            Err(need_ring(1)),
+            "{ring:?}"
+        );
+    }
+    // Tầng 1 chỉ đánh được tầng 1; tầng 4 đánh được cả bốn tầng.
+    let t1 = hero(18, Some((375, 1)));
+    assert_eq!(check(&cat, &t1, 18), Ok(()));
+    assert_eq!(check(&cat, &t1, 19), Err(need_ring(2)));
+    let t4 = hero(21, Some((408, 1)));
+    for map in 18..=21 {
+        assert_eq!(check(&cat, &t4, map), Ok(()), "M{map}");
+    }
+    // Ngoài Luyện Ngục (cả Cổng Luyện Ngục, Luyện Ngục 5, 6 và Hang Bạch Hổ) không cần nhẫn.
+    for map in [1, 15, 22, 23, 24] {
+        assert_eq!(check(&cat, &hero(map, None), map), Ok(()), "M{map}");
+    }
+}
+
+#[test]
+fn entering_a_floor_without_the_ring_warns_like_the_original() {
+    let cat = Catalog::builtin();
+    // Cổng 1000 (Luyện Ngục 1) của M15 là cổng server 100015.
+    let portal = cat.portal(100_015).expect("cổng Luyện Ngục 1");
+    assert_eq!(portal.to_map, 18);
+    for (ring, warned) in [(None, true), (Some((375, 5)), false)] {
+        let mut p = hero(15, ring);
+        (p.character.x, p.character.y) = portal.feet();
+        let mut out = Outcome::default();
+        assert_eq!(
+            travel::use_portal(&cat, &mut p, 100_015, &mut out),
+            Ok(travel::Passage::Moved)
+        );
+        assert_eq!(p.character.map, 18);
+        assert_eq!(out.notices.contains(&need_ring(1)), warned, "{ring:?}");
+    }
+}
+
+#[test]
+fn a_ring_loses_exactly_one_durability_per_battle() {
+    let cat = Catalog::builtin();
+    let mut p = hero(18, Some((375, 10)));
+    p.equipment.push(Equipped {
+        slot: 1,
+        item_id: 4,
+        durability: 50,
+        ..Default::default()
+    });
+    // Quái đánh 5 đòn đều trúng hao thêm: áo mất 1 + 5, nhẫn Luyện Ngục vẫn chỉ 1.
+    crate::items::wear(&cat, &mut p, &[0, 5, 5, 5, 5, 5]);
+    let left: Vec<_> = p.equipment.iter().map(|e| e.durability).collect();
+    assert_eq!(left, [9, 44]);
+}
+
+#[test]
+fn luyen_nguc_mobs_give_double_exp() {
+    let cat = Catalog::builtin();
+    let sp = cat
+        .spawns
+        .iter()
+        .find(|s| s.map == 18)
+        .expect("quái Luyện Ngục 1");
+    let mob = cat.mob(sp.mob).unwrap().clone();
+    let exp_of = |spawn_id: u32| {
+        let f = Fighter {
+            hp: 100,
+            max_hp: 100,
+            level: mob.level,
+            ..Fighter::default()
+        };
+        let mut b = Battle::new(spawn_id, &mob, f, Rng::new(1));
+        b.result = Some(BattleResult::Won);
+        let mut p = hero(18, Some((375, 10)));
+        p.character.level = mob.level;
+        let mut out = Outcome::default();
+        apply_result_at(&cat, &mut p, &b, &mob, 0, &mut out).exp
+    };
+    // Mã spawn 0 là trận không đứng trên bản đồ (quái của NPC): không x2.
+    let (here, elsewhere) = (exp_of(sp.id), exp_of(0));
+    assert!(elsewhere > 0);
+    assert_eq!(here, elsewhere * 2);
+}

@@ -103,6 +103,10 @@ namespace Games.Core.Battle
         public int ExtraTurns;
         public bool ExtraTurn => ExtraTurns > 0;
         public bool End;
+        /// <summary>Đòn theo đồng hồ của quái trong trận tính giờ (BattleBlow): không có nước, không đổi lượt; <see cref="NextMs"/> là
+        /// thời gian tới đòn kế.</summary>
+        public bool Blow;
+        public int NextMs;
         /// <summary>Hết trận không qua nước nào (chế độ Online: boss thế giới bị hạ hay tẩu thoát giữa trận, server chỉ gửi BattleEnd):
         /// không có bàn, không có lượt; <c>BattleFlow</c> bỏ nước đang chờ và kết thúc ngay khi bàn đứng yên.</summary>
         public bool Aborted;

@@ -11,7 +11,7 @@ use super::auto::client as auto_client;
 use super::auto::status_body as auto_status_body;
 use super::battle::client as battle_client;
 use super::battle::{
-    cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body, Kind,
+    blow_body, cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body, Kind,
 };
 use super::character::client as character_client;
 use super::character::{
@@ -1067,7 +1067,7 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
         ..Fighter::default()
     };
     let mut b = game_core::battle::Battle::new(1, mob, fighter, Rng::new(7));
-    let start = start_body(1, mob, &b, 30, Kind::WorldBoss);
+    let start = start_body(1, mob, &b, 30, Kind::Timed);
     let mv = legal_moves(&b.board)[0];
     let first = b.play(Side::Player, mv, rules).unwrap();
     let turn = turn_body(&first, &b, 1);
@@ -1091,6 +1091,15 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
     let mut shuffled = last.clone();
     shuffled.reshuffled = Some(b.board.clone());
     let reshuffle = turn_body(&shuffled, &b, 5);
+    // Trận tính giờ: một đòn theo giờ (còn trận, đòn kế sau 27 s), rồi đòn hết HP.
+    let mut tb = game_core::battle::Battle::new(1, mob, fighter, Rng::new(9));
+    tb.timed = true;
+    tb.mob.accuracy = 1_000_000;
+    let hit = tb.timed_blow(rules).unwrap();
+    let blow = blow_body(&hit, &tb, 27);
+    tb.player.hp = 1;
+    let last_hit = tb.timed_blow(rules).unwrap();
+    let blow_end = blow_body(&last_hit, &tb, 0);
     let rewards = Rewards {
         exp: 12,
         xu: 7,
@@ -1157,6 +1166,8 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
             s2c::BATTLE_END,
             end_body(cat, BattleResult::Won, &rewards, &drops),
         ),
+        ("s2c", "BattleBlow", s2c::BATTLE_BLOW, blow),
+        ("s2c", "BattleBlow(end)", s2c::BATTLE_BLOW, blow_end),
         (
             "s2c",
             "BattleEnd(fled)",

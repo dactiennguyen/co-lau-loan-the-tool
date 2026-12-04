@@ -100,6 +100,18 @@ namespace Games.Core.Net
         public uint Seq;
     }
 
+    /// <summary>BattleBlow (S2C 29): đòn theo đồng hồ của quái trong trận tính giờ (Bạch Hổ, Luyện Ngục).</summary>
+    public sealed class BattleBlowInfo
+    {
+        public uint Damage;
+        public bool Missed, Blocked, Crit;
+        public BattleSideInfo Player = new BattleSideInfo(), Mob = new BattleSideInfo();
+        /// <summary>0 người chơi đi tiếp, <see cref="BattleOutcomeInfo.Over"/> hết trận.</summary>
+        public int Next;
+        /// <summary>Giây tới đòn kế (0 khi hết trận).</summary>
+        public int NextSeconds;
+    }
+
     /// <summary>BattleEnd (S2C 20).</summary>
     public sealed class BattleEndInfo
     {
@@ -229,6 +241,22 @@ namespace Games.Core.Net
             it.Seq = r.U32();
             r.End();
             return it;
+        }
+
+        public static BattleBlowInfo Blow(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var b = new BattleBlowInfo { Damage = r.U32() };
+            int miss = r.U8();
+            b.Missed = miss == 1;
+            b.Blocked = miss == 2;
+            b.Crit = r.U8() != 0;
+            b.Player = Side(r);
+            b.Mob = Side(r);
+            b.Next = r.U8();
+            b.NextSeconds = r.U16();
+            r.End();
+            return b;
         }
 
         /// <summary>BattleSkip (S2C 19): <c>u8 bên</c> hết giờ, mất lượt; <c>u32 seq</c>.</summary>

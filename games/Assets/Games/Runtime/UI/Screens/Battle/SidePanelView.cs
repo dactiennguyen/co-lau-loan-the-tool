@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Battle;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,7 +16,8 @@ namespace Games.UI.Screens
         readonly Text _name, _level, _hpText;
         readonly BarMotion _hpBar = new BarMotion(), _manaBar = new BarMotion(), _powerBar = new BarMotion();
         readonly PowerBlink _blink = new PowerBlink();
-        bool _powerFull;
+        bool _powerFull, _timeBar;
+        int _time = BattleBarSpec.TimeMin;
         int _x, _y;
         readonly bool _portrait;
         readonly int _shift;
@@ -52,8 +54,8 @@ namespace Games.UI.Screens
             }
             else
             {
-                _mana = Bar(back, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, L.ManaY);
-                _power = Bar(back, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, L.PowerY);
+                _mana = Bar(back, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, L.ManaY).fill;
+                (_powerTrough, _power) = Bar(back, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, L.PowerY);
             }
             float badgeX = right ? L.BadgeRightX : L.BadgeLeftX;
             Image badge = Bu.Img(_root, "Badge", BattleViewSpec.Side.Badge, badgeX - L.BadgeW / 2f, L.LineY - L.BadgeH / 2f, L.BadgeW, L.BadgeH);
@@ -117,14 +119,14 @@ namespace Games.UI.Screens
             img.enabled = true;
         }
 
-        static Image Bar(Transform back, string name, string trough, string fill, float y)
+        static (Image trough, Image fill) Bar(Transform back, string name, string trough, string fill, float y)
         {
-            Bu.Img(back, name + " Trough", trough, L.TroughX, y, L.BarW, L.BarH);
+            Image t = Bu.Img(back, name + " Trough", trough, L.TroughX, y, L.BarW, L.BarH);
             Image img = Bu.Img(back, name, fill, L.TroughX + L.FillInset, y + L.FillInset, L.FillW, L.FillH);
             img.type = Image.Type.Filled;
             img.fillMethod = Image.FillMethod.Horizontal;
             img.fillOrigin = (int)Image.OriginHorizontal.Left;
-            return img;
+            return (t, img);
         }
 
         static Image Vertical(Transform parent, string name, string key)
@@ -148,6 +150,28 @@ namespace Games.UI.Screens
             Bu.Box(_power.rectTransform, _powerFill.x, _powerFill.y, _powerFill.w, _powerFill.h);
             Present();
         }
+
+        // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ: trận tính giờ, hàng nộ của bên quái thành thanh thời gian tới đòn kế.
+        // Khung dọc (bhud_time_*_v) chưa làm: màn dọc giữ hàng nộ.
+        public void UseTimeBar()
+        {
+            if (_portrait) return;
+            _timeBar = true;
+            Swap(_powerTrough, BattleViewSpec.Side.TimeTrough);
+            Swap(_power, BattleViewSpec.Side.TimeFill);
+            Present();
+        }
+
+        static void Swap(Image img, string key)
+        {
+            Sprite s = Bu.Art != null ? Bu.Art.Get(key) : null;
+            if (s != null) img.sprite = s;
+        }
+
+        public void SetTime(int width) => _time = width;
+
+        internal bool TimeBar => _timeBar;
+        internal int Time => _time;
 
         public void Move(int x, int y)
         {
@@ -197,7 +221,7 @@ namespace Games.UI.Screens
         internal bool PowerHidden => _blink.Hidden;
 
         // docs/app/battle-screen.md#nộ-đầy-thanh-nộ-chớp
-        public void Blink() => _blink.Step(_powerFull);
+        public void Blink() => _blink.Step(_timeBar ? BlowBar.Full(_time) : _powerFull);
 
         public void Step()
         {
@@ -220,7 +244,7 @@ namespace Games.UI.Screens
             else
             {
                 _mana.fillAmount = _manaBar.Width(L.FillW) / (float)L.FillW;
-                _power.fillAmount = _powerBar.Width(L.FillW) / (float)L.FillW;
+                _power.fillAmount = _timeBar ? _time / (float)BattleBarSpec.TimeFull : _powerBar.Width(L.FillW) / (float)L.FillW;
             }
             _power.enabled = !_blink.Hidden;
             if (_hpBar.Shown != _textHp || _hpMax != _textMax || _hpText.text.Length == 0)

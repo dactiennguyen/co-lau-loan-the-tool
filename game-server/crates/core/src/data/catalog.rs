@@ -83,6 +83,9 @@ pub struct Catalog {
     /// Thư quà đạt cấp (docs/rules/mail.md#thư-quà-đạt-cấp).
     #[serde(default, rename = "level_mail")]
     pub level_mails: Vec<crate::mail::level::LevelMail>,
+    /// Luyện Ngục 1–4: nhẫn theo tầng, EXP (docs/rules/luyen-nguc.md).
+    #[serde(default)]
+    pub luyen_nguc: crate::luyen_nguc::LuyenNgucRules,
 }
 
 pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
@@ -261,6 +264,7 @@ impl Catalog {
         crate::lucky::problems(self, &mut out);
         crate::activity::problems(self, &mut out);
         crate::auto::problems(self, &mut out);
+        crate::luyen_nguc::problems(self, &mut out);
         crate::mail::level::problems(self, &mut out);
         out
     }

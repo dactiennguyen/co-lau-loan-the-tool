@@ -132,6 +132,9 @@ pub struct BattleRules {
     /// Mỗi lần dùng kỹ năng (vũ khí), mỗi lượt quái (món khác): docs/rules/items.md#độ-bền
     pub wear_skill_chance: f64,
     pub wear_hit_chance: f64,
+    /// Trận tính giờ: giây giữa hai đòn của quái, bốc đều từ số đầu tới số sau (game gốc: Sơn Tặc 25–31 s, Bạch Hổ
+    /// 30–31 s; docs/rules/battle.md#trận-tính-giờ).
+    pub timed_blow_secs: (u8, u8),
 }
 
 impl Default for BattleRules {
@@ -159,6 +162,7 @@ impl Default for BattleRules {
             mob_skill_level: 1,
             wear_skill_chance: 0.1,
             wear_hit_chance: 0.04,
+            timed_blow_secs: (25, 31),
         }
     }
 }
@@ -299,6 +303,9 @@ pub(crate) fn check_battle(cat: &Catalog, out: &mut Vec<String>) {
         out.push("ai: trọng số phải là số hữu hạn".into());
     }
     let b = &cat.battle;
+    if b.timed_blow_secs.0 == 0 || b.timed_blow_secs.0 > b.timed_blow_secs.1 {
+        out.push("battle: timed_blow_secs cần [nhỏ, lớn] với 0 < nhỏ ≤ lớn".into());
+    }
     if b.turn_secs == 0 {
         out.push("battle: turn_secs phải lớn hơn 0".into());
     }

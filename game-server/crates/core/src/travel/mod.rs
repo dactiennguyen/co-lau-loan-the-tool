@@ -98,6 +98,7 @@ pub fn use_portal(
         return Err(e);
     }
     quests::entered_map(cat, p, portal.to_map, portal.to_x, portal.to_y, out);
+    arrived(cat, p, out);
     Ok(Passage::Moved)
 }
 
@@ -118,7 +119,15 @@ pub fn enter_region(
         return Err(CLOSED.to_string());
     }
     quests::entered_map(cat, p, region.map, wm.arrive_x, wm.arrive_y, out);
+    arrived(cat, p, out);
     Ok(())
+}
+
+/// Vừa tới tầng Luyện Ngục mà chưa đeo nhẫn đủ tầng: game gốc báo ngay lúc vào (`s2c/1256`, LN1, HB1).
+fn arrived(cat: &Catalog, p: &Player, out: &mut Outcome) {
+    if let Some(n) = crate::luyen_nguc::arrival_notice(cat, p, p.character.map) {
+        out.notices.push(n);
+    }
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! Gói trận đấu (README.md, bảng giao thức).
 
 use game_core::battle::rewards::Rewards;
-use game_core::battle::{BattleResult, Cast, Fighter, Side, SkillUse, Turn};
+use game_core::battle::{BattleResult, Blow, Cast, Fighter, Side, SkillUse, Turn};
 use game_core::boss::{MapBosses, Phase};
 use game_core::data::{BuffStat, MobDef};
 
@@ -113,11 +113,12 @@ pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
     body.into_bytes()
 }
 
-/// Kiểu trận cuối BattleStart: byte thứ hai của `s2c/22` gốc (docs/app/battle-screen.md#hết-giờ-lượt).
+/// Kiểu trận cuối BattleStart: byte thứ hai của `s2c/22` gốc (docs/app/battle-screen.md#hết-giờ-lượt). 1 là trận tính giờ
+/// (Bạch Hổ của game gốc; bản làm lại thêm quái Luyện Ngục): byte giây lượt của BattleStart là giây tới đòn đầu của quái.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Kind {
     Normal = 0,
-    WorldBoss = 1,
+    Timed = 1,
 }
 
 pub(crate) fn start_body(
@@ -256,6 +257,23 @@ pub(crate) fn item_body(item: u32, name: &str, hp: u32, mp: u32, b: &Battle, seq
     fighter(body, b, Side::Player).u32(seq).into_bytes()
 }
 
+/// BattleBlow: đòn theo đồng hồ của quái trong trận tính giờ (`next_secs` 0 khi hết trận).
+pub(crate) fn blow_body(blow: &Blow, b: &Battle, next_secs: u32) -> Vec<u8> {
+    let w = Writer::new()
+        .u32(blow.damage)
+        .u8(if blow.blocked { 2 } else { blow.missed as u8 })
+        .u8(blow.crit as u8);
+    let next = if b.result.is_some() {
+        255
+    } else {
+        side_code(b.turn)
+    };
+    fighters(w, b)
+        .u8(next)
+        .u16(next_secs.min(u16::MAX as u32) as u16)
+        .into_bytes()
+}
+
 pub(crate) fn skip_body(side: Side, seq: u32) -> Vec<u8> {
     Writer::new().u8(side_code(side)).u32(seq).into_bytes()
 }
@@ -276,6 +294,23 @@ pub mod client {
             rd.u32()?,
             read_fighter(&mut rd)?,
             rd.u32()?,
+        );
+        rd.done().then_some(v)
+    }
+
+    /// BattleBlow: `(sát thương, hụt, chí mạng, người chơi, quái, lượt sau, giây tới đòn kế)`.
+    pub type BattleBlow = (u32, u8, bool, FighterInfo, FighterInfo, u8, u16);
+
+    pub fn battle_blow(payload: &[u8]) -> Option<BattleBlow> {
+        let mut rd = Reader::new(payload);
+        let v = (
+            rd.u32()?,
+            rd.u8()?,
+            rd.u8()? == 1,
+            read_fighter(&mut rd)?,
+            read_fighter(&mut rd)?,
+            rd.u8()?,
+            rd.u16()?,
         );
         rd.done().then_some(v)
     }

@@ -103,6 +103,53 @@ fn round(v: f64) -> u32 {
     v.round() as u32
 }
 
+struct SwordHit {
+    damage: u32,
+    missed: bool,
+    blocked: bool,
+    crit: bool,
+    doubled: bool,
+}
+
+/// Đòn `swords` kiếm của `atk` vào `def` (chưa trừ hấp thụ): hụt, cản đòn, chí mạng, nộ đầy thì gấp đôi rồi về 0.
+#[allow(clippy::too_many_arguments)]
+fn sword_hit(
+    rng: &mut Rng,
+    rage: &mut u32,
+    atk: &Fighter,
+    def: &Fighter,
+    swords: u32,
+    vs_mob: u32,
+    rules: &BattleRules,
+) -> SwordHit {
+    let mut h = SwordHit {
+        damage: 0,
+        missed: false,
+        blocked: false,
+        crit: false,
+        doubled: false,
+    };
+    if rng.next_f64() < miss_chance(atk, def, rules) {
+        h.missed = true;
+    } else if def.block > 0 && rng.next_f64() * 100.0 < def.block as f64 {
+        // Chỉ bốc số khi có cản đòn: trận không có thú giữ nguyên dãy số cũ.
+        h.blocked = true;
+    } else {
+        let mut d = more(swords as f64 * hit3(atk, def, rules) / 3.0, vs_mob);
+        if rng.next_f64() * 100.0 < atk.crit as f64 {
+            d *= rules.crit_multiplier;
+            h.crit = true;
+        }
+        if *rage >= rules.rage_full {
+            d *= 2.0;
+            h.doubled = true;
+            *rage = 0;
+        }
+        h.damage = round(d).max(1);
+    }
+    h
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Turn {
     pub side: Side,
@@ -330,6 +377,19 @@ pub struct Battle {
     pub surrendered: bool,
     /// Lượt thêm còn lại của bên đang đi: docs/rules/battle.md#thêm-lượt
     pub bonus: u8,
+    /// Trận tính giờ (Bạch Hổ, Luyện Ngục): người chơi đi liên tục, quái không đi viên mà đánh theo đồng hồ
+    /// ([`Battle::timed_blow`]); docs/rules/battle.md#trận-tính-giờ
+    pub timed: bool,
+}
+
+/// Một đòn theo đồng hồ của quái trong trận tính giờ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Blow {
+    pub damage: u32,
+    pub missed: bool,
+    /// Cản đòn (thú cưng) chặn hết.
+    pub blocked: bool,
+    pub crit: bool,
 }
 
 impl Battle {
@@ -353,6 +413,7 @@ impl Battle {
             no_reward: false,
             surrendered: false,
             bonus: 0,
+            timed: false,
         }
     }
 
@@ -431,24 +492,17 @@ impl Battle {
                 damage = round(h * (3 + swords) as f64 / 3.0).saturating_add(k);
             }
             Strike::Swords if swords > 0 && me.attack > 0 => {
-                if self.rng.next_f64() < miss_chance(&atk, &def, rules) {
-                    missed = true;
-                } else if def.block > 0 && self.rng.next_f64() * 100.0 < def.block as f64 {
-                    // Chỉ bốc số khi có cản đòn: trận không có thú giữ nguyên dãy số cũ.
-                    blocked = true;
-                } else {
-                    let mut d = more(swords as f64 * hit3(&atk, &def, rules) / 3.0, vs_mob(false));
-                    if self.rng.next_f64() * 100.0 < me.crit as f64 {
-                        d *= rules.crit_multiplier;
-                        crit = true;
-                    }
-                    if me.rage >= rules.rage_full {
-                        d *= 2.0;
-                        doubled = true;
-                        me.rage = 0;
-                    }
-                    damage = round(d).max(1);
-                }
+                let h = sword_hit(
+                    &mut self.rng,
+                    &mut me.rage,
+                    &atk,
+                    &def,
+                    swords,
+                    vs_mob(false),
+                    rules,
+                );
+                (damage, missed, blocked, crit, doubled) =
+                    (h.damage, h.missed, h.blocked, h.crit, h.doubled);
             }
             Strike::Swords => {}
         }
@@ -496,7 +550,10 @@ impl Battle {
         self.tick();
         if self.result.is_none() {
             self.bonus = self.bonus.saturating_add(extra_turns);
-            if self.bonus > 0 {
+            if self.timed && side == Side::Player {
+                // Trận tính giờ: lượt luôn là của người chơi, lượt thêm không có nghĩa.
+                self.bonus = 0;
+            } else if self.bonus > 0 {
                 self.bonus -= 1;
             } else {
                 self.turn = side.other();
@@ -751,10 +808,53 @@ impl Battle {
         let side = self.turn;
         if self.result.is_none() {
             self.bonus = 0;
-            self.turn = side.other();
+            if !self.timed {
+                self.turn = side.other();
+            }
             self.tick();
         }
         side
+    }
+
+    /// Trận tính giờ: số giây tới đòn kế của quái, bốc đều trong `timed_blow_secs`.
+    pub fn next_blow_secs(&mut self, rules: &BattleRules) -> u32 {
+        let (lo, hi) = rules.timed_blow_secs;
+        between(&mut self.rng, lo, hi) as u32
+    }
+
+    /// Trận tính giờ: quái đánh một đòn theo đồng hồ, bằng một nước ăn 3 kiếm của nó (hụt, cản đòn, chí mạng, hấp thụ như
+    /// đòn kiếm; quái không ăn viên nên không có nộ). `None` khi trận đã xong hay không phải trận tính giờ.
+    pub fn timed_blow(&mut self, rules: &BattleRules) -> Option<Blow> {
+        if !self.timed || self.result.is_some() {
+            return None;
+        }
+        self.mob_actions += 1;
+        let (atk, def) = (self.stats(Side::Mob), self.stats(Side::Player));
+        let mut h = SwordHit {
+            damage: 0,
+            missed: false,
+            blocked: false,
+            crit: false,
+            doubled: false,
+        };
+        if self.mob.attack > 0 {
+            h = sword_hit(&mut self.rng, &mut self.mob.rage, &atk, &def, 3, 0, rules);
+        }
+        let mut damage = h.damage;
+        if damage > 0 && def.absorb > 0 {
+            damage = round(damage as f64 * (100 - def.absorb.min(100)) as f64 / 100.0).max(1);
+        }
+        damage = damage.min(self.player.hp);
+        self.player.hp -= damage;
+        if self.player.hp == 0 {
+            self.result = Some(BattleResult::Lost);
+        }
+        Some(Blow {
+            damage,
+            missed: h.missed,
+            blocked: h.blocked,
+            crit: h.crit,
+        })
     }
 
     pub fn flee(&mut self) {

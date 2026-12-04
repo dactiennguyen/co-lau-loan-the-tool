@@ -18,6 +18,7 @@ pub mod inventory;
 pub mod items;
 pub mod layout;
 pub mod lucky;
+pub mod luyen_nguc;
 pub mod mail;
 pub mod market;
 pub mod match3;

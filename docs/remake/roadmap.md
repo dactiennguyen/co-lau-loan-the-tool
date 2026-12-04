@@ -146,7 +146,7 @@ Có tài liệu giao thức trong `docs/app/events/`, xếp theo thứ tự nên
 
 - **Phúc lợi**: **xong 30/11** cho điểm danh tháng, quà thăng cấp, quà online, chấm đỏ ([welfare.md](../../game-server/docs/rules/welfare.md)). Mã quà tặng **xong 30/11** ([giftcode.md](../../game-server/docs/rules/giftcode.md)). Còn: Tri ân, Mua chung, Nạp đầu, trò lật hình dùng Vé may mắn; **điểm năng động** ở Hương Lão.
 - **Bảng xếp hạng**: **xong 30/11**, 7 tab ([ranking.md](../../game-server/docs/rules/ranking.md)); Sứ quân và 12 châu rỗng tới khi có bang hội, châu.
-- **Luyện Ngục** ([19-luyen-nguc](../app/events/19-luyen-nguc.md)) và **Bạch Hổ thật** (M15, M24, boss cấp 155).
+- **Luyện Ngục** ([19-luyen-nguc](../app/events/19-luyen-nguc.md)): **xong 04/12** cho nhẫn theo tầng (thiếu nhẫn thì chặn trận), nhẫn mất 1 độ bền mỗi trận, EXP x2 ([luyen-nguc.md](../../game-server/docs/rules/luyen-nguc.md)). Còn: Tấn công, P.Thủ, EXP, đồ rơi đo ở game gốc; quái M22, M23. **Bạch Hổ thật** (M15, M24, boss cấp 155).
 - **Bạn bè, chat riêng**: **xong 30/11** ([friends.md](../../game-server/docs/rules/friends.md)). Còn: **bang hội (sứ quân)**, chặn chat, lọc từ cấm.
 - **Chia khu**: **xong 01/12** (100 khu, 20 người mỗi khu, quái và đồ rơi riêng từng khu, [zones.md](../../game-server/docs/rules/zones.md)).
 - **Chế tạo**: **xong 30/11** cho trang bị Bậc I–III, cánh, Băng Kiếm, đổi Băng Tâm ([craft.md](../../game-server/docs/rules/craft.md)). Còn: ô cánh, thưởng hệ và thưởng bộ của đồ chế tạo.

@@ -13,7 +13,7 @@ use game_core::match3::Move;
 use game_core::rng::Rng;
 
 use crate::packets::battle::{
-    cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body, Kind,
+    blow_body, cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body, Kind,
 };
 use crate::prelude::*;
 
@@ -120,6 +120,10 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
     let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? else {
         return Ok(());
     };
+    // Luyện Ngục thiếu nhẫn: chặn, không mở trận (game gốc mở rồi thua ngay; người dùng 04/12 chọn chặn).
+    if let Err(e) = game_core::luyen_nguc::check(&cat, &p, sp.map) {
+        return notice(w, &e).await;
+    }
     if MapBosses::is_map_boss(&cat, spawn_id) {
         let zone = presence::zone(conn);
         let joined = shared
@@ -257,6 +261,11 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         None => Rng::from_os(),
     };
     let mut battle = Battle::new(spawn_id, mob, player, rng);
+    // Trận tính giờ: Bạch Hổ (boss thế giới) và quái Luyện Ngục; boss bản đồ vẫn theo lượt (người dùng 04/12).
+    let luyen_nguc = cat
+        .spawn(spawn_id)
+        .is_some_and(|s| game_core::luyen_nguc::floor(cat, s.map).is_some());
+    battle.timed = boss.is_some() || (map_boss.is_none() && luyen_nguc);
     if let Some(j) = boss {
         battle.mob.hp = j.hp;
         battle.mob.max_hp = j.max_hp;
@@ -268,16 +277,18 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         battle.mob.max_hp = j.max_hp;
         battle.mob.heart = 0.0;
     }
-    let kind = match boss {
-        Some(_) => Kind::WorldBoss,
-        None => Kind::Normal,
+    // Trận tính giờ: byte giây lượt là giây tới đòn đầu của quái.
+    let (kind, secs) = if battle.timed {
+        (Kind::Timed, battle.next_blow_secs(rules))
+    } else {
+        (Kind::Normal, rules.turn_secs as u32)
     };
-    let body = start_body(spawn_id, mob, &battle, rules.turn_secs, kind);
+    let body = start_body(spawn_id, mob, &battle, secs.min(u8::MAX as u32) as u8, kind);
     eprintln!("[{peer}] {} đánh {} (spawn {spawn_id})", c.name, mob.name);
     // Gán trận trước khi gửi: gửi lỗi thì kết nối đóng, `abandon` thả quái.
     conn.fight = Some(Fight {
         battle,
-        deadline: Some(Instant::now() + turn_time(shared)),
+        deadline: Some(Instant::now() + Duration::from_secs(secs as u64)),
         seq: 0,
         boss: boss.map(|j| j.session),
         map_boss: map_boss.map(|j| j.gen),
@@ -312,7 +323,9 @@ pub(crate) async fn player_move<W: AsyncWrite + Unpin>(
     match f.battle.play(Side::Player, mv, &shared.cat().battle) {
         Err(e) => notice(w, e).await,
         Ok(t) => {
-            f.deadline = None;
+            if !f.battle.timed {
+                f.deadline = None;
+            }
             boss_hit(shared, id, f, before);
             let seq = next_seq(f);
             send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle, seq)).await?;
@@ -374,7 +387,10 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
         // Không xảy ra (hết nước thì bàn được xếp lại); phòng hờ thì trả lượt cho người chơi.
         f.battle.skip();
     }
-    f.deadline = Some(Instant::now() + turn_time(shared));
+    // Trận tính giờ: đồng hồ là của đòn quái, nước của mình không đặt lại.
+    if !f.battle.timed {
+        f.deadline = Some(Instant::now() + turn_time(shared));
+    }
     Ok(())
 }
 
@@ -387,11 +403,46 @@ pub(crate) async fn turn_timeout<W: AsyncWrite + Unpin>(
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
+    if f.battle.timed {
+        return blow(w, shared, conn, peer).await;
+    }
     f.deadline = None;
     let side = f.battle.skip();
     let seq = next_seq(f);
     send(w, s2c::BATTLE_SKIP, &skip_body(side, seq)).await?;
     next(w, shared, conn, peer).await
+}
+
+/// Trận tính giờ: tới giờ thì quái đánh một đòn (BattleBlow), hẹn đòn kế; hết HP thì thua.
+async fn blow<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+) -> Result<(), String> {
+    let Some(f) = conn.fight.as_mut() else {
+        return Ok(());
+    };
+    f.deadline = None;
+    if let Some(end) = boss_sync(shared, f) {
+        return boss_end(w, shared, conn, peer, end).await;
+    }
+    let rules = &shared.cat().battle;
+    let Some(hit) = f.battle.timed_blow(rules) else {
+        return Ok(());
+    };
+    let secs = if f.battle.result.is_none() {
+        let s = f.battle.next_blow_secs(rules);
+        f.deadline = Some(Instant::now() + Duration::from_secs(s as u64));
+        s
+    } else {
+        0
+    };
+    send(w, s2c::BATTLE_BLOW, &blow_body(&hit, &f.battle, secs)).await?;
+    if f.battle.result.is_some() {
+        return finish(w, shared, conn, peer).await;
+    }
+    Ok(())
 }
 
 /// Bình bị trừ và lưu ngay, rồi mất lượt (tính là một nước: hiệu ứng bớt một nước).
@@ -456,7 +507,9 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     };
     f.battle.player.hp += hp;
     f.battle.player.mp += mp;
-    f.deadline = None;
+    if !f.battle.timed {
+        f.deadline = None;
+    }
     f.battle.skip();
     let seq = next_seq(f);
     let body = item_body(item, &name, hp, mp, &f.battle, seq);
@@ -515,7 +568,9 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
     match f.battle.cast(Side::Player, &skill, &cat.battle) {
         Err(e) => notice(w, &e).await,
         Ok(c) => {
-            f.deadline = None;
+            if !f.battle.timed {
+                f.deadline = None;
+            }
             boss_hit(shared, id, f, before);
             let seq = next_seq(f);
             let body = cast_body(Side::Player, &skill, &k.name, learned, &c, &f.battle, seq);

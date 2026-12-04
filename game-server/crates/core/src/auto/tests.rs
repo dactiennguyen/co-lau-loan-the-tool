@@ -154,6 +154,13 @@ fn start_is_checked_in_the_client_order_mobs_level_map_time() {
         check_start(&c, &p, 3, &[1], T),
         Err((BAD_MOB, NOT_HERE.into()))
     );
+    // Bản đồ 2 làm tầng Luyện Ngục 1: thiếu nhẫn thì không chạy (mọi lần thách đấu đều bị chặn).
+    let mut ln = c.clone();
+    ln.luyen_nguc.floors = vec![(2, 1)];
+    assert_eq!(
+        check_start(&ln, &p, 2, &[1], T),
+        Err((NO_RING, crate::luyen_nguc::need_ring(1)))
+    );
     let none = cat(0);
     assert_eq!(
         check_start(&none, &p, 2, &[1], T),

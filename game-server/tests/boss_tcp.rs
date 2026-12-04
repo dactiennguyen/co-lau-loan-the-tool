@@ -135,6 +135,8 @@ async fn players_share_one_boss_hp_until_it_dies() {
     let (r, w) = &mut ps[0];
     let got = exchange(r, w, c2s::BOSS_BOARD, &boss::ask_board(BOSS)).await;
     let b = boss::board(find(&got, s2c::BOSS_BOARD)).unwrap();
+    // Bảng đẩy lúc boss chết có thể tới trong lần hỏi này (máy chậm): giữ lại cho người 0, khỏi chờ một bảng không tới nữa.
+    frames[0].extend(got.iter().filter(|f| f.opcode == s2c::BOSS_BOARD).cloned());
     assert_eq!((b.state, b.session, b.hp, b.max_hp), (1, 1, 0, 300));
     let rows = &b.tiers[0].rows;
     let total: u64 = rows.iter().map(|r| r.damage).sum();
@@ -292,20 +294,34 @@ async fn a_loser_leaves_alone_and_keeps_the_damage() {
     let m = cat.mobs.iter_mut().find(|m| m.id == 3).unwrap();
     m.attack = 5_000;
     m.accuracy = 10_000;
+    // Trận tính giờ: boss không đi viên, đánh theo đồng hồ; rút nhịp xuống 2 s cho test.
+    cat.battle.timed_blow_secs = (2, 2);
     let addr = start(Arc::new(MemoryStore::default()), cat, fixed_day, |s| s).await;
     let mut a = new_player(addr, "tho_san_05", "Thợ Săn Năm").await;
-    let mut board = (challenge(&mut a).await.board, 0);
+    let s = challenge(&mut a).await;
+    assert_eq!(
+        (s.kind, s.turn_secs),
+        (1, 2),
+        "giây lượt là giây tới đòn đầu"
+    );
+    let mut board = (s.board, 0);
     let mut mine = 0;
-    let mut end = None;
-    for _ in 0..50 {
+    // Đi liên tục, không có lượt của boss.
+    for _ in 0..3 {
         let got = step(&mut a, &mut board).await;
+        assert!(all(&got, s2c::BATTLE_TURN)
+            .iter()
+            .all(|p| client::battle_turn(p).unwrap().side == 0));
         mine += dealt(&got);
-        if let Some(f) = got.iter().find(|f| f.opcode == s2c::BATTLE_END) {
-            end = client::battle_end(&f.payload);
-            break;
-        }
     }
-    let end = end.expect("boss đánh 5.000 thì nhân vật cấp 1 phải thua");
+    let got = read_until(&mut a.0, s2c::BATTLE_END).await;
+    let blow = client::battle_blow(find(&got, s2c::BATTLE_BLOW)).unwrap();
+    assert_eq!(
+        (blow.3.hp, blow.5, blow.6),
+        (0, 255, 0),
+        "một đòn 5.000 là hết HP, hết trận"
+    );
+    let end = client::battle_end(find(&got, s2c::BATTLE_END)).unwrap();
     assert_eq!(end.0, 0, "thua");
     let got = exchange(&mut a.0, &mut a.1, c2s::BOSS_BOARD, &boss::ask_board(BOSS)).await;
     let b = boss::board(find(&got, s2c::BOSS_BOARD)).unwrap();
