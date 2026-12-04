@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Games.Core.Battle.Net;
 using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.UI.Screens;
@@ -114,7 +115,9 @@ namespace Games.EditorTools
         {
             BattleScreen bs = app.Get<BattleScreen>();
             await Until(() => bs.Root.gameObject.activeInHierarchy && bs.Controller != null && bs.Stage != null, 30, "màn trận");
+            _watch?.Detach();
             var w = new Watch(bs, name);
+            _watch = w; // trước Attach: Attach lỗi giữa chừng thì Detach ở catch/finally vẫn gỡ được
             w.Attach();
             return w;
         }
@@ -124,6 +127,7 @@ namespace Games.EditorTools
             await Until(() => w.F.State == BattleState.Gone || Shown<WorldScreen>(app), 600, "hết trận");
             BattleReward rw = w.F.Reward;
             w.Detach();
+            if (_watch == w) _watch = null;
             await Within(() => world.Result != null, 5);
             await Task.Delay(1800);
             string box = world.Result != null
@@ -594,7 +598,7 @@ namespace Games.EditorTools
                 applyAt.Add(applied);
                 var reset = w.BarResets.FirstOrDefault(r => r.tick >= applied && r.tick <= applied + 2);
                 // Đòn trượt (sát thương 0): máu không đổi; chỉ xét thanh đặt lại.
-                int? blowHp = b.r.Units.Where(u => u.Id.ToString() == "player").Select(u => (int?)u.Hp).FirstOrDefault();
+                int? blowHp = b.r.Units.Where(u => u.Id == BattleWireMapper.PlayerId).Select(u => (int?)u.Hp).FirstOrDefault();
                 int hpBefore = w.PlayerHp.LastOrDefault(h => h.tick < b.tick).hp;
                 bool miss = !b.r.End && blowHp.HasValue && blowHp.Value == hpBefore;
                 var hp = w.PlayerHp.FirstOrDefault(h => h.tick >= b.tick);

@@ -18,7 +18,7 @@ namespace Games.EditorTools
         /// </summary>
         internal sealed class Watch
         {
-            static readonly FieldInfo HintOn = typeof(BoardView).GetField("_hintOn", Priv);
+            internal static readonly FieldInfo HintOn = typeof(BoardView).GetField("_hintOn", Priv);
 
             public readonly string Name;
             public readonly BattleScreen Screen;
@@ -172,7 +172,7 @@ namespace Games.EditorTools
                     Ev($"biển lượt: {_banner} → {banner} ({KindName(banner)})");
                     _banner = banner;
                 }
-                bool hint = HintOn != null && (bool)HintOn.GetValue(St.Board);
+                bool hint = (bool)HintOn.GetValue(St.Board);
                 if (hint != _hint)
                 {
                     Hints.Add((F.Now, hint));

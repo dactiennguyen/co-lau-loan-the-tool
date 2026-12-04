@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -9,12 +10,14 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Games.Controls;
 using Games.Core.Auth;
+using Games.Core.Battle.Net;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Match3;
 using Games.Core.Net;
+using Games.Core.Text;
 using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
@@ -32,13 +35,22 @@ namespace Games.EditorTools
     /// (ô bàn cờ <c>BoardView.Down</c>, nút Túi/Tự chơi của thanh nút, cửa sổ Tự động). Ghi từng sự kiện kèm giờ vào
     /// <c>PROBE_OUT/events.log</c>, ảnh vào <c>PROBE_OUT</c>. Chạy bằng <c>.claude/skills/mock-ui/scripts/battle-probe.sh</c>.
     /// Biến môi trường: PROBE_SERVER_URI, PROBE_ADMIN_URI, PROBE_ADMIN_USER, PROBE_ADMIN_PASSWORD, PROBE_OUT, PROBE_SCENARIOS
-    /// (normal,auto,timed).
+    /// (normal,auto,timed), PROBE_TIMEOUT_MIN (giới hạn cả lượt chạy, mặc định 40).
+    /// Chỉ chạy trong mirror có tên sản phẩm kết thúc bằng <see cref="ProductSuffix"/>: PlayerPrefs và persistentDataPath của
+    /// Editor đi theo công ty + tên sản phẩm, nên mirror có kho riêng, không đụng Ghi nhớ đăng nhập hay chế độ mạng của Editor
+    /// đang mở games/.
     /// </summary>
     [InitializeOnLoad]
     public static partial class BattleProbe
     {
         const string Pending = "BattleProbe.Pending", Deadline = "BattleProbe.Deadline";
         const BindingFlags Priv = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        /// <summary>Hậu tố battle-probe.sh thêm vào productName của mirror (ProjectSettings.asset) để có PlayerPrefs riêng.</summary>
+        internal const string ProductSuffix = " probe";
+
+        const int DefaultTimeoutMinutes = 40;
+        const string DefaultServerUri = "tcp://127.0.0.1:27877", DefaultAdminUri = "http://127.0.0.1:27880";
         static bool _running;
         static double _readyAt;
         static string _out;
@@ -48,6 +60,9 @@ namespace Games.EditorTools
         static string _uri;
         static Admin _admin;
 
+        /// <summary>Trận đang nghe (gỡ ở FinishBattle, hay khi kịch bản lỗi giữa trận).</summary>
+        static Watch _watch;
+
         static BattleProbe()
         {
             EditorApplication.update += Tick;
@@ -56,8 +71,23 @@ namespace Games.EditorTools
 
         public static void Batch()
         {
+            // Kiểm trước Play mode: vào Play là GameApp dựng dịch vụ theo NetConfig.Load() và màn tải nối server ngay.
+            string refused = Refusal();
+            if (refused != null)
+            {
+                Debug.LogError("BattleProbe từ chối: " + refused);
+                EditorApplication.Exit(2);
+                return;
+            }
             SessionState.SetBool(Pending, true);
-            SessionState.SetFloat(Deadline, (float)(EditorApplication.timeSinceStartup + 60 * 60));
+            SessionState.SetFloat(Deadline, (float)(EditorApplication.timeSinceStartup + TimeoutMinutes() * 60));
+            // Mốc cho battle-probe.sh: đồng hồ giết Unity của script tính từ đây, không tính lúc Unity khởi động và import.
+            string outDir = Env("PROBE_OUT", null);
+            if (outDir != null)
+            {
+                Directory.CreateDirectory(outDir);
+                File.WriteAllText(Path.Combine(outDir, "started"), DateTime.Now.ToString("O", CultureInfo.InvariantCulture));
+            }
             ProjectTools.EnsureMainScene();
             EditorSceneManager.OpenScene(ProjectTools.MainScene);
             EditorApplication.isPlaying = true;
@@ -65,10 +95,13 @@ namespace Games.EditorTools
 
         static void Tick()
         {
-            if (SessionState.GetBool(Pending, false) && EditorApplication.timeSinceStartup > SessionState.GetFloat(Deadline, float.MaxValue))
+            // Hạn của cả lượt chạy (đặt ở Batch), không chỉ lúc chờ vào Play: kịch bản kẹt thì vẫn thoát.
+            float deadline = SessionState.GetFloat(Deadline, 0);
+            if (deadline > 0 && EditorApplication.timeSinceStartup > deadline)
             {
-                Debug.LogError("BattleProbe: hết giờ");
-                EditorApplication.Exit(2);
+                SessionState.EraseFloat(Deadline);
+                TimedOut();
+                return;
             }
             if (_running || EditorApplication.isCompiling || !SessionState.GetBool(Pending, false) || !EditorApplication.isPlaying ||
                 EditorApplication.timeSinceStartup < _readyAt) return;
@@ -77,6 +110,92 @@ namespace Games.EditorTools
             SessionState.SetBool(Pending, false);
             _running = true;
             Run(app);
+        }
+
+        static void TimedOut()
+        {
+            Verdict($"probe: hết giờ cả lượt chạy ({TimeoutMinutes()} phút) FAIL");
+            Log("BattleProbe: hết giờ");
+            Debug.LogError("BattleProbe: hết giờ");
+            // Batch đã kiểm tên sản phẩm: đây là PlayerPrefs riêng của mirror (SwitchNet ghi server trên máy vào đó).
+            NetConfig.ClearOverride();
+            WriteVerdicts();
+            _log?.Dispose();
+            _log = null;
+            EditorApplication.Exit(2);
+        }
+
+        // ---------- chặn chạy sai chỗ ----------
+
+        static string Env(string name, string fallback)
+        {
+            string v = Environment.GetEnvironmentVariable(name);
+            return string.IsNullOrEmpty(v) ? fallback : v;
+        }
+
+        static int TimeoutMinutes() =>
+            int.TryParse(Env("PROBE_TIMEOUT_MIN", ""), NumberStyles.Integer, CultureInfo.InvariantCulture, out int m) && m > 0 ? m : DefaultTimeoutMinutes;
+
+        static string ServerUriText => Env("PROBE_SERVER_URI", DefaultServerUri);
+        static string AdminUriText => Env("PROBE_ADMIN_URI", DefaultAdminUri);
+
+        /// <summary>Đúng 127.0.0.1 hay localhost (không so chuỗi con: <c>127.0.0.1.example.com</c> là máy khác).</summary>
+        internal static bool IsLocalHost(string host) =>
+            host == "127.0.0.1" || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase);
+
+        internal static bool LocalServer(string text, out string why)
+        {
+            why = null;
+            if (!ServerUri.TryParse(text, out ServerUri uri, out string error)) why = $"PROBE_SERVER_URI \"{text}\" sai: {error}";
+            else if (!IsLocalHost(uri.Host)) why = $"PROBE_SERVER_URI \"{text}\" không phải server trên máy (host {uri.Host})";
+            return why == null;
+        }
+
+        internal static bool LocalAdmin(string text, out string why)
+        {
+            why = null;
+            if (!Uri.TryCreate(text, UriKind.Absolute, out Uri uri) || uri.Scheme != Uri.UriSchemeHttp) why = $"PROBE_ADMIN_URI \"{text}\" không phải http://host:port";
+            else if (!IsLocalHost(uri.Host)) why = $"PROBE_ADMIN_URI \"{text}\" không phải admin trên máy (host {uri.Host})";
+            return why == null;
+        }
+
+        /// <summary>
+        /// Lý do không được chạy (null là chạy được): mirror chưa có PlayerPrefs riêng, GameApp sẽ khởi động Online tới server ngoài
+        /// máy (lựa chọn đã lưu hay Resources/NetConfig.json), URI của probe không phải máy này, hay thành viên private mà probe đọc
+        /// đã đổi tên.
+        /// </summary>
+        static string Refusal()
+        {
+            string product = PlayerSettings.productName;
+            if (!product.EndsWith(ProductSuffix, StringComparison.Ordinal))
+                return $"productName \"{product}\" không kết thúc bằng \"{ProductSuffix}\": PlayerPrefs sẽ dùng chung với Editor đang mở games/ " +
+                       "(chạy qua .claude/skills/mock-ui/scripts/battle-probe.sh)";
+            NetConfig boot = NetConfig.Load();
+            if (boot.Mode == NetMode.Online && !IsLocalHost(boot.Uri.Host))
+                return $"GameApp sẽ khởi động {boot} (PlayerPrefs cllt.net.* hay Resources/NetConfig.json): không nối server ngoài máy";
+            if (!LocalServer(ServerUriText, out string why) || !LocalAdmin(AdminUriText, out why)) return why;
+            string missing = MissingMembers();
+            return missing == null ? null : "không thấy thành viên private (code đã đổi, sửa BattleProbe): " + missing;
+        }
+
+        static string MissingMembers()
+        {
+            var missing = new List<string>();
+            void Method(MethodInfo m, string name)
+            {
+                if (m == null) missing.Add(name);
+            }
+            void Field(FieldInfo f, Type type, string name)
+            {
+                if (f == null || f.FieldType != type) missing.Add($"{name} ({type.Name})");
+            }
+            Method(SetStickM, "GameInput.SetStick");
+            Method(ButtonDownM, "GameInput.ButtonDown");
+            Method(ButtonUpM, "GameInput.ButtonUp");
+            Field(ButtonsMain, typeof(Image[]), "ButtonBar._main");
+            Field(HudWindowsF, typeof(HudWindows), "WorldHud._windows");
+            Field(Watch.HintOn, typeof(bool), "BoardView._hintOn");
+            return missing.Count == 0 ? null : string.Join(", ", missing);
         }
 
         // ---------- log ----------
@@ -149,12 +268,14 @@ namespace Games.EditorTools
         static readonly MethodInfo ButtonUpM = typeof(GameInput).GetMethod("ButtonUp", BindingFlags.Static | BindingFlags.NonPublic);
         static void Stick(float x) => SetStickM.Invoke(null, new object[] { new Vector2(x, 0) });
 
-        static readonly string[] CloseTexts = { "Đóng", "OK", "Đồng ý" };
+        /// <summary>Chữ nút đóng các hộp báo (theo bảng chữ đang dùng).</summary>
+        static string[] CloseTexts() => new[] { L.T("common.button.close"), L.T("common.button.ok"), L.T("common.button.agree") };
 
         static async Task<bool> CloseNotice(GameApp app)
         {
+            string[] texts = CloseTexts();
             Button close = app.GetComponentsInChildren<Button>().FirstOrDefault(x => x.gameObject.activeInHierarchy && x.interactable &&
-                x.GetComponentsInChildren<Text>().Any(t => CloseTexts.Contains(t.text)));
+                x.GetComponentsInChildren<Text>().Any(t => texts.Contains(t.text)));
             if (close == null) return false;
             string text = string.Join(" | ", close.transform.root.GetComponentsInChildren<Text>().Where(t => t.gameObject.activeInHierarchy && t.text.Length > 8)
                 .Select(t => t.text.Replace('\n', ' ')).Take(3));
@@ -166,24 +287,43 @@ namespace Games.EditorTools
 
         // ---------- run ----------
 
+        static void ResetRun()
+        {
+            Verdicts.Clear();
+            _shot = 0;
+            _lastBlows = 0;
+            _lastX = 0;
+            _stuck = 0;
+            _nextNote = 0;
+            _watch = null;
+            _admin = null;
+        }
+
+        static void WriteVerdicts()
+        {
+            string dir = _out ?? Env("PROBE_OUT", Path.GetFullPath("battle-probe-out"));
+            Directory.CreateDirectory(dir);
+            File.WriteAllLines(Path.Combine(dir, "verdicts.txt"), Verdicts);
+        }
+
         static async void Run(GameApp app)
         {
-            _out = Environment.GetEnvironmentVariable("PROBE_OUT") ?? Path.GetFullPath("battle-probe-out");
+            ResetRun();
+            _out = Env("PROBE_OUT", Path.GetFullPath("battle-probe-out"));
             Directory.CreateDirectory(_out);
             _log = new StreamWriter(Path.Combine(_out, "events.log"), true, new UTF8Encoding(false)) { AutoFlush = true };
-            _uri = Environment.GetEnvironmentVariable("PROBE_SERVER_URI") ?? "tcp://127.0.0.1:27877";
-            string scenarios = Environment.GetEnvironmentVariable("PROBE_SCENARIOS");
-            if (string.IsNullOrEmpty(scenarios)) scenarios = "normal,auto,timed";
+            _uri = ServerUriText;
+            string scenarios = Env("PROBE_SCENARIOS", "normal,auto,timed");
             var want = new HashSet<string>(scenarios.Split(',').Select(s => s.Trim()));
-            bool remember = AppPrefs.Remember;
-            string lastUser = AppPrefs.LastUser;
             int code = 0;
+            bool switched = false;
             try
             {
-                if (!_uri.Contains("127.0.0.1") && !_uri.Contains("localhost")) throw new InvalidOperationException("BattleProbe chỉ chạy với server trên máy: " + _uri);
-                Log($"BattleProbe bắt đầu: server {_uri}, kịch bản {scenarios}, Unity {Application.unityVersion}, batch {Application.isBatchMode}");
-                _admin = await Admin.Login(Environment.GetEnvironmentVariable("PROBE_ADMIN_URI") ?? "http://127.0.0.1:27880",
-                    Environment.GetEnvironmentVariable("PROBE_ADMIN_USER") ?? "ci-tester", Environment.GetEnvironmentVariable("PROBE_ADMIN_PASSWORD") ?? "");
+                string refused = Refusal();
+                if (refused != null) throw new InvalidOperationException("BattleProbe từ chối: " + refused);
+                Log($"BattleProbe bắt đầu: server {_uri}, kịch bản {scenarios}, sản phẩm \"{Application.productName}\", Unity {Application.unityVersion}, " +
+                    $"batch {Application.isBatchMode}, khởi động {NetConfig.Load()}");
+                _admin = await Admin.Login(AdminUriText, Env("PROBE_ADMIN_USER", "ci-tester"), Env("PROBE_ADMIN_PASSWORD", ""));
 
                 // Nhân vật A: trận thường + Tự chơi ở M1 (Sơn Tặc cấp 9). Nhân vật B: Luyện Ngục 1 (M18) với nhẫn 375.
                 Probe a = null, b = null;
@@ -192,9 +332,10 @@ namespace Games.EditorTools
                 if (want.Contains("timed"))
                     b = await NewCharacter("B", level: 21, map: 18, x: 230, y: 736, items: new[] { (375, 1), (1, 5) });
 
-                // Dịch vụ Online trỏ vào server trên máy, không ghi PlayerPrefs (dùng chung với Editor đang mở games/).
-                typeof(GameApp).GetMethod("BuildServices", Priv).Invoke(app, new object[] { new NetConfig { mode = nameof(NetMode.Online), serverUri = _uri } });
-                app.Show<SplashScreen>();
+                // Đổi sang server trên máy bằng đúng lối nút đổi chế độ: phiên cũ được gỡ và đóng, rồi về màn tải để nối. Lựa chọn
+                // ghi vào PlayerPrefs riêng của mirror (ProductSuffix) và xoá ở cuối.
+                switched = true;
+                app.SwitchNet(NetMode.Online, _uri);
                 await Until(() => Shown<LoginScreen>(app), 120, "màn Đăng nhập");
                 Log("Đã tới màn Đăng nhập");
 
@@ -228,9 +369,10 @@ namespace Games.EditorTools
             finally
             {
                 Stick(0);
-                AppPrefs.Remember = remember;
-                AppPrefs.LastUser = lastUser;
-                File.WriteAllLines(Path.Combine(_out, "verdicts.txt"), Verdicts);
+                _watch?.Detach();
+                _watch = null;
+                if (switched) NetConfig.ClearOverride();
+                WriteVerdicts();
                 Log("BattleProbe xong, mã " + code);
                 _log?.Dispose();
                 _log = null;
@@ -248,6 +390,9 @@ namespace Games.EditorTools
                 Log($"LỖI kịch bản {name}: {ex}");
                 Verdict($"{name}: kịch bản dừng giữa chừng ({ex.Message})");
                 await Shot(app, name + "-loi");
+                // Thôi nghe trận dở: không thì Poll và các handler còn chạy, ghi lẫn vào events.log của kịch bản sau.
+                _watch?.Detach();
+                _watch = null;
                 // Còn trong trận thì đầu hàng để kịch bản sau chạy được.
                 BattleScreen bs = app.Get<BattleScreen>();
                 if (bs.Root.gameObject.activeInHierarchy && bs.Controller != null) bs.Controller.Surrender();
@@ -311,17 +456,24 @@ namespace Games.EditorTools
             Match m = Regex.Match(list, "\"items\"\\s*:\\s*\\[\\s*\\{[^}]*?\"id\"\\s*:\\s*(\\d+)");
             if (!m.Success) throw new InvalidOperationException("admin không thấy nhân vật: " + list);
             p.Id = long.Parse(m.Groups[1].Value);
-            string patch = $"{{\"level\":{level},\"map\":{map},\"x\":{x},\"y\":{y},\"quest\":{{\"id\":6,\"step\":2,\"progress\":0}}}}";
-            string r = null;
+            string patch = Json.Object(("level", level), ("map", map), ("x", x), ("y", y),
+                ("quest", new Json.Raw(Json.Object(("id", 6), ("step", 2), ("progress", 0)))));
+            Admin.Reply r = default;
             for (int i = 0; i < 20; i++)
             {
-                r = await _admin.Call("PATCH", $"players/{p.Id}", patch);
-                if (!r.Contains("\"status\":409")) break;
+                // 409: nhân vật vừa rời game, server chưa lưu xong.
+                r = await _admin.Request("PATCH", $"players/{p.Id}", patch);
+                if (r.Status != (int)System.Net.HttpStatusCode.Conflict) break;
                 await Task.Delay(1000);
             }
-            Log($"Nhân vật {label}: {p.User} id {p.Id}; PATCH {patch} → {Short(r)}");
+            if (!r.Ok) throw new InvalidOperationException($"admin PATCH {p.Id} lỗi {r.Status}: {Short(r.Body)}");
+            Log($"Nhân vật {label}: {p.User} id {p.Id}; PATCH {patch} → {Short(r.Body)}");
             foreach ((int item, int qty) in items)
-                Log($"  thêm {item} x{qty} → {Short(await _admin.Call("POST", $"players/{p.Id}/items", $"{{\"item\":{item},\"qty\":{qty}}}"))}");
+            {
+                Admin.Reply add = await _admin.Request("POST", $"players/{p.Id}/items", Json.Object(("item", item), ("qty", qty)));
+                if (!add.Ok) throw new InvalidOperationException($"admin thêm {item} x{qty} lỗi {add.Status}: {Short(add.Body)}");
+                Log($"  thêm {item} x{qty} → {Short(add.Body)}");
+            }
             Log($"  admin xem: {Short(await _admin.Call("GET", $"players/{p.Id}", null), 900)}");
             return p;
         }
@@ -423,34 +575,48 @@ namespace Games.EditorTools
                 return a;
             }
 
-            // Access token sống 15 phút (game-server/docs/rules/admin.md#bảo-mật): hết hạn thì đăng nhập lại.
-            async Task SignIn()
+            public readonly struct Reply
             {
-                Admin a = this;
-                string user = _user, pass = _pass, uri = _uri;
-                string json = "{\"username\":\"" + user + "\",\"password\":\"" + pass.Replace("\"", "\\\"") + "\"}";
-                HttpResponseMessage r = await a._http.PostAsync(a._base + "auth/login", new StringContent(json, Encoding.UTF8, "application/json"));
-                string body = await r.Content.ReadAsStringAsync();
-                Match m = Regex.Match(body, "\"accessToken\"\\s*:\\s*\"([^\"]+)\"");
-                if (!m.Success) throw new InvalidOperationException("admin login lỗi " + (int)r.StatusCode);
-                a._http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", m.Groups[1].Value);
-                Log("Admin đã đăng nhập " + uri);
+                public readonly int Status;
+                public readonly string Body;
+
+                public Reply(int status, string body)
+                {
+                    Status = status;
+                    Body = body;
+                }
+
+                public bool Ok => Status >= 200 && Status < 300;
             }
 
-            public async Task<string> Call(string method, string path, string json)
+            // Access token sống 15 phút (game-server/docs/rules/admin.md#bảo-mật): hết hạn (HTTP 401) thì đăng nhập lại.
+            async Task SignIn()
             {
-                string body = await Send(method, path, json);
-                if (!body.Contains("\"status\":401")) return body;
+                string json = Json.Object(("username", _user), ("password", _pass));
+                HttpResponseMessage r = await _http.PostAsync(_base + "auth/login", new StringContent(json, Encoding.UTF8, "application/json"));
+                string body = await r.Content.ReadAsStringAsync();
+                Match m = Regex.Match(body, "\"accessToken\"\\s*:\\s*\"([^\"]+)\"");
+                if (!r.IsSuccessStatusCode || !m.Success) throw new InvalidOperationException("admin login lỗi " + (int)r.StatusCode);
+                _http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", m.Groups[1].Value);
+                Log("Admin đã đăng nhập " + _uri);
+            }
+
+            public async Task<Reply> Request(string method, string path, string json)
+            {
+                Reply r = await Send(method, path, json);
+                if (r.Status != (int)System.Net.HttpStatusCode.Unauthorized) return r;
                 await SignIn();
                 return await Send(method, path, json);
             }
 
-            async Task<string> Send(string method, string path, string json)
+            public async Task<string> Call(string method, string path, string json) => (await Request(method, path, json)).Body;
+
+            async Task<Reply> Send(string method, string path, string json)
             {
                 var req = new HttpRequestMessage(new HttpMethod(method), _base + path);
                 if (json != null) req.Content = new StringContent(json, Encoding.UTF8, "application/json");
                 HttpResponseMessage r = await _http.SendAsync(req);
-                return await r.Content.ReadAsStringAsync();
+                return new Reply((int)r.StatusCode, await r.Content.ReadAsStringAsync());
             }
 
             /// <summary>(cấp, exp, hp, xu, xuKhoa) của nhân vật theo database.</summary>
@@ -463,6 +629,64 @@ namespace Games.EditorTools
                     return m.Success ? long.Parse(m.Groups[1].Value) : -1;
                 }
                 return (F("level"), F("exp"), F("hp"), F("xu"), F("xuKhoa"), s);
+            }
+        }
+
+        /// <summary>Dựng thân JSON cho admin API: chuỗi thoát đúng chuẩn (mật khẩu, tên có dấu ngoặc), số theo InvariantCulture.</summary>
+        internal static class Json
+        {
+            /// <summary>Đoạn JSON đã dựng sẵn (đối tượng con), chèn nguyên.</summary>
+            internal readonly struct Raw
+            {
+                public readonly string Text;
+                public Raw(string text) => Text = text;
+            }
+
+            public static string Object(params (string key, object value)[] fields)
+            {
+                var sb = new StringBuilder("{");
+                for (int i = 0; i < fields.Length; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    Quote(sb, fields[i].key);
+                    sb.Append(':');
+                    Value(sb, fields[i].value);
+                }
+                return sb.Append('}').ToString();
+            }
+
+            static void Value(StringBuilder sb, object v)
+            {
+                switch (v)
+                {
+                    case null: sb.Append("null"); break;
+                    case Raw raw: sb.Append(raw.Text); break;
+                    case string s: Quote(sb, s); break;
+                    case bool b: sb.Append(b ? "true" : "false"); break;
+                    case IFormattable n: sb.Append(n.ToString(null, CultureInfo.InvariantCulture)); break;
+                    default: throw new ArgumentException("Json: kiểu chưa hỗ trợ " + v.GetType().Name);
+                }
+            }
+
+            static void Quote(StringBuilder sb, string s)
+            {
+                sb.Append('"');
+                foreach (char c in s)
+                {
+                    switch (c)
+                    {
+                        case '"': sb.Append("\\\""); break;
+                        case '\\': sb.Append("\\\\"); break;
+                        case '\n': sb.Append("\\n"); break;
+                        case '\r': sb.Append("\\r"); break;
+                        case '\t': sb.Append("\\t"); break;
+                        default:
+                            if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                            else sb.Append(c);
+                            break;
+                    }
+                }
+                sb.Append('"');
             }
         }
     }
