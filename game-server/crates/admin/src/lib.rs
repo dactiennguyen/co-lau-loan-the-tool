@@ -326,6 +326,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(config::get, config::set, config::reset))
         .routes(routes!(config::history))
         .routes(routes!(config::restore))
+        .routes(routes!(config::keep))
         .routes(routes!(drops::mobs))
         .routes(routes!(drops::preview, drops::preview_draft))
         .routes(routes!(shops::npcs))

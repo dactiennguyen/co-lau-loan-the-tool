@@ -209,11 +209,11 @@ export function MobsPage() {
   return (
     <Card title="Chỉ số quái">
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-        <ConfigBar cfg={cfg} />
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Sửa tên, cấp, chỉ số, thưởng, kỹ năng của quái có sẵn (không thêm, bớt quái vì client vẽ quái theo mã). Đồ rơi sửa ở màn
           Đồ rơi; chỗ quái đứng ở màn Bản đồ. Áp dụng xong người chơi thấy ngay, trận đang đánh giữ chỉ số cũ.
         </Typography.Paragraph>
+        <ConfigBar cfg={cfg} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được danh sách quái')} />}
         <Space wrap>
           <Input.Search

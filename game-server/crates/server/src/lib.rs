@@ -36,4 +36,10 @@ pub mod admin_support {
     pub use crate::session::land;
     pub use crate::tasks::map_boss::refresh as map_boss_refresh;
     pub use crate::tasks::map_boss::resend_mobs;
+
+    /// Bản `[gear]` vừa đổi: mọi người online đọc lại nhân vật và nhận lại CharacterInfo, Equipment, Bag, Durability
+    /// (chỉ số món, chỉ số nhân vật tính theo bản mới). Trả số người.
+    pub fn resend_gear(shared: &crate::Shared) -> usize {
+        shared.presence.refresh_all()
+    }
 }

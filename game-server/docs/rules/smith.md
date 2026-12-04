@@ -223,7 +223,7 @@ Còn mở:
 
 ## Dữ liệu
 
-`[smith] npc` (0: không có Pháp sư). Mọi số khác của Nâng cấp, Luyện đá, Tách đá có mặc định trong code (`SmithRules::default`, `core/src/smith/config.rs`) đúng các bảng trên, nên world.toml chỉ cần `npc`; quản trị viên sửa cả bảng lúc chạy (khoá cấu hình `smith`, màn **Pháp sư**, [admin.md](admin.md#pháp-sư-chế-tạo-phúc-lợi-nhiệm-vụ-ngày-boss-thế-giới)), Xuất TOML ra đủ các trường để chép vào world.toml:
+`[smith] npc` (0: không có Pháp sư). Mọi số khác của Nâng cấp, Luyện đá, Tách đá có mặc định trong code (`SmithRules::default`, `core/src/smith/config.rs`) đúng các bảng trên; từ 04/12 world.toml chép đủ các số đó (sinh bằng `tools/smith-to-toml.py` từ `SmithRules::default()`, nằm giữa hai dòng đánh dấu, đừng sửa tay; test `the_world_smith_table_equals_the_code_defaults` báo khi lệch). Số trong world.toml là mặc định, admin sửa được: quản trị viên sửa cả bảng lúc chạy (khoá cấu hình `smith`, màn **Pháp sư**, [admin.md](admin.md#pháp-sư-chế-tạo-phúc-lợi-nhiệm-vụ-ngày-boss-thế-giới)), Xuất TOML ra đủ các trường để chép vào world.toml:
 
 | Trường | Mặc định | Ý nghĩa |
 |---|---|---|

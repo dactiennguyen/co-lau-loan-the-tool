@@ -308,7 +308,9 @@ export function MapsPage() {
                   {map.width} × {map.height} điểm ảnh (theo bản đồ vẽ sẵn, không đổi được)
                 </Typography.Text>
               </Space>
-              {maps.dirty || maps.info?.overridden ? <ConfigBar cfg={maps} /> : null}
+              {maps.dirty || maps.info?.overridden || maps.info?.defaultChanged || maps.info?.baseUnknown || maps.info?.invalid ? (
+                <ConfigBar cfg={maps} />
+              ) : null}
               <Tabs
                 items={[
                   { key: 'spawns', label: <span>Quái {draftTag(spawns as ConfigDraft<unknown>)}</span>, children: <SpawnsTab cfg={spawns} map={map} /> },

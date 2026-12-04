@@ -2058,6 +2058,117 @@
         }
       }
     },
+    "/config/{key}/keep": {
+      "post": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "\"Giữ bản sửa\" (báo lệch world.toml): lưu lại đúng bản đang chạy với dấu `world.toml` hiện tại, nên\n`defaultChanged` và `baseUnknown` tắt. Không đổi gì của game; ghi chú bắt buộc; có lịch sử và audit\n`config.<key>.keep`.",
+        "operationId": "keep",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "Mục cấu hình",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "description": "`true`: chỉ kiểm và trả khác biệt, không lưu, không áp dụng.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeepReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ApplyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Thiếu ghi chú, hay mục đang chạy mặc định (không có bản sửa để giữ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có mục này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Có người vừa sửa (version cũ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/config/{key}/restore/{id}": {
       "post": {
         "tags": [
@@ -9767,7 +9878,9 @@
                 "key",
                 "label",
                 "overridden",
-                "version"
+                "version",
+                "defaultChanged",
+                "baseUnknown"
               ],
               "properties": {
                 "actor": {
@@ -9783,6 +9896,14 @@
                   ],
                   "format": "int64",
                   "minimum": 0
+                },
+                "baseUnknown": {
+                  "type": "boolean",
+                  "description": "Đang chạy bản sửa lưu trước khi có dấu mặc định (`base_hash` NULL): không biết `world.toml` có đổi sau đó không."
+                },
+                "defaultChanged": {
+                  "type": "boolean",
+                  "description": "Đang chạy bản sửa, và mục này trong `world.toml` đã đổi sau lúc lưu bản sửa (hash mặc định khác `base_hash`\ncủa dòng đó). Bản sửa vẫn chạy; `DELETE` để về mặc định mới, hay `POST /config/{key}/keep` để giữ."
                 },
                 "invalid": {
                   "type": [
@@ -11198,7 +11319,9 @@
           "key",
           "label",
           "overridden",
-          "version"
+          "version",
+          "defaultChanged",
+          "baseUnknown"
         ],
         "properties": {
           "actor": {
@@ -11214,6 +11337,14 @@
             ],
             "format": "int64",
             "minimum": 0
+          },
+          "baseUnknown": {
+            "type": "boolean",
+            "description": "Đang chạy bản sửa lưu trước khi có dấu mặc định (`base_hash` NULL): không biết `world.toml` có đổi sau đó không."
+          },
+          "defaultChanged": {
+            "type": "boolean",
+            "description": "Đang chạy bản sửa, và mục này trong `world.toml` đã đổi sau lúc lưu bản sửa (hash mặc định khác `base_hash`\ncủa dòng đó). Bản sửa vẫn chạy; `DELETE` để về mặc định mới, hay `POST /config/{key}/keep` để giữ."
           },
           "invalid": {
             "type": [
@@ -12596,6 +12727,25 @@
             "minimum": 0
           }
         }
+      },
+      "KeepReq": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Ghi chú cho lịch sử, bắt buộc khi áp dụng (vì sao vẫn chạy bản sửa khi world.toml đã đổi); dry run thì bỏ trống\nđược."
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`version` lúc đọc; khác bản mới nhất thì 409. Bỏ trống thì lấy bản sửa đang chạy lúc gọi.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
       },
       "Kicked": {
         "type": "object",

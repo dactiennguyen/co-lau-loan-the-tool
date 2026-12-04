@@ -473,10 +473,10 @@ function ExchangeTab({ cfg }: { cfg: ConfigDraft<ExchangeRules> }) {
   )
   return (
     <Space orientation="vertical" style={{ width: '100%' }} size={16}>
-      <ConfigBar cfg={cfg} />
       <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
         Đổi Lượng lấy Xu hay Xu khóa ở một NPC. Số 0 là tắt lựa chọn đó; NPC 0 là tắt hẳn.
       </Typography.Paragraph>
+      <ConfigBar cfg={cfg} />
       <Form layout="vertical" style={{ maxWidth: 520 }}>
         <Form.Item label="NPC" style={{ marginBottom: 12 }}>
           <Select

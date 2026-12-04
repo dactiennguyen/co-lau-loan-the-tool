@@ -172,6 +172,10 @@ fn exported_toml_reads_back() {
     c.welfare.day[0].xu_khoa += 1;
     c.daily.per_day += 1;
     c.world_bosses[0].hp += 1;
+    c.opens[0].fee += 1;
+    c.gear.shop_quality = 2;
+    c.gear.plus[0].add[0] += 1;
+    c.level_mails[0].gift.xu_khoa += 1;
     for key in KEYS {
         let text = toml_of(key, &c, &def).unwrap();
         if key == MOBS {
@@ -194,6 +198,9 @@ fn exported_toml_reads_back() {
             DAILY => t["daily"].clone(),
             CRAFTS => t["craft"].clone(),
             WORLD_BOSSES => t["world_boss"].clone(),
+            OPEN => t["open"].clone(),
+            GEAR => t["gear"].clone(),
+            LEVEL_MAIL => t["level_mail"].clone(),
             MAP_BOSSES => t["map_boss"].clone(),
             MAPS | NPCS | PORTALS | SPAWNS | QUESTS | GIFT_CODES => {
                 let name = &section(key)[2..section(key).len() - 2];
@@ -464,4 +471,289 @@ fn round_two_keys_patch_and_check() {
     let mut welfare = def.welfare.clone();
     welfare.day[0].items = vec![(999_999, 1)];
     assert!(patched(&def, &def, &Patch::Welfare(welfare)).is_err());
+}
+
+#[test]
+fn default_canonical_is_stable_sorted_and_follows_world_toml() {
+    let c = cat();
+    for key in KEYS {
+        let a = default_canonical(key, &c).unwrap();
+        assert_eq!(Some(a.clone()), default_canonical(key, &c.clone()), "{key}");
+        // Đọc lại được, ra đúng JSON của mục.
+        let v: Value = serde_json::from_str(&a).unwrap();
+        assert!(!v.is_null(), "{key}");
+    }
+    assert!(default_canonical("khong_co", &c).is_none());
+
+    let mut s = String::new();
+    canonical(
+        &json!({ "b": [1, { "z": 1, "a": "x" }], "a": null }),
+        &mut s,
+    );
+    assert_eq!(s, r#"{"a":null,"b":[1,{"a":"x","z":1}]}"#);
+
+    // Đổi world.toml của một mục: chỉ mục đó đổi chuỗi.
+    let mut d = c.clone();
+    d.luong_exchange.xu += 1;
+    assert_ne!(
+        default_canonical(LUONG_EXCHANGE, &c),
+        default_canonical(LUONG_EXCHANGE, &d)
+    );
+    assert_eq!(default_canonical(SHOPS, &c), default_canonical(SHOPS, &d));
+
+    // mob_drops phủ đồ rơi của mọi quái, dù `Patch::current` của mặc định là bảng rỗng.
+    let mob = c.mobs.iter().position(|m| !m.drops.is_empty()).unwrap();
+    let mut d = c.clone();
+    d.mobs[mob].drops.clear();
+    assert_ne!(
+        default_canonical(MOB_DROPS, &c),
+        default_canonical(MOB_DROPS, &d)
+    );
+}
+
+/// Đợt 3: Mở hộp. Bản sửa đúng thì thay mục, sai thì báo đúng câu của `open::problems`.
+#[test]
+fn open_patch_replaces_the_tables_and_each_check_refuses() {
+    use crate::open::{OpenDef, OpenGift};
+    let def = cat();
+    assert_eq!(def.opens[0].item, 10003);
+    let mut opens = def.opens.clone();
+    opens[0].fee = 777;
+    opens[0].gifts = vec![OpenGift::item(1, 9, 7, 7)];
+    let next = patched(&def, &def, &Patch::Open(opens.clone())).unwrap();
+    assert_eq!(next.opens[0].fee, 777);
+    assert_eq!(next.opens[0].gifts.len(), 1);
+    assert_eq!(next.opens[1..], def.opens[1..]);
+    let back = Patch::from_json(OPEN, &Patch::Open(opens).to_json()).unwrap();
+    assert_eq!(back, Patch::current(OPEN, &next, &def).unwrap());
+    // Về mặc định: đúng bảng world.toml.
+    assert_eq!(reset(&next, &def, OPEN).unwrap().opens, def.opens);
+
+    let single = def
+        .items
+        .iter()
+        .find(|i| {
+            i.stack <= 1 && i.equip.is_none() && crate::wallet::Currency::of_item(i.id).is_none()
+        })
+        .unwrap()
+        .id;
+    type Case = (Box<dyn Fn(&mut Vec<OpenDef>)>, String);
+    let cases: Vec<Case> = vec![
+        (
+            Box::new(|o| o[0].gifts[0].weight = 0),
+            "10003: phần quà 1 cần weight > 0".into(),
+        ),
+        (
+            Box::new(move |o| o[0].gifts[0] = OpenGift::item(5, single, 1, 2)),
+            format!("10003: quà {single} cần 1 ≤ min ≤ max ≤ 1"),
+        ),
+        (
+            Box::new(|o| o[0].gifts[1].min = 0),
+            "quà 10002 cần 1 ≤ min ≤ max".into(),
+        ),
+        (
+            Box::new(|o| o[0].currency = 3),
+            "10003: currency 3 ngoài 0..=2".into(),
+        ),
+        (
+            Box::new(|o| o[0].fee = 1_000_000_001),
+            "10003: phí quá 1000000000".into(),
+        ),
+        (
+            Box::new(|o| o[0].level = 1001),
+            "10003: level quá 1000".into(),
+        ),
+        (
+            Box::new(|o| o[1].item = 10003),
+            "open 10003: khai hai lần".into(),
+        ),
+        (
+            Box::new(|o| o[0].item = 999_999),
+            "open 999999: vật phẩm không có".into(),
+        ),
+        (
+            Box::new(|o| o[0].gifts[0].item = Some(999_999)),
+            "quà 999999 không có".into(),
+        ),
+        (
+            Box::new(|o| o[0].gifts.clear()),
+            "10003: cần 1–50 phần quà".into(),
+        ),
+        (
+            Box::new(|o| o[0].gifts[0].gear = o[8].gifts[0].gear.clone()),
+            "10003: mỗi phần quà cần đúng một trong item, gear".into(),
+        ),
+        (
+            Box::new(|o| o[8].gifts[0].gear.as_mut().unwrap().plus = 17),
+            "720: gear plus 17 ngoài 0..=16".into(),
+        ),
+        (
+            Box::new(|o| o[8].gifts[0].gear.as_mut().unwrap().quality = 4),
+            "720: gear quality 4 ngoài 0..=3".into(),
+        ),
+        (
+            Box::new(|o| o[8].gifts[0].gear.as_mut().unwrap().pools[0].items = vec![9]),
+            "món 9 không có hay không phải trang bị".into(),
+        ),
+    ];
+    for (f, want) in cases {
+        let mut o = def.opens.clone();
+        f(&mut o);
+        let e = patched(&def, &def, &Patch::Open(o)).unwrap_err();
+        assert!(e.iter().any(|x| x.contains(&want)), "{want}: {e:?}");
+    }
+}
+
+/// Quà hiếm ra nhiều hơn 3 lần, quà hiếm mới, kỳ vọng vượt phí: cảnh báo, không chặn; bảng mặc định không cảnh báo.
+#[test]
+fn open_warnings_flag_rare_jumps_and_expected_value_above_fee() {
+    use crate::open::{expected_value, OpenGift};
+    let def = cat();
+    assert!(warnings(OPEN, &def, &def).is_empty());
+    let mut next = def.clone();
+    // Trứng Gà: Trứng Linh Điểu 7/1000 → 100/1093 (≈ 13 lần).
+    let g = next.opens[0]
+        .gifts
+        .iter_mut()
+        .find(|g| g.item == Some(10004))
+        .unwrap();
+    g.weight = 100;
+    let w = warnings(OPEN, &next, &def);
+    assert!(
+        w.iter()
+            .any(|x| x.contains("Trứng Linh Điểu") && x.contains("gấp")),
+        "{w:?}"
+    );
+    assert!(!w.iter().any(|x| x.contains("kỳ vọng")), "{w:?}");
+    // Rương nguyên liệu hiếm thêm Đá cấp 8: quà hiếm mới.
+    assert_eq!(next.opens[6].item, 642);
+    next.opens[6].gifts.push(OpenGift::item(10, 418, 1, 1));
+    let w = warnings(OPEN, &next, &def);
+    assert!(w.iter().any(|x| x.contains("mặc định không có")), "{w:?}");
+    // Trứng Gà ra 1.000 Xu khóa mỗi lần: kỳ vọng 1.000 > phí 500.
+    next.opens[0].gifts = vec![OpenGift::item(1, 41, 1000, 1000)];
+    assert_eq!(expected_value(&next, &next.opens[0]), (1000.0, false));
+    let w = warnings(OPEN, &next, &def);
+    assert!(
+        w.iter().any(|x| x.contains("kỳ vọng mỗi lần mở 1000 Xu")),
+        "{w:?}"
+    );
+    // Bảo rương: kỳ vọng là ước.
+    assert!(expected_value(&def, &def.opens[8]).1);
+    // Giá một món: giá mua lại, không có thì giá rẻ nhất ở cửa hàng NPC; đá chưa có giá nào.
+    use crate::open::unit_value;
+    assert_eq!(
+        unit_value(&def, 10002),
+        Some(73.0),
+        "Búa Sửa Chữa 73 Xu ở Dược phẩm"
+    );
+    assert_eq!(unit_value(&def, 416), None, "Đá cấp 6");
+    assert_eq!(unit_value(&def, 41), Some(1.0));
+    // Trứng Gà mặc định: có quà chưa có giá (đá, trứng) nên kỳ vọng là ước.
+    assert!(expected_value(&def, &def.opens[0]).1);
+}
+
+/// `[gear]` trừ `drop_quality`: đổi số thì giữ phần khác, sai thì báo câu của `gear::problems`.
+#[test]
+fn gear_patch_keeps_drop_quality_and_checks() {
+    let def = cat();
+    let v = Patch::current(GEAR, &def, &def).unwrap().to_json();
+    assert!(v.get("drop_quality").is_none(), "{v}");
+    let mut v = v;
+    v["shop_quality"] = json!(2);
+    v["element_match_percent"] = json!([0, 1, 6, 9]);
+    let next = patched(&def, &def, &Patch::from_json(GEAR, &v).unwrap()).unwrap();
+    assert_eq!(next.gear.shop_quality, 2);
+    assert_eq!(next.gear.element_match_percent, [0, 1, 6, 9]);
+    assert_eq!(next.gear.drop_quality, def.gear.drop_quality);
+    assert_eq!(next.gear.kinds, def.gear.kinds);
+    assert!(warnings(GEAR, &next, &def).is_empty());
+    // Đổi khoảng chỉ số: món đã có đổi theo, cảnh báo.
+    let mut k = v.clone();
+    k["kinds"][0]["main"]["max"] = json!(k["kinds"][0]["main"]["max"].as_u64().unwrap() + 5);
+    let n2 = patched(&def, &def, &Patch::from_json(GEAR, &k).unwrap()).unwrap();
+    assert!(warnings(GEAR, &n2, &def)[0].starts_with("gear.kinds"));
+    // `drop_quality` có khoá riêng: không nhận ở đây.
+    let mut dq = v.clone();
+    dq["drop_quality"] = json!([]);
+    assert!(Patch::from_json(GEAR, &dq)
+        .unwrap_err()
+        .starts_with("Sai dạng"));
+    for (field, value, want) in [
+        (
+            "quality_percent",
+            json!([0, 100, 115, 130]),
+            "gear: quality_percent cần 1–1000",
+        ),
+        ("shop_quality", json!(4), "gear: shop_quality ngoài 0..=3"),
+        (
+            "element_match_percent",
+            json!([0, 0, 0, 1001]),
+            "gear: element_match_percent cần 0–1000",
+        ),
+        (
+            "sets",
+            json!([{ "need": 4, "attack_percent": 8, "hp_percent": 8 },
+                   { "need": 3, "attack_percent": 1, "hp_percent": 1 }]),
+            "gear.sets need 3: cần 2–8, tăng dần",
+        ),
+    ] {
+        let mut b = v.clone();
+        b[field] = value;
+        let e = patched(&def, &def, &Patch::from_json(GEAR, &b).unwrap()).unwrap_err();
+        assert!(e.iter().any(|x| x.contains(want)), "{field}: {e:?}");
+    }
+    let mut b = v.clone();
+    b["plus"][0]["add"] = json!([5, 3]);
+    let e = patched(&def, &def, &Patch::from_json(GEAR, &b).unwrap()).unwrap_err();
+    assert!(
+        e.iter().any(|x| x.contains("add cần 1–16 số không giảm")),
+        "{e:?}"
+    );
+    // Về mặc định.
+    assert_eq!(reset(&next, &def, GEAR).unwrap().gear, def.gear);
+}
+
+/// Quà lên cấp: mốc không trùng, món có thật, quà không rỗng.
+#[test]
+fn level_mail_patch_checks_levels_and_items() {
+    use crate::mail::level::LevelMail;
+    use crate::welfare::Gift;
+    let def = cat();
+    assert!(!def.level_mails.is_empty());
+    let row = |level, xu_khoa, items: Vec<(u32, u16)>| LevelMail {
+        level,
+        gift: Gift { xu_khoa, items },
+    };
+    let good = vec![row(5, 100, vec![(7, 1)]), row(30, 0, vec![(415, 2)])];
+    let next = patched(&def, &def, &Patch::LevelMail(good.clone())).unwrap();
+    assert_eq!(next.level_mails, good);
+    let d = diff(
+        &Patch::current(LEVEL_MAIL, &def, &def).unwrap().to_json(),
+        &Patch::current(LEVEL_MAIL, &next, &def).unwrap().to_json(),
+    );
+    assert!(d.iter().any(|c| c.path.starts_with("[level=5]")), "{d:?}");
+    for (rows, want) in [
+        (
+            vec![row(5, 1, vec![]), row(5, 2, vec![])],
+            "level_mail 5: mốc bị trùng",
+        ),
+        (
+            vec![row(5, 0, vec![(999_999, 1)])],
+            "level_mail 5: vật phẩm 999999 không có",
+        ),
+        (
+            vec![row(5, 0, vec![(7, 0)])],
+            "level_mail 5: số lượng vật phẩm 7 phải lớn hơn 0",
+        ),
+        (vec![row(1, 10, vec![])], "level_mail 1: level phải từ 2"),
+        (vec![row(5, 0, vec![])], "level_mail 5: quà rỗng"),
+    ] {
+        let e = patched(&def, &def, &Patch::LevelMail(rows)).unwrap_err();
+        assert!(e.iter().any(|x| x.contains(want)), "{want}: {e:?}");
+    }
+    assert_eq!(
+        reset(&next, &def, LEVEL_MAIL).unwrap().level_mails,
+        def.level_mails
+    );
 }

@@ -164,6 +164,8 @@ async fn save(
                 at: a.now(),
                 actor: actor.0.clone(),
                 note: None,
+                // Sự kiện không có mục trong world.toml: không báo lệch.
+                base_hash: None,
             })
             .await?;
         a.shared.events.set_config(cfg);

@@ -1,6 +1,7 @@
 //! Bản sửa của quản trị viên cho một mục của `world.toml` (docs/rules/admin.md#cấu-hình): tên bản đồ, NPC, cổng, chỉ số
 //! quái, chỗ quái đứng, nhiệm vụ, đồ rơi theo nhóm cấp quái, đồ rơi riêng từng quái, tỉ lệ phẩm chất đồ rơi, cửa hàng,
-//! Đổi Lượng, boss bản đồ, mã quà tặng, Lật hình may mắn, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới.
+//! Đổi Lượng, boss bản đồ, mã quà tặng, Lật hình may mắn, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới,
+//! Mở hộp, `[gear]` (trừ `drop_quality`), quà lên cấp.
 //! `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
 //! bằng `Catalog::problems` như lúc khởi động.
 
@@ -16,10 +17,12 @@ use crate::boss::{MapBossDef, WorldBossDef};
 use crate::craft::CraftDef;
 use crate::daily::DailyRules;
 use crate::data::{Catalog, Drop, MapDef, MobDef, NpcDef, PortalDef, QuestDef, SpawnDef};
-use crate::gear::QualityBand;
+use crate::gear::{GearTuning, QualityBand};
 use crate::giftcode::GiftCode;
 use crate::ground::DropBand;
 use crate::lucky::LuckyRules;
+use crate::mail::level::LevelMail;
+use crate::open::OpenDef;
 use crate::shops::{ExchangeRules, ShopDef};
 use crate::smith::SmithRules;
 use crate::welfare::WelfareRules;
@@ -43,10 +46,13 @@ pub const CRAFTS: &str = "crafts";
 pub const WELFARE: &str = "welfare";
 pub const DAILY: &str = "daily";
 pub const WORLD_BOSSES: &str = "world_bosses";
+pub const OPEN: &str = "open";
+pub const GEAR: &str = "gear";
+pub const LEVEL_MAIL: &str = "level_mail";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (NPC trước nhiệm
 /// vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa thêm NPC hay chỗ đứng mới vẫn áp dụng được.
-pub const KEYS: [&str; 19] = [
+pub const KEYS: [&str; 22] = [
     MAPS,
     NPCS,
     PORTALS,
@@ -66,6 +72,9 @@ pub const KEYS: [&str; 19] = [
     WELFARE,
     DAILY,
     WORLD_BOSSES,
+    OPEN,
+    GEAR,
+    LEVEL_MAIL,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
@@ -164,6 +173,10 @@ pub enum Patch {
     Daily(DailyRules),
     /// Chỉ sửa được boss đã có: đồng hồ boss thế giới dựng các phiên lúc khởi động theo danh sách spawn.
     WorldBosses(Vec<WorldBossDef>),
+    Open(Vec<OpenDef>),
+    /// `[gear]` trừ `drop_quality` (khoá riêng).
+    Gear(Box<GearTuning>),
+    LevelMail(Vec<LevelMail>),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -208,6 +221,9 @@ impl Patch {
             WELFARE => Self::Welfare(read(value)?),
             DAILY => Self::Daily(read(value)?),
             WORLD_BOSSES => Self::WorldBosses(read(value)?),
+            OPEN => Self::Open(read(value)?),
+            GEAR => Self::Gear(Box::new(read(value)?)),
+            LEVEL_MAIL => Self::LevelMail(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -233,6 +249,9 @@ impl Patch {
             Self::Welfare(_) => WELFARE,
             Self::Daily(_) => DAILY,
             Self::WorldBosses(_) => WORLD_BOSSES,
+            Self::Open(_) => OPEN,
+            Self::Gear(_) => GEAR,
+            Self::LevelMail(_) => LEVEL_MAIL,
         }
     }
 
@@ -257,6 +276,9 @@ impl Patch {
             Self::Welfare(x) => serde_json::to_value(x),
             Self::Daily(x) => serde_json::to_value(x),
             Self::WorldBosses(x) => serde_json::to_value(x),
+            Self::Open(x) => serde_json::to_value(x),
+            Self::Gear(x) => serde_json::to_value(x),
+            Self::LevelMail(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -357,6 +379,9 @@ impl Patch {
                 }
                 cat.world_bosses = list.clone();
             }
+            Self::Open(x) => cat.opens = x.clone(),
+            Self::Gear(x) => x.put(&mut cat.gear),
+            Self::LevelMail(x) => cat.level_mails = x.clone(),
         }
         Ok(())
     }
@@ -389,8 +414,62 @@ impl Patch {
             WELFARE => Self::Welfare(cat.welfare.clone()),
             DAILY => Self::Daily(cat.daily.clone()),
             WORLD_BOSSES => Self::WorldBosses(cat.world_bosses.clone()),
+            OPEN => Self::Open(cat.opens.clone()),
+            GEAR => Self::Gear(Box::new(GearTuning::of(&cat.gear))),
+            LEVEL_MAIL => Self::LevelMail(cat.level_mails.clone()),
             _ => return None,
         })
+    }
+}
+
+/// JSON chuẩn của mục `key` trong `default` (`world.toml`), để băm làm dấu gốc của bản sửa (báo lệch world.toml,
+/// docs/rules/admin.md#báo-lệch-worldtoml). Khác `Patch::current` ở `mob_drops`: gồm đồ rơi của **mọi** quái (bản sửa
+/// chỉ lưu quái khác mặc định, nên dấu phải phủ cả bảng mặc định). Khoá object xếp theo thứ tự chữ, không khoảng trắng:
+/// cùng dữ liệu luôn ra cùng chuỗi. `None` khi `key` không phải mục sửa được.
+pub fn default_canonical(key: &str, default: &Catalog) -> Option<String> {
+    let value = if key == MOB_DROPS {
+        let all: MobDrops = default
+            .mobs
+            .iter()
+            .map(|m| (m.id, m.drops.clone()))
+            .collect();
+        serde_json::to_value(all).unwrap_or(Value::Null)
+    } else {
+        Patch::current(key, default, default)?.to_json()
+    };
+    let mut out = String::new();
+    canonical(&value, &mut out);
+    Some(out)
+}
+
+/// `v` thành chuỗi JSON với khoá object xếp theo thứ tự chữ (không phụ thuộc cách `serde_json` giữ thứ tự khoá).
+fn canonical(v: &Value, out: &mut String) {
+    match v {
+        Value::Object(m) => {
+            let mut keys: Vec<&String> = m.keys().collect();
+            keys.sort();
+            out.push('{');
+            for (i, k) in keys.into_iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                out.push_str(&Value::String(k.clone()).to_string());
+                out.push(':');
+                canonical(&m[k], out);
+            }
+            out.push('}');
+        }
+        Value::Array(items) => {
+            out.push('[');
+            for (i, x) in items.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                canonical(x, out);
+            }
+            out.push(']');
+        }
+        x => out.push_str(&x.to_string()),
     }
 }
 
@@ -429,7 +508,8 @@ pub fn reset(cat: &Catalog, default: &Catalog, key: &str) -> Option<Catalog> {
 }
 
 /// Cảnh báo (không chặn) cho bản sửa mục `key`: nhiệm vụ bị bỏ hay bớt bước, Pháp sư tách đá lãi hơn đập
-/// (`smith::split_warnings`), và với cửa hàng chỉ xét các dòng khác `world.toml`:
+/// (`smith::split_warnings`), Mở hộp (`open::warnings`: quà hiếm ra nhiều hơn, kỳ vọng vượt phí), `[gear]`
+/// (`gear::tuning_warnings`: chỉ số món đã có đổi theo), và với cửa hàng chỉ xét các dòng khác `world.toml`:
 /// - giá dưới 50% hay trên 200% giá mặc định của cùng ô;
 /// - bán bằng Xu khóa rẻ hơn mức thấp nhất của `world.toml` so với giá Xu của chính món đó (game gốc vốn bán bằng Xu
 ///   khóa rẻ hơn Xu một chút, nên so với tỉ lệ thấp nhất có sẵn).
@@ -438,6 +518,8 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
         SHOPS => shop_warnings(next, default),
         QUESTS => quest_warnings(next, default),
         SMITH => crate::smith::split_warnings(&next.smith, &default.smith),
+        OPEN => crate::open::warnings(next, default),
+        GEAR => crate::gear::tuning_warnings(&next.gear, &default.gear),
         _ => Vec::new(),
     }
 }
@@ -543,7 +625,7 @@ pub struct Change {
     pub after: Option<Value>,
 }
 
-/// Các ô khác nhau giữa hai JSON cùng dạng. Mảng các object có `id`, `slot`, `spawn`, `code`, `level` hay `min_level` thì so theo
+/// Các ô khác nhau giữa hai JSON cùng dạng. Mảng các object có `id`, `slot`, `spawn`, `code`, `level`, `min_level` hay `item` thì so theo
 /// trường đó (thêm, bớt một dòng không làm các dòng sau thành "đổi"); mảng khác so theo vị trí.
 pub fn diff(before: &Value, after: &Value) -> Vec<Change> {
     let (mut a, mut b) = (BTreeMap::new(), BTreeMap::new());
@@ -573,7 +655,7 @@ pub fn diff(before: &Value, after: &Value) -> Vec<Change> {
     out
 }
 
-const ID_FIELDS: [&str; 6] = ["id", "slot", "spawn", "code", "level", "min_level"];
+const ID_FIELDS: [&str; 7] = ["id", "slot", "spawn", "code", "level", "min_level", "item"];
 
 fn flatten(prefix: &str, v: &Value, out: &mut BTreeMap<String, Value>) {
     let join = |k: &str| {

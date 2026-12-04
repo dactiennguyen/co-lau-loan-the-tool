@@ -1,5 +1,6 @@
 //! Cấu hình sửa được lúc chạy (`docs/rules/admin.md#cấu-hình`): bản đồ, NPC, cổng, quái, nhiệm vụ, đồ rơi, cửa hàng, Đổi
-//! Lượng, boss bản đồ, mã quà tặng, Lật hình, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới. `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
+//! Lượng, boss bản đồ, mã quà tặng, Lật hình, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới, Mở hộp,
+//! `[gear]`, quà lên cấp. `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
 //! ngay vào `CatalogCell`, còn sau khi khởi động lại.
 //! Mọi lệnh ghi có `dryRun=true` (kiểm và xem khác biệt, không lưu) và `version` (409 khi có người vừa sửa).
 
@@ -45,6 +46,9 @@ pub fn label(key: &str) -> String {
         tuning::WELFARE => T::ConfigWelfare,
         tuning::DAILY => T::ConfigDaily,
         tuning::WORLD_BOSSES => T::ConfigWorldBosses,
+        tuning::OPEN => T::ConfigOpen,
+        tuning::GEAR => T::ConfigGear,
+        tuning::LEVEL_MAIL => T::ConfigLevelMail,
         _ => return String::new(),
     };
     game_i18n::vi(&t)
@@ -86,12 +90,20 @@ pub struct ConfigKeyOut {
     pub note: Option<String>,
     /// Bản đã lưu không áp dụng được lúc khởi động (đang chạy mặc định): các lỗi.
     pub invalid: Option<Vec<String>>,
+    /// Đang chạy bản sửa, và mục này trong `world.toml` đã đổi sau lúc lưu bản sửa (hash mặc định khác `base_hash`
+    /// của dòng đó). Bản sửa vẫn chạy; `DELETE` để về mặc định mới, hay `POST /config/{key}/keep` để giữ.
+    pub default_changed: bool,
+    /// Đang chạy bản sửa lưu trước khi có dấu mặc định (`base_hash` NULL): không biết `world.toml` có đổi sau đó không.
+    pub base_unknown: bool,
 }
 
 fn key_out(a: &Admin, key: &'static str, row: Option<&ConfigVersion>) -> ConfigKeyOut {
     let cat = a.shared.cat();
     let def = a.shared.catalog.default_catalog();
     let overridden = Patch::current(key, &cat, &def) != Patch::current(key, &def, &def);
+    let invalid = a.shared.catalog.invalid().remove(key);
+    // Bản đang chạy là bản sửa: dòng mới nhất có giá trị và đã áp dụng được (bản lỗi thì đang chạy mặc định).
+    let running = row.filter(|r| r.value.is_some() && invalid.is_none());
     ConfigKeyOut {
         key,
         label: label(key),
@@ -100,7 +112,9 @@ fn key_out(a: &Admin, key: &'static str, row: Option<&ConfigVersion>) -> ConfigK
         at: row.map(|r| r.at),
         actor: row.map(|r| r.actor.clone()),
         note: row.and_then(|r| r.note.clone()),
-        invalid: a.shared.catalog.invalid().remove(key),
+        invalid,
+        default_changed: running.is_some_and(|r| a.shared.catalog.default_changed(r)),
+        base_unknown: running.is_some_and(|r| r.base_hash.is_none()),
     }
 }
 
@@ -221,6 +235,13 @@ pub(crate) enum Next {
     Reset,
     /// Sửa từ bản đang chạy, đọc trong khoá sửa cấu hình (không ghi đè lần sửa của người khác vừa lưu).
     Edit(EditFn),
+    /// Áp dụng lại một bản cũ, giữ dấu mặc định của bản đó: bản làm trên `world.toml` cũ vẫn báo lệch.
+    Restore {
+        value: Value,
+        base_hash: Option<String>,
+    },
+    /// "Giữ bản sửa": lưu lại đúng bản đang chạy với dấu `world.toml` hiện tại (tắt báo lệch).
+    Keep,
 }
 
 /// Kiểm `next`, so với bản đang chạy, lưu và áp dụng khi không phải dry run.
@@ -259,10 +280,17 @@ pub(crate) async fn apply(
             ));
         }
         let (cat, def) = (a.shared.cat(), a.shared.catalog.default_catalog());
+        // Dấu mặc định lưu kèm: bản cũ đem lại thì giữ dấu của nó, còn lại là dấu world.toml đang nạp.
+        let mut kept_base = None;
         let next = match next {
             Next::Value(v) => Some(v),
             Next::Reset => None,
             Next::Edit(f) => Some(f(&cat)?),
+            Next::Restore { value, base_hash } => {
+                kept_base = Some(base_hash);
+                Some(value)
+            }
+            Next::Keep => Some(value_of(key, &cat, &def)),
         };
         let result = match &next {
             Some(v) => Patch::from_json(key, v)
@@ -331,6 +359,9 @@ pub(crate) async fn apply(
                 at: a.now(),
                 actor: actor.0.clone(),
                 note: (!note.is_empty()).then(|| note.to_string()),
+                base_hash: next
+                    .as_ref()
+                    .and(kept_base.unwrap_or_else(|| a.shared.catalog.default_hash(key))),
             })
             .await?;
         a.shared.catalog.replace(next_cat, key);
@@ -348,6 +379,11 @@ pub(crate) async fn apply(
         if key == tuning::MOBS || key == tuning::SPAWNS {
             // Tên, cấp quái và chỗ đứng nằm trong gói Mobs: gửi lại cho mọi khu đang có người.
             game_server::admin_support::resend_mobs(&a.shared);
+        }
+        if key == tuning::GEAR {
+            // Chỉ số món (bản ghi món), chỉ số nhân vật (CharacterInfo) tính lại theo `[gear]`: mỗi người online nhận
+            // lại các gói đó, phiên của họ tự đọc nhân vật nên không lẫn với gói đang xử lý.
+            game_server::admin_support::resend_gear(&a.shared);
         }
         out.applied = true;
         out.version = id;
@@ -506,7 +542,10 @@ pub(crate) async fn restore(
         }));
     };
     let value = match row.value {
-        Some(t) => Next::Value(serde_json::from_str(&t).map_err(ApiError::server)?),
+        Some(t) => Next::Restore {
+            value: serde_json::from_str(&t).map_err(ApiError::server)?,
+            base_hash: row.base_hash,
+        },
         None => Next::Reset,
     };
     let note = if q.note.trim().is_empty() {
@@ -517,6 +556,63 @@ pub(crate) async fn restore(
     let action = format!("config.{key}.restore");
     apply(
         &a, &actor, &key, value, q.version, &note, q.dry_run, &action, None,
+    )
+    .await
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
+pub(crate) struct KeepReq {
+    /// `version` lúc đọc; khác bản mới nhất thì 409. Bỏ trống thì lấy bản sửa đang chạy lúc gọi.
+    version: Option<u64>,
+    /// Ghi chú cho lịch sử, bắt buộc khi áp dụng (vì sao vẫn chạy bản sửa khi world.toml đã đổi); dry run thì bỏ trống
+    /// được.
+    #[serde(default)]
+    note: String,
+}
+
+/// "Giữ bản sửa" (báo lệch world.toml): lưu lại đúng bản đang chạy với dấu `world.toml` hiện tại, nên
+/// `defaultChanged` và `baseUnknown` tắt. Không đổi gì của game; ghi chú bắt buộc; có lịch sử và audit
+/// `config.<key>.keep`.
+#[utoipa::path(post, path = "/config/{key}/keep", tag = "Cấu hình",
+    params(("key" = String, Path, description = "Mục cấu hình"), DryRunQ),
+    request_body = KeepReq,
+    responses(
+        (status = 200, body = ApiResponse<ApplyOut>),
+        (status = 400, description = "Thiếu ghi chú, hay mục đang chạy mặc định (không có bản sửa để giữ)", body = ApiErrorBody),
+        (status = 404, description = "Không có mục này", body = ApiErrorBody),
+        (status = 409, description = "Có người vừa sửa (version cũ)", body = ApiErrorBody),
+    ))]
+pub(crate) async fn keep(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(key): PathArg<String>,
+    QueryArg(q): QueryArg<DryRunQ>,
+    Body(req): Body<KeepReq>,
+) -> ApiResult<ApplyOut> {
+    check_key(&key)?;
+    let invalid = a.shared.catalog.invalid().contains_key(&key);
+    let Some(row) = version_of(&a, &key)
+        .await?
+        .filter(|r| r.value.is_some() && !invalid)
+    else {
+        return Err(ApiError::invalid(AdminError::NothingToKeep { key }));
+    };
+    if !q.dry_run && req.note.trim().is_empty() {
+        return Err(ApiError::invalid(AdminError::KeepNeedsNote));
+    }
+    let action = format!("config.{key}.keep");
+    apply(
+        &a,
+        &actor,
+        &key,
+        Next::Keep,
+        req.version.or(Some(row.id)),
+        &req.note,
+        q.dry_run,
+        &action,
+        None,
     )
     .await
 }

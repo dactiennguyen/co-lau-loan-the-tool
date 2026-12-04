@@ -1548,7 +1548,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 70, "{ops:#?}");
+    assert_eq!(ops.len(), 71, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -1719,6 +1719,7 @@ async fn config_is_checked_previewed_saved_and_survives_a_restart() {
             at: 1,
             actor: "token".into(),
             note: None,
+            base_hash: None,
         })
         .await
         .unwrap();
@@ -1740,6 +1741,192 @@ async fn config_is_checked_previewed_saved_and_survives_a_restart() {
         row["invalid"][0].as_str().unwrap().contains("999999"),
         "{row}"
     );
+}
+
+/// Báo lệch world.toml (docs/rules/admin.md#báo-lệch-worldtoml): lưu bản sửa, "đổi world.toml" (dựng lại server trên
+/// cùng store với catalog khác), cờ bật; Giữ bản sửa thì tắt; quay lại bản cũ giữ dấu cũ; về mặc định thì tắt; dòng cũ
+/// không có dấu thì `baseUnknown`.
+#[tokio::test]
+async fn config_flags_a_world_toml_change_after_a_saved_override() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let boot = |cat: Catalog| {
+        let s = Shared::with_today(store.clone(), day).with_catalog(cat);
+        let warnings = ready(s.catalog.apply_saved(store.as_ref())).unwrap();
+        (s, warnings)
+    };
+    let path = "/api/v1/admin/config/luong_exchange";
+    let flags = |v: &Value| (v["defaultChanged"].clone(), v["baseUnknown"].clone());
+    let off = (json!(false), json!(false));
+    let row_of = |list: Value, key: &str| {
+        list.as_array()
+            .unwrap()
+            .iter()
+            .find(|k| k["key"] == key)
+            .unwrap()
+            .clone()
+    };
+
+    let (shared, _) = boot(Catalog::builtin());
+    let app = app_with(shared.clone(), None);
+    let list = get(&app, "/api/v1/admin/config").await.json();
+    assert!(
+        list.as_array().unwrap().iter().all(|k| flags(k) == off),
+        "{list}"
+    );
+    let before = shared.cat().luong_exchange.clone();
+    let mut next = serde_json::to_value(&before).unwrap();
+    next["xu"] = json!(before.xu + 1000);
+    let r = call(
+        &app,
+        Method::PUT,
+        path,
+        Some(json!({ "value": next, "note": "Tăng Xu" })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let v1 = r.json()["version"].as_u64().unwrap();
+    assert_eq!(flags(&get(&app, path).await.json()), off);
+    // Dòng lưu kèm dấu world.toml lúc lưu.
+    let saved = ready(store.config_get(v1)).unwrap().unwrap();
+    assert_eq!(
+        saved.base_hash,
+        shared.catalog.default_hash("luong_exchange")
+    );
+    assert_eq!(saved.base_hash.as_ref().map(String::len), Some(64));
+
+    // world.toml đổi mục khác: không báo.
+    let mut other = Catalog::builtin();
+    other.shops[0].rows[0].price += 1;
+    let (s2, warnings) = boot(other);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(flags(&get(&app_with(s2, None), path).await.json()), off);
+
+    // world.toml đổi đúng mục này: bản sửa vẫn chạy, cờ bật, khởi động có cảnh báo.
+    let mut changed = Catalog::builtin();
+    changed.luong_exchange.xu_khoa += 7;
+    let (s3, warnings) = boot(changed.clone());
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].contains("luong_exchange"), "{warnings:?}");
+    assert_eq!(s3.cat().luong_exchange.xu, before.xu + 1000);
+    assert_eq!(
+        s3.cat().luong_exchange.xu_khoa,
+        before.xu_khoa,
+        "chạy bản sửa"
+    );
+    let app3 = app_with(s3.clone(), None);
+    let g = get(&app3, path).await.json();
+    assert_eq!(flags(&g), (json!(true), json!(false)), "{g}");
+    assert_eq!(g["default"]["xu_khoa"], before.xu_khoa + 7);
+    let list = get(&app3, "/api/v1/admin/config").await.json();
+    assert_eq!(
+        flags(&row_of(list.clone(), "luong_exchange")),
+        (json!(true), json!(false))
+    );
+    assert_eq!(flags(&row_of(list, "shops")), off);
+
+    // So với mặc định = thử về mặc định: thấy ô world.toml mới.
+    let d = call(&app3, Method::DELETE, &format!("{path}?dryRun=true"), None)
+        .await
+        .json();
+    let paths: Vec<&str> = d["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(paths, ["xu", "xu_khoa"], "{d}");
+
+    // Giữ bản sửa: dry run không cần ghi chú, áp dụng thì cần.
+    let keep = format!("{path}/keep");
+    let r = post(
+        &app3,
+        &format!("{keep}?dryRun=true"),
+        json!({ "version": v1 }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["applied"], false);
+    assert!(
+        r.json()["changes"].as_array().unwrap().is_empty(),
+        "{}",
+        r.text
+    );
+    let r = post(&app3, &keep, json!({ "version": v1, "note": "  " })).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(
+        r.error().starts_with("Giữ bản sửa cần ghi chú"),
+        "{}",
+        r.text
+    );
+    let r = post(&app3, &keep, json!({ "version": v1 + 99, "note": "x" })).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.text);
+    let r = post(&app3, &keep, json!({ "version": v1, "note": "Giữ giá Xu" })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let v2 = r.json()["version"].as_u64().unwrap();
+    let g = get(&app3, path).await.json();
+    assert_eq!(flags(&g), off, "{g}");
+    assert_eq!(g["value"]["xu"], before.xu + 1000);
+    assert_eq!(
+        g["value"]["xu_khoa"], before.xu_khoa,
+        "giữ đúng bản đang chạy"
+    );
+    assert_eq!(g["note"], "Giữ giá Xu");
+    assert_eq!(
+        ready(store.config_get(v2)).unwrap().unwrap().base_hash,
+        s3.catalog.default_hash("luong_exchange")
+    );
+    // Khởi động lại trên world.toml mới: hết cảnh báo.
+    assert!(boot(changed.clone()).1.is_empty());
+
+    // Quay lại bản 1 giữ dấu của bản 1 (làm trên world.toml cũ): cờ bật lại.
+    let r = post(&app3, &format!("{path}/restore/{v1}"), json!({})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(
+        flags(&get(&app3, path).await.json()),
+        (json!(true), json!(false))
+    );
+
+    // Về mặc định: cờ tắt; không còn bản sửa để giữ.
+    let r = delete(&app3, path).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(flags(&get(&app3, path).await.json()), off);
+    assert_eq!(s3.cat().luong_exchange, changed.luong_exchange);
+    let r = post(&app3, &keep, json!({ "note": "x" })).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(r.error().contains("đang chạy mặc định"), "{}", r.text);
+
+    let logs = get(&app3, "/api/v1/admin/logs?limit=50").await.json();
+    assert!(
+        logs["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|e| e["action"] == "config.luong_exchange.keep"),
+        "{logs}"
+    );
+
+    // Dòng lưu trước migration 0041 (không có dấu): không biết gốc, không báo lệch.
+    ready(store.config_save(game_storage::ConfigVersion {
+        id: 0,
+        key: "luong_exchange".into(),
+        value: Some(next.to_string()),
+        at: 1,
+        actor: "token".into(),
+        note: None,
+        base_hash: None,
+    }))
+    .unwrap();
+    let (s4, warnings) = boot(changed);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let app4 = app_with(s4, None);
+    assert_eq!(
+        flags(&get(&app4, path).await.json()),
+        (json!(false), json!(true))
+    );
+    // Giữ bản sửa ghi dấu cho dòng đó.
+    let r = post(&app4, &keep, json!({ "note": "Ghi dấu" })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(flags(&get(&app4, path).await.json()), off);
 }
 
 #[tokio::test]
@@ -3164,6 +3351,200 @@ async fn round_two_keys_are_editable_and_world_bosses_wait_for_the_open_session(
     assert_eq!(cat.crafts[0].xu, 4321);
     assert_eq!(cat.daily.per_day, 5);
     assert_eq!(cat.welfare.day[0].xu_khoa, 4321);
+}
+
+/// Đợt 3 (docs/remake/admin-config-plan.md#đợt-3-0412…): Mở hộp, `[gear]`, quà lên cấp đi đúng khuôn: thử trước không đổi
+/// gì, áp dụng thì bản đang chạy thấy ngay, có lịch sử thao tác, quay lại, về mặc định; sai thì 400 với câu của
+/// `Catalog::problems`.
+#[tokio::test]
+async fn round_three_keys_are_editable_restored_and_reset() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    let app = app_with(shared.clone(), None);
+    let def = shared.cat();
+    let r = get(&app, "/api/v1/admin/config").await;
+    let list = r.json();
+    for (k, label) in [
+        ("open", "Mở hộp"),
+        ("gear", "Trang bị"),
+        ("level_mail", "Quà lên cấp"),
+    ] {
+        let row = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["key"] == k)
+            .unwrap_or_else(|| panic!("{k}: {list}"));
+        assert_eq!(row["label"], label, "{row}");
+        assert_eq!(row["overridden"], false);
+    }
+
+    // Mở hộp: Trứng Gà ra 5–5 Kim Thạch, phí 800.
+    let path = "/api/v1/admin/config/open";
+    let g = get(&app, path).await.json();
+    assert_eq!(g["value"], g["default"]);
+    let mut opens = g["value"].clone();
+    assert_eq!(opens[0]["item"], 10003);
+    opens[0]["fee"] = json!(800);
+    opens[0]["gifts"] = json!([{ "weight": 1, "item": 9, "min": 5, "max": 5 }]);
+    let r = call(
+        &app,
+        Method::PUT,
+        &format!("{path}?dryRun=true"),
+        Some(json!({ "value": opens, "version": 0 })),
+    )
+    .await;
+    assert_eq!(r.json()["applied"], false, "{}", r.text);
+    assert_eq!(r.json()["problems"], json!([]), "{}", r.text);
+    assert!(
+        r.json()["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["path"] == "[item=10003].fee"),
+        "{}",
+        r.text
+    );
+    assert_eq!(shared.cat().opens, def.opens, "thử trước không đổi gì");
+    // Quà hiếm ra nhiều hơn: cảnh báo trong lần thử, không chặn.
+    let mut rare = g["value"].clone();
+    for gift in rare[0]["gifts"].as_array_mut().unwrap() {
+        if gift["item"] == 10004 {
+            gift["weight"] = json!(300);
+        }
+    }
+    let r = call(
+        &app,
+        Method::PUT,
+        &format!("{path}?dryRun=true"),
+        Some(json!({ "value": rare })),
+    )
+    .await;
+    assert_eq!(r.json()["problems"], json!([]), "{}", r.text);
+    assert!(r.text.contains("gấp"), "{}", r.text);
+    // Sai luật: 400, không đổi gì.
+    let mut bad = opens.clone();
+    bad[0]["gifts"][0]["weight"] = json!(0);
+    let r = call(&app, Method::PUT, path, Some(json!({ "value": bad }))).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(
+        r.text.contains("open 10003: phần quà 1 cần weight > 0"),
+        "{}",
+        r.text
+    );
+    let r = call(
+        &app,
+        Method::PUT,
+        path,
+        Some(json!({ "value": opens, "version": 0, "note": "Trứng Gà thử" })),
+    )
+    .await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    let v1 = r.json()["version"].as_u64().unwrap();
+    let cat = shared.cat();
+    assert_eq!(cat.opens[0].fee, 800);
+    assert_eq!(cat.opens[0].gifts.len(), 1);
+    assert_eq!(cat.opens[1..], def.opens[1..]);
+    // Về mặc định rồi quay lại bản 1.
+    let r = delete(&app, &format!("{path}?version={v1}")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().opens, def.opens);
+    let r = post(&app, &format!("{path}/restore/{v1}"), json!({})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().opens[0].fee, 800);
+    let h = get(&app, &format!("{path}/history")).await.json();
+    assert_eq!(h["total"], 3, "{h}");
+    // Xuất TOML có mục này.
+    let t = get(&app, "/api/v1/admin/config/export").await.json();
+    assert_eq!(t["keys"], json!(["open"]), "{t}");
+    assert!(
+        t["toml"].as_str().unwrap().contains("open: thay [[open]]"),
+        "{t}"
+    );
+    // Khởi động lại trên cùng database: bản sửa còn.
+    let again = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    assert!(again
+        .catalog
+        .apply_saved(store.as_ref())
+        .await
+        .unwrap()
+        .is_empty());
+    assert_eq!(again.cat().opens[0].fee, 800);
+
+    // Trang bị: đổi % đúng hệ và phẩm chất đồ cửa hàng; drop_quality giữ nguyên.
+    let path = "/api/v1/admin/config/gear";
+    let g = get(&app, path).await.json();
+    let mut gear = g["value"].clone();
+    assert!(gear.get("drop_quality").is_none(), "{gear}");
+    gear["element_match_percent"] = json!([1, 2, 7, 9]);
+    gear["shop_quality"] = json!(2);
+    let r = call(&app, Method::PUT, path, Some(json!({ "value": gear }))).await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    let v1 = r.json()["version"].as_u64().unwrap();
+    assert_eq!(shared.cat().gear.element_match_percent, [1, 2, 7, 9]);
+    assert_eq!(shared.cat().gear.shop_quality, 2);
+    assert_eq!(shared.cat().gear.drop_quality, def.gear.drop_quality);
+    let mut bad = gear.clone();
+    bad["quality_percent"] = json!([0, 100, 115, 130]);
+    let r = call(
+        &app,
+        Method::PUT,
+        &format!("{path}?dryRun=true"),
+        Some(json!({ "value": bad })),
+    )
+    .await;
+    assert!(
+        r.json()["problems"][0]
+            .as_str()
+            .unwrap()
+            .contains("quality_percent cần 1–1000"),
+        "{}",
+        r.text
+    );
+    let r = delete(&app, path).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().gear, def.gear);
+    let r = post(&app, &format!("{path}/restore/{v1}"), json!({})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().gear.shop_quality, 2);
+
+    // Quà lên cấp: mốc 20 đổi Xu khóa; mốc trùng bị từ chối.
+    let path = "/api/v1/admin/config/level_mail";
+    let g = get(&app, path).await.json();
+    let mut rows = g["value"].clone();
+    assert_eq!(rows[0]["level"], 20);
+    rows[0]["gift"]["xu_khoa"] = json!(12345);
+    let r = call(&app, Method::PUT, path, Some(json!({ "value": rows }))).await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    assert_eq!(shared.cat().level_mails[0].gift.xu_khoa, 12345);
+    let mut dup = rows.clone();
+    dup[1]["level"] = json!(20);
+    let r = call(&app, Method::PUT, path, Some(json!({ "value": dup }))).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(r.text.contains("level_mail 20: mốc bị trùng"), "{}", r.text);
+    let r = delete(&app, path).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().level_mails, def.level_mails);
+
+    let logs = get(&app, "/api/v1/admin/logs?limit=100").await.json();
+    let actions: Vec<String> = logs["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["action"].as_str().unwrap().to_string())
+        .collect();
+    for a in [
+        "config.open.set",
+        "config.open.reset",
+        "config.open.restore",
+        "config.gear.set",
+        "config.gear.reset",
+        "config.gear.restore",
+        "config.level_mail.set",
+        "config.level_mail.reset",
+    ] {
+        assert!(actions.iter().any(|x| x == a), "{a}: {actions:?}");
+    }
 }
 
 /// Thống kê mã quà tặng: lượt mã dùng chung (cả mã đã bỏ), lô, theo ngày, thư chưa bấm nhận, quà đã phát.

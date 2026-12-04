@@ -259,6 +259,21 @@ trong `[gear]` của `world.toml`.
 
 Danh mục đủ 731 món của game, ý nghĩa, cách dùng và server đã dùng được chưa: [item-catalog.md](item-catalog.md).
 
+## Cấu hình
+
+Số trong `[gear]` của world.toml là mặc định, admin sửa được lúc chạy (04/12): khoá cấu hình `gear` thay `quality_percent`,
+`shop_quality`, `element_match_percent`, `[[gear.sets]]`, `[[gear.plus]]`, `[[gear.kinds]]` (không gồm
+`[[gear.drop_quality]]`, khoá `drop_quality`), màn **Trang bị** (`/gear`, [admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)),
+kiểm như lúc khởi động.
+
+- Client Unity không tự tính số nào ở đây: `ItemCatalog` không có chỉ số; chỉ số món đi trong bản ghi món, chỉ số nhân vật
+  trong CharacterInfo, dòng "Đúng hệ", "Bộ cùng hệ" trong GearBonus (152). Nên mọi ô sửa được; trang chỉ khoá vị trí, bậc,
+  tên chỉ số của mỗi dòng `kinds` (thêm, bớt dòng là việc của world.toml).
+- Chỉ số tính lại từ mã bốc mỗi lần đọc (không lưu), nên đổi `kinds`, `quality_percent`, `plus` là đổi chỉ số **mọi món đã
+  có**; server cảnh báo (không chặn) khi ba phần này khác mặc định.
+- Áp dụng, về mặc định, quay lại xong thì mọi người đang online nhận lại CharacterInfo, đồ đang mặc, túi, độ bền theo bảng
+  mới (`handlers::gear::refresh`, chạy trong vòng xử lý gói của từng kết nối).
+
 ## Dùng vật phẩm
 
 - Chỉ món có `use`; hồi tới mức tối đa, HP đã đầy thì báo "HP đã đầy" và không mất bình.

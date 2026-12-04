@@ -186,7 +186,7 @@ fn one() -> u32 {
 
 /// Khoảng bốc đều `min..=max` của một chỉ số (phẩm chất Hiếm, +0). Trong bộ phụ: `always` luôn có (bốc trước),
 /// các dòng khác bốc theo `weight`, không trùng chỉ số.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StatRange {
     pub stat: Stat,
@@ -199,7 +199,7 @@ pub struct StatRange {
 }
 
 /// Một loại trang bị ở một bậc: chỉ số chính, số dòng phụ và bộ chỉ số phụ để bốc.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GearKind {
     pub slot: EquipSlot,
@@ -213,7 +213,7 @@ pub struct GearKind {
 }
 
 /// Lượng cường hoá cộng dồn của một chỉ số ở một bậc: `add[n − 1]` là tổng thêm ở +n.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlusRow {
     pub tier: u16,
@@ -284,6 +284,65 @@ impl Default for GearRules {
             ],
         }
     }
+}
+
+/// Phần `[gear]` admin sửa được lúc chạy (khoá `gear`, docs/rules/admin.md#cấu-hình): mọi trường trừ `drop_quality` (khoá
+/// riêng `drop_quality`). Client không tự tính số nào ở đây: chỉ số món đi trong bản ghi món, chỉ số nhân vật trong
+/// CharacterInfo, dòng đúng hệ và bộ cùng hệ trong GearBonus (docs/rules/items.md#chỉ-số-riêng-từng-món).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GearTuning {
+    pub quality_percent: [u32; 4],
+    pub shop_quality: u8,
+    pub element_match_percent: [u32; 4],
+    pub sets: Vec<SetTier>,
+    pub plus: Vec<PlusRow>,
+    pub kinds: Vec<GearKind>,
+}
+
+impl GearTuning {
+    pub fn of(g: &GearRules) -> Self {
+        GearTuning {
+            quality_percent: g.quality_percent,
+            shop_quality: g.shop_quality,
+            element_match_percent: g.element_match_percent,
+            sets: g.sets.clone(),
+            plus: g.plus.clone(),
+            kinds: g.kinds.clone(),
+        }
+    }
+
+    /// Thay các trường này của `g`, giữ `drop_quality`.
+    pub fn put(&self, g: &mut GearRules) {
+        g.quality_percent = self.quality_percent;
+        g.shop_quality = self.shop_quality;
+        g.element_match_percent = self.element_match_percent;
+        g.sets = self.sets.clone();
+        g.plus = self.plus.clone();
+        g.kinds = self.kinds.clone();
+    }
+}
+
+/// Cảnh báo (không chặn) cho bản sửa khoá `gear`: chỉ số món không lưu mà tính lại từ mã bốc mỗi lần, nên đổi khoảng,
+/// phẩm chất hay bảng cường hoá làm đổi chỉ số của **mọi món đã có**, không chỉ món mới.
+pub fn tuning_warnings(next: &GearRules, default: &GearRules) -> Vec<String> {
+    let mut out = Vec::new();
+    if next.kinds != default.kinds {
+        out.push(
+            "gear.kinds khác mặc định: chỉ số gốc của mọi món đã có (kể cả món người chơi đang mặc) tính lại theo khoảng mới"
+                .to_string(),
+        );
+    }
+    if next.quality_percent != default.quality_percent {
+        out.push(
+            "quality_percent khác mặc định: chỉ số mọi món đã có đổi theo % phẩm chất mới"
+                .to_string(),
+        );
+    }
+    if next.plus != default.plus {
+        out.push("gear.plus khác mặc định: phần cường hoá của mọi món +1 trở lên đã có đổi theo bảng mới".to_string());
+    }
+    out
 }
 
 pub const PLUS_MAX: usize = 16;

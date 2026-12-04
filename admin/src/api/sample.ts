@@ -21,6 +21,7 @@ import type {
   MapBossDef,
   MapBossesStatus,
   ConfigChange,
+  ConfigInfo,
   ConfigKey,
   ConfigVersionRow,
   DropBand,
@@ -33,6 +34,9 @@ import type {
   SmithRules,
   WelfareRules,
   WorldBossDef,
+  OpenDef,
+  GearTuning,
+  LevelMail,
   Expect,
   MobDrops,
   MobDropsMap,
@@ -288,6 +292,17 @@ const itemDefs: ItemDef[] = [
   { id: 617, name: "Chuyển hoá trang bị trung cấp", kind: "Dùng được", stack: 999, level: 0, rollable: false },
   { id: 10001, name: "Kim Đan Dược", kind: "Dùng được", stack: 999, level: 0, rollable: false },
   { id: 10002, name: "Búa Sửa Chữa", kind: "Dùng được", stack: 999, level: 0, rollable: false },
+  { id: 10003, name: "Trứng Gà", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 10004, name: "Trứng Linh Điểu", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 730, name: "Rương Đá Nâng Cấp", kind: "Khác", stack: 99, level: 0, rollable: false },
+  { id: 720, name: "Lam Thiết Bảo Rương", kind: "Khác", stack: 99, level: 51, rollable: false },
+  { id: 413, name: "Đá cấp 3", kind: "Đá", stack: 999, level: 0, rollable: false },
+  { id: 414, name: "Đá cấp 4", kind: "Đá", stack: 999, level: 0, rollable: false },
+  { id: 418, name: "Đá cấp 8", kind: "Đá", stack: 999, level: 0, rollable: false },
+  { id: 60, name: "Vòng Cốt Hổ", kind: "Trang bị", stack: 1, level: 51, rollable: true, sell: 0 },
+  { id: 63, name: "Nón Đại Tướng", kind: "Trang bị", stack: 1, level: 51, rollable: true, sell: 0, gender: 0 },
+  { id: 277, name: "Thanh Lam Đao", kind: "Trang bị", stack: 1, level: 51, rollable: true, sell: 0 },
+  { id: 84, name: "Tiên Mão", kind: "Trang bị", stack: 1, level: 101, rollable: true, sell: 0, gender: 1 },
 ];
 
 const mobs: MobDef[] = [
@@ -678,6 +693,95 @@ const defaults: Record<ConfigKey, unknown> = {
     top_reward: { xu: 0, xu_khoa: 0, items: [] },
     killer_reward: { xu: 0, xu_khoa: 0, items: [] },
   })) satisfies WorldBossDef[],
+  open: [
+    {
+      item: 10003, fee: 500, currency: 1, level: 0,
+      gifts: [
+        { weight: 634, item: 41, min: 250, max: 400 },
+        { weight: 166, item: 10002, min: 1, max: 1 },
+        { weight: 59, item: 10001, min: 1, max: 1 },
+        { weight: 51, item: 0, min: 1, max: 1 },
+        { weight: 46, item: 413, min: 1, max: 1 },
+        { weight: 20, item: 9, min: 1, max: 1 },
+        { weight: 9, item: 10, min: 1, max: 1 },
+        { weight: 8, item: 21, min: 1, max: 1 },
+        { weight: 7, item: 10004, min: 1, max: 1 },
+      ],
+    },
+    {
+      item: 10004, fee: 2_000, currency: 1, level: 0,
+      gifts: [
+        { weight: 562, item: 41, min: 1_302, max: 2_195 },
+        { weight: 107, item: 10002, min: 4, max: 4 },
+        { weight: 116, item: 0, min: 2, max: 3 },
+        { weight: 66, item: 10001, min: 2, max: 3 },
+        { weight: 33, item: 414, min: 1, max: 1 },
+        { weight: 25, item: 9, min: 1, max: 2 },
+        { weight: 8, item: 21, min: 1, max: 1 },
+      ],
+    },
+    {
+      item: 730, fee: 0, currency: 0, level: 0,
+      gifts: [
+        { weight: 70, item: 416, min: 1, max: 1 },
+        { weight: 25, item: 417, min: 1, max: 1 },
+        { weight: 5, item: 418, min: 1, max: 1 },
+      ],
+    },
+    {
+      item: 720, fee: 0, currency: 0, level: 51,
+      gifts: [{ weight: 1, min: 1, max: 1, gear: { plus: 12, quality: 1, pools: [{ min_level: 51, items: [60, 63, 277] }, { min_level: 101, items: [84] }] } }],
+    },
+  ] satisfies OpenDef[],
+  gear: {
+    quality_percent: [100, 100, 115, 130],
+    shop_quality: 1,
+    element_match_percent: [0, 0, 5, 5],
+    sets: [
+      { need: 4, attack_percent: 8, hp_percent: 8, min_quality: 2 },
+      { need: 6, attack_percent: 15, hp_percent: 15, min_quality: 2 },
+    ],
+    plus: [
+      { tier: 1, stat: "attack", add: [1, 3, 6, 10] },
+      { tier: 1, stat: "defense", add: [1, 3, 5, 8] },
+      { tier: 51, stat: "attack", add: [4, 9, 15, 22, 30, 40, 52, 66] },
+      { tier: 51, stat: "hp", add: [40, 90, 150, 220, 300, 400, 520, 660] },
+    ],
+    kinds: [
+      {
+        slot: "weapon", tier: 1, main: { stat: "attack", min: 7, max: 11, weight: 1, always: false }, subs: 1,
+        pool: [
+          { stat: "power", min: 6, max: 10, weight: 17, always: false },
+          { stat: "inner", min: 6, max: 10, weight: 10, always: false },
+          { stat: "crit", min: 2, max: 2, weight: 2, always: false },
+        ],
+      },
+      {
+        slot: "hat", tier: 1, main: { stat: "defense", min: 3, max: 5, weight: 1, always: false }, subs: 1,
+        pool: [
+          { stat: "vitality", min: 4, max: 8, weight: 8, always: false },
+          { stat: "hp", min: 47, max: 75, weight: 22, always: false },
+        ],
+      },
+      {
+        slot: "ring", tier: 51, main: { stat: "hp", min: 300, max: 420, weight: 1, always: false }, subs: 2,
+        pool: [
+          { stat: "accuracy", min: 20, max: 30, weight: 1, always: true },
+          { stat: "evasion", min: 15, max: 25, weight: 3, always: false },
+          { stat: "crit", min: 2, max: 3, weight: 1, always: false },
+        ],
+      },
+    ],
+  } satisfies GearTuning,
+  level_mail: (
+    [
+      [20, 4_350, [[7, 1], [415, 1]]],
+      [40, 8_700, [[7, 1], [415, 2]]],
+      [60, 13_050, [[7, 1], [416, 1]]],
+      [80, 17_400, [[7, 1], [416, 2]]],
+      [100, 21_750, [[7, 2], [417, 1]]],
+    ] as [number, number, ItemQty[]][]
+  ).map(([level, xu_khoa, items]) => ({ level, gift: { xu_khoa, items } })) satisfies LevelMail[],
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -711,6 +815,9 @@ const LABELS: Record<ConfigKey, string> = {
   welfare: "Phúc lợi",
   daily: "Nhiệm vụ hằng ngày",
   world_bosses: "Boss thế giới",
+  open: "Mở hộp",
+  gear: "Trang bị",
+  level_mail: "Quà lên cấp",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -721,24 +828,40 @@ const saved: Record<string, ConfigVersionRow[]> = {
 saved.drop_bands[1].value = defaults.drop_bands;
 saved.drop_bands[0].value = structuredClone(defaults.drop_bands) as DropBand[];
 (saved.drop_bands[0].value as DropBand[])[0].rolls[1].chance = 0.12;
+// Cửa hàng: bản sửa làm trên world.toml cũ (world.toml đổi giá Dược phẩm sau đó) → "world.toml đã đổi".
+saved.shops = [{ id: 6, at: now - 50 * H, actor: "quantri", note: "Giảm giá vũ khí", reset: false, value: null }];
+saved.shops[0].value = structuredClone(defaults.shops) as ShopDef[];
+(saved.shops[0].value as ShopDef[])[0].rows[0].price = 1_200;
+(saved.shops[0].value as ShopDef[])[1].rows[0].price = 45;
+// Pháp sư: bản sửa lưu trước khi có dấu world.toml → "không rõ gốc".
+saved.smith = [{ id: 3, at: now - 80 * H, actor: "token", note: "Tăng đá tối đa", reset: false, value: null }];
+saved.smith[0].value = { ...(defaults.smith as SmithRules), upgrade_stones: 12 };
+// Nhiệm vụ hằng ngày: bản sửa lỗi lúc khởi động, đang chạy mặc định.
+saved.daily = [{ id: 5, at: now - 60 * H, actor: "quantri", note: null, reset: false, value: defaults.daily }];
+const invalidKeys: Partial<Record<ConfigKey, string[]>> = { daily: ["daily: món 912 không có trong [[item]]"] };
+/** Dấu world.toml của từng dòng (`base_hash` trên server): "now" world.toml đang nạp, "old" world.toml cũ, null không có. */
+const bases: Record<number, "now" | "old" | null> = { 2: "now", 4: "now", 5: "now", 6: "old", 3: null };
 let versionSeq = 10;
 
 const latest = (key: ConfigKey) => saved[key]?.[0];
 const current = (key: ConfigKey) => {
   const l = latest(key);
-  return l && !l.reset ? l.value : defaults[key];
+  return l && !l.reset && !invalidKeys[key] ? l.value : defaults[key];
 };
-const info = (key: ConfigKey) => {
+const info = (key: ConfigKey): ConfigInfo => {
   const l = latest(key);
+  const running = !!l && !l.reset && !invalidKeys[key];
   return {
     key,
     label: LABELS[key],
-    overridden: !!l && !l.reset,
+    overridden: running && JSON.stringify(l.value) !== JSON.stringify(defaults[key]),
     version: l?.id ?? 0,
     at: l?.at ?? null,
     actor: l?.actor ?? null,
     note: l?.note ?? null,
-    invalid: null,
+    invalid: invalidKeys[key] ?? null,
+    defaultChanged: running && bases[l.id] === "old",
+    baseUnknown: running && bases[l.id] === null,
   };
 };
 
@@ -771,7 +894,14 @@ function shopWarnings(next: ShopDef[]): string[] {
   return out;
 }
 
-function applyConfig(key: ConfigKey, next: unknown, dryRun: boolean, note: string | null, reset = false): ApplyResult {
+function applyConfig(
+  key: ConfigKey,
+  next: unknown,
+  dryRun: boolean,
+  note: string | null,
+  reset = false,
+  base: "now" | "old" | null = "now",
+): ApplyResult {
   const r: ApplyResult = {
     key,
     applied: !dryRun,
@@ -791,6 +921,8 @@ function applyConfig(key: ConfigKey, next: unknown, dryRun: boolean, note: strin
   if (dryRun || r.problems.length) return { ...r, applied: false };
   versionSeq += 1;
   (saved[key] ??= []).unshift({ id: versionSeq, at: Date.now(), actor: "session:3fa9c2d1", note, reset, value: reset ? null : next });
+  bases[versionSeq] = reset ? null : base;
+  delete invalidKeys[key];
   return { ...r, version: versionSeq };
 }
 
@@ -1364,7 +1496,25 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (m) {
     const key = m[1] as ConfigKey;
     const row = saved[key]?.find((r) => r.id === Number(m![2]));
-    return applyConfig(key, row?.reset ? defaults[key] : row?.value, q.get("dryRun") === "true", `Quay lại phiên bản ${m[2]}`, !!row?.reset);
+    // Như server: bản cũ đem lại giữ dấu world.toml của nó.
+    return applyConfig(
+      key,
+      row?.reset ? defaults[key] : row?.value,
+      q.get("dryRun") === "true",
+      q.get("note") || `Quay lại phiên bản ${m[2]}`,
+      !!row?.reset,
+      row ? (bases[row.id] ?? null) : "now",
+    );
+  }
+  m = p.match(/^\/config\/([a-z_]+)\/keep$/);
+  if (m) {
+    const key = m[1] as ConfigKey;
+    const b = body as { note?: string };
+    const dryRun = q.get("dryRun") === "true";
+    if (!info(key).version || latest(key)?.reset || invalidKeys[key])
+      throw new Error(`Mục ${key} đang chạy mặc định world.toml, không có bản sửa để giữ`);
+    if (!dryRun && !b.note?.trim()) throw new Error("Giữ bản sửa cần ghi chú: vì sao vẫn chạy bản sửa khi world.toml đã đổi");
+    return applyConfig(key, current(key), dryRun, b.note?.trim() || null);
   }
   m = p.match(/^\/config\/([a-z_]+)$/);
   if (m && m[1] in LABELS) {

@@ -7,26 +7,14 @@ import { StuckQuestsPage } from '@/pages/quests/StuckQuestsPage'
 import { MailPage } from '@/pages/mail/MailPage'
 import { AnnouncePage } from '@/pages/announce/AnnouncePage'
 import { MarketPage } from '@/pages/market/MarketPage'
-import { BossesPage } from '@/pages/bosses/BossesPage'
-import { MapBossesPage } from '@/pages/bosses/MapBossesPage'
 import { AdminAccountsPage } from '@/pages/admin-accounts/AdminAccountsPage'
-import { EventsPage } from '@/pages/events/EventsPage'
 import { SimPage } from '@/pages/sim/SimPage'
-import { DropsPage } from '@/pages/drops/DropsPage'
-import { ShopsPage } from '@/pages/shops/ShopsPage'
-import { SmithPage } from '@/pages/smith/SmithPage'
-import { CraftsPage } from '@/pages/crafts/CraftsPage'
-import { LuckyFlipPage } from '@/pages/lucky/LuckyFlipPage'
-import { WelfarePage } from '@/pages/welfare/WelfarePage'
-import { DailyPage } from '@/pages/daily/DailyPage'
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage'
 import { DropStatsPage } from '@/pages/stats/DropStatsPage'
 import { OpsMetricsPage } from '@/pages/stats/OpsMetricsPage'
-import { GiftCodesPage } from '@/pages/gift-codes/GiftCodesPage'
 import { RankingPage } from '@/pages/ranking/RankingPage'
-import { MobsPage } from '@/pages/mobs/MobsPage'
-import { MapsPage } from '@/pages/world/MapsPage'
-import { QuestsPage } from '@/pages/world/QuestsPage'
+import { ConfigOverviewPage } from '@/pages/config/ConfigOverviewPage'
+import { CONFIG_PAGES } from '@/config/pages'
 import { AdminLayout } from '@/layout/AdminLayout'
 import { RedirectIfAuthed, RequireAuth } from './RequireAuth'
 
@@ -55,22 +43,11 @@ export const router = createBrowserRouter([
       { path: 'mail', element: <MailPage /> },
       { path: 'announce', element: <AnnouncePage /> },
       { path: 'market', element: <MarketPage /> },
-      { path: 'bosses', element: <BossesPage /> },
-      { path: 'map-bosses', element: <MapBossesPage /> },
       { path: 'admin-accounts', element: <AdminAccountsPage /> },
-      { path: 'events', element: <EventsPage /> },
       { path: 'sim', element: <SimPage /> },
-      { path: 'drops', element: <DropsPage /> },
-      { path: 'shops', element: <ShopsPage /> },
-      { path: 'smith', element: <SmithPage /> },
-      { path: 'crafts', element: <CraftsPage /> },
-      { path: 'lucky-flip', element: <LuckyFlipPage /> },
-      { path: 'welfare', element: <WelfarePage /> },
-      { path: 'daily', element: <DailyPage /> },
-      { path: 'mobs', element: <MobsPage /> },
-      { path: 'quests', element: <QuestsPage /> },
-      { path: 'maps', element: <MapsPage /> },
-      { path: 'gift-codes', element: <GiftCodesPage /> },
+      { path: 'config', element: <ConfigOverviewPage /> },
+      // Các màn cấu hình game: dựng từ config/pages.ts (một dòng mỗi màn), đường dẫn giữ nguyên như trước.
+      ...CONFIG_PAGES.map(({ path, page: Page }) => ({ path: path.slice(1), element: <Page /> })),
       { path: 'ranking', element: <RankingPage /> },
       { path: 'stats/ops', element: <OpsMetricsPage /> },
       { path: 'stats/drops', element: <DropStatsPage /> },

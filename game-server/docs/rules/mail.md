@@ -71,8 +71,12 @@ gọi từ `session::act` sau mỗi việc làm nhân vật lên cấp (thắng 
 | Lỗi database | | ghi log, thư mốc đó không gửi lại |
 
 Lúc khởi động và khi đọc dữ liệu, server kiểm (`level::problems`): `level` 2 tới cấp tối đa, không trùng mốc, quà không
-rỗng, tối đa 20 món, vật phẩm có thật, số lượng > 0. Chưa có khoá cấu hình trên trang quản trị (sửa world.toml rồi khởi
-động lại).
+rỗng, tối đa 20 món, vật phẩm có thật, số lượng > 0.
+
+Số trong world.toml là mặc định, admin sửa được lúc chạy (04/12): khoá cấu hình `level_mail` thay cả `[[level_mail]]`,
+màn **Quà lên cấp** (`/level-mail`), kiểm bằng `level::problems` như trên ([admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)).
+Bản sửa chỉ đổi mốc và quà; tiêu đề, nội dung thư vẫn theo bản dịch. Lần lên mốc sau khi áp dụng gửi quà mới; người đã
+qua mốc không được gửi bù, đã nhận mốc đó thì không nhận lại (khoá `level:<cấp>` vẫn giữ).
 
 ## Chưa có
 

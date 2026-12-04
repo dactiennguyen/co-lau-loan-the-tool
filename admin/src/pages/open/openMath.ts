@@ -1,0 +1,116 @@
+import type { ItemDef, OpenDef, OpenGift, ShopDef } from '@/types'
+
+/** Giới hạn kiểm của server (`open/config.rs`). */
+export const OPEN_LIMITS = {
+  giftsMax: 50,
+  qtyMax: 999,
+  moneyMax: 1_000_000,
+  feeMax: 1_000_000_000,
+  levelMax: 1000,
+  plusMax: 16,
+  poolsMax: 20,
+  poolItemsMax: 200,
+} as const
+
+/** Tiền: 40 Xu, 41 Xu khóa, 42 Lượng. */
+export const MONEY = new Set([40, 41, 42])
+export const CURRENCIES = ['Xu', 'Xu khóa', 'Lượng']
+/** % ra của một quà tăng quá bấy nhiêu lần so với mặc định thì tô vàng (như cảnh báo của server). */
+export const RARE_JUMP = 3
+
+export const totalWeight = (o: OpenDef) => o.gifts.reduce((s, g) => s + g.weight, 0)
+
+/** % ra của quà `g` trong hộp `o`. */
+export const share = (o: OpenDef, g: OpenGift) => {
+  const t = totalWeight(o)
+  return t ? (g.weight * 100) / t : 0
+}
+
+/** Giá dùng để tính kỳ vọng: Lượng ra Xu theo Đổi Lượng, giá rẻ nhất của mỗi món ở cửa hàng NPC (Xu). */
+export interface Prices {
+  luong: number
+  shop: Map<number, number>
+}
+
+/** Giá rẻ nhất của mỗi món ở cửa hàng NPC, tính bằng Xu (Lượng theo `luong`), như `open::unit_value` của server. */
+export function shopPrices(shops: ShopDef[], luong: number): Map<number, number> {
+  const m = new Map<number, number>()
+  for (const s of shops)
+    for (const r of s.rows) {
+      const v = (r.currency ?? s.currency) === 2 ? r.price * luong : r.price
+      if (v > 0 && (!m.has(r.item) || v < m.get(r.item)!)) m.set(r.item, v)
+    }
+  return m
+}
+
+/** Giá một đơn vị (Xu): Xu, Xu khóa tính thẳng; Lượng theo Đổi Lượng; món theo giá mua lại, không có thì giá rẻ nhất ở
+ * cửa hàng NPC; `null` là chưa có giá nào. */
+export function unitValue(item: number, names: Map<number, ItemDef>, p: Prices): number | null {
+  if (item === 40 || item === 41) return 1
+  if (item === 42) return p.luong
+  const sell = names.get(item)?.sell ?? 0
+  if (sell > 0) return sell
+  return p.shop.get(item) ?? null
+}
+
+/** Bảng trang bị của hộp cấp `level` (dòng cuối có `min_level` ≤ cấp), như server. */
+export function gearPool(g: OpenGift, level: number) {
+  const pools = g.gear?.pools ?? []
+  return [...pools].reverse().find((p) => p.min_level <= Math.max(level, 1)) ?? pools[0]
+}
+
+/** Giá trị trung bình một lần ra quà `g` (Xu). `rough`: quà trang bị (giá trung bình của món mẫu) hay có món chưa có giá
+ * (tính 0). */
+export function giftValue(o: OpenDef, g: OpenGift, names: Map<number, ItemDef>, p: Prices): { value: number; rough: boolean; unpriced: boolean } {
+  if (g.gear) {
+    const pool = gearPool(g, o.level)
+    if (!pool || pool.items.length === 0) return { value: 0, rough: true, unpriced: true }
+    const vals = pool.items.map((id) => unitValue(id, names, p))
+    return { value: vals.reduce<number>((s, v) => s + (v ?? 0), 0) / vals.length, rough: true, unpriced: vals.some((v) => v == null) }
+  }
+  if (g.item == null) return { value: 0, rough: false, unpriced: false }
+  const v = unitValue(g.item, names, p)
+  return { value: ((g.min + g.max) / 2) * (v ?? 0), rough: v == null, unpriced: v == null }
+}
+
+/** Kỳ vọng mỗi lần mở (Xu): Σ % ra × giá trị trung bình, như `open::expected_value` của server. */
+export function expectedValue(o: OpenDef, names: Map<number, ItemDef>, p: Prices): { value: number; rough: boolean } {
+  const t = totalWeight(o)
+  let value = 0
+  let rough = false
+  if (!t) return { value, rough }
+  for (const g of o.gifts) {
+    const v = giftValue(o, g, names, p)
+    value += (g.weight / t) * v.value
+    rough ||= v.rough
+  }
+  return { value, rough }
+}
+
+/** Phí mở tính bằng Xu (Lượng theo Đổi Lượng). */
+export const feeValue = (o: OpenDef, luong: number) => (o.currency === 2 ? o.fee * luong : o.fee)
+
+/** Khoá so sánh một quà với mặc định: mã món, hay `gear:<+>:<phẩm chất>`. */
+export const giftKey = (g: OpenGift) => (g.gear ? `gear:${g.gear.plus}:${g.gear.quality}` : `item:${g.item}`)
+
+/** % ra của mỗi loại quà trong hộp (cộng các dòng cùng món). */
+export function shares(o: OpenDef): Map<string, number> {
+  const m = new Map<string, number>()
+  for (const g of o.gifts) m.set(giftKey(g), (m.get(giftKey(g)) ?? 0) + share(o, g))
+  return m
+}
+
+/** Lỗi của một quà, như `open::problems` (để tô đỏ trước khi gửi). */
+export function giftProblem(g: OpenGift, names: Map<number, ItemDef>): string | null {
+  if (g.weight <= 0) return 'weight phải lớn hơn 0'
+  if ((g.item == null) === (g.gear == null)) return 'cần đúng một trong món, trang bị'
+  if (g.gear) {
+    if (g.gear.pools.length === 0) return 'cần ít nhất một bảng trang bị'
+    if (g.gear.pools.some((p, i) => i > 0 && p.min_level <= g.gear!.pools[i - 1].min_level)) return 'bảng xếp min_level tăng dần'
+    if (g.gear.pools.some((p) => p.items.length === 0)) return 'bảng trang bị trống'
+    return null
+  }
+  const most = MONEY.has(g.item!) ? OPEN_LIMITS.moneyMax : Math.min(OPEN_LIMITS.qtyMax, names.get(g.item!)?.stack ?? OPEN_LIMITS.qtyMax)
+  if (g.min < 1 || g.min > g.max || g.max > most) return `cần 1 ≤ ít nhất ≤ nhiều nhất ≤ ${most.toLocaleString('vi-VN')}`
+  return null
+}

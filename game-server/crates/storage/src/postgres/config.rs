@@ -1,4 +1,4 @@
-//! Phần cấu hình của `PgStore` (`crate::config`, migration 0019).
+//! Phần cấu hình của `PgStore` (`crate::config`, migration 0019, `base_hash` 0041).
 
 use sqlx::postgres::PgRow;
 use sqlx::Row;
@@ -7,7 +7,7 @@ use super::{backend, big, PgStore};
 use crate::config::*;
 use crate::{BoxFuture, StoreError};
 
-const COLUMNS: &str = "id, key, value::text AS value, at, actor, note";
+const COLUMNS: &str = "id, key, value::text AS value, at, actor, note, base_hash";
 
 fn row(r: &PgRow) -> ConfigVersion {
     ConfigVersion {
@@ -17,6 +17,7 @@ fn row(r: &PgRow) -> ConfigVersion {
         at: r.get::<i64, _>("at").max(0) as u64,
         actor: r.get("actor"),
         note: r.get("note"),
+        base_hash: r.get("base_hash"),
     }
 }
 
@@ -24,14 +25,15 @@ impl ConfigStore for PgStore {
     fn config_save(&self, v: ConfigVersion) -> BoxFuture<'_, Result<u64, StoreError>> {
         Box::pin(async move {
             let id = sqlx::query_scalar::<_, i64>(
-                "INSERT INTO config_versions (key, value, at, actor, note)
-                 VALUES ($1, $2::jsonb, $3, $4, $5) RETURNING id",
+                "INSERT INTO config_versions (key, value, at, actor, note, base_hash)
+                 VALUES ($1, $2::jsonb, $3, $4, $5, $6) RETURNING id",
             )
             .bind(&v.key)
             .bind(&v.value)
             .bind(big(v.at))
             .bind(&v.actor)
             .bind(&v.note)
+            .bind(&v.base_hash)
             .fetch_one(self.pool())
             .await
             .map_err(backend)?;

@@ -110,4 +110,12 @@ items = [84, 138, 282]
 
 Một lần mở: bảng là dòng cuối có `min_level` ≤ cấp nhân vật; lọc món mặc được của giới tính nhân vật (`appearance[0]`, món không giới tính luôn được); bốc đều. Ba số ngẫu nhiên mỗi lần đập: chọn phần quà, chọn số lượng (hay món của quà `gear`), mã bốc chỉ số.
 
-Lúc khởi động server kiểm: món có thật và không khai hai lần, `currency` 0–2, phí không quá `XU_MAX`, `level` tối đa 1.000, 1–50 phần quà và tổng `weight` > 0, mỗi phần quà đúng một trong `item`, `gear`; quà `item` có thật (hay tiền 40–42), `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền). Quà `gear`: không khai `min`, `max`; `plus` 0–16, `quality` 0–3; 1–20 bảng, `min_level` tăng dần, bảng đầu không cao hơn `level` của món; mỗi bảng 1–200 món, món là trang bị (không thú cưng, không cánh) có cấp mặc không quá `min_level`, có ít nhất một món cho nam và một món cho nữ.
+Lúc khởi động server kiểm: món có thật và không khai hai lần, `currency` 0–2, phí tối đa 10⁹, `level` tối đa 1.000, 1–50 phần quà, mỗi phần quà `weight` > 0, mỗi phần quà đúng một trong `item`, `gear`; quà `item` có thật (hay tiền 40–42), `1 ≤ min ≤ max` (tối đa 1.000.000 với tiền; với món tối đa 999 và không quá số chồng tối đa `stack` của món). Quà `gear`: không khai `min`, `max`; `plus` 0–16, `quality` 0–3; 1–20 bảng, `min_level` tăng dần, bảng đầu không cao hơn `level` của món; mỗi bảng 1–200 món, món là trang bị (không thú cưng, không cánh) có cấp mặc không quá `min_level`, có ít nhất một món cho nam và một món cho nữ.
+
+**Số trong world.toml là mặc định, admin sửa được** (04/12): khoá cấu hình `open` thay cả `[[open]]` lúc chạy, màn **Mở hộp**
+(`/open`, [admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)), kiểm như trên. Lần đập sau dùng bảng mới; bảng phí OpenFees gửi
+lúc vào game cũng theo bản mới. Cảnh báo, không chặn (`open::warnings`, chỉ với hộp khác mặc định): % ra của quà hiếm (đá cấp
+≥ 5, món đập được khác, trang bị Sử Thi) gấp hơn 3 lần mặc định hay mặc định không có; kỳ vọng mỗi lần mở
+(`open::expected_value`) cao hơn phí. Kỳ vọng tính theo Xu: Xu, Xu khóa 1; Lượng theo `[luong_exchange]`; món theo `sell`,
+không có thì giá rẻ nhất ở cửa hàng NPC; món chưa có giá tính 0 và quà trang bị lấy giá trung bình các món của bảng (chưa tính
++, phẩm chất), khi đó số in là "ước".

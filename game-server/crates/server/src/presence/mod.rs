@@ -91,7 +91,13 @@ pub(crate) struct Push {
 pub(crate) enum Event {
     Push(Push),
     Kick(String),
+    /// Bản `[gear]` vừa đổi (khoá `gear` của quản trị): phiên đọc lại nhân vật, gửi lại gói nhân vật, túi, đồ mặc
+    /// (`handlers::gear::refresh`).
+    Refresh,
 }
+
+/// Mã gói nội bộ trong hàng đợi (không ra mạng, không trùng mã gói nào): `Event::Refresh`.
+const REFRESH: u16 = u16::MAX;
 
 struct Shown {
     me: PlayerInfo,
@@ -249,6 +255,11 @@ impl Presence {
             }
         }
         n
+    }
+
+    /// Mọi người đang hiện trên bản đồ nhận `Event::Refresh`; trả số người.
+    pub(crate) fn refresh_all(&self) -> usize {
+        send_all(&mut self.lock(), REFRESH, &Arc::from(&[][..]))
     }
 
     pub(crate) fn send_in_room(&self, room: Room, opcode: u16, body: &[u8]) {
@@ -576,6 +587,7 @@ pub(crate) async fn next(session: &mut Option<Session>) -> Event {
                 }
             }
             p = async { rx.as_mut().expect("có kênh").recv().await }, if rx.is_some() => match p {
+                Some(p) if p.opcode == REFRESH => return Event::Refresh,
                 Some(p) if p.epoch.is_none_or(|e| e == *epoch) => return Event::Push(p),
                 Some(_) => {}
                 None => *rx = None,
@@ -588,6 +600,8 @@ pub(crate) async fn next(session: &mut Option<Session>) -> Event {
 pub(crate) async fn deliver<W: AsyncWrite + Unpin>(w: &mut W, ev: Event) -> SessionResult {
     match ev {
         Event::Push(p) => send(w, p.opcode, &p.body).await,
+        // Vòng chính (`router::run`) tự xử lý; tới đây thì bỏ qua.
+        Event::Refresh => Ok(()),
         Event::Kick(reason) => {
             let _ = send(w, s2c::KICKED, &crate::packets::auth::reason_body(&reason)).await;
             Err(SessionError::Kicked(reason.to_string()))

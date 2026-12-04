@@ -6,11 +6,12 @@
 //! lâu từ lúc khởi động (bản đồ, quái, lịch boss, `Ground`) không phải đọc lại.
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use game_core::data::Catalog;
 use game_core::tuning::{self, Patch};
-use game_storage::{Store, StoreError};
+use game_storage::{ConfigVersion, Store, StoreError};
+use sha2::{Digest, Sha256};
 
 pub struct CatalogCell {
     /// `world.toml`, không đổi.
@@ -20,6 +21,8 @@ pub struct CatalogCell {
     cur: RwLock<(Arc<Catalog>, u64)>,
     /// Bản sửa đã lưu mà không áp dụng được lúc khởi động, theo `key`.
     invalid: Mutex<BTreeMap<String, Vec<String>>>,
+    /// Hash SHA-256 (hex) của JSON chuẩn từng mục trong `default` (`tuning::default_canonical`), tính lần đầu cần.
+    hashes: OnceLock<BTreeMap<&'static str, String>>,
 }
 
 impl CatalogCell {
@@ -29,7 +32,35 @@ impl CatalogCell {
             default: c.clone(),
             cur: RwLock::new((c, 1)),
             invalid: Mutex::default(),
+            hashes: OnceLock::new(),
         }
+    }
+
+    /// Dấu của mục `key` trong `world.toml` đang nạp (báo lệch world.toml, docs/rules/admin.md#báo-lệch-worldtoml):
+    /// lưu kèm mỗi bản sửa (`config_versions.base_hash`); khác dấu đã lưu thì `world.toml` đã đổi sau bản sửa đó.
+    /// `None` khi `key` không phải mục sửa được.
+    pub fn default_hash(&self, key: &str) -> Option<String> {
+        let all = self.hashes.get_or_init(|| {
+            tuning::KEYS
+                .into_iter()
+                .filter_map(|k| {
+                    let text = tuning::default_canonical(k, &self.default)?;
+                    let sum = Sha256::digest(text.as_bytes());
+                    Some((k, sum.iter().map(|b| format!("{b:02x}")).collect()))
+                })
+                .collect()
+        });
+        all.get(key).cloned()
+    }
+
+    /// Bản sửa đã lưu `row` (dòng mới nhất của mục) được làm trên một `world.toml` khác bản đang nạp: có dấu và dấu
+    /// khác. Dòng "về mặc định" và dòng chưa có dấu (`base_hash` NULL) không tính.
+    pub fn default_changed(&self, row: &ConfigVersion) -> bool {
+        row.value.is_some()
+            && row
+                .base_hash
+                .as_ref()
+                .is_some_and(|h| Some(h) != self.default_hash(&row.key).as_ref())
     }
 
     pub fn load(&self) -> Arc<Catalog> {
@@ -70,7 +101,8 @@ impl CatalogCell {
 
     /// Áp dụng các bản sửa đã lưu (dòng mới nhất mỗi mục, theo thứ tự `tuning::KEYS`). Bản nào không đọc được hay
     /// làm dữ liệu có lỗi (ví dụ món đã bị xoá khỏi `world.toml`) thì bỏ qua, nhớ lỗi để `GET /config` báo; trả các
-    /// câu cảnh báo để ghi log.
+    /// câu cảnh báo để ghi log. Bản sửa áp dụng được nhưng làm trên một `world.toml` cũ hơn (`default_changed`) cũng
+    /// có một câu cảnh báo: server vẫn chạy bản sửa đó, admin xem ở trang quản trị.
     pub async fn apply_saved(&self, store: &dyn Store) -> Result<Vec<String>, StoreError> {
         let rows = store.config_latest().await?;
         let mut warnings = Vec::new();
@@ -84,7 +116,17 @@ impl CatalogCell {
                 .and_then(|v| Patch::from_json(key, &v).map_err(|e| vec![e]))
                 .and_then(|p| tuning::patched(&self.load(), &self.default, &p));
             match r {
-                Ok(next) => self.replace(next, key),
+                Ok(next) => {
+                    self.replace(next, key);
+                    if self.default_changed(row) {
+                        warnings.push(format!(
+                            "Bản sửa {key} (phiên bản {}) làm trên world.toml cũ: mục {} của world.toml đã đổi sau \
+                             bản sửa này, server vẫn chạy bản sửa; xem \"So với mặc định\" trên trang quản trị",
+                            row.id,
+                            tuning::section(key)
+                        ));
+                    }
+                }
                 Err(problems) => {
                     warnings.push(format!(
                         "Bỏ qua bản sửa {key} (phiên bản {}): {}",

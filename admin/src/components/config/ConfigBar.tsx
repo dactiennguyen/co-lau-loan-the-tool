@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, App, Button, Drawer, Input, Space, Table, Tag, Typography } from 'antd'
+import { Alert, App, Button, Drawer, Input, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import {
   CheckCircleOutlined,
+  DiffOutlined,
+  DownloadOutlined,
   HistoryOutlined,
+  PushpinOutlined,
   RollbackOutlined,
   SaveOutlined,
   SafetyOutlined,
@@ -18,9 +21,20 @@ import type { ApplyResult, ConfigChange, ConfigVersionRow } from '@/types'
 
 const show = (v: unknown) => (v === undefined ? '—' : typeof v === 'string' ? v : JSON.stringify(v))
 
-/** Bảng khác biệt từng ô của một lần kiểm (dry run). */
-export function ChangesTable({ changes }: { changes: ConfigChange[] }) {
-  if (!changes.length) return <Typography.Text type="secondary">Không khác gì bản đang chạy.</Typography.Text>
+/**
+ * Bảng khác biệt từng ô của một lần kiểm (dry run). `labels` đổi tên hai cột (mặc định Trước / Sau), ví dụ "Đang chạy" /
+ * "world.toml" khi so với mặc định.
+ */
+export function ChangesTable({
+  changes,
+  labels = ['Trước', 'Sau'],
+  empty = 'Không khác gì bản đang chạy.',
+}: {
+  changes: ConfigChange[]
+  labels?: [string, string]
+  empty?: string
+}) {
+  if (!changes.length) return <Typography.Text type="secondary">{empty}</Typography.Text>
   return (
     <Table
       size="small"
@@ -30,12 +44,12 @@ export function ChangesTable({ changes }: { changes: ConfigChange[] }) {
       columns={[
         { title: 'Ô', dataIndex: 'path', render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
         {
-          title: 'Trước',
+          title: labels[0],
           render: (_, c) =>
             c.before === undefined ? <Tag color="green">mới</Tag> : <Typography.Text delete>{show(c.before)}</Typography.Text>,
         },
         {
-          title: 'Sau',
+          title: labels[1],
           render: (_, c) => (c.after === undefined ? <Tag color="red">bỏ</Tag> : <Typography.Text strong>{show(c.after)}</Typography.Text>),
         },
       ]}
@@ -81,9 +95,25 @@ export function Warnings({ items }: { items: string[] }) {
   )
 }
 
+/** Tuỳ chọn của hộp xác nhận một lệnh ghi. */
+interface ConfirmOptions {
+  /** Ghi chú bắt buộc (Giữ bản sửa). */
+  noteRequired?: boolean
+  /** Đoạn giải thích ở đầu hộp. */
+  intro?: ReactNode
+  /** Bảng khác biệt hiện trong hộp thay cho `changes` của lần kiểm (Giữ bản sửa: bản đang chạy so với world.toml). */
+  changes?: () => Promise<ConfigChange[]>
+  labels?: [string, string]
+}
+
 /**
  * Thanh của một mục cấu hình: trạng thái (mặc định hay đã sửa, ai sửa lúc nào), Kiểm tra, Áp dụng (có ghi chú),
- * Bỏ nháp, Về mặc định, Lịch sử (quay lại bản cũ). Mọi lệnh ghi đều kiểm (dry run) trước rồi mới hỏi xác nhận.
+ * Bỏ nháp, So với mặc định, Về mặc định, Lịch sử (quay lại bản cũ). Mọi lệnh ghi đều kiểm (dry run) trước rồi mới hỏi
+ * xác nhận.
+ *
+ * Báo lệch world.toml (docs/rules/admin.md#báo-lệch-worldtoml): bản sửa đang chạy làm trên một world.toml cũ hơn
+ * (`defaultChanged`) hay không rõ gốc (`baseUnknown`) thì hiện khung nhắc với So với mặc định, Chép mặc định vào nháp
+ * (nạp world.toml mới vào nháp, chưa lưu) và Giữ bản sửa (lưu lại bản đang chạy với dấu world.toml mới, ghi chú bắt buộc).
  */
 export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: ReactNode }) {
   const { message, modal } = App.useApp()
@@ -96,11 +126,13 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
     check: () => Promise<ApplyResult>,
     run: (note: string) => Promise<ApplyResult>,
     okText: string,
+    o: ConfirmOptions = {},
   ) {
     setBusy(true)
     let r: ApplyResult
     try {
       r = await check()
+      if (o.changes) r = { ...r, changes: await o.changes() }
     } catch (e) {
       const problems = errorProblems(e)
       modal.error({
@@ -126,10 +158,15 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
       cancelText: 'Thôi',
       content: (
         <Space orientation="vertical" style={{ width: '100%' }} size={12}>
+          {o.intro}
           <Warnings items={r.warnings ?? []} />
-          <ChangesTable changes={r.changes} />
+          <ChangesTable changes={r.changes} labels={o.labels} />
           <Input.TextArea
-            placeholder="Ghi chú cho lịch sử (không bắt buộc), ví dụ: Sự kiện cuối tuần"
+            placeholder={
+              o.noteRequired
+                ? 'Ghi chú (bắt buộc): vì sao vẫn chạy bản sửa khi world.toml đã đổi'
+                : 'Ghi chú cho lịch sử (không bắt buộc), ví dụ: Sự kiện cuối tuần'
+            }
             maxLength={200}
             showCount
             rows={2}
@@ -142,6 +179,10 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
         </Space>
       ),
       onOk: async () => {
+        if (o.noteRequired && !note.trim()) {
+          message.error('Cần ghi chú')
+          throw new Error('Cần ghi chú')
+        }
         try {
           const done = await run(note)
           message.success(`Đã áp dụng (phiên bản ${done.version}), có hiệu lực ngay`)
@@ -157,6 +198,65 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
       () => undefined,
     )
   }
+
+  /** Bản đang chạy so với world.toml hiện tại: dùng dry run của "Về mặc định" (không đổi gì). */
+  async function compareDefault() {
+    setBusy(true)
+    try {
+      const r = await cfg.checkReset()
+      modal.info({
+        title: `So với mặc định: ${info?.label ?? ''}`,
+        width: 760,
+        content: (
+          <Space orientation="vertical" style={{ width: '100%' }} size={12}>
+            <Typography.Text type="secondary">
+              Bản đang chạy (cột trái) so với world.toml server đang nạp (cột phải). Chỉ xem, không đổi gì.
+            </Typography.Text>
+            <ChangesTable changes={r.changes} labels={['Đang chạy', 'world.toml']} empty="Bản đang chạy giống hệt world.toml." />
+          </Space>
+        ),
+      })
+    } catch (e) {
+      message.error(errorMessage(e, 'Không so được'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function loadDefault() {
+    cfg.loadDefault()
+    message.info('Đã chép world.toml vào nháp, chưa lưu: sửa tiếp rồi Áp dụng, hay Bỏ nháp để thôi')
+  }
+
+  function keep() {
+    void confirmWith(`Giữ bản sửa ${info?.label ?? ''}?`, cfg.checkKeep, cfg.keep, 'Giữ bản sửa', {
+      noteRequired: true,
+      intro: (
+        <Typography.Text type="secondary">
+          Server vẫn chạy đúng bản đang chạy; chỉ ghi lại dấu world.toml hiện tại để tắt báo lệch. Bảng dưới: bản đang chạy
+          so với world.toml hiện tại (những ô sẽ tiếp tục khác mặc định).
+        </Typography.Text>
+      ),
+      changes: async () => (await cfg.checkReset()).changes,
+      labels: ['Đang chạy', 'world.toml'],
+    })
+  }
+
+  const defaultDraft = info ? JSON.stringify(info.default) === JSON.stringify(cfg.draft) : true
+  const drift = info?.defaultChanged || info?.baseUnknown
+  const driftActions = (
+    <Space wrap size={6}>
+      <Button size="small" icon={<DiffOutlined />} loading={busy} onClick={compareDefault}>
+        So với mặc định
+      </Button>
+      <Button size="small" icon={<DownloadOutlined />} disabled={defaultDraft} onClick={loadDefault}>
+        Chép mặc định vào nháp
+      </Button>
+      <Button size="small" icon={<PushpinOutlined />} loading={busy} onClick={keep}>
+        Giữ bản sửa
+      </Button>
+    </Space>
+  )
 
   async function checkOnly() {
     setBusy(true)
@@ -191,9 +291,35 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
           description={info.invalid.join('; ')}
         />
       )}
+      {drift && (
+        <Alert
+          type={info?.defaultChanged ? 'error' : 'info'}
+          showIcon
+          title={
+            info?.defaultChanged
+              ? 'world.toml đã đổi sau bản sửa này: server vẫn chạy bản sửa cũ'
+              : 'Bản sửa lưu trước khi có dấu world.toml: không biết world.toml có đổi sau đó không'
+          }
+          description={
+            <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+              <span>
+                So với mặc định để xem khác gì; Chép mặc định vào nháp để sửa tiếp trên số world.toml mới rồi Áp dụng; Giữ bản
+                sửa nếu vẫn muốn chạy đúng bản này (tắt báo này).
+              </span>
+              {driftActions}
+            </Space>
+          }
+        />
+      )}
       <Space wrap style={{ justifyContent: 'space-between', width: '100%' }}>
         <Space wrap size={6}>
           {info?.overridden ? <Tag color="gold">Đang sửa so với mặc định</Tag> : <Tag>Mặc định world.toml</Tag>}
+          {info?.defaultChanged && <Tag color="red">world.toml đã đổi sau bản sửa này</Tag>}
+          {info?.baseUnknown && (
+            <Tooltip title="Bản sửa lưu trước khi server ghi dấu world.toml (migration 0041)">
+              <Tag color="purple">không rõ gốc</Tag>
+            </Tooltip>
+          )}
           {info && info.version > 0 && (
             <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
               phiên bản {info.version} · {info.at ? formatTime(info.at) : ''} · {info.actor}
@@ -218,6 +344,9 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
             onClick={() => confirmWith(`Áp dụng ${info?.label ?? ''}?`, cfg.check, cfg.apply, 'Áp dụng')}
           >
             Áp dụng
+          </Button>
+          <Button icon={<DiffOutlined />} disabled={!info?.overridden && !drift} loading={busy} onClick={compareDefault}>
+            So với mặc định
           </Button>
           <Button
             icon={<RollbackOutlined />}

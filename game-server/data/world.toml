@@ -835,13 +835,83 @@ kind = "upgrade"        # mỗi lần nâng cấp thành công ở Pháp sư
 count = 1
 
 # Pháp sư (docs/app/events/16-upgrade.md, crates/core/src/smith/): nâng cấp [Thường] / [Cẩn thận], luyện đá, tách đá, chuyển
-# hoá. Phải đứng gần NPC này (game gốc cho làm ở mọi chỗ trong M1). Bảng tỉ lệ, phí, Lượng ở crates/core/src/smith/ (STEPS).
+# hoá. Phải đứng gần NPC này (game gốc cho làm ở mọi chỗ trong M1). Mọi số (16 lần nâng `steps`: R, trần %, phí, Lượng;
+# Cẩn thận, luyện đá, tách đá, trần + theo cấp, Đổi hệ, Ghép nhẫn, Linh thú) chép từ `SmithRules::default()` của code
+# (docs/rules/smith.md#dữ-liệu): số trong world.toml là mặc định, admin sửa được (khoá `smith`). Đổi số mặc định thì sửa
+# code rồi chạy lại tools/smith-to-toml.py (test so hai bên).
+# ---- Pháp sư: sinh bằng tools/smith-to-toml.py từ SmithRules::default(), đừng sửa tay. Bắt đầu ----
 [smith]
+careful = [3, 2]
+fuse_max = 24
+fuse_min = 2
+fuse_min_rate = 40
+linh_chau = [
+  { element = 1, item = 18 },
+  { element = 2, item = 19 },
+  { element = 4, item = 20 },
+]
 npc = 161
-# Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục (Pháp sư → Chế tạo, docs/rules/smith.md#đổi-hệ-trang-bị): số trong code
+plus_cap = [
+  { max_level = 20, plus = 4 },
+  { max_level = 50, plus = 8 },
+  { max_level = 100, plus = 12 },
+  { max_level = 65535, plus = 16 },
+]
+reelement = [
+  { min_level = 0, stones = 1 },
+  { min_level = 51, stones = 3 },
+  { min_level = 101, stones = 10 },
+]
+ring_rate = 50
+ring_tiers = [375, 402, 405, 408]
+steps = [
+  { cap = 80, fee_armor = 8, fee_ring = 10, fee_weapon = 30, luong = 5, need = 6, need_armor = 0, need_weapon = 0, typed = false },
+  { cap = 75, fee_armor = 18, fee_ring = 23, fee_weapon = 70, luong = 5, need = 9, need_armor = 0, need_weapon = 0, typed = false },
+  { cap = 70, fee_armor = 50, fee_ring = 83, fee_weapon = 205, luong = 5, need = 50, need_armor = 0, need_weapon = 0, typed = false },
+  { cap = 65, fee_armor = 210, fee_ring = 395, fee_weapon = 975, luong = 5, need = 256, need_armor = 132, need_weapon = 640, typed = false },
+  { cap = 60, fee_armor = 290, fee_ring = 500, fee_weapon = 1350, luong = 5, need = 320, need_armor = 180, need_weapon = 864, typed = false },
+  { cap = 55, fee_armor = 405, fee_ring = 800, fee_weapon = 2100, luong = 10, need = 512, need_armor = 0, need_weapon = 1344, typed = false },
+  { cap = 50, fee_armor = 1300, fee_ring = 1625, fee_weapon = 4300, luong = 15, need = 1024, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 45, fee_armor = 3085, fee_ring = 3856, fee_weapon = 10204, luong = 20, need = 5120, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 40, fee_armor = 6885, fee_ring = 8608, fee_weapon = 22776, luong = 25, need = 10240, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 35, fee_armor = 13770, fee_ring = 17215, fee_weapon = 45553, luong = 30, need = 20480, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 30, fee_armor = 24785, fee_ring = 30988, fee_weapon = 81996, luong = 35, need = 40960, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 25, fee_armor = 41308, fee_ring = 51646, fee_weapon = 136660, luong = 40, need = 81920, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 20, fee_armor = 66092, fee_ring = 82633, fee_weapon = 218656, luong = 45, need = 163840, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 15, fee_armor = 99138, fee_ring = 123950, fee_weapon = 327984, luong = 50, need = 327680, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 10, fee_armor = 137692, fee_ring = 172152, fee_weapon = 455533, luong = 55, need = 655360, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 10, fee_armor = 206539, fee_ring = 258228, fee_weapon = 683300, luong = 60, need = 1310720, need_armor = 0, need_weapon = 0, typed = true },
+]
+typed_armor = [16, 25]
+typed_weapon = [11, 4]
+upgrade_stones = 18
+
+[smith.spirit]
+cost = 1
+max_level = 8
+pill = 717
+pool = [
+  { stat = "defense_pct", weight = 1 },
+  { stat = "attack_pct", weight = 1 },
+  { stat = "exp_pct", weight = 1 },
+  { stat = "normal_vs_mob", weight = 1 },
+  { stat = "skill_vs_mob", weight = 1 },
+  { stat = "hp_pct", weight = 1 },
+  { pets = [423, 425], stat = "pierce", weight = 1 },
+]
+release_refund = 1
+step = [3, 4, 5, 6]
+wash = 718
+
+[smith.split]
+armor = [2, 6, 23, 89, 177, 305, 633]
+ring = [3, 10, 35, 163, 323, 579, 1091]
+weapon = [9, 30, 96, 409, 841, 1521, 2929]
+# ---- Pháp sư: hết ----
+# Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục (Pháp sư → Chế tạo, docs/rules/smith.md#đổi-hệ-trang-bị): số ở trên
 # (reelement, linh_chau, ring_tiers, ring_rate), đúng lời cửa sổ đo CR1: Linh Châu 1 / 3 / 10 viên cho món bậc 1–21 / 51 /
 # 101; ghép 2 nhẫn cùng tầng 375 → 402 → 405 → 408, 50%, miễn phí. Phần chưa đo là project đặt (xem docs).
-# Linh thú (Chế tạo → Linh thú → Khai Linh, Tẩy Linh, Phóng sinh; docs/rules/smith.md#linh-thú): số trong code
+# Linh thú (Chế tạo → Linh thú → Khai Linh, Tẩy Linh, Phóng sinh; docs/rules/smith.md#linh-thú): số ở trên
 # (spirit: 1 Khai Linh Đan mỗi lần +1, tối đa +8, mỗi lần thêm 3/4/5/6% một chỉ số theo phẩm chất; Tẩy Linh Phù về +0;
 # Phóng sinh trả 1 Khai Linh Đan mỗi cấp +), admin sửa được. Luật theo lời người dùng 04/12; % thú Thường đo từ ảnh;
 # cửa sổ và phần còn lại là project đặt.

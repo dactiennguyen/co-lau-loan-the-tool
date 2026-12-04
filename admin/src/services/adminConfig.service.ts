@@ -56,6 +56,15 @@ export const AdminConfigService = {
     })
     return data
   },
+  /** "Giữ bản sửa": lưu lại đúng bản đang chạy với dấu world.toml hiện tại (ghi chú bắt buộc khi không phải dry run). */
+  async keep(key: ConfigKey, o: ApplyOptions): Promise<ApplyResult> {
+    const { data } = await http.post<ApplyResult>(
+      `/config/${key}/keep`,
+      { version: o.version, note: o.note ?? '' },
+      { params: o.dryRun ? { dryRun: true } : undefined },
+    )
+    return data
+  },
   async dropMobs(): Promise<MobDrops[]> {
     const { data } = await http.get<MobDrops[]>('/config/drops/mobs')
     return data

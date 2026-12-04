@@ -527,7 +527,10 @@ export type ConfigKey =
   | "crafts"
   | "welfare"
   | "daily"
-  | "world_bosses";
+  | "world_bosses"
+  | "open"
+  | "gear"
+  | "level_mail";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -538,6 +541,10 @@ export interface ConfigInfo {
   actor: string | null;
   note: string | null;
   invalid: string[] | null;
+  /** Đang chạy bản sửa, và mục này trong world.toml đã đổi sau lúc lưu bản sửa (báo lệch world.toml). */
+  defaultChanged: boolean;
+  /** Đang chạy bản sửa lưu trước khi có dấu world.toml: không biết world.toml có đổi sau đó không. */
+  baseUnknown: boolean;
 }
 
 export interface ConfigValue<T> extends ConfigInfo {
@@ -1270,4 +1277,85 @@ export interface OpsMetrics {
   daily: { day: string; active: number; signups: number; peakOnline: number | null }[]
   /** Cùng N ngày; `dK` = số người đăng ký ngày đó còn chơi sau K ngày, `null` khi chưa tới ngày đó. */
   retention: { day: string; size: number; d1: number | null; d7: number | null; d30: number | null }[]
+}
+
+/** Quà trang bị của hộp (`[[open]]`): bảng theo cấp nhân vật (dòng cuối có `min_level` ≤ cấp), lọc giới tính, bốc đều. */
+export interface OpenGearPool {
+  min_level: number;
+  items: number[];
+}
+
+export interface OpenGearGift {
+  plus: number;
+  /** 0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi. */
+  quality: number;
+  pools: OpenGearPool[];
+}
+
+/** Một phần quà, chọn theo `weight`: đúng một trong `item` (hay tiền 40–42, số lượng bốc đều `min..=max`) và `gear`. */
+export interface OpenGift {
+  weight: number;
+  item?: number;
+  min: number;
+  max: number;
+  gear?: OpenGearGift;
+}
+
+/** Một hộp đập hay mở được (khoá `open`). */
+export interface OpenDef {
+  item: number;
+  fee: number;
+  /** 0 Xu, 1 Xu khóa, 2 Lượng. */
+  currency: number;
+  /** Cấp nhân vật thấp nhất được mở; 0 là không đòi. */
+  level: number;
+  gifts: OpenGift[];
+}
+
+export interface StatRange {
+  stat: StatKey;
+  min: number;
+  max: number;
+  weight: number;
+  always: boolean;
+}
+
+/** Một loại trang bị ở một bậc: chỉ số chính và bộ chỉ số phụ để bốc. */
+export interface GearKind {
+  slot: string;
+  tier: number;
+  main: StatRange;
+  subs: number;
+  pool: StatRange[];
+}
+
+/** Cường hoá cộng dồn của một chỉ số ở một bậc: `add[n − 1]` là tổng thêm ở +n. */
+export interface GearPlusRow {
+  tier: number;
+  stat: StatKey;
+  add: number[];
+}
+
+/** Bộ cùng hệ: mặc đủ `need` món cùng hệ (phẩm chất ≥ `min_quality`) thì thêm % tấn công, % HP. */
+export interface GearSetTier {
+  need: number;
+  attack_percent: number;
+  hp_percent: number;
+  min_quality: number;
+}
+
+/** Khoá `gear`: `[gear]` trừ `drop_quality` (khoá riêng). */
+export interface GearTuning {
+  quality_percent: [number, number, number, number];
+  shop_quality: number;
+  element_match_percent: [number, number, number, number];
+  sets: GearSetTier[];
+  plus: GearPlusRow[];
+  kinds: GearKind[];
+}
+
+/** Một mốc quà lên cấp (khoá `level_mail`): lên tới `level` lúc chơi thì Hệ Thống gửi thư quà, mỗi mốc một lần. */
+export interface LevelMail {
+  level: number;
+  gift: WelfareGift;
 }

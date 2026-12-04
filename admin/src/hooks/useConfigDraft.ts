@@ -52,6 +52,14 @@ export function useConfigDraft<T>(key: ConfigKey) {
       await refresh()
       return r
     },
+    /** Nạp số world.toml hiện tại vào nháp (chưa lưu); khác `reset` (lưu ngay "về mặc định"). */
+    loadDefault: () => q.data && setDraft(structuredClone(q.data.default)),
+    checkKeep: () => AdminConfigService.keep(key, { version, dryRun: true }),
+    keep: async (note: string) => {
+      const r = await AdminConfigService.keep(key, { version, note })
+      await refresh()
+      return r
+    },
     checkRestore: (id: number) => AdminConfigService.restore(key, id, { version, dryRun: true }),
     restore: async (id: number, note = '') => {
       const r = await AdminConfigService.restore(key, id, { version, note })

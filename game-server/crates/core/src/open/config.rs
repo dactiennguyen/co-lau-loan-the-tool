@@ -3,13 +3,15 @@
 use crate::common::Quality;
 use std::collections::HashSet;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
-use crate::data::{Catalog, EquipSlot, XU_MAX};
+use crate::data::{Catalog, EquipSlot};
 use crate::smith::PLUS_MAX;
 use crate::wallet::Currency;
 
 const GIFTS_MAX: usize = 50;
+/// Phí mở tối đa (như phí Pháp sư).
+const FEE_MAX: u64 = 1_000_000_000;
 const QTY_MAX: u32 = 999;
 const MONEY_MAX: u32 = 1_000_000;
 const POOLS_MAX: usize = 20;
@@ -28,17 +30,17 @@ fn rare() -> u8 {
 
 /// Một phần quà, chọn theo `weight`: hoặc `item` (hay tiền 40–42) với số lượng bốc đều trong `min..=max`, hoặc `gear`
 /// (một trang bị theo cấp, giới tính và hệ của nhân vật).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct OpenGift {
     pub weight: u32,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub item: Option<u32>,
     #[serde(default = "one")]
     pub min: u32,
     #[serde(default = "one")]
     pub max: u32,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gear: Option<GearGift>,
 }
 
@@ -56,7 +58,7 @@ impl OpenGift {
 
 /// Quà là một trang bị: chọn `pools` theo cấp nhân vật (dòng cuối có `min_level` ≤ cấp), lọc món đúng giới tính
 /// (món không giới tính luôn được), bốc đều; món ra mang hệ của nhân vật, cường hoá `plus`, phẩm chất `quality`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GearGift {
     pub plus: u8,
@@ -65,7 +67,7 @@ pub struct GearGift {
     pub pools: Vec<GearPool>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GearPool {
     /// Cấp nhân vật thấp nhất dùng bảng này.
@@ -80,7 +82,7 @@ impl GearGift {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct OpenDef {
     pub item: u32,
@@ -173,6 +175,156 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
 }
 
+/// Một quà hiếm để so % ra với `world.toml`: món là hộp mở được (trứng, rương), Đá cấp ≥ `RARE_STONE`, hay trang bị Sử
+/// Thi.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Rare {
+    Item(u32),
+    EpicGear,
+}
+
+/// Đá từ cấp này là quà hiếm.
+const RARE_STONE: u8 = 5;
+/// % ra của một quà hiếm tăng quá bấy nhiêu lần so với mặc định thì cảnh báo.
+const RARE_JUMP: f64 = 3.0;
+
+fn rare_shares(cat: &Catalog, o: &OpenDef) -> std::collections::BTreeMap<Rare, f64> {
+    let total = o.total_weight() as f64;
+    let mut out = std::collections::BTreeMap::new();
+    if total == 0.0 {
+        return out;
+    }
+    for g in &o.gifts {
+        let key = match (g.item, &g.gear) {
+            (Some(id), _)
+                if cat.opens.iter().any(|x| x.item == id)
+                    || cat.item(id).is_some_and(|i| i.stone >= RARE_STONE) =>
+            {
+                Rare::Item(id)
+            }
+            (None, Some(gear)) if gear.quality == Quality::Epic.id() => Rare::EpicGear,
+            _ => continue,
+        };
+        *out.entry(key).or_insert(0.0) += g.weight as f64 * 100.0 / total;
+    }
+    out
+}
+
+/// Giá trị một đơn vị quà tính bằng Xu: Xu, Xu khóa tính thẳng, Lượng theo Đổi Lượng (`xu / luong`); món theo giá cửa
+/// hàng mua lại (`sell`), không có thì giá rẻ nhất ở cửa hàng NPC (Lượng đổi ra Xu như trên). `None`: món chưa có giá
+/// nào (đá, nguyên liệu, trứng…), kỳ vọng không tính được món đó.
+pub fn unit_value(cat: &Catalog, item: u32) -> Option<f64> {
+    match Currency::of_item(item) {
+        Some(Currency::Luong) => Some(luong_value(cat)),
+        Some(_) => Some(1.0),
+        None => {
+            let sell = cat.item(item).map_or(0, |i| i.sell);
+            if sell > 0 {
+                return Some(sell as f64);
+            }
+            cat.shops
+                .iter()
+                .flat_map(|s| s.rows.iter().map(move |r| (s, r)))
+                .filter(|(_, r)| r.item == item && r.price > 0)
+                .map(
+                    |(s, r)| match Currency::from_u8(r.currency.unwrap_or(s.currency)) {
+                        Some(Currency::Luong) => r.price as f64 * luong_value(cat),
+                        _ => r.price as f64,
+                    },
+                )
+                .filter(|v| *v > 0.0)
+                .min_by(|a, b| a.total_cmp(b))
+        }
+    }
+}
+
+fn luong_value(cat: &Catalog) -> f64 {
+    let e = &cat.luong_exchange;
+    if e.luong > 0 {
+        e.xu as f64 / e.luong as f64
+    } else {
+        0.0
+    }
+}
+
+/// Kỳ vọng mỗi lần mở, tính bằng Xu: Σ % ra × số lượng trung bình × giá một đơn vị (`unit_value`). Quà trang bị tính
+/// theo giá trung bình của các món mẫu trong bảng của cấp `level` của hộp (chưa tính +, phẩm chất). `true` là ước: có
+/// quà trang bị, hay có món chưa có giá (tính 0, nên kỳ vọng thật cao hơn).
+pub fn expected_value(cat: &Catalog, o: &OpenDef) -> (f64, bool) {
+    let total = o.total_weight() as f64;
+    if total == 0.0 {
+        return (0.0, false);
+    }
+    let mut ev = 0.0;
+    let mut rough = false;
+    let mut value = |id: u32| {
+        unit_value(cat, id).unwrap_or_else(|| {
+            rough = true;
+            0.0
+        })
+    };
+    for g in &o.gifts {
+        let share = g.weight as f64 / total;
+        match (g.item, &g.gear) {
+            (Some(id), _) => ev += share * (g.min + g.max) as f64 / 2.0 * value(id),
+            (None, Some(gear)) => {
+                if let Some(p) = gear.pool(o.level.max(1)).or(gear.pools.first()) {
+                    if !p.items.is_empty() {
+                        let sum: f64 = p.items.iter().map(|&id| value(id)).sum();
+                        ev += share * sum / p.items.len() as f64;
+                    }
+                }
+            }
+            (None, None) => {}
+        }
+    }
+    let gear = o.gifts.iter().any(|g| g.gear.is_some());
+    (ev, rough || gear)
+}
+
+/// Cảnh báo (không chặn) cho bản sửa `[[open]]`, chỉ xét hộp khác `world.toml`:
+/// - % ra của một quà hiếm (hộp mở được, Đá cấp ≥ 5, trang bị Sử Thi) tăng quá 3 lần so với mặc định, hay quà hiếm mới;
+/// - kỳ vọng mỗi lần mở (`expected_value`) cao hơn phí.
+pub fn warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
+    let mut out = Vec::new();
+    for o in &next.opens {
+        let old = default.opens.iter().find(|d| d.item == o.item);
+        if old == Some(o) {
+            continue;
+        }
+        let at = format!("{} ({})", next.item_name(o.item), o.item);
+        let before = old.map(|d| rare_shares(default, d)).unwrap_or_default();
+        for (key, pct) in rare_shares(next, o) {
+            let name = match key {
+                Rare::Item(id) => next.item_name(id),
+                Rare::EpicGear => "trang bị Sử Thi".to_string(),
+            };
+            match before.get(&key) {
+                Some(&was) if pct > was * RARE_JUMP => out.push(format!(
+                    "{at}: % ra của {name} {pct:.2}% gấp {:.1} lần mặc định {was:.2}%",
+                    pct / was
+                )),
+                Some(_) => {}
+                None => out.push(format!(
+                    "{at}: quà hiếm {name} ra {pct:.2}%, mặc định không có"
+                )),
+            }
+        }
+        let fee = match o.currency() {
+            Currency::Luong => o.fee as f64 * luong_value(next),
+            _ => o.fee as f64,
+        };
+        let (ev, rough) = expected_value(next, o);
+        if o.fee > 0 && ev > fee {
+            out.push(format!(
+                "{at}: kỳ vọng mỗi lần mở {}{ev:.0} Xu (theo giá mua lại hay giá cửa hàng) cao hơn phí {fee:.0} Xu",
+                if rough { "ước " } else { "" },
+            ));
+        }
+    }
+    out
+}
+
 /// Bảng mặc định ([`defaults`]) dùng được với dữ liệu `cat`: bỏ bảng có món, quà hay trang bị không có trong dữ liệu.
 pub fn usable_defaults(cat: &Catalog) -> Vec<OpenDef> {
     defaults()
@@ -193,8 +345,8 @@ fn def_problems(cat: &Catalog, o: &OpenDef, out: &mut Vec<String>) {
     if Currency::from_u8(o.currency).is_none() {
         out.push(format!("{at}: currency {} ngoài 0..=2", o.currency));
     }
-    if o.fee > XU_MAX {
-        out.push(format!("{at}: phí quá {XU_MAX}"));
+    if o.fee > FEE_MAX {
+        out.push(format!("{at}: phí quá {FEE_MAX}"));
     }
     if o.level > LEVEL_MAX {
         out.push(format!("{at}: level quá {LEVEL_MAX}"));
@@ -202,13 +354,17 @@ fn def_problems(cat: &Catalog, o: &OpenDef, out: &mut Vec<String>) {
     if o.gifts.is_empty() || o.gifts.len() > GIFTS_MAX || o.total_weight() == 0 {
         out.push(format!("{at}: cần 1–{GIFTS_MAX} phần quà, tổng weight > 0"));
     }
-    for g in &o.gifts {
+    for (i, g) in o.gifts.iter().enumerate() {
+        if g.weight == 0 {
+            out.push(format!("{at}: phần quà {} cần weight > 0", i + 1));
+        }
         match (g.item, &g.gear) {
             (Some(item), None) => {
+                // Món: tối đa một chồng (quà vào đúng một ô); tiền: tới `MONEY_MAX`.
                 let most = if Currency::of_item(item).is_some() {
                     MONEY_MAX
                 } else if cat.item(item).is_some() {
-                    QTY_MAX
+                    QTY_MAX.min(cat.stack(item) as u32)
                 } else {
                     out.push(format!("{at}: quà {item} không có"));
                     continue;

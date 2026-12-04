@@ -430,6 +430,101 @@ async fn an_exp_event_works_on_postgres() {
     events_flow(pg, &format!("{tag:08}")).await;
 }
 
+/// Báo lệch world.toml (migration 0041): `base_hash` đọc lại đúng ở mọi hàm của `ConfigStore`; khởi động trên
+/// `world.toml` đã đổi thì `apply_saved` cảnh báo mà vẫn chạy bản sửa.
+async fn base_hash_flow(store: Arc<dyn Store>, tag: &str) {
+    use game_storage::ConfigVersion;
+    let row = |key: &str, value: Option<&str>, base: Option<&str>| ConfigVersion {
+        id: 0,
+        key: key.into(),
+        value: value.map(Into::into),
+        at: 1,
+        actor: "test".into(),
+        note: None,
+        base_hash: base.map(Into::into),
+    };
+    // Khoá riêng của lần chạy này (không phải mục của world.toml: server bỏ qua).
+    let key = format!("test_base_{tag}");
+    let a = store
+        .config_save(row(&key, Some(r#"{"x": 1}"#), Some("ab12")))
+        .await
+        .unwrap();
+    let b = store.config_save(row(&key, None, None)).await.unwrap();
+    let c = store
+        .config_save(row(&key, Some(r#"{"x": 2}"#), None))
+        .await
+        .unwrap();
+    assert_eq!(
+        store
+            .config_get(a)
+            .await
+            .unwrap()
+            .unwrap()
+            .base_hash
+            .as_deref(),
+        Some("ab12")
+    );
+    assert_eq!(store.config_get(b).await.unwrap().unwrap().base_hash, None);
+    let latest = store.config_latest().await.unwrap();
+    let last = latest.iter().find(|r| r.key == key).unwrap();
+    assert_eq!((last.id, last.base_hash.clone()), (c, None));
+    let h = store.config_history(&key, 10, 0).await.unwrap();
+    let hashes: Vec<Option<&str>> = h.rows.iter().map(|r| r.base_hash.as_deref()).collect();
+    assert_eq!(hashes, [None, None, Some("ab12")]);
+
+    // Bản sửa Đổi Lượng làm trên world.toml lúc đó, rồi world.toml đổi mục này.
+    let _one = PG_SERIAL.lock().await;
+    let cat = Catalog::builtin();
+    let first = shared_with(store.clone(), cat.clone());
+    let mut ex = cat.luong_exchange.clone();
+    ex.xu += 1000;
+    let value = serde_json::to_string(&ex).unwrap();
+    let hash = first.catalog.default_hash("luong_exchange").unwrap();
+    store
+        .config_save(row("luong_exchange", Some(&value), Some(&hash)))
+        .await
+        .unwrap();
+    let same = shared_with(store.clone(), cat.clone());
+    // Chỉ xét câu của Đổi Lượng: database dùng chung có thể còn bản sửa cũ của mục khác.
+    let w = same.apply_saved().await.unwrap();
+    assert!(!w.iter().any(|x| x.contains("luong_exchange")), "{w:?}");
+    let mut changed = cat.clone();
+    changed.luong_exchange.xu_khoa += 7;
+    let again = shared_with(store.clone(), changed);
+    let w = again.apply_saved().await.unwrap();
+    assert!(
+        w.iter()
+            .any(|x| x.contains("luong_exchange") && x.contains("world.toml cũ")),
+        "{w:?}"
+    );
+    assert_eq!(again.cat().luong_exchange.xu, ex.xu, "vẫn chạy bản sửa");
+    // Database dùng chung không giữ bản sửa của test.
+    store
+        .config_save(row("luong_exchange", None, None))
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn config_rows_keep_their_world_toml_hash_in_memory() {
+    base_hash_flow(Arc::new(MemoryStore::default()), "mem01").await;
+}
+
+#[tokio::test]
+async fn config_rows_keep_their_world_toml_hash_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    base_hash_flow(pg, &format!("{tag:08}")).await;
+}
+
 /// Đợi task ghi lịch sử (gom lô tối đa 1 giây) ghi xong: hỏi lại tới khi `total` đủ.
 async fn wait_total(admin: AdminApi, path: &str, at_least: u64) -> Value {
     for _ in 0..50 {
@@ -548,7 +643,13 @@ async fn history_flow(store: Arc<dyn Store>, tag: &str) {
         .iter()
         .find(|i| i["item"] == 41)
         .unwrap();
-    assert_eq!(xk["expected"].as_f64().unwrap(), 137.0, "{xk}");
+    // Database dùng chung: thống kê 1 ngày gồm cả trận của test khác (cùng quái, cùng đồ rơi cố định), nên không so
+    // đúng 137 mà so kỳ vọng với số rơi thật và cờ `ok`.
+    assert!(
+        (xk["expected"].as_f64().unwrap() - xk["actual"].as_f64().unwrap()).abs() < 1e-6,
+        "{xk}"
+    );
+    assert_eq!(xk["ok"], true, "{xk}");
     // Database dùng chung không giữ tài khoản quản trị test.
     drop_admin(store.as_ref(), admin).await;
 }
@@ -749,6 +850,257 @@ async fn a_smith_change_shows_in_the_next_quote() {
     assert_eq!(st, 200, "{d}");
     let q = quote(&exchange(&mut r, &mut w, c2s::SMITH_UPGRADE, &ask).await);
     assert_eq!((q.rate, q.fee), (50, 55));
+    drop((r, w));
+    drop_admin(store.as_ref(), admin).await;
+}
+
+/// Tài khoản và nhân vật tạo sẵn (offline), sửa bằng `f` trước khi server chạy.
+async fn ready_player(
+    store: &Arc<dyn Store>,
+    cat: &Catalog,
+    user: &str,
+    name: &str,
+    f: impl FnOnce(&mut game_core::model::Player) + Send + 'static,
+) {
+    game_server::accounts::register(
+        store.as_ref(),
+        &tokio::sync::Semaphore::new(1),
+        form(user),
+        fixed_day(),
+    )
+    .await
+    .unwrap();
+    let id = game_server::characters::create(store.as_ref(), cat, user, name, [0; 6])
+        .await
+        .unwrap()
+        .id;
+    store.update_player(id, Box::new(f)).await.unwrap();
+}
+
+/// Mở hộp (khoá `open`, docs/remake/admin-config-plan.md#đợt-3): admin đổi phí và bảng quà của Trứng Gà, người đang
+/// online hỏi bảng phí thấy phí mới, đập ra đúng quà mới; về mặc định thì phí cũ.
+async fn open_box_flow(store: Arc<dyn Store>, tag: &str) {
+    use game_server::client::open as oc;
+    let cat = market_world();
+    let user = format!("copen{tag}");
+    ready_player(&store, &cat, &user, &format!("Open {tag}"), |p| {
+        p.character.xu_khoa = 10_000;
+        p.bag = vec![game_core::model::BagItem {
+            slot: 0,
+            item_id: 10003, // Trứng Gà
+            qty: 2,
+            locked: true,
+            ..Default::default()
+        }];
+    })
+    .await;
+    let (game, admin) = start_with(store.clone(), cat, &format!("open_{tag}")).await;
+    let (mut r, mut w) = login(game, &user).await;
+    enter(&mut r, &mut w).await;
+    let fee = |got: &[game_protocol::Frame]| {
+        oc::open_fees(find(got, s2c::OPEN_FEES))
+            .unwrap()
+            .into_iter()
+            .find(|f| f.0 == 10003)
+            .unwrap()
+    };
+    assert_eq!(
+        fee(&exchange(&mut r, &mut w, c2s::OPEN_FEES, &[]).await),
+        (10003, 500, 1)
+    );
+
+    let (_, cfg) = http(admin, "GET", "/api/v1/admin/config/open", None).await;
+    let mut opens = cfg["value"].clone();
+    assert_eq!(opens[0]["item"], 10003);
+    opens[0]["fee"] = json!(800);
+    opens[0]["gifts"] = json!([{ "weight": 1, "item": 9, "min": 5, "max": 5 }]);
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/config/open",
+        Some(json!({ "value": opens, "version": cfg["version"], "note": format!("test {tag}") })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    assert_eq!(
+        fee(&exchange(&mut r, &mut w, c2s::OPEN_FEES, &[]).await),
+        (10003, 800, 1)
+    );
+    let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(0)).await;
+    // Bảng mới chỉ có 5 Kim Thạch (mã 9): mọi lần đập ra đúng quà đó.
+    assert_eq!(
+        oc::open_result(find(&got, s2c::OPEN_RESULT)).unwrap(),
+        (10003, 9, 5, 800, 1)
+    );
+    let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    assert_eq!(info.character.xu_khoa, 10_000 - 800);
+
+    // Về mặc định (database dùng chung không giữ bản sửa của test): phí cũ.
+    let (st, d) = http(admin, "DELETE", "/api/v1/admin/config/open", None).await;
+    assert_eq!(st, 200, "{d}");
+    assert_eq!(
+        fee(&exchange(&mut r, &mut w, c2s::OPEN_FEES, &[]).await),
+        (10003, 500, 1)
+    );
+    drop((r, w));
+    drop_admin(store.as_ref(), admin).await;
+}
+
+#[tokio::test]
+async fn an_open_table_change_gives_the_new_gift_in_memory() {
+    open_box_flow(Arc::new(MemoryStore::default()), "mem01").await;
+}
+
+#[tokio::test]
+async fn an_open_table_change_works_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let _one = PG_SERIAL.lock().await;
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    open_box_flow(pg, &format!("{tag:08}")).await;
+}
+
+/// Quà lên cấp (khoá `level_mail`): admin đặt mốc 2 với quà mới, người đang online thắng trận lên cấp 2 nhận thư có
+/// đúng quà đó.
+#[tokio::test]
+async fn a_level_mail_change_sends_the_new_gift() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = arena();
+    let to_next = cat.exp_to_next(1);
+    let user = "clvmail01".to_string();
+    ready_player(&store, &cat, &user, "Lv Mail", move |p| {
+        (p.character.level, p.character.exp) = (1, to_next - 1);
+    })
+    .await;
+    let (game, admin) = start_with(store.clone(), cat, "lvmail_mem01").await;
+    let (mut r, mut w) = login(game, &user).await;
+    enter(&mut r, &mut w).await;
+
+    let (_, cfg) = http(admin, "GET", "/api/v1/admin/config/level_mail", None).await;
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/config/level_mail",
+        Some(json!({
+            "value": [{ "level": 2, "gift": { "xu_khoa": 4321, "items": [[4, 2]] } }],
+            "version": cfg["version"],
+        })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    win(&mut r, &mut w).await;
+    pushed(&mut r, &mut w).await;
+    let id = store.character(&user).await.unwrap().unwrap().id;
+    let mails = store.mails(id, 50).await.unwrap();
+    let m = mails
+        .iter()
+        .find(|m| m.title == "Quà đạt cấp 2")
+        .unwrap_or_else(|| panic!("có thư quà cấp 2: {mails:?}"));
+    assert_eq!(m.xu_khoa, 4321);
+    assert_eq!(
+        m.items
+            .iter()
+            .map(|i| (i.item_id, i.qty, i.locked))
+            .collect::<Vec<_>>(),
+        [(4, 2, true)]
+    );
+    drop((r, w));
+    drop_admin(store.as_ref(), admin).await;
+}
+
+/// `[gear]` (khoá `gear`): admin đổi % phẩm chất Hiếm, người đang online nhận ngay CharacterInfo và Equipment mới (chỉ
+/// số món và tấn công tính theo bản mới), không cần vào lại game; về mặc định thì về số cũ.
+#[tokio::test]
+async fn a_gear_change_resends_character_info_to_online_players() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = market_world();
+    let weapon = cat
+        .items
+        .iter()
+        .find(|i| {
+            i.equip
+                .as_ref()
+                .is_some_and(|e| e.slot == game_core::data::EquipSlot::Weapon && e.level == 51)
+                && game_core::gear::rollable(&cat, i.id)
+        })
+        .expect("có vũ khí bậc 51 bốc được")
+        .id;
+    let user = "cgear01".to_string();
+    let durability = cat.max_durability(weapon);
+    ready_player(&store, &cat, &user, "Gear Mem", move |p| {
+        p.character.level = 60;
+        p.equipment = vec![game_core::model::Equipped {
+            slot: 0,
+            item_id: weapon,
+            durability,
+            quality: 1,
+            roll: 12_345,
+            ..Default::default()
+        }];
+    })
+    .await;
+    let (game, admin) = start_with(store.clone(), cat, "gear_mem01").await;
+    let (mut r, mut w) = login(game, &user).await;
+    let before = enter(&mut r, &mut w).await;
+    let weapon_stats = |frames: &[game_protocol::Frame]| -> Vec<(u8, u32)> {
+        client::equipment_rows(find(frames, s2c::EQUIPMENT))
+            .unwrap()
+            .into_iter()
+            .find(|row| row.item_id == weapon)
+            .unwrap()
+            .stats
+    };
+
+    let (_, cfg) = http(admin, "GET", "/api/v1/admin/config/gear", None).await;
+    let mut gear = cfg["value"].clone();
+    assert_eq!(gear["quality_percent"], json!([100, 100, 115, 130]));
+    gear["quality_percent"] = json!([100, 300, 115, 130]);
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/config/gear",
+        Some(json!({ "value": gear, "version": cfg["version"] })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    let got = pushed(&mut r, &mut w).await;
+    let ops: Vec<u16> = got.iter().map(|f| f.opcode).collect();
+    for op in [
+        s2c::CHARACTER_INFO,
+        s2c::EQUIPMENT,
+        s2c::BAG,
+        s2c::DURABILITY,
+    ] {
+        assert!(ops.contains(&op), "{op}: {ops:?}");
+    }
+    let after = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    assert!(
+        after.attack > before.attack,
+        "tấn công {} → {}",
+        before.attack,
+        after.attack
+    );
+    let tripled = weapon_stats(&got);
+
+    // Về mặc định: lại nhận gói mới với số cũ.
+    let (st, d) = http(admin, "DELETE", "/api/v1/admin/config/gear", None).await;
+    assert_eq!(st, 200, "{d}");
+    let got = pushed(&mut r, &mut w).await;
+    let back = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    assert_eq!(back.attack, before.attack);
+    let base = weapon_stats(&got);
+    assert_eq!(base.len(), tripled.len());
+    for ((s1, v1), (s3, v3)) in base.iter().zip(&tripled) {
+        assert_eq!(s1, s3);
+        assert!(v3.abs_diff(v1 * 3) <= 1, "{s1}: {v1} × 3 ≈ {v3}");
+    }
     drop((r, w));
     drop_admin(store.as_ref(), admin).await;
 }

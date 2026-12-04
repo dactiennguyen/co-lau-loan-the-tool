@@ -329,11 +329,11 @@ export function QuestsPage() {
       }
     >
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-        <ConfigBar cfg={cfg} />
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Nhiệm vụ chính: người chơi nhận tự động khi đủ cấp và xong nhiệm vụ trước. Nhiệm vụ mới thêm được nhận ngay khi người chơi đủ điều
           kiện. Tiến độ lưu theo số thứ tự bước, nên đổi thứ tự hay bỏ bớt bước sẽ đổi bước người đang làm.
         </Typography.Paragraph>
+        <ConfigBar cfg={cfg} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được nhiệm vụ')} />}
         <Row gutter={16}>
           <Col xs={24} md={8} lg={7}>

@@ -12,6 +12,9 @@ pub struct ConfigVersion {
     pub at: u64,
     pub actor: String,
     pub note: Option<String>,
+    /// SHA-256 (hex) của JSON chuẩn mục này trong `world.toml` lúc lưu (migration 0041). `None`: dòng "về mặc định",
+    /// dòng không thuộc `world.toml` (sự kiện), hay dòng lưu trước khi có cột này (không biết gốc).
+    pub base_hash: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

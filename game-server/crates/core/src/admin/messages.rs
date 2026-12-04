@@ -198,6 +198,12 @@ pub enum AdminError {
     },
     /// Một dòng của `problems`.
     ResetFailed,
+    /// "Giữ bản sửa" (báo lệch world.toml) cần ghi chú.
+    KeepNeedsNote,
+    /// "Giữ bản sửa" khi mục đang chạy mặc định (chưa sửa, đã về mặc định, hay bản sửa lỗi lúc khởi động).
+    NothingToKeep {
+        key: String,
+    },
     /// Một dòng của `problems`; `spawns` dạng Debug (`[7]`), `reason` là `boss::BOSS_OPEN`.
     WorldBossOpen {
         spawns: String,
@@ -373,6 +379,8 @@ impl Msg for AdminError {
             Self::ConfigProblems { .. } => "admin.config_problems",
             Self::NoConfigVersion { .. } => "admin.no_config_version",
             Self::ResetFailed => "admin.reset_failed",
+            Self::KeepNeedsNote => "admin.keep_needs_note",
+            Self::NothingToKeep { .. } => "admin.nothing_to_keep",
             Self::WorldBossOpen { .. } => "admin.world_boss_open",
             Self::DraftProblems { .. } => "admin.draft_problems",
             Self::NoMob { .. } => "admin.no_mob",
@@ -481,6 +489,7 @@ impl Msg for AdminError {
             Self::NoConfigVersion { id, key } => {
                 vec![("id", id.to_string()), ("key", key.to_string())]
             }
+            Self::NothingToKeep { key } => vec![("key", key.to_string())],
             Self::WorldBossOpen { spawns, reason } => vec![
                 ("spawns", spawns.to_string()),
                 ("reason", reason.to_string()),
@@ -550,6 +559,7 @@ impl Msg for AdminError {
             | Self::SlotChanged
             | Self::EquipWhole
             | Self::ResetFailed
+            | Self::KeepNeedsNote
             | Self::BatchGone
             | Self::BadMobList
             | Self::BossOpen
@@ -593,6 +603,9 @@ pub enum AdminText {
     ConfigWelfare,
     ConfigDaily,
     ConfigWorldBosses,
+    ConfigOpen,
+    ConfigGear,
+    ConfigLevelMail,
     // Loại vật phẩm (`GET /items`, `kind`)
     KindMoney,
     KindGear,
@@ -648,6 +661,9 @@ impl Msg for AdminText {
             Self::ConfigWelfare => "admin.text.config.welfare",
             Self::ConfigDaily => "admin.text.config.daily",
             Self::ConfigWorldBosses => "admin.text.config.world_bosses",
+            Self::ConfigOpen => "admin.text.config.open",
+            Self::ConfigGear => "admin.text.config.gear",
+            Self::ConfigLevelMail => "admin.text.config.level_mail",
             Self::KindMoney => "admin.text.kind.money",
             Self::KindGear => "admin.text.kind.gear",
             Self::KindStone => "admin.text.kind.stone",
@@ -690,6 +706,9 @@ impl Msg for AdminText {
             | Self::ConfigWelfare
             | Self::ConfigDaily
             | Self::ConfigWorldBosses
+            | Self::ConfigOpen
+            | Self::ConfigGear
+            | Self::ConfigLevelMail
             | Self::KindMoney
             | Self::KindGear
             | Self::KindStone

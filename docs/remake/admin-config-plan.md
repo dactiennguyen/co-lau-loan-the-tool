@@ -455,7 +455,7 @@ project.
 
 ## Đợt 3 (04/12): báo lệch world.toml, Mở hộp, `[gear]`, quà lên cấp, vật phẩm
 
-Viết 04/12, chưa làm. Cùng khuôn đợt 2: một khoá mới trong `game_core::tuning::KEYS`, một nhánh `Patch`, kiểm bằng
+Viết 04/12. **Tiến độ:** việc 1–4 xong 04/12 (chưa commit, chờ người dùng); việc 0 làm riêng; việc 5 chưa làm. Cùng khuôn đợt 2: một khoá mới trong `game_core::tuning::KEYS`, một nhánh `Patch`, kiểm bằng
 `Catalog::problems`, lưu trong `config_versions`, có dry run, lịch sử, quay lại, về mặc định, xuất TOML, audit
 `config.<key>.set`. Không đổi byte nào của gói game, trừ khi ghi rõ.
 
@@ -466,10 +466,10 @@ Viết 04/12, chưa làm. Cùng khuôn đợt 2: một khoá mới trong `game_c
 | Phần | Trên trang quản trị | Ghi chú |
 |---|---|---|
 | Cửa hàng (14 `[[shop]]`) | có, màn Cửa hàng | sửa ô, món, giá, tiền từng dòng, thêm/xoá cửa hàng, kéo đổi thứ tự, báo giá dưới giá bán lại. Phần `[[shop]]` sinh bằng `tools/shops-from-docs.py`: sinh lại sau khi admin đã lưu bản sửa thì bản sửa che dữ liệu mới (việc 0) |
-| Đập đồ (`smith`) | có, màn Pháp sư | số mặc định trong code (`smith/config.rs`, `DEFAULT_STEPS`), `[smith]` chỉ có `npc` (việc 4) |
-| Mở hộp (11 `[[open]]`) | chưa | việc 1 |
-| `[gear]` | chưa | việc 2 (= việc 4 của đợt 2) |
-| `[[level_mail]]` | chưa | việc 3 |
+| Đập đồ (`smith`) | có, màn Pháp sư | số mặc định trong code (`smith/config.rs`, `DEFAULT_STEPS`); từ 04/12 `[smith]` chép đủ (việc 4) |
+| Mở hộp (11 `[[open]]`) | có, màn Mở hộp (04/12) | việc 1 |
+| `[gear]` | có, màn Trang bị (04/12) | việc 2 (= việc 4 của đợt 2) |
+| `[[level_mail]]` | có, màn Quà lên cấp (04/12) | việc 3 |
 | Vật phẩm (326 `[[item]]`) | chưa | client có `ItemCatalog.txt` riêng (việc 5) |
 
 ### Mặc định world.toml và bản sửa (đang chạy thế nào)
@@ -484,6 +484,15 @@ Viết 04/12, chưa làm. Cùng khuôn đợt 2: một khoá mới trong `game_c
   thêm `epic_rate` của Chế tạo) thì server vẫn chạy bản chép cũ, không ai biết. Việc 0 sửa chỗ này.
 
 ### Việc 0. Báo lệch world.toml, chép mặc định vào nháp (S–M) — làm trước
+
+**Tiến độ 04/12: xong, chưa commit** (một nhánh worktree riêng). Migration `0041_config_base_hash.sql`; dấu =
+SHA-256 của `tuning::default_canonical` (`mob_drops` phủ đồ rơi mọi quái), tính ở `CatalogCell::default_hash`; cờ
+`defaultChanged`, `baseUnknown` trong `GET /config` và `GET /config/{key}`; `POST /config/{key}/keep` (Giữ bản sửa,
+audit `config.<key>.keep`); quay lại bản cũ giữ dấu của bản đó; `apply_saved` cảnh báo; ConfigBar có thẻ, So với mặc định
+(dry run của Về mặc định), Chép mặc định vào nháp, Giữ bản sửa. Cùng đợt: menu cấu hình nhóm theo Thế giới / Kinh tế /
+Phần thưởng / Sự kiện & Boss đọc từ `admin/src/config/pages.ts`, màn Tổng quan cấu hình `/config` (Kiểm world.toml chuyển
+từ màn Sự kiện sang đây). Tài liệu: [admin.md](../../game-server/docs/rules/admin.md#báo-lệch-worldtoml). Chưa chạy trên
+server thật.
 
 1. **Ghi dấu mặc định lúc lưu:** thêm cột `base_hash TEXT` vào `config_versions` (migration mới): hash SHA-256 của JSON
    mục đó trong `world.toml` lúc lưu. Dòng cũ để `NULL` = không biết.
@@ -501,6 +510,11 @@ Viết 04/12, chưa làm. Cùng khuôn đợt 2: một khoá mới trong `game_c
    cũ `NULL` → `base_unknown`.
 
 ### Việc 1. Mở hộp (`open`) (M)
+
+**Xong 04/12 (chưa commit).** Khoá `open`, kiểm thêm `weight > 0` từng quà, `max` ≤ xếp chồng, phí ≤ 10⁹; cảnh báo
+`open::warnings` (quà hiếm gấp hơn 3 lần, kỳ vọng vượt phí; giá món theo `sell`, không có thì giá rẻ nhất ở cửa hàng
+NPC, vì chỉ 4 món có `sell`); màn `/open` trong nhóm "Cấu hình" (cạnh các màn cấu hình khác, không có nhóm Kinh tế); test
+mở hộp thật qua TCP (bộ nhớ và PostgreSQL). Chưa làm: tab "Thống kê mở hộp" (mục 5).
 
 `[[open]]`: `item`, `fee`, `currency` (0 Xu, 1 Xu khóa, 2 Lượng), `level`, `gifts` (`weight`, `item`, `min`, `max`,
 `gear`). Server bốc quà, client chỉ nhận kết quả: không cần sửa client.
@@ -525,6 +539,12 @@ Viết 04/12, chưa làm. Cùng khuôn đợt 2: một khoá mới trong `game_c
 
 ### Việc 2. `[gear]` (S–M)
 
+**Xong 04/12 (chưa commit).** Đã kiểm client Unity: không tự tính số nào của `[gear]` (`ItemDef` không có chỉ số, chỉ số
+đến từ bản ghi món, CharacterInfo, GearBonus), nên mọi cột sửa được; màn chỉ khoá vị trí, bậc, tên chỉ số của dòng
+`kinds`. Áp dụng / về mặc định / quay lại thì mọi kết nối đang trong game nhận lại CharacterInfo, Equipment, Bag,
+Durability (sự kiện `Refresh` trong hàng đẩy của `Presence`, chạy trong vòng xử lý gói của kết nối). Cảnh báo khi đổi
+`kinds`, `quality_percent`, `plus` (đổi chỉ số mọi món đã có).
+
 `quality_percent`, `shop_quality`, `element_match_percent`, `[[gear.sets]]` (`need`, `attack_percent`, ...),
 `[[gear.plus]]`, `[[gear.kinds]]`. `drop_quality` đã có khoá riêng, giữ nguyên.
 
@@ -536,10 +556,17 @@ Viết 04/12, chưa làm. Cùng khuôn đợt 2: một khoá mới trong `game_c
 
 ### Việc 3. Quà lên cấp (`level_mail`) (S)
 
+**Xong 04/12 (chưa commit).** `LevelMail` chỉ có `level` và quà (`xu_khoa`, `items`): tiêu đề, nội dung thư là bản dịch
+của server (`Quà đạt cấp N`), Xu/Lượng không có trong luật hiện tại, nên không thêm trường. Kiểm bằng `level::problems`.
+
 - Khoá `level_mail`: bảng cấp → tiêu đề, nội dung, Xu/Xu khóa/Lượng, món. Kiểm: cấp không trùng, món có thật.
 - Màn: bảng theo cấp, ô món như Phúc lợi. Người đã qua cấp đó không nhận lại.
 
 ### Việc 4. Số Pháp sư ra world.toml (S)
+
+**Xong 04/12 (chưa commit).** `tools/smith-to-toml.py` chạy `cargo run -p game-core --example smith-defaults` và ghi
+`[smith]` giữa hai dòng đánh dấu trong world.toml; test `the_world_smith_table_equals_the_code_defaults`. Hằng trong code
+giữ nguyên (`serde(default)` vẫn dùng chúng).
 
 - Ghi `DEFAULT_STEPS` và các số mặc định khác của `SmithRules` ra `[smith]` trong `world.toml` (sinh bằng script, không
   gõ tay). `serde(default)` giữ nguyên để file cũ vẫn chạy.

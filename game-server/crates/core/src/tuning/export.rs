@@ -29,6 +29,9 @@ pub fn section(key: &str) -> &'static str {
         super::WELFARE => "[welfare]",
         super::DAILY => "[daily]",
         super::WORLD_BOSSES => "[[world_boss]]",
+        super::OPEN => "[[open]]",
+        super::GEAR => "[gear] (trừ [[gear.drop_quality]])",
+        super::LEVEL_MAIL => "[[level_mail]]",
         _ => "",
     }
 }
@@ -72,6 +75,9 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         Patch::Welfare(x) => table("welfare", x),
         Patch::Daily(x) => table("daily", x),
         Patch::WorldBosses(x) => table("world_boss", x),
+        Patch::Open(x) => table("open", x),
+        Patch::Gear(x) => table("gear", x),
+        Patch::LevelMail(x) => table("level_mail", x),
         Patch::Mobs(list) => {
             let mut out = String::new();
             for s in list {

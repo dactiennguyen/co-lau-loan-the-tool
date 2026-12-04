@@ -11,7 +11,6 @@ import {
   Form,
   Input,
   InputNumber,
-  List,
   Modal,
   Row,
   Space,
@@ -20,7 +19,7 @@ import {
   Tag,
   Typography,
 } from 'antd'
-import { CheckCircleOutlined, DeleteOutlined, EditOutlined, PlusOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, PlusOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons'
 import { AdminEventsService } from '@/services/adminEvents.service'
 import { errorMessage, errorProblems } from '@/lib/apiError'
 import { formatTime } from '@/lib/format'
@@ -404,33 +403,6 @@ function ScheduleCard({ e }: { e?: Events }) {
   )
 }
 
-function ValidateCard() {
-  const check = useMutation({ mutationFn: AdminEventsService.validateWorld })
-  const v = check.data
-  return (
-    <Card title="Kiểm tra dữ liệu thế giới">
-      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-        <Typography.Text type="secondary">
-          Đọc lại file world.toml server đang dùng và chạy mọi phép kiểm như lúc khởi động. Chỉ kiểm, không nạp vào server.
-        </Typography.Text>
-        <Button type="primary" icon={<CheckCircleOutlined />} loading={check.isPending} onClick={() => check.mutate()}>
-          Kiểm world.toml
-        </Button>
-        {check.error && <Alert type="error" showIcon title={check.error.message} />}
-        {v &&
-          (v.ok ? (
-            <Alert type="success" showIcon title="Không có lỗi" description={v.path} />
-          ) : (
-            <>
-              <Alert type="error" showIcon title={`${v.problems.length} lỗi`} description={v.path} />
-              <List size="small" bordered dataSource={v.problems} renderItem={(p) => <List.Item>{p}</List.Item>} />
-            </>
-          ))}
-      </Space>
-    </Card>
-  )
-}
-
 export function EventsPage() {
   // Tải lại mỗi 30 giây để trạng thái lịch (sắp tới → đang chạy → đã qua) theo kịp server.
   const { data: e } = useQuery({ queryKey: EVENTS_KEY, queryFn: AdminEventsService.events, refetchInterval: 30_000 })
@@ -444,9 +416,6 @@ export function EventsPage() {
       </Col>
       <Col span={24}>
         <ScheduleCard e={e} />
-      </Col>
-      <Col xs={24} xl={12}>
-        <ValidateCard />
       </Col>
     </Row>
   )

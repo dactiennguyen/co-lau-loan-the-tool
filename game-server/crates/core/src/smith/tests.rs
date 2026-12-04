@@ -1412,3 +1412,30 @@ fn bad_spirit_rules_are_reported() {
         "{p:#?}"
     );
 }
+
+/// `[smith]` của `data/world.toml` (sinh bằng `tools/smith-to-toml.py`) đúng bằng số mặc định trong code; file chỉ khai
+/// `npc` (như trước 04/12) vẫn ra đúng các số đó.
+#[test]
+fn the_world_smith_table_equals_the_code_defaults() {
+    let world = Catalog::builtin().smith;
+    assert_eq!(
+        world,
+        SmithRules {
+            npc: 161,
+            ..SmithRules::default()
+        }
+    );
+    assert_eq!(world.steps, DEFAULT_STEPS.to_vec());
+    let begin = crate::data::BUILTIN
+        .find("# ---- Pháp sư: sinh bằng")
+        .expect("có dòng đánh dấu đầu");
+    let end = crate::data::BUILTIN
+        .find("# ---- Pháp sư: hết ----")
+        .expect("có dòng đánh dấu cuối");
+    let old = format!(
+        "{}[smith]\nnpc = 161\n{}",
+        &crate::data::BUILTIN[..begin],
+        &crate::data::BUILTIN[end..]
+    );
+    assert_eq!(Catalog::parse(&old).unwrap().smith, world);
+}

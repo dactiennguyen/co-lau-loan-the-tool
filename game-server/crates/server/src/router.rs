@@ -37,7 +37,11 @@ where
             // Gói của người khác ghi ra trước khi xử lý gói mới của client.
             biased;
             ev = presence::next(&mut conn.session) => {
-                presence::deliver(w, ev).await?;
+                if matches!(ev, presence::Event::Refresh) {
+                    handlers::gear::refresh(w, shared, conn, peer).await?;
+                } else {
+                    presence::deliver(w, ev).await?;
+                }
                 continue;
             }
             _ = handlers::boss::ended(&mut conn.boss) => {

@@ -236,17 +236,17 @@ function SharedCodesTab() {
   return (
     <>
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-        <Space wrap style={{ justifyContent: 'space-between', width: '100%' }}>
-          <ConfigBar cfg={cfg} />
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ index: -1, code: empty() })}>
-            Thêm mã
-          </Button>
-        </Space>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Một mã cho nhiều người: mỗi nhân vật nhận mỗi mã một lần (kể cả khi đã xoá thư quà). Có thể giới hạn tổng lượt (ai
           nhập trước được trước), ngày bắt đầu, hay chỉ cho vài nhân vật. 10 lần nhập sai liền thì bị chặn 5 phút.
         </Typography.Paragraph>
+        <ConfigBar cfg={cfg} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được mã quà')} />}
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ index: -1, code: empty() })}>
+            Thêm mã
+          </Button>
+        </div>
         <Table
           rowKey="code"
           size="small"
