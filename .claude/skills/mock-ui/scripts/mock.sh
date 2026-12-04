@@ -37,6 +37,8 @@ if [ -f "$MIRROR/Temp/UnityLockfile" ] && pgrep -f "projectPath.*$MIRROR" >/dev/
 fi
 
 mkdir -p "$OUT"
+# Unity runs with the mirror as its working directory: a relative OUT would write the screenshots into the mirror.
+OUT=$(cd "$OUT" && pwd)
 rm -f "$OUT/mock.txt"
 # World screens build the server's Map packet from the server's map layouts (UiMock.MapsDir).
 export CLLT_MAPS_DIR="$ROOT/game-server/data/maps"
