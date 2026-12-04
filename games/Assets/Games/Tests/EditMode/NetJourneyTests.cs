@@ -489,10 +489,10 @@ namespace Games.Tests
                     return false;
                 }
                 WorldHints.Portal p0 = route[0];
-                MapPlace gate = _walk.Map.places.FirstOrDefault(x => x.type == MapPlace.Portal && x.id == p0.Id);
+                MapPlace gate = _walk.Map.places.FirstOrDefault(x => x.type != MapPlace.Npc && x.id == p0.Id);
                 if (gate == null)
                 {
-                    Issue($"Gói Map của bản đồ {MapId} không có cổng {p0.Id} {p0.Name} (có: {string.Join(", ", _walk.Map.places.Where(x => x.type == MapPlace.Portal).Select(x => $"{x.id} {x.name}"))})");
+                    Issue($"Gói Map của bản đồ {MapId} không có cổng {p0.Id} {p0.Name} (có: {string.Join(", ", _walk.Map.places.Where(x => x.type != MapPlace.Npc).Select(x => $"{x.id} {x.name}"))})");
                     return false;
                 }
                 Log($"Đi tới cổng {gate.name} ({gate.x}, {gate.y}) sang bản đồ {p0.ToMap} — {why}; đường: {string.Join(" → ", route.Select(p => p.Name))}");

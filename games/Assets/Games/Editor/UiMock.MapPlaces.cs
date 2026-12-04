@@ -11,9 +11,9 @@ namespace Games.EditorTools
             {
                 "M15", new[]
                 {
-                    (MapPlace.Portal, 1000u, "Luyện Ngục 1", 241, 201), (MapPlace.Portal, 1001u, "Luyện Ngục 2", 433, 201),
-                    (MapPlace.Portal, 1002u, "Luyện Ngục 3", 625, 201), (MapPlace.Portal, 1003u, "Luyện Ngục 4", 881, 328),
-                    (MapPlace.Portal, 1006u, "Hang Bạch Hổ", 145, 457),
+                    (MapPlace.Vortex, 1000u, "Luyện Ngục 1", 241, 201), (MapPlace.Vortex, 1001u, "Luyện Ngục 2", 433, 201),
+                    (MapPlace.Vortex, 1002u, "Luyện Ngục 3", 625, 201), (MapPlace.Vortex, 1003u, "Luyện Ngục 4", 881, 328),
+                    (MapPlace.Vortex, 1006u, "Hang Bạch Hổ", 145, 457),
                 }
             },
         };

@@ -276,7 +276,7 @@ namespace Games.UI.Screens
             float bestD = float.MaxValue;
             foreach (MapPlace p in _view.Map.places)
             {
-                if (p.type != MapPlace.Portal) continue;
+                if (p.type == MapPlace.Npc) continue;
                 float d = (new Vector2(p.x, p.y) * MapSpec.ClientPerServer - _view.Feet).sqrMagnitude;
                 if (d < bestD) (best, bestD) = (p, d);
             }

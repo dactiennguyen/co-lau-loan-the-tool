@@ -497,6 +497,8 @@ namespace Games.UI.Screens
                 Record = PortalPlacement.Record(p);
             }
 
+            // Loại cổng theo hình đang vẽ (sqii.a()): vòng xoáy dựng từ danh sách MapEntities.json vẫn là loại 1 dù gói ghi 0.
+            public virtual int Type => MapPlace.Portal;
             public abstract int Dir { get; }
             public abstract int Left { get; }
             public abstract int Width { get; }
@@ -549,6 +551,7 @@ namespace Games.UI.Screens
             public readonly int Top;
 
             /// <summary><c>sqii.d</c> = 1 như mọi vòng xoáy; không dùng vì loại 1 không vào bằng phím.</summary>
+            public override int Type => MapPlace.Vortex;
             public override int Dir => MapEntitySpec.Portal.FacesRight;
 
             public VortexView(MapEntityLayer layer, MapPlace p) : base(p)

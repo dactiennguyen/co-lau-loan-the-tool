@@ -22,7 +22,7 @@ namespace Games.UI.Screens
 
         public bool GateKey(int key) =>
             GateNear != null && Body != null
-            && PortalPlacement.EntersByKey(GateNear.Place.type, GateNear.Dir, key, Body.X - PhysicsSpec.Width / 2, GateNear.Left, GateNear.Width)
+            && PortalPlacement.EntersByKey(GateNear.Type, GateNear.Dir, key, Body.X - PhysicsSpec.Width / 2, GateNear.Left, GateNear.Width)
             && EnterGate();
 
         public bool EnterGate()
