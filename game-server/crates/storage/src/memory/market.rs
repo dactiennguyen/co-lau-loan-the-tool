@@ -112,7 +112,7 @@ impl MarketStore for MemoryStore {
                 item,
                 price,
                 listed_at: now,
-                expires_at: now + LIST_MS,
+                expires_at: now.saturating_add(cat.market.list_ms()),
             };
             m.open.push(l.clone());
             Ok(Trade {
@@ -174,16 +174,17 @@ impl MarketStore for MemoryStore {
         }))
     }
 
-    fn market_extend(
-        &self,
+    fn market_extend<'a>(
+        &'a self,
+        rules: &'a MarketRules,
         seller: i64,
         id: u64,
         now: u64,
-    ) -> BoxFuture<'_, Result<Done, StoreError>> {
+    ) -> BoxFuture<'a, Result<Done, StoreError>> {
         Box::pin(self.trade(seller, move |c, bag, m| {
             let i = m.find(id).filter(|&i| m.open[i].seller_id == seller);
             let l = &mut m.open[i.ok_or(MarketError::Gone)?];
-            extend(c, l, now)?;
+            extend(rules, c, l, now)?;
             Ok(Trade {
                 listing: l.clone(),
                 bag_before: bag.clone(),

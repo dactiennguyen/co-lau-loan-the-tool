@@ -32,6 +32,8 @@ pub fn section(key: &str) -> &'static str {
         super::OPEN => "[[open]]",
         super::GEAR => "[gear] (trừ [[gear.drop_quality]])",
         super::LEVEL_MAIL => "[[level_mail]]",
+        super::LEVEL_EXP => "level_exp",
+        super::MARKET => "[market]",
         _ => "",
     }
 }
@@ -78,6 +80,12 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         Patch::Open(x) => table("open", x),
         Patch::Gear(x) => table("gear", x),
         Patch::LevelMail(x) => table("level_mail", x),
+        // world.toml lưu mốc tích luỹ, không phải EXP mỗi cấp.
+        Patch::LevelExp(rows) => {
+            let t = super::levels::table_of(rows).map_err(|e| e.join("; "))?;
+            table("level_exp", &t)
+        }
+        Patch::Market(x) => table("market", x),
         Patch::Mobs(list) => {
             let mut out = String::new();
             for s in list {

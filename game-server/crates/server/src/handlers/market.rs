@@ -32,7 +32,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return bad_layout(w, &packet).await;
             }
             let counts = db(w, peer, store.market_counts(now).await).await?;
-            send(w, s2c::MARKET_INFO, &info_body(&counts)).await
+            send(w, s2c::MARKET_INFO, &info_body(&cat, &counts)).await
         }
         c2s::MARKET_PAGE => {
             let (Some(category), Some(page)) = (rd.u8(), rd.u16()) else {
@@ -103,7 +103,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let r = match opcode {
                 c2s::MARKET_BUY => store.market_buy(&cat, me, id, now, translate()).await,
                 c2s::MARKET_CANCEL => store.market_cancel(&cat, me, id, now, translate()).await,
-                _ => store.market_extend(me, id, now).await,
+                _ => store.market_extend(&cat.market, me, id, now).await,
             };
             let Some(t) = trade(w, peer, r).await? else {
                 return Ok(());

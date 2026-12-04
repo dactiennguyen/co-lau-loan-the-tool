@@ -1,6 +1,9 @@
 use super::*;
 use crate::action::test_translate;
 
+/// Thời gian bán mặc định (`[market] list_hours = 24`).
+const LIST_MS: u64 = 24 * 3_600_000;
+
 fn no_xu() -> GameError {
     CommonError::NoMoney {
         currency: Currency::Xu,
@@ -53,8 +56,10 @@ fn categories_follow_the_item_data() {
     let real = Catalog::builtin();
     assert_eq!(category_of(&real, 415), 7, "Đá cấp 5: đá quý");
     assert_eq!(category_of(&real, 10002), 8, "Búa Sửa Chữa: vật dụng");
-    assert_eq!(fee(20_000), 1_000);
-    assert_eq!(fee(1_999), 99);
+    let r = MarketRules::default();
+    assert_eq!(r.fee(20_000), 1_000);
+    assert_eq!(r.fee(1_999), 99);
+    assert_eq!(r.list_ms(), 24 * 3_600_000);
 }
 
 #[test]
@@ -74,7 +79,8 @@ fn listing_checks_everything_before_taking_anything() {
         }
         .into())
     );
-    assert!(try_list(0, 1, PRICE_MAX + 1, 0).is_err());
+    let max = cat.market.price_max;
+    assert!(try_list(0, 1, max + 1, 0).is_err());
     assert_eq!(try_list(1, 1, 5_000, 0), Err(MarketError::NoBagItem.into()));
     assert_eq!(
         try_list(0, 11, 5_000, 0),
@@ -85,8 +91,8 @@ fn listing_checks_everything_before_taking_anything() {
         Err(MarketError::NotListable.into())
     );
     assert_eq!(
-        try_list(0, 1, 5_000, LISTINGS_MAX),
-        Err(MarketError::TooManyListings { max: LISTINGS_MAX }.into())
+        try_list(0, 1, 5_000, 20),
+        Err(MarketError::TooManyListings { max: 20 }.into())
     );
     assert_eq!(
         (c.clone(), bag.clone()),
@@ -123,6 +129,7 @@ fn buying_pays_unlocks_and_mails_the_seller() {
         listed_at: 0,
         expires_at: LIST_MS,
     };
+    let rules = MarketRules::default();
     let mut c = Character {
         id: 2,
         xu: 25_000,
@@ -156,7 +163,7 @@ fn buying_pays_unlocks_and_mails_the_seller() {
             item: "Kiếm gỗ".into(),
             qty: 1,
             price: "20.000".into(),
-            percent: FEE_PERCENT,
+            percent: 5,
             fee: "1.000".into(),
             net: "19.000".into(),
         })
@@ -169,7 +176,7 @@ fn buying_pays_unlocks_and_mails_the_seller() {
     assert_eq!(buy(&cat, 2, &mut c, &mut bag, &l, 1, text), Err(no_xu()));
     assert_eq!(bag, before);
     let mut l2 = l.clone();
-    assert!(extend(&mut c, &mut l2, 1).is_ok());
+    assert!(extend(&rules, &mut c, &mut l2, 1).is_ok());
     assert_eq!((l2.expires_at, c.xu), (2 * LIST_MS, 4_000));
 }
 
@@ -229,4 +236,125 @@ fn price_sort_uses_the_price_of_one_and_newest_on_ties() {
     assert_eq!(unit_price(10_000, 3), 3_333);
     assert_eq!(Sort::from_u8(3), None);
     assert_eq!(Sort::from_u8(2).map(Sort::as_u8), Some(2));
+}
+
+/// `[market]` khác mặc định (khoá cấu hình `market`): giá, số món, phí đăng, phí chợ 10%, gia hạn 1 giờ đều theo bản
+/// đang chạy.
+#[test]
+fn non_default_rules_are_used_everywhere() {
+    let mut cat = Catalog::sample();
+    cat.market = MarketRules {
+        list_fee: 300,
+        list_hours: 1,
+        fee_percent: 10,
+        price_min: 50,
+        price_max: 10_000,
+        listings_max: 2,
+    };
+    assert!(cat.problems().is_empty(), "{:?}", cat.problems());
+    let text = test_translate();
+    assert_eq!(
+        text(&rules(&cat.market)),
+        text(&MarketLabel::Rules {
+            fee: "300".into(),
+            hours: 1,
+            percent: 10
+        })
+    );
+    let (mut c, mut bag) = seller();
+    assert_eq!(
+        list_item(&cat, &mut c, &mut bag, 0, 1, 10_001, 0),
+        Err(MarketError::BadPrice {
+            min: "50".into(),
+            max: "10.000".into()
+        }
+        .into())
+    );
+    assert_eq!(
+        list_item(&cat, &mut c, &mut bag, 0, 1, 50, 2),
+        Err(MarketError::TooManyListings { max: 2 }.into())
+    );
+    let item = list_item(&cat, &mut c, &mut bag, 0, 1, 50, 1).unwrap();
+    assert_eq!((item.qty, c.xu), (1, 1_200), "phí đăng 300");
+
+    // Phí chợ 10% làm tròn xuống: 9.999 → 999, người bán nhận 9.000.
+    let l = Listing {
+        id: 1,
+        seller_id: 1,
+        item: MailItem {
+            item_id: 3,
+            qty: 1,
+            ..Default::default()
+        },
+        price: 9_999,
+        expires_at: cat.market.list_ms(),
+        ..Default::default()
+    };
+    let mut buyer = Character {
+        id: 2,
+        xu: 9_999,
+        ..Default::default()
+    };
+    let note = buy(&cat, 2, &mut buyer, &mut Vec::new(), &l, 0, text).unwrap();
+    assert_eq!((note.xu, buyer.xu), (9_000, 0));
+    assert_eq!(
+        note.body,
+        text(&MarketMail::SoldBody {
+            item: "Kiếm gỗ".into(),
+            qty: 1,
+            price: "9.999".into(),
+            percent: 10,
+            fee: "999".into(),
+            net: "9.000".into(),
+        })
+    );
+
+    // Gia hạn: trừ 300, cộng đúng 1 giờ.
+    let mut l2 = l.clone();
+    assert!(extend(&cat.market, &mut c, &mut l2, 0).is_ok());
+    assert_eq!((l2.expires_at, c.xu), (2 * 3_600_000, 900));
+}
+
+#[test]
+fn market_rules_are_checked() {
+    let def = Catalog::sample();
+    assert_eq!(def.market, MarketRules::default());
+    let real = Catalog::builtin();
+    assert_eq!(
+        real.market,
+        MarketRules::default(),
+        "world.toml khai đúng số mặc định"
+    );
+    type Case = (fn(&mut MarketRules), &'static str);
+    let cases: [Case; 7] = [
+        (|r| r.list_hours = 0, "list_hours cần 1–720"),
+        (|r| r.list_hours = 721, "list_hours cần 1–720"),
+        (|r| r.fee_percent = 101, "fee_percent cần 0–100"),
+        (|r| r.price_min = 0, "price_min"),
+        (|r| r.price_min = r.price_max + 1, "price_min"),
+        (|r| r.price_max = 1_000_000_000_001, "price_max"),
+        (|r| r.listings_max = 0, "listings_max cần 1–255"),
+    ];
+    for (f, want) in cases {
+        let mut cat = def.clone();
+        f(&mut cat.market);
+        let p = cat.problems();
+        assert!(p.iter().any(|x| x.contains(want)), "{want}: {p:?}");
+    }
+    let mut r = MarketRules::default();
+    assert!(warnings(&r, &r.clone()).is_empty());
+    r.fee_percent = 60;
+    r.list_hours = 2;
+    r.listings_max = 5;
+    r.list_fee = 100;
+    let w = warnings(&r, &MarketRules::default());
+    for want in [
+        "fee_percent 60%",
+        "chỉ nhận 40%",
+        "list_hours 2",
+        "listings_max 5",
+        "list_fee 100",
+    ] {
+        assert!(w.iter().any(|x| x.contains(want)), "{want}: {w:?}");
+    }
 }

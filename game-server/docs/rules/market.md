@@ -9,7 +9,7 @@ Mẫu là Chợ trời của Ngọc Nga (NPC 104, M1) trong game gốc ([14-npc]
 | Luật | Game gốc | Server |
 |---|---|---|
 | Mở chợ | Nút Chợ trời của thanh công cụ mở thẳng, ở bản đồ nào cũng được (Tiheo2 ở M2 xem, mua được); Ngọc Nga chỉ mở cùng cửa sổ [Đo CT1, NP1] | không cần đứng gần NPC nào, ở bản đồ nào cũng được, cả xem, đăng bán, mua, thu hồi, gia hạn. Đang trong trận thì chỉ xem |
-| Luật bán | Chữ `s2c/1192` loại 0: "Phí đăng bán 1.000 Xu, bán trong 24 giờ, phí chợ 5% khi bán được. Tiền bán được và vật phẩm hết hạn gửi về hộp thư." | đúng chữ đó (`market::RULES`) |
+| Luật bán | Chữ `s2c/1192` loại 0: "Phí đăng bán 1.000 Xu, bán trong 24 giờ, phí chợ 5% khi bán được. Tiền bán được và vật phẩm hết hạn gửi về hộp thư." | đúng chữ đó với số của `[market]` đang chạy (`market::rules`, [Cấu hình](#cấu-hình)) |
 | Đăng bán | Phí 1.000 Xu, bán 24 giờ, giá Xu cho cả lần đăng (không phải giá mỗi cái), tối đa 100.000.000; món đã khoá: "Vật phẩm không thể rao bán!"; "Rao bán vật phẩm thành công" [Đo CT1] | như vậy, cả số lượng (một phần chồng). Giá thấp nhất 1.000 Xu [Đoán: món rẻ nhất trong 592 món đúng 1.000; một trong hai số `a`, `b` của `s2c/116`]; mỗi người tối đa 20 món đang bán [Đoán]. Món rời túi và phí trừ trong cùng transaction |
 | Mua | Túi đầy: "Rương đã đầy…", không mất Xu; mua được: Xu trừ, món vào túi **không khoá**, người mua đăng bán lại được ngay [Đo CT1, NP1] | như vậy, giữ độ bền, cấp cường hoá, hệ, phẩm chất. Không mua được món của chính mình [Đoán]. Món đã bán, thu hồi, hết hạn: "Vật phẩm không còn trên chợ" [Đoán chữ] |
 | Tiền bán được | Thư Hệ Thống "Chợ trời: đã bán vật phẩm": "Thú cưng Slime x1 đã bán được 20.000 Xu. Phí chợ 5%: 1.000 Xu, thực nhận 19.000 Xu."; người bán online nhận thư mới ngay, Xu chỉ cộng khi nhận thư [Đo NP1] | đúng chữ đó; phí chợ làm tròn xuống [Đoán]. Thư gửi trong cùng transaction với lần mua |
@@ -50,6 +50,29 @@ giữ nguyên. MarketPage 91 cũ không đổi (không lọc, mới đăng trư�
 Test: `market::tests::search_folds_case_and_marks`, `price_sort_uses_the_price_of_one_and_newest_on_ties`,
 `memory::market::tests::search_filters_before_paging_and_sorts_by_price_of_one`, `tests/mail_tcp.rs` `market_search_over_tcp` (cũng
 chạy trên PostgreSQL trong `mail_and_market_on_postgres` khi có `TEST_DATABASE_URL`).
+
+## Cấu hình
+
+Phí, số giờ, phí chợ, khoảng giá, số món mỗi người nằm trong `[market]` của `data/world.toml` (`market::MarketRules`,
+`crates/core/src/market/config.rs`); không khai thì đúng số của bảng Luật ở trên. Trang quản trị sửa được lúc chạy (khoá
+`market`, màn **Luật Chợ trời**, [admin.md](admin.md#bảng-exp-chợ-trời)).
+
+| Trường | Mặc định | Kiểm (`market::problems`) | Dùng ở |
+|---|---|---|---|
+| `list_fee` | 1.000 | ≤ 10^12 | phí đăng bán và phí gia hạn (`list_item`, `extend`) |
+| `list_hours` | 24 | 1–720 | hạn = lúc đăng + số giờ (storage `market_list`); gia hạn cộng số giờ vào hạn cũ (`extend`, storage `market_extend` nhận luật đang chạy) |
+| `fee_percent` | 5 | 0–100 | phí chợ = giá × % / 100 làm tròn xuống (`MarketRules::fee`), tính **lúc bán được** (`sale_mail`) |
+| `price_min`, `price_max` | 1.000, 100.000.000 | 1 ≤ min ≤ max ≤ 10^12 (cột `price > 0`, ô giá của client 13 chữ số) | `list_item` ("Giá bán phải từ … tới … Xu") |
+| `listings_max` | 20 | 1–255 (gói gửi `u8`) | `list_item` (đếm cả món hết hạn chưa về thư) |
+
+MarketInfo (90) gửi `rules(&cat.market)` và đúng các số đó (`packets::market::info_body`). Client Unity chỉ dùng phí, số giờ
+và câu luật (`RemoteMailMarket.ApplyMarket`), không có số nào viết cứng (ngoài chế độ offline/mock). Đổi luật lúc chạy: món
+đang bán giữ hạn, giá đã đăng; phí chợ mới tính cả cho món đăng trước đó khi bán được sau lúc lưu; người online nhận lại
+MarketInfo.
+
+Test: `market::tests::non_default_rules_are_used_everywhere` (giá, số món, phí đăng 300, phí chợ 10% làm tròn xuống, gia
+hạn 1 giờ), `market_rules_are_checked`, `packets::market::tests::packets_read_back`, `tests/admin_config_http.rs`
+`a_market_change_resends_the_rules_and_applies_to_the_next_listing`.
 
 ## Chưa có
 

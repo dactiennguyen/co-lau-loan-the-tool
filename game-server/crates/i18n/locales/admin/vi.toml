@@ -89,6 +89,7 @@ reset_failed = "Không về mặc định được"
 keep_needs_note = "Giữ bản sửa cần ghi chú: vì sao vẫn chạy bản sửa khi world.toml đã đổi"
 nothing_to_keep = "Mục %{key} đang chạy mặc định world.toml, không có bản sửa để giữ"
 world_boss_open = "Boss thế giới spawn %{spawns}: %{reason}"
+level_below_players = "level_exp: cấp tối đa mới %{max} thấp hơn cấp %{level} của nhân vật %{name}; không hạ cấp tối đa dưới cấp người chơi đã đạt"
 draft_problems = "Bản nháp có lỗi: %{first}"
 no_mob = "Không có quái %{id}"
 # Lô mã quà tặng
@@ -163,6 +164,8 @@ world_bosses = "Boss thế giới"
 open = "Mở hộp"
 gear = "Trang bị"
 level_mail = "Quà lên cấp"
+level_exp = "Bảng EXP lên cấp"
+market = "Chợ trời"
 
 [admin.text.kind]
 money = "Tiền"

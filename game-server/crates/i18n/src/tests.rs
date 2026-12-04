@@ -928,7 +928,7 @@ fn texts_unchanged() {
         ),
         (Box::new(MarketNotice::Extended), "Gia hạn vật phẩm thành công"),
         (
-            Box::new(game_core::market::rules()),
+            Box::new(game_core::market::rules(&Default::default())),
             "Phí đăng bán 1.000 Xu, bán trong 24 giờ, phí chợ 5% khi bán được. Tiền bán được và vật phẩm hết hạn gửi về \
              hộp thư.",
         ),
@@ -2253,6 +2253,10 @@ fn texts_unchanged_admin() {
         (Box::new(E::KeepNeedsNote), "Giữ bản sửa cần ghi chú: vì sao vẫn chạy bản sửa khi world.toml đã đổi"),
         (Box::new(E::NothingToKeep { key: s("shops") }), "Mục shops đang chạy mặc định world.toml, không có bản sửa để giữ"),
         (Box::new(E::WorldBossOpen { spawns: s("[7]"), reason: s("expected value") }), "Boss thế giới spawn [7]: expected value"),
+        (
+            Box::new(E::LevelBelowPlayers { max: 200, level: 251, name: s("An") }),
+            "level_exp: cấp tối đa mới 200 thấp hơn cấp 251 của nhân vật An; không hạ cấp tối đa dưới cấp người chơi đã đạt",
+        ),
         (Box::new(E::DraftProblems { first: s("shops: món 9 không có") }), "Bản nháp có lỗi: shops: món 9 không có"),
         (Box::new(E::NoMob { id: 3 }), "Không có quái 3"),
         (Box::new(E::BatchName { max: 3 }), "Tên lô cần 1–3 ký tự"),
@@ -2312,6 +2316,8 @@ fn texts_unchanged_admin() {
         (Box::new(T::ConfigOpen), "Mở hộp"),
         (Box::new(T::ConfigGear), "Trang bị"),
         (Box::new(T::ConfigLevelMail), "Quà lên cấp"),
+        (Box::new(T::ConfigLevelExp), "Bảng EXP lên cấp"),
+        (Box::new(T::ConfigMarket), "Chợ trời"),
         (Box::new(T::KindMoney), "Tiền"),
         (Box::new(T::KindGear), "Trang bị"),
         (Box::new(T::KindStone), "Đá"),

@@ -4,12 +4,40 @@ use game_core::market::Listing;
 
 #[test]
 fn packets_read_back() {
-    let cat = Catalog::sample();
-    let info = client::market_info(&info_body(&[1, 0, 0, 2, 0, 0, 0, 0, 5])).unwrap();
+    let mut cat = Catalog::sample();
+    let info = client::market_info(&info_body(&cat, &[1, 0, 0, 2, 0, 0, 0, 0, 5])).unwrap();
     assert_eq!(info.categories.len(), 9);
     assert_eq!(info.categories[8], (8, "Vật Dụng".into(), 5));
     assert_eq!((info.fee, info.hours, info.percent), (1_000, 24, 5));
     assert_eq!(info.max_price, 100_000_000);
+    // `[market]` đã sửa (khoá cấu hình `market`): gói và câu luật theo số đang chạy.
+    cat.market = game_core::market::MarketRules {
+        list_fee: 2_500,
+        list_hours: 48,
+        fee_percent: 10,
+        price_min: 500,
+        price_max: 9_000_000,
+        listings_max: 7,
+    };
+    let info = client::market_info(&info_body(&cat, &[0; 9])).unwrap();
+    assert_eq!(
+        (
+            info.fee,
+            info.hours,
+            info.percent,
+            info.min_price,
+            info.max_price
+        ),
+        (2_500, 48, 10, 500, 9_000_000)
+    );
+    assert_eq!(info.per_seller, 7);
+    assert!(
+        info.rules.contains("2.500 Xu")
+            && info.rules.contains("48 giờ")
+            && info.rules.contains("10%"),
+        "{}",
+        info.rules
+    );
     let p = Page {
         category: MINE,
         pages: 1,

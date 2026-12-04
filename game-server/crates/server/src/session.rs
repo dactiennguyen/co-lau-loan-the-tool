@@ -333,11 +333,28 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
 
 /// `f` từ chối thì bỏ thay đổi của nó, gửi Notice với câu từ chối và trả `None`.
 /// Lỗi của `f` là `GameError`. `Err` của `act`: phiên dừng (`SessionError`).
+/// Lên cấp thì gửi thư quà các mốc vừa qua (docs/rules/mail.md#thư-quà-đạt-cấp).
 pub(crate) async fn act<W, F>(
     w: &mut W,
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
+    f: F,
+) -> SessionResult<Option<(Player, Outcome)>>
+where
+    W: AsyncWrite + Unpin,
+    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
+{
+    act_with(w, shared, conn, peer, true, f).await
+}
+
+/// Như `act`; `level_mail = false`: lên cấp không gửi thư quà mốc (lên cấp vì bảng EXP vừa đổi, như lúc vào game).
+pub(crate) async fn act_with<W, F>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    level_mail: bool,
     f: F,
 ) -> SessionResult<Option<(Player, Outcome)>>
 where
@@ -419,7 +436,9 @@ where
         notice_with(w, &e).await?;
         return Ok(None);
     }
-    crate::handlers::mail::level_up(shared, peer, id, from_level, p.character.level).await;
+    if level_mail {
+        crate::handlers::mail::level_up(shared, peer, id, from_level, p.character.level).await;
+    }
     Ok(Some((p, out)))
 }
 

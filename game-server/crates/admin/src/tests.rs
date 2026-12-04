@@ -3984,3 +3984,194 @@ async fn player_reports_are_listed_newest_first() {
     assert_eq!(row["count"], 2);
     assert_eq!(row["targetOnline"], false);
 }
+
+/// Bảng EXP (`level_exp`) và Chợ trời (`market`): sửa, thử trước có cảnh báo, không hạ cấp tối đa dưới cấp nhân vật cao
+/// nhất (cả về mặc định), về mặc định, quay lại, khởi động lại vẫn còn (bảng EXP đi trước các mục có cấp).
+#[tokio::test]
+async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    let app = app_with(shared.clone(), None);
+    let def = shared.cat();
+    let list = get(&app, "/api/v1/admin/config").await.json();
+    for (k, label) in [("level_exp", "Bảng EXP lên cấp"), ("market", "Chợ trời")] {
+        let row = list
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["key"] == k)
+            .unwrap_or_else(|| panic!("{k}: {list}"));
+        assert_eq!(row["label"], label, "{row}");
+        assert_eq!(row["overridden"], false);
+    }
+
+    // Bảng EXP: cấp 3 cần 300, thêm cấp 252.
+    let path = "/api/v1/admin/config/level_exp";
+    let g = get(&app, path).await.json();
+    assert_eq!(g["value"], g["default"]);
+    let rows = g["value"].as_array().unwrap().clone();
+    assert_eq!(rows.len(), 251);
+    assert_eq!(rows[0], json!({ "level": 1, "exp": 50 }));
+    let mut up = rows.clone();
+    up[2]["exp"] = json!(300);
+    up.push(json!({ "level": 252, "exp": 9_000_000 }));
+    let r = call(
+        &app,
+        Method::PUT,
+        &format!("{path}?dryRun=true"),
+        Some(json!({ "value": up, "version": 0 })),
+    )
+    .await;
+    assert_eq!(r.json()["problems"], json!([]), "{}", r.text);
+    assert!(r.text.contains("[level=3].exp"), "{}", r.text);
+    assert!(r.text.contains("cấp tối đa 252"), "{}", r.text);
+    assert_eq!(shared.cat().max_level(), 251, "thử trước không đổi gì");
+    let r = call(&app, Method::PUT, path, Some(json!({ "value": up }))).await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    let v1 = r.json()["version"].as_u64().unwrap();
+    assert_eq!(shared.cat().max_level(), 252);
+    assert_eq!(shared.cat().exp_to_next(3), 300);
+    // Sai: cấp không liền nhau.
+    let mut gap = up.clone();
+    gap[4]["level"] = json!(9);
+    let r = call(&app, Method::PUT, path, Some(json!({ "value": gap }))).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(r.text.contains("dòng 5 phải là cấp 5"), "{}", r.text);
+
+    // Có người cấp 252: không về mặc định (251) được, cũng không hạ xuống 240.
+    let id = new_player(store.as_ref(), &shared.cat(), "toplevel01", "Cao Nhất").await;
+    store
+        .update_player(id, Box::new(|p| p.character.level = 252))
+        .await
+        .unwrap();
+    let r = delete(&app, &format!("{path}?dryRun=true")).await;
+    assert_eq!(r.json()["applied"], false, "{}", r.text);
+    assert!(
+        r.json()["problems"][0]
+            .as_str()
+            .unwrap()
+            .contains("cấp tối đa mới 251 thấp hơn cấp 252 của nhân vật Cao Nhất"),
+        "{}",
+        r.text
+    );
+    assert!(!r.json()["changes"].as_array().unwrap().is_empty());
+    let r = call(
+        &app,
+        Method::PUT,
+        path,
+        Some(json!({ "value": rows[..240].to_vec() })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert_eq!(shared.cat().max_level(), 252);
+    // Người đó về cấp 200: về mặc định được.
+    store
+        .update_player(id, Box::new(|p| p.character.level = 200))
+        .await
+        .unwrap();
+    let r = delete(&app, path).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().level_exp, def.level_exp);
+    let r = post(&app, &format!("{path}/restore/{v1}"), json!({})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().max_level(), 252);
+
+    // Chợ trời: phí chợ 10%, bán 1 giờ.
+    let path = "/api/v1/admin/config/market";
+    let g = get(&app, path).await.json();
+    assert_eq!(g["value"]["fee_percent"], 5);
+    let mut m = g["value"].clone();
+    m["fee_percent"] = json!(10);
+    m["list_hours"] = json!(1);
+    let r = call(&app, Method::PUT, path, Some(json!({ "value": m }))).await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    assert!(r.text.contains("fee_percent 10%"), "{}", r.text);
+    assert_eq!(shared.cat().market.fee_percent, 10);
+    assert_eq!(shared.cat().market.list_ms(), 3_600_000);
+    let mut bad = m.clone();
+    bad["price_min"] = json!(0);
+    let r = call(&app, Method::PUT, path, Some(json!({ "value": bad }))).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(r.text.contains("price_min"), "{}", r.text);
+
+    // Xuất TOML có cả hai mục; khởi động lại trên cùng database thì còn.
+    let t = get(&app, "/api/v1/admin/config/export").await.json();
+    assert_eq!(t["keys"], json!(["level_exp", "market"]), "{t}");
+    assert!(t["toml"].as_str().unwrap().contains("level_exp = ["), "{t}");
+    assert!(t["toml"].as_str().unwrap().contains("[market]"), "{t}");
+    let again = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    assert!(again
+        .catalog
+        .apply_saved(store.as_ref())
+        .await
+        .unwrap()
+        .is_empty());
+    assert_eq!(again.cat().max_level(), 252);
+    assert_eq!(again.cat().market.fee_percent, 10);
+    let r = delete(&app, path).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().market, def.market);
+
+    let logs = get(&app, "/api/v1/admin/logs?limit=100").await.json();
+    let actions: Vec<String> = logs["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["action"].as_str().unwrap().to_string())
+        .collect();
+    for a in [
+        "config.level_exp.set",
+        "config.level_exp.reset",
+        "config.level_exp.restore",
+        "config.market.set",
+        "config.market.reset",
+    ] {
+        assert!(actions.iter().any(|x| x == a), "{a}: {actions:?}");
+    }
+}
+
+/// Khởi động: bản sửa bảng EXP hạ cấp tối đa chỉ hợp lệ khi bản sửa quái (đi sau trong `KEYS`) đã hạ cấp quái cao;
+/// lần thử lại sau các mục khác áp dụng được cả hai.
+#[tokio::test]
+async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    let app = app_with(shared.clone(), None);
+    let def = shared.cat();
+    // world.toml: quái tới cấp 209, quà lên cấp tới 200.
+    let top = def.mobs.iter().map(|m| m.level).max().unwrap();
+    let new_max = 200;
+    assert!(top > new_max, "có quái cấp {top} > {new_max}");
+    // Quái cao hạ cấp trước, rồi bảng EXP hạ cấp tối đa.
+    let mut mobs = get(&app, "/api/v1/admin/config/mobs").await.json()["value"].clone();
+    for m in mobs.as_array_mut().unwrap() {
+        if m["level"].as_u64().unwrap() > new_max as u64 {
+            m["level"] = json!(new_max);
+        }
+    }
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/mobs",
+        Some(json!({ "value": mobs })),
+    )
+    .await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    let rows = get(&app, "/api/v1/admin/config/level_exp").await.json()["value"].clone();
+    let short = rows.as_array().unwrap()[..new_max as usize].to_vec();
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/level_exp",
+        Some(json!({ "value": short })),
+    )
+    .await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    assert_eq!(shared.cat().max_level(), new_max);
+
+    let again = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
+    let w = again.catalog.apply_saved(store.as_ref()).await.unwrap();
+    assert!(w.is_empty(), "{w:?}");
+    assert!(again.catalog.invalid().is_empty());
+    assert_eq!(again.cat().max_level(), new_max);
+}

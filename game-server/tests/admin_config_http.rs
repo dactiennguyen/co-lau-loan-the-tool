@@ -1104,3 +1104,149 @@ async fn a_gear_change_resends_character_info_to_online_players() {
     drop((r, w));
     drop_admin(store.as_ref(), admin).await;
 }
+
+/// Bảng EXP (khoá `level_exp`): admin hạ EXP cấp 1 và 2 xuống 10. Người đang online có 40 EXP ở cấp 1 nhận ngay
+/// CharacterInfo mới: lên cấp 3 (hai cấp một lần, 20 EXP còn lại, cần 150, 8 điểm), Notice lên cấp. Người đang offline
+/// lên cấp lúc vào game. Cả hai không nhận thư quà mốc 3 (như lên cấp lúc vào game, docs/rules/mail.md); lên mốc sau lúc
+/// chơi thì vẫn nhận.
+#[tokio::test]
+async fn a_level_exp_change_levels_up_online_and_offline_players() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = arena();
+    assert_eq!((cat.exp_to_next(1), cat.exp_to_next(3)), (50, 150));
+    for (user, name) in [("clvexp01", "Lv Exp On"), ("clvexp02", "Lv Exp Off")] {
+        ready_player(&store, &cat, user, name, |p| {
+            (p.character.level, p.character.exp) = (1, 40);
+        })
+        .await;
+    }
+    let (game, admin) = start_with(store.clone(), cat, "lvexp_mem01").await;
+    let (mut r, mut w) = login(game, "clvexp01").await;
+    let before = enter(&mut r, &mut w).await;
+    assert_eq!((before.character.level, before.exp_to_next), (1, 50));
+
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/config/level_mail",
+        Some(json!({ "value": [{ "level": 3, "gift": { "xu_khoa": 777, "items": [] } }] })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    let (_, cfg) = http(admin, "GET", "/api/v1/admin/config/level_exp", None).await;
+    let mut rows = cfg["value"].clone();
+    rows[0]["exp"] = json!(10);
+    rows[1]["exp"] = json!(10);
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/config/level_exp",
+        Some(json!({ "value": rows, "version": cfg["version"] })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    assert!(
+        d["warnings"].to_string().contains("ít EXP hơn"),
+        "cảnh báo lên cấp ngay: {d}"
+    );
+    let got = pushed(&mut r, &mut w).await;
+    let after = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    assert_eq!(
+        (
+            after.character.level,
+            after.character.exp,
+            after.exp_to_next
+        ),
+        (3, 20, 150)
+    );
+    assert_eq!(after.character.points, before.character.points + 8);
+    assert!(got.iter().any(|f| f.opcode == s2c::NOTICE), "{got:?}");
+    let gift = |name: &'static str| {
+        let store = store.clone();
+        async move {
+            let id = store.character(name).await.unwrap().unwrap().id;
+            store
+                .mails(id, 50)
+                .await
+                .unwrap()
+                .into_iter()
+                .find(|m| m.title == "Quà đạt cấp 3")
+                .map(|m| m.xu_khoa)
+        }
+    };
+    assert_eq!(gift("clvexp01").await, None);
+
+    // Người offline: lên cấp lúc vào game, nhận thư quà mốc 3.
+    let (mut r2, mut w2) = login(game, "clvexp02").await;
+    let info = enter(&mut r2, &mut w2).await;
+    assert_eq!(
+        (info.character.level, info.character.exp, info.exp_to_next),
+        (3, 20, 150)
+    );
+    assert_eq!(gift("clvexp02").await, None);
+    drop((r, w, r2, w2));
+    drop_admin(store.as_ref(), admin).await;
+}
+
+/// Chợ trời (khoá `market`): admin đổi phí đăng 300, bán 1 giờ, phí chợ 10%. Người đang online nhận lại MarketInfo
+/// với luật mới; lần đăng sau trừ 300 Xu và hết hạn sau đúng 1 giờ.
+#[tokio::test]
+async fn a_market_change_resends_the_rules_and_applies_to_the_next_listing() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = arena();
+    let user = "cmarket01";
+    ready_player(&store, &cat, user, "Cho Troi", |p| {
+        p.character.xu = 5_000;
+        p.bag = vec![game_core::model::BagItem {
+            slot: 0,
+            item_id: 1,
+            qty: 10,
+            ..Default::default()
+        }];
+    })
+    .await;
+    let (game, admin) = start_with(store.clone(), cat, "market_mem01").await;
+    let (mut r, mut w) = login(game, user).await;
+    enter(&mut r, &mut w).await;
+
+    let (_, cfg) = http(admin, "GET", "/api/v1/admin/config/market", None).await;
+    let mut m = cfg["value"].clone();
+    m["list_fee"] = json!(300);
+    m["list_hours"] = json!(1);
+    m["fee_percent"] = json!(10);
+    let (st, d) = http(
+        admin,
+        "PUT",
+        "/api/v1/admin/config/market",
+        Some(json!({ "value": m, "version": cfg["version"] })),
+    )
+    .await;
+    assert_eq!(st, 200, "{d}");
+    let got = pushed(&mut r, &mut w).await;
+    let info = client::market_info(find(&got, s2c::MARKET_INFO)).unwrap();
+    assert_eq!((info.fee, info.hours, info.percent), (300, 1, 10));
+    assert!(info.rules.contains("300 Xu"), "{}", info.rules);
+
+    let t0 = game_core::common::time::now_ms();
+    client::write_frame(&mut w, c2s::MARKET_SELL, &client::market_sell(0, 2, 4_000))
+        .await
+        .unwrap();
+    let got = pushed(&mut r, &mut w).await;
+    assert!(
+        got.iter().any(|f| f.opcode == s2c::MARKET_LISTED),
+        "{got:?}"
+    );
+    let t1 = game_core::common::time::now_ms();
+    let id = store.character(user).await.unwrap().unwrap().id;
+    let page = store
+        .market_page(game_core::market::MINE, id, 1, &Default::default(), t1)
+        .await
+        .unwrap();
+    let l = &page.rows[0];
+    assert_eq!(l.expires_at - l.listed_at, 3_600_000);
+    assert!((t0..=t1).contains(&l.listed_at));
+    let c = store.character(user).await.unwrap().unwrap();
+    assert_eq!(c.xu, 4_700, "phí đăng 300");
+    drop((r, w));
+    drop_admin(store.as_ref(), admin).await;
+}

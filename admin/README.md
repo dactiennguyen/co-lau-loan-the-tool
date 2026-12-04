@@ -64,7 +64,7 @@ Khác ola: đăng nhập bằng tài khoản quản trị của game-server (tê
 
 Giao diện: kiểu "Data-Dense Dashboard" nền tối chọn bằng skill ui-ux-pro-max (bảng màu slate `#0F172A`/`#1B2336`, xanh lá `#22C55E` cho hành động chính và trạng thái tốt, chữ Fira Sans, số và mã Fira Code qua lớp `.num`). Mọi màu lấy từ `theme.ts` (`BRAND`, `CHART`), không viết mã màu trong component; chữ trên nền xanh lá là `BRAND.onPrimary` (chữ trắng không đủ tương phản). Bảng dày (ô 8×12 px), thẻ chỉ số `.kpi` trong `index.css`, viền mảnh thay bóng đổ, tôn trọng `prefers-reduced-motion`.
 
-Menu: Theo dõi, Lệnh, **Cấu hình game** (Tổng quan cấu hình, Mô phỏng trận), rồi các màn cấu hình theo phần của game: **Thế giới** (Bản đồ gồm NPC, cổng, chỗ quái; Quái; Nhiệm vụ), **Kinh tế** (Cửa hàng & Đổi Lượng, Pháp sư, Chế tạo, Mở hộp, Trang bị), **Phần thưởng** (Đồ rơi, Phúc lợi, Nhiệm vụ hằng ngày, Lật hình may mắn, Mã quà tặng, Quà lên cấp), **Sự kiện & Boss** (Sự kiện, Boss thế giới, Boss bản đồ), rồi Nhật ký, Hệ thống. Các nhóm cấu hình đọc từ `config/pages.ts`: thêm màn cấu hình mới là thêm **một dòng** ở đó (đường dẫn, tên, biểu tượng, nhóm, trang, khoá); menu, route, tiêu đề đầu trang và Tổng quan cấu hình tự có. Đường dẫn các màn giữ như trước.
+Menu: Theo dõi, Lệnh, **Cấu hình game** (Tổng quan cấu hình, Mô phỏng trận), rồi các màn cấu hình theo phần của game: **Thế giới** (Bản đồ gồm NPC, cổng, chỗ quái; Quái; Nhiệm vụ), **Kinh tế** (Cửa hàng & Đổi Lượng, Pháp sư, Chế tạo, Mở hộp, Trang bị, Luật Chợ trời), **Phần thưởng** (Đồ rơi, Phúc lợi, Nhiệm vụ hằng ngày, Lật hình may mắn, Mã quà tặng, Quà lên cấp, Bảng EXP lên cấp), **Sự kiện & Boss** (Sự kiện, Boss thế giới, Boss bản đồ), rồi Nhật ký, Hệ thống. Các nhóm cấu hình đọc từ `config/pages.ts`: thêm màn cấu hình mới là thêm **một dòng** ở đó (đường dẫn, tên, biểu tượng, nhóm, trang, khoá); menu, route, tiêu đề đầu trang và Tổng quan cấu hình tự có. Đường dẫn các màn giữ như trước.
 
 Màn **Tổng quan cấu hình** (`/config`): mọi khoá `GET /config` trả (khoá mới của server tự hiện, chưa có màn thì ghi "Khác"), theo nhóm như menu, trạng thái (Mặc định world.toml, Đang sửa, world.toml đã đổi, Không rõ gốc, Bản sửa lỗi), ai sửa lần cuối, lúc nào, ghi chú, tên mục dẫn tới màn sửa; lọc theo trạng thái; Xuất TOML cho mọi mục; Kiểm world.toml (trước đây ở màn Sự kiện).
 
@@ -100,6 +100,8 @@ Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với
 | Mở hộp | `/open` | như Đồ rơi với `open`; đọc `luong_exchange`, `shops` để tính kỳ vọng mỗi lần mở (`pages/open/openMath.ts`, cùng cách tính với `open::expected_value` của server) |
 | Trang bị | `/gear` | như Đồ rơi với `gear` (`[gear]` trừ phẩm chất đồ rơi); áp dụng xong server gửi lại CharacterInfo, túi, đồ đang mặc cho người online |
 | Quà lên cấp | `/level-mail` | như Đồ rơi với `level_mail` |
+| Bảng EXP lên cấp | `/level-exp` | như Đồ rơi với `level_exp` (EXP cần mỗi cấp, số dòng là cấp tối đa); áp dụng xong server gửi lại CharacterInfo cho người online |
+| Luật Chợ trời | `/market-rules` | như Đồ rơi với `market` (`[market]`); áp dụng xong server gửi lại MarketInfo cho người online. Khác `/market` (tin đang bán, gỡ tin) |
 | Mô phỏng trận | `/sim` | `GET /mobs`, `POST /sim/battle` |
 | Thống kê rơi | `/stats/drops` | `GET /stats/drops?days=&mobs=`, `GET /config/drops/mobs` |
 | Lịch sử thao tác | `/audit-logs` | `GET /logs?action=&actor=&target=&ok=&from=&to=&limit=&offset=` |

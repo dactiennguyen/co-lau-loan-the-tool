@@ -29,7 +29,10 @@ Cùng nội dung với `CharacterOptionSet` và `AccountRules.CheckCharacterName
 
 - **EXP lên cấp theo bảng mốc của game gốc** (`level_exp` trong `data/world.toml`): 249 cặp lấy từ gói kết thúc trận
   cộng cấp 1, 2 từ hồ sơ nhân vật [Đo]. Cấp 1 cần 50, cấp 2 cần 100, cấp 3 cần 150, cấp 21 cần 2.041; cấp tối đa 251.
-  Không khai bảng thì `100 × cấp²` mỗi cấp, tối đa cấp 150 [project đặt].
+  Không khai bảng thì `100 × cấp²` mỗi cấp, tối đa cấp 150 [project đặt]. Trang quản trị sửa được lúc chạy (khoá
+  `level_exp`, màn **Bảng EXP lên cấp**: EXP cần mỗi cấp, số dòng là cấp tối đa; không hạ cấp tối đa dưới cấp nhân vật cao
+  nhất; [admin.md](admin.md#bảng-exp-chợ-trời)). Bảng đổi thì người online nhận lại CharacterInfo, ai có EXP vượt mốc mới
+  lên cấp ngay; người offline lên cấp lúc vào game.
 - EXP lưu trong cấp hiện tại (gói CharacterInfo gửi EXP trong cấp và EXP cần để qua cấp).
 - EXP dư chuyển sang cấp sau, có thể lên nhiều cấp một lúc. Ở cấp cao nhất thì EXP dừng ở mức cần để lên cấp.
 - Mỗi cấp được 4 điểm tiềm năng, 1 điểm kỹ năng, Thể Lực tự +1. Lên cấp chỉ nâng HP tối đa, HP đang có giữ nguyên: sau trận (Q3, cấp 7 → 8, `s2c/10` báo 60/160) và sau thưởng nhiệm vụ (nhân vật Lôi mới, cấp 1 → 2, 40/44, 02/12) [Đo]. Thưởng Xu của nhiệm vụ chính vào Xu khóa ("630 Xu khóa") [Đo 02/12].

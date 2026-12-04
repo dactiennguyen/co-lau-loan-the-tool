@@ -98,7 +98,8 @@ quest = 60                                  # phải đã nhận nhiệm vụ 60
 start_items = [[1, 10], [2, 10], [3, 1], [4, 1]]   # [mã vật phẩm, số lượng], mỗi món một ô từ ô 0
 
 level_exp = [0, 50, 150, ...]   # mốc EXP tích luỹ bắt đầu mỗi cấp (cấp 1 là 0), thêm một mốc chặn trên của cấp
-                                # cao nhất; cấp cao nhất = số mốc − 1. Không khai: 100 × cấp² mỗi cấp, tối đa cấp 150
+                                # cao nhất; cấp cao nhất = số mốc − 1. Không khai: 100 × cấp² mỗi cấp, tối đa cấp 150.
+                                # Trang quản trị sửa được (khoá level_exp, admin.md#bảng-exp-chợ-trời)
 
 [character]                     # không khai thì đúng các số này (F2)
 points_per_level = 4            # mỗi lần lên cấp: điểm tiềm năng, điểm kỹ năng, Thể Lực tự cộng
@@ -275,7 +276,7 @@ Các loại bước (`level`, `talk`, `give`, `kill`, `reach`, `stat`, `skill`, 
 
 Mỗi phần có tài liệu và hàm kiểm của module mình: `[daily]` ([daily.md](daily.md)), `[[world_boss]]`
 ([boss.md](boss.md)), `[ground]` và `[[drop_band]]` ([drops.md](drops.md)), `[[shop]]` và `[luong_exchange]`
-([shops.md](shops.md)), `[smith]` ([smith.md](smith.md)), `[welfare]` ([welfare.md](welfare.md)), `[[gift_code]]` ([giftcode.md](giftcode.md)), `[luyen_nguc]`
+([shops.md](shops.md)), `[market]` ([market.md](market.md#cấu-hình)), `[smith]` ([smith.md](smith.md)), `[welfare]` ([welfare.md](welfare.md)), `[[gift_code]]` ([giftcode.md](giftcode.md)), `[luyen_nguc]`
 ([luyen-nguc.md](luyen-nguc.md)).
 
 ## Kiểm tra lúc khởi động

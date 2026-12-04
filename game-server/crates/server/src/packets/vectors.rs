@@ -1514,7 +1514,7 @@ fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, V
             "s2c",
             "MarketInfo",
             s2c::MARKET_INFO,
-            market_info_body(&[169, 102, 9, 50, 9, 77, 139, 16, 23]),
+            market_info_body(cat, &[169, 102, 9, 50, 9, 77, 139, 16, 23]),
         ),
         ("s2c", "MarketPage", s2c::MARKET_PAGE, page_body(cat, &page)),
         (

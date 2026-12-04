@@ -100,43 +100,54 @@ impl CatalogCell {
     }
 
     /// Áp dụng các bản sửa đã lưu (dòng mới nhất mỗi mục, theo thứ tự `tuning::KEYS`). Bản nào không đọc được hay
-    /// làm dữ liệu có lỗi (ví dụ món đã bị xoá khỏi `world.toml`) thì bỏ qua, nhớ lỗi để `GET /config` báo; trả các
-    /// câu cảnh báo để ghi log. Bản sửa áp dụng được nhưng làm trên một `world.toml` cũ hơn (`default_changed`) cũng
-    /// có một câu cảnh báo: server vẫn chạy bản sửa đó, admin xem ở trang quản trị.
+    /// làm dữ liệu có lỗi (ví dụ món đã bị xoá khỏi `world.toml`) thì thử lại một lần sau khi các mục khác đã áp dụng
+    /// (bảng EXP hạ cấp tối đa chỉ hợp lệ khi bản sửa nhiệm vụ, quái đi sau đã bỏ nội dung cấp cao); vẫn lỗi thì bỏ qua,
+    /// nhớ lỗi để `GET /config` báo; trả các câu cảnh báo để ghi log. Bản sửa áp dụng được nhưng làm trên một
+    /// `world.toml` cũ hơn (`default_changed`) cũng có một câu cảnh báo: server vẫn chạy bản sửa đó, admin xem ở trang
+    /// quản trị.
     pub async fn apply_saved(&self, store: &dyn Store) -> Result<Vec<String>, StoreError> {
         let rows = store.config_latest().await?;
         let mut warnings = Vec::new();
-        for key in tuning::KEYS {
-            let Some(row) = rows.iter().find(|r| r.key == key) else {
-                continue;
+        let mut failed = Vec::new();
+        for pass in 0..2 {
+            let keys: Vec<&'static str> = if pass == 0 {
+                tuning::KEYS.to_vec()
+            } else {
+                std::mem::take(&mut failed)
             };
-            let Some(text) = &row.value else { continue };
-            let r = serde_json::from_str(text)
-                .map_err(|e| vec![format!("JSON sai: {e}")])
-                .and_then(|v| Patch::from_json(key, &v).map_err(|e| vec![e]))
-                .and_then(|p| tuning::patched(&self.load(), &self.default, &p));
-            match r {
-                Ok(next) => {
-                    self.replace(next, key);
-                    if self.default_changed(row) {
-                        warnings.push(format!(
-                            "Bản sửa {key} (phiên bản {}) làm trên world.toml cũ: mục {} của world.toml đã đổi sau \
-                             bản sửa này, server vẫn chạy bản sửa; xem \"So với mặc định\" trên trang quản trị",
-                            row.id,
-                            tuning::section(key)
-                        ));
+            for key in keys {
+                let Some(row) = rows.iter().find(|r| r.key == key) else {
+                    continue;
+                };
+                let Some(text) = &row.value else { continue };
+                let r = serde_json::from_str(text)
+                    .map_err(|e| vec![format!("JSON sai: {e}")])
+                    .and_then(|v| Patch::from_json(key, &v).map_err(|e| vec![e]))
+                    .and_then(|p| tuning::patched(&self.load(), &self.default, &p));
+                match r {
+                    Ok(next) => {
+                        self.replace(next, key);
+                        if self.default_changed(row) {
+                            warnings.push(format!(
+                                "Bản sửa {key} (phiên bản {}) làm trên world.toml cũ: mục {} của world.toml đã đổi \
+                                 sau bản sửa này, server vẫn chạy bản sửa; xem \"So với mặc định\" trên trang quản trị",
+                                row.id,
+                                tuning::section(key)
+                            ));
+                        }
                     }
-                }
-                Err(problems) => {
-                    warnings.push(format!(
-                        "Bỏ qua bản sửa {key} (phiên bản {}): {}",
-                        row.id,
-                        problems.join("; ")
-                    ));
-                    self.invalid
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .insert(key.to_string(), problems);
+                    Err(_) if pass == 0 => failed.push(key),
+                    Err(problems) => {
+                        warnings.push(format!(
+                            "Bỏ qua bản sửa {key} (phiên bản {}): {}",
+                            row.id,
+                            problems.join("; ")
+                        ));
+                        self.invalid
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .insert(key.to_string(), problems);
+                    }
                 }
             }
         }

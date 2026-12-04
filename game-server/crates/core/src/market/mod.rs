@@ -7,22 +7,17 @@ use crate::mail::{self, Mail, MailItem, MailText, NewMail};
 use crate::model::{BagItem, Character};
 use crate::wallet::{self, amount_text, Currency};
 
+mod config;
 mod messages;
 mod search;
+pub use config::{problems, warnings, MarketRules, FEE_PERCENT_MAX, HOURS_MAX, HOUR_MS};
 pub use messages::{MarketCategory, MarketError, MarketLabel, MarketMail, MarketNotice};
 pub use search::*;
 
-pub const LIST_FEE: u64 = 1_000;
-pub const LIST_MS: u64 = 24 * 3_600_000;
-/// %, trừ vào tiền người bán nhận.
-pub const FEE_PERCENT: u64 = 5;
-/// Xu, cho cả lần đăng.
-pub const PRICE_MIN: u64 = 1_000;
-pub const PRICE_MAX: u64 = 100_000_000;
+// Phí, thời gian bán, phí chợ, khoảng giá, số món tối đa: `[market]` của world.toml (`cat.market`, `config.rs`).
 pub const PAGE_SIZE: usize = 20;
 /// Mục "Đang bán" (món của chính mình).
 pub const MINE: u8 = 255;
-pub const LISTINGS_MAX: usize = 20;
 pub const CATEGORIES: [MarketCategory; 9] = [
     MarketCategory::Weapon,
     MarketCategory::Hat,
@@ -36,11 +31,11 @@ pub const CATEGORIES: [MarketCategory; 9] = [
 ];
 
 /// Luật chợ gửi trong gói MarketInfo.
-pub fn rules() -> MarketLabel {
+pub fn rules(r: &MarketRules) -> MarketLabel {
     MarketLabel::Rules {
-        fee: amount_text(LIST_FEE),
-        hours: LIST_MS / 3_600_000,
-        percent: FEE_PERCENT,
+        fee: amount_text(r.list_fee),
+        hours: r.list_hours as u64,
+        percent: r.fee_percent as u64,
     }
 }
 
@@ -66,11 +61,6 @@ pub fn category_of(cat: &Catalog, item_id: u32) -> u8 {
     } else {
         6
     }
-}
-
-/// Làm tròn xuống.
-pub fn fee(price: u64) -> u64 {
-    price * FEE_PERCENT / 100
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -102,10 +92,11 @@ pub fn list_item(
     price: u64,
     open: usize,
 ) -> Result<MailItem, GameError> {
-    if !(PRICE_MIN..=PRICE_MAX).contains(&price) {
+    let r = &cat.market;
+    if !(r.price_min..=r.price_max).contains(&price) {
         return Err(MarketError::BadPrice {
-            min: amount_text(PRICE_MIN),
-            max: amount_text(PRICE_MAX),
+            min: amount_text(r.price_min),
+            max: amount_text(r.price_max),
         }
         .into());
     }
@@ -118,10 +109,13 @@ pub fn list_item(
     if b.locked || cat.item(b.item_id).is_none() {
         return Err(MarketError::NotListable.into());
     }
-    if open >= LISTINGS_MAX {
-        return Err(MarketError::TooManyListings { max: LISTINGS_MAX }.into());
+    if open >= r.listings_max as usize {
+        return Err(MarketError::TooManyListings {
+            max: r.listings_max as usize,
+        }
+        .into());
     }
-    wallet::pay(c, Currency::Xu, LIST_FEE)?;
+    wallet::pay(c, Currency::Xu, r.list_fee)?;
     crate::items::take_at(bag, slot, qty);
     Ok(MailItem::of_bag(&b, qty))
 }
@@ -180,22 +174,29 @@ pub fn cancel(
     Some(m)
 }
 
-pub fn extend(c: &mut Character, l: &mut Listing, now: u64) -> Result<(), GameError> {
+/// Cộng `list_hours` của luật đang chạy vào hạn cũ.
+pub fn extend(
+    r: &MarketRules,
+    c: &mut Character,
+    l: &mut Listing,
+    now: u64,
+) -> Result<(), GameError> {
     if l.expired(now) {
         return Err(MarketError::Gone.into());
     }
-    wallet::pay(c, Currency::Xu, LIST_FEE)?;
-    l.expires_at += LIST_MS;
+    wallet::pay(c, Currency::Xu, r.list_fee)?;
+    l.expires_at = l.expires_at.saturating_add(r.list_ms());
     Ok(())
 }
 
+/// Phí chợ theo `fee_percent` đang chạy lúc bán được (không phải lúc đăng).
 pub fn sale_mail(cat: &Catalog, l: &Listing, text: Translate) -> NewMail {
-    let f = fee(l.price);
+    let f = cat.market.fee(l.price);
     let body = MarketMail::SoldBody {
         item: cat.item_name(l.item.item_id),
         qty: l.item.qty,
         price: amount_text(l.price),
-        percent: FEE_PERCENT,
+        percent: cat.market.fee_percent as u64,
         fee: amount_text(f),
         net: amount_text(l.price - f),
     };

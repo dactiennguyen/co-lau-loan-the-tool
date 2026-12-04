@@ -37,6 +37,8 @@ import type {
   OpenDef,
   GearTuning,
   LevelMail,
+  LevelExpRow,
+  MarketRules,
   Expect,
   MobDrops,
   MobDropsMap,
@@ -782,6 +784,19 @@ const defaults: Record<ConfigKey, unknown> = {
       [100, 21_750, [[7, 2], [417, 1]]],
     ] as [number, number, ItemQty[]][]
   ).map(([level, xu_khoa, items]) => ({ level, gift: { xu_khoa, items } })) satisfies LevelMail[],
+  // 50 → 100 → 150 → 200 → 250 rồi tăng dần như bảng của game gốc (rút gọn 60 cấp).
+  level_exp: Array.from({ length: 60 }, (_, i) => ({
+    level: i + 1,
+    exp: i < 5 ? 50 * (i + 1) : Math.round(250 * 1.12 ** (i - 4)),
+  })) satisfies LevelExpRow[],
+  market: {
+    list_fee: 1_000,
+    list_hours: 24,
+    fee_percent: 5,
+    price_min: 1_000,
+    price_max: 100_000_000,
+    listings_max: 20,
+  } satisfies MarketRules,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -818,6 +833,8 @@ const LABELS: Record<ConfigKey, string> = {
   open: "Mở hộp",
   gear: "Trang bị",
   level_mail: "Quà lên cấp",
+  level_exp: "Bảng EXP lên cấp",
+  market: "Chợ trời",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [

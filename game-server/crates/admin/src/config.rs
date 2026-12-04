@@ -1,6 +1,6 @@
 //! Cấu hình sửa được lúc chạy (`docs/rules/admin.md#cấu-hình`): bản đồ, NPC, cổng, quái, nhiệm vụ, đồ rơi, cửa hàng, Đổi
 //! Lượng, boss bản đồ, mã quà tặng, Lật hình, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới, Mở hộp,
-//! `[gear]`, quà lên cấp. `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
+//! `[gear]`, quà lên cấp, bảng EXP lên cấp, Chợ trời. `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
 //! ngay vào `CatalogCell`, còn sau khi khởi động lại.
 //! Mọi lệnh ghi có `dryRun=true` (kiểm và xem khác biệt, không lưu) và `version` (409 khi có người vừa sửa).
 
@@ -49,6 +49,8 @@ pub fn label(key: &str) -> String {
         tuning::OPEN => T::ConfigOpen,
         tuning::GEAR => T::ConfigGear,
         tuning::LEVEL_MAIL => T::ConfigLevelMail,
+        tuning::LEVEL_EXP => T::ConfigLevelExp,
+        tuning::MARKET => T::ConfigMarket,
         _ => return String::new(),
     };
     game_i18n::vi(&t)
@@ -150,7 +152,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses")),
+    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),
@@ -326,6 +328,27 @@ pub(crate) async fn apply(
             },
             r => r,
         };
+        // Bảng EXP: không hạ cấp tối đa xuống dưới cấp nhân vật cao nhất (cả về mặc định, quay lại bản cũ). Nhân vật trên
+        // cấp tối đa không vỡ gì (`gain_exp` giữ cấp, EXP chặn ở thanh cấp cao nhất) nhưng không còn lên cấp, thanh EXP
+        // sai; quái, nhiệm vụ, quà theo cấp do `Catalog::problems` kiểm.
+        let result = match result {
+            Ok(n) if key == tuning::LEVEL_EXP && n.max_level() < cat.max_level() => {
+                let top = a
+                    .shared
+                    .store
+                    .ranking_top(game_core::ranking::Source::Level(None), 1)
+                    .await?;
+                match top.first().filter(|r| r.value > n.max_level() as u32) {
+                    Some(r) => Err(vec![game_i18n::vi(&AdminError::LevelBelowPlayers {
+                        max: n.max_level().into(),
+                        level: r.value.into(),
+                        name: r.name.clone(),
+                    })]),
+                    None => Ok(n),
+                }
+            }
+            r => r,
+        };
         // Không qua kiểm tra vẫn trả khác biệt (so bản gửi lên, hay `world.toml` khi về mặc định), để màn "So với mặc
         // định" không báo "giống hệt" chỉ vì bản đó đang bị chặn (boss đang mở phiên, bản sửa khác tham chiếu tới…).
         let cur_value = value_of(key, &cat, &def);
@@ -335,10 +358,20 @@ pub(crate) async fn apply(
             (Err(_), None) => tuning::diff(&cur_value, &value_of(key, &def, &def)),
         };
         let problems = result.as_ref().err().cloned().unwrap_or_default();
-        let warnings = match &result {
+        let mut warnings = match &result {
             Ok(n) => tuning::warnings(key, n, &def),
             Err(_) => Vec::new(),
         };
+        // Bảng EXP đang chạy đã khác world.toml: so thêm với bản đang chạy (người chơi đang theo bản này).
+        if let Ok(n) = &result {
+            if key == tuning::LEVEL_EXP && cat.level_exp != def.level_exp {
+                for w in tuning::levels::warnings(n, &cat, "bản đang chạy") {
+                    if !warnings.contains(&w) {
+                        warnings.push(w);
+                    }
+                }
+            }
+        }
         let mut out = ApplyOut {
             key: key.to_string(),
             applied: false,
@@ -409,6 +442,15 @@ pub(crate) async fn apply(
         if key == tuning::MOBS || key == tuning::SPAWNS {
             // Tên, cấp quái và chỗ đứng nằm trong gói Mobs: gửi lại cho mọi khu đang có người.
             game_server::admin_support::resend_mobs(&a.shared);
+        }
+        if key == tuning::LEVEL_EXP {
+            // EXP cần lên cấp nằm trong CharacterInfo: mỗi người online đọc lại nhân vật (như `gear`), ai có EXP vượt mốc
+            // mới thì lên cấp ngay; đang trong trận thì khi trận xong.
+            game_server::admin_support::resend_level_exp(&a.shared);
+        }
+        if key == tuning::MARKET {
+            // Câu luật, phí, giờ trong MarketInfo: client giữ gói từ lần mở chợ trước, gửi lại cho mọi người online.
+            game_server::admin_support::resend_market_info(&a.shared).await;
         }
         if key == tuning::GEAR {
             // Chỉ số món (bản ghi món), chỉ số nhân vật (CharacterInfo) tính lại theo `[gear]`: mỗi người online nhận

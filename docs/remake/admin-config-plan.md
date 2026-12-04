@@ -470,6 +470,8 @@ Viết 04/12. **Tiến độ:** việc 1–4 xong 04/12 (chưa commit, chờ ng�
 | Mở hộp (11 `[[open]]`) | có, màn Mở hộp (04/12) | việc 1 |
 | `[gear]` | có, màn Trang bị (04/12) | việc 2 (= việc 4 của đợt 2) |
 | `[[level_mail]]` | có, màn Quà lên cấp (04/12) | việc 3 |
+| `level_exp` | có, màn Bảng EXP lên cấp (05/12) | EXP cần mỗi cấp, số dòng là cấp tối đa; không hạ dưới cấp nhân vật cao nhất ([admin.md](../../game-server/docs/rules/admin.md#bảng-exp-chợ-trời)) |
+| `[market]` | có, màn Luật Chợ trời (05/12) | phí, giờ, phí chợ, khoảng giá, số món mỗi người (trước 05/12 là hằng số trong code) |
 | Vật phẩm (326 `[[item]]`) | chưa | client có `ItemCatalog.txt` riêng (việc 5) |
 
 ### Mặc định world.toml và bản sửa (đang chạy thế nào)

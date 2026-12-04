@@ -1,14 +1,16 @@
 //! Bản sửa của quản trị viên cho một mục của `world.toml` (docs/rules/admin.md#cấu-hình): tên bản đồ, NPC, cổng, chỉ số
 //! quái, chỗ quái đứng, nhiệm vụ, đồ rơi theo nhóm cấp quái, đồ rơi riêng từng quái, tỉ lệ phẩm chất đồ rơi, cửa hàng,
 //! Đổi Lượng, boss bản đồ, mã quà tặng, Lật hình may mắn, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới,
-//! Mở hộp, `[gear]` (trừ `drop_quality`), quà lên cấp.
+//! Mở hộp, `[gear]` (trừ `drop_quality`), quà lên cấp, bảng EXP lên cấp (`level_exp`), Chợ trời (`[market]`).
 //! `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
 //! bằng `Catalog::problems` như lúc khởi động.
 
 use std::collections::BTreeMap;
 
 mod export;
+pub mod levels;
 pub use export::{export, section, toml_of};
+pub use levels::LevelExpRow;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -22,6 +24,7 @@ use crate::giftcode::GiftCode;
 use crate::ground::DropBand;
 use crate::lucky::LuckyRules;
 use crate::mail::level::LevelMail;
+use crate::market::MarketRules;
 use crate::open::OpenDef;
 use crate::shops::{ExchangeRules, ShopDef};
 use crate::smith::SmithRules;
@@ -49,10 +52,14 @@ pub const WORLD_BOSSES: &str = "world_bosses";
 pub const OPEN: &str = "open";
 pub const GEAR: &str = "gear";
 pub const LEVEL_MAIL: &str = "level_mail";
+pub const LEVEL_EXP: &str = "level_exp";
+pub const MARKET: &str = "market";
 
-/// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (NPC trước nhiệm
-/// vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa thêm NPC hay chỗ đứng mới vẫn áp dụng được.
-pub const KEYS: [&str; 22] = [
+/// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
+/// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
+/// tối đa, thêm NPC hay chỗ đứng mới vẫn áp dụng được.
+pub const KEYS: [&str; 24] = [
+    LEVEL_EXP,
     MAPS,
     NPCS,
     PORTALS,
@@ -75,6 +82,7 @@ pub const KEYS: [&str; 22] = [
     OPEN,
     GEAR,
     LEVEL_MAIL,
+    MARKET,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
@@ -177,6 +185,9 @@ pub enum Patch {
     /// `[gear]` trừ `drop_quality` (khoá riêng).
     Gear(Box<GearTuning>),
     LevelMail(Vec<LevelMail>),
+    /// EXP cần mỗi cấp, mỗi cấp một dòng; số dòng là cấp tối đa (`levels.rs`).
+    LevelExp(Vec<LevelExpRow>),
+    Market(MarketRules),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -224,6 +235,8 @@ impl Patch {
             OPEN => Self::Open(read(value)?),
             GEAR => Self::Gear(Box::new(read(value)?)),
             LEVEL_MAIL => Self::LevelMail(read(value)?),
+            LEVEL_EXP => Self::LevelExp(read(value)?),
+            MARKET => Self::Market(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -252,6 +265,8 @@ impl Patch {
             Self::Open(_) => OPEN,
             Self::Gear(_) => GEAR,
             Self::LevelMail(_) => LEVEL_MAIL,
+            Self::LevelExp(_) => LEVEL_EXP,
+            Self::Market(_) => MARKET,
         }
     }
 
@@ -279,6 +294,8 @@ impl Patch {
             Self::Open(x) => serde_json::to_value(x),
             Self::Gear(x) => serde_json::to_value(x),
             Self::LevelMail(x) => serde_json::to_value(x),
+            Self::LevelExp(x) => serde_json::to_value(x),
+            Self::Market(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -382,6 +399,8 @@ impl Patch {
             Self::Open(x) => cat.opens = x.clone(),
             Self::Gear(x) => x.put(&mut cat.gear),
             Self::LevelMail(x) => cat.level_mails = x.clone(),
+            Self::LevelExp(rows) => cat.level_exp = levels::table_of(rows)?,
+            Self::Market(x) => cat.market = x.clone(),
         }
         Ok(())
     }
@@ -417,6 +436,8 @@ impl Patch {
             OPEN => Self::Open(cat.opens.clone()),
             GEAR => Self::Gear(Box::new(GearTuning::of(&cat.gear))),
             LEVEL_MAIL => Self::LevelMail(cat.level_mails.clone()),
+            LEVEL_EXP => Self::LevelExp(levels::rows_of(cat)),
+            MARKET => Self::Market(cat.market.clone()),
             _ => return None,
         })
     }
@@ -509,7 +530,9 @@ pub fn reset(cat: &Catalog, default: &Catalog, key: &str) -> Option<Catalog> {
 
 /// Cảnh báo (không chặn) cho bản sửa mục `key`: nhiệm vụ bị bỏ hay bớt bước, Pháp sư tách đá lãi hơn đập
 /// (`smith::split_warnings`), Mở hộp (`open::warnings`: quà hiếm ra nhiều hơn, kỳ vọng vượt phí), `[gear]`
-/// (`gear::tuning_warnings`: chỉ số món đã có đổi theo), và với cửa hàng chỉ xét các dòng khác `world.toml`:
+/// (`gear::tuning_warnings`: chỉ số món đã có đổi theo), bảng EXP (`levels::warnings`: cấp tối đa đổi, cấp đổi quá
+/// 50%, mốc thấp hơn làm người chơi lên cấp ngay), Chợ trời (`market::warnings`: món đang bán giữ hạn, giá cũ), và với
+/// cửa hàng chỉ xét các dòng khác `world.toml`:
 /// - giá dưới 50% hay trên 200% giá mặc định của cùng ô;
 /// - bán bằng Xu khóa rẻ hơn mức thấp nhất của `world.toml` so với giá Xu của chính món đó (game gốc vốn bán bằng Xu
 ///   khóa rẻ hơn Xu một chút, nên so với tỉ lệ thấp nhất có sẵn).
@@ -520,6 +543,8 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
         SMITH => crate::smith::split_warnings(&next.smith, &default.smith),
         OPEN => crate::open::warnings(next, default),
         GEAR => crate::gear::tuning_warnings(&next.gear, &default.gear),
+        LEVEL_EXP => levels::warnings(next, default, "mặc định"),
+        MARKET => crate::market::warnings(&next.market, &default.market),
         _ => Vec::new(),
     }
 }

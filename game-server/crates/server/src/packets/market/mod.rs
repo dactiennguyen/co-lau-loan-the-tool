@@ -1,15 +1,14 @@
 //! Gói Chợ trời (README.md, bảng giao thức).
 
-use game_core::market::{
-    rules, MarketLabel, Page, CATEGORIES, FEE_PERCENT, LISTINGS_MAX, LIST_FEE, LIST_MS, MINE,
-    PRICE_MAX, PRICE_MIN,
-};
+use game_core::market::{rules, MarketLabel, Page, CATEGORIES, MINE};
 
 use crate::packets::gear::stat_lines;
 use crate::prelude::*;
 use crate::text::tr;
 
-pub(crate) fn info_body(counts: &[u32; 9]) -> Vec<u8> {
+/// Luật theo `[market]` đang chạy (`cat.market`, khoá cấu hình `market`).
+pub(crate) fn info_body(cat: &Catalog, counts: &[u32; 9]) -> Vec<u8> {
+    let r = &cat.market;
     let w = Writer::new().u8(CATEGORIES.len() as u8);
     CATEGORIES
         .iter()
@@ -17,13 +16,13 @@ pub(crate) fn info_body(counts: &[u32; 9]) -> Vec<u8> {
         .fold(w, |w, (i, name)| {
             w.u8(i as u8).str(&tr(name)).u32(counts[i])
         })
-        .str(&tr(&rules()))
-        .u64(LIST_FEE)
-        .u16((LIST_MS / 3_600_000) as u16)
-        .u8(FEE_PERCENT as u8)
-        .u64(PRICE_MIN)
-        .u64(PRICE_MAX)
-        .u8(LISTINGS_MAX as u8)
+        .str(&tr(&rules(r)))
+        .u64(r.list_fee)
+        .u16(r.list_hours)
+        .u8(r.fee_percent)
+        .u64(r.price_min)
+        .u64(r.price_max)
+        .u8(r.listings_max)
         .into_bytes()
 }
 

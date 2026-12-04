@@ -3,7 +3,7 @@
 use game_core::action::Translate;
 use game_core::data::Catalog;
 use game_core::mail::Mail;
-use game_core::market::{Done, Filter, Page};
+use game_core::market::{Done, Filter, MarketRules, Page};
 
 use crate::{BoxFuture, StoreError};
 
@@ -47,12 +47,14 @@ pub trait MarketStore: Send + Sync {
         now: u64,
         text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Done, StoreError>>;
-    fn market_extend(
-        &self,
+    /// Gia hạn theo `rules` đang chạy (phí, số giờ cộng thêm).
+    fn market_extend<'a>(
+        &'a self,
+        rules: &'a MarketRules,
         seller: i64,
         id: u64,
         now: u64,
-    ) -> BoxFuture<'_, Result<Done, StoreError>>;
+    ) -> BoxFuture<'a, Result<Done, StoreError>>;
     /// Trả các thư đã gửi `(người nhận, thư)`.
     fn market_expire<'a>(
         &'a self,

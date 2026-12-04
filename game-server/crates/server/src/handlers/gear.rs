@@ -4,6 +4,7 @@ use game_core::gear;
 
 use crate::packets::character::{bag_body, durability_body, equipment_body, info_body};
 use crate::packets::gear::{bonus_body, detail_body};
+use crate::packets::quests::{quest_goals_body, quests_body};
 use crate::prelude::*;
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
@@ -35,8 +36,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     Ok(())
 }
 
-/// Bản `[gear]` đổi lúc chạy (khoá `gear`, `presence::Event::Refresh`): đọc lại nhân vật trong vòng của phiên (không lẫn
-/// với gói đang xử lý), gửi CharacterInfo, Equipment, Bag, Durability tính theo bản mới. Chưa vào game thì bỏ qua.
+/// Bản `[gear]` hay bảng EXP đổi lúc chạy (khoá `gear`, `level_exp`; `presence::Event::Refresh`): đọc lại nhân vật trong
+/// vòng của phiên (không lẫn với gói đang xử lý), gửi CharacterInfo (EXP cần lên cấp), Equipment, Bag, Durability tính
+/// theo bản mới. EXP đã vượt mốc mới thì lên cấp ngay như lúc vào game (có thể nhiều cấp: điểm, Notice lên cấp, nhiệm vụ
+/// mở theo cấp; không gửi thư quà mốc, như lên cấp lúc vào game, docs/rules/mail.md#thư-quà-đạt-cấp). Chưa vào game thì
+/// bỏ qua.
 pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
@@ -53,10 +57,27 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
         return Ok(());
     }
     conn.gear_stale = false;
-    let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? else {
+    let Some((p, out)) = act_with(w, shared, conn, peer, false, |cat, p, out| {
+        if characters::gain_exp(&mut p.character, 0, cat) > 0 {
+            out.notices.push(game_core::action::CommonNotice::LevelUp {
+                level: p.character.level,
+            });
+            quests::refresh(cat, p, out);
+        }
+        Ok(())
+    })
+    .await?
+    else {
         return Ok(());
     };
     let cat = shared.cat();
+    // Notice lên cấp, nhiệm vụ vừa xong (không gửi lại gói nào: các gói đó gửi đủ ngay dưới).
+    send_outcome(w, &cat, &p, &out, false).await?;
+    if out.quests_changed {
+        let (quests, goals) = (quests_body(&cat, &p), quest_goals_body(&cat, &p));
+        send(w, s2c::QUESTS, &quests).await?;
+        send(w, s2c::QUEST_GOALS, &goals).await?;
+    }
     send(w, s2c::CHARACTER_INFO, &info_body(&cat, &p)).await?;
     send(w, s2c::EQUIPMENT, &equipment_body(&cat, &p)).await?;
     let cap = game_core::items::capacity(&p.character);

@@ -7,6 +7,8 @@ import {
   EnvironmentOutlined,
   FireOutlined,
   GoldOutlined,
+  LineChartOutlined,
+  ShopOutlined,
   GiftOutlined,
   HeartOutlined,
   ProfileOutlined,
@@ -28,6 +30,8 @@ import { CraftsPage } from '@/pages/crafts/CraftsPage'
 import { OpenPage } from '@/pages/open/OpenPage'
 import { GearPage } from '@/pages/gear/GearPage'
 import { LevelMailPage } from '@/pages/level-mail/LevelMailPage'
+import { LevelExpPage } from '@/pages/level-exp/LevelExpPage'
+import { MarketRulesPage } from '@/pages/market-rules/MarketRulesPage'
 import { DropsPage } from '@/pages/drops/DropsPage'
 import { WelfarePage } from '@/pages/welfare/WelfarePage'
 import { DailyPage } from '@/pages/daily/DailyPage'
@@ -43,8 +47,10 @@ import { MapBossesPage } from '@/pages/bosses/MapBossesPage'
  *
  * Nhóm theo phần của game:
  * - Thế giới: bản đồ, NPC, cổng, chỗ quái đứng, chỉ số quái, nhiệm vụ;
- * - Kinh tế: những gì người chơi tiêu tiền vào hay làm ra đồ (cửa hàng, Đổi Lượng, Pháp sư, Chế tạo, Mở hộp, chỉ số trang bị);
- * - Phần thưởng: những gì người chơi nhận (đồ rơi, Phúc lợi, nhiệm vụ ngày, Lật hình, mã quà tặng, quà lên cấp);
+ * - Kinh tế: những gì người chơi tiêu tiền vào hay làm ra đồ (cửa hàng, Đổi Lượng, Pháp sư, Chế tạo, Mở hộp, chỉ số trang bị,
+ *   Chợ trời);
+ * - Phần thưởng: những gì người chơi nhận (đồ rơi, Phúc lợi, nhiệm vụ ngày, Lật hình, mã quà tặng, quà lên cấp, bảng EXP lên
+ *   cấp);
  * - Sự kiện & Boss: sự kiện có giờ, boss thế giới, boss bản đồ.
  */
 export type ConfigGroup = 'world' | 'economy' | 'rewards' | 'events'
@@ -85,6 +91,7 @@ export const CONFIG_PAGES: ConfigPageDef[] = [
   { path: '/crafts', label: 'Chế tạo', icon: BuildOutlined, page: CraftsPage, group: 'economy', keys: ['crafts'] },
   { path: '/open', label: 'Mở hộp', title: 'Mở hộp: trứng, rương', icon: GoldOutlined, page: OpenPage, group: 'economy', keys: ['open'] },
   { path: '/gear', label: 'Trang bị', title: 'Trang bị: chỉ số, cường hoá', icon: SkinOutlined, page: GearPage, group: 'economy', keys: ['gear'] },
+  { path: '/market-rules', label: 'Luật Chợ trời', title: 'Chợ trời: phí, thời gian bán, khoảng giá', icon: ShopOutlined, page: MarketRulesPage, group: 'economy', keys: ['market'] },
   // Phần thưởng
   { path: '/drops', label: 'Đồ rơi', icon: GiftOutlined, page: DropsPage, group: 'rewards', keys: ['drop_bands', 'mob_drops', 'drop_quality'] },
   { path: '/welfare', label: 'Phúc lợi', icon: HeartOutlined, page: WelfarePage, group: 'rewards', keys: ['welfare'] },
@@ -92,6 +99,7 @@ export const CONFIG_PAGES: ConfigPageDef[] = [
   { path: '/lucky-flip', label: 'Lật hình may mắn', icon: CrownOutlined, page: LuckyFlipPage, group: 'rewards', keys: ['lucky_flip'] },
   { path: '/gift-codes', label: 'Mã quà tặng', icon: TagsOutlined, page: GiftCodesPage, group: 'rewards', keys: ['gift_codes'] },
   { path: '/level-mail', label: 'Quà lên cấp', icon: RiseOutlined, page: LevelMailPage, group: 'rewards', keys: ['level_mail'] },
+  { path: '/level-exp', label: 'Bảng EXP lên cấp', title: 'Bảng EXP lên cấp, cấp tối đa', icon: LineChartOutlined, page: LevelExpPage, group: 'rewards', keys: ['level_exp'] },
   // Sự kiện & Boss
   { path: '/events', label: 'Sự kiện', title: 'Sự kiện: Xu khóa, EXP, tỉ lệ rơi', icon: CalendarOutlined, page: EventsPage, group: 'events', keys: [] },
   { path: '/bosses', label: 'Boss thế giới', icon: FireOutlined, page: BossesPage, group: 'events', keys: ['world_bosses'] },

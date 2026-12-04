@@ -209,6 +209,12 @@ pub enum AdminError {
         spawns: String,
         reason: String,
     },
+    /// Bảng EXP mới hạ cấp tối đa xuống dưới cấp của nhân vật cao nhất (`name`, cấp `level`).
+    LevelBelowPlayers {
+        max: u64,
+        level: u64,
+        name: String,
+    },
     DraftProblems {
         first: String,
     },
@@ -382,6 +388,7 @@ impl Msg for AdminError {
             Self::KeepNeedsNote => "admin.keep_needs_note",
             Self::NothingToKeep { .. } => "admin.nothing_to_keep",
             Self::WorldBossOpen { .. } => "admin.world_boss_open",
+            Self::LevelBelowPlayers { .. } => "admin.level_below_players",
             Self::DraftProblems { .. } => "admin.draft_problems",
             Self::NoMob { .. } => "admin.no_mob",
             Self::BatchName { .. } => "admin.batch_name",
@@ -493,6 +500,11 @@ impl Msg for AdminError {
             Self::WorldBossOpen { spawns, reason } => vec![
                 ("spawns", spawns.to_string()),
                 ("reason", reason.to_string()),
+            ],
+            Self::LevelBelowPlayers { max, level, name } => vec![
+                ("max", max.to_string()),
+                ("level", level.to_string()),
+                ("name", name.to_string()),
             ],
             Self::DraftProblems { first } => vec![("first", first.to_string())],
             Self::NoMob { id } => vec![("id", id.to_string())],
@@ -606,6 +618,8 @@ pub enum AdminText {
     ConfigOpen,
     ConfigGear,
     ConfigLevelMail,
+    ConfigLevelExp,
+    ConfigMarket,
     // Loại vật phẩm (`GET /items`, `kind`)
     KindMoney,
     KindGear,
@@ -664,6 +678,8 @@ impl Msg for AdminText {
             Self::ConfigOpen => "admin.text.config.open",
             Self::ConfigGear => "admin.text.config.gear",
             Self::ConfigLevelMail => "admin.text.config.level_mail",
+            Self::ConfigLevelExp => "admin.text.config.level_exp",
+            Self::ConfigMarket => "admin.text.config.market",
             Self::KindMoney => "admin.text.kind.money",
             Self::KindGear => "admin.text.kind.gear",
             Self::KindStone => "admin.text.kind.stone",
@@ -709,6 +725,8 @@ impl Msg for AdminText {
             | Self::ConfigOpen
             | Self::ConfigGear
             | Self::ConfigLevelMail
+            | Self::ConfigLevelExp
+            | Self::ConfigMarket
             | Self::KindMoney
             | Self::KindGear
             | Self::KindStone

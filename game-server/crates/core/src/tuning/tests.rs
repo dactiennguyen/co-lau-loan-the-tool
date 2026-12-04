@@ -176,8 +176,20 @@ fn exported_toml_reads_back() {
     c.gear.shop_quality = 2;
     c.gear.plus[0].add[0] += 1;
     c.level_mails[0].gift.xu_khoa += 1;
+    // Cấp 3 cần thêm 7 EXP: mọi mốc từ cấp 4 lên 7.
+    for v in &mut c.level_exp[3..] {
+        *v += 7;
+    }
+    c.market.fee_percent = 9;
     for key in KEYS {
         let text = toml_of(key, &c, &def).unwrap();
+        if key == LEVEL_EXP {
+            // world.toml lưu mốc tích luỹ: đọc lại thành đúng `level_exp` của catalog.
+            let t: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{e}\n{text}"));
+            let back: Vec<u64> = t["level_exp"].clone().try_into().unwrap();
+            assert_eq!(back, c.level_exp);
+            continue;
+        }
         if key == MOBS {
             assert!(
                 text.contains(&format!("# [[mob]] id = {}", c.mobs[1].id)),
@@ -201,6 +213,7 @@ fn exported_toml_reads_back() {
             OPEN => t["open"].clone(),
             GEAR => t["gear"].clone(),
             LEVEL_MAIL => t["level_mail"].clone(),
+            MARKET => t["market"].clone(),
             MAP_BOSSES => t["map_boss"].clone(),
             MAPS | NPCS | PORTALS | SPAWNS | QUESTS | GIFT_CODES => {
                 let name = &section(key)[2..section(key).len() - 2];
@@ -756,4 +769,129 @@ fn level_mail_patch_checks_levels_and_items() {
         reset(&next, &def, LEVEL_MAIL).unwrap().level_mails,
         def.level_mails
     );
+}
+
+/// Bảng EXP (khoá `level_exp`): bản sửa là EXP cần mỗi cấp, số dòng là cấp tối đa; world.toml giữ mốc tích luỹ.
+#[test]
+fn level_exp_patch_is_exp_per_level_and_sets_the_max_level() {
+    let def = cat();
+    let rows = levels::rows_of(&def);
+    assert_eq!(rows.len(), 251);
+    assert_eq!(
+        (rows[0], rows[2]),
+        (
+            LevelExpRow { level: 1, exp: 50 },
+            LevelExpRow { level: 3, exp: 150 }
+        )
+    );
+    assert_eq!(levels::table_of(&rows).unwrap(), def.level_exp);
+    assert!(warnings(LEVEL_EXP, &def, &def).is_empty());
+
+    // Cấp 3 cần 300 (mặc định 150), thêm cấp 252 cần 5.000.000.
+    let mut next_rows = rows.clone();
+    next_rows[2].exp = 300;
+    next_rows.push(LevelExpRow {
+        level: 252,
+        exp: 5_000_000,
+    });
+    let next = patched(&def, &def, &Patch::LevelExp(next_rows.clone())).unwrap();
+    assert_eq!(next.max_level(), 252);
+    assert_eq!(next.exp_to_next(3), 300);
+    assert_eq!(next.exp_to_next(252), 5_000_000);
+    assert_eq!(next.level_exp[3], def.level_exp[3] + 150);
+    assert_eq!(
+        Patch::current(LEVEL_EXP, &next, &def).unwrap(),
+        Patch::LevelExp(next_rows)
+    );
+    let d = diff(
+        &Patch::current(LEVEL_EXP, &def, &def).unwrap().to_json(),
+        &Patch::current(LEVEL_EXP, &next, &def).unwrap().to_json(),
+    );
+    assert!(d.iter().any(|c| c.path == "[level=3].exp"), "{d:?}");
+    assert!(
+        d.iter()
+            .any(|c| c.path == "[level=252].exp" && c.before.is_none()),
+        "{d:?}"
+    );
+    let w = warnings(LEVEL_EXP, &next, &def);
+    assert!(w.iter().any(|x| x.contains("cấp tối đa 252")), "{w:?}");
+    assert!(
+        w.iter().any(|x| x.contains("cấp 3 150 → 300 (200%)")),
+        "{w:?}"
+    );
+    assert!(!w.iter().any(|x| x.contains("ít EXP hơn")), "{w:?}");
+    // Mốc thấp hơn: cảnh báo lên cấp ngay.
+    let mut cheaper = rows.clone();
+    cheaper[9].exp /= 3;
+    let n2 = patched(&def, &def, &Patch::LevelExp(cheaper)).unwrap();
+    let w = warnings(LEVEL_EXP, &n2, &def);
+    assert!(
+        w.iter().any(|x| x.contains("1 cấp cần ít EXP hơn")),
+        "{w:?}"
+    );
+    assert!(w.iter().any(|x| x.contains("cấp 10")), "{w:?}");
+    assert_eq!(
+        reset(&next, &def, LEVEL_EXP).unwrap().level_exp,
+        def.level_exp
+    );
+
+    // Sai: cấp không liền, exp 0, rỗng, quá 1000 cấp, tổng quá XU_MAX.
+    let mut gap = rows.clone();
+    gap[4].level = 7;
+    let mut zero = rows.clone();
+    zero[0].exp = 0;
+    let many: Vec<LevelExpRow> = (1..=1001)
+        .map(|level| LevelExpRow { level, exp: 1 })
+        .collect();
+    let mut huge = rows.clone();
+    huge[0].exp = crate::data::XU_MAX;
+    for (rows, want) in [
+        (gap, "level_exp: dòng 5 phải là cấp 5 (đang là cấp 7)"),
+        (zero, "level_exp cấp 1: exp phải lớn hơn 0"),
+        (Vec::new(), "level_exp: cần ít nhất 1 cấp"),
+        (many, "level_exp: tối đa 1000 cấp"),
+        (huge, "level_exp: tổng EXP tối đa"),
+    ] {
+        let e = patched(&def, &def, &Patch::LevelExp(rows)).unwrap_err();
+        assert!(e.iter().any(|x| x.contains(want)), "{want}: {e:?}");
+    }
+    // Hạ cấp tối đa dưới cấp quái, nhiệm vụ, quà theo cấp đang có: các mục đó báo lỗi (kiểm cả catalog).
+    let e = patched(&def, &def, &Patch::LevelExp(rows[..20].to_vec())).unwrap_err();
+    assert!(e.iter().any(|x| x.contains("ngoài 1..=20")), "{e:?}");
+    assert!(e.iter().any(|x| x.contains("level_mail")), "{e:?}");
+}
+
+/// Chợ trời (khoá `market`): thay cả `[market]`, sai thì báo câu của `market::problems`.
+#[test]
+fn market_patch_replaces_the_rules_and_checks() {
+    let def = cat();
+    let v = Patch::current(MARKET, &def, &def).unwrap().to_json();
+    assert_eq!(
+        v,
+        json!({ "list_fee": 1000, "list_hours": 24, "fee_percent": 5, "price_min": 1000,
+                "price_max": 100_000_000, "listings_max": 20 })
+    );
+    let mut m = v.clone();
+    m["fee_percent"] = json!(10);
+    m["list_hours"] = json!(1);
+    let next = patched(&def, &def, &Patch::from_json(MARKET, &m).unwrap()).unwrap();
+    assert_eq!(
+        (next.market.fee_percent, next.market.list_ms()),
+        (10, 3_600_000)
+    );
+    let w = warnings(MARKET, &next, &def);
+    assert!(w.iter().any(|x| x.contains("fee_percent 10%")), "{w:?}");
+    let mut bad = v.clone();
+    bad["fee_percent"] = json!(101);
+    let e = patched(&def, &def, &Patch::from_json(MARKET, &bad).unwrap()).unwrap_err();
+    assert!(
+        e.iter().any(|x| x.contains("fee_percent cần 0–100")),
+        "{e:?}"
+    );
+    let mut extra = v.clone();
+    extra["thue"] = json!(1);
+    assert!(Patch::from_json(MARKET, &extra)
+        .unwrap_err()
+        .starts_with("Sai dạng"));
+    assert_eq!(reset(&next, &def, MARKET).unwrap().market, def.market);
 }

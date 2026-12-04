@@ -43,6 +43,29 @@ pub mod admin_support {
         shared.presence.refresh_all()
     }
 
+    /// Bảng EXP vừa đổi (khoá `level_exp`): như `resend_gear`, mỗi người online đọc lại nhân vật, nhận CharacterInfo với
+    /// EXP cần lên cấp mới; ai có EXP vượt mốc mới thì lên cấp ngay (`handlers::gear::refresh`). Trả số người.
+    pub fn resend_level_exp(shared: &crate::Shared) -> usize {
+        shared.presence.refresh_all()
+    }
+
+    /// Bản `market` vừa đổi: mọi người online nhận lại MarketInfo (câu luật, phí, giờ, khoảng giá; client giữ gói này từ
+    /// lần mở chợ trước). Lỗi database khi đếm món thì không gửi (lần mở chợ sau nhận bản mới). Trả số người.
+    pub async fn resend_market_info(shared: &crate::Shared) -> usize {
+        let now = game_core::common::time::now_ms();
+        let counts = match shared.store.market_counts(now).await {
+            Ok(c) => c,
+            Err(e) => {
+                tracing::error!("không gửi lại được luật Chợ trời: {e:?}");
+                return 0;
+            }
+        };
+        let body = crate::packets::market::info_body(&shared.cat(), &counts);
+        shared
+            .presence
+            .send_everyone(game_protocol::s2c::MARKET_INFO, &body)
+    }
+
     /// Bản `open` vừa đổi: mọi người online nhận lại bảng phí đập trứng, mở rương (client chỉ hỏi một lần lúc vào
     /// game). Trả số người.
     pub fn resend_open_fees(shared: &crate::Shared) -> usize {

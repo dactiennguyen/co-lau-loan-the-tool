@@ -371,13 +371,16 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     let got = ask(&mut b, c2s::MARKET_EXTEND, &client::listing_id(l3)).await;
     assert_eq!(xu_of(&got).0, 7_000);
     let mine = client::market_page(find(&got, s2c::MARKET_PAGE)).unwrap();
-    assert_eq!(mine.rows[0].expires_at, before + market::LIST_MS);
+    assert_eq!(
+        mine.rows[0].expires_at,
+        before + market::MarketRules::default().list_ms()
+    );
     assert_eq!(note(&got), "Gia hạn vật phẩm thành công");
 
     let sent = store
         .market_expire(
             &cat,
-            before + 2 * market::LIST_MS,
+            before + 2 * market::MarketRules::default().list_ms(),
             game_i18n::translate_vi(),
         )
         .await

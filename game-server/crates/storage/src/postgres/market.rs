@@ -197,7 +197,7 @@ impl MarketStore for PgStore {
                 item,
                 price,
                 listed_at: now,
-                expires_at: now + LIST_MS,
+                expires_at: now.saturating_add(cat.market.list_ms()),
             };
             let id: i64 = sqlx::query_scalar(
                 "INSERT INTO market_listings (seller_id, seller_name, category, item_id, qty, durability, plus,
@@ -303,12 +303,13 @@ impl MarketStore for PgStore {
         })
     }
 
-    fn market_extend(
-        &self,
+    fn market_extend<'a>(
+        &'a self,
+        rules: &'a MarketRules,
         seller: i64,
         id: u64,
         now: u64,
-    ) -> BoxFuture<'_, Result<Done, StoreError>> {
+    ) -> BoxFuture<'a, Result<Done, StoreError>> {
         Box::pin(async move {
             let mut tx = self.pool().begin().await.map_err(db)?;
             let mut c = mail::lock_purse(&mut tx, seller).await?;
@@ -318,7 +319,7 @@ impl MarketStore for PgStore {
             else {
                 return Ok(Err(MarketError::Gone.into()));
             };
-            if let Err(e) = extend(&mut c, &mut l, now) {
+            if let Err(e) = extend(rules, &mut c, &mut l, now) {
                 return Ok(Err(e));
             }
             sqlx::query("UPDATE market_listings SET expires_at = $2 WHERE id = $1")

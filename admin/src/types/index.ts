@@ -530,7 +530,9 @@ export type ConfigKey =
   | "world_bosses"
   | "open"
   | "gear"
-  | "level_mail";
+  | "level_mail"
+  | "level_exp"
+  | "market";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -1358,4 +1360,28 @@ export interface GearTuning {
 export interface LevelMail {
   level: number;
   gift: WelfareGift;
+}
+
+/**
+ * Một dòng của bảng EXP (khoá `level_exp`, `core::tuning::levels`): EXP cần để từ cấp `level` lên cấp sau; dòng cuối là
+ * thanh EXP của cấp cao nhất. Các dòng là cấp 1, 2, 3… liền nhau; số dòng là cấp tối đa.
+ */
+export interface LevelExpRow {
+  level: number;
+  exp: number;
+}
+
+/** Luật Chợ trời (khoá `market`, `[market]` của world.toml, `core::market::MarketRules`). */
+export interface MarketRules {
+  /** Phí mỗi lần đăng bán và mỗi lần gia hạn, Xu. */
+  list_fee: number;
+  /** Thời gian bán mỗi lần đăng; gia hạn cộng thêm chừng này (1–720 giờ). */
+  list_hours: number;
+  /** % trừ vào tiền người bán nhận, làm tròn xuống (0–100). */
+  fee_percent: number;
+  /** Giá cả lần đăng, Xu. */
+  price_min: number;
+  price_max: number;
+  /** Số món một người đang bán (1–255). */
+  listings_max: number;
 }
