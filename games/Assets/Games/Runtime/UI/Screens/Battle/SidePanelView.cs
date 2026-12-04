@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Battle;
+using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,11 +11,12 @@ namespace Games.UI.Screens
     sealed class SidePanelView
     {
         readonly RectTransform _root;
-        readonly Image _hpUnder, _hp, _mana, _power;
+        readonly Image _hpUnder, _hp, _mana, _power, _powerTrough;
         readonly Text _name, _level, _hpText;
         readonly BarMotion _hpBar = new BarMotion(), _manaBar = new BarMotion(), _powerBar = new BarMotion();
         readonly PowerBlink _blink = new PowerBlink();
-        bool _powerFull;
+        bool _powerFull, _timeBar;
+        int _time = BattleBarSpec.TimeMin;
         int _x, _y;
         int _hpNow, _manaNow, _powerNow, _hpMax, _manaMax, _hpBonus, _textHp, _textMax;
 
@@ -35,8 +37,8 @@ namespace Games.UI.Screens
             Bu.Nine(back, "Trough", BattleViewSpec.Side.Trough, L.TroughH / 2f, L.TroughX, L.TroughY, L.TroughW, L.TroughH);
             _hpUnder = Nine(back, "Hp Under", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, L.HpX, L.HpY, L.HpW, L.HpH);
             _hp = Nine(back, "Hp", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, L.HpX, L.HpY, L.HpW, L.HpH);
-            _mana = Bar(back, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, L.ManaY);
-            _power = Bar(back, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, L.PowerY);
+            _mana = Bar(back, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, L.ManaY).fill;
+            (_powerTrough, _power) = Bar(back, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, L.PowerY);
             float badgeX = right ? L.BadgeRightX : L.BadgeLeftX;
             Image badge = Bu.Img(_root, "Badge", BattleViewSpec.Side.Badge, badgeX - L.BadgeW / 2f, L.LineY - L.BadgeH / 2f, L.BadgeW, L.BadgeH);
             _level = Bu.Txt(_root, "Level", f.Level.ToString(), BattleViewSpec.Side.LevelFont, Color.white, TextAnchor.MiddleCenter,
@@ -94,15 +96,35 @@ namespace Games.UI.Screens
             img.enabled = true;
         }
 
-        static Image Bar(Transform back, string name, string trough, string fill, float y)
+        static (Image trough, Image fill) Bar(Transform back, string name, string trough, string fill, float y)
         {
-            Bu.Img(back, name + " Trough", trough, L.TroughX, y, L.BarW, L.BarH);
+            Image t = Bu.Img(back, name + " Trough", trough, L.TroughX, y, L.BarW, L.BarH);
             Image img = Bu.Img(back, name, fill, L.TroughX + L.FillInset, y + L.FillInset, L.FillW, L.FillH);
             img.type = Image.Type.Filled;
             img.fillMethod = Image.FillMethod.Horizontal;
             img.fillOrigin = (int)Image.OriginHorizontal.Left;
-            return img;
+            return (t, img);
         }
+
+        // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ: trận tính giờ, hàng nộ của bên quái thành thanh thời gian tới đòn kế.
+        public void UseTimeBar()
+        {
+            _timeBar = true;
+            Swap(_powerTrough, BattleViewSpec.Side.TimeTrough);
+            Swap(_power, BattleViewSpec.Side.TimeFill);
+            Present();
+        }
+
+        static void Swap(Image img, string key)
+        {
+            Sprite s = Bu.Art != null ? Bu.Art.Get(key) : null;
+            if (s != null) img.sprite = s;
+        }
+
+        public void SetTime(int width) => _time = width;
+
+        internal bool TimeBar => _timeBar;
+        internal int Time => _time;
 
         public void Move(int x, int y)
         {
@@ -146,7 +168,7 @@ namespace Games.UI.Screens
         internal bool PowerHidden => _blink.Hidden;
 
         // docs/app/battle-screen.md#nộ-đầy-thanh-nộ-chớp
-        public void Blink() => _blink.Step(_powerFull);
+        public void Blink() => _blink.Step(_timeBar ? BlowBar.Full(_time) : _powerFull);
 
         public void Step()
         {
@@ -161,7 +183,7 @@ namespace Games.UI.Screens
             _hpUnder.enabled = _hp.enabled = false;
             for (int i = 0; i < layers.Length; i++) Layer(i < layers.Length - 1 ? _hpUnder : _hp, layers[i].layer, layers[i].width);
             _mana.fillAmount = _manaBar.Width(L.FillW) / (float)L.FillW;
-            _power.fillAmount = _powerBar.Width(L.FillW) / (float)L.FillW;
+            _power.fillAmount = _timeBar ? _time / (float)BattleBarSpec.TimeFull : _powerBar.Width(L.FillW) / (float)L.FillW;
             _power.enabled = !_blink.Hidden;
             if (_hpBar.Shown != _textHp || _hpMax != _textMax || _hpText.text.Length == 0)
             {

@@ -68,6 +68,7 @@ namespace Games.UI.Screens
             Board = new BoardView(root, bx, by, Cell, BattleGeometry.FramePad(width, height, Cell));
             _panels[0] = new SidePanelView(root, 0, 0, false, start.Player);
             _panels[1] = new SidePanelView(root, 0, 0, true, start.Opponent);
+            if (start.Kind == RemoteBattleSpec.TimedKind) _panels[1].UseTimeBar();
             RectTransform fighters = Bu.Node(root, "Fighters");
             (int px, int py) = BattleGeometry.Spot(BattleViewSpec.FighterSlotPlayer, width, height, Cell);
             (int ox, int oy) = BattleGeometry.Spot(BattleViewSpec.FighterSlotOpponent, width, height, Cell);

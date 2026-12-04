@@ -150,6 +150,11 @@ u8 bậc của mình (j); i32 hạng (k); i32 sát thương (l); u8 đạt ngư�
 | 21:09:32 | `s2c/1222`, `s2c/1256` | Thư mới "Quà tham gia Bạch Hổ" của Hệ Thống, "Quà tham gia Bạch Hổ đã gửi vào hộp thư". Thư: "Bạn đã đánh Bạch Hổ Thống Lĩnh ngày 21/11/2026 đủ ngưỡng tham gia của bậc 51-100", 5.000 Xu khóa (41) + 1 Đá cấp 5 (415). |
 | 21:10:55 | `c2s/1275`, `s2c/1275` | Nút Bạch Hổ của thanh trên. 551 byte, **đọc hết đúng bố cục của [đọc tĩnh](#đọc-tĩnh-110)**, khớp từng số trên hộp: kết liễu XiaoMeiMei (bậc 2) 393.717; bậc 1 cấp 30–50 ngưỡng 3.000, 24 người; bậc 2 cấp 51–100 ngưỡng 12.000, 53 người; bậc 3 101–150 và bậc 4 151+ ngưỡng 30.000, 0 người; mimosa bậc 2 hạng 50, 15.261. Máu là **phần nghìn** (0 / 1000); `b` (i64) là giờ bắt đầu phiên (21:00:00.805). |
 
+Đọc lại 04/12 (`captures/evidence-bh-timebar/bh21.ts`): 15 gói `s2c/21`, mỗi ~30,9–31,0 s; boss đánh 198–290, ba lần **453** đều có
+cờ thứ ba = 1 (chí mạng) và kết liễu. Mọi gói `s2c/19`, `s2c/21` gửi nội lực, nộ của `mob800` là −1 (không đổi; `s2c/22`: 0/100), nên
+boss **không có thanh nộ tăng dần**: hàng nộ của bảng boss là thanh thời gian tới đòn kế, client tự đếm 30 s
+([battle-screen](../battle-screen.md#thanh-thời-gian-bạch-hổ)).
+
 Cũng thấy: bảng **Tự động** của game gửi `c2s/1276` (u8 0), server trả `s2c/1276`; mimosa có 0:00:00 giờ tự động. Phiên này kéo dài 9 phút 32 giây.
 
 ## App: cửa sổ Bạch Hổ (21/11, viết lại theo BH2)

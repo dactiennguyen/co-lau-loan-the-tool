@@ -62,7 +62,7 @@ namespace Games.Core.Battle
         int _bannerSide = -1;
         int _turnsLeft;
         bool _awaiting, _keepTimer, _turnOpen, _hinted, _cast, _turnKnown, _waiting, _firstTurn, _rejected, _rejectedThisTurn;
-        int _turnStart, _hintStart;
+        int _turnStart, _hintStart, _endBlowTick = -1;
         int _resultTick = NoResult;
         const int NoResult = int.MinValue;
         readonly AutoAi _ai = new AutoAi();
@@ -102,6 +102,9 @@ namespace Games.Core.Battle
         public int TurnMs => _turnMs;
         public int TurnElapsedMs => (Now - _turnStart) * BattleFlowSpec.TickMs;
         public int TurnRemainingMs => _turnMs - TurnElapsedMs;
+
+        /// <summary>Số ms của thanh thời gian (trận tính giờ): như <see cref="TurnElapsedMs"/>, đòn hết trận đếm lại từ lúc tới.</summary>
+        public int BlowElapsedMs => (Now - (_endBlowTick >= 0 ? _endBlowTick : _turnStart)) * BattleFlowSpec.TickMs;
         public bool AcceptsInput => State == Input && Side == 0 && !Ended && !_turnLost;
         public bool Awaiting => _awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
@@ -205,6 +208,9 @@ namespace Games.Core.Battle
         {
             if (r.End)
             {
+                // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ: đòn hết trận cũng đặt lại thanh thời gian (w69 đặt lại trước khi xét kiểu
+                // gói); đồng hồ số giữ nguyên tới lúc dừng.
+                _endBlowTick = r.ArrivedTick;
                 _abort = r;
                 if (_awaiting && _active == null)
                 {

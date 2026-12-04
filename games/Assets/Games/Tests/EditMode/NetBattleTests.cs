@@ -148,8 +148,13 @@ namespace Games.Tests
             // Đòn hết HP khi nước của mình đang chờ: nước đổi lại, trận thua sau BattleEnd.
             Move mv = BattleMessages.BattleMove(Vec("c2s BattleMove"));
             Assert.IsTrue(flow.TryMove(mv));
+            Assert.Greater(flow.BlowElapsedMs, BattleClockSpec.SecondMs);
+            int clock = flow.TurnElapsedMs;
             router.Dispatch(new Frame(Opcodes.S2C.BattleBlow, Vec("s2c BattleBlow(end)")));
             router.Dispatch(new Frame(Opcodes.S2C.BattleEnd, Vec("s2c BattleEnd(fled)")));
+            Tick(battle, flow, 2);
+            Assert.Less(flow.BlowElapsedMs, BattleClockSpec.SecondMs, "đòn hết trận cũng đặt lại thanh thời gian (w69)");
+            Assert.Greater(flow.TurnElapsedMs, clock, "đồng hồ số không bị đặt lại");
             Tick(battle, flow, 600);
             Assert.IsTrue(flow.Ended);
             Assert.IsFalse(flow.Won);

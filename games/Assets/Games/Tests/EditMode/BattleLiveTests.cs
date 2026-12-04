@@ -32,7 +32,7 @@ namespace Games.Tests
 
         void Open(int seed) => Open(seed, null);
 
-        void Open(int seed, CharacterRecord rival)
+        void Open(int seed, CharacterRecord rival, int kind = 0)
         {
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
             if (_host != null) UnityEngine.Object.DestroyImmediate(_host);
@@ -49,6 +49,7 @@ namespace Games.Tests
                 start.Opponent.IsMob = false;
                 start.Opponent.Look = rival;
             }
+            start.Kind = kind;
             var rng = new System.Random(seed);
             RectTransform root = Bu.Node(_host.transform, "Stage");
             _stage = new BattleStage(root, start, look, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, rng);
@@ -570,6 +571,45 @@ namespace Games.Tests
                     hidden = !hidden;
                     Assert.IsFalse(_stage.Panel(1 - full).PowerHidden, "bên chưa đầy nộ không chớp");
                 }
+            }
+        }
+
+        /// <summary>
+        /// docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ: trận tính giờ (kiểu 1), hàng nộ bên quái thành bhud_time_*; ruột = giây
+        /// nguyên đã qua × 179 / giây tới đòn (1–179), đầy thì chớp 1, 0, 1, 0 mỗi bước A(). Bên mình vẫn là thanh nộ.
+        /// </summary>
+        [Test]
+        public void A_timed_battle_shows_a_time_bar_on_the_mob_side_that_fills_by_whole_seconds_and_blinks_when_full()
+        {
+            Open(7, null, RemoteBattleSpec.TimedKind);
+            Assert.IsTrue(_stage.Panel(1).TimeBar);
+            Assert.IsFalse(_stage.Panel(0).TimeBar);
+            Image fill = _host.transform.GetComponentsInChildren<Image>(true).First(i => i.name == "Power" && i.transform.parent.parent.name == "Opponent Panel");
+            Image trough = _host.transform.GetComponentsInChildren<Image>(true).First(i => i.name == "Power Trough" && i.transform.parent.parent.name == "Opponent Panel");
+            if (Bu.Art != null && Bu.Art.Get(BattleViewSpec.Side.TimeFill) != null)
+            {
+                Assert.AreEqual(Bu.Art.Get(BattleViewSpec.Side.TimeFill), fill.sprite);
+                Assert.AreEqual(Bu.Art.Get(BattleViewSpec.Side.TimeTrough), trough.sprite);
+            }
+            BattleFlow f = _ctl.Flow;
+            int periodS = f.TurnMs / BattleClockSpec.SecondMs;
+            Assert.Greater(periodS, 1);
+            Tick();
+            Assert.AreEqual(BattleBarSpec.TimeMin, _stage.Panel(1).Time, "0 s: 1");
+            Assert.IsTrue(Until(() => f.TurnElapsedMs >= BattleClockSpec.SecondMs * (periodS / 2), 5000));
+            Tick();
+            Assert.AreEqual(f.TurnElapsedMs / BattleClockSpec.SecondMs * BattleBarSpec.TimeFull / periodS, _stage.Panel(1).Time);
+            Assert.AreEqual(_stage.Panel(1).Time / (float)BattleBarSpec.TimeFull, fill.fillAmount, 1e-4);
+            Assert.IsFalse(_stage.Panel(1).PowerHidden, "chưa đầy không chớp");
+            Assert.IsTrue(Until(() => f.TurnElapsedMs >= f.TurnMs, 5000));
+            Tick();
+            Assert.AreEqual(BattleBarSpec.TimeFull, _stage.Panel(1).Time);
+            bool hidden = _stage.Panel(1).PowerHidden;
+            for (int t = 0; t < 8; t++)
+            {
+                _stage.Advance();
+                Assert.AreEqual(!hidden, _stage.Panel(1).PowerHidden, "đầy: chớp mỗi bước A()");
+                hidden = !hidden;
             }
         }
 

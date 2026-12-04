@@ -104,6 +104,8 @@ namespace Games.UI.Screens
         {
             _source?.Tick();
             Flow.Tick();
+            // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ
+            if (Flow.Timed) _view.Panel(1).SetTime(BlowBar.Width(Flow.BlowElapsedMs, Flow.TurnMs));
             _view.Step(Flow.PacedPieces);
             if (_clockStart >= 0) _view.Clock.Run(Flow.TurnRemainingMs);
         }

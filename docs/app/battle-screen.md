@@ -478,7 +478,8 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
   - Neo: `q[i + 6]` là góc dưới-trái hộp người bên trái, góc dưới-phải hộp người bên phải (`sqeb.a_(II)` 0xb4fb90, `sqll.a2`
     trừ `m()`) [bin-native]. Vai trò `q[0..5]`: Còn mở.
 - Thanh của mỗi bên (`sqoy` là thanh có hoạt ảnh) [bin-Java]: `new sqoy(177, …)` cho thanh thứ nhất (`o.sqb.v = 177`), và
-  `new sqoy(179, …)` cho ba thanh còn lại; thanh thời gian `new sqoy(179, sqjr.i)` chỉ tạo khi `sqmb.g != 1`, kèm đồng hồ `sqcz`.
+  `new sqoy(179, …)` cho ba thanh còn lại; thanh thời gian `new sqoy(179, sqjr.i)` chỉ tạo khi `sqmb.g == 1` (Bạch Hổ), kèm đồng hồ `sqcz` ([Thanh thời gian Bạch
+  Hổ](#thanh-thời-gian-bạch-hổ); trước 04/12 ghi ngược vì jadx đảo nhánh này).
 - **Khung ngang** (`o.sqa.a1` 0x1c8c2b8) [bin-native]: bảng `bhud_panel_tall` 178×60 kéo giãn (9 mảnh `sql`) thành **207×52**
   hoặc **207×60** (`a(sql, x, y, 0xcf, 0x34|0x3c)`), máng `hud_bar_trough` 156×18 kéo thành **183×18**; tâm lật hình là
   `103.5` (= 207/2) qua `Matrix4.translate/scale/translate`. Thanh ngang: `bhud_mp_trough` 183×14 + `bhud_mp_fill` 179×10,
@@ -580,7 +581,7 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
   | `sqmb.v21` 0x1313994 | `== 9` | `sqlf.l = g ≠ 9` (hộp kết quả), `c2s/40` hay `c2s/49` | `ResultRules.Shows` (✅); `c2s/49` chưa có |
   | `sqad.a2` → `sqmb.t()` → `sqdk.a(ZZI)` | `== 9` | q 3: chữ "Thoát", ẩn Kỹ năng/Túi đồ | `ButtonBar.SetKind` (✅) |
   | `sqnc.d9` 0x14c6198, 0x14ca67c, 0x14cca7c, 0x14cf620 | `== 1`, `== 9`, `== 1`, `== 9` | `g ≠ 1` → `sqmx.m()` ẩn con trỏ ở mọi `d(s)`; các nhánh 9/1 khác trong bảng trạng thái | ẩn con trỏ chưa theo kiểu ([dưới](#máy-trạng-thái-sqnc)) |
-  | `sqll.<init>` (Java, `jadx --show-bad-code`) | `!= 1` | chỉ khi `g ≠ 1` mới tạo thanh thời gian `Y` (`sqoy(179, sqjr.i)`) và đồng hồ `sqll.c`; `sqll.a28` 0x11e0b9c (khung dọc) bỏ thanh khi `g == 1`. Đồng hồ lượt chính `sqmx.e` (dựng ở `sqmx.t10` 0x13e2e88) có ở mọi kiểu | remake chưa vẽ thanh thời gian ở kiểu nào (khớp với 1) |
+  | `sqll.<init>` (smali; jadx `--show-bad-code` đảo nhánh) | `if-ne g, 1` bỏ qua | chỉ khi `g == 1` mới tạo thanh thời gian `Y` (`sqoy(179, sqjr.i)`, `Y.b = 1`) và đồng hồ `sqll.c` (`sqcz.a()`); `sqll.a28` 0x11df098 (bên 1, `g == 1`, `Y ≠ null`) vẽ `bhud_time_*` thay hàng nộ của quái. Đồng hồ lượt chính `sqmx.e` (dựng ở `sqmx.t10` 0x13e2e88) có ở mọi kiểu. Trước 04/12 bảng này ghi ngược (`g ≠ 1`) | `SidePanelView.UseTimeBar` khi `Kind == 1` ([Thanh thời gian Bạch Hổ](#thanh-thời-gian-bạch-hổ)) |
   | `sqma.a8` 0x12cb97c, `sqnc.e61` 0x154cd08, 0x154d608, 0x154e0fc | đối số | `sqh.a(…, g)` (xin nước ngay, #71); `sqsy.a(…, g)` ghi `A` | chưa theo kiểu |
   | `sqnc.a4` 0x14b34cc, 0x14b989c | `== 1` | nhánh bàn mới / `G += sqsz.F` (`flags[1]`) chỉ khi `g ≠ 1` (sửa 03/12: trước ghi `g == 0`, giả lập `a4G.py` với g 0/1/2/9) | `BattleFlow` `TurnsLeft` khi `Kind ≠ 1` ([Còn N lượt](#còn-n-lượt)) |
   | `sqma.a3` 0x12c4ddc, `sqma.b1` 0x12c2e50, `sqma.a22` 0x12e8d8c, `sqma.b17` 0x12de1d4, `sqmb.d4` 0x12f60d4, `sqnc.d60` 0x1548524, `sqnc.g29` 0x150dcf0, `sqnc.u66` 0x1557e1c, `sqnc.w69` 0x1560a74, 0x1566264, 0x15683bc, 0x156c3d4 | `== 1` | nhánh riêng của trận Bạch Hổ, chưa gỡ | Còn mở ([03](checklist/03-battle-board.md#còn-mở)) |
@@ -1256,6 +1257,43 @@ Remake (01/12): `Core/Battle/BarHold.cs` (`Side`, `Ticks`, `Merge`, `Holds`) n�
 `Ticks = Merge(Ticks, m)`; `SkillHitKind.Bars` (4001) chỉ `Merge`. `BattleStage.Step` (sửa 02/12): `Board` → `Effects` → `Skills` →
 **người** (`FighterView.Step`) → `Count.Step()` (phản ứng) → thứ tự vẽ người → `SidePanelView.Step` (bỏ bên `Hold.Consume(bên)`, trả true thì đã trừ một tick giữ) → `Sparks`
 → `ManaSparks`. Test: `BarHoldTests`, `BattleLiveTests.A_struck_side_keeps_its_three_bars_still_for_m_ticks_while_the_other_side_runs`.
+
+#### Thanh thời gian Bạch Hổ
+
+REA 04/12 (APK 1.1.2; smali `sqll.<init>`, trace JNI, giả lập unicorn; bản sao ở `captures/evidence-bh-timebar/`: `emu/a28g.py`,
+`a28y.py`, `ay*.py`, `czh.py`) [bin-native + giả lập]. Trả lời câu "boss Bạch Hổ có thanh nộ tăng dần không": **không**, đó là thanh
+thời gian tới đòn kế.
+
+- **Chỉ trận `g == 1`.** `sqll.<init>`: `sget-byte sqmb.g; if-ne v0, v7(=1), :cond_11` → khi `g == 1` mới `Y = new sqoy(179, sqjr.i)`,
+  `Y.b = 1`, `c = new sqcz(); c.a()` (bắt đầu đếm lúc dựng trận).
+- **Thay hàng nộ của quái.** `sqll.a28` 0x11df098: bên 1 (`cmp w21, 1` 0x11e0ab4), `g == 1` (0x11e0bc8), `Y ≠ null` → đối số cuối của
+  `o.sqa.a1` 0x1c8c2b8 là độ rộng `Y`, và khung vẽ `bhud_time_trough`/`bhud_time_fill` (`sqh.eD`/`eE`) ở (x+12, y+65), đúng chỗ
+  `bhud_power_*`. Bên mình (0) vẫn là thanh nộ. Nộ thật của boss: bắt đầu 0/100 (`s2c/22` của 6 trận BH2), server luôn gửi −1, nên không hiện.
+- **Độ rộng theo đồng hồ của client**, không theo gói hay nước đi: `sqll.a_` 0x11e6dc0 (mỗi bước `A()`), `s = sqcz.h()` = giây nguyên
+  (`(now − c) / 1000`, 0xa0d854), `Y.b = ⌊s · 179 / sqjr.i⌋` (`mul 0xb3` 0x11f1420, `sdiv` 0x11f17ec), ≤ 0 → 1 (0x11f18a0), ≥ 180 → 179
+  (0x11f188c). `sqjr.i` = byte giây lượt của `s2c/22` (30 ở BH2). Giả lập: 15 s → 89, 29 s → 173, 30 s trở đi → 179.
+- **Đầy thì chớp.** `Y.b == 179` (0x11f2744) → `sqll.Z` 1, 0, 1, 0 mỗi bước `A()`; `a28` đưa độ rộng 0 khi `Z ≥ 1` (0x11e1024). Không
+  màu, không âm, không hoạt ảnh khác (như [Nộ đầy](#nộ-đầy-thanh-nộ-chớp)).
+- **Về 1 khi boss đánh.** `sqnc.w69` 0x155f1a8 (lấy kết quả khi hai bên rảnh): `sqsz` với `g == 1` (0x1560aa0) và người ra đòn là
+  bên quái (`sqnc.a(sqsz.b)`, 0x1560e58) → `sqnc.g(sqmb.p)` rồi `sqll.c.d()`, `sqll.c.a()` (0x1561708, 0x1561a08): đếm lại từ 0. Mọi
+  `s2c/21` của BH2 có người ra đòn `mob800` (15/15). Giả lập trọn `w69` (kiểm chứng 04/12): `d()` + `a()` chạy **khi và chỉ khi**
+  `g == 1`, `sqnc.b(sqsz)` sai và `sqnc.a(sqsz.b)` ≠ 0. `sqnc.a(String)` (0x1571bd8) trả số bên có `sqce.j()` trùng người ra đòn:
+  0 = mình (không đặt lại), 1 = quái, −1 = không rõ (đều đặt lại). Không phụ thuộc `sqsz.c`, `sqsz.d` (kiểu kết quả), nên cả đòn
+  hết trận cũng đặt lại, trước khi xét kiểu gói.
+- BH2 đo: boss đánh mỗi ~30,9–31,0 s, thanh đầy sau 30 s nên chớp khoảng 1 s trước đòn.
+- **Chớp thêm `sqll.ab`.** `ab > 0` cũng bật lại `Z` (Z = 3, ab = 5 → Z 2, 1, 0, 1, 0 khi ab về 0). `sqll.j()` 0x1204a70 đặt
+  `ab = 15` (0x1204b7c): chớp ~15 bước ở bất kỳ độ rộng nào; `sqnc.a4` gọi ở 0x14b8c68. ❓ Chưa rõ điều kiện gọi (quét trạng thái
+  `sqnc` 0–17 × J/U/`sqjr.e`/`sqjr.f` không tới); remake chưa có.
+- **Khung dọc** (`sqo.g = 1`, kiểm chứng 04/12): `a1` nhận −1 cho ba hàng, `a28` tự vẽ thanh dọc theo `sqll.q`. Bên 0: `mp_v` + `power_v`.
+  Bên 1 trận `g == 1`: `mp_v` + `bhud_time_*_v` (`sqh.eF`/`eG`), cao `min(418, c.h() · 418 / sqjr.i)` đọc thẳng `sqcz.h()` (0x11e5af8):
+  không kẹp về 1, không chớp `Z`, không vẽ `power_v`. Vậy nộ của boss không bao giờ hiện ở trận `g == 1`, ngang hay dọc.
+
+**Remake (04/12).** `SidePanelView.UseTimeBar` (bảng bên quái khi `BattleStart.Kind == 1`: Bạch Hổ, Luyện Ngục) đổi ảnh hàng nộ sang
+`bhud_time_*`; `BattleController.Step` mỗi tick đặt `BlowBar.Width(Flow.TurnElapsedMs, Flow.TurnMs)`; `SidePanelView.Blink` chớp theo
+`BlowBar.Full`. Đồng hồ là của `BattleFlow` (từ lúc vào trận, đặt lại ở mỗi BattleBlow kể cả đòn hết trận, [battle.md](../../game-server/docs/rules/battle.md#trận-tính-giờ)).
+Khác game gốc [project đặt]: mẫu số là số giây tới đòn kế server gửi (BattleStart, BattleBlow; 25–31 s ngẫu nhiên) thay vì `sqjr.i` cố
+định, nên thanh đầy đúng lúc boss đánh; đặt lại lúc BattleBlow tới (tính lùi về `ArrivedTick`), không đợi lúc lấy ra như `w69`, nên
+đòn tới giữa lúc nước của mình đang diễn thì thanh nhảy về số giây từ lúc tới. Khung dọc và chớp `ab` chưa làm.
 
 #### Nộ đầy: thanh nộ chớp
 

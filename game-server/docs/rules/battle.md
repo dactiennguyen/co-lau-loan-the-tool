@@ -269,7 +269,8 @@ quái thường, tỷ thí vẫn theo lượt (người dùng 04/12):
   cho hao độ bền ([items.md](items.md#độ-bền)).
 - Client (`BattleFlow`): đồng hồ tới đòn quái đếm từ lúc vào trận (không chờ màn rải viên) và vẫn chạy khi đang diễn nước.
   Đòn tới lúc kết quả nước của mình chưa áp (cùng tick hay còn đang diễn) thì áp sau nước đó, vì kết quả nước mang HP từ
-  trước đòn; HP cuối luôn là của đòn.
+  trước đòn; HP cuối luôn là của đòn. Bảng bên quái thay hàng nộ bằng thanh thời gian tới đòn kế, như Bạch Hổ của game gốc
+  ([battle-screen](../../../docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ)).
 
 ## Quái trên bản đồ
 

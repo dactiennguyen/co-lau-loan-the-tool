@@ -44,6 +44,7 @@ namespace Games.UI.Specs
             public static readonly Vector4 HpSlice = new Vector4(6, 0, 6, 0);
             public const string ManaTrough = "bhud_mp_trough", ManaFill = "bhud_mp_fill";
             public const string PowerTrough = "bhud_power_trough", PowerFill = "bhud_power_fill";
+            public const string TimeTrough = "bhud_time_trough", TimeFill = "bhud_time_fill";
             public const string Badge = "hud_level_badge";
             public const int NameFont = 14, LevelFont = 16;
             public const string LevelPrefix = "Lv.";
