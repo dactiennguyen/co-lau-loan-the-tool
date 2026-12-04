@@ -4,7 +4,7 @@
 
 use axum::body::Body;
 use axum::extract::Request;
-use axum::http::{header, HeaderValue};
+use axum::http::{header, HeaderValue, StatusCode};
 use axum::middleware::Next;
 use axum::response::Response;
 use serde::{Deserialize, Serialize};
@@ -145,10 +145,29 @@ fn now_ms() -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
+/// Đường dẫn thuộc API: đúng `API_PREFIX` hay bắt đầu bằng `API_PREFIX/` (cả `/api/v1/admin/`).
+pub fn is_api_path(path: &str) -> bool {
+    path.strip_prefix(API_PREFIX)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// Câu báo khi lỗi không do handler (không có `{"error"}`): sai method, thân quá lớn…
+fn default_error(status: StatusCode) -> String {
+    match status {
+        StatusCode::METHOD_NOT_ALLOWED => "Đường dẫn này không nhận method đó".into(),
+        StatusCode::PAYLOAD_TOO_LARGE => super::error::TOO_LARGE.into(),
+        StatusCode::NOT_FOUND => "Không có đường dẫn API này".into(),
+        StatusCode::UNSUPPORTED_MEDIA_TYPE => {
+            "Thân request phải là JSON (Content-Type: application/json)".into()
+        }
+        _ => status.canonical_reason().unwrap_or("Lỗi").to_string(),
+    }
+}
+
 /// Bọc mọi response dưới `API_PREFIX`; thêm header `X-Trace-Id`.
 pub async fn envelope(req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
-    if !path.starts_with(API_PREFIX) {
+    if !is_api_path(&path) {
         return next.run(req).await;
     }
     let trace = trace_id();
@@ -165,7 +184,7 @@ pub async fn envelope(req: Request, next: Next) -> Response {
             .and_then(|v| v.get("error"))
             .and_then(Value::as_str)
             .map(str::to_string)
-            .unwrap_or_else(|| status.canonical_reason().unwrap_or("Lỗi").to_string())
+            .unwrap_or_else(|| default_error(status))
     });
     let env = Envelope {
         success: ok,

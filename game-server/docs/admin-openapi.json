@@ -5953,7 +5953,8 @@
             "description": "Cắt theo luật chat (tối đa `maxChars` ký tự).",
             "example": "Bảo trì lúc 22:00"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "Announced": {
         "type": "object",
@@ -10720,7 +10721,8 @@
             "example": 200,
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "BatchOut": {
         "type": "object",
@@ -11306,7 +11308,8 @@
           "template": {
             "$ref": "#/components/schemas/TemplateIn"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "CurvePoint": {
         "type": "object",
@@ -11340,7 +11343,8 @@
               }
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "CurveRow": {
         "type": "object",
@@ -11583,7 +11587,8 @@
               "null"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "EditReq": {
         "type": "object",
@@ -11923,7 +11928,8 @@
             "format": "int32",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "GiftBatchStatOut": {
         "type": "object",
@@ -12234,7 +12240,8 @@
             "description": "0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi; chỉ trang bị.",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "Given": {
         "type": "object",
@@ -12750,7 +12757,8 @@
             "description": "Khoá tới lúc này (ms Unix, phải sau bây giờ); `null` là vĩnh viễn.",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "Locked": {
         "type": "object",
@@ -12814,7 +12822,8 @@
             "description": "1 tới số chồng tối đa của món (≤ 999).",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "MailOut": {
         "type": "object",
@@ -12932,7 +12941,8 @@
             "format": "int64",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "MailSent": {
         "type": "object",
@@ -13494,7 +13504,8 @@
             ],
             "description": "Mật khẩu mới (6–50 ký tự). Bỏ trống hay `null` thì server tạo mật khẩu ngẫu nhiên 10 ký tự."
           }
-        }
+        },
+        "additionalProperties": false
       },
       "PasswordSet": {
         "type": "object",
@@ -13720,7 +13731,8 @@
               "$ref": "#/components/schemas/SkillReq"
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "PreviewOut": {
         "type": "object",
@@ -13786,7 +13798,8 @@
             "format": "int32",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "QuestEdit": {
         "type": "object",
@@ -13812,7 +13825,8 @@
             "description": "Bước, tính từ 0; bằng số bước là chờ nhận thưởng.",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "QuestOut": {
         "type": "object",
@@ -14088,7 +14102,8 @@
             "format": "int32",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "Removed": {
         "type": "object",
@@ -14227,7 +14242,8 @@
             "format": "int32",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ScheduledOut": {
         "type": "object",
@@ -14359,7 +14375,8 @@
             "description": "`version` lúc đọc; khác bản mới nhất thì 409 (có người vừa sửa). Bỏ trống thì không kiểm.",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "SimOut": {
         "type": "object",
@@ -14490,7 +14507,7 @@
       },
       "SimReq": {
         "type": "object",
-        "description": "Cần `characterId` (nhân vật thật) hay `player` (nhân vật giả).",
+        "description": "Cần đúng một trong `characterId` (nhân vật thật) hay `player` (nhân vật giả); gửi cả hai thì 400.",
         "required": [
           "mob"
         ],
@@ -14533,7 +14550,8 @@
             "format": "int64",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "SkillOut": {
         "type": "object",
@@ -14576,7 +14594,8 @@
             "format": "int32",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "SourcesOut": {
         "type": "object",
@@ -14891,7 +14910,8 @@
             "format": "int64",
             "minimum": 0
           }
-        }
+        },
+        "additionalProperties": false
       },
       "TokenOut": {
         "type": "object",

@@ -25,6 +25,7 @@ const TRIES: usize = 5;
 
 /// Phần quà của lô: như một mã dùng chung (snake_case như `[[gift_code]]`), không có `code`, `max_uses`.
 #[derive(Debug, Clone, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct TemplateIn {
     title: String,
     #[serde(default)]
@@ -54,6 +55,7 @@ pub(crate) struct TemplateIn {
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub(crate) struct CreateReq {
     /// Tên để quản lý (người chơi không thấy), 1–100 ký tự.
     #[schema(example = "Phát ở fanpage Tết 2027")]
@@ -278,6 +280,7 @@ pub(crate) async fn get(State(a): State<Admin>, PathArg(id): PathArg<i64>) -> Ap
 }
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct EditReq {
     /// Ngừng lô: mã chưa dùng nhận "Mã đã ngừng sử dụng". Mở lại được.
     disabled: bool,

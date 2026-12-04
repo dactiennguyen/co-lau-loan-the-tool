@@ -30,7 +30,7 @@ use std::time::Instant;
 use axum::extract::DefaultBodyLimit;
 use axum::http::{header, HeaderValue, Request};
 use axum::middleware::{self, Next};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use axum::Router;
 use tokio::net::TcpListener;
 use tower_http::services::{ServeDir, ServeFile};
@@ -361,6 +361,7 @@ pub fn router(admin: Admin, ui: Option<&Path>) -> Router {
         .fallback(error::not_found)
         .layer(middleware::from_fn_with_state(admin.clone(), auth::rate))
         .layer(DefaultBodyLimit::max(BODY_MAX))
+        .layer(middleware::from_fn(api_handled))
         .with_state(admin);
     let mut app = Router::new().nest(API_PREFIX, api);
     if swagger {
@@ -371,7 +372,8 @@ pub fn router(admin: Admin, ui: Option<&Path>) -> Router {
             .fallback_service(ServeDir::new(dir).fallback(ServeFile::new(dir.join("index.html")))),
         None => app.fallback(error::no_ui),
     };
-    app.layer(middleware::from_fn(api::envelope))
+    app.layer(middleware::from_fn(api_only))
+        .layer(middleware::from_fn(api::envelope))
         .layer(middleware::from_fn(cache))
         .layer(SetResponseHeaderLayer::overriding(
             header::CONTENT_SECURITY_POLICY,
@@ -385,6 +387,27 @@ pub fn router(admin: Admin, ui: Option<&Path>) -> Router {
             header::X_CONTENT_TYPE_OPTIONS,
             HeaderValue::from_static("nosniff"),
         ))
+}
+
+/// Đánh dấu response do router API trả (cả 404, 405, 429 của nó).
+#[derive(Clone, Copy)]
+struct ApiHandled;
+
+async fn api_handled(req: Request<axum::body::Body>, next: Next) -> Response {
+    let mut res = next.run(req).await;
+    res.extensions_mut().insert(ApiHandled);
+    res
+}
+
+/// Đường dẫn dưới `API_PREFIX` mà router API không nhận (ví dụ `/api/v1/admin/` có dấu `/` cuối, axum không đưa vào
+/// `nest`) thì 404 JSON, không bao giờ rơi xuống trang quản trị.
+async fn api_only(req: Request<axum::body::Body>, next: Next) -> Response {
+    let api = api::is_api_path(req.uri().path());
+    let res = next.run(req).await;
+    if api && res.extensions().get::<ApiHandled>().is_none() {
+        return error::not_found().await.into_response();
+    }
+    res
 }
 
 /// File trong `assets/` có hash trong tên nên cache lâu; mọi thứ khác (index.html, API) không cache.

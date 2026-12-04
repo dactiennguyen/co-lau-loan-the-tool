@@ -260,6 +260,7 @@ impl AdminApi {
             name: self.user.into(),
             sid: "test".into(),
             pwd: self.pwd,
+            ep: 0,
             iat: now,
             exp: now + 900,
         });
@@ -289,6 +290,7 @@ pub async fn test_admin(store: &dyn Store, tag: &str) -> (&'static str, u64, u64
             created_at: now,
             last_login_at: None,
             password_changed_at: now,
+            token_epoch: 0,
         })
         .await
         .unwrap()

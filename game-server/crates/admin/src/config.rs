@@ -163,6 +163,7 @@ pub(crate) struct DryRunQ {
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub(crate) struct SetReq {
     /// Cả mục, cùng dạng `GET /config/{key}` trả trong `value`.
     #[schema(value_type = Object)]

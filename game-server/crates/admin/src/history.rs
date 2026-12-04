@@ -123,7 +123,7 @@ pub(crate) async fn battles(
                     .iter()
                     .map(|d| DropOut {
                         item: d.item,
-                        name: cat.item_name(d.item),
+                        name: super::view::item_name(&cat, d.item),
                         qty: d.qty,
                         quality: d.quality,
                     })
@@ -205,7 +205,7 @@ pub(crate) async fn items(
                 id: r.id,
                 at: r.at,
                 item: r.item_id,
-                name: cat.item_name(r.item_id),
+                name: super::view::item_name(&cat, r.item_id),
                 qty: r.qty,
                 source: r.source,
                 roll: r.roll,
@@ -370,7 +370,7 @@ impl Acc {
                     || (hits == 0 && expected * n <= 3.0);
                 ItemCompare {
                     item,
-                    name: cat.item_name(item),
+                    name: super::view::item_name(cat, item),
                     actual: mean,
                     low,
                     high,

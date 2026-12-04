@@ -51,6 +51,7 @@ fn account(username: &str, password: &str) -> game_storage::AdminAccount {
         created_at: 1,
         last_login_at: None,
         password_changed_at: 1,
+        token_epoch: 0,
     }
 }
 
@@ -78,6 +79,7 @@ fn claims(id: u64, user: &str, pwd: u64) -> jwt::Claims {
         name: user.into(),
         sid: "test".into(),
         pwd,
+        ep: 0,
         iat: now,
         exp: now + 10 * 365 * 86_400,
     }
@@ -2113,10 +2115,7 @@ async fn history_lists_battles_and_items_and_drop_stats_match_the_table() {
     let p = r.json();
     assert_eq!(p["total"], 2);
     assert_eq!(p["items"][0]["qty"], 5, "mới nhất trước");
-    assert_eq!(
-        p["items"][0]["name"],
-        cat.item_name(game_core::wallet::MONEY_XU)
-    );
+    assert_eq!(p["items"][0]["name"], "Xu", "tiền có tên như trong game");
     let r = get(
         &app,
         &format!("/api/v1/admin/players/{id}/items?source=khong-co"),
@@ -2624,8 +2623,8 @@ async fn admin_accounts_are_created_locked_unlocked_and_reset() {
     let r = with_token(&app, Method::GET, "/api/v1/admin/auth/me", &t2, None).await;
     assert_eq!(
         r.status,
-        StatusCode::OK,
-        "mở lại thì token chưa hết hạn dùng tiếp"
+        StatusCode::UNAUTHORIZED,
+        "mở lại thì access token cấp trước lúc khoá vẫn hết dùng (token_epoch)"
     );
     let (t2, c2) = signed_in(&app, "nguoi2", pw2).await;
 

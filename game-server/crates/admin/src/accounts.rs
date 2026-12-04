@@ -172,6 +172,7 @@ impl Admin {
                 created_at: now,
                 last_login_at: None,
                 password_changed_at: now,
+                token_epoch: 0,
             })
             .await
             .map_err(|e| format!("Không tạo được tài khoản quản trị: {e:?}"))?;
@@ -291,6 +292,7 @@ pub(crate) async fn create(
             created_at: now,
             last_login_at: None,
             password_changed_at: now,
+            token_epoch: 0,
         };
         let Some(id) = a.shared.store.admin_account_create(acc.clone()).await? else {
             return Err(ApiError::conflict(format!(

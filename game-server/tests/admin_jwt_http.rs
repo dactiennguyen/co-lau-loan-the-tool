@@ -161,6 +161,12 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     )
     .await;
     assert_eq!(b.status, 401);
+    // Tên cách xác thực không phân biệt hoa thường.
+    let lower = t1.replacen("Bearer ", "bearer ", 1);
+    assert_eq!(me(addr, &lower).await, 200);
+    let upper = t1.replacen("Bearer ", "BEARER ", 1);
+    assert_eq!(me(addr, &upper).await, 200);
+    assert_eq!(me(addr, "Bearer").await, 401);
 
     // Làm mới: token mới, cookie mới; cookie cũ trong 30 giây chỉ ra access token.
     let r = refresh(addr, &c1).await;
@@ -244,6 +250,21 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
         401
     );
     store.admin_account_lock(api.id, false).await.unwrap();
+    assert_eq!(
+        me(addr, &t).await,
+        401,
+        "mở khoá lại không làm access token cấp trước lúc khoá sống lại"
+    );
+    // Đăng nhập lại sau khi mở khoá thì dùng được.
+    let fresh = login(addr, api.user).await;
+    assert_eq!(me(addr, &fresh.token()).await, 200);
+    let gone = store
+        .admin_refresh_get(&hash(fresh.cookie.as_deref().unwrap()))
+        .await
+        .unwrap()
+        .unwrap()
+        .family;
+    store.admin_refresh_revoke(&gone).await.unwrap();
     // Huỷ mọi lần đăng nhập trừ một (như đổi mật khẩu của mình): còn 9 lần (lần vừa làm mới đã huỷ khi khoá), giữ 1.
     let keep = store
         .admin_refresh_get(&hash(&cookies[2]))
@@ -282,4 +303,121 @@ async fn jwt_login_refresh_and_logout_on_postgres() {
     };
     let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     flow(pg, "jwt_pg").await;
+}
+
+/// Lỗi không do handler và đường dẫn lạ dưới `/api/v1/admin` (docs/rules/admin.md#lỗi): luôn JSON có envelope, câu
+/// tiếng Việt; thân có trường lạ thì 400 thay vì bỏ qua.
+#[tokio::test]
+async fn api_errors_are_json_and_strict() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let (user, _, _) = test_admin(store.as_ref(), "errors").await;
+    let ui = std::env::temp_dir().join(format!("cllt-admin-ui-{}", std::process::id()));
+    std::fs::create_dir_all(&ui).unwrap();
+    std::fs::write(ui.join("index.html"), "<!doctype html><title>ui</title>").unwrap();
+    let shared = Shared::with_today(store, fixed_day).with_catalog(Catalog::sample());
+    let a = Admin::new(shared, "test")
+        .with_iterations(1_000)
+        .with_jwt_secret(ADMIN_JWT_SECRET);
+    tokio::spawn(game_admin::serve(listener, a, Some(ui)));
+    let t = login(addr, user).await.token();
+    let auth = [("Authorization", t.as_str())];
+
+    // Dấu `/` cuối của tiền tố không rơi xuống trang quản trị.
+    for path in ["/", "", "/nope", "/players/"] {
+        let r = http(addr, "GET", path, &auth, None).await;
+        assert_eq!(
+            (
+                r.status,
+                r.body["success"].as_bool(),
+                r.body["error"].as_str()
+            ),
+            (404, Some(false), Some("Không có đường dẫn API này")),
+            "{path}: {}",
+            r.body
+        );
+    }
+    // Sai method: 405 câu tiếng Việt.
+    let r = http(addr, "DELETE", "/players", &auth, None).await;
+    assert_eq!(r.status, 405, "{}", r.body);
+    assert_eq!(r.body["error"], "Đường dẫn này không nhận method đó");
+    // Thân quá 64 KB: 413.
+    let big = json!({ "text": "x".repeat(70_000) });
+    let r = http(addr, "POST", "/announcements", &auth, Some(big)).await;
+    assert_eq!(r.status, 413, "{}", r.body);
+    assert_eq!(r.body["error"], "Thân request quá lớn (tối đa 64 KB)");
+    // Trường lạ (gõ snake_case thay camelCase): 400, không âm thầm bỏ qua.
+    for (method, path, body) in [
+        (
+            "POST",
+            "/mails",
+            json!({ "to": "all", "title": "t", "dedupKey": "k", "xu_khoa": 5 }),
+        ),
+        ("PATCH", "/players/1", json!({ "level": 5, "bogus": 1 })),
+        ("PUT", "/events", json!({ "exp": 200 })),
+        (
+            "POST",
+            "/players/1/items",
+            json!({ "item": 1, "qty": 1, "Locked": false }),
+        ),
+        (
+            "POST",
+            "/accounts/abc/lock",
+            json!({ "untilMs": null, "reason": "x", "until": 1 }),
+        ),
+        (
+            "POST",
+            "/config/drops/preview",
+            json!({ "mob": 1, "draft": { "shops": [] } }),
+        ),
+        (
+            "POST",
+            "/sim/battle",
+            json!({ "mob": 1, "player": { "level": 1, "element": 1, "lvl": 2 } }),
+        ),
+    ] {
+        let r = http(addr, method, path, &auth, Some(body)).await;
+        assert_eq!(r.status, 400, "{method} {path}: {}", r.body);
+        assert!(
+            r.body["error"].as_str().unwrap().contains("unknown field"),
+            "{method} {path}: {}",
+            r.body
+        );
+    }
+    // Mô phỏng: chỉ một trong characterId hay player.
+    let r = http(
+        addr,
+        "POST",
+        "/sim/battle",
+        &auth,
+        Some(json!({ "mob": 1, "characterId": 1, "player": { "level": 1, "element": 1 } })),
+    )
+    .await;
+    assert_eq!(r.status, 400, "{}", r.body);
+    // Tên tiền trong bảng vật phẩm theo mã.
+    let r = http(addr, "GET", "/items?ids=1,40,41,42", &auth, None).await;
+    let names: Vec<(u64, String)> = r.body["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| {
+            (
+                i["id"].as_u64().unwrap(),
+                i["name"].as_str().unwrap().to_string(),
+            )
+        })
+        .filter(|(id, _)| *id >= 40)
+        .collect();
+    assert_eq!(
+        names,
+        [
+            (40, "Xu".to_string()),
+            (41, "Xu khóa".into()),
+            (42, "Lượng".into())
+        ]
+    );
+    let _ = std::fs::remove_dir_all(
+        std::env::temp_dir().join(format!("cllt-admin-ui-{}", std::process::id())),
+    );
 }

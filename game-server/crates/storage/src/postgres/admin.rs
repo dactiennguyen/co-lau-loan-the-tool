@@ -19,7 +19,7 @@ fn until_db(t: u64) -> i64 {
 }
 
 const ADMIN_ACCOUNT_COLUMNS: &str =
-    "id, username, password_hash, locked, created_at, last_login_at, password_changed_at";
+    "id, username, password_hash, locked, created_at, last_login_at, password_changed_at, token_epoch";
 
 fn admin_account_row(r: &sqlx::postgres::PgRow) -> AdminAccount {
     AdminAccount {
@@ -30,6 +30,7 @@ fn admin_account_row(r: &sqlx::postgres::PgRow) -> AdminAccount {
         created_at: r.get::<i64, _>("created_at") as u64,
         last_login_at: r.get::<Option<i64>, _>("last_login_at").map(|t| t as u64),
         password_changed_at: r.get::<i64, _>("password_changed_at") as u64,
+        token_epoch: r.get::<i64, _>("token_epoch") as u64,
     }
 }
 
@@ -397,8 +398,8 @@ impl AdminStore for PgStore {
         Box::pin(async move {
             let id = sqlx::query_scalar::<_, i64>(
                 "INSERT INTO admin_accounts (username, password_hash, locked, created_at, last_login_at,
-                     password_changed_at)
-                 VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (username) DO NOTHING RETURNING id",
+                     password_changed_at, token_epoch)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (username) DO NOTHING RETURNING id",
             )
             .bind(&a.username)
             .bind(&a.password_hash)
@@ -406,6 +407,7 @@ impl AdminStore for PgStore {
             .bind(big(a.created_at))
             .bind(a.last_login_at.map(big))
             .bind(big(a.password_changed_at))
+            .bind(big(a.token_epoch))
             .fetch_optional(self.pool())
             .await
             .map_err(backend)?;
@@ -435,12 +437,15 @@ impl AdminStore for PgStore {
 
     fn admin_account_lock(&self, id: u64, locked: bool) -> BoxFuture<'_, Result<bool, StoreError>> {
         Box::pin(async move {
-            let r = sqlx::query("UPDATE admin_accounts SET locked = $2 WHERE id = $1")
-                .bind(big(id))
-                .bind(locked)
-                .execute(self.pool())
-                .await
-                .map_err(backend)?;
+            let r = sqlx::query(
+                "UPDATE admin_accounts SET locked = $2,
+                 token_epoch = token_epoch + CASE WHEN $2 THEN 1 ELSE 0 END WHERE id = $1",
+            )
+            .bind(big(id))
+            .bind(locked)
+            .execute(self.pool())
+            .await
+            .map_err(backend)?;
             Ok(r.rows_affected() == 1)
         })
     }

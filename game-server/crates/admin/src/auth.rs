@@ -178,7 +178,12 @@ pub(crate) async fn check_login(
 /// khi phiên này kịp có) thì `false`, và người gọi phải huỷ lần đăng nhập vừa tạo.
 async fn still_valid(a: &Admin, acc: &AdminAccount) -> Result<bool, ApiError> {
     let now = a.shared.store.admin_account(&acc.username).await?;
-    Ok(now.is_some_and(|n| n.id == acc.id && !n.locked && n.password_hash == acc.password_hash))
+    Ok(now.is_some_and(|n| {
+        n.id == acc.id
+            && !n.locked
+            && n.password_hash == acc.password_hash
+            && n.token_epoch == acc.token_epoch
+    }))
 }
 
 fn refused(c: Checked) -> ApiError {
@@ -247,6 +252,7 @@ fn access(a: &Admin, acc: &AdminAccount, sid: &str) -> TokenOut {
         name: acc.username.clone(),
         sid: sid.to_string(),
         pwd: acc.password_changed_at,
+        ep: acc.token_epoch,
         iat: now / 1000,
         exp,
     });
@@ -293,17 +299,22 @@ pub(crate) async fn require(
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
-    if v.starts_with("Basic ") {
+    // Tên cách xác thực không phân biệt hoa thường (RFC 9110 §11.1): `bearer`, `BEARER` cũng được.
+    let (scheme, token) = v.trim().split_once(' ').unwrap_or((v.trim(), ""));
+    if scheme.eq_ignore_ascii_case("basic") {
         return Err(ApiError::new(StatusCode::UNAUTHORIZED, BASIC_GONE));
     }
-    let Some(token) = v.strip_prefix("Bearer ") else {
+    if !scheme.eq_ignore_ascii_case("bearer") || token.trim().is_empty() {
         return Err(ApiError::unauthorized());
-    };
+    }
     let expired = || ApiError::new(StatusCode::UNAUTHORIZED, TOKEN_EXPIRED);
     let c = a.keys.verify(token.trim(), a.now()).ok_or_else(expired)?;
     let acc = a.shared.store.admin_account(&c.name).await?;
     let ok = acc.is_some_and(|acc| {
-        acc.id.to_string() == c.sub && !acc.locked && acc.password_changed_at == c.pwd
+        acc.id.to_string() == c.sub
+            && !acc.locked
+            && acc.password_changed_at == c.pwd
+            && acc.token_epoch == c.ep
     });
     if !ok {
         return Err(expired());

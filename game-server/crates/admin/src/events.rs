@@ -176,6 +176,7 @@ pub(crate) async fn validate(State(a): State<Admin>) -> ApiResult<Validated> {
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct GearReq {
     /// Mã trang bị.
     item: u32,
@@ -188,6 +189,7 @@ pub(crate) struct GearReq {
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct SkillReq {
     id: u32,
     level: u8,
@@ -195,6 +197,7 @@ pub(crate) struct SkillReq {
 
 /// Nhân vật giả để mô phỏng.
 #[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct PlayerSpec {
     level: u16,
     /// 1 Hỏa, 2 Lôi, 4 Thủy.
@@ -208,9 +211,10 @@ pub(crate) struct PlayerSpec {
     skills: Vec<SkillReq>,
 }
 
-/// Cần `characterId` (nhân vật thật) hay `player` (nhân vật giả).
+/// Cần đúng một trong `characterId` (nhân vật thật) hay `player` (nhân vật giả); gửi cả hai thì 400.
 #[derive(Debug, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub(crate) struct SimReq {
     character_id: Option<i64>,
     player: Option<PlayerSpec>,
@@ -335,7 +339,12 @@ pub(crate) async fn sim(State(a): State<Admin>, Body(req): Body<SimReq>) -> ApiR
         ));
     };
     let player = match (req.character_id, &req.player) {
-        (Some(id), _) => {
+        (Some(_), Some(_)) => {
+            return Err(ApiError::invalid(
+                "Chỉ gửi một trong characterId hay player",
+            ))
+        }
+        (Some(id), None) => {
             a.shared
                 .store
                 .player(id)

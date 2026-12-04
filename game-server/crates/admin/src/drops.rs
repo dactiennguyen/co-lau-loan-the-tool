@@ -44,7 +44,7 @@ fn drop_rows(cat: &Catalog, d: &[game_core::data::Drop]) -> Vec<MobDropOut> {
     d.iter()
         .map(|x| MobDropOut {
             item: x.item,
-            name: cat.item_name(x.item),
+            name: super::view::item_name(cat, x.item),
             qty: x.qty,
             chance: x.chance,
         })
@@ -131,7 +131,7 @@ fn expect_out(cat: &Catalog, e: Expect) -> ExpectOut {
                     .iter()
                     .map(|&id| NamedItem {
                         id,
-                        name: cat.item_name(id),
+                        name: super::view::item_name(cat, id),
                     })
                     .collect(),
                 min: r.min,
@@ -177,6 +177,7 @@ pub(crate) struct PreviewQ {
 
 /// Bản nháp: mục nào có thì thay mục đó của bản đang chạy (cùng dạng `PUT /config/{key}`).
 #[derive(Debug, Default, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct DropsDraft {
     #[schema(value_type = Option<Object>)]
     drop_bands: Option<Value>,
@@ -187,6 +188,7 @@ pub(crate) struct DropsDraft {
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct PreviewReq {
     mob: u32,
     #[serde(default)]
@@ -295,6 +297,7 @@ pub struct CurveRow {
 }
 
 #[derive(Debug, Default, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct CurveReq {
     #[serde(default)]
     draft: Option<DropsDraft>,

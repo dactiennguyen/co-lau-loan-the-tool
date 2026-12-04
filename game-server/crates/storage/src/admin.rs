@@ -73,6 +73,8 @@ pub struct AdminAccount {
     pub created_at: u64,
     pub last_login_at: Option<u64>,
     pub password_changed_at: u64,
+    /// Tăng mỗi lần khoá (migration 0040): access token mang số này lúc cấp, khác thì hết dùng (mở khoá lại cũng vậy).
+    pub token_epoch: u64,
 }
 
 /// Một refresh token của trang quản trị (migration 0036). Chỉ giữ băm của token.
@@ -226,7 +228,7 @@ pub trait AdminStore: Send + Sync {
         hash: &'a str,
         at: u64,
     ) -> BoxFuture<'a, Result<bool, StoreError>>;
-    /// Khoá hay mở; `false` khi không có tài khoản.
+    /// Khoá hay mở; `false` khi không có tài khoản. Khoá thì tăng `token_epoch` (access token đã cấp hết dùng hẳn).
     fn admin_account_lock(&self, id: u64, locked: bool) -> BoxFuture<'_, Result<bool, StoreError>>;
     /// Ghi lần đăng nhập thành công.
     fn admin_account_login(&self, id: u64, at: u64) -> BoxFuture<'_, Result<(), StoreError>>;

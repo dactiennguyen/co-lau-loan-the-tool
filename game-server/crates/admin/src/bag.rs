@@ -29,6 +29,7 @@ fn yes() -> bool {
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub(crate) struct GiveReq {
     /// Mã vật phẩm (`GET /items`).
     item: u32,
@@ -204,6 +205,7 @@ pub(crate) enum Place {
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub(crate) struct RemoveReq {
     place: Place,
     slot: u8,

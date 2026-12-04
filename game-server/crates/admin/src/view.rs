@@ -9,6 +9,7 @@ use game_core::data::Catalog;
 use game_core::gear;
 use game_core::market::Listing;
 use game_core::model::{Account, BagItem, Equipped, Player};
+use game_core::wallet::Currency;
 use game_protocol::PROTOCOL_VERSION;
 use game_storage::{AuditFilter, ListingFilter, ListingSort, PlayerFilter, PlayerSort};
 
@@ -284,7 +285,7 @@ pub(crate) fn item_out(
     ItemOut {
         slot,
         item_id,
-        name: cat.item_name(item_id),
+        name: item_name(cat, item_id),
         qty,
         durability,
         max_durability: cat.max_durability(item_id),
@@ -760,6 +761,29 @@ pub struct ItemDefOut {
     pub gender: Option<u8>,
 }
 
+/// Tên món như người chơi thấy, kể cả ba loại tiền: lịch sử, đồ rơi, thư ghi tiền là món 40 Xu, 41 Xu khóa, 42 Lượng
+/// (`wallet::MONEY_*`), không có trong bảng vật phẩm.
+pub(crate) fn item_name(cat: &Catalog, id: u32) -> String {
+    match (cat.item(id), Currency::of_item(id)) {
+        (None, Some(c)) => c.name().to_string(),
+        _ => cat.item_name(id),
+    }
+}
+
+/// `GET /items?ids=` của tiền (món 40–42): để bảng đồ rơi, lịch sử hiện đúng tên.
+fn money_def(c: Currency) -> ItemDefOut {
+    ItemDefOut {
+        id: c.item_id(),
+        name: c.name().to_string(),
+        kind: "Tiền",
+        stack: 1,
+        level: 0,
+        rollable: false,
+        sell: 0,
+        gender: None,
+    }
+}
+
 pub fn item_kind(cat: &Catalog, id: u32) -> &'static str {
     let Some(d) = cat.item(id) else { return "" };
     if d.equip.is_some() {
@@ -791,28 +815,34 @@ pub(crate) async fn items(
             .take(200)
             .collect()
     });
-    Json(
-        cat.items
-            .iter()
-            .filter(|i| match &wanted {
-                Some(w) => w.contains(&i.id),
-                None => {
-                    needle.is_empty() || Some(i.id) == id || i.name.to_lowercase().contains(&needle)
-                }
-            })
-            .take(if wanted.is_some() { 200 } else { 50 })
-            .map(|i| ItemDefOut {
-                id: i.id,
-                name: i.name.clone(),
-                kind: item_kind(cat, i.id),
-                stack: i.stack.max(1),
-                level: i.equip.as_ref().map_or(0, |e| e.level),
-                rollable: gear::rollable(cat, i.id),
-                sell: i.sell,
-                gender: i.equip.as_ref().and_then(|e| e.gender),
-            })
-            .collect(),
-    )
+    let mut out: Vec<ItemDefOut> = cat
+        .items
+        .iter()
+        .filter(|i| match &wanted {
+            Some(w) => w.contains(&i.id),
+            None => {
+                needle.is_empty() || Some(i.id) == id || i.name.to_lowercase().contains(&needle)
+            }
+        })
+        .take(if wanted.is_some() { 200 } else { 50 })
+        .map(|i| ItemDefOut {
+            id: i.id,
+            name: i.name.clone(),
+            kind: item_kind(cat, i.id),
+            stack: i.stack.max(1),
+            level: i.equip.as_ref().map_or(0, |e| e.level),
+            rollable: gear::rollable(cat, i.id),
+            sell: i.sell,
+            gender: i.equip.as_ref().and_then(|e| e.gender),
+        })
+        .collect();
+    if let Some(w) = &wanted {
+        let money = Currency::ALL
+            .into_iter()
+            .filter(|c| w.contains(&c.item_id()) && cat.item(c.item_id()).is_none());
+        out.extend(money.map(money_def));
+    }
+    Json(out)
 }
 
 #[derive(Serialize, ToSchema)]

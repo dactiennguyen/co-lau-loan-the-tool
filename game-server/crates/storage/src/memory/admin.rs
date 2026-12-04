@@ -274,11 +274,12 @@ impl AdminStore for MemoryStore {
 
     fn admin_account_lock(&self, id: u64, locked: bool) -> BoxFuture<'_, Result<bool, StoreError>> {
         let mut m = self.inner.lock().unwrap();
-        let found = m
-            .admin_accounts
-            .iter_mut()
-            .find(|a| a.id == id)
-            .map(|a| a.locked = locked);
+        let found = m.admin_accounts.iter_mut().find(|a| a.id == id).map(|a| {
+            if locked {
+                a.token_epoch += 1;
+            }
+            a.locked = locked;
+        });
         Box::pin(async move { Ok(found.is_some()) })
     }
 

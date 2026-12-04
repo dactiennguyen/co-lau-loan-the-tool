@@ -173,6 +173,7 @@ async fn save(
 
 #[derive(Debug, Default, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub(crate) struct BaseReq {
     /// % Xu khóa mỗi đống (1–1000; 200 = gấp đôi). Bỏ trống thì giữ.
     #[schema(example = 200)]
@@ -215,6 +216,7 @@ pub(crate) async fn put_events(
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub(crate) struct ScheduleReq {
     #[schema(example = "Cuối tuần x2 Xu khóa")]
     name: String,

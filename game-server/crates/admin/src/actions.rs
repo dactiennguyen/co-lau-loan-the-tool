@@ -125,6 +125,7 @@ pub(crate) async fn kick(
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub(crate) struct LockReq {
     /// Khoá tới lúc này (ms Unix, phải sau bây giờ); `null` là vĩnh viễn.
     until_ms: Option<u64>,
@@ -234,6 +235,7 @@ pub(crate) async fn unlock(
 }
 
 #[derive(Debug, Default, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct PasswordReq {
     /// Mật khẩu mới (6–50 ký tự). Bỏ trống hay `null` thì server tạo mật khẩu ngẫu nhiên 10 ký tự.
     #[serde(default)]
@@ -359,6 +361,7 @@ pub(crate) enum Recipients {
 }
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct MailItemReq {
     /// Mã vật phẩm (`GET /items`).
     item: u32,
@@ -375,6 +378,7 @@ fn yes() -> bool {
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub(crate) struct MailReq {
     to: Recipients,
     #[schema(example = "Quà bảo trì")]
@@ -590,6 +594,7 @@ pub(crate) async fn mail(
 }
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct AnnounceReq {
     /// Cắt theo luật chat (tối đa `maxChars` ký tự).
     #[schema(example = "Bảo trì lúc 22:00")]
@@ -628,6 +633,7 @@ pub(crate) async fn announce(
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct QuestEdit {
     /// Mã nhiệm vụ.
     id: u32,
@@ -640,6 +646,7 @@ pub(crate) struct QuestEdit {
 /// Chỉ gửi trường cần đổi. Đổi bản đồ thì cần cả `x`, `y`.
 #[derive(Debug, Default, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
 pub(crate) struct EditReq {
     level: Option<u16>,
     map: Option<u16>,
@@ -877,19 +884,25 @@ pub(crate) async fn edit(
 /// Sửa thẳng một nhân vật (docs/rules/admin.md#sửa-người-đang-online): đang online thì cần `kick` (đẩy ra, chờ
 /// rời game); giữ chỗ trong presence suốt lúc sửa. `f` lỗi thì nhân vật giữ nguyên. Đồ, tiền đổi ghi lịch sử nguồn
 /// `admin`. Trả kết quả của `f` và có phải đẩy ra không.
+///
+/// Trước khi đẩy ra, `f` chạy thử trên bản đã lưu của nhân vật: lệnh không qua kiểm (toạ độ ngoài bản đồ, túi không đủ
+/// ô, ô đã đổi…) thì trả lỗi mà không đẩy ai. Còn một khe nhỏ: người chơi đổi túi trong lúc bị đẩy ra (nhặt đồ, xếp lại
+/// túi giữa lúc thử và lúc kết nối rời game) thì lần chạy thật vẫn có thể lỗi sau khi đã đẩy ra; khi đó nhân vật giữ
+/// nguyên.
 pub(crate) async fn update_offline<T: Send>(
     a: &Admin,
     id: i64,
     kick: bool,
-    f: impl FnOnce(&mut Player) -> Result<T, ApiError> + Send,
+    f: impl Fn(&mut Player) -> Result<T, ApiError> + Send + Sync,
 ) -> Result<(T, bool), ApiError> {
-    exists(a, id).await?;
+    let (_, stored) = exists(a, id).await?;
     let pr = a.shared.presence.clone();
     let mut kicked = false;
     if pr.is_online(id) {
         if !kick {
             return Err(ApiError::conflict("Người chơi đang online"));
         }
+        f(&mut stored.clone())?;
         match pr.kick(id, KICK_ADMIN).await {
             Some(false) => {
                 return Err(ApiError::conflict(

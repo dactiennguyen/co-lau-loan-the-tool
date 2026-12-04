@@ -27,6 +27,10 @@ pub struct Claims {
     pub sid: String,
     /// `password_changed_at` lúc cấp (ms Unix): đổi mật khẩu thì token cũ hết dùng.
     pub pwd: u64,
+    /// `token_epoch` của tài khoản lúc cấp: mỗi lần khoá tăng số này, nên token cấp trước lúc khoá hết dùng hẳn, kể cả
+    /// sau khi mở khoá. Token cũ không có trường này đọc là 0.
+    #[serde(default)]
+    pub ep: u64,
     /// Giây Unix.
     pub iat: u64,
     /// Giây Unix.

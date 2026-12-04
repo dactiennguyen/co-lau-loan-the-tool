@@ -130,6 +130,32 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
         (st, e["error"].as_str()),
         (409, Some("Người chơi đang online"))
     );
+    // Lệnh sẽ không qua kiểm thì không đẩy ai ra, kể cả có `kick` (kiểm trước khi đẩy).
+    for (path, body, want) in [
+        ("", json!({ "x": 60000, "kick": true }), 400),
+        (
+            "/items",
+            json!({ "item": 3, "qty": 999, "kick": true }),
+            409,
+        ),
+        (
+            "/items/remove",
+            json!({ "place": "bag", "slot": 40, "item": 1, "kick": true }),
+            404,
+        ),
+    ] {
+        let method = if path.is_empty() { "PATCH" } else { "POST" };
+        let (st, e) = http(
+            admin,
+            method,
+            &format!("/api/v1/admin/players/{id}{path}"),
+            Some(body),
+        )
+        .await;
+        assert_eq!(st, want, "{path}: {e}");
+        let (_, p) = http(admin, "GET", &format!("/api/v1/admin/players/{id}"), None).await;
+        assert_eq!(p["online"], true, "{path}: lệnh lỗi thì không đẩy ra");
+    }
     let edit = json!({ "level": 7, "xu": 4242, "kick": true });
     let (st, e) = http(
         admin,
