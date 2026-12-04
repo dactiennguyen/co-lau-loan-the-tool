@@ -23,6 +23,7 @@ namespace Games.EditorTools
             WorldScreen screen = app.Get<WorldScreen>();
             var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", AnyMember).GetValue(screen);
             object windows = typeof(WorldHud).GetField("_windows", AnyMember).GetValue(hud);
+            object craftWindow = windows.GetType().GetField("_craft", AnyMember).GetValue(windows); // CraftWindow
             HudState s = hud.State;
             int Add(int id, int qty)
             {
@@ -35,7 +36,7 @@ namespace Games.EditorTools
                 s.BagItems[slot] = new ItemStack { ItemId = id, Quantity = qty, Locked = true };
                 return slot;
             }
-            void Put(int slot) => Call(windows, "CraftPut", slot, s.BagItems[slot]);
+            void Put(int slot) => Call(craftWindow, "CraftPut", slot, s.BagItems[slot]);
             int ore = Add(598, 86), jade = Add(610, 43), gold = Add(9, 120), blood = Add(10, 1), ice = Add(21, 1);
             ICraftService craft = hud.Craft;
             CraftRecipe Recipe(int id) => craft.Recipes.First(r => r.Id == id);
@@ -55,8 +56,8 @@ namespace Games.EditorTools
                         Put(ore);
                         if (name != "craft-bag") Put(jade);
                     }
-                    if (name == "craft-result") Call(windows, "CraftBegin");
-                    if (name == "craft-bag") Call(windows, "CraftTab", 1);
+                    if (name == "craft-result") Call(craftWindow, "CraftBegin");
+                    if (name == "craft-bag") Call(craftWindow, "CraftTab", 1);
                     break;
             }
             await Task.Delay(200);

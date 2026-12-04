@@ -20,27 +20,74 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class SelfWindow : HudWindowBase
     {
-        public void Self(int tab)
+        const string Name = "Self";
+
+        int _tab;
+        // Kỹ năng đang chọn ở tab Kỹ năng: giữ qua lần dựng lại khi gói Skills/CharacterInfo về sau khi bấm Nâng cấp.
+        int _skillPick = -1;
+        /// <summary>Open() đang dựng lại vì dữ liệu server đổi, không phải người chơi mở: không gửi OpenPanel.</summary>
+        bool _rebuild;
+        Action<int> _repickSkill;
+        bool _stale;
+
+        public SelfWindow(HudWindows host) : base(host) { }
+
+        /// <summary>Thẻ đang chọn, −1 khi Bản thân đóng.</summary>
+        internal int Tab => Current == Name ? _tab : -1;
+
+        /// <summary>Mã kỹ năng đang chọn ở thẻ Kỹ năng, −1 khi chưa chọn hay thẻ khác.</summary>
+        internal int SkillPickId => Current == Name && _tab == SkillsTab ? _skillPick : -1;
+
+        /// <summary>
+        /// Dữ liệu server vừa đổi (chế độ Online): vẽ lại cửa sổ Bản thân đang mở ở đúng thẻ, kể cả ô cộng điểm nếu còn mở.
+        /// Đang xem một món hay đang có hộp hỏi thì để tới khi đóng (<see cref="Retry"/> mỗi khung hình), khỏi mất popup.
+        /// </summary>
+        public void RefreshFromServer()
         {
-            CharacterRecord c = _hud.Character;
-            HudState s = _hud.State;
+            _stale = Current == Name;
+            Retry();
+        }
+
+        public void Retry()
+        {
+            if (!_stale) return;
+            if (Current != Name)
+            {
+                _stale = false;
+                return;
+            }
+            Transform t = CurrentRoot;
+            if (t.Find("ItemInfo") != null || UiKit.ModalOpen(t)) return;
+            _stale = false;
+            int stat = Host.AddPointStat;
+            int pick = _skillPick;
+            _rebuild = true;
+            try { Open(_tab); }
+            finally { _rebuild = false; }
+            if (stat >= 0) Host.AddPoint(stat);
+            if (pick >= 0 && _tab == SkillsTab) _repickSkill?.Invoke(pick);
+        }
+
+        public void Open(int tab)
+        {
+            CharacterRecord c = Hud.Character;
+            HudState s = Hud.State;
             bool portrait = StageMode.Portrait;
             RectTransform f;
             if (portrait)
             {
                 (int sw, int sh) = StageSize.Current();
-                f = Dialog("Self", L.T("self.window.title"), FromStage(HudPortraitDialogSpec.Box(SelfPortrait.W, SelfPortrait.H, sw, sh)));
+                f = Dialog(Name, L.T("self.window.title"), FromStage(HudPortraitDialogSpec.Box(SelfPortrait.W, SelfPortrait.H, sw, sh)));
             }
-            else f = Dialog("Self", L.T("self.window.title"), SelfSpec.Box, SelfSpec.Grow);
-            _selfTab = tab;
-            if (!_selfRebuild)
+            else f = Dialog(Name, L.T("self.window.title"), SelfSpec.Box, SelfSpec.Grow);
+            _tab = tab;
+            if (!_rebuild)
             {
-                _hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Character);
+                Hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Character);
                 OpenedTab(tab);
             }
-            _addPointStat = -1;
             _skillPick = -1;
             _repickSkill = null;
 
@@ -64,7 +111,7 @@ namespace Games.UI.Screens
             if (c != null && CharacterSheets.Load() != null)
             {
                 rig = new CharacterRig(stand, CharacterSheets.Load(), SelfSpec.CharacterScale * HudStageSpec.Scale) { FacingRight = true };
-                rig.Show(c, _hud.Options);
+                rig.Show(c, Hud.Options);
             }
             StatBar(f, "Hp", SelfSpec.Bar.HpIcon, g.HpIconSize, SelfSpec.Bar.HpFill, 0,
                 s.MaxHp > 0 ? (float)s.Hp / s.MaxHp : 0, $"{s.Hp}/{s.MaxHp}");
@@ -79,10 +126,10 @@ namespace Games.UI.Screens
             {
                 if (c == null) return;
                 c.hideHat = !c.hideHat;
-                _hud.WorldSource?.HideHat(c);
+                Hud.WorldSource?.HideHat(c);
                 UiKit.SetSprite(hide, c.hideHat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off);
-                rig?.Show(c, _hud.Options);
-                _hud.LookChanged();
+                rig?.Show(c, Hud.Options);
+                Hud.LookChanged();
             });
 
             Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, s.Xu, s.TopUpEnabled);
@@ -102,7 +149,7 @@ namespace Games.UI.Screens
             {
                 if (k == shown) return;
                 shown = k;
-                _selfTab = k;
+                _tab = k;
                 OpenedTab(k);
                 tabs.Select(k);
                 for (int j = 0; j < names.Length; j++) pages[j].gameObject.SetActive(j == k);
@@ -164,8 +211,8 @@ namespace Games.UI.Screens
         /// <summary>Tab Chỉ số, Kỹ năng: bước 3, 4 của Nhiệm vụ tân thủ (OpenPanel).</summary>
         void OpenedTab(int tab)
         {
-            if (tab == StatsTab) _hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Stats);
-            else if (tab == SkillsTab) _hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Skills);
+            if (tab == StatsTab) Hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Stats);
+            else if (tab == SkillsTab) Hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Skills);
         }
 
         static float EquipSize => StageMode.Portrait ? SelfPortrait.Equip.Size : SelfSpec.Equip.Size;
@@ -175,8 +222,6 @@ namespace Games.UI.Screens
             Image slot = UiKit.Img(f, "Equip " + kind, SelfSpec.Equip.Placeholders, x, y, EquipSize, EquipSize);
             if (HudArt.Current != null && HudArt.Current.Cell(SelfSpec.Equip.Placeholders, SelfSpec.Equip.PlaceholderCells, kind) is Sprite cell) slot.sprite = cell;
         }
-
-        static void EmptySlot(Transform parent, string name, float x, float y, float size) => UiKit.Img(parent, name, HudListSpec.SlotEmpty, x, y, size, size);
 
         // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
         static void StatBar(RectTransform f, string name, string iconKey, Vector2 iconSize, string fillKey, int row, float ratio, string text)
@@ -218,7 +263,7 @@ namespace Games.UI.Screens
             Image img = UiKit.Img(f, name + " Plus", SelfSpec.Money.Plus, x + w - SelfSpec.Money.PlusRight * k, plusY,
                 SelfSpec.Money.PlusSize * k, SelfSpec.Money.PlusSize * k);
             img.raycastTarget = false;
-            UiKit.Click(hit, TopUp);
+            UiKit.Click(hit, Host.TopUp);
         }
 
         static string Ellipsize(Text t, string s, float width)
@@ -261,8 +306,8 @@ namespace Games.UI.Screens
             {
                 _bagFocus?.Hide();
                 _equipFocus?.At(box);
-                if (title) Titles();
-                else ItemInfo(it, kind, -1);
+                if (title) Host.Titles();
+                else Host.ItemInfo(it, kind, -1);
             });
         }
 
@@ -297,7 +342,7 @@ namespace Games.UI.Screens
                 {
                     _equipFocus?.Hide();
                     _bagFocus?.At(box, clip);
-                    ItemInfo(it, -1, slot);
+                    Host.ItemInfo(it, -1, slot);
                 });
             }
             _bagFocus = SkillFocus.Make(grid);
@@ -308,7 +353,7 @@ namespace Games.UI.Screens
         {
             Transform sort = page.Find(L.T("self.bag.sort"));
             if (sort != null && sort.GetComponent<Button>() is Button b)
-                b.onClick.AddListener(() => { _hud.WorldSource?.Sort(s); _hud.OpenSelf(0); });
+                b.onClick.AddListener(() => { Hud.WorldSource?.Sort(s); Hud.OpenSelf(0); });
         }
 
         void StatsPage(RectTransform page, HudState s)
@@ -322,7 +367,7 @@ namespace Games.UI.Screens
             UiKit.Txt(page, "PotentialTitle", L.T("self.stats.potential_title"), TextStyle.Body(SelfSpec.Stats.TitleSize, Ink, TextAnchor.MiddleLeft), SelfSpec.Stats.PotentialTitle);
             UiKit.Txt(page, "Potential", s.Potential.ToString(), TextStyle.Body(SelfSpec.Stats.TitleSize, Ink, TextAnchor.MiddleRight), SelfSpec.Stats.Potential);
             IReadOnlyList<string> attrs = AttributeSpec.Names;
-            int element = _hud.Character != null ? _hud.Character.element : AttributeSpec.None;
+            int element = Hud.Character != null ? Hud.Character.element : AttributeSpec.None;
             const float cardH = SelfSpec.Stats.CardH, size = SelfSpec.Stats.TextSize;
             for (int i = 0; i < attrs.Count; i++)
             {
@@ -334,7 +379,7 @@ namespace Games.UI.Screens
                     x + w - SelfSpec.Stats.ValueInset, y, SelfSpec.Stats.ValueW, cardH);
                 int stat = i;
                 UiKit.Click(UiKit.Img(page, attrs[i] + " Plus", HudCommonSpec.IconPlus, x + w - SelfSpec.Stats.PlusInset, y + SelfSpec.Stats.PlusDy,
-                    SelfSpec.Stats.PlusSize, SelfSpec.Stats.PlusSize), () => AddPoint(stat));
+                    SelfSpec.Stats.PlusSize, SelfSpec.Stats.PlusSize), () => Host.AddPoint(stat));
             }
             UiKit.Img(page, "Line1", SelfSpec.Stats.Line, SelfSpec.Stats.LineRect);
             UiKit.Txt(page, "StatsTitle", L.T("self.stats.title"), TextStyle.Body(SelfSpec.Stats.TitleSize, Ink, TextAnchor.MiddleLeft), SelfSpec.Stats.StatsTitle);
@@ -359,7 +404,7 @@ namespace Games.UI.Screens
             UiKit.Txt(page, "PotentialTitle", L.T("self.stats.potential_title"), TextStyle.Body(PortraitStats.TitleSize, Ink, TextAnchor.MiddleLeft), PortraitStats.PotentialTitle);
             UiKit.Txt(page, "Potential", s.Potential.ToString(), TextStyle.Body(PortraitStats.TitleSize, Ink, TextAnchor.MiddleRight), PortraitStats.Potential);
             IReadOnlyList<string> attrs = AttributeSpec.Names;
-            int element = _hud.Character != null ? _hud.Character.element : AttributeSpec.None;
+            int element = Hud.Character != null ? Hud.Character.element : AttributeSpec.None;
             for (int i = 0; i < attrs.Count; i++)
             {
                 float x = i % 2 == 0 ? PortraitStats.X : PortraitStats.CardRightX, y = PortraitStats.CardTopY + (i < 2 ? 0 : PortraitStats.CardStep);
@@ -367,7 +412,7 @@ namespace Games.UI.Screens
                 UiKit.Txt(page, attrs[i] + " Name", attrs[i], TextStyle.Body(PortraitStats.TextSize, AttributeRules.IsMain(element, i) ? GdxRed : Color.black, TextAnchor.MiddleLeft), x + PortraitStats.NameDx, y + PortraitStats.TextDy, PortraitStats.RowNameW, PortraitStats.LineH);
                 UiKit.Txt(page, attrs[i] + " Value", s.Attributes.Length > i ? s.Attributes[i].ToString() : "0", TextStyle.Body(PortraitStats.TextSize, Color.black, TextAnchor.MiddleRight), x + PortraitStats.ValueRight - PortraitStats.RowValueW, y + PortraitStats.TextDy, PortraitStats.RowValueW, PortraitStats.LineH);
                 int stat = i;
-                UiKit.Click(UiKit.Img(page, attrs[i] + " Plus", HudCommonSpec.IconPlus, x + PortraitStats.PlusDx, y + PortraitStats.PlusDy, PortraitStats.PlusSize, PortraitStats.PlusSize), () => AddPoint(stat));
+                UiKit.Click(UiKit.Img(page, attrs[i] + " Plus", HudCommonSpec.IconPlus, x + PortraitStats.PlusDx, y + PortraitStats.PlusDy, PortraitStats.PlusSize, PortraitStats.PlusSize), () => Host.AddPoint(stat));
             }
             UiKit.Img(page, "Line1", SelfSpec.Stats.Line, PortraitStats.LineRect);
             UiKit.Txt(page, "StatsTitle", L.T("self.stats.title"), TextStyle.Body(PortraitStats.TitleSize, Ink, TextAnchor.MiddleLeft), PortraitStats.StatsTitle);
@@ -402,7 +447,7 @@ namespace Games.UI.Screens
             Panel(page, "Tree", g.SkillTree);
             Panel(page, "Detail", g.SkillDetail);
             Text points = UiKit.Txt(page, "Points", "", TextStyle.Body(SelfSpec.Skills.TextSize, Color.black, TextAnchor.MiddleLeft), g.SkillPoints);
-            CharacterRecord c = _hud.Character;
+            CharacterRecord c = Hud.Character;
             int element = c != null && BattleSkillSpec.Elements.IndexOf((Element)c.element) >= 0 ? c.element : (int)BattleSkillSpec.Elements[0];
             List<SkillDef> tree = SkillTreeData.Tree.Tree(element);
             var state = new SkillTabState();
@@ -480,7 +525,7 @@ namespace Games.UI.Screens
                     return;
                 }
                 int id = tree[sel].Id;
-                SkillWait.Open(_hudRoot, () => _hud.WorldSource?.UpgradeSkill(s, id, SkillTreeSpec.Check.UpgradeCount), reply =>
+                SkillWait.Open(Host.HudRoot, () => Hud.WorldSource?.UpgradeSkill(s, id, SkillTreeSpec.Check.UpgradeCount), reply =>
                 {
                     HudToast(reply);
                     if (view == null) return;
@@ -498,15 +543,6 @@ namespace Games.UI.Screens
                 Pick(k);
             };
             return Enter;
-        }
-
-        static int WrappedLines(Text t, float width)
-        {
-            TextGenerationSettings settings = t.GetGenerationSettings(new Vector2(width * HudStageSpec.Scale, 0));
-            settings.verticalOverflow = VerticalWrapMode.Overflow;
-            TextGenerator gen = t.cachedTextGeneratorForLayout;
-            gen.Populate(t.text, settings);
-            return Mathf.Max(1, gen.lineCount);
         }
 
         // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4

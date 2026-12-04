@@ -9,6 +9,7 @@ using UnityEngine.UI;
 using Spec = Games.UI.Specs.HudSmithSpec;
 using SmithPortrait = Games.UI.Specs.HudSmithSpec.Portrait;
 using static Games.UI.Screens.HudChrome;
+using static Games.UI.Screens.SmithWindow;
 
 namespace Games.UI.Screens
 {
@@ -16,8 +17,9 @@ namespace Games.UI.Screens
     /// Cửa sổ Chế tạo trang bị / cánh / Băng Kiếm của Pháp sư: <c>com.g.e.sqad</c> (cửa sổ Luyện đá) mở bằng <c>s2c/99</c> với n = 2 / 5 ô
     /// (captures/evidence-craft-0312/README.md). Tab Kết hợp: lưới nguyên liệu và chữ công thức; tab Hành trang: chọn cả chồng; nút Kết
     /// hợp gửi Craft (<see cref="ICraftService"/>: server hay nguồn giả Offline). Trạng thái ở <see cref="CraftBench"/>.
+    /// Dùng chung khung, ô và tiền của Pháp sư (<see cref="SmithWindow.SmithLayout"/>, <c>using static</c>).
     /// </summary>
-    sealed partial class HudWindows
+    sealed class CraftWindow : HudWindowBase
     {
         const string CraftName = "Craft";
 
@@ -27,13 +29,15 @@ namespace Games.UI.Screens
         RectTransform _craftRoot;
         UiLoading _craftBusy;
 
+        public CraftWindow(HudWindows host) : base(host) { }
+
         /// <summary>Cửa sổ Chế tạo đang mở (mock, test).</summary>
-        internal CraftBench CraftBench => Current == CraftName ? _craft : null;
+        internal CraftBench Bench => Current == CraftName ? _craft : null;
 
         CraftWindowLife _craftLife;
 
         /// <summary>Mở cửa sổ rỗng ở tab đầu (như <c>sqad.a(S,S,I)</c> rồi <c>show</c>).</summary>
-        public void Craft(CraftBench bench, ICraftService service)
+        public void Open(CraftBench bench, ICraftService service)
         {
             RectTransform block = Begin(CraftName, false);
             DetachCraft();
@@ -63,10 +67,10 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Túi / tiền vừa đổi (server): bỏ chồng đã hết khỏi lưới, vẽ lại nếu đang mở.</summary>
-        public void RefreshCraft()
+        public void Refresh()
         {
             if (Current != CraftName || _craft == null) return;
-            _craft.Sync(CraftBagItem, _hud.State.Xu, _hud.State.XuLock);
+            _craft.Sync(CraftBagItem, Hud.State.Xu, Hud.State.XuLock);
             DrawCraft();
         }
 
@@ -84,7 +88,7 @@ namespace Games.UI.Screens
 
         ItemStack CraftBagItem(int slot)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             return slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
         }
 
@@ -92,7 +96,7 @@ namespace Games.UI.Screens
         long CraftHave(uint id)
         {
             long n = 0;
-            foreach (ItemStack it in _hud.State.BagItems)
+            foreach (ItemStack it in Hud.State.BagItems)
                 if (it != null && it.ItemId == id) n += Math.Max(1, it.Quantity);
             return n;
         }
@@ -131,7 +135,7 @@ namespace Games.UI.Screens
                 t.verticalOverflow = VerticalWrapMode.Truncate;
                 CraftStart(f, g);
             }
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Xu);
             SmithMoney(f, g, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.XuLock);
             SmithMoney(f, g, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Luong);
@@ -139,7 +143,7 @@ namespace Games.UI.Screens
 
         void CraftTab(int tab)
         {
-            ClosePopupNamed("ItemInfo");
+            Host.ClosePopupNamed("ItemInfo");
             _craftTab = tab;
             DrawCraft();
         }
@@ -178,7 +182,7 @@ namespace Games.UI.Screens
 
         void CraftBag(RectTransform stack, SmithGeo g)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
             float inner = g.Stack.width - 2 * Spec.Bag.Inset;
             RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, g.Stack.height - 2 * Spec.Bag.Inset, out _);
@@ -206,7 +210,7 @@ namespace Games.UI.Screens
         {
             ItemStack raw = CraftBagItem(slot), shown = _craft.Shown(slot, raw);
             if (shown == null) return;
-            SmithInfo(shown, new List<(string, Action)> { (SmithSpec.Pick, () => { ClosePopupNamed("ItemInfo"); CraftPut(slot, raw); }) });
+            Host.ItemInfo(shown, -1, -1, new List<(string, Action)> { (SmithSpec.Pick, () => { Host.ClosePopupNamed("ItemInfo"); CraftPut(slot, raw); }) });
         }
 
         /// <summary>Chạm chồng trong lưới: "Bỏ ra" (<c>com.g.l.sqq</c> 10; "Bắt đầu" chỉ khi có món ô trái, cửa sổ này không có).</summary>
@@ -214,21 +218,21 @@ namespace Games.UI.Screens
         {
             ItemStack it = p != null ? CraftBagItem(p.Slot) : null;
             if (it == null) return;
-            SmithInfo(it, new List<(string, Action)> { (SmithSpec.TakeOut, () => { ClosePopupNamed("ItemInfo"); CraftTakeOut(p); }) });
+            Host.ItemInfo(it, -1, -1, new List<(string, Action)> { (SmithSpec.TakeOut, () => { Host.ClosePopupNamed("ItemInfo"); CraftTakeOut(p); }) });
         }
 
         void CraftPut(int slot, ItemStack raw)
         {
             if (_craft == null) return;
             if (!ReferenceEquals(CraftBagItem(slot), raw)) { HudToast(CraftErrorText.Of(CraftError.ItemChanged)); return; }
-            CraftRefusal refusal = _craft.Put(slot, raw, CraftBagItem, CraftHave, _hud.State.Xu, _hud.State.XuLock);
+            CraftRefusal refusal = _craft.Put(slot, raw, CraftBagItem, CraftHave, Hud.State.Xu, Hud.State.XuLock);
             if (refusal.Error != CraftError.None) HudToast(CraftErrorText.Of(refusal, _craft.Text));
             DrawCraft();
         }
 
         void CraftTakeOut(CraftPlaced p)
         {
-            _craft.TakeOut(p, CraftBagItem, CraftHave, _hud.State.Xu, _hud.State.XuLock);
+            _craft.TakeOut(p, CraftBagItem, CraftHave, Hud.State.Xu, Hud.State.XuLock);
             DrawCraft();
         }
 
@@ -241,7 +245,7 @@ namespace Games.UI.Screens
             if (check != CraftError.None) { HudToast(CraftErrorText.Of(check)); return; }
             if (_craftBusy != null) return;
             if (_craftService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
-            _craftBusy = UiKit.Loading(_current.transform, _craft.BusyText);
+            _craftBusy = UiKit.Loading(CurrentRoot, _craft.BusyText);
             _craftBusy.CloseAfter = SmithSpec.BusyTimeout;
             if (!_craftService.Craft(_craft.Recipe.Id, 1))
             {
@@ -261,8 +265,8 @@ namespace Games.UI.Screens
             if (_craft == null) return;
             CraftIdle();
             _craft.Result(r);
-            _hud.Refresh(); // Offline: tiền trên HUD (Online: gói nhân vật của server)
-            RefreshCraft();
+            Hud.Refresh(); // Offline: tiền trên HUD (Online: gói nhân vật của server)
+            Refresh();
         }
 
         void OnCraftRefused(string text)

@@ -1,8 +1,13 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Common;
+using Games.Core.Craft;
+using Games.Core.Items;
+using Games.Core.Smith;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
+using InfoSpec = Games.UI.Specs.HudItemInfoSpec;
 using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
@@ -23,15 +28,20 @@ namespace Games.UI.Screens
         HudWindowBase _owner;
 
         // Cửa sổ đã tách (giai đoạn H), xếp theo tên.
+        readonly AddPointWindow _addPoint;
         readonly BachHoWindow _bachHo;
         readonly BaoDienWindow _baoDien;
         readonly CommunityWindow _community;
+        readonly CraftWindow _craft;
         readonly FirstChargeWindow _firstCharge;
         readonly FriendsWindow _friends;
+        readonly ItemInfoWindow _itemInfo;
         readonly MenuWindow _menu;
         readonly PrivilegeWindow _privilege;
         readonly QuestsWindow _quests;
         readonly RankingWindow _ranking;
+        readonly SelfWindow _self;
+        readonly SmithWindow _smith;
         readonly TodoWindow _todo;
         readonly TopUpWindow _topUp;
         readonly WhisperBox _whisperBox;
@@ -41,32 +51,63 @@ namespace Games.UI.Screens
         {
             _hudRoot = hudRoot;
             _hud = hud;
+            _addPoint = new AddPointWindow(this);
             _bachHo = new BachHoWindow(this);
             _baoDien = new BaoDienWindow(this);
             _community = new CommunityWindow(this);
+            _craft = new CraftWindow(this);
             _firstCharge = new FirstChargeWindow(this);
             _friends = new FriendsWindow(this);
+            _itemInfo = new ItemInfoWindow(this);
             _menu = new MenuWindow(this);
             _privilege = new PrivilegeWindow(this);
             _quests = new QuestsWindow(this);
             _ranking = new RankingWindow(this);
+            _self = new SelfWindow(this);
+            _smith = new SmithWindow(this);
             _todo = new TodoWindow(this);
             _topUp = new TopUpWindow(this);
             _whisperBox = new WhisperBox(this);
             _zone = new ZoneWindow(this);
         }
 
+        public void AddPoint(int stat) => _addPoint.Open(stat);
+        /// <summary>Bảng "Cộng điểm tiềm năng" (ô <c>AddPoint</c> trong Bản thân) đang mở.</summary>
+        internal bool AddPointOpen => _addPoint.IsOpen;
+        /// <summary>Chỉ số của bảng cộng điểm đang mở, −1 khi đóng.</summary>
+        internal int AddPointStat => _addPoint.Stat;
         public void BachHo() => _bachHo.Open();
         public void BaoDien() => _baoDien.Open();
         public void Community() => _community.Open();
+        public void Craft(CraftBench bench, ICraftService service) => _craft.Open(bench, service);
+        /// <summary>Cửa sổ Chế tạo đang mở (mock, test).</summary>
+        internal CraftBench CraftBench => _craft.Bench;
+        /// <summary>Túi / tiền vừa đổi (server): bỏ chồng đã hết khỏi lưới, vẽ lại nếu đang mở.</summary>
+        public void RefreshCraft() => _craft.Refresh();
         public void FirstCharge() => _firstCharge.Open();
         public void Friends() => _friends.Open();
         /// <summary>Danh sách bạn vừa đổi (gói Friends, hay thêm trên máy): vẽ lại cửa sổ Bạn bè đang mở.</summary>
         public void FriendsChanged() => _friends.Changed();
+        /// <param name="bonus">GearBonus của server (Online); null thì Online hỏi server rồi dựng lại popup khi có trả lời.</param>
+        public void ItemInfo(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null) =>
+            _itemInfo.Open(it, wornKind, bagSlot, custom, bonus);
         public void Menu() => _menu.Open();
         public void Privilege() => _privilege.Open();
         public void Quests(int tab = 0) => _quests.Open(tab);
         public void Ranking() => _ranking.Open();
+        public void Self(int tab) => _self.Open(tab);
+        /// <summary>Thẻ đang chọn của Bản thân, −1 khi Bản thân đóng.</summary>
+        internal int SelfTab => _self.Tab;
+        /// <summary>Mã kỹ năng đang chọn ở thẻ Kỹ năng, −1 khi chưa chọn hay thẻ khác.</summary>
+        internal int SkillPickId => _self.SkillPickId;
+        /// <summary>Dữ liệu server vừa đổi (Online): vẽ lại Bản thân đang mở ở đúng thẻ (<see cref="SelfWindow.RefreshFromServer"/>).</summary>
+        public void RefreshFromServer() => _self.RefreshFromServer();
+        public void RetrySelf() => _self.Retry();
+        public void Smith(SmithMode mode, ISmithService service) => _smith.Open(mode, service);
+        /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>
+        internal SmithBench SmithBench => _smith.Bench;
+        /// <summary>Dữ liệu túi / tiền vừa đổi (server): vẽ lại cửa sổ Pháp sư nếu đang mở.</summary>
+        public void RefreshSmith() => _smith.Refresh();
         public void Todo(string title) => _todo.Open(title);
         public void TopUp() => _topUp.Open();
         internal GameObject WhisperBox(Transform parent, long id, string name) => _whisperBox.Open(parent, id, name);
@@ -75,6 +116,9 @@ namespace Games.UI.Screens
         public void ZonesChanged() => _zone.Changed();
 
         internal WorldHud Hud => _hud;
+
+        /// <summary>Gốc HUD (dưới lớp cửa sổ): hộp chờ phủ cả HUD (<c>SkillWait</c>, <c>UiTimedWait</c>).</summary>
+        internal RectTransform HudRoot => _hudRoot;
 
         RectTransform Layer
         {
@@ -89,56 +133,6 @@ namespace Games.UI.Screens
         public string Current => _current != null ? _currentName : null;
 
         internal Transform CurrentRoot => _current != null ? _current.transform : null;
-
-        /// <summary>Thẻ đang chọn của Bản thân, −1 khi Bản thân đóng.</summary>
-        internal int SelfTab => Current == "Self" ? _selfTab : -1;
-
-        /// <summary>Bảng "Cộng điểm tiềm năng" (ô <c>AddPoint</c> trong Bản thân) đang mở.</summary>
-        internal bool AddPointOpen => Current == "Self" && _current.transform.Find("AddPoint") != null;
-
-        /// <summary>Chỉ số của bảng cộng điểm đang mở, −1 khi đóng.</summary>
-        internal int AddPointStat => AddPointOpen ? _addPointStat : -1;
-
-        /// <summary>Mã kỹ năng đang chọn ở thẻ Kỹ năng, −1 khi chưa chọn hay thẻ khác.</summary>
-        internal int SkillPickId => Current == "Self" && _selfTab == SkillsTab ? _skillPick : -1;
-
-        int _selfTab, _addPointStat = -1;
-        // Kỹ năng đang chọn ở tab Kỹ năng: giữ qua lần dựng lại khi gói Skills/CharacterInfo về sau khi bấm Nâng cấp.
-        int _skillPick = -1;
-        /// <summary>Self() đang dựng lại vì dữ liệu server đổi, không phải người chơi mở: không gửi OpenPanel.</summary>
-        bool _selfRebuild;
-        Action<int> _repickSkill;
-        bool _selfStale;
-
-        /// <summary>
-        /// Dữ liệu server vừa đổi (chế độ Online): vẽ lại cửa sổ Bản thân đang mở ở đúng thẻ, kể cả ô cộng điểm nếu còn mở.
-        /// Đang xem một món hay đang có hộp hỏi thì để tới khi đóng (<see cref="RetrySelf"/> mỗi khung hình), khỏi mất popup.
-        /// </summary>
-        public void RefreshFromServer()
-        {
-            _selfStale = Current == "Self";
-            RetrySelf();
-        }
-
-        public void RetrySelf()
-        {
-            if (!_selfStale) return;
-            if (Current != "Self")
-            {
-                _selfStale = false;
-                return;
-            }
-            Transform t = _current.transform;
-            if (t.Find("ItemInfo") != null || UiKit.ModalOpen(t)) return;
-            _selfStale = false;
-            int stat = t.Find("AddPoint") != null ? _addPointStat : -1;
-            int pick = _skillPick;
-            _selfRebuild = true;
-            try { Self(_selfTab); }
-            finally { _selfRebuild = false; }
-            if (stat >= 0) AddPoint(stat);
-            if (pick >= 0 && _selfTab == SkillsTab) _repickSkill?.Invoke(pick);
-        }
 
         public void Close()
         {
@@ -199,6 +193,58 @@ namespace Games.UI.Screens
         }
 
         internal RectTransform Win(string name, string title, Rect box, float scale = 1) => Win(name, title, box.x, box.y, box.width, box.height, scale);
+
+        internal static float DetailWidth(bool phone, int stageWidth) =>
+            phone ? Mathf.Min(InfoSpec.IW, (int)(stageWidth * InfoSpec.PhoneWidthShare)) : InfoSpec.IW;
+
+        /// <summary>
+        /// Bảng chi tiết nổi trong cửa sổ đang mở (Chi tiết món, Cộng điểm, Chi tiết Chợ trời): lớp chặn chạm tên <paramref name="name"/>
+        /// (thay bảng cùng tên đang có), khung, ô trong cao <paramref name="ih"/>, nút đóng. Chạm ra ngoài hay nút đóng: <see cref="ClosePopup"/>.
+        /// </summary>
+        internal (GameObject popup, RectTransform frame, RectTransform inner, float w) DetailShell(string name, float ih)
+        {
+            Transform old = _current.transform.Find(name);
+            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
+            Image block = UiKit.Image(name, _current.transform, new Color(0, 0, 0, 0));
+            UiKit.Stretch(block.rectTransform);
+            GameObject popup = block.gameObject;
+            UiKit.Click(block, () => ClosePopup(popup)).transition = Selectable.Transition.None;
+            float iw = DetailWidth(Application.isMobilePlatform, StageSize.Current().w);
+            float w = iw + InfoSpec.FrameW, h = ih + InfoSpec.FrameH;
+            float x = (HudStageSpec.Width - w) / 2, y = (InfoSpec.AreaH - h) / 2;
+            Image frame = UiKit.Nine(block.transform, "Frame", HudFrameSpec.Panel.Plain, InfoSpec.FrameSlice, x, y, w, h);
+            if (StageMode.Portrait)
+            {
+                (int sw, int sh) = StageSize.Current();
+                UiKit.PutPortrait(frame.rectTransform, Edge.TL, DetailPortraitBox(w, h, sw, sh));
+            }
+            frame.raycastTarget = true;
+            RectTransform f = frame.rectTransform;
+            Corners(f, w, h);
+            Image inner = UiKit.Nine(f, "Detail", HudFrameSpec.Panel.Key, InfoSpec.InnerSlice, InfoSpec.IX, InfoSpec.IY, iw, ih);
+            Image close = UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, w - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
+            UiKit.Click(close, () => ClosePopup(popup));
+            return (popup, f, inner.rectTransform, w);
+        }
+
+        /// <summary>
+        /// Bảng chi tiết khi dọc (<c>sqcl</c> 1.1.2, cũng là bảng chi tiết Chợ trời <c>com.g.a.sqb</c> và Cộng điểm <c>com.g.e.sqa</c>):
+        /// <c>sqcl.a(FF)</c> 0x2a3a3ec / <c>sqa.a(FF)</c> 0x283571c gọi <c>sqat.a(Window, Stage, bảng)</c> 0x28f6634 → Dialog lấp stage,
+        /// thu min(1, W/w, H/h) (= 1 với 400 ở 500), khung giữa phần trên hàng nút rỗng 6 (<see cref="HudPortraitDialogSpec"/>). Cỡ bảng không
+        /// đổi theo hướng (<c>sqcl</c>, <c>com.g.a.sqe</c>, <c>sqb</c> không đọc <c>sqo.g</c>).
+        /// </summary>
+        internal static Rect DetailPortraitBox(float w, float h, int stageW, int stageH)
+        {
+            Rect box = HudPortraitDialogSpec.Box(w, h, stageW, stageH);
+            return new Rect(box.x, box.y, w, h);
+        }
+
+        /// <summary>Huỷ bảng nổi tên <paramref name="name"/> trong cửa sổ đang mở (Pháp sư, Chế tạo: đóng Chi tiết món trước khi đổi tab, đặt món).</summary>
+        internal void ClosePopupNamed(string name)
+        {
+            Transform t = _current != null ? _current.transform.Find(name) : null;
+            if (t != null) UnityEngine.Object.Destroy(t.gameObject);
+        }
 
         internal void HudToast(string text)
         {

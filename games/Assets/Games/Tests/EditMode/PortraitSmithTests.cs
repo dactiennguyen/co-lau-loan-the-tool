@@ -23,8 +23,8 @@ namespace Games.Tests
             Assert.AreEqual(560, SmithP.ContentW(600));
             Assert.AreEqual(668, SmithP.W(900));
             // sqat.a(Window, Stage, c, true): tỉ lệ 1, khung giữa phần trên hàng nút rỗng 6.
-            Assert.AreEqual(new Rect(0, 236, 500, 590), HudWindows.SmithPortraitBox(W, H));
-            Assert.AreEqual(new Rect(0, 147, 500, 590), HudWindows.SmithPortraitBox(W, 889));
+            Assert.AreEqual(new Rect(0, 236, 500, 590), SmithWindow.SmithPortraitBox(W, H));
+            Assert.AreEqual(new Rect(0, 147, 500, 590), SmithWindow.SmithPortraitBox(W, 889));
         }
 
         [Test]
@@ -83,7 +83,7 @@ namespace Games.Tests
             try
             {
                 StageSize.ScreenOverride = new Vector2Int(2307, 1080);
-                HudWindows.SmithGeo l = HudWindows.SmithLayout();
+                SmithWindow.SmithGeo l = SmithWindow.SmithLayout();
                 Assert.IsFalse(l.Portrait);
                 Assert.AreEqual(HudSmithSpec.Box.size, new Vector2(l.W, l.H));
                 Assert.AreEqual(HudSmithSpec.Stack, l.Stack);
@@ -93,7 +93,7 @@ namespace Games.Tests
                 Assert.AreEqual(HudSmithSpec.Money.Step, l.MoneyStep);
 
                 StageSize.ScreenOverride = new Vector2Int(1080, 2307);
-                HudWindows.SmithGeo p = HudWindows.SmithLayout();
+                SmithWindow.SmithGeo p = SmithWindow.SmithLayout();
                 Assert.IsTrue(p.Portrait);
                 Assert.AreEqual(new Vector2(500, 590), new Vector2(p.W, p.H));
                 Assert.AreEqual(new Rect(464, 0, 36, 36), p.Close);

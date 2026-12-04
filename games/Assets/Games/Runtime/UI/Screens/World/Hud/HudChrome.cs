@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Common;
 using Games.Core.Items;
@@ -378,6 +379,65 @@ namespace Games.UI.Screens
             }
             UiKit.Txt(cell.transform, "Qty", ShortQty(r.Quantity), TextStyle.Heading(HudListSpec.ItemCell.QuantitySize, dim ? UiColor.Of(HudColorSpec.GiftDimQuantity) : Color.white, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), 0, 0, size - WelfareSpec.Cell.QuantityInsetX, size);
             if (r.Locked) UiKit.Img(cell.transform, "Lock", HudListSpec.ItemCell.Lock, HudListSpec.ItemCell.LockRect);
+        }
+
+        /// <summary>Hàng nút giữa, dưới bảng chi tiết (Chi tiết món, Cộng điểm, Chi tiết Chợ trời); mỗi nút rộng theo chữ.</summary>
+        internal static void ButtonRow(RectTransform f, float w, float by, List<(string label, Action act)> buttons)
+        {
+            const float bh = InfoSpec.ButtonH, gap = InfoSpec.ButtonGap;
+            var widths = new List<float>();
+            foreach ((string label, Action act) bt in buttons)
+            {
+                Text probe = UiKit.Txt(f, "Probe", bt.label, TextStyle.Body(InfoSpec.ProbeSize, Color.white, TextAnchor.MiddleCenter), 0, 0, InfoSpec.ProbeBox, InfoSpec.ProbeBox);
+                widths.Add(probe.preferredWidth / HudStageSpec.Scale + InfoSpec.ButtonPad);
+                UnityEngine.Object.DestroyImmediate(probe.gameObject);
+            }
+            float total = gap * Mathf.Max(0, buttons.Count - 1);
+            foreach (float buttonW in widths) total += buttonW;
+            float bx = (w - total) / 2;
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                Image bg = UiKit.Nine(f, buttons[i].label, HudFrameSpec.Button.Blue, InfoSpec.ButtonSlice, bx, by, widths[i], bh);
+                UiKit.Txt(bg.transform, "Label", buttons[i].label, TextStyle.Heading(InfoSpec.ButtonSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline, UiColor.Of(Palette.Hud.TitleStroke)), 0, 0, widths[i], bh);
+                UiKit.Click(bg, buttons[i].act);
+                bx += widths[i] + gap;
+            }
+        }
+
+        /// <summary>Dời mọi con của ô trong bảng chi tiết vào một khung cuộn dọc (nội dung cao <paramref name="contentH"/>).</summary>
+        internal static void ScrollBody(RectTransform body, float contentH, float viewH)
+        {
+            RectTransform view = UiKit.Node("Scroll", body);
+            UiKit.Stretch(view);
+            view.gameObject.AddComponent<Image>().color = Color.clear;
+            view.gameObject.AddComponent<RectMask2D>();
+            RectTransform content = UiKit.Node("Content", view);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(0, 1);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = new Vector2(0, Mathf.Max(viewH, contentH) * HudStageSpec.Scale);
+            var kids = new List<Transform>();
+            for (int i = 0; i < body.childCount; i++)
+                if (body.GetChild(i) != view) kids.Add(body.GetChild(i));
+            foreach (Transform t in kids) t.SetParent(content, false);
+            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = view;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = UiKitSpec.Scroll.Sensitivity;
+        }
+
+        internal static void EmptySlot(Transform parent, string name, float x, float y, float size) => UiKit.Img(parent, name, HudListSpec.SlotEmpty, x, y, size, size);
+
+        internal static int WrappedLines(Text t, float width)
+        {
+            TextGenerationSettings settings = t.GetGenerationSettings(new Vector2(width * HudStageSpec.Scale, 0));
+            settings.verticalOverflow = VerticalWrapMode.Overflow;
+            TextGenerator gen = t.cachedTextGeneratorForLayout;
+            gen.Populate(t.text, settings);
+            return Mathf.Max(1, gen.lineCount);
         }
     }
 }

@@ -12,18 +12,20 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    sealed class ItemInfoWindow : HudWindowBase
     {
+        public ItemInfoWindow(HudWindows host) : base(host) { }
+
         /// <param name="bonus">GearBonus của server (Online); null thì Online hỏi server rồi dựng lại popup khi có trả lời.</param>
-        public void ItemInfo(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null)
+        public void Open(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null)
         {
-            if (_current == null || it == null) return;
-            HudState s = _hud.State;
-            CharacterRecord c = _hud.Character;
+            if (CurrentRoot == null || it == null) return;
+            HudState s = Hud.State;
+            CharacterRecord c = Hud.Character;
             ItemDef d = Items.Get(it.ItemId) ?? new ItemDef { id = it.ItemId, name = L.F("item.info.unknown_name", ("id", it.ItemId)) };
 
             float ih = InfoSpec.IH;
-            (GameObject popup, RectTransform f, RectTransform b, float w) = DetailShell("ItemInfo", ih);
+            (GameObject popup, RectTransform f, RectTransform b, float w) = Host.DetailShell("ItemInfo", ih);
             float iw = w - InfoSpec.FrameW;
             const float left = InfoSpec.Left, nameTop = InfoSpec.NameTop, nameH = InfoSpec.NameH, step = InfoSpec.Step;
             float width = iw - InfoSpec.Inset;
@@ -81,20 +83,20 @@ namespace Games.UI.Screens
             void Done(string msg)
             {
                 if (popup != null) UnityEngine.Object.Destroy(popup);
-                _hud.OpenSelf(0);
-                _hud.LookChanged();
+                Hud.OpenSelf(0);
+                Hud.LookChanged();
                 HudToast(msg);
             }
 
             void Ask(string text, Action yes, string ok = null, string no = null) =>
-                UiKit.Ask(_current.transform, text, yes, null, ok ?? ActionSpec.ConfirmYes, no ?? ActionSpec.ConfirmNo);
+                UiKit.Ask(CurrentRoot, text, yes, null, ok ?? ActionSpec.ConfirmYes, no ?? ActionSpec.ConfirmNo);
 
             void Repair()
             {
                 if (UiLoading.Active) return;
-                UiLoading wait = UiKit.Loading(_current.transform, ActionSpec.Repairing);
+                UiLoading wait = UiKit.Loading(CurrentRoot, ActionSpec.Repairing);
                 wait.CloseAfter = ActionSpec.RepairWaitSeconds;
-                string msg = wornKind >= 0 ? _hud.WorldSource?.Repair(s, wornKind) : _hud.WorldSource?.RepairBag(s, bagSlot);
+                string msg = wornKind >= 0 ? Hud.WorldSource?.Repair(s, wornKind) : Hud.WorldSource?.RepairBag(s, bagSlot);
                 wait.Close();
                 Done(msg);
             }
@@ -102,9 +104,9 @@ namespace Games.UI.Screens
             // docs/remake/client-server-plan.md bước 6: Online thì hộp chờ com.g.e.sqjk(sqjp) tới khi server trả lời (com.g.l.sqa.b).
             void SendOpen()
             {
-                Done(_hud.WorldSource?.Open(s, bagSlot));
-                if (_hud.WorldSource is RemoteWorldSource remote && remote.OpenWaiting)
-                    UiTimedWait.Show(_hudRoot, () => !remote.OpenWaiting, () => HudToast(TimedWaitSpec.TimeoutText));
+                Done(Hud.WorldSource?.Open(s, bagSlot));
+                if (Hud.WorldSource is RemoteWorldSource remote && remote.OpenWaiting)
+                    UiTimedWait.Show(Host.HudRoot, () => !remote.OpenWaiting, () => HudToast(TimedWaitSpec.TimeoutText));
             }
 
             void OpenItem()
@@ -118,13 +120,13 @@ namespace Games.UI.Screens
                             ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
                         break;
                     case ActionSpec.OpenFee.NoXuLock:
-                        UiKit.Notice(_current.transform, ActionSpec.Open, ActionSpec.OpenFee.NoXuLockText);
+                        UiKit.Notice(CurrentRoot, ActionSpec.Open, ActionSpec.OpenFee.NoXuLockText);
                         break;
                     case ActionSpec.OpenFee.NoXu when s.TopUpEnabled:
-                        Ask(ActionSpec.OpenFee.NoXuText, TopUp, ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
+                        Ask(ActionSpec.OpenFee.NoXuText, Host.TopUp, ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
                         break;
                     case ActionSpec.OpenFee.NoXu:
-                        UiKit.Notice(_current.transform, ActionSpec.Open, ActionSpec.OpenFee.NoXuNoTopUpText);
+                        UiKit.Notice(CurrentRoot, ActionSpec.Open, ActionSpec.OpenFee.NoXuNoTopUpText);
                         break;
                     default:
                         SendOpen();
@@ -138,20 +140,20 @@ namespace Games.UI.Screens
                 switch (a)
                 {
                     case ItemAction.Use:
-                        Done(_hud.WorldSource?.Use(s, bagSlot));
+                        Done(Hud.WorldSource?.Use(s, bagSlot));
                         break;
                     case ItemAction.Equip:
-                        if (ItemSlotRules.BindAsk(d.name, !it.Locked) is string bind) Ask(bind, () => Done(_hud.WorldSource?.Equip(s, c, bagSlot)));
-                        else Done(_hud.WorldSource?.Equip(s, c, bagSlot));
+                        if (ItemSlotRules.BindAsk(d.name, !it.Locked) is string bind) Ask(bind, () => Done(Hud.WorldSource?.Equip(s, c, bagSlot)));
+                        else Done(Hud.WorldSource?.Equip(s, c, bagSlot));
                         break;
                     case ItemAction.Unequip:
-                        Done(_hud.WorldSource?.Unequip(s, c, wornKind));
+                        Done(Hud.WorldSource?.Unequip(s, c, wornKind));
                         break;
                     case ItemAction.Repair:
                         Ask(ItemSlotRules.RepairAsk(d.name, d.hammers), Repair);
                         break;
                     case ItemAction.Drop:
-                        Ask(ItemSlotRules.DropAsk(d.name), () => Done(_hud.WorldSource?.Drop(s, bagSlot)));
+                        Ask(ItemSlotRules.DropAsk(d.name), () => Done(Hud.WorldSource?.Drop(s, bagSlot)));
                         break;
                     default:
                         OpenItem();
@@ -175,7 +177,7 @@ namespace Games.UI.Screens
         /// </summary>
         void AskBonus(GameObject popup, ItemStack it, ItemDef d, int wornKind, int bagSlot, List<(string label, Action act)> custom, GearBonusRow bonus)
         {
-            if (bonus != null || ItemCatalog.EquipKind(d.type) < 0 || !(_hud.WorldSource is RemoteWorldSource remote)) return;
+            if (bonus != null || ItemCatalog.EquipKind(d.type) < 0 || !(Hud.WorldSource is RemoteWorldSource remote)) return;
             if (!remote.AskBonus(wornKind, bagSlot, out int place, out int slot)) return;
             Action<GearBonusRow> arrived = null;
             arrived = row =>
@@ -189,96 +191,9 @@ namespace Games.UI.Screens
                 remote.BonusArrived -= arrived;
                 if (ItemSets.FromBonus(row).Count == 0) return;
                 UnityEngine.Object.Destroy(popup);
-                ItemInfo(it, wornKind, bagSlot, custom, row);
+                Open(it, wornKind, bagSlot, custom, row);
             };
             remote.BonusArrived += arrived;
-        }
-
-        internal static float DetailWidth(bool phone, int stageWidth) =>
-            phone ? Mathf.Min(InfoSpec.IW, (int)(stageWidth * InfoSpec.PhoneWidthShare)) : InfoSpec.IW;
-
-        (GameObject popup, RectTransform frame, RectTransform inner, float w) DetailShell(string name, float ih)
-        {
-            Transform old = _current.transform.Find(name);
-            if (old != null) UnityEngine.Object.Destroy(old.gameObject);
-            Image block = UiKit.Image(name, _current.transform, new Color(0, 0, 0, 0));
-            UiKit.Stretch(block.rectTransform);
-            GameObject popup = block.gameObject;
-            UiKit.Click(block, () => ClosePopup(popup)).transition = Selectable.Transition.None;
-            float iw = DetailWidth(Application.isMobilePlatform, StageSize.Current().w);
-            float w = iw + InfoSpec.FrameW, h = ih + InfoSpec.FrameH;
-            float x = (HudStageSpec.Width - w) / 2, y = (InfoSpec.AreaH - h) / 2;
-            Image frame = UiKit.Nine(block.transform, "Frame", HudFrameSpec.Panel.Plain, InfoSpec.FrameSlice, x, y, w, h);
-            if (StageMode.Portrait)
-            {
-                (int sw, int sh) = StageSize.Current();
-                UiKit.PutPortrait(frame.rectTransform, Edge.TL, DetailPortraitBox(w, h, sw, sh));
-            }
-            frame.raycastTarget = true;
-            RectTransform f = frame.rectTransform;
-            Corners(f, w, h);
-            Image inner = UiKit.Nine(f, "Detail", HudFrameSpec.Panel.Key, InfoSpec.InnerSlice, InfoSpec.IX, InfoSpec.IY, iw, ih);
-            Image close = UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, w - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
-            UiKit.Click(close, () => ClosePopup(popup));
-            return (popup, f, inner.rectTransform, w);
-        }
-
-        /// <summary>
-        /// Bảng chi tiết khi dọc (<c>sqcl</c> 1.1.2, cũng là bảng chi tiết Chợ trời <c>com.g.a.sqb</c> và Cộng điểm <c>com.g.e.sqa</c>):
-        /// <c>sqcl.a(FF)</c> 0x2a3a3ec / <c>sqa.a(FF)</c> 0x283571c gọi <c>sqat.a(Window, Stage, bảng)</c> 0x28f6634 → Dialog lấp stage,
-        /// thu min(1, W/w, H/h) (= 1 với 400 ở 500), khung giữa phần trên hàng nút rỗng 6 (<see cref="HudPortraitDialogSpec"/>). Cỡ bảng không
-        /// đổi theo hướng (<c>sqcl</c>, <c>com.g.a.sqe</c>, <c>sqb</c> không đọc <c>sqo.g</c>).
-        /// </summary>
-        internal static Rect DetailPortraitBox(float w, float h, int stageW, int stageH)
-        {
-            Rect box = HudPortraitDialogSpec.Box(w, h, stageW, stageH);
-            return new Rect(box.x, box.y, w, h);
-        }
-
-        static void ButtonRow(RectTransform f, float w, float by, List<(string label, Action act)> buttons)
-        {
-            const float bh = InfoSpec.ButtonH, gap = InfoSpec.ButtonGap;
-            var widths = new List<float>();
-            foreach ((string label, Action act) bt in buttons)
-            {
-                Text probe = UiKit.Txt(f, "Probe", bt.label, TextStyle.Body(InfoSpec.ProbeSize, Color.white, TextAnchor.MiddleCenter), 0, 0, InfoSpec.ProbeBox, InfoSpec.ProbeBox);
-                widths.Add(probe.preferredWidth / HudStageSpec.Scale + InfoSpec.ButtonPad);
-                UnityEngine.Object.DestroyImmediate(probe.gameObject);
-            }
-            float total = gap * Mathf.Max(0, buttons.Count - 1);
-            foreach (float buttonW in widths) total += buttonW;
-            float bx = (w - total) / 2;
-            for (int i = 0; i < buttons.Count; i++)
-            {
-                Image bg = UiKit.Nine(f, buttons[i].label, HudFrameSpec.Button.Blue, InfoSpec.ButtonSlice, bx, by, widths[i], bh);
-                UiKit.Txt(bg.transform, "Label", buttons[i].label, TextStyle.Heading(InfoSpec.ButtonSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline, UiColor.Of(Palette.Hud.TitleStroke)), 0, 0, widths[i], bh);
-                UiKit.Click(bg, buttons[i].act);
-                bx += widths[i] + gap;
-            }
-        }
-
-        static void ScrollBody(RectTransform body, float contentH, float viewH)
-        {
-            RectTransform view = UiKit.Node("Scroll", body);
-            UiKit.Stretch(view);
-            view.gameObject.AddComponent<Image>().color = Color.clear;
-            view.gameObject.AddComponent<RectMask2D>();
-            RectTransform content = UiKit.Node("Content", view);
-            content.anchorMin = new Vector2(0, 1);
-            content.anchorMax = new Vector2(1, 1);
-            content.pivot = new Vector2(0, 1);
-            content.anchoredPosition = Vector2.zero;
-            content.sizeDelta = new Vector2(0, Mathf.Max(viewH, contentH) * HudStageSpec.Scale);
-            var kids = new List<Transform>();
-            for (int i = 0; i < body.childCount; i++)
-                if (body.GetChild(i) != view) kids.Add(body.GetChild(i));
-            foreach (Transform t in kids) t.SetParent(content, false);
-            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = view;
-            scroll.horizontal = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = UiKitSpec.Scroll.Sensitivity;
         }
     }
 }

@@ -11,16 +11,33 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    sealed partial class HudWindows
+    /// <summary>
+    /// Bảng "Cộng điểm tiềm năng" (ô <c>AddPoint</c> nằm trong gốc của Bản thân, dựng bằng <see cref="HudWindows.DetailShell"/>).
+    /// Giữ chỉ số đang hiện; Bản thân đọc qua host (<c>Host.AddPointStat</c>) để mở lại bảng sau khi dựng lại vì dữ liệu server đổi.
+    /// </summary>
+    sealed class AddPointWindow : HudWindowBase
     {
-        public void AddPoint(int stat)
+        const string Name = "AddPoint";
+
+        /// <summary>Chỉ số của bảng mở gần nhất; chỉ có nghĩa khi bảng còn trong cửa sổ (<see cref="IsOpen"/>).</summary>
+        int _stat = -1;
+
+        public AddPointWindow(HudWindows host) : base(host) { }
+
+        /// <summary>Bảng đang mở trong cửa sổ Bản thân.</summary>
+        internal bool IsOpen => Current == "Self" && CurrentRoot.Find(Name) != null;
+
+        /// <summary>Chỉ số của bảng đang mở, −1 khi đóng.</summary>
+        internal int Stat => IsOpen ? _stat : -1;
+
+        public void Open(int stat)
         {
-            if (_current == null || stat < 0 || stat >= AttributeSpec.Names.Count) return;
-            _addPointStat = stat;
-            HudState s = _hud.State;
-            CharacterRecord c = _hud.Character;
+            if (CurrentRoot == null || stat < 0 || stat >= AttributeSpec.Names.Count) return;
+            _stat = stat;
+            HudState s = Hud.State;
+            CharacterRecord c = Hud.Character;
             int element = c != null ? c.element : AttributeSpec.None;
-            (_, RectTransform f, RectTransform b, float w) = DetailShell("AddPoint", PointSpec.PaneH);
+            (_, RectTransform f, RectTransform b, float w) = Host.DetailShell(Name, PointSpec.PaneH);
             float textW = w - InfoSpec.FrameW - InfoSpec.Inset;
             const float left = InfoSpec.Left, lineH = PointSpec.LineH, step = PointSpec.LineH + PointSpec.LineGap;
             int value = stat < s.Attributes.Length ? s.Attributes[stat] : 0;
@@ -32,25 +49,25 @@ namespace Games.UI.Screens
 
             void Added(string msg)
             {
-                Self(1);
-                AddPoint(stat);
+                Host.Self(1);
+                Open(stat);
                 HudToast(msg);
             }
 
             void One()
             {
                 if (!AttributeRules.CanAdd(s.Potential)) { HudToast(AttributeSpec.NoPoints); return; }
-                Added(_hud.WorldSource?.AddPoints(s, stat, AttributeSpec.AddOneAmount));
+                Added(Hud.WorldSource?.AddPoints(s, stat, AttributeSpec.AddOneAmount));
             }
 
             void Many()
             {
                 if (!AttributeRules.CanAdd(s.Potential)) { HudToast(AttributeSpec.NoPoints); return; }
-                ChatDialog.Open(_current.transform, text =>
+                ChatDialog.Open(CurrentRoot, text =>
                 {
                     AttributeError error = AttributeRules.ManyError(text, s.Potential, out int amount);
                     if (error != AttributeError.None) HudToast(AttributeErrorText.Of(error));
-                    else Added(_hud.WorldSource?.AddPoints(s, stat, amount));
+                    else Added(Hud.WorldSource?.AddPoints(s, stat, amount));
                 }, AttributeSpec.AddManyAsk + AttributeSpec.Names[stat], true);
             }
 

@@ -51,7 +51,7 @@ namespace Games.Tests
             var root = new GameObject("root", typeof(RectTransform));
             try
             {
-                HudWindows.SkillWait w = HudWindows.SkillWait.Open(root.transform, () => "", r => { });
+                SelfWindow.SkillWait w = SelfWindow.SkillWait.Open(root.transform, () => "", r => { });
                 Assume.That(BattleArt.Load() != null && BattleArt.Load().Fx(WaitSpinnerSpec.Sheet) != null);
                 Transform spinner = root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Spinner");
                 Assert.AreEqual(4, spinner.Cast<Transform>().Count(t => t.name.StartsWith("Star ")));

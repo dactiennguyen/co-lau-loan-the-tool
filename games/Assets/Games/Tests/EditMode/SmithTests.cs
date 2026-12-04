@@ -327,9 +327,9 @@ namespace Games.Tests
         [Test]
         public void Result_text_colours()
         {
-            Assert.AreEqual("<color=#228B22>Nâng cấp thành công</color>", HudWindows.SmithRich(SmithSpec.UpgradeOk));
-            Assert.AreEqual("<color=#FF0000>Kết hợp thất bại</color>", HudWindows.SmithRich(SmithSpec.FuseFail));
-            Assert.AreEqual("Tỉ lệ |x| 5", HudWindows.SmithRich("Tỉ lệ |x| 5"));
+            Assert.AreEqual("<color=#228B22>Nâng cấp thành công</color>", SmithWindow.SmithRich(SmithSpec.UpgradeOk));
+            Assert.AreEqual("<color=#FF0000>Kết hợp thất bại</color>", SmithWindow.SmithRich(SmithSpec.FuseFail));
+            Assert.AreEqual("Tỉ lệ |x| 5", SmithWindow.SmithRich("Tỉ lệ |x| 5"));
         }
 
         [Test]

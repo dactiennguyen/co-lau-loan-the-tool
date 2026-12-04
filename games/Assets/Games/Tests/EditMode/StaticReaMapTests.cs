@@ -46,7 +46,7 @@ namespace Games.Tests
             var root = new GameObject("root", typeof(RectTransform));
             try
             {
-                HudWindows.SkillWait.Open(root.transform, () => "", r => { });
+                SelfWindow.SkillWait.Open(root.transform, () => "", r => { });
                 RectTransform[] all = root.GetComponentsInChildren<RectTransform>(true);
                 RectTransform label = all.First(t => t.name == "Label");
                 RectTransform spinner = all.First(t => t.name == "Spinner");

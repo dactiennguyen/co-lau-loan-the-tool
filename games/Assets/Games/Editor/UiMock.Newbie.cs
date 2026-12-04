@@ -90,7 +90,8 @@ namespace Games.EditorTools
                 case "newbie3-upgrade":
                 {
                     hud.Open("self-skills");
-                    var repick = (System.Action<int>)windows.GetType().GetField("_repickSkill", priv).GetValue(windows);
+                    object self = windows.GetType().GetField("_self", priv).GetValue(windows); // SelfWindow
+                    var repick = (System.Action<int>)self.GetType().GetField("_repickSkill", priv).GetValue(self);
                     repick?.Invoke(Games.UI.SkillTreeData.Tree.Tree(c.element)[0].Id);
                     break;
                 }

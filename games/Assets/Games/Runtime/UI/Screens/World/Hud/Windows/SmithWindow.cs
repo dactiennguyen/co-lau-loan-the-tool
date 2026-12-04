@@ -20,7 +20,7 @@ namespace Games.UI.Screens
     /// của game gốc 1.1.2 (captures/evidence-smith-0212/README.md). Trạng thái ở <see cref="SmithBench"/>; mỗi lần đặt / bỏ
     /// món thì hỏi giá Pháp sư (<see cref="ISmithService"/>: server hay nguồn giả Offline).
     /// </summary>
-    sealed partial class HudWindows
+    sealed class SmithWindow : HudWindowBase
     {
         const string SmithName = "Smith";
 
@@ -33,11 +33,13 @@ namespace Games.UI.Screens
         float _mainFlashAt = -1, _targetFlashAt = -1;
         (int from, int to) _mainFlash, _targetFlash;
 
+        public SmithWindow(HudWindows host) : base(host) { }
+
         /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>
-        internal SmithBench SmithBench => Current == SmithName ? _smith : null;
+        internal SmithBench Bench => Current == SmithName ? _smith : null;
 
         /// <summary>Mở cửa sổ của một nút menu Pháp sư: cửa sổ rỗng, tab đầu (như <c>sqjf.a(S,S,I)</c> rồi <c>show</c>).</summary>
-        public void Smith(SmithMode mode, ISmithService service)
+        public void Open(SmithMode mode, ISmithService service)
         {
             RectTransform block = Begin(SmithName, false);
             DetachSmith();
@@ -67,7 +69,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Dữ liệu túi / tiền vừa đổi (server): vẽ lại cửa sổ Pháp sư nếu đang mở.</summary>
-        public void RefreshSmith()
+        public void Refresh()
         {
             if (Current == SmithName) DrawSmith();
         }
@@ -124,7 +126,7 @@ namespace Games.UI.Screens
             return new Rect(box.x, box.y, w, SmithPortrait.H);
         }
 
-        static RectTransform SmithWindowNode(RectTransform block)
+        internal static RectTransform SmithWindowNode(RectTransform block)
         {
             if (!StageMode.Portrait) return UiKit.Node(block, "Window", Spec.Box, Edge.C);
             (int sw, int sh) = StageSize.Current();
@@ -153,7 +155,7 @@ namespace Games.UI.Screens
             else if (b.IsGrid) SmithFuse(stack, g);
             else SmithUpgrade(stack, g);
             if (_smithTab == 0) SmithStart(f, g);
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Xu);
             SmithMoney(f, g, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.XuLock);
             SmithMoney(f, g, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Luong);
@@ -162,12 +164,12 @@ namespace Games.UI.Screens
 
         void SmithTab(int tab)
         {
-            ClosePopupNamed("ItemInfo");
+            Host.ClosePopupNamed("ItemInfo");
             _smithTab = tab;
             DrawSmith();
         }
 
-        void SmithMoney(RectTransform f, SmithGeo g, int i, string icon, Vector2 iconSize, long value)
+        internal static void SmithMoney(RectTransform f, SmithGeo g, int i, string icon, Vector2 iconSize, long value)
         {
             float x = g.MoneyX + g.MoneyStep * i, y = g.MoneyY, mw = g.MoneyW;
             Image box = UiKit.Nine(f, "Money " + i, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, mw, Spec.Money.H);
@@ -278,7 +280,7 @@ namespace Games.UI.Screens
             return sb.ToString();
         }
 
-        Image SmithSlot(Transform parent, string name, ItemStack it, float x, float y, float size, Action click)
+        internal static Image SmithSlot(Transform parent, string name, ItemStack it, float x, float y, float size, Action click)
         {
             Image cell = UiKit.Img(parent, name, HudListSpec.SlotEmpty, x, y, size, size);
             if (it != null) ItemSlot(cell.transform, "Item", it, 0, 0, size, null);
@@ -288,7 +290,7 @@ namespace Games.UI.Screens
 
         void SmithBag(RectTransform stack, SmithGeo g)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
             float inner = g.Stack.width - 2 * Spec.Bag.Inset;
             RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, g.Stack.height - 2 * Spec.Bag.Inset, out _);
@@ -314,7 +316,7 @@ namespace Games.UI.Screens
 
         ItemStack SmithBagItem(int slot)
         {
-            HudState s = _hud.State;
+            HudState s = Hud.State;
             return slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
         }
 
@@ -323,9 +325,9 @@ namespace Games.UI.Screens
         {
             ItemStack raw = SmithBagItem(slot), shown = _smith.Shown(slot, raw);
             if (shown == null) return;
-            var buttons = new List<(string, Action)> { (SmithSpec.Pick, () => { ClosePopupNamed("ItemInfo"); SmithPut(slot, raw, 1); }) };
+            var buttons = new List<(string, Action)> { (SmithSpec.Pick, () => { Host.ClosePopupNamed("ItemInfo"); SmithPut(slot, raw, 1); }) };
             if (_smith.CanPickMany(slot, raw))
-                buttons.Add((SmithSpec.PickMany, () => { ClosePopupNamed("ItemInfo"); SmithAskQuantity(slot, raw); }));
+                buttons.Add((SmithSpec.PickMany, () => { Host.ClosePopupNamed("ItemInfo"); SmithAskQuantity(slot, raw); }));
             SmithInfo(shown, buttons);
         }
 
@@ -333,18 +335,12 @@ namespace Games.UI.Screens
         void SmithPlacedInfo(SmithPlaced p)
         {
             if (p == null) return;
-            var buttons = new List<(string, Action)> { (SmithSpec.TakeOut, () => { ClosePopupNamed("ItemInfo"); SmithTakeOut(p); }) };
-            if (_smith.Main != null) buttons.Add((SmithSpec.Begin, () => { ClosePopupNamed("ItemInfo"); SmithBegin(); }));
+            var buttons = new List<(string, Action)> { (SmithSpec.TakeOut, () => { Host.ClosePopupNamed("ItemInfo"); SmithTakeOut(p); }) };
+            if (_smith.Main != null) buttons.Add((SmithSpec.Begin, () => { Host.ClosePopupNamed("ItemInfo"); SmithBegin(); }));
             SmithInfo(p.Item, buttons);
         }
 
-        void SmithInfo(ItemStack it, List<(string label, Action act)> buttons) => ItemInfo(it, -1, -1, buttons ?? new List<(string, Action)>());
-
-        void ClosePopupNamed(string name)
-        {
-            Transform t = _current != null ? _current.transform.Find(name) : null;
-            if (t != null) UnityEngine.Object.Destroy(t.gameObject);
-        }
+        void SmithInfo(ItemStack it, List<(string label, Action act)> buttons) => Host.ItemInfo(it, -1, -1, buttons ?? new List<(string, Action)>());
 
         void SmithPut(int slot, ItemStack raw, int qty)
         {
@@ -387,7 +383,7 @@ namespace Games.UI.Screens
             if (check != SmithError.None) { HudToast(SmithErrorText.Of(check)); return; }
             if (_smithBusy != null) return;
             if (_smithService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
-            _smithBusy = UiKit.Loading(_current.transform, _smith.BusyText);
+            _smithBusy = UiKit.Loading(CurrentRoot, _smith.BusyText);
             _smithBusy.CloseAfter = SmithSpec.BusyTimeout;
             if (!_smithService.Send(_smith.Request(true)))
             {
@@ -406,14 +402,14 @@ namespace Games.UI.Screens
         {
             if (_smith == null) return;
             _smith.Quote(q);
-            RefreshSmith();
+            Refresh();
         }
 
         void OnSmithPreview(SmithPreview p)
         {
             if (_smith == null) return;
             _smith.Previewed(p);
-            RefreshSmith();
+            Refresh();
         }
 
         void OnSmithResult(SmithResult r)
@@ -428,8 +424,8 @@ namespace Games.UI.Screens
                 _smith.QuietNextQuote();
                 _smithService.Send(_smith.Request(false));
             }
-            _hud.Refresh(); // Offline: tiền trên HUD (Online: gói nhân vật của server)
-            RefreshSmith();
+            Hud.Refresh(); // Offline: tiền trên HUD (Online: gói nhân vật của server)
+            Refresh();
         }
 
         void OnSmithRefused(string text)
@@ -468,7 +464,7 @@ namespace Games.UI.Screens
         {
             int max = Math.Max(1, _smith.MaxMore(slot, raw));
             ItemDef d = Items.Get(raw.ItemId);
-            Image block = UiKit.Image("Quantity", _current.transform, new Color(0, 0, 0, 0));
+            Image block = UiKit.Image("Quantity", CurrentRoot, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             block.gameObject.AddComponent<UiModal>();
             GameObject go = block.gameObject;

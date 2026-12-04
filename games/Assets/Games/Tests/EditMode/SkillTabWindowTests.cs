@@ -82,11 +82,11 @@ namespace Games.Tests
         [Test]
         public void Focus_corners_jump_out_3_every_5_ticks()
         {
-            Assert.AreEqual(0, HudWindows.SkillFocus.Offset(0));
-            Assert.AreEqual(0, HudWindows.SkillFocus.Offset(4));
-            Near(-3 * Tab.BatchScale, HudWindows.SkillFocus.Offset(5), "tick 5");
-            Near(-3 * Tab.BatchScale, HudWindows.SkillFocus.Offset(9), "tick 9");
-            Assert.AreEqual(0, HudWindows.SkillFocus.Offset(10));
+            Assert.AreEqual(0, SelfWindow.SkillFocus.Offset(0));
+            Assert.AreEqual(0, SelfWindow.SkillFocus.Offset(4));
+            Near(-3 * Tab.BatchScale, SelfWindow.SkillFocus.Offset(5), "tick 5");
+            Near(-3 * Tab.BatchScale, SelfWindow.SkillFocus.Offset(9), "tick 9");
+            Assert.AreEqual(0, SelfWindow.SkillFocus.Offset(10));
         }
 
         [Test]
@@ -99,7 +99,7 @@ namespace Games.Tests
             try
             {
                 int taps = 0;
-                HudWindows.SkillTap t = HudWindows.SkillTap.On(go.GetComponent<Image>(), null, () => taps++);
+                SelfWindow.SkillTap t = SelfWindow.SkillTap.On(go.GetComponent<Image>(), null, () => taps++);
                 t.OnPointerClick(new PointerEventData(null) { dragging = true });
                 Assert.AreEqual(0, taps, "released after a drag");
                 t.OnPointerClick(new PointerEventData(null) { dragging = false });
@@ -118,7 +118,7 @@ namespace Games.Tests
             try
             {
                 int picked = -1;
-                var view = new HudWindows.SkillTreeView(root.transform, t, element, null, k => picked = k);
+                var view = new SelfWindow.SkillTreeView(root.transform, t, element, null, k => picked = k);
                 for (int i = 0; i < 9; i++)
                 {
                     int id = element * BattleSkillSpec.Stride + i;
@@ -126,7 +126,7 @@ namespace Games.Tests
                     Image icon = view.Icon(k);
                     Assert.AreEqual("Icon " + id, icon.name);
                     picked = -1;
-                    icon.GetComponent<HudWindows.SkillTap>().OnPointerClick(new PointerEventData(null));
+                    icon.GetComponent<SelfWindow.SkillTap>().OnPointerClick(new PointerEventData(null));
                     Assert.AreEqual(id, t[picked].Id, "detail source for sqfb.f index " + i);
                     Assert.AreEqual(Tree.Name(id), SkillRules.DetailLines(t[picked], 0, t)[0].Text, "detail name for index " + i);
                     var marker = (RectTransform)view.Focus.transform;
@@ -220,7 +220,7 @@ namespace Games.Tests
             {
                 var s = new HudState { Skills = MockSkills.Build(2, new[] { 3, 0, 0, 0, 0, 0, 0, 0, 0 }, Tree), SkillPoints = 9 };
                 string got = null;
-                HudWindows.SkillWait w = HudWindows.SkillWait.Open(root.transform, () => MockSkills.Upgrade(s, 2000, Tree), r => got = r);
+                SelfWindow.SkillWait w = SelfWindow.SkillWait.Open(root.transform, () => MockSkills.Upgrade(s, 2000, Tree), r => got = r);
                 Assert.IsNotNull(root.GetComponentInChildren<UiModal>(), "modal sqjk");
                 Assert.AreEqual(SkillTreeSpec.Detail.Waiting, root.GetComponentsInChildren<Text>().First().text);
                 Assert.AreEqual(3, SkillRules.Level(s.Skills, 2000), "nothing changes before the reply");
@@ -240,7 +240,7 @@ namespace Games.Tests
             try
             {
                 bool replied = false;
-                HudWindows.SkillWait w = HudWindows.SkillWait.Open(root.transform, () => throw new System.InvalidOperationException("boom"), r => replied = true);
+                SelfWindow.SkillWait w = SelfWindow.SkillWait.Open(root.transform, () => throw new System.InvalidOperationException("boom"), r => replied = true);
                 Assert.Throws<System.InvalidOperationException>(w.Step);
                 Assert.IsNull(root.GetComponentInChildren<UiModal>(), "hộp chờ không giữ màn hình");
                 Assert.IsFalse(replied);
@@ -267,12 +267,12 @@ namespace Games.Tests
                 const float s = HudSkillTabSpec.FocusSize, off = -HudSkillTabSpec.FocusBounce, cell = Self.Bag.Cell;
                 var box = new Rect(10, 20, cell, cell);
                 var open = Rect.MinMaxRect(-1000, -1000, 1000, 1000);
-                Rect still = HudWindows.SkillFocus.Corners(box, open, 0, s);
+                Rect still = SelfWindow.SkillFocus.Corners(box, open, 0, s);
                 Assert.AreEqual(new Rect(10, 20, cell - s, cell - s), still);
-                Rect out3 = HudWindows.SkillFocus.Corners(box, open, off, s);
+                Rect out3 = SelfWindow.SkillFocus.Corners(box, open, off, s);
                 Near(10 + off, out3.xMin, "trái ra 3");
                 Near(10 + cell - s - off, out3.xMax, "phải ra 3");
-                Rect clipped = HudWindows.SkillFocus.Corners(box, new Rect(0, 20, 1000, 1000), off, s);
+                Rect clipped = SelfWindow.SkillFocus.Corners(box, new Rect(0, 20, 1000, 1000), off, s);
                 Near(20, clipped.yMin, "kẹp trên = mép widget");
             }
         }

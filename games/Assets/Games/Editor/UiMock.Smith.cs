@@ -33,9 +33,10 @@ namespace Games.EditorTools
             WorldScreen screen = app.Get<WorldScreen>();
             var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", AnyMember).GetValue(screen);
             object windows = typeof(WorldHud).GetField("_windows", AnyMember).GetValue(hud);
+            object smith = windows.GetType().GetField("_smith", AnyMember).GetValue(windows); // SmithWindow
             HudState s = hud.State;
             ItemStack Bag(int slot) => slot < s.BagItems.Count ? s.BagItems[slot] : null;
-            void Put(int slot, int qty = 1) => Call(windows, "SmithPut", slot, Bag(slot), qty);
+            void Put(int slot, int qty = 1) => Call(smith, "SmithPut", slot, Bag(slot), qty);
             int Add(ItemStack it)
             {
                 int slot = s.BagItems.Count;
@@ -65,7 +66,7 @@ namespace Games.EditorTools
                     Put(12);
                     Put(4, 2);
                     Put(10);
-                    if (name == "smith-result") Call(windows, "SmithBegin");
+                    if (name == "smith-result") Call(smith, "SmithBegin");
                     break;
                 case "smith-transmute":
                     Put(12);
@@ -93,7 +94,7 @@ namespace Games.EditorTools
                     int pet = Add(new ItemStack { ItemId = 423, Quantity = 1, Quality = 0 }.Stat(15, 3).Stat(10, 2));
                     Put(pet);
                     Put(Add(new ItemStack { ItemId = 717, Quantity = 5 }));
-                    if (name == "smith-spirit-done") Call(windows, "SmithBegin");
+                    if (name == "smith-spirit-done") Call(smith, "SmithBegin");
                     break;
                 }
                 case "smith-spirit-wash":
@@ -107,7 +108,7 @@ namespace Games.EditorTools
                     {
                         Put(pet);
                         Put(pill);
-                        Call(windows, "SmithBegin");
+                        Call(smith, "SmithBegin");
                     }
                     hud.OpenSmith(name == "smith-spirit-wash" ? SmithMode.SpiritWash : SmithMode.SpiritRelease);
                     Put(pet);
@@ -123,22 +124,22 @@ namespace Games.EditorTools
                     var bat = new ItemStack { ItemId = 425, Quantity = 1, Plus = 8, Quality = 0, Locked = true }
                         .Stat(8, 2).Stat(12, 1).Stat(15, 3).Stat(21, 9).Stat(14, 6).Stat(18, 3).Stat(17, 3);
                     int slot = Add(bat);
-                    Call(windows, "SmithTab", 1);
-                    Call(windows, "SmithBagInfo", slot);
+                    Call(smith, "SmithTab", 1);
+                    Call(smith, "SmithBagInfo", slot);
                     break;
                 }
                 case "smith-bag":
                     Put(12);
                     Put(4, 2);
-                    Call(windows, "SmithTab", 1);
+                    Call(smith, "SmithTab", 1);
                     break;
                 case "smith-info":
-                    Call(windows, "SmithTab", 1);
-                    Call(windows, "SmithBagInfo", 4);
+                    Call(smith, "SmithTab", 1);
+                    Call(smith, "SmithBagInfo", 4);
                     break;
                 case "smith-qty":
-                    Call(windows, "SmithTab", 1);
-                    Call(windows, "SmithAskQuantity", 4, Bag(4));
+                    Call(smith, "SmithTab", 1);
+                    Call(smith, "SmithAskQuantity", 4, Bag(4));
                     break;
             }
             await Task.Delay(200);
