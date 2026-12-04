@@ -1,10 +1,28 @@
 //! Gói nhiệm vụ hằng ngày (README.md, bảng giao thức).
 
-use game_core::daily::{Menu, News};
+use game_core::daily::{DailyNotice, Menu, News, QuestName};
 
 use crate::prelude::*;
+use crate::text::tr;
 
-pub(crate) fn menu_body(cat: &Catalog, m: &Menu) -> Vec<u8> {
+/// Chữ của một dòng menu nhiệm vụ ngày: lời của core (dịch) hay chuỗi có sẵn (test gói).
+pub(crate) trait Label {
+    fn label(&self) -> String;
+}
+
+impl Label for DailyNotice {
+    fn label(&self) -> String {
+        tr(self)
+    }
+}
+
+impl Label for &str {
+    fn label(&self) -> String {
+        self.to_string()
+    }
+}
+
+pub(crate) fn menu_body<L: Label>(cat: &Catalog, m: &Menu<L>) -> Vec<u8> {
     let name = cat.npc(m.npc).map_or("", |n| n.name.as_str());
     m.actions
         .iter()
@@ -12,11 +30,11 @@ pub(crate) fn menu_body(cat: &Catalog, m: &Menu) -> Vec<u8> {
             Writer::new()
                 .u32(m.npc)
                 .str(name)
-                .str(&m.text())
+                .str(&tr(&m.text()))
                 .u8(m.taken)
                 .u8(m.per_day)
                 .u8(m.actions.len() as u8),
-            |w, (a, label)| w.u8(*a).str(label),
+            |w, (a, label)| w.u8(*a).str(&label.label()),
         )
         .into_bytes()
 }
@@ -40,13 +58,19 @@ pub(crate) fn news_body(cat: &Catalog, n: &News) -> Vec<u8> {
                 .u32(q.target)
                 .into_bytes()
         }
-        News::Done { name, rewards } => rewards
-            .iter()
-            .fold(
-                Writer::new().u8(2).str(name).u8(rewards.len() as u8),
-                |w, l| w.str(l),
-            )
-            .into_bytes(),
+        News::Done { name, rewards } => {
+            let name = match name {
+                QuestName::Named(s) => s.clone(),
+                QuestName::Removed(id) => tr(&DailyNotice::RemovedName { id: *id }),
+            };
+            rewards
+                .iter()
+                .fold(
+                    Writer::new().u8(2).str(&name).u8(rewards.len() as u8),
+                    |w, l| w.str(&tr(l)),
+                )
+                .into_bytes()
+        }
         News::Progress { progress, target } => {
             Writer::new().u8(3).u32(*progress).u32(*target).into_bytes()
         }

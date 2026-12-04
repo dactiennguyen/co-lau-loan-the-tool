@@ -3,15 +3,18 @@ use std::fmt;
 use strum::EnumIter;
 
 use super::message::{Msg, TEXT_KEY};
+use crate::activity::ActivityError;
 use crate::auto::AutoError;
 use crate::battle::BattleError;
 use crate::boss::BossError;
 use crate::chat::ChatError;
 use crate::craft::CraftError;
+use crate::daily::DailyError;
 use crate::friends::FriendsError;
 use crate::giftcode::GiftCodeError;
 use crate::ground::GroundError;
 use crate::inventory::InventoryError;
+use crate::lucky::LuckyError;
 use crate::luyen_nguc::LuyenNgucError;
 use crate::mail::MailError;
 use crate::market::MarketError;
@@ -19,6 +22,8 @@ use crate::open::OpenError;
 use crate::ranking::RankingError;
 use crate::shops::ShopsError;
 use crate::smith::SmithError;
+use crate::travel::TravelError;
+use crate::welfare::WelfareError;
 use crate::zones::ZonesError;
 
 /// Lỗi dùng ở nhiều nghiệp vụ (i18n `common.*`).
@@ -101,6 +106,18 @@ pub enum GameError {
     Boss(BossError),
     LuyenNguc(LuyenNgucError),
     Auto(AutoError),
+    Daily(DailyError),
+    Welfare(WelfareError),
+    Activity(ActivityError),
+    Lucky(LuckyError),
+    Travel(TravelError),
+}
+
+/// Chỉ để `EnumIter` liệt kê được biến thể mang lỗi con (`Box<GameError>`); code nghiệp vụ không dùng.
+impl Default for GameError {
+    fn default() -> Self {
+        Self::Text(String::new())
+    }
 }
 
 impl GameError {
@@ -136,6 +153,11 @@ impl Msg for GameError {
             Self::Boss(e) => e.key(),
             Self::LuyenNguc(e) => e.key(),
             Self::Auto(e) => e.key(),
+            Self::Daily(e) => e.key(),
+            Self::Welfare(e) => e.key(),
+            Self::Activity(e) => e.key(),
+            Self::Lucky(e) => e.key(),
+            Self::Travel(e) => e.key(),
         }
     }
 
@@ -161,6 +183,18 @@ impl Msg for GameError {
             Self::Boss(e) => e.args(),
             Self::LuyenNguc(e) => e.args(),
             Self::Auto(e) => e.args(),
+            Self::Daily(e) => e.args(),
+            Self::Welfare(e) => e.args(),
+            Self::Activity(e) => e.args(),
+            Self::Lucky(e) => e.args(),
+            Self::Travel(e) => e.args(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::Welfare(e) => e.nested(),
+            _ => Vec::new(),
         }
     }
 }
@@ -276,6 +310,36 @@ impl From<ZonesError> for GameError {
 impl From<SmithError> for GameError {
     fn from(e: SmithError) -> Self {
         Self::Smith(e)
+    }
+}
+
+impl From<DailyError> for GameError {
+    fn from(e: DailyError) -> Self {
+        Self::Daily(e)
+    }
+}
+
+impl From<WelfareError> for GameError {
+    fn from(e: WelfareError) -> Self {
+        Self::Welfare(e)
+    }
+}
+
+impl From<ActivityError> for GameError {
+    fn from(e: ActivityError) -> Self {
+        Self::Activity(e)
+    }
+}
+
+impl From<LuckyError> for GameError {
+    fn from(e: LuckyError) -> Self {
+        Self::Lucky(e)
+    }
+}
+
+impl From<TravelError> for GameError {
+    fn from(e: TravelError) -> Self {
+        Self::Travel(e)
     }
 }
 

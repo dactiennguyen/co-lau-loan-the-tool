@@ -216,8 +216,13 @@ fn long_text_wraps_by_words() {
     assert_eq!(wrap("a\nbb cc", 4), "a\nbb\ncc");
     assert_eq!(wrap("dàiquáđộrộng x", 3), "dàiquáđộrộng\nx");
     assert_eq!(wrap("", 5), "");
-    let help = crate::activity::help(&crate::activity::ActivityRules::default());
-    let wrapped = wrap(&help, LINE_MAX);
+    // Cách tính điểm của Điểm năng động: câu dài nhất của menu server tự làm.
+    let help = "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: 5 điểm (tối đa 3 \
+                nhiệm vụ / ngày); Thắng 10 / 20 / 30 trận đánh quái trong ngày: +2 điểm mỗi mốc (quái không quá thấp \
+                so với con); Tham gia Bạch Hổ (cấp 30+): 3 điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm \
+                (tối đa 4 / ngày). Đủ 100 điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ \
+                500 người đổi đầu tiên có suất.";
+    let wrapped = wrap(help, LINE_MAX);
     assert!(wrapped.split('\n').all(|l| l.chars().count() <= LINE_MAX));
     assert_eq!(wrapped.replace('\n', " "), help);
 }

@@ -37,7 +37,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             let today = (shared.today)();
             plain(w, shared, conn, peer, |cat, p, out| {
-                daily::act(cat, p, npc, action, today, out).map_err(GameError::from)
+                daily::act(cat, p, npc, action, today, out)
             })
             .await?;
         }

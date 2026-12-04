@@ -2,20 +2,13 @@
 //! Luật: docs/rules/movement.md#khoá-bản-đồ. Số đo của game gốc: docs/app/map-travel.md.
 //! Hàm chỉ đổi `Player` và `Outcome`; server chạy chúng trong `Store::update_player` (một transaction).
 
-use crate::action::Outcome;
+use crate::action::{GameError, Outcome};
 use crate::data::{Catalog, PortalKind, PORTAL_RANGE};
 use crate::model::Player;
 use crate::quests;
 
-/// Lời từ chối, đúng từng byte chữ của `s2c/1256` game gốc (captures MT1, HB1, MP1–MP3, B6).
-pub const CLOSED: &str = "Khu vực này hiện tại chưa mở";
-pub const QUEST: &str = "Bạn cần hoàn thành nhiệm vụ trước khi tới đây";
-pub const BLOCKED: &str = "Không thể chuyển khu vực";
-
-/// "Bạn phải đạt cấp 130 mới vào được Cổ Phong": tên là tên bản đồ đến.
-pub fn level_text(level: u16, map_name: &str) -> String {
-    format!("Bạn phải đạt cấp {level} mới vào được {map_name}")
-}
+mod messages;
+pub use messages::TravelError;
 
 /// Kết quả một lần qua cổng được.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,16 +28,19 @@ pub fn has_quest(p: &Player, quest: u32) -> bool {
 /// Thứ tự kiểm như game gốc: chưa mở, rồi cấp, rồi nhiệm vụ (S3 cấp 79 nhận lời cấp 80 của Tam Khê dù chưa tới nhiệm vụ;
 /// MP1 cấp 98 nhận lời cấp 100 của Nguyệt Đàm; HB1 nhận "chưa mở" ở M16, M17). `level` là cấp phải đạt: `min_level` của
 /// cổng khi đi bằng cổng, cấp của dòng khi đi bằng Bản đồ thế giới (dữ liệu bắt hai số bằng nhau).
-fn refusal(cat: &Catalog, p: &Player, map: u16, level: u16) -> Option<String> {
+fn refusal(cat: &Catalog, p: &Player, map: u16, level: u16) -> Option<TravelError> {
     let region = cat.world_map.region(map);
     if region.is_some_and(|r| r.closed) {
-        return Some(CLOSED.to_string());
+        return Some(TravelError::Closed);
     }
     if p.character.level < level {
-        return Some(level_text(level, &cat.map_name(map)));
+        return Some(TravelError::Level {
+            level,
+            map: cat.map_name(map),
+        });
     }
     if region.is_some_and(|r| !has_quest(p, r.quest)) {
-        return Some(QUEST.to_string());
+        return Some(TravelError::Quest);
     }
     None
 }
@@ -82,21 +78,22 @@ pub fn use_portal(
     p: &mut Player,
     id: u32,
     out: &mut Outcome,
-) -> Result<Passage, String> {
-    let portal = cat
-        .portal(id)
-        .ok_or_else(|| format!("Không có cổng {id}"))?;
+) -> Result<Passage, GameError> {
+    let portal = cat.portal(id).ok_or(TravelError::NoPortal { id })?;
     let c = &p.character;
     if portal.map != c.map || !portal.reaches(c.x, c.y, PORTAL_RANGE) {
-        return Err(format!("Hãy lại gần {} để đi qua", portal.name));
+        return Err(TravelError::ComeCloser {
+            portal: portal.name.clone(),
+        }
+        .into());
     }
     match portal.kind {
         PortalKind::WorldMap => return Ok(Passage::WorldMap),
-        PortalKind::Closed => return Err(BLOCKED.to_string()),
+        PortalKind::Closed => return Err(TravelError::Blocked.into()),
         PortalKind::Map => {}
     }
     if let Some(e) = refusal(cat, p, portal.to_map, portal.min_level) {
-        return Err(e);
+        return Err(e.into());
     }
     quests::entered_map(cat, p, portal.to_map, portal.to_x, portal.to_y, out);
     arrived(cat, p, out);
@@ -110,14 +107,14 @@ pub fn enter_region(
     p: &mut Player,
     row: u8,
     out: &mut Outcome,
-) -> Result<(), String> {
+) -> Result<(), GameError> {
     let wm = &cat.world_map;
-    let region = wm.row(row).ok_or_else(|| BLOCKED.to_string())?;
+    let region = wm.row(row).ok_or(TravelError::Blocked)?;
     if let Some(e) = refusal(cat, p, region.map, region.level) {
-        return Err(e);
+        return Err(e.into());
     }
     if cat.map(region.map).is_none() {
-        return Err(CLOSED.to_string());
+        return Err(TravelError::Closed.into());
     }
     quests::entered_map(cat, p, region.map, wm.arrive_x, wm.arrive_y, out);
     arrived(cat, p, out);

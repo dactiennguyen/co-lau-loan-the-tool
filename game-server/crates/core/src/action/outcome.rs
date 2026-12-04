@@ -4,12 +4,12 @@ use super::Notices;
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Outcome {
     /// Lời NPC của nhiệm vụ `(mã NPC, lời)`; hộp thoại chỉ có nút OK.
-    pub says: Vec<(u32, String)>,
+    pub says: Vec<(u32, crate::quests::Say)>,
     /// NPC không có việc nhiệm vụ: server gửi lời và menu gốc của NPC này (`npc_menu::root`), sau các lời trong `says`.
     pub greeted: Option<u32>,
     pub accepted: Vec<u32>,
     /// `(mã, các dòng phần thưởng)`.
-    pub completed: Vec<(u32, Vec<String>)>,
+    pub completed: Vec<(u32, Vec<crate::quests::QuestNotice>)>,
     /// Gói Notice theo thứ tự.
     pub notices: Notices,
     pub quests_changed: bool,

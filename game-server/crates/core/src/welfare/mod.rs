@@ -3,13 +3,14 @@
 //! không nhận được hai lần kể cả khi hai gói tới cùng lúc (khoá dòng nhân vật). Giờ là ms Unix, ngày theo giờ Việt Nam.
 
 mod config;
+mod messages;
 
 pub use config::*;
+pub use messages::{PartName, WelfareError, WelfareNotice};
 
-use crate::action::Outcome;
+use crate::action::{GameError, Notice, Outcome};
 use crate::data::Catalog;
 use crate::items::{self, Grant};
-use crate::mail::FULL_BAG;
 use crate::model::{Player, Welfare};
 use crate::rules::{days_in_month, Date};
 use crate::wallet::{self, Currency};
@@ -37,12 +38,6 @@ pub const DOT_LEVEL: u8 = 1 << 1;
 pub const DOT_MONTH: u8 = 1 << 2;
 pub const DOT_CHECK_IN: u8 = 1 << 3;
 
-pub const CHECKED: &str = "Hôm nay bạn đã điểm danh";
-pub const NOTHING: &str = "Không có phần thưởng nào để nhận";
-pub const ALREADY: &str = "Phần thưởng này đã nhận rồi";
-pub const NOT_YET_TEXT: &str = "Chưa đủ điều kiện nhận phần thưởng này";
-pub const CLOSED: &str = "Điểm danh chưa mở";
-
 pub const DAY_MS: u64 = 86_400_000;
 const VN_MS: u64 = 7 * 3_600_000;
 
@@ -63,16 +58,6 @@ pub fn next_reset(now: u64) -> u64 {
 
 fn month_key(d: Date) -> u32 {
     d.year.max(0) as u32 * 100 + d.month
-}
-
-pub fn part_name(part: u8) -> &'static str {
-    match part {
-        CHECK_IN => "Điểm danh",
-        MONTH => "Điểm danh tháng",
-        LEVEL => "Quà thăng cấp",
-        ONLINE => "Online mỗi ngày",
-        _ => "",
-    }
 }
 
 fn rows(cat: &Catalog, part: u8) -> Option<&[Milestone]> {
@@ -240,7 +225,7 @@ pub struct Row {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Part {
     pub part: u8,
-    pub name: &'static str,
+    pub name: PartName,
     /// "2026-11", "-", "2026-11-20" như kỳ của game gốc.
     pub period: String,
     pub progress: u32,
@@ -267,18 +252,19 @@ pub fn view(cat: &Catalog, p: &Player, since: Option<u64>, now: u64) -> View {
     let today = day_of(now);
     let month = format!("{:04}-{:02}", today.year, today.month);
     let periods = [
-        (MONTH, month.clone()),
-        (LEVEL, "-".to_string()),
+        (MONTH, PartName::Month, month.clone()),
+        (LEVEL, PartName::Level, "-".to_string()),
         (
             ONLINE,
+            PartName::Online,
             format!("{:04}-{:02}-{:02}", today.year, today.month, today.day),
         ),
     ];
     let parts = periods
         .into_iter()
-        .map(|(part, period)| Part {
+        .map(|(part, name, period)| Part {
             part,
-            name: part_name(part),
+            name,
             period,
             progress: progress(part, level, w, since, now),
             rows: statuses(cat, part, level, w, since, now)
@@ -309,18 +295,19 @@ pub fn view(cat: &Catalog, p: &Player, since: Option<u64>, now: u64) -> View {
 pub struct Done {
     pub what: u8,
     pub ok: bool,
-    pub text: String,
+    /// Cùng lời với thông báo (`WelfareNotice`); server dịch khi ghi gói.
+    pub text: Notice,
     /// Chỉ số quà ngày vừa nhận; `NO_PICK` khi không phải điểm danh hay không được.
     pub pick: u8,
     pub claimed: Vec<u32>,
 }
 
 impl Done {
-    fn refused(what: u8, text: String) -> Self {
+    fn refused(what: u8, text: WelfareNotice) -> Self {
         Done {
             what,
             ok: false,
-            text,
+            text: text.into(),
             pick: NO_PICK,
             claimed: Vec::new(),
         }
@@ -328,9 +315,9 @@ impl Done {
 }
 
 /// Cả hoặc không gì. Xu khóa vượt trần hay túi đầy thì không đổi gì và trả câu báo.
-fn give(cat: &Catalog, p: &mut Player, g: &Gift, out: &mut Outcome) -> Result<(), String> {
+fn give(cat: &Catalog, p: &mut Player, g: &Gift, out: &mut Outcome) -> Result<(), GameError> {
     if !wallet::fits(&p.character, Currency::XuKhoa, g.xu_khoa) {
-        return Err(wallet::over_cap(Currency::XuKhoa));
+        return Err(wallet::over_cap(Currency::XuKhoa).into());
     }
     if !g.items.is_empty() {
         let grants: Vec<Grant> = g
@@ -339,7 +326,7 @@ fn give(cat: &Catalog, p: &mut Player, g: &Gift, out: &mut Outcome) -> Result<()
             .map(|&(id, qty)| Grant::locked(id, qty))
             .collect();
         if !items::give(cat, p, &grants) {
-            return Err(FULL_BAG.into());
+            return Err(WelfareError::FullBag.into());
         }
         out.bag_changed = true;
     }
@@ -366,30 +353,37 @@ pub fn check_in(
     now: u64,
     seed: u64,
     out: &mut Outcome,
-) -> Result<Done, String> {
+) -> Result<Done, GameError> {
     let gifts = &cat.welfare.day;
     if gifts.is_empty() {
-        return Err(CLOSED.into());
+        return Err(WelfareError::Closed.into());
     }
     roll(&mut p.welfare, now);
     let today = day_of(now);
     let bit = 1u32 << (today.day - 1);
     if p.welfare.days & bit != 0 {
-        out.notices.push(CHECKED);
-        return Ok(Done::refused(CHECK_IN, CHECKED.into()));
+        out.notices.push(WelfareNotice::Checked);
+        return Ok(Done::refused(CHECK_IN, WelfareNotice::Checked));
     }
     let pick = day_pick(gifts.len(), p.character.id, today, seed);
     let g = &gifts[pick];
     if let Err(e) = give(cat, p, g, out) {
-        out.notices.push(e.clone());
-        return Ok(Done::refused(CHECK_IN, e));
+        let n = WelfareNotice::Refused {
+            reason: Box::new(e),
+        };
+        out.notices.push(n.clone());
+        return Ok(Done::refused(CHECK_IN, n));
     }
     p.welfare.days |= bit;
     let claimed = month_auto(cat, p, now, out);
     Ok(Done {
         what: CHECK_IN,
         ok: true,
-        text: format!("Điểm danh ngày {}: nhận {}", today.day, g.text(cat)),
+        text: WelfareNotice::CheckedIn {
+            day: today.day,
+            gift: g.text(cat),
+        }
+        .into(),
         pick: pick as u8,
         claimed,
     })
@@ -410,13 +404,14 @@ fn month_auto(cat: &Catalog, p: &mut Player, now: u64, out: &mut Outcome) -> Vec
         match give(cat, p, &m.gift, out) {
             Ok(()) => {
                 claimed.push(m.id);
-                out.notices.push(format!(
-                    "Điểm danh đủ {} ngày: nhận {}",
-                    m.need,
-                    m.gift.text(cat)
-                ));
+                out.notices.push(WelfareNotice::MonthReward {
+                    need: m.need,
+                    gift: m.gift.text(cat),
+                });
             }
-            Err(e) => out.notices.push(e),
+            Err(e) => out.notices.push(WelfareNotice::Refused {
+                reason: Box::new(e),
+            }),
         }
     }
     p.welfare.month_claimed.extend(&claimed);
@@ -433,10 +428,10 @@ pub fn claim(
     since: Option<u64>,
     now: u64,
     out: &mut Outcome,
-) -> Result<Done, String> {
-    if rows(cat, part).is_none() {
-        return Err(format!("Không có phần {part} trong Phúc lợi"));
-    }
+) -> Result<Done, GameError> {
+    let (Some(_), Some(name)) = (rows(cat, part), PartName::of(part)) else {
+        return Err(WelfareError::NoPart { part }.into());
+    };
     roll(&mut p.welfare, now);
     let all = statuses(cat, part, p.character.level, &p.welfare, since, now);
     let targets: Vec<&Milestone> = if id == ALL {
@@ -446,22 +441,22 @@ pub fn claim(
             .collect()
     } else {
         let Some(&(m, s)) = all.iter().find(|(m, _)| m.id == id) else {
-            return Err(format!("Không có mốc {id} trong {}", part_name(part)));
+            return Err(WelfareError::NoMilestone { id, part: name }.into());
         };
         let refused = match s {
-            CLAIMED => Some(ALREADY),
-            NOT_YET => Some(NOT_YET_TEXT),
+            CLAIMED => Some(WelfareNotice::Already),
+            NOT_YET => Some(WelfareNotice::NotYet),
             _ => None,
         };
         if let Some(text) = refused {
-            out.notices.push(text);
-            return Ok(Done::refused(part, text.into()));
+            out.notices.push(text.clone());
+            return Ok(Done::refused(part, text));
         }
         vec![m]
     };
     if targets.is_empty() {
-        out.notices.push(NOTHING);
-        return Ok(Done::refused(part, NOTHING.into()));
+        out.notices.push(WelfareNotice::Nothing);
+        return Ok(Done::refused(part, WelfareNotice::Nothing));
     }
     let mut claimed = Vec::new();
     let mut skipped = 0;
@@ -481,17 +476,23 @@ pub fn claim(
         LEVEL => w.level_claimed.extend(&claimed),
         _ => w.online_claimed.extend(&claimed),
     }
-    let n = claimed.len();
+    let n = claimed.len() as u32;
     let text = match reason {
-        None => format!("Đã nhận {n} phần thưởng"),
-        Some(e) if n == 0 => e,
-        Some(e) => format!("Đã nhận {n} phần thưởng, còn {skipped} phần thưởng chưa nhận: {e}"),
+        None => WelfareNotice::Claimed { n },
+        Some(e) if n == 0 => WelfareNotice::Refused {
+            reason: Box::new(e),
+        },
+        Some(e) => WelfareNotice::ClaimedSome {
+            n,
+            skipped,
+            reason: Box::new(e),
+        },
     };
     out.notices.push(text.clone());
     Ok(Done {
         what: part,
         ok: n > 0,
-        text,
+        text: text.into(),
         pick: NO_PICK,
         claimed,
     })

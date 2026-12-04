@@ -33,7 +33,7 @@ fn player(cat: &Catalog, level: u16) -> Player {
     }
 }
 
-fn accept(cat: &Catalog, p: &mut Player, today: Date) -> Result<Outcome, String> {
+fn accept(cat: &Catalog, p: &mut Player, today: Date) -> Result<Outcome, GameError> {
     let mut out = Outcome::default();
     act(cat, p, cat.daily.npc, ACCEPT, today, &mut out).map(|()| out)
 }
@@ -95,31 +95,37 @@ fn three_per_day_cancel_still_counts_and_midnight_resets() {
     assert_eq!(
         (m.text(), m.actions.clone()),
         (
-            "Hôm nay con đã nhận 0/3 nhiệm vụ hàng ngày.".to_string(),
-            vec![(ACCEPT, "Nhận nhiệm vụ")]
+            DailyNotice::Menu {
+                taken: 0,
+                per_day: 3
+            },
+            vec![(ACCEPT, DailyNotice::AcceptLabel)]
         )
     );
     for n in 1..=3u8 {
         let out = accept(&cat, &mut p, DAY).unwrap();
-        assert_eq!(out.notices, ["Nhận nhiệm vụ hàng ngày thành công."]);
+        assert_eq!(out.notices, [Notice::from(DailyNotice::Accepted)]);
         assert!(matches!(out.daily[..], [News::Quest(_)]));
         assert_eq!(
             menu(&cat, &p, 102, DAY).unwrap().actions,
-            [(CANCEL, "Hủy nhiệm vụ hiện tại")]
+            [(CANCEL, DailyNotice::CancelLabel)]
         );
         assert_eq!(
             accept(&cat, &mut p, DAY).unwrap_err(),
-            "Con đang làm một nhiệm vụ hàng ngày rồi."
+            GameError::from(DailyError::HasQuest)
         );
         let mut out = Outcome::default();
         act(&cat, &mut p, 102, CANCEL, DAY, &mut out).unwrap();
         assert_eq!(out.daily, [News::None]);
-        assert_eq!(out.notices, ["Hủy nhiệm vụ thành công"]);
+        assert_eq!(out.notices, [Notice::from(DailyNotice::Cancelled)]);
         assert_eq!(taken_today(&p, DAY), n);
     }
     assert_eq!(
         accept(&cat, &mut p, DAY).unwrap_err(),
-        "Hôm nay con đã nhận đủ 3/3 nhiệm vụ hàng ngày."
+        GameError::from(DailyError::TakenAll {
+            taken: 3,
+            per_day: 3
+        })
     );
     assert_eq!(menu(&cat, &p, 102, NEXT).unwrap().taken, 0);
     accept(&cat, &mut p, NEXT).unwrap();
@@ -132,12 +138,13 @@ fn the_npc_must_be_the_daily_one_and_near() {
     let mut p = player(&cat, 5);
     assert_eq!(
         menu(&cat, &p, 1, DAY).unwrap_err(),
-        "NPC này không giao nhiệm vụ hàng ngày"
+        GameError::from(DailyError::NotDailyNpc)
     );
     p.character.x += 400;
-    assert!(menu(&cat, &p, 102, DAY)
-        .unwrap_err()
-        .starts_with("Hãy lại gần"));
+    assert!(matches!(
+        menu(&cat, &p, 102, DAY).unwrap_err(),
+        GameError::Daily(DailyError::ComeCloser { .. })
+    ));
     assert!(accept(&cat, &mut p, DAY).is_err());
     assert_eq!(p.daily, Daily::default(), "từ chối thì không tốn lượt");
 }
@@ -217,7 +224,9 @@ fn completing_pays_by_the_level_when_taken() {
     let mut out = Outcome::default();
     assert_eq!(
         act(&cat, &mut p, 102, COMPLETE, DAY, &mut out).unwrap_err(),
-        "Nhiệm vụ chưa xong: Sử dụng 0/3 vật phẩm trong trận đấu"
+        GameError::from(DailyError::NotDone {
+            what: "Sử dụng 0/3 vật phẩm trong trận đấu".into()
+        })
     );
     for _ in 0..3 {
         used_item(&cat, &mut p, &mut out);
@@ -225,8 +234,8 @@ fn completing_pays_by_the_level_when_taken() {
     assert_eq!(
         menu(&cat, &p, 102, DAY).unwrap().actions,
         [
-            (COMPLETE, "Hoàn thành nhiệm vụ"),
-            (CANCEL, "Hủy nhiệm vụ hiện tại")
+            (COMPLETE, DailyNotice::CompleteLabel),
+            (CANCEL, DailyNotice::CancelLabel)
         ]
     );
     p.character.level = 25;
@@ -237,7 +246,10 @@ fn completing_pays_by_the_level_when_taken() {
         out.daily,
         [News::Done {
             name: "Sử dụng vật phẩm".into(),
-            rewards: vec![format!("{exp} kinh nghiệm"), format!("{xu} xu khóa")]
+            rewards: vec![
+                Notice::from(DailyNotice::RewardExp { exp }),
+                Notice::from(DailyNotice::RewardXuKhoa { xu })
+            ]
         }]
     );
     assert_eq!(

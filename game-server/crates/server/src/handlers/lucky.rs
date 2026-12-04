@@ -1,7 +1,7 @@
 //! Lật hình may mắn (`docs/rules/lucky.md`): trừ vé, bốc lưới, nhận quà và đếm lượt trong ngày trong transaction của
 //! nhân vật; trả LuckyResult rồi các gói đổi (CharacterInfo, BagSlots, Durability, Notice).
 
-use game_core::lucky;
+use game_core::lucky::{self, LuckyError};
 use game_core::rng::Rng;
 
 use crate::packets::lucky::{refused_body, result_body};
@@ -41,7 +41,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             Err(e) => {
                 refused = Some(e.clone());
-                Err(e.into())
+                Err(e)
             }
         }
     })
@@ -53,8 +53,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send_outcome(w, cat, &p, &out, true).await?;
         }
         _ => {
-            let e = refused.unwrap_or_else(|| "Không lật được".to_string());
-            send(w, s2c::LUCKY_RESULT, &refused_body(mode, cell, &e)).await?;
+            let e = refused.unwrap_or_else(|| LuckyError::Failed.into());
+            let text = crate::text::tr(&e);
+            send(w, s2c::LUCKY_RESULT, &refused_body(mode, cell, &text)).await?;
         }
     }
     Ok(())

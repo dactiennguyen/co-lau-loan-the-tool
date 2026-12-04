@@ -24,7 +24,9 @@ fn cards(w: Writer, cat: &Catalog, list: &[Card]) -> Writer {
 pub(crate) fn result_body(cat: &Catalog, f: &Flipped) -> Vec<u8> {
     let w = Writer::new().u8(1).u8(f.mode).u8(f.cell);
     let w = cards(w, cat, &f.board);
-    cards(w, cat, &f.rewards).str(&f.text).into_bytes()
+    cards(w, cat, &f.rewards)
+        .str(&crate::text::tr(&f.text))
+        .into_bytes()
 }
 
 /// LuckyResult không được: `u8 0, u8 chế độ, u8 ô, u8 0, u8 0, str lời` (server gửi thêm Notice cùng lời).

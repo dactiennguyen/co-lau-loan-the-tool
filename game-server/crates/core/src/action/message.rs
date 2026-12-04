@@ -1,15 +1,20 @@
+use crate::activity::ActivityNotice;
 use crate::battle::BattleNotice;
 use crate::boss::BossNotice;
 use crate::craft::CraftNotice;
+use crate::daily::DailyNotice;
 use crate::friends::FriendsNotice;
 use crate::giftcode::GiftCodeNotice;
 use crate::ground::GroundNotice;
 use crate::inventory::InventoryNotice;
+use crate::lucky::LuckyNotice;
 use crate::luyen_nguc::LuyenNgucNotice;
 use crate::mail::MailNotice;
 use crate::market::MarketNotice;
 use crate::open::OpenNotice;
+use crate::quests::QuestNotice;
 use crate::shops::ShopsNotice;
+use crate::welfare::WelfareNotice;
 
 /// Lời hiển thị: khoá i18n (`<thư mục>.<tên>`, ví dụ `inventory.repaired`) và tham số (`%{tên}` trong câu).
 pub trait Msg {
@@ -17,6 +22,26 @@ pub trait Msg {
 
     fn args(&self) -> Vec<(&'static str, String)> {
         Vec::new()
+    }
+
+    /// Tham số là một lời khác (ví dụ lý do dừng là một lỗi): nơi dịch dịch lời đó cùng ngôn ngữ rồi chèn vào `%{tên}`.
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        Vec::new()
+    }
+}
+
+/// Để `nested` trả lời con đang nằm trong enum mà không phải chép.
+impl<M: Msg + ?Sized> Msg for &M {
+    fn key(&self) -> &'static str {
+        (**self).key()
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        (**self).args()
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        (**self).nested()
     }
 }
 
@@ -40,6 +65,11 @@ pub enum Notice {
     Battle(BattleNotice),
     Boss(BossNotice),
     LuyenNguc(LuyenNgucNotice),
+    Daily(DailyNotice),
+    Welfare(WelfareNotice),
+    Activity(ActivityNotice),
+    Lucky(LuckyNotice),
+    Quest(QuestNotice),
 }
 
 impl Notice {
@@ -68,6 +98,11 @@ impl Msg for Notice {
             Self::Battle(n) => n.key(),
             Self::Boss(n) => n.key(),
             Self::LuyenNguc(n) => n.key(),
+            Self::Daily(n) => n.key(),
+            Self::Welfare(n) => n.key(),
+            Self::Activity(n) => n.key(),
+            Self::Lucky(n) => n.key(),
+            Self::Quest(n) => n.key(),
         }
     }
 
@@ -86,6 +121,19 @@ impl Msg for Notice {
             Self::Battle(n) => n.args(),
             Self::Boss(n) => n.args(),
             Self::LuyenNguc(n) => n.args(),
+            Self::Daily(n) => n.args(),
+            Self::Welfare(n) => n.args(),
+            Self::Activity(n) => n.args(),
+            Self::Lucky(n) => n.args(),
+            Self::Quest(n) => n.args(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::Welfare(n) => n.nested(),
+            Self::Lucky(n) => n.nested(),
+            _ => Vec::new(),
         }
     }
 }
@@ -153,6 +201,36 @@ impl From<GiftCodeNotice> for Notice {
 impl From<FriendsNotice> for Notice {
     fn from(n: FriendsNotice) -> Self {
         Self::Friends(n)
+    }
+}
+
+impl From<DailyNotice> for Notice {
+    fn from(n: DailyNotice) -> Self {
+        Self::Daily(n)
+    }
+}
+
+impl From<WelfareNotice> for Notice {
+    fn from(n: WelfareNotice) -> Self {
+        Self::Welfare(n)
+    }
+}
+
+impl From<ActivityNotice> for Notice {
+    fn from(n: ActivityNotice) -> Self {
+        Self::Activity(n)
+    }
+}
+
+impl From<LuckyNotice> for Notice {
+    fn from(n: LuckyNotice) -> Self {
+        Self::Lucky(n)
+    }
+}
+
+impl From<QuestNotice> for Notice {
+    fn from(n: QuestNotice) -> Self {
+        Self::Quest(n)
     }
 }
 
