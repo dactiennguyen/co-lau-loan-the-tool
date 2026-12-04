@@ -7,7 +7,7 @@ Phiên **DT1** (04/12/2026, game 1.2.0): nick mania4 (bậc 101-150) trên đi�
 - Cửa vào là **Vệ Binh Lê Dũng** (npc 111) ở Làng Thanh Khê M1, chỗ (1167, 672). `c2s/13 ("M1", 111)` → `s2c/57` "Ngươi muốn về doanh trại của sứ quân hay vào Đấu Trường?" [Vào doanh trại, Vào Đấu Trường, Đóng]. [Đo DT1]
 - Chọn dòng 1: `c2s/57 (1, "M1", 111)` → `s2c/13 ("M29", 28, 0, 0xff)` → `c2s/11 "M29"` → `s2c/11` (4479 byte) → `c2s/43` → `s2c/43`. Không mất phí. [Đo DT1]
 - Ra: **Người Dẫn Đường** (npc 170) "Ngươi muốn rời Đấu Trường?" [Rời Đấu Trường, Đóng]; dòng 0 → `s2c/13 "M1"`, đứng lại cạnh Vệ Binh. [Đo DT1]
-- Dòng "Vào doanh trại" dẫn sang map Doanh Trại (NPC Lính Gác Doanh "Rời doanh trại?"). **Chưa bắt**: chưa có bố cục map, mã map hay NPC.
+- Dòng "Vào doanh trại" dẫn sang map Doanh Trại `M26` của sứ quân: xem [21-doanh-trai](21-doanh-trai.md) (DT4).
 
 ## Map M29
 
@@ -162,5 +162,4 @@ Phiên **DT3** (04/12, 22:53–22:57) đo nốt các chỗ còn mở bằng `due
 - Trận của chính mình: báo danh khi đang mở, hàng chờ, ghép trận, bắt đầu trận (`s2c/22` kiểu 9 với mình là một bên), cộng/trừ điểm, `0x69` khi đang trong hàng, thư thưởng ngày. Phiên kế tiếp là 20:00–20:45 ngày 05/12.
 - Khiêu chiến: công thức sát thương người đánh người (xem CS1 ở trên); luật chọn người đi trước (cần nhân vật thứ ba); client có vẽ ô đối thủ chọn từ `s2c/47` không; luật "từ cấp 10" (cần nhân vật dưới cấp 10); trường hợp cả hai cùng đứng ngoài M29 (đã đo: người mời ở M1 bị server chặn); trận có tính giờ đi tiếp khi một bên mất kết nối hay không.
 - Tab "Đấu" của bảng nhiệm vụ ("Đấu Trường đóng · mở lúc 20:00", "Bạc 101-150 · 1.000 điểm", "Hôm nay" 3 ô, "Tuần 0/15 trận", "Phiên kế: ngày mai") đã thấy trên máy, nhưng chưa xác định gói dữ liệu của nó. Có thể là `s2c/1269 0x69`, chưa kiểm.
-- Map Doanh Trại.
 - Bản làm lại chưa có M29, NPC 168–170, cửa hàng Lôi Đài hay server Đấu Trường.

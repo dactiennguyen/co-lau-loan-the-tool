@@ -39,6 +39,7 @@ Gói 9 chứa prefix nhân vật; 29 chứa mapId; 11 chứa bản đồ/khu v�
 | Người chơi với nhau (menu chạm vào người chơi, Xem thông tin, Kết bạn, Bạn bè, chat riêng, Gửi thư kèm đồ) và Điểm danh tháng (`c2s/1232`, quà ngày ngẫu nhiên vào thẳng túi), Quà thăng cấp và Quà online (`c2s/1233`) | [18-players-checkin](18-players-checkin.md) |
 | Luyện Ngục: Cổng Luyện Ngục (M15), Luyện Ngục 1–4 (M18–M21, cần Nhẫn Luyện Ngục, quái cấp 30–150), Hang Bạch Hổ (M24) | [19-luyen-nguc](19-luyen-nguc.md) |
 | Đấu Trường (M29, vào qua Vệ Binh Lê Dũng ở Thanh Khê): 3 NPC, luật và thưởng, cửa hàng Lôi Đài, các loại con của `s2c/1269`, xem trận (`c2s/49`, `s2c/22` kiểu 9, nền `bkplay_arena`) | [20-dau-truong](20-dau-truong.md) |
+| Doanh Trại (M26, vào qua Vệ Binh Lê Dũng): trại của sứ quân, 4 NPC (164–167), đánh phỉ (Tiễu phỉ, Phỉ tướng), bảng Hậu cần: Binh pháp (`s2c/1265 1a`) và Quân nhu (`s2c/1265 1c`) | [21-doanh-trai](21-doanh-trai.md) |
 | Mọi gói client gửi được: hàm dựng, opcode, kiểu từng trường | [c2s-builders](../c2s-builders.md) |
 
 ## Danh sách gói
