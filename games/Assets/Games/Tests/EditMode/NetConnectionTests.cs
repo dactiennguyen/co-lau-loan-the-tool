@@ -122,13 +122,31 @@ namespace Games.Tests
         public void NetClientTellsAKickFromADrop()
         {
             const string locked = "Tài khoản đã bị khoá tới 14:30 05/12/2026. Lý do: thử";
-            foreach (bool kick in new[] { true, false })
+            // together: Kicked chung một lần ghi với Welcome, tới trong lần đọc của bắt tay (CI 04/12 bắt được đúng cảnh này).
+            foreach ((bool kick, bool together) in new[] { (true, false), (true, true), (false, false) })
             {
                 using (var server = new FakeServer(async s =>
                 {
                     await ReadFrame(s, new FrameDecoder(), new Queue<Frame>());
-                    await Write(s, Opcodes.S2C.Welcome, Welcome("Thử"));
-                    if (kick) await Write(s, Opcodes.S2C.Kicked, new PacketWriter().Str(locked).ToArray());
+                    byte[] welcome = FrameCodec.Encode(Opcodes.S2C.Welcome, Welcome("Thử"));
+                    byte[] kicked = FrameCodec.Encode(Opcodes.S2C.Kicked, new PacketWriter().Str(locked).ToArray());
+                    if (together)
+                    {
+                        var both = new byte[welcome.Length + kicked.Length];
+                        Buffer.BlockCopy(welcome, 0, both, 0, welcome.Length);
+                        Buffer.BlockCopy(kicked, 0, both, welcome.Length, kicked.Length);
+                        await s.WriteAsync(both, 0, both.Length);
+                    }
+                    else
+                    {
+                        await s.WriteAsync(welcome, 0, welcome.Length);
+                        if (kick)
+                        {
+                            await s.FlushAsync();
+                            await Task.Delay(50);
+                            await s.WriteAsync(kicked, 0, kicked.Length);
+                        }
+                    }
                     await s.FlushAsync();
                 }))
                 using (var net = new NetClient(server.Uri))
@@ -143,7 +161,7 @@ namespace Games.Tests
                         Thread.Sleep(5);
                     }
                     Assert.IsNotNull(closed, kick ? "bị đẩy" : "server đóng");
-                    Assert.AreEqual(kick, net.ByServer);
+                    Assert.AreEqual(kick, net.ByServer, together ? "Kicked chung lần đọc với Welcome" : "Kicked gói riêng");
                     if (kick) Assert.AreEqual(locked, closed);
                     net.Disconnect();
                     Assert.IsFalse(net.ByServer, "đóng từ phía client thì xoá cờ");

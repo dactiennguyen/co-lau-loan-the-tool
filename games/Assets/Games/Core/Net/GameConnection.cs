@@ -165,8 +165,8 @@ namespace Games.Core.Net
                 if (n == 0) throw new IOException("Server đóng kết nối khi bắt tay");
                 decoder.Feed(buf, 0, n, frames);
             }
-            // Server chỉ gửi Welcome rồi đợi; gói thừa (nếu có) đưa vào hàng đợi để không mất.
-            for (int i = 1; i < frames.Count; i++) _inbox.Enqueue(frames[i]);
+            // Gói tới cùng lần đọc với Welcome (ví dụ Kicked ngay sau đó) đưa vào hàng đợi như vòng đọc, để không mất cờ ByServer.
+            for (int i = 1; i < frames.Count; i++) Receive(frames[i]);
             return frames[0];
         }
 
@@ -186,16 +186,7 @@ namespace Games.Core.Net
                     }
                     frames.Clear();
                     decoder.Feed(buf, 0, n, frames);
-                    foreach (Frame f in frames)
-                    {
-                        if (f.Opcode == Opcodes.S2C.Pong) Meter.Received(NowMs);
-                        if (f.Opcode == Opcodes.S2C.Error || f.Opcode == Opcodes.S2C.Kicked)
-                        {
-                            CloseReason = SafeReason(f);
-                            ByServer = true;
-                        }
-                        _inbox.Enqueue(f);
-                    }
+                    foreach (Frame f in frames) Receive(f);
                 }
             }
             catch (Exception e) when (!(e is OperationCanceledException) || !_cts.IsCancellationRequested)
@@ -205,6 +196,18 @@ namespace Games.Core.Net
             catch (OperationCanceledException)
             {
             }
+        }
+
+        /// <summary>Một gói đọc được (lúc bắt tay hay trong vòng đọc): Pong cho đồng hồ ping, Error/Kicked ghi câu của server.</summary>
+        void Receive(Frame f)
+        {
+            if (f.Opcode == Opcodes.S2C.Pong) Meter.Received(NowMs);
+            if (f.Opcode == Opcodes.S2C.Error || f.Opcode == Opcodes.S2C.Kicked)
+            {
+                CloseReason = SafeReason(f);
+                ByServer = true;
+            }
+            _inbox.Enqueue(f);
         }
 
         static string SafeReason(Frame f)
