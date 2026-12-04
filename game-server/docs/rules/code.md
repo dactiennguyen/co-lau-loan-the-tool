@@ -60,8 +60,15 @@ Chuyển một nghiệp vụ (mỗi nghiệp vụ một commit):
 4. Test của nghiệp vụ so enum (`assert_eq!(r, Err(E::HpFull.into()))`), không so câu.
 5. `cargo test --workspace`: test TCP vẫn so câu qua gói tin và phải qua nguyên.
 
-Đã chuyển: `inventory`, `CommonError`, `ProtocolError`. Còn lại: smith, market, mail, quests, welfare, daily, giftcode, craft,
-battle/fight, boss, shops, open, lucky, activity, auto, friends, chat, ranking, travel, zones, admin.
+Câu có trong một lời khác (lý do bên trong một thông báo): để lời con là trường của biến thể và trả nó ở `Msg::nested()`;
+`tr` dịch lời con cùng ngôn ngữ rồi đặt vào `%{tên}` (ví dụ `WelfareNotice::ClaimedSome { reason }`).
+
+Đã chuyển: `CommonError` (gồm lỗi máy chủ, túi đầy), `ProtocolError` (gồm opcode lạ), inventory, smith, gear, mail,
+giftcode, friends, chat, zones, shops, market (tìm, lọc), craft, ground, open, ranking, battle/fight, boss, luyen_nguc,
+auto, mobs, daily, welfare, activity, lucky, quests, travel, movement.
+Còn lại: accounts và đăng ký/đăng nhập (`rules::check_*`, `server/accounts`, `handlers/auth`, `crates/public`), tạo nhân
+vật, helper dùng chung (`wallet`, `items`, `stats`, `gear::Stat::name`, `npc_menu::reach`), lỗi và thư của chợ trời trong
+storage (`market::Done`), admin.
 
 ## Số có nghĩa nghiệp vụ là enum
 
