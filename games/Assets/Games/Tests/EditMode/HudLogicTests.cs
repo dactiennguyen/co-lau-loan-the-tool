@@ -114,11 +114,11 @@ namespace Games.Tests
         [Test]
         public void Mail_button_and_dot_move_right_when_the_top_up_button_is_hidden()
         {
-            Assert.IsTrue(new HudState().TopUpButton, "chưa có nguồn: mặc định hiện");
-            Assert.IsFalse(new HudState().TopUpEnabled, "máy chủ chưa có nạp: mặc định tắt");
+            Assert.IsTrue(new HudState().TopUp.Button, "chưa có nguồn: mặc định hiện");
+            Assert.IsFalse(new HudState().TopUp.Enabled, "máy chủ chưa có nạp: mặc định tắt");
             Assert.IsFalse(HudLogic.TopUpShown(new HudState()), "nạp tắt thì ẩn nút Nạp");
-            Assert.IsTrue(HudLogic.TopUpShown(new HudState { TopUpEnabled = true }));
-            Assert.IsFalse(HudLogic.TopUpShown(new HudState { TopUpEnabled = true, TopUpButton = false }), "gốc: !sqo.d()");
+            Assert.IsTrue(HudLogic.TopUpShown(new HudState { TopUp = { Enabled = true } }));
+            Assert.IsFalse(HudLogic.TopUpShown(new HudState { TopUp = { Enabled = true, Button = false } }), "gốc: !sqo.d()");
             Assert.AreEqual(718f, HudLogic.MailX(true));
             Assert.AreEqual(768f, HudLogic.MailX(false));
             Assert.AreEqual(new Rect(750, 12, 14, 14), HudLogic.MailDot(true));

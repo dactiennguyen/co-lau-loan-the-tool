@@ -52,7 +52,7 @@ namespace Games.UI.Screens
         {
             HudState s = Hud.State;
             CharacterRecord c = Hud.Character;
-            return (StageMode.Portrait, c, c != null ? c.element : 0, s.TopUpEnabled, s.BagOpen, StatRows(s).Count);
+            return (StageMode.Portrait, c, c != null ? c.element : 0, s.TopUp.Enabled, s.Items.BagOpen, StatRows(s).Count);
         }
 
         /// <summary>
@@ -120,7 +120,7 @@ namespace Games.UI.Screens
                 if (run.Refresh() && v.EquipFocusKind == kind) _equipFocus?.Hide();
             foreach ((int slot, HudRun run) in v.Bag)
                 if (run.Refresh() && v.BagFocusSlot == slot) _bagFocus?.Hide();
-            v.Potential.text = s.Potential.ToString();
+            v.Potential.text = s.Character.Potential.ToString();
             for (int i = 0; i < v.AttrValues.Length; i++) v.AttrValues[i].text = AttrValue(s, i);
             List<KeyValuePair<string, string>> stats = StatRows(s);
             for (int i = 0; i < v.StatKeys.Length && i < stats.Count; i++)
@@ -177,7 +177,7 @@ namespace Games.UI.Screens
 
         static string IdLine(Text idText, HudState s, bool portrait)
         {
-            string line = "ID: " + s.Id;
+            string line = "ID: " + s.Character.Id;
             return portrait ? Ellipsize(idText, line, SelfPortrait.Id.width) : line;
         }
 
@@ -186,21 +186,21 @@ namespace Games.UI.Screens
         /// <summary>Thanh HP (0), EXP (1), Thể lực (2): phần đầy và chữ.</summary>
         static (float ratio, string text) BarValue(HudState s, int row) => row switch
         {
-            0 => (s.MaxHp > 0 ? (float)s.Hp / s.MaxHp : 0, $"{s.Hp}/{s.MaxHp}"),
-            1 => (s.ExpPercent / 100f, HudInfo.Percent(s.ExpPercent)),
-            _ => (s.MaxStamina > 0 ? (float)s.Stamina / s.MaxStamina : 0, $"{s.Stamina}/{s.MaxStamina}"),
+            0 => (s.Character.MaxHp > 0 ? (float)s.Character.Hp / s.Character.MaxHp : 0, $"{s.Character.Hp}/{s.Character.MaxHp}"),
+            1 => (s.Character.ExpPercent / 100f, HudInfo.Percent(s.Character.ExpPercent)),
+            _ => (s.Character.MaxStamina > 0 ? (float)s.Character.Stamina / s.Character.MaxStamina : 0, $"{s.Character.Stamina}/{s.Character.MaxStamina}"),
         };
 
         /// <summary>Ô tiền Xu (0), Xu khoá (1), Lượng (2).</summary>
-        static long MoneyValue(HudState s, int slot) => slot == 0 ? s.Xu : slot == 1 ? s.XuLock : s.Luong;
+        static long MoneyValue(HudState s, int slot) => slot == 0 ? s.Money.Xu : slot == 1 ? s.Money.XuLock : s.Money.Luong;
 
-        static string AttrValue(HudState s, int i) => s.Attributes.Length > i ? s.Attributes[i].ToString() : "0";
+        static string AttrValue(HudState s, int i) => s.Character.Attributes.Length > i ? s.Character.Attributes[i].ToString() : "0";
 
-        static List<KeyValuePair<string, string>> StatRows(HudState s) => s.Stats.Count > 0 ? s.Stats : HudSelfSpec.Stats.Defaults;
+        static List<KeyValuePair<string, string>> StatRows(HudState s) => s.Character.Stats.Count > 0 ? s.Character.Stats : HudSelfSpec.Stats.Defaults;
 
-        static ItemStack WornAt(HudState s, int kind) => kind < s.Equipped.Length ? s.Equipped[kind] : null;
+        static ItemStack WornAt(HudState s, int kind) => kind < s.Items.Equipped.Length ? s.Items.Equipped[kind] : null;
 
-        static ItemStack BagAt(HudState s, int slot) => slot < s.BagItems.Count ? s.BagItems[slot] : null;
+        static ItemStack BagAt(HudState s, int slot) => slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
 
         public void Open(int tab)
         {
@@ -235,11 +235,11 @@ namespace Games.UI.Screens
             Text nameText = UiKit.Txt(f, "Name", c != null ? c.name : "", TextStyle.Heading(g.NameSize, Ink, TextAnchor.MiddleLeft), nameRect);
             nameText.text = Ellipsize(nameText, nameText.text, nameRect.width);
             (v.Name, v.NameWidth) = (nameText, nameRect.width);
-            Text idText = UiKit.Txt(f, "Id", "ID: " + s.Id, TextStyle.Heading(g.IdSize, Ink, TextAnchor.MiddleLeft), g.Id);
+            Text idText = UiKit.Txt(f, "Id", "ID: " + s.Character.Id, TextStyle.Heading(g.IdSize, Ink, TextAnchor.MiddleLeft), g.Id);
             idText.text = IdLine(idText, s, portrait);
             v.Id = idText;
             Image copy = UiKit.Img(f, "Copy", HudCommonSpec.Copy, g.Copy);
-            UiKit.Click(copy, () => { GUIUtility.systemCopyBuffer = s.Id.ToString(); UiKit.Toast(f, L.T("self.toast.id_copied")); });
+            UiKit.Click(copy, () => { GUIUtility.systemCopyBuffer = s.Character.Id.ToString(); UiKit.Toast(f, L.T("self.toast.id_copied")); });
             _equipFocus = SkillFocus.Make(f);
             WornItems(f, v);
             RectTransform stand = UiKit.Node(f, "Character", g.CharacterFoot);
@@ -266,8 +266,8 @@ namespace Games.UI.Screens
                 Hud.LookChanged();
             });
 
-            v.Money[0] = Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, MoneyValue(s, 0), s.TopUpEnabled);
-            v.Money[1] = Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, MoneyValue(s, 1), s.TopUpEnabled);
+            v.Money[0] = Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, MoneyValue(s, 0), s.TopUp.Enabled);
+            v.Money[1] = Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, MoneyValue(s, 1), s.TopUp.Enabled);
             v.Money[2] = Money(f, "Luong", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 2, MoneyValue(s, 2), false);
 
             string[] names = { L.T("self.tab.gear"), L.T("self.tab.stats"), L.T("self.tab.skills") };
@@ -469,14 +469,14 @@ namespace Games.UI.Screens
             int cols = p ? SelfPortrait.Bag.Cols : SelfSpec.Bag.Cols;
             RectTransform grid = Scroll(page, "BagGrid", viewX, viewY, viewW, viewH, out _);
             float x0 = (p ? SelfPortrait.Bag.X : SelfSpec.Bag.X) - viewX, y0 = (p ? SelfPortrait.Bag.Y : SelfSpec.Bag.Y) - viewY;
-            int rows = ItemSlotRules.Rows(s.BagOpen, cols);
+            int rows = ItemSlotRules.Rows(s.Items.BagOpen, cols);
             float contentH = Mathf.Max(viewH, y0 + step * rows);
             ContentHeight(grid, contentH);
             var clip = new Rect(0, 0, viewW, contentH);
             for (int i = 0; i < rows * cols; i++)
             {
                 float x = x0 + step * (i % cols), y = y0 + step * (i / cols);
-                if (ItemSlotRules.Locked(i, s.BagOpen))
+                if (ItemSlotRules.Locked(i, s.Items.BagOpen))
                 {
                     UiKit.Img(grid, "Locked " + i, HudListSpec.SlotLocked, x, y, cell, cell);
                     continue;
@@ -520,7 +520,7 @@ namespace Games.UI.Screens
             }
             Panel(page, "Stats", SelfSpec.PagePanel);
             UiKit.Txt(page, "PotentialTitle", L.T("self.stats.potential_title"), TextStyle.Body(SelfSpec.Stats.TitleSize, Ink, TextAnchor.MiddleLeft), SelfSpec.Stats.PotentialTitle);
-            v.Potential = UiKit.Txt(page, "Potential", s.Potential.ToString(), TextStyle.Body(SelfSpec.Stats.TitleSize, Ink, TextAnchor.MiddleRight), SelfSpec.Stats.Potential);
+            v.Potential = UiKit.Txt(page, "Potential", s.Character.Potential.ToString(), TextStyle.Body(SelfSpec.Stats.TitleSize, Ink, TextAnchor.MiddleRight), SelfSpec.Stats.Potential);
             IReadOnlyList<string> attrs = AttributeSpec.Names;
             v.AttrValues = new Text[attrs.Count];
             v.StatPlus = new Image[attrs.Count];
@@ -562,7 +562,7 @@ namespace Games.UI.Screens
         {
             Panel(page, "Stats", SelfPortrait.PagePanel);
             UiKit.Txt(page, "PotentialTitle", L.T("self.stats.potential_title"), TextStyle.Body(PortraitStats.TitleSize, Ink, TextAnchor.MiddleLeft), PortraitStats.PotentialTitle);
-            v.Potential = UiKit.Txt(page, "Potential", s.Potential.ToString(), TextStyle.Body(PortraitStats.TitleSize, Ink, TextAnchor.MiddleRight), PortraitStats.Potential);
+            v.Potential = UiKit.Txt(page, "Potential", s.Character.Potential.ToString(), TextStyle.Body(PortraitStats.TitleSize, Ink, TextAnchor.MiddleRight), PortraitStats.Potential);
             IReadOnlyList<string> attrs = AttributeSpec.Names;
             v.AttrValues = new Text[attrs.Count];
             v.StatPlus = new Image[attrs.Count];
@@ -630,7 +630,7 @@ namespace Games.UI.Screens
             void DrawTree()
             {
                 levels = SkillRules.Levels(tree, s.Skills);
-                points.text = SkillTreeSpec.Detail.Points + Dots(s.SkillPoints);
+                points.text = SkillTreeSpec.Detail.Points + Dots(s.Character.SkillPoints);
                 treeView.Draw(levels);
             }
 
@@ -683,7 +683,7 @@ namespace Games.UI.Screens
             {
                 int sel = state.Selected;
                 if (sel < 0) return;
-                int code = SkillRules.Check(tree, levels, sel, c != null ? c.level : 0, s.SkillPoints);
+                int code = SkillRules.Check(tree, levels, sel, c != null ? c.level : 0, s.Character.SkillPoints);
                 if (code != SkillTreeSpec.Check.Ok)
                 {
                     HudToast(SkillRules.Message(code, tree, levels, sel));

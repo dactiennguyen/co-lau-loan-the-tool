@@ -29,7 +29,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Số lượt còn lại: Online là số Vé may mắn trong túi (<c>sqin.a(39)</c>), Offline là số của nguồn giả.</summary>
-        int LuckyTickets() => Hud.LuckyHandler != null ? LuckyBoard.Tickets(Hud.State.BagItems) : Hud.State.LuckyFlips;
+        int LuckyTickets() => Hud.LuckyHandler != null ? LuckyBoard.Tickets(Hud.State.Items.Bag) : Hud.State.Welfare.LuckyFlips;
 
         void Build()
         {

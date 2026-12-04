@@ -150,31 +150,31 @@ namespace Games.Tests
         public void Board_fills_the_hud_and_drops_the_mock_data()
         {
             var s = new HudState();
-            s.LevelUpMilestones.Add(new HudState.Milestone { Id = 999 });
-            s.CheckinRewards.Add(new HudState.Reward());
-            s.WelfareDot = true;
-            s.CheckedIn = true;
+            s.Welfare.LevelUpMilestones.Add(new WelfareState.Milestone { Id = 999 });
+            s.Welfare.CheckinRewards.Add(new WelfareState.Reward());
+            s.Welfare.Dot = true;
+            s.Welfare.CheckedIn = true;
             WelfareView.Apply(s, null, 0);
-            Assert.AreEqual((false, false, false, 0, 0), (s.WelfareDot, s.WelfareLoaded, s.CheckedIn, s.LevelUpMilestones.Count, s.CheckinRewards.Count),
+            Assert.AreEqual((false, false, false, 0, 0), (s.Welfare.Dot, s.Welfare.Loaded, s.Welfare.CheckedIn, s.Welfare.LevelUpMilestones.Count, s.Welfare.CheckinRewards.Count),
                 "Online chưa có bảng: không hiện dữ liệu mẫu của nguồn giả");
 
-            s.CheckinRewardIndex = 1;
+            s.Welfare.CheckinRewardIndex = 1;
             WelfareView.Apply(s, Sample(false), WelfareMessages.DotCheckIn);
-            Assert.AreEqual((true, true, false, -1), (s.WelfareDot, s.WelfareLoaded, s.CheckedIn, s.CheckinRewardIndex));
-            Assert.AreEqual((2026, 11, 20, 30, 0x00040000), (s.CheckinYear, s.CheckinMonth, s.CheckinDay, s.CheckinDaysInMonth, s.CheckinMask));
-            Assert.AreEqual(2, s.CheckinRewards.Count);
-            Assert.AreEqual((WelfareView.XuLockItem, 1500, false), (s.CheckinRewards[0].ItemId, s.CheckinRewards[0].Quantity, s.CheckinRewards[0].Locked));
-            Assert.AreEqual((416, "Đá cấp 6", 1, true), (s.CheckinRewards[1].ItemId, s.CheckinRewards[1].Name, s.CheckinRewards[1].Quantity, s.CheckinRewards[1].Locked));
-            CollectionAssert.AreEqual(new long[] { 303, 307, 308, 309 }, s.LevelUpMilestones.Select(m => m.Id).ToArray());
-            CollectionAssert.AreEqual(new[] { 10, 51, 75, 101 }, s.LevelUpMilestones.Select(m => m.Need).ToArray());
-            CollectionAssert.AreEqual(new[] { 2, 1, 1, 0 }, s.LevelUpMilestones.Select(m => m.State).ToArray());
-            Assert.AreEqual((25000, 1), (s.LevelUpMilestones[0].Rewards[0].Quantity, s.LevelUpMilestones[0].Rewards.Count));
-            Assert.AreEqual(70, s.OnlineMinutes);
-            CollectionAssert.AreEqual(new[] { 30, 60, 120 }, s.OnlineMilestones.Select(m => m.Need).ToArray());
+            Assert.AreEqual((true, true, false, -1), (s.Welfare.Dot, s.Welfare.Loaded, s.Welfare.CheckedIn, s.Welfare.CheckinRewardIndex));
+            Assert.AreEqual((2026, 11, 20, 30, 0x00040000), (s.Welfare.CheckinYear, s.Welfare.CheckinMonth, s.Welfare.CheckinDay, s.Welfare.CheckinDaysInMonth, s.Welfare.CheckinMask));
+            Assert.AreEqual(2, s.Welfare.CheckinRewards.Count);
+            Assert.AreEqual((WelfareView.XuLockItem, 1500, false), (s.Welfare.CheckinRewards[0].ItemId, s.Welfare.CheckinRewards[0].Quantity, s.Welfare.CheckinRewards[0].Locked));
+            Assert.AreEqual((416, "Đá cấp 6", 1, true), (s.Welfare.CheckinRewards[1].ItemId, s.Welfare.CheckinRewards[1].Name, s.Welfare.CheckinRewards[1].Quantity, s.Welfare.CheckinRewards[1].Locked));
+            CollectionAssert.AreEqual(new long[] { 303, 307, 308, 309 }, s.Welfare.LevelUpMilestones.Select(m => m.Id).ToArray());
+            CollectionAssert.AreEqual(new[] { 10, 51, 75, 101 }, s.Welfare.LevelUpMilestones.Select(m => m.Need).ToArray());
+            CollectionAssert.AreEqual(new[] { 2, 1, 1, 0 }, s.Welfare.LevelUpMilestones.Select(m => m.State).ToArray());
+            Assert.AreEqual((25000, 1), (s.Welfare.LevelUpMilestones[0].Rewards[0].Quantity, s.Welfare.LevelUpMilestones[0].Rewards.Count));
+            Assert.AreEqual(70, s.Welfare.OnlineMinutes);
+            CollectionAssert.AreEqual(new[] { 30, 60, 120 }, s.Welfare.OnlineMilestones.Select(m => m.Need).ToArray());
 
-            s.CheckinRewardIndex = 1;
+            s.Welfare.CheckinRewardIndex = 1;
             WelfareView.Apply(s, Sample(true), 0);
-            Assert.AreEqual((false, true, 1), (s.WelfareDot, s.CheckedIn, s.CheckinRewardIndex), "đã điểm danh: giữ khung quà vừa nhận");
+            Assert.AreEqual((false, true, 1), (s.Welfare.Dot, s.Welfare.CheckedIn, s.Welfare.CheckinRewardIndex), "đã điểm danh: giữ khung quà vừa nhận");
 
             Assert.IsTrue(WelfareView.Month("2026-02", out int y, out int m));
             Assert.AreEqual((2026, 2), (y, m));
@@ -187,14 +187,14 @@ namespace Games.Tests
             var router = new PacketRouter();
             var welfare = new RemoteWelfare(router, (op, p) => true);
             var source = new RemoteWorldSource(new RemoteCharacter(router, (op, p) => true), null) { Welfare = welfare };
-            var s = new HudState { WelfareDot = true };
-            s.OnlineMilestones.Add(new HudState.Milestone { Id = 1 });
+            var s = new HudState { Welfare = { Dot = true } };
+            s.Welfare.OnlineMilestones.Add(new WelfareState.Milestone { Id = 1 });
             source.Fill(s, null);
-            Assert.AreEqual((false, 0), (s.WelfareDot, s.OnlineMilestones.Count));
+            Assert.AreEqual((false, 0), (s.Welfare.Dot, s.Welfare.OnlineMilestones.Count));
             router.Dispatch(new Frame(Opcodes.S2C.WelfareInfo, WelfareMessages.Info(Sample(false))));
             router.Dispatch(new Frame(Opcodes.S2C.WelfareDots, WelfareMessages.Dots(WelfareMessages.DotOnline)));
             source.ApplyWelfare(s);
-            Assert.AreEqual((true, 3), (s.WelfareDot, s.OnlineMilestones.Count));
+            Assert.AreEqual((true, 3), (s.Welfare.Dot, s.Welfare.OnlineMilestones.Count));
         }
 
         sealed class FakeHandler : IWelfareHandler
@@ -231,7 +231,7 @@ namespace Games.Tests
                 Press(Find(page, "Điểm danh"));
                 CollectionAssert.AreEqual(new[] { "open", "checkin" }, h.Calls, "bấm lần hai lúc đang chờ: bỏ qua");
 
-                hud.State.Welfare.Answered();
+                hud.State.Welfare.Box.Answered();
                 WelfareView.Apply(hud.State, Sample(true), 0);
                 hud.WelfareUpdated();
                 page = Find(win, "Page");

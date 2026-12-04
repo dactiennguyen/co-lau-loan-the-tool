@@ -4,6 +4,11 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
+        public ClanState Clan { get; } = new ClanState();
+    }
+
+    public sealed class ClanState
+    {
         public sealed class Clan
         {
             public string Name = "", Leader = "";
@@ -31,18 +36,18 @@ namespace Games.UI.Screens
             public bool Online;
         }
 
-        public string ClanName = "";
-        public int ClanLevel, ClanPrestige, ClanFund, ClanWeekMerit, ClanUpkeep, ClanFlag;
-        public string ClanNotice = "";
-        public string ClanLeader = "";
-        public int ClanCapacity = 30, ClanPrestigeNext, ClanFundMax, ClanDonated, ClanDonateMax = 50;
-        public int ClanRaidLeft, ClanRaidMax, ClanBossLeft, ClanBossMax;
+        public string Name = "";
+        public int Level, Prestige, Fund, WeekMerit, Upkeep, Flag;
+        public string Notice = "";
+        public string Leader = "";
+        public int Capacity = 30, PrestigeNext, FundMax, Donated, DonateMax = 50;
+        public int RaidLeft, RaidMax, BossLeft, BossMax;
 
-        public List<ClanGoal> ClanGoals = new List<ClanGoal>();
+        public List<ClanGoal> Goals = new List<ClanGoal>();
 
-        public List<ClanLog> ClanLogs = new List<ClanLog>();
+        public List<ClanLog> Logs = new List<ClanLog>();
 
-        public List<ClanMember> ClanMembers = new List<ClanMember>();
+        public List<ClanMember> Members = new List<ClanMember>();
 
         public List<Clan> Clans = new List<Clan>();
     }

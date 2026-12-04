@@ -115,20 +115,20 @@ namespace Games.Tests
             {
                 var purged = new List<long>();
                 hud.ChatPurged += purged.Add;
-                hud.Hear(new HudState.ChatLine { Channel = HudState.ChatNear, Name = "NguoiChoiA", Text = "a", SenderId = 1001 });
-                hud.Hear(new HudState.ChatLine { Channel = HudState.ChatNear, Name = "NguoiChoiB", Text = "b", SenderId = 1002 });
+                hud.Hear(new ChatState.ChatLine { Channel = ChatState.ChatNear, Name = "NguoiChoiA", Text = "a", SenderId = 1001 });
+                hud.Hear(new ChatState.ChatLine { Channel = ChatState.ChatNear, Name = "NguoiChoiB", Text = "b", SenderId = 1002 });
                 hud.BlockChat(1001, "NguoiChoiA");
-                Assert.IsTrue(hud.State.IsBlocked(1001));
-                CollectionAssert.AreEqual(new[] { 1002L }, hud.State.ChatLines.Select(l => l.SenderId).ToArray());
+                Assert.IsTrue(hud.State.Social.IsBlocked(1001));
+                CollectionAssert.AreEqual(new[] { 1002L }, hud.State.Chat.Lines.Select(l => l.SenderId).ToArray());
                 CollectionAssert.AreEqual(new[] { 1001L }, purged);
 
-                hud.Hear(new HudState.ChatLine { Channel = HudState.ChatNear, Name = "NguoiChoiA", Text = "c", SenderId = 1001 });
-                Assert.AreEqual(1, hud.State.ChatLines.Count, "tin mới của người bị chặn bị bỏ");
+                hud.Hear(new ChatState.ChatLine { Channel = ChatState.ChatNear, Name = "NguoiChoiA", Text = "c", SenderId = 1001 });
+                Assert.AreEqual(1, hud.State.Chat.Lines.Count, "tin mới của người bị chặn bị bỏ");
 
                 hud.OpenPlayerMenu(Target(), null);
                 Assert.AreEqual(PlayerAction.UnblockChat, hud.PlayerMenu.Items.Last());
                 Assert.IsTrue(hud.PlayerMenu.Press(PlayerAction.UnblockChat));
-                Assert.IsFalse(hud.State.IsBlocked(1001));
+                Assert.IsFalse(hud.State.Social.IsBlocked(1001));
             });
         }
 
@@ -139,13 +139,13 @@ namespace Games.Tests
             {
                 var social = new FakeSocial();
                 hud.SocialHandler = social;
-                hud.Hear(new HudState.ChatLine { Channel = HudState.ChatNear, Name = "NguoiChoiA", Text = "a", SenderId = 1001 });
+                hud.Hear(new ChatState.ChatLine { Channel = ChatState.ChatNear, Name = "NguoiChoiA", Text = "a", SenderId = 1001 });
                 hud.BlockChat(1001, "NguoiChoiA");
                 CollectionAssert.AreEqual(new[] { "block 1001" }, social.Calls);
-                Assert.IsFalse(hud.State.IsBlocked(1001), "danh sách đổi khi RemoteSocial báo");
-                hud.SetBlocked(new[] { new HudState.BlockedPlayer { Id = 1001, Name = "NguoiChoiA" } }, new[] { 1001L });
-                Assert.IsTrue(hud.State.IsBlocked(1001));
-                Assert.IsEmpty(hud.State.ChatLines);
+                Assert.IsFalse(hud.State.Social.IsBlocked(1001), "danh sách đổi khi RemoteSocial báo");
+                hud.SetBlocked(new[] { new SocialState.BlockedPlayer { Id = 1001, Name = "NguoiChoiA" } }, new[] { 1001L });
+                Assert.IsTrue(hud.State.Social.IsBlocked(1001));
+                Assert.IsEmpty(hud.State.Chat.Lines);
             });
         }
 
@@ -218,7 +218,7 @@ namespace Games.Tests
             {
                 hud.SocialHandler = new FakeSocial();
                 hud.RunPlayerAction(PlayerAction.ViewInfo, Target());
-                var sheet = new HudState.PlayerSheet
+                var sheet = new SocialState.PlayerSheet
                 {
                     Id = 1001, Look = new CharacterRecord { name = "NguoiChoiA", level = 30, element = 2 }, Hp = 50, MaxHp = 100, ExpPercent = 12.5f,
                     Base = new[] { 1, 2, 3, 4 }, Total = new[] { 1, 2, 3, 4 },
@@ -243,7 +243,7 @@ namespace Games.Tests
                 Id = 7, Found = true, Character = new CharacterBlock { Name = "Kiếm Khách", Element = 1, Level = 12 }, Hp = 200, MaxHp = 132, Exp = 350, ExpNext = 700,
                 Base = new uint[] { 24, 13, 12, 22 }, Gear = new uint[] { 1, 2, 3, 4 }, Attack = 27, Crit = 6,
             };
-            HudState.PlayerSheet v = RemoteSocialHandler.Sheet(s);
+            SocialState.PlayerSheet v = RemoteSocialHandler.Sheet(s);
             CollectionAssert.AreEqual(new[] { 24, 12, 13, 22 }, v.Base, "server CL, TP, NL, TL → HUD CL, NL, TP, TL");
             CollectionAssert.AreEqual(new[] { 25, 15, 15, 26 }, v.Total);
             Assert.AreEqual(132, (int)v.Hp);

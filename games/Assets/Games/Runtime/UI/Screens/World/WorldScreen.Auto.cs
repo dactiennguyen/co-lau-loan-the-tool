@@ -50,7 +50,7 @@ namespace Games.UI.Screens
 
         int MapId => Host._view?.Map != null ? Host._view.Map.id : -1;
 
-        int ZoneNow => Host._hud != null ? Host._hud.State.Zone : 0;
+        int ZoneNow => Host._hud != null ? Host._hud.State.Zone.Current : 0;
 
         int Level => App != null && App.Character != null ? App.Character.level : 0;
 
@@ -64,11 +64,11 @@ namespace Games.UI.Screens
                 Host._hud.AutoStartHandler = OnAutoStart;
                 Host._hud.AutoStopHandler = () => AutoFarm.UserStop(AutoNow);
                 Host._hud.AutoBar.Place = () => (MapId, ZoneNow);
-                Host._hud.State.LoadAutoPieces();
+                Host._hud.State.Auto.LoadPieces();
             }
             // docs/app/auto-fight-original.md#bản-120-icon-tự-động-trên-hud: máy chủ gốc gửi com.mh.a.sqh = 1 (s2c/1209) nên hàng sự
             // kiện có ô thứ năm "Tự động"; bản làm lại luôn có tự động (Online lẫn Offline) nên bật như máy chủ gốc.
-            Host._hud.State.QuickRowFull = true;
+            Host._hud.State.Frame.QuickRowFull = true;
             if (_auto != auto)
             {
                 if (_auto != null) _auto.Status -= OnAutoStatus;
@@ -143,15 +143,15 @@ namespace Games.UI.Screens
             HudState s = Host._hud.State;
             AutoSettings saved = AutoFarm.Active ? AutoFarm.Running : AutoSettings.Parse(HudPrefs.AutoSettings(MapId));
             saved?.Apply(AutoFarm.Play);
-            s.AutoLossLimit = saved?.LossLimit ?? FarmLoop.LossLimitDefault;
-            s.LoadAutoPieces();
-            s.AutoMobs = MobChoices(Host._view, saved);
+            s.Auto.LossLimit = saved?.LossLimit ?? FarmLoop.LossLimitDefault;
+            s.Auto.LoadPieces();
+            s.Auto.Mobs = MobChoices(Host._view, saved);
         }
 
         /// <summary>Danh sách quái (<c>sqa.i()</c> 0x27a9fcc): mỗi loại một dòng, theo thứ tự gặp trên bản đồ, không sắp.</summary>
-        internal static List<HudState.AutoMob> MobChoices(MapView view, AutoSettings saved)
+        internal static List<AutoState.AutoMob> MobChoices(MapView view, AutoSettings saved)
         {
-            var list = new List<HudState.AutoMob>();
+            var list = new List<AutoState.AutoMob>();
             if (view?.Entities == null) return list;
             foreach (MapEntityLayer.MobView m in view.Entities.Mobs)
             {
@@ -159,7 +159,7 @@ namespace Games.UI.Screens
                 if (k == null || k.kind != 0) continue;
                 int id = MobId(k);
                 if (list.Exists(a => a.Id == id)) continue;
-                list.Add(new HudState.AutoMob
+                list.Add(new AutoState.AutoMob
                 {
                     Name = k.name, Level = k.level, Id = id, Selected = saved != null && saved.Mobs.Contains(id), Element = k.element,
                     Sprite = k.mapSprite > 0 ? k.mapSprite : k.sprite,
@@ -350,8 +350,8 @@ namespace Games.UI.Screens
             HudState s = Host._hud.State;
             if (_doneAt < 0)
             {
-                if (s.AutoPickChest && PickNearby(s.AutoPickKinds)) return;
-                if (s.AutoRepair) RepairBroken(s.AutoRepairMask);
+                if (s.Auto.PickChest && PickNearby(s.Auto.PickKinds)) return;
+                if (s.Auto.Repair) RepairBroken(s.Auto.RepairMask);
                 _doneAt = now;
             }
             if (now - _doneAt < FarmLoop.SeekDelayMs) return;
@@ -363,7 +363,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Nhặt một rương trong tầm mỗi tick (mỗi rương một lần), chỉ các loại đang tích trong <paramref name="kinds"/>
-        /// (<see cref="AutoPickKinds"/>); true khi vừa nhặt.</summary>
+        /// (<see cref="AutoState.PickKinds"/>); true khi vừa nhặt.</summary>
         bool PickNearby(int kinds)
         {
             if (Host._view == null) return false;

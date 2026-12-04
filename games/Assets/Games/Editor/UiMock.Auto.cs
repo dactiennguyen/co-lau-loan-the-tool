@@ -45,36 +45,36 @@ namespace Games.EditorTools
             List<Games.Core.Skills.OwnedSkill> skills = s.Skills;
             AutoPlayConfig play = app.AutoFarm.Play, settings = play.Copy();
             string pieces = HudPrefs.AutoPiecePriority;
-            bool rows45 = s.AutoRows45, heart = s.AutoHeartWhenLow, before = s.AutoRows45BeforeSkill, pick = s.AutoPickChest, repair = s.AutoRepair;
-            int mask = s.AutoRepairMask;
-            bool mp = s.AutoMpPotion;
-            int kinds = s.AutoPickKinds;
-            int mpPct = s.AutoMpPotionPct;
+            bool rows45 = s.Auto.Rows45, heart = s.Auto.HeartWhenLow, before = s.Auto.Rows45BeforeSkill, pick = s.Auto.PickChest, repair = s.Auto.Repair;
+            int mask = s.Auto.RepairMask;
+            bool mp = s.Auto.MpPotion;
+            int kinds = s.Auto.PickKinds;
+            int mpPct = s.Auto.MpPotionPct;
             AfterShot.Add(() =>
             {
-                s.AutoMpPotion = mp; s.AutoMpPotionPct = mpPct;
+                s.Auto.MpPotion = mp; s.Auto.MpPotionPct = mpPct;
                 s.Skills = skills;
                 play.Set(settings);
                 HudPrefs.AutoPiecePriority = pieces;
-                s.AutoRows45 = rows45; s.AutoHeartWhenLow = heart; s.AutoRows45BeforeSkill = before;
-                s.AutoPickChest = pick; s.AutoRepair = repair; s.AutoRepairMask = mask; s.AutoPickKinds = kinds;
+                s.Auto.Rows45 = rows45; s.Auto.HeartWhenLow = heart; s.Auto.Rows45BeforeSkill = before;
+                s.Auto.PickChest = pick; s.Auto.Repair = repair; s.Auto.RepairMask = mask; s.Auto.PickKinds = kinds;
             });
             s.Skills = MockSkills.Build(MockSkills.Element(c), new[] { 1, 1 }, SkillTreeData.Tree);
             play.Set(new AutoPlayConfig { Skill = SkillTreeSpec.Auto.None, Potion = true, PotionPct = 30 });
             HudPrefs.AutoPiecePriority = AutoPieces.Write(AutoPieces.Default(), true, true, false);
             bool open = name == "hud-auto-bottom-open";
-            s.AutoPickChest = open; s.AutoRepair = open; s.AutoRepairMask = AutoFarmSpec.Window.RepairMaskDefault;
-            s.AutoPickKinds = AutoFarmSpec.Window.PickKindsDefault & ~AutoPickKinds.Bit(AutoPickKind.Stone);
+            s.Auto.PickChest = open; s.Auto.Repair = open; s.Auto.RepairMask = AutoFarmSpec.Window.RepairMaskDefault;
+            s.Auto.PickKinds = AutoFarmSpec.Window.PickKindsDefault & ~AutoPickKinds.Bit(AutoPickKind.Stone);
             if (name == "hud-auto-unlimited") app.AutoFarm.Clock.Set(false, 0, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs, true);
-            s.AutoMpPotion = false; s.AutoMpPotionPct = AutoFarmSpec.Window.PotionEmpty;
+            s.Auto.MpPotion = false; s.Auto.MpPotionPct = AutoFarmSpec.Window.PotionEmpty;
             if (name == "hud-auto") return;
             void Mobs()
             {
-                s.AutoMobs = new List<HudState.AutoMob>();
+                s.Auto.Mobs = new List<AutoState.AutoMob>();
                 MapEntityArt.MapMobs map = MapEntityArt.Load()?.FindMap(5);
                 if (map == null) return;
                 foreach (MapEntityArt.Mob k in map.mobs)
-                    s.AutoMobs.Add(new HudState.AutoMob
+                    s.Auto.Mobs.Add(new AutoState.AutoMob
                     {
                         Name = k.name, Level = k.level, Id = k.sprite, Element = k.element, Sprite = k.mapSprite > 0 ? k.mapSprite : k.sprite,
                         Selected = later && k.name == "Heo Tím",
@@ -157,7 +157,7 @@ namespace Games.EditorTools
             {
                 hud.Open("auto");
                 await Task.Delay(50);
-                foreach (HudState.AutoMob m in hud.State.AutoMobs) m.Selected = true;
+                foreach (AutoState.AutoMob m in hud.State.Auto.Mobs) m.Selected = true;
             }
             return true;
         }

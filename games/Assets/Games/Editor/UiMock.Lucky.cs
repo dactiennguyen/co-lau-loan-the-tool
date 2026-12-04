@@ -14,7 +14,7 @@ namespace Games.EditorTools
         static void LuckyAt(WorldHud hud, string part)
         {
             HudState s = hud.State;
-            s.LuckyFlips = 11;
+            s.Welfare.LuckyFlips = 11;
             s.Lucky.Reset();
             s.Lucky.Select(4);
             if (part != "events-pick")

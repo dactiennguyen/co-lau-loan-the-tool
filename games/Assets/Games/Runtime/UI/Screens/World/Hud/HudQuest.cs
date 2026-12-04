@@ -120,13 +120,13 @@ namespace Games.UI.Screens
             _state = s;
             SetTab(_mainTab, !_side);
             SetTab(_sideTab, _side);
-            string t = _side ? s.SideQuestTitle : s.QuestTitle, g = _side ? s.SideQuestGoal : s.QuestGoal;
+            string t = _side ? s.Quest.SideTitle : s.Quest.Title, g = _side ? s.Quest.SideGoal : s.Quest.Goal;
             bool has = !string.IsNullOrEmpty(t);
             _title.text = has ? t : L.T("quest.hud.none");
             _goal.text = has && !string.IsNullOrEmpty(g) ? "- " + g : "";
             _hint.gameObject.SetActive(has);
-            _hint.text = s.PathFinding ? Spec.HintFinding : Spec.HintIdle;
-            _hint.color = s.PathFinding ? UiColor.Of(Palette.Name.Gold) : UiColor.Of(HudColorSpec.QuestHint);
+            _hint.text = s.Quest.PathFinding ? Spec.HintFinding : Spec.HintIdle;
+            _hint.color = s.Quest.PathFinding ? UiColor.Of(Palette.Name.Gold) : UiColor.Of(HudColorSpec.QuestHint);
         }
     }
 }

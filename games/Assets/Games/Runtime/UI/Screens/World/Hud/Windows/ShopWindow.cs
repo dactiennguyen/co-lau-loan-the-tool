@@ -106,7 +106,7 @@ namespace Games.UI.Screens
                 if (!ShopRules.AsksQuantity(stack)) ShopSend(tab, row, 1);
                 else
                 {
-                    long money = ShopRules.Money(row.Currency, s.Xu, s.XuLock, s.Luong);
+                    long money = ShopRules.Money(row.Currency, s.Money.Xu, s.Money.XuLock, s.Money.Luong);
                     ShopAsk(tab, row, d?.name ?? row.Name, ShopRules.MaxQuantity(stack, row.Price, money));
                 }
             });
@@ -325,7 +325,7 @@ namespace Games.UI.Screens
         public void Refresh()
         {
             if (State == null || Values == null) return;
-            long[] v = { State.Xu, State.XuLock, State.Luong };
+            long[] v = { State.Money.Xu, State.Money.XuLock, State.Money.Luong };
             for (int i = 0; i < Values.Length && i < v.Length; i++)
             {
                 if (_shown[i] == v[i] || Values[i] == null) continue;

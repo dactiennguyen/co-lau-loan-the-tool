@@ -37,8 +37,8 @@ namespace Games.UI.Screens
                 return;
             }
             HudState s = State();
-            HudState.QuestStep st = s?.CurrentStep;
-            QuestPathError error = Path.Start(st?.Kind ?? 0, st?.Target ?? -1, s?.QuestId ?? -1, s?.QuestStepIndex ?? -1);
+            QuestState.QuestStep st = s?.Quest.CurrentStep;
+            QuestPathError error = Path.Start(st?.Kind ?? 0, st?.Target ?? -1, s?.Quest.Id ?? -1, s?.Quest.StepIndex ?? -1);
             if (error != QuestPathError.None) Toast(QuestPathErrorText.Of(error));
             Label(Path.Active);
         }
@@ -103,7 +103,7 @@ namespace Games.UI.Screens
             }
             if (Paused()) return;
             HudState s = State();
-            QuestPath.Outcome o = Path.Tick(body, Keys, Places(), s?.QuestId ?? -1, s?.QuestStepIndex ?? -1, out int mask, out MapPlace npc, out QuestPathError error);
+            QuestPath.Outcome o = Path.Tick(body, Keys, Places(), s?.Quest.Id ?? -1, s?.Quest.StepIndex ?? -1, out int mask, out MapPlace npc, out QuestPathError error);
             switch (o)
             {
                 case QuestPath.Outcome.Walking:

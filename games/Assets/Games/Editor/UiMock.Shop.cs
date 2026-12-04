@@ -24,7 +24,7 @@ namespace Games.EditorTools
             const BindingFlags Any = BindingFlags.NonPublic | BindingFlags.Instance;
             var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", Any).GetValue(screen);
             HudState s = hud.State;
-            s.Xu = 5943; s.XuLock = 9550206; s.Luong = 0;
+            s.Money.Xu = 5943; s.Money.XuLock = 9550206; s.Money.Luong = 0;
             app.Character.level = 121;
             string[] parts = name.Split('-');
             int shop = int.Parse(parts[1]);

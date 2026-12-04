@@ -34,14 +34,14 @@ namespace Games.Tests
         [Test]
         public void Mock_exchanges_luong_and_reads_the_activity_points()
         {
-            var s = new HudState { Luong = 120, Xu = 0, XuLock = 10_000 };
+            var s = new HudState { Money = { Luong = 120, Xu = 0, XuLock = 10_000 } };
             ElderReply r = MockElder.Pick(s, 79, "Đổi lượng");
             Assert.AreEqual("Con muốn đổi gì.", r.Text);
             CollectionAssert.AreEqual(new[] { "50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa" }, r.Rows);
             Assert.AreEqual("Bạn vừa nhận được 50.000 Xu", MockElder.Pick(s, 79, "50 lượng nhận 50.000 Xu").Toast);
             Assert.AreEqual("Bạn vừa nhận được 55.000 Xu khóa", MockElder.Pick(s, 79, "50 lượng nhận 55.000 Xu khóa").Toast);
             Assert.AreEqual("Không đủ Lượng để thực hiện", MockElder.Pick(s, 79, "50 lượng nhận 50.000 Xu").Toast);
-            Assert.AreEqual((20L, 50_000L, 65_000L), (s.Luong, s.Xu, s.XuLock));
+            Assert.AreEqual((20L, 50_000L, 65_000L), (s.Money.Luong, s.Money.Xu, s.Money.XuLock));
 
             r = MockElder.Pick(s, 79, "Điểm năng động");
             Assert.AreEqual("Điểm năng động tuần này: 0/100\nHạn mức đổi (cấp 79): 7.000 Xu, cần 7.700 Xu khóa\n" +
@@ -58,7 +58,7 @@ namespace Games.Tests
 
             MockElder.Points = 100;
             Assert.AreEqual("Bạn vừa nhận được 7.000 Xu", MockElder.Pick(s, 79, "Đổi Xu").Toast);
-            Assert.AreEqual((57_000L, 57_300L), (s.Xu, s.XuLock));
+            Assert.AreEqual((57_000L, 57_300L), (s.Money.Xu, s.Money.XuLock));
             Assert.AreEqual("Tuần này con đã đổi rồi.", MockElder.Pick(s, 79, "Đổi Xu").Toast);
 
             r = MockElder.Pick(s, 79, "Mã quà tặng");
@@ -86,7 +86,7 @@ namespace Games.Tests
                     if (n.Place.id == WorldElder.ElderNpc) elder = n;
                 Assume.That(elder != null && elder.Look != null, "M1 Offline có Hương Lão");
 
-                var s = new HudState { Luong = 100, Xu = 0 };
+                var s = new HudState { Money = { Luong = 100, Xu = 0 } };
                 var toasts = new List<string>();
                 var others = new List<string>();
                 e.PickOverride = (npc, label) =>
@@ -108,7 +108,7 @@ namespace Games.Tests
                 Assert.IsFalse(dialog.Open);
                 Assert.IsNull(UiWait.Current, "Offline không chờ server");
                 CollectionAssert.AreEqual(new[] { "Bạn vừa nhận được 50.000 Xu" }, toasts);
-                Assert.AreEqual((50L, 50_000L), (s.Luong, s.Xu));
+                Assert.AreEqual((50L, 50_000L), (s.Money.Luong, s.Money.Xu));
 
                 e.Talk(elder);
                 Click(dialog, 3);
@@ -134,7 +134,7 @@ namespace Games.Tests
                 Click(dialog, 0);
                 Assert.IsFalse(dialog.Open);
                 Assert.AreEqual("Nhận nhiệm vụ hàng ngày thành công.", toasts[1]);
-                Assert.AreEqual((MockElder.DailyQuestName, MockElder.DailyQuestGoal), (s.SideQuestTitle, s.SideQuestGoal));
+                Assert.AreEqual((MockElder.DailyQuestName, MockElder.DailyQuestGoal), (s.Quest.SideTitle, s.Quest.SideGoal));
                 e.Talk(elder);
                 Click(dialog, 2);
                 CollectionAssert.AreEqual(new[] { "Hủy nhiệm vụ hiện tại" }, dialog.Options);
@@ -153,20 +153,20 @@ namespace Games.Tests
             Assert.AreEqual("Hôm nay con đã nhận 0/3 nhiệm vụ hàng ngày.", r.Text);
             CollectionAssert.AreEqual(new[] { "Nhận nhiệm vụ" }, r.Rows);
             Assert.AreEqual("Nhận nhiệm vụ hàng ngày thành công.", MockElder.Pick(s, 31, "Nhận nhiệm vụ").Toast);
-            Assert.AreEqual(("Sử dụng vật phẩm", "Sử dụng 0/3 vật phẩm trong trận đấu"), (s.SideQuestTitle, s.SideQuestGoal));
+            Assert.AreEqual(("Sử dụng vật phẩm", "Sử dụng 0/3 vật phẩm trong trận đấu"), (s.Quest.SideTitle, s.Quest.SideGoal));
             r = MockElder.Pick(s, 31, "Nhiệm vụ hàng ngày");
             Assert.AreEqual("Hôm nay con đã nhận 1/3 nhiệm vụ hàng ngày.", r.Text);
             CollectionAssert.AreEqual(new[] { "Hủy nhiệm vụ hiện tại" }, r.Rows);
             Assert.AreEqual("Con đang làm một nhiệm vụ hàng ngày rồi.", MockElder.Pick(s, 31, "Nhận nhiệm vụ").Toast);
             Assert.AreEqual("Hủy nhiệm vụ thành công", MockElder.Pick(s, 31, "Hủy nhiệm vụ hiện tại").Toast);
-            Assert.AreEqual("", s.SideQuestTitle);
+            Assert.AreEqual("", s.Quest.SideTitle);
             Assert.AreEqual("Hôm nay con đã nhận 1/3 nhiệm vụ hàng ngày.", MockElder.Pick(s, 31, "Nhiệm vụ hàng ngày").Text, "hủy vẫn tính lượt");
             MockElder.Pick(s, 31, "Nhận nhiệm vụ");
             MockElder.Pick(s, 31, "Hủy nhiệm vụ hiện tại");
             MockElder.Pick(s, 31, "Nhận nhiệm vụ");
             MockElder.Pick(s, 31, "Hủy nhiệm vụ hiện tại");
             Assert.AreEqual("Hôm nay con đã nhận đủ 3/3 nhiệm vụ hàng ngày.", MockElder.Pick(s, 31, "Nhận nhiệm vụ").Toast);
-            Assert.AreEqual("", s.SideQuestTitle);
+            Assert.AreEqual("", s.Quest.SideTitle);
         }
 
         /// <summary>Online: GiftCodeOpen (như s2c/1224) báo qua RemoteWelfare; DailyQuest giữ nhiệm vụ đang làm, cộng tiến độ, trả thì
@@ -195,17 +195,17 @@ namespace Games.Tests
             })));
             var s = new HudState();
             WorldElder.ApplyDaily(s, daily.Quest);
-            Assert.AreEqual(("Sử dụng vật phẩm", "Sử dụng 0/3 vật phẩm trong trận đấu"), (s.SideQuestTitle, s.SideQuestGoal));
+            Assert.AreEqual(("Sử dụng vật phẩm", "Sử dụng 0/3 vật phẩm trong trận đấu"), (s.Quest.SideTitle, s.Quest.SideGoal));
             router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews { Kind = DailyNews.KindProgress, Progress = 2, Target = 3 })));
             WorldElder.ApplyDaily(s, daily.Quest);
-            Assert.AreEqual("Sử dụng 2/3 vật phẩm trong trận đấu", s.SideQuestGoal);
+            Assert.AreEqual("Sử dụng 2/3 vật phẩm trong trận đấu", s.Quest.SideGoal);
             router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews
             {
                 Kind = DailyNews.KindDone, Name = "Sử dụng vật phẩm", Rewards = new[] { "727 kinh nghiệm", "590 xu khóa" },
             })));
             Assert.IsNull(daily.Quest);
             WorldElder.ApplyDaily(s, daily.Quest);
-            Assert.AreEqual(("", ""), (s.SideQuestTitle, s.SideQuestGoal));
+            Assert.AreEqual(("", ""), (s.Quest.SideTitle, s.Quest.SideGoal));
             CollectionAssert.AreEqual(new[] { "Hoàn thành Sử dụng vật phẩm: 727 kinh nghiệm, 590 xu khóa" }, said);
             CollectionAssert.AreEqual(new[] { DailyNews.KindQuest, DailyNews.KindProgress, DailyNews.KindDone }, news);
             router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews { Kind = DailyNews.KindProgress, Progress = 1, Target = 3 })));

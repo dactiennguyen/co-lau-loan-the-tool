@@ -2,34 +2,65 @@ using System.Collections.Generic;
 
 namespace Games.UI.Screens
 {
+    /// <summary>
+    /// State HUD đọc để vẽ: một view-model mỗi nghiệp vụ (nhân vật, tiền, khu, túi, thư, chợ…), mỗi nghiệp vụ một property.
+    /// Phần chung ở file này; các nghiệp vụ khác ở <c>State/HudState.&lt;NghiệpVụ&gt;.cs</c>.
+    /// </summary>
     public sealed partial class HudState
+    {
+        public HudState()
+        {
+            Auto = new AutoState(this);
+        }
+
+        public CharacterState Character { get; } = new CharacterState();
+        public MoneyState Money { get; } = new MoneyState();
+        public ZoneState Zone { get; } = new ZoneState();
+        public HudFrameState Frame { get; } = new HudFrameState();
+        public EffectState Effects { get; } = new EffectState();
+    }
+
+    /// <summary>Thanh máu, EXP, thể lực, điểm chưa cộng và chỉ số của nhân vật.</summary>
+    public sealed class CharacterState
     {
         public long Hp = 100, MaxHp = 100;
         public float ExpPercent;
         public long Stamina = 10000, MaxStamina = 10000;
         public long Id;
-        public int Zone;
-        public int ZoneCount = 10, ZoneCapacity = 20;
-        public int[] ZonePopulation = new int[0];
-
-        public int[] ZoneStatus = new int[0];
-
-        public bool MailDot, WelfareDot;
-        public bool QuickRowFull;
-        public bool ZoneArrow = true;
-        public bool SpecialScene;
-        public int[] NoZoneMaps;
-        public bool PathFinding;
-        public bool BrokenEquip;
-
-        public long Xu, XuLock, Luong;
         public int Potential, SkillPoints;
         public int[] Attributes = { 0, 0, 0, 0 };
         public List<KeyValuePair<string, string>> Stats = new List<KeyValuePair<string, string>>();
-        public int BagOpen = 40;
-        public int Ping = -1;
+    }
 
-        /// <summary>Hiệu ứng có hạn giờ (ngôi sao "x2" dưới khung nhân vật): loại (1 x2 EXP) và ms còn lại lúc nhận gói.</summary>
+    public sealed class MoneyState
+    {
+        public long Xu, XuLock, Luong;
+    }
+
+    /// <summary>Khu đang đứng và số người mỗi khu (cửa sổ Khu, mũi tên khu trên HUD).</summary>
+    public sealed class ZoneState
+    {
+        public int Current;
+        public int Count = 10, Capacity = 20;
+        public int[] Population = new int[0];
+
+        public int[] Status = new int[0];
+        public bool Arrow = true;
+        public int[] NoZoneMaps;
+    }
+
+    /// <summary>Khung HUD: hàng nút nhanh đầy, cảnh đặc biệt (ẩn nút), ping.</summary>
+    public sealed class HudFrameState
+    {
+        public bool QuickRowFull;
+        public bool SpecialScene;
+        public int Ping = -1;
+    }
+
+    /// <summary>Hiệu ứng có hạn giờ (ngôi sao "x2" dưới khung nhân vật).</summary>
+    public sealed class EffectState
+    {
+        /// <summary>Hiệu ứng có hạn giờ: loại (1 x2 EXP) và ms còn lại lúc nhận gói.</summary>
         public sealed class TimedEffect
         {
             public int Kind;
@@ -38,19 +69,19 @@ namespace Games.UI.Screens
 
         /// <summary>Danh sách hiệu ứng của gói gần nhất (Online: Effects). Như <c>sqcc.aj</c> của game gốc: giữ ms còn lại lúc
         /// nhận, không trừ dần.</summary>
-        public readonly List<TimedEffect> Effects = new List<TimedEffect>();
+        public readonly List<TimedEffect> Active = new List<TimedEffect>();
 
         /// <summary>Tăng mỗi khi có danh sách hiệu ứng mới (gói mới); HUD dựng lại ngôi sao khi số này đổi.</summary>
-        public int EffectsVersion;
+        public int Version;
 
-        internal object EffectsFrom;
+        internal object From;
 
         /// <summary>Thay danh sách hiệu ứng (một gói mới): HUD dựng lại ngôi sao với giờ mới.</summary>
-        public void SetEffects(IEnumerable<TimedEffect> effects)
+        public void Set(IEnumerable<TimedEffect> effects)
         {
-            Effects.Clear();
-            if (effects != null) Effects.AddRange(effects);
-            EffectsVersion++;
+            Active.Clear();
+            if (effects != null) Active.AddRange(effects);
+            Version++;
         }
     }
 }

@@ -126,9 +126,9 @@ namespace Games.Tests
             Assert.AreEqual(-1, SkillRules.Toggle(2006, 2006), "chạm lại cùng mã thì −1");
             Assert.IsEmpty(SkillRules.AutoList(Owned(2)));
             var s = new HudState { Skills = owned };
-            CollectionAssert.AreEqual(new[] { 2000, 2003, 2006 }, s.AutoSkills.Select(o => o.Id));
-            s.AutoSkill = 2003;
-            Assert.AreEqual(2003, s.AutoConfig.Skill, "lưu mã kỹ năng");
+            CollectionAssert.AreEqual(new[] { 2000, 2003, 2006 }, s.Auto.Skills.Select(o => o.Id));
+            s.Auto.Skill = 2003;
+            Assert.AreEqual(2003, s.Auto.Config.Skill, "lưu mã kỹ năng");
         }
 
         [Test]
@@ -352,13 +352,13 @@ namespace Games.Tests
         [Test]
         public void Mock_upgrade_raises_the_level_and_spends_the_points()
         {
-            var s = new HudState { Skills = Owned(1, 4), SkillPoints = 3 };
+            var s = new HudState { Skills = Owned(1, 4), Character = { SkillPoints = 3 } };
             MockSkills.Upgrade(s, 1000, Tree);
             Assert.AreEqual(5, s.Skills[0].Level);
-            Assert.AreEqual(2, s.SkillPoints);
+            Assert.AreEqual(2, s.Character.SkillPoints);
             MockSkills.Upgrade(s, 1001, Tree);
             Assert.AreEqual(1, s.Skills[1].Level);
-            Assert.AreEqual(0, s.SkillPoints);
+            Assert.AreEqual(0, s.Character.SkillPoints);
         }
     }
 }

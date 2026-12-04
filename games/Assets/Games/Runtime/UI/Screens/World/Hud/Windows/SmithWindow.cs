@@ -151,9 +151,9 @@ namespace Games.UI.Screens
             else SmithUpgrade(stack, g);
             if (_smithTab == 0) SmithStart(f, g);
             HudState s = Hud.State;
-            SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Xu);
-            SmithMoney(f, g, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.XuLock);
-            SmithMoney(f, g, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Luong);
+            SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Money.Xu);
+            SmithMoney(f, g, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.Money.XuLock);
+            SmithMoney(f, g, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Money.Luong);
             b.ClearFlash();
         }
 
@@ -289,7 +289,7 @@ namespace Games.UI.Screens
             Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
             float inner = g.Stack.width - 2 * Spec.Bag.Inset;
             RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, g.Stack.height - 2 * Spec.Bag.Inset, out _);
-            int open = Math.Max(0, s.BagOpen);
+            int open = Math.Max(0, s.Items.BagOpen);
             int cols = g.Portrait ? SmithPortrait.BagColumns(g.ContentW) : Spec.Bag.Columns;
             int rows = (open + cols - 1) / cols;
             float x0 = (inner - (cols * Spec.Bag.Step - (Spec.Bag.Step - Spec.Bag.Size))) / 2;
@@ -301,7 +301,7 @@ namespace Games.UI.Screens
                     UiKit.Img(list, "Locked " + i, HudListSpec.SlotLocked, x, y, Spec.Bag.Size, Spec.Bag.Size);
                     continue;
                 }
-                ItemStack raw = i < s.BagItems.Count ? s.BagItems[i] : null;
+                ItemStack raw = i < s.Items.Bag.Count ? s.Items.Bag[i] : null;
                 ItemStack shown = _smith.Shown(i, raw);
                 int slot = i;
                 SmithSlot(list, "Bag " + i, shown, x, y, Spec.Bag.Size, shown != null ? () => SmithBagInfo(slot) : (Action)null);
@@ -312,7 +312,7 @@ namespace Games.UI.Screens
         ItemStack SmithBagItem(int slot)
         {
             HudState s = Hud.State;
-            return slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+            return slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
         }
 
         /// <summary>Chạm món ở Hành trang: bảng chi tiết với "Chọn" (+ "Chọn nhiều" cho đá) (<c>com.g.l.sqo</c>).</summary>

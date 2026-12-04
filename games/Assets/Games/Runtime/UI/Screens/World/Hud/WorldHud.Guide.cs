@@ -54,9 +54,9 @@ namespace Games.UI.Screens
         {
             GuideFacts f = new GuideFacts
             {
-                Enabled = Host.State.QuestId > 0,
-                Quest = Host.State.QuestId,
-                Step = Host.State.QuestStepIndex,
+                Enabled = Host.State.Quest.Id > 0,
+                Quest = Host.State.Quest.Id,
+                Step = Host.State.Quest.StepIndex,
                 Reported = _reported,
                 HudVisible = !busy && Host._root.gameObject.activeInHierarchy && Host._quest.Root.activeInHierarchy,
                 Welcomed = _welcomed,
@@ -103,7 +103,7 @@ namespace Games.UI.Screens
         /// <summary>Các trường l–q của <c>sqf</c> (quest3.md): chỉ tính cho nhiệm vụ 3.</summary>
         void Quest3Facts(ref GuideFacts f)
         {
-            f.Potential = Host.State.Potential;
+            f.Potential = Host.State.Character.Potential;
             int element = Host.Character != null ? Host.Character.element : AttributeSpec.None;
             f.MainStat = AttributeRules.Main(element);
             f.AddPointOpen = Host._windows.AddPointOpen;
@@ -113,7 +113,7 @@ namespace Games.UI.Screens
             List<SkillDef> tree = SkillTree();
             if (tree == null || tree.Count == 0) return;
             int[] levels = SkillRules.Levels(tree, Host.State.Skills);
-            f.FirstSkillReady = SkillRules.Check(tree, levels, 0, Host.Character != null ? Host.Character.level : 0, Host.State.SkillPoints) == SkillTreeSpec.Check.Ok;
+            f.FirstSkillReady = SkillRules.Check(tree, levels, 0, Host.Character != null ? Host.Character.level : 0, Host.State.Character.SkillPoints) == SkillTreeSpec.Check.Ok;
             int pick = Host._windows.SkillPickId;
             f.SkillPick = pick < 0 ? -1 : tree.FindIndex(d => d.Id == pick);
         }

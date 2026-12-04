@@ -58,7 +58,7 @@ namespace Games.Dev
         /// <summary>Nút <paramref name="label"/> của Hương Lão; null là không phải nút của mock.</summary>
         public static ElderReply Pick(HudState s, int level, string label)
         {
-            bool held = !string.IsNullOrEmpty(s.SideQuestTitle);
+            bool held = !string.IsNullOrEmpty(s.Quest.SideTitle);
             int taken = System.Math.Max(DailyTaken, held ? 1 : 0);
             switch (label)
             {
@@ -71,12 +71,12 @@ namespace Games.Dev
                     if (taken >= DailyPerDay)
                         return new ElderReply { Toast = $"Hôm nay con đã nhận đủ {taken}/{DailyPerDay} nhiệm vụ hàng ngày." };
                     DailyTaken = taken + 1;
-                    (s.SideQuestTitle, s.SideQuestGoal) = (DailyQuestName, DailyQuestGoal);
+                    (s.Quest.SideTitle, s.Quest.SideGoal) = (DailyQuestName, DailyQuestGoal);
                     return new ElderReply { Toast = "Nhận nhiệm vụ hàng ngày thành công." };
                 case "Hủy nhiệm vụ hiện tại":
                     if (!held) return new ElderReply { Toast = "Con chưa nhận nhiệm vụ hàng ngày nào." };
                     DailyTaken = taken;
-                    s.SideQuestTitle = s.SideQuestGoal = "";
+                    s.Quest.SideTitle = s.Quest.SideGoal = "";
                     return new ElderReply { Toast = "Hủy nhiệm vụ thành công" };
                 case "Đổi lượng":
                     return new ElderReply { Text = ExchangeText, Rows = ExchangeRows };
@@ -91,10 +91,10 @@ namespace Games.Dev
             }
             int row = System.Array.IndexOf(ExchangeRows, label);
             if (row < 0) return null;
-            if (s.Luong < Luong) return new ElderReply { Toast = "Không đủ Lượng để thực hiện" };
-            s.Luong -= Luong;
-            if (row == 0) s.Xu += Xu;
-            else s.XuLock += XuLock;
+            if (s.Money.Luong < Luong) return new ElderReply { Toast = "Không đủ Lượng để thực hiện" };
+            s.Money.Luong -= Luong;
+            if (row == 0) s.Money.Xu += Xu;
+            else s.Money.XuLock += XuLock;
             return new ElderReply { Toast = row == 0 ? "Bạn vừa nhận được 50.000 Xu" : "Bạn vừa nhận được 55.000 Xu khóa" };
         }
 
@@ -104,9 +104,9 @@ namespace Games.Dev
             if (Exchanged) return "Tuần này con đã đổi rồi.";
             (long xu, long cost) = Limit(level);
             if (xu == 0) return "Cần đạt cấp 10 để đổi.";
-            if (s.XuLock < cost) return "Không đủ Xu khóa để thực hiện";
-            s.XuLock -= cost;
-            s.Xu += xu;
+            if (s.Money.XuLock < cost) return "Không đủ Xu khóa để thực hiện";
+            s.Money.XuLock -= cost;
+            s.Money.Xu += xu;
             Exchanged = true;
             return $"Bạn vừa nhận được {ShopRules.Dots((ulong)xu)} Xu";
         }

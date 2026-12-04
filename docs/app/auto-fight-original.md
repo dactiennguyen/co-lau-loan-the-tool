@@ -303,7 +303,7 @@ Vị trí và cỡ phần dưới cửa sổ (tiêu đề thứ tự quân y 422
   `Window.PickPieceFirst`, hai ô là `BoundCheckBox` nên "Mặc định" tích lại được, tích / bỏ thì vẽ lại dòng trạng thái.
 - U6–U7: ô % `onValidateInput` = `AutoPieces.PotionChar`; `PressStart` đọc `AutoPieces.PotionPct` và chỉ khi bắt đầu được (sau
   các bước kiểm, như `sqg.run`) mới ghi `AutoPotionPct` và viết số lại vào ô. Bỏ `onEndEdit`.
-- U8, U11: `HudState.AutoPickChest`, `AutoRepair`, `AutoRepairMask` đọc, ghi thẳng `HudPrefs.AutoPick` (`auto_pick`, "on"/"off", mặc
+- U8, U11: `HudState.Auto.PickChest`, `AutoRepair`, `AutoRepairMask` đọc, ghi thẳng `HudPrefs.AutoPick` (`auto_pick`, "on"/"off", mặc
   định tắt), `AutoRepair` (`auto_repair`), `AutoRepairSlots` (`auto_repair_slots`, mặc định 127); thứ tự quân và hai ô lưu chung mọi
   bản đồ ở `auto_piece_priority` (`AutoPieces.Write` = `o=…;e=…;h=…` như `sqs.d()`, mã quân 0…6 của bản làm lại), lưu mỗi lần đổi,
   nạp lúc gắn tự động (`AttachAuto`) và mỗi lần mở cửa sổ (đè thứ tự trong chuỗi theo bản đồ cũ). Cửa sổ Cài đặt dùng chung các giá trị
@@ -381,7 +381,7 @@ Game 1.2.0 (`captures/apk-1.2.0-vc10`) vẽ lại cửa sổ Tự động; phầ
   (1.1.2: đo ảnh 17).
 - **Ô mới** "Ăn hàng 4, 5 trước khi dùng kỹ năng" kèm lời chú "Kỹ năng đủ nội lực mà có nước được thêm lượt thì đi nước đó trước, dùng
   kỹ năng ở lượt thêm." (`sqs` / `sqt.m`): mặc định tắt; `reset()` đặt `k = l = true, m = false`; "Đang dùng thứ tự mặc định." cần thêm
-  `!m`; chuỗi lưu thêm `;s=0/1`. **Bản làm lại chỉ lưu giá trị** (`HudState.AutoRows45BeforeSkill`, `AutoPieces.Write/Read` khoá `s`),
+  `!m`; chuỗi lưu thêm `;s=0/1`. **Bản làm lại chỉ lưu giá trị** (`HudState.Auto.Rows45BeforeSkill`, `AutoPieces.Write/Read` khoá `s`),
   chưa có logic đánh nào đọc nó.
 - Danh sách quái: code `i()` 0x28c1514 giống hệt 1.1.2 (thứ tự `sqjn.g`, **không sắp**), chỉ đổi sang dòng `sql.d`. Ảnh window-5 thấy
   xếp theo cấp là do thứ tự server gửi; bản làm lại giữ U10.
@@ -433,8 +433,8 @@ nay…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / D�
 |---|---|---|
 | Thứ tự mục | Giờ → Quái đánh → Kỹ năng và bình máu → Thứ tự ưu tiên ăn quân → Nhặt rương, sửa đồ | Giờ → Quái đánh → **Mức tự đánh** → **Bình máu, mana** → Nhặt rương, sửa đồ |
 | Dải kỹ năng | icon + ô tích, chọn 1 | **bỏ khỏi cửa sổ**; từ 04/12 tự đánh tự cân mọi kỹ năng đã học (`best_action`, [auto-fight-levels](auto-fight-levels.md#chọn-hành-động)), `AutoPlay.Settings.Skill` chỉ còn cho cờ của gói bắt đầu |
-| Thứ tự ăn quân | 7 quân có số hạng, dòng trạng thái, "< Trước" / "Sau >" / "Mặc định", ba ô "Ưu tiên ăn hàng 4, 5…", "HP thấp thì ưu tiên ăn tim", "Ăn hàng 4, 5 trước khi dùng kỹ năng" + lời chú | **bỏ khỏi cửa sổ**; dữ liệu và prefs (`AutoPieces`, `HudState.AutoPieceOrder`, `AutoRows45…`, `auto_piece_priority`) giữ nguyên, chỉ không hiện |
-| Mức tự đánh | không có | hàng "Mức tự đánh" (Thường / Thông minh) gắn `HudState.AutoLevel` ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)) |
+| Thứ tự ăn quân | 7 quân có số hạng, dòng trạng thái, "< Trước" / "Sau >" / "Mặc định", ba ô "Ưu tiên ăn hàng 4, 5…", "HP thấp thì ưu tiên ăn tim", "Ăn hàng 4, 5 trước khi dùng kỹ năng" + lời chú | **bỏ khỏi cửa sổ**; dữ liệu và prefs (`AutoPieces`, `HudState.Auto.PieceOrder`, `AutoRows45…`, `auto_piece_priority`) giữ nguyên, chỉ không hiện |
+| Mức tự đánh | không có | hàng "Mức tự đánh" (Thường / Thông minh) gắn `HudState.Auto.Level` ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)) |
 | Bình | một hàng "Dùng bình máu khi HP dưới [30]%" | mục "Bình máu, mana": "Dùng bình máu khi máu dưới [30]%" (vẫn là `AutoPlay.Settings.Potion` / `PotionPct`) và **"Dùng bình mana khi mana dưới [30]%"** mới; hai ô số thẳng cột ở x 284, cùng luật (chỉ 0–9, rỗng → 30, kẹp 1…100, viết lại lúc Bắt đầu) |
 | Dòng "Chỉ tự dừng khi hết giờ tự động." | có | thay bằng hàng **"Thua [ô] trận thì dừng (0 là không dừng)"** (padTop 10, cao 36, ô số như ô %) |
 | Hai dòng giờ | luôn có | ẩn khi giờ không giới hạn; hàng thua lên đầu |
@@ -442,7 +442,7 @@ nay…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / D�
 | Loại đồ nhặt | không có | hàng **Đồ / Đá / Xu / Xu khóa** (cột như ô sửa) chỉ hiện khi tích "Tự nhặt", trượt như ô sửa |
 | Dòng quái | ô tích + "Tên (Lv.N)", bước 34, dòng thứ năm bị cắt | [ô tích][icon hệ][hình quái][Tên (Lv.N)], bước 40, cả dòng là một nút; mọi phần cùng đường giữa dọc; khung 180 vừa đúng 4 dòng với lề trên, dưới bằng nhau 12, không dòng nào cắt nửa lúc đứng yên; ít hơn 4 dòng thì khối dòng nằm giữa khung; nhiều hơn thì cuộn, cuộn hết dòng cuối cũng cách đáy 12 |
 
-**Bình mana**: `HudState.AutoMpPotion` / `AutoMpPotionPct` đọc ghi `HudPrefs.AutoMpPotion` (`auto_mp_potion`, "on"/"off", mặc định
+**Bình mana**: `HudState.Auto.MpPotion` / `AutoMpPotionPct` đọc ghi `HudPrefs.AutoMpPotion` (`auto_mp_potion`, "on"/"off", mặc định
 tắt, lưu mỗi lần tích) và `HudPrefs.AutoMpPct` (`auto_mp_pct`, mặc định 30, lưu lúc bấm Bắt đầu), đồng thời đưa vào
 `AutoPlay.Settings.MpPotion` / `MpPotionPct`. Từ 04/12 tự đánh dùng bình nội lực theo `best_action` khi ô bật và nội lực dưới ngưỡng
 ([auto-fight-levels](auto-fight-levels.md#chọn-hành-động)).
@@ -487,7 +487,7 @@ và nút với `HudFontSpec.Outline` đen. Mock `hud-auto-running`, `hud-auto-pa
 ### Bản 1.2.0: icon Tự động trên HUD
 
 Hàng sự kiện trên phải có ô thứ năm "Tự động" khi `com.mh.a.sqh = 1` (`s2c/1209`); máy chủ thật gửi 1 (ảnh `world-hud`). Bản làm lại
-luôn có tự động (Online lẫn Offline) nên `WorldScreen.AttachAuto` đặt `HudState.QuickRowFull = true`.
+luôn có tự động (Online lẫn Offline) nên `WorldScreen.AttachAuto` đặt `HudState.Frame.QuickRowFull = true`.
 
 ## Còn mở
 

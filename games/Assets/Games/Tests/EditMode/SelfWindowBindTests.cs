@@ -37,11 +37,11 @@ namespace Games.Tests
             _hud = new WorldHud((RectTransform)root.transform, null);
             _hud.Show(new CharacterRecord { name = "A", element = (int)Element.Fire, level = 10 }, null);
             HudState s = _hud.State;
-            s.Xu = 100;
-            s.Potential = 3;
-            s.BagItems.Clear();
-            s.BagItems.Add(new ItemStack { ItemId = 130, Uid = "a" });
-            s.BagItems.Add(new ItemStack { ItemId = 286, Uid = "b" });
+            s.Money.Xu = 100;
+            s.Character.Potential = 3;
+            s.Items.Bag.Clear();
+            s.Items.Bag.Add(new ItemStack { ItemId = 130, Uid = "a" });
+            s.Items.Bag.Add(new ItemStack { ItemId = 286, Uid = "b" });
         }
 
         [TearDown]
@@ -68,11 +68,11 @@ namespace Games.Tests
             GameObject addPoint = Find(win, "AddPoint").gameObject;
 
             HudState s = _hud.State;
-            s.Xu = 12345;
-            s.Potential = 7;
-            s.Attributes[0] = 42;
-            s.BagItems[1] = new ItemStack { ItemId = 286, Uid = "b", Quantity = 1, Plus = 3 };
-            s.BagItems.Add(new ItemStack { ItemId = 130, Uid = "c" });
+            s.Money.Xu = 12345;
+            s.Character.Potential = 7;
+            s.Character.Attributes[0] = 42;
+            s.Items.Bag[1] = new ItemStack { ItemId = 286, Uid = "b", Quantity = 1, Plus = 3 };
+            s.Items.Bag.Add(new ItemStack { ItemId = 130, Uid = "c" });
             _hud.ServerUpdated();
 
             Assert.AreSame(win, Find(_root, "Self"), "không dựng lại cửa sổ");
@@ -102,7 +102,7 @@ namespace Games.Tests
             Press(Find(win, "Item 0"));
             GameObject info = Find(win, ItemInfoWindow.PopupName).gameObject;
 
-            _hud.State.Xu = 5;
+            _hud.State.Money.Xu = 5;
             _hud.ServerUpdated();
             Assert.IsTrue(info != null && info.transform.IsChildOf(win), "bảng Chi tiết món không bị huỷ");
             Assert.AreEqual("5", Find(win, "Xu Value").GetComponent<Text>().text, "không chờ bảng đóng mới cập nhật");
@@ -113,17 +113,17 @@ namespace Games.Tests
         {
             // Gói Online dựng ItemStack mới mỗi lần, không có Uid (RemoteWorldSource.Stack).
             HudState s = _hud.State;
-            s.BagItems.Clear();
-            s.BagItems.Add(new ItemStack { ItemId = 130, Quantity = 2 });
-            s.BagItems.Add(new ItemStack { ItemId = 286, Quantity = 1, Plus = 9 });
+            s.Items.Bag.Clear();
+            s.Items.Bag.Add(new ItemStack { ItemId = 130, Quantity = 2 });
+            s.Items.Bag.Add(new ItemStack { ItemId = 286, Quantity = 1, Plus = 9 });
             _hud.OpenSelf(0);
             Transform win = Find(_root, "Self");
             GameObject item0 = Find(win, "Item 0").gameObject, item1 = Find(win, "Item 1").gameObject;
 
-            s.BagItems.Clear();
-            s.BagItems.Add(new ItemStack { ItemId = 130, Quantity = 2 });
-            s.BagItems.Add(new ItemStack { ItemId = 286, Quantity = 1, Plus = 9 });
-            s.Xu = 77;
+            s.Items.Bag.Clear();
+            s.Items.Bag.Add(new ItemStack { ItemId = 130, Quantity = 2 });
+            s.Items.Bag.Add(new ItemStack { ItemId = 286, Quantity = 1, Plus = 9 });
+            s.Money.Xu = 77;
             _hud.ServerUpdated();
 
             Assert.IsTrue(item0 != null && item1 != null, "cùng món, đối tượng mới: ô giữ nguyên");
@@ -138,7 +138,7 @@ namespace Games.Tests
             Press(Find(win, "Item 0"));
             GameObject info = Find(win, ItemInfoWindow.PopupName).gameObject;
 
-            _hud.State.BagOpen += 8; // thêm ô túi: khung lưới đổi
+            _hud.State.Items.BagOpen += 8; // thêm ô túi: khung lưới đổi
             _hud.ServerUpdated();
             Assert.AreSame(win, Find(_root, "Self"), "đang xem món: chưa dựng lại");
             UnityEngine.Object.DestroyImmediate(info);
@@ -167,7 +167,7 @@ namespace Games.Tests
             if (tree == null || tree.Count == 0) return; // bảng kỹ năng không có trong project
             RectTransform cell = w.SelfSkillCell(tree[0].Id);
             Assert.AreEqual("Icon " + tree[0].Id, cell.name);
-            _hud.State.SkillPoints = 9;
+            _hud.State.Character.SkillPoints = 9;
             _hud.ServerUpdated();
             Assert.AreSame(cell, w.SelfSkillCell(tree[0].Id), "cây kỹ năng giữ node khi cập nhật");
         }

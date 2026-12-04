@@ -40,12 +40,12 @@ namespace Games.UI.Screens
 
             void Fill(int k)
             {
-                s.RankTabIndex = k;
+                s.Ranking.TabIndex = k;
                 rows.ClearChildren(detach: true);
                 mine.transform.ClearChildren(detach: true);
-                HudState.RankTab tab = k < s.RankTabs.Count ? s.RankTabs[k] : null;
+                RankingState.RankTab tab = k < s.Ranking.Tabs.Count ? s.Ranking.Tabs[k] : null;
                 headValue.text = tab != null ? tab.Column : "";
-                HudState.RankList data = k < s.RankLists.Count ? s.RankLists[k] : null;
+                RankingState.RankList data = k < s.Ranking.Lists.Count ? s.Ranking.Lists[k] : null;
                 int n = data != null ? data.Rows.Count : 0;
                 for (int i = 0; i < n; i++)
                 {
@@ -62,9 +62,9 @@ namespace Games.UI.Screens
                     RankCells(mine.transform, data.MyRank, Hud.Character != null ? Hud.Character.name : "", data.MyReachedAt, data.MyValue, dw);
             }
 
-            string[] names = new string[s.RankTabs.Count];
-            for (int i = 0; i < names.Length; i++) names[i] = s.RankTabs[i].Name;
-            int start = Mathf.Clamp(s.RankTabIndex, 0, Mathf.Max(0, names.Length - 1));
+            string[] names = new string[s.Ranking.Tabs.Count];
+            for (int i = 0; i < names.Length; i++) names[i] = s.Ranking.Tabs[i].Name;
+            int start = Mathf.Clamp(s.Ranking.TabIndex, 0, Mathf.Max(0, names.Length - 1));
             Rect tabs = RankSpec.Tabs;
             TabRow(f, "Tabs", names, start, tabs.x, tabs.y, tabs.width + dw, tabs.height, RankSpec.TabW, RankSpec.TabGap, Fill);
             Fill(start);

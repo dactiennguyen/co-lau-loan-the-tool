@@ -13,7 +13,7 @@ namespace Games.Tests
         [Test]
         public void Offline_mock_spends_flips_and_pays_the_picked_cell()
         {
-            var s = new HudState { LuckyFlips = 3, XuLock = 0 };
+            var s = new HudState { Welfare = { LuckyFlips = 3 }, Money = { XuLock = 0 } };
             MockLuckyFlip.Seed(7);
             LuckyOutcome one = MockLuckyFlip.Flip(s, LuckyMessages.Single, 4, out string error);
             Assert.IsNotNull(one, error);
@@ -21,24 +21,24 @@ namespace Games.Tests
             Assert.AreEqual(one.Board[4].ItemId, one.Rewards[0].ItemId, "quà là thẻ của ô đã chọn");
             Assert.AreEqual(LuckyBoard.ReceivedText(one.Rewards), one.Text);
             int bonus = one.Rewards[0].ItemId == LuckyBoard.Ticket ? one.Rewards[0].Quantity : 0;
-            Assert.AreEqual(2 + bonus, s.LuckyFlips, "một lượt");
+            Assert.AreEqual(2 + bonus, s.Welfare.LuckyFlips, "một lượt");
 
-            s.LuckyFlips = 9;
+            s.Welfare.LuckyFlips = 9;
             Assert.IsNull(MockLuckyFlip.Flip(s, LuckyMessages.Batch, 0, out error));
             Assert.AreEqual("Cần ít nhất 10 Vé may mắn để lật x10", error);
-            Assert.AreEqual(9, s.LuckyFlips, "từ chối không mất lượt");
-            s.LuckyFlips = 0;
+            Assert.AreEqual(9, s.Welfare.LuckyFlips, "từ chối không mất lượt");
+            s.Welfare.LuckyFlips = 0;
             Assert.IsNull(MockLuckyFlip.Flip(s, LuckyMessages.Single, 0, out error));
             Assert.AreEqual("Bạn không có Vé may mắn", error);
 
-            s.LuckyFlips = 10;
+            s.Welfare.LuckyFlips = 10;
             MockLuckyFlip.Seed(7);
             LuckyOutcome ten = MockLuckyFlip.Flip(s, LuckyMessages.Batch, 8, out error);
             Assert.AreEqual(10, ten.Rewards.Length);
             Assert.AreEqual(ten.Board[8].ItemId, ten.Rewards[9].ItemId, "lưới của lượt cuối");
             Assert.IsTrue(ten.Rewards.All(r => r.Quantity >= 1 && r.Locked));
             MockLuckyFlip.Seed(7);
-            s.LuckyFlips = 10;
+            s.Welfare.LuckyFlips = 10;
             LuckyOutcome again = MockLuckyFlip.Flip(s, LuckyMessages.Batch, 8, out error);
             Assert.AreEqual(ten.Text, again.Text, "cùng hạt cùng kết quả (mock UI)");
         }

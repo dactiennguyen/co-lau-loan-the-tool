@@ -125,7 +125,7 @@ thay hẳn. HP, nội lực, sức mạnh và giá trị tối đa lấy thật 
 ## Cửa sổ Tự động
 
 Mục "Mức tự đánh" nằm ngay dưới danh sách quái: tiêu đề nâu có gạch như các mục 1.2.0, hai ô tích Thường, Thông minh (ảnh
-`unclassified/checkbox-0/1`, chọn một; x = 0 và 140, `HudAutoSpec.Level.ChoiceX`), kèm lời chú xám 3 dòng. Gắn `HudState.AutoLevel`.
+`unclassified/checkbox-0/1`, chọn một; x = 0 và 140, `HudAutoSpec.Level.ChoiceX`), kèm lời chú xám 3 dòng. Gắn `HudState.Auto.Level`.
 Đây là phần thêm của bản làm lại, không có trong `com.g.b.sqa`. Lịch sử: có từ 03/12, bỏ khỏi cửa sổ trong 727beecd (bố cục đúng 1.2.0),
 đưa lại 04/12 theo người dùng cùng các thay đổi ở [Cửa sổ Tự động theo ý người dùng](auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng).
 Mock: `hud-auto-level` (cuộn tới mục này, thấy cả mục Bình máu, mana).

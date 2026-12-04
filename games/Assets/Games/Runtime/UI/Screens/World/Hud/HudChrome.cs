@@ -403,7 +403,7 @@ namespace Games.UI.Screens
                 ? (q / (float)WelfareSpec.Million).ToString(WelfareSpec.MillionFormat, System.Globalization.CultureInfo.InvariantCulture) + WelfareSpec.MillionSuffix
                 : q >= WelfareSpec.KiloFrom ? (q / WelfareSpec.Kilo) + WelfareSpec.KiloSuffix : q.ToString();
 
-        internal static void GiftCell(Transform parent, string name, HudState.Reward r, bool dim, float x, float y, float size = WelfareSpec.Cell.Size)
+        internal static void GiftCell(Transform parent, string name, WelfareState.Reward r, bool dim, float x, float y, float size = WelfareSpec.Cell.Size)
         {
             Image cell = Card(parent, name, HudCommonSpec.RowCard, x, y, size, size);
             Image icon = null;

@@ -164,8 +164,8 @@ duyệt `as`, mỗi phần tử gọi `sqhp.a_(sql, x, y)` rồi `x += 32` (`add
 phần tử `as` mỗi tick (0xf2d3d8…0xf2d778), `sqfa.a_` gọi `b_()`.
 
 **Remake.** `Runtime/UI/Screens/World/Hud/HudEffects.cs` (vẽ, dựng lại), `HudLogic.EffectTime`, `HudEffectTimer` (`HudLogic.cs`),
-`Runtime/UI/Specs/HudEffectSpec.cs`. `HudState.Effects` giữ ms còn lại lúc nhận gói như `sqcc.aj`; `WorldHud.Show` (vào bản đồ)
-dựng lại từ danh sách đó, `WorldHud.Refresh` dựng lại khi `HudState.EffectsVersion` đổi (gói mới, như `s2c/84`). Online:
+`Runtime/UI/Specs/HudEffectSpec.cs`. `HudState.Effects.Active` giữ ms còn lại lúc nhận gói như `sqcc.aj`; `WorldHud.Show` (vào bản đồ)
+dựng lại từ danh sách đó, `WorldHud.Refresh` dựng lại khi `HudState.Effects.Version` đổi (gói mới, như `s2c/84`). Online:
 `RemoteWorldSource.ApplyEffects` đổi gói Effects (S2C 40) thành danh sách khi gói đổi; loại 1 (x2 EXP) → ảnh `unclassified/200000`
 (thêm vào `HudArt.asset`, lọc Point). Chữ: `Hu.Txt` cỡ 14, chữ đậm, trắng, căn trái, bóng `LabelSpec.ShadowColor` (`sqb.v`), ô chữ
 đặt như thẻ mục tiêu (`y − CharacterLabelSpec.TextRaise`). Đồng hồ `GameClock.UtcNowMs` (mock đóng băng), bước theo `HudTicks` 40 ms.
@@ -246,10 +246,10 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
 - <a id="nút-nạp-ẩn"></a>**Nút nạp ẩn** (xác minh lần 3, 02/12): `sqfq.a(F,F,Z)` 0x393bd68 đặt `S = sqfq.e()` (0x391806c,
   `IapController.gI().a()`). Giả lập layout 0x39198f0 (`captures/evidence-fixv3/s/fqlay_s01.out`, chạy lại `fqlay_s0.py`/`fqlay_s1.py`):
   S = 1 → thư local −50 (stage 718), nạp 0 (768); S = 0 → ô nạp rỗng (0, 0, 0, 0), thư local 0 (stage 768). Chấm đỏ theo badge 0x393544c
-  ở (thư.x + 44 − 14 + 2, thư.y − 2): (750, 12) hoặc (800, 12). Unity: cờ `HudState.TopUpButton` (mặc định true vì chưa có nguồn cho
+  ở (thư.x + 44 − 14 + 2, thư.y − 2): (750, 12) hoặc (800, 12). Unity: cờ `HudState.TopUp.Button` (mặc định true vì chưa có nguồn cho
   `IapController.a()`); `HudCluster.Show` ẩn nút nạp và đặt thư, chấm theo `HudLogic.MailX/MailDot` (`HudClusterSpec.Round.MailXNoTopup`,
   `DotDx`, `DotDy`).
-  **Tắt nạp (project, 04/12):** máy chủ chưa có nạp nên `HudState.TopUpEnabled` mặc định false (như `IapController.a()` = 0) và ẩn mọi
+  **Tắt nạp (project, 04/12):** máy chủ chưa có nạp nên `HudState.TopUp.Enabled` mặc định false (như `IapController.a()` = 0) và ẩn mọi
   lối vào Nạp Lượng: nút Nạp trên HUD (`HudLogic.TopUpShown` = `TopUpEnabled && TopUpButton`, thư dời sang 768), mục "Nạp Lượng" trong
   Menu (BXH lùi vào cột 2), nút + cạnh Xu và Xu khóa ở Bản thân, tab "Nạp đầu" của Phúc lợi; đập trứng thiếu Xu chỉ báo
   "Bạn không đủ Xu để đập trứng" (`ItemActionSpec.OpenFee.NoXuNoTopUpText`) thay cho câu hỏi nạp. Lệnh dev `nap` vẫn mở được cửa sổ;
@@ -258,18 +258,18 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   !sqai.a(sqm.b(), squd.d)`. `com.mh.ad.sqai.a(sqm, mã)` (0x2241acc) = `sqm != null && sqm.a(mã)`; `com.mh.ad.sqm.a(int)` (0x21eea9c,
   giả lập) là "mã có trong mảng `p`" (p = {5, 7, 9}: 5, 7, 9 → true, 8, 0 → false; p rỗng → false). `sqm` dựng từ gói cấu hình
   của máy chủ (`sqm.a(com.mh.x.sqm)`), `squd.d` là mã bản đồ hiện tại, chuỗi đi kèm `sqai.d` = "Không thể đổi khu ở nơi này".
-  Unity: `HudLogic.ZoneArrow(HudState.SpecialScene, HudState.NoZoneMaps, mã)` tính lại trong `WorldHud.Show` mỗi lần đổi bản đồ.
+  Unity: `HudLogic.ZoneArrow(HudState.Frame.SpecialScene, HudState.Zone.NoZoneMaps, mã)` tính lại trong `WorldHud.Show` mỗi lần đổi bản đồ.
   **Còn mở:** remake chưa có gói cấu hình nên `NoZoneMaps` trống (mũi tên bật mọi nơi) và `SpecialScene` (= `sqae.a().o()` khác null,
   kiểu `com.mh.ad.sqd`) chưa có nguồn; nghĩa của `com.mh.ad.sqd` chưa đọc.
 - **Hàng sự kiện** (verify 02-56/57/60): số icon n = 4 mặc định, 5 khi cờ `P` = `com.mh.a.sqh.b()` bật (`sqh.d` khởi −1 ở clinit
   0x19ebc30, máy chủ đặt 1); ô bỏ là ô thứ năm (Tự động). Bề rộng `G.width` = 54n + 10 (226 với 4, 280 với 5): icon i ở
   x = W − 54 − (n − 1 − i)·54, nền (W − w, 82, w, 64), mũi tên thu (W − w − 26, 82, 26, 40), khoảng thu = w. Remake
-  `HudState.QuickRowFull` (mặc định tắt), `HudClusterSpec.Row.Width/IconX/Backing/Toggle`, `HudCluster.LayoutRow` tính lại khi n đổi.
+  `HudState.Frame.QuickRowFull` (mặc định tắt), `HudClusterSpec.Row.Width/IconX/Backing/Toggle`, `HudCluster.LayoutRow` tính lại khi n đổi.
 - **Thu hàng / bảng nhiệm vụ** (`sqfd`): `q` chạy thẳng 0 ↔ 1 trong 0,25 s theo hướng (`a(F)`), vị trí theo `c = 1 − (1 − q)²` cả
   hai chiều (`c()` 0x38eafb8, giả lập `fix02/fd2.py`): mở nhanh rồi chậm, thu chậm rồi nhanh. Hàng dời w·(1 − c) (w = 54n + 10), bảng nhiệm vụ dời
   −(1 − c)·(260 + lề trái). Remake `HudSlide` (`open`, `closed`, `Progress`).
 - **Bảng nhiệm vụ**: nền `ui/dim_overlay` lề 4 ở (26, 179) 234 × 106, trong nhóm thân `k` nên trượt theo (`sqeb.l` 0x3879e04 thêm vào
-  `k`, `sqeb.act` dời `k`); mũi tên (0, 179); chữ "Đang tìm đường..." GOLD khi đang tìm đường (`HudState.PathFinding`,
+  `k`, `sqeb.act` dời `k`); mũi tên (0, 179); chữ "Đang tìm đường..." GOLD khi đang tìm đường (`HudState.Quest.PathFinding`,
   `WorldHud.SetPathFinding`), không thì "Ấn để tìm đường" xám. Từ 03/12 cờ do `QuestPathDriver` đặt khi bắt đầu/dừng tìm đường
   ([quest-pathfind](quest-pathfind.md)); mock vẫn đặt được.
 - <a id="chạm-bảng-nhiệm-vụ"></a>**Chạm bảng nhiệm vụ** (checklist 02 #67, REA tĩnh 03/12, `captures/evidence-static-rea/sr-hud/s/ec_click.py`,
@@ -428,7 +428,7 @@ thanh tiến độ và chuỗi. Kịch bản ở `captures/evidence-static-rea/u
 0x3914298. Menu → Bảo điển (id 8) luôn mở Bảo Điển: chữ ký `()Lcom/g/e/sqfn;` chỉ được `sqfr.touchDown` và `com.g.g.sqa.a()` (bộ chia gói
 Phúc lợi) nạp. Cờ `aa.sqa` do `aa.sqa.a(sqm)` (0x2159ba8) ghi: đọc một byte nếu gói còn byte; người gọi là `sqpv.aq` (0x190b7d4), bộ xử lý
 [s2c/1209](events/01-boot.md#s2c-1209), sau ba phần `d.sqj`, `a.sqh`, `u.sqa` (bản 1.1.0 gọi phần cuối là `z.sqa`; mẫu 20/11 có byte cuối 00 →
-Bảo Điển). Remake: `HudState.PrivilegeEnabled` (mặc định tắt, server remake chưa gửi `s2c/1209`), `WorldHud` chọn cửa sổ theo cờ.
+Bảo Điển). Remake: `HudState.Privilege.Enabled` (mặc định tắt, server remake chưa gửi `s2c/1209`), `WorldHud` chọn cửa sổ theo cờ.
 
 **Khung.** Như Bảo Điển (`com.g.e.sqr`): Dialog toàn màn, nền `draw-bg-vn-1`, tấm tiêu đề `sqiu(draw-title-bg, 240, 24)` chữ "Đặc quyền"
 (`sqey.x`), hàng tiêu đề `growX().height(44).padTop(−4)`, nút `btn-close` 36 × 36 đặt bởi `j()` (0x2b81af8, cùng công thức `h()` của Bảo
@@ -475,7 +475,7 @@ thì vẽ ảnh đó giữa ô thay chữ.
 trình nào" (`sqbd.a` = false, `sqs.a(sqbd)` 0x3639060), "Chương trình này chưa có mốc nào" (`sqs.m()`).
 
 **Remake.** `HudWindows.Privilege()` (`Hud/Windows/PrivilegeWindow.cs`), hằng `HudPrivilegeSpec`, chữ và luật `Core/Privilege/PrivilegeSpec.cs`,
-`Core/Privilege/PrivilegeRules.cs` (test `PrivilegeRulesTests`), dữ liệu `HudState.Privilege` (null = "Đang tải…"). Mock `hud-privilege` (dữ liệu
+`Core/Privilege/PrivilegeRules.cs` (test `PrivilegeRulesTests`), dữ liệu `HudState.Privilege.Program` (null = "Đang tải…"). Mock `hud-privilege` (dữ liệu
 giả: 6 mốc, đã nạp 350), `hud-privilege-loading`. Bấm Nhận / Nhận tất cả chưa gửi gì: server remake chưa có chương trình
 `RECHARGE_MONTHLY` (gói `c2s/1236`/`1239` với khoá này chưa xử lý). Ảnh: `captures/evidence-static-rea/ui-a/`.
 
@@ -1089,7 +1089,7 @@ Giả lập 03/12 (`captures/evidence-static-rea/ui-c/s/`: `chan.py`, `sqi.py`, 
 | lịch sử chat sứ quân `com.mh.ad.sqk` | `com.g.p.sqct.a(sqk)` 0x34a38b4 (mọi dòng, kể cả dòng hệ thống của sứ quân) | 3 Sứ quân |
 | tin hệ thống | `com.mh.d.sqh.a(String)` 0x1bcfdcc, gọi từ `com.f.sqh.run()` và `com.g.m.sqr.a()` | 5 Hệ thống |
 
-Remake (`HudState.ChatChannels`, `HudState.ChatChannelName`, `WorldChatWindow.ChannelColor`) khớp bảng trên; tin máy chủ remake
+Remake (`ChatState.ChatChannels`, `ChatState.ChatChannelName`, `WorldChatWindow.ChannelColor`) khớp bảng trên; tin máy chủ remake
 `ChatMessage.Map/World/Server` vào kênh 1/2/5 (`WorldScreen.OnChat`). Sửa 03/12: kênh ngoài 0…5 nay vẽ d6d6d6 và nhãn "Chung"
 như game (trước vẽ ff7a6e, nhãn rỗng).
 
@@ -1143,7 +1143,7 @@ Remake (vị trí, cỡ, chữ là của project, chỉ ở tab Mua, phần tr�
 | Nút xếp `SearchSort` | (754; 46) 120 × 32 | xoay vòng "Mới nhất" (`btn_gray`) → "Giá tăng" → "Giá giảm" (`btn_yellow`); mép phải 874 trùng danh sách |
 
 Cùng hàng (y 46, cao 32) với tab; tab Đang bán hết ở x 381, hàng mục bắt đầu ở y 85, nên không chồng. Có từ khoá mà không món nào
-khớp thì danh sách hiện "Không có vật phẩm nào khớp.". Từ khoá và cách xếp giữ trong `HudState.MarketQuery`, `MarketSort` (khi cửa
+khớp thì danh sách hiện "Không có vật phẩm nào khớp.". Từ khoá và cách xếp giữ trong `HudState.Market.Query`, `MarketSort` (khi cửa
 sổ vẽ lại vì gói server); mũi tên trang và "Làm mới" giữ lọc, xếp đang chọn. Online: `RemoteMarket.Search` gửi MarketSearch 96 khi có
 từ khoá hay xếp khác "Mới nhất", còn lại gửi MarketPage 91 như cũ. Offline: `OfflineMailMarket.Search` lọc, xếp trên danh sách giả
 cùng luật (bỏ dấu, giá mỗi cái).
@@ -1277,7 +1277,7 @@ có tiến độ, `g` = đang chờ, `h` = người nghe kết quả (tab Điể
 | Kết quả điểm danh | `sql.a(Z, String, sqbf)`: không được thì không làm gì (lời đến bằng `s2c/1256`); được thì toast lời (`com.g.o.sqr.a` → `sqt`), `k` = chỉ số quà ngày (`sqbf.b`, khung ô quà hôm nay), rồi chạy hiệu ứng xoay ô (`com.mh.f.sqa.j(II)[I` → `f`) | `sql.a7` 0x2f2d3c8 | WelfareResult việc 0 được: toast; không được: Notice của server đã báo. Chưa vẽ ô quà vừa nhận (xem Còn mở) |
 | Kết quả nhận một mốc | `sqy.a(J…)` không có người nghe (tab Online) thì toast lời | 0x2fcf1ec | server gửi Notice cùng lời nên client không toast WelfareResult của phần 1–3 (khỏi báo hai lần) |
 | Chạm mốc tháng | chỉ mở hộp "Mốc N ngày" (`sql.a(String, Array, Z, String)`): đã nhận (trạng thái 2) "Đã nhận", không thì "Tự nhận khi điểm danh đủ N ngày trong tháng"; **không gửi gói** | `sql.a28` | chưa dựng hộp (`com.g.e.sqaa`, xem [Cửa sổ gốc chưa có](#cửa-sổ-gốc-chưa-có-trong-remake-quét-0312)) |
-| Chấm đỏ | `s2c/1279 i32` | | WelfareDots: khác 0 là có chấm (`HudState.WelfareDot`, chấm HUD và chấm trong cửa sổ) |
+| Chấm đỏ | `s2c/1279 i32` | | WelfareDots: khác 0 là có chấm (`HudState.Welfare.Dot`, chấm HUD và chấm trong cửa sổ) |
 
 Mã: `Core/Welfare/WelfareMessages.cs` (gói), `Core/Welfare/RemoteWelfare.cs`, `Core/Welfare/WelfareBox.cs` (luật nút), `Runtime/App/WelfareView.cs`
 (WelfareInfo → `HudState`: quà ngày một ô mỗi quà, Xu khóa là món #41 không ổ khoá, vật phẩm có ổ khoá), `WorldHud.Welfare.cs`

@@ -11,12 +11,12 @@ namespace Games.UI.Screens
         public static bool InRange(int region) => region >= 0 && region < Spec.Regions.Length;
 
         public static int LevelOf(HudState s, int region) =>
-            s != null && region >= 0 && region < s.WorldRegions.Count && s.WorldRegions[region] != null ? s.WorldRegions[region].Level : 0;
+            s != null && region >= 0 && region < s.WorldMap.Regions.Count && s.WorldMap.Regions[region] != null ? s.WorldMap.Regions[region].Level : 0;
 
         public static bool LockedOf(HudState s, int region) =>
-            s != null && region >= 0 && region < s.WorldRegions.Count && s.WorldRegions[region] != null && s.WorldRegions[region].Locked;
+            s != null && region >= 0 && region < s.WorldMap.Regions.Count && s.WorldMap.Regions[region] != null && s.WorldMap.Regions[region].Locked;
 
-        public static int CurrentOf(HudState s) => s != null && InRange(s.CurrentRegion) ? s.CurrentRegion : -1;
+        public static int CurrentOf(HudState s) => s != null && InRange(s.WorldMap.CurrentRegion) ? s.WorldMap.CurrentRegion : -1;
 
         public static int FirstSelected(int current) => InRange(current) ? current : Spec.DefaultRegion;
 

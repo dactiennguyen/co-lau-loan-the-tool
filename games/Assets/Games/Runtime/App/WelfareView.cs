@@ -24,38 +24,38 @@ namespace Games
         public static void Apply(HudState s, WelfareInfo info, int dots)
         {
             if (s == null) return;
-            s.WelfareDot = dots != 0;
-            s.WelfareLoaded = info != null;
-            s.CheckinRewards.Clear();
-            s.LevelUpMilestones.Clear();
-            s.OnlineMilestones.Clear();
+            s.Welfare.Dot = dots != 0;
+            s.Welfare.Loaded = info != null;
+            s.Welfare.CheckinRewards.Clear();
+            s.Welfare.LevelUpMilestones.Clear();
+            s.Welfare.OnlineMilestones.Clear();
             if (info == null)
             {
-                s.CheckedIn = false;
-                s.CheckinMask = 0;
-                s.OnlineMinutes = 0;
-                s.CheckinRewardIndex = -1;
+                s.Welfare.CheckedIn = false;
+                s.Welfare.CheckinMask = 0;
+                s.Welfare.OnlineMinutes = 0;
+                s.Welfare.CheckinRewardIndex = -1;
                 return;
             }
-            s.CheckedIn = info.CheckedToday;
-            if (!info.CheckedToday) s.CheckinRewardIndex = -1; // sang ngày mới: bỏ khung quà hôm qua (chỉ số chỉ có trong WelfareResult)
-            if (info.Day > 0) s.CheckinDay = info.Day;
-            if (info.MonthDays > 0) s.CheckinDaysInMonth = info.MonthDays;
-            s.CheckinMask = (int)info.Days;
-            if (Month(info.Month, out int year, out int month)) (s.CheckinYear, s.CheckinMonth) = (year, month);
+            s.Welfare.CheckedIn = info.CheckedToday;
+            if (!info.CheckedToday) s.Welfare.CheckinRewardIndex = -1; // sang ngày mới: bỏ khung quà hôm qua (chỉ số chỉ có trong WelfareResult)
+            if (info.Day > 0) s.Welfare.CheckinDay = info.Day;
+            if (info.MonthDays > 0) s.Welfare.CheckinDaysInMonth = info.MonthDays;
+            s.Welfare.CheckinMask = (int)info.Days;
+            if (Month(info.Month, out int year, out int month)) (s.Welfare.CheckinYear, s.Welfare.CheckinMonth) = (year, month);
             foreach (WelfareGift g in info.Gifts)
             {
-                List<HudState.Reward> r = Rewards(g);
+                List<WelfareState.Reward> r = Rewards(g);
                 // Mỗi quà ngày là một ô (s2c/1236 của game gốc: một bản ghi vật phẩm mỗi quà); quà nhiều món chỉ vẽ món đầu.
-                s.CheckinRewards.Add(r.Count > 0 ? r[0] : new HudState.Reward());
+                s.Welfare.CheckinRewards.Add(r.Count > 0 ? r[0] : new WelfareState.Reward());
             }
             WelfarePart level = info.Part(WelfareMessages.Level);
-            if (level != null) Rows(level, s.LevelUpMilestones);
+            if (level != null) Rows(level, s.Welfare.LevelUpMilestones);
             WelfarePart online = info.Part(WelfareMessages.Online);
             if (online != null)
             {
-                Rows(online, s.OnlineMilestones);
-                s.OnlineMinutes = (int)Math.Min(online.Progress, int.MaxValue);
+                Rows(online, s.Welfare.OnlineMilestones);
+                s.Welfare.OnlineMinutes = (int)Math.Min(online.Progress, int.MaxValue);
             }
         }
 
@@ -67,11 +67,11 @@ namespace Games
             return p.Length >= 2 && int.TryParse(p[0], out year) && int.TryParse(p[1], out month) && month >= 1 && month <= 12 && year > 0;
         }
 
-        static void Rows(WelfarePart part, List<HudState.Milestone> into)
+        static void Rows(WelfarePart part, List<WelfareState.Milestone> into)
         {
             foreach (WelfareRow row in part.Rows)
             {
-                var m = new HudState.Milestone { Id = row.Id, Need = (int)Math.Min(row.Need, int.MaxValue), State = row.Status };
+                var m = new WelfareState.Milestone { Id = row.Id, Need = (int)Math.Min(row.Need, int.MaxValue), State = row.Status };
                 m.Rewards.AddRange(Rewards(row.Gift));
                 into.Add(m);
             }
@@ -81,14 +81,14 @@ namespace Games
         /// Ô quà: Xu khóa trước (món #41, không vẽ ổ khoá vì là tiền vào ví), rồi các món (mã client, tên server, đã khoá giao dịch như luật
         /// "Mọi món đã khoá giao dịch" của server).
         /// </summary>
-        public static List<HudState.Reward> Rewards(WelfareGift g)
+        public static List<WelfareState.Reward> Rewards(WelfareGift g)
         {
-            var list = new List<HudState.Reward>();
+            var list = new List<WelfareState.Reward>();
             if (g == null) return list;
             if (g.XuLock > 0)
             {
                 ItemDef d = Cat?.Get(XuLockItem);
-                list.Add(new HudState.Reward
+                list.Add(new WelfareState.Reward
                 {
                     ItemId = XuLockItem, Icon = d?.icon ?? -1, Name = d?.name ?? L.T("common.currency.xu_locked"), Quantity = (int)Math.Min(g.XuLock, int.MaxValue), Locked = false,
                 });
@@ -97,7 +97,7 @@ namespace Games
             {
                 int id = ServerItemIds.ClientItemId(it.ItemId);
                 ItemDef d = Cat?.Get(id);
-                list.Add(new HudState.Reward { ItemId = id, Icon = d?.icon ?? -1, Name = string.IsNullOrEmpty(it.Name) ? d?.name ?? "" : it.Name, Quantity = Math.Max(1, it.Quantity), Locked = true });
+                list.Add(new WelfareState.Reward { ItemId = id, Icon = d?.icon ?? -1, Name = string.IsNullOrEmpty(it.Name) ? d?.name ?? "" : it.Name, Quantity = Math.Max(1, it.Quantity), Locked = true });
             }
             return list;
         }

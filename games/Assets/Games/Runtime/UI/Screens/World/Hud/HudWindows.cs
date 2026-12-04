@@ -166,7 +166,7 @@ namespace Games.UI.Screens
         /// <summary>Bảng "Thông tin" của người chơi khác (menu người chơi, Xem thông tin).</summary>
         public void PlayerInfo(long id, string name) => _playerInfo.Open(id, name);
         /// <summary>Gói PlayerInfo: vẽ bảng Thông tin đang chờ người <paramref name="id"/>.</summary>
-        public void PlayerInfoArrived(long id, HudState.PlayerSheet sheet) => _playerInfo.Arrived(id, sheet);
+        public void PlayerInfoArrived(long id, SocialState.PlayerSheet sheet) => _playerInfo.Arrived(id, sheet);
         internal PlayerInfoWindow PlayerInfoView => _playerInfo;
         public void Privilege() => _privilege.Open();
         public void Quests(int tab = 0) => _quests.Open(tab);
@@ -214,7 +214,7 @@ namespace Games.UI.Screens
         public void Chat(int channel) => _worldChat.Open(channel);
         /// <summary>Có tin mới (<see cref="WorldHud.Hear"/>): vẽ lại danh sách của cửa sổ Trò chuyện đang mở, giữ chữ đang gõ.</summary>
         public void ChatChanged() => _worldChat.Changed();
-        public void World() => _worldChat.Open(HudState.ChatWorld);
+        public void World() => _worldChat.Open(ChatState.ChatWorld);
         public void WorldMap() => _worldMap.Open(true);
         /// <summary>Cấp, khoá vừa tới (gói WorldMap): vẽ lại Bản đồ thế giới đang mở.</summary>
         public void WorldMapChanged() => _worldMap.Changed();

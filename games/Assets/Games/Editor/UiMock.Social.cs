@@ -31,7 +31,7 @@ namespace Games.EditorTools
             var other = new CharacterRecord { name = "NguoiChoiA", level = 105, element = 2 };
             hud.ShowSelected(other, 8120, 8120);
             var target = new PlayerMenuTarget { Id = 1001, Name = other.name, Level = other.level, MapId = name == "social-menu-arena" ? PlayerMenu.ArenaMapId : 1, MyLevel = 121 };
-            if (name == "social-menu-blocked") hud.State.BlockedChat.Add(new HudState.BlockedPlayer { Id = 1001, Name = other.name });
+            if (name == "social-menu-blocked") hud.State.Social.BlockedChat.Add(new SocialState.BlockedPlayer { Id = 1001, Name = other.name });
             hud.SocialHandler = new MockSocial(); // Online giả: xin bảng "được gửi", bảng giả vẽ ngay sau
             MethodInfo run = typeof(WorldHud).GetMethod("RunPlayerAction", Any);
             switch (name)
@@ -71,9 +71,9 @@ namespace Games.EditorTools
         }
 
         /// <summary>Bảng giả cấp 105 hệ 2 (số theo dạng cs-chiso.png, không phải số thật của ai).</summary>
-        static HudState.PlayerSheet Sheet(CharacterRecord look)
+        static SocialState.PlayerSheet Sheet(CharacterRecord look)
         {
-            var s = new HudState.PlayerSheet
+            var s = new SocialState.PlayerSheet
             {
                 Id = 1001, Look = look, Hp = 8120, MaxHp = 8120, ExpPercent = 37.4f, Base = new[] { 10, 15, 520, 115 }, Total = new[] { 10, 61, 615, 130 },
             };

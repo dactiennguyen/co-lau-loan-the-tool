@@ -36,7 +36,7 @@ namespace Games.UI.Screens
                 if (input.isFocused) return;
             _mailMarketStale = false;
             if (Current == "Mail") KeepScroll(_mail.View);
-            else KeepScroll(() => _market.View(_hud.State.MarketTab));
+            else KeepScroll(() => _market.View(_hud.State.Market.Tab));
         }
 
         /// <summary>Dựng lại cửa sổ đang mở mà giữ chỗ cuộn của các danh sách (theo đường dẫn tên trong cửa sổ).</summary>

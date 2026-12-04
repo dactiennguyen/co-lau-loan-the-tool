@@ -46,13 +46,13 @@ namespace Games
         // Hòm thư.
         public void ListOpened(HudState s) => _mail.RequestList();
 
-        public string Open(HudState s, HudState.Mail m) => m == null || m.Id == 0 ? null : Sent(_mail.Open(m.Id));
+        public string Open(HudState s, MailState.Mail m) => m == null || m.Id == 0 ? null : Sent(_mail.Open(m.Id));
 
-        public string Claim(HudState s, HudState.Mail m) => m == null || m.Id == 0 ? null : Sent(_mail.Claim(m.Id));
+        public string Claim(HudState s, MailState.Mail m) => m == null || m.Id == 0 ? null : Sent(_mail.Claim(m.Id));
 
         public string ClaimAll(HudState s) => Sent(_mail.ClaimAll());
 
-        public string Delete(HudState s, HudState.Mail m) => m == null || m.Id == 0 ? null : Sent(_mail.Delete(m.Id));
+        public string Delete(HudState s, MailState.Mail m) => m == null || m.Id == 0 ? null : Sent(_mail.Delete(m.Id));
 
         public string DeleteSpent(HudState s) => Sent(_mail.DeleteSpent());
 
@@ -65,16 +65,16 @@ namespace Games
         public void Opened(HudState s, int tab, bool first)
         {
             if (first) _market.Open();
-            if (tab == 0) _market.Search(CategoryId(s, s.MarketCategoryIndex), Math.Max(1, s.MarketPage), s.MarketSort, s.MarketQuery);
-            else if (tab == 2) _market.RequestPage(MarketMessages.Mine, Math.Max(1, s.MarketSellingPage));
+            if (tab == 0) _market.Search(CategoryId(s, s.Market.CategoryIndex), Math.Max(1, s.Market.Page), s.Market.Sort, s.Market.Query);
+            else if (tab == 2) _market.RequestPage(MarketMessages.Mine, Math.Max(1, s.Market.SellingPage));
         }
 
-        /// <summary>Trang của tab Mua theo từ khoá, cách xếp đang chọn (<see cref="HudState.MarketQuery"/>, <see cref="HudState.MarketSort"/>):
+        /// <summary>Trang của tab Mua theo từ khoá, cách xếp đang chọn (<see cref="MarketState.Query"/>, <see cref="MarketState.Sort"/>):
         /// MarketSearch 96 khi có lọc hay xếp, không thì MarketPage 91 như cũ.</summary>
         public string Page(HudState s, int category, int page)
         {
-            s.MarketCategoryIndex = category; // chip sáng ngay, trang tới sau
-            return Sent(_market.Search(CategoryId(s, category), page, s.MarketSort, s.MarketQuery));
+            s.Market.CategoryIndex = category; // chip sáng ngay, trang tới sau
+            return Sent(_market.Search(CategoryId(s, category), page, s.Market.Sort, s.Market.Query));
         }
 
         public string SellingPage(HudState s, int page) => Sent(_market.RequestPage(MarketMessages.Mine, page));
@@ -82,14 +82,14 @@ namespace Games
         public string Sell(HudState s, int slot, int quantity, long price) =>
             price < 1 || quantity < 1 ? null : Sent(_market.Sell(slot, quantity, (ulong)price));
 
-        public string Buy(HudState s, HudState.MarketItem it) => it == null || it.Id == 0 ? null : Sent(_market.Buy(it.Id));
+        public string Buy(HudState s, MarketState.MarketItem it) => it == null || it.Id == 0 ? null : Sent(_market.Buy(it.Id));
 
-        public string Cancel(HudState s, HudState.MarketItem it) => it == null || it.Id == 0 ? null : Sent(_market.Cancel(it.Id));
+        public string Cancel(HudState s, MarketState.MarketItem it) => it == null || it.Id == 0 ? null : Sent(_market.Cancel(it.Id));
 
-        public string Extend(HudState s, HudState.MarketItem it) => it == null || it.Id == 0 ? null : Sent(_market.Extend(it.Id));
+        public string Extend(HudState s, MarketState.MarketItem it) => it == null || it.Id == 0 ? null : Sent(_market.Extend(it.Id));
 
         static int CategoryId(HudState s, int index) =>
-            index >= 0 && index < s.MarketCategories.Count ? s.MarketCategories[index].Id : Math.Max(0, index);
+            index >= 0 && index < s.Market.Categories.Count ? s.Market.Categories[index].Id : Math.Max(0, index);
 
         static ItemCatalog Cat => ItemArt.Catalog;
 
@@ -112,14 +112,14 @@ namespace Games
         {
             if (s == null) return;
             long now = Now();
-            var old = new Dictionary<ulong, HudState.Mail>();
-            foreach (HudState.Mail m in s.Mails)
+            var old = new Dictionary<ulong, MailState.Mail>();
+            foreach (MailState.Mail m in s.Mail.Inbox)
                 if (m.Id != 0) old[m.Id] = m;
-            s.Mails.Clear();
-            s.MailExtras.Clear();
+            s.Mail.Inbox.Clear();
+            s.Mail.Extras.Clear();
             foreach (MailHeader h in _mail.Mails)
             {
-                if (!old.TryGetValue(h.Id, out HudState.Mail m)) m = new HudState.Mail { Id = h.Id };
+                if (!old.TryGetValue(h.Id, out MailState.Mail m)) m = new MailState.Mail { Id = h.Id };
                 m.Title = h.Title;
                 m.Sender = h.Sender;
                 m.Time = MailMarketText.Ago(h.SentAt, now);
@@ -127,33 +127,33 @@ namespace Games
                 m.Gift = h.HasGift;
                 m.Claimed = h.Claimed;
                 m.Expired = h.Expired;
-                s.Mails.Add(m);
+                s.Mail.Inbox.Add(m);
                 if (_mail.Content(h.Id) is MailContent c)
                 {
-                    var extra = new HudState.MailExtra { Body = c.Body ?? "" };
+                    var extra = new MailState.MailExtra { Body = c.Body ?? "" };
                     if (c.Xu > 0) extra.Items.Add(Money(XuItem, c.Xu));
                     if (c.XuLock > 0) extra.Items.Add(Money(XuLockItem, c.XuLock));
                     if (c.Luong > 0) extra.Items.Add(Money(LuongItem, c.Luong));
                     foreach (MailItem it in c.Items) extra.Items.Add(Stack(it));
-                    s.MailExtras[m] = extra;
+                    s.Mail.Extras[m] = extra;
                 }
             }
-            if (s.MailSelected != null && !s.Mails.Contains(s.MailSelected)) s.MailSelected = null;
-            s.MailDot = _mail.Unread;
+            if (s.Mail.Selected != null && !s.Mail.Inbox.Contains(s.Mail.Selected)) s.Mail.Selected = null;
+            s.Mail.Dot = _mail.Unread;
 
-            int sentAt = s.SentSelected != null ? s.SentMails.IndexOf(s.SentSelected) : -1;
-            s.SentMails.Clear();
+            int sentAt = s.Mail.SentSelected != null ? s.Mail.Sent.IndexOf(s.Mail.SentSelected) : -1;
+            s.Mail.Sent.Clear();
             if (_mail.Sent != null)
                 foreach (SentMail m in _mail.Sent)
                 {
-                    var row = new HudState.SentMail
+                    var row = new MailState.SentMail
                     {
                         To = m.To, Title = m.Title, Body = m.Body, Time = MailMarketText.Ago(m.SentAt, now), Received = m.Status == SentMail.Received,
                     };
                     foreach (MailItem it in m.Items) row.Items.Add(Stack(it));
-                    s.SentMails.Add(row);
+                    s.Mail.Sent.Add(row);
                 }
-            s.SentSelected = sentAt >= 0 && sentAt < s.SentMails.Count ? s.SentMails[sentAt] : null;
+            s.Mail.SentSelected = sentAt >= 0 && sentAt < s.Mail.Sent.Count ? s.Mail.Sent[sentAt] : null;
 
             ApplyMarket(s, now);
         }
@@ -164,48 +164,48 @@ namespace Games
             if (info == null)
             {
                 // Chưa mở chợ trong phiên: không để món giả của nguồn Offline hiện ở chế độ Online.
-                s.MarketCategories.Clear();
-                s.MarketItems.Clear();
-                s.MarketSelling.Clear();
-                s.MarketListFee = -1;
-                s.MarketSellNote = "";
+                s.Market.Categories.Clear();
+                s.Market.Items.Clear();
+                s.Market.Selling.Clear();
+                s.Market.ListFee = -1;
+                s.Market.SellNote = "";
                 return;
             }
-            s.MarketCategories.Clear();
+            s.Market.Categories.Clear();
             foreach ((int id, string name, uint count) in info.Categories)
-                s.MarketCategories.Add(new HudState.MarketCategory { Id = id, Name = name, Count = (int)Math.Min(count, int.MaxValue) });
-            s.MarketListFee = (long)Math.Min(info.Fee, long.MaxValue);
-            s.MarketListHours = info.Hours;
-            s.MarketSellNote = info.Rules ?? "";
+                s.Market.Categories.Add(new MarketState.MarketCategory { Id = id, Name = name, Count = (int)Math.Min(count, int.MaxValue) });
+            s.Market.ListFee = (long)Math.Min(info.Fee, long.MaxValue);
+            s.Market.ListHours = info.Hours;
+            s.Market.SellNote = info.Rules ?? "";
             MarketPageData browse = _market.Browse;
-            s.MarketItems.Clear();
+            s.Market.Items.Clear();
             if (browse != null)
             {
-                int index = s.MarketCategories.FindIndex(c => c.Id == browse.Category);
-                if (index >= 0) s.MarketCategoryIndex = index;
-                s.MarketPage = Math.Max(1, browse.Page);
-                s.MarketPages = Math.Max(1, browse.Pages);
-                foreach (MarketListing l in browse.Rows) s.MarketItems.Add(Item(l, now));
+                int index = s.Market.Categories.FindIndex(c => c.Id == browse.Category);
+                if (index >= 0) s.Market.CategoryIndex = index;
+                s.Market.Page = Math.Max(1, browse.Page);
+                s.Market.Pages = Math.Max(1, browse.Pages);
+                foreach (MarketListing l in browse.Rows) s.Market.Items.Add(Item(l, now));
             }
             MarketPageData mine = _market.Mine;
-            s.MarketSelling.Clear();
+            s.Market.Selling.Clear();
             if (mine != null)
             {
-                s.MarketSellingPage = Math.Max(1, mine.Page);
-                s.MarketSellingPages = Math.Max(1, mine.Pages);
-                foreach (MarketListing l in mine.Rows) s.MarketSelling.Add(Item(l, now));
+                s.Market.SellingPage = Math.Max(1, mine.Page);
+                s.Market.SellingPages = Math.Max(1, mine.Pages);
+                foreach (MarketListing l in mine.Rows) s.Market.Selling.Add(Item(l, now));
             }
         }
 
         /// <summary>Một món trên chợ của server thành dòng của cửa sổ (tên, hình theo bảng của game; món lạ theo tên server gửi).</summary>
-        public static HudState.MarketItem Item(MarketListing l, long now)
+        public static MarketState.MarketItem Item(MarketListing l, long now)
         {
             ItemStack st = RemoteWorldSource.Stack(new ItemRow
             {
                 ItemId = l.ItemId, Name = l.Name, Quantity = l.Quantity, Plus = l.Plus, Element = l.Element, Quality = l.Quality, Stats = l.Stats,
             }, null);
             ItemDef d = Cat?.Get(st.ItemId);
-            return new HudState.MarketItem
+            return new MarketState.MarketItem
             {
                 Id = l.Id,
                 ItemId = st.ItemId,

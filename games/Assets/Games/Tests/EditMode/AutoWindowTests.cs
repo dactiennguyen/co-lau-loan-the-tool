@@ -132,25 +132,25 @@ namespace Games.Tests
         public void Pick_repair_and_pieces_are_saved_on_every_change()
         {
             var s = new HudState();
-            Assert.IsFalse(s.AutoPickChest, "sqlr.n(): chưa có tệp auto_pick → tắt");
-            Assert.IsFalse(s.AutoRepair);
-            Assert.AreEqual(127, s.AutoRepairMask);
-            s.AutoPickChest = true;
-            s.AutoRepairMask = 5;
+            Assert.IsFalse(s.Auto.PickChest, "sqlr.n(): chưa có tệp auto_pick → tắt");
+            Assert.IsFalse(s.Auto.Repair);
+            Assert.AreEqual(127, s.Auto.RepairMask);
+            s.Auto.PickChest = true;
+            s.Auto.RepairMask = 5;
             var t = new HudState();
-            Assert.IsTrue(t.AutoPickChest);
-            Assert.AreEqual(5, t.AutoRepairMask);
+            Assert.IsTrue(t.Auto.PickChest);
+            Assert.AreEqual(5, t.Auto.RepairMask);
             Assert.AreEqual("on", PlayerPrefs.GetString("cllt.auto_pick"));
 
-            s.AutoConfig.PieceOrder = new[] { 6, 5, 4, 3, 2, 1, 0 };
-            s.AutoRows45 = false;
-            s.AutoRows45BeforeSkill = true;
-            s.SaveAutoPieces();
-            CollectionAssert.AreEqual(AutoPieces.Default(), t.AutoConfig.PieceOrder);
-            t.LoadAutoPieces();
-            CollectionAssert.AreEqual(new[] { 6, 5, 4, 3, 2, 1, 0 }, t.AutoConfig.PieceOrder);
-            Assert.AreEqual((false, true), (t.AutoRows45, t.AutoHeartWhenLow));
-            Assert.IsTrue(t.AutoRows45BeforeSkill);
+            s.Auto.Config.PieceOrder = new[] { 6, 5, 4, 3, 2, 1, 0 };
+            s.Auto.Rows45 = false;
+            s.Auto.Rows45BeforeSkill = true;
+            s.Auto.SavePieces();
+            CollectionAssert.AreEqual(AutoPieces.Default(), t.Auto.Config.PieceOrder);
+            t.Auto.LoadPieces();
+            CollectionAssert.AreEqual(new[] { 6, 5, 4, 3, 2, 1, 0 }, t.Auto.Config.PieceOrder);
+            Assert.AreEqual((false, true), (t.Auto.Rows45, t.Auto.HeartWhenLow));
+            Assert.IsTrue(t.Auto.Rows45BeforeSkill);
         }
 
         static readonly (string m, string n, int w, int x)[] BarCases =
@@ -213,20 +213,20 @@ namespace Games.Tests
                 Assert.IsFalse(Exists(root, "< Trước") || Exists(root, "Mặc định"));
                 Assert.IsFalse(Exists(root, "Check HP thấp thì ưu tiên ăn tim"));
 
-                hud.State.AutoLevel = 1;
+                hud.State.Auto.Level = 1;
                 Find<Button>(root, "LevelLabel 0").onClick.Invoke();
-                Assert.AreEqual(0, hud.State.AutoLevel, "Thường");
+                Assert.AreEqual(0, hud.State.Auto.Level, "Thường");
                 Find<Button>(root, "LevelCheck 1").onClick.Invoke();
-                Assert.AreEqual(1, hud.State.AutoLevel, "Thông minh");
+                Assert.AreEqual(1, hud.State.Auto.Level, "Thông minh");
 
-                bool hp = hud.State.AutoPotion;
+                bool hp = hud.State.Auto.Potion;
                 Press(root, "CheckLabel " + AutoSpec.Potions.Hp);
-                Assert.AreEqual(!hp, hud.State.AutoPotion, "ô bình máu vẫn là AutoConfig.Potion");
-                Assert.IsFalse(hud.State.AutoMpPotion, "bình mana mặc định tắt");
+                Assert.AreEqual(!hp, hud.State.Auto.Potion, "ô bình máu vẫn là AutoConfig.Potion");
+                Assert.IsFalse(hud.State.Auto.MpPotion, "bình mana mặc định tắt");
                 Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
-                Assert.IsTrue(hud.State.AutoMpPotion);
+                Assert.IsTrue(hud.State.Auto.MpPotion);
                 Assert.AreEqual("on", PlayerPrefs.GetString("cllt.auto_mp_potion"), "lưu ngay");
-                Assert.AreEqual(30, hud.State.AutoMpPotionPct, "mặc định 30");
+                Assert.AreEqual(30, hud.State.Auto.MpPotionPct, "mặc định 30");
                 foreach (string name in new[] { "Percent", "MpPercent" })
                 {
                     InputField f = Find<InputField>(root, name);
@@ -245,9 +245,9 @@ namespace Games.Tests
                 Settle(root);
                 Assert.IsTrue(nonBox.gameObject.activeInHierarchy && stoneBox.gameObject.activeInHierarchy);
                 Assert.AreEqual(1, nonBox.color.a, 1e-4f);
-                Assert.AreEqual(15, hud.State.AutoPickKinds, "mặc định nhặt cả bốn loại");
+                Assert.AreEqual(15, hud.State.Auto.PickKinds, "mặc định nhặt cả bốn loại");
                 Press(root, "CheckLabel Đá");
-                Assert.AreEqual(15 & ~AutoPickKinds.Bit(AutoPickKind.Stone), hud.State.AutoPickKinds);
+                Assert.AreEqual(15 & ~AutoPickKinds.Bit(AutoPickKind.Stone), hud.State.Auto.PickKinds);
                 Assert.AreEqual("13", PlayerPrefs.GetString("cllt.auto_pick_kinds"), "lưu ngay");
                 Assert.IsFalse(HasText(root, "Chỉ tự dừng khi hết giờ tự động."), "ô thua thay dòng này");
                 InputField loss = Find<InputField>(root, "LossLimit");
@@ -265,13 +265,13 @@ namespace Games.Tests
         public void Mana_potion_prefs_round_trip_and_default_to_30()
         {
             var s = new HudState();
-            Assert.IsFalse(s.AutoMpPotion);
-            Assert.AreEqual(30, s.AutoMpPotionPct);
-            s.AutoMpPotion = true;
-            s.AutoMpPotionPct = 45;
+            Assert.IsFalse(s.Auto.MpPotion);
+            Assert.AreEqual(30, s.Auto.MpPotionPct);
+            s.Auto.MpPotion = true;
+            s.Auto.MpPotionPct = 45;
             var t = new HudState();
-            Assert.IsTrue(t.AutoMpPotion);
-            Assert.AreEqual(45, t.AutoMpPotionPct);
+            Assert.IsTrue(t.Auto.MpPotion);
+            Assert.AreEqual(45, t.Auto.MpPotionPct);
             Assert.AreEqual("45", PlayerPrefs.GetString("cllt.auto_mp_pct"));
         }
 
@@ -342,9 +342,9 @@ namespace Games.Tests
             int[] elements = { 0, 2, 4, 2, 2 };
             (GameObject canvas, Transform root, WorldHud hud) = OpenWindow("auto", h => h.AutoOpened += () =>
             {
-                h.State.AutoMobs = new List<HudState.AutoMob>();
+                h.State.Auto.Mobs = new List<AutoState.AutoMob>();
                 for (int i = 0; i < names.Length; i++)
-                    h.State.AutoMobs.Add(new HudState.AutoMob { Name = names[i], Level = 51 + i, Id = i + 1, Element = elements[i], Sprite = 100440 });
+                    h.State.Auto.Mobs.Add(new AutoState.AutoMob { Name = names[i], Level = 51 + i, Id = i + 1, Element = elements[i], Sprite = 100440 });
             });
             try
             {
@@ -381,10 +381,10 @@ namespace Games.Tests
                 }
                 Button bao = Find<Button>(content, "MobRow Báo Đốm (Lv.52)");
                 bao.onClick.Invoke();
-                Assert.IsTrue(hud.State.AutoMobs[1].Selected, "chạm đâu trên dòng cũng tích");
+                Assert.IsTrue(hud.State.Auto.Mobs[1].Selected, "chạm đâu trên dòng cũng tích");
                 bao.onClick.Invoke();
-                Assert.IsFalse(hud.State.AutoMobs[1].Selected, "chạm lại thì bỏ");
-                Assert.IsFalse(hud.State.AutoMobs[0].Selected);
+                Assert.IsFalse(hud.State.Auto.Mobs[1].Selected, "chạm lại thì bỏ");
+                Assert.IsFalse(hud.State.Auto.Mobs[0].Selected);
             }
             finally
             {
@@ -399,10 +399,10 @@ namespace Games.Tests
             LogAssert.ignoreFailingMessages = true;
             (GameObject canvas, Transform root, WorldHud hud) = OpenWindow("auto", h => h.AutoOpened += () =>
             {
-                h.State.AutoMobs = new List<HudState.AutoMob>
+                h.State.Auto.Mobs = new List<AutoState.AutoMob>
                 {
-                    new HudState.AutoMob { Name = "Gà Điên", Level = 1, Id = 1, Element = 4 },
-                    new HudState.AutoMob { Name = "Heo Mọi", Level = 7, Id = 2, Element = 2 },
+                    new AutoState.AutoMob { Name = "Gà Điên", Level = 1, Id = 1, Element = 4 },
+                    new AutoState.AutoMob { Name = "Heo Mọi", Level = 7, Id = 2, Element = 2 },
                 };
             });
             try
@@ -454,7 +454,7 @@ namespace Games.Tests
             }
             (float[] y, bool[] on, float h) Fresh(bool pick, bool repair)
             {
-                new HudState { AutoPickChest = pick, AutoRepair = repair };
+                new HudState { Auto = { PickChest = pick, Repair = repair } };
                 (GameObject c, Transform r, _) = OpenWindow();
                 try { return Shot(r); }
                 finally { UnityEngine.Object.DestroyImmediate(c); }

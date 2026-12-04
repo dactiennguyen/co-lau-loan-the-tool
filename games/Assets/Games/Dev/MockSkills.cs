@@ -46,7 +46,7 @@ namespace Games.Dev
             if (next == null) return "";
             o.Level = next.Level;
             o.Mana = next.Mana;
-            s.SkillPoints -= next.Points;
+            s.Character.SkillPoints -= next.Points;
             Current = s.Skills;
             return "";
         }

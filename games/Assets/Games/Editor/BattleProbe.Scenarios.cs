@@ -306,7 +306,7 @@ namespace Games.EditorTools
         {
             for (int i = 0; i < 4 && await CloseNotice(app); i++) { }
             WorldHud hud = world.Hud;
-            hud.State.AutoPotion = true;
+            hud.State.Auto.Potion = true;
             var windows = (HudWindows)HudWindowsF.GetValue(hud);
             windows.Auto();
             await Task.Delay(1200);
@@ -316,14 +316,14 @@ namespace Games.EditorTools
             Log("Cửa sổ Tự động: quái " + string.Join(", ", rows.Select(r => r.name.Substring(7))));
             // Bấm hàng tới khi quái được tích (máy bận: nút có thể chưa nhận bấm ngay sau khi cửa sổ mở).
             string[] want = { "Sơn Tặc", "Kẻ Gây Rối" };
-            for (int tries = 0; tries < 10 && hud.State.AutoMobs.Count(m => m.Selected && want.Contains(m.Name)) < want.Length; tries++)
+            for (int tries = 0; tries < 10 && hud.State.Auto.Mobs.Count(m => m.Selected && want.Contains(m.Name)) < want.Length; tries++)
             {
                 // Cửa sổ có thể dựng lại (đồng hồ giờ tự động): lấy lại hàng mỗi lần.
                 root = windows.CurrentRoot ?? root;
                 rows = root.GetComponentsInChildren<Transform>(true).Where(t => t != null && t.name.StartsWith("MobRow ")).ToList();
                 foreach (Transform r in rows.Where(r => want.Any(n => r.name.Contains(n + " ("))))
                 {
-                    var mob = hud.State.AutoMobs.FirstOrDefault(m => r.name.Contains(m.Name + " ("));
+                    var mob = hud.State.Auto.Mobs.FirstOrDefault(m => r.name.Contains(m.Name + " ("));
                     if (mob == null || mob.Selected) continue;
                     Tap(r.gameObject);
                     await Task.Delay(200);
@@ -333,7 +333,7 @@ namespace Games.EditorTools
             }
             InputField pct = Deep(root, "Percent")?.GetComponent<InputField>();
             if (pct != null) pct.text = "100";
-            Log($"Chọn: {string.Join(", ", hud.State.AutoMobs.Where(m => m.Selected).Select(m => m.Name))}; bình máu {hud.State.AutoPotion} ngưỡng {pct?.text}%");
+            Log($"Chọn: {string.Join(", ", hud.State.Auto.Mobs.Where(m => m.Selected).Select(m => m.Name))}; bình máu {hud.State.Auto.Potion} ngưỡng {pct?.text}%");
             await Shot(app, "auto-cua-so");
             Button start = root.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.GetComponentsInChildren<Text>().Any(t => t.text == HudAutoSpec.StartText));
             if (start == null) throw new InvalidOperationException("Không thấy nút Bắt đầu");

@@ -39,7 +39,7 @@ namespace Games
         string Use(HudState s, int slot);
         string Drop(HudState s, int slot);
         void Sort(HudState s);
-        string ClaimMail(HudState s, HudState.Mail m);
+        string ClaimMail(HudState s, MailState.Mail m);
         string EnterRegion(HudState s, int region);
         string AddPoints(HudState s, int stat, int amount);
         string UpgradeSkill(HudState s, int skill, int amount);

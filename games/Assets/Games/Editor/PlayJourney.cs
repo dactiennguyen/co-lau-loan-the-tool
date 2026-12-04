@@ -246,8 +246,8 @@ namespace Games.EditorTools
         static string Status(GameApp app, WorldScreen world)
         {
             HudState s = world.Hud.State;
-            return $"cấp {app.Character?.level}, EXP {s.ExpPercent:0.0}%, HP {s.Hp}/{s.MaxHp}, Xu {s.Xu}, Xu khóa {s.XuLock}, tiềm năng {s.Potential}, điểm kỹ năng {s.SkillPoints}, " +
-                $"chỉ số [{string.Join(",", s.Attributes)}]";
+            return $"cấp {app.Character?.level}, EXP {s.Character.ExpPercent:0.0}%, HP {s.Character.Hp}/{s.Character.MaxHp}, Xu {s.Money.Xu}, Xu khóa {s.Money.XuLock}, tiềm năng {s.Character.Potential}, điểm kỹ năng {s.Character.SkillPoints}, " +
+                $"chỉ số [{string.Join(",", s.Character.Attributes)}]";
         }
 
         static string GroundText(GameApp app)
@@ -289,7 +289,7 @@ namespace Games.EditorTools
         {
             WorldHud hud = world.Hud;
             HudState s = hud.State;
-            if (s.Potential <= 0 && s.SkillPoints <= 0) return;
+            if (s.Character.Potential <= 0 && s.Character.SkillPoints <= 0) return;
             Stick(0);
             var windows = (HudWindows)typeof(WorldHud).GetField("_windows", Priv).GetValue(hud);
             var info = (HudInfo)typeof(WorldHud).GetField("_info", Priv).GetValue(hud);
@@ -301,7 +301,7 @@ namespace Games.EditorTools
                 await Task.Delay(800);
                 if (windows.Current != "Self") { Log($"Bấm khung nhân vật không mở Bản thân (đang mở {windows.Current ?? "không"})"); return; }
             }
-            if (s.Potential > 0)
+            if (s.Character.Potential > 0)
             {
                 Transform tab = Active(windows.CurrentRoot, "Chỉ số", true);
                 if (tab != null) { Tap(tab.gameObject); await Task.Delay(600); }
@@ -311,27 +311,27 @@ namespace Games.EditorTools
                 if (plus == null) Log($"Không thấy nút + của {stat}");
                 else
                 {
-                    int before = s.Potential, statBefore = s.Attributes[AttributeSpec.Names.IndexOf(stat)];
+                    int before = s.Character.Potential, statBefore = s.Character.Attributes[AttributeSpec.Names.IndexOf(stat)];
                     Tap(plus.gameObject);
                     await Task.Delay(600);
                     await Shot(app, "cong-diem");
-                    for (int i = 0; i < 40 && s.Potential > 0; i++)
+                    for (int i = 0; i < 40 && s.Character.Potential > 0; i++)
                     {
                         Transform one = windows.CurrentRoot.Find("AddPoint/Frame/" + AttributeSpec.AddOne);
                         if (one == null) { Log("Không thấy nút Cộng +1"); break; }
-                        int p = s.Potential;
+                        int p = s.Character.Potential;
                         Tap(one.gameObject);
                         double until = EditorApplication.timeSinceStartup + 3;
-                        while (s.Potential == p && EditorApplication.timeSinceStartup < until) await Task.Delay(100);
-                        if (s.Potential == p) { Log("Bấm Cộng +1 mà server không trừ điểm"); break; }
+                        while (s.Character.Potential == p && EditorApplication.timeSinceStartup < until) await Task.Delay(100);
+                        if (s.Character.Potential == p) { Log("Bấm Cộng +1 mà server không trừ điểm"); break; }
                     }
                     _potUps++;
-                    Log($"Cộng tiềm năng vào {stat}: điểm {before} → {s.Potential}, {stat} {statBefore} → {s.Attributes[AttributeSpec.Names.IndexOf(stat)]}");
+                    Log($"Cộng tiềm năng vào {stat}: điểm {before} → {s.Character.Potential}, {stat} {statBefore} → {s.Character.Attributes[AttributeSpec.Names.IndexOf(stat)]}");
                     Transform close = windows.CurrentRoot != null ? windows.CurrentRoot.Find("AddPoint/Frame/Close") : null;
                     if (close != null) { Tap(close.gameObject); await Task.Delay(500); }
                 }
             }
-            if (s.SkillPoints > 0 && windows.Current == "Self")
+            if (s.Character.SkillPoints > 0 && windows.Current == "Self")
             {
                 Transform tab = Active(windows.CurrentRoot, "Kỹ năng", true);
                 if (tab != null) { Tap(tab.gameObject); await Task.Delay(700); }
@@ -339,21 +339,21 @@ namespace Games.EditorTools
                 bool done = false;
                 foreach (string iconName in icons)
                 {
-                    if (s.SkillPoints <= 0 || windows.Current != "Self") break;
+                    if (s.Character.SkillPoints <= 0 || windows.Current != "Self") break;
                     Transform icon = Active(windows.CurrentRoot, iconName);
                     if (icon == null) continue;
                     Tap(icon.gameObject);
                     await Task.Delay(400);
                     Transform up = Active(windows.CurrentRoot, SkillTreeSpec.Detail.Upgrade, true);
                     if (up == null || !up.GetComponent<Button>().interactable) continue;
-                    int p = s.SkillPoints;
+                    int p = s.Character.SkillPoints;
                     Tap(up.gameObject);
                     double until = EditorApplication.timeSinceStartup + 3;
-                    while (s.SkillPoints == p && EditorApplication.timeSinceStartup < until) await Task.Delay(100);
-                    Log($"Nâng kỹ năng ô {iconName}: điểm kỹ năng {p} → {s.SkillPoints}");
-                    if (s.SkillPoints != p) { _skillUps++; if (!done) await Shot(app, "nang-ky-nang"); done = true; }
+                    while (s.Character.SkillPoints == p && EditorApplication.timeSinceStartup < until) await Task.Delay(100);
+                    Log($"Nâng kỹ năng ô {iconName}: điểm kỹ năng {p} → {s.Character.SkillPoints}");
+                    if (s.Character.SkillPoints != p) { _skillUps++; if (!done) await Shot(app, "nang-ky-nang"); done = true; }
                 }
-                if (!done) Log($"Có {s.SkillPoints} điểm kỹ năng nhưng không ô nào bấm Nâng cấp được ({icons.Count} ô)");
+                if (!done) Log($"Có {s.Character.SkillPoints} điểm kỹ năng nhưng không ô nào bấm Nâng cấp được ({icons.Count} ô)");
             }
             Transform x = windows.CurrentRoot != null ? windows.CurrentRoot.GetComponentsInChildren<Button>(false)
                 .FirstOrDefault(c => c.interactable && c.name.IndexOf("close", StringComparison.OrdinalIgnoreCase) >= 0)?.transform : null;

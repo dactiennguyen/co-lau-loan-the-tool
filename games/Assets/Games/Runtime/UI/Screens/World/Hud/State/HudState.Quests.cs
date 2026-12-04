@@ -4,8 +4,13 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
-        public string QuestTitle = "", QuestGoal = "";
-        public string SideQuestTitle = "", SideQuestGoal = "";
+        public QuestState Quest { get; } = new QuestState();
+    }
+
+    public sealed class QuestState
+    {
+        public string Title = "", Goal = "";
+        public string SideTitle = "", SideGoal = "";
 
         public sealed class QuestStep
         {
@@ -17,14 +22,15 @@ namespace Games.UI.Screens
             public long Target = -1;
         }
 
-        public int QuestId, QuestStepIndex, QuestProgress;
-        public string QuestName = "";
-        public string QuestDescription = "";
-        public List<QuestStep> QuestSteps = new List<QuestStep>();
+        public int Id, StepIndex, Progress;
+        public string Name = "";
+        public string Description = "";
+        public List<QuestStep> Steps = new List<QuestStep>();
+        public bool PathFinding;
 
-        public long QuestTarget => CurrentStep?.Place ?? -1;
+        public long Target => CurrentStep?.Place ?? -1;
 
         /// <summary>Bước đang làm (<c>com.g.t.sqea.b(sqmj)</c>), null khi ngoài mảng (chờ nhận thưởng).</summary>
-        public QuestStep CurrentStep => QuestStepIndex >= 0 && QuestStepIndex < QuestSteps.Count ? QuestSteps[QuestStepIndex] : null;
+        public QuestStep CurrentStep => StepIndex >= 0 && StepIndex < Steps.Count ? Steps[StepIndex] : null;
     }
 }

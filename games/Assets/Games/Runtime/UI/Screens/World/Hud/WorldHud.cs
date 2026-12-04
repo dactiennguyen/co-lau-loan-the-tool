@@ -71,7 +71,7 @@ namespace Games.UI.Screens
                 Zone = _windows.Zone,
                 Events = _windows.Events,
                 Welfare = _windows.Welfare,
-                BaoDien = () => { if (State.PrivilegeEnabled) _windows.Privilege(); else _windows.BaoDien(); },
+                BaoDien = () => { if (State.Privilege.Enabled) _windows.Privilege(); else _windows.BaoDien(); },
                 BachHo = _windows.BachHo,
                 Auto = () => _windows.Auto(),
             });
@@ -79,15 +79,15 @@ namespace Games.UI.Screens
             _controls.SwitchTarget += () => SwitchTarget?.Invoke();
             _controls.MapTap += p => MapTap?.Invoke(p);
             _chat = new HudChat(root);
-            _chat.Send = text => Say(HudState.ChatNear, text);
-            _chat.Expand += () => _windows.Chat(HudState.ChatNear);
+            _chat.Send = text => Say(ChatState.ChatNear, text);
+            _chat.Expand += () => _windows.Chat(ChatState.ChatNear);
             _auto.Build();
 
             _fps = UiKit.Txt(root, "Fps", "", TextStyle.Heading(Spec.FpsSize, Color.white, TextAnchor.LowerLeft).Outlined(HudFontSpec.Outline), Spec.Fps, Edge.BL);
             UiKit.Txt(root, "Version", "v" + AppSpec.Version, TextStyle.Heading(Spec.FpsSize, Color.white, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), Spec.Version, Edge.BR).raycastTarget = false;
             _guide = new WorldHudGuide(this);
             // Online: Ping đo trên kết nối thật; Offline (ảnh mock, dữ liệu giả): số của HudState.
-            FpsPingLabel.Attach(_fps, () => _app != null && _app.Services?.Network != null ? _app.Services.Network.Ping : State.Ping);
+            FpsPingLabel.Attach(_fps, () => _app != null && _app.Services?.Network != null ? _app.Services.Network.Ping : State.Frame.Ping);
         }
 
         public HudState State { get; private set; }
@@ -111,7 +111,7 @@ namespace Games.UI.Screens
         /// <summary>HUD trống, cài đặt tự chơi của phiên, nguồn dữ liệu đổ dữ liệu ban đầu (<see cref="IWorldDataSource.Seed"/>).</summary>
         HudState NewHudState()
         {
-            var s = new HudState { AutoConfig = _autoFarm.Play };
+            var s = new HudState { Auto = { Config = _autoFarm.Play } };
             WorldSource?.Seed(s);
             return s;
         }
@@ -134,7 +134,7 @@ namespace Games.UI.Screens
             if (!ReferenceEquals(character, _character)) ResetGuide();
             _character = character;
             _map = map;
-            State.ZoneArrow = HudLogic.ZoneArrow(State.SpecialScene, State.NoZoneMaps, map != null ? map.id : -1);
+            State.Zone.Arrow = HudLogic.ZoneArrow(State.Frame.SpecialScene, State.Zone.NoZoneMaps, map != null ? map.id : -1);
             _effects.Rebuild(State);
             Refresh();
         }
@@ -163,39 +163,39 @@ namespace Games.UI.Screens
         internal static string NotConnected => L.T("common.error.not_connected");
 
         /// <summary>Chế độ Online: gửi mã quà tặng đã chuẩn hoá, trả câu lỗi hay "" khi đã gửi; kết quả về
-        /// <see cref="HudState.Gift"/>. null: Offline, báo chưa nối máy chủ.</summary>
+        /// <see cref="WelfareState.Gift"/>. null: Offline, báo chưa nối máy chủ.</summary>
         public Func<string, string> GiftHandler;
 
         /// <summary>Gửi một tin chat; trả câu lỗi để báo người chơi, "" khi đã gửi.</summary>
         internal string Say(int channel, string text)
         {
             if (ChatHandler != null) return ChatHandler(channel, text);
-            if (channel != HudState.ChatNear) return NotConnected;
+            if (channel != ChatState.ChatNear) return NotConnected;
             ChatSent?.Invoke(text);
-            Hear(HudState.ChatNear, _character != null ? _character.name : "", text);
+            Hear(ChatState.ChatNear, _character != null ? _character.name : "", text);
             return "";
         }
 
         /// <summary>Thêm một tin vào kênh <paramref name="channel"/> (của <see cref="HudState"/>): vào lịch sử, dòng chat trên màn
         /// chơi (trừ chat thế giới khi đã ẩn) và cửa sổ Trò chuyện đang mở.</summary>
         public void Hear(int channel, string name, string text) =>
-            Hear(new HudState.ChatLine { Channel = channel, Name = name ?? "", Text = text ?? "" });
+            Hear(new ChatState.ChatLine { Channel = channel, Name = name ?? "", Text = text ?? "" });
 
-        /// <summary>Thêm một dòng đã dựng sẵn (tin riêng có người để trả lời: <see cref="HudState.ChatLine.PeerId"/>).</summary>
-        public void Hear(HudState.ChatLine line)
+        /// <summary>Thêm một dòng đã dựng sẵn (tin riêng có người để trả lời: <see cref="ChatState.ChatLine.PeerId"/>).</summary>
+        public void Hear(ChatState.ChatLine line)
         {
             // Người bị chặn chat: không dòng chat, không bóng (docs/app/events/09-players-chat.md#chặn-chat-và-báo-cáo, MN2).
-            if (State.IsBlocked(line.SenderId)) return;
-            State.ChatLines.Add(line);
+            if (State.Social.IsBlocked(line.SenderId)) return;
+            State.Chat.Lines.Add(line);
             ShowLine(line);
             _windows.ChatChanged();
         }
 
-        void ShowLine(HudState.ChatLine line)
+        void ShowLine(ChatState.ChatLine line)
         {
             int channel = line.Channel;
-            if (channel == HudState.ChatWorld && State.HideWorldChat) return;
-            _chat.Add(HudState.ChatChannelName(channel), line.Name ?? "", line.Text ?? "", WorldChatWindow.ChannelColor(channel));
+            if (channel == ChatState.ChatWorld && State.Chat.HideWorld) return;
+            _chat.Add(ChatState.ChatChannelName(channel), line.Name ?? "", line.Text ?? "", WorldChatWindow.ChannelColor(channel));
         }
 
         internal void SelectZone(int zone)
@@ -207,7 +207,7 @@ namespace Games.UI.Screens
                 else ZoneSelected?.Invoke(zone);
                 return;
             }
-            State.Zone = zone;
+            State.Zone.Current = zone;
             Refresh();
             ZoneSelected?.Invoke(zone);
         }
@@ -267,7 +267,7 @@ namespace Games.UI.Screens
 
         public void SetPathFinding(bool finding)
         {
-            State.PathFinding = finding;
+            State.Quest.PathFinding = finding;
             _quest.Show(State);
         }
 

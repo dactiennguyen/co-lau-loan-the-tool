@@ -499,7 +499,7 @@ namespace Games.EditorTools
         static string Status(GameApp app, WorldScreen world)
         {
             HudState s = world.Hud.State;
-            return $"cấp {app.Character?.level}, EXP {s.ExpPercent:0.0}%, HP {s.Hp}/{s.MaxHp}, Xu {s.Xu}, Xu khóa {s.XuLock}";
+            return $"cấp {app.Character?.level}, EXP {s.Character.ExpPercent:0.0}%, HP {s.Character.Hp}/{s.Character.MaxHp}, Xu {s.Money.Xu}, Xu khóa {s.Money.XuLock}";
         }
 
         // ---------- đi tới quái và chém (như PlayJourney.Fight) ----------

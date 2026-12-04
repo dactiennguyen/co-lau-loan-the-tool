@@ -64,7 +64,7 @@ namespace Games.Tests
                 Assert.AreEqual(0, hud.Effects.Count, "chưa có hiệu ứng: không vẽ");
                 Assert.IsNull(Find(root, "Star"));
 
-                hud.State.SetEffects(new[] { X2(13_257_567) });
+                hud.State.Effects.Set(new[] { X2(13_257_567) });
                 hud.Refresh();
                 Assert.AreEqual(1, hud.Effects.Count);
                 Assert.AreEqual("3h", hud.Effects.TextAt(0));
@@ -75,7 +75,7 @@ namespace Games.Tests
                 Assert.AreEqual(new Vector2(88, -(78 + 29 + 0.5f)) * HudStageSpec.Scale, time.anchoredPosition, "chữ căn trái ở y + cao ảnh");
                 Assert.AreEqual(TextAnchor.UpperLeft, time.GetComponent<Text>().alignment);
 
-                hud.State.SetEffects(new[] { X2(60_000), X2(120_000) });
+                hud.State.Effects.Set(new[] { X2(60_000), X2(120_000) });
                 hud.Refresh();
                 Assert.AreEqual(2, hud.Effects.Count);
                 Assert.AreEqual(("60s", "2m"), (hud.Effects.TextAt(0), hud.Effects.TextAt(1)));
@@ -85,11 +85,11 @@ namespace Games.Tests
                 CollectionAssert.AreEqual(new[] { new Vector2(88, -78) * HudStageSpec.Scale, new Vector2(88 + 32, -78) * HudStageSpec.Scale }, at,
                     "ô sau cách 32");
 
-                hud.State.SetEffects(new[] { new HudState.TimedEffect { Kind = 2, MsLeft = 5_000 } });
+                hud.State.Effects.Set(new[] { new EffectState.TimedEffect { Kind = 2, MsLeft = 5_000 } });
                 hud.Refresh();
                 Assert.AreEqual(0, hud.Effects.Count, "loại chưa có ảnh: không vẽ");
 
-                hud.State.SetEffects(null);
+                hud.State.Effects.Set(null);
                 hud.Refresh();
                 Assert.AreEqual(0, hud.Effects.Count);
                 Assert.IsNull(Find(root, "Star"), "hết hiệu ứng: bỏ ngôi sao");
@@ -103,7 +103,7 @@ namespace Games.Tests
             GameClock.Freeze(0, Start);
             WithHud((hud, root) =>
             {
-                hud.State.SetEffects(new[] { X2(61_000) });
+                hud.State.Effects.Set(new[] { X2(61_000) });
                 hud.Refresh();
                 Assert.AreEqual("1m", hud.Effects.TextAt(0));
                 GameClock.Freeze(0, Start + 1_000);
@@ -133,18 +133,18 @@ namespace Games.Tests
 
                 Push(new EffectRow(1, 200, 86_400_000));
                 source.Apply(s, null);
-                Assert.AreEqual(1, s.Effects.Count);
-                Assert.AreEqual((1, 86_400_000L), (s.Effects[0].Kind, s.Effects[0].MsLeft));
-                int version = s.EffectsVersion;
+                Assert.AreEqual(1, s.Effects.Active.Count);
+                Assert.AreEqual((1, 86_400_000L), (s.Effects.Active[0].Kind, s.Effects.Active[0].MsLeft));
+                int version = s.Effects.Version;
                 hud.Refresh();
                 Assert.AreEqual("24h", hud.Effects.TextAt(0));
 
                 source.Apply(s, null);
-                Assert.AreEqual(version, s.EffectsVersion, "cùng gói: không dựng lại");
+                Assert.AreEqual(version, s.Effects.Version, "cùng gói: không dựng lại");
 
                 Push(new EffectRow(1, 200, 1_800_000));
                 source.Apply(s, null);
-                Assert.AreEqual(version + 1, s.EffectsVersion);
+                Assert.AreEqual(version + 1, s.Effects.Version);
                 hud.Refresh();
                 Assert.AreEqual("30m", hud.Effects.TextAt(0), "gói mới (dùng thêm): giờ mới");
 
@@ -183,7 +183,7 @@ namespace Games.Tests
             });
         }
 
-        static HudState.TimedEffect X2(long ms) => new HudState.TimedEffect { Kind = HudEffectSpec.X2ExpKind, MsLeft = ms };
+        static EffectState.TimedEffect X2(long ms) => new EffectState.TimedEffect { Kind = HudEffectSpec.X2ExpKind, MsLeft = ms };
 
         static void WithHud(System.Action<WorldHud, Transform> body)
         {

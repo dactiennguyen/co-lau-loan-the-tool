@@ -5,6 +5,11 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
+        public RankingState Ranking { get; } = new RankingState();
+    }
+
+    public sealed class RankingState
+    {
         public sealed class RankTab
         {
             public int Id;
@@ -25,7 +30,7 @@ namespace Games.UI.Screens
             public long MyReachedAt;
         }
 
-        public List<RankTab> RankTabs = new List<RankTab>
+        public List<RankTab> Tabs = new List<RankTab>
         {
             new RankTab { Id = 0, Name = L.T("ranking.tab.master"), Column = L.T("ranking.column.level_full") },
             new RankTab { Id = 1, Name = L.T("ranking.tab.clan"), Column = L.T("ranking.column.level") },
@@ -36,7 +41,7 @@ namespace Games.UI.Screens
             new RankTab { Id = 6, Name = L.T("common.element.water"), Column = L.T("ranking.column.level_full") },
         };
 
-        public List<RankList> RankLists = new List<RankList>();
-        public int RankTabIndex;
+        public List<RankList> Lists = new List<RankList>();
+        public int TabIndex;
     }
 }

@@ -61,7 +61,7 @@ namespace Games.UI.Screens
         public void Refresh()
         {
             if (Current != CraftName || _craft == null) return;
-            _craft.Sync(CraftBagItem, Hud.State.Xu, Hud.State.XuLock);
+            _craft.Sync(CraftBagItem, Hud.State.Money.Xu, Hud.State.Money.XuLock);
             DrawCraft();
         }
 
@@ -83,14 +83,14 @@ namespace Games.UI.Screens
         ItemStack CraftBagItem(int slot)
         {
             HudState s = Hud.State;
-            return slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+            return slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
         }
 
         /// <summary>Số món mã <paramref name="id"/> trong túi (số "có" của chữ công thức).</summary>
         long CraftHave(uint id)
         {
             long n = 0;
-            foreach (ItemStack it in Hud.State.BagItems)
+            foreach (ItemStack it in Hud.State.Items.Bag)
                 if (it != null && it.ItemId == id) n += Math.Max(1, it.Quantity);
             return n;
         }
@@ -130,9 +130,9 @@ namespace Games.UI.Screens
                 CraftStart(f, g);
             }
             HudState s = Hud.State;
-            SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Xu);
-            SmithMoney(f, g, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.XuLock);
-            SmithMoney(f, g, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Luong);
+            SmithMoney(f, g, 0, HudCommonSpec.Xu, Spec.Money.XuIcon, s.Money.Xu);
+            SmithMoney(f, g, 1, HudCommonSpec.XuLock, Spec.Money.XuLockIcon, s.Money.XuLock);
+            SmithMoney(f, g, 2, HudCommonSpec.Gold, Spec.Money.GoldIcon, s.Money.Luong);
         }
 
         void CraftTab(int tab)
@@ -180,7 +180,7 @@ namespace Games.UI.Screens
             Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
             float inner = g.Stack.width - 2 * Spec.Bag.Inset;
             RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, g.Stack.height - 2 * Spec.Bag.Inset, out _);
-            int open = Math.Max(0, s.BagOpen);
+            int open = Math.Max(0, s.Items.BagOpen);
             int cols = g.Portrait ? SmithPortrait.BagColumns(g.ContentW) : Spec.Bag.Columns;
             int rows = (open + cols - 1) / cols;
             float x0 = (inner - (cols * Spec.Bag.Step - (Spec.Bag.Step - Spec.Bag.Size))) / 2;
@@ -219,14 +219,14 @@ namespace Games.UI.Screens
         {
             if (_craft == null) return;
             if (!ReferenceEquals(CraftBagItem(slot), raw)) { HudToast(CraftErrorText.Of(CraftError.ItemChanged)); return; }
-            CraftRefusal refusal = _craft.Put(slot, raw, CraftBagItem, CraftHave, Hud.State.Xu, Hud.State.XuLock);
+            CraftRefusal refusal = _craft.Put(slot, raw, CraftBagItem, CraftHave, Hud.State.Money.Xu, Hud.State.Money.XuLock);
             if (refusal.Error != CraftError.None) HudToast(CraftErrorText.Of(refusal, _craft.Text));
             DrawCraft();
         }
 
         void CraftTakeOut(CraftPlaced p)
         {
-            _craft.TakeOut(p, CraftBagItem, CraftHave, Hud.State.Xu, Hud.State.XuLock);
+            _craft.TakeOut(p, CraftBagItem, CraftHave, Hud.State.Money.Xu, Hud.State.Money.XuLock);
             DrawCraft();
         }
 

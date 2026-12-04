@@ -84,21 +84,21 @@ namespace Games
         public void Fill(HudState s, CharacterRecord c)
         {
             // Chat lấy từ server (bước 5): giữ nguyên, không để tin mẫu của nguồn giả chen vào.
-            var chat = _players != null && s != null ? new List<HudState.ChatLine>(s.ChatLines) : null;
+            var chat = _players != null && s != null ? new List<ChatState.ChatLine>(s.Chat.Lines) : null;
             _mock?.Fill(s, c);
             if (chat != null)
             {
-                s.ChatLines.Clear();
-                s.ChatLines.AddRange(chat);
+                s.Chat.Lines.Clear();
+                s.Chat.Lines.AddRange(chat);
             }
             // Tab Giftcode đã nối server (bước 6) nhưng server chưa gửi danh sách mã: không hiện mã mẫu của nguồn giả.
-            s?.GiftCodes.Clear();
+            s?.Welfare.GiftCodes.Clear();
             // Điểm danh, Quà thăng cấp, Quà online, chấm đỏ Phúc lợi của server (bước 6) thay dữ liệu mẫu; tab server chưa có giữ như cũ.
             ApplyWelfare(s);
             // Bảng phí đập của nguồn giả không dùng ở Online: hỏi server (một lần mỗi phiên), Apply đổ vào khi có.
             if (Opener != null)
             {
-                s?.OpenFees.Clear();
+                s?.Items.OpenFees.Clear();
                 Opener.EnsureFees();
             }
             Apply(s, c);
@@ -118,18 +118,18 @@ namespace Games
             CharacterInfo info = _ch.Info;
             if (info != null)
             {
-                s.Hp = info.Hp;
-                s.MaxHp = info.MaxHp;
-                s.ExpPercent = info.ExpNext > 0 ? (float)(info.Exp * 100.0 / info.ExpNext) : 0;
-                s.Xu = (long)info.Xu;
-                s.XuLock = (long)info.XuLock;
-                s.Luong = (long)info.Luong;
-                s.Potential = (int)info.Potential;
-                s.SkillPoints = (int)info.SkillPoints;
-                s.Attributes = new int[4];
-                for (int i = 0; i < 4; i++) s.Attributes[i] = (int)info.Attributes[ServerAttribute[i]];
-                s.Stats.Clear();
-                void Stat(string name, string value) => s.Stats.Add(new KeyValuePair<string, string>(name, value));
+                s.Character.Hp = info.Hp;
+                s.Character.MaxHp = info.MaxHp;
+                s.Character.ExpPercent = info.ExpNext > 0 ? (float)(info.Exp * 100.0 / info.ExpNext) : 0;
+                s.Money.Xu = (long)info.Xu;
+                s.Money.XuLock = (long)info.XuLock;
+                s.Money.Luong = (long)info.Luong;
+                s.Character.Potential = (int)info.Potential;
+                s.Character.SkillPoints = (int)info.SkillPoints;
+                s.Character.Attributes = new int[4];
+                for (int i = 0; i < 4; i++) s.Character.Attributes[i] = (int)info.Attributes[ServerAttribute[i]];
+                s.Character.Stats.Clear();
+                void Stat(string name, string value) => s.Character.Stats.Add(new KeyValuePair<string, string>(name, value));
                 string N(uint v) => v.ToString(CultureInfo.InvariantCulture);
                 Stat(L.T("self.stat.strength"), N(info.Attributes[0]));
                 Stat(L.T("self.stat.agility"), N(info.Attributes[1]));
@@ -159,25 +159,25 @@ namespace Games
             }
             if (_ch.Capacity > 0)
             {
-                s.BagOpen = _ch.Capacity;
-                s.BagItems.Clear();
+                s.Items.BagOpen = _ch.Capacity;
+                s.Items.Bag.Clear();
                 foreach (ItemRow row in _ch.Bag)
                 {
-                    while (s.BagItems.Count < row.Slot) s.BagItems.Add(null);
-                    s.BagItems.Add(Stack(row, _ch.DurabilityOf(DurabilityRow.Bag, row.Slot)));
+                    while (s.Items.Bag.Count < row.Slot) s.Items.Bag.Add(null);
+                    s.Items.Bag.Add(Stack(row, _ch.DurabilityOf(DurabilityRow.Bag, row.Slot)));
                 }
             }
-            Array.Clear(s.Equipped, 0, s.Equipped.Length);
+            Array.Clear(s.Items.Equipped, 0, s.Items.Equipped.Length);
             _wornSlot.Clear();
             foreach (ItemRow row in _ch.Equipment)
             {
                 ItemStack it = Stack(row, _ch.DurabilityOf(DurabilityRow.Worn, row.Slot));
                 int kind = WornKind(row, it);
-                if (kind < 0 || kind >= s.Equipped.Length) continue;
-                s.Equipped[kind] = it;
+                if (kind < 0 || kind >= s.Items.Equipped.Length) continue;
+                s.Items.Equipped[kind] = it;
                 _wornSlot[kind] = row.Slot;
             }
-            s.BrokenEquip = Array.Exists(s.Equipped, e => e != null && e.Durability == 0);
+            s.Items.BrokenEquip = Array.Exists(s.Items.Equipped, e => e != null && e.Durability == 0);
             Dress(s, c);
             ApplyFees(s);
             ApplyEffects(s);
@@ -188,15 +188,15 @@ namespace Games
         void ApplyEffects(HudState s)
         {
             IReadOnlyList<EffectRow> rows = _ch.Effects;
-            if (ReferenceEquals(s.EffectsFrom, rows)) return;
-            s.EffectsFrom = rows;
-            var list = new List<HudState.TimedEffect>(rows.Count);
+            if (ReferenceEquals(s.Effects.From, rows)) return;
+            s.Effects.From = rows;
+            var list = new List<EffectState.TimedEffect>(rows.Count);
             foreach (EffectRow e in rows)
-                list.Add(new HudState.TimedEffect { Kind = e.Kind, MsLeft = e.MsLeft > long.MaxValue ? long.MaxValue : (long)e.MsLeft });
-            s.SetEffects(list);
+                list.Add(new EffectState.TimedEffect { Kind = e.Kind, MsLeft = e.MsLeft > long.MaxValue ? long.MaxValue : (long)e.MsLeft });
+            s.Effects.Set(list);
         }
 
-        /// <summary>Ô của bảng nhân vật (<c>HudState.Equipped</c>) cho món đang mặc <paramref name="row"/>; −1 khi không biết.</summary>
+        /// <summary>Ô của bảng nhân vật (<c>HudState.Items.Equipped</c>) cho món đang mặc <paramref name="row"/>; −1 khi không biết.</summary>
         internal static int WornKind(ItemRow row, ItemStack it)
         {
             ItemDef d = Cat?.Get(it.ItemId);
@@ -230,15 +230,15 @@ namespace Games
         static void Dress(HudState s, CharacterRecord c)
         {
             if (c == null) return;
-            int Sheet(int kind) => s.Equipped[kind] is ItemStack it && Cat?.Get(it.ItemId) is ItemDef d && d.graphic > 0 ? d.graphic : 0;
+            int Sheet(int kind) => s.Items.Equipped[kind] is ItemStack it && Cat?.Get(it.ItemId) is ItemDef d && d.graphic > 0 ? d.graphic : 0;
             c.hat = Sheet(0);
             c.clothing = Sheet(1);
             c.weapon = Sheet(4);
-            c.weaponLevel = s.Equipped[4]?.Plus ?? 0;
-            c.weaponElement = s.Equipped[4]?.Element ?? 0;
+            c.weaponLevel = s.Items.Equipped[4]?.Plus ?? 0;
+            c.weaponElement = s.Items.Equipped[4]?.Element ?? 0;
             if (Cat == null) return;
-            WornLook.ApplyWing(s.Equipped, Cat, c);
-            c.pet = WornLook.Pet(s.Equipped, Cat);
+            WornLook.ApplyWing(s.Items.Equipped, Cat, c);
+            c.pet = WornLook.Pet(s.Items.Equipped, Cat);
         }
 
         static string Sent(bool ok) => ok ? "" : Lost;
@@ -316,7 +316,7 @@ namespace Games
         public bool OpenWaiting => Opener != null && Opener.Waiting;
 
         /// <summary>
-        /// Bảng phí của server vào <see cref="HudState.OpenFees"/> theo mã và loại tiền của client (<c>com.mh.i.sqb</c>: 1 Xu,
+        /// Bảng phí của server vào <see cref="ItemState.OpenFees"/> theo mã và loại tiền của client (<c>com.mh.i.sqb</c>: 1 Xu,
         /// 0 Xu khóa). Lượng (server 2, game gốc không có) giữ mã 2: <see cref="ItemSlotRules.OpenCheck"/> coi là không hỏi,
         /// server tự kiểm.
         /// </summary>
@@ -325,9 +325,9 @@ namespace Games
             _feeState = s;
             IReadOnlyList<OpenFeeRow> fees = Opener?.Fees;
             if (fees == null) return;
-            s.OpenFees.Clear();
+            s.Items.OpenFees.Clear();
             foreach (OpenFeeRow f in fees)
-                s.OpenFees[ServerItemIds.ClientItemId(f.Item)] = new HudState.OpenFee { Fee = (int)Math.Min(f.Fee, int.MaxValue), Currency = ClientCurrency(f.Currency) };
+                s.Items.OpenFees[ServerItemIds.ClientItemId(f.Item)] = new ItemState.OpenFee { Fee = (int)Math.Min(f.Fee, int.MaxValue), Currency = ClientCurrency(f.Currency) };
         }
 
         public static int ClientCurrency(int server) => server == OpenFeeRow.Xu ? ItemActionSpec.OpenFee.CurrencyXu
@@ -338,12 +338,12 @@ namespace Games
         public string AddPoints(HudState s, int stat, int amount)
         {
             if (stat < 0 || stat >= ServerAttribute.Length || amount < 1) return "";
-            if (s.Potential < amount) return AttributeSpec.NoPoints;
+            if (s.Character.Potential < amount) return AttributeSpec.NoPoints;
             return Sent(_ch.AddPoints(ServerAttribute[stat], amount));
         }
 
         // Mở vật phẩm, thư, chợ: bước 6. Không gọi nguồn giả ở đây vì nó sửa túi đồ trên máy, lệch với túi của server.
-        public string ClaimMail(HudState s, HudState.Mail m) => NotConnected;
+        public string ClaimMail(HudState s, MailState.Mail m) => NotConnected;
         public string Sell(HudState s, int slot, int quantity, long price) => NotConnected;
 
         /// <summary>Mỗi gói LearnSkill lên một cấp; server kiểm hệ, kỹ năng trước, cấp nhân vật, điểm, rồi trả Skills và

@@ -9,7 +9,7 @@ namespace Games.Dev
 {
     /// <summary>
     /// Lật hình may mắn của chế độ Offline: lật ngay trên máy theo luật đặt tạm của server (game-server/docs/rules/lucky.md,
-    /// <c>[lucky_flip]</c> của data/world.toml): mỗi lượt trừ một lượt của <see cref="HudState.LuckyFlips"/>, 9 ô bốc độc lập theo
+    /// <c>[lucky_flip]</c> của data/world.toml): mỗi lượt trừ một lượt của <see cref="WelfareState.LuckyFlips"/>, 9 ô bốc độc lập theo
     /// trọng số, quà là thẻ của ô đã chọn; Lật x10 cần đủ 10 lượt và lật 10 lần trên cùng ô. Bảng quà là số của project, CÒN MỞ.
     /// </summary>
     public static class MockLuckyFlip
@@ -40,7 +40,7 @@ namespace Games.Dev
                 error = LuckyBoard.Pick;
                 return null;
             }
-            if (s.LuckyFlips < want)
+            if (s.Welfare.LuckyFlips < want)
             {
                 error = want == 1 ? "Bạn không có Vé may mắn" : $"Cần ít nhất {want} Vé may mắn để lật x{want}";
                 return null;
@@ -52,11 +52,11 @@ namespace Games.Dev
                 board = Deal();
                 rewards.Add(board[cell]);
             }
-            s.LuckyFlips -= want;
+            s.Welfare.LuckyFlips -= want;
             foreach (LuckyBoard.Card c in rewards)
             {
-                if (c.ItemId == 41) s.XuLock += c.Quantity;
-                if (c.ItemId == LuckyBoard.Ticket) s.LuckyFlips += c.Quantity;
+                if (c.ItemId == 41) s.Money.XuLock += c.Quantity;
+                if (c.ItemId == LuckyBoard.Ticket) s.Welfare.LuckyFlips += c.Quantity;
             }
             return new LuckyOutcome { Cell = cell, Board = board, Rewards = rewards.ToArray(), Text = LuckyBoard.ReceivedText(rewards) };
         }

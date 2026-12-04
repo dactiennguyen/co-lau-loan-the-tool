@@ -43,25 +43,25 @@ namespace Games.UI.Screens
                 tabs.Select(k);
                 page.ClearChildren();
                 Panel(page, "Detail", detail);
-                if (k == 1 || s.QuestSteps.Count == 0)
+                if (k == 1 || s.Quest.Steps.Count == 0)
                 {
                     UiKit.Txt(page, "Empty", L.T("quest.window.empty"), TextStyle.Body(HudFontSpec.Size16, Color.black, TextAnchor.MiddleCenter), empty);
                     return;
                 }
                 RectTransform body = Scroll(page, "Body", detail, out _);
-                UiKit.Txt(body, "Name", s.QuestName, TextStyle.Body(HudFontSpec.Size18, NameRedInk, TextAnchor.UpperCenter), nameRect);
+                UiKit.Txt(body, "Name", s.Quest.Name, TextStyle.Body(HudFontSpec.Size18, NameRedInk, TextAnchor.UpperCenter), nameRect);
                 float y = HudQuestsSpec.StepTop;
-                for (int i = 0; i < s.QuestSteps.Count; i++)
+                for (int i = 0; i < s.Quest.Steps.Count; i++)
                 {
-                    HudState.QuestStep st = s.QuestSteps[i];
-                    bool done = i < s.QuestStepIndex, now = i == s.QuestStepIndex;
-                    string count = st.Required > 1 ? $" ({(done ? st.Required : now ? s.QuestProgress : 0)}/{st.Required})" : "";
+                    QuestState.QuestStep st = s.Quest.Steps[i];
+                    bool done = i < s.Quest.StepIndex, now = i == s.Quest.StepIndex;
+                    string count = st.Required > 1 ? $" ({(done ? st.Required : now ? s.Quest.Progress : 0)}/{st.Required})" : "";
                     Color col = now ? ForestInk : done ? LightGrayInk : Color.black;
                     UiKit.Txt(body, "Step " + i, "- " + st.Text + count, TextStyle.Body(HudFontSpec.Size16, col, TextAnchor.UpperLeft), HudQuestsSpec.StepX, y,
                         textW, HudQuestsSpec.StepH);
                     y += HudQuestsSpec.StepH;
                 }
-                Text desc = UiKit.Txt(body, "Desc", s.QuestDescription, TextStyle.Body(HudFontSpec.Size16, Color.black, TextAnchor.UpperLeft).Wrapped(), HudQuestsSpec.StepX, y,
+                Text desc = UiKit.Txt(body, "Desc", s.Quest.Description, TextStyle.Body(HudFontSpec.Size16, Color.black, TextAnchor.UpperLeft).Wrapped(), HudQuestsSpec.StepX, y,
                     textW, HudQuestsSpec.DescH);
                 desc.lineSpacing = HudQuestsSpec.DescLineHeight / (HudFontSpec.Size16 * CommonSpec.LineFactor);
                 y += Mathf.Ceil(desc.preferredHeight / HudStageSpec.Scale) + HudQuestsSpec.BottomPad;

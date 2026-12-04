@@ -102,7 +102,7 @@ namespace Games.UI.Screens
         {
             if (t == null) return;
             ClosePlayerMenu();
-            var context = new PlayerMenuContext(t.MapId, t.MyLevel, t.Level, State.IsBlocked(t.Id));
+            var context = new PlayerMenuContext(t.MapId, t.MyLevel, t.Level, State.Social.IsBlocked(t.Id));
             _playerMenu = new PlayerMenuPopup(_root, Games.Core.Social.PlayerMenu.Items(context.Blocked), a => Games.Core.Social.PlayerMenu.Disabled(a, context),
                 a => RunPlayerAction(a, t), stillThere);
         }
@@ -147,7 +147,7 @@ namespace Games.UI.Screens
         internal string RequestPlayerSheet(long id) => SocialHandler != null ? SocialHandler.RequestInfo(id) : NotConnected;
 
         /// <summary>Gói PlayerInfo: vẽ bảng Thông tin đang chờ người <paramref name="id"/>; <paramref name="sheet"/> null là không có người đó.</summary>
-        public void ShowPlayerSheet(long id, HudState.PlayerSheet sheet) => _windows.PlayerInfoArrived(id, sheet);
+        public void ShowPlayerSheet(long id, SocialState.PlayerSheet sheet) => _windows.PlayerInfoArrived(id, sheet);
 
         /// <summary>
         /// Chặn chat (<c>sqh.a(I,String)</c>): danh sách đổi và tin của người đó biến mất ngay, toast "Đã chặn chat …" không chờ server.
@@ -163,9 +163,9 @@ namespace Games.UI.Screens
                     return;
                 }
             }
-            else if (!State.IsBlocked(id))
+            else if (!State.Social.IsBlocked(id))
             {
-                State.BlockedChat.Add(new HudState.BlockedPlayer { Id = id, Name = name ?? "" });
+                State.Social.BlockedChat.Add(new SocialState.BlockedPlayer { Id = id, Name = name ?? "" });
                 PurgeChat(id);
             }
             UiKit.Toast(_root, L.F("social.block.done", ("name", name)));
@@ -183,14 +183,14 @@ namespace Games.UI.Screens
                     return;
                 }
             }
-            else State.BlockedChat.RemoveAll(b => b.Id == id);
+            else State.Social.BlockedChat.RemoveAll(b => b.Id == id);
             UiKit.Toast(_root, L.F("social.block.undone", ("name", name)));
         }
 
         /// <summary>Danh sách chặn của server (Online): thay danh sách, xoá tin của những người vừa vào.</summary>
-        public void SetBlocked(IEnumerable<HudState.BlockedPlayer> list, IEnumerable<long> fresh)
+        public void SetBlocked(IEnumerable<SocialState.BlockedPlayer> list, IEnumerable<long> fresh)
         {
-            State.BlockedChat = new List<HudState.BlockedPlayer>(list);
+            State.Social.BlockedChat = new List<SocialState.BlockedPlayer>(list);
             foreach (long id in fresh) PurgeChat(id);
         }
 
@@ -213,12 +213,12 @@ namespace Games.UI.Screens
         internal void PurgeChat(long id)
         {
             if (id == 0) return;
-            int removed = State.ChatLines.RemoveAll(l => l.SenderId == id);
+            int removed = State.Chat.Lines.RemoveAll(l => l.SenderId == id);
             if (removed > 0)
             {
                 _chat.Clear();
-                int from = Math.Max(0, State.ChatLines.Count - HudChatSpec.MaxLines);
-                for (int i = from; i < State.ChatLines.Count; i++) ShowLine(State.ChatLines[i]);
+                int from = Math.Max(0, State.Chat.Lines.Count - HudChatSpec.MaxLines);
+                for (int i = from; i < State.Chat.Lines.Count; i++) ShowLine(State.Chat.Lines[i]);
                 _windows.ChatChanged();
             }
             ChatPurged?.Invoke(id);

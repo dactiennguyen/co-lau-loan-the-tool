@@ -11,7 +11,7 @@ namespace Games.Core.Battle.Net
         /// <summary>Cấp kỹ năng của quái: <c>mob_skill_level</c> trong <c>[battle]</c> của world.toml (server không gửi).</summary>
         public const int MobSkillLevel = 1;
 
-        /// <summary>Thanh thứ ba của hộp kết quả (thể lực, như <c>HudState.Stamina</c>): server chưa có, giữ đầy.</summary>
+        /// <summary>Thanh thứ ba của hộp kết quả (thể lực, như <c>CharacterState.Stamina</c>): server chưa có, giữ đầy.</summary>
         public const long Stamina = 10000;
 
         /// <summary>Bình dùng được trong trận, mã server (world.toml: <c>use = { hp… }</c> / <c>use = { mp… }</c>): 0 Hoàn Linh Dược,

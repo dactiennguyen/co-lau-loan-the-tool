@@ -145,7 +145,7 @@ namespace Games.UI.Screens
             return new Rect(box.center.x - Spec.CircleRadius, box.center.y - Spec.CircleRadius, Spec.CircleRadius * 2, Spec.CircleRadius * 2);
         }
 
-        public void Show(CharacterRecord c, CharacterOptionSet options, HudState s) => Show(c, options, s.Hp, s.MaxHp, s.ExpPercent, s.BrokenEquip);
+        public void Show(CharacterRecord c, CharacterOptionSet options, HudState s) => Show(c, options, s.Character.Hp, s.Character.MaxHp, s.Character.ExpPercent, s.Items.BrokenEquip);
 
         public void Show(CharacterRecord c, CharacterOptionSet options, long hp, long maxHp, float expPercent, bool broken)
         {

@@ -7,6 +7,18 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
+        public AutoState Auto { get; }
+    }
+
+    public sealed class AutoState
+    {
+        readonly HudState _owner;
+
+        public AutoState(HudState owner)
+        {
+            _owner = owner;
+        }
+
         public sealed class AutoMob
         {
             public string Name = "";
@@ -21,53 +33,53 @@ namespace Games.UI.Screens
 
         /// <summary>Cài đặt tự chơi trong trận mà các ô của cửa sổ Tự động đọc, ghi (<see cref="AutoFarmController.Play"/> của phiên;
         /// HUD dựng riêng thì một bộ riêng).</summary>
-        public AutoPlayConfig AutoConfig { get; set; } = new AutoPlayConfig();
+        public AutoPlayConfig Config { get; set; } = new AutoPlayConfig();
 
-        public List<AutoMob> AutoMobs = new List<AutoMob>();
-        public List<OwnedSkill> AutoSkills => SkillRules.AutoList(Skills);
-        public int AutoSkill { get => AutoConfig.Skill; set => AutoConfig.Skill = value; }
-        public bool AutoPotion { get => AutoConfig.Potion; set => AutoConfig.Potion = value; }
-        public int AutoPotionPct { get => AutoConfig.PotionPct; set => AutoConfig.PotionPct = value; }
-        public int AutoLevel { get => AutoPlaySpec.Levels.Clamp(AutoConfig.Level); set => AutoConfig.Level = AutoPlaySpec.Levels.Clamp(value); }
-        public int[] AutoPieceOrder => AutoConfig.PieceOrder;
-        /// <summary>Hai ô của thứ tự quân (<c>sqs.k</c>, <c>sqs.l</c>); nạp, lưu cùng thứ tự bằng <see cref="LoadAutoPieces"/>,
-        /// <see cref="SaveAutoPieces"/>.</summary>
-        public bool AutoRows45 = true, AutoHeartWhenLow = true;
+        public List<AutoMob> Mobs = new List<AutoMob>();
+        public List<OwnedSkill> Skills => SkillRules.AutoList(_owner.Skills);
+        public int Skill { get => Config.Skill; set => Config.Skill = value; }
+        public bool Potion { get => Config.Potion; set => Config.Potion = value; }
+        public int PotionPct { get => Config.PotionPct; set => Config.PotionPct = value; }
+        public int Level { get => AutoPlaySpec.Levels.Clamp(Config.Level); set => Config.Level = AutoPlaySpec.Levels.Clamp(value); }
+        public int[] PieceOrder => Config.PieceOrder;
+        /// <summary>Hai ô của thứ tự quân (<c>sqs.k</c>, <c>sqs.l</c>); nạp, lưu cùng thứ tự bằng <see cref="LoadPieces"/>,
+        /// <see cref="SavePieces"/>.</summary>
+        public bool Rows45 = true, HeartWhenLow = true;
 
         // docs/app/auto-fight-original.md#bản-120-cửa-sổ-tự-động
         /// <summary>Ô "Ăn hàng 4, 5 trước khi dùng kỹ năng" của 1.2.0 (<c>sqt.m</c>, mặc định tắt, lưu <c>;s=</c> trong
         /// <c>auto_piece_priority</c>). Chỉ lưu: thuật toán tự đánh của bản làm lại chưa đọc ô này.</summary>
-        public bool AutoRows45BeforeSkill;
+        public bool Rows45BeforeSkill;
 
         // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U8, U11): đọc, ghi thẳng prefs mỗi lần tích.
-        public bool AutoPickChest { get => HudPrefs.AutoPick; set => HudPrefs.AutoPick = value; }
-        public bool AutoRepair { get => HudPrefs.AutoRepair; set => HudPrefs.AutoRepair = value; }
+        public bool PickChest { get => HudPrefs.AutoPick; set => HudPrefs.AutoPick = value; }
+        public bool Repair { get => HudPrefs.AutoRepair; set => HudPrefs.AutoRepair = value; }
         /// <summary>Loại đồ "Tự nhặt" nhặt (bit theo <see cref="AutoPickKind"/>), lưu prefs mỗi lần tích.</summary>
-        public int AutoPickKinds { get => HudPrefs.AutoPickKinds; set => HudPrefs.AutoPickKinds = value; }
+        public int PickKinds { get => HudPrefs.AutoPickKinds; set => HudPrefs.AutoPickKinds = value; }
         /// <summary>Ô "Thua … trận thì dừng" của cửa sổ: nạp từ cài đặt đã lưu của bản đồ khi mở, lưu cùng cài đặt khi Bắt đầu.</summary>
-        public int AutoLossLimit = AutoFarmSpec.Loop.LossLimitDefault;
+        public int LossLimit = AutoFarmSpec.Loop.LossLimitDefault;
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
         /// <summary>Ô "Dùng bình mana khi mana dưới" và ngưỡng %: lưu prefs (<c>auto_mp_potion</c>, <c>auto_mp_pct</c>) và đưa ngay vào
-        /// <see cref="AutoConfig"/> cho tự đánh trong trận.</summary>
-        public bool AutoMpPotion
+        /// <see cref="Config"/> cho tự đánh trong trận.</summary>
+        public bool MpPotion
         {
             get => HudPrefs.AutoMpPotion;
-            set { HudPrefs.AutoMpPotion = value; AutoConfig.MpPotion = value; }
+            set { HudPrefs.AutoMpPotion = value; Config.MpPotion = value; }
         }
-        public int AutoMpPotionPct
+        public int MpPotionPct
         {
             get => HudPrefs.AutoMpPct;
-            set { HudPrefs.AutoMpPct = value; AutoConfig.MpPotionPct = value; }
+            set { HudPrefs.AutoMpPct = value; Config.MpPotionPct = value; }
         }
-        public int AutoRepairMask { get => HudPrefs.AutoRepairSlots; set => HudPrefs.AutoRepairSlots = value; }
+        public int RepairMask { get => HudPrefs.AutoRepairSlots; set => HudPrefs.AutoRepairSlots = value; }
 
         /// <summary><c>sqs.e()</c> 0x1a1f368: nạp thứ tự quân và hai ô từ <c>auto_piece_priority</c> (chung mọi bản đồ).</summary>
-        public void LoadAutoPieces() => AutoPieces.Read(HudPrefs.AutoPiecePriority, AutoPieceOrder, out AutoRows45, out AutoHeartWhenLow,
-            out AutoRows45BeforeSkill);
+        public void LoadPieces() => AutoPieces.Read(HudPrefs.AutoPiecePriority, PieceOrder, out Rows45, out HeartWhenLow,
+            out Rows45BeforeSkill);
 
         /// <summary><c>sqs.a(sqs)</c> 0x1a1fbac: lưu ngay mỗi lần đổi thứ tự hay một trong hai ô.</summary>
-        public void SaveAutoPieces() => HudPrefs.AutoPiecePriority = AutoPieces.Write(AutoPieceOrder, AutoRows45, AutoHeartWhenLow,
-            AutoRows45BeforeSkill);
+        public void SavePieces() => HudPrefs.AutoPiecePriority = AutoPieces.Write(PieceOrder, Rows45, HeartWhenLow,
+            Rows45BeforeSkill);
     }
 }

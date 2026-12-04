@@ -60,16 +60,16 @@ namespace Games.UI.Screens
                 bar.ClearChildren(detach: true);
                 float y = 0;
                 int n = 0;
-                foreach (HudState.ChatLine line in s.ChatLines)
+                foreach (ChatState.ChatLine line in s.Chat.Lines)
                 {
-                    if (k != HudState.ChatAll && line.Channel != k) continue;
-                    if (k == HudState.ChatAll && s.HideWorldChat && line.Channel == HudState.ChatWorld) continue;
-                    string ch = HudState.ChatChannelName(line.Channel);
+                    if (k != ChatState.ChatAll && line.Channel != k) continue;
+                    if (k == ChatState.ChatAll && s.Chat.HideWorld && line.Channel == ChatState.ChatWorld) continue;
+                    string ch = ChatState.ChatChannelName(line.Channel);
                     string c = ColorUtility.ToHtmlStringRGB(ChannelColor(line.Channel));
                     string who = string.IsNullOrEmpty(line.Name) ? "" : $"<color=#{Palette.Chat.Name:x6}>{NoTags(line.Name)}</color>: ";
                     Text t = UiKit.Txt(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.Text)}", TextStyle.Body(ChatSpec.FontSize, Ink, TextAnchor.UpperLeft).Wrapped(), ChatSpec.LineX, y, lineW, ChatSpec.LineH);
                     float hgt = WrapHeight(t, ChatSpec.LineX, y, lineW);
-                    if (k == HudState.ChatPrivate && line.PeerId != 0)
+                    if (k == ChatState.ChatPrivate && line.PeerId != 0)
                     {
                         // "Chọn một tin riêng để trả lời": chạm tin thì mở hộp "Chat với X" (cách game gốc chọn tin: chưa đo).
                         long peer = line.PeerId;
@@ -85,24 +85,24 @@ namespace Games.UI.Screens
                 scroll.verticalNormalizedPosition = 0;
                 string hint = k switch
                 {
-                    HudState.ChatAll => L.T("chat.hint.all"),
-                    HudState.ChatNear => L.T("chat.hint.near"),
-                    HudState.ChatWorld => L.F("chat.hint.world", ("price", s.WorldChatPrice)),
-                    HudState.ChatClan => L.T("chat.hint.clan"),
-                    HudState.ChatPrivate => L.T("chat.hint.private"),
+                    ChatState.ChatAll => L.T("chat.hint.all"),
+                    ChatState.ChatNear => L.T("chat.hint.near"),
+                    ChatState.ChatWorld => L.F("chat.hint.world", ("price", s.Chat.WorldPrice)),
+                    ChatState.ChatClan => L.T("chat.hint.clan"),
+                    ChatState.ChatPrivate => L.T("chat.hint.private"),
                     _ => L.T("chat.hint.system"),
                 };
                 if (!keepInput) input.text = "";
                 if (input.placeholder is Text ph) ph.text = hint;
-                input.interactable = k == HudState.ChatNear || k == HudState.ChatWorld || k == HudState.ChatClan;
-                if (k == HudState.ChatWorld)
+                input.interactable = k == ChatState.ChatNear || k == ChatState.ChatWorld || k == ChatState.ChatClan;
+                if (k == ChatState.ChatWorld)
                 {
                     float cs = g.CheckSize;
-                    Image box = UiKit.Img(bar, "HideWorld", s.HideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, 0, g.CheckY, cs, cs);
+                    Image box = UiKit.Img(bar, "HideWorld", s.Chat.HideWorld ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, 0, g.CheckY, cs, cs);
                     // Dọc: nhãn của CheckBox là " Ẩn chat…" có dấu cách đầu (Frida P-chat-open.tw.log Label 44,169).
                     UiKit.Txt(bar, "HideWorldLabel", portrait ? " " + L.T("chat.window.hide_world") : L.T("chat.window.hide_world"), TextStyle.Heading(ChatSpec.CheckLabelSize, Ink, TextAnchor.MiddleLeft),
                         g.CheckLabel);
-                    UiKit.Click(box, () => { s.HideWorldChat = !s.HideWorldChat; UiKit.SetSprite(box, s.HideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off); });
+                    UiKit.Click(box, () => { s.Chat.HideWorld = !s.Chat.HideWorld; UiKit.SetSprite(box, s.Chat.HideWorld ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off); });
                 }
             }
 
@@ -117,9 +117,9 @@ namespace Games.UI.Screens
             }
 
             string[] icons = ChatSpec.ChannelIcons;
-            int count = HudState.ChatChannels.Count;
+            int count = ChatState.ChatChannels.Count;
             Transform tabParent = portrait ? TabScroll(f, l, ChatPortrait.TabsY, w, ChatPortrait.TabsH, ChatPortrait.TabStep * count - (ChatPortrait.TabStep - ChatPortrait.TabW)) : f;
-            new TabStrip(count, (i, click) => IconTab(tabParent, HudState.ChatChannels[i], icons[i], i == channel, g.TabX + g.TabStep * i, g.TabY, g.TabW, g.TabH,
+            new TabStrip(count, (i, click) => IconTab(tabParent, ChatState.ChatChannels[i], icons[i], i == channel, g.TabX + g.TabStep * i, g.TabY, g.TabW, g.TabH,
                 click), SetTab, k => Fill(k));
             Fill(channel);
         }
@@ -177,10 +177,10 @@ namespace Games.UI.Screens
         // docs/app/hud-windows.md#kênh-chat-đọc-tĩnh-0312
         internal static Color ChannelColor(int channel) => channel switch
         {
-            HudState.ChatWorld => UiColor.Of(Palette.Chat.World),
-            HudState.ChatClan => UiColor.Of(Palette.Chat.Clan),
-            HudState.ChatPrivate => UiColor.Of(Palette.Chat.Private),
-            HudState.ChatSystem => UiColor.Of(Palette.Chat.Other),
+            ChatState.ChatWorld => UiColor.Of(Palette.Chat.World),
+            ChatState.ChatClan => UiColor.Of(Palette.Chat.Clan),
+            ChatState.ChatPrivate => UiColor.Of(Palette.Chat.Private),
+            ChatState.ChatSystem => UiColor.Of(Palette.Chat.Other),
             _ => UiColor.Of(Palette.Chat.Near),
         };
     }

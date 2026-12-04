@@ -22,7 +22,7 @@ namespace Games.UI.Screens
             Talk = TalkTo,
             Label = on =>
             {
-                if (_hud != null && _hud.State.PathFinding != on) _hud.SetPathFinding(on);
+                if (_hud != null && _hud.State.Quest.PathFinding != on) _hud.SetPathFinding(on);
             },
         };
 

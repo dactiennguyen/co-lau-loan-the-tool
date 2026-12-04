@@ -5,6 +5,11 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
+        public ChatState Chat { get; } = new ChatState();
+    }
+
+    public sealed class ChatState
+    {
         public static readonly IReadOnlyList<string> ChatChannels = new TextList("chat.channel.all", "chat.channel.near", "chat.channel.world",
             "chat.channel.clan", "chat.channel.private", "chat.channel.system");
         public const int ChatAll = 0, ChatNear = 1, ChatWorld = 2, ChatClan = 3, ChatPrivate = 4, ChatSystem = 5;
@@ -27,8 +32,8 @@ namespace Games.UI.Screens
             public long SenderId;
         }
 
-        public List<ChatLine> ChatLines = new List<ChatLine>();
-        public int WorldChatPrice = 1;
-        public bool HideWorldChat;
+        public List<ChatLine> Lines = new List<ChatLine>();
+        public int WorldPrice = 1;
+        public bool HideWorld;
     }
 }

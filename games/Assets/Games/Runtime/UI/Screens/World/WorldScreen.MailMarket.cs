@@ -40,7 +40,7 @@ namespace Games.UI.Screens
                 // Không gửi được: server gửi thêm Notice cùng lời (đã hiện); được: không có Notice nên client báo.
                 if (!sent) continue;
                 Host.ToastText(text);
-                s.ClearMailForm();
+                s.Mail.ClearForm();
                 _mailMarket.Mail.RequestSent();
             }
             if (_mailMarketDirty || force)

@@ -109,7 +109,7 @@ namespace Games.Dev
         long Count(int id)
         {
             long n = 0;
-            foreach (ItemStack it in _s.BagItems)
+            foreach (ItemStack it in _s.Items.Bag)
                 if (it != null && it.ItemId == id) n += it.Quantity;
             return n;
         }
@@ -119,15 +119,15 @@ namespace Games.Dev
         {
             bool usedLocked = false;
             foreach (bool locked in new[] { true, false })
-                for (int i = 0; i < _s.BagItems.Count && qty > 0; i++)
+                for (int i = 0; i < _s.Items.Bag.Count && qty > 0; i++)
                 {
-                    ItemStack it = _s.BagItems[i];
+                    ItemStack it = _s.Items.Bag[i];
                     if (it == null || it.ItemId != id || it.Locked != locked) continue;
                     long take = Math.Min(qty, it.Quantity);
                     it.Quantity -= (int)take;
                     qty -= take;
                     usedLocked |= locked && take > 0;
-                    if (it.Quantity <= 0) _s.BagItems[i] = null;
+                    if (it.Quantity <= 0) _s.Items.Bag[i] = null;
                 }
             return usedLocked;
         }
@@ -135,8 +135,8 @@ namespace Games.Dev
         int FreeSlots()
         {
             int n = 0;
-            for (int i = 0; i < _s.BagOpen; i++)
-                if (i >= _s.BagItems.Count || _s.BagItems[i] == null) n++;
+            for (int i = 0; i < _s.Items.BagOpen; i++)
+                if (i >= _s.Items.Bag.Count || _s.Items.Bag[i] == null) n++;
             return n;
         }
 
@@ -144,17 +144,17 @@ namespace Games.Dev
         {
             int stack = Cat?.Get(it.ItemId)?.stack ?? 1;
             if (stack > 1)
-                for (int i = 0; i < _s.BagItems.Count; i++)
-                    if (_s.BagItems[i] is ItemStack b && b.ItemId == it.ItemId && b.Locked == it.Locked && b.Quantity + it.Quantity <= stack)
+                for (int i = 0; i < _s.Items.Bag.Count; i++)
+                    if (_s.Items.Bag[i] is ItemStack b && b.ItemId == it.ItemId && b.Locked == it.Locked && b.Quantity + it.Quantity <= stack)
                     {
                         b.Quantity += it.Quantity;
                         return i;
                     }
-            for (int i = 0; i < _s.BagOpen; i++)
+            for (int i = 0; i < _s.Items.BagOpen; i++)
             {
-                if (i < _s.BagItems.Count && _s.BagItems[i] != null) continue;
-                while (_s.BagItems.Count <= i) _s.BagItems.Add(null);
-                _s.BagItems[i] = it;
+                if (i < _s.Items.Bag.Count && _s.Items.Bag[i] != null) continue;
+                while (_s.Items.Bag.Count <= i) _s.Items.Bag.Add(null);
+                _s.Items.Bag[i] = it;
                 return i;
             }
             return -1;
@@ -163,8 +163,8 @@ namespace Games.Dev
         /// <summary>Loại tiền trả phí như server <c>fee_currency</c>: Xu khóa khi được và đủ, không thì Xu; null khi không đủ.</summary>
         bool? PayLocked(CraftRecipe c)
         {
-            if (c.XuKhoa && c.Xu > 0 && (ulong)Math.Max(0, _s.XuLock) >= c.Xu) return true;
-            return (ulong)Math.Max(0, _s.Xu) >= c.Xu ? false : (bool?)null;
+            if (c.XuKhoa && c.Xu > 0 && (ulong)Math.Max(0, _s.Money.XuLock) >= c.Xu) return true;
+            return (ulong)Math.Max(0, _s.Money.Xu) >= c.Xu ? false : (bool?)null;
         }
 
         bool CanMake(CraftRecipe c)
@@ -236,8 +236,8 @@ namespace Games.Dev
                 foreach ((int item, int qty) in table.failLose) usedLocked |= Remove(item, qty) && Array.IndexOf(LockFrom, item) >= 0;
             if (c.Xu > 0)
             {
-                if (payLocked) _s.XuLock -= (long)c.Xu;
-                else _s.Xu -= (long)c.Xu;
+                if (payLocked) _s.Money.XuLock -= (long)c.Xu;
+                else _s.Money.Xu -= (long)c.Xu;
             }
             bool locked = (payLocked && c.Xu > 0) || (table.lockFrom && usedLocked);
             done = new CraftResultRow { Id = c.Id, Times = 1, Successes = ok ? 1 : 0 };

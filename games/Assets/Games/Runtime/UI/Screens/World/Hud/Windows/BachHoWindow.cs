@@ -33,9 +33,9 @@ namespace Games.UI.Screens
             Rect Wide(Rect r) => new Rect(r.x, r.y, r.width + dw, r.height);
             RectTransform f = Dialog("BachHo", L.T("bachho.window.title"), box, grow);
             if (scale != 1) f.parent.localScale = new Vector3(scale, scale, 1);
-            UiKit.Txt(f, "Status", s.BossStatus, TextStyle.Body(HudBachHoSpec.StatusSize, Ink, TextAnchor.MiddleCenter), Wide(HudBachHoSpec.Status));
-            UiKit.Txt(f, "Session", s.BossSession, TextStyle.Body(HudBachHoSpec.SessionSize, UiColor.Of(Palette.Gdx.DarkGray), TextAnchor.MiddleCenter), Wide(HudBachHoSpec.Session));
-            UiKit.Txt(f, "Killer", s.BossKiller, TextStyle.Body(HudBachHoSpec.KillerSize, UiColor.Of(Palette.Red), TextAnchor.MiddleCenter), Wide(HudBachHoSpec.Killer));
+            UiKit.Txt(f, "Status", s.BachHo.Status, TextStyle.Body(HudBachHoSpec.StatusSize, Ink, TextAnchor.MiddleCenter), Wide(HudBachHoSpec.Status));
+            UiKit.Txt(f, "Session", s.BachHo.Session, TextStyle.Body(HudBachHoSpec.SessionSize, UiColor.Of(Palette.Gdx.DarkGray), TextAnchor.MiddleCenter), Wide(HudBachHoSpec.Session));
+            UiKit.Txt(f, "Killer", s.BachHo.Killer, TextStyle.Body(HudBachHoSpec.KillerSize, UiColor.Of(Palette.Red), TextAnchor.MiddleCenter), Wide(HudBachHoSpec.Killer));
             Text info = UiKit.Txt(f, "TierInfo", "", TextStyle.Body(HudBachHoSpec.TierInfoSize, UiColor.Of(Palette.Gdx.DarkGray), TextAnchor.MiddleCenter), Wide(HudBachHoSpec.TierInfo));
             Rect listRect = new Rect(HudBachHoSpec.List.x, HudBachHoSpec.List.y, HudBachHoSpec.List.width + dw, HudBachHoSpec.List.height + dh);
             Panel(f, "List", listRect);
@@ -43,26 +43,26 @@ namespace Games.UI.Screens
             void Fill(int tier)
             {
                 list.ClearChildren();
-                info.text = s.BossTierInfo.Length > tier ? s.BossTierInfo[tier] : "";
-                List<HudState.BossRow> rows = s.BossTiers.Length > tier ? s.BossTiers[tier] : new List<HudState.BossRow>();
+                info.text = s.BachHo.TierInfo.Length > tier ? s.BachHo.TierInfo[tier] : "";
+                List<BachHoState.BossRow> rows = s.BachHo.Tiers.Length > tier ? s.BachHo.Tiers[tier] : new List<BachHoState.BossRow>();
                 for (int i = 0; i < rows.Count; i++) BossRow(list, i, rows[i], dw);
                 ContentHeight(list, Mathf.Max(listRect.height, BossRowSpec.Top + BossRowSpec.Step * rows.Count));
                 scroll.verticalNormalizedPosition = 1;
             }
-            new TabStrip(HudBachHoSpec.Tiers, (i, click) => Tab(f, L.F("bachho.tab.tier", ("tier", i + 1)), i == s.BossTier,
+            new TabStrip(HudBachHoSpec.Tiers, (i, click) => Tab(f, L.F("bachho.tab.tier", ("tier", i + 1)), i == s.BachHo.Tier,
                 HudBachHoSpec.TabX + HudBachHoSpec.TabStep * i, HudBachHoSpec.TabY, HudBachHoSpec.TabW, HudBachHoSpec.TabH, click), SetTab, Fill);
-            Fill(s.BossTier);
+            Fill(s.BachHo.Tier);
             Rect mine = HudBachHoSpec.Mine, mineValue = HudBachHoSpec.MineValue, refresh = HudBachHoSpec.Refresh;
-            UiKit.Txt(f, "Mine", s.BossMine, TextStyle.Body(HudBachHoSpec.MineSize, Ink, TextAnchor.MiddleLeft),
+            UiKit.Txt(f, "Mine", s.BachHo.Mine, TextStyle.Body(HudBachHoSpec.MineSize, Ink, TextAnchor.MiddleLeft),
                 new Rect(mine.x, mine.y + dh, mine.width + dw, mine.height));
-            UiKit.Txt(f, "MineValue", s.BossMineValue, TextStyle.Body(HudBachHoSpec.MineSize, Ink, TextAnchor.MiddleRight),
+            UiKit.Txt(f, "MineValue", s.BachHo.MineValue, TextStyle.Body(HudBachHoSpec.MineSize, Ink, TextAnchor.MiddleRight),
                 new Rect(mineValue.x + dw, mineValue.y + dh, mineValue.width, mineValue.height));
             Btn(f, L.T("common.button.refresh"), true, new Rect(refresh.x + dw / 2, refresh.y + dh, refresh.width, refresh.height),
                 () => UiKit.Toast(f, L.T("common.error.not_connected")));
         }
 
         /// <param name="dw">dọc: danh sách hẹp hơn ngang (<see cref="HudBachHoSpec.Portrait"/>); cột cấp và sát thương giữ khoảng cách tới mép phải.</param>
-        static void BossRow(RectTransform list, int i, HudState.BossRow r, float dw = 0)
+        static void BossRow(RectTransform list, int i, BachHoState.BossRow r, float dw = 0)
         {
             bool top3 = i < BossRowSpec.TopRanks;
             Image row = UiKit.Image("Row " + i, list, top3 ? UiColor.Of(HudColorSpec.BossTopRow) : UiColor.Of(HudColorSpec.BossRow));

@@ -87,15 +87,15 @@ namespace Games.UI.Screens
             RectTransform list = Scroll(f, "Rows", listRect, out _);
             RectTransform right = UiKit.Node(f, "Right", rightRect);
             int selected = -1;
-            var shown = new List<HudState.TitleEntry>();
+            var shown = new List<TitleState.TitleEntry>();
 
             void ShowGroup(int g)
             {
                 tabs.Select(g);
                 shown.Clear();
-                foreach (HudState.TitleEntry e in s.Titles) if (e.Group == g) shown.Add(e);
+                foreach (TitleState.TitleEntry e in s.Titles.Entries) if (e.Group == g) shown.Add(e);
                 selected = shown.Count > 0 ? 0 : -1;
-                for (int i = 0; i < shown.Count; i++) if (shown[i].ItemId == s.TitleWorn) selected = i;
+                for (int i = 0; i < shown.Count; i++) if (shown[i].ItemId == s.Titles.Worn) selected = i;
                 DrawList();
                 DrawDetail();
             }
@@ -107,7 +107,7 @@ namespace Games.UI.Screens
                     UiKit.Txt(list, "Empty", L.T("titles.list.empty"), TextStyle.Body(HudFontSpec.Size14, Muted, TextAnchor.MiddleCenter), emptyRect);
                 for (int i = 0; i < shown.Count; i++)
                 {
-                    HudState.TitleEntry e = shown[i];
+                    TitleState.TitleEntry e = shown[i];
                     int k = i;
                     Image row = UiKit.Nine(list, "Row " + i, i == selected ? CommonSpec.RowCardSelected : CommonSpec.RowCardDim, CommonSpec.RowCardSlice,
                         TitlesSpec.RowX, TitlesSpec.RowTop + TitlesSpec.RowStep * i, rowW, TitlesSpec.RowH);
@@ -116,7 +116,7 @@ namespace Games.UI.Screens
                     Image icon = ItemIcon(row.transform, "Icon", info.icon, TitlesSpec.IconX, TitlesSpec.IconY, TitlesSpec.IconSize);
                     if (!e.Owned) icon.color = TitlesSpec.LockedIcon;
                     UiKit.Txt(row.transform, "Name", info.name, TextStyle.Body(HudFontSpec.Size16, e.Owned ? SlateInk : Muted, TextAnchor.UpperLeft), rowName);
-                    UiKit.Txt(row.transform, "State", TitleState(e, s.TitleWorn), TextStyle.Body(HudFontSpec.Size14, TitleColor(e), TextAnchor.UpperLeft), rowState);
+                    UiKit.Txt(row.transform, "State", TitleState(e, s.Titles.Worn), TextStyle.Body(HudFontSpec.Size14, TitleColor(e), TextAnchor.UpperLeft), rowState);
                 }
                 ContentHeight(list, Mathf.Max(listMinH, TitlesSpec.RowTop + TitlesSpec.RowStep * shown.Count + TitlesSpec.RowBottomPad));
             }
@@ -131,7 +131,7 @@ namespace Games.UI.Screens
                 right.ClearChildren();
                 Panel(right, "Detail", TitlesSpec.Detail);
                 if (selected < 0) return;
-                HudState.TitleEntry e = shown[selected];
+                TitleState.TitleEntry e = shown[selected];
                 (string name, string desc, int graphic, int icon) info = TitleInfo(e);
                 if (TitleArt(info.graphic, out Vector2 size) is Sprite art)
                 {
@@ -141,17 +141,17 @@ namespace Games.UI.Screens
                     UiKit.Put(img.rectTransform, TitlesSpec.ArtX + (TitlesSpec.ArtW - aw) / 2, TitlesSpec.ArtY + (TitlesSpec.ArtH - ah) / 2, aw, ah);
                 }
                 UiKit.Txt(right, "Name", info.name, TextStyle.Body(HudFontSpec.Size18, e.Owned ? SlateInk : Muted, TextAnchor.UpperCenter), TitlesSpec.Name);
-                UiKit.Txt(right, "State", TitleState(e, s.TitleWorn), TextStyle.Body(HudFontSpec.Size14, TitleColor(e), TextAnchor.UpperCenter), TitlesSpec.State);
+                UiKit.Txt(right, "State", TitleState(e, s.Titles.Worn), TextStyle.Body(HudFontSpec.Size14, TitleColor(e), TextAnchor.UpperCenter), TitlesSpec.State);
                 string body = (string.IsNullOrEmpty(info.desc) ? "" : info.desc + "\n") +
                     "<color=#" + ColorUtility.ToHtmlStringRGB(AmberInk) + ">" + L.F("titles.detail.source", ("source", e.Source)) + "</color>";
                 Text desc = UiKit.Txt(right, "Desc", body, TextStyle.Body(HudFontSpec.Size14, SlateInk, TextAnchor.UpperLeft).Wrapped(), TitlesSpec.Desc);
                 desc.lineSpacing = TitlesSpec.DescLineHeight / (HudFontSpec.Size14 * CommonSpec.LineFactor);
-                bool worn = e.ItemId == s.TitleWorn;
+                bool worn = e.ItemId == s.Titles.Worn;
                 if (e.Owned && e.ExpiresMs >= 0)
                     ColorBtn(right, worn ? L.T("titles.button.remove") : L.T("titles.button.wear"), worn ? CommonSpec.Button.Red : CommonSpec.Button.Yellow,
                         TitlesSpec.WearX + (TitlesSpec.WearBoxW - TitlesSpec.WearW) / 2, TitlesSpec.WearY, TitlesSpec.WearW, TitlesSpec.WearH, () =>
                     {
-                        s.TitleWorn = worn ? -1 : e.ItemId;
+                        s.Titles.Worn = worn ? -1 : e.ItemId;
                         DrawList();
                         DrawDetail();
                     });
@@ -176,13 +176,13 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Khung phải khi dọc (<see cref="TitlesPortrait"/>): hình, khung chi tiết cuộn (tên, trạng thái, mô tả) và nút Đeo / Tháo.</summary>
-        void TitlesDetailPortrait(RectTransform right, HudState s, List<HudState.TitleEntry> shown, int selected, float cw, System.Action redraw)
+        void TitlesDetailPortrait(RectTransform right, HudState s, List<TitleState.TitleEntry> shown, int selected, float cw, System.Action redraw)
         {
             right.ClearChildren();
             Rect detail = TitlesPortrait.Detail(cw), art = TitlesPortrait.Art(cw);
             Panel(right, "Detail", detail);
             if (selected < 0) return;
-            HudState.TitleEntry e = shown[selected];
+            TitleState.TitleEntry e = shown[selected];
             (string name, string desc, int graphic, int icon) info = TitleInfo(e);
             if (TitleArt(info.graphic, out Vector2 size) is Sprite artSprite)
             {
@@ -196,7 +196,7 @@ namespace Games.UI.Screens
             float w = cw - (TitlesSpec.Detail.width - TitlesSpec.Name.width);
             UiKit.Txt(body, "Name", info.name, TextStyle.Body(HudFontSpec.Size18, e.Owned ? SlateInk : Muted, TextAnchor.UpperCenter), x, TitlesPortrait.NameDy, w,
                 TitlesSpec.Name.height);
-            UiKit.Txt(body, "State", TitleState(e, s.TitleWorn), TextStyle.Body(HudFontSpec.Size14, TitleColor(e), TextAnchor.UpperCenter), x, TitlesPortrait.StateDy, w,
+            UiKit.Txt(body, "State", TitleState(e, s.Titles.Worn), TextStyle.Body(HudFontSpec.Size14, TitleColor(e), TextAnchor.UpperCenter), x, TitlesPortrait.StateDy, w,
                 TitlesSpec.State.height);
             string text = (string.IsNullOrEmpty(info.desc) ? "" : info.desc + "\n") +
                 "<color=#" + ColorUtility.ToHtmlStringRGB(AmberInk) + ">" + L.F("titles.detail.source", ("source", e.Source)) + "</color>";
@@ -207,17 +207,17 @@ namespace Games.UI.Screens
             float dh = Mathf.Max(detail.height - TitlesPortrait.DescDy - TitlesPortrait.DescBottom, desc.preferredHeight / HudStageSpec.Scale);
             UiKit.Put(desc.rectTransform, x, TitlesPortrait.DescDy, w, dh);
             ContentHeight(body, Mathf.Max(detail.height, TitlesPortrait.DescDy + dh + TitlesPortrait.DescBottom));
-            bool worn = e.ItemId == s.TitleWorn;
+            bool worn = e.ItemId == s.Titles.Worn;
             if (e.Owned && e.ExpiresMs >= 0)
                 ColorBtn(right, worn ? L.T("titles.button.remove") : L.T("titles.button.wear"), worn ? CommonSpec.Button.Red : CommonSpec.Button.Yellow,
                     detail.x + (cw - TitlesSpec.WearW) / 2, TitlesPortrait.WearY(cw), TitlesSpec.WearW, TitlesSpec.WearH, () =>
                 {
-                    s.TitleWorn = worn ? -1 : e.ItemId;
+                    s.Titles.Worn = worn ? -1 : e.ItemId;
                     redraw();
                 });
         }
 
-        static (string name, string desc, int graphic, int icon) TitleInfo(HudState.TitleEntry e)
+        static (string name, string desc, int graphic, int icon) TitleInfo(TitleState.TitleEntry e)
         {
             Games.Core.Items.ItemDef d = string.IsNullOrEmpty(e.Name) || string.IsNullOrEmpty(e.Desc) || e.Graphic < 0 || e.Icon < 0
                 ? ItemArt.Catalog.Get(e.ItemId) : null;
@@ -226,14 +226,14 @@ namespace Games.UI.Screens
                 e.Icon >= 0 ? e.Icon : d?.icon ?? -1);
         }
 
-        static string TitleState(HudState.TitleEntry e, int worn)
+        static string TitleState(TitleState.TitleEntry e, int worn)
         {
             if (!e.Owned) return L.T("titles.state.not_owned");
             string left = ExpiryText(e.ExpiresMs);
             return e.ItemId == worn ? L.F("titles.state.worn", ("left", left)) : left;
         }
 
-        static Color TitleColor(HudState.TitleEntry e) =>
+        static Color TitleColor(TitleState.TitleEntry e) =>
             !e.Owned ? Muted : e.ExpiresMs < 0 ? Muted
             : e.ExpiresMs > 0 && e.ExpiresMs < TitlesSpec.ExpireWarnDays * DayNightSpec.DayMillis ? AmberInk : OwnedInk;
 

@@ -43,7 +43,7 @@ namespace Games.Dev
         public string Use(HudState s, int slot) => MockWorld.Use(s, slot);
         public string Drop(HudState s, int slot) => MockWorld.Drop(s, slot);
         public void Sort(HudState s) => MockWorld.Sort(s);
-        public string ClaimMail(HudState s, HudState.Mail m) => MockWorld.ClaimMail(s, m);
+        public string ClaimMail(HudState s, MailState.Mail m) => MockWorld.ClaimMail(s, m);
         public string EnterRegion(HudState s, int region) => MockWorld.EnterRegion(s, region);
         public string AddPoints(HudState s, int stat, int amount) => MockWorld.AddPoints(s, stat, amount);
         public string UpgradeSkill(HudState s, int skill, int amount) => MockSkills.Upgrade(s, skill, amount);

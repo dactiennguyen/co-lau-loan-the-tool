@@ -27,16 +27,16 @@ namespace Games.EditorTools
             HudState s = hud.State;
             int Add(int id, int qty)
             {
-                int slot = s.BagItems.FindIndex(it => it == null);
-                if (slot < 0 || slot >= s.BagOpen)
+                int slot = s.Items.Bag.FindIndex(it => it == null);
+                if (slot < 0 || slot >= s.Items.BagOpen)
                 {
-                    slot = s.BagItems.Count;
-                    s.BagItems.Add(null);
+                    slot = s.Items.Bag.Count;
+                    s.Items.Bag.Add(null);
                 }
-                s.BagItems[slot] = new ItemStack { ItemId = id, Quantity = qty, Locked = true };
+                s.Items.Bag[slot] = new ItemStack { ItemId = id, Quantity = qty, Locked = true };
                 return slot;
             }
-            void Put(int slot) => Call(craftWindow, "CraftPut", slot, s.BagItems[slot]);
+            void Put(int slot) => Call(craftWindow, "CraftPut", slot, s.Items.Bag[slot]);
             int ore = Add(598, 86), jade = Add(610, 43), gold = Add(9, 120), blood = Add(10, 1), ice = Add(21, 1);
             ICraftService craft = hud.Craft;
             CraftRecipe Recipe(int id) => craft.Recipes.First(r => r.Id == id);

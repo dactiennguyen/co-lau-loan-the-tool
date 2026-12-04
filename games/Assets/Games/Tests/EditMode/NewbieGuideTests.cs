@@ -210,8 +210,8 @@ namespace Games.Tests
                 var root = new GameObject("Hud", typeof(RectTransform));
                 root.transform.SetParent(canvas.transform, false);
                 var hud = new WorldHud((RectTransform)root.transform, null);
-                hud.State.QuestId = 1;
-                hud.State.QuestStepIndex = 0;
+                hud.State.Quest.Id = 1;
+                hud.State.Quest.StepIndex = 0;
                 hud.Show(new CharacterRecord { name = "A" }, null);
                 CharacterRecord first = hud.Character;
 
@@ -237,7 +237,7 @@ namespace Games.Tests
                 hud.TickGuide();
                 Assert.AreEqual(GuideStep.IntroControls, hud.GuideStep, "vào lại: x = 0, giới thiệu từ màn đầu");
 
-                hud.State.QuestStepIndex = 1; // đã mở Cẩm nang rồi mới đăng xuất: game gốc cũng không chào lại (lời chào chỉ ở bước 0)
+                hud.State.Quest.StepIndex = 1; // đã mở Cẩm nang rồi mới đăng xuất: game gốc cũng không chào lại (lời chào chỉ ở bước 0)
                 hud.Show(new CharacterRecord { name = "A" }, null);
                 hud.TickGuide();
                 Assert.AreEqual(GuideStep.HudGauge, hud.GuideStep);

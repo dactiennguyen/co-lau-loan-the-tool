@@ -33,10 +33,10 @@ namespace Games
         public void ReportTimedOut() => _social.ReportTimedOut();
 
         /// <summary>Danh sách chặn của <see cref="RemoteSocial"/> cho HUD.</summary>
-        public static List<HudState.BlockedPlayer> Blocked(IReadOnlyList<BlockedPlayer> list)
+        public static List<SocialState.BlockedPlayer> Blocked(IReadOnlyList<BlockedPlayer> list)
         {
-            var rows = new List<HudState.BlockedPlayer>(list.Count);
-            foreach (BlockedPlayer p in list) rows.Add(new HudState.BlockedPlayer { Id = (long)p.Id, Name = p.Name });
+            var rows = new List<SocialState.BlockedPlayer>(list.Count);
+            foreach (BlockedPlayer p in list) rows.Add(new SocialState.BlockedPlayer { Id = (long)p.Id, Name = p.Name });
             return rows;
         }
 
@@ -44,14 +44,14 @@ namespace Games
         static readonly int[] ServerAttribute = { 0, 2, 1, 3 };
 
         /// <summary>Gói PlayerInfo thành bảng của HUD (null khi không có người đó): hình như gói Players, dòng chỉ số như Bản thân.</summary>
-        public static HudState.PlayerSheet Sheet(PlayerSheet s)
+        public static SocialState.PlayerSheet Sheet(PlayerSheet s)
         {
             if (s == null || !s.Found) return null;
             var player = new PlayerInfo
             {
                 Id = s.Id, Name = s.Character.Name, Level = s.Character.Level, Element = s.Character.Element, Appearance = s.Character.Appearance, Look = s.Look,
             };
-            var v = new HudState.PlayerSheet
+            var v = new SocialState.PlayerSheet
             {
                 Id = (long)s.Id, Look = RemotePlayerFeed.Look(player), Hp = Math.Min(s.Hp, s.MaxHp), MaxHp = s.MaxHp,
                 ExpPercent = s.ExpNext > 0 ? (float)(s.Exp * 100.0 / s.ExpNext) : 0,

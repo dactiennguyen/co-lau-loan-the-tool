@@ -161,7 +161,7 @@ namespace Games.Tests
         public void Selection_survives_a_level_change_and_resets_on_enter()
         {
             List<SkillDef> t = Tree.Tree(2);
-            var s = new HudState { Skills = MockSkills.Build(2, new[] { 19, 0, 0, 0, 0, 0, 0, 0, 0 }, Tree), SkillPoints = 99 };
+            var s = new HudState { Skills = MockSkills.Build(2, new[] { 19, 0, 0, 0, 0, 0, 0, 0, 0 }, Tree), Character = { SkillPoints = 99 } };
             var state = new SkillTabState();
             Assert.AreEqual(-1, state.Selected, "new window starts with nothing picked");
             Assert.IsFalse(state.UpgradeShown);
@@ -218,7 +218,7 @@ namespace Games.Tests
             var root = new GameObject("root", typeof(RectTransform));
             try
             {
-                var s = new HudState { Skills = MockSkills.Build(2, new[] { 3, 0, 0, 0, 0, 0, 0, 0, 0 }, Tree), SkillPoints = 9 };
+                var s = new HudState { Skills = MockSkills.Build(2, new[] { 3, 0, 0, 0, 0, 0, 0, 0, 0 }, Tree), Character = { SkillPoints = 9 } };
                 string got = null;
                 SelfWindow.SkillWait w = SelfWindow.SkillWait.Open(root.transform, () => MockSkills.Upgrade(s, 2000, Tree), r => got = r);
                 Assert.IsNotNull(root.GetComponentInChildren<UiModal>(), "modal sqjk");

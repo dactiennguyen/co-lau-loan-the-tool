@@ -80,35 +80,35 @@ namespace Games.Tests
             var c = new CharacterRecord { name = "cũ", level = 1, appearance = new Appearance() };
             rig.Source.Apply(s, c);
 
-            Assert.AreEqual((150L, 300L, 25f), (s.Hp, s.MaxHp, s.ExpPercent));
-            Assert.AreEqual((98_765L, 4_321L, 55L), (s.Xu, s.XuLock, s.Luong));
-            Assert.AreEqual((3, 2), (s.Potential, s.SkillPoints));
-            CollectionAssert.AreEqual(new[] { 40, 22, 11, 33 }, s.Attributes, "client: Cường Lực, Nội Lực, Thân Pháp, Thể Lực");
+            Assert.AreEqual((150L, 300L, 25f), (s.Character.Hp, s.Character.MaxHp, s.Character.ExpPercent));
+            Assert.AreEqual((98_765L, 4_321L, 55L), (s.Money.Xu, s.Money.XuLock, s.Money.Luong));
+            Assert.AreEqual((3, 2), (s.Character.Potential, s.Character.SkillPoints));
+            CollectionAssert.AreEqual(new[] { 40, 22, 11, 33 }, s.Character.Attributes, "client: Cường Lực, Nội Lực, Thân Pháp, Thể Lực");
             Assert.AreEqual(AttributeSpec.Names[1], "Nội Lực");
-            Assert.Contains(new KeyValuePair<string, string>("Chí Mạng", "6%"), s.Stats);
+            Assert.Contains(new KeyValuePair<string, string>("Chí Mạng", "6%"), s.Character.Stats);
             Assert.AreEqual(("Kiếm Khách", 12, 1), (c.name, c.level, c.element));
 
-            Assert.AreEqual(48, s.BagOpen);
-            Assert.AreEqual(6, s.BagItems.Count);
-            Assert.AreEqual(potion, s.BagItems[0].ItemId);
-            Assert.AreEqual(Quality.None, s.BagItems[0].Quality, "đồ không phải trang bị: không phẩm chất");
-            Assert.IsNull(s.BagItems[1]);
-            Assert.AreEqual(2, s.BagItems[3].ItemId, "10002 của server là mã 2 của game");
-            Assert.AreEqual(ServerItemIds.ServerOnlyBase + 3, s.BagItems[4].ItemId, "đồ mẫu 1–4 của server: mã riêng");
-            Assert.AreEqual("Kiếm gỗ", ItemArt.Catalog.Name(s.BagItems[4].ItemId), "hiện tên server gửi");
-            ItemDef sword = ItemArt.Catalog.Get(s.BagItems[4].ItemId);
+            Assert.AreEqual(48, s.Items.BagOpen);
+            Assert.AreEqual(6, s.Items.Bag.Count);
+            Assert.AreEqual(potion, s.Items.Bag[0].ItemId);
+            Assert.AreEqual(Quality.None, s.Items.Bag[0].Quality, "đồ không phải trang bị: không phẩm chất");
+            Assert.IsNull(s.Items.Bag[1]);
+            Assert.AreEqual(2, s.Items.Bag[3].ItemId, "10002 của server là mã 2 của game");
+            Assert.AreEqual(ServerItemIds.ServerOnlyBase + 3, s.Items.Bag[4].ItemId, "đồ mẫu 1–4 của server: mã riêng");
+            Assert.AreEqual("Kiếm gỗ", ItemArt.Catalog.Name(s.Items.Bag[4].ItemId), "hiện tên server gửi");
+            ItemDef sword = ItemArt.Catalog.Get(s.Items.Bag[4].ItemId);
             CollectionAssert.Contains(ItemSlotRules.Actions(sword.type, false, false), ItemAction.Equip, "đồ mẫu Kiếm gỗ mặc được");
-            Assert.AreEqual((30, 60), (s.BagItems[4].Durability, s.BagItems[4].MaxDurabilityOf(sword)), "độ bền tối đa của server");
-            CollectionAssert.Contains(ItemSlotRules.Actions(ItemArt.Catalog.Get(s.BagItems[5].ItemId).type, false, false), ItemAction.Use,
+            Assert.AreEqual((30, 60), (s.Items.Bag[4].Durability, s.Items.Bag[4].MaxDurabilityOf(sword)), "độ bền tối đa của server");
+            CollectionAssert.Contains(ItemSlotRules.Actions(ItemArt.Catalog.Get(s.Items.Bag[5].ItemId).type, false, false), ItemAction.Use,
                 "đồ mẫu Bình máu nhỏ dùng được");
 
-            ItemStack worn = s.Equipped[4];
+            ItemStack worn = s.Items.Equipped[4];
             Assert.IsNotNull(worn, "vũ khí vào ô 4 của client");
             Assert.AreEqual((weapon, 5, 4, 2, true, 0), (worn.ItemId, worn.Plus, worn.Element, (int)worn.Quality, worn.Locked, worn.Durability));
             Assert.AreEqual(60, worn.MaxDurability);
-            Assert.AreEqual(8_765_432, s.Equipped[8]?.ItemId, "món lạ ở ô giày của server vào ô Giày (8) của client");
-            Assert.AreEqual(8_765_433, s.Equipped[9]?.ItemId, "món lạ ở ô dây chuyền vào ô Dây chuyền (9)");
-            Assert.IsTrue(s.BrokenEquip, "độ bền 0 là hỏng");
+            Assert.AreEqual(8_765_432, s.Items.Equipped[8]?.ItemId, "món lạ ở ô giày của server vào ô Giày (8) của client");
+            Assert.AreEqual(8_765_433, s.Items.Equipped[9]?.ItemId, "món lạ ở ô dây chuyền vào ô Dây chuyền (9)");
+            Assert.IsTrue(s.Items.BrokenEquip, "độ bền 0 là hỏng");
             Assert.Greater(c.weapon, 0, "hình vũ khí trên người");
         }
 
@@ -133,8 +133,8 @@ namespace Games.Tests
             rig.Source.Apply(s, c);
 
             int wingKind = ItemCatalog.EquipKind(WingSpec.ItemType);
-            Assert.AreEqual(wing, s.Equipped[wingKind]?.ItemId, "cánh vào ô Cánh của Bản thân");
-            Assert.AreEqual(pet, s.Equipped[ItemCatalog.EquipKind(PetSpec.ItemType)]?.ItemId, "thú cùng lúc");
+            Assert.AreEqual(wing, s.Items.Equipped[wingKind]?.ItemId, "cánh vào ô Cánh của Bản thân");
+            Assert.AreEqual(pet, s.Items.Equipped[ItemCatalog.EquipKind(PetSpec.ItemType)]?.ItemId, "thú cùng lúc");
             Assert.AreEqual(ItemArt.Catalog.Get(wing).graphic, c.wing);
             Assert.IsTrue(c.flies, "có cánh thì bay");
             Assert.AreEqual(ItemArt.Catalog.Get(pet).graphic, c.pet);
@@ -145,7 +145,7 @@ namespace Games.Tests
 
             rig.Push(Opcodes.S2C.Equipment, CharacterMessages.Equipment(new[] { new ItemRow { Slot = 7, ItemId = 8_765_434, Name = "Cánh lạ" } }));
             rig.Source.Apply(s, c);
-            Assert.AreEqual(8_765_434, s.Equipped[wingKind]?.ItemId, "món lạ ở ô 7 của server vào ô Cánh");
+            Assert.AreEqual(8_765_434, s.Items.Equipped[wingKind]?.ItemId, "món lạ ở ô 7 của server vào ô Cánh");
         }
 
         [Test]

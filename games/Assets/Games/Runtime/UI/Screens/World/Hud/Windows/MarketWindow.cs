@@ -33,7 +33,7 @@ namespace Games.UI.Screens
         public void Open(int tab)
         {
             HudState s = Hud.State;
-            s.MarketTab = tab;
+            s.Market.Tab = tab;
             Hud.Market.Opened(s, tab, true);
             View(tab);
         }
@@ -42,7 +42,7 @@ namespace Games.UI.Screens
         public void View(int tab)
         {
             HudState s = Hud.State;
-            s.MarketTab = tab;
+            s.Market.Tab = tab;
             _marketGeo = MarketLayout();
             RectTransform f = Dialog("Market", L.T("market.window.title"), _marketGeo.Box);
             RectTransform page = UiKit.Node(f, "Page", 0, 0, _marketGeo.Box.width, _marketGeo.Box.height);
@@ -53,9 +53,9 @@ namespace Games.UI.Screens
                 if (tab == 0) MarketBuy(page, s);
                 else if (tab == 1) MarketSell(page, s);
                 else MarketSelling(page, s);
-                Money(page, HudCommonSpec.Xu, Dots(s.Xu), _marketGeo.MoneyRect(0));
-                Money(page, HudCommonSpec.XuLock, Dots(s.XuLock), _marketGeo.MoneyRect(1));
-                Money(page, HudCommonSpec.Gold, Dots(s.Luong), _marketGeo.MoneyRect(2));
+                Money(page, HudCommonSpec.Xu, Dots(s.Money.Xu), _marketGeo.MoneyRect(0));
+                Money(page, HudCommonSpec.XuLock, Dots(s.Money.XuLock), _marketGeo.MoneyRect(1));
+                Money(page, HudCommonSpec.Gold, Dots(s.Money.Luong), _marketGeo.MoneyRect(2));
             }
 
             string[] names = { L.T("market.tab.buy"), L.T("market.tab.sell"), L.T("market.tab.selling") };
@@ -64,7 +64,7 @@ namespace Games.UI.Screens
             new TabStrip(names.Length, (i, click) => IconTab(f, names[i], icons[i], i == tab, MarketSpec.TabX + MarketSpec.TabStep * i, MarketSpec.TabY, tw[i],
                 MarketSpec.TabH, click, MarketSpec.TabIconSize), SetTab, k =>
             {
-                s.MarketTab = k;
+                s.Market.Tab = k;
                 Hud.Market.Opened(s, k, false);
                 Show(k);
             });
@@ -74,7 +74,7 @@ namespace Games.UI.Screens
         /// <summary>Vẽ lại Chợ trời ở tab đang mở, giữ chỗ cuộn, rồi báo câu trả lời của việc vừa làm.</summary>
         void MarketAct(string msg)
         {
-            Host.KeepScroll(() => View(Hud.State.MarketTab));
+            Host.KeepScroll(() => View(Hud.State.Market.Tab));
             HudToast(msg);
         }
 
@@ -180,17 +180,17 @@ namespace Games.UI.Screens
 
         void MarketBuy(RectTransform page, HudState s)
         {
-            string[] cats = new string[s.MarketCategories.Count];
-            for (int i = 0; i < cats.Length; i++) cats[i] = s.MarketCategories[i].Name;
+            string[] cats = new string[s.Market.Categories.Count];
+            for (int i = 0; i < cats.Length; i++) cats[i] = s.Market.Categories[i].Name;
             if (cats.Length > 0)
             {
                 Rect r = _marketGeo.Chips;
-                ChipRow(page, cats, Mathf.Clamp(s.MarketCategoryIndex, 0, cats.Length - 1), r.x, r.y, r.width, r.height, MarketSpec.Chips.ChipW,
+                ChipRow(page, cats, Mathf.Clamp(s.Market.CategoryIndex, 0, cats.Length - 1), r.x, r.y, r.width, r.height, MarketSpec.Chips.ChipW,
                     MarketSpec.Chips.Step, k => MarketAct(Hud.Market.Page(s, k, 1)));
             }
             MarketSearchRow(page, s);
-            bool filtered = s.MarketQuery.Trim().Length > 0;
-            MarketList(page, s.MarketItems, _marketGeo.BuyTop, _marketGeo.BuyH, filtered ? MailMarketText.NoMatch : L.T("market.list.empty"));
+            bool filtered = s.Market.Query.Trim().Length > 0;
+            MarketList(page, s.Market.Items, _marketGeo.BuyTop, _marketGeo.BuyH, filtered ? MailMarketText.NoMatch : L.T("market.list.empty"));
             PageRow(page, s, false);
         }
 
@@ -201,21 +201,21 @@ namespace Games.UI.Screens
         {
             Rect fr = _marketGeo.SearchField;
             InputField query = Field(page, "SearchField", MailMarketText.SearchHint, Games.Core.Market.MarketMessages.QueryMax, fr.x, fr.y, fr.width, fr.height);
-            query.text = s.MarketDraft ?? "";
-            query.onValueChanged.AddListener(t => s.MarketDraft = t ?? ""); // chỉ Tìm, nút xếp mới áp từ khoá: trang, mục, Làm mới giữ lọc đã áp
-            void Go() => MarketAct(Hud.Market.Page(s, s.MarketCategoryIndex, 1));
+            query.text = s.Market.Draft ?? "";
+            query.onValueChanged.AddListener(t => s.Market.Draft = t ?? ""); // chỉ Tìm, nút xếp mới áp từ khoá: trang, mục, Làm mới giữ lọc đã áp
+            void Go() => MarketAct(Hud.Market.Page(s, s.Market.CategoryIndex, 1));
             Rect b = _marketGeo.SearchFind;
             SkinBtn(page, MailMarketText.SearchButton, HudFrameSpec.Button.Blue, b.x, b.y, b.width, b.height, () =>
             {
-                s.MarketQuery = s.MarketDraft = query.text ?? "";
+                s.Market.Query = s.Market.Draft = query.text ?? "";
                 Go();
             }, MarketSpec.Search.ButtonSize).gameObject.name = "SearchFind";
             Rect o = _marketGeo.SearchSort;
-            int sort = Mathf.Clamp(s.MarketSort, 0, MailMarketText.SortLabels.Count - 1);
+            int sort = Mathf.Clamp(s.Market.Sort, 0, MailMarketText.SortLabels.Count - 1);
             SkinBtn(page, MailMarketText.SortLabels[sort], sort == 0 ? HudFrameSpec.Button.Gray : HudFrameSpec.Button.Yellow, o.x, o.y, o.width, o.height, () =>
             {
-                s.MarketQuery = s.MarketDraft = query.text ?? "";
-                s.MarketSort = (sort + 1) % MailMarketText.SortLabels.Count;
+                s.Market.Query = s.Market.Draft = query.text ?? "";
+                s.Market.Sort = (sort + 1) % MailMarketText.SortLabels.Count;
                 Go();
             }, MarketSpec.Search.ButtonSize).gameObject.name = "SearchSort";
         }
@@ -223,8 +223,8 @@ namespace Games.UI.Screens
         /// <summary>"Trang p/N", mũi tên trang trước / sau và "Làm mới" (xin lại trang đang xem) của tab Mua hay Đang bán.</summary>
         void PageRow(RectTransform page, HudState s, bool selling)
         {
-            int at = selling ? s.MarketSellingPage : s.MarketPage, pages = Mathf.Max(1, selling ? s.MarketSellingPages : s.MarketPages);
-            void Go(int p) => MarketAct(selling ? Hud.Market.SellingPage(s, p) : Hud.Market.Page(s, s.MarketCategoryIndex, p));
+            int at = selling ? s.Market.SellingPage : s.Market.Page, pages = Mathf.Max(1, selling ? s.Market.SellingPages : s.Market.Pages);
+            void Go(int p) => MarketAct(selling ? Hud.Market.SellingPage(s, p) : Hud.Market.Page(s, s.Market.CategoryIndex, p));
             UiKit.Txt(page, "PageNo", L.F("market.page.number", ("page", at), ("pages", pages)), TextStyle.Body(MarketSpec.Pages.NumberSize, GdxRed, TextAnchor.MiddleCenter), _marketGeo.Number);
             if (at > 1)
             {
@@ -245,18 +245,18 @@ namespace Games.UI.Screens
             const float cell = MarketSpec.Sell.Cell, step = MarketSpec.Sell.Step;
             int cols = _marketGeo.Cols;
             RectTransform grid = Scroll(page, "BagGrid", MarketSpec.Sell.GridX, MarketSpec.Sell.GridY, _marketGeo.GridW, _marketGeo.GridH, out _);
-            int slots = SellSlots(s.BagOpen, cols);
+            int slots = SellSlots(s.Items.BagOpen, cols);
             ContentHeight(grid, Mathf.Max(_marketGeo.GridH, MarketSpec.Sell.GridTopPad + step * (slots / cols)));
             for (int i = 0; i < slots; i++)
             {
                 float x = MarketSpec.Sell.GridPad + step * (i % cols), y = MarketSpec.Sell.GridTopPad + step * (i / cols);
-                if (ItemSlotRules.Locked(i, s.BagOpen))
+                if (ItemSlotRules.Locked(i, s.Items.BagOpen))
                 {
                     UiKit.Img(grid, "Locked " + i, ListSpec.SlotLocked, x, y, cell, cell);
                     continue;
                 }
                 EmptySlot(grid, "Cell " + i, x, y, cell);
-                ItemStack it = i < s.BagItems.Count ? s.BagItems[i] : null;
+                ItemStack it = i < s.Items.Bag.Count ? s.Items.Bag[i] : null;
                 if (it == null) continue;
                 int slot = i;
                 // Món khoá: server từ chối bằng Notice "Vật phẩm không thể rao bán!" (bản 1.1.x báo ngay trên máy ở nút Chọn; hộp Rao bán
@@ -273,7 +273,7 @@ namespace Games.UI.Screens
 
         void SellDialog(HudState s, int slot)
         {
-            ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+            ItemStack it = slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
             if (CurrentRoot == null || it == null) return;
             ItemDef d = Items.Get(it.ItemId);
             int stack = it.Quantity, quantity = 1;
@@ -286,9 +286,9 @@ namespace Games.UI.Screens
             void CloseDialog() => UnityEngine.Object.Destroy(go);
 
             float lh = SellSpec.LabelSize * SellSpec.LineScale;
-            string fee = s.MarketListFee >= 0 ? SellSpec.Fee + Dots(s.MarketListFee) + SellSpec.FeeMid + s.MarketListHours + SellSpec.FeeEnd : "";
+            string fee = s.Market.ListFee >= 0 ? SellSpec.Fee + Dots(s.Market.ListFee) + SellSpec.FeeMid + s.Market.ListHours + SellSpec.FeeEnd : "";
             float feeTop = fee.Length > 0 ? SellSpec.FeeTop : 0, feeH = fee.Length > 0 ? lh : 0;
-            float noteH = string.IsNullOrEmpty(s.MarketSellNote) ? 0 : SellSpec.NoteSize * SellSpec.LineScale;
+            float noteH = string.IsNullOrEmpty(s.Market.SellNote) ? 0 : SellSpec.NoteSize * SellSpec.LineScale;
             float y1 = SellSpec.ItemTop, y2 = y1 + SellSpec.ItemSize + SellSpec.RowTop, y3 = y2 + SellSpec.RowH + SellSpec.PriceLabelTop;
             float y4 = y3 + lh + SellSpec.PriceTop, y5 = y4 + SellSpec.PriceH + feeTop, y6 = y5 + feeH + SellSpec.NoteTop;
             float y7 = y6 + noteH + SellSpec.ButtonsTop, contentH = y7 + SellSpec.ButtonH;
@@ -345,7 +345,7 @@ namespace Games.UI.Screens
             price.contentType = InputField.ContentType.IntegerNumber;
             if (fee.Length > 0) UiKit.Txt(c, "Fee", fee, TextStyle.Heading(SellSpec.LabelSize, UiColor.Of(SellSpec.FeeInk), TextAnchor.MiddleLeft).Wrapped(), 0, y5, SellSpec.ContentW, feeH);
             if (noteH > 0)
-                UiKit.Txt(c, "Note", s.MarketSellNote, TextStyle.Body(SellSpec.NoteSize, UiColor.Of(SellSpec.NoteInk), TextAnchor.MiddleLeft).Wrapped(), 0, y6, SellSpec.ContentW, noteH);
+                UiKit.Txt(c, "Note", s.Market.SellNote, TextStyle.Body(SellSpec.NoteSize, UiColor.Of(SellSpec.NoteInk), TextAnchor.MiddleLeft).Wrapped(), 0, y6, SellSpec.ContentW, noteH);
 
             float bx = (SellSpec.ContentW - SellSpec.ButtonW * 2 - SellSpec.ButtonGap) / 2;
             SkinBtn(c, SellSpec.Sell, HudFrameSpec.Button.Yellow, bx, y7, SellSpec.ButtonW, SellSpec.ButtonH, () =>
@@ -361,20 +361,20 @@ namespace Games.UI.Screens
 
         void MarketSelling(RectTransform page, HudState s)
         {
-            MarketList(page, s.MarketSelling, MarketSpec.SellingTop, _marketGeo.SellingH, L.T("market.selling.empty"), true);
+            MarketList(page, s.Market.Selling, MarketSpec.SellingTop, _marketGeo.SellingH, L.T("market.selling.empty"), true);
             PageRow(page, s, true);
         }
 
         /// <summary>Chạm một món: bảng chi tiết với nút Mua (tab Mua) hay Gia hạn, Thu hồi (Đang bán), hỏi lại như game gốc
         /// (docs/app/events/14-npc.md: Mua, Thu hồi; câu Gia hạn là của project).</summary>
-        void MarketDetail(HudState.MarketItem it, bool mine)
+        void MarketDetail(MarketState.MarketItem it, bool mine)
         {
             HudState s = Hud.State;
             var buttons = new List<(string label, Action act)>();
             if (mine)
             {
                 buttons.Add((L.T("market.button.extend"), () => UiKit.Ask(CurrentRoot,
-                    MailMarketText.ExtendAsk(it.Name, Math.Max(0, s.MarketListFee), s.MarketListHours > 0 ? s.MarketListHours : 24),
+                    MailMarketText.ExtendAsk(it.Name, Math.Max(0, s.Market.ListFee), s.Market.ListHours > 0 ? s.Market.ListHours : 24),
                     () => MarketAct(Hud.Market.Extend(s, it)), null)));
                 buttons.Add((L.T("market.button.cancel"), () => AskCancel(it)));
             }
@@ -384,7 +384,7 @@ namespace Games.UI.Screens
         }
 
         // docs/app/hud-windows.md#bảng-chi-tiết-món-chợ-trời-comgasqb
-        void MarketInfo(HudState.MarketItem it, List<(string label, Action act)> buttons)
+        void MarketInfo(MarketState.MarketItem it, List<(string label, Action act)> buttons)
         {
             if (CurrentRoot == null || it == null) return;
             CharacterRecord c = Hud.Character;
@@ -472,10 +472,10 @@ namespace Games.UI.Screens
             ButtonRow(f, w, HudItemInfoSpec.IY + ih + HudItemInfoSpec.ButtonsTop, buttons);
         }
 
-        void AskCancel(HudState.MarketItem it) =>
+        void AskCancel(MarketState.MarketItem it) =>
             UiKit.Ask(CurrentRoot, MailMarketText.CancelAsk(it.Name), () => MarketAct(Hud.Market.Cancel(Hud.State, it)), null);
 
-        void MarketList(RectTransform page, List<HudState.MarketItem> items, float top, float h, string emptyText, bool mine = false)
+        void MarketList(RectTransform page, List<MarketState.MarketItem> items, float top, float h, string emptyText, bool mine = false)
         {
             const float x = MarketSpec.List.X;
             float w = _marketGeo.W;
@@ -487,7 +487,7 @@ namespace Games.UI.Screens
             if (items.Count == 0) UiKit.Txt(page, "Empty", emptyText, TextStyle.Body(MarketSpec.List.EmptySize, Color.black, TextAnchor.MiddleCenter), x, top, w, h);
             for (int i = 0; i < items.Count; i++)
             {
-                HudState.MarketItem it = items[i];
+                MarketState.MarketItem it = items[i];
                 Image row = Card(rows, "Item " + i, HudCommonSpec.RowCard, i % cols == 0 ? _marketGeo.LeftX : _marketGeo.RightX,
                     MarketSpec.List.Top + MarketSpec.List.Step * (i / cols), _marketGeo.CardW, MarketSpec.List.CardH);
                 ItemCell(row.transform, "Cell", it.Icon, it.Name, it.Quantity, Items.Get(it.ItemId)?.Stackable ?? false, false, MarketSpec.List.CellX,

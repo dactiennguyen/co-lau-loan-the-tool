@@ -25,7 +25,7 @@ namespace Games.UI.Screens
     {
         public AutoWindow(HudWindows host) : base(host) { }
 
-        /// <summary>Các ô "Tự sửa" theo bit của <c>AutoRepairMask</c> (cửa sổ Tự động): tên loại trang bị.</summary>
+        /// <summary>Các ô "Tự sửa" theo bit của <c>AutoState.RepairMask</c> (cửa sổ Tự động): tên loại trang bị.</summary>
         static readonly IReadOnlyList<string> RepairParts = new TextList("item.type.hat", "item.type.armor", "item.type.weapon", "item.type.ring",
             "item.type.wings", "item.type.shoes", "item.type.necklace");
 
@@ -132,7 +132,7 @@ namespace Games.UI.Screens
             Text lossBefore = UiKit.Txt(cur, "LossBefore", AutoSpec.Loss.Before, TextStyle.Heading(FontSpec.Check, Ink, TextAnchor.UpperLeft), 0, lossTextY, w,
                 LineSpec.Check);
             float lossX = Mathf.Ceil(TextWidth(lossBefore)) + AutoSpec.Loss.Gap;
-            InputField loss = NumberField("LossLimit", AutoSpec.Loss.MaxChars, lossX, lossY, AutoSpec.Loss.FieldW, AutoSpec.Loss.RowH, s.AutoLossLimit);
+            InputField loss = NumberField("LossLimit", AutoSpec.Loss.MaxChars, lossX, lossY, AutoSpec.Loss.FieldW, AutoSpec.Loss.RowH, s.Auto.LossLimit);
             float afterX = lossX + AutoSpec.Loss.FieldW + AutoSpec.Loss.Gap;
             UiKit.Txt(cur, "LossAfter", AutoSpec.Loss.After, TextStyle.Heading(FontSpec.Check, Ink, TextAnchor.UpperLeft), afterX, lossTextY, w - afterX,
                 LineSpec.Check);
@@ -142,7 +142,7 @@ namespace Games.UI.Screens
             float mobs = col.Row(PadSpec.Block, AutoSpec.MobsH);
             UiKit.Nine(cur, "Mobs", AutoSpec.MobsPanel, AutoSpec.MobsPanelSlice, 0, mobs, w, AutoSpec.MobsH);
             // Game gốc xếp chữ này dọc từng ký tự (lỗi của bản gốc, ảnh window-1); bản làm lại giữ một dòng ngang.
-            if (s.AutoMobs.Count == 0)
+            if (s.Auto.Mobs.Count == 0)
                 Hint("NoMobs", L.T("auto.window.no_mobs"), mobs + AutoSpec.NoMobsDy, AutoSpec.NoMobsX);
             else
             {
@@ -150,9 +150,9 @@ namespace Games.UI.Screens
                 // chỗ nào trên dòng cũng tích / bỏ; ScrollPane riêng vừa đúng 4 dòng, lề trên dưới bằng nhau, ít dòng thì nằm giữa khung.
                 const float viewH = RowSpec.ViewH;
                 RectTransform list = Scroll(cur, "MobList", 0, mobs + RowSpec.Pad, w, viewH, out _);
-                float total = RowSpec.Step * s.AutoMobs.Count - RowSpec.Gap, first = Mathf.Max(0, (viewH - total) / 2);
-                for (int i = 0; i < s.AutoMobs.Count; i++)
-                    MobRow(list, s.AutoMobs[i], first + RowSpec.Step * i, w);
+                float total = RowSpec.Step * s.Auto.Mobs.Count - RowSpec.Gap, first = Mathf.Max(0, (viewH - total) / 2);
+                for (int i = 0; i < s.Auto.Mobs.Count; i++)
+                    MobRow(list, s.Auto.Mobs[i], first + RowSpec.Step * i, w);
                 ContentHeight(list, Mathf.Max(viewH, total));
             }
 
@@ -174,42 +174,42 @@ namespace Games.UI.Screens
                     y + (AutoSpec.PotionRowH - LineSpec.Check) / 2 + TextDy.Check, w, LineSpec.Check);
                 return field;
             }
-            InputField pct = PotionRow("Percent", AutoSpec.Potions.Hp, s.AutoPotion, v => s.AutoPotion = v, s.AutoPotionPct, PadSpec.Block);
-            InputField mpPct = PotionRow("MpPercent", AutoSpec.Potions.Mp, s.AutoMpPotion, v => s.AutoMpPotion = v, s.AutoMpPotionPct,
+            InputField pct = PotionRow("Percent", AutoSpec.Potions.Hp, s.Auto.Potion, v => s.Auto.Potion = v, s.Auto.PotionPct, PadSpec.Block);
+            InputField mpPct = PotionRow("MpPercent", AutoSpec.Potions.Mp, s.Auto.MpPotion, v => s.Auto.MpPotion = v, s.Auto.MpPotionPct,
                 AutoSpec.Potions.RowPad);
 
             Header("PickTitle", L.T("auto.window.pick_title"));
             const float gap = AutoSpec.PickGap;
             Hint("PickNote", L.T("auto.window.pick_note"), col.Row(PadSpec.Block, LineSpec.Hint(1)));
-            CheckBox(cur, L.T("auto.window.pick_chest"), s.AutoPickChest, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoPickChest = v, FontSpec.Check, box,
+            CheckBox(cur, L.T("auto.window.pick_chest"), s.Auto.PickChest, 0, col.Row(gap, AutoSpec.CheckH), v => s.Auto.PickChest = v, FontSpec.Check, box,
                 true, LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             float[] px = AutoSpec.RepairX;
 
             // Loại đồ nhặt: chỉ hiện khi tích "Tự nhặt" (trượt xuống / thu lên).
-            Section("PickKindRows", () => s.AutoPickChest);
+            Section("PickKindRows", () => s.Auto.PickChest);
             float kinds = col.Row(gap, AutoSpec.CheckH);
             string[] kindNames = { AutoSpec.PickKinds.Item, AutoSpec.PickKinds.Stone, AutoSpec.PickKinds.Xu, AutoSpec.PickKinds.XuKhoa };
             for (int i = 0; i < AutoPickKinds.Order.Count; i++)
             {
                 int bit = AutoPickKinds.Bit(AutoPickKinds.Order[i]);
-                BoundCheckBox(cur, kindNames[i], () => (s.AutoPickKinds & bit) != 0, v => s.AutoPickKinds = v ? s.AutoPickKinds | bit : s.AutoPickKinds & ~bit,
+                BoundCheckBox(cur, kindNames[i], () => (s.Auto.PickKinds & bit) != 0, v => s.Auto.PickKinds = v ? s.Auto.PickKinds | bit : s.Auto.PickKinds & ~bit,
                     px[i % AutoSpec.RepairColumns], kinds, FontSpec.Small, true, LineSpec.Small, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             }
 
             Section("RepairRow");
-            CheckBox(cur, L.T("auto.window.repair"), s.AutoRepair, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoRepair = v, FontSpec.Check, box, true,
+            CheckBox(cur, L.T("auto.window.repair"), s.Auto.Repair, 0, col.Row(gap, AutoSpec.CheckH), v => s.Auto.Repair = v, FontSpec.Check, box, true,
                 LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
 
             // Bảy ô sửa đồ: chỉ hiện khi tích "Tự sửa" (1.2.0 để mờ, U9; bản làm lại ẩn hẳn theo ý người dùng).
-            Section("RepairSlotRows", () => s.AutoRepair);
+            Section("RepairSlotRows", () => s.Auto.Repair);
             col.Y += gap;
             IReadOnlyList<string> names = RepairParts;
             float slots = col.Y;
             for (int i = 0; i < names.Count; i++)
             {
                 int bit = 1 << i;
-                BoundCheckBox(cur, names[i], () => (s.AutoRepairMask & bit) != 0,
-                    v => s.AutoRepairMask = v ? s.AutoRepairMask | bit : s.AutoRepairMask & ~bit,
+                BoundCheckBox(cur, names[i], () => (s.Auto.RepairMask & bit) != 0,
+                    v => s.Auto.RepairMask = v ? s.Auto.RepairMask | bit : s.Auto.RepairMask & ~bit,
                     px[i % AutoSpec.RepairColumns], slots + (AutoSpec.CheckH + gap) * (i / AutoSpec.RepairColumns), FontSpec.Small, true, LineSpec.Small,
                     TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             }
@@ -294,15 +294,15 @@ namespace Games.UI.Screens
         void PressStart(RectTransform f, HudState s, InputField pct, InputField mpPct, InputField loss)
         {
             var ids = new List<int>();
-            foreach (HudState.AutoMob m in s.AutoMobs)
+            foreach (AutoState.AutoMob m in s.Auto.Mobs)
                 if (m.Selected) ids.Add(m.Id);
             int percent = AutoPieces.PotionPct(pct != null ? pct.text : null);
             // Ô % mana đọc như ô % máu (rỗng → 30, kẹp 1…100), lưu trước khi bắt đầu để trận đầu đã dùng ngưỡng mới.
             int mp = AutoPieces.PotionPct(mpPct != null ? mpPct.text : null);
-            s.AutoMpPotionPct = mp;
+            s.Auto.MpPotionPct = mp;
             if (mpPct != null) mpPct.text = mp.ToString();
             int lossLimit = AutoSettings.ReadLossLimit(loss != null ? loss.text : null);
-            s.AutoLossLimit = lossLimit;
+            s.Auto.LossLimit = lossLimit;
             if (loss != null) loss.text = lossLimit.ToString();
             AutoSettings settings = AutoSettings.From(Hud.AutoFarm.Play, ids);
             settings.PotionPct = percent;
@@ -310,7 +310,7 @@ namespace Games.UI.Screens
             string r = Hud.AutoStart(settings);
             if (r == null)
             {
-                s.AutoPotionPct = percent;
+                s.Auto.PotionPct = percent;
                 if (pct != null) pct.text = percent.ToString();
                 Close();
             }
@@ -337,13 +337,13 @@ namespace Games.UI.Screens
             {
                 int level = i;
                 float x = LevelSpec.ChoiceX[i];
-                boxes[i] = UiKit.Img(c, "LevelCheck " + i, s.AutoLevel == level ? AutoSpec.CheckOn : AutoSpec.CheckOff, x, y, box, box);
+                boxes[i] = UiKit.Img(c, "LevelCheck " + i, s.Auto.Level == level ? AutoSpec.CheckOn : AutoSpec.CheckOff, x, y, box, box);
                 Text label = UiKit.Txt(c, "LevelLabel " + i, Levels.Names[i], TextStyle.Heading(FontSpec.Check, Ink, TextAnchor.MiddleLeft),
                     x + box + CommonSpec.Check.LabelGap, y + box / 2 - LineSpec.Check / 2 + TextDy.Check, LevelSpec.LabelW, LineSpec.Check);
                 void Pick()
                 {
-                    s.AutoLevel = level;
-                    for (int j = 0; j < boxes.Length; j++) UiKit.SetSprite(boxes[j], s.AutoLevel == j ? AutoSpec.CheckOn : AutoSpec.CheckOff);
+                    s.Auto.Level = level;
+                    for (int j = 0; j < boxes.Length; j++) UiKit.SetSprite(boxes[j], s.Auto.Level == j ? AutoSpec.CheckOn : AutoSpec.CheckOff);
                 }
                 UiKit.Click(boxes[i], Pick);
                 UiKit.Click(label, Pick).transition = Selectable.Transition.None;
@@ -354,7 +354,7 @@ namespace Games.UI.Screens
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
         /// <summary>Một dòng quái: nền trong suốt cả dòng là nút (chạm đâu cũng tích / bỏ), trên đó ô tích, icon hệ, hình quái, tên.</summary>
-        static void MobRow(RectTransform list, HudState.AutoMob m, float top, float w)
+        static void MobRow(RectTransform list, AutoState.AutoMob m, float top, float w)
         {
             string label = $"{m.Name} (Lv.{m.Level})";
             Image row = UiKit.Image("MobRow " + label, list, new Color(1, 1, 1, 0));
@@ -382,7 +382,7 @@ namespace Games.UI.Screens
 
         /// <summary>Hình quái: bước đầu của động tác 0 tấm đi (<c>sprite + 1</c>; thiếu thì tấm cục theo hệ, như hộp VS), thu vừa ô
         /// <paramref name="bw"/> × <paramref name="bh"/> theo khung bao các mảnh (giữ tỉ lệ), giữa ngang và giữa dọc.</summary>
-        static void MobImage(Transform parent, HudState.AutoMob m, float x, float y, float bw, float bh)
+        static void MobImage(Transform parent, AutoState.AutoMob m, float x, float y, float bw, float bh)
         {
             Image holder = UiKit.Image("MobImage", parent, new Color(1, 1, 1, 0));
             holder.raycastTarget = false;

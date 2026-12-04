@@ -4,13 +4,18 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
+        public WorldMapState WorldMap { get; } = new WorldMapState();
+    }
+
+    public sealed class WorldMapState
+    {
         public sealed class WorldRegion
         {
             public int Level;
             public bool Locked;
         }
 
-        public List<WorldRegion> WorldRegions = new List<WorldRegion>();
+        public List<WorldRegion> Regions = new List<WorldRegion>();
         public int CurrentRegion = -1;
     }
 }

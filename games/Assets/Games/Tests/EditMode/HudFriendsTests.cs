@@ -80,12 +80,12 @@ namespace Games.Tests
         public void Whisper_lines_reply_to_the_other_side()
         {
             var fromOther = new WhisperMessage { From = 7, FromName = "Tiểu Long", To = 1, ToName = "Kiếm Khách", Text = "chào" };
-            HudState.ChatLine l = HudFriends.Line(fromOther, "Kiếm Khách");
-            Assert.AreEqual((HudState.ChatPrivate, "Tiểu Long", "chào", 7L, "Tiểu Long"), (l.Channel, l.Name, l.Text, l.PeerId, l.PeerName));
+            ChatState.ChatLine l = HudFriends.Line(fromOther, "Kiếm Khách");
+            Assert.AreEqual((ChatState.ChatPrivate, "Tiểu Long", "chào", 7L, "Tiểu Long"), (l.Channel, l.Name, l.Text, l.PeerId, l.PeerName));
 
             var mine = new WhisperMessage { From = 1, FromName = "Kiếm Khách", To = 7, ToName = "Tiểu Long", Text = "ừ" };
             l = HudFriends.Line(mine, "Kiếm Khách");
-            Assert.AreEqual((HudState.ChatPrivate, "Kiếm Khách → Tiểu Long", 7L, "Tiểu Long"), (l.Channel, l.Name, l.PeerId, l.PeerName));
+            Assert.AreEqual((ChatState.ChatPrivate, "Kiếm Khách → Tiểu Long", 7L, "Tiểu Long"), (l.Channel, l.Name, l.PeerId, l.PeerName));
         }
 
         [Test]
@@ -128,12 +128,12 @@ namespace Games.Tests
                 Assert.AreEqual("remove 1002", h.Calls.Last());
 
                 hud.HearWhisper(new WhisperMessage { From = 1002, FromName = "Tiểu Long", To = 1, ToName = "Tôi", Text = "có đó không" });
-                HudState.ChatLine line = hud.State.ChatLines.Last();
-                Assert.AreEqual((HudState.ChatPrivate, 1002L), (line.Channel, line.PeerId));
+                ChatState.ChatLine line = hud.State.Chat.Lines.Last();
+                Assert.AreEqual((ChatState.ChatPrivate, 1002L), (line.Channel, line.PeerId));
 
                 hud.FriendHandler = null; // Offline: tin riêng của mình vào tab Riêng ngay
                 Assert.AreEqual("", hud.Whisper(1002, "Tiểu Long", "ừ"));
-                Assert.AreEqual(("→ Tiểu Long", "ừ"), (hud.State.ChatLines.Last().Name.Trim(), hud.State.ChatLines.Last().Text));
+                Assert.AreEqual(("→ Tiểu Long", "ừ"), (hud.State.Chat.Lines.Last().Name.Trim(), hud.State.Chat.Lines.Last().Text));
             }
             finally
             {

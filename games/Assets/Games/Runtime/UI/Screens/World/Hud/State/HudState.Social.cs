@@ -6,6 +6,12 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
+        public SocialState Social { get; } = new SocialState();
+    }
+
+    /// <summary>Chặn chat và bảng "Thông tin" của người chơi khác (menu người chơi).</summary>
+    public sealed class SocialState
+    {
         /// <summary>Một người trong danh sách chặn chat (như <c>com.mh.d.sqb</c>).</summary>
         public sealed class BlockedPlayer
         {

@@ -28,7 +28,7 @@ namespace Games.Tests
         [Test]
         public void Quick_row_has_four_icons_by_default_and_sizes_itself_by_count()
         {
-            Assert.IsFalse(new HudState().QuickRowFull, "sqh.d khởi −1 → P = 0");
+            Assert.IsFalse(new HudState().Frame.QuickRowFull, "sqh.d khởi −1 → P = 0");
             Assert.AreEqual(226, HudClusterSpec.Row.Width(4));
             Assert.AreEqual(new Rect(842, 82, 226, 64), HudClusterSpec.Row.Backing(4));
             Assert.AreEqual(new Rect(816, 82, 26, 40), HudClusterSpec.Row.Toggle(4));
@@ -44,7 +44,7 @@ namespace Games.Tests
             Assert.AreEqual(new Rect(124, 10, 14, 10), HudClusterSpec.Zone.ArrowRect);
             Assert.AreEqual(986, HudClusterSpec.Zone.Box.x + HudClusterSpec.Zone.Text.center.x, 1e-4);
             Assert.AreEqual(993, HudClusterSpec.Zone.Box.x + HudClusterSpec.Zone.TextNoArrow.center.x, 1e-4);
-            Assert.IsTrue(new HudState().ZoneArrow);
+            Assert.IsTrue(new HudState().Zone.Arrow);
         }
     }
 }

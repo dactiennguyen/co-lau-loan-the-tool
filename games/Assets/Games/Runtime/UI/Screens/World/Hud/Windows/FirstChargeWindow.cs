@@ -35,9 +35,9 @@ namespace Games.UI.Screens
             UiKit.Click(close, Close);
             const int perRow = WelfareSpec.Card.CellsPerRow;
             const float step = WelfareSpec.Card.CellStep, gap = WelfareSpec.Card.CellGap, cardW = WelfareSpec.FirstCharge.CardW;
-            for (int i = 0; i < s.FirstChargeMilestones.Count && i < WelfareSpec.FirstCharge.MaxCards; i++)
+            for (int i = 0; i < s.Welfare.FirstChargeMilestones.Count && i < WelfareSpec.FirstCharge.MaxCards; i++)
             {
-                HudState.Milestone m = s.FirstChargeMilestones[i];
+                WelfareState.Milestone m = s.Welfare.FirstChargeMilestones[i];
                 float x = WelfareSpec.FirstCharge.CardX + WelfareSpec.FirstCharge.CardStep * i, y = WelfareSpec.FirstCharge.CardY;
                 Image card = UiKit.Nine(w, "Card " + i, WelfareSpec.FirstCharge.Column, WelfareSpec.FirstCharge.ColumnSlice, x, y, cardW,
                     WelfareSpec.FirstCharge.CardH);
@@ -75,13 +75,13 @@ namespace Games.UI.Screens
 
             float pw = sw - WelfarePortrait.ScrollTrim, mid = pw / 2;
             Rect view = new Rect(WelfarePortrait.ScrollX, PageFirst.ViewTop, pw, sh - PageFirst.ViewTop - PageFirst.ViewBottom);
-            int n = Mathf.Min(s.FirstChargeMilestones.Count, WelfareSpec.FirstCharge.MaxCards);
+            int n = Mathf.Min(s.Welfare.FirstChargeMilestones.Count, WelfareSpec.FirstCharge.MaxCards);
             RectTransform c = Scroll(w, "Scroll", view, out _);
             ContentHeight(c, Mathf.Max(view.height, PageFirst.Height(n)));
             Transform host = root;
             for (int i = 0; i < n; i++)
             {
-                HudState.Milestone m = s.FirstChargeMilestones[i];
+                WelfareState.Milestone m = s.Welfare.FirstChargeMilestones[i];
                 float y = PageFirst.ColumnTop + PageFirst.ColumnStep * i;
                 UiKit.Nine(c, "Card " + i, WelfareSpec.FirstCharge.Column, WelfareSpec.FirstCharge.ColumnSlice, PageFirst.ColumnX, y, pw - 2 * PageFirst.ColumnX,
                     PageFirst.ColumnH);

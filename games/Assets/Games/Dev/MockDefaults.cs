@@ -13,40 +13,40 @@ namespace Games.Dev
 
         public static void Seed(HudState s)
         {
-            s.WorldRegions = new List<HudState.WorldRegion>();
-            foreach ((int level, bool locked) r in WorldRegions) s.WorldRegions.Add(new HudState.WorldRegion { Level = r.level, Locked = r.locked });
-            s.CurrentRegion = 0;
-            s.TopUpPacks = new List<HudState.TopUpPack>
+            s.WorldMap.Regions = new List<WorldMapState.WorldRegion>();
+            foreach ((int level, bool locked) r in WorldRegions) s.WorldMap.Regions.Add(new WorldMapState.WorldRegion { Level = r.level, Locked = r.locked });
+            s.WorldMap.CurrentRegion = 0;
+            s.TopUp.Packs = new List<TopUpState.TopUpPack>
             {
-                new HudState.TopUpPack { ProductId = "luong_1", Title = "Gói 1", Luong = 16, Price = "20.000 đ", Sort = 1 },
-                new HudState.TopUpPack { ProductId = "luong_2", Title = "Gói 2", Luong = 40, Price = "50.000 đ", Sort = 2 },
-                new HudState.TopUpPack { ProductId = "luong_3", Title = "Gói 3", Luong = 80, Price = "100.000 đ", Sort = 3 },
-                new HudState.TopUpPack { ProductId = "luong_4", Title = "Gói 4", Luong = 160, Price = "200.000 đ", Sort = 4 },
-                new HudState.TopUpPack { ProductId = "luong_5", Title = "Gói 5", Luong = 240, Price = "300.000 đ", Sort = 5 },
-                new HudState.TopUpPack { ProductId = "luong_6", Title = "Gói 6", Luong = 412, Price = "500.000 đ", Sort = 6 },
+                new TopUpState.TopUpPack { ProductId = "luong_1", Title = "Gói 1", Luong = 16, Price = "20.000 đ", Sort = 1 },
+                new TopUpState.TopUpPack { ProductId = "luong_2", Title = "Gói 2", Luong = 40, Price = "50.000 đ", Sort = 2 },
+                new TopUpState.TopUpPack { ProductId = "luong_3", Title = "Gói 3", Luong = 80, Price = "100.000 đ", Sort = 3 },
+                new TopUpState.TopUpPack { ProductId = "luong_4", Title = "Gói 4", Luong = 160, Price = "200.000 đ", Sort = 4 },
+                new TopUpState.TopUpPack { ProductId = "luong_5", Title = "Gói 5", Luong = 240, Price = "300.000 đ", Sort = 5 },
+                new TopUpState.TopUpPack { ProductId = "luong_6", Title = "Gói 6", Luong = 412, Price = "500.000 đ", Sort = 6 },
             };
-            s.Titles = new List<HudState.TitleEntry>
+            s.Titles.Entries = new List<TitleState.TitleEntry>
             {
-                new HudState.TitleEntry { ItemId = 427, Name = "Tân binh Anh Hùng", Icon = 210, Graphic = 9260, Group = 0, Source = "Tân thủ nhận khi vào game", Desc = "Danh hiệu dành cho tân thủ Anh Hùng Loạn Thế." },
-                new HudState.TitleEntry { ItemId = 428, Name = "Fan Cứng", Icon = 211, Graphic = 9261, Group = 0, Source = "Sự kiện của fanpage.", Desc = "Danh hiệu dành cho Fan Cứng của fanpage Anh Hùng Loạn Thế." },
-                new HudState.TitleEntry { ItemId = 429, Name = "Streamer", Icon = 213, Graphic = 9262, Group = 0, Source = "Dành cho streamer của game.", Desc = "Danh hiệu dành cho streamer của Anh Hùng Loạn Thế." },
-                new HudState.TitleEntry { ItemId = 430, Name = "Anh Hùng Loạn Thế", Icon = 214, Graphic = 9263, Group = 0, Source = "Sự kiện của game.", Desc = "Danh hiệu mang tên game Anh Hùng Loạn Thế." },
-                new HudState.TitleEntry { ItemId = 723, Name = "Vô địch Đấu trường", Icon = 332, Graphic = 9288, Group = 0, Source = "Hạng 1 Đấu trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 1 Đấu trường trong tuần." },
-                new HudState.TitleEntry { ItemId = 724, Name = "Á quân Đấu trường", Icon = 333, Graphic = 9289, Group = 0, Source = "Hạng 2 Đấu trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 2 Đấu trường trong tuần." },
-                new HudState.TitleEntry { ItemId = 646, Name = "Bá Chủ Hồng Giang", Icon = 246, Graphic = 9264, Group = 1, Source = "Chủ soái sứ quân giữ châu Hồng Giang.", Desc = "Danh hiệu dành cho Chủ soái sứ quân giữ châu Hồng Giang." },
-                new HudState.TitleEntry { ItemId = 658, Name = "Hào Kiệt Hồng Giang", Icon = 258, Graphic = 9276, Group = 1, Owned = true, ExpiresMs = 3L * 86400000 + 5 * 3600000, Source = "Thành viên sứ quân giữ châu Hồng Giang.", Desc = "Danh hiệu dành cho thành viên sứ quân giữ châu Hồng Giang." },
+                new TitleState.TitleEntry { ItemId = 427, Name = "Tân binh Anh Hùng", Icon = 210, Graphic = 9260, Group = 0, Source = "Tân thủ nhận khi vào game", Desc = "Danh hiệu dành cho tân thủ Anh Hùng Loạn Thế." },
+                new TitleState.TitleEntry { ItemId = 428, Name = "Fan Cứng", Icon = 211, Graphic = 9261, Group = 0, Source = "Sự kiện của fanpage.", Desc = "Danh hiệu dành cho Fan Cứng của fanpage Anh Hùng Loạn Thế." },
+                new TitleState.TitleEntry { ItemId = 429, Name = "Streamer", Icon = 213, Graphic = 9262, Group = 0, Source = "Dành cho streamer của game.", Desc = "Danh hiệu dành cho streamer của Anh Hùng Loạn Thế." },
+                new TitleState.TitleEntry { ItemId = 430, Name = "Anh Hùng Loạn Thế", Icon = 214, Graphic = 9263, Group = 0, Source = "Sự kiện của game.", Desc = "Danh hiệu mang tên game Anh Hùng Loạn Thế." },
+                new TitleState.TitleEntry { ItemId = 723, Name = "Vô địch Đấu trường", Icon = 332, Graphic = 9288, Group = 0, Source = "Hạng 1 Đấu trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 1 Đấu trường trong tuần." },
+                new TitleState.TitleEntry { ItemId = 724, Name = "Á quân Đấu trường", Icon = 333, Graphic = 9289, Group = 0, Source = "Hạng 2 Đấu trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 2 Đấu trường trong tuần." },
+                new TitleState.TitleEntry { ItemId = 646, Name = "Bá Chủ Hồng Giang", Icon = 246, Graphic = 9264, Group = 1, Source = "Chủ soái sứ quân giữ châu Hồng Giang.", Desc = "Danh hiệu dành cho Chủ soái sứ quân giữ châu Hồng Giang." },
+                new TitleState.TitleEntry { ItemId = 658, Name = "Hào Kiệt Hồng Giang", Icon = 258, Graphic = 9276, Group = 1, Owned = true, ExpiresMs = 3L * 86400000 + 5 * 3600000, Source = "Thành viên sứ quân giữ châu Hồng Giang.", Desc = "Danh hiệu dành cho thành viên sứ quân giữ châu Hồng Giang." },
             };
-            s.QuestId = 61;
-            s.QuestStepIndex = 1;
-            s.QuestName = "Chúa Tể Nguyệt Đàm";
-            s.QuestDescription = "Thạch Khôi cuối cùng cũng xuất hiện. Hãy đánh bại hắn để kết thúc cuộc chiến tại Vực Nguyệt Đàm.";
-            s.QuestSteps = new List<HudState.QuestStep>
+            s.Quest.Id = 61;
+            s.Quest.StepIndex = 1;
+            s.Quest.Name = "Chúa Tể Nguyệt Đàm";
+            s.Quest.Description = "Thạch Khôi cuối cùng cũng xuất hiện. Hãy đánh bại hắn để kết thúc cuộc chiến tại Vực Nguyệt Đàm.";
+            s.Quest.Steps = new List<QuestState.QuestStep>
             {
-                new HudState.QuestStep { Text = "Đạt cấp độ 109" },
-                new HudState.QuestStep { Text = "Tiêu diệt Mầm Yêu", Required = 10 },
-                new HudState.QuestStep { Text = "Đánh bại Tướng Quân Nguyệt Đàm" },
-                new HudState.QuestStep { Text = "Đánh bại Thạch Khôi" },
-                new HudState.QuestStep { Text = "Báo cáo với Tướng Quân Lê Viễn" },
+                new QuestState.QuestStep { Text = "Đạt cấp độ 109" },
+                new QuestState.QuestStep { Text = "Tiêu diệt Mầm Yêu", Required = 10 },
+                new QuestState.QuestStep { Text = "Đánh bại Tướng Quân Nguyệt Đàm" },
+                new QuestState.QuestStep { Text = "Đánh bại Thạch Khôi" },
+                new QuestState.QuestStep { Text = "Báo cáo với Tướng Quân Lê Viễn" },
             };
             s.Friends = new List<HudState.Friend>
             {
@@ -54,12 +54,12 @@ namespace Games.Dev
                 new HudState.Friend { Id = 100000002, Name = "NguoiChoiB", Level = 97, Online = true },
                 new HudState.Friend { Id = 100000003, Name = "NguoiChoiC", Level = 64 },
             };
-            s.Clans = new List<HudState.Clan>
+            s.Clan.Clans = new List<ClanState.Clan>
             {
-                new HudState.Clan { Name = "SuQuanA", Leader = "NguoiChoiA", Level = 5, Members = 11, Flag = 0, Open = true },
-                new HudState.Clan { Name = "SuQuanB", Leader = "NguoiChoiB", Level = 4, Members = 20, Flag = 1 },
-                new HudState.Clan { Name = "SuQuanC", Leader = "NguoiChoiC", Level = 4, Members = 16, Flag = 2, Open = true },
-                new HudState.Clan { Name = "SuQuanD", Leader = "NguoiChoiD", Level = 2, Members = 3, Flag = 3, Open = true },
+                new ClanState.Clan { Name = "SuQuanA", Leader = "NguoiChoiA", Level = 5, Members = 11, Flag = 0, Open = true },
+                new ClanState.Clan { Name = "SuQuanB", Leader = "NguoiChoiB", Level = 4, Members = 20, Flag = 1 },
+                new ClanState.Clan { Name = "SuQuanC", Leader = "NguoiChoiC", Level = 4, Members = 16, Flag = 2, Open = true },
+                new ClanState.Clan { Name = "SuQuanD", Leader = "NguoiChoiD", Level = 2, Members = 3, Flag = 3, Open = true },
             };
         }
     }

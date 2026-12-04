@@ -82,7 +82,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Gói PlayerInfo của người <paramref name="id"/>; null: không có người đó.</summary>
-        public void Arrived(long id, HudState.PlayerSheet sheet)
+        public void Arrived(long id, SocialState.PlayerSheet sheet)
         {
             if (!IsOpen || id != _id || !_loading) return;
             if (sheet == null)
@@ -97,7 +97,7 @@ namespace Games.UI.Screens
         }
 
         // docs/app/player-menu-ui.md#cột-trái-sqp-chỉ-xem
-        void SheetColumn(RectTransform f, HudState.PlayerSheet s)
+        void SheetColumn(RectTransform f, SocialState.PlayerSheet s)
         {
             RectTransform col = UiKit.Node(f, "Sheet", InfoSpec.PadLeft, InfoSpec.PadTop, InfoSpec.LeftW, InfoSpec.ColumnH);
             CharacterRecord c = s.Look;
@@ -128,7 +128,7 @@ namespace Games.UI.Screens
                 HudInfo.Percent(s.ExpPercent));
         }
 
-        static void Slot(RectTransform col, HudState.PlayerSheet s, int kind, float x, float y)
+        static void Slot(RectTransform col, SocialState.PlayerSheet s, int kind, float x, float y)
         {
             ItemStack it = kind < s.Equipped.Length ? s.Equipped[kind] : null;
             if (it == null)
@@ -156,7 +156,7 @@ namespace Games.UI.Screens
         }
 
         // docs/app/player-menu-ui.md#bảng-chỉ-số-sqax
-        void StatsColumn(RectTransform f, HudState.PlayerSheet s)
+        void StatsColumn(RectTransform f, SocialState.PlayerSheet s)
         {
             Rect pane = Pane();
             float x0 = pane.x + InfoSpec.PaneInset, y0 = pane.y + InfoSpec.PaneInset, w = pane.width - 2 * InfoSpec.PaneInset;

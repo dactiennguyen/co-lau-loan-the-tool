@@ -46,8 +46,8 @@ giả lập `*.py` + `*.out`, chạy bằng harness `captures/evidence-verify3-0
   ký opcode 27 nên `PacketRouter` đưa vào `Unhandled`; client mới gộp theo mã nhiệm vụ (`WorldMessages.ApplyGoals`, trong
   `RemoteWorld`), goals tới trước hay sau Quests đều gộp được (đích chỉ phụ thuộc bản định nghĩa nhiệm vụ), thiếu thì Place = −1,
   Kind = 0.
-- Client: `RemoteWorld` gộp QuestGoals vào `QuestStepInfo.Place/Kind/Target`; `WorldScreen.ApplyQuests` chép vào `HudState.QuestStep.Place`;
-  `HudState.QuestTarget` = `Place` của bước đang làm; `WorldScreen.SyncQuestTarget` đặt `MapEntityLayer.QuestTarget`; `NpcView`
+- Client: `RemoteWorld` gộp QuestGoals vào `QuestStepInfo.Place/Kind/Target`; `WorldScreen.ApplyQuests` chép vào `QuestState.QuestStep.Place`;
+  `HudState.Quest.Target` = `Place` của bước đang làm; `WorldScreen.SyncQuestTarget` đặt `MapEntityLayer.QuestTarget`; `NpcView`
   có `Place.id` = mã NPC của gói Map, nên Hương Lão (102) hiện dấu hỏi khi bước là "Nói chuyện với Hương Lão Trần Bá".
 - Offline: nguồn giả không có gói nhiệm vụ, vẫn −1 (mock đặt bằng `quest=`).
 

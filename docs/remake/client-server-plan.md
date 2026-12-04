@@ -88,7 +88,7 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
 - **Bước 6, mở vật phẩm (đập trứng, mở rương) xong 02/12** (test với server thật: bỏ 2 Trứng Gà và 1.200 Xu khóa bằng
   cổng quản trị, hỏi phí, đập, nhận OpenResult, Xu khóa và ô túi đổi đúng, Notice "Đập Trứng Gà thành công, trừ 500 Xu
   khóa"): `RemoteOpen` hỏi OpenFees 141 một lần mỗi phiên (game gốc nhận `s2c/1272` lúc vào game), bảng phí vào
-  `HudState.OpenFees` theo mã và loại tiền của client (server 0 Xu → 1, 1 Xu khóa → 0); nút Mở giữ luồng hỏi phí của game
+  `HudState.Items.OpenFees` theo mã và loại tiền của client (server 0 Xu → 1, 1 Xu khóa → 0); nút Mở giữ luồng hỏi phí của game
   gốc (`com.mh.i.sqa`) rồi gửi OpenItem 140. Sau khi gửi, hộp chờ `UiTimedWait` như `com.g.e.sqjk(sqjp)` của
   `com.g.l.sqa.b` (chữ "Vui lòng chờ..." kiểu `lb-while-bd-18`, quá 10 s thì toast "Máy chủ chưa phản hồi. Vui lòng thử
   lại!"); quà hiện bằng Notice của server như `s2c/1256` (game gốc không có hộp quà riêng). REA:

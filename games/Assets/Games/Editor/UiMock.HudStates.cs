@@ -26,14 +26,14 @@ namespace Games.EditorTools
                 }
                 case "hud02-state":
                 {
-                    bool row = hud.State.QuickRowFull, finding = hud.State.PathFinding;
+                    bool row = hud.State.Frame.QuickRowFull, finding = hud.State.Quest.PathFinding;
                     AfterShot.Add(() =>
                     {
-                        hud.State.QuickRowFull = row;
+                        hud.State.Frame.QuickRowFull = row;
                         hud.Refresh();
                         hud.SetPathFinding(finding);
                     });
-                    hud.State.QuickRowFull = false;
+                    hud.State.Frame.QuickRowFull = false;
                     hud.Refresh();
                     hud.SetPathFinding(true);
                     return true;
@@ -45,10 +45,10 @@ namespace Games.EditorTools
                     long ms = name == "hud02-x2" ? 13_257_567 : 3_599_999;
                     AfterShot.Add(() =>
                     {
-                        hud.State.SetEffects(null);
+                        hud.State.Effects.Set(null);
                         hud.Refresh();
                     });
-                    hud.State.SetEffects(new[] { new HudState.TimedEffect { Kind = Games.UI.Specs.HudEffectSpec.X2ExpKind, MsLeft = ms } });
+                    hud.State.Effects.Set(new[] { new EffectState.TimedEffect { Kind = Games.UI.Specs.HudEffectSpec.X2ExpKind, MsLeft = ms } });
                     hud.Refresh();
                     return true;
                 }
@@ -57,15 +57,15 @@ namespace Games.EditorTools
                 {
                     const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public;
                     bool full = name == "hud02-fixv-full";
-                    bool row = hud.State.QuickRowFull, arrow = hud.State.ZoneArrow;
+                    bool row = hud.State.Frame.QuickRowFull, arrow = hud.State.Zone.Arrow;
                     AfterShot.Add(() =>
                     {
-                        hud.State.QuickRowFull = row;
-                        hud.State.ZoneArrow = arrow;
+                        hud.State.Frame.QuickRowFull = row;
+                        hud.State.Zone.Arrow = arrow;
                         hud.Refresh();
                     });
-                    hud.State.QuickRowFull = full;
-                    hud.State.ZoneArrow = full;
+                    hud.State.Frame.QuickRowFull = full;
+                    hud.State.Zone.Arrow = full;
                     hud.Refresh();
                     typeof(WorldHud).GetMethod("SetControlMode", any).Invoke(hud, new object[] { false });
                     object controls = typeof(WorldHud).GetField("_controls", any).GetValue(hud);

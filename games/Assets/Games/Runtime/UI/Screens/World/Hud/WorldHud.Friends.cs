@@ -53,20 +53,20 @@ namespace Games.UI.Screens
         /// lại, nhận ra bằng tên nhân vật của mình): "mình → người nhận", trả lời người nhận. Cách game gốc ghi tin của mình
         /// (chuỗi "Tin nhắn riêng @") chưa đo.
         /// </summary>
-        public static HudState.ChatLine Line(WhisperMessage m, string myName)
+        public static ChatState.ChatLine Line(WhisperMessage m, string myName)
         {
             bool mine = !string.IsNullOrEmpty(myName) && m.FromName == myName && m.ToName != myName;
             return mine
                 ? Mine(m.FromName, (long)m.To, m.ToName, m.Text)
-                : new HudState.ChatLine
+                : new ChatState.ChatLine
                 {
-                    Channel = HudState.ChatPrivate, Name = m.FromName, Text = m.Text, PeerId = (long)m.From, PeerName = m.FromName, SenderId = (long)m.From,
+                    Channel = ChatState.ChatPrivate, Name = m.FromName, Text = m.Text, PeerId = (long)m.From, PeerName = m.FromName, SenderId = (long)m.From,
                 };
         }
 
-        public static HudState.ChatLine Mine(string myName, long to, string toName, string text) => new HudState.ChatLine
+        public static ChatState.ChatLine Mine(string myName, long to, string toName, string text) => new ChatState.ChatLine
         {
-            Channel = HudState.ChatPrivate, Name = (myName ?? "") + " → " + (toName ?? ""), Text = text ?? "", PeerId = to, PeerName = toName ?? "",
+            Channel = ChatState.ChatPrivate, Name = (myName ?? "") + " → " + (toName ?? ""), Text = text ?? "", PeerId = to, PeerName = toName ?? "",
         };
     }
 

@@ -170,7 +170,7 @@ namespace Games.UI.Screens
         public void Show(string map, HudState s)
         {
             _mapName.text = HudLogic.Ellipsize(map ?? "", t => HudInfo.Width(_mapName, t), _portrait ? Spec.Portrait.MapName.width : Spec.MapName.width, Spec.MapNameEllipsis);
-            int n = s.QuickRowFull ? Spec.Row.FullCount : Spec.Row.ShortCount;
+            int n = s.Frame.QuickRowFull ? Spec.Row.FullCount : Spec.Row.ShortCount;
             for (int i = 0; i < _icons.Length; i++)
             {
                 bool on = i < n;
@@ -178,10 +178,10 @@ namespace Games.UI.Screens
                 _labels[i].SetActive(on);
             }
             LayoutRow(n);
-            _zoneText.text = "Khu " + s.Zone;
-            _zoneArrow.SetActive(s.ZoneArrow);
-            if (_portrait) UiKit.Put(_zoneText.rectTransform, s.ZoneArrow ? Spec.Portrait.Zone.Text : Spec.Portrait.Zone.TextNoArrow);
-            else UiKit.Put(_zoneText.rectTransform, s.ZoneArrow ? Spec.Zone.Text : Spec.Zone.TextNoArrow);
+            _zoneText.text = "Khu " + s.Zone.Current;
+            _zoneArrow.SetActive(s.Zone.Arrow);
+            if (_portrait) UiKit.Put(_zoneText.rectTransform, s.Zone.Arrow ? Spec.Portrait.Zone.Text : Spec.Portrait.Zone.TextNoArrow);
+            else UiKit.Put(_zoneText.rectTransform, s.Zone.Arrow ? Spec.Zone.Text : Spec.Zone.TextNoArrow);
             bool topup = HudLogic.TopUpShown(s);
             _topup.SetActive(topup);
             if (!_portrait)
@@ -189,8 +189,8 @@ namespace Games.UI.Screens
                 UiKit.Put(_mail, Edge.TR, HudLogic.MailX(topup), Spec.Round.Y, Spec.Round.Size, Spec.Round.Size);
                 UiKit.Put((RectTransform)_mailDot.transform, Edge.TR, HudLogic.MailDot(topup));
             }
-            _mailDot.SetActive(s.MailDot);
-            _welfareDot.SetActive(s.WelfareDot);
+            _mailDot.SetActive(s.Mail.Dot);
+            _welfareDot.SetActive(s.Welfare.Dot);
         }
     }
 }

@@ -39,9 +39,9 @@ namespace Games.UI.Screens
         /// <summary>Chỉ số của bảng đang mở, −1 khi đóng.</summary>
         internal int Stat => IsOpen ? _stat : -1;
 
-        static string PointsText(HudState s) => AttributeSpec.PointsLine + s.Potential;
+        static string PointsText(HudState s) => AttributeSpec.PointsLine + s.Character.Potential;
 
-        static string NowText(HudState s, int stat) => AttributeSpec.NowLine + (stat < s.Attributes.Length ? s.Attributes[stat] : 0);
+        static string NowText(HudState s, int stat) => AttributeSpec.NowLine + (stat < s.Character.Attributes.Length ? s.Character.Attributes[stat] : 0);
 
         static Color StatNameInk(int element, int stat) => AttributeRules.IsMain(element, stat) ? GdxRed : TextInk;
 
@@ -82,16 +82,16 @@ namespace Games.UI.Screens
 
             void One()
             {
-                if (!AttributeRules.CanAdd(s.Potential)) { HudToast(AttributeSpec.NoPoints); return; }
+                if (!AttributeRules.CanAdd(s.Character.Potential)) { HudToast(AttributeSpec.NoPoints); return; }
                 Added(Hud.WorldSource?.AddPoints(s, stat, AttributeSpec.AddOneAmount));
             }
 
             void Many()
             {
-                if (!AttributeRules.CanAdd(s.Potential)) { HudToast(AttributeSpec.NoPoints); return; }
+                if (!AttributeRules.CanAdd(s.Character.Potential)) { HudToast(AttributeSpec.NoPoints); return; }
                 ChatDialog.Open(CurrentRoot, text =>
                 {
-                    AttributeError error = AttributeRules.ManyError(text, s.Potential, out int amount);
+                    AttributeError error = AttributeRules.ManyError(text, s.Character.Potential, out int amount);
                     if (error != AttributeError.None) HudToast(AttributeErrorText.Of(error));
                     else Added(Hud.WorldSource?.AddPoints(s, stat, amount));
                 }, AttributeSpec.AddManyAsk + AttributeSpec.Names[stat], true);

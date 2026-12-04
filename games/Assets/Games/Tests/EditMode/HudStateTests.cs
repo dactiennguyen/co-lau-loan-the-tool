@@ -10,19 +10,19 @@ namespace Games.Tests
         public void Quest_target_is_the_current_step_place()
         {
             var s = new HudState();
-            s.QuestSteps = new List<HudState.QuestStep>
+            s.Quest.Steps = new List<QuestState.QuestStep>
             {
-                new HudState.QuestStep { Place = 100 }, new HudState.QuestStep { Place = 101 }, new HudState.QuestStep(),
+                new QuestState.QuestStep { Place = 100 }, new QuestState.QuestStep { Place = 101 }, new QuestState.QuestStep(),
             };
-            s.QuestStepIndex = 1;
-            Assert.AreEqual(101, s.QuestTarget);
-            s.QuestStepIndex = 2;
-            Assert.AreEqual(-1, s.QuestTarget);
-            s.QuestStepIndex = 3;
-            Assert.AreEqual(-1, s.QuestTarget, "sqmj.a() is -1 past the last step");
-            s.QuestSteps.Clear();
-            s.QuestStepIndex = 0;
-            Assert.AreEqual(-1, s.QuestTarget);
+            s.Quest.StepIndex = 1;
+            Assert.AreEqual(101, s.Quest.Target);
+            s.Quest.StepIndex = 2;
+            Assert.AreEqual(-1, s.Quest.Target);
+            s.Quest.StepIndex = 3;
+            Assert.AreEqual(-1, s.Quest.Target, "sqmj.a() is -1 past the last step");
+            s.Quest.Steps.Clear();
+            s.Quest.StepIndex = 0;
+            Assert.AreEqual(-1, s.Quest.Target);
         }
     }
 }

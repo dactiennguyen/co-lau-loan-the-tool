@@ -210,7 +210,7 @@ Dữ liệu thật đến nay: mọi đồ Hiếm `x = y = z = B = C = 0`, một
 `s2c/1259` không có bộ có tên: phần lớn món không có dòng nào, Nhẫn Quý đó có đúng một dòng "Đúng hệ nhân vật: +5% chỉ số trang bị".
 
 **Bản làm lại** (sửa 03/12): `Core/Items/ItemSets.cs` (`ItemSets.Lines`, theo đúng các luật trên), trường `SetInfo` (`D`), `MatchPercent`
-(x), `SetAttack`/`SetHp` (y, z), `Set2Attack`/`Set2Hp` (B, C), `SetId` (A) của `ItemStack`; cấu hình `HudState.GearSets` mặc định l = 4,
+(x), `SetAttack`/`SetHp` (y, z), `Set2Attack`/`Set2Hp` (B, C), `SetId` (A) của `ItemStack`; cấu hình `HudState.Items.GearSets` mặc định l = 4,
 m = 6, không có bộ có tên (`ItemSpec.Set`); `ItemInfoWindow` vẽ các dòng sau chỉ số, màu `SqbTeal`/`SqbGray`. Test
 `Tests/EditMode/ItemSetTests.cs` (các ca giả lập), mock `mock-item-set`. Gói của project (`ItemRow`) chưa mang x/y/z/B/C/A nên ở chế độ
 Online mọi món chưa có dòng nào (như đồ Hiếm thật); muốn hiện thì server phải gửi các trường đó.
@@ -236,7 +236,7 @@ So với `games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/ItemInfoWindow
 | Sắp xếp | dồn ô ngay | hộp chờ + `c2s/1257`, server dồn ô |
 | Phím mũi tên, dấu chọn | không có | có (mục 2) |
 
-**Đã sửa 30/11** (chưa commit): `ItemSlotRules.Actions/CanRepair/RepairLine/DropAsk/RepairAsk/BindAsk/OpenCheck/OpenAsk/Quantity` (`Core/Items/ItemSlotRules.cs`), chữ ở `Core/Items/ItemActionSpec.cs`; `ItemInfoWindow` dựng nút theo bảng mục 3, hỏi lại đúng chữ (OK / Hủy, Có / Không), mô tả cho mọi món, dòng sửa theo `hammers`; cột `hammers` (= `items.json` `g`) thêm vào `ItemCatalog.txt` (`src/cli/export-item-art.ts`); ô danh hiệu đang mặc mở Sổ danh hiệu; số lượng dạng K/Tr/Tỷ. Seam: `IWorldDataSource.RepairBag`, `Open`; bảng phí `HudState.OpenFees`; bản offline ở `Dev/MockWorld.cs`. Test `Tests/EditMode/ItemActionTests.cs`; UiMock: `mock-bag-actions`, `mock-item-ring` (Luyện Ngục hết độ bền), `mock-item-repair`, `mock-item-title`, `mock-item-stone`, `mock-item-egg`, `mock-item-worn-repair`, `mock-ask-bind`, `mock-ask-open`, `mock-ask-drop`, `mock-ask-repair`.
+**Đã sửa 30/11** (chưa commit): `ItemSlotRules.Actions/CanRepair/RepairLine/DropAsk/RepairAsk/BindAsk/OpenCheck/OpenAsk/Quantity` (`Core/Items/ItemSlotRules.cs`), chữ ở `Core/Items/ItemActionSpec.cs`; `ItemInfoWindow` dựng nút theo bảng mục 3, hỏi lại đúng chữ (OK / Hủy, Có / Không), mô tả cho mọi món, dòng sửa theo `hammers`; cột `hammers` (= `items.json` `g`) thêm vào `ItemCatalog.txt` (`src/cli/export-item-art.ts`); ô danh hiệu đang mặc mở Sổ danh hiệu; số lượng dạng K/Tr/Tỷ. Seam: `IWorldDataSource.RepairBag`, `Open`; bảng phí `HudState.Items.OpenFees`; bản offline ở `Dev/MockWorld.cs`. Test `Tests/EditMode/ItemActionTests.cs`; UiMock: `mock-bag-actions`, `mock-item-ring` (Luyện Ngục hết độ bền), `mock-item-repair`, `mock-item-title`, `mock-item-stone`, `mock-item-egg`, `mock-item-worn-repair`, `mock-ask-bind`, `mock-ask-open`, `mock-ask-drop`, `mock-ask-repair`.
 
 Còn thiếu ở remake: hộp chờ "Vui lòng chờ..." và "Đang sửa chữa..." (chưa có server để chờ), phím mũi tên, dấu chọn ô, Sắp xếp qua server. Túi đồ trong trận (`c2s/44`) đã dựng ở màn trận ([battle-ui](battle-ui.md)).
 

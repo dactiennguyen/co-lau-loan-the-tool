@@ -70,7 +70,7 @@ namespace Games.UI.Screens
             if (maxDurability >= 1)
                 Line("Durability", L.F("item.info.durability", ("now", it.Durability), ("max", maxDurability)), it.Durability * 100 / maxDurability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
-            List<SetLine> sets = bonus != null ? ItemSets.FromBonus(bonus) : ItemSets.Lines(it, s.Equipped, c?.element ?? 0, s.GearSets, Items);
+            List<SetLine> sets = bonus != null ? ItemSets.FromBonus(bonus) : ItemSets.Lines(it, s.Items.Equipped, c?.element ?? 0, s.Items.GearSets, Items);
             foreach (SetLine set in sets) Line("Set", set.Text, set.Active ? SqbTeal : SqbGray);
             if (d.description.Length > 0)
             {
@@ -114,9 +114,9 @@ namespace Games.UI.Screens
 
             void OpenItem()
             {
-                bool listed = s.OpenFees.TryGetValue(it.ItemId, out HudState.OpenFee fee);
+                bool listed = s.Items.OpenFees.TryGetValue(it.ItemId, out ItemState.OpenFee fee);
                 int amount = listed ? fee.Fee : -1, currency = listed ? fee.Currency : -1;
-                switch (ItemSlotRules.OpenCheck(amount, currency, s.Xu, s.XuLock))
+                switch (ItemSlotRules.OpenCheck(amount, currency, s.Money.Xu, s.Money.XuLock))
                 {
                     case ActionSpec.OpenFee.Enough:
                         Ask(ItemSlotRules.OpenAsk(d.name, amount, currency), SendOpen,
@@ -125,7 +125,7 @@ namespace Games.UI.Screens
                     case ActionSpec.OpenFee.NoXuLock:
                         UiKit.Notice(CurrentRoot, ActionSpec.Open, ActionSpec.OpenFee.NoXuLockText);
                         break;
-                    case ActionSpec.OpenFee.NoXu when s.TopUpEnabled:
+                    case ActionSpec.OpenFee.NoXu when s.TopUp.Enabled:
                         Ask(ActionSpec.OpenFee.NoXuText, Host.TopUp, ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
                         break;
                     case ActionSpec.OpenFee.NoXu:

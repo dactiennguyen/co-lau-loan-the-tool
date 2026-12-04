@@ -28,10 +28,10 @@ namespace Games.UI.Screens
 
         public void SentTab(RectTransform f, HudState s)
         {
-            if (s.SentSelected != null && !s.SentMails.Contains(s.SentSelected)) s.SentSelected = null;
+            if (s.Mail.SentSelected != null && !s.Mail.Sent.Contains(s.Mail.SentSelected)) s.Mail.SentSelected = null;
             RectTransform list = Scroll(f, "Rows", HudMailSpec.Layout.Now.List, out _);
             float g = HudMailSpec.Layout.Now.RowGrow;
-            new ScrollList<HudState.SentMail>(list, HudMailSpec.RowTop, HudMailSpec.RowStep, HudMailSpec.RowTop, HudMailSpec.Layout.Now.List.height, (_, i, top, m) =>
+            new ScrollList<MailState.SentMail>(list, HudMailSpec.RowTop, HudMailSpec.RowStep, HudMailSpec.RowTop, HudMailSpec.Layout.Now.List.height, (_, i, top, m) =>
             {
                 Image row = Card(list, m.Title, HudCommonSpec.RowCardDim, HudMailSpec.RowX, top, MailRowSpec.W + g, MailRowSpec.H);
                 UiKit.Img(row.transform, "Icon", MailRowSpec.IconOpen, MailRowSpec.Icon);
@@ -49,14 +49,14 @@ namespace Games.UI.Screens
                         MailWindow.Grow(MailRowSpec.Gift, g));
                 UiKit.Click(row, () =>
                 {
-                    s.SentSelected = m;
+                    s.Mail.SentSelected = m;
                     Host.KeepScroll(Host.MailView);
                 });
-            }).Fill(s.SentMails);
-            if (s.SentMails.Count == 0)
+            }).Fill(s.Mail.Sent);
+            if (s.Mail.Sent.Count == 0)
                 UiKit.Txt(f, "Empty", SendSpec.NoSent, TextStyle.Body(HudMailSpec.HintSize, Ink, TextAnchor.MiddleCenter), HudMailSpec.Layout.Now.List);
             MailWindow.DetailHints hints = MailWindow.Hints(f);
-            HudState.SentMail sel = s.SentSelected;
+            MailState.SentMail sel = s.Mail.SentSelected;
             if (sel != null)
                 Host.MailDetail(f, hints, sel.Title, SendSpec.SentDetailTo + sel.To + "    " + sel.Time + (sel.Received ? "" : "    " + SendSpec.Waiting),
                     sel.Body, sel.Items, sel.Received, true);
@@ -66,19 +66,19 @@ namespace Games.UI.Screens
         internal static List<(int slot, int quantity)> Attachments(HudState s)
         {
             var keep = new List<(int slot, int quantity)>();
-            foreach ((int slot, int quantity) in s.MailAttach)
+            foreach ((int slot, int quantity) in s.Mail.Attach)
             {
-                ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+                ItemStack it = slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
                 if (it == null || it.Locked || keep.Exists(a => a.slot == slot) || keep.Count >= MailMarketText.SendItemsMax) continue;
-                if (s.MailAttachItem.TryGetValue(slot, out int id) && id != it.ItemId) continue; // ô đã thành món khác
+                if (s.Mail.AttachItem.TryGetValue(slot, out int id) && id != it.ItemId) continue; // ô đã thành món khác
                 keep.Add((slot, Mathf.Clamp(quantity, 1, Mathf.Max(1, it.Quantity))));
             }
-            s.MailAttach.Clear();
-            s.MailAttach.AddRange(keep);
+            s.Mail.Attach.Clear();
+            s.Mail.Attach.AddRange(keep);
             var gone = new List<int>();
-            foreach (int slot in s.MailAttachItem.Keys)
+            foreach (int slot in s.Mail.AttachItem.Keys)
                 if (!keep.Exists(a => a.slot == slot)) gone.Add(slot);
-            foreach (int slot in gone) s.MailAttachItem.Remove(slot);
+            foreach (int slot in gone) s.Mail.AttachItem.Remove(slot);
             return keep;
         }
 
@@ -95,15 +95,15 @@ namespace Games.UI.Screens
                 input.onValueChanged.AddListener(t => changed(t));
                 return input;
             }
-            Row(SendSpec.To, "To", SendSpec.ToHint, SendSpec.ToMax, SendSpec.ToY, s.MailTo, t => s.MailTo = t);
-            Row(SendSpec.Subject, "Subject", SendSpec.SubjectHint, SendSpec.SubjectMax, SendSpec.SubjectY, s.MailSubject, t => s.MailSubject = t);
+            Row(SendSpec.To, "To", SendSpec.ToHint, SendSpec.ToMax, SendSpec.ToY, s.Mail.To, t => s.Mail.To = t);
+            Row(SendSpec.Subject, "Subject", SendSpec.SubjectHint, SendSpec.SubjectMax, SendSpec.SubjectY, s.Mail.Subject, t => s.Mail.Subject = t);
             UiKit.Txt(form, SendSpec.BodyLabel, SendSpec.BodyLabel, TextStyle.Heading(SendSpec.LabelSize, Ink, TextAnchor.MiddleLeft), SendSpec.LabelX, SendSpec.BodyLabelY,
                 SendSpec.LabelW, SendSpec.RowH);
             InputField body = TextField(form, "Body", SendSpec.BodyHint, SendSpec.BodyMax, SendSpec.Body);
             body.lineType = InputField.LineType.MultiLineNewline;
             body.textComponent.alignment = TextAnchor.UpperLeft;
-            body.text = s.MailBody ?? "";
-            body.onValueChanged.AddListener(t => s.MailBody = t);
+            body.text = s.Mail.Body ?? "";
+            body.onValueChanged.AddListener(t => s.Mail.Body = t);
 
             UiKit.Txt(form, SendSpec.Attach, SendSpec.Attach, TextStyle.Heading(SendSpec.LabelSize, Ink, TextAnchor.MiddleLeft), SendSpec.LabelX, SendSpec.AttachLabelY,
                 SendSpec.LabelW, SendSpec.RowH);
@@ -113,10 +113,10 @@ namespace Games.UI.Screens
                 EmptySlot(form, "Attach " + i, x, SendSpec.AttachY, SendSpec.AttachSize);
                 if (i >= attach.Count) continue;
                 (int slot, int quantity) = attach[i];
-                ItemStack shown = s.BagItems[slot].Clone();
+                ItemStack shown = s.Items.Bag[slot].Clone();
                 shown.Quantity = quantity;
                 ItemSlot(form, "Attached " + i, shown, x, SendSpec.AttachY, SendSpec.AttachSize, () => Host.ItemInfo(shown, -1, -1,
-                    new List<(string label, Action act)> { (SendSpec.TakeOut, () => { s.MailAttach.RemoveAll(a => a.slot == slot); Host.KeepScroll(Host.MailView); }) }));
+                    new List<(string label, Action act)> { (SendSpec.TakeOut, () => { s.Mail.Attach.RemoveAll(a => a.slot == slot); Host.KeepScroll(Host.MailView); }) }));
             }
             UiKit.Txt(form, "Fee", SendSpec.Fee1 + MailMarketText.Money(MailMarketText.SendFee) + SendSpec.Fee2, TextStyle.Heading(SendSpec.LabelSize, UiColor.Of(SellSpec.FeeInk), TextAnchor.MiddleLeft), SendSpec.Fee);
 
@@ -125,14 +125,14 @@ namespace Games.UI.Screens
             Btn(f, SendSpec.Send, true, HudMailSpec.Layout.Now.ClaimAll, () =>
             {
                 List<(int slot, int quantity)> items = Attachments(s);
-                string to = (s.MailTo ?? "").Trim(), title = (s.MailSubject ?? "").Trim();
+                string to = (s.Mail.To ?? "").Trim(), title = (s.Mail.Subject ?? "").Trim();
                 MailError bad = MailMarketText.CheckSend(to, title, items);
                 if (bad != MailError.None)
                 {
                     HudToast(MailErrorText.Of(bad));
                     return;
                 }
-                UiKit.Ask(CurrentRoot, MailMarketText.SendAsk(to, items.Count), () => MailAct(Hud.Mail.Send(s, to, title, s.MailBody ?? "", items)), null);
+                UiKit.Ask(CurrentRoot, MailMarketText.SendAsk(to, items.Count), () => MailAct(Hud.Mail.Send(s, to, title, s.Mail.Body ?? "", items)), null);
             });
         }
 
@@ -150,18 +150,18 @@ namespace Games.UI.Screens
             const float cell = SendSpec.Cell, step = SendSpec.Step, pad = SendSpec.GridPad;
             const int cols = SendSpec.Cols;
             RectTransform grid = Scroll(f, "BagGrid", dr.x, dr.y + pad, dr.width, dr.height - pad * 2, out _);
-            int slots = ItemSlotRules.Rows(s.BagOpen, cols) * cols;
+            int slots = ItemSlotRules.Rows(s.Items.BagOpen, cols) * cols;
             ContentHeight(grid, Mathf.Max(dr.height - pad * 2, step * (slots / cols)));
             for (int i = 0; i < slots; i++)
             {
                 float x = pad + step * (i % cols), y = step * (i / cols);
-                if (ItemSlotRules.Locked(i, s.BagOpen))
+                if (ItemSlotRules.Locked(i, s.Items.BagOpen))
                 {
                     UiKit.Img(grid, "Locked " + i, HudListSpec.SlotLocked, x, y, cell, cell);
                     continue;
                 }
                 EmptySlot(grid, "Cell " + i, x, y, cell);
-                ItemStack it = i < s.BagItems.Count ? s.BagItems[i] : null;
+                ItemStack it = i < s.Items.Bag.Count ? s.Items.Bag[i] : null;
                 if (it == null) continue;
                 int slot = i;
                 bool attached = attach.Exists(a => a.slot == slot);
@@ -170,7 +170,7 @@ namespace Games.UI.Screens
                     if (attached)
                     {
                         Host.ItemInfo(it, -1, -1, new List<(string label, Action act)>
-                            { (SendSpec.TakeOut, () => { s.MailAttach.RemoveAll(a => a.slot == slot); Host.KeepScroll(Host.MailView); }) });
+                            { (SendSpec.TakeOut, () => { s.Mail.Attach.RemoveAll(a => a.slot == slot); Host.KeepScroll(Host.MailView); }) });
                         return;
                     }
                     Host.ItemInfo(it, -1, -1, new List<(string label, Action act)> { (SendSpec.Choose, () => ChooseAttachment(s, slot)) });
@@ -184,7 +184,7 @@ namespace Games.UI.Screens
         void ChooseAttachment(HudState s, int slot)
         {
             Host.ClosePopupNamed(ItemInfoWindow.PopupName);
-            ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
+            ItemStack it = slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
             if (it == null) return;
             if (it.Locked)
             {
@@ -198,9 +198,9 @@ namespace Games.UI.Screens
             }
             void Put(int quantity)
             {
-                s.MailAttach.RemoveAll(a => a.slot == slot);
-                s.MailAttach.Add((slot, quantity));
-                s.MailAttachItem[slot] = it.ItemId;
+                s.Mail.Attach.RemoveAll(a => a.slot == slot);
+                s.Mail.Attach.Add((slot, quantity));
+                s.Mail.AttachItem[slot] = it.ItemId;
                 Host.KeepScroll(Host.MailView);
             }
             if (it.Quantity > 1) QuantityDialog(it, SendSpec.Choose, SendSpec.Set, Put);

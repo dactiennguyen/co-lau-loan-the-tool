@@ -45,7 +45,7 @@ namespace Games.Dev
 
         static ItemCatalog Cat => ItemArt.Catalog;
 
-        ItemStack At(int slot) => slot >= 0 && slot < _s.BagItems.Count ? _s.BagItems[slot] : null;
+        ItemStack At(int slot) => slot >= 0 && slot < _s.Items.Bag.Count ? _s.Items.Bag[slot] : null;
 
         static int Kind(ItemStack it) => Cat?.Get(it.ItemId)?.type ?? -1;
 
@@ -140,9 +140,9 @@ namespace Games.Dev
                 return null;
             }
             if (v <= 0) return SmithSpecText.NeedItem;
-            if (_s.Luong < luong) return "Không đủ Lượng để thực hiện";
-            if (_s.XuLock + _s.Xu < fee) return "Không đủ Xu khóa và Xu để thực hiện";
-            _s.Luong -= luong;
+            if (_s.Money.Luong < luong) return "Không đủ Lượng để thực hiện";
+            if (_s.Money.XuLock + _s.Money.Xu < fee) return "Không đủ Xu khóa và Xu để thực hiện";
+            _s.Money.Luong -= luong;
             Pay(fee);
             foreach ((int slot, int qty) in q.Stones) Take(slot, qty);
             if (charm != null) Take(q.Charm, 1);
@@ -188,7 +188,7 @@ namespace Games.Dev
                 return null;
             }
             if (rate <= 40) return "Tỉ lệ trên 40% mới có thể thực hiện";
-            if (unlocked) { if (_s.Xu < fee) return "Không đủ Xu để thực hiện"; _s.Xu -= fee; }
+            if (unlocked) { if (_s.Money.Xu < fee) return "Không đủ Xu để thực hiện"; _s.Money.Xu -= fee; }
             else Pay(fee);
             (int slot, int qty) best = q.Stones[0];
             foreach ((int slot, int qty) s in q.Stones) if (At(s.slot).ItemId > At(best.slot).ItemId) best = s;
@@ -498,9 +498,9 @@ namespace Games.Dev
 
         void Pay(long fee)
         {
-            long fromLock = Math.Min(_s.XuLock, fee);
-            _s.XuLock -= fromLock;
-            _s.Xu -= fee - fromLock;
+            long fromLock = Math.Min(_s.Money.XuLock, fee);
+            _s.Money.XuLock -= fromLock;
+            _s.Money.Xu -= fee - fromLock;
         }
 
         void Take(int slot, int qty)
@@ -508,22 +508,22 @@ namespace Games.Dev
             ItemStack it = At(slot);
             if (it == null) return;
             it.Quantity -= qty;
-            if (it.Quantity <= 0) _s.BagItems[slot] = null;
+            if (it.Quantity <= 0) _s.Items.Bag[slot] = null;
         }
 
         int Give(ItemStack it)
         {
-            for (int i = 0; i < _s.BagItems.Count; i++)
-                if (_s.BagItems[i] is ItemStack b && b.ItemId == it.ItemId && b.Locked == it.Locked)
+            for (int i = 0; i < _s.Items.Bag.Count; i++)
+                if (_s.Items.Bag[i] is ItemStack b && b.ItemId == it.ItemId && b.Locked == it.Locked)
                 {
                     b.Quantity += it.Quantity;
                     return i;
                 }
-            for (int i = 0; i < _s.BagOpen; i++)
+            for (int i = 0; i < _s.Items.BagOpen; i++)
             {
-                if (i < _s.BagItems.Count && _s.BagItems[i] != null) continue;
-                while (_s.BagItems.Count <= i) _s.BagItems.Add(null);
-                _s.BagItems[i] = it;
+                if (i < _s.Items.Bag.Count && _s.Items.Bag[i] != null) continue;
+                while (_s.Items.Bag.Count <= i) _s.Items.Bag.Add(null);
+                _s.Items.Bag[i] = it;
                 return i;
             }
             return -1;

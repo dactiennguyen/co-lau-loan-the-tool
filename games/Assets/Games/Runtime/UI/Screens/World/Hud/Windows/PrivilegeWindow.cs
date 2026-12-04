@@ -46,10 +46,10 @@ namespace Games.UI.Screens
             }
             Image close = UiKit.Img(root, "Close", HudFrameSpec.Dialog.Close, portrait ? HudBaoDienSpec.Portrait.Close(sw) : HudBaoDienSpec.CloseRect);
             UiKit.Click(close, Close);
-            PrivilegePanel(root, Hud.State.Privilege, portrait, sw, sh);
+            PrivilegePanel(root, Hud.State.Privilege.Program, portrait, sw, sh);
         }
 
-        static void PrivilegePanel(RectTransform root, HudState.PrivilegeProgram p, bool portrait = false, float sw = 0, float sh = 0)
+        static void PrivilegePanel(RectTransform root, PrivilegeState.PrivilegeProgram p, bool portrait = false, float sw = 0, float sh = 0)
         {
             const float pad = HudPrivilegeSpec.Pad, top = HudPrivilegeSpec.Top;
             float h = HudPrivilegeSpec.BodyH, contentW = HudPrivilegeSpec.ContentW;
@@ -82,7 +82,7 @@ namespace Games.UI.Screens
                 return;
             }
             var states = new List<int>();
-            foreach (HudState.Milestone m in p.Milestones) states.Add(m.State);
+            foreach (WelfareState.Milestone m in p.Milestones) states.Add(m.State);
             all.interactable = PrivilegeRules.AnyClaimable(states);
             PrivilegeInfo(info.rectTransform, p, infoW - 2 * inset);
             float rowW = listW - 2 * inset, y = 0;
@@ -95,7 +95,7 @@ namespace Games.UI.Screens
             scroll.verticalNormalizedPosition = 1;
         }
 
-        static void PrivilegeInfo(RectTransform info, HudState.PrivilegeProgram p, float w)
+        static void PrivilegeInfo(RectTransform info, PrivilegeState.PrivilegeProgram p, float w)
         {
             const float x = HudPrivilegeSpec.PanelInset;
             float y = HudPrivilegeSpec.PanelInset;
@@ -104,7 +104,7 @@ namespace Games.UI.Screens
             y = PrivilegeLine(info, "Progress", PrivilegeRules.Progress(p.Progress), InfoSpec.DescSize, UiColor.Of(Palette.Orange), true, x, y, w);
             var needs = new List<int>();
             var states = new List<int>();
-            foreach (HudState.Milestone m in p.Milestones) { needs.Add(m.Need); states.Add(m.State); }
+            foreach (WelfareState.Milestone m in p.Milestones) { needs.Add(m.Need); states.Add(m.State); }
             if (needs.Count > 0)
             {
                 y += InfoSpec.BarGap;
@@ -135,7 +135,7 @@ namespace Games.UI.Screens
             return y + lh;
         }
 
-        static void PrivilegeRow(RectTransform list, int index, HudState.Milestone m, bool loaded, float x, float y, float w)
+        static void PrivilegeRow(RectTransform list, int index, WelfareState.Milestone m, bool loaded, float x, float y, float w)
         {
             Image card = UiKit.Nine(list, "Row " + index, RowSpec.Card, RowSpec.Slice, x, y, w, RowSpec.H);
             Transform t = card.transform;
@@ -148,7 +148,7 @@ namespace Games.UI.Screens
             bool claimed = m.State == PrivilegeSpec.StateClaimed;
             for (int i = 0; i < m.Rewards.Count; i++)
             {
-                HudState.Reward r = m.Rewards[i];
+                WelfareState.Reward r = m.Rewards[i];
                 ItemDef d = Items.Get(r.ItemId);
                 RectTransform cell = UiKit.Node(strip, "Reward " + i, (RowSpec.Cell + RowSpec.CellGap) * i, 0, RowSpec.Cell, RowSpec.Cell);
                 ItemCell(cell, "Item", r.Icon, r.Name, r.Quantity, d != null && d.stack > 1, r.Locked, 0, 0, RowSpec.Cell);

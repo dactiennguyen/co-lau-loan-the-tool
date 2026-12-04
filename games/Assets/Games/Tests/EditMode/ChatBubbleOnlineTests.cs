@@ -47,14 +47,14 @@ namespace Games.Tests
                 hud.ChatSent += _ => fired++;
 
                 hud.ChatHandler = (channel, text) => "";
-                Assert.AreEqual("", hud.Say(HudState.ChatNear, "chào"));
-                Assert.AreEqual("", hud.Say(HudState.ChatWorld, "chào"));
+                Assert.AreEqual("", hud.Say(ChatState.ChatNear, "chào"));
+                Assert.AreEqual("", hud.Say(ChatState.ChatWorld, "chào"));
                 Assert.AreEqual(0, fired, "Online: bóng đi theo tin server gửi lại, không bật lúc bấm gửi");
 
                 hud.ChatHandler = null;
-                hud.Say(HudState.ChatNear, "chào");
+                hud.Say(ChatState.ChatNear, "chào");
                 Assert.AreEqual(1, fired, "Offline Lân cận: bóng của mình");
-                hud.Say(HudState.ChatWorld, "chào");
+                hud.Say(ChatState.ChatWorld, "chào");
                 Assert.AreEqual(1, fired, "Offline Thế giới: không bóng");
             }
             finally { Object.DestroyImmediate(host); }

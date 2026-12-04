@@ -81,7 +81,7 @@ namespace Games.EditorTools
                     ClickDeep(root, "Worn 4");
                     break;
                 case "mock-item-phone":
-                    hud.State.Equipped[4] = new Games.Core.Items.ItemStack { ItemId = 286, Element = 2, Plus = 6, Quality = Games.Core.Common.Quality.Rare, Durability = 34, Locked = true, Uid = "mock-phone-286" }
+                    hud.State.Items.Equipped[4] = new Games.Core.Items.ItemStack { ItemId = 286, Element = 2, Plus = 6, Quality = Games.Core.Common.Quality.Rare, Durability = 34, Locked = true, Uid = "mock-phone-286" }
                         .Stat(5, 62).Stat(2, 41).Stat(3, 39);
                     app.Character.level = 121;
                     hud.Open("self");
@@ -143,7 +143,7 @@ namespace Games.EditorTools
                     break;
                 }
                 case "mock-item-worn-repair":
-                    hud.State.Equipped[5].Durability = 21;
+                    hud.State.Items.Equipped[5].Durability = 21;
                     hud.Open("self");
                     ClickDeep(root, "Worn 5");
                     break;
@@ -164,25 +164,25 @@ namespace Games.EditorTools
                     break;
                 case "mock-mail":
                     hud.Open("mail");
-                    ClickDeep(root, hud.State.Mails[0].Title);
+                    ClickDeep(root, hud.State.Mail.Inbox[0].Title);
                     break;
                 case "mock-mail-many":
                     hud.Open("mail");
-                    ClickDeep(root, hud.State.Mails.Find(m => m.Title == "Quà sự kiện mẫu").Title);
+                    ClickDeep(root, hud.State.Mail.Inbox.Find(m => m.Title == "Quà sự kiện mẫu").Title);
                     break;
                 case "mock-mail-sent":
                     hud.Open("mail");
                     ClickDeep(root, "Thư đã gửi");
                     await Task.Delay(100);
-                    if (hud.State.SentMails.Count > 0) ClickDeep(root, hud.State.SentMails[0].Title);
+                    if (hud.State.Mail.Sent.Count > 0) ClickDeep(root, hud.State.Mail.Sent[0].Title);
                     break;
                 case "mock-mail-send":
-                    hud.State.MailTo = "NguoiChoiA";
-                    hud.State.MailSubject = "Gửi đá";
-                    hud.State.MailBody = "Tặng bạn ít đá để nâng đồ.";
-                    hud.State.MailAttach.Clear();
-                    hud.State.MailAttach.Add((4, 10));
-                    hud.State.MailAttach.Add((3, 3));
+                    hud.State.Mail.To = "NguoiChoiA";
+                    hud.State.Mail.Subject = "Gửi đá";
+                    hud.State.Mail.Body = "Tặng bạn ít đá để nâng đồ.";
+                    hud.State.Mail.Attach.Clear();
+                    hud.State.Mail.Attach.Add((4, 10));
+                    hud.State.Mail.Attach.Add((3, 3));
                     hud.Open("mail");
                     ClickDeep(root, "Gửi thư");
                     break;
@@ -203,8 +203,8 @@ namespace Games.EditorTools
                 case "mock-market-search":
                 {
                     // Tìm, xếp (khác game gốc, yêu cầu người dùng 03/12): từ đầu của tên món giả đầu tiên, rồi bấm nút xếp một lần (Giá tăng).
-                    string first = hud.State.MarketItems.Count > 0 ? hud.State.MarketItems[0].Name : "";
-                    hud.State.MarketQuery = hud.State.MarketDraft = first.Split(' ')[0];
+                    string first = hud.State.Market.Items.Count > 0 ? hud.State.Market.Items[0].Name : "";
+                    hud.State.Market.Query = hud.State.Market.Draft = first.Split(' ')[0];
                     hud.Open("market");
                     await Task.Delay(100);
                     ClickDeep(root, "SearchSort");

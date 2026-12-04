@@ -50,10 +50,10 @@ namespace Games.Tests
         static HudState MockState()
         {
             var s = new HudState();
-            s.Mails.Add(new HudState.Mail { Title = "Thư giả", Gift = true });
-            s.MarketItems.Add(new HudState.MarketItem { ItemId = 286, Name = "Món giả", Price = 100 });
-            s.MarketCategories.Add(new HudState.MarketCategory { Id = 0, Name = "Vũ Khí" });
-            s.MailDot = true;
+            s.Mail.Inbox.Add(new MailState.Mail { Title = "Thư giả", Gift = true });
+            s.Market.Items.Add(new MarketState.MarketItem { ItemId = 286, Name = "Món giả", Price = 100 });
+            s.Market.Categories.Add(new MarketState.MarketCategory { Id = 0, Name = "Vũ Khí" });
+            s.Mail.Dot = true;
             return s;
         }
 
@@ -63,11 +63,11 @@ namespace Games.Tests
             var rig = new Rig();
             HudState s = MockState();
             rig.Source.Apply(s);
-            Assert.IsEmpty(s.Mails, "chưa có MailList: không hiện thư giả");
-            Assert.IsFalse(s.MailDot);
-            Assert.IsEmpty(s.MarketCategories, "chưa mở chợ: không hiện mục, món giả");
-            Assert.IsEmpty(s.MarketItems);
-            Assert.AreEqual(-1, s.MarketListFee);
+            Assert.IsEmpty(s.Mail.Inbox, "chưa có MailList: không hiện thư giả");
+            Assert.IsFalse(s.Mail.Dot);
+            Assert.IsEmpty(s.Market.Categories, "chưa mở chợ: không hiện mục, món giả");
+            Assert.IsEmpty(s.Market.Items);
+            Assert.AreEqual(-1, s.Market.ListFee);
 
             rig.Push(Opcodes.S2C.MailList, MailMessages.MailList(new[]
             {
@@ -83,30 +83,30 @@ namespace Games.Tests
             Assert.Greater(rig.Changes, 0);
             rig.Source.Apply(s);
 
-            Assert.AreEqual(2, s.Mails.Count);
-            HudState.Mail gift = s.Mails[0];
+            Assert.AreEqual(2, s.Mail.Inbox.Count);
+            MailState.Mail gift = s.Mail.Inbox[0];
             Assert.AreEqual((7ul, "Quà Bạch Hổ", "7 phút trước", true, true, false), (gift.Id, gift.Title, gift.Time, gift.Read, gift.Gift, gift.Claimed));
             Assert.IsTrue(gift.Claimable);
-            Assert.AreEqual("Hôm qua", s.Mails[1].Time);
-            Assert.IsTrue(s.MailDot);
-            Assert.IsFalse(s.MailExtras.ContainsKey(s.Mails[1]), "thư chưa mở: chưa có nội dung (cửa sổ hiện Đang tải)");
-            HudState.MailExtra extra = s.MailExtras[gift];
+            Assert.AreEqual("Hôm qua", s.Mail.Inbox[1].Time);
+            Assert.IsTrue(s.Mail.Dot);
+            Assert.IsFalse(s.Mail.Extras.ContainsKey(s.Mail.Inbox[1]), "thư chưa mở: chưa có nội dung (cửa sổ hiện Đang tải)");
+            MailState.MailExtra extra = s.Mail.Extras[gift];
             Assert.AreEqual("Cảm ơn", extra.Body);
             CollectionAssert.AreEqual(new[] { RemoteMailMarket.XuItem, RemoteMailMarket.XuLockItem, 2 }, extra.Items.Select(i => i.ItemId).ToArray(),
                 "tiền thành vật phẩm #40, #41; mã 10002 của server là mã 2 của game");
             Assert.AreEqual((1000, 70_000, 3, true), (extra.Items[0].Quantity, extra.Items[1].Quantity, extra.Items[2].Quantity, extra.Items[2].Locked));
-            Assert.AreEqual(1, s.SentMails.Count);
-            Assert.AreEqual(("Bạn", "Gửi đá", true, "Vừa xong"), (s.SentMails[0].To, s.SentMails[0].Title, s.SentMails[0].Received, s.SentMails[0].Time));
+            Assert.AreEqual(1, s.Mail.Sent.Count);
+            Assert.AreEqual(("Bạn", "Gửi đá", true, "Vừa xong"), (s.Mail.Sent[0].To, s.Mail.Sent[0].Title, s.Mail.Sent[0].Received, s.Mail.Sent[0].Time));
 
             // Thư đang chọn giữ nguyên đối tượng khi gói mới về.
-            s.MailSelected = gift;
+            s.Mail.Selected = gift;
             rig.Push(Opcodes.S2C.MailClaimed, MailMessages.Result(7, true));
             rig.Source.Apply(s);
-            Assert.AreSame(gift, s.MailSelected);
+            Assert.AreSame(gift, s.Mail.Selected);
             Assert.IsTrue(gift.Claimed);
             rig.Push(Opcodes.S2C.MailDeleted, MailMessages.Result(7, true));
             rig.Source.Apply(s);
-            Assert.IsNull(s.MailSelected, "thư đã xoá thì bỏ chọn");
+            Assert.IsNull(s.Mail.Selected, "thư đã xoá thì bỏ chọn");
 
             var info = new MarketInfo { Rules = "Phí đăng bán 1.000 Xu", Fee = 1000, Hours = 24, FeePercent = 5, MinPrice = 1000, MaxPrice = 100_000_000, MaxListings = 20 };
             info.Categories.Add((0, "Vũ Khí", 4));
@@ -123,12 +123,12 @@ namespace Games.Tests
             rig.Push(Opcodes.S2C.MarketPage, MarketMessages.PageData(mine));
             rig.Source.Apply(s);
 
-            Assert.AreEqual(new[] { "Vũ Khí", "Vật Dụng" }, s.MarketCategories.Select(c => c.Name).ToArray());
-            Assert.AreEqual((1, 2, 3), (s.MarketCategoryIndex, s.MarketPage, s.MarketPages), "mục 8 là chip thứ 2");
-            Assert.AreEqual((1000L, 24, "Phí đăng bán 1.000 Xu"), (s.MarketListFee, s.MarketListHours, s.MarketSellNote));
-            HudState.MarketItem it = s.MarketItems.Single();
+            Assert.AreEqual(new[] { "Vũ Khí", "Vật Dụng" }, s.Market.Categories.Select(c => c.Name).ToArray());
+            Assert.AreEqual((1, 2, 3), (s.Market.CategoryIndex, s.Market.Page, s.Market.Pages), "mục 8 là chip thứ 2");
+            Assert.AreEqual((1000L, 24, "Phí đăng bán 1.000 Xu"), (s.Market.ListFee, s.Market.ListHours, s.Market.SellNote));
+            MarketState.MarketItem it = s.Market.Items.Single();
             Assert.AreEqual((501ul, 1, 5000, 5, "NguoiA", "23 giờ 10 phút"), (it.Id, it.ItemId, it.Price, it.Quantity, it.Seller, it.TimeLeft));
-            HudState.MarketItem own = s.MarketSelling.Single();
+            MarketState.MarketItem own = s.Market.Selling.Single();
             Assert.AreEqual((502ul, ""), (own.Id, own.TimeLeft), "hết hạn: cửa sổ hiện \"Hết hạn, sẽ về hộp thư\"");
             Assert.AreEqual(ServerItemIds.ServerOnlyBase + 1, own.ItemId, "đồ mẫu 1 của server");
         }
@@ -139,8 +139,8 @@ namespace Games.Tests
             var rig = new Rig();
             HudState s = MockState();
             rig.Source.Apply(s);
-            var mail = new HudState.Mail { Id = 7, Gift = true };
-            Assert.IsNull(rig.Source.Open(s, new HudState.Mail()), "thư không có mã server: không gửi");
+            var mail = new MailState.Mail { Id = 7, Gift = true };
+            Assert.IsNull(rig.Source.Open(s, new MailState.Mail()), "thư không có mã server: không gửi");
             Assert.IsEmpty(rig.Sent);
 
             rig.Source.ListOpened(s);
@@ -160,21 +160,21 @@ namespace Games.Tests
             CollectionAssert.AreEqual(MailMessages.MailSend("Bạn", "Chủ đề", "", new List<(int, int)> { (3, 2) }), rig.Sent[7].payload);
 
             rig.Sent.Clear();
-            s.MarketCategories.Clear();
-            s.MarketCategories.Add(new HudState.MarketCategory { Id = 0, Name = "Vũ Khí" });
-            s.MarketCategories.Add(new HudState.MarketCategory { Id = 8, Name = "Vật Dụng" });
+            s.Market.Categories.Clear();
+            s.Market.Categories.Add(new MarketState.MarketCategory { Id = 0, Name = "Vũ Khí" });
+            s.Market.Categories.Add(new MarketState.MarketCategory { Id = 8, Name = "Vật Dụng" });
             rig.Source.Opened(s, 0, true);
             rig.Source.Opened(s, 1, false);
             rig.Source.Opened(s, 2, false);
             Assert.AreEqual("", rig.Source.Page(s, 1, 2));
-            Assert.AreEqual(1, s.MarketCategoryIndex, "chip sáng ngay");
+            Assert.AreEqual(1, s.Market.CategoryIndex, "chip sáng ngay");
             Assert.AreEqual("", rig.Source.SellingPage(s, 3));
             Assert.AreEqual("", rig.Source.Sell(s, 4, 2, 5000));
-            var listing = new HudState.MarketItem { Id = 501 };
+            var listing = new MarketState.MarketItem { Id = 501 };
             Assert.AreEqual("", rig.Source.Buy(s, listing));
             Assert.AreEqual("", rig.Source.Cancel(s, listing));
             Assert.AreEqual("", rig.Source.Extend(s, listing));
-            Assert.IsNull(rig.Source.Buy(s, new HudState.MarketItem()), "món giả: không gửi");
+            Assert.IsNull(rig.Source.Buy(s, new MarketState.MarketItem()), "món giả: không gửi");
             CollectionAssert.AreEqual(new[]
             {
                 Opcodes.C2S.MarketOpen, Opcodes.C2S.MarketPage, Opcodes.C2S.MarketPage, Opcodes.C2S.MarketPage, Opcodes.C2S.MarketPage,
@@ -194,15 +194,15 @@ namespace Games.Tests
             var rig = new Rig();
             HudState s = MockState();
             rig.Source.Apply(s);
-            s.MarketCategories.Clear();
-            s.MarketCategories.Add(new HudState.MarketCategory { Id = 0, Name = "Vũ Khí" });
-            s.MarketCategories.Add(new HudState.MarketCategory { Id = 8, Name = "Vật Dụng" });
-            s.MarketQuery = " bình ";
+            s.Market.Categories.Clear();
+            s.Market.Categories.Add(new MarketState.MarketCategory { Id = 0, Name = "Vũ Khí" });
+            s.Market.Categories.Add(new MarketState.MarketCategory { Id = 8, Name = "Vật Dụng" });
+            s.Market.Query = " bình ";
             Assert.AreEqual("", rig.Source.Page(s, 1, 1));
-            s.MarketQuery = "";
-            s.MarketSort = MarketMessages.SortPriceDown;
+            s.Market.Query = "";
+            s.Market.Sort = MarketMessages.SortPriceDown;
             rig.Source.Opened(s, 0, false);
-            s.MarketSort = MarketMessages.SortNewest;
+            s.Market.Sort = MarketMessages.SortNewest;
             Assert.AreEqual("", rig.Source.Page(s, 1, 2));
             CollectionAssert.AreEqual(new[] { Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketPage },
                 rig.Sent.Select(x => x.op).ToArray(), "không lọc, không xếp: gói cũ");
@@ -215,40 +215,40 @@ namespace Games.Tests
         public void Offline_search_filters_and_sorts_the_mock_list()
         {
             var s = new HudState();
-            HudState.MarketItem Sale(string name, int price, int qty) => new HudState.MarketItem { Name = name, Price = price, Quantity = qty };
-            HudState.MarketItem go = Sale("Kiếm gỗ", 30_000, 1), sat = Sale("Kiếm sắt", 10_000, 1), binh = Sale("Bình máu nhỏ", 50_000, 10);
-            s.MarketItems.AddRange(new[] { go, sat, binh });
-            s.MarketPages = 3;
+            MarketState.MarketItem Sale(string name, int price, int qty) => new MarketState.MarketItem { Name = name, Price = price, Quantity = qty };
+            MarketState.MarketItem go = Sale("Kiếm gỗ", 30_000, 1), sat = Sale("Kiếm sắt", 10_000, 1), binh = Sale("Bình máu nhỏ", 50_000, 10);
+            s.Market.Items.AddRange(new[] { go, sat, binh });
+            s.Market.Pages = 3;
             var off = new OfflineMailMarket();
             Assert.IsNull(off.Page(s, 0, 1));
-            Assert.IsNull(s.MarketOfflineAll, "không lọc, không xếp: giữ nguyên danh sách giả");
-            s.MarketQuery = "KIEM";
+            Assert.IsNull(s.Market.OfflineAll, "không lọc, không xếp: giữ nguyên danh sách giả");
+            s.Market.Query = "KIEM";
             off.Page(s, 0, 1);
-            CollectionAssert.AreEqual(new[] { go, sat }, s.MarketItems);
-            Assert.AreEqual(1, s.MarketPages, "có lọc: số trang theo số món khớp (như Page::bounds)");
-            s.MarketSort = 1;
+            CollectionAssert.AreEqual(new[] { go, sat }, s.Market.Items);
+            Assert.AreEqual(1, s.Market.Pages, "có lọc: số trang theo số món khớp (như Page::bounds)");
+            s.Market.Sort = 1;
             off.Page(s, 0, 1);
-            CollectionAssert.AreEqual(new[] { sat, go }, s.MarketItems, "giá tăng");
-            s.MarketQuery = "";
+            CollectionAssert.AreEqual(new[] { sat, go }, s.Market.Items, "giá tăng");
+            s.Market.Query = "";
             off.Page(s, 0, 1);
-            CollectionAssert.AreEqual(new[] { binh, sat, go }, s.MarketItems, "giá mỗi cái: bình 5.000");
-            s.MarketSort = 2;
+            CollectionAssert.AreEqual(new[] { binh, sat, go }, s.Market.Items, "giá mỗi cái: bình 5.000");
+            s.Market.Sort = 2;
             off.Page(s, 0, 1);
-            CollectionAssert.AreEqual(new[] { go, sat, binh }, s.MarketItems, "giá giảm");
-            s.MarketQuery = "không có";
+            CollectionAssert.AreEqual(new[] { go, sat, binh }, s.Market.Items, "giá giảm");
+            s.Market.Query = "không có";
             off.Page(s, 0, 1);
-            Assert.IsEmpty(s.MarketItems);
-            s.MarketQuery = "";
-            s.MarketSort = 0;
+            Assert.IsEmpty(s.Market.Items);
+            s.Market.Query = "";
+            s.Market.Sort = 0;
             off.Page(s, 0, 1);
-            CollectionAssert.AreEqual(new[] { go, sat, binh }, s.MarketItems, "bỏ lọc: món cũ hiện lại theo thứ tự giả");
-            Assert.AreEqual(3, s.MarketPages, "bỏ lọc: trả lại số trang của danh sách giả");
-            s.Xu = 100_000;
-            s.BagOpen = 6;
+            CollectionAssert.AreEqual(new[] { go, sat, binh }, s.Market.Items, "bỏ lọc: món cũ hiện lại theo thứ tự giả");
+            Assert.AreEqual(3, s.Market.Pages, "bỏ lọc: trả lại số trang của danh sách giả");
+            s.Money.Xu = 100_000;
+            s.Items.BagOpen = 6;
             off.Buy(s, sat);
-            s.MarketQuery = "kiếm";
+            s.Market.Query = "kiếm";
             off.Page(s, 0, 1);
-            CollectionAssert.AreEqual(new[] { go }, s.MarketItems, "món đã mua không hiện lại");
+            CollectionAssert.AreEqual(new[] { go }, s.Market.Items, "món đã mua không hiện lại");
         }
 
         /// <summary>Chữ đang gõ chỉ áp khi bấm Tìm (hay nút xếp): mũi tên trang, chip mục, Làm mới giữ từ khoá đã áp.</summary>
@@ -263,19 +263,19 @@ namespace Games.Tests
                 root.transform.SetParent(canvas.transform, false);
                 var hud = new WorldHud((UnityEngine.RectTransform)root.transform, null);
                 HudState s = hud.State;
-                s.MarketCategories.Add(new HudState.MarketCategory { Id = 0, Name = "Vũ Khí" });
-                s.MarketItems.Add(new HudState.MarketItem { Name = "Kiếm gỗ", Price = 30_000, Quantity = 1 });
-                s.MarketItems.Add(new HudState.MarketItem { Name = "Bình máu nhỏ", Price = 50_000, Quantity = 10 });
+                s.Market.Categories.Add(new MarketState.MarketCategory { Id = 0, Name = "Vũ Khí" });
+                s.Market.Items.Add(new MarketState.MarketItem { Name = "Kiếm gỗ", Price = 30_000, Quantity = 1 });
+                s.Market.Items.Add(new MarketState.MarketItem { Name = "Bình máu nhỏ", Price = 50_000, Quantity = 10 });
                 Assert.IsTrue(hud.Open("market"));
                 var field = Find(root.transform, "SearchField").GetComponent<UnityEngine.UI.InputField>();
                 field.text = "kiem";
-                Assert.AreEqual("kiem", s.MarketDraft);
-                Assert.AreEqual("", s.MarketQuery, "chưa bấm Tìm: chưa lọc");
+                Assert.AreEqual("kiem", s.Market.Draft);
+                Assert.AreEqual("", s.Market.Query, "chưa bấm Tìm: chưa lọc");
                 Assert.IsNull(hud.Market.Page(s, 0, 1));
-                Assert.AreEqual(2, s.MarketItems.Count, "đổi trang, mục không áp chữ đang gõ");
+                Assert.AreEqual(2, s.Market.Items.Count, "đổi trang, mục không áp chữ đang gõ");
                 Find(root.transform, "SearchFind").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
-                Assert.AreEqual("kiem", s.MarketQuery);
-                Assert.AreEqual(new[] { "Kiếm gỗ" }, s.MarketItems.Select(i => i.Name).ToArray());
+                Assert.AreEqual("kiem", s.Market.Query);
+                Assert.AreEqual(new[] { "Kiếm gỗ" }, s.Market.Items.Select(i => i.Name).ToArray());
             }
             finally
             {
@@ -309,15 +309,15 @@ namespace Games.Tests
 
         static HudState OfflineState()
         {
-            var s = new HudState { BagOpen = 6, Xu = 10_000 };
-            s.BagItems.AddRange(new[]
+            var s = new HudState { Items = { BagOpen = 6 }, Money = { Xu = 10_000 } };
+            s.Items.Bag.AddRange(new[]
             {
                 new ItemStack { ItemId = 415, Quantity = 5 }, new ItemStack { ItemId = 416, Quantity = 1, Locked = true }, null,
             });
-            s.Mails.Add(new HudState.Mail { Title = "Còn quà", Gift = true });
-            s.Mails.Add(new HudState.Mail { Title = "Đã nhận", Gift = true, Claimed = true, Read = true });
-            s.Mails.Add(new HudState.Mail { Title = "Không quà", Read = true });
-            s.Mails.Add(new HudState.Mail { Title = "Hết hạn", Gift = true, Expired = true, Read = true });
+            s.Mail.Inbox.Add(new MailState.Mail { Title = "Còn quà", Gift = true });
+            s.Mail.Inbox.Add(new MailState.Mail { Title = "Đã nhận", Gift = true, Claimed = true, Read = true });
+            s.Mail.Inbox.Add(new MailState.Mail { Title = "Không quà", Read = true });
+            s.Mail.Inbox.Add(new MailState.Mail { Title = "Hết hạn", Gift = true, Expired = true, Read = true });
             return s;
         }
 
@@ -326,13 +326,13 @@ namespace Games.Tests
         {
             HudState s = OfflineState();
             var off = new OfflineMailMarket();
-            Assert.AreEqual(MailMarketText.DeleteGift, off.Delete(s, s.Mails[0]));
-            Assert.AreEqual(4, s.Mails.Count);
-            Assert.IsNull(off.Delete(s, s.Mails[1]));
-            Assert.AreEqual(3, s.Mails.Count);
+            Assert.AreEqual(MailMarketText.DeleteGift, off.Delete(s, s.Mail.Inbox[0]));
+            Assert.AreEqual(4, s.Mail.Inbox.Count);
+            Assert.IsNull(off.Delete(s, s.Mail.Inbox[1]));
+            Assert.AreEqual(3, s.Mail.Inbox.Count);
             Assert.AreEqual("Đã xoá 2 thư", off.DeleteSpent(s));
-            Assert.AreEqual(new[] { "Còn quà" }, s.Mails.Select(m => m.Title).ToArray(), "Xóa hết chỉ xoá thư không còn gì để nhận");
-            Assert.IsTrue(s.MailDot);
+            Assert.AreEqual(new[] { "Còn quà" }, s.Mail.Inbox.Select(m => m.Title).ToArray(), "Xóa hết chỉ xoá thư không còn gì để nhận");
+            Assert.IsTrue(s.Mail.Dot);
             Assert.AreEqual("Không có thư nào để xoá (thư còn quà không bị xoá)", off.DeleteSpent(s));
         }
 
@@ -343,41 +343,41 @@ namespace Games.Tests
             var off = new OfflineMailMarket();
             Assert.AreEqual(MailMarketText.NoItem, off.Send(s, "Bạn", "Chủ đề", "", new List<(int, int)>()));
             Assert.AreEqual(MailMarketText.LockedItem, off.Send(s, "Bạn", "Chủ đề", "", new List<(int, int)> { (1, 1) }));
-            s.MailTo = "Bạn";
+            s.Mail.To = "Bạn";
             Assert.AreEqual("Đã gửi thư cho Bạn", off.Send(s, " Bạn ", "Chủ đề", "Nội dung", new List<(int, int)> { (0, 2) }));
-            Assert.AreEqual((3, 9000L), (s.BagItems[0].Quantity, s.Xu), "trừ món và 1.000 Xu");
-            Assert.AreEqual(("Bạn", 2), (s.SentMails[0].To, s.SentMails[0].Items[0].Quantity));
-            Assert.AreEqual("", s.MailTo, "gửi được thì xoá ô");
+            Assert.AreEqual((3, 9000L), (s.Items.Bag[0].Quantity, s.Money.Xu), "trừ món và 1.000 Xu");
+            Assert.AreEqual(("Bạn", 2), (s.Mail.Sent[0].To, s.Mail.Sent[0].Items[0].Quantity));
+            Assert.AreEqual("", s.Mail.To, "gửi được thì xoá ô");
 
-            var sale = new HudState.MarketItem { ItemId = 286, Name = "Kiếm", Price = 4000, Plus = 3 };
-            s.MarketItems.Add(sale);
+            var sale = new MarketState.MarketItem { ItemId = 286, Name = "Kiếm", Price = 4000, Plus = 3 };
+            s.Market.Items.Add(sale);
             Assert.AreEqual(RemoteMarket.BoughtText, off.Buy(s, sale));
-            Assert.AreEqual((5000L, 286, 3), (s.Xu, s.BagItems[2].ItemId, s.BagItems[2].Plus));
-            Assert.IsEmpty(s.MarketItems);
+            Assert.AreEqual((5000L, 286, 3), (s.Money.Xu, s.Items.Bag[2].ItemId, s.Items.Bag[2].Plus));
+            Assert.IsEmpty(s.Market.Items);
             Assert.AreEqual("Vật phẩm không còn trên chợ", off.Buy(s, sale));
 
-            var own = new HudState.MarketItem { ItemId = 417, Name = "Đá cấp 7", Price = 2000, Quantity = 4 };
-            s.MarketSelling.Add(own);
-            s.MarketListFee = 1000;
+            var own = new MarketState.MarketItem { ItemId = 417, Name = "Đá cấp 7", Price = 2000, Quantity = 4 };
+            s.Market.Selling.Add(own);
+            s.Market.ListFee = 1000;
             Assert.AreEqual(MailMarketText.Extended, off.Extend(s, own));
-            Assert.AreEqual(4000L, s.Xu);
+            Assert.AreEqual(4000L, s.Money.Xu);
             Assert.AreEqual("Đã nhận lại vật phẩm Đá cấp 7", off.Cancel(s, own));
-            Assert.AreEqual((417, 4), (s.BagItems[3].ItemId, s.BagItems[3].Quantity));
-            Assert.IsEmpty(s.MarketSelling);
+            Assert.AreEqual((417, 4), (s.Items.Bag[3].ItemId, s.Items.Bag[3].Quantity));
+            Assert.IsEmpty(s.Market.Selling);
         }
 
         [Test]
         public void Attachments_follow_the_bag()
         {
             HudState s = OfflineState();
-            s.MailAttach.AddRange(new[] { (0, 9), (0, 1), (1, 1), (2, 1), (7, 1) });
+            s.Mail.Attach.AddRange(new[] { (0, 9), (0, 1), (1, 1), (2, 1), (7, 1) });
             List<(int slot, int quantity)> keep = MailSendWindow.Attachments(s);
             CollectionAssert.AreEqual(new[] { (0, 5) }, keep, "số lượng tối đa cả chồng; bỏ ô trùng, món khoá, ô trống");
-            CollectionAssert.AreEqual(keep, s.MailAttach);
+            CollectionAssert.AreEqual(keep, s.Mail.Attach);
 
-            s.MailAttachItem[0] = s.BagItems[0].ItemId + 1; // ô 0 đã thành món khác (xếp túi, gói server)
+            s.Mail.AttachItem[0] = s.Items.Bag[0].ItemId + 1; // ô 0 đã thành món khác (xếp túi, gói server)
             CollectionAssert.IsEmpty(MailSendWindow.Attachments(s), "ô đổi món thì bỏ, không gửi nhầm");
-            CollectionAssert.IsEmpty(s.MailAttachItem);
+            CollectionAssert.IsEmpty(s.Mail.AttachItem);
         }
     }
 }

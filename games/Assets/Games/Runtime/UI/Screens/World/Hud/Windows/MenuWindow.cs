@@ -81,7 +81,7 @@ namespace Games.UI.Screens
                     (MenuSpec.World, L.T("menu.item.world"), Host.World),
                     (MenuSpec.Community, L.T("menu.item.community"), Host.Community),
                 }),
-                (L.T("menu.group.shop"), Hud.State.TopUpEnabled
+                (L.T("menu.group.shop"), Hud.State.TopUp.Enabled
                     ? new (string, string, Action)[]
                     {
                         (MenuSpec.Market, L.T("menu.item.market"), Host.Market),

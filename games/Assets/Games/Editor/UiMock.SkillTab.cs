@@ -32,7 +32,7 @@ namespace Games.EditorTools
             int element = MockSkills.Element(c);
             int[] phone = { 20, 10, 2, 10, 2, 0, 14, 2, 0 };
             s.Skills = MockSkills.Build(element, name == "autoskill-none" ? new int[SkillTreeSpec.Slots] : auto ? OfflineBattleSpec.Learned.Levels : phone, SkillTreeData.Tree);
-            s.SkillPoints = name == "selfskill" ? 0 : name == "selfskill-points" ? 0 : 50;
+            s.Character.SkillPoints = name == "selfskill" ? 0 : name == "selfskill-points" ? 0 : 50;
             AutoPlayConfig play = app.AutoFarm.Play, settings = play.Copy();
             AfterShot.Add(() => play.Set(settings));
             play.Set(new AutoPlayConfig { Skill = name == "autoskill" ? element * BattleSkillSpec.Stride : SkillTreeSpec.Auto.None });

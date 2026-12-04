@@ -35,12 +35,12 @@ namespace Games.EditorTools
             object windows = typeof(WorldHud).GetField("_windows", AnyMember).GetValue(hud);
             object smith = windows.GetType().GetField("_smith", AnyMember).GetValue(windows); // SmithWindow
             HudState s = hud.State;
-            ItemStack Bag(int slot) => slot < s.BagItems.Count ? s.BagItems[slot] : null;
+            ItemStack Bag(int slot) => slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
             void Put(int slot, int qty = 1) => Call(smith, "SmithPut", slot, Bag(slot), qty);
             int Add(ItemStack it)
             {
-                int slot = s.BagItems.Count;
-                s.BagItems.Add(it);
+                int slot = s.Items.Bag.Count;
+                s.Items.Bag.Add(it);
                 return slot;
             }
 

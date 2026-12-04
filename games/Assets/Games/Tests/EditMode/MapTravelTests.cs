@@ -83,10 +83,10 @@ namespace Games.Tests
         public void Server_locks_and_levels_replace_the_mock_ones()
         {
             var s = new HudState();
-            s.WorldRegions.Add(new HudState.WorldRegion { Level = 999, Locked = true });
+            s.WorldMap.Regions.Add(new WorldMapState.WorldRegion { Level = 999, Locked = true });
             WorldGate.ApplyWorldMap(s, Tiheo2(false, 0), 13);
-            Assert.AreEqual(25, s.WorldRegions.Count);
-            Assert.AreEqual(12, s.CurrentRegion, "vùng đang đứng theo bản đồ đang hiện (M13 Phong Nguyên)");
+            Assert.AreEqual(25, s.WorldMap.Regions.Count);
+            Assert.AreEqual(12, s.WorldMap.CurrentRegion, "vùng đang đứng theo bản đồ đang hiện (M13 Phong Nguyên)");
             Assert.IsTrue(WorldMapRules.LockedOf(s, 2));
             Assert.IsFalse(WorldMapRules.LockedOf(s, 6), "Nguyệt Đàm mở ở nhiệm vụ 49");
             Assert.IsTrue(WorldMapRules.LockedOf(s, 15));
@@ -94,12 +94,12 @@ namespace Games.Tests
             Assert.IsFalse(WorldMapRules.EnterEnabled(5, WorldMapRules.LockedOf(s, 5)));
 
             WorldGate.ApplyWorldMap(s, Tiheo2(false, 0), 22);
-            Assert.AreEqual(-1, s.CurrentRegion, "Luyện Ngục 5 không có trên 17 vùng: không có dấu nhân vật");
+            Assert.AreEqual(-1, s.WorldMap.CurrentRegion, "Luyện Ngục 5 không có trên 17 vùng: không có dấu nhân vật");
             WorldGate.ApplyWorldMap(s, Tiheo2(false, 4), -1);
-            Assert.AreEqual(4, s.CurrentRegion, "chưa có bản đồ: theo gói");
+            Assert.AreEqual(4, s.WorldMap.CurrentRegion, "chưa có bản đồ: theo gói");
             WorldGate.ApplyWorldMap(s, null, 1);
-            Assert.AreEqual(0, s.WorldRegions.Count, "server chưa gửi: không giữ khoá mẫu");
-            Assert.AreEqual(0, s.CurrentRegion);
+            Assert.AreEqual(0, s.WorldMap.Regions.Count, "server chưa gửi: không giữ khoá mẫu");
+            Assert.AreEqual(0, s.WorldMap.CurrentRegion);
         }
     }
 }

@@ -20,14 +20,14 @@ namespace Games.UI.Screens
         public void Open()
         {
             HudState s = Hud.State;
-            s.MailTab = 0;
-            s.MailSelected = null;
-            s.SentSelected = null;
+            s.Mail.Tab = 0;
+            s.Mail.Selected = null;
+            s.Mail.SentSelected = null;
             Hud.Mail.ListOpened(s);
             View();
         }
 
-        /// <summary>Dựng cửa sổ theo <see cref="HudState.MailTab"/> và thư đang chọn (mở, bấm, gói server về).</summary>
+        /// <summary>Dựng cửa sổ theo <see cref="MailState.Tab"/> và thư đang chọn (mở, bấm, gói server về).</summary>
         public void View()
         {
             HudState s = Hud.State;
@@ -44,10 +44,10 @@ namespace Games.UI.Screens
             for (int i = 0; i < names.Length; i++)
             {
                 int k = i;
-                Tab(f, names[i], i == s.MailTab, tx[i], lay.TabY, tw[i], lay.TabH, () =>
+                Tab(f, names[i], i == s.Mail.Tab, tx[i], lay.TabY, tw[i], lay.TabH, () =>
                 {
-                    if (s.MailTab == k) return;
-                    s.MailTab = k;
+                    if (s.Mail.Tab == k) return;
+                    s.Mail.Tab = k;
                     if (k == 0) Hud.Mail.ListOpened(s);
                     else if (k == 1) Hud.Mail.SentOpened(s);
                     View();
@@ -55,8 +55,8 @@ namespace Games.UI.Screens
             }
             Panel(f, "List", lay.List);
             Panel(f, "Detail", lay.Detail);
-            if (s.MailTab == 1) Host.MailSentTab(f, s);
-            else if (s.MailTab == 2) Host.MailSendTab(f, s);
+            if (s.Mail.Tab == 1) Host.MailSentTab(f, s);
+            else if (s.Mail.Tab == 2) Host.MailSendTab(f, s);
             else MailListTab(f, s);
         }
 
@@ -69,19 +69,19 @@ namespace Games.UI.Screens
 
         void MailListTab(RectTransform f, HudState s)
         {
-            if (s.MailSelected != null && !s.Mails.Contains(s.MailSelected)) s.MailSelected = null;
-            HudState.Mail sel = s.MailSelected;
+            if (s.Mail.Selected != null && !s.Mail.Inbox.Contains(s.Mail.Selected)) s.Mail.Selected = null;
+            MailState.Mail sel = s.Mail.Selected;
             HudMailSpec.Layout lay = HudMailSpec.Layout.Now;
             RectTransform list = Scroll(f, "Rows", lay.List, out _);
-            new ScrollList<HudState.Mail>(list, HudMailSpec.RowTop, HudMailSpec.RowStep, HudMailSpec.RowTop, lay.List.height, (_, i, top, m) =>
+            new ScrollList<MailState.Mail>(list, HudMailSpec.RowTop, HudMailSpec.RowStep, HudMailSpec.RowTop, lay.List.height, (_, i, top, m) =>
             {
                 Image row = MailRow(list, m, HudMailSpec.RowX, top);
                 UiKit.Click(row, () =>
                 {
-                    s.MailSelected = m;
+                    s.Mail.Selected = m;
                     MailAct(Hud.Mail.Open(s, m));
                 });
-            }).Fill(s.Mails);
+            }).Fill(s.Mail.Inbox);
             DetailHints hints = Hints(f);
             Btn(f, L.T("mail.window.delete_all"), true, lay.DeleteAll,
                 () => UiKit.Ask(CurrentRoot, MailMarketText.DeleteAllAsk, () => MailAct(Hud.Mail.DeleteSpent(s)), null));
@@ -104,7 +104,7 @@ namespace Games.UI.Screens
         /// (<see cref="MailSendWindow"/>) dùng chung.</summary>
         internal static Rect Grow(Rect r, float dx, bool widen = false) => widen ? new Rect(r.x, r.y, r.width + dx, r.height) : new Rect(r.x + dx, r.y, r.width, r.height);
 
-        static Image MailRow(RectTransform list, HudState.Mail m, float x, float y)
+        static Image MailRow(RectTransform list, MailState.Mail m, float x, float y)
         {
             float g = HudMailSpec.Layout.Now.RowGrow;
             Image row = Card(list, m.Title, m.Read ? HudCommonSpec.RowCardDim : HudCommonSpec.RowCard, x, y, MailRowSpec.W + g, MailRowSpec.H);
@@ -152,9 +152,9 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Ô nội dung bên phải: tiêu đề, người gửi, nội dung, quà. Online: chưa có MailContent thì "Đang tải nội dung…".</summary>
-        void MailContentView(RectTransform f, DetailHints hints, HudState s, HudState.Mail m)
+        void MailContentView(RectTransform f, DetailHints hints, HudState s, MailState.Mail m)
         {
-            s.MailExtras.TryGetValue(m, out HudState.MailExtra extra);
+            s.Mail.Extras.TryGetValue(m, out MailState.MailExtra extra);
             Detail(f, hints, m.Title, L.F("mail.window.from", ("sender", m.Sender), ("time", m.Time)), extra != null ? extra.Body : MailMarketText.Loading, extra?.Items,
                 m.Claimed, extra != null);
         }

@@ -34,28 +34,28 @@ namespace Games.EditorTools
             c.level = 121;
             c.element = 2;
             HudState s = hud.State;
-            s.Hp = 1003; s.MaxHp = 1003; s.ExpPercent = 56.5f; s.Zone = 0; s.MailDot = true; s.WelfareDot = true;
-            s.QuestTitle = "Chúa Tể Nguyệt Đàm"; s.QuestGoal = "Tiêu diệt Mầm Yêu (0/10)";
-            s.Id = 100005016; s.Xu = 5943; s.XuLock = 9392274; s.Luong = 0; s.Stamina = 9842; s.MaxStamina = 10000;
-            s.Potential = 0; s.Attributes = new[] { 10, 20, 490, 130 }; s.BagOpen = 42; s.Ping = 28; s.SkillPoints = 0;
-            s.Stats.Clear();
+            s.Character.Hp = 1003; s.Character.MaxHp = 1003; s.Character.ExpPercent = 56.5f; s.Zone.Current = 0; s.Mail.Dot = true; s.Welfare.Dot = true;
+            s.Quest.Title = "Chúa Tể Nguyệt Đàm"; s.Quest.Goal = "Tiêu diệt Mầm Yêu (0/10)";
+            s.Character.Id = 100005016; s.Money.Xu = 5943; s.Money.XuLock = 9392274; s.Money.Luong = 0; s.Character.Stamina = 9842; s.Character.MaxStamina = 10000;
+            s.Character.Potential = 0; s.Character.Attributes = new[] { 10, 20, 490, 130 }; s.Items.BagOpen = 42; s.Frame.Ping = 28; s.Character.SkillPoints = 0;
+            s.Character.Stats.Clear();
             foreach ((string, string) kv in new[] { ("Cường Lực", "10"), ("Thân Pháp", "615"), ("Tấn Công", "655"), ("Chính Xác", "1845"), ("Sinh Lực", "1003"),
                 ("Nội Lực", "61"), ("Thể Lực", "130"), ("P.Thủ", "444"), ("Né Tránh", "922"), ("Chí Mạng", "43%") })
-                s.Stats.Add(new KeyValuePair<string, string>(kv.Item1, kv.Item2));
-            s.ZonePopulation = new[] { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-            s.Mails.Clear();
-            s.Mails.Add(new HudState.Mail { Title = "Quà tham gia Bạch Hổ", Time = "1 giờ trước", Claimed = true });
-            s.Mails.Add(new HudState.Mail { Title = "Tranh hùng 12 châu", Time = "1 giờ trước", Gift = true });
-            s.Mails.Add(new HudState.Mail { Title = "Thưởng Tiểu phi", Time = "Hôm qua", Claimed = true, Read = true });
-            s.LuckyFlips = 1; s.CheckinDay = 29; s.CheckedIn = true;
-            s.TopUpEnabled = true; // so với game gốc (có nạp); game thật đang tắt, docs/app/hud-windows.md#nút-nạp-ẩn
-            s.BossStatus = "Boss đã bị tiêu diệt"; s.BossSession = "Phiên 29/11/2026 21:00"; s.BossKiller = "Kết liễu: NguoiChoiG (Bậc 3)  199.821";
-            s.BossTier = 2; s.BossTierInfo[2] = "Cấp 101 - 150   Ngưỡng 30.000   26 người";
-            s.BossTiers[2].Clear();
+                s.Character.Stats.Add(new KeyValuePair<string, string>(kv.Item1, kv.Item2));
+            s.Zone.Population = new[] { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            s.Mail.Inbox.Clear();
+            s.Mail.Inbox.Add(new MailState.Mail { Title = "Quà tham gia Bạch Hổ", Time = "1 giờ trước", Claimed = true });
+            s.Mail.Inbox.Add(new MailState.Mail { Title = "Tranh hùng 12 châu", Time = "1 giờ trước", Gift = true });
+            s.Mail.Inbox.Add(new MailState.Mail { Title = "Thưởng Tiểu phi", Time = "Hôm qua", Claimed = true, Read = true });
+            s.Welfare.LuckyFlips = 1; s.Welfare.CheckinDay = 29; s.Welfare.CheckedIn = true;
+            s.TopUp.Enabled = true; // so với game gốc (có nạp); game thật đang tắt, docs/app/hud-windows.md#nút-nạp-ẩn
+            s.BachHo.Status = "Boss đã bị tiêu diệt"; s.BachHo.Session = "Phiên 29/11/2026 21:00"; s.BachHo.Killer = "Kết liễu: NguoiChoiG (Bậc 3)  199.821";
+            s.BachHo.Tier = 2; s.BachHo.TierInfo[2] = "Cấp 101 - 150   Ngưỡng 30.000   26 người";
+            s.BachHo.Tiers[2].Clear();
             foreach ((string, int, long) r in new[] { ("NguoiChoiA", 145, 1572602L), ("NguoiChoiB", 124, 1021406L), ("NguoiChoiC", 120, 847303L), ("NguoiChoiD", 131, 715932L),
                 ("NguoiChoiE", 133, 680202L), ("NguoiChoiF", 114, 570695L) })
-                s.BossTiers[2].Add(new HudState.BossRow { Name = r.Item1, Level = r.Item2, Damage = r.Item3 });
-            s.BossMine = "Bạn: Bậc 3, hạng 18"; s.BossMineValue = "178.747";
+                s.BachHo.Tiers[2].Add(new BachHoState.BossRow { Name = r.Item1, Level = r.Item2, Damage = r.Item3 });
+            s.BachHo.Mine = "Bạn: Bậc 3, hạng 18"; s.BachHo.MineValue = "178.747";
             FillHudLists(s);
             hud.CloseAll();
             if (name.StartsWith("hud-auto"))
@@ -79,20 +79,20 @@ namespace Games.EditorTools
             {
                 var a = new HudState();
                 OfflineMocks.Registered.World?.Seed(a); // danh hiệu và nhiệm vụ mẫu của nguồn giả
-                s.Titles = a.Titles; s.TitleWorn = a.TitleWorn;
-                s.QuestId = a.QuestId; s.QuestName = a.QuestName; s.QuestDescription = a.QuestDescription;
-                s.QuestSteps = a.QuestSteps; s.QuestStepIndex = a.QuestStepIndex; s.QuestProgress = a.QuestProgress;
+                s.Titles.Entries = a.Titles.Entries; s.Titles.Worn = a.Titles.Worn;
+                s.Quest.Id = a.Quest.Id; s.Quest.Name = a.Quest.Name; s.Quest.Description = a.Quest.Description;
+                s.Quest.Steps = a.Quest.Steps; s.Quest.StepIndex = a.Quest.StepIndex; s.Quest.Progress = a.Quest.Progress;
             }
             string part = name == "hud" || name == "hud-dpad" || name == "hud-collapsed" ? null : name.Substring(4);
             if (part != null && part.StartsWith("clan-")) MockClan.Fill(s);
             if (part == "clan-member") part = "clan";
             if (part != null && part.StartsWith("privilege"))
             {
-                s.PrivilegeEnabled = true;
-                s.Privilege = part == "privilege" ? MockPrivilege() : null;
+                s.Privilege.Enabled = true;
+                s.Privilege.Program = part == "privilege" ? MockPrivilege() : null;
                 part = "privilege";
             }
-            if (part == "world-empty") { s.ChatLines.Clear(); part = "world"; }
+            if (part == "world-empty") { s.Chat.Lines.Clear(); part = "world"; }
             if (part != null && (part.StartsWith("auto-mobs") || part == "auto-unlimited")) part = "auto";
             if (part == "auto-bottom-open") part = "auto-bottom";
             bool settingsIdle = part == "settings-idle";
@@ -165,18 +165,18 @@ namespace Games.EditorTools
 
         static void FillHudLists(HudState s)
         {
-            HudState.Reward R(int id, int icon, string name, int qty, bool locked = true) =>
-                new HudState.Reward { ItemId = id, Icon = icon, Name = name, Quantity = qty, Locked = locked };
-            HudState.Milestone M(long id, int need, int state, params HudState.Reward[] rw)
+            WelfareState.Reward R(int id, int icon, string name, int qty, bool locked = true) =>
+                new WelfareState.Reward { ItemId = id, Icon = icon, Name = name, Quantity = qty, Locked = locked };
+            WelfareState.Milestone M(long id, int need, int state, params WelfareState.Reward[] rw)
             {
-                var m = new HudState.Milestone { Id = id, Need = need, State = state };
+                var m = new WelfareState.Milestone { Id = id, Need = need, State = state };
                 m.Rewards.AddRange(rw);
                 return m;
             }
-            s.RankLists.Clear();
-            var top = new HudState.RankList { MyRank = 27, MyValue = 121, MyReachedAt = 1795440780000 };
+            s.Ranking.Lists.Clear();
+            var top = new RankingState.RankList { MyRank = 27, MyValue = 121, MyReachedAt = 1795440780000 };
             for (int i = 0; i < 30; i++)
-                top.Rows.Add(new HudState.RankRow
+                top.Rows.Add(new RankingState.RankRow
                 {
                     Rank = i + 1,
                     Id = 1000 + i,
@@ -184,65 +184,65 @@ namespace Games.EditorTools
                     Value = 150 - i / 3,
                     ReachedAt = 1795440780000 - 3600000L * i
                 });
-            s.RankLists.Add(top);
-            var clans = new HudState.RankList();
+            s.Ranking.Lists.Add(top);
+            var clans = new RankingState.RankList();
             foreach ((string, int) c in new[] { ("SuQuanA", 11), ("SuQuanB", 9), ("SuQuanC", 8), ("SuQuanD", 5) })
-                clans.Rows.Add(new HudState.RankRow { Rank = clans.Rows.Count + 1, Name = c.Item1, Value = c.Item2 });
-            s.RankLists.Add(clans);
-            var chau = new HudState.RankList();
+                clans.Rows.Add(new RankingState.RankRow { Rank = clans.Rows.Count + 1, Name = c.Item1, Value = c.Item2 });
+            s.Ranking.Lists.Add(clans);
+            var chau = new RankingState.RankList();
             foreach (string n in new[] { "Hồng Giang", "Vân Sơn", "Thanh Khê", "Lạc Cốc", "Luyện Ngục", "Bạch Nham" })
-                chau.Rows.Add(new HudState.RankRow { Rank = chau.Rows.Count + 1, Name = n + ": chưa có chủ" });
-            s.RankLists.Add(chau);
-            s.RankTabIndex = 0;
-            s.ChatLines.Clear();
-            s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatWorld, Name = "NguoiChoiA", Text = "ai đi Bạch Hổ không" });
-            s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatSystem, Text = "Bạch Hổ sẽ xuất hiện lúc 21:00" });
-            s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatNear, Name = "NguoiChoiB", Text = "chào cả nhà" });
-            s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatClan, Name = "NguoiChoiC", Text = "tối nay tranh châu nhé" });
-            s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatWorld, Name = "NguoiChoiD", Text = "bán đá cấp 9 giá tốt, ai cần nhắn riêng" });
-            s.ChatLines.Add(new HudState.ChatLine { Channel = HudState.ChatPrivate, Name = "NguoiChoiE", Text = "cảm ơn nhé" });
-            s.MarketCategories.Clear();
+                chau.Rows.Add(new RankingState.RankRow { Rank = chau.Rows.Count + 1, Name = n + ": chưa có chủ" });
+            s.Ranking.Lists.Add(chau);
+            s.Ranking.TabIndex = 0;
+            s.Chat.Lines.Clear();
+            s.Chat.Lines.Add(new ChatState.ChatLine { Channel = ChatState.ChatWorld, Name = "NguoiChoiA", Text = "ai đi Bạch Hổ không" });
+            s.Chat.Lines.Add(new ChatState.ChatLine { Channel = ChatState.ChatSystem, Text = "Bạch Hổ sẽ xuất hiện lúc 21:00" });
+            s.Chat.Lines.Add(new ChatState.ChatLine { Channel = ChatState.ChatNear, Name = "NguoiChoiB", Text = "chào cả nhà" });
+            s.Chat.Lines.Add(new ChatState.ChatLine { Channel = ChatState.ChatClan, Name = "NguoiChoiC", Text = "tối nay tranh châu nhé" });
+            s.Chat.Lines.Add(new ChatState.ChatLine { Channel = ChatState.ChatWorld, Name = "NguoiChoiD", Text = "bán đá cấp 9 giá tốt, ai cần nhắn riêng" });
+            s.Chat.Lines.Add(new ChatState.ChatLine { Channel = ChatState.ChatPrivate, Name = "NguoiChoiE", Text = "cảm ơn nhé" });
+            s.Market.Categories.Clear();
             foreach ((string, int) c in new[] { ("Vũ Khí", 169), ("Nón Nam", 102), ("Nón Nữ", 9), ("Giáp Nam", 50), ("Giáp Nữ", 9), ("Nhẫn", 77),
                 ("Vật Phẩm Khác", 139), ("Đá Quý", 16), ("Vật Dụng", 23) })
-                s.MarketCategories.Add(new HudState.MarketCategory { Id = s.MarketCategories.Count, Name = c.Item1, Count = c.Item2 });
-            s.MarketCategoryIndex = 0; s.MarketPage = 1; s.MarketPages = 3;
-            s.MarketItems.Clear();
+                s.Market.Categories.Add(new MarketState.MarketCategory { Id = s.Market.Categories.Count, Name = c.Item1, Count = c.Item2 });
+            s.Market.CategoryIndex = 0; s.Market.Page = 1; s.Market.Pages = 3;
+            s.Market.Items.Clear();
             foreach ((int, int, string, int, string) it in new[] { (419, 175, "Đá cấp 9", 200000, "23h:51m:25s"), (417, 173, "Đá cấp 7", 20000, "23h:51m:5s"),
                 (416, 172, "Đá cấp 6", 300000, "23h:13m:58s"), (415, 171, "Đá cấp 5", 15000, "20h:57m:14s"),
                 (36, 36, "Bùa bảo vệ trung cấp", 55000, "18h:41m:17s"), (7, 7, "Tăng Kinh Nghiệm", 10000, "17h:46m:36s") })
-                s.MarketItems.Add(new HudState.MarketItem { ItemId = it.Item1, Icon = it.Item2, Name = it.Item3, Seller = "NguoiChoiA", Price = it.Item4, TimeLeft = it.Item5 });
-            s.MarketSelling.Clear();
-            s.OnlineMinutes = 1;
-            s.LevelUpMilestones.Clear();
-            s.LevelUpMilestones.Add(M(303, 10, 2, R(41, 190, "Xu khóa", 25000)));
-            s.LevelUpMilestones.Add(M(304, 21, 2, R(7, 7, "Tăng Kinh Nghiệm", 1)));
-            s.LevelUpMilestones.Add(M(305, 30, 2, R(0, 0, "Hoàn Linh Dược", 10), R(1, 1, "Kim Đan Dược", 10)));
-            s.LevelUpMilestones.Add(M(306, 40, 2, R(7, 7, "Tăng Kinh Nghiệm", 1)));
-            s.LevelUpMilestones.Add(M(307, 51, 2, R(617, 243, "Chuyển hoá trang bị trung cấp", 1)));
-            s.LevelUpMilestones.Add(M(308, 75, 2, R(419, 175, "Đá cấp 9", 3)));
-            s.LevelUpMilestones.Add(M(309, 101, 2, R(36, 36, "Bùa bảo vệ trung cấp", 1)));
-            s.OnlineMilestones.Clear();
-            s.OnlineMilestones.Add(M(47, 30, 0, R(41, 190, "Xu khóa", 5000, false)));
-            s.OnlineMilestones.Add(M(48, 60, 0, R(415, 171, "Đá cấp 5", 1)));
-            s.OnlineMilestones.Add(M(49, 120, 0, R(41, 190, "Xu khóa", 10000, false)));
-            s.OnlineMilestones.Add(M(50, 180, 0, R(416, 172, "Đá cấp 6", 1)));
-            s.RechargeTotal = 0; s.SpendTotal = 0;
-            s.RechargeMilestones.Clear();
-            s.SpendMilestones.Clear();
+                s.Market.Items.Add(new MarketState.MarketItem { ItemId = it.Item1, Icon = it.Item2, Name = it.Item3, Seller = "NguoiChoiA", Price = it.Item4, TimeLeft = it.Item5 });
+            s.Market.Selling.Clear();
+            s.Welfare.OnlineMinutes = 1;
+            s.Welfare.LevelUpMilestones.Clear();
+            s.Welfare.LevelUpMilestones.Add(M(303, 10, 2, R(41, 190, "Xu khóa", 25000)));
+            s.Welfare.LevelUpMilestones.Add(M(304, 21, 2, R(7, 7, "Tăng Kinh Nghiệm", 1)));
+            s.Welfare.LevelUpMilestones.Add(M(305, 30, 2, R(0, 0, "Hoàn Linh Dược", 10), R(1, 1, "Kim Đan Dược", 10)));
+            s.Welfare.LevelUpMilestones.Add(M(306, 40, 2, R(7, 7, "Tăng Kinh Nghiệm", 1)));
+            s.Welfare.LevelUpMilestones.Add(M(307, 51, 2, R(617, 243, "Chuyển hoá trang bị trung cấp", 1)));
+            s.Welfare.LevelUpMilestones.Add(M(308, 75, 2, R(419, 175, "Đá cấp 9", 3)));
+            s.Welfare.LevelUpMilestones.Add(M(309, 101, 2, R(36, 36, "Bùa bảo vệ trung cấp", 1)));
+            s.Welfare.OnlineMilestones.Clear();
+            s.Welfare.OnlineMilestones.Add(M(47, 30, 0, R(41, 190, "Xu khóa", 5000, false)));
+            s.Welfare.OnlineMilestones.Add(M(48, 60, 0, R(415, 171, "Đá cấp 5", 1)));
+            s.Welfare.OnlineMilestones.Add(M(49, 120, 0, R(41, 190, "Xu khóa", 10000, false)));
+            s.Welfare.OnlineMilestones.Add(M(50, 180, 0, R(416, 172, "Đá cấp 6", 1)));
+            s.Welfare.RechargeTotal = 0; s.Welfare.SpendTotal = 0;
+            s.Welfare.RechargeMilestones.Clear();
+            s.Welfare.SpendMilestones.Clear();
             int[] needs = { 40, 120, 400, 2000, 4000, 10000, 20000 }, xu = { 3000, 10000, 35000, 180000, 400000, 750000, 1500000 };
             string[] notes = { "", "", "+10% EXP\n+5% Xu khóa", "+20% EXP\n+10% Xu khóa", "+30% EXP\n+15% Xu khóa", "+35% EXP\n+17% Xu khóa", "+40% EXP\n+20% Xu khóa" };
             for (int i = 0; i < needs.Length; i++)
             {
-                HudState.Milestone m = M(100 + i, needs[i], 0, R(41, 190, "Xu khóa", xu[i]));
+                WelfareState.Milestone m = M(100 + i, needs[i], 0, R(41, 190, "Xu khóa", xu[i]));
                 m.Note = notes[i];
-                s.RechargeMilestones.Add(m);
-                s.SpendMilestones.Add(M(200 + i, needs[i], 0, R(41, 190, "Xu khóa", xu[i] / 2)));
+                s.Welfare.RechargeMilestones.Add(m);
+                s.Welfare.SpendMilestones.Add(M(200 + i, needs[i], 0, R(41, 190, "Xu khóa", xu[i] / 2)));
             }
-            s.GroupBuyers = 526; s.GroupBuyUntil = "04-12-2026";
-            s.GroupPacks.Clear();
+            s.Welfare.GroupBuyers = 526; s.Welfare.GroupBuyUntil = "04-12-2026";
+            s.Welfare.GroupPacks.Clear();
             foreach (string name in new[] { "Tân thủ", "Cường hoá" })
             {
-                var pack = new HudState.GroupPack { Name = name, Price = 50 };
+                var pack = new WelfareState.GroupPack { Name = name, Price = 50 };
                 pack.Rewards.Add(R(39, 188, "Vé may mắn", 10));
                 pack.Rewards.Add(R(41, 190, "Xu khóa", 500000));
                 pack.Milestones.Add(M(10, 20, 0, R(7, 7, "Tăng Kinh Nghiệm", 1)));
@@ -251,22 +251,22 @@ namespace Games.EditorTools
                 pack.Milestones.Add(M(13, 200, 0, R(41, 190, "Xu khóa", 150000)));
                 pack.Milestones.Add(M(14, 500, 0, R(416, 172, "Đá cấp 6", 2)));
                 pack.Milestones.Add(M(15, 700, 0, R(419, 175, "Đá cấp 9", 1)));
-                s.GroupPacks.Add(pack);
+                s.Welfare.GroupPacks.Add(pack);
             }
-            s.GiftCodes.Clear();
-            s.GiftCodes.Add(new HudState.GiftCode { Code = "MAQUAMAU1", Note = "Giftcode mẫu", Used = true });
-            s.CheckinDay = 30; s.CheckedIn = false; s.CheckinRewardIndex = -1;
-            s.CheckinYear = 2026; s.CheckinMonth = 11; s.CheckinDaysInMonth = 30; s.CheckinMask = 0;
-            for (int d = 21; d <= 29; d++) s.CheckinMask |= 1 << (d - 1);
-            s.CheckinRewards.Clear();
+            s.Welfare.GiftCodes.Clear();
+            s.Welfare.GiftCodes.Add(new WelfareState.GiftCode { Code = "MAQUAMAU1", Note = "Giftcode mẫu", Used = true });
+            s.Welfare.CheckinDay = 30; s.Welfare.CheckedIn = false; s.Welfare.CheckinRewardIndex = -1;
+            s.Welfare.CheckinYear = 2026; s.Welfare.CheckinMonth = 11; s.Welfare.CheckinDaysInMonth = 30; s.Welfare.CheckinMask = 0;
+            for (int d = 21; d <= 29; d++) s.Welfare.CheckinMask |= 1 << (d - 1);
+            s.Welfare.CheckinRewards.Clear();
             foreach ((int, int, string, int) r in new[] { (41, 190, "Xu khóa", 1500), (41, 190, "Xu khóa", 3000), (0, 0, "Hoàn Linh Dược", 5), (1, 1, "Kim Đan Dược", 5),
                 (2, 2, "Búa Sửa Chữa", 5), (415, 171, "Đá cấp 5", 2), (416, 172, "Đá cấp 6", 1), (417, 173, "Đá cấp 7", 1), (39, 188, "Vé may mắn", 1),
                 (7, 7, "Tăng Kinh Nghiệm", 1) })
-                s.CheckinRewards.Add(R(r.Item1, r.Item2, r.Item3, r.Item4));
-            s.FirstChargeMilestones.Clear();
-            s.FirstChargeMilestones.Add(M(1, 20000, 0, R(41, 190, "Xu khóa", 50000), R(415, 171, "Đá cấp 5", 2)));
-            s.FirstChargeMilestones.Add(M(2, 50000, 0, R(41, 190, "Xu khóa", 150000), R(417, 173, "Đá cấp 7", 3)));
-            s.FirstChargeMilestones.Add(M(3, 100000, 0, R(41, 190, "Xu khóa", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1)));
+                s.Welfare.CheckinRewards.Add(R(r.Item1, r.Item2, r.Item3, r.Item4));
+            s.Welfare.FirstChargeMilestones.Clear();
+            s.Welfare.FirstChargeMilestones.Add(M(1, 20000, 0, R(41, 190, "Xu khóa", 50000), R(415, 171, "Đá cấp 5", 2)));
+            s.Welfare.FirstChargeMilestones.Add(M(2, 50000, 0, R(41, 190, "Xu khóa", 150000), R(417, 173, "Đá cấp 7", 3)));
+            s.Welfare.FirstChargeMilestones.Add(M(3, 100000, 0, R(41, 190, "Xu khóa", 250000), R(417, 173, "Đá cấp 7", 3), R(7, 7, "Tăng Kinh Nghiệm", 1)));
         }
         /// <summary>Kết quả server vẽ lên mock (toast) sau khi cửa sổ đã mở.</summary>
         static string _welfareToast;
@@ -331,11 +331,11 @@ namespace Games.EditorTools
             public string Claim(int part, uint id) => "";
         }
 
-        static HudState.PrivilegeProgram MockPrivilege()
+        static PrivilegeState.PrivilegeProgram MockPrivilege()
         {
-            HudState.Reward R(int id, int icon, string name, int qty) => new HudState.Reward { ItemId = id, Icon = icon, Name = name, Quantity = qty };
-            var p = new HudState.PrivilegeProgram { Open = true, ProgressLoaded = true, Name = "Nạp tích lũy tháng 12", EndsAt = 1798736399000, Progress = 350 };
-            (int need, int state, HudState.Reward[] rewards)[] rows =
+            WelfareState.Reward R(int id, int icon, string name, int qty) => new WelfareState.Reward { ItemId = id, Icon = icon, Name = name, Quantity = qty };
+            var p = new PrivilegeState.PrivilegeProgram { Open = true, ProgressLoaded = true, Name = "Nạp tích lũy tháng 12", EndsAt = 1798736399000, Progress = 350 };
+            (int need, int state, WelfareState.Reward[] rewards)[] rows =
             {
                 (100, 2, new[] { R(41, 190, "Xu khóa", 50000), R(415, 171, "Đá cấp 5", 2) }),
                 (300, 1, new[] { R(41, 190, "Xu khóa", 150000), R(417, 173, "Đá cấp 7", 3) }),
@@ -346,7 +346,7 @@ namespace Games.EditorTools
             };
             for (int i = 0; i < rows.Length; i++)
             {
-                var m = new HudState.Milestone { Id = 400 + i, Need = rows[i].need, State = rows[i].state };
+                var m = new WelfareState.Milestone { Id = 400 + i, Need = rows[i].need, State = rows[i].state };
                 m.Rewards.AddRange(rows[i].rewards);
                 p.Milestones.Add(m);
             }

@@ -19,7 +19,7 @@ namespace Games.Tests
             List<OwnedSkill> before = MockSkills.Current;
             try
             {
-                var s = new HudState { Skills = MockSkills.Build(1, new[] { 1 }, Tree), SkillPoints = 5 };
+                var s = new HudState { Skills = MockSkills.Build(1, new[] { 1 }, Tree), Character = { SkillPoints = 5 } };
                 MockSkills.Upgrade(s, 1000, Tree, SkillTreeSpec.Check.UpgradeCount);
                 Assert.AreEqual((1000, 1), MockSkills.LastUpgrade.Value, "c2s/1191 [mã][1]");
                 Assert.AreEqual(2, s.Skills.Find(x => x.Id == 1000).Level);

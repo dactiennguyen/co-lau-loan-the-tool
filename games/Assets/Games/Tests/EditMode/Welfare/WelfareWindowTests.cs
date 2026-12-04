@@ -36,7 +36,7 @@ namespace Games.Tests
                 GameObject reward0 = Find(page, "Reward 0").gameObject, button = Find(page, L.T("welfare.checkin.button")).gameObject;
                 int buttonAt = button.transform.GetSiblingIndex();
 
-                hud.State.Welfare.Answered();
+                hud.State.Welfare.Box.Answered();
                 WelfareView.Apply(hud.State, NetWelfareTests.Sample(true), 0);
                 hud.WelfareUpdated();
 

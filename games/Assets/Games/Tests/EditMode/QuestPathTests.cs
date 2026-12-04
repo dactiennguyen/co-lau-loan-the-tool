@@ -76,7 +76,7 @@ namespace Games.Tests
                     Keys = Keys, Body = () => Body, Places = () => Places, State = () => State,
                     Toast = Toasts.Add, Talk = Talked.Add, Label = on =>
                     {
-                        State.PathFinding = on;
+                        State.Quest.PathFinding = on;
                         Labels.Add(on);
                     },
                 };
@@ -159,7 +159,7 @@ namespace Games.Tests
             Assert.AreEqual(2, changed, "goals tới sau thì báo lại để HUD vẽ dấu hỏi");
             var s = new HudState();
             WorldScreen.ApplyQuests(s, world.Quests);
-            Assert.AreEqual(102, s.QuestTarget);
+            Assert.AreEqual(102, s.Quest.Target);
 
             // Quests mới (tiến độ đổi) vẫn giữ goals đã có.
             router.Dispatch(new Frame(Opcodes.S2C.Quests, OldQuestsPayload()));
@@ -183,10 +183,10 @@ namespace Games.Tests
         {
             var s = new HudState();
             WorldScreen.ApplyQuests(s, Quest(QuestPathSpec.KindNpc, HuongLao, HuongLao));
-            Assert.AreEqual(102, s.QuestTarget, "sqmj.a() = f[h].e = mã chỗ của NPC trong bước đang làm");
-            Assert.AreEqual((QuestPathSpec.KindNpc, 102L), (s.CurrentStep.Kind, s.CurrentStep.Target));
+            Assert.AreEqual(102, s.Quest.Target, "sqmj.a() = f[h].e = mã chỗ của NPC trong bước đang làm");
+            Assert.AreEqual((QuestPathSpec.KindNpc, 102L), (s.Quest.CurrentStep.Kind, s.Quest.CurrentStep.Target));
             WorldScreen.ApplyQuests(s, new List<QuestInfo>());
-            Assert.AreEqual(-1, s.QuestTarget, "không có nhiệm vụ");
+            Assert.AreEqual(-1, s.Quest.Target, "không có nhiệm vụ");
         }
 
         [Test]
@@ -219,7 +219,7 @@ namespace Games.Tests
             Assert.AreEqual(HuongLao, r.Talked[0].id);
             Assert.IsTrue(QuestPath.Arrived(r.Body, 480, 840), "|trái − jn.d| < 60, |đỉnh − jn.e| < 40");
             Assert.IsFalse(r.Driver.Path.Active);
-            Assert.IsFalse(r.State.PathFinding, "chữ về \"Ấn để tìm đường\"");
+            Assert.IsFalse(r.State.Quest.PathFinding, "chữ về \"Ấn để tìm đường\"");
             CollectionAssert.IsNotEmpty(r.Pressed, "phím đi qua KeyFeed như cần ảo");
             Assert.AreEqual(0, r.Keys.Bits, "nhả hết phím ảo khi tới");
             CollectionAssert.IsEmpty(r.Toasts);
@@ -242,7 +242,7 @@ namespace Games.Tests
                 GameInput.Release();
             }
             Assert.IsFalse(r.Driver.Path.Active);
-            Assert.IsFalse(r.State.PathFinding);
+            Assert.IsFalse(r.State.Quest.PathFinding);
             Assert.AreEqual(0, r.Keys.Bits, "phím ảo đã nhả");
             CollectionAssert.IsEmpty(r.Toasts, "dừng im");
         }
@@ -255,7 +255,7 @@ namespace Games.Tests
             r.Run(5);
             r.Driver.Toggle();
             Assert.IsFalse(r.Driver.Path.Active, "sqeb.j(): đang tìm thì sqa.e()");
-            Assert.IsFalse(r.State.PathFinding);
+            Assert.IsFalse(r.State.Quest.PathFinding);
             CollectionAssert.IsEmpty(r.Toasts);
         }
 
@@ -277,7 +277,7 @@ namespace Games.Tests
             r.Run(3);
             Assert.IsFalse(r.Driver.Path.Active);
             Assert.AreEqual(new[] { QuestPathSpec.NoRoute }, r.Toasts.ToArray());
-            Assert.IsFalse(r.State.PathFinding);
+            Assert.IsFalse(r.State.Quest.PathFinding);
         }
 
         [Test]
@@ -286,7 +286,7 @@ namespace Games.Tests
             var r = new Rig(M1(), 90, 672);
             r.Driver.Toggle();
             r.Run(5);
-            r.State.QuestStepIndex = 0;
+            r.State.Quest.StepIndex = 0;
             r.Run(2);
             Assert.IsFalse(r.Driver.Path.Active, "sqe.a(l, m, sqmj.a, sqmj.h): bước đổi thì sqa.e()");
             CollectionAssert.IsEmpty(r.Toasts);

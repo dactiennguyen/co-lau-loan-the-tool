@@ -55,7 +55,7 @@ namespace Games.UI.Screens
         void SyncQuestTarget()
         {
             MapEntityLayer layer = Host._view?.Entities;
-            long target = Host._hud.State.QuestTarget;
+            long target = Host._hud.State.Quest.Target;
             if (layer == null || (layer == _questLayer && target == _questTarget)) return;
             bool fresh = layer != _questLayer;
             _questLayer = layer;

@@ -26,11 +26,11 @@ namespace Games.UI.Screens
                 case "firstcharge": FirstCharge(); return true;
                 case "welfare-calendar": Welfare(); return ScrollToEnd(WelfareScrollPath);
                 case "welfare-giftcode-used": // mock: kết quả server trả sau khi bấm Xác nhận (so với game gốc)
-                    _hud.State.Gift.Result(false, L.T("giftcode.mock.already_used"));
+                    _hud.State.Welfare.Gift.Result(false, L.T("giftcode.mock.already_used"));
                     Welfare();
                     return Press(WelfareWin + L.T("welfare.tab.giftcode"));
                 case "welfare-online-end": Welfare(); Press(WelfareWin + L.T("welfare.tab.online")); return ScrollToEnd(WelfareScrollPath);
-                case "chat-near": Chat(HudState.ChatNear); return true;
+                case "chat-near": Chat(ChatState.ChatNear); return true;
                 case "community": Community(); return true;
                 case "market": Market(); return true;
                 case "market-sell": Market(); return Press("Frame/Content/" + L.T("market.tab.sell"));
@@ -41,7 +41,7 @@ namespace Games.UI.Screens
             }
             if (name.StartsWith("ranking-") && int.TryParse(name.Substring("ranking-".Length), out int r))
             {
-                _hud.State.RankTabIndex = r;
+                _hud.State.Ranking.TabIndex = r;
                 Ranking();
                 return true;
             }

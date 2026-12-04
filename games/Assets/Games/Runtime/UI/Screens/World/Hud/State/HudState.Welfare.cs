@@ -6,6 +6,12 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
+        public WelfareState Welfare { get; } = new WelfareState();
+    }
+
+    public sealed class WelfareState
+    {
+        public bool Dot;
         public int LuckyFlips;
         public int CheckinDay = 1;
         public bool CheckedIn;
@@ -60,9 +66,9 @@ namespace Games.UI.Screens
         public List<Milestone> FirstChargeMilestones = new List<Milestone>();
 
         /// <summary>Online: đã có WelfareInfo của server (như cờ <c>sqy.f</c> của game gốc); Offline luôn false.</summary>
-        public bool WelfareLoaded;
+        public bool Loaded;
 
         /// <summary>Online: nút Điểm danh, Nhận quà đang chờ trả lời.</summary>
-        public readonly WelfareBox Welfare = new WelfareBox();
+        public readonly WelfareBox Box = new WelfareBox();
     }
 }

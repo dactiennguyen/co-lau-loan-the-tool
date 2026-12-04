@@ -44,15 +44,15 @@ namespace Games.Dev
             int stack = d?.stack ?? 1;
             if (quantity < 1 || quantity > System.Math.Max(1, stack)) return "Số lượng không chính xác!";
             long cost = (long)row.Price * quantity;
-            long have = row.Currency == 1 ? s.XuLock : row.Currency == 2 ? s.Luong : s.Xu;
+            long have = row.Currency == 1 ? s.Money.XuLock : row.Currency == 2 ? s.Money.Luong : s.Money.Xu;
             string money = row.Currency >= 0 && row.Currency < MoneyNames.Length ? MoneyNames[row.Currency] : "Xu";
             if (have < cost) return "Không đủ " + money + " để thực hiện";
             var it = new ItemStack { ItemId = (int)row.ItemId, Quantity = quantity, Locked = row.Currency == 1 };
             if (d != null && d.durability > 0) it.Durability = d.durability;
             if (!MockWorld.AddToBag(s, it)) return "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
-            if (row.Currency == 1) s.XuLock -= cost;
-            else if (row.Currency == 2) s.Luong -= cost;
-            else s.Xu -= cost;
+            if (row.Currency == 1) s.Money.XuLock -= cost;
+            else if (row.Currency == 2) s.Money.Luong -= cost;
+            else s.Money.Xu -= cost;
             return "Bạn vừa mua thành công! " + quantity + " " + (d?.name ?? row.Name);
         }
     }

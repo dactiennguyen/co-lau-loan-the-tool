@@ -106,11 +106,11 @@ namespace Games.UI.Screens
         {
             if (daily == null)
             {
-                s.SideQuestTitle = s.SideQuestGoal = "";
+                s.Quest.SideTitle = s.Quest.SideGoal = "";
                 return;
             }
-            s.SideQuestTitle = daily.Name ?? "";
-            s.SideQuestGoal = DailyNews.Goal(daily.Text, daily.Progress, daily.Target);
+            s.Quest.SideTitle = daily.Name ?? "";
+            s.Quest.SideGoal = DailyNews.Goal(daily.Text, daily.Progress, daily.Target);
         }
     }
 

@@ -34,7 +34,7 @@ namespace Games.Tests
             {
                 info = new HudInfo((RectTransform)host.transform, () => { });
                 var c = new CharacterRecord { name = "test", level = 55, weapon = 83100, weaponLevel = 16, weaponElement = 1, wing = 130000, aura = 4 };
-                info.Show(c, null, new HudState { Hp = 1240, MaxHp = 1240, ExpPercent = 37.4f });
+                info.Show(c, null, new HudState { Character = { Hp = 1240, MaxHp = 1240, ExpPercent = 37.4f } });
                 Transform portrait = host.transform.Find("Info/Portrait");
                 Assert.NotNull(portrait);
                 Assert.AreEqual(Spec.CircleRadius * 2 * HudStageSpec.Scale, ((RectTransform)portrait).sizeDelta.x, 0.01f);

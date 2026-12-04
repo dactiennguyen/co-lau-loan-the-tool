@@ -97,15 +97,15 @@ namespace Games.Tests
         [Test]
         public void Region_data_is_empty_safe()
         {
-            var s = new HudState { WorldRegions = new System.Collections.Generic.List<HudState.WorldRegion>(), CurrentRegion = 40 };
+            var s = new HudState { WorldMap = { Regions = new System.Collections.Generic.List<WorldMapState.WorldRegion>(), CurrentRegion = 40 } };
             Assert.AreEqual(0, WorldMapRules.LevelOf(s, CoPhong));
             Assert.IsFalse(WorldMapRules.LockedOf(s, CoPhong));
             Assert.AreEqual(-1, WorldMapRules.CurrentOf(s));
             Assert.AreEqual(Spec.DefaultRegion, WorldMapRules.FirstSelected(-1));
             Assert.AreEqual(CoPhong, WorldMapRules.FirstSelected(CoPhong));
-            s.WorldRegions.Add(new HudState.WorldRegion { Level = 0 });
-            s.WorldRegions.Add(new HudState.WorldRegion { Level = 10 });
-            s.WorldRegions.Add(new HudState.WorldRegion { Level = 130, Locked = true });
+            s.WorldMap.Regions.Add(new WorldMapState.WorldRegion { Level = 0 });
+            s.WorldMap.Regions.Add(new WorldMapState.WorldRegion { Level = 10 });
+            s.WorldMap.Regions.Add(new WorldMapState.WorldRegion { Level = 130, Locked = true });
             Assert.AreEqual(130, WorldMapRules.LevelOf(s, CoPhong));
             Assert.IsTrue(WorldMapRules.LockedOf(s, CoPhong));
             Assert.IsFalse(WorldMapRules.LockedOf(null, CoPhong));

@@ -498,7 +498,7 @@ namespace Games.UI.Screens
         {
             _gate.Noticed();
             NpcDialog.Replied();
-            _hud.State.Welfare.Answered(); // server từ chối Phúc lợi (đang trong trận…) chỉ gửi Notice, không có WelfareInfo
+            _hud.State.Welfare.Box.Answered(); // server từ chối Phúc lợi (đang trong trận…) chỉ gửi Notice, không có WelfareInfo
         }
 
         void OnQuests(IReadOnlyList<QuestInfo> quests)
@@ -525,29 +525,29 @@ namespace Games.UI.Screens
         internal static void ApplyQuests(HudState s, IReadOnlyList<QuestInfo> quests)
         {
             QuestInfo q = quests.Count > 0 ? quests[0] : null;
-            s.QuestSteps = new List<HudState.QuestStep>();
+            s.Quest.Steps = new List<QuestState.QuestStep>();
             if (q == null)
             {
-                s.QuestId = s.QuestStepIndex = s.QuestProgress = 0;
-                s.QuestName = s.QuestDescription = s.QuestTitle = s.QuestGoal = "";
+                s.Quest.Id = s.Quest.StepIndex = s.Quest.Progress = 0;
+                s.Quest.Name = s.Quest.Description = s.Quest.Title = s.Quest.Goal = "";
                 return;
             }
             foreach (QuestStepInfo st in q.Steps)
-                s.QuestSteps.Add(new HudState.QuestStep
+                s.Quest.Steps.Add(new QuestState.QuestStep
                 {
                     Text = st.Text, Required = (int)Math.Max(1, st.Need), Place = st.Place, Kind = st.Kind,
                     Target = st.Target == QuestStepInfo.NoPlace ? -1 : st.Target,
                 });
-            s.QuestId = (int)q.Id;
-            s.QuestStepIndex = q.Step;
-            s.QuestProgress = (int)q.Progress;
-            s.QuestName = s.QuestTitle = q.Name;
-            s.QuestDescription = q.Description;
-            if (q.Step >= q.Steps.Count) s.QuestGoal = L.T("quest.hud.await_reward");
+            s.Quest.Id = (int)q.Id;
+            s.Quest.StepIndex = q.Step;
+            s.Quest.Progress = (int)q.Progress;
+            s.Quest.Name = s.Quest.Title = q.Name;
+            s.Quest.Description = q.Description;
+            if (q.Step >= q.Steps.Count) s.Quest.Goal = L.T("quest.hud.await_reward");
             else
             {
                 QuestStepInfo st = q.Steps[q.Step];
-                s.QuestGoal = st.Need > 1 ? $"{st.Text} ({q.Progress}/{st.Need})" : st.Text;
+                s.Quest.Goal = st.Need > 1 ? $"{st.Text} ({q.Progress}/{st.Need})" : st.Text;
             }
         }
 
@@ -577,8 +577,8 @@ namespace Games.UI.Screens
             RemotePlayers p = _players;
             _hud.ChatHandler = (channel, text) => channel switch
             {
-                HudState.ChatNear => p.SendChat(ChatMessage.Map, text) ? "" : RemoteWorldSource.Lost,
-                HudState.ChatWorld => p.SendChat(ChatMessage.World, text) ? "" : RemoteWorldSource.Lost,
+                ChatState.ChatNear => p.SendChat(ChatMessage.Map, text) ? "" : RemoteWorldSource.Lost,
+                ChatState.ChatWorld => p.SendChat(ChatMessage.World, text) ? "" : RemoteWorldSource.Lost,
                 _ => RemoteWorldSource.NotConnected,
             };
             _hud.ZoneHandler = zone => p.SwitchZone(zone) ? "" : RemoteWorldSource.Lost;
@@ -627,11 +627,11 @@ namespace Games.UI.Screens
             _hud.GiftHandler = null;
             _hud.WelfareHandler = null;
             if (_welfare == null) return;
-            GiftCodeBox box = _hud.State.Gift;
+            GiftCodeBox box = _hud.State.Welfare.Gift;
             if (_welfareGeneration != _welfare.Generation)
             {
                 box.Reset(); // phiên mới: bỏ lần chờ của phiên cũ
-                _hud.State.Welfare.Answered();
+                _hud.State.Welfare.Box.Answered();
             }
             _welfareGeneration = _welfare.Generation;
             _welfare.GiftCodeResult += OnGiftResult;
@@ -647,7 +647,7 @@ namespace Games.UI.Screens
             _welfareDirty = true;
         }
 
-        void OnGiftResult(bool ok, string text) => _hud.State.Gift.Result(ok, text);
+        void OnGiftResult(bool ok, string text) => _hud.State.Welfare.Gift.Result(ok, text);
 
         bool _welfareDirty;
 
@@ -658,7 +658,7 @@ namespace Games.UI.Screens
         /// hay nhận mốc, thì server đã gửi Notice cùng lời nên không báo lại. Ô quà vừa nhận (sql.k) game gốc vẽ thế nào chưa đọc: chưa vẽ.</summary>
         void OnWelfareResult(WelfareResult r)
         {
-            _hud.State.Welfare.Answered();
+            _hud.State.Welfare.Box.Answered();
             if (r.What == WelfareMessages.CheckIn && r.Ok) Toast(r.Text);
             _welfareDirty = true;
         }
@@ -668,7 +668,7 @@ namespace Games.UI.Screens
         {
             if (!_welfareDirty || _welfare == null) return;
             _welfareDirty = false;
-            if (_welfare.Info != null) _hud.State.Welfare.Answered(); // tiến độ mới cũng hết chờ (sqy.a(sqbe) đặt g = 0)
+            if (_welfare.Info != null) _hud.State.Welfare.Box.Answered(); // tiến độ mới cũng hết chờ (sqy.a(sqbe) đặt g = 0)
             WorldSource?.ApplyWelfare(_hud.State, _welfare.Info, _welfare.Dots);
             if (_view != null) _hud.WelfareUpdated();
         }
@@ -688,9 +688,9 @@ namespace Games.UI.Screens
         void ShowChat(ChatMessage m, bool bubble)
         {
             // Người bị chặn chat: không dòng, không bóng (docs/app/events/09-players-chat.md#chặn-chat-và-báo-cáo, MN2).
-            if (_hud.State.IsBlocked((long)m.From)) return;
-            int channel = m.Channel == ChatMessage.Map ? HudState.ChatNear : m.Channel == ChatMessage.World ? HudState.ChatWorld : HudState.ChatSystem;
-            _hud.Hear(new HudState.ChatLine { Channel = channel, Name = m.From == 0 ? "" : m.Name, Text = m.Text, SenderId = (long)m.From });
+            if (_hud.State.Social.IsBlocked((long)m.From)) return;
+            int channel = m.Channel == ChatMessage.Map ? ChatState.ChatNear : m.Channel == ChatMessage.World ? ChatState.ChatWorld : ChatState.ChatSystem;
+            _hud.Hear(new ChatState.ChatLine { Channel = channel, Name = m.From == 0 ? "" : m.Name, Text = m.Text, SenderId = (long)m.From });
             if (bubble) MapView.SayFromServer(_view, _players, App != null && App.Character != null ? App.Character.name : null, m);
         }
 
@@ -698,19 +698,19 @@ namespace Games.UI.Screens
         void ApplyZone()
         {
             HudState s = _hud.State;
-            if (_players.ZoneCount > 0) s.ZoneCount = _players.ZoneCount;
-            s.Zone = _players.Zone;
+            if (_players.ZoneCount > 0) s.Zone.Count = _players.ZoneCount;
+            s.Zone.Current = _players.Zone;
             IReadOnlyList<ZoneRow> rows = _players.Zones;
-            int n = s.ZoneCount;
+            int n = s.Zone.Count;
             foreach (ZoneRow z in rows) n = Math.Max(n, z.Zone + 1);
-            s.ZoneCount = n;
-            s.ZonePopulation = new int[n];
-            s.ZoneStatus = new int[n];
+            s.Zone.Count = n;
+            s.Zone.Population = new int[n];
+            s.Zone.Status = new int[n];
             foreach (ZoneRow z in rows)
             {
-                s.ZonePopulation[z.Zone] = z.Count;
-                s.ZoneStatus[z.Zone] = z.Crowd;
-                s.ZoneCapacity = z.Max;
+                s.Zone.Population[z.Zone] = z.Count;
+                s.Zone.Status[z.Zone] = z.Crowd;
+                s.Zone.Capacity = z.Max;
             }
         }
 

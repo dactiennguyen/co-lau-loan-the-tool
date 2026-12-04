@@ -39,16 +39,16 @@ namespace Games.Tests
         [Test]
         public void ChatChannelsFollowSqfAndSqbaRead0312()
         {
-            Assert.AreEqual("Lân cận", HudState.ChatChannelName(HudState.ChatNear));
-            Assert.AreEqual("Hệ thống", HudState.ChatChannelName(HudState.ChatSystem));
-            Assert.AreEqual("Chung", HudState.ChatChannelName(6));
-            Assert.AreEqual("Chung", HudState.ChatChannelName(-1));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.Near), WorldChatWindow.ChannelColor(HudState.ChatAll));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.Near), WorldChatWindow.ChannelColor(HudState.ChatNear));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.World), WorldChatWindow.ChannelColor(HudState.ChatWorld));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.Clan), WorldChatWindow.ChannelColor(HudState.ChatClan));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.Private), WorldChatWindow.ChannelColor(HudState.ChatPrivate));
-            Assert.AreEqual(UiColor.Of(Palette.Chat.Other), WorldChatWindow.ChannelColor(HudState.ChatSystem));
+            Assert.AreEqual("Lân cận", ChatState.ChatChannelName(ChatState.ChatNear));
+            Assert.AreEqual("Hệ thống", ChatState.ChatChannelName(ChatState.ChatSystem));
+            Assert.AreEqual("Chung", ChatState.ChatChannelName(6));
+            Assert.AreEqual("Chung", ChatState.ChatChannelName(-1));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.Near), WorldChatWindow.ChannelColor(ChatState.ChatAll));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.Near), WorldChatWindow.ChannelColor(ChatState.ChatNear));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.World), WorldChatWindow.ChannelColor(ChatState.ChatWorld));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.Clan), WorldChatWindow.ChannelColor(ChatState.ChatClan));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.Private), WorldChatWindow.ChannelColor(ChatState.ChatPrivate));
+            Assert.AreEqual(UiColor.Of(Palette.Chat.Other), WorldChatWindow.ChannelColor(ChatState.ChatSystem));
             Assert.AreEqual(UiColor.Of(Palette.Chat.Near), WorldChatWindow.ChannelColor(6));
         }
 
