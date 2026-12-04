@@ -257,6 +257,11 @@ impl Presence {
         n
     }
 
+    /// Mọi người đang hiện trên bản đồ nhận gói này; trả số người.
+    pub(crate) fn send_everyone(&self, opcode: u16, body: &[u8]) -> usize {
+        send_all(&mut self.lock(), opcode, &body.into())
+    }
+
     /// Mọi người đang hiện trên bản đồ nhận `Event::Refresh`; trả số người.
     pub(crate) fn refresh_all(&self) -> usize {
         send_all(&mut self.lock(), REFRESH, &Arc::from(&[][..]))

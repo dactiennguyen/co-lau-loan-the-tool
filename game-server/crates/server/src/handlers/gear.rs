@@ -46,6 +46,13 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
     if conn.character_id.is_none() || conn.pos.is_none() {
         return Ok(());
     }
+    // Đang trong trận: trận giữ chỉ số lúc vào trận, gửi CharacterInfo giữa trận dễ làm client vẽ sai máu. Trận xong
+    // vòng phiên (`router`) gọi lại.
+    if conn.fight.is_some() {
+        conn.gear_stale = true;
+        return Ok(());
+    }
+    conn.gear_stale = false;
     let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? else {
         return Ok(());
     };

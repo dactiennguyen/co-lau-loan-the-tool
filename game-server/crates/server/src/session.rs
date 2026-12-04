@@ -170,6 +170,8 @@ pub(crate) struct Conn {
     pub(crate) character_id: Option<i64>,
     pub(crate) pos: Option<Pos>,
     pub(crate) fight: Option<Fight>,
+    /// Bản `[gear]` đổi lúc đang trong trận: gửi lại chỉ số khi trận xong (`handlers::gear::refresh`).
+    pub(crate) gear_stale: bool,
     pub(crate) login_fails: u32,
     /// Băm mật khẩu của tài khoản lúc đăng nhập hay đăng ký. EnterGame thấy khác (quản trị viên vừa đặt lại mật khẩu) thì
     /// bắt đăng nhập lại.

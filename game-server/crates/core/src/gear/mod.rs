@@ -80,7 +80,8 @@ pub fn new_roll(rng: &mut Rng) -> u32 {
 
 fn scaled(cat: &Catalog, v: u32, quality: u8) -> u32 {
     let pct = cat.gear.quality_percent[(quality as usize).min(3)] as u64;
-    ((v as u64 * pct + 50) / 100) as u32
+    // Không tràn khi bảng có số lớn (đã chặn ở `config::problems`, đây là chốt cuối).
+    ((v as u64 * pct + 50) / 100).min(u32::MAX as u64) as u32
 }
 
 fn pick(r: &StatRange, rng: &mut Rng) -> u32 {

@@ -42,4 +42,13 @@ pub mod admin_support {
     pub fn resend_gear(shared: &crate::Shared) -> usize {
         shared.presence.refresh_all()
     }
+
+    /// Bản `open` vừa đổi: mọi người online nhận lại bảng phí đập trứng, mở rương (client chỉ hỏi một lần lúc vào
+    /// game). Trả số người.
+    pub fn resend_open_fees(shared: &crate::Shared) -> usize {
+        let body = crate::packets::open::fees_body(&shared.cat());
+        shared
+            .presence
+            .send_everyone(game_protocol::s2c::OPEN_FEES, &body)
+    }
 }

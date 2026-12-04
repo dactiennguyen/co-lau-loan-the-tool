@@ -113,8 +113,8 @@ Một lần mở: bảng là dòng cuối có `min_level` ≤ cấp nhân vật;
 Lúc khởi động server kiểm: món có thật và không khai hai lần, `currency` 0–2, phí tối đa 10⁹, `level` tối đa 1.000, 1–50 phần quà, mỗi phần quà `weight` > 0, mỗi phần quà đúng một trong `item`, `gear`; quà `item` có thật (hay tiền 40–42), `1 ≤ min ≤ max` (tối đa 1.000.000 với tiền; với món tối đa 999 và không quá số chồng tối đa `stack` của món). Quà `gear`: không khai `min`, `max`; `plus` 0–16, `quality` 0–3; 1–20 bảng, `min_level` tăng dần, bảng đầu không cao hơn `level` của món; mỗi bảng 1–200 món, món là trang bị (không thú cưng, không cánh) có cấp mặc không quá `min_level`, có ít nhất một món cho nam và một món cho nữ.
 
 **Số trong world.toml là mặc định, admin sửa được** (04/12): khoá cấu hình `open` thay cả `[[open]]` lúc chạy, màn **Mở hộp**
-(`/open`, [admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)), kiểm như trên. Lần đập sau dùng bảng mới; bảng phí OpenFees gửi
-lúc vào game cũng theo bản mới. Cảnh báo, không chặn (`open::warnings`, chỉ với hộp khác mặc định): % ra của quà hiếm (đá cấp
+(`/open`, [admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)), kiểm như trên. Lần đập sau dùng bảng mới; lưu xong mọi người online
+nhận lại bảng phí OpenFees (client chỉ hỏi một lần lúc vào game). Cảnh báo, không chặn (`open::warnings`, chỉ với hộp khác mặc định): % ra của quà hiếm (đá cấp
 ≥ 5, món đập được khác, trang bị Sử Thi) gấp hơn 3 lần mặc định hay mặc định không có; kỳ vọng mỗi lần mở
 (`open::expected_value`) cao hơn phí. Kỳ vọng tính theo Xu: Xu, Xu khóa 1; Lượng theo `[luong_exchange]`; món theo `sell`,
 không có thì giá rẻ nhất ở cửa hàng NPC; món chưa có giá tính 0 và quà trang bị lấy giá trung bình các món của bảng (chưa tính

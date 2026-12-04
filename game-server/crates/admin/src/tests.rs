@@ -1885,6 +1885,22 @@ async fn config_flags_a_world_toml_change_after_a_saved_override() {
         flags(&get(&app3, path).await.json()),
         (json!(true), json!(false))
     );
+    // Sửa tiếp bản đang lệch (một ô) không tắt cờ: các ô khác vẫn là số của world.toml cũ.
+    let mut edited = get(&app3, path).await.json()["value"].clone();
+    edited["xu"] = json!(before.xu + 2000);
+    let r = call(
+        &app3,
+        Method::PUT,
+        path,
+        Some(json!({ "value": edited, "note": "Sửa tiếp" })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(
+        flags(&get(&app3, path).await.json()),
+        (json!(true), json!(false)),
+        "sửa tiếp giữ dấu cũ"
+    );
 
     // Về mặc định: cờ tắt; không còn bản sửa để giữ.
     let r = delete(&app3, path).await;
@@ -3292,6 +3308,25 @@ async fn round_two_keys_are_editable_and_world_bosses_wait_for_the_open_session(
     .await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
     assert!(r.text.contains("Boss đang mở phiên"), "{}", r.text);
+    // Thử trước lúc bị chặn vẫn trả khác biệt thật (không báo "giống hệt").
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/world_bosses?dryRun=true",
+        Some(json!({ "value": bosses })),
+    )
+    .await;
+    let d = r.json();
+    assert_eq!(d["applied"], false, "{d}");
+    assert!(!d["problems"].as_array().unwrap().is_empty(), "{d}");
+    assert!(
+        d["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["path"].as_str().unwrap().ends_with("hp")),
+        "{d}"
+    );
     // Hạ boss (phiên hết, chờ ra lại): sửa được; boss đã chết giữ máu 0, phiên sau lấy máu mới.
     {
         let now = game_core::common::time::now_ms();

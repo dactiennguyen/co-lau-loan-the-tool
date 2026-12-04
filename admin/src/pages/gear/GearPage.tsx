@@ -130,7 +130,7 @@ function SetsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearSetT
 /** Ô nhập dãy số "1, 2, 3": giữ chữ đang gõ, đọc ra số khi hợp lệ. */
 function NumberList({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
   const [text, setText] = useState<string | null>(null)
-  const bad = value.length === 0 || value.length > PLUS_MAX || value.some((v, i) => i > 0 && v < value[i - 1])
+  const bad = value.length === 0 || value.length > PLUS_MAX || value.some((v, i) => v > STAT_VALUE_MAX || (i > 0 && v < value[i - 1]))
   return (
     <Space orientation="vertical" size={2}>
       <Input

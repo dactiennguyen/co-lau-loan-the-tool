@@ -421,6 +421,9 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         if p.add.is_empty() || p.add.len() > PLUS_MAX || p.add.windows(2).any(|w| w[0] > w[1]) {
             out.push(format!("{at}: add cần 1–{PLUS_MAX} số không giảm"));
         }
+        if p.add.iter().any(|v| *v > STAT_VALUE_MAX) {
+            out.push(format!("{at}: add mỗi số ≤ {STAT_VALUE_MAX}"));
+        }
     }
     let mut last = None;
     for b in &g.drop_quality {

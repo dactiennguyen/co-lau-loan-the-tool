@@ -25,6 +25,9 @@ where
         let now_ms = common::time::now_ms();
         handlers::effects::watch(w, conn, now_ms).await?;
         handlers::auto::watch(w, shared, conn, peer).await?;
+        if conn.gear_stale && conn.fight.is_none() {
+            handlers::gear::refresh(w, shared, conn, peer).await?;
+        }
         let turn_at = conn.fight.as_ref().and_then(|f| f.deadline);
         let wake = [turn_at, presence::due(conn)]
             .into_iter()

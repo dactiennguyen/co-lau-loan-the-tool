@@ -342,6 +342,22 @@ fn bad_tables_are_reported() {
 }
 
 #[test]
+fn huge_plus_values_are_refused_and_never_wrap() {
+    let mut cat = with_kind(Catalog::builtin());
+    cat.gear.plus.push(PlusRow {
+        tier: 999,
+        stat: Stat::Hp,
+        add: vec![4_000_000_000],
+    });
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(out.iter().any(|p| p.contains("add mỗi số")), "{out:?}");
+    // Chốt cuối khi số lớn lọt qua: không quay vòng về số nhỏ.
+    cat.gear.quality_percent = [1000; 4];
+    assert_eq!(plus_add(&cat, 999, Stat::Hp, 10, 16, 3), u32::MAX);
+}
+
+#[test]
 fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
     let cat = Catalog::builtin();
     let id = weapon51(&cat);

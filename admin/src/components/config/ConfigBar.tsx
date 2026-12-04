@@ -213,6 +213,14 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
               Bản đang chạy (cột trái) so với world.toml server đang nạp (cột phải). Chỉ xem, không đổi gì.
             </Typography.Text>
             <ChangesTable changes={r.changes} labels={['Đang chạy', 'world.toml']} empty="Bản đang chạy giống hệt world.toml." />
+            {r.problems.length > 0 && (
+              <Alert
+                type="warning"
+                showIcon
+                title="Lúc này chưa về mặc định được (bảng trên vẫn đúng)"
+                description={<Problems items={r.problems} />}
+              />
+            )}
           </Space>
         ),
       })

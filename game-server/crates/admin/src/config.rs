@@ -150,7 +150,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, welfare, daily, world_bosses")),
+    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),
@@ -267,8 +267,14 @@ pub(crate) async fn apply(
     }
     // Một lần sửa mỗi lúc: đọc phiên bản, kiểm, lưu, thay bản đang chạy liền một mạch.
     let _guard = a.config_lock.lock().await;
-    let current_version = version_of(a, key).await?.map_or(0, |r| r.id);
+    let current = version_of(a, key).await?;
+    let current_version = current.as_ref().map_or(0, |r| r.id);
+    // Dấu mặc định của bản sửa đang chạy (bản lỗi lúc khởi động thì đang chạy mặc định: không có).
+    let running_base = current
+        .filter(|r| r.value.is_some() && !a.shared.catalog.invalid().contains_key(key))
+        .map(|r| r.base_hash);
     let reset = matches!(next, Next::Reset);
+    let keep = matches!(next, Next::Keep);
     let r = async move {
         if let Some(v) = version.filter(|v| *v != current_version) {
             return Err(ApiError::new(
@@ -282,10 +288,19 @@ pub(crate) async fn apply(
         let (cat, def) = (a.shared.cat(), a.shared.catalog.default_catalog());
         // Dấu mặc định lưu kèm: bản cũ đem lại thì giữ dấu của nó, còn lại là dấu world.toml đang nạp.
         let mut kept_base = None;
+        // Sửa tiếp một bản sửa đang chạy (cả mục hay một ô) giữ dấu của bản đó: `world.toml` đổi sau lúc lưu thì vẫn
+        // báo lệch, các ô không đụng tới vẫn là số cũ. Chỉ "Giữ bản sửa" hay về mặc định mới tắt báo lệch.
+        let edit_base = running_base;
         let next = match next {
-            Next::Value(v) => Some(v),
+            Next::Value(v) => {
+                kept_base = edit_base;
+                Some(v)
+            }
             Next::Reset => None,
-            Next::Edit(f) => Some(f(&cat)?),
+            Next::Edit(f) => {
+                kept_base = edit_base;
+                Some(f(&cat)?)
+            }
             Next::Restore { value, base_hash } => {
                 kept_base = Some(base_hash);
                 Some(value)
@@ -301,7 +316,8 @@ pub(crate) async fn apply(
         };
         // Boss thế giới đang mở phiên: chờ phiên kết thúc (máu, bảng thưởng của phiên đang đánh không đổi giữa chừng).
         let result = match result {
-            Ok(n) if key == tuning::WORLD_BOSSES => match a.shared.bosses.busy(&n)[..] {
+            // "Giữ bản sửa" không đổi số nào: không cần chờ phiên boss.
+            Ok(n) if key == tuning::WORLD_BOSSES && !keep => match a.shared.bosses.busy(&n)[..] {
                 [] => Ok(n),
                 ref busy => Err(vec![game_i18n::vi(&AdminError::WorldBossOpen {
                     spawns: format!("{busy:?}"),
@@ -310,9 +326,13 @@ pub(crate) async fn apply(
             },
             r => r,
         };
-        let changes = match &result {
-            Ok(n) => tuning::diff(&value_of(key, &cat, &def), &value_of(key, n, &def)),
-            Err(_) => Vec::new(),
+        // Không qua kiểm tra vẫn trả khác biệt (so bản gửi lên, hay `world.toml` khi về mặc định), để màn "So với mặc
+        // định" không báo "giống hệt" chỉ vì bản đó đang bị chặn (boss đang mở phiên, bản sửa khác tham chiếu tới…).
+        let cur_value = value_of(key, &cat, &def);
+        let changes = match (&result, &next) {
+            (Ok(n), _) => tuning::diff(&cur_value, &value_of(key, n, &def)),
+            (Err(_), Some(v)) => tuning::diff(&cur_value, v),
+            (Err(_), None) => tuning::diff(&cur_value, &value_of(key, &def, &def)),
         };
         let problems = result.as_ref().err().cloned().unwrap_or_default();
         let warnings = match &result {
@@ -365,6 +385,16 @@ pub(crate) async fn apply(
             })
             .await?;
         a.shared.catalog.replace(next_cat, key);
+        if out.changes.is_empty() {
+            // Không số nào đổi ("Giữ bản sửa", lưu lại y nguyên): khỏi gửi lại cho người chơi.
+            out.applied = true;
+            out.version = id;
+            return Ok(out);
+        }
+        if key == tuning::OPEN {
+            // Phí mở trứng/rương: client chỉ hỏi một lần lúc vào game, gửi lại cho mọi người đang online.
+            game_server::admin_support::resend_open_fees(&a.shared);
+        }
         if key == tuning::MAP_BOSSES {
             // Đồng hồ boss bản đồ cũng tự đồng bộ mỗi 0,5 s; gọi luôn để bảng trạng thái đúng ngay.
             game_server::admin_support::map_boss_refresh(&a.shared);
