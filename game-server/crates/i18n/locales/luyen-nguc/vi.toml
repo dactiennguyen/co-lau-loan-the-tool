@@ -1,0 +1,4 @@
+# Luyện Ngục (docs/rules/luyen-nguc.md). Lỗi: core::luyen_nguc::LuyenNgucError; thông báo: LuyenNgucNotice (cùng câu).
+[luyen-nguc]
+# Lời của game gốc lúc thách đấu quái mà thiếu nhẫn và lúc vào tầng (`s2c/1256`, HB1 02/12, đúng từng chữ).
+need_ring = "Cần đeo Nhẫn Luyện Ngục %{floor} trở lên còn độ bền để đánh quái ở đây"

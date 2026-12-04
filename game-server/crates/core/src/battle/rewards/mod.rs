@@ -1,6 +1,6 @@
 //! Kết quả trận ghi vào nhân vật; hao độ bền sau trận. Luật: docs/rules/battle.md#phần-thưởng
 
-use super::{Battle, BattleResult};
+use super::{Battle, BattleNotice, BattleResult};
 use crate::action::Outcome;
 use crate::characters;
 use crate::data::{Catalog, MobDef};
@@ -69,8 +69,7 @@ pub fn apply_result_with(
         r.lost_exp = lose.min(c.exp);
         c.exp -= r.lost_exp;
         if !surrendered {
-            out.notices
-                .push(format!("Thua trận, mất {} kinh nghiệm", r.lost_exp));
+            out.notices.push(BattleNotice::LostExp { exp: r.lost_exp });
         }
     }
     if result != BattleResult::Won {
@@ -110,14 +109,16 @@ pub fn apply_result_with(
         }
         r.xu = mob.xu + b.xu;
     } else {
-        out.notices.push(format!(
-            "Cao hơn {} quá {} cấp: không có thưởng",
-            mob.name, rules.reward_max_gap
-        ));
+        out.notices.push(BattleNotice::NoReward {
+            mob: mob.name.clone(),
+            gap: rules.reward_max_gap,
+        });
     }
     c.xu = c.xu.saturating_add(r.xu);
     if characters::gain_exp(c, r.exp, cat) > 0 {
-        out.notices.push(format!("Lên cấp {}!", p.character.level));
+        out.notices.push(BattleNotice::LevelUp {
+            level: p.character.level,
+        });
     }
     quests::battle_over(cat, p, mob.id, b.dealt, true, out);
     let rewarded = d <= rules.reward_max_gap as i32;

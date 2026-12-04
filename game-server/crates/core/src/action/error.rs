@@ -3,7 +3,11 @@ use std::fmt;
 use strum::EnumIter;
 
 use super::message::{Msg, TEXT_KEY};
+use crate::auto::AutoError;
+use crate::battle::BattleError;
+use crate::boss::BossError;
 use crate::inventory::InventoryError;
+use crate::luyen_nguc::LuyenNgucError;
 
 /// Lỗi dùng ở nhiều nghiệp vụ (i18n `common.*`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
@@ -69,6 +73,10 @@ pub enum GameError {
     Inventory(InventoryError),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
+    Battle(BattleError),
+    Boss(BossError),
+    LuyenNguc(LuyenNgucError),
+    Auto(AutoError),
 }
 
 impl GameError {
@@ -88,6 +96,10 @@ impl Msg for GameError {
             Self::Protocol(e) => e.key(),
             Self::Inventory(e) => e.key(),
             Self::Text(_) => TEXT_KEY,
+            Self::Battle(e) => e.key(),
+            Self::Boss(e) => e.key(),
+            Self::LuyenNguc(e) => e.key(),
+            Self::Auto(e) => e.key(),
         }
     }
 
@@ -97,6 +109,10 @@ impl Msg for GameError {
             Self::Protocol(e) => e.args(),
             Self::Inventory(e) => e.args(),
             Self::Text(s) => vec![("text", s.clone())],
+            Self::Battle(e) => e.args(),
+            Self::Boss(e) => e.args(),
+            Self::LuyenNguc(e) => e.args(),
+            Self::Auto(e) => e.args(),
         }
     }
 }
@@ -147,5 +163,29 @@ impl From<InventoryError> for GameError {
 impl PartialEq<&str> for GameError {
     fn eq(&self, other: &&str) -> bool {
         matches!(self, Self::Text(s) if s == other)
+    }
+}
+
+impl From<BattleError> for GameError {
+    fn from(e: BattleError) -> Self {
+        Self::Battle(e)
+    }
+}
+
+impl From<BossError> for GameError {
+    fn from(e: BossError) -> Self {
+        Self::Boss(e)
+    }
+}
+
+impl From<LuyenNgucError> for GameError {
+    fn from(e: LuyenNgucError) -> Self {
+        Self::LuyenNguc(e)
+    }
+}
+
+impl From<AutoError> for GameError {
+    fn from(e: AutoError) -> Self {
+        Self::Auto(e)
     }
 }

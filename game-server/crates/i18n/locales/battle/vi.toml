@@ -1,0 +1,21 @@
+# Trận đấu, thách đấu, giữ quái to, kết quả trận (docs/rules/battle.md).
+# Lỗi: core::battle::BattleError; thông báo: core::battle::BattleNotice.
+[battle]
+over = "Trận đã kết thúc"
+not_your_turn = "Chưa tới lượt"
+bad_move = "Nước đi không hợp lệ"
+no_mana = "Không đủ nội lực: cần %{need}, có %{have}"
+mob_busy = "Quái đang bị người khác đánh"
+mob_dead = "Quái chưa hồi sinh"
+no_such_mob = "Không có quái %{mob}"
+come_closer = "Hãy lại gần %{mob} để thách đấu"
+not_in_battle = "Không ở trong trận"
+out_of_battle_only = "%{item} chỉ dùng được ngoài trận"
+mp_full = "Nội lực đã đầy"
+hp_mp_full = "HP và nội lực đã đầy"
+not_learned = "Chưa học %{skill}"
+no_battle_effect = "%{skill} không có tác dụng trong trận"
+
+lost_exp = "Thua trận, mất %{exp} kinh nghiệm"
+no_reward = "Cao hơn %{mob} quá %{gap} cấp: không có thưởng"
+level_up = "Lên cấp %{level}!"

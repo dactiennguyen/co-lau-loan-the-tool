@@ -1,7 +1,11 @@
 //! Trận match-3 với quái do server tính; client chạy lại lượt từ viên mới và CRC. Luật: docs/rules/battle.md
 
+mod messages;
 pub mod rewards;
 
+pub use messages::{BattleError, BattleNotice};
+
+use crate::action::GameError;
 use crate::data::{BattleRules, BuffStat, Catalog, MobDef, SkillDef};
 use crate::match3::{self, piece, AiWeights, Board, Move, RandomRefill, SIZE};
 use crate::rng::Rng;
@@ -567,20 +571,15 @@ impl Battle {
         }
     }
 
-    pub fn play(
-        &mut self,
-        side: Side,
-        mv: Move,
-        rules: &BattleRules,
-    ) -> Result<Turn, &'static str> {
+    pub fn play(&mut self, side: Side, mv: Move, rules: &BattleRules) -> Result<Turn, GameError> {
         if self.result.is_some() {
-            return Err("Trận đã kết thúc");
+            return Err(BattleError::Over.into());
         }
         if self.turn != side {
-            return Err("Chưa tới lượt");
+            return Err(BattleError::NotYourTurn.into());
         }
         if !match3::is_legal(&self.board, &mv) {
-            return Err("Nước đi không hợp lệ");
+            return Err(BattleError::BadMove.into());
         }
         self.board.swap(&mv);
         let mut refill = RandomRefill {
@@ -693,19 +692,28 @@ impl Battle {
         cells
     }
 
-    pub fn cast(&mut self, side: Side, k: &SkillUse, rules: &BattleRules) -> Result<Cast, String> {
+    pub fn cast(
+        &mut self,
+        side: Side,
+        k: &SkillUse,
+        rules: &BattleRules,
+    ) -> Result<Cast, GameError> {
         if self.result.is_some() {
-            return Err("Trận đã kết thúc".into());
+            return Err(BattleError::Over.into());
         }
         if self.turn != side {
-            return Err("Chưa tới lượt".into());
+            return Err(BattleError::NotYourTurn.into());
         }
         let me = match side {
             Side::Player => &mut self.player,
             Side::Mob => &mut self.mob,
         };
         if me.mp < k.mp {
-            return Err(format!("Không đủ nội lực: cần {}, có {}", k.mp, me.mp));
+            return Err(BattleError::NoMana {
+                need: k.mp,
+                have: me.mp,
+            }
+            .into());
         }
         me.mp -= k.mp;
         if side == Side::Player {

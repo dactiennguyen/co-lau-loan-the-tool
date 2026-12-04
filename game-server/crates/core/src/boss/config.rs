@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::BossText;
 use crate::data::{Catalog, REWARD_ITEMS_MAX, XU_MAX};
 
 /// Vật phẩm vào thư đã khoá giao dịch.
@@ -24,17 +25,18 @@ impl Prize {
         self.items.extend(other.items.iter().copied());
     }
 
-    pub fn lines(&self, cat: &Catalog) -> Vec<String> {
-        let money = [(self.xu, "Xu"), (self.xu_khoa, "Xu khóa")];
-        money
-            .iter()
-            .filter(|(v, _)| *v > 0)
-            .map(|(v, name)| format!("{v} {name}"))
-            .chain(
-                self.items
-                    .iter()
-                    .map(|&(item, qty)| format!("{qty} {}", cat.item_name(item))),
-            )
+    /// Dòng quà ở BossReward: Xu, Xu khóa (khi khác 0), rồi từng vật phẩm.
+    pub fn lines(&self, cat: &Catalog) -> Vec<BossText> {
+        let xu = (self.xu > 0).then_some(BossText::PrizeXu { amount: self.xu });
+        let xu_khoa = (self.xu_khoa > 0).then_some(BossText::PrizeXuKhoa {
+            amount: self.xu_khoa,
+        });
+        xu.into_iter()
+            .chain(xu_khoa)
+            .chain(self.items.iter().map(|&(item, qty)| BossText::PrizeItem {
+                qty,
+                item: cat.item_name(item),
+            }))
             .collect()
     }
 }
@@ -131,14 +133,6 @@ impl WorldBossDef {
         match self.tiers.get((tier as usize).wrapping_sub(1)) {
             Some(t) if t.max_level == u16::MAX => format!("{}+", t.min_level),
             Some(t) => format!("{}-{}", t.min_level, t.max_level),
-            None => String::new(),
-        }
-    }
-
-    pub fn tier_label(&self, tier: u8) -> String {
-        match self.tiers.get((tier as usize).wrapping_sub(1)) {
-            Some(t) if t.max_level == u16::MAX => format!("cấp {}+", t.min_level),
-            Some(t) => format!("cấp {}–{}", t.min_level, t.max_level),
             None => String::new(),
         }
     }

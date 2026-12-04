@@ -73,12 +73,12 @@ fn three_swords_hit_and_the_turn_passes() {
     assert_eq!(
         b.play(Side::Mob, Move::new(6, 2, 7, 2), &rules)
             .unwrap_err(),
-        "Chưa tới lượt"
+        GameError::from(BattleError::NotYourTurn)
     );
     assert_eq!(
         b.play(Side::Player, Move::new(0, 0, 0, 1), &rules)
             .unwrap_err(),
-        "Nước đi không hợp lệ"
+        GameError::from(BattleError::BadMove)
     );
     let t = b.play(Side::Player, Move::new(6, 2, 7, 2), &rules).unwrap();
     assert!(t.cleared[0] >= 3);
@@ -228,7 +228,7 @@ fn a_skill_hits_like_three_swords_plus_its_damage() {
     b.mob.max_hp = 1000;
     assert_eq!(
         b.cast(Side::Player, &plain(25, 11, 0), &r).unwrap_err(),
-        "Không đủ nội lực: cần 25, có 0"
+        GameError::from(BattleError::NoMana { need: 25, have: 0 })
     );
     b.player.mp = 60;
     b.player.hp = 90;
@@ -242,7 +242,7 @@ fn a_skill_hits_like_three_swords_plus_its_damage() {
     );
     assert_eq!(
         b.cast(Side::Player, &plain(25, 11, 0), &r).unwrap_err(),
-        "Chưa tới lượt"
+        GameError::from(BattleError::NotYourTurn)
     );
     b.turn = Side::Player;
     b.player.rage = 100;

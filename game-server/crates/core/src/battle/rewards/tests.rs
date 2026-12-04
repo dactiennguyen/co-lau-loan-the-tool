@@ -1,5 +1,6 @@
 use super::*;
-use crate::battle::Fighter;
+use crate::action::Notice;
+use crate::battle::{BattleNotice, Fighter};
 use crate::model::Character;
 use crate::rng::Rng;
 
@@ -104,7 +105,13 @@ fn the_level_gap_scales_the_base_exp() {
     );
     let (exp, xu, notices) = exp_at(61);
     assert_eq!((exp, xu), (0, 0), "cao hơn quá 20 cấp: không được gì");
-    assert_eq!(notices, ["Cao hơn Lợn Rừng quá 20 cấp: không có thưởng"]);
+    assert_eq!(
+        notices,
+        [Notice::from(BattleNotice::NoReward {
+            mob: "Lợn Rừng".into(),
+            gap: 20
+        })]
+    );
 }
 
 #[test]
@@ -128,7 +135,10 @@ fn a_loss_refills_hp_and_costs_exp() {
         (p.character.hp, p.character.exp, p.character.xu),
         (186, 59, 0)
     );
-    assert_eq!(out.notices, ["Thua trận, mất 41 kinh nghiệm"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(BattleNotice::LostExp { exp: 41 })]
+    );
     p.character.exp = 3;
     apply_result(&cat, &mut p, &b, &mob, &mut Outcome::default());
     assert_eq!((p.character.level, p.character.exp), (22, 0));

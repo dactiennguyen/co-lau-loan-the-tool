@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-use game_core::boss::{Change, MapBosses};
+use game_core::boss::{BossNotice, Change, MapBosses};
 
 use crate::prelude::*;
 
@@ -40,11 +40,10 @@ pub fn refresh(shared: &Shared) -> Vec<Change> {
     };
     report(shared, &cat, &changes);
     for (spawn, zone) in reminders {
-        let (boss, _, map_name) = crate::handlers::boss::names(&cat, spawn);
+        let (boss, _, map) = crate::handlers::boss::names(&cat, spawn);
         // Như s2c/45 gốc: "Hổ Tinh vẫn đang ở Bạch Nham khu 79".
-        shared
-            .presence
-            .announce(&format!("{boss} vẫn đang ở {map_name} khu {zone}"));
+        let still = BossNotice::MapBossStill { boss, map, zone };
+        shared.presence.announce(&crate::text::tr(&still));
     }
     changes
 }
@@ -65,22 +64,22 @@ pub(crate) fn report(shared: &Shared, cat: &Catalog, changes: &[Change]) {
         send_mobs_to_room(shared, map, zone);
     }
     for (spawn, zones) in spawned {
-        let (boss, _, map_name) = crate::handlers::boss::names(cat, spawn);
+        let (boss, _, map) = crate::handlers::boss::names(cat, spawn);
         if cat.map_boss(spawn).is_some_and(|d| d.roam.is_some()) {
             // Boss lang thang, như s2c/45 gốc: "Hổ Tinh đã xuất hiện tại Tam Khê khu 52".
-            for z in zones {
-                shared
-                    .presence
-                    .announce(&format!("{boss} đã xuất hiện tại {map_name} khu {z}"));
+            for zone in zones {
+                let appeared = BossNotice::MapBossAppeared {
+                    boss: boss.clone(),
+                    map: map.clone(),
+                    zone,
+                };
+                shared.presence.announce(&crate::text::tr(&appeared));
             }
             continue;
         }
-        let list: Vec<String> = zones.iter().map(|z| z.to_string()).collect();
         // Câu như s2c/45 của game gốc ("BOSS Thủ Lĩnh Sơn Tặc đang ở Làng Thanh Khê: khu 0, 1, …"), báo lúc xuất hiện.
-        shared.presence.announce(&format!(
-            "BOSS {boss} đang ở {map_name}: khu {}",
-            list.join(", ")
-        ));
+        let here = BossNotice::MapBossZones { boss, map, zones };
+        shared.presence.announce(&crate::text::tr(&here));
     }
 }
 

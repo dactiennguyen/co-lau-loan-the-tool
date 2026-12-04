@@ -1,4 +1,7 @@
+use crate::battle::BattleNotice;
+use crate::boss::BossNotice;
 use crate::inventory::InventoryNotice;
+use crate::luyen_nguc::LuyenNgucNotice;
 
 /// Lời hiển thị: khoá i18n (`<thư mục>.<tên>`, ví dụ `inventory.repaired`) và tham số (`%{tên}` trong câu).
 pub trait Msg {
@@ -18,6 +21,9 @@ pub enum Notice {
     Inventory(InventoryNotice),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
+    Battle(BattleNotice),
+    Boss(BossNotice),
+    LuyenNguc(LuyenNgucNotice),
 }
 
 impl Notice {
@@ -35,6 +41,9 @@ impl Msg for Notice {
         match self {
             Self::Inventory(n) => n.key(),
             Self::Text(_) => TEXT_KEY,
+            Self::Battle(n) => n.key(),
+            Self::Boss(n) => n.key(),
+            Self::LuyenNguc(n) => n.key(),
         }
     }
 
@@ -42,6 +51,9 @@ impl Msg for Notice {
         match self {
             Self::Inventory(n) => n.args(),
             Self::Text(s) => vec![("text", s.clone())],
+            Self::Battle(n) => n.args(),
+            Self::Boss(n) => n.args(),
+            Self::LuyenNguc(n) => n.args(),
         }
     }
 }
@@ -172,5 +184,23 @@ impl<const N: usize> PartialEq<[String; N]> for Notices {
 impl<N: Into<Notice>> FromIterator<N> for Notices {
     fn from_iter<I: IntoIterator<Item = N>>(iter: I) -> Self {
         Self(iter.into_iter().map(Into::into).collect())
+    }
+}
+
+impl From<BattleNotice> for Notice {
+    fn from(n: BattleNotice) -> Self {
+        Self::Battle(n)
+    }
+}
+
+impl From<BossNotice> for Notice {
+    fn from(n: BossNotice) -> Self {
+        Self::Boss(n)
+    }
+}
+
+impl From<LuyenNgucNotice> for Notice {
+    fn from(n: LuyenNgucNotice) -> Self {
+        Self::LuyenNguc(n)
     }
 }
