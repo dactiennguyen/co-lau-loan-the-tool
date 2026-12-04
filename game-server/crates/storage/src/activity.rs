@@ -1,7 +1,7 @@
 //! Điểm năng động trong `Store` (`docs/rules/activity.md`): điểm và lần đổi của từng nhân vật nằm trong `Welfare`
 //! (`update_player` ghi); ở đây chỉ đếm số suất đã dùng của cả server trong một tuần.
 
-use game_core::rules::Date;
+use game_core::common::Date;
 
 use crate::{BoxFuture, StoreError};
 

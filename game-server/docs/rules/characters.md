@@ -22,6 +22,8 @@ Cùng nội dung với `CharacterOptionSet` và `AccountRules.CheckCharacterName
 - Mỗi tài khoản một nhân vật; tên không trùng trên cả server (không phân biệt hoa thường).
 - Nhân vật mới: cấp 1, đầy HP (theo hệ), 0 EXP, 0 Xu, ở chỗ xuất hiện `start` trong `data/world.toml`, túi
   `start_items`.
+- Câu báo là enum `characters::CharactersError`, tiêu đề sáu hàng là `characters::OptionRow`, câu ở
+  `crates/i18n/locales/characters/vi.toml`. Tên các lựa chọn (Nam, Kiểu 1, màu…) còn nằm trong `characters::options()`.
 
 ## Cấp và EXP
 

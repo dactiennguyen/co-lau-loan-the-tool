@@ -107,6 +107,39 @@ impl ItemPlace {
     }
 }
 
+/// Giới tính của nhân vật (`appearance[0]`: 0 nam, 1 nữ). Tên hiển thị: i18n `names.gender.*`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, EnumIter)]
+pub enum Gender {
+    Male,
+    Female,
+}
+
+impl Gender {
+    pub fn from_id(id: u8) -> Option<Self> {
+        match id {
+            0 => Some(Self::Male),
+            1 => Some(Self::Female),
+            _ => None,
+        }
+    }
+
+    pub fn id(self) -> u8 {
+        match self {
+            Self::Male => 0,
+            Self::Female => 1,
+        }
+    }
+}
+
+impl Msg for Gender {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Male => "names.gender.male",
+            Self::Female => "names.gender.female",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -127,5 +160,9 @@ mod tests {
         assert_eq!(Element::from_id(3), None);
         assert_eq!(Quality::from_id(Quality::MAX_ID + 1), None);
         assert_eq!(ItemPlace::from_id(2), None);
+        for g in Gender::iter() {
+            assert_eq!(Gender::from_id(g.id()), Some(g));
+        }
+        assert_eq!(Gender::from_id(2), None);
     }
 }

@@ -9,8 +9,8 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use common::*;
+use game_core::common::Date;
 use game_core::data::Catalog;
-use game_core::rules::Date;
 use game_protocol::c2s;
 use game_public::Public;
 use game_server::client;

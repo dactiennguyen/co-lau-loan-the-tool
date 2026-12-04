@@ -448,7 +448,7 @@ pub struct PlayerOut {
     pub account: AccountOut,
 }
 
-fn date(d: Option<game_core::rules::Date>) -> Option<String> {
+fn date(d: Option<game_core::common::Date>) -> Option<String> {
     d.map(|d| format!("{:04}-{:02}-{:02}", d.year, d.month, d.day))
 }
 

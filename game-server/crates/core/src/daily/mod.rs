@@ -3,7 +3,7 @@
 
 use crate::action::{CommonError, GameError, Notice, Outcome};
 use crate::characters;
-use crate::rules::Date;
+use crate::common::Date;
 mod config;
 mod messages;
 

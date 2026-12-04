@@ -11,17 +11,16 @@ use axum::{Extension, Json};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use game_core::action::Msg;
+use game_core::common::Gender;
 use game_core::model::Account;
+use game_core::rules::WebError;
 use game_server::accounts::{self, LoginError};
 
 use super::api::{ApiError, Body};
-use super::ip::{ClientIp, TOO_MANY_FAILS};
+use super::ip::ClientIp;
 use super::session::{self, Keys};
 use super::Public;
-
-pub const SESSIONS_OFF: &str = "Đăng nhập trên web chưa được bật, hãy đăng nhập trong game";
-pub const NOT_LOGGED_IN: &str = "Bạn chưa đăng nhập";
-pub const SESSION_ENDED: &str = "Phiên đăng nhập đã hết, hãy đăng nhập lại";
 
 /// Không derive `Debug`: có mật khẩu.
 #[derive(Deserialize, Default)]
@@ -44,8 +43,8 @@ pub(crate) struct CharacterOut {
     level: u16,
     /// Tên hệ trong world.toml ("Hỏa", "Lôi", "Thủy"); trống khi không có.
     element: String,
-    /// "Nam", "Nữ".
-    gender: &'static str,
+    /// "Nam", "Nữ" (`names.gender.*`).
+    gender: String,
     xu: u64,
     xu_khoa: u64,
     luong: u64,
@@ -77,7 +76,7 @@ fn with_cookie(mut res: Response, value: String) -> Response {
 fn keys(p: &Public) -> Result<&Keys, ApiError> {
     p.keys
         .as_ref()
-        .ok_or_else(|| ApiError::new(StatusCode::SERVICE_UNAVAILABLE, SESSIONS_OFF))
+        .ok_or_else(|| ApiError::of(StatusCode::SERVICE_UNAVAILABLE, &WebError::SessionsOff))
 }
 
 pub(crate) async fn login(
@@ -91,8 +90,8 @@ pub(crate) async fn login(
     };
     if counted {
         if let Some(wait) = p.fails.blocked(ip, Instant::now()) {
-            let mut res =
-                ApiError::new(StatusCode::TOO_MANY_REQUESTS, TOO_MANY_FAILS).into_response();
+            let mut res = ApiError::of(StatusCode::TOO_MANY_REQUESTS, &WebError::TooManyFails)
+                .into_response();
             res.headers_mut()
                 .insert(header::RETRY_AFTER, HeaderValue::from(wait));
             return res;
@@ -118,7 +117,6 @@ pub(crate) async fn login(
             with_cookie(res, session::cookie(Some(&token), p.cookie_secure))
         }
         Err(e) => {
-            let message = e.message();
             let status = match e {
                 LoginError::Empty => StatusCode::BAD_REQUEST,
                 LoginError::Wrong => {
@@ -130,7 +128,7 @@ pub(crate) async fn login(
                 LoginError::Locked(_) => StatusCode::FORBIDDEN,
                 LoginError::Server => StatusCode::INTERNAL_SERVER_ERROR,
             };
-            ApiError::new(status, message).into_response()
+            ApiError::of(status, &e).into_response()
         }
     }
 }
@@ -138,18 +136,18 @@ pub(crate) async fn login(
 /// Tài khoản của cookie phiên, đọc lại từ database. Lỗi kèm cookie xoá phiên khi token không còn dùng được.
 async fn session_account(p: &Public, headers: &HeaderMap) -> Result<Account, Response> {
     let keys = keys(p).map_err(IntoResponse::into_response)?;
-    let clear = |status, message: &str| {
+    let clear = |status, msg: &dyn Msg| {
         with_cookie(
-            ApiError::new(status, message).into_response(),
+            ApiError::of(status, msg).into_response(),
             session::cookie(None, p.cookie_secure),
         )
     };
     let Some(token) = session::from_headers(headers) else {
-        return Err(ApiError::new(StatusCode::UNAUTHORIZED, NOT_LOGGED_IN).into_response());
+        return Err(ApiError::of(StatusCode::UNAUTHORIZED, &WebError::NotLoggedIn).into_response());
     };
     let now = (p.shared.clock)();
     let Some(claims) = keys.verify(&token, now) else {
-        return Err(clear(StatusCode::UNAUTHORIZED, SESSION_ENDED));
+        return Err(clear(StatusCode::UNAUTHORIZED, &WebError::SessionEnded));
     };
     let found = p
         .shared
@@ -159,13 +157,10 @@ async fn session_account(p: &Public, headers: &HeaderMap) -> Result<Account, Res
         .map_err(|e| ApiError::server(e).into_response())?;
     let Some(account) = found.filter(|a| keys.matches(&claims, a)) else {
         // Tài khoản đã xoá hay mật khẩu đã đổi.
-        return Err(clear(StatusCode::UNAUTHORIZED, SESSION_ENDED));
+        return Err(clear(StatusCode::UNAUTHORIZED, &WebError::SessionEnded));
     };
     if account.locked_at(now) {
-        return Err(clear(
-            StatusCode::FORBIDDEN,
-            &accounts::locked_message(&account),
-        ));
+        return Err(clear(StatusCode::FORBIDDEN, &accounts::locked(&account)));
     }
     Ok(account)
 }
@@ -184,7 +179,8 @@ pub(crate) async fn me(State(p): State<Public>, headers: HeaderMap) -> Response 
         online: p.shared.presence.is_online(c.id),
         map: cat.map(c.map).map(|m| m.name.clone()).unwrap_or_default(),
         element: cat.element_name(c.element).unwrap_or_default().to_string(),
-        gender: if c.appearance[0] == 1 { "Nữ" } else { "Nam" },
+        // Mã lạ tính là nam như trước.
+        gender: game_i18n::vi(&Gender::from_id(c.appearance[0]).unwrap_or(Gender::Male)),
         name: c.name,
         level: c.level,
         xu: c.xu,

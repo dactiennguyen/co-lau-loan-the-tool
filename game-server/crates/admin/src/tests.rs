@@ -7,8 +7,9 @@ use axum::Router;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
+use game_core::common::Date;
 use game_core::data::Catalog;
-use game_core::rules::{Date, RegisterForm};
+use game_core::rules::RegisterForm;
 use game_storage::{MemoryStore, Store};
 
 use super::*;

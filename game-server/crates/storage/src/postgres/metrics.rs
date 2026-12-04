@@ -1,6 +1,6 @@
 //! Số liệu vận hành của `PgStore` (migration 0038): bảng `player_days`, `online_samples`.
 
-use game_core::rules::Date;
+use game_core::common::Date;
 use sqlx::Row;
 
 use super::{backend, big, PgStore};

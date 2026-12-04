@@ -7,8 +7,8 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 
 use common::*;
+use game_core::common::Date;
 use game_core::data::Catalog;
-use game_core::rules::Date;
 use game_protocol::{c2s, s2c, Reader};
 use game_storage::{Cohort, DayCount, MemoryStore, PgStore, Store};
 
@@ -94,7 +94,10 @@ async fn password_reset_blocks_enter_game_of_an_earlier_login() {
     let f = call(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
     assert_eq!(
         (f.opcode, Reader::new(&f.payload).str().as_deref()),
-        (s2c::ERROR, Some(game_server::accounts::PASSWORD_CHANGED))
+        (
+            s2c::ERROR,
+            Some("Mật khẩu của tài khoản vừa được đặt lại, hãy đăng nhập lại")
+        )
     );
 }
 

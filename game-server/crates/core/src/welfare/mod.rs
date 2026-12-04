@@ -9,10 +9,10 @@ pub use config::*;
 pub use messages::{PartName, WelfareError, WelfareNotice};
 
 use crate::action::{GameError, Notice, Outcome};
+use crate::common::{days_in_month, Date};
 use crate::data::Catalog;
 use crate::items::{self, Grant};
 use crate::model::{Player, Welfare};
-use crate::rules::{days_in_month, Date};
 use crate::wallet::{self, Currency};
 
 /// Việc trong gói WelfareResult; 1–3 cũng là phần của gói WelfareClaim.

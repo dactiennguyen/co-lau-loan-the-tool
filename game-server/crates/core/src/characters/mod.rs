@@ -1,21 +1,16 @@
 //! Tạo nhân vật (cùng nội dung với bên Unity, đổi thì đổi cả hai) và lên cấp. Luật: docs/rules/characters.md
 
+mod messages;
+
 use unicode_normalization::UnicodeNormalization;
 
 use crate::data::Catalog;
 use crate::model::{Appearance, Character};
+pub use messages::{CharactersError, OptionRow};
 
 pub const NAME_MIN: usize = 5;
 pub const NAME_MAX: usize = 15;
 pub const ROWS: usize = 6;
-pub const TITLES: [&str; ROWS] = [
-    "Giới Tính",
-    "Khuôn Mặt",
-    "Kiểu Tóc",
-    "Màu Da",
-    "Màu Tóc",
-    "Hệ",
-];
 /// Theo chỉ số lựa chọn.
 pub const ELEMENT_IDS: [u8; 3] = [1, 2, 4];
 pub const ELEMENT_ROW: usize = 5;
@@ -101,26 +96,28 @@ pub fn normalize_name(name: &str) -> String {
     name.trim().nfc().collect()
 }
 
-pub fn check_name(name: &str) -> Option<String> {
+pub fn check_name(name: &str) -> Option<CharactersError> {
     let n = normalize_name(name);
     let len = n.encode_utf16().count();
     if len == 0 {
-        return Some("Chưa nhập tên nhân vật".into());
+        return Some(CharactersError::NameEmpty);
     }
     if !(NAME_MIN..=NAME_MAX).contains(&len) {
-        return Some(format!("Tên nhân vật từ {NAME_MIN} đến {NAME_MAX} ký tự!"));
+        return Some(CharactersError::NameLength);
     }
     if !n.chars().all(|c| c.is_alphanumeric() || c == ' ') {
-        return Some("Tên nhân vật chỉ gồm chữ, số và dấu cách!".into());
+        return Some(CharactersError::NameChars);
     }
     None
 }
 
-pub fn check_appearance(a: &Appearance) -> Option<String> {
+pub fn check_appearance(a: &Appearance) -> Option<CharactersError> {
     let opts = options();
     (0..ROWS)
         .find(|&row| a[row] as usize >= opts[row].len())
-        .map(|row| format!("Chưa chọn {}", TITLES[row]))
+        .map(|row| CharactersError::NotChosen {
+            row: OptionRow::ALL[row],
+        })
 }
 
 /// Lên cấp chỉ nâng HP tối đa, HP đang có giữ nguyên như game gốc (docs/rules/characters.md).
@@ -151,7 +148,7 @@ pub fn new_character(
     username: &str,
     name: &str,
     appearance: Appearance,
-) -> Result<Character, String> {
+) -> Result<Character, CharactersError> {
     if let Some(e) = check_name(name).or_else(|| check_appearance(&appearance)) {
         return Err(e);
     }

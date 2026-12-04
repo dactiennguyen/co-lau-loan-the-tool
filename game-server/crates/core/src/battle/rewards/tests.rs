@@ -332,7 +332,7 @@ fn rewarded_wins_count_for_the_activity_milestones() {
     assert_eq!((a.wins, a.points), (10, 2), "mốc 10 trận");
     assert_eq!(
         a.day,
-        Some(crate::rules::Date {
+        Some(crate::common::Date {
             year: 2026,
             month: 12,
             day: 3

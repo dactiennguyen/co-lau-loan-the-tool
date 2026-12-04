@@ -12,12 +12,11 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 
+use game_core::action::{CommonError, Msg};
+use game_core::rules::WebError;
+
 /// Response lớn nhất được bọc (response của cổng này chỉ vài trăm byte).
 const RESPONSE_MAX: usize = 64 * 1024;
-
-pub const TOO_LARGE: &str = "Thân request quá lớn (tối đa 4 KB)";
-pub const NOT_FOUND: &str = "Không có đường dẫn API này";
-pub const WRONG_METHOD: &str = "Đường dẫn này không nhận method đó";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ApiError {
@@ -36,13 +35,15 @@ impl ApiError {
         }
     }
 
+    /// Lỗi với câu của enum lời (tiếng Việt, `game_i18n::DEFAULT_LOCALE`).
+    pub fn of<M: Msg + ?Sized>(status: StatusCode, msg: &M) -> Self {
+        Self::new(status, game_i18n::vi(msg))
+    }
+
     /// Lỗi database: ghi log chi tiết, trả câu chung.
     pub fn server(detail: impl std::fmt::Debug) -> Self {
         eprintln!("[web] lỗi: {detail:?}");
-        Self::new(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            game_server::accounts::SERVER_ERROR,
-        )
+        Self::of(StatusCode::INTERNAL_SERVER_ERROR, &CommonError::ServerError)
     }
 
     pub fn with_details(mut self, details: Value) -> Self {
@@ -62,7 +63,7 @@ impl IntoResponse for ApiError {
 }
 
 pub async fn not_found() -> ApiError {
-    ApiError::new(StatusCode::NOT_FOUND, NOT_FOUND)
+    ApiError::of(StatusCode::NOT_FOUND, &WebError::NotFound)
 }
 
 /// `Json` có lỗi dạng `{"error"}`: thân quá lớn 413, còn lại (JSON hỏng, trường lạ, sai kiểu, thiếu Content-Type) 400.
@@ -74,16 +75,18 @@ impl<S: Send + Sync, T: DeserializeOwned> FromRequest<S> for Body<T> {
     async fn from_request(req: Request, state: &S) -> Result<Self, ApiError> {
         match Json::<T>::from_request(req, state).await {
             Ok(Json(v)) => Ok(Body(v)),
-            Err(e) if e.status() == StatusCode::PAYLOAD_TOO_LARGE => {
-                Err(ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, TOO_LARGE))
-            }
-            Err(e) if e.status() == StatusCode::UNSUPPORTED_MEDIA_TYPE => Err(ApiError::new(
-                StatusCode::BAD_REQUEST,
-                "Thân request phải là JSON (Content-Type: application/json)",
+            Err(e) if e.status() == StatusCode::PAYLOAD_TOO_LARGE => Err(ApiError::of(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                &WebError::TooLarge,
             )),
-            Err(e) => Err(ApiError::new(
+            Err(e) if e.status() == StatusCode::UNSUPPORTED_MEDIA_TYPE => {
+                Err(ApiError::of(StatusCode::BAD_REQUEST, &WebError::NotJson))
+            }
+            Err(e) => Err(ApiError::of(
                 StatusCode::BAD_REQUEST,
-                format!("Thân request sai: {}", e.body_text()),
+                &WebError::BadBody {
+                    detail: e.body_text(),
+                },
             )),
         }
     }
@@ -125,7 +128,7 @@ fn now_iso() -> String {
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64);
-    let d = game_core::rules::Date::from_days(secs.div_euclid(86_400));
+    let d = game_core::common::Date::from_days(secs.div_euclid(86_400));
     let t = secs.rem_euclid(86_400);
     format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
@@ -141,10 +144,13 @@ fn now_iso() -> String {
 /// Câu báo khi lỗi không do handler (không có `{"error"}`): sai method…
 fn default_error(status: StatusCode) -> String {
     match status {
-        StatusCode::METHOD_NOT_ALLOWED => WRONG_METHOD.into(),
-        StatusCode::PAYLOAD_TOO_LARGE => TOO_LARGE.into(),
-        StatusCode::NOT_FOUND => NOT_FOUND.into(),
-        _ => status.canonical_reason().unwrap_or("Lỗi").to_string(),
+        StatusCode::METHOD_NOT_ALLOWED => game_i18n::vi(&WebError::WrongMethod),
+        StatusCode::PAYLOAD_TOO_LARGE => game_i18n::vi(&WebError::TooLarge),
+        StatusCode::NOT_FOUND => game_i18n::vi(&WebError::NotFound),
+        _ => match status.canonical_reason() {
+            Some(reason) => reason.to_string(),
+            None => game_i18n::vi(&WebError::Other),
+        },
     }
 }
 

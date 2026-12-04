@@ -9,7 +9,9 @@ use game_core::activity::{ActivityError, ActivityNotice};
 use game_core::auto::AutoError;
 use game_core::battle::{BattleError, BattleNotice};
 use game_core::boss::{BossError, BossNotice, BossText};
+use game_core::characters::{CharactersError, OptionRow};
 use game_core::chat::ChatError;
+use game_core::common::Gender;
 use game_core::common::Quality;
 use game_core::craft::{CraftError, CraftNotice};
 use game_core::daily::{DailyError, DailyNotice};
@@ -24,6 +26,7 @@ use game_core::market::{MarketCategory, MarketError, MarketLabel, MarketNotice};
 use game_core::open::{OpenError, OpenNotice};
 use game_core::quests::QuestNotice;
 use game_core::ranking::RankingError;
+use game_core::rules::{AccountError, WebError};
 use game_core::shops::{ShopsError, ShopsNotice};
 use game_core::smith::{SmithDone, SmithError, SmithLine};
 use game_core::travel::TravelError;
@@ -88,6 +91,11 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<LuckyNotice>(&mut v);
     each::<QuestNotice>(&mut v);
     each::<TravelError>(&mut v);
+    each::<AccountError>(&mut v);
+    each::<WebError>(&mut v);
+    each::<CharactersError>(&mut v);
+    each::<OptionRow>(&mut v);
+    each::<Gender>(&mut v);
     v
 }
 
@@ -1921,4 +1929,152 @@ fn movement_texts() -> Cases {
             "Hãy lại gần Cổng Thanh Khê để đi qua",
         ),
     ]
+}
+
+/// Câu của tài khoản, API web, tạo nhân vật (ảnh chụp lấy từ code trước refactor).
+#[test]
+fn texts_unchanged_accounts() {
+    use AccountError as A;
+    use CharactersError as C;
+    use WebError as W;
+    let s = String::from;
+    let cases: Cases = vec![
+        (
+            Box::new(A::UsernameLength),
+            "Tên tài khoản từ 6 đến 50 ký tự!",
+        ),
+        (
+            Box::new(A::UsernameChars),
+            "Tên tài khoản chỉ gồm chữ không dấu, số và dấu gạch dưới!",
+        ),
+        (Box::new(A::PasswordLength), "Mật khẩu từ 6 đến 50 ký tự!"),
+        (
+            Box::new(A::ConfirmMismatch),
+            "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!",
+        ),
+        (Box::new(A::FullNameEmpty), "Vui lòng nhập họ và tên!"),
+        (Box::new(A::FullNameLength), "Họ và tên từ 3 đến 100 ký tự!"),
+        (Box::new(A::BirthDateEmpty), "Vui lòng chọn ngày sinh!"),
+        (Box::new(A::BirthDateInvalid), "Ngày sinh không hợp lệ!"),
+        (
+            Box::new(A::BirthDateFuture),
+            "Ngày sinh không được sau hôm nay!",
+        ),
+        (Box::new(A::EmailEmpty), "Vui lòng nhập email!"),
+        (
+            Box::new(A::EmailNotGmail),
+            "Chỉ nhận email Gmail (đuôi @gmail.com)!",
+        ),
+        (Box::new(A::EmailInvalid), "Địa chỉ Gmail không hợp lệ!"),
+        (Box::new(A::UsernameTaken), "Tên tài khoản đã có người dùng"),
+        (Box::new(A::WrongLogin), "Sai tên tài khoản hoặc mật khẩu"),
+        (Box::new(A::EmptyLogin), "Chưa nhập tài khoản và mật khẩu!"),
+        (
+            Box::new(A::TooManyRegisters),
+            "Địa chỉ này đã đăng ký quá nhiều tài khoản, hãy thử lại sau",
+        ),
+        (Box::new(A::TooManyLoginFails), "Sai mật khẩu quá nhiều lần"),
+        (
+            Box::new(A::PasswordChanged),
+            "Mật khẩu của tài khoản vừa được đặt lại, hãy đăng nhập lại",
+        ),
+        (
+            Box::new(A::LockedForever),
+            "Tài khoản đã bị khoá vĩnh viễn.",
+        ),
+        (
+            Box::new(A::LockedForeverReason {
+                reason: s("Dùng phần mềm thứ ba"),
+            }),
+            "Tài khoản đã bị khoá vĩnh viễn. Lý do: Dùng phần mềm thứ ba",
+        ),
+        (
+            Box::new(A::LockedUntil {
+                until: s("10:30 01/12/2026"),
+            }),
+            "Tài khoản đã bị khoá tới 10:30 01/12/2026.",
+        ),
+        (
+            Box::new(A::LockedUntilReason {
+                until: s("10:30 01/12/2026"),
+                reason: s("Dùng phần mềm thứ ba"),
+            }),
+            "Tài khoản đã bị khoá tới 10:30 01/12/2026. Lý do: Dùng phần mềm thứ ba",
+        ),
+        (
+            Box::new(A::OldClient { server: 4 }),
+            "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 4)",
+        ),
+        (
+            Box::new(A::UnsupportedProtocol { server: 4 }),
+            "Phiên bản giao thức không hỗ trợ (server dùng 4)",
+        ),
+        // API web.
+        (
+            Box::new(W::SessionsOff),
+            "Đăng nhập trên web chưa được bật, hãy đăng nhập trong game",
+        ),
+        (Box::new(W::NotLoggedIn), "Bạn chưa đăng nhập"),
+        (
+            Box::new(W::SessionEnded),
+            "Phiên đăng nhập đã hết, hãy đăng nhập lại",
+        ),
+        (
+            Box::new(W::TooManyRequests),
+            "Gửi quá nhiều yêu cầu, hãy thử lại sau ít phút",
+        ),
+        (
+            Box::new(W::TooManyFails),
+            "Sai mật khẩu quá nhiều lần, hãy thử lại sau ít phút",
+        ),
+        (Box::new(W::TooLarge), "Thân request quá lớn (tối đa 4 KB)"),
+        (Box::new(W::NotFound), "Không có đường dẫn API này"),
+        (
+            Box::new(W::WrongMethod),
+            "Đường dẫn này không nhận method đó",
+        ),
+        (
+            Box::new(W::NotJson),
+            "Thân request phải là JSON (Content-Type: application/json)",
+        ),
+        (
+            Box::new(W::BadBody {
+                detail: s("missing field `x`"),
+            }),
+            "Thân request sai: missing field `x`",
+        ),
+        (Box::new(W::Other), "Lỗi"),
+        // Tạo nhân vật.
+        (Box::new(C::NameEmpty), "Chưa nhập tên nhân vật"),
+        (Box::new(C::NameLength), "Tên nhân vật từ 5 đến 15 ký tự!"),
+        (
+            Box::new(C::NameChars),
+            "Tên nhân vật chỉ gồm chữ, số và dấu cách!",
+        ),
+        (
+            Box::new(C::NotChosen {
+                row: OptionRow::Element,
+            }),
+            "Chưa chọn Hệ",
+        ),
+        (Box::new(C::HasCharacter), "Tài khoản đã có nhân vật"),
+        (Box::new(C::NameTaken), "Tên nhân vật đã có người dùng"),
+        (Box::new(OptionRow::Gender), "Giới Tính"),
+        (Box::new(OptionRow::Face), "Khuôn Mặt"),
+        (Box::new(OptionRow::Hair), "Kiểu Tóc"),
+        (Box::new(OptionRow::Skin), "Màu Da"),
+        (Box::new(OptionRow::HairColour), "Màu Tóc"),
+        (Box::new(OptionRow::Element), "Hệ"),
+        (Box::new(Gender::Male), "Nam"),
+        (Box::new(Gender::Female), "Nữ"),
+    ];
+    for (m, want) in cases {
+        assert_eq!(vi(m.as_ref()), want, "{}", m.key());
+    }
+    // Qua `GameError` (lời con của hàng vẫn dịch).
+    let e: GameError = C::NotChosen {
+        row: OptionRow::Skin,
+    }
+    .into();
+    assert_eq!(vi(&e), "Chưa chọn Màu Da");
 }

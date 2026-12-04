@@ -1,6 +1,6 @@
 //! Điểm năng động của `PgStore` (migration 0031): đếm suất đã dùng của một tuần.
 
-use game_core::rules::Date;
+use game_core::common::Date;
 
 use super::PgStore;
 use crate::{ActivityStore, BoxFuture, StoreError};
