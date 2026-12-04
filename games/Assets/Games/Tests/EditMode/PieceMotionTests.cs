@@ -1,4 +1,5 @@
 using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using NUnit.Framework;
 
 namespace Games.Tests

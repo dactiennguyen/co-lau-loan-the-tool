@@ -1,5 +1,5 @@
 using Games.Core.Art;
-using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Map;
 
 namespace Games.Core.Players
@@ -20,6 +20,10 @@ namespace Games.Core.Players
             if (n % PlayerTrackSpec.Client.Den != 0 && n < 0) q--;
             return (int)q;
         }
+
+        public static string PlayerLabel(MapPlayer p) => p == null || p.Look == null ? "" :
+            p.Look.name + AttackSpec.Player.Level + p.Look.level + AttackSpec.Player.Hp
+            + GameText.Grouped(p.Hp, AttackSpec.Player.Thousands) + AttackSpec.Player.HpMax + GameText.Grouped(p.HpMax, AttackSpec.Player.Thousands);
 
         public static float FeetX(float clientLeft) => clientLeft + PhysicsSpec.Width / 2;
         public static float FeetY(float clientTop) => clientTop + PhysicsSpec.Height;

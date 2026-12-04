@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Net;
 using NUnit.Framework;
 

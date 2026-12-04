@@ -2,6 +2,7 @@ using System;
 using Games.Core.Auth;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
+using Games.Core.Common;
 using Games.UI.Specs;
 using UnityEngine;
 

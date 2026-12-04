@@ -1,4 +1,6 @@
-# Giai đoạn D1: bảng dời file của Core
+# Giai đoạn D: bảng dời file của Core (D1, D2)
+
+## Giai đoạn D1: dời file
 
 Bước D1 của [unity-refactor.md](unity-refactor.md#d-chia-core-theo-nghiệp-vụ): chỉ dời file (`git mv` cả `.cs` lẫn `.cs.meta`, giữ GUID) và đổi namespace theo thư mục mới, không đổi logic (`ilcmp.sh --ignore-namespace 3495a9e5`: 0 khác biệt). Đường dẫn tính từ `games/Assets/Games/Core/`. Các file không có trong bảng (`Ai/`, `Art/`, `Auth/`, `Controls/`, `Items/`, `Match3/`, `Skills/` cũ và phần mạng chung của `Net/`) giữ nguyên chỗ.
 
@@ -170,3 +172,87 @@ Bước D1 của [unity-refactor.md](unity-refactor.md#d-chia-core-theo-nghiệp
 | `Net/RemoteWelfare.cs` | `Welfare/RemoteWelfare.cs` | `Games.Core.Welfare` |
 | `World/WelfareBox.cs` | `Welfare/WelfareBox.cs` | `Games.Core.Welfare` |
 | `Net/WelfareMessages.cs` | `Welfare/WelfareMessages.cs` | `Games.Core.Welfare` |
+
+## Giai đoạn D2: cắt vòng phụ thuộc
+
+Bước D2: dời kiểu và thành viên để mỗi thư mục chỉ dùng thư mục "thấp" hơn, không đổi logic (`ilcmp.sh --ignore-namespace bab0371e`: khác biệt chỉ ở chỗ thân hàm dời sang kiểu khác, lời gọi trỏ chỗ mới, và `IBattleAdvisor`). Đường dẫn tính từ `games/Assets/Games/Core/`.
+
+### File dời (`git mv`, giữ GUID)
+
+| Cũ | Mới | Namespace mới | Vì sao |
+|---|---|---|---|
+| `AutoFarm/AutoPlay.cs` | `Battle/Rules/AutoPlay.cs` | `Games.Core.Battle.Rules` | `AutoPlayConfig` (cài đặt tự chơi `sqa`) là dữ liệu của trận, `BattleFlow` giữ nó |
+| `Battle/Presentation/StepPacer.cs` | `Battle/Rules/StepPacer.cs` | `Games.Core.Battle.Rules` | nhịp `sqjv` dùng trong chờ của `BattleFlow` (`CastWait`) |
+| `Battle/Presentation/BattleBoardSpec.cs` | `Battle/Rules/BattleBoardSpec.cs` | `Games.Core.Battle.Rules` | số đo bàn dùng chung luật (chờ rơi: `Cell`, `FallStep`, `RefillStartRow`) và hình |
+| `Battle/Presentation/BattlePet.cs` | `Pet/BattlePet.cs` | `Games.Core.Pet` | thú trong trận là phần của nghiệp vụ Thú; `Battle` không dùng `Pet` |
+| `Art/CharacterMotion.cs` | `Map/CharacterMotion.cs` | `Games.Core.Map` | đếm theo tick bản đồ `PhysicsSpec.Tick`; `Art` không dùng `Map` |
+
+### Kiểu tách ra file mới
+
+| Kiểu | Từ | Sang |
+|---|---|---|
+| `IBattleAdvisor` (mới), `AutoChoice` | `Ai/AutoAi.cs` | `Battle/Rules/IBattleAdvisor.cs` |
+| `AutoPlaySpec.Levels` (trước là `AutoAiSpec.Levels`), `AutoPlaySpec.DefaultPieceOrder` (trước là `AutoFarmSpec.Window.DefaultPieceOrder`) | `Ai/AutoAiSpec.cs`, `AutoFarm/AutoFarmSpec.cs` | `Battle/Rules/AutoPlaySpec.cs` |
+| `SkillTargets.Anchors` (trước là `RemoteBattle.SkillTargets`), `AllInLine` | `Battle/Net/RemoteBattle.cs` | `Battle/Rules/SkillTargets.cs` |
+| `Appearance`, `CharacterRecord`, `ClanTag` (+ `ClanTag.RoleNames`, trước là `LabelSpec.ClanRoleNames`) | `Auth/AuthService.cs`, `Art/CharacterLabelLayout.cs`, `Art/LabelSpec.cs` | `Common/CharacterRecord.cs` |
+| `CharacterInfo`, `ItemRow`, `DurabilityRow`, `EffectRow`, `SkillRow` (model, tên giữ nguyên) | `Character/CharacterMessages.cs` | `Character/CharacterModels.cs` |
+| `ItemStatLines` | `Character/CharacterMessages.cs` | `Items/ItemStatLines.cs` |
+| `ItemKinds.IsStone` (trước là `SmithBench.IsStone`; `StoneFirst`, `StoneLast` từ `SmithSpec` sang `ItemSpec`) | `Smith/SmithBench.cs` | `Items/ItemKinds.cs` |
+| `PathPlannerSpec` (`MaxNodes`, `SettleTicks`, `CellSize`, `HeuristicDiv`, `SearchBudgetMs`, trước ở `QuestPathSpec`) | `Quest/QuestPathSpec.cs` | `Map/PathPlannerSpec.cs` |
+
+### Thành viên dời
+
+| Cũ | Mới |
+|---|---|
+| `BattleReward.Read(won, PacketReader)` | `BattleMessages.Reward(won, PacketReader)` (`Battle/Net`) |
+| `PieceMotion.DropTicks`, `SkillScript.CastWait` | `BattleFlow.DropTicks`, `BattleFlow.CastWait` |
+| `SkillScriptSpec.Wait.Add`, `Phoenix`, `PhoenixFloor` | `BattleFlowSpec.Cast.Add`, `Phoenix`, `PhoenixFloor` |
+| `BattleClockSpec.SecondMs` | `BattleFlowSpec.SecondMs` |
+| `BattleCountSpec.SkipKind`, `MinShown`, `Floor` | `BattleFlowSpec.Count.SkipKind`, `MinShown`, `Floor` |
+| `RemoteBattleSpec.TimedKind` | `BattleFlowSpec.TimedKind` |
+| `MapAttack.PlayerLabel` | `MapPlayer.PlayerLabel` (`Players`) |
+| `BattleFlow.Ai` (tự `new AutoAi()`) | bỏ; `BattleFlow(stage, start, advisor, …)` nhận `IBattleAdvisor`, người dựng trận (`BattleController`, test) tạo `new AutoAi()` và giữ nó để đặt `Tree`, `Meet` |
+
+### Phụ thuộc giữa các thư mục sau D2
+
+Tính bằng script từ dòng `using Games.Core.…` và tên đầy đủ `Games.Core.…` trong code (không tính comment):
+
+| Thư mục | Dùng |
+|---|---|
+| `Ai` | Battle.Rules, Match3, Skills |
+| `Art` | Common |
+| `Auth` | Art, Common, Net |
+| `AutoFarm` | Battle.Rules, Map, Net, Skills |
+| `Battle.Net` | Battle.Presentation, Battle.Rules, Character, Map, Match3, Net, Skills |
+| `Battle.Presentation` | Art, Battle.Rules, Match3, Skills |
+| `Battle.Rules` | Common, Match3, Skills |
+| `Character` | Auth, Items, Net |
+| `Chat` | Map |
+| `Common` | |
+| `Controls` | |
+| `Craft` | Items, Map, Net, Shop, Smith |
+| `Daily` | Net |
+| `Friends` | Map, Net |
+| `GiftCode` | Common, Net |
+| `Items` | Art, Common, Net |
+| `Lucky` | Items, Net |
+| `Mail` | Common, Items, Net |
+| `Map` | Art, Common, Controls, Daily, Items, Net |
+| `Market` | Character, Items, Net |
+| `Match3` | |
+| `Net` | |
+| `Open` | Net |
+| `Pet` | Art, Map |
+| `Players` | Art, Auth, Common, Map, Net |
+| `Privilege` | Common |
+| `Quest` | Map |
+| `Shop` | Items, Net |
+| `Skills` | |
+| `Smith` | Character, Craft, Items, Map, Net |
+| `Welfare` | GiftCode, Lucky, Net |
+
+Vòng còn lại: `Craft` ↔ `Smith`. Menu NPC thợ rèn ghép dòng của cả hai (`SmithMenu` dùng `CraftMenu.Root`, `SpiritRows`, `CraftSpec.MenuRoot`;
+`CraftMenu` dùng `SmithSpec.Menu*`) và hai bàn dùng chữ của nhau (`CraftSpec.AlreadyPicked`, `Enough` trong `SmithBench`; `SmithSpec.NotEnough`,
+`ItemChanged`, `Busy*` trong `CraftBench`). Cắt cần dựng lại menu NPC (một chỗ ghép menu ở trên cả hai), không phải dời một kiểu: để lại.
+Hướng chưa đẹp nhưng không thành vòng: `Map` → `Daily` (`RemoteWorld` nhận gói DailyQuest và giữ `Daily`; tách ra `RemoteDaily` phải đổi cách
+`Runtime` nối phiên), `Character/CharacterMessages.cs` trỏ `Games.Core.Quest.Panels` trong một `cref` của comment.

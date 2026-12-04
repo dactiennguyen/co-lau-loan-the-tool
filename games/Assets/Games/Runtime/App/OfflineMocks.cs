@@ -1,6 +1,6 @@
 using System;
-using Games.Core.Auth;
 using Games.Core.AutoFarm;
+using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Smith;
 using Games.UI.Screens;

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Controls;
 using Games.Core.Map;
 using Games.Core.Players;
@@ -52,8 +52,8 @@ namespace Games.Tests
         {
             Assert.AreEqual((487.5f, 495f), MapAttack.PlayerSwitchPoint(500, 576), "A = m.a, B = m.b + m.d − 81");
             var p = new MapPlayer { Look = new CharacterRecord { name = "NguoiChoiC", level = 88 }, Hp = 12345, HpMax = 15020 };
-            Assert.AreEqual("NguoiChoiC lv88: 12.345/15.020", MapAttack.PlayerLabel(p));
-            Assert.AreEqual("", MapAttack.PlayerLabel(null));
+            Assert.AreEqual("NguoiChoiC lv88: 12.345/15.020", MapPlayer.PlayerLabel(p));
+            Assert.AreEqual("", MapPlayer.PlayerLabel(null));
             var c = new List<(float x, float y)> { MapAttack.PlayerSwitchPoint(300, 300), (400, 248), (500, 248) };
             Assert.AreEqual(0, MapAttack.NextTarget(c, -1, 0, 0, 1000, 500), "người chơi khác đứng đầu danh sách");
         }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Games.Core.Art;
 using Games.Core.AutoFarm;
+using Games.Core.Battle.Rules;
 using Games.Core.Common;
 using Games.UI.Screens;
 using Games.UI.Specs;
@@ -47,12 +48,12 @@ namespace Games.Tests
         [Test]
         public void Default_piece_order_puts_star_before_drop_like_sqs_h()
         {
-            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 5, 4, 6 }, FarmWindow.DefaultPieceOrder, "sqs.h = 0,1,2,3,5,4,70");
-            CollectionAssert.AreEqual(FarmWindow.DefaultPieceOrder, new AutoSettings().PieceOrder);
-            CollectionAssert.AreEqual(FarmWindow.DefaultPieceOrder, new AutoPlayConfig().PieceOrder);
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 5, 4, 6 }, AutoPlaySpec.DefaultPieceOrder, "sqs.h = 0,1,2,3,5,4,70");
+            CollectionAssert.AreEqual(AutoPlaySpec.DefaultPieceOrder, new AutoSettings().PieceOrder);
+            CollectionAssert.AreEqual(AutoPlaySpec.DefaultPieceOrder, new AutoPlayConfig().PieceOrder);
             int[] a = AutoPieces.Default();
             a[0] = 6;
-            Assert.AreEqual(0, FarmWindow.DefaultPieceOrder[0], "bản chép, không sửa mảng của spec");
+            Assert.AreEqual(0, AutoPlaySpec.DefaultPieceOrder[0], "bản chép, không sửa mảng của spec");
         }
 
         [Test]
@@ -66,7 +67,7 @@ namespace Games.Tests
             Assert.AreEqual(-1, AutoPieces.Move(o, -1, 1), "chưa chọn: không đổi");
             Assert.AreEqual(0, AutoPieces.Move(o, 0, -1), "đầu: không đổi");
             Assert.AreEqual(6, AutoPieces.Move(o, 6, 1), "cuối: không đổi");
-            CollectionAssert.AreEqual(FarmWindow.DefaultPieceOrder, o);
+            CollectionAssert.AreEqual(AutoPlaySpec.DefaultPieceOrder, o);
             Assert.AreEqual(5, AutoPieces.Move(o, 4, 1));
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 5, 6 }, o);
 
@@ -92,10 +93,10 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { 1, 0, 2, 3, 5, 4, 6 }, o);
             Assert.AreEqual((false, true), (e, h));
             Assert.IsFalse(AutoPieces.Read("e=0", o, out e, out h));
-            CollectionAssert.AreEqual(FarmWindow.DefaultPieceOrder, o);
+            CollectionAssert.AreEqual(AutoPlaySpec.DefaultPieceOrder, o);
             Assert.AreEqual((false, true), (e, h), "ui/prefs2.out: 'e=0' → k 0, l 1");
             Assert.IsFalse(AutoPieces.Read("o=1,1,2;e=1", o, out e, out h));
-            CollectionAssert.AreEqual(FarmWindow.DefaultPieceOrder, o);
+            CollectionAssert.AreEqual(AutoPlaySpec.DefaultPieceOrder, o);
             Assert.AreEqual((true, true), (e, h));
             Assert.IsFalse(AutoPieces.Read("o=0,1,2,3,5,4,99;e=1;h=0", o, out e, out h));
             Assert.AreEqual((true, false), (e, h));

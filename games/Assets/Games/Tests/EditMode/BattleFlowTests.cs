@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Ai;
 using Games.Core.Battle.Net;
-using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Net;
@@ -78,7 +78,7 @@ namespace Games.Tests
 
         static BattleFlow Ready(Stage stage, BattleStart start)
         {
-            var flow = new BattleFlow(stage, start, new Random(1));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
             flow.Begin();
             flow.OnTurn(start.PlayerFirst);
             Run(flow, BattleFlowSpec.FillWait + 1 + 1 + BattleFlowSpec.TurnWaitPlayer + 1);
@@ -101,7 +101,7 @@ namespace Games.Tests
         {
             var stage = new Stage();
             (_, BattleStart start) = Open(3);
-            var flow = new BattleFlow(stage, start, new Random(1));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
             flow.Begin();
             flow.OnTurn(true);
             Assert.AreEqual(BattleFlow.Fill, flow.State);
@@ -143,7 +143,7 @@ namespace Games.Tests
         {
             var stage = new Stage();
             (_, BattleStart start) = Open(6);
-            var flow = new BattleFlow(stage, start, new Random(1));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
             flow.Begin();
             Assert.IsFalse(flow.TryMove(new Move(0, 0, 0, 1)));
         }
@@ -169,7 +169,7 @@ namespace Games.Tests
             Run(flow, BattleFlowSpec.ClearWait + 1);
             Assert.AreEqual(BattleFlow.Drop, flow.State);
             int rows = BattleFlow.DropRows(flow.Waves[0], 8);
-            Assert.AreEqual(PieceMotion.DropTicks(BattleBoardSpec.Cell * rows) + BattleFlowSpec.DropExtra, flow.Wait);
+            Assert.AreEqual(BattleFlow.DropTicks(BattleBoardSpec.Cell * rows) + BattleFlowSpec.DropExtra, flow.Wait);
             Run(flow, 400);
             Assert.AreEqual(waves, stage.Log.FindAll(x => x == "drop").Count);
             Assert.AreEqual(1, stage.Units);
@@ -181,7 +181,7 @@ namespace Games.Tests
         {
             var stage = new Stage();
             (OfflineBattle battle, BattleStart start) = Open(9, false);
-            var flow = new BattleFlow(stage, start, new Random(1));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
             flow.Begin();
             flow.OnTurn(false);
             Run(flow, BattleFlowSpec.FillWait + 1);
@@ -215,7 +215,7 @@ namespace Games.Tests
         {
             var stage = new Stage();
             (_, BattleStart start) = Open(3);
-            var flow = new BattleFlow(stage, start, new Random(1), new Random(7));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1), new Random(7));
             flow.Begin();
             flow.OnTurn(true);
             Run(flow, BattleFlowSpec.FillWait + 1 + 1 + BattleFlowSpec.TurnWaitPlayer + 1);
@@ -230,7 +230,7 @@ namespace Games.Tests
         {
             var stage = new Stage();
             (OfflineBattle battle, BattleStart start) = Open(9, false);
-            var flow = new BattleFlow(stage, start, new Random(1), new Random(7));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1), new Random(7));
             flow.Begin();
             flow.OnTurn(false);
             Run(flow, 400);
@@ -361,13 +361,13 @@ namespace Games.Tests
         public void The_end_packet_carries_exp_money_x_and_n_pairs_and_the_gain_is_exp_minus_x_when_won()
         {
             byte[] data = new PacketWriter().U32(8).U32(4).U32(3).U32(2).U32(10).U32(20).U32(30).U32(40).ToArray();
-            BattleReward w = BattleReward.Read(true, new PacketReader(data));
+            BattleReward w = BattleMessages.Reward(true, new PacketReader(data));
             Assert.AreEqual((8, 4, 3, 0), (w.Exp, w.Money, w.Bonus, w.Extra), "sqpv.a53 0x18cdac4: w (w28), y ([sp,0x14]), x ([sp,0x10]), z = 0 (stur wzr 0x18cf330)");
             CollectionAssert.AreEqual(new[] { 10, 30 }, w.From);
             CollectionAssert.AreEqual(new[] { 20, 40 }, w.To);
             Assert.AreEqual(5, new ResultDialogModel(w, ResultLayout.At(1068, 500), 0).ExpGain, "hộp thưởng lấy Q = sqdn.k từ cùng mô hình");
             Assert.AreEqual(5, w.Gain, "sqnc.a48: sqdn.k = w − x khi thắng");
-            BattleReward l = BattleReward.Read(false, new PacketReader(data));
+            BattleReward l = BattleMessages.Reward(false, new PacketReader(data));
             Assert.AreEqual(0, l.Gain, "thua: sqdn.k = 0");
             Assert.AreEqual(4, l.Money);
         }
@@ -389,7 +389,7 @@ namespace Games.Tests
             flow.OnResult(r);
             flow.Tick();
             Assert.AreEqual(BattleFlow.Skill, flow.State);
-            int wait = SkillScript.CastWait(skill, stage.CastReturn);
+            int wait = BattleFlow.CastWait(skill, stage.CastReturn);
             Assert.AreEqual(wait, flow.Wait);
             Assert.Contains("cast" + skill, stage.Log);
             Run(flow, wait + 1);
@@ -437,7 +437,7 @@ namespace Games.Tests
             flow.Tick();
             Assert.AreEqual(BattleFlow.Skill, flow.State);
             Assert.IsTrue(flow.PacedPieces, "d(11) → sqmx.a(true) 0x14cb5e0");
-            int wait = SkillScript.CastWait(skill, stage.CastReturn);
+            int wait = BattleFlow.CastWait(skill, stage.CastReturn);
             for (int i = 0; i < wait; i++)
             {
                 flow.Tick();
@@ -473,7 +473,7 @@ namespace Games.Tests
         {
             var stage = new Stage();
             (OfflineBattle battle, BattleStart start) = Open(15, false);
-            var flow = new BattleFlow(stage, start, new Random(1));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
             flow.Begin();
             flow.OnTurn(false);
             Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitMob + 1);
@@ -653,7 +653,7 @@ namespace Games.Tests
 
             static BattleFlow ExtraTurnFlow(Stage stage, int kind, int side, int extra = 1)
             {
-                var flow = new BattleFlow(stage, Start(true, kind));
+                var flow = new BattleFlow(stage, Start(true, kind), new AutoAi());
                 flow.Begin();
                 flow.OnTurn(side == 0);
                 Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitMob + 1);
@@ -696,7 +696,7 @@ namespace Games.Tests
             public void Without_the_turn_packet_the_fill_ends_waiting_for_the_opponent_until_the_turn_arrives()
             {
                 var stage = new Stage();
-                var flow = new BattleFlow(stage, Start());
+                var flow = new BattleFlow(stage, Start(), new AutoAi());
                 flow.Begin();
                 Run(flow, BattleFlowSpec.FillWait + 1);
                 Assert.AreEqual(BattleFlow.Idle, flow.State);
@@ -714,7 +714,7 @@ namespace Games.Tests
             public void A_turn_packet_during_the_fill_skips_the_waiting_notice()
             {
                 var stage = new Stage();
-                var flow = new BattleFlow(stage, Start());
+                var flow = new BattleFlow(stage, Start(), new AutoAi());
                 flow.Begin();
                 flow.OnTurn(true);
                 Run(flow, BattleFlowSpec.FillWait + 2);
@@ -727,7 +727,7 @@ namespace Games.Tests
             public void An_extra_turn_for_the_same_side_reports_no_change_and_skips_the_wait()
             {
                 var stage = new Stage();
-                var flow = new BattleFlow(stage, Start());
+                var flow = new BattleFlow(stage, Start(), new AutoAi());
                 flow.Begin();
                 flow.OnTurn(true);
                 Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitPlayer + 1);
@@ -743,7 +743,7 @@ namespace Games.Tests
             {
                 var stage = new Stage();
                 BattleStart start = Start();
-                var flow = new BattleFlow(stage, start);
+                var flow = new BattleFlow(stage, start, new AutoAi());
                 var entered = new List<int>();
                 flow.Entered += entered.Add;
                 flow.Begin();
@@ -807,7 +807,7 @@ namespace Games.Tests
                 Assert.Contains("count1x1", mob.Log);
 
                 var boss = new Stage();
-                BattleFlow b = ExtraTurnFlow(boss, BattleCountSpec.SkipKind, 0);
+                BattleFlow b = ExtraTurnFlow(boss, BattleFlowSpec.Count.SkipKind, 0);
                 Assert.AreEqual(0, b.TurnsLeft);
                 b.OnTurn(true);
                 Run(b, 60);
@@ -830,7 +830,7 @@ namespace Games.Tests
                 var battle = new OfflineBattle(new Random(9));
                 BattleStart start = battle.Open("hero", 30, new BattleTarget { MobId = "mob1", Name = "Gà", Element = 1, Button = playerFirst });
                 var stage = new Stage();
-                var flow = new BattleFlow(stage, start, new Random(1));
+                var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
                 flow.Begin();
                 return (battle, flow, stage);
             }
@@ -870,7 +870,7 @@ namespace Games.Tests
             {
                 var battle = new OfflineBattle(new Random(9));
                 BattleStart start = battle.Open("hero", 30, new BattleTarget { MobId = "mob1", Name = "Gà", Element = 1, Button = playerFirst });
-                var flow = new BattleFlow(new Stage(), start, new Random(1));
+                var flow = new BattleFlow(new Stage(), start, new AutoAi(), new Random(1));
                 return flow;
             }
 

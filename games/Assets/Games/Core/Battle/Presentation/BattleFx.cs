@@ -167,7 +167,7 @@ namespace Games.Core.Battle.Presentation
     {
         // docs/app/battle-screen.md#đồng-hồ-lượt
         public static int Seconds(int remainingMs) =>
-            remainingMs <= 0 ? 0 : remainingMs / BattleClockSpec.SecondMs + (remainingMs % BattleClockSpec.SecondMs != 0 ? 1 : 0);
+            remainingMs <= 0 ? 0 : remainingMs / BattleFlowSpec.SecondMs + (remainingMs % BattleFlowSpec.SecondMs != 0 ? 1 : 0);
 
         public static int PlateTop(int cy) => BattleGeometry.Round(cy - BattleClockSpec.PlateHalfH);
 
@@ -183,9 +183,9 @@ namespace Games.Core.Battle.Presentation
         public static float Scale(int remainingMs)
         {
             if (!Red(remainingMs)) return 1;
-            int r = Math.Max(0, remainingMs) % BattleClockSpec.SecondMs;
-            if (r == 0) r = BattleClockSpec.SecondMs;
-            float u = Math.Min(1, Math.Max(0, (BattleClockSpec.SecondMs - r) / BattleClockSpec.PulseMs));
+            int r = Math.Max(0, remainingMs) % BattleFlowSpec.SecondMs;
+            if (r == 0) r = BattleFlowSpec.SecondMs;
+            float u = Math.Min(1, Math.Max(0, (BattleFlowSpec.SecondMs - r) / BattleClockSpec.PulseMs));
             return 1 + BattleClockSpec.Pulse * (1 - u);
         }
     }

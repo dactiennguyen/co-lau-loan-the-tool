@@ -107,7 +107,7 @@ namespace Games.Tests
                 {
                     PlatformBody b = node.Body;
                     if (!b.OnLadder && goal(b)) return node.Masks;
-                    var key = ((int)(b.X / QuestPathSpec.CellSize), (int)(b.Y / QuestPathSpec.CellSize), b.OnLadder);
+                    var key = ((int)(b.X / PathPlannerSpec.CellSize), (int)(b.Y / PathPlannerSpec.CellSize), b.OnLadder);
                     if (seen.TryGetValue(key, out int c) && c <= cost) continue;
                     seen[key] = cost;
                     if (++Expanded > maxNodes) return null;
@@ -116,14 +116,14 @@ namespace Games.Tests
                         Node n = Make(b, node.Feed, new List<int>(node.Masks));
                         foreach (int mask in macro) Tick(n, mask);
                         int still = 0;
-                        for (int i = 0; i < QuestPathSpec.SettleTicks && !Rest(n.Body, still); i++)
+                        for (int i = 0; i < PathPlannerSpec.SettleTicks && !Rest(n.Body, still); i++)
                         {
                             float x = n.Body.X, y = n.Body.Y;
                             Tick(n, 0);
                             still = n.Body.X == x && n.Body.Y == y ? still + 1 : 0;
                         }
                         if (!Rest(n.Body, still)) continue;
-                        int h = (int)(Math.Abs(n.Body.X - targetX) / QuestPathSpec.HeuristicDiv);
+                        int h = (int)(Math.Abs(n.Body.X - targetX) / PathPlannerSpec.HeuristicDiv);
                         queue.Enqueue(n, n.Masks.Count + h);
                     }
                 }
@@ -181,7 +181,7 @@ namespace Games.Tests
 
         static string Run(string label, PlatformBody body, KeyFeed keys, int recordLeft, int recordTop, out bool found, out long ms, out int nodes)
         {
-            var search = new PathSearch(body, keys, b => QuestPath.InGoal(b, recordLeft, recordTop), recordLeft + 12, QuestPathSpec.MaxNodes);
+            var search = new PathSearch(body, keys, b => QuestPath.InGoal(b, recordLeft, recordTop), recordLeft + 12, PathPlannerSpec.MaxNodes);
             var sw = Stopwatch.StartNew();
             double worst = 0;
             int ticks = 0;
@@ -189,7 +189,7 @@ namespace Games.Tests
             do
             {
                 var t = Stopwatch.StartNew();
-                s = search.Step(QuestPathSpec.SearchBudgetMs);
+                s = search.Step(PathPlannerSpec.SearchBudgetMs);
                 worst = Math.Max(worst, t.Elapsed.TotalMilliseconds);
                 ticks++;
             } while (s == PathSearch.State.Running && ticks < 100000);
@@ -197,12 +197,12 @@ namespace Games.Tests
             nodes = search.Expanded;
             found = s == PathSearch.State.Found;
             var old = Stopwatch.StartNew();
-            List<int> oldResult = OldPlanner.Plan(body, keys, b => QuestPath.InGoal(b, recordLeft, recordTop), recordLeft + 12, QuestPathSpec.MaxNodes);
+            List<int> oldResult = OldPlanner.Plan(body, keys, b => QuestPath.InGoal(b, recordLeft, recordTop), recordLeft + 12, PathPlannerSpec.MaxNodes);
             long oldMs = old.ElapsedMilliseconds;
             Assert.AreEqual(found, oldResult != null, "bản chia tick tìm ra cùng kết quả với bản cũ");
             if (found) CollectionAssert.AreEqual(oldResult, search.Result, "cùng chuỗi phím");
             string line = $"{label}: {(found ? "tới" : "không tới: " + search.Failure)}; TRƯỚC (một tick, bản sao phản chiếu): {oldMs} ms, {OldPlanner.Expanded} chỗ nghỉ; " +
-                $"SAU: tổng {ms} ms qua {ticks} tick, tick nặng nhất {worst:F2} ms (ngân sách {QuestPathSpec.SearchBudgetMs} ms), {nodes} chỗ nghỉ, {search.Simulated} bước mô phỏng";
+                $"SAU: tổng {ms} ms qua {ticks} tick, tick nặng nhất {worst:F2} ms (ngân sách {PathPlannerSpec.SearchBudgetMs} ms), {nodes} chỗ nghỉ, {search.Simulated} bước mô phỏng";
             TestContext.WriteLine(line);
             UnityEngine.Debug.Log("[bench] " + line);
             return line;

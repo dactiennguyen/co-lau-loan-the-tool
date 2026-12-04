@@ -1,7 +1,7 @@
 using System;
-using Games.Core.Auth;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Match3;
 using Games.UI;

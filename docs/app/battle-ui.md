@@ -343,7 +343,7 @@ HUD vì `sqdn` vẽ bằng `sql` trước `Stage.draw`, đổi nút lệnh HUD t
 - HP và mức tối đa thanh 3 lấy từ `sqin.f` lúc dựng hộp (`sqcc.t`, `s`, `O`).
 
 Remake: `BattleReward` (`Exp` = i32 thứ 1, `Money` = thứ 2, `Bonus` = thứ 3, `Extra` = `z`, `From`/`To`, `Before`, `Now`), đọc gói bằng
-`BattleReward.Read(won, PacketReader)`, `Gain` = `sqdn.k`; hộp lấy nó từ `BattleFlow.Reward` lúc lấy gói hết trận (tick T,
+`BattleMessages.Reward(won, PacketReader)`, `Gain` = `sqdn.k`; hộp lấy nó từ `BattleFlow.Reward` lúc lấy gói hết trận (tick T,
 [dòng thời gian](battle-screen.md#hết-trận-dòng-thời-gian)) qua `BattleController.Reward`. Bản offline:
 `Dev/OfflineReward.cs` (số của trận run4: +8 EXP, +4, bảng (150, 300)…).
 

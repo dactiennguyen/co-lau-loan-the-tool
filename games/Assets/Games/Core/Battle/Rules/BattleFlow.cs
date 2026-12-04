@@ -1,9 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Ai;
-using Games.Core.AutoFarm;
-using Games.Core.Battle.Net;
-using Games.Core.Battle.Presentation;
 using Games.Core.Match3;
 
 namespace Games.Core.Battle.Rules
@@ -67,20 +63,22 @@ namespace Games.Core.Battle.Rules
         int _turnStart, _hintStart, _endBlowTick = -1;
         int _resultTick = NoResult;
         const int NoResult = int.MinValue;
-        readonly AutoAi _ai = new AutoAi();
+        readonly IBattleAdvisor _advisor;
         readonly AutoPlayConfig _autoPlay;
         Outcome _settled;
 
+        /// <param name="advisor">thuật toán tự đánh của trận này (<c>Games.Core.Ai.AutoAi</c>), một đối tượng cho một trận.</param>
         /// <param name="autoPlay">cài đặt tự chơi (cửa sổ Tự động) dùng chung của phiên; null: cài đặt mặc định riêng của trận này.</param>
-        public BattleFlow(IBattleStage stage, BattleStart start, Random rng = null, Random autoRng = null, AutoPlayConfig autoPlay = null)
+        public BattleFlow(IBattleStage stage, BattleStart start, IBattleAdvisor advisor, Random rng = null, Random autoRng = null, AutoPlayConfig autoPlay = null)
         {
             _stage = stage;
+            _advisor = advisor;
             _autoPlay = autoPlay ?? new AutoPlayConfig();
             _start = start;
             _rng = rng ?? new Random();
             _autoRng = autoRng ?? new Random();
             _board = new Board(start.Board);
-            _turnMs = (start.TurnSeconds > 0 ? start.TurnSeconds : BattleFlowSpec.DefaultTurnSeconds) * BattleClockSpec.SecondMs;
+            _turnMs = (start.TurnSeconds > 0 ? start.TurnSeconds : BattleFlowSpec.DefaultTurnSeconds) * BattleFlowSpec.SecondMs;
             Side = start.PlayerFirst ? 0 : 1;
             Kind = start.Kind;
             State = Gone;
@@ -113,9 +111,6 @@ namespace Games.Core.Battle.Rules
         public bool AcceptsInput => State == Input && Side == 0 && !Ended && !_turnLost;
         public bool Awaiting => _awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
-        /// <summary>Thuật toán tự đánh của trận này (đã học giá trị quân từ các nước đã thấy).</summary>
-        public AutoAi Ai => _ai;
-
         /// <summary>Cài đặt tự chơi của trận này (<c>com.mh.a.sqa</c>).</summary>
         public AutoPlayConfig AutoConfig => _autoPlay;
 
@@ -207,8 +202,8 @@ namespace Games.Core.Battle.Rules
             _results.Enqueue(r);
         }
 
-        /// <summary>Trận tính giờ (kiểu <see cref="RemoteBattleSpec.TimedKind"/>): lượt luôn là của mình, quái không đi viên.</summary>
-        public bool Timed => Kind == RemoteBattleSpec.TimedKind;
+        /// <summary>Trận tính giờ (kiểu <see cref="BattleFlowSpec.TimedKind"/>): lượt luôn là của mình, quái không đi viên.</summary>
+        public bool Timed => Kind == BattleFlowSpec.TimedKind;
 
         // game-server/docs/rules/battle.md#trận-tính-giờ: đòn theo đồng hồ của quái tới bất cứ lúc nào. Máu trừ ngay, nước đang diễn không bị
         // ngắt, lượt không đổi, đồng hồ đếm lại tới đòn kế. Đòn hết trận đi đường hết trận không qua nước (như Aborted).
@@ -441,7 +436,7 @@ namespace Games.Core.Battle.Rules
                 _waves = new List<Wave>();
                 if (r.Skill <= 0) _resultTick = r.ArrivedTick;
                 // Bên đi trong _start chưa nhận kết quả này: tự đánh học giá trị quân từ trước/sau (docs/app/auto-fight-levels.md#học-giá-trị-quân).
-                _ai.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
+                _advisor.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
                 _settled = null;
                 _stage.ApplyUnits(r);
                 if (_heldBlow != null && !r.End)
@@ -451,7 +446,7 @@ namespace Games.Core.Battle.Rules
                     OnBlow(b);
                 }
                 CheckCrc(r);
-                if (Kind != BattleCountSpec.SkipKind) _turnsLeft += r.ExtraTurns;
+                if (Kind != BattleFlowSpec.Count.SkipKind) _turnsLeft += r.ExtraTurns;
                 if (r.End)
                 {
                     Ended = true;
@@ -546,7 +541,7 @@ namespace Games.Core.Battle.Rules
         void PlayAuto()
         {
             AutoPlayConfig cfg = _autoPlay;
-            AutoChoice c = _ai.Decide(_board, _start, cfg, _rejectedThisTurn, _turnsLeft);
+            AutoChoice c = _advisor.Decide(_board, _start, cfg, _rejectedThisTurn, _turnsLeft);
             switch (c.Kind)
             {
                 case AutoChoice.Skill:
@@ -569,6 +564,23 @@ namespace Games.Core.Battle.Rules
             if (moves.Count == 0) return;
             _stage.ShowHint(moves[_rng.Next(moves.Count)]);
         }
+
+        public static int DropTicks(int distance)
+        {
+            int s = 0, n = 0, v = BattleBoardSpec.FallStep;
+            while (s < distance)
+            {
+                s += v;
+                n++;
+                v += BattleBoardSpec.FallStep;
+            }
+            return n;
+        }
+
+        // docs/app/battle-skills.md#chờ-sau-kỹ-năng-sqnca46
+        /// <param name="skillWait">Wait returned by the skill script (<c>a74</c>).</param>
+        public static int CastWait(int code, int skillWait) =>
+            StepPacer.Ticks(Math.Max(skillWait, code == BattleFlowSpec.Cast.Phoenix ? BattleFlowSpec.Cast.PhoenixFloor : 0) + BattleFlowSpec.Cast.Add);
 
         public static int DropRows(Wave w, int size)
         {
@@ -638,7 +650,7 @@ namespace Games.Core.Battle.Rules
                 case Drop:
                     Wave w = _waves[_wave++];
                     _stage.DropWave(w);
-                    Wait = PieceMotion.DropTicks(BattleBoardSpec.Cell * DropRows(w, _board.Size)) + BattleFlowSpec.DropExtra;
+                    Wait = DropTicks(BattleBoardSpec.Cell * DropRows(w, _board.Size)) + BattleFlowSpec.DropExtra;
                     break;
                 case Turn:
                     ShowCount();
@@ -668,7 +680,7 @@ namespace Games.Core.Battle.Rules
                     Wait = BattleFlowSpec.End.LeaveTicks;
                     break;
                 case Skill:
-                    Wait = SkillScript.CastWait(_active.Skill, _stage.CastSkill(_active));
+                    Wait = CastWait(_active.Skill, _stage.CastSkill(_active));
                     break;
             }
             Entered?.Invoke(s);
@@ -677,8 +689,8 @@ namespace Games.Core.Battle.Rules
         // docs/app/battle-screen.md#còn-n-lượt
         void ShowCount()
         {
-            _turnsLeft = Math.Max(BattleCountSpec.Floor, _turnsLeft);
-            if (_turnsLeft < BattleCountSpec.MinShown) return;
+            _turnsLeft = Math.Max(BattleFlowSpec.Count.Floor, _turnsLeft);
+            if (_turnsLeft < BattleFlowSpec.Count.MinShown) return;
             _stage.ShowCount(Side, _turnsLeft);
             _turnsLeft--;
         }

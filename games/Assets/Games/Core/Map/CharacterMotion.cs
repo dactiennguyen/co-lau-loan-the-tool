@@ -1,6 +1,4 @@
-using Games.Core.Map;
-
-namespace Games.Core.Art
+namespace Games.Core.Map
 {
     public static class CharacterMotion
     {

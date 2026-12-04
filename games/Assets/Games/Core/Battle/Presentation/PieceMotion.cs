@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Battle.Rules;
 
 namespace Games.Core.Battle.Presentation
 {
@@ -213,18 +214,6 @@ namespace Games.Core.Battle.Presentation
         public static float Stretch(int v) => 1 + Math.Min(BattleBoardSpec.StretchMax, BattleBoardSpec.StretchGain * v);
 
         public static float Widen(float sy) => 1 + BattleBoardSpec.WidthGain * (1 - sy);
-
-        public static int DropTicks(int distance)
-        {
-            int s = 0, n = 0, v = BattleBoardSpec.FallStep;
-            while (s < distance)
-            {
-                s += v;
-                n++;
-                v += BattleBoardSpec.FallStep;
-            }
-            return n;
-        }
 
         static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
     }

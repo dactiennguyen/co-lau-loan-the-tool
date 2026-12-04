@@ -1,4 +1,4 @@
-namespace Games.Core.Battle.Presentation
+namespace Games.Core.Battle.Rules
 {
     // docs/app/battle-screen.md#viên-cờ-commhsqck
     public static class BattleBoardSpec

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Games.Core.Ai;
 using Games.Core.AutoFarm;
+using Games.Core.Battle.Rules;
 using Games.Core.Skills;
 
 namespace Games.UI.Screens
@@ -28,7 +28,7 @@ namespace Games.UI.Screens
         public int AutoSkill { get => AutoConfig.Skill; set => AutoConfig.Skill = value; }
         public bool AutoPotion { get => AutoConfig.Potion; set => AutoConfig.Potion = value; }
         public int AutoPotionPct { get => AutoConfig.PotionPct; set => AutoConfig.PotionPct = value; }
-        public int AutoLevel { get => AutoAiSpec.Levels.Clamp(AutoConfig.Level); set => AutoConfig.Level = AutoAiSpec.Levels.Clamp(value); }
+        public int AutoLevel { get => AutoPlaySpec.Levels.Clamp(AutoConfig.Level); set => AutoConfig.Level = AutoPlaySpec.Levels.Clamp(value); }
         public int[] AutoPieceOrder => AutoConfig.PieceOrder;
         /// <summary>Hai ô của thứ tự quân (<c>sqs.k</c>, <c>sqs.l</c>); nạp, lưu cùng thứ tự bằng <see cref="LoadAutoPieces"/>,
         /// <see cref="SaveAutoPieces"/>.</summary>

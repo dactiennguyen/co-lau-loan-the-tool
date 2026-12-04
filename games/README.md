@@ -403,7 +403,7 @@ Bản thường trên Android gửi crash về **Firebase Crashlytics** (project
 - Tài khoản lưu ở `accounts.json` trong `Application.persistentDataPath`. Trên macOS là `~/Library/Application Support/DefaultCompany/games/` (đường dẫn in ra Console khi chạy).
 - Mật khẩu chỉ lưu dạng băm PBKDF2-SHA256 có muối.
 
-Nối server thật thì viết một lớp mới theo `IAuthService` (`Core/Auth/AuthService.cs`), rồi gán vào `GameApp.Auth`. Các màn hình không phải sửa.
+Nối server thật thì viết một lớp mới theo `IAuthService` (`Core/Auth/AuthService.cs`; bản ghi nhân vật `CharacterRecord` ở `Core/Common/CharacterRecord.cs`), rồi gán vào `GameApp.Auth`. Các màn hình không phải sửa.
 
 ## Hình giao diện thật
 
@@ -445,12 +445,13 @@ Code đang được refactor theo [docs/remake/unity-refactor.md](../docs/remake
 ```text
 Assets/Games/
   Core/                       C# thuần, noEngineReferences (không dùng UnityEngine)
-    Common/                   Dùng chung nhiều nghiệp vụ: GameText, Palette
+    Common/                   Dùng chung nhiều nghiệp vụ: GameText, Palette, CharacterRecord (ngoại hình nhân vật)
     Net/                      Chỉ lớp mạng chung: NetClient, GameConnection, Transport, Frame, Packet, PacketRouter, Opcodes…
     Match3/  Ai/  Auth/  Skills/  Items/  Art/  Controls/
     Map/                      Bản đồ và đi lại: PlatformBody, MapData, MapEntities, PathPlanner, đồ rơi, gói Map/World
     Battle/
-      Rules/                  Luật trận: BattleFlow, BattleModels, BattleResult
+      Rules/                  Luật trận: BattleFlow, BattleModels, BattleResult, SkillTargets, AutoPlayConfig,
+                              IBattleAdvisor (tự đánh cài ở Ai); chỉ dùng Common, Items, Match3, Skills
       Presentation/           Hoạt cảnh trận: BattleFx, BoardFx, FighterMotion, SkillScript, SoundMixer…
       Net/                    Gói trận và phiên trận Online: BattleMessages, RemoteBattle
     <Nghiệp vụ>/              AutoFarm, Character, Chat, Craft, Daily, Friends, GiftCode, Lucky, Mail, Market, Open, Pet,
@@ -470,6 +471,9 @@ Assets/Games/
   Tests/EditMode/             Test (Unity Test Runner)
 dotnet/                       Biên dịch Core và chạy test không cần Unity
 ```
+
+Phụ thuộc giữa các thư mục của Core (sau giai đoạn D2): bảng ở [unity-refactor-d-map.md](../docs/remake/unity-refactor-d-map.md#phụ-thuộc-giữa-các-thư-mục-sau-d2).
+`Battle/Rules` chỉ dùng `Common`, `Items`, `Match3`, `Skills`; vòng còn lại duy nhất là `Craft` ↔ `Smith` (menu NPC dùng chung).
 
 Cấu trúc **đích** (code mới viết theo cấu trúc này ngay): [Cấu trúc đích](../docs/remake/unity-refactor.md#cấu-trúc-đích).
 

@@ -1,18 +1,17 @@
 using Games.Core.Art;
-using Games.Core.Pet;
 
-namespace Games.Core.Battle.Presentation
+namespace Games.Core.Pet
 {
     // docs/app/battle-fighters.md#thú-cưng-trong-trận-commhzsqc
     public sealed class BattlePet
     {
-        public readonly Pet.Pet Pet;
+        public readonly Pet Pet;
         public readonly bool FacingLeft, Wings;
         public int OwnerX { get; private set; }
         public int OwnerY { get; private set; }
         public bool Placed { get; private set; }
 
-        public BattlePet(Pet.Pet pet, int side, bool wings)
+        public BattlePet(Pet pet, int side, bool wings)
         {
             Pet = pet;
             FacingLeft = side == 1;

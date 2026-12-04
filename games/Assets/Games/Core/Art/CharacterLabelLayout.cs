@@ -2,19 +2,6 @@ using System;
 
 namespace Games.Core.Art
 {
-    [Serializable]
-    public sealed class ClanTag
-    {
-        public int id;
-        public string name = "";
-        public int icon;
-        public int role;
-
-        public bool Visible => id > 0;
-
-        public string RoleName => role >= 0 && role < LabelSpec.ClanRoleNames.Length ? LabelSpec.ClanRoleNames[role] : "";
-    }
-
     public static class CharacterLabelLayout
     {
         public static int CenterX(int frameLeft, int frameWidth = LabelSpec.FrameWidth) => frameLeft + frameWidth / 2;

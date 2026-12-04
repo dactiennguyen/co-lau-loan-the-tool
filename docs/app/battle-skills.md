@@ -135,7 +135,7 @@ E = sqjv.a(E)           // 0x1533364; sqjv.a(n) = n < 1 ? n : (2n + 2)/3 (0x1039
 ```
 
 - `sqjv.a` đổi số bước `A()` thành tick (3 bước mỗi 2 tick, [Nhịp bước](battle-screen.md#nhịp-bước-của-hình-sqjv)). Remake:
-  `StepPacer.Ticks`, `SkillScript.CastWait(mã, a74)`; `BattleFlow` lấy `a74` từ `IBattleStage.CastSkill` (= `SkillPlan.Wait`).
+  `StepPacer.Ticks`, `BattleFlow.CastWait(mã, a74)`; `BattleFlow` lấy `a74` từ `IBattleStage.CastSkill` (= `SkillPlan.Wait`).
 - **`m`** (`w24`): đặt 0 trước bảng nhảy theo mã (0x1529a54). Chỉ một chỗ ghi 16: `mov w24, 0x10` 0x1530024, tới từ `b.ge` 0x152e2ec,
   tức lối ra của vòng `i ≥ số phần tử` trong nhánh **1008** (bảng nhảy `mã − 1000` ở 0x5c858a: chỉ số 8 → 0x152bed0; khối đó lấy độ dài
   mảng rồi `b 0x152e1a4` vào vòng gọi `sqnc.a(IIIIZI)` mỗi phần tử). Các nhánh khác ra ở 0x1531524/0x1531528, 0x152f0e4 hay 0x152e17c,

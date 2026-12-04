@@ -1,4 +1,4 @@
-using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.UI.Screens;
 using NUnit.Framework;

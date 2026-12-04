@@ -1,6 +1,7 @@
 using System.IO;
 using Games.Core.Art;
 using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.UI.Screens;
 using NUnit.Framework;

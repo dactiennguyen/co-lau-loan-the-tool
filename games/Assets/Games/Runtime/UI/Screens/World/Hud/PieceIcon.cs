@@ -1,5 +1,5 @@
 using Games.Core.Art;
-using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;

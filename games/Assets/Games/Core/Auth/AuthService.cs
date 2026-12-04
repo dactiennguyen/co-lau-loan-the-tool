@@ -2,46 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
+using Games.Core.Common;
 
 namespace Games.Core.Auth
 {
-    [Serializable]
-    public sealed class Appearance
-    {
-        public int gender;
-        public int face;
-        public int hair;
-        public int skin;
-        public int hairTint;
-        public int element;
-
-        public Appearance Clone() => (Appearance)MemberwiseClone();
-    }
-
-    [Serializable]
-    public sealed class CharacterRecord
-    {
-        public string name = "";
-        public int level = 1;
-        public string serverId = "";
-        public int element;
-        public Appearance appearance = new Appearance();
-        public int hat, clothing, weapon;
-        public bool hideHat;
-        public int weaponLevel, weaponElement;
-        public int wing, aura, pet;
-        public bool flies;
-        public Games.Core.Art.ClanTag clan;
-
-        public CharacterRecord Clone()
-        {
-            var c = (CharacterRecord)MemberwiseClone();
-            c.appearance = appearance?.Clone();
-            if (clan != null) c.clan = new Games.Core.Art.ClanTag { id = clan.id, name = clan.name, icon = clan.icon, role = clan.role };
-            return c;
-        }
-    }
-
     [Serializable]
     public sealed class AccountRecord
     {

@@ -22,6 +22,13 @@ namespace Games.Core.Battle.Rules
         public const int DefaultTurnSeconds = 30;
         public const int TimeoutKind = 0;
 
+        // docs/app/battle-screen.md#đồng-hồ-lượt
+        public const int SecondMs = 1000;
+
+        /// <summary>Kiểu trận tính giờ của BattleStart (Bạch Hổ, Luyện Ngục; game-server/docs/rules/battle.md#trận-tính-giờ): lượt luôn là của
+        /// mình, quái đánh theo đồng hồ (BattleBlow).</summary>
+        public const int TimedKind = 1;
+
         // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
         public static class AutoStop
         {
@@ -49,6 +56,19 @@ namespace Games.Core.Battle.Rules
         {
             public const int Steps = 3;
             public const int Ticks = 2;
+        }
+
+        // docs/app/battle-skills.md#chờ-sau-kỹ-năng-sqnca46
+        public static class Cast
+        {
+            public const int Add = 10;
+            public const int Phoenix = 1008, PhoenixFloor = 16;
+        }
+
+        // docs/app/battle-screen.md#còn-n-lượt
+        public static class Count
+        {
+            public const int SkipKind = 1, MinShown = 1, Floor = 0;
         }
 
         // docs/app/battle-screen.md#trong-trận

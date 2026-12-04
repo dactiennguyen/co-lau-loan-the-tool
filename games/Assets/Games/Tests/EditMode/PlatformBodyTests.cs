@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Controls;
 using Games.Core.Map;
 using NUnit.Framework;

@@ -5,6 +5,7 @@ using System.Linq;
 using Games.Core.Auth;
 using Games.Core.AutoFarm;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Daily;
 using Games.Core.Friends;
 using Games.Core.GiftCode;

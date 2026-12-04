@@ -1,8 +1,8 @@
 using System;
 using Games.Core.Auth;
-using Games.Core.Battle.Net;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.UI.Specs;
 using UnityEngine;
@@ -87,7 +87,7 @@ namespace Games.UI.Screens
             Board = new BoardView(root, bx, by, Cell, PadFor(width, height, Cell), _portrait);
             _panels[0] = new SidePanelView(root, 0, 0, false, start.Player, _portrait);
             _panels[1] = new SidePanelView(root, 0, 0, true, start.Opponent, _portrait);
-            if (start.Kind == RemoteBattleSpec.TimedKind) _panels[1].UseTimeBar();
+            if (start.Kind == BattleFlowSpec.TimedKind) _panels[1].UseTimeBar();
             RectTransform fighters = BattleUi.Node(root, "Fighters");
             (int px, int py) = SpotFor(BattleViewSpec.FighterSlotPlayer, width, height, Cell, by);
             (int ox, int oy) = SpotFor(BattleViewSpec.FighterSlotOpponent, width, height, Cell, by);

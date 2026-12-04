@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Match3;
 
 namespace Games.Core.Battle.Rules

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
+using Games.Core.Common;
+using Games.Core.Map;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;

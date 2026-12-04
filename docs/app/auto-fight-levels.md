@@ -29,7 +29,7 @@ Người chơi chọn ở cửa sổ Tự động, mục "Mức tự đánh". M�
 Thường cũ chỉ nhìn một nước (không xét quái đáp) và đủ nội lực là dùng kỹ năng. Thường mới tránh được nước để quái hạ mình hay được đi
 tiếp; nó gần với mức Khá của bản ba mức (khác là quái chọn như quái thật, không phải nước tốt nhất cho quái).
 
-Mã mức trong `AutoAiSpec.Levels`: Thường = 0, Thông minh = 1. `Levels.Clamp` đổi mọi giá trị khác 0 thành Thông minh, nên Siêu cấp (1)
+Mã mức trong `AutoPlaySpec.Levels`: Thường = 0, Thông minh = 1. `Levels.Clamp` đổi mọi giá trị khác 0 thành Thông minh, nên Siêu cấp (1)
 và Giỏi (2) cũ đều thành Thông minh. Mức không lưu qua lần mở game (xem dưới), nên không có giá trị cũ nào cần chuyển.
 
 ## Chọn hành động
@@ -157,12 +157,14 @@ chạy một lần mỗi lượt của mình (khi `AutoDelay` về 0), không ch
 
 ## Mã nguồn
 
-- `games/Assets/Games/Core/Ai/AutoAi.cs`: cách chấm, tìm nước, học giá trị, bình được phép, `Decide`.
+- `games/Assets/Games/Core/Ai/AutoAi.cs`: cách chấm, tìm nước, học giá trị, bình được phép, `Decide`; cài đặt `IBattleAdvisor`
+  (`Core/Battle/Rules/IBattleAdvisor.cs`) mà `BattleFlow` nhận qua constructor.
 - `games/Assets/Games/Core/Ai/AutoActions.cs`: `best_action`, `skill_score`, `skill_effect`, `destroy_patterns`, mulberry32.
-- `games/Assets/Games/Core/Ai/AutoAiSpec.cs`: mức, hằng số (`Actions`: của `battle_actions.rs`), giá trị ban đầu, trọng số `mob_ai`.
-- `games/Assets/Games/Core/Battle/Rules/BattleFlow.cs` (`PlayAuto`, `Observe` trước `ApplyUnits`), `AutoPlay.cs` (`Level`, `PieceOrder`, `MpPotion`, `MpPotionPct`).
+- `games/Assets/Games/Core/Ai/AutoAiSpec.cs`: hằng số (`Actions`: của `battle_actions.rs`), giá trị ban đầu, trọng số `mob_ai`.
+- `games/Assets/Games/Core/Battle/Rules/BattleFlow.cs` (`PlayAuto`, `Observe` trước `ApplyUnits`), `AutoPlay.cs` (`Level`, `PieceOrder`, `MpPotion`, `MpPotionPct`),
+  `AutoPlaySpec.cs` (mức `Levels`, thứ tự quân mặc định).
 - `games/Assets/Games/Core/Battle/Net/RemoteBattle.cs` (`MobSkills`: kỹ năng của quái Online), `Runtime/UI/Screens/Battle/BattleController.cs`
-  (`AutoAi.Tree`, ô bình mana, `Meet`).
+  (tạo `AutoAi` cho trận, `AutoAi.Tree`, ô bình mana, `Meet`).
 - Test: `games/Assets/Games/Tests/EditMode/AutoAiTests.cs`, `AutoAiSim.cs`; Online: `NetAutoTests.cs` (cần `GAME_SERVER_URI` và cổng
   quản trị, như CI job "Net": `dotnet test games/dotnet/NetTests`).
 

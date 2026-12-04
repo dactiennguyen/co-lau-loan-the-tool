@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Games.Core.Map;
-using Games.Core.Quest;
 using FarmLoop = Games.Core.AutoFarm.AutoFarmSpec.Loop;
 
 namespace Games.Core.AutoFarm
@@ -71,7 +70,7 @@ namespace Games.Core.AutoFarm
                 var box = MapAttack.MobBox(mob);
                 _search = new PathSearch(body, feed, b => MapAttack.Overlaps(MapAttack.Box(b.X, b.Y, b.FacingRight), box), box.left + box.width / 2);
             }
-            PathSearch.State st = _search.Step(QuestPathSpec.SearchBudgetMs);
+            PathSearch.State st = _search.Step(PathPlannerSpec.SearchBudgetMs);
             if (st == PathSearch.State.Running) return Outcome.Walking;
             if (st == PathSearch.State.Failed)
             {

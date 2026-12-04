@@ -151,7 +151,6 @@ namespace Games.Core.Smith
         /// <summary>Lời lúc trống server gửi gần nhất (cửa sổ Linh thú); null thì dùng lời viết sẵn <see cref="Prompt"/>.</summary>
         string _emptyText;
 
-        public static bool IsStone(int id) => id >= SmithSpec.StoneFirst && id <= SmithSpec.StoneLast;
         public static bool IsCharm(int id) => id >= SmithSpec.CharmFirst && id <= SmithSpec.CharmLast;
         public static bool IsTransmuter(int id) => id >= SmithSpec.TransmuterFirst && id <= SmithSpec.TransmuterLast;
         public static bool IsLinhChau(int id) => id >= SmithSpec.LinhChauFirst && id <= SmithSpec.LinhChauLast;
@@ -209,7 +208,7 @@ namespace Games.Core.Smith
             if (bag == null) return null;
             int n = PlacedFrom(slot);
             if (n == 0) return bag;
-            if (!IsStone(bag.ItemId) || bag.Quantity - n <= 0) return null;
+            if (!ItemKinds.IsStone(bag.ItemId) || bag.Quantity - n <= 0) return null;
             ItemStack c = bag.Clone();
             c.Quantity = bag.Quantity - n;
             return c;
@@ -224,7 +223,7 @@ namespace Games.Core.Smith
         }
 
         /// <summary>Có nút "Chọn nhiều": món là đá và đặt thêm được hơn 1 viên (<c>sqo.a()</c> 0x3243da0).</summary>
-        public bool CanPickMany(int slot, ItemStack bag) => bag != null && !IsPair && IsStone(bag.ItemId) && MaxMore(slot, bag) > 1;
+        public bool CanPickMany(int slot, ItemStack bag) => bag != null && !IsPair && ItemKinds.IsStone(bag.ItemId) && MaxMore(slot, bag) > 1;
 
         void DropReceived()
         {
@@ -246,10 +245,10 @@ namespace Games.Core.Smith
         public string Put(int slot, ItemStack bag, int qty)
         {
             if (IsPair) return PutPair(slot, bag);
-            if (bag == null || PlacedFrom(slot) > 0 && !IsStone(bag.ItemId)) return SmithSpec.ItemChanged;
+            if (bag == null || PlacedFrom(slot) > 0 && !ItemKinds.IsStone(bag.ItemId)) return SmithSpec.ItemChanged;
             DropReceived();
             int id = bag.ItemId;
-            if (IsStone(id))
+            if (ItemKinds.IsStone(id))
             {
                 if (Mode == SmithMode.Split || Mode == SmithMode.Transmute) return Refuse();
                 int n = Math.Min(Math.Max(1, qty), Shown(slot, bag)?.Quantity ?? 0);

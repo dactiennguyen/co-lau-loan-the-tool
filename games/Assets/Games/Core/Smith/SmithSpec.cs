@@ -8,9 +8,6 @@ namespace Games.Core.Smith
     /// </summary>
     public static class SmithSpec
     {
-        /// <summary>Đá cấp 1…12: <c>com.mh.sqx.a(I)Z</c> 0x1efce78 đúng với mã 411–422.</summary>
-        public const int StoneFirst = 411, StoneLast = 422;
-
         /// <summary>Bùa bảo vệ sơ, trung, cao, siêu cấp (data/items.json, game-server data/world.toml <c>charm</c>).</summary>
         public const int CharmFirst = 35, CharmLast = 38;
 

@@ -1,5 +1,6 @@
 using Games.Core.Art;
 using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;

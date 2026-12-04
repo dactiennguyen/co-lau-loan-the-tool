@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.AutoFarm;
 using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Skills;
@@ -26,13 +25,13 @@ namespace Games.Core.Ai
         public double Reply;
         /// <summary>Nước được thêm lượt đáng phần này của nước tốt nhất sau nó (thay cho ExtraTurn cố định).</summary>
         public double Lookahead;
-        /// <summary>Số mẫu phá thử cho mỗi kỹ năng (<see cref="AutoAiSpec.Levels.Samples"/>).</summary>
+        /// <summary>Số mẫu phá thử cho mỗi kỹ năng (<see cref="AutoPlaySpec.Levels.Samples"/>).</summary>
         public int Samples = 16;
 
         public static AiStrategy For(int level) =>
-            AutoAiSpec.Levels.Clamp(level) == AutoAiSpec.Levels.Normal
-                ? new AiStrategy { Reply = AutoAiSpec.Reply, Samples = AutoAiSpec.Levels.Samples(level) }
-                : new AiStrategy { Reply = AutoAiSpec.Reply, Lookahead = AutoAiSpec.Lookahead, Samples = AutoAiSpec.Levels.Samples(level) };
+            AutoPlaySpec.Levels.Clamp(level) == AutoPlaySpec.Levels.Normal
+                ? new AiStrategy { Reply = AutoAiSpec.Reply, Samples = AutoPlaySpec.Levels.Samples(level) }
+                : new AiStrategy { Reply = AutoAiSpec.Reply, Lookahead = AutoAiSpec.Lookahead, Samples = AutoPlaySpec.Levels.Samples(level) };
 
         public AiStrategy Flat() => new AiStrategy { ExtraTurn = 0, Reply = Reply, Lookahead = Lookahead, Samples = Samples };
     }
@@ -45,17 +44,6 @@ namespace Games.Core.Ai
         public Outcome Outcome;
     }
 
-    public struct AutoChoice
-    {
-        public const int None = 0, Skill = 1, Item = 2, Swap = 3;
-        public int Kind;
-        public int SkillId;
-        public int Slot;
-        /// <summary>Bình đã chọn là bình máu (cờ <c>PotionTaken</c>: một bình máu mỗi trận); false với bình nội lực.</summary>
-        public bool HpPotion;
-        public Move Move;
-    }
-
     /// <summary>
     /// Tự đánh trong trận của bản làm lại: thuật toán riêng (chuyển từ app/core/src/battle.rs, battle_actions.rs v3 và cách runner_v3
     /// học giá trị quân), không phải của game gốc. Một đối tượng cho một trận: nó học sát thương mỗi kiếm, máu mỗi tim, nội lực mỗi
@@ -63,7 +51,7 @@ namespace Games.Core.Ai
     /// máy chủ đã từ chối và số bình nội lực đã uống.
     /// </summary>
     // docs/app/auto-fight-levels.md
-    public sealed class AutoAi
+    public sealed class AutoAi : IBattleAdvisor
     {
         const int Kinds = 5;
         const int KSword = 0, KHeart = 1, KYin = 2, KPeach = 3, KSkill = 4;

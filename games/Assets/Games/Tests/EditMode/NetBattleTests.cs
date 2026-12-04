@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using Games.Core.Ai;
 using Games.Core.Auth;
 using Games.Core.Battle.Net;
-using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Match3;
 using Games.Core.Net;
@@ -89,10 +90,10 @@ namespace Games.Tests
             Assert.IsTrue(battle.Challenge(1));
             router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
             Tick(battle, null, 1);
-            Assert.AreEqual(RemoteBattleSpec.TimedKind, start.Kind, "vector BattleStart là trận kiểu 1");
+            Assert.AreEqual(BattleFlowSpec.TimedKind, start.Kind, "vector BattleStart là trận kiểu 1");
 
             var stage = new Stage(battle);
-            var flow = new BattleFlow(stage, start, new Random(1));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
             Assert.IsTrue(flow.Timed);
             var turns = new List<bool>();
             battle.Turn += mine =>
@@ -113,8 +114,8 @@ namespace Games.Tests
             Assert.AreEqual(0, stage.MobRequests, "quái không đi viên");
             Assert.IsTrue(flow.AcceptsInput);
             Assert.AreEqual(0, flow.Side);
-            Assert.AreEqual(27 * BattleClockSpec.SecondMs, flow.TurnMs);
-            Assert.Greater(flow.TurnRemainingMs, 26 * BattleClockSpec.SecondMs);
+            Assert.AreEqual(27 * BattleFlowSpec.SecondMs, flow.TurnMs);
+            Assert.Greater(flow.TurnRemainingMs, 26 * BattleFlowSpec.SecondMs);
 
             // Bình trong trận tính giờ: lượt vẫn là của mình.
             Assert.IsTrue(flow.TryItem(0));
@@ -126,12 +127,12 @@ namespace Games.Tests
             // Đòn hết HP khi nước của mình đang chờ: nước đổi lại, trận thua sau BattleEnd.
             Move mv = BattleMessages.BattleMove(Vec("c2s BattleMove"));
             Assert.IsTrue(flow.TryMove(mv));
-            Assert.Greater(flow.BlowElapsedMs, BattleClockSpec.SecondMs);
+            Assert.Greater(flow.BlowElapsedMs, BattleFlowSpec.SecondMs);
             int clock = flow.TurnElapsedMs;
             router.Dispatch(new Frame(Opcodes.S2C.BattleBlow, Vec("s2c BattleBlow(end)")));
             router.Dispatch(new Frame(Opcodes.S2C.BattleEnd, Vec("s2c BattleEnd(fled)")));
             Tick(battle, flow, 2);
-            Assert.Less(flow.BlowElapsedMs, BattleClockSpec.SecondMs, "đòn hết trận cũng đặt lại thanh thời gian (w69)");
+            Assert.Less(flow.BlowElapsedMs, BattleFlowSpec.SecondMs, "đòn hết trận cũng đặt lại thanh thời gian (w69)");
             Assert.Greater(flow.TurnElapsedMs, clock, "đồng hồ số không bị đặt lại");
             Tick(battle, flow, 600);
             Assert.IsTrue(flow.Ended);
@@ -195,7 +196,7 @@ namespace Games.Tests
             router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
             Tick(battle, null, 1);
             var stage = new Stage(battle);
-            var flow = new BattleFlow(stage, start, new Random(1));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
             battle.Turn += flow.OnTurn;
             battle.Moved += flow.OnResult;
             flow.Begin();
@@ -210,7 +211,7 @@ namespace Games.Tests
             Tick(battle, flow, 600);
             Assert.AreEqual(2, stage.Applied, "nước rồi đòn");
             Assert.IsTrue(stage.LastApplied.Blow, "HP cuối là của đòn, không bị kết quả nước cũ hơn ghi đè");
-            Assert.AreEqual(27 * BattleClockSpec.SecondMs, flow.TurnMs);
+            Assert.AreEqual(27 * BattleFlowSpec.SecondMs, flow.TurnMs);
         }
 
         [Test]
@@ -229,7 +230,7 @@ namespace Games.Tests
             Assert.IsNotNull(start);
 
             var stage = new Stage(battle);
-            var flow = new BattleFlow(stage, start, new Random(1));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
             var turns = new List<bool>();
             battle.Turn += mine =>
             {
@@ -325,7 +326,7 @@ namespace Games.Tests
             router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
             Tick(battle, null, 1);
             var stage = new Stage(battle);
-            var flow = new BattleFlow(stage, start, new Random(1));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
             battle.Turn += flow.OnTurn;
             battle.Moved += flow.OnResult;
             int rejects = 0;
@@ -370,7 +371,7 @@ namespace Games.Tests
             router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
             Tick(battle, null, 1);
             var stage = new Stage(battle);
-            var flow = new BattleFlow(stage, start, new Random(1));
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
             battle.Turn += flow.OnTurn;
             battle.Moved += flow.OnResult;
             battle.Rejected += _ => flow.Reject();
@@ -529,7 +530,7 @@ namespace Games.Tests
             Assert.IsTrue(battle.Challenge(1));
             router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
             Tick(battle, null, 1);
-            var flow = new BattleFlow(new Stage(battle), start, new Random(1));
+            var flow = new BattleFlow(new Stage(battle), start, new AutoAi(), new Random(1));
             battle.Turn += flow.OnTurn;
             battle.Moved += flow.OnResult;
             battle.Rejected += _ => flow.Reject();
@@ -583,7 +584,7 @@ namespace Games.Tests
                 TestContext.Out.WriteLine($"Trận với {start.Opponent.Name} cấp {start.Opponent.Level}, HP {start.Player.Hp}/{start.Opponent.Hp}");
 
                 var stage = new Stage(battle);
-                var flow = new BattleFlow(stage, start, new Random(3));
+                var flow = new BattleFlow(stage, start, new AutoAi(), new Random(3));
                 int moved = 0;
                 battle.Turn += flow.OnTurn;
                 battle.Moved += r =>
@@ -724,7 +725,7 @@ namespace Games.Tests
                 Assert.IsNotNull(start, "server từ chối: " + string.Join("; ", rejected));
 
                 var stage = new Stage(battle);
-                var flow = new BattleFlow(stage, start, new Random(3));
+                var flow = new BattleFlow(stage, start, new AutoAi(), new Random(3));
                 // Hoàn Linh Dược chỉ dùng khi máu đang thiếu: ăn ô tim hồi đầy thì server từ chối "HP đã đầy" (đúng luật), nên theo dõi
                 // máu hiện tại thay vì chỉ "đã từng mất máu".
                 bool used = false;

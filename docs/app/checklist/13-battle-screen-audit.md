@@ -31,7 +31,7 @@ lại trong `captures/evidence-battle-end/fix-result/`. Bảng đầy đủ: [H�
 | E9 | Góc banner thắng | y 202,5 | (448, 203): nửa chia nguyên | Claude + mù: `sqdr.a8` 0xacfbbc | **đã sửa** |
 | E10 | Hiệu ứng lúc hết trận | không xoá | `sqmx.c(true)` xoá G `sqdc`, F `sqel`, I `sqld`, H `sqc` | Claude: `c91` 0x149c2f4, `tst w21` 0x149cd54 | **đã sửa** (nổ `sqke` con của H chưa xoá theo) |
 | E11 | Quái < 5 động tác | luôn vào Down | `sqea`/`sqed.d()`: `b(4)` khi ≥ 5 | Claude + mù: 0xb2d85c | **đã sửa** |
-| Dữ liệu | Gói hết trận | chỉ `End`, `Won` | won, w (EXP), y (tiền), x, n, n cặp; `sqdn.k = won ? w − x : 0` | Claude: `sqpv.a53` 0x18cdac4, thanh ghi đọc → ô | **đã thêm** (`BattleReward.Read`, dùng chung với hộp thưởng) |
+| Dữ liệu | Gói hết trận | chỉ `End`, `Won` | won, w (EXP), y (tiền), x, n, n cặp; `sqdn.k = won ? w − x : 0` | Claude: `sqpv.a53` 0x18cdac4, thanh ghi đọc → ô | **đã thêm** (`BattleMessages.Reward`, dùng chung với hộp thưởng) |
 | E7 | Hộp thưởng `sqdn` | không có | trên bản đồ sau trận | — | có ở main (`ResultDialogView`), lấy số từ `Flow.Reward`; sửa theo REA hai bên ở [Hộp thưởng](#hộp-thưởng-rea-hai-bên-0212-nhánh-fix-reward) |
 | E8 | Về bản đồ | dựng lại bản đồ tại chỗ | `c2s/11`, chờ dữ liệu bản đồ | — | giữ cách remake, rời ở T+47 |
 | R1 | Hai mô hình gói hết trận | nhánh này có `BattleReward` riêng (`Exp`, `Money`, `X`, `A`, `B`) song song với `BattleReward` của hộp thưởng | một mô hình: `sqdn` đọc `k, l, m, n, o, p, q` từ `a48` | rebase 02/12 | **đã gộp** vào `BattleReward` của `BattleResult.cs` (`Bonus` = x, `Extra` = z, `From`/`To`), thêm `Read`, `Gain`; `BattleController.Reward` = `Flow.Reward` (lấy lúc T) |
@@ -39,7 +39,7 @@ lại trong `captures/evidence-battle-end/fix-result/`. Bảng đầy đủ: [H�
 | R3 | Hộp đóng ở T | đóng hộp theo tên | `sqaf.dispose` 0x7744f0 chỉ đóng hộp họ `sqfg` (`c` và ngăn `h`); `d(9)` ẩn `sqv`, `sqm` | trace `sqaf_dispose` | **đã sửa**: dùng `_pick` + `Ended`/`DialogsHidden` của main, bỏ so tên |
 | R4 | Phần mới của main theo nhịp | — | `o.sqc`, `sqex`, `sqdp`, `sqel`, `sqch`, `o.sqd` mỗi tick; thú cưng `z.sqc` trong `sqeb.a_` (0xb59458) ← `A()` | trace `j37`, `A38`, `sqeb_a_14` | **khớp** ([bảng](../battle-screen.md#nhịp-bước-của-hình-sqjv)) |
 | R5 | Đầu hàng lúc chờ rảnh | — | nút còn bật tới destroyall (q ≠ 0) | `sqdk.a(ZZI)` 0x3816390 | **khớp** (`Surrender` chỉ chặn khi `_left`) |
-| R6 | Chờ của kỹ năng | `CastWait` = 20 cố định | `E = sqjv.a(max(a74, m) + 10)`; `a74` theo mã (bảng ở [battle-skills](../battle-skills.md#chờ-sau-kỹ-năng-sqnca46)); `m` = 16 chỉ với 1008 | `sqnc.a46` 0x1532b90, 0x1532f3c, 0x1533364; `m`: 0x1529a54, 0x152e2ec → 0x1530024; `a74` giả lập (`a74ret`) | **đã sửa** (`SkillScript.CastWait`, `SkillPlan.Wait`, nhánh `fix-area-c`) |
+| R6 | Chờ của kỹ năng | `CastWait` = 20 cố định | `E = sqjv.a(max(a74, m) + 10)`; `a74` theo mã (bảng ở [battle-skills](../battle-skills.md#chờ-sau-kỹ-năng-sqnca46)); `m` = 16 chỉ với 1008 | `sqnc.a46` 0x1532b90, 0x1532f3c, 0x1533364; `m`: 0x1529a54, 0x152e2ec → 0x1530024; `a74` giả lập (`a74ret`) | **đã sửa** (`BattleFlow.CastWait`, `SkillPlan.Wait`, nhánh `fix-area-c`) |
 
 ## Vùng A: bố cục tĩnh và khung hộp (REA Claude r2 02/12, nhánh `fix-area-a`)
 

@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Games.Core.Auth;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Lucky;
 using Games.Core.Net;

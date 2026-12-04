@@ -77,10 +77,6 @@ namespace Games.Core.AutoFarm
         /// <summary>Các ô của cửa sổ Tự động (<c>com.g.b.sqa</c>, <c>sqp</c>, <c>sql</c>; <c>com.mh.a.sqs</c>, <c>sqc</c>).</summary>
         public static class Window
         {
-            /// <summary>Thứ tự quân mặc định <c>sqs.h</c> (clinit 0x1a2120c) = 0, 1, 2, 3, 5, 4, 70 theo mã quân của game: Ngôi sao
-            /// hạng 5, Giọt nước hạng 6. Bản làm lại đánh số 0…6 (4 Giọt nước, 5 Ngôi sao, 6 Thỏi vàng). Chỉ đọc: chép trước khi sửa.</summary>
-            public static readonly int[] DefaultPieceOrder = { 0, 1, 2, 3, 5, 4, 6 };
-
             /// <summary>"&lt; Trước" / "Sau &gt;" khi chưa chọn quân (<c>com.g.b.squ</c> 0x27d77fc).</summary>
             public const string PickPieceFirst = "Chạm vào một quân trước.";
 

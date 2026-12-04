@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Auth;
 using Games.Core.Battle.Net;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
+using Games.Core.Common;
 using Games.Core.Match3;
 using Games.Core.Net;
 using Games.Dev;
