@@ -9,6 +9,7 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
+use game_core::admin::{AdminError, AdminText};
 use game_core::data::Catalog;
 use game_core::ground::{self, Rates};
 use game_storage::{DropStat, HISTORY_PAGE_MAX};
@@ -75,7 +76,7 @@ async fn character_exists(a: &Admin, id: i64) -> Result<(), ApiError> {
         .player(id)
         .await?
         .map(|_| ())
-        .ok_or_else(|| ApiError::not_found(format!("Không có nhân vật {id}")))
+        .ok_or_else(|| ApiError::not_found(AdminError::NoCharacter { id }))
 }
 
 /// Trận của một người chơi, mới nhất trước (giữ `GAME_LOG_DAYS` ngày).
@@ -103,9 +104,14 @@ pub(crate) async fn battles(
                 id: b.id,
                 at: b.at,
                 mob: b.mob_id,
-                mob_name: cat
-                    .mob(b.mob_id)
-                    .map_or_else(|| format!("Quái #{}", b.mob_id), |m| m.name.clone()),
+                mob_name: cat.mob(b.mob_id).map_or_else(
+                    || {
+                        game_i18n::vi(&AdminText::MobNumber {
+                            id: b.mob_id.into(),
+                        })
+                    },
+                    |m| m.name.clone(),
+                ),
                 mob_level: b.mob_level,
                 spawn: b.spawn,
                 map: b.map,
@@ -185,7 +191,9 @@ pub(crate) async fn items(
     let source = q.source.as_deref().map(str::trim).filter(|s| !s.is_empty());
     if let Some(s) = source {
         if !game_server::history::SOURCES.contains(&s) {
-            return Err(ApiError::invalid(format!("Không có nguồn {s}")));
+            return Err(ApiError::invalid(AdminError::NoSource {
+                source: s.to_string(),
+            }));
         }
     }
     character_exists(&a, id).await?;
@@ -397,7 +405,7 @@ pub(crate) async fn drop_stats(
     let keep = game_server::history_days();
     let days = q.days.unwrap_or(7);
     if days == 0 || days > keep {
-        return Err(ApiError::invalid(format!("Số ngày cần 1–{keep}")));
+        return Err(ApiError::invalid(AdminError::DaysRange { max: keep }));
     }
     let only: Option<Vec<u32>> = match q.mobs.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         None => None,
@@ -405,7 +413,7 @@ pub(crate) async fn drop_stats(
             s.split(',')
                 .map(|x| x.trim().parse::<u32>())
                 .collect::<Result<_, _>>()
-                .map_err(|_| ApiError::invalid("mobs: mã quái cách nhau dấu phẩy"))?,
+                .map_err(|_| ApiError::invalid(AdminError::BadMobList))?,
         ),
     };
     let since = a.now().saturating_sub(days * 86_400_000);
@@ -429,7 +437,10 @@ pub(crate) async fn drop_stats(
         .map(|((lo, hi), acc)| GroupStats {
             levels: [lo, hi],
             mob: None,
-            name: format!("Cấp {lo}–{hi}"),
+            name: game_i18n::vi(&AdminText::LevelBand {
+                lo: lo.into(),
+                hi: hi.into(),
+            }),
             battles: acc.battles,
             items: acc.items(&cat),
         })
@@ -442,7 +453,10 @@ pub(crate) async fn drop_stats(
             GroupStats {
                 levels: [level, level],
                 mob: Some(id),
-                name: m.map_or_else(|| format!("Quái #{id}"), |m| m.name.clone()),
+                name: m.map_or_else(
+                    || game_i18n::vi(&AdminText::MobNumber { id: id.into() }),
+                    |m| m.name.clone(),
+                ),
                 battles: acc.battles,
                 items: acc.items(&cat),
             }

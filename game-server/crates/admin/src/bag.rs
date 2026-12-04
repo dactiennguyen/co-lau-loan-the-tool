@@ -7,6 +7,7 @@ use axum::Extension;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use game_core::admin::AdminError;
 use game_core::data::Catalog;
 use game_core::items::{self, Grant};
 use game_core::model::Player;
@@ -68,39 +69,34 @@ pub(crate) fn check_give(
     rng: &mut game_core::rng::Rng,
 ) -> Result<Vec<Grant>, ApiError> {
     let Some(def) = cat.item(r.item) else {
-        return Err(ApiError::invalid(format!("Không có vật phẩm {}", r.item)));
+        return Err(ApiError::invalid(AdminError::NoItem { id: r.item.into() }));
     };
     if r.qty == 0 || r.qty > QTY_MAX {
-        return Err(ApiError::invalid(format!("Số lượng cần 1–{QTY_MAX}")));
+        return Err(ApiError::invalid(AdminError::QtyRange {
+            max: QTY_MAX.into(),
+        }));
     }
     let gear = def.equip.is_some();
     if !gear && (r.plus > 0 || r.element > 0 || r.quality > 0) {
-        return Err(ApiError::invalid(format!(
-            "{} không phải trang bị: không có cường hoá, hệ, phẩm chất",
-            def.name
-        )));
+        return Err(ApiError::invalid(AdminError::NotGearNoStats {
+            item: def.name.clone(),
+        }));
     }
     if r.plus > 0 && game_core::smith::is_pet(cat, r.item) {
-        return Err(ApiError::invalid(format!(
-            "{} lên + bằng Khai Linh (Pháp sư → Chế tạo → Linh thú), không đặt cường hoá",
-            def.name
-        )));
+        return Err(ApiError::invalid(AdminError::PetPlus {
+            item: def.name.clone(),
+        }));
     }
     if r.plus > game_core::smith::PLUS_MAX {
-        return Err(ApiError::invalid(format!(
-            "Cường hoá cần 0–{}",
-            game_core::smith::PLUS_MAX
-        )));
+        return Err(ApiError::invalid(AdminError::PlusRange {
+            max: game_core::smith::PLUS_MAX.into(),
+        }));
     }
     if !ELEMENTS.contains(&r.element) {
-        return Err(ApiError::invalid(
-            "Hệ cần 0 (không hệ), 1 Hỏa, 2 Lôi, 4 Thủy",
-        ));
+        return Err(ApiError::invalid(AdminError::BagElement));
     }
     if r.quality > QUALITY_MAX {
-        return Err(ApiError::invalid(
-            "Phẩm chất cần 0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi",
-        ));
+        return Err(ApiError::invalid(AdminError::BagQuality));
     }
     let one = Grant {
         item_id: r.item,
@@ -132,10 +128,9 @@ pub(crate) fn apply_give(
     let before = p.bag.clone();
     if !items::give(cat, p, grants) {
         let cap = items::capacity(&p.character);
-        return Err(ApiError::conflict(format!(
-            "Túi không đủ ô trống (còn {} ô)",
-            items::free_slots(&p.bag, cap)
-        )));
+        return Err(ApiError::conflict(AdminError::BagNoRoom {
+            free: items::free_slots(&p.bag, cap) as u64,
+        }));
     }
     Ok(items::changed_slots(&before, &p.bag)
         .into_iter()
@@ -232,24 +227,23 @@ pub(crate) fn apply_remove(
     p: &mut Player,
     r: &RemoveReq,
 ) -> Result<(ItemOut, u16), ApiError> {
-    let gone = || ApiError::conflict("Ô này đã đổi từ lúc xem; tải lại rồi thử lại");
+    let gone = || ApiError::conflict(AdminError::SlotChanged);
     match r.place {
         Place::Bag => {
-            let i = p
-                .bag
-                .iter()
-                .position(|b| b.slot == r.slot)
-                .ok_or_else(|| ApiError::not_found(format!("Ô túi {} trống", r.slot + 1)))?;
+            let i = p.bag.iter().position(|b| b.slot == r.slot).ok_or_else(|| {
+                ApiError::not_found(AdminError::BagSlotEmpty {
+                    slot: u64::from(r.slot) + 1,
+                })
+            })?;
             let b = p.bag[i];
             if b.item_id != r.item {
                 return Err(gone());
             }
             let qty = r.qty.unwrap_or(b.qty);
             if qty == 0 || qty > b.qty {
-                return Err(ApiError::invalid(format!(
-                    "Số lượng bỏ cần 1–{} (ô đang có {})",
-                    b.qty, b.qty
-                )));
+                return Err(ApiError::invalid(AdminError::RemoveQty {
+                    qty: b.qty.into(),
+                }));
             }
             let left = b.qty - qty;
             if left == 0 {
@@ -264,13 +258,17 @@ pub(crate) fn apply_remove(
                 .equipment
                 .iter()
                 .position(|e| e.slot == r.slot)
-                .ok_or_else(|| ApiError::not_found(format!("Ô trang bị {} trống", r.slot)))?;
+                .ok_or_else(|| {
+                    ApiError::not_found(AdminError::EquipSlotEmpty {
+                        slot: r.slot.into(),
+                    })
+                })?;
             let e = p.equipment[i];
             if e.item_id != r.item {
                 return Err(gone());
             }
             if r.qty.is_some_and(|q| q != 1) {
-                return Err(ApiError::invalid("Đồ đang mặc chỉ bỏ được cả món"));
+                return Err(ApiError::invalid(AdminError::EquipWhole));
             }
             p.equipment.remove(i);
             // Bỏ đồ cộng HP tối đa thì HP không vượt mức mới.

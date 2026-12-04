@@ -5,6 +5,7 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
+use game_core::admin::AdminError;
 use game_core::giftcode;
 use game_core::mail::MailItem;
 use game_core::ranking;
@@ -26,7 +27,7 @@ pub struct FriendOut {
 async fn check_player(a: &Admin, id: i64) -> Result<(), ApiError> {
     match a.shared.store.character_name(id).await? {
         Some(_) => Ok(()),
-        None => Err(ApiError::not_found(format!("Không có nhân vật {id}"))),
+        None => Err(ApiError::not_found(AdminError::NoCharacter { id })),
     }
 }
 
@@ -219,7 +220,7 @@ pub(crate) async fn ranking(
     QueryArg(q): QueryArg<RankingQ>,
 ) -> ApiResult<RankingOut> {
     let Some(src) = ranking::source(q.tab) else {
-        return Err(ApiError::invalid(format!("Không có tab {}", q.tab)));
+        return Err(ApiError::invalid(AdminError::NoTab { tab: q.tab.into() }));
     };
     let rows = a.shared.store.ranking_top(src, ranking::TOP).await?;
     Ok(Json(RankingOut {

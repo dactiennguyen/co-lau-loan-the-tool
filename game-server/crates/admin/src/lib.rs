@@ -168,8 +168,8 @@ pub fn first_account(
         (None, None) => Ok(None),
         (Some(u), Some(p)) => {
             let u = normalize(&u);
-            check_username(&u).map_err(|e| format!("GAME_ADMIN_USER: {e}"))?;
-            check_password(&p).map_err(|e| format!("GAME_ADMIN_PASSWORD: {e}"))?;
+            check_username(&u).map_err(|e| format!("GAME_ADMIN_USER: {}", game_i18n::vi(&e)))?;
+            check_password(&p).map_err(|e| format!("GAME_ADMIN_PASSWORD: {}", game_i18n::vi(&e)))?;
             Ok(Some((u, Secret(p))))
         }
         _ => Err("GAME_ADMIN_USER và GAME_ADMIN_PASSWORD phải đặt cùng nhau (tài khoản quản trị đầu tiên)".into()),

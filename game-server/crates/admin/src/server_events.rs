@@ -7,13 +7,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use utoipa::ToSchema;
 
+use game_core::admin::AdminError;
 use game_server::events::{self as ev, EventsConfig, Percents, Scheduled, EVENTS_KEY};
 use game_storage::ConfigVersion;
 
 use super::actions::done;
 use super::api::{ApiErrorBody, ApiResponse};
 use super::auth::Actor;
-use super::error::{ApiError, ApiResult, Body, PathArg};
+use super::error::{ApiError, ApiResult, Body, ErrorCode, PathArg};
 use super::Admin;
 
 #[derive(Debug, Clone, Copy, Serialize, ToSchema)]
@@ -142,15 +143,17 @@ async fn save(
             .find(|r| r.key == EVENTS_KEY)
             .map_or(0, |r| r.id);
         if let Some(v) = version.filter(|v| *v != current) {
-            return Err(ApiError::conflict(format!(
-                "Có người vừa sửa sự kiện (phiên bản {current}, bạn đang sửa trên {v}); tải lại rồi sửa"
-            )));
+            return Err(ApiError::new(
+                ErrorCode::StaleVersion,
+                &AdminError::StaleEvents { current, yours: v },
+            ));
         }
         let mut cfg = a.shared.events.config();
         change(&mut cfg)?;
         let p = ev::problems(&cfg);
         if !p.is_empty() {
-            return Err(ApiError::invalid(p[0].clone()).with_details(json!({ "problems": p })));
+            return Err(ApiError::text(ErrorCode::ConfigInvalid, p[0].clone())
+                .with_details(json!({ "problems": p })));
         }
         a.shared
             .store
@@ -301,7 +304,7 @@ pub(crate) async fn edit(
         req.version,
         |c| {
             let Some(e) = c.schedule.iter_mut().find(|e| e.id == id) else {
-                return Err(ApiError::not_found(format!("Không có sự kiện {id}")));
+                return Err(ApiError::not_found(AdminError::NoEvent { id: id.into() }));
             };
             *e = req.to(id);
             Ok(())
@@ -343,7 +346,7 @@ pub(crate) async fn remove(
             let before = c.schedule.len();
             c.schedule.retain(|e| e.id != id);
             if c.schedule.len() == before {
-                return Err(ApiError::not_found(format!("Không có sự kiện {id}")));
+                return Err(ApiError::not_found(AdminError::NoEvent { id: id.into() }));
             }
             Ok(())
         },

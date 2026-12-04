@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use utoipa::{IntoParams, ToSchema};
 
+use game_core::admin::{AdminError, AdminText};
 use game_core::data::Catalog;
 use game_core::tuning::{self, Change, Patch};
 use game_storage::ConfigVersion;
@@ -16,44 +17,47 @@ use game_storage::ConfigVersion;
 use super::actions::done;
 use super::api::{ApiErrorBody, ApiResponse, Page, PageQ};
 use super::auth::Actor;
-use super::error::{ApiError, ApiResult, Body, PathArg, QueryArg};
+use super::error::{ApiError, ApiResult, Body, ErrorCode, PathArg, QueryArg};
 use super::Admin;
 
 pub const NOTE_MAX: usize = 200;
 
-pub fn label(key: &str) -> &'static str {
-    match key {
-        tuning::DROP_BANDS => "Đồ rơi theo cấp quái",
-        tuning::MOB_DROPS => "Đồ rơi riêng từng quái",
-        tuning::DROP_QUALITY => "Phẩm chất đồ rơi",
-        tuning::SHOPS => "Cửa hàng",
-        tuning::LUONG_EXCHANGE => "Đổi Lượng",
-        tuning::MAP_BOSSES => "Boss bản đồ",
-        tuning::MAPS => "Tên bản đồ",
-        tuning::NPCS => "NPC",
-        tuning::PORTALS => "Cổng",
-        tuning::MOBS => "Chỉ số quái",
-        tuning::SPAWNS => "Chỗ quái đứng",
-        tuning::QUESTS => "Nhiệm vụ",
-        tuning::GIFT_CODES => "Mã quà tặng",
-        tuning::LUCKY_FLIP => "Lật hình may mắn",
-        tuning::SMITH => "Pháp sư",
-        tuning::CRAFTS => "Chế tạo",
-        tuning::WELFARE => "Phúc lợi",
-        tuning::DAILY => "Nhiệm vụ hằng ngày",
-        tuning::WORLD_BOSSES => "Boss thế giới",
-        _ => "",
-    }
+/// Tên mục cấu hình trên trang quản trị; mục lạ thì rỗng.
+pub fn label(key: &str) -> String {
+    use AdminText as T;
+    let t = match key {
+        tuning::DROP_BANDS => T::ConfigDropBands,
+        tuning::MOB_DROPS => T::ConfigMobDrops,
+        tuning::DROP_QUALITY => T::ConfigDropQuality,
+        tuning::SHOPS => T::ConfigShops,
+        tuning::LUONG_EXCHANGE => T::ConfigLuongExchange,
+        tuning::MAP_BOSSES => T::ConfigMapBosses,
+        tuning::MAPS => T::ConfigMaps,
+        tuning::NPCS => T::ConfigNpcs,
+        tuning::PORTALS => T::ConfigPortals,
+        tuning::MOBS => T::ConfigMobs,
+        tuning::SPAWNS => T::ConfigSpawns,
+        tuning::QUESTS => T::ConfigQuests,
+        tuning::GIFT_CODES => T::ConfigGiftCodes,
+        tuning::LUCKY_FLIP => T::ConfigLuckyFlip,
+        tuning::SMITH => T::ConfigSmith,
+        tuning::CRAFTS => T::ConfigCrafts,
+        tuning::WELFARE => T::ConfigWelfare,
+        tuning::DAILY => T::ConfigDaily,
+        tuning::WORLD_BOSSES => T::ConfigWorldBosses,
+        _ => return String::new(),
+    };
+    game_i18n::vi(&t)
 }
 
 fn check_key(key: &str) -> Result<(), ApiError> {
     if tuning::is_key(key) {
         Ok(())
     } else {
-        Err(ApiError::not_found(format!(
-            "Không có mục cấu hình {key} (có: {})",
-            tuning::KEYS.join(", ")
-        )))
+        Err(ApiError::not_found(AdminError::NoConfigKey {
+            key: key.to_string(),
+            keys: tuning::KEYS.join(", "),
+        }))
     }
 }
 
@@ -72,7 +76,7 @@ pub struct ConfigKeyOut {
     #[schema(example = "shops")]
     pub key: &'static str,
     #[schema(example = "Cửa hàng")]
-    pub label: &'static str,
+    pub label: String,
     /// Bản đang chạy khác `world.toml`.
     pub overridden: bool,
     /// Mã dòng mới nhất trong lịch sử (0 khi chưa sửa lần nào); gửi lại khi sửa để biết có ai vừa sửa không.
@@ -236,9 +240,9 @@ pub(crate) async fn apply(
     check_key(key)?;
     let note = note.trim();
     if note.chars().count() > NOTE_MAX {
-        return Err(ApiError::invalid(format!(
-            "Ghi chú dài quá (tối đa {NOTE_MAX} ký tự)"
-        )));
+        return Err(ApiError::invalid(AdminError::NoteTooLong {
+            max: NOTE_MAX as u64,
+        }));
     }
     // Một lần sửa mỗi lúc: đọc phiên bản, kiểm, lưu, thay bản đang chạy liền một mạch.
     let _guard = a.config_lock.lock().await;
@@ -246,9 +250,13 @@ pub(crate) async fn apply(
     let reset = matches!(next, Next::Reset);
     let r = async move {
         if let Some(v) = version.filter(|v| *v != current_version) {
-            return Err(ApiError::conflict(format!(
-                "Có người vừa sửa mục này (phiên bản {current_version}, bạn đang sửa trên {v}); tải lại rồi sửa"
-            )));
+            return Err(ApiError::new(
+                ErrorCode::StaleVersion,
+                &AdminError::StaleConfig {
+                    current: current_version,
+                    yours: v,
+                },
+            ));
         }
         let (cat, def) = (a.shared.cat(), a.shared.catalog.default_catalog());
         let next = match next {
@@ -260,16 +268,17 @@ pub(crate) async fn apply(
             Some(v) => Patch::from_json(key, v)
                 .map_err(|e| vec![e])
                 .and_then(|p| tuning::patched(&cat, &def, &p)),
-            None => tuning::reset(&cat, &def, key).ok_or_else(|| vec!["Không về mặc định được".into()]),
+            None => tuning::reset(&cat, &def, key)
+                .ok_or_else(|| vec![game_i18n::vi(&AdminError::ResetFailed)]),
         };
         // Boss thế giới đang mở phiên: chờ phiên kết thúc (máu, bảng thưởng của phiên đang đánh không đổi giữa chừng).
         let result = match result {
             Ok(n) if key == tuning::WORLD_BOSSES => match a.shared.bosses.busy(&n)[..] {
                 [] => Ok(n),
-                ref busy => Err(vec![format!(
-                    "Boss thế giới spawn {busy:?}: {}",
-                    game_core::boss::BOSS_OPEN
-                )]),
+                ref busy => Err(vec![game_i18n::vi(&AdminError::WorldBossOpen {
+                    spawns: format!("{busy:?}"),
+                    reason: game_core::boss::BOSS_OPEN.to_string(),
+                })]),
             },
             r => r,
         };
@@ -298,11 +307,13 @@ pub(crate) async fn apply(
                 return Ok(out);
             }
             Err(p) => {
-                return Err(ApiError::invalid(format!(
-                    "Bản sửa có {} lỗi: {}",
-                    p.len(),
-                    p.first().cloned().unwrap_or_default()
-                ))
+                return Err(ApiError::new(
+                    ErrorCode::ConfigInvalid,
+                    &AdminError::ConfigProblems {
+                        count: p.len() as u64,
+                        first: p.first().cloned().unwrap_or_default(),
+                    },
+                )
                 .with_details(json!({ "problems": p })))
             }
         };
@@ -330,7 +341,9 @@ pub(crate) async fn apply(
         if key == tuning::WORLD_BOSSES {
             // Mỗi phiên boss giữ bản cấu hình riêng: đưa về bản vừa lưu ngay (đã kiểm không boss nào đang mở). Boss vừa
             // mở xen vào giữa thì đồng hồ boss đưa về sau khi phiên đó hết (`tasks::boss::run`).
-            a.shared.bosses.reconfigure(&a.shared.cat(), game_core::common::time::now_ms(), false);
+            a.shared
+                .bosses
+                .reconfigure(&a.shared.cat(), game_core::common::time::now_ms(), false);
         }
         if key == tuning::MOBS || key == tuning::SPAWNS {
             // Tên, cấp quái và chỗ đứng nằm trong gói Mobs: gửi lại cho mọi khu đang có người.
@@ -487,16 +500,17 @@ pub(crate) async fn restore(
         .await?
         .filter(|r| r.key == key)
     else {
-        return Err(ApiError::not_found(format!(
-            "Không có phiên bản {id} của {key}"
-        )));
+        return Err(ApiError::not_found(AdminError::NoConfigVersion {
+            id,
+            key: key.clone(),
+        }));
     };
     let value = match row.value {
         Some(t) => Next::Value(serde_json::from_str(&t).map_err(ApiError::server)?),
         None => Next::Reset,
     };
     let note = if q.note.trim().is_empty() {
-        format!("Quay lại phiên bản {id}")
+        game_i18n::vi(&AdminText::Restored { id })
     } else {
         q.note
     };

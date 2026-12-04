@@ -2,6 +2,7 @@
 
 pub mod action;
 pub mod activity;
+pub mod admin;
 pub mod auto;
 pub mod battle;
 pub mod boss;

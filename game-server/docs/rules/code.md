@@ -66,9 +66,10 @@ Câu có trong một lời khác (lý do bên trong một thông báo): để l�
 Đã chuyển: `CommonError` (gồm lỗi máy chủ, túi đầy), `ProtocolError` (gồm opcode lạ), inventory, smith, gear, mail,
 giftcode, friends, chat, zones, shops, market (tìm, lọc), craft, ground, open, ranking, battle/fight, boss, luyen_nguc,
 auto, mobs, daily, welfare, activity, lucky, quests, travel, movement, accounts và đăng ký/đăng nhập (`AccountError`,
-`WebError` của `crates/public`), tạo nhân vật (`CharactersError`, tiêu đề hàng `OptionRow`).
+`WebError` của `crates/public`), tạo nhân vật (`CharactersError`, tiêu đề hàng `OptionRow`), API quản trị (`AdminError`, `AdminText`, mã lỗi
+`ErrorCode`: docs/rules/admin.md#lỗi).
 Còn lại: helper dùng chung (`wallet`, `items`, `stats`, `gear::Stat::name`, `npc_menu::reach`), lỗi và thư của chợ trời trong
-storage (`market::Done`), admin.
+storage (`market::Done`).
 
 ## Số có nghĩa nghiệp vụ là enum
 
