@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use common::*;
 use game_core::data::Catalog;
-use game_core::friends::{self, Added};
+use game_core::friends::Added;
 use game_protocol::{c2s, s2c};
 use game_server::client::{self, friends as fc};
 use game_storage::{MemoryStore, PgStore, Store};
@@ -60,12 +60,15 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
 
     // Thêm lại, thêm chính mình, mã không có: chỉ báo, không gửi danh sách.
     let got = ask(&mut a, c2s::FRIEND_ADD, &fc::friend_id(ib)).await;
-    assert_eq!(notice_of(&got), friends::already(&bn));
+    assert_eq!(
+        notice_of(&got),
+        format!("{bn} đã có trong danh sách bạn bè")
+    );
     assert!(all(&got, s2c::FRIENDS).is_empty());
     let got = ask(&mut a, c2s::FRIEND_ADD, &fc::friend_id(ia)).await;
-    assert_eq!(notice_of(&got), friends::SELF);
+    assert_eq!(notice_of(&got), "Không thể kết bạn với chính mình");
     let got = ask(&mut a, c2s::FRIEND_ADD, &fc::friend_id(i64::MAX - 7)).await;
-    assert_eq!(notice_of(&got), friends::NOT_FOUND);
+    assert_eq!(notice_of(&got), "Không tìm thấy nhân vật này");
 
     // Chat riêng: cả hai cùng nhận, chữ đã làm sạch; người lạ (chưa là bạn) cũng chat được.
     let got = ask(&mut a, c2s::WHISPER, &fc::whisper(ib, "  chào   bạn ")).await;
@@ -82,7 +85,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
         Some((ib, bn.clone(), ia, an.clone(), "ừ".into()))
     );
     let got = ask(&mut a, c2s::WHISPER, &fc::whisper(ia, "tôi")).await;
-    assert_eq!(notice_of(&got), friends::WHISPER_SELF);
+    assert_eq!(notice_of(&got), "Không thể chat riêng với chính mình");
     let got = ask(&mut a, c2s::WHISPER, &fc::whisper(ib, "   ")).await;
     assert_eq!(notice_of(&got), "Chưa nhập nội dung chat.");
     assert!(all(&got, s2c::WHISPER).is_empty());
@@ -102,14 +105,17 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
         Some(vec![(ib, bn.clone(), 1, false)])
     );
     let got = ask(&mut a, c2s::WHISPER, &fc::whisper(ib, "còn đó không")).await;
-    assert_eq!(notice_of(&got), friends::NOT_ONLINE);
+    assert_eq!(notice_of(&got), "Người này không trực tuyến");
 
     // Xoá bạn, xoá lần nữa.
     let got = ask(&mut a, c2s::FRIEND_REMOVE, &fc::friend_id(ib)).await;
-    assert_eq!(notice_of(&got), friends::removed(&bn));
+    assert_eq!(
+        notice_of(&got),
+        format!("Đã xóa {bn} khỏi danh sách bạn bè")
+    );
     assert_eq!(fc::friends(find(&got, s2c::FRIENDS)), Some(vec![]));
     let got = ask(&mut a, c2s::FRIEND_REMOVE, &fc::friend_id(ib)).await;
-    assert_eq!(notice_of(&got), friends::NOT_A_FRIEND);
+    assert_eq!(notice_of(&got), "Người này không có trong danh sách bạn bè");
 
     // Đủ số bạn tối đa (gọi thẳng database với giới hạn nhỏ).
     assert_eq!(

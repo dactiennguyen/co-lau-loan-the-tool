@@ -42,9 +42,15 @@ fn expired_and_low_level_codes_are_refused() {
         redeem(&cat, old, 7, 1, day(28)).is_ok(),
         "ngày cuối vẫn dùng được"
     );
-    assert_eq!(redeem(&cat, old, 7, 1, day(29)).unwrap_err(), EXPIRED);
+    assert_eq!(
+        redeem(&cat, old, 7, 1, day(29)).map(|_| ()),
+        Err(GiftCodeError::Expired.into())
+    );
     let lv = find(&cat, "CAP10").unwrap();
-    assert_eq!(redeem(&cat, lv, 7, 9, day(29)).unwrap_err(), LOW_LEVEL);
+    assert_eq!(
+        redeem(&cat, lv, 7, 9, day(29)).map(|_| ()),
+        Err(GiftCodeError::LowLevel.into())
+    );
     assert!(redeem(&cat, lv, 7, 10, day(29)).is_ok());
 }
 
@@ -53,13 +59,19 @@ fn start_date_and_named_characters_are_checked() {
     let cat = Catalog::sample();
     let mut g = find(&cat, "TANTHU").unwrap().clone();
     g.from = Some("2026-11-29".into());
-    assert_eq!(redeem(&cat, &g, 7, 1, day(28)).unwrap_err(), NOT_YET);
+    assert_eq!(
+        redeem(&cat, &g, 7, 1, day(28)).map(|_| ()),
+        Err(GiftCodeError::NotYet.into())
+    );
     assert!(
         redeem(&cat, &g, 7, 1, day(29)).is_ok(),
         "ngày đầu dùng được"
     );
     g.characters = vec![3, 9];
-    assert_eq!(redeem(&cat, &g, 7, 1, day(29)).unwrap_err(), NOT_YOURS);
+    assert_eq!(
+        redeem(&cat, &g, 7, 1, day(29)).map(|_| ()),
+        Err(GiftCodeError::NotYours.into())
+    );
     assert!(redeem(&cat, &g, 9, 1, day(29)).is_ok());
 }
 
@@ -117,8 +129,11 @@ fn ten_wrong_codes_in_a_row_lock_for_five_minutes() {
     }
     // Bị chặn với mọi mã, kể cả mã thật; thử lúc bị chặn không kéo dài thời gian chặn.
     let locked_at = t - GAP;
-    assert_eq!(g.check(t), Err(TOO_FAST));
-    assert_eq!(g.check(locked_at + Duration::from_secs(190)), Err(TOO_FAST));
+    assert_eq!(g.check(t), Err(GiftCodeError::TooFast.into()));
+    assert_eq!(
+        g.check(locked_at + Duration::from_secs(190)),
+        Err(GiftCodeError::TooFast.into())
+    );
     assert_eq!(g.check(locked_at + LOCK), Ok(()));
 }
 
@@ -139,7 +154,7 @@ fn a_known_code_resets_the_wrong_count_and_codes_need_a_gap() {
         t += GAP;
     }
     assert_eq!(g.check(t), Ok(()));
-    assert_eq!(g.check(t + GAP / 2), Err(TOO_FAST));
+    assert_eq!(g.check(t + GAP / 2), Err(GiftCodeError::TooFast.into()));
 }
 
 #[test]

@@ -1,0 +1,47 @@
+# Hòm thư, gửi thư, thư quà đạt cấp (docs/rules/mail.md).
+# Lỗi: core::mail::MailError; thông báo: core::mail::MailNotice; chữ trong thư Hệ Thống: core::mail::MailText.
+[mail]
+no_gift = "Thư này không có quà"
+already_claimed = "Thư này đã nhận quà rồi"
+expired = "Thư đã hết hạn, không nhận quà được nữa"
+full_bag = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa"
+not_found = "Thư không tồn tại"
+nothing_to_claim = "Không có quà nào để nhận"
+# [project: game gốc cho xoá, project chặn để không mất đồ]
+has_gift = "Thư còn quà chưa nhận, hãy nhận quà trước khi xoá"
+# Chữ của client game gốc (`com.g.l.sqk`, `sqj`; docs/app/inventory.md). [Code]
+locked = "Vật phẩm không thể gửi!"
+no_items = "Chưa chọn vật phẩm để gửi!"
+# [project]
+no_name = "Chưa nhập tên người nhận"
+# [project]
+no_title = "Chưa nhập chủ đề"
+# [project]
+send_to_self = "Không thể gửi thư cho chính mình"
+# [project, như Chợ trời]
+empty_slot = "Ô túi không có vật phẩm"
+# [project]
+not_enough = "Không đủ số lượng để gửi"
+# [project]
+same_slot = "Một ô túi chỉ đính kèm được một lần"
+# [project]
+no_such_character = "Không tìm thấy nhân vật %{name}"
+# [project]
+too_many_items = "Chỉ đính kèm được tối đa %{max} vật phẩm"
+# [project]
+daily_limit = "Mỗi 24 giờ chỉ gửi được %{max} thư, hãy thử lại sau"
+
+claimed = "Đã nhận quà của %{count} thư"
+claimed_bag_full = "Đã nhận quà của %{count} thư, rương đã đầy"
+# "Đã xoá N thư" như game gốc.
+deleted = "Đã xoá %{count} thư"
+# [Đoán]
+none_deleted = "Không có thư nào để xoá (thư còn quà không bị xoá)"
+# [Đo ML1, `s2c/1280`]
+sent = "Đã gửi thư cho %{to}"
+# Client hỏi trước khi gửi: đếm số ô, không đếm số lượng. [Đo ML1]
+confirm_send = "Gửi thư cho %{to} kèm %{attachments} món, phí %{fee} Xu?"
+
+# Thư quà đạt cấp: dịch lúc gửi, database lưu câu đã dịch. [Đo G1]
+level_title = "Quà đạt cấp %{level}"
+level_body = "Chúc mừng bạn đạt cấp %{level}! Bấm nhận để lấy quà."

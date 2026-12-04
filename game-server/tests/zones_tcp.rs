@@ -99,7 +99,7 @@ async fn bad_zone_switches_are_refused() {
     let got = ask(&mut a, c2s::ZONE_SWITCH, &zc::switch(0)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some(zones::SAME)
+        Some("Bạn đang ở khu vực này")
     );
     let got = ask(&mut a, c2s::ZONE_SWITCH, &zc::switch(zones::ZONES)).await;
     assert_eq!(
@@ -112,7 +112,7 @@ async fn bad_zone_switches_are_refused() {
     let got = ask(&mut a, c2s::ZONE_SWITCH, &zc::switch(2)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some(zones::TOO_FAST)
+        Some("Đổi khu quá nhanh, vui lòng chờ một lát")
     );
     let f = call(&mut a.0, &mut a.1, c2s::ZONE_SWITCH, &[1, 2]).await;
     assert_eq!(f.opcode, s2c::ERROR);

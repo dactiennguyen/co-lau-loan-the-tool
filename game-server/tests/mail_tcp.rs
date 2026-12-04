@@ -8,7 +8,7 @@ use std::time::Duration;
 use common::*;
 use game_core::data::Catalog;
 use game_core::items::{Grant, BAG_CAPACITY};
-use game_core::mail::{MailItem, NewMail, Pick, DELETE_GIFT, FULL_BAG};
+use game_core::mail::{MailItem, NewMail, Pick, FULL_BAG};
 use game_core::market::{self, MINE};
 use game_core::model::BagItem;
 use game_protocol::{c2s, s2c, Frame};
@@ -180,7 +180,10 @@ async fn mailbox_over_tcp() {
         client::mail_result(find(&got, s2c::MAIL_DELETED)),
         Some((keep_id, false))
     );
-    assert_eq!(note(&got), DELETE_GIFT);
+    assert_eq!(
+        note(&got),
+        "Thư còn quà chưa nhận, hãy nhận quà trước khi xoá"
+    );
     assert_eq!(mails_in(&ask(&mut a, c2s::MAIL_LIST, &[]).await).len(), 1);
     ask(&mut a, c2s::MAIL_CLAIM, &client::mail_id(keep_id)).await;
     let got = ask(&mut a, c2s::MAIL_DELETE, &client::mail_id(keep_id)).await;

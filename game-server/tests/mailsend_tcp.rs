@@ -9,6 +9,7 @@ use std::sync::Arc;
 use common::*;
 use game_core::data::Catalog;
 use game_core::mail::send::{self, Attach, Draft};
+use game_core::mail::MailError;
 use game_core::model::BagItem;
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, mailsend as mc};
@@ -109,7 +110,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     assert_eq!(*opcodes(&got).last().unwrap(), s2c::MAIL_SEND_RESULT);
     assert_eq!(
         mc::send_result(find(&got, s2c::MAIL_SEND_RESULT)),
-        Some((true, send::sent_text(&bn)))
+        Some((true, format!("Đã gửi thư cho {bn}")))
     );
     assert!(all(&got, s2c::NOTICE).is_empty());
     let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
@@ -180,20 +181,35 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     refused(
         &mut a,
         &mail("Không Có Ai", &[(0, 1)]),
-        &send::not_found("Không Có Ai"),
+        "Không tìm thấy nhân vật Không Có Ai",
     )
     .await;
-    refused(&mut a, &mail(&an.to_lowercase(), &[(0, 1)]), send::SELF).await;
-    refused(&mut a, &mail(&bn, &[(0, 1), (3, 1)]), send::LOCKED).await;
+    refused(
+        &mut a,
+        &mail(&an.to_lowercase(), &[(0, 1)]),
+        "Không thể gửi thư cho chính mình",
+    )
+    .await;
+    refused(
+        &mut a,
+        &mail(&bn, &[(0, 1), (3, 1)]),
+        "Vật phẩm không thể gửi!",
+    )
+    .await;
     let seven: Vec<(u8, u16)> = (0..7).map(|s| (s, 1)).collect();
-    refused(&mut a, &mail(&bn, &seven), &send::too_many()).await;
-    refused(&mut a, &mail(&bn, &[]), send::NO_ITEMS).await;
-    refused(&mut a, &mail(&bn, &[(0, 7)]), send::NOT_ENOUGH).await;
-    refused(&mut a, &mail(&bn, &[(9, 1)]), send::EMPTY_SLOT).await;
+    refused(
+        &mut a,
+        &mail(&bn, &seven),
+        "Chỉ đính kèm được tối đa 6 vật phẩm",
+    )
+    .await;
+    refused(&mut a, &mail(&bn, &[]), "Chưa chọn vật phẩm để gửi!").await;
+    refused(&mut a, &mail(&bn, &[(0, 7)]), "Không đủ số lượng để gửi").await;
+    refused(&mut a, &mail(&bn, &[(9, 1)]), "Ô túi không có vật phẩm").await;
     refused(
         &mut a,
         &mc::mail_send(&bn, "  ", "", &[(0, 1)]),
-        send::NO_TITLE,
+        "Chưa nhập chủ đề",
     )
     .await;
     set(store.as_ref(), ia, |p| p.character.xu = 999).await;
@@ -212,7 +228,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     let (x, y) = (x.unwrap(), y.unwrap());
     assert_eq!(x.is_ok() as u8 + y.is_ok() as u8, 1, "{x:?} {y:?}");
     let lost = if x.is_ok() { y } else { x };
-    assert_eq!(lost.unwrap_err(), send::EMPTY_SLOT);
+    assert_eq!(lost.map(|_| ()), Err(MailError::EmptySlot.into()));
     let c = store.character(&ua).await.unwrap().unwrap();
     assert_eq!(c.xu, 999_000, "một phí");
 
@@ -234,7 +250,10 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
         assert!(r.await.unwrap().is_ok());
     }
     let r = store.send_player_mail(&cat, ia, draft(&bn, &[(0, 1)]), t + 1);
-    assert_eq!(r.await.unwrap().unwrap_err(), send::daily_limit());
+    assert_eq!(
+        r.await.unwrap().map(|_| ()),
+        Err(MailError::DailyLimit { max: send::PER_DAY }.into())
+    );
     let later = t + send::DAY_MS + 1;
     let r = store.send_player_mail(&cat, ia, draft(&bn, &[(0, 1)]), later);
     assert!(r.await.unwrap().is_ok());

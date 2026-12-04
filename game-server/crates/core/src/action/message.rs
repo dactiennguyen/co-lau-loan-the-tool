@@ -1,4 +1,7 @@
+use crate::friends::FriendsNotice;
+use crate::giftcode::GiftCodeNotice;
 use crate::inventory::InventoryNotice;
+use crate::mail::MailNotice;
 
 /// Lời hiển thị: khoá i18n (`<thư mục>.<tên>`, ví dụ `inventory.repaired`) và tham số (`%{tên}` trong câu).
 pub trait Msg {
@@ -16,6 +19,9 @@ pub(crate) const TEXT_KEY: &str = "common.text";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
     Inventory(InventoryNotice),
+    Mail(MailNotice),
+    GiftCode(GiftCodeNotice),
+    Friends(FriendsNotice),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
 }
@@ -34,6 +40,9 @@ impl Msg for Notice {
     fn key(&self) -> &'static str {
         match self {
             Self::Inventory(n) => n.key(),
+            Self::Mail(n) => n.key(),
+            Self::GiftCode(n) => n.key(),
+            Self::Friends(n) => n.key(),
             Self::Text(_) => TEXT_KEY,
         }
     }
@@ -41,6 +50,9 @@ impl Msg for Notice {
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
             Self::Inventory(n) => n.args(),
+            Self::Mail(n) => n.args(),
+            Self::GiftCode(n) => n.args(),
+            Self::Friends(n) => n.args(),
             Self::Text(s) => vec![("text", s.clone())],
         }
     }
@@ -61,6 +73,24 @@ impl From<&str> for Notice {
 impl From<InventoryNotice> for Notice {
     fn from(n: InventoryNotice) -> Self {
         Self::Inventory(n)
+    }
+}
+
+impl From<MailNotice> for Notice {
+    fn from(n: MailNotice) -> Self {
+        Self::Mail(n)
+    }
+}
+
+impl From<GiftCodeNotice> for Notice {
+    fn from(n: GiftCodeNotice) -> Self {
+        Self::GiftCode(n)
+    }
+}
+
+impl From<FriendsNotice> for Notice {
+    fn from(n: FriendsNotice) -> Self {
+        Self::Friends(n)
     }
 }
 

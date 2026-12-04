@@ -4,6 +4,11 @@
 //! danh sách gồm mã, tên, cấp, đang online; chat riêng gửi mã người nhận và chữ. Các câu báo và giới hạn
 //! không đo được ghi `[project]`.
 
+use crate::action::GameError;
+
+mod messages;
+pub use messages::{FriendsError, FriendsNotice};
+
 /// Một dòng của danh sách bạn.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Friend {
@@ -24,41 +29,13 @@ pub enum Added {
     NoSuchCharacter,
 }
 
-pub const SELF: &str = "Không thể kết bạn với chính mình"; // [project]
-pub const NOT_FOUND: &str = "Không tìm thấy nhân vật này"; // [project]
-pub const NOT_ONLINE: &str = "Người này không trực tuyến"; // [project]
-pub const WHISPER_SELF: &str = "Không thể chat riêng với chính mình"; // [project]
-
-/// "Đã thêm X vào danh sách bạn bè." [Đo PL1, `s2c/1256`]
-pub fn added(name: &str) -> String {
-    format!("Đã thêm {name} vào danh sách bạn bè.")
-}
-
-/// [project]
-pub fn already(name: &str) -> String {
-    format!("{name} đã có trong danh sách bạn bè")
-}
-
-/// [project]
-pub fn full() -> String {
-    format!("Danh sách bạn bè đã đủ {FRIENDS_MAX} người")
-}
-
-/// [project]
-pub fn removed(name: &str) -> String {
-    format!("Đã xóa {name} khỏi danh sách bạn bè")
-}
-
-/// [project]
-pub const NOT_A_FRIEND: &str = "Người này không có trong danh sách bạn bè";
-
-/// Câu báo của một lần thêm bạn.
-pub fn added_notice(r: &Added) -> String {
+/// Lời của một lần thêm bạn: thêm được thì thông báo, không thì lý do.
+pub fn added_notice(r: &Added) -> Result<FriendsNotice, GameError> {
     match r {
-        Added::Added(n) => added(n),
-        Added::Already(n) => already(n),
-        Added::Full => full(),
-        Added::NoSuchCharacter => NOT_FOUND.into(),
+        Added::Added(n) => Ok(FriendsNotice::Added { name: n.clone() }),
+        Added::Already(n) => Err(FriendsError::Already { name: n.clone() }.into()),
+        Added::Full => Err(FriendsError::Full { max: FRIENDS_MAX }.into()),
+        Added::NoSuchCharacter => Err(FriendsError::NotFound.into()),
     }
 }
 

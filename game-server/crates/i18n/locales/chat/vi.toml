@@ -1,0 +1,6 @@
+# Chat kênh bản đồ, thế giới (docs/rules/chat.md). Lỗi: core::chat::ChatError.
+[chat]
+empty = "Chưa nhập nội dung chat."
+too_fast = "Bạn chat quá nhanh"
+too_long = "Tin nhắn dài quá, tối đa %{max} ký tự"
+no_such_channel = "Kênh chat không có: %{channel}"

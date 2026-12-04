@@ -1,6 +1,7 @@
 //! Hòm thư: xem, mở được trong trận; nhận, xoá thì không (`docs/rules/mail.md`).
 
-use game_core::mail::{self, Mail, Pick};
+use game_core::action::Notice;
+use game_core::mail::{self, Mail, MailError, MailNotice, Pick};
 
 use crate::packets::mail::{content_body, list_body, new_body, result_body, unread_body};
 use crate::prelude::*;
@@ -39,7 +40,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     let body = content_body(&shared.cat(), &m, now);
                     send(w, s2c::MAIL_CONTENT, &body).await?;
                 }
-                None => notice(w, "Thư không tồn tại").await?,
+                None => notice_with(w, &MailError::NotFound).await?,
             }
             send_unread(w, shared, me, peer, true).await
         }
@@ -51,7 +52,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send(w, s2c::MAIL_DELETED, &result_body(mail_id, ok)).await?;
             send_unread(w, shared, me, peer, true).await?;
             if r == mail::Delete::HasGift {
-                notice(w, mail::DELETE_GIFT).await?;
+                notice_with(w, &MailError::HasGift).await?;
             }
             Ok(())
         }
@@ -60,11 +61,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send_list(w, shared, me, peer).await?;
             send_unread(w, shared, me, peer, true).await?;
             // "Đã xoá N thư" như game gốc; câu khi không xoá được thư nào là [Đoán].
-            let text = match n {
-                0 => "Không có thư nào để xoá (thư còn quà không bị xoá)".to_string(),
-                n => format!("Đã xoá {n} thư"),
+            let msg = match n {
+                0 => MailNotice::NoneDeleted,
+                count => MailNotice::Deleted { count },
             };
-            notice(w, &text).await
+            notice_with(w, &msg).await
         }
         other => fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
     }
@@ -131,11 +132,15 @@ async fn claim<W: AsyncWrite + Unpin>(
             peer,
             &done.bag_before,
             &done.bag,
-            done.notice.clone(),
+            done.notice.clone().map(Notice::from),
         )
         .await?;
     } else if let Some(n) = &done.notice {
-        notice(w, n).await?;
+        notice_with(w, n).await?;
+    }
+    // Từ chối thì không có gì đổi (`mail::claim` không nhận thư nào).
+    if let Some(e) = &done.refused {
+        notice_with(w, e).await?;
     }
     match pick {
         Pick::One(id) => {
@@ -155,7 +160,7 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     bag_before: &[BagItem],
     bag: &[BagItem],
-    note: Option<String>,
+    note: Option<Notice>,
 ) -> Result<(), String> {
     let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? else {
         return Ok(());
@@ -176,7 +181,8 @@ pub(crate) async fn level_up(shared: &Shared, peer: SocketAddr, id: i64, from: u
     if to <= from {
         return;
     }
-    let mails = mail::level::due(&shared.cat(), from, to);
+    // Thư lưu câu đã dịch: dịch lúc gửi.
+    let mails = mail::level::due(&shared.cat(), from, to, crate::text::tr);
     let now = common::time::now_ms();
     for m in mails {
         let title = m.title.clone();

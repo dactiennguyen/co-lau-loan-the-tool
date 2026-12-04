@@ -417,11 +417,12 @@ impl MailStore for PgStore {
                     .await
                     .map_err(db)?;
             let Some(r) = found else {
-                return Ok(Err(send::not_found(&draft.to)));
+                let name = draft.to.clone();
+                return Ok(Err(MailError::NoSuchCharacter { name }.into()));
             };
             let (to, to_name): (i64, String) = (r.get("id"), r.get("name"));
             if to == from {
-                return Ok(Err(send::SELF.into()));
+                return Ok(Err(MailError::SendToSelf.into()));
             }
             let mut c = lock_purse(&mut tx, from).await?;
             let bag_before = pg::bag_rows(&mut tx, from).await?;

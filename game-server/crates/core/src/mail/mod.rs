@@ -2,19 +2,24 @@
 //! xoá. Luật: docs/rules/mail.md
 //! `claim` chạy trong một transaction khoá dòng nhân vật và các dòng thư: một thư không bao giờ nhận hai lần.
 
+use crate::action::GameError;
 use crate::data::Catalog;
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Character};
 use crate::wallet::{self, Currency};
 
 pub mod level;
+mod messages;
 pub mod send;
 
+pub use messages::{MailError, MailNotice, MailText};
+
 pub const LIST_MAX: usize = 50;
+/// Tên người gửi của thư hệ thống, lưu trong database cùng thư. Chưa vào i18n: `NewMail::system` được gọi từ boss,
+/// Chợ trời, admin (ngoài nghiệp vụ hòm thư).
 pub const SYSTEM: &str = "Hệ Thống";
+/// Câu túi đầy của welfare, lucky, market (chưa chuyển sang enum); hòm thư dùng `MailError::FullBag` (cùng câu).
 pub const FULL_BAG: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
-/// Xoá một thư còn quà chưa nhận (chưa hết hạn). [project: game gốc cho xoá, project chặn để không mất đồ]
-pub const DELETE_GIFT: &str = "Thư còn quà chưa nhận, hãy nhận quà trước khi xoá";
 
 /// Kết quả xoá một thư.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,7 +29,6 @@ pub enum Delete {
     /// Còn quà nhận được (`Mail::claimable`): không xoá.
     HasGift,
 }
-pub const NOTHING: &str = "Không có quà nào để nhận";
 /// Để mỗi gói nằm gọn trong một khung 64 KB; dài hơn thì cắt.
 pub const TITLE_MAX: usize = 100;
 pub const BODY_MAX: usize = 1000;
@@ -225,8 +229,10 @@ pub enum Pick {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Claim {
     pub claimed: Vec<u64>,
-    /// Nhận được một thư thì `None`; không nhận được thì lý do; Nhận hết thì tổng kết.
-    pub notice: Option<String>,
+    /// Không nhận được (một thư, hay Nhận hết mà không thư nào): lý do.
+    pub refused: Option<GameError>,
+    /// Nhận hết được ít nhất một thư: tổng kết.
+    pub notice: Option<MailNotice>,
     pub bag_before: Vec<BagItem>,
     pub bag: Vec<BagItem>,
     pub money_changed: bool,
@@ -256,16 +262,16 @@ pub fn claim(
                 continue;
             }
             let refused = if !m.has_gift() {
-                Some("Thư này không có quà")
+                Some(MailError::NoGift)
             } else if m.claimed {
-                Some("Thư này đã nhận quà rồi")
+                Some(MailError::AlreadyClaimed)
             } else if m.expired(now) {
-                Some("Thư đã hết hạn, không nhận quà được nữa")
+                Some(MailError::Expired)
             } else {
                 None
             };
             if let Some(r) = refused {
-                out.notice = Some(r.into());
+                out.refused = Some(r.into());
                 break;
             }
         }
@@ -281,7 +287,7 @@ pub fn claim(
         ];
         if let Some(&(cur, _)) = money.iter().find(|&&(cur, a)| !wallet::fits(c, cur, a)) {
             if matches!(pick, Pick::One(_)) {
-                out.notice = Some(wallet::over_cap(cur));
+                out.refused = Some(wallet::over_cap(cur).into());
             }
             skipped += 1;
             continue;
@@ -301,15 +307,13 @@ pub fn claim(
     }
     let n = out.claimed.len();
     match pick {
-        Pick::One(_) if out.notice.is_some() || n > 0 => {}
-        Pick::One(_) if skipped > 0 => out.notice = Some(FULL_BAG.into()),
-        Pick::One(_) => out.notice = Some("Thư không tồn tại".into()),
-        Pick::All if !any => out.notice = Some(NOTHING.into()),
-        Pick::All if n == 0 => out.notice = Some(FULL_BAG.into()),
-        Pick::All if skipped > 0 => {
-            out.notice = Some(format!("Đã nhận quà của {n} thư, rương đã đầy"))
-        }
-        Pick::All => out.notice = Some(format!("Đã nhận quà của {n} thư")),
+        Pick::One(_) if out.refused.is_some() || n > 0 => {}
+        Pick::One(_) if skipped > 0 => out.refused = Some(MailError::FullBag.into()),
+        Pick::One(_) => out.refused = Some(MailError::NotFound.into()),
+        Pick::All if !any => out.refused = Some(MailError::NothingToClaim.into()),
+        Pick::All if n == 0 => out.refused = Some(MailError::FullBag.into()),
+        Pick::All if skipped > 0 => out.notice = Some(MailNotice::ClaimedBagFull { count: n }),
+        Pick::All => out.notice = Some(MailNotice::Claimed { count: n }),
     }
     out.bag = bag.clone();
     out
