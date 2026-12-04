@@ -19,6 +19,8 @@ namespace Games.Core.Pet
         int _hover;
         int _ownerX, _ownerY;
         bool _placed;
+        bool _wasAsleep;
+        int _glide;
 
         public int X, Y, Motion;
         public bool Moving, FacingLeft, Grounded;
@@ -76,13 +78,14 @@ namespace Games.Core.Pet
             FacingLeft = o.FacingLeft;
             Moving = false;
             _hovering = false;
+            _glide = 0;
             Motion = PetSpec.Motion.Idle;
             _ownerX = o.X;
             _ownerY = o.FeetY;
             _placed = true;
         }
 
-        public void Step(ref PetOwner o, MapLayout map)
+        public void Step(ref PetOwner o, MapLayout map, bool asleep)
         {
             int ownerGround = OwnerGround(map, o);
             o.Airborne = !(o.FeetY >= ownerGround - PetSpec.Follow.OwnerAirGap);
@@ -110,13 +113,13 @@ namespace Games.Core.Pet
             }
             X += move;
             Motion = MotionFor(_flies, o.State, flying, move != 0);
-            StepVertical(o, map, move, lastY, o.Flying && o.Airborne && !flying);
+            StepVertical(o, map, move, lastY, o.Flying && o.Airborne && !flying, asleep);
             if (move > 0) FacingLeft = false;
             else if (move < 0) FacingLeft = true;
             else if (o.X != X) FacingLeft = o.X < X;
         }
 
-        void StepVertical(PetOwner o, MapLayout map, int move, int lastOwnerY, bool wingsIdle)
+        void StepVertical(PetOwner o, MapLayout map, int move, int lastOwnerY, bool wingsIdle, bool asleep)
         {
             int probe = Y - Math.Abs(move) - PetSpec.Follow.ProbeDown;
             int fromPet = PetGround.Under(map, X, probe, o.HalfWidth);
@@ -128,7 +131,7 @@ namespace Games.Core.Pet
                 && (fromOwner == PetGround.None || fromOwner - o.FeetY > o.ReachY / 2)) Motion = PetSpec.Motion.Fly;
             if (_flies)
             {
-                target = floor = o.FeetY - PetSpec.Follow.Hover;
+                target = asleep ? floor : o.FeetY - PetSpec.Follow.Hover;
                 air = false;
             }
             else if (Motion == PetSpec.Motion.Hang)
@@ -155,10 +158,38 @@ namespace Games.Core.Pet
             _hovering = Motion == PetSpec.Motion.Fly;
             int limit = Math.Max(PetSpec.Follow.ClimbMin, PetSpec.Follow.ClimbPerSpeed * o.Speed);
             limit = Math.Max(limit, Math.Max(Math.Abs(lastOwnerY - o.FeetY), Math.Abs(move)) + PetSpec.Follow.ClimbExtra);
-            int dy = target - Y;
-            Y = Math.Abs(dy) <= limit ? target : Y + Math.Sign(dy) * limit;
+            if (!Glide(target, asleep))
+            {
+                int dy = target - Y;
+                Y = Math.Abs(dy) <= limit ? target : Y + Math.Sign(dy) * limit;
+            }
             if (!_flies && !air && Y < target) Motion = PetSpec.Motion.Jump;
-            Grounded = !_flies && !air && Y == floor;
+            Grounded = _flies ? asleep && Y == floor : !air && Y == floor;
+        }
+
+        bool Glide(int target, bool asleep)
+        {
+            if (_flies && asleep != _wasAsleep)
+                _glide = Math.Max(PetSpec.Follow.PerchMin, (Math.Abs(target - Y) + PetSpec.Follow.PerchRound) / PetSpec.Follow.PerchDivisor);
+            if (Motion != PetSpec.Motion.Idle) _glide = 0;
+            _wasAsleep = asleep;
+            if (_glide < PetSpec.Follow.PerchMin) return false;
+            int dy = target - Y;
+            if (Math.Abs(dy) <= _glide)
+            {
+                Y = target;
+                _glide = 0;
+            }
+            else Y += Math.Sign(dy) * _glide;
+            return true;
+        }
+
+        public void Settle(int feetY, bool asleep)
+        {
+            if (!_flies) return;
+            int target = asleep ? feetY : feetY - PetSpec.Follow.Hover;
+            if (!Glide(target, asleep)) Y = target;
+            Grounded = asleep && Y == feetY;
         }
     }
 }

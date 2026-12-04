@@ -89,22 +89,29 @@ namespace Games.Core.Pet
                 Gap = _random.Range(_sheet.GapMin, _sheet.GapMax);
             }
             IdleTicks = calm ? IdleTicks + 1 : 0;
-            if (Mode == PetSpec.Mode.Variant || Mode == PetSpec.Mode.Emote)
+            if (!calm && Resting)
+            {
+                ToBase(0);
+                Gap = _random.Range(_sheet.GapMin, _sheet.GapMax);
+            }
+            if (Mode == PetSpec.Mode.Rest)
+            {
+                Advance();
+                if (grounded) EnterSleep();
+                return;
+            }
+            if (Mode == PetSpec.Mode.Variant || Mode == PetSpec.Mode.Emote || Mode == PetSpec.Mode.Sleep)
             {
                 if (!Advance() || --Loops > 0) return;
                 PetState done = _sheet.States[State];
+                bool own = Mode != PetSpec.Mode.Emote && done.GapMin >= 0;
                 ToBase(0);
-                Gap = done.GapMin >= 0 ? _random.Range(done.GapMin, done.GapMax) : _random.Range(_sheet.GapMin, _sheet.GapMax);
-                return;
-            }
-            if (Resting)
-            {
-                Advance();
+                Gap = own ? _random.Range(done.GapMin, done.GapMax) : _random.Range(_sheet.GapMin, _sheet.GapMax);
                 return;
             }
             Gap--;
             if (!Advance() || Gap > 0) return;
-            if (TryEmote() || TrySleep()) return;
+            if (TryEmote() || TrySleep(grounded)) return;
             TryVariant();
         }
 
@@ -134,16 +141,23 @@ namespace Games.Core.Pet
             return true;
         }
 
-        bool TrySleep()
+        bool TrySleep(bool grounded)
         {
             if (_sheet.SleepIndex < 0 || IdleTicks < _sheet.SleepAfter || SleepBlocked) return false;
             double sleep = _sheet.States[_sheet.SleepIndex].Weight, total = sleep;
             foreach (int s in _sheet.Variants) total += _sheet.States[s].Weight;
             if (_random.Unit() * total >= sleep) return false;
-            Mode = PetSpec.Mode.Rest;
-            Gap = 0;
             SleepBlocked = true;
+            if (grounded) EnterSleep();
+            else Mode = PetSpec.Mode.Rest;
             return true;
+        }
+
+        void EnterSleep()
+        {
+            PetState st = _sheet.States[_sheet.SleepIndex];
+            Enter(_sheet.SleepIndex, PetSpec.Mode.Sleep);
+            Loops = _random.Range(st.LoopsMin, st.LoopsMax);
         }
 
         void TryVariant()

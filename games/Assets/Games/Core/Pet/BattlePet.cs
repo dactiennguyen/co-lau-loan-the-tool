@@ -39,7 +39,8 @@ namespace Games.Core.Pet
         public void Step()
         {
             if (!Placed) return;
-            Pet.Animator.Tick(PetSpec.Motion.Idle, true, !Pet.Sheet.Flies);
+            Pet.Follow.Settle(OwnerY, Pet.Animator.Resting);
+            Pet.Animator.Tick(PetSpec.Motion.Idle, true, Pet.Follow.Grounded);
         }
     }
 }

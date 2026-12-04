@@ -63,6 +63,7 @@ namespace Games.Core.Art
             public const string FlyType = "fly", Idle = "idle", Emote = "emote", VariantRole = "variant", SleepRole = "sleep";
             public const string Move = "move", Jump = "jump", Fly = "fly", Hang = "hang", IdleFlavor = "idle_flavor";
             public const int NoValue = -1, Loops = 1, Cooldown = 125, GapMin = 75, GapMax = 200, SleepAfter = 500;
+            public const int SleepLoopsMin = 5, SleepLoopsMax = 10;
             public const double Weight = 1, Chance = 1;
         }
 
@@ -90,6 +91,7 @@ namespace Games.Core.Art
             public const int ClimbMin = 12, ClimbPerSpeed = 2, ClimbExtra = 2;
             public const int BobMin = 2, BobMax = 5;
             public const int HoverMin = 12, HoverMax = 18;
+            public const int PerchDivisor = 10, PerchRound = 9, PerchMin = 1;
         }
 
         // docs/app/character-sprites.md#thú-cưng-đi-theo

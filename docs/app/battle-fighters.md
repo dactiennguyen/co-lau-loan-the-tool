@@ -149,10 +149,13 @@ Giả lập 01/12 (scratchpad `fix08b/emu/zca2.py`, `sqi.py`), chạy thật `z.
   thú không theo.
 - **Vị trí** (chủ (300, 400)): thú đi x = 300 ∓ 48 (chủ có cánh ∓ 96), y = 400; thú bay x = 300 ∓ 75 (có cánh ∓ 108), y = 380 (chân − 20).
   Sau lưng chủ: bên 0 lùi sang trái. Đứng yên mọi tick (dx = 0 vì chủ không đổi).
-- **Mỗi tick** `z.sqd.a(động tác 0, yên = 1, đứngĐất = !thú bay)`; hướng = `sqj.g`. Không dò đất (`sqp` = null).
+- **Mỗi tick** `sqi.a(sqj, null, sqd.d())` rồi `z.sqd.a(sqi.c(), yên = 1, sqi.e())`; hướng = `sqj.g`. Không dò đất (`sqp` = null), đất = chân chủ. Nên thú
+  **cũng ngủ trong trận** như trên bản đồ: thú đi vào ngủ ngay, thú bay lượn xuống chân chủ (380 → 400, mỗi tick 2) rồi ngủ, dậy thì lượn lên lại
+  ([Động tác](character-sprites.md#thú-cưng-động-tác)). Đo 04/12 (giả lập, 1900 tick): 9300/77 ngủ ở tick 964, 9301/12345 nghỉ 1565, ngủ 1575, dậy 1855. [Đo code]
 - **Vẽ** trong `sqeb.a_13`: bóng → thú → nhân vật, cùng ma trận phóng của `sqll.a11` như bóng.
 
-Remake: `Core/Pet/BattlePet.cs` (đặt chỗ bằng `PetFollow.Distance`, `PetSpec.Follow.Hover`; mỗi tick `PetAnimator.Tick(Idle, true, !bay)`),
+Remake: `Core/Pet/BattlePet.cs` (đặt chỗ bằng `PetFollow.Distance`, `PetSpec.Follow.Hover`; mỗi tick `PetFollow.Settle(chân, đangNgủ)` rồi
+`PetAnimator.Tick(Idle, true, Follow.Grounded)`),
 `FighterView` dựng `PetView` của bản đồ trong nút "Pet" giữa "Shadow" và "Body", phóng `k` quanh chân như bóng. Thú trên bản đồ giữ nguyên.
 Chạy `PetFollow.Step` với bản đồ null không dùng được: hàm đó coi chủ là "trên không" (đất = MaxValue) nên lệch với binary.
 

@@ -31,7 +31,7 @@ namespace Games.EditorTools
         };
 
         static bool _selfOpened;
-        const int PetModeSearch = 4000, PetModeAfter = 3;
+        const int PetModeSearch = 20000, PetModeAfter = 3;
         const float PetFrameSeconds = 1f / 60;
 
         public static string MapsDir() =>

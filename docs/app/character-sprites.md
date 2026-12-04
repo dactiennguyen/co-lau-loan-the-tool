@@ -538,7 +538,7 @@ JSON, đọc bằng `z.sqr` (cho `LinkedHashMap`, nên thứ tự trạng thái 
 | `states.<tên>.group` | idle 0, move 1, emote 2 | |
 | `role` | base 1, variant 2, sleep 3 | 0 |
 | `weight` | trọng số chọn variant/ngủ | 1,0 |
-| `loops` | số vòng (min, max) | 1 |
+| `loops` | số vòng (min, max) | 1; trạng thái `role` = sleep: 5…10 (hằng `sqy` x = 5, y = 10; cả ba tệp repo không ghi `loops` cho ngủ) |
 | `gap` | khoảng nghỉ riêng sau variant | −1 (dùng `idle.gap`) |
 | `chance` | xác suất emote | 1,0 |
 | `cooldown` | tick chờ trước khi emote đó lặp lại | 125 |
@@ -580,9 +580,10 @@ Mỗi tick, theo thứ tự trong code:
 5. Bước = `sqi.a(tốc độ, |lệch|)` (0x20abbc8): `s = max(1, tốc độ)`; lệch < 96 → s; xa hơn → `min(s + (lệch − 96) / 4, 3s)`. Lệch ≤ bước thì tới nơi và dừng.
 6. Động tác (`sqi.a(IIZZ)` 0x2099c78, chạy đủ bảng): thú đi: thang → 4 treo; "chủ bay" (có cánh, trên không và đang chạy, trạng thái 1) → 3 bay; chủ nhảy/rơi/chạm đất (5, 6, 7) → 2 nhảy; có bước → 1 đi; không → 0. Thú bay: bất kỳ cái nào ở trên → 1, không → 0.
 7. Chủ có cánh, trên không, không chạy, thú đi không treo: nếu không có đất dưới thú hoặc đất thấp hơn chân chủ quá tầm Y / 2 (không lấy trị tuyệt đối) thì động tác thành 3 (0x20a591c → 0x20a6268).
-8. Đích y: thú bay = chân − 20; treo = chân + 3; động tác 3 = chân − `m`, `m` = ngẫuNhiên(12, 18) lấy khi mới vào bay (`l` = 0), giữ khi `l` = 1; nhảy = min(chân, mặt đất dò từ y − |bước| − 4) (không có thì chân); còn lại = mặt đất dò từ min(y − |bước| − 4, chân − 48), không có thì chân.
-9. y đi về đích, mỗi tick tối đa `max(12, 2 × tốc độ, max(|chân − chân trước|, |bước|) + 2)`. Thú đi đang ở trên đích (đang rơi) thì đổi động tác thành 2.
-10. Đứng đất = thú đi, không treo/nhảy, và y = mặt đất. Hướng: bước > 0 → phải, < 0 → trái, = 0 → nhìn về phía chủ (giữ nguyên khi cùng x).
+8. Đích y: thú bay = chân − 20, **khi đang nghỉ/ngủ** (`Z` = `sqd.d()` 0x2082538 = chế độ 4 hoặc 5, đọc **đầu tick** trong `sqa.a(sqj)` 0x206a3d4, trước khi đi) = mặt đất như thú đi bên dưới (0x20a5288/0x20a5714), tức **đậu xuống đất**; treo = chân + 3; động tác 3 = chân − `m`, `m` = ngẫuNhiên(12, 18) lấy khi mới vào bay (`l` = 0), giữ khi `l` = 1; nhảy = min(chân, mặt đất dò từ y − |bước| − 4) (không có thì chân); còn lại = mặt đất dò từ min(y − |bước| − 4, chân − 48), không có thì chân.
+9. **Lượn khi đậu/bay lên** (thú bay): `Z` khác `n` (giá trị tick trước, 0x20a5aa8) thì `o = max(1, (|đích − y| + 9) / 10)` (0x20a5f64; đo: lệch 20 → 2, 28 → 3, 5 → 1, 25 → 3, 70 → 7, 212 → 22); động tác ≠ 0 thì `o = 0` (0x20a67d8); rồi `n = Z` (mọi thú). `o ≥ 1` (0x20a8af0): |đích − y| ≤ `o` thì y = đích, `o` = 0; không thì y đi `o` về đích (đích tính lại mỗi tick). Lệch 20 trên nền phẳng nên đậu mất 10 tick, bay lên lại 10 tick. Xuất hiện lại đặt `o` = 0, giữ `n`.
+   Không lượn thì y đi về đích, mỗi tick tối đa `max(12, 2 × tốc độ, max(|chân − chân trước|, |bước|) + 2)`. Thú đi đang ở trên đích (đang rơi) thì đổi động tác thành 2.
+10. Đứng đất (`sqi.e()` 0x20ae468) = thú đi, không treo/nhảy, và y = mặt đất; thú bay = `Z` và y = mặt đất (0x20aa8a8), ngoài lúc nghỉ/ngủ luôn 0. Hướng: bước > 0 → phải, < 0 → trái, = 0 → nhìn về phía chủ (giữ nguyên khi cùng x).
 
 Thú đi **bám mặt đất**: gặp hố không có ô đứng được thì y giữ theo chân chủ, không rơi; lên bậc thì đi lên tối đa bước dọc mỗi tick; khi chủ nhảy thì bay theo y của chủ; ở thang thì treo dưới chân chủ 3 đơn vị và về đúng x của chủ.
 
@@ -595,12 +596,34 @@ Thú đi **bám mặt đất**: gặp hố không có ô đứng được thì y
 - **Đang di chuyển** (động tác ≠ 0): đặt lại đếm idle. Trạng thái = move (thú bay luôn move); 2 → jump, 3 → fly, 4 → hang (`sqd.a(I)` 0x2082aa4). Đổi trạng thái thì về bước 0, không thì chạy khung.
 - **Vừa dừng**: về base bước 0, khoảng nghỉ mới = ngẫuNhiên(`idle.gap`).
 - **Đếm idle** tăng khi `yên`, về 0 khi không.
-- **Variant/emote**: chạy khung; hết một vòng thì giảm số vòng; hết vòng thì về base, khoảng nghỉ = `gap` riêng của trạng thái nếu có, không thì `idle.gap`.
+- **Thức dậy**: không `yên` (chủ chạy, nhảy, rơi, thang; thú bay: chủ trên không) mà đang chế độ 4/5 (0x207c460, 0x207cb68) → về base bước 0, khoảng nghỉ mới = ngẫuNhiên(`idle.gap`), rồi **chạy luôn nhánh base trong tick đó** (khoảng nghỉ − 1, chạy khung). Cờ `x` giữ 1. Động tác ≠ 0 cũng thoát như mọi chế độ (nhánh đang di chuyển).
+- **Variant/emote/ngủ** (chế độ 2, 3, 5): chạy khung; hết một vòng thì giảm số vòng; hết vòng thì về base bước 0 (hold mới, không trừ trong tick đó), khoảng nghỉ = `gap` riêng của trạng thái nếu có **và không phải emote** (0x207f30c so chế độ với 3), không thì `idle.gap`.
+- **Nghỉ** (chế độ 4, 0x207c994): chạy khung base (bỏ kết quả); nếu `đứngĐất` thì vào ngủ ngay trong tick đó (`sqd.f()` 0x208994c).
+- **Vào ngủ** (`sqd.f()` = `sqd.a(J, 5)`): chế độ 5, trạng thái ngủ bước 0, hold mới, số vòng = ngẫuNhiên(`loops` của trạng thái ngủ).
 - **Base**: giảm khoảng nghỉ, chạy khung. Chỉ khi **hết một vòng base** và khoảng nghỉ ≤ 0 mới chọn:
   1. Emote (`sqd.e()` 0x2083fbc): các emote có `idle_flavor` và hết cooldown; chọn đều một cái, rồi tung `chance`. Trúng thì cooldown = bây giờ + `cooldown`, số vòng = ngẫuNhiên(`loops`).
-  2. Ngủ (`sqd.a(Z)` 0x20872c0): khi có trạng thái ngủ và đếm idle ≥ `sleepAfter`; ngủ thắng nếu `ngẫuNhiên() × (trọngSốNgủ + tổng trọng số variant) < trọngSốNgủ`. Khi thắng (đo 9301, tick 1615 của kịch bản idle): chế độ thành 4, **trạng thái vẫn là base**, khoảng nghỉ = 0, cờ `x` = 1 (chặn chọn ngủ lần nữa tới khi đi/variant/emote đặt lại).
+  2. Ngủ (`sqd.a(Z)` 0x20872c0): khi có trạng thái ngủ và đếm idle ≥ `sleepAfter`; ngủ thắng nếu `ngẫuNhiên() × (trọngSốNgủ + tổng trọng số variant) < trọngSốNgủ`. Khi thắng: cờ `x` = 1 (chặn chọn ngủ lần nữa tới khi đi/variant/emote đặt lại); `đứngĐất` → vào ngủ ngay (chế độ 5); không (thú bay luôn không đứng đất khi chưa đậu) → chế độ 4, **trạng thái vẫn là base**. **Khoảng nghỉ giữ nguyên** (đo: −11, không đặt về 0).
   3. Variant (`sqd.g()` 0x208ad64): chỉ một variant thì lấy nó, không tung; nhiều thì chọn theo trọng số, bỏ variant vừa chơi.
 - Khung vẽ = `frames[bước]` của trạng thái (`sqd.b()` 0x20818c8).
+- Không emote nào đủ điều kiện: `sqd.e()` nhảy thẳng tới cuối (0x2084ba8 `cbz` → 0x20862ac), trả false, **không gọi bộ sinh số**.
+
+**Chuỗi đo được** (giả lập `sqa.a(sqj)` từng tick, chủ đứng yên ở (1000, 480) trên nền phẳng, 3600–4000 tick mỗi kịch bản; trong trận chạy `sqc.a()` 0x2074cbc) [Đo code]:
+
+| Thú, id chủ | Nghỉ (4) | Ngủ (5) | Về base | Ghi chú |
+|---|---|---|---|---|
+| 9301 dơi, 12345 | 1565 | 1575 | 1855 (khoảng nghỉ 175) | y 460 → 480 mỗi tick 2 (1566–1575); ngủ: trạng thái 3 `sleep`, khung 9–12, hold 10, 7 vòng; dậy: 480 → 460 (1856–1865). Lần hai 2905 / 2915 / 3275 |
+| 9301, 777 | 1662, 2380 | 1672, 2390 | 1912, 2790 | |
+| 9301, 77 | — | — | — | 4000 tick không ngủ |
+| 9300 (thú đi), 77 | — | 964, 1917, 3134 | 1348, 2397, 3422 | thú đi đứng đất nên vào 5 ngay |
+| 9300, 12345 | — | 2262 (trạng thái 2, khung 11, hold 8, 5 vòng) | 2502 | |
+| 9302 slime, 12345 | — | 1605 (trạng thái 4, 10 vòng), 3058 | 2005, 3458 | |
+| 9302, 77 | — | 2646 | 2846 | |
+
+- Chủ chạy lúc dơi ngủ (tick 1600): tick đó thức (chế độ 1), tick sau lượn lên 2, tick thứ ba bắt đầu đi nên `o` = 0 và y lên 12 một tick (478 → 466 → 460). Slime: thức ở 1650, đi từ 1652.
+- Chủ có cánh: dơi ngồi sau 108; đậu, ngủ giống hệt. Chủ nhảy lúc dơi ngủ: tick đó `Z` còn 1 nên đích vẫn là đất (đứng đất = 1, động tác 1), tick sau bay theo chân − 20 với bước thường 12.
+- Đích đậu đo bằng cách ép `Z` (0x2082538): ụ đất một ô dưới dơi → 432; dốc 0x41 → 455; hố hoặc không có đất → chân chủ (480); chủ đứng trên bệ cao 288, dơi ngoài mép bệ → nền dưới 480 (lượn 22 mỗi tick).
+- Trong trận cũng ngủ: `sqc.a()` gọi `sqi.a(sqj, null, sqd.d())` rồi `sqd.a(sqi.c(), true, sqi.e())`; không có bản đồ nên đất = chân chủ. 9300/77 ngủ ở tick 964 như trên bản đồ; dơi 12345 lượn 380 → 400 rồi ngủ ở 1575.
+- Vẽ (`sqg.a` 0x2096fb4) không cộng lệch y riêng cho thú bay: dơi ngủ vẽ khung 9–12 tại y = mặt đất; điểm neo khung ngủ `ay` = 58 nên dơi trông như **treo ngược** quay lưng. Đây là hình gốc, không phải lỗi.
 
 <a id="thú-cưng-vẽ"></a>
 
@@ -614,7 +637,7 @@ Thú đi **bám mặt đất**: gặp hố không có ô đứng được thì y
 **Unity:** `PetSheet` (Core/Art), `PetRandom`, `PetGround`, `PetFollow`, `PetAnimator`, `PetSmoothing`, `Pet` (Core/Pet), `PetView` (Runtime/UI/Screens/World).
 - Thú của mình chạy **cùng tick với nhân vật**: `PlatformBody.AfterStep` (gọi sau mỗi bước 40 ms) → `MapPlayerLayer.HeroStepped`, nên mỗi tick thú thấy đúng chân của tick đó; vẽ với `α = PlatformBody.Alpha` (phần dư / 0,04), như `sqfr.b`. Thú người khác chạy theo `GameTicker` (tối đa `MapViewSpec.PetCatchUpTicks` tick mỗi khung), `α` = phần lẻ của thời gian / 0,04.
 - Cờ cánh của chủ = `CharacterRecord.wing ≠ 0`.
-- Hằng: `PetSpec`. Test: `PetTests` (vector chạy từ code native, cả chủ có cánh qua hố; nội suy; y vẽ đơn điệu khi nhảy ở 60 khung/giây), `MapPlayersTests`.
+- Hằng: `PetSpec`. Test: `PetTests` (vector chạy từ code native, cả chủ có cánh qua hố; nội suy; y vẽ đơn điệu khi nhảy ở 60 khung/giây), `PetSleepTests` (nghỉ, đậu, ngủ, thức của ba thú, cả trong trận; đích đậu và tốc độ lượn), `MapPlayersTests`.
 
 <a id="thú-cưng-giật"></a>
 
@@ -624,12 +647,9 @@ Thú đi **bám mặt đất**: gặp hố không có ô đứng được thì y
 
 **Còn mở (thú cưng)**
 
-- **Nghỉ/ngủ**: đã đọc điều kiện và bước vào chế độ 4. Chưa đọc tick sau đó: khi nào chuyển sang trạng thái ngủ (`p` = 5?), cách thoát, các nhánh `p` = 4, 5 trong `sqd.a` (0x207c460, 0x207cb68, 0x207c994). Unity ở chế độ 4 chỉ chạy khung base cho tới khi động tác ≠ 0, nên chưa vẽ khung ngủ. Khi `sqd.d()` đúng thì `sqi` nhận `Z` = true: nhánh thú bay đậu (0x20a5714) và `n ≠ Z` (0x20a5aa8) chưa đọc.
-- **Không emote nào đủ điều kiện** (0x2084ba8): chưa gặp; Unity bỏ qua emote.
 - **Nhân vật trong Unity chưa nội suy** như `sqlp.ad` (vẽ ở vị trí tick 40 ms); thú đã nội suy. Port cho nhân vật nằm ở `MapView`, ngoài phạm vi thú.
-- **`o` của `sqi`** (nhánh `o ≥ 1` 0x20a8af0): chưa gặp giá trị khác 0.
 - **`sqlp.i`** (tốc độ chủ đưa cho thú) có thể đổi ngoài hàm dựng; chưa tìm chỗ ghi.
-- **Kiểm chứng dài**: idle 1800 tick khớp từng tick cho 9300 và 9302 (không vào ngủ); 9301 khớp tới tick 1615, lúc chọn ngủ. Chủ có cánh (bay, qua hố, bậc, dốc 0x41/0x42) khớp 300–400 tick trên 9 kịch bản.
+- **Ngủ trên điện thoại**: chuỗi nghỉ/đậu/ngủ chỉ đo bằng giả lập, chưa quay video game gốc để so khung.
 
 **Unity (cánh, hào quang)**
 

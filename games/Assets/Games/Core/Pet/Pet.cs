@@ -40,7 +40,7 @@ namespace Games.Core.Pet
                 Follow.Spawn(owner, map);
                 _smoothing.Reset();
             }
-            Follow.Step(ref owner, map);
+            Follow.Step(ref owner, map, Animator.Resting);
             Animator.Tick(Follow.Motion, PetFollow.Calm(Sheet.Flies, owner), Follow.Grounded);
         }
 

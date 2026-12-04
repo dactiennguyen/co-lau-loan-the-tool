@@ -109,6 +109,7 @@ namespace Games.Core.Art
             s.Weight = Real(st, "weight", s.Weight);
             s.Chance = Real(st, "chance", s.Chance);
             s.Cooldown = Json.Int(st, "cooldown", s.Cooldown);
+            if (s.Role == PetSpec.Sheet.SleepRole) (s.LoopsMin, s.LoopsMax) = (PetSpec.Sheet.SleepLoopsMin, PetSpec.Sheet.SleepLoopsMax);
             (s.LoopsMin, s.LoopsMax) = Pair(st, "loops", s.LoopsMin, s.LoopsMax);
             (s.GapMin, s.GapMax) = Pair(st, "gap", s.GapMin, s.GapMax);
             (s.HoldMin, s.HoldMax) = Pair(st, "hold", s.HoldMin, s.HoldMax);
