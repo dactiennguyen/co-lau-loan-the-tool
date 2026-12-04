@@ -1,6 +1,6 @@
 //! Bạn bè và chat riêng (`docs/rules/friends.md`).
 
-use game_core::friends::{self, Added, FRIENDS_MAX};
+use game_core::friends::{self, FriendsError, FriendsNotice, FRIENDS_MAX};
 
 use crate::packets::friends::friends_body;
 use crate::prelude::*;
@@ -28,27 +28,24 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return bad_layout(w, "bạn bè").await;
             };
             let id = id.min(i64::MAX as u64) as i64;
-            let text = if opcode == c2s::FRIEND_REMOVE {
+            if opcode == c2s::FRIEND_REMOVE {
                 match shared.store.remove_friend(me, id).await {
-                    Ok(Some(name)) => friends::removed(&name),
-                    Ok(None) => friends::NOT_A_FRIEND.into(),
+                    Ok(Some(name)) => notice_with(w, &FriendsNotice::Removed { name }).await?,
+                    Ok(None) => notice_with(w, &FriendsError::NotAFriend).await?,
                     Err(e) => return db_error(w, peer, e).await,
                 }
             } else if id == me {
-                friends::SELF.into()
+                notice_with(w, &FriendsError::AddSelf).await?;
             } else {
                 match shared.store.add_friend(me, id, FRIENDS_MAX).await {
-                    Ok(r) => {
-                        let text = friends::added_notice(&r);
-                        if !matches!(r, Added::Added(_)) {
-                            return notice(w, &text).await;
-                        }
-                        text
-                    }
+                    Ok(r) => match friends::added_notice(&r) {
+                        Ok(n) => notice_with(w, &n).await?,
+                        // Không thêm được: không gửi lại danh sách.
+                        Err(e) => return notice_with(w, &e).await,
+                    },
                     Err(e) => return db_error(w, peer, e).await,
                 }
-            };
-            notice(w, &text).await?;
+            }
         }
         c2s::WHISPER => {
             let (Some(to), Some(text)) = (rd.u64(), rd.str()) else {

@@ -9,17 +9,28 @@ fn f(id: i64, name: &str) -> Friend {
 }
 
 #[test]
-fn the_added_message_is_the_one_the_game_shows() {
-    assert_eq!(added("Binh"), "Đã thêm Binh vào danh sách bạn bè.");
+fn adding_says_added_or_why_not() {
     assert_eq!(
         added_notice(&Added::Added("Binh".into())),
-        "Đã thêm Binh vào danh sách bạn bè."
+        Ok(FriendsNotice::Added {
+            name: "Binh".into()
+        })
+    );
+    assert_eq!(
+        added_notice(&Added::Already("Binh".into())),
+        Err(FriendsError::Already {
+            name: "Binh".into()
+        }
+        .into())
     );
     assert_eq!(
         added_notice(&Added::Full),
-        "Danh sách bạn bè đã đủ 100 người"
+        Err(FriendsError::Full { max: 100 }.into())
     );
-    assert_eq!(added_notice(&Added::NoSuchCharacter), NOT_FOUND);
+    assert_eq!(
+        added_notice(&Added::NoSuchCharacter),
+        Err(FriendsError::NotFound.into())
+    );
 }
 
 #[test]

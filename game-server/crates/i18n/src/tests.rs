@@ -5,14 +5,19 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use game_core::action::{CommonError, Msg, Notice, ProtocolError};
+use game_core::chat::ChatError;
 use game_core::common::Quality;
 use game_core::craft::{CraftError, CraftNotice};
+use game_core::friends::{FriendsError, FriendsNotice};
+use game_core::giftcode::{GiftCodeError, GiftCodeNotice};
 use game_core::ground::{GroundError, GroundNotice};
 use game_core::inventory::{InventoryError, InventoryNotice};
+use game_core::mail::{MailError, MailNotice, MailText};
 use game_core::market::{MarketCategory, MarketError, MarketLabel, MarketNotice};
 use game_core::open::{OpenError, OpenNotice};
 use game_core::ranking::RankingError;
 use game_core::shops::{ShopsError, ShopsNotice};
+use game_core::zones::ZonesError;
 use strum::IntoEnumIterator;
 
 use super::*;
@@ -41,6 +46,15 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<OpenError>(&mut v);
     each::<OpenNotice>(&mut v);
     each::<RankingError>(&mut v);
+    each::<MailError>(&mut v);
+    each::<MailNotice>(&mut v);
+    each::<MailText>(&mut v);
+    each::<GiftCodeError>(&mut v);
+    each::<GiftCodeNotice>(&mut v);
+    each::<FriendsError>(&mut v);
+    each::<FriendsNotice>(&mut v);
+    each::<ChatError>(&mut v);
+    each::<ZonesError>(&mut v);
     v
 }
 
@@ -650,6 +664,167 @@ fn texts_unchanged() {
         ),
         // Bảng xếp hạng.
         (Box::new(RankingError::BadTab), "Không thể thực hiện"),
+    ];
+    for (m, want) in cases {
+        assert_eq!(vi(m.as_ref()), want, "{}", m.key());
+    }
+}
+
+/// Câu của hòm thư, mã quà tặng, bạn bè, chat, khu (ảnh chụp lấy từ code trước refactor).
+#[test]
+fn texts_unchanged_mail_giftcode_friends_chat_zones() {
+    use MailError as M;
+    use MailNotice as MN;
+    let s = String::from;
+    let cases: Vec<(Box<dyn Msg>, &str)> = vec![
+        (Box::new(M::NoGift), "Thư này không có quà"),
+        (Box::new(M::AlreadyClaimed), "Thư này đã nhận quà rồi"),
+        (
+            Box::new(M::Expired),
+            "Thư đã hết hạn, không nhận quà được nữa",
+        ),
+        (Box::new(M::FullBag), game_core::mail::FULL_BAG),
+        (
+            Box::new(M::FullBag),
+            "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa",
+        ),
+        (Box::new(M::NotFound), "Thư không tồn tại"),
+        (Box::new(M::NothingToClaim), "Không có quà nào để nhận"),
+        (
+            Box::new(M::HasGift),
+            "Thư còn quà chưa nhận, hãy nhận quà trước khi xoá",
+        ),
+        (Box::new(M::Locked), "Vật phẩm không thể gửi!"),
+        (Box::new(M::NoItems), "Chưa chọn vật phẩm để gửi!"),
+        (Box::new(M::NoName), "Chưa nhập tên người nhận"),
+        (Box::new(M::NoTitle), "Chưa nhập chủ đề"),
+        (Box::new(M::SendToSelf), "Không thể gửi thư cho chính mình"),
+        (Box::new(M::EmptySlot), "Ô túi không có vật phẩm"),
+        (Box::new(M::NotEnough), "Không đủ số lượng để gửi"),
+        (Box::new(M::SameSlot), "Một ô túi chỉ đính kèm được một lần"),
+        (
+            Box::new(M::NoSuchCharacter {
+                name: s("Không Có Ai"),
+            }),
+            "Không tìm thấy nhân vật Không Có Ai",
+        ),
+        (
+            Box::new(M::TooManyItems { max: 6 }),
+            "Chỉ đính kèm được tối đa 6 vật phẩm",
+        ),
+        (
+            Box::new(M::DailyLimit { max: 50 }),
+            "Mỗi 24 giờ chỉ gửi được 50 thư, hãy thử lại sau",
+        ),
+        (Box::new(MN::Claimed { count: 2 }), "Đã nhận quà của 2 thư"),
+        (
+            Box::new(MN::ClaimedBagFull { count: 1 }),
+            "Đã nhận quà của 1 thư, rương đã đầy",
+        ),
+        (Box::new(MN::Deleted { count: 3 }), "Đã xoá 3 thư"),
+        (
+            Box::new(MN::NoneDeleted),
+            "Không có thư nào để xoá (thư còn quà không bị xoá)",
+        ),
+        (
+            Box::new(MN::Sent { to: s("Lão Ngư") }),
+            "Đã gửi thư cho Lão Ngư",
+        ),
+        (
+            Box::new(MN::ConfirmSend {
+                to: s("Lão Ngư"),
+                attachments: 1,
+                fee: 1_000,
+            }),
+            "Gửi thư cho Lão Ngư kèm 1 món, phí 1.000 Xu?",
+        ),
+        (
+            Box::new(MailText::LevelTitle { level: 20 }),
+            "Quà đạt cấp 20",
+        ),
+        (
+            Box::new(MailText::LevelBody { level: 20 }),
+            "Chúc mừng bạn đạt cấp 20! Bấm nhận để lấy quà.",
+        ),
+        (Box::new(GiftCodeError::Used), "Nhân vật này đã dùng mã rồi"),
+        (Box::new(GiftCodeError::Unknown), "Mã không tồn tại"),
+        (
+            Box::new(GiftCodeError::TooFast),
+            "Bạn nhập mã quá nhanh, vui lòng thử lại sau",
+        ),
+        (Box::new(GiftCodeError::Empty), "Bạn chưa nhập mã quà tặng."),
+        (Box::new(GiftCodeError::Expired), "Mã đã hết hạn"),
+        (
+            Box::new(GiftCodeError::LowLevel),
+            "Chưa đủ cấp để dùng mã này",
+        ),
+        (Box::new(GiftCodeError::NotYet), "Mã chưa đến ngày dùng"),
+        (Box::new(GiftCodeError::SoldOut), "Mã đã hết lượt dùng"),
+        (
+            Box::new(GiftCodeError::NotYours),
+            "Mã không dành cho nhân vật này",
+        ),
+        (Box::new(GiftCodeError::Taken), "Mã đã được sử dụng"),
+        (Box::new(GiftCodeError::Disabled), "Mã đã ngừng sử dụng"),
+        (
+            Box::new(GiftCodeNotice::Redeemed),
+            "Nhập mã thành công, phần thưởng đã được gửi vào hộp thư",
+        ),
+        (
+            Box::new(FriendsError::AddSelf),
+            "Không thể kết bạn với chính mình",
+        ),
+        (
+            Box::new(FriendsError::NotFound),
+            "Không tìm thấy nhân vật này",
+        ),
+        (
+            Box::new(FriendsError::NotOnline),
+            "Người này không trực tuyến",
+        ),
+        (
+            Box::new(FriendsError::WhisperSelf),
+            "Không thể chat riêng với chính mình",
+        ),
+        (
+            Box::new(FriendsError::Already { name: s("Binh") }),
+            "Binh đã có trong danh sách bạn bè",
+        ),
+        (
+            Box::new(FriendsError::Full { max: 100 }),
+            "Danh sách bạn bè đã đủ 100 người",
+        ),
+        (
+            Box::new(FriendsError::NotAFriend),
+            "Người này không có trong danh sách bạn bè",
+        ),
+        (
+            Box::new(FriendsNotice::Added { name: s("Binh") }),
+            "Đã thêm Binh vào danh sách bạn bè.",
+        ),
+        (
+            Box::new(FriendsNotice::Removed { name: s("Binh") }),
+            "Đã xóa Binh khỏi danh sách bạn bè",
+        ),
+        (Box::new(ChatError::Empty), "Chưa nhập nội dung chat."),
+        (Box::new(ChatError::TooFast), "Bạn chat quá nhanh"),
+        (
+            Box::new(ChatError::TooLong { max: 120 }),
+            "Tin nhắn dài quá, tối đa 120 ký tự",
+        ),
+        (
+            Box::new(ChatError::NoSuchChannel { channel: 7 }),
+            "Kênh chat không có: 7",
+        ),
+        (Box::new(ZonesError::Full), "Khu vực này đã đủ người"),
+        (Box::new(ZonesError::Same), "Bạn đang ở khu vực này"),
+        (
+            Box::new(ZonesError::TooFast),
+            "Đổi khu quá nhanh, vui lòng chờ một lát",
+        ),
+        (Box::new(ZonesError::NoSuchZone), "Không có khu vực này"),
+        (Box::new(ZonesError::NotLoggedIn), "Chưa đăng nhập"),
+        (Box::new(ZonesError::NoCharacter), "Chưa có nhân vật"),
     ];
     for (m, want) in cases {
         assert_eq!(vi(m.as_ref()), want, "{}", m.key());

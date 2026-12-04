@@ -6,9 +6,9 @@ use std::sync::{Mutex, MutexGuard};
 use tokio::sync::mpsc::error::TrySendError;
 use tokio::sync::{mpsc, oneshot, watch};
 
-use game_core::chat::{self, Channel, RateLimit};
-use game_core::friends;
-use game_core::zones::{self, Room};
+use game_core::chat::{self, Channel, ChatError, RateLimit};
+use game_core::friends::FriendsError;
+use game_core::zones::{self, Room, ZonesError};
 
 use crate::packets::friends::whisper_body;
 use game_core::items::Look;
@@ -398,7 +398,7 @@ impl Presence {
         mut me: PlayerInfo,
         zone: Option<u8>,
         now: Instant,
-    ) -> Result<(u8, Vec<PlayerInfo>), &'static str> {
+    ) -> Result<(u8, Vec<PlayerInfo>), ZonesError> {
         let id = s.char_id;
         let mut players = self.lock();
         if players.get(&id).is_none_or(|e| e.token != s.token) {
@@ -417,8 +417,8 @@ impl Presence {
             }
         }
         me.zone = match zone {
-            Some(z) if z >= zones::ZONES => return Err("Không có khu vực này"),
-            Some(z) if counts[z as usize] >= zones::ZONE_MAX => return Err(zones::FULL),
+            Some(z) if z >= zones::ZONES => return Err(ZonesError::NoSuchZone),
+            Some(z) if counts[z as usize] >= zones::ZONE_MAX => return Err(ZonesError::Full),
             Some(z) => z,
             None => zones::pick(&counts),
         };
@@ -516,17 +516,17 @@ impl Presence {
     }
 
     /// Chat riêng: người nhận và người gửi cùng nhận gói Whisper. `Err` khi người nhận không trong game.
-    fn whisper(&self, s: &Session, to: i64, text: &str) -> Result<(), &'static str> {
+    fn whisper(&self, s: &Session, to: i64, text: &str) -> Result<(), GameError> {
         let mut players = self.lock();
         let name = |e: Option<&Entry>| {
             e.and_then(|e| e.shown.as_ref())
                 .map(|sh| sh.me.name.clone())
         };
         let Some(me) = name(players.get(&s.char_id).filter(|e| e.token == s.token)) else {
-            return Err("Chưa vào game");
+            return Err(CommonError::NotInGame.into());
         };
         let Some(them) = name(players.get(&to)) else {
-            return Err(friends::NOT_ONLINE);
+            return Err(FriendsError::NotOnline.into());
         };
         let b = whisper_body(s.char_id, &me, to, &them, text);
         for id in [to, s.char_id] {
@@ -610,7 +610,7 @@ pub(crate) fn join(
     c: &Character,
     look: Option<Look>,
     zone: Option<u8>,
-) -> Result<Vec<PlayerInfo>, &'static str> {
+) -> Result<Vec<PlayerInfo>, ZonesError> {
     let battle = conn.fight.is_some();
     let Some(s) = conn.session.as_mut() else {
         return Ok(Vec::new());
@@ -699,21 +699,21 @@ pub(crate) async fn chat<W: AsyncWrite + Unpin>(
     text: &str,
 ) -> Result<(), String> {
     let Some(channel) = Channel::from_client(code) else {
-        return fail(w, &format!("Kênh chat không có: {code}")).await;
+        return fail_with(w, &ChatError::NoSuchChannel { channel: code }).await;
     };
     let Some(s) = conn.session.as_mut() else {
         return fail_with(w, &CommonError::NotInGame).await;
     };
     let text = match chat::clean(text) {
         Ok(t) => t,
-        Err(e) => return notice(w, &e).await,
+        Err(e) => return notice_with(w, &e).await,
     };
     let limit = match channel {
         Channel::Map => &mut s.map_chat,
         _ => &mut s.world_chat,
     };
     if !limit.allow(Instant::now()) {
-        return notice(w, chat::TOO_FAST).await;
+        return notice_with(w, &ChatError::TooFast).await;
     }
     shared.presence.say(s, channel, &text);
     Ok(())
@@ -731,18 +731,18 @@ pub(crate) async fn whisper<W: AsyncWrite + Unpin>(
         return fail_with(w, &CommonError::NotInGame).await;
     };
     if to == s.char_id {
-        return notice(w, friends::WHISPER_SELF).await;
+        return notice_with(w, &FriendsError::WhisperSelf).await;
     }
     let text = match chat::clean(text) {
         Ok(t) => t,
-        Err(e) => return notice(w, &e).await,
+        Err(e) => return notice_with(w, &e).await,
     };
     if !s.whisper_chat.allow(Instant::now()) {
-        return notice(w, chat::TOO_FAST).await;
+        return notice_with(w, &ChatError::TooFast).await;
     }
     match shared.presence.whisper(s, to, &text) {
         Ok(()) => Ok(()),
-        Err(e) => notice(w, e).await,
+        Err(e) => notice_with(w, &e).await,
     }
 }
 

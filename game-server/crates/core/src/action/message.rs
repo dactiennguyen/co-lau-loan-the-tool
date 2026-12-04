@@ -1,6 +1,9 @@
 use crate::craft::CraftNotice;
+use crate::friends::FriendsNotice;
+use crate::giftcode::GiftCodeNotice;
 use crate::ground::GroundNotice;
 use crate::inventory::InventoryNotice;
+use crate::mail::MailNotice;
 use crate::market::MarketNotice;
 use crate::open::OpenNotice;
 use crate::shops::ShopsNotice;
@@ -26,6 +29,9 @@ pub enum Notice {
     Craft(CraftNotice),
     Ground(GroundNotice),
     Open(OpenNotice),
+    Mail(MailNotice),
+    GiftCode(GiftCodeNotice),
+    Friends(FriendsNotice),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
 }
@@ -49,6 +55,9 @@ impl Msg for Notice {
             Self::Craft(n) => n.key(),
             Self::Ground(n) => n.key(),
             Self::Open(n) => n.key(),
+            Self::Mail(n) => n.key(),
+            Self::GiftCode(n) => n.key(),
+            Self::Friends(n) => n.key(),
             Self::Text(_) => TEXT_KEY,
         }
     }
@@ -61,6 +70,9 @@ impl Msg for Notice {
             Self::Craft(n) => n.args(),
             Self::Ground(n) => n.args(),
             Self::Open(n) => n.args(),
+            Self::Mail(n) => n.args(),
+            Self::GiftCode(n) => n.args(),
+            Self::Friends(n) => n.args(),
             Self::Text(s) => vec![("text", s.clone())],
         }
     }
@@ -111,6 +123,24 @@ impl From<GroundNotice> for Notice {
 impl From<OpenNotice> for Notice {
     fn from(n: OpenNotice) -> Self {
         Self::Open(n)
+    }
+}
+
+impl From<MailNotice> for Notice {
+    fn from(n: MailNotice) -> Self {
+        Self::Mail(n)
+    }
+}
+
+impl From<GiftCodeNotice> for Notice {
+    fn from(n: GiftCodeNotice) -> Self {
+        Self::GiftCode(n)
+    }
+}
+
+impl From<FriendsNotice> for Notice {
+    fn from(n: FriendsNotice) -> Self {
+        Self::Friends(n)
     }
 }
 

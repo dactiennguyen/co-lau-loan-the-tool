@@ -203,12 +203,14 @@ impl MailStore for MemoryStore {
                 .find(|c| name_key(&c.name) == key)
                 .map(|c| (c.id, c.name.clone()));
             let Some((to, to_name)) = found else {
-                return Ok(Err(send::not_found(&draft.to)));
+                let name = draft.to.clone();
+                return Ok(Err(MailError::NoSuchCharacter { name }.into()));
             };
             if to == from {
-                return Ok(Err(send::SELF.into()));
+                return Ok(Err(MailError::SendToSelf.into()));
             }
-            let mut out = Err(String::new());
+            // Thay bằng kết quả của `send::take` khi `update_player` chạy hàm (người gửi có trong database).
+            let mut out: PostDone = Err(MailError::NotFound.into());
             // Thứ tự khoá như mọi đường: `inner` (người gửi) → `mail`.
             self.update_player(
                 from,

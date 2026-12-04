@@ -4,11 +4,13 @@ use std::time::{Duration, Instant};
 
 use unicode_normalization::UnicodeNormalization;
 
+use crate::action::GameError;
+
+mod messages;
+pub use messages::ChatError;
+
 /// Sau khi làm sạch.
 pub const MAX_CHARS: usize = 120;
-
-pub const EMPTY: &str = "Chưa nhập nội dung chat.";
-pub const TOO_FAST: &str = "Bạn chat quá nhanh";
 
 /// Client gửi `Map` hoặc `World`; `Server` chỉ server gửi.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,13 +58,13 @@ pub(crate) fn invisible(c: char) -> bool {
         | '\u{E0000}'..='\u{E007F}')
 }
 
-pub fn clean(text: &str) -> Result<String, String> {
+pub fn clean(text: &str) -> Result<String, GameError> {
     let out = squash(text);
     if out.is_empty() {
-        return Err(EMPTY.into());
+        return Err(ChatError::Empty.into());
     }
     if out.chars().count() > MAX_CHARS {
-        return Err(format!("Tin nhắn dài quá, tối đa {MAX_CHARS} ký tự"));
+        return Err(ChatError::TooLong { max: MAX_CHARS }.into());
     }
     Ok(out)
 }

@@ -4,14 +4,14 @@
 //! Đo trên game gốc ([08-server-map-zone](../../../../docs/app/events/08-server-map-zone.md#zone-list)): M1 và M2 đều
 //! 100 khu, mỗi khu tối đa 20 người; đăng nhập lại về khu đầu còn chỗ; danh sách khu `{khu, độ đông, số người, 20}`.
 
+mod messages;
+pub use messages::ZonesError;
+
 /// Số khu mỗi bản đồ. [Đo M1, M2; các bản đồ khác chưa đo, dùng cùng số]
 pub const ZONES: u8 = 100;
 /// Số người tối đa mỗi khu. [Đo M1, M2]
 pub const ZONE_MAX: u8 = 20;
 
-pub const FULL: &str = "Khu vực này đã đủ người"; // [project]
-pub const SAME: &str = "Bạn đang ở khu vực này"; // [project]
-pub const TOO_FAST: &str = "Đổi khu quá nhanh, vui lòng chờ một lát"; // [project]
 /// Khoảng cách tối thiểu giữa hai lần đổi khu của một kết nối. [project: game gốc chưa đo; chặn đổi khu liên tục
 /// làm ngập gói PlayerLeave/PlayerEnter của hai khu]
 pub const SWITCH_GAP: std::time::Duration = std::time::Duration::from_secs(3);

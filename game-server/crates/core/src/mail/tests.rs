@@ -31,7 +31,7 @@ fn a_mail_is_claimed_whole_or_not_at_all() {
     let sword = MailItem::grant(&cat, Grant::locked(3, 1));
     let mut mails = vec![gift(1, 5_000, vec![sword])];
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::One(1), 0);
-    assert_eq!(r.notice.as_deref(), Some(FULL_BAG));
+    assert_eq!(r.refused, Some(MailError::FullBag.into()));
     assert!(r.claimed.is_empty() && !r.money_changed);
     assert_eq!(
         (c.xu_khoa, mails[0].claimed),
@@ -40,15 +40,18 @@ fn a_mail_is_claimed_whole_or_not_at_all() {
     );
     bag.pop();
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::One(1), 0);
-    assert_eq!((r.claimed.clone(), r.notice.clone()), (vec![1], None));
+    assert_eq!(
+        (r.claimed.clone(), r.refused.clone(), r.notice.clone()),
+        (vec![1], None, None)
+    );
     assert_eq!(c.xu_khoa, 5_000);
     let last = bag.last().unwrap();
     assert_eq!((last.slot, last.item_id, last.locked), (41, 3, true));
     assert_eq!(r.bag, bag);
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::One(1), 0);
-    assert_eq!(r.notice.as_deref(), Some("Thư này đã nhận quà rồi"));
+    assert_eq!(r.refused, Some(MailError::AlreadyClaimed.into()));
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::One(9), 0);
-    assert_eq!(r.notice.as_deref(), Some("Thư không tồn tại"));
+    assert_eq!(r.refused, Some(MailError::NotFound.into()));
 }
 
 #[test]
@@ -88,28 +91,22 @@ fn claim_all_takes_what_fits_and_says_so() {
     ];
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::All, 10);
     assert_eq!(r.claimed, [4]);
-    assert_eq!(
-        r.notice.as_deref(),
-        Some("Đã nhận quà của 1 thư, rương đã đầy")
-    );
+    assert_eq!(r.notice, Some(MailNotice::ClaimedBagFull { count: 1 }));
     assert_eq!(c.xu_khoa, 50);
     bag.retain(|b| b.slot < 38);
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::All, 10);
     assert_eq!(r.claimed, [2, 1]);
-    assert_eq!(r.notice.as_deref(), Some("Đã nhận quà của 2 thư"));
+    assert_eq!(r.notice, Some(MailNotice::Claimed { count: 2 }));
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::All, 10);
-    assert_eq!(r.notice.as_deref(), Some(NOTHING));
+    assert_eq!(r.refused, Some(MailError::NothingToClaim.into()));
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::One(5), 10);
-    assert_eq!(
-        r.notice.as_deref(),
-        Some("Thư đã hết hạn, không nhận quà được nữa")
-    );
+    assert_eq!(r.refused, Some(MailError::Expired.into()));
     assert!(mails[4].spent(10) && mails[2].spent(10) && mails[0].spent(10));
     assert!(!mails[4].spent(9), "chưa hết hạn thì còn quà");
     let mut bag = full_bag(&cat);
     let mut more = vec![gift(7, 0, vec![sword])];
     let r = claim(&cat, &mut c, &mut bag, &mut more, Pick::All, 0);
-    assert_eq!(r.notice.as_deref(), Some(FULL_BAG));
+    assert_eq!(r.refused, Some(MailError::FullBag.into()));
 }
 
 #[test]

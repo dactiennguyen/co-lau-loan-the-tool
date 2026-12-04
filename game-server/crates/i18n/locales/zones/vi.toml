@@ -1,0 +1,11 @@
+# Khu của bản đồ (docs/rules/zones.md). Lỗi: core::zones::ZonesError.
+[zones]
+# [project]
+full = "Khu vực này đã đủ người"
+# [project]
+same = "Bạn đang ở khu vực này"
+# [project]
+too_fast = "Đổi khu quá nhanh, vui lòng chờ một lát"
+no_such_zone = "Không có khu vực này"
+not_logged_in = "Chưa đăng nhập"
+no_character = "Chưa có nhân vật"

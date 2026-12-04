@@ -1,6 +1,6 @@
 //! Mã quà tặng (`docs/rules/giftcode.md`): như `c2s/1223` của game gốc, quà vào hòm thư.
 
-use game_core::giftcode::{self as gc, Outcome};
+use game_core::giftcode::{self as gc, GiftCodeError, GiftCodeNotice, Outcome};
 use game_storage::{Claimed, GiftClaim};
 
 use crate::packets::giftcode::result_body;
@@ -23,7 +23,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     };
     let code = gc::normalize(&raw);
     if code.is_empty() {
-        return result(w, Err(gc::EMPTY)).await;
+        return result(w, Err(GiftCodeError::Empty.into())).await;
     }
     let now = Instant::now();
     if let Err(e) = conn.gift.check(now) {
@@ -31,7 +31,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     }
     if code.chars().count() > gc::CODE_MAX {
         conn.gift.record(Outcome::Unknown, now);
-        return result(w, Err(gc::UNKNOWN)).await;
+        return result(w, Err(GiftCodeError::Unknown.into())).await;
     }
     let cat = shared.cat();
     let today = (shared.today)();
@@ -57,14 +57,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         };
         let Some((batch, row)) = found else {
             conn.gift.record(Outcome::Unknown, now);
-            return result(w, Err(gc::UNKNOWN)).await;
+            return result(w, Err(GiftCodeError::Unknown.into())).await;
         };
         conn.gift.record(Outcome::Known, now);
         if batch.disabled {
-            return result(w, Err(gc::DISABLED)).await;
+            return result(w, Err(GiftCodeError::Disabled.into())).await;
         }
         if row.used_at.is_some() {
-            return result(w, Err(gc::TAKEN)).await;
+            return result(w, Err(GiftCodeError::Taken.into())).await;
         }
         match gc::redeem(&cat, &batch.template, id, level, today) {
             Ok(mail) => GiftClaim {
@@ -84,9 +84,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             Ok(())
         }
         // Đã có thư cùng khoá: nhân vật này đã nhận mã này (hay một mã khác của cùng lô).
-        Ok(Claimed::Used) => result(w, Err(gc::USED)).await,
-        Ok(Claimed::SoldOut) => result(w, Err(gc::SOLD_OUT)).await,
-        Ok(Claimed::Taken) => result(w, Err(gc::TAKEN)).await,
+        Ok(Claimed::Used) => result(w, Err(GiftCodeError::Used.into())).await,
+        Ok(Claimed::SoldOut) => result(w, Err(GiftCodeError::SoldOut.into())).await,
+        Ok(Claimed::Taken) => result(w, Err(GiftCodeError::Taken.into())).await,
         Err(e) => {
             eprintln!("[{peer}] lỗi database: {e:?}");
             fail(w, SERVER_ERROR).await
@@ -95,14 +95,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
 }
 
 /// GiftCodeResult; lỗi thì thêm Notice cùng lời (như `s2c/1223` rồi `s2c/1256` của game gốc).
-async fn result<W: AsyncWrite + Unpin>(w: &mut W, r: Result<(), &str>) -> Result<(), String> {
+async fn result<W: AsyncWrite + Unpin>(w: &mut W, r: Result<(), GameError>) -> Result<(), String> {
     let (ok, text) = match r {
-        Ok(()) => (true, gc::OK),
-        Err(e) => (false, e),
+        Ok(()) => (true, crate::text::tr(&GiftCodeNotice::Redeemed)),
+        Err(e) => (false, crate::text::tr(&e)),
     };
-    send(w, s2c::GIFT_CODE_RESULT, &result_body(ok, text)).await?;
+    send(w, s2c::GIFT_CODE_RESULT, &result_body(ok, &text)).await?;
     if !ok {
-        notice(w, text).await?;
+        notice(w, &text).await?;
     }
     Ok(())
 }

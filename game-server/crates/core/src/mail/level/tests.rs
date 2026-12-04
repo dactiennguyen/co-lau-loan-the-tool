@@ -1,13 +1,18 @@
 use super::*;
 
+/// Server dịch bằng i18n; ở đây giữ enum dạng chữ để so.
+fn text(t: &MailText) -> String {
+    format!("{t:?}")
+}
+
 #[test]
 fn builtin_table_matches_the_original_level_20_mail() {
     let cat = Catalog::builtin();
     let levels: Vec<u16> = cat.level_mails.iter().map(|m| m.level).collect();
     assert_eq!(levels, [20, 40, 60, 80, 100, 120, 140, 160, 180, 200]);
-    let m = &due(&cat, 19, 20)[0];
-    assert_eq!(m.title, "Quà đạt cấp 20");
-    assert_eq!(m.body, "Chúc mừng bạn đạt cấp 20! Bấm nhận để lấy quà.");
+    let m = &due(&cat, 19, 20, text)[0];
+    assert_eq!(m.title, text(&MailText::LevelTitle { level: 20 }));
+    assert_eq!(m.body, text(&MailText::LevelBody { level: 20 }));
     assert_eq!(m.sender, crate::mail::SYSTEM);
     assert_eq!(m.key.as_deref(), Some("level:20"));
     assert_eq!(m.xu_khoa, 4_350);
@@ -22,13 +27,13 @@ fn builtin_table_matches_the_original_level_20_mail() {
 #[test]
 fn only_milestones_crossed_now() {
     let cat = Catalog::builtin();
-    assert!(due(&cat, 20, 20).is_empty(), "không lên cấp");
+    assert!(due(&cat, 20, 20, text).is_empty(), "không lên cấp");
     assert!(
-        due(&cat, 20, 39).is_empty(),
+        due(&cat, 20, 39, text).is_empty(),
         "đã quá mốc 20 từ trước: không gửi bù"
     );
-    assert!(due(&cat, 21, 25).is_empty());
-    let keys: Vec<String> = due(&cat, 18, 61)
+    assert!(due(&cat, 21, 25, text).is_empty());
+    let keys: Vec<String> = due(&cat, 18, 61, text)
         .into_iter()
         .filter_map(|m| m.key)
         .collect();

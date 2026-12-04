@@ -10,10 +10,14 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
+use crate::action::GameError;
 use crate::data::Catalog;
 use crate::items::Grant;
 use crate::mail::{MailItem, NewMail};
 use crate::rules::Date;
+
+mod messages;
+pub use messages::{GiftCodeError, GiftCodeNotice};
 
 /// Ô mã của client nhận tối đa 32 ký tự (`setMaxLength(32)`). [Đọc code G1]
 pub const CODE_MAX: usize = 32;
@@ -23,20 +27,6 @@ pub const WRONG_MAX: u32 = 10;
 pub const LOCK: Duration = Duration::from_secs(5 * 60);
 /// Khoảng tối thiểu giữa hai lần nhập. [project: game gốc chặn ở 1,5 giây, cho qua ở 8 giây]
 pub const GAP: Duration = Duration::from_secs(3);
-
-pub const OK: &str = "Nhập mã thành công, phần thưởng đã được gửi vào hộp thư"; // [Đo G1]
-pub const USED: &str = "Nhân vật này đã dùng mã rồi"; // [Đo G1]
-pub const UNKNOWN: &str = "Mã không tồn tại"; // [Đo G1]
-pub const TOO_FAST: &str = "Bạn nhập mã quá nhanh, vui lòng thử lại sau"; // [Đo G1]
-pub const EMPTY: &str = "Bạn chưa nhập mã quà tặng."; // [Đo G1: câu của client]
-pub const EXPIRED: &str = "Mã đã hết hạn"; // [project]
-pub const LOW_LEVEL: &str = "Chưa đủ cấp để dùng mã này"; // [project]
-pub const NOT_YET: &str = "Mã chưa đến ngày dùng"; // [project]
-pub const SOLD_OUT: &str = "Mã đã hết lượt dùng"; // [project]
-pub const NOT_YOURS: &str = "Mã không dành cho nhân vật này"; // [project]
-/// Mã của lô (dùng một lần) đã có người dùng.
-pub const TAKEN: &str = "Mã đã được sử dụng"; // [project]
-pub const DISABLED: &str = "Mã đã ngừng sử dụng"; // [project]
 
 /// Số nhân vật tối đa trong `characters` của một mã.
 pub const CHARACTERS_MAX: usize = 200;
@@ -217,26 +207,26 @@ pub fn redeem(
     character_id: i64,
     level: u16,
     today: Date,
-) -> Result<NewMail, &'static str> {
+) -> Result<NewMail, GameError> {
     if g.until
         .as_deref()
         .and_then(Date::parse)
         .is_some_and(|end| today > end)
     {
-        return Err(EXPIRED);
+        return Err(GiftCodeError::Expired.into());
     }
     if g.from
         .as_deref()
         .and_then(Date::parse)
         .is_some_and(|start| today < start)
     {
-        return Err(NOT_YET);
+        return Err(GiftCodeError::NotYet.into());
     }
     if !g.characters.is_empty() && !g.characters.contains(&character_id) {
-        return Err(NOT_YOURS);
+        return Err(GiftCodeError::NotYours.into());
     }
     if level < g.min_level {
-        return Err(LOW_LEVEL);
+        return Err(GiftCodeError::LowLevel.into());
     }
     let mut m = NewMail::system(g.title.clone(), g.body.clone()).with_key(mail_key(&g.code));
     (m.xu, m.xu_khoa, m.luong) = (g.xu, g.xu_khoa, g.luong);
@@ -266,13 +256,13 @@ pub enum Outcome {
 }
 
 impl Guard {
-    /// Đang bị chặn hay nhập quá nhanh thì `Err(TOO_FAST)`. Lần bị từ chối không kéo dài thời gian chặn. [Đo G1]
-    pub fn check(&mut self, now: Instant) -> Result<(), &'static str> {
+    /// Đang bị chặn hay nhập quá nhanh thì `Err(TooFast)`. Lần bị từ chối không kéo dài thời gian chặn. [Đo G1]
+    pub fn check(&mut self, now: Instant) -> Result<(), GameError> {
         if self.locked_until.is_some_and(|t| now < t) {
-            return Err(TOO_FAST);
+            return Err(GiftCodeError::TooFast.into());
         }
         if self.last.is_some_and(|t| now.duration_since(t) < GAP) {
-            return Err(TOO_FAST);
+            return Err(GiftCodeError::TooFast.into());
         }
         self.last = Some(now);
         Ok(())

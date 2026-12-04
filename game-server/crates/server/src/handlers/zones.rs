@@ -1,6 +1,6 @@
 //! Khu của bản đồ (`docs/rules/zones.md`): xem số người từng khu, đổi khu trong cùng bản đồ.
 
-use game_core::zones::{self, Room};
+use game_core::zones::{self, Room, ZonesError};
 
 use crate::packets::zones::{zone_body, zones_body};
 use crate::prelude::*;
@@ -30,20 +30,20 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return bad_layout(w, "ZoneSwitch").await;
             };
             if zone == presence::zone(conn) {
-                return notice(w, zones::SAME).await;
+                return notice_with(w, &ZonesError::Same).await;
             }
             if conn
                 .zone_switched
                 .is_some_and(|t| t.elapsed() < zones::SWITCH_GAP)
             {
-                return notice(w, zones::TOO_FAST).await;
+                return notice_with(w, &ZonesError::TooFast).await;
             }
             let Some(user) = conn.user.clone() else {
-                return fail(w, "Chưa đăng nhập").await;
+                return fail_with(w, &ZonesError::NotLoggedIn).await;
             };
             let mut c = match shared.store.character(&user).await {
                 Ok(Some(c)) => c,
-                Ok(None) => return fail(w, "Chưa có nhân vật").await,
+                Ok(None) => return fail_with(w, &ZonesError::NoCharacter).await,
                 Err(e) => {
                     eprintln!("[{peer}] lỗi database: {e:?}");
                     return fail(w, SERVER_ERROR).await;
@@ -53,7 +53,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             (c.map, c.x, c.y) = (pos.map, pos.x, pos.y);
             let others = match presence::join(shared, conn, &c, None, Some(zone)) {
                 Ok(o) => o,
-                Err(e) => return notice(w, e).await,
+                Err(e) => return notice_with(w, &e).await,
             };
             conn.zone_switched = Some(std::time::Instant::now());
             // Khu thật sự vào (do `show` chọn), không phải khu client xin.

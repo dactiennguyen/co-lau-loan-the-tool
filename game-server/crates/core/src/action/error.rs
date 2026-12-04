@@ -3,13 +3,18 @@ use std::fmt;
 use strum::EnumIter;
 
 use super::message::{Msg, TEXT_KEY};
+use crate::chat::ChatError;
 use crate::craft::CraftError;
+use crate::friends::FriendsError;
+use crate::giftcode::GiftCodeError;
 use crate::ground::GroundError;
 use crate::inventory::InventoryError;
+use crate::mail::MailError;
 use crate::market::MarketError;
 use crate::open::OpenError;
 use crate::ranking::RankingError;
 use crate::shops::ShopsError;
+use crate::zones::ZonesError;
 
 /// Lỗi dùng ở nhiều nghiệp vụ (i18n `common.*`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
@@ -79,6 +84,11 @@ pub enum GameError {
     Ground(GroundError),
     Open(OpenError),
     Ranking(RankingError),
+    Mail(MailError),
+    GiftCode(GiftCodeError),
+    Friends(FriendsError),
+    Chat(ChatError),
+    Zones(ZonesError),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
 }
@@ -105,6 +115,11 @@ impl Msg for GameError {
             Self::Ground(e) => e.key(),
             Self::Open(e) => e.key(),
             Self::Ranking(e) => e.key(),
+            Self::Mail(e) => e.key(),
+            Self::GiftCode(e) => e.key(),
+            Self::Friends(e) => e.key(),
+            Self::Chat(e) => e.key(),
+            Self::Zones(e) => e.key(),
             Self::Text(_) => TEXT_KEY,
         }
     }
@@ -120,6 +135,11 @@ impl Msg for GameError {
             Self::Ground(e) => e.args(),
             Self::Open(e) => e.args(),
             Self::Ranking(e) => e.args(),
+            Self::Mail(e) => e.args(),
+            Self::GiftCode(e) => e.args(),
+            Self::Friends(e) => e.args(),
+            Self::Chat(e) => e.args(),
+            Self::Zones(e) => e.args(),
             Self::Text(s) => vec![("text", s.clone())],
         }
     }
@@ -200,6 +220,36 @@ impl From<OpenError> for GameError {
 impl From<RankingError> for GameError {
     fn from(e: RankingError) -> Self {
         Self::Ranking(e)
+    }
+}
+
+impl From<MailError> for GameError {
+    fn from(e: MailError) -> Self {
+        Self::Mail(e)
+    }
+}
+
+impl From<GiftCodeError> for GameError {
+    fn from(e: GiftCodeError) -> Self {
+        Self::GiftCode(e)
+    }
+}
+
+impl From<FriendsError> for GameError {
+    fn from(e: FriendsError) -> Self {
+        Self::Friends(e)
+    }
+}
+
+impl From<ChatError> for GameError {
+    fn from(e: ChatError) -> Self {
+        Self::Chat(e)
+    }
+}
+
+impl From<ZonesError> for GameError {
+    fn from(e: ZonesError) -> Self {
+        Self::Zones(e)
     }
 }
 
