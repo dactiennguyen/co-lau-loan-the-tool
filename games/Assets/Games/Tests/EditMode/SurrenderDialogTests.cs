@@ -8,8 +8,8 @@ using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UI;
-using M = Games.UI.Specs.BattleViewSpec.ButtonMode;
-using B = Games.UI.Specs.BattleViewSpec.Buttons;
+using ButtonMode = Games.UI.Specs.BattleViewSpec.ButtonMode;
+using ButtonsView = Games.UI.Specs.BattleViewSpec.Buttons;
 
 namespace Games.Tests
 {
@@ -74,10 +74,10 @@ namespace Games.Tests
         [Test]
         public void EnableModesMatchSqdk()
         {
-            int[] buttons = { B.Skill, B.Bag, B.Surrender };
+            int[] buttons = { ButtonsView.Skill, ButtonsView.Bag, ButtonsView.Surrender };
             bool[,] enabled = { { false, false, false }, { false, false, true }, { true, true, true } };
             bool[,] toast = { { false, false, false }, { true, true, false }, { false, false, false } };
-            for (int mode = M.Off; mode <= M.Mine; mode++)
+            for (int mode = ButtonMode.Off; mode <= ButtonMode.Mine; mode++)
                 for (int i = 0; i < buttons.Length; i++)
                 {
                     Assert.AreEqual(enabled[mode, i], ButtonBar.Enabled(buttons[i], mode), $"enabled {i} in {mode}");
@@ -94,7 +94,7 @@ namespace Games.Tests
             try
             {
                 bool yes = false, no = false;
-                GameObject go = UiKit.Ask(host.transform, B.ConfirmBody, () => yes = true, () => no = true, B.Yes, B.No);
+                GameObject go = UiKit.Ask(host.transform, ButtonsView.ConfirmBody, () => yes = true, () => no = true, ButtonsView.Yes, ButtonsView.No);
                 RectTransform frame = (RectTransform)go.transform.Find("Box");
                 Assert.AreEqual(new Vector2(636, 100), frame.sizeDelta / HudStageSpec.Scale);
                 Vector2 at = frame.anchoredPosition / HudStageSpec.Scale;
@@ -107,15 +107,15 @@ namespace Games.Tests
                 Assert.AreEqual(Color.black, body.color);
                 Assert.AreEqual(TextAnchor.MiddleCenter, body.alignment);
                 Assert.AreEqual(new Vector2(600, 17), body.rectTransform.sizeDelta / HudStageSpec.Scale);
-                RectTransform ok = (RectTransform)go.transform.Find(B.Yes), cancel = (RectTransform)go.transform.Find(B.No);
+                RectTransform ok = (RectTransform)go.transform.Find(ButtonsView.Yes), cancel = (RectTransform)go.transform.Find(ButtonsView.No);
                 Assert.AreEqual(new Vector2(148, 36), ok.sizeDelta / HudStageSpec.Scale);
                 Assert.AreEqual(new Vector2(134, 36), cancel.sizeDelta / HudStageSpec.Scale);
                 Assert.AreEqual(386f - HudStageSpec.Width / 2, ok.anchoredPosition.x / HudStageSpec.Scale, 0.01f);
                 Assert.AreEqual(554f - HudStageSpec.Width / 2, cancel.anchoredPosition.x / HudStageSpec.Scale, 0.01f);
                 Assert.AreEqual(HudStageSpec.Height / 2 - 249f, ok.anchoredPosition.y / HudStageSpec.Scale, 0.01f);
                 Assert.AreEqual(new Vector2(0.5f, 0.5f), frame.anchorMin);
-                Assert.AreEqual(B.Yes, ok.GetComponentInChildren<Text>().text);
-                Assert.AreEqual(B.No, cancel.GetComponentInChildren<Text>().text);
+                Assert.AreEqual(ButtonsView.Yes, ok.GetComponentInChildren<Text>().text);
+                Assert.AreEqual(ButtonsView.No, cancel.GetComponentInChildren<Text>().text);
                 Assert.IsNull(go.transform.Find("Title"));
                 TestContext.WriteLine($"Unity preferredHeight of the body: {body.preferredHeight / HudStageSpec.Scale}");
 
@@ -147,7 +147,7 @@ namespace Games.Tests
             try
             {
                 bool yes = false;
-                GameObject go = UiKit.Ask(host.transform, B.ConfirmBody, () => yes = true);
+                GameObject go = UiKit.Ask(host.transform, ButtonsView.ConfirmBody, () => yes = true);
                 go.GetComponent<UiAskKeys>().Confirm();
                 Assert.IsTrue(yes);
             }
@@ -173,7 +173,7 @@ namespace Games.Tests
             _src.Challenge(BattlePoses.Target(), look);
             for (int i = 0; i < 1000 && start == null; i++) _src.Tick();
             var rng = new System.Random(7);
-            _stage = new BattleStage(Bu.Node(_host.transform, "Stage"), start, look, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, rng);
+            _stage = new BattleStage(BattleUi.Node(_host.transform, "Stage"), start, look, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, rng);
             _ctl = new BattleController(start, _src, _stage, rng);
             _ctl.Begin();
         }
@@ -196,17 +196,17 @@ namespace Games.Tests
             try
             {
                 _ctl.Present(0);
-                Assert.AreEqual(M.Theirs, _stage.Buttons.Mode);
+                Assert.AreEqual(ButtonMode.Theirs, _stage.Buttons.Mode);
                 Assert.IsTrue(StepUntil(() => _ctl.Flow.AcceptsInput));
                 _ctl.Present(0);
                 Assert.AreEqual(BattleFlow.Input, _ctl.Flow.State);
                 Assert.AreEqual(0, _ctl.Flow.Side);
-                Assert.AreEqual(M.Mine, _stage.Buttons.Mode);
+                Assert.AreEqual(ButtonMode.Mine, _stage.Buttons.Mode);
                 Assert.IsTrue(_ctl.Flow.TryMove(Games.Core.Match3.Rules.LegalMoves(_ctl.Flow.Board)[0]));
                 _ctl.Present(0);
-                Assert.AreEqual(M.Theirs, _stage.Buttons.Mode);
+                Assert.AreEqual(ButtonMode.Theirs, _stage.Buttons.Mode);
                 Assert.IsTrue(StepUntil(() => _ctl.Flow.Side == 1 && _ctl.Flow.State == BattleFlow.Input));
-                Assert.AreEqual(M.Theirs, _stage.Buttons.Mode);
+                Assert.AreEqual(ButtonMode.Theirs, _stage.Buttons.Mode);
             }
             finally
             {
@@ -234,7 +234,7 @@ namespace Games.Tests
                 Assert.IsNull(_src.Battle);
                 Assert.IsTrue(_ctl.HasLeft);
                 _ctl.Present(0);
-                Assert.AreEqual(M.Off, _stage.Buttons.Mode);
+                Assert.AreEqual(ButtonMode.Off, _stage.Buttons.Mode);
                 _ctl.Surrender();
                 Assert.AreEqual(1, left);
             }
@@ -253,12 +253,12 @@ namespace Games.Tests
                 Assert.IsTrue(StepUntil(() => _ctl.Flow.AcceptsInput));
                 _ctl.TakeEnd(true);
                 _ctl.Present(0);
-                Assert.IsTrue(ButtonBar.Enabled(B.Surrender, _ctl.ButtonMode), "T: sqdk q ≠ 0 tới destroyall");
+                Assert.IsTrue(ButtonBar.Enabled(ButtonsView.Surrender, _ctl.ButtonMode), "T: sqdk q ≠ 0 tới destroyall");
                 _ctl.ShowEnd(true);
                 _ctl.Present(0);
                 Assert.IsTrue(_ctl.Finished);
-                Assert.AreNotEqual(M.Off, _ctl.ButtonMode);
-                Assert.IsTrue(ButtonBar.Enabled(B.Surrender, _ctl.ButtonMode));
+                Assert.AreNotEqual(ButtonMode.Off, _ctl.ButtonMode);
+                Assert.IsTrue(ButtonBar.Enabled(ButtonsView.Surrender, _ctl.ButtonMode));
             }
             finally
             {

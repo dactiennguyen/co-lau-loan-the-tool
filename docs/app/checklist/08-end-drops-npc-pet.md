@@ -338,7 +338,7 @@ Không làm / còn mở:
 - #18 (chữ báo `s2c/1256`), #23 (chạm thân NPC): ❓ như cũ.
 
 Kiểm: EditMode 411/411 (thêm `Tests/EditMode/MapDropsFix08Tests.cs`: nảy, chạm đất, nháy và hết hạn, dấu chọn, bố cục bóng, 65 tick và
-hàng đợi, biến thể). Kịch bản mock `fix07:drop:`, `fix07:pickup:`, `fix07:chat:` trong `Editor/UiMock.Fix07.cs`.
+hàng đợi, biến thể). Kịch bản mock `fix07:drop:`, `fix07:pickup:`, `fix07:chat:` trong `Editor/UiMock.MapSpawn.cs`.
 
 ## Sửa (bước 4, phần trận)
 
@@ -365,7 +365,7 @@ Tài liệu: [Hộp kết quả sau trận](../battle-ui.md#hộp-kết-quả-sa
 
 Kiểm: EditMode 435/435 (thêm `Tests/EditMode/BattleResultFix08Tests.cs`, 13 test: bảng `sqeh`, ánh xạ `a48`, bố cục, bề rộng thanh và chữ,
 đếm dần, lên cấp, quấn thanh, lấp lánh, điều kiện hiện, chỗ đặt / hướng / không theo cú lao của thú). Mock `fix08b:win:<tick>`,
-`fix08b:lose:<tick>`, `fix08b:up:<tick>`, `fix08b:pet:<mã>`, `fix08b:pet-wing:<mã>` (`Editor/UiMock.Fix08b.cs`; một dòng chuyển trong `UiMock.cs`).
+`fix08b:lose:<tick>`, `fix08b:up:<tick>`, `fix08b:pet:<mã>`, `fix08b:pet-wing:<mã>` (`Editor/UiMock.ResultBox.cs`; một dòng chuyển trong `UiMock.cs`).
 
 Kiểm lại bóng chat trận (không sửa, chờ phân xử), giả lập 01/12 (`fix08b/emu/chd.py`, `y35.py`, `cha.py`, `kb2.py`):
 

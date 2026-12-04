@@ -5,7 +5,10 @@ using System.Text.RegularExpressions;
 using Games.Core.Art;
 using Games.Core.Specs;
 using Games.Core.World;
+using Games.UI.Specs;
 using NUnit.Framework;
+using UnityEngine;
+using Random = System.Random;
 
 namespace Games.Tests
 {
@@ -190,19 +193,19 @@ namespace Games.Tests
         public void Spawned_box_sits_on_the_tile_like_sqir_spawn()
         {
             var w = MobWalker.AtTile(5, 10, 70, 71, 4, MobSpec.Walker.DirRight);
-            Assert.AreEqual(5 * 48 + 48 - 70, w.A, "mép phải hộp ở mép phải ô (x + 48 − C)");
-            Assert.AreEqual(10 * 48 + 48 - 71, w.B, "B = hàng·48 + 48 − D (Frida: mọi quái M1)");
+            Assert.AreEqual(5 * 48 + 48 - 70, w.X, "mép phải hộp ở mép phải ô (x + 48 − C)");
+            Assert.AreEqual(10 * 48 + 48 - 71, w.Y, "B = hàng·48 + 48 − D (Frida: mọi quái M1)");
             Assert.AreEqual(10, w.Row, "hàng xét = (B + D − 7)/48");
             Assert.AreEqual(52, w.HitboxWidth, "C − d(12) (Frida: hitbox.c = C − 18)");
-            Assert.AreEqual(649, MobWalker.AtTile(35, 14, 70, 71, 4, 2).B);
-            Assert.AreEqual(995, MobWalker.AtTile(53, 21, 82, 61, 4, 2).B);
-            Assert.AreEqual(916, MobWalker.AtTile(121, 20, 80, 92, 4, 2).B);
-            Assert.AreEqual(466, w.B + MobSpec.Label.SpriteDrop + MapEntitySpec.Drop, 1);
-            Assert.AreEqual(537, w.B + MobSpec.Label.SpriteDrop + MapEntitySpec.Drop + w.D, 1);
+            Assert.AreEqual(649, MobWalker.AtTile(35, 14, 70, 71, 4, 2).Y);
+            Assert.AreEqual(995, MobWalker.AtTile(53, 21, 82, 61, 4, 2).Y);
+            Assert.AreEqual(916, MobWalker.AtTile(121, 20, 80, 92, 4, 2).Y);
+            Assert.AreEqual(466, w.Y + MobSpec.Label.SpriteDrop + MapEntitySpec.Drop, 1);
+            Assert.AreEqual(537, w.Y + MobSpec.Label.SpriteDrop + MapEntitySpec.Drop + w.Height, 1);
             Assert.AreEqual(17, MobSpec.Label.Height, "O = 17 (Frida)");
             Assert.AreEqual(-8, MobSpec.Label.LabelOffset, "J = −8 (Frida)");
             (float left, float top, float width) = MobLabel.Box(w, 40, 4);
-            Assert.AreEqual(w.B - 16, top, "nhãn: đỉnh B + J − O/2");
+            Assert.AreEqual(w.Y - 16, top, "nhãn: đỉnh B + J − O/2");
             Assert.AreEqual(40 + 17, width, "tên + ô hệ 15 + 2");
             Assert.AreEqual(w.CenterX - width / 2, left, 1e-4);
         }
@@ -232,10 +235,10 @@ namespace Games.Tests
                 int dir = w.Dir, row = w.Row;
                 for (int t = 0; t < 3000; t++)
                 {
-                    int a = w.A, before = w.Dir;
+                    int a = w.X, before = w.Dir;
                     w.Step(lanes);
                     Assert.AreEqual(row, w.Row, "chỉ đi ngang");
-                    if (w.Dir == before) Assert.AreEqual(Math.Abs(w.A - a), w.Speed, $"quái {i} tick {t}: không nghỉ");
+                    if (w.Dir == before) Assert.AreEqual(Math.Abs(w.X - a), w.Speed, $"quái {i} tick {t}: không nghỉ");
                     Assert.IsTrue(lanes.Open(row, (int)Math.Floor(w.CenterX / MapSpec.ClientTile)), $"quái {i} ra khỏi đường ở tick {t}");
                     turned |= w.Dir != dir;
                 }
@@ -249,19 +252,19 @@ namespace Games.Tests
             var layout = new MapLayout { rows = 2, cols = 6, tiles = new byte[12], types = new byte[12] };
             layout.extra = new byte[] { 1, 0, 0, 2, 0, 1, 1, 1, 1, 1, 1, 1 };
             var lanes = new MobLanes(layout);
-            var w = new MobWalker { A = 4 * 48 + 30, B = 48 - 40, C = 30, D = 40, Dir = MobSpec.Walker.DirRight, Speed = 6 };
+            var w = new MobWalker { X = 4 * 48 + 30, Y = 48 - 40, Width = 30, Height = 40, Dir = MobSpec.Walker.DirRight, Speed = 6 };
             w.Step(lanes);
-            Assert.AreEqual(4 * 48 + 36, w.A, "đi trước");
+            Assert.AreEqual(4 * 48 + 36, w.X, "đi trước");
             Assert.AreEqual(MobSpec.Walker.DirLeft, w.Dir, "mép hitbox (A + C − 18) sang ô 5 đóng: quay đầu, không lùi");
             w.Step(lanes);
-            Assert.AreEqual(4 * 48 + 30, w.A);
-            w.A = 48 + 4;
+            Assert.AreEqual(4 * 48 + 30, w.X);
+            w.X = 48 + 4;
             w.Step(lanes);
             Assert.AreEqual(MobSpec.Walker.DirRight, w.Dir, "mép trái A sang ô 0 đóng");
-            var edge = new MobWalker { A = 2, B = 8, C = 30, D = 40, Dir = MobSpec.Walker.DirLeft, Speed = 6 };
+            var edge = new MobWalker { X = 2, Y = 8, Width = 30, Height = 40, Dir = MobSpec.Walker.DirLeft, Speed = 6 };
             var open = new MapLayout { rows = 1, cols = 6, tiles = new byte[6], types = new byte[6], extra = new byte[6] };
             edge.Step(new MobLanes(open));
-            Assert.AreEqual(0, edge.A, "sqt.a kẹp trong bản đồ");
+            Assert.AreEqual(0, edge.X, "sqt.a kẹp trong bản đồ");
             Assert.AreEqual(MobSpec.Walker.DirRight, edge.Dir);
         }
 
@@ -323,6 +326,16 @@ namespace Games.Tests
             Assert.IsTrue(lanes.Open(0, 1), "ô 2 thành 0 sau khi gom chỗ sinh");
             Assert.IsFalse(lanes.Open(0, 2));
             Assert.IsFalse(lanes.Open(0, 3), "ô khác 0 thì quay đầu");
+        }
+
+        [Test]
+        public void Chest_and_marks_use_the_tier_2_drawn_sizes()
+        {
+            Assert.AreEqual((38, 27), (DropSpec.Width, DropSpec.Height), "itemchest 76 × 55 / 2 (sqj.e2 0x1e060dc)");
+            Assert.AreEqual(new Vector2(32, 23), AttackViewSpec.FocusSize, "iconfocus 65 × 47 / 2");
+            Assert.AreEqual((21, 29), (MapEntitySpec.Npc.QuestWidth, MapEntitySpec.Npc.QuestHeight), "quest 43 × 59 / 2");
+            Assert.AreEqual((35, 38), (MapEntitySpec.Npc.SelectHitWidth, MapEntitySpec.Npc.SelectHitHeight), "i-npc-action-normal 70 × 76 / 2");
+            Assert.AreEqual(100 - 39, NpcPlacement.BubbleBottom(100, true, MapEntitySpec.Npc.QuestHeight), "B − 10 − sqj.d(quest)");
         }
     }
 }

@@ -341,7 +341,7 @@ mở game, bằng Addressables (`com.unity.addressables`).
     Ưu tiên nạp cao giữ tới khi bốn bộ này xong. Mỗi lần mở app đều nạp lại (bộ nhớ),
     nhưng không tải lại: lần sau chỉ tải gói đã đổi (tên gói có mã băm).
   - Trước khi tải xong, khung tải và các hộp vẽ bằng bộ ảnh khởi động `Resources/BootArt` (vài ảnh trong
-    `ContentSpec.BootKeys` cùng ba font, `ContentBuild` chép từ `HudArt`), `Hu.Art` dùng bộ này tới khi có `HudArt` đầy đủ.
+    `ContentSpec.BootKeys` cùng ba font, `ContentBuild` chép từ `HudArt`), `HudUi.Art` dùng bộ này tới khi có `HudArt` đầy đủ.
   - Khác game gốc: tải hỏng mà máy còn dữ liệu cũ thì game gốc chơi tiếp bằng dữ liệu cũ, ở đây báo lỗi (danh mục đã
     đổi, gói cũ không còn khớp).
 - CI đăng gói `.bundle` trước, danh mục `.json` rồi `.hash` sau cùng, rồi xoá gói không còn dùng.
@@ -533,6 +533,7 @@ Cấu trúc **đích** (code mới viết theo cấu trúc này ngay): [Cấu tr
 2. `dotnet test` xanh (khi giai đoạn A đã sửa xong project này).
 3. Không có chữ hiển thị mới viết thẳng trong code; không có `static` đọc/ghi mới.
 4. Giao diện đổi thì có ảnh UiMock so sánh.
+   Refactor không đổi hành vi (đổi tên, bỏ alias, tách hàm tại chỗ): `games/dotnet/IlCompare/ilcmp.sh <rev-trước>` phải ra `differences: 0` (so IL của Core, Runtime, Dev theo vị trí, không theo tên).
 5. Cập nhật README này và `docs/remake/unity-refactor.md` nếu đổi cấu trúc.
 
 ## Thêm một tính năng mới

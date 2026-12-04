@@ -30,7 +30,7 @@ namespace Games.UI.Specs
         }
 
         // docs/app/code-sources.md#runtimeuiscreensworldhudhudsettingswindowcs
-        public static class Y
+        public static class RowY
         {
             public const float ControlSection = 0, Move = 32;
             public const float ScreenSection = 68, Orientation = 100;

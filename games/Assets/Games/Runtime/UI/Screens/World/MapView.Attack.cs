@@ -34,7 +34,7 @@ namespace Games.UI.Screens
         float _fightUntil = float.PositiveInfinity;
         Image _focus;
 
-        static readonly MobWalker Offscreen = new MobWalker { A = -100000, B = -100000, C = 1, D = 1 };
+        static readonly MobWalker Offscreen = new MobWalker { X = -100000, Y = -100000, Width = 1, Height = 1 };
 
         List<MobWalker> Walkers()
         {
@@ -119,10 +119,10 @@ namespace Games.UI.Screens
                 foreach (MapEntityLayer.NpcView n in Entities.Npcs)
                     if (n.Place.type == MapPlace.Npc) { npcs.Add(n); candidates.Add(MapAttack.NpcSwitchPoint(n.Place)); }
             List<MobWalker> mobs = Walkers();
-            foreach (MobWalker w in mobs) candidates.Add((w.A, w.B));
+            foreach (MobWalker w in mobs) candidates.Add((w.X, w.Y));
             var drops = new List<GroundDrop>();
             foreach (DropView d in _drops)
-                if (!d.Drop.Gone) { drops.Add(d.Drop); candidates.Add((d.Drop.A, d.Drop.B)); }
+                if (!d.Drop.Gone) { drops.Add(d.Drop); candidates.Add((d.Drop.X, d.Drop.Y)); }
             int pc = players.Count, nc = pc + npcs.Count, mc = nc + mobs.Count;
             int current = TargetPlayer >= 0 ? players.IndexOf(TargetPlayer) : TargetNpc != null ? pc + npcs.IndexOf(TargetNpc)
                 : Target >= 0 ? nc + Target : TargetDrop != null ? mc + drops.IndexOf(TargetDrop) : -1;
@@ -240,8 +240,8 @@ namespace Games.UI.Screens
             if (TargetPlayer >= 0)
                 return Players != null && Players.Players.TryGetValue(TargetPlayer, out PlayerView v) ? MapAttack.PlayerSwitchPoint(v.Feet.x, v.Feet.y) : ((float, float)?)null;
             if (TargetNpc != null) return MapAttack.NpcSwitchPoint(TargetNpc.Place);
-            if (TargetDrop != null) return TargetDrop.Gone ? ((float, float)?)null : (TargetDrop.A, TargetDrop.B);
-            if (Entities != null && Target >= 0 && Target < Entities.Mobs.Count) return (Entities.Mobs[Target].Walker.A, Entities.Mobs[Target].Walker.B);
+            if (TargetDrop != null) return TargetDrop.Gone ? ((float, float)?)null : (TargetDrop.X, TargetDrop.Y);
+            if (Entities != null && Target >= 0 && Target < Entities.Mobs.Count) return (Entities.Mobs[Target].Walker.X, Entities.Mobs[Target].Walker.Y);
             return null;
         }
 
@@ -279,7 +279,7 @@ namespace Games.UI.Screens
             _focus.enabled = true;
             _focus.rectTransform.SetAsLastSibling();
             MapEntityLayer.MobView m = Entities.Mobs[Target];
-            (float x, float bottom) = FocusBottom(m.DrawnA, m.DrawnB, m.Walker.C);
+            (float x, float bottom) = FocusBottom(m.DrawnA, m.DrawnB, m.Walker.Width);
             float left = x - AttackViewSpec.FocusSize.x / 2, top = bottom + MapEntitySpec.Drop - AttackViewSpec.FocusSize.y;
             _focus.rectTransform.anchoredPosition = new Vector2(left, -top) * HudStageSpec.Scale;
         }

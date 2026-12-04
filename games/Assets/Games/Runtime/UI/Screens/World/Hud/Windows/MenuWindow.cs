@@ -32,7 +32,7 @@ namespace Games.UI.Screens
                 box = new Rect(box.x, MenuSpec.Portrait.Top, box.width, h);
                 items = new Rect(items.x, items.y, items.width, h - items.y - MenuSpec.Portrait.ItemsBottom);
             }
-            Image frame = Hu.Nine(root, "Frame", HudFrameSpec.Panel.Plain, MenuSpec.FrameSlice, box, Edge.TR);
+            Image frame = HudUi.Nine(root, "Frame", HudFrameSpec.Panel.Plain, MenuSpec.FrameSlice, box, Edge.TR);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, box.width, box.height);
@@ -77,10 +77,10 @@ namespace Games.UI.Screens
                 {
                     (string icon, string label, Action open) item = groups[g].items[i];
                     float cx = MenuSpec.ColumnX + MenuSpec.ColumnStep * i - MenuSpec.OriginX;
-                    Image icon = Hu.Img(content, item.label, item.icon, cx - MenuSpec.IconSize / 2, top + MenuSpec.IconDy - MenuSpec.IconSize / 2,
+                    Image icon = HudUi.Img(content, item.label, item.icon, cx - MenuSpec.IconSize / 2, top + MenuSpec.IconDy - MenuSpec.IconSize / 2,
                         MenuSpec.IconSize, MenuSpec.IconSize);
                     Action open = item.open;
-                    Hu.Click(icon, () => open());
+                    HudUi.Click(icon, () => open());
                     Label(icon.transform, "Label", item.label, MenuSpec.ItemSize, Ink, false, TextAnchor.MiddleCenter, MenuSpec.ItemLabel);
                 }
             }

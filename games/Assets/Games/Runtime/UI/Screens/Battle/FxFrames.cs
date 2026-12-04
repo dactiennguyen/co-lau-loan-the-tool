@@ -16,7 +16,7 @@ namespace Games.UI.Screens
 
         public FxFrames(Transform parent, string name, FxSheet sheet, Texture2D texture, int divisor)
         {
-            _root = Bu.Node(parent, name);
+            _root = BattleUi.Node(parent, name);
             _sheet = sheet;
             _texture = texture;
             _divisor = divisor;
@@ -50,8 +50,8 @@ namespace Games.UI.Screens
             float uw = srcW / _texture.width, vh = f.Height / (float)_texture.height;
             RawImage img = Next();
             img.uvRect = flip ? new Rect(u + uw, v, -uw, vh) : new Rect(u, v, uw, vh);
-            img.rectTransform.sizeDelta = new Vector2(w, h) * Bu.S;
-            img.rectTransform.anchoredPosition = new Vector2(left, -top) * Bu.S;
+            img.rectTransform.sizeDelta = new Vector2(w, h) * BattleUi.Scale;
+            img.rectTransform.anchoredPosition = new Vector2(left, -top) * BattleUi.Scale;
         }
 
         public void End()

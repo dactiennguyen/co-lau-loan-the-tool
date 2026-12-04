@@ -24,7 +24,7 @@ namespace Games.Core.World
             a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
         public static (float left, float top, float width, float height) MobBox(MobWalker w) =>
-            (w.HitLeft, w.B + w.D - AttackSpec.MobHitHeight, w.HitboxWidth, AttackSpec.MobHitHeight);
+            (w.HitLeft, w.Y + w.Height - AttackSpec.MobHitHeight, w.HitboxWidth, AttackSpec.MobHitHeight);
 
         public static int Target((float left, float top, float width, float height) box, IReadOnlyList<MobWalker> mobs)
         {
@@ -44,7 +44,7 @@ namespace Games.Core.World
             {
                 MobWalker m = mobs[i];
                 if (!InSelectBox(m, hitLeft, hitTop)) continue;
-                float dx = Math.Abs(m.A - hitLeft), dy = Math.Abs(m.B - hitTop);
+                float dx = Math.Abs(m.X - hitLeft), dy = Math.Abs(m.Y - hitTop);
                 float d = Math.Max(dx, dy);
                 if (d < bestD) { bestD = d; best = i; }
             }
@@ -52,7 +52,7 @@ namespace Games.Core.World
         }
 
         public static bool InSelectBox(MobWalker m, float hitLeft, float hitTop) =>
-            Math.Abs(m.A - hitLeft) <= AttackSpec.SelectRangeX && Math.Abs(m.B - hitTop) <= AttackSpec.SelectRangeY;
+            Math.Abs(m.X - hitLeft) <= AttackSpec.SelectRangeX && Math.Abs(m.Y - hitTop) <= AttackSpec.SelectRangeY;
 
         public static int NextTarget(IReadOnlyList<(float x, float y)> candidates, int selected, float cameraX, float cameraY, float viewWidth, float viewHeight)
         {

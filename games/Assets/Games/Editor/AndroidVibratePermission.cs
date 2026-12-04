@@ -2,7 +2,7 @@
 using System.IO;
 using System.Xml;
 using UnityEditor.Android;
-using V = Games.Core.Specs.BattleFighterSpec.Haptics;
+using FighterHaptics = Games.Core.Specs.BattleFighterSpec.Haptics;
 
 namespace Games.EditorTools
 {
@@ -21,9 +21,9 @@ namespace Games.EditorTools
             doc.Load(file);
             XmlElement root = doc.DocumentElement;
             foreach (XmlNode n in root.SelectNodes("uses-permission"))
-                if (n is XmlElement el && el.GetAttribute("name", Ns) == V.Permission) return;
+                if (n is XmlElement el && el.GetAttribute("name", Ns) == FighterHaptics.Permission) return;
             XmlElement p = doc.CreateElement("uses-permission");
-            p.SetAttribute("name", Ns, V.Permission);
+            p.SetAttribute("name", Ns, FighterHaptics.Permission);
             root.PrependChild(p);
             doc.Save(file);
         }

@@ -51,5 +51,15 @@ namespace Games.Tests
             Assert.AreEqual(UiColor.Of(Palette.Chat.Other), HudWindows.ChannelColor(HudState.ChatSystem));
             Assert.AreEqual(UiColor.Of(Palette.Chat.Near), HudWindows.ChannelColor(6));
         }
+
+        static void Same(Rect expected, Rect actual) => Assert.AreEqual(expected, actual, $"{expected} vs {actual}");
+
+        [Test]
+        public void FullScreenTitlePlatesAre240By40AtTheTop()
+        {
+            Assert.AreEqual(new Vector3(240, 40, 0), new Vector3(HudGuideSpec.PlateW, HudGuideSpec.PlateH, HudGuideSpec.PlateTop));
+            Assert.AreEqual(414, (HudStageSpec.Width - HudGuideSpec.PlateW) / 2);
+            Same(new Rect(414, 0, 240, 40), HudBaoDienSpec.PlateRect);
+        }
     }
 }

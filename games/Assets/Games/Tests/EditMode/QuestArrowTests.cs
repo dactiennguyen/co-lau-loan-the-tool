@@ -16,8 +16,8 @@ namespace Games.Tests
 
         static QuestArrow.Npc Npc(float centerX, float centerY, long id = 102) => new QuestArrow.Npc
         {
-            Id = id, C = 47, D = 69, MarkHeight = MapEntitySpec.Npc.QuestHeight,
-            A = centerX - 47 * 0.5f, B = centerY - 69 * 0.5f - QuestArrowSpec.NpcDrop,
+            Id = id, Width = 47, Height = 69, MarkHeight = MapEntitySpec.Npc.QuestHeight,
+            X = centerX - 47 * 0.5f, Y = centerY - 69 * 0.5f - QuestArrowSpec.NpcDrop,
         };
 
         static QuestArrow.Pose Place(QuestArrow a, QuestArrow.Npc? npc, bool selected = false, bool hero = true, bool hud = true) =>
@@ -71,7 +71,7 @@ namespace Games.Tests
             Assert.IsTrue(p.Visible && p.OnScreen);
             Assert.AreEqual(-90f, p.Angle, "sqmk.c = −90");
             Assert.AreEqual(600f, p.X, Tol, "giữa NPC");
-            Assert.AreEqual(n.B + 7 - (10 + 29) - 2 - 14, p.Y, Tol, "(B + 7) − (10 + cao dấu hỏi) − 2 − 28/2");
+            Assert.AreEqual(n.Y + 7 - (10 + 29) - 2 - 14, p.Y, Tol, "(B + 7) − (10 + cao dấu hỏi) − 2 − 28/2");
         }
 
         [Test]

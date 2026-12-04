@@ -10,11 +10,11 @@ namespace Games.Core.World
     /// </summary>
     public sealed class QuestArrow
     {
-        /// <summary>Hộp A, B, C, D của NPC (<c>sqfk.d_/l/m/n</c>) và cao dấu hỏi (<c>sqkv.d()</c>).</summary>
+        /// <summary>Hộp X, Y, Width, Height của NPC (A, B, C, D: <c>sqfk.d_/l/m/n</c>) và cao dấu hỏi (<c>sqkv.d()</c>).</summary>
         public struct Npc
         {
             public long Id;
-            public float A, B, C, D;
+            public float X, Y, Width, Height;
             public int MarkHeight;
         }
 
@@ -70,14 +70,14 @@ namespace Games.Core.World
             if (npc == null || selected || !heroVisible || !hudVisible) return pose;
             Npc n = npc.Value;
 
-            float tx = n.A + n.C * 0.5f, ty = n.B + n.D * 0.5f + QuestArrowSpec.NpcDrop;
+            float tx = n.X + n.Width * 0.5f, ty = n.Y + n.Height * 0.5f + QuestArrowSpec.NpcDrop;
             OnScreen = InView(OnScreen, tx, ty, viewWidth, viewHeight, QuestArrowSpec.EnterMargin, QuestArrowSpec.StayMargin);
 
             float x, y, angle;
             if (OnScreen)
             {
                 x = tx;
-                y = Above(n.B + QuestArrowSpec.NpcDrop, QuestArrowSpec.NpcMarkGap + n.MarkHeight, QuestArrowSpec.Size);
+                y = Above(n.Y + QuestArrowSpec.NpcDrop, QuestArrowSpec.NpcMarkGap + n.MarkHeight, QuestArrowSpec.Size);
                 angle = QuestArrowSpec.OnScreenAngle;
             }
             else

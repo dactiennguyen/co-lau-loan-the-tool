@@ -1,22 +1,22 @@
-using F = Games.Core.Specs.BattleFighterSpec;
+using Games.Core.Specs;
 
 namespace Games.Core.Battle
 {
     // docs/app/battle-fighters.md#rung-màn-khi-đòn-nặng
     public sealed class ScreenShake
     {
-        int _q;
+        int _ticksLeft;
 
         public int X { get; private set; }
         public int Y { get; private set; }
 
-        public void Start() => _q = F.Shake.Ticks;
+        public void Start() => _ticksLeft = BattleFighterSpec.Shake.Ticks;
 
         public void Step()
         {
-            if (_q > 0) _q--;
-            X = _q > 0 ? F.Shake.X[_q % F.Shake.X.Length] : 0;
-            Y = _q > 0 ? F.Shake.Y[_q % F.Shake.Y.Length] : 0;
+            if (_ticksLeft > 0) _ticksLeft--;
+            X = _ticksLeft > 0 ? BattleFighterSpec.Shake.X[_ticksLeft % BattleFighterSpec.Shake.X.Length] : 0;
+            Y = _ticksLeft > 0 ? BattleFighterSpec.Shake.Y[_ticksLeft % BattleFighterSpec.Shake.Y.Length] : 0;
         }
     }
 }

@@ -13,7 +13,7 @@ using Games.Core.Skills;
 using Games.Core.Specs;
 using Games.Core.World;
 using NUnit.Framework;
-using L = Games.Core.Specs.AutoAiSpec.Levels;
+using AiLevels = Games.Core.Specs.AutoAiSpec.Levels;
 
 namespace Games.Tests
 {
@@ -160,8 +160,8 @@ namespace Games.Tests
         // cờ một bình máu mỗi trận, bình đã uống, buff phải về đầu ở trận sau.
         const int Battles = 2;
 
-        [TestCase(L.Normal)]
-        [TestCase(L.Smart)]
+        [TestCase(AiLevels.Normal)]
+        [TestCase(AiLevels.Smart)]
         public void Auto_play_fights_server_battles_with_skills_and_potions(int level)
         {
             string user = Prepare(30, (2, 2048, 576), (0, 5), (10001, 5));
@@ -212,7 +212,7 @@ namespace Games.Tests
                         }, "BattleStart");
                         Assert.IsNotNull(start, "server từ chối: " + string.Join("; ", rejected));
                         Fill(start, ch);
-                        TestContext.Out.WriteLine($"{L.Names[level]}, trận {n + 1}: {start.Opponent.Name} cấp {start.Opponent.Level}, HP {start.Player.Hp}/{start.Opponent.Hp}; " +
+                        TestContext.Out.WriteLine($"{AiLevels.Names[level]}, trận {n + 1}: {start.Opponent.Name} cấp {start.Opponent.Level}, HP {start.Player.Hp}/{start.Opponent.Hp}; " +
                             $"kỹ năng {string.Join(", ", start.Player.Skills.Select((k, i) => $"{k} cấp {start.Player.SkillLevels[i]}"))}; " +
                             $"bình {string.Join(", ", start.Items.Select(i => $"ô {i.Slot} mã {i.ItemId} × {i.Quantity}"))}");
 

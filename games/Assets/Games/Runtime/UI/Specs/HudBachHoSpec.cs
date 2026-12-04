@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Games.UI.Specs
 {
-    // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs
+    // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs: số đo chép từ HudPanels.cs cũ, nay dùng ở BachHoWindow.cs
     public static class HudBachHoSpec
     {
         public static readonly Rect Box = new Rect(235, 13, 600, 465);
@@ -20,7 +20,7 @@ namespace Games.UI.Specs
         public const float MineSize = 18;
         public static readonly Rect Refresh = new Rect(244, 410, 109, 31);
 
-        // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs
+        // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs: số đo chép từ HudPanels.cs cũ, nay dùng ở BachHoWindow.cs
         public static class Row
         {
             public const int TopRanks = 3;

@@ -2,7 +2,6 @@ using Games.Core.Art;
 using Games.Core.Battle;
 using Games.Core.Specs;
 using NUnit.Framework;
-using F = Games.Core.Specs.BattleFighterSpec;
 
 namespace Games.Tests
 {
@@ -10,8 +9,8 @@ namespace Games.Tests
     {
         static (FighterMotion player, FighterMotion mob) Duel()
         {
-            var player = new FighterMotion(false, 0, 232, 420, F.Player.FrameW, F.Player.FrameH);
-            var mob = new FighterMotion(true, 1, 860 - 117, 420, 117, 71, m => m == F.Swing ? 8 : m == F.Hurt ? 8 : m == F.Lunge ? 1 : 28, 5);
+            var player = new FighterMotion(false, 0, 232, 420, BattleFighterSpec.Player.FrameW, BattleFighterSpec.Player.FrameH);
+            var mob = new FighterMotion(true, 1, 860 - 117, 420, 117, 71, m => m == BattleFighterSpec.Swing ? 8 : m == BattleFighterSpec.Hurt ? 8 : m == BattleFighterSpec.Lunge ? 1 : 28, 5);
             return (player, mob);
         }
 
@@ -21,7 +20,7 @@ namespace Games.Tests
             (FighterMotion p, FighterMotion m) = Duel();
             Assert.IsTrue(p.Settled && m.Settled, "sqa.f() 0x6d6d70: r == 0");
             p.Cast();
-            Assert.AreEqual(F.Cast, p.State);
+            Assert.AreEqual(BattleFighterSpec.Cast, p.State);
             Assert.IsTrue(p.Settled, "sqa.f(): r == 6 cũng là rảnh (fix-result/sqa_f.py)");
             p.Attack(m, Hits, false, false, false, false, false);
             Assert.IsFalse(p.Settled, "r = 2");
@@ -39,16 +38,16 @@ namespace Games.Tests
         [Test]
         public void The_loser_pose_is_action_4_for_players_and_for_mobs_with_at_least_5_actions()
         {
-            var player = new FighterMotion(false, 0, 232, 420, F.Player.FrameW, F.Player.FrameH);
+            var player = new FighterMotion(false, 0, 232, 420, BattleFighterSpec.Player.FrameW, BattleFighterSpec.Player.FrameH);
             player.Die();
-            Assert.AreEqual(F.Down, player.State, "sqeb.d() 0xb48668: b(4)");
-            Assert.AreEqual(F.Player.DownMotion, player.Motion);
+            Assert.AreEqual(BattleFighterSpec.Down, player.State, "sqeb.d() 0xb48668: b(4)");
+            Assert.AreEqual(BattleFighterSpec.Player.DownMotion, player.Motion);
             var four = new FighterMotion(true, 1, 743, 420, 117, 71, a => 8, 4);
             four.Die();
-            Assert.AreEqual(F.Idle, four.State, "sqea.d() 0xb2d85c: cmp len, 5; b.ge → không b(4)");
+            Assert.AreEqual(BattleFighterSpec.Idle, four.State, "sqea.d() 0xb2d85c: cmp len, 5; b.ge → không b(4)");
             var five = new FighterMotion(true, 1, 743, 420, 117, 71, a => 8, 5);
             five.Die();
-            Assert.AreEqual(F.Down, five.State, "sqea.d() 0xb2d988 / sqed.d() 0xb72714: b(4)");
+            Assert.AreEqual(BattleFighterSpec.Down, five.State, "sqea.d() 0xb2d988 / sqed.d() 0xb72714: b(4)");
         }
 
         [Test]
@@ -58,14 +57,14 @@ namespace Games.Tests
             Assert.AreEqual((860, 420), BattleGeometry.Spot(5, 1068, 500, 48));
         }
 
-        static int Hits => F.Flags.SwordHits - F.Spark.Trim;
+        static int Hits => BattleFighterSpec.Flags.SwordHits - BattleFighterSpec.Spark.Trim;
 
         [Test]
         public void The_player_swing_loops_while_the_hit_counter_runs_and_hits_on_step_three_of_each_loop()
         {
             (FighterMotion p, FighterMotion m) = Duel();
             p.Attack(m, Hits, false, false, false, false, false);
-            Assert.AreEqual(F.Lunge, p.State);
+            Assert.AreEqual(BattleFighterSpec.Lunge, p.State);
             var hurt = new System.Collections.Generic.List<int>();
             int back = -1, idle = -1, arrive = -1;
             for (int t = 0; t < 60; t++)
@@ -73,10 +72,10 @@ namespace Games.Tests
                 int before = m.State;
                 p.Step();
                 m.Step();
-                if (arrive < 0 && p.State == F.Swing) arrive = t;
-                if (m.State == F.Hurt && (before != F.Hurt || m.Tick == 1)) hurt.Add(t);
-                if (back < 0 && p.State == F.Back) back = t;
-                if (idle < 0 && back >= 0 && p.State == F.Idle) idle = t;
+                if (arrive < 0 && p.State == BattleFighterSpec.Swing) arrive = t;
+                if (m.State == BattleFighterSpec.Hurt && (before != BattleFighterSpec.Hurt || m.Tick == 1)) hurt.Add(t);
+                if (back < 0 && p.State == BattleFighterSpec.Back) back = t;
+                if (idle < 0 && back >= 0 && p.State == BattleFighterSpec.Idle) idle = t;
             }
             Assert.AreEqual(2, arrive);
             Assert.AreEqual(new[] { 5, 14, 23, 32 }, hurt.ToArray());
@@ -92,13 +91,13 @@ namespace Games.Tests
             (FighterMotion p, FighterMotion m) = Duel();
             p.Attack(m, Hits, false, false, false, false, false);
             int t = 0;
-            while (p.State != F.Back && t++ < 100) p.Step();
+            while (p.State != BattleFighterSpec.Back && t++ < 100) p.Step();
             p.Step();
             Assert.AreEqual(420 - 10, p.Y);
             p.Step();
             Assert.AreEqual(420 - 10, p.Y);
             p.Step();
-            Assert.AreEqual(F.Idle, p.State);
+            Assert.AreEqual(BattleFighterSpec.Idle, p.State);
             Assert.AreEqual(420, p.Y);
         }
 
@@ -110,13 +109,13 @@ namespace Games.Tests
             p.Text += t => text = t;
             m.Attack(p, Hits, true, false, false, false, false);
             for (int i = 0; i < 11; i++) m.Step();
-            Assert.AreEqual(F.Fx.Miss, text);
-            Assert.AreEqual(F.Dodge, p.State);
+            Assert.AreEqual(BattleFighterSpec.Fx.Miss, text);
+            Assert.AreEqual(BattleFighterSpec.Dodge, p.State);
             int minX = p.X;
             for (int i = 0; i < 12; i++) { p.Step(); minX = System.Math.Min(minX, p.X); }
-            Assert.AreEqual(232 - F.PlayerDodge, minX);
+            Assert.AreEqual(232 - BattleFighterSpec.PlayerDodge, minX);
             Assert.AreEqual(232, p.X);
-            Assert.AreEqual(F.Idle, p.State);
+            Assert.AreEqual(BattleFighterSpec.Idle, p.State);
         }
 
         [Test]
@@ -125,13 +124,13 @@ namespace Games.Tests
             (FighterMotion p, FighterMotion m) = Duel();
             int fx = 0;
             p.Effect += c => fx = c;
-            p.Attack(m, F.Flags.SwordHits, false, false, false, true, false);
-            Assert.AreEqual(F.Fx.Rage, fx);
-            Assert.AreEqual(F.Idle, p.State);
-            for (int i = 0; i < F.Delay - 1; i++) p.Step();
-            Assert.AreEqual(F.Idle, p.State);
+            p.Attack(m, BattleFighterSpec.Flags.SwordHits, false, false, false, true, false);
+            Assert.AreEqual(BattleFighterSpec.Fx.Rage, fx);
+            Assert.AreEqual(BattleFighterSpec.Idle, p.State);
+            for (int i = 0; i < BattleFighterSpec.Delay - 1; i++) p.Step();
+            Assert.AreEqual(BattleFighterSpec.Idle, p.State);
             p.Step();
-            Assert.AreEqual(F.Lunge, p.State);
+            Assert.AreEqual(BattleFighterSpec.Lunge, p.State);
         }
 
         [Test]
@@ -147,9 +146,9 @@ namespace Games.Tests
                 p.Step();
                 int before = p.State, tick = p.Tick;
                 m.Step();
-                if (p.State == F.Hurt && p.Tick == 0 && (before != F.Hurt || tick != 0)) hits.Add(t);
+                if (p.State == BattleFighterSpec.Hurt && p.Tick == 0 && (before != BattleFighterSpec.Hurt || tick != 0)) hits.Add(t);
                 if (turn < 0 && m.FacingAway) turn = t;
-                if (idle < 0 && turn >= 0 && m.State == F.Idle) idle = t;
+                if (idle < 0 && turn >= 0 && m.State == BattleFighterSpec.Idle) idle = t;
             }
             Assert.AreEqual(new[] { 10, 18, 26 }, hits.ToArray());
             Assert.AreEqual(33, turn);
@@ -163,7 +162,7 @@ namespace Games.Tests
         {
             (FighterMotion p, FighterMotion m) = Duel();
             Assert.IsFalse(m.Leading);
-            m.Attack(p, F.Flags.SwordHits, false, false, false, false, false);
+            m.Attack(p, BattleFighterSpec.Flags.SwordHits, false, false, false, false, false);
             Assert.IsTrue(m.Leading);
             m.Die();
             Assert.IsFalse(m.Leading);
@@ -178,9 +177,9 @@ namespace Games.Tests
                 int before = m.State;
                 p.Step();
                 m.Step();
-                if (m.State == F.Hurt && (before != F.Hurt || m.Tick == 1)) hurt.Add(t);
-                if (back < 0 && p.State == F.Back) back = t;
-                if (idle < 0 && back >= 0 && p.State == F.Idle) idle = t;
+                if (m.State == BattleFighterSpec.Hurt && (before != BattleFighterSpec.Hurt || m.Tick == 1)) hurt.Add(t);
+                if (back < 0 && p.State == BattleFighterSpec.Back) back = t;
+                if (idle < 0 && back >= 0 && p.State == BattleFighterSpec.Idle) idle = t;
             }
             return (hurt, back, idle);
         }
@@ -189,7 +188,7 @@ namespace Games.Tests
         public void The_sword_skill_rush_of_29_hits_three_times_and_is_home_at_tick_31()
         {
             (FighterMotion p, FighterMotion m) = Duel();
-            p.Attack(m, 34 - F.Spark.Trim, false, false, false, false, false);
+            p.Attack(m, 34 - BattleFighterSpec.Spark.Trim, false, false, false, false, false);
             (var hurt, int back, int idle) = Timeline(p, m, 50);
             Assert.AreEqual(new[] { 5, 14, 23 }, hurt.ToArray(), "game_pl_29_00000.out: g = 29, ba vòng vung 9 bước");
             Assert.AreEqual(28, back);
@@ -199,8 +198,8 @@ namespace Games.Tests
         [Test]
         public void The_player_swings_with_row_two_and_lunges_and_hops_home_with_rows_one_and_nine()
         {
-            Assert.AreEqual(9, F.Player.Swing.Length, "sqeb.t = c20, bảng sqci.b 9 bước (sqll.c 0x11b9c88)");
-            Assert.AreEqual(18, F.Player.Lunge.Length, "sqeb.u = b19, bảng 18 bước (0x11b9ca0)");
+            Assert.AreEqual(9, BattleFighterSpec.Player.Swing.Length, "sqeb.t = c20, bảng sqci.b 9 bước (sqll.c 0x11b9c88)");
+            Assert.AreEqual(18, BattleFighterSpec.Player.Lunge.Length, "sqeb.u = b19, bảng 18 bước (0x11b9ca0)");
             (FighterMotion p, FighterMotion m) = Duel();
             p.Attack(m, Hits, false, false, false, false, false);
             var rows = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.HashSet<int>>();
@@ -211,9 +210,9 @@ namespace Games.Tests
                 if (!rows.ContainsKey(p.State)) rows[p.State] = new System.Collections.Generic.HashSet<int>();
                 rows[p.State].Add(p.Motion);
             }
-            CollectionAssert.AreEquivalent(new[] { 1 }, rows[F.Lunge]);
-            CollectionAssert.AreEquivalent(new[] { 2 }, rows[F.Swing]);
-            CollectionAssert.AreEquivalent(new[] { 9 }, rows[F.Back]);
+            CollectionAssert.AreEquivalent(new[] { 1 }, rows[BattleFighterSpec.Lunge]);
+            CollectionAssert.AreEquivalent(new[] { 2 }, rows[BattleFighterSpec.Swing]);
+            CollectionAssert.AreEquivalent(new[] { 9 }, rows[BattleFighterSpec.Back]);
         }
 
         [Test]
@@ -222,14 +221,14 @@ namespace Games.Tests
             (FighterMotion p, FighterMotion m) = Duel();
             p.Attack(m, Hits, false, false, false, false, false);
             for (int t = 0; t < 38; t++) { p.Step(); m.Step(); }
-            Assert.AreEqual(F.Back, p.State);
+            Assert.AreEqual(BattleFighterSpec.Back, p.State);
             p.Attack(m, Hits, false, false, false, false, false);
-            Assert.AreEqual(F.Player.BackMotion, p.Motion, "overlap_player_T38: hình vẫn d21 (hàng 9)");
+            Assert.AreEqual(BattleFighterSpec.Player.BackMotion, p.Motion, "overlap_player_T38: hình vẫn d21 (hàng 9)");
             p.Step();
-            Assert.AreEqual(F.Player.BackMotion, p.Motion);
+            Assert.AreEqual(BattleFighterSpec.Player.BackMotion, p.Motion);
             p.Step();
             p.Step();
-            Assert.AreEqual(F.Idle, p.State);
+            Assert.AreEqual(BattleFighterSpec.Idle, p.State);
         }
 
         [Test]
@@ -237,16 +236,16 @@ namespace Games.Tests
         {
             (FighterMotion p, _) = Duel();
             p.Hit(true, false);
-            Assert.AreEqual(F.Player.BackMotion, p.Motion, "b(7) với c = 0 → hàng 9");
+            Assert.AreEqual(BattleFighterSpec.Player.BackMotion, p.Motion, "b(7) với c = 0 → hàng 9");
             bool turned = false;
-            for (int t = 0; t < 20 && p.State == F.Dodge; t++)
+            for (int t = 0; t < 20 && p.State == BattleFighterSpec.Dodge; t++)
             {
                 p.Step();
-                turned |= p.X == 232 - F.PlayerDodge;
-                if (p.State == F.Dodge) Assert.AreEqual(turned ? F.Player.LungeMotion : F.Player.BackMotion, p.Motion, "game_mob_31_10000: b(7) với c = 1 → hàng 1");
+                turned |= p.X == 232 - BattleFighterSpec.PlayerDodge;
+                if (p.State == BattleFighterSpec.Dodge) Assert.AreEqual(turned ? BattleFighterSpec.Player.LungeMotion : BattleFighterSpec.Player.BackMotion, p.Motion, "game_mob_31_10000: b(7) với c = 1 → hàng 1");
             }
             Assert.IsTrue(turned);
-            Assert.AreEqual(F.Idle, p.State);
+            Assert.AreEqual(BattleFighterSpec.Idle, p.State);
         }
 
         static System.Collections.Generic.List<string> Sounds(FighterMotion attacker, FighterMotion other, int ticks, FighterMotion first)
@@ -299,7 +298,7 @@ namespace Games.Tests
                 int n = 0;
                 p.Heavy += () => n++;
                 p.Attack(m, Hits, miss, block, heavy, false, false);
-                var hits = Sounds(p, m, 45, p).FindAll(s => !s.EndsWith(F.Fx.Swing));
+                var hits = Sounds(p, m, 45, p).FindAll(s => !s.EndsWith(BattleFighterSpec.Fx.Swing));
                 shakes = n;
                 return hits.ToArray();
             }
@@ -338,7 +337,7 @@ namespace Games.Tests
         public void A_dead_mob_plays_its_non_looping_action_once_and_stays_on_the_last_step()
         {
             FxSheet chicken = Fx("mobs/100009.fx.bytes");
-            Assert.IsFalse(chicken.Action(F.Down).Loop, "tấm 100009 động tác 4: cờ lặp 0");
+            Assert.IsFalse(chicken.Action(BattleFighterSpec.Down).Loop, "tấm 100009 động tác 4: cờ lặp 0");
             var mob = new FighterMotion(true, 1, 743, 420, 117, 71, a => chicken.Action(a).Length, chicken.Actions.Length, a => chicken.Action(a).Loop);
             mob.Die();
             var steps = new System.Collections.Generic.List<int>();
@@ -352,7 +351,7 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { -1, 0, -1, 0 }, steps.GetRange(0, 4), "nháy");
             mob.Attack(new FighterMotion(false, 0, 232, 420, 84, 81), 31, false, false, false, false, false);
             for (int t = 0; t < 12; t++) mob.Step();
-            Assert.Less(mob.Tick, chicken.Action(F.Swing).Length, "động tác lặp vẫn quay vòng");
+            Assert.Less(mob.Tick, chicken.Action(BattleFighterSpec.Swing).Length, "động tác lặp vẫn quay vòng");
         }
 
         [Test]
@@ -367,17 +366,17 @@ namespace Games.Tests
             Assert.IsTrue(FighterMotion.RageFront(1, 4));
             Assert.IsFalse(FighterMotion.RageFront(1, 2));
             Assert.IsFalse(FighterMotion.RageFront(0, 3));
-            Assert.AreEqual(12, rage.Action(F.Rage.FrontFrameAction).Steps[0][0].Frame, "sqdx.a(3, 0, 0) = khung 12");
+            Assert.AreEqual(12, rage.Action(BattleFighterSpec.Rage.FrontFrameAction).Steps[0][0].Frame, "sqdx.a(3, 0, 0) = khung 12");
         }
 
         [Test]
         public void Rage_front_spots_follow_sqec_c_and_the_third_sits_a_frame_height_plus_9_above()
         {
-            int frameH = 132 / F.Fx.SheetDivisor;
-            Assert.AreEqual((105f, 195f), FighterMotion.RageSpot(100, 200, F.Rage.Front[0], frameH), "sqdx.b(t, A + 5, B − 5, 5, 40) 0xb68d08");
-            Assert.AreEqual((99f, 193f), FighterMotion.RageSpot(100, 200, F.Rage.Front[1], frameH), "sqdx.b(t, A − 1, B − 7, 5, 36) 0xb6a6ec");
-            Assert.AreEqual((102f, 125f), FighterMotion.RageSpot(100, 200, F.Rage.Front[2], frameH), "sqdx.b(t, A + 2, B − sqdx.b(t) − 9, 0, 33) 0xb6b768, c = 2");
-            Assert.AreEqual((102f, 59f), FighterMotion.RageSpot(100, 200, F.Rage.Front[2], 132), "c = 1: B − 141");
+            int frameH = 132 / BattleFighterSpec.Fx.SheetDivisor;
+            Assert.AreEqual((105f, 195f), FighterMotion.RageSpot(100, 200, BattleFighterSpec.Rage.Front[0], frameH), "sqdx.b(t, A + 5, B − 5, 5, 40) 0xb68d08");
+            Assert.AreEqual((99f, 193f), FighterMotion.RageSpot(100, 200, BattleFighterSpec.Rage.Front[1], frameH), "sqdx.b(t, A − 1, B − 7, 5, 36) 0xb6a6ec");
+            Assert.AreEqual((102f, 125f), FighterMotion.RageSpot(100, 200, BattleFighterSpec.Rage.Front[2], frameH), "sqdx.b(t, A + 2, B − sqdx.b(t) − 9, 0, 33) 0xb6b768, c = 2");
+            Assert.AreEqual((102f, 59f), FighterMotion.RageSpot(100, 200, BattleFighterSpec.Rage.Front[2], 132), "c = 1: B − 141");
         }
 
         [Test]
@@ -392,9 +391,9 @@ namespace Games.Tests
         [Test]
         public void Rage_shield_and_cast_ball_draw_at_half_size_and_the_ball_sits_beside_the_head()
         {
-            Assert.AreEqual(2, F.Fx.SheetDivisor, "sqdw.a(9200 | 9207 | 9210, 2) = 2 (dw.py)");
-            FxAction ball = Fx("vfx/battle/9210.fx.bytes").Action(F.Ball.Action);
-            int w = ball.Width / F.Fx.SheetDivisor;
+            Assert.AreEqual(2, BattleFighterSpec.Fx.SheetDivisor, "sqdw.a(9200 | 9207 | 9210, 2) = 2 (dw.py)");
+            FxAction ball = Fx("vfx/battle/9210.fx.bytes").Action(BattleFighterSpec.Ball.Action);
+            int w = ball.Width / BattleFighterSpec.Fx.SheetDivisor;
             Assert.AreEqual(102, w);
             Assert.AreEqual((179, 347), FighterMotion.BallAt(232, 339, 84, w, false), "sqnm.a_7 0x1696648, h = 0: (A − 53, B + 8), B = đỉnh hộp");
             Assert.AreEqual((272, 347), FighterMotion.BallAt(232, 339, 100, w, true), "h = 2: A + C − w + 42");
@@ -409,7 +408,7 @@ namespace Games.Tests
             p.Hit(false, false);
             p.Hit(false, false);
             p.Cast();
-            CollectionAssert.AreEqual(new[] { F.Hurt, F.Hurt, F.Cast }, states);
+            CollectionAssert.AreEqual(new[] { BattleFighterSpec.Hurt, BattleFighterSpec.Hurt, BattleFighterSpec.Cast }, states);
         }
     }
 }

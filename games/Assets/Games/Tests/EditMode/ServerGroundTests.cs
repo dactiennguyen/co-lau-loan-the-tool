@@ -20,7 +20,7 @@ namespace Games.Tests
             Assert.AreEqual((720, 1008), (r.X, r.Y), "x, y đơn vị server × 1,5: A = x, đáy ở y (sqir.a71)");
             Assert.AreEqual(599, r.Seconds, "giây còn lại");
             var drop = new GroundDrop(r, 0, 1);
-            Assert.AreEqual(1008 - DropSpec.Height, drop.B, "đáy hòm ở y");
+            Assert.AreEqual(1008 - DropSpec.Height, drop.Y, "đáy hòm ở y");
             Assert.IsFalse(ServerGround.TryId("drop-7", out _), "uid của hòm Offline không phải mã server");
         }
 

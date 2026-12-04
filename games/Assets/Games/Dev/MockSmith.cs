@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Games.Dev
 {
     /// <summary>
-    /// Pháp sư giả cho chế độ Offline: tính như server (game-server/crates/core/src/smith, docs/rules/smith.md: bảng R, trần,
+    /// Pháp sư giả cho chế độ Offline: tính như server (game-server/crates/core/src/smith, game-server/docs/rules/smith.md: bảng R, trần,
     /// phí, Luyện đá, Tách đá, Chuyển hoá) trên túi của <see cref="HudState"/>, trả lời ngay trong <see cref="Send"/>.
     /// </summary>
     sealed class MockSmith : ISmithService
@@ -18,7 +18,7 @@ namespace Games.Dev
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => SmithSource.Offline = state => new MockSmith(state);
 
-        /// <summary>Ô bảng phí và R của nhẫn, dây chuyền (docs/rules/smith.md#nâng-cấp, <c>STEPS</c>).</summary>
+        /// <summary>Ô bảng phí và R của nhẫn, dây chuyền (game-server/docs/rules/smith.md#nâng-cấp, <c>STEPS</c>).</summary>
         static readonly long[] Need = { 6, 9, 50, 256, 320, 512, 1024, 5120, 10240, 20480, 40960, 81920, 163840, 327680, 655360, 1310720 };
         static readonly int[] Cap = { 80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10, 10 };
         static readonly long[] FeeRing = { 10, 23, 83, 395, 500, 800, 1625, 3856, 8608, 17215, 30988, 51646, 82633, 123950, 172152, 258228 };

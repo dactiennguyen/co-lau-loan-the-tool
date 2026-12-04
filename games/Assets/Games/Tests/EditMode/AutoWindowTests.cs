@@ -10,8 +10,8 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
-using W = Games.Core.Specs.AutoFarmSpec.Window;
-using Dy = Games.UI.Specs.HudAutoSpec.TextDy;
+using FarmWindow = Games.Core.Specs.AutoFarmSpec.Window;
+using TextDy = Games.UI.Specs.HudAutoSpec.TextDy;
 using AutoSpec = Games.UI.Specs.HudAutoSpec;
 
 namespace Games.Tests
@@ -57,12 +57,12 @@ namespace Games.Tests
         [Test]
         public void Default_piece_order_puts_star_before_drop_like_sqs_h()
         {
-            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 5, 4, 6 }, W.DefaultPieceOrder, "sqs.h = 0,1,2,3,5,4,70");
-            CollectionAssert.AreEqual(W.DefaultPieceOrder, new AutoSettings().PieceOrder);
-            CollectionAssert.AreEqual(W.DefaultPieceOrder, new AutoPlayConfig().PieceOrder);
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 5, 4, 6 }, FarmWindow.DefaultPieceOrder, "sqs.h = 0,1,2,3,5,4,70");
+            CollectionAssert.AreEqual(FarmWindow.DefaultPieceOrder, new AutoSettings().PieceOrder);
+            CollectionAssert.AreEqual(FarmWindow.DefaultPieceOrder, new AutoPlayConfig().PieceOrder);
             int[] a = AutoPieces.Default();
             a[0] = 6;
-            Assert.AreEqual(0, W.DefaultPieceOrder[0], "bản chép, không sửa mảng của spec");
+            Assert.AreEqual(0, FarmWindow.DefaultPieceOrder[0], "bản chép, không sửa mảng của spec");
         }
 
         [Test]
@@ -76,19 +76,19 @@ namespace Games.Tests
             Assert.AreEqual(-1, AutoPieces.Move(o, -1, 1), "chưa chọn: không đổi");
             Assert.AreEqual(0, AutoPieces.Move(o, 0, -1), "đầu: không đổi");
             Assert.AreEqual(6, AutoPieces.Move(o, 6, 1), "cuối: không đổi");
-            CollectionAssert.AreEqual(W.DefaultPieceOrder, o);
+            CollectionAssert.AreEqual(FarmWindow.DefaultPieceOrder, o);
             Assert.AreEqual(5, AutoPieces.Move(o, 4, 1));
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 5, 6 }, o);
 
             string[] names = { "Thanh kiếm", "Trái tim", "Âm dương", "Trái đào", "Giọt nước", "Ngôi sao", "Thỏi vàng" };
-            Assert.AreEqual(W.CustomOrderText, AutoPieces.State(o, -1, true, true, names));
+            Assert.AreEqual(FarmWindow.CustomOrderText, AutoPieces.State(o, -1, true, true, names));
             Assert.AreEqual("Đang chọn: Ngôi sao (hạng 6).", AutoPieces.State(o, 5, true, true, names));
             AutoPieces.Reset(o, out bool rows45, out bool heart);
             Assert.IsTrue(rows45 && heart, "sqs.reset 0x1a1771c: k = l = true");
-            Assert.AreEqual(W.DefaultOrderText, AutoPieces.State(o, -1, true, true, names));
-            Assert.AreEqual(W.CustomOrderText, AutoPieces.State(o, -1, false, true, names), "sqs.b: cần cả hai ô");
-            Assert.AreEqual(W.CustomOrderText, AutoPieces.State(o, -1, true, false, names));
-            Assert.AreEqual(W.CustomOrderText, AutoPieces.State(o, -1, true, true, names, true), "1.2.0 sqt.b 0x1a8ead8: m tích thì không mặc định");
+            Assert.AreEqual(FarmWindow.DefaultOrderText, AutoPieces.State(o, -1, true, true, names));
+            Assert.AreEqual(FarmWindow.CustomOrderText, AutoPieces.State(o, -1, false, true, names), "sqs.b: cần cả hai ô");
+            Assert.AreEqual(FarmWindow.CustomOrderText, AutoPieces.State(o, -1, true, false, names));
+            Assert.AreEqual(FarmWindow.CustomOrderText, AutoPieces.State(o, -1, true, true, names, true), "1.2.0 sqt.b 0x1a8ead8: m tích thì không mặc định");
             AutoPieces.Reset(o, out rows45, out heart, out bool before);
             Assert.IsTrue(rows45 && heart && !before, "sqt.reset 0x1a8de78: k = l = true, m = false");
         }
@@ -102,10 +102,10 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { 1, 0, 2, 3, 5, 4, 6 }, o);
             Assert.AreEqual((false, true), (e, h));
             Assert.IsFalse(AutoPieces.Read("e=0", o, out e, out h));
-            CollectionAssert.AreEqual(W.DefaultPieceOrder, o);
+            CollectionAssert.AreEqual(FarmWindow.DefaultPieceOrder, o);
             Assert.AreEqual((false, true), (e, h), "ui/prefs2.out: 'e=0' → k 0, l 1");
             Assert.IsFalse(AutoPieces.Read("o=1,1,2;e=1", o, out e, out h));
-            CollectionAssert.AreEqual(W.DefaultPieceOrder, o);
+            CollectionAssert.AreEqual(FarmWindow.DefaultPieceOrder, o);
             Assert.AreEqual((true, true), (e, h));
             Assert.IsFalse(AutoPieces.Read("o=0,1,2,3,5,4,99;e=1;h=0", o, out e, out h));
             Assert.AreEqual((true, false), (e, h));
@@ -285,26 +285,26 @@ namespace Games.Tests
                 Transform t = Find<RectTransform>(root, "MobsTitle Rule").parent;
                 float Y(string name) => -Find<RectTransform>(t, name).anchoredPosition.y / HudStageSpec.Scale;
                 float X(string name) => Find<RectTransform>(t, name).anchoredPosition.x / HudStageSpec.Scale;
-                Assert.AreEqual(10 + Dy.Status, Y("Status"), 0.01f);
-                Assert.AreEqual(30 + Dy.Hint, Y("Second"), 0.01f);
-                Assert.AreEqual(47 + Dy.Hint, Y("StopNote"), 0.01f);
-                Assert.AreEqual(76 + Dy.Header, Y("MobsTitle"), 0.01f);
+                Assert.AreEqual(10 + TextDy.Status, Y("Status"), 0.01f);
+                Assert.AreEqual(30 + TextDy.Hint, Y("Second"), 0.01f);
+                Assert.AreEqual(47 + TextDy.Hint, Y("StopNote"), 0.01f);
+                Assert.AreEqual(76 + TextDy.Header, Y("MobsTitle"), 0.01f);
                 Assert.AreEqual(99, Y("MobsTitle Rule"), 0.01f, "gạch: nhãn 20 + padTop 3");
-                Assert.AreEqual(105 + Dy.Hint, Y("MobsHint"), 0.01f);
+                Assert.AreEqual(105 + TextDy.Hint, Y("MobsHint"), 0.01f);
                 Assert.AreEqual(124, Y("Mobs"), 0.01f);
-                Assert.AreEqual(318 + Dy.Header, Y("LevelTitle"), 0.01f);
+                Assert.AreEqual(318 + TextDy.Header, Y("LevelTitle"), 0.01f);
                 Assert.AreEqual(347, Y("LevelCheck 0"), 0.01f);
                 Assert.AreEqual(140, X("LevelCheck 1"), 0.01f);
-                Assert.AreEqual(381 + Dy.Hint, Y("LevelHelp"), 0.01f);
+                Assert.AreEqual(381 + TextDy.Hint, Y("LevelHelp"), 0.01f);
                 float potions = 381 + AutoSpec.Line.Hint(AutoSpec.Level.HelpLines) + 14;
-                Assert.AreEqual(potions + Dy.Header, Y("PotionTitle"), 0.01f);
+                Assert.AreEqual(potions + TextDy.Header, Y("PotionTitle"), 0.01f);
                 Assert.AreEqual(potions + 29, Y("Percent"), 0.01f, "tiêu đề 25 + padTop 4");
                 Assert.AreEqual(potions + 69, Y("MpPercent"), 0.01f, "hàng 36 + padTop 4");
                 Assert.AreEqual(AutoSpec.Potions.X, X("Percent"), 0.01f);
                 Assert.AreEqual(AutoSpec.Potions.X, X("MpPercent"), 0.01f, "hai ô số thẳng cột");
                 float pick = potions + 69 + 36 + 14;
-                Assert.AreEqual(pick + Dy.Header, Y("PickTitle"), 0.01f);
-                Assert.AreEqual(pick + 29 + Dy.Hint, Y("PickNote"), 0.01f);
+                Assert.AreEqual(pick + TextDy.Header, Y("PickTitle"), 0.01f);
+                Assert.AreEqual(pick + 29 + TextDy.Hint, Y("PickNote"), 0.01f);
                 Assert.AreEqual(pick + 48, Y("Check Tự nhặt rương rơi trong tầm"), 0.01f);
                 Assert.AreEqual(pick + 84, Y("Check Tự sửa đồ hỏng sau trận"), 0.01f);
                 Assert.AreEqual(pick + 120, Y("Check Nón"), 0.01f);

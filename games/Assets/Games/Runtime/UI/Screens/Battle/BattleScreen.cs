@@ -65,12 +65,12 @@ namespace Games.UI.Screens
         {
             ResultDialogView.CloseShown();
             Close();
-            (int w, int h) = Bu.StageSize();
+            (int w, int h) = BattleUi.StageSize();
             if (StageWidth > 0) w = StageWidth;
             var rng = new System.Random();
             RectTransform node = UiKit.Stretch(UiKit.Node("Stage", _host));
             _stage = new BattleStage(node, _start, App != null ? App.Character : null, App != null ? App.CharacterOptions : null, w, h, Scale, rng,
-                Bu.SafeInset());
+                BattleUi.SafeInset());
             _controller = new BattleController(_start, _source, _stage, rng);
             _controller.Left += OnLeft;
             _controller.Ended += ClosePick;
@@ -93,9 +93,9 @@ namespace Games.UI.Screens
         internal void Relayout()
         {
             if (_stage == null) return;
-            (int w, int h) = Bu.StageSize();
+            (int w, int h) = BattleUi.StageSize();
             if (StageWidth > 0) w = StageWidth;
-            float inset = Bu.SafeInset();
+            float inset = BattleUi.SafeInset();
             if (_stage.Stale(w, h, Scale, inset)) _stage.Layout(w, h, Scale, inset);
         }
 
@@ -156,7 +156,7 @@ namespace Games.UI.Screens
                 _settings.Close();
                 return;
             }
-            (int w, int h) = Bu.StageSize();
+            (int w, int h) = BattleUi.StageSize();
             if (StageWidth > 0) w = StageWidth;
             _settings = BattleSettingsPanel.Open(_host, w, h, _stage.Buttons.SettingsButton, () => _settings = null);
         }

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Specs;
-using L = Games.Core.Specs.SkillTreeSpec.Line;
+using TreeLine = Games.Core.Specs.SkillTreeSpec.Line;
 
 namespace Games.Core.Skills
 {
@@ -14,8 +14,8 @@ namespace Games.Core.Skills
             Text = text; Font = font; Color = color; Gap = gap;
         }
 
-        public int Height => L.Height[Font];
-        public int Size => L.FontSize[Font];
+        public int Height => TreeLine.Height[Font];
+        public int Size => TreeLine.FontSize[Font];
     }
 
     // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4

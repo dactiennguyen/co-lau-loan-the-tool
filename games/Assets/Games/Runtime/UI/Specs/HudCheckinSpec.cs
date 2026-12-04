@@ -2,10 +2,10 @@ using UnityEngine;
 
 namespace Games.UI.Specs
 {
-    // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs
+    // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs: số đo chép từ HudPanels.cs cũ, nay dùng ở WelfareWindow.cs, WelfarePortraitTabs.cs
     public static class HudCheckinSpec
     {
-        // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs
+        // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs: số đo chép từ HudPanels.cs cũ, nay dùng ở WelfareWindow.cs, WelfarePortraitTabs.cs
         public static class Window
         {
             public static readonly Rect Box = new Rect(18, 9, 1045, 480);

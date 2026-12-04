@@ -51,7 +51,7 @@ namespace Games.Tests
             }
             start.Kind = kind;
             var rng = new System.Random(seed);
-            RectTransform root = Bu.Node(_host.transform, "Stage");
+            RectTransform root = BattleUi.Node(_host.transform, "Stage");
             _stage = new BattleStage(root, start, look, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, rng);
             _ctl = new BattleController(start, _src, _stage, rng);
             _ctl.Begin();
@@ -226,7 +226,7 @@ namespace Games.Tests
                     for (int t = 0; t < 19; t++)
                     {
                         (int x, int y) = cycle[t % 5];
-                        Assert.Less(Vector2.Distance(new Vector2(x * Bu.S, -y * Bu.S), seen[hit + 1 + t]), 1e-3f, "camera sqla.i += (−k, l) trong sqla.k() 0x10d93fc, q = " + (19 - t));
+                        Assert.Less(Vector2.Distance(new Vector2(x * BattleUi.Scale, -y * BattleUi.Scale), seen[hit + 1 + t]), 1e-3f, "camera sqla.i += (−k, l) trong sqla.k() 0x10d93fc, q = " + (19 - t));
                     }
                     Assert.Less(seen[hit + 20].magnitude, 1e-3f);
                 }
@@ -263,7 +263,7 @@ namespace Games.Tests
         {
             foreach (string key in new[] { BattleFighterSpec.Fx.Dash, BattleFighterSpec.Fx.Swing, BattleFighterSpec.Fx.HitMiss, BattleFighterSpec.Fx.HitBlock,
                          BattleFighterSpec.Fx.HitHeavy, BattleFighterSpec.Fx.Hit, BattleFighterSpec.Fx.Roar, SkillFxSpec.Icons.UpSound, SkillFxSpec.Icons.DownSound })
-                Assert.IsNotNull(Bu.Art.Sound(key), key);
+                Assert.IsNotNull(BattleUi.Art.Sound(key), key);
         }
 
         [Test]
@@ -275,11 +275,11 @@ namespace Games.Tests
                 HudPrefs.CharacterScale = 150;
                 Open(7);
                 RectTransform shadow = (RectTransform)_host.transform.Find("Stage/Center/Fighters/Player/Shadow");
-                Assert.AreEqual(38 * 1.5f * Bu.S, shadow.sizeDelta.x, 0.01f, "bóng vẽ trong ma trận sqll.a11 0x11c5d54; 77 / 2 = 38 (sqj.e2 0x1e060dc)");
-                Assert.AreEqual(8 * 1.5f * Bu.S, shadow.sizeDelta.y, 0.01f, "17 / 2 = 8");
+                Assert.AreEqual(38 * 1.5f * BattleUi.Scale, shadow.sizeDelta.x, 0.01f, "bóng vẽ trong ma trận sqll.a11 0x11c5d54; 77 / 2 = 38 (sqj.e2 0x1e060dc)");
+                Assert.AreEqual(8 * 1.5f * BattleUi.Scale, shadow.sizeDelta.y, 0.01f, "17 / 2 = 8");
                 (float x, float y, float w, float h) box = _stage.Fighter(0).Box;
-                Assert.AreEqual((box.x + box.w / 2 + (-6 - 19) * 1.5f) * Bu.S, shadow.anchoredPosition.x, 0.01f, "sqcg.a 0x9477d4: G.h = 2 ở bên 0 → lùi round(4·38/26) = 6");
-                Assert.AreEqual(-(box.y + box.h - BattleFighterSpec.Shadow.Drop * 1.5f) * Bu.S, shadow.anchoredPosition.y, 0.01f);
+                Assert.AreEqual((box.x + box.w / 2 + (-6 - 19) * 1.5f) * BattleUi.Scale, shadow.anchoredPosition.x, 0.01f, "sqcg.a 0x9477d4: G.h = 2 ở bên 0 → lùi round(4·38/26) = 6");
+                Assert.AreEqual(-(box.y + box.h - BattleFighterSpec.Shadow.Drop * 1.5f) * BattleUi.Scale, shadow.anchoredPosition.y, 0.01f);
             }
             finally
             {
@@ -586,10 +586,10 @@ namespace Games.Tests
             Assert.IsFalse(_stage.Panel(0).TimeBar);
             Image fill = _host.transform.GetComponentsInChildren<Image>(true).First(i => i.name == "Power" && i.transform.parent.parent.name == "Opponent Panel");
             Image trough = _host.transform.GetComponentsInChildren<Image>(true).First(i => i.name == "Power Trough" && i.transform.parent.parent.name == "Opponent Panel");
-            if (Bu.Art != null && Bu.Art.Get(BattleViewSpec.Side.TimeFill) != null)
+            if (BattleUi.Art != null && BattleUi.Art.Get(BattleViewSpec.Side.TimeFill) != null)
             {
-                Assert.AreEqual(Bu.Art.Get(BattleViewSpec.Side.TimeFill), fill.sprite);
-                Assert.AreEqual(Bu.Art.Get(BattleViewSpec.Side.TimeTrough), trough.sprite);
+                Assert.AreEqual(BattleUi.Art.Get(BattleViewSpec.Side.TimeFill), fill.sprite);
+                Assert.AreEqual(BattleUi.Art.Get(BattleViewSpec.Side.TimeTrough), trough.sprite);
             }
             BattleFlow f = _ctl.Flow;
             int periodS = f.TurnMs / BattleClockSpec.SecondMs;

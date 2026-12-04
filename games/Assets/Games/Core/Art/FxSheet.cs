@@ -98,20 +98,20 @@ namespace Games.Core.Art
 
         sealed class Reader
         {
-            readonly byte[] _b;
+            readonly byte[] _bytes;
             public int At;
-            public Reader(byte[] b) { _b = b; }
-            public bool Done => At == _b.Length;
+            public Reader(byte[] b) { _bytes = b; }
+            public bool Done => At == _bytes.Length;
 
             void Need(int n)
             {
-                if (At + n > _b.Length) throw new FormatException("Hết dữ liệu .fx ở byte " + At);
+                if (At + n > _bytes.Length) throw new FormatException("Hết dữ liệu .fx ở byte " + At);
             }
 
-            public int U8() { Need(1); return _b[At++]; }
-            public int U16() { Need(2); int v = _b[At] << 8 | _b[At + 1]; At += 2; return v; }
+            public int U8() { Need(1); return _bytes[At++]; }
+            public int U16() { Need(2); int v = _bytes[At] << 8 | _bytes[At + 1]; At += 2; return v; }
             public int I16() => (short)U16();
-            public int I32() { Need(4); int v = _b[At] << 24 | _b[At + 1] << 16 | _b[At + 2] << 8 | _b[At + 3]; At += 4; return v; }
+            public int I32() { Need(4); int v = _bytes[At] << 24 | _bytes[At + 1] << 16 | _bytes[At + 2] << 8 | _bytes[At + 3]; At += 4; return v; }
         }
     }
 }

@@ -1,5 +1,5 @@
 using System;
-using O = Games.Core.Specs.SkillFxSpec.Orbs;
+using OrbsFx = Games.Core.Specs.SkillFxSpec.Orbs;
 
 namespace Games.Core.Battle
 {
@@ -14,16 +14,16 @@ namespace Games.Core.Battle
         public readonly Orb[] Orbs;
         public int Stage, Gather;
         public bool Running = true;
-        readonly int _p, _q;
+        readonly int _targetX, _targetY;
         readonly Func<int, bool> _ended;
 
-        public OrbSwarm(int[] xs, int[] ys, int p, int q, Func<int, bool> ended)
+        public OrbSwarm(int[] xs, int[] ys, int targetX, int targetY, Func<int, bool> ended)
         {
-            int n = Math.Min(O.Max, xs.Length);
+            int n = Math.Min(OrbsFx.Max, xs.Length);
             Orbs = new Orb[n];
             for (int i = 0; i < n; i++) Orbs[i] = new Orb { X = xs[i], Y = ys[i] };
-            _p = p;
-            _q = q;
+            _targetX = targetX;
+            _targetY = targetY;
             _ended = ended;
         }
 
@@ -36,15 +36,15 @@ namespace Games.Core.Battle
             switch (Stage)
             {
                 case 0:
-                    Gather = O.Gather;
+                    Gather = OrbsFx.Gather;
                     foreach (Orb o in Orbs)
                     {
                         o.Visible = true;
-                        o.Action = O.Fly;
+                        o.Action = OrbsFx.Fly;
                         o.Tick = 0;
-                        o.Tx = _p + signed() % O.Spread;
-                        o.Ty = _q + signed() % O.Spread;
-                        int n = O.FlightBase + rand(O.FlightRandom);
+                        o.Tx = _targetX + signed() % OrbsFx.Spread;
+                        o.Ty = _targetY + signed() % OrbsFx.Spread;
+                        int n = OrbsFx.FlightBase + rand(OrbsFx.FlightRandom);
                         o.Vx = Math.Max(1, Math.Abs(o.Tx - o.X) / n);
                         o.Vy = Math.Max(1, Math.Abs(o.Ty - o.Y) / n);
                     }
@@ -55,7 +55,7 @@ namespace Games.Core.Battle
                     {
                         foreach (Orb o in Orbs)
                         {
-                            o.Action = O.Wait;
+                            o.Action = OrbsFx.Wait;
                             o.Tick = 0;
                         }
                         Stage = 2;
@@ -65,17 +65,17 @@ namespace Games.Core.Battle
                     int seen = 0;
                     foreach (Orb o in Orbs)
                     {
-                        if (o.Action == O.Wait)
+                        if (o.Action == OrbsFx.Wait)
                         {
                             o.X = Toward(o.X, o.Tx, o.Vx);
                             o.Y = Toward(o.Y, o.Ty, o.Vy);
                             if (o.X == o.Tx && o.Y == o.Ty)
                             {
-                                o.Action = O.Pop;
+                                o.Action = OrbsFx.Pop;
                                 o.Tick = 0;
                             }
                         }
-                        else if (o.Visible && o.Action == O.Pop && _ended(o.Tick)) o.Visible = false;
+                        else if (o.Visible && o.Action == OrbsFx.Pop && _ended(o.Tick)) o.Visible = false;
                         if (o.Visible) seen++;
                     }
                     if (seen == 0) Running = false;

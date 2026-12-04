@@ -230,8 +230,8 @@ namespace Games.Tests
         public void Body_coordinates_shrink_around_the_feet()
         {
             SkillStage s = Stage(0.5f);
-            Assert.AreEqual(SkillStage.Round(180 + (100 - 180) * 0.5f), s.D(0, 100));
-            Assert.AreEqual(SkillStage.Round(320 + (200 - 320) * 0.5f), s.E(0, 200));
+            Assert.AreEqual(SkillStage.Round(180 + (100 - 180) * 0.5f), s.ScaledX(0, 100));
+            Assert.AreEqual(SkillStage.Round(320 + (200 - 320) * 0.5f), s.ScaledY(0, 200));
         }
 
         [Test]
@@ -264,6 +264,71 @@ namespace Games.Tests
             while (swarm.Running && ticks++ < 200) swarm.Step(n => 0, () => 0);
             Assert.IsFalse(swarm.Running);
             Assert.Less(ticks, 20);
+        }
+
+        public class CastWaits
+        {
+            static SkillStage Stage()
+            {
+                var s = new SkillStage { BoardX = 342, BoardY = 93, Zoom = 1, ScreenWidth = 1068 };
+                s.Boxes[0] = new SkillBox(232, 339, 84, 81, 1, 1);
+                s.Boxes[1] = new SkillBox(759, 339, 84, 81, 1, 2);
+                return s;
+            }
+
+            static int A74(int code, IReadOnlyList<int> targets, IReadOnlyList<int> cells, params int[] rolls)
+            {
+                var queue = new Queue<int>(rolls);
+                return SkillScript.Plan(code, 0, Stage(), targets, cells, n => queue.Count > 0 ? queue.Dequeue() : 0).Wait;
+            }
+
+            static readonly int[] None = new int[0];
+
+            static readonly int[] Two = { 5, 37 }, Three = { 9, 36, 50 }, One = { 29 }, Six = { 12, 61, 24, 8, 57, 39 };
+
+            [Test]
+            public void A74_returns_the_emulated_value_for_every_fixed_code()
+            {
+                var table = new Dictionary<int, int>
+                {
+                    { 1002, 7 }, { 2001, 7 }, { 2002, 7 }, { 1004, 7 }, { 1005, 7 }, { 1008, 7 }, { 2004, 7 }, { 4005, 7 },
+                    { 1003, 37 }, { 2005, 37 }, { 4004, 37 }, { 2003, 11 }, { 4001, 11 }, { 4002, 12 }, { 4003, 10 }, { 2006, 2 }, { 2008, -3 },
+                };
+                foreach (KeyValuePair<int, int> kv in table)
+                    Assert.AreEqual(kv.Value, A74(kv.Key, Three, Six, 3, 8, 1, 12, 5, 9), "a74 của " + kv.Key);
+            }
+
+            [Test]
+            public void A74_of_the_delay_skills_is_the_largest_delay_with_its_floor_minus_three()
+            {
+                Assert.AreEqual(15, A74(1000, Two, None, 8, 1), "1000: max(15, 18, 11) − 3");
+                Assert.AreEqual(12, A74(1000, Two, None, 0, 0), "1000: sàn 15");
+                Assert.AreEqual(15, A74(4000, Two, None, 8, 1));
+                Assert.AreEqual(19, A74(4008, Three, None, 8, 1, 12), "4008 như 1000/4000 (giả lập: 22 − 3)");
+                Assert.AreEqual(12, A74(4008, Three, None, 0, 0, 0));
+                Assert.AreEqual(27, A74(1001, None, Six), "1001: 10 + 4(n − 1) − 3, n = 6");
+                Assert.AreEqual(7, A74(1006, One, None, 3), "1006: max(10, 4 + 3) − 3");
+                Assert.AreEqual(13, A74(1007, Two, None, 3, 6), "1007: max(10, 13, 16) − 3");
+                Assert.AreEqual(10, A74(4006, One, None, 3), "4006: max(10, 13) − 3");
+                Assert.AreEqual(7, A74(4006, One, None, 0));
+                Assert.AreEqual(15, A74(4007, Two, None, 3, 8), "4007: M − 3, M = 18");
+                Assert.AreEqual(7, A74(4007, Two, None, 0, 0));
+                Assert.AreEqual(20, A74(2007, Three, None, 3, 8, 1), "2007: M − 3, M = 23 (bước 2i không tính)");
+                Assert.AreEqual(12, A74(2007, Three, None, 0, 0, 0));
+                Assert.AreEqual(47, A74(2000, None, Six), "2000: 5n + 12, n = 6 ô + đích");
+            }
+
+            [Test]
+            public void Skill_wait_is_paced_from_steps_with_the_phoenix_floor()
+            {
+                Assert.AreEqual((0, -3, 1, 2, 2, 7, 17), (StepPacer.Ticks(0), StepPacer.Ticks(-3), StepPacer.Ticks(1), StepPacer.Ticks(2), StepPacer.Ticks(3),
+                    StepPacer.Ticks(10), StepPacer.Ticks(25)));
+                Assert.AreEqual(18, SkillScript.CastWait(1008, 7), "1008: max(7, 16) + 10 = 26 → 18");
+                Assert.AreEqual(12, SkillScript.CastWait(1002, 7), "7 + 10 = 17 → 12");
+                Assert.AreEqual(7, SkillScript.CastWait(2008, -3), "max(−3, 0) + 10 = 10 → 7");
+                Assert.AreEqual(32, SkillScript.CastWait(1003, 37), "37 + 10 = 47 → 32");
+                Assert.AreEqual(17, SkillScript.CastWait(1000, 15));
+            }
         }
     }
 }

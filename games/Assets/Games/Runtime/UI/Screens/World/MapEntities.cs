@@ -634,8 +634,8 @@ namespace Games.UI.Screens
 
             public void Animate(float alpha)
             {
-                DrawnA = _walker.A + PetSmoothing.Offset(_walker.PrevA, _walker.A, alpha, PetSpec.Smooth.Limit);
-                DrawnB = _walker.B + PetSmoothing.Offset(_walker.PrevB, _walker.B, alpha, PetSpec.Smooth.Limit);
+                DrawnA = _walker.X + PetSmoothing.Offset(_walker.PrevX, _walker.X, alpha, PetSpec.Smooth.Limit);
+                DrawnB = _walker.Y + PetSmoothing.Offset(_walker.PrevY, _walker.Y, alpha, PetSpec.Smooth.Limit);
                 long tick = _layer._ticks;
                 if (_sprite != null)
                 {
@@ -646,8 +646,8 @@ namespace Games.UI.Screens
                 }
                 float nameWidth = _name.preferredWidth / _layer._unit;
                 (float left, float top, float width) = MobLabel.Box(_walker, nameWidth, _kind.element);
-                left += DrawnA - _walker.A;
-                top += DrawnB - _walker.B;
+                left += DrawnA - _walker.X;
+                top += DrawnB - _walker.Y;
                 _label.anchoredPosition = new Vector2(left, -top) * _layer._unit;
                 _box.rectTransform.anchoredPosition = Vector2.zero;
                 _box.rectTransform.sizeDelta = new Vector2(width, MobSpec.Label.Height) * _layer._unit;

@@ -290,7 +290,7 @@ rơi](../events/06-map-mobs.md#vào-bản-đồ-và-cú-rơi).
 Không làm theo checklist, cần xem lại: **#5 camera −218.** `sqt.a(sqno)` đặt mép trên = `m.b − (cao >> 1)` (`sqt.n = (c >> 1, d >> 1)`,
 06-map-mobs, code-sources), nên y = 5 cho −242, không phải 8 + 24 − 250 = −218. `Follow()` giữ công thức cũ.
 
-Mock: `Editor/UiMock.Fix07.cs` (mới, một dòng gọi trong `UiMock.cs`), `Dev/MapSpawnPoses.cs`, `Dev/MockWing.cs`: `fix07:mock:M24+x=447+y=5+ticks=N`
+Mock: `Editor/UiMock.MapSpawn.cs` (mới, một dòng gọi trong `UiMock.cs`), `Dev/MapSpawnPoses.cs`, `Dev/MockWing.cs`: `fix07:mock:M24+x=447+y=5+ticks=N`
 (nhân vật mock mặc Cánh Quỷ, lơ lửng), thêm `+wing=0` để cởi cánh; `fix07:spawn:<world spec>+ticks=N` cho nhân vật cấp 15 của `world:`.
 Lưu ý: các kịch bản `world:`/`mock-*` cũ viết y theo kiểu chân; nay y là đỉnh hitbox như game, nên nhân vật xuất hiện thấp hơn 48 đơn vị
 rồi rơi/đứng theo lưới.

@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-using W = Games.Core.Specs.AutoFarmSpec.Window;
+using FarmWindow = Games.Core.Specs.AutoFarmSpec.Window;
 
 namespace Games.Core.Battle
 {
@@ -12,7 +12,7 @@ namespace Games.Core.Battle
     public static class AutoPieces
     {
         /// <summary>Bản chép của <see cref="W.DefaultPieceOrder"/>.</summary>
-        public static int[] Default() => (int[])W.DefaultPieceOrder.Clone();
+        public static int[] Default() => (int[])FarmWindow.DefaultPieceOrder.Clone();
 
         /// <summary><c>com.g.b.sqt</c> 0x27d6644: <c>f = (f == i) ? −1 : i</c>, chạm lại quân đang chọn thì bỏ chọn.</summary>
         public static int Tap(int chosen, int i) => chosen == i ? -1 : i;
@@ -32,9 +32,9 @@ namespace Games.Core.Battle
         /// trước khi dùng kỹ năng" (<c>m</c>) không tích.</summary>
         public static bool IsDefault(int[] order, bool rows45, bool heart, bool beforeSkill = false)
         {
-            if (!rows45 || !heart || beforeSkill || order == null || order.Length != W.DefaultPieceOrder.Length) return false;
+            if (!rows45 || !heart || beforeSkill || order == null || order.Length != FarmWindow.DefaultPieceOrder.Length) return false;
             for (int i = 0; i < order.Length; i++)
-                if (order[i] != W.DefaultPieceOrder[i]) return false;
+                if (order[i] != FarmWindow.DefaultPieceOrder[i]) return false;
             return true;
         }
 
@@ -44,7 +44,7 @@ namespace Games.Core.Battle
         /// <summary>1.2.0 <c>sqt.reset()</c> 0x1a8de78: thêm <c>m = false</c>.</summary>
         public static void Reset(int[] order, out bool rows45, out bool heart, out bool beforeSkill)
         {
-            Array.Copy(W.DefaultPieceOrder, order, Math.Min(order.Length, W.DefaultPieceOrder.Length));
+            Array.Copy(FarmWindow.DefaultPieceOrder, order, Math.Min(order.Length, FarmWindow.DefaultPieceOrder.Length));
             rows45 = heart = true;
             beforeSkill = false;
         }
@@ -52,7 +52,7 @@ namespace Games.Core.Battle
         /// <summary>Dòng trạng thái (<c>sqp.c()</c> 0x27db9ec).</summary>
         public static string State(int[] order, int chosen, bool rows45, bool heart, string[] names, bool beforeSkill = false) =>
             chosen >= 0 ? $"Đang chọn: {names[order[chosen]]} (hạng {chosen + 1})."
-            : IsDefault(order, rows45, heart, beforeSkill) ? W.DefaultOrderText : W.CustomOrderText;
+            : IsDefault(order, rows45, heart, beforeSkill) ? FarmWindow.DefaultOrderText : FarmWindow.CustomOrderText;
 
         /// <summary><c>sqs.d()</c> 0x1a19d44: <c>o=0,1,2,3,5,4,70;e=1;h=1</c> (bản làm lại ghi mã quân 0…6).</summary>
         public static string Write(int[] order, bool rows45, bool heart) =>
@@ -112,9 +112,9 @@ namespace Games.Core.Battle
         public static int PotionPct(string text)
         {
             string t = text?.Trim();
-            if (string.IsNullOrEmpty(t)) return W.PotionEmpty;
-            if (!long.TryParse(t, NumberStyles.None, CultureInfo.InvariantCulture, out long v)) return W.PotionEmpty;
-            return (int)Math.Max(W.PotionMin, Math.Min(W.PotionMax, v));
+            if (string.IsNullOrEmpty(t)) return FarmWindow.PotionEmpty;
+            if (!long.TryParse(t, NumberStyles.None, CultureInfo.InvariantCulture, out long v)) return FarmWindow.PotionEmpty;
+            return (int)Math.Max(FarmWindow.PotionMin, Math.Min(FarmWindow.PotionMax, v));
         }
     }
 }

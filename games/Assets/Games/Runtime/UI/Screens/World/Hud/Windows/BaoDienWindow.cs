@@ -10,22 +10,22 @@ namespace Games.UI.Screens
         public void BaoDien()
         {
             RectTransform root = Begin("BaoDien", false);
-            Image bg = Hu.Img(root, "Background", HudFrameSpec.FullScreen.Background, 0, 0, 0, 0);
+            Image bg = HudUi.Img(root, "Background", HudFrameSpec.FullScreen.Background, 0, 0, 0, 0);
             UiKit.Stretch(bg.rectTransform);
             bg.raycastTarget = true;
             AspectRatioFitter fit = bg.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             fit.aspectRatio = HudFrameSpec.FullScreen.Aspect;
-            Image plate = Hu.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, HudBaoDienSpec.PlateRect, Edge.T);
-            Hu.Txt(plate.transform, "Title", "Bảo Điển", HudBaoDienSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, HudBaoDienSpec.Title,
+            Image plate = HudUi.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, HudBaoDienSpec.PlateRect, Edge.T);
+            HudUi.Txt(plate.transform, "Title", "Bảo Điển", HudBaoDienSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, HudBaoDienSpec.Title,
                 Edge.TL, HudFontSpec.Outline, UiColor.Of(Palette.Hud.TitleStroke));
-            RectTransform top = Hu.Node(root, "Tabs", HudBaoDienSpec.Tabs, Edge.T);
+            RectTransform top = HudUi.Node(root, "Tabs", HudBaoDienSpec.Tabs, Edge.T);
             Image content = Panel(root, "Content", 0, 0, 0, 0);
             content.rectTransform.anchorMin = new Vector2(0, 0);
             content.rectTransform.anchorMax = new Vector2(1, 1);
             content.rectTransform.offsetMin = new Vector2(HudBaoDienSpec.ContentMin.x * HudStageSpec.Scale, HudBaoDienSpec.ContentMin.y * HudStageSpec.Scale);
             content.rectTransform.offsetMax = new Vector2(HudBaoDienSpec.ContentMax.x * HudStageSpec.Scale, HudBaoDienSpec.ContentMax.y * HudStageSpec.Scale);
-            Text empty = Hu.Txt(content.transform, "Empty", "Hiện chưa có mùa Bảo Điển nào", HudBaoDienSpec.EmptySize, UiColor.Of(Palette.Gray), false,
+            Text empty = HudUi.Txt(content.transform, "Empty", "Hiện chưa có mùa Bảo Điển nào", HudBaoDienSpec.EmptySize, UiColor.Of(Palette.Gray), false,
                 TextAnchor.MiddleCenter, 0, 0, 0, 0);
             UiKit.Stretch(empty.rectTransform);
             string[] names = { "Bảo Điển", "Nhiệm vụ" };
@@ -42,8 +42,8 @@ namespace Games.UI.Screens
             }
             // Dọc: sqr.h() đặt nút ở (W − 40, 4) (HudBaoDienSpec.Portrait); neo phải nên tính theo khung ngang.
             Rect closeRect = StageMode.Portrait ? HudBaoDienSpec.Portrait.Close(HudStageSpec.Width) : HudBaoDienSpec.CloseRect;
-            Image close = Hu.Img(root, "Close", HudFrameSpec.Dialog.Close, closeRect, Edge.TR);
-            Hu.Click(close, Close);
+            Image close = HudUi.Img(root, "Close", HudFrameSpec.Dialog.Close, closeRect, Edge.TR);
+            HudUi.Click(close, Close);
         }
     }
 }

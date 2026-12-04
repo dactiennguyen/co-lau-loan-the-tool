@@ -73,14 +73,14 @@ namespace Games.UI
             float w = Spec.Width, h = Spec.Height;
             float x = JavaRound((HudStageSpec.Width - w) / 2);
             float top = HudStageSpec.Height - JavaRound((HudStageSpec.Height - h) / 2) - h;
-            Image frame = Hu.Nine(root, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
+            Image frame = HudUi.Nine(root, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
                 DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder, x, top, w, h, Edge.C);
             frame.raycastTarget = true;
             Box = frame.rectTransform;
             float inset = Spec.DialogPad + Spec.DialogSpace;
             float spinX = inset + Mathf.Floor(Spec.CellPad + (Spec.TableW - 2 * Spec.CellPad - Spec.Spinner) / 2);
-            Spinner = Hu.Node(frame.transform, "Spinner", spinX, inset + Spec.CellPad, Spec.Spinner, Spec.Spinner);
-            Label = Hu.Txt(frame.transform, "Label", Spec.Text, Spec.LabelSize, Color.white, true, TextAnchor.MiddleCenter,
+            Spinner = HudUi.Node(frame.transform, "Spinner", spinX, inset + Spec.CellPad, Spec.Spinner, Spec.Spinner);
+            Label = HudUi.Txt(frame.transform, "Label", Spec.Text, Spec.LabelSize, Color.white, true, TextAnchor.MiddleCenter,
                 inset + Spec.CellPad, inset + Spec.Spinner + 2 * Spec.CellPad + Spec.LabelTop, Spec.LabelWidth, Spec.LabelH, Edge.TL,
                 HudFontSpec.Outline, Color.black);
             BuildSpinner();

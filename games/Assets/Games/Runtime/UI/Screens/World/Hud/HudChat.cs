@@ -29,11 +29,11 @@ namespace Games.UI.Screens
 
             RectTransform outside = UiKit.Stretch(UiKit.Node("Outside", root));
             _panel = outside.gameObject;
-            Image bg = Hu.Nine(outside, "Panel", Spec.Panel, Spec.PanelSlice, Spec.PanelRect, Edge.BL);
+            Image bg = HudUi.Nine(outside, "Panel", Spec.Panel, Spec.PanelSlice, Spec.PanelRect, Edge.BL);
             bg.raycastTarget = true;
             _bg = bg.transform;
 
-            RectTransform view = Hu.Node(bg.transform, "Messages", Spec.Messages);
+            RectTransform view = HudUi.Node(bg.transform, "Messages", Spec.Messages);
             view.gameObject.AddComponent<RectMask2D>();
             _list = UiKit.Node("Content", view);
             _list.anchorMin = new Vector2(0, 0);
@@ -53,16 +53,16 @@ namespace Games.UI.Screens
             _scroll.movementType = ScrollRect.MovementType.Clamped;
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
 
-            Image expand = Hu.Img(bg.transform, "Expand", Spec.Expand, Spec.ExpandRect);
-            Hu.Click(expand, () => Expand?.Invoke());
+            Image expand = HudUi.Img(bg.transform, "Expand", Spec.Expand, Spec.ExpandRect);
+            HudUi.Click(expand, () => Expand?.Invoke());
 
-            Image channel = Hu.Nine(bg.transform, "Channel", Spec.Channel, Spec.ChannelSlice, Spec.ChannelRect);
-            Hu.Txt(channel.transform, "Label", "Lân cận", Spec.ChannelSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.ChannelRect.width, Spec.ChannelRect.height, Edge.TL, HudFontSpec.Outline);
+            Image channel = HudUi.Nine(bg.transform, "Channel", Spec.Channel, Spec.ChannelSlice, Spec.ChannelRect);
+            HudUi.Txt(channel.transform, "Label", "Lân cận", Spec.ChannelSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.ChannelRect.width, Spec.ChannelRect.height, Edge.TL, HudFontSpec.Outline);
             var style = new InputStyle
             {
-                Sprite = Hu.Sliced(Spec.Input, Spec.InputSlice),
+                Sprite = HudUi.Sliced(Spec.Input, Spec.InputSlice),
                 PixelsPerUnitMultiplier = HudArt.Density(Spec.Input) / HudStageSpec.Scale,
-                Font = Hu.Art != null ? Hu.Art.body : null,
+                Font = HudUi.Art != null ? HudUi.Art.body : null,
                 FontSize = Mathf.RoundToInt(Spec.InputFontSize * HudStageSpec.Scale),
                 Text = Color.white,
                 Placeholder = HudColorSpec.Gdx.LightGray,
@@ -71,25 +71,25 @@ namespace Games.UI.Screens
                 Transition = Selectable.Transition.None,
             };
             _input = UiKit.Input("Input", bg.transform, "Nhập tin nhắn...", InputKind.Text, Spec.MaxChars, style);
-            Hu.Put((RectTransform)_input.transform, Spec.InputRect);
+            HudUi.Put((RectTransform)_input.transform, Spec.InputRect);
             _input.onEndEdit.AddListener(_ => { if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) Submit(); });
-            Image send = Hu.Img(bg.transform, "Send", Spec.Send, Spec.SendRect);
-            Hu.Click(send, Submit);
+            Image send = HudUi.Img(bg.transform, "Send", Spec.Send, Spec.SendRect);
+            HudUi.Click(send, Submit);
             if (StageMode.Portrait)
             {
                 (int sw, int sh) = StageSize.Current();
                 Rect panel = Spec.Portrait.Panel(sw, sh);
-                Hu.PutPortrait(bg.rectTransform, Edge.BL, panel);
-                Hu.Put(view, Spec.Portrait.Messages(panel.width, panel.height));
-                Hu.Put(expand.rectTransform, Spec.Portrait.Expand(panel.width));
-                Hu.Put(channel.rectTransform, Spec.Portrait.Channel(panel.height));
-                Hu.Put((RectTransform)_input.transform, Spec.Portrait.Input(panel.width, panel.height));
-                Hu.Put(send.rectTransform, Spec.Portrait.Send(panel.width, panel.height));
+                HudUi.PutPortrait(bg.rectTransform, Edge.BL, panel);
+                HudUi.Put(view, Spec.Portrait.Messages(panel.width, panel.height));
+                HudUi.Put(expand.rectTransform, Spec.Portrait.Expand(panel.width));
+                HudUi.Put(channel.rectTransform, Spec.Portrait.Channel(panel.height));
+                HudUi.Put((RectTransform)_input.transform, Spec.Portrait.Input(panel.width, panel.height));
+                HudUi.Put(send.rectTransform, Spec.Portrait.Send(panel.width, panel.height));
             }
 
-            Image open = Hu.Img(root, "ChatButton", Spec.Button, Spec.ButtonRect, Edge.BL);
-            Hu.Click(open, Open);
-            if (StageMode.Portrait) Hu.PutPortrait(open.rectTransform, Edge.BL, Spec.PortraitButtonRect);
+            Image open = HudUi.Img(root, "ChatButton", Spec.Button, Spec.ButtonRect, Edge.BL);
+            HudUi.Click(open, Open);
+            if (StageMode.Portrait) HudUi.PutPortrait(open.rectTransform, Edge.BL, Spec.PortraitButtonRect);
             else open.gameObject.AddComponent<HudLiveX>().x = HudLogic.ChatButtonX;
             _button = open.gameObject;
             _panel.SetActive(false);
@@ -193,7 +193,7 @@ namespace Games.UI.Screens
             h.spacing = Spec.ColumnSpacing * HudStageSpec.Scale;
             Text Column(string n, string value, Color color, bool fill)
             {
-                Text t = Hu.Txt(row, n, value, Spec.LineSize, color, false, TextAnchor.UpperLeft, Spec.Column);
+                Text t = HudUi.Txt(row, n, value, Spec.LineSize, color, false, TextAnchor.UpperLeft, Spec.Column);
                 t.supportRichText = false;
                 t.lineSpacing = Spec.WrapLineSpacing;
                 LayoutElement le = t.gameObject.AddComponent<LayoutElement>();

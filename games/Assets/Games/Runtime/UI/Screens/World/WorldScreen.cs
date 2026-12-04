@@ -527,11 +527,11 @@ namespace Games.UI.Screens
 
         sealed class WelfareHandler : IWelfareHandler
         {
-            readonly RemoteWelfare _w;
-            public WelfareHandler(RemoteWelfare w) => _w = w;
-            public void Opened() => _w.Open();
-            public string CheckIn() => _w.CheckIn() ? "" : RemoteWorldSource.Lost;
-            public string Claim(int part, uint id) => _w.Claim(part, id) ? "" : RemoteWorldSource.Lost;
+            readonly RemoteWelfare _remote;
+            public WelfareHandler(RemoteWelfare w) => _remote = w;
+            public void Opened() => _remote.Open();
+            public string CheckIn() => _remote.CheckIn() ? "" : RemoteWorldSource.Lost;
+            public string Claim(int part, uint id) => _remote.Claim(part, id) ? "" : RemoteWorldSource.Lost;
         }
 
         void OnChat(ChatMessage m) => ShowChat(m, true);

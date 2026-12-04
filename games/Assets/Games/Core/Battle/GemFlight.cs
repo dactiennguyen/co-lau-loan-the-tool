@@ -1,6 +1,5 @@
 using System;
 using Games.Core.Specs;
-using P = Games.Core.Specs.BattleParticleSpec;
 
 namespace Games.Core.Battle
 {
@@ -17,10 +16,10 @@ namespace Games.Core.Battle
         }
 
         public static GemTarget Bar(int x, int y, int w, int h) =>
-            new GemTarget(x + w / 2, y + h / 2, w - P.Burst.BarTrim, h - P.Burst.BarTrim);
+            new GemTarget(x + w / 2, y + h / 2, w - BattleParticleSpec.Burst.BarTrim, h - BattleParticleSpec.Burst.BarTrim);
 
         public static GemTarget Fighter(int x, int y, int w, int h) =>
-            new GemTarget(x + w / 2, y + h / 2, w / P.Burst.FighterShrink, h / P.Burst.FighterShrink);
+            new GemTarget(x + w / 2, y + h / 2, w / BattleParticleSpec.Burst.FighterShrink, h / BattleParticleSpec.Burst.FighterShrink);
     }
 
     public sealed class CrystalFlight
@@ -37,7 +36,7 @@ namespace Games.Core.Battle
             Y = y;
             _toX = toX;
             _toY = toY;
-            int s = P.SwingBase + next(P.SwingRandom);
+            int s = BattleParticleSpec.SwingBase + next(BattleParticleSpec.SwingRandom);
             int adx = Math.Abs(x - toX), ady = Math.Abs(y - toY);
             int sign = toX < stageWidth / 2 ? 1 : -1;
             if (adx > ady)
@@ -50,8 +49,8 @@ namespace Games.Core.Battle
                 _midX = x + sign * (ady - adx + s);
                 _midY = y - s;
             }
-            _vx = Step(x, _midX, P.SwingStep) + next(P.SpeedRandom);
-            _vy = Step(y, _midY, P.SwingStep) + next(P.SpeedRandom);
+            _vx = Step(x, _midX, BattleParticleSpec.SwingStep) + next(BattleParticleSpec.SpeedRandom);
+            _vy = Step(y, _midY, BattleParticleSpec.SwingStep) + next(BattleParticleSpec.SpeedRandom);
         }
 
         public bool Done => !Visible;
@@ -66,13 +65,13 @@ namespace Games.Core.Battle
                 if (Gem.Toward(ref X, ref Y, _midX, _midY, _vx, _vy))
                 {
                     _homing = true;
-                    _vx = _vy = P.HomeSpeed;
+                    _vx = _vy = BattleParticleSpec.HomeSpeed;
                 }
                 return;
             }
             _vx++;
             _vy++;
-            Frame = Math.Min(P.HomeSteps, Frame + 1);
+            Frame = Math.Min(BattleParticleSpec.HomeSteps, Frame + 1);
             if (Gem.Toward(ref X, ref Y, _toX, _toY, _vx, _vy)) Visible = false;
         }
 
@@ -87,8 +86,8 @@ namespace Games.Core.Battle
             public bool Visible = true;
         }
 
-        public readonly Bit[] Bits = new Bit[P.Burst.Count];
-        public int Wait { get; private set; } = P.Burst.Delay;
+        public readonly Bit[] Bits = new Bit[BattleParticleSpec.Burst.Count];
+        public int Wait { get; private set; } = BattleParticleSpec.Burst.Delay;
 
         public GemBurst(int x, int y, GemTarget box, Func<int, int> next, Func<int> any)
         {
@@ -96,14 +95,14 @@ namespace Games.Core.Battle
             {
                 var b = new Bit
                 {
-                    X = x + any() % P.Burst.StartJitter,
-                    Y = y + any() % P.Burst.StartJitter,
+                    X = x + any() % BattleParticleSpec.Burst.StartJitter,
+                    Y = y + any() % BattleParticleSpec.Burst.StartJitter,
                 };
                 b.Tx = box.X + Spread(any(), box.W / 2);
                 b.Ty = box.Y + Spread(any(), box.H / 2);
-                b.Vx = Gem.Step(b.X, b.Tx, P.Burst.StepX) + next(P.SpeedRandom);
-                b.Vy = Gem.Step(b.Y, b.Ty, P.Burst.StepY) + next(P.SpeedRandom);
-                b.Phase = next(P.Burst.Phase);
+                b.Vx = Gem.Step(b.X, b.Tx, BattleParticleSpec.Burst.StepX) + next(BattleParticleSpec.SpeedRandom);
+                b.Vy = Gem.Step(b.Y, b.Ty, BattleParticleSpec.Burst.StepY) + next(BattleParticleSpec.SpeedRandom);
+                b.Phase = next(BattleParticleSpec.Burst.Phase);
                 Bits[i] = b;
             }
         }
@@ -148,7 +147,7 @@ namespace Games.Core.Battle
             return x == tx && y == ty;
         }
 
-        public static int Action(int sheetIndex) => P.CrystalActionBase + sheetIndex;
+        public static int Action(int sheetIndex) => BattleParticleSpec.CrystalActionBase + sheetIndex;
     }
 
     public sealed class BarMotion

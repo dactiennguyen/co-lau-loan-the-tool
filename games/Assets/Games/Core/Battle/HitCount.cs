@@ -1,4 +1,4 @@
-using S = Games.Core.Specs.BattleFighterSpec.React;
+using FighterReact = Games.Core.Specs.BattleFighterSpec.React;
 
 namespace Games.Core.Battle
 {
@@ -22,14 +22,14 @@ namespace Games.Core.Battle
                 Queued = Left - hits;
                 Left = hits;
             }
-            else Queued = hits - Left > S.QueueMin ? hits - Left : 0;
+            else Queued = hits - Left > FighterReact.QueueMin ? hits - Left : 0;
         }
 
         public bool Step()
         {
             if (Left < 1) return false;
             Left--;
-            bool react = Left == S.At && !Rush;
+            bool react = Left == FighterReact.At && !Rush;
             if (Left == 0)
             {
                 Rush = Queued > 0;

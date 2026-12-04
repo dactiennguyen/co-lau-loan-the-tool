@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Games.UI.Specs
 {
-    // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs
+    // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs: số đo chép từ HudPanels.cs cũ, nay dùng ở EventsWindow.cs
     public static class HudEventsSpec
     {
         public static readonly Rect Box = new Rect(288, 78, 491, 335);

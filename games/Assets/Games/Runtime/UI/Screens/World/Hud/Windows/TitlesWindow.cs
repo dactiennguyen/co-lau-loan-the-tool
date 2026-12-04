@@ -29,7 +29,7 @@ namespace Games.UI.Screens
         {
             size = TitlesSpec.ArtSize.TryGetValue(graphic, out Vector2 v) ? v : Vector2.zero;
             if (TitleArtCache.TryGetValue(graphic, out Sprite s)) return s;
-            Sprite src = Hu.Art != null ? Hu.Art.Get(TitlesSpec.ArtPrefix + graphic) : null;
+            Sprite src = HudUi.Art != null ? HudUi.Art.Get(TitlesSpec.ArtPrefix + graphic) : null;
             if (src == null || size == Vector2.zero) return null;
             Rect r = src.rect;
             s = Sprite.Create(src.texture, new Rect(r.x, r.y + r.height - size.y, size.x, size.y), new Vector2(0.5f, 0.5f), src.pixelsPerUnit);
@@ -64,7 +64,7 @@ namespace Games.UI.Screens
             var tabs = new Image[groups.Length];
             Panel(f, "List", listRect);
             RectTransform list = Scroll(f, "Rows", listRect, out _);
-            RectTransform right = Hu.Node(f, "Right", rightRect);
+            RectTransform right = HudUi.Node(f, "Right", rightRect);
             int selected = -1;
             var shown = new List<HudState.TitleEntry>();
 
@@ -88,9 +88,9 @@ namespace Games.UI.Screens
                 {
                     HudState.TitleEntry e = shown[i];
                     int k = i;
-                    Image row = Hu.Nine(list, "Row " + i, i == selected ? CommonSpec.RowCardSelected : CommonSpec.RowCardDim, CommonSpec.RowCardSlice,
+                    Image row = HudUi.Nine(list, "Row " + i, i == selected ? CommonSpec.RowCardSelected : CommonSpec.RowCardDim, CommonSpec.RowCardSlice,
                         TitlesSpec.RowX, TitlesSpec.RowTop + TitlesSpec.RowStep * i, rowW, TitlesSpec.RowH);
-                    Hu.Click(row, () => { selected = k; DrawList(); DrawDetail(); }).transition = Selectable.Transition.None;
+                    HudUi.Click(row, () => { selected = k; DrawList(); DrawDetail(); }).transition = Selectable.Transition.None;
                     (string name, string desc, int graphic, int icon) info = TitleInfo(e);
                     Image icon = ItemIcon(row.transform, "Icon", info.icon, TitlesSpec.IconX, TitlesSpec.IconY, TitlesSpec.IconSize);
                     if (!e.Owned) icon.color = TitlesSpec.LockedIcon;
@@ -117,13 +117,13 @@ namespace Games.UI.Screens
                     Image img = UiKit.Image("Art", right, Color.white, art);
                     img.raycastTarget = false;
                     float aw = size.x * TitlesSpec.ArtScale, ah = size.y * TitlesSpec.ArtScale;
-                    Hu.Put(img.rectTransform, TitlesSpec.ArtX + (TitlesSpec.ArtW - aw) / 2, TitlesSpec.ArtY + (TitlesSpec.ArtH - ah) / 2, aw, ah);
+                    HudUi.Put(img.rectTransform, TitlesSpec.ArtX + (TitlesSpec.ArtW - aw) / 2, TitlesSpec.ArtY + (TitlesSpec.ArtH - ah) / 2, aw, ah);
                 }
                 Label(right, "Name", info.name, HudFontSpec.Size18, e.Owned ? SlateInk : Muted, false, TextAnchor.UpperCenter, TitlesSpec.Name);
                 Label(right, "State", TitleState(e, s.TitleWorn), HudFontSpec.Size14, TitleColor(e), false, TextAnchor.UpperCenter, TitlesSpec.State);
                 string body = (string.IsNullOrEmpty(info.desc) ? "" : info.desc + "\n") +
                     "<color=#" + ColorUtility.ToHtmlStringRGB(AmberInk) + ">Cách lấy: " + e.Source + "</color>";
-                Text desc = Hu.Para(right, "Desc", body, HudFontSpec.Size14, SlateInk, false, TextAnchor.UpperLeft, TitlesSpec.Desc);
+                Text desc = HudUi.Para(right, "Desc", body, HudFontSpec.Size14, SlateInk, false, TextAnchor.UpperLeft, TitlesSpec.Desc);
                 desc.lineSpacing = TitlesSpec.DescLineHeight / (HudFontSpec.Size14 * CommonSpec.LineFactor);
                 bool worn = e.ItemId == s.TitleWorn;
                 if (e.Owned && e.ExpiresMs >= 0)
@@ -168,7 +168,7 @@ namespace Games.UI.Screens
                 Image img = UiKit.Image("Art", right, Color.white, artSprite);
                 img.raycastTarget = false;
                 float aw = size.x * TitlesSpec.ArtScale, ah = size.y * TitlesSpec.ArtScale;
-                Hu.Put(img.rectTransform, art.x + (art.width - aw) / 2, art.y + (art.height - ah) / 2, aw, ah);
+                HudUi.Put(img.rectTransform, art.x + (art.width - aw) / 2, art.y + (art.height - ah) / 2, aw, ah);
             }
             RectTransform body = Scroll(right, "DetailScroll", detail, out _);
             const float x = TitlesPortrait.TextInset;
@@ -179,12 +179,12 @@ namespace Games.UI.Screens
                 TitlesSpec.State.height);
             string text = (string.IsNullOrEmpty(info.desc) ? "" : info.desc + "\n") +
                 "<color=#" + ColorUtility.ToHtmlStringRGB(AmberInk) + ">Cách lấy: " + e.Source + "</color>";
-            Text desc = Hu.Para(body, "Desc", text, HudFontSpec.Size14, SlateInk, false, TextAnchor.UpperLeft, x, TitlesPortrait.DescDy, w,
+            Text desc = HudUi.Para(body, "Desc", text, HudFontSpec.Size14, SlateInk, false, TextAnchor.UpperLeft, x, TitlesPortrait.DescDy, w,
                 detail.height - TitlesPortrait.DescDy - TitlesPortrait.DescBottom);
             desc.lineSpacing = TitlesSpec.DescLineHeight / (HudFontSpec.Size14 * CommonSpec.LineFactor);
             desc.verticalOverflow = VerticalWrapMode.Overflow;
             float dh = Mathf.Max(detail.height - TitlesPortrait.DescDy - TitlesPortrait.DescBottom, desc.preferredHeight / HudStageSpec.Scale);
-            Hu.Put(desc.rectTransform, x, TitlesPortrait.DescDy, w, dh);
+            HudUi.Put(desc.rectTransform, x, TitlesPortrait.DescDy, w, dh);
             ContentHeight(body, Mathf.Max(detail.height, TitlesPortrait.DescDy + dh + TitlesPortrait.DescBottom));
             bool worn = e.ItemId == s.TitleWorn;
             if (e.Owned && e.ExpiresMs >= 0)

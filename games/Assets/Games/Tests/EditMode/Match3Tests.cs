@@ -192,7 +192,7 @@ namespace Games.Tests
             Board b = Rules.NewBoard(new RandomRefill(new Random(2)));
             var w = new MobAiWeights { piece = new[] { 0.38, 0.41, 0.26, 0.16, -0.07, -0.05, -0.03 }, extraTurn = 1.49, firstFound = 1.02 };
             double sum = 0;
-            foreach (MobOption o in MobAi.Options(b, w)) sum += o.P;
+            foreach (MobOption o in MobAi.Options(b, w)) sum += o.Probability;
             Assert.AreEqual(1.0, sum, 1e-9);
         }
     }

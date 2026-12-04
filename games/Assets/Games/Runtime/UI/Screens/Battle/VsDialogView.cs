@@ -6,14 +6,13 @@ using Games.Core.World;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
-using V = Games.Core.Specs.BattleVsSpec;
 
 namespace Games.UI.Screens
 {
     sealed class VsDialogView
     {
         readonly RectTransform _root, _top, _bottom, _topContent, _bottomContent;
-        readonly int _i3, _i4;
+        readonly int _panelX, _panelY;
         readonly CharacterRig _rig;
         readonly FxView _mob;
         readonly FxAction _mobIdle;
@@ -25,16 +24,16 @@ namespace Games.UI.Screens
 
         public VsDialogView(Transform parent, int width, int height, CharacterRecord player, CharacterOptionSet options, BattleTarget target, int mobSheet = -1)
         {
-            _i3 = (width - V.PanelW) / 2;
-            _i4 = (height - V.DialogH) / 2;
+            _panelX = (width - BattleVsSpec.PanelW) / 2;
+            _panelY = (height - BattleVsSpec.DialogH) / 2;
             bool mineTop = target.Button;
-            _root = Bu.Node(parent, "Combat Dialog");
+            _root = BattleUi.Node(parent, "Combat Dialog");
             _root.anchorMin = _root.anchorMax = new Vector2(0.5f, 1);
-            _root.anchoredPosition = new Vector2(-width / 2f * Bu.S, 0);
+            _root.anchoredPosition = new Vector2(-width / 2f * BattleUi.Scale, 0);
             _top = Panel("Top", true);
             _bottom = Panel("Bottom", false);
-            _topContent = Bu.Node(_root, "Top Content");
-            _bottomContent = Bu.Node(_root, "Bottom Content");
+            _topContent = BattleUi.Node(_root, "Top Content");
+            _bottomContent = BattleUi.Node(_root, "Bottom Content");
             RectTransform mine = mineTop ? _topContent : _bottomContent, theirs = mineTop ? _bottomContent : _topContent;
             if (!mineTop) theirs.SetAsLastSibling();
 
@@ -42,26 +41,26 @@ namespace Games.UI.Screens
             Texts(mine, mineTop, player?.name ?? "", player?.element ?? -1, player?.level ?? 1, null);
             (_mob, _mobIdle) = Mob(theirs, BoxX(!mineTop), target, mobSheet);
             _mobFlip = !mineTop;
-            Texts(theirs, !mineTop, target.Name, target.Element, target.Level, V.Iq + BattleIq.Name(target.Iq));
+            Texts(theirs, !mineTop, target.Name, target.Element, target.Level, BattleVsSpec.Iq + BattleIq.Name(target.Iq));
 
-            _sparkX = (width - V.MidSize) / 2 + V.MidSize / 2;
-            _sparkY = _i4 + V.MidDrop + V.MidSize / 2;
+            _sparkX = (width - BattleVsSpec.MidSize) / 2 + BattleVsSpec.MidSize / 2;
+            _sparkY = _panelY + BattleVsSpec.MidDrop + BattleVsSpec.MidSize / 2;
             for (int i = 0; i < _sparks.Length; i++)
-                _sparks[i] = Bu.Sprite(_root, "Spark " + i, null, 0, 0, BattleSparkSpec.Size, BattleSparkSpec.Size);
+                _sparks[i] = BattleUi.Sprite(_root, "Spark " + i, null, 0, 0, BattleSparkSpec.Size, BattleSparkSpec.Size);
             Present();
         }
 
-        static int BoxX(bool top) => top ? V.PortraitInset : V.OpponentPortraitX;
+        static int BoxX(bool top) => top ? BattleVsSpec.PortraitInset : BattleVsSpec.OpponentPortraitX;
 
         RectTransform Panel(string name, bool top)
         {
-            RectTransform p = Bu.Node(_root, name, 0, 0, V.PanelW, V.PanelH);
-            Bu.Nine(p, "Panel", BattleViewSpec.Vs.Panel, BattleViewSpec.Vs.PanelSlice, 0, 0, V.PanelW, V.PanelH);
-            Sprite dragon = Bu.Art != null ? Bu.Art.Region(BattleViewSpec.Vs.Dragon, new Rect(V.DragonX, V.DragonY, V.DragonW, V.DragonH)) : null;
-            Image d = Bu.Sprite(p, "Dragon", dragon, 0, 0, V.DragonW, V.DragonH);
-            float bottom = V.PortraitInset + V.PortraitH - V.DragonLift;
-            float left = top ? V.PanelW - V.DragonInsetX - V.DragonW : V.DragonInsetX;
-            Bu.Center(d.rectTransform, left + V.DragonW / 2f, bottom - V.DragonH / 2f, V.DragonW, V.DragonH);
+            RectTransform p = BattleUi.Node(_root, name, 0, 0, BattleVsSpec.PanelW, BattleVsSpec.PanelH);
+            BattleUi.Nine(p, "Panel", BattleViewSpec.Vs.Panel, BattleViewSpec.Vs.PanelSlice, 0, 0, BattleVsSpec.PanelW, BattleVsSpec.PanelH);
+            Sprite dragon = BattleUi.Art != null ? BattleUi.Art.Region(BattleViewSpec.Vs.Dragon, new Rect(BattleVsSpec.DragonX, BattleVsSpec.DragonY, BattleVsSpec.DragonW, BattleVsSpec.DragonH)) : null;
+            Image d = BattleUi.Sprite(p, "Dragon", dragon, 0, 0, BattleVsSpec.DragonW, BattleVsSpec.DragonH);
+            float bottom = BattleVsSpec.PortraitInset + BattleVsSpec.PortraitH - BattleVsSpec.DragonLift;
+            float left = top ? BattleVsSpec.PanelW - BattleVsSpec.DragonInsetX - BattleVsSpec.DragonW : BattleVsSpec.DragonInsetX;
+            BattleUi.Center(d.rectTransform, left + BattleVsSpec.DragonW / 2f, bottom - BattleVsSpec.DragonH / 2f, BattleVsSpec.DragonW, BattleVsSpec.DragonH);
             if (top) d.rectTransform.localScale = new Vector3(-1, 1, 1);
             return p;
         }
@@ -74,8 +73,8 @@ namespace Games.UI.Screens
             int x = VsDialogModel.PortraitX(boxX, frameW);
             int y = VsDialogModel.PortraitY(frameH);
             Vector2 foot = facingRight ? MapViewSpec.Anchor.Right : MapViewSpec.Anchor.Left;
-            RectTransform at = Bu.Node(content, "Hero", x + foot.x * MapViewSpec.PictureScale, y + foot.y * MapViewSpec.PictureScale);
-            var rig = new CharacterRig(at, sheets, MapViewSpec.PictureScale * Bu.S);
+            RectTransform at = BattleUi.Node(content, "Hero", x + foot.x * MapViewSpec.PictureScale, y + foot.y * MapViewSpec.PictureScale);
+            var rig = new CharacterRig(at, sheets, MapViewSpec.PictureScale * BattleUi.Scale);
             rig.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
             rig.FacingRight = facingRight;
             CharacterOptionSet set = options ?? CharacterOptionSet.Default();
@@ -96,30 +95,30 @@ namespace Games.UI.Screens
             FxAction idle = fx?.Action(0);
             if (idle == null) return (null, null);
             int w = idle.Width / 2, h = idle.Height / 2;
-            var view = new FxView("Mob", content, fx, art.Picture(sheet), Bu.S);
+            var view = new FxView("Mob", content, fx, art.Picture(sheet), BattleUi.Scale);
             view.Place(VsDialogModel.PortraitX(boxX, w), VsDialogModel.PortraitY(h, MobSpec.Label.SpriteDrop));
             return (view, idle);
         }
 
         static void Texts(RectTransform content, bool left, string name, int element, int level, string third)
         {
-            int top = V.PortraitInset + V.TextTop;
-            int edge = left ? V.PortraitInset + V.PortraitW + V.TextGap : V.OpponentPortraitX - V.TextGap;
-            int iconX = left ? edge : edge - V.IconSize;
-            int nameX = left ? edge + V.IconSize + V.IconGap : edge - V.IconSize - V.IconGap;
+            int top = BattleVsSpec.PortraitInset + BattleVsSpec.TextTop;
+            int edge = left ? BattleVsSpec.PortraitInset + BattleVsSpec.PortraitW + BattleVsSpec.TextGap : BattleVsSpec.OpponentPortraitX - BattleVsSpec.TextGap;
+            int iconX = left ? edge : edge - BattleVsSpec.IconSize;
+            int nameX = left ? edge + BattleVsSpec.IconSize + BattleVsSpec.IconGap : edge - BattleVsSpec.IconSize - BattleVsSpec.IconGap;
             int icon = element >= 0 ? element >> 1 : -1;
-            if (icon >= 0 && icon < HudCommonSpec.ElementCells && Hu.Art != null && Hu.Art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, icon) is Sprite cell)
-                Bu.Sprite(content, "Element", cell, iconX, top + (V.NameLine - V.IconSize) / 2, V.IconSize, V.IconSize);
-            Line(content, "Name", TextMeasure.Shorten(name, Bu.Body, V.NameFont, V.NameWidth), V.NameFont, left, nameX, top);
-            Line(content, "Level", V.Level + level, V.LevelFont, left, edge, top + V.NameLine);
-            if (third != null) Line(content, "Iq", third, V.LevelFont, left, edge, top + V.NameLine + V.LevelLine);
+            if (icon >= 0 && icon < HudCommonSpec.ElementCells && HudUi.Art != null && HudUi.Art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, icon) is Sprite cell)
+                BattleUi.Sprite(content, "Element", cell, iconX, top + (BattleVsSpec.NameLine - BattleVsSpec.IconSize) / 2, BattleVsSpec.IconSize, BattleVsSpec.IconSize);
+            Line(content, "Name", TextMeasure.Shorten(name, BattleUi.Body, BattleVsSpec.NameFont, BattleVsSpec.NameWidth), BattleVsSpec.NameFont, left, nameX, top);
+            Line(content, "Level", BattleVsSpec.Level + level, BattleVsSpec.LevelFont, left, edge, top + BattleVsSpec.NameLine);
+            if (third != null) Line(content, "Iq", third, BattleVsSpec.LevelFont, left, edge, top + BattleVsSpec.NameLine + BattleVsSpec.LevelLine);
         }
 
         static void Line(RectTransform content, string name, string text, int size, bool left, int x, int y)
         {
-            float w = V.NameWidth * 2, h = size + V.TextTop;
-            Text t = Bu.Txt(content, name, text, size, BattleViewSpec.Vs.Ink, left ? TextAnchor.UpperLeft : TextAnchor.UpperRight,
-                left ? x : x - w, y - CharacterLabelSpec.TextRaise, w, h, Bu.Body);
+            float w = BattleVsSpec.NameWidth * 2, h = size + BattleVsSpec.TextTop;
+            Text t = BattleUi.Txt(content, name, text, size, BattleViewSpec.Vs.Ink, left ? TextAnchor.UpperLeft : TextAnchor.UpperRight,
+                left ? x : x - w, y - CharacterLabelSpec.TextRaise, w, h, BattleUi.Body);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
         }
 
@@ -130,14 +129,14 @@ namespace Games.UI.Screens
         public void Present()
         {
             int off = Model.Offset;
-            float topX = _i3 - 2 * V.Slide + off, bottomX = _i3 + 2 * V.Slide - off, bottomY = _i4 + V.OpponentDrop;
-            Bu.At(_top, topX, _i4);
-            Bu.At(_topContent, topX, _i4);
-            Bu.At(_bottom, bottomX, bottomY);
-            Bu.At(_bottomContent, bottomX, bottomY);
+            float topX = _panelX - 2 * BattleVsSpec.Slide + off, bottomX = _panelX + 2 * BattleVsSpec.Slide - off, bottomY = _panelY + BattleVsSpec.OpponentDrop;
+            BattleUi.At(_top, topX, _panelY);
+            BattleUi.At(_topContent, topX, _panelY);
+            BattleUi.At(_bottom, bottomX, bottomY);
+            BattleUi.At(_bottomContent, bottomX, bottomY);
             if (_mob != null) _mob.Show(_mobIdle, _mobIdle.StepAt(Model.Ticks), _mobFlip);
             VsSpark s = Model.Spark;
-            Sprite cell = Bu.Art != null ? Bu.Art.Cell(BattleViewSpec.Vs.Spark, BattleSparkSpec.Frames, 1, s.Frame, 0) : null;
+            Sprite cell = BattleUi.Art != null ? BattleUi.Art.Cell(BattleViewSpec.Vs.Spark, BattleSparkSpec.Frames, 1, s.Frame, 0) : null;
             for (int i = 0; i < _sparks.Length; i++)
             {
                 bool on = i < s.Count && cell != null;
@@ -145,7 +144,7 @@ namespace Games.UI.Screens
                 if (!on) continue;
                 (int dx, int dy) = s.Offset(i);
                 _sparks[i].sprite = cell;
-                Bu.Center(_sparks[i].rectTransform, _sparkX + dx, _sparkY + dy, BattleSparkSpec.Size, BattleSparkSpec.Size);
+                BattleUi.Center(_sparks[i].rectTransform, _sparkX + dx, _sparkY + dy, BattleSparkSpec.Size, BattleSparkSpec.Size);
             }
             _root.gameObject.SetActive(!Model.Closed);
         }

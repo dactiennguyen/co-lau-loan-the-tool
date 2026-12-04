@@ -37,6 +37,8 @@ Quy tắc viết code mới (áp dụng ngay, kể cả trước khi refactor xo
 - **Mỗi giai đoạn một worktree** dưới `.claude/worktrees/`, gộp vào main sớm. Chỉ gộp khi người dùng bảo; chỉ commit khi người dùng nói commit.
 - **Test Unity chạy trên mirror** bằng `.claude/skills/mock-ui/scripts/unity-tests.sh` (xem `.claude/skills/mock-ui/REA.md`), không bao giờ chạy trong project `games/` đang mở.
 - **Mốc so sánh**: trước giai đoạn đầu, chụp UiMock mọi màn ở cả dọc và ngang (giai đoạn A). Mỗi giai đoạn sau chụp lại và so từng điểm ảnh; khác ở đâu phải giải thích được hoặc sửa.
+  - Ảnh: `captures/refactor-baseline/{ngang,doc}`, danh sách kịch bản `screens.txt`, mặt nạ nhiễu `mask-{ngang,doc}` (gộp các lần chụp cùng logic). So: `pixdiff.py check <mốc> <mặt nạ> <ảnh mới>` (skill `mock-ui`). Dáng nhân vật trong trận (khung động tác) không ổn định giữa các lần chạy: vùng đó nằm trong mặt nạ. Chụp một phần danh sách thì màn sau mang trạng thái của màn trước: luôn chụp đủ `screens.txt`.
+  - Logic: `games/dotnet/IlCompare/ilcmp.sh <rev-trước>` so IL của Core, Runtime, Dev theo vị trí; đổi tên thuần ra `differences: 0`. Không dùng được cho bước dời file hay đổi thứ tự khai báo (giai đoạn D).
 - **Dời file luôn kèm `.meta`** (`git mv a.cs b.cs; git mv a.cs.meta b.cs.meta`) để giữ GUID. Không tạo file `.meta` tay.
 - **Namespace theo thư mục**: `Core/Smith/` → `Games.Core.Smith`. Đổi namespace trong cùng bước dời file.
 - **Đụng độ với session khác**: giai đoạn D và H chạm rất nhiều file. Làm lúc không có session nào đang sửa HUD/Core, giữ nhánh sống ngắn, gộp ngay.
@@ -86,7 +88,7 @@ Hướng phụ thuộc: `Runtime → Core`; trong Core, nghiệp vụ → `Commo
 | # | Giai đoạn | Rủi ro | Cần xong trước | Trạng thái |
 |---|---|---|---|---|
 | A | Lưới an toàn | thấp | — | xong 04/12 |
-| B | Đổi tên cho dễ đọc | thấp | A | chưa làm |
+| B | Đổi tên cho dễ đọc | thấp | A | xong 04/12 |
 | C | Bỏ trạng thái static | vừa | A | chưa làm |
 | D | Chia Core theo nghiệp vụ, cắt vòng phụ thuộc | vừa (nhiều file) | B, C | chưa làm |
 | E | Kiểu rõ (enum trạng thái, enum lỗi, Element, Quality) | vừa | D | chưa làm |
@@ -182,7 +184,7 @@ Xong khi: test chặn xanh, ảnh khớp mốc (chữ y hệt).
 
 ### G. Một bộ dựng UI
 
-- Gộp `UiKit`, `Hu`, `Bu` thành một builder trong `Kit`; chữ nhận `TextStyle` (record: cỡ, màu, đậm, căn, viền…) thay 14 tham số vị trí.
+- Gộp `UiKit`, `HudUi` (trước là `Hu`), `BattleUi` (trước là `Bu`) thành một builder trong `Kit`; chữ nhận `TextStyle` (record: cỡ, màu, đậm, căn, viền…) thay 14 tham số vị trí.
 - `Kit` không `using Games.UI.Screens` (`UiWait.cs:4`, `UiKit.Dialogs.cs:71-84`, `UiKit.cs:459` dùng `HudPrefs`): phần cần dùng chung dời xuống `Kit`.
 - Component: `TabStrip` (thay vòng dựng tab ở Welfare, Self, Market, Clan, Titles, BachHo, Quests, BaoDien, WorldChat, Widgets), `ScrollList<T>`, `UiNode.ClearChildren()` (thay `Clear` ở `HudWindows.Widgets.cs:206`, vòng tay ở `WelfareWindow.cs:59-66`, `Destroy` chép ở 7 file).
 - Bố cục dọc/ngang: mỗi cửa sổ một struct geometry chọn một lần theo `StageMode` (mẫu `SmithGeo` ở `SmithWindow.cs:92`), thay `portrait ? a : b` từng dòng.
@@ -215,4 +217,5 @@ Xong khi: test xanh, ba trận thật chạy đúng.
 | Ngày | Giai đoạn | Commit | Ghi chú |
 |---|---|---|---|
 | 04/12 | — | — | Viết kế hoạch |
-| 04/12 | A | (commit này) | `dotnet/Tests` xanh (310 test; 81 file dùng Unity liệt kê trong csproj, `Net*` để cho `NetTests`), CI job `net` chạy nó. `NetTests` trước đây bỏ sót `NetVectorTests.Smith/Craft.cs` (partial): đã thêm, 116 test xanh với server thật. Fake `IBattleStage` chép ở 9 file → `Tests/EditMode/Support/FakeStage.cs` (`FakeStage`, `RemoteFakeStage`). Unity EditMode 1.276 test, 0 lỗi. Ảnh mốc UiMock: `captures/refactor-baseline/{ngang,doc}` (139 kịch bản + `all`) |
+| 04/12 | A | (commit này) | `dotnet/Tests` xanh (310 test; 81 file dùng Unity liệt kê trong csproj, `Net*` để cho `NetTests`), CI job `net` chạy nó. `NetTests` trước đây bỏ sót `NetVectorTests.Smith/Craft.cs` (partial): đã thêm, 116 test xanh với server thật. Fake `IBattleStage` chép ở 9 file → `Tests/EditMode/Support/FakeStage.cs` (`FakeStage`, `RemoteFakeStage`). Unity EditMode 1.276 test, 0 lỗi. Ảnh mốc UiMock: `captures/refactor-baseline/{ngang,doc}` (135 kịch bản + `all`) |
+| 04/12 | B | (commit này) | Tên dịch ngược → tên theo nghĩa (`ResultDialogModel`, `PieceMotion`, `SkillStage`, `MobWalker`, `GroundDrop`, `MapAutoFarm.Q/I` → `StatusText/StoppedAtMs`…, tên gốc trong `///`); bỏ khoảng 99 alias một chữ; `Hu` → `HudUi`, `Bu` → `BattleUi`; 21 file test theo đợt sửa (`Fix789*`, `VerifyFix*`, `*Fix0x*`…) chia vào 62 file `<Class>Tests` (251 test dời, thân không đổi); UiMock `Fix07/Fix08b/Board03/Hud02/Map01` → `MapSpawn/ResultBox/BattleBoard/HudStates/MapPlaces` (tên kịch bản giữ); 7 link `docs/rules` chết sửa. Kiểm: `ilcmp.sh` 0 khác biệt (công cụ mới); dotnet/Tests 415 (thêm 105 test cũ tách khỏi file dùng Unity), NetTests 116 với server thật (`A_potion_in_a_server_battle…` hỏng 1/3 lần, chập chờn, Core không đổi); Unity 1.276/0 lỗi; UiMock 0 màn khác ngoài vùng nhiễu. Còn: khoảng 170 link `#mục` trỏ tới tiêu đề không còn (cần viết lại docs) |

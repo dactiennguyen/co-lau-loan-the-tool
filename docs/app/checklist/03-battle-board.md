@@ -511,7 +511,7 @@ Còn ❓ nhưng đã thu hẹp:
 Ngày 01/12, trong cây `integ-gameplay` (chưa commit). Gốc đường dẫn `games/Assets/Games/`. Giả lập thêm trong scratchpad `fix03emu/`
 (`chat1.py`, `y35.py`, `fk.py`, `ch2.py`, `ch3.py`, `ch6.py`, `e32.py`, `sqc.py`, `band.py`, `dp.py`, `rot3.py`). Test mới:
 `Tests/EditMode/BattleBoardFix03Tests.cs` (20 test); cả bộ EditMode 411/411 đạt; sửa `BattleFlowTests` (gói lượt), `BattleMathTests` (đồng hồ làm tròn lên), một dòng
-`SkillSelectTests` (gọi `OnTurn` sau `Begin`). Ảnh: `Editor/UiMock.Board03.cs` + `Dev/Board03Poses.cs` (cảnh `b03-*`).
+`SkillSelectTests` (gọi `OnTurn` sau `Begin`). Ảnh: `Editor/UiMock.BattleBoard.cs` + `Dev/Board03Poses.cs` (cảnh `b03-*`).
 
 1. **#122** Bong bóng chat trận: `Core/Battle/BoardFx.cs` `BattleBubble`, `Runtime/UI/Screens/Battle/BattleBubbleView.cs`,
    `BattleLayoutSpec.Bubble`, `BattleUiSpec.Bubble`; `BattleScreen.Say` gửi rồi hiện bong bóng bên 0; lớp vẽ đồng hồ → bong bóng → số →

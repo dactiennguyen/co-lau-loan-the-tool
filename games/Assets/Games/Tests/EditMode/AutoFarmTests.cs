@@ -4,7 +4,7 @@ using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Core.World;
 using NUnit.Framework;
-using P = Games.Core.Specs.AutoFarmSpec.Phase;
+using FarmPhase = Games.Core.Specs.AutoFarmSpec.Phase;
 
 namespace Games.Tests.EditMode
 {
@@ -89,18 +89,18 @@ namespace Games.Tests.EditMode
         public void Begin_sends_mobs_and_flags_then_the_reply_starts_or_turns_off()
         {
             MapAutoFarm.Begin(Mobs(101, 102), 5, 2);
-            Assert.AreEqual(P.Waiting, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Waiting, MapAutoFarm.Phase);
             Assert.AreEqual((AutoMessages.Start, 3), (_sent[0].kind, _sent[0].extra));
             CollectionAssert.AreEqual(new[] { 101, 102 }, _sent[0].mobs);
             Assert.AreEqual((5, 2), (MapAutoFarm.Map, MapAutoFarm.Zone));
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
-            Assert.AreEqual(P.Seeking, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Seeking, MapAutoFarm.Phase);
             Assert.AreEqual("", MapAutoFarm.StartPressed(Mobs(7), 50, 5, 2, 0), "đang chạy: không làm gì");
 
             MapAutoFarm.Stop(0);
             MapAutoFarm.Begin(Mobs(7), 5, 2);
             MapAutoFarm.OnStatus(St(AutoMessages.Start, false, 0, 3, AutoFarmSpec.Text.OutOfTime), 0);
-            Assert.AreEqual(P.Off, MapAutoFarm.Phase, "server từ chối: tắt, thanh biến mất");
+            Assert.AreEqual(FarmPhase.Off, MapAutoFarm.Phase, "server từ chối: tắt, thanh biến mất");
             CollectionAssert.AreEqual(new[] { AutoFarmSpec.Text.OutOfTime }, _toasts, "lời của server hiện bằng toast");
         }
 
@@ -110,17 +110,17 @@ namespace Games.Tests.EditMode
             MapAutoFarm.Begin(Mobs(7), 5, 0);
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
             Assert.IsTrue(MapAutoFarm.Pause());
-            Assert.AreEqual((P.Paused, AutoFarmSpec.Text.Paused), (MapAutoFarm.Phase, MapAutoFarm.Q));
+            Assert.AreEqual((FarmPhase.Paused, AutoFarmSpec.Text.Paused), (MapAutoFarm.Phase, MapAutoFarm.StatusText));
             Assert.AreEqual((AutoMessages.Stop, AutoMessages.StopPlain), (_sent[1].kind, _sent[1].extra));
             Assert.IsFalse(MapAutoFarm.Pause(), "đang tạm dừng");
             Assert.AreEqual("", MapAutoFarm.StartPressed(Mobs(), 1, 5, 0, 0), "Tiếp tục bỏ qua mọi kiểm");
-            Assert.AreEqual((P.Waiting, AutoMessages.Start), (MapAutoFarm.Phase, _sent[2].kind), "chạy tiếp gửi lại gói bắt đầu với cài đặt cũ");
+            Assert.AreEqual((FarmPhase.Waiting, AutoMessages.Start), (MapAutoFarm.Phase, _sent[2].kind), "chạy tiếp gửi lại gói bắt đầu với cài đặt cũ");
             CollectionAssert.AreEqual(new[] { 7 }, _sent[2].mobs);
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
             MapAutoFarm.Pause();
             _sent.Clear();
             MapAutoFarm.UserStop(0);
-            Assert.AreEqual(P.Off, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Off, MapAutoFarm.Phase);
             Assert.IsEmpty(_sent, "đã gửi [2][0] lúc tạm dừng");
         }
 
@@ -131,7 +131,7 @@ namespace Games.Tests.EditMode
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
             MapAutoFarm.Pause();
             MapAutoFarm.Resume(6, 0, 0);
-            Assert.AreEqual(P.Off, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Off, MapAutoFarm.Phase);
             CollectionAssert.AreEqual(new[] { AutoFarmSpec.Text.LeftMap }, _toasts);
         }
 
@@ -141,9 +141,9 @@ namespace Games.Tests.EditMode
             MapAutoFarm.Begin(Mobs(7), 5, 0);
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
             MapAutoFarm.CheckPlace(5, 0, 0);
-            Assert.AreEqual(P.Seeking, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Seeking, MapAutoFarm.Phase);
             MapAutoFarm.CheckPlace(5, 1, 0);
-            Assert.AreEqual(P.Off, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Off, MapAutoFarm.Phase);
             Assert.AreEqual((AutoMessages.Stop, AutoMessages.StopNotice), (_sent[1].kind, _sent[1].extra));
             CollectionAssert.AreEqual(new[] { AutoFarmSpec.Text.LeftMap }, _toasts);
         }
@@ -160,8 +160,8 @@ namespace Games.Tests.EditMode
             Assert.AreEqual(("Tự động", ""), MapAutoFarm.BarText(true, 0));
             Assert.AreEqual(MapAutoFarm.BarTap.Ignored, MapAutoFarm.TapBar(true, true, 5, 0, 0));
             MapAutoFarm.LeftBattle();
-            Assert.AreEqual(P.AfterBattle, MapAutoFarm.Phase);
-            MapAutoFarm.Phase = P.Seeking;
+            Assert.AreEqual(FarmPhase.AfterBattle, MapAutoFarm.Phase);
+            MapAutoFarm.Phase = FarmPhase.Seeking;
             MapAutoFarm.Pause();
             Assert.AreEqual(("Tạm dừng - còn 1:02:03", "Tiếp tục"), MapAutoFarm.BarText(false, 0));
         }
@@ -173,7 +173,7 @@ namespace Games.Tests.EditMode
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
             Assert.AreEqual(MapAutoFarm.BarTap.Window, MapAutoFarm.TapBar(false, true, 5, 0, 0));
             Assert.AreEqual(MapAutoFarm.BarTap.Stopped, MapAutoFarm.TapBar(true, true, 5, 0, 0));
-            Assert.AreEqual(P.Off, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Off, MapAutoFarm.Phase);
             Assert.AreEqual(MapAutoFarm.BarTap.Ignored, MapAutoFarm.TapBar(false, true, 5, 0, 0));
         }
 
@@ -183,9 +183,9 @@ namespace Games.Tests.EditMode
             MapAutoFarm.Begin(Mobs(7), 5, 0);
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
             MapAutoFarm.OnStatus(St(AutoMessages.Push, true, 99), 10);
-            Assert.AreEqual(P.Seeking, MapAutoFarm.Phase, "qua 0:00: vẫn chạy, giờ mới");
+            Assert.AreEqual(FarmPhase.Seeking, MapAutoFarm.Phase, "qua 0:00: vẫn chạy, giờ mới");
             MapAutoFarm.OnStatus(St(AutoMessages.Push, false, 0, 0, AutoFarmSpec.Text.OutOfTime), 20);
-            Assert.AreEqual(P.Off, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Off, MapAutoFarm.Phase);
             CollectionAssert.AreEqual(new[] { AutoFarmSpec.Text.OutOfTime }, _toasts);
 
             MapAutoFarm.Begin(Mobs(7), 5, 0);
@@ -194,7 +194,7 @@ namespace Games.Tests.EditMode
             _sent.Clear();
             MapAutoFarm.BattleStop(0);
             Assert.AreEqual((AutoMessages.Stop, AutoMessages.StopBattle), (_sent[0].kind, _sent[0].extra));
-            Assert.AreEqual(P.Off, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Off, MapAutoFarm.Phase);
         }
 
         [Test]
@@ -204,16 +204,16 @@ namespace Games.Tests.EditMode
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
             for (int i = 1; i < AutoFarmSpec.Loop.ChallengeTries; i++)
             {
-                MapAutoFarm.Phase = P.Challenging;
+                MapAutoFarm.Phase = FarmPhase.Challenging;
                 MapAutoFarm.ChallengeFailed(40 + i, 1000);
-                Assert.AreEqual(P.Seeking, MapAutoFarm.Phase);
+                Assert.AreEqual(FarmPhase.Seeking, MapAutoFarm.Phase);
                 Assert.IsTrue(MapAutoFarm.Skipped(40 + i, 1000), "không đánh lại ngay con vừa từ chối");
             }
             Assert.IsFalse(MapAutoFarm.Skipped(41, 1000 + AutoFarmSpec.Loop.UnreachableMs), "hết hạn thì thử lại");
             Assert.IsFalse(MapAutoFarm.Skipped(99, 1000));
-            MapAutoFarm.Phase = P.Challenging;
+            MapAutoFarm.Phase = FarmPhase.Challenging;
             MapAutoFarm.ChallengeFailed(-1, 1000);
-            Assert.AreEqual(P.Off, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Off, MapAutoFarm.Phase);
             CollectionAssert.AreEqual(new[] { AutoFarmSpec.Text.CantEnter }, _toasts);
         }
 
@@ -224,22 +224,22 @@ namespace Games.Tests.EditMode
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
             for (int round = 0; round < 3 * AutoFarmSpec.Loop.ChallengeTries; round++)
             {
-                MapAutoFarm.Phase = P.Challenging;
+                MapAutoFarm.Phase = FarmPhase.Challenging;
                 MapAutoFarm.SwingMissed(100 + round, 1000);
-                Assert.AreEqual(P.Seeking, MapAutoFarm.Phase, "trượt nhiều con khác nhau: vẫn chạy");
+                Assert.AreEqual(FarmPhase.Seeking, MapAutoFarm.Phase, "trượt nhiều con khác nhau: vẫn chạy");
             }
             Assert.AreEqual(0, MapAutoFarm.ChallengeFails, "trượt không tính là thách đấu hỏng");
             Assert.IsEmpty(_toasts);
             for (int i = 0; i < AutoFarmSpec.Loop.ChallengeTries; i++)
             {
                 Assert.IsFalse(MapAutoFarm.Skipped(7, 1000));
-                MapAutoFarm.Phase = P.Challenging;
+                MapAutoFarm.Phase = FarmPhase.Challenging;
                 MapAutoFarm.SwingMissed(7, 1000);
             }
             Assert.IsTrue(MapAutoFarm.Skipped(7, 1000), "trượt mãi cùng một con: bỏ con đó một lúc");
-            Assert.AreEqual(P.Seeking, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Seeking, MapAutoFarm.Phase);
             MapAutoFarm.SwingMissed(8, 1000);
-            Assert.AreEqual(P.Seeking, MapAutoFarm.Phase, "không đang chém thì bỏ qua");
+            Assert.AreEqual(FarmPhase.Seeking, MapAutoFarm.Phase, "không đang chém thì bỏ qua");
         }
 
         [Test]
@@ -251,14 +251,14 @@ namespace Games.Tests.EditMode
             {
                 for (int i = 1; i < AutoFarmSpec.Loop.ChallengeTries; i++)
                 {
-                    MapAutoFarm.Phase = P.Challenging;
+                    MapAutoFarm.Phase = FarmPhase.Challenging;
                     MapAutoFarm.ChallengeFailed(i, 0);
                 }
                 Assert.IsTrue(MapAutoFarm.EnteredBattle());
                 MapAutoFarm.LeftBattle();
-                MapAutoFarm.Phase = P.Seeking;
+                MapAutoFarm.Phase = FarmPhase.Seeking;
             }
-            Assert.AreEqual(P.Seeking, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Seeking, MapAutoFarm.Phase);
         }
 
         [Test]
@@ -267,16 +267,16 @@ namespace Games.Tests.EditMode
             Assert.IsFalse(MapAutoFarm.EnteredBattle(), "tắt");
             MapAutoFarm.Begin(Mobs(7), 5, 0);
             Assert.IsFalse(MapAutoFarm.EnteredBattle(), "đang chờ server");
-            Assert.AreEqual(P.Waiting, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Waiting, MapAutoFarm.Phase);
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
             Assert.IsTrue(MapAutoFarm.Pause());
             Assert.IsFalse(MapAutoFarm.EnteredBattle(), "tạm dừng: người chơi tự đánh tay");
-            Assert.AreEqual(P.Paused, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Paused, MapAutoFarm.Phase);
             MapAutoFarm.Resume(5, 0, 0);
             MapAutoFarm.OnStatus(St(AutoMessages.Start, true), 0);
-            MapAutoFarm.Phase = P.Challenging;
+            MapAutoFarm.Phase = FarmPhase.Challenging;
             Assert.IsTrue(MapAutoFarm.EnteredBattle());
-            Assert.AreEqual(P.Battle, MapAutoFarm.Phase);
+            Assert.AreEqual(FarmPhase.Battle, MapAutoFarm.Phase);
         }
 
         [Test]
@@ -314,8 +314,8 @@ namespace Games.Tests.EditMode
         {
             PlatformBody body = Stand(Floor(), 200);
             var mob = MobWalker.AtTile(0, 0, 40, 40, 0, 0);
-            mob.A = (int)(body.X + PhysicsSpec.Width / 2);
-            mob.B = (int)(body.Y - mob.D);
+            mob.X = (int)(body.X + PhysicsSpec.Width / 2);
+            mob.Y = (int)(body.Y - mob.Height);
             body.FacingRight = true;
             Assert.IsTrue(AutoSeek.InRange(body, mob));
             body.FacingRight = false;
@@ -335,8 +335,8 @@ namespace Games.Tests.EditMode
             keys.Up = code => body.KeyUp(code);
             body.KeyTableCleared = keys.Clear;
             var mob = MobWalker.AtTile(0, 0, 40, 40, 0, 0);
-            mob.A = 900;
-            mob.B = (int)(body.Y - mob.D);
+            mob.X = 900;
+            mob.Y = (int)(body.Y - mob.Height);
             var seek = new AutoSeek();
             AutoSeek.Outcome last = AutoSeek.Outcome.Walking;
             for (int t = 0; t < 400 && last != AutoSeek.Outcome.InRange; t++)
@@ -348,6 +348,131 @@ namespace Games.Tests.EditMode
             }
             Assert.AreEqual(AutoSeek.Outcome.InRange, last);
             Assert.IsTrue(body.X > 600, "đã đi về phía quái");
+        }
+
+        [Test]
+        public void Session_reset_stops_map_auto_and_clears_the_potion_flag()
+        {
+            int released = -1;
+            MapAutoFarm.TargetMob = 7;
+            MapAutoFarm.StatusText = "x";
+            MapAutoFarm.Phase = BattleFlowSpec.AutoStop.Idle + 1;
+            MapAutoFarm.HoldingKey = true;
+            MapAutoFarm.KeyUp = k => released = k;
+            AutoPlay.Settings.PotionTaken = true;
+            try
+            {
+                MapAutoFarm.Reset(1234);
+                Assert.AreEqual((BattleFlowSpec.AutoStop.NoTarget, (string)null, BattleFlowSpec.AutoStop.Idle, 1234L), (MapAutoFarm.TargetMob, MapAutoFarm.StatusText, MapAutoFarm.Phase, MapAutoFarm.StoppedAtMs), "sqb.reset 0x19bd0a8 → sqb.j()");
+                Assert.IsFalse(AutoPlay.Settings.PotionTaken, "→ sqa.a(): j = 0 (sb_reset.out)");
+                Assert.AreEqual(BattleFlowSpec.AutoStop.HeldKey, released);
+                Assert.IsFalse(MapAutoFarm.HoldingKey);
+            }
+            finally
+            {
+                MapAutoFarm.KeyUp = null;
+                MapAutoFarm.HoldingKey = false;
+                MapAutoFarm.Stop(0);
+            }
+        }
+
+        public class StopResets
+        {
+            AutoPlayConfig _auto;
+
+            [SetUp]
+            public void Begin()
+            {
+                _auto = AutoPlay.Settings;
+                AutoPlay.Settings = new AutoPlayConfig();
+                MapAttack.ResetFrame();
+                MapAutoFarm.Stop(0);
+            }
+
+            [TearDown]
+            public void End()
+            {
+                AutoPlay.Settings = _auto;
+                MapAttack.ResetFrame();
+                MapAutoFarm.Stop(0);
+            }
+
+            [Test]
+            public void Stopping_auto_resets_the_map_auto_farm_like_sqb_j()
+            {
+                MapAutoFarm.TargetMob = 3;
+                MapAutoFarm.StatusText = "x";
+                MapAutoFarm.Phase = 2;
+                MapAutoFarm.Stop(0);
+                Assert.AreEqual(BattleFlowSpec.AutoStop.NoTarget, MapAutoFarm.TargetMob);
+                Assert.IsNull(MapAutoFarm.StatusText);
+                Assert.AreEqual(0, MapAutoFarm.Phase);
+            }
+
+            [Test]
+            public void Potion_flag_clears_on_leave_and_on_auto_farm_reset()
+            {
+                AutoPlay.Settings.PotionTaken = true;
+                MapAutoFarm.Stop(0);
+                Assert.IsTrue(AutoPlay.Settings.PotionTaken, "sqb.j() không xoá cờ j");
+                MapAutoFarm.Reset(0);
+                Assert.IsFalse(AutoPlay.Settings.PotionTaken, "sqb.reset → sqa.a()");
+                AutoPlay.Settings.PotionTaken = true;
+                AutoPlay.Clear();
+                Assert.IsFalse(AutoPlay.Settings.PotionTaken, "sqmb.v21 → sqa.a()");
+            }
+        }
+
+        public class StopReleasesKey
+        {
+            static void ClearFarm()
+            {
+                MapAutoFarm.HoldingKey = false;
+                MapAutoFarm.KeyUp = null;
+                MapAutoFarm.PathWalking = null;
+                MapAutoFarm.StopPathWalk = null;
+                MapAutoFarm.Stop(0);
+            }
+
+            [SetUp]
+            public void Begin()
+            {
+                MapAttack.ResetFrame();
+                ClearFarm();
+            }
+
+            [TearDown]
+            public void End()
+            {
+                MapAttack.ResetFrame();
+                ClearFarm();
+            }
+
+            [Test]
+            public void Map_auto_farm_stop_releases_key_95_stops_path_walk_and_stamps_time()
+            {
+                var keys = new List<int>();
+                int stops = 0;
+                bool walking = true;
+                MapAutoFarm.KeyUp = k => keys.Add(k);
+                MapAutoFarm.PathWalking = () => walking;
+                MapAutoFarm.StopPathWalk = () => { stops++; walking = false; };
+                MapAutoFarm.HoldingKey = true;
+                MapAutoFarm.TargetMob = 2;
+                MapAutoFarm.StatusText = "q";
+                MapAutoFarm.Phase = 3;
+                MapAutoFarm.Stop(777000);
+                CollectionAssert.AreEqual(new[] { BattleFlowSpec.AutoStop.HeldKey }, keys, "sqb.m: e_(95) khi L");
+                Assert.AreEqual(95, BattleFlowSpec.AutoStop.HeldKey);
+                Assert.IsFalse(MapAutoFarm.HoldingKey, "L = false");
+                Assert.AreEqual(1, stops, "com.mh.b.sqa.e() khi b()");
+                Assert.AreEqual((BattleFlowSpec.AutoStop.NoTarget, (string)null, BattleFlowSpec.AutoStop.Idle, 777000L),
+                    (MapAutoFarm.TargetMob, MapAutoFarm.StatusText, MapAutoFarm.Phase, MapAutoFarm.StoppedAtMs), "G, Q = null; sqb.b(0): C = 0, I = now");
+                MapAutoFarm.Stop(778000);
+                Assert.AreEqual(1, keys.Count, "không giữ phím: không nhả");
+                Assert.AreEqual(1, stops, "không đi đường: không tắt");
+                Assert.AreEqual(778000L, MapAutoFarm.StoppedAtMs);
+            }
         }
     }
 }

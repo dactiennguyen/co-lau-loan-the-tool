@@ -14,10 +14,10 @@ namespace Games.UI.Screens
 
         public ClockView(Transform parent, float cx, float cy)
         {
-            _root = Bu.Node(parent, "Clock");
-            _plate = Bu.Img(_root, "Plate", BattleViewSpec.Clock.Plate, -BattleClockSpec.PlateHalfW, -BattleClockSpec.PlateHalfH,
+            _root = BattleUi.Node(parent, "Clock");
+            _plate = BattleUi.Img(_root, "Plate", BattleViewSpec.Clock.Plate, -BattleClockSpec.PlateHalfW, -BattleClockSpec.PlateHalfH,
                 BattleClockSpec.PlateW, BattleClockSpec.PlateH).rectTransform;
-            _digitsRoot = Bu.Node(_root, "Digits");
+            _digitsRoot = BattleUi.Node(_root, "Digits");
             _digitsRoot.pivot = new Vector2(0.5f, 0.5f);
             float centerX = BattleClockSpec.DigitCenter - BattleClockSpec.PlateHalfW;
             _white = new NumberView(_digitsRoot, "White", BattleViewSpec.Clock.Digits, BattleClockSpec.DigitCount, 1);
@@ -30,9 +30,9 @@ namespace Games.UI.Screens
 
         public void Move(float cx, float cy)
         {
-            Bu.At(_root, cx, cy);
+            BattleUi.At(_root, cx, cy);
             int y = Mathf.RoundToInt(cy);
-            Bu.Box(_plate, -BattleClockSpec.PlateHalfW, BattleClock.PlateTop(y) - y, BattleClockSpec.PlateW, BattleClockSpec.PlateH);
+            BattleUi.Box(_plate, -BattleClockSpec.PlateHalfW, BattleClock.PlateTop(y) - y, BattleClockSpec.PlateW, BattleClockSpec.PlateH);
             _digitTop = BattleClock.DigitTop(y) - y;
             if (_running) Present();
         }

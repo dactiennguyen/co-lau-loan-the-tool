@@ -5,7 +5,6 @@ using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
-using F = Games.Core.Specs.BattleFighterSpec;
 
 namespace Games.UI.Screens
 {
@@ -16,7 +15,7 @@ namespace Games.UI.Screens
         readonly FxView _mob;
         readonly FxSheet _sheet;
         readonly SheetView _rage, _shield, _ball;
-        readonly RawImage[] _rageFront = new RawImage[F.Rage.Front.Length];
+        readonly RawImage[] _rageFront = new RawImage[BattleFighterSpec.Rage.Front.Length];
         readonly LegacyImages _slash;
         readonly Image _shadow;
         readonly (int w, int h, int shift) _shadowBox;
@@ -36,22 +35,22 @@ namespace Games.UI.Screens
         {
             _right = right;
             int side = right ? 1 : 0;
-            _group = Bu.Node(parent, right ? "Opponent" : "Player");
-            _rage = new SheetView(_group, "Rage", F.Fx.Rage, F.Fx.SheetDivisor);
+            _group = BattleUi.Node(parent, right ? "Opponent" : "Player");
+            _rage = new SheetView(_group, "Rage", BattleFighterSpec.Fx.Rage, BattleFighterSpec.Fx.SheetDivisor);
             if (!f.IsMob)
             {
-                _shadow = Bu.Img(_group, "Shadow", F.Shadow.Key, 0, 0);
-                Vector2 size = Bu.Art != null ? Bu.Art.Size(F.Shadow.Key) : Vector2.zero;
+                _shadow = BattleUi.Img(_group, "Shadow", BattleFighterSpec.Shadow.Key, 0, 0);
+                Vector2 size = BattleUi.Art != null ? BattleUi.Art.Size(BattleFighterSpec.Shadow.Key) : Vector2.zero;
                 _shadowBox = BattleGeometry.Shadow((int)size.x, (int)size.y, side);
                 (_petNode, _petView, _pet) = MakePet(look, side);
             }
-            _node = Bu.Node(_group, "Body");
+            _node = BattleUi.Node(_group, "Body");
             if (f.IsMob)
             {
                 MapEntityArt art = MapEntityArt.Load();
                 _sheet = art != null ? art.Fx(f.Sprite) : null;
-                if (_sheet != null) _mob = new FxView("Mob", _node, _sheet, art.Picture(f.Sprite), Bu.S);
-                FxAction stand = _sheet?.Action(F.Idle);
+                if (_sheet != null) _mob = new FxView("Mob", _node, _sheet, art.Picture(f.Sprite), BattleUi.Scale);
+                FxAction stand = _sheet?.Action(BattleFighterSpec.Idle);
                 int w = stand != null ? Mathf.RoundToInt(stand.Width * FxViewSpec.PixelScale) : (int)PhysicsSpec.Width;
                 int h = stand != null ? Mathf.RoundToInt(stand.Height * FxViewSpec.PixelScale) : (int)PhysicsSpec.Height;
                 Motion = new FighterMotion(true, side, right ? x - w : x, y, w, h, m => _sheet?.Action(m)?.Length ?? 1, _sheet?.Actions.Length ?? 0,
@@ -62,19 +61,19 @@ namespace Games.UI.Screens
                 CharacterSheets sheets = CharacterSheets.Load();
                 if (sheets != null)
                 {
-                    _rig = new CharacterRig(_node, sheets, MapViewSpec.PictureScale * Bu.S) { FacingRight = !right };
+                    _rig = new CharacterRig(_node, sheets, MapViewSpec.PictureScale * BattleUi.Scale) { FacingRight = !right };
                     _rig.SetAnchor(new Vector2(0, SpriteSpec.CanvasHeight), new Vector2(SpriteSpec.CanvasWidth, SpriteSpec.CanvasHeight));
                     if (look != null) _rig.Show(look, options ?? CharacterOptionSet.Default());
-                    _rig.BattleState(F.Idle);
+                    _rig.BattleState(BattleFighterSpec.Idle);
                 }
-                Motion = new FighterMotion(false, side, right ? x - F.Player.FrameW : x, y, F.Player.FrameW, F.Player.FrameH,
+                Motion = new FighterMotion(false, side, right ? x - BattleFighterSpec.Player.FrameW : x, y, BattleFighterSpec.Player.FrameW, BattleFighterSpec.Player.FrameH,
                     rand: rng != null ? new System.Func<int, int>(rng.Next) : null);
                 Motion.StateSet += state => _rig?.BattleState(state);
             }
             Motion.Roars = FighterMotion.RoarsFor(f.Name);
-            _ball = new SheetView(_group, "Ball", F.Ball.Sheet, F.Fx.SheetDivisor);
-            RectTransform front = Bu.Node(_group, "Rage Front");
-            Texture2D rage = Bu.Art != null ? Bu.Art.Picture(F.Fx.Rage) : null;
+            _ball = new SheetView(_group, "Ball", BattleFighterSpec.Ball.Sheet, BattleFighterSpec.Fx.SheetDivisor);
+            RectTransform front = BattleUi.Node(_group, "Rage Front");
+            Texture2D rage = BattleUi.Art != null ? BattleUi.Art.Picture(BattleFighterSpec.Fx.Rage) : null;
             for (int i = 0; i < _rageFront.Length; i++)
             {
                 RawImage img = UiKit.Node("Frame " + i, front).gameObject.AddComponent<RawImage>();
@@ -86,11 +85,11 @@ namespace Games.UI.Screens
                 _rageFront[i] = img;
             }
             _slash = new LegacyImages(_group, "Slash Mark");
-            _shield = new SheetView(_group, "Shield", F.Fx.Shield, F.Fx.SheetDivisor);
+            _shield = new SheetView(_group, "Shield", BattleFighterSpec.Fx.Shield, BattleFighterSpec.Fx.SheetDivisor);
             _rage.Hide();
             _shield.Hide();
             _ball.Hide();
-            Motion.Sound += Bu.Play;
+            Motion.Sound += BattleUi.Play;
             Motion.Effect += OnEffect;
             Motion.Text += key => OnText(key, false);
             PlacePet();
@@ -101,8 +100,8 @@ namespace Games.UI.Screens
         (RectTransform, PetView, BattlePet) MakePet(CharacterRecord look, int side)
         {
             if (look == null || !PetSpec.Valid(look.pet)) return (null, null, null);
-            RectTransform node = Bu.Node(_group, "Pet");
-            var view = new PetView(node, look.pet, Bu.S, 0);
+            RectTransform node = BattleUi.Node(_group, "Pet");
+            var view = new PetView(node, look.pet, BattleUi.Scale, 0);
             if (view.Model == null || !view.Drawn)
             {
                 Object.Destroy(node.gameObject);
@@ -122,7 +121,7 @@ namespace Games.UI.Screens
         public CharacterRig Rig => _rig;
 
         public void Attack(FighterView target, int hits, int flag, bool rage) =>
-            Motion.Attack(target.Motion, hits - F.Spark.Trim, flag == F.Flags.Miss, flag == F.Flags.Block, flag == F.Flags.Heavy, rage, flag == F.Flags.Slash);
+            Motion.Attack(target.Motion, hits - BattleFighterSpec.Spark.Trim, flag == BattleFighterSpec.Flags.Miss, flag == BattleFighterSpec.Flags.Block, flag == BattleFighterSpec.Flags.Heavy, rage, flag == BattleFighterSpec.Flags.Slash);
 
         public void Rehome(int x, int y)
         {
@@ -142,14 +141,14 @@ namespace Games.UI.Screens
 
         void OnEffect(int code)
         {
-            if (code == F.Fx.Rage) _rageTick = 0;
-            else if (code == F.Flags.Slash)
+            if (code == BattleFighterSpec.Fx.Rage) _rageTick = 0;
+            else if (code == BattleFighterSpec.Flags.Slash)
             {
                 _slashTick = 0;
-                _slashX = Motion.X + Motion.W / 2f + (_right ? F.Fx.Side : -F.Fx.Side);
-                _slashY = Motion.Y + F.Fx.Below;
+                _slashX = Motion.X + Motion.W / 2f + (_right ? BattleFighterSpec.Fx.Side : -BattleFighterSpec.Fx.Side);
+                _slashY = Motion.Y + BattleFighterSpec.Fx.Below;
             }
-            else if (code == F.Fx.Shield) _shieldTick = 0;
+            else if (code == BattleFighterSpec.Fx.Shield) _shieldTick = 0;
         }
 
         // docs/app/battle-screen.md#chữ-nổi-sát-thương-hồi-máu
@@ -158,7 +157,7 @@ namespace Games.UI.Screens
             (int x, int y) = FighterText.Anchor(Motion.X, Motion.Y - Motion.H, Motion.W);
             if (!_say.Set(key, x, y, replace)) return;
             if (_text != null) Object.Destroy(_text.gameObject);
-            _text = Bu.Img(_group, "Text " + key, key, 0, 0);
+            _text = BattleUi.Img(_group, "Text " + key, key, 0, 0);
             _text.transform.SetSiblingIndex(_slash.Root.GetSiblingIndex());
         }
 
@@ -168,7 +167,7 @@ namespace Games.UI.Screens
             _pet?.Step();
             _rig?.DecorStep();
             if (_rageTick >= 0) _rageTick++;
-            if (_slashTick >= 0 && ++_slashTick >= F.SlashMark.Ticks.Length) _slashTick = -1;
+            if (_slashTick >= 0 && ++_slashTick >= BattleFighterSpec.SlashMark.Ticks.Length) _slashTick = -1;
             if (_shieldTick >= 0) _shieldTick++;
             _say.Step();
             if (!_say.Showing && _text != null)
@@ -186,11 +185,11 @@ namespace Games.UI.Screens
         void Place()
         {
             FighterMotion m = Motion;
-            float cx = m.X + m.W / 2f + (_right ? F.Fx.Side : -F.Fx.Side), fy = m.Y + F.Fx.Below;
+            float cx = m.X + m.W / 2f + (_right ? BattleFighterSpec.Fx.Side : -BattleFighterSpec.Fx.Side), fy = m.Y + BattleFighterSpec.Fx.Below;
             if (_shadow != null)
             {
                 float k = BattleGeometry.FighterScale(HudPrefs.CharacterScale), w = _shadowBox.w * k;
-                Bu.Box(_shadow.rectTransform, m.X + m.W / 2f + (_shadowBox.shift - _shadowBox.w / 2) * k, m.Y + (m.HomeY - F.Shadow.Drop - m.Y) * k, w,
+                BattleUi.Box(_shadow.rectTransform, m.X + m.W / 2f + (_shadowBox.shift - _shadowBox.w / 2) * k, m.Y + (m.HomeY - BattleFighterSpec.Shadow.Drop - m.Y) * k, w,
                     _shadowBox.h * k);
                 ShowPet(m, k);
             }
@@ -199,7 +198,7 @@ namespace Games.UI.Screens
                 Grow(m);
                 int motion = m.Motion;
                 int[] steps = FighterMotion.PlayerSteps(motion);
-                int step = motion == F.Player.StandMotion ? steps[m.Tick % steps.Length] : steps[Mathf.Min(m.Tick, steps.Length - 1)];
+                int step = motion == BattleFighterSpec.Player.StandMotion ? steps[m.Tick % steps.Length] : steps[Mathf.Min(m.Tick, steps.Length - 1)];
                 _rig.Pose(motion, step);
             }
             else if (_mob != null)
@@ -209,7 +208,7 @@ namespace Games.UI.Screens
                 if (a != null)
                 {
                     float h = a.Height * FxViewSpec.PixelScale;
-                    _mob.Root.anchoredPosition = new Vector2(0, h) * Bu.S;
+                    _mob.Root.anchoredPosition = new Vector2(0, h) * BattleUi.Scale;
                     bool flip = !_right ^ m.FacingAway;
                     _mob.Show(a, a.StepAt(m.Tick), flip);
                 }
@@ -219,22 +218,22 @@ namespace Games.UI.Screens
             _slash.Begin();
             if (_slashTick >= 0)
             {
-                int[] f = F.SlashMark.Frames[F.SlashMark.Ticks[_slashTick]];
-                _slash.Draw(F.SlashMark.Image.ToString(), new Rect(f[0], f[1], f[2], f[3]), 0, _slashX - F.SlashMark.W / 2f + f[4], _slashY - F.SlashMark.H + f[5],
+                int[] f = BattleFighterSpec.SlashMark.Frames[BattleFighterSpec.SlashMark.Ticks[_slashTick]];
+                _slash.Draw(BattleFighterSpec.SlashMark.Image.ToString(), new Rect(f[0], f[1], f[2], f[3]), 0, _slashX - BattleFighterSpec.SlashMark.W / 2f + f[4], _slashY - BattleFighterSpec.SlashMark.H + f[5],
                     SkillFxSpec.AnchorTopLeft);
             }
             _slash.End();
-            FxAction ball = _ball.Action(F.Ball.Action);
+            FxAction ball = _ball.Action(BattleFighterSpec.Ball.Action);
             if (m.BallTick >= 0 && ball != null)
             {
-                (int bx, int by) = FighterMotion.BallAt(m.X, m.Y - m.H, m.W, ball.Width / F.Fx.SheetDivisor, !_right);
-                _ball.Show(F.Ball.Action, ball.StepAt(m.BallTick), bx, by, !_right, SkillFxSpec.AnchorTopLeft);
+                (int bx, int by) = FighterMotion.BallAt(m.X, m.Y - m.H, m.W, ball.Width / BattleFighterSpec.Fx.SheetDivisor, !_right);
+                _ball.Show(BattleFighterSpec.Ball.Action, ball.StepAt(m.BallTick), bx, by, !_right, SkillFxSpec.AnchorTopLeft);
             }
             else _ball.Hide();
             if (_text != null)
             {
-                Vector2 size = Bu.Art != null ? Bu.Art.Size(_text.name.Substring(5)) : Vector2.zero;
-                Bu.Box(_text.rectTransform, _say.X - size.x / 2, _say.DrawY - size.y / 2, size.x, size.y);
+                Vector2 size = BattleUi.Art != null ? BattleUi.Art.Size(_text.name.Substring(5)) : Vector2.zero;
+                BattleUi.Box(_text.rectTransform, _say.X - size.x / 2, _say.DrawY - size.y / 2, size.x, size.y);
             }
         }
 
@@ -242,7 +241,7 @@ namespace Games.UI.Screens
         {
             if (_pet == null) return;
             float cx = m.X + m.W / 2f;
-            Bu.At(_petNode, cx, m.Y);
+            BattleUi.At(_petNode, cx, m.Y);
             _petNode.localScale = new Vector3(k, k, 1);
             _petView.Render(1);
             _petView.Place(_pet.Pet.DrawX(1) - cx, _pet.Pet.DrawY(1) - m.Y);
@@ -254,7 +253,7 @@ namespace Games.UI.Screens
             if (_rageTick >= 1 && action < 0) _rageTick = -1;
             if (action < 0) _rage.Hide();
             else _rage.Show(action, _rage.Action(action).StepAt(entry), x, y);
-            FxAction source = _rage.Action(F.Rage.FrontFrameAction);
+            FxAction source = _rage.Action(BattleFighterSpec.Rage.FrontFrameAction);
             bool shown = action >= 0 && FighterMotion.RageFront(action, entry) && source != null && source.Steps.Length > 0 && source.Steps[0].Length > 0 &&
                 _rageFront[0].texture != null;
             for (int i = 0; i < _rageFront.Length; i++)
@@ -262,16 +261,16 @@ namespace Games.UI.Screens
                 _rageFront[i].gameObject.SetActive(shown);
                 if (!shown) continue;
                 FxFrame f = _rage.Sheet.Frames[source.Steps[0][0].Frame];
-                int[] spot = F.Rage.Front[i];
+                int[] spot = BattleFighterSpec.Rage.Front[i];
                 Texture tex = _rageFront[i].texture;
-                float w = f.Width / (float)F.Fx.SheetDivisor, h = f.Height / (float)F.Fx.SheetDivisor;
-                bool turned = spot[2] == F.Rage.TransRot90;
+                float w = f.Width / (float)BattleFighterSpec.Fx.SheetDivisor, h = f.Height / (float)BattleFighterSpec.Fx.SheetDivisor;
+                bool turned = spot[2] == BattleFighterSpec.Rage.TransRot90;
                 float tw = turned ? h : w, th = turned ? w : h;
-                (float sx, float sy) = FighterMotion.RageSpot(x, y, spot, f.Height / F.Fx.SheetDivisor);
+                (float sx, float sy) = FighterMotion.RageSpot(x, y, spot, f.Height / BattleFighterSpec.Fx.SheetDivisor);
                 (float left, float top) = FighterMotion.RageFrontTopLeft(sx, sy, w, h, spot[3], turned);
                 RectTransform rt = _rageFront[i].rectTransform;
-                rt.sizeDelta = new Vector2(w, h) * Bu.S;
-                rt.anchoredPosition = new Vector2(left + tw / 2, -(top + th / 2)) * Bu.S;
+                rt.sizeDelta = new Vector2(w, h) * BattleUi.Scale;
+                rt.anchoredPosition = new Vector2(left + tw / 2, -(top + th / 2)) * BattleUi.Scale;
                 rt.localEulerAngles = new Vector3(0, 0, turned ? -90 : 0);
                 _rageFront[i].uvRect = new Rect(f.X / (float)tex.width, 1 - (f.Y + f.Height) / (float)tex.height, f.Width / (float)tex.width, f.Height / (float)tex.height);
             }
@@ -281,7 +280,7 @@ namespace Games.UI.Screens
         {
             float k = BattleGeometry.FighterScale(HudPrefs.CharacterScale);
             _node.localScale = new Vector3(k, k, 1);
-            Bu.At(_node, m.X + m.W / 2f * (1 - k), m.Y);
+            BattleUi.At(_node, m.X + m.W / 2f * (1 - k), m.Y);
         }
 
         static int ShowSheet(SheetView v, int tick, int last, float x, float y)

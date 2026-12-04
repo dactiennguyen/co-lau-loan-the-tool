@@ -105,7 +105,7 @@ namespace Games.Tests
             for (; at < lines.Count && !lines[at].Up; at++) _router.Dispatch(new Frame(lines[at].Opcode, lines[at].Bytes));
             for (int i = 0; i < 10 && start == null; i++) _src.Tick();
             Assert.IsNotNull(start, "BattleStart");
-            RectTransform root = Bu.Node(_host.transform, "Stage");
+            RectTransform root = BattleUi.Node(_host.transform, "Stage");
             var rng = new System.Random(5);
             _stage = new BattleStage(root, start, look, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, rng);
             _ctl = new BattleController(start, _src, _stage, rng);
@@ -122,7 +122,7 @@ namespace Games.Tests
         {
             Transform notice = _stage.Center.Find("Notice");
             return _stage.Notice.Kind == BattleBannerSpec.NoMove && notice.gameObject.activeInHierarchy &&
-                   Array.Exists(notice.GetComponentsInChildren<Image>(), i => i.enabled && i.sprite != null && i.sprite == Bu.Art.Get(BattleViewSpec.NoMove));
+                   Array.Exists(notice.GetComponentsInChildren<Image>(), i => i.enabled && i.sprite != null && i.sprite == BattleUi.Art.Get(BattleViewSpec.NoMove));
         }
 
         float NoticeInk() => _stage.Center.Find("Notice/Image Root").GetComponent<CanvasGroup>().alpha;

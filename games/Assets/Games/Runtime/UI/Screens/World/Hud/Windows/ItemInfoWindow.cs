@@ -26,15 +26,15 @@ namespace Games.UI.Screens
             const float left = InfoSpec.Left, nameTop = InfoSpec.NameTop, nameH = InfoSpec.NameH, step = InfoSpec.Step;
             float width = iw - InfoSpec.Inset;
 
-            Hu.Img(b, "IconFrame", InfoSpec.IconFrame, (iw - InfoSpec.IconSize) / 2, InfoSpec.IconTop, InfoSpec.IconSize, InfoSpec.IconSize);
+            HudUi.Img(b, "IconFrame", InfoSpec.IconFrame, (iw - InfoSpec.IconSize) / 2, InfoSpec.IconTop, InfoSpec.IconSize, InfoSpec.IconSize);
             ItemSlot(b, "Icon", it, (iw - InfoSpec.IconSize) / 2, InfoSpec.IconTop, InfoSpec.IconSize, null);
             float nx = left;
             int element = ItemSlotRules.Element(it.Element, d.elementBits);
             if (element >= 1)
             {
                 int ei = ItemSlotRules.ElementCell(element);
-                Image el = Hu.Img(b, "Element", HudCommonSpec.Elements, left, nameTop + InfoSpec.ElementDy, InfoSpec.ElementSize, InfoSpec.ElementSize);
-                if (Hu.Art != null && Hu.Art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, ei) is Sprite cell) el.sprite = cell;
+                Image el = HudUi.Img(b, "Element", HudCommonSpec.Elements, left, nameTop + InfoSpec.ElementDy, InfoSpec.ElementSize, InfoSpec.ElementSize);
+                if (HudUi.Art != null && HudUi.Art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, ei) is Sprite cell) el.sprite = cell;
                 nx = InfoSpec.ElementNameX;
             }
             bool quality = ItemSlotRules.HasQuality(d.type, it.Quality);
@@ -42,7 +42,7 @@ namespace Games.UI.Screens
             Label(b, "Name", title, InfoSpec.NameSize, quality ? QualityOf(it.Quality) : Ink, false, TextAnchor.MiddleLeft, nx, nameTop, iw - nx - left, nameH);
             Image sep = UiKit.Image("Line", b, SqbPale);
             sep.raycastTarget = false;
-            Hu.Put(sep.rectTransform, left, nameTop + nameH + InfoSpec.SepGap, width, InfoSpec.SepH);
+            HudUi.Put(sep.rectTransform, left, nameTop + nameH + InfoSpec.SepGap, width, InfoSpec.SepH);
 
             const float lineH = InfoSpec.LineH;
             float cy = nameTop + nameH + InfoSpec.LineGap + step / 2;
@@ -67,7 +67,7 @@ namespace Games.UI.Screens
             foreach (SetLine set in ItemSets.Lines(it, s.Equipped, c?.element ?? 0, s.GearSets, Items)) Line("Set", set.Text, set.Active ? SqbTeal : SqbGray);
             if (d.description.Length > 0)
             {
-                Text desc = Hu.Para(b, "Desc", d.description, InfoSpec.LineSize, TextInk, false, TextAnchor.UpperLeft, left, cy - lineH / 2, iw - left * 2,
+                Text desc = HudUi.Para(b, "Desc", d.description, InfoSpec.LineSize, TextInk, false, TextAnchor.UpperLeft, left, cy - lineH / 2, iw - left * 2,
                     InfoSpec.DescH);
                 cy += step * Mathf.Max(1, Mathf.CeilToInt(desc.preferredHeight / HudStageSpec.Scale / lineH));
             }
@@ -172,22 +172,22 @@ namespace Games.UI.Screens
             Image block = UiKit.Image(name, _current.transform, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
             GameObject popup = block.gameObject;
-            Hu.Click(block, () => ClosePopup(popup)).transition = Selectable.Transition.None;
-            float iw = DetailWidth(Application.isMobilePlatform, Bu.StageSize().w);
+            HudUi.Click(block, () => ClosePopup(popup)).transition = Selectable.Transition.None;
+            float iw = DetailWidth(Application.isMobilePlatform, BattleUi.StageSize().w);
             float w = iw + InfoSpec.FrameW, h = ih + InfoSpec.FrameH;
             float x = (HudStageSpec.Width - w) / 2, y = (InfoSpec.AreaH - h) / 2;
-            Image frame = Hu.Nine(block.transform, "Frame", HudFrameSpec.Panel.Plain, InfoSpec.FrameSlice, x, y, w, h);
+            Image frame = HudUi.Nine(block.transform, "Frame", HudFrameSpec.Panel.Plain, InfoSpec.FrameSlice, x, y, w, h);
             if (StageMode.Portrait)
             {
                 (int sw, int sh) = StageSize.Current();
-                Hu.PutPortrait(frame.rectTransform, Edge.TL, DetailPortraitBox(w, h, sw, sh));
+                HudUi.PutPortrait(frame.rectTransform, Edge.TL, DetailPortraitBox(w, h, sw, sh));
             }
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, w, h);
-            Image inner = Hu.Nine(f, "Detail", HudFrameSpec.Panel.Key, InfoSpec.InnerSlice, InfoSpec.IX, InfoSpec.IY, iw, ih);
-            Image close = Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, w - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
-            Hu.Click(close, () => ClosePopup(popup));
+            Image inner = HudUi.Nine(f, "Detail", HudFrameSpec.Panel.Key, InfoSpec.InnerSlice, InfoSpec.IX, InfoSpec.IY, iw, ih);
+            Image close = HudUi.Img(f, "Close", HudFrameSpec.Dialog.Close, w - InfoSpec.CloseInset, InfoSpec.CloseY, InfoSpec.CloseSize, InfoSpec.CloseSize);
+            HudUi.Click(close, () => ClosePopup(popup));
             return (popup, f, inner.rectTransform, w);
         }
 
@@ -209,7 +209,7 @@ namespace Games.UI.Screens
             var widths = new List<float>();
             foreach ((string label, Action act) bt in buttons)
             {
-                Text probe = Hu.Txt(f, "Probe", bt.label, InfoSpec.ProbeSize, Color.white, false, TextAnchor.MiddleCenter, 0, 0, InfoSpec.ProbeBox, InfoSpec.ProbeBox);
+                Text probe = HudUi.Txt(f, "Probe", bt.label, InfoSpec.ProbeSize, Color.white, false, TextAnchor.MiddleCenter, 0, 0, InfoSpec.ProbeBox, InfoSpec.ProbeBox);
                 widths.Add(probe.preferredWidth / HudStageSpec.Scale + InfoSpec.ButtonPad);
                 UnityEngine.Object.DestroyImmediate(probe.gameObject);
             }
@@ -218,10 +218,10 @@ namespace Games.UI.Screens
             float bx = (w - total) / 2;
             for (int i = 0; i < buttons.Count; i++)
             {
-                Image bg = Hu.Nine(f, buttons[i].label, HudFrameSpec.Button.Blue, InfoSpec.ButtonSlice, bx, by, widths[i], bh);
-                Hu.Txt(bg.transform, "Label", buttons[i].label, InfoSpec.ButtonSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, widths[i], bh, Edge.TL,
+                Image bg = HudUi.Nine(f, buttons[i].label, HudFrameSpec.Button.Blue, InfoSpec.ButtonSlice, bx, by, widths[i], bh);
+                HudUi.Txt(bg.transform, "Label", buttons[i].label, InfoSpec.ButtonSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, widths[i], bh, Edge.TL,
                     HudFontSpec.Outline, UiColor.Of(Palette.Hud.TitleStroke));
-                Hu.Click(bg, buttons[i].act);
+                HudUi.Click(bg, buttons[i].act);
                 bx += widths[i] + gap;
             }
         }

@@ -62,7 +62,7 @@ namespace Games.Tests
             Assert.AreEqual(1, b.AttackElapsed);
         }
 
-        static MobWalker Mob(int a, int b) => new MobWalker { A = a, B = b, C = 50, D = 40, Speed = 4, Dir = MobSpec.Walker.DirRight };
+        static MobWalker Mob(int a, int b) => new MobWalker { X = a, Y = b, Width = 50, Height = 40, Speed = 4, Dir = MobSpec.Walker.DirRight };
 
         [Test]
         public void Attack_box_is_in_front_like_frida_measured()
@@ -90,15 +90,15 @@ namespace Games.Tests
             MobWalker pig = Mob(2771, 432);
             var mobs = new List<MobWalker> { pig };
             Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, -1), "A − m.a = 81: chưa chọn");
-            pig.A = 2770;
+            pig.X = 2770;
             Assert.AreEqual(0, MapAttack.AutoSelect(2690, 432, mobs, -1), "80: chọn (sqlp.o, tính cả mép)");
-            pig.A = 2610;
+            pig.X = 2610;
             Assert.AreEqual(0, MapAttack.AutoSelect(2690, 432, mobs, 0), "−80: còn giữ");
-            pig.A = 2609;
+            pig.X = 2609;
             Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, 0), "−81: bỏ, không có ngưỡng bỏ riêng");
-            pig.A = 2700; pig.B = 432 + 30;
+            pig.X = 2700; pig.Y = 432 + 30;
             Assert.AreEqual(0, MapAttack.AutoSelect(2690, 432, mobs, -1), "lệch dọc 30: chọn");
-            pig.B = 432 - 31;
+            pig.Y = 432 - 31;
             Assert.AreEqual(-1, MapAttack.AutoSelect(2690, 432, mobs, -1), "lệch dọc quá 30 (m.b ± 0x1e)");
             var two = new List<MobWalker> { Mob(2740, 432), Mob(2700, 440) };
             Assert.AreEqual(1, MapAttack.AutoSelect(2690, 432, two, -1), "gần nhất theo max(|dx|, |dy|)");

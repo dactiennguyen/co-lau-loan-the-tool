@@ -30,7 +30,7 @@ namespace Games.UI.Screens
             }
             RectTransform f = Win("Quests", "Nhiệm vụ", box, scale);
             var tabs = new Image[2];
-            RectTransform page = Hu.Node(f, "Page", 0, 0, box.width, box.height);
+            RectTransform page = HudUi.Node(f, "Page", 0, 0, box.width, box.height);
             void Show(int k)
             {
                 for (int j = 0; j < 2; j++) SetTab(tabs[j], j == k);
@@ -54,7 +54,7 @@ namespace Games.UI.Screens
                         textW, HudQuestsSpec.StepH);
                     y += HudQuestsSpec.StepH;
                 }
-                Text desc = Hu.Para(body, "Desc", s.QuestDescription, HudFontSpec.Size16, Color.black, false, TextAnchor.UpperLeft, HudQuestsSpec.StepX, y,
+                Text desc = HudUi.Para(body, "Desc", s.QuestDescription, HudFontSpec.Size16, Color.black, false, TextAnchor.UpperLeft, HudQuestsSpec.StepX, y,
                     textW, HudQuestsSpec.DescH);
                 desc.lineSpacing = HudQuestsSpec.DescLineHeight / (HudFontSpec.Size16 * CommonSpec.LineFactor);
                 y += Mathf.Ceil(desc.preferredHeight / HudStageSpec.Scale) + HudQuestsSpec.BottomPad;

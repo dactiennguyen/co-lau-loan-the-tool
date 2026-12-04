@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Games.Core.Specs;
-using A = Games.Core.Specs.SkillTreeSpec.Auto;
+using TreeAuto = Games.Core.Specs.SkillTreeSpec.Auto;
 
 namespace Games.Core.Battle
 {
@@ -16,14 +16,14 @@ namespace Games.Core.Battle
     public sealed class AutoSettings
     {
         public List<int> Mobs = new List<int>();
-        public int Skill = A.None;
+        public int Skill = TreeAuto.None;
         public bool Potion = true;
-        public int PotionPct = A.DefaultPotionPct;
+        public int PotionPct = TreeAuto.DefaultPotionPct;
         public int Level = AutoAiSpec.Levels.Default;
         public int[] PieceOrder = AutoPieces.Default();
 
         /// <summary><c>sqc.a()</c> 0x19d1ee0: bit 0 khi có kỹ năng tự dùng, bit 1 khi bật bình máu.</summary>
-        public int Flags => (Skill != A.None ? AutoFarmSpec.FlagSkill : 0) | (Potion ? AutoFarmSpec.FlagPotion : 0);
+        public int Flags => (Skill != TreeAuto.None ? AutoFarmSpec.FlagSkill : 0) | (Potion ? AutoFarmSpec.FlagPotion : 0);
 
         public AutoSettings Copy() => new AutoSettings
         {

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using I = Games.Core.Specs.SkillFxSpec.Icons;
+using IconsFx = Games.Core.Specs.SkillFxSpec.Icons;
 
 namespace Games.Core.Battle
 {
@@ -7,7 +7,7 @@ namespace Games.Core.Battle
     {
         public sealed class Icon
         {
-            public int Type, Action, Wait = I.Appear, Bob, Count;
+            public int Type, Action, Wait = IconsFx.Appear, Bob, Count;
             public bool Up;
             public bool Visible => Wait <= 0;
         }
@@ -18,7 +18,7 @@ namespace Games.Core.Battle
         {
             foreach (Icon i in Icons)
                 if (i.Up == up && i.Type == type) return false;
-            Icons.Add(new Icon { Type = type, Up = up, Action = up ? type : I.Down });
+            Icons.Add(new Icon { Type = type, Up = up, Action = up ? type : IconsFx.Down });
             return true;
         }
 
@@ -33,8 +33,8 @@ namespace Games.Core.Battle
                     i.Wait--;
                     continue;
                 }
-                if (i.Bob >= I.BobSteps) i.Bob = 0;
-                else if (++i.Count >= I.BobTicks)
+                if (i.Bob >= IconsFx.BobSteps) i.Bob = 0;
+                else if (++i.Count >= IconsFx.BobTicks)
                 {
                     i.Bob++;
                     i.Count = 0;
@@ -44,9 +44,9 @@ namespace Games.Core.Battle
 
         public static (int x, int y) Place(int side, int k, int n, int boxX, int boxY, int boxW, int bob)
         {
-            int x0 = boxX + (boxW - I.Slot * n) / 2;
-            int inset = side == 0 ? boxW / 2 - I.Inset : I.Inset - boxW / 2;
-            return (inset + x0 + I.Pitch * k, boxY - I.Raise + bob / 2);
+            int x0 = boxX + (boxW - IconsFx.Slot * n) / 2;
+            int inset = side == 0 ? boxW / 2 - IconsFx.Inset : IconsFx.Inset - boxW / 2;
+            return (inset + x0 + IconsFx.Pitch * k, boxY - IconsFx.Raise + bob / 2);
         }
     }
 }

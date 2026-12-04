@@ -42,7 +42,7 @@ namespace Games.UI.Screens
                     int cell = r * Spec.Columns + c;
                     float x = Spec.CardX + Spec.CardStepX * c, y = Spec.CardY + Spec.CardStepY * r;
                     Graphic hit = LuckyCell(f, $"Card {r}{c}", board.Cards[cell], x, y);
-                    Hu.Click(hit, () =>
+                    HudUi.Click(hit, () =>
                     {
                         board.Select(cell);
                         EventsRefresh();
@@ -79,10 +79,10 @@ namespace Games.UI.Screens
             {
                 extra += Spec.ResultPad;
                 float rx = (Spec.Box.width - Spec.ResultW) / 2;
-                Text result = Hu.Para(f, "Result", board.Text, Spec.ResultSize, UiColor.Of(Spec.ResultInk), false, TextAnchor.UpperCenter,
+                Text result = HudUi.Para(f, "Result", board.Text, Spec.ResultSize, UiColor.Of(Spec.ResultInk), false, TextAnchor.UpperCenter,
                     rx, y0 + extra, Spec.ResultW, Spec.Flips.height);
                 float h = Math.Max(Spec.Flips.height, result.preferredHeight / HudStageSpec.Scale);
-                Hu.Put(result.rectTransform, rx, y0 + extra, Spec.ResultW, h);
+                HudUi.Put(result.rectTransform, rx, y0 + extra, Spec.ResultW, h);
                 extra += h;
             }
             Rect flips = Spec.Flips, choose = Spec.Choose, flip10 = Spec.Flip10;
@@ -107,10 +107,10 @@ namespace Games.UI.Screens
             {
                 Image back = Card(f, name, HudCommonSpec.RowCard, x, y, Spec.CardSize, Spec.CardSize);
                 back.color = UiColor.Of(HudColorSpec.LuckyCard);
-                Hu.Img(back.transform, "Mark", Spec.Mark, Spec.MarkRect);
+                HudUi.Img(back.transform, "Mark", Spec.Mark, Spec.MarkRect);
                 return back;
             }
-            RectTransform node = Hu.Node(f, name, x, y, Spec.CardSize, Spec.CardSize);
+            RectTransform node = HudUi.Node(f, name, x, y, Spec.CardSize, Spec.CardSize);
             ItemDef d = Items.Get(card.ItemId);
             ItemCell(node, "Item", d?.icon ?? -1, card.Name, card.Quantity, d?.Stackable ?? true, card.Locked, 0, 0, Spec.CardSize);
             Image hit = UiKit.Image("Hit", node, new Color(0, 0, 0, 0));
@@ -124,13 +124,13 @@ namespace Games.UI.Screens
             LuckyBoard.Card card = board.Selected >= 0 ? board.Cards[board.Selected] : LuckyBoard.Card.None;
             if (card.Empty)
             {
-                Hu.Para(f, "Text", "Chọn vật phẩm để xem thông tin.", Spec.TextSize, Color.black, false, TextAnchor.MiddleCenter, Spec.Text);
+                HudUi.Para(f, "Text", "Chọn vật phẩm để xem thông tin.", Spec.TextSize, Color.black, false, TextAnchor.MiddleCenter, Spec.Text);
                 return;
             }
             ItemDef d = Items.Get(card.ItemId);
             string name = (d != null && d.name.Length > 0 ? d.name : card.Name) + (card.Quantity > 1 ? " x" + LuckyBoard.Amount(card.Quantity) : "");
-            Hu.Para(f, "Name", name, Spec.TextSize, Color.black, true, TextAnchor.MiddleCenter, Spec.InfoName);
-            Hu.Para(f, "Text", d?.description ?? "", Spec.TextSize, Color.black, false, TextAnchor.UpperCenter, Spec.InfoDesc);
+            HudUi.Para(f, "Name", name, Spec.TextSize, Color.black, true, TextAnchor.MiddleCenter, Spec.InfoName);
+            HudUi.Para(f, "Text", d?.description ?? "", Spec.TextSize, Color.black, false, TextAnchor.UpperCenter, Spec.InfoDesc);
         }
 
         /// <summary>Chọn (<c>sqcp.h</c>) / Lật x10 (<c>sqcp.i</c>).</summary>
@@ -208,15 +208,15 @@ namespace Games.UI.Screens
 
         public static LuckyFocus Make(Transform parent)
         {
-            RectTransform root = Hu.Node(parent, "Focus", 0, 0, Spec.CardSize, Spec.CardSize);
+            RectTransform root = HudUi.Node(parent, "Focus", 0, 0, Spec.CardSize, Spec.CardSize);
             LuckyFocus f = root.gameObject.AddComponent<LuckyFocus>();
-            Vector2 size = Bu.Art != null ? Bu.Art.Size(Spec.Focus) : Vector2.zero;
+            Vector2 size = BattleUi.Art != null ? BattleUi.Art.Size(Spec.Focus) : Vector2.zero;
             float src = Spec.FocusSrc * size.x / Spec.FocusImage;
             for (int i = 0; i < 4; i++)
             {
                 float sx = i % 2 == 0 ? 0 : size.x - src, sy = i < 2 ? 0 : size.y - src;
-                f._corners[i] = Hu.Img(root, "Corner " + i, "", 0, 0, Spec.FocusSize, Spec.FocusSize);
-                f._corners[i].sprite = Bu.Art != null ? Bu.Art.Region(Spec.Focus, new Rect(sx, sy, src, src)) : null;
+                f._corners[i] = HudUi.Img(root, "Corner " + i, "", 0, 0, Spec.FocusSize, Spec.FocusSize);
+                f._corners[i].sprite = BattleUi.Art != null ? BattleUi.Art.Region(Spec.Focus, new Rect(sx, sy, src, src)) : null;
                 f._corners[i].color = f._corners[i].sprite != null ? Color.white : HudColorSpec.MissingSprite;
                 f._corners[i].raycastTarget = false;
             }
@@ -238,9 +238,9 @@ namespace Games.UI.Screens
         {
             float off = Offset(GameTicker.LogicTick);
             float near = off, far = _box.width - (Spec.FocusSize + off);
-            Hu.Put((RectTransform)transform, _box.x, _box.y, _box.width, _box.height);
+            HudUi.Put((RectTransform)transform, _box.x, _box.y, _box.width, _box.height);
             for (int i = 0; i < 4; i++)
-                Hu.Put(_corners[i].rectTransform, i % 2 == 0 ? near : far, i < 2 ? near : far, Spec.FocusSize, Spec.FocusSize);
+                HudUi.Put(_corners[i].rectTransform, i % 2 == 0 ? near : far, i < 2 ? near : far, Spec.FocusSize, Spec.FocusSize);
         }
     }
 }

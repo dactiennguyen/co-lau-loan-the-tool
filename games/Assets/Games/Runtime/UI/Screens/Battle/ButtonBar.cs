@@ -4,10 +4,10 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using Games.Core.Specs;
-using B = Games.UI.Specs.BattleViewSpec.Buttons;
-using L = Games.Core.Specs.BattleLayoutSpec.Buttons;
-using M = Games.UI.Specs.BattleViewSpec.ButtonMode;
-using P = Games.UI.Specs.BattleViewSpec.Portrait;
+using ButtonsView = Games.UI.Specs.BattleViewSpec.Buttons;
+using ButtonsLayout = Games.Core.Specs.BattleLayoutSpec.Buttons;
+using ButtonMode = Games.UI.Specs.BattleViewSpec.ButtonMode;
+using PortraitView = Games.UI.Specs.BattleViewSpec.Portrait;
 
 namespace Games.UI.Screens
 {
@@ -27,25 +27,25 @@ namespace Games.UI.Screens
         {
             _auto = autoFight;
             _portrait = portrait;
-            RectTransform root = Bu.Node(leftEdge, "Buttons");
-            RectTransform right = Bu.Node(rightEdge, "Buttons");
+            RectTransform root = BattleUi.Node(leftEdge, "Buttons");
+            RectTransform right = BattleUi.Node(rightEdge, "Buttons");
             for (int i = 0; i < _main.Length; i++)
             {
                 int k = i;
                 bool auto = i == 0 && _auto;
-                string key = auto ? B.Auto : B.Main[i];
-                _main[i] = Bu.Img(root, key, key, 0, 0, L.Size, L.Size);
-                Hu.Down(_main[i], () => Press(k));
-                _labels[i] = Bu.Txt(root, key + " Label", auto ? B.AutoLabel : B.Labels[i], B.LabelFont, Color.white, TextAnchor.UpperCenter, 0, 0, 2 * L.Size,
-                    L.Size / 2f, Bu.Title, 1);
+                string key = auto ? ButtonsView.Auto : ButtonsView.Main[i];
+                _main[i] = BattleUi.Img(root, key, key, 0, 0, ButtonsLayout.Size, ButtonsLayout.Size);
+                HudUi.Down(_main[i], () => Press(k));
+                _labels[i] = BattleUi.Txt(root, key + " Label", auto ? ButtonsView.AutoLabel : ButtonsView.Labels[i], ButtonsView.LabelFont, Color.white, TextAnchor.UpperCenter, 0, 0, 2 * ButtonsLayout.Size,
+                    ButtonsLayout.Size / 2f, BattleUi.Title, 1);
             }
-            _chat = Bu.Img(right, B.Chat, B.Chat, 0, 0, L.Small, L.Small);
-            Hu.Click(_chat, () => Chat?.Invoke());
+            _chat = BattleUi.Img(right, ButtonsView.Chat, ButtonsView.Chat, 0, 0, ButtonsLayout.Small, ButtonsLayout.Small);
+            HudUi.Click(_chat, () => Chat?.Invoke());
             if (portrait)
-                _chatLabel = Bu.Txt(right, B.Chat + " Label", B.ChatLabel, B.LabelFont, Color.white, TextAnchor.UpperCenter, 0, 0, 2 * L.Size, L.Size / 2f,
-                    Bu.Title, 1);
-            _settings = Bu.Img(right, B.Settings, B.Settings, 0, 0, L.Small, L.Small);
-            Hu.Click(_settings, () => Settings?.Invoke());
+                _chatLabel = BattleUi.Txt(right, ButtonsView.Chat + " Label", ButtonsView.ChatLabel, ButtonsView.LabelFont, Color.white, TextAnchor.UpperCenter, 0, 0, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f,
+                    BattleUi.Title, 1);
+            _settings = BattleUi.Img(right, ButtonsView.Settings, ButtonsView.Settings, 0, 0, ButtonsLayout.Small, ButtonsLayout.Small);
+            HudUi.Click(_settings, () => Settings?.Invoke());
             Layout(width, height, safeInset);
         }
 
@@ -61,11 +61,11 @@ namespace Games.UI.Screens
             int left = BattleGeometry.ButtonLeft(safeInset);
             for (int i = 0; i < _main.Length; i++)
             {
-                Bu.Box(_main[i].rectTransform, left, BattleGeometry.ButtonTop(height, i), L.Size, L.Size);
-                Bu.Box(_labels[i].rectTransform, left + L.LabelX - L.Size, BattleGeometry.LabelTop(height, i), 2 * L.Size, L.Size / 2f);
+                BattleUi.Box(_main[i].rectTransform, left, BattleGeometry.ButtonTop(height, i), ButtonsLayout.Size, ButtonsLayout.Size);
+                BattleUi.Box(_labels[i].rectTransform, left + ButtonsLayout.LabelX - ButtonsLayout.Size, BattleGeometry.LabelTop(height, i), 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
             }
-            Bu.Box(_chat.rectTransform, BattleGeometry.ChatX(width), 0, L.Small, L.Small);
-            Bu.Box(_settings.rectTransform, BattleGeometry.SettingsX(width), 0, L.Small, L.Small);
+            BattleUi.Box(_chat.rectTransform, BattleGeometry.ChatX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
+            BattleUi.Box(_settings.rectTransform, BattleGeometry.SettingsX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
         }
 
         // docs/remake/portrait-mode.md#trận-đánh
@@ -75,13 +75,13 @@ namespace Games.UI.Screens
             for (int i = 0; i < _main.Length; i++)
             {
                 int x = BattlePortrait.ButtonX(width, i);
-                Bu.Box(_main[i].rectTransform, x, top, L.Size, L.Size);
-                Bu.Box(_labels[i].rectTransform, x + L.LabelX - L.Size, labelTop, 2 * L.Size, L.Size / 2f);
+                BattleUi.Box(_main[i].rectTransform, x, top, ButtonsLayout.Size, ButtonsLayout.Size);
+                BattleUi.Box(_labels[i].rectTransform, x + ButtonsLayout.LabelX - ButtonsLayout.Size, labelTop, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
             }
             int chat = BattlePortrait.ChatX(width);
-            Bu.Box(_chat.rectTransform, chat + P.ChatInset, top + P.ChatInset, L.Small, L.Small);
-            Bu.Box(_chatLabel.rectTransform, chat + L.LabelX - L.Size, labelTop, 2 * L.Size, L.Size / 2f);
-            Bu.Box(_settings.rectTransform, BattlePortrait.SettingsX(width), 0, L.Small, L.Small);
+            BattleUi.Box(_chat.rectTransform, chat + PortraitView.ChatInset, top + PortraitView.ChatInset, ButtonsLayout.Small, ButtonsLayout.Small);
+            BattleUi.Box(_chatLabel.rectTransform, chat + ButtonsLayout.LabelX - ButtonsLayout.Size, labelTop, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
+            BattleUi.Box(_settings.rectTransform, BattlePortrait.SettingsX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
         }
 
         void Press(int i)
@@ -92,7 +92,7 @@ namespace Games.UI.Screens
             else Surrender?.Invoke();
         }
 
-        public int Mode => _mode < 0 ? M.Theirs : _mode;
+        public int Mode => _mode < 0 ? ButtonMode.Theirs : _mode;
 
         public void SetMode(int mode)
         {
@@ -101,15 +101,15 @@ namespace Games.UI.Screens
             for (int i = _auto ? 1 : 0; i < _main.Length; i++) Paint(i, Enabled(i, mode));
         }
 
-        public static bool Enabled(int button, int mode) => button == B.Surrender ? mode != M.Off : mode == M.Mine;
+        public static bool Enabled(int button, int mode) => button == ButtonsView.Surrender ? mode != ButtonMode.Off : mode == ButtonMode.Mine;
 
-        public static bool Toasts(int button, int mode) => !Enabled(button, mode) && mode == M.Theirs;
+        public static bool Toasts(int button, int mode) => !Enabled(button, mode) && mode == ButtonMode.Theirs;
 
         void Paint(int i, bool on, string key = null)
         {
-            Sprite s = Bu.Art != null ? Bu.Art.Get(key ?? (on ? B.Main[i] : B.Disabled[i])) : null;
+            Sprite s = BattleUi.Art != null ? BattleUi.Art.Get(key ?? (on ? ButtonsView.Main[i] : ButtonsView.Disabled[i])) : null;
             if (s != null) _main[i].sprite = s;
-            float ink = on ? 1 : B.DisabledInk;
+            float ink = on ? 1 : ButtonsView.DisabledInk;
             _labels[i].color = new Color(ink, ink, ink, 1);
         }
 
@@ -117,15 +117,15 @@ namespace Games.UI.Screens
         public void SetAuto(bool on)
         {
             _auto = on;
-            _labels[0].text = on ? B.AutoLabel : B.Labels[0];
-            if (on) Paint(0, true, B.Auto);
+            _labels[0].text = on ? ButtonsView.AutoLabel : ButtonsView.Labels[0];
+            if (on) Paint(0, true, ButtonsView.Auto);
             else Paint(0, Enabled(0, Mode));
         }
 
         public void SetKind(int kind)
         {
             bool leave = kind == BattleSkillSpec.Kind.NoSkills;
-            _labels[2].text = leave ? B.Leave : B.Labels[2];
+            _labels[2].text = leave ? ButtonsView.Leave : ButtonsView.Labels[2];
             for (int i = 0; i < 2; i++)
             {
                 _main[i].gameObject.SetActive(!leave);

@@ -12,7 +12,7 @@ namespace Games.Dev
 {
     /// <summary>
     /// Chế tạo giả cho chế độ Offline: bảng công thức chép từ game-server data/world.toml (<c>[[craft]]</c>) và luật của
-    /// game-server/crates/core/src/craft (docs/rules/craft.md) trên túi của <see cref="HudState"/>; trả lời ngay trong <see cref="Craft"/>.
+    /// game-server/crates/core/src/craft (game-server/docs/rules/craft.md) trên túi của <see cref="HudState"/>; trả lời ngay trong <see cref="Craft"/>.
     /// </summary>
     sealed class MockCraft : ICraftService
     {

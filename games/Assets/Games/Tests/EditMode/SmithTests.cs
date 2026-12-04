@@ -4,6 +4,7 @@ using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Screens;
+using Games.UI.Specs;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -385,6 +386,14 @@ namespace Games.Tests
             smith.Send(new SmithRequest { Job = SmithJob.Split, Item = 4 });
             smith.Reset();
             Assert.AreEqual(0, smith.Pending);
+        }
+
+        [Test]
+        public void Upgrade_flash_constants_match_sqbl()
+        {
+            Assert.AreEqual(0.48f, HudSmithSpec.Flash.Seconds);
+            Assert.AreEqual(0.25f, HudSmithSpec.Flash.Grow, 1e-6f);
+            Assert.AreEqual(0.40f, HudSmithSpec.Flash.GrowTier, 1e-6f);
         }
     }
 }

@@ -73,7 +73,7 @@ namespace Games.UI.Screens
             {
                 HudState.Mail m = s.Mails[i];
                 Image row = MailRow(list, m, HudMailSpec.RowX, HudMailSpec.RowTop + HudMailSpec.RowStep * i);
-                Hu.Click(row, () =>
+                HudUi.Click(row, () =>
                 {
                     s.MailSelected = m;
                     MailAct(_hud.Mail.Open(s, m));
@@ -83,7 +83,7 @@ namespace Games.UI.Screens
             Label(f, "Pick", "Chọn thư để xem nội dung.", HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, L.Pick);
             Image line = UiKit.Image("Line", f, UiColor.Of(HudColorSpec.MailDivider));
             line.raycastTarget = false;
-            Hu.Put(line.rectTransform, L.Line);
+            HudUi.Put(line.rectTransform, L.Line);
             Label(f, "NoItem", "(Không có vật phẩm)", HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, L.NoItem);
             Btn(f, "Xóa hết", true, L.DeleteAll,
                 () => UiKit.Ask(_current.transform, MailMarketText.DeleteAllAsk, () => MailAct(_hud.Mail.DeleteSpent(s)), null));
@@ -109,8 +109,8 @@ namespace Games.UI.Screens
         {
             float g = HudMailSpec.Layout.Now.RowGrow;
             Image row = Card(list, m.Title, m.Read ? HudCommonSpec.RowCardDim : HudCommonSpec.RowCard, x, y, MailRowSpec.W + g, MailRowSpec.H);
-            Hu.Img(row.transform, "Icon", m.Read ? MailRowSpec.IconOpen : MailRowSpec.IconClosed, MailRowSpec.Icon);
-            if (!m.Read) Hu.Img(row.transform, "Dot", HudClusterSpec.BadgeDot, MailRowSpec.DotRect);
+            HudUi.Img(row.transform, "Icon", m.Read ? MailRowSpec.IconOpen : MailRowSpec.IconClosed, MailRowSpec.Icon);
+            if (!m.Read) HudUi.Img(row.transform, "Dot", HudClusterSpec.BadgeDot, MailRowSpec.DotRect);
             Label(row.transform, "Title", m.Title, MailRowSpec.TitleSize, m.Read ? UiColor.Of(Palette.Gray) : Ink, true,
                 TextAnchor.MiddleLeft, Grow(MailRowSpec.Title, g, true));
             Label(row.transform, "From", m.Sender, MailRowSpec.SmallSize, m.Read ? UiColor.Of(Palette.Gray) : Ink, false, TextAnchor.MiddleLeft, MailRowSpec.From);
@@ -118,7 +118,7 @@ namespace Games.UI.Screens
                 (m.Claimed ? MailRowSpec.TimeClaimedX : MailRowSpec.TimeX) + g, MailRowSpec.TimeY, MailRowSpec.TimeW, MailRowSpec.TimeH);
             if (m.Claimed)
             {
-                Image stamp = Hu.Img(row.transform, "Claimed", MailRowSpec.Stamp, Grow(MailRowSpec.StampRect, g));
+                Image stamp = HudUi.Img(row.transform, "Claimed", MailRowSpec.Stamp, Grow(MailRowSpec.StampRect, g));
                 stamp.rectTransform.localEulerAngles = new Vector3(0, 0, MailRowSpec.StampAngle);
             }
             else if (m.Gift) Label(row.transform, "Gift", "quà", MailRowSpec.SmallSize, UiColor.Of(Palette.Gdx.Orange), false, TextAnchor.MiddleRight,
@@ -142,7 +142,7 @@ namespace Games.UI.Screens
         static RectTransform GiftRow(RectTransform detail, int count)
         {
             float w = HudMailSpec.Layout.Now.Detail.width, h = MailContentSpec.GiftSize;
-            RectTransform view = Hu.Node(detail, "Gifts", 0, MailContentSpec.GiftY, w, h);
+            RectTransform view = HudUi.Node(detail, "Gifts", 0, MailContentSpec.GiftY, w, h);
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             view.gameObject.AddComponent<RectMask2D>();
             RectTransform content = UiKit.Node("Content", view);
@@ -171,11 +171,11 @@ namespace Games.UI.Screens
         {
             Transform pick = f.Find("Pick"), none = f.Find("NoItem");
             float cg = HudMailSpec.Layout.Now.ContentGrow;
-            RectTransform detail = Hu.Node(f, "MailDetail", HudMailSpec.Layout.Now.Detail);
+            RectTransform detail = HudUi.Node(f, "MailDetail", HudMailSpec.Layout.Now.Detail);
             if (pick != null) pick.gameObject.SetActive(false);
             Label(detail, "Title", title, MailContentSpec.TitleSize, Ink, true, TextAnchor.MiddleLeft, Grow(MailContentSpec.Title, cg, true));
             Label(detail, "From", from, MailContentSpec.TextSize, SqbGray, false, TextAnchor.MiddleLeft, Grow(MailContentSpec.From, cg, true));
-            Hu.Para(detail, "Body", body ?? "", MailContentSpec.TextSize, TextInk, false, TextAnchor.UpperLeft, Grow(MailContentSpec.Body, cg, true));
+            HudUi.Para(detail, "Body", body ?? "", MailContentSpec.TextSize, TextInk, false, TextAnchor.UpperLeft, Grow(MailContentSpec.Body, cg, true));
             if (f.Find("Line") is Transform ln && ln.GetComponent<Image>() is Image li) li.color = SqbPale;
             bool hasItems = items != null && items.Count > 0;
             if (none != null) none.gameObject.SetActive(loaded && !hasItems);
@@ -187,7 +187,7 @@ namespace Games.UI.Screens
                 for (int i = 0; i < cells.Count; i++)
                 {
                     ItemStack it = items[i];
-                    RectTransform gift = Hu.Node(row, "Gift " + i, cells[i].x, 0, size, size);
+                    RectTransform gift = HudUi.Node(row, "Gift " + i, cells[i].x, 0, size, size);
                     EmptySlot(gift, "Slot", 0, 0, size);
                     ItemSlot(gift, "Item", it, 0, 0, size, () => ItemInfo(it, -1, -1));
                     if (cells[i].tint < 1) Tint(gift, cells[i].tint);

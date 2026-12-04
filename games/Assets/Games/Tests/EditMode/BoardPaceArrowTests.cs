@@ -32,7 +32,7 @@ namespace Games.Tests
             src.Started += s => start = s;
             src.Challenge(BattlePoses.Target(), look);
             for (int i = 0; i < 1000 && start == null; i++) src.Tick();
-            var stage = new BattleStage(Bu.Node(_host.transform, "Stage"), start, look, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, new System.Random(7));
+            var stage = new BattleStage(BattleUi.Node(_host.transform, "Stage"), start, look, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, new System.Random(7));
             stage.Board.Fill(new Board(start.Board));
             return stage;
         }

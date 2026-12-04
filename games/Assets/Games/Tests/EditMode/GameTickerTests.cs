@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Games.Core.Specs;
 using Games.Core.World;
 using NUnit.Framework;
@@ -134,6 +135,55 @@ namespace Games.Tests
             finally { GameClock.Unfreeze(); }
             Assert.IsFalse(GameClock.Frozen);
             Assert.AreEqual(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), GameClock.UtcNowMs, 5000);
+        }
+
+        static string MapsDir() =>
+            Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : System.IO.Path.GetFullPath("../game-server/data/maps");
+
+        static MapLayout Map(string code)
+        {
+            string f = System.IO.Path.Combine(MapsDir(), code + ".bin");
+            if (!System.IO.File.Exists(f)) Assert.Ignore("Không thấy " + f + " (đặt CLLT_MAPS_DIR)");
+            return MapLayout.ReadFile(System.IO.File.ReadAllBytes(f));
+        }
+
+        [Test]
+        public void Shared_clock_matches_sqes_and_steps_the_body_in_lockstep()
+        {
+            var c = new FrameTicks();
+            float[] dt = { 0.016f, 0.016f, 0.016f, 0.03f, 0.1f, 0.25f, 0.5f, 0.017f, 0f, 0.079f };
+            CollectionAssert.AreEqual(new[] { 0, 0, 1, 0, 2, 2, 2, 1, 0, 2 }, dt.Select(c.Advance).ToArray(), "sqes.out (0xbdbbe0)");
+            Assert.AreEqual(0.014000058f / PhysicsSpec.Tick, c.Alpha, 1e-5f);
+            MapLayout l = Map("M7");
+            var body = new PlatformBody(l, 300, 100);
+            var t = new GameTicker();
+            int frames = 0;
+            body.Hold(1, 0, false, false);
+            t.Add(TickPhase.Step, body.Step);
+            t.Add(TickPhase.Hero, () => frames++);
+            float now = 0;
+            foreach (float d in new[] { 0.1f, 0.5f, 0.016f, 0.016f, 0.016f })
+            {
+                now += d;
+                t.Advance(d, now);
+            }
+            Assert.AreEqual((5, t.Tick), (frames, body.Steps), "mỗi bước của đồng hồ chung là một bước nhân vật");
+            Assert.AreEqual(5L, t.Tick, "0,1 → 2, 0,5 → 2, rồi 1");
+        }
+
+        [Test]
+        public void Frame_ticks_cap_at_two_and_keep_the_remainder_like_sqes()
+        {
+            var t = new FrameTicks();
+            Assert.AreEqual(2, t.Advance(1f), "khựng 1 s: chỉ 2 tick");
+            Assert.AreEqual(0.01f, t.Pending, 1e-5f, "min(1, 0.25) − 0.08 = 0.17, fmodf 0.04 = 0.01");
+            Assert.AreEqual(0, t.Advance(0.02f));
+            Assert.AreEqual(1, t.Advance(0.02f));
+            Assert.AreEqual(0, t.Advance(-1f));
+            var u = new FrameTicks();
+            int total = 0;
+            for (int i = 0; i < 60; i++) total += u.Advance(1 / 60f);
+            Assert.AreEqual(25, total, 1, "60 khung/s: 25 tick mỗi giây");
         }
     }
 }

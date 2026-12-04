@@ -1,9 +1,8 @@
 using System.Collections.Generic;
 using Games.Core.Battle;
 using UnityEngine;
-using K = Games.Core.Specs.BattleSkillSpec;
-using O = Games.Core.Specs.SkillFxSpec.Orbs;
-using X = Games.Core.Specs.SkillFxSpec;
+using Games.Core.Specs;
+using OrbsFx = Games.Core.Specs.SkillFxSpec.Orbs;
 
 namespace Games.UI.Screens
 {
@@ -20,21 +19,21 @@ namespace Games.UI.Screens
         public OrbEffect(Transform parent, SkillSpawn s, System.Random rng)
         {
             _rng = rng;
-            _pivot = Bu.Node(parent, "Skill " + s.Sheet);
+            _pivot = BattleUi.Node(parent, "Skill " + s.Sheet);
             _pivot.localScale = new Vector3(s.Scale, s.Scale, 1);
-            Bu.At(_pivot, s.PivotX, s.PivotY);
+            BattleUi.At(_pivot, s.PivotX, s.PivotY);
             _px = s.PivotX;
             _py = s.PivotY;
-            int sheet = s.Sheet * K.Stride + K.SheetSuffix;
+            int sheet = s.Sheet * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix;
             SheetView probe = null;
-            for (int i = 0; i < System.Math.Min(O.Max, s.Xs.Length); i++)
+            for (int i = 0; i < System.Math.Min(OrbsFx.Max, s.Xs.Length); i++)
             {
-                var v = new SheetView(_pivot, "Orb", sheet, X.SheetDivisor);
+                var v = new SheetView(_pivot, "Orb", sheet, SkillFxSpec.SheetDivisor);
                 v.Hide();
                 _views.Add(v);
                 probe ??= v;
             }
-            int popLength = probe?.Action(O.Pop)?.Length ?? 0;
+            int popLength = probe?.Action(OrbsFx.Pop)?.Length ?? 0;
             _swarm = new OrbSwarm(s.Xs, s.Ys, s.X2, s.Y2, tick => tick >= popLength - 1);
         }
 
@@ -46,7 +45,7 @@ namespace Games.UI.Screens
             {
                 OrbSwarm.Orb o = _swarm.Orbs[i];
                 if (!Running || !o.Visible) _views[i].Hide();
-                else _views[i].ShowTick(o.Action, o.Tick, o.X - _px, o.Y - _py, false, X.AnchorCenter);
+                else _views[i].ShowTick(o.Action, o.Tick, o.X - _px, o.Y - _py, false, SkillFxSpec.AnchorCenter);
             }
         }
 

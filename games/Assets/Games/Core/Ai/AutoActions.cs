@@ -6,7 +6,7 @@ using Games.Core.Battle;
 using Games.Core.Match3;
 using Games.Core.Skills;
 using Games.Core.Specs;
-using X = Games.Core.Specs.AutoAiSpec.Actions;
+using AiActions = Games.Core.Specs.AutoAiSpec.Actions;
 
 namespace Games.Core.Ai
 {
@@ -185,7 +185,7 @@ namespace Games.Core.Ai
 
         /// <summary>Sát thương trung bình của kỹ năng đánh trước khi thấy bàn (skill_damage): 3 kiếm cộng khoảng một kiếm bị phá, cộng K.</summary>
         public static double SkillDamage(SkillEffect e, double sword) =>
-            e.Kind == SkillKind.Damage ? sword * X.SkillGuessSwords + Math.Max(0, e.Damage) * X.KeepK : 0;
+            e.Kind == SkillKind.Damage ? sword * AiActions.SkillGuessSwords + Math.Max(0, e.Damage) * AiActions.KeepK : 0;
 
         /// <summary>skill_worth: sát thương trên mỗi nội lực tốt nhất trong các kỹ năng đánh, là (sát thương, giá); (0, 0) khi không có.</summary>
         public static (double damage, double cost) SkillWorth(double sword, IReadOnlyList<SkillEffect> skills)
@@ -209,8 +209,8 @@ namespace Games.Core.Ai
         public static AiPotion Potion(BattleItem it, double hpMax)
         {
             var p = new AiPotion { Item = it, Hp = it.Potion };
-            if (it.Potion) p.HpGain = it.ItemId == X.PercentPotion ? Math.Floor(X.PercentPotionShare * hpMax) : X.FlatPotionHp;
-            else p.ManaGain = X.ManaPotion;
+            if (it.Potion) p.HpGain = it.ItemId == AiActions.PercentPotion ? Math.Floor(AiActions.PercentPotionShare * hpMax) : AiActions.FlatPotionHp;
+            else p.ManaGain = AiActions.ManaPotion;
             return p;
         }
 
@@ -244,7 +244,7 @@ namespace Games.Core.Ai
             double swapScore = pick?.Score ?? 0;
             foreach (SkillEffect e in castable)
             {
-                double v = SkillScore(b, e, me, mob, s, charged ? perMana * X.Spend : 0, perMana, swapScore);
+                double v = SkillScore(b, e, me, mob, s, charged ? perMana * AiActions.Spend : 0, perMana, swapScore);
                 all.Add(new ScoredAction { Kind = Skill, SkillId = e.Id, Score = v });
             }
             if (s.Reply != 0 && potions != null)
@@ -254,15 +254,15 @@ namespace Games.Core.Ai
                     double mana = p.ManaGain > 0 ? Math.Min(Math.Max(0, me.ManaMax - me.Mana), p.ManaGain) : 0;
                     if (hp <= 0 && mana <= 0) continue;
                     double gain = hp + mana * perMana;
-                    double share = p.Hp ? X.HpPotionShare : X.MpPotionShare;
-                    double cost = Math.Min(share * me.HpMax, gain + X.PotionMargin);
+                    double share = p.Hp ? AiActions.HpPotionShare : AiActions.MpPotionShare;
+                    double cost = Math.Min(share * me.HpMax, gain + AiActions.PotionMargin);
                     AiSide after = me;
                     after.Hp = me.Hp + hp;
                     after.Mana = me.Mana + mana;
                     double score = gain - cost - s.Reply * AutoAi.AnswerValue(b, mob, after, s);
                     // Phần thêm của bản làm lại (thử Online 04/12): nước đáp chỉ thấy các ô đã biết, viên mới rơi xuống thì không. Máu không
                     // chịu nổi đòn mạnh nhất quái có thể đánh ở lượt sau (mob_threat) thì bình máu đứng trên mọi việc trừ việc hạ được quái.
-                    if (p.Hp && me.Hp <= MobThreat(mob) && after.Hp > me.Hp) score = Math.Max(score, X.DangerPotion);
+                    if (p.Hp && me.Hp <= MobThreat(mob) && after.Hp > me.Hp) score = Math.Max(score, AiActions.DangerPotion);
                     all.Add(new ScoredAction { Kind = Item, Item = p.Item, HpPotion = p.Hp, Score = score });
                 }
             // Sắp ổn định (List.Sort không ổn định).
@@ -286,8 +286,8 @@ namespace Games.Core.Ai
             if (e.Kind == SkillKind.Buff || e.Kind == SkillKind.Sap)
             {
                 double turns = e.BuffTurns / 2.0, swordsOff = e.BuffAmount / 3.0, v = 0;
-                if (e.Buff == BuffStat.Attack) v = swordsOff * X.OwnSwords * turns * (full ? AutoAiSpec.FullFactor : 1);
-                else if (e.Buff == BuffStat.Defense) v = swordsOff * X.MobSwords * turns;
+                if (e.Buff == BuffStat.Attack) v = swordsOff * AiActions.OwnSwords * turns * (full ? AutoAiSpec.FullFactor : 1);
+                else if (e.Buff == BuffStat.Defense) v = swordsOff * AiActions.MobSwords * turns;
                 // Triệt tiêu X% là trừ X% nội lực TỐI ĐA (không dưới 0): game gốc cấp 1 trừ đúng 23 ở cả 32 lần, server làm theo
                 // (game-server/docs/rules/battle.md). Rust tính X% nội lực đang có: ở đây theo luật đo được.
                 double sapped = e.Sap > 0 ? Math.Min(mob.Mana, e.Sap * mob.ManaMax) : 0;
@@ -315,8 +315,8 @@ namespace Games.Core.Ai
                 {
                     double least = me.Sword * (AutoAiSpec.LeastSkillSwords + o.Count(Piece.Sword)) * (full ? AutoAiSpec.FullFactor : 1);
                     double k = Math.Max(0, e.Damage);
-                    damage = least + k * X.KeepK;
-                    kill = least >= mob.Hp ? 1 : least + k >= mob.Hp ? X.KeepK : 0;
+                    damage = least + k * AiActions.KeepK;
+                    kill = least >= mob.Hp ? 1 : least + k >= mob.Hp ? AiActions.KeepK : 0;
                 }
                 double missing = me.HpMax - me.Hp;
                 if (double.IsNaN(missing) || missing < 0) missing = 0;
@@ -326,7 +326,7 @@ namespace Games.Core.Ai
                 double mana = Math.Min(Math.Max(0, me.ManaMax - (me.Mana - e.Cost)), o.Count(Piece.YinYang) * me.YinYang);
                 double power = full ? 0 : Math.Min(Math.Max(0, me.PowerMax - me.Power), o.Count(Piece.Peach) * me.Peach);
                 double v = damage + healed + mana * perMana + (me.PowerMax > 0 ? power / me.PowerMax * AutoAiSpec.PowerSwords * me.Sword : 0) - charge;
-                if (e.WeakenChance > 0) v += e.WeakenChance * e.WeakenAmount / 3.0 * X.OwnSwords * e.WeakenTurns / 2.0;
+                if (e.WeakenChance > 0) v += e.WeakenChance * e.WeakenAmount / 3.0 * AiActions.OwnSwords * e.WeakenTurns / 2.0;
                 AiSide meAfter = me;
                 meAfter.Hp = me.Hp + healed;
                 meAfter.Mana = me.Mana - e.Cost + mana;
@@ -439,16 +439,16 @@ namespace Games.Core.Ai
     /// <summary>mulberry32 (bộ sinh số của battle-actions.ts): cùng hạt giống cho cùng dãy số trong [0, 1).</summary>
     public sealed class Mulberry32
     {
-        uint _s;
+        uint _state;
 
-        public Mulberry32(uint seed) { _s = seed; }
+        public Mulberry32(uint seed) { _state = seed; }
 
         public double Next()
         {
             unchecked
             {
-                _s += 0x6d2b79f5;
-                uint t = _s;
+                _state += 0x6d2b79f5;
+                uint t = _state;
                 t = (t ^ (t >> 15)) * (t | 1);
                 t ^= t + (t ^ (t >> 7)) * (t | 61);
                 return (t ^ (t >> 14)) / 4294967296.0;

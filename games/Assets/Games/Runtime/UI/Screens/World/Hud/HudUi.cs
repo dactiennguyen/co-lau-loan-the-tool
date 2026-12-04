@@ -9,7 +9,7 @@ namespace Games.UI.Screens
 {
     enum Edge { TL, TR, BL, BR, T, B, C }
 
-    static class Hu
+    static class HudUi
     {
         static HudArt _art;
         /// <summary>Bộ ảnh HUD; chưa tải xong dữ liệu (màn tải) thì là bộ ảnh khởi động <see cref="HudArt.Boot"/>.</summary>
@@ -214,8 +214,8 @@ namespace Games.UI.Screens
             image.raycastTarget = true;
             HudPress p = image.gameObject.AddComponent<HudPress>();
             p.image = image;
-            p.normal = Hu.Art != null ? Hu.Art.Get(normalKey) : null;
-            p.pressed = Hu.Art != null ? Hu.Art.Get(pressedKey) : null;
+            p.normal = HudUi.Art != null ? HudUi.Art.Get(normalKey) : null;
+            p.pressed = HudUi.Art != null ? HudUi.Art.Get(pressedKey) : null;
             p.down = down;
             p.up = up;
             return p;
@@ -226,7 +226,7 @@ namespace Games.UI.Screens
     {
         public float seconds = HudStageSpec.SlideSeconds;
         public Vector2 open, closed;
-        float _q = 1;
+        float _progress = 1;
         bool _open = true;
         RectTransform _rt;
 
@@ -234,26 +234,26 @@ namespace Games.UI.Screens
         {
             if (_rt == null) _rt = (RectTransform)transform;
             _open = isOpen;
-            if (instant) _q = isOpen ? 1 : 0;
+            if (instant) _progress = isOpen ? 1 : 0;
             Apply();
         }
 
         public void Advance(float dt)
         {
             float step = dt / Mathf.Max(HudStageSpec.MinSlideSeconds, seconds);
-            _q = _open ? Mathf.Min(1, _q + step) : Mathf.Max(0, _q - step);
+            _progress = _open ? Mathf.Min(1, _progress + step) : Mathf.Max(0, _progress - step);
             Apply();
         }
 
         void Apply()
         {
             if (_rt == null) _rt = (RectTransform)transform;
-            _rt.anchoredPosition = Vector2.LerpUnclamped(closed, open, HudLogic.Ease(_q));
+            _rt.anchoredPosition = Vector2.LerpUnclamped(closed, open, HudLogic.Ease(_progress));
         }
 
         void Update()
         {
-            if (_q == (_open ? 1 : 0)) return;
+            if (_progress == (_open ? 1 : 0)) return;
             Advance(GameClock.UnscaledDeltaTime);
         }
     }

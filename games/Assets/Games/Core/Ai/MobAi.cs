@@ -27,7 +27,8 @@ namespace Games.Core.Ai
     {
         public Move Move;
         public double Score;
-        public double P;
+        /// <summary>Chance the mob picks this move (softmax of <see cref="Score"/>).</summary>
+        public double Probability;
         public int[] FirstWave = new int[Match3Spec.KindCount];
         public int Cascade;
         public bool ExtraTurn;
@@ -68,8 +69,8 @@ namespace Games.Core.Ai
                 list.Add(o);
             }
             double sum = 0;
-            foreach (MobOption o in list) { o.P = Math.Exp(o.Score - max); sum += o.P; }
-            foreach (MobOption o in list) o.P /= sum;
+            foreach (MobOption o in list) { o.Probability = Math.Exp(o.Score - max); sum += o.Probability; }
+            foreach (MobOption o in list) o.Probability /= sum;
             return list;
         }
 
@@ -80,7 +81,7 @@ namespace Games.Core.Ai
             double x = rng.NextDouble(), acc = 0;
             foreach (MobOption o in options)
             {
-                acc += o.P;
+                acc += o.Probability;
                 if (x < acc) return o.Move;
             }
             return options[options.Count - 1].Move;

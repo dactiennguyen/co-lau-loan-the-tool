@@ -68,30 +68,30 @@ namespace Games.UI
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();
             const float pad = DialogSpec.Notice.Pad, bodyW = DialogSpec.Notice.BodyW, buttonW = DialogSpec.Notice.ButtonW, buttonH = DialogSpec.Notice.ButtonH;
-            Text t = Games.UI.Screens.Hu.Txt(block.transform, "Title", title, DialogSpec.Notice.TitleFont, UiColor.Of(Palette.Navy), true, TextAnchor.UpperCenter, 0, 0, bodyW, DialogSpec.Notice.TitleHeight);
+            Text t = Games.UI.Screens.HudUi.Txt(block.transform, "Title", title, DialogSpec.Notice.TitleFont, UiColor.Of(Palette.Navy), true, TextAnchor.UpperCenter, 0, 0, bodyW, DialogSpec.Notice.TitleHeight);
             float titleH = t.preferredHeight / HudStageSpec.Scale;
-            Text b = Games.UI.Screens.Hu.Para(block.transform, "Body", body, DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), false, TextAnchor.UpperCenter, 0, 0, bodyW, DialogSpec.Notice.BodyMaxHeight);
-            Image frame = Games.UI.Screens.Hu.Nine(block.transform, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
+            Text b = Games.UI.Screens.HudUi.Para(block.transform, "Body", body, DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), false, TextAnchor.UpperCenter, 0, 0, bodyW, DialogSpec.Notice.BodyMaxHeight);
+            Image frame = Games.UI.Screens.HudUi.Nine(block.transform, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
                 DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder, 0, 0, bodyW, buttonH, Games.UI.Screens.Edge.C);
             frame.raycastTarget = true;
             frame.transform.SetAsFirstSibling();
             t.transform.SetAsLastSibling();
             b.transform.SetAsLastSibling();
-            Image btn = Games.UI.Screens.Hu.Nine(block.transform, button, HudFrameSpec.Button.Gray, DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder,
+            Image btn = Games.UI.Screens.HudUi.Nine(block.transform, button, HudFrameSpec.Button.Gray, DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder,
                 DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder, 0, 0, buttonW, buttonH, Games.UI.Screens.Edge.C);
-            Games.UI.Screens.Hu.Txt(btn.transform, "Label", button, DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), true, TextAnchor.MiddleCenter, 0, 0, buttonW, buttonH,
+            Games.UI.Screens.HudUi.Txt(btn.transform, "Label", button, DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), true, TextAnchor.MiddleCenter, 0, 0, buttonW, buttonH,
                 Games.UI.Screens.Edge.TL, DialogSpec.Notice.ButtonOutline, UiColor.Of(Palette.Black));
-            Games.UI.Screens.Hu.Click(btn, () => { UnityEngine.Object.Destroy(go); onClose?.Invoke(); });
+            Games.UI.Screens.HudUi.Click(btn, () => { UnityEngine.Object.Destroy(go); onClose?.Invoke(); });
 
             // Khung, chữ và nút theo chiều cao thân chữ; xếp lại khi chữ vẽ thật cao hơn lúc đo (UiNoticeFit).
             void Layout(float bodyH)
             {
                 float w = bodyW + pad * 2, h = pad + titleH + DialogSpec.Notice.TitleGap + bodyH + DialogSpec.Notice.ButtonGap + buttonH + pad;
                 float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
-                Games.UI.Screens.Hu.Put(frame.rectTransform, Games.UI.Screens.Edge.C, x, y, w, h);
-                Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.C, x + pad, y + pad, bodyW, titleH);
-                Games.UI.Screens.Hu.Put(b.rectTransform, Games.UI.Screens.Edge.C, x + pad, y + pad + titleH + DialogSpec.Notice.TitleGap, bodyW, bodyH);
-                Games.UI.Screens.Hu.Put(btn.rectTransform, Games.UI.Screens.Edge.C, x + (w - buttonW) / 2,
+                Games.UI.Screens.HudUi.Put(frame.rectTransform, Games.UI.Screens.Edge.C, x, y, w, h);
+                Games.UI.Screens.HudUi.Put(t.rectTransform, Games.UI.Screens.Edge.C, x + pad, y + pad, bodyW, titleH);
+                Games.UI.Screens.HudUi.Put(b.rectTransform, Games.UI.Screens.Edge.C, x + pad, y + pad + titleH + DialogSpec.Notice.TitleGap, bodyW, bodyH);
+                Games.UI.Screens.HudUi.Put(btn.rectTransform, Games.UI.Screens.Edge.C, x + (w - buttonW) / 2,
                     y + pad + titleH + DialogSpec.Notice.TitleGap + bodyH + DialogSpec.Notice.ButtonGap, buttonW, buttonH);
             }
             float measured = BodyHeight(b);
@@ -124,10 +124,10 @@ namespace Games.UI
             float stageW = portrait ? realW : HudStageSpec.Width, stageH = portrait ? realH : HudStageSpec.Height;
             const Games.UI.Screens.Edge centre = Games.UI.Screens.Edge.C;
             float bodyW = AskLayout.BodyWidth(stageW);
-            Text b = Games.UI.Screens.Hu.Para(block.transform, "Body", body, DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), false, TextAnchor.MiddleCenter, 0, 0,
+            Text b = Games.UI.Screens.HudUi.Para(block.transform, "Body", body, DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), false, TextAnchor.MiddleCenter, 0, 0,
                 bodyW, DialogSpec.Notice.BodyMaxHeight);
             float bodyH = AskLayout.BodyHeight(AskLayout.Lines(b, bodyW));
-            Text ButtonLabel(string text) => Games.UI.Screens.Hu.Txt(block.transform, "Label", text, DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), true,
+            Text ButtonLabel(string text) => Games.UI.Screens.HudUi.Txt(block.transform, "Label", text, DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), true,
                 TextAnchor.MiddleCenter, 0, 0, 0, DialogSpec.Ask.ButtonH, Games.UI.Screens.Edge.TL, DialogSpec.Notice.ButtonOutline, UiColor.Of(Palette.Black));
             Text yesText = ButtonLabel(yes), noText = ButtonLabel(no);
             float yesW = AskLayout.ButtonWidth(yesText.preferredWidth / HudStageSpec.Scale, DialogSpec.Ask.YesUp, DialogSpec.Ask.YesDown);
@@ -140,11 +140,11 @@ namespace Games.UI
                 box = new AskBox(Shift(box.Frame), Shift(box.Body), Shift(box.Yes), Shift(box.No));
             }
             const int frameBorder = DialogSpec.Notice.FrameBorder, buttonBorder = DialogSpec.Notice.ButtonBorder;
-            Image frame = Games.UI.Screens.Hu.Nine(block.transform, "Box", DialogSpec.Notice.Frame, frameBorder, frameBorder, frameBorder, frameBorder,
+            Image frame = Games.UI.Screens.HudUi.Nine(block.transform, "Box", DialogSpec.Notice.Frame, frameBorder, frameBorder, frameBorder, frameBorder,
                 box.Frame.x, box.Frame.y, box.Frame.width, box.Frame.height, centre);
             frame.raycastTarget = true;
             frame.transform.SetAsFirstSibling();
-            Games.UI.Screens.Hu.Put(b.rectTransform, centre, box.Body);
+            Games.UI.Screens.HudUi.Put(b.rectTransform, centre, box.Body);
             b.transform.SetAsLastSibling();
             var slice = new Vector4(buttonBorder, buttonBorder, buttonBorder, buttonBorder);
             void Choose(bool pickYes)
@@ -154,12 +154,12 @@ namespace Games.UI
             }
             Image MakeButton(string name, string key, string downKey, Rect r, Text label, bool pickYes)
             {
-                Image btn = Games.UI.Screens.Hu.Nine(block.transform, name, key, slice, r, centre);
+                Image btn = Games.UI.Screens.HudUi.Nine(block.transform, name, key, slice, r, centre);
                 label.transform.SetParent(btn.transform, false);
-                Games.UI.Screens.Hu.Put(label.rectTransform, 0, 0, r.width, r.height);
-                Button button = Games.UI.Screens.Hu.Click(btn, () => Choose(pickYes));
+                Games.UI.Screens.HudUi.Put(label.rectTransform, 0, 0, r.width, r.height);
+                Button button = Games.UI.Screens.HudUi.Click(btn, () => Choose(pickYes));
                 button.transition = Selectable.Transition.SpriteSwap;
-                button.spriteState = new SpriteState { pressedSprite = Games.UI.Screens.Hu.Sliced(downKey, slice) };
+                button.spriteState = new SpriteState { pressedSprite = Games.UI.Screens.HudUi.Sliced(downKey, slice) };
                 return btn;
             }
             Image yesButton = MakeButton(yes, HudFrameSpec.Button.Blue, DialogSpec.Ask.YesDownKey, box.Yes, yesText, true);
@@ -169,8 +169,8 @@ namespace Games.UI
             keys.No = noButton;
             keys.YesUp = yesButton.sprite;
             keys.NoUp = noButton.sprite;
-            keys.YesDown = Games.UI.Screens.Hu.Sliced(DialogSpec.Ask.YesDownKey, slice);
-            keys.NoDown = Games.UI.Screens.Hu.Sliced(DialogSpec.Ask.NoDownKey, slice);
+            keys.YesDown = Games.UI.Screens.HudUi.Sliced(DialogSpec.Ask.YesDownKey, slice);
+            keys.NoDown = Games.UI.Screens.HudUi.Sliced(DialogSpec.Ask.NoDownKey, slice);
             keys.Choose = Choose;
             return go;
         }
@@ -227,10 +227,10 @@ namespace Games.UI
             else
             {
                 while (live.Count >= ToastSpec.MaxLive) { live[0].Closing = true; UnityEngine.Object.Destroy(live[0].gameObject); live.RemoveAt(0); }
-                Image bg = Games.UI.Screens.Hu.Nine(overlay, "Toast", ToastSpec.Background, ToastSpec.BorderSide, ToastSpec.BorderSide, ToastSpec.BorderCap, ToastSpec.BorderCap,
+                Image bg = Games.UI.Screens.HudUi.Nine(overlay, "Toast", ToastSpec.Background, ToastSpec.BorderSide, ToastSpec.BorderSide, ToastSpec.BorderCap, ToastSpec.BorderCap,
                     0, 0, ToastSpec.MinWidth, ToastSpec.MinHeight, Games.UI.Screens.Edge.C);
                 bg.raycastTarget = false;
-                Text t = Games.UI.Screens.Hu.Para(bg.transform, "Text", text, ToastSpec.Font, UiColor.Of(Palette.White), true, TextAnchor.MiddleCenter, 0, 0,
+                Text t = Games.UI.Screens.HudUi.Para(bg.transform, "Text", text, ToastSpec.Font, UiColor.Of(Palette.White), true, TextAnchor.MiddleCenter, 0, 0,
                     ToastSpec.MinWidth, ToastSpec.MeasureHeight);
                 toast = bg.gameObject.AddComponent<UiToast>();
                 toast.Label = t;
@@ -247,7 +247,7 @@ namespace Games.UI
             for (int i = 0; i < live.Count; i++)
             {
                 float top = sh - bottom[i] - live[i].H;
-                Games.UI.Screens.Hu.Put((RectTransform)live[i].transform, Games.UI.Screens.Edge.C, (HudStageSpec.Width - live[i].W) / 2,
+                Games.UI.Screens.HudUi.Put((RectTransform)live[i].transform, Games.UI.Screens.Edge.C, (HudStageSpec.Width - live[i].W) / 2,
                     top + (HudStageSpec.Height - sh) / 2f, live[i].W, live[i].H);
             }
             return toast;
@@ -264,16 +264,16 @@ namespace Games.UI
             Text t = toast.Label;
             t.text = text;
             if (portrait) t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.TL, 0, 0, maxW - ToastSpec.TextPad, ToastSpec.MeasureHeight);
+            Games.UI.Screens.HudUi.Put(t.rectTransform, Games.UI.Screens.Edge.TL, 0, 0, maxW - ToastSpec.TextPad, ToastSpec.MeasureHeight);
             float textW = Mathf.Ceil(Mathf.Min(t.preferredWidth / HudStageSpec.Scale, maxW - ToastSpec.TextPad));
             // Chữ chưa chạm tối đa thì game gốc không ngắt (rộng = ceil(chữ) + 168): khi dọc giữ một dòng, khỏi ngắt vì làm tròn điểm ảnh.
             if (portrait && t.preferredWidth / HudStageSpec.Scale < maxW - ToastSpec.TextPad) t.horizontalOverflow = HorizontalWrapMode.Overflow;
             float w = Mathf.Max(ToastSpec.MinWidth, Mathf.Min(maxW, textW + ToastSpec.TextPad));
-            Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.TL, ToastSpec.TextLeft, 0, w - ToastSpec.TextPad, ToastSpec.InitialTextHeight);
+            Games.UI.Screens.HudUi.Put(t.rectTransform, Games.UI.Screens.Edge.TL, ToastSpec.TextLeft, 0, w - ToastSpec.TextPad, ToastSpec.InitialTextHeight);
             float textH = Mathf.Ceil(t.preferredHeight / HudStageSpec.Scale);
             float h = Mathf.Max(ToastSpec.MinHeight, textH + ToastSpec.HeightPad);
-            Games.UI.Screens.Hu.Put((RectTransform)toast.transform, Games.UI.Screens.Edge.C, (HudStageSpec.Width - w) / 2, 0, w, h);
-            Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.TL, ToastSpec.TextLeft, 0, w - ToastSpec.TextPad, h);
+            Games.UI.Screens.HudUi.Put((RectTransform)toast.transform, Games.UI.Screens.Edge.C, (HudStageSpec.Width - w) / 2, 0, w, h);
+            Games.UI.Screens.HudUi.Put(t.rectTransform, Games.UI.Screens.Edge.TL, ToastSpec.TextLeft, 0, w - ToastSpec.TextPad, h);
             toast.W = w;
             toast.H = h;
         }

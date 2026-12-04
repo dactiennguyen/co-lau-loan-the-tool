@@ -271,20 +271,20 @@ namespace Games.EditorTools
                     return await MockAt(app, auth, mockName);
                 case var skillTab when SkillTabScreens.Contains(skillTab):
                     return await SkillTabAt(app, auth, skillTab);
-                case var board03Name when board03Name.StartsWith("b03-"):
-                    return await Board03At(app, auth, board03Name);
-                case var hud02Name when Hud02Screens.Contains(hud02Name):
-                    return await Hud02At(app, auth, hud02Name);
+                case var boardName when boardName.StartsWith("b03-"):
+                    return await BattleBoardAt(app, auth, boardName);
+                case var hudStateName when HudStatesScreens.Contains(hudStateName):
+                    return await HudStatesAt(app, auth, hudStateName);
                 case var newbieName when NewbieScreens.Contains(newbieName):
                     return await NewbieAt(app, auth, newbieName);
                 case var hudName when HudScreens.Contains(hudName) || HudExtraScreens.Contains(hudName):
                     return await HudAt(app, auth, hudName);
                 case var openName when OpenScreens.Contains(openName):
                     return await OpenAt(app, auth, openName);
-                case var fix07 when fix07.StartsWith("fix07:"):
-                    return await Fix07At(app, auth, fix07);
-                case var fix08b when fix08b.StartsWith("fix08b:"):
-                    return await Fix08bAt(app, auth, fix08b);
+                case var spawnName when spawnName.StartsWith("fix07:"):
+                    return await MapSpawnAt(app, auth, spawnName);
+                case var resultName when resultName.StartsWith("fix08b:"):
+                    return await ResultBoxAt(app, auth, resultName);
                 case var shopName when ShopScreens.Contains(shopName):
                     return await ShopAt(app, auth, shopName);
                 default:

@@ -72,10 +72,10 @@ namespace Games.Tests
             p.Place(0, 0, 1);
             p.Slide(1, 0);
             p.Step();
-            Assert.AreEqual(21 + 14, p.A);
+            Assert.AreEqual(21 + 14, p.X);
             p.Step();
             p.Step();
-            Assert.AreEqual(63, p.A);
+            Assert.AreEqual(63, p.X);
             Assert.AreEqual(BattleBoardSpec.RowIdle, p.Row);
             Assert.AreEqual(1, p.Draw(0.5f).ScaleX);
         }
@@ -88,7 +88,7 @@ namespace Games.Tests
             int ticks = 0;
             while (p.Row == BattleBoardSpec.RowFall) { p.Step(); ticks++; }
             Assert.AreEqual(PieceMotion.DropTicks(5 * BattleBoardSpec.Cell), ticks);
-            Assert.AreEqual(PieceMotion.CellY(3), p.B);
+            Assert.AreEqual(PieceMotion.CellY(3), p.Y);
             Assert.AreEqual(0, p.Bounce);
             PieceDraw d = p.Draw(0.5f);
             Assert.Less(d.ScaleY, 1f);

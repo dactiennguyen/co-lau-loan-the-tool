@@ -29,21 +29,21 @@ namespace Games.UI.Screens
             _exp = !selected;
             _mirrored = selected ? Spec.Selected.Mirrored : Spec.CaptureMirrored;
             float dy = selected ? Spec.Selected.NoExpShift : 0;
-            RectTransform root = _root = Hu.Node(parent, selected ? "Selected" : "Info", Spec.Root);
-            Hu.Img(root, "Panel", Spec.Panel, Spec.PanelRect);
-            Hu.Img(root, "HpTrough", Spec.Trough, Down(Spec.HpTrough, dy));
-            _lagFill = Hu.Nine(root, "HpLag", Spec.HpLag, Spec.HpSlice, Down(Spec.HpBar, dy));
-            _hpFill = Hu.Nine(root, "Hp", Spec.HpFill, Spec.HpSlice, Down(Spec.HpBar, dy));
+            RectTransform root = _root = HudUi.Node(parent, selected ? "Selected" : "Info", Spec.Root);
+            HudUi.Img(root, "Panel", Spec.Panel, Spec.PanelRect);
+            HudUi.Img(root, "HpTrough", Spec.Trough, Down(Spec.HpTrough, dy));
+            _lagFill = HudUi.Nine(root, "HpLag", Spec.HpLag, Spec.HpSlice, Down(Spec.HpBar, dy));
+            _hpFill = HudUi.Nine(root, "Hp", Spec.HpFill, Spec.HpSlice, Down(Spec.HpBar, dy));
             if (_exp)
             {
-                Hu.Nine(root, "ExpTrough", Spec.Trough, Spec.ExpTroughSlice, Spec.ExpTrough);
-                _expFill = Hu.Nine(root, "Exp", Spec.ExpFill, Spec.ExpSlice, Spec.ExpBar);
+                HudUi.Nine(root, "ExpTrough", Spec.Trough, Spec.ExpTroughSlice, Spec.ExpTrough);
+                _expFill = HudUi.Nine(root, "Exp", Spec.ExpFill, Spec.ExpSlice, Spec.ExpBar);
             }
-            _hpText = Hu.Txt(root, "HpText", "", Spec.BarTextSize, Color.white, true, TextAnchor.MiddleCenter, Down(Spec.HpText, dy), Edge.TL, Spec.BarTextOutline, Color.black);
-            if (_exp) _expText = Hu.Txt(root, "ExpText", "", Spec.BarTextSize, Color.white, true, TextAnchor.MiddleCenter, Spec.ExpText, Edge.TL, Spec.BarTextOutline, Color.black);
-            Hu.Img(root, "PortraitBg", Spec.PortraitBg, Spec.PortraitBox);
+            _hpText = HudUi.Txt(root, "HpText", "", Spec.BarTextSize, Color.white, true, TextAnchor.MiddleCenter, Down(Spec.HpText, dy), Edge.TL, Spec.BarTextOutline, Color.black);
+            if (_exp) _expText = HudUi.Txt(root, "ExpText", "", Spec.BarTextSize, Color.white, true, TextAnchor.MiddleCenter, Spec.ExpText, Edge.TL, Spec.BarTextOutline, Color.black);
+            HudUi.Img(root, "PortraitBg", Spec.PortraitBg, Spec.PortraitBox);
             Image mask = UiKit.Image("Portrait", root, Color.white, UiKit.Circle);
-            Hu.Put(mask.rectTransform, CircleRect());
+            HudUi.Put(mask.rectTransform, CircleRect());
             mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             mask.raycastTarget = false;
             _portrait = mask.rectTransform;
@@ -54,13 +54,13 @@ namespace Games.UI.Screens
             _captureImage.raycastTarget = false;
             _captureImage.enabled = false;
             mask.gameObject.AddComponent<CaptureOwner>().info = this;
-            _fallback = Hu.Img(root, "Fallback", Spec.Fallback, Spec.FallbackRect);
-            Hu.Img(root, "Ring", Spec.Ring, Spec.RingRect);
-            Hu.Img(root, "LevelBadge", Spec.LevelBadge, Spec.LevelBadgeRect);
-            _levelText = Hu.Txt(root, "Level", "", Spec.LevelSize, Color.white, true, TextAnchor.MiddleCenter, Spec.LevelText, Edge.TL, HudFontSpec.Outline, Color.black);
-            if (Hu.Art != null && Hu.Art.title != null) _levelText.font = Hu.Art.title;
-            _nameText = Hu.Txt(root, "Name", "", Spec.NameSize, Color.white, true, TextAnchor.MiddleLeft, Spec.Open.NameText, Edge.TL, HudFontSpec.Outline, Color.black);
-            _broken = Hu.Img(root, "Broken", Spec.Broken, Spec.BrokenRect);
+            _fallback = HudUi.Img(root, "Fallback", Spec.Fallback, Spec.FallbackRect);
+            HudUi.Img(root, "Ring", Spec.Ring, Spec.RingRect);
+            HudUi.Img(root, "LevelBadge", Spec.LevelBadge, Spec.LevelBadgeRect);
+            _levelText = HudUi.Txt(root, "Level", "", Spec.LevelSize, Color.white, true, TextAnchor.MiddleCenter, Spec.LevelText, Edge.TL, HudFontSpec.Outline, Color.black);
+            if (HudUi.Art != null && HudUi.Art.title != null) _levelText.font = HudUi.Art.title;
+            _nameText = HudUi.Txt(root, "Name", "", Spec.NameSize, Color.white, true, TextAnchor.MiddleLeft, Spec.Open.NameText, Edge.TL, HudFontSpec.Outline, Color.black);
+            _broken = HudUi.Img(root, "Broken", Spec.Broken, Spec.BrokenRect);
             _broken.gameObject.SetActive(false);
 
             root.gameObject.AddComponent<HudTicks>().step = StepLag;
@@ -69,9 +69,9 @@ namespace Games.UI.Screens
                 root.gameObject.AddComponent<SelectedPlace>();
                 return;
             }
-            Image hit = Hu.Hit(root, "Tap", Spec.TapArea);
+            Image hit = HudUi.Hit(root, "Tap", Spec.TapArea);
             hit.gameObject.AddComponent<TapShape>();
-            Hu.Click(hit, open);
+            HudUi.Click(hit, open);
         }
 
         internal RectTransform Root => _root;
@@ -133,7 +133,7 @@ namespace Games.UI.Screens
             {
                 var rt = (RectTransform)transform;
                 bool portrait = StageMode.Portrait;
-                Vector2 p = new Vector2(HudLogic.SelectedX(Bu.StageSize().w, portrait) - Spec.X, -(HudLogic.SelectedY(portrait) - Spec.Y)) * HudStageSpec.Scale;
+                Vector2 p = new Vector2(HudLogic.SelectedX(BattleUi.StageSize().w, portrait) - Spec.X, -(HudLogic.SelectedY(portrait) - Spec.Y)) * HudStageSpec.Scale;
                 if (rt.anchoredPosition != p) rt.anchoredPosition = p;
             }
         }

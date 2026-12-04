@@ -49,7 +49,7 @@ namespace Games.UI.Screens
         {
             const float tw = WelfareSpec.Calendar.TextW, th = WelfareSpec.Calendar.TextH;
             float left = align == TextAnchor.MiddleLeft ? x : align == TextAnchor.MiddleRight ? x - tw : x - tw / 2;
-            return Hu.Txt(parent, name, text, size, color, bold, align, left, mid - th / 2, tw, th, Edge.TL, outline, Color.black);
+            return HudUi.Txt(parent, name, text, size, color, bold, align, left, mid - th / 2, tw, th, Edge.TL, outline, Color.black);
         }
 
         /// <summary>Chữ + thỏi vàng (sqd.a(Batch, Font, S, C, FFF, Z) 0x2ee9a48): giữa thì canh cả cụm, không thì chữ trái ở x.
@@ -59,15 +59,15 @@ namespace Games.UI.Screens
             Text t = PortraitSay(parent, name, text, size, color, true, TextAnchor.MiddleLeft, x, mid);
             float total = TextWidth(t) + PageC.GoldGap + PageC.GoldW;
             float left = center ? x - total / 2 : x;
-            Hu.Put(t.rectTransform, Edge.TL, left, mid - WelfareSpec.Calendar.TextH / 2, WelfareSpec.Calendar.TextW, WelfareSpec.Calendar.TextH);
-            Hu.Img(parent, name + " Gold", HudCommonSpec.Gold, left + TextWidth(t) + PageC.GoldGap, mid - PageC.GoldH / 2, PageC.GoldW, PageC.GoldH);
+            HudUi.Put(t.rectTransform, Edge.TL, left, mid - WelfareSpec.Calendar.TextH / 2, WelfareSpec.Calendar.TextW, WelfareSpec.Calendar.TextH);
+            HudUi.Img(parent, name + " Gold", HudCommonSpec.Gold, left + TextWidth(t) + PageC.GoldGap, mid - PageC.GoldH / 2, PageC.GoldW, PageC.GoldH);
             return total;
         }
 
         static Image PortraitPlate(Transform parent, string name, string label, bool plum, float x, float y, float w)
         {
-            Image plate = Hu.Nine(parent, name, plum ? WelfareSpec.Header.Plum : WelfareSpec.Header.Gold, CheckinP.LabelSlice, x, y, w, PageC.PlateH);
-            Hu.Txt(plate.transform, "Text", label, WelfareSpec.Header.TextSize, plum ? GiftCream : GiftInk, true, TextAnchor.MiddleCenter, 0, 0, w,
+            Image plate = HudUi.Nine(parent, name, plum ? WelfareSpec.Header.Plum : WelfareSpec.Header.Gold, CheckinP.LabelSlice, x, y, w, PageC.PlateH);
+            HudUi.Txt(plate.transform, "Text", label, WelfareSpec.Header.TextSize, plum ? GiftCream : GiftInk, true, TextAnchor.MiddleCenter, 0, 0, w,
                 PageC.PlateH);
             return plate;
         }
@@ -103,7 +103,7 @@ namespace Games.UI.Screens
         static RectTransform PortraitRow(Transform c, string name, float rowY, float cardW, float cardH, int n, int focus)
         {
             float rowW = _welfarePageW - PageC.RowTrim, content = PageC.RowContent(n, cardW);
-            RectTransform view = Hu.Node(c, name, PageC.RowX, rowY - PageC.RowPad, rowW, cardH + 2 * PageC.RowPad);
+            RectTransform view = HudUi.Node(c, name, PageC.RowX, rowY - PageC.RowPad, rowW, cardH + 2 * PageC.RowPad);
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             view.gameObject.AddComponent<RectMask2D>();
             RectTransform inner = UiKit.Node("Content", view);
@@ -126,7 +126,7 @@ namespace Games.UI.Screens
         {
             float rowW = _welfarePageW - PageC.RowTrim;
             string key = locked ? WelfareSpec.Card.Lock : m.State == 2 ? WelfareSpec.Card.Done : m.State == 1 ? WelfareSpec.Card.On : WelfareSpec.Card.Off;
-            Image card = Hu.Img(row, name, key, PageC.CardX(i, n, cardW, rowW), PageC.RowPad, cardW, cardH);
+            Image card = HudUi.Img(row, name, key, PageC.CardX(i, n, cardW, rowW), PageC.RowPad, cardW, cardH);
             Color ink = !locked && m.State == 1 ? GiftDark : GiftCardInk;
             float labelMid = cardH * PageC.LabelRatio;
             if (goldLabel) PortraitGoldText(card.transform, "Label", label, labelSize, ink, cardW / 2, labelMid, true);
@@ -143,9 +143,9 @@ namespace Games.UI.Screens
 
         static void PortraitBar(Transform c, string name, float x, float y, float w, float frac, string text)
         {
-            Hu.Nine(c, name, CheckinP.BarTrack, CheckinP.BarSlice, x, y, w, PageC.BarH);
+            HudUi.Nine(c, name, CheckinP.BarTrack, CheckinP.BarSlice, x, y, w, PageC.BarH);
             float fill = (w - 2 * PageC.BarInset) * Mathf.Clamp01(frac);
-            if (fill > 0) Hu.Nine(c, name + " Fill", CheckinP.BarFill, CheckinP.FillSlice, x + PageC.BarInset, y + PageC.BarInset, fill, PageC.BarFillH);
+            if (fill > 0) HudUi.Nine(c, name + " Fill", CheckinP.BarFill, CheckinP.FillSlice, x + PageC.BarInset, y + PageC.BarInset, fill, PageC.BarFillH);
             PortraitSay(c, name + " Text", text, HudCheckinSpec.CanSize, Color.white, true, TextAnchor.MiddleCenter, x + w / 2, y + PageC.BarTextDy,
                 HudFontSpec.Outline);
         }
@@ -160,7 +160,7 @@ namespace Games.UI.Screens
 
             PortraitHeader(c, "LevelUp", "Quà thăng cấp:", false, "Cấp hiện tại: " + level, false, null, WelfareSpec.Button.Red,
                 s.LevelUpMilestones.Exists(m => m.State == 1), 0, WelfareClaim(LevelPart, s.LevelUpMilestones));
-            Hu.Nine(c, "LevelUpCards Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, PageC.HeaderH, pw, PageOnline.LevelTrough);
+            HudUi.Nine(c, "LevelUpCards Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, PageC.HeaderH, pw, PageOnline.LevelTrough);
             int n = s.LevelUpMilestones.Count;
             RectTransform row = PortraitRow(c, "LevelUpCards", PageOnline.LevelRowY, PageOnline.LevelCardW, PageOnline.LevelCardH, n,
                 PortraitFocus(s.LevelUpMilestones));
@@ -171,7 +171,7 @@ namespace Games.UI.Screens
             float top = PageOnline.OnlineTop, trough = top + PageC.HeaderH;
             PortraitHeader(c, "Online", "Quà online:", true, "Hôm nay đã online " + s.OnlineMinutes + " phút", false, null, WelfareSpec.Button.Plum,
                 s.OnlineMilestones.Exists(m => m.State == 1), top, WelfareClaim(OnlinePart, s.OnlineMilestones));
-            Hu.Nine(c, "OnlineCards Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, trough, pw, PageOnline.OnlineTrough);
+            HudUi.Nine(c, "OnlineCards Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, trough, pw, PageOnline.OnlineTrough);
             n = s.OnlineMilestones.Count;
             row = PortraitRow(c, "OnlineCards", trough + PageOnline.OnlineRowDy, PageOnline.OnlineCardW, PageOnline.OnlineCardH, n,
                 PortraitFocus(s.OnlineMilestones));
@@ -199,7 +199,7 @@ namespace Games.UI.Screens
         {
             float top = PageThanks.SectionTop(k), trough = top + PageC.HeaderH;
             PortraitHeader(c, name, label, false, progress, true, extra, WelfareSpec.Button.Red, list.Exists(m => m.State == 1), top, null);
-            Hu.Nine(c, name + "Cards Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, trough, _welfarePageW, PageThanks.Trough);
+            HudUi.Nine(c, name + "Cards Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, trough, _welfarePageW, PageThanks.Trough);
             int n = list.Count;
             RectTransform row = PortraitRow(c, name + "Cards", trough + PageThanks.RowDy, PageThanks.CardW, PageThanks.CardH, n, PortraitFocus(list));
             for (int i = 0; i < n; i++)
@@ -211,7 +211,7 @@ namespace Games.UI.Screens
                 float bw = PageThanks.CardW * WelfareSpec.Card.NoteRatio, mid = (PageThanks.NoteLine1 + PageThanks.NoteLine2) / 2;
                 Image box = UiKit.Image("Note", card.transform, WelfareSpec.Colors.NoteBox);
                 box.raycastTarget = false;
-                Hu.Put(box.rectTransform, (PageThanks.CardW - bw) / 2, mid - WelfareSpec.Card.NoteH / 2, bw, WelfareSpec.Card.NoteH);
+                HudUi.Put(box.rectTransform, (PageThanks.CardW - bw) / 2, mid - WelfareSpec.Card.NoteH / 2, bw, WelfareSpec.Card.NoteH);
                 string[] lines = list[i].Note.Split('\n');
                 float[] ys = { PageThanks.NoteLine1, PageThanks.NoteLine2 };
                 for (int l = 0; l < lines.Length && l < ys.Length; l++)
@@ -235,7 +235,7 @@ namespace Games.UI.Screens
                 foreach (HudState.Milestone m in p.Milestones) max = Mathf.Max(max, m.Need);
             PortraitBar(c, "Bar", PageGroup.BarX, PageGroup.MedalTop + PageGroup.BarDy, pw - PageGroup.BarTrim, s.GroupBuyers / (float)max,
                 s.GroupBuyers + "/" + max);
-            Hu.Img(c, "Medal", WelfareSpec.GroupBuy.Medal, PageGroup.MedalX, PageGroup.MedalTop, PageGroup.MedalSize, PageGroup.MedalSize);
+            HudUi.Img(c, "Medal", WelfareSpec.GroupBuy.Medal, PageGroup.MedalX, PageGroup.MedalTop, PageGroup.MedalSize, PageGroup.MedalSize);
             Transform host = page;
             bool open = !string.IsNullOrEmpty(s.GroupBuyUntil);
             for (int pi = 0; pi < packs; pi++)
@@ -243,8 +243,8 @@ namespace Games.UI.Screens
                 HudState.GroupPack pack = s.GroupPacks[pi];
                 float top = PageGroup.PackTop(pi), trough = top + PageGroup.PlateToTrough;
                 PortraitPlate(c, $"Pack {pi} Label", pack.Name + ":", false, PageC.PlateX, top + PageC.PlateDy, PageC.PlateW);
-                Hu.Nine(c, $"Pack {pi} Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, trough, pw, PageGroup.Trough);
-                Image card = Hu.Img(c, $"Pack {pi}", pi % 2 == 0 ? WelfareSpec.GroupBuy.PackGold : WelfareSpec.GroupBuy.PackPlum,
+                HudUi.Nine(c, $"Pack {pi} Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, trough, pw, PageGroup.Trough);
+                Image card = HudUi.Img(c, $"Pack {pi}", pi % 2 == 0 ? WelfareSpec.GroupBuy.PackGold : WelfareSpec.GroupBuy.PackPlum,
                     (pw - PageGroup.PackW) / 2, trough + PageGroup.PackDy, PageGroup.PackW, PageGroup.PackH);
                 PortraitSay(card.transform, "Name", pack.Name, WelfareSpec.GroupBuy.PackNameSize, GiftCream, true, TextAnchor.MiddleCenter,
                     PageGroup.PackW / 2, PageGroup.NameDy, HudFontSpec.Outline);
@@ -271,18 +271,18 @@ namespace Games.UI.Screens
         {
             float pw = _welfarePageW, mid = pw / 2;
             RectTransform c = WelfarePortraitScroll(page, PageGift.Height);
-            Hu.Nine(c, "Left", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, 0, pw, PageGift.TopH);
-            Hu.Nine(c, "Right", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, PageGift.ListTop, pw, PageGift.ListH);
-            Hu.Img(c, "Ticket", WelfareSpec.Giftcode.Ticket, mid - PageGift.TicketSize / 2, PageGift.TicketTop, PageGift.TicketSize, PageGift.TicketSize);
+            HudUi.Nine(c, "Left", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, 0, pw, PageGift.TopH);
+            HudUi.Nine(c, "Right", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, PageGift.ListTop, pw, PageGift.ListH);
+            HudUi.Img(c, "Ticket", WelfareSpec.Giftcode.Ticket, mid - PageGift.TicketSize / 2, PageGift.TicketTop, PageGift.TicketSize, PageGift.TicketSize);
             PortraitSay(c, "Prompt", "Nhập mã quà tặng của bạn:", WelfareSpec.Giftcode.PromptSize, GiftInk, true, TextAnchor.MiddleCenter, mid,
                 PageGift.PromptMid);
-            Image box = Hu.Nine(c, "InputBg", WelfareSpec.Giftcode.Input, WelfareSpec.TroughSlice, mid - PageGift.InputW / 2, PageGift.InputTop,
+            Image box = HudUi.Nine(c, "InputBg", WelfareSpec.Giftcode.Input, WelfareSpec.TroughSlice, mid - PageGift.InputW / 2, PageGift.InputTop,
                 PageGift.InputW, PageGift.InputH);
             var style = new InputStyle
             {
                 Sprite = null,
                 Background = new Color(0, 0, 0, 0),
-                Font = Hu.Art != null ? Hu.Art.body : null,
+                Font = HudUi.Art != null ? HudUi.Art.body : null,
                 FontSize = Mathf.RoundToInt(WelfareSpec.Giftcode.InputSize * HudStageSpec.Scale),
                 Text = GiftInk,
                 Placeholder = GiftMuted,
@@ -293,14 +293,14 @@ namespace Games.UI.Screens
             InputField input = UiKit.Input("Code", box.transform, "Nhập mã tại đây", InputKind.Text, WelfareSpec.Giftcode.InputMax, style);
             input.textComponent.alignment = TextAnchor.MiddleCenter;
             if (input.placeholder is Text ph) ph.alignment = TextAnchor.MiddleCenter;
-            Hu.Put((RectTransform)input.transform, 0, 0, PageGift.InputW, PageGift.InputH);
+            HudUi.Put((RectTransform)input.transform, 0, 0, PageGift.InputW, PageGift.InputH);
             PortraitSay(c, "Warn1", "Lưu ý: Nếu nhập sai quá 5 lần, bạn sẽ", WelfareSpec.Giftcode.NoteSize, GiftAccent, true, TextAnchor.MiddleCenter,
                 mid, PageGift.Warn1Mid);
             PortraitSay(c, "Warn2", "không thể nhập tiếp trong vòng 24h.", WelfareSpec.Giftcode.NoteSize, GiftAccent, true, TextAnchor.MiddleCenter,
                 mid, PageGift.Warn2Mid);
             Text mail = PortraitSay(c, "Mail", "Phần thưởng sẽ được gửi vào hộp thư.", WelfareSpec.Giftcode.NoteSize, GiftMuted, true,
                 TextAnchor.MiddleCenter, mid, PageGift.MailMid);
-            Text message = Hu.Para(c, "Message", "", WelfareSpec.Giftcode.NoteSize, GiftMuted, true, TextAnchor.UpperCenter, PageGift.MessageInset,
+            Text message = HudUi.Para(c, "Message", "", WelfareSpec.Giftcode.NoteSize, GiftMuted, true, TextAnchor.UpperCenter, PageGift.MessageInset,
                 PageGift.MailMid - WelfareSpec.Giftcode.Mail.height / 2, pw - 2 * PageGift.MessageInset, WelfareSpec.Giftcode.Message.height);
             GiftCodeBox gift = s.Gift;
             Button confirm = GiftBtn(c, "Xác nhận", true, mid - PageGift.ButtonW / 2, PageGift.ButtonTop, PageGift.ButtonW, PageGift.ButtonH,
@@ -318,7 +318,7 @@ namespace Games.UI.Screens
             {
                 HudState.GiftCode code = s.GiftCodes[i];
                 float y = PageGift.ListTop + PageGift.RowDy + PageGift.RowStep * i;
-                Image row = Hu.Nine(c, "Code " + i, code.Used ? WelfareSpec.Giftcode.RowDim : WelfareSpec.Giftcode.Row, WelfareSpec.TroughSlice,
+                Image row = HudUi.Nine(c, "Code " + i, code.Used ? WelfareSpec.Giftcode.RowDim : WelfareSpec.Giftcode.Row, WelfareSpec.TroughSlice,
                     PageGift.RowX, y, rw, PageGift.RowH);
                 Color ink = code.Used ? GiftGray : GiftInk;
                 PortraitSay(row.transform, "Code", code.Code, WelfareSpec.Giftcode.CodeSize, ink, true, TextAnchor.MiddleLeft, PageGift.TextDx,
@@ -337,16 +337,16 @@ namespace Games.UI.Screens
             HudState s = _hud.State;
             RectTransform root = Begin("FirstCharge", false);
             (int sw, int sh) = StageSize.Current();
-            RectTransform w = Hu.Node(root, "Window", 0, 0, sw, sh);
-            Image frame = Hu.Nine(w, "Frame", HudWelfareSpec.Frame, WelfarePortrait.FrameSlice, WelfarePortrait.Frame(sw, sh));
+            RectTransform w = HudUi.Node(root, "Window", 0, 0, sw, sh);
+            Image frame = HudUi.Nine(w, "Frame", HudWelfareSpec.Frame, WelfarePortrait.FrameSlice, WelfarePortrait.Frame(sw, sh));
             frame.raycastTarget = true;
             Rect plateRect = WelfarePortrait.Plate(sw);
-            Image plate = Hu.Img(w, "TitlePlate", WelfareSpec.FirstCharge.Plate, plateRect);
-            Hu.Txt(plate.transform, "Title", "Quà Nạp Đầu", WelfareSpec.FirstCharge.TitleSize, Color.white, true, TextAnchor.MiddleCenter,
+            Image plate = HudUi.Img(w, "TitlePlate", WelfareSpec.FirstCharge.Plate, plateRect);
+            HudUi.Txt(plate.transform, "Title", "Quà Nạp Đầu", WelfareSpec.FirstCharge.TitleSize, Color.white, true, TextAnchor.MiddleCenter,
                 new Rect(0, WelfarePortrait.TitleMid - WelfarePortrait.PlateTop - WelfarePortrait.TitleH / 2, plateRect.width, WelfarePortrait.TitleH),
                 Edge.TL, HudFontSpec.Outline, Color.black);
-            Image close = Hu.Img(w, "Close", HudWelfareSpec.Close, WelfarePortrait.Close(sw));
-            Hu.Click(close, Close);
+            Image close = HudUi.Img(w, "Close", HudWelfareSpec.Close, WelfarePortrait.Close(sw));
+            HudUi.Click(close, Close);
 
             float pw = sw - WelfarePortrait.ScrollTrim, mid = pw / 2;
             Rect view = new Rect(WelfarePortrait.ScrollX, PageFirst.ViewTop, pw, sh - PageFirst.ViewTop - PageFirst.ViewBottom);
@@ -358,11 +358,11 @@ namespace Games.UI.Screens
             {
                 HudState.Milestone m = s.FirstChargeMilestones[i];
                 float y = PageFirst.ColumnTop + PageFirst.ColumnStep * i;
-                Hu.Nine(c, "Card " + i, WelfareSpec.FirstCharge.Column, WelfareSpec.FirstCharge.ColumnSlice, PageFirst.ColumnX, y, pw - 2 * PageFirst.ColumnX,
+                HudUi.Nine(c, "Card " + i, WelfareSpec.FirstCharge.Column, WelfareSpec.FirstCharge.ColumnSlice, PageFirst.ColumnX, y, pw - 2 * PageFirst.ColumnX,
                     PageFirst.ColumnH);
-                Image tab = Hu.Img(c, "Price " + i, WelfareSpec.FirstCharge.PriceTab, mid - PageFirst.PriceW / 2, y - PageFirst.PriceH / 2, PageFirst.PriceW,
+                Image tab = HudUi.Img(c, "Price " + i, WelfareSpec.FirstCharge.PriceTab, mid - PageFirst.PriceW / 2, y - PageFirst.PriceH / 2, PageFirst.PriceW,
                     PageFirst.PriceH);
-                Hu.Txt(tab.transform, "Text", ShortQty(m.Need), WelfareSpec.FirstCharge.PriceSize, GiftDark, true, TextAnchor.MiddleCenter, 0, 0,
+                HudUi.Txt(tab.transform, "Text", ShortQty(m.Need), WelfareSpec.FirstCharge.PriceSize, GiftDark, true, TextAnchor.MiddleCenter, 0, 0,
                     PageFirst.PriceW, PageFirst.PriceH);
                 int cells = Mathf.Min(m.Rewards.Count, PageFirst.MaxCells);
                 for (int r = 0; r < cells; r++)

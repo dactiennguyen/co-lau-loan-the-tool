@@ -1,5 +1,5 @@
 using Games.Core.Battle;
-using S = Games.Core.Specs.BattleResultSpec;
+using Games.Core.Specs;
 
 namespace Games.UI.Screens
 {
@@ -18,7 +18,7 @@ namespace Games.UI.Screens
             _result = view;
             view.Root.SetSiblingIndex(_hud.Root.GetSiblingIndex());
             view.Closed += () => ResultGone(view);
-            _hud.SetAction(S.Close.Label, CloseResult);
+            _hud.SetAction(BattleResultSpec.Close.Label, CloseResult);
             return view;
         }
 

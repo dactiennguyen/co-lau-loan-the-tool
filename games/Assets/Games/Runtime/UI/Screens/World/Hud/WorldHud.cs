@@ -65,8 +65,8 @@ namespace Games.UI.Screens
             _chat.Expand += () => _windows.Chat(HudState.ChatNear);
             BuildAutoBar();
 
-            _fps = Hu.Txt(root, "Fps", "", Spec.FpsSize, Color.white, true, TextAnchor.LowerLeft, Spec.Fps, Edge.BL, HudFontSpec.Outline);
-            Hu.Txt(root, "Version", "v" + AppSpec.Version, Spec.FpsSize, Color.white, true, TextAnchor.LowerRight, Spec.Version, Edge.BR,
+            _fps = HudUi.Txt(root, "Fps", "", Spec.FpsSize, Color.white, true, TextAnchor.LowerLeft, Spec.Fps, Edge.BL, HudFontSpec.Outline);
+            HudUi.Txt(root, "Version", "v" + AppSpec.Version, Spec.FpsSize, Color.white, true, TextAnchor.LowerRight, Spec.Version, Edge.BR,
                 HudFontSpec.Outline).raycastTarget = false;
             _guide = new HudGuideOverlay(root);
             _guide.Continue += GuideContinue;
@@ -250,14 +250,14 @@ namespace Games.UI.Screens
             if (_targetCard == null)
             {
                 if (string.IsNullOrEmpty(text)) return;
-                _targetCard = Hu.Fill(_root, "TargetCard");
+                _targetCard = HudUi.Fill(_root, "TargetCard");
                 _targetCard.SetSiblingIndex(0);
-                _targetBacking = Hu.Nine(_targetCard, "Backing", HudClusterSpec.DimOverlay, HudClusterSpec.DimSlice, 0, Spec.Card.Y, 0, Spec.Card.BackingH);
+                _targetBacking = HudUi.Nine(_targetCard, "Backing", HudClusterSpec.DimOverlay, HudClusterSpec.DimSlice, 0, Spec.Card.Y, 0, Spec.Card.BackingH);
                 AttackArt art = AttackArt.Load();
                 Image focus = UiKit.Image("Focus", _targetCard, Color.white, art != null ? art.focus : null);
                 focus.raycastTarget = false;
-                Hu.Put(focus.rectTransform, Spec.Card.Focus);
-                _targetLabel = Hu.Txt(_targetCard, "TargetTab", "", Spec.TargetSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.UpperLeft,
+                HudUi.Put(focus.rectTransform, Spec.Card.Focus);
+                _targetLabel = HudUi.Txt(_targetCard, "TargetTab", "", Spec.TargetSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.UpperLeft,
                     Spec.Card.TextX, Spec.Card.TextY - CharacterLabelSpec.TextRaise, Spec.TargetW, Spec.TargetH);
                 Shadow shadow = _targetLabel.gameObject.AddComponent<Shadow>();
                 shadow.effectColor = Color.black;

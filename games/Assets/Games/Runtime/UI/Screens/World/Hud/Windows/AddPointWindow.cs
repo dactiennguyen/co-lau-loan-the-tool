@@ -27,7 +27,7 @@ namespace Games.UI.Screens
             Label(b, "Stat", AttributeSpec.StatLine + AttributeSpec.Names[stat], InfoSpec.LineSize, AttributeRules.IsMain(element, stat) ? GdxRed : TextInk, false,
                 TextAnchor.MiddleLeft, left, left + step, textW, lineH);
             Label(b, "Now", AttributeSpec.NowLine + value, InfoSpec.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, left + step * 2, textW, lineH);
-            Hu.Para(b, "Desc", AttributeRules.Description(element, stat), InfoSpec.LineSize, StatInk, false, TextAnchor.UpperLeft, left,
+            HudUi.Para(b, "Desc", AttributeRules.Description(element, stat), InfoSpec.LineSize, StatInk, false, TextAnchor.UpperLeft, left,
                 left + step * PointSpec.DescLine, textW, PointSpec.PaneH - left - step * PointSpec.DescLine);
 
             void Added(string msg)

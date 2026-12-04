@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 using Games.Core.Skills;
-using T = Games.Dev.OfflineBattleSpec.Text;
+using OfflineText = Games.Dev.OfflineBattleSpec.Text;
 
 namespace Games.Dev
 {
@@ -10,30 +10,30 @@ namespace Games.Dev
 
         public static (int min, int max) Count(string description)
         {
-            Match m = Regex.Match(description ?? "", T.Range);
+            Match m = Regex.Match(description ?? "", OfflineText.Range);
             if (m.Success) return (Int(m.Groups[1]), Int(m.Groups[2]));
-            m = Regex.Match(description ?? "", T.Count);
+            m = Regex.Match(description ?? "", OfflineText.Count);
             return m.Success ? (Int(m.Groups[1]), Int(m.Groups[1])) : (0, 0);
         }
 
         public static int ExtraChance(string description)
         {
-            Match m = Regex.Match(description ?? "", T.Chance);
+            Match m = Regex.Match(description ?? "", OfflineText.Chance);
             if (m.Success) return Int(m.Groups[1]);
-            return (description ?? "").Contains(T.Always) ? OfflineBattleSpec.Percent : 0;
+            return (description ?? "").Contains(OfflineText.Always) ? OfflineBattleSpec.Percent : 0;
         }
 
         public static int HealPercent(string description)
         {
-            Match m = Regex.Match(description ?? "", T.Heal);
+            Match m = Regex.Match(description ?? "", OfflineText.Heal);
             return m.Success ? Int(m.Groups[1]) : 0;
         }
 
-        public static bool Damages(string description) => (description ?? "").Contains(T.Damage);
+        public static bool Damages(string description) => (description ?? "").Contains(OfflineText.Damage);
 
         public static int FlatDamage(string description)
         {
-            Match m = Regex.Match(description ?? "", T.FlatDamage);
+            Match m = Regex.Match(description ?? "", OfflineText.FlatDamage);
             return m.Success ? Int(m.Groups[1]) : 0;
         }
 

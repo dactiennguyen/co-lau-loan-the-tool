@@ -25,20 +25,20 @@ namespace Games.UI.Screens
                 HudState.SentMail m = s.SentMails[i];
                 Image row = Card(list, m.Title, HudCommonSpec.RowCardDim, HudMailSpec.RowX, HudMailSpec.RowTop + HudMailSpec.RowStep * i, MailRowSpec.W + g,
                     MailRowSpec.H);
-                Hu.Img(row.transform, "Icon", MailRowSpec.IconOpen, MailRowSpec.Icon);
+                HudUi.Img(row.transform, "Icon", MailRowSpec.IconOpen, MailRowSpec.Icon);
                 Label(row.transform, "Title", m.Title, MailRowSpec.TitleSize, Ink, true, TextAnchor.MiddleLeft, Grow(MailRowSpec.Title, g, true));
                 Label(row.transform, "To", SendSpec.SentTo + m.To, MailRowSpec.SmallSize, Ink, false, TextAnchor.MiddleLeft, MailRowSpec.From);
                 Label(row.transform, "Time", m.Time, MailRowSpec.SmallSize, UiColor.Of(Palette.Gray), false, TextAnchor.MiddleRight,
                     (m.Received ? MailRowSpec.TimeClaimedX : MailRowSpec.TimeX) + g, MailRowSpec.TimeY, MailRowSpec.TimeW, MailRowSpec.TimeH);
                 if (m.Received)
                 {
-                    Image stamp = Hu.Img(row.transform, "Claimed", MailRowSpec.Stamp, Grow(MailRowSpec.StampRect, g));
+                    Image stamp = HudUi.Img(row.transform, "Claimed", MailRowSpec.Stamp, Grow(MailRowSpec.StampRect, g));
                     stamp.rectTransform.localEulerAngles = new Vector3(0, 0, MailRowSpec.StampAngle);
                 }
                 else
                     Label(row.transform, "Waiting", SendSpec.Waiting, MailRowSpec.SmallSize, UiColor.Of(Palette.Gdx.Orange), false, TextAnchor.MiddleRight,
                         Grow(MailRowSpec.Gift, g));
-                Hu.Click(row, () =>
+                HudUi.Click(row, () =>
                 {
                     s.SentSelected = m;
                     KeepScroll(MailView);
@@ -50,7 +50,7 @@ namespace Games.UI.Screens
             Label(f, "Pick", "Chọn thư để xem nội dung.", HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Layout.Now.Pick);
             Image line = UiKit.Image("Line", f, UiColor.Of(HudColorSpec.MailDivider));
             line.raycastTarget = false;
-            Hu.Put(line.rectTransform, HudMailSpec.Layout.Now.Line);
+            HudUi.Put(line.rectTransform, HudMailSpec.Layout.Now.Line);
             Label(f, "NoItem", "(Không có vật phẩm)", HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Layout.Now.NoItem);
             HudState.SentMail sel = s.SentSelected;
             if (sel != null)
@@ -82,7 +82,7 @@ namespace Games.UI.Screens
         {
             List<(int slot, int quantity)> attach = Attachments(s);
             Rect lr = HudMailSpec.Layout.Now.List;
-            RectTransform form = Hu.Node(f, "Form", lr);
+            RectTransform form = HudUi.Node(f, "Form", lr);
             InputField Row(string label, string name, string hint, int max, float y, string value, Action<string> changed)
             {
                 Label(form, label, label, SendSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, SendSpec.LabelX, y, SendSpec.LabelW, SendSpec.RowH);
@@ -146,7 +146,7 @@ namespace Games.UI.Screens
                 float x = pad + step * (i % cols), y = step * (i / cols);
                 if (ItemSlotRules.Locked(i, s.BagOpen))
                 {
-                    Hu.Img(grid, "Locked " + i, HudListSpec.SlotLocked, x, y, cell, cell);
+                    HudUi.Img(grid, "Locked " + i, HudListSpec.SlotLocked, x, y, cell, cell);
                     continue;
                 }
                 EmptySlot(grid, "Cell " + i, x, y, cell);
@@ -215,24 +215,24 @@ namespace Games.UI.Screens
             float contentH = y3 + SellSpec.ButtonH;
             float w = SellSpec.ContentW + SellSpec.PadX * 2, h = SellSpec.PadTop + contentH + SellSpec.BottomRow + SellSpec.PadBottom;
             float fx = (HudStageSpec.Width - w) / 2, fy = (HudStageSpec.Height - h) / 2;
-            Image frame = Hu.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, fx, fy, w, h);
+            Image frame = HudUi.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, fx, fy, w, h);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, w, h);
             const float plateW = HudFrameSpec.Dialog.PlateW, plateH = HudFrameSpec.Dialog.PlateH;
-            Image plate = Hu.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, HudFrameSpec.Dialog.PlateTop,
+            Image plate = HudUi.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, HudFrameSpec.Dialog.PlateTop,
                 plateW, plateH);
-            Hu.Txt(plate.transform, "Title", title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH,
+            HudUi.Txt(plate.transform, "Title", title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH,
                 Edge.TL, HudFontSpec.Outline, Color.black);
-            Hu.Click(Hu.Img(f, "Close", HudFrameSpec.Dialog.Close, w - HudFrameSpec.Dialog.CloseSize, 0, HudFrameSpec.Dialog.CloseSize,
+            HudUi.Click(HudUi.Img(f, "Close", HudFrameSpec.Dialog.Close, w - HudFrameSpec.Dialog.CloseSize, 0, HudFrameSpec.Dialog.CloseSize,
                 HudFrameSpec.Dialog.CloseSize), CloseDialog);
-            RectTransform c = Hu.Node(f, "Content", SellSpec.PadX, SellSpec.PadTop, SellSpec.ContentW, contentH);
+            RectTransform c = HudUi.Node(f, "Content", SellSpec.PadX, SellSpec.PadTop, SellSpec.ContentW, contentH);
             EmptySlot(c, "Slot", 0, y1, SellSpec.ItemSize);
             ItemSlot(c, "Item", it, 0, y1, SellSpec.ItemSize, null);
             Label(c, "Name", ItemSlotRules.Title(d?.name ?? it.ItemId.ToString(), it.Plus), SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft,
                 SellSpec.ItemSize + SellSpec.ItemGap, y1, SellSpec.NameW, SellSpec.ItemSize);
 
-            RectTransform row = Hu.Node(c, "QuantityRow", 0, y2, SellSpec.ContentW, SellSpec.RowH);
+            RectTransform row = HudUi.Node(c, "QuantityRow", 0, y2, SellSpec.ContentW, SellSpec.RowH);
             float fixedW = SellSpec.StepW * 2 + SellSpec.FieldPad * 2 + SellSpec.FieldW + SellSpec.MaxPad + SellSpec.MaxW;
             float labelW = SellSpec.ContentW - fixedW;
             Label(row, "QuantityLabel", SellSpec.Quantity, SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, 0, 0, labelW, SellSpec.RowH);

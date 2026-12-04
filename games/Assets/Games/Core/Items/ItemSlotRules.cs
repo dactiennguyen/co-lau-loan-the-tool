@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Specs;
-using A = Games.Core.Specs.ItemActionSpec;
-using Q = Games.Core.Specs.ItemActionSpec.Quantity;
+using ActionQuantity = Games.Core.Specs.ItemActionSpec.Quantity;
 
 namespace Games.Core.Items
 {
@@ -38,13 +37,13 @@ namespace Games.Core.Items
 
         public static string Title(string name, int plus) => ShowPlus(plus) ? name + " +" + plus : name;
 
-        public static bool Wearable(int type) => type >= 0 && type <= A.MaxEquipType;
+        public static bool Wearable(int type) => type >= 0 && type <= ItemActionSpec.MaxEquipType;
 
         public static bool Worn(int durability, int maxDurability) => maxDurability > 0 && durability < maxDurability;
 
         public static bool CanRepair(int durability, int maxDurability, int hammers) => Worn(durability, maxDurability) && hammers >= 1;
 
-        public static string RepairLine(int hammers) => hammers >= 1 ? A.RepairNeed + hammers + A.RepairNeedEnd : A.RepairNever;
+        public static string RepairLine(int hammers) => hammers >= 1 ? ItemActionSpec.RepairNeed + hammers + ItemActionSpec.RepairNeedEnd : ItemActionSpec.RepairNever;
 
         public static List<ItemAction> Actions(int type, bool worn, bool canRepair)
         {
@@ -55,51 +54,51 @@ namespace Games.Core.Items
                 if (canRepair) list.Add(ItemAction.Repair);
                 return list;
             }
-            if (type == A.TitleType) list.Add(ItemAction.Use);
+            if (type == ItemActionSpec.TitleType) list.Add(ItemAction.Use);
             else if (Wearable(type))
             {
                 list.Add(ItemAction.Equip);
                 if (canRepair) list.Add(ItemAction.Repair);
             }
-            else list.Add(type == A.OpenType ? ItemAction.Open : ItemAction.Use);
+            else list.Add(type == ItemActionSpec.OpenType ? ItemAction.Open : ItemAction.Use);
             list.Add(ItemAction.Drop);
             return list;
         }
 
         public static string Label(ItemAction a) => a switch
         {
-            ItemAction.Use => A.Use,
-            ItemAction.Equip => A.Equip,
-            ItemAction.Unequip => A.Unequip,
-            ItemAction.Repair => A.Repair,
-            ItemAction.Drop => A.Drop,
-            _ => A.Open,
+            ItemAction.Use => ItemActionSpec.Use,
+            ItemAction.Equip => ItemActionSpec.Equip,
+            ItemAction.Unequip => ItemActionSpec.Unequip,
+            ItemAction.Repair => ItemActionSpec.Repair,
+            ItemAction.Drop => ItemActionSpec.Drop,
+            _ => ItemActionSpec.Open,
         };
 
-        public static string DropAsk(string name) => A.DropAsk + name + A.DropAskEnd;
+        public static string DropAsk(string name) => ItemActionSpec.DropAsk + name + ItemActionSpec.DropAskEnd;
 
-        public static string RepairAsk(string name, int hammers) => A.RepairAsk + name + A.RepairAskMid + hammers + A.RepairAskEnd;
+        public static string RepairAsk(string name, int hammers) => ItemActionSpec.RepairAsk + name + ItemActionSpec.RepairAskMid + hammers + ItemActionSpec.RepairAskEnd;
 
-        public static string BindAsk(string name, bool unlocked) => unlocked ? A.BindAsk + name + A.BindAskEnd : null;
+        public static string BindAsk(string name, bool unlocked) => unlocked ? ItemActionSpec.BindAsk + name + ItemActionSpec.BindAskEnd : null;
 
         public static int OpenCheck(int fee, int currency, long xu, long xuLock)
         {
-            if (fee < 1 || currency > A.OpenFee.CurrencyXu) return A.OpenFee.Free;
-            if (xu < 0) return A.OpenFee.Enough;
-            if (currency == A.OpenFee.CurrencyXu) return xu < fee ? A.OpenFee.NoXu : A.OpenFee.Enough;
-            return xuLock < fee ? A.OpenFee.NoXuLock : A.OpenFee.Enough;
+            if (fee < 1 || currency > ItemActionSpec.OpenFee.CurrencyXu) return ItemActionSpec.OpenFee.Free;
+            if (xu < 0) return ItemActionSpec.OpenFee.Enough;
+            if (currency == ItemActionSpec.OpenFee.CurrencyXu) return xu < fee ? ItemActionSpec.OpenFee.NoXu : ItemActionSpec.OpenFee.Enough;
+            return xuLock < fee ? ItemActionSpec.OpenFee.NoXuLock : ItemActionSpec.OpenFee.Enough;
         }
 
         public static string OpenAsk(string name, int fee, int currency) =>
-            A.OpenFee.Ask + name + A.OpenFee.AskMid + fee + " " + (currency == A.OpenFee.CurrencyXu ? A.OpenFee.Xu : A.OpenFee.XuLock) + A.OpenFee.AskEnd;
+            ItemActionSpec.OpenFee.Ask + name + ItemActionSpec.OpenFee.AskMid + fee + " " + (currency == ItemActionSpec.OpenFee.CurrencyXu ? ItemActionSpec.OpenFee.Xu : ItemActionSpec.OpenFee.XuLock) + ItemActionSpec.OpenFee.AskEnd;
 
         public static string Quantity(long n)
         {
-            if (n < Q.Plain) return n.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            long div = n >= Q.Billion ? Q.Billion : n >= Q.Million ? Q.Million : Q.Thousand;
-            string unit = n >= Q.Billion ? Q.Ty : n >= Q.Million ? Q.Tr : Q.K;
+            if (n < ActionQuantity.Plain) return n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            long div = n >= ActionQuantity.Billion ? ActionQuantity.Billion : n >= ActionQuantity.Million ? ActionQuantity.Million : ActionQuantity.Thousand;
+            string unit = n >= ActionQuantity.Billion ? ActionQuantity.Ty : n >= ActionQuantity.Million ? ActionQuantity.Tr : ActionQuantity.K;
             long whole = n / div, tenth = (n - whole * div) * 10 / div;
-            return tenth > 0 ? whole + Q.Dot + tenth + unit : whole + unit;
+            return tenth > 0 ? whole + ActionQuantity.Dot + tenth + unit : whole + unit;
         }
     }
 }

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Games.UI.Specs
 {
-    // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs
+    // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs: số đo chép từ HudPanels.cs cũ, nay dùng ở BaoDienWindow.cs, PrivilegeWindow.cs
     public static class HudBaoDienSpec
     {
         public static readonly Rect PlateRect = new Rect(414, 0, 240, 40);

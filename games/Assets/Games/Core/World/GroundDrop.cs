@@ -19,13 +19,16 @@ namespace Games.Core.World
         public readonly int Life;
         public readonly long BornMs;
         public int Dir { get; private set; }
-        public int A, B;
+        /// <summary>Left, top (<c>A</c>, <c>B</c> of the original entity).</summary>
+        public int X, Y;
         public int Phase { get; private set; } = DropSpec.PhaseUp;
         public int Speed { get; private set; }
         public bool Visible { get; private set; } = true;
         public bool Gone { get; private set; }
-        public int C => DropSpec.Width;
-        public int D => DropSpec.Height;
+        /// <summary>Width (<c>C</c> of the original entity).</summary>
+        public int Width => DropSpec.Width;
+        /// <summary>Height (<c>D</c> of the original entity).</summary>
+        public int Height => DropSpec.Height;
 
         public GroundDrop(GroundDropRecord r, long nowMs, int dir)
         {
@@ -34,8 +37,8 @@ namespace Games.Core.World
             Life = r.Seconds;
             BornMs = nowMs;
             Dir = dir < 0 ? -1 : 1;
-            A = r.X;
-            B = r.Y - DropSpec.Height;
+            X = r.X;
+            Y = r.Y - DropSpec.Height;
             Speed = PlatformBody.Server(DropSpec.Lift);
         }
 
@@ -51,17 +54,17 @@ namespace Games.Core.World
         {
             if (Phase == DropSpec.PhaseUp)
             {
-                B -= Speed;
+                Y -= Speed;
                 if (--Speed == 0) Phase = DropSpec.PhaseDown;
                 Side(layout);
             }
             else if (Phase == DropSpec.PhaseDown)
             {
-                B += Speed;
+                Y += Speed;
                 if (Speed < DropSpec.FallCap) Speed++;
-                if (Ground(layout, B + D) is int top)
+                if (Ground(layout, Y + Height) is int top)
                 {
-                    B = top - D;
+                    Y = top - Height;
                     Phase = DropSpec.PhaseRest;
                 }
             }
@@ -76,10 +79,10 @@ namespace Games.Core.World
             if (layout == null) return null;
             int tile = (int)MapSpec.ClientTile;
             int row = bottom / tile, top = row * tile;
-            int right = (A + C) / tile, left = A / tile;
-            if ((Cell(layout, row, right) & TileSpec.SlopeUp) == TileSpec.SlopeUp) return top + tile - C - (A - right * tile);
-            if ((Cell(layout, row, left) & TileSpec.SlopeDown) == TileSpec.SlopeDown) return top + (A - left * tile);
-            if ((Cell(layout, row, (A + C / 2) / tile) & TileSpec.Ground) != 0) return top;
+            int right = (X + Width) / tile, left = X / tile;
+            if ((Cell(layout, row, right) & TileSpec.SlopeUp) == TileSpec.SlopeUp) return top + tile - Width - (X - right * tile);
+            if ((Cell(layout, row, left) & TileSpec.SlopeDown) == TileSpec.SlopeDown) return top + (X - left * tile);
+            if ((Cell(layout, row, (X + Width / 2) / tile) & TileSpec.Ground) != 0) return top;
             return null;
         }
 
@@ -87,11 +90,11 @@ namespace Games.Core.World
         {
             if (layout == null) return;
             int tile = (int)MapSpec.ClientTile;
-            A = Math.Max(0, Math.Min(A, layout.cols * tile - C));
+            X = Math.Max(0, Math.Min(X, layout.cols * tile - Width));
             if (Dir == 0) return;
-            int row = (B + D / 2) / tile, col = Dir > 0 ? (A + C) / tile : A / tile;
+            int row = (Y + Height / 2) / tile, col = Dir > 0 ? (X + Width) / tile : X / tile;
             if ((Cell(layout, row, col) & DropSpec.SideOpen) != 0) return;
-            A = (Dir > 0 ? col - 1 : col + 1) * tile;
+            X = (Dir > 0 ? col - 1 : col + 1) * tile;
             Dir = 0;
         }
 
@@ -109,6 +112,6 @@ namespace Games.Core.World
 
         public void Remove() => Gone = true;
 
-        public (int x, int bottom) Focus => (A + C / 2, B - PlatformBody.Server(DropSpec.FocusLift));
+        public (int x, int bottom) Focus => (X + Width / 2, Y - PlatformBody.Server(DropSpec.FocusLift));
     }
 }

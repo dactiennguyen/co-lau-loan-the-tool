@@ -7,7 +7,6 @@ using Games.UI.Screens;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UI;
-using F = Games.Core.Specs.BattleFighterSpec;
 
 namespace Games.Tests
 {
@@ -27,14 +26,14 @@ namespace Games.Tests
             var host = new GameObject("Host", typeof(RectTransform));
             try
             {
-                RectTransform stage = Bu.Node(host.transform, "Stage");
-                RectTransform fighters = Bu.Node(stage, "Fighters");
+                RectTransform stage = BattleUi.Node(host.transform, "Stage");
+                RectTransform fighters = BattleUi.Node(stage, "Fighters");
                 var look = new CharacterRecord { name = "test", level = 15 };
                 look.appearance.gender = 1;
                 var me = new FighterView(fighters, new Fighter { Name = "a", Hp = 100, HpMax = 100 }, 232, 420, false, look, null);
                 var foe = new FighterView(fighters, new Fighter { Name = "b", Hp = 100, HpMax = 100 }, 860, 420, true, look, null);
                 Transform rig = fighters.Find("Player");
-                me.Attack(foe, F.Flags.SwordHits, 0, false);
+                me.Attack(foe, BattleFighterSpec.Flags.SwordHits, 0, false);
                 var swing = new HashSet<string>();
                 var lunge = new HashSet<string>();
                 string last = Shown(rig);
@@ -46,13 +45,13 @@ namespace Games.Tests
                     string now = Shown(rig);
                     if (now != last) changes++;
                     last = now;
-                    if (me.Motion.State == F.Swing) swing.Add(now);
-                    if (me.Motion.State == F.Lunge && me.Motion.Motion == F.Player.LungeMotion) lunge.Add(now);
+                    if (me.Motion.State == BattleFighterSpec.Swing) swing.Add(now);
+                    if (me.Motion.State == BattleFighterSpec.Lunge && me.Motion.Motion == BattleFighterSpec.Player.LungeMotion) lunge.Add(now);
                 }
-                Assert.AreEqual(new HashSet<int>(F.Player.Swing).Count, swing.Count, "vung = hàng 2 (sqeb.t), bảng 9 bước sqci.b: 4 khung 0…3");
+                Assert.AreEqual(new HashSet<int>(BattleFighterSpec.Player.Swing).Count, swing.Count, "vung = hàng 2 (sqeb.t), bảng 9 bước sqci.b: 4 khung 0…3");
                 Assert.GreaterOrEqual(lunge.Count, 1, "lao tới vẽ hàng 1 (sqeb.u)");
                 Assert.Greater(changes, 2 * swing.Count, "khung đổi theo tick khi vung đòn lặp");
-                Assert.AreEqual(F.Idle, me.Motion.State);
+                Assert.AreEqual(BattleFighterSpec.Idle, me.Motion.State);
             }
             finally
             {

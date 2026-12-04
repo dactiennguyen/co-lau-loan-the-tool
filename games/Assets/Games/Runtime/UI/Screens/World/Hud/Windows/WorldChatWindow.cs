@@ -43,8 +43,8 @@ namespace Games.UI.Screens
             Text empty = Label(list.transform, "Empty", "Chưa có tin nhắn nào.", ChatSpec.EmptySize, Color.black, false, TextAnchor.MiddleCenter,
                 0, ChatSpec.EmptyY, w, listH);
             RectTransform bar = portrait
-                ? Hu.Node(f, "Bar", l, ChatPortrait.BarY(stageH), w, ChatPortrait.BarH)
-                : Hu.Node(f, "Bar", ChatSpec.BarX, ChatSpec.BarY, w, ChatSpec.BarH);
+                ? HudUi.Node(f, "Bar", l, ChatPortrait.BarY(stageH), w, ChatPortrait.BarH)
+                : HudUi.Node(f, "Bar", ChatSpec.BarX, ChatSpec.BarY, w, ChatSpec.BarH);
             float inputY = portrait ? ChatPortrait.InputY(stageH) : ChatSpec.InputY, inputH = portrait ? ChatPortrait.InputH : ChatSpec.InputH;
             float inputW = portrait ? w - ChatPortrait.SendW - ChatPortrait.SendGap : ChatSpec.InputW;
             InputField input = Field(f, "Input", "", ChatSpec.InputMax, l, inputY, inputW, inputH, HudCommonSpec.Field.Background,
@@ -70,7 +70,7 @@ namespace Games.UI.Screens
                     string ch = HudState.ChatChannelName(line.Channel);
                     string c = ColorUtility.ToHtmlStringRGB(ChannelColor(line.Channel));
                     string who = string.IsNullOrEmpty(line.Name) ? "" : $"<color=#{Palette.Chat.Name:x6}>{NoTags(line.Name)}</color>: ";
-                    Text t = Hu.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.Text)}", ChatSpec.FontSize, Ink, false,
+                    Text t = HudUi.Para(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.Text)}", ChatSpec.FontSize, Ink, false,
                         TextAnchor.UpperLeft, ChatSpec.LineX, y, lineW, ChatSpec.LineH);
                     float hgt = WrapHeight(t, ChatSpec.LineX, y, lineW);
                     if (k == HudState.ChatPrivate && line.PeerId != 0)
@@ -79,7 +79,7 @@ namespace Games.UI.Screens
                         long peer = line.PeerId;
                         string peerName = line.PeerName;
                         t.raycastTarget = true;
-                        Hu.Click(t, () => WhisperBox(f, peer, peerName)).transition = Selectable.Transition.None;
+                        HudUi.Click(t, () => WhisperBox(f, peer, peerName)).transition = Selectable.Transition.None;
                     }
                     y += hgt + ChatSpec.LineGap;
                     n++;
@@ -102,11 +102,11 @@ namespace Games.UI.Screens
                 if (k == HudState.ChatWorld)
                 {
                     float cs = portrait ? ChatPortrait.CheckSize : ChatSpec.CheckSize;
-                    Image box = Hu.Img(bar, "HideWorld", s.HideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, 0, portrait ? ChatPortrait.CheckY : 0, cs, cs);
+                    Image box = HudUi.Img(bar, "HideWorld", s.HideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, 0, portrait ? ChatPortrait.CheckY : 0, cs, cs);
                     // Dọc: nhãn của CheckBox là " Ẩn chat…" có dấu cách đầu (Frida P-chat-open.tw.log Label 44,169).
-                    Hu.Txt(bar, "HideWorldLabel", portrait ? " Ẩn chat thế giới trên màn chơi" : "Ẩn chat thế giới trên màn chơi", ChatSpec.CheckLabelSize, Ink, true, TextAnchor.MiddleLeft,
+                    HudUi.Txt(bar, "HideWorldLabel", portrait ? " Ẩn chat thế giới trên màn chơi" : "Ẩn chat thế giới trên màn chơi", ChatSpec.CheckLabelSize, Ink, true, TextAnchor.MiddleLeft,
                         portrait ? ChatPortrait.CheckLabel : ChatSpec.CheckLabel);
-                    Hu.Click(box, () => { s.HideWorldChat = !s.HideWorldChat; Hu.SetSprite(box, s.HideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off); });
+                    HudUi.Click(box, () => { s.HideWorldChat = !s.HideWorldChat; HudUi.SetSprite(box, s.HideWorldChat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off); });
                 }
             }
 
@@ -140,10 +140,10 @@ namespace Games.UI.Screens
         /// <summary>Hàng tab cuộn ngang (ScrollPane của sqkb khi dọc: 6 tab 708 rộng trong 460).</summary>
         static RectTransform TabStrip(Transform parent, float x, float y, float w, float h, float contentW)
         {
-            RectTransform view = Hu.Node(parent, "Tabs", x, y, w, h);
+            RectTransform view = HudUi.Node(parent, "Tabs", x, y, w, h);
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             view.gameObject.AddComponent<RectMask2D>();
-            RectTransform content = Hu.Node(view, "Content", 0, 0, contentW, h);
+            RectTransform content = HudUi.Node(view, "Content", 0, 0, contentW, h);
             ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.content = content;
             scroll.viewport = view;

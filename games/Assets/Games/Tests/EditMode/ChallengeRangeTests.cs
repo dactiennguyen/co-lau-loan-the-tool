@@ -150,8 +150,8 @@ namespace Games.Tests.EditMode
                     (float left, float top, float width, float height) box = MapAttack.Box(b.X, b.Y, b.FacingRight);
                     w.Speed = 0;
                     w.Dir = MobSpec.Walker.DirRight;
-                    w.A = (int)box.left - w.HitShift + 2;
-                    w.B = (int)(box.top + box.height) - w.D;
+                    w.X = (int)box.left - w.HitShift + 2;
+                    w.Y = (int)(box.top + box.height) - w.Height;
                 }
                 PlaceMob();
                 var fights = new List<int>();

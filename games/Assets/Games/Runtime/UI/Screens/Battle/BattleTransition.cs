@@ -38,8 +38,8 @@ namespace Games.UI.Screens
             _options = options;
             _target = target;
             _source = source;
-            Bu.Play(BattleViewSpec.SoundHit);
-            Bu.Play(BattleViewSpec.SoundVs);
+            BattleUi.Play(BattleViewSpec.SoundHit);
+            BattleUi.Play(BattleViewSpec.SoundVs);
             if (_source != null)
             {
                 _source.Started += OnStarted;

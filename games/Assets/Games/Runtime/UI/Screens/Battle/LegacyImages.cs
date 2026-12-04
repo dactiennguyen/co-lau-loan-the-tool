@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Games.Core.Art;
 using UnityEngine;
 using UnityEngine.UI;
-using C = Games.Core.Specs.SkillFxSpec.Chain;
+using ChainFx = Games.Core.Specs.SkillFxSpec.Chain;
 
 namespace Games.UI.Screens
 {
@@ -14,7 +14,7 @@ namespace Games.UI.Screens
 
         public LegacyImages(Transform parent, string name)
         {
-            _root = Bu.Node(parent, name);
+            _root = BattleUi.Node(parent, name);
         }
 
         public RectTransform Root => _root;
@@ -43,18 +43,18 @@ namespace Games.UI.Screens
 
         public void Draw(string key, Rect region, int transform, float x, float y, int anchor)
         {
-            bool turned = transform == C.TransRot90;
+            bool turned = transform == ChainFx.TransRot90;
             float tw = turned ? region.height : region.width, th = turned ? region.width : region.height;
             (float left, float top) = VisibleTopLeft(x, y, (int)region.width, (int)region.height, anchor, turned);
             Image img = Next();
-            Sprite s = Bu.Art != null ? Bu.Art.Region(key, region) : null;
+            Sprite s = BattleUi.Art != null ? BattleUi.Art.Region(key, region) : null;
             img.sprite = s;
             img.color = s != null ? Color.white : Color.clear;
             RectTransform rt = img.rectTransform;
-            rt.sizeDelta = new Vector2(region.width, region.height) * Bu.S;
-            rt.anchoredPosition = new Vector2(left + tw / 2, -(top + th / 2)) * Bu.S;
+            rt.sizeDelta = new Vector2(region.width, region.height) * BattleUi.Scale;
+            rt.anchoredPosition = new Vector2(left + tw / 2, -(top + th / 2)) * BattleUi.Scale;
             rt.localEulerAngles = new Vector3(0, 0, turned ? -90 : 0);
-            rt.localScale = new Vector3(transform == C.TransMirror ? -1 : 1, 1, 1);
+            rt.localScale = new Vector3(transform == ChainFx.TransMirror ? -1 : 1, 1, 1);
         }
 
         Image Next()

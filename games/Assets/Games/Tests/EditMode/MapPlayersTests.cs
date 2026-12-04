@@ -5,8 +5,8 @@ using Games.Core.Auth;
 using Games.Core.Specs;
 using Games.Core.World;
 using Games.Dev;
-using Games.UI;
 using Games.UI.Screens;
+using Games.UI;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -167,6 +167,17 @@ namespace Games.Tests
                 HudPrefs.OtherWeaponFx = before;
                 Object.DestroyImmediate(go);
             }
+        }
+
+        [Test]
+        public void Server_coordinates_turn_into_client_units_like_sqjp_c()
+        {
+            var want = new (int server, int client)[]
+            {
+                (-10, -15), (-3, -4), (-2, -3), (-1, -1), (0, 0), (1, 2), (2, 3), (3, 5), (7, 11),
+                (100, 150), (101, 152), (404, 606), (505, 758), (1000, 1500), (1001, 1502),
+            };
+            foreach ((int server, int client) in want) Assert.AreEqual(client, MapPlayer.Client(server), "sqjp.c(" + server + ")");
         }
     }
 }

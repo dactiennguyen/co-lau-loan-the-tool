@@ -1,7 +1,6 @@
 using System;
 using Games.Core.Art;
 using Games.Core.Specs;
-using F = Games.Core.Specs.BattleFighterSpec;
 
 namespace Games.Core.Battle
 {
@@ -12,7 +11,7 @@ namespace Games.Core.Battle
         readonly Func<int, int> _rand;
         readonly int _motions;
         int _homeX, _homeY;
-        int _g, _delay, _pending, _speedX, _speedY, _targetX, _targetY, _hop, _lastStep, _dodgeX = F.Away;
+        int _hitsLeft, _delay, _pending, _speedX, _speedY, _targetX, _targetY, _hop, _lastStep, _dodgeX = BattleFighterSpec.Away;
         bool _forward, _miss, _block, _heavy, _dodging, _sounded;
         int _playerMotion;
 
@@ -44,7 +43,7 @@ namespace Games.Core.Battle
             _length = length;
             _motions = motions;
             Place(x, y);
-            if (mob) Tick = F.MobStartTick;
+            if (mob) Tick = BattleFighterSpec.MobStartTick;
             else
             {
                 _playerMotion = PlayerMotion(State, _forward);
@@ -74,23 +73,23 @@ namespace Games.Core.Battle
 
         public static int PlayerMotion(int state, bool forward) => state switch
         {
-            F.Swing => F.Player.SwingMotion,
-            F.Hurt or F.Hurt2 => F.Player.HurtMotion,
-            F.Down => F.Player.DownMotion,
-            F.Cast => F.Player.CastMotion,
-            F.Back => F.Player.BackMotion,
-            F.Lunge or F.Dodge => forward ? F.Player.LungeMotion : F.Player.BackMotion,
-            _ => F.Player.StandMotion,
+            BattleFighterSpec.Swing => BattleFighterSpec.Player.SwingMotion,
+            BattleFighterSpec.Hurt or BattleFighterSpec.Hurt2 => BattleFighterSpec.Player.HurtMotion,
+            BattleFighterSpec.Down => BattleFighterSpec.Player.DownMotion,
+            BattleFighterSpec.Cast => BattleFighterSpec.Player.CastMotion,
+            BattleFighterSpec.Back => BattleFighterSpec.Player.BackMotion,
+            BattleFighterSpec.Lunge or BattleFighterSpec.Dodge => forward ? BattleFighterSpec.Player.LungeMotion : BattleFighterSpec.Player.BackMotion,
+            _ => BattleFighterSpec.Player.StandMotion,
         };
 
         public static int[] PlayerSteps(int motion) => motion switch
         {
-            F.Player.SwingMotion => F.Player.Swing,
-            F.Player.LungeMotion => F.Player.Lunge,
-            F.Player.HurtMotion => F.Player.Hurt,
-            F.Player.BackMotion => F.Player.Back,
-            F.Player.DownMotion => F.Player.Down,
-            F.Player.CastMotion => F.Player.Cast,
+            BattleFighterSpec.Player.SwingMotion => BattleFighterSpec.Player.Swing,
+            BattleFighterSpec.Player.LungeMotion => BattleFighterSpec.Player.Lunge,
+            BattleFighterSpec.Player.HurtMotion => BattleFighterSpec.Player.Hurt,
+            BattleFighterSpec.Player.BackMotion => BattleFighterSpec.Player.Back,
+            BattleFighterSpec.Player.DownMotion => BattleFighterSpec.Player.Down,
+            BattleFighterSpec.Player.CastMotion => BattleFighterSpec.Player.Cast,
             _ => MotionSpec.Stand,
         };
 
@@ -109,7 +108,7 @@ namespace Games.Core.Battle
         public static (int action, int entry) RageAt(int tick, Func<int, int> length)
         {
             if (tick < 0) return (-1, -1);
-            for (int action = 0; action <= F.Rage.LastAction; action++)
+            for (int action = 0; action <= BattleFighterSpec.Rage.LastAction; action++)
             {
                 int shown = length(action) - 1;
                 if (shown < 0) break;
@@ -130,22 +129,22 @@ namespace Games.Core.Battle
 
         public static (float x, float y) RageSpot(float x, float y, int[] spot, int frameH) => (x + spot[0], y + spot[1] - spot[4] * frameH);
 
-        public static bool RageFront(int action, int entry) => action == F.Rage.FrontAction && entry >= F.Rage.FrontFrom && entry <= F.Rage.FrontTo;
+        public static bool RageFront(int action, int entry) => action == BattleFighterSpec.Rage.FrontAction && entry >= BattleFighterSpec.Rage.FrontFrom && entry <= BattleFighterSpec.Rage.FrontTo;
 
         public static (int x, int y) BallAt(int boxX, int boxTop, int boxW, int ballW, bool mirrored) =>
-            (mirrored ? boxX + boxW - ballW + F.Ball.Right : boxX - F.Ball.Left, boxTop + F.Ball.Drop);
+            (mirrored ? boxX + boxW - ballW + BattleFighterSpec.Ball.Right : boxX - BattleFighterSpec.Ball.Left, boxTop + BattleFighterSpec.Ball.Drop);
 
-        public bool Leading => State == F.Swing || State == F.Lunge || State == F.Back;
+        public bool Leading => State == BattleFighterSpec.Swing || State == BattleFighterSpec.Lunge || State == BattleFighterSpec.Back;
 
-        public bool Busy => State != F.Idle && State != F.Down;
+        public bool Busy => State != BattleFighterSpec.Idle && State != BattleFighterSpec.Down;
 
         // docs/app/battle-screen.md#hết-trận-dòng-thời-gian
-        public bool Settled => State == F.Idle || State == F.Cast;
+        public bool Settled => State == BattleFighterSpec.Idle || State == BattleFighterSpec.Cast;
 
         public static int Speed(int a, int b, int n) => Math.Abs(b - a) <= n ? 1 : Math.Abs(b - a) / n;
 
         // docs/app/battle-fighters.md#đổi-trạng-thái
-        int StandStart() => _rand != null ? _rand(PlayerSteps(F.Player.StandMotion).Length) : 0;
+        int StandStart() => _rand != null ? _rand(PlayerSteps(BattleFighterSpec.Player.StandMotion).Length) : 0;
 
         void Set(int state)
         {
@@ -156,7 +155,7 @@ namespace Games.Core.Battle
                 _playerMotion = PlayerMotion(state, _forward);
                 _delay = 0;
                 _pending = 0;
-                if (state == F.Idle) Tick = StandStart();
+                if (state == BattleFighterSpec.Idle) Tick = StandStart();
             }
             StateSet?.Invoke(state);
         }
@@ -164,19 +163,19 @@ namespace Games.Core.Battle
         void Dash()
         {
             _sounded = false;
-            Sound?.Invoke(F.Fx.Dash);
-            if (Roars) Sound?.Invoke(F.Fx.Roar);
+            Sound?.Invoke(BattleFighterSpec.Fx.Dash);
+            if (Roars) Sound?.Invoke(BattleFighterSpec.Fx.Roar);
         }
 
         // docs/app/battle-fighters.md#âm-thanh
-        public static bool RoarsFor(string name) => name != null && name.Trim().StartsWith(F.Fx.RoarName, StringComparison.Ordinal);
+        public static bool RoarsFor(string name) => name != null && name.Trim().StartsWith(BattleFighterSpec.Fx.RoarName, StringComparison.Ordinal);
 
         // docs/app/battle-fighters.md#âm-thanh
         void SwingStart()
         {
             _sounded = false;
             _lastStep = 0;
-            Sound?.Invoke(F.Fx.Swing);
+            Sound?.Invoke(BattleFighterSpec.Fx.Swing);
         }
 
         void SwingStep()
@@ -188,17 +187,17 @@ namespace Games.Core.Battle
         public void Attack(FighterMotion target, int hits, bool miss, bool block, bool heavy, bool rage, bool slash)
         {
             Opponent = target;
-            bool idle = _delay < 1 && (IsMob || State == F.Idle || State == F.Cast);
+            bool idle = _delay < 1 && (IsMob || State == BattleFighterSpec.Idle || State == BattleFighterSpec.Cast);
             int mid = target.X + target.W / 2;
             _miss = miss;
             _block = block;
             _heavy = _heavy || heavy;
             if (IsMob)
             {
-                _targetX = Side == 1 ? mid - F.MobReach : mid - W;
-                _speedX = Speed(_targetX, X, F.Steps);
+                _targetX = Side == 1 ? mid - BattleFighterSpec.MobReach : mid - W;
+                _speedX = Speed(_targetX, X, BattleFighterSpec.Steps);
                 _targetY = target.Y;
-                _speedY = Speed(_targetY, Y, F.MobRiseSteps);
+                _speedY = Speed(_targetY, Y, BattleFighterSpec.MobRiseSteps);
             }
             else
             {
@@ -206,23 +205,23 @@ namespace Games.Core.Battle
                 _targetY = target.Y;
                 if (idle)
                 {
-                    _speedX = Math.Max(F.PlayerMinSpeed, Speed(_targetX, X, F.Steps));
-                    _speedY = Speed(_targetY, Y, F.Steps);
+                    _speedX = Math.Max(BattleFighterSpec.PlayerMinSpeed, Speed(_targetX, X, BattleFighterSpec.Steps));
+                    _speedY = Speed(_targetY, Y, BattleFighterSpec.Steps);
                 }
             }
-            _g = Math.Max(hits, F.MinHits);
+            _hitsLeft = Math.Max(hits, BattleFighterSpec.MinHits);
             _forward = true;
             if (IsMob) FacingAway = false;
             if (rage || (slash && !IsMob))
             {
-                Effect?.Invoke(rage ? F.Fx.Rage : F.Flags.Slash);
-                _delay = F.Delay;
-                _pending = F.Lunge;
+                Effect?.Invoke(rage ? BattleFighterSpec.Fx.Rage : BattleFighterSpec.Flags.Slash);
+                _delay = BattleFighterSpec.Delay;
+                _pending = BattleFighterSpec.Lunge;
             }
             else if (idle)
             {
                 Dash();
-                Set(F.Lunge);
+                Set(BattleFighterSpec.Lunge);
             }
         }
 
@@ -230,43 +229,43 @@ namespace Games.Core.Battle
         {
             if (miss)
             {
-                if (_dodgeX != F.Away)
+                if (_dodgeX != BattleFighterSpec.Away)
                 {
                     _dodging |= IsMob;
                     return;
                 }
-                Text?.Invoke(F.Fx.Miss);
-                int step = IsMob ? F.MobDodge : F.PlayerDodge;
+                Text?.Invoke(BattleFighterSpec.Fx.Miss);
+                int step = IsMob ? BattleFighterSpec.MobDodge : BattleFighterSpec.PlayerDodge;
                 _dodging |= IsMob;
                 _dodgeX = X;
                 _targetX = Side == 0 ? X - step : X + step;
-                _speedX = IsMob ? F.MobDodgeSpeed : F.PlayerDodgeSpeed;
+                _speedX = IsMob ? BattleFighterSpec.MobDodgeSpeed : BattleFighterSpec.PlayerDodgeSpeed;
                 _forward = false;
-                if (!IsMob) Set(F.Dodge);
+                if (!IsMob) Set(BattleFighterSpec.Dodge);
                 return;
             }
             if (block && !IsMob)
             {
-                Effect?.Invoke(F.Fx.Shield);
-                Text?.Invoke(F.Fx.Block);
+                Effect?.Invoke(BattleFighterSpec.Fx.Shield);
+                Text?.Invoke(BattleFighterSpec.Fx.Block);
                 return;
             }
-            if (!IsMob) Set(F.Hurt);
-            else if (_motions >= F.MobHurtMinMotions) Set(F.Hurt);
+            if (!IsMob) Set(BattleFighterSpec.Hurt);
+            else if (_motions >= BattleFighterSpec.MobHurtMinMotions) Set(BattleFighterSpec.Hurt);
         }
 
         // docs/app/battle-fighters.md#thua
         public void Die()
         {
-            if (IsMob && _motions < F.MobDownMinMotions) return;
-            Set(F.Down);
+            if (IsMob && _motions < BattleFighterSpec.MobDownMinMotions) return;
+            Set(BattleFighterSpec.Down);
         }
 
         public void Cast()
         {
             if (IsMob) return;
             BallTick = 0;
-            Set(F.Cast);
+            Set(BattleFighterSpec.Cast);
         }
 
         void Impact()
@@ -274,7 +273,7 @@ namespace Games.Core.Battle
             if (!_sounded)
             {
                 _sounded = true;
-                Sound?.Invoke(_miss ? F.Fx.HitMiss : _block ? F.Fx.HitBlock : _heavy ? F.Fx.HitHeavy : F.Fx.Hit);
+                Sound?.Invoke(_miss ? BattleFighterSpec.Fx.HitMiss : _block ? BattleFighterSpec.Fx.HitBlock : _heavy ? BattleFighterSpec.Fx.HitHeavy : BattleFighterSpec.Fx.Hit);
             }
             if (_heavy) Heavy?.Invoke();
             _heavy = false;
@@ -296,14 +295,14 @@ namespace Games.Core.Battle
 
         public void Step()
         {
-            if (_g > 0) _g--;
-            if (_delay > 0 && --_delay == 0 && _pending == F.Lunge)
+            if (_hitsLeft > 0) _hitsLeft--;
+            if (_delay > 0 && --_delay == 0 && _pending == BattleFighterSpec.Lunge)
             {
                 _pending = 0;
                 Dash();
-                Set(F.Lunge);
+                Set(BattleFighterSpec.Lunge);
             }
-            if (BallTick >= 0 && ++BallTick >= F.Ball.Ticks) BallTick = -1;
+            if (BallTick >= 0 && ++BallTick >= BattleFighterSpec.Ball.Ticks) BallTick = -1;
             if (IsMob) StepMob();
             else StepPlayer();
             Advance();
@@ -313,50 +312,50 @@ namespace Games.Core.Battle
         {
             switch (State)
             {
-                case F.Swing:
+                case BattleFighterSpec.Swing:
                     SwingStep();
-                    if (Tick == Length(Motion) - F.ImpactFromEnd) Impact();
-                    if (AtEnd && _g == 0) GoHome();
+                    if (Tick == Length(Motion) - BattleFighterSpec.ImpactFromEnd) Impact();
+                    if (AtEnd && _hitsLeft == 0) GoHome();
                     break;
-                case F.Lunge when _forward:
-                    if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { SwingStart(); Set(F.Swing); }
+                case BattleFighterSpec.Lunge when _forward:
+                    if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { SwingStart(); Set(BattleFighterSpec.Swing); }
                     break;
-                case F.Lunge:
-                case F.Back:
-                    Y = _homeY + (_hop < F.Hop.Length ? F.Hop[_hop++] : 0);
-                    if (MoveX(_homeX, _speedX)) { Y = _homeY; Set(F.Idle); }
+                case BattleFighterSpec.Lunge:
+                case BattleFighterSpec.Back:
+                    Y = _homeY + (_hop < BattleFighterSpec.Hop.Length ? BattleFighterSpec.Hop[_hop++] : 0);
+                    if (MoveX(_homeX, _speedX)) { Y = _homeY; Set(BattleFighterSpec.Idle); }
                     break;
-                case F.Hurt:
-                    if (AtEnd) Set(F.Idle);
+                case BattleFighterSpec.Hurt:
+                    if (AtEnd) Set(BattleFighterSpec.Idle);
                     break;
-                case F.Cast:
-                    if (BallTick < 0) Set(F.Idle);
+                case BattleFighterSpec.Cast:
+                    if (BallTick < 0) Set(BattleFighterSpec.Idle);
                     break;
-                case F.Dodge when !_forward:
-                    if (MoveX(_targetX, _speedX)) { _forward = true; Set(F.Dodge); _targetX = _dodgeX; _speedX = F.PlayerDodgeSpeed; }
-                    else if (_speedX >= F.SpeedFloor) _speedX -= F.SpeedStep;
+                case BattleFighterSpec.Dodge when !_forward:
+                    if (MoveX(_targetX, _speedX)) { _forward = true; Set(BattleFighterSpec.Dodge); _targetX = _dodgeX; _speedX = BattleFighterSpec.PlayerDodgeSpeed; }
+                    else if (_speedX >= BattleFighterSpec.SpeedFloor) _speedX -= BattleFighterSpec.SpeedStep;
                     break;
-                case F.Dodge:
-                    if (MoveX(_targetX, _speedX)) { Set(F.Idle); _dodgeX = F.Away; }
+                case BattleFighterSpec.Dodge:
+                    if (MoveX(_targetX, _speedX)) { Set(BattleFighterSpec.Idle); _dodgeX = BattleFighterSpec.Away; }
                     break;
             }
         }
 
         void GoHome()
         {
-            _g--;
+            _hitsLeft--;
             _hop = 0;
-            _speedX = Speed(_homeX, X, F.Steps);
+            _speedX = Speed(_homeX, X, BattleFighterSpec.Steps);
             _forward = false;
             if (IsMob)
             {
                 FacingAway = true;
-                Set(F.Lunge);
+                Set(BattleFighterSpec.Lunge);
             }
             else
             {
-                _speedY = Speed(_homeY, Y, F.Steps);
-                Set(F.Back);
+                _speedY = Speed(_homeY, Y, BattleFighterSpec.Steps);
+                Set(BattleFighterSpec.Back);
             }
         }
 
@@ -364,25 +363,25 @@ namespace Games.Core.Battle
         {
             switch (State)
             {
-                case F.Swing:
+                case BattleFighterSpec.Swing:
                     SwingStep();
                     if (Tick == 0) Impact();
-                    if (AtEnd && _g == 0) GoHome();
+                    if (AtEnd && _hitsLeft == 0) GoHome();
                     break;
-                case F.Lunge:
-                case F.Back:
+                case BattleFighterSpec.Lunge:
+                case BattleFighterSpec.Back:
                     if (_forward)
                     {
-                        if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { SwingStart(); Set(F.Swing); }
+                        if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { SwingStart(); Set(BattleFighterSpec.Swing); }
                     }
                     else if (MoveTo(_homeX, _homeY, _speedX, _speedY))
                     {
                         FacingAway = false;
-                        Set(F.Idle);
+                        Set(BattleFighterSpec.Idle);
                     }
                     break;
-                case F.Hurt:
-                    if (AtEnd) Set(F.Idle);
+                case BattleFighterSpec.Hurt:
+                    if (AtEnd) Set(BattleFighterSpec.Idle);
                     break;
             }
             StepDodge();
@@ -394,13 +393,13 @@ namespace Games.Core.Battle
             if (!_dodging) return;
             if (!_forward)
             {
-                if (MoveX(_targetX, _speedX)) { _targetX = _dodgeX; _forward = true; _speedX = F.MobDodgeSpeed; }
-                else if (_speedX >= F.SpeedFloor) _speedX -= F.SpeedStep;
+                if (MoveX(_targetX, _speedX)) { _targetX = _dodgeX; _forward = true; _speedX = BattleFighterSpec.MobDodgeSpeed; }
+                else if (_speedX >= BattleFighterSpec.SpeedFloor) _speedX -= BattleFighterSpec.SpeedStep;
             }
             else if (MoveX(_targetX, _speedX))
             {
-                Set(F.Idle);
-                _dodgeX = F.Away;
+                Set(BattleFighterSpec.Idle);
+                _dodgeX = BattleFighterSpec.Away;
                 _dodging = false;
             }
         }

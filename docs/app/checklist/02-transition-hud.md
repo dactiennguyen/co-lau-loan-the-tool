@@ -470,7 +470,7 @@ lề trên).
 
 Kiểm: EditMode 370/370 (thêm `Tests/EditMode/HudFix02Tests.cs`, 12 bài: joystick, vùng chạm joystick, ô 4 nút, thanh trễ ×2, cắt tên,
 đường cong thu, vùng chạm khung, chỗ khung thứ hai, đích nhiệm vụ, số cụm phải). Ảnh `hud`, `hud-dpad`, `hud-collapsed`, `battle-vs`,
-`hud02-target`, `hud02-state` (kịch bản mới `Editor/UiMock.Hud02.cs`, một dòng gọi trong `UiMock.cs`) ở 722 × 367, 1400 × 700,
+`hud02-target`, `hud02-state` (kịch bản mới `Editor/UiMock.HudStates.cs`, một dòng gọi trong `UiMock.cs`) ở 722 × 367, 1400 × 700,
 2307 × 1080; ảnh chồng với `00-map.png`, `12-4buttons.png`, `s0.png`: vòng joystick, 4 nút, cụm phải, thẻ mục tiêu không bóng ma.
 
 

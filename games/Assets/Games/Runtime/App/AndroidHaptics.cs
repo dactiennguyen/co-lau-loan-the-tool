@@ -1,6 +1,6 @@
 #if UNITY_ANDROID
 using UnityEngine;
-using V = Games.Core.Specs.BattleFighterSpec.Haptics;
+using FighterHaptics = Games.Core.Specs.BattleFighterSpec.Haptics;
 
 namespace Games
 {
@@ -19,13 +19,13 @@ namespace Games
                 if (fallback) Vibrate(ms);
                 return;
             }
-            if (_sdk >= V.OneShotSdk) _device.Call("vibrate", OneShot(ms, Mathf.Clamp(amplitude, V.MinAmplitude, V.MaxAmplitude)));
+            if (_sdk >= FighterHaptics.OneShotSdk) _device.Call("vibrate", OneShot(ms, Mathf.Clamp(amplitude, FighterHaptics.MinAmplitude, FighterHaptics.MaxAmplitude)));
         }
 
         static void Vibrate(int ms)
         {
             if (!_vibrator) return;
-            if (_sdk >= V.OneShotSdk) _device.Call("vibrate", OneShot(ms, V.DefaultAmplitude));
+            if (_sdk >= FighterHaptics.OneShotSdk) _device.Call("vibrate", OneShot(ms, FighterHaptics.DefaultAmplitude));
             else _device.Call("vibrate", (long)ms);
         }
 
@@ -42,15 +42,15 @@ namespace Games
             using (var version = new AndroidJavaClass("android.os.Build$VERSION")) _sdk = version.GetStatic<int>("SDK_INT");
             using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
             using AndroidJavaObject activity = player.GetStatic<AndroidJavaObject>("currentActivity");
-            if (_sdk >= V.ManagerSdk)
+            if (_sdk >= FighterHaptics.ManagerSdk)
             {
-                using AndroidJavaObject manager = activity.Call<AndroidJavaObject>("getSystemService", V.Manager);
+                using AndroidJavaObject manager = activity.Call<AndroidJavaObject>("getSystemService", FighterHaptics.Manager);
                 _device = manager?.Call<AndroidJavaObject>("getDefaultVibrator");
             }
-            else _device = activity.Call<AndroidJavaObject>("getSystemService", V.Vibrator);
+            else _device = activity.Call<AndroidJavaObject>("getSystemService", FighterHaptics.Vibrator);
             if (_device == null || !_device.Call<bool>("hasVibrator")) return;
             _vibrator = true;
-            _haptics = _sdk >= V.AmplitudeSdk && _device.Call<bool>("hasAmplitudeControl");
+            _haptics = _sdk >= FighterHaptics.AmplitudeSdk && _device.Call<bool>("hasAmplitudeControl");
         }
     }
 }

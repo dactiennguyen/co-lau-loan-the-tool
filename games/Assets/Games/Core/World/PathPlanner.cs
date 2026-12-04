@@ -236,40 +236,40 @@ namespace Games.Core.World
     /// <summary>Hàng đợi ưu tiên nhỏ nhất trước; Unity (.NET Standard 2.1) không có PriorityQueue.</summary>
     public sealed class MinHeap<T>
     {
-        readonly List<(T item, int key)> _a = new List<(T, int)>();
+        readonly List<(T item, int key)> _heap = new List<(T, int)>();
 
-        public int Count => _a.Count;
+        public int Count => _heap.Count;
 
         public void Enqueue(T item, int key)
         {
-            _a.Add((item, key));
-            for (int i = _a.Count - 1; i > 0;)
+            _heap.Add((item, key));
+            for (int i = _heap.Count - 1; i > 0;)
             {
                 int p = (i - 1) / 2;
-                if (_a[p].key <= _a[i].key) break;
-                (_a[p], _a[i]) = (_a[i], _a[p]);
+                if (_heap[p].key <= _heap[i].key) break;
+                (_heap[p], _heap[i]) = (_heap[i], _heap[p]);
                 i = p;
             }
         }
 
         public bool TryDequeue(out T item, out int key)
         {
-            if (_a.Count == 0)
+            if (_heap.Count == 0)
             {
                 item = default;
                 key = 0;
                 return false;
             }
-            (item, key) = _a[0];
-            _a[0] = _a[_a.Count - 1];
-            _a.RemoveAt(_a.Count - 1);
+            (item, key) = _heap[0];
+            _heap[0] = _heap[_heap.Count - 1];
+            _heap.RemoveAt(_heap.Count - 1);
             for (int i = 0; ;)
             {
                 int l = 2 * i + 1, r = l + 1, m = i;
-                if (l < _a.Count && _a[l].key < _a[m].key) m = l;
-                if (r < _a.Count && _a[r].key < _a[m].key) m = r;
+                if (l < _heap.Count && _heap[l].key < _heap[m].key) m = l;
+                if (r < _heap.Count && _heap[r].key < _heap[m].key) m = r;
                 if (m == i) break;
-                (_a[m], _a[i]) = (_a[i], _a[m]);
+                (_heap[m], _heap[i]) = (_heap[i], _heap[m]);
                 i = m;
             }
             return true;

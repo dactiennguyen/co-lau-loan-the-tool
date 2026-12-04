@@ -43,9 +43,9 @@ namespace Games.UI.Screens
             for (int i = 0; i < s.Clans.Count; i++)
             {
                 HudState.Clan c = s.Clans[i];
-                Image row = Hu.Nine(rows, "Row " + i, CommonSpec.RowCard, CommonSpec.RowCardSlice, ClanListSpec.RowX, ClanListSpec.RowTop + rowH * i, w,
+                Image row = HudUi.Nine(rows, "Row " + i, CommonSpec.RowCard, CommonSpec.RowCardSlice, ClanListSpec.RowX, ClanListSpec.RowTop + rowH * i, w,
                     rowH - ClanListSpec.RowGap);
-                Hu.Img(row.transform, "Flag", HudClanSpec.TagPrefix + Mathf.Clamp(c.Flag, 0, HudClanSpec.MaxFlag), ClanListSpec.FlagX,
+                HudUi.Img(row.transform, "Flag", HudClanSpec.TagPrefix + Mathf.Clamp(c.Flag, 0, HudClanSpec.MaxFlag), ClanListSpec.FlagX,
                     (rowH - ClanListSpec.RowGap - ClanListSpec.FlagH) / 2, ClanListSpec.FlagW, ClanListSpec.FlagH);
                 Label(row.transform, "Name", c.Name, HudFontSpec.Size18, Ink, false, TextAnchor.UpperLeft, ClanListSpec.Name);
                 Label(row.transform, "Info", "Cấp " + c.Level + ", " + c.Members + " / " + c.Capacity + " quân", HudFontSpec.Size16, SlateInk, false,
@@ -68,7 +68,7 @@ namespace Games.UI.Screens
         {
             string[] names = { "Tổng quan", "Hoạt động", "Thành viên", "Nhật ký" };
             var tabs = new Image[names.Length];
-            RectTransform page = Hu.Node(f, "Page", HudClanSpec.Page);
+            RectTransform page = HudUi.Node(f, "Page", HudClanSpec.Page);
             void Show(int k)
             {
                 for (int j = 0; j < tabs.Length; j++) SetTab(tabs[j], j == k);
@@ -92,7 +92,7 @@ namespace Games.UI.Screens
 
         static void ClanOverview(RectTransform page, HudState s)
         {
-            Hu.Img(page, "Banner", HudClanSpec.BannerPrefix + Mathf.Clamp(s.ClanFlag, 0, HudClanSpec.MaxFlag), OverviewSpec.Banner);
+            HudUi.Img(page, "Banner", HudClanSpec.BannerPrefix + Mathf.Clamp(s.ClanFlag, 0, HudClanSpec.MaxFlag), OverviewSpec.Banner);
             Label(page, "Name", s.ClanName, HudFontSpec.Size18, Ink, false, TextAnchor.UpperLeft, OverviewSpec.Name);
             int count = s.ClanMembers.Count;
             Label(page, "Level", "Cấp " + s.ClanLevel + ", " + count + " / " + s.ClanCapacity + " quân", HudFontSpec.Size16, SlateInk, false,
@@ -111,14 +111,14 @@ namespace Games.UI.Screens
             for (int i = 0; i < rows.Length; i++)
             {
                 float top = OverviewSpec.RowTop + OverviewSpec.RowStep * i;
-                Hu.Img(page, rows[i].label + " Icon", rows[i].icon, OverviewSpec.IconX, top + OverviewSpec.IconDy, OverviewSpec.IconSize, OverviewSpec.IconSize);
+                HudUi.Img(page, rows[i].label + " Icon", rows[i].icon, OverviewSpec.IconX, top + OverviewSpec.IconDy, OverviewSpec.IconSize, OverviewSpec.IconSize);
                 Label(page, rows[i].label, rows[i].label, HudFontSpec.Size16, Ink, false, TextAnchor.UpperLeft, OverviewSpec.LabelX, top + OverviewSpec.TextDy,
                     OverviewSpec.LabelW, OverviewSpec.TextH);
                 if (rows[i].bar != null)
                 {
-                    Hu.Img(page, rows[i].label + " Trough", CommonSpec.Trough, OverviewSpec.TroughX, top + OverviewSpec.TroughDy, OverviewSpec.TroughW,
+                    HudUi.Img(page, rows[i].label + " Trough", CommonSpec.Trough, OverviewSpec.TroughX, top + OverviewSpec.TroughDy, OverviewSpec.TroughW,
                         OverviewSpec.TroughH);
-                    Image fill = Hu.Img(page, rows[i].label + " Fill", rows[i].bar, OverviewSpec.FillX, top + OverviewSpec.FillDy, OverviewSpec.FillW,
+                    Image fill = HudUi.Img(page, rows[i].label + " Fill", rows[i].bar, OverviewSpec.FillX, top + OverviewSpec.FillDy, OverviewSpec.FillW,
                         OverviewSpec.FillH);
                     fill.type = Image.Type.Filled;
                     fill.fillMethod = Image.FillMethod.Horizontal;
@@ -127,7 +127,7 @@ namespace Games.UI.Screens
                 Label(page, rows[i].label + " Value", rows[i].value, HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperRight, OverviewSpec.ValueX,
                     top + OverviewSpec.TextDy, OverviewSpec.ValueW, OverviewSpec.TextH);
             }
-            Hu.Nine(page, "NoticeBox", CommonSpec.RowCard, CommonSpec.RowCardSlice, OverviewSpec.NoticeBox);
+            HudUi.Nine(page, "NoticeBox", CommonSpec.RowCard, CommonSpec.RowCardSlice, OverviewSpec.NoticeBox);
             Label(page, "Notice", string.IsNullOrEmpty(s.ClanNotice) ? "Cáo thị: (chưa có)" : "Cáo thị: " + s.ClanNotice, HudFontSpec.Size16, SlateInk, false,
                 TextAnchor.UpperLeft, OverviewSpec.Notice);
             ColorBtn(page, "Góp", CommonSpec.Button.Yellow, OverviewSpec.Donate, null);
@@ -137,11 +137,11 @@ namespace Games.UI.Screens
         static void ClanActivity(RectTransform page, HudState s)
         {
             RectTransform c = Scroll(page, "Body", ActivitySpec.Body, out _);
-            void Box(string name, float y, float h) => Hu.Nine(c, name, CommonSpec.RowCard, CommonSpec.RowCardSlice, ActivitySpec.BoxX, y, HudClanSpec.W, h);
+            void Box(string name, float y, float h) => HudUi.Nine(c, name, CommonSpec.RowCard, CommonSpec.RowCardSlice, ActivitySpec.BoxX, y, HudClanSpec.W, h);
             void Act(string name, string icon, string title, string sub, float y)
             {
                 Box(name, y, ActivitySpec.ActH);
-                Hu.Img(c, name + " Icon", icon, ActivitySpec.IconX, y + ActivitySpec.IconDy, ActivitySpec.IconSize, ActivitySpec.IconSize);
+                HudUi.Img(c, name + " Icon", icon, ActivitySpec.IconX, y + ActivitySpec.IconDy, ActivitySpec.IconSize, ActivitySpec.IconSize);
                 Label(c, name + " Title", title, HudFontSpec.Size18, Ink, false, TextAnchor.UpperLeft, ActivitySpec.TextX, y + ActivitySpec.TitleDy,
                     ActivitySpec.TextW, ActivitySpec.TitleH);
                 Label(c, name + " Sub", sub, HudFontSpec.Size14, Muted, false, TextAnchor.UpperLeft, ActivitySpec.TextX, y + ActivitySpec.SubDy,
@@ -162,7 +162,7 @@ namespace Games.UI.Screens
             {
                 HudState.ClanGoal g = s.ClanGoals[i];
                 Box("Goal " + i, y, ActivitySpec.GoalH);
-                Hu.Img(c, "Goal Icon " + i, HudClanSpec.GoalPrefix + Mathf.Clamp(g.Icon, HudClanSpec.MinGoalIcon, HudClanSpec.MaxGoalIcon), ActivitySpec.GoalIconX,
+                HudUi.Img(c, "Goal Icon " + i, HudClanSpec.GoalPrefix + Mathf.Clamp(g.Icon, HudClanSpec.MinGoalIcon, HudClanSpec.MaxGoalIcon), ActivitySpec.GoalIconX,
                     y + ActivitySpec.GoalIconDy, ActivitySpec.GoalIconSize, ActivitySpec.GoalIconSize);
                 Label(c, "Goal Name " + i, g.Name, HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperLeft, ActivitySpec.GoalTextX, y + ActivitySpec.GoalNameDy,
                     ActivitySpec.GoalTextW, ActivitySpec.GoalNameH);
@@ -171,9 +171,9 @@ namespace Games.UI.Screens
                 if (g.Done)
                     Label(c, "Goal Done " + i, "Đã đạt", HudFontSpec.Size14, OwnedInk, false, TextAnchor.UpperRight, ActivitySpec.GoalBarX,
                         y + ActivitySpec.GoalDoneDy, ActivitySpec.GoalBarW, ActivitySpec.GoalDoneH);
-                Hu.Img(c, "Goal Trough " + i, CommonSpec.Trough, ActivitySpec.GoalBarX, y + ActivitySpec.GoalTroughDy, ActivitySpec.GoalBarW,
+                HudUi.Img(c, "Goal Trough " + i, CommonSpec.Trough, ActivitySpec.GoalBarX, y + ActivitySpec.GoalTroughDy, ActivitySpec.GoalBarW,
                     ActivitySpec.GoalTroughH);
-                Image fill = Hu.Img(c, "Goal Fill " + i, CommonSpec.BarPrestige, ActivitySpec.GoalFillX, y + ActivitySpec.GoalFillDy, ActivitySpec.GoalFillW,
+                Image fill = HudUi.Img(c, "Goal Fill " + i, CommonSpec.BarPrestige, ActivitySpec.GoalFillX, y + ActivitySpec.GoalFillDy, ActivitySpec.GoalFillW,
                     ActivitySpec.GoalFillH);
                 fill.type = Image.Type.Filled;
                 fill.fillMethod = Image.FillMethod.Horizontal;
@@ -194,10 +194,10 @@ namespace Games.UI.Screens
             {
                 HudState.ClanMember m = s.ClanMembers[i];
                 float top = MembersSpec.RowTop + MembersSpec.RowStep * i;
-                Hu.Nine(rows, "Row " + i, CommonSpec.RowCard, CommonSpec.RowCardSlice, MembersSpec.RowX, top, MembersSpec.RowW, MembersSpec.RowH);
+                HudUi.Nine(rows, "Row " + i, CommonSpec.RowCard, CommonSpec.RowCardSlice, MembersSpec.RowX, top, MembersSpec.RowW, MembersSpec.RowH);
                 bool leader = m.Role == "Chủ soái";
-                Hu.Img(rows, "Dot " + i, m.Online ? CommonSpec.Online : CommonSpec.Offline, MembersSpec.DotX, top + MembersSpec.DotDy, MembersSpec.DotW, MembersSpec.DotH);
-                Hu.Img(rows, "Role " + i, HudClanSpec.RolePrefix + (leader ? MembersSpec.RoleLeader : m.Role == "Tinh binh" ? MembersSpec.RoleElite : MembersSpec.RoleNone),
+                HudUi.Img(rows, "Dot " + i, m.Online ? CommonSpec.Online : CommonSpec.Offline, MembersSpec.DotX, top + MembersSpec.DotDy, MembersSpec.DotW, MembersSpec.DotH);
+                HudUi.Img(rows, "Role " + i, HudClanSpec.RolePrefix + (leader ? MembersSpec.RoleLeader : m.Role == "Tinh binh" ? MembersSpec.RoleElite : MembersSpec.RoleNone),
                     MembersSpec.RoleX, top + MembersSpec.TextDy, MembersSpec.IconSize, MembersSpec.IconSize);
                 Label(rows, "Name " + i, m.Name, HudFontSpec.Size16, leader ? Ink : AmberInk, false, TextAnchor.UpperLeft, MembersSpec.NameX,
                     top + MembersSpec.TextDy, MembersSpec.NameW, MembersSpec.TextH);
@@ -205,7 +205,7 @@ namespace Games.UI.Screens
                     top + MembersSpec.TextDy, MembersSpec.LevelW, MembersSpec.TextH);
                 Label(rows, "RoleName " + i, m.Role, HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperCenter, MembersSpec.RoleNameX, top + MembersSpec.TextDy,
                     MembersSpec.RoleNameW, MembersSpec.TextH);
-                Hu.Img(rows, "MeritIcon " + i, OverviewSpec.Merit, MembersSpec.MeritIconX, top + MembersSpec.TextDy, MembersSpec.IconSize, MembersSpec.IconSize);
+                HudUi.Img(rows, "MeritIcon " + i, OverviewSpec.Merit, MembersSpec.MeritIconX, top + MembersSpec.TextDy, MembersSpec.IconSize, MembersSpec.IconSize);
                 Label(rows, "Merit " + i, Dots(m.Merit), HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperRight, MembersSpec.MeritX, top + MembersSpec.TextDy,
                     MembersSpec.MeritW, MembersSpec.TextH);
             }
@@ -222,7 +222,7 @@ namespace Games.UI.Screens
             {
                 HudState.ClanLog l = s.ClanLogs[i];
                 float top = ClanLogSpec.RowTop + ClanLogSpec.RowStep * i;
-                Hu.Nine(rows, "Row " + i, CommonSpec.RowCard, CommonSpec.RowCardSlice, ClanLogSpec.RowX, top, ClanLogSpec.RowW, ClanLogSpec.RowH);
+                HudUi.Nine(rows, "Row " + i, CommonSpec.RowCard, CommonSpec.RowCardSlice, ClanLogSpec.RowX, top, ClanLogSpec.RowW, ClanLogSpec.RowH);
                 Label(rows, "Time " + i, l.Time, HudFontSpec.Size14, Muted, false, TextAnchor.UpperLeft, ClanLogSpec.TextX, top + ClanLogSpec.TimeDy,
                     ClanLogSpec.TextW, ClanLogSpec.TimeH);
                 Label(rows, "Text " + i, l.Text, HudFontSpec.Size16, SlateInk, false, TextAnchor.UpperLeft, ClanLogSpec.TextX, top + ClanLogSpec.TextDy,

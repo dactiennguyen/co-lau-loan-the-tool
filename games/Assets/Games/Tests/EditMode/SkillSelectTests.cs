@@ -10,7 +10,7 @@ using Games.Core.Specs;
 using Games.Dev;
 using Games.UI.Screens;
 using NUnit.Framework;
-using C = Games.Core.Specs.SkillTreeSpec.Check;
+using TreeCheck = Games.Core.Specs.SkillTreeSpec.Check;
 
 namespace Games.Tests
 {
@@ -76,18 +76,18 @@ namespace Games.Tests
         {
             List<SkillDef> t = Tree.Tree(1);
             int[] L(params int[] v) { var a = new int[9]; Array.Copy(v, a, v.Length); return a; }
-            Assert.AreEqual(C.NeedPrerequisite, SkillRules.Check(t, L(0, 0), 1, 0, 0), "chưa học + học trước chưa học + 0 cấp → 2");
-            Assert.AreEqual(C.Ok, SkillRules.Check(t, L(0, 1), 1, 99, 99), "đã học thì không xét học trước");
-            Assert.AreEqual(C.Maxed, SkillRules.Check(t, L(20), 0, 0, 0), "tối đa trước cấp và điểm");
-            Assert.AreEqual(C.NeedLevel, SkillRules.Check(t, L(1, 0, 0, 0), 3, 9, 0), "thiếu cấp trước thiếu điểm");
-            Assert.AreEqual(C.NeedPoints, SkillRules.Check(t, L(1, 0, 0, 0), 3, 10, 1));
-            Assert.AreEqual(C.Ok, SkillRules.Check(t, L(1, 0, 0, 0), 3, 10, 2));
-            Assert.AreEqual(C.BadSlot, SkillRules.Check(t, L(), 9, 99, 99), "ô ngoài mảng");
-            Assert.AreEqual(C.BadSlot, SkillRules.Check(t, L(), -1, 99, 99));
-            Assert.AreEqual(C.Ok, SkillRules.Check(t, L(), 0, 2, 1), "học trước −1 bỏ qua");
+            Assert.AreEqual(TreeCheck.NeedPrerequisite, SkillRules.Check(t, L(0, 0), 1, 0, 0), "chưa học + học trước chưa học + 0 cấp → 2");
+            Assert.AreEqual(TreeCheck.Ok, SkillRules.Check(t, L(0, 1), 1, 99, 99), "đã học thì không xét học trước");
+            Assert.AreEqual(TreeCheck.Maxed, SkillRules.Check(t, L(20), 0, 0, 0), "tối đa trước cấp và điểm");
+            Assert.AreEqual(TreeCheck.NeedLevel, SkillRules.Check(t, L(1, 0, 0, 0), 3, 9, 0), "thiếu cấp trước thiếu điểm");
+            Assert.AreEqual(TreeCheck.NeedPoints, SkillRules.Check(t, L(1, 0, 0, 0), 3, 10, 1));
+            Assert.AreEqual(TreeCheck.Ok, SkillRules.Check(t, L(1, 0, 0, 0), 3, 10, 2));
+            Assert.AreEqual(TreeCheck.BadSlot, SkillRules.Check(t, L(), 9, 99, 99), "ô ngoài mảng");
+            Assert.AreEqual(TreeCheck.BadSlot, SkillRules.Check(t, L(), -1, 99, 99));
+            Assert.AreEqual(TreeCheck.Ok, SkillRules.Check(t, L(), 0, 2, 1), "học trước −1 bỏ qua");
             var orphan = new List<SkillDef>(t) { [1] = new SkillDef { Id = 1001, Prerequisite = 1999 } };
             orphan[1].Levels.AddRange(t[1].Levels);
-            Assert.AreEqual(C.BadSlot, SkillRules.Check(orphan, L(1), 1, 99, 99), "mã học trước không có trong cây → 1");
+            Assert.AreEqual(TreeCheck.BadSlot, SkillRules.Check(orphan, L(1), 1, 99, 99), "mã học trước không có trong cây → 1");
         }
 
         [Test]
@@ -96,12 +96,12 @@ namespace Games.Tests
             List<SkillDef> t = Tree.Tree(1);
             var levels = new int[9];
             levels[0] = 20;
-            Assert.AreEqual("Kỹ năng đã đạt cấp tối đa!", SkillRules.Message(C.Maxed, t, levels, 0));
-            Assert.AreEqual("Cần phải học kỹ năng Phích Lịch Hỏa Sư trước!", SkillRules.Message(C.NeedPrerequisite, t, levels, 5));
-            Assert.AreEqual("Yêu cầu nhân vật đạt cấp 60", SkillRules.Message(C.NeedLevel, t, levels, 5));
-            Assert.AreEqual("Cần 4 điểm kỹ năng!", SkillRules.Message(C.NeedPoints, t, levels, 5));
-            Assert.IsNull(SkillRules.Message(C.BadSlot, t, levels, 0));
-            Assert.IsNull(SkillRules.Message(C.Ok, t, levels, 0));
+            Assert.AreEqual("Kỹ năng đã đạt cấp tối đa!", SkillRules.Message(TreeCheck.Maxed, t, levels, 0));
+            Assert.AreEqual("Cần phải học kỹ năng Phích Lịch Hỏa Sư trước!", SkillRules.Message(TreeCheck.NeedPrerequisite, t, levels, 5));
+            Assert.AreEqual("Yêu cầu nhân vật đạt cấp 60", SkillRules.Message(TreeCheck.NeedLevel, t, levels, 5));
+            Assert.AreEqual("Cần 4 điểm kỹ năng!", SkillRules.Message(TreeCheck.NeedPoints, t, levels, 5));
+            Assert.IsNull(SkillRules.Message(TreeCheck.BadSlot, t, levels, 0));
+            Assert.IsNull(SkillRules.Message(TreeCheck.Ok, t, levels, 0));
         }
 
         [Test]

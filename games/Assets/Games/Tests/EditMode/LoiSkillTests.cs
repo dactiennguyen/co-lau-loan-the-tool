@@ -77,7 +77,7 @@ namespace Games.Tests
                 sparks.Add(clock.SparkTick);
             }
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, sparks, "sqny o bắt đầu −1 (0x16d3c7c): T k vẽ ô [(k − 1) mod 4]");
-            FxSheet sheet = Bu.Art.Fx(2000 * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix);
+            FxSheet sheet = BattleUi.Art.Fx(2000 * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix);
             CollectionAssert.AreEqual(new[] { 0, 0, 1, 1, 0, 0 }, Enumerable.Range(1, 6).Select(k => sheet.Action(0).StepAt(k - 1)).ToArray());
         }
 
@@ -98,7 +98,7 @@ namespace Games.Tests
             images.Draw(SkillFxSpec.Chain.Straight, new Rect(0, 0, 27, 13), SkillFxSpec.Chain.TransRot90, 420, 228, SkillFxSpec.Chain.AnchorCenterTop);
             images.End();
             RectTransform rt = images.Root.GetChild(0).GetComponent<RectTransform>();
-            Assert.AreEqual(new Vector2(421 + 13 / 2f, -(228 + 27 / 2f)) * Bu.S, rt.anchoredPosition, "tâm hộp thấy được (421…434, 228…255)");
+            Assert.AreEqual(new Vector2(421 + 13 / 2f, -(228 + 27 / 2f)) * BattleUi.Scale, rt.anchoredPosition, "tâm hộp thấy được (421…434, 228…255)");
             Assert.AreEqual(-90f, Mathf.DeltaAngle(0, rt.localEulerAngles.z), 0.01f);
         }
 
@@ -170,7 +170,7 @@ namespace Games.Tests
         {
             CollectionAssert.AreEqual(new[] { (0, 316, 385, 0) }, Shock(0, 316, 385, 0, false), "sqoa.a5 0x16e0f00: sqdx.b(sql, khung, A, B, h, 6, 0)");
             CollectionAssert.AreEqual(new[] { (1, 743, 390, 0) }, Shock(1, 743, 390, 0, true));
-            FxSheet sheet = Bu.Art.Fx(2004 * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix);
+            FxSheet sheet = BattleUi.Art.Fx(2004 * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix);
             Assert.AreEqual((316f, 357.5f, 66f, 55f), FxFrames.Box(sheet.Frames[0], 316, 385, 0, SkillFxSpec.AnchorLeftMiddle, SkillFxSpec.SheetDivisor), "sqdx.b12 0xb165b8: y 357,5…412,5");
             (float _, float top, float _, float h) = FxFrames.Box(sheet.Frames[1], 316, 385, 0, SkillFxSpec.AnchorLeftMiddle, SkillFxSpec.SheetDivisor);
             Assert.AreEqual((342.5f, 427.5f), (top, top + h));
@@ -260,7 +260,7 @@ namespace Games.Tests
         {
             SkillPlan p = Plan(2007, 0, new[] { Cell(2, 2) }, None, 3);
             List<int> late = Run(Effect(p.Spawns[0]), 30);
-            FxSheet sheet = Bu.Art.Fx(2007 * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix);
+            FxSheet sheet = BattleUi.Art.Fx(2007 * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix);
             int[] ticks = Enumerable.Range(1, 12).Select(k => sheet.Action(0).StepAt(k)).ToArray();
             Assert.IsTrue(late.Take(17).All(v => v < 0), "chờ tới T18");
             CollectionAssert.AreEqual(ticks, late.Skip(17).Take(12).ToArray(), "sqoc.b_ 0x16fdb20: T18 o = 1, 12 lần T18–T29");
@@ -280,7 +280,7 @@ namespace Games.Tests
             for (int t = 1; t <= 5; t++) e.Step();
             Assert.AreEqual(SkillFxSpec.BoltWaitAction, e.ShownAction);
             e.Step();
-            FxSheet sheet = Bu.Art.Fx(2006 * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix);
+            FxSheet sheet = BattleUi.Art.Fx(2006 * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix);
             Assert.AreEqual((0, sheet.Action(0).StepAt(1)), (e.ShownAction, e.ShownStep), "sqob.b_ 0x16f5508: T6 o = 1");
         }
 
@@ -289,7 +289,7 @@ namespace Games.Tests
         {
             var rng = new System.Random(3);
             var effects = new EffectsLayer(_host.transform, rng);
-            Transform bursts = Bu.Node(_host.transform, "Bursts");
+            Transform bursts = BattleUi.Node(_host.transform, "Bursts");
             var sword = new SwordEffect(_host.transform, bursts, new SkillSword { Side = 0, Burst = 0, X = 801, Y = 384, SlashX = 274, SlashY = 420 }, effects, rng);
             var heights = new List<float>();
             var lit = new List<int>();
@@ -300,7 +300,7 @@ namespace Games.Tests
                 sword.Present();
                 effects.Present();
                 Image slash = _host.transform.GetComponentsInChildren<Image>().FirstOrDefault(i => i.transform.parent.name.StartsWith("Slash"));
-                if (t <= 10) heights.Add(sword.Running && slash != null ? slash.rectTransform.sizeDelta.y / Bu.S : 0);
+                if (t <= 10) heights.Add(sword.Running && slash != null ? slash.rectTransform.sizeDelta.y / BattleUi.Scale : 0);
                 lit.Add(bursts.Cast<Transform>().Count(c => c.gameObject.activeSelf));
             }
             CollectionAssert.AreEqual(new float[] { 11, 11, 19, 19, 43, 43, 34, 34, 34, 0 }, heights, "sqei o = −1 (0xb915d4): T1 ô [0] … T9 ô [8], tắt T10");

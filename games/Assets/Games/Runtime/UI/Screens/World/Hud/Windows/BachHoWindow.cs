@@ -75,7 +75,7 @@ namespace Games.UI.Screens
             bool top3 = i < BossRowSpec.TopRanks;
             Image row = UiKit.Image("Row " + i, list, top3 ? UiColor.Of(HudColorSpec.BossTopRow) : UiColor.Of(HudColorSpec.BossRow));
             row.raycastTarget = false;
-            Hu.Put(row.rectTransform, BossRowSpec.X, BossRowSpec.Top + BossRowSpec.Step * i, BossRowSpec.W + dw, BossRowSpec.H);
+            HudUi.Put(row.rectTransform, BossRowSpec.X, BossRowSpec.Top + BossRowSpec.Step * i, BossRowSpec.W + dw, BossRowSpec.H);
             Color rank = i == 0 ? Color.red : i == 1 ? Color.blue : i == 2 ? UiColor.Of(Palette.Gdx.Orange) : Color.black;
             Label(row.transform, "Rank", (i + 1).ToString(), BossRowSpec.Size, rank, true, TextAnchor.MiddleCenter, BossRowSpec.Rank);
             Label(row.transform, "Name", r.Name, BossRowSpec.Size, Color.black, false,

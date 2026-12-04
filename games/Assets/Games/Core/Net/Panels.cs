@@ -1,6 +1,6 @@
 namespace Games.Core.Net
 {
-    /// <summary>Bảng của gói OpenPanel (bước <c>open</c> của Nhiệm vụ tân thủ, game-server docs/rules/quests.md).</summary>
+    /// <summary>Bảng của gói OpenPanel (bước <c>open</c> của Nhiệm vụ tân thủ, game-server/docs/rules/quests.md).</summary>
     public static class Panels
     {
         public const int Guide = 0;

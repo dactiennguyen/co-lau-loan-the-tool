@@ -2,7 +2,7 @@ using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
-using C = Games.UI.Specs.HudClusterSpec.Portrait;
+using ClusterPortrait = Games.UI.Specs.HudClusterSpec.Portrait;
 using Chat = Games.UI.Specs.HudChatSpec.Portrait;
 
 namespace Games.Tests
@@ -14,39 +14,39 @@ namespace Games.Tests
         public void Cluster_matches_the_portrait_branch_of_sqfq()
         {
             // Giả lập sqfq.a(500, 1068, true) + layout 0x39198f0 + draw 0x39248e0; cụm (200, 10) như Frida v.sqfu.
-            Assert.AreEqual(new Rect(262, 50, 38, 38), C.Mail);
-            Assert.AreEqual(new Rect(289, 4, 38, 38), C.Topup);
-            Assert.AreEqual(new Rect(304, 50, 38, 38), C.Menu);
-            Assert.AreEqual(new Rect(346, 50, 38, 38), C.Map);
-            Assert.AreEqual(new Rect(288, 48, 14, 14), C.MailDot);
-            Assert.AreEqual(new Rect(388, 55, 112, 28), C.NameBacking);
-            Assert.AreEqual(new Rect(392, 58, 104, 22), C.MapName);
+            Assert.AreEqual(new Rect(262, 50, 38, 38), ClusterPortrait.Mail);
+            Assert.AreEqual(new Rect(289, 4, 38, 38), ClusterPortrait.Topup);
+            Assert.AreEqual(new Rect(304, 50, 38, 38), ClusterPortrait.Menu);
+            Assert.AreEqual(new Rect(346, 50, 38, 38), ClusterPortrait.Map);
+            Assert.AreEqual(new Rect(288, 48, 14, 14), ClusterPortrait.MailDot);
+            Assert.AreEqual(new Rect(388, 55, 112, 28), ClusterPortrait.NameBacking);
+            Assert.AreEqual(new Rect(392, 58, 104, 22), ClusterPortrait.MapName);
             // sqfq draw: đỉnh chữ = đáy nền + (28 + sqd.b())/2, b() = 17 regular14 → đỉnh chữ hoa = nền.y + 10 (ảnh máy 65.3).
-            Assert.AreEqual(C.NameBacking.y + 10, C.MapNameCapTop);
-            Assert.AreEqual(new Rect(388, 85, 112, 26), C.Zone.Box);
+            Assert.AreEqual(ClusterPortrait.NameBacking.y + 10, ClusterPortrait.MapNameCapTop);
+            Assert.AreEqual(new Rect(388, 85, 112, 26), ClusterPortrait.Zone.Box);
             // Chữ "Khu N": tâm (rộng − 14)/2 có mũi tên, rộng/2 không mũi tên (a11 0x3930da4: x 437 / 444 khi ô ở 388).
-            Assert.AreEqual(49f, C.Zone.Text.center.x);
-            Assert.AreEqual(56f, C.Zone.TextNoArrow.center.x);
-            Assert.AreEqual(new Rect(86, 10, 14, 10), C.Zone.ArrowRect);
+            Assert.AreEqual(49f, ClusterPortrait.Zone.Text.center.x);
+            Assert.AreEqual(56f, ClusterPortrait.Zone.TextNoArrow.center.x);
+            Assert.AreEqual(new Rect(86, 10, 14, 10), ClusterPortrait.Zone.ArrowRect);
         }
 
         [Test]
         public void Quick_row_is_shorter_and_lower_in_portrait()
         {
             // G = (W − (54n + 14), …, 54n + 14, 60): n = 5 → nền 216, 115, 284 × 60; n = 4 → 270, 115, 230 × 60.
-            Assert.AreEqual(new Rect(216, 115, 284, 60), C.Row.Backing(5));
-            Assert.AreEqual(new Rect(270, 115, 230, 60), C.Row.Backing(4));
-            Assert.AreEqual(new Rect(190, 115, 26, 40), C.Row.Toggle(5));
-            Assert.AreEqual(new Rect(244, 115, 26, 40), C.Row.Toggle(4));
-            Assert.AreEqual(230, C.Row.IconX(5, 0));
-            Assert.AreEqual(446, C.Row.IconX(5, 4));
-            Assert.AreEqual(284, C.Row.IconX(4, 0));
+            Assert.AreEqual(new Rect(216, 115, 284, 60), ClusterPortrait.Row.Backing(5));
+            Assert.AreEqual(new Rect(270, 115, 230, 60), ClusterPortrait.Row.Backing(4));
+            Assert.AreEqual(new Rect(190, 115, 26, 40), ClusterPortrait.Row.Toggle(5));
+            Assert.AreEqual(new Rect(244, 115, 26, 40), ClusterPortrait.Row.Toggle(4));
+            Assert.AreEqual(230, ClusterPortrait.Row.IconX(5, 0));
+            Assert.AreEqual(446, ClusterPortrait.Row.IconX(5, 4));
+            Assert.AreEqual(284, ClusterPortrait.Row.IconX(4, 0));
             // Chữ dưới icon (a14 0x3936b3c): tâm x icon.x + 20, y lên 911 → hộp chữ trên 157 như bản ngang 128 = 500 − 372.
-            Assert.AreEqual(C.Row.IconSize / 2, HudClusterSpec.Row.LabelW / 2 - C.Row.LabelDx);
-            Assert.AreEqual(157, C.Row.LabelY);
-            Assert.AreEqual(1068 - 911, C.Row.LabelY);
-            Assert.AreEqual(28, C.Row.WelfareDotDx);
-            Assert.AreEqual(119, C.Row.WelfareDotY);
+            Assert.AreEqual(ClusterPortrait.Row.IconSize / 2, HudClusterSpec.Row.LabelW / 2 - ClusterPortrait.Row.LabelDx);
+            Assert.AreEqual(157, ClusterPortrait.Row.LabelY);
+            Assert.AreEqual(1068 - 911, ClusterPortrait.Row.LabelY);
+            Assert.AreEqual(28, ClusterPortrait.Row.WelfareDotDx);
+            Assert.AreEqual(119, ClusterPortrait.Row.WelfareDotY);
             // Bản ngang không đổi.
             Assert.AreEqual(new Rect(788, 82, 280, 64), HudClusterSpec.Row.Backing(5));
             Assert.AreEqual(798, HudClusterSpec.Row.IconX(5, 0));

@@ -72,8 +72,8 @@ namespace Games.UI.Screens
             bool medal = rank >= 1 && rank <= RankSpec.Row.MedalCount;
             if (medal)
             {
-                Hu.Img(row, "Medal", RankSpec.Row.MedalPrefix + rank, RankSpec.Row.Medal);
-                Azuki(Hu.Txt(row, "Rank", rank.ToString(), RankSpec.Row.MedalRankSize, Color.white, true, TextAnchor.MiddleCenter, RankSpec.Row.MedalRank,
+                HudUi.Img(row, "Medal", RankSpec.Row.MedalPrefix + rank, RankSpec.Row.Medal);
+                Azuki(HudUi.Txt(row, "Rank", rank.ToString(), RankSpec.Row.MedalRankSize, Color.white, true, TextAnchor.MiddleCenter, RankSpec.Row.MedalRank,
                     Edge.TL, HudFontSpec.Outline, Color.black));
             }
             else Azuki(Label(row, "Rank", rank.ToString(), RankSpec.Row.RankSize, Color.black, false, TextAnchor.MiddleCenter, RankSpec.Row.Rank));

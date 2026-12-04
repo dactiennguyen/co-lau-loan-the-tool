@@ -32,36 +32,37 @@ namespace Games.UI.Screens
 
         public int X { get; private set; }
         public int Y { get; private set; }
-        public int U { get; private set; }
-        public float Zoom => BattleGeometry.Zoom(U);
+        /// <summary>Cell size on screen, in layout units.</summary>
+        public int CellSize { get; private set; }
+        public float Zoom => BattleGeometry.Zoom(CellSize);
         public int Selected { get; private set; } = -1;
         public event Action<Move> Swiped;
         public Func<bool> CanTouch;
 
         public BoardView(Transform parent, int x, int y, int u, int pad, bool portrait = false)
         {
-            _checker = Bu.Node(parent, "Checker", 0, 0, N * Cell, N * Cell);
+            _checker = BattleUi.Node(parent, "Checker", 0, 0, N * Cell, N * Cell);
             for (int r = 0; r < N; r++)
                 for (int c = 0; c < N; c++)
                 {
-                    Image sq = Bu.Sprite(_checker, $"Square {r},{c}", null, c * Cell, r * Cell, Cell, Cell);
+                    Image sq = BattleUi.Sprite(_checker, $"Square {r},{c}", null, c * Cell, r * Cell, Cell, Cell);
                     sq.color = portrait ? UiColor.Of(BattleViewSpec.Portrait.Checker[(r + c) % 2]) : new Color(0, 0, 0, BattleGeometry.CheckerAlpha(r, c));
                 }
-            _frame = Bu.Nine(parent, "Frame", BattleViewSpec.BoardFrame, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
-            _frameRed = Bu.Nine(parent, "Frame Red", BattleViewSpec.BoardFrameRed, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
+            _frame = BattleUi.Nine(parent, "Frame", BattleViewSpec.BoardFrame, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
+            _frameRed = BattleUi.Nine(parent, "Frame Red", BattleViewSpec.BoardFrameRed, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
             _frameRed.gameObject.SetActive(false);
-            _flash = Bu.Nine(parent, "Frame Flash", BattleBoardSpec.Flash.Frame, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
-            _flashRed = Bu.Nine(parent, "Frame Red Flash", BattleBoardSpec.Flash.FrameRed, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
+            _flash = BattleUi.Nine(parent, "Frame Flash", BattleBoardSpec.Flash.Frame, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
+            _flashRed = BattleUi.Nine(parent, "Frame Red Flash", BattleBoardSpec.Flash.FrameRed, BattleLayoutSpec.Frame.Slice, 0, 0, 0, 0);
             _flash.gameObject.SetActive(false);
             _flashRed.gameObject.SetActive(false);
-            _root = Bu.Node(parent, "Board");
+            _root = BattleUi.Node(parent, "Board");
             _root.gameObject.AddComponent<RectMask2D>();
             Image hit = UiKit.Image("Hit", _root, new Color(0, 0, 0, 0));
             UiKit.Stretch(hit.rectTransform);
             _input = hit.gameObject.AddComponent<BoardInput>();
             _input.Board = this;
-            _grid = Bu.Node(_root, "Grid", 0, 0, N * Cell, N * Cell);
-            _pieces = Bu.Node(_grid, "Pieces");
+            _grid = BattleUi.Node(_root, "Grid", 0, 0, N * Cell, N * Cell);
+            _pieces = BattleUi.Node(_grid, "Pieces");
             for (int i = 0; i < N * N; i++) _all.Add(new PieceView(_pieces, i));
             _cursor = new SheetView(_grid, "Cursor", BattleViewSpec.CursorSheetMine, BattleViewSpec.SheetDivisor);
             _cursorTheirs = new SheetView(_grid, "Cursor Theirs", BattleViewSpec.CursorSheetTheirs, BattleViewSpec.SheetDivisor);
@@ -77,15 +78,15 @@ namespace Games.UI.Screens
         {
             X = x;
             Y = y;
-            U = u;
+            CellSize = u;
             float side = N * u;
-            Bu.Box(_frame.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
-            Bu.Box(_frameRed.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
-            Bu.Box(_flash.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
-            Bu.Box(_flashRed.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
-            Bu.Box(_root, x, y, side, side);
+            BattleUi.Box(_frame.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
+            BattleUi.Box(_frameRed.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
+            BattleUi.Box(_flash.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
+            BattleUi.Box(_flashRed.rectTransform, x - pad, y - pad, side + 2 * pad, side + 2 * pad);
+            BattleUi.Box(_root, x, y, side, side);
             _grid.localScale = new Vector3(Zoom, Zoom, 1);
-            Bu.At(_checker, x, y);
+            BattleUi.At(_checker, x, y);
             _checker.localScale = _grid.localScale;
         }
 
@@ -345,9 +346,9 @@ namespace Games.UI.Screens
                 _image = UiKit.Node(name, parent).gameObject.AddComponent<RawImage>();
                 _image.raycastTarget = false;
                 _image.rectTransform.anchorMin = _image.rectTransform.anchorMax = _image.rectTransform.pivot = new Vector2(0, 1);
-                FxSheet fx = Bu.Art != null ? Bu.Art.Fx(sheet) : null;
+                FxSheet fx = BattleUi.Art != null ? BattleUi.Art.Fx(sheet) : null;
                 FxAction action = fx?.Action(0);
-                Texture2D tex = Bu.Art != null ? Bu.Art.Picture(sheet) : null;
+                Texture2D tex = BattleUi.Art != null ? BattleUi.Art.Picture(sheet) : null;
                 if (action != null && action.Steps.Length > 0 && action.Steps[0].Length > 0 && tex != null)
                 {
                     FxFrame f = fx.Frames[action.Steps[0][0].Frame];
@@ -369,8 +370,8 @@ namespace Games.UI.Screens
                 }
                 (float px, float py, float angle) = DrawRegion.Place(x, y, _w, _h, transform, anchor);
                 RectTransform rt = _image.rectTransform;
-                rt.sizeDelta = new Vector2(_w, _h) * Bu.S;
-                rt.anchoredPosition = new Vector2(px, -py) * Bu.S;
+                rt.sizeDelta = new Vector2(_w, _h) * BattleUi.Scale;
+                rt.anchoredPosition = new Vector2(px, -py) * BattleUi.Scale;
                 rt.localEulerAngles = new Vector3(0, 0, angle);
                 _image.gameObject.SetActive(true);
             }

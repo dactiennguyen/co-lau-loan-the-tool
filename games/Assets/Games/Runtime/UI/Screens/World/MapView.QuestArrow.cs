@@ -37,7 +37,7 @@ namespace Games.UI.Screens
                     if (v.Place.id != target) continue;
                     npc = new QuestArrow.Npc
                     {
-                        Id = v.Place.id, A = v.Left - Camera.x, B = v.Top - Camera.y, C = v.Width, D = v.Height,
+                        Id = v.Place.id, X = v.Left - Camera.x, Y = v.Top - Camera.y, Width = v.Width, Height = v.Height,
                         MarkHeight = MapEntitySpec.Npc.QuestHeight,
                     };
                     selected = v.Selected;

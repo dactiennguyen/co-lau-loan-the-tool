@@ -44,7 +44,7 @@ namespace Games.Core.Net
     }
 
     /// <summary>
-    /// Gói Chế tạo ở Pháp sư (game-server/README.md, bảng giao thức 160–161; docs/rules/craft.md). Vector byte:
+    /// Gói Chế tạo ở Pháp sư (game-server/README.md, bảng giao thức 160–161; game-server/docs/rules/craft.md). Vector byte:
     /// game-server/tests/vectors/protocol.txt.
     /// </summary>
     public static class CraftMessages

@@ -25,7 +25,7 @@ namespace Games.Core.Specs
         public const int PairSlots = 2;
 
         /// <summary>
-        /// Linh thú (Chế tạo → Linh thú, game-server <c>smith.spirit</c>, docs/rules/smith.md#linh-thú): số ô của Khai Linh (thú, Khai Linh
+        /// Linh thú (Chế tạo → Linh thú, game-server <c>smith.spirit</c>, game-server/docs/rules/smith.md#linh-thú): số ô của Khai Linh (thú, Khai Linh
         /// Đan), Tẩy Linh (thú, Tẩy Linh Phù), Phóng sinh (thú) là project đặt. Mã Khai Linh Đan, Tẩy Linh Phù và các số của luật không
         /// viết ở client: món nào dùng được, lời lúc trống và báo giá đều do server trả (admin sửa <c>smith.spirit</c> là client theo).
         /// </summary>

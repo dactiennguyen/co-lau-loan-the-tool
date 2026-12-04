@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Games.Core.Auth;
 using Games.Core.Specs;
 using Games.Core.World;
 using NUnit.Framework;
@@ -327,6 +328,649 @@ namespace Games.Tests
             Assert.IsTrue(PlatformBody.WallRight(26) && !PlatformBody.WallLeft(26), "ô mép trái 26 (0x1a) chặn khi đi phải");
             Assert.IsTrue(PlatformBody.WallLeft(25) && !PlatformBody.WallRight(25), "ô mép phải 25 (0x19) chặn khi đi trái");
             Assert.IsFalse(PlatformBody.WallRight(89) || PlatformBody.WallLeft(89) || PlatformBody.WallLeft(90) || PlatformBody.WallRight(90), "dốc không chặn");
+        }
+
+        static string MapsDir() =>
+            Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : System.IO.Path.GetFullPath("../game-server/data/maps");
+
+        static MapLayout Map(string code)
+        {
+            string f = System.IO.Path.Combine(MapsDir(), code + ".bin");
+            if (!System.IO.File.Exists(f)) Assert.Ignore("Không thấy " + f + " (đặt CLLT_MAPS_DIR)");
+            return MapLayout.ReadFile(System.IO.File.ReadAllBytes(f));
+        }
+
+        [Test]
+        public void Winged_hero_keeps_falling_and_jumping()
+        {
+            MapLayout l = Map("M7");
+            (float fx, float fy) = MapSpawn.Feet(100, 5);
+            var wing = PlatformBody.Spawn(l, fx, fy, MoveState.Fall);
+            var plain = PlatformBody.Spawn(l, fx, fy, MoveState.Fall);
+            wing.Flying = true;
+            for (int t = 0; t < 14; t++)
+            {
+                wing.Step(0, false);
+                plain.Step(0, false);
+                Assert.AreEqual((plain.State, plain.Y), (wing.State, wing.Y), "wingfall-native.out: cờ cánh không đổi trạng thái 5, 6 (tick " + t + ")");
+            }
+        }
+
+        readonly struct Case
+        {
+            public readonly string Name, MapCode, Keys, Native;
+            public readonly int Left, Top, WingsAt;
+            public readonly bool Wings;
+
+            public Case(string name, string map, int left, int top, bool wings, int wingsAt, string keys, string native)
+            {
+                Name = name; MapCode = map; Left = left; Top = top; Wings = wings; WingsAt = wingsAt; Keys = keys; Native = native;
+            }
+        }
+
+        static readonly Case[] Native =
+        {
+            new Case("run_start_stop", "M7", 677, 288, false, -1, "- - R R R R R R - - - - - -",
+                "0/677,288 0/677,288 1/677,288 1/690,288 1/703,288 1/716,288 1/729,288 1/742,288 0/742,288 0/742,288 0/742,288 0/742,288 0/742,288 0/742,288"),
+            new Case("run_turn", "M7", 677, 288, false, -1, "L R R R R L L L L L - -",
+                "1/677,288 1/677,288 1/690,288 1/703,288 1/716,288 1/716,288 1/703,288 1/690,288 1/677,288 1/664,288 0/664,288 0/664,288"),
+            new Case("run_jump", "M7", 600, 288, false, -1, "R R R R RU R R R R R R R R R R R R R R R R R R R",
+                "1/600,288 1/613,288 1/626,288 1/639,288 5/639,288 5/652,264 5/665,242 5/678,221 5/691,201 5/704,183 5/717,167 5/730,152 5/743,138 5/756,126 5/769,116 5/782,107 5/795,99 5/808,93 5/821,89 5/834,86 6/834,84 6/847,85 6/860,89 7/860,96"),
+            new Case("jump_ur", "M7", 600, 288, false, -1, "UR R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R",
+                "5/600,288 5/600,264 5/613,242 5/626,221 5/639,201 5/652,183 5/665,167 5/678,152 5/691,138 5/704,126 5/717,116 5/730,107 5/743,99 5/756,93 5/769,89 5/782,86 6/782,84 6/795,85 6/808,89 7/808,96 1/808,96 1/821,96 1/834,96 1/847,96 1/860,96 1/873,96 1/886,96 1/899,96 1/912,96 1/925,96 1/938,96 1/951,96"),
+            new Case("ledge_hold", "M7", 1193, 96, false, -1, "R R R R R R R R R R R R R R R R R R R R R R R R R R",
+                "1/1193,96 1/1206,96 1/1219,96 1/1232,96 1/1245,96 6/1245,96 6/1258,97 6/1271,101 6/1284,108 6/1297,118 6/1310,131 6/1323,147 6/1336,166 6/1349,188 6/1362,212 6/1375,236 7/1375,240 1/1375,240 1/1388,240 1/1401,240 1/1414,240 1/1427,240 1/1440,240 1/1453,240 1/1466,240 1/1479,240"),
+            new Case("ledge_release", "M7", 1193, 96, false, -1, "R R R R R - - - - - - - - - - - - - - - - - - - - -",
+                "1/1193,96 1/1206,96 1/1219,96 1/1232,96 1/1245,96 0/1245,96 6/1245,96 6/1245,97 6/1245,101 6/1245,108 6/1245,118 6/1245,131 6/1245,147 6/1245,166 6/1245,188 6/1245,212 6/1245,236 7/1245,240 0/1245,240 0/1245,240 0/1245,240 0/1245,240 0/1245,240 0/1245,240 0/1245,240 0/1245,240"),
+            new Case("plat_off", "M7", 760, 288, false, -1, "R R R R R R R R R R R R R R R R R R R R R R R R R R R R R R",
+                "1/760,288 1/773,288 1/786,288 1/799,288 1/812,288 6/812,288 6/825,289 6/838,293 6/851,300 6/864,310 6/877,323 6/890,339 6/903,358 6/903,380 6/916,404 6/929,428 6/942,452 6/955,476 6/968,500 6/981,524 7/981,528 1/981,528 1/994,528 1/1007,528 1/1020,528 1/1033,528 1/1046,528 1/1059,528 1/1072,528 1/1085,528"),
+            new Case("stand_air_r", "M7", 1253, 96, false, -1, "R R R R R R R R R R",
+                "1/1253,96 6/1253,96 6/1266,97 6/1279,101 6/1292,108 6/1305,118 6/1318,131 6/1331,147 6/1344,166 6/1357,188"),
+            new Case("run_up_release", "M7", 600, 288, false, -1, "R R R U - - - - - - - - - - - - - - - -",
+                "1/600,288 1/613,288 1/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288"),
+            new Case("buffer_fallstart", "M7", 1193, 96, false, -1, "R R R R R RU R R R R R R R R R R R R R R R R R R",
+                "1/1193,96 1/1206,96 1/1219,96 1/1232,96 1/1245,96 6/1245,96 6/1258,97 6/1271,101 6/1284,108 6/1297,118 6/1310,131 6/1323,147 6/1336,166 6/1349,188 6/1362,212 6/1375,236 7/1375,240 1/1375,240 1/1388,240 1/1401,240 1/1414,240 1/1427,240 1/1440,240 1/1453,240"),
+            new Case("land_turn", "M7", 1193, 96, false, -1, "R R R R R R R R R R R R R R R R R L L L L L",
+                "1/1193,96 1/1206,96 1/1219,96 1/1232,96 1/1245,96 6/1245,96 6/1258,97 6/1271,101 6/1284,108 6/1297,118 6/1310,131 6/1323,147 6/1336,166 6/1349,188 6/1362,212 6/1375,236 7/1375,240 1/1375,240 1/1362,240 1/1349,240 1/1336,240 1/1323,240"),
+            new Case("fly_stand", "M7", 677, 288, true, -1, "R R U U U U R R R - - -",
+                "1/677,288 1/690,288 1/690,275 1/690,262 1/690,249 1/690,236 1/690,236 1/703,236 1/716,236 0/716,236 0/716,236 0/716,236"),
+            new Case("fly_hover_dl", "M7", 677, 288, true, -1, "U U U U - - DL DL DL DL",
+                "1/677,288 1/677,275 1/677,262 1/677,249 0/677,249 0/677,249 1/677,249 1/664,262 1/651,275 1/638,288"),
+            new Case("fly_stand_dr", "M7", 677, 288, true, -1, "- DR DR DR DR DR",
+                "0/677,288 1/677,288 0/677,288 1/677,288 0/677,288 1/677,288"),
+            new Case("land_fly_hold", "M7", 677, 288, false, 3, "U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U",
+                "5/677,288 5/677,264 5/677,242 5/677,221 5/677,201 5/677,183 5/677,167 5/677,152 5/677,138 5/677,126 5/677,116 5/677,107 5/677,99 5/677,93 5/677,89 5/677,86 6/677,84 6/677,85 6/677,89 6/677,96 6/677,106 6/677,119 6/677,135 6/677,154 6/677,176 6/677,200 6/677,224 6/677,248 6/677,272 7/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288"),
+            new Case("land_fly_repress", "M7", 677, 288, false, 3, "U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U - - U U U U U U U U",
+                "5/677,288 5/677,264 5/677,242 5/677,221 5/677,201 5/677,183 5/677,167 5/677,152 5/677,138 5/677,126 5/677,116 5/677,107 5/677,99 5/677,93 5/677,89 5/677,86 6/677,84 6/677,85 6/677,89 6/677,96 6/677,106 6/677,119 6/677,135 6/677,154 6/677,176 6/677,200 6/677,224 6/677,248 6/677,272 7/677,288 0/677,288 0/677,288 1/677,288 1/677,275 1/677,262 1/677,249 1/677,236 1/677,223 1/677,210 1/677,197"),
+            new Case("c_fall_l3_up", "M7", 1220, 96, false, -1, "R R R R - - - - U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U",
+                "1/1220,96 1/1233,96 1/1246,96 6/1246,96 6/1246,97 6/1246,101 6/1246,108 6/1246,118 6/1246,131 6/1246,147 6/1246,166 6/1246,188 6/1246,212 6/1246,236 7/1246,240 0/1246,240 5/1246,240 5/1246,216 5/1246,194 5/1246,173 5/1246,153 5/1246,135 5/1246,119 5/1246,104 5/1246,90 5/1246,78 5/1246,68 5/1246,59 5/1246,51 5/1246,45 5/1246,41 5/1246,38 6/1246,36 6/1246,37 6/1246,41 6/1246,48 6/1246,58 6/1246,71 6/1246,87 6/1246,106"),
+            new Case("c_up_hold_long", "M7", 2600, 576, false, -1, "- U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U",
+                "0/2600,576 5/2600,576 5/2600,552 5/2600,530 5/2600,509 5/2600,489 5/2600,471 5/2600,455 5/2600,440 5/2600,426 5/2600,414 5/2600,404 5/2600,395 5/2600,387 5/2600,381 5/2600,377 5/2600,374 6/2600,372 6/2600,373 6/2600,377 6/2600,384 6/2600,394 6/2600,407 6/2600,423 6/2600,442 6/2600,464 6/2600,488 6/2600,512 6/2600,536 6/2600,560 7/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576"),
+            new Case("c_fly_up_stop", "M7", 2600, 576, true, -1, "- U U U U U - - - - - - - -",
+                "0/2600,576 1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524"),
+            new Case("c_fly_lr", "M7", 2600, 576, true, -1, "U U U L L L L R R R R - - -",
+                "1/2600,576 1/2600,563 1/2600,550 1/2600,550 1/2587,550 1/2574,550 1/2561,550 1/2561,550 1/2574,550 1/2587,550 1/2600,550 0/2600,550 0/2600,550 0/2600,550"),
+            new Case("c_fly_down_land", "M7", 2600, 576, true, -1, "U U U U D D D D D D D D D D D D D D",
+                "1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,550 1/2600,563 1/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576"),
+            new Case("c_fly_ul_dl", "M7", 2600, 576, true, -1, "UL UL UL UL UL UL DL DL DL DL DL DL - - - -",
+                "1/2600,576 1/2587,563 1/2574,550 1/2561,537 1/2548,524 1/2535,511 1/2522,524 1/2509,537 1/2496,550 1/2483,563 1/2470,576 0/2470,576 0/2470,576 0/2470,576 0/2470,576 0/2470,576"),
+            new Case("c_fly_land_tap", "M7", 2600, 576, false, 6, "U - - - - - - - - - - - - - - - - - - - - - - - - - - - - - U - - - - - - - - -",
+                "5/2600,576 5/2600,552 5/2600,530 5/2600,509 5/2600,489 5/2600,471 5/2600,455 5/2600,440 5/2600,426 5/2600,414 5/2600,404 5/2600,395 5/2600,387 5/2600,381 5/2600,377 5/2600,374 6/2600,372 6/2600,373 6/2600,377 6/2600,384 6/2600,394 6/2600,407 6/2600,423 6/2600,442 6/2600,464 6/2600,488 6/2600,512 6/2600,536 6/2600,560 7/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576"),
+            new Case("d_jump_repress_hold", "M7", 3000, 576, false, -1, "U - - - - - - - U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U",
+                "5/3000,576 5/3000,552 5/3000,530 5/3000,509 5/3000,489 5/3000,471 5/3000,455 5/3000,440 5/3000,426 5/3000,414 5/3000,404 5/3000,395 5/3000,387 5/3000,381 5/3000,377 5/3000,374 6/3000,372 6/3000,373 6/3000,377 6/3000,384 6/3000,394 6/3000,407 6/3000,423 7/3000,432 0/3000,432 5/3000,432 5/3000,408 5/3000,386 5/3000,365 5/3000,345 5/3000,327 5/3000,311 5/3000,296 5/3000,282 5/3000,270 5/3000,260 5/3000,251 5/3000,243 5/3000,237 5/3000,233 5/3000,230 6/3000,228 6/3000,229 6/3000,233 6/3000,240 6/3000,250 6/3000,263 6/3000,279 6/3000,298 6/3000,320"),
+            new Case("d_jump_repress_late", "M7", 3000, 576, false, -1, "U - - - - - - - - - - - - - U U U U U U U U U U U U U U U U U U U U U U U U U U - - - - - - - - - -",
+                "5/3000,576 5/3000,552 5/3000,530 5/3000,509 5/3000,489 5/3000,471 5/3000,455 5/3000,440 5/3000,426 5/3000,414 5/3000,404 5/3000,395 5/3000,387 5/3000,381 5/3000,377 5/3000,374 6/3000,372 6/3000,373 6/3000,377 6/3000,384 6/3000,394 6/3000,407 6/3000,423 7/3000,432 0/3000,432 5/3000,432 5/3000,408 5/3000,386 5/3000,365 5/3000,345 5/3000,327 5/3000,311 5/3000,296 5/3000,282 5/3000,270 5/3000,260 5/3000,251 5/3000,243 5/3000,237 5/3000,233 5/3000,230 6/3000,228 6/3000,229 6/3000,233 6/3000,240 6/3000,250 6/3000,263 6/3000,279 6/3000,298 6/3000,320"),
+            new Case("d_fall_up_rel_land", "M7", 1220, 96, false, -1, "R R R R - - - - U U U U U U U - - - - - - - - - - - - - - - - - - - - - - - - -",
+                "1/1220,96 1/1233,96 1/1246,96 6/1246,96 6/1246,97 6/1246,101 6/1246,108 6/1246,118 6/1246,131 6/1246,147 6/1246,166 6/1246,188 6/1246,212 6/1246,236 7/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240 0/1246,240"),
+            new Case("d_fall_up_hold_r", "M7", 1220, 96, false, -1, "R R R R - - - - U U U U U U U U U U U U UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR",
+                "1/1220,96 1/1233,96 1/1246,96 6/1246,96 6/1246,97 6/1246,101 6/1246,108 6/1246,118 6/1246,131 6/1246,147 6/1246,166 6/1246,188 6/1246,212 6/1246,236 7/1246,240 0/1246,240 5/1246,240 5/1246,216 5/1246,194 5/1246,173 5/1259,153 5/1272,135 5/1285,119 5/1298,104 5/1311,90 5/1324,78 5/1337,68 5/1350,59 5/1363,51 5/1376,45 5/1389,41 5/1402,38 6/1402,36 6/1415,37 6/1428,41 6/1441,48 6/1454,58 6/1467,71 6/1480,87 6/1493,106"),
+            new Case("d_fly_tap_u", "M7", 2600, 576, true, -1, "- U - - - - - -",
+                "0/2600,576 1/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576"),
+            new Case("d_fly_u2_rel", "M7", 2600, 576, true, -1, "- U U - - - - -",
+                "0/2600,576 1/2600,576 1/2600,563 0/2600,563 0/2600,563 0/2600,563 0/2600,563 0/2600,563"),
+            new Case("d_fly_ur_rel_all", "M7", 2600, 576, true, -1, "- UR UR UR UR - - - - -",
+                "0/2600,576 1/2600,576 1/2613,563 1/2626,550 1/2639,537 0/2639,537 0/2639,537 0/2639,537 0/2639,537 0/2639,537"),
+            new Case("d_fly_u_then_r", "M7", 2600, 576, true, -1, "R U U U R R R R R - - -",
+                "1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,537 1/2613,537 1/2626,537 1/2639,537 1/2652,537 0/2652,537 0/2652,537 0/2652,537"),
+            new Case("d_nofly_u_hold_flip", "M7", 2600, 576, false, 35, "- U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U",
+                "0/2600,576 5/2600,576 5/2600,552 5/2600,530 5/2600,509 5/2600,489 5/2600,471 5/2600,455 5/2600,440 5/2600,426 5/2600,414 5/2600,404 5/2600,395 5/2600,387 5/2600,381 5/2600,377 5/2600,374 6/2600,372 6/2600,373 6/2600,377 6/2600,384 6/2600,394 6/2600,407 6/2600,423 6/2600,442 6/2600,464 6/2600,488 6/2600,512 6/2600,536 6/2600,560 7/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576"),
+            new Case("e_fall_up_hold_run", "M7", 1220, 96, false, -1, "R R R R R R R R UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR",
+                "1/1220,96 1/1233,96 1/1246,96 6/1246,96 6/1259,97 6/1272,101 6/1285,108 6/1298,118 6/1311,131 6/1324,147 6/1337,166 6/1350,188 6/1363,212 6/1376,236 7/1376,240 1/1376,240 5/1376,240 5/1389,216 5/1402,194 5/1415,173 5/1428,153 5/1441,135 5/1454,119 5/1467,104 5/1480,90 5/1493,78 5/1506,68 5/1519,59 5/1532,51 5/1545,45"),
+            new Case("e_jump_repress_run", "M7", 2600, 576, false, -1, "UR R R R R R R R R R UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR UR",
+                "5/2600,576 5/2600,552 5/2613,530 5/2626,509 5/2639,489 5/2652,471 5/2665,455 5/2678,440 5/2691,426 5/2704,414 5/2717,404 5/2730,395 5/2743,387 5/2756,381 5/2769,377 5/2782,374 6/2782,372 6/2795,373 6/2808,377 6/2821,384 6/2834,394 6/2847,407 6/2860,423 6/2873,442 6/2873,464 6/2886,488 6/2899,512 6/2912,536 6/2925,560 7/2925,576 1/2925,576 5/2925,576 5/2938,552 5/2951,530"),
+            new Case("r_fly_j_then_d", "M7", 2600, 576, true, -1, "- J J J J JD JD JD JD JD J J J J",
+                "0/2600,576 1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,550 1/2600,563 1/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576"),
+            new Case("r_fly_d_then_j", "M7", 2600, 576, true, -1, "- D D DJ DJ DJ DJ DJ DJ D D D D D",
+                "0/2600,576 0/2600,576 0/2600,576 1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,524 1/2600,511 0/2600,511 0/2600,511 0/2600,511 0/2600,511 0/2600,511"),
+            new Case("r_fly_jd_hover", "M7", 2600, 576, true, -1, "- J J J J J JD JD JD J J J - - - -",
+                "0/2600,576 1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,524 1/2600,537 1/2600,550 1/2600,563 0/2600,563 0/2600,563 0/2600,563 0/2600,563 0/2600,563 0/2600,563 0/2600,563"),
+            new Case("r_fly_j_d_r", "M7", 2600, 576, true, -1, "- J J JR JR JDR JDR JDR JDR JR JR JR JR JR JR JR",
+                "0/2600,576 1/2600,576 1/2600,563 1/2613,550 1/2626,537 1/2639,550 1/2652,563 1/2665,576 0/2665,576 1/2665,576 1/2678,576 1/2691,576 1/2704,576 1/2717,576 1/2730,576 1/2743,576"),
+            new Case("r_walk_j_air_d", "M7", 3000, 576, false, -1, "J - - - - - - - - - - - - - J J JD JD JD JD JD JD JD JD JD JD JD JD JD JD JD JD JD JD - - - - - -",
+                "5/3000,576 5/3000,552 5/3000,530 5/3000,509 5/3000,489 5/3000,471 5/3000,455 5/3000,440 5/3000,426 5/3000,414 5/3000,404 5/3000,395 5/3000,387 5/3000,381 5/3000,377 5/3000,374 6/3000,372 6/3000,373 6/3000,377 6/3000,384 6/3000,394 6/3000,407 6/3000,423 7/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432"),
+            new Case("r_two99_fly", "M7", 2600, 576, true, -1, "- J J JU JU J J J J J J J",
+                "0/2600,576 1/2600,576 1/2600,563 1/2600,550 1/2600,537 0/2600,537 0/2600,537 0/2600,537 0/2600,537 0/2600,537 0/2600,537 0/2600,537"),
+            new Case("r_two99_land", "M7", 3000, 576, false, -1, "J - - - - - - - - - - - - - J J JU JU J J J J J J J J J J J J J J J J J J J J J J",
+                "5/3000,576 5/3000,552 5/3000,530 5/3000,509 5/3000,489 5/3000,471 5/3000,455 5/3000,440 5/3000,426 5/3000,414 5/3000,404 5/3000,395 5/3000,387 5/3000,381 5/3000,377 5/3000,374 6/3000,372 6/3000,373 6/3000,377 6/3000,384 6/3000,394 6/3000,407 6/3000,423 7/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432"),
+            new Case("r_lad_walk_in_up", "M7", 2350, 576, false, -1, "R R RU RU RU RU RU RU U U U U U U U U U U U U U U U U",
+                "1/2350,576 1/2363,576 5/2363,576 5/2376,552 5/2389,530 6/2402,509 6/2415,510 6/2428,514 6/2428,521 6/2428,531 6/2428,544 6/2428,560 7/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576"),
+            new Case("r_bump_tap_r", "M7", 2350, 576, false, -1, "R R RU R R R R R - - - - - - - - - - - - - - - -",
+                "1/2350,576 1/2363,576 5/2363,576 5/2376,552 5/2389,530 6/2402,509 6/2415,510 6/2428,514 6/2428,521 6/2428,531 6/2428,544 6/2428,560 7/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576"),
+            new Case("r_bump_hold_r", "M7", 2350, 576, false, -1, "R R RU RU RU R R R - - - - - - - - - - - - - - - -",
+                "1/2350,576 1/2363,576 5/2363,576 5/2376,552 5/2389,530 6/2402,509 6/2415,510 6/2428,514 6/2428,521 6/2428,531 6/2428,544 6/2428,560 7/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576 0/2428,576"),
+            new Case("p_turn_up_hold", "M7", 2600, 576, false, -1, "R R R R R UL UL UL UL UL UL UL UL UL",
+                "1/2600,576 1/2613,576 1/2626,576 1/2639,576 1/2652,576 1/2652,576 1/2639,576 1/2626,576 1/2613,576 1/2600,576 1/2587,576 1/2574,576 1/2561,576 1/2548,576"),
+            new Case("p_release_up_hold", "M7", 600, 288, false, -1, "R R R U U U U U U U",
+                "1/600,288 1/613,288 1/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288 0/626,288"),
+            new Case("p_edge_up_hold", "M7", 1193, 96, false, -1, "R R R R R RU RU RU RU RU RU RU RU RU",
+                "1/1193,96 1/1206,96 1/1219,96 1/1232,96 1/1245,96 6/1245,96 6/1258,97 6/1271,101 6/1284,108 6/1297,118 6/1310,131 6/1323,147 6/1336,166 6/1349,188"),
+            new Case("p_run_grab", "M7", 2380, 576, false, -1, "R R R RU",
+                "1/2380,576 1/2393,576 1/2406,576 0/2411,576"),
+            new Case("p_run_rel_grab", "M7", 2380, 576, false, -1, "R R R U",
+                "1/2380,576 1/2393,576 1/2406,576 0/2411,576"),
+            new Case("p_run_turn_grab", "M7", 2380, 576, false, -1, "R R R LU",
+                "1/2380,576 1/2393,576 1/2406,576 0/2411,576"),
+            new Case("p_jd_then_u", "M7", 2600, 576, true, -1, "- J J JD JD JD JDU JDU JDU JDU JU JU JU JU",
+                "0/2600,576 1/2600,576 1/2600,563 1/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576"),
+            new Case("p_u_then_j_rel_u", "M7", 2600, 576, true, -1, "- U U UJ UJ UJ J J J J J J",
+                "0/2600,576 1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524"),
+            new Case("p_jump_j_hold_run", "M7", 2600, 576, false, -1, "R R RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ RJ",
+                "1/2600,576 1/2613,576 5/2613,576 5/2626,552 5/2639,530 5/2652,509 5/2665,489 5/2678,471 5/2691,455 5/2704,440 5/2717,426 5/2730,414 5/2743,404 5/2756,395 5/2769,387 5/2782,381 5/2795,377 5/2808,374 6/2808,372 6/2821,373 6/2834,377 6/2847,384 6/2860,394 6/2873,407 6/2886,423 7/2886,432 1/2886,432 1/2899,432 1/2912,432 1/2925,432 1/2938,432 1/2951,432 1/2964,432 1/2977,432 1/2990,432 1/3003,432 1/3016,432 1/3029,432 1/3042,432 1/3055,432"),
+        };
+
+        static string Run(Case c, MapLayout layout)
+        {
+            var b = PlatformBody.Spawn(layout, c.Left + PhysicsSpec.Width / 2, c.Top + PhysicsSpec.Height, MoveState.Stand);
+            b.SetLevel(33);
+            b.Flying = c.Wings;
+            var feed = new KeyFeed { Down = code => { b.KeyDown(code); return false; }, Up = b.KeyUp };
+            var seq = new List<string>();
+            foreach (string k in c.Keys.Split(' '))
+            {
+                if (seq.Count == c.WingsAt) b.Flying = true;
+                feed.Stick((k.Contains("U") ? StickSpec.Up : 0) | (k.Contains("D") ? StickSpec.Down : 0) | (k.Contains("L") ? StickSpec.Left : 0) | (k.Contains("R") ? StickSpec.Right : 0));
+                feed.Jump(k.Contains("J"));
+                b.Step();
+                seq.Add($"{(int)b.State}/{b.X - PhysicsSpec.Width / 2}/{b.Y - PhysicsSpec.Height}");
+            }
+            return string.Join(" ", seq);
+        }
+
+        [Test]
+        public void Hero_ticks_match_the_native_key_path_tick_by_tick()
+        {
+            foreach (Case c in Native)
+            {
+                string want = string.Join(" ", c.Native.Split(' ').Select(t => t.Replace(',', '/')));
+                Assert.AreEqual(want, Run(c, Map(c.MapCode)), "native " + c.Name + " (sqcf.a 0x8da148 qua phím 0x938f14 / 0x93d550; remake qua KeyFeed + KeyDown/KeyUp + Step như WorldScreen)");
+            }
+        }
+
+        [Test]
+        public void Up_released_before_the_tick_clears_the_flag_but_keeps_the_buffer()
+        {
+            MapLayout layout = Map("M7");
+            var fly = PlatformBody.Spawn(layout, 2600 + PhysicsSpec.Width / 2, 576 + PhysicsSpec.Height, MoveState.Stand);
+            fly.SetLevel(33);
+            fly.Flying = true;
+            fly.KeyDown(AttackSpec.Key.Up);
+            fly.KeyUp(AttackSpec.Key.Up);
+            fly.Step();
+            Assert.AreEqual((MoveState.Stand, 576f), (fly.State, fly.Y - PhysicsSpec.Height), "nhả 0x93e2ac xoá e[0] trước tick: không bay");
+            var walk = PlatformBody.Spawn(layout, 2600 + PhysicsSpec.Width / 2, 576 + PhysicsSpec.Height, MoveState.Stand);
+            walk.SetLevel(33);
+            walk.KeyDown(AttackSpec.Key.Up);
+            walk.KeyUp(AttackSpec.Key.Up);
+            walk.Step();
+            Assert.AreEqual(MoveState.Jump, walk.State, "đệm sqcf.l (sqmi.a 0x93cdbc) vẫn còn: đứng thì nhảy (sqmi.b 0x9430f0)");
+        }
+
+        static MapLayout Floor(int rows = 8, int cols = 20, int ground = 6)
+        {
+            byte[] types = new byte[rows * cols];
+            for (int i = 0; i < types.Length; i++) types[i] = 15;
+            for (int c = 0; c < cols; c++) types[ground * cols + c] = 27;
+            return new MapLayout { tileset = 1, rows = rows, cols = cols, tiles = new byte[rows * cols], types = types, extra = new byte[rows * cols] };
+        }
+
+        static int LandingTick(MapLayout l)
+        {
+            var probe = new PlatformBody(l, 100, 48);
+            for (int i = 1; i < 200; i++)
+            {
+                probe.Step(0, false);
+                if (probe.State == MoveState.Land || probe.State == MoveState.Stand) return i;
+            }
+            return -1;
+        }
+
+        static PlatformBody FallPressingAfter(MapLayout l, int ticksBeforePress, int total)
+        {
+            var b = new PlatformBody(l, 100, 48);
+            for (int i = 0; i < ticksBeforePress; i++) b.Step(0, false);
+            for (int i = ticksBeforePress; i < total; i++)
+            {
+                b.Step(0, i == ticksBeforePress);
+                if (b.State == MoveState.Jump) break;
+            }
+            return b;
+        }
+
+        [Test]
+        public void Jump_buffer_lasts_six_ticks_from_the_press_released_or_not()
+        {
+            MapLayout l = Floor();
+            int land = LandingTick(l);
+            Assume.That(land > 8);
+            Assert.AreEqual(MoveState.Jump, FallPressingAfter(l, land - 3, land + 4).State, "fix789c buffer_land27: bấm 2 tick trước tick chạm đất, nhảy ở tick thứ 2 sau chạm đất (7 → 0 → 5)");
+            Assert.AreNotEqual(MoveState.Jump, FallPressingAfter(l, land - 4, land + 4).State, "fix789c buffer_land: bấm 3 tick trước, đệm hết đúng tick đứng (trạng thái 7 không nhảy)");
+
+            var held = new PlatformBody(l, 100, 48);
+            int jumpedAt = -1;
+            for (int step = 1; step <= land + 6 && jumpedAt < 0; step++)
+            {
+                held.Update(PhysicsSpec.Tick + 0.0001f, 0, -1, step == 1, true);
+                if (step == land + 1) Assert.AreEqual((MoveState.Stand, 0), (held.State, held.JumpBuffer), "đệm đã hết khi chạm đất");
+                if (held.State == MoveState.Jump) jumpedAt = step;
+            }
+            Assert.AreEqual(land + 2, jumpedAt, "c_fall_l3_up: lên nhấn lúc rơi, giữ tới chạm đất: 7 → 0 → 5, nhảy nhờ e[0] (0x8dcf98), không nhờ đệm");
+
+            var tap = new PlatformBody(l, 100, 6 * 48);
+            tap.Update(1 / 60f, 0, 0, true, false);
+            tap.Update(1 / 60f, 0, 0, false, false);
+            Assert.AreEqual(6, tap.JumpBuffer, "chưa tới tick");
+            tap.Update(1 / 60f, 0, 0, false, false);
+            Assert.AreEqual((MoveState.Jump, 0), (tap.State, tap.JumpBuffer), "nhảy xong xoá đệm");
+
+            var slash = new PlatformBody(l, 100, 6 * 48);
+            slash.PressJump();
+            Assert.IsTrue(slash.StartAttack());
+            Assert.AreEqual(0, slash.JumpBuffer, "sqcf.b() xoá cả hai đệm");
+        }
+
+        [Test]
+        public void Run_speed_and_jump_come_from_the_level_like_sqlp_b_and_e()
+        {
+            var b = new PlatformBody(Floor(), 100, 6 * 48);
+            var expect = new Dictionary<int, (int run, int jump)>
+            {
+                { -5, (10, 14) }, { 0, (10, 14) }, { 9, (10, 14) }, { 10, (12, 15) }, { 19, (12, 15) }, { 20, (13, 16) }, { 155, (13, 16) },
+            };
+            foreach (KeyValuePair<int, (int run, int jump)> e in expect)
+            {
+                b.SetLevel(e.Key);
+                Assert.AreEqual(e.Value, (b.RunSpeed, b.JumpStrength), "cấp " + e.Key);
+            }
+        }
+
+        [Test]
+        public void Wings_turn_on_flying_and_the_level_sets_the_speed()
+        {
+            var b = new PlatformBody(Floor(), 100, 6 * 48);
+            b.Apply(new CharacterRecord { level = 5, wing = 130000 });
+            Assert.IsTrue(b.Flying, "sqcc.ak: đang mặc món loại 4");
+            Assert.AreEqual(10, b.RunSpeed);
+            b.Step(0, -1, false);
+            Assert.AreEqual((MoveState.Run, 6 * 48f), (b.State, b.Y), "bay: trạng thái 1, tick đầu chỉ đổi trạng thái (fix789c fly_stand)");
+            b.Step(0, -1, false);
+            Assert.AreEqual(6 * 48 - 10f, b.Y, "lên bằng tốc độ chạy");
+            b.Apply(new CharacterRecord { level = 30 });
+            Assert.IsFalse(b.Flying);
+            Assert.IsFalse(PlatformBody.Flies(null));
+        }
+
+        [Test]
+        public void Jump_button_flies_up_like_the_up_key()
+        {
+            var b = new PlatformBody(Floor(), 100, 6 * 48) { Flying = true };
+            var feed = new KeyFeed { Down = code => { b.KeyDown(code); return false; }, Up = b.KeyUp };
+            feed.Jump(true);
+            b.Step();
+            Assert.AreEqual((MoveState.Run, 6 * 48f), (b.State, b.Y), "tick bắt đầu bay không đi (fix789c fly_stand)");
+            b.Step();
+            b.Step();
+            Assert.AreEqual(6 * 48 - 2 * b.RunSpeed, b.Y, "nút nhảy = phím 99 (sqla.a(IZ)I 0x10c5d20): e[0] như phím lên");
+            feed.Stick(StickSpec.Down);
+            b.Step();
+            Assert.AreEqual(6 * 48 - b.RunSpeed, b.Y, "r_fly_j_then_d: nhấn 98 xoá e[0] (0x93c3b0), bay xuống dù nút nhảy còn giữ");
+            feed.Stick(0);
+            b.Step();
+            b.Step();
+            Assert.AreEqual((MoveState.Stand, 6 * 48f - b.RunSpeed), (b.State, b.Y), "nhả 98: e[] = 0, đứng giữa trời, không bay lên lại");
+            feed.Jump(false);
+            feed.Stick(StickSpec.Down);
+            b.Step();
+            feed.Jump(true);
+            b.Step();
+            Assert.AreEqual(6 * 48f - 2 * b.RunSpeed, b.Y, "r_fly_d_then_j: nhấn 99 xoá e[1] (0x93c470), bay lên dù cần còn giữ xuống");
+        }
+
+        [Test]
+        public void A_stall_does_not_skip_the_slash()
+        {
+            var b = new PlatformBody(Floor(), 100, 6 * 48);
+            Assert.IsTrue(b.StartAttack());
+            long before = b.Steps;
+            b.Update(1f, 0, false);
+            Assert.AreEqual(2, b.Steps - before);
+            Assert.AreEqual((MoveState.Attack, 2), (b.State, b.AttackElapsed), "vẫn còn 7 tick chém");
+        }
+
+        [Test]
+        public void Slash_in_the_air_or_while_landing_is_buffered_for_six_ticks()
+        {
+            var probe = new PlatformBody(Floor(), 100, 6 * 48 - 40);
+            int land = 0;
+            while (probe.State != MoveState.Land && land++ < 20) probe.Step(0, false);
+
+            var b = new PlatformBody(Floor(), 100, 6 * 48 - 40);
+            for (int t = 0; t < land - 3; t++) b.Step(0, false);
+            Assert.AreEqual(MoveState.Fall, b.State);
+            Assert.IsFalse(b.StartAttack(), "trên không: sqcf.m.a(), không chém ngay");
+            Assert.AreEqual(PhysicsSpec.Buffer.AttackTicks, b.AttackBuffer);
+            for (int t = 0; t < 3; t++) b.Step(0, false);
+            Assert.AreEqual(MoveState.Land, b.State);
+            b.Step(0, false);
+            Assert.AreEqual(MoveState.Stand, b.State, "tick bắt đầu ở 7 không chém: m.b() 0x8daf14 chỉ chém khi tick bắt đầu ở 0/1, 7 → 0 ở 0x8ddcc0");
+            b.Step(0, false);
+            Assert.AreEqual((MoveState.Attack, 0), (b.State, b.AttackElapsed), "tick sau mới chém đệm (a14 0x9424b0), như native batk 21: chạm đất t23, chém t25");
+
+            var early = new PlatformBody(Floor(), 100, 6 * 48 - 40);
+            for (int t = 0; t < land - 4; t++) early.Step(0, false);
+            early.StartAttack();
+            for (int t = 0; t < 6; t++) early.Step(0, false);
+            Assert.AreEqual(MoveState.Stand, early.State, "native batk 20: bấm sớm thêm một tick thì đệm hết đúng tick về đứng, không chém");
+
+            var onLand = new PlatformBody(Floor(), 100, 6 * 48 - 40);
+            for (int t = 0; t < land; t++) onLand.Step(0, false);
+            Assert.AreEqual(MoveState.Land, onLand.State);
+            Assert.IsFalse(onLand.StartAttack(), "tick chạm đất (7): không chém ngay");
+            onLand.Step(0, false);
+            Assert.AreEqual(MoveState.Stand, onLand.State);
+            onLand.Step(0, false);
+            Assert.AreEqual(MoveState.Attack, onLand.State);
+        }
+
+        [Test]
+        public void Buffered_slash_expires_after_five_ticks()
+        {
+            var b = new PlatformBody(Floor(8, 20, 7), 100, 48);
+            b.StartAttack();
+            for (int i = 0; i < 5; i++) b.Step(0, false);
+            Assert.AreEqual(1, b.AttackBuffer, "c() rồi b(): tick 1…5 còn hiệu lực");
+            b.Step(0, false);
+            Assert.AreEqual(0, b.AttackBuffer);
+            Assert.AreNotEqual(MoveState.Attack, b.State);
+        }
+
+        [Test]
+        public void Slash_pressed_during_a_slash_follows_right_after_it()
+        {
+            var b = new PlatformBody(Floor(), 100, 6 * 48);
+            Assert.IsTrue(b.StartAttack());
+            for (int i = 0; i < 5; i++) b.Step(0, false);
+            Assert.IsFalse(b.StartAttack());
+            for (int i = 0; i < 3; i++) b.Step(0, false);
+            Assert.AreEqual((MoveState.Attack, 8), (b.State, b.AttackElapsed));
+            b.Step(0, false);
+            Assert.AreEqual((MoveState.Attack, 0), (b.State, b.AttackElapsed), "tick hết chém: sqlp.a_ f(0) rồi sqcf.m.b() chém tiếp");
+        }
+
+        [Test]
+        public void After_the_slash_ends_the_same_tick_turns_to_run_and_moves_next_tick()
+        {
+            var b = new PlatformBody(Floor(), 100, 6 * 48);
+            b.StartAttack();
+            for (int i = 0; i < 8; i++) b.Step(1, false);
+            Assert.AreEqual(100f, b.X);
+            b.Step(1, false);
+            Assert.AreEqual((MoveState.Run, 100f), (b.State, b.X), "sqlp.a_ trước (4 → 0), vật lý sau: đứng + hướng → chạy, tick đó chưa đi (fix789c run_start_stop)");
+            b.Step(1, false);
+            Assert.AreEqual(100f + b.RunSpeed, b.X);
+        }
+
+        [Test]
+        public void Flying_hero_can_slash()
+        {
+            var b = new PlatformBody(Floor(), 100, 6 * 48) { Flying = true };
+            b.Step(0, -1, false);
+            b.Step(0, -1, false);
+            Assert.AreEqual(MoveState.Run, b.State);
+            Assert.IsTrue(b.StartAttack(), "nhánh FIRE chỉ xét trạng thái 0/1");
+        }
+
+        [Test]
+        public void Release_keys_clears_the_hero_flags_and_the_key_table()
+        {
+            var layout = new MapLayout { rows = 4, cols = 4, tiles = new byte[16], types = new byte[16], extra = new byte[16] };
+            var body = new PlatformBody(layout, 100, 100);
+            int cleared = 0;
+            body.KeyTableCleared = () => cleared++;
+            body.KeyDown(AttackSpec.Key.Up);
+            body.KeyDown(AttackSpec.Key.Right);
+            Assert.AreEqual((true, true), (body.KeyFlag(AttackSpec.Key.Up), body.KeyFlag(AttackSpec.Key.Right)));
+            body.ReleaseKeys();
+            Assert.AreEqual((false, false, 0, 1), (body.KeyFlag(AttackSpec.Key.Up), body.KeyFlag(AttackSpec.Key.Right), body.JumpBuffer, cleared),
+                "sqlf.v 0x1150828: sqcf.b() rồi sqfr.d()");
+        }
+
+        [Test]
+        public void Flying_comes_from_any_worn_type_4_item()
+        {
+            Assert.IsTrue(PlatformBody.Flies(new CharacterRecord { flies = true }), "món loại 4 dù hình cánh = 0");
+            Assert.IsFalse(PlatformBody.Flies(new CharacterRecord()));
+        }
+
+        public class LadderExitsAndHeldKeys
+        {
+            static string MapsDir() =>
+                Environment.GetEnvironmentVariable("CLLT_MAPS_DIR") is string d && d.Length > 0 ? d : System.IO.Path.GetFullPath("../game-server/data/maps");
+
+            static MapLayout Map(string code)
+            {
+                string f = System.IO.Path.Combine(MapsDir(), code + ".bin");
+                if (!System.IO.File.Exists(f)) Assert.Ignore("Không thấy " + f + " (đặt CLLT_MAPS_DIR)");
+                return MapLayout.ReadFile(System.IO.File.ReadAllBytes(f));
+            }
+
+            sealed class Rig
+            {
+                public PlatformBody Body;
+                public KeyFeed Feed;
+                public readonly List<string> Sent = new List<string>();
+                public int Cleared;
+                public readonly List<(int state, float x, float y)> Ticks = new List<(int, float, float)>();
+                public readonly List<string> Flags = new List<string>();
+            }
+
+            static Rig Make(string map, int left, int top, MoveState state = MoveState.Stand)
+            {
+                var r = new Rig();
+                var b = PlatformBody.Spawn(Map(map), left + PhysicsSpec.Width / 2, top + PhysicsSpec.Height, state);
+                b.SetLevel(33);
+                r.Body = b;
+                r.Feed = new KeyFeed
+                {
+                    Down = code => { r.Sent.Add("+" + code); b.KeyDown(code); return false; },
+                    Up = code => { r.Sent.Add("-" + code); b.KeyUp(code); },
+                };
+                b.KeyTableCleared = () => { r.Cleared++; r.Feed.Clear(); };
+                return r;
+            }
+
+            static int Bits(string k) =>
+                (k.Contains("U") ? StickSpec.Up : 0) | (k.Contains("D") ? StickSpec.Down : 0) | (k.Contains("L") ? StickSpec.Left : 0) | (k.Contains("R") ? StickSpec.Right : 0);
+
+            static Rig Run(Rig r, IEnumerable<string> keys)
+            {
+                foreach (string k in keys)
+                {
+                    r.Feed.Stick(Bits(k));
+                    r.Feed.Jump(k.Contains("J"));
+                    if (k.Contains("A")) r.Body.StartAttack();
+                    r.Body.Step();
+                    r.Ticks.Add(((int)r.Body.State, r.Body.X - PhysicsSpec.Width / 2, r.Body.Y - PhysicsSpec.Height));
+                    r.Flags.Add(string.Concat(new[] { 99, 98, 97, 96 }.Select(c => r.Body.KeyFlag(c) ? "1" : "0")));
+                }
+                return r;
+            }
+
+            static IEnumerable<string> Keys(int n, Func<int, string> f) => Enumerable.Range(0, n).Select(f);
+
+            static int[] Shape(Rig r) => r.Ticks.Select(t => t.state).Where((s, i) => i == 0 || r.Ticks[i - 1].state != s).ToArray();
+
+            static (int, float, float) At(Rig r, int t) => r.Ticks[t];
+
+            static IEnumerable<string> AirAttack(int at, int rightFrom) =>
+                Keys(26, t => (t == 0 ? "U" : "") + (t >= rightFrom ? "R" : "") + (t == at ? "A" : ""));
+
+            static string Trace(Rig r, int from = 0) => string.Join(" ", r.Ticks.Skip(from).Select(t => $"{t.state}/{t.x},{t.y}"));
+
+            [Test]
+            public void Ladder_top_exit_clears_the_flags_both_buffers_and_the_key_table()
+            {
+                Rig r = Run(Make("M7", 2411, 576), Keys(45, t => t >= 1 ? "U" : ""));
+                CollectionAssert.AreEqual(new[] { 0, 8, 2, 3, 0 }, Shape(r), "native d_lad_top_u_hold 0-8-2-3-0: giữ lên vẫn đứng ở đỉnh (sqcf.b() 0x8ed47c, sqfr.d() 0x8eecc8)");
+                int exit = Enumerable.Range(1, r.Ticks.Count - 1).First(t => r.Ticks[t - 1].state == (int)MoveState.LeaveLadder && r.Ticks[t].state == 0);
+                for (int t = exit; t < r.Ticks.Count; t++) Assert.AreEqual((0, 2411f, 240f), At(r, t), "t" + t);
+                Assert.AreEqual(("0000", 0, 0, 1), (r.Flags[exit], r.Body.JumpBuffer, r.Body.AttackBuffer, r.Cleared), "e[] = 0, sqmi.clear 0x9403f0 / 0x9406e4, sqfr.d() một lần");
+                int sent = r.Sent.Count;
+                r.Feed.Stick(0);
+                Assert.AreEqual(sent, r.Sent.Count, "nhả sau lần xoá bảng bị bỏ: sqla.f đọc d[99] = 0 < 2");
+            }
+
+            [Test]
+            public void Jump_button_after_the_top_exit_is_taken_as_a_new_press()
+            {
+                Rig r = Run(Make("M7", 2411, 576), Keys(50, t => (t >= 1 ? "U" : "") + (t >= 36 && t < 38 ? "J" : "")));
+                float[] rise = { 240, 216, 194, 173, 153, 135, 119, 104, 90, 78, 68, 59, 51, 45 };
+                for (int t = 32; t < 36; t++) Assert.AreEqual((0, 2411f, 240f), At(r, t), "native d_lad_top_u_then_j t" + t);
+                for (int i = 0; i < rise.Length; i++) Assert.AreEqual((5, 2411f, rise[i]), At(r, 36 + i), "native d_lad_top_u_then_j t" + (36 + i) + ": sqla.e thấy d[99] = 0 nên nút nhảy được nhận");
+            }
+
+            [Test]
+            public void Ladder_foot_exit_clears_too()
+            {
+                Rig r = Run(Make("M7", 2411, 240), Keys(40, t => t >= 1 ? "D" : ""));
+                CollectionAssert.AreEqual(new[] { 0, 8, 2, 3, 0 }, Shape(r), "native lad_exit_down: 3 → 0 ở chân thang");
+                Assert.AreEqual(((0, 2411f, 576f), "0000", 1), (At(r, 39), r.Flags[39], r.Cleared), "native t29: e = 0, sqfr.d[98] = 0 (0x8ed47c, 0x8eecc8)");
+                int sent = r.Sent.Count;
+                r.Feed.Stick(0);
+                Assert.AreEqual(sent, r.Sent.Count);
+            }
+
+            [Test]
+            public void Step_off_right_clears_up_and_down_and_moves_on_the_first_fall_tick()
+            {
+                Rig r = Run(Make("M7", 2411, 576), Keys(45, t => t < 1 ? "" : t < 20 ? "U" : "UR"));
+                Assert.AreEqual("0001", r.Flags[20], "native t20: e[1] = 0 0x901acc, e[0] = 0 0x9025fc, k = 8");
+                for (int t = 20; t < 32; t++) Assert.AreEqual((6, 2427f + 13 * (t - 20)), (At(r, t).Item1, At(r, t).Item2), "native d_lad_top_ur_hold t" + t + " (x +16 rồi +13 mỗi tick)");
+                Assert.IsFalse(r.Ticks.Skip(20).Any(t => t.state == (int)MoveState.Jump), "chạm đất còn giữ lên mà không nhảy");
+                Assert.AreEqual((1, 2713f, 576f), At(r, 44), "native t44");
+            }
+
+            [Test]
+            public void Step_off_left_sets_the_left_bit()
+            {
+                Rig r = Run(Make("M7", 2411, 576), Keys(24, t => t < 1 ? "" : t < 20 ? "U" : "UL"));
+                Assert.AreEqual("0010", r.Flags[20], "native t20: e[1] = 0 0x8fedb0, e[0] = 0 0x8ffc18, k = 4");
+                float[] x = { 2395, 2382, 2369, 2356 };
+                for (int i = 0; i < x.Length; i++) Assert.AreEqual((6, x[i]), (At(r, 20 + i).Item1, At(r, 20 + i).Item2), "native side_ul t" + (20 + i));
+            }
+
+            [Test]
+            public void Step_off_while_climbing_down_clears_down()
+            {
+                Rig r = Run(Make("M7", 2411, 240), Keys(18, t => t < 1 ? "" : t < 14 ? "D" : "DR"));
+                Assert.AreEqual("0001", r.Flags[14], "native side_dr t14: e[1] = 0 0x901acc");
+                float[] x = { 2427, 2440, 2453, 2466 };
+                for (int i = 0; i < x.Length; i++) Assert.AreEqual((6, x[i]), (At(r, 14 + i).Item1, At(r, 14 + i).Item2), "native side_dr t" + (14 + i));
+            }
+
+            [Test]
+            public void Buffered_attack_starts_on_the_tick_after_land_ends()
+            {
+                Rig r = Run(Make("M7", 3000, 576), AirAttack(21, 99));
+                Assert.AreEqual((7, 0, 4), (At(r, 23).Item1, At(r, 24).Item1, At(r, 25).Item1), "native batk 21: chạm đất t23, đứng t24 (0x8ddcc0), chém t25 (m.b() 0x8daf14 → a14 0x9424b0)");
+
+                r = Run(Make("M7", 3000, 576), AirAttack(20, 99));
+                Assert.AreEqual((7, 0, 0), (At(r, 23).Item1, At(r, 24).Item1, At(r, 25).Item1), "native batk 20: đệm hết ở t25, không chém");
+
+                r = Run(Make("M7", 3000, 576), AirAttack(22, 21));
+                Assert.AreEqual((7, 1, 4), (At(r, 23).Item1, At(r, 24).Item1, At(r, 25).Item1), "native batk 22 21: chạy t24, chém t25");
+            }
+
+            [Test]
+            public void Side_key_on_the_exit_tick_steps_off_instead_of_leaving()
+            {
+                Rig r = Run(Make("M7", 2411, 300, MoveState.Ladder), Keys(10, t => t < 2 ? "U" : "UR"));
+                Assert.AreEqual("2/2411,287 2/2411,274 6/2427,261 7/2427,240 1/2427,240 1/2440,240 1/2453,240 1/2466,240 1/2479,240 1/2492,240", Trace(r),
+                    "native b_top_ur_t2 (đi phím thật 0x9407cc): sqlp.f(3) 0x8f5978 rồi sqlp.d(6, 8) 0x9049a4, y 261 giữ nguyên");
+                Assert.AreEqual("0001", r.Flags[2]);
+
+                r = Run(Make("M7", 2411, 300, MoveState.Ladder), Keys(8, t => t < 2 ? "U" : "UL"));
+                Assert.AreEqual("2/2411,287 2/2411,274 6/2395,261 7/2395,240 1/2395,240 1/2382,240 1/2369,240 1/2356,240", Trace(r), "native b_top_ul_t2: sqlp.d(6, 4) 0x902784");
+
+                r = Run(Make("M7", 3323, 900, MoveState.Ladder), Keys(9, t => t < 4 ? "D" : "DR"));
+                Assert.AreEqual("2/3323,913 2/3323,926 2/3323,939 2/3323,952 6/3339,960 7/3339,960 1/3339,960 1/3352,960 1/3365,960", Trace(r),
+                    "native b_foot_dr_t4: sqlp.f(3) 0x8f5324 rồi bước ngang, y gióng 960");
+            }
+
+            [Test]
+            public void Attack_with_a_side_key_held_reasserts_it_and_runs_on()
+            {
+                Rig r = Run(Make("M7", 2600, 576), Keys(16, t => (t >= 1 ? "R" : "") + (t == 4 ? "A" : "")));
+                Assert.AreEqual("0/2600,576 1/2600,576 1/2613,576 1/2626,576 4/2626,576 4/2626,576 4/2626,576 4/2626,576 4/2626,576 4/2626,576 4/2626,576 4/2626,576 1/2626,576 1/2639,576 1/2652,576 1/2665,576",
+                    Trace(r), "native r_hold: a14 0x9424b0 = f(4), sqcf.b(), sqcf.e() đặt lại e[3] (ô sqfw 96, sqfr.d[96] = 4)");
+                Assert.AreEqual("0001", r.Flags[4]);
+
+                r = Run(Make("M7", 2600, 576), Keys(16, t => (t >= 1 && t < 3 ? "R" : "") + (t == 4 ? "A" : "")));
+                Assert.AreEqual("0/2613,576", Trace(r, 12).Split(' ')[0], "native r_released: nhả rồi thì ô trống, không đặt lại");
+
+                r = Run(Make("M7", 2600, 576), Keys(16, t => (t == 1 ? "R" : t >= 2 ? "L" : "") + (t == 4 ? "A" : "")));
+                Assert.AreEqual("1/2587,576 1/2574,576 1/2561,576 1/2548,576", Trace(r, 12), "native r_then_l: đặt lại trái");
+
+                r = Run(Make("M7", 2600, 576), Keys(16, t => (t >= 1 && t < 7 ? "R" : "") + (t == 4 ? "A" : "")));
+                Assert.AreEqual("0/2626,576 0/2626,576 0/2626,576 0/2626,576", Trace(r, 12), "native r_hold_rel_in_atk: nhả trong lúc chém thì chém xong đứng");
+            }
+
+            [Test]
+            public void Buffered_attack_with_a_side_key_held_reasserts_it()
+            {
+                Rig r = Run(Make("M7", 3000, 576), Keys(36, t => (t == 0 ? "U" : "") + (t >= 21 ? "R" : "") + (t == 22 ? "A" : "")));
+                Assert.AreEqual("4/3013,432", Trace(r, 25).Split(' ')[0]);
+                Assert.AreEqual("0001", r.Flags[25], "native atk_reassert_b_R_outer t25: e[3] vẫn 1");
+                Assert.AreEqual("4/3013,432 1/3013,432 1/3026,432", Trace(r, 33), "native t33–t35: chém xong chạy tiếp");
+            }
+
+            [Test]
+            public void Releasing_one_side_key_reasserts_the_other_held_side()
+            {
+                Rig r = Make("M7", 2600, 576);
+                var seq = new List<string>();
+                for (int t = 0; t < 10; t++)
+                {
+                    if (t == 1) r.Body.KeyDown(AttackSpec.Key.Left);
+                    if (t == 2) r.Body.KeyDown(AttackSpec.Key.Right);
+                    if (t == 5) r.Body.KeyUp(AttackSpec.Key.Right);
+                    r.Body.Step();
+                    seq.Add($"{(int)r.Body.State}/{r.Body.X - PhysicsSpec.Width / 2}");
+                }
+                Assert.AreEqual("0/2600 1/2600 1/2600 1/2613 1/2626 1/2626 1/2613 1/2600 1/2587 1/2574", string.Join(" ", seq),
+                    "native keyup_l_r_rel_r: sqcf.c(I) 0x9415bc nhả phải rồi sqcf.e() đặt lại trái");
+            }
+
+            [Test]
+            public void Ladder_exit_forgets_the_held_side_so_an_attack_does_not_reassert_it()
+            {
+                Rig r = Make("M7", 2411, 576);
+                Run(r, Keys(32, t => t >= 1 ? "U" : ""));
+                int leave = r.Ticks.FindIndex(t => t.state == (int)MoveState.LeaveLadder);
+                r = Run(Make("M7", 2411, 576), Keys(leave + 16, t => (t >= 1 ? "U" : "") + (t == leave + 1 ? "R" : "") + (t == leave + 4 ? "A" : "")));
+                Assert.AreEqual(MoveState.LeaveLadder, (MoveState)r.Ticks[leave + 1].state, "3 không xét phím ngang");
+                Assert.AreEqual("0000", r.Flags[leave + 4], "native exit_then_attack: sqfr.d() xoá bảng, sqcf.e() thấy d[96] = 0 nên xoá ô, không đặt lại");
+                Assert.AreEqual(0, r.Ticks.Last().state);
+            }
         }
     }
 }

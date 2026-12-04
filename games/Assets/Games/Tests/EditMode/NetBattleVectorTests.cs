@@ -89,7 +89,7 @@ namespace Games.Tests
         [Test]
         public void Miss_byte_two_is_a_pet_block()
         {
-            // Byte hụt của BattleTurn: 1 hụt, 2 cản đòn (thú cưng), docs/rules/battle.md#chỉ-số-của-thú-cưng.
+            // Byte hụt của BattleTurn: 1 hụt, 2 cản đòn (thú cưng), game-server/docs/rules/battle.md#chỉ-số-của-thú-cưng.
             byte[] bytes = (byte[])V("s2c BattleTurn", Opcodes.S2C.BattleTurn).Bytes.Clone();
             int n = bytes[5] << 8 | bytes[6];
             int at = 1 + 4 + 2 + n + 7 * 2 + 4;

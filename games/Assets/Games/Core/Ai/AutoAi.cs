@@ -85,7 +85,7 @@ namespace Games.Core.Ai
         public static MobAiWeights MobWeights => MobModel.Clone();
 
         // Tổng và số viên đã thấy, theo bên (0 mình, 1 quái) và loại giá trị.
-        readonly double[,] _sum = new double[2, Kinds], _n = new double[2, Kinds];
+        readonly double[,] _sum = new double[2, Kinds], _count = new double[2, Kinds];
 
         public int Observed { get; private set; }
 
@@ -125,7 +125,7 @@ namespace Games.Core.Ai
                         if (Memory.TryGetValue(_keys[side, kind], out var seen))
                         {
                             _sum[side, kind] += seen.sum;
-                            _n[side, kind] += seen.n;
+                            _count[side, kind] += seen.n;
                         }
         }
 
@@ -133,8 +133,8 @@ namespace Games.Core.Ai
         {
             double prior = Prior(side, kind), weight = PriorWeight(side, kind);
             if (kind == KSkill)
-                return _n[side, kind] > 0 ? _sum[side, kind] / _n[side, kind] : Value(side, KSword) * AutoAiSpec.Prior.SkillSwords;
-            return (prior * weight + _sum[side, kind]) / (weight + _n[side, kind]);
+                return _count[side, kind] > 0 ? _sum[side, kind] / _count[side, kind] : Value(side, KSword) * AutoAiSpec.Prior.SkillSwords;
+            return (prior * weight + _sum[side, kind]) / (weight + _count[side, kind]);
         }
 
         public double Sword(int side) => Value(side, KSword);
@@ -157,7 +157,7 @@ namespace Games.Core.Ai
         void Learn(int side, int kind, double total, double pieces)
         {
             _sum[side, kind] += total;
-            _n[side, kind] += pieces;
+            _count[side, kind] += pieces;
             Observed++;
             string key = _keys[side, kind];
             if (key == null) return;
@@ -341,7 +341,7 @@ namespace Games.Core.Ai
         public static double AnswerValue(Board t, in AiSide mob, in AiSide me, AiStrategy s)
         {
             double v = 0;
-            foreach (MobOption a in MobAi.Options(t, MobModel)) v += a.P * MoveValue(a.Outcome, mob, me, s);
+            foreach (MobOption a in MobAi.Options(t, MobModel)) v += a.Probability * MoveValue(a.Outcome, mob, me, s);
             if (mob.SkillCost > 0 && mob.Mana >= mob.SkillCost)
             {
                 double skill = mob.SkillDamage >= me.Hp ? AutoAiSpec.Kill : mob.SkillDamage;

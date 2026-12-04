@@ -2,7 +2,7 @@ using Games.UI;
 using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
-using P = Games.UI.Specs.HudControlsSpec.Portrait;
+using ControlsPortrait = Games.UI.Specs.HudControlsSpec.Portrait;
 
 namespace Games.Tests
 {
@@ -24,21 +24,21 @@ namespace Games.Tests
         [Test]
         public void Portrait_buttons_match_frida_boxes()
         {
-            (Rect attack, Rect jump, Rect target) = P.Buttons(HudStageSpec.PortraitWidth, HudStageSpec.PortraitHeight, 1068);
+            (Rect attack, Rect jump, Rect target) = ControlsPortrait.Buttons(HudStageSpec.PortraitWidth, HudStageSpec.PortraitHeight, 1068);
             Assert.AreEqual(new Rect(368, 896, 100, 100), attack);
             Assert.AreEqual(new Rect(288, 910, 72, 72), jump);
             Assert.AreEqual(new Rect(424, 844, 44, 44), target);
-            Assert.AreEqual(12, P.Lift(1068));
-            Assert.AreEqual(272, P.AreaHeight(1068));
-            Assert.AreEqual(148, P.CenterUp(1068));
-            Assert.AreEqual(280, jump.x - P.AreaGap);
+            Assert.AreEqual(12, ControlsPortrait.Lift(1068));
+            Assert.AreEqual(272, ControlsPortrait.AreaHeight(1068));
+            Assert.AreEqual(148, ControlsPortrait.CenterUp(1068));
+            Assert.AreEqual(280, jump.x - ControlsPortrait.AreaGap);
         }
 
         [Test]
         public void Lift_is_zero_at_the_minimum_height()
         {
-            Assert.AreEqual(0, P.Lift(889));
-            (Rect attack, _, _) = P.Buttons(HudStageSpec.PortraitWidth, HudStageSpec.PortraitHeight, 889);
+            Assert.AreEqual(0, ControlsPortrait.Lift(889));
+            (Rect attack, _, _) = ControlsPortrait.Buttons(HudStageSpec.PortraitWidth, HudStageSpec.PortraitHeight, 889);
             Assert.AreEqual(HudStageSpec.PortraitHeight - 60 - 100, attack.y);
         }
     }

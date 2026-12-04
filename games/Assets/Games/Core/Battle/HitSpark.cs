@@ -1,5 +1,5 @@
 using System;
-using S = Games.Core.Specs.BattleFighterSpec.Spark;
+using FighterSpark = Games.Core.Specs.BattleFighterSpec.Spark;
 
 namespace Games.Core.Battle
 {
@@ -30,8 +30,8 @@ namespace Games.Core.Battle
         }
 
         public static HitSpark Spawn(int edgeX, int midY, int wait, Random rng) =>
-            new HitSpark(edgeX, midY, edgeX - S.BackX + rng.Next(S.SpreadX), midY + rng.Next(int.MinValue, int.MaxValue) % S.SpreadY,
-                wait, rng.Next(S.StartTicks), rng);
+            new HitSpark(edgeX, midY, edgeX - FighterSpark.BackX + rng.Next(FighterSpark.SpreadX), midY + rng.Next(int.MinValue, int.MaxValue) % FighterSpark.SpreadY,
+                wait, rng.Next(FighterSpark.StartTicks), rng);
 
         public static (int x, int y) Edge(int x, int y, int w, int h, bool right, int now, int max)
         {
@@ -55,13 +55,13 @@ namespace Games.Core.Battle
                 if (Move()) Done = true;
                 return;
             }
-            _stepX = FighterMotion.Speed(X, _toX, S.GlideX) + _rng.Next(S.Jitter);
-            _stepY = FighterMotion.Speed(Y, _toY, S.GlideY) + _rng.Next(S.Jitter);
+            _stepX = FighterMotion.Speed(X, _toX, FighterSpark.GlideX) + _rng.Next(FighterSpark.Jitter);
+            _stepY = FighterMotion.Speed(Y, _toY, FighterSpark.GlideY) + _rng.Next(FighterSpark.Jitter);
             if (!Move()) return;
-            _toX = X + _rng.Next(S.DriftX);
-            _toY = Y + S.Floor + _rng.Next(S.FallSpread);
-            _stepX = FighterMotion.Speed(X, _toX, S.FallX) + _rng.Next(S.Jitter);
-            _stepY = FighterMotion.Speed(Y, _toY, S.FallY) + _rng.Next(S.Jitter);
+            _toX = X + _rng.Next(FighterSpark.DriftX);
+            _toY = Y + FighterSpark.Floor + _rng.Next(FighterSpark.FallSpread);
+            _stepX = FighterMotion.Speed(X, _toX, FighterSpark.FallX) + _rng.Next(FighterSpark.Jitter);
+            _stepY = FighterMotion.Speed(Y, _toY, FighterSpark.FallY) + _rng.Next(FighterSpark.Jitter);
             _falling = true;
             Move();
         }

@@ -24,11 +24,11 @@ namespace Games.UI.Screens
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();
             float x = (HudStageSpec.Width - Spec.W) / 2, y = (HudStageSpec.Height - Spec.H) / 2;
-            RectTransform box = Hu.Node(block.transform, "Box", x, y, Spec.W, Spec.H, Edge.C);
+            RectTransform box = HudUi.Node(block.transform, "Box", x, y, Spec.W, Spec.H, Edge.C);
             const int border = DialogSpecs.Notice.FrameBorder;
-            Image frame = Hu.Nine(box, "Frame", DialogSpecs.Notice.Frame, border, border, border, border, 0, 0, Spec.W, Spec.H);
+            Image frame = HudUi.Nine(box, "Frame", DialogSpecs.Notice.Frame, border, border, border, border, 0, 0, Spec.W, Spec.H);
             frame.raycastTarget = true;
-            Hu.Txt(box, "Title", "Chat với " + (name ?? ""), Spec.TitleSize, UiColor.Of(Palette.Navy), true, TextAnchor.MiddleCenter, Spec.Pad, Spec.Pad,
+            HudUi.Txt(box, "Title", "Chat với " + (name ?? ""), Spec.TitleSize, UiColor.Of(Palette.Navy), true, TextAnchor.MiddleCenter, Spec.Pad, Spec.Pad,
                 Spec.W - Spec.Pad * 2, Spec.TitleH);
             InputField input = Field(box, "Input", "", Spec.Max, Spec.Pad, Spec.FieldY, Spec.W - Spec.Pad * 2, Spec.FieldH);
             float bx = (Spec.W - Spec.ButtonW * 2 - Spec.ButtonGap) / 2;

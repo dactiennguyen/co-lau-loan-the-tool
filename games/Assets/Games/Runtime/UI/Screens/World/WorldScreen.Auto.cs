@@ -6,8 +6,8 @@ using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Core.World;
 using UnityEngine;
-using P = Games.Core.Specs.AutoFarmSpec.Phase;
-using L = Games.Core.Specs.AutoFarmSpec.Loop;
+using FarmPhase = Games.Core.Specs.AutoFarmSpec.Phase;
+using FarmLoop = Games.Core.Specs.AutoFarmSpec.Loop;
 
 namespace Games.UI.Screens
 {
@@ -147,7 +147,7 @@ namespace Games.UI.Screens
         {
             if (!MapAutoFarm.Active) return false;
             if (!MapAutoFarm.Paused && !MapAutoFarm.Busy && PlayerTouched() && MapAutoFarm.Pause()) ReleaseAutoKeys();
-            return MapAutoFarm.Phase == P.Seeking || MapAutoFarm.Phase == P.Challenging;
+            return MapAutoFarm.Phase == FarmPhase.Seeking || MapAutoFarm.Phase == FarmPhase.Challenging;
         }
 
         static readonly List<UnityEngine.EventSystems.RaycastResult> AutoHits = new List<UnityEngine.EventSystems.RaycastResult>();
@@ -195,16 +195,16 @@ namespace Games.UI.Screens
             MapAutoFarm.CheckPlace(MapId, ZoneNow, now);
             switch (MapAutoFarm.Phase)
             {
-                case P.Seeking:
+                case FarmPhase.Seeking:
                     Seek(now);
                     break;
-                case P.Challenging:
+                case FarmPhase.Challenging:
                     // Nhát chém hết mà không trúng: về tìm lại. Trúng thì OnFight mở hộp VS (_transition); hộp bị huỷ (server từ
                     // chối, hết giờ chờ) mới là thách đấu hỏng (CancelFight → ChallengeFailed).
                     if (_transition == null && _view.Fighting < 0 && _view.Body != null && _view.Body.State != MoveState.Attack)
                         MapAutoFarm.SwingMissed(_challengeKey, now);
                     break;
-                case P.AfterBattle:
+                case FarmPhase.AfterBattle:
                     AfterBattle(now);
                     break;
             }
@@ -230,11 +230,11 @@ namespace Games.UI.Screens
                     _keys.Stick(0);
                     if (!_view.Attack()) break;
                     _challengeKey = key;
-                    MapAutoFarm.Phase = P.Challenging;
+                    MapAutoFarm.Phase = FarmPhase.Challenging;
                     break;
                 default:
                     _keys.Stick(0);
-                    MapAutoFarm.Skip(key, now + L.UnreachableMs);
+                    MapAutoFarm.Skip(key, now + FarmLoop.UnreachableMs);
                     MapAutoFarm.TargetMob = BattleFlowSpec.AutoStop.NoTarget;
                     break;
             }
@@ -267,7 +267,7 @@ namespace Games.UI.Screens
             {
                 if (!Ok(i)) continue;
                 MobWalker w = mobs[i].Walker;
-                float d = Mathf.Abs(w.CenterX - _view.Feet.x) + Mathf.Abs(w.B + w.D - _view.Feet.y);
+                float d = Mathf.Abs(w.CenterX - _view.Feet.x) + Mathf.Abs(w.Y + w.Height - _view.Feet.y);
                 if (d < bestD) (best, bestD) = (i, d);
             }
             if (best >= 0) key = KeyOf(mobs[best], best);
@@ -282,7 +282,7 @@ namespace Games.UI.Screens
             if (_afterAt < 0) _afterAt = now;
             if (_result != null)
             {
-                if (now - _afterAt < L.ResultCloseMs) return;
+                if (now - _afterAt < FarmLoop.ResultCloseMs) return;
                 CloseResult();
             }
             HudState s = _hud.State;
@@ -292,7 +292,7 @@ namespace Games.UI.Screens
             _repaired.Clear();
             _picked.Clear();
             _seek.Reset();
-            MapAutoFarm.Phase = P.Seeking;
+            MapAutoFarm.Phase = FarmPhase.Seeking;
         }
 
         /// <summary>Nhặt một rương trong tầm mỗi tick (mỗi rương một lần); true khi vừa nhặt.</summary>
@@ -301,7 +301,7 @@ namespace Games.UI.Screens
             if (_view == null) return false;
             foreach (GroundDrop d in _view.Drops)
             {
-                if (d.Gone || _picked.Contains(d.Uid) || Mathf.Abs(d.A - _view.Feet.x) > L.PickRangeX || Mathf.Abs(d.B - _view.Feet.y) > L.PickRangeY)
+                if (d.Gone || _picked.Contains(d.Uid) || Mathf.Abs(d.X - _view.Feet.x) > FarmLoop.PickRangeX || Mathf.Abs(d.Y - _view.Feet.y) > FarmLoop.PickRangeY)
                     continue;
                 if (!MayAutoPick(d)) continue;
                 _picked.Add(d.Uid);

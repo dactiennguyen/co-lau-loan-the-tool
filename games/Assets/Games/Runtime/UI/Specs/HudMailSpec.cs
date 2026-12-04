@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Games.UI.Specs
 {
-    // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs
+    // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs: số đo chép từ HudPanels.cs cũ, nay dùng ở MailWindow.cs, MailSendWindow.cs
     public static class HudMailSpec
     {
         public static readonly Rect Box = new Rect(170, 24, 726, 443);
@@ -69,7 +69,7 @@ namespace Games.UI.Specs
             };
         }
 
-        // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs
+        // docs/app/code-sources.md#runtimeuiscreensworldhudhudpanelscs: số đo chép từ HudPanels.cs cũ, nay dùng ở MailWindow.cs, MailSendWindow.cs
         public static class Row
         {
             public const float W = 300, H = 49;

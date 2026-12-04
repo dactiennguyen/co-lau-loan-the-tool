@@ -18,7 +18,10 @@ namespace Games.Core.Battle
         const int Cell = BattleBoardSpec.Cell;
 
         public int Row { get; private set; } = BattleBoardSpec.RowHidden;
-        public int A, B, P, Q;
+        /// <summary>Piece centre now (<c>sqck.A</c>, <c>B</c>).</summary>
+        public int X, Y;
+        /// <summary>Centre the piece moves to (<c>sqck.p</c>, <c>q</c>).</summary>
+        public int TargetX, TargetY;
         public int Delay;
         public int Sheet = -1;
         public int Code = -1;
@@ -50,8 +53,8 @@ namespace Games.Core.Battle
         {
             Code = code;
             Sheet = SheetOf(code);
-            A = P = CellX(col);
-            B = Q = CellY(row);
+            X = TargetX = CellX(col);
+            Y = TargetY = CellY(row);
             Delay = 0;
             _velocity = 0;
             _bounce = -1;
@@ -77,10 +80,10 @@ namespace Games.Core.Battle
         {
             Code = code;
             Sheet = SheetOf(code);
-            A = CellX(fromCol);
-            B = CellY(fromRow);
-            P = CellX(toCol);
-            Q = CellY(toRow);
+            X = CellX(fromCol);
+            Y = CellY(fromRow);
+            TargetX = CellX(toCol);
+            TargetY = CellY(toRow);
             Delay = delay;
             _velocity = 0;
             _bounce = -1;
@@ -89,8 +92,8 @@ namespace Games.Core.Battle
 
         public void Slide(int toCol, int toRow)
         {
-            P = CellX(toCol);
-            Q = CellY(toRow);
+            TargetX = CellX(toCol);
+            TargetY = CellY(toRow);
             Delay = 0;
             _bounce = -1;
             Row = BattleBoardSpec.RowSwap;
@@ -130,10 +133,10 @@ namespace Games.Core.Battle
                     break;
                 case BattleBoardSpec.RowFall:
                     _velocity += BattleBoardSpec.FallStep;
-                    B += _velocity;
-                    if (B >= Q)
+                    Y += _velocity;
+                    if (Y >= TargetY)
                     {
-                        B = Q;
+                        Y = TargetY;
                         Row = BattleBoardSpec.RowIdle;
                         _amplitude = Math.Min(BattleBoardSpec.BounceMax, _velocity * BattleBoardSpec.BounceGain);
                         _bounce = 0;
@@ -141,9 +144,9 @@ namespace Games.Core.Battle
                     }
                     break;
                 case BattleBoardSpec.RowSwap:
-                    A = Toward(A, P, BattleBoardSpec.SwapStep);
-                    B = Toward(B, Q, BattleBoardSpec.SwapStep);
-                    if (A == P && B == Q) Row = BattleBoardSpec.RowIdle;
+                    X = Toward(X, TargetX, BattleBoardSpec.SwapStep);
+                    Y = Toward(Y, TargetY, BattleBoardSpec.SwapStep);
+                    if (X == TargetX && Y == TargetY) Row = BattleBoardSpec.RowIdle;
                     break;
                 case BattleBoardSpec.RowBox:
                     if (_box >= 0) _box -= BattleBoardSpec.BoxStep;
@@ -156,7 +159,7 @@ namespace Games.Core.Battle
         public PieceDraw Draw(float alpha = 0)
         {
             alpha = Clamp01(alpha);
-            var d = new PieceDraw { X = A, Y = B, ScaleX = 1, ScaleY = 1, PivotY = B, Clip = -1, Action = Row, Frame = 0 };
+            var d = new PieceDraw { X = X, Y = Y, ScaleX = 1, ScaleY = 1, PivotY = Y, Clip = -1, Action = Row, Frame = 0 };
             d.Visible = Sheet >= 0 && Row != BattleBoardSpec.RowHidden && !(Row == BattleBoardSpec.RowBox && _box < 0);
             if (!d.Visible) return d;
             if (Row == BattleBoardSpec.RowClear)
@@ -172,16 +175,16 @@ namespace Games.Core.Battle
             if (Row == BattleBoardSpec.RowFall)
             {
                 if (Delay > 0) return d;
-                d.Shift = Math.Min(Q - B, (_velocity + BattleBoardSpec.FallStep) * alpha);
+                d.Shift = Math.Min(TargetY - Y, (_velocity + BattleBoardSpec.FallStep) * alpha);
                 d.ScaleY = Stretch(BattleGeometry.Round(_velocity + BattleBoardSpec.FallStep * alpha));
                 d.ScaleX = Widen(d.ScaleY);
-                d.PivotY = B;
+                d.PivotY = Y;
                 return d;
             }
             if (Row == BattleBoardSpec.RowSwap)
             {
-                d.X = A + Math.Sign(P - A) * Math.Min(Math.Abs(P - A), BattleBoardSpec.SwapStep * alpha);
-                d.Y = B + Math.Sign(Q - B) * Math.Min(Math.Abs(Q - B), BattleBoardSpec.SwapStep * alpha);
+                d.X = X + Math.Sign(TargetX - X) * Math.Min(Math.Abs(TargetX - X), BattleBoardSpec.SwapStep * alpha);
+                d.Y = Y + Math.Sign(TargetY - Y) * Math.Min(Math.Abs(TargetY - Y), BattleBoardSpec.SwapStep * alpha);
                 return d;
             }
             if (_bounce >= 0)
@@ -191,7 +194,7 @@ namespace Games.Core.Battle
                 d.ScaleY = 1 - BattleBoardSpec.BounceSquash * w;
                 d.ScaleX = Widen(d.ScaleY);
                 d.Shift = w;
-                d.PivotY = B + BattleBoardSpec.Half;
+                d.PivotY = Y + BattleBoardSpec.Half;
             }
             return d;
         }

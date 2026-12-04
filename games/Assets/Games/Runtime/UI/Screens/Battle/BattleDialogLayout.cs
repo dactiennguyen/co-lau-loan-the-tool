@@ -3,8 +3,8 @@ using Games.Core.Battle;
 using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
-using C = Games.UI.Specs.BattleUiSpec.Chat;
-using D = Games.UI.Specs.HudFrameSpec.Dialog;
+using ChatUi = Games.UI.Specs.BattleUiSpec.Chat;
+using FrameDialog = Games.UI.Specs.HudFrameSpec.Dialog;
 
 namespace Games.UI.Screens
 {
@@ -15,11 +15,11 @@ namespace Games.UI.Screens
             public Rect Frame, Plate, Pane;
         }
 
-        static float PadLeft => D.FrameSlice.x;
-        static float PadRight => D.FrameSlice.y;
-        static float PadBottom => D.FrameSlice.w;
+        static float PadLeft => FrameDialog.FrameSlice.x;
+        static float PadRight => FrameDialog.FrameSlice.y;
+        static float PadBottom => FrameDialog.FrameSlice.w;
 
-        static float PadTop => D.FrameSlice.z;
+        static float PadTop => FrameDialog.FrameSlice.z;
 
         // docs/app/battle-ui.md#hàng-có-padtop-âm
         public static (float row, float top) PaddedRow(float padTop, float actorH, float padBottom = 0)
@@ -31,9 +31,9 @@ namespace Games.UI.Screens
         // docs/app/battle-ui.md#khung-hộp-kỹ-năng-và-túi-đồ
         public static Boxed Box(float paneW, float paneH, float stageW = HudStageSpec.Width, float stageH = HudStageSpec.Height)
         {
-            (float row, float top) title = PaddedRow(-PadTop - BattleUiSpec.Frame.TitleRise, D.PlateH);
+            (float row, float top) title = PaddedRow(-PadTop - BattleUiSpec.Frame.TitleRise, FrameDialog.PlateH);
             float plateTop = PadTop + title.top, paneTop = PadTop + title.row;
-            float column = Math.Max(D.PlateW, paneW);
+            float column = Math.Max(FrameDialog.PlateW, paneW);
             float w = PadLeft + column + PadRight, h = paneTop + paneH + PadBottom;
             float x = Mathf.Floor((stageW - w) / 2);
             float bottom = DialogSpec.Ask.Space + Mathf.Floor((stageH - DialogSpec.Ask.Space - h) / 2);
@@ -41,12 +41,12 @@ namespace Games.UI.Screens
             return new Boxed
             {
                 Frame = new Rect(x, y, w, h),
-                Plate = new Rect(x + PadLeft + Mathf.Floor((column - D.PlateW) / 2), y + plateTop, D.PlateW, D.PlateH),
+                Plate = new Rect(x + PadLeft + Mathf.Floor((column - FrameDialog.PlateW) / 2), y + plateTop, FrameDialog.PlateW, FrameDialog.PlateH),
                 Pane = new Rect(x + PadLeft, y + paneTop, paneW, paneH),
             };
         }
 
-        static (float row, float top) SettingsTitle => PaddedRow(-PadTop - BattleUiSpec.Settings.TitleLift, D.PlateH);
+        static (float row, float top) SettingsTitle => PaddedRow(-PadTop - BattleUiSpec.Settings.TitleLift, FrameDialog.PlateH);
 
         // docs/app/battle-ui.md#vị-trí-từng-phần-cài-đặt-trận
         public static float SettingsPlateTop => PadTop + SettingsTitle.top;
@@ -64,14 +64,14 @@ namespace Games.UI.Screens
         public static float SettingsRowH => BattleUiSpec.Settings.HeaderH + BattleUiSpec.Settings.SliderH + SettingsMarks.row;
 
         // docs/app/battle-ui.md#vị-trí-từng-phần-chat-trong-trận
-        public static float ChatInsetStart => C.DialogPad + DialogSpec.Ask.Space + C.TablePad;
+        public static float ChatInsetStart => ChatUi.DialogPad + DialogSpec.Ask.Space + ChatUi.TablePad;
 
-        public static float ChatInsetEnd => C.TablePad + C.DialogPad;
+        public static float ChatInsetEnd => ChatUi.TablePad + ChatUi.DialogPad;
 
         public static Rect Chat(float labelW, float stageW = HudStageSpec.Width, float stageH = HudStageSpec.Height, float bottom = BattleLayoutSpec.ChatBox.Bottom)
         {
             float w = ChatInsetStart + labelW + ChatInsetEnd;
-            float h = ChatInsetStart + C.LabelH + C.FieldTop + C.FieldH + C.ButtonTop + C.ButtonH + ChatInsetEnd;
+            float h = ChatInsetStart + ChatUi.LabelH + ChatUi.FieldTop + ChatUi.FieldH + ChatUi.ButtonTop + ChatUi.ButtonH + ChatInsetEnd;
             return new Rect(BattleGeometry.Round((stageW - w) / 2), stageH - bottom - h, w, h);
         }
 

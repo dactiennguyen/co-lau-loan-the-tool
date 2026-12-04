@@ -163,7 +163,7 @@ namespace Games.Tests
         [Test]
         public void Column_1006_burst_uses_the_action_own_anchor_36_without_mirroring()
         {
-            FxSheet sheet = Bu.Art.Fx(1006 * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix);
+            FxSheet sheet = BattleUi.Art.Fx(1006 * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix);
             Assert.AreEqual(36, sheet.Action(1).Anchor, "sqdv.d của động tác 1 (sqc.a(sql, III) 0x6dd388)");
             SkillEffect e = Effect(Plan(1006, 0, None, None).Spawns[0]);
             List<int> shown = Run(e, 28);
@@ -173,7 +173,7 @@ namespace Games.Tests
             e.Present();
             RectTransform view = _host.transform.GetChild(_host.transform.childCount - 1).Find("Sheet").GetComponent<RectTransform>();
             float h = sheet.Action(1).Height / (float)SkillFxSpec.SheetDivisor;
-            Assert.AreEqual(new Vector2(0, h) * Bu.S, view.anchoredPosition, "sqnv.a_ 0x16c2578: (801, 420) trái + đáy");
+            Assert.AreEqual(new Vector2(0, h) * BattleUi.Scale, view.anchoredPosition, "sqnv.a_ 0x16c2578: (801, 420) trái + đáy");
             Assert.Greater(view.localScale.x, 0, "h = 0, không lật");
         }
 
@@ -276,7 +276,7 @@ namespace Games.Tests
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
             var rng = new System.Random(5);
             var effects = new EffectsLayer(_host.transform, rng);
-            Transform bursts = Bu.Node(_host.transform, "Bursts");
+            Transform bursts = BattleUi.Node(_host.transform, "Bursts");
             new SwordEffect(_host.transform, bursts, new SkillSword { Side = 0, Burst = 1, X = 801, Y = 384, SlashX = 274, SlashY = 420 }, effects, rng);
             int[] waits = effects.BurstStates.Select(b => b.delay).ToArray();
             Assert.AreEqual(6, waits.Length);
@@ -430,12 +430,12 @@ namespace Games.Tests
             foreach (int code in named)
             {
                 Assert.AreEqual("skill_" + code, SkillScript.SkillSound(code), code + ": sqfp.h[] 0xc7c3cc, append(I) 0xc7c9dc (fix2/snd_decode.out)");
-                Assert.IsNotNull(Bu.Art.Sound("skill_" + code), "BattleArt skill_" + code);
+                Assert.IsNotNull(BattleUi.Art.Sound("skill_" + code), "BattleArt skill_" + code);
             }
             foreach (int code in Enumerable.Range(1000, 9).Concat(Enumerable.Range(2000, 9)).Concat(Enumerable.Range(4000, 9)))
                 Assert.AreEqual(Array.IndexOf(named, code) >= 0 || Array.IndexOf(SkillScriptSpec.Sword.Codes, code) >= 0, SkillScript.SkillSound(code) != null, code.ToString());
             Assert.IsNull(SkillScript.SkillSound(3000));
-            foreach (string key in SkillScriptSpec.Sword.Sounds) Assert.IsNotNull(Bu.Art.Sound(key), key);
+            foreach (string key in SkillScriptSpec.Sword.Sounds) Assert.IsNotNull(BattleUi.Art.Sound(key), key);
         }
     }
 }

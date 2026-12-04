@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Net;
 using Games.Core.Specs;
-using P = Games.Core.Specs.AutoFarmSpec.Phase;
-using T = Games.Core.Specs.AutoFarmSpec.Text;
+using FarmPhase = Games.Core.Specs.AutoFarmSpec.Phase;
+using FarmText = Games.Core.Specs.AutoFarmSpec.Text;
 
 namespace Games.Core.Battle
 {
@@ -16,9 +16,11 @@ namespace Games.Core.Battle
     public static class MapAutoFarm
     {
         public static int TargetMob = BattleFlowSpec.AutoStop.NoTarget;
-        public static string Q;
+        /// <summary>Status text, e.g. the pause notice (<c>sqb.Q</c>; read only by the uncalled getter <c>sqb.f()</c>).</summary>
+        public static string StatusText;
         public static int Phase = BattleFlowSpec.AutoStop.Idle;
-        public static long I;
+        /// <summary>Time of the last stop, ms (<c>sqb.I</c>).</summary>
+        public static long StoppedAtMs;
         public static bool HoldingKey;
         public static Action<int> KeyUp;
         public static Func<bool> PathWalking;
@@ -36,13 +38,13 @@ namespace Games.Core.Battle
         public static Action<string> Toast;
 
         /// <summary><c>sqb.a()</c>: đang tự động (cả lúc tạm dừng, trong trận).</summary>
-        public static bool Active => Phase != P.Off;
+        public static bool Active => Phase != FarmPhase.Off;
 
         /// <summary><c>sqb.b()</c>.</summary>
-        public static bool Paused => Phase == P.Paused;
+        public static bool Paused => Phase == FarmPhase.Paused;
 
         /// <summary><c>sqb.d()</c>: trong trận.</summary>
-        public static bool Busy => Phase == P.Battle || Phase == P.BattleAlt;
+        public static bool Busy => Phase == FarmPhase.Battle || Phase == FarmPhase.BattleAlt;
 
         static void Post(byte[] payload) => Send?.Invoke(payload);
 
@@ -52,9 +54,9 @@ namespace Games.Core.Battle
             ReleaseKey();
             if (PathWalking != null && PathWalking()) StopPathWalk?.Invoke();
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
-            Q = null;
+            StatusText = null;
             Phase = BattleFlowSpec.AutoStop.Idle;
-            I = nowMs;
+            StoppedAtMs = nowMs;
         }
 
         static void ReleaseKey()
@@ -88,9 +90,9 @@ namespace Games.Core.Battle
                 return "";
             }
             if (Active) return "";
-            if (s == null || s.Mobs.Count == 0) return T.PickMob;
-            if (level < Clock.Level) return T.Level(Clock.Level);
-            if (Clock.Known && Clock.Left(now) <= 0) return T.OutOfTime;
+            if (s == null || s.Mobs.Count == 0) return FarmText.PickMob;
+            if (level < Clock.Level) return FarmText.Level(Clock.Level);
+            if (Clock.Known && Clock.Left(now) <= 0) return FarmText.OutOfTime;
             return null;
         }
 
@@ -101,12 +103,12 @@ namespace Games.Core.Battle
             Map = map;
             Zone = zone;
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
-            Q = null;
+            StatusText = null;
             ChallengeFails = 0;
             SkipUntil.Clear();
             _missMob = -1;
             _misses = 0;
-            Phase = P.Waiting;
+            Phase = FarmPhase.Waiting;
             Post(AutoMessages.Begin(Running.Mobs, Running.Flags));
         }
 
@@ -121,9 +123,9 @@ namespace Games.Core.Battle
             if (st == null) return;
             Clock.Set(st.Running, st.LeftMs, st.FreeUsedMs, st.FreeMaxMs, st.Level, now);
             if (!string.IsNullOrEmpty(st.Text)) Toast?.Invoke(st.Text);
-            if (st.Kind == AutoMessages.Start && Phase == P.Waiting)
+            if (st.Kind == AutoMessages.Start && Phase == FarmPhase.Waiting)
             {
-                if (st.Code == AutoMessages.Ok && st.Running) Phase = P.Seeking;
+                if (st.Code == AutoMessages.Ok && st.Running) Phase = FarmPhase.Seeking;
                 else Stop(now);
             }
             else if (st.Kind == AutoMessages.Push && Active && !Paused && !st.Running) Stop(now);
@@ -154,11 +156,11 @@ namespace Games.Core.Battle
         /// Trả true khi đã tạm dừng.</summary>
         public static bool Pause()
         {
-            if (Phase == P.Off || Busy || Paused) return false;
+            if (Phase == FarmPhase.Off || Busy || Paused) return false;
             ReleaseKey();
             if (PathWalking != null && PathWalking()) StopPathWalk?.Invoke();
-            Q = T.Paused;
-            Phase = P.Paused;
+            StatusText = FarmText.Paused;
+            Phase = FarmPhase.Paused;
             Post(AutoMessages.End(AutoMessages.StopPlain));
             return true;
         }
@@ -167,7 +169,7 @@ namespace Games.Core.Battle
         public static void Resume(int map, int zone, long now)
         {
             if (!Paused) return;
-            if (map != Map || Running == null) StopWith(T.LeftMap, now);
+            if (map != Map || Running == null) StopWith(FarmText.LeftMap, now);
             else Begin(Running, map, zone);
         }
 
@@ -181,7 +183,7 @@ namespace Games.Core.Battle
         /// <summary>Tick (<c>sqb.a(sqir)</c>): ở C = 2 hay 6 mà bản đồ hay khu khác lúc bắt đầu thì dừng có lời.</summary>
         public static void CheckPlace(int map, int zone, long now)
         {
-            if ((Phase == P.Seeking || Phase == P.AfterBattle) && (map != Map || zone != Zone)) StopWith(T.LeftMap, now);
+            if ((Phase == FarmPhase.Seeking || Phase == FarmPhase.AfterBattle) && (map != Map || zone != Zone)) StopWith(FarmText.LeftMap, now);
         }
 
         // docs/app/auto-fight-original.md#thanh-hud-comgbsqj
@@ -217,8 +219,8 @@ namespace Games.Core.Battle
         /// thì trả false: người chơi tự đánh tay.</summary>
         public static bool EnteredBattle()
         {
-            if (Phase != P.Seeking && Phase != P.Challenging) return false;
-            Phase = P.Battle;
+            if (Phase != FarmPhase.Seeking && Phase != FarmPhase.Challenging) return false;
+            Phase = FarmPhase.Battle;
             ChallengeFails = 0;
             _missMob = -1;
             _misses = 0;
@@ -228,7 +230,7 @@ namespace Games.Core.Battle
         /// <summary>Trận xong: C = 6 (nhặt, sửa rồi về 2).</summary>
         public static void LeftBattle()
         {
-            if (Busy) Phase = P.AfterBattle;
+            if (Busy) Phase = FarmPhase.AfterBattle;
         }
 
         /// <summary>Lời thách đấu không thành trận (hộp VS huỷ, hay đã chém mà không mở trận: server từ chối, chém trượt): bỏ con
@@ -236,11 +238,11 @@ namespace Games.Core.Battle
         /// <see cref="AutoFarmSpec.Loop.ChallengeTries"/> lần liền thì dừng. Số lần và thời gian bỏ là của bản làm lại.</summary>
         public static void ChallengeFailed(long mob, long now)
         {
-            if (Phase != P.Challenging && Phase != P.Seeking) return;
+            if (Phase != FarmPhase.Challenging && Phase != FarmPhase.Seeking) return;
             if (mob >= 0) SkipUntil[mob] = now + AutoFarmSpec.Loop.UnreachableMs;
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
-            Phase = P.Seeking;
-            if (++ChallengeFails >= AutoFarmSpec.Loop.ChallengeTries) StopWith(T.CantEnter, now);
+            Phase = FarmPhase.Seeking;
+            if (++ChallengeFails >= AutoFarmSpec.Loop.ChallengeTries) StopWith(FarmText.CantEnter, now);
         }
 
         /// <summary>
@@ -250,8 +252,8 @@ namespace Games.Core.Battle
         /// </summary>
         public static void SwingMissed(long mob, long now)
         {
-            if (Phase != P.Challenging) return;
-            Phase = P.Seeking;
+            if (Phase != FarmPhase.Challenging) return;
+            Phase = FarmPhase.Seeking;
             if (mob != _missMob)
             {
                 _missMob = mob;

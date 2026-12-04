@@ -18,11 +18,11 @@ namespace Games.UI.Screens
 
         public HudActionButton(Transform parent)
         {
-            _node = Hu.Node(parent, "Action", 0, 0, Spec.W, Spec.H, Edge.BL);
-            _art = Hu.Nine(_node, "Background", Spec.Up, Spec.Slice, Spec.Slice, Spec.Slice, Spec.Slice, 0, 0, Spec.W, Spec.H);
+            _node = HudUi.Node(parent, "Action", 0, 0, Spec.W, Spec.H, Edge.BL);
+            _art = HudUi.Nine(_node, "Background", Spec.Up, Spec.Slice, Spec.Slice, Spec.Slice, Spec.Slice, 0, 0, Spec.W, Spec.H);
             _up = _art.sprite;
-            _down = Hu.Sliced(Spec.Down, new Vector4(Spec.Slice, Spec.Slice, Spec.Slice, Spec.Slice));
-            _label = Hu.Txt(_node, "Label", "", Spec.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.W, Spec.H);
+            _down = HudUi.Sliced(Spec.Down, new Vector4(Spec.Slice, Spec.Slice, Spec.Slice, Spec.Slice));
+            _label = HudUi.Txt(_node, "Label", "", Spec.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.W, Spec.H);
             _label.raycastTarget = false;
             _art.raycastTarget = true;
             _art.gameObject.AddComponent<HudActionPress>().button = this;
@@ -52,7 +52,7 @@ namespace Games.UI.Screens
         internal void Place((int w, int h) stage, bool portrait)
         {
             (int x, int bottom) = At(stage.w, stage.h, portrait);
-            Hu.Put(_node, Edge.BL, x, HudStageSpec.Height - bottom - Spec.H, Spec.W, Spec.H);
+            HudUi.Put(_node, Edge.BL, x, HudStageSpec.Height - bottom - Spec.H, Spec.W, Spec.H);
         }
 
         // docs/app/battle-ui.md#nút-lệnh-của-hud-comgtsqag
@@ -69,7 +69,7 @@ namespace Games.UI.Screens
         {
             Pressed = down;
             if (_up != null && _down != null) _art.sprite = down ? _down : _up;
-            Hu.Put(_label.rectTransform, 0, down ? Spec.PressDrop : 0, Spec.W, Spec.H);
+            HudUi.Put(_label.rectTransform, 0, down ? Spec.PressDrop : 0, Spec.W, Spec.H);
         }
 
         internal void Release(bool inside)

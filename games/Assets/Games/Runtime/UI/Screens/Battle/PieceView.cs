@@ -17,10 +17,10 @@ namespace Games.UI.Screens
 
         public PieceView(Transform parent, int index)
         {
-            _clip = Bu.Node(parent, "Piece " + index);
+            _clip = BattleUi.Node(parent, "Piece " + index);
             _mask = _clip.gameObject.AddComponent<RectMask2D>();
             _mask.enabled = false;
-            _scale = Bu.Node(_clip, "Scale");
+            _scale = BattleUi.Node(_clip, "Scale");
         }
 
         public bool Free => Motion.Row == BattleBoardSpec.RowHidden && Motion.Delay == 0;
@@ -44,8 +44,8 @@ namespace Games.UI.Screens
             }
             float box = d.Clip >= 0 ? d.Clip : BattleBoardSpec.Cell;
             _mask.enabled = d.Clip >= 0;
-            Bu.Box(_clip, d.X - box / 2, d.Y - box / 2, box, box);
-            Bu.At(_scale, box / 2, d.PivotY - d.Y + box / 2 + d.Shift);
+            BattleUi.Box(_clip, d.X - box / 2, d.Y - box / 2, box, box);
+            BattleUi.At(_scale, box / 2, d.PivotY - d.Y + box / 2 + d.Shift);
             _scale.localScale = new Vector3(d.ScaleX, d.ScaleY, 1);
             view.Show(d.Action, d.Frame, 0, d.Y - d.PivotY);
         }

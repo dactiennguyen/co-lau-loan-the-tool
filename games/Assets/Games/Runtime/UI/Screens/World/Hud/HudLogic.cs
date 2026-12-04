@@ -155,7 +155,7 @@ namespace Games.UI.Screens
         {
             if (x == null) return;
             var rt = (RectTransform)transform;
-            float v = x(Bu.StageSize().w) * HudStageSpec.Scale;
+            float v = x(BattleUi.StageSize().w) * HudStageSpec.Scale;
             if (!Mathf.Approximately(rt.anchoredPosition.x, v)) rt.anchoredPosition = new Vector2(v, rt.anchoredPosition.y);
         }
     }
@@ -166,7 +166,7 @@ namespace Games.UI.Screens
         {
             if (StageMode.Portrait) return; // vùng dọc cố định theo sqag.a(w, h, true): HudControls đặt một lần
             var rt = (RectTransform)transform;
-            (int sw, int sh) = Bu.StageSize();
+            (int sw, int sh) = BattleUi.StageSize();
             float w = HudControlsSpec.Stick.AreaWidth(sw) * HudStageSpec.Scale, h = HudControlsSpec.Stick.AreaHeight(sh) * HudStageSpec.Scale;
             if (!Mathf.Approximately(rt.sizeDelta.x, w) || !Mathf.Approximately(rt.sizeDelta.y, h)) rt.sizeDelta = new Vector2(w, h);
             if (!Mathf.Approximately(rt.anchoredPosition.y, h)) rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, h);

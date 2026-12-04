@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using Games.Core.Specs;
-using C = Games.Core.Specs.SkillTreeSpec.Check;
-using T = Games.Core.Specs.SkillTreeSpec.Detail;
-using A = Games.Core.Specs.SkillTreeSpec.Auto;
-using L = Games.Core.Specs.SkillTreeSpec.Line;
+using TreeCheck = Games.Core.Specs.SkillTreeSpec.Check;
+using TreeDetail = Games.Core.Specs.SkillTreeSpec.Detail;
+using TreeAuto = Games.Core.Specs.SkillTreeSpec.Auto;
+using TreeLine = Games.Core.Specs.SkillTreeSpec.Line;
 
 namespace Games.Core.Skills
 {
@@ -27,36 +27,36 @@ namespace Games.Core.Skills
         // docs/app/checklist/05-skill-select-logic.md#đối-chiếu-codex-bước-3
         public static int Check(IReadOnlyList<SkillDef> tree, int[] levels, int slot, int charLevel, int points)
         {
-            if (tree == null || levels == null || slot < 0 || slot >= tree.Count || slot >= levels.Length) return C.BadSlot;
+            if (tree == null || levels == null || slot < 0 || slot >= tree.Count || slot >= levels.Length) return TreeCheck.BadSlot;
             SkillDef d = tree[slot];
             int f = levels[slot];
             if (f == 0 && d.Prerequisite != SkillTreeSpec.NoPrerequisite)
             {
                 int pre = IndexOf(tree, d.Prerequisite);
-                if (pre < 0 || pre >= levels.Length) return C.BadSlot;
-                if (levels[pre] == 0) return C.NeedPrerequisite;
+                if (pre < 0 || pre >= levels.Length) return TreeCheck.BadSlot;
+                if (levels[pre] == 0) return TreeCheck.NeedPrerequisite;
             }
-            if (f >= d.Levels.Count) return C.Maxed;
+            if (f >= d.Levels.Count) return TreeCheck.Maxed;
             SkillLevel next = d.Levels[f];
-            if (charLevel < next.CharLevel) return C.NeedLevel;
-            if (points < next.Points) return C.NeedPoints;
-            return C.Ok;
+            if (charLevel < next.CharLevel) return TreeCheck.NeedLevel;
+            if (points < next.Points) return TreeCheck.NeedPoints;
+            return TreeCheck.Ok;
         }
 
         public static string Message(int code, IReadOnlyList<SkillDef> tree, int[] levels, int slot)
         {
-            if (code == C.Ok || code == C.BadSlot || tree == null || slot < 0 || slot >= tree.Count) return null;
+            if (code == TreeCheck.Ok || code == TreeCheck.BadSlot || tree == null || slot < 0 || slot >= tree.Count) return null;
             SkillDef d = tree[slot];
             int f = levels != null && slot < levels.Length ? levels[slot] : 0;
             SkillLevel next = f < d.Levels.Count ? d.Levels[f] : null;
             switch (code)
             {
-                case C.Maxed: return C.MaxedText;
-                case C.NeedPrerequisite:
+                case TreeCheck.Maxed: return TreeCheck.MaxedText;
+                case TreeCheck.NeedPrerequisite:
                     int pre = IndexOf(tree, d.Prerequisite);
-                    return C.PrerequisiteHead + (pre >= 0 ? tree[pre].Name : "") + C.PrerequisiteTail;
-                case C.NeedLevel: return C.LevelHead + (next != null ? next.CharLevel : 0);
-                case C.NeedPoints: return C.PointsHead + (next != null ? next.Points : 0) + C.PointsTail;
+                    return TreeCheck.PrerequisiteHead + (pre >= 0 ? tree[pre].Name : "") + TreeCheck.PrerequisiteTail;
+                case TreeCheck.NeedLevel: return TreeCheck.LevelHead + (next != null ? next.CharLevel : 0);
+                case TreeCheck.NeedPoints: return TreeCheck.PointsHead + (next != null ? next.Points : 0) + TreeCheck.PointsTail;
             }
             return null;
         }
@@ -68,7 +68,7 @@ namespace Games.Core.Skills
             return -1;
         }
 
-        static string Mana(SkillLevel l) => T.ManaHead + l.Mana / BattleSkillSpec.ManaPerStep + T.ManaTail;
+        static string Mana(SkillLevel l) => TreeDetail.ManaHead + l.Mana / BattleSkillSpec.ManaPerStep + TreeDetail.ManaTail;
 
         // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4
         public static List<string> Detail(SkillDef d, int level, IReadOnlyList<SkillDef> tree) =>
@@ -80,25 +80,25 @@ namespace Games.Core.Skills
             SkillLevel now = d.At(level), next = d.At(level + 1);
             var lines = new List<DetailLine>
             {
-                new DetailLine(d.Name, L.Regular18, now != null ? L.Learned : L.Red),
-                new DetailLine(T.MaxLevel + d.Levels.Count, L.Regular16, L.Black),
+                new DetailLine(d.Name, TreeLine.Regular18, now != null ? TreeLine.Learned : TreeLine.Red),
+                new DetailLine(TreeDetail.MaxLevel + d.Levels.Count, TreeLine.Regular16, TreeLine.Black),
             };
             if (now != null)
             {
-                lines.Add(next == null ? new DetailLine(T.Maxed, L.Regular16, L.Forest, L.CurrentGap)
-                    : new DetailLine(T.Current + level, L.Regular16, L.Blue, L.CurrentGap));
-                lines.Add(new DetailLine(now.Description, L.Regular14, L.Black));
-                lines.Add(new DetailLine(Mana(now), L.Regular14, L.Black));
+                lines.Add(next == null ? new DetailLine(TreeDetail.Maxed, TreeLine.Regular16, TreeLine.Forest, TreeLine.CurrentGap)
+                    : new DetailLine(TreeDetail.Current + level, TreeLine.Regular16, TreeLine.Blue, TreeLine.CurrentGap));
+                lines.Add(new DetailLine(now.Description, TreeLine.Regular14, TreeLine.Black));
+                lines.Add(new DetailLine(Mana(now), TreeLine.Regular14, TreeLine.Black));
             }
             if (next == null) return lines;
-            lines.Add(now != null ? new DetailLine(T.Next + next.Level, L.Regular16, L.Red, L.NextGap) : new DetailLine(T.NotLearned, L.Regular16, L.Red));
-            lines.Add(new DetailLine(next.Description, L.Regular14, L.Black));
-            lines.Add(new DetailLine(Mana(next), L.Regular14, L.Black));
-            lines.Add(new DetailLine(T.Conditions, L.Regular16, L.Red, L.NextGap));
-            lines.Add(new DetailLine(T.NeedLevel + next.CharLevel, L.Regular16, L.Red));
+            lines.Add(now != null ? new DetailLine(TreeDetail.Next + next.Level, TreeLine.Regular16, TreeLine.Red, TreeLine.NextGap) : new DetailLine(TreeDetail.NotLearned, TreeLine.Regular16, TreeLine.Red));
+            lines.Add(new DetailLine(next.Description, TreeLine.Regular14, TreeLine.Black));
+            lines.Add(new DetailLine(Mana(next), TreeLine.Regular14, TreeLine.Black));
+            lines.Add(new DetailLine(TreeDetail.Conditions, TreeLine.Regular16, TreeLine.Red, TreeLine.NextGap));
+            lines.Add(new DetailLine(TreeDetail.NeedLevel + next.CharLevel, TreeLine.Regular16, TreeLine.Red));
             int pre = d.Prerequisite == SkillTreeSpec.NoPrerequisite || tree == null ? -1 : IndexOf(tree, d.Prerequisite);
-            if (now == null && pre >= 0) lines.Add(new DetailLine(T.NeedSkill + tree[pre].Name, L.Regular16, L.Red));
-            lines.Add(new DetailLine(T.NeedPointsHead + next.Points + T.NeedPointsTail, L.Regular16, L.Red));
+            if (now == null && pre >= 0) lines.Add(new DetailLine(TreeDetail.NeedSkill + tree[pre].Name, TreeLine.Regular16, TreeLine.Red));
+            lines.Add(new DetailLine(TreeDetail.NeedPointsHead + next.Points + TreeDetail.NeedPointsTail, TreeLine.Regular16, TreeLine.Red));
             return lines;
         }
 
@@ -134,7 +134,7 @@ namespace Games.Core.Skills
             return list;
         }
 
-        public static int Toggle(int current, int id) => current == id ? A.None : id;
+        public static int Toggle(int current, int id) => current == id ? TreeAuto.None : id;
 
         // docs/app/checklist/05-skill-select-logic.md#đối-chiếu-codex-bước-3
         public static string Note(IReadOnlyList<OwnedSkill> owned, SkillTree tree, int selected)
@@ -143,12 +143,12 @@ namespace Games.Core.Skills
             if (selected >= 0 && owned != null)
                 foreach (OwnedSkill x in owned)
                     if (x.Id == selected) { o = x; break; }
-            if (o == null) return A.NotUsed;
+            if (o == null) return TreeAuto.NotUsed;
             SkillDef d = tree?.Get(o.Id);
             string name = d != null ? d.Name : BattleSkillSpec.Name(o.Id);
             SkillLevel at = d?.At(o.Level);
             int mana = at != null ? at.Mana : o.Mana;
-            return mana < 1 ? A.Picked + name + A.End : A.Picked + name + A.NeedHead + mana / BattleSkillSpec.ManaPerStep + A.NeedTail;
+            return mana < 1 ? TreeAuto.Picked + name + TreeAuto.End : TreeAuto.Picked + name + TreeAuto.NeedHead + mana / BattleSkillSpec.ManaPerStep + TreeAuto.NeedTail;
         }
     }
 }

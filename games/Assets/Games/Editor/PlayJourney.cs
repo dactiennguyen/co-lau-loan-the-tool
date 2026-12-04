@@ -428,7 +428,7 @@ namespace Games.EditorTools
                 PlatformBody b = world.View.Body;
                 var mobs = world.View.Entities.Mobs.Where(m => m.Node.gameObject.activeSelf).Select(m => m.Walker).ToList();
                 float left = b.X - PhysicsSpec.Width / 2, top = b.Y - PhysicsSpec.Height;
-                MobWalker near = mobs.Where(m => Math.Abs(m.B + m.D - b.Y) < 40).OrderBy(m => Math.Abs(m.A + m.C / 2f - b.X)).FirstOrDefault();
+                MobWalker near = mobs.Where(m => Math.Abs(m.Y + m.Height - b.Y) < 40).OrderBy(m => Math.Abs(m.X + m.Width / 2f - b.X)).FirstOrDefault();
                 if (await CloseNotice(app)) continue;
                 if (near == null)
                 {
@@ -437,12 +437,12 @@ namespace Games.EditorTools
                     await Task.Delay(1500);
                     continue;
                 }
-                float dx = near.A + near.C / 2f - b.X;
+                float dx = near.X + near.Width / 2f - b.X;
                 if (await Guide(app, world)) continue;
                 if (EditorApplication.timeSinceStartup > _nextNote)
                 {
                     _nextNote = EditorApplication.timeSinceStartup + 5;
-                    Log($"Tìm quái: chân ({b.X:0},{b.Y:0}) {b.State}; quái cùng tầng gần nhất ({near.A},{near.B}) dx {dx:0}; {mobs.Count} quái");
+                    Log($"Tìm quái: chân ({b.X:0},{b.Y:0}) {b.State}; quái cùng tầng gần nhất ({near.X},{near.Y}) dx {dx:0}; {mobs.Count} quái");
                 }
                 if (Math.Abs(dx) > 45)
                 {
@@ -466,7 +466,7 @@ namespace Games.EditorTools
                 }
                 Stick(0);
                 await Task.Delay(200);
-                Log($"Chém: chân ({b.X:0},{b.Y:0}) {b.State} phải={b.FacingRight}, quái hộp ({near.A},{near.B},{near.C}x{near.D}), dx {dx:0}");
+                Log($"Chém: chân ({b.X:0},{b.Y:0}) {b.State} phải={b.FacingRight}, quái hộp ({near.X},{near.Y},{near.Width}x{near.Height}), dx {dx:0}");
                 ButtonDownM.Invoke(null, new object[] { GameAction.Attack });
                 await Task.Delay(80);
                 ButtonUpM.Invoke(null, new object[] { GameAction.Attack });

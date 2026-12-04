@@ -111,8 +111,10 @@ namespace Games.Core.World
 
     public sealed class MobWalker
     {
-        public int A, B, C, D;
-        public int PrevA, PrevB;
+        /// <summary>Left, top, width, height (<c>sqkv.A</c>, <c>B</c>, <c>C</c>, <c>D</c>).</summary>
+        public int X, Y, Width, Height;
+        /// <summary>Position at the previous tick, for drawing between ticks.</summary>
+        public int PrevX, PrevY;
         public int Dir, Speed, Index;
         public int Frame;
         public float SpeedScale = 1f;
@@ -124,23 +126,23 @@ namespace Games.Core.World
         public static int RollDir(Random rng) => rng.Next(MobSpec.Walker.DirLeft, MobSpec.Walker.DirRight + 1);
 
         public bool FacingRight => Dir == MobSpec.Walker.DirRight;
-        public float CenterX => A + C / 2f;
-        public int Row => (int)Math.Floor((B + D - MobSpec.Walker.RowLift) / MapSpec.ClientTile);
-        public int HitboxWidth => C - MobSpec.Walker.HitboxTrim;
-        public int HitShift => (C - HitboxWidth) >> 1;
-        public int HitLeft => _hitLeft ?? A + HitShift;
+        public float CenterX => X + Width / 2f;
+        public int Row => (int)Math.Floor((Y + Height - MobSpec.Walker.RowLift) / MapSpec.ClientTile);
+        public int HitboxWidth => Width - MobSpec.Walker.HitboxTrim;
+        public int HitShift => (Width - HitboxWidth) >> 1;
+        public int HitLeft => _hitLeft ?? X + HitShift;
 
         public static MobWalker AtTile(int col, int row, int width, int height, int speed, int dir, int index = 0)
         {
             int tile = (int)MapSpec.ClientTile;
             return new MobWalker
             {
-                A = col * tile + tile - width,
-                B = row * tile + tile - height,
-                C = width,
-                D = height,
-                PrevA = col * tile + tile - width,
-                PrevB = row * tile + tile - height,
+                X = col * tile + tile - width,
+                Y = row * tile + tile - height,
+                Width = width,
+                Height = height,
+                PrevX = col * tile + tile - width,
+                PrevY = row * tile + tile - height,
                 Speed = speed,
                 Dir = dir,
                 Index = index,
@@ -149,14 +151,14 @@ namespace Games.Core.World
 
         public void Record()
         {
-            PrevA = A;
-            PrevB = B;
+            PrevX = X;
+            PrevY = Y;
         }
 
         public void Tick(MobLanes lanes)
         {
             Frame++;
-            _hitLeft = A + HitShift;
+            _hitLeft = X + HitShift;
             if (Speed > 0 && lanes != null) Step(lanes);
         }
 
@@ -165,12 +167,12 @@ namespace Games.Core.World
             _carry += Speed * SpeedScale;
             int dx = (int)_carry;
             _carry -= dx;
-            A += MobSpec.Walker.DirX[Dir] * dx;
-            int front = A + (Dir == MobSpec.Walker.DirRight ? HitboxWidth : 0);
+            X += MobSpec.Walker.DirX[Dir] * dx;
+            int front = X + (Dir == MobSpec.Walker.DirRight ? HitboxWidth : 0);
             int col = (int)Math.Floor(front / MapSpec.ClientTile);
             if (col >= 0 && col < lanes.Cols && !lanes.Open(Row, col)) Turn();
-            if (A < 0) { A = 0; Turn(); }
-            else if (A + C > lanes.Width) { A = lanes.Width - C; Turn(); }
+            if (X < 0) { X = 0; Turn(); }
+            else if (X + Width > lanes.Width) { X = lanes.Width - Width; Turn(); }
         }
 
         void Turn()
@@ -204,7 +206,7 @@ namespace Games.Core.World
         public static (float left, float top, float width) Box(MobWalker w, float nameWidth, int element)
         {
             float total = nameWidth + (ElementIcon(element) >= 0 ? MobSpec.Label.IconSize + MobSpec.Label.IconGap : 0);
-            return (w.CenterX - total / 2f, w.B + MobSpec.Label.LabelOffset - MobSpec.Label.Height / 2, total);
+            return (w.CenterX - total / 2f, w.Y + MobSpec.Label.LabelOffset - MobSpec.Label.Height / 2, total);
         }
     }
 

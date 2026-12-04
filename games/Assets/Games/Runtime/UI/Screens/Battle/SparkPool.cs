@@ -1,7 +1,7 @@
 using Games.Core.Battle;
 using Games.UI.Specs;
 using UnityEngine;
-using F = Games.Core.Specs.BattleFighterSpec;
+using Games.Core.Specs;
 
 namespace Games.UI.Screens
 {
@@ -16,14 +16,14 @@ namespace Games.UI.Screens
 
         public SparkPool(Transform parent, string name, int size, int action, System.Random rng)
         {
-            Root = Bu.Node(parent, name);
+            Root = BattleUi.Node(parent, name);
             _sparks = new HitSpark[size];
             _views = new SheetView[size];
             _action = action;
             _rng = rng;
             for (int i = 0; i < size; i++)
             {
-                _views[i] = new SheetView(Root, "Spark " + i, F.Spark.Sheet, BattleViewSpec.SheetDivisor);
+                _views[i] = new SheetView(Root, "Spark " + i, BattleFighterSpec.Spark.Sheet, BattleViewSpec.SheetDivisor);
                 _views[i].Hide();
             }
         }

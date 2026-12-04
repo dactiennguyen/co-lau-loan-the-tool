@@ -3,7 +3,7 @@ using Games.Core.Battle;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
-using S = Games.Core.Specs.BattleResultSpec;
+using Games.Core.Specs;
 
 namespace Games.UI.Screens
 {
@@ -13,7 +13,7 @@ namespace Games.UI.Screens
         readonly RectTransform _root;
         readonly ResultLayout _layout;
         readonly Image _hpFill, _expFill, _pointsFill;
-        readonly Text _level, _hpText, _expText, _pointsText, _t, _u, _v;
+        readonly Text _level, _hpText, _expText, _pointsText, _expGainText, _pointsGainText, _bonusGainText;
         readonly Image[][] _sparks = new Image[3][];
         bool _closed;
         int _hpCut, _pointsCut;
@@ -27,7 +27,7 @@ namespace Games.UI.Screens
         public static ResultDialogView Open(Transform parent, BattleReward reward)
         {
             CloseShown();
-            (int w, int h) = Bu.StageSize();
+            (int w, int h) = BattleUi.StageSize();
             return _shown = new ResultDialogView(parent, reward, w, h, true);
         }
 
@@ -36,44 +36,44 @@ namespace Games.UI.Screens
         public ResultDialogView(Transform parent, BattleReward reward, int stageW, int stageH, bool ticked)
         {
             _layout = ResultLayout.At(stageW, stageH);
-            Model = new ResultDialogModel(reward, _layout, S.LevelSparkLine);
-            Model.Sound = Bu.Play;
-            Sprite trough = Hu.Art != null ? Hu.Art.Get(S.Art.Trough) : null;
+            Model = new ResultDialogModel(reward, _layout, BattleResultSpec.LevelSparkLine);
+            Model.Sound = BattleUi.Play;
+            Sprite trough = HudUi.Art != null ? HudUi.Art.Get(BattleResultSpec.Art.Trough) : null;
             if (trough != null) Model.Trough = (int)trough.rect.width;
-            _root = Bu.Node(parent, "Result Dialog");
+            _root = BattleUi.Node(parent, "Result Dialog");
             ResultLayout l = _layout;
             (int fx, int fy, int fw, int fh) = l.Frame;
-            Bu.Nine(_root, "Frame", S.Art.Frame, S.FrameSlice, fx, fy, fw, fh);
+            BattleUi.Nine(_root, "Frame", BattleResultSpec.Art.Frame, BattleResultSpec.FrameSlice, fx, fy, fw, fh);
             Stamp(l);
-            _level = Line("Level", ResultText.Level(Model.Level), S.Text.TitleSize, S.TitleLine, l.X + S.LevelX, l.Y + S.LevelY, false);
-            Hu.Img(_root, "Hp Trough", S.Art.Trough, l.X + S.BarX, l.Y + l.HpY, S.TroughW, S.TroughH);
+            _level = Line("Level", ResultText.Level(Model.Level), BattleResultSpec.Text.TitleSize, BattleResultSpec.TitleLine, l.X + BattleResultSpec.LevelX, l.Y + BattleResultSpec.LevelY, false);
+            HudUi.Img(_root, "Hp Trough", BattleResultSpec.Art.Trough, l.X + BattleResultSpec.BarX, l.Y + l.HpY, BattleResultSpec.TroughW, BattleResultSpec.TroughH);
             _hpCut = _root.childCount;
-            _hpFill = Fill("Hp", S.Art.Hp, l.HpY);
-            Hu.Img(_root, "Exp Trough", S.Art.Trough, l.X + S.BarX, l.Y + l.ExpY, S.TroughW, S.TroughH);
-            Hu.Img(_root, "Points Trough", S.Art.Trough, l.X + S.BarX, l.Y + l.PointsY, S.TroughW, S.TroughH);
+            _hpFill = Fill("Hp", BattleResultSpec.Art.Hp, l.HpY);
+            HudUi.Img(_root, "Exp Trough", BattleResultSpec.Art.Trough, l.X + BattleResultSpec.BarX, l.Y + l.ExpY, BattleResultSpec.TroughW, BattleResultSpec.TroughH);
+            HudUi.Img(_root, "Points Trough", BattleResultSpec.Art.Trough, l.X + BattleResultSpec.BarX, l.Y + l.PointsY, BattleResultSpec.TroughW, BattleResultSpec.TroughH);
             _hpText = BarText("Hp Text", l.HpY);
-            _expFill = Fill("Exp", S.Art.Exp, l.ExpY);
+            _expFill = Fill("Exp", BattleResultSpec.Art.Exp, l.ExpY);
             _expText = BarText("Exp Text", l.ExpY);
-            Icon("Exp Icon", S.Art.ExpIcon, S.StarW, l.Y + l.ExpY + S.BarH);
-            Icon("Hp Icon", S.Art.HpIcon, S.HeartW, l.Y + l.HpY + S.BarH);
-            Icon("Points Icon", S.Art.PointsIcon, S.BeanW, l.Y + l.PointsY + S.BarH);
+            Icon("Exp Icon", BattleResultSpec.Art.ExpIcon, BattleResultSpec.StarW, l.Y + l.ExpY + BattleResultSpec.BarH);
+            Icon("Hp Icon", BattleResultSpec.Art.HpIcon, BattleResultSpec.HeartW, l.Y + l.HpY + BattleResultSpec.BarH);
+            Icon("Points Icon", BattleResultSpec.Art.PointsIcon, BattleResultSpec.BeanW, l.Y + l.PointsY + BattleResultSpec.BarH);
             _pointsCut = _root.childCount;
-            _pointsFill = Fill("Points", S.Art.Points, l.PointsY);
+            _pointsFill = Fill("Points", BattleResultSpec.Art.Points, l.PointsY);
             _pointsText = BarText("Points Text", l.PointsY);
-            Rule(l.X + S.RuleX, l.Y + l.RuleY);
-            Line("Collected", S.Text.Collected, S.Text.TitleSize, S.TitleLine, l.X + S.LabelX, l.Y + l.LabelY, false);
-            Icon("Exp Row Icon", S.Art.ExpIcon, S.StarW, l.Y + l.ExpRowY);
-            _t = Line("Exp Gain", "", S.Text.BodySize, S.BodyLine, l.X + S.TextX, l.TextY(l.ExpRowY), false);
-            Icon("Points Row Icon", S.Art.PointsIcon, S.BeanW, l.Y + l.PointsRowY);
-            _u = Line("Points Gain", "", S.Text.BodySize, S.BodyLine, l.X + S.TextX, l.TextY(l.PointsRowY), false);
-            Line("Title", Model.Title, S.Text.TitleSize, S.TitleLine, l.X + S.LabelX, l.Y + l.TitleY, false);
-            Icon("Bonus Row Icon", S.Art.ExpIcon, S.StarW, l.Y + l.BonusRowY);
-            _v = Line("Bonus Gain", "", S.Text.BodySize, S.BodyLine, l.X + S.TextX, l.TextY(l.BonusRowY), false);
+            Rule(l.X + BattleResultSpec.RuleX, l.Y + l.RuleY);
+            Line("Collected", BattleResultSpec.Text.Collected, BattleResultSpec.Text.TitleSize, BattleResultSpec.TitleLine, l.X + BattleResultSpec.LabelX, l.Y + l.LabelY, false);
+            Icon("Exp Row Icon", BattleResultSpec.Art.ExpIcon, BattleResultSpec.StarW, l.Y + l.ExpRowY);
+            _expGainText = Line("Exp Gain", "", BattleResultSpec.Text.BodySize, BattleResultSpec.BodyLine, l.X + BattleResultSpec.TextX, l.TextY(l.ExpRowY), false);
+            Icon("Points Row Icon", BattleResultSpec.Art.PointsIcon, BattleResultSpec.BeanW, l.Y + l.PointsRowY);
+            _pointsGainText = Line("Points Gain", "", BattleResultSpec.Text.BodySize, BattleResultSpec.BodyLine, l.X + BattleResultSpec.TextX, l.TextY(l.PointsRowY), false);
+            Line("Title", Model.Title, BattleResultSpec.Text.TitleSize, BattleResultSpec.TitleLine, l.X + BattleResultSpec.LabelX, l.Y + l.TitleY, false);
+            Icon("Bonus Row Icon", BattleResultSpec.Art.ExpIcon, BattleResultSpec.StarW, l.Y + l.BonusRowY);
+            _bonusGainText = Line("Bonus Gain", "", BattleResultSpec.Text.BodySize, BattleResultSpec.BodyLine, l.X + BattleResultSpec.TextX, l.TextY(l.BonusRowY), false);
             for (int k = 0; k < _sparks.Length; k++)
             {
-                _sparks[k] = new Image[S.Spark.Count];
-                for (int i = 0; i < S.Spark.Count; i++)
-                    _sparks[k][i] = Bu.Sprite(_root, "Spark " + k + "." + i, null, 0, 0, S.Spark.Cell, S.Spark.Cell);
+                _sparks[k] = new Image[BattleResultSpec.Spark.Count];
+                for (int i = 0; i < BattleResultSpec.Spark.Count; i++)
+                    _sparks[k][i] = BattleUi.Sprite(_root, "Spark " + k + "." + i, null, 0, 0, BattleResultSpec.Spark.Cell, BattleResultSpec.Spark.Cell);
             }
             Cut();
             if (ticked) GameTicker.Main.Add(TickPhase.Fx, OnTick);
@@ -85,23 +85,23 @@ namespace Games.UI.Screens
         void Stamp(ResultLayout l)
         {
             (int sx, int sy) = l.Stamp;
-            var sheet = new SheetView(_root, "Stamp", Model.Stamp, S.StampDivisor);
-            if (sheet.Valid && sheet.Action(S.StampAction) != null)
+            var sheet = new SheetView(_root, "Stamp", Model.Stamp, BattleResultSpec.StampDivisor);
+            if (sheet.Valid && sheet.Action(BattleResultSpec.StampAction) != null)
             {
-                sheet.Show(S.StampAction, S.StampStep, sx, sy, false, S.StampAnchor);
+                sheet.Show(BattleResultSpec.StampAction, BattleResultSpec.StampStep, sx, sy, false, BattleResultSpec.StampAnchor);
                 return;
             }
             sheet.Hide();
-            string key = Model.Won ? S.Art.Win : S.Art.Lose;
-            Vector2 size = Bu.Art != null ? Bu.Art.Size(key) : Vector2.zero;
-            float w = size.x / S.StampFallbackFrames, h = size.y;
-            Sprite cell = Bu.Art != null ? Bu.Art.Cell(key, S.StampFallbackFrames, 1, 0, 0) : null;
-            Bu.Sprite(_root, "Stamp Fallback", cell, sx - w, sy - h, w, h);
+            string key = Model.Won ? BattleResultSpec.Art.Win : BattleResultSpec.Art.Lose;
+            Vector2 size = BattleUi.Art != null ? BattleUi.Art.Size(key) : Vector2.zero;
+            float w = size.x / BattleResultSpec.StampFallbackFrames, h = size.y;
+            Sprite cell = BattleUi.Art != null ? BattleUi.Art.Cell(key, BattleResultSpec.StampFallbackFrames, 1, 0, 0) : null;
+            BattleUi.Sprite(_root, "Stamp Fallback", cell, sx - w, sy - h, w, h);
         }
 
         Image Fill(string name, string key, int barY)
         {
-            Image img = Hu.Img(_root, name + " Fill", key, _layout.X + S.BarX, _layout.Y + barY + S.FillDrop, S.TroughW, S.FillH);
+            Image img = HudUi.Img(_root, name + " Fill", key, _layout.X + BattleResultSpec.BarX, _layout.Y + barY + BattleResultSpec.FillDrop, BattleResultSpec.TroughW, BattleResultSpec.FillH);
             img.type = Image.Type.Filled;
             img.fillMethod = Image.FillMethod.Horizontal;
             img.fillOrigin = (int)Image.OriginHorizontal.Left;
@@ -110,33 +110,33 @@ namespace Games.UI.Screens
 
         Text BarText(string name, int barY)
         {
-            float cx = _layout.X + S.BarX + S.BarW / 2f;
-            return Hu.Txt(_root, name, "", S.Text.BarSize, Color.white, true, TextAnchor.UpperCenter, cx - S.TroughW / 2f,
-                _layout.Y + barY + S.FillDrop - CharacterLabelSpec.TextRaise, S.TroughW, S.BarLine, Edge.TL, S.Text.BarOutline, Color.black);
+            float cx = _layout.X + BattleResultSpec.BarX + BattleResultSpec.BarW / 2f;
+            return HudUi.Txt(_root, name, "", BattleResultSpec.Text.BarSize, Color.white, true, TextAnchor.UpperCenter, cx - BattleResultSpec.TroughW / 2f,
+                _layout.Y + barY + BattleResultSpec.FillDrop - CharacterLabelSpec.TextRaise, BattleResultSpec.TroughW, BattleResultSpec.BarLine, Edge.TL, BattleResultSpec.Text.BarOutline, Color.black);
         }
 
         void Icon(string name, string key, int w, int bottom)
         {
-            Hu.Img(_root, name, key, _layout.X + S.IconX - w / 2f, bottom - S.IconH, w, S.IconH);
+            HudUi.Img(_root, name, key, _layout.X + BattleResultSpec.IconX - w / 2f, bottom - BattleResultSpec.IconH, w, BattleResultSpec.IconH);
         }
 
         Text Line(string name, string text, int size, int lineH, int x, int y, bool center)
         {
-            Text t = Bu.Txt(_root, name, text, size, Color.black, center ? TextAnchor.UpperCenter : TextAnchor.UpperLeft, x, y - CharacterLabelSpec.TextRaise,
-                S.PanelW, lineH, Bu.Body);
+            Text t = BattleUi.Txt(_root, name, text, size, Color.black, center ? TextAnchor.UpperCenter : TextAnchor.UpperLeft, x, y - CharacterLabelSpec.TextRaise,
+                BattleResultSpec.PanelW, lineH, BattleUi.Body);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             return t;
         }
 
         void Rule(int x, int y)
         {
-            RectTransform rule = Bu.Node(_root, "Rule");
-            float pixel = Screen.height > 0 ? Bu.StageSize().h / (float)Screen.height : 1;
-            foreach (int[] seg in S.Rule)
+            RectTransform rule = BattleUi.Node(_root, "Rule");
+            float pixel = Screen.height > 0 ? BattleUi.StageSize().h / (float)Screen.height : 1;
+            foreach (int[] seg in BattleResultSpec.Rule)
             {
                 (float x0, float y0, float w, float h) = ResultRule.Rect(seg, pixel);
                 if (w <= 0 || h <= 0) continue;
-                Image img = Bu.Sprite(rule, "Line", null, x + x0, y + y0, w, h);
+                Image img = BattleUi.Sprite(rule, "Line", null, x + x0, y + y0, w, h);
                 img.color = new Color32((byte)(seg[0] >> 16), (byte)(seg[0] >> 8), (byte)seg[0], 255);
             }
         }
@@ -169,15 +169,15 @@ namespace Games.UI.Screens
         {
             if (_root == null) return;
             _level.text = ResultText.Level(Model.Level);
-            _hpFill.fillAmount = Mathf.Clamp01(Model.HpWidth / (float)S.TroughW);
-            _expFill.fillAmount = Mathf.Clamp01(Model.ExpWidth / (float)S.TroughW);
-            _pointsFill.fillAmount = Mathf.Clamp01(Model.PointsWidth / (float)S.TroughW);
+            _hpFill.fillAmount = Mathf.Clamp01(Model.HpWidth / (float)BattleResultSpec.TroughW);
+            _expFill.fillAmount = Mathf.Clamp01(Model.ExpWidth / (float)BattleResultSpec.TroughW);
+            _pointsFill.fillAmount = Mathf.Clamp01(Model.PointsWidth / (float)BattleResultSpec.TroughW);
             _hpText.text = Model.HpText;
             _expText.text = Model.ExpText;
             _pointsText.text = Model.PointsText;
-            _t.text = ResultText.Row(Model.T);
-            _u.text = ResultText.Row(Model.U);
-            _v.text = ResultText.Row(Model.V);
+            _expGainText.text = ResultText.Row(Model.ExpShown);
+            _pointsGainText.text = ResultText.Row(Model.MoneyShown);
+            _bonusGainText.text = ResultText.Row(Model.BonusShown);
             ShowSpark(_sparks[0], Model.ExpSpark);
             ShowSpark(_sparks[1], Model.PointsSpark);
             ShowSpark(_sparks[2], Model.LevelSpark);
@@ -185,15 +185,15 @@ namespace Games.UI.Screens
 
         static void ShowSpark(Image[] dots, ResultSparkle s)
         {
-            bool on = s != null && s.Visible && Bu.Art != null;
-            Sprite cell = on ? Bu.Art.Cell(S.Art.Spark, S.Spark.Columns, 1, s.Frame, 0) : null;
+            bool on = s != null && s.Visible && BattleUi.Art != null;
+            Sprite cell = on ? BattleUi.Art.Cell(BattleResultSpec.Art.Spark, BattleResultSpec.Spark.Columns, 1, s.Frame, 0) : null;
             for (int i = 0; i < dots.Length; i++)
             {
                 dots[i].enabled = on && cell != null;
                 if (!dots[i].enabled) continue;
                 dots[i].sprite = cell;
                 (int x, int y) = s.Dot(i);
-                Bu.Center(dots[i].rectTransform, x, y, S.Spark.Cell, S.Spark.Cell);
+                BattleUi.Center(dots[i].rectTransform, x, y, BattleResultSpec.Spark.Cell, BattleResultSpec.Spark.Cell);
             }
         }
 

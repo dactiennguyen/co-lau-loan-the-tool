@@ -59,7 +59,7 @@ namespace Games.UI.Screens
             MapEntityArt.Mob kind = _view.Entities.Mobs[mob].Kind;
             if (_view.Body != null) MapSpawn.BeforeBattle(_view.Body.State, _view.Body.FacingRight);
             MobWalker walker = _view.Entities.Mobs[mob].Walker;
-            _fightAt = (walker.A + walker.C / 2 - DropSpec.Width / 2, walker.B + walker.D);
+            _fightAt = (walker.X + walker.Width / 2 - DropSpec.Width / 2, walker.Y + walker.Height);
             var target = new BattleTarget
             {
                 MobId = "mob" + mob, Name = kind.name, Level = kind.level, Sprite = kind.sprite, Element = kind.element, Iq = kind.iq, Button = true,
@@ -75,7 +75,7 @@ namespace Games.UI.Screens
         {
             RememberGroundBeforeFight();
             _hud.SetPlayVisible(false);
-            (int w, int h) = Bu.StageSize();
+            (int w, int h) = BattleUi.StageSize();
             _transition = new BattleTransition(Root, w, h, App != null ? App.Character : null,
                 App != null ? App.CharacterOptions : null, target, BattleData.Source, mobSheet);
             _transition.Entered += EnterBattle;

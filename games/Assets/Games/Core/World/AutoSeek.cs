@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Specs;
-using L = Games.Core.Specs.AutoFarmSpec.Loop;
+using FarmLoop = Games.Core.Specs.AutoFarmSpec.Loop;
 
 namespace Games.Core.World
 {
@@ -51,7 +51,7 @@ namespace Games.Core.World
                 _search = null;
                 return Outcome.InRange;
             }
-            if (_masks != null && _next < _masks.Count && _since < L.ReplanTicks)
+            if (_masks != null && _next < _masks.Count && _since < FarmLoop.ReplanTicks)
             {
                 _since++;
                 mask = _masks[_next++];
@@ -61,7 +61,7 @@ namespace Games.Core.World
             {
                 if (_masks != null && _next >= _masks.Count) _failures++;
                 _masks = null;
-                if (_failures >= L.SeekFailures)
+                if (_failures >= FarmLoop.SeekFailures)
                 {
                     Reset();
                     return Outcome.Lost;
@@ -75,7 +75,7 @@ namespace Games.Core.World
             if (st == PathSearch.State.Failed)
             {
                 _search = null;
-                if (++_failures >= L.SeekFailures)
+                if (++_failures >= FarmLoop.SeekFailures)
                 {
                     Reset();
                     return Outcome.Lost;

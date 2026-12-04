@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Battle;
 using UnityEngine;
-using C = Games.Core.Specs.SkillFxSpec.Chain;
-using K = Games.Core.Specs.BattleSkillSpec;
-using X = Games.Core.Specs.SkillFxSpec;
+using ChainFx = Games.Core.Specs.SkillFxSpec.Chain;
+using Games.Core.Specs;
 
 namespace Games.UI.Screens
 {
@@ -22,18 +21,18 @@ namespace Games.UI.Screens
 
         public ChainEffect(Transform parent, SkillSpawn s)
         {
-            _pivot = Bu.Node(parent, "Skill " + s.Sheet);
+            _pivot = BattleUi.Node(parent, "Skill " + s.Sheet);
             _pivot.localScale = new Vector3(s.Scale, s.Scale, 1);
-            Bu.At(_pivot, s.PivotX, s.PivotY);
+            BattleUi.At(_pivot, s.PivotX, s.PivotY);
             _px = s.PivotX;
             _py = s.PivotY;
             _xs = s.Xs;
             _ys = s.Ys;
             _clock = new ChainClock(_xs.Length, s.Delay);
-            int sheet = s.Sheet * K.Stride + K.SheetSuffix;
-            for (int i = 0; i < _xs.Length; i++) _sparks.Add(new SheetView(_pivot, "Spark", sheet, X.SheetDivisor));
+            int sheet = s.Sheet * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix;
+            for (int i = 0; i < _xs.Length; i++) _sparks.Add(new SheetView(_pivot, "Spark", sheet, SkillFxSpec.SheetDivisor));
             _bolt = new LegacyImages(_pivot, "Bolt");
-            if (!X.Open.ChainSparksFirst) _bolt.Root.SetAsFirstSibling();
+            if (!SkillFxSpec.Open.ChainSparksFirst) _bolt.Root.SetAsFirstSibling();
         }
 
         public void Step() => _clock.Step();
@@ -43,19 +42,19 @@ namespace Games.UI.Screens
             for (int i = 0; i < _sparks.Count; i++)
             {
                 if (!Running || i >= _clock.Shown) _sparks[i].Hide();
-                else _sparks[i].ShowTick(0, _clock.SparkTick, _xs[i] - _px, _ys[i] - _py, false, X.AnchorCenter);
+                else _sparks[i].ShowTick(0, _clock.SparkTick, _xs[i] - _px, _ys[i] - _py, false, SkillFxSpec.AnchorCenter);
             }
             _bolt.Begin();
             if (Running)
             {
                 _pieces.Clear();
                 for (int i = 0; i < Math.Max(_clock.Shown - 1, 0); i++) SkillChain.Walk(_xs[i], _ys[i], _xs[i + 1], _ys[i + 1], _pieces);
-                Vector2 diag = Bu.Art != null ? Bu.Art.Size(C.Diagonal) : Vector2.zero, straight = Bu.Art != null ? Bu.Art.Size(C.Straight) : Vector2.zero;
+                Vector2 diag = BattleUi.Art != null ? BattleUi.Art.Size(ChainFx.Diagonal) : Vector2.zero, straight = BattleUi.Art != null ? BattleUi.Art.Size(ChainFx.Straight) : Vector2.zero;
                 float hd = (int)diag.x >> 1, hs = (int)straight.x >> 1;
                 foreach (ChainPiece p in _pieces)
                 {
                     Rect r = p.Diagonal ? new Rect(_clock.Phase * hd, 0, hd, diag.y) : new Rect(_clock.Phase * hs, 0, hs, straight.y);
-                    _bolt.Draw(p.Diagonal ? C.Diagonal : C.Straight, r, p.Transform, p.X - _px, p.Y - _py, p.Anchor);
+                    _bolt.Draw(p.Diagonal ? ChainFx.Diagonal : ChainFx.Straight, r, p.Transform, p.X - _px, p.Y - _py, p.Anchor);
                 }
             }
             _bolt.End();

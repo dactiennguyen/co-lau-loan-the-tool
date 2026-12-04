@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Battle;
 using UnityEngine;
-using K = Games.Core.Specs.BattleSkillSpec;
-using X = Games.Core.Specs.SkillFxSpec;
+using Games.Core.Specs;
 
 namespace Games.UI.Screens
 {
@@ -27,7 +26,7 @@ namespace Games.UI.Screens
         System.Random _rng;
         readonly float _px, _py;
         int _action, _tick, _delay, _anchor;
-        float _a, _b, _p, _q, _vx, _vy, _accel, _speed, _g;
+        float _x, _y, _targetX, _targetY, _vx, _vy, _accel, _speed, _burstX;
         bool _flip;
 
         public bool Running { get; private set; }
@@ -37,20 +36,20 @@ namespace Games.UI.Screens
             _code = s.Sheet;
             _family = s.Fx;
             _burst = burst;
-            _pivot = Bu.Node(parent, "Skill " + s.Sheet);
+            _pivot = BattleUi.Node(parent, "Skill " + s.Sheet);
             _pivot.localScale = new Vector3(s.Scale, s.Scale, 1);
-            Bu.At(_pivot, s.PivotX, s.PivotY);
+            BattleUi.At(_pivot, s.PivotX, s.PivotY);
             _px = s.PivotX;
             _py = s.PivotY;
-            _view = new SheetView(_pivot, "Sheet", s.Sheet * K.Stride + K.SheetSuffix, X.SheetDivisor);
+            _view = new SheetView(_pivot, "Sheet", s.Sheet * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix, SkillFxSpec.SheetDivisor);
             _view.Hide();
             Start(s, screenWidth);
         }
 
         FxAction Act(int id) => _view.Sheet?.Action(id);
 
-        int BoxW(int id) => (Act(id)?.Width ?? 0) / X.SheetDivisor;
-        int BoxH(int id) => (Act(id)?.Height ?? 0) / X.SheetDivisor;
+        int BoxW(int id) => (Act(id)?.Width ?? 0) / SkillFxSpec.SheetDivisor;
+        int BoxH(int id) => (Act(id)?.Height ?? 0) / SkillFxSpec.SheetDivisor;
 
         void Play(int action)
         {
@@ -67,35 +66,35 @@ namespace Games.UI.Screens
         void Start(SkillSpawn s, int screenWidth)
         {
             Running = true;
-            _a = s.X1;
-            _b = s.Y1;
-            _p = s.X2;
-            _q = s.Y2;
+            _x = s.X1;
+            _y = s.Y1;
+            _targetX = s.X2;
+            _targetY = s.Y2;
             _delay = s.Delay;
             _action = -1;
             switch (_family)
             {
                 case SkillFx.Projectile:
                     _flip = s.X1 < s.X2;
-                    _vx = Speed(s.X1, s.X2, K.Flight);
-                    _vy = Speed(s.Y1, s.Y2, K.Flight);
-                    _anchor = Act(0)?.Anchor ?? X.AnchorBottomCenter;
+                    _vx = Speed(s.X1, s.X2, BattleSkillSpec.Flight);
+                    _vy = Speed(s.Y1, s.Y2, BattleSkillSpec.Flight);
+                    _anchor = Act(0)?.Anchor ?? SkillFxSpec.AnchorBottomCenter;
                     Play(0);
                     break;
                 case SkillFx.Ring:
-                    _anchor = X.AnchorCenter;
+                    _anchor = SkillFxSpec.AnchorCenter;
                     Play(_delay > 0 ? 0 : 1);
                     break;
                 case SkillFx.Drop:
                     Play(_delay >= 1 ? 1 : 0);
-                    _a = s.X1 - (BoxW(_action) >> 1);
-                    _b = s.Y1 - BoxH(_action);
-                    _anchor = X.AnchorTopLeft;
+                    _x = s.X1 - (BoxW(_action) >> 1);
+                    _y = s.Y1 - BoxH(_action);
+                    _anchor = SkillFxSpec.AnchorTopLeft;
                     break;
                 case SkillFx.Still:
                     _delay = 0;
-                    _flip = _code == X.IceSheet && s.X2 < screenWidth / 2f;
-                    _anchor = X.AnchorBottomCenter;
+                    _flip = _code == SkillFxSpec.IceSheet && s.X2 < screenWidth / 2f;
+                    _anchor = SkillFxSpec.AnchorBottomCenter;
                     Play(0);
                     _tick = -1;
                     break;
@@ -104,19 +103,19 @@ namespace Games.UI.Screens
                     _delay = 0;
                     bool left = s.X2 < screenWidth / 2f;
                     _flip = left;
-                    _anchor = left ? K.AnchorBottomLeft : K.AnchorBottomRight;
-                    _a = left ? s.X2 - K.LionOffset : s.X2 + K.LionOffset;
-                    _b = s.Y2;
-                    _p = s.X2;
+                    _anchor = left ? BattleSkillSpec.AnchorBottomLeft : BattleSkillSpec.AnchorBottomRight;
+                    _x = left ? s.X2 - BattleSkillSpec.LionOffset : s.X2 + BattleSkillSpec.LionOffset;
+                    _y = s.Y2;
+                    _targetX = s.X2;
                     Play(1);
                     break;
                 }
                 case SkillFx.Palm:
-                    _a = s.X1 - K.PalmBack;
-                    _flip = !(_a < s.X2);
-                    _p = _flip ? s.X2 - K.PalmFlip : s.X2;
-                    _g = s.X2;
-                    _anchor = X.AnchorLeftMiddle;
+                    _x = s.X1 - BattleSkillSpec.PalmBack;
+                    _flip = !(_x < s.X2);
+                    _targetX = _flip ? s.X2 - BattleSkillSpec.PalmFlip : s.X2;
+                    _burstX = s.X2;
+                    _anchor = SkillFxSpec.AnchorLeftMiddle;
                     _speed = 0;
                     _accel = 0;
                     Play(1);
@@ -136,16 +135,16 @@ namespace Games.UI.Screens
                     if (_delay >= 1) { _delay--; return; }
                     if (_action == 0)
                     {
-                        _a = Toward(_a, _p, _vx);
-                        _b = Toward(_b, _q, _vy);
-                        if (_a == _p && _b == _q)
+                        _x = Toward(_x, _targetX, _vx);
+                        _y = Toward(_y, _targetY, _vy);
+                        if (_x == _targetX && _y == _targetY)
                         {
-                            if (_code == X.ColumnSheet)
+                            if (_code == SkillFxSpec.ColumnSheet)
                             {
                                 _flip = false;
-                                _anchor = X.OwnAnchor;
+                                _anchor = SkillFxSpec.OwnAnchor;
                             }
-                            else _anchor = X.AnchorCenter;
+                            else _anchor = SkillFxSpec.AnchorCenter;
                             Play(1);
                         }
                     }
@@ -168,7 +167,7 @@ namespace Games.UI.Screens
                     if (Ended) Running = false;
                     break;
                 case SkillFx.Lion:
-                    if (_action == 1 && _tick == K.LionBurstTick) Bursts(_p, _b, K.LionRowFirst);
+                    if (_action == 1 && _tick == BattleSkillSpec.LionBurstTick) Bursts(_targetX, _y, BattleSkillSpec.LionRowFirst);
                     if (_action == 1 && Ended) Running = false;
                     break;
                 case SkillFx.Palm:
@@ -176,9 +175,9 @@ namespace Games.UI.Screens
                     {
                         _accel++;
                         _speed += _accel;
-                        _a = Toward(_a, _p, _speed);
-                        if (_a != _p) break;
-                        Bursts(_g, _b, K.PalmRowFirst);
+                        _x = Toward(_x, _targetX, _speed);
+                        if (_x != _targetX) break;
+                        Bursts(_burstX, _y, BattleSkillSpec.PalmRowFirst);
                         Play(0);
                     }
                     if (_delay >= 1)
@@ -198,13 +197,13 @@ namespace Games.UI.Screens
         {
             System.Random rng = _rng ??= new System.Random(_code + (int)x);
             int slot = 0;
-            for (int k = 0; k < K.Bursts; k++)
+            for (int k = 0; k < BattleSkillSpec.Bursts; k++)
             {
-                float row = y + first - K.BurstRow * k;
+                float row = y + first - BattleSkillSpec.BurstRow * k;
                 foreach (int side in new[] { -1, 1 })
                 {
-                    int jx = rng.Next(int.MinValue, int.MaxValue) % K.BurstJitterX, jy = rng.Next(int.MinValue, int.MaxValue) % K.BurstJitterY;
-                    Place(slot++, x + side * K.BurstSpread + jx, row + jy, rng.Next(K.BurstDelay));
+                    int jx = rng.Next(int.MinValue, int.MaxValue) % BattleSkillSpec.BurstJitterX, jy = rng.Next(int.MinValue, int.MaxValue) % BattleSkillSpec.BurstJitterY;
+                    Place(slot++, x + side * BattleSkillSpec.BurstSpread + jx, row + jy, rng.Next(BattleSkillSpec.BurstDelay));
                 }
             }
         }
@@ -249,7 +248,7 @@ namespace Games.UI.Screens
                 PresentShock(step);
                 return;
             }
-            _view.Show(_action, step, _a - _px, _b - _py, _flip, _anchor);
+            _view.Show(_action, step, _x - _px, _y - _py, _flip, _anchor);
         }
 
         public void Destroy() => UnityEngine.Object.Destroy(_pivot.gameObject);

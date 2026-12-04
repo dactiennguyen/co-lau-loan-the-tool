@@ -1,4 +1,4 @@
-using S = Games.Core.Specs.WaitSpinnerSpec;
+using Games.Core.Specs;
 
 namespace Games.Core.Art
 {
@@ -13,18 +13,18 @@ namespace Games.Core.Art
         {
             if (seconds <= 0) return;
             _acc += seconds;
-            if (_acc < S.Period) return;
-            _acc -= S.Period;
-            if (_acc >= S.Period) _acc = 0;
-            Index = (Index + 1) % S.Slots;
+            if (_acc < WaitSpinnerSpec.Period) return;
+            _acc -= WaitSpinnerSpec.Period;
+            if (_acc >= WaitSpinnerSpec.Period) _acc = 0;
+            Index = (Index + 1) % WaitSpinnerSpec.Slots;
         }
 
-        public int Count => S.Steps.Length;
+        public int Count => WaitSpinnerSpec.Steps.Length;
 
         public (int dx, int dy, int step) Piece(int i)
         {
-            int slot = (Index + i) % S.Slots;
-            return (S.SlotX[slot], S.SlotY[slot], S.Steps[i]);
+            int slot = (Index + i) % WaitSpinnerSpec.Slots;
+            return (WaitSpinnerSpec.SlotX[slot], WaitSpinnerSpec.SlotY[slot], WaitSpinnerSpec.Steps[i]);
         }
     }
 }

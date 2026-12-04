@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Games.Core.Battle;
 using Games.Core.Specs;
 using UnityEngine;
-using K = Games.Core.Specs.BattleSkillSpec;
 
 namespace Games.UI.Screens
 {
@@ -16,9 +15,9 @@ namespace Games.UI.Screens
 
         public SkillCaster(Transform parent, BattleStage stage, System.Random rng, RectTransform icons)
         {
-            _layer = Bu.Node(parent, "Skills");
-            _swordBursts = Bu.Node(parent, "Sword Bursts");
-            _swordSlashes = Bu.Node(parent, "Sword Slashes");
+            _layer = BattleUi.Node(parent, "Skills");
+            _swordBursts = BattleUi.Node(parent, "Sword Bursts");
+            _swordSlashes = BattleUi.Node(parent, "Sword Slashes");
             _stage = stage;
             _rng = rng;
             Icons = new BuffIcons(icons, stage);

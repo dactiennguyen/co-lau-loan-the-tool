@@ -13,7 +13,7 @@ namespace Games.UI.Specs
         public const float MinSlideSeconds = 0.01f;
         public const float PressFadeSeconds = 0.05f;
         public const int MaxCatchUpTicks = 50;
-        /// <summary>Khung thiết kế dọc (toạ độ của Hu.PutPortrait).</summary>
+        /// <summary>Khung thiết kế dọc (toạ độ của HudUi.PutPortrait).</summary>
         public const float PortraitWidth = Height, PortraitHeight = Width;
     }
 }

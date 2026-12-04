@@ -1,33 +1,33 @@
 using System;
-using F = Games.Core.Specs.BattleFighterSpec;
+using Games.Core.Specs;
 
 namespace Games.Core.Battle
 {
     // docs/app/battle-fighters.md#chuỗi-xung-rung-máy
     public sealed class CritVibration
     {
-        int _d = -1;
+        int _tick = -1;
 
         public event Action<int, int> Pulse;
 
-        public bool Running => _d >= 0;
+        public bool Running => _tick >= 0;
 
         public void Start()
         {
-            _d = 0;
+            _tick = 0;
             Fire(0);
         }
 
         public void Step()
         {
-            if (_d < 0) return;
-            _d++;
-            if (_d % F.Shake.VibrateGap != 0) return;
-            int i = _d / F.Shake.VibrateGap;
+            if (_tick < 0) return;
+            _tick++;
+            if (_tick % BattleFighterSpec.Shake.VibrateGap != 0) return;
+            int i = _tick / BattleFighterSpec.Shake.VibrateGap;
             Fire(i);
-            if (i >= F.Shake.VibrateMs.Length - 1) _d = -1;
+            if (i >= BattleFighterSpec.Shake.VibrateMs.Length - 1) _tick = -1;
         }
 
-        void Fire(int i) => Pulse?.Invoke(F.Shake.VibrateMs[i], F.Shake.VibrateStrength[i]);
+        void Fire(int i) => Pulse?.Invoke(BattleFighterSpec.Shake.VibrateMs[i], BattleFighterSpec.Shake.VibrateStrength[i]);
     }
 }

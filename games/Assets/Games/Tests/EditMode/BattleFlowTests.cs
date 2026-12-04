@@ -4,6 +4,7 @@ using Games.Core.Battle;
 using Games.Core.Match3;
 using Games.Core.Net;
 using Games.Core.Specs;
+using Games.Core.World;
 using Games.Dev;
 using NUnit.Framework;
 
@@ -364,7 +365,7 @@ namespace Games.Tests
             Assert.AreEqual((8, 4, 3, 0), (w.Exp, w.Money, w.Bonus, w.Extra), "sqpv.a53 0x18cdac4: w (w28), y ([sp,0x14]), x ([sp,0x10]), z = 0 (stur wzr 0x18cf330)");
             CollectionAssert.AreEqual(new[] { 10, 30 }, w.From);
             CollectionAssert.AreEqual(new[] { 20, 40 }, w.To);
-            Assert.AreEqual(5, new ResultDialogModel(w, ResultLayout.At(1068, 500), 0).Q, "hộp thưởng lấy Q = sqdn.k từ cùng mô hình");
+            Assert.AreEqual(5, new ResultDialogModel(w, ResultLayout.At(1068, 500), 0).ExpGain, "hộp thưởng lấy Q = sqdn.k từ cùng mô hình");
             Assert.AreEqual(5, w.Gain, "sqnc.a48: sqdn.k = w − x khi thắng");
             BattleReward l = BattleReward.Read(false, new PacketReader(data));
             Assert.AreEqual(0, l.Gain, "thua: sqdn.k = 0");
@@ -615,6 +616,338 @@ namespace Games.Tests
             flow = Ready(new Stage(), mob);
             Run(flow, flow.TurnRemainingMs / BattleFlowSpec.TickMs + 20);
             Assert.AreEqual(BattleFlow.Idle, flow.State);
+        }
+
+        public class TurnChanges
+        {
+            sealed class Stage : FakeStage
+            {
+                public readonly List<string> Log = new List<string>();
+                public int Requests;
+                public override void FillBoard(Board board) => Log.Add("fill");
+                public override void ShowTurn(int side, bool changed) => Log.Add("turn" + side + (changed ? "+" : "="));
+                public override void ShowCount(int side, int count) => Log.Add("count" + side + "x" + count);
+                public override void Waiting(bool on) => Log.Add(on ? "wait" : "unwait");
+                public override void RequestMobMove() => Requests++;
+            }
+
+            static BattleStart Start(bool playerFirst = true, int kind = 0)
+            {
+                var battle = new OfflineBattle(new System.Random(3));
+                BattleStart start = battle.Open("hero", 3, new BattleTarget { MobId = "mob1", Name = "Gà Điên", Level = 1, Button = playerFirst });
+                start.Kind = kind;
+                return start;
+            }
+
+            static void Run(BattleFlow f, int n)
+            {
+                for (int i = 0; i < n; i++) f.Tick();
+            }
+
+            static short[] CountRefill()
+            {
+                var refill = new short[200];
+                for (int i = 0; i < refill.Length; i++) refill[i] = (short)(i * 5 % 6);
+                return refill;
+            }
+
+            static BattleFlow ExtraTurnFlow(Stage stage, int kind, int side, int extra = 1)
+            {
+                var flow = new BattleFlow(stage, Start(true, kind));
+                flow.Begin();
+                flow.OnTurn(side == 0);
+                Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitMob + 1);
+                Move m = Rules.LegalMoves(flow.Board)[0];
+                if (side == 0) Assert.IsTrue(flow.TryMove(m));
+                flow.OnResult(new MoveResult { Side = side, Move = m, ExtraTurns = extra, Refill = CountRefill() });
+                for (int i = 0; i < 400 && flow.TurnsLeft == 0; i++) flow.Tick();
+                return flow;
+            }
+
+            [Test]
+            public void The_turn_wait_is_15_for_the_mob_5_on_a_side_change_and_0_for_an_extra_turn()
+            {
+                Assert.AreEqual(15, BattleFlow.TurnWait(1, true));
+                Assert.AreEqual(15, BattleFlow.TurnWait(1, false));
+                Assert.AreEqual(5, BattleFlow.TurnWait(0, true));
+                Assert.AreEqual(0, BattleFlow.TurnWait(0, false));
+            }
+
+            [Test]
+            public void The_turn_banner_shows_only_on_a_side_change_outside_battle_kinds_1_and_9()
+            {
+                Assert.IsTrue(BattleFlow.TurnBanner(true, 0));
+                Assert.IsFalse(BattleFlow.TurnBanner(false, 0));
+                Assert.IsFalse(BattleFlow.TurnBanner(true, 1));
+                Assert.IsFalse(BattleFlow.TurnBanner(true, 9));
+                Assert.IsTrue(BattleFlow.TurnBanner(true, 2));
+            }
+
+            [Test]
+            public void The_turn_sound_plays_on_a_side_change_outside_battle_kind_9()
+            {
+                Assert.IsTrue(BattleFlow.TurnSound(true, 0));
+                Assert.IsTrue(BattleFlow.TurnSound(true, 1));
+                Assert.IsFalse(BattleFlow.TurnSound(false, 1));
+                Assert.IsFalse(BattleFlow.TurnSound(true, 9));
+            }
+
+            [Test]
+            public void Without_the_turn_packet_the_fill_ends_waiting_for_the_opponent_until_the_turn_arrives()
+            {
+                var stage = new Stage();
+                var flow = new BattleFlow(stage, Start());
+                flow.Begin();
+                Run(flow, BattleFlowSpec.FillWait + 1);
+                Assert.AreEqual(BattleFlow.Idle, flow.State);
+                CollectionAssert.AreEqual(new[] { "fill", "wait" }, stage.Log);
+                Run(flow, 50);
+                Assert.AreEqual(BattleFlow.Idle, flow.State);
+                flow.OnTurn(true);
+                Assert.AreEqual("unwait", stage.Log[stage.Log.Count - 1]);
+                flow.Tick();
+                Assert.AreEqual(BattleFlow.Turn, flow.State);
+                Assert.AreEqual(BattleFlowSpec.TurnWaitPlayer, flow.Wait);
+            }
+
+            [Test]
+            public void A_turn_packet_during_the_fill_skips_the_waiting_notice()
+            {
+                var stage = new Stage();
+                var flow = new BattleFlow(stage, Start());
+                flow.Begin();
+                flow.OnTurn(true);
+                Run(flow, BattleFlowSpec.FillWait + 2);
+                Assert.AreEqual(BattleFlow.Turn, flow.State);
+                Assert.IsFalse(stage.Log.Contains("wait"));
+                Assert.Contains("turn0+", stage.Log);
+            }
+
+            [Test]
+            public void An_extra_turn_for_the_same_side_reports_no_change_and_skips_the_wait()
+            {
+                var stage = new Stage();
+                var flow = new BattleFlow(stage, Start());
+                flow.Begin();
+                flow.OnTurn(true);
+                Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitPlayer + 1);
+                Assert.AreEqual(BattleFlow.Input, flow.State);
+                flow.OnTurn(true);
+                Assert.AreEqual(BattleFlow.Turn, flow.State);
+                Assert.AreEqual(0, flow.Wait);
+                Assert.AreEqual("turn0=", stage.Log[stage.Log.Count - 1]);
+            }
+
+            [Test]
+            public void Using_an_item_enters_state_15_which_closes_the_dialogs()
+            {
+                var stage = new Stage();
+                BattleStart start = Start();
+                var flow = new BattleFlow(stage, start);
+                var entered = new List<int>();
+                flow.Entered += entered.Add;
+                flow.Begin();
+                flow.OnTurn(true);
+                Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitPlayer + 1);
+                entered.Clear();
+                Assert.IsTrue(flow.TryItem(0));
+                CollectionAssert.AreEqual(new[] { BattleFlow.Idle }, entered);
+            }
+
+            [Test]
+            public void A_four_match_extra_turn_shows_con_1_luot_on_the_next_turn_packet_then_never_again()
+            {
+                var stage = new Stage();
+                BattleFlow flow = ExtraTurnFlow(stage, 0, 0);
+                Assert.AreEqual(1, flow.TurnsLeft);
+                Assert.IsFalse(stage.Log.Exists(x => x.StartsWith("count")));
+                Run(flow, 60);
+                flow.OnTurn(true);
+                Run(flow, 2);
+                int c = stage.Log.IndexOf("count0x1");
+                Assert.GreaterOrEqual(c, 0);
+                Assert.AreEqual("turn0=", stage.Log[c + 1]);
+                Assert.AreEqual(0, flow.TurnsLeft);
+                flow.OnTurn(false);
+                Run(flow, 60);
+                Assert.AreEqual(1, stage.Log.FindAll(x => x.StartsWith("count")).Count);
+            }
+
+            // docs/app/events/07-auto-battle.md#thêm-lượt
+            [Test]
+            public void Two_extra_turns_show_con_2_luot_then_con_1_luot_after_a_plain_move()
+            {
+                var stage = new Stage();
+                BattleFlow flow = ExtraTurnFlow(stage, 0, 0, 2);
+                Assert.AreEqual(2, flow.TurnsLeft);
+                Run(flow, 60);
+                flow.OnTurn(true);
+                Run(flow, 2);
+                Assert.Contains("count0x2", stage.Log);
+                Assert.AreEqual(1, flow.TurnsLeft);
+                for (int i = 0; i < 400 && !flow.AcceptsInput; i++) flow.Tick();
+                Move m = Rules.LegalMoves(flow.Board)[0];
+                Assert.IsTrue(flow.TryMove(m));
+                flow.OnResult(new MoveResult { Side = 0, Move = m, ExtraTurns = 0, Refill = CountRefill() });
+                Run(flow, 400);
+                flow.OnTurn(true);
+                Run(flow, 2);
+                Assert.Contains("count0x1", stage.Log);
+                Assert.AreEqual(0, flow.TurnsLeft);
+            }
+
+            [Test]
+            public void The_mob_extra_turn_count_is_red_side_1_and_world_boss_battles_never_count()
+            {
+                var mob = new Stage();
+                BattleFlow flow = ExtraTurnFlow(mob, 0, 1);
+                Assert.AreEqual(1, flow.TurnsLeft);
+                flow.OnTurn(false);
+                Run(flow, 60);
+                Assert.Contains("count1x1", mob.Log);
+
+                var boss = new Stage();
+                BattleFlow b = ExtraTurnFlow(boss, BattleCountSpec.SkipKind, 0);
+                Assert.AreEqual(0, b.TurnsLeft);
+                b.OnTurn(true);
+                Run(b, 60);
+                Assert.IsFalse(boss.Log.Exists(x => x.StartsWith("count")));
+            }
+        }
+
+        public class FirstTurnDelay
+        {
+            AutoPlayConfig _auto;
+
+            bool _buff;
+
+            sealed class Stage : FakeStage
+            {
+                public int Requests;
+                public override void RequestMobMove() => Requests++;
+            }
+
+            static (OfflineBattle battle, BattleFlow flow, Stage stage) Flow(bool playerFirst)
+            {
+                var battle = new OfflineBattle(new Random(9));
+                BattleStart start = battle.Open("hero", 30, new BattleTarget { MobId = "mob1", Name = "Gà", Element = 1, Button = playerFirst });
+                var stage = new Stage();
+                var flow = new BattleFlow(stage, start, new Random(1));
+                flow.Begin();
+                return (battle, flow, stage);
+            }
+
+            [SetUp]
+            public void Begin()
+            {
+                _auto = AutoPlay.Settings;
+                AutoPlay.Settings = new AutoPlayConfig();
+                _buff = OfflineBattle.BuffPlayer;
+                OfflineBattle.BuffPlayer = false;
+                MapAttack.ResetFrame();
+                MapAutoFarm.Stop(0);
+            }
+
+            [TearDown]
+            public void End()
+            {
+                AutoPlay.Settings = _auto;
+                OfflineBattle.BuffPlayer = _buff;
+                MapAttack.ResetFrame();
+                MapAutoFarm.Stop(0);
+            }
+
+            [Test]
+            public void Only_the_first_turn_delays_c2s_14_and_a_new_turn_clears_the_delay()
+            {
+                (_, BattleFlow flow, Stage stage) = Flow(false);
+                flow.OnTurn(false);
+                for (int i = 0; i < BattleFlowSpec.FillWait + 2; i++) flow.Tick();
+                Assert.AreEqual(BattleFlowSpec.Mob.RequestDelay, flow.MobDelay, "lượt đầu: chờ 25");
+                for (int i = 0; i < BattleFlowSpec.TurnWaitMob + 1; i++) flow.Tick();
+                Assert.AreEqual(BattleFlow.Input, flow.State);
+                Assert.AreEqual(0, stage.Requests);
+                Assert.Greater(flow.MobDelay, 0);
+                flow.OnTurn(false);
+                Assert.AreEqual(1, stage.Requests, "lượt sau gửi ngay");
+                Assert.AreEqual(0, flow.MobDelay, "gói lượt mới xoá đếm");
+                for (int i = 0; i < 40; i++) flow.Tick();
+                Assert.AreEqual(1, stage.Requests, "đếm cũ không bắn nữa");
+            }
+        }
+
+        public class StopAutoThisBattle
+        {
+            static void ClearFarm()
+            {
+                MapAutoFarm.HoldingKey = false;
+                MapAutoFarm.KeyUp = null;
+                MapAutoFarm.PathWalking = null;
+                MapAutoFarm.StopPathWalk = null;
+                MapAutoFarm.Stop(0);
+            }
+
+            static BattleFlow Flow(bool playerFirst)
+            {
+                var battle = new OfflineBattle(new Random(9));
+                BattleStart start = battle.Open("hero", 30, new BattleTarget { MobId = "mob1", Name = "Gà", Element = 1, Button = playerFirst });
+                var flow = new BattleFlow(new Stage(), start, new Random(1));
+                return flow;
+            }
+
+            static void ToInput(BattleFlow flow)
+            {
+                for (int i = 0; i < 400 && flow.State != BattleFlow.Input; i++) flow.Tick();
+                Assert.AreEqual(BattleFlow.Input, flow.State);
+            }
+
+            sealed class Stage : FakeStage
+            {
+            }
+
+            [SetUp]
+            public void Begin()
+            {
+                MapAttack.ResetFrame();
+                ClearFarm();
+            }
+
+            [TearDown]
+            public void End()
+            {
+                MapAttack.ResetFrame();
+                ClearFarm();
+            }
+
+            [Test]
+            public void Stop_auto_marks_this_battle_and_keeps_auto_on()
+            {
+                BattleFlow flow = Flow(true);
+                flow.SetAuto(true);
+                flow.Begin();
+                Assert.IsTrue(flow.AutoActive, "sqa.c() = g && !i");
+                flow.StopAutoThisBattle();
+                Assert.IsTrue(flow.Auto, "g giữ nguyên");
+                Assert.IsTrue(flow.AutoStopped, "sqa.i = 1");
+                Assert.IsFalse(flow.AutoActive);
+                Assert.AreEqual(0, flow.AutoDelay);
+                flow.OnTurn(true);
+                ToInput(flow);
+                Assert.AreEqual(0, flow.AutoDelay, "sqma.c13 chỉ gọi q() khi sqa.c()");
+                flow.Begin();
+                Assert.IsTrue(flow.AutoActive, "trận sau: sqa.a(Z) đặt i = 0");
+            }
+
+            [Test]
+            public void Auto_still_plays_when_not_stopped()
+            {
+                BattleFlow flow = Flow(true);
+                flow.SetAuto(true);
+                flow.Begin();
+                flow.OnTurn(true);
+                ToInput(flow);
+                Assert.Greater(flow.AutoDelay, 0);
+            }
         }
     }
 }

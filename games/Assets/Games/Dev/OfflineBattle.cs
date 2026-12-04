@@ -5,7 +5,7 @@ using Games.Core.Battle;
 using Games.Core.Match3;
 using Games.Core.Skills;
 using Games.Core.Specs;
-using D = Games.Dev.OfflineBattleSpec.Destroy;
+using OfflineDestroy = Games.Dev.OfflineBattleSpec.Destroy;
 
 namespace Games.Dev
 {
@@ -188,7 +188,7 @@ namespace Games.Dev
         void Destroy(MoveResult r, int skill, string description)
         {
             int n = Board.Size;
-            (int kind, int h, int w) p = D.Pattern.TryGetValue(skill, out var found) ? found : (D.None, 0, 0);
+            (int kind, int h, int w) p = OfflineDestroy.Pattern.TryGetValue(skill, out var found) ? found : (OfflineDestroy.None, 0, 0);
             (int min, int max) = OfflineSkillEffects.Count(description);
             int count = max >= min && max > 0 ? _rng.Next(min, max + 1) : 0;
             void Add(int cell)
@@ -197,14 +197,14 @@ namespace Games.Dev
             }
             switch (p.kind)
             {
-                case D.Fire:
-                case D.Random:
+                case OfflineDestroy.Fire:
+                case OfflineDestroy.Random:
                     count = Math.Min(count, n * n);
                     while (r.Cells.Count < count) Add(_rng.Next(n * n));
-                    r.Fire = p.kind == D.Fire;
+                    r.Fire = p.kind == OfflineDestroy.Fire;
                     if (r.Fire) foreach (int cell in r.Cells) Board[cell] = Piece.FireSword;
                     break;
-                case D.Block:
+                case OfflineDestroy.Block:
                     count = Math.Min(count, (n - p.h + 1) * (n - p.w + 1));
                     while (r.Targets.Count < count)
                     {
@@ -215,8 +215,8 @@ namespace Games.Dev
                             for (int dc = 0; dc < p.w; dc++) Add((r0 + dr) * n + c0 + dc);
                     }
                     break;
-                case D.Row:
-                case D.Column:
+                case OfflineDestroy.Row:
+                case OfflineDestroy.Column:
                     var lines = new List<int>();
                     count = Math.Min(count, n);
                     while (lines.Count < count)
@@ -226,8 +226,8 @@ namespace Games.Dev
                     }
                     foreach (int line in lines)
                     {
-                        r.Targets.Add(p.kind == D.Row ? line * n : line);
-                        for (int i = 0; i < n; i++) Add(p.kind == D.Row ? line * n + i : i * n + line);
+                        r.Targets.Add(p.kind == OfflineDestroy.Row ? line * n : line);
+                        for (int i = 0; i < n; i++) Add(p.kind == OfflineDestroy.Row ? line * n + i : i * n + line);
                     }
                     break;
             }

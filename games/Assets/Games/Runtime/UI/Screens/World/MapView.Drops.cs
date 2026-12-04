@@ -42,7 +42,7 @@ namespace Games.UI.Screens
             var drop = new GroundDrop(r, NowMs - ageMs, dir);
             RectTransform node = UiKit.Node("Drop " + r.Uid, _dropRoot);
             node.anchorMin = node.anchorMax = node.pivot = new Vector2(0, 1);
-            node.sizeDelta = new Vector2(drop.C, drop.D) * HudStageSpec.Scale;
+            node.sizeDelta = new Vector2(drop.Width, drop.Height) * HudStageSpec.Scale;
             RawImage chest = node.gameObject.AddComponent<RawImage>();
             chest.texture = MapExtraArt.Load()?.chest;
             chest.color = chest.texture != null ? Color.white : new Color(0, 0, 0, 0);
@@ -128,7 +128,7 @@ namespace Games.UI.Screens
         {
             foreach (DropView v in _drops)
             {
-                v.Node.anchoredPosition = new Vector2(v.Drop.A, -v.Drop.B) * HudStageSpec.Scale;
+                v.Node.anchoredPosition = new Vector2(v.Drop.X, -v.Drop.Y) * HudStageSpec.Scale;
                 v.Chest.enabled = v.Drop.Visible;
             }
             PlaceDropFocus();

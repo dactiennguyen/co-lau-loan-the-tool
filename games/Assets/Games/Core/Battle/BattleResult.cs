@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Text;
 using Games.Core.Net;
-using S = Games.Core.Specs.BattleResultSpec;
+using Games.Core.Specs;
 
 namespace Games.Core.Battle
 {
@@ -44,14 +44,14 @@ namespace Games.Core.Battle
     {
         public static int Progress(int tick)
         {
-            int k = Math.Min(Math.Max(tick - S.Delay, 0), S.EaseTicks);
-            int rest = S.EaseTicks - k;
-            return S.PerMille - rest * rest * S.PerMille / (S.EaseTicks * S.EaseTicks);
+            int k = Math.Min(Math.Max(tick - BattleResultSpec.Delay, 0), BattleResultSpec.EaseTicks);
+            int rest = BattleResultSpec.EaseTicks - k;
+            return BattleResultSpec.PerMille - rest * rest * BattleResultSpec.PerMille / (BattleResultSpec.EaseTicks * BattleResultSpec.EaseTicks);
         }
 
-        public static int Down(int value, int tick) => (int)(value - (long)value * Progress(tick) / S.PerMille);
+        public static int Down(int value, int tick) => (int)(value - (long)value * Progress(tick) / BattleResultSpec.PerMille);
 
-        public static long Up(long from, long amount, int tick) => from + amount * Progress(tick) / S.PerMille;
+        public static long Up(long from, long amount, int tick) => from + amount * Progress(tick) / BattleResultSpec.PerMille;
     }
 
     // docs/app/battle-ui.md#bố-cục-hộp
@@ -69,25 +69,25 @@ namespace Games.Core.Battle
 
         public static ResultLayout At(int stageW, int stageH)
         {
-            int hp = S.TitleLine + S.BarTopGap;
-            int exp = hp + S.BarH + S.BarGap;
-            int points = exp + S.BarH + S.BarGap;
-            int rule = points + S.BarH + S.AfterBars;
-            int label = rule + S.LabelGap;
-            int pointsRow = S.TitleLine + label + S.FirstRowGap;
-            int expRow = pointsRow + S.RowGap;
-            int title = expRow + S.TitleGap;
-            int bonusRow = title + S.LastRowGap;
-            int h = S.ExpIconH + bonusRow + S.BottomPad;
-            return new ResultLayout((stageW - S.PanelW) >> 1, (stageH - h) >> 1, S.PanelW, h, hp, exp, points, rule, label, pointsRow, expRow, title, bonusRow);
+            int hp = BattleResultSpec.TitleLine + BattleResultSpec.BarTopGap;
+            int exp = hp + BattleResultSpec.BarH + BattleResultSpec.BarGap;
+            int points = exp + BattleResultSpec.BarH + BattleResultSpec.BarGap;
+            int rule = points + BattleResultSpec.BarH + BattleResultSpec.AfterBars;
+            int label = rule + BattleResultSpec.LabelGap;
+            int pointsRow = BattleResultSpec.TitleLine + label + BattleResultSpec.FirstRowGap;
+            int expRow = pointsRow + BattleResultSpec.RowGap;
+            int title = expRow + BattleResultSpec.TitleGap;
+            int bonusRow = title + BattleResultSpec.LastRowGap;
+            int h = BattleResultSpec.ExpIconH + bonusRow + BattleResultSpec.BottomPad;
+            return new ResultLayout((stageW - BattleResultSpec.PanelW) >> 1, (stageH - h) >> 1, BattleResultSpec.PanelW, h, hp, exp, points, rule, label, pointsRow, expRow, title, bonusRow);
         }
 
-        public (int x, int y) ExpSpark => (X + S.BarX + S.BarW / 2, Y + ExpY + S.BarH / 2);
-        public (int x, int y) PointsSpark => (X + S.BarX + S.BarW / 2, Y + PointsY + S.BarH / 2);
-        public (int x, int y) LevelSpark(int levelLineH) => (X + S.LevelSparkX, Y + S.LevelY + levelLineH);
-        public (int x, int y) Stamp => (X + W - S.StampInset, Y + H - S.StampInset);
-        public (int x, int y, int w, int h) Frame => (X - S.FrameOut, Y, W + 2 * S.FrameOut, H);
-        public int TextY(int row) => Y + row - S.BodyLine + S.TextLift;
+        public (int x, int y) ExpSpark => (X + BattleResultSpec.BarX + BattleResultSpec.BarW / 2, Y + ExpY + BattleResultSpec.BarH / 2);
+        public (int x, int y) PointsSpark => (X + BattleResultSpec.BarX + BattleResultSpec.BarW / 2, Y + PointsY + BattleResultSpec.BarH / 2);
+        public (int x, int y) LevelSpark(int levelLineH) => (X + BattleResultSpec.LevelSparkX, Y + BattleResultSpec.LevelY + levelLineH);
+        public (int x, int y) Stamp => (X + W - BattleResultSpec.StampInset, Y + H - BattleResultSpec.StampInset);
+        public (int x, int y, int w, int h) Frame => (X - BattleResultSpec.FrameOut, Y, W + 2 * BattleResultSpec.FrameOut, H);
+        public int TextY(int row) => Y + row - BattleResultSpec.BodyLine + BattleResultSpec.TextLift;
     }
 
     // docs/app/battle-ui.md#lấp-lánh-commhsqdd
@@ -95,8 +95,8 @@ namespace Games.Core.Battle
     {
         public readonly int X, Y;
         public int Frame { get; private set; }
-        public int Radius { get; private set; } = S.Spark.RadiusStart;
-        public int Repeats { get; private set; } = S.Spark.Repeats;
+        public int Radius { get; private set; } = BattleResultSpec.Spark.RadiusStart;
+        public int Repeats { get; private set; } = BattleResultSpec.Spark.Repeats;
         public bool Visible => !_stopped;
         bool _shrinking, _stopped = true, _half;
 
@@ -114,19 +114,19 @@ namespace Games.Core.Battle
             if (!_shrinking)
             {
                 Frame++;
-                if (Frame >= S.Spark.LastFrame) _shrinking = true;
+                if (Frame >= BattleResultSpec.Spark.LastFrame) _shrinking = true;
                 return;
             }
             _half = !_half;
             if (_half) return;
             Frame--;
-            Radius += S.Spark.RadiusStep;
+            Radius += BattleResultSpec.Spark.RadiusStep;
             if (Frame >= 0) return;
             Frame = 0;
             if (Repeats > 0)
             {
                 Repeats--;
-                Radius = S.Spark.RadiusStart;
+                Radius = BattleResultSpec.Spark.RadiusStart;
                 _shrinking = false;
             }
             else _stopped = true;
@@ -135,7 +135,7 @@ namespace Games.Core.Battle
         public (int x, int y) Dot(int i)
         {
             int r = Radius >> 1;
-            return (X + ((S.Spark.Cos[i] * r) >> S.Spark.TrigShift), Y + ((S.Spark.Sin[i] * r) >> S.Spark.TrigShift));
+            return (X + ((BattleResultSpec.Spark.Cos[i] * r) >> BattleResultSpec.Spark.TrigShift), Y + ((BattleResultSpec.Spark.Sin[i] * r) >> BattleResultSpec.Spark.TrigShift));
         }
     }
 
@@ -143,19 +143,38 @@ namespace Games.Core.Battle
     public sealed class ResultDialogModel
     {
         readonly int[] _from, _to;
-        readonly long _w, _x, _y, _z;
+        /// <summary>EXP before the battle (<c>sqdn.W</c>).</summary>
+        readonly long _expStart;
+        /// <summary>Third bar value before the battle (<c>sqdn.X</c>).</summary>
+        readonly long _pointsStart;
+        /// <summary>EXP the bar runs up by: gain + bonus (<c>sqdn.Y</c>).</summary>
+        readonly long _expAdd;
+        /// <summary>Third bar amount it runs up by: money + extra (<c>sqdn.Z</c>).</summary>
+        readonly long _pointsAdd;
         readonly ResultLayout _layout;
         readonly int _levelLine;
         int _index;
 
         public readonly bool Won;
-        public readonly int Q, R, S0;
+        /// <summary>EXP gained, shown on the EXP row (<c>sqdn.Q</c>).</summary>
+        public readonly int ExpGain;
+        /// <summary>Money gained, shown on the bean row (<c>sqdn.R</c>).</summary>
+        public readonly int MoneyGain;
+        /// <summary>Bonus EXP, shown on the bonus row (<c>sqdn.S</c>).</summary>
+        public readonly int BonusGain;
         public readonly long Hp, HpMax, PointsMax;
-        public int T, U, V, N, Level, K, L, LevelUps, Wraps;
+        /// <summary>Numbers drawn on the EXP, bean and bonus rows; count down to 0 (<c>sqdn.T</c>, <c>U</c>, <c>V</c>).</summary>
+        public int ExpShown, MoneyShown, BonusShown;
+        /// <summary>Ticks stepped so far (<c>sqdn.N</c>).</summary>
+        public int StepCount;
+        public int Level;
+        /// <summary>EXP bounds of the current level, from the reward's From/To table (<c>sqdn.K</c>, <c>L</c>).</summary>
+        public int LevelExpFrom, LevelExpTo;
+        public int LevelUps, Wraps;
         public long ExpValue, PointsValue;
         public ResultSparkle ExpSpark, PointsSpark, LevelSpark;
         public Action<string> Sound;
-        public int Trough = S.TroughW;
+        public int Trough = BattleResultSpec.TroughW;
 
         public ResultDialogModel(BattleReward r, ResultLayout layout, int levelLine)
         {
@@ -165,38 +184,38 @@ namespace Games.Core.Battle
             _from = r.From ?? new int[0];
             _to = r.To ?? new int[0];
             int k = r.Gain;
-            Q = k;
-            R = r.Money;
-            S0 = r.Bonus;
-            _w = r.Before.Exp;
-            _x = r.Before.Points;
-            _y = (long)k + S0;
-            _z = (long)R + r.Extra;
-            T = Q;
-            U = R;
-            V = S0;
-            ExpValue = _w;
-            PointsValue = _x;
+            ExpGain = k;
+            MoneyGain = r.Money;
+            BonusGain = r.Bonus;
+            _expStart = r.Before.Exp;
+            _pointsStart = r.Before.Points;
+            _expAdd = (long)k + BonusGain;
+            _pointsAdd = (long)MoneyGain + r.Extra;
+            ExpShown = ExpGain;
+            MoneyShown = MoneyGain;
+            BonusShown = BonusGain;
+            ExpValue = _expStart;
+            PointsValue = _pointsStart;
             Level = r.Before.Level;
-            K = _from.Length > 0 ? _from[0] : 0;
-            L = _to.Length > 0 ? _to[0] : 0;
+            LevelExpFrom = _from.Length > 0 ? _from[0] : 0;
+            LevelExpTo = _to.Length > 0 ? _to[0] : 0;
             Hp = r.Now.Hp;
             HpMax = r.Now.HpMax;
             PointsMax = r.Now.PointsMax;
         }
 
-        public string Title => Won ? S.Text.Reward : S.Text.Penalty;
+        public string Title => Won ? BattleResultSpec.Text.Reward : BattleResultSpec.Text.Penalty;
 
-        public int Stamp => Won ? S.WinSheet : S.LoseSheet;
+        public int Stamp => Won ? BattleResultSpec.WinSheet : BattleResultSpec.LoseSheet;
 
         public void Step()
         {
-            N++;
-            T = ResultEase.Down(Q, N);
-            U = ResultEase.Down(R, N);
-            V = ResultEase.Down(S0, N);
-            SetExp(ResultEase.Up(_w, _y, N));
-            SetPoints(ResultEase.Up(_x, _z, N));
+            StepCount++;
+            ExpShown = ResultEase.Down(ExpGain, StepCount);
+            MoneyShown = ResultEase.Down(MoneyGain, StepCount);
+            BonusShown = ResultEase.Down(BonusGain, StepCount);
+            SetExp(ResultEase.Up(_expStart, _expAdd, StepCount));
+            SetPoints(ResultEase.Up(_pointsStart, _pointsAdd, StepCount));
             ExpSpark?.Step();
             PointsSpark?.Step();
             LevelSpark?.Step();
@@ -204,12 +223,12 @@ namespace Games.Core.Battle
 
         void SetExp(long v)
         {
-            while (v > L)
+            while (v > LevelExpTo)
             {
                 if (_index + 1 >= _to.Length || _index + 1 >= _from.Length) break;
                 _index++;
-                K = _from[_index];
-                L = _to[_index];
+                LevelExpFrom = _from[_index];
+                LevelExpTo = _to[_index];
                 Level++;
                 LevelUps++;
                 if (ExpSpark != null) continue;
@@ -217,9 +236,9 @@ namespace Games.Core.Battle
                 LevelSpark = new ResultSparkle(_layout.LevelSpark(_levelLine).x, _layout.LevelSpark(_levelLine).y);
                 ExpSpark.Start();
                 LevelSpark.Start();
-                Sound?.Invoke(S.LevelUpSound);
+                Sound?.Invoke(BattleResultSpec.LevelUpSound);
             }
-            ExpValue = Math.Max(K, Math.Min(int.MaxValue, v));
+            ExpValue = Math.Max(LevelExpFrom, Math.Min(int.MaxValue, v));
         }
 
         void SetPoints(long v)
@@ -241,13 +260,13 @@ namespace Games.Core.Battle
         public bool HpStops => unchecked((int)HpMax) == 0;
         public bool PointsStops => unchecked((int)PointsMax) == 0;
 
-        public int ExpPerMille => ResultBars.PerMille(ExpValue, K, L);
+        public int ExpPerMille => ResultBars.PerMille(ExpValue, LevelExpFrom, LevelExpTo);
         public int HpWidth => ResultBars.Width32(Hp, HpMax, Trough);
-        public int ExpWidth => unchecked(Trough * ExpPerMille) / S.PerMille;
+        public int ExpWidth => unchecked(Trough * ExpPerMille) / BattleResultSpec.PerMille;
         public int PointsWidth => ResultBars.Wrap(ResultBars.Width32(PointsValue, PointsMax, Trough), Trough);
-        public string HpText => ResultText.Group(Hp) + S.Text.Slash + ResultText.Group(HpMax);
+        public string HpText => ResultText.Group(Hp) + BattleResultSpec.Text.Slash + ResultText.Group(HpMax);
         public string ExpText => ResultText.Percent(ExpPerMille);
-        public string PointsText => ResultText.Group(PointsValue) + S.Text.Slash + ResultText.Group(PointsMax);
+        public string PointsText => ResultText.Group(PointsValue) + BattleResultSpec.Text.Slash + ResultText.Group(PointsMax);
     }
 
     // docs/app/battle-ui.md#bố-cục-hộp
@@ -256,12 +275,12 @@ namespace Games.Core.Battle
         public static int PerMille(long value, long from, long to)
         {
             long span = to - from + 1;
-            if (span <= 0) return S.PerMille;
-            long p = (value - from) * S.PerMille / span;
-            return (int)Math.Max(0, Math.Min(S.PerMille, p));
+            if (span <= 0) return BattleResultSpec.PerMille;
+            long p = (value - from) * BattleResultSpec.PerMille / span;
+            return (int)Math.Max(0, Math.Min(BattleResultSpec.PerMille, p));
         }
 
-        public static int Width32(long value, long max, int trough = S.TroughW)
+        public static int Width32(long value, long max, int trough = BattleResultSpec.TroughW)
         {
             int m = unchecked((int)max);
             if (m == 0) return 0;
@@ -269,7 +288,7 @@ namespace Games.Core.Battle
             return m == -1 ? unchecked(-p) : p / m;
         }
 
-        public static int Wrap(int w, int trough = S.TroughW) => w > trough ? w % trough : w;
+        public static int Wrap(int w, int trough = BattleResultSpec.TroughW) => w > trough ? w % trough : w;
     }
 
     // docs/app/battle-ui.md#bố-cục-hộp
@@ -288,27 +307,27 @@ namespace Games.Core.Battle
     {
         public static string Group(long v)
         {
-            if (v < S.Text.GroupFrom) return v.ToString();
+            if (v < BattleResultSpec.Text.GroupFrom) return v.ToString();
             string digits = v.ToString();
             var sb = new StringBuilder();
-            int head = digits.Length % S.Text.GroupSize;
-            if (head == 0) head = S.Text.GroupSize;
+            int head = digits.Length % BattleResultSpec.Text.GroupSize;
+            if (head == 0) head = BattleResultSpec.Text.GroupSize;
             sb.Append(digits, 0, head);
-            for (int i = head; i < digits.Length; i += S.Text.GroupSize) sb.Append(S.Text.Group).Append(digits, i, S.Text.GroupSize);
+            for (int i = head; i < digits.Length; i += BattleResultSpec.Text.GroupSize) sb.Append(BattleResultSpec.Text.Group).Append(digits, i, BattleResultSpec.Text.GroupSize);
             return sb.ToString();
         }
 
-        public static string Percent(int perMille) => perMille / 10 + S.Text.Decimal + perMille % 10 + S.Text.Percent;
+        public static string Percent(int perMille) => perMille / 10 + BattleResultSpec.Text.Decimal + perMille % 10 + BattleResultSpec.Text.Percent;
 
         // docs/app/battle-ui.md#số-của-ba-dòng-commhsqdnd
-        public static string Row(int n) => n >= 1 ? S.Text.Plus + n.ToString(CultureInfo.InvariantCulture) : n == 0 ? S.Text.Zero : n.ToString(CultureInfo.InvariantCulture);
+        public static string Row(int n) => n >= 1 ? BattleResultSpec.Text.Plus + n.ToString(CultureInfo.InvariantCulture) : n == 0 ? BattleResultSpec.Text.Zero : n.ToString(CultureInfo.InvariantCulture);
 
-        public static string Level(int level) => S.Text.Level + level;
+        public static string Level(int level) => BattleResultSpec.Text.Level + level;
     }
 
     // docs/app/battle-ui.md#khi-nào-hộp-hiện
     public static class ResultRules
     {
-        public static bool Shows(int kind, BattleReward reward) => reward != null && kind != S.HiddenKind;
+        public static bool Shows(int kind, BattleReward reward) => reward != null && kind != BattleResultSpec.HiddenKind;
     }
 }

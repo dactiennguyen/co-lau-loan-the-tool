@@ -47,32 +47,32 @@ namespace Games.UI.Screens
                 {
                     HudState.Friend fr = s.Friends[i];
                     float top = FriendRowSpec.Top + rowH * i;
-                    Image row = Hu.Hit(rows, "Row " + i, FriendRowSpec.X, top, FriendRowSpec.W + grow, rowH);
+                    Image row = HudUi.Hit(rows, "Row " + i, FriendRowSpec.X, top, FriendRowSpec.W + grow, rowH);
                     Label(rows, "Name " + i, fr.Name, HudFontSpec.Size18, Ink, false, TextAnchor.UpperLeft, FriendRowSpec.TextX, top, FriendRowSpec.TextW + grow,
                         FriendRowSpec.NameH);
                     Label(rows, "Level " + i, "Lv " + fr.Level + (fr.Online ? " - Đang online" : " - Đang offline"), HudFontSpec.Size16,
                         fr.Online ? ForestInk : LightGrayInk, false, TextAnchor.UpperLeft, FriendRowSpec.TextX, top + FriendRowSpec.LevelDy, FriendRowSpec.TextW + grow,
                         FriendRowSpec.LevelH);
-                    Hu.Img(rows, "Dot " + i, fr.Online ? CommonSpec.Online : CommonSpec.Offline, FriendRowSpec.DotX + grow, top + FriendRowSpec.DotDy,
+                    HudUi.Img(rows, "Dot " + i, fr.Online ? CommonSpec.Online : CommonSpec.Offline, FriendRowSpec.DotX + grow, top + FriendRowSpec.DotDy,
                         FriendRowSpec.DotSize, FriendRowSpec.DotSize);
                     float rowY = top;
-                    Hu.Click(row, () => Popup(fr, rowY)).transition = Selectable.Transition.None;
+                    HudUi.Click(row, () => Popup(fr, rowY)).transition = Selectable.Transition.None;
                 }
                 ContentHeight(rows, Mathf.Max(h, FriendRowSpec.ContentPad + rowH * s.Friends.Count));
             }
             void Popup(HudState.Friend fr, float rowY)
             {
                 if (popup != null) UnityEngine.Object.Destroy(popup.gameObject);
-                popup = Hu.Node(f, "Popup", box.width - PopupSpec.Right,
+                popup = HudUi.Node(f, "Popup", box.width - PopupSpec.Right,
                     Mathf.Clamp(HudFriendsSpec.ListY + rowY + PopupSpec.Drop, PopupSpec.MinY, box.height - PopupSpec.BottomPad),
                     PopupSpec.W, PopupSpec.H);
-                Image bg = Hu.Nine(popup, "Panel", PopupSpec.Panel, PopupSpec.Slice, 0, 0, PopupSpec.W, PopupSpec.H);
+                Image bg = HudUi.Nine(popup, "Panel", PopupSpec.Panel, PopupSpec.Slice, 0, 0, PopupSpec.W, PopupSpec.H);
                 bg.raycastTarget = true;
                 void Item(string text, float y, Action act)
                 {
-                    Image it = Hu.Img(popup, text, PopupSpec.Item, PopupSpec.ItemX, y, PopupSpec.ItemW, PopupSpec.ItemH);
+                    Image it = HudUi.Img(popup, text, PopupSpec.Item, PopupSpec.ItemX, y, PopupSpec.ItemW, PopupSpec.ItemH);
                     Label(it.transform, "Label", text, PopupSpec.ItemSize, SlateInk, false, TextAnchor.MiddleCenter, 0, 0, PopupSpec.ItemW, PopupSpec.ItemH);
-                    Hu.Click(it, act);
+                    HudUi.Click(it, act);
                 }
                 Item("Chat với " + fr.Name, PopupSpec.ChatY, () => { UnityEngine.Object.Destroy(popup.gameObject); WhisperBox(f, fr.Id, fr.Name); });
                 Item("Xóa", PopupSpec.DeleteY, () =>

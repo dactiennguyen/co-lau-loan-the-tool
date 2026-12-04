@@ -21,7 +21,7 @@ namespace Games.UI.Screens
 
         public HudEffects(RectTransform parent)
         {
-            _root = Hu.Node(parent, "Effects", 0, 0, 0, 0);
+            _root = HudUi.Node(parent, "Effects", 0, 0, 0, 0);
             _root.gameObject.AddComponent<HudTicks>().step = Step;
         }
 
@@ -50,9 +50,9 @@ namespace Games.UI.Screens
                 string art = HudLogic.EffectArt(e.Kind);
                 if (art == null) continue;
                 float x = Spec.X + Spec.Step * slot++;
-                Hu.Img(_root, "Star", art, x, Spec.Y, Spec.StarW, Spec.StarH);
+                HudUi.Img(_root, "Star", art, x, Spec.Y, Spec.StarW, Spec.StarH);
                 var timer = new HudEffectTimer(e.MsLeft, now);
-                Text t = Hu.Txt(_root, "Time", timer.Text, Spec.TextSize, Color.white, true, TextAnchor.UpperLeft,
+                Text t = HudUi.Txt(_root, "Time", timer.Text, Spec.TextSize, Color.white, true, TextAnchor.UpperLeft,
                     x, Spec.Y + Spec.StarH - CharacterLabelSpec.TextRaise, Spec.TextW, CharacterLabelSpec.UnityTextBox);
                 t.raycastTarget = false;
                 Shadow shadow = t.gameObject.AddComponent<Shadow>();

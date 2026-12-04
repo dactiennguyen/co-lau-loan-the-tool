@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using C = Games.Core.Specs.SkillFxSpec.Chain;
+using ChainFx = Games.Core.Specs.SkillFxSpec.Chain;
 
 namespace Games.Core.Battle
 {
@@ -17,7 +17,7 @@ namespace Games.Core.Battle
 
     public sealed class ChainClock
     {
-        public int Shown = 1, Life, Wait = C.Reveal, Blink, Phase, Tick;
+        public int Shown = 1, Life, Wait = ChainFx.Reveal, Blink, Phase, Tick;
         public bool Running = true;
         readonly int _points;
 
@@ -36,13 +36,13 @@ namespace Games.Core.Battle
             else
             {
                 if (Shown < _points) Shown++;
-                Wait = C.Reveal;
+                Wait = ChainFx.Reveal;
             }
             if (Life >= 1 && --Life == 0) Running = false;
             if (Blink >= 1) Blink--;
             else
             {
-                Blink = C.Flicker;
+                Blink = ChainFx.Flicker;
                 Phase = 1 - Phase;
             }
             Tick++;
@@ -56,18 +56,18 @@ namespace Games.Core.Battle
             for (int guard = 0; guard < 1000; guard++)
             {
                 bool l = x > nx, u = y > ny;
-                int x2 = x + (l ? -C.Step : C.Step), y2 = y + (u ? -C.Step : C.Step);
+                int x2 = x + (l ? -ChainFx.Step : ChainFx.Step), y2 = y + (u ? -ChainFx.Step : ChainFx.Step);
                 if (l != x2 > nx) x2 = nx;
                 if (u != y2 > ny) y2 = ny;
                 int dx = Math.Sign(x2 - x), dy = Math.Sign(y2 - y);
-                if (dx > 0 && dy > 0) into.Add(new ChainPiece(true, 0, x, y, C.AnchorLeftTop));
-                else if (dx < 0 && dy < 0) into.Add(new ChainPiece(true, 0, x2, y2, C.AnchorLeftTop));
-                else if (dx < 0 && dy > 0) into.Add(new ChainPiece(true, C.TransMirror, x2, y, C.AnchorLeftTop));
-                else if (dx > 0 && dy < 0) into.Add(new ChainPiece(true, C.TransMirror, x, y2, C.AnchorLeftTop));
-                else if (dx > 0) into.Add(new ChainPiece(false, 0, x, y, C.AnchorLeftMiddle));
-                else if (dx < 0) into.Add(new ChainPiece(false, 0, x2, y2, C.AnchorLeftMiddle));
-                else if (dy > 0) into.Add(new ChainPiece(false, C.TransRot90, x, y, C.AnchorCenterTop));
-                else if (dy < 0) into.Add(new ChainPiece(false, C.TransRot90, x2, y2, C.AnchorCenterTop));
+                if (dx > 0 && dy > 0) into.Add(new ChainPiece(true, 0, x, y, ChainFx.AnchorLeftTop));
+                else if (dx < 0 && dy < 0) into.Add(new ChainPiece(true, 0, x2, y2, ChainFx.AnchorLeftTop));
+                else if (dx < 0 && dy > 0) into.Add(new ChainPiece(true, ChainFx.TransMirror, x2, y, ChainFx.AnchorLeftTop));
+                else if (dx > 0 && dy < 0) into.Add(new ChainPiece(true, ChainFx.TransMirror, x, y2, ChainFx.AnchorLeftTop));
+                else if (dx > 0) into.Add(new ChainPiece(false, 0, x, y, ChainFx.AnchorLeftMiddle));
+                else if (dx < 0) into.Add(new ChainPiece(false, 0, x2, y2, ChainFx.AnchorLeftMiddle));
+                else if (dy > 0) into.Add(new ChainPiece(false, ChainFx.TransRot90, x, y, ChainFx.AnchorCenterTop));
+                else if (dy < 0) into.Add(new ChainPiece(false, ChainFx.TransRot90, x2, y2, ChainFx.AnchorCenterTop));
                 x = x2;
                 y = y2;
                 if (x == nx && y == ny) return;

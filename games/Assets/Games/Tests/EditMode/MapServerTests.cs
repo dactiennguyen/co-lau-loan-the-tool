@@ -54,7 +54,7 @@ namespace Games.Tests
                 Assert.AreEqual(0, mobs[1].Kind.sprite, "tên lạ: hình tròn theo hệ");
                 Assert.IsFalse(mobs[2].Node.gameObject.activeSelf, "chưa hồi sinh thì ẩn");
                 int col = Mathf.FloorToInt(300 * MapSpec.ClientPerServer / MapSpec.ClientTile);
-                Assert.AreEqual(col, Mathf.FloorToInt((mobs[0].Walker.A + mobs[0].Walker.C - 1) / MapSpec.ClientTile), "đứng ở cột server đặt");
+                Assert.AreEqual(col, Mathf.FloorToInt((mobs[0].Walker.X + mobs[0].Walker.Width - 1) / MapSpec.ClientTile), "đứng ở cột server đặt");
 
                 MapEntityLayer.MobView keep = mobs[0];
                 view.Entities.SetServerMobs(new List<MobInfo> { Mob(1, "Gà Điên", 300, MobInfo.Fighting), Mob(3, "Gà Điên", 900), Mob(4, "Gà Điên", 1200) });

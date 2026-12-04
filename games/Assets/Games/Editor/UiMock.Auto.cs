@@ -9,7 +9,7 @@ using Games.Dev;
 using Games.UI;
 using Games.UI.Screens;
 using UnityEngine;
-using P = Games.Core.Specs.AutoFarmSpec.Phase;
+using FarmPhase = Games.Core.Specs.AutoFarmSpec.Phase;
 
 namespace Games.EditorTools
 {
@@ -36,7 +36,7 @@ namespace Games.EditorTools
         {
             bool later = name == "hud-auto-mobs-paused" || name == "hud-auto-mobs-stopped";
             MapAutoFarm.Clock.Set(false, later ? 27_013_000 : 27_529_000, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs);
-            if (name == "hud-auto-mobs-paused") AutoRunning(P.Paused, 0);
+            if (name == "hud-auto-mobs-paused") AutoRunning(FarmPhase.Paused, 0);
             HudState s = hud.State;
             List<Games.Core.Skills.OwnedSkill> skills = s.Skills;
             AutoPlayConfig settings = AutoPlay.Settings;
@@ -104,7 +104,7 @@ namespace Games.EditorTools
                 s.Controller.SetAuto(true);
                 s.Stage.Buttons.SetAuto(true);
                 AutoClockMock(true, false);
-                AutoRunning(P.Battle, 1);
+                AutoRunning(FarmPhase.Battle, 1);
                 s.AutoBar.Refresh();
                 return true;
             }
@@ -113,7 +113,7 @@ namespace Games.EditorTools
             var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
             bool paused = name.EndsWith("paused");
             AutoClockMock(!paused, name.EndsWith("free"));
-            AutoRunning(paused ? P.Paused : P.Seeking, screen.View != null ? screen.View.Map.id : -1);
+            AutoRunning(paused ? FarmPhase.Paused : FarmPhase.Seeking, screen.View != null ? screen.View.Map.id : -1);
             hud.AutoBar.Refresh();
             if (name.StartsWith("hud-auto-window"))
             {

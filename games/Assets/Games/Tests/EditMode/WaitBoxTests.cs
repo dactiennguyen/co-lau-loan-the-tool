@@ -1,8 +1,8 @@
 using System.Linq;
 using Games.Core.Art;
 using Games.Core.Specs;
-using Games.UI;
 using Games.UI.Screens;
+using Games.UI;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -44,6 +44,21 @@ namespace Games.Tests
                 UiWait.Hide();
                 Object.DestroyImmediate(root);
             }
+        }
+
+        [Test]
+        public void Waiting_box_draws_four_9212_stars()
+        {
+            var root = new GameObject("root", typeof(RectTransform));
+            try
+            {
+                HudWindows.SkillWait w = HudWindows.SkillWait.Open(root.transform, () => "", r => { });
+                Assume.That(BattleUi.Art != null && BattleUi.Art.Fx(WaitSpinnerSpec.Sheet) != null);
+                Transform spinner = root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Spinner");
+                Assert.AreEqual(4, spinner.Cast<Transform>().Count(t => t.name.StartsWith("Star ")));
+                Assert.AreEqual(0, w.Spinner.Index);
+            }
+            finally { Object.DestroyImmediate(root); }
         }
     }
 }

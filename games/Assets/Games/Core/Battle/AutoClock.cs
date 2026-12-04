@@ -1,6 +1,6 @@
 using System;
 using Games.Core.Specs;
-using T = Games.Core.Specs.AutoFarmSpec.Status;
+using FarmStatus = Games.Core.Specs.AutoFarmSpec.Status;
 
 namespace Games.Core.Battle
 {
@@ -53,10 +53,10 @@ namespace Games.Core.Battle
         }
 
         /// <summary>Dòng một của cửa sổ (<c>sqa.act</c> 0x27b648c).</summary>
-        public string Line1(long now) => T.TimePrefix + (Known ? Format(Left(now)) : T.Unknown);
+        public string Line1(long now) => FarmStatus.TimePrefix + (Known ? Format(Left(now)) : FarmStatus.Unknown);
 
         /// <summary>Dòng hai (<c>sqf.a(J, J)</c> 0x19e7178): rỗng khi chưa có số.</summary>
         public string Line2(long now) =>
-            !Known ? "" : FreeMaxMs > 0 ? string.Format(T.FreeFormat, Format(Used(now)), Format(FreeMaxMs)) : T.Buy;
+            !Known ? "" : FreeMaxMs > 0 ? string.Format(FarmStatus.FreeFormat, Format(Used(now)), Format(FreeMaxMs)) : FarmStatus.Buy;
     }
 }

@@ -14,7 +14,7 @@ using RowSpec = Games.UI.Specs.HudAutoSpec.MobRow;
 using FontSpec = Games.UI.Specs.HudAutoSpec.Font;
 using LineSpec = Games.UI.Specs.HudAutoSpec.Line;
 using PadSpec = Games.UI.Specs.HudAutoSpec.Pad;
-using Dy = Games.UI.Specs.HudAutoSpec.TextDy;
+using TextDy = Games.UI.Specs.HudAutoSpec.TextDy;
 using Levels = Games.Core.Specs.AutoAiSpec.Levels;
 
 namespace Games.UI.Screens
@@ -55,26 +55,26 @@ namespace Games.UI.Screens
             RectTransform c = Scroll(f, "Body", AutoSpec.ScrollX, AutoSpec.ScrollY, w, scrollH, out ScrollRect scroll);
             var col = new AutoColumn();
             Text Hint(string name, string text, float y, float x = 0, int lines = 1) =>
-                Hu.Para(c, name, text, FontSpec.Hint, AutoHintInk, false, TextAnchor.UpperLeft, x, y + Dy.Hint, w - x, LineSpec.Hint(lines));
+                HudUi.Para(c, name, text, FontSpec.Hint, AutoHintInk, false, TextAnchor.UpperLeft, x, y + TextDy.Hint, w - x, LineSpec.Hint(lines));
             void Header(string name, string text)
             {
                 float y = col.Row(PadSpec.Header, AutoSpec.Header.H);
-                Hu.Txt(c, name, text, FontSpec.Header, AutoHeaderInk, true, TextAnchor.UpperLeft, 0, y + Dy.Header, w, LineSpec.Header);
+                HudUi.Txt(c, name, text, FontSpec.Header, AutoHeaderInk, true, TextAnchor.UpperLeft, 0, y + TextDy.Header, w, LineSpec.Header);
                 Image rule = UiKit.Image(name + " Rule", c, AutoRuleInk);
                 rule.raycastTarget = false;
-                Hu.Put(rule.rectTransform, 0, y + LineSpec.Header + AutoSpec.Header.RuleGap, w, AutoSpec.Header.RuleH);
+                HudUi.Put(rule.rectTransform, 0, y + LineSpec.Header + AutoSpec.Header.RuleGap, w, AutoSpec.Header.RuleH);
             }
             _hud.AutoWindowOpened();
             long now = AutoBar.Now();
-            Text line1 = Hu.Txt(c, "Status", MapAutoFarm.Clock.Line1(now), FontSpec.Status, AutoStatusInk, true, TextAnchor.UpperLeft, 0,
-                col.Row(PadSpec.Status, LineSpec.Status) + Dy.Status, w, LineSpec.Status);
+            Text line1 = HudUi.Txt(c, "Status", MapAutoFarm.Clock.Line1(now), FontSpec.Status, AutoStatusInk, true, TextAnchor.UpperLeft, 0,
+                col.Row(PadSpec.Status, LineSpec.Status) + TextDy.Status, w, LineSpec.Status);
             Text line2 = Hint("Second", MapAutoFarm.Clock.Line2(now), col.Row(PadSpec.Line, LineSpec.Hint(1)));
             Hint("StopNote", "Chỉ tự dừng khi hết giờ tự động.", col.Row(PadSpec.Line, LineSpec.Hint(1)));
 
             Header("MobsTitle", "Quái đánh");
             Hint("MobsHint", "Quái của bản đồ đang đứng, tích để chọn.", col.Row(PadSpec.Hint, LineSpec.Hint(1)));
             float mobs = col.Row(PadSpec.Block, AutoSpec.MobsH);
-            Hu.Nine(c, "Mobs", AutoSpec.MobsPanel, AutoSpec.MobsPanelSlice, 0, mobs, w, AutoSpec.MobsH);
+            HudUi.Nine(c, "Mobs", AutoSpec.MobsPanel, AutoSpec.MobsPanelSlice, 0, mobs, w, AutoSpec.MobsH);
             // Game gốc xếp chữ này dọc từng ký tự (lỗi của bản gốc, ảnh window-1); bản làm lại giữ một dòng ngang.
             if (s.AutoMobs.Count == 0)
                 Hint("NoMobs", "Bản đồ này không có quái thường.", mobs + AutoSpec.NoMobsDy, AutoSpec.NoMobsX);
@@ -100,7 +100,7 @@ namespace Games.UI.Screens
             InputField PotionRow(string name, string label, bool on, Action<bool> changed, int pctValue, float padTop)
             {
                 float y = col.Row(padTop, AutoSpec.PotionRowH);
-                CheckBox(c, label, on, 0, y + (AutoSpec.PotionRowH - box) / 2, changed, FontSpec.Check, box, true, LineSpec.Check, Dy.Check,
+                CheckBox(c, label, on, 0, y + (AutoSpec.PotionRowH - box) / 2, changed, FontSpec.Check, box, true, LineSpec.Check, TextDy.Check,
                     AutoSpec.CheckOn, AutoSpec.CheckOff);
                 // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U6, U7): chỉ nhận 0–9, đọc lúc Bắt đầu.
                 InputField field = Field(c, name, "", AutoSpec.PercentMax, AutoSpec.Potions.X, y, AutoSpec.PercentW, AutoSpec.PotionRowH,
@@ -110,13 +110,13 @@ namespace Games.UI.Screens
                 field.onValidateInput = (text, at, ch) => AutoPieces.PotionChar(ch) ? ch : '\0';
                 if (field.textComponent != null)
                 {
-                    if (Hu.Art != null && Hu.Art.heading != null) field.textComponent.font = Hu.Art.heading;
+                    if (HudUi.Art != null && HudUi.Art.heading != null) field.textComponent.font = HudUi.Art.heading;
                     field.textComponent.fontSize = Mathf.RoundToInt(AutoSpec.PercentFont * HudStageSpec.Scale);
                     field.textComponent.alignment = TextAnchor.MiddleCenter;
-                    field.textComponent.rectTransform.anchoredPosition += new Vector2(0, -Dy.Field * HudStageSpec.Scale);
+                    field.textComponent.rectTransform.anchoredPosition += new Vector2(0, -TextDy.Field * HudStageSpec.Scale);
                 }
-                Hu.Txt(c, name + "Sign", "%", FontSpec.Check, Ink, true, TextAnchor.UpperLeft, AutoSpec.Potions.X + AutoSpec.PercentW + AutoSpec.PercentSignGap,
-                    y + (AutoSpec.PotionRowH - LineSpec.Check) / 2 + Dy.Check, w, LineSpec.Check);
+                HudUi.Txt(c, name + "Sign", "%", FontSpec.Check, Ink, true, TextAnchor.UpperLeft, AutoSpec.Potions.X + AutoSpec.PercentW + AutoSpec.PercentSignGap,
+                    y + (AutoSpec.PotionRowH - LineSpec.Check) / 2 + TextDy.Check, w, LineSpec.Check);
                 return field;
             }
             InputField pct = PotionRow("Percent", AutoSpec.Potions.Hp, s.AutoPotion, v => s.AutoPotion = v, s.AutoPotionPct, PadSpec.Block);
@@ -127,7 +127,7 @@ namespace Games.UI.Screens
             const float gap = AutoSpec.PickGap;
             Hint("PickNote", "Làm sau mỗi trận tự động. Đổi là có hiệu lực ngay, không tốn thêm giờ.", col.Row(PadSpec.Block, LineSpec.Hint(1)));
             CheckBox(c, "Tự nhặt rương rơi trong tầm", s.AutoPickChest, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoPickChest = v, FontSpec.Check, box,
-                true, LineSpec.Check, Dy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
+                true, LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U9): sql.b() 0x27cefd0, "Tự sửa" tắt thì 7 ô
             // Touchable.disabled + alpha 0,35 (cả ô lẫn chữ).
             var parts = new List<BoundCheck>();
@@ -135,7 +135,7 @@ namespace Games.UI.Screens
             {
                 s.AutoRepair = v;
                 foreach (BoundCheck p in parts) p.Enable(v);
-            }, FontSpec.Check, box, true, LineSpec.Check, Dy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
+            }, FontSpec.Check, box, true, LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             col.Y += gap;
             string[] names = { "Nón", "Áo", "Vũ khí", "Nhẫn", "Cánh", "Giày", "Dây chuyền" };
             float[] px = AutoSpec.RepairX;
@@ -146,7 +146,7 @@ namespace Games.UI.Screens
                 BoundCheck b = BoundCheckBox(c, names[i], () => (s.AutoRepairMask & bit) != 0,
                     v => s.AutoRepairMask = v ? s.AutoRepairMask | bit : s.AutoRepairMask & ~bit,
                     px[i % AutoSpec.RepairColumns], slots + (AutoSpec.CheckH + gap) * (i / AutoSpec.RepairColumns), FontSpec.Small, true, LineSpec.Small,
-                    Dy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
+                    TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
                 b.Enable(s.AutoRepair);
                 parts.Add(b);
             }
@@ -161,7 +161,7 @@ namespace Games.UI.Screens
             };
             scroll.verticalNormalizedPosition = contentH > scrollH ? 1 - Mathf.Clamp01(target / (contentH - scrollH)) : 1;
 
-            RectTransform row = Hu.Node(f, "Buttons", 0, extra, AutoSpec.Box.width, AutoSpec.Box.height);
+            RectTransform row = HudUi.Node(f, "Buttons", 0, extra, AutoSpec.Box.width, AutoSpec.Box.height);
             void Start() => PressStart(f, s, pct, mpPct);
             int shown = -1;
             void Row()
@@ -172,18 +172,18 @@ namespace Games.UI.Screens
                 DestroyChildren(row);
                 if (state == 0)
                 {
-                    ColorBtn(row, AutoSpec.StartText, CommonSpec.Button.Blue, AutoSpec.Start, Start, AutoSpec.ButtonFont, Dy.Button);
+                    ColorBtn(row, AutoSpec.StartText, CommonSpec.Button.Blue, AutoSpec.Start, Start, AutoSpec.ButtonFont, TextDy.Button);
                     return;
                 }
                 Button left = ColorBtn(row, state == 2 ? AutoSpec.ResumeText : AutoSpec.StartText, CommonSpec.Button.Blue, AutoSpec.StartPair, Start,
-                    AutoSpec.ButtonFont, Dy.Button);
+                    AutoSpec.ButtonFont, TextDy.Button);
                 if (state == 1)
                 {
                     left.transition = Selectable.Transition.SpriteSwap;
-                    left.spriteState = new SpriteState { disabledSprite = Hu.Sliced(AutoSpec.StartDisabled, HudFrameSpec.Button.Slice) };
+                    left.spriteState = new SpriteState { disabledSprite = HudUi.Sliced(AutoSpec.StartDisabled, HudFrameSpec.Button.Slice) };
                     left.interactable = false;
                 }
-                ColorBtn(row, AutoSpec.StopText, CommonSpec.Button.Red, AutoSpec.StopPair, () => _hud.AutoStop(), AutoSpec.ButtonFont, Dy.Button);
+                ColorBtn(row, AutoSpec.StopText, CommonSpec.Button.Red, AutoSpec.StopPair, () => _hud.AutoStop(), AutoSpec.ButtonFont, TextDy.Button);
             }
             Row();
             f.gameObject.AddComponent<AutoWindowTick>().Tick = () =>
@@ -240,20 +240,20 @@ namespace Games.UI.Screens
             {
                 int level = i;
                 float x = LevelSpec.ChoiceX[i];
-                boxes[i] = Hu.Img(c, "LevelCheck " + i, s.AutoLevel == level ? AutoSpec.CheckOn : AutoSpec.CheckOff, x, y, box, box);
-                Text label = Hu.Txt(c, "LevelLabel " + i, Levels.Names[i], FontSpec.Check, Ink, true, TextAnchor.MiddleLeft,
-                    x + box + CommonSpec.Check.LabelGap, y + box / 2 - LineSpec.Check / 2 + Dy.Check, LevelSpec.LabelW, LineSpec.Check);
+                boxes[i] = HudUi.Img(c, "LevelCheck " + i, s.AutoLevel == level ? AutoSpec.CheckOn : AutoSpec.CheckOff, x, y, box, box);
+                Text label = HudUi.Txt(c, "LevelLabel " + i, Levels.Names[i], FontSpec.Check, Ink, true, TextAnchor.MiddleLeft,
+                    x + box + CommonSpec.Check.LabelGap, y + box / 2 - LineSpec.Check / 2 + TextDy.Check, LevelSpec.LabelW, LineSpec.Check);
                 void Pick()
                 {
                     s.AutoLevel = level;
-                    for (int j = 0; j < boxes.Length; j++) Hu.SetSprite(boxes[j], s.AutoLevel == j ? AutoSpec.CheckOn : AutoSpec.CheckOff);
+                    for (int j = 0; j < boxes.Length; j++) HudUi.SetSprite(boxes[j], s.AutoLevel == j ? AutoSpec.CheckOn : AutoSpec.CheckOff);
                 }
-                Hu.Click(boxes[i], Pick);
-                Hu.Click(label, Pick).transition = Selectable.Transition.None;
+                HudUi.Click(boxes[i], Pick);
+                HudUi.Click(label, Pick).transition = Selectable.Transition.None;
             }
-            Hu.Para(c, "LevelHelp", "Thường: tự cân đổi viên, dùng kỹ năng hay uống bình, tránh nước để quái hạ mình. Thông minh: như Thường, tính " +
+            HudUi.Para(c, "LevelHelp", "Thường: tự cân đổi viên, dùng kỹ năng hay uống bình, tránh nước để quái hạ mình. Thông minh: như Thường, tính " +
                 "tiếp nước sau khi được đi tiếp và thử kỹ năng kỹ hơn.",
-                FontSpec.Hint, AutoHintInk, false, TextAnchor.UpperLeft, 0, col.Row(PadSpec.Line, LineSpec.Hint(LevelSpec.HelpLines)) + Dy.Hint, w,
+                FontSpec.Hint, AutoHintInk, false, TextAnchor.UpperLeft, 0, col.Row(PadSpec.Line, LineSpec.Hint(LevelSpec.HelpLines)) + TextDy.Hint, w,
                 LineSpec.Hint(LevelSpec.HelpLines));
         }
 
@@ -263,25 +263,25 @@ namespace Games.UI.Screens
         {
             string label = $"{m.Name} (Lv.{m.Level})";
             Image row = UiKit.Image("MobRow " + label, list, new Color(1, 1, 1, 0));
-            Hu.Put(row.rectTransform, AutoSpec.MobX, top, w - 2 * AutoSpec.MobX, RowSpec.H);
+            HudUi.Put(row.rectTransform, AutoSpec.MobX, top, w - 2 * AutoSpec.MobX, RowSpec.H);
             Transform r = row.transform;
             float x0 = AutoSpec.MobX;
-            Image check = Hu.Img(r, "Check " + label, m.Selected ? AutoSpec.CheckOn : AutoSpec.CheckOff, 0, RowSpec.CheckDy, AutoSpec.CheckH, AutoSpec.CheckH);
+            Image check = HudUi.Img(r, "Check " + label, m.Selected ? AutoSpec.CheckOn : AutoSpec.CheckOff, 0, RowSpec.CheckDy, AutoSpec.CheckH, AutoSpec.CheckH);
             int icon = MobLabel.ElementIcon(m.Element);
             if (icon >= 0 && icon < CommonSpec.ElementCells)
             {
-                Image el = Hu.Img(r, "Element", CommonSpec.Elements, RowSpec.ElementX - x0, (RowSpec.H - RowSpec.ElementSize) / 2, RowSpec.ElementSize,
+                Image el = HudUi.Img(r, "Element", CommonSpec.Elements, RowSpec.ElementX - x0, (RowSpec.H - RowSpec.ElementSize) / 2, RowSpec.ElementSize,
                     RowSpec.ElementSize);
-                if (Hu.Art != null && Hu.Art.Cell(CommonSpec.Elements, CommonSpec.ElementCells, icon) is Sprite cell) el.sprite = cell;
+                if (HudUi.Art != null && HudUi.Art.Cell(CommonSpec.Elements, CommonSpec.ElementCells, icon) is Sprite cell) el.sprite = cell;
             }
             MobImage(r, m, RowSpec.ImageX - x0, 0, RowSpec.ImageW, RowSpec.ImageH);
-            Text name = Hu.Txt(r, "Name", label, FontSpec.Check, Ink, true, TextAnchor.MiddleLeft, RowSpec.NameX - x0,
-                (RowSpec.H - LineSpec.Check) / 2 + Dy.Check, w - RowSpec.NameX - AutoSpec.MobX, LineSpec.Check);
+            Text name = HudUi.Txt(r, "Name", label, FontSpec.Check, Ink, true, TextAnchor.MiddleLeft, RowSpec.NameX - x0,
+                (RowSpec.H - LineSpec.Check) / 2 + TextDy.Check, w - RowSpec.NameX - AutoSpec.MobX, LineSpec.Check);
             name.raycastTarget = false;
-            Hu.Click(row, () =>
+            HudUi.Click(row, () =>
             {
                 m.Selected = !m.Selected;
-                Hu.SetSprite(check, m.Selected ? AutoSpec.CheckOn : AutoSpec.CheckOff);
+                HudUi.SetSprite(check, m.Selected ? AutoSpec.CheckOn : AutoSpec.CheckOff);
             }).transition = Selectable.Transition.None;
         }
 
@@ -291,7 +291,7 @@ namespace Games.UI.Screens
         {
             Image holder = UiKit.Image("MobImage", parent, new Color(1, 1, 1, 0));
             holder.raycastTarget = false;
-            Hu.Put(holder.rectTransform, x, y, bw, bh);
+            HudUi.Put(holder.rectTransform, x, y, bw, bh);
             MapEntityArt art = MapEntityArt.Load();
             if (art == null || m.Sprite <= 0 && m.Element < 0) return;
             int sheet = m.Sprite + MapEntityViewSpec.Mob.WalkSheetOffset;

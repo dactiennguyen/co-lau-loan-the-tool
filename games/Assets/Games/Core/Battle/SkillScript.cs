@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Specs;
-using P = Games.Core.Specs.SkillScriptSpec;
 
 namespace Games.Core.Battle
 {
@@ -80,14 +79,16 @@ namespace Games.Core.Battle
         public int Half => Round(BattleBoardSpec.Half * Zoom);
         public int BoardWidth => Round(BattleBoardSpec.Grid * BattleBoardSpec.Cell * Zoom);
 
-        public int D(int side, int v)
+        /// <summary>X scaled by the fighter's scale around its box centre (<c>d(side, x)</c> in <c>a74</c>, docs/app/battle-skills.md).</summary>
+        public int ScaledX(int side, int v)
         {
             SkillBox b = Boxes[side];
             float cx = b.X + b.W * 0.5f;
             return Round(cx + (v - cx) * b.Scale);
         }
 
-        public int E(int side, int v)
+        /// <summary>Y scaled by the fighter's scale around its feet (<c>e(side, y)</c> in <c>a74</c>, docs/app/battle-skills.md).</summary>
+        public int ScaledY(int side, int v)
         {
             SkillBox b = Boxes[side];
             float dy = b.Y + b.H;
@@ -101,16 +102,17 @@ namespace Games.Core.Battle
 
     public static class SkillScript
     {
-        public static SkillPlan Plan(int code, int side, SkillStage s, IReadOnlyList<int> targets, IReadOnlyList<int> cells, Func<int, int> rand, int arg = MoveResult.NoArg)
+        public static SkillPlan Plan(int code, int side, SkillStage stage, IReadOnlyList<int> targets, IReadOnlyList<int> cells, Func<int, int> rand, int arg = MoveResult.NoArg)
         {
-            var p = new SkillPlan();
+            var plan = new SkillPlan();
             IReadOnlyList<int> aimed = targets, broken = cells;
-            int t = 1 - side, n = BattleBoardSpec.Grid, half = s.Half;
-            SkillBox tb = s.Boxes[t], cb = s.Boxes[side];
-            int w24 = side == 0 ? P.Diagonal : -P.Diagonal;
-            int tx = s.D(t, tb.Cx), ty = s.E(t, tb.Cy), tf = s.E(t, tb.Foot);
-            float sT = tb.Scale, sC = cb.Scale, o = s.Zoom;
-            p.Wait = FixedWait(code);
+            int t = 1 - side, n = BattleBoardSpec.Grid, half = stage.Half;
+            SkillBox tb = stage.Boxes[t], cb = stage.Boxes[side];
+            // w24 in a74: horizontal offset of the diagonal flight
+            int diagonalX = side == 0 ? SkillScriptSpec.Diagonal : -SkillScriptSpec.Diagonal;
+            int tx = stage.ScaledX(t, tb.Cx), ty = stage.ScaledY(t, tb.Cy), tf = stage.ScaledY(t, tb.Foot);
+            float sT = tb.Scale, sC = cb.Scale, o = stage.Zoom;
+            plan.Wait = FixedWait(code);
             switch (code)
             {
                 case 1000:
@@ -118,244 +120,245 @@ namespace Games.Core.Battle
                 case 4000:
                 case 4008:
                 {
-                    int sheet = code == P.Meteor ? P.MeteorSheet : code;
-                    Add(p, sheet, SkillFx.Projectile, tx - w24, ty - P.Diagonal, tx, ty, P.FirstDelay, sT, tx, ty);
+                    int sheet = code == SkillScriptSpec.Meteor ? SkillScriptSpec.MeteorSheet : code;
+                    Add(plan, sheet, SkillFx.Projectile, tx - diagonalX, ty - SkillScriptSpec.Diagonal, tx, ty, SkillScriptSpec.FirstDelay, sT, tx, ty);
                     if (code == 2003) break;
-                    int spread = code == P.Meteor ? P.MeteorDelayRandom : P.CellDelayRandom, most = Math.Max(P.Wait.MeteorFloor, P.FirstDelay);
+                    int spread = code == SkillScriptSpec.Meteor ? SkillScriptSpec.MeteorDelayRandom : SkillScriptSpec.CellDelayRandom, most = Math.Max(SkillScriptSpec.Wait.MeteorFloor, SkillScriptSpec.FirstDelay);
                     foreach (int c in aimed)
                     {
-                        int x = s.CellX(c % n) + half, y = s.CellY(c / n) + half, delay = rand(spread) + P.CellDelayBase;
-                        Add(p, sheet, SkillFx.Projectile, x - w24, y - P.Diagonal, x, y, delay, o, x, y);
+                        int x = stage.CellX(c % n) + half, y = stage.CellY(c / n) + half, delay = rand(spread) + SkillScriptSpec.CellDelayBase;
+                        Add(plan, sheet, SkillFx.Projectile, x - diagonalX, y - SkillScriptSpec.Diagonal, x, y, delay, o, x, y);
                         most = Math.Max(most, delay);
                     }
-                    p.Wait = most - P.Wait.Back;
+                    plan.Wait = most - SkillScriptSpec.Wait.Back;
                     break;
                 }
                 case 1001:
                     for (int i = 0; i < broken.Count; i++)
                     {
-                        int x = s.CellX(broken[i] % n), y = s.CellY(broken[i] / n);
-                        Add(p, code, SkillFx.Ring, x, y, x, y, P.RingDelayBase + P.RingDelayStep * i, o, x, y);
+                        int x = stage.CellX(broken[i] % n), y = stage.CellY(broken[i] / n);
+                        Add(plan, code, SkillFx.Ring, x, y, x, y, SkillScriptSpec.RingDelayBase + SkillScriptSpec.RingDelayStep * i, o, x, y);
                     }
-                    p.Wait = P.RingDelayBase + P.RingDelayStep * (broken.Count - 1) - P.Wait.Back;
+                    plan.Wait = SkillScriptSpec.RingDelayBase + SkillScriptSpec.RingDelayStep * (broken.Count - 1) - SkillScriptSpec.Wait.Back;
                     break;
                 case 1004:
-                    Add(p, code, SkillFx.Lion, tx, tf, tx, tf, 0, sT, tx, tf);
+                    Add(plan, code, SkillFx.Lion, tx, tf, tx, tf, 0, sT, tx, tf);
                     break;
                 case 4003:
-                    Add(p, code, SkillFx.Still, tx, tf, tx, tf, P.FirstDelay, sT, tx, tf);
-                    p.Hits.Add(new SkillHit(SkillHitKind.Recoil, t, 0, 0));
+                    Add(plan, code, SkillFx.Still, tx, tf, tx, tf, SkillScriptSpec.FirstDelay, sT, tx, tf);
+                    plan.Hits.Add(new SkillHit(SkillHitKind.Recoil, t, 0, 0));
                     break;
                 case 1005:
                 case 4005:
                 {
-                    int x1 = SkillStage.Toward(s.D(side, cb.Cx), tx, sT), y1 = SkillStage.Toward(s.E(side, cb.Cy), ty, sT);
-                    Add(p, code, SkillFx.Palm, x1, y1, tx, ty, P.PalmWait, sT, tx, ty);
+                    int x1 = SkillStage.Toward(stage.ScaledX(side, cb.Cx), tx, sT), y1 = SkillStage.Toward(stage.ScaledY(side, cb.Cy), ty, sT);
+                    Add(plan, code, SkillFx.Palm, x1, y1, tx, ty, SkillScriptSpec.PalmWait, sT, tx, ty);
                     break;
                 }
                 case 1006:
                 {
-                    int most = Math.Max(P.Wait.ColumnFloor, P.FirstDelay);
-                    Add(p, code, SkillFx.Projectile, tx - w24, tf - P.Diagonal, tx, tf, P.FirstDelay, sT, tx, tf);
+                    int most = Math.Max(SkillScriptSpec.Wait.ColumnFloor, SkillScriptSpec.FirstDelay);
+                    Add(plan, code, SkillFx.Projectile, tx - diagonalX, tf - SkillScriptSpec.Diagonal, tx, tf, SkillScriptSpec.FirstDelay, sT, tx, tf);
                     foreach (int c in aimed)
                     {
-                        int x = s.CellX(c % n + 1), y = s.CellY(c / n + 1), delay = rand(P.ColumnDelayRandom) + P.ColumnDelayBase;
-                        Add(p, code, SkillFx.Projectile, x - w24, y - P.Diagonal, x, y, delay, o, x, y);
+                        int x = stage.CellX(c % n + 1), y = stage.CellY(c / n + 1), delay = rand(SkillScriptSpec.ColumnDelayRandom) + SkillScriptSpec.ColumnDelayBase;
+                        Add(plan, code, SkillFx.Projectile, x - diagonalX, y - SkillScriptSpec.Diagonal, x, y, delay, o, x, y);
                         most = Math.Max(most, delay);
                     }
-                    p.Wait = most - P.Wait.Back;
+                    plan.Wait = most - SkillScriptSpec.Wait.Back;
                     break;
                 }
                 case 1007:
                 {
-                    int most = Math.Max(P.Wait.ColumnFloor, P.FirstDelay);
-                    Add(p, code, SkillFx.Drop, tx, tf, tx, tf, P.FirstDelay, sT, tx, tf);
+                    int most = Math.Max(SkillScriptSpec.Wait.ColumnFloor, SkillScriptSpec.FirstDelay);
+                    Add(plan, code, SkillFx.Drop, tx, tf, tx, tf, SkillScriptSpec.FirstDelay, sT, tx, tf);
                     foreach (int c in aimed)
                     {
-                        int x = s.CellX(c % n + 1) + half, y = s.CellY(c / n + 3) + half, delay = rand(P.ColumnDelayRandom) + P.LavaDelayBase;
-                        Add(p, code, SkillFx.Drop, x, y, x, y, delay, o, x, y);
+                        int x = stage.CellX(c % n + 1) + half, y = stage.CellY(c / n + 3) + half, delay = rand(SkillScriptSpec.ColumnDelayRandom) + SkillScriptSpec.LavaDelayBase;
+                        Add(plan, code, SkillFx.Drop, x, y, x, y, delay, o, x, y);
                         most = Math.Max(most, delay);
                     }
-                    p.Wait = most - P.Wait.Back;
+                    plan.Wait = most - SkillScriptSpec.Wait.Back;
                     break;
                 }
                 case 4007:
                 {
-                    int most = P.LateHitFloor;
+                    int most = SkillScriptSpec.LateHitFloor;
                     foreach (int c in aimed)
                     {
-                        int x = s.CellX(c % n + 1), y = s.CellY(c / n + 2) + half, delay = rand(P.SnowDelayRandom) + P.SnowDelayBase;
-                        Add(p, code, SkillFx.Drop, x, y, x, SkillStage.Toward(0, y, o), delay, o, x, y);
+                        int x = stage.CellX(c % n + 1), y = stage.CellY(c / n + 2) + half, delay = rand(SkillScriptSpec.SnowDelayRandom) + SkillScriptSpec.SnowDelayBase;
+                        Add(plan, code, SkillFx.Drop, x, y, x, SkillStage.Toward(0, y, o), delay, o, x, y);
                         most = Math.Max(most, delay);
                     }
-                    LateHit(p, t, most);
-                    p.Wait = most - P.Wait.Back;
+                    LateHit(plan, t, most);
+                    plan.Wait = most - SkillScriptSpec.Wait.Back;
                     break;
                 }
                 case 4006:
                 {
-                    int most = P.Wait.ColumnFloor;
-                    Add(p, code, SkillFx.Projectile, tx, ty - P.Diagonal, tx, ty, 0, sT, tx, ty);
+                    int most = SkillScriptSpec.Wait.ColumnFloor;
+                    Add(plan, code, SkillFx.Projectile, tx, ty - SkillScriptSpec.Diagonal, tx, ty, 0, sT, tx, ty);
                     foreach (int c in aimed)
                     {
-                        int x = s.CellX(c % n + 1), y = s.CellY(c / n + 1), delay = rand(P.SnowDelayRandom) + P.SnowDelayBase;
-                        Add(p, code, SkillFx.Projectile, x, y - P.Diagonal, x, y, delay, o, x, y);
+                        int x = stage.CellX(c % n + 1), y = stage.CellY(c / n + 1), delay = rand(SkillScriptSpec.SnowDelayRandom) + SkillScriptSpec.SnowDelayBase;
+                        Add(plan, code, SkillFx.Projectile, x, y - SkillScriptSpec.Diagonal, x, y, delay, o, x, y);
                         most = Math.Max(most, delay);
                     }
-                    p.Wait = most - P.Wait.Back;
+                    plan.Wait = most - SkillScriptSpec.Wait.Back;
                     break;
                 }
                 case 1008:
                     if (aimed.Count > 0)
                     {
-                        int x = s.CellX(aimed[0] % n + 1) + half, y = s.CellY(P.PhoenixRow) + half;
-                        Add(p, code, SkillFx.Phoenix, x, y, x, SkillStage.Toward(0, y, o), P.FirstDelay, o, x, y);
+                        int x = stage.CellX(aimed[0] % n + 1) + half, y = stage.CellY(SkillScriptSpec.PhoenixRow) + half;
+                        Add(plan, code, SkillFx.Phoenix, x, y, x, SkillStage.Toward(0, y, o), SkillScriptSpec.FirstDelay, o, x, y);
                     }
                     break;
                 case 4001:
                 {
-                    int x = s.D(side, cb.Cx), y = s.E(side, cb.Foot - P.HealRaise);
-                    Add(p, code, SkillFx.Still, x, y, x, y, P.FirstDelay, sC, x, y);
-                    p.Hits.Add(new SkillHit(SkillHitKind.Bars, side, 0, P.HealBars));
+                    int x = stage.ScaledX(side, cb.Cx), y = stage.ScaledY(side, cb.Foot - SkillScriptSpec.HealRaise);
+                    Add(plan, code, SkillFx.Still, x, y, x, y, SkillScriptSpec.FirstDelay, sC, x, y);
+                    plan.Hits.Add(new SkillHit(SkillHitKind.Bars, side, 0, SkillScriptSpec.HealBars));
                     break;
                 }
                 case 2000:
-                    p.Wait = Chain(p, s, t, tx, ty, broken) - P.Wait.Back;
+                    plan.Wait = Chain(plan, stage, t, tx, ty, broken) - SkillScriptSpec.Wait.Back;
                     break;
                 case 2004:
                 {
                     int ex = side == 0 ? cb.X + cb.W : cb.X;
-                    int x2 = s.D(t, side == 0 ? tb.Cx + P.ShockReach : tb.Cx - P.ShockReach), y2 = s.E(t, tb.Cy + P.ShockDrop);
-                    int x1 = SkillStage.Toward(s.D(side, ex), x2, sT), y1 = SkillStage.Toward(s.E(side, cb.Cy + P.ShockDrop), y2, sT);
-                    Add(p, code, SkillFx.Shock, x1, y1, x2, y2, P.FirstDelay, sT, x2, y2);
-                    if (arg + 1 > 0) p.Icons.Add(new SkillIcon(t, P.Icons.Debuff, false));
+                    int x2 = stage.ScaledX(t, side == 0 ? tb.Cx + SkillScriptSpec.ShockReach : tb.Cx - SkillScriptSpec.ShockReach), y2 = stage.ScaledY(t, tb.Cy + SkillScriptSpec.ShockDrop);
+                    int x1 = SkillStage.Toward(stage.ScaledX(side, ex), x2, sT), y1 = SkillStage.Toward(stage.ScaledY(side, cb.Cy + SkillScriptSpec.ShockDrop), y2, sT);
+                    Add(plan, code, SkillFx.Shock, x1, y1, x2, y2, SkillScriptSpec.FirstDelay, sT, x2, y2);
+                    if (arg + 1 > 0) plan.Icons.Add(new SkillIcon(t, SkillScriptSpec.Icons.Debuff, false));
                     break;
                 }
                 case 4002:
                 {
-                    int y = s.E(side, cb.Cy + P.PoisonDrop);
-                    Add(p, code, SkillFx.Poison, SkillStage.Toward(s.D(side, cb.Cx), tx, sT), y, tx, y, P.FirstDelay, sT, tx, y);
-                    p.Icons.Add(new SkillIcon(t, P.Icons.Debuff, false));
+                    int y = stage.ScaledY(side, cb.Cy + SkillScriptSpec.PoisonDrop);
+                    Add(plan, code, SkillFx.Poison, SkillStage.Toward(stage.ScaledX(side, cb.Cx), tx, sT), y, tx, y, SkillScriptSpec.FirstDelay, sT, tx, y);
+                    plan.Icons.Add(new SkillIcon(t, SkillScriptSpec.Icons.Debuff, false));
                     break;
                 }
                 case 2006:
-                    Bolts(p, s, side, tx, aimed, rand);
+                    Bolts(plan, stage, side, tx, aimed, rand);
                     break;
                 case 2007:
                 {
-                    int most = P.LateHitFloor;
+                    int most = SkillScriptSpec.LateHitFloor;
                     for (int i = 0; i < aimed.Count; i++)
                     {
-                        int x = s.CellX(aimed[i] % n + 1), y = s.CellY(aimed[i] / n + 1) - half;
-                        int wait = P.PillarDelayBase + rand(P.PillarDelayRandom);
-                        Add(p, code, SkillFx.Pillar, x, y, x, SkillStage.Toward(0, y, o), wait + P.PillarDelayStep * i, o, x, y);
+                        int x = stage.CellX(aimed[i] % n + 1), y = stage.CellY(aimed[i] / n + 1) - half;
+                        int wait = SkillScriptSpec.PillarDelayBase + rand(SkillScriptSpec.PillarDelayRandom);
+                        Add(plan, code, SkillFx.Pillar, x, y, x, SkillStage.Toward(0, y, o), wait + SkillScriptSpec.PillarDelayStep * i, o, x, y);
                         most = Math.Max(most, wait);
                     }
-                    int by = s.E(t, tb.Foot - P.PillarBodyRaise);
-                    Add(p, code, SkillFx.Pillar, tx, by, tx, SkillStage.Toward(0, by, sT), most - P.PillarBodyLead, sT, tx, by);
-                    LateHit(p, t, most);
-                    p.Wait = most - P.Wait.Back;
+                    int by = stage.ScaledY(t, tb.Foot - SkillScriptSpec.PillarBodyRaise);
+                    Add(plan, code, SkillFx.Pillar, tx, by, tx, SkillStage.Toward(0, by, sT), most - SkillScriptSpec.PillarBodyLead, sT, tx, by);
+                    LateHit(plan, t, most);
+                    plan.Wait = most - SkillScriptSpec.Wait.Back;
                     break;
                 }
                 case 2008:
                 {
-                    SkillSpawn orb = Add(p, code, SkillFx.Orbs, 0, 0, tx, ty, P.OrbDelay, sT, tx, ty);
+                    SkillSpawn orb = Add(plan, code, SkillFx.Orbs, 0, 0, tx, ty, SkillScriptSpec.OrbDelay, sT, tx, ty);
                     orb.Xs = new int[broken.Count];
                     orb.Ys = new int[broken.Count];
                     for (int i = 0; i < broken.Count; i++)
                     {
-                        orb.Xs[i] = SkillStage.Toward(s.CellX(broken[i] % n), tx, sT);
-                        orb.Ys[i] = SkillStage.Toward(s.CellY(broken[i] / n), ty, sT);
+                        orb.Xs[i] = SkillStage.Toward(stage.CellX(broken[i] % n), tx, sT);
+                        orb.Ys[i] = SkillStage.Toward(stage.CellY(broken[i] / n), ty, sT);
                     }
                     break;
                 }
                 default:
                 {
-                    int icon = Array.IndexOf(P.Icons.Codes, code);
-                    if (icon >= 0) p.Icons.Add(new SkillIcon(side, P.Icons.Types[icon], true));
-                    else if (Array.IndexOf(P.Sword.Codes, code) >= 0)
+                    int icon = Array.IndexOf(SkillScriptSpec.Icons.Codes, code);
+                    if (icon >= 0) plan.Icons.Add(new SkillIcon(side, SkillScriptSpec.Icons.Types[icon], true));
+                    else if (Array.IndexOf(SkillScriptSpec.Sword.Codes, code) >= 0)
                     {
-                        p.Sword = new SkillSword { Side = side, Burst = cb.Element / 2, X = tb.Cx, Y = tb.Cy, SlashX = cb.Cx, SlashY = cb.Foot };
-                        p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, P.Sword.HitCount, P.Sword.HitTicks, P.Sword.HitDelay, true));
+                        plan.Sword = new SkillSword { Side = side, Burst = cb.Element / 2, X = tb.Cx, Y = tb.Cy, SlashX = cb.Cx, SlashY = cb.Foot };
+                        plan.Hits.Add(new SkillHit(SkillHitKind.Struck, t, SkillScriptSpec.Sword.HitCount, SkillScriptSpec.Sword.HitTicks, SkillScriptSpec.Sword.HitDelay, true));
                     }
                     break;
                 }
             }
-            foreach (int[] row in P.Struck)
-                if (row[0] == code) p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, row[1], row[2]));
-            return p;
+            foreach (int[] row in SkillScriptSpec.Struck)
+                if (row[0] == code) plan.Hits.Add(new SkillHit(SkillHitKind.Struck, t, row[1], row[2]));
+            return plan;
         }
 
         static int FixedWait(int code)
         {
-            foreach (int[] row in P.Wait.Fixed)
+            foreach (int[] row in SkillScriptSpec.Wait.Fixed)
                 if (row[0] == code) return row[1];
-            return P.Wait.Unknown;
+            return SkillScriptSpec.Wait.Unknown;
         }
 
         // docs/app/battle-skills.md#chờ-sau-kỹ-năng-sqnca46
-        public static int CastWait(int code, int a74) =>
-            StepPacer.Ticks(Math.Max(a74, code == P.Wait.Phoenix ? P.Wait.PhoenixFloor : 0) + P.Wait.Add);
+        /// <param name="skillWait">Wait returned by the skill script (<c>a74</c>).</param>
+        public static int CastWait(int code, int skillWait) =>
+            StepPacer.Ticks(Math.Max(skillWait, code == SkillScriptSpec.Wait.Phoenix ? SkillScriptSpec.Wait.PhoenixFloor : 0) + SkillScriptSpec.Wait.Add);
 
-        static void LateHit(SkillPlan p, int t, int most) => p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, most, most - P.LateHitBars));
+        static void LateHit(SkillPlan p, int t, int most) => p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, most, most - SkillScriptSpec.LateHitBars));
 
         public static string CastSound(int code) => (code / BattleSkillSpec.Stride) switch
         {
-            1 => P.CastSounds[0],
-            2 => P.CastSounds[1],
-            4 => P.CastSounds[2],
+            1 => SkillScriptSpec.CastSounds[0],
+            2 => SkillScriptSpec.CastSounds[1],
+            4 => SkillScriptSpec.CastSounds[2],
             _ => null,
         };
 
         public static string SkillSound(int code)
         {
-            int i = Array.IndexOf(P.Sword.Codes, code);
-            if (i >= 0) return P.Sword.Sounds[i];
-            return Array.IndexOf(P.SkillSounds.Codes, code) >= 0 ? P.SkillSounds.Prefix + code : null;
+            int i = Array.IndexOf(SkillScriptSpec.Sword.Codes, code);
+            if (i >= 0) return SkillScriptSpec.Sword.Sounds[i];
+            return Array.IndexOf(SkillScriptSpec.SkillSounds.Codes, code) >= 0 ? SkillScriptSpec.SkillSounds.Prefix + code : null;
         }
 
-        static int Chain(SkillPlan p, SkillStage s, int t, int tx, int ty, IReadOnlyList<int> points)
+        static int Chain(SkillPlan plan, SkillStage stage, int t, int tx, int ty, IReadOnlyList<int> points)
         {
             int n = BattleBoardSpec.Grid, count = points.Count + 1;
             var xs = new int[count];
             var ys = new int[count];
             for (int i = 0; i < points.Count; i++)
             {
-                xs[i] = SkillStage.Toward(s.CellX(points[i] % n), tx, s.Zoom);
-                ys[i] = SkillStage.Toward(s.CellY(points[i] / n), ty, s.Zoom);
+                xs[i] = SkillStage.Toward(stage.CellX(points[i] % n), tx, stage.Zoom);
+                ys[i] = SkillStage.Toward(stage.CellY(points[i] / n), ty, stage.Zoom);
             }
             xs[count - 1] = tx;
             ys[count - 1] = ty;
-            int life = P.ChainLifeBase + P.ChainStep * count;
-            p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, life, P.ChainHitBase + P.ChainStep * count));
-            SkillSpawn chain = Add(p, 2000, SkillFx.Chain, tx, ty, tx, ty, life, s.Zoom, tx, ty);
+            int life = SkillScriptSpec.ChainLifeBase + SkillScriptSpec.ChainStep * count;
+            plan.Hits.Add(new SkillHit(SkillHitKind.Struck, t, life, SkillScriptSpec.ChainHitBase + SkillScriptSpec.ChainStep * count));
+            SkillSpawn chain = Add(plan, 2000, SkillFx.Chain, tx, ty, tx, ty, life, stage.Zoom, tx, ty);
             chain.Xs = xs;
             chain.Ys = ys;
             return life;
         }
 
-        static void Bolts(SkillPlan p, SkillStage s, int side, int tx, IReadOnlyList<int> rows, Func<int, int> rand)
+        static void Bolts(SkillPlan plan, SkillStage stage, int side, int tx, IReadOnlyList<int> rows, Func<int, int> rand)
         {
             int t = 1 - side, n = BattleBoardSpec.Grid;
-            SkillBox cb = s.Boxes[side];
-            float sT = s.Boxes[t].Scale, sC = cb.Scale;
-            int left = s.BoardX - SkillScriptSpec.Bolt.LeftGap, right = s.BoardX + s.BoardWidth + SkillScriptSpec.Bolt.RightGap;
-            int far = side == 0 ? left + s.BoardWidth + SkillScriptSpec.Bolt.FarRight : s.BoardX - SkillScriptSpec.Bolt.FarLeft;
+            SkillBox cb = stage.Boxes[side];
+            float sT = stage.Boxes[t].Scale, sC = cb.Scale;
+            int left = stage.BoardX - SkillScriptSpec.Bolt.LeftGap, right = stage.BoardX + stage.BoardWidth + SkillScriptSpec.Bolt.RightGap;
+            int far = side == 0 ? left + stage.BoardWidth + SkillScriptSpec.Bolt.FarRight : stage.BoardX - SkillScriptSpec.Bolt.FarLeft;
             int start = side == 0 ? left : right;
-            int y0 = s.E(side, cb.Cy + SkillScriptSpec.Bolt.Rise);
+            int y0 = stage.ScaledY(side, cb.Cy + SkillScriptSpec.Bolt.Rise);
             int x0 = side == 0 ? start - rand(SkillScriptSpec.Bolt.Spread) : start + rand(SkillScriptSpec.Bolt.Spread);
-            Add(p, 2006, SkillFx.Bolt, x0, y0, SkillStage.Toward(tx, x0, sT), y0, SkillScriptSpec.Bolt.Delay, sT, x0, y0);
+            Add(plan, 2006, SkillFx.Bolt, x0, y0, SkillStage.Toward(tx, x0, sT), y0, SkillScriptSpec.Bolt.Delay, sT, x0, y0);
             int shift = side == 0 ? -SkillScriptSpec.Bolt.RowShift : SkillScriptSpec.Bolt.RowShift;
             for (int k = 0; k < rows.Count; k++)
             {
-                int x = start + (k % 2 == 1 ? shift : 0), y = s.CellY(rows[k] / n);
-                Add(p, 2006, SkillFx.Bolt, x, y, SkillStage.Toward(far, x, s.Zoom), y, SkillScriptSpec.Bolt.Delay, s.Zoom, x, y);
+                int x = start + (k % 2 == 1 ? shift : 0), y = stage.CellY(rows[k] / n);
+                Add(plan, 2006, SkillFx.Bolt, x, y, SkillStage.Toward(far, x, stage.Zoom), y, SkillScriptSpec.Bolt.Delay, stage.Zoom, x, y);
             }
             for (int k = 0; k < SkillScriptSpec.Bolt.Tail; k++)
             {
-                int y = s.E(side, cb.Cy + SkillScriptSpec.Bolt.Rise + SkillScriptSpec.Bolt.TailStart + SkillScriptSpec.Bolt.TailStep * k);
+                int y = stage.ScaledY(side, cb.Cy + SkillScriptSpec.Bolt.Rise + SkillScriptSpec.Bolt.TailStart + SkillScriptSpec.Bolt.TailStep * k);
                 int x = side == 0 ? start - rand(SkillScriptSpec.Bolt.Spread) : start + rand(SkillScriptSpec.Bolt.Spread);
-                Add(p, 2006, SkillFx.Bolt, x, y, SkillStage.Toward(far, x, sC), y, SkillScriptSpec.Bolt.Delay, sC, x, y);
+                Add(plan, 2006, SkillFx.Bolt, x, y, SkillStage.Toward(far, x, sC), y, SkillScriptSpec.Bolt.Delay, sC, x, y);
             }
         }
 

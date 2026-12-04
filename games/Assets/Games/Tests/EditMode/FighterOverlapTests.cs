@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Games.Core.Battle;
 using Games.Core.Specs;
 using NUnit.Framework;
-using F = Games.Core.Specs.BattleFighterSpec;
 
 namespace Games.Tests
 {
@@ -14,12 +13,12 @@ namespace Games.Tests
         {
             var draws = new List<(int, int)>();
             int now = -1;
-            var player = new FighterMotion(false, 0, 232, 420, F.Player.FrameW, F.Player.FrameH, rand: n =>
+            var player = new FighterMotion(false, 0, 232, 420, BattleFighterSpec.Player.FrameW, BattleFighterSpec.Player.FrameH, rand: n =>
             {
                 draws.Add((now, n));
                 return roll;
             });
-            var mob = new FighterMotion(true, 1, 860 - 117, 420, 117, 71, m => m == F.Swing ? 8 : m == F.Hurt ? 8 : m == F.Lunge ? 1 : 28, 5);
+            var mob = new FighterMotion(true, 1, 860 - 117, 420, 117, 71, m => m == BattleFighterSpec.Swing ? 8 : m == BattleFighterSpec.Hurt ? 8 : m == BattleFighterSpec.Lunge ? 1 : 28, 5);
             var sounds = new List<(int, string)>();
             player.Sound += k => sounds.Add((now, k));
             mob.Sound += k => sounds.Add((now, k));
@@ -45,9 +44,9 @@ namespace Games.Tests
                 m.Step();
                 if (t == 40) stepAt40 = p.Tick;
             }
-            CollectionAssert.AreEqual(new[] { F.Fx.Rage }, fx, "sqec.a 9200 vẫn hiện");
-            Assert.IsFalse(sounds.Exists(s => s.t >= 38 && s.key == F.Fx.Dash), "sqeb.b(0) 0xb499a4 xoá i = 13 lúc về đứng ở T40");
-            Assert.AreEqual(F.Idle, p.State);
+            CollectionAssert.AreEqual(new[] { BattleFighterSpec.Fx.Rage }, fx, "sqec.a 9200 vẫn hiện");
+            Assert.IsFalse(sounds.Exists(s => s.t >= 38 && s.key == BattleFighterSpec.Fx.Dash), "sqeb.b(0) 0xb499a4 xoá i = 13 lúc về đứng ở T40");
+            Assert.AreEqual(BattleFighterSpec.Idle, p.State);
             Assert.AreEqual(232, p.X);
             Assert.AreEqual(8, stepAt40, "o = sqtf.a(18) = 7 rồi +1 trong cùng tick");
             CollectionAssert.AreEqual(new[] { (-1, 18), (40, 18) }, draws, "b(0) trong hàm dựng và lúc về đứng");
@@ -66,8 +65,8 @@ namespace Games.Tests
                 p.Step();
                 m.Step();
             }
-            Assert.IsFalse(sounds.Exists(s => s.key == F.Fx.Dash), "sqeb.b(3) cũng xoá i");
-            Assert.AreEqual(F.Idle, p.State);
+            Assert.IsFalse(sounds.Exists(s => s.key == BattleFighterSpec.Fx.Dash), "sqeb.b(3) cũng xoá i");
+            Assert.AreEqual(BattleFighterSpec.Idle, p.State);
         }
 
         [Test]
@@ -84,10 +83,10 @@ namespace Games.Tests
                 m.Step();
                 seen[t] = (m.State, m.Tick);
             }
-            Assert.AreEqual((F.Hurt, 1), seen[23]);
-            Assert.AreEqual((F.Hurt, 5), seen[27], "sqed.a(ZZ) 0xb77a18: sqfa.b_(3) khi l = 3 giữ o");
-            Assert.AreEqual((F.Hurt, 7), seen[29]);
-            Assert.AreEqual(F.Idle, seen[30].state);
+            Assert.AreEqual((BattleFighterSpec.Hurt, 1), seen[23]);
+            Assert.AreEqual((BattleFighterSpec.Hurt, 5), seen[27], "sqed.a(ZZ) 0xb77a18: sqfa.b_(3) khi l = 3 giữ o");
+            Assert.AreEqual((BattleFighterSpec.Hurt, 7), seen[29]);
+            Assert.AreEqual(BattleFighterSpec.Idle, seen[30].state);
         }
 
         [Test]
@@ -103,15 +102,15 @@ namespace Games.Tests
                 p.Step();
                 m.Step();
                 xs[t] = m.X;
-                if (t == 6) Assert.AreEqual(F.Idle, m.State, "a_() 0xb7d340: tới nơi b(1) rồi khối né b(0)");
+                if (t == 6) Assert.AreEqual(BattleFighterSpec.Idle, m.State, "a_() 0xb7d340: tới nơi b(1) rồi khối né b(0)");
             }
             Assert.AreEqual(750, xs[5]);
             Assert.AreEqual(749, xs[6], "sqed.a đặt f = 749, e = 1 (chung với né)");
             for (int t = 7; t <= 13; t++) Assert.AreEqual(749, xs[t]);
             CollectionAssert.AreEqual(new[] { 756, 761, 764, 757, 750, 749 }, new[] { xs[14], xs[15], xs[16], xs[17], xs[18], xs[19] });
-            CollectionAssert.Contains(sounds, (6, F.Fx.Dash));
-            CollectionAssert.Contains(sounds, (6, F.Fx.Swing));
-            Assert.IsFalse(sounds.Exists(s => s.t > 6 && s.key == F.Fx.Hit), "đòn của quái không bao giờ trúng");
+            CollectionAssert.Contains(sounds, (6, BattleFighterSpec.Fx.Dash));
+            CollectionAssert.Contains(sounds, (6, BattleFighterSpec.Fx.Swing));
+            Assert.IsFalse(sounds.Exists(s => s.t > 6 && s.key == BattleFighterSpec.Fx.Hit), "đòn của quái không bao giờ trúng");
         }
 
         [Test]
@@ -125,7 +124,7 @@ namespace Games.Tests
                 if (t == 0) p.Attack(m, N, true, false, false, false, false);
                 p.Step();
                 m.Step();
-                Assert.AreEqual(F.Idle, m.State);
+                Assert.AreEqual(BattleFighterSpec.Idle, m.State);
                 Assert.AreEqual((last + 1) % 28, m.Tick, "quái né không gọi b(), o đếm liền");
                 last = m.Tick;
             }
@@ -145,9 +144,9 @@ namespace Games.Tests
                 m.Step();
                 xs.Add(m.X);
             }
-            CollectionAssert.AreEqual(new[] { F.Fx.Miss }, texts, "r_mobmiss.out: sqed.a(ZZ) 0xb77a18 với G ≠ −1000 chỉ ghi H = 1");
+            CollectionAssert.AreEqual(new[] { BattleFighterSpec.Fx.Miss }, texts, "r_mobmiss.out: sqed.a(ZZ) 0xb77a18 với G ≠ −1000 chỉ ghi H = 1");
             CollectionAssert.AreEqual(new[] { 750, 755, 758, 751, 744, 743, 743 }, xs, "r_mobmiss.out tick 0–6");
-            Assert.AreEqual(F.Idle, m.State);
+            Assert.AreEqual(BattleFighterSpec.Idle, m.State);
         }
 
         [Test]
@@ -176,17 +175,17 @@ namespace Games.Tests
                 if (t == 20)
                 {
                     p.Attack(m, N, false, false, false, true, false);
-                    Assert.AreEqual(F.Player.BackMotion, p.Motion, "A20: sqeb.a chỉ ghi c, G vẫn là v (hàng 9)");
+                    Assert.AreEqual(BattleFighterSpec.Player.BackMotion, p.Motion, "A20: sqeb.a chỉ ghi c, G vẫn là v (hàng 9)");
                 }
                 p.Step();
                 m.Step();
                 seen[t] = (p.State, p.Motion, p.X);
             }
-            Assert.AreEqual((F.Dodge, F.Player.BackMotion, 227), seen[19]);
-            Assert.AreEqual((F.Dodge, F.Player.BackMotion, 230), seen[20], "g_mob_31_10000_20_31_00100_pl.out T20 row 9");
-            Assert.AreEqual((F.Dodge, F.Player.BackMotion, 233), seen[21]);
-            Assert.AreEqual((F.Dodge, F.Player.BackMotion, 236), seen[22]);
-            Assert.AreEqual((F.Idle, F.Player.StandMotion, 238), seen[23], "tới nơi: b(0)");
+            Assert.AreEqual((BattleFighterSpec.Dodge, BattleFighterSpec.Player.BackMotion, 227), seen[19]);
+            Assert.AreEqual((BattleFighterSpec.Dodge, BattleFighterSpec.Player.BackMotion, 230), seen[20], "g_mob_31_10000_20_31_00100_pl.out T20 row 9");
+            Assert.AreEqual((BattleFighterSpec.Dodge, BattleFighterSpec.Player.BackMotion, 233), seen[21]);
+            Assert.AreEqual((BattleFighterSpec.Dodge, BattleFighterSpec.Player.BackMotion, 236), seen[22]);
+            Assert.AreEqual((BattleFighterSpec.Idle, BattleFighterSpec.Player.StandMotion, 238), seen[23], "tới nơi: b(0)");
         }
 
         [Test]
@@ -261,8 +260,8 @@ namespace Games.Tests
             foreach ((float r, int first, int second) in new[] { (0.25f, 0, 1), (0.75f, 1, 0) })
             {
                 var mix = new SoundMixer();
-                Assert.IsTrue(mix.Play(F.Fx.HitMiss, 2, 1000, v => 100, () => r, out SoundShot a));
-                Assert.IsTrue(mix.Play(F.Fx.HitMiss, 2, 2000, v => 100, () => r, out SoundShot b));
+                Assert.IsTrue(mix.Play(BattleFighterSpec.Fx.HitMiss, 2, 1000, v => 100, () => r, out SoundShot a));
+                Assert.IsTrue(mix.Play(BattleFighterSpec.Fx.HitMiss, 2, 2000, v => 100, () => r, out SoundShot b));
                 Assert.AreEqual(first, a.Variant, "jadx sqnl(): d = −1; r_first.out r = " + r);
                 Assert.AreEqual(second, b.Variant);
             }
@@ -273,7 +272,7 @@ namespace Games.Tests
         {
             var mix = new SoundMixer();
             long now = 100000;
-            string[] keys = { F.Fx.HitHeavy, F.Fx.HitHeavy, F.Fx.HitHeavy, F.Fx.Hit, F.Fx.HitMiss, F.Fx.HitBlock, F.Fx.HitBlock };
+            string[] keys = { BattleFighterSpec.Fx.HitHeavy, BattleFighterSpec.Fx.HitHeavy, BattleFighterSpec.Fx.HitHeavy, BattleFighterSpec.Fx.Hit, BattleFighterSpec.Fx.HitMiss, BattleFighterSpec.Fx.HitBlock, BattleFighterSpec.Fx.HitBlock };
             var want = new[] { (0, 0.93f, 0.97f), (1, 0.71f, 0.97f), (0, 0.93f, 0.97f), (0, 0.68f, 1f), (0, 0.47f, 0.97f), (0, 0.71f, 0.97f), (1, 0.67f, 0.97f) };
             for (int i = 0; i < keys.Length; i++)
             {
@@ -290,18 +289,18 @@ namespace Games.Tests
         public void The_same_sound_within_50_ms_is_dropped_and_at_most_six_play_at_once()
         {
             var mix = new SoundMixer();
-            Assert.IsTrue(mix.Play(F.Fx.Hit, 1, 1000, i => 446, () => 0f, out _));
-            Assert.IsFalse(mix.Play(F.Fx.Hit, 1, 1049, i => 446, () => 0f, out _), "now − e < 50");
-            Assert.IsTrue(mix.Play(F.Fx.Hit, 1, 1050, i => 446, () => 0f, out _));
+            Assert.IsTrue(mix.Play(BattleFighterSpec.Fx.Hit, 1, 1000, i => 446, () => 0f, out _));
+            Assert.IsFalse(mix.Play(BattleFighterSpec.Fx.Hit, 1, 1049, i => 446, () => 0f, out _), "now − e < 50");
+            Assert.IsTrue(mix.Play(BattleFighterSpec.Fx.Hit, 1, 1050, i => 446, () => 0f, out _));
 
             var full = new SoundMixer();
-            string[] eight = { F.Fx.Dash, F.Fx.Swing, F.Fx.Hit, F.Fx.HitMiss, F.Fx.HitBlock, F.Fx.HitHeavy, F.Fx.ReviveSound, "atk_vs" };
+            string[] eight = { BattleFighterSpec.Fx.Dash, BattleFighterSpec.Fx.Swing, BattleFighterSpec.Fx.Hit, BattleFighterSpec.Fx.HitMiss, BattleFighterSpec.Fx.HitBlock, BattleFighterSpec.Fx.HitHeavy, BattleFighterSpec.Fx.ReviveSound, "atk_vs" };
             for (int i = 0; i < eight.Length; i++)
                 Assert.AreEqual(i < SoundSpec.Voices, full.Play(eight[i], 2, 100001 + i, v => 300, () => 0f, out _), eight[i]);
 
             var voices = new SoundMixer();
             int[] len = { 319, 203, 446, 194, 600, 1600 };
-            string[] keys = { F.Fx.Dash, F.Fx.Swing, F.Fx.Hit, F.Fx.HitMiss, F.Fx.HitBlock, F.Fx.ReviveSound };
+            string[] keys = { BattleFighterSpec.Fx.Dash, BattleFighterSpec.Fx.Swing, BattleFighterSpec.Fx.Hit, BattleFighterSpec.Fx.HitMiss, BattleFighterSpec.Fx.HitBlock, BattleFighterSpec.Fx.ReviveSound };
             for (int i = 0; i < keys.Length; i++)
             {
                 int l = len[i];
@@ -336,10 +335,10 @@ namespace Games.Tests
             Assert.AreEqual(103854, SoundMixer.EndAt(103000, 880, 1.03f));
 
             var mix = new SoundMixer();
-            Assert.IsTrue(mix.Play(F.Fx.HitBlock, 2, 1000, v => 600, () => 0f, out SoundShot block));
+            Assert.IsTrue(mix.Play(BattleFighterSpec.Fx.HitBlock, 2, 1000, v => 600, () => 0f, out SoundShot block));
             Assert.AreEqual(0, block.Voice);
             Assert.AreEqual(0.97f, block.Pitch, 1e-6f);
-            string[] five = { F.Fx.Dash, F.Fx.Swing, F.Fx.Hit, F.Fx.ReviveSound, "atk_vs" };
+            string[] five = { BattleFighterSpec.Fx.Dash, BattleFighterSpec.Fx.Swing, BattleFighterSpec.Fx.Hit, BattleFighterSpec.Fx.ReviveSound, "atk_vs" };
             for (int i = 0; i < five.Length; i++)
                 Assert.IsTrue(mix.Play(five[i], 1, 1000, v => 5000, () => 0f, out _));
             Assert.IsFalse(mix.Play("board_turn", 1, 1617, v => 175, () => 0f, out _), "atk_block_02 ở pitch 0,97 bận tới 1618");
@@ -356,7 +355,7 @@ namespace Games.Tests
             m.Attack(p, N, false, false, false, false, false);
             p.Attack(m, N, true, false, false, false, false);
             List<string> keys = sounds.ConvertAll(s => s.key);
-            CollectionAssert.AreEqual(new[] { F.Fx.Dash, F.Fx.Roar, F.Fx.Dash }, keys, "sqa.a() 0x6d4d2c: atk_dash rồi boss_tiger_roar khi u; u = sqfp.b(tên) 0xc7d7d0");
+            CollectionAssert.AreEqual(new[] { BattleFighterSpec.Fx.Dash, BattleFighterSpec.Fx.Roar, BattleFighterSpec.Fx.Dash }, keys, "sqa.a() 0x6d4d2c: atk_dash rồi boss_tiger_roar khi u; u = sqfp.b(tên) 0xc7d7d0");
             Assert.IsFalse(FighterMotion.RoarsFor("Gà Điên"));
             Assert.IsFalse(FighterMotion.RoarsFor(null));
         }
