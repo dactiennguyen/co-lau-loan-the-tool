@@ -78,6 +78,7 @@ namespace Games.EditorTools
             if (name == "hud-titles" || name == "hud-quests" || name == "hud-quests-side")
             {
                 var a = new HudState();
+                OfflineMocks.Registered.World?.Seed(a); // mẫu của nguồn giả (trước giai đoạn C hàm dựng HudState tự gọi)
                 s.Titles = a.Titles; s.TitleWorn = a.TitleWorn;
                 s.QuestId = a.QuestId; s.QuestName = a.QuestName; s.QuestDescription = a.QuestDescription;
                 s.QuestSteps = a.QuestSteps; s.QuestStepIndex = a.QuestStepIndex; s.QuestProgress = a.QuestProgress;
