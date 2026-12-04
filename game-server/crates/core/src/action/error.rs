@@ -149,6 +149,16 @@ pub enum ProtocolError {
     BadLayout { packet: String },
     /// Opcode không có trong nhóm gói đang xử lý.
     UnknownOpcode { opcode: u16 },
+    /// Một IP mở quá `GAME_MAX_CONN_PER_IP` kết nối.
+    TooManyConnections,
+    /// Độ dài khung gói ngoài giới hạn (`len`: số client gửi).
+    BadLength { len: u32 },
+    /// Gửi gói nhanh hơn giới hạn của kết nối.
+    TooFast,
+    /// Gói đầu tiên không phải Hello.
+    HelloFirst,
+    /// Gói trong game khi chưa đăng nhập.
+    NotLoggedIn,
 }
 
 impl Msg for ProtocolError {
@@ -156,6 +166,11 @@ impl Msg for ProtocolError {
         match self {
             Self::BadLayout { .. } => "protocol.bad_layout",
             Self::UnknownOpcode { .. } => "protocol.unknown_opcode",
+            Self::TooManyConnections => "protocol.too_many_connections",
+            Self::BadLength { .. } => "protocol.bad_length",
+            Self::TooFast => "protocol.too_fast",
+            Self::HelloFirst => "protocol.hello_first",
+            Self::NotLoggedIn => "protocol.not_logged_in",
         }
     }
 
@@ -163,6 +178,10 @@ impl Msg for ProtocolError {
         match self {
             Self::BadLayout { packet } => vec![("packet", packet.clone())],
             Self::UnknownOpcode { opcode } => vec![("opcode", opcode.to_string())],
+            Self::BadLength { len } => vec![("len", len.to_string())],
+            Self::TooManyConnections | Self::TooFast | Self::HelloFirst | Self::NotLoggedIn => {
+                Vec::new()
+            }
         }
     }
 }

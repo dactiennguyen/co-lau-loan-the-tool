@@ -12,7 +12,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::USE_ITEM => {

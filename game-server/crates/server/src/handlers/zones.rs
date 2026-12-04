@@ -12,7 +12,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(pos) = conn.pos else {
         return fail_with(w, &CommonError::NotInGame).await;
     };
@@ -45,7 +45,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 Ok(Some(c)) => c,
                 Ok(None) => return fail_with(w, &ZonesError::NoCharacter).await,
                 Err(e) => {
-                    eprintln!("[{peer}] lỗi database: {e:?}");
+                    tracing::error!("[{peer}] lỗi database: {e:?}");
                     return fail_with(w, &CommonError::ServerError).await;
                 }
             };
@@ -67,6 +67,6 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     }
 }
 
-pub(crate) async fn send_zone<W: AsyncWrite + Unpin>(w: &mut W, room: Room) -> Result<(), String> {
+pub(crate) async fn send_zone<W: AsyncWrite + Unpin>(w: &mut W, room: Room) -> SessionResult {
     send(w, s2c::ZONE, &zone_body(room)).await
 }

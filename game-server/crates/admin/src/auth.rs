@@ -444,7 +444,7 @@ pub(crate) async fn login(
         return Err(wrong_login());
     }
     if let Err(e) = a.shared.store.admin_account_login(acc.id, a.now()).await {
-        eprintln!(
+        tracing::error!(
             "[admin] không ghi được lần đăng nhập của {}: {e:?}",
             acc.username
         );

@@ -14,7 +14,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     _peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::BOSS_BOARD => {
@@ -76,7 +76,7 @@ pub(crate) async fn board<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &Conn,
     spawn: u32,
-) -> Result<(), String> {
+) -> SessionResult {
     let id = conn.character_id.unwrap_or(0);
     let body = {
         let Some(mut pool) = shared.bosses.get(spawn) else {

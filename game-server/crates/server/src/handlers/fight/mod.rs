@@ -28,7 +28,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::CHALLENGE => {
@@ -88,7 +88,7 @@ pub(crate) async fn send_mobs<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     room: game_core::zones::Room,
-) -> Result<(), String> {
+) -> SessionResult {
     send(w, s2c::MOBS, &mobs_body(shared, room.0, room.1)).await
 }
 
@@ -98,7 +98,7 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     spawn_id: u32,
-) -> Result<(), String> {
+) -> SessionResult {
     let cat = shared.cat();
     let no_mob = BattleError::NoSuchMob { mob: spawn_id };
     let Some(sp) = cat.spawn(spawn_id) else {
@@ -180,7 +180,7 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
                         )
                         .await;
                     if let Err(e) = r {
-                        eprintln!("[{peer}] không lưu được điểm năng động Bạch Hổ: {e:?}");
+                        tracing::error!("[{peer}] không lưu được điểm năng động Bạch Hổ: {e:?}");
                     }
                 }
                 begin(w, shared, conn, peer, &p, spawn_id, mob, Some(j), None).await
@@ -257,7 +257,7 @@ pub(crate) async fn duel<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     p: &Player,
     mob_id: u32,
-) -> Result<(), String> {
+) -> SessionResult {
     let cat = shared.cat();
     let Some(mob) = cat.mob(mob_id) else {
         return notice_with(w, &BattleError::NoSuchMob { mob: mob_id }).await;
@@ -279,7 +279,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
     mob: &MobDef,
     boss: Option<Joined>,
     map_boss: Option<MapJoined>,
-) -> Result<(), String> {
+) -> SessionResult {
     let cat = &shared.cat();
     let c = &p.character;
     let rules = &cat.battle;
@@ -333,7 +333,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         (Kind::Normal, rules.turn_secs as u32)
     };
     let body = start_body(spawn_id, mob, &battle, secs.min(u8::MAX as u32) as u8, kind);
-    eprintln!("[{peer}] {} đánh {} (spawn {spawn_id})", c.name, mob.name);
+    tracing::info!("[{peer}] {} đánh {} (spawn {spawn_id})", c.name, mob.name);
     // Gán trận trước khi gửi: gửi lỗi thì kết nối đóng, `abandon` thả quái.
     conn.fight = Some(Fight {
         battle,
@@ -357,7 +357,7 @@ pub(crate) async fn player_move<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     mv: Move,
     seq: u32,
-) -> Result<(), String> {
+) -> SessionResult {
     let id = conn.character_id.unwrap_or(0);
     let Some(f) = conn.fight.as_mut() else {
         return notice_with(w, &BattleError::NotInBattle).await;
@@ -388,7 +388,7 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let cat = shared.cat();
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
@@ -448,7 +448,7 @@ pub(crate) async fn turn_timeout<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
@@ -468,7 +468,7 @@ async fn blow<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
@@ -502,7 +502,7 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     slot: u8,
     seq: Option<u32>,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(f) = conn.fight.as_mut() else {
         return notice_with(w, &BattleError::NotInBattle).await;
     };
@@ -576,7 +576,7 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     skill_id: u32,
     seq: u32,
-) -> Result<(), String> {
+) -> SessionResult {
     match conn.fight.as_ref() {
         None => return notice_with(w, &BattleError::NotInBattle).await,
         Some(f) if stale(f, seq) => return Ok(()),
@@ -639,7 +639,7 @@ pub(crate) async fn flee<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(f) = conn.fight.as_mut() else {
         return notice_with(w, &BattleError::NotInBattle).await;
     };
@@ -653,7 +653,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(Fight {
         mut battle,
         boss,
@@ -767,7 +767,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     super::ground::dropped(w, shared, conn, &drops).await?;
     send_outcome(w, &cat, &p, &out, true).await?;
     send_mobs(w, shared, (p.character.map, zone)).await?;
-    eprintln!(
+    tracing::info!(
         "[{peer}] {} {} {} (+{} EXP, +{} Xu)",
         p.character.name,
         match result {
@@ -794,7 +794,7 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
         .is_some_and(|f| f.map_boss.is_some() && f.battle.result.is_some() && !f.battle.no_reward);
     if killed {
         if let Err(e) = finish(&mut tokio::io::sink(), shared, conn, peer).await {
-            eprintln!("[{peer}] không ghi được kết quả boss bản đồ: {e}");
+            tracing::error!("[{peer}] không ghi được kết quả boss bản đồ: {e}");
         }
         return;
     }
@@ -867,6 +867,6 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
         .await;
     match r {
         Ok(()) => pos.dirty = false,
-        Err(e) => eprintln!("[{peer}] không lưu được kết quả trận bỏ dở: {e:?}"),
+        Err(e) => tracing::error!("[{peer}] không lưu được kết quả trận bỏ dở: {e:?}"),
     }
 }

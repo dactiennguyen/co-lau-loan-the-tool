@@ -85,7 +85,7 @@ pub(crate) async fn boss_end<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     end: End,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
@@ -109,7 +109,7 @@ pub(crate) async fn boss_over<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(link) = conn.boss.take() else {
         return Ok(());
     };

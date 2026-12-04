@@ -37,7 +37,7 @@ async fn reply<W: AsyncWrite + Unpin>(
     code: u8,
     text: &str,
     st: &Status,
-) -> Result<(), String> {
+) -> SessionResult {
     send(w, s2c::AUTO_STATUS, &status_body(kind, code, text, st)).await
 }
 
@@ -47,7 +47,7 @@ async fn settle<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<Option<AutoTime>, String> {
+) -> SessionResult<Option<AutoTime>> {
     let run = conn.auto.take();
     let now = (shared.clock)();
     let r = act(w, shared, conn, peer, |cat, p, _| {
@@ -67,7 +67,7 @@ pub(crate) async fn watch<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(run) = conn.auto else {
         return Ok(());
     };
@@ -114,7 +114,7 @@ pub(crate) async fn leave(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
         )
         .await;
     if let Err(e) = r {
-        eprintln!("[{peer}] không lưu được giờ tự động: {e:?}");
+        tracing::error!("[{peer}] không lưu được giờ tự động: {e:?}");
     }
 }
 
@@ -124,7 +124,7 @@ pub(crate) async fn changed<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     a: &AutoTime,
-) -> Result<(), String> {
+) -> SessionResult {
     let now = (shared.clock)();
     let since = conn.auto.as_mut().map(|run| {
         run.seen = *a;
@@ -140,7 +140,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     let Some(kind) = rd.u8() else {
         return bad_layout(w, "Auto").await;

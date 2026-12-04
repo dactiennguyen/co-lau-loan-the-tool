@@ -42,7 +42,7 @@ impl ApiError {
 
     /// Lỗi database: ghi log chi tiết, trả câu chung.
     pub fn server(detail: impl std::fmt::Debug) -> Self {
-        eprintln!("[web] lỗi: {detail:?}");
+        tracing::error!("[web] lỗi: {detail:?}");
         Self::of(StatusCode::INTERNAL_SERVER_ERROR, &CommonError::ServerError)
     }
 

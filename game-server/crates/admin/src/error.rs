@@ -223,7 +223,7 @@ impl ApiError {
         Self::new(ErrorCode::Invalid, &m)
     }
     pub fn server(detail: impl std::fmt::Debug) -> Self {
-        eprintln!("[admin] lỗi: {detail:?}");
+        tracing::error!("[admin] lỗi: {detail:?}");
         Self::new(ErrorCode::ServerError, &CommonError::ServerError)
     }
 }

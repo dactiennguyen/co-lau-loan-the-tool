@@ -108,7 +108,7 @@ pub(crate) async fn login(
     .await;
     match result {
         Ok(a) => {
-            eprintln!("[web {ip}] đăng nhập {}", a.username);
+            tracing::info!("[web {ip}] đăng nhập {}", a.username);
             let token = keys.issue(&a, now);
             let res = Json(LoggedIn {
                 username: a.username,

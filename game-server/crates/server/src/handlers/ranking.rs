@@ -47,7 +47,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     let tab = match opcode {
         c2s::RANKING_OPEN => Some(ranking::MASTERS),
@@ -83,14 +83,16 @@ async fn db<W: AsyncWrite + Unpin, T>(
     w: &mut W,
     peer: SocketAddr,
     r: Result<T, game_storage::StoreError>,
-) -> Result<T, String> {
+) -> SessionResult<T> {
     match r {
         Ok(v) => Ok(v),
         Err(e) => {
-            eprintln!("[{peer}] lỗi database (xếp hạng): {e:?}");
+            tracing::error!("[{peer}] lỗi database (xếp hạng): {e:?}");
             fail_with(w, &CommonError::ServerError)
                 .await
-                .and(Err(crate::text::tr(&CommonError::ServerError)))
+                .and(Err(SessionError::Refused(crate::text::tr(
+                    &CommonError::ServerError,
+                ))))
         }
     }
 }

@@ -21,7 +21,7 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
     npc: u32,
     name: &str,
     action: Action,
-) -> Result<(), String> {
+) -> SessionResult {
     conn.npc_menu = None;
     match action {
         Action::Luong => {
@@ -141,7 +141,7 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
     name: &str,
     dynamic: Dynamic,
     row: u8,
-) -> Result<(), String> {
+) -> SessionResult {
     match dynamic {
         Dynamic::Luong { options, rates } => {
             let Some(&option) = options.get(row as usize) else {
@@ -224,7 +224,7 @@ async fn used<W: AsyncWrite + Unpin>(
     shared: &Shared,
     peer: SocketAddr,
     today: Date,
-) -> Result<Option<u32>, String> {
+) -> SessionResult<Option<u32>> {
     match shared
         .store
         .activity_exchanged(activity::week_of(today))
@@ -232,7 +232,7 @@ async fn used<W: AsyncWrite + Unpin>(
     {
         Ok(n) => Ok(Some(n)),
         Err(e) => {
-            eprintln!("[{peer}] lỗi database: {e:?}");
+            tracing::error!("[{peer}] lỗi database: {e:?}");
             fail_with(w, &CommonError::ServerError).await.map(|()| None)
         }
     }

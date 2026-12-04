@@ -13,7 +13,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     let id = match opcode {
         c2s::MAIL_OPEN | c2s::MAIL_CLAIM | c2s::MAIL_DELETE => rd.u64(),
@@ -75,14 +75,16 @@ pub(crate) async fn db<W: AsyncWrite + Unpin, T>(
     w: &mut W,
     peer: SocketAddr,
     r: Result<T, game_storage::StoreError>,
-) -> Result<T, String> {
+) -> SessionResult<T> {
     match r {
         Ok(v) => Ok(v),
         Err(e) => {
-            eprintln!("[{peer}] lỗi database (hòm thư, Chợ trời): {e:?}");
+            tracing::error!("[{peer}] lỗi database (hòm thư, Chợ trời): {e:?}");
             fail_with(w, &CommonError::ServerError)
                 .await
-                .and(Err(crate::text::tr(&CommonError::ServerError)))
+                .and(Err(SessionError::Refused(crate::text::tr(
+                    &CommonError::ServerError,
+                ))))
         }
     }
 }
@@ -92,7 +94,7 @@ async fn send_list<W: AsyncWrite + Unpin>(
     shared: &Shared,
     me: i64,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let mails = db(w, peer, shared.store.mails(me, mail::LIST_MAX).await).await?;
     let body = list_body(&mails, common::time::now_ms());
     send(w, s2c::MAIL_LIST, &body).await
@@ -105,7 +107,7 @@ pub(crate) async fn send_unread<W: AsyncWrite + Unpin>(
     me: i64,
     peer: SocketAddr,
     always: bool,
-) -> Result<(), String> {
+) -> SessionResult {
     let any = db(w, peer, shared.store.has_unread(me).await).await?;
     if any || always {
         send(w, s2c::MAIL_UNREAD, &unread_body(any)).await?;
@@ -120,7 +122,7 @@ async fn claim<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     pick: Pick,
-) -> Result<(), String> {
+) -> SessionResult {
     let me = conn.character_id.unwrap_or(0);
     let cat = shared.cat();
     let now = common::time::now_ms();
@@ -163,7 +165,7 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
     bag_before: &[BagItem],
     bag: &[BagItem],
     note: Option<Notice>,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? else {
         return Ok(());
     };
@@ -191,7 +193,7 @@ pub(crate) async fn level_up(shared: &Shared, peer: SocketAddr, id: i64, from: u
         match shared.store.send_mail(id, m, now).await {
             Ok(Some(m)) => push(shared, id, &m),
             Ok(None) => {}
-            Err(e) => eprintln!("[{peer}] không gửi được thư {title} cho {id}: {e:?}"),
+            Err(e) => tracing::error!("[{peer}] không gửi được thư {title} cho {id}: {e:?}"),
         }
     }
 }

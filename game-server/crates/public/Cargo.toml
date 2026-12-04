@@ -13,6 +13,7 @@ game-server.workspace = true
 # Câu báo lỗi trong `{"error"}` (docs/rules/i18n.md).
 game-i18n.workspace = true
 tokio.workspace = true
+tracing.workspace = true
 getrandom.workspace = true
 axum.workspace = true
 serde.workspace = true

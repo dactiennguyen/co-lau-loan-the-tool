@@ -23,7 +23,7 @@ pub async fn create(
         Err(StoreError::HasCharacter) => Err(CharactersError::HasCharacter.into()),
         Err(StoreError::NameTaken) => Err(CharactersError::NameTaken.into()),
         Err(e) => {
-            eprintln!("lỗi database: {e:?}");
+            tracing::error!("lỗi database: {e:?}");
             Err(CommonError::ServerError.into())
         }
     }

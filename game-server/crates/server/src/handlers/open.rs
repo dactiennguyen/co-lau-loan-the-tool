@@ -18,7 +18,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     if opcode == c2s::OPEN_FEES {
         if !rd.done() {
@@ -39,7 +39,7 @@ async fn open_slot<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     slot: u8,
-) -> Result<(), String> {
+) -> SessionResult {
     let dice = dice(shared, conn);
     let mut done = None;
     let r = act(w, shared, conn, peer, |cat, p, out| {

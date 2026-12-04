@@ -585,12 +585,12 @@ pub(crate) async fn next(session: &mut Option<Session>) -> Event {
     }
 }
 
-pub(crate) async fn deliver<W: AsyncWrite + Unpin>(w: &mut W, ev: Event) -> Result<(), String> {
+pub(crate) async fn deliver<W: AsyncWrite + Unpin>(w: &mut W, ev: Event) -> SessionResult {
     match ev {
         Event::Push(p) => send(w, p.opcode, &p.body).await,
         Event::Kick(reason) => {
             let _ = send(w, s2c::KICKED, &crate::packets::auth::reason_body(&reason)).await;
-            Err(format!("bị đẩy ra: {reason}"))
+            Err(SessionError::Kicked(reason.to_string()))
         }
     }
 }
@@ -634,7 +634,7 @@ pub(crate) fn join(
 pub(crate) async fn send_players<W: AsyncWrite + Unpin>(
     w: &mut W,
     others: &[PlayerInfo],
-) -> Result<(), String> {
+) -> SessionResult {
     let first = others.len().min(PLAYERS_PER_PACKET);
     send(w, s2c::PLAYERS, &players_body(&others[..first])).await?;
     for o in &others[first..] {
@@ -697,7 +697,7 @@ pub(crate) async fn chat<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     code: u8,
     text: &str,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(channel) = Channel::from_client(code) else {
         return fail_with(w, &ChatError::NoSuchChannel { channel: code }).await;
     };
@@ -726,7 +726,7 @@ pub(crate) async fn whisper<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     to: i64,
     text: &str,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(s) = conn.session.as_mut() else {
         return fail_with(w, &CommonError::NotInGame).await;
     };

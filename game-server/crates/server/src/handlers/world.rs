@@ -13,7 +13,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::TALK_NPC => {
@@ -168,7 +168,7 @@ async fn arrive<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     p: &Player,
     out: &Outcome,
-) -> Result<(), String> {
+) -> SessionResult {
     let look = items::look_of(&shared.cat(), p);
     let others = presence::join(shared, conn, &p.character, Some(look), None).unwrap_or_default();
     let room = (p.character.map, presence::zone(conn));
@@ -196,7 +196,7 @@ async fn choose<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     npc: u32,
     row: u8,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(open) = conn.npc_menu.clone().filter(|o| o.npc == npc) else {
         return send(w, s2c::NPC_CLOSE, &[]).await;
     };

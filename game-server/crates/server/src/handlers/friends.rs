@@ -12,7 +12,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(me) = conn.character_id else {
         return fail_with(w, &CommonError::NotInGame).await;
     };
@@ -67,7 +67,7 @@ async fn send_list<W: AsyncWrite + Unpin>(
     shared: &Shared,
     peer: SocketAddr,
     me: i64,
-) -> Result<(), String> {
+) -> SessionResult {
     let mut list = match shared.store.friends(me).await {
         Ok(l) => l,
         Err(e) => return db_error(w, peer, e).await,
@@ -81,7 +81,7 @@ async fn db_error<W: AsyncWrite + Unpin>(
     w: &mut W,
     peer: SocketAddr,
     e: game_storage::StoreError,
-) -> Result<(), String> {
-    eprintln!("[{peer}] lỗi database: {e:?}");
+) -> SessionResult {
+    tracing::error!("[{peer}] lỗi database: {e:?}");
     fail_with(w, &CommonError::ServerError).await
 }

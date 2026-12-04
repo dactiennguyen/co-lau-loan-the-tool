@@ -343,6 +343,17 @@ fn texts_unchanged() {
             "Gói Challenge sai bố cục",
         ),
         (
+            Box::new(ProtocolError::TooManyConnections),
+            "Quá nhiều kết nối từ địa chỉ này",
+        ),
+        (
+            Box::new(ProtocolError::BadLength { len: 70000 }),
+            "Độ dài gói sai: 70000",
+        ),
+        (Box::new(ProtocolError::TooFast), "Gửi gói quá nhanh"),
+        (Box::new(ProtocolError::HelloFirst), "Phải gửi Hello trước"),
+        (Box::new(ProtocolError::NotLoggedIn), "Chưa đăng nhập"),
+        (
             Box::new(E::NotUsable {
                 item: s("Kiếm gỗ")
             }),

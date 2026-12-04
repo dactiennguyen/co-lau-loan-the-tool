@@ -12,7 +12,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     let Some(raw) = rd.str().filter(|_| rd.done()) else {
         return bad_layout(w, "GiftCode").await;
@@ -51,7 +51,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         let found = match shared.store.gift_batch_of_code(&code).await {
             Ok(f) => f,
             Err(e) => {
-                eprintln!("[{peer}] lỗi database: {e:?}");
+                tracing::error!("[{peer}] lỗi database: {e:?}");
                 return fail_with(w, &CommonError::ServerError).await;
             }
         };
@@ -85,7 +85,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     };
     match shared.store.claim_gift(claim, common::time::now_ms()).await {
         Ok(Claimed::Sent(m)) => {
-            eprintln!("[{peer}] nhập mã {code}: thư {}", m.id);
+            tracing::info!("[{peer}] nhập mã {code}: thư {}", m.id);
             result(w, Ok(())).await?;
             crate::handlers::mail::push(shared, id, &m);
             Ok(())
@@ -95,14 +95,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         Ok(Claimed::SoldOut) => result(w, Err(GiftCodeError::SoldOut.into())).await,
         Ok(Claimed::Taken) => result(w, Err(GiftCodeError::Taken.into())).await,
         Err(e) => {
-            eprintln!("[{peer}] lỗi database: {e:?}");
+            tracing::error!("[{peer}] lỗi database: {e:?}");
             fail_with(w, &CommonError::ServerError).await
         }
     }
 }
 
 /// GiftCodeResult; lỗi thì thêm Notice cùng lời (như `s2c/1223` rồi `s2c/1256` của game gốc).
-async fn result<W: AsyncWrite + Unpin>(w: &mut W, r: Result<(), GameError>) -> Result<(), String> {
+async fn result<W: AsyncWrite + Unpin>(w: &mut W, r: Result<(), GameError>) -> SessionResult {
     let (ok, text) = match r {
         Ok(()) => (true, crate::text::tr(&GiftCodeNotice::Redeemed)),
         Err(e) => (false, crate::text::tr(&e)),

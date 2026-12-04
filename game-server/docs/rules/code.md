@@ -137,4 +137,23 @@ Nơi làm ra việc gọi `events::apply(cat, p, &GameEvent::…, out)`, **khôn
 
 ## Log
 
-Log chỉ cho người vận hành, không dịch, không đưa vào i18n. Hiện dùng `eprintln!("[{peer}] …")`; sẽ chuyển sang `tracing`.
+Log chỉ cho người vận hành, không dịch, không đưa vào i18n. Dùng `tracing` (`crates/bin` bật `tracing_subscriber`, ghi ra
+stderr, mức theo `RUST_LOG`, mặc định `info`), không dùng `eprintln!`/`println!` trong crate thư viện (trừ test, `examples/`):
+
+| Mức | Khi nào | Ví dụ |
+|---|---|---|
+| `error!` | thao tác hỏng, cần người xem: lỗi database, không ghi/lưu/gửi được, cổng dừng | `tracing::error!("[{peer}] lỗi database: {e:?}")` |
+| `warn!` | lạ nhưng server vẫn chạy: cấu hình đáng ngờ, IP mở quá nhiều kết nối | `tracing::warn!("[{peer}] đóng: quá nhiều kết nối từ một IP")` |
+| `info!` | việc bình thường đáng ghi: đăng ký, đăng nhập, vào game, trận, kết nối đóng, khởi động | `tracing::info!("[{peer}] đăng nhập {}", a.username)` |
+| `debug!` | chi tiết chỉ cần khi dò lỗi (`RUST_LOG=debug`) | |
+
+Dòng của một kết nối bắt đầu bằng `[{peer}]`, của API web `[web {ip}]`, của quản trị `[admin]`.
+
+### Phiên dừng: `SessionError`
+
+Hàm xử lý gói trong phiên trả `SessionResult` (`Result<(), SessionError>`, `crates/server/src/error.rs`); `Err` là đóng
+kết nối, `net::serve` ghi lý do một dòng `info!`. `SessionError` không phải lời cho người chơi: câu cho client đi trong gói
+Error trước (`fail_with(w, &ProtocolError::…)` → `SessionError::Refused`) hoặc gói Kicked (`Kicked`). Các lý do khác:
+`Io` (socket lỗi), `WriteTimeout` (client không đọc), `Idle` (hết `IDLE`). Lỗi database giữa phiên: ghi `error!`, gửi
+`CommonError::ServerError` qua `fail_with`. Câu gửi client trước khi đóng (gói sai, quá nhanh, chưa Hello, chưa đăng
+nhập, quá nhiều kết nối) là `ProtocolError`, không viết chuỗi trong `net.rs`, `router.rs`.

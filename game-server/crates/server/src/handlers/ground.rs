@@ -12,7 +12,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::PICK_UP => {
@@ -31,7 +31,7 @@ pub(crate) async fn send_list<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     room: game_core::zones::Room,
-) -> Result<(), String> {
+) -> SessionResult {
     let items = shared.ground.list(room);
     let cat = &shared.cat();
     for (i, chunk) in items.chunks(PER_PACKET).enumerate() {
@@ -50,7 +50,7 @@ pub(crate) async fn dropped<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &Conn,
     drops: &[Drop],
-) -> Result<(), String> {
+) -> SessionResult {
     let (Some(id), Some(pos)) = (conn.character_id, conn.pos) else {
         return Ok(());
     };
@@ -87,7 +87,7 @@ async fn picked<W: AsyncWrite + Unpin>(
     room: game_core::zones::Room,
     it: &GroundItem,
     reason: u8,
-) -> Result<(), String> {
+) -> SessionResult {
     let body = remove_body(room.0, it.id, reason);
     shared
         .presence
@@ -102,7 +102,7 @@ pub(crate) async fn pick_up<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     id: u64,
-) -> Result<(), String> {
+) -> SessionResult {
     let (Some(who), Some(pos)) = (conn.character_id, conn.pos) else {
         return fail_with(w, &CommonError::NotInGame).await;
     };

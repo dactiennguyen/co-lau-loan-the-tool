@@ -149,7 +149,7 @@ async fn pay(shared: &Shared, spawn: u32, session: u32, id: i64, award: Award) {
             Ok(Some(m)) => sent.push(m),
             Ok(None) => {}
             Err(e) => {
-                eprintln!(
+                tracing::error!(
                     "không gửi được thư quà boss (spawn {spawn}, phiên {session}) cho {id}: {e:?}; thử lại sau"
                 );
                 if let Some(mut pool) = shared.bosses.get(spawn) {

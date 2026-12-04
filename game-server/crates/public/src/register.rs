@@ -54,7 +54,7 @@ pub(crate) async fn register(
     };
     match accounts::register_from(&p.shared, ip, form).await {
         Ok(a) => {
-            eprintln!("[web {ip}] đăng ký {}", a.username);
+            tracing::info!("[web {ip}] đăng ký {}", a.username);
             Ok(Json(Registered {
                 username: a.username,
             }))

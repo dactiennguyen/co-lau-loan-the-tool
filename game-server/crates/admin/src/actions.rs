@@ -55,7 +55,7 @@ pub(crate) async fn record(
         ok,
     };
     if let Err(e) = a.shared.store.audit(entry).await {
-        eprintln!("[admin] không ghi được lịch sử {action}: {e:?}");
+        tracing::error!("[admin] không ghi được lịch sử {action}: {e:?}");
     }
 }
 

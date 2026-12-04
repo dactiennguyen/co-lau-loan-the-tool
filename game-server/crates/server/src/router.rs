@@ -3,6 +3,8 @@
 use crate::handlers;
 use crate::limits::Bucket;
 use crate::net::Incoming;
+use game_core::action::ProtocolError;
+
 use crate::prelude::*;
 
 pub(crate) async fn run<W>(
@@ -11,7 +13,7 @@ pub(crate) async fn run<W>(
     shared: &Shared,
     peer: SocketAddr,
     conn: &mut Conn,
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {
@@ -47,7 +49,7 @@ where
             _ = tokio::time::sleep_until(wake.into()) => {
                 let now = Instant::now();
                 if now >= idle_at {
-                    return Err("hết giờ chờ".into());
+                    return Err(SessionError::Idle);
                 }
                 presence::flush(shared, conn, now);
                 if turn_at.is_some_and(|t| now >= t) {
@@ -60,17 +62,17 @@ where
         let frame = match got {
             None | Some(Err(FrameError::Closed)) => return Ok(()),
             Some(Err(FrameError::BadLength(n))) => {
-                return fail(w, &format!("Độ dài gói sai: {n}")).await
+                return fail_with(w, &ProtocolError::BadLength { len: n }).await
             }
-            Some(Err(FrameError::Io(e))) => return Err(e.to_string()),
+            Some(Err(FrameError::Io(e))) => return Err(SessionError::Io(e)),
             Some(Ok(f)) => f,
         };
         idle_at = Instant::now() + IDLE;
         if !bucket.take(Instant::now()) {
-            return fail(w, "Gửi gói quá nhanh").await;
+            return fail_with(w, &ProtocolError::TooFast).await;
         }
         if !conn.hello && frame.opcode != c2s::HELLO {
-            return fail(w, "Phải gửi Hello trước").await;
+            return fail_with(w, &ProtocolError::HelloFirst).await;
         }
         let in_game = matches!(
             frame.opcode,
@@ -120,7 +122,7 @@ where
                 c2s::ENTER_GAME | c2s::CHARACTER_OPTIONS | c2s::CREATE_CHARACTER
             );
         if needs_login && conn.user.is_none() {
-            return fail(w, "Chưa đăng nhập").await;
+            return fail_with(w, &ProtocolError::NotLoggedIn).await;
         }
         if in_game && conn.pos.is_none() {
             return fail_with(w, &CommonError::NotInGame).await;

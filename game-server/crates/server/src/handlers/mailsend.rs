@@ -14,7 +14,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let me = conn.character_id.unwrap_or(0);
     match opcode {
         c2s::MAIL_SENT_LIST => {
@@ -78,7 +78,7 @@ async fn result<W: AsyncWrite + Unpin, M: Msg + ?Sized>(
     w: &mut W,
     sent: bool,
     msg: &M,
-) -> Result<(), String> {
+) -> SessionResult {
     let text = crate::text::tr(msg);
     send(w, s2c::MAIL_SEND_RESULT, &result_body(sent, &text)).await?;
     if !sent {

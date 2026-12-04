@@ -15,7 +15,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     let me = conn.character_id.unwrap_or(0);
     let store = shared.store.as_ref();
@@ -145,7 +145,7 @@ async fn trade<W: AsyncWrite + Unpin>(
     w: &mut W,
     peer: SocketAddr,
     r: Result<market::Done, game_storage::StoreError>,
-) -> Result<Option<market::Trade>, String> {
+) -> SessionResult<Option<market::Trade>> {
     match db(w, peer, r).await? {
         Ok(t) => Ok(Some(t)),
         Err(e) => notice_with(w, &e).await.map(|()| None),
@@ -160,7 +160,7 @@ async fn send_page<W: AsyncWrite + Unpin>(
     category: u8,
     page: u16,
     filter: &Filter,
-) -> Result<(), String> {
+) -> SessionResult {
     let now = common::time::now_ms();
     let p = db(
         w,

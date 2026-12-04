@@ -84,7 +84,7 @@ pub(crate) async fn handle<W>(
     peer: SocketAddr,
     op: u16,
     payload: &[u8],
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {
@@ -172,7 +172,7 @@ async fn luong<W>(
     peer: SocketAddr,
     op: u16,
     payload: &[u8],
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {
@@ -227,7 +227,7 @@ async fn luong_menu<W>(
     conn: &mut Conn,
     peer: SocketAddr,
     npc: u32,
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {
@@ -253,7 +253,7 @@ pub(crate) async fn shop<W>(
     peer: SocketAddr,
     op: u16,
     payload: &[u8],
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {
@@ -311,7 +311,7 @@ async fn open_shop<W>(
     conn: &mut Conn,
     peer: SocketAddr,
     npc: u32,
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {

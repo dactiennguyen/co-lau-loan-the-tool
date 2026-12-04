@@ -46,7 +46,7 @@ async fn hashed<T: Send + 'static>(
 
 fn backend(e: StoreError) -> CommonError {
     if let StoreError::Backend(detail) = &e {
-        eprintln!("lỗi database: {detail}");
+        tracing::error!("lỗi database: {detail}");
     }
     CommonError::ServerError
 }
@@ -165,7 +165,7 @@ pub async fn register_from(
             drop(ticket);
             let day = (shared.today)().days();
             if let Err(e) = shared.store.mark_signup(&a.username, day).await {
-                eprintln!("không ghi được ngày đăng ký của {}: {e:?}", a.username);
+                tracing::error!("không ghi được ngày đăng ký của {}: {e:?}", a.username);
             }
         }
         Err(_) => shared.limits.release_register(ticket),

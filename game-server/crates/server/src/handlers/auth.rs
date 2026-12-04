@@ -17,7 +17,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::HELLO => {
@@ -46,7 +46,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 leave_game(shared, conn, peer).await;
                 conn.user = Some(a.username.clone());
                 conn.login_hash = Some(a.hash);
-                eprintln!("[{peer}] đăng ký {}", a.username);
+                tracing::info!("[{peer}] đăng ký {}", a.username);
                 crate::tasks::metrics::mark(shared, conn, &a.username).await;
             }
             send(w, s2c::REGISTER_RESULT, &auth_body(&result)).await?;
@@ -71,7 +71,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     leave_game(shared, conn, peer).await;
                     conn.user = Some(a.username.clone());
                     conn.login_hash = Some(a.hash);
-                    eprintln!("[{peer}] đăng nhập {}", a.username);
+                    tracing::info!("[{peer}] đăng nhập {}", a.username);
                     crate::tasks::metrics::mark(shared, conn, &a.username).await;
                 }
                 Err(_) => conn.login_fails += 1,
@@ -104,14 +104,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 }
                 Ok(_) => {}
                 Err(e) => {
-                    eprintln!("[{peer}] lỗi database: {e:?}");
+                    tracing::error!("[{peer}] lỗi database: {e:?}");
                     return fail_with(w, &CommonError::ServerError).await;
                 }
             }
             let found = match shared.store.character(&user).await {
                 Ok(found) => found,
                 Err(e) => {
-                    eprintln!("[{peer}] lỗi database: {e:?}");
+                    tracing::error!("[{peer}] lỗi database: {e:?}");
                     return fail_with(w, &CommonError::ServerError).await;
                 }
             };
@@ -151,7 +151,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 )
                 .await;
             let Some(p) = snap.filter(|_| r.is_ok()) else {
-                eprintln!("[{peer}] lỗi database: {r:?}");
+                tracing::error!("[{peer}] lỗi database: {r:?}");
                 return fail_with(w, &CommonError::ServerError).await;
             };
             conn.character_id = Some(c.id);
@@ -185,7 +185,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send_outcome(w, cat, &p, &out, false).await?;
             super::mail::send_unread(w, shared, c.id, peer, false).await?;
             super::welfare::enter(w, shared, conn, &p).await?;
-            eprintln!("[{peer}] {user} vào game với {}", c.name);
+            tracing::info!("[{peer}] {user} vào game với {}", c.name);
         }
         c2s::CHARACTER_OPTIONS => {
             if !rd.done() {
@@ -207,7 +207,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             )
             .await;
             if let Ok(c) = &result {
-                eprintln!("[{peer}] {user} tạo nhân vật {}", c.name);
+                tracing::info!("[{peer}] {user} tạo nhân vật {}", c.name);
             }
             let body = match &result {
                 Ok(c) => character(Writer::new().u8(1), c).into_bytes(),

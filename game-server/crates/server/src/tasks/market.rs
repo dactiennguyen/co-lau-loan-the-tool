@@ -28,7 +28,7 @@ pub(crate) async fn expire(shared: &Shared, now: u64) -> usize {
             sent.len()
         }
         Err(e) => {
-            eprintln!("không trả được món hết hạn của Chợ trời: {e:?}; thử lại sau");
+            tracing::error!("không trả được món hết hạn của Chợ trời: {e:?}; thử lại sau");
             0
         }
     }

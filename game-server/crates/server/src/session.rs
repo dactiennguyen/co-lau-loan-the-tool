@@ -298,7 +298,7 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
                 )
                 .await;
             if let Err(e) = r {
-                eprintln!("[{peer}] không lưu được vị trí: {e:?}");
+                tracing::error!("[{peer}] không lưu được vị trí: {e:?}");
             }
         }
     }
@@ -313,14 +313,14 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
 }
 
 /// `f` từ chối thì bỏ thay đổi của nó, gửi Notice với câu từ chối và trả `None`.
-/// Lỗi của `f` là `GameError`: hàm nghiệp vụ chưa chuyển (trả `String`) thì gọi kèm `?` hoặc `.map_err(GameError::from)`.
+/// Lỗi của `f` là `GameError`. `Err` của `act`: phiên dừng (`SessionError`).
 pub(crate) async fn act<W, F>(
     w: &mut W,
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
     f: F,
-) -> Result<Option<(Player, Outcome)>, String>
+) -> SessionResult<Option<(Player, Outcome)>>
 where
     W: AsyncWrite + Unpin,
     F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
@@ -372,7 +372,7 @@ where
         )
         .await;
     let Some(p) = snap.filter(|_| r.is_ok()) else {
-        eprintln!("[{peer}] lỗi database: {r:?}");
+        tracing::error!("[{peer}] lỗi database: {r:?}");
         return fail_with(w, &CommonError::ServerError).await.map(|()| None);
     };
     conn.held = now_held;
@@ -410,7 +410,7 @@ pub(crate) async fn plain<W, F>(
     conn: &mut Conn,
     peer: SocketAddr,
     f: F,
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
     F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
@@ -421,7 +421,7 @@ where
     Ok(())
 }
 
-pub(crate) async fn notice<W: AsyncWrite + Unpin>(w: &mut W, text: &str) -> Result<(), String> {
+pub(crate) async fn notice<W: AsyncWrite + Unpin>(w: &mut W, text: &str) -> SessionResult {
     send(w, s2c::NOTICE, &notice_body(text)).await
 }
 
@@ -429,7 +429,7 @@ pub(crate) async fn notice<W: AsyncWrite + Unpin>(w: &mut W, text: &str) -> Resu
 pub(crate) async fn notice_with<W: AsyncWrite + Unpin, M: Msg + ?Sized>(
     w: &mut W,
     msg: &M,
-) -> Result<(), String> {
+) -> SessionResult {
     notice(w, &crate::text::tr(msg)).await
 }
 
@@ -439,7 +439,7 @@ pub(crate) async fn send_bag<W: AsyncWrite + Unpin>(
     before: Option<&[BagItem]>,
     cap: u8,
     bag: &[BagItem],
-) -> Result<(), String> {
+) -> SessionResult {
     if let Some(old) = before {
         let slots = items::changed_slots(old, bag);
         if slots.len() <= BAG_SLOTS_MAX {
@@ -459,7 +459,7 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
     p: &Player,
     out: &Outcome,
     resend: bool,
-) -> Result<(), String> {
+) -> SessionResult {
     for (npc, say) in &out.says {
         let name = cat.npc(*npc).map_or("", |n| n.name.as_str());
         let text = match say {

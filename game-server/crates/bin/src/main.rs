@@ -9,11 +9,13 @@ use game_core::data::Catalog;
 use game_core::layout::Layouts;
 use game_server::{serve, Shared};
 use game_storage::{MemoryStore, PgStore, Store};
+use tracing::{error, info, warn};
 
 fn main() {
+    init_log();
     let settings = load_settings();
     for w in &settings.warnings {
-        eprintln!("Cảnh báo biến môi trường: {w}");
+        warn!("Cảnh báo biến môi trường: {w}");
     }
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -73,7 +75,7 @@ async fn run(settings: Settings) {
         }
         None => (Arc::new(MemoryStore::default()), "bộ nhớ, mất khi tắt"),
     };
-    eprintln!(
+    info!(
         "game-server nghe TCP ở {addr} (lưu: {kind}; {} bản đồ, {} NPC, {} nhiệm vụ từ {data_path}). Ctrl+C để dừng.",
         catalog.maps.len(),
         catalog.npcs.len(),
@@ -81,12 +83,12 @@ async fn run(settings: Settings) {
     );
     let layouts = Layouts::load(&maps_dir)
         .unwrap_or_else(|e| exit(&format!("Lưới bản đồ sai, server không chạy.\n{e}")));
-    eprintln!(
+    info!(
         "Lưới bản đồ từ {maps_dir}: {} bản đồ có lưới {:?}",
         layouts.len(),
         layouts.maps()
     );
-    eprintln!("Giới hạn: {}", limits.describe());
+    info!("Giới hạn: {}", limits.describe());
     let shared = Shared::new(store)
         .with_catalog(catalog)
         .with_layouts(layouts)
@@ -95,7 +97,7 @@ async fn run(settings: Settings) {
     match shared.apply_saved().await {
         Ok(warnings) => {
             for w in warnings {
-                eprintln!("Cảnh báo cấu hình: {w}");
+                warn!("Cảnh báo cấu hình: {w}");
             }
         }
         Err(e) => exit(&format!("Không đọc được cấu hình đã lưu: {e:?}")),
@@ -114,24 +116,24 @@ async fn run(settings: Settings) {
             .with_swagger(cfg.swagger);
         match &cfg.jwt_secret {
             Some(k) => admin = admin.with_jwt_secret(k.0.as_bytes()),
-            None => eprintln!(
+            None => warn!(
                 "Quản trị: chưa đặt GAME_ADMIN_JWT_SECRET, dùng khoá ngẫu nhiên (khởi động lại thì trang quản trị tự làm mới token)."
             ),
         }
         // Bảng tài khoản quản trị trống thì tạo tài khoản đầu tiên từ GAME_ADMIN_USER / GAME_ADMIN_PASSWORD.
         let first = cfg.first.as_ref().map(|(u, p)| (u.as_str(), p.0.as_str()));
         match admin.bootstrap(first).await {
-            Ok(lines) => lines.iter().for_each(|l| eprintln!("Quản trị: {l}")),
+            Ok(lines) => lines.iter().for_each(|l| info!("Quản trị: {l}")),
             Err(e) => exit(&format!("Cổng quản trị không mở được: {e}")),
         }
         let ui = match &cfg.ui {
             Some(d) => format!("trang quản trị từ {}", d.display()),
             None => "chỉ API (chưa đặt GAME_ADMIN_UI)".into(),
         };
-        eprintln!("Quản trị: http://{} ({ui}).", cfg.addr);
+        info!("Quản trị: http://{} ({ui}).", cfg.addr);
         tokio::spawn(async move {
             if let Err(e) = game_admin::serve(listener, admin, cfg.ui).await {
-                eprintln!("Cổng quản trị dừng: {e}");
+                error!("Cổng quản trị dừng: {e}");
             }
         });
     }
@@ -145,7 +147,7 @@ async fn run(settings: Settings) {
                     cfg.addr
                 ))
             });
-        eprintln!(
+        info!(
             "API công khai: http://{}/api/v1 ({}).",
             cfg.addr,
             cfg.describe()
@@ -153,7 +155,7 @@ async fn run(settings: Settings) {
         let public = game_public::Public::new(shared.clone()).with_config(&cfg);
         tokio::spawn(async move {
             if let Err(e) = game_public::serve(listener, public).await {
-                eprintln!("Cổng API công khai dừng: {e}");
+                error!("Cổng API công khai dừng: {e}");
             }
         });
     }
@@ -167,22 +169,36 @@ async fn run(settings: Settings) {
     std::thread::spawn(move || {
         for line in std::io::stdin().lines() {
             let Ok(line) = line else {
-                eprintln!("Thôi đọc tin của server từ stdin (chạy nền).");
+                info!("Thôi đọc tin của server từ stdin (chạy nền).");
                 break;
             };
             let n = presence.announce(&line);
             if !line.trim().is_empty() {
-                eprintln!("Tin của server tới {n} người.");
+                info!("Tin của server tới {n} người.");
             }
         }
     });
     tokio::select! {
         r = serve(listener, shared) => if let Err(e) = r { exit(&format!("Lỗi nhận kết nối: {e}")) },
-        _ = tokio::signal::ctrl_c() => eprintln!("Dừng."),
+        _ = tokio::signal::ctrl_c() => info!("Dừng."),
     }
 }
 
+/// Log ra stderr qua `tracing` (docs/rules/code.md#log). Mức theo `RUST_LOG` (ví dụ `RUST_LOG=debug`,
+/// `RUST_LOG=game_server=debug,info`), mặc định `info`.
+fn init_log() {
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
+    tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_writer(std::io::stderr)
+        // Màu chỉ khi stderr là terminal: `docker logs`, file log không lẫn mã ANSI.
+        .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stderr()))
+        .init();
+}
+
+/// Lỗi khởi động: in nguyên câu (có thể nhiều dòng) rồi thoát mã 2.
 fn exit(message: &str) -> ! {
-    eprintln!("{message}");
+    error!("{message}");
     std::process::exit(2)
 }

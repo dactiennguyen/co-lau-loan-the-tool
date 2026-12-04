@@ -12,6 +12,7 @@ game-core.workspace = true
 game-i18n.workspace = true
 game-storage.workspace = true
 tokio.workspace = true
+tracing.workspace = true
 pbkdf2.workspace = true
 sha2.workspace = true
 getrandom.workspace = true

@@ -2,3 +2,8 @@
 [protocol]
 bad_layout = "Gói %{packet} sai bố cục"
 unknown_opcode = "Opcode không hỗ trợ: %{opcode}"
+too_many_connections = "Quá nhiều kết nối từ địa chỉ này"
+bad_length = "Độ dài gói sai: %{len}"
+too_fast = "Gửi gói quá nhanh"
+hello_first = "Phải gửi Hello trước"
+not_logged_in = "Chưa đăng nhập"
