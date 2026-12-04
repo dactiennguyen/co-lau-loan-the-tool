@@ -429,7 +429,8 @@ Xem bảng [Kiểm lại bằng binary](#kiểm-lại-bằng-binary-3011-tối):
   - ngang: `L = {p.a − 221, p.a + p.c + 14}` (`o.sqb.c(x)`, `b(a, b)`), `M = max(p.b − 16, 48)` với `p` = hình bàn trên màn.
     Ví dụ: khung trái **(121, 77)**, khung phải **(740, 77)**, mỗi khung rộng 207.
   - dọc: `L = {6, W − 213}`, `M = p.b − 96`; khi `N = !(p.c/8 ≤ (W − 84)/8)` là false còn một vòng đặt `q[]` qua
-    `o.sqb.a(IIZZ)`, `o.sqb.k`, `sqll.a([IIII)V` (Còn mở).
+    `o.sqb.a(IIZZ)`, `o.sqb.k`, `sqll.a([IIII)V` (4 thanh dọc hai bên bàn, docs/remake/portrait-mode.md#trận-đánh). `N` đúng (bàn dọc
+    Bảng ghép trên 100 %): `sqll.a28` không vẽ thanh dọc, gọi `o.sqa.a` như màn ngang (khung cao, hàng nội lực / nộ) [giả lập 05/12].
   - `sqll.a28` (0x11df098) vẽ khung bên `i` bằng `o.sqa.a(sql, L[i], M, i == 1, tên sqcc.c, …)` (0x11e364c, 0x11e4a08).
 - **Trong khung** (`o.sqa.a1` 0x1c8c2b8, `x, y` = góc khung) [bin-native]:
   - Bên phải: phần nền vẽ dưới ma trận `translate(x + 103,5)·scale(−1, 1, 1)·translate(−(x + 103,5))` (lật quanh giữa khung),
@@ -1692,7 +1693,6 @@ Hook native an toàn hơn Java (xem `.claude/skills/mock-ui/SKILL.md`); đọc c
 |---|---|---|
 | Tâm phóng `o = u/42` khi vẽ bàn | `sqmx.w` đặt `o`, `p` | Tìm chỗ đọc `sqmx.o` trong các hàm vẽ `sqmx` (`j37`, `A38`, `a40`) |
 | Lề an toàn `squ.b()` trên máy | `squ.b3` gọi `getSafeInset*`; chỉ ảnh hưởng cỡ ô tối đa | Frida khi được phép; với `P ≤ 113` cỡ ô 100 % vẫn là 48 |
-| Vòng dọc khi `N` false trong `sqll.c(Z)` | Thấy `o.sqb.a(IIZZ)`, `k`, `sqll.a([IIII)V` | Đi tiếp từ 0x11d0230 |
 | Vai trò `q[0..5]` (neo `q[i + 6]` đã gỡ: góc dưới-trái / dưới-phải) | `sqll.layout`, `sqll.a34` đọc `q[0]`/`q[3]` cho tia | Tìm chỗ ghi `q[0..5]` |
 | `o.sqb.b(IIF)` floor hay ceil | cmethods 64 `(D)D` | Gỡ ô 64 của `o.sqb` |
 | Nghĩa `flags[2]` = 1 / 3 của `s2c/19` (màu chữ số), cổng `sqmb.q` và `sqcc.U`, tiền tố số âm `cs[22]` | `sqnc.a8`, `sqpv.a50`, `sqpv.k22` | Đếm `flags[2]` trong `captures/**/*.jsonl` so với kỹ năng/viên; opcode của `sqpv.k22` |

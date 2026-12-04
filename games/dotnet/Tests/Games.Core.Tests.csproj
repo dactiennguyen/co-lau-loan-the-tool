@@ -92,6 +92,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/PlayerFeedTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PlayerViewTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitBattleDialogsTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitBattleBarsTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitBattleTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitHudTopTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitLoginTests.cs" />

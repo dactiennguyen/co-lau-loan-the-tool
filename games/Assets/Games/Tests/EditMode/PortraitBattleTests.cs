@@ -52,6 +52,17 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Bars_leave_the_board_sides_once_the_board_is_wider_than_W_minus_84()
+        {
+            // sqll.c(Z) 0x11cd274: N = !(8u / 8 ≤ (W − 84) / 8); sqll.a28 emulated with N = 0 / 1 (emu/battle/a28p.py).
+            Assert.IsTrue(BattlePortrait.BarsBesideBoard(W, BattlePortrait.Cell(W, H, 100)), "100 %: u 52 ≤ 52");
+            Assert.IsFalse(BattlePortrait.BarsBesideBoard(W, BattlePortrait.Cell(W, H, 110)), "110 %: u 57 > 52");
+            Assert.IsTrue(BattlePortrait.BarsBesideBoard(W, 26), "50 %");
+            Assert.IsTrue(BattlePortrait.BarsBesideBoard(507, 52), "(507 − 84) / 8 = 52");
+            Assert.IsFalse(BattlePortrait.BarsBesideBoard(499, 52), "(499 − 84) / 8 = 51");
+        }
+
+        [Test]
         public void Vertical_bars_and_their_fill()
         {
             Assert.AreEqual((6, 539, 10, 422), BattlePortrait.Bar(false, false, 42, 542, 52));

@@ -12,15 +12,20 @@ namespace Games.UI.Screens
     sealed class SidePanelView
     {
         readonly RectTransform _root;
-        readonly Image _hpUnder, _hp, _mana, _power, _manaTrough, _powerTrough;
+        readonly Image _panel, _trough, _hpUnder, _hp;
+        // Hàng nội lực / nộ trong khung (màn ngang, màn dọc khi bàn quá rộng) và thanh dọc hai bên bàn (màn dọc).
+        readonly Image _rowMana, _rowManaTrough, _rowPower, _rowPowerTrough;
+        readonly Image _colMana, _colManaTrough, _colPower, _colPowerTrough;
+        readonly RectTransform _cols;
         readonly Text _name, _level, _hpText;
         readonly BarMotion _hpBar = new BarMotion(), _manaBar = new BarMotion(), _powerBar = new BarMotion();
         readonly PowerBlink _blink = new PowerBlink();
-        bool _powerFull, _timeBar;
+        bool _powerFull, _timed;
         int _time = BattleBarSpec.TimeMin;
         int _x, _y;
         readonly bool _portrait;
-        readonly int _shift;
+        bool _vertical;
+        int _shift;
         (int x, int y, int w, int h) _manaFill, _powerFill;
         int _hpNow, _manaNow, _powerNow, _hpMax, _manaMax, _hpBonus, _textHp, _textMax;
 
@@ -30,7 +35,6 @@ namespace Games.UI.Screens
         {
             Right = right;
             _portrait = portrait;
-            _shift = portrait ? PortraitView.RowShift : 0;
             _root = UiKit.Node(parent, right ? "Opponent Panel" : "Player Panel");
             RectTransform back = UiKit.Node(_root, "Back", 0, 0, SideLayout.Width, 0);
             if (right)
@@ -39,23 +43,19 @@ namespace Games.UI.Screens
                 back.localScale = new Vector3(-1, 1, 1);
                 UiKit.At(back, SideLayout.FlipCenter, 0);
             }
-            Nine(back, "Panel", portrait ? BattleViewSpec.Side.PanelShort : BattleViewSpec.Side.PanelTall, BattleViewSpec.Side.PanelSlice, 0, SideLayout.PanelTop, SideLayout.Width,
-                portrait ? PortraitView.PanelHeight : SideLayout.PanelHeight);
-            UiKit.Nine(back, "Trough", UiArt.Battle, BattleViewSpec.Side.Trough, SideLayout.TroughH / 2f, SideLayout.TroughX, SideLayout.TroughY + _shift, SideLayout.TroughW, SideLayout.TroughH);
-            _hpUnder = Nine(back, "Hp Under", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, SideLayout.HpX, SideLayout.HpY + _shift, SideLayout.HpW, SideLayout.HpH);
-            _hp = Nine(back, "Hp", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, SideLayout.HpX, SideLayout.HpY + _shift, SideLayout.HpW, SideLayout.HpH);
+            _panel = Nine(back, "Panel", BattleViewSpec.Side.PanelTall, BattleViewSpec.Side.PanelSlice, 0, SideLayout.PanelTop, SideLayout.Width, SideLayout.PanelHeight);
+            _trough = UiKit.Nine(back, "Trough", UiArt.Battle, BattleViewSpec.Side.Trough, SideLayout.TroughH / 2f, SideLayout.TroughX, SideLayout.TroughY, SideLayout.TroughW, SideLayout.TroughH);
+            _hpUnder = Nine(back, "Hp Under", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, SideLayout.HpX, SideLayout.HpY, SideLayout.HpW, SideLayout.HpH);
+            _hp = Nine(back, "Hp", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, SideLayout.HpX, SideLayout.HpY, SideLayout.HpW, SideLayout.HpH);
+            (_rowManaTrough, _rowMana) = Bar(back, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, SideLayout.ManaY);
+            (_rowPowerTrough, _rowPower) = Bar(back, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, SideLayout.PowerY);
             if (portrait)
             {
-                RectTransform bars = UiKit.Node(parent, right ? "Opponent Bars" : "Player Bars");
-                _manaTrough = UiKit.Img(bars, "Mana Trough", UiArt.Battle, PortraitView.ManaTrough, 0, 0);
-                _mana = Vertical(bars, "Mana", PortraitView.ManaFill);
-                _powerTrough = UiKit.Img(bars, "Power Trough", UiArt.Battle, PortraitView.PowerTrough, 0, 0);
-                _power = Vertical(bars, "Power", PortraitView.PowerFill);
-            }
-            else
-            {
-                _mana = Bar(back, "Mana", BattleViewSpec.Side.ManaTrough, BattleViewSpec.Side.ManaFill, SideLayout.ManaY).fill;
-                (_powerTrough, _power) = Bar(back, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, SideLayout.PowerY);
+                _cols = UiKit.Node(parent, right ? "Opponent Bars" : "Player Bars");
+                _colManaTrough = UiKit.Img(_cols, "Mana Trough", UiArt.Battle, PortraitView.ManaTrough, 0, 0);
+                _colMana = Vertical(_cols, "Mana", PortraitView.ManaFill);
+                _colPowerTrough = UiKit.Img(_cols, "Power Trough", UiArt.Battle, PortraitView.PowerTrough, 0, 0);
+                _colPower = Vertical(_cols, "Power", PortraitView.PowerFill);
             }
             float badgeX = right ? SideLayout.BadgeRightX : SideLayout.BadgeLeftX;
             Image badge = UiKit.Img(_root, "Badge", UiArt.Battle, BattleViewSpec.Side.Badge, badgeX - SideLayout.BadgeW / 2f, SideLayout.LineY - SideLayout.BadgeH / 2f, SideLayout.BadgeW, SideLayout.BadgeH);
@@ -72,8 +72,9 @@ namespace Games.UI.Screens
             _name.horizontalOverflow = HorizontalWrapMode.Wrap;
             _name.verticalOverflow = VerticalWrapMode.Truncate;
             _hpText = UiKit.Txt(_root, "Hp Text", "", TextStyle.Heading(BattleViewSpec.Side.NameFont, Color.white, TextAnchor.MiddleCenter).WithFont(UiArt.Heading).Outlined(HudFontSpec.Outline),
-                SideLayout.HpTextX - SideLayout.HpTextW / 2f, SideLayout.HpTextMid + _shift - SideLayout.HpTextH / 2f, SideLayout.HpTextW, SideLayout.HpTextH);
+                SideLayout.HpTextX - SideLayout.HpTextW / 2f, SideLayout.HpTextMid - SideLayout.HpTextH / 2f, SideLayout.HpTextW, SideLayout.HpTextH);
             _hpText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UseColumns(portrait);
             _hpBar.Start(0, f.Hp, f.HpMax);
             _manaBar.Start(0, f.Mana, f.ManaMax);
             _powerBar.Start(0, f.Power, f.PowerMax);
@@ -98,12 +99,17 @@ namespace Games.UI.Screens
         static Image Nine(Transform parent, string name, string key, Vector4 border, float x, float y, float w, float h)
         {
             Image img = UiKit.Img(parent, name, UiArt.Battle, key, x, y, w, h);
+            Skin(img, key, border);
+            return img;
+        }
+
+        static void Skin(Image img, string key, Vector4 border)
+        {
             Sprite s = Sliced(key, border);
-            if (s == null) return img;
+            if (s == null) return;
             img.sprite = s;
             img.type = Image.Type.Sliced;
             img.pixelsPerUnitMultiplier = BattleArt.Load().Density(key) / HudStageSpec.Scale;
-            return img;
         }
 
         static void Layer(Image img, int layer, int width)
@@ -138,29 +144,49 @@ namespace Games.UI.Screens
             return img;
         }
 
-        // docs/remake/portrait-mode.md#trận-đánh
-        public void PlaceBars((int x, int y, int w, int h) mana, (int x, int y, int w, int h) power)
+        // docs/remake/portrait-mode.md#trận-đánh: màn dọc, bàn còn chỗ hai bên (BattlePortrait.BarsBesideBoard) thì nội lực và nộ là
+        // thanh dọc ở mana / power; không thì như màn ngang (sqll.a28 0x11df098 truyền chỉ số nội lực/nộ thay cho −1).
+        public void PlaceBars(bool beside, (int x, int y, int w, int h) mana, (int x, int y, int w, int h) power)
         {
             if (!_portrait) return;
+            UseColumns(beside);
             _manaFill = BattlePortrait.Fill(mana);
             _powerFill = BattlePortrait.Fill(power);
-            UiKit.Box(_manaTrough.rectTransform, mana.x, mana.y, mana.w, mana.h);
-            UiKit.Box(_powerTrough.rectTransform, power.x, power.y, power.w, power.h);
-            UiKit.Box(_mana.rectTransform, _manaFill.x, _manaFill.y, _manaFill.w, _manaFill.h);
-            UiKit.Box(_power.rectTransform, _powerFill.x, _powerFill.y, _powerFill.w, _powerFill.h);
+            UiKit.Box(_colManaTrough.rectTransform, mana.x, mana.y, mana.w, mana.h);
+            UiKit.Box(_colPowerTrough.rectTransform, power.x, power.y, power.w, power.h);
+            UiKit.Box(_colMana.rectTransform, _manaFill.x, _manaFill.y, _manaFill.w, _manaFill.h);
+            UiKit.Box(_colPower.rectTransform, _powerFill.x, _powerFill.y, _powerFill.w, _powerFill.h);
             Present();
         }
 
+        // o.sqa.a1 0x1c8c2b8: thanh dọc → khung hud_panel 207 × 52, hàng máu dời 12; hàng trong khung → bhud_panel_tall 207 × 60, dời 0.
+        void UseColumns(bool vertical)
+        {
+            _vertical = vertical;
+            _shift = vertical ? PortraitView.RowShift : 0;
+            Skin(_panel, vertical ? BattleViewSpec.Side.PanelShort : BattleViewSpec.Side.PanelTall, BattleViewSpec.Side.PanelSlice);
+            UiKit.Box(_panel.rectTransform, 0, SideLayout.PanelTop, SideLayout.Width, vertical ? PortraitView.PanelHeight : SideLayout.PanelHeight);
+            UiKit.Box(_trough.rectTransform, SideLayout.TroughX, SideLayout.TroughY + _shift, SideLayout.TroughW, SideLayout.TroughH);
+            foreach (Image hp in new[] { _hpUnder, _hp })
+                UiKit.At(hp.rectTransform, SideLayout.HpX, SideLayout.HpY + _shift);
+            UiKit.Box(_hpText.rectTransform, SideLayout.HpTextX - SideLayout.HpTextW / 2f, SideLayout.HpTextMid + _shift - SideLayout.HpTextH / 2f,
+                SideLayout.HpTextW, SideLayout.HpTextH);
+            foreach (Image row in new[] { _rowMana, _rowManaTrough, _rowPower, _rowPowerTrough }) row.gameObject.SetActive(!vertical);
+            if (_cols != null) _cols.gameObject.SetActive(vertical);
+        }
+
         // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ: trận tính giờ, hàng nộ của bên quái thành thanh thời gian tới đòn kế.
-        // Khung dọc (bhud_time_*_v) chưa làm: màn dọc giữ hàng nộ.
+        // Thanh dọc (bhud_time_*_v) chưa làm: khi nội lực/nộ là thanh dọc, màn dọc giữ thanh nộ.
         public void UseTimeBar()
         {
-            if (_portrait) return;
-            _timeBar = true;
-            Swap(_powerTrough, BattleViewSpec.Side.TimeTrough);
-            Swap(_power, BattleViewSpec.Side.TimeFill);
+            _timed = true;
+            Swap(_rowPowerTrough, BattleViewSpec.Side.TimeTrough);
+            Swap(_rowPower, BattleViewSpec.Side.TimeFill);
             Present();
         }
+
+        bool TimeShown => _timed && !_vertical;
+        Image Power => _vertical ? _colPower : _rowPower;
 
         static void Swap(Image img, string key)
         {
@@ -170,7 +196,10 @@ namespace Games.UI.Screens
 
         public void SetTime(int width) => _time = width;
 
-        internal bool TimeBar => _timeBar;
+        internal bool TimeBar => TimeShown;
+
+        /// <summary>Nội lực và nộ là thanh dọc hai bên bàn (màn dọc, bàn còn chỗ).</summary>
+        internal bool BarsBeside => _vertical;
         internal int Time => _time;
 
         public void Move(int x, int y)
@@ -181,15 +210,15 @@ namespace Games.UI.Screens
         }
 
         public (int x, int y) HpEdge => HitSpark.Edge(_x + SideLayout.HpX, _y + SideLayout.HpY + _shift, SideLayout.HpW, SideLayout.HpH, Right, _hpNow, _hpMax);
-        public (int x, int y) ManaEdge => _portrait
+        public (int x, int y) ManaEdge => _vertical
             ? HitSpark.Edge(_manaFill.x, _manaFill.y, _manaFill.w, _manaFill.h, Right, _manaNow, _manaMax)
             : HitSpark.Edge(_x + SideLayout.TroughX + SideLayout.FillInset, _y + SideLayout.ManaY + SideLayout.FillInset, SideLayout.FillW, SideLayout.FillH, Right, _manaNow, _manaMax);
 
         public GemTarget HpTarget => GemTarget.Bar(_x + SideLayout.HpX, _y + SideLayout.HpY + _shift, SideLayout.HpW, SideLayout.HpH);
-        public GemTarget ManaTarget => _portrait
+        public GemTarget ManaTarget => _vertical
             ? GemTarget.Bar(_manaFill.x, _manaFill.y, _manaFill.w, _manaFill.h)
             : GemTarget.Bar(_x + SideLayout.TroughX + SideLayout.FillInset, _y + SideLayout.ManaY + SideLayout.FillInset, SideLayout.FillW, SideLayout.FillH);
-        public GemTarget PowerTarget => _portrait
+        public GemTarget PowerTarget => _vertical
             ? GemTarget.Bar(_powerFill.x, _powerFill.y, _powerFill.w, _powerFill.h)
             : GemTarget.Bar(_x + SideLayout.TroughX + SideLayout.FillInset, _y + SideLayout.PowerY + SideLayout.FillInset, SideLayout.FillW, SideLayout.FillH);
 
@@ -221,7 +250,7 @@ namespace Games.UI.Screens
         internal bool PowerHidden => _blink.Hidden;
 
         // docs/app/battle-screen.md#nộ-đầy-thanh-nộ-chớp
-        public void Blink() => _blink.Step(_timeBar ? BlowBar.Full(_time) : _powerFull);
+        public void Blink() => _blink.Step(TimeShown ? BlowBar.Full(_time) : _powerFull);
 
         public void Step()
         {
@@ -235,18 +264,18 @@ namespace Games.UI.Screens
             var layers = BattleGeometry.HpLayers(_hpBonus, BattleGeometry.HpWidth(_hpBar.Shown, _hpBar.Max));
             _hpUnder.enabled = _hp.enabled = false;
             for (int i = 0; i < layers.Length; i++) Layer(i < layers.Length - 1 ? _hpUnder : _hp, layers[i].layer, layers[i].width);
-            if (_portrait)
+            if (_vertical)
             {
                 int fillH = Mathf.Max(1, _manaFill.h);
-                _mana.fillAmount = BattlePortrait.Drawn(BattlePortrait.ManaPixels(_manaBar.Shown, _manaBar.Max), fillH) / (float)fillH;
-                _power.fillAmount = BattlePortrait.Drawn(BattlePortrait.PowerPixels(BattlePortrait.PowerPoints(_powerBar.Shown, _powerBar.Max)), fillH) / (float)fillH;
+                _colMana.fillAmount = BattlePortrait.Drawn(BattlePortrait.ManaPixels(_manaBar.Shown, _manaBar.Max), fillH) / (float)fillH;
+                _colPower.fillAmount = BattlePortrait.Drawn(BattlePortrait.PowerPixels(BattlePortrait.PowerPoints(_powerBar.Shown, _powerBar.Max)), fillH) / (float)fillH;
             }
             else
             {
-                _mana.fillAmount = _manaBar.Width(SideLayout.FillW) / (float)SideLayout.FillW;
-                _power.fillAmount = _timeBar ? _time / (float)BattleBarSpec.TimeFull : _powerBar.Width(SideLayout.FillW) / (float)SideLayout.FillW;
+                _rowMana.fillAmount = _manaBar.Width(SideLayout.FillW) / (float)SideLayout.FillW;
+                _rowPower.fillAmount = TimeShown ? _time / (float)BattleBarSpec.TimeFull : _powerBar.Width(SideLayout.FillW) / (float)SideLayout.FillW;
             }
-            _power.enabled = !_blink.Hidden;
+            Power.enabled = !_blink.Hidden;
             if (_hpBar.Shown != _textHp || _hpMax != _textMax || _hpText.text.Length == 0)
             {
                 _textHp = _hpBar.Shown;

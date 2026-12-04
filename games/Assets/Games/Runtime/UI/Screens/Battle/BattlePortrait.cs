@@ -10,6 +10,10 @@ namespace Games.UI.Screens
     {
         const int G = BattleBoardSpec.Grid;
 
+        // sqll.c(Z) 0x11cd274: N = !(board width / 8 ≤ (W − 84) / 8). N false: mana and power are vertical bars beside the board
+        // (sqll.a([IIII) 0x11d348c); N true (board scale above 100 %): sqll.a28 0x11df098 draws them as rows in the tall side panel, as in landscape.
+        public static bool BarsBesideBoard(int w, int u) => u <= (w - PortraitView.CellTrimW) / G;
+
         public static int CellAt100(int w, int h) => Math.Max(PortraitView.CellMin, Math.Min(PortraitView.CellMax, Math.Min((h - PortraitView.CellTrimH) / G, (w - PortraitView.CellTrimW) / G)));
 
         public static int MaxCell(int w, int h) =>

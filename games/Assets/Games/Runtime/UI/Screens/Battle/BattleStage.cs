@@ -175,8 +175,9 @@ namespace Games.UI.Screens
             (int left, int right, int top) = _portrait ? BattlePortrait.Panels(width, by) : BattleGeometry.Panels(bx, by, Cell);
             _panels[0].Move(left, top);
             _panels[1].Move(right, top);
+            bool beside = BattlePortrait.BarsBesideBoard(width, Cell);
             for (int side = 0; side < 2 && _portrait; side++)
-                _panels[side].PlaceBars(BattlePortrait.Bar(side == 1, false, bx, by, Cell), BattlePortrait.Bar(side == 1, true, bx, by, Cell));
+                _panels[side].PlaceBars(beside, BattlePortrait.Bar(side == 1, false, bx, by, Cell), BattlePortrait.Bar(side == 1, true, bx, by, Cell));
             for (int side = 0; side < 2; side++)
             {
                 (int fx, int fy) = SpotFor(side == 0 ? BattleViewSpec.FighterSlotPlayer : BattleViewSpec.FighterSlotOpponent, width, height, Cell, by);

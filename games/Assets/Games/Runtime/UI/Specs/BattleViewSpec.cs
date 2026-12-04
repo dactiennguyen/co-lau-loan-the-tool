@@ -102,7 +102,8 @@ namespace Games.UI.Specs
             public const int BoardBottom = 110;
             // sqll.c(Z) 0x11cd274: panels at x = o.sqb.a() = 6 and o.sqb.l(W) = W − 213, top = o.sqb.m(board y) = board y − 96.
             public const int PanelLeft = 6, PanelRightTrim = 213, PanelRaise = 96;
-            // sqll.a28 0x11df098 passes −1 as the mana width → o.sqa.a1 0x1c8c2b8 draws hud_panel 207 × 52 and shifts the HP row by 12.
+            // Bars beside the board (BattlePortrait.BarsBesideBoard): sqll.a28 0x11df098 passes −1 as the mana width → o.sqa.a1 0x1c8c2b8
+            // draws hud_panel 207 × 52 and shifts the HP row by 12. Board too wide: same call as landscape (bhud_panel_tall 207 × 60, no shift).
             public const int PanelHeight = 52, RowShift = 12;
             // o.sqa.a6 0x1c95f9c (portrait flag): name font sqey.u = chelthmbrown14, ink sqey.v 3d2610, outline sqey.P fff4dc.
             public const uint NameInk = 0x3d2610, NameOutline = 0xfff4dc;
@@ -124,7 +125,7 @@ namespace Games.UI.Specs
             public const int PanelTopRaise = 110, Tile = 96, StripEndW = 56, StripH = 25;
             public const float StripLift = 2.5f;
 
-            // Vertical bars: sqll.layout8 → o.sqb.a(IIZZ) and sqll.a([IIII) 0x11d348c, drawn by o.sqa.a2 0x1c91f10.
+            // Vertical bars (only while BattlePortrait.BarsBesideBoard): sqll.layout8 → o.sqb.a(IIZZ) and sqll.a([IIII) 0x11d348c, drawn by o.sqa.a2 0x1c91f10.
             // Trough 10 × (8u + 6) at y = board y − 3 (o.sqb.q, o.sqb.j); mana x = board x − 36 | board right + 26,
             // power x = board x − 22 | board right + 12. Fill 6 wide at (x + 2, y + 2), (8u + 2) high, rising from the bottom.
             public const string ManaTrough = "bhud_mp_trough_v", ManaFill = "bhud_mp_fill_v", PowerTrough = "bhud_power_trough_v",
