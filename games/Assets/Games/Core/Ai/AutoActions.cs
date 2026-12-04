@@ -259,11 +259,11 @@ namespace Games.Core.Ai
                     AiSide after = me;
                     after.Hp = me.Hp + hp;
                     after.Mana = me.Mana + mana;
-                    all.Add(new ScoredAction
-                    {
-                        Kind = Item, Item = p.Item, HpPotion = p.Hp,
-                        Score = gain - cost - s.Reply * AutoAi.AnswerValue(b, mob, after, s),
-                    });
+                    double score = gain - cost - s.Reply * AutoAi.AnswerValue(b, mob, after, s);
+                    // Phần thêm của bản làm lại (thử Online 04/12): nước đáp chỉ thấy các ô đã biết, viên mới rơi xuống thì không. Máu không
+                    // chịu nổi đòn mạnh nhất quái có thể đánh ở lượt sau (mob_threat) thì bình máu đứng trên mọi việc trừ việc hạ được quái.
+                    if (p.Hp && me.Hp <= MobThreat(mob) && after.Hp > me.Hp) score = Math.Max(score, X.DangerPotion);
+                    all.Add(new ScoredAction { Kind = Item, Item = p.Item, HpPotion = p.Hp, Score = score });
                 }
             // Sắp ổn định (List.Sort không ổn định).
             var order = new List<(ScoredAction a, int i)>(all.Count);

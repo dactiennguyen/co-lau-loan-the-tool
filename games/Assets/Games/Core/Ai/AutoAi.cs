@@ -94,8 +94,40 @@ namespace Games.Core.Ai
         readonly HashSet<int> _refused = new HashSet<int>();
         int _lastSkill = -1;
         public int ManaPotions { get; private set; }
-        // Số bình đã chọn uống theo ô túi: BattleStart.Items không giảm số lượng trong trận (runner_v3 trừ dần).
-        readonly Dictionary<int, int> _drunk = new Dictionary<int, int>();
+
+        // docs/app/auto-fight-levels.md#học-giá-trị-quân
+        /// <summary>
+        /// Những gì các trận trước trong phiên đã thấy (Memory của runner_v3): tổng và số viên theo khóa <c>me:&lt;nhân vật&gt;.&lt;loại&gt;</c>
+        /// (giá trị của mình), <c>me:&lt;nhân vật&gt;&gt;&lt;quái&gt;.0</c> (sát thương mỗi kiếm của mình theo loại quái) và
+        /// <c>&lt;quái&gt;.&lt;loại&gt;</c>. Trận mới với cùng loại quái bắt đầu từ đó thay cho giá trị ban đầu đoán (ví dụ kiếm quái 8).
+        /// </summary>
+        static readonly Dictionary<string, (double sum, double n)> Memory = new Dictionary<string, (double, double)>();
+        readonly string[,] _keys = new string[2, Kinds];
+
+        /// <summary>Quên mọi điều đã học (test).</summary>
+        public static void Forget()
+        {
+            lock (Memory) Memory.Clear();
+        }
+
+        /// <summary>Gắn trận với nhân vật và loại quái: nạp những gì đã học ở các trận trước, và từ giờ học thêm vào đó.</summary>
+        public void Meet(Fighter me, Fighter mob)
+        {
+            if (string.IsNullOrEmpty(me?.Name) || string.IsNullOrEmpty(mob?.Name)) return;
+            for (int kind = 0; kind < Kinds; kind++)
+            {
+                _keys[0, kind] = kind == KSword ? $"me:{me.Name}>{mob.Name}.{kind}" : $"me:{me.Name}.{kind}";
+                _keys[1, kind] = $"{mob.Name}.{kind}";
+            }
+            lock (Memory)
+                for (int side = 0; side < 2; side++)
+                    for (int kind = 0; kind < Kinds; kind++)
+                        if (Memory.TryGetValue(_keys[side, kind], out var seen))
+                        {
+                            _sum[side, kind] += seen.sum;
+                            _n[side, kind] += seen.n;
+                        }
+        }
 
         public double Value(int side, int kind)
         {
@@ -127,6 +159,13 @@ namespace Games.Core.Ai
             _sum[side, kind] += total;
             _n[side, kind] += pieces;
             Observed++;
+            string key = _keys[side, kind];
+            if (key == null) return;
+            lock (Memory)
+            {
+                Memory.TryGetValue(key, out var seen);
+                Memory[key] = (seen.sum + total, seen.n + pieces);
+            }
         }
 
         /// <summary>
@@ -237,17 +276,15 @@ namespace Games.Core.Ai
             bool hp = cfg.Potion && !cfg.PotionTaken && Below(me.Hp, me.HpMax, cfg.PotionPct);
             bool mp = cfg.MpPotion && ManaPotions < AutoAiSpec.Actions.MaxMpPotions && Below(me.Mana, me.ManaMax, cfg.MpPotionPct);
             foreach (BattleItem it in start.Items)
-                if (it.Quantity - Drunk(it.Slot) >= 1 && (it.Potion ? hp : mp)) list.Add(AutoActions.Potion(it, mine.HpMax));
+                if (it.Quantity >= 1 && (it.Potion ? hp : mp)) list.Add(AutoActions.Potion(it, mine.HpMax));
             return list;
         }
 
-        int Drunk(int slot) => _drunk.TryGetValue(slot, out int n) ? n : 0;
-
-        /// <summary>Đã chọn uống một bình ở ô <paramref name="slot"/> (tính cả khi máy chủ từ chối, để không thử mãi).</summary>
+        /// <summary>Đã chọn uống một bình ở ô <paramref name="slot"/> (tính cả khi máy chủ từ chối, để không thử mãi). Số bình trong
+        /// <c>BattleStart.Items</c> thì màn trận trừ khi kết quả về (<c>BattleController.SpendItem</c>), không trừ ở đây.</summary>
         public void Drank(int slot, bool hp)
         {
             if (!hp) ManaPotions++;
-            _drunk[slot] = Drunk(slot) + 1;
         }
 
         /// <summary>Số lượt của mình còn lại của kỹ năng tăng chỉ số <paramref name="stat"/> đã dùng.</summary>

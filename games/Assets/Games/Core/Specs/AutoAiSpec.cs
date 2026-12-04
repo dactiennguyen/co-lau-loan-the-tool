@@ -40,6 +40,9 @@ namespace Games.Core.Specs
             /// <summary>Hoàn Linh Dược (mã 0) hồi ⌊25% HP tối đa⌋; bình máu khác (đồ mẫu của server) +50; bình nội lực +25 (world.toml).</summary>
             public const int PercentPotion = 0;
             public const double PercentPotionShare = 0.25, FlatPotionHp = 50, ManaPotion = 25;
+            /// <summary>Điểm của bình máu khi máu không chịu nổi đòn mạnh nhất của quái (mob_threat): dưới nước hay kỹ năng hạ được quái
+            /// (Kill, KeepK × Kill), trên mọi việc khác.</summary>
+            public const double DangerPotion = 0.5 * Kill;
             /// <summary>Số bình mỗi trận: máu 1 (cờ <c>PotionTaken</c> như game gốc), nội lực 2 (mp_potion_max mặc định của app).</summary>
             public const int MaxMpPotions = 2;
         }

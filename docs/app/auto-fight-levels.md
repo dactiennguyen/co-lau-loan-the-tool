@@ -56,9 +56,14 @@ hành động điểm cao nhất (bằng điểm thì nước đổi viên, rồ
   nước khác để quái hạ được mình mà uống thì sống. Hồi bao nhiêu theo luật của server (`world.toml`): Hoàn Linh Dược ⌊25% HP tối đa⌋,
   bình máu mẫu +50, bình nội lực +25.
 
+**Bình máu lúc nguy hiểm** (phần thêm của bản làm lại, thử Online 04/12): nước đáp chỉ thấy các ô đã biết, viên mới rơi xuống thì không,
+nên có trận còn 15/234 HP vẫn không uống rồi chết. Khi máu dưới ngưỡng % và không chịu nổi đòn mạnh nhất quái có thể đánh ở lượt sau
+(`mob_threat`: bốn kiếm, gấp đôi khi đầy sức mạnh, hay kỹ năng khi quái đủ nội lực), bình máu được điểm `0,5 × Kill`: trên mọi việc trừ
+nước hay kỹ năng hạ được quái.
+
 Máy chủ vừa từ chối thì lượt đó chỉ đổi viên; kỹ năng vừa bị từ chối không thử lại trong trận. Còn lượt thêm (`BattleFlow.TurnsLeft`)
 thì không uống bình: dùng bình khi còn lượt thêm mất phần còn lại (game-server/docs/rules/battle.md#thêm-lượt) và quái chưa tới lượt
-đánh. Số bình còn trong túi `AutoAi` tự trừ theo ô (`BattleStart.Items` không giảm trong trận).
+đánh. Số bình còn trong túi do màn trận trừ khi kết quả bình về (`BattleController.SpendItem`).
 
 ## Chấm một nước
 
@@ -89,6 +94,16 @@ chỉ số trước với số trong gói, như `learn_from` của runner_v3:
 - Máu mỗi tim (bỏ khi máu chạm đỉnh), nội lực mỗi âm dương (bỏ khi chạm đỉnh), sức mạnh mỗi đào (bỏ khi đầy).
 - Sát thương kỹ năng của quái: trung bình các lần đã thấy (của mình thì lấy từ mô tả kỹ năng, mục trên).
 - Kỹ năng tăng chỉ số mình vừa dùng: nhớ số lượt còn (⌈lượt / 2⌉ lượt của mình), chưa hết thì không dùng lại.
+
+**Nhớ qua các trận** (Memory của runner_v3): `AutoAi.Meet(nhân vật, quái)` (BattleController gọi khi vào trận) nạp những gì các trận
+trước trong phiên đã thấy và học thêm vào đó: giá trị của mình theo nhân vật (`me:<tên>.<loại>`), sát thương mỗi kiếm của mình theo loại
+quái (`me:<tên>><quái>.0`), giá trị của quái theo tên (`<quái>.<loại>`). Không có thì mỗi trận lại đoán kiếm quái = 8: thử Online, quái
+thật đánh 12 một kiếm, trận sau vào với 31 HP thì tưởng an toàn, uống bình mana thay vì bình máu rồi chết. Test và mô phỏng không gọi
+`Meet` nên không nhớ (kết quả không đổi theo thứ tự test).
+
+**Kỹ năng của quái (Online)**: gói BattleStart không gửi kỹ năng của quái, nên `RemoteBattle` điền theo luật mặc định của server
+(game-server/docs/rules/battle.md#quái-dùng-kỹ-năng): mọi kỹ năng cùng hệ, cấp 1 (`RemoteBattleSpec.MobSkillLevel`). Trước đó tự đánh
+Online tưởng quái chỉ đánh kiếm (nước đáp không có đòn kỹ năng 40–90 HP), thua cả bốn trận thử.
 
 Giá trị ban đầu (`AutoAiSpec.Prior`, theo công thức bản Offline): kiếm của mình 10, kiếm của quái 8, tim 2, âm dương 2,5, đào 5; kỹ
 năng = 5 kiếm. Giá trị ban đầu được tính như 6 viên đã thấy; riêng kiếm của mình chỉ như 1 viên, vì đó là đoán: đòn đầu tiên gần như
@@ -132,9 +147,9 @@ cũ.
 | Quái | Trận | Ngẫu nhiên (cũ) | Thường | Thông minh |
 |---|---|---|---|---|
 | 350 HP | 120 | 16,7% | 100% | 99,2% |
-| 1000 HP | 200 | 0% | 84,5% | 86,5% |
+| 1000 HP | 200 | 0% | 87,5% | 90,0% |
 
-(Unity Editor 2022.3, 04/12 sau khi port `best_action`. Trước đó, 03/12: Thường một nước 99,2% / 67,5%, Siêu cấp 100% / 86,0%; nên
+(Unity Editor 2022.3, 04/12 sau khi port `best_action` và thêm bình máu lúc nguy hiểm; ngay sau khi port, trước luật đó: 84,5% / 86,5%. Trước đó, 03/12: Thường một nước 99,2% / 67,5%, Siêu cấp 100% / 86,0%; nên
 Thường mới thắng quái dai hơn hẳn Thường cũ, Thông minh ngang Siêu cấp cũ. Test đòi Thường hơn tự chơi cũ ít nhất 30 điểm và Thông minh
 ≥ Thường trừ nhiễu hai trận: ở quái 350 HP hai mức cùng gần 100%.)
 
@@ -147,11 +162,17 @@ chạy một lần mỗi lượt của mình (khi `AutoDelay` về 0), không ch
 - `games/Assets/Games/Core/Ai/AutoActions.cs`: `best_action`, `skill_score`, `skill_effect`, `destroy_patterns`, mulberry32.
 - `games/Assets/Games/Core/Specs/AutoAiSpec.cs`: mức, hằng số (`Actions`: của `battle_actions.rs`), giá trị ban đầu, trọng số `mob_ai`.
 - `games/Assets/Games/Core/Battle/BattleFlow.cs` (`PlayAuto`, `Observe` trước `ApplyUnits`), `AutoPlay.cs` (`Level`, `PieceOrder`, `MpPotion`, `MpPotionPct`).
-- Test: `games/Assets/Games/Tests/EditMode/AutoAiTests.cs`, `AutoAiSim.cs`.
+- `games/Assets/Games/Core/Net/RemoteBattle.cs` (`MobSkills`: kỹ năng của quái Online), `Runtime/UI/Screens/Battle/BattleController.cs`
+  (`AutoAi.Tree`, ô bình mana, `Meet`).
+- Test: `games/Assets/Games/Tests/EditMode/AutoAiTests.cs`, `AutoAiSim.cs`; Online: `NetAutoTests.cs` (cần `GAME_SERVER_URI` và cổng
+  quản trị, như CI job "Net": `dotnet test games/dotnet/NetTests`).
 
 ## Còn mở
 
-- Chưa chạy trên máy thật, chưa so với trận Online thật (cả kỹ năng, bình nội lực của bản port 04/12).
+- Chưa chạy trên máy thật. Online đã thử với server bản làm lại chạy cục bộ (04/12, `NetAutoTests`): nhân vật cấp 30 học kỹ năng, 5
+  Hoàn Linh Dược, 5 Kim Đan Dược, đánh Kẻ Quấy Phá (cấp 20, 526 HP) hai trận liền mỗi mức: không lần nào server từ chối, bàn client đúng
+  CRC server mọi lượt, dùng Hỏa Cầu, bình mana, bình máu lúc nguy hiểm; thắng 5 / 7 trận (nhân vật không mặc đồ).
+- Quái khai `skills` riêng trong world.toml (khác hệ) thì client đoán sai kỹ năng của nó.
 - Lựa chọn mức chưa lưu qua lần mở game sau (như các ô tự động khác).
 - "Ưu tiên ăn hàng 4, 5" và "HP thấp thì ưu tiên ăn tim" vẫn chưa có tác dụng.
 - G4 (thuật toán `sqi` của game gốc) vẫn chưa gỡ.

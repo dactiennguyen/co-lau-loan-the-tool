@@ -383,7 +383,26 @@ namespace Games.Core.Net
             b.Opponent.Sprite = s.Sprite;
             b.Opponent.IsMob = true;
             Fill(b.Opponent, s.Mob);
+            MobSkills(b.Opponent);
             return b;
+        }
+
+        // game-server/docs/rules/battle.md#quái-dùng-kỹ-năng
+        /// <summary>
+        /// Kỹ năng của quái theo luật mặc định của server: mọi kỹ năng cùng hệ, cấp <see cref="RemoteBattleSpec.MobSkillLevel"/>
+        /// (quái khai <c>skills</c> riêng trong world.toml thì khác: gói BattleStart không gửi). Tự đánh dùng để đoán đòn kỹ năng của quái
+        /// (<c>AutoAi.MobSkill</c>); thiếu thì tự đánh tưởng quái chỉ đánh kiếm và không uống bình máu kịp.
+        /// </summary>
+        static void MobSkills(Fighter f)
+        {
+            if (Array.IndexOf(BattleSkillSpec.Elements, f.Element) < 0) return;
+            f.Skills = new int[SkillTreeSpec.Slots];
+            f.SkillLevels = new int[SkillTreeSpec.Slots];
+            for (int i = 0; i < SkillTreeSpec.Slots; i++)
+            {
+                f.Skills[i] = f.Element * BattleSkillSpec.Stride + i;
+                f.SkillLevels[i] = RemoteBattleSpec.MobSkillLevel;
+            }
         }
 
         static void Fill(Fighter f, BattleSideInfo s)

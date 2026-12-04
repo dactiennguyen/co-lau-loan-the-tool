@@ -34,6 +34,8 @@ namespace Games.UI.Screens
             AutoPlay.Settings.MpPotion = HudPrefs.AutoMpPotion;
             AutoPlay.Settings.MpPotionPct = HudPrefs.AutoMpPct;
             Flow = new BattleFlow(this, start, rng);
+            // Tự đánh nhớ những gì đã học qua các trận trong phiên (theo nhân vật, loại quái), như runner_v3.
+            Flow.Ai.Meet(start.Player, start.Opponent);
             Flow.Entered += OnEntered;
             Flow.Desynced += OnDesynced;
             view.Board.Swiped += m => Flow.TryMove(m);

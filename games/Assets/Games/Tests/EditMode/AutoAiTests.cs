@@ -274,8 +274,33 @@ namespace Games.Tests
             Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(b, Start(10, 1000), new AutoPlayConfig { Potion = false }, false).Kind, "tắt bình máu");
             Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(b, Start(10, 1000), new AutoPlayConfig { PotionPct = 5 }, false).Kind,
                 "máu chưa dưới ngưỡng %");
-            Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(B(SwordsAndHearts), Start(10, 1000), new AutoPlayConfig(), false).Kind,
+            // 40 HP (dưới 40%) chịu được đòn mạnh nhất của quái (4 kiếm × 8 = 32): chỉ uống khi nước đáp hạ được mình.
+            Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(B(SwordsAndHearts), Start(40, 1000), new AutoPlayConfig { PotionPct = 40 }, false).Kind,
                 "ăn ba kiếm thì quái hết kiếm: không cần uống");
+        }
+
+        [Test]
+        public void A_heal_potion_is_drunk_when_one_mob_hit_may_kill_even_if_no_run_is_on_the_board()
+        {
+            // Không có kiếm nào trên bàn cho quái, nhưng 15 HP < bốn kiếm của quái (4 × 8): viên rơi xuống có thể đủ. Bình máu.
+            Board b = B(
+                "........",
+                "........",
+                "HH.H....",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........");
+            BattleStart start = Start(15, 1000);
+            AutoChoice c = new AutoAi().Decide(b, start, new AutoPlayConfig { Potion = true, PotionPct = 30 }, false);
+            Assert.AreEqual(AutoChoice.Item, c.Kind, "15 HP ≤ đòn mạnh nhất của quái");
+            Assert.IsTrue(c.HpPotion);
+            Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(b, Start(35, 1000), new AutoPlayConfig { Potion = true, PotionPct = 30 }, false).Kind,
+                "35 HP > 32: chịu được, nước đáp không hạ được mình thì đổi viên");
+            // Hạ được quái thì vẫn hạ: ba kiếm × 10 ≥ 25.
+            Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(B(SwordsAndHearts), Start(15, 25), new AutoPlayConfig { Potion = true, PotionPct = 30 }, false).Kind,
+                "nước hạ được quái đứng trên bình");
         }
 
         [Test]
@@ -296,13 +321,6 @@ namespace Games.Tests
             Assert.AreEqual(32, ai.Potions(low, on, ai.Side(low.Player, 0, -1)).Find(p => p.Hp).HpGain, "Hoàn Linh Dược ⌊25% × 130⌋");
             for (int i = 0; i < AutoAiSpec.Actions.MaxMpPotions; i++) ai.Drank(9, false);
             Assert.AreEqual(0, Count(ai.Potions(start, on, me), false), "đủ số bình nội lực mỗi trận");
-
-            // Túi không giảm số lượng trong trận: AutoAi tự trừ theo ô.
-            var one = new AutoAi();
-            BattleStart single = Start(130, 1000, 10);
-            single.Items.Add(new BattleItem { Slot = 4, ItemId = 1, Quantity = 1, Potion = false });
-            one.Drank(4, false);
-            Assert.AreEqual(0, Count(one.Potions(single, on, me), false), "ô chỉ có 1 bình đã uống rồi");
         }
 
         [Test]
@@ -341,6 +359,38 @@ namespace Games.Tests
             double worth = mob.SkillDamage / mob.SkillCost;
             Assert.AreEqual(Math.Min(80, sap.Sap * 100) * worth, full, 1e-6);
             Assert.AreEqual(Math.Min(10, sap.Sap * 100) * worth, little, 1e-6);
+        }
+
+        [Test]
+        public void What_a_battle_learnt_carries_over_to_the_next_battle_with_the_same_mob()
+        {
+            AutoAi.Forget();
+            try
+            {
+                var me = new Fighter { Id = "hero", Name = "Hiệp", Hp = 130, HpMax = 130, ManaMax = 100, PowerMax = 100 };
+                var mob = new Fighter { Id = "mob", Name = "Kẻ Quấy Phá", Hp = 526, HpMax = 526, ManaMax = 100, PowerMax = 100 };
+                Board b = B(SwordsAndHearts);
+                b.Swap(SwordMove);
+                Outcome o = Rules.Settle(b, null);
+                var hit = new MoveResult { Side = 1, Move = SwordMove };
+                hit.Units.Add(new UnitChange("mob", 36, 526, 0, 0));
+                var first = new AutoAi();
+                first.Meet(me, mob);
+                first.Observe(hit, o, mob, 1);
+                double learnt = first.Sword(1);
+                Assert.Greater(learnt, AutoAiSpec.Prior.MobSword, "36 / 3 kiếm = 12 > 8");
+                var next = new AutoAi();
+                next.Meet(me, mob);
+                Assert.AreEqual(learnt, next.Sword(1), 1e-9, "trận sau cùng loại quái bắt đầu từ giá trị đã học");
+                var other = new AutoAi();
+                other.Meet(me, new Fighter { Id = "mob", Name = "Gà Điên" });
+                Assert.AreEqual(AutoAiSpec.Prior.MobSword, other.Sword(1), "loại quái khác: giá trị ban đầu");
+                Assert.AreEqual(AutoAiSpec.Prior.MobSword, new AutoAi().Sword(1), "không gắn (test, mô phỏng): không nhớ");
+            }
+            finally
+            {
+                AutoAi.Forget();
+            }
         }
 
         static int Count(List<AiPotion> list, bool hp) => list.FindAll(p => p.Hp == hp).Count;
