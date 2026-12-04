@@ -3,38 +3,41 @@ using Games.Core.Battle.Rules;
 namespace Games.UI.Screens
 {
     // docs/app/battle-ui.md#đóng-hộp-commhsqlfd-113
-    public sealed partial class WorldScreen
+    /// <summary>Hộp kết quả trận trên màn bản đồ và nút "Đóng" của nó trên HUD.</summary>
+    sealed class WorldResult
     {
         ResultDialogView _result;
 
-        internal ResultDialogView Result => _result;
-        internal WorldHud Hud => _hud;
+        public WorldResult(WorldScreen host) => Host = host;
 
-        public ResultDialogView ShowResult(BattleReward reward) => AttachResult(ResultDialogView.Open(Root, reward));
+        WorldScreen Host { get; }
 
-        internal ResultDialogView AttachResult(ResultDialogView view)
+        /// <summary>Hộp kết quả đang mở; null khi không có.</summary>
+        internal ResultDialogView Dialog => _result;
+
+        internal ResultDialogView Attach(ResultDialogView view)
         {
             _result = view;
-            view.Root.SetSiblingIndex(_hud.Root.GetSiblingIndex());
-            view.Closed += () => ResultGone(view);
-            _hud.SetAction(BattleResultSpec.Close.Label, CloseResult);
+            view.Root.SetSiblingIndex(Host._hud.Root.GetSiblingIndex());
+            view.Closed += () => Gone(view);
+            Host._hud.SetAction(BattleResultSpec.Close.Label, Close);
             return view;
         }
 
-        internal void CloseResult()
+        internal void Close()
         {
             ResultDialogView view = _result;
             _result = null;
-            _hud.ClearAction();
+            Host._hud.ClearAction();
             view?.Close();
-            _view?.Body?.ReleaseKeys();
+            Host._view?.Body?.ReleaseKeys();
         }
 
-        void ResultGone(ResultDialogView view)
+        void Gone(ResultDialogView view)
         {
             if (_result != view) return;
             _result = null;
-            _hud.ClearAction();
+            Host._hud.ClearAction();
         }
     }
 }

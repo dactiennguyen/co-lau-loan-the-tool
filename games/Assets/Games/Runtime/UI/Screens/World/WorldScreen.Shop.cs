@@ -8,13 +8,17 @@ namespace Games.UI.Screens
     /// này chưa mở" cho NpcChoose của dòng cửa hàng, nên bấm dòng đó thì client gửi OpenShop (Online) hay mở cửa hàng giả
     /// (Offline); gói Shop mở cửa sổ ở đúng cửa hàng đã bấm.
     /// </summary>
-    public sealed partial class WorldScreen
+    sealed class WorldShop
     {
         RemoteShop _shop;
         int _shopWant = -1;
         uint _shopWantNpc;
 
-        void AttachShop(RemoteShop shop)
+        public WorldShop(WorldScreen host) => Host = host;
+
+        WorldScreen Host { get; }
+
+        internal void Attach(RemoteShop shop)
         {
             if (_shop == shop) return;
             if (_shop != null) _shop.Received -= OnShop;
@@ -27,15 +31,15 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Gắn việc nhận dòng cửa hàng vào hộp thoại NPC của bản đồ vừa mở (cả Offline lẫn Online).</summary>
-        void HookShop()
+        internal void Hook()
         {
-            if (_view?.Entities != null) _view.Entities.PickOverride = PickShop;
+            if (Host._view?.Entities != null) Host._view.Entities.PickOverride = PickShop;
         }
 
         /// <summary>Dòng menu <paramref name="label"/> của NPC <paramref name="npc"/> có phải cửa hàng không; phải thì mở.</summary>
         bool? PickShop(uint npc, string label)
         {
-            if (_remote != null)
+            if (Host._remote != null)
             {
                 if (_shop == null) return null;
                 ShopList known = _shop.Last != null && _shop.Last.Npc == npc ? _shop.Last : null;
@@ -45,16 +49,16 @@ namespace Games.UI.Screens
                 _shopWantNpc = npc;
                 if (_shop.Open(npc)) return true; // hộp chờ tới gói Shop hay Notice (đứng xa NPC)
                 _shopWant = -1;
-                Toast(RemoteWorldSource.Lost);
+                Host.ToastText(RemoteWorldSource.Lost);
                 return false;
             }
-            IShopSource offline = Mocks?.Shop;
+            IShopSource offline = Host.Mocks?.Shop;
             ShopList list = offline?.Shops(npc);
             if (list == null) return null;
             int tab = ShopRules.ShopId(label, list, true);
             if (tab < 0) return null;
-            HudState s = _hud.State;
-            _hud.ShowShop(list, tab, (t, r, q) => offline.Buy(s, t, r, q));
+            HudState s = Host._hud.State;
+            Host._hud.ShowShop(list, tab, (t, r, q) => offline.Buy(s, t, r, q));
             return false;
         }
 
@@ -65,12 +69,13 @@ namespace Games.UI.Screens
         void OnShop(ShopList list)
         {
             NpcDialog.Replied();
-            int tab = _shopWant >= 0 && _shopWantNpc == list.Npc ? _shopWant : _hud.ShopNpc == list.Npc ? _hud.OpenShopId : -1;
+            WorldHud hud = Host._hud;
+            int tab = _shopWant >= 0 && _shopWantNpc == list.Npc ? _shopWant : hud.ShopNpc == list.Npc ? hud.OpenShopId : -1;
             _shopWant = -1;
             if (tab < 0) return;
             RemoteShop shop = _shop;
             uint npc = list.Npc;
-            _hud.ShowShop(ForClient(list), tab, (t, r, q) => shop != null && shop.Buy(npc, t.Id, r.Slot, q) ? null : RemoteWorldSource.Lost);
+            hud.ShowShop(ForClient(list), tab, (t, r, q) => shop != null && shop.Buy(npc, t.Id, r.Slot, q) ? null : RemoteWorldSource.Lost);
         }
 
         /// <summary>Bản sao của gói Shop với mã vật phẩm của client (<see cref="ServerItemIds.ClientItemId"/>); ô, mã cửa hàng giữ nguyên để gửi Buy.</summary>

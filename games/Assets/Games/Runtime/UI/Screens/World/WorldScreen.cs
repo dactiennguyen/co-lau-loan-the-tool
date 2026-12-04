@@ -3,11 +3,16 @@ using System.Collections.Generic;
 using Games.Controls;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Net;
+using Games.Core.Battle.Rules;
 using Games.Core.Character;
 using Games.Core.Controls;
+using Games.Core.Daily;
+using Games.Core.Friends;
 using Games.Core.GiftCode;
+using Games.Core.Lucky;
 using Games.Core.Map;
 using Games.Core.Players;
+using Games.Core.Shop;
 using Games.Core.Text;
 using Games.Core.Welfare;
 using Games.UI.Specs;
@@ -16,20 +21,40 @@ using UnityEngine.UI;
 
 namespace Games.UI.Screens
 {
+    /// <summary>
+    /// Màn bản đồ. Mỗi phần có trạng thái riêng là một class giữ trạng thái đó (<see cref="WorldAttack"/>, <see cref="WorldAuto"/>,
+    /// <see cref="WorldCraft"/>, <see cref="WorldElder"/>, <see cref="WorldFriends"/>, <see cref="WorldGate"/>, <see cref="WorldGround"/>,
+    /// <see cref="WorldLucky"/>, <see cref="WorldMailMarket"/>, <see cref="WorldMapEvents"/>, <see cref="WorldResult"/>,
+    /// <see cref="WorldShop"/>), nhận màn qua constructor và đọc trạng thái chung (<see cref="_view"/>, <see cref="_hud"/>…) qua nó;
+    /// màn giữ một đối tượng mỗi phần và hàm một dòng chuyển tới. Gọi sang phần khác luôn qua màn.
+    /// </summary>
     public sealed partial class WorldScreen : UiScreen
     {
         int _stickSector = -1;
-        readonly KeyFeed _keys = new KeyFeed();
+        internal readonly KeyFeed _keys = new KeyFeed();
 
         RectTransform _viewport;
         Text _waiting;
-        WorldHud _hud;
-        MapView _view;
+        internal WorldHud _hud;
+        internal MapView _view;
         MapData _pending;
         Vector2? _cameraAt;
-        bool _free;
-        RemoteWorld _remote;
+        internal bool _free;
+        internal RemoteWorld _remote;
         byte[] _shownMap;
+
+        readonly WorldAttack _attack;
+        readonly WorldAuto _auto;
+        readonly WorldCraft _craft;
+        readonly WorldElder _elder;
+        readonly WorldFriends _friends;
+        readonly WorldGate _gate;
+        readonly WorldGround _ground;
+        readonly WorldLucky _lucky;
+        readonly WorldMailMarket _mailMarket;
+        readonly WorldMapEvents _mapEvents;
+        readonly WorldResult _result;
+        readonly WorldShop _shop;
 
         static string NoMap => L.T("world.map.none");
 
@@ -40,13 +65,22 @@ namespace Games.UI.Screens
         IWorldDataSource WorldSource => App?.Services.WorldData;
 
         /// <summary>Nguồn trận của phiên (<see cref="Services.BattleSource"/>).</summary>
-        IBattleSource BattleSource => App?.Services.BattleSource;
+        internal IBattleSource BattleSource => App?.Services.BattleSource;
 
         /// <summary>Nguồn giả của chế độ Offline (Games.Dev).</summary>
-        OfflineMocks Mocks => App?.Services.Offline;
+        internal OfflineMocks Mocks => App?.Services.Offline;
 
         /// <summary>Qua cổng, rơi đồ, nhặt, chat giả của chế độ Offline.</summary>
-        IMapEventSource MapEventSource => Mocks?.MapEvents;
+        internal IMapEventSource MapEventSource => Mocks?.MapEvents;
+
+        /// <summary><see cref="UiScreen.App"/> cho các phần của màn.</summary>
+        internal GameApp Game => App;
+
+        /// <summary>Lời báo trên màn này (<see cref="UiScreen.Toast"/>) cho các phần của màn.</summary>
+        internal void ToastText(string text) => Toast(text);
+
+        /// <summary>Giờ của tự động và của trận (ms).</summary>
+        internal long AutoNow => GameClock.UtcNowMs;
 
         /// <summary>Dáng, hướng lúc vào trận: về bản đồ dựng lại đúng như thế (cả phiên, như <c>sqir</c> c, d).</summary>
         readonly ReturnPose _pose = new ReturnPose();
@@ -57,7 +91,77 @@ namespace Games.UI.Screens
         /// (test): một bộ riêng của màn này.</summary>
         internal AutoFarmController AutoFarm { get; private set; }
 
-        public WorldScreen() => _autoTransport = new AutoTransport(this);
+        public WorldScreen()
+        {
+            _attack = new WorldAttack(this);
+            _auto = new WorldAuto(this);
+            _craft = new WorldCraft(this);
+            _elder = new WorldElder(this);
+            _friends = new WorldFriends(this);
+            _gate = new WorldGate(this);
+            _ground = new WorldGround(this);
+            _lucky = new WorldLucky(this);
+            _mailMarket = new WorldMailMarket(this);
+            _mapEvents = new WorldMapEvents(this);
+            _result = new WorldResult(this);
+            _shop = new WorldShop(this);
+        }
+
+        // Một dòng chuyển tới từng phần (theo tên phần), giữ API cũ của màn.
+        internal MapView View => _view;
+        internal void Unfollow() => _free = true;
+        internal BattleTransition Transition => _attack.Transition;
+        void SyncTarget() => _attack.SyncTarget();
+        void OnFight(int mob) => _attack.OnFight(mob);
+        void OnBattleOffered(BattleStartInfo s) => _attack.OnBattleOffered(s);
+        void DropTransition() => _attack.DropTransition();
+
+        void AttachAuto(RemoteAuto auto) => _auto.Attach(auto);
+        internal void UnlinkAutoSend() => _auto.UnlinkSend();
+        bool AutoFrame() => _auto.Frame();
+        void TickAuto() => _auto.Tick();
+        internal void AutoBattleLeft() => _auto.BattleLeft();
+        internal void AutoChallengeFailed() => _auto.ChallengeFailed();
+
+        void HookCraft() => _craft.Hook();
+        void DropCraftWait() => _craft.DropWait();
+
+        void HookElder() => _elder.Hook();
+        void AttachDaily(RemoteDaily daily) => _elder.AttachDaily(daily);
+        void OnGiftCodeOpen() => _elder.OnGiftCodeOpen();
+
+        void AttachFriends(RemoteFriends friends) => _friends.Attach(friends);
+        public string AddNearestPlayerAsFriend() => _friends.AddNearestPlayerAsFriend();
+
+        internal void EnterServerGate(MapPlace gate) => _gate.EnterServerGate(gate);
+        void OnRegionRequested() => _gate.OnRegionRequested();
+        void RequestWorldMap() => _gate.RequestWorldMap();
+        void OnWorldMap(WorldMapInfo info) => _gate.OnWorldMap(info);
+        void TrackGate() => _gate.TrackGate();
+
+        internal void SyncGround() => _ground.Sync();
+        internal bool PickOnline(GroundDrop drop) => _ground.PickOnline(drop);
+        internal void RememberGroundBeforeFight() => _ground.RememberBeforeFight();
+        internal bool MayAutoPick(GroundDrop drop) => _ground.MayAutoPick(drop);
+
+        void AttachLucky(RemoteLuckyFlip lucky) => _lucky.Attach(lucky);
+
+        void AttachMailMarket(RemoteMailMarket mm) => _mailMarket.Attach(mm);
+        void ApplyMailMarket(bool force = false) => _mailMarket.Apply(force);
+
+        void HookMapEvents() => _mapEvents.Hook();
+        internal List<GroundDropRecord> PendingDrops => _mapEvents.PendingDrops;
+        internal void Pick(GroundDrop drop) => _mapEvents.Pick(drop);
+        void PollChat() => _mapEvents.PollChat();
+
+        internal ResultDialogView Result => _result.Dialog;
+        internal WorldHud Hud => _hud;
+        public ResultDialogView ShowResult(BattleReward reward) => _result.Attach(ResultDialogView.Open(Root, reward));
+        internal ResultDialogView AttachResult(ResultDialogView view) => _result.Attach(view);
+        internal void CloseResult() => _result.Close();
+
+        void AttachShop(RemoteShop shop) => _shop.Attach(shop);
+        void HookShop() => _shop.Hook();
 
         protected override void Build(RectTransform root)
         {
@@ -67,10 +171,10 @@ namespace Games.UI.Screens
             _keys.Up = code => _view?.KeyUp(code);
             if (App != null)
             {
-                App.PlugAuto(_autoTransport);
+                App.PlugAuto(_auto.Transport);
                 AutoFarm = App.AutoFarm;
             }
-            else AutoFarm = new AutoFarmController(_autoTransport);
+            else AutoFarm = new AutoFarmController(_auto.Transport);
             RectTransform hudRoot = UiKit.Stretch(UiKit.Node("Hud", root));
             _hud = new WorldHud(hudRoot, App, AutoFarm);
             _hud.SwitchTarget += () => _view?.SwitchTarget();
@@ -167,12 +271,12 @@ namespace Games.UI.Screens
                 _filledFor = who;
             }
             WorldSource?.Fill(_hud.State, App.Character);
-            if (_remote != null) ApplyWorldMap(_hud.State, _remote.WorldMap, map.id); // không để khoá mẫu của nguồn giả
+            if (_remote != null) WorldGate.ApplyWorldMap(_hud.State, _remote.WorldMap, map.id); // không để khoá mẫu của nguồn giả
             ApplyMailMarket(true); // Online: thư, chợ của server thay dữ liệu mẫu nguồn giả vừa đổ
             if (_remote != null)
             {
                 ApplyQuests(_remote.Quests);
-                ApplyDaily(_hud.State, _daily?.Quest);
+                WorldElder.ApplyDaily(_hud.State, _elder.Daily?.Quest);
             }
             if (_players != null) ApplyZone();
             _hud.Show(App.Character, map);
@@ -204,8 +308,7 @@ namespace Games.UI.Screens
             AttachLucky(null);
             AttachBattle(null);
             DropCraftWait();
-            _gateWait?.Drop();
-            _regionWait?.Drop();
+            _gate.Drop();
             ResultDialogView.CloseShown();
             DropTransition();
             GameTicker t = GameTicker.Main;
@@ -233,7 +336,7 @@ namespace Games.UI.Screens
             if (AutoFrame()) return;
             // docs/app/quest-pathfind.md#huỷ-khi-người-chơi-chạm
             if (PathDriver.Frame()) return;
-            bool busy = _hud.WindowOpen || (_view.Entities?.Dialog?.Open ?? false) || _transition != null;
+            bool busy = _hud.WindowOpen || (_view.Entities?.Dialog?.Open ?? false) || Transition != null;
             Vector2 move = busy ? Vector2.zero : GameInput.Move;
             _stickSector = StickSectors.Sector(move.x, move.y, _stickSector, WorldScreenSpec.StickDead);
             if (_keys.Stick(StickSectors.Keys(_stickSector))) return;
@@ -344,8 +447,7 @@ namespace Games.UI.Screens
                 return;
             }
             _characterDirty = false;
-            if (!(WorldSource is RemoteWorldSource source)) return;
-            source.Apply(_hud.State, App.Character);
+            if (WorldSource?.ApplyCharacter(_hud.State, App.Character) != true) return;
             _hud.ServerUpdated();
         }
 
@@ -353,8 +455,7 @@ namespace Games.UI.Screens
 
         void ShowServerMap(byte[] payload, bool open)
         {
-            _gateWait?.Arrived();
-            _regionWait?.Arrived();
+            _gate.Arrived();
             _shownMap = payload;
             _view = null;
             MapData map = MapPacket.Read(payload);
@@ -387,8 +488,7 @@ namespace Games.UI.Screens
         // Notice tắt hộp chờ của nút NPC như s2c/1256 của game gốc; lời vẫn hiện qua Announced.
         void OnNotice(string text)
         {
-            _gateWait?.Noticed();
-            _regionWait?.Noticed();
+            _gate.Noticed();
             NpcDialog.Replied();
             _hud.State.Welfare.Answered(); // server từ chối Phúc lợi (đang trong trận…) chỉ gửi Notice, không có WelfareInfo
         }
@@ -403,8 +503,7 @@ namespace Games.UI.Screens
 
         void DropView(string waiting)
         {
-            _gateWait?.Drop();
-            _regionWait?.Drop();
+            _gate.Drop();
             _viewport.ClearChildren();
             _view = null;
             _shownMap = null;
@@ -444,7 +543,7 @@ namespace Games.UI.Screens
             }
         }
 
-        RemotePlayers _players;
+        internal RemotePlayers _players;
 
         // Chế độ Online (bước 5): chat, khu của server khi màn đang hiện. Người chơi khác đi qua RemotePlayerFeed của MapView.
         void AttachPlayers(RemotePlayers players)
@@ -554,8 +653,7 @@ namespace Games.UI.Screens
             if (!_welfareDirty || _welfare == null) return;
             _welfareDirty = false;
             if (_welfare.Info != null) _hud.State.Welfare.Answered(); // tiến độ mới cũng hết chờ (sqy.a(sqbe) đặt g = 0)
-            if (WorldSource is RemoteWorldSource source) source.ApplyWelfare(_hud.State);
-            else WelfareView.Apply(_hud.State, _welfare.Info, _welfare.Dots);
+            WorldSource?.ApplyWelfare(_hud.State, _welfare.Info, _welfare.Dots);
             if (_view != null) _hud.WelfareUpdated();
         }
 
@@ -615,7 +713,7 @@ namespace Games.UI.Screens
             ApplyCharacter();
             ApplyMailMarket();
             ApplyWelfare();
-            _hud.TickGuide(_view == null || (_view.Entities?.Dialog?.Open ?? false) || _transition != null);
+            _hud.TickGuide(_view == null || (_view.Entities?.Dialog?.Open ?? false) || Transition != null);
             if (_view == null) return;
             if (_free) _view.Layout();
             else _view.Follow();

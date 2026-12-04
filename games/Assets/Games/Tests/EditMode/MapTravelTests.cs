@@ -9,7 +9,7 @@ namespace Games.Tests
 {
     /// <summary>
     /// Bản đồ thế giới chế độ Online (docs/app/map-travel.md): gói WorldMap, EnterRegion của <see cref="RemoteWorld"/>, Vào thành của
-    /// <see cref="RemoteWorldSource"/>, đổ cấp/khoá vào HUD (<see cref="WorldScreen.ApplyWorldMap"/>). Không cần server.
+    /// <see cref="RemoteWorldSource"/>, đổ cấp/khoá vào HUD (<see cref="WorldGate.ApplyWorldMap"/>). Không cần server.
     /// </summary>
     public class MapTravelTests
     {
@@ -84,7 +84,7 @@ namespace Games.Tests
         {
             var s = new HudState();
             s.WorldRegions.Add(new HudState.WorldRegion { Level = 999, Locked = true });
-            WorldScreen.ApplyWorldMap(s, Tiheo2(false, 0), 13);
+            WorldGate.ApplyWorldMap(s, Tiheo2(false, 0), 13);
             Assert.AreEqual(25, s.WorldRegions.Count);
             Assert.AreEqual(12, s.CurrentRegion, "vùng đang đứng theo bản đồ đang hiện (M13 Phong Nguyên)");
             Assert.IsTrue(WorldMapRules.LockedOf(s, 2));
@@ -93,11 +93,11 @@ namespace Games.Tests
             Assert.AreEqual(110, WorldMapRules.LevelOf(s, 5));
             Assert.IsFalse(WorldMapRules.EnterEnabled(5, WorldMapRules.LockedOf(s, 5)));
 
-            WorldScreen.ApplyWorldMap(s, Tiheo2(false, 0), 22);
+            WorldGate.ApplyWorldMap(s, Tiheo2(false, 0), 22);
             Assert.AreEqual(-1, s.CurrentRegion, "Luyện Ngục 5 không có trên 17 vùng: không có dấu nhân vật");
-            WorldScreen.ApplyWorldMap(s, Tiheo2(false, 4), -1);
+            WorldGate.ApplyWorldMap(s, Tiheo2(false, 4), -1);
             Assert.AreEqual(4, s.CurrentRegion, "chưa có bản đồ: theo gói");
-            WorldScreen.ApplyWorldMap(s, null, 1);
+            WorldGate.ApplyWorldMap(s, null, 1);
             Assert.AreEqual(0, s.WorldRegions.Count, "server chưa gửi: không giữ khoá mẫu");
             Assert.AreEqual(0, s.CurrentRegion);
         }

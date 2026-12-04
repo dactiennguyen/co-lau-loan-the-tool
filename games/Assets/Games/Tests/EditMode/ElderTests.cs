@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 namespace Games.Tests
 {
     /// <summary>
-    /// Hương Lão Trần Bá (docs/app/events/14-npc.md#hương-lão). Offline (<see cref="MockElder"/>, <see cref="WorldScreen.AttachElder"/>):
+    /// Hương Lão Trần Bá (docs/app/events/14-npc.md#hương-lão). Offline (<see cref="MockElder"/>, <see cref="WorldElder.AttachElder"/>):
     /// Đổi lượng, Nhiệm vụ hàng ngày và Điểm năng động là menu con trong hộp thoại NPC như <c>s2c/57</c> của game gốc, Mã quà tặng mở
     /// tab Giftcode như <c>s2c/1224</c>. Online: GiftCodeOpen mở tab Giftcode, DailyQuest vào tab Phụ của khung nhiệm vụ; menu con
     /// server làm (game-server/docs/rules/npc-menu.md, NetElderTests).
@@ -62,7 +62,7 @@ namespace Games.Tests
             Assert.AreEqual("Tuần này con đã đổi rồi.", MockElder.Pick(s, 79, "Đổi Xu").Toast);
 
             r = MockElder.Pick(s, 79, "Mã quà tặng");
-            Assert.AreEqual(WorldScreen.GiftTab, r.Open, "Mã quà tặng mở tab Giftcode");
+            Assert.AreEqual(WorldElder.GiftTab, r.Open, "Mã quà tặng mở tab Giftcode");
             Assert.IsNull(r.Rows);
             Assert.AreEqual((3000L, 3300L), MockElder.Limit(31));
             Assert.AreEqual((10_000L, 11_000L), MockElder.Limit(105));
@@ -83,7 +83,7 @@ namespace Games.Tests
                 MapEntityLayer e = view.Entities;
                 MapEntityLayer.NpcView elder = null;
                 foreach (MapEntityLayer.NpcView n in e.Npcs)
-                    if (n.Place.id == WorldScreen.ElderNpc) elder = n;
+                    if (n.Place.id == WorldElder.ElderNpc) elder = n;
                 Assume.That(elder != null && elder.Look != null, "M1 Offline có Hương Lão");
 
                 var s = new HudState { Luong = 100, Xu = 0 };
@@ -95,7 +95,7 @@ namespace Games.Tests
                     return null;
                 };
                 var opened = new List<string>();
-                WorldScreen.AttachElder(e, label => MockElder.Pick(s, 31, label), toasts.Add, opened.Add);
+                WorldElder.AttachElder(e, label => MockElder.Pick(s, 31, label), toasts.Add, opened.Add);
 
                 e.Talk(elder);
                 NpcDialog dialog = e.Dialog;
@@ -122,7 +122,7 @@ namespace Games.Tests
                 e.Talk(elder);
                 Click(dialog, 0);
                 Assert.IsFalse(dialog.Open);
-                CollectionAssert.AreEqual(new[] { WorldScreen.GiftTab }, opened, "Mã quà tặng mở tab Giftcode");
+                CollectionAssert.AreEqual(new[] { WorldElder.GiftTab }, opened, "Mã quà tặng mở tab Giftcode");
                 CollectionAssert.AreEqual(new[] { "OK" }, others);
                 Assert.AreEqual(1, toasts.Count);
 
@@ -194,17 +194,17 @@ namespace Games.Tests
                 Kind = DailyNews.KindQuest, Id = 116, Name = "Sử dụng vật phẩm", Text = "Sử dụng %d vật phẩm trong trận đấu", Target = 3,
             })));
             var s = new HudState();
-            WorldScreen.ApplyDaily(s, daily.Quest);
+            WorldElder.ApplyDaily(s, daily.Quest);
             Assert.AreEqual(("Sử dụng vật phẩm", "Sử dụng 0/3 vật phẩm trong trận đấu"), (s.SideQuestTitle, s.SideQuestGoal));
             router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews { Kind = DailyNews.KindProgress, Progress = 2, Target = 3 })));
-            WorldScreen.ApplyDaily(s, daily.Quest);
+            WorldElder.ApplyDaily(s, daily.Quest);
             Assert.AreEqual("Sử dụng 2/3 vật phẩm trong trận đấu", s.SideQuestGoal);
             router.Dispatch(new Frame(Opcodes.S2C.DailyQuest, DailyMessages.Quest(new DailyNews
             {
                 Kind = DailyNews.KindDone, Name = "Sử dụng vật phẩm", Rewards = new[] { "727 kinh nghiệm", "590 xu khóa" },
             })));
             Assert.IsNull(daily.Quest);
-            WorldScreen.ApplyDaily(s, daily.Quest);
+            WorldElder.ApplyDaily(s, daily.Quest);
             Assert.AreEqual(("", ""), (s.SideQuestTitle, s.SideQuestGoal));
             CollectionAssert.AreEqual(new[] { "Hoàn thành Sử dụng vật phẩm: 727 kinh nghiệm, 590 xu khóa" }, said);
             CollectionAssert.AreEqual(new[] { DailyNews.KindQuest, DailyNews.KindProgress, DailyNews.KindDone }, news);
@@ -232,12 +232,12 @@ namespace Games.Tests
                 var view = new MapView(rt, MapPacket.Read(offline.bytes), null, null, null);
                 MapEntityLayer e = view.Entities;
                 e.ChooseOverride = (npc, row) => true; // như Online: đã gửi NpcChoose thì hiện hộp chờ
-                e.ShowSay(WorldScreen.ElderNpc, "Hương Lão Trần Bá", "Chào mừng con đến với Thanh Khê", new[] { new NpcRow(0, "Mã quà tặng") });
+                e.ShowSay(WorldElder.ElderNpc, "Hương Lão Trần Bá", "Chào mừng con đến với Thanh Khê", new[] { new NpcRow(0, "Mã quà tặng") });
                 NpcDialog dialog = e.Dialog;
                 Click(dialog, 0);
                 Assert.IsNotNull(UiWait.Current, "chờ server");
 
-                WorldScreen.OpenGiftTab(e, hud.Open);
+                WorldElder.OpenGiftTab(e, hud.Open);
                 Assert.IsNull(UiWait.Current, "GiftCodeOpen tắt hộp chờ");
                 Assert.IsFalse(dialog.Open);
                 Assert.IsTrue(hud.WindowOpen);

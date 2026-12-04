@@ -2,6 +2,7 @@ using System;
 using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Map;
+using Games.Core.Welfare;
 using Games.UI.Screens;
 
 namespace Games
@@ -10,6 +11,16 @@ namespace Games
     {
         void Seed(HudState s);
         void Fill(HudState s, CharacterRecord c);
+        /// <summary>
+        /// Gói nhân vật/túi đồ của server vừa tới: đổ bản mới nhất vào <paramref name="s"/> và <paramref name="c"/>, true khi đã đổ (HUD vẽ
+        /// lại). Offline không có gói nên không làm gì, trả false.
+        /// </summary>
+        bool ApplyCharacter(HudState s, CharacterRecord c);
+        /// <summary>
+        /// Phúc lợi vừa đổi: đổ bảng và chấm đỏ vào <paramref name="s"/>. Online: bản của server mà nguồn giữ (không dùng hai tham số sau);
+        /// Offline: <paramref name="info"/>, <paramref name="dots"/> của dịch vụ màn bản đồ đang nghe (<see cref="WelfareView.Apply"/>).
+        /// </summary>
+        void ApplyWelfare(HudState s, WelfareInfo info, int dots);
         string Equip(HudState s, CharacterRecord c, int slot);
         string Unequip(HudState s, CharacterRecord c, int kind);
         string Repair(HudState s, int kind);

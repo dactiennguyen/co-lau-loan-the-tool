@@ -16,7 +16,7 @@ namespace Games.UI.Screens
             Places = () => _view?.Map?.places,
             State = () => _hud?.State,
             Modal = () => _hud != null && (_hud.WindowOpen || (_view?.Entities?.Dialog?.Open ?? false)),
-            Paused = () => _transition != null,
+            Paused = () => Transition != null,
             OnQuestPanel = p => _hud != null && _hud.PointerOnQuestPanel(p),
             Toast = text => Toast(text),
             Talk = TalkTo,

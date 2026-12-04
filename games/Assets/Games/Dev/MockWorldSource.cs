@@ -2,6 +2,7 @@ using System;
 using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Map;
+using Games.Core.Welfare;
 using Games.UI.Screens;
 using UnityEngine;
 
@@ -18,6 +19,9 @@ namespace Games.Dev
             MockWorld.Fill(s, c);
             MockSkills.Fill(s, c);
         }
+        /// <summary>Không có gói của server.</summary>
+        public bool ApplyCharacter(HudState s, CharacterRecord c) => false;
+        public void ApplyWelfare(HudState s, WelfareInfo info, int dots) => WelfareView.Apply(s, info, dots);
         public string Equip(HudState s, CharacterRecord c, int slot) => MockWorld.Equip(s, c, slot);
         public string Unequip(HudState s, CharacterRecord c, int kind) => MockWorld.Unequip(s, c, kind);
         public string Repair(HudState s, int kind) => MockWorld.Repair(s, kind);

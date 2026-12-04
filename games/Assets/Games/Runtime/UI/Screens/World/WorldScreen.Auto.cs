@@ -16,7 +16,7 @@ namespace Games.UI.Screens
     /// <see cref="OfflineMocks.Auto"/> của Games.Dev), với cửa sổ và thanh của HUD, tạm dừng khi người chơi chạm hay bấm phím, và vòng
     /// tìm quái → đi tới → chém → trận tự chơi → đóng hộp kết quả → nhặt, sửa → lặp lại.
     /// </summary>
-    public sealed partial class WorldScreen
+    sealed class WorldAuto
     {
         readonly AutoTransport _autoTransport;
         RemoteAuto _auto;
@@ -31,29 +31,44 @@ namespace Games.UI.Screens
         readonly HashSet<int> _repaired = new HashSet<int>();
         readonly HashSet<string> _picked = new HashSet<string>();
 
-        long AutoNow => GameClock.UtcNowMs;
+        public WorldAuto(WorldScreen host)
+        {
+            Host = host;
+            _autoTransport = new AutoTransport(this);
+        }
 
-        int MapId => _view?.Map != null ? _view.Map.id : -1;
+        WorldScreen Host { get; }
 
-        int ZoneNow => _hud != null ? _hud.State.Zone : 0;
+        GameApp App => Host.Game;
+
+        AutoFarmController AutoFarm => Host.AutoFarm;
+
+        /// <summary>Phía ngoài của <see cref="AutoFarmController"/> trên màn này (GameApp giữ cả phiên, hay bộ riêng của màn khi không có app).</summary>
+        internal IAutoTransport Transport => _autoTransport;
+
+        long AutoNow => Host.AutoNow;
+
+        int MapId => Host._view?.Map != null ? Host._view.Map.id : -1;
+
+        int ZoneNow => Host._hud != null ? Host._hud.State.Zone : 0;
 
         int Level => App != null && App.Character != null ? App.Character.level : 0;
 
         /// <summary>Gắn gói và các nút của HUD. Không gỡ khi màn ẩn: trong trận nút "Tự chơi" vẫn gửi qua <see cref="AutoTransport"/>.</summary>
-        void AttachAuto(RemoteAuto auto)
+        internal void Attach(RemoteAuto auto)
         {
             if (!_autoHooked)
             {
                 _autoHooked = true;
-                _hud.AutoOpened += OnAutoOpened;
-                _hud.AutoStartHandler = OnAutoStart;
-                _hud.AutoStopHandler = () => AutoFarm.UserStop(AutoNow);
-                _hud.AutoBar.Place = () => (MapId, ZoneNow);
-                _hud.State.LoadAutoPieces();
+                Host._hud.AutoOpened += OnAutoOpened;
+                Host._hud.AutoStartHandler = OnAutoStart;
+                Host._hud.AutoStopHandler = () => AutoFarm.UserStop(AutoNow);
+                Host._hud.AutoBar.Place = () => (MapId, ZoneNow);
+                Host._hud.State.LoadAutoPieces();
             }
             // docs/app/auto-fight-original.md#bản-120-icon-tự-động-trên-hud: máy chủ gốc gửi com.mh.a.sqh = 1 (s2c/1209) nên hàng sự
             // kiện có ô thứ năm "Tự động"; bản làm lại luôn có tự động (Online lẫn Offline) nên bật như máy chủ gốc.
-            _hud.State.QuickRowFull = true;
+            Host._hud.State.QuickRowFull = true;
             if (_auto != auto)
             {
                 if (_auto != null) _auto.Status -= OnAutoStatus;
@@ -68,39 +83,45 @@ namespace Games.UI.Screens
         bool SendAuto(byte[] payload)
         {
             if (_auto != null) return _auto.Send(payload);
-            AutoStatus st = Mocks?.Auto?.Invoke(payload, Level);
+            AutoStatus st = Host.Mocks?.Auto?.Invoke(payload, Level);
             if (st != null) OnAutoStatus(st);
             return st != null;
         }
 
-        /// <summary>Thôi gửi gói Auto tới lần gắn sau (<see cref="AttachAuto"/>): ảnh mock đặt trạng thái tự động mà không gửi gì.</summary>
-        internal void UnlinkAutoSend() => _autoTransport.Linked = false;
+        /// <summary>Thôi gửi gói Auto tới lần gắn sau (<see cref="Attach"/>): ảnh mock đặt trạng thái tự động mà không gửi gì.</summary>
+        internal void UnlinkSend() => _autoTransport.Linked = false;
 
-        /// <summary>Phía ngoài của <see cref="AutoFarmController"/> trên màn này. Trước lần gắn đầu (<see cref="AttachAuto"/>) không gửi,
+        /// <summary>Trận vừa xong: hai mốc chờ sau trận (đóng hộp kết quả, tìm quái) đếm lại từ đầu.</summary>
+        internal void BattleLeft() => _afterAt = _doneAt = -1;
+
+        /// <summary>Hộp VS bị huỷ (server từ chối, hết giờ chờ): thách đấu con đang nhắm hỏng.</summary>
+        internal void ChallengeFailed() => AutoFarm.ChallengeFailed(_challengeKey, AutoNow);
+
+        /// <summary>Phía ngoài của <see cref="AutoFarmController"/> trên màn này. Trước lần gắn đầu (<see cref="Attach"/>) không gửi,
         /// không báo, không đụng đường đi; tự động của bản làm lại không giữ phím nên <see cref="KeyUp"/> không làm gì.</summary>
         sealed class AutoTransport : IAutoTransport
         {
-            readonly WorldScreen _screen;
+            readonly WorldAuto _owner;
 
-            /// <summary>Đã gắn gói (<see cref="AttachAuto"/>), chưa bị tháo (<see cref="UnlinkAutoSend"/>).</summary>
+            /// <summary>Đã gắn gói (<see cref="Attach"/>), chưa bị tháo (<see cref="UnlinkSend"/>).</summary>
             internal bool Linked;
 
-            public AutoTransport(WorldScreen screen) => _screen = screen;
+            public AutoTransport(WorldAuto owner) => _owner = owner;
 
-            public bool Send(byte[] payload) => Linked && _screen.SendAuto(payload);
+            public bool Send(byte[] payload) => Linked && _owner.SendAuto(payload);
 
             public void Toast(string text)
             {
-                if (_screen._autoHooked) _screen.ToastAnywhere(text);
+                if (_owner._autoHooked) _owner.ToastAnywhere(text);
             }
 
             public void KeyUp(int key) { }
 
-            public bool PathWalking => _screen._autoHooked && _screen.PathDriver.Path.Active;
+            public bool PathWalking => _owner._autoHooked && _owner.Host.PathDriver.Path.Active;
 
             public void StopPathWalk()
             {
-                if (_screen._autoHooked) _screen.PathDriver.Stop(null);
+                if (_owner._autoHooked) _owner.Host.PathDriver.Stop(null);
             }
         }
 
@@ -109,7 +130,7 @@ namespace Games.UI.Screens
         void ToastAnywhere(string text)
         {
             UiScreen now = App != null && App.Screens != null ? App.Screens.Current : null;
-            UiKit.Toast(now != null ? now.Root : Root, text);
+            UiKit.Toast(now != null ? now.Root : Host.Root, text);
         }
 
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
@@ -119,12 +140,12 @@ namespace Games.UI.Screens
         void OnAutoOpened()
         {
             _autoTransport.Send(AutoMessages.OpenWindow());
-            HudState s = _hud.State;
+            HudState s = Host._hud.State;
             AutoSettings saved = AutoFarm.Active ? AutoFarm.Running : AutoSettings.Parse(HudPrefs.AutoSettings(MapId));
             saved?.Apply(AutoFarm.Play);
             s.AutoLossLimit = saved?.LossLimit ?? FarmLoop.LossLimitDefault;
             s.LoadAutoPieces();
-            s.AutoMobs = MobChoices(_view, saved);
+            s.AutoMobs = MobChoices(Host._view, saved);
         }
 
         /// <summary>Danh sách quái (<c>sqa.i()</c> 0x27a9fcc): mỗi loại một dòng, theo thứ tự gặp trên bản đồ, không sắp.</summary>
@@ -159,7 +180,7 @@ namespace Games.UI.Screens
             s.Apply(AutoFarm.Play);
             AutoFarm.Play.MpPotion = HudPrefs.AutoMpPotion;
             AutoFarm.Play.MpPotionPct = HudPrefs.AutoMpPct;
-            if (PathDriver.Path.Active) PathDriver.Stop(null);
+            if (Host.PathDriver.Path.Active) Host.PathDriver.Stop(null);
             _seek.Reset();
             _challengeKey = -1;
             _inRangeAt = _doneAt = -1;
@@ -170,7 +191,7 @@ namespace Games.UI.Screens
         // docs/app/auto-fight-original.md#tạm-dừng
         /// <summary>Đầu khung: <c>com.mh.b.sqd</c> (chạm không trúng thanh, phím bất kỳ, lúc không trong trận) thì tạm dừng. Trả
         /// true khi tự động đang điều khiển nhân vật (màn bỏ qua cần ảo của người chơi trong khung này).</summary>
-        bool AutoFrame()
+        internal bool Frame()
         {
             if (!AutoFarm.Active) return false;
             // Màn treo máy nuốt mọi lần chạm; vuốt hay phím mở khoá không tạm dừng tự động: docs/app/auto-power-saver.md.
@@ -187,7 +208,7 @@ namespace Games.UI.Screens
             if (es == null) return false;
             AutoHits.Clear();
             es.RaycastAll(new UnityEngine.EventSystems.PointerEventData(es) { position = screen }, AutoHits);
-            return AutoHits.Count > 0 && _hud.OnAutoBar(AutoHits[0].gameObject);
+            return AutoHits.Count > 0 && Host._hud.OnAutoBar(AutoHits[0].gameObject);
         }
 
         bool PlayerTouched()
@@ -211,16 +232,16 @@ namespace Games.UI.Screens
 
         void ReleaseAutoKeys()
         {
-            _keys.Stick(0);
-            _view?.Body?.DropKeys();
+            Host._keys.Stick(0);
+            Host._view?.Body?.DropKeys();
             _seek.Reset();
             _inRangeAt = -1;
         }
 
         /// <summary>Một tick logic, trước khi nhân vật bước (<c>sqb.a(sqir)</c>).</summary>
-        void TickAuto()
+        internal void Tick()
         {
-            if (!AutoFarm.Active || _view == null || _free) return;
+            if (!AutoFarm.Active || Host._view == null || Host._free) return;
             long now = AutoNow;
             AutoFarm.CheckPlace(MapId, ZoneNow, now);
             switch (AutoFarm.Phase)
@@ -229,9 +250,9 @@ namespace Games.UI.Screens
                     Seek(now);
                     break;
                 case AutoFarmPhase.Challenging:
-                    // Nhát chém hết mà không trúng: về tìm lại. Trúng thì OnFight mở hộp VS (_transition); hộp bị huỷ (server từ
+                    // Nhát chém hết mà không trúng: về tìm lại. Trúng thì OnFight mở hộp VS (Host.Transition); hộp bị huỷ (server từ
                     // chối, hết giờ chờ) mới là thách đấu hỏng (CancelFight → ChallengeFailed).
-                    if (_transition == null && _view.Fighting < 0 && _view.Body != null && _view.Body.State != MoveState.Attack)
+                    if (Host.Transition == null && Host._view.Fighting < 0 && Host._view.Body != null && Host._view.Body.State != MoveState.Attack)
                         AutoFarm.SwingMissed(_challengeKey, now);
                     break;
                 case AutoFarmPhase.AfterBattle:
@@ -242,39 +263,39 @@ namespace Games.UI.Screens
 
         void Seek(long now)
         {
-            if (_transition != null || _view.Fighting >= 0 || _view.Body == null || _view.Entities == null) return;
+            if (Host.Transition != null || Host._view.Fighting >= 0 || Host._view.Body == null || Host._view.Entities == null) return;
             int index = PickTarget(now, out long key);
             AutoFarm.TargetMob = index;
             if (index < 0)
             {
-                _keys.Stick(0);
+                Host._keys.Stick(0);
                 _inRangeAt = -1;
                 return;
             }
-            MobWalker w = _view.Entities.Mobs[index].Walker;
-            AutoSeek.Outcome outcome = _seek.Tick(_view.Body, _keys, w, key, out int mask);
+            MobWalker w = Host._view.Entities.Mobs[index].Walker;
+            AutoSeek.Outcome outcome = _seek.Tick(Host._view.Body, Host._keys, w, key, out int mask);
             if (outcome != AutoSeek.Outcome.InRange) _inRangeAt = -1;
             switch (outcome)
             {
                 case AutoSeek.Outcome.Walking:
-                    _keys.Stick(mask);
+                    Host._keys.Stick(mask);
                     break;
                 case AutoSeek.Outcome.InRange:
                     // Tới tầm thì đứng AttackDelayMs rồi mới chém; quái đi khỏi tầm trong lúc chờ thì đi tiếp (không tính hỏng).
-                    _keys.Stick(0);
+                    Host._keys.Stick(0);
                     if (_inRangeAt < 0 || _inRangeKey != key)
                     {
                         _inRangeAt = now;
                         _inRangeKey = key;
                     }
                     if (now - _inRangeAt < FarmLoop.AttackDelayMs) break;
-                    if (!_view.Attack()) break;
+                    if (!Host._view.Attack()) break;
                     _inRangeAt = -1;
                     _challengeKey = key;
                     AutoFarm.Phase = AutoFarmPhase.Challenging;
                     break;
                 default:
-                    _keys.Stick(0);
+                    Host._keys.Stick(0);
                     AutoFarm.Skip(key, now + FarmLoop.UnreachableMs);
                     AutoFarm.TargetMob = BattleFlowSpec.AutoStop.NoTarget;
                     break;
@@ -288,7 +309,7 @@ namespace Games.UI.Screens
         {
             key = -1;
             AutoSettings s = AutoFarm.Running;
-            IReadOnlyList<MapEntityLayer.MobView> mobs = _view.Entities.Mobs;
+            IReadOnlyList<MapEntityLayer.MobView> mobs = Host._view.Entities.Mobs;
             if (s == null) return -1;
             bool Ok(int i)
             {
@@ -308,7 +329,7 @@ namespace Games.UI.Screens
             {
                 if (!Ok(i)) continue;
                 MobWalker w = mobs[i].Walker;
-                float d = Mathf.Abs(w.CenterX - _view.Feet.x) + Mathf.Abs(w.Y + w.Height - _view.Feet.y);
+                float d = Mathf.Abs(w.CenterX - Host._view.Feet.x) + Mathf.Abs(w.Y + w.Height - Host._view.Feet.y);
                 if (d < bestD) (best, bestD) = (i, d);
             }
             if (best >= 0) key = KeyOf(mobs[best], best);
@@ -321,12 +342,12 @@ namespace Games.UI.Screens
         void AfterBattle(long now)
         {
             if (_afterAt < 0) _afterAt = now;
-            if (_result != null)
+            if (Host.Result != null)
             {
                 if (now - _afterAt < FarmLoop.ResultCloseMs) return;
-                CloseResult();
+                Host.CloseResult();
             }
-            HudState s = _hud.State;
+            HudState s = Host._hud.State;
             if (_doneAt < 0)
             {
                 if (s.AutoPickChest && PickNearby(s.AutoPickKinds)) return;
@@ -345,14 +366,14 @@ namespace Games.UI.Screens
         /// (<see cref="AutoPickKinds"/>); true khi vừa nhặt.</summary>
         bool PickNearby(int kinds)
         {
-            if (_view == null) return false;
-            foreach (GroundDrop d in _view.Drops)
+            if (Host._view == null) return false;
+            foreach (GroundDrop d in Host._view.Drops)
             {
-                if (d.Gone || _picked.Contains(d.Uid) || Mathf.Abs(d.X - _view.Feet.x) > FarmLoop.PickRangeX || Mathf.Abs(d.Y - _view.Feet.y) > FarmLoop.PickRangeY)
+                if (d.Gone || _picked.Contains(d.Uid) || Mathf.Abs(d.X - Host._view.Feet.x) > FarmLoop.PickRangeX || Mathf.Abs(d.Y - Host._view.Feet.y) > FarmLoop.PickRangeY)
                     continue;
-                if (!AutoPickKinds.Allows(kinds, d.ItemId) || !MayAutoPick(d)) continue;
+                if (!AutoPickKinds.Allows(kinds, d.ItemId) || !Host.MayAutoPick(d)) continue;
                 _picked.Add(d.Uid);
-                Pick(d);
+                Host.Pick(d);
                 return true;
             }
             return false;

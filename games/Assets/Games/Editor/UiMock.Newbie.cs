@@ -40,8 +40,9 @@ namespace Games.EditorTools
             hud.CloseAll();
             hud.SetQuickRowOpen(true, true);
             hud.Refresh();
-            typeof(WorldHud).GetField("_guideWelcomed", priv).SetValue(hud, name != "newbie-welcome");
-            typeof(WorldHud).GetField("_guideIntro", priv).SetValue(hud, intro);
+            object guide = typeof(WorldHud).GetField("_guide", priv).GetValue(hud); // WorldHudGuide
+            guide.GetType().GetField("_welcomed", priv).SetValue(guide, name != "newbie-welcome");
+            guide.GetType().GetField("_intro", priv).SetValue(guide, intro);
             switch (name)
             {
                 case "newbie-tile": hud.Open("menu"); break;
@@ -74,8 +75,9 @@ namespace Games.EditorTools
             hud.CloseAll();
             hud.SetQuickRowOpen(true, true);
             hud.Refresh();
-            typeof(WorldHud).GetField("_guideWelcomed", priv).SetValue(hud, true);
-            typeof(WorldHud).GetField("_guideIntro", priv).SetValue(hud, 3);
+            object guide = typeof(WorldHud).GetField("_guide", priv).GetValue(hud); // WorldHudGuide
+            guide.GetType().GetField("_welcomed", priv).SetValue(guide, true);
+            guide.GetType().GetField("_intro", priv).SetValue(guide, 3);
             object windows = typeof(WorldHud).GetField("_windows", priv).GetValue(hud);
             void AddPoint(int stat) => windows.GetType().GetMethod("AddPoint").Invoke(windows, new object[] { stat });
             switch (name)

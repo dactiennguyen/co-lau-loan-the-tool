@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Auth;
 using Games.Core.AutoFarm;
 using Games.Core.Common;
+using Games.Core.Craft;
 using Games.Core.Map;
 using Games.Core.Text;
 using Games.UI.Specs;
@@ -13,16 +15,22 @@ namespace Games.UI.Screens
 {
     public sealed partial class WorldHud
     {
-        readonly RectTransform _root;
+        // Các phần (WorldHud.Guide/Craft/Auto/MailMarket.cs) đọc state chung qua host: các trường dưới là internal.
+        internal readonly RectTransform _root;
         readonly GameApp _app;
-        readonly AutoFarmController _autoFarm;
-        readonly HudInfo _info, _selected;
+        internal readonly AutoFarmController _autoFarm;
+        internal readonly HudInfo _info;
+        readonly HudInfo _selected;
         readonly HudEffects _effects;
-        readonly HudQuest _quest;
-        readonly HudCluster _cluster;
+        internal readonly HudQuest _quest;
+        internal readonly HudCluster _cluster;
         readonly HudControls _controls;
         readonly HudChat _chat;
-        readonly HudWindows _windows;
+        internal readonly HudWindows _windows;
+        readonly WorldHudAuto _auto;
+        readonly WorldHudCraft _craft;
+        readonly WorldHudGuide _guide;
+        readonly WorldHudMailMarket _mailMarket;
         readonly Text _fps;
         MapData _map;
         CharacterRecord _character;
@@ -34,13 +42,16 @@ namespace Games.UI.Screens
         /// <summary>Offline: vừa nói ở kênh Lân cận (bóng chat của mình). Online không bắn: bóng đi theo tin server gửi lại.</summary>
         public event Action<string> ChatSent;
         public event Action AppearanceChanged;
-        GameObject _logoutDialog;
+        internal GameObject _logoutDialog;
 
         /// <param name="autoFarm">tự động ngoài bản đồ của phiên (màn bản đồ giữ); null: một bộ riêng chưa nối gì (test, mock).</param>
         public WorldHud(RectTransform root, GameApp app, AutoFarmController autoFarm = null)
         {
             _autoFarm = autoFarm ?? new AutoFarmController(new NoAutoTransport());
             _app = app;
+            _auto = new WorldHudAuto(this);
+            _craft = new WorldHudCraft(this);
+            _mailMarket = new WorldHudMailMarket(this);
             State = NewHudState();
             _root = root;
             _info = new HudInfo(root, () => OpenSelf(0));
@@ -69,12 +80,11 @@ namespace Games.UI.Screens
             _chat = new HudChat(root);
             _chat.Send = text => Say(HudState.ChatNear, text);
             _chat.Expand += () => _windows.Chat(HudState.ChatNear);
-            BuildAutoBar();
+            _auto.Build();
 
             _fps = UiKit.Txt(root, "Fps", "", TextStyle.Heading(Spec.FpsSize, Color.white, TextAnchor.LowerLeft).Outlined(HudFontSpec.Outline), Spec.Fps, Edge.BL);
             UiKit.Txt(root, "Version", "v" + AppSpec.Version, TextStyle.Heading(Spec.FpsSize, Color.white, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), Spec.Version, Edge.BR).raycastTarget = false;
-            _guide = new HudGuideOverlay(root);
-            _guide.Continue += GuideContinue;
+            _guide = new WorldHudGuide(this);
             // Online: Ping đo trên kết nối thật; Offline (ảnh mock, dữ liệu giả): số của HudState.
             FpsPingLabel.Attach(_fps, () => _app != null && _app.Services?.Network != null ? _app.Services.Network.Ping : State.Ping);
         }
@@ -372,5 +382,106 @@ namespace Games.UI.Screens
             _chat.Close();
         }
 
+        // Chuyển tiếp tới các phần (API cũ của WorldHud giữ nguyên), xếp theo tên phần.
+
+        // Tự động: WorldHud.Auto.cs
+        public AutoBar AutoBar => _auto.Bar;
+
+        /// <summary>Cửa sổ Tự động vừa mở: gửi <c>[0]</c>, đổ danh sách quái của bản đồ và cài đặt đã lưu.</summary>
+        public event Action AutoOpened
+        {
+            add => _auto.Opened += value;
+            remove => _auto.Opened -= value;
+        }
+
+        /// <summary>Bấm Bắt đầu / Tiếp tục: trả null khi đã bắt đầu (cửa sổ đóng), "" khi xong không báo, còn lại là lời báo.</summary>
+        public Func<AutoSettings, string> AutoStartHandler
+        {
+            get => _auto.StartHandler;
+            set => _auto.StartHandler = value;
+        }
+
+        public Action AutoStopHandler
+        {
+            get => _auto.StopHandler;
+            set => _auto.StopHandler = value;
+        }
+
+        internal void AutoWindowOpened() => _auto.WindowOpened();
+
+        internal string AutoStart(AutoSettings s) => _auto.Start(s);
+
+        internal void AutoStop() => _auto.Stop();
+
+        /// <summary>Chạm hay phím rơi vào thanh tự động (bộ nghe chạm bản đồ không coi là tự điều khiển).</summary>
+        public bool OnAutoBar(GameObject hit) => _auto.OnBar(hit);
+
+        // Chế tạo: WorldHud.Craft.cs
+        /// <summary>Chế tạo của server (Online); null: nguồn giả <see cref="OfflineMocks.Craft"/> trên túi của HUD.</summary>
+        public ICraftService CraftServer
+        {
+            get => _craft.Server;
+            set => _craft.Server = value;
+        }
+
+        /// <summary>Nhân vật đang chơi (cấp, giới tính cho nguồn giả Offline).</summary>
+        public Func<CharacterRecord> CraftCharacter
+        {
+            get => _craft.Character;
+            set => _craft.Character = value;
+        }
+
+        /// <summary>Chế tạo đang dùng: server, hay nguồn giả của <see cref="State"/> hiện tại; null khi không có (bản build Offline).</summary>
+        public ICraftService Craft => _craft.Service;
+
+        /// <summary>Mở cửa sổ Chế tạo của một nút menu (công thức của cửa sổ đó).</summary>
+        public void OpenCraft(CraftKind kind, IEnumerable<CraftRecipe> recipes) => _craft.Open(kind, recipes);
+
+        /// <summary>Lời báo của menu Chế tạo (toast trên HUD).</summary>
+        public void CraftToast(string text) => UiKit.Toast(_root, text);
+
+        /// <summary>Cửa sổ Chế tạo đang mở (mock, test); null khi không mở.</summary>
+        internal CraftBench CraftBench => _windows.CraftBench;
+
+        // Hướng dẫn tân thủ: WorldHud.Guide.cs
+        /// <summary>Bước đã chọn ở khung hình vừa rồi.</summary>
+        public GuideStep GuideStep => _guide?.Step ?? GuideStep.None;
+
+        internal HudGuideOverlay GuideOverlay => _guide?.Overlay;
+
+        /// <summary>Mỗi khung hình của màn chơi. <paramref name="busy"/>: chưa có bản đồ, đang nói chuyện NPC hay đang vào trận
+        /// (như <c>LatchInput</c>): ẩn hết.</summary>
+        public void TickGuide(bool busy = false) => _guide.Tick(busy);
+
+        void ResetGuide() => _guide?.Reset();
+
+        // Hòm thư, Chợ trời: WorldHud.MailMarket.cs
+        /// <summary>Hòm thư của server (chế độ Online, bước 6); null: Offline, chạy trên dữ liệu giả (<see cref="OfflineMailMarket"/>).</summary>
+        public IHudMail MailHandler
+        {
+            get => _mailMarket.MailHandler;
+            set => _mailMarket.MailHandler = value;
+        }
+
+        /// <summary>Chợ trời của server (chế độ Online, bước 6); null: Offline.</summary>
+        public IHudMarket MarketHandler
+        {
+            get => _mailMarket.MarketHandler;
+            set => _mailMarket.MarketHandler = value;
+        }
+
+        internal IHudMail Mail => _mailMarket.Mail;
+        internal IHudMarket Market => _mailMarket.Market;
+
+        /// <summary>Thư, chợ, túi hay tiền trong <see cref="State"/> vừa đổi vì gói server: vẽ lại chấm Thư và cửa sổ Hòm thư /
+        /// Chợ trời đang mở (đang có hộp hỏi, bảng chi tiết hay đang gõ thì để tới khi xong, <see cref="RetryMailMarket"/>).</summary>
+        public void MailMarketUpdated()
+        {
+            Refresh();
+            _windows.RefreshMailMarket();
+        }
+
+        /// <summary>Mỗi khung hình: vẽ lại cửa sổ Hòm thư / Chợ trời đã hoãn.</summary>
+        public void RetryMailMarket() => _windows.RetryMailMarket();
     }
 }

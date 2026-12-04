@@ -5,48 +5,48 @@ using Games.Core.Craft;
 
 namespace Games.UI.Screens
 {
-    public sealed partial class WorldHud
+    /// <summary>Chế tạo trên HUD: dịch vụ đang dùng (server, hay nguồn giả theo <see cref="WorldHud.State"/>) và mở cửa sổ Chế tạo.
+    /// <see cref="WorldHud"/> giữ một đối tượng và chuyển tiếp <c>CraftServer</c>, <c>CraftCharacter</c>, <c>Craft</c>, <c>OpenCraft</c>.</summary>
+    sealed class WorldHudCraft
     {
+        internal WorldHudCraft(WorldHud host) => Host = host;
+
+        WorldHud Host { get; }
+
         /// <summary>Chế tạo của server (Online); null: nguồn giả <see cref="OfflineMocks.Craft"/> trên túi của HUD.</summary>
-        public ICraftService CraftServer;
+        internal ICraftService Server;
 
         /// <summary>Nhân vật đang chơi (cấp, giới tính cho nguồn giả Offline).</summary>
-        public Func<CharacterRecord> CraftCharacter;
+        internal Func<CharacterRecord> Character;
 
-        ICraftService _offlineCraft;
-        HudState _offlineCraftFor;
+        ICraftService _offline;
+        HudState _offlineFor;
 
-        /// <summary>Chế tạo đang dùng: server, hay nguồn giả của <see cref="State"/> hiện tại; null khi không có (bản build Offline).</summary>
-        public ICraftService Craft
+        /// <summary>Chế tạo đang dùng: server, hay nguồn giả của <see cref="WorldHud.State"/> hiện tại; null khi không có (bản build Offline).</summary>
+        internal ICraftService Service
         {
             get
             {
-                if (CraftServer != null) return CraftServer;
-                if (_offlineCraft == null || !ReferenceEquals(_offlineCraftFor, State))
+                if (Server != null) return Server;
+                if (_offline == null || !ReferenceEquals(_offlineFor, Host.State))
                 {
-                    _offlineCraft = Mocks?.Craft?.Invoke(State, CraftCharacter ?? (() => null));
-                    _offlineCraftFor = State;
+                    _offline = Host.Mocks?.Craft?.Invoke(Host.State, Character ?? (() => null));
+                    _offlineFor = Host.State;
                 }
-                return _offlineCraft;
+                return _offline;
             }
         }
 
         /// <summary>Mở cửa sổ Chế tạo của một nút menu (công thức của cửa sổ đó).</summary>
-        public void OpenCraft(CraftKind kind, IEnumerable<CraftRecipe> recipes)
+        internal void Open(CraftKind kind, IEnumerable<CraftRecipe> recipes)
         {
-            ICraftService service = Craft;
+            ICraftService service = Service;
             if (service == null)
             {
-                UiKit.Toast(_root, NotConnected);
+                UiKit.Toast(Host._root, WorldHud.NotConnected);
                 return;
             }
-            _windows.Craft(new CraftBench(kind, recipes), service);
+            Host._windows.Craft(new CraftBench(kind, recipes), service);
         }
-
-        /// <summary>Lời báo của menu Chế tạo (toast trên HUD).</summary>
-        public void CraftToast(string text) => UiKit.Toast(_root, text);
-
-        /// <summary>Cửa sổ Chế tạo đang mở (mock, test); null khi không mở.</summary>
-        internal CraftBench CraftBench => _windows.CraftBench;
     }
 }

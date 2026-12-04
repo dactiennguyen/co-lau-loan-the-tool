@@ -1,28 +1,23 @@
 namespace Games.UI.Screens
 {
-    public sealed partial class WorldHud
+    /// <summary>Hòm thư và Chợ trời của HUD: dịch vụ của server (Online) hay bộ giả trên dữ liệu của <see cref="WorldHud.WorldSource"/>
+    /// (Offline). <see cref="WorldHud"/> giữ một đối tượng và chuyển tiếp <c>MailHandler</c>, <c>MarketHandler</c>, <c>Mail</c>, <c>Market</c>.</summary>
+    sealed class WorldHudMailMarket
     {
+        internal WorldHudMailMarket(WorldHud host) => Host = host;
+
+        WorldHud Host { get; }
+
         /// <summary>Hòm thư của server (chế độ Online, bước 6); null: Offline, chạy trên dữ liệu giả (<see cref="OfflineMailMarket"/>).</summary>
-        public IHudMail MailHandler;
+        internal IHudMail MailHandler;
 
         /// <summary>Chợ trời của server (chế độ Online, bước 6); null: Offline.</summary>
-        public IHudMarket MarketHandler;
+        internal IHudMarket MarketHandler;
 
-        internal IHudMail Mail => MailHandler ?? OfflineMail;
-        internal IHudMarket Market => MarketHandler ?? OfflineMail;
+        internal IHudMail Mail => MailHandler ?? Offline;
+        internal IHudMarket Market => MarketHandler ?? Offline;
 
-        OfflineMailMarket _offlineMail;
-        OfflineMailMarket OfflineMail => _offlineMail ??= new OfflineMailMarket(() => WorldSource);
-
-        /// <summary>Thư, chợ, túi hay tiền trong <see cref="State"/> vừa đổi vì gói server: vẽ lại chấm Thư và cửa sổ Hòm thư /
-        /// Chợ trời đang mở (đang có hộp hỏi, bảng chi tiết hay đang gõ thì để tới khi xong, <see cref="RetryMailMarket"/>).</summary>
-        public void MailMarketUpdated()
-        {
-            Refresh();
-            _windows.RefreshMailMarket();
-        }
-
-        /// <summary>Mỗi khung hình: vẽ lại cửa sổ Hòm thư / Chợ trời đã hoãn.</summary>
-        public void RetryMailMarket() => _windows.RetryMailMarket();
+        OfflineMailMarket _offline;
+        OfflineMailMarket Offline => _offline ??= new OfflineMailMarket(() => Host.WorldSource);
     }
 }

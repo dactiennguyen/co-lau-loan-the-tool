@@ -6,12 +6,17 @@ using UnityEngine;
 
 namespace Games.UI.Screens
 {
-    public sealed partial class WorldScreen
+    /// <summary>Bạn bè và chat riêng nối server.</summary>
+    sealed class WorldFriends
     {
         RemoteFriends _friends;
 
+        public WorldFriends(WorldScreen host) => Host = host;
+
+        WorldScreen Host { get; }
+
         // Chế độ Online (bước 6): bạn bè và chat riêng khi màn đang hiện. Tin riêng tới lúc màn ẩn (trong trận) lấy lại khi hiện.
-        void AttachFriends(RemoteFriends friends)
+        internal void Attach(RemoteFriends friends)
         {
             if (_friends == friends) return;
             if (_friends != null)
@@ -20,37 +25,39 @@ namespace Games.UI.Screens
                 _friends.WhisperReceived -= OnWhisper;
             }
             _friends = friends;
-            _hud.FriendHandler = null;
+            Host._hud.FriendHandler = null;
             if (_friends == null) return;
             _friends.FriendsReceived += OnFriends;
             _friends.WhisperReceived += OnWhisper;
-            _hud.FriendHandler = new RemoteFriendHandler(_friends);
+            Host._hud.FriendHandler = new RemoteFriendHandler(_friends);
             // Danh sách của server (trống tới khi mở cửa sổ Bạn bè lần đầu), không để bạn mẫu của nguồn giả.
-            _hud.SetFriends(HudFriends.FromServer(_friends.Friends));
+            Host._hud.SetFriends(HudFriends.FromServer(_friends.Friends));
             foreach (WhisperMessage m in _friends.TakeBacklog()) OnWhisper(m);
         }
 
-        void OnFriends(IReadOnlyList<FriendRow> rows) => _hud.SetFriends(HudFriends.FromServer(rows));
+        void OnFriends(IReadOnlyList<FriendRow> rows) => Host._hud.SetFriends(HudFriends.FromServer(rows));
 
-        void OnWhisper(WhisperMessage m) => _hud.HearWhisper(m);
+        void OnWhisper(WhisperMessage m) => Host._hud.HearWhisper(m);
 
         /// <summary>
         /// Kết bạn với người chơi khác gần nhất trong khu (chế độ Online). Game gốc kết bạn từ menu của ô mục tiêu ("Kết bạn",
         /// <c>c2s/1197</c>); bản làm lại chưa có menu đó nên tạm dùng menu Editor Games › Mạng. Trả tên người đã gửi, null nếu
         /// không gửi được.
         /// </summary>
-        public string AddNearestPlayerAsFriend()
+        internal string AddNearestPlayerAsFriend()
         {
-            if (_friends == null || _players == null || _view == null) return null;
+            RemotePlayers players = Host._players;
+            MapView view = Host._view;
+            if (_friends == null || players == null || view == null) return null;
             PlayerInfo best = null;
             float bestD = float.MaxValue;
-            foreach (PlayerInfo p in _players.Players.Values)
+            foreach (PlayerInfo p in players.Players.Values)
             {
-                float d = (new Vector2(p.X, p.Y) * MapSpec.ClientPerServer - _view.Feet).sqrMagnitude;
+                float d = (new Vector2(p.X, p.Y) * MapSpec.ClientPerServer - view.Feet).sqrMagnitude;
                 if (d < bestD) (best, bestD) = (p, d);
             }
             if (best == null) return null;
-            return _hud.AddFriend((long)best.Id, best.Name, best.Level, true).Length == 0 ? best.Name : null;
+            return Host._hud.AddFriend((long)best.Id, best.Name, best.Level, true).Length == 0 ? best.Name : null;
         }
     }
 }

@@ -11,24 +11,36 @@ namespace Games.UI.Screens
     /// GiftCodeOpen cho Mã quà tặng và DailyQuest cho nhiệm vụ ngày (tab Phụ của khung nhiệm vụ). Offline: <see cref="OfflineMocks.Elder"/>
     /// (Games.Dev.MockElder) trả menu con, lời báo hay cửa sổ cần mở theo chữ của nút.
     /// </summary>
-    public sealed partial class WorldScreen
+    sealed class WorldElder
     {
         public const uint ElderNpc = 102;
 
         /// <summary>Tên cửa sổ (<see cref="WorldHud.Open"/>) của Mã quà tặng: Phúc lợi, tab Giftcode.</summary>
         public const string GiftTab = "welfare-giftcode";
 
-        /// <summary>Offline: bắt nút của Hương Lão trước cửa hàng (<see cref="HookShop"/>); Online không gắn gì.</summary>
-        void HookElder()
+        /// <summary>Nhiệm vụ ngày của server (chế độ Online); null ở Offline.</summary>
+        RemoteDaily _daily;
+
+        public WorldElder(WorldScreen host) => Host = host;
+
+        WorldScreen Host { get; }
+
+        GameApp App => Host.Game;
+
+        /// <summary>Nhiệm vụ ngày đang nghe (<see cref="AttachDaily"/>); null ở Offline hay khi màn ẩn.</summary>
+        internal RemoteDaily Daily => _daily;
+
+        /// <summary>Offline: bắt nút của Hương Lão trước cửa hàng (<see cref="WorldShop.Hook"/>); Online không gắn gì.</summary>
+        internal void Hook()
         {
-            MapEntityLayer e = _view?.Entities;
-            Func<HudState, int, string, ElderReply> mock = Mocks?.Elder;
-            if (e == null || _remote != null || mock == null) return;
-            AttachElder(e, label => mock(_hud.State, App?.Character?.level ?? 1, label), text =>
+            MapEntityLayer e = Host._view?.Entities;
+            Func<HudState, int, string, ElderReply> mock = Host.Mocks?.Elder;
+            if (e == null || Host._remote != null || mock == null) return;
+            AttachElder(e, label => mock(Host._hud.State, App?.Character?.level ?? 1, label), text =>
             {
-                Toast(text);
-                _hud.ServerUpdated();
-            }, name => _hud.Open(name));
+                Host.ToastText(text);
+                Host._hud.ServerUpdated();
+            }, name => Host._hud.Open(name));
         }
 
         /// <summary>
@@ -59,7 +71,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Online: GiftCodeOpen (như <c>s2c/1224</c>) sau dòng Mã quà tặng.</summary>
-        void OnGiftCodeOpen() => OpenGiftTab(_view?.Entities, _hud.Open);
+        internal void OnGiftCodeOpen() => OpenGiftTab(Host._view?.Entities, Host._hud.Open);
 
         /// <summary>Đóng hộp thoại NPC và hộp chờ, rồi mở cửa sổ Phúc lợi ở tab Giftcode qua <paramref name="open"/>.</summary>
         internal static void OpenGiftTab(MapEntityLayer e, Func<string, bool> open)
@@ -69,11 +81,8 @@ namespace Games.UI.Screens
             open?.Invoke(GiftTab);
         }
 
-        /// <summary>Nhiệm vụ ngày của server (chế độ Online); null ở Offline.</summary>
-        RemoteDaily _daily;
-
         /// <summary>Online: nghe DailyQuest khi màn đang hiện.</summary>
-        void AttachDaily(RemoteDaily daily)
+        internal void AttachDaily(RemoteDaily daily)
         {
             if (_daily == daily) return;
             if (_daily != null) _daily.Changed -= OnDaily;
@@ -85,8 +94,8 @@ namespace Games.UI.Screens
         void OnDaily(DailyNews news)
         {
             if (_daily == null) return;
-            ApplyDaily(_hud.State, _daily.Quest);
-            _hud.Refresh();
+            ApplyDaily(Host._hud.State, _daily.Quest);
+            Host._hud.Refresh();
         }
 
         /// <summary>

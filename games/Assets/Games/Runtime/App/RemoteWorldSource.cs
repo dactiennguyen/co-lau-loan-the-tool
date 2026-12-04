@@ -104,6 +104,13 @@ namespace Games
             Apply(s, c);
         }
 
+        /// <summary>Gói nhân vật/túi đồ tới: đổ như <see cref="Apply"/>, luôn true.</summary>
+        public bool ApplyCharacter(HudState s, CharacterRecord c)
+        {
+            Apply(s, c);
+            return true;
+        }
+
         /// <summary>Đổ bản mới nhất của server vào <paramref name="s"/> và nhân vật <paramref name="c"/> (cấp, tên, hình đồ mặc).</summary>
         public void Apply(HudState s, CharacterRecord c)
         {
@@ -270,6 +277,9 @@ namespace Games
         {
             if (Welfare != null) WelfareView.Apply(s, Welfare.Info, Welfare.Dots);
         }
+
+        /// <summary>Như <see cref="ApplyWelfare(HudState)"/>: bản của server mà nguồn giữ, bỏ qua <paramref name="info"/>, <paramref name="dots"/>.</summary>
+        public void ApplyWelfare(HudState s, WelfareInfo info, int dots) => ApplyWelfare(s);
 
         RemoteOpen _opener;
         HudState _feeState;

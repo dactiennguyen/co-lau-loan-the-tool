@@ -6,62 +6,72 @@ using UnityEngine;
 namespace Games.UI.Screens
 {
     // docs/app/map-entities.md#đồ-rơi-trên-bản-đồ
-    public sealed partial class WorldScreen
+    /// <summary>Đồ rơi (hỏi nhặt, nhặt), qua cổng và chat giả trên bản đồ.</summary>
+    sealed class WorldMapEvents
     {
         readonly List<GroundDropRecord> _pendingDrops = new List<GroundDropRecord>();
         readonly List<(int player, string text)> _chatLines = new List<(int player, string text)>();
-        (int x, int y) _fightAt;
         GroundDrop _asking;
 
-        void HookMapEvents()
+        public WorldMapEvents(WorldScreen host) => Host = host;
+
+        WorldScreen Host { get; }
+
+        /// <summary>Đồ rơi giả của trận vừa xong (Offline), thả lên bản đồ lúc mở lại.</summary>
+        internal List<GroundDropRecord> PendingDrops => _pendingDrops;
+
+        internal void Hook()
         {
-            _view.DropTapped += AskPickup;
-            _view.DropGone += d => { if (d == _asking) { _asking = null; _hud.ClosePickup(); } };
-            _view.GateEntered += EnterGate;
-            foreach (GroundDropRecord r in _pendingDrops) _view.AddDrop(r, Random.value < 0.5f ? -1 : 1);
+            MapView view = Host._view;
+            view.DropTapped += AskPickup;
+            view.DropGone += d => { if (d == _asking) { _asking = null; Host._hud.ClosePickup(); } };
+            view.GateEntered += EnterGate;
+            foreach (GroundDropRecord r in _pendingDrops) view.AddDrop(r, Random.value < 0.5f ? -1 : 1);
             _pendingDrops.Clear();
-            SyncGround();
+            Host.SyncGround();
         }
 
         void AskPickup(GroundDrop drop)
         {
             _asking = drop;
-            _hud.ShowPickup(new ItemStack { ItemId = drop.ItemId, Quantity = 1, Uid = drop.Uid }, () => Pick(drop));
+            Host._hud.ShowPickup(new ItemStack { ItemId = drop.ItemId, Quantity = 1, Uid = drop.Uid }, () => Pick(drop));
         }
 
-        void Pick(GroundDrop drop)
+        internal void Pick(GroundDrop drop)
         {
             _asking = null;
-            if (_view == null || drop == null || drop.Gone) return;
+            if (Host._view == null || drop == null || drop.Gone) return;
             // Online: món của server, chỉ mất khi server trả GroundRemove.
-            if (_players != null)
+            if (Host._players != null)
             {
-                PickOnline(drop);
+                Host.PickOnline(drop);
                 return;
             }
-            if (MapEventSource != null && MapEventSource.Pick(_view.Map, drop.Uid)) _view.RemoveDrop(drop.Uid);
+            IMapEventSource events = Host.MapEventSource;
+            if (events != null && events.Pick(Host._view.Map, drop.Uid)) Host._view.RemoveDrop(drop.Uid);
         }
 
         // docs/app/events/06-map-mobs.md#qua-cổng
         void EnterGate(MapPlace gate)
         {
-            if (_remote != null)
+            if (Host._remote != null)
             {
-                EnterServerGate(gate);
+                Host.EnterServerGate(gate);
                 return;
             }
-            MapData to = MapEventSource?.EnterGate(_view?.Map, gate);
+            MapData to = Host.MapEventSource?.EnterGate(Host._view?.Map, gate);
             if (to == null) return;
-            _view = null;
-            Enter(MapPacket.Write(to));
+            Host._view = null;
+            Host.Enter(MapPacket.Write(to));
         }
 
-        void PollChat()
+        internal void PollChat()
         {
-            if (_view == null || MapEventSource == null || _players != null) return; // Online: chỉ người thật nói (tin server)
+            IMapEventSource events = Host.MapEventSource;
+            if (Host._view == null || events == null || Host._players != null) return; // Online: chỉ người thật nói (tin server)
             _chatLines.Clear();
-            MapEventSource.Chat(_view.Map, (long)(GameClock.UnscaledTimeAsDouble * DropSpec.MillisPerSecond), _chatLines);
-            foreach ((int player, string text) in _chatLines) _view.Say(player, text);
+            events.Chat(Host._view.Map, (long)(GameClock.UnscaledTimeAsDouble * DropSpec.MillisPerSecond), _chatLines);
+            foreach ((int player, string text) in _chatLines) Host._view.Say(player, text);
         }
     }
 }

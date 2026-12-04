@@ -5,32 +5,38 @@ using Games.Core.Map;
 namespace Games.UI.Screens
 {
     // docs/app/events/06-map-mobs.md#chờ-qua-cổng
-    public sealed partial class WorldScreen
+    /// <summary>Qua cổng (hộp chờ, nút "Vào") và Vào thành trên Bản đồ thế giới.</summary>
+    sealed class WorldGate
     {
         GateWait _gateWait;
 
+        public WorldGate(WorldScreen host) => Host = host;
+
+        WorldScreen Host { get; }
+
         GateWait Gate => _gateWait ??= new GateWait
         {
-            OnGate = () => _view?.GateNear != null,
+            OnGate = () => Host._view?.GateNear != null,
             Restored = () =>
             {
-                _view?.Body?.DropKeyFlags();
-                _view?.Body?.Stand();
+                Host._view?.Body?.DropKeyFlags();
+                Host._view?.Body?.Stand();
             },
         };
 
-        void EnterServerGate(MapPlace gate)
+        internal void EnterServerGate(MapPlace gate)
         {
-            if (_view == null || gate == null) return;
-            RemoteWorld remote = _remote;
+            if (Host._view == null || gate == null) return;
+            RemoteWorld remote = Host._remote;
             Func<bool> send = () =>
             {
-                if (_view.Body != null)
-                    remote.FlushMove(_view.Feet.x, _view.Feet.y, (int)_view.Body.State, _view.Body.FacingRight, (long)(GameClock.UnscaledTimeAsDouble * 1000));
+                MapView view = Host._view;
+                if (view.Body != null)
+                    remote.FlushMove(view.Feet.x, view.Feet.y, (int)view.Body.State, view.Body.FacingRight, (long)(GameClock.UnscaledTimeAsDouble * 1000));
                 return remote.UsePortal(gate.id);
             };
-            if (_gatePressed) Gate.Press(Root, send);
-            else Gate.Enter(Root, send);
+            if (_gatePressed) Gate.Press(Host.Root, send);
+            else Gate.Enter(Host.Root, send);
         }
 
         // Cổng đang được vào bằng nút "Vào" (lệnh 101 không xét q), không phải bằng phím.
@@ -42,21 +48,21 @@ namespace Games.UI.Screens
 
         GateWait RegionWait => _regionWait ??= new GateWait { OnGate = () => false };
 
-        void OnRegionRequested() => RegionWait.Enter(Root, () => true);
+        internal void OnRegionRequested() => RegionWait.Enter(Host.Root, () => true);
 
-        void RequestWorldMap() => _remote?.RequestWorldMap();
+        internal void RequestWorldMap() => Host._remote?.RequestWorldMap();
 
         // Gói WorldMap: đổ cấp, khoá vào HUD. Sau biển "Bản đồ" (Open) thì tắt hộp chờ của cổng như s2c/13 ("M99", …) của game gốc,
         // nhân vật vẫn đứng ở biển (đi khỏi biển rồi quay lại mới gửi lại), rồi mở Bản đồ thế giới.
-        void OnWorldMap(WorldMapInfo info)
+        internal void OnWorldMap(WorldMapInfo info)
         {
-            ApplyWorldMap(_hud.State, info, _view != null ? _view.Map.id : -1);
+            ApplyWorldMap(Host._hud.State, info, Host._view != null ? Host._view.Map.id : -1);
             if (info.Open)
             {
                 _gateWait?.Noticed();
-                if (_view != null) _hud.ShowWorldMap();
+                if (Host._view != null) Host._hud.ShowWorldMap();
             }
-            else _hud.WorldMapUpdated();
+            else Host._hud.WorldMapUpdated();
         }
 
         /// <summary>
@@ -73,28 +79,49 @@ namespace Games.UI.Screens
             s.CurrentRegion = WorldMapRules.InRange(current) ? current : -1;
         }
 
-        void TrackGate()
+        internal void TrackGate()
         {
-            if (_view != null && _view.GateNear == null) _gateWait?.Left();
+            if (Host._view != null && Host._view.GateNear == null) _gateWait?.Left();
             ShowGateCommand();
+        }
+
+        /// <summary>Bỏ hộp chờ của cổng và của Vào thành (màn ẩn, bỏ bản đồ).</summary>
+        internal void Drop()
+        {
+            _gateWait?.Drop();
+            _regionWait?.Drop();
+        }
+
+        /// <summary>Gói Map tới: hết chờ.</summary>
+        internal void Arrived()
+        {
+            _gateWait?.Arrived();
+            _regionWait?.Arrived();
+        }
+
+        /// <summary>Notice tới (server từ chối): hết chờ.</summary>
+        internal void Noticed()
+        {
+            _gateWait?.Noticed();
+            _regionWait?.Noticed();
         }
 
         GateCommand _gateCommand;
 
         void ShowGateCommand()
         {
-            _gateCommand ??= new GateCommand(_hud.ActionButton);
-            _gateCommand.Update(_view?.GateNear != null, _gateWait != null && _gateWait.Waiting, _result != null, PressGate);
+            _gateCommand ??= new GateCommand(Host._hud.ActionButton);
+            _gateCommand.Update(Host._view?.GateNear != null, _gateWait != null && _gateWait.Waiting, Host.Result != null, PressGate);
         }
 
         void PressGate()
         {
-            if (_view == null || _gateWait != null && _gateWait.Waiting) return;
+            if (Host._view == null || _gateWait != null && _gateWait.Waiting) return;
             // sqir.d nhánh 101: sqcf.b() (xoá cờ phím), sqlp.f(0) (đứng) trước khi gửi, như z().
-            _view.Body?.DropKeyFlags();
-            _view.Body?.Stand();
+            Host._view.Body?.DropKeyFlags();
+            Host._view.Body?.Stand();
             _gatePressed = true;
-            try { _view.EnterGate(); }
+            try { Host._view.EnterGate(); }
             finally { _gatePressed = false; }
             ShowGateCommand();
         }

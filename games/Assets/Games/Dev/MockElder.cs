@@ -63,7 +63,7 @@ namespace Games.Dev
             switch (label)
             {
                 case "Mã quà tặng":
-                    return new ElderReply { Open = WorldScreen.GiftTab };
+                    return new ElderReply { Open = WorldElder.GiftTab };
                 case "Nhiệm vụ hàng ngày":
                     return new ElderReply { Text = DailyText(taken), Rows = new[] { held ? "Hủy nhiệm vụ hiện tại" : "Nhận nhiệm vụ" } };
                 case "Nhận nhiệm vụ":
