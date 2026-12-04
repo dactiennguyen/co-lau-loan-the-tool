@@ -94,13 +94,27 @@ pub const SAMPLE: &str = include_str!("../../../../tests/sample-world.toml");
 
 impl Catalog {
     pub fn parse(text: &str) -> Result<Self, String> {
-        let cat: Catalog = toml::from_str(text).map_err(|e| format!("Sai cú pháp: {e}"))?;
+        let mut cat: Catalog = toml::from_str(text).map_err(|e| format!("Sai cú pháp: {e}"))?;
+        // Không khai `[[open]]` nào: dùng bảng đập trứng, mở rương trong code (docs/rules/open.md#cấu-hình).
+        if !Self::declares(text, "open") {
+            cat.opens = crate::open::usable_defaults(&cat);
+        }
         let problems = cat.problems();
         if problems.is_empty() {
             Ok(cat)
         } else {
             Err(problems.join("\n"))
         }
+    }
+
+    /// File có khai bảng `[[key]]` hay `key = …` ở gốc không (phân biệt "không khai" với "khai rỗng").
+    fn declares(text: &str, key: &str) -> bool {
+        #[derive(serde::Deserialize)]
+        struct Keys {
+            #[serde(flatten)]
+            keys: std::collections::HashMap<String, serde::de::IgnoredAny>,
+        }
+        toml::from_str::<Keys>(text).is_ok_and(|k| k.keys.contains_key(key))
     }
 
     pub fn builtin() -> Self {

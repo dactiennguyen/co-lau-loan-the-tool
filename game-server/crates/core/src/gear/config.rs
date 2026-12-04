@@ -220,12 +220,21 @@ impl Default for GearRules {
             drop_quality: Vec::new(),
             shop_quality: 1,
             element_match_percent: [0, 0, 5, 5],
-            sets: vec![SetTier {
-                need: 4,
-                attack_percent: 8,
-                hp_percent: 8,
-                min_quality: 2,
-            }],
+            // Bậc 4 theo Cẩm nang; bậc 6 suy luận 04/12 (docs/rules/items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ).
+            sets: vec![
+                SetTier {
+                    need: 4,
+                    attack_percent: 8,
+                    hp_percent: 8,
+                    min_quality: 2,
+                },
+                SetTier {
+                    need: 6,
+                    attack_percent: 15,
+                    hp_percent: 15,
+                    min_quality: 2,
+                },
+            ],
         }
     }
 }

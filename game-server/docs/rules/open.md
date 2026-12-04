@@ -67,6 +67,11 @@ Trang bị cấp 101 của bảo rương: nón 84, 87, 90, 93 (nam), 138, 141, 1
 
 ## Cấu hình
 
+**Mặc định trong code** (04/12, người dùng nhờ): `open::defaults()` (`core/src/open/config.rs`) giữ đúng các bảng ở trên, giống hệt
+`[[open]]` của `data/world.toml` (test `the_builtin_world_uses_the_code_tables`). File thế giới không khai `[[open]]` nào thì server
+dùng bảng trong code, bỏ bảng có món không có trong dữ liệu (`open::usable_defaults`); khai `open = []` thì không món nào đập được;
+khai bảng nào thì chỉ dùng các bảng đã khai. Đổi bảng thì sửa cả hai chỗ (test báo khi lệch).
+
 ```toml
 [[open]]
 item = 10003          # món đập được

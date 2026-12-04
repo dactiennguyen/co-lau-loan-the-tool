@@ -242,7 +242,7 @@ trong `[gear]` của `world.toml`.
   mọi đồ Hiếm, 5 trên một Nhẫn Thái Cực chế tạo phẩm Quý [Đo bản ghi]; Thường, Sử Thi [Đoán].
 - **Bộ cùng hệ** (`[[gear.sets]]`): mặc đủ `need` món cùng một hệ (bất kỳ hệ nào), còn độ bền, phẩm chất ≥ `min_quality`,
   thì tấn công và HP tối đa cuối cùng của nhân vật thêm `attack_percent`, `hp_percent` % (làm tròn xuống). Nhiều bậc thì
-  lấy bậc cao nhất đạt được, không cộng dồn. Mặc định một bậc: 4 món, +8% tấn công, +8% HP, từ phẩm chất Quý.
+  lấy bậc cao nhất đạt được, không cộng dồn. Mặc định trong code (`GearRules::default`, giống `world.toml`) hai bậc: 4 món +8% tấn công, +8% HP; 6 món +15%, +15%; đều từ phẩm chất Quý.
   - Số 4 món, 8% và 8% theo Cẩm nang ("Đủ 4 món cùng hệ thì được thêm +8% tấn công và +8% sinh lực").
   - **Chỉ từ Quý** là [Đoán] để khớp số đo: một nhân vật Lôi cấp 121 mặc 6 món Lôi phẩm Hiếm có Tấn công 655, P.Thủ
     444, Chính xác 1.845, Né tránh 922, HP 1.003, khớp đúng công thức **không** thưởng gì [Đo MN1, 30/11; test

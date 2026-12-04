@@ -395,3 +395,42 @@ fn startup_checks_the_gear_gift() {
         assert!(got.iter().any(|p| p.contains(says)), "{bad}: {got:?}");
     }
 }
+
+/// `data/world.toml` mà bỏ hết các bảng `[[open]]` (và bảng con `[open.…]`, `[[open.…]]`).
+fn without_open(text: &str) -> String {
+    let mut skip = false;
+    let mut out = String::new();
+    for line in text.lines() {
+        if line.starts_with('[') {
+            skip = line.starts_with("[[open") || line.starts_with("[open");
+        }
+        if !skip {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
+}
+
+/// Bảng trong code (`open::defaults`) và `[[open]]` của `data/world.toml` giống hệt nhau; bộ cùng hệ cũng vậy.
+#[test]
+fn the_builtin_world_uses_the_code_tables() {
+    let cat = Catalog::builtin();
+    assert_eq!(cat.opens, crate::open::defaults());
+    assert_eq!(cat.gear.sets, crate::gear::GearRules::default().sets);
+}
+
+/// Không khai `[[open]]`: server dùng bảng trong code; khai `open = []`: không món nào đập được.
+#[test]
+fn a_world_without_open_tables_falls_back_to_the_code_tables() {
+    let bare = without_open(crate::data::BUILTIN);
+    assert!(!bare.lines().any(|l| l.starts_with("[[open")));
+    let cat = Catalog::parse(&bare).unwrap();
+    assert_eq!(cat.opens, crate::open::defaults());
+    let none = Catalog::parse(&format!("open = []\n{bare}")).unwrap();
+    assert!(none.opens.is_empty());
+    // Dữ liệu thiếu món: bỏ bảng không dùng được, không báo lỗi.
+    let sample = Catalog::sample();
+    assert!(sample.problems().is_empty());
+    assert!(sample.opens.iter().all(|o| sample.item(o.item).is_some()));
+}

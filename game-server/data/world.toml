@@ -1462,7 +1462,8 @@ gift = { xu_khoa = 43500, items = [[7, 3], [420, 1]] }
 # món nhận được đã khoá giao dịch. Phí theo s2c/1272 của game gốc. Bảng quà Trứng Gà, Linh Điểu, Thần Ưng đo trên log
 # đập của app (31/10–23/11); Thần Ưng, Phượng Hoàng, Thần Long, Bình Huyết Linh (Đầy), hai rương là suy luận (04/12,
 # docs/rules/open.md#bảng-suy-luận): cùng khuôn với hai trứng đã đo, khoảng 60% là phần "hoàn vốn" (Xu khóa ở trứng rẻ,
-# đá ở trứng Xu), phần còn lại là búa, bình, nguyên liệu, và một phần hiếm cấp đá cao hơn. Giá trị trung bình mỗi lần
+# đá ở trứng Xu), phần còn lại là búa, bình, nguyên liệu, và một phần hiếm cấp đá cao hơn. Code có bản giống hệt
+# (open::defaults, dùng khi file không khai [[open]]): sửa bảng thì sửa cả hai, test báo khi lệch. Giá trị trung bình mỗi lần
 # khoảng 40–55% phí (Trứng Gà, Linh Điểu đo được khoảng 50–55%, lấy Đá cấp 6 ≈ 2 Lượng).
 # Trứng Gà: 1.876 lần (log app 01–27/11) [Đo]. weight = phần nghìn số lần ra phần quà đó.
 [[open]]
