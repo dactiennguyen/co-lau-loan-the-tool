@@ -34,6 +34,41 @@ namespace Games.Core.Items
         }
     }
 
+    /// <summary>
+    /// Thưởng đúng hệ và bộ cùng hệ của một món (gói GearBonus 152, game-server/docs/rules/items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ):
+    /// server tính, client chỉ vẽ.
+    /// </summary>
+    public sealed class GearBonusRow
+    {
+        public int Place, Slot, Element;
+
+        /// <summary>% "Đúng hệ nhân vật" của món (0: món không có dòng này).</summary>
+        public int MatchPercent;
+
+        /// <summary>Món cùng hệ nhân vật: thưởng đúng hệ đang cộng.</summary>
+        public bool MatchActive;
+
+        /// <summary>Các bậc bộ cùng hệ món tính vào, theo thứ tự số món tăng dần.</summary>
+        public List<GearSetTier> Tiers = new List<GearSetTier>();
+
+        /// <summary>Số món của bậc đang chạy nếu đó là bộ của hệ món này; 0: không bậc nào.</summary>
+        public int ActiveNeed;
+    }
+
+    /// <summary>Một bậc bộ cùng hệ: đủ <see cref="Need"/> món thì thêm % tấn công, % HP; <see cref="Count"/> món đang mặc.</summary>
+    public readonly struct GearSetTier
+    {
+        public readonly int Need, Attack, Hp, Count;
+
+        public GearSetTier(int need, int attack, int hp, int count)
+        {
+            Need = need;
+            Attack = attack;
+            Hp = hp;
+            Count = count;
+        }
+    }
+
     public readonly struct SetLine
     {
         public readonly string Text;
@@ -63,6 +98,25 @@ namespace Games.Core.Items
                     Tiers(lines, it, worn, charElement, cfg, catalog, match);
             }
             if (it.SetId != 0 && cfg.Find(it.SetId) is NamedSet named) Named(lines, named, worn, charElement, catalog);
+            return lines;
+        }
+
+        /// <summary>
+        /// Dòng đúng hệ và bộ cùng hệ của chế độ Online, từ gói GearBonus của server (server tính, kể cả bậc nào đang chạy):
+        /// "Đúng hệ nhân vật: +x% chỉ số trang bị", "Bộ cùng hệ (n/k)" rồi mỗi bậc "Đủ k món: +a% tấn công, +h% sinh lực".
+        /// </summary>
+        public static List<SetLine> FromBonus(GearBonusRow? b)
+        {
+            var lines = new List<SetLine>();
+            if (b == null) return lines;
+            if (b.MatchPercent > 0 && b.Element >= 1) lines.Add(new SetLine(SetSpec.Match + b.MatchPercent + SetSpec.MatchEnd, b.MatchActive));
+            if (b.Tiers.Count == 0) return lines;
+            int most = 0;
+            foreach (var t in b.Tiers) most = Math.Max(most, t.Need);
+            lines.Add(new SetLine(SetSpec.Header + b.Tiers[0].Count + SetSpec.Slash + most + SetSpec.Close, b.ActiveNeed > 0));
+            foreach (var t in b.Tiers)
+                if (Bonus(t.Attack, t.Hp) is string bonus && bonus.Length > 0)
+                    lines.Add(new SetLine(SetSpec.Full + t.Need + SetSpec.FullEnd + bonus, t.Need == b.ActiveNeed));
             return lines;
         }
 

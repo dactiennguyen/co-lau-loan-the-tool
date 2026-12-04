@@ -212,5 +212,33 @@ namespace Games.Core.Character
 
         /// <summary>Repair (C2S 40): <c>u8 nơi (0 đang mặc, 1 túi), u8 ô</c>.</summary>
         public static byte[] Repair(int place, int slot) => new PacketWriter().U8(place).U8(slot).ToArray();
+
+        /// <summary>ItemDetail (C2S 150): <c>u8 nơi, u8 ô</c>; server trả ItemDetail 150 rồi GearBonus 152.</summary>
+        public static byte[] ItemDetail(int place, int slot) => new PacketWriter().U8(place).U8(slot).ToArray();
+
+        /// <summary>
+        /// GearBonus (S2C 152): <c>u8 nơi, u8 ô, u8 hệ, u16 % đúng hệ, u8 đúng hệ nhân vật, u8 số món của bậc thấp nhất, u16 %
+        /// tấn công, u16 % HP, u8 số món cùng hệ, u8 bộ đang chạy, u8 n, n × {u8 số món, u16 % tấn công, u16 % HP, u8 số món cùng
+        /// hệ}, u8 số món của bậc đang chạy</c>. Server cũ (trước khi có danh sách bậc) dừng sau "bộ đang chạy": dựng một bậc
+        /// từ bậc thấp nhất.
+        /// </summary>
+        public static GearBonusRow GearBonus(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var b = new GearBonusRow { Place = r.U8(), Slot = r.U8(), Element = r.U8(), MatchPercent = r.U16(), MatchActive = r.U8() == 1 };
+            int need = r.U8(), attack = r.U16(), hp = r.U16(), count = r.U8();
+            bool active = r.U8() == 1;
+            if (r.Done)
+            {
+                if (need > 0) b.Tiers.Add(new GearSetTier(need, attack, hp, count));
+                b.ActiveNeed = active && need > 0 ? need : 0;
+                return b;
+            }
+            int n = r.U8();
+            for (int i = 0; i < n; i++) b.Tiers.Add(new GearSetTier(r.U8(), r.U16(), r.U16(), r.U8()));
+            b.ActiveNeed = r.U8();
+            r.End();
+            return b;
+        }
     }
 }
