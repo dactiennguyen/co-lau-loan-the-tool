@@ -19,7 +19,7 @@ namespace Games.EditorTools
         {
             "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
-            "hud-nap", "hud-auto", "hud-auto-skills", "hud-auto-checks", "hud-auto-bottom", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
+            "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-member", "hud-clan-activity", "hud-clan-members", "hud-clan-log", "hud-privilege", "hud-privilege-loading",
         };
 

@@ -498,24 +498,25 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
 
 ## Tự động (com.g.b.sqa)
 
-- **Mở từ:** nút "Tự động" (ô thứ năm) của hàng sự kiện trên HUD. Remake: `HudWindows.Auto(scrollTo)`; mock `hud-auto`, `hud-auto-skills`,
-  `hud-auto-checks`, `hud-auto-bottom`, `hud-auto-mobs`, `hud-auto-mobs-paused`, `hud-auto-mobs-stopped`, so với ảnh máy 1.2.0
+- **Mở từ:** nút "Tự động" (ô thứ năm) của hàng sự kiện trên HUD. Remake: `HudWindows.Auto(scrollTo)`; mock `hud-auto`,
+  `hud-auto-mobs`, `hud-auto-level`, `hud-auto-bottom`, `hud-auto-mobs-paused`, `hud-auto-mobs-stopped`. Ảnh máy 1.2.0:
   `captures/auto-original-2026-12-03/window-1..5`, `window-paused-buttons`, `window-after-stop`.
-- **Bố cục 1.2.0** (từ 04/12 theo bản này; bảng vị trí, màu, phông, phần đo ảnh ở
-  [auto-fight-original](auto-fight-original.md#bản-120-cửa-sổ-tự-động)) [Đo-bin hàm dựng Java `com.g.b.sqa`, `sqs`, `sqo`, kiểu chữ
-  `sql`]. Một cột rộng 460 trong ScrollPane, từ trên xuống (số trong ngoặc là padTop):
+- **Bố cục bản làm lại (04/12, theo ý người dùng)**, cố ý khác 1.2.0. Bảng khác biệt ở
+  [auto-fight-original](auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng); bố cục 1.2.0 và phần đo ảnh ở
+  [auto-fight-original](auto-fight-original.md#bản-120-cửa-sổ-tự-động) [Đo-bin hàm dựng Java `com.g.b.sqa`, `sqs`, `sqo`, kiểu chữ
+  `sql`]. Kiểu dáng giữ như 1.2.0. Một cột rộng 460 trong ScrollPane, từ trên xuống (số trong ngoặc là padTop):
   - Dòng giờ xanh lá (10), dòng hai (2), "Chỉ tự dừng khi hết giờ tự động." (2).
-  - Mục "Quái đánh" (14): tiêu đề nâu có gạch, gợi ý xám (4), danh sách cao 180 (4) là ScrollPane riêng, mỗi quái một ô tích.
-  - Mục "Kỹ năng và bình máu" (14): gợi ý (4), dải cao 70 (4), dòng chú thích (2), hàng "Dùng bình máu khi HP dưới" + ô số 64 × 36 + "%" (6).
-  - Mục "Thứ tự ưu tiên ăn quân" (14): khối `sqs` (4): lời dẫn, hàng quân, dòng trạng thái, nút "< Trước", "Sau >" (100 × 36),
-    "Mặc định" (110 × 36), ô "Ưu tiên ăn hàng 4, 5 (được thêm lượt)" + lời chú (thụt 36), "HP thấp thì ưu tiên ăn tim", ô mới "Ăn hàng
-    4, 5 trước khi dùng kỹ năng" + lời chú (bản làm lại chỉ lưu giá trị).
+  - Mục "Quái đánh" (14): tiêu đề nâu có gạch, gợi ý xám (4), khung `bg-2` cao 180 (4). Trong khung là ScrollPane riêng cao 156,
+    lề trên, dưới 12. Mỗi dòng cao 36, bước 40: [ô tích 32][icon hệ 18][hình quái 48 × 36][Tên (Lv.N)], cùng đường giữa dọc. Cả
+    dòng là một nút. Vừa đúng 4 dòng nguyên; ít hơn thì khối dòng nằm giữa khung.
+  - Mục "Mức tự đánh" (14): hai ô tích Thường, Siêu cấp (x 0 và 140) + lời chú 3 dòng ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)).
+  - Mục "Bình máu, mana" (14): "Dùng bình máu khi máu dưới" + ô số 64 × 36 `khung-12` + "%" (4); "Dùng bình mana khi mana dưới" + ô
+    số + "%" (4). Hai ô số ở x 284. Hàng mana chỉ là giao diện + prefs (`auto_mp_potion`, `auto_mp_pct`), chưa có logic.
   - Mục "Nhặt rương, sửa đồ (miễn phí)" (14): khối `sqo` (4): lời chú, "Tự nhặt rương rơi trong tầm", "Tự sửa đồ hỏng sau trận", bảy
     ô sửa đồ 4 cột.
   - Nút "Bắt đầu" (`blue-bd-2-16`, ô 130 × 40, chữ cỡ 16). Đang chạy thì "Bắt đầu" bị tắt và có thêm "Dừng" (`btn-red-bd-16`) bên phải,
     cách 16; tạm dừng thì nút trái là "Tiếp tục" ([auto-fight-original](auto-fight-original.md#hàng-nút-sqak-0x27b4104-gọi-mỗi-khung-hình-từ-act)).
-- **Không còn** hàng "Mức tự đánh" của bản làm lại (bỏ 04/12; mức đã lưu hay mặc định vẫn dùng,
-  [auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)).
+- **Không hiện** dải kỹ năng và khối "Thứ tự ưu tiên ăn quân" của 1.2.0. Kỹ năng, thứ tự quân và ba ô đã lưu vẫn giữ nguyên.
 - **Khi map không có quái:** "Bản đồ này không có quái thường." ở góc trên-trái danh sách (lùi 18, xuống 16), một dòng ngang; game gốc
   xếp dọc từng ký tự (lỗi của bản gốc).
 - **Dòng trạng thái** [Đo-bin bảng chuỗi `com.mh.a.sqf` + Đo-ảnh]:
@@ -532,7 +533,7 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
   (`com.mh.a.sqs`): Thanh kiếm, Trái tim, Âm dương, Trái đào, Giọt nước, Ngôi sao, Thỏi vàng. Ảnh quân: `com.g.b.sqv` kế thừa `com.g.i.sqb("chess:" + i, 44, 44)`
   [bin-Java], nên ở bậc 2 là tấm `9220 + i` như [icon `chess:n`](#mã-icon-cẩm-nang-comgisqb--commhnsqf); cỡ, chỗ và dấu chọn ở
   [Ô quân](#ô-quân-comgbsqv).
-- **Dữ liệu giả**: mock so ảnh 1.2.0 (`UiMock.AutoWindowMock`): giờ 7:38:49 không miễn phí, hai kỹ năng đầu của hệ nhân vật, bình 30 %, thứ tự quân mặc định; `hud-auto-mobs*` thêm năm quái Lạc Cốc. Các mock khác: chưa nhận `s2c/1276` (dòng một "Giờ tự động còn: ...", dòng hai rỗng), không có quái (M24), 7 kỹ năng Lôi đã học (`autoSkillIds` 2000–2004, 2006, 2007 như ảnh). Giờ, hàng nút, thanh HUD lúc chạy: mock `hud-auto-running`, `hud-auto-paused`, `hud-auto-battle`, `hud-auto-window-running`, `hud-auto-window-paused`, `hud-auto-window-free` ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại)). Danh sách quái lấy từ quái đang có trên bản đồ lúc mở cửa sổ (mỗi loại một dòng, quái thường).
+- **Dữ liệu giả**: `UiMock.AutoWindowMock`: giờ 7:38:49 không miễn phí, bình máu 30 % bật, bình mana 30 % tắt; `hud-auto` không có quái; các mock còn lại có năm quái Lạc Cốc (M5) lấy từ `MapEntities.json`, đủ ba hệ. Các mock khác: chưa nhận `s2c/1276` (dòng một "Giờ tự động còn: ...", dòng hai rỗng), không có quái (M24), 7 kỹ năng Lôi đã học (`autoSkillIds` 2000–2004, 2006, 2007 như ảnh). Giờ, hàng nút, thanh HUD lúc chạy: mock `hud-auto-running`, `hud-auto-paused`, `hud-auto-battle`, `hud-auto-window-running`, `hud-auto-window-paused`, `hud-auto-window-free` ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại)). Danh sách quái lấy từ quái đang có trên bản đồ lúc mở cửa sổ (mỗi loại một dòng, quái thường).
   Icon là ô `mã % 1000` của `skills/skill<mã / 1000>`.
 - **Đã đọc bằng Frida (1.1.2):** dòng quái khi map có quái (CheckBox 32, bước 34) và mọi phần dưới dải kỹ năng (xem "Bố cục đọc lúc chạy").
 
@@ -548,7 +549,7 @@ Hàng quân của khối `sqp` (`sqp.c()` 0x27db9ec, trace JNI 03/12) [Đo code]
 | Chạm | `t.setTouchable(enabled)` + listener `(sqp, i)`; `sqv` tự `Touchable.disabled` | 0x27ddb50, 0x27ddf44 | |
 | Dấu chọn | `sqv.draw` (0x27d9500): `super.draw(batch, a)`, rồi khi `b == sqp.e(sqp)` (ô đang chọn) gọi `sqbv.a(batch, getX, getY, getWidth, getHeight, a)` | so sánh 0x27d9c38, gọi 0x27da390 | bốn góc `slot-focus` 12 quanh ô 44 ([Dấu chọn ô](#dấu-chọn-ô-comgtsqbv-đọc-tĩnh-một-phần)) |
 
-Remake: `HudAutoSpec.Pieces` (`Column` 50, `Gap` 4, `ImageSize` 44, `ImageDx` 3), dấu chọn `SkillFocus` (trước 03/12: ảnh 36 lệch 7
+Remake: từ 04/12 cửa sổ không hiện hàng quân ([theo ý người dùng](auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng)); trước đó `HudAutoSpec.Pieces` (`Column` 50, `Gap` 4, `ImageSize` 44, `ImageDx` 3), dấu chọn `SkillFocus` (trước 03/12: ảnh 36 lệch 7
 và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `com.g.b.sqt` (`cs[10]` 0x27ddc04, addListener 0x27ddf44), `ClickListener` chỉ đè `clicked`
 (0x27d6644: đọc `sqp`, chỉ số rồi gọi `sqp.f(sqp)`), không đổi màu; `sqv.draw` không đọc trạng thái chạm. Remake: `Transition.None`, không tô.
 

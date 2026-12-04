@@ -17,7 +17,7 @@ Trước đây `BattleFlow.PlayAuto` đổi viên bằng `MobAi` với trọng s
 Khá (hai nước như `Strategy::kill`: trừ nước đáp tốt nhất cho quái) đã bỏ hẳn, cả code của nó (`AiStrategy.Odds`, nhánh nước đáp tốt
 nhất trong `AnswerValue`). Siêu cấp chính là Giỏi cũ, Thường giữ nguyên.
 
-Mặc định **Siêu cấp**. Từ 04/12 cửa sổ Tự động không còn hàng chọn mức ([dưới](#cửa-sổ-tự-động)).
+Người chơi chọn ở cửa sổ Tự động, mục "Mức tự đánh". Mặc định **Siêu cấp**.
 
 | Mức | Chọn nước đổi viên | Kỹ năng tự dùng |
 |---|---|---|
@@ -47,7 +47,7 @@ Bàn chỉ tính trên các ô đã biết: ô mới rơi xuống là ô trống
 
 ## Thứ tự ưu tiên ăn quân
 
-Danh sách "Thứ tự ưu tiên ăn quân" của cửa sổ Tự động (`AutoPlayConfig.PieceOrder`) chỉ dùng để **phân hai nước bằng điểm**: nước ăn
+Danh sách "Thứ tự ưu tiên ăn quân" (`AutoPlayConfig.PieceOrder`; từ 04/12 cửa sổ Tự động không hiện mục này, thứ tự đã lưu hay mặc định vẫn dùng) chỉ dùng để **phân hai nước bằng điểm**: nước ăn
 loại quân xếp trước thắng. Hai ô "Ưu tiên ăn hàng 4, 5" và "HP thấp thì ưu tiên ăn tim" vẫn chưa nối vào thuật toán (giá trị đi tiếp
 và giá trị tim đã có sẵn trong cách chấm).
 
@@ -75,10 +75,11 @@ thay hẳn. HP, nội lực, sức mạnh và giá trị tối đa lấy thật 
 
 ## Cửa sổ Tự động
 
-03/12 cửa sổ có thêm hàng "Mức tự đánh" (Thường / Siêu cấp) dưới khối thứ tự ăn quân, phần thêm của bản làm lại. **04/12 đã bỏ hàng
-này** theo người dùng: bản làm lại đã có cách đánh riêng, cửa sổ giữ đúng bố cục 1.2.0
-([auto-fight-original](auto-fight-original.md#bản-120-cửa-sổ-tự-động)). Logic không đổi: `HudState.AutoLevel` /
-`AutoPlay.Settings.Level` vẫn dùng mức đã lưu, chưa có thì mặc định.
+Mục "Mức tự đánh" nằm ngay dưới danh sách quái: tiêu đề nâu có gạch như các mục 1.2.0, hai ô tích Thường, Siêu cấp (ảnh
+`unclassified/checkbox-0/1`, chọn một; x = 0 và 140, `HudAutoSpec.Level.ChoiceX`), kèm lời chú xám 3 dòng. Gắn `HudState.AutoLevel`.
+Đây là phần thêm của bản làm lại, không có trong `com.g.b.sqa`. Lịch sử: có từ 03/12, bỏ khỏi cửa sổ trong 727beecd (bố cục đúng 1.2.0),
+đưa lại 04/12 theo người dùng cùng các thay đổi ở [Cửa sổ Tự động theo ý người dùng](auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng).
+Mock: `hud-auto-level` (cuộn tới mục này, thấy cả mục Bình máu, mana).
 
 Lựa chọn lưu ở `AutoPlay.Settings.Level`, giống các ô tự động khác (kỹ năng, bình, thứ tự ăn quân): **chỉ trong phiên chơi**, chưa lưu
 qua lần mở game sau. `BattleFlow` đọc cùng `AutoPlay.Settings` ở cả Offline lẫn Online.

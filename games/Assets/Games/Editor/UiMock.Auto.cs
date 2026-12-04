@@ -28,10 +28,10 @@ namespace Games.EditorTools
             MapAutoFarm.Clock.Set(running, 3_723_000, free ? 1_800_000 : 0, free ? 3_600_000 : 0, AutoFarmSpec.DefaultLevel, now);
         }
 
-        /// <summary>Cửa sổ Tự động so ảnh máy 1.2.0 (<c>captures/auto-original-2026-12-03</c>): giờ 7:38:49 không miễn phí, hai kỹ năng đã
-        /// học (chưa chọn), bình máu tích 30 %, thứ tự quân mặc định; <c>hud-auto-mobs</c> thêm năm quái Lạc Cốc của window-5;
-        /// <c>hud-auto-mobs-paused</c> (window-paused-buttons) và <c>hud-auto-mobs-stopped</c> (window-after-stop): giờ 7:30:13, Heo Tím đã
-        /// tích, tạm dừng thì hàng nút Tiếp tục / Dừng.</summary>
+        /// <summary>Cửa sổ Tự động (docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng): giờ 7:38:49 không miễn phí, bình máu
+        /// tích 30 %, bình mana tắt 30 %, mức mặc định. <c>hud-auto</c> không có quái; <c>hud-auto-mobs</c>, <c>hud-auto-level</c>,
+        /// <c>hud-auto-bottom</c> có năm quái Lạc Cốc (M5) lấy từ <c>MapEntities.json</c> (tên, cấp, hệ lửa / sét / nước, tấm hình);
+        /// <c>hud-auto-mobs-paused</c> và <c>hud-auto-mobs-stopped</c>: giờ 7:30:13, Heo Tím đã tích, tạm dừng thì Tiếp tục / Dừng.</summary>
         static void AutoWindowMock(WorldHud hud, CharacterRecord c, string name)
         {
             bool later = name == "hud-auto-mobs-paused" || name == "hud-auto-mobs-stopped";
@@ -43,8 +43,11 @@ namespace Games.EditorTools
             string pieces = HudPrefs.AutoPiecePriority;
             bool rows45 = s.AutoRows45, heart = s.AutoHeartWhenLow, before = s.AutoRows45BeforeSkill, pick = s.AutoPickChest, repair = s.AutoRepair;
             int mask = s.AutoRepairMask;
+            bool mp = s.AutoMpPotion;
+            int mpPct = s.AutoMpPotionPct;
             AfterShot.Add(() =>
             {
+                s.AutoMpPotion = mp; s.AutoMpPotionPct = mpPct;
                 s.Skills = skills;
                 AutoPlay.Settings = settings;
                 HudPrefs.AutoPiecePriority = pieces;
@@ -55,12 +58,19 @@ namespace Games.EditorTools
             AutoPlay.Settings = new AutoPlayConfig { Skill = SkillTreeSpec.Auto.None, Potion = true, PotionPct = 30 };
             HudPrefs.AutoPiecePriority = AutoPieces.Write(AutoPieces.Default(), true, true, false);
             s.AutoPickChest = false; s.AutoRepair = false; s.AutoRepairMask = AutoFarmSpec.Window.RepairMaskDefault;
-            if (!name.StartsWith("hud-auto-mobs")) return;
+            s.AutoMpPotion = false; s.AutoMpPotionPct = AutoFarmSpec.Window.PotionEmpty;
+            if (name == "hud-auto") return;
             void Mobs()
             {
                 s.AutoMobs = new List<HudState.AutoMob>();
-                foreach ((string n, int lv) in new[] { ("Báo Đốm", 51), ("Heo Tím", 51), ("Hổ Vằn", 53), ("Voi Mập", 56), ("Tiểu Yêu Dê", 58) })
-                    s.AutoMobs.Add(new HudState.AutoMob { Name = n, Level = lv, Id = lv, Selected = later && n == "Heo Tím" });
+                MapEntityArt.MapMobs map = MapEntityArt.Load()?.FindMap(5);
+                if (map == null) return;
+                foreach (MapEntityArt.Mob k in map.mobs)
+                    s.AutoMobs.Add(new HudState.AutoMob
+                    {
+                        Name = k.name, Level = k.level, Id = k.sprite, Element = k.element, Sprite = k.mapSprite > 0 ? k.mapSprite : k.sprite,
+                        Selected = later && k.name == "Heo Tím",
+                    });
             }
             hud.AutoOpened += Mobs;
             AfterShot.Add(() => hud.AutoOpened -= Mobs);

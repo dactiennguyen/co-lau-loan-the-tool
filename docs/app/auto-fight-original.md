@@ -403,14 +403,42 @@ Game 1.2.0 (`captures/apk-1.2.0-vc10`) vẽ lại cửa sổ Tự động; phầ
   Unity hẹp hơn máy 2…3 %.
 
 **Phần thêm của bản làm lại**: "Bản đồ này không có quái thường." nằm ngang một dòng; game gốc xếp dọc từng ký tự (lỗi Label wrap của
-bản gốc trong ô rộng 0, ảnh window-1). Hàng "Mức tự đánh" có từ 03/12 đã **bỏ khỏi cửa sổ** (04/12, người dùng: bản làm lại đã có cách đánh
-riêng); mức đã lưu hay mặc định vẫn dùng như cũ ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)).
+bản gốc trong ô rộng 0, ảnh window-1).
 
-Mock (`games/Assets/Games/Editor/UiMock.Auto.cs`, `AutoWindowMock`; giờ 7:38:49, hai kỹ năng, bình 30 %): `hud-auto` (window-1),
-`hud-auto-skills` (window-2), `hud-auto-checks` (window-3), `hud-auto-bottom` (window-4), `hud-auto-mobs` (window-5, năm quái Lạc Cốc),
-`hud-auto-mobs-paused` (window-paused-buttons: 7:30:13, Heo Tím tích, Tiếp tục + Dừng), `hud-auto-mobs-stopped` (window-after-stop: một
-nút Bắt đầu, lựa chọn giữ nguyên). Test: `AutoWindowTests.Window_rows_follow_the_1_2_0_table_layout`,
-`Mob_list_is_one_checkbox_per_mob_in_its_own_clipped_scroll`, `Palette_auto_colours_are_sql_clinit_values`.
+Bố cục trên là của 1.2.0 (bản làm lại khớp từ 727beecd, mock so ảnh khi đó: `hud-auto-skills`, `hud-auto-checks`, …). Từ 04/12 cửa sổ
+cố ý khác ở vài chỗ theo người dùng: [Cửa sổ Tự động theo ý người dùng](#cửa-sổ-tự-động-theo-ý-người-dùng).
+
+### Cửa sổ Tự động theo ý người dùng
+
+Từ 04/12 (người dùng chốt) cửa sổ của bản làm lại **cố ý khác 1.2.0** ở các điểm dưới; kiểu dáng giữ như 1.2.0 (tiêu đề nâu có gạch, gợi
+ý xám, ô tích `checkbox-0/1` 32, chữ chelthm16 đậm, ô % `khung-12`, nút cỡ 16). Phần đầu (giờ, "Mua thêm giờ…" / "Miễn phí hôm
+nay…", "Chỉ tự dừng…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / Dừng) không đổi.
+
+| Phần | 1.2.0 | Bản làm lại |
+|---|---|---|
+| Thứ tự mục | Giờ → Quái đánh → Kỹ năng và bình máu → Thứ tự ưu tiên ăn quân → Nhặt rương, sửa đồ | Giờ → Quái đánh → **Mức tự đánh** → **Bình máu, mana** → Nhặt rương, sửa đồ |
+| Dải kỹ năng | icon + ô tích, chọn 1 | **bỏ**: thuật toán của bản làm lại tự chọn; `AutoPlay.Settings.Skill` đã lưu không bị cửa sổ đổi |
+| Thứ tự ăn quân | 7 quân có số hạng, dòng trạng thái, "< Trước" / "Sau >" / "Mặc định", ba ô "Ưu tiên ăn hàng 4, 5…", "HP thấp thì ưu tiên ăn tim", "Ăn hàng 4, 5 trước khi dùng kỹ năng" + lời chú | **bỏ khỏi cửa sổ**; dữ liệu và prefs (`AutoPieces`, `HudState.AutoPieceOrder`, `AutoRows45…`, `auto_piece_priority`) giữ nguyên, chỉ không hiện |
+| Mức tự đánh | không có | hàng "Mức tự đánh" (Thường / Siêu cấp) gắn `HudState.AutoLevel` ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)) |
+| Bình | một hàng "Dùng bình máu khi HP dưới [30]%" | mục "Bình máu, mana": "Dùng bình máu khi máu dưới [30]%" (vẫn là `AutoPlay.Settings.Potion` / `PotionPct`) và **"Dùng bình mana khi mana dưới [30]%"** mới; hai ô số thẳng cột ở x 284, cùng luật (chỉ 0–9, rỗng → 30, kẹp 1…100, viết lại lúc Bắt đầu) |
+| Dòng quái | ô tích + "Tên (Lv.N)", bước 34, dòng thứ năm bị cắt | [ô tích][icon hệ][hình quái][Tên (Lv.N)], bước 40, cả dòng là một nút; mọi phần cùng đường giữa dọc; khung 180 vừa đúng 4 dòng với lề trên, dưới bằng nhau 12, không dòng nào cắt nửa lúc đứng yên; ít hơn 4 dòng thì khối dòng nằm giữa khung; nhiều hơn thì cuộn, cuộn hết dòng cuối cũng cách đáy 12 |
+
+**Bình mana chỉ là giao diện + prefs**: `HudState.AutoMpPotion` / `AutoMpPotionPct` đọc ghi `HudPrefs.AutoMpPotion` (`auto_mp_potion`,
+"on"/"off", mặc định tắt, lưu mỗi lần tích) và `HudPrefs.AutoMpPct` (`auto_mp_pct`, mặc định 30, lưu lúc Bắt đầu như ô % máu). Chưa có
+logic dùng bình mana nào đọc hai giá trị này.
+
+**Dòng quái** (`AutoWindow.MobRow`, `HudAutoSpec.MobRow`): icon hệ là ô `element >> 1` của `unclassified/elementsicon` (lửa, sét, nước) như
+nhãn quái trên bản đồ (`MobLabel.ElementIcon`); hình quái là bước đầu của động tác 0 tấm đi (`sprite + 1`, `MapEntityArt`; thiếu tấm
+thì tấm cục theo hệ `MobLabel.BlobSheet`) như hộp VS, thu vừa ô 48 × 36 theo khung bao các mảnh, giữ tỉ lệ, giữa ngang và dọc. Hệ và tấm
+lấy từ loại quái trên bản đồ (`WorldScreen.MobChoices` điền `AutoMob.Element`, `AutoMob.Sprite`). Ô tích dời lên 1 vì ô thấy của
+`checkbox-0` ở 8…60 / 64.
+
+Mock: `hud-auto` (không có quái), `hud-auto-mobs` (năm quái Lạc Cốc M5 từ `MapEntities.json`: Hổ Vằn lửa, Báo Đốm sét, Voi Mập nước,
+Tiểu Yêu Dê, Heo Tím sét), `hud-auto-level` (Mức tự đánh, Bình máu, mana), `hud-auto-bottom` (nhặt, sửa), `hud-auto-mobs-paused`,
+`hud-auto-mobs-stopped`. Test: `AutoWindowTests.Window_has_level_potions_and_repair_but_no_skills_or_pieces`,
+`Window_rows_follow_the_custom_layout`, `Mob_rows_show_element_image_and_name_and_toggle_anywhere`, `Few_mob_rows_sit_centred_in_the_panel`,
+`Mana_potion_prefs_round_trip_and_default_to_30`.
+
 
 ### Bản 1.2.0: thanh HUD và trong trận
 
