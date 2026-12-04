@@ -7,7 +7,7 @@ use std::sync::Arc;
 use common::*;
 use game_core::data::Catalog;
 use game_core::model::BagItem;
-use game_core::open::{self, NEED_ROOM};
+use game_core::open;
 use game_core::rng::Rng;
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client;
@@ -16,6 +16,8 @@ use game_storage::{MemoryStore, PgStore, Store};
 
 const SEED: u64 = 42;
 const EGG: u32 = 10003;
+/// Câu người chơi thấy (`crates/i18n/locales/open/vi.toml`).
+const NEED_ROOM: &str = "Cần ít nhất 3 ô trống trong hành trang để đập trứng";
 
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();

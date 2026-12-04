@@ -1,0 +1,11 @@
+# Đồ rơi trên đất: nhặt đồ (docs/rules/drops.md).
+# Lỗi: core::ground::GroundError; thông báo: core::ground::GroundNotice.
+[drops]
+gone = "Không thể thực hiện"
+not_yours = "Không thể nhặt vật phẩm của người khác"
+# Câu của game gốc khi nhặt mà túi đầy [Đo: 373 lần trong log app 01–27/11]. Chế tạo dùng cùng câu.
+bag_full = "Rương đồ không đủ ô trống"
+
+received = "Bạn vừa nhận được %{item}"
+received_many = "Bạn vừa nhận được %{qty} %{item}"
+received_money = "Bạn vừa nhận được %{amount} %{currency}"

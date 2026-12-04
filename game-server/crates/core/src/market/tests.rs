@@ -171,7 +171,7 @@ fn search_folds_case_and_marks() {
     assert!(matching_items(&cat, &"a".repeat(QUERY_MAX)).is_ok());
     assert_eq!(
         matching_items(&cat, &"ê".repeat(QUERY_MAX + 1)),
-        Err(QUERY_TOO_LONG.to_string())
+        Err(MarketError::QueryTooLong { max: QUERY_MAX }.into())
     );
 }
 

@@ -18,6 +18,8 @@ use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 type Conn = (OwnedReadHalf, OwnedWriteHalf);
 
 /// Hệ theo hàng cuối của màn tạo nhân vật: 0 Hỏa, 1 Lôi, 2 Thủy.
+/// Câu khi hỏi tab không có (`crates/i18n/locales/ranking/vi.toml`).
+const BAD_TAB: &str = "Không thể thực hiện";
 const HOA: u8 = 0;
 const LOI: u8 = 1;
 const THUY: u8 = 2;
@@ -235,10 +237,7 @@ async fn flow(
     }
     // Tab không có: như game gốc.
     let got = ask(&mut a, c2s::RANKING_TAB, &[7]).await;
-    assert_eq!(
-        client::notice(find(&got, s2c::NOTICE)).unwrap(),
-        ranking::BAD_TAB
-    );
+    assert_eq!(client::notice(find(&got, s2c::NOTICE)).unwrap(), BAD_TAB);
 
     // B lên cấp: vượt A, mốc mới.
     level(s, ib, base + 2).await;

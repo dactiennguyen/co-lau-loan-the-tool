@@ -5,11 +5,11 @@ use std::cmp::Ordering;
 
 use crate::model::Equipped;
 
+mod messages;
+pub use messages::RankingError;
+
 /// Số dòng mỗi tab, như game gốc (`s2c/1254`: 100 dòng).
 pub const TOP: usize = 100;
-
-/// Câu khi hỏi tab không có, như `s2c/1256` của game gốc.
-pub const BAD_TAB: &str = "Không thể thực hiện";
 
 pub const MASTERS: u8 = 0;
 pub const LORDS: u8 = 1;

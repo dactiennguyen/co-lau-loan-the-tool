@@ -1,4 +1,5 @@
 use super::*;
+use crate::action::Notice;
 use crate::data::EquipSlot;
 use crate::model::{BagItem, Character};
 
@@ -106,7 +107,9 @@ fn tier_one_pays_xu_khoa_first_and_then_the_gear_is_locked() {
     assert!(crate::ground::ELEMENTS.contains(&ring.element));
     assert_eq!(
         out.notices,
-        [format!("Bạn vừa nhận được {}", cat.item_name(ring.item_id))]
+        [Notice::from(CraftNotice::Received {
+            item: cat.item_name(ring.item_id)
+        })]
     );
 }
 
@@ -131,7 +134,8 @@ fn tier_two_and_three_pay_only_xu() {
     p.character.xu_khoa = 1_000_000;
     let e = craft(&cat, &mut p, 18, 1, 1, &mut Outcome::default()).unwrap_err();
     assert_eq!(
-        e, LACK_GEAR,
+        e,
+        GameError::from(CraftError::LackGear),
         "Giày Bậc II cần 20.800 Xu, Xu khóa không tính"
     );
     p.character.xu = 20_800;
@@ -168,31 +172,53 @@ fn refusals_change_nothing() {
     let mut p = at_smith(&cat, 50, 100_000, &mats);
     assert_eq!(
         refuse(&mut p, 2, 1),
-        "Cần đạt cấp 51 mới chế tạo được Nón Bậc II"
+        GameError::from(CraftError::LevelToCraft {
+            level: 51,
+            recipe: "Nón Bậc II".into()
+        })
     );
     let mut p = at_smith(&cat, 60, 18_899, &mats);
-    assert_eq!(refuse(&mut p, 2, 1), LACK_GEAR);
+    assert_eq!(refuse(&mut p, 2, 1), GameError::from(CraftError::LackGear));
     let mut p = at_smith(&cat, 60, 100_000, &[(593, 23), (611, 24)]);
-    assert_eq!(refuse(&mut p, 2, 1), LACK_GEAR);
-    assert_eq!(refuse(&mut p, 99, 1), NO_RECIPE);
-    assert_eq!(refuse(&mut p, 16, 1), NO_RECIPE, "Đổi Băng Tâm đã bỏ");
-    assert_eq!(refuse(&mut p, 2, 2), NO_RECIPE, "mỗi gói một lần");
-    assert_eq!(refuse(&mut p, 2, 0), NO_RECIPE);
+    assert_eq!(refuse(&mut p, 2, 1), GameError::from(CraftError::LackGear));
+    assert_eq!(refuse(&mut p, 99, 1), GameError::from(CraftError::NoRecipe));
+    assert_eq!(
+        refuse(&mut p, 16, 1),
+        GameError::from(CraftError::NoRecipe),
+        "Đổi Băng Tâm đã bỏ"
+    );
+    assert_eq!(
+        refuse(&mut p, 2, 2),
+        GameError::from(CraftError::NoRecipe),
+        "mỗi gói một lần"
+    );
+    assert_eq!(refuse(&mut p, 2, 0), GameError::from(CraftError::NoRecipe));
     // Bậc I: thiếu cả Xu khóa lẫn Xu (mỗi loại không đủ một mình) thì không trộn hai loại.
     let mut p = at_smith(&cat, 30, 1_000, &[(592, 24), (610, 24)]);
     p.character.xu_khoa = 1_000;
-    assert_eq!(refuse(&mut p, 1, 1), LACK_GEAR);
+    assert_eq!(refuse(&mut p, 1, 1), GameError::from(CraftError::LackGear));
     // Băng Kiếm [Đo CR1]: "Cần 20 Băng Tâm (đang có 2)".
     let mut p = at_smith(&cat, 60, 0, &[(21, 2), (9, 30), (10, 30)]);
-    assert_eq!(refuse(&mut p, 15, 1), "Cần 20 Băng Tâm (đang có 2)");
+    assert_eq!(
+        refuse(&mut p, 15, 1),
+        GameError::from(CraftError::NeedMore {
+            need: 20,
+            item: "Băng Tâm".into(),
+            have: 2
+        })
+    );
     let mut p = at_smith(&cat, 60, 0, &[(21, 20), (9, 29), (10, 30)]);
     assert_eq!(
         refuse(&mut p, 15, 1),
-        "Cần 20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch để chế tạo Băng Kiếm"
+        GameError::from(CraftError::Lacking {
+            items: "20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch".into(),
+            recipe: "Băng Kiếm".into()
+        })
     );
     let mut p = at_smith(&cat, 60, 100_000, &mats);
     p.character.x = p.character.x.saturating_add(3_000);
-    assert!(refuse(&mut p, 2, 1).starts_with("Hãy lại gần"));
+    let far = GameError::from(crate::smith::at_smith(&cat, &p).unwrap_err());
+    assert_eq!(refuse(&mut p, 2, 1), far);
     let mut full = at_smith(&cat, 60, 100_000, &mats);
     full.bag.extend((2..42u8).map(|s| BagItem {
         slot: s,
@@ -232,7 +258,10 @@ fn wings_succeed_half_the_time_and_a_failure_costs_half_the_stones() {
             );
             assert_eq!(
                 out.notices,
-                ["Chế tạo Cánh Tiên thất bại, mất 1 Lông Vũ, 50 Kim Thạch, 50 Huyết Thạch"]
+                [Notice::from(CraftNotice::Failed {
+                    recipe: "Cánh Tiên".into(),
+                    lost: "1 Lông Vũ, 50 Kim Thạch, 50 Huyết Thạch".into()
+                })]
             );
         }
     }

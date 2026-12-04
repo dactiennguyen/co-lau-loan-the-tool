@@ -6,12 +6,12 @@ use std::cmp::Reverse;
 use unicode_normalization::char::is_combining_mark;
 use unicode_normalization::UnicodeNormalization;
 
-use super::Listing;
+use super::{Listing, MarketError};
+use crate::action::GameError;
 use crate::data::Catalog;
 
 /// Số ký tự tối đa của từ khoá (sau khi cắt dấu cách hai đầu); ô nhập của client cũng giới hạn 32.
 pub const QUERY_MAX: usize = 32;
-pub const QUERY_TOO_LONG: &str = "Từ khoá tìm tối đa 32 ký tự";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Sort {
@@ -72,10 +72,10 @@ pub fn fold(text: &str) -> String {
 
 /// Mã các vật phẩm trong catalog có tên chứa từ khoá (không phân biệt hoa thường, dấu). Từ khoá rỗng (sau khi cắt dấu
 /// cách): `Ok(None)`, không lọc. Dài quá `QUERY_MAX` ký tự: lời từ chối.
-pub fn matching_items(cat: &Catalog, query: &str) -> Result<Option<Vec<u32>>, String> {
+pub fn matching_items(cat: &Catalog, query: &str) -> Result<Option<Vec<u32>>, GameError> {
     let q = query.trim();
     if q.chars().count() > QUERY_MAX {
-        return Err(QUERY_TOO_LONG.into());
+        return Err(MarketError::QueryTooLong { max: QUERY_MAX }.into());
     }
     if q.is_empty() {
         return Ok(None);

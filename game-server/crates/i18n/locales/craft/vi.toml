@@ -1,0 +1,15 @@
+# Chế tạo ở Pháp sư (docs/rules/craft.md). Túi đầy khi nhận món: drops.bag_full.
+# Lỗi: core::craft::CraftError; thông báo: core::craft::CraftNotice.
+[craft]
+no_recipe = "Không có công thức này"
+# Game gốc, s2c/0 khi thiếu nguyên liệu hay Xu ở cửa sổ Chế tạo trang bị [Đo O1, phần sau dấu … chưa đọc được].
+lack_gear = "Cần chọn đủ 2 loại nguyên liệu và Xu"
+level_to_craft = "Cần đạt cấp %{level} mới chế tạo được %{recipe}"
+# Câu chung khi thiếu nguyên liệu (project đặt); items: "20 Băng Tâm, 30 Kim Thạch".
+lacking = "Cần %{items} để chế tạo %{recipe}"
+# [Đo CR1] "Cần 20 Băng Tâm (đang có 2)".
+need_more = "Cần %{need} %{item} (đang có %{have})"
+
+received = "Bạn vừa nhận được %{item}"
+received_many = "Bạn vừa nhận được %{qty} %{item}"
+failed = "Chế tạo %{recipe} thất bại, mất %{lost}"

@@ -7,12 +7,17 @@ use std::time::Duration;
 
 use common::*;
 use game_core::data::{Catalog, Start};
-use game_core::ground::{DropBand, DropRoll, Ground, BAG_FULL, EXPIRED, GONE, NOT_YOURS, PICKED};
+use game_core::ground::{DropBand, DropRoll, Ground, EXPIRED, PICKED};
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, read_frame, write_frame, GroundRow};
 use game_storage::PgStore;
 use game_storage::{MemoryStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
+
+/// Câu người chơi thấy (`crates/i18n/locales/drops/vi.toml`).
+const BAG_FULL: &str = "Rương đồ không đủ ô trống";
+const GONE: &str = "Không thể thực hiện";
+const NOT_YOURS: &str = "Không thể nhặt vật phẩm của người khác";
 
 /// Mỗi trận thắng Lợn Rừng rơi đúng hai món: 137 Xu khóa và một Áo vải.
 fn arena() -> Catalog {

@@ -1,20 +1,23 @@
 //! Gói Chợ trời (README.md, bảng giao thức).
 
 use game_core::market::{
-    Page, CATEGORIES, FEE_PERCENT, LISTINGS_MAX, LIST_FEE, LIST_MS, MINE, PRICE_MAX, PRICE_MIN,
-    RULES,
+    rules, MarketLabel, Page, CATEGORIES, FEE_PERCENT, LISTINGS_MAX, LIST_FEE, LIST_MS, MINE,
+    PRICE_MAX, PRICE_MIN,
 };
 
 use crate::packets::gear::stat_lines;
 use crate::prelude::*;
+use crate::text::tr;
 
 pub(crate) fn info_body(counts: &[u32; 9]) -> Vec<u8> {
     let w = Writer::new().u8(CATEGORIES.len() as u8);
     CATEGORIES
         .iter()
         .enumerate()
-        .fold(w, |w, (i, name)| w.u8(i as u8).str(name).u32(counts[i]))
-        .str(RULES)
+        .fold(w, |w, (i, name)| {
+            w.u8(i as u8).str(&tr(name)).u32(counts[i])
+        })
+        .str(&tr(&rules()))
         .u64(LIST_FEE)
         .u16((LIST_MS / 3_600_000) as u16)
         .u8(FEE_PERCENT as u8)
@@ -24,17 +27,17 @@ pub(crate) fn info_body(counts: &[u32; 9]) -> Vec<u8> {
         .into_bytes()
 }
 
-pub(crate) fn category_name(category: u8) -> &'static str {
+pub(crate) fn category_name(category: u8) -> String {
     match category {
-        MINE => "Đang bán",
-        c => CATEGORIES.get(c as usize).copied().unwrap_or(""),
+        MINE => tr(&MarketLabel::Selling),
+        c => CATEGORIES.get(c as usize).map(tr).unwrap_or_default(),
     }
 }
 
 pub(crate) fn page_body(cat: &Catalog, p: &Page) -> Vec<u8> {
     let w = Writer::new()
         .u8(p.category)
-        .str(category_name(p.category))
+        .str(&category_name(p.category))
         .u16(p.pages)
         .u16(p.page)
         .u8(p.rows.len() as u8);

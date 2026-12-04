@@ -271,7 +271,11 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
 
     let got = ask(&mut a, c2s::MARKET_OPEN, &[]).await;
     let info = client::market_info(find(&got, s2c::MARKET_INFO)).unwrap();
-    assert_eq!(info.rules, market::RULES);
+    assert_eq!(
+        info.rules,
+        "Phí đăng bán 1.000 Xu, bán trong 24 giờ, phí chợ 5% khi bán được. Tiền bán được và vật phẩm hết hạn gửi về \
+         hộp thư."
+    );
     let swords_before = info.categories[0].2;
 
     let got = ask(&mut a, c2s::MARKET_SELL, &client::market_sell(2, 1, 999)).await;
@@ -450,7 +454,7 @@ async fn market_search_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, u
     let long = "a".repeat(market::QUERY_MAX + 1);
     assert_eq!(
         note(&search(&mut a, MINE, 0, &long).await),
-        market::QUERY_TOO_LONG
+        "Từ khoá tìm tối đa 32 ký tự"
     );
     assert_eq!(
         note(&search(&mut a, MINE, 3, "").await),

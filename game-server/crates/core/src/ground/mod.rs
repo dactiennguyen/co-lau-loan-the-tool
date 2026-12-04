@@ -8,21 +8,18 @@ use std::sync::Mutex;
 
 mod config;
 mod expect;
+mod messages;
 
 pub use config::*;
 pub use expect::*;
+pub use messages::{GroundError, GroundNotice};
 
-use crate::action::Outcome;
+use crate::action::{GameError, Outcome};
 use crate::data::{Catalog, MobDef};
 use crate::items::{self, Grant};
 use crate::model::Player;
 use crate::rng::Rng;
 use crate::wallet::{self, Currency};
-
-/// Câu của game gốc khi nhặt mà túi đầy [Đo: 373 lần trong log app 01–27/11].
-pub const BAG_FULL: &str = "Rương đồ không đủ ô trống";
-pub const GONE: &str = "Không thể thực hiện";
-pub const NOT_YOURS: &str = "Không thể nhặt vật phẩm của người khác";
 
 /// Lý do món rời khỏi đất (gói GroundRemove).
 pub const PICKED: u8 = 0;
@@ -145,21 +142,6 @@ pub struct GroundItem {
     pub dropped_at: u64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TakeError {
-    Gone,
-    NotYours,
-}
-
-impl TakeError {
-    pub fn text(self) -> &'static str {
-        match self {
-            TakeError::Gone => GONE,
-            TakeError::NotYours => NOT_YOURS,
-        }
-    }
-}
-
 #[derive(Debug, Default)]
 pub struct Placed {
     pub added: Vec<GroundItem>,
@@ -265,16 +247,16 @@ impl Ground {
     }
 
     /// Lấy ra khỏi đất dưới khoá: hai người cùng nhặt thì chỉ một người được.
-    pub fn take(&self, room: Room, id: u64, who: i64) -> Result<GroundItem, TakeError> {
+    pub fn take(&self, room: Room, id: u64, who: i64) -> Result<GroundItem, GroundError> {
         let now = self.now();
         let mut maps = self.lock();
-        let list = maps.get_mut(&room).ok_or(TakeError::Gone)?;
+        let list = maps.get_mut(&room).ok_or(GroundError::Gone)?;
         let i = list
             .iter()
             .position(|it| it.id == id && !self.expired(it, now))
-            .ok_or(TakeError::Gone)?;
+            .ok_or(GroundError::Gone)?;
         if list[i].owner != who && self.protect_left(&list[i], now) > 0 {
-            return Err(TakeError::NotYours);
+            return Err(GroundError::NotYours);
         }
         Ok(list.remove(i).expect("vừa tìm thấy"))
     }
@@ -319,30 +301,30 @@ pub fn name(cat: &Catalog, item_id: u32) -> String {
     }
 }
 
-pub fn received_text(cat: &Catalog, item_id: u32, qty: u32) -> String {
-    let what = name(cat, item_id);
+pub fn received(cat: &Catalog, item_id: u32, qty: u32) -> GroundNotice {
+    let item = name(cat, item_id);
     if Currency::of_item(item_id).is_some() {
-        format!(
-            "Bạn vừa nhận được {} {what}",
-            wallet::amount_text(qty as u64)
-        )
+        GroundNotice::ReceivedMoney {
+            amount: wallet::amount_text(qty as u64),
+            currency: item,
+        }
     } else if qty > 1 {
-        format!("Bạn vừa nhận được {qty} {what}")
+        GroundNotice::ReceivedMany { qty, item }
     } else {
-        format!("Bạn vừa nhận được {what}")
+        GroundNotice::Received { item }
     }
 }
 
-/// Túi không đủ chỗ thì `BAG_FULL`; người gọi trả món về đất.
+/// Túi không đủ chỗ thì `GroundError::BagFull`; người gọi trả món về đất.
 pub fn grant(
     cat: &Catalog,
     p: &mut Player,
     it: &GroundItem,
     out: &mut Outcome,
-) -> Result<(), String> {
+) -> Result<(), GameError> {
     if let Some(cur) = Currency::of_item(it.item_id) {
         if !wallet::fits(&p.character, cur, it.qty as u64) {
-            return Err(wallet::over_cap(cur));
+            return Err(wallet::over_cap(cur).into());
         }
         wallet::gain(&mut p.character, cur, it.qty as u64);
         out.character_changed = true;
@@ -357,11 +339,11 @@ pub fn grant(
             ..Grant::locked(it.item_id, it.qty.min(u16::MAX as u32) as u16)
         };
         if !items::give(cat, p, &[g]) {
-            return Err(BAG_FULL.into());
+            return Err(GroundError::BagFull.into());
         }
         out.bag_changed = true;
     }
-    out.notices.push(received_text(cat, it.item_id, it.qty));
+    out.notices.push(received(cat, it.item_id, it.qty));
     Ok(())
 }
 

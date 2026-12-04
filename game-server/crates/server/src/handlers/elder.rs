@@ -147,7 +147,7 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
                 if cat.luong_exchange != rates {
                     return Err(super::smith::SHOP_STALE.into());
                 }
-                shops::exchange(cat, p, npc, option, out).map_err(GameError::from)
+                shops::exchange(cat, p, npc, option, out)
             })
             .await
         }

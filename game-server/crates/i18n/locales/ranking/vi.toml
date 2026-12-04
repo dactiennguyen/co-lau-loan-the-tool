@@ -1,0 +1,4 @@
+# Bảng xếp hạng (docs/rules/ranking.md). Lỗi: core::ranking::RankingError.
+[ranking]
+# Hỏi tab không có, như s2c/1256 của game gốc.
+bad_tab = "Không thể thực hiện"

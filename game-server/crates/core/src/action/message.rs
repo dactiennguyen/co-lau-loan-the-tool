@@ -1,4 +1,9 @@
+use crate::craft::CraftNotice;
+use crate::ground::GroundNotice;
 use crate::inventory::InventoryNotice;
+use crate::market::MarketNotice;
+use crate::open::OpenNotice;
+use crate::shops::ShopsNotice;
 
 /// Lời hiển thị: khoá i18n (`<thư mục>.<tên>`, ví dụ `inventory.repaired`) và tham số (`%{tên}` trong câu).
 pub trait Msg {
@@ -16,6 +21,11 @@ pub(crate) const TEXT_KEY: &str = "common.text";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
     Inventory(InventoryNotice),
+    Shops(ShopsNotice),
+    Market(MarketNotice),
+    Craft(CraftNotice),
+    Ground(GroundNotice),
+    Open(OpenNotice),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
 }
@@ -34,6 +44,11 @@ impl Msg for Notice {
     fn key(&self) -> &'static str {
         match self {
             Self::Inventory(n) => n.key(),
+            Self::Shops(n) => n.key(),
+            Self::Market(n) => n.key(),
+            Self::Craft(n) => n.key(),
+            Self::Ground(n) => n.key(),
+            Self::Open(n) => n.key(),
             Self::Text(_) => TEXT_KEY,
         }
     }
@@ -41,6 +56,11 @@ impl Msg for Notice {
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
             Self::Inventory(n) => n.args(),
+            Self::Shops(n) => n.args(),
+            Self::Market(n) => n.args(),
+            Self::Craft(n) => n.args(),
+            Self::Ground(n) => n.args(),
+            Self::Open(n) => n.args(),
             Self::Text(s) => vec![("text", s.clone())],
         }
     }
@@ -61,6 +81,36 @@ impl From<&str> for Notice {
 impl From<InventoryNotice> for Notice {
     fn from(n: InventoryNotice) -> Self {
         Self::Inventory(n)
+    }
+}
+
+impl From<ShopsNotice> for Notice {
+    fn from(n: ShopsNotice) -> Self {
+        Self::Shops(n)
+    }
+}
+
+impl From<MarketNotice> for Notice {
+    fn from(n: MarketNotice) -> Self {
+        Self::Market(n)
+    }
+}
+
+impl From<CraftNotice> for Notice {
+    fn from(n: CraftNotice) -> Self {
+        Self::Craft(n)
+    }
+}
+
+impl From<GroundNotice> for Notice {
+    fn from(n: GroundNotice) -> Self {
+        Self::Ground(n)
+    }
+}
+
+impl From<OpenNotice> for Notice {
+    fn from(n: OpenNotice) -> Self {
+        Self::Open(n)
     }
 }
 

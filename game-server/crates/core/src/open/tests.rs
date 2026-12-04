@@ -1,4 +1,5 @@
 use super::*;
+use crate::action::Notice;
 use crate::model::{BagItem, Character};
 use crate::rng::Rng;
 
@@ -73,8 +74,15 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
     assert_eq!(
         out.notices,
         [
-            "Bạn vừa nhận được 327 Xu khóa",
-            "Đập Trứng Gà thành công, trừ 500 Xu khóa"
+            Notice::from(OpenNotice::ReceivedMoney {
+                amount: "327".into(),
+                currency: "Xu khóa".into()
+            }),
+            Notice::from(OpenNotice::Smashed {
+                item: "Trứng Gà".into(),
+                fee: "500".into(),
+                currency: "Xu khóa".into()
+            })
         ]
     );
     // dice.0 = 634: phần thứ hai, Búa Sửa Chữa, vào túi đã khoá.
@@ -87,7 +95,13 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
         0,
         "hết trứng, Búa vào ô vừa trống"
     );
-    assert_eq!(out.notices[0], "Bạn vừa nhận được 1 Búa Sửa Chữa");
+    assert_eq!(
+        out.notices[0],
+        Notice::from(OpenNotice::Received {
+            qty: 1,
+            item: "Búa Sửa Chữa".into()
+        })
+    );
 }
 
 #[test]
@@ -98,12 +112,14 @@ fn refusals_change_nothing() {
     let mut out = Outcome::default();
     assert_eq!(
         open(&cat, &mut p, 0, (0, 0, 0), &mut out).unwrap_err(),
-        "Bạn không đủ Xu khóa để đập trứng"
+        GameError::from(OpenError::LackFee {
+            currency: "Xu khóa".into()
+        })
     );
     assert_eq!(p, before);
     assert_eq!(
         open(&cat, &mut p, 5, (0, 0, 0), &mut out).unwrap_err(),
-        NO_ITEM
+        GameError::from(CommonError::SlotEmpty)
     );
     // Túi 42 ô, còn 2 ô trống: thiếu chỗ.
     let mut full = with_egg(&cat, 10_000);
@@ -117,14 +133,16 @@ fn refusals_change_nothing() {
     }
     assert_eq!(
         open(&cat, &mut full, 0, (0, 0, 0), &mut out).unwrap_err(),
-        NEED_ROOM
+        GameError::from(OpenError::NeedRoom { slots: 3 })
     );
     // Món không có trong [[open]].
     let mut stone = with_egg(&cat, 10_000);
     stone.bag[0].item_id = 411;
     assert_eq!(
         open(&cat, &mut stone, 0, (0, 0, 0), &mut out).unwrap_err(),
-        "Đá cấp 1 không mở được"
+        GameError::from(OpenError::NotOpenable {
+            item: "Đá cấp 1".into()
+        })
     );
 }
 
@@ -252,8 +270,13 @@ fn free_chests_say_opened_and_cost_nothing() {
     assert_eq!(
         out.notices,
         [
-            "Bạn vừa nhận được 1 Đá cấp 8",
-            "Mở Rương Đá Nâng Cấp thành công"
+            Notice::from(OpenNotice::Received {
+                qty: 1,
+                item: "Đá cấp 8".into()
+            }),
+            Notice::from(OpenNotice::Opened {
+                item: "Rương Đá Nâng Cấp".into()
+            })
         ]
     );
     assert!(p.bag.iter().any(|b| b.item_id == 418 && b.locked));
@@ -312,8 +335,13 @@ fn a_chest_gives_gear_by_level_gender_and_element() {
     assert_eq!(
         out.notices,
         [
-            format!("Bạn vừa nhận được 1 {} +12", cat.item_name(b.item_id)),
-            "Mở Lam Thiết Bảo Rương thành công".to_string(),
+            Notice::from(OpenNotice::ReceivedGearPlus {
+                item: cat.item_name(b.item_id),
+                plus: 12
+            }),
+            Notice::from(OpenNotice::Opened {
+                item: "Lam Thiết Bảo Rương".into()
+            }),
         ]
     );
     // Xích Long: +16, đồ cấp 101.
@@ -329,15 +357,21 @@ fn a_chest_gives_gear_by_level_gender_and_element() {
 #[test]
 fn chests_refuse_below_their_level() {
     let cat = Catalog::builtin();
-    for (item, level, text) in [
-        (720, 50, "Cần đạt cấp 51 mới mở được Lam Thiết Bảo Rương"),
-        (721, 100, "Cần đạt cấp 101 mới mở được Tử Kim Bảo Rương"),
-        (722, 100, "Cần đạt cấp 101 mới mở được Xích Long Bảo Rương"),
+    for (item, level, need, name) in [
+        (720, 50, 51, "Lam Thiết Bảo Rương"),
+        (721, 100, 101, "Tử Kim Bảo Rương"),
+        (722, 100, 101, "Xích Long Bảo Rương"),
     ] {
         let mut p = holding(item, level, 0, 1);
         let before = p.clone();
         let err = open(&cat, &mut p, 0, (0, 0, 0), &mut Outcome::default()).unwrap_err();
-        assert_eq!(err, text);
+        assert_eq!(
+            err,
+            GameError::from(OpenError::LevelToOpen {
+                level: need,
+                item: name.into()
+            })
+        );
         assert_eq!(p, before, "không mất gì");
         let mut p = holding(item, level + 1, 0, 1);
         assert!(open(&cat, &mut p, 0, (0, 0, 0), &mut Outcome::default()).is_ok());

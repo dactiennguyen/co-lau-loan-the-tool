@@ -109,10 +109,10 @@ pub(crate) async fn pick_up<W: AsyncWrite + Unpin>(
     let map = (pos.map, presence::zone(conn));
     let it = match shared.ground.take(map, id, who) {
         Ok(it) => it,
-        Err(e) => return notice(w, e.text()).await,
+        Err(e) => return notice_with(w, &e).await,
     };
     let done = act(w, shared, conn, peer, |cat, p, out| {
-        ground::grant(cat, p, &it, out).map_err(GameError::from)
+        ground::grant(cat, p, &it, out)
     })
     .await;
     match done {

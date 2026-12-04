@@ -1,6 +1,6 @@
 //! Chợ trời: bản đồ nào cũng được; đổi túi, tiền thì không trong trận (`docs/rules/market.md`).
 
-use game_core::market::{self, Filter, Sort, MINE};
+use game_core::market::{self, Filter, MarketError, MarketNotice, Sort, MINE};
 
 use super::mail::{db, push, refresh};
 use crate::packets::mail::{new_body, unread_body};
@@ -41,7 +41,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return bad_layout(w, &packet).await;
             }
             if category != MINE && category as usize >= market::CATEGORIES.len() {
-                return notice(w, "Không có mục này").await;
+                return notice_with(w, &MarketError::NoCategory).await;
             }
             send_page(w, shared, me, peer, category, page, &Filter::default()).await
         }
@@ -56,14 +56,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return bad_layout(w, &packet).await;
             }
             if category != MINE && category as usize >= market::CATEGORIES.len() {
-                return notice(w, "Không có mục này").await;
+                return notice_with(w, &MarketError::NoCategory).await;
             }
             let Some(sort) = Sort::from_u8(sort) else {
-                return notice(w, "Không có cách xếp này").await;
+                return notice_with(w, &MarketError::NoSort).await;
             };
             let items = match market::matching_items(&cat, &query) {
                 Ok(v) => v,
-                Err(e) => return notice(w, &e).await,
+                Err(e) => return notice_with(w, &e).await,
             };
             let filter = Filter { items, sort };
             send_page(w, shared, me, peer, category, page, &filter).await
@@ -93,7 +93,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             refresh(w, shared, conn, peer, &t.bag_before, &t.bag, None).await?;
             let body = listed_body(t.listing.id, slot, t.listing.item.qty);
             send(w, s2c::MARKET_LISTED, &body).await?;
-            notice(w, "Rao bán vật phẩm thành công").await
+            notice_with(w, &MarketNotice::Listed).await
         }
         c2s::MARKET_BUY | c2s::MARKET_CANCEL | c2s::MARKET_EXTEND => {
             let Some(id) = rd.u64().filter(|_| rd.done()) else {
@@ -108,7 +108,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return Ok(());
             };
             refresh(w, shared, conn, peer, &t.bag_before, &t.bag, None).await?;
-            let name = cat.item_name(t.listing.item.item_id);
+            let item = cat.item_name(t.listing.item.item_id);
             match opcode {
                 c2s::MARKET_BUY => {
                     send(w, s2c::MARKET_BOUGHT, &id_body(id)).await?;
@@ -124,14 +124,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                         Some((_, m)) => {
                             send(w, s2c::MAIL_NEW, &new_body(m, now)).await?;
                             send(w, s2c::MAIL_UNREAD, &unread_body(true)).await?;
-                            notice(w, &format!("Rương đã đầy, {name} đã gửi về hộp thư")).await
+                            notice_with(w, &MarketNotice::CancelledToMail { item }).await
                         }
-                        None => notice(w, &format!("Đã nhận lại vật phẩm {name}")).await,
+                        None => notice_with(w, &MarketNotice::Cancelled { item }).await,
                     }
                 }
                 _ => {
                     send_page(w, shared, me, peer, MINE, 1, &Filter::default()).await?;
-                    notice(w, "Gia hạn vật phẩm thành công").await
+                    notice_with(w, &MarketNotice::Extended).await
                 }
             }
         }

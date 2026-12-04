@@ -1,0 +1,29 @@
+# Chợ trời (docs/rules/market.md).
+# Lỗi: core::market::MarketError; thông báo: core::market::MarketNotice; chữ trong gói: MarketLabel, MarketCategory.
+[market]
+no_category = "Không có mục này"
+no_sort = "Không có cách xếp này"
+query_too_long = "Từ khoá tìm tối đa %{max} ký tự"
+
+listed = "Rao bán vật phẩm thành công"
+# Thu hồi mà túi đầy: món về hòm thư [Đoán].
+cancelled_to_mail = "Rương đã đầy, %{item} đã gửi về hộp thư"
+cancelled = "Đã nhận lại vật phẩm %{item}"
+extended = "Gia hạn vật phẩm thành công"
+
+# Gói MarketInfo.
+rules = "Phí đăng bán %{fee} Xu, bán trong %{hours} giờ, phí chợ %{percent}% khi bán được. Tiền bán được và vật phẩm hết hạn gửi về hộp thư."
+# Gói MarketPage, mục 255: món của chính mình.
+selling = "Đang bán"
+
+# Tên mục (mã mục 0–8).
+[market.category]
+weapon = "Vũ Khí"
+hat = "Nón"
+shoes = "Giày"
+armor = "Giáp"
+necklace = "Dây Chuyền"
+ring = "Nhẫn"
+other = "Vật Phẩm Khác"
+gems = "Đá Quý"
+supplies = "Vật Dụng"

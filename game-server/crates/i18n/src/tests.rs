@@ -6,7 +6,13 @@ use std::path::Path;
 
 use game_core::action::{CommonError, Msg, Notice, ProtocolError};
 use game_core::common::Quality;
+use game_core::craft::{CraftError, CraftNotice};
+use game_core::ground::{GroundError, GroundNotice};
 use game_core::inventory::{InventoryError, InventoryNotice};
+use game_core::market::{MarketCategory, MarketError, MarketLabel, MarketNotice};
+use game_core::open::{OpenError, OpenNotice};
+use game_core::ranking::RankingError;
+use game_core::shops::{ShopsError, ShopsNotice};
 use strum::IntoEnumIterator;
 
 use super::*;
@@ -22,6 +28,19 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<Quality>(&mut v);
     each::<InventoryError>(&mut v);
     each::<InventoryNotice>(&mut v);
+    each::<ShopsError>(&mut v);
+    each::<ShopsNotice>(&mut v);
+    each::<MarketError>(&mut v);
+    each::<MarketNotice>(&mut v);
+    each::<MarketLabel>(&mut v);
+    each::<MarketCategory>(&mut v);
+    each::<CraftError>(&mut v);
+    each::<CraftNotice>(&mut v);
+    each::<GroundError>(&mut v);
+    each::<GroundNotice>(&mut v);
+    each::<OpenError>(&mut v);
+    each::<OpenNotice>(&mut v);
+    each::<RankingError>(&mut v);
     v
 }
 
@@ -408,6 +427,229 @@ fn texts_unchanged() {
             "Đã bán 2 Bình máu nhỏ được 1.000 Xu",
         ),
         (Box::new(Quality::Rare), "Hiếm"),
+        // Cửa hàng NPC, Đổi lượng.
+        (Box::new(ShopsError::NoShop), "Không có cửa hàng này"),
+        (Box::new(ShopsError::NoRow), "Cửa hàng không có món này"),
+        (Box::new(ShopsError::BadQty), "Số lượng không chính xác!"),
+        (
+            Box::new(ShopsError::NotEnough {
+                currency: s("Xu khóa"),
+            }),
+            "Không đủ Xu khóa để thực hiện",
+        ),
+        (
+            Box::new(ShopsError::BagFull),
+            "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa",
+        ),
+        (
+            Box::new(ShopsError::NoExchange {
+                npc: s("Bà Tư Hạnh"),
+            }),
+            "Bà Tư Hạnh không đổi lượng",
+        ),
+        (
+            Box::new(ShopsError::ComeCloser {
+                npc: s("Hướng Lão"),
+            }),
+            "Hãy lại gần Hướng Lão",
+        ),
+        (Box::new(ShopsError::NoOption), "Không có lựa chọn này"),
+        (
+            Box::new(ShopsNotice::Bought {
+                qty: 1,
+                item: s("Túi vải cấp 3"),
+            }),
+            "Bạn vừa mua thành công! 1 Túi vải cấp 3",
+        ),
+        (
+            Box::new(ShopsNotice::Exchanged {
+                amount: s("55.000"),
+                currency: s("Xu khóa"),
+            }),
+            "Bạn vừa nhận được 55.000 Xu khóa",
+        ),
+        // Chợ trời.
+        (Box::new(MarketError::NoCategory), "Không có mục này"),
+        (Box::new(MarketError::NoSort), "Không có cách xếp này"),
+        (
+            Box::new(MarketError::QueryTooLong {
+                max: game_core::market::QUERY_MAX,
+            }),
+            "Từ khoá tìm tối đa 32 ký tự",
+        ),
+        (Box::new(MarketNotice::Listed), "Rao bán vật phẩm thành công"),
+        (
+            Box::new(MarketNotice::CancelledToMail {
+                item: s("Kiếm gỗ"),
+            }),
+            "Rương đã đầy, Kiếm gỗ đã gửi về hộp thư",
+        ),
+        (
+            Box::new(MarketNotice::Cancelled {
+                item: s("Kiếm gỗ"),
+            }),
+            "Đã nhận lại vật phẩm Kiếm gỗ",
+        ),
+        (Box::new(MarketNotice::Extended), "Gia hạn vật phẩm thành công"),
+        (
+            Box::new(game_core::market::rules()),
+            "Phí đăng bán 1.000 Xu, bán trong 24 giờ, phí chợ 5% khi bán được. Tiền bán được và vật phẩm hết hạn gửi về \
+             hộp thư.",
+        ),
+        (Box::new(MarketLabel::Selling), "Đang bán"),
+        (Box::new(MarketCategory::Weapon), "Vũ Khí"),
+        (Box::new(MarketCategory::Hat), "Nón"),
+        (Box::new(MarketCategory::Shoes), "Giày"),
+        (Box::new(MarketCategory::Armor), "Giáp"),
+        (Box::new(MarketCategory::Necklace), "Dây Chuyền"),
+        (Box::new(MarketCategory::Ring), "Nhẫn"),
+        (Box::new(MarketCategory::Other), "Vật Phẩm Khác"),
+        (Box::new(MarketCategory::Gems), "Đá Quý"),
+        (Box::new(MarketCategory::Supplies), "Vật Dụng"),
+        // Chế tạo.
+        (Box::new(CraftError::NoRecipe), "Không có công thức này"),
+        (
+            Box::new(CraftError::LackGear),
+            "Cần chọn đủ 2 loại nguyên liệu và Xu",
+        ),
+        (
+            Box::new(CraftError::LevelToCraft {
+                level: 51,
+                recipe: s("Nón Bậc II"),
+            }),
+            "Cần đạt cấp 51 mới chế tạo được Nón Bậc II",
+        ),
+        (
+            Box::new(CraftError::Lacking {
+                items: s("20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch"),
+                recipe: s("Băng Kiếm"),
+            }),
+            "Cần 20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch để chế tạo Băng Kiếm",
+        ),
+        (
+            Box::new(CraftError::NeedMore {
+                need: 20,
+                item: s("Băng Tâm"),
+                have: 2,
+            }),
+            "Cần 20 Băng Tâm (đang có 2)",
+        ),
+        (
+            Box::new(CraftNotice::Received {
+                item: s("Nhẫn Bậc I"),
+            }),
+            "Bạn vừa nhận được Nhẫn Bậc I",
+        ),
+        (
+            Box::new(CraftNotice::ReceivedMany {
+                qty: 2,
+                item: s("Băng Kiếm"),
+            }),
+            "Bạn vừa nhận được 2 Băng Kiếm",
+        ),
+        (
+            Box::new(CraftNotice::Failed {
+                recipe: s("Cánh Tiên"),
+                lost: s("1 Lông Vũ, 50 Kim Thạch, 50 Huyết Thạch"),
+            }),
+            "Chế tạo Cánh Tiên thất bại, mất 1 Lông Vũ, 50 Kim Thạch, 50 Huyết Thạch",
+        ),
+        // Đồ rơi.
+        (Box::new(GroundError::Gone), "Không thể thực hiện"),
+        (
+            Box::new(GroundError::NotYours),
+            "Không thể nhặt vật phẩm của người khác",
+        ),
+        (Box::new(GroundError::BagFull), "Rương đồ không đủ ô trống"),
+        (
+            Box::new(GroundNotice::Received {
+                item: s("Áo vải"),
+            }),
+            "Bạn vừa nhận được Áo vải",
+        ),
+        (
+            Box::new(GroundNotice::ReceivedMany {
+                qty: 2,
+                item: s("Bình máu nhỏ"),
+            }),
+            "Bạn vừa nhận được 2 Bình máu nhỏ",
+        ),
+        (
+            Box::new(GroundNotice::ReceivedMoney {
+                amount: s("1.639"),
+                currency: s("Xu khóa"),
+            }),
+            "Bạn vừa nhận được 1.639 Xu khóa",
+        ),
+        // Đập trứng, mở rương.
+        (
+            Box::new(OpenError::NotOpenable {
+                item: s("Đá cấp 1"),
+            }),
+            "Đá cấp 1 không mở được",
+        ),
+        (
+            Box::new(OpenError::LevelToOpen {
+                level: 51,
+                item: s("Lam Thiết Bảo Rương"),
+            }),
+            "Cần đạt cấp 51 mới mở được Lam Thiết Bảo Rương",
+        ),
+        (
+            Box::new(OpenError::NeedRoom {
+                slots: game_core::open::FREE_SLOTS,
+            }),
+            "Cần ít nhất 3 ô trống trong hành trang để đập trứng",
+        ),
+        (
+            Box::new(OpenError::LackFee {
+                currency: s("Xu khóa"),
+            }),
+            "Bạn không đủ Xu khóa để đập trứng",
+        ),
+        (
+            Box::new(OpenNotice::ReceivedGear {
+                item: s("Nón Bậc II"),
+            }),
+            "Bạn vừa nhận được 1 Nón Bậc II",
+        ),
+        (
+            Box::new(OpenNotice::ReceivedGearPlus {
+                item: s("Nón Bậc II"),
+                plus: 12,
+            }),
+            "Bạn vừa nhận được 1 Nón Bậc II +12",
+        ),
+        (
+            Box::new(OpenNotice::ReceivedMoney {
+                amount: s("327"),
+                currency: s("Xu khóa"),
+            }),
+            "Bạn vừa nhận được 327 Xu khóa",
+        ),
+        (
+            Box::new(OpenNotice::Received {
+                qty: 1,
+                item: s("Búa Sửa Chữa"),
+            }),
+            "Bạn vừa nhận được 1 Búa Sửa Chữa",
+        ),
+        (
+            Box::new(OpenNotice::Opened {
+                item: s("Rương Đá Nâng Cấp"),
+            }),
+            "Mở Rương Đá Nâng Cấp thành công",
+        ),
+        (
+            Box::new(OpenNotice::Smashed {
+                item: s("Trứng Gà"),
+                fee: s("500"),
+                currency: s("Xu khóa"),
+            }),
+            "Đập Trứng Gà thành công, trừ 500 Xu khóa",
+        ),
+        // Bảng xếp hạng.
+        (Box::new(RankingError::BadTab), "Không thể thực hiện"),
     ];
     for (m, want) in cases {
         assert_eq!(vi(m.as_ref()), want, "{}", m.key());

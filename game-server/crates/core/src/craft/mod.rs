@@ -1,19 +1,17 @@
 //! Chế tạo ở Pháp sư: trang bị Bậc I–III (6 loại), cánh, Băng Kiếm. Luật: docs/rules/craft.md
 
 mod config;
+mod messages;
 
 pub use config::*;
+pub use messages::{CraftError, CraftNotice};
 
-use crate::action::Outcome;
+use crate::action::{GameError, Outcome};
 use crate::data::Catalog;
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
 use crate::rng::Rng;
 use crate::wallet::{self, amount_text, Currency};
-
-pub const NO_RECIPE: &str = "Không có công thức này";
-/// Game gốc, `s2c/0` khi thiếu nguyên liệu hay Xu ở cửa sổ Chế tạo trang bị [Đo O1, phần sau dấu … chưa đọc được].
-pub const LACK_GEAR: &str = "Cần chọn đủ 2 loại nguyên liệu và Xu";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Crafted {
@@ -35,7 +33,7 @@ pub fn def(cat: &Catalog, id: u16) -> Option<&CraftDef> {
 }
 
 /// Bảng công thức (gói CraftList): phải đứng gần Pháp sư.
-pub fn list<'a>(cat: &'a Catalog, p: &Player) -> Result<&'a [CraftDef], String> {
+pub fn list<'a>(cat: &'a Catalog, p: &Player) -> Result<&'a [CraftDef], GameError> {
     crate::smith::at_smith(cat, p)?;
     Ok(&cat.crafts)
 }
@@ -66,21 +64,30 @@ pub fn can_make(p: &Player, c: &CraftDef) -> bool {
         && fee_currency(p, c).is_some()
 }
 
-fn lacking(cat: &Catalog, p: &Player, c: &CraftDef) -> String {
-    let general = || format!("Cần {} để chế tạo {}", list_text(cat, &c.inputs), c.name);
+fn lacking(cat: &Catalog, p: &Player, c: &CraftDef) -> GameError {
+    let general = || CraftError::Lacking {
+        items: list_text(cat, &c.inputs),
+        recipe: c.name.clone(),
+    };
     match c.group {
-        GROUP_GEAR => LACK_GEAR.into(),
+        GROUP_GEAR => CraftError::LackGear,
         GROUP_ICE_SWORD => {
             // [Đo CR1] "Cần 20 Băng Tâm (đang có 2)"; thiếu Kim, Huyết thì câu chung (project đặt).
             let (id, q) = c.inputs[0];
             let have = items::count(&p.bag, id);
             if have < q as u32 {
-                return format!("Cần {q} {} (đang có {have})", cat.item_name(id));
+                return CraftError::NeedMore {
+                    need: q,
+                    item: cat.item_name(id),
+                    have,
+                }
+                .into();
             }
             general()
         }
         _ => general(),
     }
+    .into()
 }
 
 fn locked_count(bag: &[BagItem], ids: &[u32]) -> u32 {
@@ -120,17 +127,18 @@ pub fn craft(
     times: u16,
     seed: u64,
     out: &mut Outcome,
-) -> Result<Crafted, String> {
+) -> Result<Crafted, GameError> {
     crate::smith::at_smith(cat, p)?;
-    let c = def(cat, id).ok_or(NO_RECIPE)?;
+    let c = def(cat, id).ok_or(CraftError::NoRecipe)?;
     if p.character.level < c.level {
-        return Err(format!(
-            "Cần đạt cấp {} mới chế tạo được {}",
-            c.level, c.name
-        ));
+        return Err(CraftError::LevelToCraft {
+            level: c.level,
+            recipe: c.name.clone(),
+        }
+        .into());
     }
     if times != 1 {
-        return Err(NO_RECIPE.into());
+        return Err(CraftError::NoRecipe.into());
     }
     let fee = match fee_currency(p, c) {
         Some(fee) if can_make(p, c) => fee,
@@ -163,7 +171,7 @@ pub fn craft(
     if ok {
         let g = match c.output.slot {
             Some(_) => {
-                let item = pick_gear(cat, p, c, &mut rng).ok_or(NO_RECIPE)?;
+                let item = pick_gear(cat, p, c, &mut rng).ok_or(CraftError::NoRecipe)?;
                 Grant {
                     locked,
                     element: crate::ground::ELEMENTS[rng.below(crate::ground::ELEMENTS.len())],
@@ -182,21 +190,20 @@ pub fn craft(
             },
         };
         if !items::give(cat, p, std::slice::from_ref(&g)) {
-            return Err(crate::ground::BAG_FULL.into());
+            return Err(crate::ground::GroundError::BagFull.into());
         }
-        let name = cat.item_name(g.item_id);
+        let item = cat.item_name(g.item_id);
         out.notices.push(match g.qty {
-            1 => format!("Bạn vừa nhận được {name}"),
-            q => format!("Bạn vừa nhận được {q} {name}"),
+            1 => CraftNotice::Received { item },
+            qty => CraftNotice::ReceivedMany { qty, item },
         });
         made.successes = 1;
         made.items.push(g.item_id);
     } else {
-        out.notices.push(format!(
-            "Chế tạo {} thất bại, mất {}",
-            c.name,
-            list_text(cat, take)
-        ));
+        out.notices.push(CraftNotice::Failed {
+            recipe: c.name.clone(),
+            lost: list_text(cat, take),
+        });
     }
     out.bag_changed = true;
     out.character_changed |= c.xu > 0;
