@@ -14,8 +14,11 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{at_smith, finish, plus_name, received, Done, Quote, BAG_NO_ROOM, NOT_SUITABLE};
-use crate::action::Outcome;
+use super::{
+    finish, near_smith, plus_name, received, Done, Quote, QuoteLine, SmithDone, SmithError,
+    SmithLine,
+};
+use crate::action::{GameError, Outcome};
 use crate::data::{Catalog, EquipSlot};
 use crate::gear::{Line, Stat};
 use crate::items::{self, Grant};
@@ -262,40 +265,38 @@ fn lower_first(s: &str) -> String {
 }
 
 /// Lời cửa sổ Khai Linh lúc trống.
-pub fn open_prompt(cat: &Catalog) -> String {
+pub fn open_prompt(cat: &Catalog) -> SmithError {
     let s = &cat.smith.spirit;
-    format!(
-        "Khai Linh: 1 thú cưng và {} {}\nMỗi lần +1 (tối đa +{}), thêm % một chỉ số ngẫu nhiên\nThường {}%, Hiếm {}%, Quý {}%, Sử Thi {}%",
-        s.cost,
-        cat.item_name(s.pill),
-        s.max_level,
-        s.step[0],
-        s.step[1],
-        s.step[2],
-        s.step[3]
-    )
-}
-
-/// Lời cửa sổ Tẩy Linh lúc trống.
-pub fn wash_prompt(cat: &Catalog) -> String {
-    format!(
-        "Tẩy Linh: 1 thú cưng và 1 {}\nThú về +0, xoá hết các dòng Khai Linh",
-        cat.item_name(cat.smith.spirit.wash)
-    )
-}
-
-/// Lời cửa sổ Phóng sinh lúc trống.
-pub fn release_prompt(cat: &Catalog) -> String {
-    match cat.smith.spirit.release_refund {
-        0 => "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn".into(),
-        n => format!(
-            "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại {n} {} mỗi cấp +",
-            cat.item_name(cat.smith.spirit.pill)
-        ),
+    SmithError::OpenPrompt {
+        cost: s.cost,
+        pill: cat.item_name(s.pill),
+        max: s.max_level,
+        common: s.step[0],
+        rare: s.step[1],
+        precious: s.step[2],
+        epic: s.step[3],
     }
 }
 
-pub fn prompt(cat: &Catalog, job: SpiritJob) -> String {
+/// Lời cửa sổ Tẩy Linh lúc trống.
+pub fn wash_prompt(cat: &Catalog) -> SmithError {
+    SmithError::WashPrompt {
+        item: cat.item_name(cat.smith.spirit.wash),
+    }
+}
+
+/// Lời cửa sổ Phóng sinh lúc trống.
+pub fn release_prompt(cat: &Catalog) -> SmithError {
+    match cat.smith.spirit.release_refund {
+        0 => SmithError::ReleasePrompt,
+        n => SmithError::ReleasePromptRefund {
+            n,
+            item: cat.item_name(cat.smith.spirit.pill),
+        },
+    }
+}
+
+pub fn prompt(cat: &Catalog, job: SpiritJob) -> SmithError {
     match job {
         SpiritJob::Open => open_prompt(cat),
         SpiritJob::Wash => wash_prompt(cat),
@@ -310,11 +311,11 @@ struct Placed {
     item: Option<BagItem>,
 }
 
-fn place(cat: &Catalog, p: &Player, job: SpiritJob, slots: &[u8]) -> Result<Placed, String> {
-    at_smith(cat, p)?;
+fn place(cat: &Catalog, p: &Player, job: SpiritJob, slots: &[u8]) -> Result<Placed, GameError> {
+    near_smith(cat, p)?;
     let empty = || prompt(cat, job);
     if slots.is_empty() || slots.len() > job.slots() {
-        return Err(empty());
+        return Err(empty().into());
     }
     let s = &cat.smith.spirit;
     let role = match job {
@@ -328,7 +329,7 @@ fn place(cat: &Catalog, p: &Player, job: SpiritJob, slots: &[u8]) -> Result<Plac
     };
     for (i, &slot) in slots.iter().enumerate() {
         if slots[..i].contains(&slot) {
-            return Err(empty());
+            return Err(empty().into());
         }
         let b = items::at(&p.bag, slot).ok_or_else(empty)?;
         let at = if is_pet(cat, b.item_id) {
@@ -336,16 +337,16 @@ fn place(cat: &Catalog, p: &Player, job: SpiritJob, slots: &[u8]) -> Result<Plac
         } else if role == Some(b.item_id) {
             &mut out.item
         } else {
-            return Err(NOT_SUITABLE.into());
+            return Err(SmithError::NotSuitable.into());
         };
         if at.replace(b).is_some() {
-            return Err(empty());
+            return Err(empty().into());
         }
     }
     Ok(out)
 }
 
-fn need_pet(cat: &Catalog, job: SpiritJob, placed: &Placed) -> Result<BagItem, String> {
+fn need_pet(cat: &Catalog, job: SpiritJob, placed: &Placed) -> Result<BagItem, SmithError> {
     placed.pet.ok_or_else(|| prompt(cat, job))
 }
 
@@ -360,7 +361,7 @@ fn pet_grant(pet: &BagItem, roll: u32, plus: u8, locked: bool) -> Grant {
     }
 }
 
-fn spirit_quote(text: String, preview: Vec<Grant>, p: &Player) -> Quote {
+fn spirit_quote(text: Vec<QuoteLine>, preview: Vec<Grant>, p: &Player) -> Quote {
     let q = Quote {
         ready: false,
         text,
@@ -373,11 +374,10 @@ fn spirit_quote(text: String, preview: Vec<Grant>, p: &Player) -> Quote {
     finish(q, p, Ok(()))
 }
 
-fn locked_note(pet: &BagItem, by: bool, what: &str) -> String {
+/// Dòng "Dùng … khoá thì thú cưng khoá giao dịch" khi món `what` khoá mà thú chưa khoá.
+fn locked_note(text: &mut Vec<QuoteLine>, pet: &BagItem, by: bool, what: String) {
     if by && !pet.locked {
-        format!("\nDùng {what} khoá thì thú cưng khoá giao dịch")
-    } else {
-        String::new()
+        text.push(SmithLine::PetLockedNote { item: what }.into());
     }
 }
 
@@ -387,12 +387,12 @@ fn level(pet: &BagItem) -> u8 {
 }
 
 /// Đổi thú ở ô `slot`: mã bốc, cấp +, khoá thêm.
-fn set_pet(p: &mut Player, slot: u8, roll: u32, plus: u8, lock: bool) -> Result<(), String> {
+fn set_pet(p: &mut Player, slot: u8, roll: u32, plus: u8, lock: bool) -> Result<(), SmithError> {
     let b = p
         .bag
         .iter_mut()
         .find(|b| b.slot == slot)
-        .ok_or(NOT_SUITABLE)?;
+        .ok_or(SmithError::NotSuitable)?;
     b.roll = roll;
     b.plus = plus;
     b.locked |= lock;
@@ -408,24 +408,38 @@ pub struct OpenPlan {
     pub level: u8,
 }
 
-pub fn plan_open(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<OpenPlan, String> {
+pub fn plan_open(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<OpenPlan, GameError> {
     let placed = place(cat, p, SpiritJob::Open, slots)?;
     let pet = need_pet(cat, SpiritJob::Open, &placed)?;
     let s = &cat.smith.spirit;
     let name = plus_name(cat, pet.item_id, pet.plus);
     let level = level(&pet);
     if level >= s.max_level {
-        return Err(format!("{name} đã đạt cấp tối đa (+{})", s.max_level));
+        return Err(SmithError::SpiritMaxed {
+            pet: name,
+            max: s.max_level,
+        }
+        .into());
     }
     let pill_name = cat.item_name(s.pill);
     let Some(pill) = placed.item else {
-        return Err(format!("Khai Linh: {name}\nCần {} {pill_name}", s.cost));
+        return Err(SmithError::OpenNeedPill {
+            pet: name,
+            cost: s.cost,
+            pill: pill_name,
+        }
+        .into());
     };
     if pill.qty < s.cost {
-        return Err(format!("Cần {} {pill_name} (đang có {})", s.cost, pill.qty));
+        return Err(SmithError::NeedItems {
+            need: s.cost,
+            item: pill_name,
+            have: pill.qty,
+        }
+        .into());
     }
     if spirit_eligible(cat, pet.item_id).is_empty() {
-        return Err(NOT_SUITABLE.into());
+        return Err(SmithError::NotSuitable.into());
     }
     Ok(OpenPlan {
         pet,
@@ -441,16 +455,26 @@ pub fn quote_open(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
         Err(e) => return Quote::refused(e),
     };
     let pill_name = cat.item_name(plan.pill.item_id);
-    let text = format!(
-        "Khai Linh: {}\n+{} → +{}: thêm {}% một chỉ số ngẫu nhiên\n{pill_name}: {}/{}\nTỉ lệ thành công: 100%{}",
-        plus_name(cat, plan.pet.item_id, plan.pet.plus),
-        plan.level,
-        plan.level + 1,
-        spirit_step(cat, plan.pet.quality),
-        plan.pill.qty,
-        plan.cost,
-        locked_note(&plan.pet, plan.pill.locked, &pill_name),
-    );
+    let mut text = vec![
+        SmithLine::OpenHeader {
+            pet: plus_name(cat, plan.pet.item_id, plan.pet.plus),
+        }
+        .into(),
+        SmithLine::OpenStep {
+            level: plan.level,
+            next: plan.level + 1,
+            pct: spirit_step(cat, plan.pet.quality),
+        }
+        .into(),
+        SmithLine::ItemCount {
+            item: pill_name.clone(),
+            have: plan.pill.qty,
+            need: plan.cost,
+        }
+        .into(),
+        SmithLine::Rate { rate: 100 }.into(),
+    ];
+    locked_note(&mut text, &plan.pet, plan.pill.locked, pill_name);
     let preview = vec![pet_grant(
         &plan.pet,
         plan.pet.roll,
@@ -467,24 +491,23 @@ pub fn spirit_open(
     slots: &[u8],
     random: u32,
     out: &mut Outcome,
-) -> Result<Done, String> {
+) -> Result<Done, GameError> {
     let plan = plan_open(cat, p, slots)?;
     let before = p.bag.clone();
-    let i = spirit_pick(cat, plan.pet.item_id, random).ok_or(NOT_SUITABLE)?;
+    let i = spirit_pick(cat, plan.pet.item_id, random).ok_or(SmithError::NotSuitable)?;
     let mut picks = spirit_picks(plan.pet.roll);
     picks.push(i as u8);
     let plus = plan.level + 1;
-    items::take_at(&mut p.bag, plan.pill.slot, plan.cost).ok_or(NOT_SUITABLE)?;
+    items::take_at(&mut p.bag, plan.pill.slot, plan.cost).ok_or(SmithError::NotSuitable)?;
     set_pet(p, plan.pet.slot, pack(&picks), plus, plan.pill.locked)?;
     out.bag_changed = true;
     Ok(Done {
         success: true,
-        text: format!(
-            "Khai Linh thành công! {}: thêm {}% {}",
-            plus_name(cat, plan.pet.item_id, plus),
-            spirit_step(cat, plan.pet.quality),
-            lower_first(cat.smith.spirit.pool[i].stat.name())
-        ),
+        text: SmithDone::SpiritOpen {
+            pet: plus_name(cat, plan.pet.item_id, plus),
+            pct: spirit_step(cat, plan.pet.quality),
+            stat: lower_first(cat.smith.spirit.pool[i].stat.name()),
+        },
         items: received(&before, &p.bag),
     })
 }
@@ -496,19 +519,20 @@ pub struct WashPlan {
     pub level: u8,
 }
 
-pub fn plan_wash(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<WashPlan, String> {
+pub fn plan_wash(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<WashPlan, GameError> {
     let placed = place(cat, p, SpiritJob::Wash, slots)?;
     let pet = need_pet(cat, SpiritJob::Wash, &placed)?;
     let name = plus_name(cat, pet.item_id, pet.plus);
     let level = level(&pet);
     if level == 0 {
-        return Err(format!("{name} chưa Khai Linh lần nào"));
+        return Err(SmithError::NeverOpened { pet: name }.into());
     }
     let Some(wash) = placed.item else {
-        return Err(format!(
-            "Tẩy Linh: {name}\nCần 1 {}",
-            cat.item_name(cat.smith.spirit.wash)
-        ));
+        return Err(SmithError::WashNeedItem {
+            pet: name,
+            item: cat.item_name(cat.smith.spirit.wash),
+        }
+        .into());
     };
     Ok(WashPlan { pet, wash, level })
 }
@@ -519,13 +543,21 @@ pub fn quote_wash(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
         Err(e) => return Quote::refused(e),
     };
     let wash_name = cat.item_name(plan.wash.item_id);
-    let text = format!(
-        "Tẩy Linh: {}\nVề +0, xoá {} lần Khai Linh\n{wash_name}: {}/1\nTỉ lệ thành công: 100%{}",
-        plus_name(cat, plan.pet.item_id, plan.pet.plus),
-        plan.level,
-        plan.wash.qty,
-        locked_note(&plan.pet, plan.wash.locked, &wash_name),
-    );
+    let mut text = vec![
+        SmithLine::WashHeader {
+            pet: plus_name(cat, plan.pet.item_id, plan.pet.plus),
+        }
+        .into(),
+        SmithLine::WashStep { level: plan.level }.into(),
+        SmithLine::ItemCount {
+            item: wash_name.clone(),
+            have: plan.wash.qty,
+            need: 1,
+        }
+        .into(),
+        SmithLine::Rate { rate: 100 }.into(),
+    ];
+    locked_note(&mut text, &plan.pet, plan.wash.locked, wash_name);
     let preview = vec![pet_grant(
         &plan.pet,
         0,
@@ -540,18 +572,17 @@ pub fn spirit_wash(
     p: &mut Player,
     slots: &[u8],
     out: &mut Outcome,
-) -> Result<Done, String> {
+) -> Result<Done, GameError> {
     let plan = plan_wash(cat, p, slots)?;
     let before = p.bag.clone();
-    items::take_at(&mut p.bag, plan.wash.slot, 1).ok_or(NOT_SUITABLE)?;
+    items::take_at(&mut p.bag, plan.wash.slot, 1).ok_or(SmithError::NotSuitable)?;
     set_pet(p, plan.pet.slot, 0, 0, plan.wash.locked)?;
     out.bag_changed = true;
     Ok(Done {
         success: true,
-        text: format!(
-            "Tẩy Linh thành công! {} về +0",
-            plus_name(cat, plan.pet.item_id, 0)
-        ),
+        text: SmithDone::SpiritWash {
+            pet: plus_name(cat, plan.pet.item_id, 0),
+        },
         items: received(&before, &p.bag),
     })
 }
@@ -563,7 +594,7 @@ pub struct ReleasePlan {
     pub refund: Option<Grant>,
 }
 
-pub fn plan_release(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<ReleasePlan, String> {
+pub fn plan_release(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<ReleasePlan, GameError> {
     let placed = place(cat, p, SpiritJob::Release, slots)?;
     let pet = need_pet(cat, SpiritJob::Release, &placed)?;
     let s = &cat.smith.spirit;
@@ -581,13 +612,20 @@ pub fn quote_release(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
         Err(e) => return Quote::refused(e),
     };
     let back = match &plan.refund {
-        Some(g) => format!("Nhận lại: {} {}", g.qty, cat.item_name(g.item_id)),
-        None => "Không nhận lại gì".into(),
+        Some(g) => SmithLine::ReleaseBack {
+            qty: g.qty,
+            item: cat.item_name(g.item_id),
+        },
+        None => SmithLine::ReleaseNothing,
     };
-    let text = format!(
-        "Phóng sinh: {}\nThú cưng sẽ mất hẳn\n{back}",
-        plus_name(cat, plan.pet.item_id, plan.pet.plus)
-    );
+    let text = vec![
+        SmithLine::ReleaseHeader {
+            pet: plus_name(cat, plan.pet.item_id, plan.pet.plus),
+        }
+        .into(),
+        SmithLine::ReleaseGone.into(),
+        back.into(),
+    ];
     spirit_quote(text, plan.refund.into_iter().collect(), p)
 }
 
@@ -596,22 +634,21 @@ pub fn spirit_release(
     p: &mut Player,
     slots: &[u8],
     out: &mut Outcome,
-) -> Result<Done, String> {
+) -> Result<Done, GameError> {
     let plan = plan_release(cat, p, slots)?;
     let before = p.bag.clone();
-    items::take_at(&mut p.bag, plan.pet.slot, 1).ok_or(NOT_SUITABLE)?;
+    items::take_at(&mut p.bag, plan.pet.slot, 1).ok_or(SmithError::NotSuitable)?;
     if let Some(g) = &plan.refund {
         if !items::give(cat, p, std::slice::from_ref(g)) {
-            return Err(BAG_NO_ROOM.into());
+            return Err(SmithError::BagNoRoom.into());
         }
     }
     out.bag_changed = true;
     Ok(Done {
         success: true,
-        text: format!(
-            "Đã phóng sinh {}",
-            plus_name(cat, plan.pet.item_id, plan.pet.plus)
-        ),
+        text: SmithDone::SpiritRelease {
+            pet: plus_name(cat, plan.pet.item_id, plan.pet.plus),
+        },
         items: received(&before, &p.bag),
     })
 }

@@ -14,6 +14,7 @@ use crate::market::MarketError;
 use crate::open::OpenError;
 use crate::ranking::RankingError;
 use crate::shops::ShopsError;
+use crate::smith::SmithError;
 use crate::zones::ZonesError;
 
 /// Lỗi dùng ở nhiều nghiệp vụ (i18n `common.*`).
@@ -89,6 +90,7 @@ pub enum GameError {
     Friends(FriendsError),
     Chat(ChatError),
     Zones(ZonesError),
+    Smith(SmithError),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
 }
@@ -120,6 +122,7 @@ impl Msg for GameError {
             Self::Friends(e) => e.key(),
             Self::Chat(e) => e.key(),
             Self::Zones(e) => e.key(),
+            Self::Smith(e) => e.key(),
             Self::Text(_) => TEXT_KEY,
         }
     }
@@ -140,6 +143,7 @@ impl Msg for GameError {
             Self::Friends(e) => e.args(),
             Self::Chat(e) => e.args(),
             Self::Zones(e) => e.args(),
+            Self::Smith(e) => e.args(),
             Self::Text(s) => vec![("text", s.clone())],
         }
     }
@@ -250,6 +254,12 @@ impl From<ChatError> for GameError {
 impl From<ZonesError> for GameError {
     fn from(e: ZonesError) -> Self {
         Self::Zones(e)
+    }
+}
+
+impl From<SmithError> for GameError {
+    fn from(e: SmithError) -> Self {
+        Self::Smith(e)
     }
 }
 

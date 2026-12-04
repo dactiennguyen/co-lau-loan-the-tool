@@ -2,38 +2,37 @@
 //! Hàm ở đây chỉ đổi `Player`; server chạy chúng trong `Store::update_player`, từ chối thì bỏ mọi thay đổi.
 
 mod config;
+mod messages;
 mod pair;
 mod spirit;
 
 pub use config::*;
+pub use messages::*;
 pub use pair::*;
 pub use spirit::*;
 
-use crate::action::Outcome;
+use crate::action::{CommonError, GameError, Outcome};
 use crate::data::{Catalog, EquipSlot, ItemDef, STONE_MAX, TALK_RANGE};
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
 use crate::rng::Rng;
-use crate::wallet::{self, amount_text, Currency};
+use crate::wallet::{self, Currency};
 
 pub const PLUS_MAX: u8 = 16;
 
-pub const NEED_ITEM_AND_STONES: &str = "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)";
-pub const NOT_SUITABLE: &str = "Vật phẩm không phù hợp";
-pub const NEED_UPGRADED: &str = "Cần chọn trang bị đã nâng cấp";
-pub const BAG_NO_ROOM: &str = "Rương đồ không đủ ô trống";
-pub const NEED_TRANSMUTE: &str =
-    "Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá";
-pub const TRANSMUTE_SAME_KIND: &str = "Trang bị đích phải cùng loại với trang bị nguồn";
-
 /// "Cần chọn đá số lượng 2 đến 24" theo `fuse_min`, `fuse_max`.
-pub fn need_fuse_count(s: &SmithRules) -> String {
-    format!("Cần chọn đá số lượng {} đến {}", s.fuse_min, s.fuse_max)
+pub fn need_fuse_count(s: &SmithRules) -> SmithError {
+    SmithError::NeedFuseCount {
+        min: s.fuse_min,
+        max: s.fuse_max,
+    }
 }
 
 /// "Tỉ lệ trên 40% mới có thể thực hiện" theo `fuse_min_rate`.
-pub fn fuse_rate_too_low(s: &SmithRules) -> String {
-    format!("Tỉ lệ trên {}% mới có thể thực hiện", s.fuse_min_rate)
+pub fn fuse_rate_too_low(s: &SmithRules) -> SmithError {
+    SmithError::FuseRateTooLow {
+        rate: s.fuse_min_rate,
+    }
 }
 
 pub fn plus_cap(s: &SmithRules, level: u16) -> u8 {
@@ -257,10 +256,11 @@ pub enum Job {
     SpiritRelease = 8,
 }
 
+/// Báo giá (gói SmithQuote). `text`: các dòng, server dịch rồi nối bằng `\n` (`Quote<String>` là bản đã dịch).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Quote {
+pub struct Quote<T = Vec<QuoteLine>> {
     pub ready: bool,
-    pub text: String,
+    pub text: T,
     pub rate: u32,
     pub fee: u64,
     /// Xu khóa thiếu thì lấy cả Xu.
@@ -270,10 +270,10 @@ pub struct Quote {
 }
 
 impl Quote {
-    pub fn refused(text: String) -> Self {
+    pub fn refused(e: GameError) -> Self {
         Quote {
             ready: false,
-            text,
+            text: vec![e.into()],
             rate: 0,
             fee: 0,
             fee_currency: Currency::XuKhoa,
@@ -283,23 +283,61 @@ impl Quote {
     }
 }
 
+impl<T> Quote<T> {
+    /// Cùng báo giá với chữ đổi bằng `f` (server: dịch các dòng).
+    pub fn map_text<U>(self, f: impl FnOnce(T) -> U) -> Quote<U> {
+        Quote {
+            ready: self.ready,
+            text: f(self.text),
+            rate: self.rate,
+            fee: self.fee,
+            fee_currency: self.fee_currency,
+            luong: self.luong,
+            preview: self.preview,
+        }
+    }
+}
+
+/// Kết quả (gói SmithResult); `Done<String>` là bản đã dịch.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Done {
+pub struct Done<T = SmithDone> {
     pub success: bool,
-    pub text: String,
+    pub text: T,
     pub items: Vec<BagItem>,
 }
 
-pub fn at_smith(cat: &Catalog, p: &Player) -> Result<(), String> {
+impl<T> Done<T> {
+    pub fn map_text<U>(self, f: impl FnOnce(T) -> U) -> Done<U> {
+        Done {
+            success: self.success,
+            text: f(self.text),
+            items: self.items,
+        }
+    }
+}
+
+/// Đứng gần Pháp sư.
+pub fn near_smith(cat: &Catalog, p: &Player) -> Result<(), SmithError> {
     let npc = cat
         .npc(cat.smith.npc)
         .filter(|_| cat.smith.npc != 0)
-        .ok_or("Không có Pháp sư")?;
+        .ok_or(SmithError::NoSmith)?;
     let c = &p.character;
     if npc.map != c.map || !npc.reaches(c.x, c.y, TALK_RANGE) {
-        return Err(format!("Hãy lại gần {}", npc.name));
+        return Err(SmithError::ComeCloser {
+            npc: npc.name.clone(),
+        });
     }
     Ok(())
+}
+
+/// `near_smith` cho nghiệp vụ chưa chuyển sang enum lời (Chế tạo gọi với `?` trong hàm trả `String`): câu ghép sẵn như
+/// cũ. Khi chuyển Chế tạo thì gọi `near_smith` và bỏ hàm này.
+pub fn at_smith(cat: &Catalog, p: &Player) -> Result<(), String> {
+    near_smith(cat, p).map_err(|e| match e {
+        SmithError::ComeCloser { npc } => format!("Hãy lại gần {npc}"),
+        _ => "Không có Pháp sư".to_string(),
+    })
 }
 
 pub fn plus_name(cat: &Catalog, item: u32, plus: u8) -> String {
@@ -313,14 +351,19 @@ pub fn plus_name(cat: &Catalog, item: u32, plus: u8) -> String {
 /// đá cần và giá trị Tách đá của cánh chưa đo (docs/rules/smith.md).
 pub const SMITH_REFUSES: [EquipSlot; 2] = [EquipSlot::Pet, EquipSlot::Wing];
 
-fn gear_at<'a>(cat: &'a Catalog, p: &Player, slot: u8) -> Result<(BagItem, &'a ItemDef), String> {
-    let b = items::at(&p.bag, slot).ok_or("Ô này không có đồ")?;
+fn gear_at<'a>(
+    cat: &'a Catalog,
+    p: &Player,
+    slot: u8,
+) -> Result<(BagItem, &'a ItemDef), GameError> {
+    let b = items::at(&p.bag, slot).ok_or(CommonError::SlotEmpty)?;
     let def = cat.item(b.item_id).filter(|d| {
         d.equip
             .as_ref()
             .is_some_and(|e| !SMITH_REFUSES.contains(&e.slot))
     });
-    def.map(|d| (b, d)).ok_or_else(|| NOT_SUITABLE.to_string())
+    def.map(|d| (b, d))
+        .ok_or_else(|| SmithError::NotSuitable.into())
 }
 
 fn equip_level(def: &ItemDef) -> u16 {
@@ -341,11 +384,11 @@ pub struct Stones {
     pub top: u8,
 }
 
-fn stones(cat: &Catalog, p: &Player, picks: &[(u8, u16)]) -> Result<Stones, String> {
+fn stones(cat: &Catalog, p: &Player, picks: &[(u8, u16)]) -> Result<Stones, GameError> {
     let mut merged: Vec<(u8, u16)> = Vec::new();
     for &(slot, qty) in picks {
         if qty == 0 {
-            return Err("Số lượng không chính xác!".into());
+            return Err(SmithError::BadQty.into());
         }
         match merged.iter_mut().find(|m| m.0 == slot) {
             Some(m) => m.1 = m.1.saturating_add(qty),
@@ -361,13 +404,13 @@ fn stones(cat: &Catalog, p: &Player, picks: &[(u8, u16)]) -> Result<Stones, Stri
     };
     let mut top_level = 0;
     for (slot, qty) in merged {
-        let b = items::at(&p.bag, slot).ok_or("Ô này không có đồ")?;
+        let b = items::at(&p.bag, slot).ok_or(CommonError::SlotEmpty)?;
         let def = cat
             .item(b.item_id)
             .filter(|d| d.stone > 0)
-            .ok_or(NOT_SUITABLE)?;
+            .ok_or(SmithError::NotSuitable)?;
         if qty > b.qty {
-            return Err("Vật phẩm không đủ số lượng".into());
+            return Err(SmithError::NotEnoughQty.into());
         }
         if def.stone > top_level {
             top_level = def.stone;
@@ -390,20 +433,21 @@ fn take_stones(p: &mut Player, s: &Stones, keep: Option<u8>) {
     }
 }
 
-fn fee_line(fee: u64, cur: Currency) -> String {
+fn fee_line(fee: u64, cur: Currency) -> QuoteLine {
     match cur {
-        Currency::XuKhoa => format!(
-            "Cần: {} Xu khóa (không đủ sẽ sử dụng cả Xu)",
-            amount_text(fee)
-        ),
-        c => format!("Cần: {} {}", amount_text(fee), c.name()),
+        Currency::XuKhoa => SmithLine::FeeXuKhoa { fee },
+        c => SmithLine::Fee {
+            fee,
+            currency: c.name().to_string(),
+        },
     }
+    .into()
 }
 
-fn afford(p: &Player, fee: u64, cur: Currency, luong: u64) -> Result<(), String> {
+fn afford(p: &Player, fee: u64, cur: Currency, luong: u64) -> Result<(), SmithError> {
     let c = &p.character;
     if c.luong < luong {
-        return Err("Không đủ Lượng để thực hiện".into());
+        return Err(SmithError::NoLuong);
     }
     let have = match cur {
         Currency::XuKhoa => c.xu_khoa.saturating_add(c.xu),
@@ -411,28 +455,32 @@ fn afford(p: &Player, fee: u64, cur: Currency, luong: u64) -> Result<(), String>
     };
     if have < fee {
         return Err(match cur {
-            Currency::XuKhoa => "Không đủ Xu khóa và Xu để thực hiện".into(),
-            other => format!("Không đủ {} để thực hiện", other.name()),
+            Currency::XuKhoa => SmithError::NoXu,
+            other => SmithError::NoCurrency {
+                currency: other.name().to_string(),
+            },
         });
     }
     Ok(())
 }
 
 /// Phí Xu khóa thiếu thì lấy cả Xu.
-fn pay(p: &mut Player, fee: u64, cur: Currency, luong: u64) -> Result<(), String> {
+fn pay(p: &mut Player, fee: u64, cur: Currency, luong: u64) -> Result<(), GameError> {
     afford(p, fee, cur, luong)?;
     let c = &mut p.character;
     wallet::pay(c, Currency::Luong, luong)?;
     match cur {
-        Currency::XuKhoa => wallet::pay_fee(c, fee).map(|_| ()),
-        other => wallet::pay(c, other, fee),
+        Currency::XuKhoa => wallet::pay_fee(c, fee).map(|_| ())?,
+        other => wallet::pay(c, other, fee)?,
     }
+    Ok(())
 }
 
-fn finish(mut q: Quote, p: &Player, extra: Result<(), String>) -> Quote {
+/// Báo giá sẵn sàng, hay thêm ở cuối một dòng lời từ chối (`extra`, rồi thiếu tiền).
+fn finish(mut q: Quote, p: &Player, extra: Result<(), SmithError>) -> Quote {
     match extra.and_then(|_| afford(p, q.fee, q.fee_currency, q.luong)) {
         Ok(()) => q.ready = true,
-        Err(e) => q.text = format!("{}\n{e}", q.text),
+        Err(e) => q.text.push(e.into()),
     }
     q
 }
@@ -456,35 +504,50 @@ pub struct UpgradePlan {
     pub fail_to: u8,
 }
 
-pub fn plan_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Result<UpgradePlan, String> {
-    at_smith(cat, p)?;
+pub fn plan_upgrade(
+    cat: &Catalog,
+    p: &Player,
+    r: &UpgradeRequest,
+) -> Result<UpgradePlan, GameError> {
+    near_smith(cat, p)?;
     let (item, def) = gear_at(cat, p, r.item)?;
     let cap = plus_cap(&cat.smith, equip_level(def));
     if item.plus >= cap {
-        return Err(format!("{} đã đạt cấp cường hoá tối đa (+{cap})", def.name));
+        return Err(SmithError::PlusMaxed {
+            item: def.name.clone(),
+            cap,
+        }
+        .into());
     }
     let target = item.plus + 1;
     let charm = match r.charm {
         None => None,
         Some(slot) => {
-            let b = items::at(&p.bag, slot).ok_or("Ô này không có đồ")?;
+            let b = items::at(&p.bag, slot).ok_or(CommonError::SlotEmpty)?;
             let c = cat
                 .item(b.item_id)
                 .filter(|d| d.charm > 0)
-                .ok_or(NOT_SUITABLE)?;
+                .ok_or(SmithError::NotSuitable)?;
             if c.charm < target {
-                return Err(format!("{} chỉ dùng cho lần nâng tới +{}", c.name, c.charm));
+                return Err(SmithError::CharmTooLow {
+                    item: c.name.clone(),
+                    max: c.charm,
+                }
+                .into());
             }
             Some(slot)
         }
     };
     if r.stones.is_empty() {
-        return Err(NEED_ITEM_AND_STONES.into());
+        return Err(SmithError::NeedItemAndStones.into());
     }
     let stones = stones(cat, p, &r.stones)?;
     let sm = &cat.smith;
     if stones.count > sm.upgrade_stones {
-        return Err(format!("Tối đa {} viên đá", sm.upgrade_stones));
+        return Err(SmithError::TooManyStones {
+            max: sm.upgrade_stones,
+        }
+        .into());
     }
     let luong = sm.steps.get(item.plus as usize).map_or(0, |st| st.luong);
     Ok(UpgradePlan {
@@ -507,14 +570,13 @@ pub fn quote_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Quote {
         Ok(plan) => plan,
         Err(e) => return Quote::refused(e),
     };
-    let mut text = format!(
-        "{}\nCần: {} Lượng\nTỉ lệ thành công: {}%",
+    let mut text = vec![
         fee_line(plan.fee, Currency::XuKhoa),
-        plan.luong,
-        plan.rate
-    );
+        SmithLine::Luong { luong: plan.luong }.into(),
+        SmithLine::Rate { rate: plan.rate }.into(),
+    ];
     if plan.fail_to < plan.item.plus {
-        text += &format!("\nThất bại: về +{}", plan.fail_to);
+        text.push(SmithLine::FailTo { plus: plan.fail_to }.into());
     }
     let after = Grant {
         plus: plan.item.plus + 1,
@@ -542,7 +604,7 @@ pub fn upgrade(
     r: &UpgradeRequest,
     roll: u32,
     out: &mut Outcome,
-) -> Result<Done, String> {
+) -> Result<Done, GameError> {
     let plan = plan_upgrade(cat, p, r)?;
     pay(p, plan.fee, Currency::XuKhoa, plan.luong)?;
     take_stones(p, &plan.stones, None);
@@ -554,20 +616,21 @@ pub fn upgrade(
         .bag
         .iter_mut()
         .find(|b| b.slot == plan.item.slot)
-        .ok_or("Ô này không có đồ")?;
+        .ok_or(CommonError::SlotEmpty)?;
     let name = cat.item_name(it.item_id);
     let text = if success {
         it.plus += 1;
         it.locked = true;
-        format!("Nâng cấp thành công! {name} +{}", it.plus)
+        SmithDone::UpgradeOk {
+            item: name,
+            plus: it.plus,
+        }
     } else {
         it.plus = plan.fail_to;
+        let item = plus_name(cat, it.item_id, it.plus);
         match plan.charm {
-            Some(_) => format!(
-                "Nâng cấp thất bại! Bùa bảo vệ giữ {}",
-                plus_name(cat, it.item_id, it.plus)
-            ),
-            None => format!("Nâng cấp thất bại! {}", plus_name(cat, it.item_id, it.plus)),
+            Some(_) => SmithDone::UpgradeFailCharm { item },
+            None => SmithDone::UpgradeFail { item },
         }
     };
     let item = *it;
@@ -600,13 +663,13 @@ pub struct FusePlan {
     pub unlocked: bool,
 }
 
-pub fn plan_fuse(cat: &Catalog, p: &Player, r: &FuseRequest) -> Result<FusePlan, String> {
-    at_smith(cat, p)?;
+pub fn plan_fuse(cat: &Catalog, p: &Player, r: &FuseRequest) -> Result<FusePlan, GameError> {
+    near_smith(cat, p)?;
     let stones = stones(cat, p, &r.stones)?;
     if !(cat.smith.fuse_min..=cat.smith.fuse_max).contains(&stones.count) {
-        return Err(need_fuse_count(&cat.smith));
+        return Err(need_fuse_count(&cat.smith).into());
     }
-    let target = fuse_target(stones.value).ok_or("Không luyện được đá cao hơn Đá cấp 12")?;
+    let target = fuse_target(stones.value).ok_or(SmithError::FuseTooHigh)?;
     let unlocked = r.xu_mode && stones.all_unlocked;
     Ok(FusePlan {
         target,
@@ -631,13 +694,17 @@ pub fn quote_fuse(cat: &Catalog, p: &Player, r: &FuseRequest) -> Quote {
         Ok(plan) => plan,
         Err(e) => return Quote::refused(e),
     };
-    let lock = if plan.unlocked { "" } else { " Khóa" };
-    let text = format!(
-        "Luyện thành Đá cấp {}{lock}\n{}\nTỉ lệ thành công: {}%",
-        plan.target,
+    let level = plan.target;
+    let target = if plan.unlocked {
+        SmithLine::FuseTarget { level }
+    } else {
+        SmithLine::FuseTargetLocked { level }
+    };
+    let text = vec![
+        target.into(),
         fee_line(plan.fee, plan.fee_currency),
-        plan.rate
-    );
+        SmithLine::Rate { rate: plan.rate }.into(),
+    ];
     let preview = stone_item(cat, plan.target)
         .map(|id| Grant {
             locked: !plan.unlocked,
@@ -668,12 +735,12 @@ pub fn fuse(
     r: &FuseRequest,
     roll: u32,
     out: &mut Outcome,
-) -> Result<Done, String> {
+) -> Result<Done, GameError> {
     let plan = plan_fuse(cat, p, r)?;
     if plan.rate <= cat.smith.fuse_min_rate {
-        return Err(fuse_rate_too_low(&cat.smith));
+        return Err(fuse_rate_too_low(&cat.smith).into());
     }
-    let id = stone_item(cat, plan.target).ok_or("Không có Đá cấp này trong dữ liệu")?;
+    let id = stone_item(cat, plan.target).ok_or(SmithError::NoStoneItem)?;
     pay(p, plan.fee, plan.fee_currency, 0)?;
     let success = plan.rate >= 100 || roll < plan.rate;
     out.bag_changed = true;
@@ -684,11 +751,10 @@ pub fn fuse(
         let kept = items::at(&p.bag, plan.stones.top);
         return Ok(Done {
             success,
-            text: format!(
-                "Luyện đá thất bại! Mất {} viên đá, còn lại 1 {}",
-                plan.stones.count - 1,
-                kept.map_or_else(String::new, |b| cat.item_name(b.item_id))
-            ),
+            text: SmithDone::FuseFail {
+                lost: plan.stones.count - 1,
+                kept: kept.map_or_else(String::new, |b| cat.item_name(b.item_id)),
+            },
             items: kept.into_iter().collect(),
         });
     }
@@ -699,12 +765,14 @@ pub fn fuse(
     };
     let before = p.bag.clone();
     if !items::give(cat, p, &[g]) {
-        return Err(BAG_NO_ROOM.into());
+        return Err(SmithError::BagNoRoom.into());
     }
     let items = received(&before, &p.bag);
     Ok(Done {
         success,
-        text: format!("Luyện đá thành công! Nhận được 1 {}", cat.item_name(id)),
+        text: SmithDone::FuseOk {
+            item: cat.item_name(id),
+        },
         items,
     })
 }
@@ -728,19 +796,19 @@ fn split_grants(cat: &Catalog, slot: EquipSlot, plus: u8) -> Vec<Grant> {
         .collect()
 }
 
-fn received_text(cat: &Catalog, grants: &[Grant]) -> String {
-    let mut s = String::from("Nhận được: ");
-    for g in grants {
-        s += &format!("{} {}, ", g.qty, cat.item_name(g.item_id));
-    }
-    s
+/// `(số lượng, tên)` của các món nhận được, cho câu "Nhận được: …".
+fn received_list(cat: &Catalog, grants: &[Grant]) -> Vec<(u16, String)> {
+    grants
+        .iter()
+        .map(|g| (g.qty, cat.item_name(g.item_id)))
+        .collect()
 }
 
-pub fn plan_split(cat: &Catalog, p: &Player, slot: u8) -> Result<(BagItem, Vec<Grant>), String> {
-    at_smith(cat, p)?;
+pub fn plan_split(cat: &Catalog, p: &Player, slot: u8) -> Result<(BagItem, Vec<Grant>), GameError> {
+    near_smith(cat, p)?;
     let (item, def) = gear_at(cat, p, slot)?;
     if item.plus == 0 {
-        return Err(NEED_UPGRADED.into());
+        return Err(SmithError::NeedUpgraded.into());
     }
     Ok((item, split_grants(cat, equip_slot(def), item.plus)))
 }
@@ -754,11 +822,14 @@ pub fn quote_split(cat: &Catalog, p: &Player, slot: u8) -> Quote {
     let room = if items::add_grants(cat, &mut bag, items::capacity(&p.character), &grants) {
         Ok(())
     } else {
-        Err(BAG_NO_ROOM.to_string())
+        Err(SmithError::BagNoRoom)
     };
     let q = Quote {
         ready: false,
-        text: received_text(cat, &grants),
+        text: vec![SmithLine::Received {
+            items: received_list(cat, &grants),
+        }
+        .into()],
         rate: 100,
         fee: 0,
         fee_currency: Currency::XuKhoa,
@@ -768,19 +839,26 @@ pub fn quote_split(cat: &Catalog, p: &Player, slot: u8) -> Quote {
     finish(q, p, room)
 }
 
-pub fn split(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Result<Done, String> {
+pub fn split(
+    cat: &Catalog,
+    p: &mut Player,
+    slot: u8,
+    out: &mut Outcome,
+) -> Result<Done, GameError> {
     let (item, grants) = plan_split(cat, p, slot)?;
     let before = p.bag.clone();
     if let Some(b) = p.bag.iter_mut().find(|b| b.slot == item.slot) {
         b.plus = 0;
     }
     if !items::give(cat, p, &grants) {
-        return Err(BAG_NO_ROOM.into());
+        return Err(SmithError::BagNoRoom.into());
     }
     out.bag_changed = true;
     Ok(Done {
         success: true,
-        text: format!("Tách đá thành công! {}", received_text(cat, &grants)),
+        text: SmithDone::Split {
+            items: received_list(cat, &grants),
+        },
         items: received(&before, &p.bag),
     })
 }
@@ -807,32 +885,33 @@ pub fn plan_transmute(
     cat: &Catalog,
     p: &Player,
     r: &TransmuteRequest,
-) -> Result<TransmutePlan, String> {
-    at_smith(cat, p)?;
+) -> Result<TransmutePlan, GameError> {
+    near_smith(cat, p)?;
     if r.source == r.target {
-        return Err(NEED_TRANSMUTE.into());
+        return Err(SmithError::NeedTransmute.into());
     }
-    let (src, src_def) = gear_at(cat, p, r.source).map_err(|_| NEED_TRANSMUTE.to_string())?;
-    let (dst, dst_def) = gear_at(cat, p, r.target).map_err(|_| NEED_TRANSMUTE.to_string())?;
+    let (src, src_def) = gear_at(cat, p, r.source).map_err(|_| SmithError::NeedTransmute)?;
+    let (dst, dst_def) = gear_at(cat, p, r.target).map_err(|_| SmithError::NeedTransmute)?;
     if src.plus == 0 || dst.plus != 0 {
-        return Err(NEED_TRANSMUTE.into());
+        return Err(SmithError::NeedTransmute.into());
     }
     if equip_slot(src_def) != equip_slot(dst_def) {
-        return Err(TRANSMUTE_SAME_KIND.into());
+        return Err(SmithError::TransmuteSameKind.into());
     }
     if equip_level(dst_def) < equip_level(src_def) {
-        return Err("Trang bị đích phải cùng bậc hoặc cao hơn trang bị nguồn".into());
+        return Err(SmithError::TransmuteTier.into());
     }
-    let it = items::at(&p.bag, r.item).ok_or(NEED_TRANSMUTE)?;
+    let it = items::at(&p.bag, r.item).ok_or(SmithError::NeedTransmute)?;
     let def = cat
         .item(it.item_id)
         .filter(|d| d.transmute > 0)
-        .ok_or(NEED_TRANSMUTE)?;
+        .ok_or(SmithError::NeedTransmute)?;
     if src.plus > def.transmute {
-        return Err(format!(
-            "{} chỉ chuyển được trang bị tới +{}",
-            def.name, def.transmute
-        ));
+        return Err(SmithError::TransmuteMax {
+            item: def.name.clone(),
+            max: def.transmute,
+        }
+        .into());
     }
     Ok(TransmutePlan {
         source: src,
@@ -850,18 +929,17 @@ pub fn quote_transmute(cat: &Catalog, p: &Player, r: &TransmuteRequest) -> Quote
         Err(e) => return Quote::refused(e),
     };
     let level = |b: &BagItem| cat.item(b.item_id).map_or(0, equip_level);
-    let dst_name = cat.item_name(plan.target.item_id);
-    let text = format!(
-        "Nguồn: {} (bậc {})\nĐích: {dst_name} (bậc {})\nVật phẩm: {} (tối đa +{})\nSau khi chuyển: {dst_name} +{} \
-         và bị khoá giao dịch, {} về +0",
-        plus_name(cat, plan.source.item_id, plan.source.plus),
-        tier_name(level(&plan.source)),
-        tier_name(level(&plan.target)),
-        plan.item_name,
-        plan.max,
-        plan.plus,
-        cat.item_name(plan.source.item_id),
-    );
+    let text = vec![SmithLine::Transmute {
+        source: plus_name(cat, plan.source.item_id, plan.source.plus),
+        source_tier: tier_name(level(&plan.source)).to_string(),
+        target: cat.item_name(plan.target.item_id),
+        target_tier: tier_name(level(&plan.target)).to_string(),
+        item: plan.item_name.clone(),
+        max: plan.max,
+        plus: plan.plus,
+        source_item: cat.item_name(plan.source.item_id),
+    }
+    .into()];
     let after = Grant {
         plus: plan.plus,
         locked: true,
@@ -887,7 +965,7 @@ pub fn transmute(
     p: &mut Player,
     r: &TransmuteRequest,
     out: &mut Outcome,
-) -> Result<Done, String> {
+) -> Result<Done, GameError> {
     let plan = plan_transmute(cat, p, r)?;
     items::take_at(&mut p.bag, plan.item, 1);
     let mut items = Vec::new();
@@ -904,11 +982,10 @@ pub fn transmute(
     out.bag_changed = true;
     Ok(Done {
         success: true,
-        text: format!(
-            "Chuyển hoá thành công! {}, {} về +0",
-            plus_name(cat, plan.target.item_id, plan.plus),
-            cat.item_name(plan.source.item_id)
-        ),
+        text: SmithDone::Transmute {
+            target: plus_name(cat, plan.target.item_id, plan.plus),
+            source: cat.item_name(plan.source.item_id),
+        },
         items,
     })
 }

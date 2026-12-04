@@ -5,6 +5,7 @@ mod config;
 
 pub use config::*;
 
+use crate::action::{CommonError, GameError};
 use crate::data::{Catalog, EquipDef};
 use crate::rng::Rng;
 
@@ -351,7 +352,7 @@ pub fn detail(
     p: &crate::model::Player,
     place: u8,
     slot: u8,
-) -> Result<Detail, String> {
+) -> Result<Detail, GameError> {
     let (item_id, quality, plus, element, roll) = match place {
         WORN => p
             .equipment
@@ -361,7 +362,7 @@ pub fn detail(
         _ => crate::items::at(&p.bag, slot)
             .map(|b| (b.item_id, b.quality, b.plus, b.element, b.roll)),
     }
-    .ok_or(crate::open::NO_ITEM)?;
+    .ok_or(CommonError::SlotEmpty)?;
     let tier = cat
         .item(item_id)
         .and_then(|i| i.equip.as_ref())
@@ -381,7 +382,7 @@ pub fn detail(
 /// Chỉ số món ở ô túi `slot` sau lần nâng kế tiếp (như `s2c/1258` của game gốc: cửa sổ Nâng cấp hiện bản ghi cấp sau
 /// do server gửi). `None`: không đứng gần Pháp sư, ô trống, không phải trang bị, hay đã tới trần cường hoá của bậc.
 pub fn upgrade_preview(cat: &Catalog, p: &crate::model::Player, slot: u8) -> Option<Detail> {
-    crate::smith::at_smith(cat, p).ok()?;
+    crate::smith::near_smith(cat, p).ok()?;
     let b = crate::items::at(&p.bag, slot)?;
     let eq = cat.item(b.item_id)?.equip.as_ref()?;
     if b.plus >= crate::smith::plus_cap(&cat.smith, eq.level) {

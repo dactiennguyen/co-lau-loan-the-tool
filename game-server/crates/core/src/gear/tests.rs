@@ -262,7 +262,10 @@ fn detail_reads_worn_and_bag_items() {
     assert_eq!((d.item_id, d.plus, d.quality, d.tier), (id, 3, 2, 51));
     assert_eq!(d.lines, lines(&cat, id, 9, 2, 3));
     assert!(d.lines.iter().all(|l| l.plus > 0));
-    assert_eq!(detail(&cat, &p, WORN, 0).unwrap_err(), crate::open::NO_ITEM);
+    assert_eq!(
+        detail(&cat, &p, WORN, 0).unwrap_err(),
+        crate::action::GameError::from(crate::action::CommonError::SlotEmpty)
+    );
 }
 
 #[test]
