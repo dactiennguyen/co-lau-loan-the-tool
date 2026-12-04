@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Text;
 
 namespace Games.Core.Battle.Presentation
 {
@@ -111,11 +112,14 @@ namespace Games.Core.Battle.Presentation
         public const int NameFont = 18, LevelFont = 16, NameWidth = 100;
         public const int NameLine = 22, LevelLine = 20;
         public const int TextTop = 8, TextGap = 4, IconSize = 15, IconGap = 2;
-        public const string Level = "Cấp: ", Iq = "IQ: ";
+        public static string Level => L.T("battle.vs.level");
+        public static string Iq => L.T("battle.vs.iq");
         public static readonly IReadOnlyList<int> IqBelow = new int[] { 3, 7, 10 };
-        public static readonly IReadOnlyList<string> IqNames = new string[] { "Siêu gà", "Bờm", "Ma lanh" };
+        public static readonly IReadOnlyList<string> IqNames = new TextList(
+            "battle.vs.iq_name.sieu_ga", "battle.vs.iq_name.bom", "battle.vs.iq_name.ma_lanh");
         public const int IqFast = 11;
-        public const string IqFastName = "Tốc chiến", IqTopName = "Tuyệt đỉnh";
+        public static string IqFastName => L.T("battle.vs.iq_fast");
+        public static string IqTopName => L.T("battle.vs.iq_top");
     }
 
     // docs/app/battle-transition.md#lấp-lánh-giữa-commhsqeo

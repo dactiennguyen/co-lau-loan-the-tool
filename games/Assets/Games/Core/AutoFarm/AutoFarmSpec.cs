@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Skills;
+using Games.Core.Text;
 
 namespace Games.Core.AutoFarm
 {
@@ -9,29 +10,32 @@ namespace Games.Core.AutoFarm
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
         public static class Text
         {
-            public const string PickMob = "Hãy chọn ít nhất một loại quái.";
-            public const string OutOfTime = "Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ.";
-            public const string LeftMap = "Đã rời bản đồ, dừng tự động";
-            public const string Paused = "Tự động đã tạm dừng";
-            public const string CantEnter = "Không vào được trận, đã dừng tự động";
-            public static string Level(int n) => $"Đạt cấp {n} để dùng tự động.";
+            public static string PickMob => L.T("auto.error.pick_mob");
+            public static string OutOfTime => L.T("auto.error.out_of_time");
+            public static string LeftMap => L.T("auto.text.left_map");
+            public static string Paused => L.T("auto.text.paused");
+            public static string CantEnter => L.T("auto.text.cant_enter");
+            public static string Level(int n) => L.F("auto.error.level_too_low", ("level", n));
         }
 
         // docs/app/auto-fight-original.md#hết-giờ
         public static class Status
         {
-            public const string TimePrefix = "Giờ tự động còn: ";
+            public static string TimePrefix => L.T("auto.status.time_prefix");
             public const string Unknown = "...";
-            public const string FreeFormat = "Miễn phí hôm nay: {0} / {1} (đặt lại lúc 0:00)";
-            public const string Buy = "Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.";
+            public static string Free(string used, string max) => L.F("auto.status.free", ("used", used), ("max", max));
+            public static string Buy => L.T("auto.status.buy");
         }
 
         // docs/app/auto-fight-original.md#thanh-hud-comgbsqj
         /// <summary>Chữ của thanh HUD (<c>sqj.act</c> 0x27bf4f8): trong trận, đang chạy, tạm dừng; chữ bấm được bên phải.</summary>
         public static class Bar
         {
-            public const string InBattle = "Tự động", RunningPrefix = "Đang tự động - còn ", PausedPrefix = "Tạm dừng - còn ";
-            public const string Stop = "Dừng", Resume = "Tiếp tục";
+            public static string InBattle => L.T("auto.bar.in_battle");
+            public static string RunningPrefix => L.T("auto.bar.running_prefix");
+            public static string PausedPrefix => L.T("auto.bar.paused_prefix");
+            public static string Stop => L.T("common.button.stop");
+            public static string Resume => L.T("common.button.continue");
         }
 
         /// <summary>Cấp mở mặc định trước khi nhận <c>s2c/1276</c> (<c>sqg.g</c> = 10).</summary>
@@ -72,10 +76,11 @@ namespace Games.Core.AutoFarm
         public static class Window
         {
             /// <summary>"&lt; Trước" / "Sau &gt;" khi chưa chọn quân (<c>com.g.b.squ</c> 0x27d77fc).</summary>
-            public const string PickPieceFirst = "Chạm vào một quân trước.";
+            public static string PickPieceFirst => L.T("auto.window.pick_piece_first");
 
             /// <summary>Dòng trạng thái thứ tự quân (<c>sqp.c()</c> 0x27db9ec).</summary>
-            public const string DefaultOrderText = "Đang dùng thứ tự mặc định.", CustomOrderText = "Đang dùng thứ tự tự đặt.";
+            public static string DefaultOrderText => L.T("auto.window.default_order");
+            public static string CustomOrderText => L.T("auto.window.custom_order");
 
             /// <summary>% máu lúc Bắt đầu (<c>sqa.a(String, 30)</c> 0x27b33b4): rỗng thì 30; kẹp
             /// <c>max(1, min(100, v))</c> (<c>sqc.a(int)</c> 0x19d1b64).</summary>

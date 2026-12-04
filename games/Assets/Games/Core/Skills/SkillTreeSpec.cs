@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Text;
 
 namespace Games.Core.Skills
 {
@@ -21,23 +22,34 @@ namespace Games.Core.Skills
         public static class Check
         {
             public const int Ok = 0, BadSlot = 1, NeedPrerequisite = 2, Maxed = 3, NeedLevel = 4, NeedPoints = 5;
-            public const string MaxedText = "Kỹ năng đã đạt cấp tối đa!";
-            public const string PrerequisiteHead = "Cần phải học kỹ năng ", PrerequisiteTail = " trước!";
-            public const string LevelHead = "Yêu cầu nhân vật đạt cấp ";
-            public const string PointsHead = "Cần ", PointsTail = " điểm kỹ năng!";
+            public static string MaxedText => L.T("skill.check.maxed");
+            public static string PrerequisiteHead => L.T("skill.check.prerequisite_head");
+            public static string PrerequisiteTail => L.T("skill.check.prerequisite_tail");
+            public static string LevelHead => L.T("skill.check.level_head");
+            public static string PointsHead => L.T("skill.check.points_head");
+            public static string PointsTail => L.T("skill.check.points_tail");
             public const int UpgradeCount = 1;
         }
 
         // docs/app/events/12-skills-items.md#bảng-chi-tiết-kỹ-năng
         public static class Detail
         {
-            public const string MaxLevel = "Cấp tối đa: ", Current = "Cấp hiện tại: ", Next = "Cấp kế tiếp: ", NotLearned = "Chưa học";
-            public const string Maxed = "Đã đạt cấp tối đa";
-            public const string ManaHead = "- Tiêu hao nội lực: ", ManaTail = " thành nội lực";
-            public const string Conditions = "Điều kiện để học", NeedLevel = "+ Nhân vật đạt cấp: ", NeedSkill = "+ Phải học: ";
-            public const string NeedPointsHead = "+ Tiêu hao: ", NeedPointsTail = " điểm kỹ năng";
-            public const string Points = "Điểm kỹ năng: ", Hint = "Chọn kỹ năng để xem chi tiết.", Upgrade = "Nâng cấp";
-            public const string Waiting = "Vui lòng chờ...";
+            public static string MaxLevel => L.T("skill.detail.max_level");
+            public static string Current => L.T("skill.detail.current");
+            public static string Next => L.T("skill.detail.next");
+            public static string NotLearned => L.T("skill.detail.not_learned");
+            public static string Maxed => L.T("skill.detail.maxed");
+            public static string ManaHead => L.T("skill.detail.mana_head");
+            public static string ManaTail => L.T("skill.detail.mana_tail");
+            public static string Conditions => L.T("skill.detail.conditions");
+            public static string NeedLevel => L.T("skill.detail.need_level");
+            public static string NeedSkill => L.T("skill.detail.need_skill");
+            public static string NeedPointsHead => L.T("skill.detail.need_points_head");
+            public static string NeedPointsTail => L.T("skill.detail.need_points_tail");
+            public static string Points => L.T("skill.detail.points");
+            public static string Hint => L.T("skill.detail.hint");
+            public static string Upgrade => L.T("skill.detail.upgrade");
+            public static string Waiting => L.T("common.text.please_wait");
         }
 
         // docs/app/checklist/09-skill-tab-layout.md#sửa-bước-4
@@ -60,9 +72,12 @@ namespace Games.Core.Skills
         public static class Auto
         {
             public const int None = -1;
-            public const string Picked = "Đã chọn: ", NeedHead = ", cần ", NeedTail = " thành nội lực.", End = ".";
-            public const string NotUsed = "Không dùng kỹ năng (chạm vào một kỹ năng để chọn).";
-            public const string NoneLearned = "Chưa học kỹ năng nào.";
+            public static string Picked => L.T("skill.auto.picked");
+            public static string NeedHead => L.T("skill.auto.need_head");
+            public static string NeedTail => L.T("skill.auto.need_tail");
+            public const string End = ".";
+            public static string NotUsed => L.T("skill.auto.not_used");
+            public static string NoneLearned => L.T("skill.auto.none_learned");
             public const int DefaultPotionPct = 30;
             public const int Percent = 100;
         }

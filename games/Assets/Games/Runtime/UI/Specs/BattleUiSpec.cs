@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using Games.Core.Text;
+
 namespace Games.UI.Specs
 {
     public static class BattleUiSpec
@@ -11,7 +14,7 @@ namespace Games.UI.Specs
         // docs/app/battle-ui.md#túi-đồ-trong-trận-comgesqm
         public static class Bag
         {
-            public const string Title = "Túi đồ";
+            public static string Title => L.T("battle.bag.title");
             public const float PaneW = 323, PaneH = 200;
             public const float TitleW = 240, TitleH = 24;
             public const float CloseSize = 36, CornerSize = 36;
@@ -29,22 +32,25 @@ namespace Games.UI.Specs
         // docs/app/battle-ui.md#cài-đặt-trận-comgesqeu
         public static class Settings
         {
-            public const string Title = "Cài đặt trận";
+            public static string Title => L.T("battle.settings.title");
             public const float Width = 296, TitleW = 200, TitleLift = 10;
             public const float Right = 8, Top = 48, MinY = 8;
             public const float CornerSize = 30;
             public const float BodyTop = 4, BodyBottom = 6;
             public const float Button = 32, SliderW = 200, SliderH = 44, SliderPad = 4, ValueW = 56;
             public const float DefaultW = 140, DefaultH = 36, DefaultTop = 6;
-            public const string Default = "Mặc định";
-            public static readonly string[] Rows = { "Bảng ghép", "Nhân vật", "Chữ thông báo" };
+            public static string Default => L.T("battle.settings.default");
+            public static readonly IReadOnlyList<string> Rows = new TextList(
+                "battle.settings.row.board", "battle.settings.row.character", "battle.settings.row.notice");
             public static readonly int[] Min = { 50, 50, 25 };
             public static readonly int[] Max = { 120, 200, 100 };
             public static readonly string[] MinMark = { "50 %", "50 %", "25 %" };
-            public static readonly string[] MaxMark = { "tối đa 120 %", "200 %", "100 %" };
+            public static readonly IReadOnlyList<string> MaxMark = new TextList(
+                "battle.settings.max_mark.board", "battle.settings.max_mark.character", "battle.settings.max_mark.notice");
             public const int Default100 = 100;
-            public const string Vibrate = "Rung máy khi chí mạng";
-            public const string MaxPrefix = "tối đa ", Percent = " %";
+            public static string Vibrate => L.T("battle.settings.vibrate");
+            public static string MaxPrefix => L.T("battle.settings.max_prefix");
+            public const string Percent = " %";
             public const float CheckGap = 6, CheckBottom = 8;
             public const float HeaderH = 16, MarkH = 15, MarkFont = 14, MarkTop = -6, MarkBottom = 4, MarkW = 200;
         }
@@ -59,7 +65,9 @@ namespace Games.UI.Specs
         // docs/app/battle-ui.md#chat-trong-trận-comgesqbq
         public static class Chat
         {
-            public const string Label = "Chat", Ok = "OK", Close = "Đóng";
+            public static string Label => L.T("battle.chat.label");
+            public static string Ok => L.T("common.button.ok");
+            public static string Close => L.T("common.button.close");
             public const int MaxLength = 100;
             public const float LabelFont = 18, LabelH = 20;
             public const float FieldH = 36, FieldTop = 5, FieldFont = 16;

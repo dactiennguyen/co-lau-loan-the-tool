@@ -1,11 +1,12 @@
 using System;
-using Games.Core.AutoFarm;
 using Games.Core.Auth;
+using Games.Core.AutoFarm;
 using Games.Core.Craft;
 using Games.Core.Items;
 using Games.Core.Mail;
 using Games.Core.Quest;
 using Games.Core.Smith;
+using Games.Core.Text;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -18,19 +19,20 @@ namespace Games.Tests
     {
         static SmithBench Bench(SmithMode mode) => new SmithBench(mode, id => new ItemDef { id = id, type = 99, name = "x" });
 
-        [TestCase(SmithMode.Upgrade, SmithJob.Upgrade, "Nâng cấp [thường]", SmithSpec.Window.UpgradePrompt, 18, "Nâng cấp", "Bắt đầu")]
-        [TestCase(SmithMode.Careful, SmithJob.Upgrade, "Nâng cấp [cẩn thận]", SmithSpec.Window.UpgradePrompt, 18, "Nâng cấp", "Bắt đầu")]
-        [TestCase(SmithMode.Transmute, SmithJob.Transmute, "Chuyển hoá trang bị", SmithSpec.Window.TransmutePrompt, 18, "Chuyển hoá", "Bắt đầu")]
-        [TestCase(SmithMode.Split, SmithJob.Split, "Tách đá trang bị", SmithSpec.Window.SplitPrompt, 0, "Nâng cấp", "Bắt đầu")]
-        [TestCase(SmithMode.FuseLock, SmithJob.Fuse, "Luyện đá [Xu khóa]", SmithSpec.Window.FusePrompt, 24, "Kết hợp", "Kết hợp")]
-        [TestCase(SmithMode.FuseXu, SmithJob.Fuse, "Luyện đá [Xu]", SmithSpec.Window.FusePrompt, 24, "Kết hợp", "Kết hợp")]
-        [TestCase(SmithMode.Reelement, SmithJob.Reelement, "Đổi hệ trang bị", SmithSpec.Window.ReelementPrompt, 2, "Kết hợp", "Kết hợp")]
-        [TestCase(SmithMode.RingMerge, SmithJob.RingMerge, "Ghép Nhẫn Luyện Ngục", SmithSpec.Window.RingMergePrompt, 2, "Kết hợp", "Kết hợp")]
-        [TestCase(SmithMode.SpiritOpen, SmithJob.SpiritOpen, "Khai Linh", SmithSpec.Window.SpiritOpenPrompt, 2, "Kết hợp", "Kết hợp")]
-        [TestCase(SmithMode.SpiritWash, SmithJob.SpiritWash, "Tẩy Linh", SmithSpec.Window.SpiritWashPrompt, 2, "Kết hợp", "Kết hợp")]
-        [TestCase(SmithMode.SpiritRelease, SmithJob.SpiritRelease, "Phóng sinh", SmithSpec.Window.SpiritReleasePrompt, 1, "Kết hợp", "Kết hợp")]
-        public void Each_window_keeps_its_job_title_prompt_and_grid(SmithMode mode, SmithJob job, string title, string prompt, int grid, string tab, string start)
+        [TestCase(SmithMode.Upgrade, SmithJob.Upgrade, "Nâng cấp [thường]", "smith.window.upgrade_prompt", 18, "Nâng cấp", "Bắt đầu")]
+        [TestCase(SmithMode.Careful, SmithJob.Upgrade, "Nâng cấp [cẩn thận]", "smith.window.upgrade_prompt", 18, "Nâng cấp", "Bắt đầu")]
+        [TestCase(SmithMode.Transmute, SmithJob.Transmute, "Chuyển hoá trang bị", "smith.window.transmute_prompt", 18, "Chuyển hoá", "Bắt đầu")]
+        [TestCase(SmithMode.Split, SmithJob.Split, "Tách đá trang bị", "smith.window.split_prompt", 0, "Nâng cấp", "Bắt đầu")]
+        [TestCase(SmithMode.FuseLock, SmithJob.Fuse, "Luyện đá [Xu khóa]", "smith.window.fuse_prompt", 24, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.FuseXu, SmithJob.Fuse, "Luyện đá [Xu]", "smith.window.fuse_prompt", 24, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.Reelement, SmithJob.Reelement, "Đổi hệ trang bị", "smith.window.reelement_prompt", 2, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.RingMerge, SmithJob.RingMerge, "Ghép Nhẫn Luyện Ngục", "smith.window.ring_merge_prompt", 2, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.SpiritOpen, SmithJob.SpiritOpen, "Khai Linh", "smith.window.spirit_open_prompt", 2, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.SpiritWash, SmithJob.SpiritWash, "Tẩy Linh", "smith.window.spirit_wash_prompt", 2, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.SpiritRelease, SmithJob.SpiritRelease, "Phóng sinh", "smith.window.spirit_release_prompt", 1, "Kết hợp", "Kết hợp")]
+        public void Each_window_keeps_its_job_title_prompt_and_grid(SmithMode mode, SmithJob job, string title, string promptKey, int grid, string tab, string start)
         {
+            string prompt = L.T(promptKey);
             SmithBench b = Bench(mode);
             Assert.AreEqual(job, b.Job);
             Assert.AreEqual(title, b.Title);

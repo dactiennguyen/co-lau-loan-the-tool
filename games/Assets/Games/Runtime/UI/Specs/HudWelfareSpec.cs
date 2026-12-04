@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -27,7 +28,9 @@ namespace Games.UI.Specs
         }
 
         public const int Million = 1000000, KiloFrom = 10000, Kilo = 1000;
-        public const string MillionSuffix = "Tr", KiloSuffix = "K", MillionFormat = "0.#";
+        public static string MillionSuffix => L.T("common.number.million");
+        public static string KiloSuffix => L.T("common.number.thousand");
+        public const string MillionFormat = "0.#";
 
         // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh
         public static class Cell

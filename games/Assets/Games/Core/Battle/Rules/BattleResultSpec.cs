@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Text;
 
 namespace Games.Core.Battle.Rules
 {
@@ -54,12 +55,15 @@ namespace Games.Core.Battle.Rules
         public static class Close
         {
             public const int Command = 113;
-            public const string Label = "Đóng";
+            public static string Label => L.T("common.button.close");
         }
 
         public static class Text
         {
-            public const string Level = "Cấp: ", Collected = "Điểm Thu Thập", Reward = "Thưởng", Penalty = "Điểm Phạt";
+            public static string Level => L.T("battle.result.level");
+            public static string Collected => L.T("battle.result.collected");
+            public static string Reward => L.T("battle.result.reward");
+            public static string Penalty => L.T("battle.result.penalty");
             public const string Plus = "+", Zero = "   0", Slash = "/", Group = ".", Decimal = ",", Percent = "%";
             public const int GroupSize = 3, GroupFrom = 1000;
             public const int TitleSize = 18, BodySize = 16, BarSize = 14, BarOutline = 1;

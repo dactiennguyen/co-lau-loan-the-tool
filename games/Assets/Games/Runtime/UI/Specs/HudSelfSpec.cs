@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -117,13 +118,19 @@ namespace Games.UI.Specs
             public const float RowLeftX = 289.3f, RowRightX = 562.6f, ValueLeftX = 449.3f, ValueRightX = 721.6f;
             public const float RowNameW = 160, RowValueW = 100, RowH = 18;
 
-            public static readonly List<KeyValuePair<string, string>> Defaults = new List<KeyValuePair<string, string>>
+            /// <summary>Dòng chỉ số lúc chưa có dữ liệu (danh sách mới mỗi lần gọi).</summary>
+            public static List<KeyValuePair<string, string>> Defaults => new List<KeyValuePair<string, string>>
             {
-                new KeyValuePair<string, string>("Cường Lực", "0"), new KeyValuePair<string, string>("Thân Pháp", "0"),
-                new KeyValuePair<string, string>("Tấn Công", "0"), new KeyValuePair<string, string>("Chính Xác", "0"),
-                new KeyValuePair<string, string>("Sinh Lực", "0"), new KeyValuePair<string, string>("Nội Lực", "0"),
-                new KeyValuePair<string, string>("Thể Lực", "0"), new KeyValuePair<string, string>("P.Thủ", "0"),
-                new KeyValuePair<string, string>("Né Tránh", "0"), new KeyValuePair<string, string>("Chí Mạng", "0%"),
+                new KeyValuePair<string, string>(L.T("self.stat.strength"), "0"),
+                new KeyValuePair<string, string>(L.T("self.stat.agility"), "0"),
+                new KeyValuePair<string, string>(L.T("self.stat.attack"), "0"),
+                new KeyValuePair<string, string>(L.T("self.stat.accuracy"), "0"),
+                new KeyValuePair<string, string>(L.T("self.stat.hp"), "0"),
+                new KeyValuePair<string, string>(L.T("self.stat.inner"), "0"),
+                new KeyValuePair<string, string>(L.T("self.stat.vitality"), "0"),
+                new KeyValuePair<string, string>(L.T("self.stat.defense"), "0"),
+                new KeyValuePair<string, string>(L.T("self.stat.dodge"), "0"),
+                new KeyValuePair<string, string>(L.T("self.stat.crit"), "0%"),
             };
         }
 

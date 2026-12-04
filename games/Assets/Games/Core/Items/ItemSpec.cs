@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Text;
 
 namespace Games.Core.Items
 {
@@ -17,7 +18,8 @@ namespace Games.Core.Items
         public static class Quality
         {
             public const Common.Quality Max = Common.Quality.Epic;
-            public static readonly IReadOnlyList<string> Names = new string[] { "Thường", "Hiếm", "Quý", "Sử Thi" };
+            public static readonly IReadOnlyList<string> Names = new TextList(
+                "item.quality.common", "item.quality.rare", "item.quality.precious", "item.quality.epic");
             public static readonly IReadOnlyCollection<int> Types = new HashSet<int> { 0, 1, 2, 3, 8, 9 };
         }
 
@@ -27,32 +29,39 @@ namespace Games.Core.Items
             public const int Need = 4, Need2 = 6;
             public const int SameElementBit = 1;
             public static readonly IReadOnlyCollection<int> Types = new HashSet<int> { 0, 1, 2, 3, 8, 9 };
-            public const string Match = "Đúng hệ nhân vật: +", MatchEnd = "% chỉ số trang bị";
-            public const string Header = "Bộ cùng hệ (", Slash = "/", Close = ")";
-            public const string Full = "Đủ ", FullEnd = " món: ", FullMore = " món: thêm ";
-            public const string Plus = "+", Attack = "% tấn công", AttackAnd = "% tấn công, +", Hp = "% sinh lực";
+            public static string Match => L.T("item.set.match");
+            public static string MatchEnd => L.T("item.set.match_end");
+            public static string Header => L.T("item.set.header");
+            public const string Slash = "/", Close = ")";
+            public static string Full => L.T("item.set.full");
+            public static string FullEnd => L.T("item.set.full_end");
+            public static string FullMore => L.T("item.set.full_more");
+            public const string Plus = "+";
+            public static string Attack => L.T("item.set.attack");
+            public static string AttackAnd => L.T("item.set.attack_and");
+            public static string Hp => L.T("item.set.hp");
             public const string NamedOpen = " (", PartOpen = "(", PartClose = ") ", StatJoin = ", ";
-            public const string SameElementOnly = "Chỉ tính món đúng hệ";
+            public static string SameElementOnly => L.T("item.set.same_element_only");
         }
 
-        public const string DefaultTypeName = "Vật phẩm";
-        public static readonly IReadOnlyDictionary<int, string> TypeNames = new Dictionary<int, string>
+        public static string DefaultTypeName => L.T("item.type.default");
+        public static readonly IReadOnlyDictionary<int, string> TypeNames = new TextMap
         {
-            [0] = "Nón",
-            [1] = "Áo",
-            [2] = "Vũ khí",
-            [3] = "Nhẫn",
-            [4] = "Cánh",
-            [5] = "Thú cưng",
-            [7] = "Danh hiệu",
-            [8] = "Giày",
-            [9] = "Dây chuyền",
-            [10] = "Đá nâng cấp",
-            [20] = "Bình",
-            [21] = "Búa",
-            [23] = "Tăng Kinh Nghiệm",
-            [24] = "Tẩy điểm",
-            [29] = "Trứng, bảo rương",
+            { 0, "item.type.hat" },
+            { 1, "item.type.armor" },
+            { 2, "item.type.weapon" },
+            { 3, "item.type.ring" },
+            { 4, "item.type.wings" },
+            { 5, "item.type.pet" },
+            { 7, "item.type.title" },
+            { 8, "item.type.shoes" },
+            { 9, "item.type.necklace" },
+            { 10, "item.type.stone" },
+            { 20, "item.type.potion" },
+            { 21, "item.type.hammer" },
+            { 23, "item.type.exp" },
+            { 24, "item.type.reset_points" },
+            { 29, "item.type.egg" },
         };
 
         public static readonly IReadOnlyDictionary<int, int> EquipSlots = new Dictionary<int, int>

@@ -1,3 +1,5 @@
+using Games.Core.Text;
+
 namespace Games.UI.Specs
 {
     /// <summary>
@@ -81,16 +83,16 @@ namespace Games.UI.Specs
         /// Bước hỏi danh mục. Game gốc ẩn khung tải lúc này (<c>sqb.a</c>, chỉ còn nền); bản làm lại vẫn hiện khung với chữ
         /// này (project đặt 03/12), để màn splash lúc nào cũng có khung tải.
         /// </summary>
-        public const string CheckingData = "Đang tải thông tin dữ liệu...";
+        public static string CheckingData => L.T("content.status.checking");
 
         /// <summary>Chữ trên thanh tiến trình lúc tải.</summary>
-        public const string Downloading = "Đang tải dữ liệu...";
+        public static string Downloading => L.T("content.status.downloading");
 
         /// <summary>
         /// Chữ lúc nạp các bộ ảnh <see cref="BootLoad"/> vào game (<c>ContentUpdater.Phase.Loading</c>). Game gốc không có
         /// bước này (nạp từng ảnh khi cần), nên chữ này là của bản làm lại, không lấy từ lib.
         /// </summary>
-        public const string LoadingData = "Đang nạp dữ liệu...";
+        public static string LoadingData => L.T("content.status.loading");
 
         /// <summary>Chữ dưới thanh lúc nạp: "N%  (đã nạp/tổng)", cùng kiểu với <see cref="PercentText"/>.</summary>
         public static string LoadText(int done, int total)
@@ -100,31 +102,34 @@ namespace Games.UI.Specs
         }
 
         /// <summary>Đầu hộp hỏi tải: chưa có dữ liệu cùng đời trên máy, hay đã có (bản cập nhật).</summary>
-        public const string NeedData = "Cần tải dữ liệu game!", NewUpdate = "Phát hiện có bản cập nhật mới!";
+        public static string NeedData => L.T("content.ask.need_data");
+        public static string NewUpdate => L.T("content.ask.new_update");
 
         /// <summary>Nút hộp hỏi tải (<c>sqa.c()</c>): trái nút xanh, phải nút xám; Từ chối thì thoát game.</summary>
-        public const string Download = "Đồng ý", Refuse = "Từ chối";
+        public static string Download => L.T("common.button.agree");
+        public static string Refuse => L.T("content.ask.refuse");
 
         /// <summary>Nút hộp lỗi (<c>sqa.g()</c>, Android): Thử lại kiểm tra lại từ đầu, Thoát thì thoát game.</summary>
-        public const string Retry = "Thử lại", Quit = "Thoát";
+        public static string Retry => L.T("common.button.retry");
+        public static string Quit => L.T("common.button.quit");
 
-        const string CheckNetwork = "\nVui lòng kiểm tra kết nối mạng rồi thử lại.";
+        static string CheckNetwork => L.T("content.error.check_network");
 
         /// <summary>Không hỏi được danh mục, máy chưa có dữ liệu (kèm <see cref="ErrorCode"/>).</summary>
-        public const string Unreachable = "Không thể kết nối tới máy chủ." + CheckNetwork;
+        public static string Unreachable => L.T("content.error.unreachable") + CheckNetwork;
 
         /// <summary>Không hỏi được danh mục, đang tải dở (kèm <see cref="ErrorCode"/>).</summary>
-        public const string Unfinished = "Dữ liệu game đang dở dang và không kết nối được máy chủ." + CheckNetwork;
+        public static string Unfinished => L.T("content.error.unfinished") + CheckNetwork;
 
         /// <summary>Tải hỏng (game gốc ghép chữ lỗi của bộ tải, mặc định "Tải dữ liệu thất bại").</summary>
-        public const string DownloadFailed = "Tải dữ liệu thất bại." + CheckNetwork;
+        public static string DownloadFailed => L.T("content.error.download_failed") + CheckNetwork;
 
         /// <summary>Lỗi khác (ở đây: nạp bộ ảnh hỏng).</summary>
-        public const string BootFailed = "Không khởi động được dữ liệu game.\nVui lòng thử lại.";
+        public static string BootFailed => L.T("content.error.boot_failed");
 
         /// <summary>Nội dung hộp hỏi tải: đầu hộp + "\nDung lượng cần tải: " + <see cref="Size"/> + "\nBạn có muốn tải về không?".</summary>
         public static string AskText(long bytes, bool update) =>
-            (update ? NewUpdate : NeedData) + "\nDung lượng cần tải: " + Size(bytes) + "\nBạn có muốn tải về không?";
+            (update ? NewUpdate : NeedData) + L.F("content.ask.size", ("size", Size(bytes)));
 
         /// <summary>
         /// Mã lỗi (<c>"\n(Mã lỗi: M-" + X + ")"</c>): <c>H&lt;mã&gt;</c> khi có mã HTTP, không thì theo chữ lỗi: DNS
@@ -140,7 +145,7 @@ namespace Games.UI.Specs
                 : Has(e, "refused", "connectexception", "noroutetohost") ? "CONN"
                 : Has(e, "ssl", "handshake", "certificate") ? "SSL"
                 : "NET";
-            return "\n(Mã lỗi: M-" + x + ")";
+            return L.F("content.error.code", ("code", x));
         }
 
         static bool Has(string text, params string[] words)

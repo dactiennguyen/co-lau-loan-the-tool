@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Skills;
+using Games.Core.Text;
 using AiActions = Games.Core.Ai.AutoAiSpec.Actions;
 
 namespace Games.Core.Ai
@@ -145,7 +146,7 @@ namespace Games.Core.Ai
                 e.KeepTurn = N(m.Groups[3]) / 100.0;
                 e.Kind = SkillKind.Fire;
             }
-            if (d.Contains("Được đi tiếp")) e.KeepTurn = 1;
+            if (d.Contains(ServerTextSpec.Skill.KeepTurn)) e.KeepTurn = 1;
             return e;
         }
 

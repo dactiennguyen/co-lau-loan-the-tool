@@ -1,24 +1,33 @@
 using System.Collections.Generic;
+using Games.Core.Text;
 
 namespace Games.Core.Auth
 {
     // docs/app/hud-windows.md#cộng-điểm-tiềm-năng-comgesqa
     public static class AttributeSpec
     {
-        public static readonly IReadOnlyList<string> Names = new string[] { "Cường Lực", "Nội Lực", "Thân Pháp", "Thể Lực" };
+        public static readonly IReadOnlyList<string> Names = new TextList(
+            "attribute.name.strength", "attribute.name.inner", "attribute.name.agility", "attribute.name.vitality");
         public static readonly IReadOnlyList<int> MainByElementHalf = new int[] { 0, 2, 1, 0 };
         public const int ElementDivisor = 2;
         public const int None = -1;
 
-        public const string PointsLine = "Điểm tiềm năng: ", StatLine = "Chỉ số: ", NowLine = "Hiện tại: ";
-        public const string AddOne = "Cộng +1", AddMany = "Cộng nhiều", AddManyAsk = "Cộng ";
-        public const string NoPoints = "Hết điểm tiềm năng!";
-        public const string BadAmount = "Số lượng không chính xác!";
+        public static string PointsLine => L.T("attribute.add.points_line");
+        public static string StatLine => L.T("attribute.add.stat_line");
+        public static string NowLine => L.T("attribute.add.now_line");
+        public static string AddOne => L.T("attribute.add.one");
+        public static string AddMany => L.T("attribute.add.many");
+        public static string AddManyAsk => L.T("attribute.add.many_ask");
+        public static string NoPoints => L.T("attribute.add.no_points");
+        public static string BadAmount => L.T("attribute.error.bad_amount");
         public const int AddOneAmount = 1;
 
-        public const string Strength = "Cường lực = Tấn công", Inner = "Nội lực = Tấn công", Vitality = "Thể lực = HP";
-        public const string AgilityGuard = "Thân pháp = Phòng thủ, chính xác, né tránh, chí mạng";
-        public const string AgilityAttack = "Thân pháp = Tấn công, phòng thủ, chính xác, né tránh, chí mạng";
-        public const string NoStrength = "Không cần tăng cường lực", NoInner = "Không cần tăng nội lực";
+        public static string Strength => L.T("attribute.hint.strength");
+        public static string Inner => L.T("attribute.hint.inner");
+        public static string Vitality => L.T("attribute.hint.vitality");
+        public static string AgilityGuard => L.T("attribute.hint.agility_guard");
+        public static string AgilityAttack => L.T("attribute.hint.agility_attack");
+        public static string NoStrength => L.T("attribute.hint.no_strength");
+        public static string NoInner => L.T("attribute.hint.no_inner");
     }
 }

@@ -5,6 +5,7 @@ using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Shop;
 using Games.Core.Smith;
+using Games.Core.Text;
 
 namespace Games.Core.Craft
 {
@@ -56,7 +57,7 @@ namespace Games.Core.Craft
             if (cut <= 0 || !label.EndsWith(CraftSpec.TierLevelSuffix, StringComparison.Ordinal)) return -1;
             string head = label.Substring(0, cut);
             for (int i = 0; i < Roman.Length; i++)
-                if (head == "Bậc " + Roman[i]) return i;
+                if (head == ServerTextSpec.Craft.TierPrefix + Roman[i]) return i;
             return -1;
         }
 

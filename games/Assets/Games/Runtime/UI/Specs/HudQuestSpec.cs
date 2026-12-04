@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -20,7 +21,8 @@ namespace Games.UI.Specs
         public static readonly Rect Title = new Rect(28, 29, 250, 21);
         public static readonly Rect Goal = new Rect(30, 48, 250, 18);
         public static readonly Rect Hint = new Rect(30, 65, 250, 18);
-        public const string HintIdle = "Ấn để tìm đường", HintFinding = "Đang tìm đường...";
+        public static string HintIdle => L.T("quest.hud.hint_idle");
+        public static string HintFinding => L.T("quest.hud.hint_finding");
         public static readonly Rect Tap = new Rect(0, 29, 260, 106);
 
         // docs/remake/portrait-mode.md#hud-bản-đồ: v.sqef khi dọc (Frida P-map.tw.log 03/12): khung 0,179 240×106, nền 26,179 214×106,

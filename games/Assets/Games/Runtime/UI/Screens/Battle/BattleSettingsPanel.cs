@@ -28,7 +28,7 @@ namespace Games.UI.Screens
         {
             float rowH = BattleDialogLayout.SettingsRowH, rowW = 2 * SettingsUi.Button + 2 * SettingsUi.SliderPad + SettingsUi.SliderW;
             float top = BattleDialogLayout.SettingsContentTop, inner = BattleDialogLayout.SettingsInnerWidth, left = HudFrameSpec.Dialog.FrameSlice.x;
-            float by = top + SettingsUi.Rows.Length * rowH + SettingsUi.DefaultTop, cy = by + SettingsUi.DefaultH + SettingsUi.BodyBottom;
+            float by = top + SettingsUi.Rows.Count * rowH + SettingsUi.DefaultTop, cy = by + SettingsUi.DefaultH + SettingsUi.BodyBottom;
             float h = BattleDialogLayout.SettingsHeight(cy, SetSpec.Check.Size);
             float x = Mathf.Max(0, stageW - SettingsUi.Width - SettingsUi.Right);
             float y = stageH - Mathf.Max(SettingsUi.MinY, stageH - SettingsUi.Top - h) - h;
@@ -49,7 +49,7 @@ namespace Games.UI.Screens
                 : BattleGeometry.MaxScale((int)stageW, (int)stageH, Mathf.RoundToInt(BattleUi.SafeInset()));
             int[] max = { boardMax, SettingsUi.Max[1], SettingsUi.Max[2] };
             string[] maxMarks = { SettingsUi.MaxPrefix + max[0] + SettingsUi.Percent, SettingsUi.MaxMark[1], SettingsUi.MaxMark[2] };
-            for (int i = 0; i < SettingsUi.Rows.Length; i++)
+            for (int i = 0; i < SettingsUi.Rows.Count; i++)
             {
                 int k = i;
                 Row(frame.transform, SettingsUi.Rows[i], left + (inner - rowW) / 2, top + i * rowH, rowW, SettingsUi.Min[i], max[i], Mathf.Min(values[i], max[i]), SettingsUi.MinMark[i], maxMarks[i], v => Store(k, v));
@@ -70,7 +70,7 @@ namespace Games.UI.Screens
             });
             HudUi.Click(def, () =>
             {
-                for (int i = 0; i < SettingsUi.Rows.Length; i++) Store(i, SettingsUi.Default100);
+                for (int i = 0; i < SettingsUi.Rows.Count; i++) Store(i, SettingsUi.Default100);
                 Rebuild(stageW, stageH);
             });
         }

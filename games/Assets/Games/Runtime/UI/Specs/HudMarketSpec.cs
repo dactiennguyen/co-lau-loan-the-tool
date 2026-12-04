@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -69,9 +71,17 @@ namespace Games.UI.Specs
         // docs/app/hud-windows.md#rao-bán-comgesqee
         public static class SellDialog
         {
-            public const string Title = "Rao bán", Quantity = "Số lượng", Price = "Giá bán (Xu)", PriceHint = "Nhập giá";
-            public const string Minus = "-", Plus = "+", Max = "Tối đa", Sell = "Rao bán", Cancel = "Hủy";
-            public const string Fee = "Phí đăng bán ", FeeMid = " Xu, bán trong ", FeeEnd = " giờ";
+            public static string Title => L.T("market.sell.title");
+            public static string Quantity => L.T("market.sell.quantity");
+            public static string Price => L.T("market.sell.price");
+            public static string PriceHint => L.T("market.sell.price_hint");
+            public const string Minus = "-", Plus = "+";
+            public static string Max => L.T("common.text.max");
+            public static string Sell => L.T("market.sell.title");
+            public static string Cancel => L.T("common.button.cancel");
+            public static string Fee => L.T("market.sell.fee");
+            public static string FeeMid => L.T("market.sell.fee_mid");
+            public static string FeeEnd => L.T("market.sell.fee_end");
             public const float PadX = 20, PadTop = 44, PadBottom = 20, BottomRow = 12;
             public const float ContentW = 364;
             public const float ItemSize = 48, ItemGap = 10, NameW = 306, ItemTop = 14;
@@ -143,8 +153,9 @@ namespace Games.UI.Specs
             public const float SepGap = 4, SepH = 1, BoxGap = 4, BoxPad = 6, BoxBottom = 4, BoxAfter = 6;
             public const float LabelW = 120, Line = 20, LineGap = 2, LineSize = 16, CoinGap = 4;
             public static readonly Vector2 Coin = new Vector2(24, 23);
-            public static readonly string[] Labels = { "Giá bán", "Thời gian còn", "Người bán" };
-            public const string Expired = "Hết hạn";
+            public static readonly IReadOnlyList<string> Labels = new TextList(
+                "market.detail.price", "market.detail.time_left", "market.detail.seller");
+            public static string Expired => L.T("market.detail.expired");
         }
     }
 }

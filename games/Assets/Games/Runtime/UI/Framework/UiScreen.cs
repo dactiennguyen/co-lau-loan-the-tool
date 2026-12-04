@@ -75,7 +75,7 @@ namespace Games.UI
         protected GameObject Confirm(string title, string body, Action onYes, Action onNo = null) =>
             UiKit.Confirm(Root, title, body, onYes, onNo);
 
-        protected UiLoading Loading(string text = DialogSpec.Loading.Text) => UiKit.Loading(Root, text);
+        protected UiLoading Loading(string text = null) => UiKit.Loading(Root, text);
 
         protected RectTransform Card(RectTransform root, string title, string subtitle, float width = UiScreenSpec.Card.Width, float height = UiScreenSpec.Card.Height)
         {

@@ -1,3 +1,5 @@
+using Games.Core.Text;
+
 namespace Games.Core.Map
 {
     // docs/app/map-entities.md#còn-mở
@@ -35,8 +37,7 @@ namespace Games.Core.Map
             /// </summary>
             public const int EnterCommand = 101;
 
-            // i18n: map.gate.enter
-            public static string EnterLabel => "Vào";
+            public static string EnterLabel => L.T("map.gate.enter");
         }
     }
 }

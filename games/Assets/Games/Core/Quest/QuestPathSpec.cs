@@ -1,13 +1,15 @@
+using Games.Core.Text;
+
 namespace Games.Core.Quest
 {
     // docs/app/quest-pathfind.md
     public static class QuestPathSpec
     {
         // com.mh.b.sqe (jadx): chuỗi toast của com.mh.b.sqa.
-        public const string NoRoute = "Không tìm được đường tới đích";
-        public const string NotRoutable = "Bước này không tự tìm đường được";
-        public const string NoBoss = "Không thấy boss trên bản đồ";
-        public const string Stuck = "Bị kẹt, đã dừng tìm đường";
+        public static string NoRoute => L.T("quest.error.no_route");
+        public static string NotRoutable => L.T("quest.error.not_routable");
+        public static string NoBoss => L.T("quest.path.no_boss");
+        public static string Stuck => L.T("quest.error.stuck");
 
         // com.mh.b.sqz: loại đích của bước (sqpo.f).
         public const int KindNone = 0, KindNpc = 1, KindMob = 2, KindBoss = 3, KindMap = 4;
