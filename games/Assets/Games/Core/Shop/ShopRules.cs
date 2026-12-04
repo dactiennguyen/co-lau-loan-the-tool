@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Games.Core.Items;
+using Games.Core.Text;
 
 namespace Games.Core.Shop
 {
@@ -17,16 +18,8 @@ namespace Games.Core.Shop
     /// </summary>
     public static class ShopRules
     {
-        /// <summary>Mã cửa hàng theo dòng menu đã chuẩn hoá của Lái Buôn (106) và Bà Tư Hạnh (103), như <c>[[shop]]</c> của world.toml.</summary>
-        static readonly Dictionary<string, int> Known = new Dictionary<string, int>(StringComparer.Ordinal)
-        {
-            ["Vũ khí [Xu]"] = 0, ["Vũ khí [Xu khóa]"] = 7, ["Dược phẩm"] = 6, ["Cửa hàng [Lượng]"] = 8,
-            ["Nón Nam [Xu]"] = 1, ["Nón Nữ [Xu]"] = 2, ["Giáp Nam [Xu]"] = 3, ["Giáp Nữ [Xu]"] = 4, ["Nhẫn [Xu]"] = 5,
-            ["Nón Nam [Xu khóa]"] = 9, ["Nón Nữ [Xu khóa]"] = 10, ["Giáp Nam [Xu khóa]"] = 11, ["Giáp Nữ [Xu khóa]"] = 12, ["Nhẫn [Xu khóa]"] = 13,
-            // Open beta (đo 03/12, docs/app/events/15-shops.md): dòng "Nhẫn" đổi tên "Trang sức" (thêm Dây chuyền); giữ tên cũ
-            // cho server chưa cập nhật.
-            ["Trang sức [Xu]"] = 5, ["Trang sức [Xu khóa]"] = 13,
-        };
+        /// <summary>Mã cửa hàng theo dòng menu đã chuẩn hoá (chữ của server, <see cref="ServerTextSpec.Shop.MenuShops"/>).</summary>
+        static IReadOnlyDictionary<string, int> Known => ServerTextSpec.Shop.MenuShops;
 
         /// <summary>Dòng menu thành tên cửa hàng: xuống dòng thành dấu cách, gộp dấu cách, cắt hai đầu.</summary>
         public static string Normalize(string label)
@@ -120,7 +113,7 @@ namespace Games.Core.Shop
             if (d != null && d.description.Length > 0) lines.Add(new ShopInfoLine(ShopLine.Description, d.description));
             lines.Add(new ShopInfoLine(ShopLine.Price, ShopSpec.Price + Dots(row.Price)));
             if (gear && d!.gender >= 0 && d.gender < ItemSpec.AnyGender)
-                lines.Add(new ShopInfoLine(ShopLine.Gender, d.gender == 0 ? "Đồ giành cho NAM" : "Đồ giành cho NỮ", true));
+                lines.Add(new ShopInfoLine(ShopLine.Gender, d.gender == 0 ? L.T("item.info.gender_male") : L.T("item.info.gender_female"), true));
             if (d != null && d.durability > 0) lines.Add(new ShopInfoLine(ShopLine.Repair, ItemSlotRules.RepairLine(d.hammers), true));
             return lines;
         }

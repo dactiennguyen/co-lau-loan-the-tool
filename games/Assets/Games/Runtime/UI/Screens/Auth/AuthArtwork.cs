@@ -1,5 +1,6 @@
 using System;
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,10 +32,10 @@ namespace Games.UI.Screens
             if (portrait)
                 UiKit.Center(title.rectTransform, GameTitleSize, new Vector2(0, LoginScreenSpec.Portrait.LogoRaise(StageSize.Current().h) * HudStageSpec.Scale));
             else UiKit.Corner(title.rectTransform, new Vector2(0.5f, 1), GameTitleSize, GameTitleMargin);
-            Text version = ArtText("Version", root, $"Phiên bản: {AppSpec.Version}", art.heading, Size16,
+            Text version = ArtText("Version", root, L.F("auth.chrome.version", ("version", AppSpec.Version)), art.heading, Size16,
                 Color.white, TextAnchor.UpperRight);
             UiKit.Corner(version.rectTransform, new Vector2(1, 1), VersionSize, portrait ? Edges(LoginScreenSpec.Portrait.Edge) : UiSpec.Chrome.VersionMargin);
-            Button quit = ArtButton(root, "Quit", "Thoát game", art.red, art, () =>
+            Button quit = ArtButton(root, "Quit", L.T("auth.chrome.quit"), art.red, art, () =>
             {
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying = false;
@@ -94,8 +95,8 @@ namespace Games.UI.Screens
             Text label = agree.transform.Find("Label").GetComponent<Text>();
             label.text = "";
             float line = rect.height / 2;
-            Runs(agree.transform, art.body, art.heading, AgreementFirstRunX, 0, line, "Tôi đã đọc và đồng ý với ", "Điều khoản");
-            Runs(agree.transform, art.body, art.heading, AgreementSecondRunX, line, line, " và ", "Chính sách bảo mật.");
+            Runs(agree.transform, art.body, art.heading, AgreementFirstRunX, 0, line, L.T("auth.agreement.read"), L.T("auth.agreement.terms"));
+            Runs(agree.transform, art.body, art.heading, AgreementSecondRunX, line, line, L.T("auth.agreement.and"), L.T("auth.agreement.privacy"));
             return agree;
         }
 

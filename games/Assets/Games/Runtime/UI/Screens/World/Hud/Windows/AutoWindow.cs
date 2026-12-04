@@ -4,6 +4,7 @@ using Games.Core.Art;
 using Games.Core.AutoFarm;
 using Games.Core.Common;
 using Games.Core.Map;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,6 +22,10 @@ namespace Games.UI.Screens
 {
     sealed partial class HudWindows
     {
+        /// <summary>Các ô "Tự sửa" theo bit của <c>AutoRepairMask</c> (cửa sổ Tự động): tên loại trang bị.</summary>
+        static readonly IReadOnlyList<string> RepairParts = new TextList("item.type.hat", "item.type.armor", "item.type.weapon", "item.type.ring",
+            "item.type.wings", "item.type.shoes", "item.type.necklace");
+
         static readonly Color AutoHeaderInk = UiColor.Of(Palette.Auto.Header), AutoRuleInk = UiColor.Of(Palette.Auto.Rule),
             AutoHintInk = UiColor.Of(Palette.Auto.Hint), AutoStatusInk = UiColor.Of(Palette.Green);
 
@@ -64,8 +69,8 @@ namespace Games.UI.Screens
             (int sw, int sh) = StageSize.Current();
             float extra = portrait ? AutoSpec.Portrait.Extra(sh) : 0, scrollH = AutoSpec.ScrollH + extra;
             RectTransform f = portrait
-                ? Win("Auto", "Tự động", FromStage(HudPortraitDialogSpec.Box(AutoSpec.Box.width, AutoSpec.Box.height + extra, sw, sh)))
-                : Win("Auto", "Tự động", AutoSpec.Box);
+                ? Win("Auto", L.T("auto.window.title"), FromStage(HudPortraitDialogSpec.Box(AutoSpec.Box.width, AutoSpec.Box.height + extra, sw, sh)))
+                : Win("Auto", L.T("auto.window.title"), AutoSpec.Box);
             RectTransform c = Scroll(f, "Body", AutoSpec.ScrollX, AutoSpec.ScrollY, w, scrollH, out ScrollRect scroll);
             var col = new AutoColumn();
             var sections = new List<AutoSection>();
@@ -129,13 +134,13 @@ namespace Games.UI.Screens
             HudUi.Txt(cur, "LossAfter", AutoSpec.Loss.After, FontSpec.Check, Ink, true, TextAnchor.UpperLeft, afterX, lossTextY, w - afterX,
                 LineSpec.Check);
 
-            Header("MobsTitle", "Quái đánh");
-            Hint("MobsHint", "Quái của bản đồ đang đứng, tích để chọn.", col.Row(PadSpec.Hint, LineSpec.Hint(1)));
+            Header("MobsTitle", L.T("auto.window.mobs_title"));
+            Hint("MobsHint", L.T("auto.window.mobs_hint"), col.Row(PadSpec.Hint, LineSpec.Hint(1)));
             float mobs = col.Row(PadSpec.Block, AutoSpec.MobsH);
             HudUi.Nine(cur, "Mobs", AutoSpec.MobsPanel, AutoSpec.MobsPanelSlice, 0, mobs, w, AutoSpec.MobsH);
             // Game gốc xếp chữ này dọc từng ký tự (lỗi của bản gốc, ảnh window-1); bản làm lại giữ một dòng ngang.
             if (s.AutoMobs.Count == 0)
-                Hint("NoMobs", "Bản đồ này không có quái thường.", mobs + AutoSpec.NoMobsDy, AutoSpec.NoMobsX);
+                Hint("NoMobs", L.T("auto.window.no_mobs"), mobs + AutoSpec.NoMobsDy, AutoSpec.NoMobsX);
             else
             {
                 // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: mỗi quái một dòng [ô tích][icon hệ][hình][tên], chạm
@@ -153,7 +158,7 @@ namespace Games.UI.Screens
 
             // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: không dải kỹ năng, không mục thứ tự ăn quân (người dùng
             // 04/12); hai hàng bình máu / bình mana.
-            Header("PotionTitle", "Bình máu, mana");
+            Header("PotionTitle", L.T("auto.window.potion_title"));
             const float box = CommonSpec.Check.Box;
             InputField PotionRow(string name, string label, bool on, Action<bool> changed, int pctValue, float padTop)
             {
@@ -170,10 +175,10 @@ namespace Games.UI.Screens
             InputField mpPct = PotionRow("MpPercent", AutoSpec.Potions.Mp, s.AutoMpPotion, v => s.AutoMpPotion = v, s.AutoMpPotionPct,
                 AutoSpec.Potions.RowPad);
 
-            Header("PickTitle", "Nhặt rương, sửa đồ");
+            Header("PickTitle", L.T("auto.window.pick_title"));
             const float gap = AutoSpec.PickGap;
-            Hint("PickNote", "Làm sau mỗi trận tự động. Đổi là có hiệu lực ngay.", col.Row(PadSpec.Block, LineSpec.Hint(1)));
-            CheckBox(cur, "Tự nhặt rương rơi trong tầm", s.AutoPickChest, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoPickChest = v, FontSpec.Check, box,
+            Hint("PickNote", L.T("auto.window.pick_note"), col.Row(PadSpec.Block, LineSpec.Hint(1)));
+            CheckBox(cur, L.T("auto.window.pick_chest"), s.AutoPickChest, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoPickChest = v, FontSpec.Check, box,
                 true, LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             float[] px = AutoSpec.RepairX;
 
@@ -189,15 +194,15 @@ namespace Games.UI.Screens
             }
 
             Section("RepairRow");
-            CheckBox(cur, "Tự sửa đồ hỏng sau trận", s.AutoRepair, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoRepair = v, FontSpec.Check, box, true,
+            CheckBox(cur, L.T("auto.window.repair"), s.AutoRepair, 0, col.Row(gap, AutoSpec.CheckH), v => s.AutoRepair = v, FontSpec.Check, box, true,
                 LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
 
             // Bảy ô sửa đồ: chỉ hiện khi tích "Tự sửa" (1.2.0 để mờ, U9; bản làm lại ẩn hẳn theo ý người dùng).
             Section("RepairSlotRows", () => s.AutoRepair);
             col.Y += gap;
-            string[] names = { "Nón", "Áo", "Vũ khí", "Nhẫn", "Cánh", "Giày", "Dây chuyền" };
+            IReadOnlyList<string> names = RepairParts;
             float slots = col.Y;
-            for (int i = 0; i < names.Length; i++)
+            for (int i = 0; i < names.Count; i++)
             {
                 int bit = 1 << i;
                 BoundCheckBox(cur, names[i], () => (s.AutoRepairMask & bit) != 0,
@@ -321,7 +326,7 @@ namespace Games.UI.Screens
         // (tiêu đề nâu có gạch, ô tích chelthm16, lời chú xám).
         void LevelRow(RectTransform c, HudState s, float w, AutoColumn col, Action<string, string> header)
         {
-            header("LevelTitle", "Mức tự đánh");
+            header("LevelTitle", L.T("auto.window.level_title"));
             float y = col.Row(PadSpec.Block, AutoSpec.CheckH);
             var boxes = new Image[Levels.Names.Count];
             const float box = CommonSpec.Check.Box;
@@ -340,8 +345,7 @@ namespace Games.UI.Screens
                 HudUi.Click(boxes[i], Pick);
                 HudUi.Click(label, Pick).transition = Selectable.Transition.None;
             }
-            HudUi.Para(c, "LevelHelp", "Thường: tự cân đổi viên, dùng kỹ năng hay uống bình, tránh nước để quái hạ mình. Thông minh: như Thường, tính " +
-                "tiếp nước sau khi được đi tiếp và thử kỹ năng kỹ hơn.",
+            HudUi.Para(c, "LevelHelp", L.T("auto.window.level_help"),
                 FontSpec.Hint, AutoHintInk, false, TextAnchor.UpperLeft, 0, col.Row(PadSpec.Line, LineSpec.Hint(LevelSpec.HelpLines)) + TextDy.Hint, w,
                 LineSpec.Hint(LevelSpec.HelpLines));
         }

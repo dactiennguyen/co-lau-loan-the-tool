@@ -3,6 +3,7 @@ using Games.Core.Auth;
 using Games.Core.AutoFarm;
 using Games.Core.Common;
 using Games.Core.Map;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -142,7 +143,7 @@ namespace Games.UI.Screens
 
         internal HudEffects Effects => _effects;
 
-        internal const string NotConnected = "Chưa nối máy chủ";
+        internal static string NotConnected => L.T("common.error.not_connected");
 
         /// <summary>Chế độ Online: gửi mã quà tặng đã chuẩn hoá, trả câu lỗi hay "" khi đã gửi; kết quả về
         /// <see cref="HudState.Gift"/>. null: Offline, báo chưa nối máy chủ.</summary>
@@ -226,7 +227,8 @@ namespace Games.UI.Screens
         internal void AskLogout()
         {
             _windows.Close();
-            _logoutDialog = UiKit.Confirm(_root, "Đăng xuất", "Bạn có muốn đăng xuất không?", () => _app?.Logout(), null, "Đồng ý", "Hủy");
+            _logoutDialog = UiKit.Confirm(_root, L.T("hud.logout.title"), L.T("hud.logout.ask"), () => _app?.Logout(), null, L.T("common.button.agree"),
+                L.T("common.button.cancel"));
         }
 
         public void SetQuickRowOpen(bool open, bool instant = false) => _cluster.SetOpen(open, instant);
@@ -318,7 +320,7 @@ namespace Games.UI.Screens
                 case "privilege": _windows.Privilege(); return true;
                 case "bachho": _windows.BachHo(); return true;
                 case "chat": _chat.Open(); return true;
-                case "todo": _windows.Todo("Danh hiệu"); return true;
+                case "todo": _windows.Todo(L.T("hud.todo.titles")); return true;
                 case "nap": _windows.TopUp(); return true;
                 case "auto": _windows.Auto(); return true;
                 case "auto-level": _windows.Auto(HudWindows.AutoScrollLevel); return true;

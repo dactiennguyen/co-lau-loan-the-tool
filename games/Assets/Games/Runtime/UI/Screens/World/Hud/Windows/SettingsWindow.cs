@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,7 +21,7 @@ namespace Games.UI.Screens
                 box = FromStage(new Rect(0, SetSpec.Portrait.Top, SetSpec.Portrait.W, h));
                 body = new Rect(SetSpec.Portrait.BodyX, SetSpec.Portrait.BodyY, SetSpec.Portrait.BodyW, h - SetSpec.Portrait.BodyY - SetSpec.Portrait.BodyBottom);
             }
-            RectTransform f = Dialog("Settings", "Cài đặt", box);
+            RectTransform f = Dialog("Settings", L.T("settings.title"), box);
             RectTransform c = Scroll(f, "Body", body, out _);
             ContentHeight(c, SetSpec.ContentHeight);
             Color headInk = UiColor.Of(SetSpec.Header.Ink), lineInk = UiColor.Of(SetSpec.Header.Line);
@@ -45,16 +46,16 @@ namespace Games.UI.Screens
                 return box;
             }
 
-            Sec("ĐIỀU KHIỂN", SetSpec.RowY.ControlSection);
-            Row("Di chuyển", SetSpec.RowY.Move);
-            Segments(c, "Move", new[] { "Joystick", "4 nút" }, HudPrefs.Dpad ? 1 : 0, SetSpec.MoveSegments, i =>
+            Sec(L.T("settings.section.control"), SetSpec.RowY.ControlSection);
+            Row(L.T("settings.row.move"), SetSpec.RowY.Move);
+            Segments(c, "Move", new[] { L.T("settings.move.joystick"), L.T("settings.move.dpad") }, HudPrefs.Dpad ? 1 : 0, SetSpec.MoveSegments, i =>
             {
                 HudPrefs.Dpad = i == 1;
                 _hud.SetControlMode(i == 1);
             });
-            Sec("MÀN HÌNH", SetSpec.RowY.ScreenSection);
-            Row("Hướng", SetSpec.RowY.Orientation);
-            Segments(c, "Orientation", new[] { "Ngang", "Dọc" }, HudPrefs.Orientation, SetSpec.OrientationSegments, i =>
+            Sec(L.T("settings.section.screen"), SetSpec.RowY.ScreenSection);
+            Row(L.T("settings.row.orientation"), SetSpec.RowY.Orientation);
+            Segments(c, "Orientation", new[] { L.T("settings.orientation.landscape"), L.T("settings.orientation.portrait") }, HudPrefs.Orientation, SetSpec.OrientationSegments, i =>
             {
                 // docs/remake/portrait-mode.md#cài-đặt: lưu ngay (sqlr "screen_orient"), áp dụng khi mở lại game; hộp com.g.e.sqam Thoát | Hủy.
                 HudPrefs.Orientation = i;
@@ -62,58 +63,59 @@ namespace Games.UI.Screens
                     UiKit.Ask(f, i == StageMode.PortraitValue ? SetSpec.RestartPortrait : SetSpec.RestartLandscape, Application.Quit, null,
                         SetSpec.RestartQuit, SetSpec.RestartCancel);
             });
-            Sec("KHUNG CẢNH", SetSpec.RowY.SceneSection);
-            Row("Thời gian", SetSpec.RowY.Time);
-            Segments(c, "Time", new[] { "Tự động", "Sáng", "Hoàng hôn", "Đêm" }, HudPrefs.TimeOfDay, portrait ? SetSpec.Portrait.TimeSegments : SetSpec.TimeSegments, i => HudPrefs.TimeOfDay = i);
-            Check("Hiệu ứng vũ khí người khác", HudPrefs.OtherWeaponFx, SetSpec.Check.WeaponFx, v => HudPrefs.OtherWeaponFx = v);
-            Sec("TRẬN ĐẤU", SetSpec.RowY.BattleSection);
-            Row("Bảng ghép", SetSpec.RowY.Board);
+            Sec(L.T("settings.section.scene"), SetSpec.RowY.SceneSection);
+            Row(L.T("settings.row.time"), SetSpec.RowY.Time);
+            Segments(c, "Time", new[] { L.T("settings.time.auto"), L.T("settings.time.day"), L.T("settings.time.dusk"), L.T("settings.time.night") },
+                HudPrefs.TimeOfDay, portrait ? SetSpec.Portrait.TimeSegments : SetSpec.TimeSegments, i => HudPrefs.TimeOfDay = i);
+            Check(L.T("settings.check.weapon_fx"), HudPrefs.OtherWeaponFx, SetSpec.Check.WeaponFx, v => HudPrefs.OtherWeaponFx = v);
+            Sec(L.T("settings.section.battle"), SetSpec.RowY.BattleSection);
+            Row(L.T("battle.settings.row.board"), SetSpec.RowY.Board);
             SliderRow(c, "Board", SetSpec.Slider.Board, SetSpec.Slider.BoardMin, portrait ? SetSpec.Portrait.BoardMax : SetSpec.Slider.BoardMax, HudPrefs.BoardScale, v => HudPrefs.BoardScale = v);
-            Marks(c, SetSpec.Slider.BoardMarkY, "50 %", portrait ? SetSpec.Portrait.BoardMark : "tối đa 120 %", SetSpec.Slider.BoardMarkW);
-            Row("Nhân vật", SetSpec.RowY.Character);
+            Marks(c, SetSpec.Slider.BoardMarkY, "50 %", portrait ? SetSpec.Portrait.BoardMark : L.T("battle.settings.max_mark.board"), SetSpec.Slider.BoardMarkW);
+            Row(L.T("battle.settings.row.character"), SetSpec.RowY.Character);
             SliderRow(c, "Character", SetSpec.Slider.Character, SetSpec.Slider.CharacterMin, SetSpec.Slider.CharacterMax, HudPrefs.CharacterScale,
                 v => HudPrefs.CharacterScale = v);
-            Marks(c, SetSpec.Slider.CharacterMarkY, "50 %", "200 %", SetSpec.Slider.CharacterMarkW);
-            Row("Chữ thông báo", SetSpec.RowY.Notice);
+            Marks(c, SetSpec.Slider.CharacterMarkY, "50 %", L.T("battle.settings.max_mark.character"), SetSpec.Slider.CharacterMarkW);
+            Row(L.T("battle.settings.row.notice"), SetSpec.RowY.Notice);
             SliderRow(c, "Notice", SetSpec.Slider.Notice, SetSpec.Slider.NoticeMin, SetSpec.Slider.NoticeMax, HudPrefs.NoticeScale, v => HudPrefs.NoticeScale = v);
-            Marks(c, SetSpec.Slider.NoticeMarkY, "25 %", "100 %", SetSpec.Slider.NoticeMarkW);
+            Marks(c, SetSpec.Slider.NoticeMarkY, "25 %", L.T("battle.settings.max_mark.notice"), SetSpec.Slider.NoticeMarkW);
             // Như nút Mặc định của hộp cài đặt trong trận: ba thanh về 100 % rồi dựng lại cửa sổ.
-            Btn(c, "Mặc định", true, SetSpec.DefaultButton, () =>
+            Btn(c, L.T("battle.settings.default"), true, SetSpec.DefaultButton, () =>
             {
                 HudPrefs.BoardScale = HudPrefs.CharacterScale = HudPrefs.NoticeScale = SetSpec.DefaultPercent;
                 Settings();
             });
             // Cùng tệp với ô rung máy của hộp cài đặt trong trận (crit_vibrate).
-            Check("Rung máy khi chí mạng", HudPrefs.CritVibrate, SetSpec.Check.Vibrate, v => HudPrefs.CritVibrate = v);
+            Check(L.T("battle.settings.vibrate"), HudPrefs.CritVibrate, SetSpec.Check.Vibrate, v => HudPrefs.CritVibrate = v);
             // Mục "TỰ ĐỘNG" (nhặt rương, sửa đồ) của game gốc bỏ: chỉ chỉnh trong cửa sổ Tự động (docs/app/auto-fight-original.md#khác-với-bản-làm-lại dòng 10).
-            Sec("ÂM THANH", SetSpec.RowY.SoundSection);
+            Sec(L.T("settings.section.sound"), SetSpec.RowY.SoundSection);
             // docs/app/sound-settings.md: bản làm lại tự thiết kế; tắt "Bật âm thanh" thì hai ô dưới mờ đi (vẫn bấm được, giữ lựa chọn).
             var soundParts = new List<Image>();
             void DimSound(bool on)
             {
                 foreach (Image p in soundParts) p.color = new Color(1, 1, 1, on ? 1 : HudColorSpec.DisabledAlpha);
             }
-            Check("Bật âm thanh", HudPrefs.SoundOn, SetSpec.Check.Sound, v =>
+            Check(L.T("settings.sound.on"), HudPrefs.SoundOn, SetSpec.Check.Sound, v =>
             {
                 HudPrefs.SoundOn = v;
                 DimSound(v);
             });
-            soundParts.Add(Check("Nhạc nền", HudPrefs.MusicOn, SetSpec.Check.Music, v => HudPrefs.MusicOn = v));
-            soundParts.Add(Check("Hiệu ứng", HudPrefs.EffectsOn, SetSpec.Check.Effects, v => HudPrefs.EffectsOn = v));
+            soundParts.Add(Check(L.T("settings.sound.music"), HudPrefs.MusicOn, SetSpec.Check.Music, v => HudPrefs.MusicOn = v));
+            soundParts.Add(Check(L.T("settings.sound.effects"), HudPrefs.EffectsOn, SetSpec.Check.Effects, v => HudPrefs.EffectsOn = v));
             DimSound(HudPrefs.SoundOn);
-            Row("Âm lượng", SetSpec.RowY.Volume);
+            Row(L.T("settings.row.volume"), SetSpec.RowY.Volume);
             SliderRow(c, "Volume", SetSpec.Slider.Volume, SetSpec.Slider.VolumeMin, SetSpec.Slider.VolumeMax, HudPrefs.Volume, v => HudPrefs.Volume = v);
-            Sec("THÔNG BÁO", SetSpec.RowY.NoticeSection);
-            Check("Thông báo boss, chat thế giới", true, SetSpec.Check.BossNotice, null);
-            Sec("TÀI KHOẢN", SetSpec.RowY.AccountSection);
+            Sec(L.T("settings.section.notice"), SetSpec.RowY.NoticeSection);
+            Check(L.T("settings.notice.boss"), true, SetSpec.Check.BossNotice, null);
+            Sec(L.T("settings.section.account"), SetSpec.RowY.AccountSection);
             HudState s = _hud.State;
-            Row("ID nhân vật", SetSpec.RowY.Id);
+            Row(L.T("settings.row.character_id"), SetSpec.RowY.Id);
             Label(c, "Id", s.Id.ToString(), SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, SetSpec.IdValue);
             Image copy = HudUi.Img(c, "Copy", HudCommonSpec.Copy, SetSpec.CopyRect);
             HudUi.Click(copy, () => GUIUtility.systemCopyBuffer = s.Id.ToString());
-            Btn(c, "Danh sách chặn (0)", true, SetSpec.BlockButton, null);
-            Image del = HudUi.Nine(c, "Xóa tài khoản", SetSpec.Delete, SetSpec.DeleteSlice, SetSpec.DeleteRect);
-            HudUi.Txt(del.transform, "Label", "Xóa tài khoản", SetSpec.DeleteSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0,
+            Btn(c, L.T("settings.button.block_list"), true, SetSpec.BlockButton, null);
+            Image del = HudUi.Nine(c, L.T("settings.button.delete_account"), SetSpec.Delete, SetSpec.DeleteSlice, SetSpec.DeleteRect);
+            HudUi.Txt(del.transform, "Label", L.T("settings.button.delete_account"), SetSpec.DeleteSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0,
                 SetSpec.DeleteRect.width, SetSpec.DeleteRect.height, Edge.TL, HudFontSpec.Outline, Color.black);
         }
 

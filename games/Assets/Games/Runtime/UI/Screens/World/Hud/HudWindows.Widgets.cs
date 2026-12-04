@@ -2,6 +2,7 @@ using System;
 using Games.Core.Art;
 using Games.Core.Common;
 using Games.Core.Items;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,7 +21,7 @@ namespace Games.UI.Screens
         static readonly Color LightGrayInk = UiColor.Of(Palette.Gdx.LightGray);
         static readonly Color NameRedInk = UiColor.Of(Palette.Name.Red);
 
-        const string Offline = "Chưa nối máy chủ";
+        static string Offline => L.T("common.error.not_connected");
 
         static readonly Color SqbGray = UiColor.Of(Palette.Gray), SqbRed = UiColor.Of(Palette.Red), SqbOrange = UiColor.Of(Palette.Orange),
             SqbTeal = UiColor.Of(Palette.DarkGreen), SqbPale = UiColor.Of(Palette.PaleBlue);

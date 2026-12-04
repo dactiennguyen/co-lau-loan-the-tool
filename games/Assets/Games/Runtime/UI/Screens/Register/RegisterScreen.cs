@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -36,15 +37,15 @@ namespace Games.UI.Screens
             Corner(panel, _art.bottomRight, 1, 0);
             Image title = Picture(panel, "TitlePlate", _art.title, Pick(Spec.Title, Narrow.Title));
             title.pixelsPerUnitMultiplier = Spec.PanelSlice;
-            Text heading = AuthArtwork.ArtText("Title", title.transform, "Đăng ký", _art.bold, AuthArtSpec.Size18, Color.white, TextAnchor.MiddleCenter, true);
+            Text heading = AuthArtwork.ArtText("Title", title.transform, L.T("register.title"), _art.bold, AuthArtSpec.Size18, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Stretch(heading.rectTransform);
             _close = Button(panel, "Back", _art.close, Pick(Spec.Close, Narrow.Close), () => App.Show<LoginScreen>());
-            _username = Field(panel, "Username", "Tên đăng nhập", InputKind.Text, AccountSpec.UsernameMax, Pick(Spec.Username, Narrow.Username));
-            _fullName = Field(panel, "FullName", "Họ và tên", InputKind.Text, AccountSpec.FullNameMax, Pick(Spec.FullName, Narrow.FullName));
-            _password = Field(panel, "Password", "Mật khẩu", InputKind.Password, AccountSpec.PasswordMax, Pick(Spec.Password, Narrow.Password));
-            _confirm = Field(panel, "Confirm", "Nhập lại mật khẩu", InputKind.Password, AccountSpec.PasswordMax, Pick(Spec.Confirm, Narrow.Confirm));
+            _username = Field(panel, "Username", L.T("register.field.username"), InputKind.Text, AccountSpec.UsernameMax, Pick(Spec.Username, Narrow.Username));
+            _fullName = Field(panel, "FullName", L.T("register.field.full_name"), InputKind.Text, AccountSpec.FullNameMax, Pick(Spec.FullName, Narrow.FullName));
+            _password = Field(panel, "Password", L.T("auth.field.password"), InputKind.Password, AccountSpec.PasswordMax, Pick(Spec.Password, Narrow.Password));
+            _confirm = Field(panel, "Confirm", L.T("register.field.confirm"), InputKind.Password, AccountSpec.PasswordMax, Pick(Spec.Confirm, Narrow.Confirm));
             BuildBirthDate(panel);
-            _email = Field(panel, "Email", "Email Gmail VD: tenban@gmail.com", InputKind.Email, AccountSpec.EmailMax, Pick(Spec.Email, Narrow.Email));
+            _email = Field(panel, "Email", L.T("register.field.email"), InputKind.Email, AccountSpec.EmailMax, Pick(Spec.Email, Narrow.Email));
 
             Rect agreement = Pick(Spec.Agreement, Narrow.Agreement);
             RectTransform row = UiKit.Place(UiKit.Node("Agree", panel), agreement);
@@ -58,19 +59,19 @@ namespace Games.UI.Screens
             if (StageMode.Portrait)
             {
                 // sqfx.a(true): hàng 1 [ô tích][h][i], hàng 2 [ô trống][j k] colspan 2 lùi theo cột chữ.
-                AuthArtwork.Runs(row, _art.regular, _art.bold, Spec.AgreeTextX, 0, Spec.Agreement.height, "Tôi đã đọc và đồng ý với ", "Điều khoản");
-                AuthArtwork.Runs(row, _art.regular, _art.bold, Spec.AgreeTextX, Narrow.AgreeLine2, Spec.Agreement.height, " và ", "Chính sách bảo mật.");
+                AuthArtwork.Runs(row, _art.regular, _art.bold, Spec.AgreeTextX, 0, Spec.Agreement.height, L.T("auth.agreement.read"), L.T("auth.agreement.terms"));
+                AuthArtwork.Runs(row, _art.regular, _art.bold, Spec.AgreeTextX, Narrow.AgreeLine2, Spec.Agreement.height, L.T("auth.agreement.and"), L.T("auth.agreement.privacy"));
             }
             else
                 AuthArtwork.Runs(row, _art.regular, _art.bold, Spec.AgreeTextX, 0, Spec.Agreement.height,
-                    "Tôi đã đọc và đồng ý với ", "Điều khoản", " và ", "Chính sách bảo mật.");
+                    L.T("auth.agreement.read"), L.T("auth.agreement.terms"), L.T("auth.agreement.and"), L.T("auth.agreement.privacy"));
             _agree = row.gameObject.AddComponent<Toggle>();
             _agree.targetGraphic = box;
             _agree.graphic = tick;
             _agree.toggleTransition = Toggle.ToggleTransition.None;
             _submitButton = Button(panel, "Register", _art.submit, Pick(Spec.RegisterButton, Narrow.RegisterButton), Submit);
             ((Image)_submitButton.targetGraphic).pixelsPerUnitMultiplier = Spec.PanelSlice;
-            UiKit.Stretch(AuthArtwork.ArtText("Label", _submitButton.transform, "Đăng ký ngay", _art.bold, Spec.SubmitFont,
+            UiKit.Stretch(AuthArtwork.ArtText("Label", _submitButton.transform, L.T("register.button.submit"), _art.bold, Spec.SubmitFont,
                 Color.white, TextAnchor.MiddleCenter).rectTransform);
             _message = AuthArtwork.ArtText("Message", panel, "", _art.bold, Spec.MessageFont, Color.white, TextAnchor.MiddleCenter, true);
             UiKit.Place(_message.rectTransform, Pick(Spec.Message, Narrow.Message));
@@ -130,7 +131,7 @@ namespace Games.UI.Screens
 
         void BuildBirthDate(RectTransform panel)
         {
-            Text label = AuthArtwork.ArtText("BirthLabel", panel, "Ngày sinh", _art.bold, Spec.InputFont, Color.black, TextAnchor.MiddleLeft);
+            Text label = AuthArtwork.ArtText("BirthLabel", panel, L.T("register.field.birth_date"), _art.bold, Spec.InputFont, Color.black, TextAnchor.MiddleLeft);
             UiKit.Place(label.rectTransform, Pick(Spec.BirthLabel, Narrow.BirthLabel));
             _thisYear = GameClock.LocalNow.Year;
             _day = Choice(panel, "BirthDay", Pick(Spec.BirthDay, Narrow.BirthDay));
@@ -262,7 +263,7 @@ namespace Games.UI.Screens
             if (_busy) return;
             if (!_agree.isOn && !App.skipValidation)
             {
-                _message.text = "Hãy đồng ý với Điều khoản và Chính sách bảo mật";
+                _message.text = L.T("auth.agreement.required");
                 return;
             }
             var form = new RegisterForm
@@ -287,7 +288,7 @@ namespace Games.UI.Screens
                 catch (Exception error)
                 {
                     Debug.LogException(error);
-                    _message.text = "Chưa thể tạo tài khoản. Vui lòng thử lại.";
+                    _message.text = L.T("register.error.failed");
                     return;
                 }
                 if (!r.Ok)

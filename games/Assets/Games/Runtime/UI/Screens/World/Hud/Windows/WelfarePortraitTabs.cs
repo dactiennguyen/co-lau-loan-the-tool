@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.GiftCode;
+using Games.Core.Text;
 using Games.Core.Welfare;
 using Games.UI.Specs;
 using UnityEngine;
@@ -86,7 +87,7 @@ namespace Games.UI.Screens
                 PortraitSay(c, name + " Extra", extra, WelfareSpec.Header.TextSize, GiftRed, true, TextAnchor.MiddleLeft,
                     PageC.ProgressX + width + PageC.ExtraGap, mid);
             Transform host = c;
-            GiftBtn(c, "Nhận quà", btnKey, !claimable, _welfarePageW - PageC.ButtonRight, top + PageC.ButtonDy, PageC.ButtonW, PageC.ButtonH, () =>
+            GiftBtn(c, L.T("welfare.button.claim"), btnKey, !claimable, _welfarePageW - PageC.ButtonRight, top + PageC.ButtonDy, PageC.ButtonW, PageC.ButtonH, () =>
             {
                 string text = press != null ? press() : claimable ? Offline : WelfareBox.NothingReady;
                 if (!string.IsNullOrEmpty(text)) UiKit.Toast(host, text);
@@ -158,7 +159,8 @@ namespace Games.UI.Screens
             RectTransform c = WelfarePortraitScroll(page, PageOnline.Height);
             float pw = _welfarePageW;
 
-            PortraitHeader(c, "LevelUp", "Quà thăng cấp:", false, "Cấp hiện tại: " + level, false, null, WelfareSpec.Button.Red,
+            PortraitHeader(c, "LevelUp", L.T("welfare.online.level_title"), false, L.F("welfare.online.level_now", ("level", level)), false, null,
+                WelfareSpec.Button.Red,
                 s.LevelUpMilestones.Exists(m => m.State == 1), 0, WelfareClaim(LevelPart, s.LevelUpMilestones));
             HudUi.Nine(c, "LevelUpCards Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, PageC.HeaderH, pw, PageOnline.LevelTrough);
             int n = s.LevelUpMilestones.Count;
@@ -169,7 +171,8 @@ namespace Games.UI.Screens
                     PageOnline.LevelCardH);
 
             float top = PageOnline.OnlineTop, trough = top + PageC.HeaderH;
-            PortraitHeader(c, "Online", "Quà online:", true, "Hôm nay đã online " + s.OnlineMinutes + " phút", false, null, WelfareSpec.Button.Plum,
+            PortraitHeader(c, "Online", L.T("welfare.online.title"), true, L.F("welfare.online.today", ("minutes", s.OnlineMinutes)), false, null,
+                WelfareSpec.Button.Plum,
                 s.OnlineMilestones.Exists(m => m.State == 1), top, WelfareClaim(OnlinePart, s.OnlineMilestones));
             HudUi.Nine(c, "OnlineCards Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, trough, pw, PageOnline.OnlineTrough);
             n = s.OnlineMilestones.Count;
@@ -182,7 +185,7 @@ namespace Games.UI.Screens
             {
                 float bw = Mathf.Min(PageOnline.BarMax, pw - PageOnline.BarTrim);
                 PortraitBar(c, "OnlineBar", (pw - bw) / 2, trough + PageOnline.BarDy, bw, (float)Mathf.Min(s.OnlineMinutes, maxNeed) / maxNeed,
-                    $"{Mathf.Min(s.OnlineMinutes, maxNeed)} / {maxNeed} phút");
+                    L.F("welfare.online.bar", ("done", Mathf.Min(s.OnlineMinutes, maxNeed)), ("max", maxNeed)));
             }
         }
 
@@ -191,8 +194,10 @@ namespace Games.UI.Screens
         {
             RectTransform c = WelfarePortraitScroll(page, PageThanks.Height);
             bool reached = s.RechargeMilestones.Exists(m => m.State > 0);
-            ThanksSection(c, 0, "Recharge", "Quà nạp:", "Đã nạp " + Dots(s.RechargeTotal), reached ? null : "Chưa đạt mốc", s.RechargeMilestones);
-            ThanksSection(c, 1, "Spend", "Quà tiêu:", "Đã tiêu " + Dots(s.SpendTotal), null, s.SpendMilestones);
+            ThanksSection(c, 0, "Recharge", L.T("welfare.thanks.recharge_title"), L.F("welfare.thanks.recharged", ("amount", Dots(s.RechargeTotal))),
+                reached ? null : L.T("welfare.thanks.not_reached"), s.RechargeMilestones);
+            ThanksSection(c, 1, "Spend", L.T("welfare.thanks.spend_title"), L.F("welfare.thanks.spent", ("amount", Dots(s.SpendTotal))), null,
+                s.SpendMilestones);
         }
 
         void ThanksSection(RectTransform c, int k, string name, string label, string progress, string extra, List<HudState.Milestone> list)
@@ -226,9 +231,9 @@ namespace Games.UI.Screens
             int packs = s.GroupPacks.Count;
             float pw = _welfarePageW;
             RectTransform c = WelfarePortraitScroll(page, PageGroup.Height(packs));
-            string until = string.IsNullOrEmpty(s.GroupBuyUntil) ? "Chương trình chưa mở" : "Mở bán đến hết ngày " + s.GroupBuyUntil;
+            string until = string.IsNullOrEmpty(s.GroupBuyUntil) ? L.T("welfare.group_buy.closed") : L.F("welfare.group_buy.until", ("date", s.GroupBuyUntil));
             PortraitSay(c, "Until", until, WelfareSpec.GroupBuy.UntilSize, GiftInk, true, TextAnchor.MiddleLeft, PageGroup.TextX, PageGroup.UntilMid);
-            PortraitSay(c, "Hint", "Càng nhiều người mua, quà càng nhiều.", WelfareSpec.GroupBuy.HintSize, GiftAccent, true, TextAnchor.MiddleLeft,
+            PortraitSay(c, "Hint", L.T("welfare.group_buy.hint"), WelfareSpec.GroupBuy.HintSize, GiftAccent, true, TextAnchor.MiddleLeft,
                 PageGroup.TextX, PageGroup.HintMid);
             int max = 1;
             foreach (HudState.GroupPack p in s.GroupPacks)
@@ -255,7 +260,7 @@ namespace Games.UI.Screens
                     GiftCell(card.transform, "Reward " + r, pack.Rewards[r], false, cx - PageC.CellSize / 2, PageGroup.CellMidDy - PageC.CellSize / 2,
                         PageC.CellSize);
                 }
-                GiftBtn(card.transform, pack.Unlocked ? "Mua thêm" : "Mở khoá", WelfareSpec.Button.Yellow, !open, PageGroup.ButtonDx, PageGroup.ButtonDy,
+                GiftBtn(card.transform, pack.Unlocked ? L.T("welfare.group_buy.buy_more") : L.T("welfare.group_buy.unlock"), WelfareSpec.Button.Yellow, !open, PageGroup.ButtonDx, PageGroup.ButtonDy,
                     PageGroup.ButtonW, PageGroup.ButtonH, () => UiKit.Toast(host, Offline));
                 int n = pack.Milestones.Count;
                 RectTransform row = PortraitRow(c, $"Pack {pi} Cards", trough + PageGroup.RowDy, PageGroup.CardW, PageGroup.CardH, n,
@@ -274,7 +279,7 @@ namespace Games.UI.Screens
             HudUi.Nine(c, "Left", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, 0, pw, PageGift.TopH);
             HudUi.Nine(c, "Right", WelfareSpec.Trough, WelfareSpec.TroughSlice, 0, PageGift.ListTop, pw, PageGift.ListH);
             HudUi.Img(c, "Ticket", WelfareSpec.Giftcode.Ticket, mid - PageGift.TicketSize / 2, PageGift.TicketTop, PageGift.TicketSize, PageGift.TicketSize);
-            PortraitSay(c, "Prompt", "Nhập mã quà tặng của bạn:", WelfareSpec.Giftcode.PromptSize, GiftInk, true, TextAnchor.MiddleCenter, mid,
+            PortraitSay(c, "Prompt", L.T("welfare.giftcode.prompt"), WelfareSpec.Giftcode.PromptSize, GiftInk, true, TextAnchor.MiddleCenter, mid,
                 PageGift.PromptMid);
             Image box = HudUi.Nine(c, "InputBg", WelfareSpec.Giftcode.Input, WelfareSpec.TroughSlice, mid - PageGift.InputW / 2, PageGift.InputTop,
                 PageGift.InputW, PageGift.InputH);
@@ -290,28 +295,28 @@ namespace Games.UI.Screens
                 Padding = new Vector2(WelfareSpec.Giftcode.InputPadX * HudStageSpec.Scale, WelfareSpec.Giftcode.InputPadY * HudStageSpec.Scale),
                 Transition = Selectable.Transition.None,
             };
-            InputField input = UiKit.Input("Code", box.transform, "Nhập mã tại đây", InputKind.Text, WelfareSpec.Giftcode.InputMax, style);
+            InputField input = UiKit.Input("Code", box.transform, L.T("welfare.giftcode.input_hint"), InputKind.Text, WelfareSpec.Giftcode.InputMax, style);
             input.textComponent.alignment = TextAnchor.MiddleCenter;
             if (input.placeholder is Text ph) ph.alignment = TextAnchor.MiddleCenter;
             HudUi.Put((RectTransform)input.transform, 0, 0, PageGift.InputW, PageGift.InputH);
-            PortraitSay(c, "Warn1", "Lưu ý: Nếu nhập sai quá 5 lần, bạn sẽ", WelfareSpec.Giftcode.NoteSize, GiftAccent, true, TextAnchor.MiddleCenter,
+            PortraitSay(c, "Warn1", L.T("welfare.giftcode.warn_line1"), WelfareSpec.Giftcode.NoteSize, GiftAccent, true, TextAnchor.MiddleCenter,
                 mid, PageGift.Warn1Mid);
-            PortraitSay(c, "Warn2", "không thể nhập tiếp trong vòng 24h.", WelfareSpec.Giftcode.NoteSize, GiftAccent, true, TextAnchor.MiddleCenter,
+            PortraitSay(c, "Warn2", L.T("welfare.giftcode.warn_line2"), WelfareSpec.Giftcode.NoteSize, GiftAccent, true, TextAnchor.MiddleCenter,
                 mid, PageGift.Warn2Mid);
-            Text mail = PortraitSay(c, "Mail", "Phần thưởng sẽ được gửi vào hộp thư.", WelfareSpec.Giftcode.NoteSize, GiftMuted, true,
+            Text mail = PortraitSay(c, "Mail", L.T("welfare.giftcode.mail_note"), WelfareSpec.Giftcode.NoteSize, GiftMuted, true,
                 TextAnchor.MiddleCenter, mid, PageGift.MailMid);
             Text message = HudUi.Para(c, "Message", "", WelfareSpec.Giftcode.NoteSize, GiftMuted, true, TextAnchor.UpperCenter, PageGift.MessageInset,
                 PageGift.MailMid - WelfareSpec.Giftcode.Mail.height / 2, pw - 2 * PageGift.MessageInset, WelfareSpec.Giftcode.Message.height);
             GiftCodeBox gift = s.Gift;
-            Button confirm = GiftBtn(c, "Xác nhận", true, mid - PageGift.ButtonW / 2, PageGift.ButtonTop, PageGift.ButtonW, PageGift.ButtonH,
+            Button confirm = GiftBtn(c, L.T("common.button.confirm"), true, mid - PageGift.ButtonW / 2, PageGift.ButtonTop, PageGift.ButtonW, PageGift.ButtonH,
                 () => gift.Submit(input.text, code => _hud.GiftHandler != null ? _hud.GiftHandler(code) : GiftCodeSpec.NotConnected));
             GiftCodeView view = input.gameObject.AddComponent<GiftCodeView>();
             (view.box, view.input, view.mail, view.message, view.confirm) = (gift, input, mail, message, confirm);
             view.Sync();
 
-            PortraitPlate(c, "ListHeader", "Danh sách mã quà", false, mid - PageGift.PlateW / 2, PageGift.ListTop + PageGift.PlateDy, PageGift.PlateW);
+            PortraitPlate(c, "ListHeader", L.T("welfare.giftcode.list"), false, mid - PageGift.PlateW / 2, PageGift.ListTop + PageGift.PlateDy, PageGift.PlateW);
             if (s.GiftCodes.Count == 0)
-                PortraitSay(c, "Empty", "Chưa có danh sách mã quà tặng.", WelfareSpec.Giftcode.EmptySize, GiftMuted, false, TextAnchor.MiddleCenter, mid,
+                PortraitSay(c, "Empty", L.T("welfare.giftcode.empty"), WelfareSpec.Giftcode.EmptySize, GiftMuted, false, TextAnchor.MiddleCenter, mid,
                     PageGift.EmptyMid);
             float rw = pw - 2 * PageGift.RowX;
             for (int i = 0; i < s.GiftCodes.Count && i < PageGift.RowsPerPage; i++)
@@ -326,7 +331,7 @@ namespace Games.UI.Screens
                 PortraitSay(row.transform, "Note", code.Note, WelfareSpec.Giftcode.NoteSize, ink, true, TextAnchor.MiddleLeft, PageGift.TextDx,
                     PageGift.NoteDy);
                 if (code.Used)
-                    PortraitSay(row.transform, "Used", "Đã nhập", WelfareSpec.Giftcode.NoteSize, GiftGray, true, TextAnchor.MiddleRight,
+                    PortraitSay(row.transform, "Used", L.T("welfare.giftcode.used"), WelfareSpec.Giftcode.NoteSize, GiftGray, true, TextAnchor.MiddleRight,
                         rw - PageGift.TextDx, PageGift.UsedDy);
             }
         }
@@ -342,7 +347,7 @@ namespace Games.UI.Screens
             frame.raycastTarget = true;
             Rect plateRect = WelfarePortrait.Plate(sw);
             Image plate = HudUi.Img(w, "TitlePlate", WelfareSpec.FirstCharge.Plate, plateRect);
-            HudUi.Txt(plate.transform, "Title", "Quà Nạp Đầu", WelfareSpec.FirstCharge.TitleSize, Color.white, true, TextAnchor.MiddleCenter,
+            HudUi.Txt(plate.transform, "Title", L.T("welfare.title.first_charge"), WelfareSpec.FirstCharge.TitleSize, Color.white, true, TextAnchor.MiddleCenter,
                 new Rect(0, WelfarePortrait.TitleMid - WelfarePortrait.PlateTop - WelfarePortrait.TitleH / 2, plateRect.width, WelfarePortrait.TitleH),
                 Edge.TL, HudFontSpec.Outline, Color.black);
             Image close = HudUi.Img(w, "Close", HudWelfareSpec.Close, WelfarePortrait.Close(sw));
@@ -371,7 +376,7 @@ namespace Games.UI.Screens
                     GiftCell(c, $"Reward {i} {r}", m.Rewards[r], false, cx - PageC.CellSize / 2, y + PageFirst.CellMidDy - PageC.CellSize / 2,
                         PageC.CellSize);
                 }
-                GiftBtn(c, "Nạp", true, mid - PageFirst.ButtonW / 2, y + PageFirst.ButtonDy, PageFirst.ButtonW, PageFirst.ButtonH,
+                GiftBtn(c, L.T("welfare.first_charge.button"), true, mid - PageFirst.ButtonW / 2, y + PageFirst.ButtonDy, PageFirst.ButtonW, PageFirst.ButtonH,
                     () => UiKit.Toast(host, Offline));
             }
         }

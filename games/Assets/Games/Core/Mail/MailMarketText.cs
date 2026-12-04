@@ -22,11 +22,11 @@ namespace Games.Core.Mail
         {
             long d = nowMs - (long)sentAtMs;
             if (sentAtMs == 0) return "";
-            if (d < MinuteMs) return "Vừa xong";
-            if (d < HourMs) return d / MinuteMs + " phút trước";
-            if (d < DayMs) return d / HourMs + " giờ trước";
-            if (d < 2 * DayMs) return "Hôm qua";
-            return d / DayMs + " ngày trước";
+            if (d < MinuteMs) return JustNow;
+            if (d < HourMs) return L.F("mail.time.minutes_ago", ("n", d / MinuteMs));
+            if (d < DayMs) return L.F("mail.time.hours_ago", ("n", d / HourMs));
+            if (d < 2 * DayMs) return L.T("mail.time.yesterday");
+            return L.F("mail.time.days_ago", ("n", d / DayMs));
         }
 
         /// <summary>Thời gian còn bán ("23 giờ 10 phút"); "" khi đã hết hạn (cửa sổ hiện "Hết hạn, sẽ về hộp thư").</summary>
@@ -35,24 +35,27 @@ namespace Games.Core.Mail
             long d = (long)expiresAtMs - nowMs;
             if (expiresAtMs == 0 || d <= 0) return "";
             long h = d / HourMs, m = d % HourMs / MinuteMs;
-            if (h > 0) return m > 0 ? $"{h} giờ {m} phút" : $"{h} giờ";
-            return m > 0 ? $"{m} phút" : "Dưới 1 phút";
+            if (h > 0) return m > 0 ? L.F("market.time.hours_minutes", ("h", h), ("m", m)) : L.F("market.time.hours", ("h", h));
+            return m > 0 ? L.F("market.time.minutes", ("m", m)) : L.T("market.time.under_minute");
         }
 
+        /// <summary>Giờ của thư vừa gửi, như <see cref="Ago"/> dưới một phút.</summary>
+        public static string JustNow => L.T("mail.time.just_now");
+
         // Hòm thư: câu hỏi lại của game gốc (14-npc.md, c2s/1219, c2s/1221).
-        public const string DeleteAsk = "Bạn có muốn xóa thư này không?";
+        public static string DeleteAsk => L.T("mail.ask.delete");
         /// <summary>Game gốc hỏi câu này trước <c>c2s/1221</c>; ở đây Xóa hết chỉ xoá thư không còn gì để nhận, nên câu đúng nghĩa.</summary>
-        public const string DeleteAllAsk = "Bạn có muốn xóa tất cả thư đã nhận không?";
+        public static string DeleteAllAsk => L.T("mail.ask.delete_all");
         /// <summary>Lời server khi xoá thư còn quà (game-server/docs/rules/mail.md): client báo luôn, không gửi.</summary>
-        public const string DeleteGift = "Thư còn quà chưa nhận, hãy nhận quà trước khi xoá";
+        public static string DeleteGift => L.T("mail.error.delete_gift");
         /// <summary>Ô nội dung khi chờ MailContent (game gốc: "Đang tải nội dung…").</summary>
-        public const string Loading = "Đang tải nội dung…";
+        public static string Loading => L.T("mail.window.loading_body");
         /// <summary>Thư mới tới (game gốc: "Bạn có thư mới: …", phần sau dấu hai chấm chưa đo; ở đây là tiêu đề).</summary>
-        public static string NewMail(string title) => "Bạn có thư mới: " + title;
+        public static string NewMail(string title) => L.F("mail.notice.new_mail", ("title", title));
 
         // Gửi thư (18-players-checkin.md, inventory.md: com.g.l.sqk, com.g.l.sqj).
         public static string NoItem => L.T("mail.error.no_item");
-        public const string LockedItem = "Vật phẩm không thể gửi!";
+        public static string LockedItem => L.T("mail.error.locked_item");
         public static string NoRecipient => L.T("mail.error.no_recipient");
         public static string NoTitle => L.T("mail.error.no_title");
         public static string TooMany => L.T("mail.error.too_many");
@@ -60,7 +63,8 @@ namespace Games.Core.Mail
         public const long SendFee = 1000;
 
         /// <summary>"Gửi thư cho X kèm N món, phí 1.000 Xu?" (N đếm số ô, không đếm số lượng) [Đo ML1].</summary>
-        public static string SendAsk(string to, int slots, long fee = SendFee) => $"Gửi thư cho {to} kèm {slots} món, phí {Money(fee)} Xu?";
+        public static string SendAsk(string to, int slots, long fee = SendFee) =>
+            L.F("mail.ask.send", ("to", to), ("slots", slots), ("fee", Money(fee)));
 
         /// <summary>Kiểm tra trên máy trước khi gửi (server kiểm lại hết); <see cref="MailError.None"/> khi được.</summary>
         public static MailError CheckSend(string to, string title, IReadOnlyList<(int slot, int quantity)> items)
@@ -73,19 +77,22 @@ namespace Games.Core.Mail
         }
 
         // Chợ trời (14-npc.md: Mua, Đăng bán, Thu hồi).
-        public static string BuyAsk(string name, long price) => $"Mua {name} với giá {Money(price)} Xu?";
-        public static string SellAsk(string name, long price, long fee) => $"Đăng bán {name} với giá {Money(price)} Xu? Phí đăng bán {Money(fee)} Xu.";
-        public static string CancelAsk(string name) => $"Thu hồi {name} về hành trang?";
+        public static string BuyAsk(string name, long price) => L.F("market.ask.buy", ("name", name), ("price", Money(price)));
+        public static string SellAsk(string name, long price, long fee) =>
+            L.F("market.ask.sell", ("name", name), ("price", Money(price)), ("fee", Money(fee)));
+        public static string CancelAsk(string name) => L.F("market.ask.cancel", ("name", name));
         /// <summary>Câu hỏi trước Gia hạn: game gốc chưa đo (chữ của project).</summary>
-        public static string ExtendAsk(string name, long fee, int hours) => $"Gia hạn {name} thêm {hours} giờ, phí {Money(fee)} Xu?";
-        public const string Extended = "Gia hạn vật phẩm thành công";
+        public static string ExtendAsk(string name, long fee, int hours) =>
+            L.F("market.ask.extend", ("name", name), ("hours", hours), ("fee", Money(fee)));
+        public static string Extended => L.T("market.notice.extended");
 
         // Tìm theo tên, xếp theo giá: game gốc không có (yêu cầu người dùng 03/12), chữ của project; luật như server
         // (game-server/docs/rules/market.md#tìm-và-xếp).
-        public const string SearchButton = "Tìm", SearchHint = "Tên vật phẩm";
+        public static string SearchButton => L.T("common.button.find");
+        public static string SearchHint => L.T("market.search.hint");
         /// <summary>Nhãn nút xếp theo thứ tự xoay vòng, chỉ số = mã xếp (0 Mới nhất, 1 Giá tăng, 2 Giá giảm).</summary>
-        public static readonly IReadOnlyList<string> SortLabels = new string[] { "Mới nhất", "Giá tăng", "Giá giảm" };
-        public const string NoMatch = "Không có vật phẩm nào khớp.";
+        public static readonly IReadOnlyList<string> SortLabels = new TextList("market.sort.newest", "market.sort.price_up", "market.sort.price_down");
+        public static string NoMatch => L.T("market.search.no_match");
 
         /// <summary>Chữ đưa về dạng so sánh như server: chữ thường, bỏ dấu (NFD bỏ dấu kết hợp), đ thành d.</summary>
         public static string Fold(string text)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Games.Core.Common;
+using Games.Core.Text;
 
 namespace Games.Core.Auth
 {
@@ -79,7 +80,7 @@ namespace Games.Core.Auth
             AccountError error = AccountRules.CheckRegister(form, DateTime.Now);
             if (error != AccountError.None) return AuthResult.Fail(AccountErrorText.Of(error));
             string u = AccountRules.Normalize(form.Username);
-            if (_store.Find(u) != null) return AuthResult.Fail("Tên tài khoản đã có người dùng");
+            if (_store.Find(u) != null) return AuthResult.Fail(L.T("auth.error.username_taken"));
             byte[] salt = new byte[AuthSpec.SaltBytes];
             using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(salt);
             var account = new AccountRecord
@@ -125,10 +126,10 @@ namespace Games.Core.Auth
             await Wait();
             if (Relaxed) return AuthResult.Success(NewSession(FindOrCreate(username, new RegisterForm { Password = password ?? "" })));
             string u = AccountRules.Normalize(username);
-            if (u.Length == 0) return AuthResult.Fail("Hãy nhập tên tài khoản");
-            if (string.IsNullOrEmpty(password)) return AuthResult.Fail("Hãy nhập mật khẩu");
+            if (u.Length == 0) return AuthResult.Fail(L.T("auth.error.username_empty"));
+            if (string.IsNullOrEmpty(password)) return AuthResult.Fail(L.T("auth.error.password_empty"));
             AccountRecord a = _store.Find(u);
-            if (a == null || !Verify(a, password)) return AuthResult.Fail("Sai tên tài khoản hoặc mật khẩu");
+            if (a == null || !Verify(a, password)) return AuthResult.Fail(L.T("auth.error.wrong_login"));
             return AuthResult.Success(NewSession(a));
         }
 
@@ -150,13 +151,13 @@ namespace Games.Core.Auth
             {
                 AccountError error = AccountRules.CheckCharacterName(character.name);
                 if (error != AccountError.None) return AccountErrorText.Of(error);
-                if (CharacterOptionSpec.ElementIds.IndexOf(character.element) < 0) return "Chưa chọn Hệ";
+                if (CharacterOptionSpec.ElementIds.IndexOf(character.element) < 0) return L.T("auth.error.no_element");
             }
             AccountRecord a = _store.Find(session.Username);
-            if (a == null) return "Phiên đăng nhập đã hết, hãy đăng nhập lại";
+            if (a == null) return L.T("auth.error.session_expired");
             foreach (CharacterRecord c in a.characters)
                 if (c.serverId == character.serverId)
-                    return "Tài khoản đã có nhân vật ở máy chủ này";
+                    return L.T("auth.error.character_exists");
             character.name = character.name.Trim();
             a.characters.Add(character);
             _store.Save(a);

@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Games.Core.Text;
 
 namespace Games.Core.Net
 {
@@ -98,7 +99,7 @@ namespace Games.Core.Net
             if (uri == null) throw new ArgumentNullException(nameof(uri));
             lock (_gate)
             {
-                if (State != ConnectionState.Idle) throw new InvalidOperationException("Mỗi GameConnection chỉ kết nối một lần");
+                if (State != ConnectionState.Idle) throw new InvalidOperationException(L.T("net.error.connect_once"));
                 State = ConnectionState.Connecting;
                 Uri = uri;
             }
@@ -124,16 +125,16 @@ namespace Games.Core.Net
                     if (first.Opcode == Opcodes.S2C.Error)
                         throw new ServerRejectedException(SessionMessages.Reason(first.Payload));
                     if (first.Opcode != Opcodes.S2C.Welcome)
-                        throw new ServerRejectedException($"Server trả {first} thay cho Welcome");
+                        throw new ServerRejectedException(L.F("net.error.unexpected_reply", ("frame", first)));
                     (int version, string name) = SessionMessages.Welcome(first.Payload);
                     if (version != Opcodes.ProtocolVersion)
-                        throw new ServerRejectedException($"Server dùng giao thức {version}, client dùng {Opcodes.ProtocolVersion}");
+                        throw new ServerRejectedException(L.F("net.error.protocol_mismatch", ("server", version), ("client", Opcodes.ProtocolVersion)));
                     ServerVersion = version;
                     ServerName = name;
                     lock (_gate)
                     {
                         // Close() (đăng xuất, đổi chế độ) chạy trong lúc bắt tay: giữ trạng thái đóng.
-                        if (Volatile.Read(ref _closed) != 0) throw new OperationCanceledException("Kết nối đã đóng khi đang bắt tay");
+                        if (Volatile.Read(ref _closed) != 0) throw new OperationCanceledException(L.T("net.error.closed_in_handshake"));
                         State = ConnectionState.Connected;
                     }
 
@@ -144,12 +145,12 @@ namespace Games.Core.Net
                 catch (Exception e) when (linked.IsCancellationRequested && !ct.IsCancellationRequested && !_cts.IsCancellationRequested
                                           && !(e is ServerRejectedException))
                 {
-                    Close($"Không kết nối được {uri} sau {limit.TotalSeconds:0} s");
+                    Close(L.F("net.error.connect_timeout", ("uri", uri), ("seconds", limit.TotalSeconds)));
                     throw new TimeoutException(CloseReason);
                 }
                 catch (Exception e)
                 {
-                    Close(e is ServerRejectedException ? e.Message : $"Không kết nối được {uri}: {e.Message}");
+                    Close(e is ServerRejectedException ? e.Message : L.F("net.error.connect_failed", ("uri", uri), ("reason", e.Message)));
                     throw;
                 }
             }
@@ -162,7 +163,7 @@ namespace Games.Core.Net
             while (frames.Count == 0)
             {
                 int n = await _stream!.ReadAsync(buf, 0, buf.Length, ct).ConfigureAwait(false);
-                if (n == 0) throw new IOException("Server đóng kết nối khi bắt tay");
+                if (n == 0) throw new IOException(L.T("net.error.server_closed_in_handshake"));
                 decoder.Feed(buf, 0, n, frames);
             }
             // Gói tới cùng lần đọc với Welcome (ví dụ Kicked ngay sau đó) đưa vào hàng đợi như vòng đọc, để không mất cờ ByServer.
@@ -181,7 +182,7 @@ namespace Games.Core.Net
                     int n = await _stream!.ReadAsync(buf, 0, buf.Length, _cts.Token).ConfigureAwait(false);
                     if (n == 0)
                     {
-                        Close(CloseReason ?? "Server đã đóng kết nối");
+                        Close(CloseReason ?? L.T("net.error.server_closed"));
                         return;
                     }
                     frames.Clear();
@@ -191,7 +192,7 @@ namespace Games.Core.Net
             }
             catch (Exception e) when (!(e is OperationCanceledException) || !_cts.IsCancellationRequested)
             {
-                Close(e is FormatException ? $"Gói từ server sai: {e.Message}" : CloseReason ?? $"Mất kết nối: {e.Message}");
+                Close(e is FormatException ? L.F("net.error.bad_packet", ("reason", e.Message)) : CloseReason ?? L.F("net.error.lost", ("reason", e.Message)));
             }
             catch (OperationCanceledException)
             {
@@ -218,7 +219,7 @@ namespace Games.Core.Net
             }
             catch (FormatException)
             {
-                return $"Server đóng kết nối ({f})";
+                return L.F("net.error.server_closed_frame", ("frame", f));
             }
         }
 
@@ -236,7 +237,7 @@ namespace Games.Core.Net
             }
             catch (Exception e)
             {
-                Close($"Gửi gói lỗi: {e.Message}");
+                Close(L.F("net.error.send_failed", ("reason", e.Message)));
             }
         }
 
@@ -311,15 +312,17 @@ namespace Games.Core.Net
                 {
                     if (f.Opcode == opcode) return f;
                 }
-                if (State == ConnectionState.Closed) throw new IOException(CloseReason ?? "Kết nối đã đóng");
+                if (State == ConnectionState.Closed) throw new IOException(CloseReason ?? L.T("net.error.closed"));
                 await Task.Delay(10).ConfigureAwait(false);
             }
-            throw new TimeoutException($"Không nhận được gói {opcode} sau {timeout.TotalSeconds:0} s");
+            throw new TimeoutException(L.F("net.error.no_reply", ("opcode", opcode), ("seconds", timeout.TotalSeconds)));
         }
 
-        public void Close(string reason = "Client đóng kết nối")
+        /// <summary>Đóng kết nối; <paramref name="reason"/> null là "Client đóng kết nối" (<c>net.error.client_closed</c>).</summary>
+        public void Close(string? reason = null)
         {
             if (Interlocked.Exchange(ref _closed, 1) != 0) return;
+            reason ??= L.T("net.error.client_closed");
             CloseReason = CloseReason ?? reason;
             lock (_gate) State = ConnectionState.Closed;
             _cts.Cancel();

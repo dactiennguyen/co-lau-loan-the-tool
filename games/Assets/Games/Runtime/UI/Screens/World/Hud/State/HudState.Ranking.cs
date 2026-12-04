@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Text;
 
 namespace Games.UI.Screens
 {
@@ -26,13 +27,13 @@ namespace Games.UI.Screens
 
         public List<RankTab> RankTabs = new List<RankTab>
         {
-            new RankTab { Id = 0, Name = "Cao thủ", Column = "Cấp độ" },
-            new RankTab { Id = 1, Name = "Sứ quân", Column = "Cấp" },
-            new RankTab { Id = 2, Name = "12 châu", Column = "Cấp" },
-            new RankTab { Id = 3, Name = "Cường hoá", Column = "Tổng cấp" },
-            new RankTab { Id = 4, Name = "Hỏa", Column = "Cấp độ" },
-            new RankTab { Id = 5, Name = "Lôi", Column = "Cấp độ" },
-            new RankTab { Id = 6, Name = "Thủy", Column = "Cấp độ" },
+            new RankTab { Id = 0, Name = L.T("ranking.tab.master"), Column = L.T("ranking.column.level_full") },
+            new RankTab { Id = 1, Name = L.T("ranking.tab.clan"), Column = L.T("ranking.column.level") },
+            new RankTab { Id = 2, Name = L.T("ranking.tab.zones"), Column = L.T("ranking.column.level") },
+            new RankTab { Id = 3, Name = L.T("ranking.tab.upgrade"), Column = L.T("ranking.column.total_level") },
+            new RankTab { Id = 4, Name = L.T("common.element.fire"), Column = L.T("ranking.column.level_full") },
+            new RankTab { Id = 5, Name = L.T("common.element.thunder"), Column = L.T("ranking.column.level_full") },
+            new RankTab { Id = 6, Name = L.T("common.element.water"), Column = L.T("ranking.column.level_full") },
         };
 
         public List<RankList> RankLists = new List<RankList>();

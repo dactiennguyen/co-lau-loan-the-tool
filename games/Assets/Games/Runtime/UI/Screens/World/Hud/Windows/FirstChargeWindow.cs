@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,7 +23,7 @@ namespace Games.UI.Screens
             Image frame = HudUi.Nine(w, "Frame", HudWelfareSpec.Frame, HudWelfareSpec.FrameSlice, WelfareSpec.FirstCharge.FrameRect);
             frame.raycastTarget = true;
             Image plate = HudUi.Img(w, "TitlePlate", WelfareSpec.FirstCharge.Plate, WelfareSpec.FirstCharge.PlateRect);
-            HudUi.Txt(plate.transform, "Title", "Quà Nạp Đầu", WelfareSpec.FirstCharge.TitleSize, Color.white, true, TextAnchor.MiddleCenter,
+            HudUi.Txt(plate.transform, "Title", L.T("welfare.title.first_charge"), WelfareSpec.FirstCharge.TitleSize, Color.white, true, TextAnchor.MiddleCenter,
                 WelfareSpec.FirstCharge.Title, Edge.TL, HudFontSpec.Outline, Color.black);
             Image close = HudUi.Img(w, "Close", HudWelfareSpec.Close, WelfareSpec.FirstCharge.CloseRect);
             HudUi.Click(close, Close);
@@ -46,7 +47,7 @@ namespace Games.UI.Screens
                     GiftCell(card.transform, "Reward " + r, m.Rewards[r], false, cx, top + step * (r / perRow));
                 }
                 Transform host = root;
-                GiftBtn(card.transform, "Nạp", true, WelfareSpec.FirstCharge.Button, () => UiKit.Toast(host, Offline));
+                GiftBtn(card.transform, L.T("welfare.first_charge.button"), true, WelfareSpec.FirstCharge.Button, () => UiKit.Toast(host, Offline));
             }
         }
     }

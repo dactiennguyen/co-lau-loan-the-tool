@@ -1,5 +1,6 @@
 using Games.Core.Auth;
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -74,8 +75,8 @@ namespace Games.UI.Screens
             }
 
             RectTransform buttons = UiKit.Stretch(UiKit.Node("Buttons", root));
-            Button exit = BottomButton(buttons, "Exit", "Thoát", App.Logout);
-            _enterButton = BottomButton(buttons, "Enter", "Vào game", Create);
+            Button exit = BottomButton(buttons, "Exit", L.T("common.button.quit"), App.Logout);
+            _enterButton = BottomButton(buttons, "Enter", L.T("character.create.enter"), Create);
             if (StageMode.Portrait)
             {
                 // sqbp.layout: "Vào game" bên trái, "Thoát" bên phải, cách giữa màn 12 mỗi bên.
@@ -100,7 +101,7 @@ namespace Games.UI.Screens
                 ? UiKit.Corner(panel.rectTransform, new Vector2(0.5f, 0), Spec.PanelSize, new Vector2(0, Portrait.FormBottom * HudStageSpec.Scale))
                 : UiKit.Center(panel.rectTransform, Spec.PanelSize, Spec.PanelOffset);
 
-            Text title = Label(form, "Title", "Tạo Nhân Vật", HeadingFont, Spec.TitleFont, Color.white, TextAnchor.MiddleCenter, false);
+            Text title = Label(form, "Title", L.T("character.create.title"), HeadingFont, Spec.TitleFont, Color.white, TextAnchor.MiddleCenter, false);
             UiKit.Place(title.rectTransform, Spec.Title);
             Outline(title, Spec.TitleOutline);
 
@@ -123,7 +124,7 @@ namespace Games.UI.Screens
                     Caret = Ink,
                 };
             style.Height = 0;
-            _nameInput = UiKit.Input("Name", form, "Nhập tên nhân vật", InputKind.Text, AccountSpec.CharacterMax, style);
+            _nameInput = UiKit.Input("Name", form, L.T("character.create.name_hint"), InputKind.Text, AccountSpec.CharacterMax, style);
             if (_art != null && _art.input != null) ((Text)_nameInput.placeholder).font = BodyFont;
             UiKit.Place((RectTransform)_nameInput.transform, Spec.Name);
             return form;

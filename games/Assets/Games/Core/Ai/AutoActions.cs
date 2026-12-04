@@ -84,26 +84,25 @@ namespace Games.Core.Ai
     {
         static readonly Dictionary<long, SkillEffect> Cache = new Dictionary<long, SkillEffect>();
 
-        // Các mẫu như regex không cờ của battle-actions.ts (số là chữ số ASCII).
-        static readonly Regex DamageRx = new Regex("gây ([0-9]+) sát thương", RegexOptions.CultureInvariant);
-        static readonly Regex AreasFromTo = new Regex("phá hủy từ ([0-9]+) đến ([0-9]+) vùng ([0-9]+)x([0-9]+)", RegexOptions.CultureInvariant);
-        static readonly Regex AreasN = new Regex("phá hủy ([0-9]+) vùng ([0-9]+)x([0-9]+)", RegexOptions.CultureInvariant);
-        static readonly Regex RandomRx = new Regex("phá hủy ngẫu nhiên từ ([0-9]+) đến ([0-9]+) quân", RegexOptions.CultureInvariant);
-        static readonly Regex RowsRx = new Regex("phá hủy ([0-9]+) hàng ngang", RegexOptions.CultureInvariant);
-        static readonly Regex ColsRx = new Regex("phá hủy ([0-9]+) hàng dọc", RegexOptions.CultureInvariant);
-        static readonly Regex DrainRx = new Regex("([0-9]+)% cơ hội hấp thu ([0-9]+) sinh lực", RegexOptions.CultureInvariant);
-        static readonly Regex WeakenRx = new Regex("([0-9]+)% cơ hội làm đối phương bị giảm ([0-9]+) lực phòng thủ trong ([0-9]+) lượt",
-            RegexOptions.CultureInvariant);
-        static readonly Regex HealRx = new Regex("Phục hồi ([0-9]+)% sinh lực", RegexOptions.CultureInvariant);
-        static readonly Regex SapRx = new Regex("Triệt tiêu ([0-9]+)% năng lượng", RegexOptions.CultureInvariant);
-        static readonly Regex FireRx = new Regex("Biến từ ([0-9]+) đến ([0-9]+) quân cờ thành kiếm lửa, và có ([0-9]+)% cơ hội đi tiếp",
-            RegexOptions.CultureInvariant);
+        // Các mẫu như regex không cờ của battle-actions.ts (số là chữ số ASCII); chữ của mô tả kỹ năng (server) ở ServerTextSpec.Skill.
+        static readonly Regex DamageRx = new Regex(ServerTextSpec.Skill.Damage, RegexOptions.CultureInvariant);
+        static readonly Regex AreasFromTo = new Regex(ServerTextSpec.Skill.AreasFromTo, RegexOptions.CultureInvariant);
+        static readonly Regex AreasN = new Regex(ServerTextSpec.Skill.AreasN, RegexOptions.CultureInvariant);
+        static readonly Regex RandomRx = new Regex(ServerTextSpec.Skill.Random, RegexOptions.CultureInvariant);
+        static readonly Regex RowsRx = new Regex(ServerTextSpec.Skill.Rows, RegexOptions.CultureInvariant);
+        static readonly Regex ColsRx = new Regex(ServerTextSpec.Skill.Cols, RegexOptions.CultureInvariant);
+        static readonly Regex DrainRx = new Regex(ServerTextSpec.Skill.Drain, RegexOptions.CultureInvariant);
+        static readonly Regex WeakenRx = new Regex(ServerTextSpec.Skill.Weaken, RegexOptions.CultureInvariant);
+        static readonly Regex HealRx = new Regex(ServerTextSpec.Skill.Heal, RegexOptions.CultureInvariant);
+        static readonly Regex SapRx = new Regex(ServerTextSpec.Skill.Sap, RegexOptions.CultureInvariant);
+        static readonly Regex FireRx = new Regex(ServerTextSpec.Skill.Fire, RegexOptions.CultureInvariant);
         static readonly (string text, BuffStat stat)[] BuffTexts =
         {
-            (" lực tấn công", BuffStat.Attack), (" lực phòng thủ", BuffStat.Defense), (" né tránh", BuffStat.Dodge),
+            (ServerTextSpec.Skill.BuffAttack, BuffStat.Attack), (ServerTextSpec.Skill.BuffDefense, BuffStat.Defense),
+            (ServerTextSpec.Skill.BuffDodge, BuffStat.Dodge),
         };
         static readonly Regex[] BuffRx = Array.ConvertAll(BuffTexts,
-            b => new Regex("Tăng ([0-9]+)" + Regex.Escape(b.text) + ".* ([0-9]+) lượt", RegexOptions.CultureInvariant));
+            b => new Regex(ServerTextSpec.Skill.BuffHead + Regex.Escape(b.text) + ServerTextSpec.Skill.BuffTail, RegexOptions.CultureInvariant));
 
         static int N(Group g) => int.Parse(g.Value, NumberStyles.Integer, CultureInfo.InvariantCulture);
 

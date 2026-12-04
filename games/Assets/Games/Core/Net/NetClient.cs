@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Games.Core.Text;
 
 namespace Games.Core.Net
 {
@@ -125,8 +126,9 @@ namespace Games.Core.Net
         /// Đóng kết nối (đăng xuất, server không trả lời…); lần gửi sau phải <see cref="EnsureConnectedAsync"/> lại.
         /// <paramref name="notify"/>: báo <see cref="Closed"/> như khi rớt mạng (gọi trên luồng gọi Pump).
         /// </summary>
-        public void Disconnect(string reason = "Client đóng kết nối", bool notify = false)
+        public void Disconnect(string? reason = null, bool notify = false)
         {
+            reason ??= L.T("net.error.client_closed");
             bool wasOpen = Connected;
             GameConnection? conn = _conn;
             _conn = null;

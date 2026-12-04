@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -82,7 +83,7 @@ namespace Games.UI.Screens
             Image arrow = HudUi.Img(_row, "Toggle", HudQuestSpec.Arrow, ToggleRect(Spec.Row.FullCount));
             _toggle = arrow.rectTransform;
             HudUi.Down(arrow, Toggle);
-            string[] names = { "Sự kiện", "Phúc lợi", "Bảo điển", "Bạch Hổ", "Tự động" };
+            string[] names = { L.T("hud.cluster.events"), L.T("hud.cluster.welfare"), L.T("hud.cluster.bao_dien"), L.T("hud.cluster.bach_ho"), L.T("hud.cluster.auto") };
             string[] icons = Spec.Row.Icons;
             Action[] taps = { a.Events, a.Welfare, a.BaoDien, a.BachHo, a.Auto };
             _icons = new GameObject[names.Length];

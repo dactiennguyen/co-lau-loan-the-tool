@@ -1,5 +1,6 @@
 using Games.Core.Auth;
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,17 +25,17 @@ namespace Games.UI.Screens
                 UiKit.Corner(t.rectTransform, new Vector2(0.5f, 1), new Vector2(Spec.LogoWidth, UiSpec.Chrome.LogoSize.y), new Vector2(0, UiSpec.Chrome.LogoTop));
             }
 
-            Text version = UiKit.Label("Version", root, $"Phiên bản: {AppSpec.Version}", UiSpec.Chrome.VersionFont, c, TextAnchor.UpperRight, FontStyle.Bold);
+            Text version = UiKit.Label("Version", root, L.F("auth.chrome.version", ("version", AppSpec.Version)), UiSpec.Chrome.VersionFont, c, TextAnchor.UpperRight, FontStyle.Bold);
             UiKit.Corner(version.rectTransform, new Vector2(1, 1), Spec.VersionSize, UiSpec.Chrome.VersionMargin);
 
-            Button quit = UiKit.Button("Quit", root, "Thoát game", Quit, false, UiSpec.Chrome.QuitSize.y);
+            Button quit = UiKit.Button("Quit", root, L.T("auth.chrome.quit"), Quit, false, UiSpec.Chrome.QuitSize.y);
             ((Image)quit.targetGraphic).color = UiColor.Of(Spec.QuitRed);
             quit.GetComponentInChildren<Text>().color = Color.white;
             UiKit.Corner((RectTransform)quit.transform, new Vector2(1, 1), UiSpec.Chrome.QuitSize, UiSpec.Chrome.QuitMargin);
 
             Image age = UiKit.Image("Age", root, UiColor.Of(Palette.Black, Spec.AgeBackgroundAlpha));
             UiKit.Corner(age.rectTransform, new Vector2(0, 1), UiSpec.Chrome.AgeSize, UiSpec.Chrome.AgeMargin);
-            Text ageText = UiKit.Label("Text", age.transform, "18+  Chơi quá 180 phút một ngày sẽ ảnh hưởng xấu đến sức khoẻ.", Spec.AgeFont, c);
+            Text ageText = UiKit.Label("Text", age.transform, L.T("auth.chrome.age_warning"), Spec.AgeFont, c);
             UiKit.Stretch(ageText.rectTransform).offsetMin = Spec.AgeTextInset;
             ageText.rectTransform.offsetMax = -Spec.AgeTextInset;
 
@@ -48,7 +49,7 @@ namespace Games.UI.Screens
 
         internal static void ClearButton(RectTransform root)
         {
-            Button clear = UiKit.Link("Clear", root, "Xóa dữ liệu", () => ConfirmClear(root), UiSpec.Chrome.BottomFont);
+            Button clear = UiKit.Link("Clear", root, L.T("auth.clear.button"), () => ConfirmClear(root), UiSpec.Chrome.BottomFont);
             clear.GetComponent<Text>().color = Color.white;
             clear.GetComponent<Text>().alignment = TextAnchor.LowerRight;
             UiKit.Corner((RectTransform)clear.transform, new Vector2(1, 0), Spec.ClearSize, new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
@@ -67,7 +68,7 @@ namespace Games.UI.Screens
         {
             PlayerPrefs.DeleteAll();
             PlayerPrefs.Save();
-            UiKit.Notice(root.GetComponentInParent<Canvas>().transform, "Thông báo", "Đã xóa dữ liệu ghi nhớ trên máy (tài khoản và mật khẩu đã ghi nhớ).");
+            UiKit.Notice(root.GetComponentInParent<Canvas>().transform, L.T("common.title.notice"), L.T("auth.clear.done"));
         }
 
         public static RectTransform Panel(RectTransform root, string title, Vector2 size, Vector2 offset, UnityEngine.Rect titleRect)
@@ -114,7 +115,7 @@ namespace Games.UI.Screens
             label.fontSize = LoginScreenSpec.TextFont;
             label.color = UiKit.Theme.text;
             string link = "#" + ColorUtility.ToHtmlStringRGB(UiKit.Theme.primary);
-            label.text = $"Tôi đã đọc và đồng ý với <color={link}><b>Điều khoản</b></color>\nvà <color={link}><b>Chính sách bảo mật</b></color>.";
+            label.text = L.F("auth.agreement.rich", ("link", link));
             return toggle;
         }
 

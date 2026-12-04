@@ -1,4 +1,5 @@
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,7 +18,7 @@ namespace Games.UI.Screens
             fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             fit.aspectRatio = HudFrameSpec.FullScreen.Aspect;
             Image plate = HudUi.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, HudBaoDienSpec.PlateRect, Edge.T);
-            HudUi.Txt(plate.transform, "Title", "Bảo Điển", HudBaoDienSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, HudBaoDienSpec.Title,
+            HudUi.Txt(plate.transform, "Title", L.T("bao_dien.window.title"), HudBaoDienSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, HudBaoDienSpec.Title,
                 Edge.TL, HudFontSpec.Outline, UiColor.Of(Palette.Hud.TitleStroke));
             RectTransform top = HudUi.Node(root, "Tabs", HudBaoDienSpec.Tabs, Edge.T);
             Image content = Panel(root, "Content", 0, 0, 0, 0);
@@ -25,10 +26,10 @@ namespace Games.UI.Screens
             content.rectTransform.anchorMax = new Vector2(1, 1);
             content.rectTransform.offsetMin = new Vector2(HudBaoDienSpec.ContentMin.x * HudStageSpec.Scale, HudBaoDienSpec.ContentMin.y * HudStageSpec.Scale);
             content.rectTransform.offsetMax = new Vector2(HudBaoDienSpec.ContentMax.x * HudStageSpec.Scale, HudBaoDienSpec.ContentMax.y * HudStageSpec.Scale);
-            Text empty = HudUi.Txt(content.transform, "Empty", "Hiện chưa có mùa Bảo Điển nào", HudBaoDienSpec.EmptySize, UiColor.Of(Palette.Gray), false,
+            Text empty = HudUi.Txt(content.transform, "Empty", L.T("bao_dien.window.empty"), HudBaoDienSpec.EmptySize, UiColor.Of(Palette.Gray), false,
                 TextAnchor.MiddleCenter, 0, 0, 0, 0);
             UiKit.Stretch(empty.rectTransform);
-            string[] names = { "Bảo Điển", "Nhiệm vụ" };
+            string[] names = { L.T("bao_dien.tab.season"), L.T("bao_dien.tab.quests") };
             var tabs = new Image[names.Length];
             for (int i = 0; i < names.Length; i++)
             {

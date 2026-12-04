@@ -1,4 +1,5 @@
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,9 +20,9 @@ namespace Games.UI.Screens
         void Zone(bool ask)
         {
             HudState s = _hud.State;
-            RectTransform f = Dialog("Zone", "Khu vực", HudZoneSpec.Box, HudZoneSpec.Grow);
+            RectTransform f = Dialog("Zone", L.T("zone.window.title"), HudZoneSpec.Box, HudZoneSpec.Grow);
             Label(f, "Map", _hud.MapName, HudZoneSpec.LabelSize, Ink, false, TextAnchor.MiddleLeft, HudZoneSpec.Map);
-            Label(f, "Current", "Khu vực: " + s.Zone, HudZoneSpec.LabelSize, UiColor.Of(Palette.Gdx.Orange), false, TextAnchor.MiddleRight, HudZoneSpec.Current);
+            Label(f, "Current", L.F("zone.window.current", ("zone", s.Zone)), HudZoneSpec.LabelSize, UiColor.Of(Palette.Gdx.Orange), false, TextAnchor.MiddleRight, HudZoneSpec.Current);
             Panel(f, "Inner", HudZoneSpec.Inner);
             RectTransform list = Scroll(f, "Zones", HudZoneSpec.Inner, out _);
             int rows = (s.ZoneCount + 1) / HudZoneSpec.Columns;
@@ -37,7 +38,8 @@ namespace Games.UI.Screens
                     HudZoneSpec.Number, Edge.TL, HudFontSpec.Outline, Color.black);
                 int pop = i < s.ZonePopulation.Length ? s.ZonePopulation[i] : 0;
                 Label(cell.transform, "Population",
-                    full ? $"Dân số: {HudZoneSpec.FullOpen}{pop}/{s.ZoneCapacity}{HudZoneSpec.FullClose}" : $"Dân số: {pop}/{s.ZoneCapacity}",
+                    L.F("zone.cell.population", ("open", full ? HudZoneSpec.FullOpen : ""), ("population", pop), ("capacity", s.ZoneCapacity),
+                        ("close", full ? HudZoneSpec.FullClose : "")),
                     HudZoneSpec.LabelSize, Color.black, false, TextAnchor.MiddleLeft, HudZoneSpec.Population);
                 HudUi.Click(cell, () => { Close(); _hud.SelectZone(zone); });
             }

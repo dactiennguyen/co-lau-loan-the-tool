@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Items;
+using Games.Core.Text;
 using Games.Core.Welfare;
 using Games.UI;
 using Games.UI.Screens;
@@ -89,7 +90,7 @@ namespace Games
                 ItemDef d = Cat?.Get(XuLockItem);
                 list.Add(new HudState.Reward
                 {
-                    ItemId = XuLockItem, Icon = d?.icon ?? -1, Name = d?.name ?? "Xu khóa", Quantity = (int)Math.Min(g.XuLock, int.MaxValue), Locked = false,
+                    ItemId = XuLockItem, Icon = d?.icon ?? -1, Name = d?.name ?? L.T("common.currency.xu_locked"), Quantity = (int)Math.Min(g.XuLock, int.MaxValue), Locked = false,
                 });
             }
             foreach (WelfareGiftItem it in g.Items)

@@ -1,4 +1,5 @@
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,7 +31,7 @@ namespace Games.UI.Screens
             float w = sw;
             Image plate = HudUi.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - HudGuideSpec.PlateW) / 2, HudGuideSpec.PlateTop,
                 HudGuideSpec.PlateW, HudGuideSpec.PlateH);
-            HudUi.Txt(plate.transform, "Title", "Cẩm nang", HudGuideSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, HudGuideSpec.PlateW,
+            HudUi.Txt(plate.transform, "Title", L.T("guide.window.title"), HudGuideSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, HudGuideSpec.PlateW,
                 HudGuideSpec.PlateH, Edge.TL, HudFontSpec.Outline, Color.black);
             Image close = HudUi.Img(root, "Close", HudFrameSpec.Dialog.Close, portrait ? HudGuideSpec.Portrait.CloseRect(w) : HudGuideSpec.CloseRect(w));
             HudUi.Click(close, Close);
@@ -39,7 +40,7 @@ namespace Games.UI.Screens
             {
                 Rect empty = HudGuideSpec.Empty(w, sh, inset);
                 Panel(root, "Detail", empty);
-                Label(root, "Empty", "Không có nội dung Cẩm nang.", HudGuideSpec.EmptySize, UiColor.Of(Palette.Gray), false, TextAnchor.MiddleCenter,
+                Label(root, "Empty", L.T("guide.window.empty"), HudGuideSpec.EmptySize, UiColor.Of(Palette.Gray), false, TextAnchor.MiddleCenter,
                     empty);
                 return;
             }

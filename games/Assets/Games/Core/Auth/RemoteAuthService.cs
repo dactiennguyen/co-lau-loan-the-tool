@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Games.Core.Common;
 using Games.Core.Net;
+using Games.Core.Text;
 
 namespace Games.Core.Auth
 {
@@ -101,7 +102,7 @@ namespace Games.Core.Auth
 
         public async Task<string?> CreateCharacter(Session session, CharacterRecord character)
         {
-            if (!_net.Connected) return "Mất kết nối máy chủ, hãy đăng nhập lại";
+            if (!_net.Connected) return L.T("auth.error.lost_relogin");
             byte[] payload = AuthMessages.CreateCharacter(character.name, Choices(character.appearance));
             Frame f;
             try
@@ -131,11 +132,11 @@ namespace Games.Core.Auth
 
         void Ensure()
         {
-            if (!_net.Connected) throw new IOException("Mất kết nối máy chủ, hãy đăng nhập lại");
+            if (!_net.Connected) throw new IOException(L.T("auth.error.lost_relogin"));
         }
 
         /// <summary>Chữ lỗi nối của game (luồng khởi động <c>com.mh.c.sqd</c>); không hiện địa chỉ server cho người chơi.</summary>
-        public const string UnreachableText = "Không thể kết nối tới máy chủ.\nVui lòng kiểm tra kết nối mạng rồi thử lại.";
+        public static string UnreachableText => L.T("auth.error.unreachable");
 
         static string Unreachable() => UnreachableText;
 

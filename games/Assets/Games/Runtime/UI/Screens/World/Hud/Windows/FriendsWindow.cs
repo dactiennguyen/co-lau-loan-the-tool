@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -32,7 +33,7 @@ namespace Games.UI.Screens
                 (int sw, int sh) = StageSize.Current();
                 box = FromStage(HudPortraitDialogSpec.Box(FriendsPortrait.W, FriendsPortrait.H, sw, sh));
             }
-            RectTransform f = Win("Friends", "Bạn bè", box);
+            RectTransform f = Win("Friends", L.T("friends.window.title"), box);
             Panel(f, "List", HudFriendsSpec.ListX, HudFriendsSpec.ListY, w, h);
             RectTransform rows = Scroll(f, "Rows", HudFriendsSpec.ListX, HudFriendsSpec.ListY, w, h, out _);
             RectTransform popup = null;
@@ -42,7 +43,7 @@ namespace Games.UI.Screens
                 popup = null;
                 DestroyChildren(rows);
                 if (s.Friends.Count == 0)
-                    Label(rows, "Empty", "Chưa có bạn bè.", HudFontSpec.Size16, Ink, false, TextAnchor.MiddleCenter, empty);
+                    Label(rows, "Empty", L.T("friends.list.empty"), HudFontSpec.Size16, Ink, false, TextAnchor.MiddleCenter, empty);
                 for (int i = 0; i < s.Friends.Count; i++)
                 {
                     HudState.Friend fr = s.Friends[i];
@@ -50,7 +51,8 @@ namespace Games.UI.Screens
                     Image row = HudUi.Hit(rows, "Row " + i, FriendRowSpec.X, top, FriendRowSpec.W + grow, rowH);
                     Label(rows, "Name " + i, fr.Name, HudFontSpec.Size18, Ink, false, TextAnchor.UpperLeft, FriendRowSpec.TextX, top, FriendRowSpec.TextW + grow,
                         FriendRowSpec.NameH);
-                    Label(rows, "Level " + i, "Lv " + fr.Level + (fr.Online ? " - Đang online" : " - Đang offline"), HudFontSpec.Size16,
+                    Label(rows, "Level " + i, fr.Online ? L.F("friends.row.online", ("level", fr.Level)) : L.F("friends.row.offline", ("level", fr.Level)),
+                        HudFontSpec.Size16,
                         fr.Online ? ForestInk : LightGrayInk, false, TextAnchor.UpperLeft, FriendRowSpec.TextX, top + FriendRowSpec.LevelDy, FriendRowSpec.TextW + grow,
                         FriendRowSpec.LevelH);
                     HudUi.Img(rows, "Dot " + i, fr.Online ? CommonSpec.Online : CommonSpec.Offline, FriendRowSpec.DotX + grow, top + FriendRowSpec.DotDy,
@@ -74,17 +76,17 @@ namespace Games.UI.Screens
                     Label(it.transform, "Label", text, PopupSpec.ItemSize, SlateInk, false, TextAnchor.MiddleCenter, 0, 0, PopupSpec.ItemW, PopupSpec.ItemH);
                     HudUi.Click(it, act);
                 }
-                Item("Chat với " + fr.Name, PopupSpec.ChatY, () => { UnityEngine.Object.Destroy(popup.gameObject); WhisperBox(f, fr.Id, fr.Name); });
-                Item("Xóa", PopupSpec.DeleteY, () =>
+                Item(L.F("friends.popup.chat", ("name", fr.Name)), PopupSpec.ChatY, () => { UnityEngine.Object.Destroy(popup.gameObject); WhisperBox(f, fr.Id, fr.Name); });
+                Item(L.T("friends.popup.delete"), PopupSpec.DeleteY, () =>
                 {
                     UnityEngine.Object.Destroy(popup.gameObject);
-                    UiKit.Confirm(f, "Bạn bè", "Xóa " + fr.Name + " khỏi danh sách bạn bè?", () =>
+                    UiKit.Confirm(f, L.T("friends.window.title"), L.F("friends.confirm.delete", ("name", fr.Name)), () =>
                     {
                         // Online: gửi FriendRemove, server trả Notice rồi Friends (vẽ lại qua FriendsChanged). Offline: xoá trên máy.
                         string error = _hud.RemoveFriend(fr);
                         if (!string.IsNullOrEmpty(error)) UiKit.Toast(f, error);
                         else if (_hud.FriendHandler == null) Draw();
-                    }, null, "Xóa", "Hủy");
+                    }, null, L.T("friends.popup.delete"), L.T("common.button.cancel"));
                 });
             }
             _friendsRefill = Draw;

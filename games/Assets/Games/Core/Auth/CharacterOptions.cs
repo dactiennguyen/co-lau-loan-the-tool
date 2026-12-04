@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Common;
+using Games.Core.Text;
 
 namespace Games.Core.Auth
 {
@@ -69,7 +70,7 @@ namespace Games.Core.Auth
             int gender = GenderOf(a);
             int[] picked = { a.gender, a.face, a.hair, a.skin, a.hairTint, a.element };
             for (int row = 0; row < Rows; row++)
-                if (picked[row] < 0 || picked[row] >= Count(row, gender)) return $"Chưa chọn {CharacterOptionSpec.Titles[row]}";
+                if (picked[row] < 0 || picked[row] >= Count(row, gender)) return L.F("character.error.not_picked", ("option", CharacterOptionSpec.Titles[row]));
             return null;
         }
 

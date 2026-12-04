@@ -514,9 +514,9 @@ Cấu trúc **đích** (code mới viết theo cấu trúc này ngay): [Cấu tr
 **Chữ hiển thị (i18n)**
 
 - Không viết chữ người chơi thấy thẳng trong code. Khoá **đặt theo tính năng**: `<nghiệp vụ>.<chỗ>.<tên>`, chữ thường, ví dụ `smith.tab.upgrade`, `smith.error.grid_full`, `common.button.ok`. Tham số có tên: `"Tối đa {max} viên đá"`.
-- Thêm chữ: xem [Thêm một chữ hiển thị](#thêm-một-chữ-hiển-thị). Phần chưa chuyển (giai đoạn F2: `Screens/`, `MailMarketText`, `AccountRules`, `GameConnection`…) còn viết thẳng; sửa chỗ nào thì chuyển chỗ đó.
+- Thêm chữ: xem [Thêm một chữ hiển thị](#thêm-một-chữ-hiển-thị). Test `HardcodedTextTests` đỏ khi có chuỗi tiếng Việt có dấu viết thẳng trong `Core/`, `Runtime/`.
 - Chữ dùng để so khớp với chữ server gửi (`"Chủ soái"`, `"Được đi tiếp"`) không phải chữ hiển thị: đặt trong `ServerTextSpec` (hay `<Tên>Spec` kèm comment "chữ của server, không dịch"), không đưa vào bảng chữ.
-- Log, `[Tooltip]`, comment và dữ liệu giả trong `Dev/`, `Editor/` không cần qua bảng chữ.
+- Log, `[Tooltip]`/`[Header]`, comment và dữ liệu giả trong `Dev/`, `Editor/` không cần qua bảng chữ. Lời ngoại lệ chỉ người lập trình thấy (lỗi đọc file dữ liệu, giải mã gói, bất biến) chỉ được để tiếng Việt ở các file trong danh sách `ExceptionMessageFiles` của test; lời ngoại lệ người chơi có thể thấy (lý do mất kết nối…) đi qua bảng chữ.
 
 **Số đo và comment**
 
@@ -579,7 +579,9 @@ Mọi chữ người chơi thấy nằm trong `Assets/Games/Resources/i18n/vi.js
 3. **Gọi trong code**: `L.T("smith.tab.upgrade")`, `L.F("smith.error.grid_full", ("max", 9))`. Chữ của một `<Tên>Spec` là thuộc tính `public static string TabUpgrade => L.T("smith.tab.upgrade");` (không `const`: `const` thì bảng chữ không đổi được; vì vậy không dùng chữ trong `case`, tham số mặc định hay thuộc tính attribute). Bảng hằng nhiều chữ: `new TextList("item.quality.common", …)` (thay `string[]`), bảng số → chữ: `new TextMap { { 0, "item.type.hat" } }`; hai lớp này đọc chữ mỗi lần lấy nên để trong `static readonly` vẫn được.
 4. **Lỗi**: một `<Tên>ErrorText.Of(lỗi)` trả `L.T("<nghiệp vụ>.error.<tên>")`, tên khoá là tên thành viên enum viết thường, gạch dưới.
 5. **Chữ so với chữ server gửi** (nhãn nút menu NPC, tên công thức, chức trong sứ quân, mô tả kỹ năng) không phải chữ hiển thị: để trong `Core/Text/ServerTextSpec`, không đưa vào `vi.json`.
-6. **Test** `Tests/EditMode/Text/TextTableTests.cs` kiểm: JSON hợp lệ, không trùng khoá, khoá đúng dạng; mọi khoá trong `L.T`/`L.F`/`TextList`/`TextMap` có trong `vi.json`; mọi khoá của `vi.json` có code dùng (khoá thừa là đỏ); placeholder của mọi ngôn ngữ khác (`en.json`… khi có) khớp `vi`.
+6. **Câu ghép**: cả câu trong một biểu thức thì viết một mẫu `L.F` (`"Cấp {level}, {members} / {capacity} quân"`), không ghép nhiều khoá bằng `+`; giữ đúng dấu cách. Chữ cũng là tên GameObject mà code khác tìm theo tên (tab Phúc lợi, ô menu) thì hai bên gọi cùng một khoá.
+7. **Test chặn** `Tests/EditMode/Text/HardcodedTextTests.cs`: chuỗi có dấu tiếng Việt trong `Core/`, `Runtime/` (ngoài comment, log, `[Tooltip]`/`[Header]`, `ServerTextSpec`) là đỏ. Chuỗi buộc phải giữ thì thêm vào `ExceptionMessageFiles` (lời ngoại lệ) hay `Allowed` (chuỗi lẻ) kèm lý do; mục không còn dùng cũng đỏ.
+8. **Test** `Tests/EditMode/Text/TextTableTests.cs` kiểm: JSON hợp lệ, không trùng khoá, khoá đúng dạng; mọi khoá trong `L.T`/`L.F`/`TextList`/`TextMap` có trong `vi.json`; mọi khoá của `vi.json` có code dùng (khoá thừa là đỏ); placeholder của mọi ngôn ngữ khác (`en.json`… khi có) khớp `vi`.
 
 Thêm một màn mới (cả màn hình, không phải cửa sổ HUD): tạo `Screens/<Tên>/<Tên>Screen.cs` kế thừa `UiScreen`, dựng giao diện trong `Build`, số đo trong `Runtime/UI/Specs/<Tên>Spec.cs`, chuyển tới bằng `App.Show<TênScreen>()`.
 

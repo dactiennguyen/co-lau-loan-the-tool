@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Items;
 using Games.Core.Mail;
+using Games.Core.Text;
 
 namespace Games.UI.Screens
 {
@@ -84,7 +85,7 @@ namespace Games.UI.Screens
                 last = World?.ClaimMail(s, m);
                 if (m.Claimed) n++;
             }
-            return n > 0 ? $"Đã nhận quà của {n} thư" : last ?? "Không có quà nào để nhận";
+            return n > 0 ? L.F("mail.offline.claimed_n", ("n", n)) : last ?? L.T("mail.offline.nothing_to_claim");
         }
 
         public string Delete(HudState s, HudState.Mail m)
@@ -105,7 +106,7 @@ namespace Games.UI.Screens
                 if (!s.Mails.Contains(m)) s.MailExtras.Remove(m);
             if (s.MailSelected != null && !s.Mails.Contains(s.MailSelected)) s.MailSelected = null;
             s.MailDot = s.Mails.Exists(x => !x.Read);
-            return n > 0 ? $"Đã xoá {n} thư" : "Không có thư nào để xoá (thư còn quà không bị xoá)";
+            return n > 0 ? L.F("mail.offline.deleted_n", ("n", n)) : L.T("mail.offline.nothing_to_delete");
         }
 
         public void SentOpened(HudState s) { }
@@ -114,12 +115,12 @@ namespace Games.UI.Screens
         {
             MailError bad = MailMarketText.CheckSend(to, title, items);
             if (bad != MailError.None) return MailErrorText.Of(bad);
-            if (s.Xu < MailMarketText.SendFee) return "Không đủ Xu để thực hiện";
-            var sent = new HudState.SentMail { To = to.Trim(), Title = title.Trim(), Body = body ?? "", Time = "Vừa xong" };
+            if (s.Xu < MailMarketText.SendFee) return L.T("common.error.not_enough_xu");
+            var sent = new HudState.SentMail { To = to.Trim(), Title = title.Trim(), Body = body ?? "", Time = MailMarketText.JustNow };
             foreach ((int slot, int quantity) in items)
             {
                 ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
-                if (it == null || quantity < 1 || quantity > it.Quantity) return "Không đủ số lượng để gửi";
+                if (it == null || quantity < 1 || quantity > it.Quantity) return L.T("mail.offline.not_enough_quantity");
                 if (it.Locked) return MailMarketText.LockedItem;
             }
             foreach ((int slot, int quantity) in items)
@@ -134,7 +135,7 @@ namespace Games.UI.Screens
             s.Xu -= MailMarketText.SendFee;
             s.SentMails.Insert(0, sent);
             s.ClearMailForm();
-            return "Đã gửi thư cho " + sent.To;
+            return L.F("mail.offline.sent_to", ("to", sent.To));
         }
 
         public void Opened(HudState s, int tab, bool first) { }
@@ -183,10 +184,10 @@ namespace Games.UI.Screens
 
         public string Buy(HudState s, HudState.MarketItem it)
         {
-            if (it == null || !s.MarketItems.Contains(it)) return "Vật phẩm không còn trên chợ";
-            if (s.Xu < it.Price) return "Không đủ Xu để thực hiện";
+            if (it == null || !s.MarketItems.Contains(it)) return L.T("market.offline.gone");
+            if (s.Xu < it.Price) return L.T("common.error.not_enough_xu");
             int free = FreeSlot(s);
-            if (free < 0) return "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
+            if (free < 0) return L.T("common.error.bag_full");
             s.Xu -= it.Price;
             Put(s, free, Stack(it));
             s.MarketItems.Remove(it);
@@ -198,17 +199,17 @@ namespace Games.UI.Screens
         {
             if (it == null || !s.MarketSelling.Contains(it)) return null;
             int free = FreeSlot(s);
-            if (free < 0) return "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
+            if (free < 0) return L.T("common.error.bag_full");
             Put(s, free, Stack(it));
             s.MarketSelling.Remove(it);
-            return "Đã nhận lại vật phẩm " + it.Name;
+            return L.F("market.offline.taken_back", ("name", it.Name));
         }
 
         public string Extend(HudState s, HudState.MarketItem it)
         {
             if (it == null || !s.MarketSelling.Contains(it)) return null;
             long fee = Math.Max(0, s.MarketListFee);
-            if (s.Xu < fee) return "Không đủ Xu để thực hiện";
+            if (s.Xu < fee) return L.T("common.error.not_enough_xu");
             s.Xu -= fee;
             return MailMarketText.Extended;
         }

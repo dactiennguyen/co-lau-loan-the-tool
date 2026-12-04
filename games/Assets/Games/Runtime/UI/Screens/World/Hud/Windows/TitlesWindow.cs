@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Games.Core.Items;
 using Games.Core.Map;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,13 +15,13 @@ namespace Games.UI.Screens
     {
         public static string ExpiryText(long ms)
         {
-            if (ms == 0) return "Vĩnh viễn";
-            if (ms < 0) return "Đã hết hạn";
-            if (ms < CommonSpec.Time.MinuteMs) return "Còn dưới 1 phút";
+            if (ms == 0) return L.T("titles.expiry.forever");
+            if (ms < 0) return L.T("titles.expiry.expired");
+            if (ms < CommonSpec.Time.MinuteMs) return L.T("titles.expiry.under_minute");
             long d = ms / DayNightSpec.DayMillis, h = ms % DayNightSpec.DayMillis / DayNightSpec.HourMillis, m = ms % DayNightSpec.HourMillis / CommonSpec.Time.MinuteMs;
-            if (d > 0) return h > 0 ? $"Còn {d} ngày {h} giờ" : $"Còn {d} ngày";
-            if (h > 0) return m > 0 ? $"Còn {h} giờ {m} phút" : $"Còn {h} giờ";
-            return $"Còn {m} phút";
+            if (d > 0) return h > 0 ? L.F("titles.expiry.days_hours", ("days", d), ("hours", h)) : L.F("titles.expiry.days", ("days", d));
+            if (h > 0) return m > 0 ? L.F("titles.expiry.hours_minutes", ("hours", h), ("minutes", m)) : L.F("titles.expiry.hours", ("hours", h));
+            return L.F("titles.expiry.minutes", ("minutes", m));
         }
 
         static readonly Dictionary<int, Sprite> TitleArtCache = new Dictionary<int, Sprite>();
@@ -58,8 +59,8 @@ namespace Games.UI.Screens
             Rect rowState = new Rect(TitlesSpec.RowState.x, TitlesSpec.RowState.y, TitlesSpec.RowState.width + textGrow, TitlesSpec.RowState.height);
             float listMinH = portrait ? TitlesPortrait.ListH : TitlesSpec.ListMinH;
             Rect emptyRect = portrait ? TitlesPortrait.Empty(cw) : TitlesSpec.Empty;
-            RectTransform f = Win("Titles", "Sổ danh hiệu", box, sc);
-            string[] groups = { "Chung", "Sứ quân / Châu", "Sự kiện", "Mùa" };
+            RectTransform f = Win("Titles", L.T("titles.window.title"), box, sc);
+            string[] groups = { L.T("titles.group.general"), L.T("titles.group.clan"), L.T("titles.group.event"), L.T("titles.group.season") };
             float[] tx = TitlesSpec.TabX, tw = TitlesSpec.TabW;
             var tabs = new Image[groups.Length];
             Panel(f, "List", listRect);
@@ -83,7 +84,7 @@ namespace Games.UI.Screens
             {
                 DestroyChildren(list);
                 if (shown.Count == 0)
-                    Label(list, "Empty", "Chưa có danh hiệu nào trong nhóm này.", HudFontSpec.Size14, Muted, false, TextAnchor.MiddleCenter, emptyRect);
+                    Label(list, "Empty", L.T("titles.list.empty"), HudFontSpec.Size14, Muted, false, TextAnchor.MiddleCenter, emptyRect);
                 for (int i = 0; i < shown.Count; i++)
                 {
                     HudState.TitleEntry e = shown[i];
@@ -122,12 +123,12 @@ namespace Games.UI.Screens
                 Label(right, "Name", info.name, HudFontSpec.Size18, e.Owned ? SlateInk : Muted, false, TextAnchor.UpperCenter, TitlesSpec.Name);
                 Label(right, "State", TitleState(e, s.TitleWorn), HudFontSpec.Size14, TitleColor(e), false, TextAnchor.UpperCenter, TitlesSpec.State);
                 string body = (string.IsNullOrEmpty(info.desc) ? "" : info.desc + "\n") +
-                    "<color=#" + ColorUtility.ToHtmlStringRGB(AmberInk) + ">Cách lấy: " + e.Source + "</color>";
+                    "<color=#" + ColorUtility.ToHtmlStringRGB(AmberInk) + ">" + L.F("titles.detail.source", ("source", e.Source)) + "</color>";
                 Text desc = HudUi.Para(right, "Desc", body, HudFontSpec.Size14, SlateInk, false, TextAnchor.UpperLeft, TitlesSpec.Desc);
                 desc.lineSpacing = TitlesSpec.DescLineHeight / (HudFontSpec.Size14 * CommonSpec.LineFactor);
                 bool worn = e.ItemId == s.TitleWorn;
                 if (e.Owned && e.ExpiresMs >= 0)
-                    ColorBtn(right, worn ? "Tháo" : "Đeo", worn ? CommonSpec.Button.Red : CommonSpec.Button.Yellow,
+                    ColorBtn(right, worn ? L.T("titles.button.remove") : L.T("titles.button.wear"), worn ? CommonSpec.Button.Red : CommonSpec.Button.Yellow,
                         TitlesSpec.WearX + (TitlesSpec.WearBoxW - TitlesSpec.WearW) / 2, TitlesSpec.WearY, TitlesSpec.WearW, TitlesSpec.WearH, () =>
                     {
                         s.TitleWorn = worn ? -1 : e.ItemId;
@@ -178,7 +179,7 @@ namespace Games.UI.Screens
             Label(body, "State", TitleState(e, s.TitleWorn), HudFontSpec.Size14, TitleColor(e), false, TextAnchor.UpperCenter, x, TitlesPortrait.StateDy, w,
                 TitlesSpec.State.height);
             string text = (string.IsNullOrEmpty(info.desc) ? "" : info.desc + "\n") +
-                "<color=#" + ColorUtility.ToHtmlStringRGB(AmberInk) + ">Cách lấy: " + e.Source + "</color>";
+                "<color=#" + ColorUtility.ToHtmlStringRGB(AmberInk) + ">" + L.F("titles.detail.source", ("source", e.Source)) + "</color>";
             Text desc = HudUi.Para(body, "Desc", text, HudFontSpec.Size14, SlateInk, false, TextAnchor.UpperLeft, x, TitlesPortrait.DescDy, w,
                 detail.height - TitlesPortrait.DescDy - TitlesPortrait.DescBottom);
             desc.lineSpacing = TitlesSpec.DescLineHeight / (HudFontSpec.Size14 * CommonSpec.LineFactor);
@@ -188,7 +189,7 @@ namespace Games.UI.Screens
             ContentHeight(body, Mathf.Max(detail.height, TitlesPortrait.DescDy + dh + TitlesPortrait.DescBottom));
             bool worn = e.ItemId == s.TitleWorn;
             if (e.Owned && e.ExpiresMs >= 0)
-                ColorBtn(right, worn ? "Tháo" : "Đeo", worn ? CommonSpec.Button.Red : CommonSpec.Button.Yellow,
+                ColorBtn(right, worn ? L.T("titles.button.remove") : L.T("titles.button.wear"), worn ? CommonSpec.Button.Red : CommonSpec.Button.Yellow,
                     detail.x + (cw - TitlesSpec.WearW) / 2, TitlesPortrait.WearY(cw), TitlesSpec.WearW, TitlesSpec.WearH, () =>
                 {
                     s.TitleWorn = worn ? -1 : e.ItemId;
@@ -200,16 +201,16 @@ namespace Games.UI.Screens
         {
             Games.Core.Items.ItemDef d = string.IsNullOrEmpty(e.Name) || string.IsNullOrEmpty(e.Desc) || e.Graphic < 0 || e.Icon < 0
                 ? ItemArt.Catalog.Get(e.ItemId) : null;
-            string name = !string.IsNullOrEmpty(e.Name) ? e.Name : !string.IsNullOrEmpty(d?.name) ? d.name : "Danh hiệu #" + e.ItemId;
+            string name = !string.IsNullOrEmpty(e.Name) ? e.Name : !string.IsNullOrEmpty(d?.name) ? d.name : L.F("titles.name.fallback", ("id", e.ItemId));
             return (name, !string.IsNullOrEmpty(e.Desc) ? e.Desc : d?.description ?? "", e.Graphic >= 0 ? e.Graphic : d?.graphic ?? -1,
                 e.Icon >= 0 ? e.Icon : d?.icon ?? -1);
         }
 
         static string TitleState(HudState.TitleEntry e, int worn)
         {
-            if (!e.Owned) return "Chưa có";
+            if (!e.Owned) return L.T("titles.state.not_owned");
             string left = ExpiryText(e.ExpiresMs);
-            return e.ItemId == worn ? "Đang đeo · " + left : left;
+            return e.ItemId == worn ? L.F("titles.state.worn", ("left", left)) : left;
         }
 
         static Color TitleColor(HudState.TitleEntry e) =>

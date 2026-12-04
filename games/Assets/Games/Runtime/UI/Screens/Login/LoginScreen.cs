@@ -1,4 +1,5 @@
 using Games.Core.Auth;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -26,15 +27,15 @@ namespace Games.UI.Screens
                 return;
             }
             AuthChrome.Build(root, App);
-            RectTransform panel = AuthChrome.Panel(root, "ĐĂNG NHẬP", LoginScreenSpec.PanelSize, LoginScreenSpec.PanelOffset, LoginScreenSpec.Title);
-            _username = AuthChrome.Input(panel, "Username", "Tên tài khoản", false, AccountSpec.UsernameMax, LoginScreenSpec.Username);
-            _password = AuthChrome.Input(panel, "Password", "Mật khẩu", true, AccountSpec.PasswordMax, LoginScreenSpec.Password);
-            _remember = UiKit.Toggle("Remember", panel, "Ghi nhớ đăng nhập", AppPrefs.Remember);
+            RectTransform panel = AuthChrome.Panel(root, L.T("login.title"), LoginScreenSpec.PanelSize, LoginScreenSpec.PanelOffset, LoginScreenSpec.Title);
+            _username = AuthChrome.Input(panel, "Username", L.T("login.field.username"), false, AccountSpec.UsernameMax, LoginScreenSpec.Username);
+            _password = AuthChrome.Input(panel, "Password", L.T("auth.field.password"), true, AccountSpec.PasswordMax, LoginScreenSpec.Password);
+            _remember = UiKit.Toggle("Remember", panel, L.T("login.remember"), AppPrefs.Remember);
             UiKit.Place((RectTransform)_remember.transform, LoginScreenSpec.Remember);
             _message = Message(panel);
             UiKit.Place(_message.rectTransform, LoginScreenSpec.Message);
-            _submitButton = AuthChrome.Button(panel, "Login", "ĐĂNG NHẬP", Submit, AuthChrome.Orange, LoginScreenSpec.LoginButton);
-            AuthChrome.Button(panel, "ToRegister", "ĐĂNG KÝ", () => App.Show<RegisterScreen>(), AuthChrome.Green, LoginScreenSpec.RegisterButton);
+            _submitButton = AuthChrome.Button(panel, "Login", L.T("login.button.login"), Submit, AuthChrome.Orange, LoginScreenSpec.LoginButton);
+            AuthChrome.Button(panel, "ToRegister", L.T("login.button.register"), () => App.Show<RegisterScreen>(), AuthChrome.Green, LoginScreenSpec.RegisterButton);
             _agree = AuthChrome.Agree(panel, LoginScreenSpec.AgreeBox, LoginScreenSpec.AgreeText, true);
             NetModeSwitch.Build(root, App, () => _busy);
             Keyboard(Submit, _username, _password);
@@ -60,7 +61,7 @@ namespace Games.UI.Screens
         {
             _username.text = username ?? "";
             _password.text = "";
-            Say(_message, "Đăng ký thành công, mời bạn đăng nhập", true);
+            Say(_message, L.T("login.registered"), true);
             Focus(_password);
         }
 
@@ -69,7 +70,7 @@ namespace Games.UI.Screens
             if (_busy) return;
             if (!_agree.isOn && !App.skipValidation)
             {
-                Say(_message, "Hãy đồng ý với Điều khoản và Chính sách bảo mật");
+                Say(_message, L.T("auth.agreement.required"));
                 return;
             }
             _busy = true;

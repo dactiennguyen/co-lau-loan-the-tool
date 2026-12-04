@@ -1,5 +1,6 @@
 using System;
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -32,8 +33,8 @@ namespace Games.UI.Screens
             _slide.seconds = HudStageSpec.SlideSeconds;
             HudUi.Nine(_body, "Backing", HudClusterSpec.DimOverlay, HudClusterSpec.DimSlice, P ? Spec.Portrait.Backing : Spec.Backing);
 
-            _mainTab = Tab(_body, "Chính", Spec.MainTabX, () => Select(false));
-            _sideTab = Tab(_body, "Phụ", Spec.SideTabX, () => Select(true));
+            _mainTab = Tab(_body, L.T("quest.hud.tab_main"), Spec.MainTabX, () => Select(false));
+            _sideTab = Tab(_body, L.T("quest.hud.tab_side"), Spec.SideTabX, () => Select(true));
 
             _title = HudUi.Txt(_body, "Title", "", Spec.TitleSize, UiColor.Of(Palette.Name.Gold), true, TextAnchor.MiddleLeft, P ? Spec.Portrait.Title : Spec.Title);
             _goal = HudUi.Txt(_body, "Goal", "", Spec.GoalSize, UiColor.Of(Palette.Gdx.Green), true, TextAnchor.MiddleLeft, P ? Spec.Portrait.Goal : Spec.Goal);
@@ -119,7 +120,7 @@ namespace Games.UI.Screens
             SetTab(_sideTab, _side);
             string t = _side ? s.SideQuestTitle : s.QuestTitle, g = _side ? s.SideQuestGoal : s.QuestGoal;
             bool has = !string.IsNullOrEmpty(t);
-            _title.text = has ? t : "Chưa có nhiệm vụ";
+            _title.text = has ? t : L.T("quest.hud.none");
             _goal.text = has && !string.IsNullOrEmpty(g) ? "- " + g : "";
             _hint.gameObject.SetActive(has);
             _hint.text = s.PathFinding ? Spec.HintFinding : Spec.HintIdle;

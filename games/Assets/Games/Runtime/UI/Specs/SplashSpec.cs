@@ -21,7 +21,7 @@ namespace Games.UI.Specs
         /// <c>sqk.b</c> "Đang kết nối máy chủ...", lỗi nối của luồng khởi động <c>sqd.e()</c>.
         /// </summary>
         public static string Connecting => L.T("splash.status.connecting");
-        public const string ConnectFailed = Games.Core.Auth.RemoteAuthService.UnreachableText;
+        public static string ConnectFailed => Games.Core.Auth.RemoteAuthService.UnreachableText;
         public static string Retry => L.T("common.button.retry");
     }
 }

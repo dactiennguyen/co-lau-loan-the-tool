@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -28,7 +29,7 @@ namespace Games.UI.Screens
                 mainTab = QuestsPortrait.MainTab(sw);
                 sideTab = QuestsPortrait.SideTab(sw);
             }
-            RectTransform f = Win("Quests", "Nhiệm vụ", box, scale);
+            RectTransform f = Win("Quests", L.T("quest.window.title"), box, scale);
             var tabs = new Image[2];
             RectTransform page = HudUi.Node(f, "Page", 0, 0, box.width, box.height);
             void Show(int k)
@@ -38,7 +39,7 @@ namespace Games.UI.Screens
                 Panel(page, "Detail", detail);
                 if (k == 1 || s.QuestSteps.Count == 0)
                 {
-                    Label(page, "Empty", "Chưa có thông tin nhiệm vụ.", HudFontSpec.Size16, Color.black, false, TextAnchor.MiddleCenter, empty);
+                    Label(page, "Empty", L.T("quest.window.empty"), HudFontSpec.Size16, Color.black, false, TextAnchor.MiddleCenter, empty);
                     return;
                 }
                 RectTransform body = Scroll(page, "Body", detail, out _);
@@ -60,8 +61,8 @@ namespace Games.UI.Screens
                 y += Mathf.Ceil(desc.preferredHeight / HudStageSpec.Scale) + HudQuestsSpec.BottomPad;
                 ContentHeight(body, Mathf.Max(detail.height, y));
             }
-            tabs[0] = Tab(f, "Chính", tab == 0, mainTab, () => Show(0));
-            tabs[1] = Tab(f, "Phụ", tab == 1, sideTab, () => Show(1));
+            tabs[0] = Tab(f, L.T("quest.tab.main"), tab == 0, mainTab, () => Show(0));
+            tabs[1] = Tab(f, L.T("quest.tab.side"), tab == 1, sideTab, () => Show(1));
             Show(tab);
         }
     }

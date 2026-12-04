@@ -1,4 +1,5 @@
 using Games.Core.Common;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -28,7 +29,7 @@ namespace Games.UI.Screens
             const int border = DialogSpecs.Notice.FrameBorder;
             Image frame = HudUi.Nine(box, "Frame", DialogSpecs.Notice.Frame, border, border, border, border, 0, 0, Spec.W, Spec.H);
             frame.raycastTarget = true;
-            HudUi.Txt(box, "Title", "Chat với " + (name ?? ""), Spec.TitleSize, UiColor.Of(Palette.Navy), true, TextAnchor.MiddleCenter, Spec.Pad, Spec.Pad,
+            HudUi.Txt(box, "Title", L.F("friends.popup.chat", ("name", name ?? "")), Spec.TitleSize, UiColor.Of(Palette.Navy), true, TextAnchor.MiddleCenter, Spec.Pad, Spec.Pad,
                 Spec.W - Spec.Pad * 2, Spec.TitleH);
             InputField input = Field(box, "Input", "", Spec.Max, Spec.Pad, Spec.FieldY, Spec.W - Spec.Pad * 2, Spec.FieldH);
             float bx = (Spec.W - Spec.ButtonW * 2 - Spec.ButtonGap) / 2;
@@ -38,7 +39,7 @@ namespace Games.UI.Screens
             void Send()
             {
                 string text = input.text.Trim();
-                if (text.Length == 0) { UiKit.Toast(parent, "Chưa nhập nội dung chat."); return; }
+                if (text.Length == 0) { UiKit.Toast(parent, L.T("chat.window.empty_input")); return; }
                 string error = _hud.Whisper(id, name, text);
                 if (!string.IsNullOrEmpty(error)) { UiKit.Toast(parent, error); return; }
                 UnityEngine.Object.Destroy(go);
@@ -50,9 +51,9 @@ namespace Games.UI.Screens
             ChatDialog.Open(parent, text =>
             {
                 text = (text ?? "").Trim();
-                if (text.Length == 0) { UiKit.Toast(parent, "Chưa nhập nội dung chat."); return; }
+                if (text.Length == 0) { UiKit.Toast(parent, L.T("chat.window.empty_input")); return; }
                 string error = _hud.Whisper(id, name, text);
                 if (!string.IsNullOrEmpty(error)) UiKit.Toast(parent, error);
-            }, "Chat với " + (name ?? ""), true);
+            }, L.F("friends.popup.chat", ("name", name ?? "")), true);
     }
 }
