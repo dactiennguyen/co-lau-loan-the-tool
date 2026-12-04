@@ -53,6 +53,7 @@ async fn run(settings: Settings) {
         data_path,
         maps_dir,
         database_url,
+        db_connections,
         limits,
         admin: admin_cfg,
         ..
@@ -64,7 +65,9 @@ async fn run(settings: Settings) {
         .unwrap_or_else(|e| exit(&format!("Không mở được {addr}: {e}")));
     let (store, kind): (Arc<dyn Store>, &'static str) = match database_url {
         Some(url) => {
-            let pg = PgStore::connect(&url).await.unwrap_or_else(|e| exit(&e));
+            let pg = PgStore::connect_with(&url, db_connections)
+                .await
+                .unwrap_or_else(|e| exit(&e));
             (Arc::new(pg), "PostgreSQL")
         }
         None => (Arc::new(MemoryStore::default()), "bộ nhớ, mất khi tắt"),

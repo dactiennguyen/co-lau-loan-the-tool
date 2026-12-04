@@ -6,7 +6,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 
 `crates/storage/migrations/0001_accounts_characters.sql` … `0038_metrics.sql` (không có 0009). `sqlx::migrate!` nhúng thư mục lúc biên dịch (`build.rs` báo cargo biên dịch lại khi thư mục đổi); `PgStore::connect` chạy các migration còn thiếu mỗi lần server khởi động. File đã chạy trên database thật thì không sửa (sqlx kiểm checksum), kể cả comment; đổi bảng bằng file mới.
 
-`PgStore` mở tối đa 10 kết nối tới PostgreSQL.
+`PgStore` mở tối đa `GAME_DB_CONNECTIONS` kết nối tới PostgreSQL (mặc định 10, production 20 trong `docker-compose.production.yml`; README.md, mục "Biến môi trường").
 
 ## Bảng
 
@@ -45,7 +45,7 @@ Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở m�
 
 ## Một thao tác, một transaction
 
-Mỗi thao tác của người chơi chạy trong `Store::update_player`: đọc nhân vật, túi, đồ đang mặc, kỹ năng, nhiệm vụ, nhiệm vụ ngày, Phúc lợi; chạy `f`; rồi lưu phần đã đổi, **trong một transaction**, có khoá dòng nhân vật (`SELECT … FOR UPDATE`). Túi, đồ đang mặc, kỹ năng đổi thì xoá hết dòng cũ của nhân vật rồi ghi lại. Mỗi nhân vật chỉ một kết nối trong game ([multiplayer.md](multiplayer.md#mỗi-nhân-vật-một-kết-nối)); khoá dòng vẫn giữ cho hai thao tác cùng lúc trên một nhân vật không mất cái nào (có test trên PostgreSQL). `MemoryStore` giữ khoá `inner` suốt lúc chạy `f`, như transaction.
+Mỗi thao tác của người chơi chạy trong `Store::update_player`: đọc nhân vật, túi, đồ đang mặc, kỹ năng, nhiệm vụ, nhiệm vụ ngày, Phúc lợi; chạy `f`; rồi lưu phần đã đổi, **trong một transaction**, có khoá dòng nhân vật (`SELECT … FOR UPDATE`). Túi, đồ đang mặc, kỹ năng chỉ ghi phần đổi (`postgres/player.rs`): so theo ô (kỹ năng: theo mã), xoá các ô không còn bằng một `DELETE … = ANY`, thêm hay sửa các ô mới hoặc khác bằng một `INSERT … SELECT FROM UNNEST … ON CONFLICT DO UPDATE`. Nhặt một món là một câu lệnh, không phải xoá rồi ghi lại cả túi. Nhiệm vụ cũng gộp thành một câu lệnh. Hòm thư và Chợ trời ghi túi bằng cùng hàm (`save_bag`). Mỗi nhân vật chỉ một kết nối trong game ([multiplayer.md](multiplayer.md#mỗi-nhân-vật-một-kết-nối)); khoá dòng vẫn giữ cho hai thao tác cùng lúc trên một nhân vật không mất cái nào (có test trên PostgreSQL). `MemoryStore` giữ khoá `inner` suốt lúc chạy `f`, như transaction.
 
 Phía server, `act` đặt vị trí server đang giữ vào nhân vật trước khi chạy `f`; `f` từ chối thì bỏ mọi thay đổi của nó, chỉ lưu vị trí. Lỗi database thì kết nối nhận Error "Lỗi máy chủ, thử lại sau" và bị đóng; nội dung lỗi chỉ ghi log.
 

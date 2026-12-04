@@ -25,6 +25,8 @@ services:
       # Từ ngoài vào máy chủ, Docker giữ IP thật của người chơi: bật lại giới hạn theo IP (docs/rules/limits.md).
       GAME_CONNS_PER_IP: ${GAME_CONNS_PER_IP:-8}
       GAME_REGISTERS_PER_IP: ${GAME_REGISTERS_PER_IP:-3}
+      # Số kết nối tới PostgreSQL (README game-server, mục "Biến môi trường"); Postgres mặc định nhận tối đa 100.
+      GAME_DB_CONNECTIONS: ${GAME_DB_CONNECTIONS:-20}
     restart: always
     logging: *logging
 

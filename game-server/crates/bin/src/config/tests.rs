@@ -182,3 +182,22 @@ fn dotenv_lines() {
     assert_eq!(m["GAME_ADMIN_PASSWORD"], "x=y");
     assert_eq!(m.len(), 3);
 }
+
+#[test]
+fn db_connections_range() {
+    let n = |v: &str| check(&[("GAME_DB_CONNECTIONS", v)], &[]).map(|s| s.db_connections);
+    assert_eq!(
+        check(&[], &[]).unwrap().db_connections,
+        game_storage::PgStore::DEFAULT_CONNECTIONS
+    );
+    assert_eq!(n("1"), Ok(1));
+    assert_eq!(n("40"), Ok(40));
+    assert_eq!(n(&DB_CONNECTIONS_MAX.to_string()), Ok(DB_CONNECTIONS_MAX));
+    for bad in ["0", "-1", "abc", "501"] {
+        let e = n(bad).unwrap_err();
+        assert!(
+            e.iter().any(|m| m.contains("GAME_DB_CONNECTIONS")),
+            "{bad}: {e:?}"
+        );
+    }
+}

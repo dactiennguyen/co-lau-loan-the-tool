@@ -167,6 +167,7 @@ Server đọc tham số dòng lệnh, rồi biến môi trường, rồi file `.
 | `GAME_DATA` (`--data`) | `data/world.toml` | file có thật (nội dung kiểm khi nạp) |
 | `GAME_MAPS` (`--maps`) | `data/maps` | thư mục có `maps.toml` |
 | `DATABASE_URL` | trống: lưu trong bộ nhớ | `postgres://người_dùng:mật_khẩu@máy:cổng/database` (hay `postgresql://`) |
+| `GAME_DB_CONNECTIONS` | `10` | số nguyên 1–500: số kết nối tối đa tới PostgreSQL. Mỗi thao tác của người chơi giữ một kết nối suốt transaction, đông người thì các thao tác xếp hàng chờ kết nối; cộng với các kết nối khác phải dưới `max_connections` của PostgreSQL (mặc định 100) |
 | `GAME_BIND_ANY` | `0` | `0/1`, `true/false`, `on/off`, `yes/no`; chỉ dùng trong Docker |
 | `GAME_LOG_DAYS` | `60` | số nguyên 1–3650 |
 | `GAME_ADMIN_ADDR`, `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD`, `GAME_ADMIN_UI`, `GAME_ADMIN_SWAGGER`, `GAME_ADMIN_JWT_SECRET` | không mở cổng quản trị | bảng trên; tên và mật khẩu đặt cùng nhau, `GAME_ADMIN_UI` phải có `index.html`, `GAME_ADMIN_SWAGGER` như `GAME_BIND_ANY`, `GAME_ADMIN_JWT_SECRET` ≥ 32 ký tự |

@@ -153,3 +153,7 @@ path = "effects_tcp.rs"
 [[test]]
 name = "elder_tcp"
 path = "elder_tcp.rs"
+
+[[test]]
+name = "store_write_pg"
+path = "store_write_pg.rs"

@@ -189,17 +189,7 @@ pub(crate) async fn save_purse(
         .execute(&mut *db_)
         .await
         .map_err(db)?;
-    if before != bag {
-        sqlx::query("DELETE FROM bag_items WHERE character_id = $1")
-            .bind(c.id)
-            .execute(&mut *db_)
-            .await
-            .map_err(db)?;
-        for it in bag {
-            pg::put_bag_item(db_, c.id, it).await?;
-        }
-    }
-    Ok(())
+    pg::save_bag(db_, c.id, before, bag).await
 }
 
 async fn insert_sent(

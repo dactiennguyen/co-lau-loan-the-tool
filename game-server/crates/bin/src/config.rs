@@ -12,16 +12,19 @@ use game_server::limits::{self, Limits};
 pub const DEFAULT_ADDR: &str = "127.0.0.1:7777";
 pub const DEFAULT_DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/world.toml");
 pub const LOG_DAYS_MAX: u64 = 3650;
+/// `GAME_DB_CONNECTIONS` tối đa (PostgreSQL mặc định chỉ nhận 100 kết nối cho cả máy).
+pub const DB_CONNECTIONS_MAX: u32 = 500;
 
 const USAGE: &str =
     "game-server [--addr 127.0.0.1:7777] [--data data/world.toml] [--maps data/maps]";
 
 /// Biến server đọc, ngoài các biến giới hạn (`limits::ENV`).
-pub const KNOWN: [&str; 12] = [
+pub const KNOWN: [&str; 13] = [
     "GAME_SERVER_ADDR",
     "GAME_DATA",
     "GAME_MAPS",
     "DATABASE_URL",
+    "GAME_DB_CONNECTIONS",
     "GAME_BIND_ANY",
     "GAME_LOG_DAYS",
     "GAME_ADMIN_ADDR",
@@ -42,6 +45,8 @@ pub struct Settings {
     pub maps_dir: String,
     /// `None`: lưu trong bộ nhớ (không đặt hay để trống `DATABASE_URL`).
     pub database_url: Option<String>,
+    /// Số kết nối tối đa tới PostgreSQL (`GAME_DB_CONNECTIONS`).
+    pub db_connections: u32,
     pub limits: Limits,
     pub admin: Option<game_admin::Config>,
     pub warnings: Vec<String>,
@@ -162,6 +167,19 @@ impl Settings {
             }
         }
 
+        let db_connections = match set("GAME_DB_CONNECTIONS") {
+            None => game_storage::PgStore::DEFAULT_CONNECTIONS,
+            Some(v) => match v.parse::<u32>() {
+                Ok(n) if (1..=DB_CONNECTIONS_MAX).contains(&n) => n,
+                _ => {
+                    errors.push(format!(
+                        "GAME_DB_CONNECTIONS phải là số nguyên 1–{DB_CONNECTIONS_MAX}, không phải {v:?}"
+                    ));
+                    game_storage::PgStore::DEFAULT_CONNECTIONS
+                }
+            },
+        };
+
         if let Some(v) = set("GAME_LOG_DAYS") {
             if !v
                 .parse::<u64>()
@@ -221,6 +239,7 @@ impl Settings {
                 data_path,
                 maps_dir,
                 database_url,
+                db_connections,
                 limits,
                 admin,
                 warnings,
