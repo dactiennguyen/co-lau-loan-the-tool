@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Games.Core.Items;
 
 namespace Games.Core.Smith
@@ -18,7 +19,7 @@ namespace Games.Core.Smith
         public const int LinhChauFirst = 18, LinhChauLast = 20;
 
         /// <summary>Nhẫn Luyện Ngục Tầng 1–4: 2 nhẫn một tầng ghép ra tầng kế (game-server <c>smith.ring_tiers</c>).</summary>
-        public static readonly int[] RingTiers = { 375, 402, 405, 408 };
+        public static readonly IReadOnlyList<int> RingTiers = new int[] { 375, 402, 405, 408 };
 
         /// <summary>Ô của cửa sổ Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục (đo CR1: <c>s2c/99</c> "abcd1005", "abcd1008", n = 2).</summary>
         public const int PairSlots = 2;
@@ -75,8 +76,8 @@ namespace Games.Core.Smith
         public const string FuseOk = "|2|Kết hợp thành công", FuseFail = "|1|Kết hợp thất bại";
 
         /// <summary>Màu của "|n|" (<c>com.a.sqd.b[]</c>, clinit): BLACK, RED, FOREST, BLUE, ORANGE, GOLD, CYAN, WHITE (libGDX <c>Color</c>, RGB).</summary>
-        public static readonly uint[] TextColors =
-        {
+        public static readonly IReadOnlyList<uint> TextColors =
+        new uint[] {
             0x000000, 0xFF0000, 0x228B22, 0x0000FF, 0xFFA500, 0xFFD700, 0x00FFFF, 0xFFFFFF,
         };
 
@@ -116,8 +117,8 @@ namespace Games.Core.Smith
 
         /// <summary>Nhãn các nút của Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1).</summary>
         public const int Npc = 161;
-        public static readonly string[] MenuUpgrade = { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]", "Chuyển hoá trang bị" };
-        public static readonly string[] MenuFuse = { "Luyện đá [Xu khóa]", "Luyện đá [Xu]" };
+        public static readonly IReadOnlyList<string> MenuUpgrade = new string[] { "Nâng cấp [Thường]", "Nâng cấp [Cẩn thận]", "Chuyển hoá trang bị" };
+        public static readonly IReadOnlyList<string> MenuFuse = new string[] { "Luyện đá [Xu khóa]", "Luyện đá [Xu]" };
         public const string MenuSplit = "Tách đá";
 
         /// <summary>Nút trong Chế tạo (đo CR1: dòng 3, 4 của menu Chế tạo) mở cửa sổ Pháp sư 2 ô.</summary>
@@ -125,6 +126,6 @@ namespace Games.Core.Smith
 
         /// <summary>Nút Linh thú của Chế tạo và menu con của nó (đo CR1: "Cậu muốn ta giúp việc gì." → Khai Linh, Tẩy Linh, Phóng sinh).</summary>
         public const string MenuSpirit = "Linh thú";
-        public static readonly string[] MenuSpiritJobs = { "Khai Linh", "Tẩy Linh", "Phóng sinh" };
+        public static readonly IReadOnlyList<string> MenuSpiritJobs = new string[] { "Khai Linh", "Tẩy Linh", "Phóng sinh" };
     }
 }

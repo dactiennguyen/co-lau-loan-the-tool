@@ -1,4 +1,5 @@
 using Games.Core.Art;
+using Games.Core.Common;
 using Games.Core.Items;
 using NUnit.Framework;
 
@@ -24,12 +25,12 @@ namespace Games.Tests
         [Test]
         public void Every_animation_table_has_48_steps()
         {
-            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlowPulse.Length);
-            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlintPulse.Length);
-            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlintX.Length);
-            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlintY.Length);
-            Assert.AreEqual(SlotFxSpec.MaxTier + 1, SlotFxSpec.CometTint.Length);
-            Assert.AreEqual(SlotFxSpec.MaxTier + 1, SlotFxSpec.GlintTint.Length);
+            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlowPulse.Count);
+            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlintPulse.Count);
+            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlintX.Count);
+            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.GlintY.Count);
+            Assert.AreEqual(SlotFxSpec.MaxTier + 1, SlotFxSpec.CometTint.Count);
+            Assert.AreEqual(SlotFxSpec.MaxTier + 1, SlotFxSpec.GlintTint.Count);
         }
 
         [Test]
@@ -172,14 +173,14 @@ namespace Games.Tests
         {
             foreach (int type in new[] { 0, 1, 2, 3, 8, 9 })
             {
-                for (int q = 0; q <= 3; q++) Assert.IsTrue(ItemSlotRules.HasQuality(type, q), "type " + type + " q " + q);
-                Assert.IsFalse(ItemSlotRules.HasQuality(type, -1), "type " + type + " q -1");
-                Assert.IsFalse(ItemSlotRules.HasQuality(type, 4), "type " + type + " q 4");
+                for (int q = 0; q <= 3; q++) Assert.IsTrue(ItemSlotRules.HasQuality(type, (Quality)q), "type " + type + " q " + q);
+                Assert.IsFalse(ItemSlotRules.HasQuality(type, Quality.None), "type " + type + " q -1");
+                Assert.IsFalse(ItemSlotRules.HasQuality(type, (Quality)4), "type " + type + " q 4");
             }
             foreach (int type in new[] { 4, 5, 7, 10, 20, 22, 29 })
-                Assert.IsFalse(ItemSlotRules.HasQuality(type, 3), "type " + type);
-            Assert.AreEqual(ItemSpec.Quality.Max + 1, ItemSpec.Quality.Names.Length);
-            Assert.AreEqual(ItemSpec.Quality.None, new ItemStack().Quality);
+                Assert.IsFalse(ItemSlotRules.HasQuality(type, Quality.Epic), "type " + type);
+            Assert.AreEqual((int)ItemSpec.Quality.Max + 1, ItemSpec.Quality.Names.Count);
+            Assert.AreEqual(Quality.None, new ItemStack().Quality);
         }
 
         [Test]

@@ -24,7 +24,7 @@ namespace Games.Core.Battle.Presentation
             if (_tick % BattleFighterSpec.Shake.VibrateGap != 0) return;
             int i = _tick / BattleFighterSpec.Shake.VibrateGap;
             Fire(i);
-            if (i >= BattleFighterSpec.Shake.VibrateMs.Length - 1) _tick = -1;
+            if (i >= BattleFighterSpec.Shake.VibrateMs.Count - 1) _tick = -1;
         }
 
         void Fire(int i) => Pulse?.Invoke(BattleFighterSpec.Shake.VibrateMs[i], BattleFighterSpec.Shake.VibrateStrength[i]);

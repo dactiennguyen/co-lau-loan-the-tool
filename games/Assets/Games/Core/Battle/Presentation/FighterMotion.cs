@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Art;
 
 namespace Games.Core.Battle.Presentation
@@ -81,7 +82,7 @@ namespace Games.Core.Battle.Presentation
             _ => BattleFighterSpec.Player.StandMotion,
         };
 
-        public static int[] PlayerSteps(int motion) => motion switch
+        public static IReadOnlyList<int> PlayerSteps(int motion) => motion switch
         {
             BattleFighterSpec.Player.SwingMotion => BattleFighterSpec.Player.Swing,
             BattleFighterSpec.Player.LungeMotion => BattleFighterSpec.Player.Lunge,
@@ -92,7 +93,7 @@ namespace Games.Core.Battle.Presentation
             _ => MotionSpec.Stand,
         };
 
-        int Length(int motion) => IsMob ? (_length?.Invoke(motion) ?? 1) : PlayerSteps(motion).Length;
+        int Length(int motion) => IsMob ? (_length?.Invoke(motion) ?? 1) : PlayerSteps(motion).Count;
 
         bool AtEnd => Tick >= Length(Motion) - 1;
 
@@ -126,7 +127,7 @@ namespace Games.Core.Battle.Presentation
             return turned ? (x + w - h, y) : (x, y);
         }
 
-        public static (float x, float y) RageSpot(float x, float y, int[] spot, int frameH) => (x + spot[0], y + spot[1] - spot[4] * frameH);
+        public static (float x, float y) RageSpot(float x, float y, IReadOnlyList<int> spot, int frameH) => (x + spot[0], y + spot[1] - spot[4] * frameH);
 
         public static bool RageFront(int action, int entry) => action == BattleFighterSpec.Rage.FrontAction && entry >= BattleFighterSpec.Rage.FrontFrom && entry <= BattleFighterSpec.Rage.FrontTo;
 
@@ -143,7 +144,7 @@ namespace Games.Core.Battle.Presentation
         public static int Speed(int a, int b, int n) => Math.Abs(b - a) <= n ? 1 : Math.Abs(b - a) / n;
 
         // docs/app/battle-fighters.md#đổi-trạng-thái
-        int StandStart() => _rand != null ? _rand(PlayerSteps(BattleFighterSpec.Player.StandMotion).Length) : 0;
+        int StandStart() => _rand != null ? _rand(PlayerSteps(BattleFighterSpec.Player.StandMotion).Count) : 0;
 
         void Set(int state)
         {
@@ -321,7 +322,7 @@ namespace Games.Core.Battle.Presentation
                     break;
                 case BattleFighterSpec.Lunge:
                 case BattleFighterSpec.Back:
-                    Y = _homeY + (_hop < BattleFighterSpec.Hop.Length ? BattleFighterSpec.Hop[_hop++] : 0);
+                    Y = _homeY + (_hop < BattleFighterSpec.Hop.Count ? BattleFighterSpec.Hop[_hop++] : 0);
                     if (MoveX(_homeX, _speedX)) { Y = _homeY; Set(BattleFighterSpec.Idle); }
                     break;
                 case BattleFighterSpec.Hurt:

@@ -4,10 +4,18 @@ using Games.Core.Net;
 namespace Games.Core.Players
 {
     /// <summary>Một khu trong danh sách khu (Zones, S2C 180).</summary>
-    public struct ZoneRow
+    public readonly struct ZoneRow
     {
         /// <summary>Độ đông: 0 vắng, 1 đông, 2 rất đông (game-server/docs/rules/zones.md).</summary>
-        public int Zone, Crowd, Count, Max;
+        public readonly int Zone, Crowd, Count, Max;
+
+        public ZoneRow(int zone, int crowd, int count, int max)
+        {
+            Zone = zone;
+            Crowd = crowd;
+            Count = count;
+            Max = max;
+        }
     }
 
     /// <summary>
@@ -28,7 +36,7 @@ namespace Games.Core.Players
             var r = new PacketReader(payload);
             int n = r.U8();
             var list = new List<ZoneRow>(n);
-            for (int i = 0; i < n; i++) list.Add(new ZoneRow { Zone = r.U8(), Crowd = r.U8(), Count = r.U8(), Max = r.U8() });
+            for (int i = 0; i < n; i++) list.Add(new ZoneRow(r.U8(), r.U8(), r.U8(), r.U8()));
             r.End();
             return list;
         }

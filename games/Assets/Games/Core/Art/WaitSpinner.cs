@@ -17,7 +17,7 @@ namespace Games.Core.Art
             Index = (Index + 1) % WaitSpinnerSpec.Slots;
         }
 
-        public int Count => WaitSpinnerSpec.Steps.Length;
+        public int Count => WaitSpinnerSpec.Steps.Count;
 
         public (int dx, int dy, int step) Piece(int i)
         {

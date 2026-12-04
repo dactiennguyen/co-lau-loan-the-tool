@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using UnityEngine;
@@ -39,7 +40,7 @@ namespace Games.UI.Screens
         public void Step()
         {
             if (!Running) return;
-            if (_tick >= SwordFx.SlashTicks.Length - 1) Running = false;
+            if (_tick >= SwordFx.SlashTicks.Count - 1) Running = false;
             _tick++;
         }
 
@@ -48,7 +49,7 @@ namespace Games.UI.Screens
             _slash.Begin();
             if (Running)
             {
-                int[] f = SwordFx.SlashFrames[SwordFx.SlashTicks[Math.Min(Math.Max(_tick, 0), SwordFx.SlashTicks.Length - 1)]];
+                IReadOnlyList<int> f = SwordFx.SlashFrames[SwordFx.SlashTicks[Math.Min(Math.Max(_tick, 0), SwordFx.SlashTicks.Count - 1)]];
                 int left = _x - SwordFx.SlashW / 2, top = _y - SwordFx.SlashH;
                 _slash.Draw(_image, new Rect(f[0], f[1], f[2], f[3]), 0, left + f[4], top + f[5], SkillFxSpec.AnchorTopLeft);
             }

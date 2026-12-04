@@ -21,10 +21,10 @@ namespace Games.Core.Battle.Presentation
 
         public void Step()
         {
-            if (Tick < BattleBoardSpec.Flash.Alpha.Length) Tick++;
+            if (Tick < BattleBoardSpec.Flash.Alpha.Count) Tick++;
         }
 
-        public float Alpha => Tick < BattleBoardSpec.Flash.Alpha.Length ? BattleBoardSpec.Flash.Alpha[Tick] : 0;
+        public float Alpha => Tick < BattleBoardSpec.Flash.Alpha.Count ? BattleBoardSpec.Flash.Alpha[Tick] : 0;
     }
 
     // docs/app/battle-screen.md#chạm-chọn-gợi-ý

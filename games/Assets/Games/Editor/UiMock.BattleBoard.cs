@@ -37,14 +37,14 @@ namespace Games.EditorTools
             int stageWidth = Games.UI.StageSize.Of(size.x, size.y).w;
             BattleScreen s = BattlePoses.Open(app, BattleSeed, stageWidth, null, scale);
             await Task.Delay(50);
-            if (!BattlePoses.StepUntil(s, f => f.State == BattleFlow.Input && f.AcceptsInput)) throw new InvalidOperationException("Trận không tới bước input");
+            if (!BattlePoses.StepUntil(s, f => f.State == BattleState.Input && f.AcceptsInput)) throw new InvalidOperationException("Trận không tới bước input");
             if (parts[0] == "b03-xt-play")
             {
                 Move? four = BattlePoses.FourMove(s);
                 for (int seed = 1; four == null && seed <= Board03FourSeeds; seed++)
                 {
                     s = BattlePoses.Open(app, seed, stageWidth, null, scale);
-                    if (BattlePoses.StepUntil(s, f => f.State == BattleFlow.Input && f.AcceptsInput)) four = BattlePoses.FourMove(s);
+                    if (BattlePoses.StepUntil(s, f => f.State == BattleState.Input && f.AcceptsInput)) four = BattlePoses.FourMove(s);
                 }
                 if (four == null || !BattlePoses.PlayUntilCount(s, four.Value)) throw new InvalidOperationException("Không có nước ăn 4 cho lượt thêm");
                 BattlePoses.Step(s, Board03CountTicks);

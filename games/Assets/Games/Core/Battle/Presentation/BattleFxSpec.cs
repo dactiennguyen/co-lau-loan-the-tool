@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Battle.Presentation
 {
     // docs/app/battle-screen.md#chữ-nổi-sát-thương-hồi-máu
@@ -6,7 +8,7 @@ namespace Games.Core.Battle.Presentation
         public const int GlyphW = 22, GlyphH = 28, Columns = 13, Rows = 7;
         public const int Plus = 10, Minus = 11, Times = 12;
         public const int RowGreen = 0, RowPurple = 1, RowRed = 2, RowBlue = 3, RowOrange = 4, RowGold = 5, RowCream = 6;
-        public static readonly float[] Advance = { 20.33f, 13.81f, 19.75f, 19.75f, 20.52f, 18.22f, 18.79f, 18.79f, 19.37f, 18.79f, 21.0f, 18.0f, 21.25f };
+        public static readonly IReadOnlyList<float> Advance = new float[] { 20.33f, 13.81f, 19.75f, 19.75f, 20.52f, 18.22f, 18.79f, 18.79f, 19.37f, 18.79f, 21.0f, 18.0f, 21.25f };
         public const int Life = 30;
         public const int Rise = 1;
         public const int FlagGreen = 1, FlagGold = 3;
@@ -85,7 +87,7 @@ namespace Games.Core.Battle.Presentation
     // docs/app/battle-transition.md#banner-thắngthua
     public static class BattleEndSpec
     {
-        public static readonly int[] Intro = { 0, 0, 0, 2, 1, 2 };
+        public static readonly IReadOnlyList<int> Intro = new int[] { 0, 0, 0, 2, 1, 2 };
         public const int Hold = 45;
         public const int HoldFrame = 2;
         public const int Frames = 3;
@@ -110,8 +112,8 @@ namespace Games.Core.Battle.Presentation
         public const int NameLine = 22, LevelLine = 20;
         public const int TextTop = 8, TextGap = 4, IconSize = 15, IconGap = 2;
         public const string Level = "Cấp: ", Iq = "IQ: ";
-        public static readonly int[] IqBelow = { 3, 7, 10 };
-        public static readonly string[] IqNames = { "Siêu gà", "Bờm", "Ma lanh" };
+        public static readonly IReadOnlyList<int> IqBelow = new int[] { 3, 7, 10 };
+        public static readonly IReadOnlyList<string> IqNames = new string[] { "Siêu gà", "Bờm", "Ma lanh" };
         public const int IqFast = 11;
         public const string IqFastName = "Tốc chiến", IqTopName = "Tuyệt đỉnh";
     }
@@ -122,7 +124,7 @@ namespace Games.Core.Battle.Presentation
         public const int Frames = 3, Size = 15;
         public const int LastFrame = 2;
         public const int Spread = 5;
-        public static readonly int[] Dx = { 1, 0, -1, 0, 1, 1, -1, -1 };
-        public static readonly int[] Dy = { 0, 1, 0, -1, 1, -1, 1, -1 };
+        public static readonly IReadOnlyList<int> Dx = new int[] { 1, 0, -1, 0, 1, 1, -1, -1 };
+        public static readonly IReadOnlyList<int> Dy = new int[] { 0, 1, 0, -1, 1, -1, 1, -1 };
     }
 }

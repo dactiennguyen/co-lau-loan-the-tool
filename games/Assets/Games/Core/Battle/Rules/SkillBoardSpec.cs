@@ -11,7 +11,7 @@ namespace Games.Core.Battle.Rules
         public const int None = 0, Block = 1, Row = 2, Column = 3, Random = 4, Fire = 5;
 
         /// <summary>Mã kỹ năng → (kiểu, số hàng, số cột) của một vùng.</summary>
-        public static readonly Dictionary<int, (int kind, int h, int w)> Pattern = new Dictionary<int, (int, int, int)>
+        public static readonly IReadOnlyDictionary<int, (int kind, int h, int w)> Pattern = new Dictionary<int, (int, int, int)>
         {
             { 1000, (Block, 2, 2) }, { 4000, (Block, 2, 2) }, { 4008, (Block, 2, 2) },
             { 1006, (Block, 3, 3) }, { 4006, (Block, 3, 3) },

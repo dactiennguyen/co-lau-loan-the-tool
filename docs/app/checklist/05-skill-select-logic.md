@@ -361,7 +361,7 @@ Ngày 01/12, trong cây `integ-gameplay` (chưa commit). Gốc đường dẫn `
    hp × 100 < max × h` và chưa tự uống; uống xong đặt `PotionTaken` = `sqa.j`) → đổi viên. Ô bình là món đầu có `BattleItem.Potion`.
    G4 phần `sqi` (thứ tự quân) chưa gỡ, vẫn `MobAi` mặc định.
 8. **C3**: `BattleStart.Kind`; kiểu 9 → toast "Kiểu quyết đấu: Không chơi Tuyệt Chiêu" (`BattleScreen.OpenSkills`).
-9. **C7**: `SkillDialog` dòng thứ ba = mô tả cấp hiện tại (`Fighter.SkillLevels`), regular16 đen.
+9. **C7**: `SkillDialog` dòng thứ ba = mô tả cấp hiện tại (`Fighter.Skills[i].Level`), regular16 đen.
 10. **C10**: `SkillDialog.Press`: `use` trước, đóng sau, cả khi `use` trả false.
 11. **C14** (cùng mục 102 của 03): `BattleController.Ended` → `BattleScreen.ClosePick` đóng hộp Kỹ năng / Túi đồ khi hết trận.
 12. **Máy chủ giả** (`Dev/OfflineBattle.cs`, `Dev/OfflineBattleSpec.cs`, `Dev/OfflineSkillEffects.cs`; hằng `BattleSkillSpec.Offline` dời

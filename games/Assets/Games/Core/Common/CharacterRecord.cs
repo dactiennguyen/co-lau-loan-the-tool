@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Games.Core.Common
 {
@@ -49,10 +50,10 @@ namespace Games.Core.Common
         public int role;
 
         // docs/app/character-sprites.md#tên-và-thẻ-sứ-quân-trên-đầu
-        public static readonly string[] RoleNames = { "Quân sĩ", "Tinh binh", "Thống lĩnh", "Quân sư", "Chủ soái" };
+        public static readonly IReadOnlyList<string> RoleNames = new string[] { "Quân sĩ", "Tinh binh", "Thống lĩnh", "Quân sư", "Chủ soái" };
 
         public bool Visible => id > 0;
 
-        public string RoleName => role >= 0 && role < RoleNames.Length ? RoleNames[role] : "";
+        public string RoleName => role >= 0 && role < RoleNames.Count ? RoleNames[role] : "";
     }
 }

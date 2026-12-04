@@ -32,7 +32,7 @@ namespace Games.UI.Screens
         {
             UiColor.Of(Palette.QualityCommon), UiColor.Of(Palette.QualityRare), UiColor.Of(Palette.QualityPrecious), UiColor.Of(Palette.QualityEpic),
         };
-        static Color QualityOf(int q) => q >= 0 && q < QualityInk.Length ? QualityInk[q] : Ink;
+        static Color QualityOf(Quality q) => q >= Quality.Common && (int)q < QualityInk.Length ? QualityInk[(int)q] : Ink;
         static readonly Color StatInk = Color.blue, TextInk = Color.black;
         static readonly Color PlusInk = UiColor.Of(Palette.Name.Gold);
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Games.Core.Art;
 using Games.Core.Battle.Presentation;
+using Games.Core.Common;
 using Games.Core.Match3;
 using Games.Core.Skills;
 using Games.UI.Screens;
@@ -433,7 +434,7 @@ namespace Games.Tests
                 Assert.IsNotNull(BattleUi.Art.Sound("skill_" + code), "BattleArt skill_" + code);
             }
             foreach (int code in Enumerable.Range(1000, 9).Concat(Enumerable.Range(2000, 9)).Concat(Enumerable.Range(4000, 9)))
-                Assert.AreEqual(Array.IndexOf(named, code) >= 0 || Array.IndexOf(SkillScriptSpec.Sword.Codes, code) >= 0, SkillScript.SkillSound(code) != null, code.ToString());
+                Assert.AreEqual(Array.IndexOf(named, code) >= 0 || SkillScriptSpec.Sword.Codes.IndexOf(code) >= 0, SkillScript.SkillSound(code) != null, code.ToString());
             Assert.IsNull(SkillScript.SkillSound(3000));
             foreach (string key in SkillScriptSpec.Sword.Sounds) Assert.IsNotNull(BattleUi.Art.Sound(key), key);
         }

@@ -207,11 +207,11 @@ namespace Games.UI.Screens
                 Go();
             }, MarketSpec.Search.ButtonSize).gameObject.name = "SearchFind";
             Rect o = _marketGeo.SearchSort;
-            int sort = Mathf.Clamp(s.MarketSort, 0, MailMarketText.SortLabels.Length - 1);
+            int sort = Mathf.Clamp(s.MarketSort, 0, MailMarketText.SortLabels.Count - 1);
             SkinBtn(page, MailMarketText.SortLabels[sort], sort == 0 ? HudFrameSpec.Button.Gray : HudFrameSpec.Button.Yellow, o.x, o.y, o.width, o.height, () =>
             {
                 s.MarketQuery = s.MarketDraft = query.text ?? "";
-                s.MarketSort = (sort + 1) % MailMarketText.SortLabels.Length;
+                s.MarketSort = (sort + 1) % MailMarketText.SortLabels.Count;
                 Go();
             }, MarketSpec.Search.ButtonSize).gameObject.name = "SearchSort";
         }
@@ -456,7 +456,7 @@ namespace Games.UI.Screens
             if (quality)
             {
                 Text t = Label(b, "Quality", "Phẩm chất: ", MarketSpec.Detail.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, cy, HudItemInfoSpec.QualityW, lh);
-                Label(b, "QualityName", ItemSpec.Quality.Names[it.Quality], MarketSpec.Detail.LineSize, QualityOf(it.Quality), false,
+                Label(b, "QualityName", ItemSpec.Quality.Names[(int)it.Quality], MarketSpec.Detail.LineSize, QualityOf(it.Quality), false,
                     TextAnchor.MiddleLeft, left + t.preferredWidth / HudStageSpec.Scale, cy, HudItemInfoSpec.QualityW, lh);
                 cy += lh;
             }

@@ -33,7 +33,7 @@ namespace Games.Dev
             _due.Clear();
             _live = false;
             _battle = new OfflineBattle(new System.Random(Seed));
-            int element = player != null && Array.IndexOf(BattleSkillSpec.Elements, player.element) >= 0 ? player.element : BattleSkillSpec.Elements[0];
+            int element = player != null && BattleSkillSpec.Elements.IndexOf((Element)player.element) >= 0 ? player.element : (int)BattleSkillSpec.Elements[0];
             List<Games.Core.Skills.OwnedSkill> learned = MockSkills.Current.Count > 0 && MockSkills.Current[0].Id / BattleSkillSpec.Stride == element ? MockSkills.Current : null;
             BattleStart start = _battle.Open(player?.name ?? "", player?.level ?? 1, target, element, learned);
             Later(OfflineBattleSpec.StartTicks, () => Started?.Invoke(Copy(start)));

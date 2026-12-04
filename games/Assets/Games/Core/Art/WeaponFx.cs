@@ -7,7 +7,7 @@ namespace Games.Core.Art
 {
     public static class WeaponFx
     {
-        public static int Tier(int level) => level < 1 || level >= WeaponFxSpec.Grade.Length ? 0 : Math.Max(0, WeaponFxSpec.Grade[level] - 1);
+        public static int Tier(int level) => level < 1 || level >= WeaponFxSpec.Grade.Count ? 0 : Math.Max(0, WeaponFxSpec.Grade[level] - 1);
 
         public static int ElementIndex(int element) => element switch { WeaponFxSpec.ElementFire => 0, WeaponFxSpec.ElementLightning => 1, WeaponFxSpec.ElementFrost => 2, _ => -1 };
 
@@ -24,10 +24,10 @@ namespace Games.Core.Art
 
         public static float GlowAlpha(int tier, int step)
         {
-            if (tier < 1 || tier >= WeaponFxSpec.TierStrength.Length) return 0;
+            if (tier < 1 || tier >= WeaponFxSpec.TierStrength.Count) return 0;
             int grade = tier + 1;
-            float[] wave = WeaponFxSpec.Pulse;
-            float pulse = grade < WeaponFxSpec.Pulses.Length && WeaponFxSpec.Pulses[grade] ? wave[(step % wave.Length + wave.Length) % wave.Length] : 1f;
+            IReadOnlyList<float> wave = WeaponFxSpec.Pulse;
+            float pulse = grade < WeaponFxSpec.Pulses.Count && WeaponFxSpec.Pulses[grade] ? wave[(step % wave.Count + wave.Count) % wave.Count] : 1f;
             return WeaponFxSpec.TierStrength[tier] * WeaponFxSpec.GlowScale * pulse;
         }
 
@@ -37,7 +37,7 @@ namespace Games.Core.Art
 
         public static int LoopFrame(long tick) => (int)(tick * WeaponFxSpec.LoopPerMille / WeaponFxSpec.PerMille % WeaponFxSpec.LoopFrames);
 
-        public static int PulseStep(long tick) => (int)(tick % WeaponFxSpec.Pulse.Length);
+        public static int PulseStep(long tick) => (int)(tick % WeaponFxSpec.Pulse.Count);
 
         public static float StarTimeAt(long tick) => (float)(tick % WeaponStarSpec.TickWrap * WeaponStarSpec.TickSeconds);
 
@@ -95,7 +95,7 @@ namespace Games.Core.Art
         public uint Rgb;
         public float Period, Duration, Size;
         public float RayTimesSize = WeaponStarSpec.DefaultRayTimesSize, SmallRayBoost = WeaponStarSpec.DefaultSmallRayBoost, TurnDeg = WeaponStarSpec.DefaultTurnDeg;
-        public uint[] Halo = new uint[WeaponFxSpec.Elements.Length];
+        public uint[] Halo = new uint[WeaponFxSpec.Elements.Count];
 
         public uint HaloOf(int element) => element >= 0 && element < Halo.Length ? Halo[element] : Rgb;
     }

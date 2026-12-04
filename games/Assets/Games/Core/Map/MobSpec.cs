@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Games.Core.Common;
 
 namespace Games.Core.Map
@@ -14,7 +15,7 @@ namespace Games.Core.Map
         // docs/app/events/06-map-mobs.md
         public static class Walker
         {
-            public static readonly int[] DirX = { 0, 0, -1, 1 };
+            public static readonly IReadOnlyList<int> DirX = new int[] { 0, 0, -1, 1 };
             public const int DirLeft = 2, DirRight = 3;
             public const int HitboxTrim = 18;
             public const int RowLift = 7;

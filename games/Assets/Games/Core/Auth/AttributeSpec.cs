@@ -1,10 +1,12 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Auth
 {
     // docs/app/hud-windows.md#cộng-điểm-tiềm-năng-comgesqa
     public static class AttributeSpec
     {
-        public static readonly string[] Names = { "Cường Lực", "Nội Lực", "Thân Pháp", "Thể Lực" };
-        public static readonly int[] MainByElementHalf = { 0, 2, 1, 0 };
+        public static readonly IReadOnlyList<string> Names = new string[] { "Cường Lực", "Nội Lực", "Thân Pháp", "Thể Lực" };
+        public static readonly IReadOnlyList<int> MainByElementHalf = new int[] { 0, 2, 1, 0 };
         public const int ElementDivisor = 2;
         public const int None = -1;
 

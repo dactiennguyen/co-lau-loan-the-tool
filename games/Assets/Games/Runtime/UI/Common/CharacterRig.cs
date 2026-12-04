@@ -33,7 +33,7 @@ namespace Games.UI
         readonly Dictionary<long, Texture2D> _ramps = new Dictionary<long, Texture2D>();
         CharacterChoice _hairColor = new CharacterChoice(), _skin = new CharacterChoice();
         int _motion;
-        int[] _table = MotionSpec.Stand;
+        IReadOnlyList<int> _table = MotionSpec.Stand;
         bool _loop = true;
         double _startedAt;
         long _startTick;
@@ -191,7 +191,7 @@ namespace Games.UI
             Play(motion, table, false);
         }
 
-        public void Play(int motion, int[] steps, bool loop = true)
+        public void Play(int motion, IReadOnlyList<int> steps, bool loop = true)
         {
             if (motion == _motion && steps == _table) return;
             _motion = motion;
@@ -206,7 +206,7 @@ namespace Games.UI
 
         public void Hold(int motion, int step)
         {
-            int[] table = CharacterMotion.Single(step);
+            IReadOnlyList<int> table = CharacterMotion.Single(step);
             if (motion != _motion)
             {
                 Play(motion, table, false);
@@ -248,11 +248,11 @@ namespace Games.UI
             }
         }
 
-        public static int StepAtTick(int[] table, long ticks, bool loop)
+        public static int StepAtTick(IReadOnlyList<int> table, long ticks, bool loop)
         {
-            if (table == null || table.Length == 0) return 0;
+            if (table == null || table.Count == 0) return 0;
             if (ticks < 0) ticks = 0;
-            return table[loop ? (int)(ticks % table.Length) : (int)System.Math.Min(ticks, table.Length - 1)];
+            return table[loop ? (int)(ticks % table.Count) : (int)System.Math.Min(ticks, table.Count - 1)];
         }
 
         void Place(int s)

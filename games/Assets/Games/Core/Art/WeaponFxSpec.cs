@@ -1,20 +1,22 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Art
 {
     // docs/app/character-sprites.md#hiệu-ứng-vũ-khí
     public static class WeaponFxSpec
     {
-        public static readonly int[] Grade = { 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5 };
-        public static readonly string[] Elements = { "fire", "lightning", "frost" };
+        public static readonly IReadOnlyList<int> Grade = new int[] { 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5 };
+        public static readonly IReadOnlyList<string> Elements = new string[] { "fire", "lightning", "frost" };
         public const int ElementFire = 1, ElementLightning = 2, ElementFrost = 4;
 
         public const int MaxTier = 4;
-        public static readonly uint[] TierColors = { 0, 0x46B0FF, 0xC864FF, 0xFFB028, 0xFF562E };
-        public static readonly float[] TierStrength = { 0, 0.7f, 0.8f, 0.9f, 1f };
+        public static readonly IReadOnlyList<uint> TierColors = new uint[] { 0, 0x46B0FF, 0xC864FF, 0xFFB028, 0xFF562E };
+        public static readonly IReadOnlyList<float> TierStrength = new float[] { 0, 0.7f, 0.8f, 0.9f, 1f };
         public const float GlowScale = 0.8f;
 
-        public static readonly bool[] Pulses = { false, false, false, false, true, true };
-        public static readonly float[] Pulse =
-        {
+        public static readonly IReadOnlyList<bool> Pulses = new bool[] { false, false, false, false, true, true };
+        public static readonly IReadOnlyList<float> Pulse =
+        new float[] {
             0.85f, 0.8696f, 0.8888f, 0.9074f, 0.925f, 0.9413f, 0.9561f, 0.969f, 0.9799f, 0.9886f, 0.9949f, 0.9987f,
             1f, 0.9987f, 0.9949f, 0.9886f, 0.9799f, 0.969f, 0.9561f, 0.9413f, 0.925f, 0.9074f, 0.8888f, 0.8696f,
             0.85f, 0.8304f, 0.8112f, 0.7926f, 0.775f, 0.7587f, 0.7439f, 0.731f, 0.7201f, 0.7114f, 0.7051f, 0.7013f,

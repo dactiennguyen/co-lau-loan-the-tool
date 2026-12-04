@@ -83,7 +83,7 @@ namespace Games.Core.Mail
         // (game-server/docs/rules/market.md#tìm-và-xếp).
         public const string SearchButton = "Tìm", SearchHint = "Tên vật phẩm";
         /// <summary>Nhãn nút xếp theo thứ tự xoay vòng, chỉ số = mã xếp (0 Mới nhất, 1 Giá tăng, 2 Giá giảm).</summary>
-        public static readonly string[] SortLabels = { "Mới nhất", "Giá tăng", "Giá giảm" };
+        public static readonly IReadOnlyList<string> SortLabels = new string[] { "Mới nhất", "Giá tăng", "Giá giảm" };
         public const string NoMatch = "Không có vật phẩm nào khớp.";
 
         /// <summary>Chữ đưa về dạng so sánh như server: chữ thường, bỏ dấu (NFD bỏ dấu kết hợp), đ thành d.</summary>

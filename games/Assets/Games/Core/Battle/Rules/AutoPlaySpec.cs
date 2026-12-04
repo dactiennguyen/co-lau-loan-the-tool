@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Battle.Rules
 {
     /// <summary>Mặc định và các mức của cài đặt tự chơi trong trận (<see cref="AutoPlayConfig"/>, <c>com.mh.a.sqa</c>).</summary>
@@ -8,7 +10,7 @@ namespace Games.Core.Battle.Rules
         {
             public const int Normal = 0, Smart = 1;
             public const int Default = Smart;
-            public static readonly string[] Names = { "Thường", "Thông minh" };
+            public static readonly IReadOnlyList<string> Names = new string[] { "Thường", "Thông minh" };
 
             /// <summary>Mức đang dùng: Thường giữ Thường; mọi giá trị khác (Siêu cấp = 1 đã lưu, Giỏi = 2 của bản ba mức, số lạ) là Thông minh.</summary>
             public static int Clamp(int level) => level == Normal ? Normal : Smart;
@@ -20,6 +22,6 @@ namespace Games.Core.Battle.Rules
         // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác
         /// <summary>Thứ tự quân mặc định <c>sqs.h</c> (clinit 0x1a2120c) = 0, 1, 2, 3, 5, 4, 70 theo mã quân của game: Ngôi sao
         /// hạng 5, Giọt nước hạng 6. Bản làm lại đánh số 0…6 (4 Giọt nước, 5 Ngôi sao, 6 Thỏi vàng). Chỉ đọc: chép trước khi sửa.</summary>
-        public static readonly int[] DefaultPieceOrder = { 0, 1, 2, 3, 5, 4, 6 };
+        public static readonly IReadOnlyList<int> DefaultPieceOrder = new int[] { 0, 1, 2, 3, 5, 4, 6 };
     }
 }

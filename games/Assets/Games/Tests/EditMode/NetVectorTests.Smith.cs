@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Net;
 using Games.Core.Smith;
 using NUnit.Framework;
@@ -106,7 +107,7 @@ namespace Games.Tests
             Assert.IsTrue(it.Locked);
             Assert.AreEqual(3, it.Plus);
             Assert.AreEqual(1, it.Element);
-            Assert.AreEqual(2, it.Quality);
+            Assert.AreEqual(Quality.Precious, it.Quality);
             CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 8) }, it.Stats, "Kiếm sắt +3: tấn công (it0 5)");
             Same(bytes, SmithMessages.Result(r), "SmithResult");
 
@@ -127,7 +128,7 @@ namespace Games.Tests
             Assert.AreEqual(7, p.Slot);
             Assert.AreEqual(6u, p.ItemId);
             Assert.AreEqual("Kiếm sắt", p.Name);
-            Assert.AreEqual(2, p.Quality);
+            Assert.AreEqual(Quality.Precious, p.Quality);
             Assert.AreEqual(4, p.Plus);
             Assert.AreEqual(1, p.Element);
             Assert.AreEqual(21, p.Tier);

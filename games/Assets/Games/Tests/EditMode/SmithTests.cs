@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Items;
 using Games.Core.Map;
@@ -267,7 +268,7 @@ namespace Games.Tests
             b.Put(7, It(Sword, 1, 2), 1);
             b.Put(12, It(Stone3, 3), 3);
             b.Quote(new SmithQuote { Ready = true });
-            b.Previewed(new SmithPreview { Slot = 7, Plus = 3, Quality = 1, Lines = { new SmithStatLine(4, "Tấn công", 25, 12) } });
+            b.Previewed(new SmithPreview { Slot = 7, Plus = 3, Quality = Quality.Rare, Lines = { new SmithStatLine(4, "Tấn công", 25, 12) } });
             Assert.AreEqual(3, b.RightItem.Plus);
             Assert.AreEqual(37, b.RightItem.Stats[0].Value);
             b.Previewed(new SmithPreview { Slot = 8, Plus = 9 });

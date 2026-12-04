@@ -38,7 +38,7 @@ và Giỏi (2) cũ đều thành Thông minh. Mức không lưu qua lần mở g
 hành động điểm cao nhất (bằng điểm thì nước đổi viên, rồi kỹ năng, rồi bình).
 
 - **Nước đổi viên**: nước tốt nhất của `AutoAi.BestMove` (mục dưới).
-- **Kỹ năng**: mọi kỹ năng đã học (`Fighter.Skills`, cấp `SkillLevels`) đủ nội lực, trừ kỹ năng tăng chỉ số còn hiệu lực và kỹ năng máy
+- **Kỹ năng**: mọi kỹ năng đã học (`Fighter.Skills`: `Id`, `Level`) đủ nội lực, trừ kỹ năng tăng chỉ số còn hiệu lực và kỹ năng máy
   chủ đã từ chối trong trận. Hiệu ứng đọc từ mô tả trong `Resources/SkillTree.txt` (`AutoActions.Parse` = `skill_effect`: gây K sát
   thương, phá vùng / ô ngẫu nhiên / hàng / cột, hồi %, hút máu, giảm phòng thủ, tăng chỉ số, triệt nội lực, Kiếm lửa, đi tiếp). Cả 27 kỹ
   năng, mọi cấp đều đọc được (test). Giá trị (`skill_score`) là trung bình trên các mẫu phá ngẫu nhiên có hạt giống theo bàn

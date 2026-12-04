@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Art
 {
     public struct CharacterLook
@@ -13,9 +15,9 @@ namespace Games.Core.Art
 
         public int[] AuraMetas()
         {
-            int[] parts = AuraSpec.Parts(Aura);
-            var metas = new int[parts.Length];
-            for (int i = 0; i < parts.Length; i++) metas[i] = AuraSpec.MetaBase + parts[i];
+            IReadOnlyList<int> parts = AuraSpec.Parts(Aura);
+            var metas = new int[parts.Count];
+            for (int i = 0; i < parts.Count; i++) metas[i] = AuraSpec.MetaBase + parts[i];
             return metas;
         }
 

@@ -150,7 +150,7 @@ namespace Games.Core.Auth
             {
                 string error = AccountRules.CheckCharacterName(character.name);
                 if (error != null) return error;
-                if (Array.IndexOf(CharacterOptionSpec.ElementIds, character.element) < 0) return "Chưa chọn Hệ";
+                if (CharacterOptionSpec.ElementIds.IndexOf(character.element) < 0) return "Chưa chọn Hệ";
             }
             AccountRecord a = _store.Find(session.Username);
             if (a == null) return "Phiên đăng nhập đã hết, hãy đăng nhập lại";

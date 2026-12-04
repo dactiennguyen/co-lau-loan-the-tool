@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Common;
 
 namespace Games.Core.Art
@@ -11,7 +12,7 @@ namespace Games.Core.Art
 
     public static partial class Recolor
     {
-        public static uint[] Source(RecolorChannel channel) => channel == RecolorChannel.Hair ? RecolorSpec.HairSource : RecolorSpec.SkinSource;
+        public static IReadOnlyList<uint> Source(RecolorChannel channel) => channel == RecolorChannel.Hair ? RecolorSpec.HairSource : RecolorSpec.SkinSource;
 
         public static uint MainColor(RecolorChannel channel) => Source(channel)[RecolorSpec.MainIndex];
 

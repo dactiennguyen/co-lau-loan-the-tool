@@ -10,11 +10,11 @@ namespace Games.Core.Welfare
         public List<WelfareGiftItem> Items = new List<WelfareGiftItem>();
     }
 
-    public struct WelfareGiftItem
+    public readonly struct WelfareGiftItem
     {
-        public uint ItemId;
-        public string Name;
-        public int Quantity;
+        public readonly uint ItemId;
+        public readonly string Name;
+        public readonly int Quantity;
 
         public WelfareGiftItem(uint item, string name, int quantity)
         {

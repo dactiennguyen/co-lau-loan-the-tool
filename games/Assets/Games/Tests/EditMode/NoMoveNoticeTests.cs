@@ -110,7 +110,7 @@ namespace Games.Tests
             Board shuffled = Rules.NewBoard(new RandomRefill(_rng));
             Assert.IsTrue(_ctl.Flow.TryMove(m));
             _router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, TurnBody(server, m, shuffled)));
-            Assert.IsTrue(Until(f => f.State == BattleFlow.NoMove), "trạng thái 20");
+            Assert.IsTrue(Until(f => f.State == BattleState.NoMove), "trạng thái 20");
             Transform notice = _stage.Center.Find("Notice");
             Assert.AreEqual(BattleBannerSpec.NoMove, _stage.Notice.Kind);
             for (int t = 0; t < BattleBannerSpec.NoMoveTicks - 1; t++)
@@ -118,8 +118,8 @@ namespace Games.Tests
                 Assert.IsTrue(NoticeShown(notice), "tick " + t + ": sqmx.p86 O.a(4, 20)");
                 Tick();
             }
-            Assert.IsTrue(Until(f => f.State == BattleFlow.NewBoard), "20 → 10");
-            Assert.IsTrue(Until(f => f.State == BattleFlow.Fill), "10 → 0");
+            Assert.IsTrue(Until(f => f.State == BattleState.NewBoard), "20 → 10");
+            Assert.IsTrue(Until(f => f.State == BattleState.Fill), "10 → 0");
             CollectionAssert.AreEqual(shuffled.Cells, _ctl.Flow.Board.Cells);
         }
     }

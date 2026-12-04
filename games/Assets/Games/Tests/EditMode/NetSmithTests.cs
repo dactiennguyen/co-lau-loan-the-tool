@@ -110,7 +110,7 @@ namespace Games.Tests
                 (RemoteCharacter ch, _, _) = Enter(net, user);
                 ItemRow hat = Find(ch, Hat), stone = Find(ch, Stone1);
                 Assert.NotNull(hat, "nón trong túi");
-                Assert.AreEqual((2, 2), (hat.Plus, hat.Quality));
+                Assert.AreEqual((2, 2), (hat.Plus, (int)hat.Quality));
                 Assert.IsNotEmpty(hat.Stats, "bản ghi Bag mang sẵn chỉ số như game gốc");
                 Assert.IsTrue(hat.Stats.All(st => It0Codes.Contains(st.Key) && st.Value > 0), string.Join(", ", hat.Stats));
                 Assert.IsTrue(hat.Stats.Any(st => st.Key == 6), "nón có phòng thủ (mã it0 6)");

@@ -73,7 +73,7 @@ namespace Games
             CharacterInfo c = _character?.Info;
             me.Name = _player?.name ?? c?.Character?.Name ?? "";
             me.Level = c?.Character != null ? c.Character.Level : _player?.level ?? 1;
-            me.Element = _player != null ? _player.element : c?.Character?.Element ?? 0;
+            me.Element = (Element)(_player != null ? _player.element : c?.Character?.Element ?? 0);
             Learned(me, _character?.Skills);
             if (_target != null)
             {
@@ -90,21 +90,16 @@ namespace Games
         /// <summary>Kỹ năng đã học, dùng được trong trận (gói Skills), với cấp.</summary>
         static void Learned(Fighter f, IReadOnlyList<SkillRow> rows)
         {
-            var ids = new List<int>();
-            var levels = new List<int>();
+            var skills = new List<FighterSkill>();
             if (rows != null)
                 foreach (SkillRow s in rows)
                     if (s.Level > 0 && s.Usable)
-                    {
-                        ids.Add((int)s.Id);
-                        levels.Add(s.Level);
-                    }
-            f.Skills = ids.ToArray();
-            f.SkillLevels = levels.ToArray();
+                        skills.Add(new FighterSkill((int)s.Id, s.Level));
+            f.Skills = skills.ToArray();
         }
 
         /// <summary>Bình dùng được trong trận (mã server): true hồi máu, false hồi nội lực, null không phải bình.</summary>
         static bool? Potion(uint serverId) =>
-            Array.IndexOf(RemoteBattleSpec.HpPotions, serverId) >= 0 ? true : Array.IndexOf(RemoteBattleSpec.MpPotions, serverId) >= 0 ? false : (bool?)null;
+            RemoteBattleSpec.HpPotions.IndexOf(serverId) >= 0 ? true : RemoteBattleSpec.MpPotions.IndexOf(serverId) >= 0 ? false : (bool?)null;
     }
 }

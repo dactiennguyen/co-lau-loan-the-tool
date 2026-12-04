@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Battle.Presentation
 {
     // docs/app/battle-screen.md#bàn-cờ
@@ -46,7 +48,7 @@ namespace Games.Core.Battle.Presentation
         public static class Spots
         {
             public const int Arena = 360;
-            public static readonly int[] X = { 0, -30, -50, 370, 400, 410 };
+            public static readonly IReadOnlyList<int> X = new int[] { 0, -30, -50, 370, 400, 410 };
             public const int PhoneY = 350, DesktopY = 395;
             public const int RightGap = 52;
             public const int TierLeft = -60, TierRight = 32;
@@ -64,7 +66,7 @@ namespace Games.Core.Battle.Presentation
         public static class Buttons
         {
             public const int Left = 8, Size = 52;
-            public static readonly int[] Bottom = { 248, 172, 96 };
+            public static readonly IReadOnlyList<int> Bottom = new int[] { 248, 172, 96 };
             public const int LabelLift = 2, LabelX = 26;
             public const int Small = 44, ChatRight = 105, Pitch = 48;
         }

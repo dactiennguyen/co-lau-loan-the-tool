@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Map
 {
     // docs/app/events/06-map-mobs.md#toạ-độ-và-di-chuyển
@@ -23,8 +25,8 @@ namespace Games.Core.Map
         public const int BelowProbe = 8;
 
         public const int DirUp = 1, DirDown = 2, DirLeft = 4, DirRight = 8;
-        public static readonly int[] FlyDirX = { 0, 0, 0, 0, -1, -1, -1, 0, 1, 1, 1 };
-        public static readonly int[] FlyDirY = { 0, -1, 1, 0, 0, -1, 1, 0, 0, -1, 1 };
+        public static readonly IReadOnlyList<int> FlyDirX = new int[] { 0, 0, 0, 0, -1, -1, -1, 0, 1, 1, 1 };
+        public static readonly IReadOnlyList<int> FlyDirY = new int[] { 0, -1, 1, 0, 0, -1, 1, 0, 0, -1, 1 };
 
         // docs/app/events/06-map-mobs.md#cờ-phím
         public static class Keys

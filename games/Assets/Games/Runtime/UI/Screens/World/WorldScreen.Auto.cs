@@ -6,7 +6,6 @@ using Games.Core.Battle.Rules;
 using Games.Core.Character;
 using Games.Core.Map;
 using UnityEngine;
-using FarmPhase = Games.Core.AutoFarm.AutoFarmSpec.Phase;
 using FarmLoop = Games.Core.AutoFarm.AutoFarmSpec.Loop;
 
 namespace Games.UI.Screens
@@ -169,7 +168,7 @@ namespace Games.UI.Screens
         {
             if (!AutoFarm.Active) return false;
             if (!AutoFarm.Paused && !AutoFarm.Busy && PlayerTouched() && AutoFarm.Pause()) ReleaseAutoKeys();
-            return AutoFarm.Phase == FarmPhase.Seeking || AutoFarm.Phase == FarmPhase.Challenging;
+            return AutoFarm.Phase == AutoFarmPhase.Seeking || AutoFarm.Phase == AutoFarmPhase.Challenging;
         }
 
         static readonly List<UnityEngine.EventSystems.RaycastResult> AutoHits = new List<UnityEngine.EventSystems.RaycastResult>();
@@ -217,16 +216,16 @@ namespace Games.UI.Screens
             AutoFarm.CheckPlace(MapId, ZoneNow, now);
             switch (AutoFarm.Phase)
             {
-                case FarmPhase.Seeking:
+                case AutoFarmPhase.Seeking:
                     Seek(now);
                     break;
-                case FarmPhase.Challenging:
+                case AutoFarmPhase.Challenging:
                     // Nhát chém hết mà không trúng: về tìm lại. Trúng thì OnFight mở hộp VS (_transition); hộp bị huỷ (server từ
                     // chối, hết giờ chờ) mới là thách đấu hỏng (CancelFight → ChallengeFailed).
                     if (_transition == null && _view.Fighting < 0 && _view.Body != null && _view.Body.State != MoveState.Attack)
                         AutoFarm.SwingMissed(_challengeKey, now);
                     break;
-                case FarmPhase.AfterBattle:
+                case AutoFarmPhase.AfterBattle:
                     AfterBattle(now);
                     break;
             }
@@ -252,7 +251,7 @@ namespace Games.UI.Screens
                     _keys.Stick(0);
                     if (!_view.Attack()) break;
                     _challengeKey = key;
-                    AutoFarm.Phase = FarmPhase.Challenging;
+                    AutoFarm.Phase = AutoFarmPhase.Challenging;
                     break;
                 default:
                     _keys.Stick(0);
@@ -314,7 +313,7 @@ namespace Games.UI.Screens
             _repaired.Clear();
             _picked.Clear();
             _seek.Reset();
-            AutoFarm.Phase = FarmPhase.Seeking;
+            AutoFarm.Phase = AutoFarmPhase.Seeking;
         }
 
         /// <summary>Nhặt một rương trong tầm mỗi tick (mỗi rương một lần); true khi vừa nhặt.</summary>
@@ -337,7 +336,7 @@ namespace Games.UI.Screens
         {
             RemoteCharacter c = App?.Services.RemoteCharacter;
             if (c == null) return;
-            for (int i = 0; i < AutoFarmSpec.RepairSlots.Length; i++)
+            for (int i = 0; i < AutoFarmSpec.RepairSlots.Count; i++)
             {
                 int slot = AutoFarmSpec.RepairSlots[i];
                 if ((mask & (1 << i)) == 0 || _repaired.Contains(slot)) continue;

@@ -58,7 +58,7 @@ namespace Games.Dev
             public const int None = SkillBoardSpec.None, Block = SkillBoardSpec.Block, Row = SkillBoardSpec.Row, Column = SkillBoardSpec.Column,
                 Random = SkillBoardSpec.Random, Fire = SkillBoardSpec.Fire;
 
-            public static Dictionary<int, (int kind, int h, int w)> Pattern => SkillBoardSpec.Pattern;
+            public static IReadOnlyDictionary<int, (int kind, int h, int w)> Pattern => SkillBoardSpec.Pattern;
         }
 
         // docs/app/events/12-skills-items.md#bảng-kỹ-năng

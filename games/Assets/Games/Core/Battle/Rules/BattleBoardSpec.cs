@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Battle.Rules
 {
     // docs/app/battle-screen.md#viên-cờ-commhsqck
@@ -9,7 +11,7 @@ namespace Games.Core.Battle.Rules
         public const int Half = Cell / 2;
         public const int RowHidden = 0, RowIdle = 1, RowClear = 2, RowFall = 3, RowSwap = 4, RowBox = 5;
 
-        public static readonly int[] ClearFrames = { 1, 1, 2, 3, 4, 4, 5, 6 };
+        public static readonly IReadOnlyList<int> ClearFrames = new int[] { 1, 1, 2, 3, 4, 4, 5, 6 };
 
         public const int SwapStep = 14;
         public const int FallStep = 14;
@@ -27,7 +29,7 @@ namespace Games.Core.Battle.Rules
 
         public const int RefillStartRow = -Border;
 
-        public static readonly int[] SheetOfCode = { 0, 1, 2, 3, 4, 5 };
+        public static readonly IReadOnlyList<int> SheetOfCode = new int[] { 0, 1, 2, 3, 4, 5 };
         public const int FireSwordCode = 10, FireSwordSheet = 8;
         public const int LevelStride = 10;
         public const int GoldCode = 70, GoldSheet = 6;
@@ -41,14 +43,14 @@ namespace Games.Core.Battle.Rules
             public const int HintCycle = 7;
             public const int HintNear = 8, HintFar = 9, HintSwitch = 3;
             public const int StartCell = 4 * Grid + 3;
-            public static readonly int[] HintTransform = { 5, 3, 6, 0 };
-            public static readonly int[] HintAnchor = { 6, 17, 10, 33 };
-            public static readonly int[] HintDx = { 1, 0, -1, 0 }, HintDy = { 0, 1, 0, -1 };
+            public static readonly IReadOnlyList<int> HintTransform = new int[] { 5, 3, 6, 0 };
+            public static readonly IReadOnlyList<int> HintAnchor = new int[] { 6, 17, 10, 33 };
+            public static readonly IReadOnlyList<int> HintDx = new int[] { 1, 0, -1, 0 }, HintDy = new int[] { 0, 1, 0, -1 };
             public const int ArrowSwitch = 3;
-            public static readonly int[] ArrowTransform = { 5, 3, 6, 0 };
-            public static readonly int[] ArrowAnchor = { 6, 17, 10, 33 };
-            public static readonly int[] ArrowNearDx = { 15, 0, -14, 0 }, ArrowNearDy = { -2, 18, 1, -17 };
-            public static readonly int[] ArrowFarDx = { 16, 0, -15, 0 }, ArrowFarDy = { -2, 19, 1, -18 };
+            public static readonly IReadOnlyList<int> ArrowTransform = new int[] { 5, 3, 6, 0 };
+            public static readonly IReadOnlyList<int> ArrowAnchor = new int[] { 6, 17, 10, 33 };
+            public static readonly IReadOnlyList<int> ArrowNearDx = new int[] { 15, 0, -14, 0 }, ArrowNearDy = new int[] { -2, 18, 1, -17 };
+            public static readonly IReadOnlyList<int> ArrowFarDx = new int[] { 16, 0, -15, 0 }, ArrowFarDy = new int[] { -2, 19, 1, -18 };
         }
 
         // docs/app/battle-screen.md#chạm-chọn-gợi-ý
@@ -61,14 +63,14 @@ namespace Games.Core.Battle.Rules
         // docs/app/battle-screen.md#ánh-chớp-khung
         public static class Flash
         {
-            public static readonly float[] Alpha = { 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1f / 3, 2f / 3, 1, 0, 1f / 3, 2f / 3 };
+            public static readonly IReadOnlyList<float> Alpha = new float[] { 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1f / 3, 2f / 3, 1, 0, 1f / 3, 2f / 3 };
             public const string Frame = "mb_board_frame_flash", FrameRed = "mb_board_frame_red_flash";
         }
 
         // docs/app/battle-screen.md#ăn-nổ-rơi-dây-chuyền
         public static class Fire
         {
-            public static readonly int[] Sheets = { 9201, 9202, 9203 };
+            public static readonly IReadOnlyList<int> Sheets = new int[] { 9201, 9202, 9203 };
             public const int ExplodeAction = 1;
             public const int Ticks = 9;
         }

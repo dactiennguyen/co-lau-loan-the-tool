@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Items;
 
@@ -154,7 +155,7 @@ namespace Games.Core.Smith
         public static bool IsCharm(int id) => id >= SmithSpec.CharmFirst && id <= SmithSpec.CharmLast;
         public static bool IsTransmuter(int id) => id >= SmithSpec.TransmuterFirst && id <= SmithSpec.TransmuterLast;
         public static bool IsLinhChau(int id) => id >= SmithSpec.LinhChauFirst && id <= SmithSpec.LinhChauLast;
-        public static bool IsHellRing(int id) => Array.IndexOf(SmithSpec.RingTiers, id) >= 0;
+        public static bool IsHellRing(int id) => SmithSpec.RingTiers.IndexOf(id) >= 0;
 
         bool IsEquipment(ItemStack it) => _def(it.ItemId)?.IsEquipment ?? false;
         bool IsPet(int id) => _def(id)?.type == SmithSpec.PetType;

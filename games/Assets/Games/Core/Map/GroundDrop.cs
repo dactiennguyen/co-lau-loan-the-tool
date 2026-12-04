@@ -20,7 +20,7 @@ namespace Games.Core.Map
         public int Dir { get; private set; }
         /// <summary>Left, top (<c>A</c>, <c>B</c> of the original entity).</summary>
         public int X, Y;
-        public int Phase { get; private set; } = DropSpec.PhaseUp;
+        public DropPhase Phase { get; private set; } = DropPhase.Up;
         public int Speed { get; private set; }
         public bool Visible { get; private set; } = true;
         public bool Gone { get; private set; }
@@ -51,20 +51,20 @@ namespace Games.Core.Map
 
         void Move(MapLayout layout)
         {
-            if (Phase == DropSpec.PhaseUp)
+            if (Phase == DropPhase.Up)
             {
                 Y -= Speed;
-                if (--Speed == 0) Phase = DropSpec.PhaseDown;
+                if (--Speed == 0) Phase = DropPhase.Down;
                 Side(layout);
             }
-            else if (Phase == DropSpec.PhaseDown)
+            else if (Phase == DropPhase.Down)
             {
                 Y += Speed;
                 if (Speed < DropSpec.FallCap) Speed++;
                 if (Ground(layout, Y + Height) is int top)
                 {
                     Y = top - Height;
-                    Phase = DropSpec.PhaseRest;
+                    Phase = DropPhase.Rest;
                 }
             }
             Side(layout);

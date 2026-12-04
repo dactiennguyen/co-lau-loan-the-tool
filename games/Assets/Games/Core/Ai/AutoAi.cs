@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Battle.Rules;
+using Games.Core.Common;
 using Games.Core.Match3;
 using Games.Core.Skills;
 
@@ -59,7 +60,7 @@ namespace Games.Core.Ai
         static readonly MobAiWeights MobModel = new MobAiWeights
         {
             name = "mob_ai",
-            piece = (double[])AutoAiSpec.Mob.Piece.Clone(),
+            piece = AutoAiSpec.Mob.Piece.Copy(),
             cascade = AutoAiSpec.Mob.Cascade,
             extraTurn = AutoAiSpec.Mob.ExtraTurn,
             firstFound = AutoAiSpec.Mob.FirstFound,
@@ -204,8 +205,8 @@ namespace Games.Core.Ai
         public static int MobSkill(Fighter mob)
         {
             if (mob?.Skills == null) return -1;
-            foreach (int id in mob.Skills)
-                if (id >= 0) return id;
+            foreach (FighterSkill s in mob.Skills)
+                if (s.Id >= 0) return s.Id;
             return -1;
         }
 
@@ -233,18 +234,18 @@ namespace Games.Core.Ai
             List<SkillEffect> skills = rejected ? new List<SkillEffect>() : learnt;
             List<AiPotion> potions = rejected || bonusLeft > 0 ? new List<AiPotion>() : Potions(start, cfg, mine);
             List<ScoredAction> all = AutoActions.Best(board, mine, theirs, s, skills, potions, _buffs, Ranks(cfg.PieceOrder));
-            if (all.Count == 0) return new AutoChoice { Kind = AutoChoice.None };
+            if (all.Count == 0) return new AutoChoice { Kind = AutoChoiceKind.None };
             ScoredAction a = all[0];
             switch (a.Kind)
             {
-                case AutoChoice.Skill:
+                case AutoChoiceKind.Skill:
                     _lastSkill = a.SkillId;
-                    return new AutoChoice { Kind = AutoChoice.Skill, SkillId = a.SkillId };
-                case AutoChoice.Item:
+                    return new AutoChoice { Kind = AutoChoiceKind.Skill, SkillId = a.SkillId };
+                case AutoChoiceKind.Item:
                     Drank(a.Item.Slot, a.HpPotion);
-                    return new AutoChoice { Kind = AutoChoice.Item, Slot = a.Item.Slot, HpPotion = a.HpPotion };
+                    return new AutoChoice { Kind = AutoChoiceKind.Item, Slot = a.Item.Slot, HpPotion = a.HpPotion };
                 default:
-                    return new AutoChoice { Kind = AutoChoice.Swap, Move = a.Move };
+                    return new AutoChoice { Kind = AutoChoiceKind.Swap, Move = a.Move };
             }
         }
 

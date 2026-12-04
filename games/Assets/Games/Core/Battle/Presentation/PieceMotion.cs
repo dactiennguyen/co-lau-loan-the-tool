@@ -42,7 +42,7 @@ namespace Games.Core.Battle.Presentation
             if (code == BattleBoardSpec.GoldCode) return BattleBoardSpec.GoldSheet;
             if (code < 0) return -1;
             int kind = code % BattleBoardSpec.LevelStride, level = code / BattleBoardSpec.LevelStride;
-            if (level > 2 || kind >= BattleBoardSpec.SheetOfCode.Length) return -1;
+            if (level > 2 || kind >= BattleBoardSpec.SheetOfCode.Count) return -1;
             return BattleBoardSpec.SheetOfCode[kind];
         }
 
@@ -129,7 +129,7 @@ namespace Games.Core.Battle.Presentation
             switch (Row)
             {
                 case BattleBoardSpec.RowClear:
-                    if (++_clearAt >= BattleBoardSpec.ClearFrames.Length) Row = BattleBoardSpec.RowHidden;
+                    if (++_clearAt >= BattleBoardSpec.ClearFrames.Count) Row = BattleBoardSpec.RowHidden;
                     break;
                 case BattleBoardSpec.RowFall:
                     _velocity += BattleBoardSpec.FallStep;
@@ -164,7 +164,7 @@ namespace Games.Core.Battle.Presentation
             if (!d.Visible) return d;
             if (Row == BattleBoardSpec.RowClear)
             {
-                d.Frame = BattleBoardSpec.ClearFrames[Delay > 0 ? 0 : Math.Min(_clearAt, BattleBoardSpec.ClearFrames.Length - 1)];
+                d.Frame = BattleBoardSpec.ClearFrames[Delay > 0 ? 0 : Math.Min(_clearAt, BattleBoardSpec.ClearFrames.Count - 1)];
                 return d;
             }
             if (Row == BattleBoardSpec.RowBox)

@@ -18,7 +18,7 @@ namespace Games.UI.Screens
         readonly FxView _mob;
         readonly FxAction _mobIdle;
         readonly bool _mobFlip;
-        readonly Image[] _sparks = new Image[BattleSparkSpec.Dx.Length];
+        readonly Image[] _sparks = new Image[BattleSparkSpec.Dx.Count];
         readonly int _sparkX, _sparkY;
 
         public readonly VsDialogModel Model = new VsDialogModel();

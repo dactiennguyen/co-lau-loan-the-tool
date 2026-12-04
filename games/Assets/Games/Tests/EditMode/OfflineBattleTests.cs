@@ -63,8 +63,8 @@ namespace Games.Tests
             var battle = new OfflineBattle(new Random(1), null, Tree);
             BattleStart start = battle.Open("hero", 10, new BattleTarget { MobId = "mob1", Name = "Gà", Element = 4, Button = true }, 4, null);
             Assert.AreEqual(9, start.Player.Skills.Length);
-            Assert.AreEqual(4000, start.Player.Skills[0]);
-            for (int i = 1; i < 9; i++) Assert.AreEqual(-1, start.Player.Skills[i]);
+            Assert.AreEqual(4000, start.Player.Skills[0].Id);
+            for (int i = 1; i < 9; i++) Assert.AreEqual(-1, start.Player.Skills[i].Id);
         }
 
         [Test]

@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Art;
+using Games.Core.Common;
 using Games.Core.Controls;
 
 namespace Games.Core.Map
 {
     public static class MapAttack
     {
-        public static int Ticks => MotionSpec.AttackSteps.Length;
+        public static int Ticks => MotionSpec.AttackSteps.Count;
 
-        public static int StepAt(int tick) => MotionSpec.AttackSteps[Math.Max(0, Math.Min(tick, MotionSpec.AttackSteps.Length - 1))];
+        public static int StepAt(int tick) => MotionSpec.AttackSteps[Math.Max(0, Math.Min(tick, MotionSpec.AttackSteps.Count - 1))];
 
         public static (float left, float top, float width, float height) Box(float x, float y, bool facingRight)
         {
@@ -74,7 +75,7 @@ namespace Games.Core.Map
 
         public static bool SelectTick(long tick) => tick % AttackSpec.SelectEvery == 0;
 
-        public static bool DropsManual(int key, bool walkingTo) => !walkingTo && Array.IndexOf(AttackSpec.Key.DropManual, key) >= 0;
+        public static bool DropsManual(int key, bool walkingTo) => !walkingTo && AttackSpec.Key.DropManual.IndexOf(key) >= 0;
 
         public static int KeyCode(int stickBit) => stickBit switch
         {

@@ -1883,7 +1883,7 @@ Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [
 | Tim vỡ | không có | `broken_heart` 14 × 12 góc trên-phải cách 3 khi `durability` = 0 và độ bền tối đa > 0 | `HudWindows.ItemSlot` |
 | Nền ô theo phẩm chất | không vẽ | không vẽ (nền nằm trong icon, theo loại món) | không sửa |
 | Dòng "Phẩm chất" và màu tên | hiện cho mọi món đặt được vào ô trang bị (cả cánh, thú cưng, danh hiệu); phẩm chất ngoài 0…3 vẫn ghi "Thường" | chỉ loại 0, 1, 2, 3, 8, 9 **và** phẩm chất 0…3 (`sqm.a`); không thì không có dòng, tên màu 0b1b59 | `ItemSlotRules.HasQuality`, `ItemSpec.Quality`, `ItemInfoWindow` (đã sửa 30/11) |
-| Phẩm chất mặc định | 0 (Thường) | −1 (`sqf.E`, `sqq.y`) | `ItemStack.Quality`, `MarketItem.Quality` = `ItemSpec.Quality.None` (đã sửa 30/11) |
+| Phẩm chất mặc định | 0 (Thường) | −1 (`sqf.E`, `sqq.y`) | `ItemStack.Quality`, `MarketItem.Quality` = `Quality.None` (đã sửa 30/11; enum `Games.Core.Common.Quality` từ 04/12) |
 | Tên món ở hàng Chợ trời | không có " +N" | `sqr.b + " +" + x` khi x ≥ 1 | `ItemSlotRules.Title` trong `MarketWindow` (đã sửa 30/11) |
 | Ô món ở hàng Chợ trời | thẻ trắng `RowCard`, icon thu 0,8 | `slot_empty` rồi icon cả ô (cùng `sqg.a` như túi) | `HudWindows.ItemCell` (đã sửa 30/11) |
 | Bảng chi tiết món Chợ trời (`com.g.a.sqb`, tên màu theo `sqq.y`) | dùng chung bảng túi `ItemInfo` (ô giữa, tên dưới ô, có dòng bộ đồ, không có ô giá/thời gian/người bán) | ô trái, tên bên phải, khung `row_card` Giá bán / Thời gian còn / Người bán, không có dòng bộ đồ | đã sửa 03/12: `MarketInfo`, mục [Bảng chi tiết món Chợ trời](#bảng-chi-tiết-món-chợ-trời-comgasqb) |

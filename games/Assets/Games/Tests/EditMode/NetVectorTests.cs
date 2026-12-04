@@ -291,7 +291,7 @@ namespace Games.Tests
             Assert.AreEqual(5, mobs.Count);
             Assert.AreEqual(1u, mobs[0].Spawn);
             Assert.AreEqual("Lợn Rừng", mobs[0].Name);
-            Assert.AreEqual(MobInfo.Ready, mobs[0].State);
+            Assert.AreEqual(MobState.Ready, mobs[0].State);
             Same(mobsBytes, WorldMessages.Mobs(mobs), "Mobs mã hoá lại");
 
             byte[] say = V("s2c NpcSay", Opcodes.S2C.NpcSay).Bytes;
@@ -381,7 +381,7 @@ namespace Games.Tests
             Assert.AreEqual(42, cap);
             Assert.AreEqual(2, bag.Count);
             Assert.AreEqual((0, 1u, 5), (bag[0].Slot, bag[0].ItemId, bag[0].Quantity));
-            Assert.AreEqual((3, 3u, true, 2, 4, 1), (bag[1].Slot, bag[1].ItemId, bag[1].Locked, bag[1].Plus, bag[1].Element, bag[1].Quality));
+            Assert.AreEqual((3, 3u, true, 2, 4, 1), (bag[1].Slot, bag[1].ItemId, bag[1].Locked, bag[1].Plus, bag[1].Element, (int)bag[1].Quality));
             Assert.IsEmpty(bag[0].Stats, "món không phải trang bị: n = 0");
             // Kiếm gỗ +2: tấn công (mã it0 5) tổng 4 = gốc 3 + cường hoá 1.
             CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 4) }, bag[1].Stats);
@@ -397,7 +397,7 @@ namespace Games.Tests
             byte[] eqBytes = V("s2c Equipment", Opcodes.S2C.Equipment).Bytes;
             List<ItemRow> eq = CharacterMessages.Equipment(eqBytes);
             Assert.AreEqual(1, eq.Count);
-            Assert.AreEqual((0, 3u, 1, 2, 3), (eq[0].Slot, eq[0].ItemId, eq[0].Plus, eq[0].Element, eq[0].Quality));
+            Assert.AreEqual((0, 3u, 1, 2, 3), (eq[0].Slot, eq[0].ItemId, eq[0].Plus, eq[0].Element, (int)eq[0].Quality));
             CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 3) }, eq[0].Stats);
             Same(eqBytes, CharacterMessages.Equipment(eq), "Equipment mã hoá lại");
 
@@ -484,7 +484,7 @@ namespace Games.Tests
             Assert.AreEqual(2, items.Count);
             GroundItemInfo it = items[0];
             Assert.AreEqual((77ul, 41u, "Xu khóa", 137u), (it.Id, it.ItemId, it.Name, it.Quantity));
-            Assert.AreEqual((320, 576, 2, 1, 1001ul, 0u, 0u), (it.X, it.Y, it.Element, it.Quality, it.Owner, it.ProtectMs, it.ExpireMs));
+            Assert.AreEqual((320, 576, 2, 1, 1001ul, 0u, 0u), (it.X, it.Y, it.Element, (int)it.Quality, it.Owner, it.ProtectMs, it.ExpireMs));
             Assert.IsEmpty(it.Stats);
             CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 2) }, items[1].Stats);
             Same(listBytes, GroundMessages.Items(map, items), "GroundList mã hoá lại");
@@ -628,16 +628,16 @@ namespace Games.Tests
             List<OpenFeeRow> rows = OpenMessages.OpenFees(fees);
             CollectionAssert.AreEqual(new[]
             {
-                new OpenFeeRow { Item = 10003, Fee = 500, Currency = OpenFeeRow.XuLock },
-                new OpenFeeRow { Item = 5, Fee = 5000, Currency = OpenFeeRow.Xu },
+                new OpenFeeRow(10003, 500, OpenFeeRow.XuLock),
+                new OpenFeeRow(5, 5000, OpenFeeRow.Xu),
             }, rows);
             Same(fees, OpenMessages.OpenFees(rows), "OpenFees");
             byte[] xu = V("s2c OpenResult", Opcodes.S2C.OpenResult).Bytes;
-            var gotXu = new OpenResultRow { Item = 10003, Gift = 41, Quantity = 326, Fee = 500, Currency = OpenFeeRow.XuLock };
+            var gotXu = new OpenResultRow(10003, 41, 326, 500, OpenFeeRow.XuLock);
             Assert.AreEqual(gotXu, OpenMessages.OpenResult(xu));
             Same(xu, OpenMessages.OpenResult(gotXu), "OpenResult");
             byte[] stone = V("s2c OpenResult(item)", Opcodes.S2C.OpenResult).Bytes;
-            var gotItem = new OpenResultRow { Item = 5, Gift = 10002, Quantity = 1, Fee = 5000, Currency = OpenFeeRow.Xu };
+            var gotItem = new OpenResultRow(5, 10002, 1, 5000, OpenFeeRow.Xu);
             Assert.AreEqual(gotItem, OpenMessages.OpenResult(stone));
             Same(stone, OpenMessages.OpenResult(gotItem), "OpenResult món");
         }

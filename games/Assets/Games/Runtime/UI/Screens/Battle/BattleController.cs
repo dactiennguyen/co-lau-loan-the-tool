@@ -69,9 +69,9 @@ namespace Games.UI.Screens
             CrashReports.Report(new InvalidOperationException(string.Format(BattleViewSpec.DesyncLog, server, mine)));
         }
 
-        void OnEntered(int state)
+        void OnEntered(BattleState state)
         {
-            if (state == BattleFlow.Idle || state == BattleFlow.End) DialogsHidden?.Invoke();
+            if (state == BattleState.Idle || state == BattleState.End) DialogsHidden?.Invoke();
         }
 
         void OnTurn(bool mine) => Flow.OnTurn(mine);

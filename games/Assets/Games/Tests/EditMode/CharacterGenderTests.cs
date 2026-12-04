@@ -36,7 +36,7 @@ namespace Games.Tests
         public void Rows_are_shown_in_the_order_of_the_game_screen()
         {
             CollectionAssert.AreEqual(new[] { "Giới Tính", "Hệ", "Khuôn Mặt", "Kiểu Tóc", "Màu Tóc", "Màu Da" },
-                Array.ConvertAll(CharacterOptionSet.DisplayOrder, r => CharacterOptionSpec.Titles[r]));
+                CharacterOptionSet.DisplayOrder.Select(r => CharacterOptionSpec.Titles[r]).ToArray());
         }
     }
 }

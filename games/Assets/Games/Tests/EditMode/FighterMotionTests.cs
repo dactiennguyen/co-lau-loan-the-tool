@@ -197,8 +197,8 @@ namespace Games.Tests
         [Test]
         public void The_player_swings_with_row_two_and_lunges_and_hops_home_with_rows_one_and_nine()
         {
-            Assert.AreEqual(9, BattleFighterSpec.Player.Swing.Length, "sqeb.t = c20, bảng sqci.b 9 bước (sqll.c 0x11b9c88)");
-            Assert.AreEqual(18, BattleFighterSpec.Player.Lunge.Length, "sqeb.u = b19, bảng 18 bước (0x11b9ca0)");
+            Assert.AreEqual(9, BattleFighterSpec.Player.Swing.Count, "sqeb.t = c20, bảng sqci.b 9 bước (sqll.c 0x11b9c88)");
+            Assert.AreEqual(18, BattleFighterSpec.Player.Lunge.Count, "sqeb.u = b19, bảng 18 bước (0x11b9ca0)");
             (FighterMotion p, FighterMotion m) = Duel();
             p.Attack(m, Hits, false, false, false, false, false);
             var rows = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.HashSet<int>>();

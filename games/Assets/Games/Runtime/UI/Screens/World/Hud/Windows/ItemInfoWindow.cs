@@ -54,7 +54,7 @@ namespace Games.UI.Screens
             {
                 string label = "Phẩm chất: ";
                 Text t = Label(b, "Quality", label, InfoSpec.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, cy - lineH / 2, InfoSpec.QualityW, lineH);
-                Label(b, "QualityName", ItemSpec.Quality.Names[it.Quality], InfoSpec.LineSize, QualityOf(it.Quality), false,
+                Label(b, "QualityName", ItemSpec.Quality.Names[(int)it.Quality], InfoSpec.LineSize, QualityOf(it.Quality), false,
                     TextAnchor.MiddleLeft, left + t.preferredWidth / HudStageSpec.Scale, cy - lineH / 2, InfoSpec.QualityW, lineH);
                 cy += step;
             }

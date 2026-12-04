@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Skills
 {
     // docs/app/checklist/05-skill-select-logic.md#danh-sách--cuối-cùng-sẵn-để-sửa
@@ -5,10 +7,10 @@ namespace Games.Core.Skills
     {
         public const string Resource = "SkillTree";
         public const int Slots = 9, MaxLevel = 20;
-        public static readonly int[] Prerequisite = { -1, 0, 1, 0, 3, 4, 0, 6, 7 };
-        public static readonly int[] CharLevelFirst = { 2, 10, 32, 10, 32, 60, 10, 32, 60 };
+        public static readonly IReadOnlyList<int> Prerequisite = new int[] { -1, 0, 1, 0, 3, 4, 0, 6, 7 };
+        public static readonly IReadOnlyList<int> CharLevelFirst = new int[] { 2, 10, 32, 10, 32, 60, 10, 32, 60 };
         public const int CharLevelStep = 5;
-        public static readonly int[] PointsFirst = { 1, 2, 3, 2, 3, 4, 2, 3, 4 };
+        public static readonly IReadOnlyList<int> PointsFirst = new int[] { 1, 2, 3, 2, 3, 4, 2, 3, 4 };
         public const int PointsBonusFrom = 11, PointsBonus = 1;
         public const int NoPrerequisite = -1;
 
@@ -42,8 +44,8 @@ namespace Games.Core.Skills
         public static class Line
         {
             public const int Regular18 = 0, Regular16 = 1, Regular14 = 2;
-            public static readonly int[] FontSize = { 18, 16, 14 };
-            public static readonly int[] Height = { 22, 20, 17 };
+            public static readonly IReadOnlyList<int> FontSize = new int[] { 18, 16, 14 };
+            public static readonly IReadOnlyList<int> Height = new int[] { 22, 20, 17 };
             public const int Learned = 0x0b1b59, Red = 0xff0000, Black = 0x000000, Blue = 0x0000ff, Forest = 0x228b22;
             public const int CurrentGap = 11, NextGap = 4;
         }

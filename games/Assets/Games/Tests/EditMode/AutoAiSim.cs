@@ -64,9 +64,9 @@ namespace Games.Tests
                         }
                         switch (c.Kind)
                         {
-                            case AutoChoice.Skill: r = battle.PlayerSkill(c.SkillId); break;
-                            case AutoChoice.Item: if (c.HpPotion || policy == Random) cfg.PotionTaken = true; r = battle.PlayerItem(c.Slot); break;
-                            case AutoChoice.Swap: r = battle.PlayerMove(c.Move); break;
+                            case AutoChoiceKind.Skill: r = battle.PlayerSkill(c.SkillId); break;
+                            case AutoChoiceKind.Item: if (c.HpPotion || policy == Random) cfg.PotionTaken = true; r = battle.PlayerItem(c.Slot); break;
+                            case AutoChoiceKind.Swap: r = battle.PlayerMove(c.Move); break;
                             default: r = null; break;
                         }
                     }
@@ -99,14 +99,14 @@ namespace Games.Tests
         {
             Fighter me = start.Player;
             int skill = AutoPlay.SkillToUse(me, cfg.Skill);
-            if (skill >= 0) return new AutoChoice { Kind = AutoChoice.Skill, SkillId = skill };
+            if (skill >= 0) return new AutoChoice { Kind = AutoChoiceKind.Skill, SkillId = skill };
             if (AutoPlay.WantsPotion(cfg.Potion, me.Hp, me.HpMax, cfg.PotionPct, cfg.PotionTaken))
             {
                 int slot = AutoPlay.PotionSlot(start.Items);
-                if (slot >= 0) return new AutoChoice { Kind = AutoChoice.Item, Slot = slot };
+                if (slot >= 0) return new AutoChoice { Kind = AutoChoiceKind.Item, Slot = slot };
             }
             Move? m = MobAi.Choose(board, new MobAiWeights(), rng);
-            return m.HasValue ? new AutoChoice { Kind = AutoChoice.Swap, Move = m.Value } : new AutoChoice();
+            return m.HasValue ? new AutoChoice { Kind = AutoChoiceKind.Swap, Move = m.Value } : new AutoChoice();
         }
     }
 }

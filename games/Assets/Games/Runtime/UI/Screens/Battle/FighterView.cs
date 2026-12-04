@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Battle.Presentation;
@@ -18,7 +19,7 @@ namespace Games.UI.Screens
         readonly FxView _mob;
         readonly FxSheet _sheet;
         readonly SheetView _rage, _shield, _ball;
-        readonly RawImage[] _rageFront = new RawImage[BattleFighterSpec.Rage.Front.Length];
+        readonly RawImage[] _rageFront = new RawImage[BattleFighterSpec.Rage.Front.Count];
         readonly LegacyImages _slash;
         readonly Image _shadow;
         readonly (int w, int h, int shift) _shadowBox;
@@ -170,7 +171,7 @@ namespace Games.UI.Screens
             _pet?.Step();
             _rig?.DecorStep();
             if (_rageTick >= 0) _rageTick++;
-            if (_slashTick >= 0 && ++_slashTick >= BattleFighterSpec.SlashMark.Ticks.Length) _slashTick = -1;
+            if (_slashTick >= 0 && ++_slashTick >= BattleFighterSpec.SlashMark.Ticks.Count) _slashTick = -1;
             if (_shieldTick >= 0) _shieldTick++;
             _say.Step();
             if (!_say.Showing && _text != null)
@@ -200,8 +201,8 @@ namespace Games.UI.Screens
             {
                 Grow(m);
                 int motion = m.Motion;
-                int[] steps = FighterMotion.PlayerSteps(motion);
-                int step = motion == BattleFighterSpec.Player.StandMotion ? steps[m.Tick % steps.Length] : steps[Mathf.Min(m.Tick, steps.Length - 1)];
+                IReadOnlyList<int> steps = FighterMotion.PlayerSteps(motion);
+                int step = motion == BattleFighterSpec.Player.StandMotion ? steps[m.Tick % steps.Count] : steps[Mathf.Min(m.Tick, steps.Count - 1)];
                 _rig.Pose(motion, step);
             }
             else if (_mob != null)
@@ -221,7 +222,7 @@ namespace Games.UI.Screens
             _slash.Begin();
             if (_slashTick >= 0)
             {
-                int[] f = BattleFighterSpec.SlashMark.Frames[BattleFighterSpec.SlashMark.Ticks[_slashTick]];
+                IReadOnlyList<int> f = BattleFighterSpec.SlashMark.Frames[BattleFighterSpec.SlashMark.Ticks[_slashTick]];
                 _slash.Draw(BattleFighterSpec.SlashMark.Image.ToString(), new Rect(f[0], f[1], f[2], f[3]), 0, _slashX - BattleFighterSpec.SlashMark.W / 2f + f[4], _slashY - BattleFighterSpec.SlashMark.H + f[5],
                     SkillFxSpec.AnchorTopLeft);
             }
@@ -264,7 +265,7 @@ namespace Games.UI.Screens
                 _rageFront[i].gameObject.SetActive(shown);
                 if (!shown) continue;
                 FxFrame f = _rage.Sheet.Frames[source.Steps[0][0].Frame];
-                int[] spot = BattleFighterSpec.Rage.Front[i];
+                IReadOnlyList<int> spot = BattleFighterSpec.Rage.Front[i];
                 Texture tex = _rageFront[i].texture;
                 float w = f.Width / (float)BattleFighterSpec.Fx.SheetDivisor, h = f.Height / (float)BattleFighterSpec.Fx.SheetDivisor;
                 bool turned = spot[2] == BattleFighterSpec.Rage.TransRot90;

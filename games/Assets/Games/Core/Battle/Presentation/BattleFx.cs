@@ -192,12 +192,12 @@ namespace Games.Core.Battle.Presentation
 
     public static class BattleEndBanner
     {
-        public static int Length => BattleEndSpec.Intro.Length + BattleEndSpec.Hold;
+        public static int Length => BattleEndSpec.Intro.Count + BattleEndSpec.Hold;
 
         public static int Frame(int tick)
         {
             if (tick < 0 || tick >= Length) return -1;
-            return tick < BattleEndSpec.Intro.Length ? BattleEndSpec.Intro[tick] : BattleEndSpec.HoldFrame;
+            return tick < BattleEndSpec.Intro.Count ? BattleEndSpec.Intro[tick] : BattleEndSpec.HoldFrame;
         }
     }
 
@@ -205,7 +205,7 @@ namespace Games.Core.Battle.Presentation
     {
         public static string Name(int n)
         {
-            for (int i = 0; i < BattleVsSpec.IqBelow.Length; i++)
+            for (int i = 0; i < BattleVsSpec.IqBelow.Count; i++)
                 if (n < BattleVsSpec.IqBelow[i]) return BattleVsSpec.IqNames[i];
             return n == BattleVsSpec.IqFast ? BattleVsSpec.IqFastName : BattleVsSpec.IqTopName;
         }
@@ -328,7 +328,7 @@ namespace Games.Core.Battle.Presentation
             Done = true;
         }
 
-        public int Count => Done ? 0 : Burst ? BattleSparkSpec.Dx.Length : 1;
+        public int Count => Done ? 0 : Burst ? BattleSparkSpec.Dx.Count : 1;
 
         public (int dx, int dy) Offset(int i) => Burst ? (BattleSparkSpec.Dx[i] * Spread, BattleSparkSpec.Dy[i] * Spread) : (0, 0);
     }

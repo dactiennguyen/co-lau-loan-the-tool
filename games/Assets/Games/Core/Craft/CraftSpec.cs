@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Games.Core.Smith;
 
 namespace Games.Core.Craft
@@ -26,7 +27,7 @@ namespace Games.Core.Craft
 
         /// <summary>Lời của menu Chế tạo trang bị ("Cậu muốn chế tạo món gì?") và sáu loại (đo CR1).</summary>
         public const string GearAsk = "Cậu muốn chế tạo món gì?";
-        public static readonly string[] GearTypes = { "Nón", "Áo", "Vũ khí", "Nhẫn", "Giày", "Dây chuyền" };
+        public static readonly IReadOnlyList<string> GearTypes = new string[] { "Nón", "Áo", "Vũ khí", "Nhẫn", "Giày", "Dây chuyền" };
 
         /// <summary>
         /// Lời menu một loại (đo CR1): "Chế tạo Nhẫn cần:" rồi mỗi bậc một dòng "Bậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu khóa

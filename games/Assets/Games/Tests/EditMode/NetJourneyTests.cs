@@ -101,7 +101,7 @@ namespace Games.Tests
             {
                 foreach (MobInfo m in mobs)
                 {
-                    if (m.State != MobInfo.Dead) _deadSince.Remove(m.Spawn);
+                    if (m.State != MobState.Dead) _deadSince.Remove(m.Spawn);
                     else if (!_deadSince.ContainsKey(m.Spawn)) _deadSince[m.Spawn] = _clock.Elapsed.TotalSeconds;
                 }
             };
@@ -614,8 +614,8 @@ namespace Games.Tests
         /// sinh, nên coi như sẵn sàng và thử thách đấu (server từ chối thì bỏ qua).</summary>
         bool Available(MobInfo m)
         {
-            if (m.State == MobInfo.Ready) return true;
-            if (m.State != MobInfo.Dead || _hints.Bosses.Contains(m.MobId) || !_deadSince.TryGetValue(m.Spawn, out double since)) return false;
+            if (m.State == MobState.Ready) return true;
+            if (m.State != MobState.Dead || _hints.Bosses.Contains(m.MobId) || !_deadSince.TryGetValue(m.Spawn, out double since)) return false;
             return _clock.Elapsed.TotalSeconds - since > _hints.Respawn.GetValueOrDefault(m.Spawn, 15) + 3;
         }
 
@@ -668,7 +668,7 @@ namespace Games.Tests
                 }
                 MobInfo now = _world.Mobs.FirstOrDefault(m => m.Spawn == mob.Spawn);
                 if (now == null || !Available(now)) continue;
-                if (now.State == MobInfo.Dead && !_staleNoted)
+                if (now.State == MobState.Dead && !_staleNoted)
                 {
                     _staleNoted = true;
                     Issue($"Gói Mobs vẫn báo {now.Name} spawn {now.Spawn} chết sau {_clock.Elapsed.TotalSeconds - _deadSince[now.Spawn]:0} s (hồi sinh {_hints.Respawn.GetValueOrDefault(now.Spawn, 15)} s): server không gửi Mobs khi quái hồi sinh; thử thách đấu thẳng");
@@ -740,7 +740,7 @@ namespace Games.Tests
                             Move m = opts.Count > 0 ? opts.OrderByDescending(o => o.Score).First().Move : Rules.LegalMoves(flow.Board)[0];
                             if (flow.TryMove(m)) moves++;
                         }
-                        return flow.State == BattleFlow.Gone && flow.Ended;
+                        return flow.State == BattleState.Gone && flow.Ended;
                     }, $"hết trận với {what}", 400);
                     TryUntil(() => end != null && (_char.Info.Exp != expBefore || Level != lvBefore || end.Exp == 0 && end.Result != BattleEndInfo.Lost), 3);
                     bool won = flow.Won;

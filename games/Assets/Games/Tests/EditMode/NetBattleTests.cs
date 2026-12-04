@@ -617,7 +617,7 @@ namespace Games.Tests
                         }
                         else flow.TryMove(Rules.LegalMoves(flow.Board)[0]);
                     }
-                    return flow.State == BattleFlow.Gone && flow.Ended;
+                    return flow.State == BattleState.Gone && flow.Ended;
                 }, "hết trận", 180);
 
                 Assert.IsNotNull(end, "BattleEnd");
@@ -756,7 +756,7 @@ namespace Games.Tests
                         if (!used && Hurt()) used = flow.TryItem(row.Slot);
                         else flow.TryMove(Rules.LegalMoves(flow.Board)[0]);
                     }
-                    return flow.State == BattleFlow.Gone && flow.Ended;
+                    return flow.State == BattleState.Gone && flow.Ended;
                 }, "hết trận sau khi dùng " + label, 180);
 
                 Assert.IsTrue(used, "chưa dùng " + label);
@@ -776,7 +776,7 @@ namespace Games.Tests
         {
             MapData map = MapPacket.Read(world.MapPayload);
             int x = map.x, y = map.y;
-            MobInfo mob = world.Mobs.Where(m => m.State == MobInfo.Ready && Math.Abs(m.Y - y) <= 2 * MapSpec.ServerTile)
+            MobInfo mob = world.Mobs.Where(m => m.State == MobState.Ready && Math.Abs(m.Y - y) <= 2 * MapSpec.ServerTile)
                 .OrderBy(m => Math.Abs(m.X - x)).FirstOrDefault();
             if (mob == null) Assert.Ignore($"Không có quái sẵn sàng cùng tầng với chỗ vào game ({x}, {y}) trên bản đồ {map.id}");
             int corrected = 0;

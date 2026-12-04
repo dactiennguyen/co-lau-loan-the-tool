@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Smith;
 using Games.UI;
@@ -316,14 +317,14 @@ namespace Games.Dev
         /// <summary>Ghép Nhẫn Luyện Ngục như server: 2 nhẫn cùng tầng, 50%, thất bại mất 1 (khoá trước).</summary>
         string RingMerge(SmithRequest q)
         {
-            int[] tiers = Games.Core.Smith.SmithSpec.RingTiers;
+            IReadOnlyList<int> tiers = Games.Core.Smith.SmithSpec.RingTiers;
             foreach (int slot in q.Slots)
                 if (At(slot) is not ItemStack it || !SmithBench.IsHellRing(it.ItemId)) return SmithBench.NotSuitable;
             if (q.Slots.Count < 2) return Games.Core.Smith.SmithSpec.Window.RingMergePrompt.Replace("Nhẫn: 0/2", $"Nhẫn: {q.Slots.Count}/2");
             ItemStack a = At(q.Slots[0]), b = At(q.Slots[1]);
             if (a.ItemId != b.ItemId) return "Cần 2 nhẫn cùng tầng";
-            int tier = Array.IndexOf(tiers, a.ItemId);
-            if (tier + 1 >= tiers.Length) return $"{Name(a.ItemId)} là tầng cao nhất";
+            int tier = tiers.IndexOf(a.ItemId);
+            if (tier + 1 >= tiers.Count) return $"{Name(a.ItemId)} là tầng cao nhất";
             int next = tiers[tier + 1];
             if (!q.Start)
             {
@@ -410,7 +411,7 @@ namespace Games.Dev
                     if (level >= SpiritMax) return $"{name} đã đạt cấp tối đa (+{SpiritMax})";
                     if (item < 0) return $"Khai Linh: {name}\nCần 1 {Name(SpiritPill)}";
                     ItemStack st = At(item);
-                    int step = SpiritStep[Math.Max(0, Math.Min(3, p.Quality))];
+                    int step = SpiritStep[Math.Max(0, Math.Min(3, (int)p.Quality))];
                     if (!q.Start)
                     {
                         Quoted?.Invoke(new SmithQuote
@@ -528,7 +529,7 @@ namespace Games.Dev
         static ItemRow Row(int slot, ItemStack it) => new ItemRow
         {
             Slot = slot, ItemId = (uint)it.ItemId, Name = Name(it.ItemId), Quantity = it.Quantity, Locked = it.Locked, Plus = it.Plus, Element = it.Element,
-            Quality = Math.Max(0, it.Quality), Stats = new List<KeyValuePair<int, int>>(it.Stats),
+            Quality = (Quality)Math.Max(0, (int)it.Quality), Stats = new List<KeyValuePair<int, int>>(it.Stats),
         };
 
         static class SmithSpecText

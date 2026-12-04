@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Games.Controls;
 using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Players;
 using Games.Core.Skills;
@@ -310,7 +311,7 @@ namespace Games.EditorTools
                 if (plus == null) Log($"Không thấy nút + của {stat}");
                 else
                 {
-                    int before = s.Potential, statBefore = s.Attributes[Array.IndexOf(AttributeSpec.Names, stat)];
+                    int before = s.Potential, statBefore = s.Attributes[AttributeSpec.Names.IndexOf(stat)];
                     Tap(plus.gameObject);
                     await Task.Delay(600);
                     await Shot(app, "cong-diem");
@@ -325,7 +326,7 @@ namespace Games.EditorTools
                         if (s.Potential == p) { Log("Bấm Cộng +1 mà server không trừ điểm"); break; }
                     }
                     _potUps++;
-                    Log($"Cộng tiềm năng vào {stat}: điểm {before} → {s.Potential}, {stat} {statBefore} → {s.Attributes[Array.IndexOf(AttributeSpec.Names, stat)]}");
+                    Log($"Cộng tiềm năng vào {stat}: điểm {before} → {s.Potential}, {stat} {statBefore} → {s.Attributes[AttributeSpec.Names.IndexOf(stat)]}");
                     Transform close = windows.CurrentRoot != null ? windows.CurrentRoot.Find("AddPoint/Frame/Close") : null;
                     if (close != null) { Tap(close.gameObject); await Task.Delay(500); }
                 }
