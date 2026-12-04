@@ -288,13 +288,18 @@ Bot TS nói và nghe bằng `npm run chat` ([Nói trong khu](../../integration/n
 
 Hai tính năng ở popup người chơi của bản 1.1.0: **Chặn** chat ("Chặn chat của X? Bạn sẽ không thấy tin nhắn của người này nữa.", "Đã bỏ chặn X") và **Báo cáo** ("Báo cáo X. Chọn lý do:" Xúc phạm, Spam, Lừa đảo, Khác). Gói được dựng và đọc trong `com.mh.d.sqc`; hộp thoại là `com.g.d.sqh`. Chuỗi đọc từ `libgdx-flashds.so`, kiểu trường đọc từ lời gọi JNI của các hàm native. [Đo tĩnh]
 
+Đo trên máy ngày 04/12 (phiên **MN2**, game 1.2.0, mania4 trên điện thoại, akaito đứng bằng bot TS ở Làng Thanh Khê khu 0, gói ở `captures/arena-2026-12-04/menu.jsonl`, ảnh `menu-*.png`):
+- **Chặn chat**: hộp "Chặn chat của akaito? Bạn sẽ không thấy tin nhắn của người này nữa." với nút Chặn / Hủy. Bấm Chặn thì gửi `c2s/1284 01 id`. Sau đó nút trong menu đổi thành **Bỏ chặn chat**, bấm là bỏ chặn ngay, không hỏi lại.
+- Chặn là **client tự lọc**: bot akaito nói "hi" trong khu (`c2s/1174`) thì máy vẫn nhận `s2c/1174` như thường nhưng không hiện bong bóng trên đầu akaito. Bỏ chặn rồi nói lại thì bong bóng hiện. Server chỉ giữ danh sách và gửi lại lúc vào game.
+- **Báo cáo**: hộp "Báo cáo" với dòng "Báo cáo akaito. Chọn lý do:", bốn ô theo thứ tự trên màn hình là **Spam, Xúc phạm, Lừa đảo, Khác** (khác thứ tự chuỗi trong `.so`), và câu "Người này sẽ bị chặn chat sau khi báo cáo.". Mỗi lần chỉ chọn được một ô: chọn ô khác thì ô cũ bỏ chọn. Nút Gửi xám cho tới khi chọn một lý do. Bấm Hủy thì không gửi gì. [Đo MN2]
+
 <a id="c2s-1284"></a>
 
 | Gói | Thân gói | Nguồn |
 |---|---|---|
-| `c2s/1284` | `u8 lệnh`; lệnh khác 0 thêm `i32 id người chơi`. Lệnh 0 (`sqc.a()`): lấy danh sách chặn. `sqc.a(int)` và `sqc.b(int)` dựng hai lệnh còn lại, chặn và bỏ chặn | Game gửi `00` một lần khi vào game, ngay sau `c2s/1282` ([VG1](02-login.md#vg1)). Hai lệnh có id chưa đo, chưa biết số nào là chặn [Đo lệnh 0] |
-| `s2c/1284` | `u8; u8; string thông báo; i16 n; n × {i32 id; string tên}`, đọc thành `sqd(int, int, String, int[], String[])` | VG1: `0000000000000000` (danh sách trống), hai lần: trả `c2s/1284` và sau `c2s/30`. Bot không gửi `c2s/1284` vẫn nhận lần sau `c2s/30`. Nghĩa hai u8 chưa rõ [Đo 8 byte; kiểu từ code] |
-| `c2s/1285` | `i32 id người chơi; u8 lý do` (`sqc.a(int, int)`) | Chưa đo. Lý do 0–3 có lẽ theo thứ tự trên hộp thoại [Suy luận] |
+| `c2s/1284` | `u8 lệnh`; lệnh khác 0 thêm `i32 id người chơi`. Lệnh 0 (`sqc.a()`): lấy danh sách chặn. `sqc.a(int)` và `sqc.b(int)` dựng hai lệnh còn lại, chặn và bỏ chặn | Game gửi `00` một lần khi vào game, ngay sau `c2s/1282` ([VG1](02-login.md#vg1)). MN2 (04/12, game 1.2.0, mania4 chặn akaito id 254): **lệnh 1 = chặn** (`01 000000fe`), **lệnh 2 = bỏ chặn** (`02 000000fe`) [Đo VG1, MN2] |
+| `s2c/1284` | `u8; u8; string thông báo; i16 n; n × {i32 id; string tên}`, đọc thành `sqd(int, int, String, int[], String[])` | VG1: `0000000000000000` (danh sách trống), hai lần: trả `c2s/1284` và sau `c2s/30`. Bot không gửi `c2s/1284` vẫn nhận lần sau `c2s/30`. MN2: chặn → `01 00 "" 0001 {000000fe "akaito"}` (22 byte), bỏ chặn → `02 00 "" 0000` (8 byte): u8 đầu lặp lại lệnh, u8 thứ hai 0 khi thành công (lỗi chưa gặp), chuỗi rỗng, rồi cả danh sách chặn sau khi đổi. Client hiện "Đã chặn chat akaito" / "Đã bỏ chặn akaito" [Đo VG1, MN2] |
+| `c2s/1285` | `i32 id người chơi; u8 lý do` (`sqc.a(int, int)`) | Chưa gửi lần nào (không muốn gửi báo cáo thật lên game). Lý do 0–3 có lẽ theo thứ tự trên hộp thoại [Suy luận] |
 | `s2c/1285` | `u8 kết quả; string thông báo`, đọc thành `sqe(int, String)` | Chưa đo. Game hiện "Đã gửi báo cáo, chúng tôi sẽ xem xét trong 24 giờ." hay "Không gửi được báo cáo. Vui lòng thử lại!" [Đo tĩnh] |
 
 <a id="ground-items"></a>

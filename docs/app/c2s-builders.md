@@ -44,8 +44,8 @@ Script tái tạo bảng không lưu trong repo. Cách làm: đọc bảng symbo
 | 13 | b65 | (Object, int) | string; i32 | có |
 | 14 | h73 | (int) | string (trường e); i32 | có |
 | 15 | a67 | (Object, boolean) | string; u8 | có |
-| 16 | a68 | (Object, Object, boolean, long, boolean, boolean) | string; string; i64; bool; bool; bool |  |
-| 17 | a69 | (boolean, Object, Object) | bool; string; string | Trả lời lời mời của người chơi khác (`s2c/17`): CT1 thấy `(false, uuid lời mời, "")` khi hộp mời đóng lại [Suy luận] |
+| 16 | a68 | (Object, Object, boolean, long, boolean, boolean) | string; string; i64; bool; bool; bool | Khiêu chiến (DT2): `(tên, "", 0, choXem, 0, khôngKỹNăng)`; server bỏ qua chuỗi thứ hai, `i64` và bool giữa (DT3) ([Đấu Trường](events/20-dau-truong.md#khiêu-chiến-tự-do)) |
+| 17 | a69 | (boolean, Object, Object) | bool; string; string | Trả lời lời mời khiêu chiến (`s2c/17`): `(đồngÝ, uuid lời mời, "")`, đo DT2 cả Từ chối lẫn Đồng ý ([Đấu Trường](events/20-dau-truong.md#khiêu-chiến-tự-do)) |
 | 18 | y104 | () | string (trường e) | có |
 | 19 | a74 | (int, int, int, int, int) | chưa đọc được | có |
 | 20 | f75 | (int, int) | string (trường e); i32; i32 | có |
@@ -62,7 +62,7 @@ Script tái tạo bảng không lưu trong repo. Cách làm: đọc bảng symbo
 | 42 | b43 | (Object) | string | có |
 | 43 | e66 | (Object) | string | có |
 | 44 | g76 | (int, int) | string (trường e); i32; i32 | có |
-| 47 | b78 | (int, int, int) | string (trường e); i32; i32; i32 |  |
+| 47 | b78 | (int, int, int) | string (trường e); i32; i32; i32 | Khiêu chiến (DT2): `(uuid trận, lượt, x, y)` với `x`, `y` là ô đầu của `c2s/19` sắp gửi; đối thủ nhận `s2c/47 (x, y)` ([Đấu Trường](events/20-dau-truong.md#khiêu-chiến-tự-do)) |
 | 48 | a46 | (int, int, int) | u8; i32; i32 | có |
 | 48 | c47 | (int, int) | u8; i32 | có |
 | 49 | f71 | (Object) | string; u8 |  |

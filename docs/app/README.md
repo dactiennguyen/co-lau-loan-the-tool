@@ -24,7 +24,7 @@ Mốc phân tích: file `colauloanthe.1.0.3.apk`, SHA-256 `f6173f90481980b4d81ad
 | Màu và phông chữ đọc từ code: skin scene2d, bảng màu `sqb`, màn đăng nhập/đăng ký/tạo nhân vật, dòng FPS, hộp thoại NPC | [Màu và phông chữ](ui-colors.md) |
 | Màn tạo nhân vật, sáu hàng lựa chọn, dữ liệu gói 8, các tấm và màu theo giới, chênh lệch giữa bản gốc, Unity và server Rust | [Dữ liệu tạo nhân vật](character-creation-options.md) |
 | Bạch Hổ Thống Lĩnh: boss thế giới 21:00–21:59 (9 giờ tối), thưởng, bảng công trạng (`c2s/1252`, `s2c/1252`) | [Bạch Hổ](events/17-bach-ho.md) |
-| Bảng đổi opcode nghiệp vụ ↔ int32 trên dây; 74 opcode chưa thấy | [Opcode map](opcode-map.md) |
+| Bảng đổi opcode nghiệp vụ ↔ int32 trên dây; 69 opcode chưa thấy | [Opcode map](opcode-map.md) |
 | Mọi gói client gửi được: hàm dựng native, opcode, kiểu từng trường | [Hàm dựng gói](c2s-builders.md) |
 | Gói nào mang dữ liệu nhân vật, map, HP/cấp và field nào chưa rõ | [Dữ liệu nhân vật](user-data.md) |
 | App cập nhật: điều tra lại lớp nào và giữ bằng chứng gì | [Điều tra lại bản mới](reinvestigation.md) |

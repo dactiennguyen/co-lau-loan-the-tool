@@ -90,7 +90,7 @@ Một opcode, byte đầu là loại. Chuỗi là `i32 độ dài` + UTF-8, số
 | `0x6a` | Mở Danh sách trận đấu (8 byte) | `6a 00 00 00 00 00 00 01`, chưa rõ nghĩa |
 | `0x67` | Danh sách trận | `u8 0x67; i32 0; i16 1; i16 n;` n × trận |
 | `0x68` | Cập nhật một trận, khoảng mỗi giây | `u8 0x68; i32 0; i16 0;` một trận |
-| `0x6b` | Trận kết thúc hoặc trận mới [Suy luận] | `u8 0x6b; i32 0; u8 0; i32 mã; string tên1; i16 cấp1; string tên2; i16 cấp2; u8` (37 và 47 byte). Mã đo được là 1264 và 1265, còn trận ultramagnus trong `0x67` là 1263, nên chưa biết mã này có phải mã trận hay không |
+| `0x6b` | Một trận mới bắt đầu, gửi cho người đứng trong M29 | `u8 0x6b; i32 0; u8 0; i32 mãTrận; string tên1; i16 cấp1; string tên2; i16 cấp2; u8`. DT2: trận khiêu chiến akaito gặp mania4 bắt đầu thì có ngay `0x6b` mã 1274 (`akaito` 105, `mania4` 121). Ở DT1, `0x6b` mã 1264, 1265 là các trận mới của người khác. Byte cuối chưa rõ |
 | `0x08` / `0x09` | Trả `c2s/1269 08` (làm mới) / `09` (đóng) | `u8 loại; 5 byte 0`. Sau `08` server gửi lại `0x67` |
 
 Một trận trong `0x67`/`0x68`: `i32 mãTrận; i32 id1; string tên1; i16 cấp1; i32 id2; string tên2; i16 cấp2; i32 số giây; 3 byte` (3 byte này có thể là số người xem, chưa rõ). Ví dụ trận 1263: ultramagnus (id 2478, cấp 39) gặp ThanhLong2212 (id 6296, cấp 35) ở giây 122. Gói `0x68` một giây sau ghi 123. [Đo DT1]
@@ -105,14 +105,62 @@ Mẫu `0x67` (64 byte):
 
 ## Xem trận
 
-- Chạm một trận trong danh sách: `c2s/49 (string tên người chơi, u8 1)` ([c2s-builders](../c2s-builders.md)). Server trả `s2c/22` (1188 byte) với byte 1 = **9**, một kiểu trận mới (0 là đánh quái, 1 là Bạch Hổ; [05-battle](05-battle.md#s2c-22)). Sau đó các lượt đến bằng `s2c/20`, `s2c/19`, `s2c/24` như trận thường. [Đo DT1]
+- Chạm một trận trong danh sách: `c2s/49 (string tên người chơi, u8 1)` ([c2s-builders](../c2s-builders.md)). Server trả `s2c/22` (1188 byte) với byte 1 = **9**. Trận khiêu chiến thật (DT2) có byte 1 = 0, nên 9 là dấu của **người xem**, không phải kiểu trận Đấu Trường (0 là đánh quái, 1 là Bạch Hổ; [05-battle](05-battle.md#s2c-22)). Sau đó các lượt đến bằng `s2c/20`, `s2c/19`, `s2c/24` như trận thường. [Đo DT1]
 - Bốn byte sau bàn 64 ô là `1e 00 01 00`, tức byte `s` = 0. Gặp `s = 0`, client tự đặt `s = (thứ tự map == 28)`, nên trận trong M29 dùng nền **`bkplay_arena`** ([battle-screen](../battle-screen.md#nền)). Màn hình đúng là nền có khán đài. Server không cần gửi `s` khác 0. [Đo DT1]
 - Bấm Thoát hiện "Bạn muốn thoát khỏi trận đấu", OK → client gửi `c2s/49 (tên mình, 0)` và `c2s/11 "M29"` để tải lại map. [Đo DT1]
+
+## Khiêu chiến tự do
+
+Phiên **DT2** (04/12, 22:34–22:45 giờ máy): bot TS đăng nhập tiheo2 (akaito, cấp 105), vào M29 khu 0 và đứng cạnh mania4 (cấp 121) trên điện thoại. Ghi gói ở cả hai bên: Frida trên máy (`duel.jsonl`, `duel2.jsonl`) và bot (`duel-bot.log`, `fight-bot.log` cùng trace đầy đủ). Script ở `duel-bot.ts`, `duel-fight.ts`. Lúc này Đấu Trường đang đóng, nhưng khiêu chiến tự do vẫn dùng được. [Đo DT2]
+
+Phiên **DT3** (04/12, 22:53–22:57) đo nốt các chỗ còn mở bằng `duel-probe.ts`: ba lời mời có trường lạ, hai trận ngắn bot đầu hàng ngay, một lời mời từ M1. Gói phía máy ở `duel3.jsonl`, phía bot ở `probe-bot.log` và `probe-bot-trace.jsonl`. [Đo DT3]
+
+**Mời.** Chạm người chơi để chọn, chạm avatar ở ô mục tiêu thì mở menu 5 nút. Nút **Khiêu chiến** sáng trong M29 (ở Rìa Hồng Giang thì xám, [18-players-checkin](18-players-checkin.md)) và mở hộp "Khiêu chiến": "Mời akaito (cấp 105) đấu", ô **Cho xem** (mặc định bật), ô **Không dùng kỹ năng** (mặc định tắt), nút Gửi / Huỷ. Bấm Gửi thì client hiện "Đã gửi lời mời khiêu chiến tới akaito." mà không cần server trả gì. [Đo DT2]
+
+| Gói | Bố cục | Ghi chú |
+|---|---|---|
+| `c2s/16` mời | `string tên; string ""; i64 0; u8 choXem; u8 0; u8 khôngKỹNăng` (25 byte với "akaito") | Máy gửi `01 00 00` khi để mặc định, `00 00 01` khi bỏ Cho xem và bật Không dùng kỹ năng. Bot gửi gói y hệt thì server nhận. Server **bỏ qua** chuỗi thứ hai, `i64` và byte giữa: bot gửi `i64` = 500, byte giữa = 1, chuỗi thứ hai "thu" (mỗi lần một trường), máy vẫn nhận `s2c/17` y như lời mời thường (`i64` = 0, hộp mời không có gì thêm) [Đo DT3] |
+| `s2c/17` lời mời tới người được mời | `string uuidLờiMời; string tênNgườiMời; i64 0; i32 id; i16 cấp; i32 thắng; i32 thua; u8 choXem; u8 khôngKỹNăng` (74 byte) | Hộp "Khiêu chiến": "akaito (cấp 105) mời bạn đấu / Thắng 0, Thua 0 / Cho xem / tự đóng sau 19 giây", nút Đồng ý / Từ chối. Dòng "Cho xem" chỉ hiện khi cờ bật. Sau một trận thắng, lời mời của mania4 ghi thắng 1: server đếm thắng thua của khiêu chiến |
+| `c2s/17` trả lời | `u8 đồngÝ; string uuidLờiMời; string ""` | Từ chối (bấm trên máy): `00`, người mời nhận `s2c/16 (string tên người từ chối)`. Đồng ý: `01` |
+| `s2c/1256` | | "Lời mời giao chiến đã hết hạn": trả lời cho `c2s/17` gửi muộn (bot trả lời sau 43 giây). "Vui lòng chờ N giây để mời lại người này": mời cùng một người cách lời mời trước chưa đủ 30 giây (đo N = 6 sau 24 giây, N = 11 sau 20 giây), dù lời mời trước bị từ chối, hết hạn hay đã đánh xong. "Chỉ khiêu chiến được trong Đấu Trường": bot đứng ở M1 mời mania4 đang ở M29, server chặn, máy không nhận gì [Đo DT3] |
+
+**Hết hạn.** Máy được mời không bấm gì thì đúng 20 giây sau chính client gửi `c2s/17 00` (từ chối) và hộp mời đóng, người mời nhận `s2c/16` như bị từ chối. Đo 3 lần trong DT3, cách `s2c/17` 20,0 giây. [Đo DT3]
+
+**Vào trận.** Khi được đồng ý, người mời nhận `s2c/1112` (rỗng, opcode trước giờ chưa thấy), rồi cả hai nhận `s2c/22`. Chuỗi tên đầu tiên trong `s2c/22` là **người mời** ở cả hai phía, không phải "mình". Byte 1 = 0, bốn byte sau bàn cờ `1e 00 01 00` (s = 0), nên nền là `bkplay_arena` vì đang ở M29. Gói có 1076 byte, còn trận không dùng kỹ năng chỉ có 1004 byte. Mỗi bên gửi `c2s/18 (uuid trận)`, bên chưa gửi thấy "Đang đợi đối thủ!". Cả hai bước vào trận với **máu đầy** (mania4 1003/1003 dù ngoài map chỉ còn 485). [Đo DT2]
+
+**Trong trận.**
+- `s2c/18` (6 byte: `i32 0; u8 điTrước; u8 0`) có byte 4 = 1 cho người đi trước. Cả **năm** trận (DT2: 3, DT3: 2) đều là mania4 (cấp 121, id 501) đi trước, akaito (cấp 105, id 254) đi sau. Không phụ thuộc ai mời, ai gửi `c2s/18` trước (máy sẵn sàng trước 13 giây ở trận 1 DT2, bot sẵn sàng trước ở trận 2 và DT3), hay cờ Không dùng kỹ năng. Nếu chọn ngẫu nhiên thì 5 lần liền chỉ có xác suất 1/32, nên nhiều khả năng server chọn theo cấp hoặc một chỉ số. Với một cặp nhân vật thì không tách được cấp, id hay chỉ số; cần thêm một nhân vật cấp cao hơn mania4.
+- Lượt dài 30 giây. Bỏ lượt thì server chỉ chuyển lượt (`s2c/24`), không xử thua.
+- Trước mỗi `c2s/19`, máy gửi thêm `c2s/47 (uuid; i32 lượt; i32 x; i32 y)`, opcode trước giờ chưa thấy. `x`, `y` là **ô đầu** của nước sắp đi, cùng hệ toạ độ với `c2s/19 (lượt, x1, y1, x2, y2)`: ví dụ `c2s/47 (4, 2, 5)` rồi `c2s/19 (4, 2, 5, 2, 6)`. Đối thủ nhận `s2c/47 (i32 x; i32 y)`. Có lẽ để client đối thủ đánh dấu viên vừa chọn, chưa kiểm trên màn hình. Bot chỉ gửi `c2s/19` mà không gửi `c2s/47` thì server vẫn nhận nước đi. [Đo DT2]
+- Khi bàn được xếp lại, máy xin lại bàn bằng `c2s/23` và nhận `s2c/23` (1048 byte).
+- Trận bật **Không dùng kỹ năng** thì hộp Kỹ năng trống. [Đo DT2]
+
+**Kết thúc.**
+- **Đánh đến hết máu** (trận thứ ba): bot đánh bằng `BattleRunner` của bot TS, chỉ đổi ô. Nước đi của máy do cùng bộ tìm nước tính trên bàn cờ bot đang theo dõi, rồi vuốt qua adb. Sau 39 nước (máy 21 lần vuốt, bot 20 nước), mania4 về 0, akaito còn 788/1662.
+  - Gói cuối là `s2c/19` có cờ kết thúc, rồi `s2c/46`, `s2c/1214`, `s2c/10` gửi cho cả hai bên.
+  - Máy hiện **THUA**: Điểm Thu Thập 0 Xu, 0 EXP, **Điểm Phạt 0**. Máu ngoài map vẫn 485 như trước trận.
+  - Sau đó mỗi bên tự gửi `c2s/11 "M29"` và `c2s/43`, rồi nhận `s2c/1212` (11 byte). Đây là gói thú cưng thường gặp ([09-players-chat](09-players-chat.md#s2c-1212)), không riêng khiêu chiến: `000001f5 02 00 01 0000243f` = id 501 (mania4), kiểu 2, không có khối thú, `w` = 9279.
+- **Đầu hàng**: `c2s/11` và `c2s/40` gửi cùng lúc, như khi đầu hàng quái. Người đầu hàng về map ngay, không có hộp kết quả. Người thắng nhận `s2c/40` rồi `s2c/46`, `s2c/1214`, `s2c/10`, và máy hiện **THẮNG** với 0 Xu, 0 EXP, Thưởng 0.
+  - `s2c/40` = `u8 1` rồi đúng khối kết quả của `s2c/19` khi hết trận ([05-battle](05-battle.md#battle-end)): `u8 thắng 1; i32 exp 0; i32 tiền 0; 7 byte 0; u8 n; n × {i32 từ; i32 đến}` (mốc EXP từ cấp hiện tại), rồi 8 byte 0. mania4 cấp 121 có n = 131 nên gói dài 1074 byte, akaito cấp 105 có n = 147 nên dài 1202 byte. [Đo DT2, DT3]
+- Khiêu chiến tự do không cho Xu, không cho EXP, không trừ gì. Chỉ có bộ đếm thắng/thua trong lời mời thay đổi: akaito "Thắng 2, Thua 1" sau DT2, "Thua 2" sau trận đầu hàng đầu tiên của DT3 (đầu hàng tính là thua). [Đo DT2, DT3]
+
+**Sát thương người đánh người (CS1, đọc lại trận thứ ba của DT2).** Chỉ số lấy từ `s2c/9` Xem thông tin ngày 04/12 (bảng Chỉ số trên máy khớp từng số): akaito cấp 105 Tấn công 693, P.Thủ 163; mania4 cấp 121 Tấn công 655, P.Thủ 444. Đòn 3 kiếm đo được trong `fight-bot.log` [Đo, 1 trận]:
+
+| Bên đánh → bên bị đánh | Đo | Công thức đánh quái của server Rust (`hit3`) | Bỏ hệ số cấp, giữ 200 |
+|---|---|---:|---:|
+| akaito → mania4 | 234, 241; 351 (= 234 × 1,5, chí mạng) | 155 | 215 |
+| mania4 → akaito | 376, 376; 251 (= 376 × 2/3, nước 9, chưa rõ vì sao) | 462 | 361 |
+
+- Công thức đánh quái (`H = Tấn công × (1 + 0,0175 × chênh cấp) × 200 / (200 + P.Thủ)`, [battle.md](../../../game-server/docs/rules/battle.md#công-thức-sát-thương)) **không khớp** trận người đánh người: lệch −34% và +23% ở chênh 16 cấp.
+- Hợp nhất với số đo là bỏ hệ số cấp và dùng hằng số P.Thủ khoảng 227 (`693 × 227 / 671` = 234, `655 × 227 / 390` = 381). Mới có 2 cặp chỉ số nên chưa kết luận. [Suy luận]
+- Cần thêm trận khiêu chiến với chênh cấp khác (và cùng cấp) để tách hệ số cấp khỏi hằng số P.Thủ.
+
+Ảnh: `kc-menu`, `kc-gui`, `kc-gui-khongkn`, `kc-nhan`, `kc-tran`, `kc-tran-khongkn`, `kc-kynang-trong`, `kc-dau-hang`, `kc-thang`, `kc-that-dau`, `kc-that-giua`, `kc-that-ket-qua`, `kc-that-ket-qua2` (THUA). DT3: `kc-probe-bet500`, `kc-probe-mid1`, `kc-probe-s2` (hộp mời như thường), `kc-probe-tran`, `kc-probe-tu-m1`.
 
 ## Còn mở
 
 - Trận của chính mình: báo danh khi đang mở, hàng chờ, ghép trận, bắt đầu trận (`s2c/22` kiểu 9 với mình là một bên), cộng/trừ điểm, `0x69` khi đang trong hàng, thư thưởng ngày. Phiên kế tiếp là 20:00–20:45 ngày 05/12.
-- Khiêu chiến tự do từ cấp 10 (chạm người chơi khác trong M29).
+- Khiêu chiến: công thức sát thương người đánh người (xem CS1 ở trên); luật chọn người đi trước (cần nhân vật thứ ba); client có vẽ ô đối thủ chọn từ `s2c/47` không; luật "từ cấp 10" (cần nhân vật dưới cấp 10); trường hợp cả hai cùng đứng ngoài M29 (đã đo: người mời ở M1 bị server chặn); trận có tính giờ đi tiếp khi một bên mất kết nối hay không.
 - Tab "Đấu" của bảng nhiệm vụ ("Đấu Trường đóng · mở lúc 20:00", "Bạc 101-150 · 1.000 điểm", "Hôm nay" 3 ô, "Tuần 0/15 trận", "Phiên kế: ngày mai") đã thấy trên máy, nhưng chưa xác định gói dữ liệu của nó. Có thể là `s2c/1269 0x69`, chưa kiểm.
 - Map Doanh Trại.
 - Bản làm lại chưa có M29, NPC 168–170, cửa hàng Lôi Đài hay server Đấu Trường.

@@ -5,13 +5,16 @@ Phiên **PL1** (20/11, game 1.1.0): tiheo1 trên điện thoại (Frida ghi gói
 ## Chạm vào người chơi khác
 
 - Chạm vào nhân vật chỉ **chọn** họ (mũi tên đỏ trên đầu, ô mục tiêu ở giữa phía trên có avatar, cấp, HP). Chạm vào **avatar trong ô mục tiêu** mới mở menu. Cả hai không gửi gói nào. [Đo PL1]
-- Menu có 5 nút: **Khiêu chiến** (xám ở Rìa Hồng Giang), **Kết bạn**, **Xem thông tin**, **Báo cáo**, **Chặn chat**. Không có Giao dịch. [Đo PL1]
+- Menu có 5 nút: **Khiêu chiến** (chỉ sáng trong Đấu Trường M29, xám ở Rìa Hồng Giang và Làng Thanh Khê), **Kết bạn**, **Xem thông tin**, **Báo cáo**, **Chặn chat** (đổi thành **Bỏ chặn chat** khi đã chặn). Không có Giao dịch. [Đo PL1, MN2]
+- **Không có PK trên bản đồ.** Ở Làng Thanh Khê, đang chọn akaito mà bấm nút kiếm thì nhân vật chỉ quay mặt, không gửi gói nào, không vào trận. Đánh nhau giữa người chơi chỉ có qua Khiêu chiến trong Đấu Trường. [Đo MN2]
 
 | Nút | Gửi | Server trả | Người kia nhận |
 |---|---|---|---|
-| Xem thông tin | `c2s/9` = `string tên; u8 0x6b; i32 -1` | `s2c/9` 865 byte (chỉ số, trang bị; byte đầu `0x6b` như gói gửi), bảng "Thông tin" | không gì |
+| Xem thông tin | `c2s/9` = `string tên; u8 0x6b; i32 -1` | `s2c/9` cùng bố cục với `s2c/9` lúc đăng nhập ([user-data](../user-data.md#đuôi-s2c9)), byte đầu `0x6b` như gói gửi; 865 byte (PL1), 928 byte (mania4, CS1). Đủ 10 chỉ số của thẻ Chỉ số: tiềm năng gốc `stats[0..3]`, phần đồ cộng `stats[4..7]`, Tấn công, P.Thủ, Chính xác, Né tránh, Chí mạng trong `combat`, Sinh lực = `maxHp`; cả 8 ô trang bị với dòng chỉ số; sứ quân ("Chiến"). Danh sách kỹ năng rỗng, x, y, điểm tiềm năng và điểm kỹ năng bằng 0. Bảng "Thông tin" | không gì |
 | Kết bạn | `c2s/1197` = `i32 idNgườiChơi` (akaito 254) | `s2c/1256` "Đã thêm akaito vào danh sách bạn bè." | không gì: kết bạn một chiều, không hỏi |
-| Khiêu chiến, Báo cáo, Chặn chat | chưa bấm | | |
+| Khiêu chiến | Trong Đấu Trường: `c2s/16` ([Khiêu chiến tự do](20-dau-truong.md#khiêu-chiến-tự-do)). Ngoài Đấu Trường nút xám, bấm vào thì client tự hiện "Chỉ khiêu chiến được trong Đấu Trường", không gửi gói nào (MN2, Làng Thanh Khê). Bot gửi thẳng `c2s/16` từ M1 thì server cũng trả `s2c/1256` đúng câu đó (DT3) | | |
+| Báo cáo | `c2s/1285` khi bấm Gửi, chưa gửi lần nào. Hộp thoại xem [09-players-chat](09-players-chat.md#chặn-chat-và-báo-cáo) | | |
+| Chặn chat / Bỏ chặn chat | `c2s/1284 (01 hay 02, id)` ([09-players-chat](09-players-chat.md#chặn-chat-và-báo-cáo)) | `s2c/1284` danh sách chặn mới | không gì; chặn chỉ ẩn bong bóng chat ở máy người chặn |
 
 ## Bạn bè và chat riêng
 
