@@ -1,0 +1,130 @@
+using System;
+using Games.Core.AutoFarm;
+using Games.Core.Auth;
+using Games.Core.Craft;
+using Games.Core.Items;
+using Games.Core.Mail;
+using Games.Core.Quest;
+using Games.Core.Smith;
+using NUnit.Framework;
+
+namespace Games.Tests
+{
+    /// <summary>
+    /// Luật theo loại cửa sổ của <see cref="SmithBench"/> (strategy: Nâng cấp, Luyện đá, 2 ô, Linh thú) và chữ của các enum lỗi
+    /// (<c>*ErrorText.Of</c>): giữ đúng giá trị trước khi tách. Không dùng Unity: chạy cả bằng <c>dotnet test</c>.
+    /// </summary>
+    public class SmithBenchTests
+    {
+        static SmithBench Bench(SmithMode mode) => new SmithBench(mode, id => new ItemDef { id = id, type = 99, name = "x" });
+
+        [TestCase(SmithMode.Upgrade, SmithJob.Upgrade, "Nâng cấp [thường]", SmithSpec.Window.UpgradePrompt, 18, "Nâng cấp", "Bắt đầu")]
+        [TestCase(SmithMode.Careful, SmithJob.Upgrade, "Nâng cấp [cẩn thận]", SmithSpec.Window.UpgradePrompt, 18, "Nâng cấp", "Bắt đầu")]
+        [TestCase(SmithMode.Transmute, SmithJob.Transmute, "Chuyển hoá trang bị", SmithSpec.Window.TransmutePrompt, 18, "Chuyển hoá", "Bắt đầu")]
+        [TestCase(SmithMode.Split, SmithJob.Split, "Tách đá trang bị", SmithSpec.Window.SplitPrompt, 0, "Nâng cấp", "Bắt đầu")]
+        [TestCase(SmithMode.FuseLock, SmithJob.Fuse, "Luyện đá [Xu khóa]", SmithSpec.Window.FusePrompt, 24, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.FuseXu, SmithJob.Fuse, "Luyện đá [Xu]", SmithSpec.Window.FusePrompt, 24, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.Reelement, SmithJob.Reelement, "Đổi hệ trang bị", SmithSpec.Window.ReelementPrompt, 2, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.RingMerge, SmithJob.RingMerge, "Ghép Nhẫn Luyện Ngục", SmithSpec.Window.RingMergePrompt, 2, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.SpiritOpen, SmithJob.SpiritOpen, "Khai Linh", SmithSpec.Window.SpiritOpenPrompt, 2, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.SpiritWash, SmithJob.SpiritWash, "Tẩy Linh", SmithSpec.Window.SpiritWashPrompt, 2, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.SpiritRelease, SmithJob.SpiritRelease, "Phóng sinh", SmithSpec.Window.SpiritReleasePrompt, 1, "Kết hợp", "Kết hợp")]
+        public void Each_window_keeps_its_job_title_prompt_and_grid(SmithMode mode, SmithJob job, string title, string prompt, int grid, string tab, string start)
+        {
+            SmithBench b = Bench(mode);
+            Assert.AreEqual(job, b.Job);
+            Assert.AreEqual(title, b.Title);
+            Assert.AreEqual(prompt, b.Prompt);
+            Assert.AreEqual(prompt, b.Text, "chữ lúc mở là lời nhắc");
+            Assert.AreEqual(grid, b.GridSize);
+            Assert.AreEqual(tab, b.TabLabel);
+            Assert.AreEqual(start, b.StartLabel);
+        }
+
+        [TestCase(SmithMode.Upgrade, false, false, false, true, true)]
+        [TestCase(SmithMode.Careful, false, false, false, true, true)]
+        [TestCase(SmithMode.Transmute, false, false, false, true, false)]
+        [TestCase(SmithMode.Split, false, false, false, false, false)]
+        [TestCase(SmithMode.FuseLock, true, false, false, false, false)]
+        [TestCase(SmithMode.FuseXu, true, false, false, false, false)]
+        [TestCase(SmithMode.Reelement, false, true, false, false, false)]
+        [TestCase(SmithMode.RingMerge, false, true, false, false, false)]
+        [TestCase(SmithMode.SpiritOpen, false, true, true, false, false)]
+        [TestCase(SmithMode.SpiritWash, false, true, true, false, false)]
+        [TestCase(SmithMode.SpiritRelease, false, true, true, false, false)]
+        public void Window_kind_flags_follow_the_mode(SmithMode mode, bool fuse, bool pair, bool spirit, bool rightSlot, bool previewAfter)
+        {
+            SmithBench b = Bench(mode);
+            Assert.AreEqual(fuse, b.IsFuse);
+            Assert.AreEqual(pair, b.IsPair);
+            Assert.AreEqual(spirit, b.IsSpirit);
+            Assert.AreEqual(fuse || pair, b.IsGrid);
+            Assert.AreEqual(spirit, b.AsksWhenEmpty);
+            Assert.AreEqual(rightSlot, b.HasRightSlot);
+            Assert.AreEqual(previewAfter, b.WantsPreviewAfterResult);
+        }
+
+        [Test]
+        public void An_unknown_mode_falls_back_to_plain_upgrade()
+        {
+            SmithBench b = Bench((SmithMode)99);
+            Assert.AreEqual((SmithJob.Upgrade, SmithSpec.Window.Upgrade, SmithSpec.UpgradeSlots), (b.Job, b.Title, b.GridSize));
+        }
+
+        [Test]
+        public void Smith_errors_keep_the_old_sentences()
+        {
+            Assert.IsNull(SmithErrorText.Of(SmithError.None));
+            Assert.AreEqual("", SmithErrorText.Of(SmithError.NothingPlaced));
+            Assert.AreEqual("Vật phẩm đã thay đổi, vui lòng chọn lại.", SmithErrorText.Of(SmithError.ItemChanged));
+            Assert.AreEqual("Vật phẩm này đã được chọn rồi", SmithErrorText.Of(SmithError.AlreadyPicked));
+            Assert.AreEqual("Vật phẩm không phù hợp", SmithErrorText.Of(SmithError.NotSuitable));
+            Assert.AreEqual("Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá", SmithErrorText.Of(SmithError.TransmuteNeed));
+            Assert.AreEqual("Tối đa 18 viên đá", SmithErrorText.Of(SmithError.GridFull, 18));
+            Assert.AreEqual("Cần chọn đá số lượng 2 đến 24", SmithErrorText.Of(SmithError.FuseGridFull));
+            Assert.AreEqual("Cần chọn trang bị đã nâng cấp", SmithErrorText.Of(SmithError.NotUpgraded));
+            Assert.AreEqual("Đã đủ nguyên liệu cần thiết", SmithErrorText.Of(SmithError.Enough));
+            Assert.AreEqual("Chưa đủ nguyên liệu. Vui lòng thử lại!", SmithErrorText.Of(SmithError.NotEnough));
+        }
+
+        [Test]
+        public void Every_error_member_has_a_sentence()
+        {
+            foreach (SmithError e in Enum.GetValues(typeof(SmithError)))
+                if (e != SmithError.None && e != SmithError.NothingPlaced) Assert.IsNotEmpty(SmithErrorText.Of(e, 18), e.ToString());
+            foreach (CraftError e in Enum.GetValues(typeof(CraftError)))
+                if (e != CraftError.None && e != CraftError.NothingPlaced) Assert.IsNotEmpty(CraftErrorText.Of(e), e.ToString());
+            foreach (AccountError e in Enum.GetValues(typeof(AccountError)))
+                if (e != AccountError.None) Assert.IsNotEmpty(AccountErrorText.Of(e), e.ToString());
+            foreach (MailError e in Enum.GetValues(typeof(MailError)))
+                if (e != MailError.None) Assert.IsNotEmpty(MailErrorText.Of(e), e.ToString());
+            foreach (AutoFarmError e in Enum.GetValues(typeof(AutoFarmError)))
+                if (e != AutoFarmError.None && e != AutoFarmError.Handled) Assert.IsNotEmpty(AutoFarmErrorText.Of(e, 10), e.ToString());
+            foreach (QuestPathError e in Enum.GetValues(typeof(QuestPathError)))
+                if (e != QuestPathError.None) Assert.IsNotEmpty(QuestPathErrorText.Of(e), e.ToString());
+            Assert.IsNotEmpty(AttributeErrorText.Of(AttributeError.BadAmount));
+        }
+
+        [Test]
+        public void Craft_errors_keep_the_old_sentences()
+        {
+            Assert.IsNull(CraftErrorText.Of(CraftError.None));
+            Assert.AreEqual("", CraftErrorText.Of(CraftError.NothingPlaced));
+            Assert.AreEqual("Đã đủ nguyên liệu cần thiết\nchữ cửa sổ", CraftErrorText.Of(CraftError.Enough, "chữ cửa sổ"));
+            Assert.AreEqual("Cần 20 Băng Tâm (đang có 2)", CraftErrorText.Of(new CraftRefusal(CraftError.IceLack, 20, "Băng Tâm", 2), ""));
+            Assert.AreEqual("Chưa đủ nguyên liệu. Vui lòng thử lại!", CraftErrorText.Of(CraftError.NotEnough));
+        }
+
+        [Test]
+        public void Quest_path_and_auto_errors_keep_the_old_sentences()
+        {
+            Assert.AreEqual("Bước này không tự tìm đường được", QuestPathErrorText.Of(QuestPathError.NotRoutable));
+            Assert.AreEqual("Không tìm được đường tới đích", QuestPathErrorText.Of(QuestPathError.NoRoute));
+            Assert.AreEqual("Bị kẹt, đã dừng tìm đường", QuestPathErrorText.Of(QuestPathError.Stuck));
+            Assert.AreEqual("Hãy chọn ít nhất một loại quái.", AutoFarmErrorText.Of(AutoFarmError.PickMob));
+            Assert.AreEqual("Đạt cấp 12 để dùng tự động.", AutoFarmErrorText.Of(AutoFarmError.LevelTooLow, 12));
+            Assert.AreEqual("", AutoFarmErrorText.Of(AutoFarmError.Handled));
+            Assert.AreEqual("Chưa chọn vật phẩm để gửi!", MailErrorText.Of(MailError.NoItem));
+        }
+    }
+}

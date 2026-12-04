@@ -4,7 +4,7 @@ namespace Games.Core.Art
     {
         int _entry, _sub;
 
-        public FxAction Action { get; private set; }
+        public FxAction? Action { get; private set; }
         public int Entry => _entry;
 
         public int Step => Action == null || Action.Length == 0 ? -1 : Action.StepAt(_entry);

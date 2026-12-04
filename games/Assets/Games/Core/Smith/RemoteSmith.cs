@@ -56,10 +56,10 @@ namespace Games.Core.Smith
             });
         }
 
-        public event Action<SmithQuote> Quoted;
-        public event Action<SmithResult> Finished;
-        public event Action<SmithPreview> Previewed;
-        public event Action<string> Refused;
+        public event Action<SmithQuote>? Quoted;
+        public event Action<SmithResult>? Finished;
+        public event Action<SmithPreview>? Previewed;
+        public event Action<string>? Refused;
 
         /// <summary>Số yêu cầu đã gửi chưa có trả lời.</summary>
         public int Pending => _pending;

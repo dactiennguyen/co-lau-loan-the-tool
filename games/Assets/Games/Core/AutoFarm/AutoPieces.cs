@@ -92,7 +92,7 @@ namespace Games.Core.AutoFarm
             return read;
         }
 
-        static int[] Order(string v, int n)
+        static int[]? Order(string v, int n)
         {
             string[] p = v.Split(',');
             if (p.Length != n) return null;
@@ -113,7 +113,7 @@ namespace Games.Core.AutoFarm
         /// <summary><c>sqa.a(String, 30)</c> 0x27b33b4 rồi <c>sqc.a(int)</c> 0x19d1b64: trim, rỗng thì 30, còn lại kẹp 1…100.</summary>
         public static int PotionPct(string text)
         {
-            string t = text?.Trim();
+            string? t = text?.Trim();
             if (string.IsNullOrEmpty(t)) return FarmWindow.PotionEmpty;
             if (!long.TryParse(t, NumberStyles.None, CultureInfo.InvariantCulture, out long v)) return FarmWindow.PotionEmpty;
             return (int)Math.Max(FarmWindow.PotionMin, Math.Min(FarmWindow.PotionMax, v));

@@ -97,7 +97,7 @@ namespace Games.Tests
                     MobInfo kind = world.Mobs.FirstOrDefault(m => m.Name == "Gà Điên");
                     Assert.IsNotNull(kind, "có Gà Điên trên bản đồ");
                     var run = new AutoSettings { Mobs = new List<int> { (int)kind.MobId } };
-                    Assert.IsNull(farm.StartPressed(run, ch.Info.Character.Level, map.id, players.Zone, NowMs(clock)));
+                    Assert.AreEqual(AutoFarmError.None, farm.StartPressed(run, ch.Info.Character.Level, map.id, players.Zone, NowMs(clock)));
                     farm.Begin(run, map.id, players.Zone);
                     NetKit.Until(net, () => farm.Phase == AutoFarmPhase.Seeking || !farm.Active, "server cho chạy tự động");
                     Assert.AreEqual(AutoFarmPhase.Seeking, farm.Phase, string.Join("; ", notices));

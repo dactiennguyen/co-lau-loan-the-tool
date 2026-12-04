@@ -59,19 +59,19 @@ namespace Games.Core.Welfare
         }
 
         /// <summary>Kết quả nhập mã: được hay không, lời của server.</summary>
-        public event Action<bool, string> GiftCodeResult;
+        public event Action<bool, string>? GiftCodeResult;
 
         /// <summary>Server bảo mở cửa sổ Phúc lợi ở tab Giftcode (GiftCodeOpen, sau dòng "Mã quà tặng" của Hương Lão).</summary>
-        public event Action GiftCodeOpened;
+        public event Action? GiftCodeOpened;
 
         /// <summary>WelfareInfo hay WelfareDots vừa tới (<see cref="Info"/>, <see cref="Dots"/> đã đổi).</summary>
-        public event Action Changed;
+        public event Action? Changed;
 
         /// <summary>Kết quả một lần điểm danh hay nhận.</summary>
-        public event Action<WelfareResult> Result;
+        public event Action<WelfareResult>? Result;
 
         /// <summary>Bảng Phúc lợi mới nhất của server; null khi phiên này chưa nhận.</summary>
-        public WelfareInfo Info { get; private set; }
+        public WelfareInfo? Info { get; private set; }
 
         /// <summary>Mặt nạ chấm đỏ mới nhất. Server chỉ gửi lúc vào game khi khác 0, rồi mỗi khi đổi; chưa nhận là 0.</summary>
         public int Dots { get; private set; }

@@ -9,11 +9,11 @@ namespace Games.Core.Auth
     public readonly struct AuthReply
     {
         public readonly bool Ok;
-        public readonly string Username;
-        public readonly string FullName;
-        public readonly string Error;
+        public readonly string? Username;
+        public readonly string? FullName;
+        public readonly string? Error;
 
-        public AuthReply(bool ok, string username, string fullName, string error)
+        public AuthReply(bool ok, string? username, string? fullName, string? error)
         {
             Ok = ok;
             Username = username;
@@ -99,8 +99,8 @@ namespace Games.Core.Auth
         }
 
         public static byte[] AuthResult(AuthReply reply) => reply.Ok
-            ? new PacketWriter().U8(1).Str(reply.Username).Str(reply.FullName).ToArray()
-            : new PacketWriter().U8(0).Str(reply.Error).ToArray();
+            ? new PacketWriter().U8(1).Str(reply.Username!).Str(reply.FullName!).ToArray()
+            : new PacketWriter().U8(0).Str(reply.Error!).ToArray();
 
         /// <summary>EnterResult (S2C 5): <c>u8 0</c> chưa có nhân vật, <c>u8 1</c> có (CharacterInfo, Map… theo sau).</summary>
         public static bool EnterResult(byte[] payload)
@@ -113,11 +113,11 @@ namespace Games.Core.Auth
         }
 
         /// <summary>CreateResult (S2C 7): thành công <c>u8 1</c> + khối nhân vật; không <c>u8 0, str câu báo lỗi</c>.</summary>
-        public static (CharacterBlock character, string error) CreateResult(byte[] payload)
+        public static (CharacterBlock? character, string? error) CreateResult(byte[] payload)
         {
             var r = new PacketReader(payload);
             int ok = r.U8();
-            (CharacterBlock, string) result;
+            (CharacterBlock?, string?) result;
             if (ok == 1) result = (CharacterBlock.Read(r), null);
             else if (ok == 0) result = (null, r.Str());
             else throw new FormatException($"Kết quả tạo nhân vật lạ: {ok}");

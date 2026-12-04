@@ -11,7 +11,7 @@ namespace Games.Core.Lucky
     public sealed class RemoteLuckyFlip
     {
         readonly Func<int, byte[], bool> _send;
-        LuckyResult _unclaimed;
+        LuckyResult? _unclaimed;
 
         public RemoteLuckyFlip(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 
@@ -28,16 +28,16 @@ namespace Games.Core.Lucky
         }
 
         /// <summary>Server trả lời một lần bấm (được hay không).</summary>
-        public event Action<LuckyResult> Result;
+        public event Action<LuckyResult>? Result;
 
         /// <summary>Gửi một lần bấm: <paramref name="mode"/> <see cref="LuckyMessages.Single"/> hay <see cref="LuckyMessages.Batch"/>,
         /// ô 0–8. False khi không gửi được (mất kết nối).</summary>
         public bool Send(int mode, int cell) => _send(Opcodes.C2S.LuckyFlip, LuckyMessages.Flip(mode, cell));
 
         /// <summary>Lấy và xoá kết quả tới lúc chưa ai nghe; null nếu không có.</summary>
-        public LuckyResult TakeResult()
+        public LuckyResult? TakeResult()
         {
-            LuckyResult v = _unclaimed;
+            LuckyResult? v = _unclaimed;
             _unclaimed = null;
             return v;
         }

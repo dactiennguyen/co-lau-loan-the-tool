@@ -16,7 +16,7 @@ namespace Games.Core.AutoFarm
     {
         readonly IAutoTransport _transport;
 
-        public AutoFarmController(IAutoTransport transport, AutoPlayConfig play = null)
+        public AutoFarmController(IAutoTransport transport, AutoPlayConfig? play = null)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             Play = play ?? new AutoPlayConfig();
@@ -27,14 +27,14 @@ namespace Games.Core.AutoFarm
 
         public int TargetMob = BattleFlowSpec.AutoStop.NoTarget;
         /// <summary>Status text, e.g. the pause notice (<c>sqb.Q</c>; read only by the uncalled getter <c>sqb.f()</c>).</summary>
-        public string StatusText;
+        public string? StatusText;
         public AutoFarmPhase Phase = AutoFarmPhase.Off;
         /// <summary>Time of the last stop, ms (<c>sqb.I</c>).</summary>
         public long StoppedAtMs;
         public bool HoldingKey;
 
         public readonly AutoClock Clock = new AutoClock();
-        public AutoSettings Running;
+        public AutoSettings? Running;
         public int Map = -1, Zone = -1;
         public int ChallengeFails;
         readonly Dictionary<long, long> _skipUntil = new Dictionary<long, long>();
@@ -83,21 +83,21 @@ namespace Games.Core.AutoFarm
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
         /// <summary>
         /// Bấm "Bắt đầu" / "Tiếp tục" (<c>sqa.j()</c>): tạm dừng thì chạy tiếp; đang chạy thì thôi; chưa chọn quái, thiếu cấp,
-        /// hết giờ thì trả lời báo. Trả null khi qua hết (người gọi lưu cài đặt, gọi <see cref="Begin"/>, đóng cửa sổ), "" khi
-        /// đã xử lý xong không cần báo.
+        /// hết giờ thì trả lỗi (chữ ở <see cref="AutoFarmErrorText"/>). Trả <see cref="AutoFarmError.None"/> khi qua hết (người gọi lưu cài
+        /// đặt, gọi <see cref="Begin"/>, đóng cửa sổ), <see cref="AutoFarmError.Handled"/> khi đã xử lý xong không cần báo.
         /// </summary>
-        public string StartPressed(AutoSettings s, int level, int map, int zone, long now)
+        public AutoFarmError StartPressed(AutoSettings s, int level, int map, int zone, long now)
         {
             if (Paused)
             {
                 Resume(map, zone, now);
-                return "";
+                return AutoFarmError.Handled;
             }
-            if (Active) return "";
-            if (s == null || s.Mobs.Count == 0) return FarmText.PickMob;
-            if (level < Clock.Level) return FarmText.Level(Clock.Level);
-            if (Clock.Known && Clock.Left(now) <= 0) return FarmText.OutOfTime;
-            return null;
+            if (Active) return AutoFarmError.Handled;
+            if (s == null || s.Mobs.Count == 0) return AutoFarmError.PickMob;
+            if (level < Clock.Level) return AutoFarmError.LevelTooLow;
+            if (Clock.Known && Clock.Left(now) <= 0) return AutoFarmError.OutOfTime;
+            return AutoFarmError.None;
         }
 
         /// <summary><c>sqb.a(sqc)</c> 0x19b58e4: giữ cài đặt, bản đồ, khu; C = 1; gửi gói bắt đầu.</summary>

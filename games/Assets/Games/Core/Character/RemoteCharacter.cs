@@ -35,7 +35,7 @@ namespace Games.Core.Character
             });
             r.On(Opcodes.S2C.BagSlots, f =>
             {
-                foreach ((int slot, ItemRow it) in CharacterMessages.BagSlots(f.Payload))
+                foreach ((int slot, ItemRow? it) in CharacterMessages.BagSlots(f.Payload))
                 {
                     if (it != null) _bag[slot] = it;
                     else _bag.Remove(slot);
@@ -65,7 +65,7 @@ namespace Games.Core.Character
         }
 
         /// <summary>CharacterInfo gần nhất; null khi chưa vào game.</summary>
-        public CharacterInfo Info { get; private set; }
+        public CharacterInfo? Info { get; private set; }
 
         /// <summary>Sức chứa túi (42 + ô Túi vải); 0 khi chưa nhận Bag.</summary>
         public int Capacity { get; private set; }
@@ -73,17 +73,17 @@ namespace Games.Core.Character
         /// <summary>Các ô túi có đồ, theo thứ tự ô.</summary>
         public IEnumerable<ItemRow> Bag => _bag.Values;
 
-        public ItemRow BagAt(int slot) => _bag.TryGetValue(slot, out ItemRow it) ? it : null;
+        public ItemRow? BagAt(int slot) => _bag.TryGetValue(slot, out ItemRow it) ? it : null;
 
         public IReadOnlyList<ItemRow> Equipment { get; private set; } = Array.Empty<ItemRow>();
         public IReadOnlyList<DurabilityRow> Durability { get; private set; } = Array.Empty<DurabilityRow>();
         public IReadOnlyList<EffectRow> Effects { get; private set; } = Array.Empty<EffectRow>();
 
         /// <summary>Kỹ năng của hệ nhân vật (gói Skills); null khi chưa nhận.</summary>
-        public IReadOnlyList<SkillRow> Skills { get; private set; }
+        public IReadOnlyList<SkillRow>? Skills { get; private set; }
 
         /// <summary>Một gói nhân vật hay túi đồ vừa tới.</summary>
-        public event Action Changed;
+        public event Action? Changed;
 
         /// <summary>Đăng xuất, mất kết nối: quên nhân vật cũ.</summary>
         public void Reset()

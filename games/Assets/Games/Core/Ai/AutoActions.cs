@@ -59,7 +59,7 @@ namespace Games.Core.Ai
         public AutoChoiceKind Kind;
         public Move Move;
         public int SkillId = -1;
-        public BattleItem Item;
+        public BattleItem? Item;
         public bool HpPotion;
         public double Score;
     }
@@ -150,9 +150,9 @@ namespace Games.Core.Ai
         }
 
         /// <summary>Hiệu ứng của kỹ năng <paramref name="id"/> ở cấp <paramref name="level"/> theo bảng kỹ năng; null khi bảng không có.</summary>
-        public static SkillEffect Effect(SkillTree tree, int id, int level)
+        public static SkillEffect? Effect(SkillTree? tree, int id, int level)
         {
-            SkillLevel l = tree?.Get(id)?.At(level);
+            SkillLevel? l = tree?.Get(id)?.At(level);
             if (l == null) return null;
             long key = ((long)id << 16) | (uint)level;
             lock (Cache)
@@ -165,7 +165,7 @@ namespace Games.Core.Ai
         }
 
         /// <summary>Các kỹ năng đã học của <paramref name="me"/> ở cấp của chúng (learnt_skills), bỏ các kỹ năng trong <paramref name="skip"/>.</summary>
-        public static List<SkillEffect> Learnt(SkillTree tree, Fighter me, ICollection<int> skip = null)
+        public static List<SkillEffect> Learnt(SkillTree? tree, Fighter me, ICollection<int>? skip = null)
         {
             var list = new List<SkillEffect>();
             if (tree == null || me?.Skills == null) return list;
@@ -175,7 +175,7 @@ namespace Games.Core.Ai
                 if (skip != null && skip.Contains(id)) continue;
                 int level = me.SkillLevel(id);
                 if (level < 1) continue;
-                SkillEffect e = Effect(tree, id, level);
+                SkillEffect? e = Effect(tree, id, level);
                 if (e != null) list.Add(e);
             }
             return list;
@@ -218,10 +218,10 @@ namespace Games.Core.Ai
         /// tăng chỉ số đã dùng (theo <see cref="BuffStat"/>), chưa hết thì không dùng lại.
         /// </summary>
         public static List<ScoredAction> Best(Board b, in AiSide me, in AiSide mob, AiStrategy s, IReadOnlyList<SkillEffect> skills,
-            IReadOnlyList<AiPotion> potions, int[] buffs = null, int[] rank = null)
+            IReadOnlyList<AiPotion> potions, int[]? buffs = null, int[]? rank = null)
         {
             var all = new List<ScoredAction>();
-            AiPick pick = AutoAi.BestMove(b, me, mob, s, rank);
+            AiPick? pick = AutoAi.BestMove(b, me, mob, s, rank);
             double perMana = me.SkillCost > 0 ? me.SkillDamage / me.SkillCost : 0;
             if (pick != null) all.Add(new ScoredAction { Kind = AutoChoiceKind.Swap, Move = pick.Move, Score = pick.Score });
             var castable = new List<SkillEffect>();

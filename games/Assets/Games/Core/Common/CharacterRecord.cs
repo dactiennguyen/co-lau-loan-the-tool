@@ -24,13 +24,13 @@ namespace Games.Core.Common
         public int level = 1;
         public string serverId = "";
         public int element;
-        public Appearance appearance = new Appearance();
+        public Appearance? appearance = new Appearance();
         public int hat, clothing, weapon;
         public bool hideHat;
         public int weaponLevel, weaponElement;
         public int wing, aura, pet;
         public bool flies;
-        public ClanTag clan;
+        public ClanTag? clan;
 
         public CharacterRecord Clone()
         {

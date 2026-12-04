@@ -53,14 +53,16 @@ namespace Games.Tests.EditMode
         [Test]
         public void Start_checks_in_order_paused_running_mobs_level_time()
         {
-            Assert.AreEqual(AutoFarmSpec.Text.PickMob, _farm.StartPressed(Mobs(), 50, 1, 0, 0));
-            Assert.AreEqual("Đạt cấp 10 để dùng tự động.", _farm.StartPressed(Mobs(7), 9, 1, 0, 0));
-            Assert.IsNull(_farm.StartPressed(Mobs(7), 10, 1, 0, 0), "đúng bằng cấp thì qua; chưa có giờ thì để server quyết");
+            Assert.AreEqual(AutoFarmError.PickMob, _farm.StartPressed(Mobs(), 50, 1, 0, 0));
+            Assert.AreEqual(AutoFarmError.LevelTooLow, _farm.StartPressed(Mobs(7), 9, 1, 0, 0));
+            Assert.AreEqual("Đạt cấp 10 để dùng tự động.", AutoFarmErrorText.Of(AutoFarmError.LevelTooLow, _farm.Clock.Level));
+            Assert.AreEqual(AutoFarmError.None, _farm.StartPressed(Mobs(7), 10, 1, 0, 0), "đúng bằng cấp thì qua; chưa có giờ thì để server quyết");
             _farm.Clock.Set(false, 0, 0, 0, 12, 0);
-            Assert.AreEqual("Đạt cấp 12 để dùng tự động.", _farm.StartPressed(Mobs(7), 11, 1, 0, 0), "cấp mở theo s2c/1276");
-            Assert.AreEqual(AutoFarmSpec.Text.OutOfTime, _farm.StartPressed(Mobs(7), 12, 1, 0, 0));
+            Assert.AreEqual(AutoFarmError.LevelTooLow, _farm.StartPressed(Mobs(7), 11, 1, 0, 0));
+            Assert.AreEqual("Đạt cấp 12 để dùng tự động.", AutoFarmErrorText.Of(AutoFarmError.LevelTooLow, _farm.Clock.Level), "cấp mở theo s2c/1276");
+            Assert.AreEqual(AutoFarmError.OutOfTime, _farm.StartPressed(Mobs(7), 12, 1, 0, 0));
             _farm.Clock.Set(false, 1, 0, 0, 12, 0);
-            Assert.IsNull(_farm.StartPressed(Mobs(7), 12, 1, 0, 0), "còn 1 ms là qua");
+            Assert.AreEqual(AutoFarmError.None, _farm.StartPressed(Mobs(7), 12, 1, 0, 0), "còn 1 ms là qua");
             Assert.IsEmpty(_io.Sent);
         }
 
@@ -74,7 +76,7 @@ namespace Games.Tests.EditMode
             Assert.AreEqual((5, 2), (_farm.Map, _farm.Zone));
             _farm.OnStatus(St(AutoMessages.Start, true), 0);
             Assert.AreEqual(AutoFarmPhase.Seeking, _farm.Phase);
-            Assert.AreEqual("", _farm.StartPressed(Mobs(7), 50, 5, 2, 0), "đang chạy: không làm gì");
+            Assert.AreEqual(AutoFarmError.Handled, _farm.StartPressed(Mobs(7), 50, 5, 2, 0), "đang chạy: không làm gì");
 
             _farm.Stop(0);
             _farm.Begin(Mobs(7), 5, 2);
@@ -92,7 +94,7 @@ namespace Games.Tests.EditMode
             Assert.AreEqual((AutoFarmPhase.Paused, AutoFarmSpec.Text.Paused), (_farm.Phase, _farm.StatusText));
             Assert.AreEqual((AutoMessages.Stop, AutoMessages.StopPlain), (_io.Sent[1].kind, _io.Sent[1].extra));
             Assert.IsFalse(_farm.Pause(), "đang tạm dừng");
-            Assert.AreEqual("", _farm.StartPressed(Mobs(), 1, 5, 0, 0), "Tiếp tục bỏ qua mọi kiểm");
+            Assert.AreEqual(AutoFarmError.Handled, _farm.StartPressed(Mobs(), 1, 5, 0, 0), "Tiếp tục bỏ qua mọi kiểm");
             Assert.AreEqual((AutoFarmPhase.Waiting, AutoMessages.Start), (_farm.Phase, _io.Sent[2].kind), "chạy tiếp gửi lại gói bắt đầu với cài đặt cũ");
             CollectionAssert.AreEqual(new[] { 7 }, _io.Sent[2].mobs);
             _farm.OnStatus(St(AutoMessages.Start, true), 0);

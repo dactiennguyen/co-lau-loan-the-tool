@@ -42,7 +42,7 @@ namespace Games.Core.Ai
         public Move Move;
         public double Score;
         public int Rank;
-        public Outcome Outcome;
+        public Outcome? Outcome;
     }
 
     /// <summary>
@@ -68,7 +68,7 @@ namespace Games.Core.Ai
         };
 
         /// <summary>Bảng kỹ năng (Resources/SkillTree.txt) để đọc hiệu ứng các kỹ năng đã học; null thì chỉ đổi chỗ và uống bình.</summary>
-        public SkillTree Tree { get; set; }
+        public SkillTree? Tree { get; set; }
 
         /// <summary>Trọng số quái thật chọn nước (mob_ai của battle.rs).</summary>
         public static MobAiWeights MobWeights => MobModel.Clone();
@@ -86,7 +86,7 @@ namespace Games.Core.Ai
 
         // docs/app/auto-fight-levels.md#học-giá-trị-quân
         /// <summary>Những gì các trận trước trong phiên đã thấy (<see cref="Meet"/>); null: trận không gắn, không nhớ.</summary>
-        AiMemory _memory;
+        AiMemory? _memory;
         readonly string[,] _keys = new string[2, Kinds];
 
         /// <summary>Gắn trận với nhân vật và loại quái: nạp những gì đã học ở các trận trước (<paramref name="memory"/>, của cả phiên),
@@ -156,7 +156,7 @@ namespace Games.Core.Ai
         /// là các viên nước đổi chỗ đã ăn (null với kỹ năng, bình). Sát thương mỗi kiếm (bỏ đòn gấp đôi), máu mỗi tim (bỏ khi chạm
         /// đỉnh), nội lực mỗi âm dương, sức mạnh mỗi đào, sát thương kỹ năng.
         /// </summary>
-        public void Observe(MoveResult r, Outcome o, Fighter before, int side)
+        public void Observe(MoveResult r, Outcome? o, Fighter before, int side)
         {
             if (r == null || before == null || r.Item >= 0 || side < 0 || side > 1) return;
             // Kỹ năng tăng chỉ số của mình: nhớ ⌈lượt / 2⌉ lượt của mình (runner_v3), kể cả khi gói không có dòng của mình.
@@ -242,7 +242,7 @@ namespace Games.Core.Ai
                     _lastSkill = a.SkillId;
                     return new AutoChoice { Kind = AutoChoiceKind.Skill, SkillId = a.SkillId };
                 case AutoChoiceKind.Item:
-                    Drank(a.Item.Slot, a.HpPotion);
+                    Drank(a.Item!.Slot, a.HpPotion);
                     return new AutoChoice { Kind = AutoChoiceKind.Item, Slot = a.Item.Slot, HpPotion = a.HpPotion };
                 default:
                     return new AutoChoice { Kind = AutoChoiceKind.Swap, Move = a.Move };
@@ -346,7 +346,7 @@ namespace Games.Core.Ai
             return next;
         }
 
-        static int MoveRank(Board t, int[] rank)
+        static int MoveRank(Board t, int[]? rank)
         {
             if (rank == null) return 0;
             bool[] first = Rules.FindRuns(t, out _);
@@ -365,10 +365,10 @@ namespace Games.Core.Ai
         /// nước được thêm lượt không bị đáp, ở Thông minh đáng thêm nước tốt nhất sau nó. Hai nước bằng điểm: nước ăn loại quân xếp trước
         /// trong <paramref name="rank"/> thắng.
         /// </summary>
-        public static AiPick BestMove(Board b, in AiSide me, in AiSide mob, AiStrategy s, int[] rank = null)
+        public static AiPick? BestMove(Board b, in AiSide me, in AiSide mob, AiStrategy s, int[]? rank = null)
         {
             AiStrategy own = s.Lookahead != 0 ? s.Flat() : s;
-            AiPick best = null;
+            AiPick? best = null;
             foreach (Move m in Rules.LegalMoves(b))
             {
                 Board t = b.Clone();

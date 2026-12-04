@@ -220,9 +220,9 @@ namespace Games.UI.Screens
         void CraftPut(int slot, ItemStack raw)
         {
             if (_craft == null) return;
-            if (!ReferenceEquals(CraftBagItem(slot), raw)) { HudToast(SmithSpec.ItemChanged); return; }
-            string error = _craft.Put(slot, raw, CraftBagItem, CraftHave, _hud.State.Xu, _hud.State.XuLock);
-            if (error != null) HudToast(error);
+            if (!ReferenceEquals(CraftBagItem(slot), raw)) { HudToast(CraftErrorText.Of(CraftError.ItemChanged)); return; }
+            CraftRefusal refusal = _craft.Put(slot, raw, CraftBagItem, CraftHave, _hud.State.Xu, _hud.State.XuLock);
+            if (refusal.Error != CraftError.None) HudToast(CraftErrorText.Of(refusal, _craft.Text));
             DrawCraft();
         }
 
@@ -236,9 +236,9 @@ namespace Games.UI.Screens
         void CraftBegin()
         {
             if (_craft == null) return;
-            string check = _craft.StartCheck();
-            if (check == "") return;
-            if (check != null) { HudToast(check); return; }
+            CraftError check = _craft.StartCheck();
+            if (check == CraftError.NothingPlaced) return;
+            if (check != CraftError.None) { HudToast(CraftErrorText.Of(check)); return; }
             if (_craftBusy != null) return;
             if (_craftService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
             _craftBusy = UiKit.Loading(_current.transform, _craft.BusyText);

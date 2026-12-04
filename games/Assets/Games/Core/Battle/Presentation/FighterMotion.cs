@@ -6,9 +6,9 @@ namespace Games.Core.Battle.Presentation
 {
     public sealed class FighterMotion
     {
-        readonly Func<int, int> _length;
-        readonly Func<int, bool> _loops;
-        readonly Func<int, int> _rand;
+        readonly Func<int, int>? _length;
+        readonly Func<int, bool>? _loops;
+        readonly Func<int, int>? _rand;
         readonly int _motions;
         int _homeX, _homeY;
         int _hitsLeft, _delay, _pending, _speedX, _speedY, _targetX, _targetY, _hop, _lastStep, _dodgeX = BattleFighterSpec.Away;
@@ -22,17 +22,17 @@ namespace Games.Core.Battle.Presentation
         public int Tick { get; private set; }
         public int BallTick { get; private set; } = -1;
         public bool FacingAway { get; private set; }
-        public FighterMotion Opponent;
+        public FighterMotion? Opponent;
         public bool Roars;
 
-        public event Action<string> Sound;
-        public event Action<int> Effect;
-        public event Action<string> Text;
-        public event Action<int> StateSet;
-        public event Action Heavy;
+        public event Action<string>? Sound;
+        public event Action<int>? Effect;
+        public event Action<string>? Text;
+        public event Action<int>? StateSet;
+        public event Action? Heavy;
 
-        public FighterMotion(bool mob, int side, int x, int y, int w, int h, Func<int, int> length = null, int motions = 0, Func<int, bool> loops = null,
-            Func<int, int> rand = null)
+        public FighterMotion(bool mob, int side, int x, int y, int w, int h, Func<int, int>? length = null, int motions = 0, Func<int, bool>? loops = null,
+            Func<int, int>? rand = null)
         {
             _loops = loops;
             _rand = rand;

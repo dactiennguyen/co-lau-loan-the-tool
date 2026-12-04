@@ -63,7 +63,7 @@ namespace Games.Core.Match3
     {
         public static bool[] FindRuns(Board b, out int longest) => FindRuns(b, out longest, null);
 
-        public static bool[] FindRuns(Board b, out int longest, List<(short kind, int length)> runs)
+        public static bool[] FindRuns(Board b, out int longest, List<(short kind, int length)>? runs)
         {
             int n = b.Size;
             bool[] hit = new bool[n * n];
@@ -183,7 +183,7 @@ namespace Games.Core.Match3
             return added;
         }
 
-        public static Outcome Settle(Board b, IRefill refill, IReadOnlyList<int> removed = null)
+        public static Outcome Settle(Board b, IRefill? refill, IReadOnlyList<int>? removed = null)
         {
             int n = b.Size;
             var o = new Outcome();
@@ -227,7 +227,7 @@ namespace Games.Core.Match3
             return o;
         }
 
-        public static void Gravity(Board b, List<Fall> falls = null)
+        public static void Gravity(Board b, List<Fall>? falls = null)
         {
             int n = b.Size;
             for (int c = 0; c < n; c++)
@@ -248,7 +248,7 @@ namespace Games.Core.Match3
             }
         }
 
-        public static void Fill(Board b, IRefill refill, List<Spawn> spawns = null)
+        public static void Fill(Board b, IRefill? refill, List<Spawn>? spawns = null)
         {
             if (refill == null) return;
             int n = b.Size;

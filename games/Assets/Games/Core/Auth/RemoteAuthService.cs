@@ -30,7 +30,7 @@ namespace Games.Core.Auth
         }
 
         /// <summary>Khối nhân vật lúc vào game gần nhất (null khi chưa vào).</summary>
-        public CharacterBlock Entered { get; private set; }
+        public CharacterBlock? Entered { get; private set; }
 
         public Task<AuthResult> Register(RegisterForm form)
         {
@@ -57,7 +57,7 @@ namespace Games.Core.Auth
             AuthReply r = AuthMessages.AuthResult(f.Payload);
             if (!r.Ok) return AuthResult.Fail(r.Error);
             Entered = null;
-            return AuthResult.Success(new Session { Username = r.Username, FullName = r.FullName, Token = "", StartedAt = DateTime.UtcNow });
+            return AuthResult.Success(new Session { Username = r.Username!, FullName = r.FullName!, Token = "", StartedAt = DateTime.UtcNow });
         }
 
         public async Task<List<CharacterRecord>> Characters(Session session)
@@ -99,7 +99,7 @@ namespace Games.Core.Auth
             return new List<CharacterRecord> { ToRecord(Entered, _serverId) };
         }
 
-        public async Task<string> CreateCharacter(Session session, CharacterRecord character)
+        public async Task<string?> CreateCharacter(Session session, CharacterRecord character)
         {
             if (!_net.Connected) return "Mất kết nối máy chủ, hãy đăng nhập lại";
             byte[] payload = AuthMessages.CreateCharacter(character.name, Choices(character.appearance));
@@ -113,7 +113,7 @@ namespace Games.Core.Auth
                 Lost(e);
                 return e.Message;
             }
-            (CharacterBlock created, string error) = AuthMessages.CreateResult(f.Payload);
+            (CharacterBlock? created, string? error) = AuthMessages.CreateResult(f.Payload);
             if (created == null) return error;
             CharacterRecord server = ToRecord(created, character.serverId);
             character.name = server.name;
@@ -140,7 +140,7 @@ namespace Games.Core.Auth
         static string Unreachable() => UnreachableText;
 
         /// <summary>Lựa chọn ngoại hình theo thứ tự gói: giới tính, khuôn mặt, kiểu tóc, màu da, màu tóc, hệ.</summary>
-        public static byte[] Choices(Appearance a)
+        public static byte[] Choices(Appearance? a)
         {
             a = a ?? new Appearance();
             int[] v = { a.gender, a.face, a.hair, a.skin, a.hairTint, a.element };

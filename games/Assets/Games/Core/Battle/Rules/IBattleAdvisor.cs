@@ -11,7 +11,7 @@ namespace Games.Core.Battle.Rules
     {
         /// <summary>Kết quả một nước, trước khi áp: <paramref name="settled"/> là phần ăn quân client tự tính trên bàn (null với kỹ
         /// năng), <paramref name="before"/> là bên <paramref name="side"/> lúc chưa nhận kết quả.</summary>
-        void Observe(MoveResult result, Outcome settled, Fighter before, int side);
+        void Observe(MoveResult result, Outcome? settled, Fighter before, int side);
 
         /// <summary>Hành động cho lượt của mình: <paramref name="rejected"/> khi máy chủ vừa từ chối lần chọn trước,
         /// <paramref name="bonusLeft"/> số lượt được thêm còn lại.</summary>

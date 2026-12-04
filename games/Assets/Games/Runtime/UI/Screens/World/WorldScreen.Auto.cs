@@ -148,8 +148,8 @@ namespace Games.UI.Screens
         string OnAutoStart(AutoSettings s)
         {
             long now = AutoNow;
-            string r = AutoFarm.StartPressed(s, Level, MapId, ZoneNow, now);
-            if (r != null) return r;
+            AutoFarmError error = AutoFarm.StartPressed(s, Level, MapId, ZoneNow, now);
+            if (error != AutoFarmError.None) return AutoFarmErrorText.Of(error, AutoFarm.Clock.Level);
             HudPrefs.SaveAutoSettings(MapId, s.Write());
             s.Apply(AutoFarm.Play);
             AutoFarm.Play.MpPotion = HudPrefs.AutoMpPotion;

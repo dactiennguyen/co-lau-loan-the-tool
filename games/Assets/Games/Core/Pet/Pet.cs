@@ -6,7 +6,7 @@ namespace Games.Core.Pet
     public sealed class Pet
     {
         readonly PetSmoothing _smoothing = new PetSmoothing();
-        MapLayout _map;
+        MapLayout? _map;
         bool _hasMap;
         long _tick;
 

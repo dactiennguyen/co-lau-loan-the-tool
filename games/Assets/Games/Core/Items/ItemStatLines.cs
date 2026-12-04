@@ -25,11 +25,12 @@ namespace Games.Core.Items
             return list;
         }
 
-        public static PacketWriter Write(PacketWriter w, IReadOnlyList<KeyValuePair<int, int>> stats)
+        public static PacketWriter Write(PacketWriter w, IReadOnlyList<KeyValuePair<int, int>>? stats)
         {
             int n = stats?.Count ?? 0;
             w.U8(n);
-            for (int i = 0; i < n; i++) w.U8(stats[i].Key).U32((uint)System.Math.Max(0, stats[i].Value));
+            if (stats != null)
+                for (int i = 0; i < n; i++) w.U8(stats[i].Key).U32((uint)System.Math.Max(0, stats[i].Value));
             return w;
         }
     }

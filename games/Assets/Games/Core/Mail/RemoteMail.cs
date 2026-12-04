@@ -115,15 +115,15 @@ namespace Games.Core.Mail
         public bool Unread { get; private set; }
 
         /// <summary>Thư đã gửi (MailSentList gần nhất); null khi chưa xin.</summary>
-        public IReadOnlyList<SentMail> Sent { get; private set; }
+        public IReadOnlyList<SentMail>? Sent { get; private set; }
 
         public MailHeader Find(ulong id) => _mails.Find(m => m.Id == id);
 
         /// <summary>Nội dung thư đã mở (MailContent); null khi chưa nhận.</summary>
-        public MailContent Content(ulong id) => _contents.TryGetValue(id, out MailContent c) ? c : null;
+        public MailContent? Content(ulong id) => _contents.TryGetValue(id, out MailContent c) ? c : null;
 
         /// <summary>Có gói thư vừa tới.</summary>
-        public event Action Changed;
+        public event Action? Changed;
 
         /// <summary>Lấy và xoá các kết quả gửi thư (MailSendResult) chưa ai xử lý.</summary>
         public List<(bool sent, string text)> TakeSendResults()

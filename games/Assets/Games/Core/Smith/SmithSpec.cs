@@ -58,6 +58,13 @@ namespace Games.Core.Smith
         public const string ItemChanged = "Vật phẩm đã thay đổi, vui lòng chọn lại.";
         public const string NoItem = "Vật phẩm không tồn tại!";
 
+        /// <summary>Lời từ chối của server game gốc khi đặt món (docs/app/events/16-upgrade.md#từ-chối).</summary>
+        public const string NotSuitable = "Vật phẩm không phù hợp";
+        public const string TransmuteNeed = "Cần trang bị nguồn (đã cường hoá), trang bị đích (+0) và vật phẩm Chuyển hoá";
+
+        /// <summary>Lưới Nâng cấp hết chỗ.</summary>
+        public static string GridFull(int max) => $"Tối đa {max} viên đá";
+
         /// <summary>Bảng chi tiết của ô kết quả (<c>sqbm.o</c> 0x315d12c): tiêu đề "Cấp kế tiếp", không có nút.</summary>
         public const string NextLevel = "Cấp kế tiếp";
 

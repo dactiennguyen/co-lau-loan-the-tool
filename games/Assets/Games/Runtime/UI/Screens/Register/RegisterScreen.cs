@@ -249,12 +249,12 @@ namespace Games.UI.Screens
         void Validate(InputField changed)
         {
             if (App.skipValidation) return;
-            string e = null;
+            AccountError e = AccountError.None;
             if (changed == _username && _username.text.Length > 0) e = AccountRules.CheckUsername(_username.text);
             else if (changed == _confirm && _confirm.text.Length > 0) e = AccountRules.CheckConfirm(_password.text, _confirm.text);
             else if (changed == _fullName && _fullName.text.Length > 0) e = AccountRules.CheckFullName(_fullName.text);
             else if (changed == _email && _email.text.Length > 0) e = AccountRules.CheckEmail(_email.text);
-            _message.text = e ?? "";
+            _message.text = AccountErrorText.Of(e) ?? "";
         }
 
         async void Submit()

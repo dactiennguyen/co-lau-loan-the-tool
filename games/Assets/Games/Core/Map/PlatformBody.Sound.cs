@@ -5,7 +5,7 @@ namespace Games.Core.Map
     // docs/app/events/06-map-mobs.md#âm-thanh-rơi-và-chạm-đất
     public sealed partial class PlatformBody
     {
-        public Action<string> Sound;
+        public Action<string>? Sound;
         int _fallCount;
 
         public int FallCount => _fallCount;

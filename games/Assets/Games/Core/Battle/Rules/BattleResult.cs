@@ -155,8 +155,8 @@ namespace Games.Core.Battle.Rules
         public int LevelExpFrom, LevelExpTo;
         public int LevelUps, Wraps;
         public long ExpValue, PointsValue;
-        public ResultSparkle ExpSpark, PointsSpark, LevelSpark;
-        public Action<string> Sound;
+        public ResultSparkle? ExpSpark, PointsSpark, LevelSpark;
+        public Action<string>? Sound;
         public int Trough = BattleResultSpec.TroughW;
 
         public ResultDialogModel(BattleReward r, ResultLayout layout, int levelLine)

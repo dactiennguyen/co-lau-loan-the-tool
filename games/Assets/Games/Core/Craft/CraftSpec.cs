@@ -56,7 +56,7 @@ namespace Games.Core.Craft
         public const string Enough = "Đã đủ nguyên liệu cần thiết";
 
         /// <summary>Đặt Băng Tâm khi thiếu (đo CR1, <c>s2c/1256</c>): "Cần 20 Băng Tâm (đang có 2)".</summary>
-        public static string IceLack(int need, string name, long have) => $"Cần {need} {name} (đang có {have})";
+        public static string IceLack(int need, string? name, long have) => $"Cần {need} {name} (đang có {have})";
 
         /// <summary>Kết quả trong bảng chữ (<c>com.d.sqk.a(B, Array)</c> 0x2458f84 → <c>squ</c>): chung với Luyện đá, không theo tiêu đề.</summary>
         public const string Ok = "|2|Kết hợp thành công", Fail = "|1|Kết hợp thất bại";

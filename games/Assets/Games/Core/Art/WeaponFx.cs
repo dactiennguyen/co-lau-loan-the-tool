@@ -111,8 +111,8 @@ namespace Games.Core.Art
     {
         public int[] Glow = new int[4], Near = new int[4];
         public bool Smear;
-        public float[] Affine;
-        public WfxFlash[] Flash;
+        public float[]? Affine;
+        public WfxFlash[]? Flash;
     }
 
     public sealed class WfxSheet
@@ -121,12 +121,12 @@ namespace Games.Core.Art
         public float Length;
         public readonly float[] Reach = new float[WeaponFxSpec.MaxTier + 1];
         public readonly List<WfxSub> Subs = new List<WfxSub>();
-        public WfxStar Star;
+        public WfxStar? Star;
         public readonly Dictionary<string, WfxElement> Elements = new Dictionary<string, WfxElement>();
 
         public sealed class WfxElement
         {
-            public string Page;
+            public string? Page;
             public readonly WfxFrame[][] Loop = new WfxFrame[WeaponFxSpec.MaxTier + 1][];
             public readonly Dictionary<int, WfxFrame[]> Smear = new Dictionary<int, WfxFrame[]>();
         }
@@ -208,7 +208,7 @@ namespace Games.Core.Art
             return s;
         }
 
-        static WfxStar ParseStar(Dictionary<string, object> d)
+        static WfxStar? ParseStar(Dictionary<string, object> d)
         {
             if (!d.ContainsKey("periodSec") || !d.ContainsKey("durSec") || !d.ContainsKey("sizeLogical")) return null;
             var star = new WfxStar
@@ -227,7 +227,7 @@ namespace Games.Core.Art
             return star;
         }
 
-        static uint Rgb(object o)
+        static uint Rgb(object? o)
         {
             if (!(o is List<object> l) || l.Count < 3) return 0;
             return ((uint)Math.Round(Json.ToFloat(l[0])) & 0xFF) << 16 | ((uint)Math.Round(Json.ToFloat(l[1])) & 0xFF) << 8 | (uint)Math.Round(Json.ToFloat(l[2])) & 0xFF;
@@ -256,10 +256,10 @@ namespace Games.Core.Art
 
     static class Json
     {
-        public static object Parse(string s)
+        public static object? Parse(string s)
         {
             int i = 0;
-            object v = Value(s, ref i);
+            object? v = Value(s, ref i);
             return v;
         }
 
@@ -288,14 +288,14 @@ namespace Games.Core.Art
             while (i < s.Length && char.IsWhiteSpace(s[i])) i++;
         }
 
-        static object Value(string s, ref int i)
+        static object? Value(string s, ref int i)
         {
             Skip(s, ref i);
             if (i >= s.Length) throw new FormatException("JSON hết giữa chừng");
             char c = s[i];
             if (c == '{')
             {
-                var d = new Dictionary<string, object>();
+                var d = new Dictionary<string, object?>();
                 i++;
                 Skip(s, ref i);
                 if (s[i] == '}') { i++; return d; }
@@ -314,7 +314,7 @@ namespace Games.Core.Art
             }
             if (c == '[')
             {
-                var l = new List<object>();
+                var l = new List<object?>();
                 i++;
                 Skip(s, ref i);
                 if (s[i] == ']') { i++; return l; }

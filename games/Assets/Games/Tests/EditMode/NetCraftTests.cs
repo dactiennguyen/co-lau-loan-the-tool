@@ -105,8 +105,8 @@ namespace Games.Tests
                 shoes.Open(Have);
                 Assert.AreEqual("Giày Bậc I\nDa Bậc 1: 24/24\nGỗ Bậc 1: 24/24\nXu khóa hoặc Xu: 1.890", shoes.Text);
                 ItemRow leather = Find(ch, Leather), wood = Find(ch, Wood);
-                Assert.IsNull(shoes.Put(leather.Slot, At(leather.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock));
-                Assert.IsNull(shoes.Put(wood.Slot, At(wood.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock));
+                Assert.AreEqual(CraftError.None, shoes.Put(leather.Slot, At(leather.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock).Error);
+                Assert.AreEqual(CraftError.None, shoes.Put(wood.Slot, At(wood.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock).Error);
                 Assert.IsTrue(shoes.Ready);
                 Assert.IsTrue(craft.Craft(shoes.Recipe.Id, 1));
                 NetKit.Until(net, () => crafted.Count > 0, "CraftResult Giày Bậc I");
@@ -122,10 +122,10 @@ namespace Games.Tests
                 TestContext.Out.WriteLine("Lời cửa sổ: " + bench.Text.Replace("\n", " | "));
                 Assert.AreEqual("Nhẫn Bậc I\nQuặng Bậc 1: 30/24\nLinh Thạch Bậc 1: 24/24\nXu khóa hoặc Xu: 2.140", bench.Text);
                 ItemRow ore = Find(ch, Ore), jade = Find(ch, Jade);
-                Assert.IsNull(bench.Put(ore.Slot, At(ore.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock));
-                Assert.IsNull(bench.Put(jade.Slot, At(jade.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock));
+                Assert.AreEqual(CraftError.None, bench.Put(ore.Slot, At(ore.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock).Error);
+                Assert.AreEqual(CraftError.None, bench.Put(jade.Slot, At(jade.Slot), At, Have, (long)ch.Info.Xu, (long)ch.Info.XuLock).Error);
                 Assert.IsTrue(bench.Ready);
-                Assert.IsNull(bench.StartCheck());
+                Assert.AreEqual(CraftError.None, bench.StartCheck());
                 Assert.IsTrue(craft.Craft(bench.Recipe.Id, 1));
                 NetKit.Until(net, () => crafted.Count > 1, "CraftResult Nhẫn Bậc I");
                 Assert.AreEqual(1, crafted[1].Successes);

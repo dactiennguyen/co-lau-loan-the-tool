@@ -11,7 +11,7 @@ namespace Games.Core.AutoFarm
     public sealed class RemoteAuto
     {
         readonly Func<int, byte[], bool> _send;
-        AutoStatus _unclaimed;
+        AutoStatus? _unclaimed;
 
         public RemoteAuto(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 
@@ -26,14 +26,14 @@ namespace Games.Core.AutoFarm
             });
         }
 
-        public event Action<AutoStatus> Status;
+        public event Action<AutoStatus>? Status;
 
         /// <summary>Gửi một gói Auto đã dựng (<see cref="AutoMessages"/>); false khi mất kết nối.</summary>
         public bool Send(byte[] payload) => _send(Opcodes.C2S.Auto, payload);
 
-        public AutoStatus TakeStatus()
+        public AutoStatus? TakeStatus()
         {
-            AutoStatus v = _unclaimed;
+            AutoStatus? v = _unclaimed;
             _unclaimed = null;
             return v;
         }

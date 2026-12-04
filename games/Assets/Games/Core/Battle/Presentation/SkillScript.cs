@@ -50,7 +50,7 @@ namespace Games.Core.Battle.Presentation
         public readonly List<SkillSpawn> Spawns = new List<SkillSpawn>();
         public readonly List<SkillHit> Hits = new List<SkillHit>();
         public readonly List<SkillIcon> Icons = new List<SkillIcon>();
-        public SkillSword Sword;
+        public SkillSword? Sword;
         public int Wait;
     }
 
@@ -299,7 +299,7 @@ namespace Games.Core.Battle.Presentation
 
         static void LateHit(SkillPlan p, int t, int most) => p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, most, most - SkillScriptSpec.LateHitBars));
 
-        public static string CastSound(int code) => (code / BattleSkillSpec.Stride) switch
+        public static string? CastSound(int code) => (code / BattleSkillSpec.Stride) switch
         {
             1 => SkillScriptSpec.CastSounds[0],
             2 => SkillScriptSpec.CastSounds[1],
@@ -307,7 +307,7 @@ namespace Games.Core.Battle.Presentation
             _ => null,
         };
 
-        public static string SkillSound(int code)
+        public static string? SkillSound(int code)
         {
             int i = SkillScriptSpec.Sword.Codes.IndexOf(code);
             if (i >= 0) return SkillScriptSpec.Sword.Sounds[i];

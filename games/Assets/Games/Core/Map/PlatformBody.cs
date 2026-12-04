@@ -27,10 +27,10 @@ namespace Games.Core.Map
         public bool FacingRight = true;
         public int StateTicks;
         public long Steps;
-        public Action BeforeStep, AfterStep;
+        public Action? BeforeStep, AfterStep;
         public int JumpBuffer { get; private set; }
 
-        public Func<float> AlphaSource;
+        public Func<float>? AlphaSource;
         public float Alpha => AlphaSource?.Invoke() ?? _ticks.Alpha;
 
         PlatformBody(MapLayout layout, float x, float y, MoveState state)

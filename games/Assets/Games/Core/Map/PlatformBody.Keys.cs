@@ -10,7 +10,7 @@ namespace Games.Core.Map
         readonly bool[] _sideHeld = new bool[PhysicsSpec.Keys.Count];
         int _sideLast = -1;
 
-        public Action KeyTableCleared;
+        public Action? KeyTableCleared;
 
         public bool KeyFlag(int code)
         {
@@ -63,7 +63,7 @@ namespace Games.Core.Map
         // docs/app/events/06-map-mobs.md#nút-chém-khi-chọn-npc
         public bool WalkingTo { get; private set; }
 
-        public Func<int?> WalkGoal;
+        public Func<int?>? WalkGoal;
 
         public void WalkToward(int code)
         {

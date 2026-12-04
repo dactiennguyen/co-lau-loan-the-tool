@@ -1,0 +1,248 @@
+using System;
+using Games.Core.Character;
+using Games.Core.Items;
+using Window = Games.Core.Smith.SmithSpec.Window;
+
+namespace Games.Core.Smith
+{
+    public sealed partial class SmithBench
+    {
+        /// <summary>
+        /// Luật riêng của từng loại cửa sổ Pháp sư (strategy): tiêu đề, lời nhắc, số ô, món nào đặt được, kết quả Bắt đầu. Bốn loại:
+        /// <see cref="UpgradeRules"/> (<c>sqjf</c>: Nâng cấp, Chuyển hoá, Tách đá), <see cref="FuseRules"/> (<c>sqad</c>: Luyện đá),
+        /// <see cref="PairRules"/> (Đổi hệ, Ghép Nhẫn) và <see cref="SpiritRules"/> (Linh thú). Lớp lồng nên đọc/ghi được trạng thái
+        /// của <see cref="SmithBench"/> mà không mở ra ngoài.
+        /// </summary>
+        abstract class WindowRules
+        {
+            protected WindowRules(SmithMode mode, SmithJob job, string title, string prompt, int gridSize)
+            {
+                Mode = mode;
+                Job = job;
+                Title = title;
+                Prompt = prompt;
+                GridSize = gridSize;
+            }
+
+            public SmithMode Mode { get; }
+            public SmithJob Job { get; }
+            public string Title { get; }
+            public string Prompt { get; }
+            public int GridSize { get; }
+
+            public virtual bool IsFuse => false;
+            public virtual bool IsPair => false;
+            public virtual bool IsSpirit => false;
+            public virtual string TabLabel => SmithSpec.TabFuse;
+            public virtual bool WantsPreviewAfterResult => false;
+
+            /// <summary>Đặt món; trả lỗi, hay <see cref="SmithError.None"/> khi đã đặt (người gọi tăng <see cref="Version"/>).</summary>
+            public abstract SmithError Put(SmithBench b, int slot, ItemStack bag, int qty);
+
+            /// <summary>Chữ, cờ sẵn sàng và món ô trái/phải sau Bắt đầu; trả chỉ số món đầu tiên của <c>r.Items</c> còn lại cho lưới.</summary>
+            public abstract int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack);
+
+            /// <summary>Luật của cửa sổ <paramref name="mode"/>; giá trị lạ dùng Nâng cấp [thường] như trước.</summary>
+            public static WindowRules For(SmithMode mode) => mode switch
+            {
+                SmithMode.Careful => new UpgradeRules(mode, SmithJob.Upgrade, Window.Careful, Window.UpgradePrompt),
+                SmithMode.Transmute => new UpgradeRules(mode, SmithJob.Transmute, Window.Transmute, Window.TransmutePrompt),
+                SmithMode.Split => new UpgradeRules(mode, SmithJob.Split, Window.Split, Window.SplitPrompt),
+                SmithMode.FuseLock => new FuseRules(mode, Window.FuseLock),
+                SmithMode.FuseXu => new FuseRules(mode, Window.FuseXu),
+                SmithMode.Reelement => new PairRules(mode, SmithJob.Reelement, Window.Reelement, Window.ReelementPrompt),
+                SmithMode.RingMerge => new PairRules(mode, SmithJob.RingMerge, Window.RingMerge, Window.RingMergePrompt),
+                SmithMode.SpiritOpen => new SpiritRules(mode, SmithJob.SpiritOpen, Window.SpiritOpen, Window.SpiritOpenPrompt, SmithSpec.SpiritOpenSlots),
+                SmithMode.SpiritWash => new SpiritRules(mode, SmithJob.SpiritWash, Window.SpiritWash, Window.SpiritWashPrompt, SmithSpec.SpiritWashSlots),
+                SmithMode.SpiritRelease => new SpiritRules(mode, SmithJob.SpiritRelease, Window.SpiritRelease, Window.SpiritReleasePrompt,
+                    SmithSpec.SpiritReleaseSlots),
+                _ => new UpgradeRules(mode, SmithJob.Upgrade, Window.Upgrade, Window.UpgradePrompt),
+            };
+        }
+
+        /// <summary>
+        /// <c>sqjf</c>: Nâng cấp [thường] / [cẩn thận], Chuyển hoá, Tách đá. Ô trái là trang bị, lưới 18 ô (Tách đá 0) cho đá và một
+        /// bùa (Chuyển hoá: một vật phẩm Chuyển hoá), Chuyển hoá có thêm đích +0 ở ô phải.
+        /// </summary>
+        sealed class UpgradeRules : WindowRules
+        {
+            public UpgradeRules(SmithMode mode, SmithJob job, string title, string prompt)
+                : base(mode, job, title, prompt, mode == SmithMode.Split ? 0 : SmithSpec.UpgradeSlots)
+            {
+            }
+
+            bool Transmute => Mode == SmithMode.Transmute;
+            bool Split => Mode == SmithMode.Split;
+
+            public override string TabLabel => Transmute ? SmithSpec.TabTransmute : SmithSpec.TabUpgrade;
+            public override bool WantsPreviewAfterResult => Mode == SmithMode.Upgrade || Mode == SmithMode.Careful;
+
+            SmithError Refuse() => Transmute ? SmithError.TransmuteNeed : SmithError.NotSuitable;
+
+            public override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)
+            {
+                SmithError error = b.PrepareGridPut(slot, bag);
+                if (error != SmithError.None) return error;
+                int id = bag.ItemId;
+                if (ItemKinds.IsStone(id))
+                {
+                    if (Split || Transmute) return Refuse();
+                    return b.PutStones(slot, bag, qty, SmithError.GridFull);
+                }
+                if (b.IsEquipment(bag))
+                {
+                    if (Transmute && bag.Plus == 0) b.Target = Unit(slot, bag, 1, SmithRole.Stone);
+                    else if (Split && bag.Plus == 0) return SmithError.NotUpgraded;
+                    else
+                    {
+                        b.Main = Unit(slot, bag, 1, SmithRole.Stone);
+                        b.Preview = null;
+                    }
+                    return SmithError.None;
+                }
+                if (!Split && (Transmute ? IsTransmuter(id) : IsCharm(id)))
+                {
+                    SmithRole role = Transmute ? SmithRole.Transmuter : SmithRole.Charm;
+                    b.Grid.RemoveAll(p => p.Role == role);
+                    b.Grid.Add(Unit(slot, bag, role == SmithRole.Charm ? bag.Quantity : 1, role));
+                    return SmithError.None;
+                }
+                return Refuse();
+            }
+
+            public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
+            {
+                int next = 0;
+                b.Ready = false;
+                b.Text = Transmute ? r.Success ? SmithSpec.TransmuteOk : SmithSpec.TransmuteFail : r.Success ? SmithSpec.UpgradeOk : SmithSpec.UpgradeFail;
+                if (r.Items.Count > next)
+                {
+                    SmithPlaced? old = b.Main;
+                    b.Main = new SmithPlaced { Slot = r.Items[next].Slot, Item = stack(r.Items[next]), Role = SmithRole.Stone };
+                    if (old != null && old.Slot == b.Main.Slot && old.Item.ItemId == b.Main.Item.ItemId && b.Main.Item.Plus > old.Item.Plus)
+                        b.MainFlash = (old.Item.Plus, b.Main.Item.Plus);
+                    next++;
+                }
+                if (Transmute && r.Items.Count > next)
+                {
+                    SmithPlaced? old = b.Target;
+                    b.Target = new SmithPlaced { Slot = r.Items[next].Slot, Item = stack(r.Items[next]), Role = SmithRole.Stone };
+                    if (old != null && old.Slot == b.Target.Slot && b.Target.Item.Plus > old.Item.Plus) b.TargetFlash = (old.Item.Plus, b.Target.Item.Plus);
+                    next++;
+                }
+                return next;
+            }
+        }
+
+        /// <summary><c>sqad</c>: Luyện đá [Xu khóa] / [Xu]. Lưới 24 ô chỉ nhận đá; kết quả giữ cờ sẵn sàng (như <c>bq</c>).</summary>
+        sealed class FuseRules : WindowRules
+        {
+            public FuseRules(SmithMode mode, string title) : base(mode, SmithJob.Fuse, title, Window.FusePrompt, SmithSpec.FuseSlots)
+            {
+            }
+
+            public override bool IsFuse => true;
+
+            public override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)
+            {
+                SmithError error = b.PrepareGridPut(slot, bag);
+                if (error != SmithError.None) return error;
+                return ItemKinds.IsStone(bag.ItemId) ? b.PutStones(slot, bag, qty, SmithError.FuseGridFull) : SmithError.NotSuitable;
+            }
+
+            public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
+            {
+                b.Text = r.Success ? SmithSpec.FuseOk : SmithSpec.FuseFail;
+                return 0;
+            }
+        }
+
+        /// <summary>
+        /// Cửa sổ 2 ô của Chế tạo (project đặt, CR1 chưa đặt món lần nào): Đổi hệ nhận 1 trang bị và 1 chồng Linh Châu (cả chồng), đặt
+        /// món cùng vai thì thay món cũ; Ghép Nhẫn nhận 2 nhẫn Luyện Ngục. Server kiểm phần còn lại (cùng tầng, độ bền, số Linh Châu) ở lần
+        /// hỏi giá. Kết quả dùng chung lời của <c>sqad</c> (như Chế tạo, CraftSpec.Ok/Fail); món đã dùng nên cờ về 0.
+        /// </summary>
+        class PairRules : WindowRules
+        {
+            public PairRules(SmithMode mode, SmithJob job, string title, string prompt, int gridSize = SmithSpec.PairSlots)
+                : base(mode, job, title, prompt, gridSize)
+            {
+            }
+
+            public override bool IsPair => true;
+
+            public sealed override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)
+            {
+                if (bag == null) return SmithError.ItemChanged;
+                if (b.PlacedFrom(slot) > 0) return SmithError.AlreadyPicked;
+                b.DropReceived();
+                return PutOne(b, slot, bag);
+            }
+
+            protected virtual SmithError PutOne(SmithBench b, int slot, ItemStack bag)
+            {
+                int id = bag.ItemId;
+                if (Mode == SmithMode.Reelement)
+                {
+                    bool stone = IsLinhChau(id);
+                    if (!stone && !b.IsEquipment(bag)) return SmithError.NotSuitable;
+                    b.Grid.RemoveAll(p => p.Role == SmithRole.Stone && IsLinhChau(p.Item.ItemId) == stone);
+                    b.Grid.Add(Unit(slot, bag, stone ? bag.Quantity : 1, SmithRole.Stone));
+                    return SmithError.None;
+                }
+                if (!IsHellRing(id)) return SmithError.NotSuitable;
+                if (b.GridUnits >= b.GridSize) return SmithError.Enough;
+                b.Grid.Add(Unit(slot, bag, 1, SmithRole.Stone));
+                return SmithError.None;
+            }
+
+            public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
+            {
+                b.Text = r.Success ? SmithSpec.FuseOk : SmithSpec.FuseFail;
+                b.Ready = false;
+                return 0;
+            }
+        }
+
+        /// <summary>
+        /// Linh thú (project đặt): Khai Linh, Tẩy Linh (thú + vật phẩm của việc), Phóng sinh (thú). Mỗi vai một ô, đặt món cùng vai thì
+        /// thay món cũ; chồng vật phẩm đặt cả chồng. Kết quả hiện lời của server (có dòng chỉ số vừa mở).
+        /// </summary>
+        sealed class SpiritRules : PairRules
+        {
+            public SpiritRules(SmithMode mode, SmithJob job, string title, string prompt, int gridSize) : base(mode, job, title, prompt, gridSize)
+            {
+            }
+
+            public override bool IsSpirit => true;
+
+            /// <summary>
+            /// Vai của món: 0 thú cưng, 1 vật phẩm của việc (Khai Linh, Tẩy Linh), −1 không dùng được (trang bị khác, mọi món không phải
+            /// thú ở Phóng sinh). Mã Khai Linh Đan / Tẩy Linh Phù do server giữ (<c>smith.spirit.pill/wash</c>, admin sửa được), nên client
+            /// nhận mọi vật phẩm ở ô thứ hai và lần hỏi giá trả "Vật phẩm không phù hợp" nếu sai món.
+            /// </summary>
+            int Role(SmithBench b, int id)
+            {
+                if (b.IsPet(id)) return 0;
+                if (Mode == SmithMode.SpiritRelease || (b._def(id)?.IsEquipment ?? false)) return -1;
+                return 1;
+            }
+
+            protected override SmithError PutOne(SmithBench b, int slot, ItemStack bag)
+            {
+                int role = Role(b, bag.ItemId);
+                if (role < 0) return SmithError.NotSuitable;
+                b.Grid.RemoveAll(p => p.Role == SmithRole.Stone && Role(b, p.Item.ItemId) == role);
+                b.Grid.Add(Unit(slot, bag, role == 0 ? 1 : bag.Quantity, SmithRole.Stone));
+                return SmithError.None;
+            }
+
+            public override int TakeResult(SmithBench b, SmithResult r, Func<ItemRow, ItemStack> stack)
+            {
+                base.TakeResult(b, r, stack);
+                if (!string.IsNullOrEmpty(r.Text)) b.Text = (r.Success ? "|2|" : "|1|") + r.Text;
+                return 0;
+            }
+        }
+    }
+}

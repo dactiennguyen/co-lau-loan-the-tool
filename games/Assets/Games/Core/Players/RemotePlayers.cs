@@ -117,13 +117,13 @@ namespace Games.Core.Players
         /// <summary>Đồ trên đất của khu đang đứng, theo mã món trên đất.</summary>
         public IReadOnlyDictionary<ulong, GroundItemInfo> Ground => _ground;
 
-        public event Action<IReadOnlyList<ZoneRow>> ZonesReceived;
-        public event Action<int> ZoneChanged;
-        public event Action GroundChanged;
+        public event Action<IReadOnlyList<ZoneRow>>? ZonesReceived;
+        public event Action<int>? ZoneChanged;
+        public event Action? GroundChanged;
 
         /// <summary>Tin chat. Không ai nghe (đang trong trận, đang tải) thì giữ lại tối đa <see cref="BacklogMax"/> tin cho
         /// <see cref="TakeBacklog"/>.</summary>
-        public event Action<ChatMessage> ChatReceived;
+        public event Action<ChatMessage>? ChatReceived;
 
         public const int BacklogMax = 50;
         readonly List<ChatMessage> _backlog = new List<ChatMessage>();
