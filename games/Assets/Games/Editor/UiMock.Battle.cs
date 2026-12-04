@@ -66,7 +66,7 @@ namespace Games.EditorTools
             s = BattlePoses.Open(app, seed, stageWidth, null, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault,
                 parts[0].StartsWith("battle-pvp") ? BattlePoses.Rival() : null);
             await Task.Delay(50);
-            bool Input(BattleFlow f) => f.State == BattleFlow.Input && f.AcceptsInput;
+            bool Input(BattleFlow f) => f.State == BattleState.Input && f.AcceptsInput;
             switch (parts[0])
             {
                 case "battle":
@@ -79,11 +79,11 @@ namespace Games.EditorTools
                     BattlePoses.Resize(s, 0);
                     break;
                 case "battle-turn":
-                    Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Turn), "turn");
+                    Require(BattlePoses.StepUntil(s, f => f.State == BattleState.Turn), "turn");
                     BattlePoses.Step(s, 4);
                     break;
                 case "battle-turnshift":
-                    Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Turn), "turn");
+                    Require(BattlePoses.StepUntil(s, f => f.State == BattleState.Turn), "turn");
                     BattlePoses.Step(s, 28);
                     break;
                 case "battle-swap":
@@ -96,14 +96,14 @@ namespace Games.EditorTools
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 30);
                     Require(BattlePoses.PlayerMove(s), "move");
-                    Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Clear), "clear");
+                    Require(BattlePoses.StepUntil(s, f => f.State == BattleState.Clear), "clear");
                     BattlePoses.Step(s, arg);
                     break;
                 case "battle-fall":
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 30);
                     Require(BattlePoses.PlayerMove(s), "move");
-                    Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Drop), "drop");
+                    Require(BattlePoses.StepUntil(s, f => f.State == BattleState.Drop), "drop");
                     BattlePoses.Step(s, arg);
                     break;
                 case "battle-mobturn":
@@ -139,7 +139,7 @@ namespace Games.EditorTools
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 30);
                     Require(BattlePoses.Cast(s, 60), "cast");
-                    Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Skill), "skill");
+                    Require(BattlePoses.StepUntil(s, f => f.State == BattleState.Skill), "skill");
                     BattlePoses.Step(s, arg);
                     break;
                 case "battle-bag":

@@ -11,7 +11,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     let (Some(place), Some(slot)) = (rd.u8(), rd.u8()) else {
         return bad_layout(w, "ItemDetail").await;

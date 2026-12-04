@@ -154,8 +154,8 @@ namespace Games.UI.Screens
 
         static void ShopElement(Transform info, CharacterRecord c, float x, float y)
         {
-            int[] codes = CharacterOptionSpec.ElementIds;
-            int element = c == null ? -1 : Array.IndexOf(codes, c.element);
+            IReadOnlyList<int> codes = CharacterOptionSpec.ElementIds;
+            int element = c == null ? -1 : codes.IndexOf(c.element);
             if (element < 0) return;
             const float size = HudShopSpec.LineH - 4;
             Image icon = HudUi.Img(info, "ElementIcon", HudCommonSpec.Elements, x, y + (HudShopSpec.LineH - size) / 2, size, size);

@@ -4,12 +4,12 @@ using Games.Core.Net;
 namespace Games.Core.Lucky
 {
     /// <summary>Một thẻ của Lật hình may mắn: ô của lưới hay một món đã nhận (mã của server, tiền 40–42).</summary>
-    public struct LuckyCard
+    public readonly struct LuckyCard
     {
-        public uint ItemId;
-        public string Name;
-        public uint Quantity;
-        public bool Locked;
+        public readonly uint ItemId;
+        public readonly string Name;
+        public readonly uint Quantity;
+        public readonly bool Locked;
 
         public LuckyCard(uint item, string name, uint quantity, bool locked)
         {

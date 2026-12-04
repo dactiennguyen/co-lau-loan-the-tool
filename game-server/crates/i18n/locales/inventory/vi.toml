@@ -32,6 +32,10 @@ no_shop = "%{npc} không bán hàng"
 come_closer = "Hãy lại gần %{npc} để mua bán"
 not_sellable = "%{item} không bán được"
 sell_qty = "Số lượng từ 1 đến %{max}"
+# Túi vải (items::expand).
+bag_max = "Hành trang đã đạt tối đa %{max} ô"
+bag_need_level = "Phải dùng Túi vải cấp %{level} trước"
+bag_level_used = "Đã dùng Túi vải cấp %{level} rồi"
 
 bag_expanded = "Đã dùng %{item}: hành trang thêm %{added} ô (%{cap}/%{max} ô)"
 points_reset = "Đã dùng %{item}: nhận lại %{points} điểm tiềm năng"
@@ -47,3 +51,13 @@ unequipped = "Đã cởi %{item}"
 points_added = "%{stat} +%{count}"
 skill_learned = "%{skill} cấp %{level}"
 sold = "Đã bán %{qty} %{item} được %{amount} %{currency}"
+# Độ bền sau trận (items::wear).
+broken = "%{item} đã hỏng"
+nearly_broken = "%{item} sắp hỏng, hãy sửa"
+
+# Bốn chỉ số tiềm năng (PointStat, model::STATS), tên trong lời cộng điểm.
+[inventory.point_stat]
+power = "Cường Lực"
+agility = "Thân Pháp"
+inner = "Nội Lực"
+vitality = "Thể Lực"

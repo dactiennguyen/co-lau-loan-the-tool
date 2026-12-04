@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Battle.Rules;
-using FarmPhase = Games.Core.AutoFarm.AutoFarmSpec.Phase;
 using FarmText = Games.Core.AutoFarm.AutoFarmSpec.Text;
 
 namespace Games.Core.AutoFarm
@@ -17,7 +16,7 @@ namespace Games.Core.AutoFarm
     {
         readonly IAutoTransport _transport;
 
-        public AutoFarmController(IAutoTransport transport, AutoPlayConfig play = null)
+        public AutoFarmController(IAutoTransport transport, AutoPlayConfig? play = null)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             Play = play ?? new AutoPlayConfig();
@@ -28,14 +27,14 @@ namespace Games.Core.AutoFarm
 
         public int TargetMob = BattleFlowSpec.AutoStop.NoTarget;
         /// <summary>Status text, e.g. the pause notice (<c>sqb.Q</c>; read only by the uncalled getter <c>sqb.f()</c>).</summary>
-        public string StatusText;
-        public int Phase = BattleFlowSpec.AutoStop.Idle;
+        public string? StatusText;
+        public AutoFarmPhase Phase = AutoFarmPhase.Off;
         /// <summary>Time of the last stop, ms (<c>sqb.I</c>).</summary>
         public long StoppedAtMs;
         public bool HoldingKey;
 
         public readonly AutoClock Clock = new AutoClock();
-        public AutoSettings Running;
+        public AutoSettings? Running;
         public int Map = -1, Zone = -1;
         public int ChallengeFails;
         /// <summary>Số trận thua của lần chạy này (bấm Bắt đầu thì về 0; tạm dừng rồi chạy tiếp vẫn giữ).</summary>
@@ -45,13 +44,13 @@ namespace Games.Core.AutoFarm
         int _misses;
 
         /// <summary><c>sqb.a()</c>: đang tự động (cả lúc tạm dừng, trong trận).</summary>
-        public bool Active => Phase != FarmPhase.Off;
+        public bool Active => Phase != AutoFarmPhase.Off;
 
         /// <summary><c>sqb.b()</c>.</summary>
-        public bool Paused => Phase == FarmPhase.Paused;
+        public bool Paused => Phase == AutoFarmPhase.Paused;
 
         /// <summary><c>sqb.d()</c>: trong trận.</summary>
-        public bool Busy => Phase == FarmPhase.Battle || Phase == FarmPhase.BattleAlt;
+        public bool Busy => Phase == AutoFarmPhase.Battle || Phase == AutoFarmPhase.BattleAlt;
 
         void Post(byte[] payload) => _transport.Send(payload);
 
@@ -62,7 +61,7 @@ namespace Games.Core.AutoFarm
             if (_transport.PathWalking) _transport.StopPathWalk();
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             StatusText = null;
-            Phase = BattleFlowSpec.AutoStop.Idle;
+            Phase = AutoFarmPhase.Off;
             StoppedAtMs = nowMs;
         }
 
@@ -86,21 +85,21 @@ namespace Games.Core.AutoFarm
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
         /// <summary>
         /// Bấm "Bắt đầu" / "Tiếp tục" (<c>sqa.j()</c>): tạm dừng thì chạy tiếp; đang chạy thì thôi; chưa chọn quái, thiếu cấp,
-        /// hết giờ thì trả lời báo. Trả null khi qua hết (người gọi lưu cài đặt, gọi <see cref="Begin"/>, đóng cửa sổ), "" khi
-        /// đã xử lý xong không cần báo.
+        /// hết giờ thì trả lỗi (chữ ở <see cref="AutoFarmErrorText"/>). Trả <see cref="AutoFarmError.None"/> khi qua hết (người gọi lưu cài
+        /// đặt, gọi <see cref="Begin"/>, đóng cửa sổ), <see cref="AutoFarmError.Handled"/> khi đã xử lý xong không cần báo.
         /// </summary>
-        public string StartPressed(AutoSettings s, int level, int map, int zone, long now)
+        public AutoFarmError StartPressed(AutoSettings s, int level, int map, int zone, long now)
         {
             if (Paused)
             {
                 Resume(map, zone, now);
-                return "";
+                return AutoFarmError.Handled;
             }
-            if (Active) return "";
-            if (s == null || s.Mobs.Count == 0) return FarmText.PickMob;
-            if (level < Clock.Level) return FarmText.Level(Clock.Level);
-            if (Clock.Known && !Clock.Unlimited && Clock.Left(now) <= 0) return FarmText.OutOfTime;
-            return null;
+            if (Active) return AutoFarmError.Handled;
+            if (s == null || s.Mobs.Count == 0) return AutoFarmError.PickMob;
+            if (level < Clock.Level) return AutoFarmError.LevelTooLow;
+            if (Clock.Known && !Clock.Unlimited && Clock.Left(now) <= 0) return AutoFarmError.OutOfTime;
+            return AutoFarmError.None;
         }
 
         /// <summary><c>sqb.a(sqc)</c> 0x19b58e4: giữ cài đặt, bản đồ, khu; C = 1; gửi gói bắt đầu. Lần chạy mới: đếm thua lại từ 0.</summary>
@@ -121,7 +120,7 @@ namespace Games.Core.AutoFarm
             _skipUntil.Clear();
             _missMob = -1;
             _misses = 0;
-            Phase = FarmPhase.Waiting;
+            Phase = AutoFarmPhase.Waiting;
             Post(AutoMessages.Begin(Running.Mobs, Running.Flags));
         }
 
@@ -136,9 +135,9 @@ namespace Games.Core.AutoFarm
             if (st == null) return;
             Clock.Set(st.Running, st.LeftMs, st.FreeUsedMs, st.FreeMaxMs, st.Level, now, st.Unlimited);
             if (!string.IsNullOrEmpty(st.Text)) _transport.Toast(st.Text);
-            if (st.Kind == AutoMessages.Start && Phase == FarmPhase.Waiting)
+            if (st.Kind == AutoMessages.Start && Phase == AutoFarmPhase.Waiting)
             {
-                if (st.Code == AutoMessages.Ok && st.Running) Phase = FarmPhase.Seeking;
+                if (st.Code == AutoMessages.Ok && st.Running) Phase = AutoFarmPhase.Seeking;
                 else Stop(now);
             }
             else if (st.Kind == AutoMessages.Push && Active && !Paused && !st.Running) Stop(now);
@@ -169,11 +168,11 @@ namespace Games.Core.AutoFarm
         /// Trả true khi đã tạm dừng.</summary>
         public bool Pause()
         {
-            if (Phase == FarmPhase.Off || Busy || Paused) return false;
+            if (Phase == AutoFarmPhase.Off || Busy || Paused) return false;
             ReleaseKey();
             if (_transport.PathWalking) _transport.StopPathWalk();
             StatusText = FarmText.Paused;
-            Phase = FarmPhase.Paused;
+            Phase = AutoFarmPhase.Paused;
             Post(AutoMessages.End(AutoMessages.StopPlain));
             return true;
         }
@@ -196,7 +195,7 @@ namespace Games.Core.AutoFarm
         /// <summary>Tick (<c>sqb.a(sqir)</c>): ở C = 2 hay 6 mà bản đồ hay khu khác lúc bắt đầu thì dừng có lời.</summary>
         public void CheckPlace(int map, int zone, long now)
         {
-            if ((Phase == FarmPhase.Seeking || Phase == FarmPhase.AfterBattle) && (map != Map || zone != Zone)) StopWith(FarmText.LeftMap, now);
+            if ((Phase == AutoFarmPhase.Seeking || Phase == AutoFarmPhase.AfterBattle) && (map != Map || zone != Zone)) StopWith(FarmText.LeftMap, now);
         }
 
         // docs/app/auto-fight-original.md#thanh-hud-comgbsqj
@@ -233,8 +232,8 @@ namespace Games.Core.AutoFarm
         /// thì trả false: người chơi tự đánh tay.</summary>
         public bool EnteredBattle()
         {
-            if (Phase != FarmPhase.Seeking && Phase != FarmPhase.Challenging) return false;
-            Phase = FarmPhase.Battle;
+            if (Phase != AutoFarmPhase.Seeking && Phase != AutoFarmPhase.Challenging) return false;
+            Phase = AutoFarmPhase.Battle;
             ChallengeFails = 0;
             _missMob = -1;
             _misses = 0;
@@ -247,7 +246,7 @@ namespace Games.Core.AutoFarm
         public void LeftBattle(bool lost, long now)
         {
             if (!Busy) return;
-            Phase = FarmPhase.AfterBattle;
+            Phase = AutoFarmPhase.AfterBattle;
             if (!lost) return;
             Losses++;
             int limit = Running?.LossLimit ?? 0;
@@ -259,10 +258,10 @@ namespace Games.Core.AutoFarm
         /// <see cref="AutoFarmSpec.Loop.ChallengeTries"/> lần liền thì dừng. Số lần và thời gian bỏ là của bản làm lại.</summary>
         public void ChallengeFailed(long mob, long now)
         {
-            if (Phase != FarmPhase.Challenging && Phase != FarmPhase.Seeking) return;
+            if (Phase != AutoFarmPhase.Challenging && Phase != AutoFarmPhase.Seeking) return;
             if (mob >= 0) _skipUntil[mob] = now + AutoFarmSpec.Loop.UnreachableMs;
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
-            Phase = FarmPhase.Seeking;
+            Phase = AutoFarmPhase.Seeking;
             if (++ChallengeFails >= AutoFarmSpec.Loop.ChallengeTries) StopWith(FarmText.CantEnter, now);
         }
 
@@ -273,8 +272,8 @@ namespace Games.Core.AutoFarm
         /// </summary>
         public void SwingMissed(long mob, long now)
         {
-            if (Phase != FarmPhase.Challenging) return;
-            Phase = FarmPhase.Seeking;
+            if (Phase != AutoFarmPhase.Challenging) return;
+            Phase = AutoFarmPhase.Seeking;
             if (mob != _missMob)
             {
                 _missMob = mob;

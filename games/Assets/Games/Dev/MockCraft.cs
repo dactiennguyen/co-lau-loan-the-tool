@@ -251,7 +251,7 @@ namespace Games.Dev
                 if (d == null) return NoRecipe;
                 it = new ItemStack
                 {
-                    ItemId = d.id, Quantity = 1, Locked = locked, Element = Elements[_rng.Next(Elements.Length)], Quality = 2,
+                    ItemId = d.id, Quantity = 1, Locked = locked, Element = Elements[_rng.Next(Elements.Length)], Quality = Quality.Precious,
                     Durability = d.durability > 0 ? d.durability : -1,
                 };
             }

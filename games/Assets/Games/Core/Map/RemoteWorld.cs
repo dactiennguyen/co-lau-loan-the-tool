@@ -105,46 +105,46 @@ namespace Games.Core.Map
         }
 
         /// <summary>Gói Map gần nhất (vào game, qua cổng); null khi chưa vào game.</summary>
-        public byte[] MapPayload { get; private set; }
+        public byte[]? MapPayload { get; private set; }
 
         public IReadOnlyList<MobInfo> Mobs { get; private set; } = Array.Empty<MobInfo>();
         public IReadOnlyList<QuestInfo> Quests { get; private set; } = Array.Empty<QuestInfo>();
-        Dictionary<uint, QuestStepInfo[]> _goals;
+        Dictionary<uint, QuestStepInfo[]>? _goals;
 
-        public event Action<byte[]> MapEntered;
+        public event Action<byte[]>? MapEntered;
 
         /// <summary>Gói WorldMap gần nhất (cấp, khoá từng dòng); null khi server chưa gửi.</summary>
-        public WorldMapInfo WorldMap { get; private set; }
+        public WorldMapInfo? WorldMap { get; private set; }
 
         /// <summary>Gói WorldMap tới: trả lời <see cref="RequestWorldMap"/>, hay sau biển "Bản đồ" (<see cref="WorldMapInfo.Open"/>).</summary>
-        public event Action<WorldMapInfo> WorldMapReceived;
+        public event Action<WorldMapInfo>? WorldMapReceived;
 
         /// <summary>Đã gửi EnterRegion: màn bản đồ hiện hộp chờ như khi qua cổng, tới khi có Map hay Notice.</summary>
-        public event Action RegionRequested;
+        public event Action? RegionRequested;
 
         /// <summary>Server từ chối Move: đưa nhân vật về (x, y) đơn vị server.</summary>
-        public event Action<int, int> PositionCorrected;
+        public event Action<int, int>? PositionCorrected;
 
-        public event Action<IReadOnlyList<MobInfo>> MobsChanged;
+        public event Action<IReadOnlyList<MobInfo>>? MobsChanged;
         /// <summary>Hộp thoại NPC: mã NPC, tên, lời, các nút (gói NpcSay).</summary>
-        public event Action<uint, string, string, NpcRow[]> NpcSaid;
+        public event Action<uint, string, string, NpcRow[]>? NpcSaid;
         /// <summary>Server trả lời NpcChoose mà không mở menu con, không báo gì (NpcClose).</summary>
-        public event Action NpcClosed;
-        public event Action<IReadOnlyList<QuestInfo>> QuestsChanged;
-        public event Action<uint, string, string[]> QuestCompleted;
-        public event Action<string> Noticed;
+        public event Action? NpcClosed;
+        public event Action<IReadOnlyList<QuestInfo>>? QuestsChanged;
+        public event Action<uint, string, string[]>? QuestCompleted;
+        public event Action<string>? Noticed;
 
         /// <summary>Nhiệm vụ ngày đang giữ (DailyQuest loại 1, tiến độ cộng các gói loại 3); null khi không giữ.</summary>
-        public DailyNews Daily { get; private set; }
+        public DailyNews? Daily { get; private set; }
 
         /// <summary>Một gói DailyQuest vừa tới (<see cref="Daily"/> đã đổi theo).</summary>
-        public event Action<DailyNews> DailyChanged;
+        public event Action<DailyNews>? DailyChanged;
 
         /// <summary>
         /// Câu cần báo người chơi (Notice, QuestDone đã ghép chữ). Không ai nghe (đang trong trận, đang tải) thì giữ lại tối
         /// đa <see cref="BacklogMax"/> câu cho <see cref="TakeBacklog"/>.
         /// </summary>
-        public event Action<string> Announced;
+        public event Action<string>? Announced;
 
         public const int BacklogMax = 20;
         readonly List<string> _backlog = new List<string>();

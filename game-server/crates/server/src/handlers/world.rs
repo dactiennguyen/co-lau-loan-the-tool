@@ -13,7 +13,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::TALK_NPC => {
@@ -23,7 +23,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             // Nói chuyện lại thì bỏ menu cũ (như `c2s/13` của game gốc đặt về menu gốc).
             conn.npc_menu = None;
             if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
-                quests::talk(cat, p, npc, out).map_err(GameError::from)
+                quests::talk(cat, p, npc, out)
             })
             .await?
             {
@@ -149,14 +149,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return bad_layout(w, "EnterRegion").await;
             };
             if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
-                travel::enter_region(cat, p, row, out).map_err(GameError::from)
+                travel::enter_region(cat, p, row, out)
             })
             .await?
             {
                 arrive(w, shared, conn, &p, &out).await?;
             }
         }
-        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => return unknown_opcode(w, other).await,
     }
     Ok(())
 }
@@ -168,7 +168,7 @@ async fn arrive<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     p: &Player,
     out: &Outcome,
-) -> Result<(), String> {
+) -> SessionResult {
     let look = items::look_of(&shared.cat(), p);
     let others = presence::join(shared, conn, &p.character, Some(look), None).unwrap_or_default();
     let room = (p.character.map, presence::zone(conn));
@@ -196,7 +196,7 @@ async fn choose<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     npc: u32,
     row: u8,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(open) = conn.npc_menu.clone().filter(|o| o.npc == npc) else {
         return send(w, s2c::NPC_CLOSE, &[]).await;
     };
@@ -208,7 +208,7 @@ async fn choose<W: AsyncWrite + Unpin>(
         Ok(d) => d,
         Err(e) => {
             conn.npc_menu = None;
-            return notice(w, &e).await;
+            return notice_with(w, &e).await;
         }
     };
     if let Some(dynamic) = open.dynamic.clone() {
@@ -227,7 +227,7 @@ async fn choose<W: AsyncWrite + Unpin>(
         }
         Some(Picked::Unavailable(label)) => {
             conn.npc_menu = None;
-            notice(w, &npc_menu::unavailable_notice(&label)).await?;
+            notice_with(w, &npc_menu::unavailable_notice(&label)).await?;
         }
         Some(Picked::Menu { path, text, rows }) => {
             send(w, s2c::NPC_SAY, &npc_say_body(npc, &def.name, &text, &rows)).await?;

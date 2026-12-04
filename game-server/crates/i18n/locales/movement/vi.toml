@@ -1,0 +1,11 @@
+# Đổi bản đồ: cổng, Bản đồ thế giới (docs/rules/movement.md#khoá-bản-đồ).
+# Lỗi: core::travel::TravelError.
+[movement]
+# [Đo] đúng từng byte chữ của `s2c/1256` game gốc (captures MT1, HB1, MP1–MP3, B6).
+closed = "Khu vực này hiện tại chưa mở"
+quest = "Bạn cần hoàn thành nhiệm vụ trước khi tới đây"
+blocked = "Không thể chuyển khu vực"
+level = "Bạn phải đạt cấp %{level} mới vào được %{map}"
+
+no_portal = "Không có cổng %{id}"
+come_closer = "Hãy lại gần %{portal} để đi qua"

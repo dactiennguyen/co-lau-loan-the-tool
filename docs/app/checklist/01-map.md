@@ -448,7 +448,7 @@ Test: `Tests/EditMode/VerifyFixV2Tests.cs`, `MapPlayersTests`.
   về 0 khi giá trị mới ≥ `AttackSpec.TickWrap` = 10001 (0x10ec19c, 0x10ec394 `cmp 0x2711`); `MapView.SelectTick` gác bằng
   `MapAttack.SelectTick(MapAttack.Frame)`, bỏ `Body.Steps`. 10000 và 0 cùng qua, liền nhau.
 - **#93b bỏ chọn tay**: `WorldScreen.LatchInput` đổi mỗi bit hướng mới của joystick sang mã phím (`MapAttack.KeyCode`: phải 96, trái 97,
-  xuống 98, lên 99, như `sqcf.a` [code-sources](../code-sources.md#coreworldmapattackcs)) rồi gọi `MapView.KeyPressed(mã)`; bỏ chọn khi
+  xuống 98, lên 99, như `sqcf.a` [code-sources](../code-sources.md#coremapmapattackcs)) rồi gọi `MapView.KeyPressed(mã)`; bỏ chọn khi
   `MapAttack.DropsManual(mã, WalkingTo)` = mã thuộc `AttackSpec.Key.DropManual` {96–99, 149–152, 154, 156} và `sqcf.h` sai
   (0x93a884–0x93ad70). `MapView.WalkingTo` là `sqcf.h`; remake chưa có chế độ tự đi nên luôn tắt. Bàn phím số (149–156) chưa có đầu vào.
 - **#104 làm mượt người khác**: `PlayerTrack.Sample` cắt `X = (int)(a.X + (b.X − a.X)·k)`, Y cũng vậy (`fcvtzs` 0x13bb730, 0x13bbd04);

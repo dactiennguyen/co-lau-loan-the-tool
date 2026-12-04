@@ -1,4 +1,12 @@
 use super::*;
+use crate::action::test_translate;
+
+fn no_xu() -> GameError {
+    CommonError::NoMoney {
+        currency: Currency::Xu,
+    }
+    .into()
+}
 
 fn seller() -> (Character, Vec<BagItem>) {
     let c = Character {
@@ -60,19 +68,26 @@ fn listing_checks_everything_before_taking_anything() {
     };
     assert_eq!(
         try_list(0, 1, 999, 0),
-        Err("Giá bán phải từ 1.000 tới 100.000.000 Xu".into())
+        Err(MarketError::BadPrice {
+            min: "1.000".into(),
+            max: "100.000.000".into()
+        }
+        .into())
     );
     assert!(try_list(0, 1, PRICE_MAX + 1, 0).is_err());
+    assert_eq!(try_list(1, 1, 5_000, 0), Err(MarketError::NoBagItem.into()));
     assert_eq!(
-        try_list(1, 1, 5_000, 0),
-        Err("Ô túi không có vật phẩm".into())
+        try_list(0, 11, 5_000, 0),
+        Err(MarketError::NotEnoughQty.into())
     );
-    assert!(try_list(0, 11, 5_000, 0).is_err());
     assert_eq!(
         try_list(3, 1, 5_000, 0),
-        Err("Vật phẩm không thể rao bán!".into())
+        Err(MarketError::NotListable.into())
     );
-    assert!(try_list(0, 1, 5_000, LISTINGS_MAX).is_err());
+    assert_eq!(
+        try_list(0, 1, 5_000, LISTINGS_MAX),
+        Err(MarketError::TooManyListings { max: LISTINGS_MAX }.into())
+    );
     assert_eq!(
         (c.clone(), bag.clone()),
         (c0, bag0),
@@ -82,7 +97,7 @@ fn listing_checks_everything_before_taking_anything() {
     assert_eq!((item.item_id, item.qty, c.xu), (1, 4, 500));
     assert_eq!(bag[0].qty, 6);
     let sword = list_item(&cat, &mut c, &mut bag, 2, 1, 9_000, 1);
-    assert_eq!(sword, Err("Không đủ Xu để thực hiện".into()));
+    assert_eq!(sword, Err(no_xu()));
     c.xu = 1_000;
     let sword = list_item(&cat, &mut c, &mut bag, 2, 1, 9_000, 1).unwrap();
     assert_eq!((sword.durability, sword.plus, c.xu), (33, 2, 0));
@@ -113,16 +128,17 @@ fn buying_pays_unlocks_and_mails_the_seller() {
         xu: 25_000,
         ..Default::default()
     };
+    let text = test_translate();
     let mut bag = Vec::new();
     assert_eq!(
-        buy(&cat, 1, &mut c, &mut bag, &l, 0),
-        Err("Không thể mua vật phẩm của chính mình".into())
+        buy(&cat, 1, &mut c, &mut bag, &l, 0, text),
+        Err(MarketError::OwnListing.into())
     );
     assert_eq!(
-        buy(&cat, 2, &mut c, &mut bag, &l, LIST_MS),
-        Err(GONE.into())
+        buy(&cat, 2, &mut c, &mut bag, &l, LIST_MS, text),
+        Err(MarketError::Gone.into())
     );
-    let note = buy(&cat, 2, &mut c, &mut bag, &l, 1).unwrap();
+    let note = buy(&cat, 2, &mut c, &mut bag, &l, 1, text).unwrap();
     assert_eq!(c.xu, 5_000);
     assert_eq!(
         (
@@ -133,17 +149,24 @@ fn buying_pays_unlocks_and_mails_the_seller() {
         ),
         (3, 33, 2, false)
     );
-    assert_eq!(note.title, "Chợ trời: đã bán vật phẩm");
+    assert_eq!(note.title, text(&MarketMail::SoldTitle));
     assert_eq!(
         note.body,
-        "Kiếm gỗ x1 đã bán được 20.000 Xu. Phí chợ 5%: 1.000 Xu, thực nhận 19.000 Xu."
+        text(&MarketMail::SoldBody {
+            item: "Kiếm gỗ".into(),
+            qty: 1,
+            price: "20.000".into(),
+            percent: FEE_PERCENT,
+            fee: "1.000".into(),
+            net: "19.000".into(),
+        })
     );
-    assert_eq!((note.xu, note.sender.as_str()), (19_000, mail::SYSTEM));
-    let before = bag.clone();
     assert_eq!(
-        buy(&cat, 2, &mut c, &mut bag, &l, 1),
-        Err("Không đủ Xu để thực hiện".into())
+        (note.xu, note.sender),
+        (19_000, text(&mail::MailText::Sender))
     );
+    let before = bag.clone();
+    assert_eq!(buy(&cat, 2, &mut c, &mut bag, &l, 1, text), Err(no_xu()));
     assert_eq!(bag, before);
     let mut l2 = l.clone();
     assert!(extend(&mut c, &mut l2, 1).is_ok());

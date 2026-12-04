@@ -7,7 +7,10 @@ use crate::data::{Catalog, Panel, QuestDef, Step};
 use crate::items;
 use crate::model::{Player, QuestProgress};
 
-use crate::action::Outcome;
+use crate::action::{CommonNotice, GameError, Notice, Outcome};
+
+mod messages;
+pub use messages::{QuestNotice, Say};
 
 pub fn refresh(cat: &Catalog, p: &mut Player, out: &mut Outcome) {
     // Trả thưởng có thể lên cấp và mở nhiệm vụ mới nên lặp; giới hạn vòng phòng chuỗi tự xong quá dài.
@@ -73,7 +76,7 @@ fn finish_step(p: &mut Player, i: usize, q: &QuestDef, out: &mut Outcome) {
     if let Some(step) = q.steps.get(p.quests[i].step as usize) {
         if let Some(say) = step.say() {
             out.says
-                .push((step.npc().unwrap_or(q.giver), say.to_string()));
+                .push((step.npc().unwrap_or(q.giver), Say::Content(say.to_string())));
         }
     }
     next_step(p, i, out);
@@ -104,28 +107,33 @@ fn reward_items(p: &Player, q: &QuestDef) -> Vec<(u32, u16)> {
 fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Outcome) -> bool {
     let gifts = reward_items(p, q);
     if !gifts.is_empty() && !items::add(cat, &mut p.bag, items::capacity(&p.character), &gifts) {
-        let giver = cat.npc(q.giver).map_or("người giao nhiệm vụ", |n| &n.name);
-        out.notices.push(format!(
-            "Túi đầy: hãy dọn túi rồi nói chuyện với {giver} để nhận thưởng nhiệm vụ \"{}\"",
-            q.name
-        ));
+        let quest = q.name.clone();
+        out.notices.push(match cat.npc(q.giver) {
+            Some(n) => QuestNotice::BagFull {
+                giver: n.name.clone(),
+                quest,
+            },
+            None => QuestNotice::BagFullNoGiver { quest },
+        });
         return false;
     }
-    let mut lines = Vec::new();
+    let mut lines: Vec<Notice> = Vec::new();
     if !gifts.is_empty() {
         out.bag_changed = true;
     }
     if q.reward.exp > 0 {
-        lines.push(format!("{} kinh nghiệm", q.reward.exp));
+        lines.push(CommonNotice::RewardExp { exp: q.reward.exp }.into());
         // Lên cấp không hồi máu: docs/rules/characters.md
         let up = characters::gain_exp(&mut p.character, q.reward.exp, cat);
         if up > 0 {
-            out.notices.push(format!("Lên cấp {}!", p.character.level));
+            out.notices.push(CommonNotice::LevelUp {
+                level: p.character.level,
+            });
         }
         out.character_changed = true;
     }
     if q.reward.xu > 0 {
-        lines.push(format!("{} Xu khóa", q.reward.xu));
+        lines.push(QuestNotice::RewardXuKhoa { xu: q.reward.xu }.into());
         crate::wallet::gain(
             &mut p.character,
             crate::wallet::Currency::XuKhoa,
@@ -134,7 +142,13 @@ fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Out
         out.character_changed = true;
     }
     for &(item, qty) in &gifts {
-        lines.push(format!("{qty} {}", cat.item_name(item)));
+        lines.push(
+            QuestNotice::RewardItem {
+                qty,
+                item: cat.item_name(item),
+            }
+            .into(),
+        );
     }
     p.quests[i].done = true;
     out.completed.push((q.id, lines));
@@ -142,7 +156,12 @@ fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Out
     true
 }
 
-pub fn talk(cat: &Catalog, p: &mut Player, npc_id: u32, out: &mut Outcome) -> Result<(), String> {
+pub fn talk(
+    cat: &Catalog,
+    p: &mut Player,
+    npc_id: u32,
+    out: &mut Outcome,
+) -> Result<(), GameError> {
     let c = &p.character;
     crate::npc_menu::reach(cat, c.map, c.x, c.y, npc_id)?;
     let mut matched = false;
@@ -176,10 +195,11 @@ pub fn talk(cat: &Catalog, p: &mut Player, npc_id: u32, out: &mut Outcome) -> Re
                     let have = items::count(&p.bag, *item);
                     out.says.push((
                         npc_id,
-                        format!(
-                            "Cậu mới có {have}/{count} {}. Đủ rồi hãy quay lại nhé.",
-                            cat.item_name(*item)
-                        ),
+                        Say::Quest(QuestNotice::NotEnough {
+                            have,
+                            count: *count,
+                            item: cat.item_name(*item),
+                        }),
                     ));
                 }
             }

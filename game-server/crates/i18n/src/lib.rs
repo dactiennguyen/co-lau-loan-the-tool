@@ -3,8 +3,10 @@
 //! File: `locales/<nghiệp vụ>/<ngôn ngữ>.toml`, tên thư mục trùng `docs/rules/<nghiệp vụ>.md`, mọi khoá trong file bắt
 //! đầu bằng tên thư mục. Ngôn ngữ mặc định và dự phòng: tiếng Việt. File được nhúng vào binary lúc build.
 
-use game_core::action::Msg;
+use game_core::action::{Msg, Translate};
 use game_core::common::Quality;
+use game_core::data::Catalog;
+use game_core::wallet::Currency;
 
 rust_i18n::i18n!("locales", fallback = "vi");
 
@@ -14,7 +16,13 @@ pub const DEFAULT_LOCALE: &str = "vi";
 /// Câu của `msg` ở `locale`; thiếu câu ở `locale` thì lấy tiếng Việt.
 pub fn tr<M: Msg + ?Sized>(locale: &str, msg: &M) -> String {
     let text = rust_i18n::t!(msg.key(), locale = locale);
-    let args = msg.args();
+    let mut args = msg.args();
+    // Tham số là lời khác: dịch cùng ngôn ngữ trước.
+    args.extend(
+        msg.nested()
+            .into_iter()
+            .map(|(name, m)| (name, tr(locale, m.as_ref()))),
+    );
     if args.is_empty() {
         return text.into_owned();
     }
@@ -25,6 +33,23 @@ pub fn tr<M: Msg + ?Sized>(locale: &str, msg: &M) -> String {
 /// `tr` ở ngôn ngữ mặc định.
 pub fn vi<M: Msg + ?Sized>(msg: &M) -> String {
     tr(DEFAULT_LOCALE, msg)
+}
+
+/// `vi` dạng `Translate` cho hàm của core, storage phải ghi chữ vào database (thư Hệ Thống admin gửi).
+pub fn translate_vi() -> Translate<'static> {
+    fn any(msg: &dyn Msg) -> String {
+        vi(msg)
+    }
+    &any
+}
+
+/// Tên món như người chơi thấy (đồ rơi, đồ trên đất, lật thẻ): món 40 Xu, 41 Xu khóa, 42 Lượng (`wallet::MONEY_*`) là
+/// tên tiền `names.currency.*`, món khác là tên trong world.toml.
+pub fn item_name(locale: &str, cat: &Catalog, id: u32) -> String {
+    match Currency::of_item(id) {
+        Some(c) => tr(locale, &c),
+        None => cat.item_name(id),
+    }
 }
 
 /// Tên phẩm chất theo mã (admin); mã lạ là `names.quality.unknown`.

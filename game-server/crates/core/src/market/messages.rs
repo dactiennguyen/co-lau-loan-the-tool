@@ -1,17 +1,35 @@
 //! Lời của Chợ trời. Câu: `crates/i18n/locales/market/vi.toml`.
 //!
-//! Còn là câu ghép sẵn (`String`): lỗi và thư của `list_item`, `buy`, `extend`, `cancel`, `sale_mail`, `expired_mail`
-//! và `GONE`, vì `game-storage` gọi chúng trong transaction và trả `Done = Result<Trade, String>`.
+//! Thư của Chợ trời (`MarketMail`) được dịch lúc tạo thư bằng hàm `Translate` mà server, admin truyền xuống storage:
+//! database lưu câu đã dịch.
 
 use strum::EnumIter;
 
 use crate::action::Msg;
 
+/// `min`, `max` của `BadPrice`: số đã viết thành chữ (`wallet::amount_text`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum MarketError {
     NoCategory,
     NoSort,
-    QueryTooLong { max: usize },
+    QueryTooLong {
+        max: usize,
+    },
+    BadPrice {
+        min: String,
+        max: String,
+    },
+    /// Ô túi trống khi đăng bán.
+    NoBagItem,
+    NotEnoughQty,
+    /// Món khoá hay không còn trong world.toml.
+    NotListable,
+    TooManyListings {
+        max: usize,
+    },
+    OwnListing,
+    /// Món đã bán, đã thu hồi hay hết hạn.
+    Gone,
 }
 
 impl Msg for MarketError {
@@ -20,13 +38,104 @@ impl Msg for MarketError {
             Self::NoCategory => "market.no_category",
             Self::NoSort => "market.no_sort",
             Self::QueryTooLong { .. } => "market.query_too_long",
+            Self::BadPrice { .. } => "market.bad_price",
+            Self::NoBagItem => "market.no_bag_item",
+            Self::NotEnoughQty => "market.not_enough_qty",
+            Self::NotListable => "market.not_listable",
+            Self::TooManyListings { .. } => "market.too_many_listings",
+            Self::OwnListing => "market.own_listing",
+            Self::Gone => "market.gone",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::QueryTooLong { max } => vec![("max", max.to_string())],
-            Self::NoCategory | Self::NoSort => Vec::new(),
+            Self::QueryTooLong { max } | Self::TooManyListings { max } => {
+                vec![("max", max.to_string())]
+            }
+            Self::BadPrice { min, max } => vec![("min", min.clone()), ("max", max.clone())],
+            Self::NoCategory
+            | Self::NoSort
+            | Self::NoBagItem
+            | Self::NotEnoughQty
+            | Self::NotListable
+            | Self::OwnListing
+            | Self::Gone => Vec::new(),
+        }
+    }
+}
+
+/// Tiêu đề và nội dung thư Chợ trời gửi. `item`: tên trong world.toml; `price`, `fee`, `net`: số đã viết thành chữ
+/// (`wallet::amount_text`).
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum MarketMail {
+    CancelTitle,
+    /// Thu hồi mà túi đầy.
+    CancelBody {
+        item: String,
+        qty: u16,
+    },
+    SoldTitle,
+    SoldBody {
+        item: String,
+        qty: u16,
+        price: String,
+        percent: u64,
+        fee: String,
+        net: String,
+    },
+    ExpiredTitle,
+    ExpiredBody {
+        item: String,
+        qty: u16,
+    },
+    /// Quản trị viên gỡ tin.
+    RemovedTitle,
+    RemovedBody {
+        item: String,
+        qty: u16,
+    },
+}
+
+impl Msg for MarketMail {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::CancelTitle => "market.mail.cancel_title",
+            Self::CancelBody { .. } => "market.mail.cancel_body",
+            Self::SoldTitle => "market.mail.sold_title",
+            Self::SoldBody { .. } => "market.mail.sold_body",
+            Self::ExpiredTitle => "market.mail.expired_title",
+            Self::ExpiredBody { .. } => "market.mail.expired_body",
+            Self::RemovedTitle => "market.mail.removed_title",
+            Self::RemovedBody { .. } => "market.mail.removed_body",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::CancelBody { item, qty }
+            | Self::ExpiredBody { item, qty }
+            | Self::RemovedBody { item, qty } => {
+                vec![("item", item.clone()), ("qty", qty.to_string())]
+            }
+            Self::SoldBody {
+                item,
+                qty,
+                price,
+                percent,
+                fee,
+                net,
+            } => vec![
+                ("item", item.clone()),
+                ("qty", qty.to_string()),
+                ("price", price.clone()),
+                ("percent", percent.to_string()),
+                ("fee", fee.clone()),
+                ("net", net.clone()),
+            ],
+            Self::CancelTitle | Self::SoldTitle | Self::ExpiredTitle | Self::RemovedTitle => {
+                Vec::new()
+            }
         }
     }
 }

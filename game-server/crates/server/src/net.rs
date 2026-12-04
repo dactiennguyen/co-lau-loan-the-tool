@@ -5,6 +5,8 @@ use tokio::sync::mpsc;
 
 use game_protocol::{read_frame, write_frame};
 
+use game_core::action::ProtocolError;
+
 use crate::prelude::*;
 
 pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()> {
@@ -23,8 +25,8 @@ pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()>
             let (mut r, mut w) = stream.into_split();
             // `_slot` giữ chỗ của IP tới khi kết nối đóng.
             let Some(_slot) = shared.limits.connect(peer.ip()) else {
-                eprintln!("[{peer}] đóng: quá nhiều kết nối từ một IP");
-                let _ = fail(&mut w, "Quá nhiều kết nối từ địa chỉ này").await;
+                tracing::warn!("[{peer}] đóng: quá nhiều kết nối từ một IP");
+                let _ = fail_with(&mut w, &ProtocolError::TooManyConnections).await;
                 return;
             };
             // Task riêng đọc trọn từng gói, để vòng chính chờ được cả đồng hồ lượt mà không cắt ngang gói đang đọc dở.
@@ -39,7 +41,7 @@ pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()>
                 }
             });
             if let Err(reason) = handle(rx, &mut w, &shared, peer).await {
-                eprintln!("[{peer}] đóng: {reason}");
+                tracing::info!("[{peer}] đóng: {reason}");
             }
             reader.abort();
         });
@@ -53,7 +55,7 @@ pub async fn handle<W>(
     w: &mut W,
     shared: &Shared,
     peer: SocketAddr,
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {
@@ -70,33 +72,35 @@ pub(crate) async fn send<W: AsyncWrite + Unpin>(
     w: &mut W,
     opcode: u16,
     body: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     match tokio::time::timeout(WRITE_TIMEOUT, write_frame(w, opcode, body)).await {
-        Ok(r) => r.map_err(|e| e.to_string()),
-        Err(_) => Err("ghi gói quá lâu (client không đọc)".into()),
+        Ok(r) => r.map_err(SessionError::Io),
+        Err(_) => Err(SessionError::WriteTimeout),
     }
 }
 
-pub(crate) async fn fail<W: AsyncWrite + Unpin>(w: &mut W, message: &str) -> Result<(), String> {
+pub(crate) async fn fail<W: AsyncWrite + Unpin>(w: &mut W, message: &str) -> SessionResult {
     // Qua `send` (có hạn giờ): client không đọc thì không treo phiên trong game mãi.
     let _ = send(w, s2c::ERROR, &crate::packets::auth::reason_body(message)).await;
-    Err(message.to_string())
+    Err(SessionError::Refused(message.to_string()))
 }
 
 /// Như `fail` với câu của enum lời.
 pub(crate) async fn fail_with<W: AsyncWrite + Unpin, M: game_core::action::Msg + ?Sized>(
     w: &mut W,
     msg: &M,
-) -> Result<(), String> {
+) -> SessionResult {
     fail(w, &crate::text::tr(msg)).await
 }
 
+/// Opcode không thuộc nhóm gói đang xử lý: gửi Error rồi trả `Err` để đóng kết nối.
+pub(crate) async fn unknown_opcode<W: AsyncWrite + Unpin>(w: &mut W, opcode: u16) -> SessionResult {
+    fail_with(w, &ProtocolError::UnknownOpcode { opcode }).await
+}
+
 /// Gói của client sai bố cục (`packet`: tên gói, ví dụ `"Challenge"`): gửi Error rồi trả `Err` để đóng kết nối.
-pub(crate) async fn bad_layout<W: AsyncWrite + Unpin>(
-    w: &mut W,
-    packet: &str,
-) -> Result<(), String> {
-    let e = game_core::action::ProtocolError::BadLayout {
+pub(crate) async fn bad_layout<W: AsyncWrite + Unpin>(w: &mut W, packet: &str) -> SessionResult {
+    let e = ProtocolError::BadLayout {
         packet: packet.to_string(),
     };
     fail_with(w, &e).await

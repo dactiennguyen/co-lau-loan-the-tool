@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Map
 {
     // docs/app/events/06-map-mobs.md#tấn-công-nút-chém-trên-bản-đồ-game-112
@@ -20,7 +22,7 @@ namespace Games.Core.Map
         public static class Key
         {
             public const int Right = 96, Left = 97, Down = 98, Up = 99;
-            public static readonly int[] DropManual = { 96, 97, 98, 99, 149, 150, 151, 152, 154, 156 };
+            public static readonly IReadOnlyList<int> DropManual = new int[] { 96, 97, 98, 99, 149, 150, 151, 152, 154, 156 };
         }
 
         public const int NpcPointLeft = 32, NpcPointUp = 48;

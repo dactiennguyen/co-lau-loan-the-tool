@@ -53,9 +53,9 @@ namespace Games.Tests
 
             rig.Push(Opcodes.S2C.OpenFees, OpenMessages.OpenFees(new[]
             {
-                new OpenFeeRow { Item = 10003, Fee = 500, Currency = OpenFeeRow.XuLock },
-                new OpenFeeRow { Item = 5, Fee = 5000, Currency = OpenFeeRow.Xu },
-                new OpenFeeRow { Item = 642, Fee = 10, Currency = OpenFeeRow.Luong },
+                new OpenFeeRow(10003, 500, OpenFeeRow.XuLock),
+                new OpenFeeRow(5, 5000, OpenFeeRow.Xu),
+                new OpenFeeRow(642, 10, OpenFeeRow.Luong),
             }));
             Assert.AreEqual(3, s.OpenFees.Count, "bảng tới sau Fill vẫn vào HudState");
             Assert.AreEqual((500, ItemActionSpec.OpenFee.CurrencyXuLock), (s.OpenFees[3].Fee, s.OpenFees[3].Currency), "10003 của server = Trứng Gà 3");
@@ -77,7 +77,7 @@ namespace Games.Tests
             Assert.AreEqual(Opcodes.C2S.OpenItem, rig.Sent[0].op);
             CollectionAssert.AreEqual(new byte[] { 12 }, rig.Sent[0].payload);
             Assert.IsTrue(rig.Source.OpenWaiting);
-            rig.Push(Opcodes.S2C.OpenResult, OpenMessages.OpenResult(new OpenResultRow { Item = 10003, Gift = 10002, Quantity = 1, Fee = 500, Currency = 1 }));
+            rig.Push(Opcodes.S2C.OpenResult, OpenMessages.OpenResult(new OpenResultRow(10003, 10002, 1, 500, 1)));
             Assert.IsFalse(rig.Source.OpenWaiting);
 
             var none = new Rig(false);

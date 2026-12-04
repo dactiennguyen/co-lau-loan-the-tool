@@ -1,12 +1,10 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
 using Games.Core.Map;
 using Games.Core.Match3;
 using Games.Core.Net;
-using Games.Core.Skills;
 
 namespace Games.Core.Battle.Net
 {
@@ -22,32 +20,40 @@ namespace Games.Core.Battle.Net
     /// chờ chỉ tính là từ chối khi kết quả không về trong <see cref="RemoteBattleSpec.RejectWaitTicks"/> tick (Notice khác cũng tới giữa
     /// trận).</item>
     /// </list>
-    /// Chạy trên luồng gọi Pump và Tick (luồng chính).
+    /// Gói đổi sang mô hình của client ở <see cref="BattleWireMapper"/>; lớp này chỉ giữ nhịp và trạng thái phiên. Chạy trên luồng gọi
+    /// Pump và Tick (luồng chính).
     /// </summary>
-    public sealed class RemoteBattle
+    public sealed class RemoteBattleSession
     {
-        public const string PlayerId = "player", MobId = "mob";
-        const int Idle = 0, Challenging = 1, Fighting = 2, Leaving = 3;
+        /// <summary>Pha của phiên: không có trận, đã gửi thách đấu, đang đánh, đã bỏ chạy (chờ BattleEnd của trận cũ).</summary>
+        enum Phase
+        {
+            Idle,
+            Challenging,
+            Fighting,
+            Leaving,
+        }
 
         readonly Func<int, byte[], bool> _send;
-        readonly Func<CharacterInfo> _info;
+        readonly Func<CharacterInfo?> _info;
         readonly List<(int at, Action run)> _due = new List<(int, Action)>();
         readonly Queue<MoveResult> _mob = new Queue<MoveResult>();
         readonly List<Action> _held = new List<Action>();
-        int _state, _now, _itemSlot = -1, _rejectAt = -1;
+        Phase _state;
+        int _now, _itemSlot = -1, _rejectAt = -1;
         /// <summary>Lượt thêm còn lại của bên đang đi, đếm như <c>Battle::bonus</c> của server (BattleItem không có byte bên đi tiếp).</summary>
         int _bonus;
         uint _seq;
-        string _rejectText;
+        string? _rejectText;
         bool _pending, _mobWanted, _rewardOpen;
-        BattleStartInfo _offer, _info0;
-        CharacterInfo _before;
-        MoveResult _final;
-        BattleReward _reward;
+        BattleStartInfo? _offer, _info0;
+        CharacterInfo? _before;
+        MoveResult? _final;
+        BattleReward? _reward;
 
-        public RemoteBattle(NetClient net, Func<CharacterInfo> info) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send, info) { }
+        public RemoteBattleSession(NetClient net, Func<CharacterInfo?>? info) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send, info) { }
 
-        public RemoteBattle(PacketRouter r, Func<int, byte[], bool> send, Func<CharacterInfo> info)
+        public RemoteBattleSession(PacketRouter r, Func<int, byte[], bool> send, Func<CharacterInfo?>? info)
         {
             _send = send ?? throw new ArgumentNullException(nameof(send));
             _info = info ?? (() => null);
@@ -63,48 +69,48 @@ namespace Games.Core.Battle.Net
         }
 
         /// <summary>Server mở trận: thông số gói BattleStart (chỉ số, bàn) đã đổi sang mô hình của client.</summary>
-        public event Action<BattleStart, BattleStartInfo> Started;
+        public event Action<BattleStart, BattleStartInfo>? Started;
         /// <summary>Lượt kế: true là lượt mình.</summary>
-        public event Action<bool> Turn;
-        public event Action<MoveResult> Moved;
+        public event Action<bool>? Turn;
+        public event Action<MoveResult>? Moved;
         /// <summary>Server từ chối lời thách đấu hay nước vừa gửi (lời Notice).</summary>
-        public event Action<string> Rejected;
+        public event Action<string?>? Rejected;
         /// <summary>Server tự mở trận khi client không thách đấu (tỷ thí với NPC sau TalkNpc, spawn 0). Gọi <see cref="Challenge"/> với
         /// spawn của trận để nhận.</summary>
-        public event Action<BattleStartInfo> Offered;
+        public event Action<BattleStartInfo>? Offered;
         /// <summary>Server bỏ lượt của mình (BattleSkip): thôi nhận nước ngay, lượt kế tới sau (docs/app/battle-screen.md#số-thứ-tự-gói-trận).</summary>
-        public event Action TurnLost;
+        public event Action? TurnLost;
 
-        public bool InBattle => _state == Fighting || _state == Challenging;
-        public BattleStartInfo Current => _info0;
+        public bool InBattle => _state == Phase.Fighting || _state == Phase.Challenging;
+        public BattleStartInfo? Current => _info0;
 
         /// <summary>Thách con quái <paramref name="spawn"/> (gói Mobs). Trận server đã mở sẵn (<see cref="Offered"/>) cùng spawn thì
         /// nhận luôn, không gửi gì.</summary>
         public bool Challenge(uint spawn)
         {
-            if (_state == Fighting || _state == Challenging) return false;
+            if (_state == Phase.Fighting || _state == Phase.Challenging) return false;
             bool accept = _offer != null && _offer.Spawn == spawn;
             var held = accept ? new List<Action>(_held) : null;
             Reset();
             _before = _info();
             if (accept)
             {
-                BattleStartInfo s = _offer;
+                BattleStartInfo? s = _offer;
                 _offer = null;
-                Begin(s);
+                Begin(s!);
                 _held.AddRange(held);
                 return true;
             }
             _offer = null;
             if (!_send(Opcodes.C2S.Challenge, BattleMessages.Challenge(spawn))) return false;
-            _state = Challenging;
+            _state = Phase.Challenging;
             return true;
         }
 
         /// <summary>Hoạt cảnh mở trận xong: lượt đầu (server luôn cho người chơi đi trước, nhưng đọc theo gói).</summary>
         public void Join()
         {
-            if (_state != Fighting || _info0 == null) return;
+            if (_state != Phase.Fighting || _info0 == null) return;
             bool mine = _info0.First == 0;
             Later(1, () => Turn?.Invoke(mine));
             // docs/app/battle-screen.md#số-thứ-tự-gói-trận
@@ -131,19 +137,19 @@ namespace Games.Core.Battle.Net
         /// <summary>Bỏ chạy (Flee): client rời trận ngay, các gói còn lại của trận này (BattleEnd 2) bỏ qua.</summary>
         public void Surrender()
         {
-            if (_state == Idle && _offer != null)
+            if (_state == Phase.Idle && _offer != null)
             {
                 // Không nhận trận server đã mở (tỷ thí NPC): vẫn phải Flee, server đang giữ trận.
                 _offer = null;
                 _held.Clear();
                 _send(Opcodes.C2S.Flee, BattleMessages.Flee());
-                _state = Leaving;
+                _state = Phase.Leaving;
                 return;
             }
-            if (_state == Idle) return;
-            if (_state == Fighting || _state == Challenging) _send(Opcodes.C2S.Flee, BattleMessages.Flee());
+            if (_state == Phase.Idle) return;
+            if (_state == Phase.Fighting || _state == Phase.Challenging) _send(Opcodes.C2S.Flee, BattleMessages.Flee());
             Reset();
-            _state = Leaving;
+            _state = Phase.Leaving;
         }
 
         /// <summary>Client sẵn sàng diễn lượt quái kế tiếp.</summary>
@@ -154,8 +160,8 @@ namespace Games.Core.Battle.Net
             _now++;
             if (_rejectAt >= 0 && _now >= _rejectAt)
             {
-                string text = _rejectText;
-                bool waiting = _pending && _state == Fighting;
+                string? text = _rejectText;
+                bool waiting = _pending && _state == Phase.Fighting;
                 _rejectAt = -1;
                 _rejectText = null;
                 if (waiting)
@@ -187,7 +193,7 @@ namespace Games.Core.Battle.Net
 
         bool Act(int opcode, byte[] payload)
         {
-            if (_state != Fighting || _pending) return false;
+            if (_state != Phase.Fighting || _pending) return false;
             if (!_send(opcode, payload)) return false;
             _pending = true;
             return true;
@@ -207,14 +213,14 @@ namespace Games.Core.Battle.Net
             _bonus = 0;
             _seq = 0;
             _held.Clear();
-            _state = Idle;
+            _state = Phase.Idle;
         }
 
         void Begin(BattleStartInfo s)
         {
             _info0 = s;
-            _state = Fighting;
-            BattleStart start = ToStart(s);
+            _state = Phase.Fighting;
+            BattleStart start = BattleWireMapper.ToStart(s);
             Later(0, () => Started?.Invoke(start, s));
         }
 
@@ -222,14 +228,14 @@ namespace Games.Core.Battle.Net
         {
             switch (_state)
             {
-                case Challenging:
+                case Phase.Challenging:
                     Begin(s);
                     break;
-                case Leaving:
+                case Phase.Leaving:
                     // Đã bỏ chạy lúc còn chờ: trận mở muộn thì bỏ chạy luôn.
                     _send(Opcodes.C2S.Flee, BattleMessages.Flee());
                     break;
-                case Idle:
+                case Phase.Idle:
                     _offer = s;
                     _held.Clear();
                     if (Offered != null) Offered(s);
@@ -240,9 +246,9 @@ namespace Games.Core.Battle.Net
 
         void OnOutcome(BattleOutcomeInfo o)
         {
-            if (o == null || Held(() => OnOutcome(o)) || _state != Fighting) return;
+            if (o == null || Held(() => OnOutcome(o)) || _state != Phase.Fighting) return;
             _seq = o.Seq;
-            MoveResult r = Result(o);
+            MoveResult r = BattleWireMapper.Result(o);
             CountBonus(r);
             if (r.Side == 0)
             {
@@ -260,11 +266,10 @@ namespace Games.Core.Battle.Net
 
         void OnItem(BattleItemInfo it)
         {
-            if (Held(() => OnItem(it)) || _state != Fighting) return;
+            if (Held(() => OnItem(it)) || _state != Phase.Fighting) return;
             _seq = it.Seq;
             Answered();
-            var r = new MoveResult { Side = it.Side, Item = it.Side == 0 ? _itemSlot : -1, Skill = 0 };
-            r.Units.Add(new UnitChange(it.Side == 0 ? PlayerId : MobId, UnitChange.Same, (int)it.Player.Hp, (int)it.Player.Mp, (int)it.Player.Rage));
+            MoveResult r = BattleWireMapper.ItemResult(it, _itemSlot);
             _itemSlot = -1;
             // Không có byte "bên đi tiếp": dùng bình tốn một lượt (game-server/docs/rules/battle.md#thêm-lượt): còn lượt thêm thì bớt một
             // và đi tiếp, hết thì chuyển lượt; trận tính giờ lượt luôn của mình.
@@ -286,37 +291,17 @@ namespace Games.Core.Battle.Net
         // game-server/docs/rules/battle.md#trận-tính-giờ: đòn theo đồng hồ tới bất cứ lúc nào, cả khi nước của mình đang chờ.
         void OnBlow(BattleBlowInfo b)
         {
-            if (b == null || Held(() => OnBlow(b)) || _state != Fighting) return;
-            MoveResult r = BlowResult(b);
+            if (b == null || Held(() => OnBlow(b)) || _state != Phase.Fighting) return;
+            MoveResult r = BattleWireMapper.BlowResult(b);
             if (r.End) _final = r;
             // Sau các kết quả server gửi trước nó (Later(1) của nước, bình), đúng thứ tự gói.
             else Later(1, () => Moved?.Invoke(r));
         }
 
-        /// <summary>Đổi BattleBlow sang <see cref="MoveResult"/> (bên quái, <see cref="MoveResult.Blow"/>).</summary>
-        public static MoveResult BlowResult(BattleBlowInfo b)
-        {
-            bool end = b.Next == BattleOutcomeInfo.Over;
-            var r = new MoveResult
-            {
-                Side = 1,
-                Blow = true,
-                End = end,
-                NextSide = end ? -1 : b.Next,
-                NextMs = b.NextSeconds * BattleFlowSpec.SecondMs,
-                ColorFlag = b.Missed ? BattleFighterSpec.Flags.Miss
-                    : b.Blocked ? BattleFighterSpec.Flags.Block
-                    : b.Crit ? BattleFighterSpec.Flags.Heavy : 0,
-            };
-            r.Units.Add(new UnitChange(MobId, (int)b.Damage, (int)b.Mob.Hp, (int)b.Mob.Mp, (int)b.Mob.Rage));
-            r.Units.Add(new UnitChange(PlayerId, UnitChange.Same, (int)b.Player.Hp, (int)b.Player.Mp, (int)b.Player.Rage));
-            return r;
-        }
-
         // docs/app/battle-screen.md#số-thứ-tự-gói-trận
         void OnSkip((int side, uint seq) s)
         {
-            if (Held(() => OnSkip(s)) || _state != Fighting) return;
+            if (Held(() => OnSkip(s)) || _state != Phase.Fighting) return;
             _seq = s.seq;
             _bonus = 0;
             if (s.side == 0) TurnLost?.Invoke();
@@ -333,17 +318,17 @@ namespace Games.Core.Battle.Net
 
         void OnEnd(BattleEndInfo e)
         {
-            if (_state == Leaving)
+            if (_state == Phase.Leaving)
             {
-                _state = Idle;
+                _state = Phase.Idle;
                 return;
             }
             if (Held(() => OnEnd(e))) return;
-            if (_state != Fighting) return;
+            if (_state != Phase.Fighting) return;
             bool won = e.Result == BattleEndInfo.Won;
-            _reward = Reward(e, _before);
+            _reward = BattleWireMapper.Reward(e, _before);
             _rewardOpen = true;
-            MoveResult last = _final;
+            MoveResult? last = _final;
             if (last == null)
                 foreach (MoveResult m in _mob)
                     if (m.End) last = m;
@@ -354,7 +339,7 @@ namespace Games.Core.Battle.Net
                 _final = last;
             }
             foreach (UnitChange u in last.Units)
-                if (u.Id == PlayerId && u.Hp != UnitChange.Same) _reward.Now.Hp = u.Hp;
+                if (u.Id == BattleWireMapper.PlayerId && u.Hp != UnitChange.Same) _reward.Now.Hp = u.Hp;
             last.End = true;
             last.Won = won;
             last.Reward = _reward;
@@ -363,14 +348,14 @@ namespace Games.Core.Battle.Net
                 _final = null;
                 Later(1, () => Moved?.Invoke(last));
             }
-            _state = Idle;
+            _state = Phase.Idle;
             Answered();
         }
 
         // docs/app/battle-screen.md#số-thứ-tự-gói-trận
         bool Held(Action replay)
         {
-            if (_state != Idle || _offer == null) return false;
+            if (_state != Phase.Idle || _offer == null) return false;
             _held.Add(replay);
             return true;
         }
@@ -385,13 +370,13 @@ namespace Games.Core.Battle.Net
 
         void OnNotice(string text)
         {
-            if (_state == Challenging)
+            if (_state == Phase.Challenging)
             {
-                _state = Idle;
+                _state = Phase.Idle;
                 Rejected?.Invoke(text);
                 return;
             }
-            if (_state == Fighting && _pending && _rejectAt < 0)
+            if (_state == Phase.Fighting && _pending && _rejectAt < 0)
             {
                 _rejectAt = _now + RemoteBattleSpec.RejectWaitTicks;
                 _rejectText = text;
@@ -403,7 +388,7 @@ namespace Games.Core.Battle.Net
         {
             if (!_rewardOpen || _reward == null || c == null) return;
             _rewardOpen = false;
-            _reward.Now = Stats(c);
+            _reward.Now = BattleWireMapper.Stats(c);
         }
 
         void GiveTurn(MoveResult r)
@@ -413,119 +398,5 @@ namespace Games.Core.Battle.Net
         }
 
         void Later(int ticks, Action run) => _due.Add((_now + ticks, run));
-
-        /// <summary>Đổi BattleStart của server sang <see cref="BattleStart"/>; tên, cấp, ngoại hình, kỹ năng, túi của người chơi và hình
-        /// của quái do lớp gọi điền thêm.</summary>
-        public static BattleStart ToStart(BattleStartInfo s)
-        {
-            var b = new BattleStart
-            {
-                Uuid = s.Spawn.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                Board = (short[])s.Board.Clone(),
-                TurnSeconds = s.TurnSeconds,
-                PlayerFirst = s.First == 0,
-                Kind = s.Kind,
-            };
-            b.Player.Id = PlayerId;
-            Fill(b.Player, s.Player);
-            b.Opponent.Id = MobId;
-            b.Opponent.Name = s.Name;
-            b.Opponent.Level = s.Level;
-            b.Opponent.Element = s.Element;
-            b.Opponent.Sprite = s.Sprite;
-            b.Opponent.IsMob = true;
-            Fill(b.Opponent, s.Mob);
-            MobSkills(b.Opponent);
-            return b;
-        }
-
-        // game-server/docs/rules/battle.md#quái-dùng-kỹ-năng
-        /// <summary>
-        /// Kỹ năng của quái theo luật mặc định của server: mọi kỹ năng cùng hệ, cấp <see cref="RemoteBattleSpec.MobSkillLevel"/>
-        /// (quái khai <c>skills</c> riêng trong world.toml thì khác: gói BattleStart không gửi). Tự đánh dùng để đoán đòn kỹ năng của quái
-        /// (<c>AutoAi.MobSkill</c>); thiếu thì tự đánh tưởng quái chỉ đánh kiếm và không uống bình máu kịp.
-        /// </summary>
-        static void MobSkills(Fighter f)
-        {
-            if (Array.IndexOf(BattleSkillSpec.Elements, f.Element) < 0) return;
-            f.Skills = new int[SkillTreeSpec.Slots];
-            f.SkillLevels = new int[SkillTreeSpec.Slots];
-            for (int i = 0; i < SkillTreeSpec.Slots; i++)
-            {
-                f.Skills[i] = f.Element * BattleSkillSpec.Stride + i;
-                f.SkillLevels[i] = RemoteBattleSpec.MobSkillLevel;
-            }
-        }
-
-        static void Fill(Fighter f, BattleSideInfo s)
-        {
-            f.Hp = (int)s.Hp;
-            f.HpMax = (int)s.MaxHp;
-            f.Mana = (int)s.Mp;
-            f.ManaMax = (int)s.MaxMp;
-            f.Power = (int)s.Rage;
-            f.PowerMax = RemoteBattleSpec.RageFull;
-        }
-
-        /// <summary>Đổi BattleTurn / BattleCast sang <see cref="MoveResult"/>; <see cref="MoveResult.NextSide"/> giữ bên đi tiếp.</summary>
-        public static MoveResult Result(BattleOutcomeInfo o)
-        {
-            var r = new MoveResult
-            {
-                Side = o.Side,
-                Refill = (short[])o.Spawns.Clone(),
-                Reshuffle = o.Reshuffled != null ? (short[])o.Reshuffled.Clone() : null,
-                ExtraTurns = o.ExtraTurns,
-                End = o.Next == BattleOutcomeInfo.Over,
-                NextSide = o.Next == BattleOutcomeInfo.Over ? -1 : o.Next,
-                ColorFlag = o.Missed ? BattleFighterSpec.Flags.Miss
-                    : o.Blocked ? BattleFighterSpec.Flags.Block
-                    : o.Crit ? BattleFighterSpec.Flags.Heavy : 0,
-                Crc = o.Crc,
-            };
-            if (o is BattleTurnInfo t) r.Move = t.Move;
-            if (o is BattleCastInfo c)
-            {
-                r.Skill = (int)c.Skill;
-                r.Fire = c.Mode == BattleCastInfo.FireSwords;
-                if (c.Mode != BattleCastInfo.NoBoard) r.Cells.AddRange(c.Cells);
-                r.Targets.AddRange(SkillTargets.Anchors(r.Skill, c.Cells));
-                if (c.Weakened) r.SkillArg = 0;
-            }
-            BattleSideInfo actor = o.Side == 0 ? o.Player : o.Mob, target = o.Side == 0 ? o.Mob : o.Player;
-            r.Units.Add(new UnitChange(o.Side == 0 ? PlayerId : MobId, (int)o.Damage, (int)actor.Hp, (int)actor.Mp, (int)actor.Rage));
-            r.Units.Add(new UnitChange(o.Side == 0 ? MobId : PlayerId, UnitChange.Same, (int)target.Hp, (int)target.Mp, (int)target.Rage));
-            return r;
-        }
-
-        /// <summary>
-        /// Hộp kết quả: EXP, Xu của BattleEnd; chỉ số trước trận là CharacterInfo lúc thách đấu. Server tính EXP theo cấp (về 0 khi lên
-        /// cấp, mốc là "EXP lên cấp"), nên chỉ có một mốc (0, EXP lên cấp). EXP bị trừ khi thua server không gửi.
-        /// </summary>
-        public static BattleReward Reward(BattleEndInfo e, CharacterInfo before)
-        {
-            bool won = e.Result == BattleEndInfo.Won;
-            var w = new BattleReward
-            {
-                Won = won,
-                Exp = (int)Math.Min(e.Exp, int.MaxValue),
-                Money = (int)Math.Min(e.Xu, int.MaxValue),
-                From = new[] { 0 },
-                To = new[] { before != null ? (int)Math.Min(before.ExpNext, int.MaxValue) : 0 },
-                Before = before != null ? Stats(before) : default,
-            };
-            w.Now = w.Before;
-            return w;
-        }
-
-        static ResultStats Stats(CharacterInfo c) => new ResultStats
-        {
-            Level = c.Character != null ? c.Character.Level : 0,
-            Exp = (long)Math.Min(c.Exp, long.MaxValue),
-            Points = RemoteBattleSpec.Stamina,
-            PointsMax = RemoteBattleSpec.Stamina,
-            Hp = c.Hp,
-            HpMax = c.MaxHp,
-        };
     }
 }

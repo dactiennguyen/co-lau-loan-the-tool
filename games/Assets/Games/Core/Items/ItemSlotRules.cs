@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Games.Core.Common;
 using ActionQuantity = Games.Core.Items.ItemActionSpec.Quantity;
 
 namespace Games.Core.Items
@@ -32,7 +34,7 @@ namespace Games.Core.Items
 
         public static bool Broken(int durability, int maxDurability) => durability == 0 && maxDurability > 0;
 
-        public static bool HasQuality(int type, int quality) => ItemSpec.Quality.Types.Contains(type) && quality >= 0 && quality <= ItemSpec.Quality.Max;
+        public static bool HasQuality(int type, Quality quality) => ItemSpec.Quality.Types.Contains(type) && quality >= Quality.Common && quality <= ItemSpec.Quality.Max;
 
         public static string Title(string name, int plus) => ShowPlus(plus) ? name + " +" + plus : name;
 
@@ -78,7 +80,7 @@ namespace Games.Core.Items
 
         public static string RepairAsk(string name, int hammers) => ItemActionSpec.RepairAsk + name + ItemActionSpec.RepairAskMid + hammers + ItemActionSpec.RepairAskEnd;
 
-        public static string BindAsk(string name, bool unlocked) => unlocked ? ItemActionSpec.BindAsk + name + ItemActionSpec.BindAskEnd : null;
+        public static string? BindAsk(string name, bool unlocked) => unlocked ? ItemActionSpec.BindAsk + name + ItemActionSpec.BindAskEnd : null;
 
         public static int OpenCheck(int fee, int currency, long xu, long xuLock)
         {

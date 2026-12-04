@@ -4,6 +4,7 @@ pub mod accounts;
 pub mod catalog_cell;
 pub mod characters;
 pub mod client;
+mod error;
 pub mod events;
 mod handlers;
 pub mod history;
@@ -18,6 +19,7 @@ mod tasks;
 mod text;
 
 pub use catalog_cell::CatalogCell;
+pub use error::{SessionError, SessionResult};
 pub use net::{handle, serve, Incoming};
 pub use presence::{PlayerInfo, Presence};
 pub use session::{Shared, IDLE, MAX_LOGIN_FAILS, SERVER_NAME, WRITE_TIMEOUT};

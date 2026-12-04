@@ -2,6 +2,7 @@
 
 pub mod action;
 pub mod activity;
+pub mod admin;
 pub mod auto;
 pub mod battle;
 pub mod boss;
@@ -11,6 +12,7 @@ pub mod common;
 pub mod craft;
 pub mod daily;
 pub mod data;
+pub mod events;
 pub mod friends;
 pub mod gear;
 pub mod giftcode;

@@ -1,12 +1,14 @@
 use super::*;
-use game_core::mail::{MailItem, SYSTEM, TITLE_MAX};
+use game_core::mail::{MailItem, TITLE_MAX};
+
+const SYSTEM: &str = "Hệ Thống";
 
 #[test]
 fn long_texts_are_cut_and_keys_dedupe() {
     let mut book = MemoryMail::default();
     let m = NewMail {
         items: vec![MailItem::default(); 3],
-        ..NewMail::system("ầ".repeat(150), "b")
+        ..NewMail::system(SYSTEM, "ầ".repeat(150), "b")
     }
     .with_key("k");
     let sent = book.insert(7, m.clone(), 5).unwrap();

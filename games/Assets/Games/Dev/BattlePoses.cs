@@ -47,7 +47,7 @@ namespace Games.Dev
                 start.Opponent.Look = rival;
                 start.Opponent.Name = rival.name;
                 start.Opponent.Level = rival.level;
-                start.Opponent.Element = rival.element;
+                start.Opponent.Element = (Element)rival.element;
             }
             BattleScreen screen = app.Get<BattleScreen>();
             screen.StageWidth = stageWidth;
@@ -247,7 +247,7 @@ namespace Games.Dev
             Fighter p = s.Controller.Start.Player;
             p.Mana = mana;
             SyncMana(s, mana);
-            return p.Skills.Length > 0 && s.Controller.Cast(p.Skills[0]);
+            return p.Skills.Length > 0 && s.Controller.Cast(p.Skills[0].Id);
         }
 
         static void SyncMana(BattleScreen s, int mana)

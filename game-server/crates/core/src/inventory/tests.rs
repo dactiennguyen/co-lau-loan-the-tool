@@ -463,7 +463,9 @@ fn selling_at_a_shop() {
     p.character.xu_khoa = crate::data::XU_MAX;
     assert_eq!(
         sell(&cat, &mut p, 2, 0, 1, &mut Outcome::default()).unwrap_err(),
-        "Xu khóa đã tới mức tối đa, không nhận thêm được"
+        GameError::from(CommonError::MoneyFull {
+            currency: crate::wallet::Currency::XuKhoa
+        })
     );
     assert_eq!(items::count(&p.bag, 1), 4);
 }
@@ -518,10 +520,7 @@ fn bag_cloth_must_go_in_level_order_and_is_used_up() {
     for slot in [1, 2] {
         let before = p.clone();
         let err = use_item(&cat, &mut p, slot, &mut Outcome::default()).unwrap_err();
-        assert!(
-            err.as_text().unwrap().starts_with("Phải dùng Túi vải cấp"),
-            "{err}"
-        );
+        assert_eq!(err, GameError::from(E::BagNeedLevel { level: 1 }));
         assert_eq!(p, before, "từ chối thì không mất món");
     }
     let mut out = Outcome::default();
@@ -540,7 +539,7 @@ fn bag_cloth_must_go_in_level_order_and_is_used_up() {
     assert_eq!(items::count(&p.bag, 432), 1);
     assert_eq!(
         use_item(&cat, &mut p, 0, &mut Outcome::default()).unwrap_err(),
-        "Đã dùng Túi vải cấp 1 rồi"
+        GameError::from(E::BagLevelUsed { level: 1 })
     );
     assert_eq!(items::count(&p.bag, 432), 1);
     use_item(&cat, &mut p, 1, &mut Outcome::default()).unwrap();

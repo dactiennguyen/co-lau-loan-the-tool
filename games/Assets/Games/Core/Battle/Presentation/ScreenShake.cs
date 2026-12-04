@@ -13,8 +13,8 @@ namespace Games.Core.Battle.Presentation
         public void Step()
         {
             if (_ticksLeft > 0) _ticksLeft--;
-            X = _ticksLeft > 0 ? BattleFighterSpec.Shake.X[_ticksLeft % BattleFighterSpec.Shake.X.Length] : 0;
-            Y = _ticksLeft > 0 ? BattleFighterSpec.Shake.Y[_ticksLeft % BattleFighterSpec.Shake.Y.Length] : 0;
+            X = _ticksLeft > 0 ? BattleFighterSpec.Shake.X[_ticksLeft % BattleFighterSpec.Shake.X.Count] : 0;
+            Y = _ticksLeft > 0 ? BattleFighterSpec.Shake.Y[_ticksLeft % BattleFighterSpec.Shake.Y.Count] : 0;
         }
     }
 }

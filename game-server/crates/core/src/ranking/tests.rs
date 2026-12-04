@@ -18,17 +18,18 @@ fn ids(rows: &[Row]) -> Vec<i64> {
 
 #[test]
 fn seven_tabs_as_the_original() {
+    use RankingLabel::*;
     let names: Vec<_> = TABS.iter().map(|t| (t.0, t.1, t.2)).collect();
     assert_eq!(
         names,
         vec![
-            (0, "Cao thủ", "Cấp độ"),
-            (1, "Sứ quân", "Cấp"),
-            (2, "12 châu", "Cấp"),
-            (3, "Cường hoá", "Tổng cấp"),
-            (4, "Hỏa", "Cấp độ"),
-            (5, "Lôi", "Cấp độ"),
-            (6, "Thủy", "Cấp độ"),
+            (0, Masters, LevelColumn),
+            (1, Lords, LevelShortColumn),
+            (2, Provinces, LevelShortColumn),
+            (3, Plus, PlusColumn),
+            (4, Fire, LevelColumn),
+            (5, Thunder, LevelColumn),
+            (6, Water, LevelColumn),
         ]
     );
     for (tab, _, _) in TABS {

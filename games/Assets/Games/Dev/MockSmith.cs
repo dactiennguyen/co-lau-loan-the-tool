@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Smith;
 using Games.UI;
@@ -75,7 +76,7 @@ namespace Games.Dev
             foreach ((int slot, int qty) in stones)
             {
                 ItemStack it = At(slot);
-                if (it == null || !ItemKinds.IsStone(it.ItemId)) { error = SmithBench.NotSuitable; return 0; }
+                if (it == null || !ItemKinds.IsStone(it.ItemId)) { error = SmithSpec.NotSuitable; return 0; }
                 v += StoneValue(it.ItemId - 410) * qty;
             }
             return v;
@@ -117,7 +118,7 @@ namespace Games.Dev
             ItemStack it = At(q.Item);
             if (it == null) return SmithSpecText.NeedItem;
             int kind = Kind(it);
-            if (!(kind >= 0 && kind <= 3) && kind != 8 && kind != 9) return SmithBench.NotSuitable;
+            if (!(kind >= 0 && kind <= 3) && kind != 8 && kind != 9) return SmithSpec.NotSuitable;
             int cap = PlusCap(Level(it));
             if (it.Plus >= cap) return $"{Name(it.ItemId)} đã đạt cấp cường hoá tối đa (+{cap})";
             long v = Stones(q.Stones, out string bad);
@@ -225,7 +226,7 @@ namespace Games.Dev
         string Split(SmithRequest q)
         {
             ItemStack it = At(q.Item);
-            if (it == null || Cat?.Get(it.ItemId)?.IsEquipment != true) return SmithBench.NotSuitable;
+            if (it == null || Cat?.Get(it.ItemId)?.IsEquipment != true) return SmithSpec.NotSuitable;
             if (it.Plus <= 0) return "Cần chọn trang bị đã nâng cấp";
             List<(int level, long n)> stones = StonesFor(SplitValue(Kind(it), it.Plus));
             string text = "Nhận được: ";
@@ -251,7 +252,7 @@ namespace Games.Dev
         {
             ItemStack src = At(q.Item), dst = At(q.Target), tool = At(q.Transmuter);
             if (src == null || dst == null || tool == null || src.Plus <= 0 || dst.Plus != 0)
-                return SmithBench.TransmuteNeed;
+                return SmithSpec.TransmuteNeed;
             if (Kind(src) != Kind(dst)) return "Trang bị đích phải cùng loại với trang bị nguồn";
             int max = tool.ItemId == 616 ? 10 : tool.ItemId == 617 ? 13 : 16;
             if (src.Plus > max) return $"{Name(tool.ItemId)} chỉ chuyển được trang bị tới +{max}";
@@ -286,7 +287,7 @@ namespace Games.Dev
                 if (it == null) return Games.Core.Smith.SmithSpec.Window.ReelementPrompt;
                 if (SmithBench.IsLinhChau(it.ItemId)) stone = slot;
                 else if (Kind(it) >= 0) gear = slot;
-                else return SmithBench.NotSuitable;
+                else return SmithSpec.NotSuitable;
             }
             if (gear < 0) return Games.Core.Smith.SmithSpec.Window.ReelementPrompt;
             ItemStack g = At(gear);
@@ -316,14 +317,14 @@ namespace Games.Dev
         /// <summary>Ghép Nhẫn Luyện Ngục như server: 2 nhẫn cùng tầng, 50%, thất bại mất 1 (khoá trước).</summary>
         string RingMerge(SmithRequest q)
         {
-            int[] tiers = Games.Core.Smith.SmithSpec.RingTiers;
+            IReadOnlyList<int> tiers = Games.Core.Smith.SmithSpec.RingTiers;
             foreach (int slot in q.Slots)
-                if (At(slot) is not ItemStack it || !SmithBench.IsHellRing(it.ItemId)) return SmithBench.NotSuitable;
+                if (At(slot) is not ItemStack it || !SmithBench.IsHellRing(it.ItemId)) return SmithSpec.NotSuitable;
             if (q.Slots.Count < 2) return Games.Core.Smith.SmithSpec.Window.RingMergePrompt.Replace("Nhẫn: 0/2", $"Nhẫn: {q.Slots.Count}/2");
             ItemStack a = At(q.Slots[0]), b = At(q.Slots[1]);
             if (a.ItemId != b.ItemId) return "Cần 2 nhẫn cùng tầng";
-            int tier = Array.IndexOf(tiers, a.ItemId);
-            if (tier + 1 >= tiers.Length) return $"{Name(a.ItemId)} là tầng cao nhất";
+            int tier = tiers.IndexOf(a.ItemId);
+            if (tier + 1 >= tiers.Count) return $"{Name(a.ItemId)} là tầng cao nhất";
             int next = tiers[tier + 1];
             if (!q.Start)
             {
@@ -396,7 +397,7 @@ namespace Games.Dev
                 if (Kind(it) == Games.Core.Smith.SmithSpec.PetType) pet = slot;
                 else if (q.Job == SmithJob.SpiritOpen && it.ItemId == SpiritPill) item = slot;
                 else if (q.Job == SmithJob.SpiritWash && it.ItemId == SpiritWashItem) item = slot;
-                else return SmithBench.NotSuitable;
+                else return SmithSpec.NotSuitable;
             }
             if (pet < 0) return SpiritPrompt(q.Job);
             ItemStack p = At(pet);
@@ -410,7 +411,7 @@ namespace Games.Dev
                     if (level >= SpiritMax) return $"{name} đã đạt cấp tối đa (+{SpiritMax})";
                     if (item < 0) return $"Khai Linh: {name}\nCần 1 {Name(SpiritPill)}";
                     ItemStack st = At(item);
-                    int step = SpiritStep[Math.Max(0, Math.Min(3, p.Quality))];
+                    int step = SpiritStep[Math.Max(0, Math.Min(3, (int)p.Quality))];
                     if (!q.Start)
                     {
                         Quoted?.Invoke(new SmithQuote
@@ -528,7 +529,7 @@ namespace Games.Dev
         static ItemRow Row(int slot, ItemStack it) => new ItemRow
         {
             Slot = slot, ItemId = (uint)it.ItemId, Name = Name(it.ItemId), Quantity = it.Quantity, Locked = it.Locked, Plus = it.Plus, Element = it.Element,
-            Quality = Math.Max(0, it.Quality), Stats = new List<KeyValuePair<int, int>>(it.Stats),
+            Quality = (Quality)Math.Max(0, (int)it.Quality), Stats = new List<KeyValuePair<int, int>>(it.Stats),
         };
 
         static class SmithSpecText

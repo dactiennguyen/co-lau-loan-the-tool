@@ -8,6 +8,7 @@ use crate::packets::character::{
 use crate::packets::map::map_body;
 use crate::packets::quests::{quest_goals_body, quests_body};
 use crate::prelude::*;
+use game_core::rules::AccountError;
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     w: &mut W,
@@ -16,20 +17,19 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::HELLO => {
             let version = rd.u16().filter(|_| rd.done());
             if version != Some(PROTOCOL_VERSION) {
                 // Client cũ hơn server (bố cục gói đã đổi): báo cập nhật như "Phiên bản game đã cũ" của game gốc.
+                let server = PROTOCOL_VERSION;
                 let msg = match version {
-                    Some(v) if v < PROTOCOL_VERSION => format!(
-                        "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức {PROTOCOL_VERSION})"
-                    ),
-                    _ => format!("Phiên bản giao thức không hỗ trợ (server dùng {PROTOCOL_VERSION})"),
+                    Some(v) if v < PROTOCOL_VERSION => AccountError::OldClient { server },
+                    _ => AccountError::UnsupportedProtocol { server },
                 };
-                return fail(w, &msg).await;
+                return fail_with(w, &msg).await;
             }
             conn.hello = true;
             send(w, s2c::WELCOME, &welcome_body()).await?;
@@ -41,12 +41,12 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             // Giới hạn theo IP, ghi ngày đăng ký: chung với API web (`accounts::register_from`).
             let result = accounts::register_from(shared, peer.ip(), form)
                 .await
-                .map_err(|e| e.message());
+                .map_err(|e| crate::text::tr(&e));
             if let Ok(a) = &result {
                 leave_game(shared, conn, peer).await;
                 conn.user = Some(a.username.clone());
                 conn.login_hash = Some(a.hash);
-                eprintln!("[{peer}] đăng ký {}", a.username);
+                tracing::info!("[{peer}] đăng ký {}", a.username);
                 crate::tasks::metrics::mark(shared, conn, &a.username).await;
             }
             send(w, s2c::REGISTER_RESULT, &auth_body(&result)).await?;
@@ -71,14 +71,14 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     leave_game(shared, conn, peer).await;
                     conn.user = Some(a.username.clone());
                     conn.login_hash = Some(a.hash);
-                    eprintln!("[{peer}] đăng nhập {}", a.username);
+                    tracing::info!("[{peer}] đăng nhập {}", a.username);
                     crate::tasks::metrics::mark(shared, conn, &a.username).await;
                 }
                 Err(_) => conn.login_fails += 1,
             }
             send(w, s2c::LOGIN_RESULT, &auth_body(&result)).await?;
             if conn.login_fails >= MAX_LOGIN_FAILS {
-                return fail(w, "Sai mật khẩu quá nhiều lần").await;
+                return fail_with(w, &AccountError::TooManyLoginFails).await;
             }
         }
         c2s::PING => {
@@ -96,23 +96,23 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             // Bị khoá sau lúc đăng nhập (chưa vào game nên lệnh khoá không đẩy ra được): kiểm lại ở đây.
             match shared.store.find_account(&user).await {
                 Ok(Some(a)) if a.locked_at((shared.clock)()) => {
-                    return fail(w, &accounts::locked_message(&a)).await;
+                    return fail_with(w, &accounts::locked(&a)).await;
                 }
                 // Quản trị viên đặt lại mật khẩu sau lúc đăng nhập: phiên đăng nhập bằng mật khẩu cũ phải đăng nhập lại.
                 Ok(Some(a)) if conn.login_hash.is_some_and(|h| h != a.hash) => {
-                    return fail(w, accounts::PASSWORD_CHANGED).await;
+                    return fail_with(w, &AccountError::PasswordChanged).await;
                 }
                 Ok(_) => {}
                 Err(e) => {
-                    eprintln!("[{peer}] lỗi database: {e:?}");
-                    return fail(w, SERVER_ERROR).await;
+                    tracing::error!("[{peer}] lỗi database: {e:?}");
+                    return fail_with(w, &CommonError::ServerError).await;
                 }
             }
             let found = match shared.store.character(&user).await {
                 Ok(found) => found,
                 Err(e) => {
-                    eprintln!("[{peer}] lỗi database: {e:?}");
-                    return fail(w, SERVER_ERROR).await;
+                    tracing::error!("[{peer}] lỗi database: {e:?}");
+                    return fail_with(w, &CommonError::ServerError).await;
                 }
             };
             let Some(c) = found else {
@@ -151,8 +151,8 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 )
                 .await;
             let Some(p) = snap.filter(|_| r.is_ok()) else {
-                eprintln!("[{peer}] lỗi database: {r:?}");
-                return fail(w, SERVER_ERROR).await;
+                tracing::error!("[{peer}] lỗi database: {r:?}");
+                return fail_with(w, &CommonError::ServerError).await;
             };
             conn.character_id = Some(c.id);
             let c = &p.character;
@@ -185,7 +185,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send_outcome(w, cat, &p, &out, false).await?;
             super::mail::send_unread(w, shared, c.id, peer, false).await?;
             super::welfare::enter(w, shared, conn, &p).await?;
-            eprintln!("[{peer}] {user} vào game với {}", c.name);
+            tracing::info!("[{peer}] {user} vào game với {}", c.name);
         }
         c2s::CHARACTER_OPTIONS => {
             if !rd.done() {
@@ -207,15 +207,15 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             )
             .await;
             if let Ok(c) = &result {
-                eprintln!("[{peer}] {user} tạo nhân vật {}", c.name);
+                tracing::info!("[{peer}] {user} tạo nhân vật {}", c.name);
             }
             let body = match &result {
                 Ok(c) => character(Writer::new().u8(1), c).into_bytes(),
-                Err(e) => Writer::new().u8(0).str(e).into_bytes(),
+                Err(e) => Writer::new().u8(0).str(&crate::text::tr(e)).into_bytes(),
             };
             send(w, s2c::CREATE_RESULT, &body).await?;
         }
-        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => return unknown_opcode(w, other).await,
     }
     Ok(())
 }

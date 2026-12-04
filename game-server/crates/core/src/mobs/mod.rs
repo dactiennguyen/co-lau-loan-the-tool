@@ -5,6 +5,9 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use crate::action::GameError;
+use crate::battle::BattleError;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MobState {
     Ready,
@@ -48,20 +51,14 @@ impl Mobs {
         }
     }
 
-    pub fn reserve(
-        &self,
-        spawn: u32,
-        zone: u8,
-        conn: u64,
-        now: Instant,
-    ) -> Result<(), &'static str> {
+    pub fn reserve(&self, spawn: u32, zone: u8, conn: u64, now: Instant) -> Result<(), GameError> {
         let mut m = self.inner.lock().unwrap();
         let slot = m.entry((spawn, zone)).or_default();
         if slot.fighter.is_some() {
-            return Err("Quái đang bị người khác đánh");
+            return Err(BattleError::MobBusy.into());
         }
         if slot.dead_until.is_some_and(|t| now < t) {
-            return Err("Quái chưa hồi sinh");
+            return Err(BattleError::MobDead.into());
         }
         *slot = Slot {
             fighter: Some(conn),

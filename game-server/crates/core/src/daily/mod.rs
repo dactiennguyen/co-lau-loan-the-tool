@@ -1,12 +1,14 @@
 //! Nhiệm vụ hằng ngày: nhận, hủy, trả ở NPC; tiến độ do server tự đếm. Luật: docs/rules/daily.md
 //! Hàm chỉ đổi `Player` và `Outcome::daily`; server chạy trong `Store::update_player`: tiến độ, EXP, Xu khóa cùng một transaction.
 
-use crate::action::Outcome;
+use crate::action::{CommonError, CommonNotice, GameError, Notice, Outcome};
 use crate::characters;
-use crate::rules::Date;
+use crate::common::Date;
 mod config;
+mod messages;
 
 pub use config::*;
+pub use messages::{DailyError, DailyNotice};
 
 use crate::data::{Catalog, MobDef, TALK_RANGE};
 use crate::model::{DailyQuest, Player};
@@ -20,25 +22,53 @@ pub const CANCEL: u8 = 2;
 pub enum News {
     None,
     Quest(DailyQuest),
-    Done { name: String, rewards: Vec<String> },
-    Progress { progress: u32, target: u32 },
+    /// `rewards`: các dòng phần thưởng (`DailyNotice::Reward…`), server dịch khi ghi gói.
+    Done {
+        name: QuestName,
+        rewards: Vec<Notice>,
+    },
+    Progress {
+        progress: u32,
+        target: u32,
+    },
 }
 
+/// Tên nhiệm vụ trong gói DailyQuest (xong): tên trong world.toml (nội dung, không dịch), hay mã khi nhiệm vụ đã bị xoá
+/// khỏi dữ liệu (server dịch `DailyNotice::RemovedName`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Menu {
+pub enum QuestName {
+    Named(String),
+    Removed(u32),
+}
+
+impl From<&str> for QuestName {
+    fn from(s: &str) -> Self {
+        Self::Named(s.to_string())
+    }
+}
+
+impl From<String> for QuestName {
+    fn from(s: String) -> Self {
+        Self::Named(s)
+    }
+}
+
+/// `L`: chữ của dòng menu; [`menu`] trả `DailyNotice` (server dịch), test gói dùng chuỗi có sẵn.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Menu<L = DailyNotice> {
     pub npc: u32,
     pub taken: u8,
     pub per_day: u8,
     /// `(việc, chữ)` theo thứ tự hiện.
-    pub actions: Vec<(u8, &'static str)>,
+    pub actions: Vec<(u8, L)>,
 }
 
-impl Menu {
-    pub fn text(&self) -> String {
-        format!(
-            "Hôm nay con đã nhận {}/{} nhiệm vụ hàng ngày.",
-            self.taken, self.per_day
-        )
+impl<L> Menu<L> {
+    pub fn text(&self) -> DailyNotice {
+        DailyNotice::Menu {
+            taken: self.taken,
+            per_day: self.per_day,
+        }
     }
 }
 
@@ -50,37 +80,40 @@ pub fn taken_today(p: &Player, today: Date) -> u8 {
     }
 }
 
-fn at_npc(cat: &Catalog, p: &Player, npc_id: u32) -> Result<(), String> {
+fn at_npc(cat: &Catalog, p: &Player, npc_id: u32) -> Result<(), GameError> {
     let d = &cat.daily;
     if d.npc == 0 || npc_id != d.npc {
-        return Err("NPC này không giao nhiệm vụ hàng ngày".into());
+        return Err(DailyError::NotDailyNpc.into());
     }
     let npc = cat
         .npc(npc_id)
-        .ok_or_else(|| format!("Không có NPC {npc_id}"))?;
+        .ok_or(CommonError::NoSuchNpc { npc: npc_id })?;
     let c = &p.character;
     if npc.map != c.map {
-        return Err(format!(
-            "Hãy đến {} để gặp {}",
-            cat.map_name(npc.map),
-            npc.name
-        ));
+        return Err(DailyError::GoTo {
+            map: cat.map_name(npc.map),
+            npc: npc.name.clone(),
+        }
+        .into());
     }
     if !npc.reaches(c.x, c.y, TALK_RANGE) {
-        return Err(format!("Hãy lại gần {} để nói chuyện", npc.name));
+        return Err(DailyError::ComeCloser {
+            npc: npc.name.clone(),
+        }
+        .into());
     }
     Ok(())
 }
 
-pub fn menu(cat: &Catalog, p: &Player, npc_id: u32, today: Date) -> Result<Menu, String> {
+pub fn menu(cat: &Catalog, p: &Player, npc_id: u32, today: Date) -> Result<Menu, GameError> {
     at_npc(cat, p, npc_id)?;
     let actions = match p.daily.quest {
-        None => vec![(ACCEPT, "Nhận nhiệm vụ")],
+        None => vec![(ACCEPT, DailyNotice::AcceptLabel)],
         Some(q) if q.progress >= q.target => vec![
-            (COMPLETE, "Hoàn thành nhiệm vụ"),
-            (CANCEL, "Hủy nhiệm vụ hiện tại"),
+            (COMPLETE, DailyNotice::CompleteLabel),
+            (CANCEL, DailyNotice::CancelLabel),
         ],
-        Some(_) => vec![(CANCEL, "Hủy nhiệm vụ hiện tại")],
+        Some(_) => vec![(CANCEL, DailyNotice::CancelLabel)],
     };
     Ok(Menu {
         npc: npc_id,
@@ -110,22 +143,23 @@ pub fn act(
     action: u8,
     today: Date,
     out: &mut Outcome,
-) -> Result<(), String> {
+) -> Result<(), GameError> {
     at_npc(cat, p, npc_id)?;
     let d = &cat.daily;
     match action {
         ACCEPT => {
             if p.daily.quest.is_some() {
-                return Err("Con đang làm một nhiệm vụ hàng ngày rồi.".into());
+                return Err(DailyError::HasQuest.into());
             }
             let taken = taken_today(p, today);
             if taken >= d.per_day {
-                return Err(format!(
-                    "Hôm nay con đã nhận đủ {}/{} nhiệm vụ hàng ngày.",
-                    taken, d.per_day
-                ));
+                return Err(DailyError::TakenAll {
+                    taken,
+                    per_day: d.per_day,
+                }
+                .into());
             }
-            let def = pick(cat, p, today, taken).ok_or("Hiện chưa có nhiệm vụ hàng ngày nào")?;
+            let def = pick(cat, p, today, taken).ok_or(DailyError::NoQuests)?;
             let level = p.character.level;
             let q = DailyQuest {
                 quest_id: def.id,
@@ -136,54 +170,63 @@ pub fn act(
             p.daily.day = Some(today);
             p.daily.taken = taken + 1;
             p.daily.quest = Some(q);
-            out.notices.push("Nhận nhiệm vụ hàng ngày thành công.");
+            out.notices.push(DailyNotice::Accepted);
             out.daily.push(News::Quest(q));
         }
         CANCEL => {
             if p.daily.quest.take().is_none() {
-                return Err("Con chưa nhận nhiệm vụ hàng ngày nào.".into());
+                return Err(DailyError::NoQuest.into());
             }
             out.daily.push(News::None);
-            out.notices.push("Hủy nhiệm vụ thành công");
+            out.notices.push(DailyNotice::Cancelled);
         }
         COMPLETE => {
-            let q = p
-                .daily
-                .quest
-                .ok_or("Con chưa nhận nhiệm vụ hàng ngày nào.")?;
-            let name = d.quest(q.quest_id).map_or_else(
-                || format!("Nhiệm vụ ngày #{}", q.quest_id),
-                |def| def.name.clone(),
-            );
+            let q = p.daily.quest.ok_or(DailyError::NoQuest)?;
+            let def = d.quest(q.quest_id);
+            let name = def.map_or(QuestName::Removed(q.quest_id), |def| {
+                QuestName::Named(def.name.clone())
+            });
             if q.progress < q.target {
-                let what = d.quest(q.quest_id).map_or_else(
-                    || format!("{}/{}", q.progress, q.target),
-                    |def| def.describe(q.progress, q.target),
-                );
-                return Err(format!("Nhiệm vụ chưa xong: {what}"));
+                return Err(match def {
+                    Some(def) => DailyError::NotDone {
+                        what: def.describe(q.progress, q.target),
+                    },
+                    None => DailyError::NotDoneCount {
+                        progress: q.progress,
+                        target: q.target,
+                    },
+                }
+                .into());
             }
             let (exp, xu) = d.reward(q.level);
-            let mut lines = Vec::new();
+            let mut lines: Vec<Notice> = Vec::new();
             if exp > 0 {
-                lines.push(format!("{exp} kinh nghiệm"));
+                lines.push(CommonNotice::RewardExp { exp }.into());
                 if characters::gain_exp(&mut p.character, exp, cat) > 0 {
-                    out.notices.push(format!("Lên cấp {}!", p.character.level));
+                    out.notices.push(CommonNotice::LevelUp {
+                        level: p.character.level,
+                    });
                 }
             }
             if xu > 0 {
-                lines.push(format!("{xu} xu khóa"));
+                lines.push(DailyNotice::RewardXuKhoa { xu }.into());
                 crate::wallet::gain(&mut p.character, crate::wallet::Currency::XuKhoa, xu);
             }
             p.daily.quest = None;
             // Điểm năng động: mỗi lần nhận thưởng (docs/rules/activity.md).
-            crate::activity::quest_rewarded(&cat.activity, &mut p.welfare.activity, today);
+            crate::events::apply(
+                cat,
+                p,
+                &crate::events::GameEvent::DailyRewarded { today },
+                out,
+            );
             out.character_changed = true;
             out.daily.push(News::Done {
                 name,
                 rewards: lines,
             });
         }
-        other => return Err(format!("Không có việc {other} trong menu nhiệm vụ ngày")),
+        other => return Err(DailyError::NoAction { action: other }.into()),
     }
     Ok(())
 }

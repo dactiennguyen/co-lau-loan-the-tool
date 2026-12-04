@@ -2,6 +2,7 @@
 
 use crate::prelude::*;
 use game_core::data::Panel;
+use game_core::events::{self as game_events, GameEvent};
 use game_core::open;
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
@@ -11,7 +12,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::USE_ITEM => {
@@ -77,7 +78,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             plain(w, shared, conn, peer, |cat, p, out| {
                 inventory::add_points(p, stat, count, out)?;
-                quests::added_points(cat, p, out);
+                game_events::apply(cat, p, &GameEvent::PointsAdded, out);
                 Ok(())
             })
             .await?;
@@ -100,7 +101,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             plain(w, shared, conn, peer, |cat, p, out| {
                 inventory::learn_skill(cat, p, skill, out)?;
-                quests::learned_skill(cat, p, out);
+                game_events::apply(cat, p, &GameEvent::SkillLearned, out);
                 Ok(())
             })
             .await?;
@@ -114,7 +115,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return Ok(());
             }
             plain(w, shared, conn, peer, |cat, p, out| {
-                quests::opened(cat, p, panel, out);
+                game_events::apply(cat, p, &GameEvent::PanelOpened { panel }, out);
                 Ok(())
             })
             .await?;
@@ -158,7 +159,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             })
             .await?;
         }
-        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => return unknown_opcode(w, other).await,
     }
     Ok(())
 }

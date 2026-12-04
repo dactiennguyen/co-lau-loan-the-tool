@@ -42,10 +42,10 @@ namespace Games.Core.Friends
         /// <summary>Tăng mỗi lần nhận Friends.</summary>
         public int Version { get; private set; }
 
-        public event Action<IReadOnlyList<FriendRow>> FriendsReceived;
+        public event Action<IReadOnlyList<FriendRow>>? FriendsReceived;
 
         /// <summary>Tin chat riêng (tin người khác gửi mình và tin của mình server gửi lại).</summary>
-        public event Action<WhisperMessage> WhisperReceived;
+        public event Action<WhisperMessage>? WhisperReceived;
 
         public const int BacklogMax = 50;
 

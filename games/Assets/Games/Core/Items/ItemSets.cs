@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using SetSpec = Games.Core.Items.ItemSpec.Set;
 
@@ -25,7 +26,7 @@ namespace Games.Core.Items
         public int Need = SetSpec.Need, Need2 = SetSpec.Need2;
         public List<NamedSet> Sets = new List<NamedSet>();
 
-        public NamedSet Find(int id)
+        public NamedSet? Find(int id)
         {
             foreach (NamedSet s in Sets)
                 if (s.Id == id) return s;
@@ -48,11 +49,11 @@ namespace Games.Core.Items
     // docs/app/inventory.md#dòng-bộ-đồ-comgasqeb
     public static class ItemSets
     {
-        public static List<SetLine> Lines(ItemStack it, IReadOnlyList<ItemStack> worn, int charElement, GearSetConfig cfg, ItemCatalog catalog)
+        public static List<SetLine> Lines(ItemStack it, IReadOnlyList<ItemStack?>? worn, int charElement, GearSetConfig cfg, ItemCatalog? catalog)
         {
             var lines = new List<SetLine>();
             if (it == null || !it.SetInfo || cfg == null) return lines;
-            ItemDef d = catalog?.Get(it.ItemId);
+            ItemDef? d = catalog?.Get(it.ItemId);
             bool broken = Broken(it, d);
             if (d != null && SetSpec.Types.Contains(d.type))
             {
@@ -80,9 +81,9 @@ namespace Games.Core.Items
             return copy[count - need];
         }
 
-        static bool Broken(ItemStack it, ItemDef d) => ItemSlotRules.Broken(it.Durability, it.MaxDurabilityOf(d));
+        static bool Broken(ItemStack it, ItemDef? d) => ItemSlotRules.Broken(it.Durability, it.MaxDurabilityOf(d));
 
-        static void Tiers(List<SetLine> lines, ItemStack it, IReadOnlyList<ItemStack> worn, int charElement, GearSetConfig cfg, ItemCatalog catalog, bool match)
+        static void Tiers(List<SetLine> lines, ItemStack it, IReadOnlyList<ItemStack?>? worn, int charElement, GearSetConfig cfg, ItemCatalog? catalog, bool match)
         {
             int n = worn?.Count ?? 0;
             var attack = new int[n];
@@ -90,7 +91,7 @@ namespace Games.Core.Items
             int count = 0, min2Attack = int.MaxValue, min2Hp = int.MaxValue;
             for (int i = 0; i < n; i++)
             {
-                ItemStack w = worn[i];
+                ItemStack? w = worn![i];
                 if (w == null || !w.SetInfo || !(catalog?.Get(w.ItemId) is ItemDef wd) || !SetSpec.Types.Contains(wd.type)) continue;
                 if (w.Element < 1 || w.Element != charElement || Broken(w, wd)) continue;
                 attack[count] = w.SetAttack;
@@ -134,11 +135,11 @@ namespace Games.Core.Items
             }
         }
 
-        static void Named(List<SetLine> lines, NamedSet set, IReadOnlyList<ItemStack> worn, int charElement, ItemCatalog catalog)
+        static void Named(List<SetLine> lines, NamedSet set, IReadOnlyList<ItemStack?>? worn, int charElement, ItemCatalog? catalog)
         {
             int count = 0;
             if (worn != null)
-                foreach (ItemStack w in worn)
+                foreach (ItemStack? w in worn)
                 {
                     if (w == null || !w.SetInfo || w.SetId != set.Id || Broken(w, catalog?.Get(w.ItemId))) continue;
                     if (set.SameElementOnly && (w.Element < 1 || w.Element != charElement)) continue;
@@ -157,7 +158,7 @@ namespace Games.Core.Items
             if (set.SameElementOnly) lines.Add(new SetLine(SetSpec.SameElementOnly, false));
         }
 
-        static string PartStats(SetPart p, ItemCatalog catalog)
+        static string? PartStats(SetPart p, ItemCatalog? catalog)
         {
             var sb = new StringBuilder();
             foreach (KeyValuePair<int, int> st in p.Stats)

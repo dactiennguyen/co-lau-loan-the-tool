@@ -4,10 +4,17 @@ using Games.Core.Net;
 
 namespace Games.Core.Map
 {
+    /// <summary>Trạng thái một con quái trong gói Mobs (S2C 16), số đúng byte trên gói.</summary>
+    public enum MobState
+    {
+        Ready = 0,
+        Fighting = 1,
+        Dead = 2,
+    }
+
     /// <summary>Một con quái trên bản đồ (gói Mobs, S2C 16).</summary>
     public sealed class MobInfo
     {
-        public const int Ready = 0, Fighting = 1, Dead = 2;
 
         public uint Spawn;
         public uint MobId;
@@ -17,7 +24,7 @@ namespace Games.Core.Map
         /// <summary>Tấm hình server gửi (hình trận N, hình đi trên bản đồ N + 8); 0 là chưa biết.</summary>
         public int Sprite;
         public int X, Y;
-        public int State;
+        public MobState State;
     }
 
     /// <summary>Một bước của nhiệm vụ: nội dung, số cần (gói Quests); chỗ (mã NPC của bước, −1 khi không có), loại đích và
@@ -66,10 +73,16 @@ namespace Games.Core.Map
     }
 
     /// <summary>Một dòng của Bản đồ thế giới (gói WorldMap): cấp yêu cầu, khoá với nhân vật này.</summary>
-    public struct WorldMapRow
+    public readonly struct WorldMapRow
     {
-        public int Level;
-        public bool Locked;
+        public readonly int Level;
+        public readonly bool Locked;
+
+        public WorldMapRow(int level, bool locked)
+        {
+            Level = level;
+            Locked = locked;
+        }
     }
 
     /// <summary>Gói WorldMap đã giải (docs/app/map-travel.md). <see cref="Current"/> −1: bản đồ đang đứng không có trên Bản đồ thế giới.</summary>
@@ -105,7 +118,7 @@ namespace Games.Core.Map
             int current = r.U8();
             info.Current = current == WorldMapInfo.NoRow ? -1 : current;
             int n = r.U8();
-            for (int i = 0; i < n; i++) info.Rows.Add(new WorldMapRow { Level = r.U16(), Locked = r.U8() == 1 });
+            for (int i = 0; i < n; i++) info.Rows.Add(new WorldMapRow(r.U16(), r.U8() == 1));
             r.End();
             return info;
         }
@@ -144,7 +157,7 @@ namespace Games.Core.Map
             for (int i = 0; i < n; i++)
                 list.Add(new MobInfo
                 {
-                    Spawn = r.U32(), MobId = r.U32(), Name = r.Str(), Level = r.U16(), Element = r.U8(), Sprite = (int)r.U32(), X = r.U16(), Y = r.U16(), State = r.U8(),
+                    Spawn = r.U32(), MobId = r.U32(), Name = r.Str(), Level = r.U16(), Element = r.U8(), Sprite = (int)r.U32(), X = r.U16(), Y = r.U16(), State = (MobState)r.U8(),
                 });
             r.End();
             return list;
@@ -154,7 +167,7 @@ namespace Games.Core.Map
         {
             var w = new PacketWriter().U16(mobs.Count);
             foreach (MobInfo m in mobs)
-                w.U32(m.Spawn).U32(m.MobId).Str(m.Name).U16(m.Level).U8(m.Element).U32((uint)m.Sprite).U16(m.X).U16(m.Y).U8(m.State);
+                w.U32(m.Spawn).U32(m.MobId).Str(m.Name).U16(m.Level).U8(m.Element).U32((uint)m.Sprite).U16(m.X).U16(m.Y).U8((int)m.State);
             return w.ToArray();
         }
 
@@ -247,19 +260,19 @@ namespace Games.Core.Map
         /// Gộp QuestGoals vào các bước theo mã nhiệm vụ và chỉ số bước. Đích của một nhiệm vụ chỉ phụ thuộc bản định nghĩa nên
         /// gói goals tới trước hay sau Quests đều gộp được; nhiệm vụ hay bước không có trong goals thì Place = −1, Kind = 0.
         /// </summary>
-        public static void ApplyGoals(IReadOnlyList<QuestInfo> quests, IReadOnlyDictionary<uint, QuestStepInfo[]> goals)
+        public static void ApplyGoals(IReadOnlyList<QuestInfo> quests, IReadOnlyDictionary<uint, QuestStepInfo[]>? goals)
         {
             foreach (QuestInfo q in quests)
             {
-                QuestStepInfo[] g = null;
+                QuestStepInfo[]? g = null;
                 goals?.TryGetValue(q.Id, out g);
                 for (int j = 0; j < q.Steps.Count; j++)
                 {
                     QuestStepInfo s = q.Steps[j];
                     bool has = g != null && j < g.Length;
-                    s.Place = has ? g[j].Place : -1;
-                    s.Kind = has ? g[j].Kind : (byte)0;
-                    s.Target = has ? g[j].Target : QuestStepInfo.NoPlace;
+                    s.Place = has ? g![j].Place : -1;
+                    s.Kind = has ? g![j].Kind : (byte)0;
+                    s.Target = has ? g![j].Target : QuestStepInfo.NoPlace;
                 }
             }
         }

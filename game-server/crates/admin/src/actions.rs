@@ -7,14 +7,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use utoipa::ToSchema;
 
+use game_core::admin::AdminError;
 use game_core::items::Grant;
 use game_core::mail::{MailItem, NewMail, BODY_MAX, ITEMS_MAX, TITLE_MAX};
 use game_core::model::Player;
+use game_core::wallet::Currency;
 use game_storage::AuditEntry;
 
 use super::api::{ApiErrorBody, ApiResponse};
 use super::auth::Actor;
-use super::error::{ApiError, ApiResult, Body, PathArg};
+use super::error::{ApiError, ApiResult, Body, ErrorCode, PathArg};
 use super::view::{account_out, listing_out, AccountOut, ListingOut};
 use super::Admin;
 use game_server::admin_support::{BUSY, KICK_ADMIN};
@@ -39,7 +41,7 @@ pub(crate) async fn record(
         Ok(v) => (true, v.clone()),
         Err(e) => (
             false,
-            json!({ "status": e.status.as_u16(), "error": e.message }),
+            json!({ "status": e.status().as_u16(), "code": e.code.as_str(), "error": e.message }),
         ),
     };
     let entry = AuditEntry {
@@ -53,7 +55,7 @@ pub(crate) async fn record(
         ok,
     };
     if let Err(e) = a.shared.store.audit(entry).await {
-        eprintln!("[admin] không ghi được lịch sử {action}: {e:?}");
+        tracing::error!("[admin] không ghi được lịch sử {action}: {e:?}");
     }
 }
 
@@ -85,7 +87,7 @@ async fn exists(a: &Admin, id: i64) -> Result<(game_core::model::Account, Player
         .store
         .player(id)
         .await?
-        .ok_or_else(|| ApiError::not_found(format!("Không có nhân vật {id}")))
+        .ok_or_else(|| ApiError::not_found(AdminError::NoCharacter { id }))
 }
 
 /// Đẩy người chơi ra khỏi game (client nhận Kicked "Bị quản trị viên đẩy ra khỏi game").
@@ -104,9 +106,13 @@ pub(crate) async fn kick(
     let r = async {
         exists(&a, id).await?;
         match a.shared.presence.kick(id, KICK_ADMIN).await {
-            None => Err(ApiError::conflict("Người chơi không online")),
-            Some(false) => Err(ApiError::conflict(
-                "Đã đẩy ra nhưng kết nối chưa rời game kịp, thử lại sau",
+            None => Err(ApiError::new(
+                ErrorCode::PlayerOffline,
+                &AdminError::PlayerOffline,
+            )),
+            Some(false) => Err(ApiError::new(
+                ErrorCode::KickPending,
+                &AdminError::KickPending,
             )),
             Some(true) => Ok(Kicked { kicked: true }),
         }
@@ -165,24 +171,26 @@ pub(crate) async fn lock(
     let r = async {
         let until = req.until_ms.unwrap_or(u64::MAX);
         if until <= a.now() {
-            return Err(ApiError::invalid("Thời hạn khoá phải sau bây giờ"));
+            return Err(ApiError::invalid(AdminError::LockUntilPast));
         }
         let reason = req.reason.trim();
         if reason.is_empty() {
-            return Err(ApiError::invalid("Cần lý do khoá"));
+            return Err(ApiError::invalid(AdminError::NeedLockReason));
         }
         if reason.chars().count() > REASON_MAX {
-            return Err(ApiError::invalid(format!(
-                "Lý do dài quá (tối đa {REASON_MAX} ký tự)"
-            )));
+            return Err(ApiError::invalid(AdminError::ReasonTooLong {
+                max: REASON_MAX as u64,
+            }));
         }
         if !a.shared.store.lock(&user, until, reason).await? {
-            return Err(ApiError::not_found(format!("Không có tài khoản {user}")));
+            return Err(ApiError::not_found(AdminError::NoAccount {
+                username: user.clone(),
+            }));
         }
         let acc = a.shared.store.find_account(&user).await?;
         let mut kicked = false;
         if let (Some(acc), Some(c)) = (&acc, a.shared.store.character(&user).await?) {
-            let msg = game_server::accounts::locked_message(acc);
+            let msg = game_i18n::vi(&game_server::accounts::locked(acc));
             kicked = a.shared.presence.kick(c.id, &msg).await.is_some();
         }
         Ok(Locked {
@@ -218,7 +226,9 @@ pub(crate) async fn unlock(
     let user = game_core::rules::normalize_username(&username);
     let r = async {
         if !a.shared.store.unlock(&user).await? {
-            return Err(ApiError::not_found(format!("Không có tài khoản {user}")));
+            return Err(ApiError::not_found(AdminError::NoAccount {
+                username: user.clone(),
+            }));
         }
         Ok(Unlocked { unlocked: true })
     }
@@ -255,7 +265,6 @@ pub(crate) struct PasswordSet {
 pub const GENERATED_LEN: usize = 10;
 /// Chữ của mật khẩu server tạo: bỏ i, l, o, 0, 1 cho dễ đọc khi gửi cho người chơi.
 const GENERATED_CHARS: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
-pub const KICK_PASSWORD: &str = game_server::accounts::PASSWORD_CHANGED;
 
 fn generated_password() -> Result<String, ApiError> {
     let n = GENERATED_CHARS.len();
@@ -296,19 +305,19 @@ pub(crate) async fn reset_password(
         let password = match typed {
             Some(p) => {
                 if p.trim() != p {
-                    return Err(ApiError::invalid(
-                        "Mật khẩu không được có khoảng trắng ở đầu hay cuối",
-                    ));
+                    return Err(ApiError::invalid(AdminError::PasswordSpaces));
                 }
                 if let Some(e) = game_core::rules::check_password(&p) {
-                    return Err(ApiError::invalid(e));
+                    return Err(ApiError::new(ErrorCode::Invalid, &e));
                 }
                 p
             }
             None => generated_password()?,
         };
         if a.shared.store.find_account(&user).await?.is_none() {
-            return Err(ApiError::not_found(format!("Không có tài khoản {user}")));
+            return Err(ApiError::not_found(AdminError::NoAccount {
+                username: user.clone(),
+            }));
         }
         let (salt, hash, iterations) =
             game_server::accounts::new_password(&a.shared.hashing, &password)
@@ -320,12 +329,15 @@ pub(crate) async fn reset_password(
             .set_password(&user, salt, hash, iterations)
             .await?
         {
-            return Err(ApiError::not_found(format!("Không có tài khoản {user}")));
+            return Err(ApiError::not_found(AdminError::NoAccount {
+                username: user.clone(),
+            }));
         }
         let mut kicked = false;
         if let Some(c) = a.shared.store.character(&user).await? {
             // `Some(false)`: kết nối chưa rời kịp, không báo là đã đẩy ra (EnterGame sau đó vẫn bị chặn).
-            kicked = a.shared.presence.kick(c.id, KICK_PASSWORD).await == Some(true);
+            let msg = game_i18n::vi(&game_core::rules::AccountError::PasswordChanged);
+            kicked = a.shared.presence.kick(c.id, &msg).await == Some(true);
         }
         Ok(PasswordSet {
             username: user.clone(),
@@ -418,17 +430,17 @@ pub(crate) fn check_mail(
 ) -> Result<NewMail, ApiError> {
     let title = r.title.trim();
     if title.is_empty() {
-        return Err(ApiError::invalid("Cần tiêu đề"));
+        return Err(ApiError::invalid(AdminError::NeedTitle));
     }
     if title.chars().count() > TITLE_MAX {
-        return Err(ApiError::invalid(format!(
-            "Tiêu đề dài quá (tối đa {TITLE_MAX} ký tự)"
-        )));
+        return Err(ApiError::invalid(AdminError::TitleTooLong {
+            max: TITLE_MAX as u64,
+        }));
     }
     if r.body.chars().count() > BODY_MAX {
-        return Err(ApiError::invalid(format!(
-            "Nội dung dài quá (tối đa {BODY_MAX} ký tự)"
-        )));
+        return Err(ApiError::invalid(AdminError::BodyTooLong {
+            max: BODY_MAX as u64,
+        }));
     }
     let key = r.dedup_key.trim();
     if key.is_empty()
@@ -437,31 +449,38 @@ pub(crate) fn check_mail(
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || "-_:.".contains(c))
     {
-        return Err(ApiError::invalid(format!(
-            "dedup_key cần 1–{KEY_MAX} ký tự chữ, số, - _ : ."
-        )));
+        return Err(ApiError::invalid(AdminError::BadDedupKey {
+            max: KEY_MAX as u64,
+        }));
     }
-    for (v, name) in [(r.xu, "Xu"), (r.xu_khoa, "Xu khóa"), (r.luong, "Lượng")] {
+    for (v, c) in [
+        (r.xu, Currency::Xu),
+        (r.xu_khoa, Currency::XuKhoa),
+        (r.luong, Currency::Luong),
+    ] {
         if v > MONEY_MAX {
-            return Err(ApiError::invalid(format!(
-                "{name} tối đa {MONEY_MAX} mỗi thư"
-            )));
+            return Err(ApiError::invalid(AdminError::MoneyPerMail {
+                currency: game_i18n::vi(&c),
+                max: MONEY_MAX,
+            }));
         }
     }
     if r.items.len() > ITEMS_MAX {
-        return Err(ApiError::invalid(format!("Tối đa {ITEMS_MAX} món mỗi thư")));
+        return Err(ApiError::invalid(AdminError::TooManyItems {
+            max: ITEMS_MAX as u64,
+        }));
     }
     let mut items = Vec::new();
     for it in &r.items {
         let Some(def) = cat.item(it.item) else {
-            return Err(ApiError::invalid(format!("Không có vật phẩm {}", it.item)));
+            return Err(ApiError::invalid(AdminError::NoItem { id: it.item.into() }));
         };
         let stack = def.stack.clamp(1, QTY_MAX);
         if it.qty == 0 || it.qty > stack {
-            return Err(ApiError::invalid(format!(
-                "{}: số lượng cần 1–{stack}",
-                def.name
-            )));
+            return Err(ApiError::invalid(AdminError::ItemQty {
+                item: def.name.clone(),
+                max: stack.into(),
+            }));
         }
         let mut g = if it.locked {
             Grant::locked(it.item, it.qty)
@@ -478,7 +497,11 @@ pub(crate) fn check_mail(
         xu_khoa: r.xu_khoa,
         luong: r.luong,
         items,
-        ..NewMail::system(title, r.body.trim())
+        ..NewMail::system(
+            game_i18n::vi(&game_core::mail::MailText::Sender),
+            title,
+            r.body.trim(),
+        )
     })
 }
 
@@ -523,21 +546,21 @@ pub(crate) async fn mail(
         let (ids, all) = match &req.to {
             Recipients::All(s) if s == "all" => (all_ids(&a).await?, true),
             Recipients::All(s) => {
-                return Err(ApiError::invalid(format!(
-                    "to là danh sách mã nhân vật hay \"all\", không phải {s:?}"
-                )))
+                return Err(ApiError::invalid(AdminError::BadRecipients {
+                    value: format!("{s:?}"),
+                }))
             }
             Recipients::Ids(ids) => {
                 let mut v = ids.clone();
                 v.sort_unstable();
                 v.dedup();
                 if v.is_empty() {
-                    return Err(ApiError::invalid("Chưa chọn người nhận"));
+                    return Err(ApiError::invalid(AdminError::NoRecipients));
                 }
                 if v.len() > RECIPIENTS_MAX {
-                    return Err(ApiError::invalid(format!(
-                        "Tối đa {RECIPIENTS_MAX} người nhận; gửi cho mọi người thì dùng \"all\""
-                    )));
+                    return Err(ApiError::invalid(AdminError::TooManyRecipients {
+                        max: RECIPIENTS_MAX as u64,
+                    }));
                 }
                 (v, false)
             }
@@ -550,7 +573,9 @@ pub(crate) async fn mail(
                 }
             }
             if !missing.is_empty() {
-                return Err(ApiError::invalid(format!("Không có nhân vật: {missing:?}")));
+                return Err(ApiError::invalid(AdminError::MissingCharacters {
+                    ids: format!("{missing:?}"),
+                }));
             }
         }
         let key = format!("admin:{}", req.dedup_key.trim());
@@ -619,7 +644,7 @@ pub(crate) async fn announce(
 ) -> ApiResult<Announced> {
     let r = async {
         if game_core::chat::clean_lossy(&req.text).is_empty() {
-            return Err(ApiError::invalid("Cần nội dung thông báo"));
+            return Err(ApiError::invalid(AdminError::NeedAnnouncement));
         }
         let n = a.shared.presence.announce(&req.text);
         Ok(Announced {
@@ -727,50 +752,57 @@ pub(crate) fn check_edit(cat: &game_core::data::Catalog, r: &EditReq) -> Result<
         || r.xu_khoa.is_some()
         || r.luong.is_some();
     if !any {
-        return Err(ApiError::invalid("Không có gì để sửa"));
+        return Err(ApiError::invalid(AdminError::NothingToEdit));
     }
     if let Some(l) = r.level {
         if l == 0 || l > cat.max_level() {
-            return Err(ApiError::invalid(format!("Cấp cần 1–{}", cat.max_level())));
+            return Err(ApiError::invalid(AdminError::LevelRange {
+                max: cat.max_level().into(),
+            }));
         }
     }
     if let Some(m) = r.map {
         let Some(def) = cat.map(m) else {
-            return Err(ApiError::invalid(format!("Không có bản đồ {m}")));
+            return Err(ApiError::invalid(AdminError::NoMap { id: m.into() }));
         };
         let (Some(x), Some(y)) = (r.x, r.y) else {
-            return Err(ApiError::invalid("Đổi bản đồ thì cần cả x và y"));
+            return Err(ApiError::invalid(AdminError::NeedXY));
         };
         if x >= def.width || y >= def.height {
-            return Err(ApiError::invalid(format!(
-                "Toạ độ ngoài {} ({}×{})",
-                def.name, def.width, def.height
-            )));
+            return Err(ApiError::invalid(AdminError::OutsideMapSize {
+                map: def.name.clone(),
+                width: def.width.into(),
+                height: def.height.into(),
+            }));
         }
     }
     if let Some(q) = r.quest {
         let Some(def) = cat.quest(q.id) else {
-            return Err(ApiError::invalid(format!("Không có nhiệm vụ {}", q.id)));
+            return Err(ApiError::invalid(AdminError::NoQuest { id: q.id.into() }));
         };
         if q.step as usize > def.steps.len() {
-            return Err(ApiError::invalid(format!(
-                "{} chỉ có {} bước (bước tính từ 0; bằng số bước là chờ nhận thưởng)",
-                def.name,
-                def.steps.len()
-            )));
+            return Err(ApiError::invalid(AdminError::QuestSteps {
+                quest: def.name.clone(),
+                steps: def.steps.len() as u64,
+            }));
         }
         if let Some(s) = def.steps.get(q.step as usize) {
             if s.need() > 0 && q.progress > s.need() {
-                return Err(ApiError::invalid(format!(
-                    "Tiến độ bước này tối đa {}",
-                    s.need()
-                )));
+                return Err(ApiError::invalid(AdminError::ProgressMax {
+                    max: s.need().into(),
+                }));
             }
         }
     }
-    for (v, name) in [(r.xu, "Xu"), (r.xu_khoa, "Xu khóa"), (r.luong, "Lượng")] {
+    for (v, c) in [
+        (r.xu, Currency::Xu),
+        (r.xu_khoa, Currency::XuKhoa),
+        (r.luong, Currency::Luong),
+    ] {
         if v.is_some_and(|v| v > i64::MAX as u64) {
-            return Err(ApiError::invalid(format!("{name} lớn quá")));
+            return Err(ApiError::invalid(AdminError::MoneyTooLarge {
+                currency: game_i18n::vi(&c),
+            }));
         }
     }
     Ok(())
@@ -801,7 +833,7 @@ pub(crate) fn apply_edit(
         let map = r.map.unwrap_or(c.map);
         let (x, y) = (r.x.unwrap_or(c.x), r.y.unwrap_or(c.y));
         if !cat.inside(map, x, y) {
-            return Err(ApiError::invalid("Toạ độ ngoài bản đồ"));
+            return Err(ApiError::invalid(AdminError::OutsideMap));
         }
         (c.map, c.x, c.y) = (map, x, y);
         game_server::admin_support::land(cat, layouts, c);
@@ -900,13 +932,17 @@ pub(crate) async fn update_offline<T: Send>(
     let mut kicked = false;
     if pr.is_online(id) {
         if !kick {
-            return Err(ApiError::conflict("Người chơi đang online"));
+            return Err(ApiError::new(
+                ErrorCode::PlayerOnline,
+                &AdminError::PlayerOnline,
+            ));
         }
         f(&mut stored.clone())?;
         match pr.kick(id, KICK_ADMIN).await {
             Some(false) => {
-                return Err(ApiError::conflict(
-                    "Đã đẩy ra nhưng kết nối chưa rời game kịp, thử lại sau",
+                return Err(ApiError::new(
+                    ErrorCode::KickPending,
+                    &AdminError::KickPending,
                 ))
             }
             Some(true) => kicked = true,
@@ -915,7 +951,7 @@ pub(crate) async fn update_offline<T: Send>(
     }
     // Người chơi vào game lúc này phải chờ sửa xong.
     let Some(_hold) = pr.claim(id).await else {
-        return Err(ApiError::conflict(BUSY));
+        return Err(ApiError::text(ErrorCode::PlayerBusy, BUSY));
     };
     let mut outcome: Option<Result<T, ApiError>> = None;
     let mut deltas = Vec::new();
@@ -942,7 +978,7 @@ pub(crate) async fn update_offline<T: Send>(
     a.shared
         .history
         .items(id, "admin", (a.shared.clock)(), deltas);
-    let v = outcome.ok_or_else(|| ApiError::not_found(format!("Không có nhân vật {id}")))??;
+    let v = outcome.ok_or_else(|| ApiError::not_found(AdminError::NoCharacter { id }))??;
     Ok((v, kicked))
 }
 
@@ -970,10 +1006,10 @@ pub(crate) async fn market_remove(
         let Some((l, mail)) = a
             .shared
             .store
-            .market_remove(&a.shared.cat(), id, now)
+            .market_remove(&a.shared.cat(), id, now, game_i18n::translate_vi())
             .await?
         else {
-            return Err(ApiError::not_found("Tin không còn trên Chợ trời"));
+            return Err(ApiError::not_found(AdminError::ListingGone));
         };
         if let Some(m) = &mail {
             game_server::admin_support::push_mail(&a.shared, l.seller_id, m);

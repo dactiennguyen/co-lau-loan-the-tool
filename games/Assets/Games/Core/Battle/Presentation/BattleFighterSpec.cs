@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using Games.Core.Text;
+
 namespace Games.Core.Battle.Presentation
 {
     public static class BattleFighterSpec
@@ -10,7 +13,7 @@ namespace Games.Core.Battle.Presentation
         public const int PlayerMinSpeed = 5, PlayerDodge = 10, PlayerDodgeSpeed = 5;
         public const int MobDodge = 15, MobDodgeSpeed = 7, MobReach = 10;
         public const int ImpactFromEnd = 6, SpeedStep = 2, SpeedFloor = 3;
-        public static readonly int[] Hop = { -10, -10, 10, 10, 0, 0, 0, 0, 0 };
+        public static readonly IReadOnlyList<int> Hop = new int[] { -10, -10, 10, 10, 0, 0, 0, 0, 0 };
         public const int MobHurtMinMotions = 4;
         public const int MobDownMinMotions = 5;
 
@@ -18,12 +21,12 @@ namespace Games.Core.Battle.Presentation
         public static class Player
         {
             public const int StandMotion = 0, SwingMotion = 2, LungeMotion = 1, HurtMotion = 7, BackMotion = 9, DownMotion = 8, CastMotion = 6;
-            public static readonly int[] Swing = { 0, 0, 1, 1, 2, 2, 3, 3, 3 };
-            public static readonly int[] Lunge = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5 };
-            public static readonly int[] Hurt = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-            public static readonly int[] Back = { 0, 0, 0, 0, 0 };
-            public static readonly int[] Down = { 0 };
-            public static readonly int[] Cast = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            public static readonly IReadOnlyList<int> Swing = new int[] { 0, 0, 1, 1, 2, 2, 3, 3, 3 };
+            public static readonly IReadOnlyList<int> Lunge = new int[] { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5 };
+            public static readonly IReadOnlyList<int> Hurt = new int[] { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            public static readonly IReadOnlyList<int> Back = new int[] { 0, 0, 0, 0, 0 };
+            public static readonly IReadOnlyList<int> Down = new int[] { 0 };
+            public static readonly IReadOnlyList<int> Cast = new int[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
             public const int FrameW = 84, FrameH = 81;
         }
 
@@ -50,17 +53,17 @@ namespace Games.Core.Battle.Presentation
             public const int TextDrop = 20, TextTicks = 20;
             public const string Miss = "txt_miss", Block = "txt_block", Revive = "txt_revive", ReviveSound = "atk_revive";
             public const string Dash = "atk_dash", Swing = "atk_swing", HitMiss = "atk_miss", HitBlock = "atk_block", HitHeavy = "atk_hit_heavy", Hit = "atk_hit";
-            public const string Roar = "boss_tiger_roar", RoarName = "Bạch Hổ";
+            public const string Roar = "boss_tiger_roar", RoarName = ServerTextSpec.Battle.RoarName;
         }
 
         // docs/app/battle-fighters.md#rung-màn-khi-đòn-nặng
         public static class Shake
         {
             public const int Ticks = 20;
-            public static readonly int[] X = { -7, 7, 0, 0, 0 };
-            public static readonly int[] Y = { 0, 0, 7, -7, 0 };
-            public static readonly int[] VibrateMs = { 120, 60, 60, 60 };
-            public static readonly int[] VibrateStrength = { 255, 179, 115, 64 };
+            public static readonly IReadOnlyList<int> X = new int[] { -7, 7, 0, 0, 0 };
+            public static readonly IReadOnlyList<int> Y = new int[] { 0, 0, 7, -7, 0 };
+            public static readonly IReadOnlyList<int> VibrateMs = new int[] { 120, 60, 60, 60 };
+            public static readonly IReadOnlyList<int> VibrateStrength = new int[] { 255, 179, 115, 64 };
             public const int VibrateGap = 5;
             public const bool VibrateFallback = true;
         }
@@ -86,7 +89,7 @@ namespace Games.Core.Battle.Presentation
             public const int LastAction = 2;
             public const int FrontAction = 1, FrontFrom = 3, FrontTo = 4, FrontFrameAction = 3;
             public const int TransRot90 = 5;
-            public static readonly int[][] Front = { new[] { 5, -5, 5, 40, 0 }, new[] { -1, -7, 5, 36, 0 }, new[] { 2, -9, 0, 33, 1 } };
+            public static readonly IReadOnlyList<IReadOnlyList<int>> Front = new int[][] { new[] { 5, -5, 5, 40, 0 }, new[] { -1, -7, 5, 36, 0 }, new[] { 2, -9, 0, 33, 1 } };
         }
 
         // docs/app/battle-fighters.md#tia-trúng-đòn-commhsqlc
@@ -116,8 +119,8 @@ namespace Games.Core.Battle.Presentation
         public static class SlashMark
         {
             public const int Image = SkillFxSpec.Sword.SlashImage, W = SkillFxSpec.Sword.SlashW, H = SkillFxSpec.Sword.SlashH;
-            public static readonly int[][] Frames = SkillFxSpec.Sword.SlashFrames;
-            public static readonly int[] Ticks = SkillFxSpec.Sword.SlashTicks;
+            public static readonly IReadOnlyList<IReadOnlyList<int>> Frames = SkillFxSpec.Sword.SlashFrames;
+            public static readonly IReadOnlyList<int> Ticks = SkillFxSpec.Sword.SlashTicks;
         }
     }
 }

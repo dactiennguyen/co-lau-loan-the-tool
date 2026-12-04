@@ -266,7 +266,7 @@ fn picking_up_money_fills_the_wallet_and_items_go_in_locked() {
         out.notices,
         [Notice::from(GroundNotice::ReceivedMoney {
             amount: "1.639".into(),
-            currency: "Xu khóa".into(),
+            currency: Currency::XuKhoa,
         })]
     );
     assert!(out.character_changed && !out.bag_changed);

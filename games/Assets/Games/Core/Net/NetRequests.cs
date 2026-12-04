@@ -9,7 +9,7 @@ namespace Games.Core.Net
     public sealed class PendingReply
     {
         readonly TaskCompletionSource<Frame> _tcs = new TaskCompletionSource<Frame>(TaskCreationOptions.RunContinuationsAsynchronously);
-        internal IDisposable Subscription;
+        internal IDisposable? Subscription;
 
         public PendingReply(int opcode) => Opcode = opcode;
 

@@ -15,7 +15,7 @@ namespace Games.UI.Specs
             public const float TitleSize = 18;
             public static readonly Rect CloseRect = new Rect(911, 18.8f, 33.4f, 33.2f);
             public static readonly Rect Page = new Rect(0, 0, 922, 480);
-            public const int TabCount = 6, CheckinTab = 3;
+            public const int TabCount = 6, CheckinTab = 3, FirstChargeTab = 5;
             public static readonly string[] TabIcons =
             {
                 "ui/gift_ic_tri_an", "ui/gift_ic_tri_an", "ui/gift_ic_mua_chung", "ui/gift_ic_diem_danh", HudWelfareSpec.Giftcode.Ticket, "ui/gift_ic_tri_an",

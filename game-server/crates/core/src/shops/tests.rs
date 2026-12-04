@@ -52,10 +52,10 @@ fn the_real_shops_follow_the_original_menus() {
     assert_eq!(
         names(106),
         [
-            (0, "Vũ khí [Xu]".to_string(), 26),
-            (7, "Vũ khí [Xu khóa]".to_string(), 26),
-            (6, "Dược phẩm".to_string(), 6),
-            (8, "Cửa hàng [Lượng]".to_string(), 21),
+            (0, Some("Vũ khí [Xu]".to_string()), 26),
+            (7, Some("Vũ khí [Xu khóa]".to_string()), 26),
+            (6, Some("Dược phẩm".to_string()), 6),
+            (8, Some("Cửa hàng [Lượng]".to_string()), 21),
         ]
     );
     assert_eq!(names(103).len(), 10);
@@ -82,12 +82,12 @@ fn the_real_shops_follow_the_original_menus() {
     assert_eq!(
         [3, 4, 5, 11, 12, 13].map(|id| (shop(id).name, shop(id).rows.len())),
         [
-            ("Giáp Nam [Xu]".to_string(), 22),
-            ("Giáp Nữ [Xu]".to_string(), 22),
-            ("Trang sức [Xu]".to_string(), 25),
-            ("Giáp Nam [Xu khóa]".to_string(), 22),
-            ("Giáp Nữ [Xu khóa]".to_string(), 22),
-            ("Trang sức [Xu khóa]".to_string(), 24),
+            (Some("Giáp Nam [Xu]".to_string()), 22),
+            (Some("Giáp Nữ [Xu]".to_string()), 22),
+            (Some("Trang sức [Xu]".to_string()), 25),
+            (Some("Giáp Nam [Xu khóa]".to_string()), 22),
+            (Some("Giáp Nữ [Xu khóa]".to_string()), 22),
+            (Some("Trang sức [Xu khóa]".to_string()), 24),
         ]
     );
     let slot_of = |item| cat.item(item).unwrap().equip.as_ref().unwrap().slot;
@@ -241,19 +241,19 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
         )
         .unwrap_err()
     };
-    let not_enough = |c: &str| GameError::from(ShopsError::NotEnough { currency: c.into() });
+    let not_enough = |currency| GameError::from(ShopsError::NotEnough { currency });
     assert_eq!(fail(&mut p, 5, 391, 2), GameError::from(ShopsError::BadQty));
-    assert_eq!(fail(&mut p, 5, 396, 1), not_enough("Xu"));
+    assert_eq!(fail(&mut p, 5, 396, 1), not_enough(Currency::Xu));
     assert_eq!(fail(&mut p, 5, 397, 1), GameError::from(ShopsError::NoRow));
     assert_eq!(fail(&mut p, 8, 301, 1), GameError::from(ShopsError::NoShop));
     assert_eq!(
         buy(&cat, &mut p, req(106, 8, 304, 1), 7, &mut out).unwrap_err(),
-        not_enough("Lượng")
+        not_enough(Currency::Luong)
     );
     while items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(306, 1)]) {}
     assert_eq!(
         fail(&mut p, 5, 391, 1),
-        GameError::from(ShopsError::BagFull)
+        GameError::from(CommonError::FullBag)
     );
     p.character.x = 3000;
     assert_eq!(
@@ -324,18 +324,24 @@ fn luong_exchange_at_huong_lao() {
     let mut p = player();
     let menu = exchange_menu(&cat, &p, 102).unwrap();
     assert_eq!(
-        menu.iter().map(|e| e.label.as_str()).collect::<Vec<_>>(),
-        ["50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa"]
+        menu.iter().map(|e| e.label.clone()).collect::<Vec<_>>(),
+        [("50.000", Currency::Xu), ("55.000", Currency::XuKhoa)].map(|(amount, currency)| {
+            ShopsNotice::ExchangeLabel {
+                luong: 50,
+                amount: amount.into(),
+                currency,
+            }
+        })
     );
     let mut out = Outcome::default();
     exchange(&cat, &mut p, 102, 1, &mut out).unwrap();
     exchange(&cat, &mut p, 102, 0, &mut out).unwrap();
     assert_eq!(
         out.notices,
-        [("55.000", "Xu khóa"), ("50.000", "Xu")].map(|(amount, currency)| {
+        [("55.000", Currency::XuKhoa), ("50.000", Currency::Xu)].map(|(amount, currency)| {
             Notice::from(ShopsNotice::Exchanged {
                 amount: amount.into(),
-                currency: currency.into(),
+                currency,
             })
         })
     );
@@ -345,7 +351,9 @@ fn luong_exchange_at_huong_lao() {
     );
     assert_eq!(
         exchange(&cat, &mut p, 102, 0, &mut out).unwrap_err(),
-        "Không đủ Lượng để thực hiện"
+        GameError::from(CommonError::NoMoney {
+            currency: Currency::Luong
+        })
     );
     assert_eq!(
         exchange_menu(&cat, &p, 103).unwrap_err(),

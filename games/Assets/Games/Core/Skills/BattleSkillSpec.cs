@@ -1,3 +1,7 @@
+using System.Collections.Generic;
+using Games.Core.Common;
+using Games.Core.Text;
+
 namespace Games.Core.Skills
 {
     // docs/app/battle-skills.md#kỹ-năng--hiệu-ứng
@@ -6,23 +10,28 @@ namespace Games.Core.Skills
         public const int Stride = 1000;
         public const int SheetSuffix = 99;
         public const int ManaPerStep = 25;
-        public static readonly int[] CostByIndex = { 25, 50, 75, 50, 75, 100, 50, 75, 100 };
+        public static readonly IReadOnlyList<int> CostByIndex = new int[] { 25, 50, 75, 50, 75, 100, 50, 75, 100 };
         public const int FireSkill = 1001;
-        public static readonly int[] Elements = { 1, 2, 4 };
+        public static readonly IReadOnlyList<Element> Elements = new[] { Common.Element.Fire, Common.Element.Thunder, Common.Element.Water };
 
-        public static readonly int[] Ids =
-        {
+        public static readonly IReadOnlyList<int> Ids =
+        new int[] {
             1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008,
             2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008,
             4000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008,
         };
 
-        public static readonly string[] Names =
-        {
-            "Hỏa Cầu Thuật", "Hỏa Kiếm Thuật", "Đại Lực Công", "Liệt Hỏa Chi Kiếm", "Phích Lịch Hỏa Sư", "Hỏa Long Chưởng", "Thiên Hỏa Kích", "Dung Nham Địa Ngục", "Hỏa Phụng Liêu Nguyên",
-            "Xích Lôi Công", "Kim Cang Hộ Thể", "Lôi Thần Nhập Thể", "Lôi Tiễn Công", "Chấn Lôi Ma Công", "Huyết Lôi Loạn Trảm", "Bách Lôi Uy Vũ", "Thiên Lôi Oanh Kích", "Liên Hoàn Lôi Cầu",
-            "Băng Tiễn Thuật", "Hàn Lưu Thánh Thủy", "Độc Thủy Ám Thuật", "Băng Đao Kích", "Nghịch Thủy Hàn Kiếm", "Băng Long Chưởng", "Tuyết Sơn Áp Đỉnh", "Bách Băng Chi Kiếm", "Mưa Sao Băng",
-        };
+        public static readonly IReadOnlyList<string> Names =
+        new TextList(
+            "skill.name.hoa_cau_thuat", "skill.name.hoa_kiem_thuat", "skill.name.dai_luc_cong", "skill.name.liet_hoa_chi_kiem",
+            "skill.name.phich_lich_hoa_su", "skill.name.hoa_long_chuong", "skill.name.thien_hoa_kich",
+            "skill.name.dung_nham_dia_nguc", "skill.name.hoa_phung_lieu_nguyen", "skill.name.xich_loi_cong",
+            "skill.name.kim_cang_ho_the", "skill.name.loi_than_nhap_the", "skill.name.loi_tien_cong",
+            "skill.name.chan_loi_ma_cong", "skill.name.huyet_loi_loan_tram", "skill.name.bach_loi_uy_vu",
+            "skill.name.thien_loi_oanh_kich", "skill.name.lien_hoan_loi_cau", "skill.name.bang_tien_thuat",
+            "skill.name.han_luu_thanh_thuy", "skill.name.doc_thuy_am_thuat", "skill.name.bang_dao_kich",
+            "skill.name.nghich_thuy_han_kiem", "skill.name.bang_long_chuong", "skill.name.tuyet_son_ap_dinh",
+            "skill.name.bach_bang_chi_kiem", "skill.name.mua_sao_bang");
 
         // docs/app/battle-skills.md#giải-phẫu-từng-hiệu-ứng
         public const int Flight = 10;
@@ -44,8 +53,9 @@ namespace Games.Core.Skills
             public const int MaxColumns = 5, Cell = 42, Pitch = 47, ExtraHeight = 62, Strip = 9;
             public const int NameFont = 18, InfoFont = 16;
             public const uint NameColor = 0x0b1b59, InfoColor = 0x416cae;
-            public const string CostPrefix = "Tiêu hao nội lực: ", CostSuffix = " thành nội lực";
-            public const string Title = "Kỹ năng";
+            public static string CostPrefix => L.T("skill.battle.cost_prefix");
+            public static string CostSuffix => L.T("skill.battle.cost_suffix");
+            public static string Title => L.T("skill.battle.title");
             public const int PaneW = 300, PaneH = 222;
             public const string Focus = "slot-focus", IconPrefix = "skill", GreySuffix = "grey";
             public const int DescFont = 16;
@@ -56,7 +66,7 @@ namespace Games.Core.Skills
         public static class Kind
         {
             public const int NoSkills = 9;
-            public const string NoSkillsText = "Kiểu quyết đấu: Không chơi Tuyệt Chiêu";
+            public static string NoSkillsText => L.T("skill.battle.no_skills");
         }
 
         // docs/app/battle-skills.md#còn-mở
@@ -67,11 +77,11 @@ namespace Games.Core.Skills
 
         public static int Index(int id) => id % Stride;
         public static int Element(int id) => id / Stride;
-        public static int Cost(int id) => CostByIndex[System.Math.Max(0, System.Math.Min(CostByIndex.Length - 1, Index(id)))];
+        public static int Cost(int id) => CostByIndex[System.Math.Max(0, System.Math.Min(CostByIndex.Count - 1, Index(id)))];
 
         public static string Name(int id)
         {
-            int i = System.Array.IndexOf(Ids, id);
+            int i = Ids.IndexOf(id);
             return i < 0 ? id.ToString() : Names[i];
         }
     }

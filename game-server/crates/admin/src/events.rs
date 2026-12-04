@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use utoipa::ToSchema;
 
+use game_core::admin::AdminError;
 use game_core::boss::{End, Phase};
 use game_core::data::Catalog;
 use game_core::model::{Character, Equipped, Player, SkillLevel};
@@ -17,7 +18,7 @@ use game_core::sim::{self, Policy, RUNS_MAX};
 use super::actions::done;
 use super::api::{ApiErrorBody, ApiResponse};
 use super::auth::Actor;
-use super::error::{ApiError, ApiResult, Body, PathArg};
+use super::error::{ApiError, ApiResult, Body, ErrorCode, PathArg};
 use super::Admin;
 
 pub use game_server::events::Events;
@@ -112,12 +113,12 @@ pub(crate) async fn boss_start(
 ) -> ApiResult<BossQueued> {
     let r = (|| {
         let Some(mut pool) = a.shared.bosses.get(spawn) else {
-            return Err(ApiError::not_found(format!(
-                "Không có boss ở spawn {spawn}"
-            )));
+            return Err(ApiError::not_found(AdminError::NoBoss {
+                spawn: spawn.into(),
+            }));
         };
         if !pool.open_now(a.now()) {
-            return Err(ApiError::conflict("Boss đang mở rồi"));
+            return Err(ApiError::conflict(AdminError::BossOpen));
         }
         // Việc chạy nền boss (mỗi 100 ms) mở phiên và báo cả server như lúc tới giờ.
         Ok(BossQueued {
@@ -153,9 +154,7 @@ pub(crate) struct Validated {
     ))]
 pub(crate) async fn validate(State(a): State<Admin>) -> ApiResult<Validated> {
     let Some(path) = a.data_path.clone() else {
-        return Err(ApiError::conflict(
-            "Server không chạy từ file world.toml (dữ liệu đi kèm)",
-        ));
+        return Err(ApiError::conflict(AdminError::NoWorldFile));
     };
     let p = path.to_string();
     let r = tokio::task::spawn_blocking(move || Catalog::load(&p))
@@ -241,21 +240,20 @@ fn default_seed() -> u64 {
 
 pub(crate) fn spec_player(cat: &Catalog, s: &PlayerSpec) -> Result<Player, ApiError> {
     if s.level == 0 || s.level > cat.max_level() {
-        return Err(ApiError::invalid(format!("Cấp cần 1–{}", cat.max_level())));
+        return Err(ApiError::invalid(AdminError::LevelRange {
+            max: cat.max_level().into(),
+        }));
     }
     if cat.element(s.element).is_none() {
-        return Err(ApiError::invalid("Hệ cần 1 (Hỏa), 2 (Lôi) hay 4 (Thủy)"));
+        return Err(ApiError::invalid(AdminError::SimElement));
     }
     let mut equipment = Vec::new();
     for (i, g) in s.equipment.iter().enumerate() {
         let Some(d) = cat.item(g.item).filter(|d| d.equip.is_some()) else {
-            return Err(ApiError::invalid(format!(
-                "Vật phẩm {} không phải trang bị",
-                g.item
-            )));
+            return Err(ApiError::invalid(AdminError::NotGear { id: g.item.into() }));
         };
         if !Quality::is_valid_id(g.quality) || g.plus > 16 {
-            return Err(ApiError::invalid("Phẩm chất 0–3, cường hoá 0–16"));
+            return Err(ApiError::invalid(AdminError::SimGearRange));
         }
         equipment.push(Equipped {
             slot: i as u8,
@@ -271,7 +269,7 @@ pub(crate) fn spec_player(cat: &Catalog, s: &PlayerSpec) -> Result<Player, ApiEr
     let mut skills = Vec::new();
     for k in &s.skills {
         if cat.skill(k.id).is_none() {
-            return Err(ApiError::invalid(format!("Không có kỹ năng {}", k.id)));
+            return Err(ApiError::invalid(AdminError::NoSkill { id: k.id.into() }));
         }
         skills.push(SkillLevel {
             skill_id: k.id,
@@ -329,37 +327,31 @@ pub struct SimOut {
 pub(crate) async fn sim(State(a): State<Admin>, Body(req): Body<SimReq>) -> ApiResult<SimOut> {
     let cat = a.shared.cat();
     let Some(mob) = cat.mob(req.mob).cloned() else {
-        return Err(ApiError::invalid(format!("Không có quái {}", req.mob)));
+        return Err(ApiError::invalid(AdminError::NoMob { id: req.mob.into() }));
     };
     if req.runs == 0 || req.runs > RUNS_MAX {
-        return Err(ApiError::invalid(format!("Số lần chạy 1–{RUNS_MAX}")));
+        return Err(ApiError::invalid(AdminError::RunsRange {
+            max: RUNS_MAX as u64,
+        }));
     }
     let Some(policy) = Policy::parse(&req.policy) else {
-        return Err(ApiError::invalid(
-            "policy là \"greedy\" hay \"greedy_skill\"",
-        ));
+        return Err(ApiError::invalid(AdminError::BadPolicy));
     };
     let player = match (req.character_id, &req.player) {
-        (Some(_), Some(_)) => {
-            return Err(ApiError::invalid(
-                "Chỉ gửi một trong characterId hay player",
-            ))
-        }
+        (Some(_), Some(_)) => return Err(ApiError::invalid(AdminError::CharacterOrPlayer)),
         (Some(id), None) => {
             a.shared
                 .store
                 .player(id)
                 .await?
-                .ok_or_else(|| ApiError::not_found(format!("Không có nhân vật {id}")))?
+                .ok_or_else(|| ApiError::not_found(AdminError::NoCharacter { id }))?
                 .1
         }
         (None, Some(s)) => spec_player(&cat, s)?,
-        (None, None) => return Err(ApiError::invalid("Cần characterId hay player")),
+        (None, None) => return Err(ApiError::invalid(AdminError::NeedCharacterOrPlayer)),
     };
     let Ok(permit) = a.sim.clone().try_acquire_owned() else {
-        return Err(ApiError::too_many(
-            "Đang chạy một mô phỏng khác, thử lại sau",
-        ));
+        return Err(ApiError::new(ErrorCode::SimBusy, &AdminError::SimBusy));
     };
     let fighter = sim::fighter(&cat, &player);
     let skills = sim::player_skills(&cat, &player);

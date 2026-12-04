@@ -12,7 +12,7 @@ namespace Games.Core.Shop
     public sealed class RemoteShop
     {
         readonly Func<int, byte[], bool> _send;
-        ShopList _unclaimed;
+        ShopList? _unclaimed;
 
         public RemoteShop(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 
@@ -30,10 +30,10 @@ namespace Games.Core.Shop
         }
 
         /// <summary>Gói Shop gần nhất của phiên này; null khi chưa mở cửa hàng nào.</summary>
-        public ShopList Last { get; private set; }
+        public ShopList? Last { get; private set; }
 
         /// <summary>Server gửi các cửa hàng của một NPC (trả lời OpenShop, hay Buy khi admin vừa đổi giá).</summary>
-        public event Action<ShopList> Received;
+        public event Action<ShopList>? Received;
 
         public bool Open(uint npc) => _send(Opcodes.C2S.OpenShop, ShopMessages.OpenShop(npc));
 
@@ -42,9 +42,9 @@ namespace Games.Core.Shop
         public bool Sell(uint npc, int bagSlot, int quantity) => _send(Opcodes.C2S.Sell, ShopMessages.Sell(npc, bagSlot, quantity));
 
         /// <summary>Lấy và xoá gói Shop tới lúc chưa ai nghe; null nếu không có.</summary>
-        public ShopList TakeShop()
+        public ShopList? TakeShop()
         {
-            ShopList v = _unclaimed;
+            ShopList? v = _unclaimed;
             _unclaimed = null;
             return v;
         }

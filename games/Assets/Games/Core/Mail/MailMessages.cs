@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Net;
 
@@ -25,7 +26,8 @@ namespace Games.Core.Mail
         public string Name = "";
         public int Quantity = 1;
         public bool Locked;
-        public int Plus, Element, Quality;
+        public int Plus, Element;
+        public Quality Quality;
         /// <summary>Chỉ số món (<see cref="ItemStatLines"/>): (mã it0, tổng).</summary>
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
     }
@@ -75,11 +77,12 @@ namespace Games.Core.Mail
         }
 
         /// <summary>MailSend 86: <c>str người nhận, str chủ đề, str nội dung, u8 n, n × {u8 ô túi, u16 số lượng}</c>.</summary>
-        public static byte[] MailSend(string to, string title, string body, IReadOnlyList<(int slot, int quantity)> items)
+        public static byte[] MailSend(string to, string title, string body, IReadOnlyList<(int slot, int quantity)>? items)
         {
             int n = items?.Count ?? 0;
             PacketWriter w = new PacketWriter().Str(to).Str(title).Str(body).U8(Math.Min(n, 255));
-            for (int i = 0; i < n && i < 255; i++) w.U8(items[i].slot).U16(items[i].quantity);
+            if (items != null)
+                for (int i = 0; i < n && i < 255; i++) w.U8(items[i].slot).U16(items[i].quantity);
             return w.ToArray();
         }
 
@@ -133,12 +136,12 @@ namespace Games.Core.Mail
 
         static MailItem ReadItem(PacketReader r) => new MailItem
         {
-            ItemId = r.U32(), Name = r.Str(), Quantity = r.U16(), Locked = r.U8() != 0, Plus = r.U8(), Element = r.U8(), Quality = r.U8(),
+            ItemId = r.U32(), Name = r.Str(), Quantity = r.U16(), Locked = r.U8() != 0, Plus = r.U8(), Element = r.U8(), Quality = (Quality)r.U8(),
             Stats = ItemStatLines.Read(r),
         };
 
         static PacketWriter WriteItem(PacketWriter w, MailItem it) =>
-            ItemStatLines.Write(w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8(it.Quality), it.Stats);
+            ItemStatLines.Write(w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8((int)it.Quality), it.Stats);
 
         /// <summary>MailContent 81: <c>u64 mã, str tiêu đề, str nội dung, str người gửi, u8 đã nhận, u8 hết hạn, u64 Xu, u64 Xu khóa,
         /// u64 Lượng, u8 n</c>, n món <c>u32 mã, str tên, u16 số lượng, u8 khoá, u8 cấp cường hoá, u8 hệ, u8 phẩm chất</c> + chỉ số món

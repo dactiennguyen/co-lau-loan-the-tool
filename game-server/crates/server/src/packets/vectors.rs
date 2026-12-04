@@ -862,14 +862,14 @@ fn welfare_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u
         parts: vec![
             Part {
                 part: wf::MONTH,
-                name: wf::part_name(wf::MONTH),
+                name: wf::PartName::Month,
                 period: "2026-11".into(),
                 progress: 1,
                 rows: vec![row(299, 7, wf::NOT_YET, gift(0, vec![(2, 1)]))],
             },
             Part {
                 part: wf::LEVEL,
-                name: wf::part_name(wf::LEVEL),
+                name: wf::PartName::Level,
                 period: "-".into(),
                 progress: 12,
                 rows: vec![
@@ -879,7 +879,7 @@ fn welfare_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u
             },
             Part {
                 part: wf::ONLINE,
-                name: wf::part_name(wf::ONLINE),
+                name: wf::PartName::Online,
                 period: "2026-11-20".into(),
                 progress: 45,
                 rows: vec![row(47, 30, wf::READY, gift(5000, vec![]))],
@@ -938,7 +938,7 @@ fn welfare_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u
             result_body(&Done {
                 what: wf::CHECK_IN,
                 ok: false,
-                text: wf::CHECKED.into(),
+                text: wf::WelfareNotice::Checked.into(),
                 pick: wf::NO_PICK,
                 claimed: Vec::new(),
             }),
@@ -1422,7 +1422,7 @@ fn lucky_sample() -> game_core::lucky::Flipped {
 }
 
 /// Báo giá mẫu của Nâng cấp [Cẩn thận]: không có món xem trước (server chỉ gửi món sẽ ra ở Luyện đá, Tách đá).
-fn smith_quote() -> Quote {
+fn smith_quote() -> Quote<String> {
     Quote {
         ready: true,
         text: "Cần: 83 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 5 Lượng\nTỉ lệ thành công: 96%"

@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -195,9 +196,9 @@ namespace Games.UI.Screens
                 HudState.ClanMember m = s.ClanMembers[i];
                 float top = MembersSpec.RowTop + MembersSpec.RowStep * i;
                 HudUi.Nine(rows, "Row " + i, CommonSpec.RowCard, CommonSpec.RowCardSlice, MembersSpec.RowX, top, MembersSpec.RowW, MembersSpec.RowH);
-                bool leader = m.Role == "Chủ soái";
+                bool leader = m.Role == ServerTextSpec.Clan.Leader;
                 HudUi.Img(rows, "Dot " + i, m.Online ? CommonSpec.Online : CommonSpec.Offline, MembersSpec.DotX, top + MembersSpec.DotDy, MembersSpec.DotW, MembersSpec.DotH);
-                HudUi.Img(rows, "Role " + i, HudClanSpec.RolePrefix + (leader ? MembersSpec.RoleLeader : m.Role == "Tinh binh" ? MembersSpec.RoleElite : MembersSpec.RoleNone),
+                HudUi.Img(rows, "Role " + i, HudClanSpec.RolePrefix + (leader ? MembersSpec.RoleLeader : m.Role == ServerTextSpec.Clan.Elite ? MembersSpec.RoleElite : MembersSpec.RoleNone),
                     MembersSpec.RoleX, top + MembersSpec.TextDy, MembersSpec.IconSize, MembersSpec.IconSize);
                 Label(rows, "Name " + i, m.Name, HudFontSpec.Size16, leader ? Ink : AmberInk, false, TextAnchor.UpperLeft, MembersSpec.NameX,
                     top + MembersSpec.TextDy, MembersSpec.NameW, MembersSpec.TextH);

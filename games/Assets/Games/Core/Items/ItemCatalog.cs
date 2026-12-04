@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Games.Core.Common;
 
 namespace Games.Core.Items
 {
@@ -15,7 +17,8 @@ namespace Games.Core.Items
 
     public sealed class ItemStack
     {
-        public int ItemId, Quantity = 1, Durability = -1, Element, Plus, Quality = ItemSpec.Quality.None;
+        public int ItemId, Quantity = 1, Durability = -1, Element, Plus;
+        public Quality Quality = Quality.None;
         /// <summary>Độ bền tối đa server gửi (chế độ Online); 0 thì theo bảng của game (<see cref="ItemDef.durability"/>).</summary>
         public int MaxDurability;
         public bool Locked;
@@ -25,7 +28,7 @@ namespace Games.Core.Items
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
 
         /// <summary>Độ bền tối đa của món: của server nếu có, không thì của bảng vật phẩm.</summary>
-        public int MaxDurabilityOf(ItemDef d) => MaxDurability > 0 ? MaxDurability : d?.durability ?? 0;
+        public int MaxDurabilityOf(ItemDef? d) => MaxDurability > 0 ? MaxDurability : d?.durability ?? 0;
 
         public ItemStack Clone()
         {
@@ -54,7 +57,7 @@ namespace Games.Core.Items
         public int Count => _items.Count;
         public IEnumerable<ItemDef> All => _items.Values;
 
-        public ItemDef Get(int id) => _items.TryGetValue(id, out ItemDef d) ? d : null;
+        public ItemDef? Get(int id) => _items.TryGetValue(id, out ItemDef d) ? d : null;
 
         public string Name(int id) => Get(id)?.name ?? "Vật phẩm " + id;
 
@@ -64,7 +67,8 @@ namespace Games.Core.Items
         /// Ghi một món bảng của game không có (đồ mẫu, món mới của server) để cửa sổ hiện đúng tên server gửi. Món đã có thì
         /// giữ nguyên.
         /// </summary>
-        public ItemDef Remember(ItemDef def)
+        [return: NotNullIfNotNull("def")]
+        public ItemDef? Remember(ItemDef? def)
         {
             if (def == null) return null;
             if (_items.TryGetValue(def.id, out ItemDef d)) return d;

@@ -54,7 +54,7 @@ namespace Games.UI.Screens
             {
                 string label = "Phẩm chất: ";
                 Text t = Label(b, "Quality", label, InfoSpec.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, cy - lineH / 2, InfoSpec.QualityW, lineH);
-                Label(b, "QualityName", ItemSpec.Quality.Names[it.Quality], InfoSpec.LineSize, QualityOf(it.Quality), false,
+                Label(b, "QualityName", ItemSpec.Quality.Names[(int)it.Quality], InfoSpec.LineSize, QualityOf(it.Quality), false,
                     TextAnchor.MiddleLeft, left + t.preferredWidth / HudStageSpec.Scale, cy - lineH / 2, InfoSpec.QualityW, lineH);
                 cy += step;
             }
@@ -83,8 +83,8 @@ namespace Games.UI.Screens
                 HudToast(msg);
             }
 
-            void Ask(string text, Action yes, string ok = ActionSpec.ConfirmYes, string no = ActionSpec.ConfirmNo) =>
-                UiKit.Ask(_current.transform, text, yes, null, ok, no);
+            void Ask(string text, Action yes, string ok = null, string no = null) =>
+                UiKit.Ask(_current.transform, text, yes, null, ok ?? ActionSpec.ConfirmYes, no ?? ActionSpec.ConfirmNo);
 
             void Repair()
             {
@@ -117,8 +117,11 @@ namespace Games.UI.Screens
                     case ActionSpec.OpenFee.NoXuLock:
                         UiKit.Notice(_current.transform, ActionSpec.Open, ActionSpec.OpenFee.NoXuLockText);
                         break;
-                    case ActionSpec.OpenFee.NoXu:
+                    case ActionSpec.OpenFee.NoXu when s.TopUpEnabled:
                         Ask(ActionSpec.OpenFee.NoXuText, TopUp, ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
+                        break;
+                    case ActionSpec.OpenFee.NoXu:
+                        UiKit.Notice(_current.transform, ActionSpec.Open, ActionSpec.OpenFee.NoXuNoTopUpText);
                         break;
                     default:
                         SendOpen();

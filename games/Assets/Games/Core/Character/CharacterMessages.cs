@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Net;
 
@@ -50,12 +51,12 @@ namespace Games.Core.Character
         /// <summary>Một món như Bag sau <c>u8 ô</c>: <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính + chỉ số món.</summary>
         internal static ItemRow ReadItem(PacketReader r, int slot) => new ItemRow
         {
-            Slot = slot, ItemId = r.U32(), Name = r.Str(), Quantity = r.U16(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = r.U8(),
+            Slot = slot, ItemId = r.U32(), Name = r.Str(), Quantity = r.U16(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = (Quality)r.U8(),
             Stats = ItemStatLines.Read(r),
         };
 
         internal static PacketWriter WriteItem(PacketWriter w, ItemRow it) =>
-            ItemStatLines.Write(w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8(it.Quality), it.Stats);
+            ItemStatLines.Write(w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8((int)it.Quality), it.Stats);
 
         /// <summary>
         /// Bag (S2C 9): <c>u8 sức chứa, u8 n</c>; mỗi ô <c>u8 ô, u32 mã, str tên, u16 số lượng</c> + thuộc tính
@@ -79,11 +80,11 @@ namespace Games.Core.Character
         }
 
         /// <summary>BagSlots (S2C 42): các ô vừa đổi; mỗi ô <c>u8 ô, u8 có đồ</c> [+ món]. null là ô vừa trống.</summary>
-        public static List<(int slot, ItemRow item)> BagSlots(byte[] payload)
+        public static List<(int slot, ItemRow? item)> BagSlots(byte[] payload)
         {
             var r = new PacketReader(payload);
             int n = r.U8();
-            var list = new List<(int, ItemRow)>(n);
+            var list = new List<(int, ItemRow?)>(n);
             for (int i = 0; i < n; i++)
             {
                 int slot = r.U8();
@@ -113,7 +114,7 @@ namespace Games.Core.Character
             for (int i = 0; i < n; i++)
                 list.Add(new ItemRow
                 {
-                    Slot = r.U8(), ItemId = r.U32(), Name = r.Str(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = r.U8(),
+                    Slot = r.U8(), ItemId = r.U32(), Name = r.Str(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = (Quality)r.U8(),
                     Stats = ItemStatLines.Read(r),
                 });
             r.End();
@@ -124,7 +125,7 @@ namespace Games.Core.Character
         {
             var w = new PacketWriter().U8(items.Count);
             foreach (ItemRow it in items)
-                ItemStatLines.Write(w.U8(it.Slot).U32(it.ItemId).Str(it.Name).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8(it.Quality), it.Stats);
+                ItemStatLines.Write(w.U8(it.Slot).U32(it.ItemId).Str(it.Name).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8((int)it.Quality), it.Stats);
             return w.ToArray();
         }
 

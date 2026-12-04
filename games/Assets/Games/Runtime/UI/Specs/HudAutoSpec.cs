@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -117,7 +118,8 @@ namespace Games.UI.Specs
         public static class Potions
         {
             public const float X = 284, RowPad = 4;
-            public const string Hp = "Dùng bình máu khi máu dưới", Mp = "Dùng bình mana khi mana dưới";
+            public static string Hp => L.T("auto.window.potion_hp");
+            public static string Mp => L.T("auto.window.potion_mp");
         }
 
         // docs/app/auto-fight-levels.md#cửa-sổ-tự-động
@@ -135,19 +137,17 @@ namespace Games.UI.Specs
         {
             public const float RowH = PotionRowH, FieldW = PercentW, Gap = 8;
             public const int MaxChars = 3;
-            // i18n: auto.loss.before, auto.loss.after
-            public static string Before => "Thua";
-            public static string After => "trận thì dừng (0 là không dừng)";
+            public static string Before => L.T("auto.loss.before");
+            public static string After => L.T("auto.loss.after");
         }
 
         /// <summary>Bốn ô loại đồ dưới "Tự nhặt" (phần thêm của bản làm lại), một hàng, cùng cột với ô sửa đồ.</summary>
         public static class PickKinds
         {
-            // i18n: auto.pick.item, auto.pick.stone, auto.pick.xu, auto.pick.xu_khoa
-            public static string Item => "Đồ";
-            public static string Stone => "Đá";
-            public static string Xu => "Xu";
-            public static string XuKhoa => "Xu khóa";
+            public static string Item => L.T("auto.pick.item");
+            public static string Stone => L.T("auto.pick.stone");
+            public static string Xu => L.T("common.currency.xu");
+            public static string XuKhoa => L.T("common.currency.xu_locked");
         }
 
         /// <summary>Khối ô loại đồ nhặt, khối ô sửa đồ trượt xuống khi tích, thu lên khi bỏ (giây, chậm dần cuối); các hàng dưới dời theo.</summary>
@@ -173,7 +173,9 @@ namespace Games.UI.Specs
         /// (docs/app/auto-fight-original.md#hàng-nút-sqak-0x27b4104-gọi-mỗi-khung-hình-từ-act).</summary>
         public static readonly Rect StartPair = new Rect(Start.x - 73, Start.y, 130, 40);
         public static readonly Rect StopPair = new Rect(Start.x - 73 + 130 + 16, Start.y, 130, 40);
-        public const string StartText = "Bắt đầu", ResumeText = "Tiếp tục", StopText = "Dừng";
+        public static string StartText => L.T("common.button.start");
+        public static string ResumeText => L.T("common.button.continue");
+        public static string StopText => L.T("common.button.stop");
         public const string StartDisabled = "ui/x1/btn_blue_disabled";
 
         public const float CheckH = 32;

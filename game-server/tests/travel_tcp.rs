@@ -8,10 +8,18 @@ use std::sync::Arc;
 use common::*;
 use game_core::data::Catalog;
 use game_core::model::QuestProgress;
-use game_core::travel::{level_text, BLOCKED, CLOSED, QUEST};
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, read_frame, write_frame};
 use game_storage::{MemoryStore, Store};
+
+/// Lời từ chối của `s2c/1256` game gốc.
+const CLOSED: &str = "Khu vực này hiện tại chưa mở";
+const QUEST: &str = "Bạn cần hoàn thành nhiệm vụ trước khi tới đây";
+const BLOCKED: &str = "Không thể chuyển khu vực";
+
+fn level_text(level: u16, map: &str) -> String {
+    format!("Bạn phải đạt cấp {level} mới vào được {map}")
+}
 
 fn notices(got: &[Frame]) -> Vec<String> {
     all(got, s2c::NOTICE)

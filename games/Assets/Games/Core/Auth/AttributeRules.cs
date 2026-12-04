@@ -9,7 +9,7 @@ namespace Games.Core.Auth
         {
             if (element < 0) return AttributeSpec.None;
             int i = element / AttributeSpec.ElementDivisor;
-            return i < AttributeSpec.MainByElementHalf.Length ? AttributeSpec.MainByElementHalf[i] : AttributeSpec.None;
+            return i < AttributeSpec.MainByElementHalf.Count ? AttributeSpec.MainByElementHalf[i] : AttributeSpec.None;
         }
 
         public static bool IsMain(int element, int stat) => stat >= 0 && Main(element) == stat;
@@ -28,13 +28,14 @@ namespace Games.Core.Auth
 
         public static bool CanAdd(int potential) => potential >= AttributeSpec.AddOneAmount;
 
-        public static string ManyError(string text, int potential, out int amount)
+        /// <summary>Số trong hộp "Cộng nhiều" (<c>sqe.run</c>): <see cref="AttributeError.None"/> và <paramref name="amount"/> khi dùng được.</summary>
+        public static AttributeError ManyError(string text, int potential, out int amount)
         {
             amount = 0;
-            if (string.IsNullOrEmpty(text)) return AttributeSpec.BadAmount;
+            if (string.IsNullOrEmpty(text)) return AttributeError.BadAmount;
             if (!int.TryParse(text, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out amount))
-                return AttributeSpec.BadAmount;
-            return amount < AttributeSpec.AddOneAmount || amount > potential ? AttributeSpec.BadAmount : null;
+                return AttributeError.BadAmount;
+            return amount < AttributeSpec.AddOneAmount || amount > potential ? AttributeError.BadAmount : AttributeError.None;
         }
     }
 }

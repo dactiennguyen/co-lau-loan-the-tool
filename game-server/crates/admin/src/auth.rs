@@ -17,10 +17,11 @@ use serde_json::json;
 use sha2::{Digest, Sha256};
 use utoipa::ToSchema;
 
+use game_core::admin::AdminError;
 use game_storage::{AdminAccount, AdminRefresh};
 
 use super::accounts::{self, hashed};
-use super::error::{ApiError, Body};
+use super::error::{ApiError, Body, ErrorCode};
 use super::jwt::{Claims, ISSUER};
 use super::{actions, Admin, API_PREFIX};
 
@@ -42,14 +43,26 @@ pub const RATE_BURST: f64 = 40.0;
 /// Giữ tối đa chừng này tên trong bảng đếm lần sai (tên lạ do đoán bừa không làm đầy bộ nhớ).
 const FAIL_NAMES_MAX: usize = 10_000;
 
-pub const WRONG_LOGIN: &str = "Sai tên đăng nhập hoặc mật khẩu";
-pub const LOCKED_LOGIN: &str = "Tài khoản quản trị đã bị khoá";
+fn wrong_login() -> ApiError {
+    ApiError::new(ErrorCode::WrongLogin, &AdminError::WrongLogin)
+}
+
 /// Access token sai, hết hạn, hay tài khoản đã khoá/đổi mật khẩu: trang quản trị gọi `/auth/refresh`.
-pub const TOKEN_EXPIRED: &str = "Phiên đăng nhập đã hết hạn";
+fn token_expired() -> ApiError {
+    ApiError::new(ErrorCode::TokenExpired, &AdminError::TokenExpired)
+}
+
 /// Refresh token không dùng được nữa: phải đăng nhập lại.
-pub const LOGIN_AGAIN: &str = "Phiên đăng nhập đã hết, đăng nhập lại";
-pub const BASIC_GONE: &str =
-    "Đăng nhập bằng Basic đã bỏ: lấy access token qua POST /auth/login rồi gửi Authorization: Bearer <token>";
+fn login_again() -> ApiError {
+    ApiError::new(ErrorCode::LoginAgain, &AdminError::LoginAgain)
+}
+
+fn throttled(wait: u64) -> ApiError {
+    ApiError::new(
+        ErrorCode::LoginThrottled,
+        &AdminError::LoginThrottled { wait },
+    )
+}
 
 /// Ai gọi lệnh: tên đăng nhập của admin (ghi vào lịch sử thao tác).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -188,11 +201,9 @@ async fn still_valid(a: &Admin, acc: &AdminAccount) -> Result<bool, ApiError> {
 
 fn refused(c: Checked) -> ApiError {
     match c {
-        Checked::Blocked(wait) => {
-            ApiError::too_many(format!("Sai quá nhiều lần, thử lại sau {wait} giây"))
-        }
-        Checked::Locked => ApiError::new(StatusCode::UNAUTHORIZED, LOCKED_LOGIN),
-        _ => ApiError::new(StatusCode::UNAUTHORIZED, WRONG_LOGIN),
+        Checked::Blocked(wait) => throttled(wait),
+        Checked::Locked => ApiError::new(ErrorCode::AccountLocked, &AdminError::AccountLocked),
+        _ => wrong_login(),
     }
 }
 
@@ -302,13 +313,18 @@ pub(crate) async fn require(
     // Tên cách xác thực không phân biệt hoa thường (RFC 9110 §11.1): `bearer`, `BEARER` cũng được.
     let (scheme, token) = v.trim().split_once(' ').unwrap_or((v.trim(), ""));
     if scheme.eq_ignore_ascii_case("basic") {
-        return Err(ApiError::new(StatusCode::UNAUTHORIZED, BASIC_GONE));
+        return Err(ApiError::new(
+            ErrorCode::BasicAuthRemoved,
+            &AdminError::BasicGone,
+        ));
     }
     if !scheme.eq_ignore_ascii_case("bearer") || token.trim().is_empty() {
         return Err(ApiError::unauthorized());
     }
-    let expired = || ApiError::new(StatusCode::UNAUTHORIZED, TOKEN_EXPIRED);
-    let c = a.keys.verify(token.trim(), a.now()).ok_or_else(expired)?;
+    let c = a
+        .keys
+        .verify(token.trim(), a.now())
+        .ok_or_else(token_expired)?;
     let acc = a.shared.store.admin_account(&c.name).await?;
     let ok = acc.is_some_and(|acc| {
         acc.id.to_string() == c.sub
@@ -317,7 +333,7 @@ pub(crate) async fn require(
             && acc.token_epoch == c.ep
     });
     if !ok {
-        return Err(expired());
+        return Err(token_expired());
     }
     let caller = Caller {
         account: c.sub.parse().unwrap_or_default(),
@@ -332,7 +348,8 @@ pub(crate) async fn require(
 
 pub(crate) async fn rate(State(a): State<Admin>, req: Request, next: Next) -> Response {
     if !a.limits.take(Instant::now()) {
-        return ApiError::too_many("Quá nhiều request, thử lại sau").into_response();
+        return ApiError::new(ErrorCode::TooManyRequests, &AdminError::TooManyRequests)
+            .into_response();
     }
     next.run(req).await
 }
@@ -405,7 +422,7 @@ pub(crate) async fn login(
         Checked::Ok(acc) => acc,
         other => {
             let e = refused(other);
-            if e.status == StatusCode::UNAUTHORIZED {
+            if e.status() == StatusCode::UNAUTHORIZED {
                 let fail = Err(e.clone());
                 actions::record(
                     &a,
@@ -424,10 +441,10 @@ pub(crate) async fn login(
     let refresh = new_refresh(&a, acc.id, &family).await?;
     if !still_valid(&a, &acc).await? {
         a.shared.store.admin_refresh_revoke(&family).await?;
-        return Err(ApiError::new(StatusCode::UNAUTHORIZED, WRONG_LOGIN));
+        return Err(wrong_login());
     }
     if let Err(e) = a.shared.store.admin_account_login(acc.id, a.now()).await {
-        eprintln!(
+        tracing::error!(
             "[admin] không ghi được lần đăng nhập của {}: {e:?}",
             acc.username
         );
@@ -458,7 +475,7 @@ pub(crate) async fn refresh(
 ) -> Result<Response, ApiError> {
     let secure = https(&headers);
     let again = || {
-        let e = ApiError::new(StatusCode::UNAUTHORIZED, LOGIN_AGAIN);
+        let e = login_again();
         with_cookie(e.into_response(), set_cookie("", 0, secure))
     };
     let Some(token) = refresh_cookie(&headers) else {
@@ -494,8 +511,7 @@ pub(crate) async fn refresh(
         Some(_) => {
             // Token đã đổi từ lâu mà có người dùng lại: coi như bị lộ, huỷ cả lần đăng nhập.
             a.shared.store.admin_refresh_revoke(&t.family).await?;
-            let fail: Result<serde_json::Value, ApiError> =
-                Err(ApiError::new(StatusCode::UNAUTHORIZED, LOGIN_AGAIN));
+            let fail: Result<serde_json::Value, ApiError> = Err(login_again());
             actions::record(
                 &a,
                 &acc.username,
@@ -615,16 +631,17 @@ pub(crate) async fn change_password(
     let res = async {
         accounts::check_password(&r.new).map_err(ApiError::invalid)?;
         if r.new == r.current {
-            return Err(ApiError::invalid("Mật khẩu mới phải khác mật khẩu cũ"));
+            return Err(ApiError::invalid(AdminError::SamePassword));
         }
         match check_login(&a, &caller.username, &r.current).await? {
             Checked::Ok(acc) if acc.id == caller.account => {}
-            Checked::Blocked(wait) => {
-                return Err(ApiError::too_many(format!(
-                    "Sai quá nhiều lần, thử lại sau {wait} giây"
-                )))
+            Checked::Blocked(wait) => return Err(throttled(wait)),
+            _ => {
+                return Err(ApiError::new(
+                    ErrorCode::WrongPassword,
+                    &AdminError::WrongCurrentPassword,
+                ))
             }
-            _ => return Err(ApiError::invalid("Mật khẩu đang dùng không đúng")),
         }
         let (pw, iterations) = (r.new.clone(), a.iterations);
         let hash = hashed(&a, move || accounts::hash_password(&pw, iterations)).await?;
@@ -642,7 +659,7 @@ pub(crate) async fn change_password(
             .store
             .admin_account(&caller.username)
             .await?
-            .ok_or_else(|| ApiError::new(StatusCode::UNAUTHORIZED, TOKEN_EXPIRED))?;
+            .ok_or_else(token_expired)?;
         Ok(PasswordOut {
             closed_sessions: closed,
             token: access(&a, &acc, &caller.session),

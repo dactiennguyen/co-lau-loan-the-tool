@@ -2,7 +2,7 @@
 //! database lúc dừng, rời game, qua 0:00, hết giờ.
 //! Kết nối giữ lúc bắt đầu đoạn chạy chưa chốt (`Run::since`); router gọi `watch` trước mỗi lần chờ và thức dậy ở `due`.
 
-use game_core::auto::{self, Status};
+use game_core::auto::{self, AutoError, Status};
 use game_core::model::AutoTime;
 
 use crate::packets::auto::status_body;
@@ -38,7 +38,7 @@ async fn reply<W: AsyncWrite + Unpin>(
     code: u8,
     text: &str,
     st: &Status,
-) -> Result<(), String> {
+) -> SessionResult {
     send(w, s2c::AUTO_STATUS, &status_body(kind, code, text, st)).await
 }
 
@@ -48,7 +48,7 @@ async fn settle<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<Option<AutoTime>, String> {
+) -> SessionResult<Option<AutoTime>> {
     let run = conn.auto.take();
     let now = (shared.clock)();
     let r = act(w, shared, conn, peer, |cat, p, _| {
@@ -68,7 +68,7 @@ pub(crate) async fn watch<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(run) = conn.auto else {
         return Ok(());
     };
@@ -102,8 +102,12 @@ pub(crate) async fn watch<W: AsyncWrite + Unpin>(
         return reply(w, auto::PUSH, auto::OK, "", &st).await;
     }
     let st = auto::status(&cat.auto, &a, None, now);
-    let text = if left_map { "" } else { auto::OUT_OF_TIME };
-    reply(w, auto::PUSH, auto::OK, text, &st).await
+    let text = if left_map {
+        String::new()
+    } else {
+        crate::text::tr(&AutoError::OutOfTime)
+    };
+    reply(w, auto::PUSH, auto::OK, &text, &st).await
 }
 
 /// Rời game: chốt đoạn đang chạy.
@@ -121,7 +125,7 @@ pub(crate) async fn leave(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
         )
         .await;
     if let Err(e) = r {
-        eprintln!("[{peer}] không lưu được giờ tự động: {e:?}");
+        tracing::error!("[{peer}] không lưu được giờ tự động: {e:?}");
     }
 }
 
@@ -131,7 +135,7 @@ pub(crate) async fn changed<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     a: &AutoTime,
-) -> Result<(), String> {
+) -> SessionResult {
     let now = (shared.clock)();
     let since = conn.auto.as_mut().map(|run| {
         run.seen = *a;
@@ -147,7 +151,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     let Some(kind) = rd.u8() else {
         return bad_layout(w, "Auto").await;
@@ -200,7 +204,8 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     return Ok(());
                 };
                 let st = auto::status(&cat.auto, &a, None, now);
-                return reply(w, auto::START, auto::IN_FIGHT, auto::FIGHTING, &st).await;
+                let text = crate::text::tr(&CommonError::InBattle);
+                return reply(w, auto::START, auto::IN_FIGHT, &text, &st).await;
             }
             let run = conn.auto.take();
             let map = conn.pos.map_or(0, |p| p.map);
@@ -219,6 +224,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let a = p.welfare.auto;
             if let Some((code, text)) = refused {
                 let st = auto::status(&cat.auto, &a, None, now);
+                let text = crate::text::tr(&text);
                 return reply(w, auto::START, code, &text, &st).await;
             }
             conn.auto = Some(Run {

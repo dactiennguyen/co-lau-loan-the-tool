@@ -96,6 +96,8 @@ namespace Games.UI.Screens
                 if (portrait) WelfarePortraitTab(tabs[i], i, i == CheckinWindowSpec.CheckinTab, sw);
                 HudUi.Click(tabs[i], () => Show(k, false));
             }
+            // Chưa có nạp (HudState.TopUpEnabled): ẩn tab "Nạp đầu", tab cuối nên các tab khác không dời.
+            tabs[CheckinWindowSpec.FirstChargeTab].gameObject.SetActive(s.TopUpEnabled);
             GameObject dot;
             if (portrait)
             {

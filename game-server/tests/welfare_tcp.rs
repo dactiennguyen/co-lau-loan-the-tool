@@ -11,16 +11,20 @@ use common::*;
 use game_core::action::Outcome;
 use game_core::data::Catalog;
 use game_core::items::BAG_CAPACITY;
-use game_core::mail::FULL_BAG;
 use game_core::model::{BagItem, Player};
-use game_core::welfare::{self as wf, ALL, CHECKED, DOT_CHECK_IN, DOT_LEVEL, DOT_ONLINE};
+use game_core::welfare::{self as wf, ALL, DOT_CHECK_IN, DOT_LEVEL, DOT_ONLINE};
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::welfare::{self, Info, ResultInfo};
 use game_server::client::{self, read_frame};
 use game_storage::{MemoryStore, PgStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
+const FULL_BAG: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
+
 type Conn = (OwnedReadHalf, OwnedWriteHalf);
+
+const CHECKED: &str = "Hôm nay bạn đã điểm danh";
+const NOTHING: &str = "Không có phần thưởng nào để nhận";
 
 /// 20/11/2026 10:00 giờ Việt Nam (ngày của PL1).
 const T: u64 = 1_795_143_600_000;
@@ -166,7 +170,10 @@ async fn flow(
     assert_eq!(r.pick as usize, pick);
     let cat = Catalog::builtin();
     let g = &cat.welfare.day[pick];
-    assert_eq!(r.text, format!("Điểm danh ngày 20: nhận {}", g.text(&cat)));
+    assert_eq!(
+        r.text,
+        format!("Điểm danh ngày 20: nhận {}", game_i18n::vi(&g.text(&cat)))
+    );
     assert!(notes(&got).is_empty());
     let i = info(&got);
     assert!(i.checked_today);
@@ -203,7 +210,7 @@ async fn flow(
     assert_eq!(info(&got).statuses(wf::ONLINE), [2, 0, 0, 0]);
     assert_eq!(dots(&got), Some(0));
     let got = ask(&mut a, c2s::WELFARE_CLAIM, &welfare::claim(wf::ONLINE, ALL)).await;
-    assert_eq!(notes(&got), [wf::NOTHING]);
+    assert_eq!(notes(&got), [NOTHING]);
     assert!(!result(&got).ok);
 
     // Lên cấp (ngoài Phúc lợi): gói kế tiếp của người chơi mang chấm đỏ thăng cấp.
@@ -228,10 +235,7 @@ async fn flow(
     assert_eq!(results.len(), 2);
     assert_eq!(results[0].claimed, [303, 304, 305, 306, 307]);
     assert_eq!(results[0].text, "Đã nhận 5 phần thưởng");
-    assert_eq!(
-        (results[1].ok, results[1].text.as_str()),
-        (false, wf::NOTHING)
-    );
+    assert_eq!((results[1].ok, results[1].text.as_str()), (false, NOTHING));
     let c = st.character(user).await.unwrap().unwrap();
     assert_eq!(c.xu_khoa, before + 25_000);
     assert_eq!(count(st, me, 617).await, 1);

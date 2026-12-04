@@ -1,4 +1,8 @@
 use super::*;
+
+/// Câu cũ, so qua `login`/`register` (đã dịch).
+const WRONG_LOGIN: &str = "Sai tên tài khoản hoặc mật khẩu";
+const USERNAME_TAKEN: &str = "Tên tài khoản đã có người dùng";
 use game_storage::MemoryStore;
 
 const TODAY: Date = Date {

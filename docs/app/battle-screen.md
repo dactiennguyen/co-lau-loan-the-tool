@@ -210,7 +210,7 @@ Chưa làm / còn mở:
   đặt `sqlf.l = (g ≠ 9)` và có thể dựng `sqdn` từ số còn lại của trận trước (`sqlf.D` cần `sqdn.m`, `n` khác null): chưa kiểm.
 - **Chờ của kỹ năng.** `sqnc.a46` (0x1532854…0x15334ac): `E = sqmx.a74(…)` (độ dài theo bước `A()`), `E < m` thì `E = m` (`m` = 16 chỉ
   ở lối ra vòng của nhánh 1008, 0x1530024; còn lại 0), `E += 10` (0x1532f3c), rồi `E = sqjv.a(E)` = `E < 1 ? E : (2E + 2) / 3`
-  (0x1533364). Giá trị `a74` từng mã và remake (`BattleFlow.CastWait`): [battle-skills](battle-skills.md#chờ-sau-kỹ-năng-sqnca46).
+  (0x1533364). Giá trị `a74` từng mã và remake (`BattlePacing.CastWait`): [battle-skills](battle-skills.md#chờ-sau-kỹ-năng-sqnca46).
 
 #### Dữ liệu gói hết trận
 
@@ -256,7 +256,7 @@ Remake: **một** mô hình `BattleReward` cho cả gói và hộp thưởng: `B
     (0x14cb5e0; giả lập `d_all.py` cho s = 0, 3, 4, 5, 7, 9, 10, 11, 15, 16, 19, 20: chỉ d(11) truyền 1). Vậy `N` đúng **đúng trong
     trạng thái 11**: bật ở tick vào 11, tắt ở tick rời 11 (sang 5 hay 3, `sqjr.j ≥ 1`), và `j()` của chính tick đó đã dùng giá trị mới
     vì `sqnc.a()` chạy trước `sqmx.j()` trong `sqmb.e_`.
-  - Trạng thái 11 của game là `BattleFlow.Skill` (= 11) của remake: game vào 11 từ `sqnc.a45` ("receive skill affect", `mov w8, 0xb`
+  - Trạng thái 11 của game là `BattleState.Skill` (= 11) của remake: game vào 11 từ `sqnc.a45` ("receive skill affect", `mov w8, 0xb`
     0x1528178, `d(11)` 0x1528258) khi xử lý kết quả kỹ năng ở trạng thái 15; remake vào `Skill` từ `RunIdle` (trạng thái `Idle` = 15)
     khi kết quả đang chờ có `Skill > 0`, và rời sang `Clear` (3; game 3 hoặc 5, cả hai tắt `N`). Remake: `BattleFlow.PacedPieces`
     (`State == Skill`), `BattleController.Step` gọi `BattleStage.Step(Flow.PacedPieces)`; `BattleStage.Step` lấy `n = Pacer.Next()`
@@ -566,8 +566,8 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
 
   **Remake (03/12):** gói BattleStart (S2C 17) của `game-server` thêm `u8 kiểu trận` cuối gói: 1 cho boss thế giới (`[[world_boss]]`),
   0 cho quái thường, boss bản đồ, tỷ thí (`packets::battle::Kind`, `handlers/fight` `begin`). Client đọc ở `BattleMessages.Start`
-  (`BattleStartInfo.Kind`), `RemoteBattle.ToStart` đặt `BattleStart.Kind`. `BattleFlow.TimedOut` (`Side == 0`, chưa hết trận,
-  `Kind == BattleFlowSpec.TimeoutKind` = 0, hết `_turnMs`) → `Idle`, khoá chạm tới khi có gói lượt; trận boss thế giới không khoá. Client
+  (`BattleStartInfo.Kind`), `BattleWireMapper.ToStart` đặt `BattleStart.Kind`. `BattleFlow.TimedOut` (`Side == 0`, chưa hết trận,
+  `Kind == BattleFlowSpec.TimeoutKind` = 0, hết `TurnClock.TurnMs`) → `Idle`, khoá chạm tới khi có gói lượt; trận boss thế giới không khoá. Client
   phát hành trước bản này gặp byte thừa thì `PacketReader.End` ném `FormatException`, trận không mở (giao thức vẫn là 2).
 
   **Mọi chỗ đọc `sqmb.g`** (trace JNI toàn bộ hàm native của 20 lớp có `com/mh/sqmb` trong bảng lớp, `GetStaticByteField g` ngay sau
@@ -576,7 +576,7 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
   | Hàm | Phép so | Game làm gì | Remake |
   |---|---|---|---|
   | `sqma.c13` 0x12d159c, 0x12d17d0 | `== 0`; `sqa.a(g)` | hết giờ → `d(15)`; tự chơi `sqa.a(g)` | `BattleFlow.TimedOut` (✅ 0, 1, 9) |
-  | `sqmx.f33` 0x13f7154, 0x13f75a4, 0x13f76b0 | `== 9`; `== 1`, `== 9` | `board_turn` khi bên đổi và `g ≠ 9`; biển lượt khi `g ∉ {1, 9}` | `BattleFlow.TurnSound` (sửa 03/12: trước phát cả khi 9), `TurnBanner` (✅) |
+  | `sqmx.f33` 0x13f7154, 0x13f75a4, 0x13f76b0 | `== 9`; `== 1`, `== 9` | `board_turn` khi bên đổi và `g ≠ 9`; biển lượt khi `g ∉ {1, 9}` | `BattlePacing.TurnSound` (sửa 03/12: trước phát cả khi 9), `TurnBanner` (✅) |
   | `sqmx.a81` 0x1497558 | `== 9` | không mở hộp Kỹ năng, báo "Kiểu quyết đấu: Không chơi Tuyệt Chiêu" | `BattleScreen.OpenSkills` (✅) |
   | `sqmb.v21` 0x1313994 | `== 9` | `sqlf.l = g ≠ 9` (hộp kết quả), `c2s/40` hay `c2s/49` | `ResultRules.Shows` (✅); `c2s/49` chưa có |
   | `sqad.a2` → `sqmb.t()` → `sqdk.a(ZZI)` | `== 9` | q 3: chữ "Thoát", ẩn Kỹ năng/Túi đồ | `ButtonBar.SetKind` (✅) |
@@ -1054,7 +1054,7 @@ hồ); `t = false`; switch; `f = s` (0x14c9bb4); `sqmx.a(s == 11)` (0x14cb5e0).
 | 3 | có đoạn (`sqjr.l > 0`): `E = 0` rồi checkMixing (`a10`) nâng `E` lên thời gian lớn nhất của các đoạn (`sqmx.a56` 0x1436d08 → `sqbl.a7` = `8 + cu.j`); không có đoạn → 15 | **8** với nước thường | → 4 (0x14b2554) | tick 1, 5, 11 |
 | 4 | `q()` = `dropAllRows` (`q14`) | **`sqcm.a(42·N) + 1`** (0x14fd294 `mul 0x2a`, 0x14fe394) | → 5 (0x14b2690) | tick 3 |
 | 5 | `r()`: quét bàn, ghi đoạn mới với `j = 0` | 0 | → 3 (0x14b1de8) | tick 4, 11 |
-| 7 | `v()` (`v68`): `sqmx.c(II)`, `sqmx.f(j)` (biển lượt), `sqmx.b(…)` | **15** khi bên đi là quái (0x155eb48), **5** chỉ khi bên đổi (0x155eee0); thêm lượt cùng bên không ghi `E` (= 0). Remake `BattleFlow.TurnWait` | → 8 (0x14b21a4) | `sqma.d()`, `e61` |
+| 7 | `v()` (`v68`): `sqmx.c(II)`, `sqmx.f(j)` (biển lượt), `sqmx.b(…)` | **15** khi bên đi là quái (0x155eb48), **5** chỉ khi bên đổi (0x155eee0); thêm lượt cùng bên không ghi `E` (= 0). Remake `BattlePacing.TurnWait` | → 8 (0x14b21a4) | `sqma.d()`, `e61` |
 | 8 | bật đồng hồ lượt (`sqmb.g == 9` → `s()`: `sqcz.d()` + `sqcz.a(J)`; không → `t()`: `sqcz.b(J)`) | — | `sqmx.c()`, `sqjr.w()`; chỉ trạng thái này nhận chạm | tick 7, `u66` |
 | 9 | `sqmx.b(true)`, ẩn hộp Kỹ năng `sqv` và Túi đồ `sqm` | **30** (0x14c7c24) | `E = sqmx.g(i)` (banner, 51), `sqll.h(i)` (người thua `b(4)`), → 16 đè `E = 15` ([dòng thời gian](#hết-trận-dòng-thời-gian)) | `a48` (kết quả trận), `a50` (huỷ trận) |
 | 10 | `sqmx.b(true)`, âm `board_fill`, `sqmx.n()` (xoá cả bàn) | **22** (= giá trị `n()` trả, 0x14ccd28) | → 0 (0x14b27d0) | `a44` (bàn mới từ server), `a46` (kỹ năng), tick 20 |
@@ -1076,10 +1076,10 @@ N = 1 → 3, 2 → 4, 3 → 5, 4 → 6, 5 → 6, 6 → 7, 7 → 7, 8 → 8 tick 
 
 - **Đổi lượt.** Vào trạng thái 7, `v()` gọi `sqmx.f(j)` (`f33` 0x13f6ad8): luôn `y.b(j)` (ánh chớp khung); `Q != j` (và `sqmb.g != 9`) thì
   phát `board_turn`; chỉ khi `Q != j` và `sqmb.g ∉ {1, 9}` mới `P.a(j == 0 ? 1 : 2, 30)` rồi `Q = j` (giả lập `f33`, sửa 01/12; remake
-  `BattleFlow.TurnBanner`) (0x13f7b64 `mov w4, 0x1e`): `turn_mine` khi bên 0 (mình), `turn_theirs`
+  `BattlePacing.TurnBanner`) (0x13f7b64 `mov w4, 0x1e`): `turn_mine` khi bên 0 (mình), `turn_theirs`
   khi bên 1, **30 tick = 1,2 s**; đang hiện "Đang đợi đối thủ!" (`O.b() == 5`) thì `O.hide()` [bin-native]. `O.hide()` chỉ nằm
   trong nhánh biển lượt này (`f33` 0x13f6ad8); đổi lượt mà không hiện biển (cùng bên, hay `g ∈ {1, 9}`) thì biển chờ giữ nguyên. Remake
-  (02/12): `BattleController.ShowTurn` chỉ tắt biển chờ trong nhánh `BattleFlow.TurnBanner`; trước đó tắt ở mọi lần đổi lượt. Rồi `E` 15 hoặc 5
+  (02/12): `BattleController.ShowTurn` chỉ tắt biển chờ trong nhánh `BattlePacing.TurnBanner`; trước đó tắt ở mọi lần đổi lượt. Rồi `E` 15 hoặc 5
   (bảng trên), trạng thái 8 bật đồng hồ.
 - **Quái** (`sqnc.m = true`, đặt trong hàm dựng khi `sqjr.a(1, 0).b()`): `sqma.a(ZZ)` (`a8` 0x12c9e74, log `receiveTurn = `)
   gọi `J.a(…)` (`com.mh.sqh.a(ZZZZI)`): trả true thì gửi ngay, không thì đặt `sqh.b = 25`; `sqmx.a(1, k, l)` (`a41`) đặt con trỏ
@@ -1087,17 +1087,18 @@ N = 1 → 3, 2 → 4, 3 → 5, 4 → 6, 5 → 6, 6 → 7, 7 → 7, 8 → 8 tick 
   (`new sqm(14)`, uuid, int `o`; `sqnh.j85` 0x162fc94) [bin-native]. Tức tới lượt quái, client chờ **25 tick (1 s)** (hoặc gửi
   ngay) rồi xin nước của quái. Điều kiện (giả lập 01/12, checklist 03 #71): `sqh.a(z3, !h, z2, m, g)` trả true (gửi ngay) khi
   `z3 ∧ h ∧ ¬z2 ∧ m ∧ g ≠ 1`, đặt `b = 25` khi các điều kiện đó trừ `h` còn sai; `h` chỉ bật ở gói lượt `sqnc.a43` (0x1522f8c). Remake
-  (01/12): `BattleFlow.TakeTurn` xin nước quái ngay khi đã có gói lượt (`_turnKnown`), chỉ chờ `Mob.RequestDelay` khi chưa có; nghĩa
+  (01/12): `BattleFlow.TakeTurn` xin nước quái ngay khi đã có gói lượt (`TurnNotice.Seen`), chỉ chờ `Mob.RequestDelay` khi chưa có; nghĩa
   `z2`, `z3`, `m` chưa gỡ nên remake coi chúng đúng cho mọi lượt quái. **Sửa sau xác minh lần 2:** `sqma.a8` lưu `h` **trước** khi gọi
   `super.a(ZZ)` (`sqnc.a` 0x1522558 bật `h` ở mọi gói lượt), nên `!h` chỉ đúng ở gói lượt **đầu tiên** của trận: lượt quái đầu chờ 25
-  tick, các lượt sau gửi ngay; gói lượt mới đặt `b = 0` (`sqh.a2` 0x6e3efc). Remake: `OnTurn` lưu `_firstTurn = !_turnKnown` trước khi
-  đặt `_turnKnown`, xoá `MobDelay`; `TakeTurn` chỉ đặt `MobDelay = 25` khi `_firstTurn`.
+  tick, các lượt sau gửi ngay; gói lượt mới đặt `b = 0` (`sqh.a2` 0x6e3efc). Remake: `OnTurn` đặt
+  `TurnNotice.First` ở gói lượt đầu (đang `None`/`Waiting`), `Seen` ở các gói sau, rồi xoá `MobDelay`; `TakeTurn` chỉ đặt `MobDelay = 25`
+  khi `TurnNotice.First` (rồi sang `Seen`).
 - **Con trỏ quái** (checklist 03 #72, #73): `(k, l)` là ô con trỏ dùng chung hai bên (khởi (5, 6) lưới viền = hàng 4, cột 3 trên bàn;
   chạm của mình cũng ghi vào). Nhận lượt quái → con trỏ đỏ hiện ngay ở `(k, l)`; nước đầu tiên lướt từ `(k, l)` tới ô nguồn. Remake:
   `BoardView.LastCell`, `MobTurn()`, `Glide(bên, đích)`, `BattleBoardSpec.Cursor.StartCell`. Bước lướt (`sqex.a_` 0xbfcaac–0xbfcaf4,
   verify 03-72): `d < 2` thì về đích, không thì ⌊d/2⌋, tức d = 2, 3 đi 1; remake `GlideStep` = max(`GlideMin` 1, d/2).
 - **"Đang đợi đối thủ!"** (checklist 03 #43): hết trạng thái 0 mà chưa có gói lượt (`sqnc.h` sai) → `sqnh.C()`, trạng thái 15, `O.a(5, −1)`;
-  gói lượt `a43` tắt biển (`sqmx.r()`) và đặt `h`. Remake: `BattleFlow` giữ `_turnKnown`, hết Fill mà chưa có thì `IBattleStage.Waiting(true)`
+  gói lượt `a43` tắt biển (`sqmx.r()`) và đặt `h`. Remake: `BattleFlow` giữ `TurnNotice`, hết Fill mà chưa có (`None`) thì `Waiting` và `IBattleStage.Waiting(true)`
   (`BattleController` hiện `txt_waiting`), `OnTurn` gọi `Waiting(false)`. Lượt đầu chỉ tới từ `OnTurn` (không còn lấy sẵn từ
   `BattleStart.PlayerFirst`).
 - **Nhận nước quái** `sqma.a(p1…p5)` (`a7` 0x12c8574, log `actionOpponentSwapChess`) [bin-native]:
@@ -1117,7 +1118,7 @@ Báo lỗi 03/12 (Online, không tự đánh): "tự dưng vẽ lại bàn cờ 
   chết, kỹ năng đủ ba kiểu bàn) và ghi từng gói vào `game-server/tests/vectors/battle-replay.txt`: 166 nước mình, 157 lượt quái, 13 kỹ năng
   quái (2 không đụng bàn, 9 phá ô, 2 kiếm lửa), **9 lần xếp lại bàn** (5 sau nước mình, 3 sau nước quái, 1 sau kỹ năng). Người chơi chọn
   nước để lại ít nước nhất (`starving_move`) cho bàn hết nước sớm.
-- **Chạy lại ở client** (`BattleReplayTests`): gói đi qua đúng đường Online `PacketRouter → RemoteBattle → RemoteBattleSource →
+- **Chạy lại ở client** (`BattleReplayTests`): gói đi qua đúng đường Online `PacketRouter → RemoteBattleSession → RemoteBattleSource →
   BattleController/BattleFlow → BattleStage`, client gửi đúng nước server đã nhận (so từng byte), gói trả lời tới sau 1, 7, 30 tick, hay
   2–42 và 3–28 tick ngẫu nhiên (giữ thứ tự như TCP). Mỗi lần tới lượt mình: CRC bàn của flow bằng CRC server, hình từng ô trên màn bằng
   bàn của flow. Mỗi lần xếp lại: vào trạng thái 20, biển `txt_no_move` hiện ≥ 19 tick (rõ hẳn ≥ 11 tick) rồi mới xoá bàn (10) và đổ bàn
@@ -1137,9 +1138,9 @@ Báo lỗi 03/12 (Online, không tự đánh): "tự dưng vẽ lại bàn cờ 
   ([05-battle](events/05-battle.md#luồng)); nước sai `seq` (cùng lúc sai ô, run2) không được trả lời
   ([07-auto-battle](events/07-auto-battle.md)), riêng sai `seq` chưa thử tách nên remake cũng **bỏ, không trả lời**. Remake: mọi gói
   trận mang `u32 seq` ở cuối (BattleTurn, BattleCast, BattleItem, BattleSkip; 0 lúc BattleStart, +1 mỗi gói); BattleMove, BattleSkill
-  và UseItem trong trận gửi kèm `seq` mới nhất client nhận (`RemoteBattle.Seq`); server (`Fight.seq`) bỏ gói có `seq` khác. BattleSkip
-  tới khi client đang chờ kết quả một nước thì nước đó chắc chắn bị bỏ, nên `RemoteBattle.OnSkip` trả nước lại ngay (`Rejected`),
-  không chờ Notice. BattleSkip bỏ lượt của mình còn đóng bàn ngay (`RemoteBattle.TurnLost` → `BattleFlow.LoseTurn`, tới khi lượt quái
+  và UseItem trong trận gửi kèm `seq` mới nhất client nhận (`RemoteBattleSession.Seq`); server (`Fight.seq`) bỏ gói có `seq` khác. BattleSkip
+  tới khi client đang chờ kết quả một nước thì nước đó chắc chắn bị bỏ, nên `RemoteBattleSession.OnSkip` trả nước lại ngay (`Rejected`),
+  không chờ Notice. BattleSkip bỏ lượt của mình còn đóng bàn ngay (`RemoteBattleSession.TurnLost` → `BattleFlow.LoseTurn`, tới khi lượt quái
   tới): lượt kế chỉ tới ở tick sau, nước vuốt trong khoảng đó mang `seq` cũ, server bỏ, client sẽ treo tới lần hết giờ sau. Trận server tự
   mở (tỷ thí NPC) mà hết giờ lượt đầu trước khi người chơi nhận: gói trận tới lúc client còn rảnh được giữ lại và diễn sau `Join`, nên
   `seq` và bàn theo kịp server. Không phụ thuộc thời gian khứ hồi. Test: `a_move_sent_before_the_timeout_reached_the_client_is_dropped` (TCP),

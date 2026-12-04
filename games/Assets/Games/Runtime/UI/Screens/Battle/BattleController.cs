@@ -69,9 +69,9 @@ namespace Games.UI.Screens
             CrashReports.Report(new InvalidOperationException(string.Format(BattleViewSpec.DesyncLog, server, mine)));
         }
 
-        void OnEntered(int state)
+        void OnEntered(BattleState state)
         {
-            if (state == BattleFlow.Idle || state == BattleFlow.End) DialogsHidden?.Invoke();
+            if (state == BattleState.Idle || state == BattleState.End) DialogsHidden?.Invoke();
         }
 
         void OnTurn(bool mine) => Flow.OnTurn(mine);
@@ -190,7 +190,7 @@ namespace Games.UI.Screens
         public void ShowTurn(int side, bool changed)
         {
             _combos.Reset();
-            if (BattleFlow.TurnBanner(changed, Flow.Kind))
+            if (BattlePacing.TurnBanner(changed, Flow.Kind))
             {
                 _view.TurnBanner.Show(side == 0 ? BattleBannerSpec.Mine : BattleBannerSpec.Theirs);
                 if (_view.Notice.Kind == BattleBannerSpec.Waiting) _view.Notice.Hide();

@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using Games.Core.Text;
+
 namespace Games.Core.Battle.Rules
 {
     // docs/app/battle-ui.md#hộp-kết-quả-sau-trận-commhsqdn
@@ -24,8 +27,8 @@ namespace Games.Core.Battle.Rules
         public const int TextX = 29, TextLift = 3;
         public const int RuleX = 3, RuleTrim = 6;
 
-        public static readonly int[][] Rule =
-        {
+        public static readonly IReadOnlyList<IReadOnlyList<int>> Rule =
+        new int[][] {
             new[] { 0xadb1b0, 117, 0, 117, -4 }, new[] { 0xadb1b0, 119, 0, 119, -4 }, new[] { 0xadb1b0, 117, -4, 114, -4 },
             new[] { 0xadb1b0, 119, -4, 122, -4 }, new[] { 0xadb1b0, 114, -4, 114, -2 }, new[] { 0xadb1b0, 122, -4, 122, -2 },
             new[] { 0xadb1b0, 114, -2, 115, -2 }, new[] { 0xadb1b0, 122, -2, 121, -2 }, new[] { 0xadb1b0, 117, 0, 17, 0 },
@@ -44,20 +47,23 @@ namespace Games.Core.Battle.Rules
         {
             public const int Cell = 15, Columns = 3, Count = 8, TrigShift = 14;
             public const int LastFrame = 2, RadiusStart = 1, RadiusStep = 12, Repeats = 3;
-            public static readonly int[] Cos = { 0, 11585, 16384, 11585, 0, -11585, -16384, -11585 };
-            public static readonly int[] Sin = { -16384, -11585, 0, 11585, 16384, 11585, 0, -11585 };
+            public static readonly IReadOnlyList<int> Cos = new int[] { 0, 11585, 16384, 11585, 0, -11585, -16384, -11585 };
+            public static readonly IReadOnlyList<int> Sin = new int[] { -16384, -11585, 0, 11585, 16384, 11585, 0, -11585 };
         }
 
         // docs/app/battle-ui.md#đóng-hộp-commhsqlfd-113
         public static class Close
         {
             public const int Command = 113;
-            public const string Label = "Đóng";
+            public static string Label => L.T("common.button.close");
         }
 
         public static class Text
         {
-            public const string Level = "Cấp: ", Collected = "Điểm Thu Thập", Reward = "Thưởng", Penalty = "Điểm Phạt";
+            public static string Level => L.T("battle.result.level");
+            public static string Collected => L.T("battle.result.collected");
+            public static string Reward => L.T("battle.result.reward");
+            public static string Penalty => L.T("battle.result.penalty");
             public const string Plus = "+", Zero = "   0", Slash = "/", Group = ".", Decimal = ",", Percent = "%";
             public const int GroupSize = 3, GroupFrom = 1000;
             public const int TitleSize = 18, BodySize = 16, BarSize = 14, BarOutline = 1;

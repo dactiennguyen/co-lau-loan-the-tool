@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Common;
 
 namespace Games.Core.Match3
 {
@@ -21,11 +22,11 @@ namespace Games.Core.Match3
         readonly double[] _cumulative;
         readonly double _fireShare;
 
-        public RandomRefill(Random rng, double[] weights = null, double fireShareOfSwords = Match3Spec.FireShareOfSwords)
+        public RandomRefill(Random rng, double[]? weights = null, double fireShareOfSwords = Match3Spec.FireShareOfSwords)
         {
             _rng = rng ?? new Random();
-            weights ??= (double[])Match3Spec.EvenWeights.Clone();
-            if (weights.Length != Piece.Kinds.Length) throw new ArgumentException("Cần 7 tỉ lệ");
+            weights ??= Match3Spec.EvenWeights.Copy();
+            if (weights.Length != Piece.Kinds.Count) throw new ArgumentException("Cần 7 tỉ lệ");
             _cumulative = new double[weights.Length];
             double sum = 0;
             for (int i = 0; i < weights.Length; i++) { sum += Math.Max(0, weights[i]); _cumulative[i] = sum; }

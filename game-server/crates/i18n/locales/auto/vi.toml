@@ -1,0 +1,9 @@
+# Tự động đánh quái, câu trong gói AutoStatus (docs/rules/auto.md). Lỗi: core::auto::AutoError.
+# Đang trong trận dùng common.in_battle.
+[auto]
+# Chữ của client game gốc (`com.g.b.sqa.j()`, `com.mh.a.sqf`), server dùng lại khi từ chối.
+pick_mobs = "Hãy chọn ít nhất một loại quái."
+out_of_time = "Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ."
+low_level = "Đạt cấp %{level} để dùng tự động."
+# [project đặt]
+not_here = "Quái đã chọn không có ở bản đồ này."

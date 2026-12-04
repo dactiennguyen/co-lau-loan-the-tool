@@ -1,0 +1,22 @@
+# Bạn bè và chat riêng (docs/rules/friends.md).
+# Lỗi: core::friends::FriendsError; thông báo: core::friends::FriendsNotice.
+[friends]
+# [project]
+add_self = "Không thể kết bạn với chính mình"
+# [project]
+not_found = "Không tìm thấy nhân vật này"
+# [project]
+not_online = "Người này không trực tuyến"
+# [project]
+whisper_self = "Không thể chat riêng với chính mình"
+# [project]
+already = "%{name} đã có trong danh sách bạn bè"
+# [project]
+full = "Danh sách bạn bè đã đủ %{max} người"
+# [project]
+not_a_friend = "Người này không có trong danh sách bạn bè"
+
+# [Đo PL1, `s2c/1256`]
+added = "Đã thêm %{name} vào danh sách bạn bè."
+# [project]
+removed = "Đã xóa %{name} khỏi danh sách bạn bè"

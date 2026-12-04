@@ -69,29 +69,35 @@ fn bag_cloth_opens_six_slots_a_level_in_order_up_to_90() {
     assert_eq!(capacity(&c), 42);
     assert_eq!(
         expand(&mut c, 2).unwrap_err(),
-        "Phải dùng Túi vải cấp 1 trước"
+        InventoryError::BagNeedLevel { level: 1 }
     );
     assert_eq!(
         expand(&mut c, 5).unwrap_err(),
-        "Phải dùng Túi vải cấp 1 trước"
+        InventoryError::BagNeedLevel { level: 1 }
     );
     assert_eq!(expand(&mut c, 1), Ok(48));
-    assert_eq!(expand(&mut c, 1).unwrap_err(), "Đã dùng Túi vải cấp 1 rồi");
+    assert_eq!(
+        expand(&mut c, 1).unwrap_err(),
+        InventoryError::BagLevelUsed { level: 1 }
+    );
     for (level, cap) in [(2, 54), (3, 60), (4, 66)] {
         assert_eq!(expand(&mut c, level), Ok(cap));
     }
-    assert_eq!(expand(&mut c, 3).unwrap_err(), "Đã dùng Túi vải cấp 3 rồi");
+    assert_eq!(
+        expand(&mut c, 3).unwrap_err(),
+        InventoryError::BagLevelUsed { level: 3 }
+    );
     // Cấp 5 dùng lại được tới 90 ô (mô tả món 621).
     for cap in [72, 78, 84, 90] {
         assert_eq!(expand(&mut c, 5), Ok(cap));
     }
     assert_eq!(
         expand(&mut c, 5).unwrap_err(),
-        "Hành trang đã đạt tối đa 90 ô"
+        InventoryError::BagMax { max: 90 }
     );
     assert_eq!(
         expand(&mut c, 1).unwrap_err(),
-        "Hành trang đã đạt tối đa 90 ô"
+        InventoryError::BagMax { max: 90 }
     );
     assert_eq!((c.bag_extra, capacity(&c)), (48, 90));
 }
@@ -181,13 +187,19 @@ fn wearing(durability: u32) -> Player {
 
 #[test]
 fn wear_warns_at_ten_percent_and_breaks_at_zero() {
+    let nearly_broken = |item: &str| InventoryNotice::NearlyBroken { item: item.into() };
     let cat = Catalog::sample();
     let mut p = wearing(8);
     assert!(wear(&cat, &mut p, &[0; 6]).is_empty(), "8 → 7: chưa báo");
-    assert_eq!(wear(&cat, &mut p, &[0; 6]), ["Kiếm gỗ sắp hỏng, hãy sửa"]);
+    assert_eq!(wear(&cat, &mut p, &[0; 6]), [nearly_broken("Kiếm gỗ")]);
     assert_eq!(p.equipment[0].durability, 6);
     assert!(wear(&cat, &mut p, &[0; 6]).is_empty(), "đã báo rồi");
-    assert_eq!(wear(&cat, &mut p, &[9, 0, 0, 0, 0, 0]), ["Kiếm gỗ đã hỏng"]);
+    assert_eq!(
+        wear(&cat, &mut p, &[9, 0, 0, 0, 0, 0]),
+        [InventoryNotice::Broken {
+            item: "Kiếm gỗ".into()
+        }]
+    );
     assert_eq!(
         (p.equipment[0].durability, p.equipment[1].durability),
         (0, 56)
@@ -198,7 +210,7 @@ fn wear_warns_at_ten_percent_and_breaks_at_zero() {
     let mut p = wearing(10);
     assert_eq!(
         wear(&cat, &mut p, &[5, 0, 0, 0, 0, 0]),
-        ["Kiếm gỗ sắp hỏng, hãy sửa"]
+        [nearly_broken("Kiếm gỗ")]
     );
 }
 

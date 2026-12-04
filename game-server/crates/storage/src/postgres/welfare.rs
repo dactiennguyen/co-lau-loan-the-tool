@@ -3,8 +3,8 @@
 
 use sqlx::{PgConnection, Row};
 
+use game_core::common::Date;
 use game_core::model::{Activity, AutoTime, Welfare};
-use game_core::rules::Date;
 
 use crate::StoreError;
 

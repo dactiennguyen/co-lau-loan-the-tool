@@ -59,6 +59,6 @@ namespace Games.Core.AutoFarm
 
         /// <summary>Dòng hai (<c>sqf.a(J, J)</c> 0x19e7178): rỗng khi chưa có số.</summary>
         public string Line2(long now) =>
-            !Known ? "" : FreeMaxMs > 0 ? string.Format(FarmStatus.FreeFormat, Format(Used(now)), Format(FreeMaxMs)) : FarmStatus.Buy;
+            !Known ? "" : FreeMaxMs > 0 ? FarmStatus.Free(Format(Used(now)), Format(FreeMaxMs)) : FarmStatus.Buy;
     }
 }

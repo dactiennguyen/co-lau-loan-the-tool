@@ -99,7 +99,16 @@ fn single_flip_costs_one_ticket_and_gives_the_chosen_card() {
     let got = p.bag.iter().find(|b| b.item_id == want[4].item).unwrap();
     assert!(got.locked);
     let name = cat.item_name(want[4].item);
-    assert_eq!(f.text, format!("Bạn nhận được: {name} x{}", want[4].qty));
+    assert_eq!(
+        f.text,
+        Notice::from(LuckyNotice::Received {
+            list: vec![LuckyRow {
+                name: Name::Text(name),
+                qty: want[4].qty.to_string(),
+            }]
+            .into()
+        })
+    );
     assert!(out.bag_changed && out.character_changed);
     assert_eq!(flips_today(&p.welfare, T), 1);
 }
@@ -129,9 +138,17 @@ fn batch_flips_ten_times_on_the_same_cell() {
 #[test]
 fn not_enough_tickets_is_refused_without_change() {
     let cat = stones();
-    for (tickets, mode, text) in [
-        (0, SINGLE, "Bạn không có Vé may mắn"),
-        (9, BATCH, "Cần ít nhất 10 Vé may mắn để lật x10"),
+    let ticket = || "Vé may mắn".to_string();
+    for (tickets, mode, want) in [
+        (0, SINGLE, LuckyError::NoTicket { ticket: ticket() }),
+        (
+            9,
+            BATCH,
+            LuckyError::NeedTickets {
+                need: 10,
+                ticket: ticket(),
+            },
+        ),
     ] {
         let mut p = player(tickets);
         let before = p.clone();
@@ -145,7 +162,7 @@ fn not_enough_tickets_is_refused_without_change() {
             &mut Outcome::default(),
         )
         .unwrap_err();
-        assert_eq!(e, text);
+        assert_eq!(e, GameError::from(want));
         assert_eq!(p, before);
     }
 }
@@ -157,16 +174,16 @@ fn bad_cell_mode_and_closed_event() {
     let mut out = Outcome::default();
     assert_eq!(
         flip(&cat, &mut p, SINGLE, 9, T, &mut Rng::new(1), &mut out).unwrap_err(),
-        PICK
+        GameError::from(LuckyError::Pick)
     );
     assert_eq!(
         flip(&cat, &mut p, 2, 0, T, &mut Rng::new(1), &mut out).unwrap_err(),
-        BAD_MODE
+        GameError::from(LuckyError::BadMode)
     );
     let closed = cat_with(Vec::new(), 0);
     assert_eq!(
         flip(&closed, &mut p, SINGLE, 0, T, &mut Rng::new(1), &mut out).unwrap_err(),
-        CLOSED
+        GameError::from(LuckyError::Closed)
     );
     assert_eq!(count(&p, TICKET), 5);
 }
@@ -193,7 +210,7 @@ fn full_bag_refuses_the_first_flip_and_stops_a_batch() {
         &mut Outcome::default(),
     )
     .unwrap_err();
-    assert_eq!(e, FULL_BAG);
+    assert_eq!(e, GameError::from(crate::action::CommonError::FullBag));
     assert_eq!(p, before);
 
     // Còn một ô trống: Đá cấp 5 chồng lên nhau nên cả 10 lượt vào một ô.
@@ -222,7 +239,13 @@ fn batch_stops_when_items_stop_fitting() {
     assert_eq!(f.rewards.len(), 3);
     assert_eq!(count(&p, TICKET), 7);
     assert_eq!(count(&p, 48), 3);
-    assert_eq!(out.notices, [format!("{FULL_BAG}. Đã dừng sau 3 lượt")]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(LuckyNotice::Stopped {
+            reason: Box::new(crate::action::CommonError::FullBag.into()),
+            after: 3
+        })]
+    );
     assert_eq!(flips_today(&p.welfare, T), 3);
 }
 
@@ -241,7 +264,16 @@ fn money_prizes_go_to_the_wallet() {
     )
     .unwrap();
     assert_eq!(p.character.xu_khoa, 1500);
-    assert_eq!(f.text, "Bạn nhận được: Xu khóa x1.500");
+    assert_eq!(
+        f.text,
+        Notice::from(LuckyNotice::Received {
+            list: vec![LuckyRow {
+                name: Name::Money(Currency::XuKhoa),
+                qty: "1.500".into(),
+            }]
+            .into()
+        })
+    );
     assert_eq!(count(&p, TICKET), 1);
     assert!(p.bag.iter().all(|b| b.item_id == TICKET));
 }
@@ -255,12 +287,12 @@ fn daily_limit_counts_vietnam_days() {
     flip(&cat, &mut p, SINGLE, 0, T, &mut Rng::new(2), &mut out).unwrap();
     assert_eq!(
         flip(&cat, &mut p, BATCH, 0, T, &mut Rng::new(3), &mut out).unwrap_err(),
-        daily_full(3)
+        GameError::from(LuckyError::DailyFull { max: 3 })
     );
     flip(&cat, &mut p, SINGLE, 0, T, &mut Rng::new(4), &mut out).unwrap();
     assert_eq!(
         flip(&cat, &mut p, SINGLE, 0, T, &mut Rng::new(5), &mut out).unwrap_err(),
-        daily_full(3)
+        GameError::from(LuckyError::DailyFull { max: 3 })
     );
     // 00:00 giờ Việt Nam hôm sau: về 0.
     let tomorrow = crate::welfare::next_reset(T);
@@ -280,17 +312,25 @@ fn daily_limit_counts_vietnam_days() {
 }
 
 #[test]
-fn received_text_merges_names_like_the_client() {
+fn received_list_merges_names_like_the_client() {
     let cat = Catalog::builtin();
     let c = |item, qty| Card {
         item,
         qty,
         locked: true,
     };
-    assert_eq!(received_text(&cat, &[]), "");
+    assert_eq!(received_list(&cat, &[]), List::Empty);
+    let row = |name, qty: &str| LuckyRow {
+        name,
+        qty: qty.into(),
+    };
     assert_eq!(
-        received_text(&cat, &[c(415, 1), c(41, 1000), c(415, 2), c(41, 2000)]),
-        "Bạn nhận được: Đá cấp 5 x3, Xu khóa x3.000"
+        received_list(&cat, &[c(415, 1), c(41, 1000), c(415, 2), c(41, 2000)]),
+        vec![
+            row(Name::Text("Đá cấp 5".into()), "3"),
+            row(Name::Money(Currency::XuKhoa), "3.000")
+        ]
+        .into()
     );
 }
 

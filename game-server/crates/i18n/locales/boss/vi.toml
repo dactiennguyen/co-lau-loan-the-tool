@@ -1,0 +1,42 @@
+# Boss thế giới và boss bản đồ (docs/rules/boss.md).
+# Lỗi: core::boss::BossError; thông báo: core::boss::BossNotice; mẩu câu trong gói và thư: core::boss::BossText.
+[boss]
+not_open = "%{boss} chưa xuất hiện (lần tới lúc %{at})"
+too_low = "Cần đạt cấp %{level} để đánh %{boss}"
+no_such_boss = "Không có boss thế giới %{spawn}"
+not_here = "%{boss} chưa xuất hiện ở khu này"
+
+escaped = "%{boss} đã tẩu thoát"
+mail_sent = "%{title} đã gửi vào hộp thư"
+# Lời báo cả server của boss thế giới.
+opened = "%{boss} đã phá vỡ Phong Ấn, đang ẩn náu tại %{map}"
+killed = "%{boss} vừa bị tiêu diệt bởi @%{killer}. Xem kết quả ở bảng công trạng"
+killed_leaders = "%{boss} vừa bị tiêu diệt bởi @%{killer}, công lớn thuộc về %{leaders}. Xem kết quả ở bảng công trạng"
+escaped_from = "%{boss} đã tẩu thoát khỏi %{map}"
+# Lời báo cả server của boss bản đồ, như s2c/45 gốc: "Hổ Tinh vẫn đang ở Bạch Nham khu 79".
+map_boss_still = "%{boss} vẫn đang ở %{map} khu %{zone}"
+# Như s2c/45 gốc: "Hổ Tinh đã xuất hiện tại Tam Khê khu 52".
+map_boss_appeared = "%{boss} đã xuất hiện tại %{map} khu %{zone}"
+# Như s2c/45 gốc: "BOSS Thủ Lĩnh Sơn Tặc đang ở Làng Thanh Khê: khu 0, 1, …".
+map_boss_zones = "BOSS %{boss} đang ở %{map}: khu %{zones}"
+
+# Tên quà ở BossReward.
+title_join = "Quà tham gia bậc %{tier} (cấp %{min}+)"
+title_join_range = "Quà tham gia bậc %{tier} (cấp %{min}–%{max})"
+title_top = "Hạng %{rank} bậc %{tier}"
+title_killer = "Kết liễu"
+# Người đứng đầu bậc trong killed_leaders, nối bằng leader_sep.
+leader = "@%{name} (cấp %{min}+)"
+leader_range = "@%{name} (cấp %{min}–%{max})"
+leader_sep = " và "
+# Thư quà.
+mail_join_title = "Quà tham gia %{boss}"
+mail_join_body = "Bạn đã đánh %{boss} ngày %{day}/%{month}/%{year} đủ ngưỡng tham gia của bậc %{range}"
+mail_top_title = "Quà hạng %{rank} %{boss}"
+mail_top_body = "Bạn đứng hạng %{rank} về sát thương ở bậc %{range} khi đánh %{boss} ngày %{day}/%{month}/%{year}"
+mail_killer_title = "Quà kết liễu %{boss}"
+mail_killer_body = "Bạn đã kết liễu %{boss} ngày %{day}/%{month}/%{year}"
+# Dòng quà ở BossReward.
+prize_xu = "%{amount} Xu"
+prize_xu_khoa = "%{amount} Xu khóa"
+prize_item = "%{qty} %{item}"

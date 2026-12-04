@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Shop;
 using Games.Core.Smith;
+using Games.Core.Text;
 
 namespace Games.Core.Craft
 {
@@ -40,7 +42,7 @@ namespace Games.Core.Craft
             label = label.Trim();
             if (label == CraftSpec.MenuWings) return CraftAction.Wings;
             if (label == CraftSpec.MenuIceSword) return CraftAction.IceSword;
-            index = Array.IndexOf(CraftSpec.GearTypes, label);
+            index = CraftSpec.GearTypes.IndexOf(label);
             if (index >= 0) return CraftAction.GearType;
             index = TierOf(label);
             return index >= 0 ? CraftAction.GearTier : CraftAction.None;
@@ -55,7 +57,7 @@ namespace Games.Core.Craft
             if (cut <= 0 || !label.EndsWith(CraftSpec.TierLevelSuffix, StringComparison.Ordinal)) return -1;
             string head = label.Substring(0, cut);
             for (int i = 0; i < Roman.Length; i++)
-                if (head == "Bậc " + Roman[i]) return i;
+                if (head == ServerTextSpec.Craft.TierPrefix + Roman[i]) return i;
             return -1;
         }
 
@@ -119,10 +121,10 @@ namespace Games.Core.Craft
         /// <summary>Menu con Offline của Chế tạo trang bị: Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền.</summary>
         public static IReadOnlyList<NpcRow> GearTypeRows { get; } = Rows(TypeBase, CraftSpec.GearTypes);
 
-        static NpcRow[] Rows(byte first, string[] labels)
+        static NpcRow[] Rows(byte first, IReadOnlyList<string> labels)
         {
-            var rows = new NpcRow[labels.Length];
-            for (int i = 0; i < labels.Length; i++) rows[i] = new NpcRow((byte)(first + i), labels[i]);
+            var rows = new NpcRow[labels.Count];
+            for (int i = 0; i < labels.Count; i++) rows[i] = new NpcRow((byte)(first + i), labels[i]);
             return rows;
         }
     }

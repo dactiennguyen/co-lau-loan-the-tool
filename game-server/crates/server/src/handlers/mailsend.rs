@@ -1,6 +1,7 @@
 //! Gửi thư cho người chơi khác và Thư đã gửi (`docs/rules/mail.md#gửi-thư`). Gửi bị chặn trong trận ở router.
 
 use game_core::mail::send::{self, Attach, Draft};
+use game_core::mail::MailNotice;
 
 use super::mail::{db, push, refresh};
 use crate::packets::mailsend::{result_body, sent_list_body};
@@ -13,7 +14,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let me = conn.character_id.unwrap_or(0);
     match opcode {
         c2s::MAIL_SENT_LIST => {
@@ -46,11 +47,12 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             // Như game gốc: tiền và túi trước, rồi kết quả; người nhận đang online có thư ngay.
             refresh(w, shared, conn, peer, &p.bag_before, &p.bag, None).await?;
-            result(w, true, &send::sent_text(&p.to_name)).await?;
+            let sent = MailNotice::Sent { to: p.to_name };
+            result(w, true, &sent).await?;
             push(shared, p.to, &p.mail);
             Ok(())
         }
-        other => fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => unknown_opcode(w, other).await,
     }
 }
 
@@ -72,10 +74,15 @@ fn read(payload: &[u8]) -> Option<Draft> {
 }
 
 /// MailSendResult; không gửi được thì thêm Notice cùng lời (như Mã quà tặng).
-async fn result<W: AsyncWrite + Unpin>(w: &mut W, sent: bool, text: &str) -> Result<(), String> {
-    send(w, s2c::MAIL_SEND_RESULT, &result_body(sent, text)).await?;
+async fn result<W: AsyncWrite + Unpin, M: Msg + ?Sized>(
+    w: &mut W,
+    sent: bool,
+    msg: &M,
+) -> SessionResult {
+    let text = crate::text::tr(msg);
+    send(w, s2c::MAIL_SEND_RESULT, &result_body(sent, &text)).await?;
     if !sent {
-        notice(w, text).await?;
+        notice(w, &text).await?;
     }
     Ok(())
 }

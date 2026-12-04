@@ -42,7 +42,7 @@ namespace Games.Core.Shop
         /// hàng admin thêm, cửa hàng 65535 của bộ mẫu) để nhận cả tên không có trong bảng. <paramref name="prefix"/>: nhận cả dòng
         /// là đầu tên cửa hàng ("Vũ khí" → "Vũ khí [Xu]"), cho menu Offline chỉ có một tầng.
         /// </summary>
-        public static int ShopId(string label, ShopList known = null, bool prefix = false)
+        public static int ShopId(string label, ShopList? known = null, bool prefix = false)
         {
             string name = Normalize(label);
             if (name.Length == 0) return -1;
@@ -60,7 +60,7 @@ namespace Games.Core.Shop
         public static string Title(ShopTab tab)
         {
             if (tab == null) return ShopSpec.DefaultTitle;
-            if (tab.Id >= 0 && tab.Id < ShopSpec.Titles.Length) return ShopSpec.Titles[tab.Id];
+            if (tab.Id >= 0 && tab.Id < ShopSpec.Titles.Count) return ShopSpec.Titles[tab.Id];
             return string.IsNullOrEmpty(tab.Name) ? ShopSpec.DefaultTitle : Normalize(tab.Name);
         }
 
@@ -119,7 +119,7 @@ namespace Games.Core.Shop
             if (d != null && d.durability > 0) lines.Add(new ShopInfoLine(ShopLine.Durability, ShopSpec.Durability + d.durability + "/" + d.durability));
             if (d != null && d.description.Length > 0) lines.Add(new ShopInfoLine(ShopLine.Description, d.description));
             lines.Add(new ShopInfoLine(ShopLine.Price, ShopSpec.Price + Dots(row.Price)));
-            if (gear && d.gender >= 0 && d.gender < ItemSpec.AnyGender)
+            if (gear && d!.gender >= 0 && d.gender < ItemSpec.AnyGender)
                 lines.Add(new ShopInfoLine(ShopLine.Gender, d.gender == 0 ? "Đồ giành cho NAM" : "Đồ giành cho NỮ", true));
             if (d != null && d.durability > 0) lines.Add(new ShopInfoLine(ShopLine.Repair, ItemSlotRules.RepairLine(d.hammers), true));
             return lines;

@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -21,12 +22,24 @@ namespace Games.UI.Specs
         public const float GridPad = 10, Cell = 44, Step = 47;
         public const int Cols = 7;
 
-        public const string To = "Người nhận:", Subject = "Chủ đề:", BodyLabel = "Nội dung:", Attach = "Đính kèm:", Send = "Gửi thư";
-        public const string ToHint = "Tên nhân vật", SubjectHint = "Chủ đề", BodyHint = "Nội dung (không bắt buộc)";
-        public const string Fee1 = "Phí gửi thư: ", Fee2 = " Xu";
-        public const string Choose = "Chọn", TakeOut = "Bỏ ra", Set = "Đặt";
+        public static string To => L.T("mail.send.to");
+        public static string Subject => L.T("mail.send.subject");
+        public static string BodyLabel => L.T("mail.send.body");
+        public static string Attach => L.T("mail.send.attach");
+        public static string Send => L.T("mail.send.send");
+        public static string ToHint => L.T("mail.send.to_hint");
+        public static string SubjectHint => L.T("mail.send.subject_hint");
+        public static string BodyHint => L.T("mail.send.body_hint");
+        public static string Fee1 => L.T("mail.send.fee_prefix");
+        public static string Fee2 => L.T("mail.send.fee_suffix");
+        public static string Choose => L.T("common.button.choose");
+        public static string TakeOut => L.T("common.button.take_out");
+        public static string Set => L.T("common.button.place");
 
         /// <summary>Thư đã gửi: dòng người nhận, trạng thái (0 "chưa nhận", 2 dấu ĐÃ NHẬN như game gốc).</summary>
-        public const string SentTo = "Gửi: ", SentDetailTo = "Người nhận: ", Waiting = "chưa nhận", NoSent = "Chưa gửi thư nào.";
+        public static string SentTo => L.T("mail.sent.to");
+        public static string SentDetailTo => L.T("mail.sent.detail_to");
+        public static string Waiting => L.T("mail.sent.waiting");
+        public static string NoSent => L.T("mail.sent.none");
     }
 }

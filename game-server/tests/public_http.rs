@@ -9,8 +9,8 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use common::*;
+use game_core::common::Date;
 use game_core::data::Catalog;
-use game_core::rules::Date;
 use game_protocol::c2s;
 use game_public::Public;
 use game_server::client;
@@ -451,11 +451,15 @@ async fn requests_per_minute_per_ip() {
         (r.status, r.error()),
         (429, "Gửi quá nhiều yêu cầu, hãy thử lại sau ít phút")
     );
-    assert!(
-        r.head.to_lowercase().contains("retry-after: 30"),
-        "{}",
-        r.head
-    );
+    // Cửa sổ 60 s bắt đầu từ request đầu; băm mật khẩu ở bản debug trên máy bận có thể mất vài giây.
+    let retry: u64 = r
+        .head
+        .to_lowercase()
+        .lines()
+        .find_map(|l| l.strip_prefix("retry-after: "))
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or_else(|| panic!("{}", r.head));
+    assert!((20..=30).contains(&retry), "{}", r.head);
     assert_eq!(login_web(web, a, "abcdef", "abcdef").await.status, 429);
     // Đường dẫn khác không tính.
     for _ in 0..5 {

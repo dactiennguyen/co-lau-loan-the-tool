@@ -1,9 +1,21 @@
+use super::error::CommonNotice;
+use crate::activity::ActivityNotice;
+use crate::battle::BattleNotice;
+use crate::boss::BossNotice;
 use crate::craft::CraftNotice;
+use crate::daily::DailyNotice;
+use crate::friends::FriendsNotice;
+use crate::giftcode::GiftCodeNotice;
 use crate::ground::GroundNotice;
 use crate::inventory::InventoryNotice;
+use crate::lucky::LuckyNotice;
+use crate::luyen_nguc::LuyenNgucNotice;
+use crate::mail::MailNotice;
 use crate::market::MarketNotice;
 use crate::open::OpenNotice;
+use crate::quests::QuestNotice;
 use crate::shops::ShopsNotice;
+use crate::welfare::WelfareNotice;
 
 /// Lời hiển thị: khoá i18n (`<thư mục>.<tên>`, ví dụ `inventory.repaired`) và tham số (`%{tên}` trong câu).
 pub trait Msg {
@@ -11,6 +23,39 @@ pub trait Msg {
 
     fn args(&self) -> Vec<(&'static str, String)> {
         Vec::new()
+    }
+
+    /// Tham số là một lời khác (ví dụ lý do dừng là một lỗi): nơi dịch dịch lời đó cùng ngôn ngữ rồi chèn vào `%{tên}`.
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        Vec::new()
+    }
+}
+
+/// Hàm dịch lời truyền từ biên (server, admin: `game_i18n::tr` ở ngôn ngữ của người nhận) vào hàm của core hay storage
+/// phải ghi chữ vào database, như tiêu đề, nội dung và người gửi của thư Hệ Thống.
+pub type Translate<'a> = &'a (dyn Fn(&dyn Msg) -> String + Send + Sync);
+
+/// `Translate` cho test của core (không có i18n): khoá và tham số thay cho câu, như `GameError` in ra log.
+#[cfg(test)]
+pub(crate) fn test_translate() -> Translate<'static> {
+    fn any(msg: &dyn Msg) -> String {
+        format!("{} {:?}", msg.key(), msg.args())
+    }
+    &any
+}
+
+/// Để `nested` trả lời con đang nằm trong enum mà không phải chép.
+impl<M: Msg + ?Sized> Msg for &M {
+    fn key(&self) -> &'static str {
+        (**self).key()
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        (**self).args()
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        (**self).nested()
     }
 }
 
@@ -26,8 +71,20 @@ pub enum Notice {
     Craft(CraftNotice),
     Ground(GroundNotice),
     Open(OpenNotice),
+    Mail(MailNotice),
+    GiftCode(GiftCodeNotice),
+    Friends(FriendsNotice),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
+    Battle(BattleNotice),
+    Boss(BossNotice),
+    LuyenNguc(LuyenNgucNotice),
+    Daily(DailyNotice),
+    Welfare(WelfareNotice),
+    Activity(ActivityNotice),
+    Lucky(LuckyNotice),
+    Quest(QuestNotice),
+    Common(CommonNotice),
 }
 
 impl Notice {
@@ -49,7 +106,19 @@ impl Msg for Notice {
             Self::Craft(n) => n.key(),
             Self::Ground(n) => n.key(),
             Self::Open(n) => n.key(),
+            Self::Mail(n) => n.key(),
+            Self::GiftCode(n) => n.key(),
+            Self::Friends(n) => n.key(),
             Self::Text(_) => TEXT_KEY,
+            Self::Battle(n) => n.key(),
+            Self::Boss(n) => n.key(),
+            Self::LuyenNguc(n) => n.key(),
+            Self::Daily(n) => n.key(),
+            Self::Welfare(n) => n.key(),
+            Self::Activity(n) => n.key(),
+            Self::Lucky(n) => n.key(),
+            Self::Quest(n) => n.key(),
+            Self::Common(n) => n.key(),
         }
     }
 
@@ -61,7 +130,31 @@ impl Msg for Notice {
             Self::Craft(n) => n.args(),
             Self::Ground(n) => n.args(),
             Self::Open(n) => n.args(),
+            Self::Mail(n) => n.args(),
+            Self::GiftCode(n) => n.args(),
+            Self::Friends(n) => n.args(),
             Self::Text(s) => vec![("text", s.clone())],
+            Self::Battle(n) => n.args(),
+            Self::Boss(n) => n.args(),
+            Self::LuyenNguc(n) => n.args(),
+            Self::Daily(n) => n.args(),
+            Self::Welfare(n) => n.args(),
+            Self::Activity(n) => n.args(),
+            Self::Lucky(n) => n.args(),
+            Self::Quest(n) => n.args(),
+            Self::Common(n) => n.args(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::Welfare(n) => n.nested(),
+            Self::Lucky(n) => n.nested(),
+            Self::Shops(n) => n.nested(),
+            Self::Open(n) => n.nested(),
+            Self::Inventory(n) => n.nested(),
+            Self::Ground(n) => n.nested(),
+            _ => Vec::new(),
         }
     }
 }
@@ -111,6 +204,54 @@ impl From<GroundNotice> for Notice {
 impl From<OpenNotice> for Notice {
     fn from(n: OpenNotice) -> Self {
         Self::Open(n)
+    }
+}
+
+impl From<MailNotice> for Notice {
+    fn from(n: MailNotice) -> Self {
+        Self::Mail(n)
+    }
+}
+
+impl From<GiftCodeNotice> for Notice {
+    fn from(n: GiftCodeNotice) -> Self {
+        Self::GiftCode(n)
+    }
+}
+
+impl From<FriendsNotice> for Notice {
+    fn from(n: FriendsNotice) -> Self {
+        Self::Friends(n)
+    }
+}
+
+impl From<DailyNotice> for Notice {
+    fn from(n: DailyNotice) -> Self {
+        Self::Daily(n)
+    }
+}
+
+impl From<WelfareNotice> for Notice {
+    fn from(n: WelfareNotice) -> Self {
+        Self::Welfare(n)
+    }
+}
+
+impl From<ActivityNotice> for Notice {
+    fn from(n: ActivityNotice) -> Self {
+        Self::Activity(n)
+    }
+}
+
+impl From<LuckyNotice> for Notice {
+    fn from(n: LuckyNotice) -> Self {
+        Self::Lucky(n)
+    }
+}
+
+impl From<QuestNotice> for Notice {
+    fn from(n: QuestNotice) -> Self {
+        Self::Quest(n)
     }
 }
 
@@ -222,5 +363,29 @@ impl<const N: usize> PartialEq<[String; N]> for Notices {
 impl<N: Into<Notice>> FromIterator<N> for Notices {
     fn from_iter<I: IntoIterator<Item = N>>(iter: I) -> Self {
         Self(iter.into_iter().map(Into::into).collect())
+    }
+}
+
+impl From<BattleNotice> for Notice {
+    fn from(n: BattleNotice) -> Self {
+        Self::Battle(n)
+    }
+}
+
+impl From<BossNotice> for Notice {
+    fn from(n: BossNotice) -> Self {
+        Self::Boss(n)
+    }
+}
+
+impl From<LuyenNgucNotice> for Notice {
+    fn from(n: LuyenNgucNotice) -> Self {
+        Self::LuyenNguc(n)
+    }
+}
+
+impl From<CommonNotice> for Notice {
+    fn from(n: CommonNotice) -> Self {
+        Self::Common(n)
     }
 }

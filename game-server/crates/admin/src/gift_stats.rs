@@ -8,8 +8,8 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
+use game_core::common::Date;
 use game_core::giftcode::GiftCode;
-use game_core::rules::Date;
 use game_storage::{vn_day, GiftKeyStat};
 
 use super::api::ApiResponse;

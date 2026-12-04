@@ -104,7 +104,7 @@ namespace Games.Core.Players
             _ => MotionSpec.StandMotion,
         };
 
-        public static int[] Steps(int state) => state switch
+        public static IReadOnlyList<int> Steps(int state) => state switch
         {
             PlayerTrackSpec.Run => MotionSpec.RunSteps,
             PlayerTrackSpec.Slash => MotionSpec.AttackSteps,

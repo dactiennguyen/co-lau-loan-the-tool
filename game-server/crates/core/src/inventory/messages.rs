@@ -3,6 +3,7 @@
 use strum::EnumIter;
 
 use crate::action::Msg;
+use crate::wallet::Currency;
 
 /// Tham số tên (món, kỹ năng, NPC, chỉ số) lấy từ world.toml nên là chuỗi.
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
@@ -86,6 +87,17 @@ pub enum InventoryError {
     SellQty {
         max: u32,
     },
+    /// Túi đã đủ `max` ô (`items::expand`).
+    BagMax {
+        max: u8,
+    },
+    /// Phải dùng Túi vải cấp `level` trước.
+    BagNeedLevel {
+        level: u8,
+    },
+    BagLevelUsed {
+        level: u8,
+    },
 }
 
 impl Msg for InventoryError {
@@ -122,6 +134,9 @@ impl Msg for InventoryError {
             Self::ComeCloser { .. } => "inventory.come_closer",
             Self::NotSellable { .. } => "inventory.not_sellable",
             Self::SellQty { .. } => "inventory.sell_qty",
+            Self::BagMax { .. } => "inventory.bag_max",
+            Self::BagNeedLevel { .. } => "inventory.bag_need_level",
+            Self::BagLevelUsed { .. } => "inventory.bag_level_used",
         }
     }
 
@@ -159,6 +174,10 @@ impl Msg for InventoryError {
             }
             Self::NoShop { npc } | Self::ComeCloser { npc } => vec![("npc", npc.clone())],
             Self::SellQty { max } => vec![("max", max.to_string())],
+            Self::BagMax { max } => vec![("max", max.to_string())],
+            Self::BagNeedLevel { level } | Self::BagLevelUsed { level } => {
+                vec![("level", level.to_string())]
+            }
             Self::HpFull
             | Self::NoPointsSpent
             | Self::NoSkillsLearned
@@ -221,19 +240,27 @@ pub enum InventoryNotice {
         item: String,
     },
     PointsAdded {
-        stat: String,
+        stat: PointStat,
         count: u32,
     },
     SkillLearned {
         skill: String,
         level: u32,
     },
-    /// `amount`: số tiền đã viết thành chữ (`wallet::amount_text`), `currency`: tên tiền.
+    /// `amount`: số tiền đã viết thành chữ (`wallet::amount_text`), `currency`: tên tiền (`names.currency.*`).
     Sold {
         qty: u32,
         item: String,
         amount: String,
-        currency: String,
+        currency: Currency,
+    },
+    /// Đồ đang mặc vừa hết độ bền sau trận (`items::wear`).
+    Broken {
+        item: String,
+    },
+    /// Độ bền vừa xuống dưới ngưỡng báo (`items::wear`).
+    NearlyBroken {
+        item: String,
     },
 }
 
@@ -254,6 +281,8 @@ impl Msg for InventoryNotice {
             Self::PointsAdded { .. } => "inventory.points_added",
             Self::SkillLearned { .. } => "inventory.skill_learned",
             Self::Sold { .. } => "inventory.sold",
+            Self::Broken { .. } => "inventory.broken",
+            Self::NearlyBroken { .. } => "inventory.nearly_broken",
         }
     }
 
@@ -291,23 +320,47 @@ impl Msg for InventoryNotice {
             Self::DroppedMany { item, qty } => {
                 vec![("item", item.clone()), ("qty", qty.to_string())]
             }
-            Self::PointsAdded { stat, count } => {
-                vec![("stat", stat.clone()), ("count", count.to_string())]
-            }
+            Self::PointsAdded { count, .. } => vec![("count", count.to_string())],
             Self::SkillLearned { skill, level } => {
                 vec![("skill", skill.clone()), ("level", level.to_string())]
             }
             Self::Sold {
-                qty,
-                item,
-                amount,
-                currency,
+                qty, item, amount, ..
             } => vec![
                 ("qty", qty.to_string()),
                 ("item", item.clone()),
                 ("amount", amount.clone()),
-                ("currency", currency.clone()),
             ],
+            Self::Broken { item } | Self::NearlyBroken { item } => vec![("item", item.clone())],
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::Sold { currency, .. } => vec![("currency", Box::new(*currency))],
+            Self::PointsAdded { stat, .. } => vec![("stat", Box::new(*stat))],
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// Bốn chỉ số tiềm năng theo thứ tự trong gói tin và `Character::alloc` (`model::STATS`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, EnumIter)]
+pub enum PointStat {
+    #[default]
+    Power,
+    Agility,
+    Inner,
+    Vitality,
+}
+
+impl Msg for PointStat {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Power => "inventory.point_stat.power",
+            Self::Agility => "inventory.point_stat.agility",
+            Self::Inner => "inventory.point_stat.inner",
+            Self::Vitality => "inventory.point_stat.vitality",
         }
     }
 }

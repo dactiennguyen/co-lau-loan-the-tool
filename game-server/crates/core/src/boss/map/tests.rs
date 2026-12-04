@@ -56,7 +56,7 @@ fn shared_hp_kill_and_respawn_in_a_free_zone() {
     };
     assert!([3, 4].contains(&zone));
     let other = if zone == 3 { 4 } else { 3 };
-    assert_eq!(b.join(7, other, 1), Err(NOT_HERE));
+    assert_eq!(b.join(7, other, 1), None);
     let a = b.join(7, zone, 1).unwrap();
     let c = b.join(7, zone, 2).unwrap();
     assert_eq!((a.gen, a.hp, a.max_hp), (c.gen, 100, 100));
@@ -94,7 +94,7 @@ fn disabling_removes_every_boss_and_enabling_brings_them_back() {
         .iter()
         .all(|c| matches!(c, Change::Removed { spawn: 7, .. })));
     assert!(b.zones_of(7).is_empty());
-    assert_eq!(b.join(7, 0, 1), Err(NOT_HERE));
+    assert_eq!(b.join(7, 0, 1), None);
     assert!(b.sync(&off, 2).is_empty(), "tắt thì không ra con nào");
     assert_eq!(b.sync(&on, 3).len(), 3);
 }

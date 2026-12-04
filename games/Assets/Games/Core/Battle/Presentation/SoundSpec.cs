@@ -10,7 +10,7 @@ namespace Games.Core.Battle.Presentation
         public const float PitchSpread = 0.03f, Pan = 0;
         public const int BytesPerSample = 2, BytesPerSecond = 88200, EmptyMs = 1000, NoVariant = -1;
 
-        public static readonly Dictionary<string, float[]> Volumes = new Dictionary<string, float[]>
+        public static readonly IReadOnlyDictionary<string, IReadOnlyList<float>> Volumes = new Dictionary<string, IReadOnlyList<float>>
         {
             { "board_sword", new[] { 1f } },
             { "board_heart", new[] { 1f } },

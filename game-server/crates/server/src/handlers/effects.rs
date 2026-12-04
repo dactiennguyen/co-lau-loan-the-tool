@@ -28,7 +28,7 @@ pub(crate) async fn watch<W: AsyncWrite + Unpin>(
     w: &mut W,
     conn: &mut Conn,
     now: u64,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(until) = conn.effects.until.filter(|&u| now >= u) else {
         return Ok(());
     };

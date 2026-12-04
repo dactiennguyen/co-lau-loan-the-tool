@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -47,7 +49,7 @@ namespace Games.UI.Specs
             public const string TimeTrough = "bhud_time_trough", TimeFill = "bhud_time_fill";
             public const string Badge = "hud_level_badge";
             public const int NameFont = 14, LevelFont = 16;
-            public const string LevelPrefix = "Lv.";
+            public static string LevelPrefix => L.T("battle.side.level_prefix");
         }
 
         // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
@@ -55,15 +57,21 @@ namespace Games.UI.Specs
         {
             public static readonly string[] Main = { "battle_skill", "battle_bag", "battle_surrender" };
             public static readonly string[] Disabled = { "battle_skill_disabled", "battle_bag_disabled", "battle_surrender_disabled" };
-            public static readonly string[] Labels = { "Kỹ năng", "Túi đồ", "Đầu hàng" };
-            public const string Leave = "Thoát";
-            public const string Auto = "battle_manual", AutoLabel = "Tự chơi";
-            public const string Chat = "iconchat", ChatLabel = "Chat", Settings = "battle_setting";
+            public static readonly IReadOnlyList<string> Labels = new TextList(
+                "battle.button.skill", "battle.button.bag", "battle.button.surrender");
+            public static string Leave => L.T("common.button.quit");
+            public const string Auto = "battle_manual";
+            public static string AutoLabel => L.T("battle.button.auto");
+            public const string Chat = "iconchat";
+            public static string ChatLabel => L.T("battle.chat.label");
+            public const string Settings = "battle_setting";
             public const int LabelFont = 16;
             public const float DisabledInk = 0.62f;
-            public const string NotYourTurn = "Chưa tới lượt của bạn.";
-            public const string AutoStopped = "Bạn tự đánh tiếp trận này.";
-            public const string ConfirmBody = "Bạn muốn thoát khỏi trận đấu", Yes = "OK", No = "Hủy";
+            public static string NotYourTurn => L.T("battle.button.not_your_turn");
+            public static string AutoStopped => L.T("battle.button.auto_stopped");
+            public static string ConfirmBody => L.T("battle.button.confirm_leave");
+            public static string Yes => L.T("common.button.ok");
+            public static string No => L.T("common.button.cancel");
             public const int Skill = 0, Bag = 1, Surrender = 2;
         }
 

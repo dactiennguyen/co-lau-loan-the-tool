@@ -40,7 +40,7 @@ Mọi response (cả 404, 405, 413) bọc như API quản trị nhưng viết ri
 | 401 | sai tên hay mật khẩu | "Sai tên tài khoản hoặc mật khẩu" (như trong game, không nói tên có hay không) |
 | 401 | `/me` không có cookie | "Bạn chưa đăng nhập" |
 | 401 | `/me` token sai chữ ký, hết hạn, tài khoản đã xoá, mật khẩu đã đổi | "Phiên đăng nhập đã hết, hãy đăng nhập lại" (kèm cookie xoá phiên) |
-| 403 | đăng nhập hay `/me` khi tài khoản đang khoá | câu khoá của game (`locked_message`: lý do, hạn mở); `/me` xoá cookie |
+| 403 | đăng nhập hay `/me` khi tài khoản đang khoá | câu khoá của game (`accounts::locked`: lý do, hạn mở); `/me` xoá cookie |
 | 404 | đường dẫn không có | "Không có đường dẫn API này" |
 | 405 | sai method | "Đường dẫn này không nhận method đó" |
 | 409 | tên đăng nhập đã có | "Tên tài khoản đã có người dùng", `details.field` = `username` |

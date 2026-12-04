@@ -2,7 +2,7 @@
 
 use tokio::sync::watch;
 
-use game_core::boss::{Pool, Snapshot};
+use game_core::boss::{BossError, Pool, Snapshot};
 
 use crate::packets::boss::{board_body, hp_body};
 use crate::prelude::*;
@@ -14,7 +14,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     _peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::BOSS_BOARD => {
@@ -23,7 +23,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             board(w, shared, conn, spawn).await?;
         }
-        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => return unknown_opcode(w, other).await,
     }
     Ok(())
 }
@@ -76,11 +76,11 @@ pub(crate) async fn board<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &Conn,
     spawn: u32,
-) -> Result<(), String> {
+) -> SessionResult {
     let id = conn.character_id.unwrap_or(0);
     let body = {
         let Some(mut pool) = shared.bosses.get(spawn) else {
-            return notice(w, &format!("Không có boss thế giới {spawn}")).await;
+            return notice_with(w, &BossError::NoSuchBoss { spawn }).await;
         };
         pool.advance(common::time::now_ms());
         board_body(&pool.board(spawn, id))

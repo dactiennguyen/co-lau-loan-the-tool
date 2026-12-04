@@ -9,18 +9,18 @@ using Games.Core.Match3;
 namespace Games
 {
     /// <summary>
-    /// Trận theo server (chế độ Online, bước 4 của docs/remake/client-server-plan.md): <see cref="RemoteBattle"/> đổi gói server thành
+    /// Trận theo server (chế độ Online, bước 4 của docs/remake/client-server-plan.md): <see cref="RemoteBattleSession"/> đổi gói server thành
     /// sự kiện trận; lớp này điền những gì server không gửi trong BattleStart: tên, cấp, hệ, kỹ năng đã học của người chơi (CharacterInfo,
     /// Skills), túi bình dùng được trong trận (Bag), hình và IQ của quái (từ con quái trên bản đồ).
     /// </summary>
     public sealed class RemoteBattleSource : IBattleSource
     {
-        readonly RemoteBattle _battle;
+        readonly RemoteBattleSession _battle;
         readonly RemoteCharacter _character;
         BattleTarget _target;
         CharacterRecord _player;
 
-        public RemoteBattleSource(RemoteBattle battle, RemoteCharacter character)
+        public RemoteBattleSource(RemoteBattleSession battle, RemoteCharacter character)
         {
             _battle = battle ?? throw new ArgumentNullException(nameof(battle));
             _character = character;
@@ -37,7 +37,7 @@ namespace Games
         public event Action<string> Rejected;
         public event Action TurnLost;
 
-        public RemoteBattle Battle => _battle;
+        public RemoteBattleSession Battle => _battle;
 
         public void Challenge(BattleTarget target, CharacterRecord player)
         {
@@ -73,7 +73,7 @@ namespace Games
             CharacterInfo c = _character?.Info;
             me.Name = _player?.name ?? c?.Character?.Name ?? "";
             me.Level = c?.Character != null ? c.Character.Level : _player?.level ?? 1;
-            me.Element = _player != null ? _player.element : c?.Character?.Element ?? 0;
+            me.Element = (Element)(_player != null ? _player.element : c?.Character?.Element ?? 0);
             Learned(me, _character?.Skills);
             if (_target != null)
             {
@@ -90,21 +90,16 @@ namespace Games
         /// <summary>Kỹ năng đã học, dùng được trong trận (gói Skills), với cấp.</summary>
         static void Learned(Fighter f, IReadOnlyList<SkillRow> rows)
         {
-            var ids = new List<int>();
-            var levels = new List<int>();
+            var skills = new List<FighterSkill>();
             if (rows != null)
                 foreach (SkillRow s in rows)
                     if (s.Level > 0 && s.Usable)
-                    {
-                        ids.Add((int)s.Id);
-                        levels.Add(s.Level);
-                    }
-            f.Skills = ids.ToArray();
-            f.SkillLevels = levels.ToArray();
+                        skills.Add(new FighterSkill((int)s.Id, s.Level));
+            f.Skills = skills.ToArray();
         }
 
         /// <summary>Bình dùng được trong trận (mã server): true hồi máu, false hồi nội lực, null không phải bình.</summary>
         static bool? Potion(uint serverId) =>
-            Array.IndexOf(RemoteBattleSpec.HpPotions, serverId) >= 0 ? true : Array.IndexOf(RemoteBattleSpec.MpPotions, serverId) >= 0 ? false : (bool?)null;
+            RemoteBattleSpec.HpPotions.IndexOf(serverId) >= 0 ? true : RemoteBattleSpec.MpPotions.IndexOf(serverId) >= 0 ? false : (bool?)null;
     }
 }

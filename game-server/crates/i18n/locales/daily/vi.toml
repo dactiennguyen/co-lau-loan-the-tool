@@ -1,0 +1,25 @@
+# Nhiệm vụ hằng ngày (docs/rules/daily.md).
+# Lỗi: core::daily::DailyError; thông báo và chữ trong gói: core::daily::DailyNotice.
+[daily]
+not_daily_npc = "NPC này không giao nhiệm vụ hàng ngày"
+go_to = "Hãy đến %{map} để gặp %{npc}"
+come_closer = "Hãy lại gần %{npc} để nói chuyện"
+has_quest = "Con đang làm một nhiệm vụ hàng ngày rồi."
+taken_all = "Hôm nay con đã nhận đủ %{taken}/%{per_day} nhiệm vụ hàng ngày."
+no_quests = "Hiện chưa có nhiệm vụ hàng ngày nào"
+no_quest = "Con chưa nhận nhiệm vụ hàng ngày nào."
+not_done = "Nhiệm vụ chưa xong: %{what}"
+not_done_count = "Nhiệm vụ chưa xong: %{progress}/%{target}"
+no_action = "Không có việc %{action} trong menu nhiệm vụ ngày"
+
+accepted = "Nhận nhiệm vụ hàng ngày thành công."
+cancelled = "Hủy nhiệm vụ thành công"
+# Dòng phần thưởng của gói DailyQuest (xong).
+reward_xu_khoa = "%{xu} xu khóa"
+# Menu nhiệm vụ ngày (gói DailyMenu, NpcSay của Hương Lão Trần Bá).
+menu = "Hôm nay con đã nhận %{taken}/%{per_day} nhiệm vụ hàng ngày."
+accept_label = "Nhận nhiệm vụ"
+complete_label = "Hoàn thành nhiệm vụ"
+cancel_label = "Hủy nhiệm vụ hiện tại"
+# Tên nhiệm vụ đã bị xoá khỏi world.toml.
+removed_name = "Nhiệm vụ ngày #%{id}"

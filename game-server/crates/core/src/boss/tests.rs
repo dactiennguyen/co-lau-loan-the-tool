@@ -182,9 +182,18 @@ fn rewards_follow_damage_tiers_top_and_killer() {
     let due = p.due_payouts(t + 1);
     let get = |id| due.iter().find(|d| d.1 == id).map(|d| d.2.clone());
     let an = get(1).unwrap();
+    let join = BossText::TitleJoinRange {
+        tier: 1,
+        min: 1,
+        max: 50,
+    };
     assert_eq!(
         an.titles,
-        ["Quà tham gia bậc 1 (cấp 1–50)", "Hạng 1 bậc 1", "Kết liễu"]
+        [
+            join.clone(),
+            BossText::TitleTop { rank: 1, tier: 1 },
+            BossText::TitleKiller
+        ]
     );
     assert_eq!(
         an.prize,
@@ -203,7 +212,7 @@ fn rewards_follow_damage_tiers_top_and_killer() {
     let binh = get(2).unwrap();
     assert_eq!(
         binh.titles,
-        ["Quà tham gia bậc 1 (cấp 1–50)"],
+        [join],
         "hạng 2 bậc 1 khi top = 1: không có quà top"
     );
     assert_eq!(binh.prize.xu, 100);
@@ -218,17 +227,52 @@ fn rewards_follow_damage_tiers_top_and_killer() {
     assert!(p.due_payouts(t + 2).is_empty());
     assert_eq!(p.due_payouts(t + 1 + PAYOUT_RETRY_MS).len(), 1);
     let cat = Catalog::sample();
-    let m = an.gifts[0].mail(&cat, 9, "Bạch Hổ Thống Lĩnh", NINE_PM);
-    assert_eq!(m.title, "Quà tham gia Bạch Hổ Thống Lĩnh");
+    let boss = "Bạch Hổ Thống Lĩnh".to_string();
     assert_eq!(
-        m.body,
-        "Bạn đã đánh Bạch Hổ Thống Lĩnh ngày 21/11/2026 đủ ngưỡng tham gia của bậc 1-50"
+        an.gifts[0].mail_texts(&boss, NINE_PM),
+        (
+            BossText::MailJoinTitle { boss: boss.clone() },
+            BossText::MailJoinBody {
+                boss: boss.clone(),
+                day: 21,
+                month: 11,
+                year: 2026,
+                range: "1-50".into()
+            }
+        )
     );
+    let m = an.gifts[0].mail(
+        &cat,
+        9,
+        NINE_PM,
+        "Hệ Thống".into(),
+        "tiêu đề".into(),
+        "nội dung".into(),
+    );
+    assert_eq!((m.title.as_str(), m.body.as_str()), ("tiêu đề", "nội dung"));
     assert_eq!(m.key, Some(format!("boss:9:{NINE_PM}:join")));
-    assert_eq!((m.xu, m.sender.as_str()), (100, crate::mail::SYSTEM));
+    assert_eq!((m.xu, m.sender.as_str()), (100, "Hệ Thống"));
     assert_eq!((m.items[0].item_id, m.items[0].locked), (1, true));
-    let k = an.gifts[2].mail(&cat, 9, "Bạch Hổ Thống Lĩnh", NINE_PM);
-    assert_eq!(k.title, "Quà kết liễu Bạch Hổ Thống Lĩnh");
+    assert_eq!(
+        an.gifts[1].mail_texts(&boss, NINE_PM).0,
+        BossText::MailTopTitle {
+            rank: 1,
+            boss: boss.clone()
+        }
+    );
+    assert_eq!(
+        an.gifts[2].mail_texts(&boss, NINE_PM).0,
+        BossText::MailKillerTitle { boss: boss.clone() }
+    );
+    let k = an.gifts[2].mail(
+        &cat,
+        9,
+        NINE_PM,
+        String::new(),
+        String::new(),
+        String::new(),
+    );
+    assert_eq!(k.key, Some(format!("boss:9:{NINE_PM}:kill")));
     assert_eq!((k.items[0].item_id, k.items[0].qty), (2, 3));
 
     let b = p.board(9, 3);
@@ -335,7 +379,18 @@ fn the_bach_ho_defaults_are_the_measured_tiers() {
     );
     assert_eq!(d.tier_of(29), None);
     assert_eq!(d.tier_of(68), Some(2));
-    assert_eq!(d.tier_label(4), "cấp 151+");
+    assert_eq!(
+        join_title(4, &d.tiers[3]),
+        BossText::TitleJoin { tier: 4, min: 151 }
+    );
+    assert_eq!(
+        leader("An".into(), &d.tiers[0]),
+        BossText::LeaderRange {
+            name: "An".into(),
+            min: 30,
+            max: 50
+        }
+    );
     assert_eq!(
         (d.tier_range(2), d.tier_range(4)),
         ("51-100".into(), "151+".into())

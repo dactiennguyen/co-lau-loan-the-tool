@@ -14,6 +14,10 @@ use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::openapi::{Ref, ResponseBuilder};
 use utoipa::{IntoParams, ToSchema};
 
+use game_core::admin::AdminError;
+
+use super::error::ErrorCode;
+
 /// Tiền tố mọi đường dẫn API, như `/api/v1/admin` của ola.
 pub const API_PREFIX: &str = "/api/v1/admin";
 /// Response API lớn nhất được bọc (chi tiết nhân vật, danh sách vật phẩm vài chục KB).
@@ -83,6 +87,9 @@ pub struct ApiErrorBody {
     timestamp: String,
     #[schema(example = "/api/v1/admin/players")]
     path: String,
+    /// Mã lỗi cố định cho máy đọc (`docs/rules/admin.md#lỗi`): `invalid`, `not_found`, `player_online`, `stale_version`…
+    #[schema(example = "invalid")]
+    code: String,
     /// Câu báo tiếng Việt, hiện thẳng cho người dùng.
     #[schema(example = "Cần lý do khoá")]
     error: String,
@@ -100,6 +107,8 @@ struct Envelope<'a> {
     trace_id: &'a str,
     timestamp: String,
     path: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    code: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -126,7 +135,7 @@ pub fn trace_id() -> String {
 /// `2026-11-30T10:00:00Z` (UTC, RFC 3339).
 pub fn iso_utc(ms: u64) -> String {
     let secs = (ms / 1000) as i64;
-    let d = game_core::rules::Date::from_days(secs.div_euclid(86_400));
+    let d = game_core::common::Date::from_days(secs.div_euclid(86_400));
     let t = secs.rem_euclid(86_400);
     format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
@@ -153,15 +162,17 @@ pub fn is_api_path(path: &str) -> bool {
 
 /// Câu báo khi lỗi không do handler (không có `{"error"}`): sai method, thân quá lớn…
 fn default_error(status: StatusCode) -> String {
-    match status {
-        StatusCode::METHOD_NOT_ALLOWED => "Đường dẫn này không nhận method đó".into(),
-        StatusCode::PAYLOAD_TOO_LARGE => super::error::TOO_LARGE.into(),
-        StatusCode::NOT_FOUND => "Không có đường dẫn API này".into(),
-        StatusCode::UNSUPPORTED_MEDIA_TYPE => {
-            "Thân request phải là JSON (Content-Type: application/json)".into()
-        }
-        _ => status.canonical_reason().unwrap_or("Lỗi").to_string(),
-    }
+    let msg = match status {
+        StatusCode::METHOD_NOT_ALLOWED => AdminError::MethodNotAllowed,
+        StatusCode::PAYLOAD_TOO_LARGE => super::error::too_large(),
+        StatusCode::NOT_FOUND => AdminError::NoRoute,
+        StatusCode::UNSUPPORTED_MEDIA_TYPE => AdminError::NeedJson,
+        _ => match status.canonical_reason() {
+            Some(r) => return r.to_string(),
+            None => AdminError::Other,
+        },
+    };
+    game_i18n::vi(&msg)
 }
 
 /// Bọc mọi response dưới `API_PREFIX`; thêm header `X-Trace-Id`.
@@ -178,13 +189,16 @@ pub async fn envelope(req: Request, next: Next) -> Response {
     let value: Option<Value> = serde_json::from_slice(&bytes).ok();
     let status = parts.status;
     let ok = status.is_success();
-    let error = (!ok).then(|| {
+    let field = |name: &str| {
         value
             .as_ref()
-            .and_then(|v| v.get("error"))
+            .and_then(|v| v.get(name))
             .and_then(Value::as_str)
             .map(str::to_string)
-            .unwrap_or_else(|| default_error(status))
+    };
+    let error = (!ok).then(|| field("error").unwrap_or_else(|| default_error(status)));
+    let code = (!ok).then(|| {
+        field("code").unwrap_or_else(|| ErrorCode::of_status(status).as_str().to_string())
     });
     let env = Envelope {
         success: ok,
@@ -192,6 +206,7 @@ pub async fn envelope(req: Request, next: Next) -> Response {
         trace_id: &trace,
         timestamp: iso_utc(now_ms()),
         path: &path,
+        code,
         error,
         details: if ok {
             None

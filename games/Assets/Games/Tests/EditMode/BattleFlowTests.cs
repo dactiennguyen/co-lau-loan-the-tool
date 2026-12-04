@@ -104,15 +104,15 @@ namespace Games.Tests
             var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
             flow.Begin();
             flow.OnTurn(true);
-            Assert.AreEqual(BattleFlow.Fill, flow.State);
+            Assert.AreEqual(BattleState.Fill, flow.State);
             Assert.AreEqual(BattleFlowSpec.FillWait, flow.Wait);
             Run(flow, BattleFlowSpec.FillWait + 1);
-            Assert.AreEqual(BattleFlow.Idle, flow.State);
+            Assert.AreEqual(BattleState.Idle, flow.State);
             flow.Tick();
-            Assert.AreEqual(BattleFlow.Turn, flow.State);
+            Assert.AreEqual(BattleState.Turn, flow.State);
             Assert.AreEqual(BattleFlowSpec.TurnWaitPlayer, flow.Wait);
             Run(flow, BattleFlowSpec.TurnWaitPlayer + 1);
-            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Assert.AreEqual(BattleState.Input, flow.State);
             Assert.IsTrue(flow.AcceptsInput);
             CollectionAssert.AreEqual(new[] { "fill", "turn0", "clock" }, stage.Log);
         }
@@ -127,14 +127,14 @@ namespace Games.Tests
             short[] before = (short[])flow.Board.Cells.Clone();
             Assert.IsTrue(flow.TryMove(bad));
             Assert.AreEqual(0, stage.Sent);
-            Assert.AreEqual(BattleFlow.Swap, flow.State);
+            Assert.AreEqual(BattleState.Swap, flow.State);
             Run(flow, 9);
-            Assert.AreEqual(BattleFlow.SwapBack, flow.State);
+            Assert.AreEqual(BattleState.SwapBack, flow.State);
             flow.Tick();
-            Assert.AreEqual(BattleFlow.Idle, flow.State);
+            Assert.AreEqual(BattleState.Idle, flow.State);
             CollectionAssert.AreEqual(before, flow.Board.Cells);
             flow.Tick();
-            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Assert.AreEqual(BattleState.Input, flow.State);
             Assert.Contains("swapback", stage.Log);
         }
 
@@ -158,18 +158,18 @@ namespace Games.Tests
             Assert.IsTrue(flow.TryMove(m));
             Assert.AreEqual(1, stage.Sent);
             Run(flow, 10);
-            Assert.AreEqual(BattleFlow.Swap, flow.State);
+            Assert.AreEqual(BattleState.Swap, flow.State);
             Assert.IsTrue(flow.Awaiting);
             MoveResult r = battle.PlayerMove(m);
             flow.OnResult(r);
             flow.Tick();
-            Assert.AreEqual(BattleFlow.Clear, flow.State);
+            Assert.AreEqual(BattleState.Clear, flow.State);
             Assert.AreEqual(BattleFlowSpec.ClearWait, flow.Wait);
             int waves = flow.Waves.Count;
             Run(flow, BattleFlowSpec.ClearWait + 1);
-            Assert.AreEqual(BattleFlow.Drop, flow.State);
-            int rows = BattleFlow.DropRows(flow.Waves[0], 8);
-            Assert.AreEqual(BattleFlow.DropTicks(BattleBoardSpec.Cell * rows) + BattleFlowSpec.DropExtra, flow.Wait);
+            Assert.AreEqual(BattleState.Drop, flow.State);
+            int rows = BattlePacing.DropRows(flow.Waves[0], 8);
+            Assert.AreEqual(BattlePacing.DropTicks(BattleBoardSpec.Cell * rows) + BattleFlowSpec.DropExtra, flow.Wait);
             Run(flow, 400);
             Assert.AreEqual(waves, stage.Log.FindAll(x => x == "drop").Count);
             Assert.AreEqual(1, stage.Units);
@@ -187,7 +187,7 @@ namespace Games.Tests
             Run(flow, BattleFlowSpec.FillWait + 1);
             Assert.AreEqual(0, stage.Requests);
             flow.Tick();
-            Assert.AreEqual(BattleFlow.Turn, flow.State);
+            Assert.AreEqual(BattleState.Turn, flow.State);
             Assert.AreEqual(0, stage.Requests, "lượt đầu trận: sqh.b = 25");
             Assert.AreEqual(BattleFlowSpec.Mob.RequestDelay, flow.MobDelay);
             Run(flow, BattleFlowSpec.Mob.RequestDelay - 1);
@@ -195,16 +195,16 @@ namespace Games.Tests
             flow.Tick();
             Assert.AreEqual(1, stage.Requests);
             Run(flow, BattleFlowSpec.TurnWaitMob + 1);
-            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Assert.AreEqual(BattleState.Input, flow.State);
             Assert.IsFalse(flow.AcceptsInput);
             flow.OnResult(battle.MobMove());
             flow.Tick();
             Assert.Contains("glide", stage.Log);
             Assert.AreEqual(BattleFlowSpec.Mob.GlidePause, flow.Pause);
             Run(flow, BattleFlowSpec.Mob.GlidePause - 1);
-            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Assert.AreEqual(BattleState.Input, flow.State);
             flow.Tick();
-            Assert.AreEqual(BattleFlow.Swap, flow.State);
+            Assert.AreEqual(BattleState.Swap, flow.State);
             Assert.Contains("cursor", stage.Log);
         }
 
@@ -233,11 +233,11 @@ namespace Games.Tests
             flow.Begin();
             flow.OnTurn(false);
             Run(flow, 400);
-            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Assert.AreEqual(BattleState.Input, flow.State);
             int arrived = flow.Now;
             flow.OnResult(battle.MobMove());
             Run(flow, 1);
-            for (int i = 0; i < 400 && flow.State != BattleFlow.Input; i++) flow.Tick();
+            for (int i = 0; i < 400 && flow.State != BattleState.Input; i++) flow.Tick();
             flow.OnTurn(true);
             for (int i = 0; i < 400 && !flow.AcceptsInput; i++) flow.Tick();
             Assert.IsTrue(flow.AcceptsInput);
@@ -254,7 +254,7 @@ namespace Games.Tests
             (_, BattleStart start) = Open(10);
             BattleFlow flow = Ready(stage, start);
             flow.OnTurn(false);
-            Assert.AreEqual(BattleFlow.Turn, flow.State);
+            Assert.AreEqual(BattleState.Turn, flow.State);
             Assert.AreEqual(BattleFlowSpec.TurnWaitMob, flow.Wait);
             Assert.AreEqual(1, flow.Side);
         }
@@ -301,7 +301,7 @@ namespace Games.Tests
                 flow.Tick();
                 stage.Settled = true;
                 flow.Tick();
-                Assert.AreEqual(BattleFlow.End, flow.State, "T: sqnc.w lấy gói hết trận, a48 → d(9)");
+                Assert.AreEqual(BattleState.End, flow.State, "T: sqnc.w lấy gói hết trận, a48 → d(9)");
                 Assert.AreEqual(BattleFlowSpec.End.PauseTicks, flow.Wait, "d(9): E = 30 (0x14c7c24)");
                 Assert.AreEqual(1, stage.Log.FindAll(x => x == "take").Count);
                 Assert.AreSame(r.Reward, flow.Reward);
@@ -310,11 +310,11 @@ namespace Games.Tests
                 {
                     flow.Tick();
                     Assert.IsFalse(stage.Log.Contains(banner), "T+" + t + ": chưa banner");
-                    Assert.AreEqual(BattleFlow.End, flow.State);
+                    Assert.AreEqual(BattleState.End, flow.State);
                 }
                 flow.Tick();
                 Assert.Contains(banner, stage.Log, "T+31: sqmx.g(i), sqll.h(i)");
-                Assert.AreEqual(BattleFlow.Leave, flow.State, "T+31: d(16) cùng lần");
+                Assert.AreEqual(BattleState.Leave, flow.State, "T+31: d(16) cùng lần");
                 Assert.AreEqual(BattleFlowSpec.End.LeaveTicks, flow.Wait, "d(16): E = 15 đè lên 51 (0x14c83a8)");
                 for (int t = 32; t <= 46; t++)
                 {
@@ -323,7 +323,7 @@ namespace Games.Tests
                 }
                 flow.Tick();
                 Assert.AreEqual(1, stage.Leaves, "T+47: sqma.b() → sqnc.o() → exitGame");
-                Assert.AreEqual(BattleFlow.Gone, flow.State);
+                Assert.AreEqual(BattleState.Gone, flow.State);
             }
         }
 
@@ -336,13 +336,13 @@ namespace Games.Tests
             for (int t = 0; t < 200; t++)
             {
                 flow.Tick();
-                Assert.AreEqual(BattleFlow.Idle, flow.State, "sqnc.w 0x155f904 / 0x155fcc0: a[0].f() và a[1].f() phải đúng");
+                Assert.AreEqual(BattleState.Idle, flow.State, "sqnc.w 0x155f904 / 0x155fcc0: a[0].f() và a[1].f() phải đúng");
             }
             Assert.IsFalse(stage.Log.Contains("take"));
             Assert.IsFalse(stage.Log.Contains("win"));
             stage.Settled = true;
             flow.Tick();
-            Assert.AreEqual(BattleFlow.End, flow.State);
+            Assert.AreEqual(BattleState.End, flow.State);
             Assert.Contains("take", stage.Log);
         }
 
@@ -350,7 +350,7 @@ namespace Games.Tests
         public void With_both_fighters_idle_the_end_is_taken_on_the_tick_the_last_result_is_applied()
         {
             (Stage stage, BattleFlow flow, MoveResult _) = Ending(true, true);
-            Assert.AreEqual(BattleFlow.End, flow.State);
+            Assert.AreEqual(BattleState.End, flow.State);
             Assert.AreEqual(BattleFlowSpec.End.PauseTicks, flow.Wait);
             Assert.Contains("take", stage.Log);
         }
@@ -377,21 +377,21 @@ namespace Games.Tests
             (OfflineBattle battle, BattleStart start) = Open(14);
             BattleFlow flow = Ready(stage, start);
             start.Player.Mana = 100;
-            int skill = start.Player.Skills[0];
+            int skill = start.Player.Skills[0].Id;
             Assert.IsTrue(flow.TryCast(skill));
             Assert.AreEqual(1, stage.Sent);
             Run(flow, 5);
-            Assert.AreEqual(BattleFlow.Idle, flow.State);
+            Assert.AreEqual(BattleState.Idle, flow.State);
             MoveResult r = battle.PlayerSkill(skill);
             Assert.IsNotNull(r);
             flow.OnResult(r);
             flow.Tick();
-            Assert.AreEqual(BattleFlow.Skill, flow.State);
-            int wait = BattleFlow.CastWait(skill, stage.CastReturn);
+            Assert.AreEqual(BattleState.Skill, flow.State);
+            int wait = BattlePacing.CastWait(skill, stage.CastReturn);
             Assert.AreEqual(wait, flow.Wait);
             Assert.Contains("cast" + skill, stage.Log);
             Run(flow, wait + 1);
-            Assert.AreEqual(BattleFlow.Clear, flow.State);
+            Assert.AreEqual(BattleState.Clear, flow.State);
             Run(flow, 400);
             Assert.AreEqual(1, stage.Units);
             if (r.Reshuffle == null) CollectionAssert.AreEqual(battle.Board.Cells, flow.Board.Cells);
@@ -404,19 +404,19 @@ namespace Games.Tests
             (OfflineBattle battle, BattleStart start) = Open(14);
             BattleFlow flow = Ready(stage, start);
             start.Player.Mana = 100;
-            int skill = start.Player.Skills[0];
+            int skill = start.Player.Skills[0].Id;
             Assert.IsTrue(flow.TryCast(skill));
             stage.Settled = false;
             flow.OnResult(battle.PlayerSkill(skill));
             for (int t = 0; t < 50; t++)
             {
                 flow.Tick();
-                Assert.AreEqual(BattleFlow.Idle, flow.State, "sqnc.w 0x155f904 / 0x155fcc0 trước nhánh s2c/20 0x156db80");
+                Assert.AreEqual(BattleState.Idle, flow.State, "sqnc.w 0x155f904 / 0x155fcc0 trước nhánh s2c/20 0x156db80");
             }
             Assert.IsFalse(stage.Log.Contains("cast" + skill));
             stage.Settled = true;
             flow.Tick();
-            Assert.AreEqual(BattleFlow.Skill, flow.State);
+            Assert.AreEqual(BattleState.Skill, flow.State);
             Assert.Contains("cast" + skill, stage.Log);
         }
 
@@ -428,21 +428,21 @@ namespace Games.Tests
             BattleFlow flow = Ready(stage, start);
             Assert.IsFalse(flow.PacedPieces, "trạng thái 8: d(8) → sqmx.a(false)");
             start.Player.Mana = 100;
-            int skill = start.Player.Skills[0];
+            int skill = start.Player.Skills[0].Id;
             Assert.IsTrue(flow.TryCast(skill));
             Assert.IsFalse(flow.PacedPieces, "trạng thái 15");
             flow.OnResult(battle.PlayerSkill(skill));
             flow.Tick();
-            Assert.AreEqual(BattleFlow.Skill, flow.State);
+            Assert.AreEqual(BattleState.Skill, flow.State);
             Assert.IsTrue(flow.PacedPieces, "d(11) → sqmx.a(true) 0x14cb5e0");
-            int wait = BattleFlow.CastWait(skill, stage.CastReturn);
+            int wait = BattlePacing.CastWait(skill, stage.CastReturn);
             for (int i = 0; i < wait; i++)
             {
                 flow.Tick();
                 Assert.IsTrue(flow.PacedPieces, "N giữ suốt trạng thái 11");
             }
             flow.Tick();
-            Assert.AreNotEqual(BattleFlow.Skill, flow.State);
+            Assert.AreNotEqual(BattleState.Skill, flow.State);
             Assert.IsFalse(flow.PacedPieces, "d(3)/d(5) → sqmx.a(false)");
         }
 
@@ -475,7 +475,7 @@ namespace Games.Tests
             flow.Begin();
             flow.OnTurn(false);
             Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitMob + 1);
-            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Assert.AreEqual(BattleState.Input, flow.State);
             start.Opponent.Mana = 100;
             MoveResult r = null;
             for (int i = 0; i < 200 && (r == null || r.Skill != 4000); i++)
@@ -491,7 +491,7 @@ namespace Games.Tests
             flow.OnResult(r);
             flow.Tick();
             flow.Tick();
-            Assert.AreEqual(BattleFlow.Skill, flow.State);
+            Assert.AreEqual(BattleState.Skill, flow.State);
             Assert.IsFalse(stage.Log.Contains("glide"));
         }
 
@@ -502,11 +502,11 @@ namespace Games.Tests
             w.Spawns.Add(new Spawn(7 * 8 + 2, 1));
             w.Spawns.Add(new Spawn(6 * 8 + 2, 1));
             w.Spawns.Add(new Spawn(7 * 8 + 3, 1));
-            List<(int cell, int startRow)> s = BattleFlow.SpawnStarts(w, 8);
+            List<(int cell, int startRow)> s = BattlePacing.SpawnStarts(w, 8);
             Assert.AreEqual(-2, s[0].startRow);
             Assert.AreEqual(-3, s[1].startRow);
             Assert.AreEqual(-2, s[2].startRow);
-            Assert.AreEqual(9, BattleFlow.DropRows(w, 8));
+            Assert.AreEqual(9, BattlePacing.DropRows(w, 8));
         }
 
         [Test]
@@ -535,7 +535,7 @@ namespace Games.Tests
         [Test]
         public void An_item_result_before_the_turn_packet_still_hands_the_turn_to_the_mob()
         {
-            // Online (RemoteBattle.OnItem): kết quả bình diễn ở tick sau, lượt quái tới thêm một tick sau nữa. Trước đây cờ chờ
+            // Online (RemoteBattleSession.OnItem): kết quả bình diễn ở tick sau, lượt quái tới thêm một tick sau nữa. Trước đây cờ chờ
             // không tắt nên trận đứng im ở Idle, không hỏi nước quái, và server ngắt kết nối khi client im lặng.
             var stage = new Stage();
             (OfflineBattle battle, BattleStart start) = Open(11);
@@ -549,7 +549,7 @@ namespace Games.Tests
             Assert.AreEqual(1, stage.Units);
             flow.OnTurn(false);
             Run(flow, BattleFlowSpec.TurnWaitPlayer + BattleFlowSpec.TurnWaitMob + 40);
-            Assert.AreNotEqual(BattleFlow.Idle, flow.State, "trận đứng im sau khi dùng bình");
+            Assert.AreNotEqual(BattleState.Idle, flow.State, "trận đứng im sau khi dùng bình");
             Assert.Greater(stage.Requests, 0, "lượt quái phải hỏi nước của quái");
         }
 
@@ -573,15 +573,15 @@ namespace Games.Tests
             (_, BattleStart start) = Open(11);
             BattleFlow flow = Ready(stage, start);
             Run(flow, flow.TurnRemainingMs / BattleFlowSpec.TickMs - 1);
-            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Assert.AreEqual(BattleState.Input, flow.State);
             Run(flow, 2);
-            Assert.AreEqual(BattleFlow.Idle, flow.State);
+            Assert.AreEqual(BattleState.Idle, flow.State);
             Assert.IsFalse(flow.AcceptsInput);
             Run(flow, 20);
-            Assert.AreEqual(BattleFlow.Idle, flow.State);
+            Assert.AreEqual(BattleState.Idle, flow.State);
             flow.OnTurn(false);
             flow.Tick();
-            Assert.AreEqual(BattleFlow.Turn, flow.State);
+            Assert.AreEqual(BattleState.Turn, flow.State);
             Assert.AreEqual(1, flow.Side);
         }
 
@@ -593,27 +593,27 @@ namespace Games.Tests
             start.Kind = 9;
             BattleFlow flow = Ready(stage, start);
             Run(flow, flow.TurnRemainingMs / BattleFlowSpec.TickMs + 20);
-            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Assert.AreEqual(BattleState.Input, flow.State);
         }
 
         [Test]
         public void A_world_boss_battle_from_the_server_keeps_input_open_after_the_turn_runs_out()
         {
-            BattleStart boss = RemoteBattle.ToStart(BattleMessages.Start(NetVectorTests.Bytes("s2c BattleStart")));
+            BattleStart boss = BattleWireMapper.ToStart(BattleMessages.Start(NetVectorTests.Bytes("s2c BattleStart")));
             Assert.AreEqual(1, boss.Kind);
             Assert.IsTrue(boss.PlayerFirst);
             var stage = new Stage();
             BattleFlow flow = Ready(stage, boss);
-            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Assert.AreEqual(BattleState.Input, flow.State);
             Run(flow, flow.TurnRemainingMs / BattleFlowSpec.TickMs + 20);
-            Assert.AreEqual(BattleFlow.Input, flow.State);
+            Assert.AreEqual(BattleState.Input, flow.State);
             Assert.IsTrue(flow.AcceptsInput);
 
-            BattleStart mob = RemoteBattle.ToStart(BattleMessages.Start(NetVectorTests.Bytes("s2c BattleStart")));
+            BattleStart mob = BattleWireMapper.ToStart(BattleMessages.Start(NetVectorTests.Bytes("s2c BattleStart")));
             mob.Kind = 0;
             flow = Ready(new Stage(), mob);
             Run(flow, flow.TurnRemainingMs / BattleFlowSpec.TickMs + 20);
-            Assert.AreEqual(BattleFlow.Idle, flow.State);
+            Assert.AreEqual(BattleState.Idle, flow.State);
         }
 
         public class TurnChanges
@@ -665,29 +665,29 @@ namespace Games.Tests
             [Test]
             public void The_turn_wait_is_15_for_the_mob_5_on_a_side_change_and_0_for_an_extra_turn()
             {
-                Assert.AreEqual(15, BattleFlow.TurnWait(1, true));
-                Assert.AreEqual(15, BattleFlow.TurnWait(1, false));
-                Assert.AreEqual(5, BattleFlow.TurnWait(0, true));
-                Assert.AreEqual(0, BattleFlow.TurnWait(0, false));
+                Assert.AreEqual(15, BattlePacing.TurnWait(1, true));
+                Assert.AreEqual(15, BattlePacing.TurnWait(1, false));
+                Assert.AreEqual(5, BattlePacing.TurnWait(0, true));
+                Assert.AreEqual(0, BattlePacing.TurnWait(0, false));
             }
 
             [Test]
             public void The_turn_banner_shows_only_on_a_side_change_outside_battle_kinds_1_and_9()
             {
-                Assert.IsTrue(BattleFlow.TurnBanner(true, 0));
-                Assert.IsFalse(BattleFlow.TurnBanner(false, 0));
-                Assert.IsFalse(BattleFlow.TurnBanner(true, 1));
-                Assert.IsFalse(BattleFlow.TurnBanner(true, 9));
-                Assert.IsTrue(BattleFlow.TurnBanner(true, 2));
+                Assert.IsTrue(BattlePacing.TurnBanner(true, 0));
+                Assert.IsFalse(BattlePacing.TurnBanner(false, 0));
+                Assert.IsFalse(BattlePacing.TurnBanner(true, 1));
+                Assert.IsFalse(BattlePacing.TurnBanner(true, 9));
+                Assert.IsTrue(BattlePacing.TurnBanner(true, 2));
             }
 
             [Test]
             public void The_turn_sound_plays_on_a_side_change_outside_battle_kind_9()
             {
-                Assert.IsTrue(BattleFlow.TurnSound(true, 0));
-                Assert.IsTrue(BattleFlow.TurnSound(true, 1));
-                Assert.IsFalse(BattleFlow.TurnSound(false, 1));
-                Assert.IsFalse(BattleFlow.TurnSound(true, 9));
+                Assert.IsTrue(BattlePacing.TurnSound(true, 0));
+                Assert.IsTrue(BattlePacing.TurnSound(true, 1));
+                Assert.IsFalse(BattlePacing.TurnSound(false, 1));
+                Assert.IsFalse(BattlePacing.TurnSound(true, 9));
             }
 
             [Test]
@@ -697,14 +697,14 @@ namespace Games.Tests
                 var flow = new BattleFlow(stage, Start(), new AutoAi());
                 flow.Begin();
                 Run(flow, BattleFlowSpec.FillWait + 1);
-                Assert.AreEqual(BattleFlow.Idle, flow.State);
+                Assert.AreEqual(BattleState.Idle, flow.State);
                 CollectionAssert.AreEqual(new[] { "fill", "wait" }, stage.Log);
                 Run(flow, 50);
-                Assert.AreEqual(BattleFlow.Idle, flow.State);
+                Assert.AreEqual(BattleState.Idle, flow.State);
                 flow.OnTurn(true);
                 Assert.AreEqual("unwait", stage.Log[stage.Log.Count - 1]);
                 flow.Tick();
-                Assert.AreEqual(BattleFlow.Turn, flow.State);
+                Assert.AreEqual(BattleState.Turn, flow.State);
                 Assert.AreEqual(BattleFlowSpec.TurnWaitPlayer, flow.Wait);
             }
 
@@ -716,7 +716,7 @@ namespace Games.Tests
                 flow.Begin();
                 flow.OnTurn(true);
                 Run(flow, BattleFlowSpec.FillWait + 2);
-                Assert.AreEqual(BattleFlow.Turn, flow.State);
+                Assert.AreEqual(BattleState.Turn, flow.State);
                 Assert.IsFalse(stage.Log.Contains("wait"));
                 Assert.Contains("turn0+", stage.Log);
             }
@@ -729,9 +729,9 @@ namespace Games.Tests
                 flow.Begin();
                 flow.OnTurn(true);
                 Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitPlayer + 1);
-                Assert.AreEqual(BattleFlow.Input, flow.State);
+                Assert.AreEqual(BattleState.Input, flow.State);
                 flow.OnTurn(true);
-                Assert.AreEqual(BattleFlow.Turn, flow.State);
+                Assert.AreEqual(BattleState.Turn, flow.State);
                 Assert.AreEqual(0, flow.Wait);
                 Assert.AreEqual("turn0=", stage.Log[stage.Log.Count - 1]);
             }
@@ -742,14 +742,14 @@ namespace Games.Tests
                 var stage = new Stage();
                 BattleStart start = Start();
                 var flow = new BattleFlow(stage, start, new AutoAi());
-                var entered = new List<int>();
+                var entered = new List<BattleState>();
                 flow.Entered += entered.Add;
                 flow.Begin();
                 flow.OnTurn(true);
                 Run(flow, BattleFlowSpec.FillWait + 2 + BattleFlowSpec.TurnWaitPlayer + 1);
                 entered.Clear();
                 Assert.IsTrue(flow.TryItem(0));
-                CollectionAssert.AreEqual(new[] { BattleFlow.Idle }, entered);
+                CollectionAssert.AreEqual(new[] { BattleState.Idle }, entered);
             }
 
             [Test]
@@ -851,7 +851,7 @@ namespace Games.Tests
                 for (int i = 0; i < BattleFlowSpec.FillWait + 2; i++) flow.Tick();
                 Assert.AreEqual(BattleFlowSpec.Mob.RequestDelay, flow.MobDelay, "lượt đầu: chờ 25");
                 for (int i = 0; i < BattleFlowSpec.TurnWaitMob + 1; i++) flow.Tick();
-                Assert.AreEqual(BattleFlow.Input, flow.State);
+                Assert.AreEqual(BattleState.Input, flow.State);
                 Assert.AreEqual(0, stage.Requests);
                 Assert.Greater(flow.MobDelay, 0);
                 flow.OnTurn(false);
@@ -874,8 +874,8 @@ namespace Games.Tests
 
             static void ToInput(BattleFlow flow)
             {
-                for (int i = 0; i < 400 && flow.State != BattleFlow.Input; i++) flow.Tick();
-                Assert.AreEqual(BattleFlow.Input, flow.State);
+                for (int i = 0; i < 400 && flow.State != BattleState.Input; i++) flow.Tick();
+                Assert.AreEqual(BattleState.Input, flow.State);
             }
 
             sealed class Stage : FakeStage

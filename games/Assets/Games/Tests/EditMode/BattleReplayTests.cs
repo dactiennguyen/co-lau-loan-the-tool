@@ -18,7 +18,7 @@ namespace Games.Tests
 {
     /// <summary>
     /// Chạy lại một trận thật của server (game-server/tests/vectors/battle-replay.txt, ghi qua TCP bởi battle_replay_tcp.rs) qua đúng
-    /// đường của client Online: PacketRouter → RemoteBattle → RemoteBattleSource → BattleController/BattleFlow → BattleStage. Client gửi
+    /// đường của client Online: PacketRouter → RemoteBattleSession → RemoteBattleSource → BattleController/BattleFlow → BattleStage. Client gửi
     /// đúng nước server đã nhận; gói trả lời tới sau <c>latency</c> tick. Mỗi lần tới lượt mình: bàn của flow ra đúng CRC server gửi, hình
     /// trên bàn đúng từng viên. Mỗi lần server xếp lại bàn (lượt mình, lượt quái, kỹ năng): trạng thái 20 và biển "hết nước" hiện đủ
     /// 20 tick, rồi bàn mới là bàn server gửi; không có lần dựng lại bàn nào khác.
@@ -88,7 +88,7 @@ namespace Games.Tests
             _inbox.Clear();
             _host = new GameObject("Host", typeof(RectTransform));
             _router = new PacketRouter();
-            var battle = new RemoteBattle(_router, (op, data) =>
+            var battle = new RemoteBattleSession(_router, (op, data) =>
             {
                 _sentOpcode = op;
                 _sent = data;
@@ -112,8 +112,8 @@ namespace Games.Tests
             _ctl = new BattleController(start, _src, _stage, rng);
             _ctl.Flow.Entered += s =>
             {
-                if (s == BattleFlow.NoMove) _noMoves++;
-                if (s == BattleFlow.Fill) _fills++;
+                if (s == BattleState.NoMove) _noMoves++;
+                if (s == BattleState.Fill) _fills++;
             };
             _ctl.Flow.Desynced += (server, mine) => _desyncs++;
             _ctl.Begin();
@@ -141,7 +141,7 @@ namespace Games.Tests
             }
             _ctl.Step();
             _ctl.Present(0);
-            bool now = _ctl.Flow.State == BattleFlow.NoMove;
+            bool now = _ctl.Flow.State == BattleState.NoMove;
             if (now && !_inNoMove) _noticeTicks = _clearTicks = 0;
             if (_inNoMove && !now)
             {
@@ -186,7 +186,7 @@ namespace Games.Tests
             var boards = new List<short[]>();
             _ctl.Flow.Entered += s =>
             {
-                if (s == BattleFlow.NoMove) boards.Add((short[])_ctl.Flow.Board.Cells.Clone());
+                if (s == BattleState.NoMove) boards.Add((short[])_ctl.Flow.Board.Cells.Clone());
             };
             var expected = new List<short[]>();
             while (at < lines.Count && lines[at].Opcode != Opcodes.C2S.Flee)

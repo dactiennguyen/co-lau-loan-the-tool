@@ -63,7 +63,7 @@ namespace Games.Core.Battle.Net
         /// <summary>Bên đi tiếp (0, 1), <see cref="Over"/> khi hết trận.</summary>
         public int Next;
         /// <summary>Bàn mới khi hết nước đi (xếp lại), null khi không.</summary>
-        public short[] Reshuffled;
+        public short[]? Reshuffled;
         public uint Crc;
         /// <summary>Số thứ tự gói trận (docs/app/battle-screen.md#số-thứ-tự-gói-trận): nước, kỹ năng, bình kế tiếp gửi lại số này.</summary>
         public uint Seq;
@@ -92,7 +92,7 @@ namespace Games.Core.Battle.Net
     }
 
     /// <summary>BattleItem (S2C 23): dùng bình trong trận; chỉ có khối người chơi. Bình tốn một lượt: còn lượt thêm thì đi tiếp
-    /// (<c>RemoteBattle</c> tự đếm), không thì chuyển lượt.</summary>
+    /// (<c>RemoteBattleSession</c> tự đếm), không thì chuyển lượt.</summary>
     public sealed class BattleItemInfo
     {
         public int Side;

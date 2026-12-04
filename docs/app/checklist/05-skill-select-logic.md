@@ -117,7 +117,7 @@ Luật phía server không đọc được từ client. Dòng nào chỉ có cap
 | E10 | 1001 Hỏa Kiếm Thuật | `OB:125–135` biến 5–7 ô thành Kiếm lửa, `BF:232, 257–258` không phá, hàng thành thì rơi ngay | 7–10 ô ở cấp cao (symap cấp 86), mô tả cấp 1 "5 đến 7"; không phá, hàng thành rơi ngay | | capture (5 lần, 02/11) | ❌ (sửa sau bước 3; trước: ✅) |
 | E11 | Server kiểm gì khi nhận `c2s/20` | `OB:88` đã có kỹ năng, đủ nội lực, đúng lượt | chưa rõ | | cần: gửi `c2s/20` khi thiếu nội lực hoặc ngoài lượt và ghi gói trả | ❓ |
 | E12 | Bùa theo lượt (1002 +tấn công 5 lượt, 2001 / 2002 6 lượt, 2004 giảm phòng thủ, 4001 hồi %, 4002 trừ năng lượng) | không tính chỉ số; biểu tượng giữ tới hết trận (`BI:28` `Remove` không ai gọi) | thời hạn theo mô tả `s2c/30`; ai gỡ biểu tượng (`sqmx.a70`) chưa tìm ra | | cần: gói khi bùa hết hạn; tìm lời gọi `sqmx.a70` | ❌ (sửa sau bước 3; trước: ❓) |
-| E13 | Chờ trước khi áp kết quả kỹ năng | `BSS:65` `Open.CastWait = 20` tick | `E = sqjv.a(max(a74, m) + 10)`, `a74` theo mã, `m` = 16 chỉ với 1008 ([battle-skills](../battle-skills.md#chờ-sau-kỹ-năng-sqnca46)) | `sqnc.a46` 0x1532b90, 0x1532f3c, 0x1533364; `a74` giả lập; cổng hai bên rảnh `sqnc.w69` 0x155f904 / 0x155fcc0 trước nhánh `s2c/20` 0x156db80 | r2 + trace `w69` | ✅ phần `a46` (**đã sửa** 02/12, `BattleFlow.CastWait`, checklist 13 R6); ❌ cổng hai bên rảnh, **đã sửa** 03/12 ([battle-skills](../battle-skills.md#chờ-hai-người-rảnh-trước-kỹ-năng), `BattleFlow.RunIdle` chờ `FightersSettled`) |
+| E13 | Chờ trước khi áp kết quả kỹ năng | `BSS:65` `Open.CastWait = 20` tick | `E = sqjv.a(max(a74, m) + 10)`, `a74` theo mã, `m` = 16 chỉ với 1008 ([battle-skills](../battle-skills.md#chờ-sau-kỹ-năng-sqnca46)) | `sqnc.a46` 0x1532b90, 0x1532f3c, 0x1533364; `a74` giả lập; cổng hai bên rảnh `sqnc.w69` 0x155f904 / 0x155fcc0 trước nhánh `s2c/20` 0x156db80 | r2 + trace `w69` | ✅ phần `a46` (**đã sửa** 02/12, `BattlePacing.CastWait`, checklist 13 R6); ❌ cổng hai bên rảnh, **đã sửa** 03/12 ([battle-skills](../battle-skills.md#chờ-hai-người-rảnh-trước-kỹ-năng), `BattleFlow.RunIdle` chờ `FightersSettled`) |
 
 ## F. Quái dùng kỹ năng
 
@@ -144,7 +144,7 @@ Nút "Tự chơi" thay nút Kỹ năng khi đang tự đánh trên bản đồ (
 | G2 | Điều kiện dùng | không có | tìm `sqon` có `a == sqc.f` và `f ≥ 1`; cần `e ≥ 1` và `nội lực ≥ e` | `sqa.a11` 0x19b0910; `sqa.a12` 0x19b0ef8, 0x19b1098 | trace + r2 | ❌ |
 | G3 | Bình máu | không có | không dùng kỹ năng thì xét `sqa.a(sqc.g, máu, máu tối đa, sqc.h)` (luật B6), đúng thì lấy ô bình từ `sqmb.f.K` (`sqa.a(Array)`) rồi dùng như nút Túi đồ (`c2s/44`) | 0x12d6784, 0x12d6d48, 0x12d7108 | trace + giả lập | ❌ |
 | G4 | Nước đổi viên | `BF:335–337` `MobAi` trọng số mặc định, bỏ qua `AutoPieceOrder`, `AutoRows45`, `AutoHeartWhenLow` | `com.mh.a.sqi.a(bàn, …, sqs thứ tự quân, Z, Z)` rồi `sqi.a(list, Random)`; một cờ lấy từ `sqa.b(me.L, sqc.f, me.v)`; chi tiết `sqi` chưa gỡ | 0x12d8ce0, 0x12d8fcc, 0x12d9274 | trace | ❌ |
-| G5 | Nhịp tự chơi | `BF:96, 428–429` `Open.AutoDelay` cố định | `com.mh.a.sqa.a6` 0x19addb0: phiên mới khi `sqfr.c` ngắt quãng, `m` = 700 + `nextInt(701)` (0x19aec90), hạn `n = max(l+m, z+150+x)` (`sqa.a7` 0x19af690), `x` = `sqg.e` 2500, `z` = giờ nhận gói kết quả (`sqsz.I`) ([battle-skills](../battle-skills.md#nhịp-tự-chơi)) | 0x12d4e50, 0x19addb0, 0x19af690, 0x19afb0c | trace + giả lập (`captures/evidence-static-rea/sr-hud/s/asqa_seq*.py`) | ❌ **đã sửa** 03/12 (`BattleFlow.AutoWait`, `BattleFlowSpec.Auto`); `sqg.e` máy chủ gửi đè: [measure-todo](../measure-todo.md) |
+| G5 | Nhịp tự chơi | `BF:96, 428–429` `Open.AutoDelay` cố định | `com.mh.a.sqa.a6` 0x19addb0: phiên mới khi `sqfr.c` ngắt quãng, `m` = 700 + `nextInt(701)` (0x19aec90), hạn `n = max(l+m, z+150+x)` (`sqa.a7` 0x19af690), `x` = `sqg.e` 2500, `z` = giờ nhận gói kết quả (`sqsz.I`) ([battle-skills](../battle-skills.md#nhịp-tự-chơi)) | 0x12d4e50, 0x19addb0, 0x19af690, 0x19afb0c | trace + giả lập (`captures/evidence-static-rea/sr-hud/s/asqa_seq*.py`) | ❌ **đã sửa** 03/12 (`AutoDriver.NextWait`, `BattleFlowSpec.Auto`); `sqg.e` máy chủ gửi đè: [measure-todo](../measure-todo.md) |
 
 ## Đếm
 
@@ -361,7 +361,7 @@ Ngày 01/12, trong cây `integ-gameplay` (chưa commit). Gốc đường dẫn `
    hp × 100 < max × h` và chưa tự uống; uống xong đặt `PotionTaken` = `sqa.j`) → đổi viên. Ô bình là món đầu có `BattleItem.Potion`.
    G4 phần `sqi` (thứ tự quân) chưa gỡ, vẫn `MobAi` mặc định.
 8. **C3**: `BattleStart.Kind`; kiểu 9 → toast "Kiểu quyết đấu: Không chơi Tuyệt Chiêu" (`BattleScreen.OpenSkills`).
-9. **C7**: `SkillDialog` dòng thứ ba = mô tả cấp hiện tại (`Fighter.SkillLevels`), regular16 đen.
+9. **C7**: `SkillDialog` dòng thứ ba = mô tả cấp hiện tại (`Fighter.Skills[i].Level`), regular16 đen.
 10. **C10**: `SkillDialog.Press`: `use` trước, đóng sau, cả khi `use` trả false.
 11. **C14** (cùng mục 102 của 03): `BattleController.Ended` → `BattleScreen.ClosePick` đóng hộp Kỹ năng / Túi đồ khi hết trận.
 12. **Máy chủ giả** (`Dev/OfflineBattle.cs`, `Dev/OfflineBattleSpec.cs`, `Dev/OfflineSkillEffects.cs`; hằng `BattleSkillSpec.Offline` dời
@@ -506,7 +506,7 @@ Không có điện thoại, không đăng nhập. Bằng chứng: `captures/evid
 - **E13**: phần `a46` đã sửa 02/12. Thêm: `sqnc.w69` chỉ vào nhánh `s2c/20` (0x156db80) khi cả hai nhân vật đã rảnh (0x155f904,
   0x155fcc0). Remake trước đó áp kỹ năng ngay; nay `BattleFlow.RunIdle` chờ `IBattleStage.FightersSettled`
   ([battle-skills](../battle-skills.md#chờ-hai-người-rảnh-trước-kỹ-năng)). Test `BattleFlowTests.A_skill_result_waits_in_idle_until_both_fighters_rest`.
-- **G5 ❌ đã sửa**: [battle-skills](../battle-skills.md#nhịp-tự-chơi). Remake trước dùng `Open.AutoDelay` cố định; nay `BattleFlow.AutoWait`
+- **G5 ❌ đã sửa**: [battle-skills](../battle-skills.md#nhịp-tự-chơi). Remake trước dùng `Open.AutoDelay` cố định; nay `AutoDriver.NextWait`
   = `max(⌈(700 + rng(0..700))/40⌉, tick nhận gói + ⌈2650/40⌉ − bây giờ)`, hằng `BattleFlowSpec.Auto`, mốc `MoveResult.ArrivedTick`. Test
   `BattleFlowTests.Auto_waits_700_to_1400_ms_before_the_first_move`, `Auto_waits_2650_ms_after_the_last_result_arrived`. Chuyển sang
   measure-todo: giá trị `sqg.e` khi máy chủ gửi đè và độ lệch theo khung (cổng chạy theo giờ thật, remake theo tick 40 ms).

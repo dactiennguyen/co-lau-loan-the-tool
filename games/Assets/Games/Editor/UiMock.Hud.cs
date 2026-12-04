@@ -48,6 +48,7 @@ namespace Games.EditorTools
             s.Mails.Add(new HudState.Mail { Title = "Tranh hùng 12 châu", Time = "1 giờ trước", Gift = true });
             s.Mails.Add(new HudState.Mail { Title = "Thưởng Tiểu phi", Time = "Hôm qua", Claimed = true, Read = true });
             s.LuckyFlips = 1; s.CheckinDay = 29; s.CheckedIn = true;
+            s.TopUpEnabled = true; // so với game gốc (có nạp); game thật đang tắt, docs/app/hud-windows.md#nút-nạp-ẩn
             s.BossStatus = "Boss đã bị tiêu diệt"; s.BossSession = "Phiên 29/11/2026 21:00"; s.BossKiller = "Kết liễu: NguoiChoiG (Bậc 3)  199.821";
             s.BossTier = 2; s.BossTierInfo[2] = "Cấp 101 - 150   Ngưỡng 30.000   26 người";
             s.BossTiers[2].Clear();
@@ -150,7 +151,7 @@ namespace Games.EditorTools
             c.level = hb1 ? 146 : 2;
             var info = new WorldMapInfo { Open = true, Current = 0 };
             for (int i = 0; i < levels.Length; i++)
-                info.Rows.Add(new WorldMapRow { Level = levels[i], Locked = locked != null ? locked.Contains(i + 1) : i > 0 });
+                info.Rows.Add(new WorldMapRow(levels[i], locked != null ? locked.Contains(i + 1) : i > 0));
             WorldScreen.ApplyWorldMap(s, info, 1);
         }
 

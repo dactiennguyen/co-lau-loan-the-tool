@@ -1,0 +1,28 @@
+# Mã quà tặng (docs/rules/giftcode.md).
+# Lỗi: core::giftcode::GiftCodeError; thông báo: core::giftcode::GiftCodeNotice.
+[giftcode]
+# [Đo G1]
+used = "Nhân vật này đã dùng mã rồi"
+# [Đo G1]
+unknown = "Mã không tồn tại"
+# [Đo G1]
+too_fast = "Bạn nhập mã quá nhanh, vui lòng thử lại sau"
+# [Đo G1: câu của client]
+empty = "Bạn chưa nhập mã quà tặng."
+# [project]
+expired = "Mã đã hết hạn"
+# [project]
+low_level = "Chưa đủ cấp để dùng mã này"
+# [project]
+not_yet = "Mã chưa đến ngày dùng"
+# [project]
+sold_out = "Mã đã hết lượt dùng"
+# [project]
+not_yours = "Mã không dành cho nhân vật này"
+# Mã của lô (dùng một lần) đã có người dùng. [project]
+taken = "Mã đã được sử dụng"
+# [project]
+disabled = "Mã đã ngừng sử dụng"
+
+# [Đo G1]
+redeemed = "Nhập mã thành công, phần thưởng đã được gửi vào hộp thư"

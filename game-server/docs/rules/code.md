@@ -60,8 +60,24 @@ Chuyển một nghiệp vụ (mỗi nghiệp vụ một commit):
 4. Test của nghiệp vụ so enum (`assert_eq!(r, Err(E::HpFull.into()))`), không so câu.
 5. `cargo test --workspace`: test TCP vẫn so câu qua gói tin và phải qua nguyên.
 
-Đã chuyển: `inventory`, `CommonError`, `ProtocolError`. Còn lại: smith, market, mail, quests, welfare, daily, giftcode, craft,
-battle/fight, boss, shops, open, lucky, activity, auto, friends, chat, ranking, travel, zones, admin.
+Câu có trong một lời khác (lý do bên trong một thông báo): để lời con là trường của biến thể và trả nó ở `Msg::nested()`;
+`tr` dịch lời con cùng ngôn ngữ rồi đặt vào `%{tên}` (ví dụ `WelfareNotice::ClaimedSome { reason }`).
+
+Tên tiền là `wallet::Currency` (lời `names.currency.*`), không phải chuỗi: trường `currency: Currency` trả ở `nested()`. Danh
+sách nối bằng ", " (quà nhận được, kết quả lật thẻ) là `action::List<T>` dựng bằng `vec.into()`; tên là món trong world.toml
+hay tên tiền thì dùng `action::Name`. Chữ phải ghi vào database (thư Hệ Thống: người gửi, tiêu đề, nội dung) thì hàm core
+nhận `text: Translate` từ biên (server `crate::text::translate()`, admin `game_i18n::translate_vi()`) và dịch lúc tạo thư.
+
+Đã chuyển: `CommonError` (gồm lỗi máy chủ, túi đầy, thiếu tiền, tiền đầy, đi gặp NPC), `CommonNotice` (lên cấp, kinh
+nghiệm, chức năng chưa mở), `ProtocolError` (gồm opcode lạ), inventory, smith, gear (`Stat`, `StatLower`), mail, giftcode,
+friends, chat, zones, shops (gồm tên cửa hàng, menu Đổi lượng), market (gồm lỗi, thư, storage `market::Done`), craft, ground,
+open, ranking (gồm tên tab), battle/fight, boss, luyen_nguc, auto, mobs, daily, welfare, activity, lucky, quests, travel,
+movement, helper dùng chung (`wallet`, `items`, `model::STATS`, `npc_menu::reach`), accounts và đăng ký/đăng nhập
+(`AccountError`, `WebError` của `crates/public`), tạo nhân vật (`CharactersError`, tiêu đề hàng `OptionRow`), API quản trị
+(`AdminError`, `AdminText`, mã lỗi `ErrorCode`: docs/rules/admin.md#lỗi).
+Chưa là lời (cố ý): chữ dự phòng khi dữ liệu thiếu (`cat.map_name` "bản đồ {id}", `npc_menu::OK`), tên nút so với
+world.toml (`npc_menu::LUONG`, `GIFT`, `DAILY_LABEL`), tên lựa chọn trong `characters::options()` (dữ liệu như Unity
+`CharacterOptionSet`), `presence::BUSY`/`KICK_*`.
 
 ## Số có nghĩa nghiệp vụ là enum
 
@@ -87,10 +103,28 @@ crate hay module `utils`.
 | Báo lỗi rồi đóng kết nối | `fail_with(w, &msg)` | `server/src/net.rs` |
 | Notice | `notice_with(w, &msg)` | `server/src/session.rs` |
 | Chạy thao tác trong transaction | `act()`, `plain()` | `server/src/session.rs` |
+| Ngày theo lịch, ngày giờ Việt Nam | `common::{Date, days_in_month}`, `Date::today_vn` | `core/src/common/date.rs` |
 | Giờ, hằng mili giây | `common::time::{now_ms, SECOND_MS, MINUTE_MS, HOUR_MS, hours_minutes}` | `core/src/common/time.rs` |
 | Mã hệ, phẩm chất, vị trí món | `common::{Element, Quality, ItemPlace}` | `core/src/common/kinds.rs` |
 | Kết quả, lỗi, lời | `action::{Outcome, GameError, CommonError, Notice, Msg}` | `core/src/action/` |
 | Dịch lời | `game_i18n::tr`, `crate::text::tr` (server) | `i18n/src/lib.rs` |
+
+## Sự kiện
+
+Một việc mà nghiệp vụ khác cần biết (thắng trận, dùng bình trong trận, nhặt Xu khóa, nâng cấp thành công, nhận thưởng
+nhiệm vụ ngày, vào Bạch Hổ, cộng điểm, học kỹ năng, mở bảng, tới bản đồ) là một biến thể của `core::events::GameEvent`.
+Nơi làm ra việc gọi `events::apply(cat, p, &GameEvent::…, out)`, **không** gọi thẳng `quests::…`, `daily::…`,
+`activity::…`. Không nhầm với `server::events` (lịch sự kiện của admin, docs/rules/admin.md#sự-kiện).
+
+- Thứ tự gọi các bên theo dõi chỉ nằm ở `match` trong `events::apply` (core/src/events/mod.rs). Sau trận thắng:
+  nhiệm vụ → nhiệm vụ ngày → điểm năng động (ngày lấy theo `welfare::day_of`). Lời vào `out` theo đúng thứ tự đó, sau lời
+  của chính trận; test `a_win_reports_battle_then_quests_then_daily_then_activity` giữ thứ tự này.
+- Sự kiện mang đủ dữ liệu cho mọi bên (`mob`, `dealt`, `rewarded`…); giờ (`now`, `today`) nằm trong biến thể cần nó.
+- Thêm một bên theo dõi: thêm lời gọi vào nhánh của sự kiện trong `apply`, ở đúng chỗ trong thứ tự. Thêm một việc mới: thêm
+  biến thể (có doc một dòng) rồi cho nơi làm ra việc gọi `apply`. Không gọi `apply` lồng vòng tròn (bên theo dõi chỉ được
+  báo sự kiện khác, như nhiệm vụ ngày báo `DailyRewarded`).
+- Còn gọi thẳng, có lý do: `activity::boss_due` (server hỏi trước, chỉ đọc, để khỏi ghi database khi đã tính),
+  `quests::talk` và `quests::refresh` lúc đăng nhập (chính là thao tác của nhiệm vụ, không phải việc của nghiệp vụ khác).
 
 ## Test
 
@@ -103,4 +137,23 @@ crate hay module `utils`.
 
 ## Log
 
-Log chỉ cho người vận hành, không dịch, không đưa vào i18n. Hiện dùng `eprintln!("[{peer}] …")`; sẽ chuyển sang `tracing`.
+Log chỉ cho người vận hành, không dịch, không đưa vào i18n. Dùng `tracing` (`crates/bin` bật `tracing_subscriber`, ghi ra
+stderr, mức theo `RUST_LOG`, mặc định `info`), không dùng `eprintln!`/`println!` trong crate thư viện (trừ test, `examples/`):
+
+| Mức | Khi nào | Ví dụ |
+|---|---|---|
+| `error!` | thao tác hỏng, cần người xem: lỗi database, không ghi/lưu/gửi được, cổng dừng | `tracing::error!("[{peer}] lỗi database: {e:?}")` |
+| `warn!` | lạ nhưng server vẫn chạy: cấu hình đáng ngờ, IP mở quá nhiều kết nối | `tracing::warn!("[{peer}] đóng: quá nhiều kết nối từ một IP")` |
+| `info!` | việc bình thường đáng ghi: đăng ký, đăng nhập, vào game, trận, kết nối đóng, khởi động | `tracing::info!("[{peer}] đăng nhập {}", a.username)` |
+| `debug!` | chi tiết chỉ cần khi dò lỗi (`RUST_LOG=debug`) | |
+
+Dòng của một kết nối bắt đầu bằng `[{peer}]`, của API web `[web {ip}]`, của quản trị `[admin]`.
+
+### Phiên dừng: `SessionError`
+
+Hàm xử lý gói trong phiên trả `SessionResult` (`Result<(), SessionError>`, `crates/server/src/error.rs`); `Err` là đóng
+kết nối, `net::serve` ghi lý do một dòng `info!`. `SessionError` không phải lời cho người chơi: câu cho client đi trong gói
+Error trước (`fail_with(w, &ProtocolError::…)` → `SessionError::Refused`) hoặc gói Kicked (`Kicked`). Các lý do khác:
+`Io` (socket lỗi), `WriteTimeout` (client không đọc), `Idle` (hết `IDLE`). Lỗi database giữa phiên: ghi `error!`, gửi
+`CommonError::ServerError` qua `fail_with`. Câu gửi client trước khi đóng (gói sai, quá nhanh, chưa Hello, chưa đăng
+nhập, quá nhiều kết nối) là `ProtocolError`, không viết chuỗi trong `net.rs`, `router.rs`.

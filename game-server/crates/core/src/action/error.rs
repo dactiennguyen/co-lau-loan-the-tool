@@ -3,13 +3,31 @@ use std::fmt;
 use strum::EnumIter;
 
 use super::message::{Msg, TEXT_KEY};
+use crate::activity::ActivityError;
+use crate::auto::AutoError;
+use crate::battle::BattleError;
+use crate::boss::BossError;
+use crate::characters::CharactersError;
+use crate::chat::ChatError;
 use crate::craft::CraftError;
+use crate::daily::DailyError;
+use crate::friends::FriendsError;
+use crate::giftcode::GiftCodeError;
 use crate::ground::GroundError;
 use crate::inventory::InventoryError;
+use crate::lucky::LuckyError;
+use crate::luyen_nguc::LuyenNgucError;
+use crate::mail::MailError;
 use crate::market::MarketError;
 use crate::open::OpenError;
 use crate::ranking::RankingError;
+use crate::rules::AccountError;
 use crate::shops::ShopsError;
+use crate::smith::SmithError;
+use crate::travel::TravelError;
+use crate::wallet::Currency;
+use crate::welfare::WelfareError;
+use crate::zones::ZonesError;
 
 /// Lỗi dùng ở nhiều nghiệp vụ (i18n `common.*`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
@@ -25,6 +43,29 @@ pub enum CommonError {
     NoSuchNpc {
         npc: u32,
     },
+    /// Lỗi database hay việc nền của server; chi tiết chỉ ghi log.
+    ServerError,
+    /// Túi không đủ ô cho đồ nhận về (hòm thư, phúc lợi, lật thẻ, cửa hàng, chợ trời).
+    FullBag,
+    /// Không đủ tiền (`wallet::pay`).
+    NoMoney {
+        currency: Currency,
+    },
+    /// Tiền đã ở mức tối đa, không nhận thêm (`wallet::over_cap`).
+    MoneyFull {
+        currency: Currency,
+    },
+    /// Không đủ Xu khóa cộng Xu cho phí (`wallet::pay_fee`).
+    NoFee,
+    /// NPC ở bản đồ khác (`npc_menu::reach`). `map`, `npc`: tên trong world.toml.
+    GoToNpc {
+        map: String,
+        npc: String,
+    },
+    /// Đứng xa NPC quá (`npc_menu::reach`).
+    TalkCloser {
+        npc: String,
+    },
 }
 
 impl Msg for CommonError {
@@ -35,13 +76,68 @@ impl Msg for CommonError {
             Self::SlotEmpty => "common.slot_empty",
             Self::ItemGone => "common.item_gone",
             Self::NoSuchNpc { .. } => "common.no_such_npc",
+            Self::ServerError => "common.server_error",
+            Self::FullBag => "common.full_bag",
+            Self::NoMoney { .. } => "common.no_money",
+            Self::MoneyFull { .. } => "common.money_full",
+            Self::NoFee => "common.no_fee",
+            Self::GoToNpc { .. } => "common.go_to_npc",
+            Self::TalkCloser { .. } => "common.talk_closer",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
             Self::NoSuchNpc { npc } => vec![("npc", npc.to_string())],
-            Self::NotInGame | Self::InBattle | Self::SlotEmpty | Self::ItemGone => Vec::new(),
+            Self::GoToNpc { map, npc } => vec![("map", map.clone()), ("npc", npc.clone())],
+            Self::TalkCloser { npc } => vec![("npc", npc.clone())],
+            Self::NotInGame
+            | Self::InBattle
+            | Self::SlotEmpty
+            | Self::ItemGone
+            | Self::ServerError
+            | Self::FullBag
+            | Self::NoMoney { .. }
+            | Self::MoneyFull { .. }
+            | Self::NoFee => Vec::new(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::NoMoney { currency } | Self::MoneyFull { currency } => {
+                vec![("currency", Box::new(*currency))]
+            }
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// Thông báo dùng ở nhiều nghiệp vụ (i18n `common.*`).
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum CommonNotice {
+    /// Lên cấp sau khi nhận kinh nghiệm (trận, nhiệm vụ, nhiệm vụ ngày).
+    LevelUp { level: u16 },
+    /// Dòng phần thưởng kinh nghiệm (gói QuestDone, nhiệm vụ ngày).
+    RewardExp { exp: u64 },
+    /// Bấm một việc của NPC mà bản này chưa có; `label`: chữ trên nút (world.toml).
+    Unavailable { label: String },
+}
+
+impl Msg for CommonNotice {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::LevelUp { .. } => "common.level_up",
+            Self::RewardExp { .. } => "common.reward_exp",
+            Self::Unavailable { .. } => "common.unavailable",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::LevelUp { level } => vec![("level", level.to_string())],
+            Self::RewardExp { exp } => vec![("exp", exp.to_string())],
+            Self::Unavailable { label } => vec![("label", label.clone())],
         }
     }
 }
@@ -51,18 +147,41 @@ impl Msg for CommonError {
 pub enum ProtocolError {
     /// `packet`: tên gói như trong `protocol/src/opcodes.rs` viết hoa chữ đầu (Challenge, BattleMove…).
     BadLayout { packet: String },
+    /// Opcode không có trong nhóm gói đang xử lý.
+    UnknownOpcode { opcode: u16 },
+    /// Một IP mở quá `GAME_MAX_CONN_PER_IP` kết nối.
+    TooManyConnections,
+    /// Độ dài khung gói ngoài giới hạn (`len`: số client gửi).
+    BadLength { len: u32 },
+    /// Gửi gói nhanh hơn giới hạn của kết nối.
+    TooFast,
+    /// Gói đầu tiên không phải Hello.
+    HelloFirst,
+    /// Gói trong game khi chưa đăng nhập.
+    NotLoggedIn,
 }
 
 impl Msg for ProtocolError {
     fn key(&self) -> &'static str {
         match self {
             Self::BadLayout { .. } => "protocol.bad_layout",
+            Self::UnknownOpcode { .. } => "protocol.unknown_opcode",
+            Self::TooManyConnections => "protocol.too_many_connections",
+            Self::BadLength { .. } => "protocol.bad_length",
+            Self::TooFast => "protocol.too_fast",
+            Self::HelloFirst => "protocol.hello_first",
+            Self::NotLoggedIn => "protocol.not_logged_in",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
             Self::BadLayout { packet } => vec![("packet", packet.clone())],
+            Self::UnknownOpcode { opcode } => vec![("opcode", opcode.to_string())],
+            Self::BadLength { len } => vec![("len", len.to_string())],
+            Self::TooManyConnections | Self::TooFast | Self::HelloFirst | Self::NotLoggedIn => {
+                Vec::new()
+            }
         }
     }
 }
@@ -79,8 +198,32 @@ pub enum GameError {
     Ground(GroundError),
     Open(OpenError),
     Ranking(RankingError),
+    Mail(MailError),
+    GiftCode(GiftCodeError),
+    Friends(FriendsError),
+    Chat(ChatError),
+    Zones(ZonesError),
+    Smith(SmithError),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
+    Battle(BattleError),
+    Boss(BossError),
+    LuyenNguc(LuyenNgucError),
+    Auto(AutoError),
+    Daily(DailyError),
+    Welfare(WelfareError),
+    Activity(ActivityError),
+    Lucky(LuckyError),
+    Travel(TravelError),
+    Accounts(AccountError),
+    Characters(CharactersError),
+}
+
+/// Chỉ để `EnumIter` liệt kê được biến thể mang lỗi con (`Box<GameError>`); code nghiệp vụ không dùng.
+impl Default for GameError {
+    fn default() -> Self {
+        Self::Text(String::new())
+    }
 }
 
 impl GameError {
@@ -105,7 +248,24 @@ impl Msg for GameError {
             Self::Ground(e) => e.key(),
             Self::Open(e) => e.key(),
             Self::Ranking(e) => e.key(),
+            Self::Mail(e) => e.key(),
+            Self::GiftCode(e) => e.key(),
+            Self::Friends(e) => e.key(),
+            Self::Chat(e) => e.key(),
+            Self::Zones(e) => e.key(),
+            Self::Smith(e) => e.key(),
             Self::Text(_) => TEXT_KEY,
+            Self::Battle(e) => e.key(),
+            Self::Boss(e) => e.key(),
+            Self::LuyenNguc(e) => e.key(),
+            Self::Auto(e) => e.key(),
+            Self::Daily(e) => e.key(),
+            Self::Welfare(e) => e.key(),
+            Self::Activity(e) => e.key(),
+            Self::Lucky(e) => e.key(),
+            Self::Travel(e) => e.key(),
+            Self::Accounts(e) => e.key(),
+            Self::Characters(e) => e.key(),
         }
     }
 
@@ -120,7 +280,39 @@ impl Msg for GameError {
             Self::Ground(e) => e.args(),
             Self::Open(e) => e.args(),
             Self::Ranking(e) => e.args(),
+            Self::Mail(e) => e.args(),
+            Self::GiftCode(e) => e.args(),
+            Self::Friends(e) => e.args(),
+            Self::Chat(e) => e.args(),
+            Self::Zones(e) => e.args(),
+            Self::Smith(e) => e.args(),
             Self::Text(s) => vec![("text", s.clone())],
+            Self::Battle(e) => e.args(),
+            Self::Boss(e) => e.args(),
+            Self::LuyenNguc(e) => e.args(),
+            Self::Auto(e) => e.args(),
+            Self::Daily(e) => e.args(),
+            Self::Welfare(e) => e.args(),
+            Self::Activity(e) => e.args(),
+            Self::Lucky(e) => e.args(),
+            Self::Travel(e) => e.args(),
+            Self::Accounts(e) => e.args(),
+            Self::Characters(e) => e.args(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::Welfare(e) => e.nested(),
+            Self::Characters(e) => e.nested(),
+            Self::Common(e) => e.nested(),
+            Self::Shops(e) => e.nested(),
+            Self::Open(e) => e.nested(),
+            Self::Smith(e) => e.nested(),
+            Self::Inventory(e) => e.nested(),
+            Self::Ground(e) => e.nested(),
+            Self::Market(e) => e.nested(),
+            _ => Vec::new(),
         }
     }
 }
@@ -203,9 +395,111 @@ impl From<RankingError> for GameError {
     }
 }
 
+impl From<MailError> for GameError {
+    fn from(e: MailError) -> Self {
+        Self::Mail(e)
+    }
+}
+
+impl From<GiftCodeError> for GameError {
+    fn from(e: GiftCodeError) -> Self {
+        Self::GiftCode(e)
+    }
+}
+
+impl From<FriendsError> for GameError {
+    fn from(e: FriendsError) -> Self {
+        Self::Friends(e)
+    }
+}
+
+impl From<ChatError> for GameError {
+    fn from(e: ChatError) -> Self {
+        Self::Chat(e)
+    }
+}
+
+impl From<ZonesError> for GameError {
+    fn from(e: ZonesError) -> Self {
+        Self::Zones(e)
+    }
+}
+
+impl From<SmithError> for GameError {
+    fn from(e: SmithError) -> Self {
+        Self::Smith(e)
+    }
+}
+
+impl From<DailyError> for GameError {
+    fn from(e: DailyError) -> Self {
+        Self::Daily(e)
+    }
+}
+
+impl From<WelfareError> for GameError {
+    fn from(e: WelfareError) -> Self {
+        Self::Welfare(e)
+    }
+}
+
+impl From<ActivityError> for GameError {
+    fn from(e: ActivityError) -> Self {
+        Self::Activity(e)
+    }
+}
+
+impl From<LuckyError> for GameError {
+    fn from(e: LuckyError) -> Self {
+        Self::Lucky(e)
+    }
+}
+
+impl From<TravelError> for GameError {
+    fn from(e: TravelError) -> Self {
+        Self::Travel(e)
+    }
+}
+
 /// Test của nghiệp vụ chưa chuyển vẫn so lỗi với chuỗi: `assert_eq!(r, Err("…".into()))` chạy như cũ.
 impl PartialEq<&str> for GameError {
     fn eq(&self, other: &&str) -> bool {
         matches!(self, Self::Text(s) if s == other)
+    }
+}
+
+impl From<BattleError> for GameError {
+    fn from(e: BattleError) -> Self {
+        Self::Battle(e)
+    }
+}
+
+impl From<BossError> for GameError {
+    fn from(e: BossError) -> Self {
+        Self::Boss(e)
+    }
+}
+
+impl From<LuyenNgucError> for GameError {
+    fn from(e: LuyenNgucError) -> Self {
+        Self::LuyenNguc(e)
+    }
+}
+
+impl From<AutoError> for GameError {
+    fn from(e: AutoError) -> Self {
+        Self::Auto(e)
+    }
+}
+
+impl From<AccountError> for GameError {
+    fn from(e: AccountError) -> Self {
+        Self::Accounts(e)
+    }
+}
+
+impl From<CharactersError> for GameError {
+    fn from(e: CharactersError) -> Self {
+        Self::Characters(e)
     }
 }

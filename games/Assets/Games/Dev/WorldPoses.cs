@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Map;
 using Games.UI;
@@ -32,7 +33,7 @@ namespace Games.Dev
             CharacterRig hero = view.Hero;
             if (hero == null) return body.State;
             hero.FacingRight = body.FacingRight;
-            int Pick(int[] table) => table[System.Math.Min(System.Math.Max(body.StateTicks, 0), table.Length - 1)];
+            int Pick(IReadOnlyList<int> table) => table[System.Math.Min(System.Math.Max(body.StateTicks, 0), table.Count - 1)];
             switch (body.State)
             {
                 case MoveState.Jump: hero.Play(MotionSpec.JumpMotion, CharacterMotion.Single(Pick(MotionSpec.JumpUp)), false); break;
@@ -84,7 +85,7 @@ namespace Games.Dev
             CharacterRig hero = view.Hero;
             if (hero != null)
             {
-                int Pick(int[] table) => table[System.Math.Min(System.Math.Max(body.StateTicks, 0), table.Length - 1)];
+                int Pick(IReadOnlyList<int> table) => table[System.Math.Min(System.Math.Max(body.StateTicks, 0), table.Count - 1)];
                 switch (body.State)
                 {
                     case MoveState.Jump: hero.Play(MotionSpec.JumpMotion, CharacterMotion.Single(Pick(MotionSpec.JumpUp)), false); break;

@@ -1,5 +1,8 @@
 //! Ba loại tiền: Xu, Xu khóa, Lượng (vật phẩm `#40`–`#42` trong thư và đồ trên đất). Luật: docs/rules/items.md#tiền
 
+use strum::EnumIter;
+
+use crate::action::{CommonError, Msg};
 use crate::data::XU_MAX;
 use crate::model::Character;
 
@@ -7,9 +10,10 @@ pub const MONEY_XU: u32 = 40;
 pub const MONEY_XU_KHOA: u32 = 41;
 pub const MONEY_LUONG: u32 = 42;
 
-/// Số trong gói tin là `as u8`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// Số trong gói tin là `as u8`. Tên hiển thị: khoá `names.currency.*` ([`Msg`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, EnumIter)]
 pub enum Currency {
+    #[default]
     Xu = 0,
     XuKhoa = 1,
     Luong = 2,
@@ -22,14 +26,6 @@ impl Currency {
         Currency::ALL.get(v as usize).copied()
     }
 
-    pub fn name(self) -> &'static str {
-        match self {
-            Currency::Xu => "Xu",
-            Currency::XuKhoa => "Xu khóa",
-            Currency::Luong => "Lượng",
-        }
-    }
-
     pub fn item_id(self) -> u32 {
         match self {
             Currency::Xu => MONEY_XU,
@@ -40,6 +36,16 @@ impl Currency {
 
     pub fn of_item(item_id: u32) -> Option<Currency> {
         Currency::ALL.into_iter().find(|c| c.item_id() == item_id)
+    }
+}
+
+impl Msg for Currency {
+    fn key(&self) -> &'static str {
+        match self {
+            Currency::Xu => "names.currency.xu",
+            Currency::XuKhoa => "names.currency.xu_khoa",
+            Currency::Luong => "names.currency.luong",
+        }
     }
 }
 
@@ -64,8 +70,9 @@ pub fn fits(c: &Character, cur: Currency, amount: u64) -> bool {
     balance(c, cur).saturating_add(amount) <= XU_MAX
 }
 
-pub fn over_cap(cur: Currency) -> String {
-    format!("{} đã tới mức tối đa, không nhận thêm được", cur.name())
+/// Lỗi khi `fits` sai: tiền đã ở mức tối đa.
+pub fn over_cap(cur: Currency) -> CommonError {
+    CommonError::MoneyFull { currency: cur }
 }
 
 pub fn gain(c: &mut Character, cur: Currency, amount: u64) {
@@ -73,19 +80,19 @@ pub fn gain(c: &mut Character, cur: Currency, amount: u64) {
     *p = p.saturating_add(amount).min(XU_MAX);
 }
 
-pub fn pay(c: &mut Character, cur: Currency, amount: u64) -> Result<(), String> {
+pub fn pay(c: &mut Character, cur: Currency, amount: u64) -> Result<(), CommonError> {
     let p = purse(c, cur);
     if *p < amount {
-        return Err(format!("Không đủ {} để thực hiện", cur.name()));
+        return Err(CommonError::NoMoney { currency: cur });
     }
     *p -= amount;
     Ok(())
 }
 
 /// Xu khóa trước, thiếu thì lấy cả Xu; không đủ thì không trừ gì. Trả `(Xu khóa, Xu)` đã trừ.
-pub fn pay_fee(c: &mut Character, amount: u64) -> Result<(u64, u64), String> {
+pub fn pay_fee(c: &mut Character, amount: u64) -> Result<(u64, u64), CommonError> {
     if c.xu_khoa.saturating_add(c.xu) < amount {
-        return Err("Không đủ Xu khóa và Xu để thực hiện".into());
+        return Err(CommonError::NoFee);
     }
     let locked = c.xu_khoa.min(amount);
     c.xu_khoa -= locked;
@@ -93,6 +100,7 @@ pub fn pay_fee(c: &mut Character, amount: u64) -> Result<(u64, u64), String> {
     Ok((locked, amount - locked))
 }
 
+/// Số viết như game gốc, dấu chấm ngăn nghìn ("15.003.600"): chỉ là số, không có chữ.
 pub fn amount_text(v: u64) -> String {
     let s = v.to_string();
     let mut out = String::new();

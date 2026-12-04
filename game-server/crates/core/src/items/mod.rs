@@ -2,6 +2,7 @@
 //! Luật: docs/rules/items.md#túi-đồ, docs/rules/items.md#túi-vải, docs/rules/items.md#độ-bền
 
 use crate::data::Catalog;
+use crate::inventory::{InventoryError, InventoryNotice};
 use crate::model::{BagItem, Character, Equipped, Player};
 
 /// Sức chứa của túi lúc tạo nhân vật.
@@ -53,23 +54,22 @@ pub fn free_slot(bag: &[BagItem], cap: u8) -> Option<u8> {
 
 /// Dùng Túi vải cấp `level`: cấp 1…4 mỗi cấp một lần, theo thứ tự; cấp cuối dùng lại tới `BAG_MAX`.
 /// Trả sức chứa mới.
-pub fn expand(c: &mut Character, level: u8) -> Result<u8, String> {
+pub fn expand(c: &mut Character, level: u8) -> Result<u8, InventoryError> {
     let cap = capacity(c);
     if cap >= BAG_MAX {
-        return Err(format!("Hành trang đã đạt tối đa {BAG_MAX} ô"));
+        return Err(InventoryError::BagMax { max: BAG_MAX });
     }
     let level = level.clamp(1, BAG_LEVELS);
     // Sức chứa ngay trước khi dùng cấp này: 42, 48, 54, 60, 66.
     let need = BAG_CAPACITY + BAG_STEP * (level - 1);
     if cap < need {
         // Cấp còn thiếu ngay bây giờ (không phải cấp liền trước): 42 ô dùng cấp 3 thì báo cấp 1.
-        return Err(format!(
-            "Phải dùng Túi vải cấp {} trước",
-            (cap - BAG_CAPACITY) / BAG_STEP + 1
-        ));
+        return Err(InventoryError::BagNeedLevel {
+            level: (cap - BAG_CAPACITY) / BAG_STEP + 1,
+        });
     }
     if cap > need && level < BAG_LEVELS {
-        return Err(format!("Đã dùng Túi vải cấp {level} rồi"));
+        return Err(InventoryError::BagLevelUsed { level });
     }
     let next = (cap + BAG_STEP).min(BAG_MAX);
     c.bag_extra = next - BAG_CAPACITY;
@@ -339,7 +339,7 @@ pub fn broken(cat: &Catalog, item_id: u32, durability: u32) -> bool {
     durability == 0 && cat.max_durability(item_id) > 0
 }
 
-pub fn wear(cat: &Catalog, p: &mut Player, extra: &[u32]) -> Vec<String> {
+pub fn wear(cat: &Catalog, p: &mut Player, extra: &[u32]) -> Vec<InventoryNotice> {
     let mut notices = Vec::new();
     for e in &mut p.equipment {
         let max = cat.max_durability(e.item_id);
@@ -357,9 +357,9 @@ pub fn wear(cat: &Catalog, p: &mut Player, extra: &[u32]) -> Vec<String> {
         let warn = max * WARN_PERCENT / 100;
         let name = cat.item_name(e.item_id);
         if e.durability == 0 {
-            notices.push(format!("{name} đã hỏng"));
+            notices.push(InventoryNotice::Broken { item: name });
         } else if before > warn && e.durability <= warn {
-            notices.push(format!("{name} sắp hỏng, hãy sửa"));
+            notices.push(InventoryNotice::NearlyBroken { item: name });
         }
     }
     notices

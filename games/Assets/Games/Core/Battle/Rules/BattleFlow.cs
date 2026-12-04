@@ -4,146 +4,134 @@ using Games.Core.Match3;
 
 namespace Games.Core.Battle.Rules
 {
-    public interface IBattleStage
-    {
-        void FillBoard(Board board);
-        void ClearBoard(Board board);
-        void SwapPieces(Move move);
-        void SwapBack(Move move);
-        void ClearWave(Wave wave, int index, int side);
-        void DropWave(Wave wave);
-        void ShowTurn(int side, bool changed);
-        void ShowCount(int side, int count);
-        void ClockStarted(int startTick, int turnMs);
-        void ClockStopped();
-        void ShowHint(Move move);
-        void HideHint();
-        void ApplyUnits(MoveResult result);
-        bool FightersSettled { get; }
-        void TakeEnd(bool won);
-        void ShowEnd(bool won);
-        void ShowNoMoves();
-        void Leave();
-        void MobGlide(Move move);
-        void MobCursor(Move move);
-        void Waiting(bool on);
-        void Sound(string key);
-        void SendSwap(Move move);
-        void SendSkill(int skill);
-        void SendItem(int slot);
-        int CastSkill(MoveResult result);
-        void RequestMobMove();
-    }
-
+    /// <summary>
+    /// Máy trạng thái của một trận (docs/app/battle-screen.md#máy-trạng-thái-sqnc): nhận lượt và kết quả nước, chạy từng trạng thái theo
+    /// tick, điều khiển <see cref="IBattleStage"/>. Phần riêng nằm ở <see cref="TurnClock"/> (đồng hồ lượt), <see cref="HintTimer"/>
+    /// (gợi ý), <see cref="AutoDriver"/> (tự đánh), <see cref="ResultQueue"/> (kết quả chờ diễn), <see cref="BattlePacing"/> (nhịp
+    /// hoạt cảnh).
+    /// </summary>
     public sealed class BattleFlow
     {
-        public const int Fill = 0, Swap = 1, SwapBack = 2, Clear = 3, Drop = 4, Scan = 5, Turn = 7, Input = 8, Skill = 11,
-            End = 9, NewBoard = 10, Idle = 15, Leave = 16, NoMove = 20, Gone = -1;
-
         public const string SoundFill = "board_fill", SoundFail = "board_swap_fail", SoundTurn = "board_turn";
+
+        /// <summary>Lượt server báo (OnTurn) tới đâu: chưa có (màn rải viên xong thì hiện chờ), lượt đầu vừa tới (lượt quái đầu
+        /// hỏi nước sau <see cref="BattleFlowSpec.Mob.RequestDelay"/>), đã qua lượt đầu.</summary>
+        enum TurnNotice
+        {
+            None,
+            Waiting,
+            First,
+            Seen,
+        }
+
+        /// <summary>Nước của mình đã gửi: không chờ gì, đang chờ kết quả server, server từ chối nước đổi chỗ (phải đổi lại).</summary>
+        enum MoveRequest
+        {
+            None,
+            Awaiting,
+            Rejected,
+        }
 
         readonly IBattleStage _stage;
         readonly BattleStart _start;
-        readonly Random _rng;
-        readonly Queue<MoveResult> _results = new Queue<MoveResult>();
-        MoveResult _abort;
-        int _turnMs;
-        bool _clockSet;
-        // Đòn theo giờ tới khi kết quả nước của mình chưa áp: áp sau nước đó (kết quả nước mang HP tuyệt đối từ trước đòn).
-        MoveResult _heldBlow;
+        readonly TurnClock _clock;
+        readonly HintTimer _hint;
+        readonly AutoDriver _auto;
+        readonly ResultQueue _queue = new ResultQueue();
         Board _board;
         Move _move;
-        MoveResult _active, _pendingMob, _end;
+        MoveResult? _active, _pendingMob, _end;
+        Outcome? _settled;
         List<Wave> _waves = new List<Wave>();
         int _wave;
         int? _pendingTurn;
         int _bannerSide = -1;
         int _turnsLeft;
-        bool _awaiting, _keepTimer, _turnOpen, _hinted, _cast, _turnKnown, _waiting, _firstTurn, _rejected, _rejectedThisTurn;
-        int _turnStart, _hintStart, _endBlowTick = -1;
-        int _resultTick = NoResult;
-        const int NoResult = int.MinValue;
-        readonly IBattleAdvisor _advisor;
-        readonly AutoPlayConfig _autoPlay;
-        Outcome _settled;
+        TurnNotice _notice;
+        MoveRequest _request;
+        /// <summary>Bên đang giữ lượt còn được đi (chưa hết lượt, chưa hết giờ).</summary>
+        bool _turnOpen;
+        /// <summary>Server đã bỏ lượt của mình, tới khi lượt quái tới.</summary>
+        bool _turnLost;
+        /// <summary>Hoạt cảnh kỹ năng của <c>_active</c> đã chạy: lần tới Idle sau đó thì áp kết quả.</summary>
+        bool _casting;
 
         /// <param name="advisor">thuật toán tự đánh của trận này (<c>Games.Core.Ai.AutoAi</c>), một đối tượng cho một trận.</param>
         /// <param name="autoPlay">cài đặt tự chơi (cửa sổ Tự động) dùng chung của phiên; null: cài đặt mặc định riêng của trận này.</param>
-        public BattleFlow(IBattleStage stage, BattleStart start, IBattleAdvisor advisor, Random rng = null, AutoPlayConfig autoPlay = null)
+        public BattleFlow(IBattleStage stage, BattleStart start, IBattleAdvisor advisor, Random? rng = null, AutoPlayConfig? autoPlay = null)
         {
             _stage = stage;
-            _advisor = advisor;
-            _autoPlay = autoPlay ?? new AutoPlayConfig();
+            AutoPlayConfig config = autoPlay ?? new AutoPlayConfig();
             _start = start;
-            _rng = rng ?? new Random();
+            _hint = new HintTimer(rng ?? new Random());
+            _auto = new AutoDriver(advisor, config);
             _board = new Board(start.Board);
-            _turnMs = (start.TurnSeconds > 0 ? start.TurnSeconds : BattleFlowSpec.DefaultTurnSeconds) * BattleFlowSpec.SecondMs;
+            _clock = new TurnClock((start.TurnSeconds > 0 ? start.TurnSeconds : BattleFlowSpec.DefaultTurnSeconds) * BattleFlowSpec.SecondMs,
+                start.Kind == BattleFlowSpec.TimedKind);
             Side = start.PlayerFirst ? 0 : 1;
             Kind = start.Kind;
-            State = Gone;
+            State = BattleState.Gone;
         }
 
-        public event Action<int> Entered;
+        public event Action<BattleState>? Entered;
         /// <summary>Bàn của client sau một nước khác bàn server (CRC trong gói kết quả): (CRC server, CRC client).</summary>
-        public event Action<uint, uint> Desynced;
-        public int State { get; private set; }
+        public event Action<uint, uint>? Desynced;
+        public BattleState State { get; private set; }
         public int Kind { get; }
         public int Wait { get; private set; }
         public int Side { get; private set; }
         public int Now { get; private set; }
         public int MobDelay { get; private set; }
-        public int AutoDelay { get; private set; }
+        public int AutoDelay => _auto.Delay;
         public int Pause { get; private set; }
-        public bool Auto { get; private set; }
-        public bool AutoStopped { get; private set; }
-        public bool AutoActive => Auto && !AutoStopped;
+        public bool Auto => _auto.On;
+        public bool AutoStopped => _auto.Stopped;
+        public bool AutoActive => _auto.Active;
         public bool Ended { get; private set; }
         public bool Won { get; private set; }
-        public BattleReward Reward { get; private set; }
+        public BattleReward? Reward { get; private set; }
         public Board Board => _board;
-        public int TurnMs => _turnMs;
-        public int TurnElapsedMs => (Now - _turnStart) * BattleFlowSpec.TickMs;
-        public int TurnRemainingMs => _turnMs - TurnElapsedMs;
+        public int TurnMs => _clock.TurnMs;
+        public int TurnElapsedMs => _clock.ElapsedMs(Now);
+        public int TurnRemainingMs => _clock.RemainingMs(Now);
 
         /// <summary>Số ms của thanh thời gian (trận tính giờ): như <see cref="TurnElapsedMs"/>, đòn hết trận đếm lại từ lúc tới.</summary>
-        public int BlowElapsedMs => (Now - (_endBlowTick >= 0 ? _endBlowTick : _turnStart)) * BattleFlowSpec.TickMs;
-        public bool AcceptsInput => State == Input && Side == 0 && !Ended && !_turnLost;
-        public bool Awaiting => _awaiting;
+        public int BlowElapsedMs => _clock.BlowElapsedMs(Now);
+        public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost;
+        public bool Awaiting => _request == MoveRequest.Awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
         /// <summary>Cài đặt tự chơi của trận này (<c>com.mh.a.sqa</c>).</summary>
-        public AutoPlayConfig AutoConfig => _autoPlay;
+        public AutoPlayConfig AutoConfig => _auto.Config;
+        public int TurnsLeft => _turnsLeft;
 
         // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
-        public bool PacedPieces => State == Skill;
+        public bool PacedPieces => State == BattleState.Skill;
+
+        /// <summary>Trận tính giờ (kiểu <see cref="BattleFlowSpec.TimedKind"/>): lượt luôn là của mình, quái không đi viên.</summary>
+        public bool Timed => Kind == BattleFlowSpec.TimedKind;
 
         public void Begin()
         {
-            _autoPlay.Clear();
-            AutoStopped = false;
+            _auto.Config.Clear();
+            _auto.Stopped = false;
             // Trận tính giờ: server đếm tới đòn đầu từ lúc gửi BattleStart, không chờ màn rải viên.
-            if (Timed)
-            {
-                _turnStart = Now;
-                _clockSet = true;
-            }
-            if (BattleFlowSpec.Open.OpenWithFill) Change(Fill);
-            else Change(Idle);
+            if (Timed) _clock.StartAt(Now);
+            if (BattleFlowSpec.Open.OpenWithFill) Change(BattleState.Fill);
+            else Change(BattleState.Idle);
         }
 
         public void SetAuto(bool on)
         {
-            Auto = on;
-            AutoDelay = AutoActive && AcceptsInput ? AutoWait() : 0;
+            _auto.On = on;
+            _auto.Delay = AutoActive && AcceptsInput ? _auto.NextWait(Now) : 0;
         }
 
         // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
         public void StopAutoThisBattle()
         {
-            AutoStopped = true;
-            AutoDelay = 0;
+            _auto.Stopped = true;
+            _auto.Delay = 0;
         }
-
-        bool _turnLost;
 
         /// <summary>Server đã bỏ lượt của mình (chế độ Online): thôi nhận nước ngay, tới khi lượt quái tới.</summary>
         // docs/app/battle-screen.md#số-thứ-tự-gói-trận
@@ -151,7 +139,7 @@ namespace Games.Core.Battle.Rules
         {
             if (Ended) return;
             _turnLost = true;
-            AutoDelay = 0;
+            _auto.Delay = 0;
         }
 
         public void OnTurn(bool playerTurn)
@@ -159,19 +147,17 @@ namespace Games.Core.Battle.Rules
             if (Ended) return;
             if (!playerTurn) _turnLost = false;
             _pendingTurn = playerTurn ? 0 : 1;
-            _firstTurn = !_turnKnown;
-            _turnKnown = true;
+            bool wasWaiting = _notice == TurnNotice.Waiting;
+            _notice = TurnUnknown ? TurnNotice.First : TurnNotice.Seen;
             MobDelay = 0;
-            if (_waiting)
-            {
-                _waiting = false;
-                _stage.Waiting(false);
-            }
+            if (wasWaiting) _stage.Waiting(false);
             // docs/app/battle-screen.md#lượt-quái-chưa-diễn
-            if (State == Input && _active == null && _pendingMob == null && !MobResultWaiting) TakeTurn();
+            if (State == BattleState.Input && _active == null && _pendingMob == null && !MobResultWaiting) TakeTurn();
         }
 
-        bool MobResultWaiting => Side == 1 && _results.Count > 0;
+        bool TurnUnknown => _notice == TurnNotice.None || _notice == TurnNotice.Waiting;
+
+        bool MobResultWaiting => Side == 1 && _queue.Count > 0;
 
         public void OnResult(MoveResult r)
         {
@@ -185,24 +171,17 @@ namespace Games.Core.Battle.Rules
             if (r.Aborted)
             {
                 // Không có nước nào để diễn: nước đổi chỗ đang chờ thì đổi lại; hết trận khi tới Idle/Input.
-                _abort = r;
-                if (_awaiting && _active == null)
-                {
-                    _awaiting = false;
-                    if (State == Swap) _rejected = true;
-                }
+                _queue.Abort = r;
+                if (Awaiting && _active == null) DropRequest();
                 return;
             }
-            if (r.Side == 0 && _awaiting && _active == null)
+            if (r.Side == 0 && Awaiting && _active == null)
             {
                 _active = r;
                 return;
             }
-            _results.Enqueue(r);
+            _queue.Add(r);
         }
-
-        /// <summary>Trận tính giờ (kiểu <see cref="BattleFlowSpec.TimedKind"/>): lượt luôn là của mình, quái không đi viên.</summary>
-        public bool Timed => Kind == BattleFlowSpec.TimedKind;
 
         // game-server/docs/rules/battle.md#trận-tính-giờ: đòn theo đồng hồ của quái tới bất cứ lúc nào. Máu trừ ngay, nước đang diễn không bị
         // ngắt, lượt không đổi, đồng hồ đếm lại tới đòn kế. Đòn hết trận đi đường hết trận không qua nước (như Aborted).
@@ -212,25 +191,19 @@ namespace Games.Core.Battle.Rules
             {
                 // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ: đòn hết trận cũng đặt lại thanh thời gian (w69 đặt lại trước khi xét kiểu
                 // gói); đồng hồ số giữ nguyên tới lúc dừng.
-                _endBlowTick = r.ArrivedTick;
-                _abort = r;
-                if (_awaiting && _active == null)
-                {
-                    _awaiting = false;
-                    if (State == Swap) _rejected = true;
-                }
+                _clock.MarkEndBlow(r.ArrivedTick);
+                _queue.Abort = r;
+                if (Awaiting && _active == null) DropRequest();
                 return;
             }
             if (_active != null)
             {
-                _heldBlow = r;
+                _queue.HeldBlow = r;
                 return;
             }
             _stage.ApplyUnits(r);
-            if (r.NextMs > 0) _turnMs = r.NextMs;
-            _turnStart = r.ArrivedTick;
-            _clockSet = true;
-            if (State != Fill && State != End) _stage.ClockStarted(_turnStart, _turnMs);
+            _clock.Restart(r.ArrivedTick, r.NextMs);
+            if (State != BattleState.Fill && State != BattleState.End) _stage.ClockStarted(_clock.StartTick, _clock.TurnMs);
         }
 
         /// <summary>
@@ -239,10 +212,18 @@ namespace Games.Core.Battle.Rules
         /// </summary>
         public void Reject()
         {
-            if (!_awaiting || _active != null || Ended) return;
-            _awaiting = false;
-            _rejectedThisTurn = true;
-            if (State == Swap) _rejected = true;
+            if (!Awaiting || _active != null || Ended) return;
+            _auto.RejectedThisTurn = true;
+            DropRequest();
+        }
+
+        /// <summary>Thôi chờ kết quả nước đã gửi; đang diễn nước đổi chỗ thì đánh dấu phải đổi lại.</summary>
+        void DropRequest() => _request = State == BattleState.Swap ? MoveRequest.Rejected : MoveRequest.None;
+
+        /// <summary>Thôi chờ kết quả (không đụng tới cờ đổi lại).</summary>
+        void StopAwaiting()
+        {
+            if (_request == MoveRequest.Awaiting) _request = MoveRequest.None;
         }
 
         public bool TryMove(Move m)
@@ -250,46 +231,46 @@ namespace Games.Core.Battle.Rules
             if (!AcceptsInput || !m.IsAdjacent) return false;
             if (m.R1 < 0 || m.C1 < 0 || m.R2 < 0 || m.C2 < 0 || m.R1 >= _board.Size || m.R2 >= _board.Size || m.C1 >= _board.Size || m.C2 >= _board.Size) return false;
             bool legal = Match3.Rules.IsLegal(_board, m);
-            AutoDelay = 0;
+            _auto.Delay = 0;
             if (legal)
             {
-                _awaiting = true;
+                _request = MoveRequest.Awaiting;
                 _active = null;
                 _stage.SendSwap(m);
             }
             _move = m;
-            Change(Swap);
+            Change(BattleState.Swap);
             return true;
         }
 
         public bool TryCast(int skill)
         {
             if (!AcceptsInput) return false;
-            AutoDelay = 0;
-            _awaiting = true;
+            _auto.Delay = 0;
+            _request = MoveRequest.Awaiting;
             _active = null;
             _stage.SendSkill(skill);
-            Change(Idle);
+            Change(BattleState.Idle);
             return true;
         }
 
         public bool TryItem(int slot)
         {
             if (!AcceptsInput) return false;
-            AutoDelay = 0;
-            _awaiting = true;
+            _auto.Delay = 0;
+            _request = MoveRequest.Awaiting;
             _active = null;
             _stage.SendItem(slot);
-            Change(Idle);
+            Change(BattleState.Idle);
             return true;
         }
 
         public void Tick()
         {
-            if (State == Gone) return;
+            if (State == BattleState.Gone) return;
             Now++;
             if (MobDelay > 0 && --MobDelay == 0) _stage.RequestMobMove();
-            if (AutoDelay > 0 && --AutoDelay == 0 && AcceptsInput) PlayAuto();
+            if (_auto.CountDown() && AcceptsInput) PlayAuto();
             if (Pause > 0)
             {
                 if (--Pause == 0) StartMobSwap();
@@ -307,94 +288,92 @@ namespace Games.Core.Battle.Rules
         {
             switch (State)
             {
-                case Fill:
-                    if (!_turnKnown)
-                    {
-                        _waiting = true;
-                        _stage.Waiting(true);
-                    }
-                    Change(Idle);
+                case BattleState.Fill:
+                    RunFill();
                     break;
-                case Swap:
-                    if (_awaiting && _active == null) return;
-                    _awaiting = false;
-                    if (_rejected)
-                    {
-                        _rejected = false;
-                        Change(SwapBack);
-                        break;
-                    }
-                    if (_active != null)
-                    {
-                        Outcome o = Match3.Rules.Settle(_board, new ListRefill(_active.Refill));
-                        _settled = o;
-                        _waves = o.Waves;
-                        _wave = 0;
-                        Change(_waves.Count > 0 ? Clear : SwapBack);
-                    }
-                    else Change(Match3.Rules.HasRun(_board) ? Clear : SwapBack);
+                case BattleState.Swap:
+                    RunSwap();
                     break;
-                case SwapBack:
-                    Change(Idle);
+                case BattleState.Input:
+                    RunInput();
                     break;
-                case Clear:
-                    Change(Drop);
-                    break;
-                case Drop:
-                    Change(Scan);
-                    break;
-                case Scan:
-                    Change(Clear);
-                    break;
-                case Turn:
-                    Change(Input);
-                    break;
-                case Input:
-                    if (_abort != null) Change(Idle);
-                    else if (MobResultWaiting && _results.Peek().Skill > 0) BeginCast(_results.Dequeue());
-                    else if (MobResultWaiting) BeginMobMove();
-                    else if (TimedOut) TimeOut();
-                    else if (Side == 0 && !_hinted && (Now - _hintStart) * BattleFlowSpec.TickMs >= BattleFlowSpec.HintMs) Hint();
-                    break;
-                case End:
+                case BattleState.End:
                     _stage.ShowEnd(Won);
-                    Change(Leave);
+                    Change(BattleState.Leave);
                     break;
-                case NewBoard:
-                    Change(Fill);
-                    break;
-                case NoMove:
-                    Change(NewBoard);
-                    break;
-                case Idle:
+                case BattleState.Idle:
                     RunIdle();
                     break;
-                case Skill:
-                    _waves = Match3.Rules.Settle(_board, new ListRefill(_active.Refill), _active.Fire ? null : _active.Cells).Waves;
+                case BattleState.Skill:
+                    _waves = Match3.Rules.Settle(_board, new ListRefill(_active!.Refill), _active.Fire ? null : _active.Cells).Waves;
                     _wave = 0;
-                    Change(Clear);
+                    Change(BattleState.Clear);
                     break;
-                case Leave:
-                    State = Gone;
+                case BattleState.Leave:
+                    State = BattleState.Gone;
                     _stage.Leave();
+                    break;
+                default:
+                    BattleState? next = BattlePacing.Follows(State);
+                    if (next.HasValue) Change(next.Value);
                     break;
             }
         }
 
+        void RunFill()
+        {
+            if (TurnUnknown)
+            {
+                _notice = TurnNotice.Waiting;
+                _stage.Waiting(true);
+            }
+            Change(BattleState.Idle);
+        }
+
+        void RunSwap()
+        {
+            if (Awaiting && _active == null) return;
+            if (_request == MoveRequest.Rejected)
+            {
+                _request = MoveRequest.None;
+                Change(BattleState.SwapBack);
+                return;
+            }
+            _request = MoveRequest.None;
+            if (_active != null)
+            {
+                Outcome o = Match3.Rules.Settle(_board, new ListRefill(_active.Refill));
+                _settled = o;
+                _waves = o.Waves;
+                _wave = 0;
+                Change(_waves.Count > 0 ? BattleState.Clear : BattleState.SwapBack);
+            }
+            else Change(Match3.Rules.HasRun(_board) ? BattleState.Clear : BattleState.SwapBack);
+        }
+
+        void RunInput()
+        {
+            if (_queue.Abort != null) Change(BattleState.Idle);
+            else if (MobResultWaiting && _queue.NextIsCast) BeginCast(_queue.Take());
+            else if (MobResultWaiting) BeginMobMove();
+            else if (TimedOut) TimeOut();
+            else if (Side == 0 && _hint.Due(Now)) Hint();
+        }
+
         // docs/app/battle-screen.md#đồng-hồ-lượt
-        bool TimedOut => Side == 0 && !Ended && Kind == BattleFlowSpec.TimeoutKind && TurnElapsedMs >= _turnMs;
+        bool TimedOut => Side == 0 && !Ended && Kind == BattleFlowSpec.TimeoutKind && _clock.ElapsedMs(Now) >= _clock.TurnMs;
 
         void TimeOut()
         {
             _turnOpen = false;
-            Change(Idle);
+            Change(BattleState.Idle);
         }
 
         void BeginCast(MoveResult r)
         {
             _active = r;
-            _cast = false;
-            Change(Idle);
+            _casting = false;
+            Change(BattleState.Idle);
         }
 
         void RunIdle()
@@ -404,67 +383,74 @@ namespace Games.Core.Battle.Rules
                 TryEnd();
                 return;
             }
-            if (_abort != null && _pendingMob == null)
+            if (_queue.Abort != null && _pendingMob == null)
             {
-                _active = _abort;
-                _abort = null;
-                _heldBlow = null;
-                _awaiting = false;
-                _results.Clear();
+                _active = _queue.TakeAbort();
+                StopAwaiting();
             }
-            if (_awaiting && _active == null) return;
-            if (_active != null && _active.Skill > 0 && !_cast)
+            if (Awaiting && _active == null) return;
+            if (_active != null && _active.Skill > 0 && !_casting)
             {
-                // docs/app/battle-skills.md#chờ-hai-người-rảnh-trước-kỹ-năng
-                if (!_stage.FightersSettled) return;
-                _awaiting = false;
-                _cast = true;
-                if (_active.Fire)
-                    foreach (int cell in _active.Cells) _board[cell] = Piece.FireSword;
-                Change(Skill);
+                StartCast();
                 return;
             }
-            _cast = false;
-            if (_active != null)
+            _casting = false;
+            if (_active != null && !ApplyActive()) return;
+            NextAfterResult();
+        }
+
+        // docs/app/battle-skills.md#chờ-hai-người-rảnh-trước-kỹ-năng
+        void StartCast()
+        {
+            if (!_stage.FightersSettled) return;
+            StopAwaiting();
+            _casting = true;
+            if (_active!.Fire)
+                foreach (int cell in _active.Cells) _board[cell] = Piece.FireSword;
+            Change(BattleState.Skill);
+        }
+
+        /// <summary>Áp kết quả nước vừa diễn xong; false khi trận đổi hướng (hết trận, bàn mới) và Idle dừng ở đây.</summary>
+        bool ApplyActive()
+        {
+            MoveResult r = _active!;
+            _active = null;
+            // Kết quả của nước đang chờ (bình) đã tới: thôi chờ, không thì RunIdle dừng mãi ở dòng "Awaiting && _active == null"
+            // và trận đứng im sau khi dùng bình (Online: server đã đi lượt quái, client không hỏi tới).
+            StopAwaiting();
+            _waves = new List<Wave>();
+            if (r.Skill <= 0) _auto.NoteResult(r.ArrivedTick);
+            // Bên đi trong _start chưa nhận kết quả này: tự đánh học giá trị quân từ trước/sau (docs/app/auto-fight-levels.md#học-giá-trị-quân).
+            _auto.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
+            _settled = null;
+            _stage.ApplyUnits(r);
+            if (!r.End && _queue.TakeHeldBlow() is MoveResult blow) OnBlow(blow);
+            CheckCrc(r);
+            if (Kind != BattleFlowSpec.Count.SkipKind) _turnsLeft += r.ExtraTurns;
+            if (r.End)
             {
-                MoveResult r = _active;
-                _active = null;
-                // Kết quả của nước đang chờ (bình) đã tới: thôi chờ, không thì RunIdle dừng mãi ở dòng "_awaiting && _active == null"
-                // và trận đứng im sau khi dùng bình (Online: server đã đi lượt quái, client không hỏi tới).
-                _awaiting = false;
-                _waves = new List<Wave>();
-                if (r.Skill <= 0) _resultTick = r.ArrivedTick;
-                // Bên đi trong _start chưa nhận kết quả này: tự đánh học giá trị quân từ trước/sau (docs/app/auto-fight-levels.md#học-giá-trị-quân).
-                _advisor.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
-                _settled = null;
-                _stage.ApplyUnits(r);
-                if (_heldBlow != null && !r.End)
-                {
-                    MoveResult b = _heldBlow;
-                    _heldBlow = null;
-                    OnBlow(b);
-                }
-                CheckCrc(r);
-                if (Kind != BattleFlowSpec.Count.SkipKind) _turnsLeft += r.ExtraTurns;
-                if (r.End)
-                {
-                    Ended = true;
-                    Won = r.Won;
-                    _end = r;
-                    TryEnd();
-                    return;
-                }
-                if (r.Reshuffle != null)
-                {
-                    _board = new Board(r.Reshuffle);
-                    Change(NoMove);
-                    return;
-                }
-                if (!r.ExtraTurn) _turnOpen = false;
+                Ended = true;
+                Won = r.Won;
+                _end = r;
+                TryEnd();
+                return false;
             }
-            if (Side == 1 && _results.Count > 0 && _turnOpen)
+            if (r.Reshuffle != null)
             {
-                if (_results.Peek().Skill > 0) BeginCast(_results.Dequeue());
+                _board = new Board(r.Reshuffle);
+                Change(BattleState.NoMove);
+                return false;
+            }
+            if (!r.ExtraTurn) _turnOpen = false;
+            return true;
+        }
+
+        /// <summary>Idle không còn nước để áp: diễn nước quái kế, nhận lượt mới, hay về chờ nước trong lượt của mình.</summary>
+        void NextAfterResult()
+        {
+            if (Side == 1 && _queue.Count > 0 && _turnOpen)
+            {
+                if (_queue.NextIsCast) BeginCast(_queue.Take());
                 else BeginMobMove();
                 return;
             }
@@ -475,8 +461,8 @@ namespace Games.Core.Battle.Rules
             }
             if (Side == 0 && _turnOpen && !Ended)
             {
-                _keepTimer = true;
-                Change(Input);
+                _clock.KeepRunningOnce();
+                Change(BattleState.Input);
             }
         }
 
@@ -492,10 +478,10 @@ namespace Games.Core.Battle.Rules
         void TryEnd()
         {
             if (!_stage.FightersSettled) return;
-            Reward = _end.Reward;
+            Reward = _end!.Reward;
             _end = null;
             _stage.TakeEnd(Won);
-            Change(End);
+            Change(BattleState.End);
         }
 
         void TakeTurn()
@@ -504,53 +490,51 @@ namespace Games.Core.Battle.Rules
             _pendingTurn = null;
             Side = side;
             _turnOpen = true;
-            _hinted = false;
-            _rejectedThisTurn = false;
+            _auto.RejectedThisTurn = false;
             // Trận tính giờ: đồng hồ là của đòn quái (BattleBlow), nước của mình không đặt lại.
-            if (!Timed || !_clockSet) _turnStart = Now;
-            _clockSet = true;
-            _hintStart = Now;
-            Change(Turn);
+            _clock.OpenTurn(Now);
+            _hint.Restart(Now);
+            Change(BattleState.Turn);
             if (side != 1) return;
-            if (_firstTurn) MobDelay = BattleFlowSpec.Mob.RequestDelay;
+            if (_notice == TurnNotice.First)
+            {
+                MobDelay = BattleFlowSpec.Mob.RequestDelay;
+                _notice = TurnNotice.Seen;
+            }
             else _stage.RequestMobMove();
-            _firstTurn = false;
         }
 
         void BeginMobMove()
         {
-            _pendingMob = _results.Dequeue();
+            _pendingMob = _queue.Take();
             _stage.MobGlide(_pendingMob.Move);
             Pause = BattleFlowSpec.Mob.GlidePause;
         }
 
         void StartMobSwap()
         {
-            MoveResult r = _pendingMob;
+            MoveResult? r = _pendingMob;
             _pendingMob = null;
             if (r == null) return;
             _stage.MobCursor(r.Move);
             _active = r;
-            _awaiting = false;
+            StopAwaiting();
             _move = r.Move;
-            Change(Swap);
+            Change(BattleState.Swap);
         }
 
-        // docs/app/auto-fight-levels.md: thuật toán riêng của bản làm lại, chạy một lần mỗi lượt của mình (không chạy mỗi tick).
         void PlayAuto()
         {
-            AutoPlayConfig cfg = _autoPlay;
-            AutoChoice c = _advisor.Decide(_board, _start, cfg, _rejectedThisTurn, _turnsLeft);
+            AutoChoice c = _auto.Decide(_board, _start, _turnsLeft);
             switch (c.Kind)
             {
-                case AutoChoice.Skill:
+                case AutoChoiceKind.Skill:
                     TryCast(c.SkillId);
                     break;
-                case AutoChoice.Item:
-                    if (c.HpPotion) cfg.PotionTaken = true;
+                case AutoChoiceKind.Item:
                     TryItem(c.Slot);
                     break;
-                case AutoChoice.Swap:
+                case AutoChoiceKind.Swap:
                     TryMove(c.Move);
                     break;
             }
@@ -558,131 +542,106 @@ namespace Games.Core.Battle.Rules
 
         void Hint()
         {
-            _hinted = true;
-            List<Move> moves = Match3.Rules.LegalMoves(_board);
-            if (moves.Count == 0) return;
-            _stage.ShowHint(moves[_rng.Next(moves.Count)]);
+            Move? move = _hint.Pick(_board);
+            if (move.HasValue) _stage.ShowHint(move.Value);
         }
 
-        public static int DropTicks(int distance)
-        {
-            int s = 0, n = 0, v = BattleBoardSpec.FallStep;
-            while (s < distance)
-            {
-                s += v;
-                n++;
-                v += BattleBoardSpec.FallStep;
-            }
-            return n;
-        }
-
-        // docs/app/battle-skills.md#chờ-sau-kỹ-năng-sqnca46
-        /// <param name="skillWait">Wait returned by the skill script (<c>a74</c>).</param>
-        public static int CastWait(int code, int skillWait) =>
-            StepPacer.Ticks(Math.Max(skillWait, code == BattleFlowSpec.Cast.Phoenix ? BattleFlowSpec.Cast.PhoenixFloor : 0) + BattleFlowSpec.Cast.Add);
-
-        public static int DropRows(Wave w, int size)
-        {
-            int rows = 0;
-            foreach (Fall f in w.Falls) rows = Math.Max(rows, f.To / size - f.From / size);
-            foreach ((int cell, int start) in SpawnStarts(w, size)) rows = Math.Max(rows, cell / size - start);
-            return rows;
-        }
-
-        public static List<(int cell, int startRow)> SpawnStarts(Wave w, int size)
-        {
-            var list = new List<(int, int)>();
-            var perColumn = new int[size];
-            foreach (Spawn s in w.Spawns)
-            {
-                int c = s.Cell % size;
-                list.Add((s.Cell, BattleBoardSpec.RefillStartRow - perColumn[c]));
-                perColumn[c]++;
-            }
-            return list;
-        }
-
-        void Change(int s)
+        void Change(BattleState s)
         {
             _stage.HideHint();
-            bool timed = s == Swap || s == SwapBack || s == Turn || s == Input;
-            // Trận tính giờ: đồng hồ tới đòn quái chạy cả lúc diễn nước của mình.
-            if (!timed && !_keepTimer && !(Timed && s != End && !Ended)) _stage.ClockStopped();
-            _keepTimer = false;
+            if (_clock.StopsOn(s, Ended)) _stage.ClockStopped();
             State = s;
             Wait = 0;
+            if (!Enter(s)) return;
+            Entered?.Invoke(s);
+        }
+
+        /// <summary>Việc lúc vào trạng thái <paramref name="s"/> và số tick chờ của nó; false khi đã đổi tiếp sang trạng thái khác.</summary>
+        bool Enter(BattleState s)
+        {
             switch (s)
             {
-                case Fill:
+                case BattleState.Fill:
                     _stage.Sound(SoundFill);
                     _stage.FillBoard(_board);
                     Wait = BattleFlowSpec.FillWait;
                     break;
-                case Swap:
+                case BattleState.Swap:
                     _stage.SwapPieces(_move);
                     _board.Swap(_move);
                     Wait = BattleFlowSpec.SwapWait;
                     break;
-                case SwapBack:
+                case BattleState.SwapBack:
                     _stage.Sound(SoundFail);
                     _stage.SwapBack(_move);
                     _board.Swap(_move);
                     Wait = BattleFlowSpec.SwapBackWait;
                     break;
-                case Clear:
-                    if (_wave >= _waves.Count)
-                    {
-                        if (_waves.Count == 0 && Match3.Rules.HasRun(_board))
-                        {
-                            Outcome local = Match3.Rules.Settle(_board, null);
-                            _waves = local.Waves;
-                        }
-                        else
-                        {
-                            Change(Idle);
-                            return;
-                        }
-                    }
-                    _stage.ClearWave(_waves[_wave], _wave, Side);
-                    Wait = BattleFlowSpec.ClearWait;
-                    break;
-                case Drop:
+                case BattleState.Clear:
+                    return EnterClear();
+                case BattleState.Drop:
                     Wave w = _waves[_wave++];
                     _stage.DropWave(w);
-                    Wait = DropTicks(BattleBoardSpec.Cell * DropRows(w, _board.Size)) + BattleFlowSpec.DropExtra;
+                    Wait = BattlePacing.DropWait(w, _board.Size);
                     break;
-                case Turn:
-                    ShowCount();
-                    bool changed = Side != _bannerSide;
-                    if (TurnSound(changed, Kind)) _stage.Sound(SoundTurn);
-                    _bannerSide = Side;
-                    _stage.ShowTurn(Side, changed);
-                    Wait = TurnWait(Side, changed);
+                case BattleState.Turn:
+                    EnterTurn();
                     break;
-                case Input:
-                    _stage.ClockStarted(_turnStart, _turnMs);
-                    if (AutoActive && Side == 0) AutoDelay = AutoWait();
+                case BattleState.Input:
+                    _stage.ClockStarted(_clock.StartTick, _clock.TurnMs);
+                    if (AutoActive && Side == 0) _auto.Delay = _auto.NextWait(Now);
                     break;
-                case End:
+                case BattleState.End:
                     Wait = BattleFlowSpec.End.PauseTicks;
                     break;
-                case NewBoard:
+                case BattleState.NewBoard:
                     _stage.Sound(SoundFill);
                     _stage.ClearBoard(_board);
                     Wait = BattleFlowSpec.ClearBoardWait;
                     break;
-                case NoMove:
+                case BattleState.NoMove:
                     _stage.ShowNoMoves();
                     Wait = BattleFlowSpec.NoMoveWait;
                     break;
-                case Leave:
+                case BattleState.Leave:
                     Wait = BattleFlowSpec.End.LeaveTicks;
                     break;
-                case Skill:
-                    Wait = CastWait(_active.Skill, _stage.CastSkill(_active));
+                case BattleState.Skill:
+                    Wait = BattlePacing.CastWait(_active!.Skill, _stage.CastSkill(_active));
                     break;
             }
-            Entered?.Invoke(s);
+            return true;
+        }
+
+        /// <summary>Đợt ăn quân kế; hết đợt thì về Idle (false). Không có đợt nào mà bàn còn hàng ba thì tự tính trên bàn.</summary>
+        bool EnterClear()
+        {
+            if (_wave >= _waves.Count)
+            {
+                if (_waves.Count == 0 && Match3.Rules.HasRun(_board))
+                {
+                    Outcome local = Match3.Rules.Settle(_board, null);
+                    _waves = local.Waves;
+                }
+                else
+                {
+                    Change(BattleState.Idle);
+                    return false;
+                }
+            }
+            _stage.ClearWave(_waves[_wave], _wave, Side);
+            Wait = BattleFlowSpec.ClearWait;
+            return true;
+        }
+
+        void EnterTurn()
+        {
+            ShowCount();
+            bool changed = Side != _bannerSide;
+            if (BattlePacing.TurnSound(changed, Kind)) _stage.Sound(SoundTurn);
+            _bannerSide = Side;
+            _stage.ShowTurn(Side, changed);
+            Wait = BattlePacing.TurnWait(Side, changed);
         }
 
         // docs/app/battle-screen.md#còn-n-lượt
@@ -693,30 +652,5 @@ namespace Games.Core.Battle.Rules
             _stage.ShowCount(Side, _turnsLeft);
             _turnsLeft--;
         }
-
-        public int TurnsLeft => _turnsLeft;
-
-        // docs/app/battle-skills.md#nhịp-tự-chơi
-        /// <summary>Tự đánh đi sau <see cref="BattleFlowSpec.Auto.MoveMs"/> kể từ lúc bàn nhận nước (rơi xong, hiện xong chữ lượt), và không
-        /// sớm hơn mốc của game gốc sau gói kết quả đổi viên trước (<c>sqa.a7</c>).</summary>
-        int AutoWait()
-        {
-            int ticks = Ceil(BattleFlowSpec.Auto.MoveMs);
-            if (_resultTick != NoResult)
-                ticks = Math.Max(ticks, _resultTick + Ceil(BattleFlowSpec.Auto.AfterResultMs + BattleFlowSpec.Auto.GapMs) - Now);
-            return Math.Max(1, ticks);
-        }
-
-        static int Ceil(int ms) => (ms + BattleFlowSpec.TickMs - 1) / BattleFlowSpec.TickMs;
-
-        // docs/app/battle-screen.md#máy-trạng-thái-sqnc
-        public static int TurnWait(int side, bool changed) =>
-            side == 1 ? BattleFlowSpec.TurnWaitMob : changed ? BattleFlowSpec.TurnWaitPlayer : 0;
-
-        // docs/app/battle-screen.md#biển-báo-lượt-commhosqd
-        public static bool TurnBanner(bool changed, int kind) => changed && Array.IndexOf(BattleFlowSpec.NoBannerKinds, kind) < 0;
-
-        // docs/app/battle-screen.md#lượt-của-đối-thủ
-        public static bool TurnSound(bool changed, int kind) => changed && kind != BattleFlowSpec.NoTurnSoundKind;
     }
 }

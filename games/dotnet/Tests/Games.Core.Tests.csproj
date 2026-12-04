@@ -109,6 +109,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/SidePanelViewTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/SkillScriptTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/SkillSelectTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/SoundSettingsTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/SkillTabWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/SmithTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/StageSizeTests.cs" />

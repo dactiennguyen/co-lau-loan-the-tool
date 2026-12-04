@@ -5,6 +5,7 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
+use game_core::admin::{AdminError, AdminText};
 use game_core::data::Catalog;
 use game_core::gear;
 use game_core::market::Listing;
@@ -177,7 +178,7 @@ pub(crate) async fn players(
     QueryArg(q): QueryArg<SearchQ>,
 ) -> ApiResult<Page<PlayerRow>> {
     if q.q.chars().count() > 50 {
-        return Err(ApiError::invalid("Chuỗi tìm dài quá (tối đa 50 ký tự)"));
+        return Err(ApiError::invalid(AdminError::SearchTooLong { max: 50 }));
     }
     let pq = PageQ {
         limit: q.limit,
@@ -186,7 +187,7 @@ pub(crate) async fn players(
     let (limit, offset) = (pq.limit(game_storage::LIST_MAX), pq.offset());
     if let (Some(lo), Some(hi)) = (q.min_level, q.max_level) {
         if lo > hi {
-            return Err(ApiError::invalid("Cấp từ phải ≤ cấp tới"));
+            return Err(ApiError::invalid(AdminError::LevelOrder));
         }
     }
     let sort = match q.sort.as_deref().unwrap_or("id") {
@@ -194,9 +195,10 @@ pub(crate) async fn players(
         "level" => PlayerSort::LevelDesc,
         "-level" => PlayerSort::LevelAsc,
         s => {
-            return Err(ApiError::invalid(format!(
-                "sort không có: {s} (id, level, -level)"
-            )))
+            return Err(ApiError::invalid(AdminError::BadSort {
+                sort: s.to_string(),
+                options: "id, level, -level".into(),
+            }))
         }
     };
     let filter = PlayerFilter {
@@ -233,7 +235,7 @@ pub(crate) async fn players(
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct LineOut {
-    pub stat: &'static str,
+    pub stat: String,
     pub base: u32,
     pub plus: u32,
     /// Dòng tính bằng % (`Stat::percent`): admin hiện "Sinh lực 3%" cho khỏi lẫn với Sinh lực cộng thẳng.
@@ -285,7 +287,7 @@ pub(crate) fn item_out(
         lines: gear::lines(cat, item_id, roll, quality, plus)
             .into_iter()
             .map(|l| LineOut {
-                stat: l.stat.name(),
+                stat: game_i18n::vi(&l.stat),
                 base: l.base,
                 plus: l.plus,
                 pct: l.stat.percent(),
@@ -322,7 +324,7 @@ pub fn worn_out(cat: &Catalog, e: &Equipped) -> ItemOut {
 #[serde(rename_all = "camelCase")]
 pub struct StatsOut {
     pub potentials: [u32; 4],
-    pub potential_names: [&'static str; 4],
+    pub potential_names: [String; 4],
     pub alloc: [u16; 4],
     pub attack: u32,
     pub defense: u32,
@@ -448,7 +450,7 @@ pub struct PlayerOut {
     pub account: AccountOut,
 }
 
-fn date(d: Option<game_core::rules::Date>) -> Option<String> {
+fn date(d: Option<game_core::common::Date>) -> Option<String> {
     d.map(|d| format!("{:04}-{:02}-{:02}", d.year, d.month, d.day))
 }
 
@@ -480,7 +482,7 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
         live: None,
         stats: StatsOut {
             potentials: s.potentials,
-            potential_names: game_core::model::STATS,
+            potential_names: game_core::model::STATS.map(|s| game_i18n::vi(&s)),
             alloc: c.alloc,
             attack: s.attack,
             defense: s.defense,
@@ -496,9 +498,14 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
             .iter()
             .map(|k| SkillOut {
                 id: k.skill_id,
-                name: cat
-                    .skill(k.skill_id)
-                    .map_or_else(|| format!("Kỹ năng #{}", k.skill_id), |d| d.name.clone()),
+                name: cat.skill(k.skill_id).map_or_else(
+                    || {
+                        game_i18n::vi(&AdminText::SkillNumber {
+                            id: k.skill_id.into(),
+                        })
+                    },
+                    |d| d.name.clone(),
+                ),
                 level: k.level,
             })
             .collect(),
@@ -510,8 +517,14 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
                 let step = def.and_then(|d| d.steps.get(q.step as usize));
                 QuestOut {
                     id: q.quest_id,
-                    name: def
-                        .map_or_else(|| format!("Nhiệm vụ #{}", q.quest_id), |d| d.name.clone()),
+                    name: def.map_or_else(
+                        || {
+                            game_i18n::vi(&AdminText::QuestNumber {
+                                id: q.quest_id.into(),
+                            })
+                        },
+                        |d| d.name.clone(),
+                    ),
                     step: q.step,
                     steps: def.map_or(0, |d| d.steps.len()),
                     step_text: step.map_or_else(String::new, |s| s.text().to_string()),
@@ -557,7 +570,7 @@ pub(crate) async fn player(
     PathArg(id): PathArg<i64>,
 ) -> ApiResult<PlayerOut> {
     let Some((acc, p)) = a.shared.store.player(id).await? else {
-        return Err(ApiError::not_found(format!("Không có nhân vật {id}")));
+        return Err(ApiError::not_found(AdminError::NoCharacter { id }));
     };
     let mut out = player_out(&a.shared.cat(), &acc, &p, a.now());
     out.online = a.shared.presence.is_online(id);
@@ -603,7 +616,7 @@ pub(crate) async fn stuck(State(a): State<Admin>) -> ApiResult<Vec<StuckRow>> {
                 let text = def.and_then(|d| d.steps.get(r.step as usize)).map_or_else(
                     || {
                         if def.is_some_and(|d| d.steps.len() == r.step as usize) {
-                            "Xong các bước, chờ nhận thưởng".to_string()
+                            game_i18n::vi(&AdminText::QuestAwaitingReward)
                         } else {
                             String::new()
                         }
@@ -612,8 +625,14 @@ pub(crate) async fn stuck(State(a): State<Admin>) -> ApiResult<Vec<StuckRow>> {
                 );
                 StuckRow {
                     quest_id: r.quest_id,
-                    name: def
-                        .map_or_else(|| format!("Nhiệm vụ #{}", r.quest_id), |d| d.name.clone()),
+                    name: def.map_or_else(
+                        || {
+                            game_i18n::vi(&AdminText::QuestNumber {
+                                id: r.quest_id.into(),
+                            })
+                        },
+                        |d| d.name.clone(),
+                    ),
                     step: r.step,
                     step_text: text,
                     players: r.players,
@@ -681,14 +700,15 @@ pub(crate) async fn logs(
         ("target", &q.target),
     ] {
         if v.chars().count() > 100 {
-            return Err(ApiError::invalid(format!(
-                "{name} dài quá (tối đa 100 ký tự)"
-            )));
+            return Err(ApiError::invalid(AdminError::FieldTooLong {
+                field: name.to_string(),
+                max: 100,
+            }));
         }
     }
     if let (Some(f), Some(t)) = (q.from, q.to) {
         if f >= t {
-            return Err(ApiError::invalid("from phải trước to"));
+            return Err(ApiError::invalid(AdminError::FromBeforeTo));
         }
     }
     let filter = AuditFilter {
@@ -737,7 +757,7 @@ pub(crate) struct ItemsQ {
 pub struct ItemDefOut {
     pub id: u32,
     pub name: String,
-    pub kind: &'static str,
+    pub kind: String,
     pub stack: u16,
     pub level: u16,
     pub rollable: bool,
@@ -751,7 +771,7 @@ pub struct ItemDefOut {
 /// (`wallet::MONEY_*`), không có trong bảng vật phẩm.
 pub(crate) fn item_name(cat: &Catalog, id: u32) -> String {
     match (cat.item(id), Currency::of_item(id)) {
-        (None, Some(c)) => c.name().to_string(),
+        (None, Some(c)) => game_i18n::vi(&c),
         _ => cat.item_name(id),
     }
 }
@@ -760,8 +780,8 @@ pub(crate) fn item_name(cat: &Catalog, id: u32) -> String {
 fn money_def(c: Currency) -> ItemDefOut {
     ItemDefOut {
         id: c.item_id(),
-        name: c.name().to_string(),
-        kind: "Tiền",
+        name: game_i18n::vi(&c),
+        kind: game_i18n::vi(&AdminText::KindMoney),
         stack: 1,
         level: 0,
         rollable: false,
@@ -770,19 +790,22 @@ fn money_def(c: Currency) -> ItemDefOut {
     }
 }
 
-pub fn item_kind(cat: &Catalog, id: u32) -> &'static str {
-    let Some(d) = cat.item(id) else { return "" };
-    if d.equip.is_some() {
-        "Trang bị"
+pub fn item_kind(cat: &Catalog, id: u32) -> String {
+    let Some(d) = cat.item(id) else {
+        return String::new();
+    };
+    let kind = if d.equip.is_some() {
+        AdminText::KindGear
     } else if d.stone > 0 {
-        "Đá"
+        AdminText::KindStone
     } else if d.charm > 0 {
-        "Bùa"
+        AdminText::KindCharm
     } else if d.use_effect.is_some() {
-        "Dùng được"
+        AdminText::KindUsable
     } else {
-        "Khác"
-    }
+        AdminText::KindOther
+    };
+    game_i18n::vi(&kind)
 }
 
 /// Tối đa 50 món theo mã hay tên (không phân biệt hoa thường, có chứa).
@@ -931,11 +954,11 @@ pub(crate) async fn market(
     };
     let (limit, offset) = (pq.limit(game_storage::LIST_MAX), pq.offset());
     if q.seller.chars().count() > 50 {
-        return Err(ApiError::invalid("Tên người bán dài quá (tối đa 50 ký tự)"));
+        return Err(ApiError::invalid(AdminError::SellerTooLong { max: 50 }));
     }
     if let (Some(lo), Some(hi)) = (q.min_price, q.max_price) {
         if lo > hi {
-            return Err(ApiError::invalid("Giá từ phải ≤ giá tới"));
+            return Err(ApiError::invalid(AdminError::PriceOrder));
         }
     }
     let sort = match q.sort.as_deref().unwrap_or("new") {
@@ -943,9 +966,10 @@ pub(crate) async fn market(
         "price" => ListingSort::PriceAsc,
         "-price" => ListingSort::PriceDesc,
         s => {
-            return Err(ApiError::invalid(format!(
-                "sort không có: {s} (new, price, -price)"
-            )))
+            return Err(ApiError::invalid(AdminError::BadSort {
+                sort: s.to_string(),
+                options: "new, price, -price".into(),
+            }))
         }
     };
     let now = a.now();

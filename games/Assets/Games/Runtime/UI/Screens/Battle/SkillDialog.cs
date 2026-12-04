@@ -14,7 +14,7 @@ namespace Games.UI.Screens
         public static GameObject Open(Transform parent, Fighter player, SkillTree tree, Func<int, bool> use)
         {
             var learned = new List<int>();
-            foreach (int id in player.Skills) if (id > 0) learned.Add(id);
+            foreach (FighterSkill s in player.Skills) if (s.Id > 0) learned.Add(s.Id);
             Transform overlay = UiKit.Overlay(parent);
             Image block = UiKit.Image("Skill Dialog", overlay, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);

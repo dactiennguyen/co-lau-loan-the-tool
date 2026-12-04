@@ -1,0 +1,18 @@
+# Lật hình may mắn (docs/rules/lucky.md).
+# Lỗi: core::lucky::LuckyError; thông báo và chữ của gói LuckyResult: core::lucky::LuckyNotice.
+[lucky]
+no_ticket = "Bạn không có %{ticket}"
+need_tickets = "Cần ít nhất %{need} %{ticket} để lật x%{need}"
+daily_full = "Hôm nay bạn đã lật đủ %{max} lượt, hãy quay lại vào ngày mai"
+# Câu client hiện khi chưa chọn ô (`sqcp.h`/`sqcp.i`); server dùng cho ô ngoài lưới.
+pick = "Vui lòng chọn 1 ô để lật"
+closed = "Sự kiện Lật hình may mắn chưa mở"
+bad_mode = "Không thể thực hiện"
+failed = "Không lật được"
+
+# Câu đầu của chữ kết quả (`com.mh.s.sqs.a`).
+received = "Bạn nhận được: %{list}"
+# Một dòng của %{list} (LuckyRow), nối bằng common.list_*.
+row = "%{name} x%{qty}"
+# %{reason}: câu của lỗi ở lượt không nhận được.
+stopped = "%{reason}. Đã dừng sau %{after} lượt"

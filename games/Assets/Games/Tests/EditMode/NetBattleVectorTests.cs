@@ -49,8 +49,8 @@ namespace Games.Tests
             Assert.AreEqual(BattleMessages.Cells, s.Board.Length);
             Assert.IsTrue(s.Board.All(v => v >= Piece.Sword), "bàn mới không có ô trống");
 
-            BattleStart b = RemoteBattle.ToStart(s);
-            Assert.AreEqual((RemoteBattle.PlayerId, RemoteBattle.MobId), (b.Player.Id, b.Opponent.Id));
+            BattleStart b = BattleWireMapper.ToStart(s);
+            Assert.AreEqual((BattleWireMapper.PlayerId, BattleWireMapper.MobId), (b.Player.Id, b.Opponent.Id));
             Assert.AreEqual((60, 80, 0, 100, RemoteBattleSpec.RageFull), (b.Player.Hp, b.Player.HpMax, b.Player.Mana, b.Player.ManaMax, b.Player.PowerMax));
             Assert.IsTrue(b.Opponent.IsMob);
             Assert.AreEqual(1234, b.Opponent.Sprite, "hình quái theo server");
@@ -102,14 +102,14 @@ namespace Games.Tests
                 bytes[at] = v;
                 BattleTurnInfo t = BattleMessages.Turn(bytes);
                 Assert.AreEqual((missed, blocked), (t.Missed, t.Blocked), $"byte {v}");
-                Assert.AreEqual(flag, RemoteBattle.Result(t).ColorFlag);
+                Assert.AreEqual(flag, BattleWireMapper.Result(t).ColorFlag);
             }
         }
 
         // Như BattleFlow: đổi chỗ (nước) hay phá ô (kỹ năng), rồi rơi theo danh sách server; xếp lại thì lấy bàn mới.
         static void Replay(Board board, BattleOutcomeInfo o, string what)
         {
-            MoveResult r = RemoteBattle.Result(o);
+            MoveResult r = BattleWireMapper.Result(o);
             if (o is BattleTurnInfo t) board.Swap(t.Move);
             if (r.Fire)
                 foreach (int cell in r.Cells) board[cell] = Piece.FireSword;
@@ -125,17 +125,17 @@ namespace Games.Tests
         [Test]
         public void Battle_results_become_client_moves()
         {
-            MoveResult t = RemoteBattle.Result(BattleMessages.Turn(V("s2c BattleTurn", Opcodes.S2C.BattleTurn).Bytes));
+            MoveResult t = BattleWireMapper.Result(BattleMessages.Turn(V("s2c BattleTurn", Opcodes.S2C.BattleTurn).Bytes));
             Assert.AreEqual((0, 1, false), (t.Side, t.NextSide, t.End));
             Assert.AreEqual(2, t.Units.Count);
-            Assert.AreEqual(RemoteBattle.PlayerId, t.Units[0].Id, "bên ra đòn trước, mang sát thương");
+            Assert.AreEqual(BattleWireMapper.PlayerId, t.Units[0].Id, "bên ra đòn trước, mang sát thương");
             Assert.AreEqual(UnitChange.Same, t.Units[1].Damage);
 
-            MoveResult mob = RemoteBattle.Result(BattleMessages.Turn(V("s2c BattleTurn(mob)", Opcodes.S2C.BattleTurn).Bytes));
-            Assert.AreEqual(RemoteBattle.MobId, mob.Units[0].Id);
+            MoveResult mob = BattleWireMapper.Result(BattleMessages.Turn(V("s2c BattleTurn(mob)", Opcodes.S2C.BattleTurn).Bytes));
+            Assert.AreEqual(BattleWireMapper.MobId, mob.Units[0].Id);
 
             BattleCastInfo ci = BattleMessages.Cast(V("s2c BattleCast", Opcodes.S2C.BattleCast).Bytes);
-            MoveResult c = RemoteBattle.Result(ci);
+            MoveResult c = BattleWireMapper.Result(ci);
             Assert.AreEqual((1000, false), (c.Skill, c.Fire));
             CollectionAssert.AreEqual(ci.Cells, c.Cells);
             // Hỏa Cầu Thuật phá vùng 2 × 2: mỗi điểm neo là ô trên trái của một vùng nằm trọn trong các ô bị phá.
@@ -143,10 +143,10 @@ namespace Games.Tests
             foreach (int a in c.Targets)
                 foreach (int cell in new[] { a, a + 1, a + 8, a + 9 }) CollectionAssert.Contains(c.Cells, cell);
 
-            MoveResult end = RemoteBattle.Result(BattleMessages.Turn(V("s2c BattleTurn(end)", Opcodes.S2C.BattleTurn).Bytes));
+            MoveResult end = BattleWireMapper.Result(BattleMessages.Turn(V("s2c BattleTurn(end)", Opcodes.S2C.BattleTurn).Bytes));
             Assert.AreEqual((true, -1), (end.End, end.NextSide));
 
-            MoveResult shuffled = RemoteBattle.Result(BattleMessages.Turn(V("s2c BattleTurn(reshuffle)", Opcodes.S2C.BattleTurn).Bytes));
+            MoveResult shuffled = BattleWireMapper.Result(BattleMessages.Turn(V("s2c BattleTurn(reshuffle)", Opcodes.S2C.BattleTurn).Bytes));
             Assert.AreEqual(BattleMessages.Cells, shuffled.Reshuffle.Length);
         }
 

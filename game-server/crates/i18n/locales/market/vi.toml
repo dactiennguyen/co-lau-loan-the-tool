@@ -4,6 +4,13 @@
 no_category = "Không có mục này"
 no_sort = "Không có cách xếp này"
 query_too_long = "Từ khoá tìm tối đa %{max} ký tự"
+bad_price = "Giá bán phải từ %{min} tới %{max} Xu"
+no_bag_item = "Ô túi không có vật phẩm"
+not_enough_qty = "Không đủ số lượng để rao bán"
+not_listable = "Vật phẩm không thể rao bán!"
+too_many_listings = "Chỉ được rao bán tối đa %{max} vật phẩm"
+own_listing = "Không thể mua vật phẩm của chính mình"
+gone = "Vật phẩm không còn trên chợ"
 
 listed = "Rao bán vật phẩm thành công"
 # Thu hồi mà túi đầy: món về hòm thư [Đoán].
@@ -17,6 +24,17 @@ rules = "Phí đăng bán %{fee} Xu, bán trong %{hours} giờ, phí chợ %{per
 selling = "Đang bán"
 
 # Tên mục (mã mục 0–8).
+# Thư Chợ trời gửi (MarketMail): dịch lúc tạo thư, database lưu câu đã dịch.
+[market.mail]
+cancel_title = "Chợ trời: thu hồi vật phẩm"
+cancel_body = "Rương đã đầy, %{item} x%{qty} thu hồi từ Chợ trời được gửi về hộp thư."
+sold_title = "Chợ trời: đã bán vật phẩm"
+sold_body = "%{item} x%{qty} đã bán được %{price} Xu. Phí chợ %{percent}%: %{fee} Xu, thực nhận %{net} Xu."
+expired_title = "Chợ trời: vật phẩm hết hạn"
+expired_body = "%{item} x%{qty} không bán được trong 24 giờ, vật phẩm được gửi trả về hộp thư."
+removed_title = "Chợ trời: vật phẩm bị gỡ"
+removed_body = "%{item} x%{qty} đã bị quản trị viên gỡ khỏi Chợ trời, vật phẩm được gửi trả về hộp thư."
+
 [market.category]
 weapon = "Vũ Khí"
 hat = "Nón"

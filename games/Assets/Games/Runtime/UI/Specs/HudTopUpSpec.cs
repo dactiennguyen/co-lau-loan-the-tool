@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -57,7 +58,7 @@ namespace Games.UI.Specs
             public const float CloseInset = 40, CloseRise = 18, CloseSize = 44;
             public const float ScrollX = 22, ScrollTrim = 44, ScrollDy = 44;
             public const float Head = 78, CardTop = 10, Columns = 3, MaxCard = 150, MinGap = 6, MaxGap = 24, RowGap = 6, MinCardH = 272, MaxCardH = 316;
-            public const string Have = "Số dư:";
+            public static string Have => L.T("topup.balance");
             public static readonly Rect HaveLabel = new Rect(0, 4, 108, 26.5f);
             public const float HaveValueX = 118, NoteMid = 58;
             public const float TroughInset = 2;

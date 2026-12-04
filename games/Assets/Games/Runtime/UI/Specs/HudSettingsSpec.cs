@@ -1,3 +1,4 @@
+using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -54,9 +55,10 @@ namespace Games.UI.Specs
         public static readonly Rect MoveSegments = new Rect(128, 20, 236, 34);
         public static readonly Rect OrientationSegments = new Rect(128, 88, 236, 34);
         // Ảnh máy 03/12 (captures/portrait-2026-12-03/L-orient-prompt.png, P-orient-back.png); chữ trong binary bị mã hoá.
-        public const string RestartPortrait = "Cần mở lại game để chuyển sang màn hình dọc.\nThoát game ngay?";
-        public const string RestartLandscape = "Cần mở lại game để chuyển sang màn hình ngang.\nThoát game ngay?";
-        public const string RestartQuit = "Thoát", RestartCancel = "Hủy";
+        public static string RestartPortrait => L.T("settings.restart.portrait");
+        public static string RestartLandscape => L.T("settings.restart.landscape");
+        public static string RestartQuit => L.T("common.button.quit");
+        public static string RestartCancel => L.T("common.button.cancel");
         public static readonly Rect TimeSegments = new Rect(12, 174, 468, 34);
 
         // docs/remake/portrait-mode.md#cửa-sổ: e.sqgr khi dọc (Frida P-settings.tw.log 03/12, stage 500×1068): khung 0,22 500×1018,
@@ -67,7 +69,7 @@ namespace Games.UI.Specs
             public const float BodyX = 20, BodyY = 50, BodyW = 460, BodyBottom = 30;
             public static readonly Rect TimeSegments = new Rect(12, 174, 448, 34);
             public const int BoardMax = 110;
-            public const string BoardMark = "tối đa 110 %";
+            public static string BoardMark => L.T("settings.battle.board_mark_portrait");
             public const float SliderNarrow = 20;
         }
 

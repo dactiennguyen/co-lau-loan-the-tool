@@ -37,7 +37,7 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   Đồ mẫu mã 1–4 của server (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có trong bảng vật phẩm của game:
   client tự dựng định nghĩa (dùng được, mặc được) và hiện tên server gửi, không có hình.
 - **Bước 4 phần lớn xong 02/12** (test với server thật: đánh hết một trận với Gà Điên, 107 lượt kết quả, 51 lần CRC bàn
-  khớp; bị từ chối kỹ năng chưa học; Đầu hàng; chưa thử bằng tay trong Play mode): `RemoteBattle` + `RemoteBattleSource`
+  khớp; bị từ chối kỹ năng chưa học; Đầu hàng; chưa thử bằng tay trong Play mode): `RemoteBattleSession` + `RemoteBattleSource`
   thay trận giả ở chế độ Online, `BattleFlow`/màn trận không đổi. Vector byte cho 14 gói trận (chuỗi lượt liên tiếp trên
   cùng một bàn: lượt mình, lượt quái, kỹ năng phá ô, lượt cuối, xếp lại bàn), client chơi lại viên rơi ra đúng CRC của
   server. **Còn / cần quyết:** server chỉ cho thách đấu khi đứng cách điểm sinh cố định của quái tối đa 96 đơn vị, còn

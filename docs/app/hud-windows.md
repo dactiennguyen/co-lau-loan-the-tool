@@ -249,6 +249,11 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   ở (thư.x + 44 − 14 + 2, thư.y − 2): (750, 12) hoặc (800, 12). Unity: cờ `HudState.TopUpButton` (mặc định true vì chưa có nguồn cho
   `IapController.a()`); `HudCluster.Show` ẩn nút nạp và đặt thư, chấm theo `HudLogic.MailX/MailDot` (`HudClusterSpec.Round.MailXNoTopup`,
   `DotDx`, `DotDy`).
+  **Tắt nạp (project, 04/12):** máy chủ chưa có nạp nên `HudState.TopUpEnabled` mặc định false (như `IapController.a()` = 0) và ẩn mọi
+  lối vào Nạp Lượng: nút Nạp trên HUD (`HudLogic.TopUpShown` = `TopUpEnabled && TopUpButton`, thư dời sang 768), mục "Nạp Lượng" trong
+  Menu (BXH lùi vào cột 2), nút + cạnh Xu và Xu khóa ở Bản thân, tab "Nạp đầu" của Phúc lợi; đập trứng thiếu Xu chỉ báo
+  "Bạn không đủ Xu để đập trứng" (`ItemActionSpec.OpenFee.NoXuNoTopUpText`) thay cho câu hỏi nạp. Lệnh dev `nap` vẫn mở được cửa sổ;
+  mock (`Editor/UiMock.Hud.cs`) bật cờ để so với game gốc.
 - <a id="mũi-tên-ô-khu"></a>**Mũi tên ô Khu** (xác minh lần 2, 01/12): `sqfq.j()` (0x39304c0, giả lập) = `sqae.a().o() == null &&
   !sqai.a(sqm.b(), squd.d)`. `com.mh.ad.sqai.a(sqm, mã)` (0x2241acc) = `sqm != null && sqm.a(mã)`; `com.mh.ad.sqm.a(int)` (0x21eea9c,
   giả lập) là "mã có trong mảng `p`" (p = {5, 7, 9}: 5, 7, 9 → true, 8, 0 → false; p rỗng → false). `sqm` dựng từ gói cấu hình
@@ -381,7 +386,7 @@ Màu chữ đo được [Đo-ảnh]:
 ## Nạp Lượng (com.g.g.sqag)
 
 - **Mở từ:** nút Nạp trên HUD (`btn_topup`), Menu → Nạp Lượng (id 18, chỉ khi bật IAP), nút + cạnh Xu trong Bản thân.
-  Remake: `HudWindows.TopUp()`, mock `hud-nap`.
+  Remake: `HudWindows.TopUp()`, mock `hud-nap`. Bản làm lại đang tắt nạp nên ẩn cả ba lối vào (xem [nút nạp ẩn](#nút-nạp-ẩn)).
 - **Lớp:** `com.g.g.sqag` kế thừa `com.g.g.sqf`, cùng lớp nền với Phúc lợi: khung thiết kế 1000 × 590 thu theo màn [Đo-bin Java].
   Nạp **không có tab bên phải** [Đo-ảnh p16].
 - **Khung** [Đo-ảnh p16]:
@@ -1025,7 +1030,7 @@ x = bx · K − 102, đỉnh = 500 − (by + h) · K − 7 (gốc nội dung `Hu
 | Ô tiền | `com.g.t.sqdn.a(Batch, x, y, w, Z)` 0x381c0c4 từ `sqca.draw`: ba ô `box_money` (`sqk.aV`, 12) rộng (w − 20) / 3, cao 32, cách 10; trên máy ô đầu (122, 30), rộng 160, bước 170 | giả lập `sqdn.a4/a12/a9`; khớp ba chữ Frida | `Money.X/Y/W/H/Step` |
 | Icon tiền | `sqj.b(Batch, sqh.E/F/D, x + 6, y + (32 − h) / 2)`; cỡ `sqj.c/d` = nửa ảnh CDN, cắt số: Xu 24 × 23, Xu khóa 26 × 25, Lượng 33 × 19 (ba chữ Frida 155 / 327 / 504 chỉ khớp với 24, 26, 33) | giả lập + Frida | `Money.XuIcon…` |
 | Số tiền | regular16 màu `sqdn.i` (Frida 000000), x = ô + 6 + rộng icon + 3, đỉnh = ô + 6 (giữa ô 32) | giả lập; Frida (155, 56) / (327, 56) / (504, 56) | `Money.ValueDx/Dy` |
-| Nút + | actor `com.g.f.sqa` 40 × 40 ở (phải ô − 26, …) (`a(F,F,F)` 0x2e80f2c: x = round(a0 − 26), y = round(a1 + a2/2 − 20)); ảnh `btn_coin_plus` 24 × 24 ở actor + 8 (`a(Batch)` 0x2e8169c) | giả lập; treewalk (253,4 / 421,6; 428,3) | ảnh (phải ô − 18, đỉnh ô − 2), vùng chạm 40 |
+| Nút + | actor `com.g.f.sqa` 40 × 40 ở (phải ô − 26, …) (`a(F,F,F)` 0x2e80f2c: x = round(a0 − 26), y = round(a1 + a2/2 − 20)); ảnh `btn_coin_plus` 24 × 24 ở actor + 8 (`a(Batch)` 0x2e8169c) | giả lập; treewalk (253,4 / 421,6; 428,3) | ảnh (phải ô − 28, đỉnh ô + 4), vùng chạm 40 cùng tâm: nằm gọn trong ô theo người dùng 04/12 (gốc: phải ô − 18 thò ra 6, ngang đỉnh ô − 2 cao hơn tâm 6); chỉ hiện khi bật nạp |
 | Tab | TextButton 116 × 32 ở x 487 + 116,8n (stage), y 48,6; chữ chelthmbd16 | treewalk | `TabX` 385, `TabStep` 116,8, `TabY` 41,6 |
 | Khung lưới / trang | ScrollPane (378,1; 80,3 stage) 575 × 353 | treewalk | `PagePanel` (276,1; 73,3) 569,1 × 349,4 |
 | Nút Sắp xếp | `sqff` 140 × 42 (808,6; 433,7); chữ chelthmbd16 tâm 887 | treewalk + Frida | đã khớp (`Bag.SortButton`) |
@@ -1883,7 +1888,7 @@ Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [
 | Tim vỡ | không có | `broken_heart` 14 × 12 góc trên-phải cách 3 khi `durability` = 0 và độ bền tối đa > 0 | `HudWindows.ItemSlot` |
 | Nền ô theo phẩm chất | không vẽ | không vẽ (nền nằm trong icon, theo loại món) | không sửa |
 | Dòng "Phẩm chất" và màu tên | hiện cho mọi món đặt được vào ô trang bị (cả cánh, thú cưng, danh hiệu); phẩm chất ngoài 0…3 vẫn ghi "Thường" | chỉ loại 0, 1, 2, 3, 8, 9 **và** phẩm chất 0…3 (`sqm.a`); không thì không có dòng, tên màu 0b1b59 | `ItemSlotRules.HasQuality`, `ItemSpec.Quality`, `ItemInfoWindow` (đã sửa 30/11) |
-| Phẩm chất mặc định | 0 (Thường) | −1 (`sqf.E`, `sqq.y`) | `ItemStack.Quality`, `MarketItem.Quality` = `ItemSpec.Quality.None` (đã sửa 30/11) |
+| Phẩm chất mặc định | 0 (Thường) | −1 (`sqf.E`, `sqq.y`) | `ItemStack.Quality`, `MarketItem.Quality` = `Quality.None` (đã sửa 30/11; enum `Games.Core.Common.Quality` từ 04/12) |
 | Tên món ở hàng Chợ trời | không có " +N" | `sqr.b + " +" + x` khi x ≥ 1 | `ItemSlotRules.Title` trong `MarketWindow` (đã sửa 30/11) |
 | Ô món ở hàng Chợ trời | thẻ trắng `RowCard`, icon thu 0,8 | `slot_empty` rồi icon cả ô (cùng `sqg.a` như túi) | `HudWindows.ItemCell` (đã sửa 30/11) |
 | Bảng chi tiết món Chợ trời (`com.g.a.sqb`, tên màu theo `sqq.y`) | dùng chung bảng túi `ItemInfo` (ô giữa, tên dưới ô, có dòng bộ đồ, không có ô giá/thời gian/người bán) | ô trái, tên bên phải, khung `row_card` Giá bán / Thời gian còn / Người bán, không có dòng bộ đồ | đã sửa 03/12: `MarketInfo`, mục [Bảng chi tiết món Chợ trời](#bảng-chi-tiết-món-chợ-trời-comgasqb) |

@@ -1,5 +1,6 @@
 //! Chợ trời của `MemoryStore`: chỉ giữ món đang bán.
 
+use game_core::action::{CommonError, Translate};
 use game_core::data::Catalog;
 use game_core::mail::Mail;
 use game_core::market::*;
@@ -26,7 +27,7 @@ impl MemoryStore {
     where
         F: FnOnce(&mut Character, &mut Vec<BagItem>, &mut MemoryMarket) -> Done + Send + 'a,
     {
-        let mut out = Err(String::new());
+        let mut out = Err(CommonError::ServerError.into());
         self.update_player(
             id,
             Box::new(|p| {
@@ -130,12 +131,13 @@ impl MarketStore for MemoryStore {
         buyer: i64,
         id: u64,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Done, StoreError>> {
         Box::pin(self.trade(buyer, move |c, bag, m| {
-            let i = m.find(id).ok_or(GONE)?;
+            let i = m.find(id).ok_or(MarketError::Gone)?;
             let l = m.open[i].clone();
             let bag_before = bag.clone();
-            let note = buy(cat, buyer, c, bag, &l, now)?;
+            let note = buy(cat, buyer, c, bag, &l, now, text)?;
             m.open.remove(i);
             let sent = self.mail.lock().unwrap().insert(l.seller_id, note, now);
             Ok(Trade {
@@ -154,12 +156,13 @@ impl MarketStore for MemoryStore {
         seller: i64,
         id: u64,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Done, StoreError>> {
         Box::pin(self.trade(seller, move |c, bag, m| {
             let i = m.find(id).filter(|&i| m.open[i].seller_id == seller);
-            let l = m.open.remove(i.ok_or(GONE)?);
+            let l = m.open.remove(i.ok_or(MarketError::Gone)?);
             let bag_before = bag.clone();
-            let back = cancel(cat, bag, game_core::items::capacity(c), &l);
+            let back = cancel(cat, bag, game_core::items::capacity(c), &l, text);
             let sent = back.and_then(|note| self.mail.lock().unwrap().insert(seller, note, now));
             Ok(Trade {
                 mail: sent.map(|s| (seller, s)),
@@ -179,7 +182,7 @@ impl MarketStore for MemoryStore {
     ) -> BoxFuture<'_, Result<Done, StoreError>> {
         Box::pin(self.trade(seller, move |c, bag, m| {
             let i = m.find(id).filter(|&i| m.open[i].seller_id == seller);
-            let l = &mut m.open[i.ok_or(GONE)?];
+            let l = &mut m.open[i.ok_or(MarketError::Gone)?];
             extend(c, l, now)?;
             Ok(Trade {
                 listing: l.clone(),
@@ -195,6 +198,7 @@ impl MarketStore for MemoryStore {
         &'a self,
         cat: &'a Catalog,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Vec<(i64, Mail)>, StoreError>> {
         let mut m = self.market.lock().unwrap();
         let (gone, open): (Vec<Listing>, Vec<Listing>) =
@@ -204,7 +208,7 @@ impl MarketStore for MemoryStore {
         let sent: Vec<(i64, Mail)> = gone
             .iter()
             .filter_map(|l| {
-                let s = book.insert(l.seller_id, expired_mail(cat, l), now)?;
+                let s = book.insert(l.seller_id, expired_mail(cat, l, text), now)?;
                 Some((l.seller_id, s))
             })
             .collect();

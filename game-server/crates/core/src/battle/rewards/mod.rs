@@ -1,13 +1,13 @@
 //! Kết quả trận ghi vào nhân vật; hao độ bền sau trận. Luật: docs/rules/battle.md#phần-thưởng
 
-use super::{Battle, BattleResult};
-use crate::action::Outcome;
+use super::{Battle, BattleNotice, BattleResult};
+use crate::action::{CommonNotice, Outcome};
 use crate::characters;
 use crate::data::{Catalog, MobDef};
+use crate::events::{self, GameEvent};
 use crate::inventory;
 use crate::items;
 use crate::model::Player;
-use crate::quests;
 use crate::stats;
 
 /// Đồ rơi không ở đây: rơi xuống đất (`ground`).
@@ -69,18 +69,27 @@ pub fn apply_result_with(
         r.lost_exp = lose.min(c.exp);
         c.exp -= r.lost_exp;
         if !surrendered {
-            out.notices
-                .push(format!("Thua trận, mất {} kinh nghiệm", r.lost_exp));
+            out.notices.push(BattleNotice::LostExp { exp: r.lost_exp });
         }
     }
     if result != BattleResult::Won {
-        quests::battle_over(cat, p, mob.id, b.dealt, false, out);
+        let lost = GameEvent::BattleLost {
+            mob_id: mob.id,
+            dealt: b.dealt,
+        };
+        events::apply(cat, p, &lost, out);
         return r;
     }
     // Boss bản đồ người khác hạ: thắng, tính nhiệm vụ, không EXP, Xu (docs/rules/boss.md#boss-bản-đồ).
+    // `rewarded: false`: không tính Diệt quái của nhiệm vụ ngày, điểm năng động; Diệt Boss, nhiệm vụ vẫn tính.
     if world || b.no_reward {
-        quests::battle_over(cat, p, mob.id, b.dealt, true, out);
-        crate::daily::battle_won(cat, p, mob, false, out);
+        let won = GameEvent::BattleWon {
+            mob,
+            dealt: b.dealt,
+            rewarded: false,
+            now,
+        };
+        events::apply(cat, p, &won, out);
         return r;
     }
     let d = c.level as i32 - mob.level as i32;
@@ -110,21 +119,25 @@ pub fn apply_result_with(
         }
         r.xu = mob.xu + b.xu;
     } else {
-        out.notices.push(format!(
-            "Cao hơn {} quá {} cấp: không có thưởng",
-            mob.name, rules.reward_max_gap
-        ));
+        out.notices.push(BattleNotice::NoReward {
+            mob: mob.name.clone(),
+            gap: rules.reward_max_gap,
+        });
     }
     c.xu = c.xu.saturating_add(r.xu);
     if characters::gain_exp(c, r.exp, cat) > 0 {
-        out.notices.push(format!("Lên cấp {}!", p.character.level));
+        out.notices.push(CommonNotice::LevelUp {
+            level: p.character.level,
+        });
     }
-    quests::battle_over(cat, p, mob.id, b.dealt, true, out);
-    let rewarded = d <= rules.reward_max_gap as i32;
-    crate::daily::battle_won(cat, p, mob, rewarded, out);
     // Điểm năng động: trận còn cho thưởng là "quái không quá thấp so với con" (docs/rules/activity.md).
-    let today = crate::welfare::day_of(now);
-    crate::activity::battle_won(&cat.activity, &mut p.welfare.activity, today, rewarded);
+    let won = GameEvent::BattleWon {
+        mob,
+        dealt: b.dealt,
+        rewarded: d <= rules.reward_max_gap as i32,
+        now,
+    };
+    events::apply(cat, p, &won, out);
     r
 }
 

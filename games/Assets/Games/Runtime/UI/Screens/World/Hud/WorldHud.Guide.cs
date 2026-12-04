@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Skills;
 using Games.UI.Specs;
 using UnityEngine;
@@ -109,7 +110,7 @@ namespace Games.UI.Screens
         /// <summary>Cây kỹ năng của hệ nhân vật, như thẻ Kỹ năng (<c>sqio.j</c>).</summary>
         List<SkillDef> SkillTree()
         {
-            int element = Character != null && Array.IndexOf(BattleSkillSpec.Elements, Character.element) >= 0 ? Character.element : BattleSkillSpec.Elements[0];
+            int element = Character != null && BattleSkillSpec.Elements.IndexOf((Element)Character.element) >= 0 ? Character.element : (int)BattleSkillSpec.Elements[0];
             return SkillTreeData.Tree?.Tree(element);
         }
 

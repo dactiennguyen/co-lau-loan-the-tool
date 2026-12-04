@@ -47,8 +47,8 @@ pub(crate) async fn run(shared: Shared) {
                 let before = (shared.clock)().saturating_sub(keep_ms);
                 match shared.store.history_prune(before).await {
                     Ok((0, 0)) => {}
-                    Ok((b, i)) => eprintln!("lịch sử: xoá {b} trận, {i} dòng đồ cũ hơn {} ngày", keep_ms / 86_400_000),
-                    Err(e) => eprintln!("lịch sử: không dọn được: {e:?}"),
+                    Ok((b, i)) => tracing::info!("lịch sử: xoá {b} trận, {i} dòng đồ cũ hơn {} ngày", keep_ms / 86_400_000),
+                    Err(e) => tracing::error!("lịch sử: không dọn được: {e:?}"),
                 }
             }
         }
@@ -69,7 +69,7 @@ async fn write(shared: &Shared, batch: Vec<Entry>) {
         Ok(()) => shared.history.wrote(n),
         Err(e) => {
             shared.history.lost(n);
-            eprintln!("lịch sử: không ghi được {n} dòng: {e:?}");
+            tracing::error!("lịch sử: không ghi được {n} dòng: {e:?}");
         }
     }
 }

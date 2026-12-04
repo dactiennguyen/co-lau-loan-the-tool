@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Net;
 
 namespace Games.Core.Smith
@@ -101,7 +102,8 @@ namespace Games.Core.Smith
         public int Place, Slot;
         public uint ItemId;
         public string Name = "";
-        public int Quality, Plus, Element, Tier;
+        public Quality Quality;
+        public int Plus, Element, Tier;
         public List<SmithStatLine> Lines = new List<SmithStatLine>();
     }
 
@@ -263,7 +265,7 @@ namespace Games.Core.Smith
             var r = new PacketReader(payload);
             var p = new SmithPreview
             {
-                Place = r.U8(), Slot = r.U8(), ItemId = r.U32(), Name = r.Str(), Quality = r.U8(), Plus = r.U8(), Element = r.U8(), Tier = r.U16(),
+                Place = r.U8(), Slot = r.U8(), ItemId = r.U32(), Name = r.Str(), Quality = (Quality)r.U8(), Plus = r.U8(), Element = r.U8(), Tier = r.U16(),
             };
             int n = r.U8();
             for (int i = 0; i < n; i++) p.Lines.Add(new SmithStatLine(r.U8(), r.Str(), r.U32(), r.U32()));
@@ -273,7 +275,7 @@ namespace Games.Core.Smith
 
         public static byte[] Preview(SmithPreview p)
         {
-            var w = new PacketWriter().U8(p.Place).U8(p.Slot).U32(p.ItemId).Str(p.Name).U8(p.Quality).U8(p.Plus).U8(p.Element).U16(p.Tier)
+            var w = new PacketWriter().U8(p.Place).U8(p.Slot).U32(p.ItemId).Str(p.Name).U8((int)p.Quality).U8(p.Plus).U8(p.Element).U16(p.Tier)
                 .U8(p.Lines.Count);
             foreach (SmithStatLine l in p.Lines) w.U8(l.Stat).Str(l.Name).U32(l.Base).U32(l.Plus);
             return w.ToArray();

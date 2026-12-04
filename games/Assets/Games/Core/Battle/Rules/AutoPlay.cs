@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Common;
 using Games.Core.Skills;
 using TreeAuto = Games.Core.Skills.SkillTreeSpec.Auto;
 
@@ -17,7 +18,7 @@ namespace Games.Core.Battle.Rules
         /// <summary>Mức tự đánh: Thường, Thông minh (docs/app/auto-fight-levels.md).</summary>
         public int Level = AutoPlaySpec.Levels.Default;
         /// <summary>"Thứ tự ưu tiên ăn quân" của cửa sổ Tự động (mã loại quân 0…6): chỉ dùng khi hai nước bằng điểm.</summary>
-        public int[] PieceOrder = (int[])AutoPlaySpec.DefaultPieceOrder.Clone();
+        public int[] PieceOrder = AutoPlaySpec.DefaultPieceOrder.Copy();
 
         /// <summary>Trận mới, hết phiên (<c>sqa.a()</c>): quên đã uống bình máu.</summary>
         public void Clear() => PotionTaken = false;

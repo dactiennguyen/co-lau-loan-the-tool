@@ -135,7 +135,7 @@ E = sqjv.a(E)           // 0x1533364; sqjv.a(n) = n < 1 ? n : (2n + 2)/3 (0x1039
 ```
 
 - `sqjv.a` đổi số bước `A()` thành tick (3 bước mỗi 2 tick, [Nhịp bước](battle-screen.md#nhịp-bước-của-hình-sqjv)). Remake:
-  `StepPacer.Ticks`, `BattleFlow.CastWait(mã, a74)`; `BattleFlow` lấy `a74` từ `IBattleStage.CastSkill` (= `SkillPlan.Wait`).
+  `StepPacer.Ticks`, `BattlePacing.CastWait(mã, a74)`; `BattleFlow` lấy `a74` từ `IBattleStage.CastSkill` (= `SkillPlan.Wait`).
 - **`m`** (`w24`): đặt 0 trước bảng nhảy theo mã (0x1529a54). Chỉ một chỗ ghi 16: `mov w24, 0x10` 0x1530024, tới từ `b.ge` 0x152e2ec,
   tức lối ra của vòng `i ≥ số phần tử` trong nhánh **1008** (bảng nhảy `mã − 1000` ở 0x5c858a: chỉ số 8 → 0x152bed0; khối đó lấy độ dài
   mảng rồi `b 0x152e1a4` vào vòng gọi `sqnc.a(IIIIZI)` mỗi phần tử). Các nhánh khác ra ở 0x1531524/0x1531528, 0x152f0e4 hay 0x152e17c,
@@ -660,7 +660,7 @@ Theo [checklist 05](checklist/05-skill-select-logic.md#sửa-bước-4).
   `sqf.d()` = `sqf.f.e` (mặc định `sqg.e` = 2500), `z` = `sqnc.z` = `sqsz.I` = `System.currentTimeMillis()` lúc dựng mục hàng đợi của
   gói kết quả (jadx `sqsz.java:124`; gán vào `z` ở `w69` 0x156e35c và `e61` 0x154c2c0). Sau mỗi hành động `sqa.e()` 0x19afb0c đặt
   `o = 1`, `p` = giờ (gọi ở 0x12d5ddc, 0x12d6fac, 0x12d9418, 0x12da480); phiên còn tiếp thì chặn tới `giờ − p ≥ 4001` (0x19ae29c).
-  Remake: `BattleFlow.AutoWait` = `max(⌈1000/40⌉, tick nhận gói + ⌈(150 + 2500)/40⌉ − bây giờ)`, hằng ở `BattleFlowSpec.Auto`. Phần
+  Remake: `AutoDriver.NextWait` = `max(⌈1000/40⌉, tick nhận gói + ⌈(150 + 2500)/40⌉ − bây giờ)`, hằng ở `BattleFlowSpec.Auto`. Phần
   `700 + rng(0..700)` của game gốc đổi thành cố định 1000 ms (người dùng chốt 04/12, khác game gốc có chủ ý); mốc 2650 ms sau gói kết
   quả giữ như game gốc. `MoveResult.ArrivedTick` giữ tick nhận gói, chỉ gói đổi viên (không phải kỹ năng) đặt mốc. Không hiện gì trong
   lúc chờ; người chơi đánh tay không chờ. Giá trị `sqg.e` máy chủ gửi đè và độ lệch theo khung còn phải đo (`measure-todo.md`).

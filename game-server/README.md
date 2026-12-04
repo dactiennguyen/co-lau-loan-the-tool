@@ -186,6 +186,7 @@ Server đọc tham số dòng lệnh, rồi biến môi trường, rồi file `.
 | `GAME_DB_CONNECTIONS` | `10` | số nguyên 1–500: số kết nối tối đa tới PostgreSQL. Mỗi thao tác của người chơi giữ một kết nối suốt transaction, đông người thì các thao tác xếp hàng chờ kết nối; cộng với các kết nối khác phải dưới `max_connections` của PostgreSQL (mặc định 100) |
 | `GAME_BIND_ANY` | `0` | `0/1`, `true/false`, `on/off`, `yes/no`; chỉ dùng trong Docker |
 | `GAME_LOG_DAYS` | `60` | số nguyên 1–3650 |
+| `RUST_LOG` | `info` | mức log (`tracing`), ví dụ `debug`, `warn`, `game_server=debug,info`; chỉ đọc từ biến môi trường, không đọc `.env` (docs/rules/code.md#log) |
 | `GAME_ADMIN_ADDR`, `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD`, `GAME_ADMIN_UI`, `GAME_ADMIN_SWAGGER`, `GAME_ADMIN_JWT_SECRET` | không mở cổng quản trị | bảng trên; tên và mật khẩu đặt cùng nhau, `GAME_ADMIN_UI` phải có `index.html`, `GAME_ADMIN_SWAGGER` như `GAME_BIND_ANY`, `GAME_ADMIN_JWT_SECRET` ≥ 32 ký tự |
 | `GAME_PUBLIC_ADDR`, `GAME_PUBLIC_TRUST_PROXY`, `GAME_PUBLIC_REQUESTS_PER_MIN`, `GAME_PUBLIC_SESSION_SECRET`, `GAME_PUBLIC_COOKIE_SECURE`, `GAME_PUBLIC_LOGIN_FAILS` | không mở API công khai | [public-api.md](docs/rules/public-api.md#biến-môi-trường); `GAME_PUBLIC_ADDR` như `GAME_SERVER_ADDR`, cờ như `GAME_BIND_ANY`, số nguyên không âm, khoá ≥ 32 ký tự |
 | `GAME_CONNS_PER_IP` … `GAME_LIMIT_LOOPBACK` | [limits.md](docs/rules/limits.md) | số nguyên không âm |

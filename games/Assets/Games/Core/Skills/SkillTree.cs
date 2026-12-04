@@ -17,7 +17,7 @@ namespace Games.Core.Skills
 
         public int Element => Id / BattleSkillSpec.Stride;
         public int Index => Id % BattleSkillSpec.Stride;
-        public SkillLevel At(int level) => level >= 1 && level <= Levels.Count ? Levels[level - 1] : null;
+        public SkillLevel? At(int level) => level >= 1 && level <= Levels.Count ? Levels[level - 1] : null;
     }
 
     public sealed class OwnedSkill
@@ -36,7 +36,7 @@ namespace Games.Core.Skills
 
         public int Count => _defs.Count;
 
-        public SkillDef Get(int id) => _defs.TryGetValue(id, out SkillDef d) ? d : null;
+        public SkillDef? Get(int id) => _defs.TryGetValue(id, out SkillDef d) ? d : null;
 
         public List<SkillDef> Tree(int element)
         {

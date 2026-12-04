@@ -6,8 +6,8 @@ namespace Games.Core.Map
     // docs/app/events/06-map-mobs.md#phím-ảo
     public sealed class KeyFeed
     {
-        public Func<int, bool> Down;
-        public Action<int> Up;
+        public Func<int, bool>? Down;
+        public Action<int>? Up;
 
         readonly bool[] _down = new bool[PhysicsSpec.Keys.Count];
         int _stick;

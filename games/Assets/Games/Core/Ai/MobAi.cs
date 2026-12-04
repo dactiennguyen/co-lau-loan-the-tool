@@ -32,7 +32,7 @@ namespace Games.Core.Ai
         public int Cascade;
         public bool ExtraTurn;
         /// <summary>Mọi viên nước này ăn trên các ô đã biết (cả các đợt rơi), cho AutoAi định giá.</summary>
-        public Outcome Outcome;
+        public Outcome Outcome = null!;
     }
 
     public static class MobAi

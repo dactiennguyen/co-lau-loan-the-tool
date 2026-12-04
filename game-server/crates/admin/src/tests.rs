@@ -7,8 +7,9 @@ use axum::Router;
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
+use game_core::common::Date;
 use game_core::data::Catalog;
-use game_core::rules::{Date, RegisterForm};
+use game_core::rules::RegisterForm;
 use game_storage::{MemoryStore, Store};
 
 use super::*;
@@ -117,6 +118,11 @@ impl Res {
 
     fn error(&self) -> String {
         self.raw()["error"].as_str().unwrap_or("").to_string()
+    }
+
+    /// Mã lỗi cho máy đọc (`code` của envelope).
+    fn code(&self) -> String {
+        self.raw()["code"].as_str().unwrap_or("").to_string()
     }
 }
 
@@ -245,10 +251,12 @@ async fn every_data_path_needs_a_valid_access_token() {
     let r = overview(None).await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
     assert_eq!(r.error(), "Chưa đăng nhập");
+    assert_eq!(r.code(), "unauthorized");
     // Basic đã bỏ.
     let r = overview(Some("Basic cXVhbnRyaTptYXQta2hhdS10aHUtMTIz".into())).await;
     assert_eq!(r.status, StatusCode::UNAUTHORIZED);
     assert!(r.error().contains("Basic đã bỏ"), "{}", r.text);
+    assert_eq!(r.code(), "basic_auth_removed");
     // Token rác, ký bằng khoá khác, alg none, sai tên/mã/mốc mật khẩu, hết hạn, sai iss: đều 401 hết hạn.
     let other = jwt::Keys::new(b"mot-khoa-khac-hoan-toan-0123456789abcdef");
     let good = claims(1, ADMIN, 1);
@@ -293,6 +301,7 @@ async fn every_data_path_needs_a_valid_access_token() {
         let r = overview(Some(bad)).await;
         assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{why}");
         assert_eq!(r.error(), "Phiên đăng nhập đã hết hạn", "{why}");
+        assert_eq!(r.code(), "token_expired", "{why}");
     }
     let r = get(&app, "/api/v1/admin/dashboard/overview").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
@@ -440,10 +449,12 @@ async fn five_wrong_logins_in_a_minute_lock_that_username() {
         let r = login(&app, ADMIN, "sai-mat-khau-123").await;
         assert_eq!(r.status, StatusCode::UNAUTHORIZED);
         assert_eq!(r.error(), "Sai tên đăng nhập hoặc mật khẩu");
+        assert_eq!(r.code(), "wrong_login");
     }
     let r = login(&app, ADMIN, PASSWORD).await;
     assert_eq!(r.status, StatusCode::TOO_MANY_REQUESTS);
     assert!(r.error().starts_with("Sai quá nhiều lần"), "{}", r.text);
+    assert_eq!(r.code(), "login_throttled");
     // Token đang có vẫn dùng được; tên khác không bị chặn.
     assert_eq!(
         get(&app, "/api/v1/admin/dashboard/overview").await.status,
@@ -557,6 +568,7 @@ async fn the_ui_is_served_with_index_html_for_any_page_but_not_for_the_api() {
     let r = get(&app, "/api/v1/admin/khong-co").await;
     assert_eq!(r.status, StatusCode::NOT_FOUND);
     assert_eq!(r.error(), "Không có đường dẫn API này");
+    assert_eq!(r.code(), "route_not_found");
     std::fs::remove_dir_all(&dir).unwrap();
 
     let r = send(
@@ -747,6 +759,7 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     .await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert_eq!(r.error(), "Cần tiêu đề");
+    assert_eq!(r.code(), "invalid");
     let r = post(&app, "/api/v1/admin/mails", json!({ "to": [id], "title": "a", "dedupKey": "x", "items": [{ "item": 999_999, "qty": 1 }] })).await;
     assert_eq!(r.error(), "Không có vật phẩm 999999");
     let r = post(
@@ -759,6 +772,7 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     let r = post(&app, "/api/v1/admin/mails", json!({ "title": "a" })).await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert!(r.error().starts_with("Thân request sai"), "{}", r.text);
+    assert_eq!(r.code(), "bad_request");
 
     // Sửa khi offline.
     let map = &cat.maps[1];
@@ -812,6 +826,7 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     let r = post(&app, &format!("/api/v1/admin/players/{id}/kick"), json!({})).await;
     assert_eq!(r.status, StatusCode::CONFLICT);
     assert_eq!(r.error(), "Người chơi không online");
+    assert_eq!(r.code(), "player_offline");
 
     // Khoá rồi mở khoá.
     let r = post(
@@ -1142,9 +1157,16 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
 
     // Dùng một mã (như handler nhập mã), rồi lọc đã dùng / chưa dùng.
     let (batch, _) = store.gift_batch_of_code(&codes[3]).await.unwrap().unwrap();
-    let mail = game_core::giftcode::redeem(&cat, &batch.template, id, 1, day())
-        .unwrap()
-        .with_key(game_core::giftcode::batch_key(bid, true, &codes[3]));
+    let mail = game_core::giftcode::redeem(
+        &cat,
+        &batch.template,
+        id,
+        1,
+        day(),
+        game_i18n::translate_vi(),
+    )
+    .unwrap()
+    .with_key(game_core::giftcode::batch_key(bid, true, &codes[3]));
     let claim = game_storage::GiftClaim {
         to: id,
         mail,
@@ -1442,12 +1464,17 @@ async fn every_api_response_has_the_ola_envelope() {
         (json!(false), json!(401))
     );
     assert_eq!(e["error"], "Chưa đăng nhập");
+    assert_eq!(e["code"], "unauthorized");
     assert!(e.get("data").is_none());
-    // Lỗi không do handler (sai method) cũng bọc.
+    // Lỗi không do handler (sai method) cũng bọc, mã lỗi theo mã HTTP.
     let r = call(&app, Method::DELETE, "/api/v1/admin/maps", None).await;
     assert_eq!(r.status, StatusCode::METHOD_NOT_ALLOWED);
     assert_eq!(r.raw()["success"], false);
     assert!(!r.error().is_empty());
+    assert_eq!(r.code(), "method_not_allowed");
+    // Thành công thì không có `code`.
+    let r = get(&app, "/api/v1/admin/maps").await;
+    assert!(r.raw().get("code").is_none(), "{}", r.text);
     assert_eq!(api::iso_utc(1_796_095_800_000), "2026-12-01T03:30:00Z");
 }
 
@@ -1592,6 +1619,7 @@ async fn config_is_checked_previewed_saved_and_survives_a_restart() {
     let r = call(&app, Method::PUT, path, Some(bad.clone())).await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
     assert!(r.error().starts_with("Bản sửa có 1 lỗi"), "{}", r.text);
+    assert_eq!(r.code(), "config_invalid");
     assert_eq!(r.raw()["details"]["problems"].as_array().unwrap().len(), 1);
     let r = call(&app, Method::PUT, &format!("{path}?dryRun=true"), Some(bad)).await;
     assert_eq!(
@@ -1623,6 +1651,7 @@ async fn config_is_checked_previewed_saved_and_survives_a_restart() {
     )
     .await;
     assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.text);
+    assert_eq!(r.code(), "stale_version");
     let g = get(&app, path).await.json();
     assert_eq!(
         (g["overridden"].clone(), g["version"].clone()),
@@ -2842,7 +2871,7 @@ async fn friends_mails_ranking_and_gift_usage_are_readable() {
     let a = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
     let b = new_player(store.as_ref(), &cat, "khac0001", "Trần Hưng").await;
     store.add_friend(a, b, 100).await.unwrap();
-    let gift = game_core::mail::NewMail::system("Quà Tết", "Chúc mừng")
+    let gift = game_core::mail::NewMail::system("Hệ Thống", "Quà Tết", "Chúc mừng")
         .with_key(game_core::giftcode::mail_key("TET2027"));
     store.send_mail(a, gift, 1_000).await.unwrap();
     let app = app_with(shared_with(store.clone()), None);
@@ -3151,11 +3180,19 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
 
     let tanthu = game_core::giftcode::find(&cat, "TANTHU").unwrap();
     for who in [a, b] {
-        let m = redeem(&cat, tanthu, who, 1, Date::today_vn()).unwrap();
+        let m = redeem(
+            &cat,
+            tanthu,
+            who,
+            1,
+            Date::today_vn(),
+            game_i18n::translate_vi(),
+        )
+        .unwrap();
         store.send_mail(who, m, now).await.unwrap();
     }
     // Mã đã bỏ khỏi cấu hình mà có người nhận.
-    let mut old = NewMail::system("Quà cũ", "").with_key(mail_key("BOCU"));
+    let mut old = NewMail::system("Hệ Thống", "Quà cũ", "").with_key(mail_key("BOCU"));
     old.xu = 1;
     store.send_mail(a, old, now).await.unwrap();
     // a bấm nhận hết; b chưa nhận.
@@ -3184,9 +3221,16 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
     )
     .unwrap();
     let (batch, _) = store.gift_batch_of_code(&codes[0]).await.unwrap().unwrap();
-    let mail = redeem(&cat, &batch.template, b, 1, Date::today_vn())
-        .unwrap()
-        .with_key(batch_key(bid, true, &codes[0]));
+    let mail = redeem(
+        &cat,
+        &batch.template,
+        b,
+        1,
+        Date::today_vn(),
+        game_i18n::translate_vi(),
+    )
+    .unwrap()
+    .with_key(batch_key(bid, true, &codes[0]));
     assert!(!mail.items[0].locked);
     let claim = game_storage::GiftClaim {
         to: b,
@@ -3462,4 +3506,39 @@ async fn metrics_count_active_signups_peak_online_and_retention() {
             .len(),
         30
     );
+}
+
+/// Mỗi mã lỗi có đúng một dòng `| `mã` | HTTP | … |` trong bảng của docs/rules/admin.md#lỗi, mã HTTP khớp; mã không trùng.
+#[test]
+fn error_codes_are_documented() {
+    use super::error::ErrorCode;
+    let doc = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/rules/admin.md"),
+    )
+    .unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    for c in ErrorCode::ALL {
+        assert!(seen.insert(c.as_str()), "mã {} trùng", c.as_str());
+        let row = format!("| `{}` | {} |", c.as_str(), c.status().as_u16());
+        assert_eq!(
+            doc.matches(&row).count(),
+            1,
+            "docs/rules/admin.md thiếu dòng {row}"
+        );
+        assert_eq!(ErrorCode::of_status(c.status()).status(), c.status());
+    }
+    let rows = doc
+        .lines()
+        .filter(|l| {
+            l.starts_with("| `") && l.contains("` | ") && {
+                let code = l[3..].split('`').next().unwrap_or("");
+                !code.is_empty()
+                    && code.chars().all(|ch| ch.is_ascii_lowercase() || ch == '_')
+                    && l.split('|')
+                        .nth(2)
+                        .is_some_and(|s| s.trim().parse::<u16>().is_ok())
+            }
+        })
+        .count();
+    assert_eq!(rows, ErrorCode::ALL.len(), "bảng mã lỗi có dòng thừa");
 }

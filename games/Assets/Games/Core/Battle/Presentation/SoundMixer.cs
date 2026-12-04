@@ -31,10 +31,10 @@ namespace Games.Core.Battle.Presentation
         readonly long[] _voices = new long[SoundSpec.Voices];
         readonly bool[] _busy = new bool[SoundSpec.Voices];
 
-        public static int Variants(string key, int clips) => SoundSpec.Volumes.TryGetValue(key, out float[] v) ? v.Length : Math.Max(1, clips);
+        public static int Variants(string key, int clips) => SoundSpec.Volumes.TryGetValue(key, out IReadOnlyList<float> v) ? v.Count : Math.Max(1, clips);
 
         public static float Volume(string key, int variant) =>
-            SoundSpec.Volumes.TryGetValue(key, out float[] v) && variant < v.Length ? v[variant] * SoundSpec.Master / SoundSpec.Percent : 1f * SoundSpec.Master / SoundSpec.Percent;
+            SoundSpec.Volumes.TryGetValue(key, out IReadOnlyList<float> v) && variant < v.Count ? v[variant] * SoundSpec.Master / SoundSpec.Percent : 1f * SoundSpec.Master / SoundSpec.Percent;
 
         public static int LengthMs(int samples, int channels)
         {

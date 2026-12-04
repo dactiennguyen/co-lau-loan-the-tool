@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Match3
 {
     // docs/app/code-sources.md#corematch3rulescs
@@ -10,7 +12,7 @@ namespace Games.Core.Match3
         public const int KindCount = 7;
         public const int SpecialStride = 10;
 
-        public static readonly double[] EvenWeights = { 1, 1, 1, 1, 1, 1, 1 };
+        public static readonly IReadOnlyList<double> EvenWeights = new double[] { 1, 1, 1, 1, 1, 1, 1 };
         public const double FireShareOfSwords = 0.1;
         public const uint CrcPolynomial = 0xEDB88320u;
         public const uint CrcSeed = 0xFFFFFFFFu;

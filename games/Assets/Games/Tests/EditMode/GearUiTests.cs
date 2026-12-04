@@ -152,12 +152,13 @@ namespace Games.Tests
         [Test]
         public void Add_many_rejects_empty_out_of_range_and_non_numbers_like_sqe_run()
         {
-            Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError("", 5, out _), "isEmpty 0x281f934 → 0x281fab0");
-            Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError("0", 5, out _), "n < 1 → 0x28202b0");
-            Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError("6", 5, out _), "n > sqcc.Q");
-            Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError("abc", 5, out _), "parseInt ném lỗi bị bắt, n = 0 → 0x28202b0");
-            Assert.AreEqual(AttributeSpec.BadAmount, AttributeRules.ManyError(" 3", 5, out _), "parseInt không nhận khoảng trắng");
-            Assert.IsNull(AttributeRules.ManyError("5", 5, out int n));
+            Assert.AreEqual(AttributeError.BadAmount, AttributeRules.ManyError("", 5, out _), "isEmpty 0x281f934 → 0x281fab0");
+            Assert.AreEqual(AttributeError.BadAmount, AttributeRules.ManyError("0", 5, out _), "n < 1 → 0x28202b0");
+            Assert.AreEqual(AttributeError.BadAmount, AttributeRules.ManyError("6", 5, out _), "n > sqcc.Q");
+            Assert.AreEqual(AttributeError.BadAmount, AttributeRules.ManyError("abc", 5, out _), "parseInt ném lỗi bị bắt, n = 0 → 0x28202b0");
+            Assert.AreEqual(AttributeError.BadAmount, AttributeRules.ManyError(" 3", 5, out _), "parseInt không nhận khoảng trắng");
+            Assert.AreEqual(AttributeError.None, AttributeRules.ManyError("5", 5, out int n));
+            Assert.AreEqual(AttributeSpec.BadAmount, AttributeErrorText.Of(AttributeError.BadAmount));
             Assert.AreEqual(5, n);
         }
 

@@ -1,3 +1,5 @@
+using Games.Core.Text;
+
 namespace Games.Core.Auth
 {
     // docs/app/code-sources.md#coreauthauthservicecs
@@ -7,6 +9,6 @@ namespace Games.Core.Auth
         public const int SaltBytes = 16, HashBytes = 32, TokenBytes = 24;
         public const string TrialPrefix = "thu_";
         public const string TrialTimeFormat = "HHmmss";
-        public const string TrialCharacterName = "Nhân Vật Thử";
+        public static string TrialCharacterName => L.T("auth.trial.character_name");
     }
 }

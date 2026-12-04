@@ -61,7 +61,7 @@ fn result_and_dots_read_back() {
         ResultInfo {
             what: 3,
             ok: true,
-            text: d.text.clone(),
+            text: crate::text::tr(&d.text),
             pick: 255,
             claimed: vec![47, 48]
         }

@@ -12,20 +12,27 @@ fn whitespace_is_collapsed_and_trimmed() {
 
 #[test]
 fn empty_and_invisible_only_messages_are_refused() {
-    assert_eq!(clean("").unwrap_err(), EMPTY);
-    assert_eq!(clean("   \n\t ").unwrap_err(), EMPTY);
-    assert_eq!(clean("\u{200B}\u{FEFF}\u{202E}").unwrap_err(), EMPTY);
+    let empty = Err(ChatError::Empty.into());
+    assert_eq!(clean(""), empty);
+    assert_eq!(clean("   \n\t "), empty);
+    assert_eq!(clean("\u{200B}\u{FEFF}\u{202E}"), empty);
     assert_eq!(clean("a\u{200B}b").as_deref(), Ok("ab"));
 }
 
 #[test]
 fn length_counts_characters_not_bytes() {
-    assert_eq!(clean("\u{3164}\u{2800} \u{FFA0}"), Err(EMPTY.into()));
+    assert_eq!(
+        clean("\u{3164}\u{2800} \u{FFA0}"),
+        Err(ChatError::Empty.into())
+    );
     assert_eq!(clean("a\u{061C}b\u{E0041}"), Ok("ab".into()));
     assert_eq!(clean_lossy(&"x".repeat(70_000)).len(), ANNOUNCE_MAX_CHARS);
     let ok = "ệ".repeat(MAX_CHARS);
     assert_eq!(clean(&ok).as_deref(), Ok(ok.as_str()));
-    assert!(clean(&"a".repeat(MAX_CHARS + 1)).is_err());
+    assert_eq!(
+        clean(&"a".repeat(MAX_CHARS + 1)),
+        Err(ChatError::TooLong { max: 120 }.into())
+    );
     let padded = format!("   {}   ", "a".repeat(MAX_CHARS));
     assert!(clean(&padded).is_ok());
 }

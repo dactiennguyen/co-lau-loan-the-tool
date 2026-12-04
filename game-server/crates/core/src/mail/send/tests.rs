@@ -1,4 +1,6 @@
 use super::*;
+use crate::action::Msg;
+use crate::mail::MailNotice;
 
 fn bag(cat: &Catalog) -> Vec<BagItem> {
     vec![
@@ -52,11 +54,12 @@ fn rich() -> Character {
 fn texts_of_the_original() {
     assert_eq!(FEE, 1_000);
     assert_eq!(ATTACH_MAX, 6);
-    assert_eq!(
-        confirm_text("Lão Ngư", 1),
-        "Gửi thư cho Lão Ngư kèm 1 món, phí 1.000 Xu?"
-    );
-    assert_eq!(sent_text("Lão Ngư"), "Đã gửi thư cho Lão Ngư");
+    let confirm = MailNotice::ConfirmSend {
+        to: "Lão Ngư".into(),
+        attachments: 1,
+        fee: FEE,
+    };
+    assert_eq!(confirm.args()[2], ("fee", "1.000".to_string()));
     assert_eq!((STATUS_WAITING, STATUS_CLAIMED), (0, 2));
 }
 
@@ -92,21 +95,33 @@ fn draft_is_cleaned_and_checked() {
     .checked()
     .is_ok());
 
-    assert_eq!(draft(&[]).checked().unwrap_err(), NO_ITEMS);
+    assert_eq!(
+        draft(&[]).checked().map(|_| ()),
+        Err(MailError::NoItems.into())
+    );
     let seven: Vec<(u8, u16)> = (0..7).map(|s| (s, 1)).collect();
-    assert_eq!(draft(&seven).checked().unwrap_err(), too_many());
+    assert_eq!(
+        draft(&seven).checked().map(|_| ()),
+        Err(MailError::TooManyItems { max: 6 }.into())
+    );
     assert!(draft(&seven[..6]).checked().is_ok());
-    assert_eq!(draft(&[(2, 1), (2, 1)]).checked().unwrap_err(), SAME_SLOT);
+    assert_eq!(
+        draft(&[(2, 1), (2, 1)]).checked().map(|_| ()),
+        Err(MailError::SameSlot.into())
+    );
     let no_name = Draft {
         to: " \u{200B} ".into(),
         ..draft(&[(0, 1)])
     };
-    assert_eq!(no_name.checked().unwrap_err(), NO_NAME);
+    assert_eq!(no_name.checked().map(|_| ()), Err(MailError::NoName.into()));
     let no_title = Draft {
         title: "   ".into(),
         ..draft(&[(0, 1)])
     };
-    assert_eq!(no_title.checked().unwrap_err(), NO_TITLE);
+    assert_eq!(
+        no_title.checked().map(|_| ()),
+        Err(MailError::NoTitle.into())
+    );
 }
 
 #[test]
@@ -144,11 +159,11 @@ fn take_moves_items_and_one_fee() {
 #[test]
 fn refusals_change_nothing() {
     let cat = Catalog::sample();
-    let cases: [(Draft, Character, usize, String); 6] = [
-        (draft(&[(5, 1)]), rich(), 0, LOCKED.into()),
-        (draft(&[(9, 1)]), rich(), 0, EMPTY_SLOT.into()),
-        (draft(&[(0, 11)]), rich(), 0, NOT_ENOUGH.into()),
-        (draft(&[(0, 0)]), rich(), 0, NOT_ENOUGH.into()),
+    let cases: [(Draft, Character, usize, GameError); 6] = [
+        (draft(&[(5, 1)]), rich(), 0, MailError::Locked.into()),
+        (draft(&[(9, 1)]), rich(), 0, MailError::EmptySlot.into()),
+        (draft(&[(0, 11)]), rich(), 0, MailError::NotEnough.into()),
+        (draft(&[(0, 0)]), rich(), 0, MailError::NotEnough.into()),
         (
             draft(&[(0, 1)]),
             Character {
@@ -157,16 +172,24 @@ fn refusals_change_nothing() {
                 ..Default::default()
             },
             0,
-            "Không đủ Xu để thực hiện".into(),
+            crate::action::CommonError::NoMoney {
+                currency: crate::wallet::Currency::Xu,
+            }
+            .into(),
         ),
-        (draft(&[(0, 1)]), rich(), PER_DAY, daily_limit()),
+        (
+            draft(&[(0, 1)]),
+            rich(),
+            PER_DAY,
+            MailError::DailyLimit { max: PER_DAY }.into(),
+        ),
     ];
     for (d, who, recent, want) in cases {
         let mut c = who.clone();
         let mut b = bag(&cat);
         let r = take(&cat, &mut c, &mut b, &d, recent);
         assert_eq!(r.unwrap_err(), want);
-        assert_eq!((c, b), (who, bag(&cat)), "{want}");
+        assert_eq!((c, b), (who, bag(&cat)), "{want:?}");
     }
     let mut c = rich();
     let mut b = bag(&cat);
@@ -176,7 +199,7 @@ fn refusals_change_nothing() {
     let mut c = rich();
     let mut b = bag(&cat);
     let r = take(&cat, &mut c, &mut b, &draft(&[(0, 1), (5, 1)]), 0);
-    assert_eq!(r.unwrap_err(), LOCKED);
+    assert_eq!(r.map(|_| ()), Err(MailError::Locked.into()));
     assert_eq!((c.xu, b), (5_000, bag(&cat)));
 }
 

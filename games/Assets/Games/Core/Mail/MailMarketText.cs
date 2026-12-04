@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Common;
+using Games.Core.Text;
 
 namespace Games.Core.Mail
 {
@@ -50,25 +51,25 @@ namespace Games.Core.Mail
         public static string NewMail(string title) => "Bạn có thư mới: " + title;
 
         // Gửi thư (18-players-checkin.md, inventory.md: com.g.l.sqk, com.g.l.sqj).
-        public const string NoItem = "Chưa chọn vật phẩm để gửi!";
+        public static string NoItem => L.T("mail.error.no_item");
         public const string LockedItem = "Vật phẩm không thể gửi!";
-        public const string NoRecipient = "Chưa nhập tên người nhận";
-        public const string NoTitle = "Chưa nhập chủ đề";
-        public const string TooMany = "Chỉ đính kèm được tối đa 6 vật phẩm";
+        public static string NoRecipient => L.T("mail.error.no_recipient");
+        public static string NoTitle => L.T("mail.error.no_title");
+        public static string TooMany => L.T("mail.error.too_many");
         public const int SendItemsMax = 6;
         public const long SendFee = 1000;
 
         /// <summary>"Gửi thư cho X kèm N món, phí 1.000 Xu?" (N đếm số ô, không đếm số lượng) [Đo ML1].</summary>
         public static string SendAsk(string to, int slots, long fee = SendFee) => $"Gửi thư cho {to} kèm {slots} món, phí {Money(fee)} Xu?";
 
-        /// <summary>Kiểm tra trên máy trước khi gửi (server kiểm lại hết); null khi được.</summary>
-        public static string CheckSend(string to, string title, IReadOnlyList<(int slot, int quantity)> items)
+        /// <summary>Kiểm tra trên máy trước khi gửi (server kiểm lại hết); <see cref="MailError.None"/> khi được.</summary>
+        public static MailError CheckSend(string to, string title, IReadOnlyList<(int slot, int quantity)> items)
         {
-            if (string.IsNullOrWhiteSpace(to)) return NoRecipient;
-            if (string.IsNullOrWhiteSpace(title)) return NoTitle;
-            if (items == null || items.Count == 0) return NoItem;
-            if (items.Count > SendItemsMax) return TooMany;
-            return null;
+            if (string.IsNullOrWhiteSpace(to)) return MailError.NoRecipient;
+            if (string.IsNullOrWhiteSpace(title)) return MailError.NoTitle;
+            if (items == null || items.Count == 0) return MailError.NoItem;
+            if (items.Count > SendItemsMax) return MailError.TooMany;
+            return MailError.None;
         }
 
         // Chợ trời (14-npc.md: Mua, Đăng bán, Thu hồi).
@@ -83,7 +84,7 @@ namespace Games.Core.Mail
         // (game-server/docs/rules/market.md#tìm-và-xếp).
         public const string SearchButton = "Tìm", SearchHint = "Tên vật phẩm";
         /// <summary>Nhãn nút xếp theo thứ tự xoay vòng, chỉ số = mã xếp (0 Mới nhất, 1 Giá tăng, 2 Giá giảm).</summary>
-        public static readonly string[] SortLabels = { "Mới nhất", "Giá tăng", "Giá giảm" };
+        public static readonly IReadOnlyList<string> SortLabels = new string[] { "Mới nhất", "Giá tăng", "Giá giảm" };
         public const string NoMatch = "Không có vật phẩm nào khớp.";
 
         /// <summary>Chữ đưa về dạng so sánh như server: chữ thường, bỏ dấu (NFD bỏ dấu kết hợp), đ thành d.</summary>

@@ -34,7 +34,7 @@ pub fn def(cat: &Catalog, id: u16) -> Option<&CraftDef> {
 
 /// Bảng công thức (gói CraftList): phải đứng gần Pháp sư.
 pub fn list<'a>(cat: &'a Catalog, p: &Player) -> Result<&'a [CraftDef], GameError> {
-    crate::smith::at_smith(cat, p)?;
+    crate::smith::near_smith(cat, p)?;
     Ok(&cat.crafts)
 }
 
@@ -128,7 +128,7 @@ pub fn craft(
     seed: u64,
     out: &mut Outcome,
 ) -> Result<Crafted, GameError> {
-    crate::smith::at_smith(cat, p)?;
+    crate::smith::near_smith(cat, p)?;
     let c = def(cat, id).ok_or(CraftError::NoRecipe)?;
     if p.character.level < c.level {
         return Err(CraftError::LevelToCraft {

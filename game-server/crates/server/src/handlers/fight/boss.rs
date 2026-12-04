@@ -1,6 +1,6 @@
 //! Trận với boss máu chung: boss thế giới và boss bản đồ (`docs/rules/boss.md`).
 
-use game_core::boss::End;
+use game_core::boss::{BossNotice, End};
 
 use super::*;
 
@@ -85,7 +85,7 @@ pub(crate) async fn boss_end<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     end: End,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
@@ -93,8 +93,11 @@ pub(crate) async fn boss_end<W: AsyncWrite + Unpin>(
     if end == End::Escaped {
         f.battle.result = Some(BattleResult::Fled);
         let cat = shared.cat();
-        let name = cat.mob(f.battle.mob_id).map_or("Boss", |m| m.name.as_str());
-        notice(w, &format!("{name} đã tẩu thoát")).await?;
+        let boss = cat
+            .mob(f.battle.mob_id)
+            .map_or("Boss", |m| m.name.as_str())
+            .to_string();
+        notice_with(w, &BossNotice::Escaped { boss }).await?;
     } else {
         f.battle.result = Some(BattleResult::Won);
     }
@@ -106,7 +109,7 @@ pub(crate) async fn boss_over<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(link) = conn.boss.take() else {
         return Ok(());
     };

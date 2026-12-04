@@ -22,7 +22,7 @@ pub(crate) async fn sample(shared: &Shared, now: u64) {
     let at = (now + SAMPLE_MS / 2) / SAMPLE_MS * SAMPLE_MS;
     let online = shared.presence.online().min(u32::MAX as usize) as u32;
     if let Err(e) = shared.store.sample_online(at, online).await {
-        eprintln!("không ghi được mẫu số người online: {e:?}");
+        tracing::error!("không ghi được mẫu số người online: {e:?}");
     }
 }
 
@@ -33,7 +33,7 @@ pub(crate) async fn mark(shared: &Shared, conn: &mut Conn, username: &str) {
     let day = (shared.today)().days();
     conn.active_day = day;
     if let Err(e) = shared.store.mark_active(username, day).await {
-        eprintln!("không ghi được ngày hoạt động của {username}: {e:?}");
+        tracing::error!("không ghi được ngày hoạt động của {username}: {e:?}");
     }
 }
 
@@ -49,7 +49,7 @@ pub(crate) fn still_active(shared: &Shared, conn: &mut Conn) {
     let (store, user) = (shared.store.clone(), user.clone());
     tokio::spawn(async move {
         if let Err(e) = store.mark_active(&user, day).await {
-            eprintln!("không ghi được ngày hoạt động của {user}: {e:?}");
+            tracing::error!("không ghi được ngày hoạt động của {user}: {e:?}");
         }
     });
 }

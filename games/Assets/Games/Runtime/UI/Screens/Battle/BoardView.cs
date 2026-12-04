@@ -178,7 +178,7 @@ namespace Games.UI.Screens
                 _cells[f.To] = p;
                 _cells[f.From] = null;
             }
-            List<(int cell, int start)> starts = BattleFlow.SpawnStarts(w, N);
+            List<(int cell, int start)> starts = BattlePacing.SpawnStarts(w, N);
             for (int i = 0; i < w.Spawns.Count; i++)
             {
                 Spawn s = w.Spawns[i];

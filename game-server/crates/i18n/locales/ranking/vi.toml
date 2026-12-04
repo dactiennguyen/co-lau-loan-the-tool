@@ -2,3 +2,18 @@
 [ranking]
 # Hỏi tab không có, như s2c/1256 của game gốc.
 bad_tab = "Không thể thực hiện"
+
+# Tên tab và tên cột số của gói RankingTabs (core::ranking::RankingLabel), như game gốc.
+[ranking.tab]
+masters = "Cao thủ"
+lords = "Sứ quân"
+provinces = "12 châu"
+plus = "Cường hoá"
+fire = "Hỏa"
+thunder = "Lôi"
+water = "Thủy"
+
+[ranking.column]
+level = "Cấp độ"
+level_short = "Cấp"
+plus = "Tổng cấp"

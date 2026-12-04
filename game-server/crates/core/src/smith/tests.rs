@@ -1,5 +1,22 @@
 use super::*;
+use crate::action::GameError;
 use crate::model::Character;
+
+use SmithError as E;
+use SmithLine as L;
+
+fn ql(l: SmithLine) -> QuoteLine {
+    l.into()
+}
+
+/// Báo giá bị từ chối: một dòng lời từ chối.
+fn refused(e: impl Into<GameError>) -> Vec<QuoteLine> {
+    vec![QuoteLine::Game(e.into())]
+}
+
+fn err(e: SmithError) -> GameError {
+    e.into()
+}
 
 static D: std::sync::LazyLock<SmithRules> = std::sync::LazyLock::new(SmithRules::default);
 
@@ -353,7 +370,11 @@ fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
     assert!(q.ready);
     assert_eq!(
         q.text,
-        "Cần: 10 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 0 Lượng\nTỉ lệ thành công: 16%"
+        [
+            ql(L::FeeXuKhoa { fee: 10 }),
+            ql(L::Luong { luong: 0 }),
+            ql(L::Rate { rate: 16 })
+        ]
     );
     assert_eq!((q.rate, q.fee, q.luong), (16, 10, 0));
     assert_eq!(q.preview[0].plus, 1);
@@ -387,27 +408,53 @@ fn a_charm_keeps_the_level_and_is_used_up_either_way() {
         stones: vec![(1, 1)],
     };
     assert_eq!(quote_upgrade(&cat, &p, &req(Some(2))).rate, 20);
-    assert!(quote_upgrade(&cat, &p, &req(None))
-        .text
-        .ends_with("Thất bại: về +4"));
+    assert_eq!(
+        quote_upgrade(&cat, &p, &req(None)).text.last(),
+        Some(&ql(L::FailTo { plus: 4 }))
+    );
     let mut out = Outcome::default();
     let d = upgrade(&cat, &mut p, &req(Some(2)), 50, &mut out).unwrap();
     assert!(!d.success && d.items[0].plus == 7);
+    assert_eq!(
+        d.text,
+        SmithDone::UpgradeFailCharm {
+            item: "Nhẫn Thái Cực +7".into()
+        }
+    );
     assert_eq!(items::count(&p.bag, 35), 2);
     let d = upgrade(&cat, &mut p, &req(None), 50, &mut out).unwrap();
     assert_eq!(d.items[0].plus, 4);
+    assert_eq!(
+        d.text,
+        SmithDone::UpgradeFail {
+            item: "Nhẫn Thái Cực +4".into()
+        }
+    );
     let d = upgrade(&cat, &mut p, &req(Some(2)), 0, &mut out).unwrap();
     assert!(d.success && d.items[0].plus == 5);
+    assert_eq!(
+        d.text,
+        SmithDone::UpgradeOk {
+            item: "Nhẫn Thái Cực".into(),
+            plus: 5
+        }
+    );
     assert_eq!(items::count(&p.bag, 35), 1);
     p.bag.iter_mut().find(|b| b.slot == 0).unwrap().plus = 8;
     assert_eq!(
         plan_upgrade(&cat, &p, &req(None)).unwrap_err(),
-        "Nhẫn Thái Cực đã đạt cấp cường hoá tối đa (+8)"
+        err(E::PlusMaxed {
+            item: "Nhẫn Thái Cực".into(),
+            cap: 8
+        })
     );
     put(&mut p, 0, 354, 1, 8, true); // Nhẫn Đại Tướng +8 (bậc 51)
     assert_eq!(
         plan_upgrade(&cat, &p, &req(Some(2))).unwrap_err(),
-        "Bùa bảo vệ sơ cấp chỉ dùng cho lần nâng tới +8"
+        err(E::CharmTooLow {
+            item: "Bùa bảo vệ sơ cấp".into(),
+            max: 8
+        })
     );
 }
 
@@ -425,20 +472,32 @@ fn upgrade_refusals() {
         stones: stones.to_vec(),
     };
     let refuse = |p: &Player, s: &[(u8, u16)]| quote_upgrade(&cat, p, &req(s)).text;
-    assert_eq!(refuse(&p, &[]), NEED_ITEM_AND_STONES);
-    assert_eq!(refuse(&p, &[(2, 1)]), NOT_SUITABLE);
-    assert_eq!(refuse(&p, &[(1, 19)]), "Tối đa 18 viên đá");
-    assert_eq!(refuse(&p, &[(1, 10), (1, 9)]), "Tối đa 18 viên đá");
-    assert_eq!(refuse(&p, &[(1, 31)]), "Vật phẩm không đủ số lượng");
+    assert_eq!(refuse(&p, &[]), refused(E::NeedItemAndStones));
+    assert_eq!(refuse(&p, &[(2, 1)]), refused(E::NotSuitable));
+    let too_many = refused(E::TooManyStones { max: 18 });
+    assert_eq!(refuse(&p, &[(1, 19)]), too_many);
+    assert_eq!(refuse(&p, &[(1, 10), (1, 9)]), too_many);
+    assert_eq!(refuse(&p, &[(1, 31)]), refused(E::NotEnoughQty));
+    assert_eq!(refuse(&p, &[(1, 0)]), refused(E::BadQty));
+    assert_eq!(
+        refuse(&p, &[(9, 1)]),
+        refused(crate::action::CommonError::SlotEmpty)
+    );
     p.character.luong = 4;
     let q = quote_upgrade(&cat, &p, &req(&[(1, 1)]));
-    assert!(!q.ready && q.text.ends_with("\nKhông đủ Lượng để thực hiện"));
+    assert!(!q.ready && q.text.len() == 4);
+    assert_eq!(q.text.last(), Some(&E::NoLuong.into()));
     assert_eq!(
         upgrade(&cat, &mut p, &req(&[(1, 1)]), 0, &mut Outcome::default()).unwrap_err(),
-        "Không đủ Lượng để thực hiện"
+        err(E::NoLuong)
     );
     p.character.x = 4000;
-    assert_eq!(refuse(&p, &[(1, 1)]), "Hãy lại gần Pháp sư");
+    assert_eq!(
+        refuse(&p, &[(1, 1)]),
+        refused(E::ComeCloser {
+            npc: "Pháp sư".into()
+        })
+    );
 }
 
 #[test]
@@ -454,21 +513,27 @@ fn fuse_locks_unless_xu_mode_with_unlocked_stones() {
         stones: stones.to_vec(),
     };
     let q = quote_fuse(&cat, &p, &req(true, &[(0, 2)]));
+    assert!(q.ready);
     assert_eq!(
-        (q.ready, q.text.as_str()),
-        (
-            true,
-            "Luyện thành Đá cấp 2\nCần: 2 Xu\nTỉ lệ thành công: 50%"
-        )
+        q.text,
+        [
+            ql(L::FuseTarget { level: 2 }),
+            ql(L::Fee {
+                fee: 2,
+                currency: Currency::Xu
+            }),
+            ql(L::Rate { rate: 50 })
+        ]
     );
     assert!(!q.preview[0].locked);
     assert_eq!(
         quote_fuse(&cat, &p, &req(false, &[(0, 1)])).text,
-        "Cần chọn đá số lượng 2 đến 24"
+        refused(E::NeedFuseCount { min: 2, max: 24 })
     );
     // Đo J3 Y1: 31%.
     let q = quote_fuse(&cat, &p, &req(true, &[(2, 1), (3, 1)]));
-    assert!(!q.ready && q.text.ends_with("Tỉ lệ trên 40% mới có thể thực hiện"));
+    assert!(!q.ready);
+    assert_eq!(q.text.last(), Some(&E::FuseRateTooLow { rate: 40 }.into()));
     assert_eq!(
         fuse(
             &cat,
@@ -478,16 +543,26 @@ fn fuse_locks_unless_xu_mode_with_unlocked_stones() {
             &mut Outcome::default()
         )
         .unwrap_err(),
-        "Tỉ lệ trên 40% mới có thể thực hiện"
+        err(E::FuseRateTooLow { rate: 40 })
     );
     let q = quote_fuse(&cat, &p, &req(true, &[(1, 4)]));
     assert_eq!(
-            q.text,
-            "Luyện thành Đá cấp 6 Khóa\nCần: 410 Xu khóa (không đủ sẽ sử dụng cả Xu)\nTỉ lệ thành công: 100%"
-        );
+        q.text,
+        [
+            ql(L::FuseTargetLocked { level: 6 }),
+            ql(L::FeeXuKhoa { fee: 410 }),
+            ql(L::Rate { rate: 100 })
+        ]
+    );
     let mut out = Outcome::default();
     let d = fuse(&cat, &mut p, &req(true, &[(1, 4)]), 99, &mut out).unwrap();
     assert!(d.success);
+    assert_eq!(
+        d.text,
+        SmithDone::FuseOk {
+            item: "Đá cấp 6".into()
+        }
+    );
     assert_eq!(
         (d.items[0].item_id, d.items[0].locked, d.items[0].slot),
         (stone(6), true, 1)
@@ -498,7 +573,10 @@ fn fuse_locks_unless_xu_mode_with_unlocked_stones() {
     assert!(!d.success);
     assert_eq!(
         d.text,
-        "Luyện đá thất bại! Mất 1 viên đá, còn lại 1 Đá cấp 1"
+        SmithDone::FuseFail {
+            lost: 1,
+            kept: "Đá cấp 1".into()
+        }
     );
     let kept = items::at(&p.bag, 0).unwrap();
     assert_eq!((kept.item_id, kept.qty, kept.locked), (stone(1), 1, false));
@@ -554,13 +632,13 @@ fn split_and_transmute() {
     put(&mut p, 0, 179, 1, 1, true); // Giáp Đại Tướng +1
     put(&mut p, 1, 306, 1, 0, false); // Nhẫn Trơn +0
     let q = quote_split(&cat, &p, 0);
-    assert_eq!(
-        (q.ready, q.text.as_str()),
-        (true, "Nhận được: 2 Đá cấp 1, ")
-    );
-    assert_eq!(quote_split(&cat, &p, 1).text, NEED_UPGRADED);
+    let got = vec![(2, "Đá cấp 1".to_string())];
+    assert!(q.ready);
+    assert_eq!(q.text, [ql(L::Received { items: got.clone() })]);
+    assert_eq!(quote_split(&cat, &p, 1).text, refused(E::NeedUpgraded));
     let mut out = Outcome::default();
     let d = split(&cat, &mut p, 0, &mut out).unwrap();
+    assert_eq!(d.text, SmithDone::Split { items: got });
     assert_eq!(items::at(&p.bag, 0).unwrap().plus, 0);
     assert_eq!(
         d.items
@@ -577,7 +655,10 @@ fn split_and_transmute() {
     }
     p.bag.retain(|b| b.item_id != stone(1));
     put(&mut p, 2, 0, 1, 0, false);
-    assert!(quote_split(&cat, &p, 0).text.ends_with(BAG_NO_ROOM));
+    assert_eq!(
+        quote_split(&cat, &p, 0).text.last(),
+        Some(&E::BagNoRoom.into())
+    );
 
     let mut p = player(&cat);
     put(&mut p, 0, 366, 1, 1, true); // Nhẫn Quỷ +1
@@ -592,21 +673,36 @@ fn split_and_transmute() {
     };
     let q = quote_transmute(&cat, &p, &req(0, 1, 2));
     assert_eq!(
-            q.text,
-            "Nguồn: Nhẫn Quỷ +1 (bậc II)\nĐích: Anh Hùng Nhẫn (bậc II)\nVật phẩm: Chuyển hoá trang bị sơ cấp \
-             (tối đa +10)\nSau khi chuyển: Anh Hùng Nhẫn +1 và bị khoá giao dịch, Nhẫn Quỷ về +0"
-        );
+        q.text,
+        [ql(L::Transmute {
+            source: "Nhẫn Quỷ +1".into(),
+            source_tier: "II".into(),
+            target: "Anh Hùng Nhẫn".into(),
+            target_tier: "II".into(),
+            item: "Chuyển hoá trang bị sơ cấp".into(),
+            max: 10,
+            plus: 1,
+            source_item: "Nhẫn Quỷ".into(),
+        })]
+    );
     assert!(q.ready);
     assert_eq!(
         quote_transmute(&cat, &p, &req(0, 3, 2)).text,
-        TRANSMUTE_SAME_KIND
+        refused(E::TransmuteSameKind)
     );
     assert_eq!(
         quote_transmute(&cat, &p, &req(0, 1, 4)).text,
-        NEED_TRANSMUTE
+        refused(E::NeedTransmute)
     );
     let d = transmute(&cat, &mut p, &req(0, 1, 2), &mut Outcome::default()).unwrap();
     assert!(d.success);
+    assert_eq!(
+        d.text,
+        SmithDone::Transmute {
+            target: "Anh Hùng Nhẫn +1".into(),
+            source: "Nhẫn Quỷ".into()
+        }
+    );
     assert_eq!(
         d.items
             .iter()
@@ -620,7 +716,10 @@ fn split_and_transmute() {
     put(&mut p, 2, 616, 1, 0, false);
     assert_eq!(
         quote_transmute(&cat, &p, &req(0, 1, 2)).text,
-        "Chuyển hoá trang bị sơ cấp chỉ chuyển được trang bị tới +10"
+        refused(E::TransmuteMax {
+            item: "Chuyển hoá trang bị sơ cấp".into(),
+            max: 10
+        })
     );
 }
 
@@ -659,12 +758,16 @@ fn rules_from_the_catalog_change_rate_fee_and_limits() {
     };
     assert_eq!(
         quote_fuse(&cat, &p, &fuse).text,
-        "Cần chọn đá số lượng 3 đến 24"
+        refused(E::NeedFuseCount { min: 3, max: 24 })
     );
     cat.smith.plus_cap[0].plus = 0;
-    assert!(quote_upgrade(&cat, &p, &up(false))
-        .text
-        .contains("đã đạt cấp cường hoá tối đa (+0)"));
+    assert_eq!(
+        quote_upgrade(&cat, &p, &up(false)).text,
+        refused(E::PlusMaxed {
+            item: "Nhẫn Trơn".into(),
+            cap: 0
+        })
+    );
 }
 
 #[test]
@@ -702,8 +805,9 @@ fn the_smith_refuses_pets_and_wings() {
             charm: None,
             stones: vec![(1, 1)],
         };
-        assert_eq!(quote_upgrade(&cat, &p, &req).text, NOT_SUITABLE, "{item}");
-        assert_eq!(quote_split(&cat, &p, 0).text, NOT_SUITABLE, "{item}");
+        let no = refused(E::NotSuitable);
+        assert_eq!(quote_upgrade(&cat, &p, &req).text, no, "{item}");
+        assert_eq!(quote_split(&cat, &p, 0).text, no, "{item}");
     }
 }
 
@@ -772,40 +876,87 @@ fn reelement_needs_linh_chau_by_tier_and_keeps_the_item() {
     put(&mut p, 2, 18, 5, 0, false); // Hỏa Linh Châu
     put(&mut p, 3, 357, 1, 0, false); // Anh Hùng Nhẫn, cấp 51: 3 viên
     put(&mut p, 4, 375, 1, 0, false); // Luyện Ngục Tầng 1: chỉ số cố định
-    assert_eq!(quote_reelement(&cat, &p, &[]).text, REELEMENT_PROMPT);
+    let prompt = refused(E::ReelementPrompt);
+    assert_eq!(quote_reelement(&cat, &p, &[]).text, prompt);
     assert_eq!(
         quote_reelement(&cat, &p, &[0]).text,
-        "Đổi hệ: Nhẫn Trơn +3 (hệ Hỏa)\nCần 1 Linh Châu"
+        refused(E::ReelementNeed {
+            item: "Nhẫn Trơn +3".into(),
+            element: "Hỏa".into(),
+            need: 1
+        })
     );
-    assert_eq!(quote_reelement(&cat, &p, &[1]).text, REELEMENT_PROMPT);
-    assert_eq!(quote_reelement(&cat, &p, &[4, 1]).text, NOT_SUITABLE);
-    assert_eq!(quote_reelement(&cat, &p, &[0, 3]).text, REELEMENT_PROMPT);
+    assert_eq!(quote_reelement(&cat, &p, &[1]).text, prompt);
+    assert_eq!(
+        quote_reelement(&cat, &p, &[4, 1]).text,
+        refused(E::NotSuitable)
+    );
+    assert_eq!(quote_reelement(&cat, &p, &[0, 3]).text, prompt);
+    assert_eq!(
+        quote_reelement(&cat, &p, &[3]).text,
+        refused(E::ReelementNeedNoElement {
+            item: "Anh Hùng Nhẫn".into(),
+            need: 3
+        })
+    );
     assert_eq!(
         quote_reelement(&cat, &p, &[0, 2]).text,
-        "Nhẫn Trơn +3 đã là hệ Hỏa"
+        refused(E::AlreadyElement {
+            item: "Nhẫn Trơn +3".into(),
+            element: "Hỏa".into()
+        })
     );
     put(&mut p, 5, 20, 2, 0, false);
     assert_eq!(
         quote_reelement(&cat, &p, &[3, 5]).text,
-        "Cần 3 Thủy Linh Châu (đang có 2)"
+        refused(E::NeedItems {
+            need: 3,
+            item: "Thủy Linh Châu".into(),
+            have: 2
+        })
     );
     let q = quote_reelement(&cat, &p, &[1, 0]);
-    assert!(q.ready, "{}", q.text);
+    assert!(q.ready, "{:?}", q.text);
     assert_eq!(
         q.text,
-        "Đổi hệ: Nhẫn Trơn +3 (hệ Hỏa → Lôi)\nLôi Linh Châu: 5/1\nTỉ lệ thành công: 100%\nDùng Linh Châu khoá thì trang \
-         bị khoá giao dịch"
+        [
+            ql(L::Reelement {
+                item: "Nhẫn Trơn +3".into(),
+                from: "Hỏa".into(),
+                to: "Lôi".into()
+            }),
+            ql(L::ItemCount {
+                item: "Lôi Linh Châu".into(),
+                have: 5,
+                need: 1
+            }),
+            ql(L::Rate { rate: 100 }),
+            ql(L::ReelementLockedNote)
+        ]
     );
     assert_eq!((q.preview[0].element, q.preview[0].locked), (2, true));
     let d = reelement(&cat, &mut p, &[0, 1], &mut Outcome::default()).unwrap();
     assert!(d.success);
-    assert_eq!(d.text, "Đổi hệ thành công! Nhẫn Trơn +3 thành hệ Lôi");
+    assert_eq!(
+        d.text,
+        SmithDone::Reelement {
+            item: "Nhẫn Trơn +3".into(),
+            element: "Lôi".into()
+        }
+    );
     assert_eq!(element_of(&p, 0), (2, true));
     let b = items::at(&p.bag, 0).unwrap();
     assert_eq!((b.plus, b.roll), (3, 42));
     assert_eq!(items::at(&p.bag, 1).unwrap().qty, 4);
     assert_eq!(d.items.len(), 2);
-    // Cấp 51: 3 Hỏa Linh Châu, không khoá thì món giữ nguyên chưa khoá.
+    // Cấp 51: 3 Hỏa Linh Châu, không khoá thì món giữ nguyên chưa khoá. Món không hệ: dòng đầu riêng.
+    assert_eq!(
+        quote_reelement(&cat, &p, &[3, 2]).text[0],
+        ql(L::ReelementFromNone {
+            item: "Anh Hùng Nhẫn".into(),
+            to: "Hỏa".into()
+        })
+    );
     reelement(&cat, &mut p, &[3, 2], &mut Outcome::default()).unwrap();
     assert_eq!(element_of(&p, 3), (1, false));
     assert_eq!(items::at(&p.bag, 2).unwrap().qty, 2);
@@ -826,37 +977,58 @@ fn ring_merge_takes_two_full_rings_of_one_tier() {
             .unwrap()
             .durability = max;
     };
-    assert_eq!(quote_ring(&cat, &p, &[]).text, ring_prompt(50, 0));
+    assert_eq!(quote_ring(&cat, &p, &[]).text, refused(ring_prompt(50, 0)));
     full(&mut p, 0, 375, false);
-    assert!(quote_ring(&cat, &p, &[0]).text.contains("Nhẫn: 1/2"));
+    assert_eq!(
+        quote_ring(&cat, &p, &[0]).text,
+        refused(E::RingPrompt { rate: 50, n: 1 })
+    );
     full(&mut p, 1, 402, false);
-    assert_eq!(quote_ring(&cat, &p, &[0, 1]).text, "Cần 2 nhẫn cùng tầng");
+    assert_eq!(quote_ring(&cat, &p, &[0, 1]).text, refused(E::RingSameTier));
     put(&mut p, 2, 306, 1, 0, false);
-    assert_eq!(quote_ring(&cat, &p, &[0, 2]).text, NOT_SUITABLE);
+    assert_eq!(quote_ring(&cat, &p, &[0, 2]).text, refused(E::NotSuitable));
     full(&mut p, 3, 375, true);
     p.bag.iter_mut().find(|b| b.slot == 3).unwrap().durability -= 1;
     assert_eq!(
         quote_ring(&cat, &p, &[0, 3]).text,
-        "Luyện Ngục Tầng 1 chưa còn nguyên độ bền"
+        refused(E::RingWorn {
+            item: "Luyện Ngục Tầng 1".into()
+        })
     );
     full(&mut p, 3, 375, true);
     let q = quote_ring(&cat, &p, &[0, 3]);
-    assert!(q.ready, "{}", q.text);
+    assert!(q.ready, "{:?}", q.text);
     assert_eq!(q.rate, 50);
-    assert!(q
-        .text
-        .ends_with("Thành công: Luyện Ngục Tầng 2 (khoá giao dịch)"));
+    assert_eq!(
+        q.text,
+        [
+            E::RingPrompt { rate: 50, n: 2 }.into(),
+            ql(L::RingResultLocked {
+                item: "Luyện Ngục Tầng 2".into()
+            })
+        ]
+    );
     // Thất bại: mất nhẫn khoá trước, nhẫn kia còn.
     let d = ring_merge(&cat, &mut p, &[0, 3], 50, &mut Outcome::default()).unwrap();
     assert!(!d.success);
-    assert_eq!(d.text, "Ghép thất bại, mất 1 Luyện Ngục Tầng 1");
+    assert_eq!(
+        d.text,
+        SmithDone::RingFail {
+            item: "Luyện Ngục Tầng 1".into()
+        }
+    );
     assert!(items::at(&p.bag, 3).is_none());
     assert!(items::at(&p.bag, 0).is_some());
     // Thành công: nhận tầng kế, đầy độ bền, không khoá khi cả hai chưa khoá.
     full(&mut p, 3, 375, false);
     let d = ring_merge(&cat, &mut p, &[0, 3], 49, &mut Outcome::default()).unwrap();
     assert!(d.success);
-    assert_eq!(d.text, "Ghép thành công! Nhận được Luyện Ngục Tầng 2");
+    assert_eq!(
+        d.text,
+        SmithDone::RingOk {
+            item: "Luyện Ngục Tầng 2".into()
+        }
+    );
     assert_eq!(items::count(&p.bag, 375), 0);
     let r = p.bag.iter().find(|b| b.item_id == 402).unwrap();
     assert_eq!((r.durability, r.locked), (cat.max_durability(402), false));
@@ -865,7 +1037,9 @@ fn ring_merge_takes_two_full_rings_of_one_tier() {
     full(&mut p, 6, 408, false);
     assert_eq!(
         quote_ring(&cat, &p, &[5, 6]).text,
-        "Luyện Ngục Tầng 4 là tầng cao nhất"
+        refused(E::RingTop {
+            item: "Luyện Ngục Tầng 4".into()
+        })
     );
 }
 
@@ -929,24 +1103,52 @@ fn spirit_open_adds_one_level_and_a_random_step_per_pill_up_to_eight() {
     put(&mut p, 0, 425, 1, 0, false); // Dơi nhỏ
     put(&mut p, 1, 717, 20, 0, true); // Khai Linh Đan khoá
     put(&mut p, 2, 306, 1, 0, false); // Nhẫn Trơn: không phải thú
-    assert_eq!(quote_open(&cat, &p, &[]).text, open_prompt(&cat));
+    assert_eq!(quote_open(&cat, &p, &[]).text, refused(open_prompt(&cat)));
     assert_eq!(
         open_prompt(&cat),
-        "Khai Linh: 1 thú cưng và 1 Khai Linh Đan\nMỗi lần +1 (tối đa +8), thêm % một chỉ số ngẫu nhiên\nThường 3%, Hiếm 4%, \
-         Quý 5%, Sử Thi 6%"
+        E::OpenPrompt {
+            cost: 1,
+            pill: "Khai Linh Đan".into(),
+            max: 8,
+            common: 3,
+            rare: 4,
+            precious: 5,
+            epic: 6
+        }
     );
-    assert_eq!(quote_open(&cat, &p, &[2]).text, NOT_SUITABLE);
-    assert_eq!(quote_open(&cat, &p, &[1]).text, open_prompt(&cat));
+    assert_eq!(quote_open(&cat, &p, &[2]).text, refused(E::NotSuitable));
+    assert_eq!(quote_open(&cat, &p, &[1]).text, refused(open_prompt(&cat)));
     assert_eq!(
         quote_open(&cat, &p, &[0]).text,
-        "Khai Linh: Thú cưng Dơi nhỏ\nCần 1 Khai Linh Đan"
+        refused(E::OpenNeedPill {
+            pet: "Thú cưng Dơi nhỏ".into(),
+            cost: 1,
+            pill: "Khai Linh Đan".into()
+        })
     );
     let q = quote_open(&cat, &p, &[1, 0]);
-    assert!(q.ready, "{}", q.text);
+    assert!(q.ready, "{:?}", q.text);
     assert_eq!(
         q.text,
-        "Khai Linh: Thú cưng Dơi nhỏ\n+0 → +1: thêm 3% một chỉ số ngẫu nhiên\nKhai Linh Đan: 20/1\nTỉ lệ thành công: 100%\nDùng \
-         Khai Linh Đan khoá thì thú cưng khoá giao dịch"
+        [
+            ql(L::OpenHeader {
+                pet: "Thú cưng Dơi nhỏ".into()
+            }),
+            ql(L::OpenStep {
+                level: 0,
+                next: 1,
+                pct: 3
+            }),
+            ql(L::ItemCount {
+                item: "Khai Linh Đan".into(),
+                have: 20,
+                need: 1
+            }),
+            ql(L::Rate { rate: 100 }),
+            ql(L::PetLockedNote {
+                item: "Khai Linh Đan".into()
+            })
+        ]
     );
     let d = spirit_open(&cat, &mut p, &[0, 1], 77, &mut Outcome::default()).unwrap();
     let b = items::at(&p.bag, 0).unwrap();
@@ -958,10 +1160,11 @@ fn spirit_open_adds_one_level_and_a_random_step_per_pill_up_to_eight() {
     assert_eq!(l.base, 3);
     assert_eq!(
         d.text,
-        format!(
-            "Khai Linh thành công! Thú cưng Dơi nhỏ +1: thêm 3% {}",
-            l.stat.name().to_lowercase()
-        )
+        SmithDone::SpiritOpen {
+            pet: "Thú cưng Dơi nhỏ +1".into(),
+            pct: 3,
+            stat: l.stat.lower()
+        }
     );
     assert_eq!(items::at(&p.bag, 1).unwrap().qty, 19);
     // Tới +8: các dòng thêm cộng lại 8 × 3% (như ba con +8 đo được), mỗi chỉ số một dòng.
@@ -978,7 +1181,10 @@ fn spirit_open_adds_one_level_and_a_random_step_per_pill_up_to_eight() {
     assert_eq!(items::at(&p.bag, 1).unwrap().qty, 12);
     assert_eq!(
         quote_open(&cat, &p, &[0, 1]).text,
-        "Thú cưng Dơi nhỏ +8 đã đạt cấp tối đa (+8)"
+        refused(E::SpiritMaxed {
+            pet: "Thú cưng Dơi nhỏ +8".into(),
+            max: 8
+        })
     );
     // Phẩm chất Quý: 5% mỗi lần.
     put(&mut p, 3, 423, 1, 0, false);
@@ -1053,14 +1259,18 @@ fn spirit_wash_takes_the_pet_back_to_plus_zero() {
     put(&mut p, 0, 423, 1, 0, false);
     put(&mut p, 1, 717, 3, 0, false);
     put(&mut p, 2, 718, 3, 0, true); // Tẩy Linh Phù khoá
-    assert_eq!(quote_wash(&cat, &p, &[]).text, wash_prompt(&cat));
+    assert_eq!(quote_wash(&cat, &p, &[]).text, refused(wash_prompt(&cat)));
     assert_eq!(
         wash_prompt(&cat),
-        "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nThú về +0, xoá hết các dòng Khai Linh"
+        E::WashPrompt {
+            item: "Tẩy Linh Phù".into()
+        }
     );
     assert_eq!(
         quote_wash(&cat, &p, &[0, 2]).text,
-        "Thú cưng Slime chưa Khai Linh lần nào"
+        refused(E::NeverOpened {
+            pet: "Thú cưng Slime".into()
+        })
     );
     for r in [11, 22, 33] {
         spirit_open(&cat, &mut p, &[0, 1], r, &mut Outcome::default()).unwrap();
@@ -1068,19 +1278,40 @@ fn spirit_wash_takes_the_pet_back_to_plus_zero() {
     let base = crate::gear::lines(&cat, 423, 0, 0, 0);
     assert_eq!(
         quote_wash(&cat, &p, &[0]).text,
-        "Tẩy Linh: Thú cưng Slime +3\nCần 1 Tẩy Linh Phù"
+        refused(E::WashNeedItem {
+            pet: "Thú cưng Slime +3".into(),
+            item: "Tẩy Linh Phù".into()
+        })
     );
     put(&mut p, 1, 717, 1, 0, false);
-    assert_eq!(quote_wash(&cat, &p, &[0, 1]).text, NOT_SUITABLE);
+    assert_eq!(quote_wash(&cat, &p, &[0, 1]).text, refused(E::NotSuitable));
     let q = quote_wash(&cat, &p, &[2, 0]);
-    assert!(q.ready, "{}", q.text);
+    assert!(q.ready, "{:?}", q.text);
     assert_eq!(
         q.text,
-        "Tẩy Linh: Thú cưng Slime +3\nVề +0, xoá 3 lần Khai Linh\nTẩy Linh Phù: 3/1\nTỉ lệ thành công: 100%\nDùng Tẩy Linh Phù khoá \
-         thì thú cưng khoá giao dịch"
+        [
+            ql(L::WashHeader {
+                pet: "Thú cưng Slime +3".into()
+            }),
+            ql(L::WashStep { level: 3 }),
+            ql(L::ItemCount {
+                item: "Tẩy Linh Phù".into(),
+                have: 3,
+                need: 1
+            }),
+            ql(L::Rate { rate: 100 }),
+            ql(L::PetLockedNote {
+                item: "Tẩy Linh Phù".into()
+            })
+        ]
     );
     let d = spirit_wash(&cat, &mut p, &[0, 2], &mut Outcome::default()).unwrap();
-    assert_eq!(d.text, "Tẩy Linh thành công! Thú cưng Slime về +0");
+    assert_eq!(
+        d.text,
+        SmithDone::SpiritWash {
+            pet: "Thú cưng Slime".into()
+        }
+    );
     let b = items::at(&p.bag, 0).unwrap();
     assert_eq!((b.roll, b.plus, b.locked), (0, 0, true));
     assert_eq!(pet_lines(&cat, &p, 0), base);
@@ -1094,9 +1325,17 @@ fn spirit_release_takes_the_pet_and_returns_pills_per_level() {
     put(&mut p, 0, 423, 1, 0, true);
     put(&mut p, 1, 717, 2, 0, false);
     put(&mut p, 2, 425, 1, 0, false); // Dơi nhỏ, chưa Khai Linh
-    assert_eq!(quote_release(&cat, &p, &[]).text, release_prompt(&cat));
-    assert_eq!(quote_release(&cat, &p, &[0, 2]).text, release_prompt(&cat));
-    assert_eq!(quote_release(&cat, &p, &[1]).text, NOT_SUITABLE);
+    let prompt = refused(release_prompt(&cat));
+    assert_eq!(
+        release_prompt(&cat),
+        E::ReleasePromptRefund {
+            n: 1,
+            item: "Khai Linh Đan".into()
+        }
+    );
+    assert_eq!(quote_release(&cat, &p, &[]).text, prompt);
+    assert_eq!(quote_release(&cat, &p, &[0, 2]).text, prompt);
+    assert_eq!(quote_release(&cat, &p, &[1]).text, refused(E::NotSuitable));
     for r in [1, 2] {
         spirit_open(&cat, &mut p, &[0, 1], r, &mut Outcome::default()).unwrap();
     }
@@ -1105,16 +1344,36 @@ fn spirit_release_takes_the_pet_and_returns_pills_per_level() {
     assert!(q.ready);
     assert_eq!(
         q.text,
-        "Phóng sinh: Thú cưng Slime +2\nThú cưng sẽ mất hẳn\nNhận lại: 2 Khai Linh Đan"
+        [
+            ql(L::ReleaseHeader {
+                pet: "Thú cưng Slime +2".into()
+            }),
+            ql(L::ReleaseGone),
+            ql(L::ReleaseBack {
+                qty: 2,
+                item: "Khai Linh Đan".into()
+            })
+        ]
     );
     let d = spirit_release(&cat, &mut p, &[0], &mut Outcome::default()).unwrap();
-    assert_eq!(d.text, "Đã phóng sinh Thú cưng Slime +2");
+    assert_eq!(
+        d.text,
+        SmithDone::SpiritRelease {
+            pet: "Thú cưng Slime +2".into()
+        }
+    );
     assert!(p.bag.iter().all(|b| b.item_id != 423));
     let back: Vec<_> = p.bag.iter().filter(|b| b.item_id == 717).collect();
     assert_eq!((back.len(), back[0].qty, back[0].locked), (1, 2, true));
     assert_eq!(
         quote_release(&cat, &p, &[2]).text,
-        "Phóng sinh: Thú cưng Dơi nhỏ\nThú cưng sẽ mất hẳn\nKhông nhận lại gì"
+        [
+            ql(L::ReleaseHeader {
+                pet: "Thú cưng Dơi nhỏ".into()
+            }),
+            ql(L::ReleaseGone),
+            ql(L::ReleaseNothing)
+        ]
     );
     spirit_release(&cat, &mut p, &[2], &mut Outcome::default()).unwrap();
     assert!(p.bag.iter().all(|b| b.item_id != 425));

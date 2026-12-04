@@ -167,7 +167,7 @@ async fn zones_split_a_map_and_fill_in_order() {
     assert_eq!(
         p.show(&mut sessions[20], me.clone(), Some(0), now)
             .unwrap_err(),
-        zones::FULL
+        ZonesError::Full
     );
     let (zone, seen) = p.show(&mut sessions[20], me.clone(), Some(2), now).unwrap();
     assert_eq!((zone, seen.len()), (2, 0));
@@ -175,7 +175,7 @@ async fn zones_split_a_map_and_fill_in_order() {
     assert_eq!(
         p.show(&mut sessions[20], me, Some(zones::ZONES), now)
             .unwrap_err(),
-        "Không có khu vực này"
+        ZonesError::NoSuchZone
     );
     // Người ở khu 0 không nhận tin di chuyển của người ở khu 2.
     drain(&mut sessions[0]);

@@ -323,7 +323,7 @@ namespace Games.UI.Screens
         {
             header("LevelTitle", "Mức tự đánh");
             float y = col.Row(PadSpec.Block, AutoSpec.CheckH);
-            var boxes = new Image[Levels.Names.Length];
+            var boxes = new Image[Levels.Names.Count];
             const float box = CommonSpec.Check.Box;
             for (int i = 0; i < boxes.Length; i++)
             {

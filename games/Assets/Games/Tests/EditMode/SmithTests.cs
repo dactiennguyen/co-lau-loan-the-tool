@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Items;
 using Games.Core.Map;
@@ -51,26 +52,26 @@ namespace Games.Tests
         {
             SmithBench b = Bench(SmithMode.Careful);
             ItemStack sword = It(Sword, 1, 2), stones = It(Stone3, 5), charms = It(Charm, 3);
-            Assert.IsNull(b.Put(7, sword, 1));
+            Assert.AreEqual(SmithError.None, b.Put(7, sword, 1));
             Assert.AreEqual(7, b.Main.Slot);
             Assert.IsNull(b.Shown(7, sword), "món đã đặt biến khỏi túi");
-            Assert.AreEqual(SmithSpec.ItemChanged, b.Put(7, sword, 1), "không đặt một món hai lần");
+            Assert.AreEqual(SmithError.ItemChanged, b.Put(7, sword, 1), "không đặt một món hai lần");
 
             Assert.IsTrue(b.CanPickMany(12, stones));
             Assert.AreEqual(5, b.MaxMore(12, stones));
-            Assert.IsNull(b.Put(12, stones, 3));
+            Assert.AreEqual(SmithError.None, b.Put(12, stones, 3));
             Assert.AreEqual(3, b.GridUnits);
             Assert.AreEqual(2, b.Shown(12, stones).Quantity, "đá trừ từng viên");
             Assert.AreEqual(5, stones.Quantity, "túi không đổi");
-            Assert.IsNull(b.Put(12, stones, 1));
+            Assert.AreEqual(SmithError.None, b.Put(12, stones, 1));
             Assert.AreEqual(1, b.Shown(12, stones).Quantity);
             Assert.IsFalse(b.CanPickMany(12, stones), "còn 1 viên: không có Chọn nhiều");
 
-            Assert.IsNull(b.Put(20, charms, 1));
-            Assert.IsNull(b.Put(21, It(Charm + 1, 2), 1));
+            Assert.AreEqual(SmithError.None, b.Put(20, charms, 1));
+            Assert.AreEqual(SmithError.None, b.Put(21, It(Charm + 1, 2), 1));
             Assert.AreEqual(1, b.Grid.FindAll(p => p.Role == SmithRole.Charm).Count, "bùa mới thay bùa cũ");
-            Assert.AreEqual(SmithBench.NotSuitable, b.Put(30, It(Potion, 1), 1));
-            Assert.AreEqual(SmithBench.NotSuitable, b.Put(31, It(Transmuter), 1));
+            Assert.AreEqual(SmithError.NotSuitable, b.Put(30, It(Potion, 1), 1));
+            Assert.AreEqual(SmithError.NotSuitable, b.Put(31, It(Transmuter), 1));
 
             SmithRequest q = b.Request(false);
             Assert.AreEqual(SmithJob.Upgrade, q.Job);
@@ -87,9 +88,10 @@ namespace Games.Tests
             SmithBench b = Bench(SmithMode.Upgrade);
             ItemStack many = It(Stone1, 30);
             Assert.AreEqual(18, b.MaxMore(3, many));
-            Assert.IsNull(b.Put(3, many, 18));
+            Assert.AreEqual(SmithError.None, b.Put(3, many, 18));
             Assert.AreEqual(0, b.MaxMore(3, many));
-            Assert.IsNotNull(b.Put(3, many, 1));
+            Assert.AreEqual(SmithError.GridFull, b.Put(3, many, 1));
+            Assert.AreEqual("Tối đa 18 viên đá", SmithErrorText.Of(SmithError.GridFull, b.GridSize));
             Assert.AreEqual(18, b.GridUnits);
         }
 
@@ -97,32 +99,32 @@ namespace Games.Tests
         public void Transmute_split_and_fuse_rules()
         {
             SmithBench t = Bench(SmithMode.Transmute);
-            Assert.IsNull(t.Put(1, It(Sword, 1, 9), 1));
-            Assert.IsNull(t.Put(2, It(Sword, 1, 0), 1));
+            Assert.AreEqual(SmithError.None, t.Put(1, It(Sword, 1, 9), 1));
+            Assert.AreEqual(SmithError.None, t.Put(2, It(Sword, 1, 0), 1));
             Assert.AreEqual(1, t.Main.Slot);
             Assert.AreEqual(2, t.Target.Slot);
             Assert.AreSame(t.Target.Item, t.RightItem);
-            Assert.AreEqual(SmithBench.TransmuteNeed, t.Put(3, It(Stone1, 2), 1));
-            Assert.IsNull(t.Put(4, It(Transmuter), 1));
+            Assert.AreEqual(SmithError.TransmuteNeed, t.Put(3, It(Stone1, 2), 1));
+            Assert.AreEqual(SmithError.None, t.Put(4, It(Transmuter), 1));
             SmithRequest q = t.Request(true);
             Assert.AreEqual(SmithJob.Transmute, q.Job);
             Assert.AreEqual((1, 2, 4), (q.Item, q.Target, q.Transmuter));
 
             SmithBench s = Bench(SmithMode.Split);
-            Assert.AreEqual(SmithSpec.Window.SplitPrompt, s.Put(1, It(Hat), 1));
-            Assert.AreEqual(SmithBench.NotSuitable, s.Put(2, It(Stone1, 2), 1));
-            Assert.IsNull(s.Put(3, It(Hat, 1, 4), 1));
+            Assert.AreEqual(SmithError.NotUpgraded, s.Put(1, It(Hat), 1));
+            Assert.AreEqual(SmithError.NotSuitable, s.Put(2, It(Stone1, 2), 1));
+            Assert.AreEqual(SmithError.None, s.Put(3, It(Hat, 1, 4), 1));
             Assert.AreEqual(SmithJob.Split, s.Request(false).Job);
             Assert.AreEqual(3, s.Request(false).Item);
 
             SmithBench f = Bench(SmithMode.FuseXu);
-            Assert.AreEqual(SmithBench.NotSuitable, f.Put(1, It(Sword), 1));
+            Assert.AreEqual(SmithError.NotSuitable, f.Put(1, It(Sword), 1));
             Assert.IsFalse(f.StartLit);
-            Assert.AreEqual("", f.StartCheck());
-            Assert.IsNull(f.Put(5, It(Stone1, 30), 24));
-            Assert.AreEqual(SmithSpec.Window.FusePrompt, f.Put(6, It(Stone1, 3), 1));
+            Assert.AreEqual(SmithError.NothingPlaced, f.StartCheck());
+            Assert.AreEqual(SmithError.None, f.Put(5, It(Stone1, 30), 24));
+            Assert.AreEqual(SmithError.FuseGridFull, f.Put(6, It(Stone1, 3), 1));
             Assert.IsTrue(f.StartLit, "Luyện đá: nút sáng khi lưới có đá");
-            Assert.AreEqual(SmithSpec.NotEnough, f.StartCheck(), "chưa có báo giá sẵn sàng");
+            Assert.AreEqual(SmithError.NotEnough, f.StartCheck(), "chưa có báo giá sẵn sàng");
             SmithRequest fq = f.Request(true);
             Assert.IsTrue(fq.XuMode);
             CollectionAssert.AreEqual(new[] { (5, 24) }, fq.Stones);
@@ -158,12 +160,12 @@ namespace Games.Tests
 
             // Khai Linh: thú + một chồng vật phẩm; món cùng vai thay món cũ. Client không biết mã Khai Linh Đan (server giữ, admin sửa
             // được): mọi vật phẩm không phải trang bị vào ô thứ hai, lần hỏi giá của server báo sai món.
-            Assert.AreEqual(SmithBench.NotSuitable, o.Put(0, It(Sword), 1));
+            Assert.AreEqual(SmithError.NotSuitable, o.Put(0, It(Sword), 1));
             Assert.IsFalse(o.CanPickMany(9, It(Stone1, 5)), "ô thứ hai lấy cả chồng: không có Chọn nhiều");
-            Assert.IsNull(o.Put(0, It(718), 1));
-            Assert.IsNull(o.Put(1, It(Slime), 1));
-            Assert.IsNull(o.Put(2, It(717, 5), 1));
-            Assert.IsNull(o.Put(3, It(717, 2), 1));
+            Assert.AreEqual(SmithError.None, o.Put(0, It(718), 1));
+            Assert.AreEqual(SmithError.None, o.Put(1, It(Slime), 1));
+            Assert.AreEqual(SmithError.None, o.Put(2, It(717, 5), 1));
+            Assert.AreEqual(SmithError.None, o.Put(3, It(717, 2), 1));
             Assert.AreEqual(2, o.Grid.Count);
             Assert.AreEqual(2, o.Grid[1].Item.Quantity);
             SmithRequest q = o.Request(true);
@@ -172,16 +174,16 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new byte[] { 1, 0, 2, 1, 3 }, SmithMessages.Request(q));
 
             // Tẩy Linh: thú và một chồng vật phẩm (server nhận Tẩy Linh Phù).
-            Assert.IsNull(w.Put(4, It(Slime), 1));
-            Assert.IsNull(w.Put(6, It(719, 3), 1));
-            Assert.IsNull(w.Put(5, It(718, 2), 1));
-            Assert.AreEqual(SmithBench.NotSuitable, w.Put(7, It(Sword), 1));
+            Assert.AreEqual(SmithError.None, w.Put(4, It(Slime), 1));
+            Assert.AreEqual(SmithError.None, w.Put(6, It(719, 3), 1));
+            Assert.AreEqual(SmithError.None, w.Put(5, It(718, 2), 1));
+            Assert.AreEqual(SmithError.NotSuitable, w.Put(7, It(Sword), 1));
             CollectionAssert.AreEqual(new[] { 4, 5 }, w.Request(false).Slots);
 
             // Phóng sinh: chỉ thú cưng, đặt thú khác thì thay.
-            Assert.AreEqual(SmithBench.NotSuitable, r.Put(0, It(717), 1));
-            Assert.IsNull(r.Put(1, It(Slime), 1));
-            Assert.IsNull(r.Put(2, It(Slime), 1));
+            Assert.AreEqual(SmithError.NotSuitable, r.Put(0, It(717), 1));
+            Assert.AreEqual(SmithError.None, r.Put(1, It(Slime), 1));
+            Assert.AreEqual(SmithError.None, r.Put(2, It(Slime), 1));
             CollectionAssert.AreEqual(new[] { 2 }, r.Request(false).Slots);
             r.Result(new SmithResult { Job = SmithJob.SpiritRelease, Success = true }, null);
             Assert.AreEqual(SmithSpec.FuseOk, r.Text, "server không gửi lời thì dùng lời chung");
@@ -209,21 +211,21 @@ namespace Games.Tests
             Assert.AreEqual(SmithJob.RingMerge, m.Job);
 
             // Đổi hệ: 1 trang bị + 1 chồng Linh Châu; món cùng vai thì thay món cũ.
-            Assert.AreEqual(SmithBench.NotSuitable, e.Put(0, It(Potion), 1));
-            Assert.IsNull(e.Put(1, It(Sword, plus: 3), 1));
-            Assert.IsNull(e.Put(2, It(19, 5), 1));
-            Assert.IsNull(e.Put(3, It(20, 4), 1));
-            Assert.AreEqual(CraftSpec.AlreadyPicked, e.Put(3, It(20, 4), 1));
+            Assert.AreEqual(SmithError.NotSuitable, e.Put(0, It(Potion), 1));
+            Assert.AreEqual(SmithError.None, e.Put(1, It(Sword, plus: 3), 1));
+            Assert.AreEqual(SmithError.None, e.Put(2, It(19, 5), 1));
+            Assert.AreEqual(SmithError.None, e.Put(3, It(20, 4), 1));
+            Assert.AreEqual(SmithError.AlreadyPicked, e.Put(3, It(20, 4), 1));
             Assert.AreEqual(2, e.Grid.Count);
             Assert.IsNull(e.Shown(3, It(20, 4)));
             Assert.IsNotNull(e.Shown(2, It(19, 5)));
             SmithRequest q = e.Request(false);
             Assert.AreEqual(Opcodes.C2S.SmithReelement, q.Opcode);
             CollectionAssert.AreEqual(new[] { 1, 3 }, q.Slots);
-            Assert.AreEqual("", Bench(SmithMode.Reelement).StartCheck());
-            Assert.AreEqual(SmithSpec.NotEnough, e.StartCheck());
+            Assert.AreEqual(SmithError.NothingPlaced, Bench(SmithMode.Reelement).StartCheck());
+            Assert.AreEqual(SmithError.NotEnough, e.StartCheck());
             e.Quote(new SmithQuote { Job = SmithJob.Reelement, Ready = true, Text = "Đổi hệ: …" });
-            Assert.IsNull(e.StartCheck());
+            Assert.AreEqual(SmithError.None, e.StartCheck());
             e.Result(new SmithResult { Job = SmithJob.Reelement, Success = true, Items = { new ItemRow { Slot = 1, ItemId = Sword, Quantity = 1, Element = 4 } } }, null);
             Assert.AreEqual(SmithSpec.FuseOk, e.Text);
             Assert.IsFalse(e.Ready);
@@ -231,10 +233,10 @@ namespace Games.Tests
             Assert.IsFalse(e.StartLit);
 
             // Ghép Nhẫn: chỉ nhẫn Luyện Ngục, tối đa 2.
-            Assert.AreEqual(SmithBench.NotSuitable, m.Put(0, It(Sword), 1));
-            Assert.IsNull(m.Put(1, It(375), 1));
-            Assert.IsNull(m.Put(2, It(375), 1));
-            Assert.AreEqual(CraftSpec.Enough, m.Put(3, It(402), 1));
+            Assert.AreEqual(SmithError.NotSuitable, m.Put(0, It(Sword), 1));
+            Assert.AreEqual(SmithError.None, m.Put(1, It(375), 1));
+            Assert.AreEqual(SmithError.None, m.Put(2, It(375), 1));
+            Assert.AreEqual(SmithError.Enough, m.Put(3, It(402), 1));
             CollectionAssert.AreEqual(new[] { 1, 2 }, m.Request(true).Slots);
             m.Result(new SmithResult { Job = SmithJob.RingMerge, Success = false }, null);
             Assert.AreEqual(SmithSpec.FuseFail, m.Text);
@@ -245,13 +247,13 @@ namespace Games.Tests
         public void Start_needs_left_item_and_a_ready_quote()
         {
             SmithBench b = Bench(SmithMode.Upgrade);
-            Assert.AreEqual("", b.StartCheck(), "không có món ô trái: nút không làm gì");
+            Assert.AreEqual(SmithError.NothingPlaced, b.StartCheck(), "không có món ô trái: nút không làm gì");
             b.Put(7, It(Sword, 1, 2), 1);
             Assert.IsFalse(b.StartLit);
-            Assert.AreEqual(SmithSpec.NotEnough, b.StartCheck());
+            Assert.AreEqual(SmithError.NotEnough, b.StartCheck());
             b.Quote(new SmithQuote { Ready = true, Text = "Tỉ lệ thành công: 80%" });
             Assert.IsTrue(b.StartLit);
-            Assert.IsNull(b.StartCheck());
+            Assert.AreEqual(SmithError.None, b.StartCheck());
             Assert.AreEqual("Tỉ lệ thành công: 80%", b.Text);
             b.TakeOut(b.Main);
             Assert.IsTrue(b.Empty);
@@ -267,7 +269,7 @@ namespace Games.Tests
             b.Put(7, It(Sword, 1, 2), 1);
             b.Put(12, It(Stone3, 3), 3);
             b.Quote(new SmithQuote { Ready = true });
-            b.Previewed(new SmithPreview { Slot = 7, Plus = 3, Quality = 1, Lines = { new SmithStatLine(4, "Tấn công", 25, 12) } });
+            b.Previewed(new SmithPreview { Slot = 7, Plus = 3, Quality = Quality.Rare, Lines = { new SmithStatLine(4, "Tấn công", 25, 12) } });
             Assert.AreEqual(3, b.RightItem.Plus);
             Assert.AreEqual(37, b.RightItem.Stats[0].Value);
             b.Previewed(new SmithPreview { Slot = 8, Plus = 9 });
@@ -308,7 +310,7 @@ namespace Games.Tests
             Assert.AreEqual(SmithRole.Received, f.Grid[0].Role);
             Assert.IsFalse(f.StartLit, "món nhận được đã về túi");
             Assert.IsTrue(f.Empty);
-            Assert.IsNull(f.Put(5, It(Stone1, 4), 2));
+            Assert.AreEqual(SmithError.None, f.Put(5, It(Stone1, 4), 2));
             Assert.AreEqual(2, f.Grid.Count, "đặt món mới thì bỏ món nhận được");
         }
 

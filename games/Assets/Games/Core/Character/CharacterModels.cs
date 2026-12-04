@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Auth;
+using Games.Core.Common;
 using Games.Core.Items;
 
 namespace Games.Core.Character
@@ -35,8 +36,7 @@ namespace Games.Core.Character
         public int Plus;
         /// <summary>1 Hỏa, 2 Lôi, 4 Thủy, 0 không.</summary>
         public int Element;
-        /// <summary>0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi.</summary>
-        public int Quality;
+        public Quality Quality;
         /// <summary>Chỉ số món: (mã chỉ số theo bảng <c>it0</c>, tổng đã cộng cường hoá), như <see cref="ItemStack.Stats"/>.</summary>
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
     }

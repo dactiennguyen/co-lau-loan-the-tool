@@ -1,13 +1,34 @@
 use super::*;
+use crate::action::Notice;
 use crate::items::starter_bag;
 use crate::model::{BagItem, Character};
 
-fn talk_near(cat: &Catalog, p: &mut Player, npc: u32, out: &mut Outcome) -> Result<(), String> {
+fn talk_near(cat: &Catalog, p: &mut Player, npc: u32, out: &mut Outcome) -> Result<(), GameError> {
     let n = cat.npc(npc).unwrap();
     if n.map == p.character.map {
         (p.character.x, p.character.y) = (n.x + 40, n.y);
     }
     talk(cat, p, npc, out)
+}
+
+fn content(s: &str) -> Say {
+    Say::Content(s.to_string())
+}
+
+fn exp(exp: u64) -> Notice {
+    crate::action::CommonNotice::RewardExp { exp }.into()
+}
+
+fn xu(xu: u64) -> Notice {
+    QuestNotice::RewardXuKhoa { xu }.into()
+}
+
+fn item(qty: u16, item: &str) -> Notice {
+    QuestNotice::RewardItem {
+        qty,
+        item: item.to_string(),
+    }
+    .into()
 }
 
 fn player() -> Player {
@@ -86,7 +107,7 @@ fn stat_skill_damage_and_duel_steps() {
     added_points(&cat, &mut p, &mut out);
     assert_eq!(
         out.says,
-        [(npc, "Sức mạnh không chỉ đến từ thể lực.".to_string())]
+        [(npc, content("Sức mạnh không chỉ đến từ thể lực."))]
     );
     assert_eq!(state(&p, 900), Some((1, 0, false)));
     learned_skill(&cat, &mut p, &mut Outcome::default());
@@ -107,8 +128,8 @@ fn stat_skill_damage_and_duel_steps() {
     let mut out = Outcome::default();
     battle_over(&cat, &mut p, mob, 0, true, &mut out);
     assert_eq!(state(&p, 900), Some((4, 0, true)));
-    assert_eq!(out.says, [(npc, "Khá lắm.".to_string())]);
-    assert_eq!(out.completed, [(900, vec!["10 kinh nghiệm".to_string()])]);
+    assert_eq!(out.says, [(npc, content("Khá lắm."))]);
+    assert_eq!(out.completed, [(900, vec![exp(10)])]);
 
     cat.quests[0].steps.remove(0);
     let mut p = player();
@@ -130,7 +151,7 @@ fn the_original_main_chain_runs_from_1_to_62() {
         let mut out = Outcome::default();
         refresh(&cat, &mut p, &mut out);
         assert_eq!(out.accepted, [1], "nhân vật mới: Nhiệm vụ tân thủ");
-        let mut gifts: Vec<(u32, Vec<String>)> = Vec::new();
+        let mut gifts: Vec<(u32, Vec<Notice>)> = Vec::new();
         let mut duels_53 = 0;
         for _ in 0..3000 {
             let Some(i) = p.quests.iter().position(|s| !s.done) else {
@@ -188,16 +209,26 @@ fn the_original_main_chain_runs_from_1_to_62() {
             "nhiệm vụ 53: thắng Lính Tân Trạch 3 lần (count = 3)"
         );
         let q2 = &gifts.iter().find(|g| g.0 == 2).unwrap().1;
-        assert_eq!(&q2[..2], ["88 kinh nghiệm", "630 Xu khóa"]);
+        assert_eq!(&q2[..2], [exp(88), xu(630)]);
         assert_eq!(q2.len(), 3, "một vũ khí: {q2:?}");
         let q3 = &gifts.iter().find(|g| g.0 == 3).unwrap().1[2..];
         if female {
-            assert_eq!(q3, ["1 Áo Lụa", "1 Giày Lụa", "1 Khăn Vòng"]);
+            assert_eq!(
+                q3,
+                [item(1, "Áo Lụa"), item(1, "Giày Lụa"), item(1, "Khăn Vòng")]
+            );
         } else {
-            assert_eq!(q3, ["1 Áo Hào Kiệt", "1 Giày Hào Kiệt", "1 Nón Lá"]);
+            assert_eq!(
+                q3,
+                [
+                    item(1, "Áo Hào Kiệt"),
+                    item(1, "Giày Hào Kiệt"),
+                    item(1, "Nón Lá")
+                ]
+            );
         }
         let q4 = &gifts.iter().find(|g| g.0 == 4).unwrap().1[2..];
-        assert_eq!(q4, ["1 Nhẫn Trơn", "1 Dây Chuyền Trơn"]);
+        assert_eq!(q4, [item(1, "Nhẫn Trơn"), item(1, "Dây Chuyền Trơn")]);
         assert!(p.character.level >= 90, "cấp {}", p.character.level);
     }
 }
@@ -244,13 +275,7 @@ fn the_newbie_quest_walks_the_guide_and_the_character_panel() {
     let mut out = Outcome::default();
     opened(&cat, &mut p, Panel::Skills, &mut out);
     assert_eq!(state(&p, 1), Some((4, 0, true)));
-    assert_eq!(
-        out.completed,
-        [(
-            1,
-            vec!["88 kinh nghiệm".to_string(), "630 Xu khóa".to_string()]
-        )]
-    );
+    assert_eq!(out.completed, [(1, vec![exp(88), xu(630)])]);
     assert_eq!(out.accepted, [2], "xong thì mở Trở Về Thanh Khê");
     assert_eq!(
         (
@@ -309,14 +334,7 @@ fn the_sample_chain_runs_until_the_battle_step() {
     assert_eq!(state(&p, 1), Some((3, 0, true)));
     assert_eq!(
         out.completed,
-        [(
-            1,
-            vec![
-                "100 kinh nghiệm".into(),
-                "500 Xu khóa".into(),
-                "5 Bình máu nhỏ".into()
-            ]
-        )]
+        [(1, vec![exp(100), xu(500), item(5, "Bình máu nhỏ")])]
     );
     assert_eq!(
         (p.character.level, p.character.xu, p.character.xu_khoa),
@@ -334,7 +352,14 @@ fn the_sample_chain_runs_until_the_battle_step() {
     items::remove(&mut p.bag, 1, 12);
     let mut out = Outcome::default();
     talk_near(&cat, &mut p, 2, &mut out).unwrap();
-    assert!(out.says[0].1.contains("3/5"));
+    assert_eq!(
+        out.says[0].1,
+        Say::Quest(QuestNotice::NotEnough {
+            have: 3,
+            count: 5,
+            item: cat.item_name(1)
+        })
+    );
     assert_eq!(state(&p, 2), Some((2, 0, false)));
     items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(1, 2)]);
     talk_near(&cat, &mut p, 2, &mut Outcome::default()).unwrap();
@@ -351,7 +376,10 @@ fn the_sample_chain_runs_until_the_battle_step() {
     assert_eq!(state(&p, 3), Some((2, 0, false)));
     assert_eq!(
         talk_near(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
-        "Hãy đến Làng Khởi Đầu để gặp Trưởng Làng"
+        GameError::from(crate::action::CommonError::GoToNpc {
+            map: "Làng Khởi Đầu".into(),
+            npc: "Trưởng Làng".into()
+        })
     );
     assert_eq!(state(&p, 3), Some((2, 0, false)));
     for _ in 0..4 {
@@ -371,7 +399,9 @@ fn no_reporting_from_afar() {
     refresh(&cat, &mut p, &mut Outcome::default());
     assert_eq!(
         talk(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
-        "Hãy lại gần Trưởng Làng để nói chuyện"
+        GameError::from(crate::action::CommonError::TalkCloser {
+            npc: "Trưởng Làng".into()
+        })
     );
     assert_eq!(state(&p, 1), Some((0, 0, false)));
     (p.character.x, p.character.y) = (240, 432); // cách chân NPC đúng 96: vừa đủ gần
@@ -399,7 +429,10 @@ fn a_full_bag_keeps_the_reward_waiting() {
     let mut out = Outcome::default();
     talk_near(&cat, &mut p, 1, &mut out).unwrap();
     assert_eq!(state(&p, 1), Some((3, 0, false)), "chờ nhận thưởng");
-    assert!(out.notices[0].as_text().unwrap().starts_with("Túi đầy"));
+    assert!(matches!(
+        &out.notices[0],
+        Notice::Quest(QuestNotice::BagFull { .. })
+    ));
     assert_eq!((p.character.level, p.character.xu), (1, 0));
 
     p.bag.pop();

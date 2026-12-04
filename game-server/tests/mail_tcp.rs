@@ -8,7 +8,7 @@ use std::time::Duration;
 use common::*;
 use game_core::data::Catalog;
 use game_core::items::{Grant, BAG_CAPACITY};
-use game_core::mail::{MailItem, NewMail, Pick, DELETE_GIFT, FULL_BAG};
+use game_core::mail::{MailItem, NewMail, Pick};
 use game_core::market::{self, MINE};
 use game_core::model::BagItem;
 use game_protocol::{c2s, s2c, Frame};
@@ -17,6 +17,12 @@ use game_storage::MailStore;
 use game_storage::PgStore;
 use game_storage::{MemoryStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
+
+/// Người gửi thư Hệ Thống và lời tin đã bán (`mail.sender`, `market.gone` ở i18n).
+const SYSTEM: &str = "Hệ Thống";
+const GONE: &str = "Vật phẩm không còn trên chợ";
+
+const FULL_BAG: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
 
 type Conn = (OwnedReadHalf, OwnedWriteHalf);
 
@@ -89,6 +95,7 @@ async fn mailbox_over_tcp() {
         xu_khoa: 5_000,
         items: vec![MailItem::grant(&cat, Grant::locked(3, 1))],
         ..NewMail::system(
+            SYSTEM,
             "Quà đạt cấp 20",
             "Chúc mừng bạn đạt cấp 20! Bấm nhận để lấy quà.",
         )
@@ -96,7 +103,7 @@ async fn mailbox_over_tcp() {
     let gift_id = store.send_mail(me, gift, t).await.unwrap().unwrap().id;
     let money = NewMail {
         xu: 19_000,
-        ..NewMail::system("Chợ trời: đã bán vật phẩm", "Tiền bán được")
+        ..NewMail::system(SYSTEM, "Chợ trời: đã bán vật phẩm", "Tiền bán được")
     };
     let money_id = store.send_mail(me, money, t + 1).await.unwrap().unwrap().id;
     let list = mails_in(&ask(&mut a, c2s::MAIL_LIST, &[]).await);
@@ -157,12 +164,12 @@ async fn mailbox_over_tcp() {
     let old = NewMail {
         xu: 7,
         expires_at: Some(t),
-        ..NewMail::system("Quà cũ", "Hết hạn rồi")
+        ..NewMail::system(SYSTEM, "Quà cũ", "Hết hạn rồi")
     };
     let old_id = store.send_mail(me, old, t).await.unwrap().unwrap().id;
     let keep = NewMail {
         xu: 1,
-        ..NewMail::system("Quà còn", "Chưa nhận")
+        ..NewMail::system(SYSTEM, "Quà còn", "Chưa nhận")
     };
     let keep_id = store.send_mail(me, keep, t).await.unwrap().unwrap().id;
     let list = mails_in(&ask(&mut a, c2s::MAIL_LIST, &[]).await);
@@ -180,7 +187,10 @@ async fn mailbox_over_tcp() {
         client::mail_result(find(&got, s2c::MAIL_DELETED)),
         Some((keep_id, false))
     );
-    assert_eq!(note(&got), DELETE_GIFT);
+    assert_eq!(
+        note(&got),
+        "Thư còn quà chưa nhận, hãy nhận quà trước khi xoá"
+    );
     assert_eq!(mails_in(&ask(&mut a, c2s::MAIL_LIST, &[]).await).len(), 1);
     ask(&mut a, c2s::MAIL_CLAIM, &client::mail_id(keep_id)).await;
     let got = ask(&mut a, c2s::MAIL_DELETE, &client::mail_id(keep_id)).await;
@@ -206,7 +216,7 @@ async fn mailbox_over_tcp() {
     for (i, n) in [1u16, 2, 1].into_iter().enumerate() {
         let m = NewMail {
             items: vec![MailItem::grant(&cat, Grant::locked(4, n))],
-            ..NewMail::system(format!("Áo {i}"), "")
+            ..NewMail::system(SYSTEM, format!("Áo {i}"), "")
         };
         store.send_mail(me, m, t + 10 + i as u64).await.unwrap();
     }
@@ -329,7 +339,7 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
         .unwrap();
     assert!(!row.locked, "món mua ở chợ không khoá");
     let got = ask(&mut b, c2s::MARKET_BUY, &client::listing_id(lid)).await;
-    assert_eq!(note(&got), market::GONE, "không bán hai lần");
+    assert_eq!(note(&got), GONE, "không bán hai lần");
 
     let (got, list) = mailbox(&mut a).await;
     let header = client::mail_new(find(&got, s2c::MAIL_NEW)).unwrap();
@@ -354,7 +364,7 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     assert_eq!(note(&got), "Đã nhận lại vật phẩm Kiếm gỗ");
     assert_eq!(xu_of(&got).0, 9_000);
     let got = ask(&mut a, c2s::MARKET_CANCEL, &client::listing_id(l2)).await;
-    assert_eq!(note(&got), market::GONE);
+    assert_eq!(note(&got), GONE);
 
     let (l3, _) = sell(&mut b, bslot, 1, 15_000).await;
     let before = page(&mut b, MINE).await.rows[0].expires_at;
@@ -365,7 +375,11 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     assert_eq!(note(&got), "Gia hạn vật phẩm thành công");
 
     let sent = store
-        .market_expire(&cat, before + 2 * market::LIST_MS)
+        .market_expire(
+            &cat,
+            before + 2 * market::LIST_MS,
+            game_i18n::translate_vi(),
+        )
         .await
         .unwrap();
     let back = sent.iter().find(|(to, _)| *to == sb).expect("thư trả món");
@@ -542,7 +556,7 @@ async fn mail_and_market_on_postgres() {
     let m = NewMail {
         xu_khoa: 777,
         items: vec![MailItem::grant(&cat, Grant::locked(1, 2))],
-        ..NewMail::system("Quà một lần", "")
+        ..NewMail::system(SYSTEM, "Quà một lần", "")
     };
     let mid = pg.send_mail(ids[2], m, t).await.unwrap().unwrap().id;
     let before = pg.bag(ids[2]).await.unwrap();
@@ -562,7 +576,7 @@ async fn mail_and_market_on_postgres() {
             .sum()
     };
     assert_eq!(potions(&after), potions(&before) + 2);
-    let keyed = NewMail::system("Quà boss", "").with_key(format!("t:{tag}"));
+    let keyed = NewMail::system(SYSTEM, "Quà boss", "").with_key(format!("t:{tag}"));
     assert!(pg
         .send_mail(ids[2], keyed.clone(), t)
         .await
@@ -594,13 +608,16 @@ async fn mail_and_market_on_postgres() {
         .unwrap();
     let lid = listed.listing.id;
     let (x, y) = tokio::join!(
-        pg.market_buy(&cat, ids[1], lid, t + 1),
-        pg.market_buy(&cat, ids[2], lid, t + 1)
+        pg.market_buy(&cat, ids[1], lid, t + 1, game_i18n::translate_vi()),
+        pg.market_buy(&cat, ids[2], lid, t + 1, game_i18n::translate_vi())
     );
     let (x, y) = (x.unwrap(), y.unwrap());
     assert_eq!(x.is_ok() as u8 + y.is_ok() as u8, 1, "{x:?} {y:?}");
     let lost = if x.is_ok() { y } else { x };
-    assert_eq!(lost.unwrap_err(), market::GONE);
+    assert_eq!(
+        lost.unwrap_err(),
+        game_core::action::GameError::from(market::MarketError::Gone)
+    );
     let mails = pg.mails(ids[0], 50).await.unwrap();
     let sold: Vec<_> = mails
         .iter()

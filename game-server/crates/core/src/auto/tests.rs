@@ -1,4 +1,5 @@
 use super::*;
+use crate::luyen_nguc::LuyenNgucError;
 use crate::model::Character;
 use crate::welfare::DAY_MS;
 
@@ -172,31 +173,37 @@ fn start_is_checked_in_the_client_order_mobs_level_map_time() {
     assert_eq!(check_start(&c, &p, 2, &[1], T), Ok(()));
     assert_eq!(
         check_start(&c, &p, 2, &[], T),
-        Err((NO_MOBS, PICK_MOBS.into()))
+        Err((NO_MOBS, GameError::from(AutoError::PickMobs)))
     );
     assert_eq!(
         check_start(&c, &player(9), 2, &[1], T),
-        Err((LOW_LEVEL, "Đạt cấp 10 để dùng tự động.".into()))
+        Err((
+            LOW_LEVEL,
+            GameError::from(AutoError::LowLevel { level: 10 })
+        ))
     );
     assert_eq!(
         check_start(&c, &p, 2, &[999], T),
-        Err((BAD_MOB, NOT_HERE.into()))
+        Err((BAD_MOB, GameError::from(AutoError::NotHere)))
     );
     assert_eq!(
         check_start(&c, &p, 3, &[1], T),
-        Err((BAD_MOB, NOT_HERE.into()))
+        Err((BAD_MOB, GameError::from(AutoError::NotHere)))
     );
     // Bản đồ 2 làm tầng Luyện Ngục 1: thiếu nhẫn thì không chạy (mọi lần thách đấu đều bị chặn).
     let mut ln = c.clone();
     ln.luyen_nguc.floors = vec![(2, 1)];
     assert_eq!(
         check_start(&ln, &p, 2, &[1], T),
-        Err((NO_RING, crate::luyen_nguc::need_ring(1)))
+        Err((
+            NO_RING,
+            GameError::from(LuyenNgucError::NeedRing { floor: 1 })
+        ))
     );
     let none = cat(0);
     assert_eq!(
         check_start(&none, &p, 2, &[1], T),
-        Err((NO_TIME, OUT_OF_TIME.into()))
+        Err((NO_TIME, GameError::from(AutoError::OutOfTime)))
     );
     let mut rich = player(10);
     add_minutes(&mut rich.welfare.auto, 60);

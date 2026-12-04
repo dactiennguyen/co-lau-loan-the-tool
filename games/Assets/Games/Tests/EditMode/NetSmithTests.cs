@@ -110,7 +110,7 @@ namespace Games.Tests
                 (RemoteCharacter ch, _, _) = Enter(net, user);
                 ItemRow hat = Find(ch, Hat), stone = Find(ch, Stone1);
                 Assert.NotNull(hat, "nón trong túi");
-                Assert.AreEqual((2, 2), (hat.Plus, hat.Quality));
+                Assert.AreEqual((2, 2), (hat.Plus, (int)hat.Quality));
                 Assert.IsNotEmpty(hat.Stats, "bản ghi Bag mang sẵn chỉ số như game gốc");
                 Assert.IsTrue(hat.Stats.All(st => It0Codes.Contains(st.Key) && st.Value > 0), string.Join(", ", hat.Stats));
                 Assert.IsTrue(hat.Stats.Any(st => st.Key == 6), "nón có phòng thủ (mã it0 6)");
@@ -163,8 +163,8 @@ namespace Games.Tests
                 smith.Quoted += quotes.Add;
                 smith.Finished += results.Add;
                 smith.Previewed += previews.Add;
-                Assert.IsNull(bench.Put(hat.Slot, new ItemStack { ItemId = Hat, Plus = hat.Plus }, 1));
-                Assert.IsNull(bench.Put(stones.Slot, new ItemStack { ItemId = Stone3, Quantity = stones.Quantity }, 1));
+                Assert.AreEqual(SmithError.None, bench.Put(hat.Slot, new ItemStack { ItemId = Hat, Plus = hat.Plus }, 1));
+                Assert.AreEqual(SmithError.None, bench.Put(stones.Slot, new ItemStack { ItemId = Stone3, Quantity = stones.Quantity }, 1));
                 SmithRequest ask = bench.Request(false);
                 Assert.IsTrue(smith.Send(ask));
                 NetKit.Until(net, () => quotes.Count > 0, "SmithQuote");
@@ -176,7 +176,7 @@ namespace Games.Tests
                 NetKit.Until(net, () => previews.Count > 0, "UpgradePreview");
                 Assert.AreEqual(1, previews[0].Plus);
 
-                Assert.IsNull(bench.StartCheck());
+                Assert.AreEqual(SmithError.None, bench.StartCheck());
                 Assert.IsTrue(smith.Send(bench.Request(true)));
                 NetKit.Until(net, () => results.Count > 0, "SmithResult nâng cấp");
                 TestContext.Out.WriteLine("Kết quả: " + results[0].Text);

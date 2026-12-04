@@ -6,7 +6,7 @@ use std::cmp::Ordering;
 use crate::model::Equipped;
 
 mod messages;
-pub use messages::RankingError;
+pub use messages::{RankingError, RankingLabel};
 
 /// Số dòng mỗi tab, như game gốc (`s2c/1254`: 100 dòng).
 pub const TOP: usize = 100;
@@ -20,15 +20,18 @@ pub const THUNDER: u8 = 5;
 pub const WATER: u8 = 6;
 
 /// `(mã tab, tên tab, tên cột số)` theo thứ tự client vẽ.
-pub const TABS: [(u8, &str, &str); 7] = [
-    (MASTERS, "Cao thủ", "Cấp độ"),
-    (LORDS, "Sứ quân", "Cấp"),
-    (PROVINCES, "12 châu", "Cấp"),
-    (PLUS, "Cường hoá", "Tổng cấp"),
-    (FIRE, "Hỏa", "Cấp độ"),
-    (THUNDER, "Lôi", "Cấp độ"),
-    (WATER, "Thủy", "Cấp độ"),
-];
+pub const TABS: [(u8, RankingLabel, RankingLabel); 7] = {
+    use RankingLabel as L;
+    [
+        (MASTERS, L::Masters, L::LevelColumn),
+        (LORDS, L::Lords, L::LevelShortColumn),
+        (PROVINCES, L::Provinces, L::LevelShortColumn),
+        (PLUS, L::Plus, L::PlusColumn),
+        (FIRE, L::Fire, L::LevelColumn),
+        (THUNDER, L::Thunder, L::LevelColumn),
+        (WATER, L::Water, L::LevelColumn),
+    ]
+};
 
 /// Tab xếp theo gì.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,6 +1,8 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Battle.Net
 {
-    /// <summary>Trận chế độ Online (Core/Battle/Net/RemoteBattle.cs).</summary>
+    /// <summary>Trận chế độ Online (Core/Battle/Net/RemoteBattleSession.cs).</summary>
     public static class RemoteBattleSpec
     {
         /// <summary>Nộ đầy: <c>rage_full</c> trong <c>[battle]</c> của game-server/data/world.toml (server không gửi trong gói).</summary>
@@ -14,7 +16,7 @@ namespace Games.Core.Battle.Net
 
         /// <summary>Bình dùng được trong trận, mã server (world.toml: <c>use = { hp… }</c> / <c>use = { mp… }</c>): 0 Hoàn Linh Dược,
         /// 1 Bình máu nhỏ (đồ mẫu); 10001 Kim Đan Dược, 2 Bình nội lực nhỏ (đồ mẫu).</summary>
-        public static readonly uint[] HpPotions = { 0, 1 }, MpPotions = { 10001, 2 };
+        public static readonly IReadOnlyList<uint> HpPotions = new uint[] { 0, 1 }, MpPotions = new uint[] { 10001, 2 };
 
         /// <summary>
         /// Server từ chối một nước chỉ bằng Notice, nhưng Notice cũng tới vì việc khác (thư thưởng boss, báo toàn server). Notice tới lúc

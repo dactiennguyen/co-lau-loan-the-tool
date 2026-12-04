@@ -8,13 +8,14 @@ use axum::{Extension, Json};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
+use game_core::admin::{AdminError, AdminText};
 use game_core::giftcode::{self as gc, GiftCode, GiftItem};
 use game_storage::{BatchCode, GiftBatch};
 
 use super::actions::{done, seed};
 use super::api::{ApiErrorBody, ApiResponse, Page, PageQ};
 use super::auth::Actor;
-use super::error::{ApiError, ApiResult, Body, PathArg, QueryArg};
+use super::error::{ApiError, ApiResult, Body, ErrorCode, PathArg, QueryArg};
 use super::Admin;
 
 pub const NAME_MAX: usize = 100;
@@ -146,15 +147,19 @@ pub(crate) fn check_create(
 ) -> Result<(GiftCode, usize), ApiError> {
     let name = r.name.trim();
     if name.is_empty() || name.chars().count() > NAME_MAX {
-        return Err(ApiError::invalid(format!("Tên lô cần 1–{NAME_MAX} ký tự")));
+        return Err(ApiError::invalid(AdminError::BatchName {
+            max: NAME_MAX as u64,
+        }));
     }
     let prefix = gc::normalize(&r.prefix);
     let length = r.length.unwrap_or(LENGTH_DEFAULT);
     if let Some(p) = gc::batch_shape_problem(&prefix, length) {
-        return Err(ApiError::invalid(p));
+        return Err(ApiError::text(ErrorCode::Invalid, p));
     }
     if r.count == 0 || r.count > gc::BATCH_MAX {
-        return Err(ApiError::invalid(format!("Số mã cần 1–{}", gc::BATCH_MAX)));
+        return Err(ApiError::invalid(AdminError::BatchCount {
+            max: gc::BATCH_MAX as u64,
+        }));
     }
     let t = r.template.clone();
     let blank = |s: Option<String>| s.filter(|d| !d.trim().is_empty());
@@ -173,9 +178,12 @@ pub(crate) fn check_create(
         characters: t.characters,
     };
     let mut problems = Vec::new();
-    gc::gift_problems(cat, "Lô", &g, &mut problems);
+    gc::gift_problems(cat, &game_i18n::vi(&AdminText::Batch), &g, &mut problems);
     if !problems.is_empty() {
-        return Err(ApiError::invalid(problems.join("; ")));
+        return Err(ApiError::text(
+            ErrorCode::ConfigInvalid,
+            problems.join("; "),
+        ));
     }
     Ok((g, length))
 }
@@ -245,12 +253,12 @@ pub(crate) async fn create(
             .store
             .gift_batch(batch.id)
             .await?
-            .ok_or_else(|| ApiError::not_found("Lô vừa tạo không còn"))?;
+            .ok_or_else(|| ApiError::not_found(AdminError::BatchGone))?;
         if (b.total as usize) < req.count as usize {
-            return Err(ApiError::conflict(format!(
-                "Chỉ tạo được {} mã (lô {}): tăng độ dài phần ngẫu nhiên rồi tạo lô khác",
-                b.total, b.id
-            )));
+            return Err(ApiError::conflict(AdminError::BatchShort {
+                count: b.total,
+                id: b.id,
+            }));
         }
         Ok(batch_out(b))
     }
@@ -265,7 +273,7 @@ async fn find(a: &Admin, id: i64) -> Result<GiftBatch, ApiError> {
         .store
         .gift_batch(id)
         .await?
-        .ok_or_else(|| ApiError::not_found(format!("Không có lô {id}")))
+        .ok_or_else(|| ApiError::not_found(AdminError::NoBatch { id }))
 }
 
 /// Một lô.
@@ -306,7 +314,7 @@ pub(crate) async fn edit(
             .store
             .gift_batch_set_disabled(id, req.disabled)
             .await?
-            .ok_or_else(|| ApiError::not_found(format!("Không có lô {id}")))?;
+            .ok_or_else(|| ApiError::not_found(AdminError::NoBatch { id }))?;
         Ok(batch_out(b))
     }
     .await;

@@ -9,7 +9,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::DAILY_MENU => {
@@ -37,11 +37,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             let today = (shared.today)();
             plain(w, shared, conn, peer, |cat, p, out| {
-                daily::act(cat, p, npc, action, today, out).map_err(GameError::from)
+                daily::act(cat, p, npc, action, today, out)
             })
             .await?;
         }
-        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => return unknown_opcode(w, other).await,
     }
     Ok(())
 }

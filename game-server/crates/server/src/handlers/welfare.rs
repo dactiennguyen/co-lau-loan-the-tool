@@ -30,7 +30,7 @@ pub(crate) async fn enter<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     p: &Player,
-) -> Result<(), String> {
+) -> SessionResult {
     conn.welfare = Watch::default();
     let cat = &shared.cat();
     if !cat.welfare.enabled() {
@@ -54,7 +54,7 @@ pub(crate) async fn watch<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     conn: &mut Conn,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some((level, welfare)) = conn.welfare.seen.as_ref() else {
         return Ok(());
     };
@@ -95,7 +95,7 @@ pub(crate) async fn leave(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
         )
         .await;
     if let Err(e) = r {
-        eprintln!("[{peer}] không lưu được phút online: {e:?}");
+        tracing::error!("[{peer}] không lưu được phút online: {e:?}");
     }
 }
 
@@ -106,7 +106,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     let claim = match opcode {
         c2s::WELFARE_OPEN | c2s::WELFARE_CHECK_IN => None,
@@ -116,7 +116,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             Some((part, id))
         }
-        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => return unknown_opcode(w, other).await,
     };
     if !rd.done() {
         return bad_layout(w, &format!("Phúc lợi {opcode}")).await;

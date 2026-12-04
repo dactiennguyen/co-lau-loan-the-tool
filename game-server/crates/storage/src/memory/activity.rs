@@ -1,6 +1,6 @@
 //! Điểm năng động của `MemoryStore`: đếm suất đã dùng từ Phúc lợi của các nhân vật.
 
-use game_core::rules::Date;
+use game_core::common::Date;
 
 use super::MemoryStore;
 use crate::{ActivityStore, BoxFuture, StoreError};

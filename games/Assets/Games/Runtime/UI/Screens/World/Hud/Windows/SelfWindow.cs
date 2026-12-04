@@ -43,7 +43,7 @@ namespace Games.UI.Screens
             _repickSkill = null;
 
             Panel(f, "Left", portrait ? SelfPortrait.Panel : SelfSpec.LeftPanel);
-            int[] codes = CharacterOptionSpec.ElementIds;
+            IReadOnlyList<int> codes = CharacterOptionSpec.ElementIds;
             int element = c == null ? 0 : c.element == codes[0] ? 0 : c.element == codes[1] ? 1 : c.element == codes[2] ? 2 : 3;
             Image icon = HudUi.Img(f, "Element", HudCommonSpec.Elements, portrait ? SelfPortrait.ElementRect : SelfSpec.ElementRect);
             if (HudUi.Art != null && HudUi.Art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, element) is Sprite cell) icon.sprite = cell;
@@ -84,8 +84,8 @@ namespace Games.UI.Screens
                 _hud.LookChanged();
             });
 
-            Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, s.Xu, true);
-            Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, s.XuLock, true);
+            Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, s.Xu, s.TopUpEnabled);
+            Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, s.XuLock, s.TopUpEnabled);
             Money(f, "Luong", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 2, s.Luong, false);
 
             string[] names = { "Trang bị", "Chỉ số", "Kỹ năng" };
@@ -172,11 +172,12 @@ namespace Games.UI.Screens
             Label(f, name + " Value", Dots(value), p ? SelfPortrait.Money.ValueSize : SelfSpec.Money.ValueSize, Color.black, false,
                 TextAnchor.MiddleLeft, x + vx, y + SelfSpec.Money.ValueDy * k, w - vx, SelfSpec.Money.ValueBox * k);
             if (!plus) return;
-            float hitY = p ? y + SelfPortrait.Money.HitDy : y - SelfSpec.Money.HitRaise * k;
+            // Gốc ngang vẽ ảnh + cao hơn tâm ô 6 (đỉnh ô − 2) và thò ra mép phải 6; người dùng 04/12 muốn nằm gọn giữa ô.
+            float hitY = p ? y + SelfPortrait.Money.HitDy : y + SelfSpec.Money.HitDy * k;
             Image hit = HudUi.Img(f, name + " Plus Hit", "", x + w - SelfSpec.Money.HitRight * k, hitY,
                 SelfSpec.Money.HitSize * k, SelfSpec.Money.HitSize * k);
             hit.color = new Color(0, 0, 0, 0);
-            float plusY = p ? hitY + SelfPortrait.Money.PlusInHit : y - SelfSpec.Money.PlusRaise * k;
+            float plusY = p ? hitY + SelfPortrait.Money.PlusInHit : hitY + SelfSpec.Money.PlusInHit * k;
             Image img = HudUi.Img(f, name + " Plus", SelfSpec.Money.Plus, x + w - SelfSpec.Money.PlusRight * k, plusY,
                 SelfSpec.Money.PlusSize * k, SelfSpec.Money.PlusSize * k);
             img.raycastTarget = false;
@@ -283,10 +284,10 @@ namespace Games.UI.Screens
             Panel(page, "Stats", SelfSpec.PagePanel);
             Label(page, "PotentialTitle", "ĐIỂM TIỀM NĂNG", SelfSpec.Stats.TitleSize, Ink, false, TextAnchor.MiddleLeft, SelfSpec.Stats.PotentialTitle);
             Label(page, "Potential", s.Potential.ToString(), SelfSpec.Stats.TitleSize, Ink, false, TextAnchor.MiddleRight, SelfSpec.Stats.Potential);
-            string[] attrs = AttributeSpec.Names;
+            IReadOnlyList<string> attrs = AttributeSpec.Names;
             int element = _hud.Character != null ? _hud.Character.element : AttributeSpec.None;
             const float cardH = SelfSpec.Stats.CardH, size = SelfSpec.Stats.TextSize;
-            for (int i = 0; i < attrs.Length; i++)
+            for (int i = 0; i < attrs.Count; i++)
             {
                 float x = i % 2 == 0 ? SelfSpec.Stats.LeftX : SelfSpec.Stats.RightX, y = i < 2 ? SelfSpec.Stats.TopY : SelfSpec.Stats.BottomY,
                     w = i % 2 == 0 ? SelfSpec.Stats.LeftW : SelfSpec.Stats.RightW;
@@ -322,9 +323,9 @@ namespace Games.UI.Screens
             Panel(page, "Stats", SelfPortrait.PagePanel);
             Label(page, "PotentialTitle", "ĐIỂM TIỀM NĂNG", PortraitStats.TitleSize, Ink, false, TextAnchor.MiddleLeft, PortraitStats.PotentialTitle);
             Label(page, "Potential", s.Potential.ToString(), PortraitStats.TitleSize, Ink, false, TextAnchor.MiddleRight, PortraitStats.Potential);
-            string[] attrs = AttributeSpec.Names;
+            IReadOnlyList<string> attrs = AttributeSpec.Names;
             int element = _hud.Character != null ? _hud.Character.element : AttributeSpec.None;
-            for (int i = 0; i < attrs.Length; i++)
+            for (int i = 0; i < attrs.Count; i++)
             {
                 float x = i % 2 == 0 ? PortraitStats.X : PortraitStats.CardRightX, y = PortraitStats.CardTopY + (i < 2 ? 0 : PortraitStats.CardStep);
                 Card(page, attrs[i], HudCommonSpec.RowCard, x, y, PortraitStats.CardW, PortraitStats.CardH);
@@ -369,7 +370,7 @@ namespace Games.UI.Screens
             Text points = Label(page, "Points", "", SelfSpec.Skills.TextSize, Color.black, false, TextAnchor.MiddleLeft,
                 portrait ? SelfPortrait.Skills.Points : SelfSpec.Skills.Points);
             CharacterRecord c = _hud.Character;
-            int element = c != null && Array.IndexOf(BattleSkillSpec.Elements, c.element) >= 0 ? c.element : BattleSkillSpec.Elements[0];
+            int element = c != null && BattleSkillSpec.Elements.IndexOf((Element)c.element) >= 0 ? c.element : (int)BattleSkillSpec.Elements[0];
             List<SkillDef> tree = SkillTreeData.Tree.Tree(element);
             var state = new SkillTabState();
             int[] levels = SkillRules.Levels(tree, s.Skills);

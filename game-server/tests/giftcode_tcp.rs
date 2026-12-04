@@ -32,7 +32,13 @@ async fn flow(addr: std::net::SocketAddr, tag: &str) {
 
     // Mã thật gõ chữ thường, có dấu cách: thư quà tới ngay.
     let got = redeem(&mut a, "  tanthu ").await;
-    assert_eq!(said(&got), (true, gc::OK.into()));
+    assert_eq!(
+        said(&got),
+        (
+            true,
+            "Nhập mã thành công, phần thưởng đã được gửi vào hộp thư".into()
+        )
+    );
     assert!(all(&got, s2c::NOTICE).is_empty());
     let mail = client::mail_new(find(&got, s2c::MAIL_NEW)).unwrap();
     assert_eq!((mail.title.as_str(), mail.has_gift), ("Quà Tân Thủ", true));
@@ -43,40 +49,43 @@ async fn flow(addr: std::net::SocketAddr, tag: &str) {
 
     // Ngay sau đó: quá nhanh (lời của game gốc, kèm Notice).
     let got = redeem(&mut a, "TANTHU").await;
-    assert_eq!(said(&got), (false, gc::TOO_FAST.into()));
+    assert_eq!(
+        said(&got),
+        (false, "Bạn nhập mã quá nhanh, vui lòng thử lại sau".into())
+    );
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
-        Some(gc::TOO_FAST)
+        Some("Bạn nhập mã quá nhanh, vui lòng thử lại sau")
     );
 
     tokio::time::sleep(gc::GAP).await;
     let got = redeem(&mut a, "TANTHU").await;
-    assert_eq!(said(&got), (false, gc::USED.into()));
+    assert_eq!(said(&got), (false, "Nhân vật này đã dùng mã rồi".into()));
     assert!(all(&got, s2c::MAIL_NEW).is_empty());
 
     tokio::time::sleep(gc::GAP).await;
     let got = redeem(&mut a, "SAIMA2026").await;
-    assert_eq!(said(&got), (false, gc::UNKNOWN.into()));
+    assert_eq!(said(&got), (false, "Mã không tồn tại".into()));
 
     tokio::time::sleep(gc::GAP).await;
     let got = redeem(&mut a, "hethan").await;
-    assert_eq!(said(&got), (false, gc::EXPIRED.into()));
+    assert_eq!(said(&got), (false, "Mã đã hết hạn".into()));
 
     tokio::time::sleep(gc::GAP).await;
     let got = redeem(&mut a, "CAP10").await;
-    assert_eq!(said(&got), (false, gc::LOW_LEVEL.into()));
+    assert_eq!(said(&got), (false, "Chưa đủ cấp để dùng mã này".into()));
 
     // Mã trống không tính là một lần nhập.
     let got = redeem(&mut a, "   ").await;
-    assert_eq!(said(&got), (false, gc::EMPTY.into()));
+    assert_eq!(said(&got), (false, "Bạn chưa nhập mã quà tặng.".into()));
 
     tokio::time::sleep(gc::GAP).await;
     let got = redeem(&mut a, "SAPTOI").await;
-    assert_eq!(said(&got), (false, gc::NOT_YET.into()));
+    assert_eq!(said(&got), (false, "Mã chưa đến ngày dùng".into()));
 
     tokio::time::sleep(gc::GAP).await;
     let got = redeem(&mut a, "RIENG").await;
-    assert_eq!(said(&got), (false, gc::NOT_YOURS.into()));
+    assert_eq!(said(&got), (false, "Mã không dành cho nhân vật này".into()));
 
     // Chỉ một thư quà trong hòm thư.
     let got = exchange(&mut a.0, &mut a.1, c2s::MAIL_LIST, &[]).await;
@@ -91,7 +100,7 @@ async fn flow(addr: std::net::SocketAddr, tag: &str) {
     assert!(list.iter().all(|m| m.title != "Quà Tân Thủ"));
     tokio::time::sleep(gc::GAP).await;
     let got = redeem(&mut a, "TANTHU").await;
-    assert_eq!(said(&got), (false, gc::USED.into()));
+    assert_eq!(said(&got), (false, "Nhân vật này đã dùng mã rồi".into()));
     assert!(all(&got, s2c::MAIL_NEW).is_empty());
 }
 
@@ -103,7 +112,7 @@ async fn limited(addr: std::net::SocketAddr, store: &dyn Store, tag: &str) {
     // MOTLUOT: chỉ người đầu tiên (trên PostgreSQL có thể đã có người dùng từ lần chạy trước).
     let first = said(&redeem(&mut a, "MOTLUOT").await);
     let second = said(&redeem(&mut b, "MOTLUOT").await);
-    assert_eq!(second, (false, gc::SOLD_OUT.into()), "{first:?}");
+    assert_eq!(second, (false, "Mã đã hết lượt dùng".into()), "{first:?}");
 
     let template = gc::find(&Catalog::sample(), "TANTHU").unwrap().clone();
     let batch = store
@@ -139,31 +148,40 @@ async fn limited(addr: std::net::SocketAddr, store: &dyn Store, tag: &str) {
 
     tokio::time::sleep(gc::GAP).await;
     let got = redeem(&mut a, &codes[0].to_lowercase()).await;
-    assert_eq!(said(&got), (true, gc::OK.into()));
+    assert_eq!(
+        said(&got),
+        (
+            true,
+            "Nhập mã thành công, phần thưởng đã được gửi vào hộp thư".into()
+        )
+    );
     let mail = client::mail_new(find(&got, s2c::MAIL_NEW)).unwrap();
     assert_eq!(mail.title, "Quà Tân Thủ");
     // Mã đã dùng; mã khác của cùng lô thì nhân vật này đã dùng lô rồi.
     tokio::time::sleep(gc::GAP).await;
     assert_eq!(
         said(&redeem(&mut b, &codes[0]).await),
-        (false, gc::TAKEN.into())
+        (false, "Mã đã được sử dụng".into())
     );
     tokio::time::sleep(gc::GAP).await;
     assert_eq!(
         said(&redeem(&mut a, &codes[1]).await),
-        (false, gc::USED.into())
+        (false, "Nhân vật này đã dùng mã rồi".into())
     );
     tokio::time::sleep(gc::GAP).await;
     assert_eq!(
         said(&redeem(&mut b, &codes[1]).await),
-        (true, gc::OK.into())
+        (
+            true,
+            "Nhập mã thành công, phần thưởng đã được gửi vào hộp thư".into()
+        )
     );
     // Ngừng lô: mã còn lại không dùng được nữa.
     store.gift_batch_set_disabled(batch.id, true).await.unwrap();
     let mut c = new_player(addr, &format!("luot_c_{tag}"), &format!("Lượt C {tag}")).await;
     assert_eq!(
         said(&redeem(&mut c, &codes[2]).await),
-        (false, gc::DISABLED.into())
+        (false, "Mã đã ngừng sử dụng".into())
     );
 
     let b = store.gift_batch(batch.id).await.unwrap().unwrap();

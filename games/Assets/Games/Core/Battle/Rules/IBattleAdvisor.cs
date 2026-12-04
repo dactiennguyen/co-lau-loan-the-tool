@@ -11,17 +11,25 @@ namespace Games.Core.Battle.Rules
     {
         /// <summary>Kết quả một nước, trước khi áp: <paramref name="settled"/> là phần ăn quân client tự tính trên bàn (null với kỹ
         /// năng), <paramref name="before"/> là bên <paramref name="side"/> lúc chưa nhận kết quả.</summary>
-        void Observe(MoveResult result, Outcome settled, Fighter before, int side);
+        void Observe(MoveResult result, Outcome? settled, Fighter before, int side);
 
         /// <summary>Hành động cho lượt của mình: <paramref name="rejected"/> khi máy chủ vừa từ chối lần chọn trước,
         /// <paramref name="bonusLeft"/> số lượt được thêm còn lại.</summary>
         AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected, int bonusLeft);
     }
 
+    /// <summary>Loại hành động tự đánh chọn cho một lượt.</summary>
+    public enum AutoChoiceKind
+    {
+        None = 0,
+        Skill = 1,
+        Item = 2,
+        Swap = 3,
+    }
+
     public struct AutoChoice
     {
-        public const int None = 0, Skill = 1, Item = 2, Swap = 3;
-        public int Kind;
+        public AutoChoiceKind Kind;
         public int SkillId;
         public int Slot;
         /// <summary>Bình đã chọn là bình máu (cờ <c>PotionTaken</c>: một bình máu mỗi trận); false với bình nội lực.</summary>

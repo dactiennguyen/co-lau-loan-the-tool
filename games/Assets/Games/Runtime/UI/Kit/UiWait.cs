@@ -40,8 +40,9 @@ namespace Games.UI
             }
         }
 
-        public static UiWait Show(Transform parent, string text = Spec.Text)
+        public static UiWait Show(Transform parent, string text = null)
         {
+            text ??= Spec.Text;
             if (_current == null) _current = Build(parent);
             _current.Message = text;
             _current.transform.SetAsLastSibling();

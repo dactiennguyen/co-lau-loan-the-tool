@@ -76,7 +76,7 @@ namespace Games.Dev
         }
 
         static ItemStack Gear(int id, int element, int plus, int quality, int durability = 60) =>
-            new ItemStack { ItemId = id, Element = element, Plus = plus, Quality = quality, Durability = durability, Locked = true, Uid = "mock-" + id };
+            new ItemStack { ItemId = id, Element = element, Plus = plus, Quality = (Quality)quality, Durability = durability, Locked = true, Uid = "mock-" + id };
 
         static ItemStack Thing(int id, int quantity, bool locked = true) => new ItemStack { ItemId = id, Quantity = quantity, Locked = locked };
 
@@ -131,7 +131,7 @@ namespace Games.Dev
                 Thing(412, 25),
                 Thing(3, 12345),
                 Thing(0, 25),
-                new ItemStack { ItemId = 147, Element = element, Quality = 1, Durability = 60, Locked = false, Uid = "mock-unlocked-147" }.Stat(6, 7).Stat(3, 5),
+                new ItemStack { ItemId = 147, Element = element, Quality = Quality.Rare, Durability = 60, Locked = false, Uid = "mock-unlocked-147" }.Stat(6, 7).Stat(3, 5),
             };
             s.BagItems.RemoveRange(0, Math.Min(row.Count, s.BagItems.Count));
             s.BagItems.InsertRange(0, row);
@@ -404,7 +404,7 @@ namespace Games.Dev
                 Seller = seller,
                 Price = price,
                 Quantity = quantity,
-                Quality = quality,
+                Quality = (Quality)quality,
                 Plus = plus,
                 Uuid = plus > 0 ? "mock-sale-" + id + "-" + seller : "",
                 TimeLeft = left
@@ -451,7 +451,7 @@ namespace Games.Dev
             ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
             if (it == null || quantity < 1 || quantity > it.Quantity || price < 1) return "";
             ItemDef d = Cat.Get(it.ItemId);
-            HudState.MarketItem sale = Sale(it.ItemId, "Bạn", (int)Math.Min(price, int.MaxValue), quantity, it.Quality, MockListHours + " giờ", it.Plus);
+            HudState.MarketItem sale = Sale(it.ItemId, "Bạn", (int)Math.Min(price, int.MaxValue), quantity, (int)it.Quality, MockListHours + " giờ", it.Plus);
             s.MarketSelling.Add(sale);
             it.Quantity -= quantity;
             if (it.Quantity <= 0) s.BagItems[slot] = null;

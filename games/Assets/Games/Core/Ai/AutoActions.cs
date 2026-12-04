@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Skills;
+using Games.Core.Text;
 using AiActions = Games.Core.Ai.AutoAiSpec.Actions;
 
 namespace Games.Core.Ai
@@ -56,10 +57,10 @@ namespace Games.Core.Ai
     /// <summary>Một hành động của mình và điểm (tính bằng HP), như Scored của battle_actions.rs.</summary>
     public sealed class ScoredAction
     {
-        public int Kind;
+        public AutoChoiceKind Kind;
         public Move Move;
         public int SkillId = -1;
-        public BattleItem Item;
+        public BattleItem? Item;
         public bool HpPotion;
         public double Score;
     }
@@ -81,8 +82,6 @@ namespace Games.Core.Ai
     // docs/app/auto-fight-levels.md#chọn-hành-động
     public static class AutoActions
     {
-        public const int Swap = AutoChoice.Swap, Skill = AutoChoice.Skill, Item = AutoChoice.Item;
-
         static readonly Dictionary<long, SkillEffect> Cache = new Dictionary<long, SkillEffect>();
 
         // Các mẫu như regex không cờ của battle-actions.ts (số là chữ số ASCII).
@@ -147,14 +146,14 @@ namespace Games.Core.Ai
                 e.KeepTurn = N(m.Groups[3]) / 100.0;
                 e.Kind = SkillKind.Fire;
             }
-            if (d.Contains("Được đi tiếp")) e.KeepTurn = 1;
+            if (d.Contains(ServerTextSpec.Skill.KeepTurn)) e.KeepTurn = 1;
             return e;
         }
 
         /// <summary>Hiệu ứng của kỹ năng <paramref name="id"/> ở cấp <paramref name="level"/> theo bảng kỹ năng; null khi bảng không có.</summary>
-        public static SkillEffect Effect(SkillTree tree, int id, int level)
+        public static SkillEffect? Effect(SkillTree? tree, int id, int level)
         {
-            SkillLevel l = tree?.Get(id)?.At(level);
+            SkillLevel? l = tree?.Get(id)?.At(level);
             if (l == null) return null;
             long key = ((long)id << 16) | (uint)level;
             lock (Cache)
@@ -167,16 +166,17 @@ namespace Games.Core.Ai
         }
 
         /// <summary>Các kỹ năng đã học của <paramref name="me"/> ở cấp của chúng (learnt_skills), bỏ các kỹ năng trong <paramref name="skip"/>.</summary>
-        public static List<SkillEffect> Learnt(SkillTree tree, Fighter me, ICollection<int> skip = null)
+        public static List<SkillEffect> Learnt(SkillTree? tree, Fighter me, ICollection<int>? skip = null)
         {
             var list = new List<SkillEffect>();
             if (tree == null || me?.Skills == null) return list;
-            foreach (int id in me.Skills)
+            foreach (FighterSkill skill in me.Skills)
             {
+                int id = skill.Id;
                 if (skip != null && skip.Contains(id)) continue;
                 int level = me.SkillLevel(id);
                 if (level < 1) continue;
-                SkillEffect e = Effect(tree, id, level);
+                SkillEffect? e = Effect(tree, id, level);
                 if (e != null) list.Add(e);
             }
             return list;
@@ -219,12 +219,12 @@ namespace Games.Core.Ai
         /// tăng chỉ số đã dùng (theo <see cref="BuffStat"/>), chưa hết thì không dùng lại.
         /// </summary>
         public static List<ScoredAction> Best(Board b, in AiSide me, in AiSide mob, AiStrategy s, IReadOnlyList<SkillEffect> skills,
-            IReadOnlyList<AiPotion> potions, int[] buffs = null, int[] rank = null)
+            IReadOnlyList<AiPotion> potions, int[]? buffs = null, int[]? rank = null)
         {
             var all = new List<ScoredAction>();
-            AiPick pick = AutoAi.BestMove(b, me, mob, s, rank);
+            AiPick? pick = AutoAi.BestMove(b, me, mob, s, rank);
             double perMana = me.SkillCost > 0 ? me.SkillDamage / me.SkillCost : 0;
-            if (pick != null) all.Add(new ScoredAction { Kind = Swap, Move = pick.Move, Score = pick.Score });
+            if (pick != null) all.Add(new ScoredAction { Kind = AutoChoiceKind.Swap, Move = pick.Move, Score = pick.Score });
             var castable = new List<SkillEffect>();
             if (skills != null)
                 foreach (SkillEffect e in skills)
@@ -244,7 +244,7 @@ namespace Games.Core.Ai
             foreach (SkillEffect e in castable)
             {
                 double v = SkillScore(b, e, me, mob, s, charged ? perMana * AiActions.Spend : 0, perMana, swapScore);
-                all.Add(new ScoredAction { Kind = Skill, SkillId = e.Id, Score = v });
+                all.Add(new ScoredAction { Kind = AutoChoiceKind.Skill, SkillId = e.Id, Score = v });
             }
             if (s.Reply != 0 && potions != null)
                 foreach (AiPotion p in potions)
@@ -262,7 +262,7 @@ namespace Games.Core.Ai
                     // Phần thêm của bản làm lại (thử Online 04/12): nước đáp chỉ thấy các ô đã biết, viên mới rơi xuống thì không. Máu không
                     // chịu nổi đòn mạnh nhất quái có thể đánh ở lượt sau (mob_threat) thì bình máu đứng trên mọi việc trừ việc hạ được quái.
                     if (p.Hp && me.Hp <= MobThreat(mob) && after.Hp > me.Hp) score = Math.Max(score, AiActions.DangerPotion);
-                    all.Add(new ScoredAction { Kind = Item, Item = p.Item, HpPotion = p.Hp, Score = score });
+                    all.Add(new ScoredAction { Kind = AutoChoiceKind.Item, Item = p.Item, HpPotion = p.Hp, Score = score });
                 }
             // Sắp ổn định (List.Sort không ổn định).
             var order = new List<(ScoredAction a, int i)>(all.Count);

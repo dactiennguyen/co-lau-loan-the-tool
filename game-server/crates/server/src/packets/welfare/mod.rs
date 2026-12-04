@@ -27,7 +27,7 @@ pub(crate) fn info_body(cat: &Catalog, v: &View) -> Vec<u8> {
         .fold(w.u8(v.parts.len() as u8), |w, p| {
             let w = w
                 .u8(p.part)
-                .str(p.name)
+                .str(&crate::text::tr(&p.name))
                 .str(&p.period)
                 .u32(p.progress)
                 .u8(p.rows.len() as u8);
@@ -45,7 +45,7 @@ pub(crate) fn result_body(d: &Done) -> Vec<u8> {
             Writer::new()
                 .u8(d.what)
                 .u8(d.ok as u8)
-                .str(&d.text)
+                .str(&crate::text::tr(&d.text))
                 .u8(d.pick)
                 .u8(d.claimed.len() as u8),
             |w, &id| w.u32(id),

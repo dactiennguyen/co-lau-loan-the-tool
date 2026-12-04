@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Core.Art
 {
     // docs/app/character-sprites.md#cánh-sau-lưng
@@ -6,15 +8,15 @@ namespace Games.Core.Art
         public const int MetaOffset = 99;
         public const int None = 0;
         public const int ItemType = 4;
-        public static readonly int[] ActionByMotion = { 0, 1, 2 };
+        public static readonly IReadOnlyList<int> ActionByMotion = new int[] { 0, 1, 2 };
         public const int Hidden = -1, Base = 0;
 
-        public static int Action(int motion) => motion >= 0 && motion < ActionByMotion.Length ? ActionByMotion[motion] : Hidden;
+        public static int Action(int motion) => motion >= 0 && motion < ActionByMotion.Count ? ActionByMotion[motion] : Hidden;
 
         // docs/app/character-sprites.md#cánh-trong-trận
-        public static readonly int[] ActionByBattleState = { 0, 2, 1, 0, 0, 1, 0, 0, 0, 1 };
+        public static readonly IReadOnlyList<int> ActionByBattleState = new int[] { 0, 2, 1, 0, 0, 1, 0, 0, 0, 1 };
 
-        public static int BattleAction(int state) => state >= 0 && state < ActionByBattleState.Length ? ActionByBattleState[state] : Base;
+        public static int BattleAction(int state) => state >= 0 && state < ActionByBattleState.Count ? ActionByBattleState[state] : Base;
 
         public static bool Restarts(int current, int next) => current != Base || next != Base;
     }
@@ -24,12 +26,12 @@ namespace Games.Core.Art
     {
         public const int MetaBase = 9109;
         public const int None = 0;
-        public static readonly int[][] PartsByType = { new int[0], new[] { 1 }, new[] { 2 }, new[] { 3 }, new[] { 3, 2 } };
+        public static readonly IReadOnlyList<IReadOnlyList<int>> PartsByType = new int[][] { new int[0], new[] { 1 }, new[] { 2 }, new[] { 3 }, new[] { 3, 2 } };
         public const int OffsetX = 13, OffsetXFlipped = 3;
         public const int OffsetYDivisor = 3;
         public const float ScaledNumerator = 3, ScaledDenominator = 2;
 
-        public static int[] Parts(int type) => type > 0 && type < PartsByType.Length ? PartsByType[type] : PartsByType[0];
+        public static IReadOnlyList<int> Parts(int type) => type > 0 && type < PartsByType.Count ? PartsByType[type] : PartsByType[0];
     }
 
     // docs/app/character-sprites.md#thú-cưng
@@ -94,7 +96,7 @@ namespace Games.Core.Art
         public static class Owner
         {
             public const int Stand = 0, Run = 1, Slash = 4;
-            public static readonly int[] LadderStates = { 2, 3, 8 }, AirStates = { 5, 6, 7 };
+            public static readonly IReadOnlyList<int> LadderStates = new int[] { 2, 3, 8 }, AirStates = new int[] { 5, 6, 7 };
             public const int Speed = 6;
         }
 

@@ -54,22 +54,20 @@ pub(crate) async fn register(
     };
     match accounts::register_from(&p.shared, ip, form).await {
         Ok(a) => {
-            eprintln!("[web {ip}] đăng ký {}", a.username);
+            tracing::info!("[web {ip}] đăng ký {}", a.username);
             Ok(Json(Registered {
                 username: a.username,
             }))
         }
-        Err(e) => {
-            let message = e.message();
-            Err(match e {
-                RegisterError::Form(f, _) => {
-                    ApiError::new(StatusCode::BAD_REQUEST, message).with_details(field(f))
-                }
-                RegisterError::Taken => ApiError::new(StatusCode::CONFLICT, message)
-                    .with_details(field(Field::Username)),
-                RegisterError::Limited => ApiError::new(StatusCode::TOO_MANY_REQUESTS, message),
-                RegisterError::Server => ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, message),
-            })
-        }
+        Err(e) => Err(match e {
+            RegisterError::Form(f, _) => {
+                ApiError::of(StatusCode::BAD_REQUEST, &e).with_details(field(f))
+            }
+            RegisterError::Taken => {
+                ApiError::of(StatusCode::CONFLICT, &e).with_details(field(Field::Username))
+            }
+            RegisterError::Limited => ApiError::of(StatusCode::TOO_MANY_REQUESTS, &e),
+            RegisterError::Server => ApiError::of(StatusCode::INTERNAL_SERVER_ERROR, &e),
+        }),
     }
 }

@@ -54,16 +54,16 @@ namespace Games.Core.AutoFarm
             LossLimit.ToString(CultureInfo.InvariantCulture));
 
         /// <summary>Ô "thua … trận thì dừng": chỉ chữ số; rỗng hay hỏng thì mặc định, kẹp 0…<see cref="AutoFarmSpec.Loop.LossLimitMax"/>.</summary>
-        public static int ReadLossLimit(string text)
+        public static int ReadLossLimit(string? text)
         {
-            string t = text?.Trim();
+            string? t = text?.Trim();
             if (string.IsNullOrEmpty(t) || !long.TryParse(t, NumberStyles.None, CultureInfo.InvariantCulture, out long v))
                 return AutoFarmSpec.Loop.LossLimitDefault;
             return (int)Math.Min(AutoFarmSpec.Loop.LossLimitMax, v);
         }
 
         /// <summary>Đọc lại <see cref="Write"/>; chuỗi hỏng hay rỗng thì null. Chuỗi cũ sáu phần (chưa có ô thua) thì thua tối đa mặc định.</summary>
-        public static AutoSettings Parse(string text)
+        public static AutoSettings? Parse(string text)
         {
             if (string.IsNullOrEmpty(text)) return null;
             string[] p = text.Split(';');

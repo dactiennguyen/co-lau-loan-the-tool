@@ -9,7 +9,7 @@ namespace Games.Tests
         [Test]
         public void Standing_holds_step_0_for_10_ticks_and_step_1_for_8_as_the_game()
         {
-            Assert.AreEqual(18, MotionSpec.Stand.Length);
+            Assert.AreEqual(18, MotionSpec.Stand.Count);
             Assert.AreEqual(0, CharacterMotion.Step(MotionSpec.Stand, 0));
             Assert.AreEqual(0, CharacterMotion.Step(MotionSpec.Stand, 0.39));
             Assert.AreEqual(1, CharacterMotion.Step(MotionSpec.Stand, 0.41));

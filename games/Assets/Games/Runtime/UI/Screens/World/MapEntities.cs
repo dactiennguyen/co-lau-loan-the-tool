@@ -251,7 +251,7 @@ namespace Games.UI.Screens
                 int row = Mathf.FloorToInt(m.Y * MapSpec.ClientPerServer / MapSpec.ClientTile) - 1;
                 // Boss ra lại ở ô khác: game gốc gỡ con cũ (s2c/1177 field 1) rồi dựng con mới ở ô mới, bốc lại tốc độ và
                 // hướng (sqir.a(String) 0xfa1a10, sqir.a(sqkh, cột, hàng) 0xf9e388; docs/app/mob-paths.md#boss).
-                if (view != null && m.State != MobInfo.Dead && m.Spawn != localFight && (view.Col != col || view.Row != row))
+                if (view != null && m.State != MobState.Dead && m.Spawn != localFight && (view.Col != col || view.Row != row))
                 {
                     DestroyNode(view.Node.gameObject);
                     _mobs.Remove(view);
@@ -264,8 +264,8 @@ namespace Games.UI.Screens
                     _mobs.Add(view);
                 }
                 if (view == null) continue;
-                view.Node.gameObject.SetActive(m.State != MobInfo.Dead);
-                bool fighting = m.State == MobInfo.Fighting;
+                view.Node.gameObject.SetActive(m.State != MobState.Dead);
+                bool fighting = m.State == MobState.Fighting;
                 if (m.Spawn != localFight && view.Fighting != fighting) view.Fighting = fighting;
             }
             for (int i = _mobs.Count - 1; i >= 0; i--)

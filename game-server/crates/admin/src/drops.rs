@@ -7,12 +7,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use utoipa::{IntoParams, ToSchema};
 
+use game_core::admin::AdminError;
 use game_core::data::Catalog;
 use game_core::ground::{self, Expect, Rates};
 use game_core::tuning::{self, Patch};
 
 use super::api::{ApiErrorBody, ApiResponse};
-use super::error::{ApiError, ApiResult, Body, QueryArg};
+use super::error::{ApiError, ApiResult, Body, ErrorCode, QueryArg};
 use super::Admin;
 
 #[derive(Serialize, ToSchema)]
@@ -214,10 +215,13 @@ fn draft_catalog(a: &Admin, d: &DropsDraft) -> Result<Catalog, ApiError> {
         }
     }
     if !problems.is_empty() {
-        return Err(
-            ApiError::invalid(format!("Bản nháp có lỗi: {}", problems[0]))
-                .with_details(json!({ "problems": problems })),
-        );
+        return Err(ApiError::new(
+            ErrorCode::ConfigInvalid,
+            &AdminError::DraftProblems {
+                first: problems[0].clone(),
+            },
+        )
+        .with_details(json!({ "problems": problems })));
     }
     Ok(next)
 }
@@ -225,7 +229,7 @@ fn draft_catalog(a: &Admin, d: &DropsDraft) -> Result<Catalog, ApiError> {
 fn preview_of(a: &Admin, mob: u32, draft: Option<&DropsDraft>) -> Result<PreviewOut, ApiError> {
     let cat = a.shared.cat();
     let Some(m) = cat.mob(mob) else {
-        return Err(ApiError::not_found(format!("Không có quái {mob}")));
+        return Err(ApiError::not_found(AdminError::NoMob { id: mob.into() }));
     };
     let rates: Rates = a.shared.events.rates();
     let current = expect_out(&cat, ground::expect(&cat, m, rates));

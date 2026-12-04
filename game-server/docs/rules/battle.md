@@ -26,7 +26,7 @@ nhau. Đổi luật thì đổi cả hai bên.
    02/12: [07-auto-battle](../../../docs/app/events/07-auto-battle.md#thêm-lượt)] Hết giờ khi còn lượt thêm thì mất phần còn lại
    [Đoán, chưa có mẫu: [measure-todo](../../../docs/app/measure-todo.md#trận-đấu-và-bàn-cờ) TR18]. **Dùng bình tốn một lượt**
    (`Battle::spend_turn`): còn lượt thêm thì bớt một và vẫn lượt mình, hết thì chuyển lượt [Người dùng chốt 04/12; game gốc chưa đo
-   lúc còn lượt thêm]. BattleItem không có byte bên đi tiếp: client đếm lượt thêm còn lại từ BattleTurn, BattleCast (`RemoteBattle`).
+   lúc còn lượt thêm]. BattleItem không có byte bên đi tiếp: client đếm lượt thêm còn lại từ BattleTurn, BattleCast (`RemoteBattleSession`).
 
 Hết nước thì server xếp lại bàn (tới khi không có đoạn sẵn và còn nước). Bàn mới không có viên đặc biệt.
 

@@ -6,9 +6,12 @@ pub(crate) use boss::boss_over;
 use boss::{boss_end, boss_hit, boss_sync, map_boss_gone};
 
 use game_core::battle::rewards::{apply_result_with, wear_after, Rewards};
-use game_core::battle::{mob_skills, BattleResult, Fighter, MobAction, Side, SkillUse};
-use game_core::boss::{End, JoinError, Joined, MapBosses, MapJoined};
+use game_core::battle::{
+    mob_skills, BattleError, BattleResult, Fighter, MobAction, Side, SkillUse,
+};
+use game_core::boss::{BossError, End, JoinError, Joined, MapBosses, MapJoined};
 use game_core::data::{near_span, MobDef, CHALLENGE_RANGE};
+use game_core::events::{self as game_events, GameEvent};
 use game_core::match3::Move;
 use game_core::mobs::MobState;
 use game_core::rng::Rng;
@@ -25,7 +28,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
-) -> Result<(), String> {
+) -> SessionResult {
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::CHALLENGE => {
@@ -60,7 +63,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             cast(w, shared, conn, peer, skill, seq).await?;
         }
-        other => return fail(w, &format!("Opcode không hỗ trợ: {other}")).await,
+        other => return unknown_opcode(w, other).await,
     }
     Ok(())
 }
@@ -85,7 +88,7 @@ pub(crate) async fn send_mobs<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     room: game_core::zones::Room,
-) -> Result<(), String> {
+) -> SessionResult {
     send(w, s2c::MOBS, &mobs_body(shared, room.0, room.1)).await
 }
 
@@ -95,13 +98,14 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
     conn: &mut Conn,
     peer: SocketAddr,
     spawn_id: u32,
-) -> Result<(), String> {
+) -> SessionResult {
     let cat = shared.cat();
+    let no_mob = BattleError::NoSuchMob { mob: spawn_id };
     let Some(sp) = cat.spawn(spawn_id) else {
-        return notice(w, &format!("Không có quái {spawn_id}")).await;
+        return notice_with(w, &no_mob).await;
     };
     let Some(mob) = cat.mob(sp.mob) else {
-        return notice(w, &format!("Không có quái {spawn_id}")).await;
+        return notice_with(w, &no_mob).await;
     };
     let Some(pos) = conn.pos else {
         return fail_with(w, &CommonError::NotInGame).await;
@@ -116,14 +120,17 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
     // (docs/rules/battle.md#thách-đấu).
     let lane = physics(&cat, &shared.layouts, sp.map).map_or((sx, sx), |l| l.mob_lane(sx, sy));
     if sp.map != pos.map || !near_span(pos.x, pos.y, lane, sy, CHALLENGE_RANGE) {
-        return notice(w, &format!("Hãy lại gần {} để thách đấu", mob.name)).await;
+        let far = BattleError::ComeCloser {
+            mob: mob.name.clone(),
+        };
+        return notice_with(w, &far).await;
     }
     let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? else {
         return Ok(());
     };
     // Luyện Ngục thiếu nhẫn: chặn, không mở trận (game gốc mở rồi thua ngay; người dùng 04/12 chọn chặn).
     if let Err(e) = game_core::luyen_nguc::check(&cat, &p, sp.map) {
-        return notice(w, &e).await;
+        return notice_with(w, &e).await;
     }
     if MapBosses::is_map_boss(&cat, spawn_id) {
         let zone = presence::zone(conn);
@@ -133,8 +140,13 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
             .unwrap()
             .join(spawn_id, zone, p.character.id);
         return match joined {
-            Ok(j) => begin(w, shared, conn, peer, &p, spawn_id, mob, None, Some(j)).await,
-            Err(e) => notice(w, &format!("{} {e}", mob.name)).await,
+            Some(j) => begin(w, shared, conn, peer, &p, spawn_id, mob, None, Some(j)).await,
+            None => {
+                let gone = BossError::NotHere {
+                    boss: mob.name.clone(),
+                };
+                notice_with(w, &gone).await
+            }
         };
     }
     if shared.bosses.is_boss(spawn_id) {
@@ -156,40 +168,38 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
                 if due {
                     // Chỉ đổi phúc lợi (không đụng túi, ví): ghi thẳng, lỗi database thì chỉ ghi log, trận vẫn bắt đầu
                     // (không gửi thêm câu lỗi trước BattleStart).
-                    let rules = cat.activity.clone();
                     let r = shared
                         .store
                         .update_player(
                             p.character.id,
-                            Box::new(move |p| {
+                            Box::new(|p| {
                                 let level = p.character.level;
-                                game_core::activity::boss_joined(
-                                    &rules,
-                                    &mut p.welfare.activity,
-                                    today,
-                                    level,
-                                );
+                                let joined = GameEvent::BossJoined { today, level };
+                                game_events::apply(&cat, p, &joined, &mut Outcome::default());
                             }),
                         )
                         .await;
                     if let Err(e) = r {
-                        eprintln!("[{peer}] không lưu được điểm năng động Bạch Hổ: {e:?}");
+                        tracing::error!("[{peer}] không lưu được điểm năng động Bạch Hổ: {e:?}");
                     }
                 }
                 begin(w, shared, conn, peer, &p, spawn_id, mob, Some(j), None).await
             }
             Some(Err(JoinError::Closed { opens_at })) => {
-                let at = super::boss::clock_vn(opens_at);
-                notice(
-                    w,
-                    &format!("{} chưa xuất hiện (lần tới lúc {at})", mob.name),
-                )
-                .await
+                let closed = BossError::NotOpen {
+                    boss: mob.name.clone(),
+                    at: super::boss::clock_vn(opens_at),
+                };
+                notice_with(w, &closed).await
             }
             Some(Err(JoinError::TooLow { min_level })) => {
-                notice(w, &format!("Cần đạt cấp {min_level} để đánh {}", mob.name)).await
+                let low = BossError::TooLow {
+                    level: min_level,
+                    boss: mob.name.clone(),
+                };
+                notice_with(w, &low).await
             }
-            None => notice(w, &format!("Không có quái {spawn_id}")).await,
+            None => notice_with(w, &no_mob).await,
         };
     }
     // Quái nhỏ: mỗi người đánh một bản riêng, không giữ chỗ (người dùng 04/12). Quái to (`boss = true` không qua bể boss)
@@ -197,7 +207,7 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
     if mob.boss {
         let zone = presence::zone(conn);
         if let Err(e) = shared.mobs.reserve(spawn_id, zone, conn.id, Instant::now()) {
-            return notice(w, e).await;
+            return notice_with(w, &e).await;
         }
         tell_zone(shared, conn.character_id, spawn_id, zone);
     }
@@ -247,10 +257,10 @@ pub(crate) async fn duel<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     p: &Player,
     mob_id: u32,
-) -> Result<(), String> {
+) -> SessionResult {
     let cat = shared.cat();
     let Some(mob) = cat.mob(mob_id) else {
-        return notice(w, &format!("Không có quái {mob_id}")).await;
+        return notice_with(w, &BattleError::NoSuchMob { mob: mob_id }).await;
     };
     if conn.fight.is_some() {
         return notice_with(w, &CommonError::InBattle).await;
@@ -269,7 +279,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
     mob: &MobDef,
     boss: Option<Joined>,
     map_boss: Option<MapJoined>,
-) -> Result<(), String> {
+) -> SessionResult {
     let cat = &shared.cat();
     let c = &p.character;
     let rules = &cat.battle;
@@ -323,7 +333,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         (Kind::Normal, rules.turn_secs as u32)
     };
     let body = start_body(spawn_id, mob, &battle, secs.min(u8::MAX as u32) as u8, kind);
-    eprintln!("[{peer}] {} đánh {} (spawn {spawn_id})", c.name, mob.name);
+    tracing::info!("[{peer}] {} đánh {} (spawn {spawn_id})", c.name, mob.name);
     // Gán trận trước khi gửi: gửi lỗi thì kết nối đóng, `abandon` thả quái.
     conn.fight = Some(Fight {
         battle,
@@ -347,10 +357,10 @@ pub(crate) async fn player_move<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     mv: Move,
     seq: u32,
-) -> Result<(), String> {
+) -> SessionResult {
     let id = conn.character_id.unwrap_or(0);
     let Some(f) = conn.fight.as_mut() else {
-        return notice(w, "Không ở trong trận").await;
+        return notice_with(w, &BattleError::NotInBattle).await;
     };
     if stale(f, seq) {
         return Ok(());
@@ -360,7 +370,7 @@ pub(crate) async fn player_move<W: AsyncWrite + Unpin>(
     }
     let before = f.battle.dealt;
     match f.battle.play(Side::Player, mv, &shared.cat().battle) {
-        Err(e) => notice(w, e).await,
+        Err(e) => notice_with(w, &e).await,
         Ok(t) => {
             if !f.battle.timed {
                 f.deadline = None;
@@ -378,7 +388,7 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let cat = shared.cat();
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
@@ -438,7 +448,7 @@ pub(crate) async fn turn_timeout<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
@@ -458,7 +468,7 @@ async fn blow<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
@@ -492,9 +502,9 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     slot: u8,
     seq: Option<u32>,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(f) = conn.fight.as_mut() else {
-        return notice(w, "Không ở trong trận").await;
+        return notice_with(w, &BattleError::NotInBattle).await;
     };
     match seq {
         Some(s) if !stale(f, s) => {}
@@ -504,7 +514,7 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
         return boss_end(w, shared, conn, peer, end).await;
     }
     if f.battle.turn != Side::Player || f.battle.result.is_some() {
-        return notice(w, "Chưa tới lượt").await;
+        return notice_with(w, &BattleError::NotYourTurn).await;
     }
     let me = f.battle.player;
     let mut used = None;
@@ -518,22 +528,24 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
                 item: def.name.clone(),
             })?;
         if !e.heals() && e.mp == 0 {
-            return Err(format!("{} chỉ dùng được ngoài trận", def.name).into());
+            return Err(BattleError::OutOfBattleOnly {
+                item: def.name.clone(),
+            }
+            .into());
         }
         // Hồi theo HP tối đa trong trận (Hoàn Linh Dược: `docs/rules/items.md`).
         let hp = e.heal(me.max_hp).min(me.max_hp.saturating_sub(me.hp));
         let mp = e.mp.min(me.max_mp.saturating_sub(me.mp));
         if hp == 0 && mp == 0 {
             return Err(match (e.heals(), e.mp) {
-                (_, 0) => "HP đã đầy",
-                (false, _) => "Nội lực đã đầy",
-                _ => "HP và nội lực đã đầy",
-            }
-            .into());
+                (_, 0) => inventory::InventoryError::HpFull.into(),
+                (false, _) => BattleError::MpFull.into(),
+                _ => BattleError::HpMpFull.into(),
+            });
         }
         items::take_at(&mut p.bag, slot, 1);
         out.bag_changed = true;
-        game_core::daily::used_item(cat, p, out);
+        game_events::apply(cat, p, &GameEvent::ItemUsed, out);
         used = Some((it.item_id, def.name.clone(), hp, mp));
         Ok(())
     })
@@ -564,9 +576,9 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
     peer: SocketAddr,
     skill_id: u32,
     seq: u32,
-) -> Result<(), String> {
+) -> SessionResult {
     match conn.fight.as_ref() {
-        None => return notice(w, "Không ở trong trận").await,
+        None => return notice_with(w, &BattleError::NotInBattle).await,
         Some(f) if stale(f, seq) => return Ok(()),
         Some(_) => {}
     }
@@ -587,17 +599,20 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
     }
     let cat = shared.cat();
     let Some(k) = cat.skill(skill_id) else {
-        return notice(w, &format!("Không có kỹ năng {skill_id}")).await;
+        let unknown = inventory::InventoryError::NoSuchSkill { skill: skill_id };
+        return notice_with(w, &unknown).await;
     };
     if learned == 0 {
-        return notice(w, &format!("Chưa học {}", k.name)).await;
+        let skill = k.name.clone();
+        return notice_with(w, &BattleError::NotLearned { skill }).await;
     }
     let id = conn.character_id.unwrap_or(0);
     let Some(f) = conn.fight.as_mut() else {
         return Ok(());
     };
     if !k.usable() {
-        return notice(w, &format!("{} không có tác dụng trong trận", k.name)).await;
+        let skill = k.name.clone();
+        return notice_with(w, &BattleError::NoBattleEffect { skill }).await;
     }
     if let Some(end) = boss_sync(shared, f) {
         return boss_end(w, shared, conn, peer, end).await;
@@ -605,7 +620,7 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
     let skill = SkillUse::of(k, learned);
     let before = f.battle.dealt;
     match f.battle.cast(Side::Player, &skill, &cat.battle) {
-        Err(e) => notice(w, &e).await,
+        Err(e) => notice_with(w, &e).await,
         Ok(c) => {
             if !f.battle.timed {
                 f.deadline = None;
@@ -624,9 +639,9 @@ pub(crate) async fn flee<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(f) = conn.fight.as_mut() else {
-        return notice(w, "Không ở trong trận").await;
+        return notice_with(w, &BattleError::NotInBattle).await;
     };
     f.battle.surrender();
     finish(w, shared, conn, peer).await
@@ -638,7 +653,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     shared: &Shared,
     conn: &mut Conn,
     peer: SocketAddr,
-) -> Result<(), String> {
+) -> SessionResult {
     let Some(Fight {
         mut battle,
         boss,
@@ -752,7 +767,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     super::ground::dropped(w, shared, conn, &drops).await?;
     send_outcome(w, &cat, &p, &out, true).await?;
     send_mobs(w, shared, (p.character.map, zone)).await?;
-    eprintln!(
+    tracing::info!(
         "[{peer}] {} {} {} (+{} EXP, +{} Xu)",
         p.character.name,
         match result {
@@ -779,7 +794,7 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
         .is_some_and(|f| f.map_boss.is_some() && f.battle.result.is_some() && !f.battle.no_reward);
     if killed {
         if let Err(e) = finish(&mut tokio::io::sink(), shared, conn, peer).await {
-            eprintln!("[{peer}] không ghi được kết quả boss bản đồ: {e}");
+            tracing::error!("[{peer}] không ghi được kết quả boss bản đồ: {e}");
         }
         return;
     }
@@ -845,12 +860,13 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
                 (c.map, c.x, c.y) = (at.map, at.x, at.y);
                 let mut out = Outcome::default();
                 wear_after(&cat, p, &extra_wear, &mut out);
-                quests::battle_over(&cat, p, mob_id, dealt, false, &mut out);
+                let lost = GameEvent::BattleLost { mob_id, dealt };
+                game_events::apply(&cat, p, &lost, &mut out);
             }),
         )
         .await;
     match r {
         Ok(()) => pos.dirty = false,
-        Err(e) => eprintln!("[{peer}] không lưu được kết quả trận bỏ dở: {e:?}"),
+        Err(e) => tracing::error!("[{peer}] không lưu được kết quả trận bỏ dở: {e:?}"),
     }
 }

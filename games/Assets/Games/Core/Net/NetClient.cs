@@ -16,13 +16,13 @@ namespace Games.Core.Net
     public sealed class NetClient : IDisposable
     {
         readonly Func<GameConnection> _factory;
-        GameConnection _conn;
-        Task<bool> _connecting;
+        GameConnection? _conn;
+        Task<bool>? _connecting;
         volatile bool _inWorld;
-        volatile string _closedReason;
+        volatile string? _closedReason;
         bool _closedReported;
 
-        public NetClient(ServerUri uri, Func<GameConnection> factory = null)
+        public NetClient(ServerUri uri, Func<GameConnection>? factory = null)
         {
             Uri = uri ?? throw new ArgumentNullException(nameof(uri));
             _factory = factory ?? (() => new GameConnection());
@@ -36,7 +36,7 @@ namespace Games.Core.Net
 
         public ConnectionState State => _conn?.State ?? ConnectionState.Idle;
         public bool Connected => State == ConnectionState.Connected;
-        public string ServerName => _conn?.ServerName;
+        public string? ServerName => _conn?.ServerName;
         public int ServerVersion => _conn?.ServerVersion ?? 0;
 
         /// <summary>Đang ở trên bản đồ: Ping thưa ra (<see cref="GameConnection.InWorld"/>); giữ qua các lần nối lại.</summary>
@@ -46,7 +46,7 @@ namespace Games.Core.Net
             set
             {
                 _inWorld = value;
-                GameConnection conn = _conn;
+                GameConnection? conn = _conn;
                 if (conn != null) conn.InWorld = value;
             }
         }
@@ -55,10 +55,10 @@ namespace Games.Core.Net
         public int Ping => _conn?.CurrentPing() ?? -1;
 
         /// <summary>Lý do lần nối gần nhất thất bại hoặc kết nối gần nhất đóng.</summary>
-        public string LastError { get; private set; }
+        public string? LastError { get; private set; }
 
         /// <summary>Kết nối đang mở bị đóng (đứt mạng, Error, Kicked); gọi trên luồng gọi <see cref="Pump"/>.</summary>
-        public event Action<string> Closed;
+        public event Action<string>? Closed;
 
         /// <summary>Lần <see cref="Closed"/> gần nhất là do server đóng kèm câu báo (gói Kicked hay Error), không phải đứt mạng.</summary>
         public bool ByServer { get; private set; }
@@ -109,7 +109,7 @@ namespace Games.Core.Net
             }
             Requests.Sweep();
             int n = _conn.Pump(Router, max);
-            string reason = _closedReason;
+            string? reason = _closedReason;
             if (reason != null && !_closedReported && _conn.Pending == 0)
             {
                 _closedReported = true;
@@ -128,7 +128,7 @@ namespace Games.Core.Net
         public void Disconnect(string reason = "Client đóng kết nối", bool notify = false)
         {
             bool wasOpen = Connected;
-            GameConnection conn = _conn;
+            GameConnection? conn = _conn;
             _conn = null;
             _connecting = null;
             _closedReason = null;

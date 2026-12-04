@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Net;
 
@@ -22,7 +23,8 @@ namespace Games.Core.Market
         public ulong Id;
         public uint ItemId;
         public string Name = "", Seller = "";
-        public int Quantity = 1, Plus, Element, Quality;
+        public int Quantity = 1, Plus, Element;
+        public Quality Quality;
         /// <summary>Độ bền tối đa 0: món không có độ bền.</summary>
         public uint Durability, MaxDurability;
         /// <summary>Giá cả lần đăng (Xu), hết hạn lúc (ms Unix).</summary>
@@ -140,7 +142,7 @@ namespace Games.Core.Market
                 p.Rows.Add(new MarketListing
                 {
                     Id = r.U64(), ItemId = r.U32(), Name = r.Str(), Seller = r.Str(), Quantity = r.U16(), Plus = r.U8(), Element = r.U8(),
-                    Quality = r.U8(), Durability = r.U32(), MaxDurability = r.U32(), Price = r.U64(), ExpiresAt = r.U64(),
+                    Quality = (Quality)r.U8(), Durability = r.U32(), MaxDurability = r.U32(), Price = r.U64(), ExpiresAt = r.U64(),
                     Stats = ItemStatLines.Read(r),
                 });
             r.End();
@@ -151,7 +153,7 @@ namespace Games.Core.Market
         {
             var w = new PacketWriter().U8(p.Category).Str(p.Name).U16(p.Pages).U16(p.Page).U8(p.Rows.Count);
             foreach (MarketListing l in p.Rows)
-                ItemStatLines.Write(w.U64(l.Id).U32(l.ItemId).Str(l.Name).Str(l.Seller).U16(l.Quantity).U8(l.Plus).U8(l.Element).U8(l.Quality)
+                ItemStatLines.Write(w.U64(l.Id).U32(l.ItemId).Str(l.Name).Str(l.Seller).U16(l.Quantity).U8(l.Plus).U8(l.Element).U8((int)l.Quality)
                     .U32(l.Durability).U32(l.MaxDurability).U64(l.Price).U64(l.ExpiresAt), l.Stats);
             return w.ToArray();
         }

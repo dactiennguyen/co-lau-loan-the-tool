@@ -99,9 +99,26 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Self_money_plus_sits_inside_the_box()
+        {
+            // Người dùng 04/12: nút + nằm gọn trong ô, giữa theo chiều dọc (gốc ngang cao hơn tâm 6, thò ra phải 6).
+            const float box = HudSelfSpec.Money.BoxBatchH;
+            float hitMid = HudSelfSpec.Money.HitDy + HudSelfSpec.Money.HitSize / 2;
+            float plusMid = HudSelfSpec.Money.HitDy + HudSelfSpec.Money.PlusInHit + HudSelfSpec.Money.PlusSize / 2;
+            Assert.AreEqual(box / 2, hitMid);
+            Assert.AreEqual(box / 2, plusMid);
+            Assert.AreEqual(4f, HudSelfSpec.Money.PlusRight - HudSelfSpec.Money.PlusSize, "cách mép phải ô 4, bằng cách trên/dưới");
+            Assert.AreEqual(HudSelfSpec.Money.PlusRight + HudSelfSpec.Money.PlusInHit, HudSelfSpec.Money.HitRight, "vùng chạm cùng tâm ảnh");
+        }
+
+        [Test]
         public void Mail_button_and_dot_move_right_when_the_top_up_button_is_hidden()
         {
             Assert.IsTrue(new HudState().TopUpButton, "chưa có nguồn: mặc định hiện");
+            Assert.IsFalse(new HudState().TopUpEnabled, "máy chủ chưa có nạp: mặc định tắt");
+            Assert.IsFalse(HudLogic.TopUpShown(new HudState()), "nạp tắt thì ẩn nút Nạp");
+            Assert.IsTrue(HudLogic.TopUpShown(new HudState { TopUpEnabled = true }));
+            Assert.IsFalse(HudLogic.TopUpShown(new HudState { TopUpEnabled = true, TopUpButton = false }), "gốc: !sqo.d()");
             Assert.AreEqual(718f, HudLogic.MailX(true));
             Assert.AreEqual(768f, HudLogic.MailX(false));
             Assert.AreEqual(new Rect(750, 12, 14, 14), HudLogic.MailDot(true));

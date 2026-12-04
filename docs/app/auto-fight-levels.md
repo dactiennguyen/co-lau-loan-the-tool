@@ -38,7 +38,7 @@ và Giỏi (2) cũ đều thành Thông minh. Mức không lưu qua lần mở g
 hành động điểm cao nhất (bằng điểm thì nước đổi viên, rồi kỹ năng, rồi bình).
 
 - **Nước đổi viên**: nước tốt nhất của `AutoAi.BestMove` (mục dưới).
-- **Kỹ năng**: mọi kỹ năng đã học (`Fighter.Skills`, cấp `SkillLevels`) đủ nội lực, trừ kỹ năng tăng chỉ số còn hiệu lực và kỹ năng máy
+- **Kỹ năng**: mọi kỹ năng đã học (`Fighter.Skills`: `Id`, `Level`) đủ nội lực, trừ kỹ năng tăng chỉ số còn hiệu lực và kỹ năng máy
   chủ đã từ chối trong trận. Hiệu ứng đọc từ mô tả trong `Resources/SkillTree.txt` (`AutoActions.Parse` = `skill_effect`: gây K sát
   thương, phá vùng / ô ngẫu nhiên / hàng / cột, hồi %, hút máu, giảm phòng thủ, tăng chỉ số, triệt nội lực, Kiếm lửa, đi tiếp). Cả 27 kỹ
   năng, mọi cấp đều đọc được (test). Giá trị (`skill_score`) là trung bình trên các mẫu phá ngẫu nhiên có hạt giống theo bàn
@@ -100,7 +100,7 @@ quái (`me:<tên>><quái>.0`), giá trị của quái theo tên (`<quái>.<loạ
 thật đánh 12 một kiếm, trận sau vào với 31 HP thì tưởng an toàn, uống bình mana thay vì bình máu rồi chết. Test và mô phỏng không gọi
 `Meet` nên không nhớ (kết quả không đổi theo thứ tự test).
 
-**Kỹ năng của quái (Online)**: gói BattleStart không gửi kỹ năng của quái, nên `RemoteBattle` điền theo luật mặc định của server
+**Kỹ năng của quái (Online)**: gói BattleStart không gửi kỹ năng của quái, nên `BattleWireMapper.ToStart` điền theo luật mặc định của server
 (game-server/docs/rules/battle.md#quái-dùng-kỹ-năng): mọi kỹ năng cùng hệ, cấp 1 (`RemoteBattleSpec.MobSkillLevel`). Trước đó tự đánh
 Online tưởng quái chỉ đánh kiếm (nước đáp không có đòn kỹ năng 40–90 HP), thua cả bốn trận thử.
 
@@ -163,7 +163,7 @@ chạy một lần mỗi lượt của mình (khi `AutoDelay` về 0), không ch
 - `games/Assets/Games/Core/Ai/AutoAiSpec.cs`: hằng số (`Actions`: của `battle_actions.rs`), giá trị ban đầu, trọng số `mob_ai`.
 - `games/Assets/Games/Core/Battle/Rules/BattleFlow.cs` (`PlayAuto`, `Observe` trước `ApplyUnits`), `AutoPlay.cs` (`Level`, `PieceOrder`, `MpPotion`, `MpPotionPct`),
   `AutoPlaySpec.cs` (mức `Levels`, thứ tự quân mặc định).
-- `games/Assets/Games/Core/Battle/Net/RemoteBattle.cs` (`MobSkills`: kỹ năng của quái Online), `Runtime/UI/Screens/Battle/BattleController.cs`
+- `games/Assets/Games/Core/Battle/Net/BattleWireMapper.cs` (`MobSkills`: kỹ năng của quái Online), `Runtime/UI/Screens/Battle/BattleController.cs`
   (tạo `AutoAi` cho trận, `AutoAi.Tree`, ô bình mana, `Meet`).
 - Test: `games/Assets/Games/Tests/EditMode/AutoAiTests.cs`, `AutoAiSim.cs`; Online: `NetAutoTests.cs` (cần `GAME_SERVER_URI` và cổng
   quản trị, như CI job "Net": `dotnet test games/dotnet/NetTests`).

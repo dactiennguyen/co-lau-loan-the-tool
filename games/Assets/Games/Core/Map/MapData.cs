@@ -11,7 +11,7 @@ namespace Games.Core.Map
         public int width, height;
         public int x, y;
         public List<MapPlace> places = new List<MapPlace>();
-        public MapLayout layout;
+        public MapLayout? layout;
 
         public float Width => layout != null ? layout.cols * MapSpec.ClientTile : width * MapSpec.ClientPerServer;
         public float Height => layout != null ? layout.rows * MapSpec.ClientTile : height * MapSpec.ClientPerServer;

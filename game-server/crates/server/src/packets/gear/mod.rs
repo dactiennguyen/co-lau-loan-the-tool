@@ -47,7 +47,7 @@ pub(crate) fn detail_body(cat: &Catalog, d: &Detail) -> Vec<u8> {
                 .u8(lines.len() as u8),
             |w, l| {
                 w.u8(l.stat.code())
-                    .str(l.stat.name())
+                    .str(&crate::text::tr(&l.stat))
                     .u32(l.base)
                     .u32(l.plus)
             },

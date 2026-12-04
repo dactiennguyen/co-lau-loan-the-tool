@@ -8,6 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 use utoipa::ToSchema;
 
+use game_core::admin::AdminError;
 use game_core::boss::MapBossDef;
 use game_core::tuning::{self, Patch};
 
@@ -15,7 +16,7 @@ use super::actions::done;
 use super::api::{ApiErrorBody, ApiResponse};
 use super::auth::Actor;
 use super::config::{self, ApplyOut, DryRunQ, Next};
-use super::error::{ApiError, ApiResult, Body, PathArg, QueryArg};
+use super::error::{ApiError, ApiResult, Body, ErrorCode, PathArg, QueryArg};
 use super::Admin;
 
 #[derive(Serialize, ToSchema)]
@@ -236,9 +237,9 @@ pub(crate) async fn edit(
     Body(req): Body<EditReq>,
 ) -> ApiResult<ApplyOut> {
     if a.shared.cat().map_boss(spawn).is_none() {
-        return Err(ApiError::not_found(format!(
-            "Spawn {spawn} không phải boss bản đồ"
-        )));
+        return Err(ApiError::not_found(AdminError::NotMapBoss {
+            spawn: spawn.into(),
+        }));
     }
     let patch = MapBossPatch {
         enabled: req.enabled,
@@ -248,17 +249,18 @@ pub(crate) async fn edit(
         respawn_secs: req.respawn_secs,
     };
     if patch.is_empty() {
-        return Err(ApiError::invalid(
-            "Không có gì để đổi (enabled, zones, count, hp, respawnSecs)",
-        ));
+        return Err(ApiError::invalid(AdminError::NothingToChange));
     }
     let detail = json!({ "spawn": spawn, "set": patch });
     let next = Next::Edit(Box::new(move |cat| {
         let mut list = cat.map_bosses.clone();
         let Some(b) = list.iter_mut().find(|b| b.spawn == spawn) else {
-            return Err(ApiError::conflict(format!(
-                "Spawn {spawn} vừa bị bỏ khỏi bảng boss bản đồ; tải lại"
-            )));
+            return Err(ApiError::new(
+                ErrorCode::StaleVersion,
+                &AdminError::MapBossRemoved {
+                    spawn: spawn.into(),
+                },
+            ));
         };
         patch.apply_to(b);
         Ok(Patch::MapBosses(list).to_json())
@@ -302,17 +304,17 @@ pub(crate) async fn respawn(
     let r = (|| {
         let cat = a.shared.cat();
         let Some(def) = cat.map_boss(spawn) else {
-            return Err(ApiError::not_found(format!(
-                "Spawn {spawn} không phải boss bản đồ"
-            )));
+            return Err(ApiError::not_found(AdminError::NotMapBoss {
+                spawn: spawn.into(),
+            }));
         };
         if !def.enabled {
-            return Err(ApiError::conflict("Boss đang tắt; bật lên trước"));
+            return Err(ApiError::conflict(AdminError::BossDisabled));
         }
         let before = {
             let mut m = a.shared.map_bosses.lock().unwrap();
             if m.respawn_now(spawn) == 0 {
-                return Err(ApiError::conflict("Đủ con rồi, không con nào đang chờ ra"));
+                return Err(ApiError::conflict(AdminError::BossFull));
             }
             m.live_in_group(spawn)
         };

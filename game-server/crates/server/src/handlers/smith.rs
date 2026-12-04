@@ -6,6 +6,12 @@ use game_core::smith::{self as sm, Job};
 use crate::packets::gear::detail_body;
 use crate::packets::smith::{luong_menu_body, quote_body, result_body, shop_body};
 use crate::prelude::*;
+use crate::text::tr;
+
+/// Chữ của gói SmithQuote: các dòng của báo giá đã dịch, nối bằng `\n`.
+fn quote_text(lines: &[sm::QuoteLine]) -> String {
+    lines.iter().map(tr).collect::<Vec<_>>().join("\n")
+}
 
 /// 0..100.
 fn roll(shared: &Shared, conn: &mut Conn) -> u32 {
@@ -78,7 +84,7 @@ pub(crate) async fn handle<W>(
     peer: SocketAddr,
     op: u16,
     payload: &[u8],
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {
@@ -121,6 +127,7 @@ where
         })
         .await?;
         if let Some(q) = quote {
+            let q = q.map_text(|lines| quote_text(&lines));
             send(w, s2c::SMITH_QUOTE, &quote_body(&shared.cat(), job, &q)).await?;
         }
         if let Some(d) = preview {
@@ -151,6 +158,7 @@ where
     })
     .await?;
     if let (Some((p, out)), Some(d)) = (r, done) {
+        let d = d.map_text(|t| tr(&t));
         send(w, s2c::SMITH_RESULT, &result_body(&shared.cat(), job, &d)).await?;
         send_outcome(w, &shared.cat(), &p, &out, true).await?;
     }
@@ -164,7 +172,7 @@ async fn luong<W>(
     peer: SocketAddr,
     op: u16,
     payload: &[u8],
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {
@@ -183,7 +191,7 @@ where
     }
     if op == c2s::LUONG_EXCHANGE {
         let Some(seen) = seen(shared, conn) else {
-            notice(w, SHOP_STALE).await?;
+            notice_with(w, &shops::ShopsError::Stale).await?;
             return luong_menu(w, shared, conn, peer, npc).await;
         };
         let mut changed = false;
@@ -191,7 +199,7 @@ where
             // Admin đổi xen giữa lúc kiểm và lúc đổi: không đổi theo tỉ giá chưa thấy.
             if cat.luong_exchange != seen.luong_exchange {
                 changed = true;
-                return Err(SHOP_STALE.into());
+                return Err(shops::ShopsError::Stale.into());
             }
             shops::exchange(cat, p, npc, option, out)
         })
@@ -206,10 +214,6 @@ where
     luong_menu(w, shared, conn, peer, npc).await
 }
 
-/// Báo khi admin vừa đổi cửa hàng hay Đổi Lượng sau lúc client mở (gói Buy không có giá, nên không mua theo giá mới
-/// mà người chơi chưa thấy).
-pub(crate) const SHOP_STALE: &str = "Cửa hàng vừa cập nhật, hãy mở lại";
-
 /// Bản dữ liệu ứng với cửa hàng client đang thấy; `None` khi admin đã đổi cửa hàng hay Đổi Lượng sau lúc client mở.
 /// Chưa mở lần nào (0) thì lấy bản đang chạy.
 fn seen(shared: &Shared, conn: &Conn) -> Option<Arc<Catalog>> {
@@ -223,7 +227,7 @@ async fn luong_menu<W>(
     conn: &mut Conn,
     peer: SocketAddr,
     npc: u32,
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {
@@ -249,7 +253,7 @@ pub(crate) async fn shop<W>(
     peer: SocketAddr,
     op: u16,
     payload: &[u8],
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {
@@ -263,7 +267,7 @@ where
             return bad_layout(w, "Buy").await;
         }
         let Some(seen) = seen(shared, conn) else {
-            notice(w, SHOP_STALE).await?;
+            notice_with(w, &shops::ShopsError::Stale).await?;
             return open_shop(w, shared, conn, peer, npc).await;
         };
         let req = shops::BuyRequest {
@@ -283,7 +287,7 @@ where
             // Admin đổi xen giữa lúc kiểm và lúc mua: không mua theo giá chưa thấy.
             if cat.shops != seen.shops {
                 changed = true;
-                return Err(SHOP_STALE.into());
+                return Err(shops::ShopsError::Stale.into());
             }
             shops::buy(cat, p, req, gear_roll, out)
         })
@@ -307,7 +311,7 @@ async fn open_shop<W>(
     conn: &mut Conn,
     peer: SocketAddr,
     npc: u32,
-) -> Result<(), String>
+) -> SessionResult
 where
     W: AsyncWrite + Unpin,
 {

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, REWARD_ITEMS_MAX, XU_MAX};
 use crate::items::Grant;
-use crate::mail::{MailItem, NewMail};
+use crate::mail::{MailItem, MailText, NewMail};
 use crate::welfare::Gift;
 
 /// Một mốc của bảng `[[level_mail]]`.
@@ -22,23 +22,16 @@ pub struct LevelMail {
 
 pub const MAX_ROWS: usize = 255;
 
-/// "Quà đạt cấp 20" [Đo G1].
-pub fn title(level: u16) -> String {
-    format!("Quà đạt cấp {level}")
-}
-
-/// "Chúc mừng bạn đạt cấp 20! Bấm nhận để lấy quà." [Đo G1].
-pub fn body(level: u16) -> String {
-    format!("Chúc mừng bạn đạt cấp {level}! Bấm nhận để lấy quà.")
-}
-
 /// Khoá chống trùng của thư mốc `level` (mỗi nhân vật một thư mỗi mốc, kể cả khi đã nhận rồi xoá thư).
 pub fn key(level: u16) -> String {
     format!("level:{level}")
 }
 
-pub fn mail(cat: &Catalog, m: &LevelMail) -> NewMail {
-    let mut out = NewMail::system(title(m.level), body(m.level)).with_key(key(m.level));
+/// `text` dịch người gửi, tiêu đề và nội dung (`MailText::Sender`, `LevelTitle`, `LevelBody`): thư lưu câu đã dịch.
+pub fn mail(cat: &Catalog, m: &LevelMail, text: impl Fn(&MailText) -> String) -> NewMail {
+    let title = text(&MailText::LevelTitle { level: m.level });
+    let body = text(&MailText::LevelBody { level: m.level });
+    let mut out = NewMail::system(text(&MailText::Sender), title, body).with_key(key(m.level));
     out.xu_khoa = m.gift.xu_khoa;
     out.items = m
         .gift
@@ -50,11 +43,11 @@ pub fn mail(cat: &Catalog, m: &LevelMail) -> NewMail {
 }
 
 /// Thư của các mốc vừa vượt qua khi lên từ cấp `from` tới cấp `to` (mốc thấp trước). Không lên cấp thì rỗng.
-pub fn due(cat: &Catalog, from: u16, to: u16) -> Vec<NewMail> {
+pub fn due(cat: &Catalog, from: u16, to: u16, text: impl Fn(&MailText) -> String) -> Vec<NewMail> {
     cat.level_mails
         .iter()
         .filter(|m| from < m.level && m.level <= to)
-        .map(|m| mail(cat, m))
+        .map(|m| mail(cat, m, &text))
         .collect()
 }
 

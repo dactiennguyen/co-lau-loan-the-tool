@@ -4,7 +4,7 @@ namespace Games.Core.Art
 {
     public static class SlotFx
     {
-        public static int Tier(int plus) => plus < 1 || plus >= SlotFxSpec.Tiers.Length ? 0 : SlotFxSpec.Tiers[plus];
+        public static int Tier(int plus) => plus < 1 || plus >= SlotFxSpec.Tiers.Count ? 0 : SlotFxSpec.Tiers[plus];
 
         public static int Comets(int plus) => Tier(plus) == 0 ? 0 : SlotFxSpec.Comets[plus];
 
@@ -23,7 +23,7 @@ namespace Games.Core.Art
         public static float CometAngle(int s) => s / SlotFxSpec.CometFrames * SlotFxSpec.QuarterTurn;
 
         public static float GlowAlpha(int tier, int step) =>
-            tier >= 0 && tier < SlotFxSpec.Pulses.Length && SlotFxSpec.Pulses[tier] ? SlotFxSpec.GlowPulse[step] : 1f;
+            tier >= 0 && tier < SlotFxSpec.Pulses.Count && SlotFxSpec.Pulses[tier] ? SlotFxSpec.GlowPulse[step] : 1f;
 
         public static float GlintAlpha(int s) => SlotFxSpec.GlintPulse[s];
 

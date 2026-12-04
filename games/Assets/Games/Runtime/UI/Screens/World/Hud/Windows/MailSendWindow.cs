@@ -123,9 +123,10 @@ namespace Games.UI.Screens
             {
                 List<(int slot, int quantity)> items = Attachments(s);
                 string to = (s.MailTo ?? "").Trim(), title = (s.MailSubject ?? "").Trim();
-                if (MailMarketText.CheckSend(to, title, items) is string bad)
+                MailError bad = MailMarketText.CheckSend(to, title, items);
+                if (bad != MailError.None)
                 {
-                    HudToast(bad);
+                    HudToast(MailErrorText.Of(bad));
                     return;
                 }
                 UiKit.Ask(_current.transform, MailMarketText.SendAsk(to, items.Count), () => MailAct(_hud.Mail.Send(s, to, title, s.MailBody ?? "", items)), null);

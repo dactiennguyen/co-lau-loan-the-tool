@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Battle.Rules;
+using Games.Core.Common;
 using Games.Core.Skills;
 
 namespace Games.Core.Battle.Presentation
@@ -49,7 +50,7 @@ namespace Games.Core.Battle.Presentation
         public readonly List<SkillSpawn> Spawns = new List<SkillSpawn>();
         public readonly List<SkillHit> Hits = new List<SkillHit>();
         public readonly List<SkillIcon> Icons = new List<SkillIcon>();
-        public SkillSword Sword;
+        public SkillSword? Sword;
         public int Wait;
     }
 
@@ -274,9 +275,9 @@ namespace Games.Core.Battle.Presentation
                 }
                 default:
                 {
-                    int icon = Array.IndexOf(SkillScriptSpec.Icons.Codes, code);
+                    int icon = SkillScriptSpec.Icons.Codes.IndexOf(code);
                     if (icon >= 0) plan.Icons.Add(new SkillIcon(side, SkillScriptSpec.Icons.Types[icon], true));
-                    else if (Array.IndexOf(SkillScriptSpec.Sword.Codes, code) >= 0)
+                    else if (SkillScriptSpec.Sword.Codes.IndexOf(code) >= 0)
                     {
                         plan.Sword = new SkillSword { Side = side, Burst = cb.Element / 2, X = tb.Cx, Y = tb.Cy, SlashX = cb.Cx, SlashY = cb.Foot };
                         plan.Hits.Add(new SkillHit(SkillHitKind.Struck, t, SkillScriptSpec.Sword.HitCount, SkillScriptSpec.Sword.HitTicks, SkillScriptSpec.Sword.HitDelay, true));
@@ -298,7 +299,7 @@ namespace Games.Core.Battle.Presentation
 
         static void LateHit(SkillPlan p, int t, int most) => p.Hits.Add(new SkillHit(SkillHitKind.Struck, t, most, most - SkillScriptSpec.LateHitBars));
 
-        public static string CastSound(int code) => (code / BattleSkillSpec.Stride) switch
+        public static string? CastSound(int code) => (code / BattleSkillSpec.Stride) switch
         {
             1 => SkillScriptSpec.CastSounds[0],
             2 => SkillScriptSpec.CastSounds[1],
@@ -306,11 +307,11 @@ namespace Games.Core.Battle.Presentation
             _ => null,
         };
 
-        public static string SkillSound(int code)
+        public static string? SkillSound(int code)
         {
-            int i = Array.IndexOf(SkillScriptSpec.Sword.Codes, code);
+            int i = SkillScriptSpec.Sword.Codes.IndexOf(code);
             if (i >= 0) return SkillScriptSpec.Sword.Sounds[i];
-            return Array.IndexOf(SkillScriptSpec.SkillSounds.Codes, code) >= 0 ? SkillScriptSpec.SkillSounds.Prefix + code : null;
+            return SkillScriptSpec.SkillSounds.Codes.IndexOf(code) >= 0 ? SkillScriptSpec.SkillSounds.Prefix + code : null;
         }
 
         static int Chain(SkillPlan plan, SkillStage stage, int t, int tx, int ty, IReadOnlyList<int> points)

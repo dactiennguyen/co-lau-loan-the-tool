@@ -14,7 +14,7 @@ namespace Games.UI.Screens
     {
         public void AddPoint(int stat)
         {
-            if (_current == null || stat < 0 || stat >= AttributeSpec.Names.Length) return;
+            if (_current == null || stat < 0 || stat >= AttributeSpec.Names.Count) return;
             _addPointStat = stat;
             HudState s = _hud.State;
             CharacterRecord c = _hud.Character;
@@ -48,7 +48,8 @@ namespace Games.UI.Screens
                 if (!AttributeRules.CanAdd(s.Potential)) { HudToast(AttributeSpec.NoPoints); return; }
                 ChatDialog.Open(_current.transform, text =>
                 {
-                    if (AttributeRules.ManyError(text, s.Potential, out int amount) is string error) HudToast(error);
+                    AttributeError error = AttributeRules.ManyError(text, s.Potential, out int amount);
+                    if (error != AttributeError.None) HudToast(AttributeErrorText.Of(error));
                     else Added(_hud.WorldSource?.AddPoints(s, stat, amount));
                 }, AttributeSpec.AddManyAsk + AttributeSpec.Names[stat], true);
             }

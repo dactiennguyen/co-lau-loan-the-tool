@@ -5,6 +5,18 @@ using Games.Core.Match3;
 
 namespace Games.Core.Battle.Rules
 {
+    /// <summary>Một kỹ năng của người đánh trong trận: mã và cấp (cấp 0: có ô nhưng chưa học).</summary>
+    public readonly struct FighterSkill
+    {
+        public readonly int Id, Level;
+
+        public FighterSkill(int id, int level)
+        {
+            Id = id;
+            Level = level;
+        }
+    }
+
     public sealed class Fighter
     {
         public string Id = "", Name = "";
@@ -12,26 +24,27 @@ namespace Games.Core.Battle.Rules
         public int Hp, HpMax, Mana, ManaMax, Power, PowerMax;
         public bool IsMob;
         public int Sprite;
-        public int Element = -1;
+        /// <summary>Hệ; <see cref="Common.Element.None"/> khi chưa biết.</summary>
+        public Element Element;
         public int Iq;
         public int HpBonus;
-        public int[] Skills = new int[0];
-        public int[] SkillLevels = new int[0];
-        public CharacterRecord Look;
+        public FighterSkill[] Skills = new FighterSkill[0];
+        public CharacterRecord? Look;
 
         public bool PowerFull => PowerMax > 0 && Power >= PowerMax;
 
+        /// <summary>Cấp của kỹ năng <paramref name="id"/> (ô đầu tiên có mã đó); 0 khi không có.</summary>
         public int SkillLevel(int id)
         {
-            int i = Array.IndexOf(Skills, id);
-            return i >= 0 && i < SkillLevels.Length ? SkillLevels[i] : 0;
+            foreach (FighterSkill s in Skills)
+                if (s.Id == id) return s.Level;
+            return 0;
         }
 
         public Fighter Clone()
         {
             var f = (Fighter)MemberwiseClone();
-            f.Skills = (int[])Skills.Clone();
-            f.SkillLevels = (int[])SkillLevels.Clone();
+            f.Skills = (FighterSkill[])Skills.Clone();
             return f;
         }
     }
@@ -90,7 +103,7 @@ namespace Games.Core.Battle.Rules
         public int Side;
         public Move Move;
         public short[] Refill = new short[0];
-        public short[] Reshuffle;
+        public short[]? Reshuffle;
         public readonly List<UnitChange> Units = new List<UnitChange>();
         public int ColorFlag;
         public int Skill;
@@ -111,8 +124,8 @@ namespace Games.Core.Battle.Rules
         /// không có bàn, không có lượt; <c>BattleFlow</c> bỏ nước đang chờ và kết thúc ngay khi bàn đứng yên.</summary>
         public bool Aborted;
         public bool Won;
-        public BattleReward Reward;
-        /// <summary>Bên đi tiếp theo gói server (chế độ Online, <c>RemoteBattle</c>); −1 khi không có (Offline, hết trận).</summary>
+        public BattleReward? Reward;
+        /// <summary>Bên đi tiếp theo gói server (chế độ Online, <c>RemoteBattleSession</c>); −1 khi không có (Offline, hết trận).</summary>
         public int NextSide = -1;
         /// <summary>CRC32 bàn của server sau nước này (gói BattleTurn/BattleCast, chế độ Online); null khi không có.</summary>
         public uint? Crc;

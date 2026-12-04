@@ -26,7 +26,7 @@ namespace Games.EditorTools
             int stageWidth = Games.UI.StageSize.Of(size.x, size.y).w;
             BattleScreen s = BattlePoses.Open(app, BattleSeed, stageWidth);
             await Task.Delay(50);
-            Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Input && f.AcceptsInput), "input");
+            Require(BattlePoses.StepUntil(s, f => f.State == BattleState.Input && f.AcceptsInput), "input");
             BattlePoses.Step(s, 30);
             if (parts[0] == "skill-buffs")
             {
