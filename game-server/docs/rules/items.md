@@ -200,7 +200,7 @@ thúc bằng **chỉ số món**:
 `u8 n, n × {u8 mã chỉ số, u32 giá trị}`
 
 - Có ở: Bag, BagSlots, Equipment, MailContent, MailSentList, MarketPage, GroundList, GroundAdd, SmithQuote (món sẽ ra),
-  SmithResult. Code: `packets::gear::stat_lines`; client `ItemStatLines` (`games/Assets/Games/Core/Net/CharacterMessages.cs`).
+  SmithResult. Code: `packets::gear::stat_lines`; client `ItemStatLines` (`games/Assets/Games/Core/Character/CharacterMessages.cs`).
 - Giá trị là **tổng** của dòng: gốc theo mã bốc và phẩm chất + phần cường hoá ở +N của món (`gear::lines`, `Line::total`),
   không chia chính / phụ, như game gốc. Không cộng thưởng đúng hệ, bộ cùng hệ (đó là trường riêng, gói GearBonus). Món hỏng
   (độ bền 0) vẫn gửi đủ chỉ số; cửa sổ chi tiết giữ cách hiện cũ. Đồ trên đất luôn +0. Món không phải trang bị: n = 0.

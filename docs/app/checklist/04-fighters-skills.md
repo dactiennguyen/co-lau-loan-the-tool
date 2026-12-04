@@ -16,14 +16,14 @@ Bảng tick của tấm `.fx` là dữ liệu trong tệp tài sản mà cả ha
 game dùng.
 
 Viết tắt đường dẫn remake (gốc `games/Assets/Games/`):
-`FV` = `Runtime/UI/Screens/Battle/FighterView.cs`, `FM` = `Core/Battle/FighterMotion.cs`, `HS` = `Core/Battle/HitSpark.cs`,
-`BFS` = `Core/Specs/BattleFighterSpec.cs`, `BVS` = `Runtime/UI/Specs/BattleViewSpec.cs`, `BG` = `Core/Battle/BattleGeometry.cs`,
-`BLS` = `Core/Specs/BattleLayoutSpec.cs`, `BS` = `Runtime/UI/Screens/Battle/BattleStage.cs`, `BC` = `Runtime/UI/Screens/Battle/BattleController.cs`,
-`EL` = `Runtime/UI/Screens/Battle/EffectsLayer.cs`, `SC` = `Runtime/UI/Screens/Battle/SkillCaster.cs`, `SS` = `Core/Battle/SkillScript.cs`,
-`SSS` = `Core/Specs/SkillScriptSpec.cs`, `SE` = `Runtime/UI/Screens/Battle/SkillEffect.cs`, `SEM` = `SkillEffect.More.cs` (cùng thư mục),
-`SFS` = `Core/Specs/SkillFxSpec.cs`, `BSS` = `Core/Specs/BattleSkillSpec.cs`, `SW` = `Runtime/UI/Screens/Battle/SwordEffect.cs`,
-`BI` = `Runtime/UI/Screens/Battle/BuffIcons.cs`, `BR` = `Core/Battle/BuffRow.cs`, `CE` = `ChainEffect.cs`, `OE` = `OrbEffect.cs`,
-`SPV` = `Runtime/UI/Screens/Battle/SidePanelView.cs`, `BFx` = `Core/Battle/BattleFx.cs`, `BNS` = `Core/Specs/BattleFxSpec.cs`.
+`FV` = `Runtime/UI/Screens/Battle/FighterView.cs`, `FM` = `Core/Battle/Presentation/FighterMotion.cs`, `HS` = `Core/Battle/Presentation/HitSpark.cs`,
+`BFS` = `Core/Battle/Presentation/BattleFighterSpec.cs`, `BVS` = `Runtime/UI/Specs/BattleViewSpec.cs`, `BG` = `Core/Battle/Presentation/BattleGeometry.cs`,
+`BLS` = `Core/Battle/Presentation/BattleLayoutSpec.cs`, `BS` = `Runtime/UI/Screens/Battle/BattleStage.cs`, `BC` = `Runtime/UI/Screens/Battle/BattleController.cs`,
+`EL` = `Runtime/UI/Screens/Battle/EffectsLayer.cs`, `SC` = `Runtime/UI/Screens/Battle/SkillCaster.cs`, `SS` = `Core/Battle/Presentation/SkillScript.cs`,
+`SSS` = `Core/Battle/Presentation/SkillScriptSpec.cs`, `SE` = `Runtime/UI/Screens/Battle/SkillEffect.cs`, `SEM` = `SkillEffect.More.cs` (cùng thư mục),
+`SFS` = `Core/Battle/Presentation/SkillFxSpec.cs`, `BSS` = `Core/Skills/BattleSkillSpec.cs`, `SW` = `Runtime/UI/Screens/Battle/SwordEffect.cs`,
+`BI` = `Runtime/UI/Screens/Battle/BuffIcons.cs`, `BR` = `Core/Battle/Presentation/BuffRow.cs`, `CE` = `ChainEffect.cs`, `OE` = `OrbEffect.cs`,
+`SPV` = `Runtime/UI/Screens/Battle/SidePanelView.cs`, `BFx` = `Core/Battle/Presentation/BattleFx.cs`, `BNS` = `Core/Battle/Presentation/BattleFxSpec.cs`.
 
 Ký hiệu binary: `T`/`C` = hộp bên bị đánh / bên dùng; `Tx = d(t, T.x + T.w/2)`, `Ty = e(t, T.y + T.h/2)`, `Tf = e(t, T.y + T.h)`;
 `sT`, `sC` = `sqll.b(t)`, `sqll.b(c)`; `o` = `sqmx.o`; `w24` = 180 (bên 0) / −180 (bên 1); `X(c)`, `Y(h)` = góc trên-trái ô; `½` = nửa ô.
@@ -203,7 +203,7 @@ Mỗi nhóm: hiệu ứng (lớp, tấm), điểm đặt + trễ + tỉ lệ (t�
 | I29 | 1008 lớp `sqnx` | `SEM:13–21,61–76`: `A = x − C`, `B = y1 − D`, bay lên `s` 1 + 2/tick | `sqnx.a` 0x16c97ac, `s += 2` 0x16cb238 | 0x16ca9b8 | r2 | ✅ |
 | I30 | 1008 phản ứng | (10, 4) | `sqmx.c(t, 10, 4)` gọi trước khi đặt | 0x1471078 | trace | ✅ |
 | I31 | **2000** điểm sét | `SS:255–272`: `xs[i] = a79(X(c), Tx, 1)` trên `j`, điểm cuối `(Tx, Ty)`, đời `15 + 5n` | `a79(X(c), Tx, o)` với `X(c)` = **tâm ô trên màn** (`sqmx.b`), `o = u/42`; đời `15 + 5n`, `n = j + 1` | 0x1484494, 0x1484970, 0x148c0d0, 0x148c47c | trace; giả lập `a74` (checklist 10, 2000-2) | ❌ (01/12: remake lấy góc ô và hệ số 1, lệch tới 75; sửa ở bước 4 của checklist 10) |
-| I32 | 2000 lớp `sqny` | `CE`, `Core/Battle/SkillChain.cs`: hiện thêm 1 điểm mỗi 5 tick, nhấp nháy 2 tick, bước 28, 8 hướng | `sqny` 0x16d1a0c, 0x16d5278–0x16dc7cc | 0x16d1a0c | r2 | ✅ |
+| I32 | 2000 lớp `sqny` | `CE`, `Core/Battle/Presentation/SkillChain.cs`: hiện thêm 1 điểm mỗi 5 tick, nhấp nháy 2 tick, bước 28, 8 hướng | `sqny` 0x16d1a0c, 0x16d5278–0x16dc7cc | 0x16d1a0c | r2 | ✅ |
 | I33 | 2000 phản ứng | `SS:268` (`15 + 5n`, `9 + 5n`) | `sqmx.c(t, 15 + 5n, 9 + 5n)` | 0x14863f8 | trace | ✅ |
 | I34 | **2001** biểu tượng khiên | loại 0, lên | `a69(bên dùng, 0, true, true)` | 0x14712ec | trace | ✅ |
 | I35 | **2002** biểu tượng sét | loại 2, lên | `a69(bên dùng, 2, true, true)` | 0x14714ec | trace | ✅ |
@@ -224,7 +224,7 @@ Mỗi nhóm: hiệu ứng (lớp, tấm), điểm đặt + trễ + tỉ lệ (t�
 | I50 | 2007 phản ứng | không | `sqmx.c(t, M, M − 6)`; không có `k`: (10, 4) | 0x1483964 | trace (mới) | ❌ đối thủ không tóe tia, thanh không chạy theo nhịp |
 | I51 | 2007 lớp `sqoc` | `SEM:39–42,100–110` neo 33, động tác 1 khi chờ | `sqoc.a` 0x16fb900 | 0x16fdb20 | r2 | ✅ |
 | I52 | **2008** đặt | `SS:225–236`: `a75(0, 2008, 0, 0, Tx, Ty, 0)`, `sT`, `e[i] = a79(X(c), Tx, sT)…` trên `j` | như remake; `sqod.d = len(j)` | 0x147a5b4, 0x1486234, 0x1488210 | trace | ✅ |
-| I53 | 2008 lớp `sqod` | `OE`, `Core/Battle/OrbSwarm.cs`: tụ 5 tick, bay `7 + rand(10)`, nổ động tác 3 | `sqod` 0x1704ea8, 0x1705818 | 0x1709908, 0x170a840 | r2 | ✅ |
+| I53 | 2008 lớp `sqod` | `OE`, `Core/Battle/Presentation/OrbSwarm.cs`: tụ 5 tick, bay `7 + rand(10)`, nổ động tác 3 | `sqod` 0x1704ea8, 0x1705818 | 0x1709908, 0x170a840 | r2 | ✅ |
 | I54 | 2008 phản ứng | không | sau vòng `j`: `sqmx.a(t, 32, 22, false)` | 0x1488ea8 (`mov w6, wzr`) | trace (mới) + r2 | ❌ đối thủ không tóe tia khi trúng cầu sét |
 | I55 | **4000** | như 1000, tấm 4000099, lớp `sqoe` (`a_(3)` khi nổ) | như remake | 0x14788f0, 0x147e12c | trace | ✅ |
 | I56 | **4001** hồi máu | `SS:188–194`: `(d(c, C.cx), e(c, C.đáy − 10))`, `sC`, trễ bỏ qua; thanh 10 | `sqof` tại đó, trễ 10 bị bỏ (0x170ec1c); `sqll.g(10)`, không tia | 0x1478004, 0x147c2ac | trace | ✅ |

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Text;
 using Games.Core.Auth;
-using Games.Core.Battle;
-using Games.Core.Specs;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.UI.Screens;
 using NUnit.Framework;
 using UnityEngine;

@@ -306,7 +306,7 @@ async fn online_dot_comes_by_itself() {
     drop(new_player(addr, "phuc_loi_02", "Phúc Lợi Hai").await);
     tokio::time::sleep(Duration::from_millis(100)).await;
     let me = id_of(store.as_ref(), "phuc_loi_02").await;
-    let now = game_core::inventory::now_ms();
+    let now = game_core::common::time::now_ms();
     set(store.as_ref(), me, move |p| {
         wf::check_in(&Catalog::builtin(), p, now, 0, &mut Outcome::default()).unwrap();
         p.welfare.online_day = Some(wf::day_of(now));
@@ -420,7 +420,7 @@ async fn welfare_on_postgres() {
         return;
     };
     let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
-    let tag = game_core::inventory::now_ms() % 100_000_000;
+    let tag = game_core::common::time::now_ms() % 100_000_000;
     let addr = server(pg.clone(), Some(clock_pg)).await;
     let user = format!("pl{tag}");
     flow(pg.clone(), addr, &CLOCK_PG, &user, &format!("Phúc {tag}")).await;

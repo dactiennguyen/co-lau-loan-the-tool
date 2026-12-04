@@ -35,7 +35,7 @@ namespace Games.UI.Screens
         UiLoadingBox _loading;
         Step _step;
         float _shownAt;
-        static bool _loaded; // chỉ tải, nạp và hiện "Đang kiểm tra phiên bản..." lần đầu
+        bool _loaded; // chỉ tải, nạp và hiện "Đang kiểm tra phiên bản..." lần đầu (màn này dựng một lần cho cả phiên chạy game)
         Task<bool> _connect;
 
         readonly VersionCheck _version = new VersionCheck();

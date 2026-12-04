@@ -34,7 +34,7 @@ Ký hiệu cột **Khớp?**: ✅ khớp · ❌ lệch hoặc thiếu (ghi ngư�
 |---|---|---|---|---|---|---|
 | 1 | Âm thanh lúc thắng/thua | `Runtime/UI/Screens/Battle/EndBannerView.cs:33-38` chỉ hiện ảnh, không phát âm | `sqmx.g(int)` chỉ lấy `sqmx.k`/`sqmx.j` (`text_win`/`text_lose`) rồi gọi `sqdt.a`; không có lời gọi `sqnj`. APK không có tệp âm thắng/thua (chỉ `atk_*`, `board_*`, `move_*`, `skill_*`, `ui_item_use`, `ui_level_up`, `boss_tiger_roar`) | `sqmx.g60` 0x144465c, `sqdt.a1` 0xafa964 | trace + apk | ✅ |
 | 2 | Banner có mờ dần không | `EndBannerView.cs:45-56` màu trắng cố định, chỉ đổi khung | `sqdt` là `sqfa` 3 khung, `F = false`, `b_` chỉ đổi khung; không có `setColor`/alpha trong `b_` | `sqdt.b_2` 0xafb780 | trace | ✅ |
-| 3 | Thời gian từ banner tới rời trận | `Core/Specs/BattleFlowSpec.cs:32-33` 51 + 15 tick; `Core/Battle/BattleFlow.cs:431-445` | `sqnc.a4` lấy số `sqmx.g` trả về (`sqdt.a` = 45 + 6 = 51) ghi đè `E` (0x14b476c); `E` giảm 1 mỗi tick (giả lập: 2 → 1 → 0, trạng thái giữ nguyên tới khi `E` = 0); trạng thái 16 `E = 15` | `sqnc.a4` 0x14b4000 / 0x14b476c, 0x14b0954 | trace + giả lập (`nca4.py`) | ✅ (bổ sung cho 03 #97: 30 của `d(9)` bị 51 ghi đè) |
+| 3 | Thời gian từ banner tới rời trận | `Core/Battle/Rules/BattleFlowSpec.cs:32-33` 51 + 15 tick; `Core/Battle/Rules/BattleFlow.cs:431-445` | `sqnc.a4` lấy số `sqmx.g` trả về (`sqdt.a` = 45 + 6 = 51) ghi đè `E` (0x14b476c); `E` giảm 1 mỗi tick (giả lập: 2 → 1 → 0, trạng thái giữ nguyên tới khi `E` = 0); trạng thái 16 `E = 15` | `sqnc.a4` 0x14b4000 / 0x14b476c, 0x14b0954 | trace + giả lập (`nca4.py`) | ✅ (bổ sung cho 03 #97: 30 của `d(9)` bị 51 ghi đè) |
 | 4 | Dữ liệu phần thưởng | không đọc (`BattleFlow.cs:431-434` chỉ hiện banner) | `s2c/19` end = 1: `sqpv.a50` đọc `won` vào `sqsz.e`, rồi `sqpv.a53` đọc 4 `i32` và hai mảng `n × {from, to}` (bảng mốc EXP) vào `sqsz` loại 8 (`v, x, w, y, z, A, B`); `sqnc.w69` chuyển sang `sqnc.a48(won, …, A, B)`, hàm này ghi tĩnh `sqdn.k, l, m, n` và ba tĩnh khác rồi `d(9)` | `sqpv.a50` 0x18c8718…0x18c9300, `sqpv.a53` 0x18cdac4, `sqnc.w69` 0x155f1a8 (0x156898c), `sqnc.a48` 0x1534078 | trace | ❓ (nghĩa từng `i32` và việc hiện ra: xem #5) |
 | 5 | Hộp kết quả sau trận | không có | `com.mh.sqdn` (hộp `sqfg` 242 × …, giữa màn): tiêu đề "Thưởng" (thắng) / "Điểm Phạt"; hình 9213 / 9214 (thiếu thì `sqy.p`/`sqy.q`); "Cấp: ", "Điểm Thu Thập", số `"+" + n` (`sqdn.d`), con số và thanh EXP đếm dần theo `N` (`sqdn.h`); nút "Đóng". Chỉ dựng ở `sqlf.D()` khi `sqlf.l && sqdn.n != null && sqdn.m != null`, rồi `sqir.a(sqfx)` hiện trên bản đồ. Không tìm thấy chỗ nào gán `sqlf.l` (clinit `sqlf` không gán; không có trong `sqnc`, `sqmx`, `sqlp`, `sqir`, `sqlf`, `com.f.sqa`, `sqdn`, `sqhr`) | `sqdn` jadx; `sqdn.b2` 0xa7bc20, `h5` 0xaa00fc, `d3` 0xa9ee34; `sqlf.D19` 0x1139a14 (0x1139c18, 0x113a520) | jadx + trace | ❌ thiếu (sửa sau bước 3): **không phải mã chết**. `sqlf.l` được ghi ở `sqmb.v` 0x1313b8c (`= sqmb.g != 9`, trận đánh quái `g` = 0) và `sqma.b` 0x12d0798 / 0x12d08b8; `D()` chạy qua `sqiq.m_` → `sqlf.a(IZ)` → `sqli.run` → `sqlf.D()`. Xem “Đối chiếu Codex” |
 | 6 | Số liệu trước trận cho hộp kết quả | không có | lúc vào trận `com.f.sqa.a46` ghi `sqdn.h = sqcc.P`, `sqdn.i = sqcc.M`, `sqdn.j = sqcc.N` của nhân vật | `com.f.sqa.a46` 0x24d8be8 (0x24d9520, 0x24da818, 0x24dac60) | trace | ❌ thiếu (sửa sau bước 3), cùng hộp #5 |
@@ -99,7 +99,7 @@ Remake chưa có đồ rơi trên bản đồ (game-server đã có `crates/core
 
 | # | Phần tử | Remake (file:line, giá trị) | Binary (giá trị) | Địa chỉ | Cách kiểm | Khớp? |
 |---|---|---|---|---|---|---|
-| 41 | Thú đi theo trên bản đồ | `Runtime/UI/Screens/World/PetView.cs`, `Core/World/PetFollow.cs`, `MapView.cs:93` (giữ theo yêu cầu người dùng) | 1.1.2 có mã: `sqlp.w` (`z.sqa`), đi theo `z.sqi`, động tác `z.sqd`; hạt giống, làm mượt, đi theo đã khớp ở [01 #106–#108](01-map.md); gói bật thú `s2c/1212` đã đọc 02/12: `sqiw.run` gọi `sqlp.h(mã)` ([character-sprites](../character-sprites.md#thú-cưng-trên-bản-đồ)); game-server gửi mã thú trong Players/PlayerUpdate | `sqlp.h34` 0x1266db8; `z.sqi.a` 0x209dec0 | trace | ✅ (giữ thú trên bản đồ là chủ ý, không tính lệch) |
+| 41 | Thú đi theo trên bản đồ | `Runtime/UI/Screens/World/PetView.cs`, `Core/Pet/PetFollow.cs`, `MapView.cs:93` (giữ theo yêu cầu người dùng) | 1.1.2 có mã: `sqlp.w` (`z.sqa`), đi theo `z.sqi`, động tác `z.sqd`; hạt giống, làm mượt, đi theo đã khớp ở [01 #106–#108](01-map.md); gói bật thú `s2c/1212` đã đọc 02/12: `sqiw.run` gọi `sqlp.h(mã)` ([character-sprites](../character-sprites.md#thú-cưng-trên-bản-đồ)); game-server gửi mã thú trong Players/PlayerUpdate | `sqlp.h34` 0x1266db8; `z.sqi.a` 0x209dec0 | trace | ✅ (giữ thú trên bản đồ là chủ ý, không tính lệch) |
 
 ## Tóm tắt
 
@@ -113,15 +113,15 @@ Remake chưa có đồ rơi trên bản đồ (game-server đã có `crates/core
 
 | # | Remake file:line → giá trị binary | Địa chỉ |
 |---|---|---|
-| 9 | mới `Runtime/UI/Screens/World/MapDrops.cs` (+ `Core/Specs/DropSpec.cs`): hòm `itemchest` 25 × 18, 1 khung, không chữ | `sqhf` jadx, `sqir.a71` 0xfa8160 |
-| 10 | mới `Core/World/GroundDrop.cs`: nhận `s2c/1182`/`1184` (`uuid, x, y, giây còn lại`), đáy hòm ở y, `u` = giây còn lại, hướng `±1` ngẫu nhiên | `sqir.a71` 0xfa53ec, `a73` 0xfae9e0 |
+| 9 | mới `Runtime/UI/Screens/World/MapDrops.cs` (+ `Core/Map/DropSpec.cs`): hòm `itemchest` 25 × 18, 1 khung, không chữ | `sqhf` jadx, `sqir.a71` 0xfa8160 |
+| 10 | mới `Core/Map/GroundDrop.cs`: nhận `s2c/1182`/`1184` (`uuid, x, y, giây còn lại`), đáy hòm ở y, `u` = giây còn lại, hướng `±1` ngẫu nhiên | `sqir.a71` 0xfa53ec, `a73` 0xfae9e0 |
 | 11 | `GroundDrop`: lên `b` = `sqjp.a(3)` = 4 rồi `b −= 1` (y −4, −3, −2, −1), rồi rơi `b += 1` trần 4 tới đất, 1 bước mỗi tick 40 ms | `sqhg.a4` 0xdb4b8c |
 | 12 | `Runtime/UI/Screens/World/MapView.cs` thêm lớp đồ rơi giữa lớp NPC và lớp quái | `sqjl.a(sql,II,sqno)` 0xfffab4 |
 | 13 | `GroundDrop`: đồng hồ giây từ lúc tạo; `giây ≥ u` → ẩn/hiện mỗi tick; `giây ≥ u + 1` → xoá, đóng hộp Nhặt của hòm đó, bỏ chọn | `sqhf.b_3` 0xdafd04, `sqcz.h13` 0xa0d854, `sqir.L25` 0xf529a8 |
 | 14 | `MapDrops.cs`: hòm chọn thì `iconfocus` đáy-giữa ở `(A + C/2, B − 6)`, cả lúc nháy tắt | `sqhf.a_4` 0xdb0f2c |
 | 15 | `MapDrops.cs` + `NpcDialog`-kiểu hộp món: nút "Nhặt" (gửi `c2s/1188 uuid`) / "Bỏ qua" | `sqir.c81` 0xfca2d8 |
 | 16 | `GroundDrop`: `s2c/1183` → xoá hòm ngay, không bay, không âm; đóng hộp nếu đang mở | `sqir.b72` 0xfa9edc |
-| 20 | `Runtime/UI/Screens/World/MapEntities.cs:198` + `Core/Specs/MapEntitySpec.cs:13-14`: vẽ `quest` (25 × 25) đáy-giữa `(A + C/2, B − 10)` khi NPC là đích bước nhiệm vụ **và** `o` đúng; `o` đảo mỗi 20 tick (hiện 20, tắt 20) | `sqkv.a_13` 0x10b0258, `sqkv.e7` 0x10ac52c |
+| 20 | `Runtime/UI/Screens/World/MapEntities.cs:198` + `Core/Map/MapEntitySpec.cs:13-14`: vẽ `quest` (25 × 25) đáy-giữa `(A + C/2, B − 10)` khi NPC là đích bước nhiệm vụ **và** `o` đúng; `o` đảo mỗi 20 tick (hiện 20, tắt 20) | `sqkv.a_13` 0x10b0258, `sqkv.e7` 0x10ac52c |
 | 21 | `MapEntities.cs:198`: ảnh chọn ở `B − (e() ? 35 : 15)` tính lại mỗi tick (đổi theo #20) | `sqkv.h10` 0x10adb90 |
 | 22 | `MapEntities.cs:186-192`: thêm vùng bấm 36 × 36 đáy-giữa ở `(CenterX, đáy ảnh chọn)`, chỉ khi NPC đang chọn → `Talk` | `sqkv.c11` 0x10ae228 |
 | 26 | mới `Runtime/UI/Screens/World/ChatBubble.cs` (bản đồ, mỗi người chơi) và dùng lại cho trận (`Runtime/UI/Screens/Battle/BattleScreen.cs:124`, 03 #122) | `sqkq` jadx, `sqkn.a_8` 0x1087390, `sqch.a_3` 0x94ab60 |
@@ -273,17 +273,17 @@ xong; Codex không đưa giá trị nào trái với Claude. Không dòng nào h
 
 | # | Remake file:line → giá trị binary | Địa chỉ |
 |---|---|---|
-| 5 | mới `Runtime/UI/Screens/World/ResultDialog.cs`; `Core/Battle/BattleFlow.cs:431-434` phải đọc phần kết quả của `s2c/19` end = 1. Khi về bản đồ và `sqmb.g != 9` (byte thứ hai của `s2c/22`; trận quái = 0) thì hiện hộp `sqfg` rộng 242, giữa màn: tiêu đề “Thưởng” (thắng) / “Điểm Phạt”, hình 9213 / 9214 (thiếu thì `sqy.p` / `sqy.q`), “Cấp: ”, “Điểm Thu Thập”, `"+" + n`, số và thanh EXP đếm dần theo `N`, nút “Đóng” | `sqmb.v` 0x1313b8c; `sqma.b` 0x12d0798; `com.f.sqa.a46` 0x24d9930; `sqpv.k` 0x18afc48; `sqlf.D` 0x1139a14; `sqdn.b` 0xa7bc20, `h` 0xaa00fc, `d` 0xa9ee34 |
+| 5 | mới `Runtime/UI/Screens/World/ResultDialog.cs`; `Core/Battle/Rules/BattleFlow.cs:431-434` phải đọc phần kết quả của `s2c/19` end = 1. Khi về bản đồ và `sqmb.g != 9` (byte thứ hai của `s2c/22`; trận quái = 0) thì hiện hộp `sqfg` rộng 242, giữa màn: tiêu đề “Thưởng” (thắng) / “Điểm Phạt”, hình 9213 / 9214 (thiếu thì `sqy.p` / `sqy.q`), “Cấp: ”, “Điểm Thu Thập”, `"+" + n`, số và thanh EXP đếm dần theo `N`, nút “Đóng” | `sqmb.v` 0x1313b8c; `sqma.b` 0x12d0798; `com.f.sqa.a46` 0x24d9930; `sqpv.k` 0x18afc48; `sqlf.D` 0x1139a14; `sqdn.b` 0xa7bc20, `h` 0xaa00fc, `d` 0xa9ee34 |
 | 6 | `ResultDialog.cs`: lúc vào trận lưu `sqdn.h = sqcc.P`, `i = sqcc.M` (cấp), `j = sqcc.N`, rồi hộp đếm từ các số này | `com.f.sqa.a46` 0x24d9520 / 0x24da818 / 0x24dac60 |
-| 9 | mới `Runtime/UI/Screens/World/MapDrops.cs` (+ `Core/Specs/DropSpec.cs`): hòm `itemchest` 25 × 18, 1 khung (`k` = 4 động tác đều khung 0), không chữ | `sqhf` jadx; `sqir.a71` 0xfa8160 |
-| 10 | mới `Core/World/GroundDrop.cs`: nhận `s2c/1182`/`1184` (`món, giây còn lại, x, y`), `a_(x, y − D)` (đáy hòm ở y), `u` = giây còn lại, `f = ±1` ngẫu nhiên | `sqir.a71` 0xfa53ec, `a73` 0xfae9e0 |
+| 9 | mới `Runtime/UI/Screens/World/MapDrops.cs` (+ `Core/Map/DropSpec.cs`): hòm `itemchest` 25 × 18, 1 khung (`k` = 4 động tác đều khung 0), không chữ | `sqhf` jadx; `sqir.a71` 0xfa8160 |
+| 10 | mới `Core/Map/GroundDrop.cs`: nhận `s2c/1182`/`1184` (`món, giây còn lại, x, y`), `a_(x, y − D)` (đáy hòm ở y), `u` = giây còn lại, `f = ±1` ngẫu nhiên | `sqir.a71` 0xfa53ec, `a73` 0xfae9e0 |
 | 11 | `GroundDrop`: lên `b` = `sqjp.a(3)` = 4 rồi `b −= 1` (y −4, −3, −2, −1), rồi rơi `b += 1` trần 4 tới đất, 1 bước mỗi tick 40 ms | `sqhg.a4` 0xdb4b8c |
 | 12 | `Runtime/UI/Screens/World/MapView.cs`: lớp đồ rơi vẽ sau NPC, trước quái và người chơi | `sqjl.a(sql,II,sqno)` 0xfffab4 |
 | 13 | `GroundDrop`: đồng hồ giây từ lúc tạo; `giây ≥ u` → ẩn/hiện mỗi tick; `giây ≥ u + 1` → xoá, đóng hộp Nhặt của hòm đó, bỏ chọn | `sqhf.b_3` 0xdafd04, `sqcz.h13` 0xa0d854, `sqir.L25` 0xf529a8 |
 | 14 | `MapDrops.cs`: hòm đang chọn thì vẽ `iconfocus` (18 × 13) neo 33 đáy-giữa ở `(A + C/2, B − 6)`, cả lúc nháy tắt | `sqhf.a_4` 0xdb0f2c |
 | 15 | `MapDrops.cs` + hộp món: nút “Nhặt” (gửi `c2s/1188 uuid`) / “Bỏ qua” | `sqir.c81` 0xfca2d8; `sqnh.c46` 0x161a17c |
 | 16 | `GroundDrop`: `s2c/1183` → xoá hòm ngay, không bay, không âm; đóng hộp nếu đang mở | `sqir.b72` 0xfa9edc |
-| 20 | `Runtime/UI/Screens/World/MapEntities.cs:198` + `Core/Specs/MapEntitySpec.cs:13-14`: vẽ `quest` (25 × 25) đáy-giữa `(A + C/2, B − 10)` khi NPC là đích bước nhiệm vụ **và** `o` đúng; `o` đảo mỗi 20 tick | `sqkv.a_13` 0x10b0258, `sqkv.e7` 0x10ac52c |
+| 20 | `Runtime/UI/Screens/World/MapEntities.cs:198` + `Core/Map/MapEntitySpec.cs:13-14`: vẽ `quest` (25 × 25) đáy-giữa `(A + C/2, B − 10)` khi NPC là đích bước nhiệm vụ **và** `o` đúng; `o` đảo mỗi 20 tick | `sqkv.a_13` 0x10b0258, `sqkv.e7` 0x10ac52c |
 | 21 | `MapEntities.cs:198`: ảnh chọn ở `B − (e() ? 35 : 15)`, tính lại mỗi tick | `sqkv.h10` 0x10adb90 |
 | 22 | `MapEntities.cs:186-192`: thêm vùng bấm 36 × 36 đáy-giữa ở `(g(), h())`, chỉ khi NPC đang chọn (`sqir.g` gọi `sqlp.H.c(x, y)`) | `sqkv.c11` 0x10ae228; `sqir.g` 0xfcf4a0 |
 | 26 | mới `Runtime/UI/Screens/World/ChatBubble.cs` (bản đồ, mỗi người chơi), dùng lại cho trận (`Runtime/UI/Screens/Battle/BattleScreen.cs:121-125`, 03 #122) | `sqkq` jadx, `sqkn.a_8` 0x1087390, `sqch.a_3` 0x94ab60 |
@@ -312,7 +312,7 @@ Cần quay video thêm: một trận thắng và một trận thua đánh quái,
 Ngày 01/12, cây `integ-gameplay` (chưa commit). Phần trận (#5, #6, #28, #36–#40) làm sau khu 03. Đường dẫn tính từ `games/Assets/Games/`.
 Tài liệu: [Đồ rơi trên bản đồ](../map-entities.md#đồ-rơi-trên-bản-đồ), [Bóng chat trên bản đồ](../map-players.md#bóng-chat-trên-bản-đồ).
 
-1. **#9, #10, #11, #13, #14** `Core/World/GroundDrop.cs` + `Core/Specs/DropSpec.cs` (mới): đáy hòm ở y (`B = y − 18`), nảy
+1. **#9, #10, #11, #13, #14** `Core/Map/GroundDrop.cs` + `Core/Map/DropSpec.cs` (mới): đáy hòm ở y (`B = y − 18`), nảy
    −4, −3, −2, −1, 0 rồi +1, +2, +3, +4 (trần 4) như giả lập `hg.py`; giây ≥ `u` thì đảo hiện/ẩn mỗi tick, ≥ `u + 1` thì xoá; dấu chọn đáy-giữa
    `(A + C/2, B − 6)`, vẽ cả lúc nháy tắt.
 2. **#12** `MapEntityLayer.DropRoot` (nút "Drops" giữa "Places" và "Mobs"); `Runtime/UI/Screens/World/MapView.Drops.cs` (mới) vẽ ảnh
@@ -323,7 +323,7 @@ Tài liệu: [Đồ rơi trên bản đồ](../map-entities.md#đồ-rơi-trên-
 5. Bản offline: `Dev/MockMapEvents.cs` (mới) thả một hòm (món 415, 600 s) ở chỗ con quái sau mỗi trận (`WorldScreen.LeaveBattle`).
 6. **#20, #21** đã có từ 01 (`NpcView.Tick`, `BubbleBottom`): kiểm lại, đúng 20/20 tick và B − 35 / B − 15. **#22** nút "SelectHit"
    36 × 36 đáy-giữa theo ảnh chọn, chỉ bật khi NPC đang chọn (`MapEntitySpec.Npc.SelectHit`).
-7. **#26, #27, #29–#34** `Core/World/ChatBubble.cs` + `Core/Specs/ChatBubbleSpec.cs` (mới), `Runtime/UI/Screens/World/ChatBubbleView.cs`,
+7. **#26, #27, #29–#34** `Core/Chat/ChatBubble.cs` + `Core/Chat/ChatBubbleSpec.cs` (mới), `Runtime/UI/Screens/World/ChatBubbleView.cs`,
    `MapView.Chat.cs` (mới): NinePatch lề 10 theo biến thể (mình `_me`, cùng sứ quân `_clan`, còn lại thường), đuôi 20 × 12 ở (x, y − 3);
    rộng 200, xuống dòng ở 184, cao = dòng × 20 + 12; chữ đen ở (trái + 8, đỉnh + 6) căn giữa (giả lập `knd3b.py`: lệnh vẽ chữ
    `sqd.a(sql, chữ, 184, 408, 277, 1)` với khung (400, 271)); 65 tick, mất ngay, hàng đợi 5. Gửi chat trên bản đồ (`WorldHud.ChatSent`)
@@ -345,7 +345,7 @@ hàng đợi, biến thể). Kịch bản mock `fix07:drop:`, `fix07:pickup:`, `
 Ngày 01/12, cây `integ-gameplay` (chưa commit). Đường dẫn tính từ `games/Assets/Games/`. Giả lập và trace ở scratchpad `fix08b/` (`emu/`, `jni/`).
 Tài liệu: [Hộp kết quả sau trận](../battle-ui.md#hộp-kết-quả-sau-trận-commhsqdn), [Thú cưng trong trận](../battle-fighters.md#thú-cưng-trong-trận-commhzsqc).
 
-1. **#5, #6 hộp `sqdn`** `Core/Battle/BattleResult.cs` + `Core/Specs/BattleResultSpec.cs` (mới), `Runtime/UI/Screens/Battle/ResultDialogView.cs`
+1. **#5, #6 hộp `sqdn`** `Core/Battle/Rules/BattleResult.cs` + `Core/Battle/Rules/BattleResultSpec.cs` (mới), `Runtime/UI/Screens/Battle/ResultDialogView.cs`
    (mới). Bố cục từ hàm dựng Java + giả lập `sqdn.b` 0xa7bc20 (hộp 242 × 269 ở (413, 115) trên 1068 × 500, khung `panel_plain` lề 20 rộng
    thêm 15 mỗi bên, ba thanh HP / EXP / hạt đậu `x1/hud_bar_*`, vạch 26 đoạn `sqds.a`, "Điểm Thu Thập", dòng hạt đậu và EXP, "Thưởng" /
    "Điểm Phạt", dòng thưởng, dấu `9213`/`9214` động tác 0 đáy-phải). Đếm `sqeh` (chờ 25 tick, dịu 25 tick, "+N" giảm về 0, thanh chạy lên),
@@ -358,7 +358,7 @@ Tài liệu: [Hộp kết quả sau trận](../battle-ui.md#hộp-kết-quả-sa
    lệnh của HUD (`HudActionButton`, có ảnh bấm), `WorldScreen.ShowResult` mở hộp dưới lớp HUD; đóng thì trả nút và xoá phím; số "+N" theo
    `sqdn.d` (0 là "   0").
 3. Bản offline: `Dev/OfflineReward.cs` (mới; số trận run4) và `OfflineBattle.Finish` gắn `Reward`. `Resources/BattleArt.asset` thêm tấm 9213, 9214.
-4. **#36–#40 thú trong trận** `Core/Battle/BattlePet.cs` (mới), `FighterView` (nút "Pet" giữa "Shadow" và "Body"). Giả lập `z.sqc.a(II)`,
+4. **#36–#40 thú trong trận** `Core/Battle/Presentation/BattlePet.cs` (mới), `FighterView` (nút "Pet" giữa "Shadow" và "Body"). Giả lập `z.sqc.a(II)`,
    `z.sqc.a()` với `sqi` thật và `sqp` = null: thú đi sau lưng 48 (chủ có cánh 96), thú bay 75 (108) và cao 20; đứng yên, động tác 0, yên,
    đứngĐất = không bay; hướng = bên 1. Dùng lại `PetView`, `Pet`, `PetFollow.Distance`, `PetAnimator` của bản đồ (không sửa file bản đồ).
    Không dùng `PetFollow.Step` vì với bản đồ null nó coi chủ trên không, khác binary.

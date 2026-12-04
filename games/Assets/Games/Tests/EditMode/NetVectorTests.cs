@@ -3,9 +3,19 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Games.Core.Auth;
+using Games.Core.AutoFarm;
+using Games.Core.Character;
+using Games.Core.Daily;
+using Games.Core.Friends;
+using Games.Core.GiftCode;
+using Games.Core.Lucky;
+using Games.Core.Map;
 using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Open;
+using Games.Core.Players;
+using Games.Core.Quest;
+using Games.Core.Shop;
+using Games.Core.Welfare;
 using NUnit.Framework;
 
 namespace Games.Tests

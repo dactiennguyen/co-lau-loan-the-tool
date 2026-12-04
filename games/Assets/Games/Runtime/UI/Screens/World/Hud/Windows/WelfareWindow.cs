@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Common;
+using Games.Core.GiftCode;
+using Games.Core.Welfare;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -118,7 +119,7 @@ namespace Games.UI.Screens
         const int OnlineTab = 0;
 
         /// <summary>Vùng cuộn của trang (khung trang ngang 922 rộng). Khi dọc kéo cao bằng ScrollPane dọc chia tỉ lệ thu trang.</summary>
-        static Rect _welfareScroll = WelfareSpec.Scroll;
+        Rect _welfareScroll = WelfareSpec.Scroll;
 
         /// <summary>Đặt tab Phúc lợi khi dọc: ô, icon, chữ theo sqf.c(Batch) (docs/remake/portrait-mode.md#phúc-lợi).</summary>
         static void WelfarePortraitTab(Image tab, int i, bool on, float stageW)
@@ -139,7 +140,7 @@ namespace Games.UI.Screens
         /// <summary>Trang khi dọc: nằm trong ScrollPane (22, 240) (W − 44) × (H − 266) của sqf.d(FF), cắt theo khung đó, tỉ lệ 1. Gốc trang
         /// lùi lên 46 để vùng cuộn của trang (y 46) trùng đỉnh ScrollPane. Mỗi tab dựng bố cục dọc riêng (<see cref="CheckinPortrait"/>,
         /// <see cref="WelfareTabPortrait"/>).</summary>
-        static RectTransform WelfarePortraitPage(RectTransform w, float sw, float sh)
+        RectTransform WelfarePortraitPage(RectTransform w, float sw, float sh)
         {
             Rect view = WelfarePortrait.View(CheckinWindowSpec.TabCount, sw, sh);
             RectTransform clip = HudUi.Node(w, "PageClip", view);
@@ -150,7 +151,7 @@ namespace Games.UI.Screens
         }
 
         // docs/remake/portrait-mode.md#phúc-lợi: trang Điểm danh khi dọc (com.g.g.sql giả lập, HudCheckinSpec.Portrait).
-        static void CheckinPortrait(RectTransform page, HudState s, Action checkIn)
+        void CheckinPortrait(RectTransform page, HudState s, Action checkIn)
         {
             Rect view = new Rect(0, _welfareScroll.y, CheckinP.W, _welfareScroll.height);
             RectTransform c = Scroll(page, "Scroll", view, out _);
@@ -267,7 +268,7 @@ namespace Games.UI.Screens
             };
         }
 
-        static void Checkin(RectTransform page, HudState s, Action checkIn)
+        void Checkin(RectTransform page, HudState s, Action checkIn)
         {
             page = CheckinScroll(page);
             HudUi.Nine(page, "Trough", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, HudCheckinSpec.TroughRect);
@@ -415,7 +416,7 @@ namespace Games.UI.Screens
             return card;
         }
 
-        static RectTransform WelfareScroll(RectTransform page, float height)
+        RectTransform WelfareScroll(RectTransform page, float height)
         {
             RectTransform content = Scroll(page, "Scroll", _welfareScroll, out _);
             ContentHeight(content, Mathf.Max(_welfareScroll.height, height));
@@ -498,7 +499,7 @@ namespace Games.UI.Screens
             }
         }
 
-        static RectTransform CheckinScroll(RectTransform page)
+        RectTransform CheckinScroll(RectTransform page)
         {
             const float height = WelfareSpec.Checkin.Height;
             Rect view = _welfareScroll;
@@ -575,7 +576,7 @@ namespace Games.UI.Screens
                     WelfareSpec.Online.BarW, WelfareSpec.Online.BarH, Edge.TL, HudFontSpec.Outline, Color.black);
         }
 
-        static void WelfareThanks(RectTransform page, HudState s)
+        void WelfareThanks(RectTransform page, HudState s)
         {
             RectTransform c = WelfareScroll(page, WelfareSpec.Thanks.ScrollH);
             bool reached = s.RechargeMilestones.Exists(m => m.State > 0);
@@ -597,7 +598,7 @@ namespace Games.UI.Screens
                     WelfareSpec.Thanks.CellTop, true);
         }
 
-        static void WelfareGroupBuy(RectTransform page, HudState s)
+        void WelfareGroupBuy(RectTransform page, HudState s)
         {
             int packs = s.GroupPacks.Count;
             RectTransform c = WelfareScroll(page, WelfareSpec.GroupBuy.ScrollTop + WelfareSpec.GroupBuy.PackStep * Mathf.Max(1, packs));

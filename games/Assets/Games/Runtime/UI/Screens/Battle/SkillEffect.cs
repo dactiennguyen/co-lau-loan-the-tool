@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Art;
-using Games.Core.Battle;
+using Games.Core.Battle.Presentation;
+using Games.Core.Skills;
 using UnityEngine;
-using Games.Core.Specs;
 
 namespace Games.UI.Screens
 {

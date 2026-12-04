@@ -1,6 +1,5 @@
 using System.Linq;
-using Games.Core.Net;
-using Games.Core.World;
+using Games.Core.Lucky;
 using Games.Dev;
 using Games.UI.Screens;
 using Games.UI.Specs;

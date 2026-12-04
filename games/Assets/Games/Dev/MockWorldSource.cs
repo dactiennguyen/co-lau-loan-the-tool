@@ -1,5 +1,5 @@
 using Games.Core.Auth;
-using Games.Core.World;
+using Games.Core.Map;
 using Games.UI.Screens;
 using UnityEngine;
 
@@ -8,7 +8,7 @@ namespace Games.Dev
     sealed class MockWorldSource : IWorldDataSource
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => WorldData.Source = new MockWorldSource();
+        static void Register() => OfflineMocks.Registered.World = new MockWorldSource();
 
         public void Seed(HudState s) => MockDefaults.Seed(s);
         public void Fill(HudState s, CharacterRecord c)

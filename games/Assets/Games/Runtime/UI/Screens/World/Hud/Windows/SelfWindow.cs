@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Items;
+using Games.Core.Map;
 using Games.Core.Skills;
-using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -34,7 +34,7 @@ namespace Games.UI.Screens
             _selfTab = tab;
             if (!_selfRebuild)
             {
-                WorldData.Source?.OpenedPanel(Games.Core.Net.Panels.Character);
+                _hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Character);
                 OpenedTab(tab);
             }
             _addPointStat = -1;
@@ -77,7 +77,7 @@ namespace Games.UI.Screens
             {
                 if (c == null) return;
                 c.hideHat = !c.hideHat;
-                WorldData.Source?.HideHat(c);
+                _hud.WorldSource?.HideHat(c);
                 HudUi.SetSprite(hide, c.hideHat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off);
                 rig?.Show(c, _hud.Options);
                 _hud.LookChanged();
@@ -122,10 +122,10 @@ namespace Games.UI.Screens
         const int SkillsTab = 2;
 
         /// <summary>Tab Chỉ số, Kỹ năng: bước 3, 4 của Nhiệm vụ tân thủ (OpenPanel).</summary>
-        static void OpenedTab(int tab)
+        void OpenedTab(int tab)
         {
-            if (tab == StatsTab) WorldData.Source?.OpenedPanel(Games.Core.Net.Panels.Stats);
-            else if (tab == SkillsTab) WorldData.Source?.OpenedPanel(Games.Core.Net.Panels.Skills);
+            if (tab == StatsTab) _hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Stats);
+            else if (tab == SkillsTab) _hud.WorldSource?.OpenedPanel(Games.Core.Quest.Panels.Skills);
         }
 
         static float EquipSize => StageMode.Portrait ? SelfPortrait.Equip.Size : SelfSpec.Equip.Size;
@@ -269,7 +269,7 @@ namespace Games.UI.Screens
         {
             Transform sort = page.Find("Sắp xếp");
             if (sort != null && sort.GetComponent<Button>() is Button b)
-                b.onClick.AddListener(() => { WorldData.Source?.Sort(s); _hud.OpenSelf(0); });
+                b.onClick.AddListener(() => { _hud.WorldSource?.Sort(s); _hud.OpenSelf(0); });
         }
 
         void StatsPage(RectTransform page, HudState s)
@@ -446,7 +446,7 @@ namespace Games.UI.Screens
                     return;
                 }
                 int id = tree[sel].Id;
-                SkillWait.Open(_hudRoot, () => WorldData.Source?.UpgradeSkill(s, id, SkillTreeSpec.Check.UpgradeCount), reply =>
+                SkillWait.Open(_hudRoot, () => _hud.WorldSource?.UpgradeSkill(s, id, SkillTreeSpec.Check.UpgradeCount), reply =>
                 {
                     HudToast(reply);
                     if (view == null) return;

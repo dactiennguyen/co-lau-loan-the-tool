@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Daily;
+using Games.Core.Net;
+
+namespace Games.Core.Map
+{
+    /// <summary>
+    /// Phần bản đồ của chế độ Online (bước 2 của docs/remake/client-server-plan.md): nhận Map, Position, Mobs, NpcSay,
+    /// Quests, QuestDone, Notice, WorldMap, DailyQuest và giữ bản mới nhất; gửi Move, UsePortal, WorldMap, EnterRegion, TalkNpc, NpcChoose. Đăng ký gói ngay khi dựng (trước
+    /// EnterGame) vì server gửi Map, Mobs, Quests liền sau EnterResult. Event chạy trên luồng gọi Pump (Unity: luồng chính).
+    /// </summary>
+    public sealed class RemoteWorld
+    {
+        /// <summary>Gửi Move không dày hơn mỗi 100 ms (server giới hạn 30 gói/giây; luật đi lại cần ít nhất mỗi giây).</summary>
+        public const int MoveIntervalMs = 100;
+
+        readonly Func<int, byte[], bool> _send;
+        bool _hasLast;
+        int _lastX, _lastY, _lastState;
+        bool _lastFacing;
+        long _lastAt;
+
+        public RemoteWorld(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
+
+        /// <summary>Dựng trên router và hàm gửi bất kỳ (test).</summary>
+        public RemoteWorld(PacketRouter r, Func<int, byte[], bool> send)
+        {
+            _send = send ?? throw new ArgumentNullException(nameof(send));
+            r.On(Opcodes.S2C.Map, f =>
+            {
+                MapPayload = f.Payload;
+                Mobs = Array.Empty<MobInfo>(); // server gửi Mobs của bản đồ mới ngay sau Map
+                _hasLast = false;
+                MapEntered?.Invoke(f.Payload);
+            });
+            r.On(Opcodes.S2C.Position, f =>
+            {
+                (int x, int y) = WorldMessages.Position(f.Payload);
+                _lastX = x;
+                _lastY = y;
+                _hasLast = true;
+                PositionCorrected?.Invoke(x, y);
+            });
+            r.On(Opcodes.S2C.Mobs, f =>
+            {
+                Mobs = WorldMessages.Mobs(f.Payload);
+                MobsChanged?.Invoke(Mobs);
+            });
+            r.On(Opcodes.S2C.NpcSay, f =>
+            {
+                (uint npc, string name, string text, NpcRow[] rows) = WorldMessages.NpcSay(f.Payload);
+                NpcSaid?.Invoke(npc, name, text, rows);
+            });
+            r.On(Opcodes.S2C.NpcClose, f => NpcClosed?.Invoke());
+            r.On(Opcodes.S2C.WorldMap, f =>
+            {
+                WorldMap = WorldMessages.WorldMap(f.Payload);
+                WorldMapReceived?.Invoke(WorldMap);
+            });
+            r.On(Opcodes.S2C.Quests, f =>
+            {
+                List<QuestInfo> quests = WorldMessages.Quests(f.Payload);
+                WorldMessages.ApplyGoals(quests, _goals);
+                Quests = quests;
+                QuestsChanged?.Invoke(Quests);
+            });
+            // Gói riêng sau Quests (dấu hỏi trên NPC, tìm đường): tới trước thì giữ lại cho Quests kế, tới sau thì gộp vào bản
+            // đang có rồi báo lại.
+            r.On(Opcodes.S2C.QuestGoals, f =>
+            {
+                _goals = WorldMessages.QuestGoals(f.Payload);
+                WorldMessages.ApplyGoals(Quests, _goals);
+                QuestsChanged?.Invoke(Quests);
+            });
+            r.On(Opcodes.S2C.QuestDone, f =>
+            {
+                (uint id, string name, string[] rewards) = WorldMessages.QuestDone(f.Payload);
+                QuestCompleted?.Invoke(id, name, rewards);
+                Announce(rewards.Length > 0 ? $"Hoàn thành {name}: {string.Join(", ", rewards)}" : $"Hoàn thành {name}");
+            });
+            // Nhiệm vụ ngày (như s2c/1195): lúc vào game (khi đang giữ), sau Nhận / Hoàn thành / Hủy ở Hương Lão, khi tiến độ đổi.
+            r.On(Opcodes.S2C.DailyQuest, f =>
+            {
+                DailyNews n = DailyMessages.Quest(f.Payload);
+                switch (n.Kind)
+                {
+                    case DailyNews.KindQuest: Daily = n; break;
+                    case DailyNews.KindProgress:
+                        if (Daily != null) (Daily.Progress, Daily.Target) = (n.Progress, n.Target);
+                        break;
+                    default: Daily = null; break;
+                }
+                DailyChanged?.Invoke(n);
+                // Game gốc không có lời báo khi trả (NP1); bản làm lại báo phần thưởng như QuestDone.
+                if (n.Kind == DailyNews.KindDone)
+                    Announce(n.Rewards.Length > 0 ? $"Hoàn thành {n.Name}: {string.Join(", ", n.Rewards)}" : $"Hoàn thành {n.Name}");
+            });
+            r.On(Opcodes.S2C.Notice, f =>
+            {
+                string text = WorldMessages.Notice(f.Payload);
+                Noticed?.Invoke(text);
+                Announce(text);
+            });
+        }
+
+        /// <summary>Gói Map gần nhất (vào game, qua cổng); null khi chưa vào game.</summary>
+        public byte[] MapPayload { get; private set; }
+
+        public IReadOnlyList<MobInfo> Mobs { get; private set; } = Array.Empty<MobInfo>();
+        public IReadOnlyList<QuestInfo> Quests { get; private set; } = Array.Empty<QuestInfo>();
+        Dictionary<uint, QuestStepInfo[]> _goals;
+
+        public event Action<byte[]> MapEntered;
+
+        /// <summary>Gói WorldMap gần nhất (cấp, khoá từng dòng); null khi server chưa gửi.</summary>
+        public WorldMapInfo WorldMap { get; private set; }
+
+        /// <summary>Gói WorldMap tới: trả lời <see cref="RequestWorldMap"/>, hay sau biển "Bản đồ" (<see cref="WorldMapInfo.Open"/>).</summary>
+        public event Action<WorldMapInfo> WorldMapReceived;
+
+        /// <summary>Đã gửi EnterRegion: màn bản đồ hiện hộp chờ như khi qua cổng, tới khi có Map hay Notice.</summary>
+        public event Action RegionRequested;
+
+        /// <summary>Server từ chối Move: đưa nhân vật về (x, y) đơn vị server.</summary>
+        public event Action<int, int> PositionCorrected;
+
+        public event Action<IReadOnlyList<MobInfo>> MobsChanged;
+        /// <summary>Hộp thoại NPC: mã NPC, tên, lời, các nút (gói NpcSay).</summary>
+        public event Action<uint, string, string, NpcRow[]> NpcSaid;
+        /// <summary>Server trả lời NpcChoose mà không mở menu con, không báo gì (NpcClose).</summary>
+        public event Action NpcClosed;
+        public event Action<IReadOnlyList<QuestInfo>> QuestsChanged;
+        public event Action<uint, string, string[]> QuestCompleted;
+        public event Action<string> Noticed;
+
+        /// <summary>Nhiệm vụ ngày đang giữ (DailyQuest loại 1, tiến độ cộng các gói loại 3); null khi không giữ.</summary>
+        public DailyNews Daily { get; private set; }
+
+        /// <summary>Một gói DailyQuest vừa tới (<see cref="Daily"/> đã đổi theo).</summary>
+        public event Action<DailyNews> DailyChanged;
+
+        /// <summary>
+        /// Câu cần báo người chơi (Notice, QuestDone đã ghép chữ). Không ai nghe (đang trong trận, đang tải) thì giữ lại tối
+        /// đa <see cref="BacklogMax"/> câu cho <see cref="TakeBacklog"/>.
+        /// </summary>
+        public event Action<string> Announced;
+
+        public const int BacklogMax = 20;
+        readonly List<string> _backlog = new List<string>();
+
+        void Announce(string text)
+        {
+            if (Announced != null)
+            {
+                Announced(text);
+                return;
+            }
+            _backlog.Add(text);
+            if (_backlog.Count > BacklogMax) _backlog.RemoveAt(0);
+        }
+
+        /// <summary>Lấy và xoá các câu báo chưa ai nghe.</summary>
+        public List<string> TakeBacklog()
+        {
+            var list = new List<string>(_backlog);
+            _backlog.Clear();
+            return list;
+        }
+
+        /// <summary>Đăng xuất, mất kết nối: quên bản đồ cũ (lần vào game sau server gửi lại).</summary>
+        public void Reset()
+        {
+            MapPayload = null;
+            WorldMap = null;
+            Mobs = Array.Empty<MobInfo>();
+            Quests = Array.Empty<QuestInfo>();
+            Daily = null;
+            _goals = null;
+            _backlog.Clear();
+            _hasLast = false;
+        }
+
+        public static int ToServer(float client) => (int)Math.Round(client / MapSpec.ClientPerServer, MidpointRounding.AwayFromZero);
+
+        /// <summary>
+        /// Báo vị trí chân (đơn vị client) và trạng thái sau mỗi bước vật lý. Chỉ gửi khi có thay đổi và đã qua
+        /// <see cref="MoveIntervalMs"/> từ lần gửi trước; thay đổi chưa gửi sẽ đi ở lần gọi sau. Trạng thái đánh (4) gửi là
+        /// đứng (server không có trạng thái này). <paramref name="nowMs"/> nên là đồng hồ đơn điệu. Trả true khi đã gửi.
+        /// </summary>
+        public bool ReportMove(float feetX, float feetY, int state, bool facingRight, long nowMs) => ReportMove(feetX, feetY, state, facingRight, nowMs, false);
+
+        /// <summary>Như <see cref="ReportMove(float, float, int, bool, long)"/> nhưng không chờ đủ 100 ms (trước khi thách đấu: server so
+        /// chỗ đứng gần nhất với đường đi của quái).</summary>
+        public bool FlushMove(float feetX, float feetY, int state, bool facingRight, long nowMs) => ReportMove(feetX, feetY, state, facingRight, nowMs, true);
+
+        bool ReportMove(float feetX, float feetY, int state, bool facingRight, long nowMs, bool force)
+        {
+            int x = ToServer(feetX), y = ToServer(feetY);
+            if (state == 4 || state < 0 || state > 8) state = 0;
+            bool changed = !_hasLast || x != _lastX || y != _lastY || state != _lastState || facingRight != _lastFacing;
+            if (!changed) return false;
+            long since = nowMs - _lastAt;
+            if (!force && _hasLast && since >= 0 && since < MoveIntervalMs) return false; // đồng hồ lùi: coi như đã đủ giờ
+            if (!_send(Opcodes.C2S.Move, WorldMessages.Move(x, y, state, facingRight))) return false;
+            (_lastX, _lastY, _lastState, _lastFacing, _lastAt, _hasLast) = (x, y, state, facingRight, nowMs, true);
+            return true;
+        }
+
+        public bool UsePortal(uint portal) => _send(Opcodes.C2S.UsePortal, WorldMessages.UsePortal(portal));
+
+        /// <summary>Xin Bản đồ thế giới (WorldMap rỗng, như c2s/11 "M99" lúc mở bảng).</summary>
+        public bool RequestWorldMap() => _send(Opcodes.C2S.WorldMap, Array.Empty<byte>());
+
+        /// <summary>Vào thành ở dòng <paramref name="row"/> (như c2s/13 ("M99", dòng)): server kiểm khoá, được thì gửi Map.</summary>
+        public bool EnterRegion(int row)
+        {
+            if (row < 0 || row >= WorldMapInfo.NoRow || !_send(Opcodes.C2S.EnterRegion, WorldMessages.EnterRegion(row))) return false;
+            RegionRequested?.Invoke();
+            return true;
+        }
+
+        public bool TalkNpc(uint npc) => _send(Opcodes.C2S.TalkNpc, WorldMessages.TalkNpc(npc));
+
+        /// <summary>Bấm nút <paramref name="row"/> của hộp thoại NPC đang mở; server trả đúng một gói: NpcSay (menu con), Notice, hay NpcClose (OK, nút cũ).</summary>
+        public bool ChooseNpc(uint npc, byte row) => _send(Opcodes.C2S.NpcChoose, WorldMessages.NpcChoose(npc, row));
+    }
+}

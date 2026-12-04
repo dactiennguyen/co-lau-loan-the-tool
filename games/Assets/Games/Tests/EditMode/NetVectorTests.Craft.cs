@@ -1,3 +1,4 @@
+using Games.Core.Craft;
 using Games.Core.Net;
 using NUnit.Framework;
 

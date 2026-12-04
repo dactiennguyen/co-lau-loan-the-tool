@@ -52,7 +52,7 @@ mã arm64 của game, không đoán. Script nằm ở `scratchpad/loi/` (`H.py`,
   là trạng thái sau 1 bước. Dưới đây "T k" = trạng thái sau k lần cập nhật, ở cả hai phía.
 - Game có cập nhật hiệu ứng ngay trong tick tạo: có, như remake (mục G0, sửa sau bước 3). Hai phía đếm tick giống nhau.
 
-Ký hiệu file: `SS` = `Core/Battle/SkillScript.cs`, `SSS` = `Core/Specs/SkillScriptSpec.cs`, `SFS` = `Core/Specs/SkillFxSpec.cs`,
+Ký hiệu file: `SS` = `Core/Battle/Presentation/SkillScript.cs`, `SSS` = `Core/Battle/Presentation/SkillScriptSpec.cs`, `SFS` = `Core/Battle/Presentation/SkillFxSpec.cs`,
 `SE` = `Runtime/UI/Screens/Battle/SkillEffect.cs`, `SEM` = `SkillEffect.More.cs`, `CE` = `ChainEffect.cs`,
 `LI` = `LegacyImages.cs`, `SW` = `SwordEffect.cs` (đường dẫn dưới `games/Assets/Games/`).
 
@@ -126,7 +126,7 @@ chẵn của chu kỳ (T2, T4, T6…). Số mảnh: game 26, remake 31 ở T29.
 | 2004-7 | Lật, neo | bên 0: không lật, neo 6; bên 1: lật, neo 10 | như remake | 0x16dd908 | giả lập | ✅ |
 | 2004-8 | Thứ tự mảnh | đuôi, khúc, đầu (thứ tự bước tấm) | đầu trước, khúc, đuôi sau cùng (nằm trên) | 0x16ea970 | giả lập | ❌ (nhỏ) |
 | 2004-9 | Phản ứng | (20, 10) | `sqmx.c(t, 20, 10)` | 0x148987c | giả lập | ✅ |
-| 2004-10 | **Đầu lâu (I42)** | không bao giờ hiện (`SSS:61` `ShockSkullWithoutState = false`); `MoveResult` không có trường này (`Core/Battle/BattleModels.cs:72–89`) | `a69(t, 1, 0, 0)` khi `sqjr.a(t,0).i()` = `sqce.g > 0`. Người gọi `sqce.e(I)` duy nhất: `sqnc.a46` (bộ xử lý `s2c/20`) ở 0x1531148, chỉ trong nhánh 2004 (bảng nhảy 0x5c859c → 0x152c6d0), ngay trước `a74`: `sqjr.a(bên bị đánh, 0).e(sqnc.P)`. `P = t + 1` (`a45` 0x1527a40), `t` = `sqsz.t` = số đọc thứ 4 của `s2c/20` (sau số đầu, số long, mã kỹ năng; `sqpv.L52` 0x18cd130). Vậy đầu lâu hiện khi `t ≥ 0` | 0x148c638, 0x1531148, 0x1527a40, 0x18cd130 | giả lập `a46.py`, `a45.py`, `w69.py`, `l52.py` | ❌ (sửa sau bước 3) |
+| 2004-10 | **Đầu lâu (I42)** | không bao giờ hiện (`SSS:61` `ShockSkullWithoutState = false`); `MoveResult` không có trường này (`Core/Battle/Rules/BattleModels.cs:72–89`) | `a69(t, 1, 0, 0)` khi `sqjr.a(t,0).i()` = `sqce.g > 0`. Người gọi `sqce.e(I)` duy nhất: `sqnc.a46` (bộ xử lý `s2c/20`) ở 0x1531148, chỉ trong nhánh 2004 (bảng nhảy 0x5c859c → 0x152c6d0), ngay trước `a74`: `sqjr.a(bên bị đánh, 0).e(sqnc.P)`. `P = t + 1` (`a45` 0x1527a40), `t` = `sqsz.t` = số đọc thứ 4 của `s2c/20` (sau số đầu, số long, mã kỹ năng; `sqpv.L52` 0x18cd130). Vậy đầu lâu hiện khi `t ≥ 0` | 0x148c638, 0x1531148, 0x1527a40, 0x18cd130 | giả lập `a46.py`, `a45.py`, `w69.py`, `l52.py` | ❌ (sửa sau bước 3) |
 
 ## 2005 Huyết Lôi Loạn Trảm (`sqef` + `sqke(1)` + `sqei`)
 
@@ -391,9 +391,9 @@ Cột Codex ghi kết luận lượt sau cùng hỏi dòng đó. "❓ (khớp)" 
 
 Đường dẫn dưới `games/Assets/Games/`. 21 mục cho 22 dòng (mục 1 gộp G2 và 2000-2).
 
-1. **G2 + 2000-2** `Core/Battle/SkillScript.cs:285–286` (`Toward(ColX(c), tx, BoardFactor)`) → tâm ô, hệ số `o`:
+1. **G2 + 2000-2** `Core/Battle/Presentation/SkillScript.cs:285–286` (`Toward(ColX(c), tx, BoardFactor)`) → tâm ô, hệ số `o`:
    `xs = a79(sqmx.b(A), Tx, o)` = (504, 444) (714, 234) (630, 276) (714, 192) cho j mẫu. `sqmx.b` 0x13e939c, `a79` 0x1484494,
-   0x1484970. `Core/Specs/SkillScriptSpec.cs:60` `BoardFactor = 1` → bỏ, dùng `Zoom`.
+   0x1484970. `Core/Battle/Presentation/SkillScriptSpec.cs:60` `BoardFactor = 1` → bỏ, dùng `Zoom`.
 2. **2000-13** `Runtime/UI/Screens/Battle/LegacyImages.cs:40–50` (phép 5 neo theo hộp đã xoay: trái = x − 6,5) → neo theo `w, h`
    chưa xoay rồi cộng `w − h` vào trái: với (420, 228) neo 17, hộp thấy được là x 421…434, y 228…255.
    `sql.a47` 0x25886d0, `SpriteBatch.draw(434, D − 241, 0, 13, 27, 13, 1, 1, −90)`.
@@ -405,7 +405,7 @@ Cột Codex ghi kết luận lượt sau cùng hỏi dòng đó. "❓ (khớp)" 
 6. **2006-7** (theo G1) `SkillEffect.More.cs:85–86, 94–95` → T7, T9, T27, T29 sớm 1 ô, tắt T32. `sqob.b_` 0x16f5508.
 7. **2007-6** `SkillEffect.More.cs:41, 103–106` → có trễ: T(trễ) ô `[1]`, 12 lần; không trễ: `_tick = −1`, ô `[0]` từ T1, 13 lần.
    `sqoc.a` 0x16fb900, `sqoc.b_` 0x16fdb20.
-8. **2004-4** `SkillEffect.More.cs:25`, `SkillEffect.cs:206–216`, `Core/Specs/SkillFxSpec.cs:53` (`ShockBoltAsSheet`, hộp 110×110)
+8. **2004-4** `SkillEffect.More.cs:25`, `SkillEffect.cs:206–216`, `Core/Battle/Presentation/SkillFxSpec.cs:53` (`ShockBoltAsSheet`, hộp 110×110)
    → một khung 0 hoặc 1 tại (A, B), neo 6 (bên 0) / 10 lật (bên 1) theo cỡ chính khung: y 357,5…412,5 và 342,5…427,5.
    `sqoa.a(sql,int)` 0x16e0f00 → `sqdx.b` 0xb165b8.
 9. **2004-5** `SkillFxSpec.cs:53` → `N = [4,3,2,86,50,52,98,3,2]`: đầu khung 4 tại (A, B), khúc khung 3 rộng 52 bước 50 tại y B + 3,
@@ -413,14 +413,14 @@ Cột Codex ghi kết luận lượt sau cùng hỏi dòng đó. "❓ (khớp)" 
 10. **2004-6** `SkillEffect.More.cs:22–28` → `H = [0,0,0,0, x1 + (x2 − x1)/3, x2, x2, x2, x2, x2]`, chỉ số `o` = T − 1
     (bên 0: T4 tới 0, T5 497, T6–T9 861). `sqoa.a` 0x16de02c, 0x16de708, 0x16dede8.
 11. **2004-8** `SkillEffect.cs:213–215` (thứ tự bước tấm: khúc xa trước) → đầu, khúc, đuôi. 0x16ea970.
-12. **2004-10** `Core/Specs/SkillScriptSpec.cs:61`, `Core/Battle/SkillScript.cs:210`, `Core/Battle/BattleModels.cs:72–89` → thêm số
+12. **2004-10** `Core/Battle/Presentation/SkillScriptSpec.cs:61`, `Core/Battle/Presentation/SkillScript.cs:210`, `Core/Battle/Rules/BattleModels.cs:72–89` → thêm số
     `t` của `s2c/20` (đọc sau mã kỹ năng) vào `MoveResult`; khi mã = 2004 và `t + 1 > 0` thì thêm biểu tượng giảm (loại 1) cho bên bị
     đánh. 0x1531148, 0x1527a40, 0x18cd130, 0x148c638.
 13. **2005-4** `Runtime/UI/Screens/Battle/SwordEffect.cs:33` (`HitDelay + Wait + rand(6)`) → `25 + rand(6)`, ô `[1]` ngay khi hết
     chờ. `sqef.a_` 0xb8ec8c, `sqke.b_` 0x104634c.
 14. **2005-7** `SwordEffect.cs:15, 40–45, 52` → `_tick` bắt đầu −1, vẽ T1–T9 (9 lần), tắt T10. `sqei.b()` 0xb915d4, `b_` 0xb91a5c,
     `sqfa.a(sqp,int[][])` 0xc12c14.
-15. **2006-2** `Core/Battle/SkillScript.cs:311` (`RowY(r)` = 141) → `RowY(r) + Half` = 165 (bên 1 hàng 4: 309). 0x148a7d8.
+15. **2006-2** `Core/Battle/Presentation/SkillScript.cs:311` (`RowY(r)` = 141) → `RowY(r) + Half` = 165 (bên 1 hàng 4: 309). 0x148a7d8.
 16. **2006-3** `SkillScript.cs:312` (`Toward(far, x, BoardFactor)`) → `Toward(far, x, Zoom)`: 719 (bên 1: 294). 0x148a7d8, `a79`
     0x1496594.
 17. **2007-1** `SkillScript.cs:228` → `x = ColX(c + 1) + Half`, `y = RowY(h + 1)` (tâm hàng h + 1 trừ nửa ô): (510, 237), (606, 381).
@@ -443,8 +443,8 @@ Quy tắc: một mục chỉ **PASS** khi cả hai bên tự rút giá trị t�
   khoảng lệnh). Lượt S (hỏi lại 5 dòng phụ thuộc G2) không chạy được vì Codex hết hạn mức (429, "try again at Dec 2nd, 2026 7:29 AM").
 - Đề và kết quả: `captures/evidence-loi/verify/codex/` (`header.md`, `rows*.md`, `out-*.md`).
 
-Viết tắt (dưới `games/Assets/Games/`): `SS` = `Core/Battle/SkillScript.cs`, `SE`/`SEM` = `Runtime/UI/Screens/Battle/SkillEffect(.More).cs`,
-`LI` = `LegacyImages.cs`, `SW` = `SwordEffect.cs`, `CE` = `ChainEffect.cs`, `SB` = `Core/Battle/ShockBolt.cs`, `FF` = `FxFrames.cs`.
+Viết tắt (dưới `games/Assets/Games/`): `SS` = `Core/Battle/Presentation/SkillScript.cs`, `SE`/`SEM` = `Runtime/UI/Screens/Battle/SkillEffect(.More).cs`,
+`LI` = `LegacyImages.cs`, `SW` = `SwordEffect.cs`, `CE` = `ChainEffect.cs`, `SB` = `Core/Battle/Presentation/ShockBolt.cs`, `FF` = `FxFrames.cs`.
 
 | Mục | Claude (giá trị, địa chỉ) | Codex (giá trị, địa chỉ) | Kết quả |
 |---|---|---|---|

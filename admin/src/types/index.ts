@@ -817,6 +817,10 @@ export interface PortalDef {
   to_x: number;
   to_y: number;
   min_level: number;
+  /** Không có = 'map' (dẫn tới `to_map`). */
+  kind?: 'map' | 'world_map' | 'closed';
+  /** Hình trên bản đồ (gói Map, giao thức 4); không có = 'sign'. Vòng xoáy chỉ vào bằng nút Vào. */
+  look?: 'sign' | 'vortex';
 }
 
 /** Chỉ số sửa được của một quái (không thêm, bớt quái). */

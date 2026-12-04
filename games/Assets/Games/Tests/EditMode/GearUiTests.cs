@@ -1,7 +1,7 @@
 using System.IO;
+using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Items;
-using Games.Core.Specs;
 using Games.UI.Screens;
 using NUnit.Framework;
 
@@ -28,10 +28,10 @@ namespace Games.Tests
             var c = new CharacterRecord();
             WornLook.ApplyWing(worn, Catalog, c);
             Assert.AreEqual(130000, c.wing);
-            Assert.IsTrue(Games.Core.World.PlatformBody.Flies(c), "sqcc.ak theo món loại 4");
+            Assert.IsTrue(Games.Core.Map.PlatformBody.Flies(c), "sqcc.ak theo món loại 4");
             WornLook.ApplyWing(new ItemStack[10], Catalog, c);
             Assert.AreEqual(WingSpec.None, c.wing);
-            Assert.IsFalse(Games.Core.World.PlatformBody.Flies(c));
+            Assert.IsFalse(Games.Core.Map.PlatformBody.Flies(c));
         }
 
         [Test]

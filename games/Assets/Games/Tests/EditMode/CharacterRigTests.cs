@@ -1,5 +1,5 @@
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Art;
+using Games.Core.Map;
 using Games.UI;
 using NUnit.Framework;
 

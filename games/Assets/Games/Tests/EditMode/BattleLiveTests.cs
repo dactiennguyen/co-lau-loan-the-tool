@@ -1,9 +1,11 @@
 using System;
 using System.Linq;
 using Games.Core.Auth;
-using Games.Core.Battle;
+using Games.Core.Battle.Net;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
-using Games.Core.Specs;
+using Games.Core.Skills;
 using Games.Dev;
 using Games.UI.Screens;
 using Games.UI.Specs;
@@ -193,7 +195,6 @@ namespace Games.Tests
         public void A_heavy_hit_shakes_the_battle_center_not_the_buttons_and_vibrates_only_when_crit_vibrate_is_on()
         {
             bool keepVibrate = HudPrefs.CritVibrate;
-            Action<int, int> keepHook = BattleStage.Vibrate;
             try
             {
                 foreach (bool on in new[] { false, true })
@@ -202,7 +203,7 @@ namespace Games.Tests
                     HudPrefs.CritVibrate = on;
                     var pulses = new System.Collections.Generic.List<(int, int, int)>();
                     int hit = -1, now = 0;
-                    BattleStage.Vibrate = (ms, amplitude) => pulses.Add((now, ms, amplitude));
+                    _stage.Vibrate = (ms, amplitude) => pulses.Add((now, ms, amplitude));
                     _stage.Fighter(0).Motion.Heavy += () => hit = now;
                     _stage.Fighter(0).Attack(_stage.Fighter(1), BattleFighterSpec.Flags.SwordHits, BattleFighterSpec.Flags.Heavy, false);
                     var seen = new System.Collections.Generic.List<Vector2>();
@@ -234,7 +235,6 @@ namespace Games.Tests
             finally
             {
                 HudPrefs.CritVibrate = keepVibrate;
-                BattleStage.Vibrate = keepHook;
             }
         }
 

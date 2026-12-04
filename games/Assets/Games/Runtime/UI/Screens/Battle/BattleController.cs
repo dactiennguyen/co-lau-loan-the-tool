@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Ai;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
-using Games.Core.Specs;
 using Games.UI.Specs;
 
 namespace Games.UI.Screens
@@ -23,19 +24,23 @@ namespace Games.UI.Screens
         public bool Finished { get; private set; }
         public BattleReward Reward => Flow.Reward;
 
-        public BattleController(BattleStart start, IBattleSource source, BattleStage view, System.Random rng)
+        /// <param name="autoPlay">cài đặt tự chơi của phiên (cửa sổ Tự động); null: một bộ mới chỉ cho trận này.</param>
+        /// <param name="aiMemory">những gì tự đánh đã học qua các trận trong phiên; null: một bộ nhớ mới chỉ cho trận này.</param>
+        public BattleController(BattleStart start, IBattleSource source, BattleStage view, System.Random rng, AutoPlayConfig autoPlay = null, AiMemory aiMemory = null)
         {
+            autoPlay ??= new AutoPlayConfig();
+            aiMemory ??= new AiMemory();
             _start = start;
             _source = source;
             _view = view;
             _rng = rng;
             // Tự đánh (docs/app/auto-fight-levels.md#chọn-hành-động): bảng kỹ năng để đọc hiệu ứng, ô bình mana của cửa sổ Tự động.
-            AutoAi.Tree ??= SkillTreeData.Tree;
-            AutoPlay.Settings.MpPotion = HudPrefs.AutoMpPotion;
-            AutoPlay.Settings.MpPotionPct = HudPrefs.AutoMpPct;
-            Flow = new BattleFlow(this, start, rng);
+            autoPlay.MpPotion = HudPrefs.AutoMpPotion;
+            autoPlay.MpPotionPct = HudPrefs.AutoMpPct;
+            Flow = new BattleFlow(this, start, rng, autoPlay: autoPlay);
+            Flow.Ai.Tree = SkillTreeData.Tree;
             // Tự đánh nhớ những gì đã học qua các trận trong phiên (theo nhân vật, loại quái), như runner_v3.
-            Flow.Ai.Meet(start.Player, start.Opponent);
+            Flow.Ai.Meet(start.Player, start.Opponent, aiMemory);
             Flow.Entered += OnEntered;
             Flow.Desynced += OnDesynced;
             view.Board.Swiped += m => Flow.TryMove(m);

@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using Games.Core.Character;
+using Games.Core.Craft;
 using Games.Core.Items;
+using Games.Core.Map;
 using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Smith;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;

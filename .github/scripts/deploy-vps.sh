@@ -4,10 +4,10 @@
 # (push main chỉ chạy development; production phải chạy tay workflow). Mỗi môi trường một thư mục:
 #   /opt/ahlt/production   docker-compose.yml + docker-compose.production.yml + .env (image tag latest)
 #   /opt/ahlt/development  docker-compose.yml + .env (image tag dev)
-# Mỗi thư mục: chép compose mới, sửa .env cho khớp (fix_env, add_web), pull image, up -d --wait. Thư mục chưa có .env
-# thì bỏ qua: file env và mật khẩu trong đó chỉ tạo trên máy chủ, không đi qua CI. Lần production cập nhật thêm Caddy
-# (/opt/ahlt/proxy, update_proxy): Caddyfile chung cho mọi tên miền, sửa nó có thể làm hỏng production nên không để lần
-# development đụng vào.
+# Mỗi thư mục: chép compose mới, sửa .env cho khớp (fix_env, add_web, cổng game và API công khai), pull image, up -d
+# --wait. Thư mục chưa có .env thì bỏ qua: file env và mật khẩu trong đó chỉ tạo trên máy chủ, không đi qua CI. Lần
+# production cập nhật thêm Caddy (/opt/ahlt/proxy, update_proxy): Caddyfile chung cho mọi tên miền, sửa nó có thể làm
+# hỏng production nên không để lần development đụng vào.
 # Không in giá trị nào trong .env.
 set -euo pipefail
 
@@ -100,6 +100,19 @@ add_jwt_secret() {
   echo "  .env: thêm GAME_ADMIN_JWT_SECRET ngẫu nhiên"
 }
 
+# Khoá ký phiên đăng nhập trên web (GAME_PUBLIC_SESSION_SECRET, game-server/docs/rules/public-api.md): như khoá JWT ở
+# trên, chưa có thì sinh 32 byte ngẫu nhiên ngay trên máy chủ (không rời máy, không in ra). Giữ cố định thì deploy không
+# đăng xuất người chơi; xoá dòng này khỏi .env rồi deploy là đổi khoá (mọi phiên web hết dùng).
+add_session_secret() {
+  local f="$1"
+  grep -q '^GAME_PUBLIC_SESSION_SECRET=.' "$f" && return 0
+  sed -i '/^GAME_PUBLIC_SESSION_SECRET=/d' "$f"
+  ensure_nl "$f"
+  printf 'GAME_PUBLIC_SESSION_SECRET=%s\n' "$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')" >>"$f"
+  chmod 600 "$f"
+  echo "  .env: thêm GAME_PUBLIC_SESSION_SECRET ngẫu nhiên"
+}
+
 # Cổng game mở ra ngoài cho bản Unity (NetConfig: game.anhhungloanthe.com:7777, game-dev.anhhungloanthe.com:17777):
 # GAME_BIND_IP=0.0.0.0 và GAME_PORT theo môi trường, ghi đè giá trị cũ trong .env. Chưa có TLS: mật khẩu đi dạng chữ
 # thường (docs/remake/client-server-plan.md, bước 7).
@@ -118,6 +131,14 @@ set_env() {
 open_game_port() {
   set_env "$1" GAME_BIND_IP 0.0.0.0
   set_env "$1" GAME_PORT "$2"
+}
+
+# API công khai (đăng ký từ trang web, game-server/docs/rules/public-api.md): cổng theo môi trường, khớp deploy/Caddyfile
+# (<tên miền>/api/*). Chỉ nghe 127.0.0.1 (Caddy cùng máy): server tin X-Forwarded-For của Caddy, mở ra ngoài thì ai cũng
+# giả được IP. Không mở ở tường lửa.
+set_public_port() {
+  set_env "$1" GAME_PUBLIC_PORT "$2"
+  set_env "$1" PUBLIC_BIND_IP 127.0.0.1
 }
 
 # Tường lửa của máy chủ (ufw hay firewalld, nếu đang bật): mở cổng game. Docker tự mở cổng đã publish qua iptables,
@@ -152,10 +173,10 @@ drop_seed() {
   esac
 }
 
-# deploy <tên thư mục> <cổng web> <cổng game> <file compose…> -- <cờ thêm cho up>
+# deploy <tên thư mục> <cổng web> <cổng game> <cổng API công khai> <file compose…> -- <cờ thêm cho up>
 deploy() {
-  local name="$1" dir="$root/$1" web_port="$2" game_port="$3"
-  shift 3
+  local name="$1" dir="$root/$1" web_port="$2" game_port="$3" public_port="$4"
+  shift 4
   local files=() up=()
   while [ $# -gt 0 ] && [ "$1" != "--" ]; do files+=("$1"); shift; done
   [ $# -gt 0 ] && shift
@@ -170,7 +191,9 @@ deploy() {
   fix_env "$dir/.env"
   add_web "$dir/.env" "$web_port"
   add_jwt_secret "$dir/.env"
+  add_session_secret "$dir/.env"
   open_game_port "$dir/.env" "$game_port"
+  set_public_port "$dir/.env" "$public_port"
   # Nối bằng &&: bên trong "( … ) ||" bash bỏ qua set -e, viết từng dòng thì pull hay up lỗi vẫn chạy tiếp và báo xanh.
   (
     cd "$dir" &&
@@ -240,11 +263,11 @@ update_proxy() {
 
 if [ "$target" = production ]; then
   open_firewall 7777
-  deploy production 3000 7777 docker-compose.yml docker-compose.production.yml --
+  deploy production 3000 7777 7781 docker-compose.yml docker-compose.production.yml --
   ( update_proxy ) || failed=1
 else
   open_firewall 17777
-  deploy development 13000 17777 docker-compose.yml -- --no-build
+  deploy development 13000 17777 17781 docker-compose.yml -- --no-build
 fi
 
 # Image cũ (bản trước của ahlt-*, postgres cũ…) chiếm đĩa: xoá mọi image không container nào dùng. Không đụng volume

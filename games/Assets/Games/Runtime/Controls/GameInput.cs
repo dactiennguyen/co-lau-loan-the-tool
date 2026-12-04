@@ -25,7 +25,9 @@ namespace Games.Controls
         static readonly ActionLatch Latch = new ActionLatch();
         static Vector2 _stick;
 
-        public static bool Enabled { get; set; } = true;
+        static bool _enabled = true;
+
+        public static bool Enabled => _enabled;
 
         public static readonly Dictionary<GameAction, KeyCode[]> Keys = GameInputSpec.DefaultKeys();
 
@@ -95,7 +97,7 @@ namespace Games.Controls
         static void ResetStatics()
         {
             Release();
-            Enabled = true;
+            _enabled = true;
             Keys.Clear();
             foreach (KeyValuePair<GameAction, KeyCode[]> pair in GameInputSpec.DefaultKeys()) Keys[pair.Key] = pair.Value;
         }

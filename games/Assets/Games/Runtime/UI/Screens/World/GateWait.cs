@@ -28,6 +28,21 @@ namespace Games.UI.Screens
 
         public void Left() => Sent = false;
 
+        /// <summary>
+        /// Nút "Vào" (lệnh 101, <c>sqir.d(−1, 101)</c> nhánh 0xf5f708, giả lập 04/12): gửi gói cổng mà không xét <c>q</c> và không
+        /// đổi <c>q</c>, nên sau khi bị từ chối hay hết giờ mà vẫn đứng ở cổng thì bấm là gửi lại. Hộp chờ đang mở thì nút đã ẩn
+        /// (<c>sqir.g()</c> chỉ ra 101 khi <c>aa</c> = 0).
+        /// </summary>
+        public bool Press(Transform parent, Func<bool> send)
+        {
+            if (Waiting) return false;
+            bool sent = Sent;
+            Sent = false;
+            bool ok = Enter(parent, send);
+            Sent = sent;
+            return ok;
+        }
+
         public void Arrived() => Drop();
 
         public void Noticed()

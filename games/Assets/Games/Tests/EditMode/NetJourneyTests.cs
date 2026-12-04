@@ -8,11 +8,14 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using Games.Core.Ai;
 using Games.Core.Auth;
-using Games.Core.Battle;
+using Games.Core.Battle.Net;
+using Games.Core.Battle.Rules;
+using Games.Core.Character;
+using Games.Core.Map;
 using Games.Core.Match3;
 using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Quest;
+using Games.Core.Shop;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -489,10 +492,10 @@ namespace Games.Tests
                     return false;
                 }
                 WorldHints.Portal p0 = route[0];
-                MapPlace gate = _walk.Map.places.FirstOrDefault(x => x.type == MapPlace.Portal && x.id == p0.Id);
+                MapPlace gate = _walk.Map.places.FirstOrDefault(x => x.type != MapPlace.Npc && x.id == p0.Id);
                 if (gate == null)
                 {
-                    Issue($"Gói Map của bản đồ {MapId} không có cổng {p0.Id} {p0.Name} (có: {string.Join(", ", _walk.Map.places.Where(x => x.type == MapPlace.Portal).Select(x => $"{x.id} {x.name}"))})");
+                    Issue($"Gói Map của bản đồ {MapId} không có cổng {p0.Id} {p0.Name} (có: {string.Join(", ", _walk.Map.places.Where(x => x.type != MapPlace.Npc).Select(x => $"{x.id} {x.name}"))})");
                     return false;
                 }
                 Log($"Đi tới cổng {gate.name} ({gate.x}, {gate.y}) sang bản đồ {p0.ToMap} — {why}; đường: {string.Join(" → ", route.Select(p => p.Name))}");
@@ -955,7 +958,7 @@ namespace Games.Tests
             // Như WorldScreen.ShowServerMap: chỗ chân của server đổi về góc trên-trái kiểu game gốc rồi MapSpawn.Feet.
             (int px, int py) = MapSpawn.FromServerFeet(m.x, m.y);
             (float fx, float fy) = MapSpawn.Feet(px, py);
-            Body = PlatformBody.Spawn(m.layout, fx, fy, MapSpawn.StartState);
+            Body = PlatformBody.Spawn(m.layout, fx, fy, new ReturnPose().StartState);
             Body.SetLevel(level);
             _next = _clock.ElapsedMilliseconds;
         }

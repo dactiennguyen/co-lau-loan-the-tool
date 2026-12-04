@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
 using Games.Core.Skills;
-using Games.Core.Specs;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;

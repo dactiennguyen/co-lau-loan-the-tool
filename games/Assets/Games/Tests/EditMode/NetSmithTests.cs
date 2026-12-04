@@ -6,9 +6,11 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
 using Games.Core.Auth;
+using Games.Core.Character;
 using Games.Core.Items;
+using Games.Core.Map;
 using Games.Core.Net;
-using Games.Core.World;
+using Games.Core.Smith;
 using NUnit.Framework;
 
 namespace Games.Tests

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Games.Core.Specs;
+using Games.Core.Battle.Rules;
 
 namespace Games.Dev
 {

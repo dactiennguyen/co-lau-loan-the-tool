@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { GAME, NAV } from "@/lib/game";
+import { GAME, NAV, REGISTER_PATH } from "@/lib/game";
+import { ACCOUNT_PATH, callApi, LOGIN_PATH, markLoggedIn, ME_URL, seemsLoggedIn, type Me } from "@/lib/session";
 import { GameIcon } from "./GameIcon";
 import { SocialLinks } from "./InfoIcons";
 
@@ -9,6 +11,21 @@ import { SocialLinks } from "./InfoIcons";
 export function SiteHeader() {
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
+  // Tên đăng nhập khi đã đăng nhập trên web. Trang tĩnh luôn vẽ trạng thái chưa đăng nhập; chỉ hỏi `/me` khi trình duyệt
+  // từng đăng nhập (cờ trong localStorage), nên khách lạ không gọi API.
+  const [user, setUser] = useState<string | null>(null);
+  useEffect(() => {
+    if (!seemsLoggedIn()) return;
+    let live = true;
+    callApi<Me>(ME_URL).then((r) => {
+      if (!live) return;
+      if (r.data) setUser(r.data.username);
+      else if (r.status === 401 || r.status === 403) markLoggedIn(false);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   useEffect(() => {
     const on = () => setSolid(window.scrollY > 24);
     on();
@@ -28,6 +45,20 @@ export function SiteHeader() {
               {n.label}
             </a>
           ))}
+          {user ? (
+            <Link href={ACCOUNT_PATH} className="btn-ghost nav-cta nav-register" title={user} onClick={() => setOpen(false)}>
+              Tài khoản
+            </Link>
+          ) : (
+            <>
+              <Link href={LOGIN_PATH} className="nav-login" onClick={() => setOpen(false)}>
+                Đăng nhập
+              </Link>
+              <Link href={REGISTER_PATH} className="btn-ghost nav-cta nav-register" onClick={() => setOpen(false)}>
+                Đăng ký
+              </Link>
+            </>
+          )}
           <a href="#tai-game" className="btn-gold nav-cta" onClick={() => setOpen(false)}>
             Tải game
           </a>

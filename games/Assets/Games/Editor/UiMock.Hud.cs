@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
-using Games.Core.Battle;
-using Games.Core.Net;
-using Games.Core.Specs;
+using Games.Core.AutoFarm;
+using Games.Core.Common;
+using Games.Core.Map;
+using Games.Core.Welfare;
 using Games.Dev;
 using Games.UI;
 using Games.UI.Screens;
@@ -59,10 +60,10 @@ namespace Games.EditorTools
             if (name.StartsWith("hud-auto"))
             {
                 // docs/app/auto-fight-original.md#server-trả-s2c1276
-                MapAutoFarm.Send = null;
-                MapAutoFarm.Clock.Set(false, 0, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs);
-                AfterShot.Add(() => MapAutoFarm.Reset(0));
-                AutoWindowMock(hud, app.Character, name);
+                screen.UnlinkAutoSend();
+                app.AutoFarm.Clock.Set(false, 0, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs);
+                AfterShot.Add(() => app.AutoFarm.Reset(0));
+                AutoWindowMock(app, hud, app.Character, name);
             }
             // Các màn mock dùng chung một HUD: bỏ thông báo nổi của màn trước (vd. hud-welfare-net-checked) để không lọt sang ảnh sau.
             foreach (Games.UI.UiToast old in UiKit.Overlay(screen.Root).GetComponentsInChildren<Games.UI.UiToast>(true))

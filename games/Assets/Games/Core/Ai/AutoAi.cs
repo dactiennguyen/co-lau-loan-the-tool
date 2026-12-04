@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Skills;
-using Games.Core.Specs;
 
 namespace Games.Core.Ai
 {
@@ -79,7 +79,7 @@ namespace Games.Core.Ai
         };
 
         /// <summary>Bảng kỹ năng (Resources/SkillTree.txt) để đọc hiệu ứng các kỹ năng đã học; null thì chỉ đổi chỗ và uống bình.</summary>
-        public static SkillTree Tree;
+        public SkillTree Tree { get; set; }
 
         /// <summary>Trọng số quái thật chọn nước (mob_ai của battle.rs).</summary>
         public static MobAiWeights MobWeights => MobModel.Clone();
@@ -96,33 +96,26 @@ namespace Games.Core.Ai
         public int ManaPotions { get; private set; }
 
         // docs/app/auto-fight-levels.md#học-giá-trị-quân
-        /// <summary>
-        /// Những gì các trận trước trong phiên đã thấy (Memory của runner_v3): tổng và số viên theo khóa <c>me:&lt;nhân vật&gt;.&lt;loại&gt;</c>
-        /// (giá trị của mình), <c>me:&lt;nhân vật&gt;&gt;&lt;quái&gt;.0</c> (sát thương mỗi kiếm của mình theo loại quái) và
-        /// <c>&lt;quái&gt;.&lt;loại&gt;</c>. Trận mới với cùng loại quái bắt đầu từ đó thay cho giá trị ban đầu đoán (ví dụ kiếm quái 8).
-        /// </summary>
-        static readonly Dictionary<string, (double sum, double n)> Memory = new Dictionary<string, (double, double)>();
+        /// <summary>Những gì các trận trước trong phiên đã thấy (<see cref="Meet"/>); null: trận không gắn, không nhớ.</summary>
+        AiMemory _memory;
         readonly string[,] _keys = new string[2, Kinds];
 
-        /// <summary>Quên mọi điều đã học (test).</summary>
-        public static void Forget()
+        /// <summary>Gắn trận với nhân vật và loại quái: nạp những gì đã học ở các trận trước (<paramref name="memory"/>, của cả phiên),
+        /// và từ giờ học thêm vào đó.</summary>
+        public void Meet(Fighter me, Fighter mob, AiMemory memory)
         {
-            lock (Memory) Memory.Clear();
-        }
-
-        /// <summary>Gắn trận với nhân vật và loại quái: nạp những gì đã học ở các trận trước, và từ giờ học thêm vào đó.</summary>
-        public void Meet(Fighter me, Fighter mob)
-        {
-            if (string.IsNullOrEmpty(me?.Name) || string.IsNullOrEmpty(mob?.Name)) return;
+            if (memory == null || string.IsNullOrEmpty(me?.Name) || string.IsNullOrEmpty(mob?.Name)) return;
+            _memory = memory;
+            Dictionary<string, (double sum, double n)> table = memory.Seen;
             for (int kind = 0; kind < Kinds; kind++)
             {
                 _keys[0, kind] = kind == KSword ? $"me:{me.Name}>{mob.Name}.{kind}" : $"me:{me.Name}.{kind}";
                 _keys[1, kind] = $"{mob.Name}.{kind}";
             }
-            lock (Memory)
+            lock (table)
                 for (int side = 0; side < 2; side++)
                     for (int kind = 0; kind < Kinds; kind++)
-                        if (Memory.TryGetValue(_keys[side, kind], out var seen))
+                        if (table.TryGetValue(_keys[side, kind], out var seen))
                         {
                             _sum[side, kind] += seen.sum;
                             _count[side, kind] += seen.n;
@@ -160,11 +153,12 @@ namespace Games.Core.Ai
             _count[side, kind] += pieces;
             Observed++;
             string key = _keys[side, kind];
-            if (key == null) return;
-            lock (Memory)
+            if (key == null || _memory == null) return;
+            Dictionary<string, (double sum, double n)> table = _memory.Seen;
+            lock (table)
             {
-                Memory.TryGetValue(key, out var seen);
-                Memory[key] = (seen.sum + total, seen.n + pieces);
+                table.TryGetValue(key, out var seen);
+                table[key] = (seen.sum + total, seen.n + pieces);
             }
         }
 

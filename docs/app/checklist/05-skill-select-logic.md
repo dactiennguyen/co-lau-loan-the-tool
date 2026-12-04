@@ -21,9 +21,9 @@ Cách kiểm (cột "Cách kiểm"):
 Viết tắt đường dẫn remake (gốc `games/Assets/Games/`):
 `SD` = `Runtime/UI/Screens/Battle/SkillDialog.cs`, `BB` = `Runtime/UI/Screens/Battle/ButtonBar.cs`,
 `BSc` = `Runtime/UI/Screens/Battle/BattleScreen.cs`, `BC` = `Runtime/UI/Screens/Battle/BattleController.cs`,
-`SC` = `Runtime/UI/Screens/Battle/SkillCaster.cs`, `BF` = `Core/Battle/BattleFlow.cs`, `BSS` = `Core/Specs/BattleSkillSpec.cs`,
+`SC` = `Runtime/UI/Screens/Battle/SkillCaster.cs`, `BF` = `Core/Battle/Rules/BattleFlow.cs`, `BSS` = `Core/Skills/BattleSkillSpec.cs`,
 `OB` = `Dev/OfflineBattle.cs`, `OBS` = `Dev/OfflineBattleSpec.cs`, `OBSrc` = `Dev/OfflineBattleSource.cs`, `IBS` = `Runtime/App/IBattleSource.cs`,
-`MA` = `Core/Ai/MobAi.cs`, `M3` = `Core/Specs/Match3Spec.cs`, `SW` = `Runtime/UI/Screens/World/Hud/Windows/SelfWindow.cs`,
+`MA` = `Core/Ai/MobAi.cs`, `M3` = `Core/Match3/Match3Spec.cs`, `SW` = `Runtime/UI/Screens/World/Hud/Windows/SelfWindow.cs`,
 `AW` = `Runtime/UI/Screens/World/Hud/Windows/AutoWindow.cs`, `HSA` = `Runtime/UI/Screens/World/Hud/State/HudState.Auto.cs`,
 `BI` = `Runtime/UI/Screens/Battle/BuffIcons.cs`.
 
@@ -345,7 +345,7 @@ Ngày 01/12, trong cây `integ-gameplay` (chưa commit). Gốc đường dẫn `
 (17 test mới); cả bộ EditMode 359/359 đạt.
 
 1. **A1, A3, A4, A8** (tab Kỹ năng): `Resources/SkillTree.txt` (tên, mô tả 27 × 20 cấp từ `data/skills.json`), `Core/Skills/SkillTree.cs`
-   (bộ đọc), `Core/Specs/SkillTreeSpec.cs` (bảng theo đuôi mã: cấp NV 2, 10, 32, 10, 32, 60, 10, 32, 60 + 5 mỗi cấp; điểm 1, 2, 3, 2, 3, 4,
+   (bộ đọc), `Core/Skills/SkillTreeSpec.cs` (bảng theo đuôi mã: cấp NV 2, 10, 32, 10, 32, 60, 10, 32, 60 + 5 mỗi cấp; điểm 1, 2, 3, 2, 3, 4,
    2, 3, 4, +1 từ cấp 11; học trước −1, 0, 1, 0, 3, 4, 0, 6, 7; nội lực vẫn ở `BattleSkillSpec.CostByIndex`). `SelfWindow.SkillsPage`:
    icon màu/xám theo cấp, chạm ô → `SkillRules.Detail` (mẫu A4, thêm "Đã đạt cấp tối đa" khi tối đa). Cây = hệ nhân vật; client xin
    hệ nào vẫn ❓ (A9).
@@ -357,7 +357,7 @@ Ngày 01/12, trong cây `integ-gameplay` (chưa commit). Gốc đường dẫn `
 5. **B4**: không có kỹ năng nào thì `AutoSkill = −1` rồi "Chưa học kỹ năng nào." (`AutoWindow`).
 6. **B5**: `SkillRules.Note`: "Đã chọn: tên, cần d/25 thành nội lực." / "Đã chọn: tên." khi số = 0 / câu "Không dùng…" khi −1 hoặc mã
    không có trong danh sách.
-7. **B6, G1–G4**: `Core/Battle/AutoPlay.cs` + `BattleFlow.PlayAuto`: kỹ năng (cấp ≥ 1, giá ≥ 1, nội lực ≥ giá) → bình (`g && max ≥ 1 &&
+7. **B6, G1–G4**: `Core/AutoFarm/AutoPlay.cs` + `BattleFlow.PlayAuto`: kỹ năng (cấp ≥ 1, giá ≥ 1, nội lực ≥ giá) → bình (`g && max ≥ 1 &&
    hp × 100 < max × h` và chưa tự uống; uống xong đặt `PotionTaken` = `sqa.j`) → đổi viên. Ô bình là món đầu có `BattleItem.Potion`.
    G4 phần `sqi` (thứ tự quân) chưa gỡ, vẫn `MobAi` mặc định.
 8. **C3**: `BattleStart.Kind`; kiểu 9 → toast "Kiểu quyết đấu: Không chơi Tuyệt Chiêu" (`BattleScreen.OpenSkills`).
@@ -483,7 +483,7 @@ Theo mục "Cần sửa" của `docs/app/checklist/verify4-01-02-03-05.md` (cây
   - Xác nhận lại (`captures/evidence-fix789b/v4/`). Trace `com.f.sqa.v()` 0x24c0e8c (`fsqa_v.trace`) gọi `com.mh.a.sqb.reset()` ở 0x24c25c4,
     giữa chuỗi đặt lại của phiên.
   - `sb_reset.py` chạy lại (`sb_reset.out`): `sqb.reset` 0x19bd0a8 gọi `sqb.j()`, `sqa.a()` (`g = i = j = o = 0`) và `sqf.clear()`.
-  - Remake: `Core/Battle/MapAutoFarm.cs:36` `Reset(nowMs)` = `Stop(nowMs)` (như `sqb.j`: nhả phím, dừng đi đường, bỏ quái đích) rồi
+  - Remake: `Core/AutoFarm/AutoFarmController.cs:36` `Reset(nowMs)` = `Stop(nowMs)` (như `sqb.j`: nhả phím, dừng đi đường, bỏ quái đích) rồi
     `AutoPlay.Clear()` (cờ đã uống bình `j`). `Runtime/App/GameApp.cs:68` gọi nó trong `Logout()`, đường duy nhất về màn đăng nhập
     từ trong phiên (Splash và nút Quay lại của màn đăng ký đi trước khi có phiên).
   - Cờ tự đánh `g`, cờ dừng `i` và `o` không có bản toàn cục trong remake: `BattleFlow.Auto` và `AutoStopped` sống theo từng trận, trận

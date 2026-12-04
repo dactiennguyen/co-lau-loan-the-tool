@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Art;
-using Games.Core.Specs;
+using Games.Core.Common;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using UnityEngine;
@@ -25,7 +25,10 @@ namespace Games.UI
 
         public RectTransform Spinner { get; private set; }
 
-        public static UiWait Current { get; private set; }
+        /// <summary>Hộp chờ đang hiện (một hộp cho cả màn hình, như <c>com.f.sqa</c>); null khi không có.</summary>
+        public static UiWait Current => _current;
+
+        static UiWait _current;
 
         public string Message
         {
@@ -39,25 +42,25 @@ namespace Games.UI
 
         public static UiWait Show(Transform parent, string text = Spec.Text)
         {
-            if (Current == null) Current = Build(parent);
-            Current.Message = text;
-            Current.transform.SetAsLastSibling();
-            return Current;
+            if (_current == null) _current = Build(parent);
+            _current.Message = text;
+            _current.transform.SetAsLastSibling();
+            return _current;
         }
 
         public static void Hide()
         {
-            if (Current != null)
+            if (_current != null)
             {
-                if (Application.isPlaying) Destroy(Current.gameObject);
-                else DestroyImmediate(Current.gameObject); // test EditMode, UiMock
+                if (Application.isPlaying) Destroy(_current.gameObject);
+                else DestroyImmediate(_current.gameObject); // test EditMode, UiMock
             }
-            Current = null;
+            _current = null;
         }
 
         void OnDestroy()
         {
-            if (Current == this) Current = null;
+            if (_current == this) _current = null;
         }
 
         static UiWait Build(Transform parent)

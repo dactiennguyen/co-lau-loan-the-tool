@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using Games.Core.Battle;
+using Games.Core.Ai;
+using Games.Core.AutoFarm;
 using Games.Core.Skills;
-using Games.Core.Specs;
 
 namespace Games.UI.Screens
 {
@@ -19,13 +19,17 @@ namespace Games.UI.Screens
             public int Element = -1, Sprite;
         }
 
+        /// <summary>Cài đặt tự chơi trong trận mà các ô của cửa sổ Tự động đọc, ghi (<see cref="AutoFarmController.Play"/> của phiên;
+        /// HUD dựng riêng thì một bộ riêng).</summary>
+        public AutoPlayConfig AutoConfig { get; set; } = new AutoPlayConfig();
+
         public List<AutoMob> AutoMobs = new List<AutoMob>();
         public List<OwnedSkill> AutoSkills => SkillRules.AutoList(Skills);
-        public int AutoSkill { get => AutoPlay.Settings.Skill; set => AutoPlay.Settings.Skill = value; }
-        public bool AutoPotion { get => AutoPlay.Settings.Potion; set => AutoPlay.Settings.Potion = value; }
-        public int AutoPotionPct { get => AutoPlay.Settings.PotionPct; set => AutoPlay.Settings.PotionPct = value; }
-        public int AutoLevel { get => AutoAiSpec.Levels.Clamp(AutoPlay.Settings.Level); set => AutoPlay.Settings.Level = AutoAiSpec.Levels.Clamp(value); }
-        public int[] AutoPieceOrder => AutoPlay.Settings.PieceOrder;
+        public int AutoSkill { get => AutoConfig.Skill; set => AutoConfig.Skill = value; }
+        public bool AutoPotion { get => AutoConfig.Potion; set => AutoConfig.Potion = value; }
+        public int AutoPotionPct { get => AutoConfig.PotionPct; set => AutoConfig.PotionPct = value; }
+        public int AutoLevel { get => AutoAiSpec.Levels.Clamp(AutoConfig.Level); set => AutoConfig.Level = AutoAiSpec.Levels.Clamp(value); }
+        public int[] AutoPieceOrder => AutoConfig.PieceOrder;
         /// <summary>Hai ô của thứ tự quân (<c>sqs.k</c>, <c>sqs.l</c>); nạp, lưu cùng thứ tự bằng <see cref="LoadAutoPieces"/>,
         /// <see cref="SaveAutoPieces"/>.</summary>
         public bool AutoRows45 = true, AutoHeartWhenLow = true;
@@ -41,16 +45,16 @@ namespace Games.UI.Screens
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
         /// <summary>Ô "Dùng bình mana khi mana dưới" và ngưỡng %: lưu prefs (<c>auto_mp_potion</c>, <c>auto_mp_pct</c>) và đưa ngay vào
-        /// <see cref="AutoPlay.Settings"/> cho tự đánh trong trận.</summary>
+        /// <see cref="AutoConfig"/> cho tự đánh trong trận.</summary>
         public bool AutoMpPotion
         {
             get => HudPrefs.AutoMpPotion;
-            set { HudPrefs.AutoMpPotion = value; AutoPlay.Settings.MpPotion = value; }
+            set { HudPrefs.AutoMpPotion = value; AutoConfig.MpPotion = value; }
         }
         public int AutoMpPotionPct
         {
             get => HudPrefs.AutoMpPct;
-            set { HudPrefs.AutoMpPct = value; AutoPlay.Settings.MpPotionPct = value; }
+            set { HudPrefs.AutoMpPct = value; AutoConfig.MpPotionPct = value; }
         }
         public int AutoRepairMask { get => HudPrefs.AutoRepairSlots; set => HudPrefs.AutoRepairSlots = value; }
 

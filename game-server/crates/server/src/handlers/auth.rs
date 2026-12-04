@@ -36,39 +36,27 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::REGISTER => {
             let Some(form) = parse_register(&mut rd) else {
-                return fail(w, "Gói Register sai bố cục").await;
+                return bad_layout(w, "Register").await;
             };
-            let Some(ticket) = shared.limits.reserve_register(peer.ip(), Instant::now()) else {
-                let msg = "Địa chỉ này đã đăng ký quá nhiều tài khoản, hãy thử lại sau";
-                send(w, s2c::REGISTER_RESULT, &auth_body(&Err(msg.into()))).await?;
-                return Ok(());
-            };
-            let result = accounts::register(
-                shared.store.as_ref(),
-                &shared.hashing,
-                form,
-                (shared.today)(),
-            )
-            .await;
-            match &result {
-                Ok(_) => drop(ticket),
-                Err(_) => shared.limits.release_register(ticket),
-            }
+            // Giới hạn theo IP, ghi ngày đăng ký: chung với API web (`accounts::register_from`).
+            let result = accounts::register_from(shared, peer.ip(), form)
+                .await
+                .map_err(|e| e.message());
             if let Ok(a) = &result {
                 leave_game(shared, conn, peer).await;
                 conn.user = Some(a.username.clone());
                 conn.login_hash = Some(a.hash);
                 eprintln!("[{peer}] đăng ký {}", a.username);
-                crate::tasks::metrics::mark(shared, conn, &a.username, true).await;
+                crate::tasks::metrics::mark(shared, conn, &a.username).await;
             }
             send(w, s2c::REGISTER_RESULT, &auth_body(&result)).await?;
         }
         c2s::LOGIN => {
             let (Some(user), Some(pass)) = (rd.str(), rd.str()) else {
-                return fail(w, "Gói Login sai bố cục").await;
+                return bad_layout(w, "Login").await;
             };
             if !rd.done() {
-                return fail(w, "Gói Login sai bố cục").await;
+                return bad_layout(w, "Login").await;
             }
             let result = accounts::login(
                 shared.store.as_ref(),
@@ -84,7 +72,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     conn.user = Some(a.username.clone());
                     conn.login_hash = Some(a.hash);
                     eprintln!("[{peer}] đăng nhập {}", a.username);
-                    crate::tasks::metrics::mark(shared, conn, &a.username, false).await;
+                    crate::tasks::metrics::mark(shared, conn, &a.username).await;
                 }
                 Err(_) => conn.login_fails += 1,
             }
@@ -95,13 +83,13 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::PING => {
             let Some(token) = rd.u32().filter(|_| rd.done()) else {
-                return fail(w, "Gói Ping sai bố cục").await;
+                return bad_layout(w, "Ping").await;
             };
             send(w, s2c::PONG, &pong_body(token)).await?;
         }
         c2s::ENTER_GAME => {
             if !rd.done() {
-                return fail(w, "Gói EnterGame sai bố cục").await;
+                return bad_layout(w, "EnterGame").await;
             }
             leave_game(shared, conn, peer).await;
             let user = conn.user.clone().unwrap_or_default();
@@ -186,7 +174,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send(w, s2c::SKILLS, &skills_body(cat, &p)).await?;
             send(w, s2c::QUESTS, &quests_body(cat, &p)).await?;
             send(w, s2c::QUEST_GOALS, &quest_goals_body(cat, &p)).await?;
-            let now = inventory::now_ms();
+            let now = common::time::now_ms();
             send(w, s2c::EFFECTS, &effects_body(&p.character, now)).await?;
             super::effects::seen(conn, &p.character, now);
             send(w, s2c::DURABILITY, &durability_body(cat, &p)).await?;
@@ -201,13 +189,13 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         c2s::CHARACTER_OPTIONS => {
             if !rd.done() {
-                return fail(w, "Gói CharacterOptions sai bố cục").await;
+                return bad_layout(w, "CharacterOptions").await;
             }
             send(w, s2c::CHARACTER_OPTIONS, &options_body()).await?;
         }
         c2s::CREATE_CHARACTER => {
             let Some((name, appearance)) = parse_create(&mut rd) else {
-                return fail(w, "Gói CreateCharacter sai bố cục").await;
+                return bad_layout(w, "CreateCharacter").await;
             };
             let user = conn.user.clone().unwrap_or_default();
             let result = crate::characters::create(

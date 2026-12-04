@@ -1,4 +1,4 @@
-using Games.Core.World;
+using Games.Core.Lucky;
 
 namespace Games.UI.Screens
 {

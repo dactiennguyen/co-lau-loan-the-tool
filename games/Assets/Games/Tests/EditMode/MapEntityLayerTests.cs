@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
@@ -102,7 +100,7 @@ namespace Games.Tests
         }
 
         /// <summary>Bản đồ offline M1 với một vòng xoáy (loại 1) đúng chỗ nhân vật đứng sau khi rơi xuống.</summary>
-        static MapData WithVortexUnderHero(out MapPlace vortex)
+        static MapData WithVortexUnderHero(out MapPlace vortex, int type = MapPlace.Vortex, uint id = 100015)
         {
             TextAsset offline = Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap);
             Assume.That(offline, Is.Not.Null);
@@ -120,7 +118,7 @@ namespace Games.Tests
             finally { Object.DestroyImmediate(go); }
             vortex = new MapPlace
             {
-                type = MapPlace.Vortex, id = 100015, name = "Luyện Ngục 1",
+                type = type, id = id, name = "Luyện Ngục 1",
                 x = Mathf.RoundToInt(feet.x / MapSpec.ClientPerServer), y = Mathf.RoundToInt(feet.y / MapSpec.ClientPerServer),
             };
             map.places.Add(vortex);
@@ -146,6 +144,28 @@ namespace Games.Tests
                 Assert.IsNull(entered);
                 Assert.IsTrue(view.EnterGate(), "nút Vào");
                 Assert.AreSame(vortex, entered);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void A_listed_vortex_sent_as_a_sign_still_does_not_enter_by_arrow_keys()
+        {
+            MapData map = WithVortexUnderHero(out MapPlace vortex, MapPlace.Portal, 1000);
+            map.id = 15;
+            var go = new GameObject("World", typeof(RectTransform));
+            try
+            {
+                var view = new MapView((RectTransform)go.transform, map, null, null, new List<MobInfo>());
+                for (int i = 0; i < 200 && view.Body.State != MoveState.Stand; i++) view.StepHero();
+                view.StepHero();
+                Assume.That(view.GateNear, Is.InstanceOf<MapEntityLayer.VortexView>(), "1000 nằm trong vortices của M15 (MapEntities.json)");
+                Assert.AreEqual(MapPlace.Vortex, view.GateNear.Type, "hình vòng xoáy là loại 1 (sqii.a())");
+                MapPlace entered = null;
+                view.GateEntered += p => entered = p;
+                Assert.IsFalse(view.GateKey(AttackSpec.Key.Right));
+                Assert.IsFalse(view.GateKey(AttackSpec.Key.Left));
+                Assert.IsNull(entered);
             }
             finally { Object.DestroyImmediate(go); }
         }

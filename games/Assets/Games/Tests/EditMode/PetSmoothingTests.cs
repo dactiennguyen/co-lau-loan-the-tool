@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Art;
+using Games.Core.Map;
+using Games.Core.Pet;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;

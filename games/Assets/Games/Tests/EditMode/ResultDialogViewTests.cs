@@ -1,6 +1,5 @@
 using System;
-using Games.Core.Battle;
-using Games.Core.World;
+using Games.Core.Battle.Rules;
 using Games.UI.Screens;
 using NUnit.Framework;
 using UnityEngine;
@@ -37,7 +36,7 @@ namespace Games.Tests
             finally
             {
                 Object.DestroyImmediate(host);
-                MapAttack.ResetFrame();
+                GameTicker.Main.MapTicks.Reset();
             }
         }
 

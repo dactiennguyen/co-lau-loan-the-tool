@@ -1,6 +1,7 @@
-using Games.Core.Battle;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
+using Games.Core.Map;
+using Games.Core.Skills;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;

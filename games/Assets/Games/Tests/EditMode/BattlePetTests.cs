@@ -1,8 +1,7 @@
 using System.IO;
 using Games.Core.Art;
-using Games.Core.Battle;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Battle.Presentation;
+using Games.Core.Pet;
 using NUnit.Framework;
 
 namespace Games.Tests

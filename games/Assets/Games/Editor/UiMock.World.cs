@@ -5,8 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Games.Core.Art;
 using Games.Core.Auth;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
 using Games.UI.Screens;
 using UnityEngine;
 

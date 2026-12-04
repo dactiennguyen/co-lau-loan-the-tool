@@ -53,7 +53,7 @@ namespace Games.EditorTools
                     await Task.Delay(400);
                     Vector2Int size = Size();
                     await Capture(app, size.x, size.y, Path.Combine(OutputDir, name + "-a.png"));
-                    GameClock.Freeze(FrozenSeconds + (SlotFxTicks + 0.5) * Games.Core.Specs.PhysicsSpec.Tick);
+                    GameClock.Freeze(FrozenSeconds + (SlotFxTicks + 0.5) * Games.Core.Map.PhysicsSpec.Tick);
                     break;
                 }
                 case "mock-self-quality":

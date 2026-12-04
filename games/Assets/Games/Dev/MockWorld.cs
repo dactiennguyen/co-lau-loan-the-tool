@@ -245,7 +245,7 @@ namespace Games.Dev
             ItemStack it = slot >= 0 && slot < s.BagItems.Count ? s.BagItems[slot] : null;
             if (it == null) return "";
             ItemDef d = Cat.Get(it.ItemId);
-            if (d != null && d.type == Games.Core.Specs.ItemActionSpec.TitleType)
+            if (d != null && d.type == Games.Core.Items.ItemActionSpec.TitleType)
             {
                 int kind = ItemCatalog.EquipKind(d.type);
                 s.BagItems[slot] = s.Equipped[kind];
@@ -306,7 +306,7 @@ namespace Games.Dev
             if (d == null) return "";
             if (s.OpenFees.TryGetValue(it.ItemId, out HudState.OpenFee f))
             {
-                if (f.Currency == Games.Core.Specs.ItemActionSpec.OpenFee.CurrencyXu) s.Xu -= f.Fee;
+                if (f.Currency == Games.Core.Items.ItemActionSpec.OpenFee.CurrencyXu) s.Xu -= f.Fee;
                 else s.XuLock -= f.Fee;
             }
             if (--it.Quantity <= 0) s.BagItems[slot] = null;
@@ -440,7 +440,7 @@ namespace Games.Dev
         public static string AddPoints(HudState s, int stat, int amount)
         {
             if (stat < 0 || stat >= s.Attributes.Length || amount < 1) return "";
-            if (s.Potential < amount) return Games.Core.Specs.AttributeSpec.NoPoints;
+            if (s.Potential < amount) return Games.Core.Auth.AttributeSpec.NoPoints;
             s.Potential -= amount;
             s.Attributes[stat] += amount;
             return "";

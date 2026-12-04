@@ -1,7 +1,7 @@
-using Games.Core.Battle;
-using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Battle.Net;
+using Games.Core.Battle.Rules;
+using Games.Core.Map;
+using Games.Core.Players;
 using UnityEngine;
 
 namespace Games.UI.Screens
@@ -57,7 +57,7 @@ namespace Games.UI.Screens
         {
             if (_transition != null || _view?.Entities == null || mob < 0 || mob >= _view.Entities.Mobs.Count) return;
             MapEntityArt.Mob kind = _view.Entities.Mobs[mob].Kind;
-            if (_view.Body != null) MapSpawn.BeforeBattle(_view.Body.State, _view.Body.FacingRight);
+            if (_view.Body != null) _pose.BeforeBattle(_view.Body.State, _view.Body.FacingRight);
             MobWalker walker = _view.Entities.Mobs[mob].Walker;
             _fightAt = (walker.X + walker.Width / 2 - DropSpec.Width / 2, walker.Y + walker.Height);
             var target = new BattleTarget
@@ -77,7 +77,7 @@ namespace Games.UI.Screens
             _hud.SetPlayVisible(false);
             (int w, int h) = BattleUi.StageSize();
             _transition = new BattleTransition(Root, w, h, App != null ? App.Character : null,
-                App != null ? App.CharacterOptions : null, target, BattleData.Source, mobSheet);
+                App != null ? App.CharacterOptions : null, target, BattleSource, mobSheet);
             _transition.Entered += EnterBattle;
             // Lời server khi không mở trận (Notice) đã hiện qua RemoteWorld.Noticed.
             _transition.Cancelled += CancelFight;
@@ -89,13 +89,13 @@ namespace Games.UI.Screens
         /// </summary>
         void OnBattleOffered(BattleStartInfo s)
         {
-            if (_transition != null || _view?.Entities == null || BattleData.Source == null)
+            if (_transition != null || _view?.Entities == null || BattleSource == null)
             {
                 App?.Services.Battle?.Surrender();
                 return;
             }
             MapEntityArt.Mob kind = _view.Entities.KindOf(new MobInfo { Spawn = s.Spawn, MobId = s.MobId, Name = s.Name, Level = s.Level, Element = s.Element, Sprite = s.Sprite });
-            if (_view.Body != null) MapSpawn.BeforeBattle(_view.Body.State, _view.Body.FacingRight);
+            if (_view.Body != null) _pose.BeforeBattle(_view.Body.State, _view.Body.FacingRight);
             _fightAt = (Mathf.RoundToInt(_view.Feet.x), Mathf.RoundToInt(_view.Feet.y));
             var target = new BattleTarget
             {
@@ -107,7 +107,7 @@ namespace Games.UI.Screens
 
         void CancelFight()
         {
-            MapAutoFarm.ChallengeFailed(_challengeKey, AutoNow);
+            AutoFarm.ChallengeFailed(_challengeKey, AutoNow);
             // Hộp VS hết giờ khi server chưa trả lời: bỏ lời thách đấu, trận mở muộn thì RemoteBattle tự Flee. Bị từ chối thì đã Idle.
             App?.Services.Battle?.Surrender();
             _transition = null;
@@ -118,18 +118,18 @@ namespace Games.UI.Screens
         void EnterBattle(BattleStart start)
         {
             _transition = null;
-            if (MapAutoFarm.EnteredBattle()) start.AutoFight = true;
+            if (AutoFarm.EnteredBattle()) start.AutoFight = true;
             BattleScreen battle = App.Get<BattleScreen>();
             battle.Finished -= LeaveBattle;
             battle.Finished += LeaveBattle;
-            battle.Begin(start, BattleData.Source);
+            battle.Begin(start, BattleSource);
             App.Show<BattleScreen>();
         }
 
         void LeaveBattle()
         {
             App.Get<BattleScreen>().Finished -= LeaveBattle;
-            MapAutoFarm.LeftBattle();
+            AutoFarm.LeftBattle();
             _afterAt = -1;
             _hud.SetPlayVisible(true);
             if (_view != null)
@@ -138,7 +138,7 @@ namespace Games.UI.Screens
                 (map.x, map.y) = MapSpawn.Packet(_view.Feet.x, _view.Feet.y);
                 _view = null;
                 // Online: đồ rơi là của server (GroundAdd); đồ rơi giả chỉ ở Offline.
-                if (App?.Services.Network == null) MapEvents.Source?.AfterFight(map, _fightAt.x, _fightAt.y, _pendingDrops);
+                if (App?.Services.Network == null) MapEventSource?.AfterFight(map, _fightAt.x, _fightAt.y, _pendingDrops);
                 Enter(MapPacket.Write(map));
             }
             App.Show<WorldScreen>();

@@ -1,5 +1,4 @@
 using Games.Core.Skills;
-using Games.Core.Specs;
 using UnityEngine;
 
 namespace Games.UI

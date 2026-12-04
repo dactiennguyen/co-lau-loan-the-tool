@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Games.Core.Art;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
+using Games.Core.Pet;
 using NUnit.Framework;
 
 namespace Games.Tests

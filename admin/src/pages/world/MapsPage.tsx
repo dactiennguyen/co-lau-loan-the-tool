@@ -172,6 +172,11 @@ function NpcsTab({ cfg, map }: { cfg: ConfigDraft<NpcDef[]>; map: MapDef }) {
   )
 }
 
+const LOOK_OPTIONS = [
+  { value: 'sign', label: 'Biển' },
+  { value: 'vortex', label: 'Vòng xoáy' },
+]
+
 function PortalsTab({ cfg, map }: { cfg: ConfigDraft<PortalDef[]>; map: MapDef }) {
   const refs = useWorldRefs()
   const rows = onMap(cfg.draft, map.id)
@@ -208,6 +213,19 @@ function PortalsTab({ cfg, map }: { cfg: ConfigDraft<PortalDef[]>; map: MapDef }
           },
           { title: 'Đến X', dataIndex: 'to_x', width: 100, render: (v: number, r) => <Coord value={v} max={size(r.to_map).width} onChange={(x) => set(r.index, (p) => void (p.to_x = x))} /> },
           { title: 'Đến Y', dataIndex: 'to_y', width: 100, render: (v: number, r) => <Coord value={v} max={size(r.to_map).height} onChange={(x) => set(r.index, (p) => void (p.to_y = x))} /> },
+          {
+            title: 'Hình',
+            dataIndex: 'look',
+            width: 130,
+            render: (v: PortalDef['look'], r) => (
+              <Select
+                value={v ?? 'sign'}
+                options={LOOK_OPTIONS}
+                onChange={(x) => set(r.index, (p) => (x === 'vortex' ? void (p.look = x) : void delete p.look))}
+                style={{ width: 120 }}
+              />
+            ),
+          },
           {
             title: 'Cấp từ',
             dataIndex: 'min_level',

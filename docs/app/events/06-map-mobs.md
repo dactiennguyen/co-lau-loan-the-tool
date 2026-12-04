@@ -627,7 +627,7 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
       quét từ `[299]` xuống, gặp ô khác 0 đầu tiên thì gọi `b(mã)` rồi đặt ô đó 0 (`sqag_d7.out`: `[102]` 2 → 0); `sqag.d(false)` không
       ghi. `sqfr.d()` 0xc8b954 xoá cả bảng; gọi từ tick vật lý khi ra khỏi thang (0x8eecc8, [cờ phím](#cờ-phím)), `sqla.h` 0x10c5324,
       `sqaf.a_` 0x76f9ac, `sqaf.a(sqai…)` 0x776ec4, `sqai.h`, `sqaf.dispose`… (mở/đóng hộp thoại, đổi màn; đường hộp thoại chưa làm).
-    - Unity: `KeyFeed` (`Core/World/KeyFeed.cs`): `Stick(bit)` gửi bit đổi theo thứ tự trên, `Jump(giữ)` cho nút nhảy, mỗi mã một trạng
+    - Unity: `KeyFeed` (`Core/Map/KeyFeed.cs`): `Stick(bit)` gửi bit đổi theo thứ tự trên, `Jump(giữ)` cho nút nhảy, mỗi mã một trạng
       thái xuống như `sqfr.d` (nhả là lên hẳn, `sqaf.g_`). `Stick` luôn đi hết 4 bit như `sqct.f()` (vòng 7: trước đây dừng ở lần nhấn bị
       cổng chặn, bit đổi còn lại không gửi nên `_down` kẹt); trả true nếu có lần nhấn bị chặn. `KeyFeed.Clear()` là `sqfr.d()`: đưa mọi mã
       về lên mà không gửi gì. `WorldScreen.LatchInput` mỗi khung: cần (vùng chết, cung)
@@ -646,7 +646,7 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
     - Unity: `DayNight.Hour(ms)`, `Period(đặt, giờ)`, `Enabled(bậc)`, `BackdropTint(ms, đặt, bật)`; `MapView` dùng giờ UTC+7 và `HudPrefs.TimeOfDay`.
     - Chưa làm: màu nhuộm lớp ô (`sqss.b(sqks.c(…))`) và nhân vật (`squ.a(sqks.b(…))`).
   - Gửi `c2s/1169` (`i32 x; i32 y; i32 state; u8 phím[5]`, `com.mh.sqnh.a` 0x164f624, gọi ở cuối `sqcf.a` với `sqlp.j` và `sqcf.e`) khi di chuyển, khoảng 100–145 ms một gói, không gửi khi đứng yên; hai gói state 0 khi dừng. [Đo gói]
-  - Unity: `PlatformBody` (games/Assets/Games/Core/World/PlatformBody.cs: nhảy, rơi, chạm đất, thang, bay và va tường khi bay sau cờ `Flying`), `DayNight` (pha và màu nhuộm), `MapView.Move` (tư thế, thang động tác 5), `MapView.Follow` (camera), `MapView.SetBackdropTint` (nhuộm nền theo giờ máy), `WorldScreen` (giữ lên/xuống để leo). Chưa làm: gửi `c2s/1169`, hình cánh, nhuộm lớp ô và nhân vật. `MapView.ShowHero` gọi `PlatformBody.Apply(nhân vật)`: tốc độ, lực nhảy theo cấp (`SetLevel`) và `Flying = wing ≠ 0` (bản ghi của remake giữ hình cánh đang mặc thay cho danh sách đồ; có cánh ⇔ có món loại 4). Nút nhảy cũng là phím lên (`sqla.c(−1)`, đổi thành 99 ở `sqla.a(IZ)I` 0x10c5d20; remake: `KeyFeed.Jump`, xem [phím ảo](#phím-ảo)). Cờ bay cho thú: `MapView.HeroFlies`; người khác: `PlatformBody.Flies(bản ghi)` (= `ao ≠ 0`). Người khác không chạy vật lý (vị trí nội suy từ `s2c/1262`), nên tốc độ theo cấp của họ không dùng tới.
+  - Unity: `PlatformBody` (games/Assets/Games/Core/Map/PlatformBody.cs: nhảy, rơi, chạm đất, thang, bay và va tường khi bay sau cờ `Flying`), `DayNight` (pha và màu nhuộm), `MapView.Move` (tư thế, thang động tác 5), `MapView.Follow` (camera), `MapView.SetBackdropTint` (nhuộm nền theo giờ máy), `WorldScreen` (giữ lên/xuống để leo). Chưa làm: gửi `c2s/1169`, hình cánh, nhuộm lớp ô và nhân vật. `MapView.ShowHero` gọi `PlatformBody.Apply(nhân vật)`: tốc độ, lực nhảy theo cấp (`SetLevel`) và `Flying = wing ≠ 0` (bản ghi của remake giữ hình cánh đang mặc thay cho danh sách đồ; có cánh ⇔ có món loại 4). Nút nhảy cũng là phím lên (`sqla.c(−1)`, đổi thành 99 ở `sqla.a(IZ)I` 0x10c5d20; remake: `KeyFeed.Jump`, xem [phím ảo](#phím-ảo)). Cờ bay cho thú: `MapView.HeroFlies`; người khác: `PlatformBody.Flies(bản ghi)` (= `ao ≠ 0`). Người khác không chạy vật lý (vị trí nội suy từ `s2c/1262`), nên tốc độ theo cấp của họ không dùng tới.
   - Cách đọc: chú thích từng lệnh `blr` theo bảng hàm `JNIEnv` (field, method lấy từ `GetFieldID/GetMethodID` lưu vào `cfields/cmethods`, chuỗi trong kho `string_pool` 0x3a23300, tên lớp từ `cstrings` mà `register_methods` tạo), rồi dựng lại gán ô nhớ ngăn xếp, gọi hàm và điều kiện theo từng khối (bản sao công cụ tạm: `scratchpad/unity-physics/tools/`, gitignore). Lời gọi `Call*Method` đi qua stub PLT của `JNIEnv_::Call…` (ví dụ `CallStaticIntMethod` 0x39e42f0), mảng qua `native_jvm::utils::baload/bastore`.
 
 - **Đi tới một con quái** = di chuyển đến khi hitbox nhân vật (trong bộ nhớ là field `Y`, `com.mh.sqlu`, 25×81 đơn vị client) chồng lên `sqiz.g` của quái. Không cần bấm gì. [Đo]
@@ -670,9 +670,9 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
 - Camera: mép trên = `m.b − (cao >> 1)` (xem [Toạ độ và di chuyển](#toạ-độ-và-di-chuyển)), nên y = 5 cho mép trên −242. Checklist 07 #5 ghi
   −218 (= 8 + 24 − 250, tức tâm hitbox); con số đó trái với `sqt.n = (c >> 1, d >> 1)` của camera nên Unity giữ công thức cũ.
 
-Unity (bước 4, 01/12): `Core/World/MapSpawn.cs` (`Client` = ⌈1,5n⌉, `Feet`, `Packet` là nghịch đảo dùng khi mock giữ chỗ sau trận,
+Unity (bước 4, 01/12): `Core/Map/MapSpawn.cs` (`Client` = ⌈1,5n⌉, `Feet`, `Packet` là nghịch đảo dùng khi mock giữ chỗ sau trận,
 `BeforeBattle`/`StartState`/`FacingRight` là `sqir.c`/`sqir.d`); `PlatformBody.Spawn` dựng ở trạng thái cho trước, không dò đất;
-`MapView` không còn vòng đặt sẵn (`MapViewSpec.SettleSteps` đã bỏ). Hằng ở `Core/Specs/SpawnSpec.cs`. Constructor cũ
+`MapView` không còn vòng đặt sẵn (`MapViewSpec.SettleSteps` đã bỏ). Hằng ở `Core/Map/SpawnSpec.cs`. Constructor cũ
 `new PlatformBody(lưới, x, y)` (dò đất ±20, không có thì rơi ngay) vẫn giữ cho các test cũ, không dùng cho bản đồ nữa.
 
 ### Đăng nhập: y = 5
@@ -789,6 +789,7 @@ REA tĩnh 03/12 (giả lập + trace, bằng chứng `captures/evidence-gate-wai
 | Có bản đồ (`s2c/11`) | `sqlf.a(sqjh, [[B)` đổi cảnh (`sqiq.d(1)`, cảnh mới một lần, không mờ) rồi `C.w()` → đăng `com.f.sqm` → `sqm.run` → `com.f.sqa.x()` → `sqjk.a()` (ẩn hộp chờ). Cảnh mới là `sqir` mới (`aa` = `q` = 0) | `sqlf.a` 0x114e308 (`w` 0x114efb0); `sqm.run` 0x2495e1c; `sqa.x` 0x24c5e98 (0x24c6084) |
 | Bị từ chối (`s2c/1256`) | server gốc từ chối cổng bằng `s2c/1256` (bảng trên). `com.f.sqv.run`: `sqlf.q()` → `C().A()`: `aa` thì `z()`; rồi `com.f.sqa.a(sqa, chữ)` → `i(String)`: `sqjk.a()` (ẩn hộp) và toast | `sqv.run` 0x249d144 (`q` 0x249d60c); `sqlf.q` 0x11327bc (`A` 0x1132b74); `sqa.i` 0x251c760 (captures/evidence-npcmenu-0212) |
 | Hết 10 s | `sqjk.act` cộng delta vào `h` (giây) và gọi `g()` khi `h ≥ i` (giả lập: dt 0,25 → khung 40, h = 10,0; dt 0,04 → khung 251): ẩn hộp rồi chạy `sqiz.run` → `sqir.z()` | `sqjk.act` 0x2db0874, `sqjk.g` 0x2db2d34, `sqiz.run` 0xec9c10 |
+| Bấm nút "Vào" (lệnh 101) | `sqag.b()` → `sqir.d(−1, 101)`, nhánh 101 của bảng nhảy (0xf5f708). Giả lập 04/12 (`emu/cmd101.py`, `cmd101.out`): **không xét `q`, không đổi `q`, không xét `aa`**. Theo thứ tự: `sqir.M()` (`aa` = 1, hộp chờ 10 s); `sqir.a(false)`; `sqcf.b()` (xoá cờ phím); `sqlp.f(0)` (đứng); gửi gói cổng `sqnh.b(sqin.o, mã)`; trả lệnh nút HUD (`sqag.a(sqd)`, `sqag.a(null, null)`). `sqir.a(Z)` chạy riêng chỉ gọi `sqlp.d(Z)` (`cmd101_aZ.out`), nên xoá cờ phím và đứng là của nhánh 101. Nên sau khi bị từ chối hay hết giờ mà vẫn đứng ở cổng (`q` = 1) thì phím không gửi nữa, nhưng bấm Vào vẫn gửi. `aa` = 1 thì nút đã ẩn (`sqir.g()`) và hộp modal chặn chạm | `sqir.d` 0xf5f5a8 (`sub w8, w21, 0x65` 0xf5f6e4, bảng 0x5c80e0) |
 | `sqir.z()` | `aa` = 0; `com.mh.b.sqa.i()` (bộ Tự động: `i && s` thì `j()`); `q` = (`N` ≠ null), còn đứng ở cổng thì phải bước ra rồi vào lại; `sqcf.b()` (xoá cờ phím); `sqlp.f(0)` (đứng); `sqir.a(true)` (`F` = 1); `N` còn và `!s` thì trả lệnh nút HUD của cổng (`sqag.a(y)`, `sqag.a(this, y)`) | `sqir.z` 0xf7abd0 (`aa` 0xf7adf8, `q` 0xf7b34c, `b()` 0xf7b82c, `f(0)` 0xf7bb2c, `a(Z)` 0xf7bcac) |
 
 Remake (Online): `WorldScreen.EnterServerGate` → `GateWait.Enter`: `RemoteWorld.FlushMove` rồi `UsePortal` (gói riêng của remake), hộp
@@ -802,7 +803,7 @@ Không làm hình đứng yên (dòng `F`).
 `sqjk.a()` → `sqjo.run` ẩn hộp **đang hiện** `e()` = `sqjk.m` (0x2dac340), kể cả hộp thay thế. Remake: `UiTimedWait.Show` ẩn hộp cũ không
 gọi timeout (đúng như game); `GateWait.Box` chỉ trả hộp khi nó còn là `UiTimedWait.Current`; `Arrived`/`Noticed` ẩn hộp đang hiện nếu cổng
 đã mở hộp. Test `GateWaitTests.A_second_timed_wait_replaces_the_gate_box_without_its_timeout_like_sqjn`,
-`New_map_after_a_replaced_box_clears_the_gate`. Chưa có: lệnh nút HUD "Vào" (`sqag`, checklist 07 #17b) và `com.mh.b.sqa.i()` (remake chưa có bộ
+`New_map_after_a_replaced_box_clears_the_gate`. Nút "Vào" (từ 04/12): `WorldScreen.PressGate` gọi `PlatformBody.DropKeyFlags`, `Stand` rồi `GateWait.Press` (gửi dù `Sent`, giữ nguyên `Sent`); test `GateWaitTests.Vao_button_*`. Chưa có: `com.mh.b.sqa.i()` (remake chưa có bộ
 Tự động đi đường của game). Offline giữ `IMapEventSource.EnterGate`.
 
 ## Đổi khu vực trong cùng map

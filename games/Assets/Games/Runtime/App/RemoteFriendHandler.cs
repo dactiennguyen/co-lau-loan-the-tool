@@ -1,5 +1,5 @@
 using System;
-using Games.Core.Net;
+using Games.Core.Friends;
 using Games.UI.Screens;
 
 namespace Games

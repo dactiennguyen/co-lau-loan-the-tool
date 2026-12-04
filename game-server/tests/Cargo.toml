@@ -13,6 +13,7 @@ game-core.workspace = true
 game-storage.workspace = true
 game-server.workspace = true
 game-admin.workspace = true
+game-public.workspace = true
 base64.workspace = true
 sha2.workspace = true
 tokio = { workspace = true, features = ["full"] }
@@ -129,6 +130,10 @@ path = "admin_config_http.rs"
 [[test]]
 name = "level_mail_tcp"
 path = "level_mail_tcp.rs"
+
+[[test]]
+name = "public_http"
+path = "public_http.rs"
 
 [[test]]
 name = "admin_jwt_http"

@@ -255,7 +255,7 @@ a {
   transform: translateY(-7px) rotate(-45deg);
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1199px) {
   .menu-btn {
     display: block;
   }
@@ -1251,6 +1251,18 @@ a.social:hover svg {
 .social.is-soon {
   opacity: 0.6;
 }
+/* Zalo dùng nguyên logo (ô xanh bo góc), không đặt trong ô kim cương. */
+.social-zalo::before {
+  content: none;
+}
+.social-zalo svg {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px var(--gold-400),
+    0 6px 14px -6px rgba(0, 0, 0, 0.8);
+}
 .header-social {
   margin-left: 14px;
 }
@@ -1904,12 +1916,16 @@ a.social:hover svg {
 .nav a {
   white-space: nowrap;
 }
-@media (min-width: 1081px) {
+@media (min-width: 1200px) {
   .nav {
     gap: 0;
   }
   .nav a:not(.btn-gold) {
-    padding: 10px 11px;
+    padding: 10px 8px;
+    font-size: 0.95rem;
+  }
+  .nav a.nav-register {
+    padding: 8px 14px;
   }
 }
 @media (max-width: 1400px) {
@@ -1918,3 +1934,430 @@ a.social:hover svg {
   }
 }
 
+
+/* ======================================================================
+   Đăng ký tài khoản (/dang-ky, RegisterForm.tsx) và các nút dẫn tới đó
+   ====================================================================== */
+.nav a.nav-register {
+  min-height: 40px;
+  padding: 8px 18px;
+  color: var(--cream);
+  border: 1.5px solid rgba(255, 231, 163, 0.55);
+  background: rgba(18, 15, 41, 0.45);
+}
+.nav a.nav-register:hover {
+  background: rgba(255, 231, 163, 0.14);
+}
+@media (max-width: 1199px) {
+  .nav a.nav-register {
+    min-height: 44px;
+  }
+}
+.download-register {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 22px;
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .download-register {
+    justify-content: center;
+  }
+}
+
+.register {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: calc(100svh - 68px);
+  padding-block: clamp(28px, 6vw, 72px);
+}
+.register-veil {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(18, 15, 41, 0.92), rgba(18, 15, 41, 0.55) 40%, rgba(18, 15, 41, 0.9));
+}
+.register-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 500px);
+  align-items: center;
+  gap: clamp(28px, 5vw, 64px);
+}
+.register-intro h1 {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  font-weight: 900;
+}
+.register-intro .lead {
+  color: var(--text);
+  max-width: 34em;
+}
+.register-art {
+  width: 100%;
+  height: auto;
+  margin-top: 28px;
+  border-radius: var(--radius);
+  border: 2px solid var(--gold-500);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.9);
+}
+.register-card {
+  padding: clamp(20px, 4vw, 32px);
+  border-radius: 22px;
+  border: 2px solid var(--gold-500);
+  background: linear-gradient(180deg, rgba(52, 33, 86, 0.94), rgba(26, 21, 56, 0.96));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 231, 163, 0.18),
+    0 4px 0 #6b3f12,
+    0 30px 60px -24px rgba(0, 0, 0, 0.9);
+}
+.register-note {
+  margin-bottom: 18px;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+.field + .field {
+  margin-top: 16px;
+}
+.field > label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--cream);
+}
+.field input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 231, 163, 0.35);
+  background: rgba(18, 15, 41, 0.72);
+  color: var(--text);
+  /* 16px trở lên: Safari iOS không tự phóng to khi chạm vào ô. */
+  font: inherit;
+  font-size: 1rem;
+  color-scheme: dark;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.field input::placeholder {
+  color: rgba(196, 188, 224, 0.55);
+}
+.field input:not([type="checkbox"]):hover {
+  border-color: rgba(255, 231, 163, 0.6);
+}
+.field input:not([type="checkbox"]):focus {
+  outline: none;
+  border-color: var(--gold-400);
+  box-shadow: 0 0 0 3px rgba(252, 208, 106, 0.3);
+}
+.is-sending .field input {
+  opacity: 0.7;
+}
+.field.has-error input:not([type="checkbox"]) {
+  border-color: #ff7a6b;
+}
+.field.has-error input:not([type="checkbox"]):focus {
+  box-shadow: 0 0 0 3px rgba(255, 122, 107, 0.3);
+}
+.field-hint,
+.field-error {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.field-hint {
+  color: var(--text-muted);
+}
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: #ffc2b8;
+  font-weight: 600;
+}
+.field-error svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: #ff7a6b;
+}
+.field > label.show-pw {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.show-pw input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold-500);
+  cursor: pointer;
+}
+.register-alert p {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 122, 107, 0.6);
+  background: rgba(216, 64, 47, 0.2);
+  color: #ffe0da;
+  font-weight: 600;
+}
+.register-submit {
+  width: 100%;
+  margin-top: 22px;
+}
+.register-submit:disabled {
+  cursor: progress;
+  filter: brightness(0.92);
+  transform: none;
+}
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(27, 21, 48, 0.3);
+  border-top-color: var(--ink);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.register-legal {
+  margin-top: 16px;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.register-legal a {
+  color: var(--gold-300);
+  text-underline-offset: 3px;
+}
+.register-done {
+  text-align: center;
+}
+.register-done h2 {
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 900;
+}
+.register-done h2:focus {
+  outline: none;
+}
+.register-done > p {
+  margin-top: 12px;
+}
+.register-done-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(180deg, #5fdcc2, var(--jade) 60%, #23806e);
+  box-shadow:
+    0 0 0 3px var(--gold-400),
+    0 12px 26px -10px rgba(63, 191, 166, 0.8);
+}
+.register-done-mark svg {
+  width: 34px;
+  height: 34px;
+}
+.register-name {
+  color: var(--gold-300);
+  overflow-wrap: anywhere;
+}
+.store-row.register-stores {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 22px 0 16px;
+  text-align: left;
+}
+@media (max-width: 900px) {
+  .register-inner {
+    grid-template-columns: 1fr;
+  }
+  .register-intro {
+    text-align: center;
+  }
+  .register-intro .lead {
+    margin-inline: auto;
+  }
+  .register-art {
+    display: none;
+  }
+  .register-card {
+    width: min(560px, 100%);
+    margin-inline: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* ---------- Đăng nhập, Tài khoản (/dang-nhap, /tai-khoan) ---------- */
+.auth-switch {
+  margin-top: 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.auth-switch a {
+  color: var(--gold-300);
+  text-underline-offset: 3px;
+}
+.register-done-actions {
+  display: grid;
+  gap: 12px;
+}
+.register-done-actions a {
+  width: 100%;
+}
+.register-inner.is-wide {
+  grid-template-columns: 1fr;
+}
+.register-inner.is-wide .register-intro {
+  text-align: center;
+}
+.register-inner.is-wide .register-intro .lead {
+  margin-inline: auto;
+}
+.acc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+  width: min(980px, 100%);
+  margin-inline: auto;
+}
+.acc-card {
+  padding: clamp(20px, 4vw, 30px);
+  border-radius: 22px;
+  border: 2px solid var(--gold-500);
+  background: linear-gradient(180deg, rgba(52, 33, 86, 0.94), rgba(26, 21, 56, 0.96));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 231, 163, 0.18),
+    0 4px 0 #6b3f12,
+    0 30px 60px -24px rgba(0, 0, 0, 0.9);
+}
+.acc-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.acc-card h2 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--gold-300);
+  letter-spacing: 0.02em;
+}
+.acc-char-name {
+  margin-top: 14px;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+  font-weight: 900;
+  color: var(--cream);
+  overflow-wrap: anywhere;
+}
+.acc-char-sub {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.acc-list {
+  margin: 18px 0 0;
+  display: grid;
+  gap: 0;
+}
+.acc-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.acc-row dt {
+  color: var(--text-muted);
+}
+.acc-row dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.acc-online {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: rgba(18, 15, 41, 0.55);
+  border: 1px solid var(--line);
+}
+.acc-online .acc-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #8a83a8;
+}
+.acc-online.is-on {
+  color: #b8f5e6;
+}
+.acc-online.is-on .acc-dot {
+  background: var(--jade);
+  box-shadow: 0 0 0 3px rgba(63, 191, 166, 0.3);
+}
+.acc-empty {
+  margin-top: 14px;
+  color: var(--text);
+}
+.acc-logout {
+  width: 100%;
+  margin-top: 20px;
+}
+.acc-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 160px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.spinner.spinner-gold {
+  border-color: rgba(255, 231, 163, 0.25);
+  border-top-color: var(--gold-400);
+}
+.acc-error {
+  width: min(520px, 100%);
+  margin-inline: auto;
+}
+.nav a.nav-login {
+  color: var(--gold-300);
+}
+@media (max-width: 760px) {
+  .acc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Thêm Đăng nhập + Đăng ký: menu gập từ 1199px (trước là 1080px), mục chữ gọn lại; icon mạng xã hội vẫn chỉ hiện trên 1400px. */
+.header-row {
+  gap: 12px;
+}

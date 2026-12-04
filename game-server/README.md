@@ -24,6 +24,7 @@ trường; mẫu là `.env.development.example`, `.env.production.example` (ché
 | `ahlt-admin` | build tại chỗ, target `development`: vite dev server (5180); `up --watch` chép `admin/src` vào nên sửa là trang tự tải lại | image Docker Hub (`ADMIN_IMAGE`), target `production`: nginx (8080) |
 | Cổng game | `127.0.0.1:GAME_PORT` | `GAME_BIND_IP:GAME_PORT` (mặc định 127.0.0.1; 0.0.0.0 cho người chơi từ Internet, chưa có TLS) |
 | Trang quản trị | `http://127.0.0.1:GAME_ADMIN_PORT` | như vậy nhưng trên máy chủ: `ssh -L 7780:127.0.0.1:7780 <máy chủ>` |
+| API công khai (đăng ký, đăng nhập trên web) | `http://127.0.0.1:GAME_PUBLIC_PORT/api/v1` (7781) | `PUBLIC_BIND_IP:GAME_PUBLIC_PORT` (luôn 127.0.0.1), Caddy đưa `<tên miền>/api/*` vào ([public-api.md](docs/rules/public-api.md)) |
 | PostgreSQL | mở `127.0.0.1:POSTGRES_PORT` (5434) cho `cargo run` / `cargo test` | không mở ra ngoài |
 | Swagger | bật | tắt (`GAME_ADMIN_SWAGGER=0`) |
 | Giới hạn theo IP | tắt (`0`): mọi kết nối từ máy vào container cùng IP cổng Docker | bật (8 kết nối, 3 đăng ký/giờ): từ ngoài vào Docker giữ IP thật |
@@ -35,9 +36,9 @@ Hai môi trường trên cùng một máy chủ: mỗi môi trường một thư
 
 ```text
 /opt/ahlt/production/   docker-compose.yml, docker-compose.production.yml, .env (từ .env.production.example;
-                        COMPOSE_PROJECT_NAME=ahlt-prod, image :latest, cổng 7777 / 7780)
+                        COMPOSE_PROJECT_NAME=ahlt-prod, image :latest, cổng 7777 / 7780 / 7781)
 /opt/ahlt/development/  docker-compose.yml, .env (từ .env.development.example, bỏ # các dòng máy chủ;
-                        COMPOSE_PROJECT_NAME=ahlt-dev, image :dev, cổng 17777 / 17780 / Postgres 15434)
+                        COMPOSE_PROJECT_NAME=ahlt-dev, image :dev, cổng 17777 / 17780 / 17781 / Postgres 15434)
 ```
 
 Cập nhật một môi trường: vào thư mục đó, `docker compose pull && docker compose up -d` (development thêm `--no-build`).
@@ -72,11 +73,14 @@ thêm `down -v`. Tên project compose là `game-server` (`name:` trong file), n�
   | `POSTGRES_PASSWORD` | (bắt buộc) | production dùng mật khẩu khác dev |
   | `GAME_ADMIN_SWAGGER`, `GAME_LOG_DAYS`, `GAME_CONNS_PER_IP`, `GAME_REGISTERS_PER_IP` | `1`, `60`, `0`, `0` / `0`, `60`, `8`, `3` | chuyển vào container (mục "Biến môi trường") |
   | `GAME_ADMIN_JWT_SECRET` | trống (khoá ngẫu nhiên mỗi lần chạy) | khoá ký access token của trang quản trị; trên máy chủ `deploy-vps.sh` tự sinh nếu chưa có |
+  | `GAME_PUBLIC_PORT`, `PUBLIC_BIND_IP` | `7781`, `127.0.0.1` | API công khai cho trang web; trên máy chủ `deploy-vps.sh` đặt 7781 (production) / 17781 (dev) và giữ 127.0.0.1 (server tin `X-Forwarded-For` của Caddy) |
+  | `GAME_PUBLIC_TRUST_PROXY`, `GAME_PUBLIC_REQUESTS_PER_MIN`, `GAME_PUBLIC_COOKIE_SECURE`, `GAME_PUBLIC_LOGIN_FAILS` | `1`, `10`, `1`, `10` | chuyển vào container ([public-api.md](docs/rules/public-api.md#biến-môi-trường)) |
+  | `GAME_PUBLIC_SESSION_SECRET` | trống (đăng nhập web tắt, đăng ký vẫn chạy) | khoá ký phiên đăng nhập trên web, ≥ 32 ký tự; trên máy chủ `deploy-vps.sh` tự sinh nếu chưa có |
 
   `DATABASE_URL` trong `game-server/.env` (cho `cargo run` / `cargo test`) phải khớp bản dev:
   `postgres://POSTGRES_USER:POSTGRES_PASSWORD@127.0.0.1:POSTGRES_PORT/POSTGRES_DB`.
 - Hai image, mỗi image hai target (target cuối, `production`, là mặc định của `docker build`):
-  - `ahlt-server` (`Dockerfile`; `.dockerignore` chỉ gửi `game-server/`): `development` build debug, `production` build release; chạy trên `debian:bookworm-slim` với file chạy và `data/`, user thường. Cổng game 7777; cổng API quản trị 7780 chỉ trong mạng của compose.
+  - `ahlt-server` (`Dockerfile`; `.dockerignore` chỉ gửi `game-server/`): `development` build debug, `production` build release; chạy trên `debian:bookworm-slim` với file chạy và `data/`, user thường. Cổng game 7777; cổng API quản trị 7780 chỉ trong mạng của compose; cổng API công khai 7781 (compose mở ra `127.0.0.1:GAME_PUBLIC_PORT`).
   - `ahlt-admin` (`admin/Dockerfile`): `development` chạy `npm run dev` (vite, proxy theo `ADMIN_API_UPSTREAM`); `production` build `admin/dist` rồi phát bằng nginx (không root, 8080); `/api/` và `/swagger` chuyển sang `ADMIN_API_UPSTREAM` (mặc định `http://game-server:7780`, tên dò lại qua `ADMIN_DNS_RESOLVER` mỗi 10 giây nên server khởi động lại không cần khởi động lại admin), đường dẫn khác trả `index.html`; trang tĩnh có CSP, `X-Frame-Options: DENY`, `nosniff` như khi server tự phát giao diện.
 - Dev dùng chung database `game` với `cargo run` / `cargo test` trên máy (cùng container Postgres). Đang chạy `cargo test` với `TEST_DATABASE_URL` trỏ vào database này thì nên dừng container server trước.
 - Trong container server nghe `0.0.0.0` nhờ `GAME_BIND_ANY=1`; compose quyết định cổng mở ra đâu (dev luôn `127.0.0.1`).
@@ -115,6 +119,9 @@ File `.env` của từng thư mục chỉ tạo trên máy chủ, không đi qua
 - `.env` cũ còn `GAME_ADMIN_TOKEN`: bỏ dòng đó (bản cũ lưu `.env.bak-<giờ>`) và, nếu chưa có `GAME_ADMIN_USER`, thêm
   `GAME_ADMIN_USER=admin` với `GAME_ADMIN_PASSWORD` = secret `GAME_ADMIN_SEED_PASSWORD` (≥ 12 ký tự; không có thì ngẫu
   nhiên). Database đã có tài khoản quản trị thì sau mỗi lần deploy script xoá `GAME_ADMIN_USER` / `GAME_ADMIN_PASSWORD`.
+- Chưa có `GAME_PUBLIC_SESSION_SECRET`: sinh 32 byte ngẫu nhiên ngay trên máy chủ (như `GAME_ADMIN_JWT_SECRET`, không
+  in ra); xoá dòng đó rồi deploy là đổi khoá, mọi phiên đăng nhập trên web hết dùng. Mỗi lần deploy đặt lại
+  `GAME_PUBLIC_PORT` (7781 production, 17781 development) và `PUBLIC_BIND_IP=127.0.0.1`.
 - Chưa có `WEB_IMAGE` / `WEB_PORT`: thêm, image lấy theo `SERVER_IMAGE` (`ahlt-server` → `ahlt-web`), cổng 3000
   (production) và 13000 (development), khớp `deploy/Caddyfile`.
 
@@ -122,9 +129,9 @@ Tên miền (`deploy/Caddyfile`; mỗi tên cần bản ghi A trỏ về máy ch
 
 | Tên miền | Môi trường | Vào |
 |---|---|---|
-| `anhhungloanthe.com` (`www.` chuyển hướng về đây) | production | web, cổng 3000 |
+| `anhhungloanthe.com` (`www.` chuyển hướng về đây) | production | web, cổng 3000; `/api/*` vào API công khai, cổng 7781 |
 | `admin.anhhungloanthe.com` | production | trang quản trị, cổng 7780 |
-| `dev.anhhungloanthe.com` | development | web, cổng 13000 (header `X-Robots-Tag: noindex`) |
+| `dev.anhhungloanthe.com` | development | web, cổng 13000 (header `X-Robots-Tag: noindex`); `/api/*` vào cổng 17781 |
 | `admin-dev.anhhungloanthe.com` | development | trang quản trị, cổng 17780 |
 
 ### Server
@@ -155,7 +162,16 @@ GAME_ADMIN_UI=../admin/dist cargo run                        # mở http://127.0
 | `GAME_ADMIN_SWAGGER` | `0` tắt Swagger UI (`http://127.0.0.1:7780/swagger/`, mặc định bật) |
 | `GAME_ADMIN_JWT_SECRET` | khoá ký access token (JWT) của trang quản trị, ≥ 32 ký tự (`openssl rand -hex 32`). Không đặt thì mỗi lần khởi động dùng khoá ngẫu nhiên (trang quản trị tự làm mới token bằng refresh token) |
 | `GAME_LOG_DAYS` | số ngày giữ lịch sử trận và nhận, mất đồ (mặc định 60; docs/rules/admin.md#lịch-sử-trận-và-đồ) |
-| `GAME_BIND_ANY` | `1` cho cổng game và cổng quản trị nghe ngoài loopback; chỉ dùng trong Docker (image đặt sẵn), nơi compose chỉ mở cổng ra `127.0.0.1` |
+| `GAME_BIND_ANY` | `1` cho cổng game, cổng quản trị và cổng API công khai nghe ngoài loopback; chỉ dùng trong Docker (image đặt sẵn), nơi compose chỉ mở cổng ra `127.0.0.1` |
+
+API công khai cho trang web (đăng ký, đăng nhập, xem tài khoản; cổng riêng, chỉ loopback, không dính gì tới API quản
+trị; chi tiết ở [public-api.md](docs/rules/public-api.md)):
+
+```sh
+GAME_PUBLIC_ADDR=127.0.0.1:7781 \
+GAME_PUBLIC_SESSION_SECRET="$(openssl rand -hex 32)" cargo run       # thêm GAME_PUBLIC_COOKIE_SECURE=0 nếu web không ở 127.0.0.1
+(cd ../web && npm run dev)                                            # next dev chuyển /api/* vào 127.0.0.1:7781
+```
 
 ### Biến môi trường
 
@@ -171,8 +187,9 @@ Server đọc tham số dòng lệnh, rồi biến môi trường, rồi file `.
 | `GAME_BIND_ANY` | `0` | `0/1`, `true/false`, `on/off`, `yes/no`; chỉ dùng trong Docker |
 | `GAME_LOG_DAYS` | `60` | số nguyên 1–3650 |
 | `GAME_ADMIN_ADDR`, `GAME_ADMIN_USER`, `GAME_ADMIN_PASSWORD`, `GAME_ADMIN_UI`, `GAME_ADMIN_SWAGGER`, `GAME_ADMIN_JWT_SECRET` | không mở cổng quản trị | bảng trên; tên và mật khẩu đặt cùng nhau, `GAME_ADMIN_UI` phải có `index.html`, `GAME_ADMIN_SWAGGER` như `GAME_BIND_ANY`, `GAME_ADMIN_JWT_SECRET` ≥ 32 ký tự |
+| `GAME_PUBLIC_ADDR`, `GAME_PUBLIC_TRUST_PROXY`, `GAME_PUBLIC_REQUESTS_PER_MIN`, `GAME_PUBLIC_SESSION_SECRET`, `GAME_PUBLIC_COOKIE_SECURE`, `GAME_PUBLIC_LOGIN_FAILS` | không mở API công khai | [public-api.md](docs/rules/public-api.md#biến-môi-trường); `GAME_PUBLIC_ADDR` như `GAME_SERVER_ADDR`, cờ như `GAME_BIND_ANY`, số nguyên không âm, khoá ≥ 32 ký tự |
 | `GAME_CONNS_PER_IP` … `GAME_LIMIT_LOOPBACK` | [limits.md](docs/rules/limits.md) | số nguyên không âm |
-| `GAME_PORT`, `GAME_ADMIN_PORT`, `SERVER_IMAGE`, `ADMIN_IMAGE` | `7777`, `7780`, `ahlt-server`, `ahlt-admin` | chỉ `docker-compose.yml` ở gốc repo dùng (cổng mở ra máy, image) |
+| `GAME_PORT`, `GAME_ADMIN_PORT`, `GAME_PUBLIC_PORT`, `PUBLIC_BIND_IP`, `SERVER_IMAGE`, `ADMIN_IMAGE` | `7777`, `7780`, `7781`, `127.0.0.1`, `ahlt-server`, `ahlt-admin` | chỉ `docker-compose.yml` ở gốc repo dùng (cổng mở ra máy, image) |
 
 Client mẫu, trong terminal khác (đăng ký, đăng nhập, tạo nhân vật, vào game, đi bộ tới NPC, làm nhiệm vụ đầu):
 
@@ -235,12 +252,15 @@ game-server/
       src/accounts.rs   tài khoản quản trị: băm PBKDF2, tài khoản đầu tiên, tạo, khoá, đặt lại mật khẩu
       src/view.rs, actions.rs, events.rs   API xem; lệnh ghi có lịch sử; boss, kiểm world.toml, mô phỏng
       src/config.rs, drops.rs, shops.rs, server_events.rs   cấu hình sửa lúc chạy; xem trước đồ rơi; NPC cho cửa hàng; sự kiện và lịch
-    bin/              game-bin: file chạy `game-server` (src/main.rs), mở cổng game và cổng quản trị trong một tiến trình; src/config.rs đọc và kiểm biến môi trường, .env
+    public/           game-public: API công khai cho trang web (axum) ở cổng riêng: đăng ký, đăng nhập (cookie JWT), /me; docs/rules/public-api.md
+      src/lib.rs        Config (GAME_PUBLIC_*), router; api.rs envelope + lỗi JSON; ip.rs IP thật, request/phút, lần sai
+      src/register.rs, account.rs, session.rs   đăng ký; đăng nhập, /me, đăng xuất; token và cookie
+    bin/              game-bin: file chạy `game-server` (src/main.rs), mở cổng game, cổng quản trị và API công khai trong một tiến trình; src/config.rs đọc và kiểm biến môi trường, .env
   tests/              game-tests: mọi test TCP (server thật, client qua socket), common/, sample-world.toml
   tools/              script sinh dữ liệu (world-from-data.py, shops-from-docs.py, items-from-data.py, items-catalog.py, skills-to-toml.py…)
 ```
 
-Hướng phụ thuộc: `core` không dùng crate nào của project; `i18n` và `storage` dùng `core`; `server` dùng cả bốn; `admin` dùng `server` (chỉ API công khai và `admin_support`), `server` không biết gì về `admin`; `bin` ghép `server` và `admin`; `tests` chỉ dùng API công khai. Compiler giữ ranh giới này: luật trong `core` không gọi được mạng hay database.
+Hướng phụ thuộc: `core` không dùng crate nào của project; `i18n` và `storage` dùng `core`; `server` dùng cả bốn; `admin` dùng `server` (chỉ API công khai và `admin_support`), `server` không biết gì về `admin`; `public` dùng `server` (chỉ API công khai), không dùng `admin`; `bin` ghép `server`, `admin` và `public`; `tests` chỉ dùng API công khai. Compiler giữ ranh giới này: luật trong `core` không gọi được mạng hay database.
 
 | Muốn sửa | Ở đâu |
 |---|---|
@@ -490,6 +510,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Tính năng | File |
 |---|---|
 | Tài khoản: form đăng ký, mật khẩu | [accounts.md](docs/rules/accounts.md) |
+| API công khai cho trang web: đăng ký, đăng nhập (cookie phiên), xem tài khoản, giới hạn, IP thật sau Caddy | [public-api.md](docs/rules/public-api.md) |
 | Nhân vật: tạo, cấp và EXP, tiềm năng, chỉ số theo hệ, học kỹ năng | [characters.md](docs/rules/characters.md) |
 | Thế giới, di chuyển, lưới bản đồ | [movement.md](docs/rules/movement.md) |
 | Định dạng `data/world.toml` và giới hạn kiểm lúc khởi động | [world-data.md](docs/rules/world-data.md) |

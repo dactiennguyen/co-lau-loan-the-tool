@@ -1,5 +1,3 @@
-using Games.Core.Specs;
-
 namespace Games.Core.Art
 {
     public struct CharacterLook

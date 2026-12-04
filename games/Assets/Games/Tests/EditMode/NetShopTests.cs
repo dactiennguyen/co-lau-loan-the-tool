@@ -4,9 +4,9 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using Games.Core.Auth;
 using Games.Core.Items;
+using Games.Core.Map;
 using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Shop;
 using NUnit.Framework;
 
 namespace Games.Tests

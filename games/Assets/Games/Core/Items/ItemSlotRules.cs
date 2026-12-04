@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Specs;
-using ActionQuantity = Games.Core.Specs.ItemActionSpec.Quantity;
+using ActionQuantity = Games.Core.Items.ItemActionSpec.Quantity;
 
 namespace Games.Core.Items
 {

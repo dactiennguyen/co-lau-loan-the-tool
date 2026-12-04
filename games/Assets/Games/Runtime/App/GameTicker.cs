@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
 using UnityEngine;
 
 namespace Games
@@ -13,7 +12,12 @@ namespace Games
     {
         static readonly TickPhase[] Order = { TickPhase.Input, TickPhase.Hero, TickPhase.Mobs, TickPhase.Fx };
 
-        public static GameTicker Main { get; } = new GameTicker(MapAttack.AdvanceFrame);
+        /// <summary>Vòng khung của cả game (GameApp.Update gọi <see cref="Advance()"/>), như <c>Time</c> của Unity: một cho cả tiến
+        /// trình; mỗi tick bước <see cref="MapTicks"/>.</summary>
+        public static GameTicker Main { get; } = new GameTicker(stepsMapTicks: true);
+
+        /// <summary>Bộ đếm tick của bản đồ (<c>sqir</c>); chỉ <see cref="Main"/> bước nó theo vòng khung.</summary>
+        public MapTicks MapTicks { get; } = new MapTicks();
 
         readonly Dictionary<TickPhase, List<Action>> _listeners = new Dictionary<TickPhase, List<Action>>();
         readonly List<Action> _running = new List<Action>();
@@ -33,6 +37,8 @@ namespace Games
             foreach (TickPhase p in Order) _listeners[p] = new List<Action>();
             _listeners[TickPhase.Step] = new List<Action>();
         }
+
+        GameTicker(bool stepsMapTicks) : this() => _step = stepsMapTicks ? MapTicks.Advance : (Action)null;
 
         public static long TickAt(float seconds) => (long)Mathf.Floor(seconds / PhysicsSpec.Tick);
 

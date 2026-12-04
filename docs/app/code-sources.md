@@ -589,7 +589,7 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
 - `public sealed class PacketWriter` (dòng 45)
   > Ghi dữ liệu một gói theo cùng quy ước với <see cref="PacketReader"/>.
 
-## Core/World/DayNight.cs
+## Core/Map/DayNight.cs
 
 - `public static class DayNight` (dòng 25)
   > Ngày đêm của bản đồ, đọc trong code game 1.1.2 (docs/app/events/06-map-mobs.md#ngày-đêm):
@@ -632,7 +632,7 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
   > Màu nhuộm ảnh nền như sqir.e(sqst.a()) tại thời điểm Unix <paramref name="unixMillis"/>: giờ UTC+7, cài đặt
   > <paramref name="timeOfDay"/>, cờ bậc tài nguyên <paramref name="enabled"/>. −1 là không nhuộm.
 
-## Core/World/MapAttack.cs
+## Core/Map/MapAttack.cs
 
 - `public static class MapAttack` (dòng 21)
   > Nút tấn công (chém) trên bản đồ như game 1.1.2 (docs/app/events/06-map-mobs.md#tấn-công, docs/app/character-sprites.md#chém).
@@ -715,7 +715,7 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
   > (1349, 792), Lái Buôn (840, 600), Vệ Binh Lê Dũng (1727, 984), Thành Chủ Nguyễn Khang (2184, 600), Pháp sư (1044, 744); tức
   > góc trên-trái hộp 64 × 48 của s2c/11 (chỗ chân MapPlace trừ (32, 48)) nhân 1,5, làm tròn lên. Khớp cả 7 NPC. [Đo Frida]
 
-## Core/World/MapData.cs
+## Core/Map/MapData.cs
 
 - `public sealed class MapData` (dòng 12)
   > Một bản đồ như server gửi trong gói Map (opcode 14, game-server/README.md): mã, tên, cỡ, chỗ đứng của nhân vật, NPC,
@@ -750,7 +750,7 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
 - `public static class MapPacket` (dòng 113)
   > Gói Map của server (opcode 14), đọc và ghi theo đúng thứ tự trong game-server/src/server/mod.rs (map_body).
 
-## Core/World/MapEntities.cs
+## Core/Map/MapEntities.cs
 
 - `public static class MapEntityDraw` (dòng 13)
   > Lớp vẽ vật trên bản đồ (NPC, biển, cổng, quái) nằm thấp hơn lớp ô <see cref="Drop"/> đơn vị: Frida 30/11 (M1 khu 0,
@@ -914,7 +914,7 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
 - `public static float ButtonX(float stageWidth, int buttons, int index)` (dòng 355)
   > Mép trái nút thứ <paramref name="index"/> (từ trái màn).
 
-## Core/World/PlatformBody.Attack.cs
+## Core/Map/PlatformBody.Attack.cs
 
 - `public sealed partial class PlatformBody` (dòng 4)
   > Trạng thái chém (sqlp.j = 4) của <see cref="PlatformBody"/>; luật và địa chỉ ở <see cref="MapAttack"/>.
@@ -929,7 +929,7 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
   > Một tick của trạng thái 4: sqcf.a không đi, không rơi (không có nhánh cho 4); sqlp.a_() thấy hoạt ảnh hết bảng (sqci.c_())
   > thì sqlp.f(0). Hết bảng sau <see cref="MapAttack.Ticks"/> tick.
 
-## Core/World/PlatformBody.cs
+## Core/Map/PlatformBody.cs
 
 - `public enum MoveState` (dòng 6)
   > Trạng thái di chuyển, đánh số như trường state của gói c2s/1169, s2c/1262 và sqlp.j của game.
@@ -1117,7 +1117,7 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
   > Mặt đứng cao nhất có y trong [<paramref name="from"/>, <paramref name="to"/>] ở cột x: mép trên ô đất, hoặc mặt dốc trong ô
   > (dốc lên bên phải: đáy ô − (x − mép trái); dốc xuống bên phải: đỉnh ô + (x − mép trái)). Không có thì null.
 
-## Core/World/StickSectors.cs
+## Core/Controls/StickSectors.cs
 
 - `public static class StickSectors` (dòng 20)
   > Joystick của game (com.g.t.sqct, game 1.1.2) là joystick số: hướng đẩy rơi vào một trong 8 cung, mỗi cung bật một nhóm
@@ -2470,7 +2470,7 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
   > Thời gian thông báo và giữ quái đứng (giây), bằng thời gian toast mặc định.
 - `public bool PoseAttack(int ticks) => view != null && view.PoseAttack(ticks);` (dòng 14)
   > MOCK (UiMock "attack:"): bấm chém rồi chạy <paramref name="ticks"/> tick, dừng ở bước đó để chụp. False khi không chém được.
-- `public Games.Core.World.MoveState PoseJump(int ticks)` (dòng 17)
+- `public Games.Core.Map.MoveState PoseJump(int ticks)` (dòng 17)
   > MOCK (UiMock "jump:N"): nhảy rồi dừng sau N tick để chụp tư thế.
 - `free = true;` (dòng 21)
   > Dừng vật lý sau khi đặt tư thế (như camera đặt tay): Update không cho nhân vật rơi tiếp trước lúc chụp.

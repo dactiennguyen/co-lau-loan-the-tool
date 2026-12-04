@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Games.Core.Mail;
+using Games.Core.Market;
 using Games.Core.Net;
 using NUnit.Framework;
 

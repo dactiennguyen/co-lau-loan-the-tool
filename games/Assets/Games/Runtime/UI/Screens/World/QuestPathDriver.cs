@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Games.Controls;
-using Games.Core.World;
+using Games.Core.Map;
+using Games.Core.Quest;
 using UnityEngine;
 
 namespace Games.UI.Screens

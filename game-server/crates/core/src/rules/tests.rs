@@ -191,3 +191,42 @@ fn civil_dates_from_days() {
         }
     );
 }
+
+/// Ô bị lỗi đi kèm câu báo, theo thứ tự các ô (trang web hiện dưới đúng ô).
+#[test]
+fn the_first_bad_field_comes_with_its_message() {
+    let ok = || RegisterForm {
+        username: "tester_01".into(),
+        password: "secret1".into(),
+        confirm: "secret1".into(),
+        full_name: "Nguyễn Văn An".into(),
+        birth_date: "2000-01-15".into(),
+        email: "nguyenvanan@gmail.com".into(),
+    };
+    type Case = (fn(&mut RegisterForm), Field, &'static str);
+    let cases: [Case; 6] = [
+        (|f| f.username = "ab".into(), Field::Username, "username"),
+        (|f| f.password = "123".into(), Field::Password, "password"),
+        (|f| f.confirm = "khac123".into(), Field::Confirm, "confirm"),
+        (|f| f.full_name = " ".into(), Field::FullName, "fullName"),
+        (
+            |f| f.birth_date = "2030-01-01".into(),
+            Field::Birthday,
+            "birthday",
+        ),
+        (|f| f.email = "a@yahoo.com".into(), Field::Email, "email"),
+    ];
+    for (bad, field, key) in cases {
+        let mut f = ok();
+        bad(&mut f);
+        let (got, msg) = check_register_field(&f, TODAY).expect("có lỗi");
+        assert_eq!((got, got.key()), (field, key));
+        assert_eq!(check_register(&f, TODAY), Some(msg));
+    }
+    // Hai ô cùng sai: báo ô đứng trước.
+    let mut f = ok();
+    f.email = String::new();
+    f.username = String::new();
+    assert_eq!(check_register_field(&f, TODAY).unwrap().0, Field::Username);
+    assert_eq!(check_register_field(&ok(), TODAY), None);
+}

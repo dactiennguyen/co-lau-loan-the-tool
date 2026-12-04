@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Art;
-using Games.Core.Battle;
+using Games.Core.Battle.Rules;
 using Games.Core.Items;
 using Games.UI.Specs;
 using UnityEngine;

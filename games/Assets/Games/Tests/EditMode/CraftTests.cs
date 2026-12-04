@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using Games.Core.Craft;
 using Games.Core.Items;
 using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Smith;
 using NUnit.Framework;
 
 namespace Games.Tests

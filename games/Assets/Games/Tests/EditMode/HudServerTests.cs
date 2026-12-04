@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using Games.Core.Art;
 using Games.Core.Auth;
+using Games.Core.Character;
 using Games.Core.Items;
 using Games.Core.Net;
-using Games.Core.Specs;
+using Games.Core.Quest;
 using Games.UI;
 using Games.UI.Screens;
 using NUnit.Framework;

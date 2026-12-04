@@ -1,5 +1,4 @@
-using Games.Core.Battle;
-using Games.Core.Specs;
+using Games.Core.Battle.Rules;
 
 namespace Games.UI.Screens
 {

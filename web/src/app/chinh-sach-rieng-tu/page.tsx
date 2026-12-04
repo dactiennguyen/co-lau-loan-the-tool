@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GameIcon } from "@/components/GameIcon";
-import { AGE_RATING, CONTACT_EMAIL, GAME, SOCIALS } from "@/lib/game";
+import { AGE_RATING, CONTACT_EMAIL, GAME, REGISTER_PATH, SOCIALS } from "@/lib/game";
 
 /**
  * Chính sách quyền riêng tư (link cho App Store Connect, TestFlight, Google Play). Nội dung theo đúng những gì game và
  * server đang làm: bảng accounts (game-server/crates/storage/migrations), lịch sử trận/đồ GAME_LOG_DAYS (60 ngày), số
- * người online 90 ngày, chat không lưu, Crashlytics chỉ bản thường Android/iOS (games/README.md mục "Báo crash"). Đổi
- * cách thu dữ liệu thì sửa trang này và ngày cập nhật.
+ * người online 90 ngày, chat không lưu, Crashlytics chỉ bản thường Android/iOS (games/README.md mục "Báo crash"), đăng
+ * ký trên web (/dang-ky, game-server/docs/rules/public-api.md) thu như trong game. Đổi cách thu dữ liệu thì sửa trang
+ * này và ngày cập nhật.
  */
-const UPDATED = "03/12/2026";
+const UPDATED = "04/12/2026";
 
 export const metadata: Metadata = {
   title: `Chính sách quyền riêng tư | ${GAME.name}`,
@@ -68,6 +69,10 @@ export default function PrivacyPage() {
         <section aria-labelledby="thu-gi">
           <h2 id="thu-gi">1. Dữ liệu chúng tôi thu</h2>
           <h3>Khi bạn đăng ký</h3>
+          <p>
+            Đăng ký trong game hay trên trang <Link href={REGISTER_PATH}>Đăng ký</Link> của trang web này thu đúng cùng những thông tin
+            dưới đây và tạo cùng một loại tài khoản; trang web gửi thẳng tới máy chủ game, không lưu lại gì trên trình duyệt.
+          </p>
           <ul>
             <li>Tên đăng nhập.</li>
             <li>
@@ -87,8 +92,9 @@ export default function PrivacyPage() {
               Tin nhắn chat chỉ được chuyển tới người chơi khác lúc đó; máy chủ <strong>không lưu</strong> nội dung chat.
             </li>
             <li>
-              Địa chỉ IP dùng để kết nối và giới hạn số kết nối từ một nơi. IP không ghi vào cơ sở dữ liệu, chỉ có thể xuất hiện trong
-              nhật ký kỹ thuật của máy chủ (khi kết nối bị đóng), nhật ký này tự ghi đè sau một thời gian ngắn.
+              Địa chỉ IP dùng để kết nối và giới hạn số kết nối, số lần đăng ký (trong game và trên web) từ một nơi. IP không ghi vào cơ
+              sở dữ liệu, chỉ được giữ trong bộ nhớ máy chủ để đếm và có thể xuất hiện trong nhật ký kỹ thuật của máy chủ (khi kết nối
+              bị đóng, khi đăng ký trên web), nhật ký này tự ghi đè sau một thời gian ngắn.
             </li>
           </ul>
           <h3>Báo lỗi (chỉ bản Android và iOS)</h3>
@@ -106,7 +112,10 @@ export default function PrivacyPage() {
             gửi đi đâu khác. Game cũng lưu cài đặt và dữ liệu hình ảnh tải về trên máy.
           </p>
           <h3>Trang web</h3>
-          <p>Trang web không dùng cookie theo dõi, không có công cụ phân tích hay quảng cáo, không có form thu thông tin.</p>
+          <p>
+            Trang web không dùng cookie theo dõi, không có công cụ phân tích hay quảng cáo. Form duy nhất là form đăng ký tài khoản
+            game: thông tin bạn điền chỉ dùng để tạo tài khoản như khi đăng ký trong game (mục &quot;Khi bạn đăng ký&quot;).
+          </p>
         </section>
 
         <section aria-labelledby="dung-de">

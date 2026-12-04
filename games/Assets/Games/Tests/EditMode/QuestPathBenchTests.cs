@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
-using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
+using Games.Core.Quest;
 using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
@@ -32,7 +31,7 @@ namespace Games.Tests
 
         static (PlatformBody body, KeyFeed keys) Spawn(MapLayout layout, float x, float y)
         {
-            PlatformBody body = PlatformBody.Spawn(layout, x, y, MapSpawn.StartState);
+            PlatformBody body = PlatformBody.Spawn(layout, x, y, new ReturnPose().StartState);
             var keys = new KeyFeed();
             keys.Down = code =>
             {
@@ -63,7 +62,6 @@ namespace Games.Tests
 
         static (PlatformBody, KeyFeed) SpawnServer(MapLayout layout, int sx, int sy)
         {
-            MapSpawn.Reset();
             (int px, int py) = MapSpawn.FromServerFeet(sx, sy);
             (float fx, float fy) = MapSpawn.Feet(px, py);
             return Spawn(layout, fx, fy);

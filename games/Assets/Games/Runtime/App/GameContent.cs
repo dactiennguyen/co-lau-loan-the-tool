@@ -31,9 +31,11 @@ namespace Games
         /// Dữ liệu đã tải và nạp xong phần màn splash cần (<see cref="ContentUpdater"/>); trong Editor luôn có. Trước lúc đó
         /// <see cref="Load{T}"/> trả null (không tải ngầm), nên màn tải chỉ dùng ảnh trong bản cài.
         /// </summary>
-        public static bool Ready { get; private set; } = Application.isEditor;
+        public static bool Ready => _ready;
 
-        internal static void MarkReady() => Ready = true;
+        static bool _ready = Application.isEditor;
+
+        internal static void MarkReady() => _ready = true;
 
         /// <summary>Bộ ảnh nạp nền bị lỗi, chưa nạp lại (<see cref="RetryFailed"/>).</summary>
         static readonly HashSet<string> Failed = new HashSet<string>();

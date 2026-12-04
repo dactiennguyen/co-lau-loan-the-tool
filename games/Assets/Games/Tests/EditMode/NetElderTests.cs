@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using Games.Core.Auth;
+using Games.Core.Character;
+using Games.Core.Map;
 using Games.Core.Net;
+using Games.Core.Welfare;
 using NUnit.Framework;
 
 namespace Games.Tests

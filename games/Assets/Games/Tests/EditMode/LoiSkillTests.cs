@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using Games.Core.Art;
-using Games.Core.Battle;
-using Games.Core.Specs;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
+using Games.Core.Skills;
 using Games.Dev;
 using Games.UI.Screens;
 using NUnit.Framework;

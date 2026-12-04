@@ -82,7 +82,7 @@ từ code đã đọc ở [map-entities](map-entities.md#quái-sqkf-sqkg) (đị
 
 ## Bản Unity
 
-`MobWalker` (`games/Assets/Games/Core/World/MapEntities.cs`) làm đúng A0, B, hàng dò (`RowLift` 7), cột dò, ô mở = 0 hoặc 2, kẹp mép. Khác:
+`MobWalker` (`games/Assets/Games/Core/Map/MapEntities.cs`) làm đúng A0, B, hàng dò (`RowLift` 7), cột dò, ô mở = 0 hoặc 2, kẹp mép. Khác:
 
 - `MobView` nhân tốc độ với `MapEntityViewSpec.Ticks.MobSpeedScale = 0.75` → 2,25 / 3 / 4,5 đơn vị/tick. Code và video không có hệ số
   này (video 4,0/tick = d(3)); Frida thấy `A − A0` luôn chia hết cho `i`.

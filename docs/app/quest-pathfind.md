@@ -144,7 +144,7 @@ Mỗi lần vẽ (`sqmk.b`):
    Khung: `sqmk.a()` cắt `pointer_arrow` (56 × 616 ở bậc 2) thành `sqh.c(cao, rộng)` = 11 khung 56 × 56 dọc, khung =
    `floor(d / 0,08) mod 11` (`sqh.a(FFI)I` 0x1d63dd8), `d` quấn ở 0,88. Không nhấp nháy, không mờ dần.
 
-Bản làm lại: `Core/World/QuestArrow.cs` (toán, trạng thái `e`, đồng hồ), `Core/Specs/QuestArrowSpec.cs` (hằng),
+Bản làm lại: `Core/Quest/QuestArrow.cs` (toán, trạng thái `e`, đồng hồ), `Core/Quest/QuestArrowSpec.cs` (hằng),
 `Runtime/UI/Screens/World/MapView.QuestArrow.cs` (vẽ trong lớp `World`, sau nhân vật; gọi từ `MapView.Layout` mỗi khung), ảnh
 `MapEntityArt.questArrow` = `GameAssets/unclassified/pointer_arrow.png`. `WorldScreen.LatchInput` chép `WorldHud.PlayVisible`
 (`sqlf.p`) vào `MapView.QuestArrowHud`. Test `QuestArrowTests` (số mẫu từ giả lập: elip, góc, y trên đầu, lề 48/16, khung).
@@ -160,11 +160,11 @@ Còn mở: thứ tự vẽ so với bóng chat, số nổi (game vẽ mũi tên 
 | Phần | File | Theo |
 |---|---|---|
 | Gói QuestGoals (S2C 27): chỗ, loại, đích | `packets/quests.rs` `quest_goals_body`, `goal`; `WorldMessages.QuestGoals/ApplyGoals`; `RemoteWorld`; `QuestStepInfo` | s2c/39 `npcId`; `sqpo.f/g` |
-| Bắt đầu, dừng, tick | `Core/World/QuestPath.cs` | `sqa.a(sqpo)`, `e()`, `a(sqir)` |
-| Hằng, chuỗi | `Core/Specs/QuestPathSpec.cs` | `com.mh.b.sqe` |
+| Bắt đầu, dừng, tick | `Core/Quest/QuestPath.cs` | `sqa.a(sqpo)`, `e()`, `a(sqir)` |
+| Hằng, chuỗi | `Core/Quest/QuestPathSpec.cs` | `com.mh.b.sqe` |
 | Chạm bảng, huỷ, bấm phím mỗi tick | `Runtime/UI/Screens/World/QuestPathDriver.cs`, `WorldScreen.Path.cs`, `WorldScreen.LatchInput/StepHero` | `sqeb.j()`, `sqd`, `sqa.a(sqir, sqlp, int)` |
 | Chạm có trên bảng không | `WorldHud.PointerOnQuestPanel` (EventSystem raycast, vật trên cùng là con của bảng) | `stage.hit` + `isDescendantOf(sqlf.o)` |
-| Tìm chuỗi phím | `Core/World/PathPlanner.cs` (+ `PlatformBody.Clone`, `KeyFeed.Copy`) | **không phải của game gốc** (xem dưới) |
+| Tìm chuỗi phím | `Core/Map/PathPlanner.cs` (+ `PlatformBody.Clone`, `KeyFeed.Copy`) | **không phải của game gốc** (xem dưới) |
 
 - Phím ảo đi `KeyFeed.Stick(bit)` → `WorldScreen.PressKey` → `PlatformBody.KeyDown`, đúng đường cần ảo của người chơi; mỗi tick
   `QuestPathDriver.Tick` chạy trước `MapView.StepHero`, và `LatchInput` bỏ cần ảo của người chơi khi đang tìm đường.

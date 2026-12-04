@@ -1,6 +1,5 @@
 using System.Collections.Generic;
-using Games.Core.Specs;
-using TreeLine = Games.Core.Specs.SkillTreeSpec.Line;
+using TreeLine = Games.Core.Skills.SkillTreeSpec.Line;
 
 namespace Games.Core.Skills
 {

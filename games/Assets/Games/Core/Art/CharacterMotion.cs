@@ -1,4 +1,4 @@
-using Games.Core.Specs;
+using Games.Core.Map;
 
 namespace Games.Core.Art
 {

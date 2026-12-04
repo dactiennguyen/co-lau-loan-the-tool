@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Games.Core.Art;
 using UnityEngine;
 using UnityEngine.UI;
-using ChainFx = Games.Core.Specs.SkillFxSpec.Chain;
+using ChainFx = Games.Core.Battle.Presentation.SkillFxSpec.Chain;
 
 namespace Games.UI.Screens
 {

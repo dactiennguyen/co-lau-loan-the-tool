@@ -1,9 +1,8 @@
 using System;
-using Games.Core.Battle;
+using Games.Core.Battle.Rules;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
-using Games.Core.Specs;
 
 namespace Games.UI.Screens
 {

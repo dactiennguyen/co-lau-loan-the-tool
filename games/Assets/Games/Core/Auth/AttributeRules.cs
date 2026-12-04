@@ -1,4 +1,4 @@
-using Games.Core.Specs;
+using Games.Core.Art;
 
 namespace Games.Core.Auth
 {

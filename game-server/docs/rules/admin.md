@@ -154,7 +154,7 @@ Game không có "Quên mật khẩu" qua email: người chơi quên mật khẩ
 
 `GET /metrics?days=` (trang **Số liệu vận hành**, thẻ trên Tổng quan) đọc từ hai bảng của migration 0038:
 
-- `player_days (day, username, signup, active)`: mỗi tài khoản một dòng mỗi ngày giờ Việt Nam (`Shared::today`). Đăng ký thì `signup` và `active`; đăng nhập (Login đúng mật khẩu, không bị khoá) thì `active` (`tasks::metrics::mark`, ghi xong mới trả LoginResult; lỗi database chỉ ghi log, không chặn đăng nhập). Kết nối đã đăng nhập gửi gói sang ngày mới (chơi qua nửa đêm) cũng được đánh dấu `active` ngày mới (`tasks::metrics::still_active`, ở tác vụ riêng). Tài khoản có trước migration được thêm dòng `signup` theo ngày của `accounts.created_at`.
+- `player_days (day, username, signup, active)`: mỗi tài khoản một dòng mỗi ngày giờ Việt Nam (`Shared::today`). Đăng ký trong game thì `signup` và `active`, đăng ký trên trang web ([public-api.md](public-api.md)) chỉ `signup` (đăng nhập trên web cũng không tính `active`); đăng nhập (Login đúng mật khẩu, không bị khoá) thì `active` (`tasks::metrics::mark`, ghi xong mới trả LoginResult; lỗi database chỉ ghi log, không chặn đăng nhập). Kết nối đã đăng nhập gửi gói sang ngày mới (chơi qua nửa đêm) cũng được đánh dấu `active` ngày mới (`tasks::metrics::still_active`, ở tác vụ riêng). Tài khoản có trước migration được thêm dòng `signup` theo ngày của `accounts.created_at`.
 - `online_samples (at, online)`: task `tasks::metrics` ghi số người trong game (`Presence::online`) ở mỗi mốc bội số 5 phút theo giờ thật (`at` làm tròn tới mốc gần nhất). Mẫu đầu tiên ở mốc kế tiếp sau lúc khởi động, không lấy ngay (lúc đó người chơi chưa vào lại, mẫu 0 sẽ ghi đè mẫu thật); mỗi lần ghi xoá mẫu cũ hơn 90 ngày (`ONLINE_KEEP_MS`).
 
 `days` mặc định 30, kẹp vào 1–90, tính cả hôm nay. `data`:
@@ -252,7 +252,7 @@ Các mục còn lại của world.toml mà vận hành hay sửa, cùng cơ ch�
 |---|---|---|---|
 | `maps` | tên `[[map]]` | không thêm bản đồ, không đổi `width`/`height` (theo bản đồ vẽ sẵn của client): lỗi `chỉ đổi được tên`, `không thêm được bản đồ`. Bản đồ thiếu trong bản sửa giữ tên world.toml | Bản đồ |
 | `npcs` | cả `[[npc]]` | bỏ NPC đang giao nhiệm vụ, mở cửa hàng hay Đổi Lượng thì `Catalog::problems` từ chối; NPC mới có thể không có hình trong client | Bản đồ, tab NPC |
-| `portals` | cả `[[portal]]` | chỗ đi và chỗ đến phải trong bản đồ | Bản đồ, tab Cổng |
+| `portals` | cả `[[portal]]` | chỗ đi và chỗ đến phải trong bản đồ | Bản đồ, tab Cổng (cột Hình: Biển hay Vòng xoáy = `look`; `kind` giữ nguyên, không sửa trên trang). Bản sửa đã lưu thay cả danh sách nên đè `to_x`, `to_y`, `look` mới của world.toml: đổi world.toml thì Về mặc định mục này |
 | `mobs` | chỉ số `[[mob]]` (`tuning::MobStats`: tên, cấp, hệ, hp, attack, defense, accuracy, evasion, crit, heart, yin, peach, boss, exp, xu, skills) | không thêm, bớt quái (client vẽ quái theo mã): lỗi `không thêm được quái`. Quái thiếu trong bản sửa về chỉ số world.toml. `drops` sửa ở `mob_drops`, `ai` không sửa được | Quái |
 | `spawns` | cả `[[spawn]]` | bỏ chỗ đứng của boss bản đồ hay boss thế giới, hay đặt quái tỷ thí lên bản đồ thì bị từ chối | Bản đồ, tab Quái |
 | `quests` | cả `[[quest]]` | như lúc khởi động (NPC, quái, món, bản đồ có thật; không vòng yêu cầu). Cảnh báo khi bỏ nhiệm vụ (người đang làm giữ tiến độ nhưng không làm tiếp được) hay bớt bước (tiến độ lưu theo số thứ tự bước: người đang ở bước bị bỏ được tính xong và nhận thưởng ngay) | Nhiệm vụ |

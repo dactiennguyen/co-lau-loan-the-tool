@@ -2,11 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Games.Core.Battle;
+using Games.Core.Battle.Rules;
 using Games.Core.Match3;
 using Games.Core.Skills;
-using Games.Core.Specs;
-using AiActions = Games.Core.Specs.AutoAiSpec.Actions;
+using AiActions = Games.Core.Ai.AutoAiSpec.Actions;
 
 namespace Games.Core.Ai
 {

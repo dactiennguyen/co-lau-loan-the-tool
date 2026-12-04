@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use common::*;
+use game_core::common::time::now_ms;
 use game_core::data::Catalog;
-use game_core::inventory::now_ms;
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, read_frame, write_frame};
 use game_storage::{MemoryStore, Store};

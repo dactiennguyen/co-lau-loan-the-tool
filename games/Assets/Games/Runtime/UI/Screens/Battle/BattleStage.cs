@@ -1,8 +1,9 @@
 using System;
 using Games.Core.Auth;
-using Games.Core.Battle;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Battle.Net;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
+using Games.Core.Map;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -45,14 +46,17 @@ namespace Games.UI.Screens
         public int LastSteps { get; private set; }
 
         // docs/app/battle-fighters.md#chuỗi-xung-rung-máy
-        public static Action<int, int> Vibrate = (ms, amplitude) =>
+        /// <summary>Rung máy cho một xung (ms, cường độ); test thay để ghi lại các xung.</summary>
+        public Action<int, int> Vibrate = DeviceVibrate;
+
+        static void DeviceVibrate(int ms, int amplitude)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             AndroidHaptics.Vibrate(ms, amplitude, BattleFighterSpec.Shake.VibrateFallback);
 #elif UNITY_IOS && !UNITY_EDITOR
             Handheld.Vibrate();
 #endif
-        };
+        }
 
         public BattleStage(RectTransform root, BattleStart start, CharacterRecord look, CharacterOptionSet options, int width, int height, int scalePercent,
             System.Random rng, float safeInset = 0)

@@ -1,5 +1,5 @@
 using Games.Core.Auth;
-using Games.Core.World;
+using Games.Core.Map;
 using Games.UI.Screens;
 
 namespace Games
@@ -20,7 +20,7 @@ namespace Games
         string EnterRegion(HudState s, int region);
         string AddPoints(HudState s, int stat, int amount);
         string UpgradeSkill(HudState s, int skill, int amount);
-        /// <summary>Người chơi vừa mở một bảng (<see cref="Games.Core.Net.Panels"/>), cho Nhiệm vụ tân thủ. Không trả lời.</summary>
+        /// <summary>Người chơi vừa mở một bảng (<see cref="Games.Core.Quest.Panels"/>), cho Nhiệm vụ tân thủ. Không trả lời.</summary>
         void OpenedPanel(int panel);
         /// <summary>Ô Ẩn Nón của Bản thân vừa đổi (<see cref="CharacterRecord.hideHat"/> đã đổi trên máy).</summary>
         void HideHat(CharacterRecord c);

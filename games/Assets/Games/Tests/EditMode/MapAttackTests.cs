@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using Games.Core.Auth;
-using Games.Core.Battle;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Controls;
+using Games.Core.Map;
+using Games.Core.Players;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -75,24 +75,10 @@ namespace Games.Tests
 
         public class TickCounter
         {
-            AutoPlayConfig _auto;
+            MapTicks _ticks;
 
             [SetUp]
-            public void Begin()
-            {
-                _auto = AutoPlay.Settings;
-                AutoPlay.Settings = new AutoPlayConfig();
-                MapAttack.ResetFrame();
-                MapAutoFarm.Stop(0);
-            }
-
-            [TearDown]
-            public void End()
-            {
-                AutoPlay.Settings = _auto;
-                MapAttack.ResetFrame();
-                MapAutoFarm.Stop(0);
-            }
+            public void Begin() => _ticks = new MapTicks();
 
             [Test]
             public void Map_tick_counter_wraps_at_10001_and_gates_every_fourth_tick()
@@ -100,10 +86,10 @@ namespace Games.Tests
                 var passed = new List<int>();
                 for (int i = 0; i < 10002; i++)
                 {
-                    MapAttack.AdvanceFrame();
-                    if (i >= 9998 && MapAttack.SelectTick(MapAttack.Frame)) passed.Add(MapAttack.Frame);
+                    _ticks.Advance();
+                    if (i >= 9998 && MapAttack.SelectTick(_ticks.Frame)) passed.Add(_ticks.Frame);
                 }
-                Assert.AreEqual(1, MapAttack.Frame, "10000 → 0 → 1");
+                Assert.AreEqual(1, _ticks.Frame, "10000 → 0 → 1");
                 CollectionAssert.AreEqual(new[] { 10000, 0 }, passed, "sqla.f: 10000 và 0 cùng chạy, liền nhau");
             }
 
@@ -125,63 +111,41 @@ namespace Games.Tests
 
         public class LogicTickCounter
         {
-            static void ClearFarm()
-            {
-                MapAutoFarm.HoldingKey = false;
-                MapAutoFarm.KeyUp = null;
-                MapAutoFarm.PathWalking = null;
-                MapAutoFarm.StopPathWalk = null;
-                MapAutoFarm.Stop(0);
-            }
+            MapTicks _ticks;
 
             [SetUp]
-            public void Begin()
-            {
-                MapAttack.ResetFrame();
-                ClearFarm();
-            }
-
-            [TearDown]
-            public void End()
-            {
-                MapAttack.ResetFrame();
-                ClearFarm();
-            }
+            public void Begin() => _ticks = new MapTicks();
 
             [Test]
             public void Select_counter_advances_once_per_logic_tick_before_the_phases()
             {
-                MapAttack.ResetFrame();
-                var t = new GameTicker(MapAttack.AdvanceFrame);
+                var t = new GameTicker(_ticks.Advance);
                 var step = new List<int>();
                 var hero = new List<int>();
-                t.Add(TickPhase.Step, () => step.Add(MapAttack.Frame));
-                t.Add(TickPhase.Hero, () => hero.Add(MapAttack.Frame));
+                t.Add(TickPhase.Step, () => step.Add(_ticks.Frame));
+                t.Add(TickPhase.Hero, () => hero.Add(_ticks.Frame));
                 t.Advance(0.016f, 0.016f);
                 t.Advance(0.016f, 0.032f);
-                Assert.AreEqual(0, MapAttack.Frame, "chưa đủ 0,04 s");
+                Assert.AreEqual(0, _ticks.Frame, "chưa đủ 0,04 s");
                 t.Advance(0.016f, 0.048f);
-                Assert.AreEqual(1, MapAttack.Frame);
+                Assert.AreEqual(1, _ticks.Frame);
                 t.Advance(0.2f, 0.248f);
-                Assert.AreEqual(3, MapAttack.Frame, "sqes: tối đa 2 bước mỗi khung");
+                Assert.AreEqual(3, _ticks.Frame, "sqes: tối đa 2 bước mỗi khung");
                 CollectionAssert.AreEqual(new[] { 1, 2, 3 }, step, "sqla.l: f++ rồi z.j_() trong từng bước");
                 CollectionAssert.AreEqual(new[] { 0, 0, 1, 3 }, hero);
                 t.Advance(-1f, 0.1f);
-                Assert.AreEqual(3, MapAttack.Frame, "dt ≤ 0: không bước");
-                MapAttack.ResetFrame();
+                Assert.AreEqual(3, _ticks.Frame, "dt ≤ 0: không bước");
             }
 
             [Test]
             public void Frame_counter_wraps_at_10001()
             {
-                MapAttack.ResetFrame();
-                for (int i = 0; i < AttackSpec.TickWrap - 1; i++) MapAttack.AdvanceFrame();
-                Assert.AreEqual(10000, MapAttack.Frame);
-                MapAttack.AdvanceFrame();
-                Assert.AreEqual(0, MapAttack.Frame);
-                for (int i = 0; i < AttackSpec.TickWrap + 7; i++) MapAttack.AdvanceFrame();
-                Assert.AreEqual(7, MapAttack.Frame);
-                MapAttack.ResetFrame();
+                for (int i = 0; i < AttackSpec.TickWrap - 1; i++) _ticks.Advance();
+                Assert.AreEqual(10000, _ticks.Frame);
+                _ticks.Advance();
+                Assert.AreEqual(0, _ticks.Frame);
+                for (int i = 0; i < AttackSpec.TickWrap + 7; i++) _ticks.Advance();
+                Assert.AreEqual(7, _ticks.Frame);
             }
         }
     }

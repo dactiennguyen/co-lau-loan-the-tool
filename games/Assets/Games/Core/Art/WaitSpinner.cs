@@ -1,5 +1,3 @@
-using Games.Core.Specs;
-
 namespace Games.Core.Art
 {
     // docs/app/checklist/09-skill-tab-layout.md#ô-quay-sqbt

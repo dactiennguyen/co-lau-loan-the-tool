@@ -1,8 +1,7 @@
 using System.Collections.Generic;
-using Games.Core.Battle;
+using Games.Core.Battle.Presentation;
 using UnityEngine;
-using IconsFx = Games.Core.Specs.SkillFxSpec.Icons;
-using Games.Core.Specs;
+using IconsFx = Games.Core.Battle.Presentation.SkillFxSpec.Icons;
 
 namespace Games.UI.Screens
 {

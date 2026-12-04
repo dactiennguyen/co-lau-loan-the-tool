@@ -1,7 +1,8 @@
 using System.Threading.Tasks;
+using Games.Core.Art;
 using Games.Core.Auth;
-using Games.Core.Battle;
-using Games.Core.Specs;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
 using Games.Dev;
 using Games.UI.Screens;
 using UnityEngine;

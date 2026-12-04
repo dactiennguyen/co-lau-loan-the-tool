@@ -56,6 +56,7 @@ async fn run(settings: Settings) {
         db_connections,
         limits,
         admin: admin_cfg,
+        public: public_cfg,
         ..
     } = settings;
     let catalog = Catalog::load(&data_path)
@@ -131,6 +132,28 @@ async fn run(settings: Settings) {
         tokio::spawn(async move {
             if let Err(e) = game_admin::serve(listener, admin, cfg.ui).await {
                 eprintln!("Cổng quản trị dừng: {e}");
+            }
+        });
+    }
+    // API công khai (đăng ký từ trang web): cổng, router riêng, không chung gì với cổng quản trị ngoài `Shared`.
+    if let Some(cfg) = public_cfg {
+        let listener = tokio::net::TcpListener::bind(cfg.addr)
+            .await
+            .unwrap_or_else(|e| {
+                exit(&format!(
+                    "Không mở được cổng API công khai {}: {e}",
+                    cfg.addr
+                ))
+            });
+        eprintln!(
+            "API công khai: http://{}/api/v1 ({}).",
+            cfg.addr,
+            cfg.describe()
+        );
+        let public = game_public::Public::new(shared.clone()).with_config(&cfg);
+        tokio::spawn(async move {
+            if let Err(e) = game_public::serve(listener, public).await {
+                eprintln!("Cổng API công khai dừng: {e}");
             }
         });
     }

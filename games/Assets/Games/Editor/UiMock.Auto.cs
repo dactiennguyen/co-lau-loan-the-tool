@@ -2,14 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
-using Games.Core.Battle;
-using Games.Core.Net;
-using Games.Core.Specs;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Presentation;
+using Games.Core.Battle.Rules;
+using Games.Core.Skills;
 using Games.Dev;
 using Games.UI;
 using Games.UI.Screens;
 using UnityEngine;
-using FarmPhase = Games.Core.Specs.AutoFarmSpec.Phase;
+using FarmPhase = Games.Core.AutoFarm.AutoFarmSpec.Phase;
 
 namespace Games.EditorTools
 {
@@ -22,24 +23,24 @@ namespace Games.EditorTools
         };
 
         /// <summary>Giờ giả: còn 1:02:03, đã dùng 0:30:00 / 1:00:00 miễn phí (mock <c>hud-auto-window-free</c>), không miễn phí ở các mock khác.</summary>
-        static void AutoClockMock(bool running, bool free)
+        static void AutoClockMock(GameApp app, bool running, bool free)
         {
             long now = GameClock.UtcNowMs;
-            MapAutoFarm.Clock.Set(running, 3_723_000, free ? 1_800_000 : 0, free ? 3_600_000 : 0, AutoFarmSpec.DefaultLevel, now);
+            app.AutoFarm.Clock.Set(running, 3_723_000, free ? 1_800_000 : 0, free ? 3_600_000 : 0, AutoFarmSpec.DefaultLevel, now);
         }
 
         /// <summary>Cửa sổ Tự động (docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng): giờ 7:38:49 không miễn phí, bình máu
         /// tích 30 %, bình mana tắt 30 %, mức mặc định. <c>hud-auto</c> không có quái; <c>hud-auto-mobs</c>, <c>hud-auto-level</c>,
         /// <c>hud-auto-bottom</c> có năm quái Lạc Cốc (M5) lấy từ <c>MapEntities.json</c> (tên, cấp, hệ lửa / sét / nước, tấm hình);
         /// <c>hud-auto-mobs-paused</c> và <c>hud-auto-mobs-stopped</c>: giờ 7:30:13, Heo Tím đã tích, tạm dừng thì Tiếp tục / Dừng.</summary>
-        static void AutoWindowMock(WorldHud hud, CharacterRecord c, string name)
+        static void AutoWindowMock(GameApp app, WorldHud hud, CharacterRecord c, string name)
         {
             bool later = name == "hud-auto-mobs-paused" || name == "hud-auto-mobs-stopped";
-            MapAutoFarm.Clock.Set(false, later ? 27_013_000 : 27_529_000, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs);
-            if (name == "hud-auto-mobs-paused") AutoRunning(FarmPhase.Paused, 0);
+            app.AutoFarm.Clock.Set(false, later ? 27_013_000 : 27_529_000, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs);
+            if (name == "hud-auto-mobs-paused") AutoRunning(app, FarmPhase.Paused, 0);
             HudState s = hud.State;
             List<Games.Core.Skills.OwnedSkill> skills = s.Skills;
-            AutoPlayConfig settings = AutoPlay.Settings;
+            AutoPlayConfig play = app.AutoFarm.Play, settings = play.Copy();
             string pieces = HudPrefs.AutoPiecePriority;
             bool rows45 = s.AutoRows45, heart = s.AutoHeartWhenLow, before = s.AutoRows45BeforeSkill, pick = s.AutoPickChest, repair = s.AutoRepair;
             int mask = s.AutoRepairMask;
@@ -49,13 +50,13 @@ namespace Games.EditorTools
             {
                 s.AutoMpPotion = mp; s.AutoMpPotionPct = mpPct;
                 s.Skills = skills;
-                AutoPlay.Settings = settings;
+                play.Set(settings);
                 HudPrefs.AutoPiecePriority = pieces;
                 s.AutoRows45 = rows45; s.AutoHeartWhenLow = heart; s.AutoRows45BeforeSkill = before;
                 s.AutoPickChest = pick; s.AutoRepair = repair; s.AutoRepairMask = mask;
             });
             s.Skills = MockSkills.Build(MockSkills.Element(c), new[] { 1, 1 }, SkillTreeData.Tree);
-            AutoPlay.Settings = new AutoPlayConfig { Skill = SkillTreeSpec.Auto.None, Potion = true, PotionPct = 30 };
+            play.Set(new AutoPlayConfig { Skill = SkillTreeSpec.Auto.None, Potion = true, PotionPct = 30 });
             HudPrefs.AutoPiecePriority = AutoPieces.Write(AutoPieces.Default(), true, true, false);
             s.AutoPickChest = false; s.AutoRepair = false; s.AutoRepairMask = AutoFarmSpec.Window.RepairMaskDefault;
             s.AutoMpPotion = false; s.AutoMpPotionPct = AutoFarmSpec.Window.PotionEmpty;
@@ -76,17 +77,18 @@ namespace Games.EditorTools
             AfterShot.Add(() => hud.AutoOpened -= Mobs);
         }
 
-        static void AutoRunning(int phase, int map)
+        static void AutoRunning(GameApp app, int phase, int map)
         {
-            MapAutoFarm.Running = new AutoSettings { Mobs = new List<int> { 100000 } };
-            MapAutoFarm.Map = map;
-            MapAutoFarm.Zone = 0;
-            MapAutoFarm.Phase = phase;
-            MapAutoFarm.Send = null;
+            AutoFarmController farm = app.AutoFarm;
+            farm.Running = new AutoSettings { Mobs = new List<int> { 100000 } };
+            farm.Map = map;
+            farm.Zone = 0;
+            farm.Phase = phase;
+            app.Screens.Find<WorldScreen>()?.UnlinkAutoSend();
             AfterShot.Add(() =>
             {
-                MapAutoFarm.Reset(0);
-                MapAutoFarm.Send = null;
+                farm.Reset(0);
+                app.Screens.Find<WorldScreen>()?.UnlinkAutoSend();
             });
         }
 
@@ -103,8 +105,8 @@ namespace Games.EditorTools
                 Require(BattlePoses.StepUntil(s, f => f.State == BattleFlow.Input && f.AcceptsInput), "input");
                 s.Controller.SetAuto(true);
                 s.Stage.Buttons.SetAuto(true);
-                AutoClockMock(true, false);
-                AutoRunning(FarmPhase.Battle, 1);
+                AutoClockMock(app, true, false);
+                AutoRunning(app, FarmPhase.Battle, 1);
                 s.AutoBar.Refresh();
                 return true;
             }
@@ -112,8 +114,8 @@ namespace Games.EditorTools
             WorldScreen screen = app.Get<WorldScreen>();
             var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
             bool paused = name.EndsWith("paused");
-            AutoClockMock(!paused, name.EndsWith("free"));
-            AutoRunning(paused ? FarmPhase.Paused : FarmPhase.Seeking, screen.View != null ? screen.View.Map.id : -1);
+            AutoClockMock(app, !paused, name.EndsWith("free"));
+            AutoRunning(app, paused ? FarmPhase.Paused : FarmPhase.Seeking, screen.View != null ? screen.View.Map.id : -1);
             hud.AutoBar.Refresh();
             if (name.StartsWith("hud-auto-window"))
             {

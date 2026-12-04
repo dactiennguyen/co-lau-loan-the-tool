@@ -271,10 +271,10 @@ chém, đỡ, kiếm n = 29, quái thường, quái trượt, chồng đòn T12,
 
 ### Cần sửa (remake)
 
-1. **Đổi hàng và bảng của người chơi** (`Core/Specs/BattleFighterSpec.cs:18-20`): `SwingMotion = 2`, `LungeMotion = 1`;
+1. **Đổi hàng và bảng của người chơi** (`Core/Battle/Presentation/BattleFighterSpec.cs:18-20`): `SwingMotion = 2`, `LungeMotion = 1`;
    `Swing = { 0, 0, 1, 1, 2, 2, 3, 3, 3 }`, `Lunge = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5 }`.
    Giữ `ImpactFromEnd = 6` (9 − 6 = 3 → trúng T5). Đoạn né quay về tự sang hàng 1 vì đi qua `LungeMotion`.
-2. **Trạng thái về luôn vẽ hàng 9** (`Core/Battle/FighterMotion.cs:68`): tách `F.Back => F.Player.BackMotion`, chỉ
+2. **Trạng thái về luôn vẽ hàng 9** (`Core/Battle/Presentation/FighterMotion.cs:68`): tách `F.Back => F.Player.BackMotion`, chỉ
    `F.Lunge or F.Dodge` đi theo `forward` (mục D2 cũ).
 3. **Âm `atk_swing` mỗi lần vung quay vòng**: thêm `Fx.Swing = "atk_swing"`. Mỗi tick ở `Swing`, phát âm này nếu bước vừa đi lùi
    (`Tick < bước trước`) hoặc vừa vào `Swing`, đồng thời xoá `_sounded`. Người chơi n = 31: T2, T11, T20, T29 (n = 29: T2, T11, T20;

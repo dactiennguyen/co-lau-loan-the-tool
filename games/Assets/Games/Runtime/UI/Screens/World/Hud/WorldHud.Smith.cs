@@ -1,17 +1,16 @@
-using Games.Core.Net;
-using Games.Core.World;
+using Games.Core.Smith;
 
 namespace Games.UI.Screens
 {
     public sealed partial class WorldHud
     {
-        /// <summary>Pháp sư của server (Online); null: nguồn giả <see cref="SmithSource.Offline"/> trên túi của HUD.</summary>
+        /// <summary>Pháp sư của server (Online); null: nguồn giả <see cref="OfflineMocks.Smith"/> trên túi của HUD.</summary>
         public ISmithService Smith;
 
         /// <summary>Mở cửa sổ Pháp sư của một nút menu NPC 161.</summary>
         public void OpenSmith(SmithMode mode)
         {
-            ISmithService service = Smith ?? SmithSource.Offline?.Invoke(State);
+            ISmithService service = Smith ?? Mocks?.Smith?.Invoke(State);
             if (service == null)
             {
                 UiKit.Toast(_root, NotConnected);

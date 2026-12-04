@@ -1,4 +1,4 @@
-using Games.Core.Battle;
+using Games.Core.Battle.Presentation;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -39,7 +39,7 @@ namespace Games.Tests
         {
             var s = new HitSpark(235, 379, 300, 420, 30, 3, new Zero());
             var art = Games.Core.Art.FxSheet.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(UnityEngine.Application.dataPath, "GameAssets/vfx/battle/9209.fx.bytes")));
-            Games.Core.Art.FxAction a = art.Action(Games.Core.Specs.BattleFighterSpec.Spark.Action);
+            Games.Core.Art.FxAction a = art.Action(Games.Core.Battle.Presentation.BattleFighterSpec.Spark.Action);
             Assert.IsTrue(a.Loop);
             Assert.AreEqual(13, a.Length);
             var entries = new System.Collections.Generic.List<long>();

@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Craft;
 using Games.Core.Items;
-using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Smith;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;

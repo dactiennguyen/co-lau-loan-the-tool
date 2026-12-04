@@ -1,5 +1,5 @@
 using System;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -10,7 +10,7 @@ namespace Games.UI.Screens
 {
     // docs/app/auto-fight-original.md#thanh-hud-comgbsqj
     /// <summary>
-    /// Thanh tự động trên HUD (<c>com.g.b.sqj</c>): hiện khi <see cref="MapAutoFarm.Active"/>, giữa ngang, đỉnh 54, cao 30, rộng
+    /// Thanh tự động trên HUD (<c>com.g.b.sqj</c>): hiện khi <see cref="AutoFarmController.Active"/>, giữa ngang, đỉnh 54, cao 30, rộng
     /// theo chữ. Nền vàng <c>quest-tab-active</c> lật đối xứng, vòng <c>auto_spin</c> 8 khung, chữ trắng bên trái, chữ bấm được
     /// bên phải ("Dừng" vàng, "Tiếp tục" xanh). Dựng lại chữ mỗi khung hình (<c>act</c> 0x27bf4f8).
     /// </summary>
@@ -26,10 +26,12 @@ namespace Games.UI.Screens
         /// <summary>Tự chơi trong trận đang bật (<c>com.mh.a.sqa.c()</c>).</summary>
         public Func<bool> BattleAuto = () => false;
         /// <summary>Bản đồ và khu đang đứng, cho Tiếp tục (<c>sqb.resume()</c> so bản đồ).</summary>
-        public Func<(int map, int zone)> Place = () => (MapAutoFarm.Map, MapAutoFarm.Zone);
+        public Func<(int map, int zone)> Place;
         public Action OpenWindow;
-        /// <summary>Giờ máy (ms) để đếm lùi; mock UI đặt giờ cố định.</summary>
-        public static Func<long> Now = () => GameClock.UtcNowMs;
+        /// <summary>Tự động mà thanh hiện; null: chưa nối, thanh ẩn.</summary>
+        public AutoFarmController Farm;
+
+        static long Now() => GameClock.UtcNowMs;
 
         public static AutoBar Make(Transform parent)
         {
@@ -41,6 +43,7 @@ namespace Games.UI.Screens
 
         void Build(RectTransform rt)
         {
+            Place = () => Farm != null ? (Farm.Map, Farm.Zone) : (-1, -1);
             _rt = rt;
             Image hit = rt.gameObject.AddComponent<Image>();
             hit.color = new Color(0, 0, 0, 0);
@@ -65,18 +68,19 @@ namespace Games.UI.Screens
         /// <summary>Đặt chữ, rộng, khung vòng quay theo trạng thái lúc này (gọi mỗi khung hình; mock gọi thẳng).</summary>
         public void Refresh()
         {
-            bool on = MapAutoFarm.Active;
+            AutoFarmController farm = Farm;
+            bool on = farm != null && farm.Active;
             if (_body.activeSelf != on) _body.SetActive(on);
             ((Graphic)_rt.GetComponent<Image>()).raycastTarget = on;
             if (!on) return;
-            (string m, string n) = MapAutoFarm.BarText(BattleAuto(), Now());
+            (string m, string n) = farm.BarText(BattleAuto(), Now());
             if (m != _shownLeft || n != _shownRight)
             {
                 _shownLeft = m;
                 _shownRight = n;
                 _left.text = m;
                 _right.text = n;
-                _right.color = MapAutoFarm.Paused ? Spec.Green : Spec.Gold;
+                _right.color = farm.Paused ? Spec.Green : Spec.Gold;
                 (float o, float w, float x) = Layout(m, n, HudStageSpec.Width, t => HudInfo.Width(_left, t));
                 _splitX = o;
                 if (StageMode.Portrait) HudUi.Put(_rt, Edge.B, x, HudStageSpec.Height - PortraitBottom(StageSize.Current().h) - Spec.Height, w, Spec.Height);
@@ -86,7 +90,7 @@ namespace Games.UI.Screens
                 Size(_left.rectTransform, _splitX - Spec.TextX);
                 HudUi.Put(_right.rectTransform, Edge.TL, _splitX + Spec.ButtonDx, 0, w - _splitX - Spec.ButtonDx, Spec.Height);
             }
-            bool paused = MapAutoFarm.Paused;
+            bool paused = farm.Paused;
             int frame = paused ? 0 : (int)(GameTicker.LogicTick / Spec.TicksPerFrame % Spec.SpinFrames);
             if (HudUi.Art != null && HudUi.Art.Cell(Spec.Spin, Spec.SpinFrames, frame) is Sprite cell) _spin.sprite = cell;
             _spin.color = new Color(1, 1, 1, paused ? Spec.PausedAlpha : 1);
@@ -121,8 +125,10 @@ namespace Games.UI.Screens
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_rt, e.position, e.pressEventCamera, out Vector2 local)) return;
             float x = (local.x - _rt.rect.xMin) / HudStageSpec.Scale;
             (int map, int zone) = Place();
-            MapAutoFarm.BarTap r = MapAutoFarm.TapBar(x >= _splitX, !string.IsNullOrEmpty(_shownRight), map, zone, Now());
-            if (r == MapAutoFarm.BarTap.Window) OpenWindow?.Invoke();
+            AutoFarmController.BarTap r = Farm != null
+                ? Farm.TapBar(x >= _splitX, !string.IsNullOrEmpty(_shownRight), map, zone, Now())
+                : AutoFarmController.BarTap.Ignored;
+            if (r == AutoFarmController.BarTap.Window) OpenWindow?.Invoke();
             Refresh();
         }
     }

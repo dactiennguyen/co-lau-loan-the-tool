@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using Games.Core.Character;
+using Games.Core.Map;
 using Games.Core.Net;
+using Games.Core.Quest;
 using NUnit.Framework;
 
 namespace Games.Tests

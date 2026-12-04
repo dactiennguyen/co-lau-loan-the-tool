@@ -109,9 +109,9 @@ namespace Games.UI.Screens
         }
 
         // Khi dọc thanh trượt ngắn hơn 20: e.sqgr dọc (Frida P-settings.tw.log) nút + ở 238 (ngang 258), rãnh 198, "100 %" ở 270, mốc phải 356.
-        static float _sliderNarrow;
+        float _sliderNarrow;
 
-        static void Marks(RectTransform c, float y, string min, string max, float maxW)
+        void Marks(RectTransform c, float y, string min, string max, float maxW)
         {
             Color ink = UiColor.Of(HudColorSpec.SliderMark);
             HudUi.Txt(c, "Min " + min, min, SetSpec.Mark.Size, ink, false, TextAnchor.UpperLeft, SetSpec.Mark.MinX, y, SetSpec.Mark.MinW, SetSpec.Mark.H);
@@ -153,10 +153,10 @@ namespace Games.UI.Screens
             }
         }
 
-        static void SliderRow(RectTransform f, string name, Vector2 at, int min, int max, int value, Action<int> set) =>
+        void SliderRow(RectTransform f, string name, Vector2 at, int min, int max, int value, Action<int> set) =>
             SliderRow(f, name, at.x, at.y, min, max, value, set);
 
-        static void SliderRow(RectTransform f, string name, float x, float y, int min, int max, int value, Action<int> set)
+        void SliderRow(RectTransform f, string name, float x, float y, int min, int max, int value, Action<int> set)
         {
             const float button = SetSpec.Slider.ButtonSize, knobSize = SetSpec.Slider.KnobSize, inset = SetSpec.Slider.FillInset;
             Image minus = HudUi.Img(f, name + " Minus", SetSpec.Slider.Minus, x, y + SetSpec.Slider.ButtonDy, button, button);

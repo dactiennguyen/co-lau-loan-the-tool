@@ -1,5 +1,4 @@
-using Games.Core.Net;
-using Games.Core.World;
+using Games.Core.Shop;
 
 namespace Games.UI.Screens
 {
@@ -48,7 +47,7 @@ namespace Games.UI.Screens
                 Toast(RemoteWorldSource.Lost);
                 return false;
             }
-            IShopSource offline = ShopData.Offline;
+            IShopSource offline = Mocks?.Shop;
             ShopList list = offline?.Shops(npc);
             if (list == null) return null;
             int tab = ShopRules.ShopId(label, list, true);

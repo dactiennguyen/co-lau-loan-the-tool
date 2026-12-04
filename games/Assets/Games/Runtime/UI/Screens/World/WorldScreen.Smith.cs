@@ -1,6 +1,5 @@
 using System;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Smith;
 
 namespace Games.UI.Screens
 {

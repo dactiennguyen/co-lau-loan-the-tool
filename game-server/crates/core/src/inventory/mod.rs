@@ -13,8 +13,6 @@ use crate::wallet::{self, Currency};
 pub const TRADE_MAX: u16 = 999;
 
 pub const EXP_X2: u64 = 2;
-/// Giữ tạm cho `server/handlers/auth.rs` (nhánh web-register đang sửa file đó); code mới dùng `common::time::now_ms`.
-pub use crate::common::time::now_ms;
 use crate::common::time::HOUR_MS;
 
 mod messages;

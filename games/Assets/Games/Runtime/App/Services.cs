@@ -1,5 +1,18 @@
 using Games.Core.Auth;
-using Games.Core.Net;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Net;
+using Games.Core.Character;
+using Games.Core.Craft;
+using Games.Core.Friends;
+using Games.Core.Lucky;
+using Games.Core.Mail;
+using Games.Core.Map;
+using Games.Core.Market;
+using Games.Core.Open;
+using Games.Core.Players;
+using Games.Core.Shop;
+using Games.Core.Smith;
+using Games.Core.Welfare;
 using Games.UI.Specs;
 using UnityEngine;
 
@@ -49,6 +62,16 @@ namespace Games
         public RemoteCraft Craft { get; private set; }
         /// <summary>Trận đấu trên server (bước 4); null ở chế độ Offline.</summary>
         public RemoteBattle Battle { get; private set; }
+
+        /// <summary>Nguồn giả của chế độ Offline (Games.Dev); các ô null khi bản build không có Games.Dev.</summary>
+        public OfflineMocks Offline { get; set; } = new OfflineMocks();
+
+        /// <summary>Nguồn dữ liệu HUD: Online là <see cref="RemoteWorldSource"/> (phần chưa nối dùng <see cref="OfflineMocks.World"/>),
+        /// Offline là <see cref="OfflineMocks.World"/>. GameApp đặt khi dựng dịch vụ.</summary>
+        public IWorldDataSource WorldData { get; set; }
+
+        /// <summary>Trận: Online theo server (<see cref="RemoteBattleSource"/>), Offline là <see cref="OfflineMocks.Battle"/>.</summary>
+        public IBattleSource BattleSource { get; set; }
 
         public Services(IAuthService auth) => Auth = auth;
 

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
-using Games.Core.Battle;
+using Games.Core.AutoFarm;
 using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
@@ -24,12 +24,20 @@ namespace Games
         bool _skipValidationWanted;
         string _notice;
         bool _noticeBox;
-        IWorldDataSource _offlineWorld;
-        IBattleSource _offlineBattle;
-        bool _offlineWorldKept;
 
         public Services Services { get; private set; }
         public ScreenRouter Screens { get; private set; }
+
+        /// <summary>
+        /// Tự động ngoài bản đồ (<c>com.mh.a.sqb</c>) của cả phiên chạy game: màn bản đồ, màn trận, thanh và cửa sổ Tự động dùng chung;
+        /// <see cref="EndSession"/> đặt lại khi đăng xuất, mất kết nối. Gói, lời báo, đường đi đi qua màn bản đồ (<see cref="PlugAuto"/>).
+        /// </summary>
+        public AutoFarmController AutoFarm { get; private set; }
+
+        readonly AutoLink _autoLink = new AutoLink();
+
+        /// <summary>Ẩn nút đổi chế độ ở màn Đăng nhập (<see cref="NetModeSwitch"/>) khi chụp mock-ui, vì game gốc không có dòng này.</summary>
+        internal bool HideNetModeSwitch { get; set; }
 
         public IAuthService Auth => Services.Auth;
         public ServerInfo Server => Services.Server;
@@ -59,6 +67,7 @@ namespace Games
             _skipValidationWanted = skipValidation;
             NetConfig net = NetConfig.Load();
             CrashReports.Init(net);
+            AutoFarm = new AutoFarmController(_autoLink);
             BuildServices(net);
             Screens = new ScreenRouter(this, UiRoot.Build(transform));
         }
@@ -67,17 +76,13 @@ namespace Games
         {
             skipValidation = _skipValidationWanted && net.Mode == NetMode.Offline;
             Services = Services.Create(net, fakeNetworkDelayMs, skipValidation);
+            OfflineMocks offline = OfflineMocks.Registered;
+            Services.Offline = offline;
             // Nguồn dữ liệu HUD: Offline là nguồn giả của Games.Dev (nếu bản build có); Online là server, phần chưa nối dùng
             // nguồn giả đó (bước 3 của docs/remake/client-server-plan.md).
-            if (!_offlineWorldKept)
-            {
-                _offlineWorld = WorldData.Source;
-                _offlineBattle = BattleData.Source;
-                _offlineWorldKept = true;
-            }
-            WorldData.Source = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, _offlineWorld, Services.Players) { Opener = Services.Open, Welfare = Services.Welfare, World = Services.World } : _offlineWorld;
+            Services.WorldData = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, offline.World, Services.Players) { Opener = Services.Open, Welfare = Services.Welfare, World = Services.World } : offline.World;
             // Trận: Online theo server (bước 4), Offline là trận giả của Games.Dev.
-            BattleData.Source = Services.Battle != null ? new RemoteBattleSource(Services.Battle, Services.RemoteCharacter) : _offlineBattle;
+            Services.BattleSource = Services.Battle != null ? new RemoteBattleSource(Services.Battle, Services.RemoteCharacter) : offline.Battle;
             // Nối server ở màn tải (SplashScreen), không phải lúc dựng dịch vụ.
             if (Services.Network != null) Services.Network.Closed += OnNetworkClosed;
         }
@@ -164,10 +169,27 @@ namespace Games
             Show<WorldScreen>();
         }
 
-        internal static void EndSession(long nowMs)
+        /// <summary>Hết phiên chơi (đăng xuất, mất kết nối): dừng tự động ngoài bản đồ (<c>sqb.reset()</c>), đóng hộp kết quả trận.</summary>
+        internal static void EndSession(AutoFarmController autoFarm, long nowMs)
         {
-            MapAutoFarm.Reset(nowMs);
+            autoFarm?.Reset(nowMs);
             ResultDialogView.CloseShown();
+        }
+
+        /// <summary>Màn bản đồ cắm phía ngoài của <see cref="AutoFarm"/> (gói Auto, lời báo, đường đi). Trước đó tự động không gửi,
+        /// không báo gì.</summary>
+        internal void PlugAuto(IAutoTransport transport) => _autoLink.Target = transport;
+
+        /// <summary>Phía ngoài của <see cref="AutoFarm"/>: chuyển tới bên màn bản đồ đã cắm; chưa cắm thì không làm gì.</summary>
+        sealed class AutoLink : IAutoTransport
+        {
+            internal IAutoTransport Target;
+
+            public bool Send(byte[] payload) => Target != null && Target.Send(payload);
+            public void Toast(string text) => Target?.Toast(text);
+            public void KeyUp(int key) => Target?.KeyUp(key);
+            public bool PathWalking => Target != null && Target.PathWalking;
+            public void StopPathWalk() => Target?.StopPathWalk();
         }
 
         public void Logout()
@@ -185,7 +207,7 @@ namespace Games
         {
             _notice = notice;
             _noticeBox = box;
-            EndSession(GameClock.UtcNowMs);
+            EndSession(AutoFarm, GameClock.UtcNowMs);
             Session = null;
             Character = null;
             Services.World?.Reset();

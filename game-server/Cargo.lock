@@ -618,6 +618,7 @@ version = "0.1.0"
 dependencies = [
  "game-admin",
  "game-core",
+ "game-public",
  "game-server",
  "game-storage",
  "libc",
@@ -650,6 +651,24 @@ dependencies = [
 name = "game-protocol"
 version = "0.1.0"
 dependencies = [
+ "tokio",
+]
+
+[[package]]
+name = "game-public"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "base64",
+ "game-core",
+ "game-server",
+ "game-storage",
+ "getrandom 0.3.4",
+ "hmac 0.13.0",
+ "serde",
+ "serde_json",
+ "sha2 0.11.2",
+ "subtle",
  "tokio",
 ]
 
@@ -689,6 +708,7 @@ dependencies = [
  "game-admin",
  "game-core",
  "game-protocol",
+ "game-public",
  "game-server",
  "game-storage",
  "serde_json",

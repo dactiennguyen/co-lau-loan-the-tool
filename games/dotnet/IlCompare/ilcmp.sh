@@ -1,10 +1,12 @@
 #!/bin/bash
 # So IL của Core + Runtime + Dev giữa hai bản code, dùng khi refactor (docs/remake/unity-refactor.md):
 # đổi tên thuần (trường, hàm, kiểu, alias) không tạo khác biệt vì định nghĩa trong assembly được so theo vị trí, không theo tên.
-#   ilcmp.sh <git-rev-trước> [thư-mục-repo-sau (mặc định: repo chứa script)]
-# Ra "differences: 0" khi hai bản biên dịch ra cùng logic. Dời file hay đổi thứ tự khai báo làm lệch vị trí: khi đó chỉ dùng được
-# cho phần không dời. Cần Unity 2022.3.62f3 ở /Volumes/D/Unity (thư viện UnityEngine) và một mirror có Library (UNITY_LIB).
+#   ilcmp.sh [--ignore-namespace] <git-rev-trước> [thư-mục-repo-sau (mặc định: repo chứa script)]
+# Ra "differences: 0" khi hai bản biên dịch ra cùng logic. Dời file hay đổi thứ tự khai báo làm lệch vị trí: khi đó dùng
+# --ignore-namespace (ghép kiểu theo tên đơn giản, thành viên theo tên + chữ ký, bỏ namespace; đổi tên kiểu hay thành viên thì hiện ra là khác).
+# Cần Unity 2022.3.62f3 ở /Volumes/D/Unity (thư viện UnityEngine) và một mirror có Library (UNITY_LIB).
 set -euo pipefail
+MODE=(); if [ "${1:-}" = "--ignore-namespace" ]; then MODE=(--ignore-namespace); shift; fi
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=${2:-$(cd "$HERE/../../.." && pwd)}; REV=$1
 UNITY_MANAGED=${UNITY_MANAGED:-/Volumes/D/Unity/2022.3.62f3/Unity.app/Contents/Managed}
 UNITY_LIB=${UNITY_LIB:-/Volumes/D/TEST/unity-mirror-main/Library}
@@ -27,4 +29,4 @@ proj() { cat > "$2/All.csproj" <<P
 P
 (cd "$2" && dotnet build -nologo -v q -o out >/dev/null) || { echo "build lỗi: $2"; exit 1; }; }
 proj "$OUT/games/Assets/Games" "$OUT/before"; proj "$REPO/games/Assets/Games" "$OUT/after"
-dotnet run --project "$HERE/ilcmp.csproj" -c Release -- "$OUT/before/out/All.dll" "$OUT/after/out/All.dll" | grep -v '^rename type'
+dotnet run --project "$HERE/ilcmp.csproj" -c Release -- ${MODE[@]+"${MODE[@]}"} "$OUT/before/out/All.dll" "$OUT/after/out/All.dll" | grep -v '^rename type\|^move type'

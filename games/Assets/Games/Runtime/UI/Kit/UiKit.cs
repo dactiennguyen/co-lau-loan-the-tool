@@ -31,7 +31,7 @@ namespace Games.UI
 
     public static partial class UiKit
     {
-        public static Theme Theme = new Theme();
+        public static readonly Theme Theme = new Theme();
         static Sprite _rounded, _circle;
         static Font _font;
 

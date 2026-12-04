@@ -263,7 +263,7 @@ câu mới thay câu cũ. Toàn bộ số dưới đây chạy thẳng mã arm64
 - **Thời gian**: tick `a_4` trừ `a`, về 0 thì `b = null`: 100 tick (4 s), biến mất ngay, không mờ.
 - **Lớp vẽ**: `sqmx.a40` vẽ đồng hồ → `S` (0x1427338) → số nổi → banner hết trận.
 
-Remake (01/12, bước 4): `Core/Battle/BoardFx.cs` `BattleBubble` (tuổi, `Width`, `Height`, `Wrap`, `Place`), `BattleBubbleView` (NinePatch
+Remake (01/12, bước 4): `Core/Battle/Presentation/BoardFx.cs` `BattleBubble` (tuổi, `Width`, `Height`, `Wrap`, `Place`), `BattleBubbleView` (NinePatch
 `bubble_chat` lề 10, đuôi `bubble_chat_tail`, chữ regular16 đen), hằng `BattleLayoutSpec.Bubble`, `BattleUiSpec.Bubble`. Điểm neo = chỗ
 đứng (home) của hai bên lúc bố cục: `i.x` = x hộp bên 0, `i.y` = đỉnh hộp bên 0, `h.x + h.w` = mép phải hộp bên 1. Chưa có gói chat
 của đối thủ nên chỉ bên 0 dùng tới.
@@ -284,7 +284,7 @@ mock `battle-wfx:<cấp>:<hệ>` (vũ khí 83100).
 
 ## Động tác hai bên trong remake
 
-Theo [battle-fighters](battle-fighters.md): `Core/Battle/FighterMotion.cs` là máy trạng thái của `sqeb` (người chơi) và `sqed`
+Theo [battle-fighters](battle-fighters.md): `Core/Battle/Presentation/FighterMotion.cs` là máy trạng thái của `sqeb` (người chơi) và `sqed`
 (quái), hằng ở `BattleFighterSpec`; `FighterView` vẽ (nhân vật qua `CharacterRig.Pose`, quái qua `FxView`, lửa giận `9200`, khiên
 `9207`, quả cầu `9210`, chữ `txt_miss`/`txt_block`).
 
@@ -487,9 +487,9 @@ Remake (chọn): không chép lỗi, chép **hình thấy được**: `ResultDia
 ở góc −90 + 45k, lệch `(cos·(e >> 1)) >> 14`, `(sin·(e >> 1)) >> 14` (bảng `sqj`, 16384 = 1). Gọi `a()` mỗi tick sau khi đã dừng thì hạt
 bay ra mãi (e tăng 12 mỗi 2 tick); game không làm vậy vì `a(J)`/`b(J)` chỉ gọi `a()` lúc mới dựng.
 
-Remake: `Core/Battle/BattleResult.cs` (`ResultEase`, `ResultLayout`, `ResultSparkle`, `ResultDialogModel` (lấp lánh và âm
+Remake: `Core/Battle/Rules/BattleResult.cs` (`ResultEase`, `ResultLayout`, `ResultSparkle`, `ResultDialogModel` (lấp lánh và âm
 `BattleResultSpec.LevelUpSound` qua `Sound` chỉ lần đầu), `ResultBars` (`Width32` cho HP), `ResultRule`, `ResultText`,
-`ResultRules`), hằng `Core/Specs/BattleResultSpec.cs`, vẽ `Runtime/UI/Screens/Battle/ResultDialogView.cs`. Mock `fix08b:win:<tick>`,
+`ResultRules`), hằng `Core/Battle/Rules/BattleResultSpec.cs`, vẽ `Runtime/UI/Screens/Battle/ResultDialogView.cs`. Mock `fix08b:win:<tick>`,
 `fix08b:lose:<tick>`, `fix08b:up:<tick>` (lên cấp).
 
 Còn mở (hộp kết quả):

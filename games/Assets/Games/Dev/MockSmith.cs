@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Character;
 using Games.Core.Items;
-using Games.Core.Net;
-using Games.Core.World;
+using Games.Core.Smith;
 using Games.UI;
 using Games.UI.Screens;
 using UnityEngine;
@@ -16,7 +16,7 @@ namespace Games.Dev
     sealed class MockSmith : ISmithService
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => SmithSource.Offline = state => new MockSmith(state);
+        static void Register() => OfflineMocks.Registered.Smith = state => new MockSmith(state);
 
         /// <summary>Ô bảng phí và R của nhẫn, dây chuyền (game-server/docs/rules/smith.md#nâng-cấp, <c>STEPS</c>).</summary>
         static readonly long[] Need = { 6, 9, 50, 256, 320, 512, 1024, 5120, 10240, 20480, 40960, 81920, 163840, 327680, 655360, 1310720 };
@@ -283,18 +283,18 @@ namespace Games.Dev
             foreach (int slot in q.Slots)
             {
                 ItemStack it = At(slot);
-                if (it == null) return Games.Core.Specs.SmithSpec.Window.ReelementPrompt;
+                if (it == null) return Games.Core.Smith.SmithSpec.Window.ReelementPrompt;
                 if (SmithBench.IsLinhChau(it.ItemId)) stone = slot;
                 else if (Kind(it) >= 0) gear = slot;
                 else return SmithBench.NotSuitable;
             }
-            if (gear < 0) return Games.Core.Specs.SmithSpec.Window.ReelementPrompt;
+            if (gear < 0) return Games.Core.Smith.SmithSpec.Window.ReelementPrompt;
             ItemStack g = At(gear);
             int level = Level(g), need = level >= 101 ? 10 : level >= 51 ? 3 : 1;
             string name = g.Plus > 0 ? $"{Name(g.ItemId)} +{g.Plus}" : Name(g.ItemId);
             if (stone < 0) return $"Đổi hệ: {name} (hệ {ElementName(g.Element)})\nCần {need} Linh Châu";
             ItemStack st = At(stone);
-            int element = 1 << (st.ItemId - Games.Core.Specs.SmithSpec.LinhChauFirst);
+            int element = 1 << (st.ItemId - Games.Core.Smith.SmithSpec.LinhChauFirst);
             if (element == g.Element) return $"{name} đã là hệ {ElementName(element)}";
             if (st.Quantity < need) return $"Cần {need} {Name(st.ItemId)} (đang có {st.Quantity})";
             if (!q.Start)
@@ -316,10 +316,10 @@ namespace Games.Dev
         /// <summary>Ghép Nhẫn Luyện Ngục như server: 2 nhẫn cùng tầng, 50%, thất bại mất 1 (khoá trước).</summary>
         string RingMerge(SmithRequest q)
         {
-            int[] tiers = Games.Core.Specs.SmithSpec.RingTiers;
+            int[] tiers = Games.Core.Smith.SmithSpec.RingTiers;
             foreach (int slot in q.Slots)
                 if (At(slot) is not ItemStack it || !SmithBench.IsHellRing(it.ItemId)) return SmithBench.NotSuitable;
-            if (q.Slots.Count < 2) return Games.Core.Specs.SmithSpec.Window.RingMergePrompt.Replace("Nhẫn: 0/2", $"Nhẫn: {q.Slots.Count}/2");
+            if (q.Slots.Count < 2) return Games.Core.Smith.SmithSpec.Window.RingMergePrompt.Replace("Nhẫn: 0/2", $"Nhẫn: {q.Slots.Count}/2");
             ItemStack a = At(q.Slots[0]), b = At(q.Slots[1]);
             if (a.ItemId != b.ItemId) return "Cần 2 nhẫn cùng tầng";
             int tier = Array.IndexOf(tiers, a.ItemId);
@@ -327,7 +327,7 @@ namespace Games.Dev
             int next = tiers[tier + 1];
             if (!q.Start)
             {
-                string text = Games.Core.Specs.SmithSpec.Window.RingMergePrompt.Replace("Nhẫn: 0/2", "Nhẫn: 2/2") + "\nThành công: " + Name(next)
+                string text = Games.Core.Smith.SmithSpec.Window.RingMergePrompt.Replace("Nhẫn: 0/2", "Nhẫn: 2/2") + "\nThành công: " + Name(next)
                     + (a.Locked || b.Locked ? " (khoá giao dịch)" : "");
                 Quoted?.Invoke(new SmithQuote { Job = SmithJob.RingMerge, Ready = true, Text = text, Rate = 50 });
                 return null;
@@ -393,7 +393,7 @@ namespace Games.Dev
             {
                 ItemStack it = At(slot);
                 if (it == null) return SpiritPrompt(q.Job);
-                if (Kind(it) == Games.Core.Specs.SmithSpec.PetType) pet = slot;
+                if (Kind(it) == Games.Core.Smith.SmithSpec.PetType) pet = slot;
                 else if (q.Job == SmithJob.SpiritOpen && it.ItemId == SpiritPill) item = slot;
                 else if (q.Job == SmithJob.SpiritWash && it.ItemId == SpiritWashItem) item = slot;
                 else return SmithBench.NotSuitable;
@@ -487,9 +487,9 @@ namespace Games.Dev
 
         static string SpiritPrompt(SmithJob job) => job switch
         {
-            SmithJob.SpiritOpen => Games.Core.Specs.SmithSpec.Window.SpiritOpenPrompt,
-            SmithJob.SpiritWash => Games.Core.Specs.SmithSpec.Window.SpiritWashPrompt,
-            _ => Games.Core.Specs.SmithSpec.Window.SpiritReleasePrompt,
+            SmithJob.SpiritOpen => Games.Core.Smith.SmithSpec.Window.SpiritOpenPrompt,
+            SmithJob.SpiritWash => Games.Core.Smith.SmithSpec.Window.SpiritWashPrompt,
+            _ => Games.Core.Smith.SmithSpec.Window.SpiritReleasePrompt,
         };
 
         void Pay(long fee)

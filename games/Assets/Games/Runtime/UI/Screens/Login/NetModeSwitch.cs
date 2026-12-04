@@ -15,9 +15,6 @@ namespace Games.UI.Screens
         static readonly Vector2 Size = new Vector2(560, 28);
         const int FontSize = 16;
 
-        /// <summary>Ẩn khi chụp mock-ui (UiMock đặt), vì game gốc không có dòng này.</summary>
-        public static bool Hidden;
-
         /// <param name="busy">màn đang đăng nhập: không đổi chế độ giữa chừng.</param>
         public static void Build(RectTransform root, GameApp app, System.Func<bool> busy)
         {
@@ -43,7 +40,7 @@ namespace Games.UI.Screens
         {
             Transform t = root.Find("NetMode");
             if (t == null) return;
-            t.gameObject.SetActive(!Hidden);
+            t.gameObject.SetActive(!app.HideNetModeSwitch);
             t.GetComponent<Text>().text = Describe(app.Services.Net);
         }
 

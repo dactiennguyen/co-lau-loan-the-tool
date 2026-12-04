@@ -201,7 +201,7 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
         .admin_refresh_create(
             AdminRefresh {
                 used_at: Some(1),
-                created_at: game_core::inventory::now_ms(),
+                created_at: game_core::common::time::now_ms(),
                 ..old
             },
             SESSIONS_PER_ACCOUNT,
@@ -229,7 +229,7 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
         cookies.push(login(addr, api.user).await.cookie.unwrap());
     }
     let live = store
-        .admin_refresh_sessions(game_core::inventory::now_ms())
+        .admin_refresh_sessions(game_core::common::time::now_ms())
         .await
         .unwrap();
     assert!(

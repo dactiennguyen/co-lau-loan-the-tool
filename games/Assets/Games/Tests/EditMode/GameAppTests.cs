@@ -1,5 +1,5 @@
-using Games.Core.Battle;
-using Games.Core.Specs;
+using Games.Core.AutoFarm;
+using Games.Core.Battle.Rules;
 using Games.UI.Screens;
 using NUnit.Framework;
 using UnityEngine;
@@ -15,11 +15,12 @@ namespace Games.Tests
             try
             {
                 ResultDialogView.Open(host.transform, new BattleReward { Now = new ResultStats { Hp = 1, HpMax = 2, PointsMax = 4 } });
-                MapAutoFarm.TargetMob = 7;
-                AutoPlay.Settings.PotionTaken = true;
-                GameApp.EndSession(4321);
-                Assert.AreEqual((BattleFlowSpec.AutoStop.NoTarget, 4321L), (MapAutoFarm.TargetMob, MapAutoFarm.StoppedAtMs), "com.f.sqa.v() 0x24c25c4 → sqb.reset()");
-                Assert.IsFalse(AutoPlay.Settings.PotionTaken);
+                var farm = new AutoFarmController(new FakeAutoTransport());
+                farm.TargetMob = 7;
+                farm.Play.PotionTaken = true;
+                GameApp.EndSession(farm, 4321);
+                Assert.AreEqual((BattleFlowSpec.AutoStop.NoTarget, 4321L), (farm.TargetMob, farm.StoppedAtMs), "com.f.sqa.v() 0x24c25c4 → sqb.reset()");
+                Assert.IsFalse(farm.Play.PotionTaken);
                 Assert.IsNull(ResultDialogView.Shown, "hộp của nhân vật trước không còn");
                 Assert.IsNull(host.transform.Find("Result Dialog"));
             }
@@ -27,7 +28,6 @@ namespace Games.Tests
             {
                 ResultDialogView.CloseShown();
                 Object.DestroyImmediate(host);
-                MapAutoFarm.Stop(0);
             }
         }
     }

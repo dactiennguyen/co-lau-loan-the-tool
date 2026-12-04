@@ -27,6 +27,7 @@ Thùng token mỗi kết nối: thùng đầy `GAME_PACKET_BURST` gói, mỗi g�
 - Server hiện chỉ nghe trên loopback (chưa có TLS), nên người ngoài vào qua proxy hay tunnel đều mang địa chỉ 127.0.0.1: tính theo IP sẽ chặn cả server. Vì vậy mặc định loopback chỉ bị giới hạn tần suất gói. Sau NAT dùng chung thì nhiều người chung một IP; khi đó tăng `GAME_CONNS_PER_IP`. Trong Docker mọi kết nối từ máy mang IP cổng Docker (ví dụ 172.x.0.1), không phải loopback, nên `docker-compose.yml` ở gốc repo đặt `GAME_CONNS_PER_IP=0`, `GAME_REGISTERS_PER_IP=0`.
 - Chỗ kết nối (`Slot`) giữ tới khi kết nối đóng, trả lại khi bị huỷ.
 - Lượt đăng ký được giữ ngay lúc kiểm (`reserve_register`), trước khi băm mật khẩu: nhiều kết nối cùng IP gửi Register cùng lúc không vượt được. Đăng ký không thành (tên đã có, form sai…) thì trả lại lượt (`release_register`).
+- Đăng ký trên trang web (API công khai) dùng chung bộ đếm `GAME_REGISTERS_PER_IP` với cổng game; IP lấy từ `X-Forwarded-For` của Caddy khi `GAME_PUBLIC_TRUST_PROXY=1`. Cổng đó còn giới hạn request mỗi phút và lần đăng nhập sai mỗi IP riêng: [public-api.md](public-api.md#giới-hạn).
 - Bảng IP quá 256 mục (`PRUNE_AT`) thì mỗi kết nối mới dọn các IP không còn kết nối và không còn lượt đăng ký trong khoảng.
 
 ## Kết nối

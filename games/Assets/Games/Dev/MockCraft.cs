@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
+using Games.Core.Craft;
 using Games.Core.Items;
-using Games.Core.Net;
-using Games.Core.Specs;
 using Games.UI;
 using Games.UI.Screens;
 using UnityEngine;
@@ -17,7 +16,7 @@ namespace Games.Dev
     sealed class MockCraft : ICraftService
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => CraftSource.Offline = (state, who) => new MockCraft(state, who);
+        static void Register() => OfflineMocks.Registered.Craft = (state, who) => new MockCraft(state, who);
 
         const string LackGear = "Cần chọn đủ 2 loại nguyên liệu và Xu", BagFull = "Rương đồ không đủ ô trống", NoRecipe = "Không có công thức này";
 
@@ -187,7 +186,7 @@ namespace Games.Dev
             return string.Join(", ", parts);
         }
 
-        static string ShopDots(long v) => Games.Core.World.ShopRules.Dots((ulong)Math.Max(0, v));
+        static string ShopDots(long v) => Games.Core.Shop.ShopRules.Dots((ulong)Math.Max(0, v));
 
         ItemDef PickGear(CraftRecipe c)
         {

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
+using Games.Core.Shop;
 using Games.UI;
 using Games.Core.Items;
-using Games.Core.Net;
 using Games.UI.Screens;
 using UnityEngine;
 
@@ -14,7 +14,7 @@ namespace Games.Dev
     public sealed class MockShopSource : IShopSource
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => ShopData.Offline = new MockShopSource();
+        static void Register() => OfflineMocks.Registered.Shop = new MockShopSource();
 
         static readonly string[] MoneyNames = { "Xu", "Xu khóa", "Lượng" };
 

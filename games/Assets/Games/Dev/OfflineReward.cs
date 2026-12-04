@@ -1,4 +1,4 @@
-using Games.Core.Battle;
+using Games.Core.Battle.Rules;
 
 namespace Games.Dev
 {

@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Games.Core.Skills;
-using Games.Core.Specs;
 using Games.Dev;
 using Games.UI;
 using Games.UI.Screens;
@@ -13,7 +12,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Self = Games.UI.Specs.HudSelfSpec;
 using Tab = Games.UI.Specs.HudSkillTabSpec;
-using TreeLine = Games.Core.Specs.SkillTreeSpec.Line;
+using TreeLine = Games.Core.Skills.SkillTreeSpec.Line;
 
 namespace Games.Tests
 {

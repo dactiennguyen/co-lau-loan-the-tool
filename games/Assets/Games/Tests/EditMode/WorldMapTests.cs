@@ -1,4 +1,4 @@
-using Games.Core.Specs;
+using Games.Core.Common;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;

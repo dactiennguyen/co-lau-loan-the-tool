@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Games.Core.World;
+using Games.Core.Map;
 using UnityEngine;
 
 namespace Games.Dev
@@ -9,7 +9,7 @@ namespace Games.Dev
     public sealed class MockMapEvents : IMapEventSource
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => MapEvents.Source = new MockMapEvents();
+        static void Register() => OfflineMocks.Registered.MapEvents = new MockMapEvents();
 
         public static bool Talk = true;
         public static Func<MapData> GateTarget = OfflineMap;

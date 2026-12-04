@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Games.Core.Character;
 using Games.Core.Net;
+using Games.Core.Smith;
 using NUnit.Framework;
 
 namespace Games.Tests

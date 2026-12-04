@@ -1,5 +1,4 @@
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
 using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
@@ -115,6 +114,46 @@ namespace Games.Tests
             Assert.IsFalse(_gate.Enter(_root.transform, Send));
             _gate.Left();
             Assert.IsTrue(_gate.Enter(_root.transform, Send));
+        }
+
+        [Test]
+        public void Vao_button_sends_again_after_a_refusal_or_timeout_while_still_on_the_gate()
+        {
+            _gate.Enter(_root.transform, Send);
+            _gate.Noticed();
+            Assert.IsTrue(_gate.Sent, "bị từ chối mà còn ở cổng: z() ghi q = 1");
+            Assert.IsFalse(_gate.Enter(_root.transform, Send), "phím vẫn bị q chặn");
+            Assert.IsTrue(_gate.Press(_root.transform, Send), "lệnh 101 (sqir.d nhánh 0xf5f708) không xét q");
+            Assert.AreEqual(2, _sends);
+            Assert.IsTrue(_gate.Waiting, "M(): aa = 1");
+            Assert.IsNotNull(_gate.Box);
+            Assert.IsTrue(_gate.Sent, "101 không đổi q");
+
+            Assert.IsFalse(_gate.Press(_root.transform, Send), "hộp chờ mở: sqir.g() không ra lệnh 101");
+            Assert.AreEqual(2, _sends);
+
+            _gate.Box.Tick(TimedWaitSpec.Seconds);
+            Assert.IsFalse(_gate.Waiting);
+            Assert.IsTrue(_gate.Press(_root.transform, Send), "hết giờ rồi bấm lại cũng gửi");
+            Assert.AreEqual(3, _sends);
+        }
+
+        [Test]
+        public void Vao_button_keeps_q_as_it_was()
+        {
+            Assert.IsTrue(_gate.Press(_root.transform, Send));
+            Assert.IsFalse(_gate.Sent, "giả lập q = 0 → sau 101 vẫn 0");
+            Assert.IsTrue(_gate.Waiting);
+            Assert.IsFalse(_gate.Press(_root.transform, () => false), "đang chờ thì nút ẩn");
+            Assert.AreEqual(1, _sends);
+        }
+
+        [Test]
+        public void Vao_button_does_nothing_when_the_packet_cannot_be_sent()
+        {
+            Assert.IsFalse(_gate.Press(_root.transform, () => false));
+            Assert.IsFalse(_gate.Waiting);
+            Assert.IsNull(UiTimedWait.Current);
         }
 
         [Test]

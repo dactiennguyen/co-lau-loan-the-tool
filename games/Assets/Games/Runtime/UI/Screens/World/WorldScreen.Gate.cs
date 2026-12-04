@@ -1,7 +1,6 @@
+using System;
 using System.Collections.Generic;
-using Games.Core.Net;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
 
 namespace Games.UI.Screens
 {
@@ -24,13 +23,18 @@ namespace Games.UI.Screens
         {
             if (_view == null || gate == null) return;
             RemoteWorld remote = _remote;
-            Gate.Enter(Root, () =>
+            Func<bool> send = () =>
             {
                 if (_view.Body != null)
                     remote.FlushMove(_view.Feet.x, _view.Feet.y, (int)_view.Body.State, _view.Body.FacingRight, (long)(GameClock.UnscaledTimeAsDouble * 1000));
                 return remote.UsePortal(gate.id);
-            });
+            };
+            if (_gatePressed) Gate.Press(Root, send);
+            else Gate.Enter(Root, send);
         }
+
+        // Cổng đang được vào bằng nút "Vào" (lệnh 101 không xét q), không phải bằng phím.
+        bool _gatePressed;
 
         // docs/app/map-travel.md: Vào thành trên Bản đồ thế giới chờ như qua cổng (hộp "Vui lòng chờ...", tắt khi có Map hay
         // Notice). Không có cổng để đứng nên không giữ cờ đã gửi.
@@ -86,7 +90,12 @@ namespace Games.UI.Screens
         void PressGate()
         {
             if (_view == null || _gateWait != null && _gateWait.Waiting) return;
-            _view.EnterGate();
+            // sqir.d nhánh 101: sqcf.b() (xoá cờ phím), sqlp.f(0) (đứng) trước khi gửi, như z().
+            _view.Body?.DropKeyFlags();
+            _view.Body?.Stand();
+            _gatePressed = true;
+            try { _view.EnterGate(); }
+            finally { _gatePressed = false; }
             ShowGateCommand();
         }
     }

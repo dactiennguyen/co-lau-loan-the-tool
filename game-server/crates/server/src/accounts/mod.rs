@@ -1,12 +1,17 @@
 //! Đăng ký, đăng nhập: PBKDF2-SHA256 có muối, băm trong `spawn_blocking` (`docs/rules/accounts.md`).
 
+use std::net::IpAddr;
+use std::time::Instant;
+
 use sha2::Sha256;
 use subtle::ConstantTimeEq;
 use tokio::sync::Semaphore;
 
 use game_core::model::Account;
-use game_core::rules::{self, Date, RegisterForm};
+use game_core::rules::{self, Date, Field, RegisterForm};
 use game_storage::{Store, StoreError};
+
+use crate::Shared;
 
 /// Số vòng PBKDF2 cho tài khoản mới (tài khoản cũ giữ số vòng đã lưu).
 pub const ITERATIONS: u32 = 60_000;
@@ -46,28 +51,73 @@ fn backend(e: StoreError) -> String {
     SERVER_ERROR.to_string()
 }
 
+/// Câu báo khi một IP đã đăng ký đủ số lần trong khoảng (`GAME_REGISTERS_PER_IP`, docs/rules/limits.md).
+pub const TOO_MANY_REGISTERS: &str = "Địa chỉ này đã đăng ký quá nhiều tài khoản, hãy thử lại sau";
+
+/// Đăng ký không thành, chia loại để API web trả đúng mã HTTP (docs/rules/public-api.md); cổng game chỉ dùng câu báo
+/// (`message`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RegisterError {
+    /// IP đã đăng ký đủ số lần trong khoảng: `TOO_MANY_REGISTERS`.
+    Limited,
+    /// Ô `Field` sai luật, kèm câu báo như trong game.
+    Form(Field, String),
+    /// Tên đã có người dùng: `USERNAME_TAKEN`.
+    Taken,
+    /// Lỗi database hay băm: `SERVER_ERROR`.
+    Server,
+}
+
+impl RegisterError {
+    pub fn message(&self) -> String {
+        match self {
+            RegisterError::Limited => TOO_MANY_REGISTERS.into(),
+            RegisterError::Form(_, m) => m.clone(),
+            RegisterError::Taken => USERNAME_TAKEN.into(),
+            RegisterError::Server => SERVER_ERROR.into(),
+        }
+    }
+}
+
+/// Đăng ký, chỉ trả câu báo khi lỗi (không tính giới hạn theo IP, không ghi số liệu: xem `register_from`).
 pub async fn register(
     store: &dyn Store,
     hashing: &Semaphore,
     form: RegisterForm,
     today: Date,
 ) -> AuthResult {
-    if let Some(e) = rules::check_register(&form, today) {
-        return Err(e);
+    register_checked(store, hashing, form, today)
+        .await
+        .map_err(|e| e.message())
+}
+
+/// Kiểm form, kiểm trùng tên, băm mật khẩu (qua `hashing`), lưu tài khoản.
+pub async fn register_checked(
+    store: &dyn Store,
+    hashing: &Semaphore,
+    form: RegisterForm,
+    today: Date,
+) -> Result<Account, RegisterError> {
+    let server = |_| RegisterError::Server;
+    if let Some((field, e)) = rules::check_register_field(&form, today) {
+        return Err(RegisterError::Form(field, e));
     }
     let username = rules::normalize_username(&form.username);
     if store
         .find_account(&username)
         .await
-        .map_err(backend)?
+        .map_err(backend)
+        .map_err(server)?
         .is_some()
     {
-        return Err(USERNAME_TAKEN.into());
+        return Err(RegisterError::Taken);
     }
     let mut salt = [0u8; 16];
-    getrandom::fill(&mut salt).map_err(|_| SERVER_ERROR.to_string())?;
+    getrandom::fill(&mut salt).map_err(|_| RegisterError::Server)?;
     let password = form.password.clone();
-    let digest = hashed(hashing, move || hash(&password, &salt, ITERATIONS)).await?;
+    let digest = hashed(hashing, move || hash(&password, &salt, ITERATIONS))
+        .await
+        .map_err(server)?;
     let account = Account {
         username,
         full_name: rules::normalize_full_name(&form.full_name),
@@ -81,9 +131,41 @@ pub async fn register(
     };
     match store.insert_account(account.clone()).await {
         Ok(()) => Ok(account),
-        Err(StoreError::UsernameTaken) => Err(USERNAME_TAKEN.into()),
-        Err(e) => Err(backend(e)),
+        Err(StoreError::UsernameTaken) => Err(RegisterError::Taken),
+        Err(e) => Err(server(backend(e))),
     }
+}
+
+/// Đăng ký từ địa chỉ `ip`, dùng chung cho cổng game (Register) và API web (`crates/public`): giữ lượt đăng ký của IP
+/// trước khi băm (`GAME_REGISTERS_PER_IP`, một bộ đếm cho cả hai đường), trả lượt khi không thành, thành công thì ghi
+/// ngày đăng ký (`player_days.signup`). Không ghi ngày vào game: đó là việc của người gọi (cổng game ghi ngay vì đăng
+/// ký xong là đã đăng nhập).
+pub async fn register_from(
+    shared: &Shared,
+    ip: IpAddr,
+    form: RegisterForm,
+) -> Result<Account, RegisterError> {
+    let Some(ticket) = shared.limits.reserve_register(ip, Instant::now()) else {
+        return Err(RegisterError::Limited);
+    };
+    let result = register_checked(
+        shared.store.as_ref(),
+        &shared.hashing,
+        form,
+        (shared.today)(),
+    )
+    .await;
+    match &result {
+        Ok(a) => {
+            drop(ticket);
+            let day = (shared.today)().days();
+            if let Err(e) = shared.store.mark_signup(&a.username, day).await {
+                eprintln!("không ghi được ngày đăng ký của {}: {e:?}", a.username);
+            }
+        }
+        Err(_) => shared.limits.release_register(ticket),
+    }
+    result
 }
 
 /// Câu báo khi quản trị viên vừa đặt lại mật khẩu: đẩy người đang chơi ra, chặn EnterGame của phiên đăng nhập trước đó.
@@ -131,6 +213,32 @@ pub fn vn_time(ms: u64) -> String {
     )
 }
 
+pub const EMPTY_LOGIN: &str = "Chưa nhập tài khoản và mật khẩu!";
+
+/// Đăng nhập không thành, chia loại để API web trả đúng mã HTTP (docs/rules/public-api.md); cổng game chỉ dùng câu báo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoginError {
+    /// Thiếu tên hay mật khẩu: `EMPTY_LOGIN`.
+    Empty,
+    /// Không có tên này hay sai mật khẩu: `WRONG_LOGIN`.
+    Wrong,
+    /// Đúng mật khẩu nhưng tài khoản đang khoá: câu của `locked_message`.
+    Locked(String),
+    /// Lỗi database hay băm: `SERVER_ERROR`.
+    Server,
+}
+
+impl LoginError {
+    pub fn message(&self) -> String {
+        match self {
+            LoginError::Empty => EMPTY_LOGIN.into(),
+            LoginError::Wrong => WRONG_LOGIN.into(),
+            LoginError::Locked(m) => m.clone(),
+            LoginError::Server => SERVER_ERROR.into(),
+        }
+    }
+}
+
 /// `now` là ms Unix, để biết tài khoản còn khoá không.
 pub async fn login(
     store: &dyn Store,
@@ -139,22 +247,42 @@ pub async fn login(
     password: &str,
     now: u64,
 ) -> AuthResult {
+    login_checked(store, hashing, username, password, now)
+        .await
+        .map_err(|e| e.message())
+}
+
+/// Như `login`, chia loại lỗi. Dùng chung cho gói Login của cổng game và `POST /api/v1/account/login`.
+pub async fn login_checked(
+    store: &dyn Store,
+    hashing: &Semaphore,
+    username: &str,
+    password: &str,
+    now: u64,
+) -> Result<Account, LoginError> {
     let u = rules::normalize_username(username);
     if u.is_empty() || password.is_empty() {
-        return Err("Chưa nhập tài khoản và mật khẩu!".into());
+        return Err(LoginError::Empty);
     }
-    let Some(account) = store.find_account(&u).await.map_err(backend)? else {
-        return Err(WRONG_LOGIN.into());
+    let found = store
+        .find_account(&u)
+        .await
+        .map_err(backend)
+        .map_err(|_| LoginError::Server)?;
+    let Some(account) = found else {
+        return Err(LoginError::Wrong);
     };
     let (a, p) = (account.clone(), password.to_string());
-    if hashed(hashing, move || verify(&a, &p)).await? {
-        if account.locked_at(now) {
-            return Err(locked_message(&account));
-        }
-        Ok(account)
-    } else {
-        Err(WRONG_LOGIN.into())
+    let ok = hashed(hashing, move || verify(&a, &p))
+        .await
+        .map_err(|_| LoginError::Server)?;
+    if !ok {
+        return Err(LoginError::Wrong);
     }
+    if account.locked_at(now) {
+        return Err(LoginError::Locked(locked_message(&account)));
+    }
+    Ok(account)
 }
 
 #[cfg(test)]

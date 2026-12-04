@@ -195,14 +195,46 @@ pub fn check_email(s: &str) -> Option<String> {
     None
 }
 
+/// Ô của form đăng ký, để trang web báo lỗi dưới đúng ô (docs/rules/public-api.md).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Field {
+    Username,
+    Password,
+    Confirm,
+    FullName,
+    Birthday,
+    Email,
+}
+
+impl Field {
+    /// Tên trường trong thân JSON của `POST /api/v1/account/register`.
+    pub fn key(self) -> &'static str {
+        match self {
+            Field::Username => "username",
+            Field::Password => "password",
+            Field::Confirm => "confirm",
+            Field::FullName => "fullName",
+            Field::Birthday => "birthday",
+            Field::Email => "email",
+        }
+    }
+}
+
 /// Lỗi đầu tiên theo thứ tự các ô trên form, như `AccountRules.CheckRegister`.
 pub fn check_register(f: &RegisterForm, today: Date) -> Option<String> {
+    check_register_field(f, today).map(|(_, m)| m)
+}
+
+/// Như `check_register`, kèm ô bị lỗi.
+pub fn check_register_field(f: &RegisterForm, today: Date) -> Option<(Field, String)> {
+    let at = |field: Field| move |m: String| (field, m);
     check_username(&f.username)
-        .or_else(|| check_password(&f.password))
-        .or_else(|| check_confirm(&f.password, &f.confirm))
-        .or_else(|| check_full_name(&f.full_name))
-        .or_else(|| check_birth_date(&f.birth_date, today))
-        .or_else(|| check_email(&f.email))
+        .map(at(Field::Username))
+        .or_else(|| check_password(&f.password).map(at(Field::Password)))
+        .or_else(|| check_confirm(&f.password, &f.confirm).map(at(Field::Confirm)))
+        .or_else(|| check_full_name(&f.full_name).map(at(Field::FullName)))
+        .or_else(|| check_birth_date(&f.birth_date, today).map(at(Field::Birthday)))
+        .or_else(|| check_email(&f.email).map(at(Field::Email)))
 }
 
 #[cfg(test)]

@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Games.Core.Auth;
 using Games.Core.Items;
-using Games.Core.World;
+using Games.Core.Smith;
 using Games.UI.Screens;
 
 namespace Games.EditorTools

@@ -1,7 +1,6 @@
 using System;
-using Games.Core.Battle;
+using Games.Core.Battle.Presentation;
 using Games.Core.Match3;
-using Games.Core.Specs;
 using Games.UI.Screens;
 
 namespace Games.Dev

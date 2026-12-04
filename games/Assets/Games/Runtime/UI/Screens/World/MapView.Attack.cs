@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Art;
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Map;
+using Games.Core.Players;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -178,7 +178,7 @@ namespace Games.UI.Screens
         /// Gói Mobs của server (chế độ Online): cập nhật quái rồi tìm lại con đang nhắm và con đang đánh theo mã spawn (danh
         /// sách có thể bớt con nên chỉ số đổi). Con đang nhắm bị ẩn (chưa hồi sinh) thì bỏ nhắm.
         /// </summary>
-        public void SetServerMobs(IReadOnlyList<Games.Core.Net.MobInfo> mobs)
+        public void SetServerMobs(IReadOnlyList<Games.Core.Map.MobInfo> mobs)
         {
             if (Entities == null) return;
             uint target = Target >= 0 && Target < Entities.Mobs.Count ? Entities.Mobs[Target].Spawn : 0;
@@ -204,7 +204,7 @@ namespace Games.UI.Screens
 
         void SelectTick()
         {
-            if (Body == null || Entities == null || Fighting >= 0 || !MapAttack.SelectTick(MapAttack.Frame)) return;
+            if (Body == null || Entities == null || Fighting >= 0 || !MapAttack.SelectTick(GameTicker.Main.MapTicks.Frame)) return;
             if (_manualTarget && !ManualOnScreen()) DropManualTarget();
             if (!_manualTarget)
                 Target = MapAttack.AutoSelect(Body.X - PhysicsSpec.Width / 2, Body.Y - PhysicsSpec.Height, Walkers(), Target);

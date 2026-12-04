@@ -1,7 +1,6 @@
 using System;
 using Games.Core.Items;
-using Games.Core.Net;
-using Games.Core.World;
+using Games.Core.Lucky;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -140,10 +139,11 @@ namespace Games.UI.Screens
             LuckyBoard board = s.Lucky;
             LuckyOutcome offline = null;
             Func<int, int, string> send = _hud.LuckyHandler;
-            if (send == null && WorldHud.OfflineLucky != null)
+            WorldHud.OfflineLuckyFlip flip = _hud.Mocks?.Lucky;
+            if (send == null && flip != null)
                 send = (m, c) =>
                 {
-                    offline = WorldHud.OfflineLucky(s, m, c, out string error);
+                    offline = flip(s, m, c, out string error);
                     return offline != null ? "" : string.IsNullOrEmpty(error) ? LuckyBoard.NotConnected : error;
                 };
             string say = board.Press(mode, send);

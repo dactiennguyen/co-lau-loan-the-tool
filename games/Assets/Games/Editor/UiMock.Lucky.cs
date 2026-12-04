@@ -1,4 +1,4 @@
-using Games.Core.Net;
+using Games.Core.Lucky;
 using Games.Dev;
 using Games.UI.Screens;
 

@@ -1,5 +1,6 @@
-using Games.Core.Specs;
-using Games.Core.World;
+using Games.Core.Art;
+using Games.Core.Map;
+using Games.Core.Players;
 using Games.UI.Screens;
 
 namespace Games.Dev

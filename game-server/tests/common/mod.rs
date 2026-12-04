@@ -253,7 +253,7 @@ pub struct AdminApi {
 impl AdminApi {
     /// `Authorization: Bearer …` của tài khoản test (ký bằng `ADMIN_JWT_SECRET`, sống 15 phút).
     pub fn auth(&self) -> String {
-        let now = game_core::inventory::now_ms() / 1000;
+        let now = game_core::common::time::now_ms() / 1000;
         let token = game_admin::jwt::Keys::new(ADMIN_JWT_SECRET).sign(&game_admin::jwt::Claims {
             iss: game_admin::jwt::ISSUER.into(),
             sub: self.id.to_string(),
@@ -271,7 +271,7 @@ impl AdminApi {
 /// Tạo tài khoản quản trị `test_<tag>` (băm ít vòng cho nhanh). Dọn trước tài khoản `test_` cũ hơn 10 phút (test chết
 /// giữa chừng trên database dùng chung); cuối test gọi `drop_admin`. Trả tên, mã, `password_changed_at`.
 pub async fn test_admin(store: &dyn Store, tag: &str) -> (&'static str, u64, u64) {
-    let now = game_core::inventory::now_ms();
+    let now = game_core::common::time::now_ms();
     for a in store.admin_accounts().await.unwrap() {
         if a.username.starts_with("test_") && a.created_at + 600_000 < now {
             store.admin_account_delete(a.id).await.unwrap();
