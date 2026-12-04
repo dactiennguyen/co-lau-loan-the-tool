@@ -7,23 +7,50 @@ namespace Games.Core.Specs
     // docs/app/auto-fight-levels.md
     public static class AutoAiSpec
     {
-        // docs/app/auto-fight-levels.md#hai-mức (người dùng chốt 03/12: chỉ Thường và Siêu cấp, bỏ Khá)
+        // docs/app/auto-fight-levels.md#hai-mức (người dùng chốt 04/12: Thường và Thông minh, cả hai chọn hành động như best_action của Rust)
         public static class Levels
         {
-            public const int Normal = 0, Super = 1;
-            public const int Default = Super;
-            public static readonly string[] Names = { "Thường", "Siêu cấp" };
+            public const int Normal = 0, Smart = 1;
+            public const int Default = Smart;
+            public static readonly string[] Names = { "Thường", "Thông minh" };
 
-            /// <summary>Mức đang dùng: Thường giữ Thường; mọi giá trị khác (Khá = 1, Giỏi = 2 của bản ba mức, số lạ) là Siêu cấp.</summary>
-            public static int Clamp(int level) => level == Normal ? Normal : Super;
+            /// <summary>Mức đang dùng: Thường giữ Thường; mọi giá trị khác (Siêu cấp = 1 đã lưu, Giỏi = 2 của bản ba mức, số lạ) là Thông minh.</summary>
+            public static int Clamp(int level) => level == Normal ? Normal : Smart;
+
+            /// <summary>Số mẫu phá thử cho mỗi kỹ năng (samples của ActionOptions): Thông minh 16 như Rust, Thường 8 (nhanh hơn, kém chính xác hơn).</summary>
+            public static int Samples(int level) => Clamp(level) == Normal ? 8 : 16;
+        }
+
+        // docs/app/auto-fight-levels.md#chọn-hành-động
+        /// <summary>Hằng số của best_action (app/core/src/battle_actions.rs), đổi sang thang của bản làm lại (Kill = 1e9 thay cho 1e4).</summary>
+        public static class Actions
+        {
+            /// <summary>Phần lần dùng giữ được K (17 trên 128 lần mất): KEEP_K.</summary>
+            public const double KeepK = 6.0 / 7.0;
+            /// <summary>Kiếm mỗi lượt của mình, của quái (cho kỹ năng tăng chỉ số): OWN_SWORDS, MOB_SWORDS.</summary>
+            public const double OwnSwords = 1, MobSwords = 0.42;
+            /// <summary>Phần giá trị nội lực kỹ năng tiêu bị tính cho nó: SPEND.</summary>
+            public const double Spend = 0.5;
+            /// <summary>Kỹ năng đánh trước khi thấy bàn: 3 kiếm + khoảng 1 kiếm bị phá (skill_damage).</summary>
+            public const double SkillGuessSwords = 4;
+            /// <summary>Một bình tốn nhiều nhất bằng phần nó cho cộng một phần năm của một lần chết (POTION_MARGIN = 2000 khi chết = 1e4).</summary>
+            public const double PotionMargin = Kill / 5;
+            /// <summary>Giá một bình theo phần HP tối đa: bình máu 1, bình nội lực 0,17 (HP_POTION_SHARE, MP_POTION_SHARE).</summary>
+            public const double HpPotionShare = 1, MpPotionShare = 0.17;
+            /// <summary>Hoàn Linh Dược (mã 0) hồi ⌊25% HP tối đa⌋; bình máu khác (đồ mẫu của server) +50; bình nội lực +25 (world.toml).</summary>
+            public const int PercentPotion = 0;
+            public const double PercentPotionShare = 0.25, FlatPotionHp = 50, ManaPotion = 25;
+            /// <summary>Điểm của bình máu khi máu không chịu nổi đòn mạnh nhất của quái (mob_threat): dưới nước hay kỹ năng hạ được quái
+            /// (Kill, KeepK × Kill), trên mọi việc khác.</summary>
+            public const double DangerPotion = 0.5 * Kill;
+            /// <summary>Số bình mỗi trận: máu 1 (cờ <c>PotionTaken</c> như game gốc), nội lực 2 (mp_potion_max mặc định của app).</summary>
+            public const int MaxMpPotions = 2;
         }
 
         /// <summary>Nước hạ được đối thủ (moveValue trả 1e4 trong battle.rs; ở đây lớn hơn mọi lượng HP có thể có).</summary>
         public const double Kill = 1e9;
-        /// <summary>Kỹ năng hạ được quái: 0,85 × Kill, thua một nước đổi viên hạ được (cast_skill).</summary>
-        public const double SkillKill = 0.85 * Kill;
         /// <summary>Giữ lượt đáng bao nhiêu thanh kiếm (extra_turn 10 HP của battle.rs khi một kiếm 10 HP; tính theo kiếm để không lệch
-        /// khi chỉ số lớn). Thường: cho nước của mình. Siêu cấp: nước của mình thay bằng nước tốt nhất sau nó (Flat), nhưng nước đáp của
+        /// khi chỉ số lớn). Thường: cho nước của mình. Thông minh: nước của mình thay bằng nước tốt nhất sau nó (Flat), nhưng nước đáp của
         /// quái được thêm lượt vẫn tính giá trị này (như Strategy::win giữ extra_turn).</summary>
         public const double ExtraTurnSwords = 1;
         /// <summary>Phần nước đáp của quái bị trừ (reply) và phần nước sau lượt thêm được cộng (lookahead).</summary>
@@ -32,8 +59,8 @@ namespace Games.Core.Specs
         public const double PowerSwords = 3;
         /// <summary>Đầy sức mạnh thì đòn kiếm kế tiếp gấp đôi.</summary>
         public const double FullFactor = 2;
-        /// <summary>cast_skill: kỹ năng ít nhất trúng 3 kiếm; đầy sức mạnh thì thêm 4 kiếm; nội lực ≥ 2 × giá thì dùng ngay.</summary>
-        public const double LeastSkillSwords = 3, FullSkillSwords = 4, ManaPile = 2;
+        /// <summary>Kỹ năng đánh ít nhất trúng 3 kiếm (skill_score: W × (3 + kiếm bị phá)).</summary>
+        public const double LeastSkillSwords = 3;
         /// <summary>Thanh nội lực, sức mạnh khi máy chủ không gửi giá trị tối đa.</summary>
         public const double DefaultBar = 100;
         /// <summary>Hai nước chênh nhau dưới mức này coi như bằng điểm: xét thứ tự ưu tiên ăn quân.</summary>

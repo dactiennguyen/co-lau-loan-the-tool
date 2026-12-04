@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Games.Core.Art;
@@ -18,7 +19,10 @@ namespace Games.Tests
     // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác
     public sealed class AutoWindowTests
     {
-        static readonly string[] Keys = { "cllt.auto_pick", "cllt.auto_repair", "cllt.auto_repair_slots", "cllt.auto_piece_priority" };
+        static readonly string[] Keys =
+        {
+            "cllt.auto_pick", "cllt.auto_repair", "cllt.auto_repair_slots", "cllt.auto_piece_priority", "cllt.auto_mp_potion", "cllt.auto_mp_pct",
+        };
         readonly string[] _kept = new string[Keys.Length];
         int[] _order;
 
@@ -31,7 +35,12 @@ namespace Games.Tests
                 PlayerPrefs.DeleteKey(Keys[i]);
             }
             _order = (int[])AutoPlay.Settings.PieceOrder.Clone();
+            _level = AutoPlay.Settings.Level;
+            _potion = AutoPlay.Settings.Potion;
         }
+
+        int _level;
+        bool _potion;
 
         [TearDown]
         public void TearDown()
@@ -41,6 +50,8 @@ namespace Games.Tests
                 else PlayerPrefs.DeleteKey(Keys[i]);
             PlayerPrefs.Save();
             AutoPlay.Settings.PieceOrder = _order;
+            AutoPlay.Settings.Level = _level;
+            AutoPlay.Settings.Potion = _potion;
         }
 
         [Test]
@@ -185,169 +196,216 @@ namespace Games.Tests
             Assert.AreEqual(483, AutoBar.Layout("Tự động", "", 1067).x, "(1067 − 102) / 2 = 482,5 → 483 (Math.round nửa lên, không về chẵn)");
         }
 
-        [Test]
-        public void Window_controls_toggle_toast_and_disable_like_the_binary()
+        static (GameObject canvas, Transform root, WorldHud hud) OpenWindow(string what = "auto", Action<WorldHud> before = null)
         {
             var canvas = new GameObject("Canvas", typeof(Canvas), typeof(RectTransform));
+            var root = new GameObject("Hud", typeof(RectTransform));
+            root.transform.SetParent(canvas.transform, false);
+            var hud = new WorldHud((RectTransform)root.transform, null);
+            before?.Invoke(hud);
+            Assert.IsTrue(hud.Open(what));
+            return (canvas, root.transform, hud);
+        }
+
+        // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
+        [Test]
+        public void Window_has_level_potions_and_repair_but_no_skills_or_pieces()
+        {
             LogAssert.ignoreFailingMessages = true; // thiếu hình HudArt trong EditMode
+            (GameObject canvas, Transform root, WorldHud hud) = OpenWindow();
             try
             {
-                var root = new GameObject("Hud", typeof(RectTransform));
-                root.transform.SetParent(canvas.transform, false);
-                var hud = new WorldHud((RectTransform)root.transform, null);
-                AutoPlay.Settings.PieceOrder = AutoPieces.Default();
-                hud.State.LoadAutoPieces();
-                Assert.IsTrue(hud.Open("auto"));
-                Text state = Find<Text>(root.transform, "PieceState");
-                Assert.AreEqual(W.DefaultOrderText, state.text);
+                foreach (string gone in new[] { "SkillTitle", "SkillCheck 0", "SkillNote", "PieceTitle", "Pieces", "PieceState", "Rows45Note", "BeforeSkillNote" })
+                    Assert.IsFalse(Exists(root, gone), gone + ": người dùng bỏ dải kỹ năng và mục thứ tự ăn quân");
+                Assert.IsFalse(Exists(root, "< Trước") || Exists(root, "Mặc định"));
+                Assert.IsFalse(Exists(root, "Check HP thấp thì ưu tiên ăn tim"));
 
-                Press(root.transform, "Sau >");
-                Assert.IsTrue(HasText(canvas.transform, W.PickPieceFirst), "squ 0x27d77fc: toast khi chưa chọn");
+                hud.State.AutoLevel = 1;
+                Find<Button>(root, "LevelLabel 0").onClick.Invoke();
+                Assert.AreEqual(0, hud.State.AutoLevel, "Thường");
+                Find<Button>(root, "LevelCheck 1").onClick.Invoke();
+                Assert.AreEqual(1, hud.State.AutoLevel, "Thông minh");
 
-                Transform pieces = Find<Transform>(root.transform, "Pieces");
-                Find<Button>(pieces, "Ngôi sao").onClick.Invoke();
-                Assert.AreEqual("Đang chọn: Ngôi sao (hạng 5).", state.text);
-                Find<Button>(pieces, "Ngôi sao").onClick.Invoke();
-                Assert.AreEqual(W.DefaultOrderText, state.text, "chạm lại thì bỏ chọn");
+                bool hp = hud.State.AutoPotion;
+                Press(root, "CheckLabel " + AutoSpec.Potions.Hp);
+                Assert.AreEqual(!hp, hud.State.AutoPotion, "ô bình máu vẫn là AutoPlay.Settings.Potion");
+                Assert.IsFalse(hud.State.AutoMpPotion, "bình mana mặc định tắt");
+                Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
+                Assert.IsTrue(hud.State.AutoMpPotion);
+                Assert.AreEqual("on", PlayerPrefs.GetString("cllt.auto_mp_potion"), "lưu ngay");
+                Assert.AreEqual(30, hud.State.AutoMpPotionPct, "mặc định 30");
+                foreach (string name in new[] { "Percent", "MpPercent" })
+                {
+                    InputField f = Find<InputField>(root, name);
+                    Assert.AreEqual("30", f.text);
+                    Assert.AreEqual('\0', f.onValidateInput("", 0, '-'), name);
+                    Assert.AreEqual('5', f.onValidateInput("", 0, '5'), name);
+                    Assert.AreEqual(AutoSpec.PercentMax, f.characterLimit, name);
+                }
 
-                Press(root.transform, "CheckLabel HP thấp thì ưu tiên ăn tim");
-                Assert.IsFalse(hud.State.AutoHeartWhenLow);
-                Assert.AreEqual(W.CustomOrderText, state.text, "bỏ một ô: không còn mặc định, vẽ lại ngay");
-                Assert.AreEqual("o=0,1,2,3,5,4,6;e=1;h=0;s=0", PlayerPrefs.GetString("cllt.auto_piece_priority"), "lưu ngay");
-                Press(root.transform, "Mặc định");
-                Assert.IsTrue(hud.State.AutoHeartWhenLow, "Mặc định tích lại hai ô");
-                Assert.AreEqual(W.DefaultOrderText, state.text);
-
-                Assert.IsFalse(hud.State.AutoRows45BeforeSkill, "1.2.0: ô mới mặc định tắt");
-                Press(root.transform, "CheckLabel Ăn hàng 4, 5 trước khi dùng kỹ năng");
-                Assert.IsTrue(hud.State.AutoRows45BeforeSkill);
-                Assert.AreEqual(W.CustomOrderText, state.text, "sqt.b: m tích → tự đặt");
-                Assert.AreEqual("o=0,1,2,3,5,4,6;e=1;h=1;s=1", PlayerPrefs.GetString("cllt.auto_piece_priority"));
-                Press(root.transform, "Mặc định");
-                Assert.IsFalse(hud.State.AutoRows45BeforeSkill, "sqt.reset: m = false");
-                Assert.AreEqual(W.DefaultOrderText, state.text);
-
-                Image nonBox = Find<Image>(root.transform, "Check Nón");
-                Text nonLabel = Find<Text>(root.transform, "CheckLabel Nón");
+                Image nonBox = Find<Image>(root, "Check Nón");
+                Text nonLabel = Find<Text>(root, "CheckLabel Nón");
                 Assert.IsFalse(nonBox.raycastTarget || nonLabel.raycastTarget, "Tự sửa tắt: 7 ô không bấm được");
                 Assert.AreEqual(HudColorSpec.DisabledAlpha, nonBox.color.a, 1e-4f);
                 Assert.AreEqual(HudColorSpec.DisabledAlpha * HudColorSpec.DisabledAlpha, nonLabel.color.a, 1e-4f, "mờ cả chữ (hai lần, đo ảnh)");
-                Press(root.transform, "CheckLabel Tự sửa đồ hỏng sau trận");
+                Press(root, "CheckLabel Tự sửa đồ hỏng sau trận");
                 Assert.IsTrue(nonBox.raycastTarget && nonLabel.raycastTarget);
                 Assert.AreEqual(1, nonLabel.color.a, 1e-4f);
-
-                InputField pct = Find<InputField>(root.transform, "Percent");
-                Assert.AreEqual('\0', pct.onValidateInput("", 0, '-'));
-                Assert.AreEqual('5', pct.onValidateInput("", 0, '5'));
             }
             finally
             {
                 LogAssert.ignoreFailingMessages = false;
-                Object.DestroyImmediate(canvas);
+                UnityEngine.Object.DestroyImmediate(canvas);
             }
         }
 
-        // docs/app/auto-fight-original.md#bản-120-cửa-sổ-tự-động: bảng vị trí theo hàm dựng sqa / sqs / sqo và cỡ phông MSDF.
         [Test]
-        public void Window_rows_follow_the_1_2_0_table_layout()
+        public void Mana_potion_prefs_round_trip_and_default_to_30()
         {
-            var canvas = new GameObject("Canvas", typeof(Canvas), typeof(RectTransform));
+            var s = new HudState();
+            Assert.IsFalse(s.AutoMpPotion);
+            Assert.AreEqual(30, s.AutoMpPotionPct);
+            s.AutoMpPotion = true;
+            s.AutoMpPotionPct = 45;
+            var t = new HudState();
+            Assert.IsTrue(t.AutoMpPotion);
+            Assert.AreEqual(45, t.AutoMpPotionPct);
+            Assert.AreEqual("45", PlayerPrefs.GetString("cllt.auto_mp_pct"));
+        }
+
+        // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: thứ tự mục Giờ → Quái đánh → Mức tự đánh → Bình máu, mana →
+        // Nhặt rương, sửa đồ; hàng padTop rồi cao hàng như các mục 1.2.0.
+        [Test]
+        public void Window_rows_follow_the_custom_layout()
+        {
             LogAssert.ignoreFailingMessages = true;
+            (GameObject canvas, Transform root, WorldHud hud) = OpenWindow();
             try
             {
-                var root = new GameObject("Hud", typeof(RectTransform));
-                root.transform.SetParent(canvas.transform, false);
-                var hud = new WorldHud((RectTransform)root.transform, null);
-                AutoPlay.Settings.PieceOrder = AutoPieces.Default();
-                hud.State.LoadAutoPieces();
-                Assert.IsTrue(hud.Open("auto"));
-                Transform t = Find<RectTransform>(root.transform, "MobsTitle Rule").parent;
+                Transform t = Find<RectTransform>(root, "MobsTitle Rule").parent;
                 float Y(string name) => -Find<RectTransform>(t, name).anchoredPosition.y / HudStageSpec.Scale;
                 float X(string name) => Find<RectTransform>(t, name).anchoredPosition.x / HudStageSpec.Scale;
                 Assert.AreEqual(10 + Dy.Status, Y("Status"), 0.01f);
                 Assert.AreEqual(30 + Dy.Hint, Y("Second"), 0.01f);
-                Assert.AreEqual(47 + Dy.Hint, Y("StopNote"), 0.01f, "1.2.0: dòng dừng lên đầu cửa sổ");
+                Assert.AreEqual(47 + Dy.Hint, Y("StopNote"), 0.01f);
                 Assert.AreEqual(76 + Dy.Header, Y("MobsTitle"), 0.01f);
                 Assert.AreEqual(99, Y("MobsTitle Rule"), 0.01f, "gạch: nhãn 20 + padTop 3");
                 Assert.AreEqual(105 + Dy.Hint, Y("MobsHint"), 0.01f);
                 Assert.AreEqual(124, Y("Mobs"), 0.01f);
-                Assert.AreEqual(318 + Dy.Header, Y("SkillTitle"), 0.01f);
-                Assert.AreEqual(347 + Dy.Hint, Y("SkillHint"), 0.01f);
-                Assert.AreEqual(438 + Dy.Hint, Y("SkillNote"), 0.01f);
-                Assert.AreEqual(459, Y("Percent"), 0.01f);
-                Assert.AreEqual(251, X("Percent"), 0.01f);
-                Assert.AreEqual(509 + Dy.Header, Y("PieceTitle"), 0.01f);
-                Assert.AreEqual(538 + Dy.Hint, Y("PieceHelp"), 0.01f);
-                Assert.AreEqual(572, Y("Pieces"), 0.01f);
-                Assert.AreEqual(634 + Dy.Hint, Y("PieceState"), 0.01f);
-                Assert.AreEqual(655, Y("< Trước"), 0.01f);
-                Assert.AreEqual(701, Y("Check Ưu tiên ăn hàng 4, 5 (được thêm lượt)"), 0.01f);
-                Assert.AreEqual(735 + Dy.Hint, Y("Rows45Note"), 0.01f);
-                Assert.AreEqual(775, Y("Check HP thấp thì ưu tiên ăn tim"), 0.01f);
-                Assert.AreEqual(817, Y("Check Ăn hàng 4, 5 trước khi dùng kỹ năng"), 0.01f);
-                Assert.AreEqual(851 + Dy.Hint, Y("BeforeSkillNote"), 0.01f);
-                Assert.AreEqual(36, X("BeforeSkillNote"), 0.01f);
-                Assert.AreEqual(895 + Dy.Header, Y("PickTitle"), 0.01f, "như sqa(): mục nhặt / sửa ngay sau khối thứ tự quân");
-                Assert.IsNull(t.Find("LevelTitle"), "không còn hàng Mức tự đánh của bản làm lại");
-                Assert.AreEqual(924 + Dy.Hint, Y("PickNote"), 0.01f);
-                Assert.AreEqual(943, Y("Check Tự nhặt rương rơi trong tầm"), 0.01f);
-                Assert.AreEqual(979, Y("Check Tự sửa đồ hỏng sau trận"), 0.01f);
-                Assert.AreEqual(1015, Y("Check Nón"), 0.01f);
-                Assert.AreEqual(1051, Y("Check Cánh"), 0.01f);
-                Assert.AreEqual(1087, ((RectTransform)t).sizeDelta.y / HudStageSpec.Scale, 0.01f);
-                Assert.AreEqual(UiColor.Of(Palette.Auto.Header), Find<Text>(t, "MobsTitle").color);
+                Assert.AreEqual(318 + Dy.Header, Y("LevelTitle"), 0.01f);
+                Assert.AreEqual(347, Y("LevelCheck 0"), 0.01f);
+                Assert.AreEqual(140, X("LevelCheck 1"), 0.01f);
+                Assert.AreEqual(381 + Dy.Hint, Y("LevelHelp"), 0.01f);
+                float potions = 381 + AutoSpec.Line.Hint(AutoSpec.Level.HelpLines) + 14;
+                Assert.AreEqual(potions + Dy.Header, Y("PotionTitle"), 0.01f);
+                Assert.AreEqual(potions + 29, Y("Percent"), 0.01f, "tiêu đề 25 + padTop 4");
+                Assert.AreEqual(potions + 69, Y("MpPercent"), 0.01f, "hàng 36 + padTop 4");
+                Assert.AreEqual(AutoSpec.Potions.X, X("Percent"), 0.01f);
+                Assert.AreEqual(AutoSpec.Potions.X, X("MpPercent"), 0.01f, "hai ô số thẳng cột");
+                float pick = potions + 69 + 36 + 14;
+                Assert.AreEqual(pick + Dy.Header, Y("PickTitle"), 0.01f);
+                Assert.AreEqual(pick + 29 + Dy.Hint, Y("PickNote"), 0.01f);
+                Assert.AreEqual(pick + 48, Y("Check Tự nhặt rương rơi trong tầm"), 0.01f);
+                Assert.AreEqual(pick + 84, Y("Check Tự sửa đồ hỏng sau trận"), 0.01f);
+                Assert.AreEqual(pick + 120, Y("Check Nón"), 0.01f);
+                Assert.AreEqual(pick + 156, Y("Check Cánh"), 0.01f);
+                Assert.AreEqual(pick + 192, ((RectTransform)t).sizeDelta.y / HudStageSpec.Scale, 0.01f);
+                Assert.AreEqual(UiColor.Of(Palette.Auto.Header), Find<Text>(t, "PotionTitle").color);
                 Assert.AreEqual(UiColor.Of(Palette.Auto.Hint), Find<Text>(t, "MobsHint").color);
                 Assert.AreEqual(UiColor.Of(Palette.Green), Find<Text>(t, "Status").color);
-                Assert.AreEqual(UiColor.Of(Palette.Auto.Rule), Find<Image>(t, "MobsTitle Rule").color);
+                Assert.AreEqual(UiColor.Of(Palette.Auto.Rule), Find<Image>(t, "LevelTitle Rule").color);
             }
             finally
             {
                 LogAssert.ignoreFailingMessages = false;
-                Object.DestroyImmediate(canvas);
+                UnityEngine.Object.DestroyImmediate(canvas);
             }
         }
 
-        // docs/app/auto-fight-original.md#bản-120-cửa-sổ-tự-động: danh sách quái là ScrollPane riêng cao 180 (cắt 14 trên, dưới).
+        // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: dòng [ô tích][icon hệ][hình quái][tên], bước 40, cả dòng là nút.
         [Test]
-        public void Mob_list_is_one_checkbox_per_mob_in_its_own_clipped_scroll()
+        public void Mob_rows_show_element_image_and_name_and_toggle_anywhere()
         {
-            var canvas = new GameObject("Canvas", typeof(Canvas), typeof(RectTransform));
             LogAssert.ignoreFailingMessages = true;
+            string[] names = { "Hổ Vằn", "Báo Đốm", "Voi Mập", "Tiểu Yêu Dê", "Heo Tím" };
+            int[] elements = { 0, 2, 4, 2, 2 };
+            (GameObject canvas, Transform root, WorldHud hud) = OpenWindow("auto", h => h.AutoOpened += () =>
+            {
+                h.State.AutoMobs = new List<HudState.AutoMob>();
+                for (int i = 0; i < names.Length; i++)
+                    h.State.AutoMobs.Add(new HudState.AutoMob { Name = names[i], Level = 51 + i, Id = i + 1, Element = elements[i], Sprite = 100440 });
+            });
             try
             {
-                var root = new GameObject("Hud", typeof(RectTransform));
-                root.transform.SetParent(canvas.transform, false);
-                var hud = new WorldHud((RectTransform)root.transform, null);
-                string[] names = { "Báo Đốm", "Heo Tím", "Hổ Vằn", "Voi Mập", "Tiểu Yêu Dê" };
-                hud.AutoOpened += () =>
-                {
-                    hud.State.AutoMobs = new List<HudState.AutoMob>();
-                    for (int i = 0; i < names.Length; i++) hud.State.AutoMobs.Add(new HudState.AutoMob { Name = names[i], Level = 51 + i, Id = i + 1 });
-                };
-                Assert.IsTrue(hud.Open("auto"));
-                RectTransform view = Find<RectTransform>(root.transform, "MobList");
-                Assert.IsNotNull(view.GetComponent<RectMask2D>(), "dòng thừa bị cắt");
-                Assert.IsNotNull(view.GetComponent<ScrollRect>(), "cuộn riêng trong khung");
-                Assert.AreEqual(124 + AutoSpec.MobsClip, -view.anchoredPosition.y / HudStageSpec.Scale, 0.01f);
-                Assert.AreEqual(AutoSpec.MobsH - 2 * AutoSpec.MobsClip, view.sizeDelta.y / HudStageSpec.Scale, 0.01f);
+                RectTransform view = Find<RectTransform>(root, "MobList");
+                Assert.IsNotNull(view.GetComponent<RectMask2D>(), "dòng thừa bị cắt khi cuộn");
+                Assert.AreEqual(12, AutoSpec.MobRow.Pad, 0.01f, "lề trên, dưới bằng nhau");
+                Assert.AreEqual(124 + 12, -view.anchoredPosition.y / HudStageSpec.Scale, 0.01f);
+                Assert.AreEqual(156, view.sizeDelta.y / HudStageSpec.Scale, 0.01f, "vừa đúng 4 dòng 36 cách 4: không dòng nào bị cắt nửa lúc đứng yên");
                 RectTransform content = view.GetComponent<ScrollRect>().content;
-                Assert.AreEqual(34 * names.Length, content.sizeDelta.y / HudStageSpec.Scale, 0.01f, "mỗi dòng 34");
+                Assert.AreEqual(40 * names.Length - 4, content.sizeDelta.y / HudStageSpec.Scale, 0.01f,
+                    "năm dòng vượt khung: cuộn, cuộn hết thì dòng cuối sát đáy vùng nhìn (lề 12)");
                 for (int i = 0; i < names.Length; i++)
                 {
-                    RectTransform box = Find<RectTransform>(content, $"Check {names[i]} (Lv.{51 + i})");
-                    Assert.AreEqual(AutoSpec.MobDy - AutoSpec.MobsClip + 34 * i, -box.anchoredPosition.y / HudStageSpec.Scale, 0.01f, names[i]);
-                    Assert.AreEqual(AutoSpec.MobX, box.anchoredPosition.x / HudStageSpec.Scale, 0.01f);
+                    RectTransform row = Find<RectTransform>(content, $"MobRow {names[i]} (Lv.{51 + i})");
+                    Assert.AreEqual(40 * i, -row.anchoredPosition.y / HudStageSpec.Scale, 0.01f, names[i]);
+                    Assert.AreEqual(AutoSpec.MobX, row.anchoredPosition.x / HudStageSpec.Scale, 0.01f);
+                    var order = new List<string>();
+                    foreach (Transform ch in row) order.Add(ch.name);
+                    CollectionAssert.AreEqual(new[] { $"Check {names[i]} (Lv.{51 + i})", "Element", "MobImage", "Name" }, order,
+                        "ô tích, icon hệ, hình quái, tên");
+                    float Cx(string n) => ((RectTransform)row.Find(n)).anchoredPosition.x / HudStageSpec.Scale;
+                    Assert.Less(Cx("Element"), Cx("MobImage"));
+                    Assert.Less(Cx("MobImage"), Cx("Name"));
+                    Assert.AreEqual($"{names[i]} (Lv.{51 + i})", row.Find("Name").GetComponent<Text>().text);
+                    float Cy(string n)
+                    {
+                        var r = (RectTransform)row.Find(n);
+                        return (-r.anchoredPosition.y + r.sizeDelta.y / 2) / HudStageSpec.Scale;
+                    }
+                    foreach (string n in new[] { "Element", "MobImage" })
+                        Assert.AreEqual(AutoSpec.MobRow.H / 2, Cy(n), 0.01f, n + ": cùng đường giữa dọc của dòng");
+                    Assert.AreEqual(AutoSpec.MobRow.H / 2 + AutoSpec.MobRow.CheckArtDy, Cy($"Check {names[i]} (Lv.{51 + i})"), 0.01f,
+                        "ô thấy của checkbox-0 (8…60 / 64) giữa dòng");
                 }
-                Press(content, "CheckLabel Heo Tím (Lv.52)");
-                Assert.IsTrue(hud.State.AutoMobs[1].Selected, "chạm chữ cũng tích, như CheckBox của scene2d");
-                Press(content, "Check Heo Tím (Lv.52)");
+                Button bao = Find<Button>(content, "MobRow Báo Đốm (Lv.52)");
+                bao.onClick.Invoke();
+                Assert.IsTrue(hud.State.AutoMobs[1].Selected, "chạm đâu trên dòng cũng tích");
+                bao.onClick.Invoke();
                 Assert.IsFalse(hud.State.AutoMobs[1].Selected, "chạm lại thì bỏ");
                 Assert.IsFalse(hud.State.AutoMobs[0].Selected);
             }
             finally
             {
                 LogAssert.ignoreFailingMessages = false;
-                Object.DestroyImmediate(canvas);
+                UnityEngine.Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
+        public void Few_mob_rows_sit_centred_in_the_panel()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            (GameObject canvas, Transform root, WorldHud hud) = OpenWindow("auto", h => h.AutoOpened += () =>
+            {
+                h.State.AutoMobs = new List<HudState.AutoMob>
+                {
+                    new HudState.AutoMob { Name = "Gà Điên", Level = 1, Id = 1, Element = 4 },
+                    new HudState.AutoMob { Name = "Heo Mọi", Level = 7, Id = 2, Element = 2 },
+                };
+            });
+            try
+            {
+                RectTransform content = Find<RectTransform>(root, "MobList").GetComponent<ScrollRect>().content;
+                float Top(string n) => -Find<RectTransform>(content, n).anchoredPosition.y / HudStageSpec.Scale;
+                float first = Top("MobRow Gà Điên (Lv.1)"), last = Top("MobRow Heo Mọi (Lv.7)") + AutoSpec.MobRow.H;
+                Assert.AreEqual(156 - last, first, 0.01f, "hai dòng: khoảng trên bằng khoảng dưới");
+                Assert.AreEqual(40, first, 0.01f, "2 · 40 − 4 = 76, (156 − 76) / 2 = 40");
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+                UnityEngine.Object.DestroyImmediate(canvas);
             }
         }
 
@@ -384,6 +442,13 @@ namespace Games.Tests
                 if (c.name == name) return c;
             Assert.Fail("không thấy " + name);
             return null;
+        }
+
+        static bool Exists(Transform root, string name)
+        {
+            foreach (Transform c in root.GetComponentsInChildren<Transform>(true))
+                if (c.name == name) return true;
+            return false;
         }
 
         static bool HasText(Transform root, string text)

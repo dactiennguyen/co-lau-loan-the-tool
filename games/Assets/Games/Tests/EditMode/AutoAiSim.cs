@@ -30,13 +30,15 @@ namespace Games.Tests
         {
             bool buff = OfflineBattle.BuffPlayer;
             OfflineBattle.BuffPlayer = false;
+            SkillTree aiTree = AutoAi.Tree;
+            AutoAi.Tree = tree;
             try
             {
                 var battle = new OfflineBattle(new System.Random(seed), AutoAi.MobWeights, tree);
                 BattleStart start = battle.Open("hero", playerLevel,
                     new BattleTarget { MobId = "mob", Name = "Heo Mọi", Level = playerLevel, Element = 1, Button = seed % 2 == 0 }, 1);
                 start.Opponent.Hp = start.Opponent.HpMax = mobHp;
-                var cfg = new AutoPlayConfig { Skill = 1000, Potion = true, PotionPct = 30, Level = policy < 0 ? 0 : policy };
+                var cfg = new AutoPlayConfig { Skill = 1000, Potion = true, PotionPct = 30, MpPotion = true, MpPotionPct = 30, Level = policy < 0 ? 0 : policy };
                 var ai = new AutoAi();
                 var rng = new System.Random(seed * 7919 + 13);
                 var res = new Result();
@@ -65,7 +67,7 @@ namespace Games.Tests
                         switch (c.Kind)
                         {
                             case AutoChoice.Skill: r = battle.PlayerSkill(c.SkillId); break;
-                            case AutoChoice.Item: cfg.PotionTaken = true; r = battle.PlayerItem(c.Slot); break;
+                            case AutoChoice.Item: if (c.HpPotion || policy == Random) cfg.PotionTaken = true; r = battle.PlayerItem(c.Slot); break;
                             case AutoChoice.Swap: r = battle.PlayerMove(c.Move); break;
                             default: r = null; break;
                         }
@@ -91,6 +93,7 @@ namespace Games.Tests
             finally
             {
                 OfflineBattle.BuffPlayer = buff;
+                AutoAi.Tree = aiTree;
             }
         }
 

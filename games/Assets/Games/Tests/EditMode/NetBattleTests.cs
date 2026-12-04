@@ -644,7 +644,7 @@ namespace Games.Tests
         /// Đi bộ (trạng thái đi, đúng tốc độ server) theo chiều ngang tới gần con quái sẵn sàng gần nhất cùng tầng với chỗ đứng, tới khi
         /// còn cách điểm sinh dưới 3 ô (luật thách đấu của server). Server kéo về (bản đồ có tường, hố) thì bỏ qua ca này.
         /// </summary>
-        static MobInfo WalkToNearestMob(NetClient net, RemoteWorld world)
+        internal static MobInfo WalkToNearestMob(NetClient net, RemoteWorld world)
         {
             MapData map = MapPacket.Read(world.MapPayload);
             int x = map.x, y = map.y;

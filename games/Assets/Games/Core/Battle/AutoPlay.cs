@@ -10,7 +10,11 @@ namespace Games.Core.Battle
         public bool Potion = true;
         public int PotionPct = A.DefaultPotionPct;
         public bool PotionTaken;
-        /// <summary>Mức tự đánh: Thường, Siêu cấp (docs/app/auto-fight-levels.md).</summary>
+        /// <summary>"Dùng bình mana khi mana dưới" và ngưỡng % của cửa sổ Tự động (prefs <c>auto_mp_potion</c>, <c>auto_mp_pct</c>; phần
+        /// thêm của bản làm lại). Tự đánh uống bình nội lực khi bật, nội lực dưới ngưỡng và best_action thấy đáng.</summary>
+        public bool MpPotion;
+        public int MpPotionPct = A.DefaultPotionPct;
+        /// <summary>Mức tự đánh: Thường, Thông minh (docs/app/auto-fight-levels.md).</summary>
         public int Level = AutoAiSpec.Levels.Default;
         /// <summary>"Thứ tự ưu tiên ăn quân" của cửa sổ Tự động (mã loại quân 0…6): chỉ dùng khi hai nước bằng điểm.</summary>
         public int[] PieceOrder = AutoPieces.Default();

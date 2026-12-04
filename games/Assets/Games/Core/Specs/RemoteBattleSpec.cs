@@ -6,6 +6,9 @@ namespace Games.Core.Specs
         /// <summary>Nộ đầy: <c>rage_full</c> trong <c>[battle]</c> của game-server/data/world.toml (server không gửi trong gói).</summary>
         public const int RageFull = 100;
 
+        /// <summary>Cấp kỹ năng của quái: <c>mob_skill_level</c> trong <c>[battle]</c> của world.toml (server không gửi).</summary>
+        public const int MobSkillLevel = 1;
+
         /// <summary>Thanh thứ ba của hộp kết quả (thể lực, như <c>HudState.Stamina</c>): server chưa có, giữ đầy.</summary>
         public const long Stamina = 10000;
 

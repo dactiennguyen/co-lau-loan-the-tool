@@ -112,7 +112,11 @@ namespace Games.UI.Screens
                 if (k == null || k.kind != 0) continue;
                 int id = MobId(k);
                 if (list.Exists(a => a.Id == id)) continue;
-                list.Add(new HudState.AutoMob { Name = k.name, Level = k.level, Id = id, Selected = saved != null && saved.Mobs.Contains(id) });
+                list.Add(new HudState.AutoMob
+                {
+                    Name = k.name, Level = k.level, Id = id, Selected = saved != null && saved.Mobs.Contains(id), Element = k.element,
+                    Sprite = k.mapSprite > 0 ? k.mapSprite : k.sprite,
+                });
             }
             return list;
         }
@@ -127,6 +131,8 @@ namespace Games.UI.Screens
             if (r != null) return r;
             HudPrefs.SaveAutoSettings(MapId, s.Write());
             s.Apply(AutoPlay.Settings);
+            AutoPlay.Settings.MpPotion = HudPrefs.AutoMpPotion;
+            AutoPlay.Settings.MpPotionPct = HudPrefs.AutoMpPct;
             if (PathDriver.Path.Active) PathDriver.Stop(null);
             _seek.Reset();
             _challengeKey = -1;

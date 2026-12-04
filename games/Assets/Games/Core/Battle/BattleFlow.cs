@@ -479,14 +479,14 @@ namespace Games.Core.Battle
         void PlayAuto()
         {
             AutoPlayConfig cfg = AutoPlay.Settings;
-            AutoChoice c = _ai.Decide(_board, _start, cfg, _rejectedThisTurn);
+            AutoChoice c = _ai.Decide(_board, _start, cfg, _rejectedThisTurn, _turnsLeft);
             switch (c.Kind)
             {
                 case AutoChoice.Skill:
                     TryCast(c.SkillId);
                     break;
                 case AutoChoice.Item:
-                    cfg.PotionTaken = true;
+                    if (c.HpPotion) cfg.PotionTaken = true;
                     TryItem(c.Slot);
                     break;
                 case AutoChoice.Swap:

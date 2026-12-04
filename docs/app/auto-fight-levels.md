@@ -1,10 +1,11 @@
-# Tự đánh trong trận: hai mức Thường, Siêu cấp
+# Tự đánh trong trận: hai mức Thường, Thông minh
 
 > **Đây là thuật toán riêng của bản làm lại, không phải của game gốc.** Game gốc chọn nước bằng `com.mh.a.sqi`
 > (mục G4 của [05-skill-select-logic.md](checklist/05-skill-select-logic.md#g-tự-chơi-trong-trận-commhsqmaq-0x12d4684)); phần đó
 > **vẫn chưa gỡ** (G4 còn mở). Người dùng đã quyết (03/12): tự đánh không cần giống bản gốc nữa. Thuật toán dưới đây chuyển từ bot
-> Rust (`app/core/src/battle.rs`, bản v3: `move_value`, `answer_value`, `mob_move_odds`, `best_move`, `best_next`, `cast_skill`,
-> `Strategy::win`) và cách `app/core/src/runner_v3.rs` học giá trị từng viên.
+> Rust (`app/core/src/battle.rs`, bản v3: `move_value`, `answer_value`, `mob_move_odds`, `best_move`, `best_next`, `Strategy::win`;
+> `app/core/src/battle_actions.rs`: `best_action`, `skill_score`, `skill_effect`, `destroy_patterns`) và cách
+> `app/core/src/runner_v3.rs` học giá trị từng viên, chọn hành động (`choose_action`).
 >
 > Nút Bắt đầu / Dừng, thanh "Đang tự động - còn …" trên HUD, tạm dừng và giờ tự động của game gốc: xem
 > [auto-fight-original.md](auto-fight-original.md).
@@ -13,23 +14,56 @@ Trước đây `BattleFlow.PlayAuto` đổi viên bằng `MobAi` với trọng s
 
 ## Hai mức
 
-**Người dùng chốt 03/12: chỉ còn hai mức, Thường và Siêu cấp, "như bot Rust".** Bản đầu (cùng ngày) có ba mức Thường / Khá / Giỏi;
-Khá (hai nước như `Strategy::kill`: trừ nước đáp tốt nhất cho quái) đã bỏ hẳn, cả code của nó (`AiStrategy.Odds`, nhánh nước đáp tốt
-nhất trong `AnswerValue`). Siêu cấp chính là Giỏi cũ, Thường giữ nguyên.
+**Người dùng chốt 04/12: hai mức Thường và Thông minh, chọn hành động như bot Rust (`best_action`), Thường khôn hơn bản Thường cũ một
+chút.** Lịch sử: 03/12 có ba mức Thường / Khá / Giỏi, rồi còn Thường / Siêu cấp (Thường một nước, kỹ năng đã chọn đủ nội lực là
+dùng). Từ 04/12 cửa sổ không còn chỗ chọn kỹ năng, nên cả hai mức tự cân mọi kỹ năng đã học và bình (mục
+[Chọn hành động](#chọn-hành-động)).
 
-Mặc định **Siêu cấp**. Từ 04/12 cửa sổ Tự động không còn hàng chọn mức ([dưới](#cửa-sổ-tự-động)).
+Người chơi chọn ở cửa sổ Tự động, mục "Mức tự đánh". Mặc định **Thông minh**.
 
-| Mức | Chọn nước đổi viên | Kỹ năng tự dùng |
+| Mức | Chọn nước đổi viên | Kỹ năng, bình |
 |---|---|---|
-| Thường | Một nước: nước có giá trị cao nhất ngay lượt này, không xét quái đáp (`AiStrategy` không trừ gì). | Đủ nội lực là dùng (luật cũ `AutoPlay.SkillToUse`). |
-| Siêu cấp | Như `Strategy::win` của bot Rust: nước đáp của quái lấy **trung bình theo cách quái thật chọn** (`MobAi.Options` với trọng số `mob_ai`), cộng nửa số lần quái dùng kỹ năng khi đủ nội lực; nước được đi tiếp đáng thêm nước tốt nhất sau nó. | Theo `cast_skill`: dùng khi đòn ít nhất (3 kiếm) đã hạ được quái, khi nội lực ≥ 2 × giá, hoặc khi sát thương kỹ năng trừ nước đáp của quái hơn nước đổi viên tốt nhất. |
+| Thường | Trừ nước đáp của quái, lấy **trung bình theo cách quái thật chọn** (`MobAi.Options` với trọng số `mob_ai`), cộng nửa số lần quái dùng kỹ năng khi đủ nội lực. Nước được đi tiếp đáng thêm 1 kiếm cố định. | `best_action`, mỗi kỹ năng thử 8 mẫu phá. |
+| Thông minh | Như `Strategy::win` của bot Rust: như Thường, và nước được đi tiếp đáng thêm nước tốt nhất sau nó. | `best_action`, mỗi kỹ năng thử 16 mẫu phá (như Rust). |
 
-Luật bình máu (`AutoPlay.WantsPotion`, một lần mỗi trận) giữ nguyên ở cả hai mức. Thứ tự trong lượt: kỹ năng → bình → đổi viên
-(Siêu cấp chỉ dùng kỹ năng khi `cast_skill` đồng ý). Máy chủ vừa từ chối thì lượt đó không thử lại kỹ năng hay bình (như cũ).
+Thường cũ chỉ nhìn một nước (không xét quái đáp) và đủ nội lực là dùng kỹ năng. Thường mới tránh được nước để quái hạ mình hay được đi
+tiếp; nó gần với mức Khá của bản ba mức (khác là quái chọn như quái thật, không phải nước tốt nhất cho quái).
 
-Mã mức trong `AutoAiSpec.Levels`: Thường = 0, Siêu cấp = 1. `Levels.Clamp` đổi mọi giá trị khác 0 thành Siêu cấp, nên mã Khá (1) và
-Giỏi (2) của bản ba mức đều thành Siêu cấp, Thường giữ Thường. Mức không lưu qua lần mở game (xem dưới), nên không có giá trị cũ nào
-cần chuyển; `Clamp` chỉ để phòng mã lạ.
+Mã mức trong `AutoAiSpec.Levels`: Thường = 0, Thông minh = 1. `Levels.Clamp` đổi mọi giá trị khác 0 thành Thông minh, nên Siêu cấp (1)
+và Giỏi (2) cũ đều thành Thông minh. Mức không lưu qua lần mở game (xem dưới), nên không có giá trị cũ nào cần chuyển.
+
+## Chọn hành động
+
+`AutoAi.Decide` (= `choose_action` của runner_v3) gọi `AutoActions.Best` (= `best_action`): mọi hành động chấm trên cùng thang HP, lấy
+hành động điểm cao nhất (bằng điểm thì nước đổi viên, rồi kỹ năng, rồi bình).
+
+- **Nước đổi viên**: nước tốt nhất của `AutoAi.BestMove` (mục dưới).
+- **Kỹ năng**: mọi kỹ năng đã học (`Fighter.Skills`, cấp `SkillLevels`) đủ nội lực, trừ kỹ năng tăng chỉ số còn hiệu lực và kỹ năng máy
+  chủ đã từ chối trong trận. Hiệu ứng đọc từ mô tả trong `Resources/SkillTree.txt` (`AutoActions.Parse` = `skill_effect`: gây K sát
+  thương, phá vùng / ô ngẫu nhiên / hàng / cột, hồi %, hút máu, giảm phòng thủ, tăng chỉ số, triệt nội lực, Kiếm lửa, đi tiếp). Cả 27 kỹ
+  năng, mọi cấp đều đọc được (test). Giá trị (`skill_score`) là trung bình trên các mẫu phá ngẫu nhiên có hạt giống theo bàn
+  (`destroy_patterns`, mulberry32): sát thương `W × (3 + kiếm bị phá) (× 2 khi đầy sức mạnh) + K`, K mất một lần trong bảy; hạ được quái
+  thì đáng `Kill` theo khả năng hạ; cộng máu, nội lực, sức mạnh của viên bị phá; trừ giá nội lực (`Spend` = 0,5 giá trị nội lực, trừ khi
+  thanh quá đầy, quái sắp hạ được mình hay còn bình nội lực) và nước đáp của quái trên bàn còn lại. Kỹ năng tăng chỉ số tính theo số
+  kiếm thêm hay bớt trong số lượt; triệt nội lực tính theo giá trị nội lực của quái.
+- **Bình**: chỉ những bình được phép (`AutoAi.Potions`):
+  - bình máu: ô "Dùng bình máu khi máu dưới" bật, máu dưới ngưỡng %, chưa uống bình máu trong trận (cờ `PotionTaken` như game gốc);
+  - bình nội lực: ô "Dùng bình mana khi mana dưới" bật, nội lực dưới ngưỡng %, chưa uống đủ 2 bình trong trận (`mp_potion_max` mặc định
+    của app).
+
+  Được phép rồi thì `best_action` vẫn cân: điểm = phần hồi (máu, nội lực quy ra sát thương kỹ năng) − giá bình (bình máu bằng HP tối đa,
+  bình nội lực 0,17 × HP tối đa, nhiều nhất phần hồi + `Kill` / 5) − nước đáp của quái. Vì chết đáng `Kill`, bình máu được uống khi mọi
+  nước khác để quái hạ được mình mà uống thì sống. Hồi bao nhiêu theo luật của server (`world.toml`): Hoàn Linh Dược ⌊25% HP tối đa⌋,
+  bình máu mẫu +50, bình nội lực +25.
+
+**Bình máu lúc nguy hiểm** (phần thêm của bản làm lại, thử Online 04/12): nước đáp chỉ thấy các ô đã biết, viên mới rơi xuống thì không,
+nên có trận còn 15/234 HP vẫn không uống rồi chết. Khi máu dưới ngưỡng % và không chịu nổi đòn mạnh nhất quái có thể đánh ở lượt sau
+(`mob_threat`: bốn kiếm, gấp đôi khi đầy sức mạnh, hay kỹ năng khi quái đủ nội lực), bình máu được điểm `0,5 × Kill`: trên mọi việc trừ
+nước hay kỹ năng hạ được quái.
+
+Máy chủ vừa từ chối thì lượt đó chỉ đổi viên; kỹ năng vừa bị từ chối không thử lại trong trận. Còn lượt thêm (`BattleFlow.TurnsLeft`)
+thì không uống bình: dùng bình khi còn lượt thêm mất phần còn lại (game-server/docs/rules/battle.md#thêm-lượt) và quái chưa tới lượt
+đánh. Số bình còn trong túi do màn trận trừ khi kết quả bình về (`BattleController.SpendItem`).
 
 ## Chấm một nước
 
@@ -37,17 +71,17 @@ cần chuyển; `Clamp` chỉ để phòng mã lạ.
 
 - Sát thương: số kiếm × sát thương mỗi kiếm (× 2 khi đầy sức mạnh). Hạ được đối thủ thì nước đáng `AutoAiSpec.Kill`.
 - Tim: máu hồi, tối đa phần máu còn thiếu.
-- Âm dương: nội lực thêm (tối đa tới đầy thanh) quy ra sát thương kỹ năng: × sát thương kỹ năng / giá kỹ năng. Không chọn kỹ năng tự
-  dùng thì âm dương không đáng gì.
+- Âm dương: nội lực thêm (tối đa tới đầy thanh) quy ra sát thương kỹ năng: × sát thương / giá của kỹ năng đánh lợi nhất trên mỗi nội
+  lực (`skill_worth`). Chưa học kỹ năng đánh nào thì âm dương không đáng gì.
 - Đào: sức mạnh thêm (tối đa tới đầy thanh); đầy thanh đáng 3 kiếm.
-- Được đi tiếp: 1 kiếm. Ở Siêu cấp, nước của mình thay bằng nước tốt nhất sau nó; nước đáp của quái được thêm lượt vẫn tính 1 kiếm
+- Được đi tiếp: 1 kiếm. Ở Thông minh, nước của mình thay bằng nước tốt nhất sau nó; nước đáp của quái được thêm lượt vẫn tính 1 kiếm
   (như `Strategy::win` giữ `extra_turn`).
 
 Bàn chỉ tính trên các ô đã biết: ô mới rơi xuống là ô trống (`Rules.Settle(b, null)`).
 
 ## Thứ tự ưu tiên ăn quân
 
-Danh sách "Thứ tự ưu tiên ăn quân" của cửa sổ Tự động (`AutoPlayConfig.PieceOrder`) chỉ dùng để **phân hai nước bằng điểm**: nước ăn
+Danh sách "Thứ tự ưu tiên ăn quân" (`AutoPlayConfig.PieceOrder`; từ 04/12 cửa sổ Tự động không hiện mục này, thứ tự đã lưu hay mặc định vẫn dùng) chỉ dùng để **phân hai nước bằng điểm**: nước ăn
 loại quân xếp trước thắng. Hai ô "Ưu tiên ăn hàng 4, 5" và "HP thấp thì ưu tiên ăn tim" vẫn chưa nối vào thuật toán (giá trị đi tiếp
 và giá trị tim đã có sẵn trong cách chấm).
 
@@ -58,7 +92,18 @@ chỉ số trước với số trong gói, như `learn_from` của runner_v3:
 
 - Sát thương mỗi kiếm: sát thương của bên đi / số kiếm (bỏ đòn lúc đầy sức mạnh vì gấp đôi).
 - Máu mỗi tim (bỏ khi máu chạm đỉnh), nội lực mỗi âm dương (bỏ khi chạm đỉnh), sức mạnh mỗi đào (bỏ khi đầy).
-- Sát thương kỹ năng: trung bình các lần đã thấy.
+- Sát thương kỹ năng của quái: trung bình các lần đã thấy (của mình thì lấy từ mô tả kỹ năng, mục trên).
+- Kỹ năng tăng chỉ số mình vừa dùng: nhớ số lượt còn (⌈lượt / 2⌉ lượt của mình), chưa hết thì không dùng lại.
+
+**Nhớ qua các trận** (Memory của runner_v3): `AutoAi.Meet(nhân vật, quái)` (BattleController gọi khi vào trận) nạp những gì các trận
+trước trong phiên đã thấy và học thêm vào đó: giá trị của mình theo nhân vật (`me:<tên>.<loại>`), sát thương mỗi kiếm của mình theo loại
+quái (`me:<tên>><quái>.0`), giá trị của quái theo tên (`<quái>.<loại>`). Không có thì mỗi trận lại đoán kiếm quái = 8: thử Online, quái
+thật đánh 12 một kiếm, trận sau vào với 31 HP thì tưởng an toàn, uống bình mana thay vì bình máu rồi chết. Test và mô phỏng không gọi
+`Meet` nên không nhớ (kết quả không đổi theo thứ tự test).
+
+**Kỹ năng của quái (Online)**: gói BattleStart không gửi kỹ năng của quái, nên `RemoteBattle` điền theo luật mặc định của server
+(game-server/docs/rules/battle.md#quái-dùng-kỹ-năng): mọi kỹ năng cùng hệ, cấp 1 (`RemoteBattleSpec.MobSkillLevel`). Trước đó tự đánh
+Online tưởng quái chỉ đánh kiếm (nước đáp không có đòn kỹ năng 40–90 HP), thua cả bốn trận thử.
 
 Giá trị ban đầu (`AutoAiSpec.Prior`, theo công thức bản Offline): kiếm của mình 10, kiếm của quái 8, tim 2, âm dương 2,5, đào 5; kỹ
 năng = 5 kiếm. Giá trị ban đầu được tính như 6 viên đã thấy; riêng kiếm của mình chỉ như 1 viên, vì đó là đoán: đòn đầu tiên gần như
@@ -67,49 +112,67 @@ thay hẳn. HP, nội lực, sức mạnh và giá trị tối đa lấy thật 
 ## Khác với bot Rust
 
 - Giá trị đi tiếp tính theo kiếm (1 kiếm) thay cho 10 HP cố định, để không lệch khi chỉ số lớn.
-- `Kill` = 1e9 thay cho 1e4 (HP ở bản làm lại có thể vượt 1e4); kỹ năng hạ được quái = 0,85 × `Kill`.
+- `Kill` = 1e9 thay cho 1e4 (HP ở bản làm lại có thể vượt 1e4); biên giá bình `POTION_MARGIN` đổi theo (`Kill` / 5).
 - Thanh nội lực, sức mạnh lấy `ManaMax`, `PowerMax` của nhân vật thay cho 100.
 - Sau nước của mình, nội lực và sức mạnh cũng được cập nhật (đòn lúc đầy sức mạnh tiêu hết sức mạnh) trước khi chấm nước sau.
 - Luật bàn dùng `Rules` của C#: đi tiếp khi có hàng ≥ 4; hàng đầu của quái không tính ô nổ của Kiếm lửa (`MobAi.Options`).
-- Không có bảng nhiều kỹ năng, buff, bình mana của `battle_actions.rs`: chỉ một kỹ năng tự dùng đã chọn.
+- Không có phần trận tính giờ (`timed`, Bạch Hổ), thưởng viên EXP / vàng (`bonus`), hệ số đồ `skill_mult` / `hit_mult` (= 1).
+- Bình: không có "giữ lại N bình trong túi" (`hp_potion_keep`); bình máu một lần mỗi trận, bình nội lực hai lần; lọc thêm theo ngưỡng %
+  của cửa sổ (Rust không có ngưỡng).
+- Bàn 8×8 của bản làm lại, nên mẫu phá không trùng từng số với Rust (7×7).
+- Triệt tiêu nội lực: trừ X% nội lực **tối đa** (không dưới 0) như game gốc đo được và server làm; Rust tính X% nội lực đang có.
+- Không uống bình khi còn lượt thêm (luật của server bản làm lại).
 
 ## Cửa sổ Tự động
 
-03/12 cửa sổ có thêm hàng "Mức tự đánh" (Thường / Siêu cấp) dưới khối thứ tự ăn quân, phần thêm của bản làm lại. **04/12 đã bỏ hàng
-này** theo người dùng: bản làm lại đã có cách đánh riêng, cửa sổ giữ đúng bố cục 1.2.0
-([auto-fight-original](auto-fight-original.md#bản-120-cửa-sổ-tự-động)). Logic không đổi: `HudState.AutoLevel` /
-`AutoPlay.Settings.Level` vẫn dùng mức đã lưu, chưa có thì mặc định.
+Mục "Mức tự đánh" nằm ngay dưới danh sách quái: tiêu đề nâu có gạch như các mục 1.2.0, hai ô tích Thường, Thông minh (ảnh
+`unclassified/checkbox-0/1`, chọn một; x = 0 và 140, `HudAutoSpec.Level.ChoiceX`), kèm lời chú xám 3 dòng. Gắn `HudState.AutoLevel`.
+Đây là phần thêm của bản làm lại, không có trong `com.g.b.sqa`. Lịch sử: có từ 03/12, bỏ khỏi cửa sổ trong 727beecd (bố cục đúng 1.2.0),
+đưa lại 04/12 theo người dùng cùng các thay đổi ở [Cửa sổ Tự động theo ý người dùng](auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng).
+Mock: `hud-auto-level` (cuộn tới mục này, thấy cả mục Bình máu, mana).
 
-Lựa chọn lưu ở `AutoPlay.Settings.Level`, giống các ô tự động khác (kỹ năng, bình, thứ tự ăn quân): **chỉ trong phiên chơi**, chưa lưu
-qua lần mở game sau. `BattleFlow` đọc cùng `AutoPlay.Settings` ở cả Offline lẫn Online.
+Lựa chọn lưu ở `AutoPlay.Settings.Level`, giống các ô tự động khác (bình máu, thứ tự ăn quân): **chỉ trong phiên chơi**, chưa lưu
+qua lần mở game sau. Ô bình mana thì lưu prefs (`auto_mp_potion`, `auto_mp_pct`) và đưa vào `AutoPlay.Settings.MpPotion`,
+`MpPotionPct` khi tích, khi Bắt đầu và lúc vào trận (`BattleController`, cùng lúc đặt `AutoAi.Tree`). `BattleFlow` đọc cùng
+`AutoPlay.Settings` ở cả Offline lẫn Online.
 
 ## Mô phỏng
 
 Test `AutoAiTests.Simulated_win_rates_rise_with_the_level` đánh trận Offline không giao diện (`Tests/EditMode/AutoAiSim.cs`, gọi đúng
 `AutoAi.Decide` như `BattleFlow`), cùng bộ hạt giống cho cả hai mức; quái chọn nước theo `mob_ai`, dùng kỹ năng nửa số lần khi đủ nội lực.
-Mình 130 HP, kiếm 10, kỹ năng 1000 cấp 1; "ngẫu nhiên" là tự chơi cũ.
+Nhân vật 130 HP của bản Offline, hệ Hỏa, đã học Hỏa Cầu cấp 4, Hỏa Kiếm cấp 2, Liệt Hỏa Chi Kiếm cấp 1, Thiên Hỏa Kích cấp 1
+(`OfflineBattleSpec.Learned`); túi 4 Hoàn Linh Dược, 2 Kim Đan Dược; bình máu và bình mana bật, ngưỡng 30%. "Ngẫu nhiên" là tự chơi
+cũ.
 
-| Quái | Trận | Ngẫu nhiên (cũ) | Thường | Siêu cấp |
+| Quái | Trận | Ngẫu nhiên (cũ) | Thường | Thông minh |
 |---|---|---|---|---|
-| 350 HP | 120 | 20,8% | 99,2% | 100% |
-| 1000 HP | 200 | 0% | 67,5% | 86,0% |
+| 350 HP | 120 | 16,7% | 100% | 99,2% |
+| 1000 HP | 200 | 0% | 87,5% | 90,0% |
 
-(Unity Editor 2022.3, chạy lại 03/12 sau khi bỏ Khá: số của Thường và Siêu cấp giống hệt Thường và Giỏi của bản ba mức. Bản ba mức có
-Khá 100% / 84,0%. Test đòi Thường hơn tự chơi cũ ít nhất 30 điểm và Siêu cấp ≥ Thường.)
+(Unity Editor 2022.3, 04/12 sau khi port `best_action` và thêm bình máu lúc nguy hiểm; ngay sau khi port, trước luật đó: 84,5% / 86,5%. Trước đó, 03/12: Thường một nước 99,2% / 67,5%, Siêu cấp 100% / 86,0%; nên
+Thường mới thắng quái dai hơn hẳn Thường cũ, Thông minh ngang Siêu cấp cũ. Test đòi Thường hơn tự chơi cũ ít nhất 30 điểm và Thông minh
+≥ Thường trừ nhiễu hai trận: ở quái 350 HP hai mức cùng gần 100%.)
 
-Thời gian tính một lượt (Unity Editor, Mac): trung bình 0,4 ms, lâu nhất khoảng 5–11 ms (tuỳ lần chạy) trong 640 trận mô phỏng có AutoAi. `PlayAuto` chạy một lần mỗi lượt của mình
-(khi `AutoDelay` về 0), không chạy mỗi tick.
+Thời gian tính một lượt (Unity Editor, Mac): trung bình khoảng 1 ms, lâu nhất khoảng 6–12 ms (lượt có nhiều kỹ năng đủ nội lực). `PlayAuto`
+chạy một lần mỗi lượt của mình (khi `AutoDelay` về 0), không chạy mỗi tick.
 
 ## Mã nguồn
 
-- `games/Assets/Games/Core/Ai/AutoAi.cs`: cách chấm, tìm nước, kỹ năng, học giá trị, `Decide`.
-- `games/Assets/Games/Core/Specs/AutoAiSpec.cs`: mức, hằng số, giá trị ban đầu, trọng số `mob_ai`.
-- `games/Assets/Games/Core/Battle/BattleFlow.cs` (`PlayAuto`, `Observe` trước `ApplyUnits`), `AutoPlay.cs` (`Level`, `PieceOrder`).
-- Test: `games/Assets/Games/Tests/EditMode/AutoAiTests.cs`, `AutoAiSim.cs`.
+- `games/Assets/Games/Core/Ai/AutoAi.cs`: cách chấm, tìm nước, học giá trị, bình được phép, `Decide`.
+- `games/Assets/Games/Core/Ai/AutoActions.cs`: `best_action`, `skill_score`, `skill_effect`, `destroy_patterns`, mulberry32.
+- `games/Assets/Games/Core/Specs/AutoAiSpec.cs`: mức, hằng số (`Actions`: của `battle_actions.rs`), giá trị ban đầu, trọng số `mob_ai`.
+- `games/Assets/Games/Core/Battle/BattleFlow.cs` (`PlayAuto`, `Observe` trước `ApplyUnits`), `AutoPlay.cs` (`Level`, `PieceOrder`, `MpPotion`, `MpPotionPct`).
+- `games/Assets/Games/Core/Net/RemoteBattle.cs` (`MobSkills`: kỹ năng của quái Online), `Runtime/UI/Screens/Battle/BattleController.cs`
+  (`AutoAi.Tree`, ô bình mana, `Meet`).
+- Test: `games/Assets/Games/Tests/EditMode/AutoAiTests.cs`, `AutoAiSim.cs`; Online: `NetAutoTests.cs` (cần `GAME_SERVER_URI` và cổng
+  quản trị, như CI job "Net": `dotnet test games/dotnet/NetTests`).
 
 ## Còn mở
 
-- Chưa chạy trên máy thật, chưa so với trận Online thật.
+- Chưa chạy trên máy thật. Online đã thử với server bản làm lại chạy cục bộ (04/12, `NetAutoTests`): nhân vật cấp 30 học kỹ năng, 5
+  Hoàn Linh Dược, 5 Kim Đan Dược, đánh Kẻ Quấy Phá (cấp 20, 526 HP) hai trận liền mỗi mức: không lần nào server từ chối, bàn client đúng
+  CRC server mọi lượt, dùng Hỏa Cầu, bình mana, bình máu lúc nguy hiểm; thắng 5 / 7 trận (nhân vật không mặc đồ).
+- Quái khai `skills` riêng trong world.toml (khác hệ) thì client đoán sai kỹ năng của nó.
 - Lựa chọn mức chưa lưu qua lần mở game sau (như các ô tự động khác).
 - "Ưu tiên ăn hàng 4, 5" và "HP thấp thì ưu tiên ăn tim" vẫn chưa có tác dụng.
 - G4 (thuật toán `sqi` của game gốc) vẫn chưa gỡ.

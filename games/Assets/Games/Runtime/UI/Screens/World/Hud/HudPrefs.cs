@@ -112,6 +112,22 @@ namespace Games.UI.Screens
             set => Set("auto_repair_slots", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
+        // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
+        /// <summary>"Dùng bình mana khi mana dưới" của cửa sổ Tự động (phần thêm của bản làm lại, tệp <c>auto_mp_potion</c>), mặc định tắt.
+        /// Tự đánh đọc qua <c>AutoPlayConfig.MpPotion</c> (BattleController, HudState).</summary>
+        public static bool AutoMpPotion
+        {
+            get => Get("auto_mp_potion", "off") == "on";
+            set => Set("auto_mp_potion", value ? "on" : "off");
+        }
+
+        /// <summary>Ngưỡng % mana của ô trên (tệp <c>auto_mp_pct</c>), mặc định 30 như ô bình máu.</summary>
+        public static int AutoMpPct
+        {
+            get => int.TryParse(Get("auto_mp_pct", ""), out int v) ? v : Games.Core.Specs.AutoFarmSpec.Window.PotionEmpty;
+            set => Set("auto_mp_pct", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         public static event Action Changed;
         internal static void Notify() => Changed?.Invoke();
     }

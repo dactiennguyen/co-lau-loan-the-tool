@@ -14,6 +14,9 @@ namespace Games.UI.Screens
             public int Id;
             public int Level;
             public bool Selected;
+            /// <summary>Hệ (0…5, −1 chưa biết) và tấm hình gốc của loại quái (<c>mapSprite</c> hay <c>sprite</c>), cho icon hệ và hình
+            /// quái trên dòng của cửa sổ Tự động.</summary>
+            public int Element = -1, Sprite;
         }
 
         public List<AutoMob> AutoMobs = new List<AutoMob>();
@@ -35,6 +38,20 @@ namespace Games.UI.Screens
         // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U8, U11): đọc, ghi thẳng prefs mỗi lần tích.
         public bool AutoPickChest { get => HudPrefs.AutoPick; set => HudPrefs.AutoPick = value; }
         public bool AutoRepair { get => HudPrefs.AutoRepair; set => HudPrefs.AutoRepair = value; }
+
+        // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
+        /// <summary>Ô "Dùng bình mana khi mana dưới" và ngưỡng %: lưu prefs (<c>auto_mp_potion</c>, <c>auto_mp_pct</c>) và đưa ngay vào
+        /// <see cref="AutoPlay.Settings"/> cho tự đánh trong trận.</summary>
+        public bool AutoMpPotion
+        {
+            get => HudPrefs.AutoMpPotion;
+            set { HudPrefs.AutoMpPotion = value; AutoPlay.Settings.MpPotion = value; }
+        }
+        public int AutoMpPotionPct
+        {
+            get => HudPrefs.AutoMpPct;
+            set { HudPrefs.AutoMpPct = value; AutoPlay.Settings.MpPotionPct = value; }
+        }
         public int AutoRepairMask { get => HudPrefs.AutoRepairSlots; set => HudPrefs.AutoRepairSlots = value; }
 
         /// <summary><c>sqs.e()</c> 0x1a1f368: nạp thứ tự quân và hai ô từ <c>auto_piece_priority</c> (chung mọi bản đồ).</summary>
