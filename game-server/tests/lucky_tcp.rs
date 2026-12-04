@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use common::*;
 use game_core::data::Catalog;
-use game_core::lucky::{self, Card, LuckyPrize, LuckyRules, BATCH, PICK, SINGLE, TICKET};
+use game_core::lucky::{self, Card, LuckyPrize, LuckyRules, BATCH, SINGLE, TICKET};
 use game_core::model::BagItem;
 use game_core::rng::Rng;
 use game_protocol::{c2s, s2c, Frame};
@@ -15,6 +15,16 @@ use game_server::client::lucky as lc;
 use game_storage::{MemoryStore, PgStore, Store};
 
 const SEED: u64 = 7;
+
+const PICK: &str = "Vui lòng chọn 1 ô để lật";
+
+fn received_text(cat: &Catalog, rewards: &[Card]) -> String {
+    format!("Bạn nhận được: {}", lucky::received_list(cat, rewards))
+}
+
+fn daily_full(max: u32) -> String {
+    format!("Hôm nay bạn đã lật đủ {max} lượt, hãy quay lại vào ngày mai")
+}
 
 /// Bảng hai quà cố định cho test: Xu khóa 100–300 và Bình máu nhỏ (món 1) ×1–2; giới hạn 11 lượt một ngày.
 fn world() -> Catalog {
@@ -129,7 +139,7 @@ async fn flip_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             .collect::<Vec<_>>(),
         [row(&prize)]
     );
-    assert_eq!(res.text, lucky::received_text(&cat, &[prize]));
+    assert_eq!(res.text, received_text(&cat, &[prize]));
     let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
     let ticket = slots.iter().find(|(s, _)| *s == 3).unwrap();
     assert_eq!(ticket.1.as_ref().unwrap().qty, 11);
@@ -161,7 +171,7 @@ async fn flip_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             .collect::<Vec<_>>(),
         b[9].iter().map(row).collect::<Vec<_>>()
     );
-    assert_eq!(res.text, lucky::received_text(&cat, &won));
+    assert_eq!(res.text, received_text(&cat, &won));
     xu += won
         .iter()
         .filter(|c| c.item == 41)
@@ -192,7 +202,7 @@ async fn flip_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 
     // Đã lật 11 lượt hôm nay (giới hạn 11): còn vé vẫn bị từ chối, vé giữ nguyên.
     let got = exchange(&mut r, &mut w, c2s::LUCKY_FLIP, &lc::lucky_flip(SINGLE, 0)).await;
-    assert_eq!(notices(&got), [lucky::daily_full(11)]);
+    assert_eq!(notices(&got), [daily_full(11)]);
     let c = store.character(user).await.unwrap().unwrap();
     let bag = store.bag(c.id).await.unwrap();
     assert_eq!(bag.iter().find(|b| b.slot == 3).unwrap().qty, 1);

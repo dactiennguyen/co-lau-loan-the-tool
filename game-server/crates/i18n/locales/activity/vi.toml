@@ -1,0 +1,23 @@
+# Điểm năng động của Hương Lão Trần Bá (docs/rules/activity.md).
+# Lỗi: core::activity::ActivityError; thông báo và chữ của menu: core::activity::ActivityNotice.
+[activity]
+closed = "Điểm năng động chưa mở"
+not_enough = "Chưa đủ %{need} điểm năng động (đang có %{have})."
+# [project đặt] game gốc chưa đo.
+already = "Tuần này con đã đổi rồi."
+# [project đặt] cấp dưới 10 có hạn mức 0.
+level_too_low = "Cần đạt cấp 10 để đổi."
+# [project đặt]
+sold_out = "Tuần này đã hết suất đổi."
+
+# [project đặt] cùng câu với Đổi lượng (`s2c/1256` "Bạn vừa nhận được 50.000 Xu").
+exchanged = "Bạn vừa nhận được %{xu} Xu"
+# Menu Điểm năng động; câu cuối "Hết tuần lúc 00:00 thứ Hai." như game gốc.
+menu = "Điểm năng động tuần này: %{points}/%{need}\nHạn mức đổi (cấp %{level}): %{xu} Xu, cần %{cost} Xu khóa\nTuần này còn %{left}/%{slots} suất. Hết tuần lúc 00:00 thứ Hai."
+# Cách tính điểm (mặc định trùng từng chữ với `s2c/0` đo ở G1). Câu Bảo Điển giữ như game gốc: bản này chưa có Bảo
+# Điển nên không có mùa.
+help = "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: %{quest_points} điểm (tối đa %{quest_max} nhiệm vụ / ngày); Thắng %{steps} trận đánh quái trong ngày: +%{win_points} điểm mỗi mốc (quái không quá thấp so với con); Tham gia Bạch Hổ (cấp %{boss_level}+): %{boss_points} điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm (tối đa 4 / ngày). Đủ %{need} điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ %{slots} người đổi đầu tiên có suất."
+# Các dòng của menu, như `s2c/57` của game gốc.
+row_exchange = "Đổi Xu"
+row_help = "Cách tính điểm"
+row_close = "Đóng"

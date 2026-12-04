@@ -460,12 +460,16 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
     out: &Outcome,
     resend: bool,
 ) -> Result<(), String> {
-    for (npc, text) in &out.says {
+    for (npc, say) in &out.says {
         let name = cat.npc(*npc).map_or("", |n| n.name.as_str());
+        let text = match say {
+            quests::Say::Content(s) => s.clone(),
+            quests::Say::Quest(n) => crate::text::tr(n),
+        };
         send(
             w,
             s2c::NPC_SAY,
-            &npc_say_body(*npc, name, text, &npc_menu::ok()),
+            &npc_say_body(*npc, name, &text, &npc_menu::ok()),
         )
         .await?;
     }
@@ -475,7 +479,8 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
     }
     for (id, lines) in &out.completed {
         let name = cat.quest(*id).map_or("", |q| q.name.as_str());
-        send(w, s2c::QUEST_DONE, &quest_done_body(*id, name, lines)).await?;
+        let lines: Vec<String> = lines.iter().map(crate::text::tr).collect();
+        send(w, s2c::QUEST_DONE, &quest_done_body(*id, name, &lines)).await?;
     }
     for n in &out.notices {
         send(w, s2c::NOTICE, &notice_body(&crate::text::tr(n))).await?;

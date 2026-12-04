@@ -23,7 +23,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             // Nói chuyện lại thì bỏ menu cũ (như `c2s/13` của game gốc đặt về menu gốc).
             conn.npc_menu = None;
             if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
-                quests::talk(cat, p, npc, out).map_err(GameError::from)
+                quests::talk(cat, p, npc, out)
             })
             .await?
             {
@@ -149,7 +149,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return bad_layout(w, "EnterRegion").await;
             };
             if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
-                travel::enter_region(cat, p, row, out).map_err(GameError::from)
+                travel::enter_region(cat, p, row, out)
             })
             .await?
             {

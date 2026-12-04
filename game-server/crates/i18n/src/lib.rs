@@ -14,7 +14,13 @@ pub const DEFAULT_LOCALE: &str = "vi";
 /// Câu của `msg` ở `locale`; thiếu câu ở `locale` thì lấy tiếng Việt.
 pub fn tr<M: Msg + ?Sized>(locale: &str, msg: &M) -> String {
     let text = rust_i18n::t!(msg.key(), locale = locale);
-    let args = msg.args();
+    let mut args = msg.args();
+    // Tham số là lời khác: dịch cùng ngôn ngữ trước.
+    args.extend(
+        msg.nested()
+            .into_iter()
+            .map(|(name, m)| (name, tr(locale, m.as_ref()))),
+    );
     if args.is_empty() {
         return text.into_owned();
     }

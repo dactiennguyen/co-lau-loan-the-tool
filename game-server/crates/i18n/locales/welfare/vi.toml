@@ -1,0 +1,24 @@
+# Phúc lợi: Điểm danh tháng, Quà thăng cấp, Quà online (docs/rules/welfare.md).
+# Lỗi: core::welfare::WelfareError; thông báo (cũng là chữ của gói WelfareResult): core::welfare::WelfareNotice;
+# tên phần: core::welfare::PartName.
+[welfare]
+part_check_in = "Điểm danh"
+part_month = "Điểm danh tháng"
+part_level = "Quà thăng cấp"
+part_online = "Online mỗi ngày"
+
+closed = "Điểm danh chưa mở"
+no_part = "Không có phần %{part} trong Phúc lợi"
+no_milestone = "Không có mốc %{id} trong %{name}"
+# Cùng câu với thư (mail::FULL_BAG).
+full_bag = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa"
+
+checked = "Hôm nay bạn đã điểm danh"
+already = "Phần thưởng này đã nhận rồi"
+not_yet = "Chưa đủ điều kiện nhận phần thưởng này"
+nothing = "Không có phần thưởng nào để nhận"
+checked_in = "Điểm danh ngày %{day}: nhận %{gift}"
+month_reward = "Điểm danh đủ %{need} ngày: nhận %{gift}"
+claimed = "Đã nhận %{n} phần thưởng"
+# %{reason}: câu của lỗi làm mốc đầu tiên không nhận được.
+claimed_some = "Đã nhận %{n} phần thưởng, còn %{skipped} phần thưởng chưa nhận: %{reason}"

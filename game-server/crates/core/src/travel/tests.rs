@@ -49,21 +49,8 @@ fn locked_maps(cat: &Catalog, p: &Player) -> Vec<u16> {
 }
 
 #[test]
-fn refusal_texts_are_the_bytes_of_the_original() {
-    // Phần chữ của s2c/1256 (u8 1; i32 độ dài; chữ) bắt được: captures/hb1-2026-12-02/trace2.jsonl (lời nhiệm vụ),
-    // captures/mt1-2026-12-03/probe/trace.jsonl (còn lại).
-    let hex = |s: &str| s.bytes().map(|b| format!("{b:02x}")).collect::<String>();
-    let seen = [
-        (QUEST.to_string(), "42e1baa16e2063e1baa76e20686fc3a06e207468c3a06e68206e6869e1bb876d2076e1bba5207472c6b0e1bb9b63206b68692074e1bb9b6920c491c3a279"),
-        (CLOSED.to_string(), "4b68752076e1bbb163206ec3a079206869e1bb876e2074e1baa169206368c6b061206de1bb9f"),
-        (BLOCKED.to_string(), "4b68c3b46e67207468e1bb832063687579e1bb836e206b68752076e1bbb163"),
-        (level_text(130, "Cổ Phong"), "42e1baa16e207068e1baa36920c491e1baa1742063e1baa57020313330206de1bb9b692076c3a06f20c491c6b0e1bba3632043e1bb952050686f6e67"),
-        (level_text(110, "Tân Trạch"), "42e1baa16e207068e1baa36920c491e1baa1742063e1baa57020313130206de1bb9b692076c3a06f20c491c6b0e1bba3632054c3a26e205472e1baa16368"),
-        (level_text(120, "Lam Lĩnh"), "42e1baa16e207068e1baa36920c491e1baa1742063e1baa57020313230206de1bb9b692076c3a06f20c491c6b0e1bba363204c616d204cc4a96e68"),
-    ];
-    for (text, bytes) in seen {
-        assert_eq!(hex(&text), bytes, "{text}");
-    }
+fn level_refusals_name_the_maps_of_world_toml() {
+    // Byte của lời từ chối so với s2c/1256 bắt được: crates/i18n (movement_refusals_are_the_bytes_of_the_original).
     // Tên trong lời cấp là tên bản đồ của world.toml.
     let cat = Catalog::builtin();
     for (map, name) in [
@@ -116,8 +103,13 @@ fn world_map_locks_match_every_captured_m99_packet() {
 fn portals_refuse_like_the_original() {
     let cat = Catalog::builtin();
     // (cấp, nhiệm vụ, cổng gốc, bản đồ đứng, lời; None là sang được) từ captures (docs/app/map-travel.md).
-    let level = |l, n| Some(level_text(l, n));
-    let quest = Some(QUEST.to_string());
+    let level = |level, map: &str| {
+        Some(TravelError::Level {
+            level,
+            map: map.to_string(),
+        })
+    };
+    let quest = Some(TravelError::Quest);
     let cases = [
         (79, 25, 1011, 10, quest.clone()),        // B6: Bạch Nham
         (79, 25, 1012, 10, quest.clone()),        // B6: Phong Nguyên
@@ -141,7 +133,11 @@ fn portals_refuse_like_the_original() {
         at_portal(&cat, &mut p, portal_id(code, map));
         let got = use_portal(&cat, &mut p, portal_id(code, map), &mut Outcome::default());
         match &want {
-            Some(e) => assert_eq!(got, Err(e.clone()), "cấp {lv}, nhiệm vụ {q}, cổng {code}"),
+            Some(e) => assert_eq!(
+                got,
+                Err(e.clone().into()),
+                "cấp {lv}, nhiệm vụ {q}, cổng {code}"
+            ),
             None => assert_eq!(
                 got,
                 Ok(Passage::Moved),
@@ -157,7 +153,7 @@ fn quest_60_opens_ko_phong_and_its_first_step_is_done_on_arrival() {
     let mut p = hero(146, 59, 1);
     assert_eq!(
         enter_region(&cat, &mut p, 2, &mut Outcome::default()),
-        Err(QUEST.into())
+        Err(TravelError::Quest.into())
     );
     let mut p = hero(146, 60, 1);
     let mut out = Outcome::default();
@@ -175,12 +171,12 @@ fn closed_regions_blocked_exits_and_world_map_signs() {
     for row in [15, 16] {
         assert_eq!(
             enter_region(&cat, &mut p, row, &mut Outcome::default()),
-            Err(CLOSED.into())
+            Err(TravelError::Closed.into())
         );
     }
     assert_eq!(
         enter_region(&cat, &mut p, 25, &mut Outcome::default()),
-        Err(BLOCKED.into())
+        Err(TravelError::Blocked.into())
     );
     // Vào Luyện Ngục 5 bằng Bản đồ thế giới được, cổng ra bị chặn.
     assert_eq!(
@@ -192,7 +188,7 @@ fn closed_regions_blocked_exits_and_world_map_signs() {
         at_portal(&cat, &mut p, portal_id(code, map));
         assert_eq!(
             use_portal(&cat, &mut p, portal_id(code, map), &mut Outcome::default()),
-            Err(BLOCKED.into())
+            Err(TravelError::Blocked.into())
         );
     }
     // Biển "Bản đồ", "Trở Về", "Sơn Vi": không đổi chỗ, mở Bản đồ thế giới; người cấp 2 cũng dùng được.

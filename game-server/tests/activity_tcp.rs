@@ -7,7 +7,7 @@ mod common;
 use std::sync::Arc;
 
 use common::*;
-use game_core::activity::{self, week_of, ALREADY, SOLD_OUT};
+use game_core::activity::{self, week_of};
 use game_core::data::{Catalog, Start};
 use game_core::model::Activity;
 use game_core::npc_menu;
@@ -26,6 +26,13 @@ fn rows(labels: &[&str]) -> Rows {
 }
 
 /// Bản đi kèm, nhân vật mới đứng cạnh Hương Lão (M1, 336, 576); một suất mỗi tuần để thử hết suất.
+/// Cách tính điểm với `[activity]` của [`world`] (một suất mỗi tuần).
+const HELP: &str = "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: 5 điểm (tối đa 3 \
+                    nhiệm vụ / ngày); Thắng 10 / 20 / 30 trận đánh quái trong ngày: +2 điểm mỗi mốc (quái không quá \
+                    thấp so với con); Tham gia Bạch Hổ (cấp 30+): 3 điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 \
+                    điểm (tối đa 4 / ngày). Đủ 100 điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần \
+                    chỉ 1 người đổi đầu tiên có suất.";
+
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     cat.welfare = Default::default();
@@ -145,7 +152,7 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
         text,
         "Điểm năng động tuần này: 0/100\nHạn mức đổi (cấp 31): 3.000 Xu, cần 3.300 Xu khóa\nTuần này còn 1/1 suất. Hết tuần lúc 00:00 thứ Hai."
     );
-    assert_eq!(buttons, rows(&activity::ROWS));
+    assert_eq!(buttons, rows(&["Đổi Xu", "Cách tính điểm", "Đóng"]));
     let got = choose(&mut a, activity::EXCHANGE).await;
     assert_eq!(opcodes(&got), [s2c::NOTICE]);
     assert_eq!(notice(&got), "Chưa đủ 100 điểm năng động (đang có 0).");
@@ -153,10 +160,7 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     // Cách tính điểm: lời trong hộp thoại với nút OK; OK đóng.
     say(&open(&mut a, 3).await);
     let (text, buttons) = say(&choose(&mut a, activity::HELP).await);
-    assert_eq!(
-        text,
-        npc_menu::wrap(&activity::help(&world().activity), npc_menu::LINE_MAX)
-    );
+    assert_eq!(text, npc_menu::wrap(HELP, npc_menu::LINE_MAX));
     assert_eq!(buttons, rows(&["OK"]));
     assert_eq!(opcodes(&choose(&mut a, 0).await), [s2c::NPC_CLOSE]);
     // Đóng: NpcClose (game gốc không trả gì).
@@ -192,7 +196,10 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
         "{text}"
     );
     assert!(text.contains("Tuần này còn 0/1 suất."), "{text}");
-    assert_eq!(notice(&choose(&mut a, activity::EXCHANGE).await), ALREADY);
+    assert_eq!(
+        notice(&choose(&mut a, activity::EXCHANGE).await),
+        "Tuần này con đã đổi rồi."
+    );
 
     // Người thứ hai cùng tuần: hết suất, không tốn gì.
     let mut b: Io = new_player(addr, &ub, &format!("Lão {tag} B")).await;
@@ -207,7 +214,10 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     })
     .await;
     say(&open(&mut b, 3).await);
-    assert_eq!(notice(&choose(&mut b, activity::EXCHANGE).await), SOLD_OUT);
+    assert_eq!(
+        notice(&choose(&mut b, activity::EXCHANGE).await),
+        "Tuần này đã hết suất đổi."
+    );
     let c = store.character(&ub).await.unwrap().unwrap();
     assert_eq!((c.xu, c.xu_khoa), (0, 10_000));
     assert!(!activity_of(&store, &ub).await.exchanged);

@@ -4,13 +4,14 @@
 //! nên trừ vé, nhận quà và đếm lượt nằm trong một transaction (khoá dòng nhân vật).
 
 mod config;
+mod messages;
 
 pub use config::*;
+pub use messages::{LuckyError, LuckyNotice};
 
-use crate::action::Outcome;
+use crate::action::{GameError, Notice, Outcome};
 use crate::data::Catalog;
 use crate::items::{self, Grant};
-use crate::mail::FULL_BAG;
 use crate::model::{Player, Welfare};
 use crate::rng::Rng;
 use crate::wallet::{self, amount_text, Currency};
@@ -23,13 +24,6 @@ pub const CELLS: u8 = 9;
 /// Chế độ trong gói LuckyFlip, như byte đầu của `c2s/1189`: 0 nút Chọn, 1 nút Lật x10.
 pub const SINGLE: u8 = 0;
 pub const BATCH: u8 = 1;
-
-/// Câu đầu của chữ kết quả (`com.mh.s.sqs.a`).
-pub const RECEIVED: &str = "Bạn nhận được: ";
-/// Câu client hiện khi chưa chọn ô (`sqcp.h`/`sqcp.i`); server dùng cho ô ngoài lưới.
-pub const PICK: &str = "Vui lòng chọn 1 ô để lật";
-pub const CLOSED: &str = "Sự kiện Lật hình may mắn chưa mở";
-pub const BAD_MODE: &str = "Không thể thực hiện";
 
 /// Một ô của lưới hay một món nhận được; tiền thì `item` là 40–42.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,20 +40,17 @@ pub struct Flipped {
     pub cell: u8,
     pub board: Vec<Card>,
     pub rewards: Vec<Card>,
-    pub text: String,
+    /// `LuckyNotice::Received`; server dịch khi ghi gói.
+    pub text: Notice,
 }
 
-pub fn short(cat: &Catalog, need: u32) -> String {
-    let name = cat.item_name(cat.lucky_flip.ticket);
+fn short(cat: &Catalog, need: u32) -> LuckyError {
+    let ticket = cat.item_name(cat.lucky_flip.ticket);
     if need <= 1 {
-        format!("Bạn không có {name}")
+        LuckyError::NoTicket { ticket }
     } else {
-        format!("Cần ít nhất {need} {name} để lật x{need}")
+        LuckyError::NeedTickets { need, ticket }
     }
-}
-
-pub fn daily_full(max: u32) -> String {
-    format!("Hôm nay bạn đã lật đủ {max} lượt, hãy quay lại vào ngày mai")
 }
 
 /// Số lượt đã lật hôm nay (giờ Việt Nam).
@@ -106,9 +97,9 @@ fn card_name(cat: &Catalog, item: u32) -> String {
     Currency::of_item(item).map_or_else(|| cat.item_name(item), |c| c.name().to_string())
 }
 
-/// "Bạn nhận được: Đá cấp 5 x2, Xu khóa x1.500": cùng tên thì gộp, cộng số lượng, theo thứ tự nhận
+/// "Đá cấp 5 x2, Xu khóa x1.500" (phần sau "Bạn nhận được: "): cùng tên thì gộp, cộng số lượng, theo thứ tự nhận
 /// (`com.mh.s.sqs.a(String[], int[])`, số qua `com.mh.v.sqb.e`: dấu chấm ngăn nghìn). Không nhận gì thì rỗng.
-pub fn received_text(cat: &Catalog, rewards: &[Card]) -> String {
+pub fn received_list(cat: &Catalog, rewards: &[Card]) -> String {
     let mut rows: Vec<(String, u64)> = Vec::new();
     for c in rewards {
         let name = card_name(cat, c.item);
@@ -117,25 +108,21 @@ pub fn received_text(cat: &Catalog, rewards: &[Card]) -> String {
             None => rows.push((name, c.qty as u64)),
         }
     }
-    if rows.is_empty() {
-        return String::new();
-    }
-    let parts: Vec<String> = rows
-        .iter()
+    rows.iter()
         .map(|(n, q)| format!("{n} x{}", amount_text(*q)))
-        .collect();
-    format!("{RECEIVED}{}", parts.join(", "))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// Trừ một vé và nhận `c`; không nhận được (túi đầy, ví đầy) thì không đổi gì.
-fn take_one(cat: &Catalog, p: &mut Player, c: &Card) -> Result<(), String> {
+fn take_one(cat: &Catalog, p: &mut Player, c: &Card) -> Result<(), GameError> {
     let mut bag = p.bag.clone();
     if !items::remove(&mut bag, cat.lucky_flip.ticket, 1) {
-        return Err(short(cat, 1));
+        return Err(short(cat, 1).into());
     }
     if let Some(money) = Currency::of_item(c.item) {
         if !wallet::fits(&p.character, money, c.qty as u64) {
-            return Err(wallet::over_cap(money));
+            return Err(wallet::over_cap(money).into());
         }
         wallet::gain(&mut p.character, money, c.qty as u64);
     } else {
@@ -146,7 +133,7 @@ fn take_one(cat: &Catalog, p: &mut Player, c: &Card) -> Result<(), String> {
             Grant::new(c.item, qty)
         };
         if !items::add_grants(cat, &mut bag, items::capacity(&p.character), &[g]) {
-            return Err(FULL_BAG.into());
+            return Err(LuckyError::FullBag.into());
         }
     }
     p.bag = bag;
@@ -164,24 +151,24 @@ pub fn flip(
     now: u64,
     rng: &mut Rng,
     out: &mut Outcome,
-) -> Result<Flipped, String> {
+) -> Result<Flipped, GameError> {
     let r = &cat.lucky_flip;
     if !r.enabled() {
-        return Err(CLOSED.into());
+        return Err(LuckyError::Closed.into());
     }
     let want = match mode {
         SINGLE => 1,
         BATCH => r.batch.max(1) as u32,
-        _ => return Err(BAD_MODE.into()),
+        _ => return Err(LuckyError::BadMode.into()),
     };
     if cell >= CELLS {
-        return Err(PICK.into());
+        return Err(LuckyError::Pick.into());
     }
     if items::count(&p.bag, r.ticket) < want {
-        return Err(short(cat, want));
+        return Err(short(cat, want).into());
     }
     if r.daily_max > 0 && flips_today(&p.welfare, now).saturating_add(want) > r.daily_max {
-        return Err(daily_full(r.daily_max));
+        return Err(LuckyError::DailyFull { max: r.daily_max }.into());
     }
     let mut board = Vec::new();
     let mut rewards = Vec::new();
@@ -192,7 +179,10 @@ pub fn flip(
             if i == 0 {
                 return Err(e);
             }
-            out.notices.push(format!("{e}. Đã dừng sau {i} lượt"));
+            out.notices.push(LuckyNotice::Stopped {
+                reason: Box::new(e),
+                after: i,
+            });
             break;
         }
         rewards.push(prize);
@@ -205,7 +195,10 @@ pub fn flip(
         mode,
         cell,
         board,
-        text: received_text(cat, &rewards),
+        text: LuckyNotice::Received {
+            list: received_list(cat, &rewards),
+        }
+        .into(),
         rewards,
     })
 }

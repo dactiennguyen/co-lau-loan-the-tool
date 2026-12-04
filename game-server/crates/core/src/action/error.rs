@@ -3,7 +3,12 @@ use std::fmt;
 use strum::EnumIter;
 
 use super::message::{Msg, TEXT_KEY};
+use crate::activity::ActivityError;
+use crate::daily::DailyError;
 use crate::inventory::InventoryError;
+use crate::lucky::LuckyError;
+use crate::travel::TravelError;
+use crate::welfare::WelfareError;
 
 /// Lỗi dùng ở nhiều nghiệp vụ (i18n `common.*`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
@@ -69,6 +74,18 @@ pub enum GameError {
     Inventory(InventoryError),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
+    Daily(DailyError),
+    Welfare(WelfareError),
+    Activity(ActivityError),
+    Lucky(LuckyError),
+    Travel(TravelError),
+}
+
+/// Chỉ để `EnumIter` liệt kê được biến thể mang lỗi con (`Box<GameError>`); code nghiệp vụ không dùng.
+impl Default for GameError {
+    fn default() -> Self {
+        Self::Text(String::new())
+    }
 }
 
 impl GameError {
@@ -88,6 +105,11 @@ impl Msg for GameError {
             Self::Protocol(e) => e.key(),
             Self::Inventory(e) => e.key(),
             Self::Text(_) => TEXT_KEY,
+            Self::Daily(e) => e.key(),
+            Self::Welfare(e) => e.key(),
+            Self::Activity(e) => e.key(),
+            Self::Lucky(e) => e.key(),
+            Self::Travel(e) => e.key(),
         }
     }
 
@@ -97,6 +119,18 @@ impl Msg for GameError {
             Self::Protocol(e) => e.args(),
             Self::Inventory(e) => e.args(),
             Self::Text(s) => vec![("text", s.clone())],
+            Self::Daily(e) => e.args(),
+            Self::Welfare(e) => e.args(),
+            Self::Activity(e) => e.args(),
+            Self::Lucky(e) => e.args(),
+            Self::Travel(e) => e.args(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::Welfare(e) => e.nested(),
+            _ => Vec::new(),
         }
     }
 }
@@ -140,6 +174,36 @@ impl From<ProtocolError> for GameError {
 impl From<InventoryError> for GameError {
     fn from(e: InventoryError) -> Self {
         Self::Inventory(e)
+    }
+}
+
+impl From<DailyError> for GameError {
+    fn from(e: DailyError) -> Self {
+        Self::Daily(e)
+    }
+}
+
+impl From<WelfareError> for GameError {
+    fn from(e: WelfareError) -> Self {
+        Self::Welfare(e)
+    }
+}
+
+impl From<ActivityError> for GameError {
+    fn from(e: ActivityError) -> Self {
+        Self::Activity(e)
+    }
+}
+
+impl From<LuckyError> for GameError {
+    fn from(e: LuckyError) -> Self {
+        Self::Lucky(e)
+    }
+}
+
+impl From<TravelError> for GameError {
+    fn from(e: TravelError) -> Self {
+        Self::Travel(e)
     }
 }
 

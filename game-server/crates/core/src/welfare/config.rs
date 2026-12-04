@@ -20,10 +20,12 @@ impl Gift {
         self.xu_khoa == 0 && self.items.is_empty()
     }
 
-    /// "1.500 Xu khóa", "1 Đá cấp 6, 5 Hoàn Linh Dược".
+    /// "1.500 Xu khóa", "1 Đá cấp 6, 5 Hoàn Linh Dược": số và tên (tên tiền của `wallet`, tên món của world.toml), là
+    /// tham số `gift` của `WelfareNotice`.
     pub fn text(&self, cat: &Catalog) -> String {
+        use crate::wallet::{amount_text, Currency};
         let money = (self.xu_khoa > 0)
-            .then(|| format!("{} Xu khóa", crate::wallet::amount_text(self.xu_khoa)));
+            .then(|| format!("{} {}", amount_text(self.xu_khoa), Currency::XuKhoa.name()));
         money
             .into_iter()
             .chain(

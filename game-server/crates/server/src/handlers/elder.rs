@@ -79,12 +79,12 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
                 .actions
                 .iter()
                 .enumerate()
-                .map(|(i, (_, label))| (i as u8, label.to_string()))
+                .map(|(i, (_, label))| (i as u8, crate::text::tr(label)))
                 .collect();
             send(
                 w,
                 s2c::NPC_SAY,
-                &npc_say_body(npc, name, &menu.text(), &rows),
+                &npc_say_body(npc, name, &crate::text::tr(&menu.text()), &rows),
             )
             .await?;
             conn.npc_menu = Some(Open {
@@ -106,13 +106,13 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
                 Ok(())
             })
             .await?;
-            let Some(text) = text else {
+            let Some(text) = text.map(|t| crate::text::tr(&t)) else {
                 return Ok(());
             };
             let rows: Vec<Row> = activity::ROWS
                 .iter()
                 .enumerate()
-                .map(|(i, l)| (i as u8, l.to_string()))
+                .map(|(i, l)| (i as u8, crate::text::tr(l)))
                 .collect();
             send(w, s2c::NPC_SAY, &npc_say_body(npc, name, &text, &rows)).await?;
             conn.npc_menu = Some(Open {
@@ -158,7 +158,7 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
             conn.npc_menu = None;
             let today = (shared.today)();
             let r = act(w, shared, conn, peer, |cat, p, out| {
-                daily::act(cat, p, npc, action, today, out).map_err(GameError::from)
+                daily::act(cat, p, npc, action, today, out)
             })
             .await?;
             if let Some((p, out)) = r {
@@ -181,7 +181,7 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
                         return Ok(());
                     };
                     act(w, shared, conn, peer, |cat, p, out| {
-                        activity::exchange(cat, p, today, used, out).map_err(GameError::from)
+                        activity::exchange(cat, p, today, used, out)
                     })
                     .await?
                 };
@@ -191,8 +191,8 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
                 Ok(())
             }
             activity::HELP => {
-                let help =
-                    npc_menu::wrap(&activity::help(&shared.cat().activity), npc_menu::LINE_MAX);
+                let help = crate::text::tr(&activity::help(&shared.cat().activity));
+                let help = npc_menu::wrap(&help, npc_menu::LINE_MAX);
                 send(
                     w,
                     s2c::NPC_SAY,

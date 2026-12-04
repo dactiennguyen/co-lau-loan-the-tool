@@ -34,7 +34,7 @@ fn result_reads_back() {
             (415, "Đá cấp 5".to_string(), 2, true)
         ]
     );
-    assert_eq!(r.text, f.text);
+    assert_eq!(r.text, crate::text::tr(&f.text));
 }
 
 #[test]

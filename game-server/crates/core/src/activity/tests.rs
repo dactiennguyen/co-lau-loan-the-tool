@@ -1,4 +1,5 @@
 use super::*;
+use crate::action::Notice;
 use crate::model::Character;
 
 fn cat() -> Catalog {
@@ -56,7 +57,7 @@ fn limit_matches_the_three_measurements() {
 }
 
 #[test]
-fn text_and_help_are_the_original_strings() {
+fn text_and_help_carry_the_numbers() {
     let c = cat();
     let mut p = player(79, 0);
     let today = d(2026, 12, 3);
@@ -65,17 +66,32 @@ fn text_and_help_are_the_original_strings() {
         points: 54,
         ..Default::default()
     };
-    assert_eq!(
-        text(&c, &p, today, 0),
-        "Điểm năng động tuần này: 54/100\nHạn mức đổi (cấp 79): 7.000 Xu, cần 7.700 Xu khóa\nTuần này còn 500/500 suất. Hết tuần lúc 00:00 thứ Hai."
-    );
+    // Câu: crates/i18n texts_unchanged.
+    let menu = |points, left| ActivityNotice::Menu {
+        points,
+        need: 100,
+        level: 79,
+        xu: "7.000".into(),
+        cost: "7.700".into(),
+        left,
+        slots: 500,
+    };
+    assert_eq!(text(&c, &p, today, 0), menu(54, 500));
     // Tuần sau: điểm về 0, suất theo số đã dùng.
     let next = d(2026, 12, 7);
-    assert!(text(&c, &p, next, 12).starts_with("Điểm năng động tuần này: 0/100\n"));
-    assert!(text(&c, &p, next, 12).contains("Tuần này còn 488/500 suất."));
+    assert_eq!(text(&c, &p, next, 12), menu(0, 488));
     assert_eq!(
         help(&c.activity),
-        "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: 5 điểm (tối đa 3 nhiệm vụ / ngày); Thắng 10 / 20 / 30 trận đánh quái trong ngày: +2 điểm mỗi mốc (quái không quá thấp so với con); Tham gia Bạch Hổ (cấp 30+): 3 điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm (tối đa 4 / ngày). Đủ 100 điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ 500 người đổi đầu tiên có suất."
+        ActivityNotice::Help {
+            quest_points: 5,
+            quest_max: 3,
+            steps: "10 / 20 / 30".into(),
+            win_points: 2,
+            boss_level: 30,
+            boss_points: 3,
+            need: 100,
+            slots: 500,
+        }
     );
 }
 
@@ -146,13 +162,16 @@ fn exchange_rules() {
     };
     assert_eq!(
         exchange(&c, &mut p, today, 0, &mut out).unwrap_err(),
-        "Chưa đủ 100 điểm năng động (đang có 12)."
+        GameError::from(ActivityError::NotEnough {
+            need: 100,
+            have: 12
+        })
     );
 
     p.welfare.activity.points = 100;
     assert_eq!(
         exchange(&c, &mut p, today, 500, &mut out).unwrap_err(),
-        SOLD_OUT
+        GameError::from(ActivityError::SoldOut)
     );
     p.character.xu_khoa = 3_299;
     assert_eq!(
@@ -164,18 +183,24 @@ fn exchange_rules() {
     assert_eq!((p.character.xu, p.character.xu_khoa), (3_000, 6_700));
     assert!(p.welfare.activity.exchanged);
     assert_eq!(p.welfare.activity.points, 100, "điểm không bị trừ");
-    assert_eq!(out.notices, ["Bạn vừa nhận được 3.000 Xu"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(ActivityNotice::Exchanged {
+            xu: "3.000".into()
+        })]
+    );
     assert!(out.character_changed);
     assert_eq!(
         exchange(&c, &mut p, today, 0, &mut out).unwrap_err(),
-        ALREADY
+        GameError::from(ActivityError::Already)
     );
 
     // Tuần sau: phải có lại 100 điểm.
     let next = d(2026, 12, 8);
-    assert!(exchange(&c, &mut p, next, 0, &mut out)
-        .unwrap_err()
-        .starts_with("Chưa đủ 100 điểm năng động (đang có 0)"));
+    assert_eq!(
+        exchange(&c, &mut p, next, 0, &mut out).unwrap_err(),
+        GameError::from(ActivityError::NotEnough { need: 100, have: 0 })
+    );
 
     let mut low = player(9, 10_000);
     low.welfare.activity = Activity {
@@ -185,7 +210,7 @@ fn exchange_rules() {
     };
     assert_eq!(
         exchange(&c, &mut low, today, 0, &mut out).unwrap_err(),
-        "Cần đạt cấp 10 để đổi."
+        GameError::from(ActivityError::LevelTooLow)
     );
 }
 

@@ -10,6 +10,20 @@ fn cat() -> Catalog {
     Catalog::builtin()
 }
 
+fn said(n: WelfareNotice) -> Notice {
+    n.into()
+}
+
+fn refused(e: impl Into<GameError>) -> WelfareNotice {
+    WelfareNotice::Refused {
+        reason: Box::new(e.into()),
+    }
+}
+
+fn full_bag_refused() -> WelfareNotice {
+    refused(WelfareError::FullBag)
+}
+
 fn player(level: u16) -> Player {
     Player {
         character: Character {
@@ -152,7 +166,13 @@ fn check_in_once_a_day_into_the_bag_locked() {
     assert!(d.ok);
     assert_eq!(d.pick as usize, day_pick(10, 254, day_of(T), 0));
     let g = &cat.welfare.day[d.pick as usize];
-    assert_eq!(d.text, format!("Điểm danh ngày 20: nhận {}", g.text(&cat)));
+    assert_eq!(
+        d.text,
+        said(WelfareNotice::CheckedIn {
+            day: 20,
+            gift: g.text(&cat)
+        })
+    );
     assert!(
         out.notices.is_empty(),
         "điểm danh được: chữ ở WelfareResult"
@@ -170,8 +190,11 @@ fn check_in_once_a_day_into_the_bag_locked() {
     let before = p.clone();
     let mut out = Outcome::default();
     let d = check_in(&cat, &mut p, T + 3_600_000, 0, &mut out).unwrap();
-    assert_eq!((d.ok, d.text.as_str(), d.pick), (false, CHECKED, NO_PICK));
-    assert_eq!(out.notices, [CHECKED]);
+    assert_eq!(
+        (d.ok, &d.text, d.pick),
+        (false, &said(WelfareNotice::Checked), NO_PICK)
+    );
+    assert_eq!(out.notices, [said(WelfareNotice::Checked)]);
     assert_eq!(p, before);
 
     // 00:00 hôm sau: điểm danh lại được.
@@ -179,7 +202,14 @@ fn check_in_once_a_day_into_the_bag_locked() {
     assert!(!checked_today(&p.welfare, tomorrow));
     let d = check_in(&cat, &mut p, tomorrow, 0, &mut Outcome::default()).unwrap();
     assert!(d.ok);
-    assert!(d.text.starts_with("Điểm danh ngày 21: nhận "), "{}", d.text);
+    assert!(
+        matches!(
+            &d.text,
+            Notice::Welfare(WelfareNotice::CheckedIn { day: 21, .. })
+        ),
+        "{:?}",
+        d.text
+    );
     assert_eq!(p.welfare.days, (1 << 19) | (1 << 20));
     assert_eq!(progress(MONTH, 54, &p.welfare, None, tomorrow), 2);
 }
@@ -210,8 +240,8 @@ fn full_bag_refuses_the_check_in_without_losing_it() {
     p.bag = full_bag();
     let mut out = Outcome::default();
     let d = check_in(&cat, &mut p, T, 0, &mut out).unwrap();
-    assert_eq!((d.ok, d.text.as_str()), (false, FULL_BAG));
-    assert_eq!(out.notices, [FULL_BAG]);
+    assert_eq!((d.ok, &d.text), (false, &said(full_bag_refused())));
+    assert_eq!(out.notices, [said(full_bag_refused())]);
     assert_eq!(p.welfare.days, 0, "chưa tính là đã điểm danh");
     p.bag.clear();
     let d = check_in(&cat, &mut p, T, 0, &mut Outcome::default()).unwrap();
@@ -232,7 +262,7 @@ fn xu_khoa_over_the_cap_is_refused() {
     p.character.id = id;
     p.character.xu_khoa = crate::data::XU_MAX - 1_000;
     let d = check_in(&cat, &mut p, T, 0, &mut Outcome::default()).unwrap();
-    assert_eq!(d.text, wallet::over_cap(Currency::XuKhoa));
+    assert_eq!(d.text, said(refused(wallet::over_cap(Currency::XuKhoa))));
     assert!(!d.ok);
     assert_eq!(p.character.xu_khoa, crate::data::XU_MAX - 1_000);
 }
@@ -266,10 +296,11 @@ fn month_milestones_at_7_14_21_28_days_come_with_the_check_in_and_reset_next_mon
         );
         if id.is_some() {
             assert_eq!(out.notices.len(), 1, "ngày {have}: {:?}", out.notices);
-            assert!(out.notices[0]
-                .as_text()
-                .unwrap()
-                .starts_with(&format!("Điểm danh đủ {have} ngày: nhận ")));
+            assert!(
+                matches!(&out.notices[0], Notice::Welfare(WelfareNotice::MonthReward { need, .. }) if *need == have),
+                "{:?}",
+                out.notices[0]
+            );
         } else {
             assert!(out.notices.is_empty());
         }
@@ -303,9 +334,9 @@ fn month_milestones_at_7_14_21_28_days_come_with_the_check_in_and_reset_next_mon
     assert_eq!(p.welfare.month_claimed, [299, 300, 301, 302]);
     assert!(p.bag.iter().all(|b| b.locked));
     let d = claim(&cat, &mut p, MONTH, ALL, None, at, &mut Outcome::default()).unwrap();
-    assert_eq!((d.ok, d.text.as_str()), (false, NOTHING));
+    assert_eq!((d.ok, &d.text), (false, &said(WelfareNotice::Nothing)));
     let d = claim(&cat, &mut p, MONTH, 300, None, at, &mut Outcome::default()).unwrap();
-    assert_eq!((d.ok, d.text.as_str()), (false, ALREADY));
+    assert_eq!((d.ok, &d.text), (false, &said(WelfareNotice::Already)));
 
     // Tháng 12: mặt nạ và mốc về 0.
     let dec = first + 30 * DAY_MS + 3_600_000;
@@ -349,7 +380,7 @@ fn a_month_milestone_that_does_not_fit_stays_ready_until_the_bag_has_room() {
     let d = check_in(&cat, &mut p, day7, 0, &mut out).unwrap();
     assert!(d.ok, "điểm danh vẫn được: quà ngày là Xu khóa");
     assert!(d.claimed.is_empty());
-    assert_eq!(out.notices, [FULL_BAG]);
+    assert_eq!(out.notices, [said(full_bag_refused())]);
     assert_eq!(
         statuses(&cat, MONTH, 10, &p.welfare, None, day7)[0].1,
         READY
@@ -364,10 +395,10 @@ fn a_month_milestone_that_does_not_fit_stays_ready_until_the_bag_has_room() {
     let mut out = Outcome::default();
     let d = check_in(&cat, &mut p, day8, 0, &mut out).unwrap();
     assert_eq!(d.claimed, [299]);
-    assert!(out.notices[0]
-        .as_text()
-        .unwrap()
-        .starts_with("Điểm danh đủ 7 ngày: nhận "));
+    assert!(matches!(
+        &out.notices[0],
+        Notice::Welfare(WelfareNotice::MonthReward { need: 7, .. })
+    ));
     assert_eq!(dots(&cat, 10, &p.welfare, None, day8) & DOT_MONTH, 0);
 }
 
@@ -385,7 +416,7 @@ fn level_gifts_once_per_character() {
     let mut out = Outcome::default();
     let d = claim(&cat, &mut p, LEVEL, ALL, None, T, &mut out).unwrap();
     // PL1: akaito cấp 54 nhận 5 mốc 303–307.
-    assert_eq!(d.text, "Đã nhận 5 phần thưởng");
+    assert_eq!(d.text, said(WelfareNotice::Claimed { n: 5 }));
     assert_eq!(d.claimed, [303, 304, 305, 306, 307]);
     assert_eq!(p.character.xu_khoa, 433_262);
     assert_eq!(count(&p, 0), 10);
@@ -406,7 +437,7 @@ fn level_gifts_once_per_character() {
         &mut Outcome::default(),
     )
     .unwrap();
-    assert_eq!(d.text, NOTHING);
+    assert_eq!(d.text, said(WelfareNotice::Nothing));
     let d = claim(
         &cat,
         &mut p,
@@ -417,7 +448,7 @@ fn level_gifts_once_per_character() {
         &mut Outcome::default(),
     )
     .unwrap();
-    assert_eq!((d.ok, d.text.as_str()), (false, NOT_YET_TEXT));
+    assert_eq!((d.ok, &d.text), (false, &said(WelfareNotice::NotYet)));
     p.character.level = 75;
     assert_eq!(
         dots(&cat, 75, &p.welfare, None, later) & DOT_LEVEL,
@@ -519,7 +550,7 @@ fn online_gifts_claimed_together_and_again_tomorrow() {
     )
     .unwrap();
     // PL1: akaito nhận cả 4: +15.000 Xu khóa, 1 Đá cấp 5, 1 Đá cấp 6.
-    assert_eq!(d.text, "Đã nhận 4 phần thưởng");
+    assert_eq!(d.text, said(WelfareNotice::Claimed { n: 4 }));
     assert_eq!(d.claimed, [47, 48, 49, 50]);
     assert_eq!(p.character.xu_khoa, 448_262);
     assert_eq!((count(&p, 415), count(&p, 416)), (1, 1));
@@ -537,7 +568,7 @@ fn online_gifts_claimed_together_and_again_tomorrow() {
         &mut Outcome::default(),
     )
     .unwrap();
-    assert_eq!(d.text, NOTHING);
+    assert_eq!(d.text, said(WelfareNotice::Nothing));
     // Hôm sau: phút về 0, mốc nhận lại được khi đủ phút.
     let tomorrow = next_reset(T) + 3_600_000;
     assert_eq!(progress(ONLINE, 54, &p.welfare, None, tomorrow), 0);
@@ -568,7 +599,11 @@ fn full_bag_keeps_the_milestone_for_later() {
     // Hai mốc Xu khóa vào ví, hai mốc đá chờ túi trống.
     assert_eq!(
         d.text,
-        format!("Đã nhận 2 phần thưởng, còn 2 phần thưởng chưa nhận: {FULL_BAG}")
+        said(WelfareNotice::ClaimedSome {
+            n: 2,
+            skipped: 2,
+            reason: Box::new(WelfareError::FullBag.into())
+        })
     );
     assert_eq!(d.claimed, [47, 49]);
     assert_eq!(p.character.xu_khoa, 15_000);
@@ -586,7 +621,7 @@ fn full_bag_keeps_the_milestone_for_later() {
         &mut Outcome::default(),
     )
     .unwrap();
-    assert_eq!((d.ok, d.text.as_str()), (false, FULL_BAG));
+    assert_eq!((d.ok, &d.text), (false, &said(full_bag_refused())));
     p.bag.clear();
     let d = claim(
         &cat,
@@ -599,8 +634,8 @@ fn full_bag_keeps_the_milestone_for_later() {
     )
     .unwrap();
     assert_eq!(
-        (d.text.as_str(), d.claimed.as_slice()),
-        ("Đã nhận 2 phần thưởng", &[48, 50][..])
+        (&d.text, d.claimed.as_slice()),
+        (&said(WelfareNotice::Claimed { n: 2 }), &[48, 50][..])
     );
     let st: Vec<u8> = statuses(&cat, ONLINE, 1, &p.welfare, Some(since), now)
         .iter()
@@ -614,17 +649,28 @@ fn unknown_part_or_milestone_is_an_error() {
     let cat = cat();
     let mut p = player(54);
     let mut out = Outcome::default();
-    assert!(claim(&cat, &mut p, CHECK_IN, ALL, None, T, &mut out).is_err());
-    assert!(claim(&cat, &mut p, 9, ALL, None, T, &mut out).is_err());
-    assert!(
-        claim(&cat, &mut p, LEVEL, 47, None, T, &mut out).is_err(),
+    assert_eq!(
+        claim(&cat, &mut p, CHECK_IN, ALL, None, T, &mut out),
+        Err(WelfareError::NoPart { part: CHECK_IN }.into())
+    );
+    assert_eq!(
+        claim(&cat, &mut p, 9, ALL, None, T, &mut out),
+        Err(WelfareError::NoPart { part: 9 }.into())
+    );
+    assert_eq!(
+        claim(&cat, &mut p, LEVEL, 47, None, T, &mut out),
+        Err(WelfareError::NoMilestone {
+            id: 47,
+            part: PartName::Level
+        }
+        .into()),
         "47 là mốc online"
     );
     let empty = Catalog::sample();
     assert!(!empty.welfare.enabled());
     assert_eq!(
         check_in(&empty, &mut p, T, 0, &mut out).unwrap_err(),
-        CLOSED
+        GameError::from(WelfareError::Closed)
     );
     assert_eq!(dots(&empty, 54, &p.welfare, Some(T), T + DAY_MS), 0);
     assert_eq!(next_change(&empty, &p.welfare, Some(T), T), None);
@@ -642,7 +688,7 @@ fn view_has_periods_progress_and_statuses() {
     assert_eq!((v.day, v.month_days, v.days), (20, 30, 0x0008_0000));
     assert_eq!(v.reset_at, next_reset(T));
     assert_eq!(v.gifts.len(), 10);
-    let parts: Vec<(u8, &str, &str, u32)> = v
+    let parts: Vec<(u8, PartName, &str, u32)> = v
         .parts
         .iter()
         .map(|p| (p.part, p.name, p.period.as_str(), p.progress))
@@ -650,9 +696,9 @@ fn view_has_periods_progress_and_statuses() {
     assert_eq!(
         parts,
         [
-            (MONTH, "Điểm danh tháng", "2026-11", 1),
-            (LEVEL, "Quà thăng cấp", "-", 54),
-            (ONLINE, "Online mỗi ngày", "2026-11-20", 45),
+            (MONTH, PartName::Month, "2026-11", 1),
+            (LEVEL, PartName::Level, "-", 54),
+            (ONLINE, PartName::Online, "2026-11-20", 45),
         ]
     );
     let online: Vec<u8> = v.parts[2].rows.iter().map(|r| r.status).collect();

@@ -7,10 +7,12 @@
 //! ghi lúc đổi), server đếm và đổi dưới một khoá chung nên không quá `slots`.
 
 mod config;
+mod messages;
 
 pub use config::*;
+pub use messages::{ActivityError, ActivityNotice};
 
-use crate::action::Outcome;
+use crate::action::{GameError, Outcome};
 use crate::data::Catalog;
 use crate::model::{Activity, Player};
 use crate::rules::Date;
@@ -20,14 +22,11 @@ use crate::wallet::{self, amount_text, Currency};
 pub const EXCHANGE: u8 = 0;
 pub const HELP: u8 = 1;
 pub const CLOSE: u8 = 2;
-pub const ROWS: [&str; 3] = ["Đổi Xu", "Cách tính điểm", "Đóng"];
-
-pub const WEEK_END: &str = "Hết tuần lúc 00:00 thứ Hai.";
-/// [project đặt] game gốc chưa đo.
-pub const ALREADY: &str = "Tuần này con đã đổi rồi.";
-/// [project đặt]
-pub const SOLD_OUT: &str = "Tuần này đã hết suất đổi.";
-pub const CLOSED: &str = "Điểm năng động chưa mở";
+pub const ROWS: [ActivityNotice; 3] = [
+    ActivityNotice::RowExchange,
+    ActivityNotice::RowHelp,
+    ActivityNotice::RowClose,
+];
 
 /// Thứ Hai (giờ Việt Nam) của tuần chứa ngày `d`. Ngày 0 (1970-01-01) là thứ Năm.
 pub fn week_of(d: Date) -> Date {
@@ -121,38 +120,41 @@ pub fn limit(r: &ActivityRules, level: u16) -> (u64, u64) {
 }
 
 /// Lời của menu Điểm năng động; `used` là số suất đã dùng tuần này.
-pub fn text(cat: &Catalog, p: &Player, today: Date, used: u32) -> String {
+pub fn text(cat: &Catalog, p: &Player, today: Date, used: u32) -> ActivityNotice {
     let r = &cat.activity;
     let a = current(&p.welfare.activity, today);
     let level = p.character.level;
     let (xu, cost) = limit(r, level);
-    format!(
-        "Điểm năng động tuần này: {}/{}\nHạn mức đổi (cấp {level}): {} Xu, cần {} Xu khóa\nTuần này còn {}/{} suất. {WEEK_END}",
-        a.points,
-        r.need,
-        amount_text(xu),
-        amount_text(cost),
-        r.slots.saturating_sub(used),
-        r.slots,
-    )
+    ActivityNotice::Menu {
+        points: a.points,
+        need: r.need,
+        level,
+        xu: amount_text(xu),
+        cost: amount_text(cost),
+        left: r.slots.saturating_sub(used),
+        slots: r.slots,
+    }
 }
 
 /// Chữ của Cách tính điểm theo cấu hình (mặc định trùng từng chữ với `s2c/0` đo ở G1). Câu Bảo Điển giữ như game gốc:
 /// bản này chưa có Bảo Điển nên không có mùa.
-pub fn help(r: &ActivityRules) -> String {
+pub fn help(r: &ActivityRules) -> ActivityNotice {
     let steps = r
         .win_steps
         .iter()
         .map(u32::to_string)
         .collect::<Vec<_>>()
         .join(" / ");
-    format!(
-        "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: {} điểm (tối đa {} nhiệm vụ / \
-         ngày); Thắng {steps} trận đánh quái trong ngày: +{} điểm mỗi mốc (quái không quá thấp so với con); Tham gia Bạch \
-         Hổ (cấp {}+): {} điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm (tối đa 4 / ngày). Đủ {} điểm: đổi Xu \
-         khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ {} người đổi đầu tiên có suất.",
-        r.quest_points, r.quest_max, r.win_points, r.boss_level, r.boss_points, r.need, r.slots
-    )
+    ActivityNotice::Help {
+        quest_points: r.quest_points,
+        quest_max: r.quest_max,
+        steps,
+        win_points: r.win_points,
+        boss_level: r.boss_level,
+        boss_points: r.boss_points,
+        need: r.need,
+        slots: r.slots,
+    }
 }
 
 /// Đổi Xu: đủ `need` điểm, chưa đổi tuần này, còn suất (`used` < `slots`), đủ Xu khóa. Điểm không bị trừ.
@@ -162,40 +164,40 @@ pub fn exchange(
     today: Date,
     used: u32,
     out: &mut Outcome,
-) -> Result<(), String> {
+) -> Result<(), GameError> {
     let r = &cat.activity;
     if !r.enabled() {
-        return Err(CLOSED.into());
+        return Err(ActivityError::Closed.into());
     }
     let mut a = current(&p.welfare.activity, today);
     if a.points < r.need {
-        return Err(format!(
-            "Chưa đủ {} điểm năng động (đang có {}).",
-            r.need, a.points
-        ));
+        return Err(ActivityError::NotEnough {
+            need: r.need,
+            have: a.points,
+        }
+        .into());
     }
     if a.exchanged {
-        return Err(ALREADY.into());
+        return Err(ActivityError::Already.into());
     }
     let (xu, cost) = limit(r, p.character.level);
     if xu == 0 {
-        // [project đặt] cấp dưới 10 có hạn mức 0.
-        return Err("Cần đạt cấp 10 để đổi.".into());
+        return Err(ActivityError::LevelTooLow.into());
     }
     if used >= r.slots {
-        return Err(SOLD_OUT.into());
+        return Err(ActivityError::SoldOut.into());
     }
     let c = &mut p.character;
     if !wallet::fits(c, Currency::Xu, xu) {
-        return Err(wallet::over_cap(Currency::Xu));
+        return Err(wallet::over_cap(Currency::Xu).into());
     }
     wallet::pay(c, Currency::XuKhoa, cost)?;
     wallet::gain(c, Currency::Xu, xu);
     a.exchanged = true;
     p.welfare.activity = a;
-    // [project đặt] cùng câu với Đổi lượng (`s2c/1256` "Bạn vừa nhận được 50.000 Xu").
-    out.notices
-        .push(format!("Bạn vừa nhận được {} Xu", amount_text(xu)));
+    out.notices.push(ActivityNotice::Exchanged {
+        xu: amount_text(xu),
+    });
     out.character_changed = true;
     Ok(())
 }
