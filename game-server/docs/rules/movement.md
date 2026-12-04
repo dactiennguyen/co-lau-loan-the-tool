@@ -151,9 +151,9 @@ Thư mục `data/maps/`. Server gửi cả lưới trong gói Map, như gói `s2
 dữ liệu bản đồ. Lưới cũng là luật đi lại (ở trên). Bản đồ không có lưới thì gói Map không kèm lưới.
 
 - Mỗi file `<mã gốc>.bin` là lưới một bản đồ của game gốc, xuất từ gói `s2c/11` đã bắt bằng `npm run export:maps`
-  (18 file: 12 bản đồ thường M1, M2, M4, M5, M7, M8, M10–M14, M25 và 6 bản đồ sự kiện M15, M18–M21, M24).
+  (23 file: 15 bản đồ thường M1–M14, M25 và 8 bản đồ sự kiện M15, M18–M24).
 - `data/maps/maps.toml`: `[maps]` mã bản đồ của `world.toml` = tên file lưới (không có `.bin`). Mã bản đồ là số sau
-  "M", nên 12/13 bản đồ thật có lưới; M6 Tân Trạch chưa bắt được gói `s2c/11`.
+  "M"; mọi bản đồ thật đều có lưới (M3, M6, M9, M22, M23 bắt 02/12, `captures/hb1-2026-12-02`).
 - Định dạng `.bin`, big-endian: `"CLMP"`, `u8` phiên bản 1, `u16` tileset, `u16` nền xa, `u16` nền gần, `u16` số hàng,
   `u16` số cột, rồi ba lớp, mỗi lớp `hàng × cột` byte theo hàng từ trên xuống, mỗi byte một ô 32 đơn vị: hình (mã n là
   ô n − 1 của ảnh tileset, 0 là trống), loại ô (mã nhiều nhất là không khí), lớp 3 (chưa rõ nghĩa)
