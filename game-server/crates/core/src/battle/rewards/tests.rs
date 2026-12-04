@@ -346,3 +346,70 @@ fn rewarded_wins_count_for_the_activity_milestones() {
     apply_result_at(&cat, &mut p, &won, &mob, now, &mut Outcome::default());
     assert_eq!(p.welfare.activity.wins, 10);
 }
+
+/// Thứ tự sau một trận thắng (docs/rules/code.md#sự-kiện): lời của trận (lên cấp) trước, rồi `events::apply`: nhiệm vụ
+/// (xong bước, thưởng, lên cấp), nhiệm vụ ngày (tiến độ), điểm năng động.
+#[test]
+fn a_win_reports_battle_then_quests_then_daily_then_activity() {
+    use crate::daily::{DailyKind, News};
+    use crate::model::{DailyQuest, QuestProgress};
+    use crate::quests::QuestNotice;
+    let extra = r#"
+[[quest]]
+id = 900
+name = "Diệt Lợn"
+description = "Diệt một Lợn Rừng."
+giver = 1
+steps = [{ kind = "kill", mob = 1, count = 1, text = "Diệt 1 Lợn Rừng" }]
+reward = { exp = 5000 }
+"#;
+    let mut cat = Catalog::parse(&format!("{}{extra}", crate::data::SAMPLE)).unwrap();
+    let mut kill = cat.daily.quests[0].clone();
+    (kill.id, kill.kind, kill.count, kill.per_level) = (117, DailyKind::Kill, 2, 0);
+    cat.daily.quests.push(kill);
+    cat.activity.npc = 102;
+    cat.activity.win_steps = vec![1];
+    let mob = cat.mob(1).unwrap().clone();
+    let mut p = player(1, 100);
+    p.character.exp = cat.exp_to_next(1) - 1;
+    p.quests = vec![QuestProgress {
+        quest_id: 900,
+        step: 0,
+        progress: 0,
+        done: false,
+    }];
+    p.daily.quest = Some(DailyQuest {
+        quest_id: 117,
+        level: 1,
+        progress: 0,
+        target: 2,
+    });
+    let b = battle_with(&cat, BattleResult::Won, 42);
+    let mut out = Outcome::default();
+    apply_result_at(&cat, &mut p, &b, &mob, 1_796_266_800_000, &mut out);
+
+    assert!(p.character.level > 2, "thưởng nhiệm vụ lên thêm cấp");
+    assert_eq!(
+        out.notices,
+        [
+            Notice::from(BattleNotice::LevelUp { level: 2 }),
+            QuestNotice::LevelUp {
+                level: p.character.level
+            }
+            .into(),
+        ]
+    );
+    assert_eq!(
+        out.completed,
+        [(900, vec![QuestNotice::RewardExp { exp: 5000 }])]
+    );
+    assert_eq!(
+        out.daily,
+        [News::Progress {
+            progress: 1,
+            target: 2
+        }]
+    );
+    let a = p.welfare.activity;
+    assert_eq!((a.wins, a.points), (1, cat.activity.win_points));
+}

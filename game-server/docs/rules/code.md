@@ -99,6 +99,23 @@ crate hay module `utils`.
 | Kết quả, lỗi, lời | `action::{Outcome, GameError, CommonError, Notice, Msg}` | `core/src/action/` |
 | Dịch lời | `game_i18n::tr`, `crate::text::tr` (server) | `i18n/src/lib.rs` |
 
+## Sự kiện
+
+Một việc mà nghiệp vụ khác cần biết (thắng trận, dùng bình trong trận, nhặt Xu khóa, nâng cấp thành công, nhận thưởng
+nhiệm vụ ngày, vào Bạch Hổ, cộng điểm, học kỹ năng, mở bảng, tới bản đồ) là một biến thể của `core::events::GameEvent`.
+Nơi làm ra việc gọi `events::apply(cat, p, &GameEvent::…, out)`, **không** gọi thẳng `quests::…`, `daily::…`,
+`activity::…`. Không nhầm với `server::events` (lịch sự kiện của admin, docs/rules/admin.md#sự-kiện).
+
+- Thứ tự gọi các bên theo dõi chỉ nằm ở `match` trong `events::apply` (core/src/events/mod.rs). Sau trận thắng:
+  nhiệm vụ → nhiệm vụ ngày → điểm năng động (ngày lấy theo `welfare::day_of`). Lời vào `out` theo đúng thứ tự đó, sau lời
+  của chính trận; test `a_win_reports_battle_then_quests_then_daily_then_activity` giữ thứ tự này.
+- Sự kiện mang đủ dữ liệu cho mọi bên (`mob`, `dealt`, `rewarded`…); giờ (`now`, `today`) nằm trong biến thể cần nó.
+- Thêm một bên theo dõi: thêm lời gọi vào nhánh của sự kiện trong `apply`, ở đúng chỗ trong thứ tự. Thêm một việc mới: thêm
+  biến thể (có doc một dòng) rồi cho nơi làm ra việc gọi `apply`. Không gọi `apply` lồng vòng tròn (bên theo dõi chỉ được
+  báo sự kiện khác, như nhiệm vụ ngày báo `DailyRewarded`).
+- Còn gọi thẳng, có lý do: `activity::boss_due` (server hỏi trước, chỉ đọc, để khỏi ghi database khi đã tính),
+  `quests::talk` và `quests::refresh` lúc đăng nhập (chính là thao tác của nhiệm vụ, không phải việc của nghiệp vụ khác).
+
 ## Test
 
 - Unit test ở `tests.rs` cạnh module; test qua TCP ở crate `tests/`.

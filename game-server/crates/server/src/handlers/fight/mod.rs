@@ -11,6 +11,7 @@ use game_core::battle::{
 };
 use game_core::boss::{BossError, End, JoinError, Joined, MapBosses, MapJoined};
 use game_core::data::{near_span, MobDef, CHALLENGE_RANGE};
+use game_core::events::{self as game_events, GameEvent};
 use game_core::match3::Move;
 use game_core::mobs::MobState;
 use game_core::rng::Rng;
@@ -167,19 +168,14 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
                 if due {
                     // Chỉ đổi phúc lợi (không đụng túi, ví): ghi thẳng, lỗi database thì chỉ ghi log, trận vẫn bắt đầu
                     // (không gửi thêm câu lỗi trước BattleStart).
-                    let rules = cat.activity.clone();
                     let r = shared
                         .store
                         .update_player(
                             p.character.id,
-                            Box::new(move |p| {
+                            Box::new(|p| {
                                 let level = p.character.level;
-                                game_core::activity::boss_joined(
-                                    &rules,
-                                    &mut p.welfare.activity,
-                                    today,
-                                    level,
-                                );
+                                let joined = GameEvent::BossJoined { today, level };
+                                game_events::apply(&cat, p, &joined, &mut Outcome::default());
                             }),
                         )
                         .await;
@@ -549,7 +545,7 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
         }
         items::take_at(&mut p.bag, slot, 1);
         out.bag_changed = true;
-        game_core::daily::used_item(cat, p, out);
+        game_events::apply(cat, p, &GameEvent::ItemUsed, out);
         used = Some((it.item_id, def.name.clone(), hp, mp));
         Ok(())
     })
@@ -864,7 +860,8 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
                 (c.map, c.x, c.y) = (at.map, at.x, at.y);
                 let mut out = Outcome::default();
                 wear_after(&cat, p, &extra_wear, &mut out);
-                quests::battle_over(&cat, p, mob_id, dealt, false, &mut out);
+                let lost = GameEvent::BattleLost { mob_id, dealt };
+                game_events::apply(&cat, p, &lost, &mut out);
             }),
         )
         .await;

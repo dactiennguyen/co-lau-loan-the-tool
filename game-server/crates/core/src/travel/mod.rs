@@ -4,8 +4,8 @@
 
 use crate::action::{GameError, Outcome};
 use crate::data::{Catalog, PortalKind, PORTAL_RANGE};
+use crate::events::{self, GameEvent};
 use crate::model::Player;
-use crate::quests;
 
 mod messages;
 pub use messages::TravelError;
@@ -95,7 +95,12 @@ pub fn use_portal(
     if let Some(e) = refusal(cat, p, portal.to_map, portal.min_level) {
         return Err(e.into());
     }
-    quests::entered_map(cat, p, portal.to_map, portal.to_x, portal.to_y, out);
+    let entered = GameEvent::MapEntered {
+        map: portal.to_map,
+        x: portal.to_x,
+        y: portal.to_y,
+    };
+    events::apply(cat, p, &entered, out);
     arrived(cat, p, out);
     Ok(Passage::Moved)
 }
@@ -116,7 +121,12 @@ pub fn enter_region(
     if cat.map(region.map).is_none() {
         return Err(TravelError::Closed.into());
     }
-    quests::entered_map(cat, p, region.map, wm.arrive_x, wm.arrive_y, out);
+    let entered = GameEvent::MapEntered {
+        map: region.map,
+        x: wm.arrive_x,
+        y: wm.arrive_y,
+    };
+    events::apply(cat, p, &entered, out);
     arrived(cat, p, out);
     Ok(())
 }

@@ -329,7 +329,10 @@ pub fn grant(
         wallet::gain(&mut p.character, cur, it.qty as u64);
         out.character_changed = true;
         if cur == Currency::XuKhoa {
-            crate::daily::picked_xu_khoa(cat, p, it.qty as u64, out);
+            let picked = crate::events::GameEvent::XuKhoaPicked {
+                amount: it.qty as u64,
+            };
+            crate::events::apply(cat, p, &picked, out);
         }
     } else {
         let g = Grant {

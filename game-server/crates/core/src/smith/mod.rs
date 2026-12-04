@@ -635,7 +635,7 @@ pub fn upgrade(
     };
     let item = *it;
     if success {
-        crate::daily::upgraded(cat, p, out);
+        crate::events::apply(cat, p, &crate::events::GameEvent::Upgraded, out);
     }
     out.bag_changed = true;
     out.character_changed = true;
