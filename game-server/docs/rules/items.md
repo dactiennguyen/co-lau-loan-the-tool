@@ -343,7 +343,8 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
   (0x30a067c) trả `J[loại]` khi `loại < J.length` (so 0x30a0bd8, `GetObjectArrayElement` 0x30a0dcc), ô Cánh của cửa sổ Bản
   thân giữ loại 4, ô Thú loại 5 (`sqp.a[]` = {0, 1, 8, 6, 7, 2, 3, 9, 4, 5}, clinit 0x30a4538) [Đo code].
 - Cấp 101, độ bền 300, cả hai giới (`gender` 2), như bảng vật phẩm của game (test `items_are_the_original_games`).
-  `equip.graphic` bắt buộc khác 0 ở ô cánh: người khác vẽ `.fx` `graphic + 99` sau lưng, và client cho bay khi có cánh.
+  `equip.graphic` bắt buộc khác 0 ở ô cánh: người khác vẽ `.fx` `graphic + 99` sau lưng, và client cho bay khi có cánh
+  (server nhận chỗ bay theo [movement](movement.md#bay-bằng-cánh)).
 - ❓ Chỉ số cộng: Cẩm nang ghi cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (1 lần mỗi trận, sống lại 30% máu), nhưng chưa
   bắt được bản ghi nào của món loại 4 nên chưa biết số: không cộng gì.
 - ❓ Mòn trong trận: cánh chỉ mất 1 độ bền cơ bản mỗi trận, không có phần mòn thêm theo lượt quái như các ô khác

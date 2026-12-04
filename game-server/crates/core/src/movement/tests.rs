@@ -272,3 +272,37 @@ fn a_spot_saved_under_the_floor_stays_there_unless_dropped_from_the_top() {
         );
     }
 }
+
+/// Mặc cánh: client bay ở trạng thái đứng/chạy giữa trời (lơ lửng ở y = 5 lúc vào bản đồ, lên, xuống, ngang), server
+/// không được kéo về; trạng thái khác vẫn theo lưới.
+#[test]
+fn wings_fly_in_the_stand_and_run_states() {
+    let g = grid();
+    let air = at(170, 20, state::STAND);
+    assert!(
+        check(&g, air, 20, at(180, 20, state::RUN)).is_err(),
+        "không cánh: đứng trên không"
+    );
+    assert_eq!(check_winged(&g, air, 20, at(180, 20, state::RUN)), Ok(()));
+    assert_eq!(check_winged(&g, air, 20, at(180, 5, state::RUN)), Ok(()));
+    assert_eq!(check_winged(&g, air, 20, at(170, 20, state::STAND)), Ok(()));
+    assert_eq!(
+        check_winged(&g, at(40, 120, state::RUN), 120, at(40, 135, state::RUN)),
+        Ok(()),
+        "bay xuống tới nền: chân lún tối đa một bước"
+    );
+    assert!(
+        check_winged(&g, at(40, 120, state::FALL), 64, at(40, 160, state::FALL)).is_err(),
+        "cánh không đổi Rơi: vẫn không rơi xuyên nền"
+    );
+    assert!(
+        check_winged(
+            &g,
+            at(40, 128, state::STAND),
+            128,
+            at(40, 110, state::LADDER)
+        )
+        .is_err(),
+        "thang vẫn cần ô thang"
+    );
+}
