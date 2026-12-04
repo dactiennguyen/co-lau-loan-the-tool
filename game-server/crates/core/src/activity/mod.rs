@@ -13,9 +13,9 @@ pub use config::*;
 pub use messages::{ActivityError, ActivityNotice};
 
 use crate::action::{GameError, Outcome};
+use crate::common::Date;
 use crate::data::Catalog;
 use crate::model::{Activity, Player};
-use crate::rules::Date;
 use crate::wallet::{self, amount_text, Currency};
 
 /// Các dòng của menu Điểm năng động, như `s2c/57` của game gốc.

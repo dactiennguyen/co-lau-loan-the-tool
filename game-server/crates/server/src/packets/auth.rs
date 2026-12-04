@@ -38,7 +38,8 @@ pub(crate) fn options_body() -> Vec<u8> {
     let opts = characters::options();
     let mut w = Writer::new().u8(characters::ROWS as u8);
     for (row, choices) in opts.iter().enumerate() {
-        w = w.str(characters::TITLES[row]).u8(choices.len() as u8);
+        let title = crate::text::tr(&characters::OptionRow::ALL[row]);
+        w = w.str(&title).u8(choices.len() as u8);
         for c in choices {
             w = w.str(&c.name).u8(c.palette.len() as u8);
             w = c.palette.iter().fold(w, |w, &argb| w.u32(argb));

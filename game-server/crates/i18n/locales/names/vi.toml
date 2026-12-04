@@ -5,3 +5,8 @@ rare = "Hiếm"
 precious = "Quý"
 epic = "Sử Thi"
 unknown = "?"
+
+# Giới tính nhân vật (core::common::Gender, `appearance[0]`).
+[names.gender]
+male = "Nam"
+female = "Nữ"

@@ -8,7 +8,7 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
-use game_core::rules::Date;
+use game_core::common::Date;
 
 use super::api::ApiResponse;
 use super::error::{ApiError, ApiResult, QueryArg};

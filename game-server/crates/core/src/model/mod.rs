@@ -1,6 +1,6 @@
 //! Kiểu dữ liệu chung của nhân vật. Luật: docs/rules/items.md#thuộc-tính-của-món
 
-use crate::rules::Date;
+use crate::common::Date;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Account {

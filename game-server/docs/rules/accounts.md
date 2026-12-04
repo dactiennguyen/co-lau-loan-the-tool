@@ -15,7 +15,10 @@ Cùng độ dài và câu báo lỗi với `games/Assets/Games/Core/Auth/Account
 | Ngày sinh | đúng dạng `yyyy-MM-dd`, ngày có thật; không sau hôm nay; năm phải lớn hơn năm nay − 100 | "Vui lòng chọn ngày sinh!", "Ngày sinh không hợp lệ!", "Ngày sinh không được sau hôm nay!" |
 | Email | chỉ nhận Gmail (game gốc hỏi số điện thoại; project đổi sang Gmail như bản Unity): bỏ khoảng trắng hai đầu, chữ thường; phần trước `@gmail.com` dài 6–30, chỉ chữ thường không dấu, số và dấu chấm, không bắt đầu, kết thúc bằng dấu chấm hay có hai dấu chấm liền nhau. Lưu dạng đã chuẩn hoá (cột `accounts.email`, migration 0025) | "Vui lòng nhập email!", "Chỉ nhận email Gmail (đuôi @gmail.com)!", "Địa chỉ Gmail không hợp lệ!" |
 
-Trả lỗi đầu tiên theo thứ tự các ô trên form, như `AccountRules.CheckRegister`. "Hôm nay" tính theo giờ Việt Nam (UTC+7, `Date::today_vn`).
+Trả lỗi đầu tiên theo thứ tự các ô trên form, như `AccountRules.CheckRegister`. "Hôm nay" tính theo giờ Việt Nam (UTC+7, `common::Date::today_vn`).
+
+Câu báo là enum `rules::AccountError` (đăng ký, đăng nhập, khoá, gói Hello) và `rules::WebError` (API web), câu ở
+`crates/i18n/locales/accounts/vi.toml`; `check_*` trả `Option<AccountError>`, server dịch lúc gửi.
 
 ## Mật khẩu
 

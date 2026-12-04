@@ -1,4 +1,6 @@
 use super::*;
+use crate::common::Date;
+use AccountError as E;
 
 const TODAY: Date = Date {
     year: 2026,
@@ -17,7 +19,8 @@ fn form(u: &str, p: &str, c: &str, name: &str, email: &str) -> RegisterForm {
     }
 }
 
-/// Cùng các ca với `Bad_registrations_are_refused_with_the_game_message` bên C#.
+/// Cùng các ca với `Bad_registrations_are_refused_with_the_game_message` bên C# (câu: `texts_unchanged_accounts` của
+/// crate i18n).
 #[test]
 fn bad_registrations_get_the_game_message() {
     let cases = [
@@ -27,7 +30,7 @@ fn bad_registrations_get_the_game_message() {
             "123456",
             "Nguyễn An",
             "nguyenvanan@gmail.com",
-            "Tên tài khoản từ 6 đến 50 ký tự!",
+            E::UsernameLength,
         ),
         (
             "có dấu ạ",
@@ -35,7 +38,7 @@ fn bad_registrations_get_the_game_message() {
             "123456",
             "Nguyễn An",
             "nguyenvanan@gmail.com",
-            "Tên tài khoản chỉ gồm chữ không dấu, số và dấu gạch dưới!",
+            E::UsernameChars,
         ),
         (
             "abcdef",
@@ -43,7 +46,7 @@ fn bad_registrations_get_the_game_message() {
             "12345",
             "Nguyễn An",
             "nguyenvanan@gmail.com",
-            "Mật khẩu từ 6 đến 50 ký tự!",
+            E::PasswordLength,
         ),
         (
             "abcdef",
@@ -51,7 +54,7 @@ fn bad_registrations_get_the_game_message() {
             "654321",
             "Nguyễn An",
             "nguyenvanan@gmail.com",
-            "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!",
+            E::ConfirmMismatch,
         ),
         (
             "abcdef",
@@ -59,7 +62,7 @@ fn bad_registrations_get_the_game_message() {
             "123456",
             "   ",
             "nguyenvanan@gmail.com",
-            "Vui lòng nhập họ và tên!",
+            E::FullNameEmpty,
         ),
         (
             "abcdef",
@@ -67,28 +70,21 @@ fn bad_registrations_get_the_game_message() {
             "123456",
             "An",
             "nguyenvanan@gmail.com",
-            "Họ và tên từ 3 đến 100 ký tự!",
+            E::FullNameLength,
         ),
-        (
-            "abcdef",
-            "123456",
-            "123456",
-            "Nguyễn An",
-            "",
-            "Vui lòng nhập email!",
-        ),
+        ("abcdef", "123456", "123456", "Nguyễn An", "", E::EmailEmpty),
         (
             "abcdef",
             "123456",
             "123456",
             "Nguyễn An",
             "0385123456",
-            "Chỉ nhận email Gmail (đuôi @gmail.com)!",
+            E::EmailNotGmail,
         ),
     ];
     for (u, p, c, name, email, msg) in cases {
         assert_eq!(
-            check_register(&form(u, p, c, name, email), TODAY).as_deref(),
+            check_register(&form(u, p, c, name, email), TODAY),
             Some(msg),
             "{u}"
         );
@@ -111,20 +107,18 @@ fn bad_registrations_get_the_game_message() {
 /// Cùng các ca Gmail với `AuthTests` bên C#.
 #[test]
 fn only_gmail_addresses() {
-    let gmail = "Chỉ nhận email Gmail (đuôi @gmail.com)!";
-    let bad = "Địa chỉ Gmail không hợp lệ!";
     for (e, msg) in [
-        ("nguyenvanan@yahoo.com", gmail),
-        ("nguyenvanan@googlemail.com", gmail),
-        ("an@gmail.com", bad),
-        ("nguyen..an@gmail.com", bad),
-        (".nguyenan@gmail.com", bad),
-        ("nguyenan.@gmail.com", bad),
-        ("nguyen_an@gmail.com", bad),
-        ("nguyen an@gmail.com", bad),
-        ("nguyenan\n@gmail.com", bad),
+        ("nguyenvanan@yahoo.com", E::EmailNotGmail),
+        ("nguyenvanan@googlemail.com", E::EmailNotGmail),
+        ("an@gmail.com", E::EmailInvalid),
+        ("nguyen..an@gmail.com", E::EmailInvalid),
+        (".nguyenan@gmail.com", E::EmailInvalid),
+        ("nguyenan.@gmail.com", E::EmailInvalid),
+        ("nguyen_an@gmail.com", E::EmailInvalid),
+        ("nguyen an@gmail.com", E::EmailInvalid),
+        ("nguyenan\n@gmail.com", E::EmailInvalid),
     ] {
-        assert_eq!(check_email(e).as_deref(), Some(msg), "{e:?}");
+        assert_eq!(check_email(e), Some(msg), "{e:?}");
     }
     for e in [
         "nguyenvanan@gmail.com",
@@ -162,34 +156,6 @@ fn birth_dates() {
     assert!(check_birth_date("2000-02-29", TODAY).is_none());
     assert!(check_birth_date("2000-1-5", TODAY).is_some());
     assert!(check_birth_date("", TODAY).is_some());
-}
-
-#[test]
-fn civil_dates_from_days() {
-    assert_eq!(
-        Date::from_days(0),
-        Date {
-            year: 1970,
-            month: 1,
-            day: 1
-        }
-    );
-    assert_eq!(
-        Date::from_days(20_786),
-        Date {
-            year: 2026,
-            month: 11,
-            day: 29
-        }
-    );
-    assert_eq!(
-        Date::from_days(11_016),
-        Date {
-            year: 2000,
-            month: 2,
-            day: 29
-        }
-    );
 }
 
 /// Ô bị lỗi đi kèm câu báo, theo thứ tự các ô (trang web hiện dưới đúng ô).

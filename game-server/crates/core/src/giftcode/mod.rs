@@ -11,10 +11,10 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 
 use crate::action::GameError;
+use crate::common::Date;
 use crate::data::Catalog;
 use crate::items::Grant;
 use crate::mail::{MailItem, NewMail};
-use crate::rules::Date;
 
 mod messages;
 pub use messages::{GiftCodeError, GiftCodeNotice};

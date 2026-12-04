@@ -65,9 +65,9 @@ Câu có trong một lời khác (lý do bên trong một thông báo): để l�
 
 Đã chuyển: `CommonError` (gồm lỗi máy chủ, túi đầy), `ProtocolError` (gồm opcode lạ), inventory, smith, gear, mail,
 giftcode, friends, chat, zones, shops, market (tìm, lọc), craft, ground, open, ranking, battle/fight, boss, luyen_nguc,
-auto, mobs, daily, welfare, activity, lucky, quests, travel, movement.
-Còn lại: accounts và đăng ký/đăng nhập (`rules::check_*`, `server/accounts`, `handlers/auth`, `crates/public`), tạo nhân
-vật, helper dùng chung (`wallet`, `items`, `stats`, `gear::Stat::name`, `npc_menu::reach`), lỗi và thư của chợ trời trong
+auto, mobs, daily, welfare, activity, lucky, quests, travel, movement, accounts và đăng ký/đăng nhập (`AccountError`,
+`WebError` của `crates/public`), tạo nhân vật (`CharactersError`, tiêu đề hàng `OptionRow`).
+Còn lại: helper dùng chung (`wallet`, `items`, `stats`, `gear::Stat::name`, `npc_menu::reach`), lỗi và thư của chợ trời trong
 storage (`market::Done`), admin.
 
 ## Số có nghĩa nghiệp vụ là enum
@@ -94,6 +94,7 @@ crate hay module `utils`.
 | Báo lỗi rồi đóng kết nối | `fail_with(w, &msg)` | `server/src/net.rs` |
 | Notice | `notice_with(w, &msg)` | `server/src/session.rs` |
 | Chạy thao tác trong transaction | `act()`, `plain()` | `server/src/session.rs` |
+| Ngày theo lịch, ngày giờ Việt Nam | `common::{Date, days_in_month}`, `Date::today_vn` | `core/src/common/date.rs` |
 | Giờ, hằng mili giây | `common::time::{now_ms, SECOND_MS, MINUTE_MS, HOUR_MS, hours_minutes}` | `core/src/common/time.rs` |
 | Mã hệ, phẩm chất, vị trí món | `common::{Element, Quality, ItemPlace}` | `core/src/common/kinds.rs` |
 | Kết quả, lỗi, lời | `action::{Outcome, GameError, CommonError, Notice, Msg}` | `core/src/action/` |

@@ -3,9 +3,9 @@
 //! `apply`. Luật: docs/rules/code.md#sự-kiện
 
 use crate::action::Outcome;
+use crate::common::Date;
 use crate::data::{Catalog, MobDef, Panel};
 use crate::model::Player;
-use crate::rules::Date;
 use crate::{activity, daily, quests, welfare};
 
 /// Một việc vừa xảy ra với nhân vật. Mang đủ dữ liệu cho mọi bên theo dõi; giờ (`now`, `today`) nằm trong sự kiện cần nó.

@@ -12,10 +12,10 @@ pub use config::*;
 pub use map::*;
 pub use messages::{BossError, BossNotice, BossText};
 
+use crate::common::Date;
 use crate::data::Catalog;
 use crate::items::Grant;
 use crate::mail::{MailItem, NewMail};
-use crate::rules::Date;
 
 /// Giá trị cuối luôn được gửi (`Pool::tick`).
 pub const HP_EVERY_MS: u64 = 300;

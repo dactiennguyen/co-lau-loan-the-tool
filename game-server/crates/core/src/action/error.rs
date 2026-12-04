@@ -7,6 +7,7 @@ use crate::activity::ActivityError;
 use crate::auto::AutoError;
 use crate::battle::BattleError;
 use crate::boss::BossError;
+use crate::characters::CharactersError;
 use crate::chat::ChatError;
 use crate::craft::CraftError;
 use crate::daily::DailyError;
@@ -20,6 +21,7 @@ use crate::mail::MailError;
 use crate::market::MarketError;
 use crate::open::OpenError;
 use crate::ranking::RankingError;
+use crate::rules::AccountError;
 use crate::shops::ShopsError;
 use crate::smith::SmithError;
 use crate::travel::TravelError;
@@ -126,6 +128,8 @@ pub enum GameError {
     Activity(ActivityError),
     Lucky(LuckyError),
     Travel(TravelError),
+    Accounts(AccountError),
+    Characters(CharactersError),
 }
 
 /// Chỉ để `EnumIter` liệt kê được biến thể mang lỗi con (`Box<GameError>`); code nghiệp vụ không dùng.
@@ -173,6 +177,8 @@ impl Msg for GameError {
             Self::Activity(e) => e.key(),
             Self::Lucky(e) => e.key(),
             Self::Travel(e) => e.key(),
+            Self::Accounts(e) => e.key(),
+            Self::Characters(e) => e.key(),
         }
     }
 
@@ -203,12 +209,15 @@ impl Msg for GameError {
             Self::Activity(e) => e.args(),
             Self::Lucky(e) => e.args(),
             Self::Travel(e) => e.args(),
+            Self::Accounts(e) => e.args(),
+            Self::Characters(e) => e.args(),
         }
     }
 
     fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
         match self {
             Self::Welfare(e) => e.nested(),
+            Self::Characters(e) => e.nested(),
             _ => Vec::new(),
         }
     }
@@ -386,5 +395,17 @@ impl From<LuyenNgucError> for GameError {
 impl From<AutoError> for GameError {
     fn from(e: AutoError) -> Self {
         Self::Auto(e)
+    }
+}
+
+impl From<AccountError> for GameError {
+    fn from(e: AccountError) -> Self {
+        Self::Accounts(e)
+    }
+}
+
+impl From<CharactersError> for GameError {
+    fn from(e: CharactersError) -> Self {
+        Self::Characters(e)
     }
 }

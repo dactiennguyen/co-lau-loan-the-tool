@@ -6,10 +6,10 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Arc;
 
 use common::*;
+use game_core::common::Date;
 use game_core::daily::{DailyKind, ACCEPT, CANCEL, COMPLETE};
 use game_core::data::{Catalog, Start};
 use game_core::ground::{DropBand, DropRoll};
-use game_core::rules::Date;
 use game_protocol::{c2s, s2c};
 use game_server::client::daily::{self, QuestInfo};
 use game_server::client::{self, read_frame};

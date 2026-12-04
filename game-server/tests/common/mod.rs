@@ -3,9 +3,10 @@
 
 use std::sync::Arc;
 
+use game_core::common::Date;
 use game_core::data::Catalog;
 use game_core::match3::{self, Board};
-use game_core::rules::{Date, RegisterForm};
+use game_core::rules::RegisterForm;
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, read_frame, write_frame};
 use game_server::{serve, Shared};

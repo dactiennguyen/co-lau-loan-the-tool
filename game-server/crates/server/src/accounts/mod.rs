@@ -7,18 +7,18 @@ use sha2::Sha256;
 use subtle::ConstantTimeEq;
 use tokio::sync::Semaphore;
 
+use game_core::action::{CommonError, Msg};
+use game_core::common::Date;
 use game_core::model::Account;
-use game_core::rules::{self, Date, Field, RegisterForm};
+use game_core::rules::{self, AccountError, Field, RegisterForm};
 use game_storage::{Store, StoreError};
 
 use crate::Shared;
 
 /// Số vòng PBKDF2 cho tài khoản mới (tài khoản cũ giữ số vòng đã lưu).
 pub const ITERATIONS: u32 = 60_000;
-pub const SERVER_ERROR: &str = "Lỗi máy chủ, thử lại sau";
-pub const USERNAME_TAKEN: &str = "Tên tài khoản đã có người dùng";
-pub const WRONG_LOGIN: &str = "Sai tên tài khoản hoặc mật khẩu";
 
+/// Kết quả của gói Register, Login: câu báo đã dịch khi lỗi (thân gói RegisterResult, LoginResult).
 pub type AuthResult = Result<Account, String>;
 
 fn hash(password: &str, salt: &[u8], iterations: u32) -> [u8; 32] {
@@ -34,47 +34,52 @@ pub fn verify(a: &Account, password: &str) -> bool {
 async fn hashed<T: Send + 'static>(
     hashing: &Semaphore,
     f: impl FnOnce() -> T + Send + 'static,
-) -> Result<T, String> {
+) -> Result<T, CommonError> {
     let _permit = hashing
         .acquire()
         .await
-        .map_err(|_| SERVER_ERROR.to_string())?;
+        .map_err(|_| CommonError::ServerError)?;
     tokio::task::spawn_blocking(f)
         .await
-        .map_err(|_| SERVER_ERROR.to_string())
+        .map_err(|_| CommonError::ServerError)
 }
 
-fn backend(e: StoreError) -> String {
+fn backend(e: StoreError) -> CommonError {
     if let StoreError::Backend(detail) = &e {
         eprintln!("lỗi database: {detail}");
     }
-    SERVER_ERROR.to_string()
+    CommonError::ServerError
 }
 
-/// Câu báo khi một IP đã đăng ký đủ số lần trong khoảng (`GAME_REGISTERS_PER_IP`, docs/rules/limits.md).
-pub const TOO_MANY_REGISTERS: &str = "Địa chỉ này đã đăng ký quá nhiều tài khoản, hãy thử lại sau";
-
 /// Đăng ký không thành, chia loại để API web trả đúng mã HTTP (docs/rules/public-api.md); cổng game chỉ dùng câu báo
-/// (`message`).
+/// (dịch bằng `Msg`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RegisterError {
-    /// IP đã đăng ký đủ số lần trong khoảng: `TOO_MANY_REGISTERS`.
+    /// IP đã đăng ký đủ số lần trong khoảng (`GAME_REGISTERS_PER_IP`, docs/rules/limits.md):
+    /// `AccountError::TooManyRegisters`.
     Limited,
-    /// Ô `Field` sai luật, kèm câu báo như trong game.
-    Form(Field, String),
-    /// Tên đã có người dùng: `USERNAME_TAKEN`.
+    /// Ô `Field` sai luật, kèm lời báo như trong game.
+    Form(Field, AccountError),
+    /// Tên đã có người dùng: `AccountError::UsernameTaken`.
     Taken,
-    /// Lỗi database hay băm: `SERVER_ERROR`.
+    /// Lỗi database hay băm: `CommonError::ServerError`.
     Server,
 }
 
-impl RegisterError {
-    pub fn message(&self) -> String {
+impl Msg for RegisterError {
+    fn key(&self) -> &'static str {
         match self {
-            RegisterError::Limited => TOO_MANY_REGISTERS.into(),
-            RegisterError::Form(_, m) => m.clone(),
-            RegisterError::Taken => USERNAME_TAKEN.into(),
-            RegisterError::Server => SERVER_ERROR.into(),
+            Self::Limited => AccountError::TooManyRegisters.key(),
+            Self::Form(_, e) => e.key(),
+            Self::Taken => AccountError::UsernameTaken.key(),
+            Self::Server => CommonError::ServerError.key(),
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Form(_, e) => e.args(),
+            Self::Limited | Self::Taken | Self::Server => Vec::new(),
         }
     }
 }
@@ -88,7 +93,7 @@ pub async fn register(
 ) -> AuthResult {
     register_checked(store, hashing, form, today)
         .await
-        .map_err(|e| e.message())
+        .map_err(|e| crate::text::tr(&e))
 }
 
 /// Kiểm form, kiểm trùng tên, băm mật khẩu (qua `hashing`), lưu tài khoản.
@@ -168,33 +173,30 @@ pub async fn register_from(
     result
 }
 
-/// Câu báo khi quản trị viên vừa đặt lại mật khẩu: đẩy người đang chơi ra, chặn EnterGame của phiên đăng nhập trước đó.
-pub const PASSWORD_CHANGED: &str = "Mật khẩu của tài khoản vừa được đặt lại, hãy đăng nhập lại";
-
 /// Muối mới và băm của `password` (số vòng `ITERATIONS`), cho quản trị viên đặt lại mật khẩu (docs/rules/admin.md).
 /// Không kiểm độ dài: người gọi kiểm bằng `rules::check_password`.
 pub async fn new_password(
     hashing: &Semaphore,
     password: &str,
-) -> Result<([u8; 16], [u8; 32], u32), String> {
+) -> Result<([u8; 16], [u8; 32], u32), CommonError> {
     let mut salt = [0u8; 16];
-    getrandom::fill(&mut salt).map_err(|_| SERVER_ERROR.to_string())?;
+    getrandom::fill(&mut salt).map_err(|_| CommonError::ServerError)?;
     let p = password.to_string();
     let digest = hashed(hashing, move || hash(&p, &salt, ITERATIONS)).await?;
     Ok((salt, digest, ITERATIONS))
 }
 
-/// Câu báo khi tài khoản đang khoá (`docs/rules/admin.md#khoá-tài-khoản`), giờ Việt Nam.
-pub fn locked_message(a: &Account) -> String {
-    let reason = a.lock_reason.as_deref().unwrap_or("").trim();
-    let reason = if reason.is_empty() {
-        String::new()
-    } else {
-        format!(" Lý do: {reason}")
-    };
-    match a.locked_until {
-        Some(u64::MAX) | None => format!("Tài khoản đã bị khoá vĩnh viễn.{reason}"),
-        Some(t) => format!("Tài khoản đã bị khoá tới {}.{reason}", vn_time(t)),
+/// Lời báo khi tài khoản đang khoá (`docs/rules/admin.md#khoá-tài-khoản`), giờ Việt Nam.
+pub fn locked(a: &Account) -> AccountError {
+    let reason = a.lock_reason.as_deref().unwrap_or("").trim().to_string();
+    match (a.locked_until, reason.is_empty()) {
+        (Some(u64::MAX) | None, true) => AccountError::LockedForever,
+        (Some(u64::MAX) | None, false) => AccountError::LockedForeverReason { reason },
+        (Some(t), true) => AccountError::LockedUntil { until: vn_time(t) },
+        (Some(t), false) => AccountError::LockedUntilReason {
+            until: vn_time(t),
+            reason,
+        },
     }
 }
 
@@ -213,28 +215,34 @@ pub fn vn_time(ms: u64) -> String {
     )
 }
 
-pub const EMPTY_LOGIN: &str = "Chưa nhập tài khoản và mật khẩu!";
-
-/// Đăng nhập không thành, chia loại để API web trả đúng mã HTTP (docs/rules/public-api.md); cổng game chỉ dùng câu báo.
+/// Đăng nhập không thành, chia loại để API web trả đúng mã HTTP (docs/rules/public-api.md); cổng game chỉ dùng câu báo
+/// (dịch bằng `Msg`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoginError {
-    /// Thiếu tên hay mật khẩu: `EMPTY_LOGIN`.
+    /// Thiếu tên hay mật khẩu: `AccountError::EmptyLogin`.
     Empty,
-    /// Không có tên này hay sai mật khẩu: `WRONG_LOGIN`.
+    /// Không có tên này hay sai mật khẩu: `AccountError::WrongLogin`.
     Wrong,
-    /// Đúng mật khẩu nhưng tài khoản đang khoá: câu của `locked_message`.
-    Locked(String),
-    /// Lỗi database hay băm: `SERVER_ERROR`.
+    /// Đúng mật khẩu nhưng tài khoản đang khoá: lời của `locked`.
+    Locked(AccountError),
+    /// Lỗi database hay băm: `CommonError::ServerError`.
     Server,
 }
 
-impl LoginError {
-    pub fn message(&self) -> String {
+impl Msg for LoginError {
+    fn key(&self) -> &'static str {
         match self {
-            LoginError::Empty => EMPTY_LOGIN.into(),
-            LoginError::Wrong => WRONG_LOGIN.into(),
-            LoginError::Locked(m) => m.clone(),
-            LoginError::Server => SERVER_ERROR.into(),
+            Self::Empty => AccountError::EmptyLogin.key(),
+            Self::Wrong => AccountError::WrongLogin.key(),
+            Self::Locked(e) => e.key(),
+            Self::Server => CommonError::ServerError.key(),
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Locked(e) => e.args(),
+            Self::Empty | Self::Wrong | Self::Server => Vec::new(),
         }
     }
 }
@@ -249,7 +257,7 @@ pub async fn login(
 ) -> AuthResult {
     login_checked(store, hashing, username, password, now)
         .await
-        .map_err(|e| e.message())
+        .map_err(|e| crate::text::tr(&e))
 }
 
 /// Như `login`, chia loại lỗi. Dùng chung cho gói Login của cổng game và `POST /api/v1/account/login`.
@@ -280,7 +288,7 @@ pub async fn login_checked(
         return Err(LoginError::Wrong);
     }
     if account.locked_at(now) {
-        return Err(LoginError::Locked(locked_message(&account)));
+        return Err(LoginError::Locked(locked(&account)));
     }
     Ok(account)
 }

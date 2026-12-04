@@ -1,0 +1,43 @@
+# Tài khoản (docs/rules/accounts.md). Lỗi: core::rules::AccountError; API web: core::rules::WebError.
+[accounts]
+# Form đăng ký: cùng câu với games/Assets/Games/Core/Auth/AccountRules.cs.
+username_length = "Tên tài khoản từ %{min} đến %{max} ký tự!"
+username_chars = "Tên tài khoản chỉ gồm chữ không dấu, số và dấu gạch dưới!"
+password_length = "Mật khẩu từ %{min} đến %{max} ký tự!"
+confirm_mismatch = "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!"
+full_name_empty = "Vui lòng nhập họ và tên!"
+full_name_length = "Họ và tên từ %{min} đến %{max} ký tự!"
+birth_date_empty = "Vui lòng chọn ngày sinh!"
+birth_date_invalid = "Ngày sinh không hợp lệ!"
+birth_date_future = "Ngày sinh không được sau hôm nay!"
+email_empty = "Vui lòng nhập email!"
+email_not_gmail = "Chỉ nhận email Gmail (đuôi @gmail.com)!"
+email_invalid = "Địa chỉ Gmail không hợp lệ!"
+username_taken = "Tên tài khoản đã có người dùng"
+wrong_login = "Sai tên tài khoản hoặc mật khẩu"
+empty_login = "Chưa nhập tài khoản và mật khẩu!"
+too_many_registers = "Địa chỉ này đã đăng ký quá nhiều tài khoản, hãy thử lại sau"
+too_many_login_fails = "Sai mật khẩu quá nhiều lần"
+password_changed = "Mật khẩu của tài khoản vừa được đặt lại, hãy đăng nhập lại"
+# Khoá tài khoản (docs/rules/admin.md#khoá-tài-khoản); `until` là giờ Việt Nam `HH:mm dd/MM/yyyy`.
+locked_forever = "Tài khoản đã bị khoá vĩnh viễn."
+locked_forever_reason = "Tài khoản đã bị khoá vĩnh viễn. Lý do: %{reason}"
+locked_until = "Tài khoản đã bị khoá tới %{until}."
+locked_until_reason = "Tài khoản đã bị khoá tới %{until}. Lý do: %{reason}"
+# Gói Hello: client khác giao thức của server (như "Phiên bản game đã cũ" của game gốc).
+old_client = "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức %{server})"
+unsupported_protocol = "Phiên bản giao thức không hỗ trợ (server dùng %{server})"
+
+# API web công khai (docs/rules/public-api.md), trường `error` của response.
+[accounts.web]
+sessions_off = "Đăng nhập trên web chưa được bật, hãy đăng nhập trong game"
+not_logged_in = "Bạn chưa đăng nhập"
+session_ended = "Phiên đăng nhập đã hết, hãy đăng nhập lại"
+too_many_requests = "Gửi quá nhiều yêu cầu, hãy thử lại sau ít phút"
+too_many_fails = "Sai mật khẩu quá nhiều lần, hãy thử lại sau ít phút"
+too_large = "Thân request quá lớn (tối đa 4 KB)"
+not_found = "Không có đường dẫn API này"
+wrong_method = "Đường dẫn này không nhận method đó"
+not_json = "Thân request phải là JSON (Content-Type: application/json)"
+bad_body = "Thân request sai: %{detail}"
+other = "Lỗi"

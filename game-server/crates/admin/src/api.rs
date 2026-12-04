@@ -126,7 +126,7 @@ pub fn trace_id() -> String {
 /// `2026-11-30T10:00:00Z` (UTC, RFC 3339).
 pub fn iso_utc(ms: u64) -> String {
     let secs = (ms / 1000) as i64;
-    let d = game_core::rules::Date::from_days(secs.div_euclid(86_400));
+    let d = game_core::common::Date::from_days(secs.div_euclid(86_400));
     let t = secs.rem_euclid(86_400);
     format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",

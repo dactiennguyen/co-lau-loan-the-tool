@@ -10,13 +10,13 @@ use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
+use game_core::rules::WebError;
+
 use super::api::ApiError;
 use super::{Public, LOGIN_PATH, REGISTER_PATH};
 
 /// Đường dẫn tính vào `GAME_PUBLIC_REQUESTS_PER_MIN`.
 pub const RATED: [&str; 2] = [REGISTER_PATH, LOGIN_PATH];
-
-pub const TOO_MANY_REQUESTS: &str = "Gửi quá nhiều yêu cầu, hãy thử lại sau ít phút";
 
 /// Bảng IP lớn hơn chừng này thì dọn các IP đã hồi đầy lượt; vẫn đầy thì xoá hết (IP giả không làm đầy bộ nhớ).
 const IPS_MAX: usize = 10_000;
@@ -98,8 +98,8 @@ pub(crate) async fn limit(State(p): State<Public>, mut req: Request, next: Next)
     req.extensions_mut().insert(ClientIp(ip, counted));
     if counted && RATED.contains(&req.uri().path()) {
         if let Err(wait) = p.rate.take(ip, Instant::now()) {
-            let mut res =
-                ApiError::new(StatusCode::TOO_MANY_REQUESTS, TOO_MANY_REQUESTS).into_response();
+            let mut res = ApiError::of(StatusCode::TOO_MANY_REQUESTS, &WebError::TooManyRequests)
+                .into_response();
             res.headers_mut()
                 .insert(header::RETRY_AFTER, HeaderValue::from(wait));
             return res;
@@ -110,7 +110,6 @@ pub(crate) async fn limit(State(p): State<Public>, mut req: Request, next: Next)
 
 /// Khoảng đếm lần đăng nhập sai mỗi IP.
 pub const LOGIN_WINDOW: Duration = Duration::from_secs(15 * 60);
-pub const TOO_MANY_FAILS: &str = "Sai mật khẩu quá nhiều lần, hãy thử lại sau ít phút";
 
 /// Lần đăng nhập sai (sai tên hay mật khẩu) mỗi IP trong `LOGIN_WINDOW`; đủ `max` lần thì chặn tới khi lần sai cũ nhất
 /// ra khỏi khoảng. `max` = 0 là không giới hạn.

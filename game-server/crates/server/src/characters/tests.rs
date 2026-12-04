@@ -36,13 +36,13 @@ async fn one_character_per_account_and_unique_names() {
         create(&store, &cat, "an", "Lê Lợi Lợi", [0; 6])
             .await
             .unwrap_err(),
-        "Tài khoản đã có nhân vật"
+        GameError::from(CharactersError::HasCharacter)
     );
     assert_eq!(
         create(&store, &cat, "binh", "LÝ CÔNG UẨN", [0; 6])
             .await
             .unwrap_err(),
-        "Tên nhân vật đã có người dùng"
+        GameError::from(CharactersError::NameTaken)
     );
     assert!(create(&store, &cat, "binh", "Trần Quốc", [0; 6])
         .await

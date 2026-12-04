@@ -182,7 +182,7 @@ pub(crate) async fn lock(
         let acc = a.shared.store.find_account(&user).await?;
         let mut kicked = false;
         if let (Some(acc), Some(c)) = (&acc, a.shared.store.character(&user).await?) {
-            let msg = game_server::accounts::locked_message(acc);
+            let msg = game_i18n::vi(&game_server::accounts::locked(acc));
             kicked = a.shared.presence.kick(c.id, &msg).await.is_some();
         }
         Ok(Locked {
@@ -255,7 +255,6 @@ pub(crate) struct PasswordSet {
 pub const GENERATED_LEN: usize = 10;
 /// Chữ của mật khẩu server tạo: bỏ i, l, o, 0, 1 cho dễ đọc khi gửi cho người chơi.
 const GENERATED_CHARS: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
-pub const KICK_PASSWORD: &str = game_server::accounts::PASSWORD_CHANGED;
 
 fn generated_password() -> Result<String, ApiError> {
     let n = GENERATED_CHARS.len();
@@ -301,7 +300,7 @@ pub(crate) async fn reset_password(
                     ));
                 }
                 if let Some(e) = game_core::rules::check_password(&p) {
-                    return Err(ApiError::invalid(e));
+                    return Err(ApiError::invalid(game_i18n::vi(&e)));
                 }
                 p
             }
@@ -325,7 +324,8 @@ pub(crate) async fn reset_password(
         let mut kicked = false;
         if let Some(c) = a.shared.store.character(&user).await? {
             // `Some(false)`: kết nối chưa rời kịp, không báo là đã đẩy ra (EnterGame sau đó vẫn bị chặn).
-            kicked = a.shared.presence.kick(c.id, KICK_PASSWORD).await == Some(true);
+            let msg = game_i18n::vi(&game_core::rules::AccountError::PasswordChanged);
+            kicked = a.shared.presence.kick(c.id, &msg).await == Some(true);
         }
         Ok(PasswordSet {
             username: user.clone(),
