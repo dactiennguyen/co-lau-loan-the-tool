@@ -11,7 +11,7 @@ namespace Games.EditorTools
 {
     public static partial class UiMock
     {
-        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-phone", "npc-talk:102", "npc-talk:104", "npc-sub:161", "npc-sub:103" };
+        public static readonly string[] NpcScreens = { "npc-m1", "npc-mobs", "npc-phone", "npc-talk:102", "npc-talk:104", "npc-sub:161", "npc-sub:103", "npc-path:161:3" };
 
         // Menu con như server gửi (s2c/57 của game gốc, captures n1-2026-11-01): Pháp sư → Nâng cấp, Bà Tư Hạnh → Nón.
         static readonly System.Collections.Generic.Dictionary<uint, (string text, string[] rows)> SubMenus =
@@ -36,6 +36,20 @@ namespace Games.EditorTools
                 var view = (MapView)typeof(WorldScreen).GetField("_view", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(ws);
                 MapEntityLayer.NpcView npcView = view.Entities.Npcs.First(n => n.Place.id == subId);
                 view.Entities.ShowSay(subId, npcView.Place.name, text, rows);
+                return true;
+            }
+            // npc-path:<npc>:<i>-<j>…: mở hộp thoại rồi bấm lần lượt nút thứ i, j (npc-path:161:3 = Pháp sư → Chế tạo, 6 nút).
+            if (name.StartsWith("npc-path:"))
+            {
+                string[] parts = name.Split(':');
+                if (parts.Length != 3 || !await NpcAt(app, auth, "npc-talk:" + parts[1])) return false;
+                WorldScreen pathScreen = app.Get<WorldScreen>();
+                foreach (string option in parts[2].Split('-'))
+                {
+                    Transform button = FindDeep(pathScreen.Root, "Option " + option) ?? throw new InvalidOperationException("Không thấy nút " + option);
+                    Click(button.GetComponent<Button>());
+                    await Task.Delay(300);
+                }
                 return true;
             }
             if (!name.StartsWith("npc-talk:") || !uint.TryParse(name.Substring(9), out uint id)) return false;

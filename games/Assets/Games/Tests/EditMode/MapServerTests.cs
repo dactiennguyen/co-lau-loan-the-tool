@@ -308,6 +308,21 @@ namespace Games.Tests
                 Assert.IsFalse(dialog.Open);
                 Assert.IsNull(UiWait.Current);
                 Assert.AreEqual(2, picked.Count);
+
+                // Hàng nút là ScrollPane như sqg.layout: hàng rộng hơn màn (màn dọc, menu Chế tạo 6 nút) vuốt ngang tới nút cuối.
+                var many = new NpcRow[12];
+                for (int i = 0; i < many.Length; i++) many[i] = new NpcRow((byte)i, "Nút " + i);
+                view.Entities.ShowSay(npc, "Pháp sư", "Xin chào", many);
+                var last = (RectTransform)Find(dialog.Root, "Option 11");
+                Assert.IsNotNull(last, "nút cuối vẫn được vẽ");
+                var scroll = last.parent.GetComponentInParent<UnityEngine.UI.ScrollRect>();
+                Assert.IsNotNull(scroll, "hàng nút nằm trong khung cuộn");
+                Assert.AreSame(last.parent, scroll.content);
+                Assert.IsTrue(scroll.horizontal);
+                Assert.IsFalse(scroll.vertical);
+                Assert.GreaterOrEqual(scroll.content.rect.width + 0.01f, last.anchoredPosition.x + last.rect.width, "nút cuối nằm trong phần cuộn được");
+                Assert.Greater(scroll.content.rect.width, scroll.viewport.rect.width, "hàng rộng hơn màn thì cuộn được");
+                dialog.Close();
             });
         }
 

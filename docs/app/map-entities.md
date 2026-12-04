@@ -196,6 +196,10 @@ phải `com.f.sqa`/`sqcs` như ghi trước: `sqlf.a(String, String, Array)` (0x
 bước 120, chân dung lệch 8 và lún 6; cao hộp 82/102 cho J.b() + I.b() = 42, I.b() = 20. Phần xanh của nút trên ảnh hẹp hơn
 `Rectangle` (113 × 107) vì ảnh `btn_blue.png` có viền trong suốt. [Đo code + Frida; ảnh để đối chiếu]
 
+Bản làm lại (`NpcDialog.ButtonRow`): hàng nút là `ScrollRect` ngang rộng W ở đáy `sqg.b()`, nút đặt theo `NpcDialogLayout.ButtonX`;
+hàng rộng hơn màn (màn dọc 500: menu Chế tạo của Pháp sư 6 nút, f = 752) thì vuốt ngang tới các nút sau. Trước 05/12 nút
+vẽ thẳng lên màn nên màn dọc chỉ thấy 4 nút đầu.
+
 ## Đồ rơi trên bản đồ
 
 Đọc trong 1.1.2, kiểm bằng giả lập (checklist [08](checklist/08-end-drops-npc-pet.md) #9–#16). [Đo code + giả lập]

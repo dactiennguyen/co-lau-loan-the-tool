@@ -144,11 +144,34 @@ namespace Games.UI.Screens
 
             Rows = rows ?? new NpcRow[0];
             int n = Rows.Count;
-            for (int i = 0; i < n; i++)
-            {
-                if (vertical) OptionButton(i, Rows[i], NpcDialogLayout.ButtonX(stageW, n, i), NpcDialogLayout.VerticalRowBottom(lift), 0);
-                else OptionButton(i, Rows[i], -NpcDialogLayout.RowWidth(n) / 2f + NpcDialogSpec.ButtonPad + NpcDialogSpec.ButtonPitch * i);
-            }
+            RectTransform row = ButtonRow(stageW, n, vertical ? NpcDialogLayout.VerticalRowBottom(lift) : NpcDialogSpec.RowBottom);
+            for (int i = 0; i < n; i++) OptionButton(row, i, Rows[i], NpcDialogLayout.ButtonX(stageW, n, i));
+        }
+
+        /// <summary>
+        /// Hàng nút là ScrollPane <c>(0, sqg.b(), W, 114)</c> (<c>sqg.layout</c> 0x304ab80): hàng rộng hơn màn (màn dọc 500, menu
+        /// Chế tạo 6 nút) thì vuốt ngang để thấy các nút sau. Trả khung chứa nút, rộng bằng hàng hay bằng màn.
+        /// </summary>
+        RectTransform ButtonRow(int stageW, int buttons, int bottom)
+        {
+            RectTransform view = UiKit.Node("Row", _content);
+            view.anchorMin = view.anchorMax = view.pivot = Vector2.zero;
+            view.anchoredPosition = new Vector2(0, bottom) * _unit;
+            view.sizeDelta = new Vector2(stageW, NpcDialogSpec.ButtonRow) * _unit;
+            view.gameObject.AddComponent<RectMask2D>();
+            RectTransform pane = UiKit.Node("Buttons", view);
+            pane.anchorMin = pane.anchorMax = pane.pivot = Vector2.zero;
+            pane.anchoredPosition = Vector2.zero;
+            pane.sizeDelta = new Vector2(Mathf.Max(stageW, NpcDialogLayout.RowWidth(buttons)), NpcDialogSpec.ButtonRow) * _unit;
+            // Hàng vừa màn thì không gắn ScrollRect: kéo nhẹ quá ngưỡng kéo (10 px) sẽ nuốt cú bấm nút.
+            if (NpcDialogLayout.RowWidth(buttons) <= stageW) return pane;
+            ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = pane;
+            scroll.viewport = view;
+            scroll.vertical = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = UiKitSpec.Scroll.Sensitivity;
+            return pane;
         }
 
         /// <summary>Ngắt từng dòng ở <paramref name="width"/> (stage) bằng phông lời (regular16), như số dòng <c>sqey.a()</c> tính theo <c>i</c>.</summary>
@@ -203,12 +226,11 @@ namespace Games.UI.Screens
         /// </summary>
         public static void Replied() => UiWait.Hide();
 
-        void OptionButton(int i, NpcRow row, float x, float y = NpcDialogSpec.RowBottom, float anchorX = 0.5f)
+        void OptionButton(RectTransform parent, int i, NpcRow row, float x)
         {
             string label = row.Label;
-            Image outer = Patch("Option " + i, _content, _art != null ? _art.button : null, NpcDialogViewSpec.ButtonInset);
-            Put(outer.rectTransform, x, y, Vector2.one * NpcDialogSpec.ButtonSize);
-            outer.rectTransform.anchorMin = outer.rectTransform.anchorMax = new Vector2(anchorX, 0);
+            Image outer = Patch("Option " + i, parent, _art != null ? _art.button : null, NpcDialogViewSpec.ButtonInset);
+            Put(outer.rectTransform, x, 0, Vector2.one * NpcDialogSpec.ButtonSize);
             outer.raycastTarget = true;
             Text t = Label("Text", outer.rectTransform, label.Replace("\r", ""), NpcDialogViewSpec.ButtonText, TextAnchor.MiddleCenter, true, UiColor.Of(Palette.White));
             t.rectTransform.SetParent(outer.rectTransform, false);
