@@ -90,6 +90,14 @@ test('s2c/9 with field01 4 (a second account, 31/10): field01 is no count, it eq
   assert.throws(() => characterPrefix(Buffer.from([2, 1])), /status=2/);
 });
 
+test('s2c/9 of Xem thông tin (status 0x6b) reads like the own one (CS1)', () => {
+  const own = Buffer.from(fixture('profile')['s2c/9 level 21'], 'hex'), other = Buffer.from(own);
+  other[0] = 0x6b;
+  const { status, ...rest } = characterProfile(other);
+  assert.equal(status, 0x6b);
+  assert.deepEqual(rest, (({ status: _, ...r }) => r)(characterProfile(own)));
+});
+
 test('decodeEvent keeps the s2c/9 prefix when the tail does not fit the two captured layouts', () => {
   const prefixOnly = Buffer.from(fixture('fields').examples.find((x: { op: number }) => x.op === 9).hex, 'hex');
   assert.throws(() => characterProfile(prefixOnly));

@@ -151,10 +151,12 @@ export function notification(payload: Uint8Array) {
 
 /** Prefix verified with native sqi getters; later character fields remain opaque. field01 is not a count of characters:
  * it was 1 for manina and 4 for a second account, equal to flag1 both times, with the same layout after it. It is the
- * character's element: c2s/30 with it gets that element's skill tree (1 Hỏa, 4 Thủy; docs/app/user-data.md). */
+ * character's element: c2s/30 with it gets that element's skill tree (1 Hỏa, 4 Thủy; docs/app/user-data.md).
+ * status is 1 for the own character at login and 0x6b (107) for Xem thông tin on another player (c2s/9 with u8 0x6b):
+ * the same layout, with no skills, x, y 0 (CS1, docs/app/events/18-players-checkin.md). */
 export function characterPrefix(payload: Uint8Array) {
   const r = new Reader(payload), status = r.u8(), field01 = r.u8();
-  if (status !== 1) throw new ProtocolError('UNSUPPORTED_BRANCH', `Unobserved character response: status=${status}`, { status, field01 });
+  if (status !== 1 && status !== 0x6b) throw new ProtocolError('UNSUPPORTED_BRANCH', `Unobserved character response: status=${status}`, { status, field01 });
   const name = r.string(), numericId = r.i32(), displayName = r.string();
   const flag1 = r.u8(), flag2 = r.u8(), level = r.i32(), hp = r.i32(), maxHp = r.i32();
   return { status, field01, name, numericId, displayName, flag1, flag2, level, hp, maxHp, prefixBytes: r.offset };
