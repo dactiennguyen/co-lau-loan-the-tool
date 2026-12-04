@@ -1,0 +1,27 @@
+# Đấu Trường và Khiêu chiến tự do (docs/rules/arena.md).
+# Lỗi: core::arena::ArenaError; chữ server ghép: core::arena::ArenaText.
+[arena]
+# [project]
+closed = "Đấu Trường chưa mở"
+# [Client gốc 1.2.0, chuỗi của libgdx-flashds.so]
+self_target = "Không thể khiêu chiến chính mình."
+# [Client gốc 1.2.0, com.mh.p.sqt]
+low_level = "Cần đạt cấp %{level} để khiêu chiến"
+# [Client gốc 1.2.0, com.mh.p.sqt]
+target_low_level = "Người chơi này chưa đạt cấp %{level}"
+# [Đo DT3, `s2c/1256`]
+not_here = "Chỉ khiêu chiến được trong Đấu Trường"
+# [project]
+target_gone = "Người này không còn ở Đấu Trường"
+# [project]
+busy = "%{name} đang trong trận đấu"
+# [Đo DT3, `s2c/1256`]
+wait = "Vui lòng chờ %{secs} giây để mời lại người này"
+# [Đo DT3, `s2c/1256`]
+expired = "Lời mời giao chiến đã hết hạn"
+# [project] Luật của Đấu Trường: "Không dùng bình trong trận".
+no_potion = "Không dùng bình trong trận khiêu chiến"
+# [project]
+no_skills = "Trận này không dùng kỹ năng"
+# [Đo DT1, dòng chữ chạy; client gốc ghép "[Đấu trường] " + tên + " (Lv." + cấp + ") đang thi đấu với " …]
+watch = "[Đấu trường] %{a} (Lv.%{a_level}) đang thi đấu với %{b} (Lv.%{b_level})"

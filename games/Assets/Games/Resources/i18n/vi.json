@@ -84,6 +84,30 @@
     },
     "title": "Anh Hùng Loạn Thế"
   },
+  "arena": {
+    "error": {
+      "low_level": "Cần đạt cấp {level} để khiêu chiến",
+      "self_target": "Không thể khiêu chiến chính mình.",
+      "target_low_level": "Người chơi này chưa đạt cấp {level}"
+    },
+    "incoming": {
+      "closes": "tự đóng sau {secs} giây",
+      "record": "Thắng {wins}, Thua {losses}",
+      "refuse": "Từ chối",
+      "text": "{name} (cấp {level}) mời bạn đấu"
+    },
+    "invite": {
+      "ask": "Mời {name} (cấp {level}) đấu",
+      "ask_no_level": "Mời {name} đấu",
+      "cancel": "Huỷ",
+      "no_skills": "Không dùng kỹ năng",
+      "send": "Gửi",
+      "sent": "Đã gửi lời mời khiêu chiến tới {name}.",
+      "title": "Khiêu chiến",
+      "watch": "Cho xem"
+    },
+    "refused": "{name} từ chối lời mời khiêu chiến của bạn!"
+  },
   "attribute": {
     "add": {
       "many": "Cộng nhiều",
@@ -1273,6 +1297,48 @@
       "transmute_prompt": "Nguồn: chưa có (trang bị đã cường hoá)\nĐích: chưa có (trang bị +0 cùng loại, bậc bằng hoặc cao hơn)\nVật phẩm: chưa có (sơ cấp tới +10, trung cấp tới +13, cao cấp tới +16)",
       "upgrade": "Nâng cấp [thường]",
       "upgrade_prompt": "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)"
+    }
+  },
+  "social": {
+    "block": {
+      "ask": "Chặn chat của {name}?\nBạn sẽ không thấy tin nhắn của người này nữa.",
+      "done": "Đã chặn chat {name}",
+      "undone": "Đã bỏ chặn {name}",
+      "yes": "Chặn"
+    },
+    "error": {
+      "not_connected": "Chưa kết nối được tới máy chủ. Vui lòng thử lại!"
+    },
+    "info": {
+      "failed": "Chưa lấy được thông tin. Hãy thử lại sau.",
+      "level": "Cấp {level}",
+      "loading": "Đang tải thông tin...",
+      "title": "Thông tin"
+    },
+    "menu": {
+      "add_friend": "Kết bạn",
+      "block": "Chặn chat",
+      "challenge": "Khiêu chiến",
+      "report": "Báo cáo",
+      "unblock": "Bỏ chặn chat",
+      "view_info": "Xem thông tin"
+    },
+    "reason": {
+      "arena_only": "Chỉ khiêu chiến được trong Đấu Trường",
+      "self_level": "Cần đạt cấp {level} để khiêu chiến",
+      "target_level": "Người chơi này chưa đạt cấp {level}"
+    },
+    "report": {
+      "ask": "Báo cáo {name}. Chọn lý do:",
+      "failed": "Không gửi được báo cáo. Vui lòng thử lại!",
+      "insult": "Xúc phạm",
+      "other": "Khác",
+      "scam": "Lừa đảo",
+      "send": "Gửi",
+      "sent": "Đã gửi báo cáo, chúng tôi sẽ xem xét trong 24 giờ.",
+      "spam": "Spam",
+      "title": "Báo cáo",
+      "warning": "Người này sẽ bị chặn chat sau khi báo cáo."
     }
   },
   "splash": {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Arena;
 using Games.Core.Battle.Net;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
@@ -76,6 +77,13 @@ namespace Games
             me.Level = c?.Character != null ? c.Character.Level : _player?.level ?? 1;
             me.Element = (Element)(_player != null ? _player.element : c?.Character?.Element ?? 0);
             Learned(me, _character?.Skills);
+            DuelStartInfo duel = _battle.Duel;
+            if (duel != null && duel.Battle == info)
+            {
+                Duel(start, duel);
+                Started?.Invoke(start);
+                return;
+            }
             if (_target != null)
             {
                 if (start.Opponent.Sprite <= 0) start.Opponent.Sprite = _target.Sprite;
@@ -86,6 +94,25 @@ namespace Games
                     if (Potion(it.ItemId) is bool hp)
                         start.Items.Add(new BattleItem { Slot = it.Slot, ItemId = ServerItemIds.ClientItemId(it.ItemId), Quantity = it.Quantity, Potion = hp });
             Started?.Invoke(start);
+        }
+
+        /// <summary>
+        /// Khiêu chiến (game-server/docs/rules/arena.md): đối thủ là người chơi (vẽ bằng đồ đang mặc, như trên bản đồ), không đoán kỹ năng
+        /// như quái; "Không dùng kỹ năng" thì hộp Kỹ năng trống [Đo DT2]. Túi trận trống vì <see cref="OnStarted"/> trả về trước vòng
+        /// thêm bình (server chặn bình trong trận khiêu chiến); hàm này không đụng túi.
+        /// </summary>
+        static void Duel(BattleStart start, DuelStartInfo duel)
+        {
+            Fighter foe = start.Opponent;
+            foe.IsMob = false;
+            foe.Name = duel.Foe.Name;
+            foe.Level = duel.Foe.Level;
+            foe.Element = (Element)duel.Foe.Element;
+            foe.Look = RemotePlayerFeed.Look(duel.Foe);
+            foe.Skills = new FighterSkill[0];
+            foe.Sprite = 0;
+            foe.Iq = 0;
+            if (duel.Flags.NoSkills) start.Player.Skills = new FighterSkill[0];
         }
 
         /// <summary>Kỹ năng đã học, dùng được trong trận (gói Skills), với cấp.</summary>

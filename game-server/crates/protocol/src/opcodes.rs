@@ -114,6 +114,17 @@ pub mod c2s {
     /// (0 bấm Dừng hay tạm dừng, 1 dừng có lời báo, 2 bấm "Tự chơi" trong trận). Dùng được trong trận (bắt đầu thì bị
     /// từ chối).
     pub const AUTO: u16 = 210;
+    /// Khiêu chiến tự do ở Đấu Trường (`docs/rules/arena.md`, như `c2s/16` của game gốc): `str tên người được mời,
+    /// u8 cho xem, u8 không dùng kỹ năng`. Không trong trận.
+    pub const DUEL_INVITE: u16 = 220;
+    /// Trả lời lời mời (như `c2s/17`): `u64 mã lời mời, u8 đồng ý (0 từ chối)`. Không trong trận.
+    pub const DUEL_ANSWER: u16 = 221;
+    /// Người chơi khác (`docs/rules/social.md`): Xem thông tin `u64 mã` (như `c2s/9` byte 0x6b); Chặn chat `u8 lệnh`
+    /// (0 danh sách, 1 chặn, 2 bỏ chặn), lệnh 1, 2 thêm `u64 mã` (như `c2s/1284`); Báo cáo `u64 mã, u8 lý do` (0 Khác,
+    /// 1 Spam, 2 Xúc phạm, 3 Lừa đảo; như `c2s/1285`). Dùng được trong trận.
+    pub const PLAYER_INFO: u16 = 230;
+    pub const CHAT_BLOCK: u16 = 231;
+    pub const REPORT: u16 = 232;
 }
 
 pub mod s2c {
@@ -227,5 +238,22 @@ pub mod s2c {
     /// Giờ tự động (như `s2c/1276`): `u8 loại (0 mở, 1 bắt đầu, 2 dừng, 100 server tự gửi), u8 mã (0 được), str lời,
     /// u8 đang chạy, u64 còn lại ms, u64 đã dùng miễn phí hôm nay ms, u64 hạn miễn phí mỗi ngày ms, u16 cấp mở`.
     pub const AUTO_STATUS: u16 = 210;
+    /// Lời mời khiêu chiến tới người được mời (như `s2c/17`): `u64 mã lời mời, u64 mã người mời, str tên, u16 cấp,
+    /// u32 thắng, u32 thua, u8 cho xem, u8 không dùng kỹ năng, u16 giây còn lại`.
+    pub const DUEL_INVITED: u16 = 220;
+    /// Người được mời từ chối (bấm Từ chối hay hết giờ; như `s2c/16`): `str tên người từ chối`.
+    pub const DUEL_REFUSED: u16 = 221;
+    /// Trận khiêu chiến mở, gửi cho cả hai (thay `s2c/1112` + `s2c/22` của game gốc): `u64 mã trận`, đối thủ như một người
+    /// của Players, `u8 không dùng kỹ năng, u8 cho xem`, rồi đúng bố cục BattleStart (mã spawn 0, mã quái 0, tên, cấp, hệ
+    /// của đối thủ, hình 0) nhìn từ phía người nhận: mình là bên 0. Các gói sau là gói trận thường (BattleTurn, BattleCast,
+    /// BattleSkip, BattleEnd), cũng nhìn từ phía người nhận.
+    pub const DUEL_START: u16 = 222;
+    /// Thông tin người chơi khác (bảng "Thông tin", như `s2c/9` byte 0x6b): `u64 mã, u8 có` (0: không có trong game, hết
+    /// gói); có thì nhân vật, máu, kinh nghiệm, tiềm năng gốc và phần đồ cộng, chỉ số, đuôi đồ, đồ đang mặc.
+    pub const PLAYER_INFO: u16 = 230;
+    /// Danh sách chặn chat (như `s2c/1284`): `u8 lệnh, u8 kết quả (0 được), str lời, u16 n, n × {u64 mã, str tên}`.
+    pub const CHAT_BLOCKS: u16 = 231;
+    /// Kết quả Báo cáo (như `s2c/1285`): `u8 kết quả (0 được), str lời`.
+    pub const REPORT_RESULT: u16 = 232;
     pub const ERROR: u16 = 255;
 }

@@ -269,6 +269,9 @@ NPC_DIALOGS = {
                               ('Chế tạo trang bị', 'Cậu muốn chế tạo món gì?', ['Nón', 'Áo', 'Vũ khí', 'Nhẫn']),
                               'Chế Băng Kiếm', 'Đổi Băng Tâm lấy bình rỗng'])]),
     104: ('Xin chào.', ['Chợ trời', 'Bán\nvật phẩm', 'Đang bán']),
+    # Vệ Binh Lê Dũng (DT1, docs/app/events/20-dau-truong.md): game gốc còn dòng "Vào doanh trại" trước "Vào Đấu Trường";
+    # bản này chưa có sứ quân nên bỏ dòng đó (game-server/docs/rules/arena.md). Hai dòng do `[arena]` làm.
+    111: ('Ngươi muốn về doanh trại của sứ quân hay vào Đấu Trường?', ['Vào Đấu Trường', 'Đóng']),
 }
 
 

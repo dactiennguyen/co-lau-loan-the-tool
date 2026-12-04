@@ -1,4 +1,5 @@
 using Games.Core.Auth;
+using Games.Core.Arena;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Net;
 using Games.Core.Character;
@@ -6,6 +7,7 @@ using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Daily;
 using Games.Core.Friends;
+using Games.Core.Social;
 using Games.Core.Lucky;
 using Games.Core.Mail;
 using Games.Core.Map;
@@ -57,6 +59,8 @@ namespace Games
         public RemoteOpen Open { get; private set; }
         /// <summary>Bạn bè và chat riêng từ server (bước 6); null ở chế độ Offline.</summary>
         public RemoteFriends Friends { get; private set; }
+        /// <summary>Xem thông tin, Chặn chat, Báo cáo người chơi khác (Online); null ở Offline.</summary>
+        public RemoteSocial Social { get; private set; }
         /// <summary>Online: Lật hình may mắn của cửa sổ Sự kiện (bước 6). Offline: null.</summary>
         public RemoteLuckyFlip LuckyFlip { get; private set; }
         /// <summary>Online: giờ tự động (gói Auto, AutoStatus). Offline: null (nguồn giả của Games.Dev).</summary>
@@ -65,6 +69,8 @@ namespace Games
         public RemoteSmith Smith { get; private set; }
         /// <summary>Chế tạo ở Pháp sư trên server (bước 6); null ở chế độ Offline.</summary>
         public RemoteCraft Craft { get; private set; }
+        /// <summary>Lời mời khiêu chiến ở Đấu Trường (game-server/docs/rules/arena.md); null ở chế độ Offline.</summary>
+        public IDuelService Duel { get; private set; }
         /// <summary>Trận đấu trên server (bước 4); null ở chế độ Offline.</summary>
         public RemoteBattleSession Battle { get; private set; }
 
@@ -99,10 +105,12 @@ namespace Games
                     Players = new RemotePlayers(network.Client), Welfare = new RemoteWelfare(network.Client), Shop = new RemoteShop(network.Client),
                     Open = new RemoteOpen(network.Client),
                     Friends = new RemoteFriends(network.Client),
+                    Social = new RemoteSocial(network.Client),
                     LuckyFlip = new RemoteLuckyFlip(network.Client),
                     Auto = new RemoteAuto(network.Client),
                     Smith = new RemoteSmith(network.Client),
                     Craft = new RemoteCraft(network.Client),
+                    Duel = new RemoteDuel(network.Client),
                 };
                 services.Daily.Completed += services.World.AnnounceCompleted;
                 RemoteCharacter character = services.RemoteCharacter;

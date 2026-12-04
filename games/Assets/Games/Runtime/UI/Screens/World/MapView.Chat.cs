@@ -41,6 +41,14 @@ namespace Games.UI.Screens
             return who.HasValue && view.Say(who.Value, m.Text);
         }
 
+        /// <summary>Bỏ bóng chat đang hiện trên đầu người chơi <paramref name="player"/> (vừa bị chặn chat).</summary>
+        public void Hush(int player)
+        {
+            if (!_playerBubbles.TryGetValue(player, out ChatBubbleView v)) return;
+            _playerBubbles.Remove(player);
+            if (v.Root != null) UnityEngine.Object.Destroy(v.Root.gameObject);
+        }
+
         ChatBubbleView Bubble(int player)
         {
             if (player == HeroSpeaker)

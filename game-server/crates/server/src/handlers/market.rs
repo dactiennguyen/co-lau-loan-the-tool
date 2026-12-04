@@ -69,7 +69,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let filter = Filter { items, sort };
             send_page(w, shared, me, peer, category, page, &filter).await
         }
-        _ if trades && conn.fight.is_some() => {
+        _ if trades && conn.in_battle() => {
             // Trong trận vẫn kiểm bố cục: gói sai thì đóng kết nối như ngoài trận.
             let ok = match opcode {
                 c2s::MARKET_SELL => rd.u8().and(rd.u16()).and(rd.u64()).is_some(),

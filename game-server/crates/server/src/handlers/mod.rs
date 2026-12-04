@@ -1,5 +1,6 @@
 //! Xử lý gói của client theo tính năng; `router` chọn module theo opcode.
 
+pub(crate) mod arena;
 pub(crate) mod auth;
 pub(crate) mod auto;
 pub(crate) mod boss;
@@ -21,6 +22,7 @@ pub(crate) mod market;
 pub(crate) mod open;
 pub(crate) mod ranking;
 pub(crate) mod smith;
+pub(crate) mod social;
 pub(crate) mod welfare;
 pub(crate) mod world;
 pub(crate) mod zones;

@@ -219,3 +219,21 @@ fn four_fine_items_of_one_element_make_a_set_and_matching_items_add_five_percent
     );
     assert_eq!(s.max_hp, 1_003 * 115 / 100);
 }
+
+/// Bảng "Thông tin" của người khác: tiềm năng gốc không gồm đồ, phần đồ cộng = tổng − gốc (`docs/rules/social.md`).
+#[test]
+fn base_potentials_leave_out_gear() {
+    let cat = Catalog::sample();
+    let mut p = player(2, 6, [1, 19, 0, 0]);
+    let bare = of(&cat, &p).potentials;
+    assert_eq!(base_potentials(&cat, &p), bare);
+    p.equipment = vec![Equipped {
+        slot: 0,
+        item_id: 3,
+        durability: 60,
+        ..Default::default()
+    }];
+    assert_eq!(base_potentials(&cat, &p), bare);
+    let worn = of(&cat, &p).potentials;
+    assert!(worn.iter().zip(bare).all(|(w, b)| *w >= b));
+}

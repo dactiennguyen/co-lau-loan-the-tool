@@ -31,5 +31,5 @@ khoá dòng nhân vật của người thêm (`FOR NO KEY UPDATE`), nên hai l�
 
 ## Chưa có
 
-Chặn chat và báo cáo (`c2s/1284`, `1285` của game gốc, mới đọc tĩnh), lọc từ cấm (game gốc che bằng `*`, chưa có
-danh sách từ), tin chat riêng cho người offline, giới hạn số bạn đo trên game gốc.
+Lọc từ cấm (game gốc che bằng `*`, chưa có
+danh sách từ; chặn chat và báo cáo ở [social.md](social.md)), tin chat riêng cho người offline, giới hạn số bạn đo trên game gốc.

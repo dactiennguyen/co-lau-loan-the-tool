@@ -109,6 +109,14 @@ namespace Games.Core.Character
         public static List<ItemRow> Equipment(byte[] payload)
         {
             var r = new PacketReader(payload);
+            List<ItemRow> list = ReadEquipment(r);
+            r.End();
+            return list;
+        }
+
+        /// <summary>Phần Equipment giữa gói (đuôi của PlayerInfo S2C 230).</summary>
+        internal static List<ItemRow> ReadEquipment(PacketReader r)
+        {
             int n = r.U8();
             var list = new List<ItemRow>(n);
             for (int i = 0; i < n; i++)
@@ -117,16 +125,17 @@ namespace Games.Core.Character
                     Slot = r.U8(), ItemId = r.U32(), Name = r.Str(), Locked = r.U8() == 1, Plus = r.U8(), Element = r.U8(), Quality = (Quality)r.U8(),
                     Stats = ItemStatLines.Read(r),
                 });
-            r.End();
             return list;
         }
 
-        public static byte[] Equipment(IReadOnlyList<ItemRow> items)
+        public static byte[] Equipment(IReadOnlyList<ItemRow> items) => WriteEquipment(new PacketWriter(), items).ToArray();
+
+        internal static PacketWriter WriteEquipment(PacketWriter w, IReadOnlyList<ItemRow> items)
         {
-            var w = new PacketWriter().U8(items.Count);
+            w.U8(items.Count);
             foreach (ItemRow it in items)
                 ItemStatLines.Write(w.U8(it.Slot).U32(it.ItemId).Str(it.Name).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8((int)it.Quality), it.Stats);
-            return w.ToArray();
+            return w;
         }
 
         /// <summary>Durability (S2C 41): <c>u8 n</c>; mỗi món <c>u8 nơi, u8 ô, u32 độ bền, u32 tối đa</c>.</summary>

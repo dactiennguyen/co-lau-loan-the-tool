@@ -62,6 +62,9 @@ pub struct Character {
     /// Quản trị viên vừa dời chỗ lúc offline: lần đăng nhập kế tiếp đứng đúng chỗ đó (thả xuống chỗ đứng được) thay vì rơi
     /// từ mép trên bản đồ, rồi tắt (docs/rules/movement.md#đáy-bản-đồ-vào-bản-đồ).
     pub keep_spot: bool,
+    /// Số trận Khiêu chiến tự do đã thắng, đã thua (đầu hàng, rớt mạng là thua); hiện trong lời mời (docs/rules/arena.md).
+    pub duel_wins: u32,
+    pub duel_losses: u32,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

@@ -14,7 +14,9 @@ pub use opcodes::{c2s, s2c};
 /// 3: mọi bản ghi món (Bag, BagSlots, Equipment, thư, Chợ trời, đồ trên đất, Pháp sư) có thêm chỉ số món ở cuối, mã
 /// chỉ số theo bảng `it0` của game gốc (`docs/rules/items.md#chỉ-số-trong-bản-ghi-món`).
 /// 4: mỗi cổng trong gói Map có thêm `u8` hình (0 biển, 1 vòng xoáy) để client vẽ cổng Luyện Ngục, Hang Bạch Hổ.
-pub const PROTOCOL_VERSION: u16 = 4;
+/// 5: Khiêu chiến tự do ở Đấu Trường: DuelInvite, DuelAnswer (c2s 220, 221), DuelInvited, DuelRefused, DuelStart (s2c 220–222)
+/// (`docs/rules/arena.md`); Xem thông tin, Chặn chat, Báo cáo người chơi khác (230–232, `docs/rules/social.md`).
+pub const PROTOCOL_VERSION: u16 = 5;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

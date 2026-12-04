@@ -55,7 +55,7 @@ namespace Games.UI.Screens
             State = NewHudState();
             _root = root;
             _info = new HudInfo(root, () => OpenSelf(0));
-            _selected = new HudInfo(root, null, true);
+            _selected = new HudInfo(root, TapSelected, true);
             _selected.Visible = false;
             _effects = new HudEffects(root);
             _quest = new HudQuest(root);
@@ -177,14 +177,18 @@ namespace Games.UI.Screens
         /// <summary>Thêm một dòng đã dựng sẵn (tin riêng có người để trả lời: <see cref="HudState.ChatLine.PeerId"/>).</summary>
         public void Hear(HudState.ChatLine line)
         {
-            int channel = line.Channel;
+            // Người bị chặn chat: không dòng chat, không bóng (docs/app/events/09-players-chat.md#chặn-chat-và-báo-cáo, MN2).
+            if (State.IsBlocked(line.SenderId)) return;
             State.ChatLines.Add(line);
-            if (!(channel == HudState.ChatWorld && State.HideWorldChat))
-            {
-                string ch = HudState.ChatChannelName(channel);
-                _chat.Add(ch, line.Name ?? "", line.Text ?? "", WorldChatWindow.ChannelColor(channel));
-            }
+            ShowLine(line);
             _windows.ChatChanged();
+        }
+
+        void ShowLine(HudState.ChatLine line)
+        {
+            int channel = line.Channel;
+            if (channel == HudState.ChatWorld && State.HideWorldChat) return;
+            _chat.Add(HudState.ChatChannelName(channel), line.Name ?? "", line.Text ?? "", WorldChatWindow.ChannelColor(channel));
         }
 
         internal void SelectZone(int zone)
@@ -381,6 +385,7 @@ namespace Games.UI.Screens
         {
             _windows.Close();
             _chat.Close();
+            ClosePlayerMenu();
         }
 
         // Chuyển tiếp tới các phần (API cũ của WorldHud giữ nguyên), xếp theo tên phần.

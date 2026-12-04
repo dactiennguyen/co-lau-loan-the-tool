@@ -101,6 +101,10 @@ name = "friends_tcp"
 path = "friends_tcp.rs"
 
 [[test]]
+name = "social_tcp"
+path = "social_tcp.rs"
+
+[[test]]
 name = "giftcode_tcp"
 path = "giftcode_tcp.rs"
 
@@ -163,3 +167,7 @@ path = "elder_tcp.rs"
 [[test]]
 name = "store_write_pg"
 path = "store_write_pg.rs"
+
+[[test]]
+name = "arena_tcp"
+path = "arena_tcp.rs"

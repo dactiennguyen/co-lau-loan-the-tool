@@ -32,6 +32,15 @@ namespace Games.UI.Screens
             return x < HudInfoSpec.TapNotch || y < HudInfoSpec.TapNotch;
         }
 
+        /// <summary>Chạm khung mục tiêu mở menu người chơi (docs/app/player-menu-ui.md#chạm-để-mở-menu): cả khung 248 × 100 trừ góc
+        /// dưới phải. <paramref name="x"/>, <paramref name="y"/> theo toạ độ của <see cref="HudInfoSpec.TapArea"/>.</summary>
+        public static bool SelectedTapHits(float x, float y)
+        {
+            Rect area = HudInfoSpec.TapArea;
+            if (x < area.xMin || x >= area.xMax || y < area.yMin || y >= area.yMax) return false;
+            return !(y - area.yMin >= HudInfoSpec.Selected.TapNotchTop && x - area.xMin > HudInfoSpec.Selected.TapNotchLeft);
+        }
+
         // docs/app/hud-windows.md#nút-nạp-ẩn
         public static bool TopUpShown(HudState s) => s.TopUpEnabled && s.TopUpButton;
 

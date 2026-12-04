@@ -86,6 +86,9 @@ pub struct Catalog {
     /// Luyện Ngục 1–4: nhẫn theo tầng, EXP (docs/rules/luyen-nguc.md).
     #[serde(default)]
     pub luyen_nguc: crate::luyen_nguc::LuyenNgucRules,
+    /// Đấu Trường và Khiêu chiến tự do (docs/rules/arena.md).
+    #[serde(default)]
+    pub arena: crate::arena::ArenaRules,
 }
 
 pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
@@ -284,6 +287,7 @@ impl Catalog {
         crate::activity::problems(self, &mut out);
         crate::auto::problems(self, &mut out);
         crate::luyen_nguc::problems(self, &mut out);
+        crate::arena::problems(self, &mut out);
         crate::mail::level::problems(self, &mut out);
         out
     }

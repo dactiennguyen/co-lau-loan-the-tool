@@ -83,6 +83,8 @@ pub(super) fn player(cat: &Catalog) -> Player {
         bag_extra: 0,
         hide_hat: false,
         keep_spot: false,
+        duel_wins: 0,
+        duel_losses: 0,
     };
     let quests = cat
         .quests

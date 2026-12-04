@@ -34,6 +34,10 @@ namespace Games.Core.Map
         public static class Player
         {
             public const string Level = " lv", Hp = ": ", HpMax = "/", Thousands = ".";
+
+            /// <summary>Chạm trúng người chơi (<c>sqis.g(II)</c> 0x1021a58, docs/app/player-menu-ui.md#chạm-người-chơi-trên-bản-đồ):
+            /// hộp va chạm 25 × 48 nới thêm 8 bên trái và 16 phía trên.</summary>
+            public const float TapPadLeft = 8, TapPadTop = 16;
         }
     }
 }

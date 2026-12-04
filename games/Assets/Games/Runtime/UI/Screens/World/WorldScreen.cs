@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Controls;
+using Games.Core.Arena;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Net;
 using Games.Core.Battle.Rules;
@@ -114,6 +115,7 @@ namespace Games.UI.Screens
         void SyncTarget() => _attack.SyncTarget();
         void OnFight(int mob) => _attack.OnFight(mob);
         void OnBattleOffered(BattleStartInfo s) => _attack.OnBattleOffered(s);
+        void OnDuelOffered(DuelStartInfo d) => _attack.OnDuelOffered(d);
         void DropTransition() => _attack.DropTransition();
 
         void AttachAuto(RemoteAuto auto) => _auto.Attach(auto);
@@ -179,6 +181,7 @@ namespace Games.UI.Screens
             _hud = new WorldHud(hudRoot, App, AutoFarm);
             _hud.SwitchTarget += () => _view?.SwitchTarget();
             _hud.MapTap += p => _view?.Tap(p);
+            HookPlayerMenu();
             _hud.QuestPathFind += OnQuestPathFind;
             _hud.ChatSent += text => _view?.Say(MapView.HeroSpeaker, text);
             _hud.AppearanceChanged += () =>
@@ -214,8 +217,10 @@ namespace Games.UI.Screens
             AttachMailMarket(App != null ? App.Services.MailMarket : null);
             AttachShop(App != null ? App.Services.Shop : null);
             AttachFriends(App != null ? App.Services.Friends : null);
+            AttachSocial(App != null ? App.Services.Social : null);
             AttachLucky(App != null ? App.Services.LuckyFlip : null);
             AttachBattle(App != null ? App.Services.Battle : null);
+            AttachDuel(App != null ? App.Services.Duel : null);
             AttachAuto(App != null ? App.Services.Auto : null);
             if (_remote != null)
             {
@@ -246,6 +251,7 @@ namespace Games.UI.Screens
             if (_view.Body != null) _view.Body.KeyTableCleared = _keys.Clear;
             PathDriver.Path.Replan();
             _view.FightStarted += OnFight;
+            _view.Tapped += OnMapTapped;
             HookMapEvents();
             HookShop();
             if (_remote != null)
@@ -305,8 +311,10 @@ namespace Games.UI.Screens
             AttachMailMarket(null);
             AttachShop(null);
             AttachFriends(null);
+            AttachSocial(null);
             AttachLucky(null);
             AttachBattle(null);
+            AttachDuel(null);
             DropCraftWait();
             _gate.Drop();
             ResultDialogView.CloseShown();
@@ -592,9 +600,17 @@ namespace Games.UI.Screens
         void AttachBattle(RemoteBattleSession battle)
         {
             if (_battle == battle) return;
-            if (_battle != null) _battle.Offered -= OnBattleOffered;
+            if (_battle != null)
+            {
+                _battle.Offered -= OnBattleOffered;
+                _battle.DuelOffered -= OnDuelOffered;
+            }
             _battle = battle;
-            if (_battle != null) _battle.Offered += OnBattleOffered;
+            if (_battle != null)
+            {
+                _battle.Offered += OnBattleOffered;
+                _battle.DuelOffered += OnDuelOffered;
+            }
         }
 
         void AttachWelfare(RemoteWelfare welfare)
@@ -671,8 +687,10 @@ namespace Games.UI.Screens
         // docs/app/map-players.md#bóng-chat-trên-bản-đồ
         void ShowChat(ChatMessage m, bool bubble)
         {
+            // Người bị chặn chat: không dòng, không bóng (docs/app/events/09-players-chat.md#chặn-chat-và-báo-cáo, MN2).
+            if (_hud.State.IsBlocked((long)m.From)) return;
             int channel = m.Channel == ChatMessage.Map ? HudState.ChatNear : m.Channel == ChatMessage.World ? HudState.ChatWorld : HudState.ChatSystem;
-            _hud.Hear(channel, m.From == 0 ? "" : m.Name, m.Text);
+            _hud.Hear(new HudState.ChatLine { Channel = channel, Name = m.From == 0 ? "" : m.Name, Text = m.Text, SenderId = (long)m.From });
             if (bubble) MapView.SayFromServer(_view, _players, App != null && App.Character != null ? App.Character.name : null, m);
         }
 

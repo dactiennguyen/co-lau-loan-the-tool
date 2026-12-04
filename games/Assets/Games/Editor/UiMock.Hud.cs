@@ -104,6 +104,8 @@ namespace Games.EditorTools
                 part = null;
             }
             if (part != null && part.StartsWith("welfare-net")) part = MockWelfareNet(hud, part);
+            string duel = part != null && part.StartsWith("duel-") ? part : null;
+            if (duel != null) part = null;
             string lucky = part != null && part.StartsWith("events-") ? part : null;
             if (lucky != null) part = "events";
             string guideTopic = null;
@@ -117,6 +119,7 @@ namespace Games.EditorTools
             // docs/app/auto-power-saver.md#cài-đặt: cuộn xuống mục TREO MÁY.
             if (settingsIdle) FindDeep(screen.Root, "Settings").GetComponentInChildren<UnityEngine.UI.ScrollRect>().verticalNormalizedPosition = 0.08f;
             if (lucky != null) LuckyAt(hud, lucky);
+            if (duel != null) DuelAt(hud, duel);
             if (_welfareToast != null)
             {
                 UiKit.Toast(screen.Root, _welfareToast);
@@ -139,7 +142,7 @@ namespace Games.EditorTools
             "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
             "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
             "hud-welfare-net", "hud-welfare-net-checked", "hud-welfare-net-calendar", "hud-welfare-net-online", "hud-welfare-net-loading",
-            "hud-worldmap-net", "hud-worldmap-net-hb1",
+            "hud-worldmap-net", "hud-worldmap-net-hb1", "hud-duel-invite", "hud-duel-incoming",
         };
 
         /// <summary>

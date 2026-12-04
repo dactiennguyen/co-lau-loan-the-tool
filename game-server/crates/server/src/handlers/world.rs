@@ -168,7 +168,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
 }
 
 /// Sau khi đổi bản đồ (cổng, Bản đồ thế giới): Map, Zone, Mobs, Players, GroundList rồi các gói của `out`.
-async fn arrive<W: AsyncWrite + Unpin>(
+pub(crate) async fn arrive<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     conn: &mut Conn,

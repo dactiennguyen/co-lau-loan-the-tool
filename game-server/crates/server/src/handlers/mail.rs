@@ -29,7 +29,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         opcode,
         c2s::MAIL_CLAIM | c2s::MAIL_CLAIM_ALL | c2s::MAIL_DELETE | c2s::MAIL_DELETE_SPENT
     );
-    if changes && conn.fight.is_some() {
+    if changes && conn.in_battle() {
         return notice_with(w, &CommonError::InBattle).await;
     }
     match opcode {

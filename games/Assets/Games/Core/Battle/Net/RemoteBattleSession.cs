@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Arena;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
 using Games.Core.Map;
@@ -47,6 +48,8 @@ namespace Games.Core.Battle.Net
         string? _rejectText;
         bool _pending, _mobWanted, _rewardOpen;
         BattleStartInfo? _offer, _info0;
+        /// <summary>Trận khiêu chiến đang mời hay đang đánh (DuelStart); null với trận quái, NPC.</summary>
+        DuelStartInfo? _duel;
         CharacterInfo? _before;
         MoveResult? _final;
         BattleReward? _reward;
@@ -58,6 +61,7 @@ namespace Games.Core.Battle.Net
             _send = send ?? throw new ArgumentNullException(nameof(send));
             _info = info ?? (() => null);
             r.On(Opcodes.S2C.BattleStart, f => OnStart(BattleMessages.Start(f.Payload)));
+            r.On(Opcodes.S2C.DuelStart, f => OnDuelStart(DuelMessages.Start(f.Payload)));
             r.On(Opcodes.S2C.BattleTurn, f => OnOutcome(BattleMessages.Turn(f.Payload)));
             r.On(Opcodes.S2C.BattleCast, f => OnOutcome(BattleMessages.Cast(f.Payload)));
             r.On(Opcodes.S2C.BattleItem, f => OnItem(BattleMessages.Item(f.Payload)));
@@ -78,11 +82,17 @@ namespace Games.Core.Battle.Net
         /// <summary>Server tự mở trận khi client không thách đấu (tỷ thí với NPC sau TalkNpc, spawn 0). Gọi <see cref="Challenge"/> với
         /// spawn của trận để nhận.</summary>
         public event Action<BattleStartInfo>? Offered;
+        /// <summary>Trận khiêu chiến với người chơi khác vừa mở (DuelStart, game-server/docs/rules/arena.md). Như <see cref="Offered"/>:
+        /// gọi <see cref="Challenge"/> với spawn 0 để nhận; lượt của đối thủ tới như lượt quái (bên 1).</summary>
+        public event Action<DuelStartInfo>? DuelOffered;
         /// <summary>Server bỏ lượt của mình (BattleSkip): thôi nhận nước ngay, lượt kế tới sau (docs/app/battle-screen.md#số-thứ-tự-gói-trận).</summary>
         public event Action? TurnLost;
 
         public bool InBattle => _state == Phase.Fighting || _state == Phase.Challenging;
         public BattleStartInfo? Current => _info0;
+
+        /// <summary>Trận đang đánh (hay đang mời) là khiêu chiến: đối thủ và hai ô của lời mời; null với trận quái, NPC.</summary>
+        public DuelStartInfo? Duel => _duel;
 
         /// <summary>Thách con quái <paramref name="spawn"/> (gói Mobs). Trận server đã mở sẵn (<see cref="Offered"/>) cùng spawn thì
         /// nhận luôn, không gửi gì.</summary>
@@ -91,7 +101,9 @@ namespace Games.Core.Battle.Net
             if (_state == Phase.Fighting || _state == Phase.Challenging) return false;
             bool accept = _offer != null && _offer.Spawn == spawn;
             var held = accept ? new List<Action>(_held) : null;
+            DuelStartInfo? duel = accept ? _duel : null;
             Reset();
+            _duel = duel;
             _before = _info();
             if (accept)
             {
@@ -139,8 +151,9 @@ namespace Games.Core.Battle.Net
         {
             if (_state == Phase.Idle && _offer != null)
             {
-                // Không nhận trận server đã mở (tỷ thí NPC): vẫn phải Flee, server đang giữ trận.
+                // Không nhận trận server đã mở (tỷ thí NPC, khiêu chiến): vẫn phải Flee, server đang giữ trận.
                 _offer = null;
+                _duel = null;
                 _held.Clear();
                 _send(Opcodes.C2S.Flee, BattleMessages.Flee());
                 _state = Phase.Leaving;
@@ -226,6 +239,7 @@ namespace Games.Core.Battle.Net
 
         void OnStart(BattleStartInfo s)
         {
+            if (_state != Phase.Leaving) _duel = null;
             switch (_state)
             {
                 case Phase.Challenging:
@@ -242,6 +256,22 @@ namespace Games.Core.Battle.Net
                     else Surrender();
                     break;
             }
+        }
+
+        // Server chỉ mở khiêu chiến cho người không ở trong trận; lúc đang chờ thách đấu quái thì trận quái mở sau sẽ bị từ chối, nên
+        // khiêu chiến cũng chỉ nhận ở Idle (còn lại thì bỏ chạy như trận mở muộn).
+        void OnDuelStart(DuelStartInfo d)
+        {
+            if (_state != Phase.Idle)
+            {
+                _send(Opcodes.C2S.Flee, BattleMessages.Flee());
+                return;
+            }
+            _duel = d;
+            _offer = d.Battle;
+            _held.Clear();
+            if (DuelOffered != null) DuelOffered(d);
+            else Surrender();
         }
 
         void OnOutcome(BattleOutcomeInfo o)

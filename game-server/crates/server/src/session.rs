@@ -55,6 +55,8 @@ pub struct Shared {
     /// Đổi Xu của Điểm năng động đếm suất rồi đổi dưới khoá này (một server), nên cả server không quá `slots` mỗi tuần
     /// (`handlers/elder.rs`, docs/rules/activity.md).
     pub(crate) activity: Arc<tokio::sync::Mutex<()>>,
+    /// Lời mời và trận Khiêu chiến đang đánh của cả server (`handlers/arena/`, docs/rules/arena.md).
+    pub(crate) duels: Arc<crate::handlers::arena::Duels>,
 }
 
 impl Shared {
@@ -93,6 +95,7 @@ impl Shared {
             clock: common::time::now_ms,
             history: Arc::new(crate::history::Recorder::default()),
             activity: Arc::new(tokio::sync::Mutex::new(())),
+            duels: Arc::default(),
         }
     }
 
@@ -199,6 +202,15 @@ pub(crate) struct Conn {
     pub(crate) held: Option<Holdings>,
     /// Hộp thoại NPC đang mở (`npc_menu`): TalkNpc đặt, NpcChoose đi tiếp hay xoá.
     pub(crate) npc_menu: Option<game_core::npc_menu::Open>,
+    /// Trận Khiêu chiến đang đánh (`handlers/arena/`); trận với quái ở `fight`.
+    pub(crate) duel: Option<crate::handlers::arena::Link>,
+}
+
+impl Conn {
+    /// Đang trong một trận: với quái hay Khiêu chiến.
+    pub(crate) fn in_battle(&self) -> bool {
+        self.fight.is_some() || self.duel.is_some()
+    }
 }
 
 pub(crate) struct Fight {
@@ -286,7 +298,9 @@ pub fn enter(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
 }
 
 pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
+    let char_id = conn.character_id;
     crate::handlers::fight::abandon(shared, conn, peer).await;
+    crate::handlers::arena::abandon(shared, conn, peer).await;
     if let (Some(id), Some(pos)) = (conn.character_id, conn.pos) {
         if pos.dirty {
             let r = shared
@@ -312,6 +326,9 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
     conn.held = None;
     // Bỏ phiên sau khi đã lưu: kết nối mới của cùng nhân vật chờ việc này mới đọc nhân vật.
     conn.session = None;
+    if let Some(id) = char_id {
+        crate::handlers::arena::left(shared, id);
+    }
 }
 
 /// `f` từ chối thì bỏ thay đổi của nó, gửi Notice với câu từ chối và trả `None`.

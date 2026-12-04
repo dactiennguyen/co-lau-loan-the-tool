@@ -14,7 +14,7 @@ namespace Games.UI.Screens
     {
         readonly RectTransform _root, _top, _bottom, _topContent, _bottomContent;
         readonly int _panelX, _panelY;
-        readonly CharacterRig _rig;
+        readonly CharacterRig _rig, _rival;
         readonly FxView _mob;
         readonly FxAction _mobIdle;
         readonly bool _mobFlip;
@@ -40,9 +40,19 @@ namespace Games.UI.Screens
 
             _rig = Hero(mine, BoxX(mineTop), player, options, mineTop);
             Texts(mine, mineTop, player?.name ?? "", player?.element ?? -1, player?.level ?? 1, null);
-            (_mob, _mobIdle) = Mob(theirs, BoxX(!mineTop), target, mobSheet);
+            // Khiêu chiến: đối thủ là người chơi, vẽ như mình (đứng, quay về phía mình), không có dòng IQ [Chưa đo: hộp VS của game gốc
+            // khi khiêu chiến chưa chụp].
+            if (target.Rival != null)
+            {
+                _rival = Hero(theirs, BoxX(!mineTop), target.Rival, options, !mineTop);
+                Texts(theirs, !mineTop, target.Name, target.Element, target.Level, null);
+            }
+            else
+            {
+                (_mob, _mobIdle) = Mob(theirs, BoxX(!mineTop), target, mobSheet);
+                Texts(theirs, !mineTop, target.Name, target.Element, target.Level, BattleVsSpec.Iq + BattleIq.Name(target.Iq));
+            }
             _mobFlip = !mineTop;
-            Texts(theirs, !mineTop, target.Name, target.Element, target.Level, BattleVsSpec.Iq + BattleIq.Name(target.Iq));
 
             _sparkX = (width - BattleVsSpec.MidSize) / 2 + BattleVsSpec.MidSize / 2;
             _sparkY = _panelY + BattleVsSpec.MidDrop + BattleVsSpec.MidSize / 2;

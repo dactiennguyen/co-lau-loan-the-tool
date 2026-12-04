@@ -60,6 +60,15 @@ pub enum Action {
     GiftCode,
     /// "Nhiệm vụ hàng ngày" của NPC trong `[daily]`: menu nhiệm vụ ngày trong cùng hộp thoại (như `s2c/57` của game gốc).
     Daily,
+    /// Dòng `enter_label` của `[arena] enter_npc`: tới Đấu Trường (docs/rules/arena.md#vào-và-ra).
+    ArenaEnter,
+    /// Dòng `leave_label` của `[arena] leave_npc`: rời Đấu Trường.
+    ArenaLeave,
+    /// Dòng `rules_label` / `reward_label` của `[arena] judge_npc`: lời Luật / Thưởng với một nút OK (game gốc: `s2c/0`).
+    ArenaRules,
+    ArenaReward,
+    /// Dòng "Đóng" của NPC nào cũng vậy: đóng hộp thoại (game gốc DT1: các hộp có dòng Đóng).
+    Close,
 }
 
 // Ba chữ dưới đây là chữ của dòng `[[npc.menu]]` trong world.toml (nội dung game) mà `action` so để nhận ra việc server
@@ -71,6 +80,8 @@ pub const LUONG_LABEL: &str = "Đổi lượng";
 pub const GIFT_LABEL: &str = "Mã quà tặng";
 /// Chữ của dòng Nhiệm vụ hàng ngày (game gốc, G1).
 pub const DAILY_LABEL: &str = "Nhiệm vụ hàng ngày";
+/// Chữ của dòng đóng hộp thoại (game gốc, DT1).
+pub const CLOSE_LABEL: &str = "Đóng";
 
 /// Bấm một nút thì ra gì.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -186,6 +197,24 @@ pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
     }
     if cat.daily.npc != 0 && cat.daily.npc == npc_id && label == DAILY_LABEL {
         return Some(Action::Daily);
+    }
+    let r = &cat.arena;
+    if r.enabled() {
+        if r.enter_npc == npc_id && label == r.enter_label {
+            return Some(Action::ArenaEnter);
+        }
+        if r.leave_npc == npc_id && label == r.leave_label {
+            return Some(Action::ArenaLeave);
+        }
+        if r.judge_npc == npc_id && label == r.rules_label {
+            return Some(Action::ArenaRules);
+        }
+        if r.judge_npc == npc_id && label == r.reward_label {
+            return Some(Action::ArenaReward);
+        }
+    }
+    if label == CLOSE_LABEL {
+        return Some(Action::Close);
     }
     None
 }

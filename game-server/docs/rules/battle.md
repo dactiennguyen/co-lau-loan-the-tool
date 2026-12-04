@@ -289,6 +289,16 @@ Mỗi `[[spawn]]` là một con đứng ở (x, y). Người dùng chốt 04/12:
 
 Trạng thái quái to giữ trong bộ nhớ server (`mobs`), tắt server thì mọi con hồi sinh.
 
+## Người đánh người
+
+Trận Khiêu chiến ở Đấu Trường ([arena.md](arena.md)) là trận `Battle::pvp`: bên `Player` là người mời, bên `Mob` là người được
+mời, cả hai là người chơi vào trận với máu đầy.
+
+- Đòn 3 kiếm theo `pvp::pvp_hit3` (`crates/core/src/battle/pvp.rs`, [Chưa đo đủ]), không theo `hit3`: công thức đánh quái không
+  khớp hai trận đo ([arena.md](arena.md#sát-thương)). Hụt, chí mạng, nộ, kỹ năng, hiệu ứng như trận quái.
+- Không cộng % sát thương lên quái (`vs_mob`), không tích EXP, Xu từ viên giọt nước, sao, vàng.
+- Mỗi người nhận gói trận nhìn từ phía mình: `Battle::mirrored` đổi hai bên (cả lượt, hiệu ứng, bên vừa đi), bàn giữ nguyên.
+
 ## Thách đấu
 
 Client gửi Challenge (mã spawn) khi nhát chém trên bản đồ chạm quái. Server mở trận khi nhân vật cùng bản đồ và **cách đường của quái**

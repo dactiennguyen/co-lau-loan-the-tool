@@ -22,7 +22,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         return bad_layout(w, "LuckyFlip").await;
     }
     // Mọi lần bấm đều có LuckyResult để client hết chờ (cả khi từ chối trước khi lật).
-    if conn.fight.is_some() {
+    if conn.in_battle() {
         let text = crate::text::tr(&CommonError::InBattle);
         notice(w, &text).await?;
         return send(w, s2c::LUCKY_RESULT, &refused_body(mode, cell, &text)).await;

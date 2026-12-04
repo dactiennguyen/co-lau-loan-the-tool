@@ -79,6 +79,18 @@ Luật làm sạch, độ dài, tần suất ở [chat.md](chat.md). Đường �
 - Kênh lạ là sai giao thức: đóng kết nối. Tin trống, dài quá, gửi quá nhanh: chỉ Notice.
 - **Tin của server** (kênh 2, mã người gửi 0): `Presence::announce`, làm sạch như chat nhưng dài quá thì cắt chứ không bỏ. Khi chạy `cargo run`, gõ một dòng vào terminal của server là gửi tới mọi người đang trong game; chạy nền thì server bỏ qua `SIGTTIN` và thôi đọc stdin.
 
+## Khiêu chiến giữa hai kết nối
+
+Lời mời và trận Khiêu chiến ([arena.md](arena.md#server-làm-thế-nào)) không có task riêng: lời mời của cả server ở `Shared::duels`
+(một khoá, không `.await` dưới khoá), trận là `Arc<Duel>` có khoá riêng mà cả hai kết nối cùng giữ. Mọi gói của trận đi qua
+`presence.send_to` tới cả hai, nên người chơi ở kết nối nào cũng nhận theo cùng một thứ tự với cùng `seq`.
+
+- Tìm người được mời theo tên: `Presence::find_by_name` (người đang trong game); cấp, bản đồ, khu, đang đánh lấy từ `PlayerInfo`.
+- Người được mời gắn trận vào kết nối của mình lúc đồng ý; người mời gắn ở đầu vòng của `router` (`arena::adopt`) sau khi gói
+  DuelStart đánh thức kết nối của họ. Trong lúc chờ đó tên người mời đã nằm trong `fighting`, nên không ai mời được họ.
+- Trong trận cả hai có cờ trong trận (`PlayerUpdate`), như trận quái.
+- Rời game, bị đẩy ra giữa trận: `leave_game` gọi `arena::abandon` (tính đầu hàng) sau `fight::abandon`.
+
 ## Khoá
 
 - `Presence` là một khoá chung; dưới khoá không có `.await` và không chờ kênh nào.

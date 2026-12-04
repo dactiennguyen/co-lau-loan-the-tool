@@ -172,9 +172,7 @@ namespace Games
             foreach (ItemRow row in _ch.Equipment)
             {
                 ItemStack it = Stack(row, _ch.DurabilityOf(DurabilityRow.Worn, row.Slot));
-                ItemDef d = Cat?.Get(it.ItemId);
-                int kind = d != null ? ItemCatalog.EquipKind(d.type) : -1;
-                if (kind < 0 && row.Slot >= 0 && row.Slot < FallbackKind.Length) kind = FallbackKind[row.Slot];
+                int kind = WornKind(row, it);
                 if (kind < 0 || kind >= s.Equipped.Length) continue;
                 s.Equipped[kind] = it;
                 _wornSlot[kind] = row.Slot;
@@ -196,6 +194,15 @@ namespace Games
             foreach (EffectRow e in rows)
                 list.Add(new HudState.TimedEffect { Kind = e.Kind, MsLeft = e.MsLeft > long.MaxValue ? long.MaxValue : (long)e.MsLeft });
             s.SetEffects(list);
+        }
+
+        /// <summary>Ô của bảng nhân vật (<c>HudState.Equipped</c>) cho món đang mặc <paramref name="row"/>; −1 khi không biết.</summary>
+        internal static int WornKind(ItemRow row, ItemStack it)
+        {
+            ItemDef d = Cat?.Get(it.ItemId);
+            int kind = d != null ? ItemCatalog.EquipKind(d.type) : -1;
+            if (kind < 0 && row.Slot >= 0 && row.Slot < FallbackKind.Length) kind = FallbackKind[row.Slot];
+            return kind;
         }
 
         internal static ItemStack Stack(ItemRow row, DurabilityRow? durability)

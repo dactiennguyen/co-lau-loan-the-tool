@@ -91,6 +91,10 @@ sổ (Mã quà tặng). Menu đang mở nhớ thêm loại menu con đó (`Open:
 | Mã quà tặng | chữ "Mã quà tặng", NPC nào cũng được (GiftCode gửi ở đâu cũng được, không cần NPC) | không có: server gửi GiftCodeOpen (S2C 124, rỗng) rồi NpcClose, đóng menu. Client đóng hộp thoại, mở cửa sổ Phúc lợi ở tab Giftcode; nhập mã là GiftCode như cũ ([giftcode.md](giftcode.md)) | — |
 | Nhiệm vụ hàng ngày | chữ "Nhiệm vụ hàng ngày", NPC là `npc` của `[daily]` | "Hôm nay con đã nhận N/3 nhiệm vụ hàng ngày." với các nút của `daily::menu`: Nhận nhiệm vụ; hay Hủy nhiệm vụ hiện tại; đủ tiến độ thì Hoàn thành nhiệm vụ, Hủy nhiệm vụ hiện tại ([daily.md](daily.md)) | làm ngay (`daily::act`), không hỏi lại, menu đóng (game gốc G1, NP1). Nhận: Notice "Nhận nhiệm vụ hàng ngày thành công." rồi DailyQuest; Hủy: Notice "Hủy nhiệm vụ thành công" rồi DailyQuest không giữ; Hoàn thành: DailyQuest vừa trả, CharacterInfo, rồi NpcClose (game gốc không có lời báo); không làm được (đã đủ 3/3…): Notice |
 
+| Vào Đấu Trường / Rời Đấu Trường | chữ `enter_label` của `enter_npc` / `leave_label` của `leave_npc` trong `[arena]` | không có: NpcClose rồi sang bản đồ như qua cổng (Map, Players…) ([arena.md](arena.md#map-và-npc)) | — |
+| Luật / Thưởng | chữ "Luật" / "Thưởng", NPC là `judge_npc` | NpcSay chữ dài của `rules_text` / `reward_text` với một nút OK; OK đóng hộp | — |
+| Đóng | chữ "Đóng", NPC nào cũng được | không có: NpcClose (game gốc tự đóng hộp ở client) | — |
+
 Game gốc chỉ gửi `s2c/1224` cho Mã quà tặng; NpcClose theo sau là của bản làm lại, để client chưa biết GiftCodeOpen không
 kẹt hộp chờ. Tương tự, Hoàn thành nhiệm vụ của game gốc không có `s2c/1256`, nên server thêm NpcClose khi việc không có
 Notice nào. Gói DailyMenu 60 / DailyAction 61 vẫn còn cho client nào muốn cửa sổ riêng; client Unity đi qua NpcChoose.

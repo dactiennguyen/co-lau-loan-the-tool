@@ -32,6 +32,10 @@ pub mod open {
     pub use crate::packets::open::client::*;
 }
 
+pub mod arena {
+    pub use crate::packets::arena::client::*;
+}
+
 pub mod auto {
     pub use crate::packets::auto::client::*;
 }
@@ -58,6 +62,10 @@ pub mod friends {
 
 pub mod giftcode {
     pub use crate::packets::giftcode::client::*;
+}
+
+pub mod social {
+    pub use crate::packets::social::client::*;
 }
 
 pub mod zones {

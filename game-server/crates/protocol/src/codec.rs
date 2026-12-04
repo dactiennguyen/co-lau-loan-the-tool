@@ -99,4 +99,10 @@ impl<'a> Reader<'a> {
     pub fn done(&self) -> bool {
         self.at == self.buf.len()
     }
+    /// Phần chưa đọc (gói lồng bố cục của gói khác ở đuôi, như DuelStart chứa BattleStart); đọc hết luôn.
+    pub fn rest(&mut self) -> &'a [u8] {
+        let s = &self.buf[self.at..];
+        self.at = self.buf.len();
+        s
+    }
 }

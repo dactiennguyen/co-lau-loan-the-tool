@@ -286,7 +286,7 @@ chơi: [docs/rules/i18n.md](docs/rules/i18n.md).
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200, 210) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200, 210, 230–232) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng), giờ `now` nếu cần và `&mut Outcome`; trả `Result<_, GameError>`. Không gọi mạng hay database, không ghép câu.
    - `messages.rs`: `FriendsError` (từ chối) và `FriendsNotice` (thông báo), cài `Msg` với khoá `friends.*`; thêm vào `GameError` / `Notice` (`crates/core/src/action/`). Câu ở `crates/i18n/locales/friends/vi.toml`; thêm enum vào `all_messages()` của `crates/i18n/src/tests.rs`. Mẫu: `inventory/messages.rs`.
@@ -320,7 +320,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 
 | Opcode | Tên | Dữ liệu |
 |---|---|---|
-| 1 | Hello | `u16 phiên bản giao thức` (= 4; 2 từ khi NpcSay có nút, 3 từ khi bản ghi món có chỉ số món, 4 từ khi cổng trong Map có hình). Phải là gói đầu tiên. Client cũ hơn: Error "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 4)" |
+| 1 | Hello | `u16 phiên bản giao thức` (= 5; 2 từ khi NpcSay có nút, 3 từ khi bản ghi món có chỉ số món, 4 từ khi cổng trong Map có hình, 5 từ khi có Khiêu chiến ở Đấu Trường, Xem thông tin, Chặn chat, Báo cáo 230–232). Phải là gói đầu tiên. Client cũ hơn: Error "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 5)" |
 | 2 | Register | `str tên đăng nhập, str mật khẩu, str nhập lại, str họ và tên, str ngày sinh (yyyy-MM-dd), str email (chỉ Gmail)` |
 | 3 | Login | `str tên đăng nhập, str mật khẩu` |
 | 4 | Ping | `u32 số bất kỳ` |
@@ -397,6 +397,11 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 181 | ZoneSwitch | `u8 khu`: đổi khu trong cùng bản đồ. Được: Zone, Mobs, Players, GroundList (khi có đồ). Không (đầy, đang ở đó, không có khu): chỉ Notice. Không trong trận |
 | 200 | LuckyFlip | `u8 chế độ (0 Chọn: 1 lượt, 1 Lật x10: 10 lượt), u8 ô (0–8)` (như `c2s/1189` của game gốc): lật hình may mắn, mỗi lượt trừ một Vé may mắn (món 39) trong túi. Được: LuckyResult, CharacterInfo, BagSlots (Notice "… Đã dừng sau N lượt" khi Lật x10 dừng sớm vì túi hay ví đầy). Không (thiếu vé, ô lạ, đủ lượt trong ngày, sự kiện tắt, túi đầy ở lượt đầu): Notice rồi LuckyResult không được, không mất gì. Không trong trận. Xem [Lật hình may mắn](docs/rules/lucky.md) |
 | 210 | Auto | tự động đánh quái (như `c2s/1276` của game gốc): `u8 loại`; 0 mở cửa sổ (hết gói); 1 bắt đầu `u16 n, n × u32 mã loại quái, u8 cờ` (bit 0 có kỹ năng tự dùng, bit 1 dùng bình máu); 2 dừng `u8 lý do` (0 bấm Dừng hay tạm dừng, 1 dừng có lời báo, 2 bấm "Tự chơi" trong trận). Luôn trả AutoStatus cùng loại; bắt đầu bị từ chối (chưa chọn quái, thiếu cấp, quái không ở bản đồ này, hết giờ, đang trong trận) thì mã khác 0 và lời, không có Notice. Xem [Tự động](docs/rules/auto.md) |
+| 220 | DuelInvite | khiêu chiến tự do (như `c2s/16` của game gốc): `str tên người được mời, u8 cho xem, u8 không dùng kỹ năng`. Chỉ trong Đấu Trường, cả hai từ cấp 10, cùng khu; mời lại cùng người phải cách 30 giây. Được thì người được mời nhận DuelInvited, người mời không nhận gì (client tự báo "Đã gửi lời mời khiêu chiến tới …"); không được thì Notice. Không trong trận. Xem [Đấu Trường](docs/rules/arena.md) |
+| 221 | DuelAnswer | trả lời lời mời (như `c2s/17`): `u64 mã lời mời, u8 đồng ý`. Từ chối: người mời nhận DuelRefused. Đồng ý: cả hai nhận DuelStart. Quá 20 giây hay không còn: Notice "Lời mời giao chiến đã hết hạn" |
+| 230 | PlayerInfo | `u64 mã nhân vật`: bảng "Thông tin" của người khác (như `c2s/9` byte 0x6b). Luôn trả PlayerInfo. Dùng được trong trận. Xem [Người chơi khác](docs/rules/social.md) |
+| 231 | ChatBlock | `u8 lệnh` (0 danh sách, 1 chặn, 2 bỏ chặn), lệnh 1, 2 thêm `u64 mã nhân vật` (như `c2s/1284`). Luôn trả ChatBlocks; chặn lại, bỏ chặn người chưa chặn không lỗi. Dùng được trong trận |
+| 232 | Report | `u64 mã nhân vật, u8 lý do` (0 Khác, 1 Spam, 2 Xúc phạm, 3 Lừa đảo; như `c2s/1285`). Được thì người đó vào danh sách chặn (không gửi ChatBlocks). Luôn trả ReportResult. Dùng được trong trận |
 
 ### Server → Client
 
@@ -486,6 +491,12 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 181 | Zone | `u16 bản đồ, u8 khu, u8 số khu`: khu đang đứng. Gửi ngay sau Map (vào game, qua cổng) và sau khi đổi khu; client bỏ người, quái, đồ trên đất của khu cũ |
 | 200 | LuckyResult | trả lời LuckyFlip (như `s2c/1189`): `u8 được, u8 chế độ, u8 ô, u8 n, n ×` **thẻ** (9 thẻ của lưới lượt cuối; 0 khi không được), `u8 m, m ×` **thẻ** (quà đã nhận, mỗi lượt một), `str chữ` ("Bạn nhận được: Xu khóa x1.500, Đá cấp 5 x2"; không được thì là lời từ chối). **Thẻ**: `u32 mã món (tiền 40–42), str tên, u32 số lượng, u8 khoá` |
 | 210 | AutoStatus | giờ tự động (như `s2c/1276`): `u8 loại (0 mở, 1 bắt đầu, 2 dừng, 100 server tự gửi), u8 mã (0 được), str lời, u8 đang chạy, u64 còn lại ms, u64 đã dùng miễn phí hôm nay ms, u64 hạn miễn phí mỗi ngày ms, u16 cấp mở`. Server tự gửi (loại 100) khi hết giờ (lời "Đã hết giờ tự động, …", đang chạy 0), qua 0:00 lúc đang chạy, rời bản đồ lúc đang chạy (không lời), dùng Bùa Tự Động |
+| 220 | DuelInvited | lời mời khiêu chiến (như `s2c/17`): `u64 mã lời mời, u64 mã người mời, str tên, u16 cấp, u32 thắng, u32 thua, u8 cho xem, u8 không dùng kỹ năng, u16 giây còn lại`. Client tự từ chối khi hết giờ |
+| 221 | DuelRefused | người được mời từ chối (như `s2c/16`): `str tên`. Client báo "… từ chối lời mời khiêu chiến của bạn!" |
+| 222 | DuelStart | trận khiêu chiến mở, gửi cả hai: `u64 mã trận`, đối thủ như một người của Players, `u8 không dùng kỹ năng, u8 cho xem`, rồi đúng bố cục BattleStart (mã spawn 0, mã quái 0, tên, cấp, hệ của đối thủ, hình 0) nhìn từ phía người nhận (mình là bên 0). Sau đó là gói trận thường (BattleTurn, BattleCast, BattleSkip, BattleEnd), cũng nhìn từ phía người nhận; nước, kỹ năng, Flee gửi như trận quái. BattleEnd: 0 EXP, 0 Xu; người đầu hàng nhận kết quả 2, người kia 1 |
+| 230 | PlayerInfo | `u64 mã, u8 có`; 0: người đó không trong game, hết gói. 1: `str tên, u8 hệ, u16 cấp, 6 × u8 ngoại hình, u32 máu, u32 máu tối đa, u64 kinh nghiệm, u64 kinh nghiệm lên cấp, 4 × u32 tiềm năng gốc, 4 × u32 phần đồ cộng` (Cường Lực, Thân Pháp, Nội Lực, Thể Lực), `u32 tấn công, u32 phòng thủ, u32 chính xác, u32 né tránh, u32 chí mạng`, đuôi đồ của bản ghi người chơi trong Players (50), rồi đồ đang mặc như Equipment |
+| 231 | ChatBlocks | `u8 lệnh (dội lại), u8 kết quả (0 được), str lời (rỗng khi được), u16 n, n × {u64 mã, str tên}`: cả danh sách chặn sau lệnh, theo tên |
+| 232 | ReportResult | `u8 kết quả (0 được), str lời (rỗng khi được)` |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
@@ -495,7 +506,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210 khi chưa vào game;
+- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210, 230–232 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210, 230–232 khi chưa vào game;
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 60 giây không nhận gói nào (client Unity gửi Ping mỗi 2 giây ngoài bản đồ, mỗi 30 giây trên bản đồ, như game gốc);
 - sai mật khẩu 5 lần trong một kết nối;
@@ -518,6 +529,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Nhiều người chơi: danh sách, PlayerMove, mỗi nhân vật một kết nối | [multiplayer.md](docs/rules/multiplayer.md) |
 | Chat | [chat.md](docs/rules/chat.md) |
 | Bạn bè, chat riêng | [friends.md](docs/rules/friends.md) |
+| Xem thông tin, chặn chat, báo cáo người chơi khác | [social.md](docs/rules/social.md) |
 | Khu của bản đồ: 100 khu, 20 người mỗi khu, quái và đồ riêng từng khu | [zones.md](docs/rules/zones.md) |
 | Trận match-3, sát thương, kỹ năng trong trận, phần thưởng | [battle.md](docs/rules/battle.md) |
 | Boss nhiều người | [boss.md](docs/rules/boss.md) |
@@ -536,6 +548,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Mã quà tặng | [giftcode.md](docs/rules/giftcode.md) |
 | Đập trứng, mở rương: phí, bảng quà đo | [open.md](docs/rules/open.md) |
 | Lật hình may mắn: Vé may mắn, lưới 9 ô, Lật x10, bảng quà project chốt | [lucky.md](docs/rules/lucky.md) |
+| Đấu Trường (M29, NPC 168–170) và Khiêu chiến: lời mời, hết hạn, chờ mời lại, trận người đánh người, thắng thua | [arena.md](docs/rules/arena.md) |
 | Điểm năng động của Hương Lão: điểm tuần, Đổi Xu một lần mỗi tuần, 500 suất | [activity.md](docs/rules/activity.md) |
 | Tự động đánh quái: giờ miễn phí mỗi ngày, Bùa Tự Động, cấp mở, đếm giờ khi chạy | [auto.md](docs/rules/auto.md) |
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
@@ -556,7 +569,7 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): đồ rơi, cửa hàng, sự kiện và lịch sửa lúc chạy, lưu trong database (30/11); còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), sửa lúc chạy các mục khác của world.toml (quái, nhiệm vụ), thống kê đồ rơi thật, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).
 6. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
 7. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.
-8. Nhiều người chơi: bạn bè và chat riêng đã có ([Bạn bè](docs/rules/friends.md)); còn lọc từ cấm, chặn chat; báo người cùng khu khi quái bị đánh, chết, hồi sinh. Chia khu đã có ([Khu](docs/rules/zones.md)).
+8. Nhiều người chơi: bạn bè và chat riêng đã có ([Bạn bè](docs/rules/friends.md)); chặn chat, báo cáo, xem thông tin người khác đã có ([Người chơi khác](docs/rules/social.md)); còn lọc từ cấm; báo người cùng khu khi quái bị đánh, chết, hồi sinh. Chia khu đã có ([Khu](docs/rules/zones.md)).
 9. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; 
 10. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
 11. Hòm thư, gửi thư giữa người chơi, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)), mã quà tặng (đã có, [Mã quà tặng](docs/rules/giftcode.md)), thư quà đạt cấp (đã có, [Hòm thư](docs/rules/mail.md#thư-quà-đạt-cấp)): đo trên game gốc các lời từ chối khi gửi thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.

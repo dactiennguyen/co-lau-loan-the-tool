@@ -69,11 +69,13 @@
    "name": "Vệ Binh Lê Dũng",
    "sheet": 110330,
    "portrait": 110331,
-   "text": "Xin chào",
+   "text": "Ngươi muốn về doanh trại của sứ quân hay vào Đấu Trường?",
    "options": [
-    "OK"
+    "Vào doanh trại",
+    "Vào Đấu Trường",
+    "Đóng"
    ],
-   "measured": false
+   "measured": true
   },
   {
    "id": 115,
@@ -564,6 +566,46 @@
     "OK"
    ],
    "measured": false
+  },
+  {
+   "id": 168,
+   "name": "Lôi Đài Quan",
+   "sheet": 110360,
+   "portrait": 110361,
+   "text": "Báo danh để được ghép với đối thủ cùng bậc. Thắng nhiều để lên hạng tuần.",
+   "options": [
+    "Báo danh",
+    "Rời hàng chờ",
+    "Điểm của tôi",
+    "Bảng xếp hạng",
+    "Danh sách trận đấu",
+    "Luật và Thưởng"
+   ],
+   "measured": true
+  },
+  {
+   "id": 169,
+   "name": "Thương nhân Lôi Đài",
+   "sheet": 110370,
+   "portrait": 110371,
+   "text": "Lệnh bài Lôi Đài đổi được vật phẩm ở đây.",
+   "options": [
+    "Cửa hàng Lôi Đài",
+    "Đóng"
+   ],
+   "measured": true
+  },
+  {
+   "id": 170,
+   "name": "Người Dẫn Đường",
+   "sheet": 110380,
+   "portrait": 110381,
+   "text": "Ngươi muốn rời Đấu Trường?",
+   "options": [
+    "Rời Đấu Trường",
+    "Đóng"
+   ],
+   "measured": true
   }
  ],
  "maps": [

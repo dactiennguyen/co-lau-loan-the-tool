@@ -8,6 +8,7 @@ use game_core::action::{CommonError, GameError, Msg, Notice, ProtocolError};
 use game_core::action::{CommonNotice, List, Name};
 use game_core::activity::{ActivityError, ActivityNotice};
 use game_core::admin::{AdminError, AdminText};
+use game_core::arena::{ArenaError, ArenaText};
 use game_core::auto::AutoError;
 use game_core::battle::{BattleError, BattleNotice};
 use game_core::boss::{BossError, BossNotice, BossText};
@@ -36,6 +37,7 @@ use game_core::ranking::RankingLabel;
 use game_core::rules::{AccountError, WebError};
 use game_core::shops::{ShopsError, ShopsNotice};
 use game_core::smith::{SmithDone, SmithError, SmithLine};
+use game_core::social::SocialError;
 use game_core::travel::TravelError;
 use game_core::wallet::Currency;
 use game_core::welfare::GiftPart;
@@ -76,6 +78,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<GiftCodeNotice>(&mut v);
     each::<FriendsError>(&mut v);
     each::<FriendsNotice>(&mut v);
+    each::<SocialError>(&mut v);
     each::<ChatError>(&mut v);
     each::<ZonesError>(&mut v);
     each::<SmithError>(&mut v);
@@ -88,6 +91,8 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<BossText>(&mut v);
     each::<LuyenNgucError>(&mut v);
     each::<LuyenNgucNotice>(&mut v);
+    each::<ArenaError>(&mut v);
+    each::<ArenaText>(&mut v);
     each::<AutoError>(&mut v);
     each::<DailyError>(&mut v);
     each::<DailyNotice>(&mut v);
@@ -824,6 +829,24 @@ fn texts_unchanged() {
         (
             Box::new(LuyenNgucNotice::NeedRing { floor: 4 }),
             "Cần đeo Nhẫn Luyện Ngục 4 trở lên còn độ bền để đánh quái ở đây",
+        ),
+        // arena
+        (
+            Box::new(ArenaError::Wait { secs: 6 }),
+            "Vui lòng chờ 6 giây để mời lại người này",
+        ),
+        (
+            Box::new(ArenaError::LowLevel { level: 10 }),
+            "Cần đạt cấp 10 để khiêu chiến",
+        ),
+        (
+            Box::new(ArenaText::Watch {
+                a: s("Thanh Long"),
+                a_level: 35,
+                b: s("Bạch Hổ"),
+                b_level: 39,
+            }),
+            "[Đấu trường] Thanh Long (Lv.35) đang thi đấu với Bạch Hổ (Lv.39)",
         ),
         // auto
         (Box::new(AutoError::PickMobs), "Hãy chọn ít nhất một loại quái."),

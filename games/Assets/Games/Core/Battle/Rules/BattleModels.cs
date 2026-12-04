@@ -61,6 +61,8 @@ namespace Games.Core.Battle.Rules
         public bool Button = true;
         /// <summary>Mã spawn của con quái trong gói Mobs (chế độ Online; 0 ở Offline và khi tỷ thí với NPC).</summary>
         public uint Spawn;
+        /// <summary>Đối thủ là người chơi (Khiêu chiến ở Đấu Trường): ngoại hình và đồ để vẽ; null khi là quái, NPC.</summary>
+        public CharacterRecord? Rival;
     }
 
     public sealed class BattleItem

@@ -1887,6 +1887,11 @@ name = "Vệ Binh Lê Dũng"
 map = 1
 x = 1167
 y = 672
+text = "Ngươi muốn về doanh trại của sứ quân hay vào Đấu Trường?"
+[[npc.menu]]
+label = "Vào Đấu Trường"
+[[npc.menu]]
+label = "Đóng"
 
 [[npc]]
 id = 129
@@ -11283,6 +11288,128 @@ kind = "closed"
 look = "vortex"
 
 # ---- Bản đồ thế giới: hết ----
+
+# ---- Đấu Trường (viết tay; docs/rules/arena.md, docs/app/events/20-dau-truong.md) ----
+# M29 Đấu Trường: lưới 64 × 22 ô của s2c/11 (DT1, data/maps/M29.bin). Không cổng, không quái. Vào, ra bằng NPC (`[arena]`),
+# không có trên Bản đồ thế giới (game gốc: thứ tự bản đồ 28, không phải một dòng của "M99").
+[[map]]
+id = 29
+name = "Đấu Trường"
+width = 2048
+height = 704
+
+# Ba NPC của M29, chỗ = bản ghi s2c/11 (góc trên-trái ô) [Đo DT1].
+[[npc]]
+id = 168
+name = "Lôi Đài Quan"
+map = 29
+x = 800
+y = 512
+text = "Báo danh để được ghép với đối thủ cùng bậc. Thắng nhiều để lên hạng tuần."
+# Năm dòng đầu là Đấu Trường xếp hạng (báo danh, hàng chờ, điểm, bảng xếp hạng, danh sách trận): bản này chưa có, báo
+# "chưa mở" như mọi việc chưa có. "Luật", "Thưởng", "Đóng" do `[arena]` làm.
+[[npc.menu]]
+label = "Báo danh"
+[[npc.menu]]
+label = "Rời hàng chờ"
+[[npc.menu]]
+label = "Điểm của tôi"
+[[npc.menu]]
+label = "Bảng xếp hạng"
+[[npc.menu]]
+label = "Danh sách trận đấu"
+[[npc.menu]]
+label = "Luật và Thưởng"
+text = "Ngươi muốn xem luật hay phần thưởng của Đấu trường?"
+[[npc.menu.menu]]
+label = "Luật"
+[[npc.menu.menu]]
+label = "Thưởng"
+[[npc.menu.menu]]
+label = "Đóng"
+[[npc.menu]]
+label = "Đóng"
+
+# Cửa hàng Lôi Đài (tiền là vật phẩm 716 Lệnh bài Lôi Đài): chưa có, chưa đo lần mua nào; dòng báo "chưa mở".
+[[npc]]
+id = 169
+name = "Thương nhân Lôi Đài"
+map = 29
+x = 1568
+y = 512
+text = "Lệnh bài Lôi Đài đổi được vật phẩm ở đây."
+[[npc.menu]]
+label = "Cửa hàng Lôi Đài"
+[[npc.menu]]
+label = "Đóng"
+
+[[npc]]
+id = 170
+name = "Người Dẫn Đường"
+map = 29
+x = 480
+y = 512
+text = "Ngươi muốn rời Đấu Trường?"
+[[npc.menu]]
+label = "Rời Đấu Trường"
+[[npc.menu]]
+label = "Đóng"
+
+# Vào: dòng enter_label của enter_npc (Vệ Binh Lê Dũng, M1), không mất phí [Đo DT1]; tới chân (enter_x, enter_y) = điểm hiện
+# ra (384, 512) của s2c/11 M29 đổi sang chân như arrive của [world_map] (+8, +32). Ra: dòng leave_label của leave_npc, về
+# leave_map cạnh Vệ Binh [Đo DT1: về M1 cạnh Vệ Binh; chỗ chính xác chưa đo, đặt ở chân NPC 111].
+# Luật, Thưởng: dòng rules_label / reward_label của judge_npc, lời là s2c/0 nguyên văn (DT1, captures/arena-2026-12-04).
+# duel_level: "từ cấp 10" (Luật) và lời "Cần đạt cấp 10 để khiêu chiến" của client gốc. invite_secs: client gốc tự từ chối sau
+# 20 giây [Đo DT3]; cooldown_secs: "Vui lòng chờ N giây để mời lại người này" trong 30 giây [Đo DT3].
+[arena]
+map = 29
+enter_npc = 111
+enter_label = "Vào Đấu Trường"
+enter_x = 392
+enter_y = 544
+leave_npc = 170
+leave_label = "Rời Đấu Trường"
+leave_map = 1
+leave_x = 1183
+leave_y = 704
+judge_npc = 168
+rules_label = "Luật"
+reward_label = "Thưởng"
+duel_level = 10
+invite_secs = 20
+cooldown_secs = 30
+rules_text = """
+Trong Đấu Trường, từ cấp 10, chạm vào người chơi khác để khiêu chiến tự do. Trận cho xem sẽ được báo khắp nơi và hiện ở "Danh sách trận đấu".
+Đấu trường mở lúc 20:00-20:45 các ngày có phiên. Từ cấp 30, gặp Lôi Đài Quan để báo danh.
+Ghép với người cùng bậc cấp (30-50, 51-100, 101-150, 151+), điểm gần nhau. Bậc theo cấp hiện tại: lên bậc giữa tuần thì điểm và số trận tuần tính lại từ đầu ở bậc mới.
+Mỗi tuần bắt đầu 1.000 điểm, thắng cộng, thua trừ. Không dùng bình trong trận.
+Không sẵn sàng hoặc treo máy là thua và ra khỏi hàng. Kết thúc sớm: bên thắng không được điểm.
+Đánh đủ 3 trận một phiên nhận Xu khóa và Lệnh bài. Đủ 15 trận một tuần được xếp hạng, top 10 mỗi bậc nhận thưởng.
+Cần gặp ít nhất 5 đối thủ khác nhau trong tuần. Hạng k nhận Xu khi bậc có từ 2*k người được xếp hạng (Ví dụ để hạng 10 được nhận Xu thì phải có 2*10 = 20 người tham gia), ít hơn thì nhận Xu khóa."""
+reward_text = """
+Thưởng ngày: đánh đủ 3 trận trong một phiên, hết phiên nhận qua thư:
+- Bậc 30-50: 800 Xu khóa, 3 Lệnh bài
+- Bậc 51-100: 1.300 Xu khóa, 3 Lệnh bài
+- Bậc 101-150: 2.000 Xu khóa, 3 Lệnh bài
+- Bậc 151+: 2.800 Xu khóa, 3 Lệnh bài
+Mỗi ngày thêm 10 danh vọng.
+
+Thưởng tuần: chốt sau phiên thứ Bảy, cần đủ 15 trận và gặp ít nhất 5 đối thủ khác nhau. Top 10 mỗi bậc nhận Xu theo hạng:
+- Bậc 30-50: hạng 1 30.000 Xu, hạng 2 25.000 Xu, hạng 3 20.000 Xu, hạng 4-5 15.000 Xu, hạng 6-10 10.000 Xu
+- Bậc 51-100: hạng 1 50.000 Xu, hạng 2 40.000 Xu, hạng 3 30.000 Xu, hạng 4-5 25.000 Xu, hạng 6-10 20.000 Xu
+- Bậc 101-150: hạng 1 80.000 Xu, hạng 2 60.000 Xu, hạng 3 50.000 Xu, hạng 4-5 40.000 Xu, hạng 6-10 30.000 Xu
+- Bậc 151+: hạng 1 100.000 Xu, hạng 2 80.000 Xu, hạng 3 70.000 Xu, hạng 4-5 60.000 Xu, hạng 6-10 50.000 Xu
+Mọi bậc kèm Lệnh bài Lôi Đài và danh vọng:
+- Hạng 1: 40 Lệnh bài, 100 danh vọng
+- Hạng 2: 30 Lệnh bài, 60 danh vọng
+- Hạng 3: 20 Lệnh bài, 40 danh vọng
+- Hạng 4-5: 15 Lệnh bài, 30 danh vọng
+- Hạng 6-10: 10 Lệnh bài, 20 danh vọng
+Hạng 1 đến 3 còn có Kim Thạch (từ bậc 51-100 thêm Huyết Thạch), hạng 1 thêm trứng, kèm thẻ danh hiệu Đấu trường 7 ngày.
+Hạng k nhận Xu khi bậc có từ 2k người được xếp hạng, ít hơn thì nhận cùng số Xu khóa.
+Lệnh bài đổi vật phẩm ở Thương nhân Lôi Đài."""
+
+# ---- Đấu Trường: hết ----
 
 # ---- Cửa hàng của game gốc: sinh bằng tools/shops-from-docs.py, đừng sửa tay. Bắt đầu ----
 

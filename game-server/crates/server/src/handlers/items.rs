@@ -24,6 +24,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if !rd.done() {
                 return bad_layout(w, "UseItem").await;
             }
+            if conn.duel.is_some() {
+                // Khiêu chiến: không dùng bình (docs/rules/arena.md#trận).
+                return notice_with(w, &game_core::arena::ArenaError::NoPotion).await;
+            }
             if conn.fight.is_some() {
                 super::fight::use_item(w, shared, conn, peer, slot, seq).await?;
                 return Ok(());
@@ -111,7 +115,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return bad_layout(w, "OpenPanel").await;
             };
             // Trong trận thì bỏ qua, không báo: mở bảng không phải thao tác của người chơi cần trả lời.
-            if conn.fight.is_some() {
+            if conn.in_battle() {
                 return Ok(());
             }
             plain(w, shared, conn, peer, |cat, p, out| {

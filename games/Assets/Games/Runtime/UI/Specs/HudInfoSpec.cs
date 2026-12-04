@@ -73,6 +73,8 @@ namespace Games.UI.Specs
             public const float PortraitY = 290;
             public const float NoExpShift = 11;
             public const bool Mirrored = false;
+            // docs/app/player-menu-ui.md#chạm-để-mở-menu: sql.a(IIII) 0x1d4b054 bỏ góc dưới phải dy ≥ 76, dx > 73 của khung 248 × 100.
+            public const float TapNotchTop = 76, TapNotchLeft = 73;
         }
 
         // docs/app/hud-windows.md#còn-mở-khung-nhân-vật

@@ -22,6 +22,9 @@ namespace Games.UI.Screens
             public long PeerId;
 
             public string PeerName = "";
+
+            /// <summary>Mã nhân vật người nói (0: server, tin của mình lúc Offline); tin của người bị chặn chat bị bỏ theo mã này.</summary>
+            public long SenderId;
         }
 
         public List<ChatLine> ChatLines = new List<ChatLine>();

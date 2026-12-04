@@ -3,6 +3,7 @@
 pub mod action;
 pub mod activity;
 pub mod admin;
+pub mod arena;
 pub mod auto;
 pub mod battle;
 pub mod boss;
@@ -38,6 +39,7 @@ pub mod rules;
 pub mod shops;
 pub mod sim;
 pub mod smith;
+pub mod social;
 pub mod stats;
 pub mod travel;
 pub mod tuning;

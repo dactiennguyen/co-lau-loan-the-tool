@@ -7,7 +7,7 @@ use game_core::model::{Account, BagItem, Character, Player};
 
 use crate::{
     ActivityStore, AdminStore, ConfigStore, FriendStore, GiftStore, HistoryStore, MailStore,
-    MarketStore, MetricsStore, RankingStore,
+    MarketStore, MetricsStore, RankingStore, SocialStore,
 };
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -23,7 +23,7 @@ pub enum StoreError {
     Backend(String),
 }
 
-/// Hòm thư, Chợ trời, Bảng xếp hạng, quản trị, cấu hình, bạn bè và lịch sử nằm trong `Store` để `Arc<dyn Store>` có đủ.
+/// Hòm thư, Chợ trời, Bảng xếp hạng, quản trị, cấu hình, bạn bè, chặn chat và lịch sử nằm trong `Store` để `Arc<dyn Store>` có đủ.
 pub trait Store:
     Send
     + Sync
@@ -37,6 +37,7 @@ pub trait Store:
     + HistoryStore
     + ActivityStore
     + MetricsStore
+    + SocialStore
 {
     fn find_account<'a>(
         &'a self,

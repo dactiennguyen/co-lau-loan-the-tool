@@ -199,7 +199,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             reply(w, auto::OPEN, auto::OK, "", &st).await
         }
         auto::START => {
-            if conn.fight.is_some() {
+            if conn.in_battle() {
                 let Some(a) = settle(w, shared, conn, peer).await? else {
                     return Ok(());
                 };

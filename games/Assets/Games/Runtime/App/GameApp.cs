@@ -233,6 +233,7 @@ namespace Games
             Services.Shop?.Reset();
             Services.Open?.Reset();
             Services.Friends?.Reset();
+            Services.Social?.Reset();
             Services.LuckyFlip?.Reset();
             Services.Auto?.Reset();
             Services.Smith?.Reset();

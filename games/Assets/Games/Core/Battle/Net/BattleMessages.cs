@@ -180,6 +180,14 @@ namespace Games.Core.Battle.Net
         public static BattleStartInfo Start(byte[] payload)
         {
             var r = new PacketReader(payload);
+            BattleStartInfo s = Start(r);
+            r.End();
+            return s;
+        }
+
+        /// <summary>Phần BattleStart đọc từ <paramref name="r"/> (cả đuôi của DuelStart), không kiểm hết gói.</summary>
+        internal static BattleStartInfo Start(PacketReader r)
+        {
             var s = new BattleStartInfo { Spawn = r.U32(), MobId = r.U32(), Name = r.Str(), Level = r.U16(), Element = r.U8(), Sprite = (int)r.U32() };
             s.Player = Side(r);
             s.Mob = Side(r);
@@ -187,7 +195,6 @@ namespace Games.Core.Battle.Net
             s.First = r.U8();
             s.Board = Board(r);
             s.Kind = r.U8();
-            r.End();
             return s;
         }
 

@@ -89,6 +89,15 @@ namespace Games.Core.Map
         public static (float x, float y) PlayerSwitchPoint(float feetX, float feetY) =>
             (feetX - PhysicsSpec.Width / 2, feetY - PhysicsSpec.Height + PhysicsSpec.HeadAi);
 
+        /// <summary>Điểm chạm (toạ độ bản đồ phía client) trúng người chơi đứng ở chân (<paramref name="feetX"/>, <paramref name="feetY"/>):
+        /// x ∈ [trái − 8, trái + 25], y ∈ [đỉnh − 16, đỉnh + 48], hai đầu đều tính.</summary>
+        public static bool PlayerTapHits(float x, float y, float feetX, float feetY)
+        {
+            float left = feetX - PhysicsSpec.Width / 2, top = feetY - PhysicsSpec.Height;
+            return x >= left - AttackSpec.Player.TapPadLeft && x <= left + PhysicsSpec.Width
+                && y >= top - AttackSpec.Player.TapPadTop && y <= top + PhysicsSpec.Height;
+        }
+
         public static int HeroLeft(float x) => (int)(x - PhysicsSpec.Width / 2);
         public static int HeroTop(float y) => (int)(y - PhysicsSpec.Height);
 

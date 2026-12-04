@@ -20,16 +20,18 @@ where
     let mut idle_at = Instant::now() + IDLE;
     let mut bucket = Bucket::new(&shared.limits.limits, Instant::now());
     loop {
+        handlers::arena::adopt(shared, conn).await;
         presence::update(shared, conn, None, None);
         handlers::welfare::watch(w, shared, conn).await?;
         let now_ms = common::time::now_ms();
         handlers::effects::watch(w, conn, now_ms).await?;
         handlers::auto::watch(w, shared, conn, peer).await?;
-        if conn.gear_stale && conn.fight.is_none() {
+        if conn.gear_stale && !conn.in_battle() {
             handlers::gear::refresh(w, shared, conn, peer).await?;
         }
         let turn_at = conn.fight.as_ref().and_then(|f| f.deadline);
-        let wake = [turn_at, presence::due(conn)]
+        let duel_at = handlers::arena::deadline(conn);
+        let wake = [turn_at, duel_at, presence::due(conn)]
             .into_iter()
             .flatten()
             .fold(idle_at, Instant::min);
@@ -52,6 +54,10 @@ where
                 handlers::fight::boss_over(w, shared, conn, peer).await?;
                 continue;
             }
+            _ = handlers::arena::ended(&mut conn.duel) => {
+                conn.duel = None;
+                continue;
+            }
             got = rx.recv() => got,
             _ = tokio::time::sleep_until(wake.into()) => {
                 let now = Instant::now();
@@ -62,6 +68,9 @@ where
                 if turn_at.is_some_and(|t| now >= t) {
                     conn.op = c2s::BATTLE_MOVE;
                     handlers::fight::turn_timeout(w, shared, conn, peer).await?;
+                }
+                if duel_at.is_some_and(|t| now >= t) {
+                    handlers::arena::timeout(shared, conn);
                 }
                 continue;
             }
@@ -122,7 +131,9 @@ where
             || frame.opcode == c2s::GIFT_CODE
             || (c2s::ZONE_LIST..=c2s::ZONE_SWITCH).contains(&frame.opcode)
             || frame.opcode == c2s::LUCKY_FLIP
-            || frame.opcode == c2s::AUTO;
+            || frame.opcode == c2s::AUTO
+            || matches!(frame.opcode, c2s::DUEL_INVITE | c2s::DUEL_ANSWER)
+            || (c2s::PLAYER_INFO..=c2s::REPORT).contains(&frame.opcode);
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -167,8 +178,10 @@ where
                     | c2s::CRAFT
                     | c2s::ZONE_SWITCH
                     | c2s::MAIL_SEND
+                    | c2s::DUEL_INVITE
+                    | c2s::DUEL_ANSWER
             );
-        if blocked_in_battle && conn.fight.is_some() {
+        if blocked_in_battle && conn.in_battle() {
             notice_with(w, &CommonError::InBattle).await?;
             continue;
         }
@@ -191,6 +204,14 @@ where
             | c2s::WORLD_MAP
             | c2s::ENTER_REGION => {
                 handlers::world::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            c2s::BATTLE_MOVE | c2s::FLEE | c2s::BATTLE_SKILL if conn.duel.is_some() => {
+                handlers::arena::battle(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            c2s::DUEL_INVITE | c2s::DUEL_ANSWER => {
+                handlers::arena::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
             }
             c2s::CHALLENGE | c2s::BATTLE_MOVE | c2s::FLEE | c2s::BATTLE_SKILL => {
@@ -277,6 +298,10 @@ where
             }
             c2s::AUTO => {
                 handlers::auto::packet(w, shared, conn, peer, &frame.payload).await?;
+            }
+            c2s::PLAYER_INFO..=c2s::REPORT => {
+                handlers::social::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
             }
             other => return unknown_opcode(w, other).await,
         }

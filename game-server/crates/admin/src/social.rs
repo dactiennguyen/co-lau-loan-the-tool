@@ -326,3 +326,54 @@ pub(crate) async fn skills(State(a): State<Admin>) -> Json<Vec<SkillOut>> {
             .collect(),
     )
 }
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReportOut {
+    pub reporter_id: i64,
+    pub reporter: String,
+    pub target_id: i64,
+    pub target: String,
+    /// Lý do lần báo gần nhất: 0 Khác, 1 Spam, 2 Xúc phạm, 3 Lừa đảo (mã của game gốc, `c2s/1285`).
+    pub reason: u8,
+    /// `other`, `spam`, `insult`, `scam`.
+    pub reason_name: String,
+    /// Số lần người này báo người kia.
+    pub count: u32,
+    /// Lần báo gần nhất, ms Unix.
+    pub at: u64,
+    /// Người bị báo đang trong game.
+    pub target_online: bool,
+}
+
+/// Báo cáo người chơi (nút Báo cáo trong menu người chơi, `docs/rules/social.md`), lần báo gần nhất trước. Chỉ đọc.
+#[utoipa::path(get, path = "/reports", tag = "Người chơi", params(PageQ),
+    responses((status = 200, body = ApiResponse<Page<ReportOut>>)))]
+pub(crate) async fn reports(
+    State(a): State<Admin>,
+    QueryArg(q): QueryArg<PageQ>,
+) -> ApiResult<Page<ReportOut>> {
+    let (limit, offset) = (q.limit(game_storage::LIST_MAX), q.offset());
+    let (rows, total) = a.shared.store.reports(limit, offset).await?;
+    Ok(Json(Page {
+        items: rows
+            .into_iter()
+            .map(|r| ReportOut {
+                target_online: a.shared.presence.is_online(r.target_id),
+                reason_name: game_core::social::ReportReason::from_code(r.reason)
+                    .map_or("other", |x| x.name())
+                    .to_string(),
+                reporter_id: r.reporter_id,
+                reporter: r.reporter,
+                target_id: r.target_id,
+                target: r.target,
+                reason: r.reason,
+                count: r.count,
+                at: r.at,
+            })
+            .collect(),
+        total,
+        limit,
+        offset,
+    }))
+}

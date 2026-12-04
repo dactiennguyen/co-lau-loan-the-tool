@@ -10,6 +10,7 @@ mod mail;
 mod market;
 mod metrics;
 mod ranking;
+mod social;
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -49,6 +50,10 @@ struct Memory {
     welfare: HashMap<i64, Welfare>,
     /// Bạn bè (`friends.rs`): mã người trong danh sách của từng nhân vật, theo thứ tự thêm.
     friends: HashMap<i64, Vec<i64>>,
+    /// Chặn chat (`social.rs`): mã người bị chặn của từng nhân vật, theo thứ tự chặn.
+    blocks: HashMap<i64, Vec<i64>>,
+    /// Báo cáo (`social.rs`): một dòng cho mỗi cặp người báo, người bị báo.
+    reports: Vec<social::Reported>,
     /// Lịch sử thao tác quản trị (`admin.rs`).
     audit: Vec<crate::AuditEntry>,
     config: Vec<crate::ConfigVersion>,

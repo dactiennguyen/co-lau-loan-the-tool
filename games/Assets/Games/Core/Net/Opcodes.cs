@@ -9,9 +9,11 @@ namespace Games.Core.Net
         /// <summary>
         /// 2: NpcSay có các nút của hộp thoại, thêm NpcChoose (game-server/docs/rules/npc-menu.md). 3: mọi bản ghi món có thêm
         /// chỉ số món ở cuối, mã theo bảng <c>it0</c> của game gốc (game-server/docs/rules/items.md#chỉ-số-trong-bản-ghi-món).
-        /// 4: mỗi cổng trong gói Map có thêm <c>u8</c> hình (0 biển, 1 vòng xoáy).
+        /// 4: mỗi cổng trong gói Map có thêm <c>u8</c> hình (0 biển, 1 vòng xoáy). 5: Khiêu chiến ở Đấu Trường (DuelInvite,
+        /// DuelAnswer, DuelInvited, DuelRefused, DuelStart; game-server/docs/rules/arena.md); Xem thông tin, Chặn chat, Báo cáo
+        /// người chơi khác (230–232, game-server/docs/rules/social.md).
         /// </summary>
-        public const int ProtocolVersion = 4;
+        public const int ProtocolVersion = 5;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S
@@ -104,6 +106,11 @@ namespace Games.Core.Net
             public const int ZoneSwitch = 181;
             public const int LuckyFlip = 200;
             public const int Auto = 210;
+            public const int DuelInvite = 220;
+            public const int DuelAnswer = 221;
+            public const int PlayerInfo = 230;
+            public const int ChatBlock = 231;
+            public const int Report = 232;
         }
 
         /// <summary>Server gửi xuống client.</summary>
@@ -201,6 +208,12 @@ namespace Games.Core.Net
             public const int Zone = 181;
             public const int LuckyResult = 200;
             public const int AutoStatus = 210;
+            public const int DuelInvited = 220;
+            public const int DuelRefused = 221;
+            public const int DuelStart = 222;
+            public const int PlayerInfo = 230;
+            public const int ChatBlocks = 231;
+            public const int ReportResult = 232;
             public const int Error = 255;
         }
     }

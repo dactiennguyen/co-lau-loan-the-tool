@@ -244,6 +244,24 @@ impl Presence {
         v
     }
 
+    /// Người đang hiện trên một bản đồ có mã `char_id`.
+    pub(crate) fn info(&self, char_id: i64) -> Option<PlayerInfo> {
+        self.lock()
+            .get(&char_id)
+            .and_then(|e| e.shown.as_ref())
+            .map(|s| s.me.clone())
+    }
+
+    /// Người đang hiện trên một bản đồ có tên `name` (không phân biệt hoa thường, như tên nhân vật là duy nhất).
+    pub(crate) fn find_by_name(&self, name: &str) -> Option<PlayerInfo> {
+        let key = game_core::model::name_key(name);
+        self.lock()
+            .values()
+            .filter_map(|e| e.shown.as_ref())
+            .find(|s| game_core::model::name_key(&s.me.name) == key)
+            .map(|s| s.me.clone())
+    }
+
     pub(crate) fn send_to(&self, ids: &[i64], opcode: u16, body: &[u8]) -> usize {
         let b: Arc<[u8]> = body.into();
         let mut players = self.lock();
@@ -630,7 +648,7 @@ pub(crate) fn join(
     look: Option<Look>,
     zone: Option<u8>,
 ) -> Result<Vec<PlayerInfo>, ZonesError> {
-    let battle = conn.fight.is_some();
+    let battle = conn.in_battle();
     let Some(s) = conn.session.as_mut() else {
         return Ok(Vec::new());
     };
@@ -700,7 +718,7 @@ pub(crate) fn flush(shared: &Shared, conn: &mut Conn, now: Instant) {
 
 /// `level`, `look` `None` là giữ giá trị đã báo. Cấp, trận đổi thì gửi PlayerUpdate; đồ, thú cưng đổi thì PlayerLook.
 pub(crate) fn update(shared: &Shared, conn: &mut Conn, level: Option<u16>, look: Option<Look>) {
-    let battle = conn.fight.is_some();
+    let battle = conn.in_battle();
     let Some(s) = conn.session.as_mut() else {
         return;
     };

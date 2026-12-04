@@ -1,3 +1,4 @@
+using Games.Core.Arena;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Net;
 using Games.Core.Battle.Rules;
@@ -114,6 +115,29 @@ namespace Games.UI.Screens
                 Spawn = s.Spawn,
             };
             StartTransition(target, kind.mapSprite > 0 ? kind.mapSprite : kind.sprite);
+        }
+
+        /// <summary>
+        /// Online: trận khiêu chiến với người chơi khác vừa mở (game-server/docs/rules/arena.md). Hộp VS vẽ đối thủ bằng đồ đang mặc;
+        /// <see cref="RemoteBattleSession.Challenge"/> với spawn 0 nhận trận đã mở.
+        /// </summary>
+        internal void OnDuelOffered(DuelStartInfo d)
+        {
+            MapView view = Host._view;
+            if (_transition != null || Host.BattleSource == null)
+            {
+                App?.Services.Battle?.Surrender();
+                return;
+            }
+            Host._hud.CloseDuelDialogs();
+            if (view?.Body != null) Host.Pose.BeforeBattle(view.Body.State, view.Body.FacingRight);
+            if (view != null) _fightAt = (Mathf.RoundToInt(view.Feet.x), Mathf.RoundToInt(view.Feet.y));
+            var target = new BattleTarget
+            {
+                MobId = "duel" + d.Id, Name = d.Foe.Name, Level = d.Foe.Level, Element = d.Foe.Element, Button = true, Spawn = d.Battle.Spawn,
+                Rival = RemotePlayerFeed.Look(d.Foe),
+            };
+            StartTransition(target, -1);
         }
 
         void CancelFight()

@@ -67,14 +67,29 @@ fn percent(v: u32, pct: u32) -> u32 {
     ((v as u64 * (100 + pct as u64)) / 100).min(STAT_MAX as u64) as u32
 }
 
+/// Tiềm năng gốc (hệ, điểm đã cộng, Thể Lực theo cấp), chưa gồm đồ.
+fn base(cat: &Catalog, p: &Player) -> [u64; 4] {
+    let c = &p.character;
+    let el = element(cat, c.element);
+    let mut pot: [u64; 4] = std::array::from_fn(|i| el.start[i] as u64 + c.alloc[i] as u64);
+    pot[Potential::Vitality as usize] +=
+        cat.character.vitality_per_level as u64 * (c.level.max(1) as u64 - 1);
+    pot
+}
+
+/// Tiềm năng gốc chưa gồm đồ, theo thứ tự `Potential` (`stats[0..3]` của `s2c/9`; phần đồ cộng là
+/// `of(..).potentials` trừ đi số này).
+pub fn base_potentials(cat: &Catalog, p: &Player) -> [u32; 4] {
+    base(cat, p).map(|v| v.min(STAT_MAX as u64) as u32)
+}
+
 pub fn of(cat: &Catalog, p: &Player) -> Stats {
     let c = &p.character;
     let r = &cat.character;
     let el = element(cat, c.element);
     let g = gear(cat, p);
 
-    let mut pot: [u64; 4] = std::array::from_fn(|i| el.start[i] as u64 + c.alloc[i] as u64);
-    pot[Potential::Vitality as usize] += r.vitality_per_level as u64 * (c.level.max(1) as u64 - 1);
+    let mut pot = base(cat, p);
     for (v, add) in pot
         .iter_mut()
         .zip([g.power, g.agility, g.inner, g.vitality])

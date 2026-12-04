@@ -59,8 +59,8 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   `MapView.HeroSpeaker` (server gửi lại cho cả người gửi, gói Players không có chính mình, tên không trùng). Online không
   còn bóng hiện ngay từ chữ đã gõ (`WorldHud.ChatSent` chỉ bắn ở Offline Lân cận) và không còn người giả nói (`PollChat`
   tắt khi có `RemotePlayers`). Không đổi giao thức. Chi tiết, địa chỉ REA:
-  [map-players](../app/map-players.md#bóng-chat-trên-bản-đồ). Còn: remake chưa có danh sách chặn chat (game gốc
-  người bị chặn không có dòng chat lẫn bóng); bản 1.1.2 có đưa tin Lân cận vào cửa sổ chat không: `sqa.d(int,String)`
+  [map-players](../app/map-players.md#bóng-chat-trên-bản-đồ). Danh sách chặn chat có từ 05/12 (dưới): người bị chặn không
+  có dòng chat lẫn bóng như game gốc. Còn: bản 1.1.2 có đưa tin Lân cận vào cửa sổ chat không: `sqa.d(int,String)`
   0x24e00d4 dựng dòng `sqh` kênh 1 trước khi vẽ bóng, remake đã đưa vào tab Lân cận.
 
 - **Bước 6, mã quà tặng xong 02/12** (test với server thật: mã không có bị từ chối): `RemoteWelfare` gửi GiftCode 123,
@@ -99,11 +99,18 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   chiều, chat riêng hai phía, xoá, người nhận đã thoát; chưa thử bằng tay trong Play mode): `RemoteFriends` gửi FriendList
   170 (mở cửa sổ Bạn bè), FriendAdd 171, FriendRemove 172, Whisper 173, nhận Friends 170, Whisper 171. Cửa sổ Bạn bè và tab
   Riêng đi qua `IFriendHandler` (`WorldHud.FriendHandler`), không sửa thẳng `HudState`; Offline vẫn sửa trên máy. "Chat
-  với X" mở hộp "Chat với X" (ô chữ, OK, Đóng, theo PL1); tin riêng vào tab Riêng, chạm tin để trả lời. **Còn (OPEN):**
-  menu ô mục tiêu của người chơi trên bản đồ (game gốc: Khiêu chiến, Kết bạn, Xem thông tin, Báo cáo, Chặn chat) chưa có
-  trong bản làm lại, tạm kết bạn bằng menu Editor Games › Mạng › Kết bạn với người gần nhất; kích thước, chỗ của hộp "Chat
-  với X" và cách game gốc ghi tin riêng của mình ("Tin nhắn riêng @") chưa REA; game gốc mở cửa sổ Bạn bè trước hay chờ
-  `s2c/1196`: chưa đo (bản làm lại mở ngay rồi vẽ lại); chặn chat (`c2s/1284`), báo cáo (`1285`) server chưa có.
+  với X" mở hộp "Chat với X" (ô chữ, OK, Đóng, theo PL1); tin riêng vào tab Riêng, chạm tin để trả lời. Menu ô mục tiêu
+  của người chơi có từ 05/12 (dưới). **Còn (OPEN):** kích thước, chỗ của hộp "Chat với X" và cách game gốc ghi tin riêng
+  của mình ("Tin nhắn riêng @") chưa REA; game gốc mở cửa sổ Bạn bè trước hay chờ `s2c/1196`: chưa đo (bản làm lại mở
+  ngay rồi vẽ lại).
+
+- **Menu người chơi, Xem thông tin, Chặn chat, Báo cáo xong 05/12 (giao thức 5, chưa chạy với người thật).** Chạm nhân vật
+  chọn mục tiêu, chạm khung mục tiêu mở menu 5 nút (Khiêu chiến, Kết bạn, Xem thông tin, Báo cáo, Chặn / Bỏ chặn chat) theo
+  [player-menu-ui](../app/player-menu-ui.md). Gói mới: c2s PlayerInfo 230, ChatBlock 231, Report 232; s2c PlayerInfo 230,
+  ChatBlocks 231, ReportResult 232 ([social.md](../../game-server/docs/rules/social.md)); bảng `chat_blocks`, `reports`
+  (migration 0043), quản trị `GET /reports`. Khiêu chiến gọi `WorldHud.DuelInvite(tên, cấp)`. Server
+  và client phải lên cùng lúc (giao thức 5). **Còn (OPEN):** lề ScrollPane của bảng Thông tin, chân hình nhân vật, cao chữ
+  của hộp Báo cáo; hộp Danh sách chặn; sứ quân, giao dịch, chặn khiêu chiến trong menu.
 
 - **Bước 6, Lật hình may mắn xong 02/12** (test với server thật: tặng 11 Vé may mắn qua API quản trị, Chọn ô 4, Lật x10, hết
   vé bị từ chối): `RemoteLuckyFlip` gửi LuckyFlip 200 (như `c2s/1189`), nhận LuckyResult 200 (như `s2c/1189`); cửa sổ Sự kiện
@@ -137,6 +144,15 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   mốc 10/20/30 trận thắng 2 điểm, Bạch Hổ 3 điểm), Đổi Xu một lần mỗi tuần, 500 suất cả server, migration 0031. **Còn:**
   Đổi Xu khi đủ điểm, câu báo đã đổi / hết suất, luật "quái không quá thấp", hạn mức các cấp khác chưa đo (số project đặt
   ghi trong activity.md); Cách tính điểm hiện trong hộp thoại NPC (game gốc: hộp `s2c/0`); Bảo Điển chưa có.
+- **Bước 6, Đấu Trường và Khiêu chiến xong 05/12** (chưa thử bằng tay trong Play mode; test server `tests/arena_tcp.rs` hai kết nối:
+  mời, đồng ý, đánh tới đầu hàng, thắng thua; EditMode `NetDuelVectorTests`, `DuelInviteTests`): NPC 111 / 168–170 và M29 đi
+  qua menu NPC server định tuyến ([arena.md](../../game-server/docs/rules/arena.md)), client không thêm gói cho phần bản đồ.
+  `RemoteDuel` gửi DuelInvite 220, DuelAnswer 221, nhận DuelInvited 220, DuelRefused 221; DuelStart 222 tới
+  `RemoteBattleSession` như trận server mở (sự kiện `DuelOffered`, đồng ý bằng `Challenge(0)`), đối thủ là người chơi
+  (`BattleTarget.Rival`). Hộp gửi / nhận lời mời ở `HudWindows.DuelInvite` theo ảnh DT2 (`kc-gui`, `kc-nhan`); lối vào
+  công khai `WorldHud.DuelInvite(tên, cấp)` cho menu ô mục tiêu (việc khác). Mock `hud-duel-invite`, `hud-duel-incoming`.
+  **Còn:** cỡ chữ hộp lời mời chưa REA (khớp theo ảnh), hộp VS với hình người chơi chưa đo, lời mời tới lúc màn thế giới
+  đang ẩn thì bỏ.
 - **Bước 6 còn lại** (vẫn dữ liệu giả hoặc "Chưa nối máy chủ"): xếp hạng, nhiệm vụ ngày, tab Tri ân / Mua chung / Nạp đầu của Phúc lợi,
   bảng boss / Bạch Hổ, chỉ số riêng của từng món (ItemDetail). Menu NPC: server
   vẫn trả "chưa mở" cho dòng cửa hàng / Pháp sư, client chặn lại và tự mở cửa sổ; nên chuyển sang server định tuyến các
@@ -156,13 +172,13 @@ Danh sách gộp, kiểm lại trong code ngày 03/12 (chi tiết từng phần 
 - Đồ mặc, cánh, thú cưng của người khác (server chưa gửi). Effects (x2 EXP) đã hiện từ 03/12; từ 03/12 server gửi lại Effects rỗng
   lúc x2 hết giữa phiên nên ngôi sao tắt ([Hết giờ giữa phiên](../../game-server/docs/rules/items.md#hết-giờ-giữa-phiên)); server gốc làm gì
   lúc đó thì còn mở ([hud-windows](../app/hud-windows.md#ngôi-sao-x2-exp)).
-- Menu ô mục tiêu của người chơi khác (Khiêu chiến, Kết bạn, Xem thông tin, Báo cáo, Chặn chat); server chưa có chặn chat, báo cáo.
+- Menu ô mục tiêu của người chơi khác: **xong 05/12** (trên); còn hộp Danh sách chặn, sứ quân, giao dịch. Khiêu chiến gọi `WorldHud.DuelInvite(tên, cấp)`.
 - Mã quà: danh sách mã bên phải, gói 1277. Phúc lợi: hộp "Mốc N ngày", tab Tri ân / Mua chung / Nạp đầu vẫn giả.
 - Chợ trời: tìm theo tên, xếp theo giá (server chưa có). Bán cho NPC: chỉ có gói, giao diện chờ quyết.
 - Nhiệm vụ phụ / nhiều nhiệm vụ trên HUD.
 
 **Bước 7 (phát hành):** TLS cho cổng game (mật khẩu vẫn đi dạng chữ), tự nối lại khi rớt mạng, bản production bỏ
-`LocalAuthService`. Kiểm phiên bản giao thức đã có (Hello, giao thức 4 từ 04/12: bản cũ được báo "Phiên bản game đã cũ").
+`LocalAuthService`. Kiểm phiên bản giao thức đã có (Hello, giao thức 5 từ 05/12 vì Khiêu chiến, Xem thông tin, Chặn chat, Báo cáo: bản cũ được báo "Phiên bản game đã cũ").
 
 **Bot chơi thử (NetJourneyTests, 03/12: tới nhiệm vụ 19 trong 56 phút, 527 trận) báo lỗi thật, chưa sửa:**
 - **Server kéo nhân vật về khi nhảy cạnh cột thang** (ô 0x23 không có bit 0x08): bản đồ 2 cột 33, 52, 57, 69; bản đồ 4 cột 22.

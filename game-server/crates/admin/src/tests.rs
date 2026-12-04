@@ -1548,7 +1548,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 71, "{ops:#?}");
+    assert_eq!(ops.len(), 72, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -3957,4 +3957,30 @@ fn error_codes_are_documented() {
         })
         .count();
     assert_eq!(rows, ErrorCode::ALL.len(), "bảng mã lỗi có dòng thừa");
+}
+
+/// Báo cáo người chơi (`docs/rules/social.md`): mới nhất trước, có tên hai bên, lý do và số lần; chỉ đọc.
+#[tokio::test]
+async fn player_reports_are_listed_newest_first() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = Catalog::sample();
+    let a = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
+    let b = new_player(store.as_ref(), &cat, "khac0001", "Trần Hưng").await;
+    let app = app_with(shared_with(store.clone()), None);
+    let r = get(&app, "/api/v1/admin/reports").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["total"], 0);
+
+    store.report(a, b, 1, 100).await.unwrap();
+    store.report(a, b, 2, 100).await.unwrap();
+    let r = get(&app, "/api/v1/admin/reports?limit=10").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["total"], 1);
+    let row = &r.json()["items"][0];
+    assert_eq!(row["reporter"], "Lý Công Uẩn");
+    assert_eq!(row["target"], "Trần Hưng");
+    assert_eq!(row["reason"], 2);
+    assert_eq!(row["reasonName"], "insult");
+    assert_eq!(row["count"], 2);
+    assert_eq!(row["targetOnline"], false);
 }

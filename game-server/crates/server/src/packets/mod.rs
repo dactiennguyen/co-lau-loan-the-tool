@@ -1,5 +1,6 @@
 //! Thân gói server gửi xuống theo tính năng, và `client` cho test, client thử (README.md, bảng giao thức).
 
+pub(crate) mod arena;
 pub(crate) mod auth;
 pub(crate) mod auto;
 pub(crate) mod battle;
@@ -21,6 +22,7 @@ pub(crate) mod players;
 pub(crate) mod quests;
 pub(crate) mod ranking;
 pub(crate) mod smith;
+pub(crate) mod social;
 pub(crate) mod welfare;
 pub(crate) mod zones;
 

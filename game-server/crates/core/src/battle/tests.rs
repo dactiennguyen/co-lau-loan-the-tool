@@ -821,3 +821,73 @@ fn a_timed_battle_keeps_the_turn_and_the_mob_hits_on_the_clock() {
     let mut t = Battle::new(1, mob, player(), Rng::new(3));
     assert!(t.timed_blow(&rules).is_none());
 }
+
+#[test]
+fn pvp_hit_fits_the_measured_duels_not_the_mob_formula() {
+    // [Chưa đo đủ] docs/rules/arena.md#sát-thương: CS1 đo 234 và 376; PK1 đo 397 (P.Thủ 144) và 396 (P.Thủ 120).
+    let f = |level, attack, defense| Fighter {
+        level,
+        attack,
+        defense,
+        ..player()
+    };
+    let (a, b) = (f(105, 693, 163), f(121, 655, 444));
+    assert_eq!(round(pvp::pvp_hit3(&a, &b)), 234);
+    assert_eq!(round(pvp::pvp_hit3(&b, &a)), 381);
+    assert_eq!(round(pvp::pvp_hit3(&b, &f(105, 590, 144))), 401);
+    assert_eq!(round(pvp::pvp_hit3(&b, &f(105, 693, 120))), 428);
+    // Đánh quái vẫn theo [battle]: 155 và 462 với cùng chỉ số.
+    let r = BattleRules::default();
+    assert_eq!(
+        (round(hit3(&a, &b, &r)), round(hit3(&b, &a, &r))),
+        (155, 462)
+    );
+}
+
+#[test]
+fn pvp_battle_has_no_mob_bonus_no_exp_and_mirrors() {
+    let a = Fighter {
+        normal_vs_mob: 50,
+        skill_vs_mob: 50,
+        ..player()
+    };
+    let mut b = Battle::pvp(a, player(), Side::Mob, Rng::new(7));
+    assert!(b.pvp);
+    assert_eq!(b.turn, Side::Mob);
+    assert_eq!((b.spawn_id, b.mob_id), (0, 0));
+    // Vài nước của cả hai bên: không cộng EXP, Xu, sát thương gây ra (chỉ trận quái mới có).
+    let rules = BattleRules::default();
+    for _ in 0..6 {
+        let side = b.turn;
+        let mv = match3::legal_moves(&b.board)[0];
+        b.play(side, mv, &rules).unwrap();
+        if b.result.is_some() {
+            break;
+        }
+    }
+    assert_eq!((b.exp, b.xu, b.dealt), (0, 0, 0));
+    b.apply(Side::Player, 1, BuffStat::Attack, 5, 2);
+    b.result = Some(BattleResult::Won);
+    let m = b.mirrored();
+    assert_eq!(m.player, b.mob);
+    assert_eq!(m.mob, b.player);
+    assert_eq!(m.turn, b.turn.other());
+    assert_eq!(m.effects[0].side, Side::Mob);
+    assert_eq!(m.result, Some(BattleResult::Lost));
+    assert_eq!(m.board, b.board);
+}
+
+#[test]
+fn pvp_sword_damage_ignores_the_vs_mob_bonus() {
+    let rules = BattleRules::default();
+    let strong = Fighter {
+        normal_vs_mob: 100,
+        ..player()
+    };
+    let mut duel = Battle::pvp(strong, player(), Side::Player, Rng::new(3));
+    let mut plain = Battle::pvp(player(), player(), Side::Player, Rng::new(3));
+    let mv = match3::legal_moves(&duel.board)[0];
+    let t1 = duel.play(Side::Player, mv, &rules).unwrap();
+    let t2 = plain.play(Side::Player, mv, &rules).unwrap();
+    assert_eq!(t1.damage, t2.damage);
+}

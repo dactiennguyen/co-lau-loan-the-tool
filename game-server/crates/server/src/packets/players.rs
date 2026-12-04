@@ -29,7 +29,7 @@ impl PlayerInfo {
 
 /// Đuôi của PlayerInfo và PlayerLook: `u16 thú cưng, i32 nón, i32 áo, i32 vũ khí, i32 cánh, i32 hào quang,
 /// u8 cường hoá vũ khí, i8 hệ vũ khí, u8 Ẩn Nón`.
-fn write_look(w: Writer, l: &Look) -> Writer {
+pub(crate) fn write_look(w: Writer, l: &Look) -> Writer {
     w.u16(l.pet)
         .u32(l.hat as u32)
         .u32(l.clothing as u32)

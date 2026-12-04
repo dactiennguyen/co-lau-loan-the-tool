@@ -5,6 +5,8 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
+use super::arena::client as arena_client;
+use super::arena::{invited_body, refused_body, start_body as duel_start_body};
 use super::auth::client as auth;
 use super::auth::{auth_body, options_body, pong_body, reason_body, welcome_body};
 use super::auto::client as auto_client;
@@ -48,10 +50,13 @@ use super::smith::client as smith_client;
 use super::smith::shop_body;
 use super::smith::{quote_body, result_body as smith_result_body};
 use super::snapshots::player;
+use super::social::client as social_client;
+use super::social::{blocks_body, info_body as player_info_body, info_missing_body, report_body};
 use super::zones::client as zones_client;
 use super::zones::{zone_body, zones_body};
 use crate::prelude::*;
 use crate::presence::PlayerInfo;
+use game_core::arena::Flags;
 use game_core::chat::Channel;
 use game_core::daily::News as DailyNews;
 use game_core::friends::Friend;
@@ -65,6 +70,7 @@ use game_core::market::{Listing, Page, MINE};
 use game_core::model::DailyQuest;
 use game_core::open::{OpenDef, Opened};
 use game_core::smith::{Done, Job, Quote};
+use game_core::social::{BlockOp, Blocked};
 use game_core::wallet::Currency;
 
 /// Giá trị mẫu; bên C# dùng đúng các giá trị này (`NetVectorTests`).
@@ -734,6 +740,58 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 },
             ),
         ),
+        (
+            "c2s",
+            "DuelInvite",
+            c2s::DUEL_INVITE,
+            arena_client::invite(
+                CHAR_NAME,
+                Flags {
+                    watch: true,
+                    no_skills: false,
+                },
+            ),
+        ),
+        (
+            "c2s",
+            "DuelAnswer",
+            c2s::DUEL_ANSWER,
+            arena_client::answer(42, true),
+        ),
+        (
+            "s2c",
+            "DuelInvited",
+            s2c::DUEL_INVITED,
+            invited_body(
+                42,
+                other.id,
+                CHAR_NAME,
+                105,
+                2,
+                1,
+                Flags {
+                    watch: true,
+                    no_skills: true,
+                },
+                20,
+            ),
+        ),
+        ("s2c", "DuelRefused", s2c::DUEL_REFUSED, refused_body(CHAR_NAME)),
+        (
+            "s2c",
+            "DuelStart",
+            s2c::DUEL_START,
+            duel_start_body(
+                7,
+                &other,
+                Flags {
+                    watch: false,
+                    no_skills: true,
+                },
+                &duel_sample(),
+                30,
+            ),
+        ),
         ("c2s", "FriendList", c2s::FRIEND_LIST, Vec::new()),
         (
             "c2s",
@@ -784,6 +842,75 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "Whisper",
             s2c::WHISPER,
             whisper_body(1002, "Tiểu Long", other.id, CHAR_NAME, CHAT_TEXT).to_vec(),
+        ),
+        (
+            "c2s",
+            "PlayerInfo",
+            c2s::PLAYER_INFO,
+            social_client::player_info(other.id),
+        ),
+        (
+            "s2c",
+            "PlayerInfo",
+            s2c::PLAYER_INFO,
+            player_info_body(&cat, &p),
+        ),
+        (
+            "s2c",
+            "PlayerInfo(missing)",
+            s2c::PLAYER_INFO,
+            info_missing_body(other.id),
+        ),
+        (
+            "c2s",
+            "ChatBlock(list)",
+            c2s::CHAT_BLOCK,
+            social_client::block_list(),
+        ),
+        (
+            "c2s",
+            "ChatBlock",
+            c2s::CHAT_BLOCK,
+            social_client::block(other.id),
+        ),
+        (
+            "c2s",
+            "ChatBlock(unblock)",
+            c2s::CHAT_BLOCK,
+            social_client::unblock(other.id),
+        ),
+        (
+            "s2c",
+            "ChatBlocks",
+            s2c::CHAT_BLOCKS,
+            blocks_body(
+                BlockOp::Block,
+                true,
+                "",
+                &[Blocked {
+                    id: other.id,
+                    name: CHAR_NAME.into(),
+                }],
+            ),
+        ),
+        (
+            "s2c",
+            "ChatBlocks(refused)",
+            s2c::CHAT_BLOCKS,
+            blocks_body(BlockOp::Block, false, "Không thể chặn chính mình", &[]),
+        ),
+        (
+            "c2s",
+            "Report",
+            c2s::REPORT,
+            social_client::report(other.id, 2),
+        ),
+        ("s2c", "ReportResult", s2c::REPORT_RESULT, report_body(true, "")),
+        (
+            "s2c",
+            "ReportResult(refused)",
+            s2c::REPORT_RESULT,
+            report_body(false, "Không tìm thấy nhân vật này"),
         ),
         ("c2s", "OpenItem", c2s::OPEN_ITEM, open_client::open_item(5)),
         ("c2s", "OpenFees", c2s::OPEN_FEES, Vec::new()),
@@ -1045,6 +1172,29 @@ fn mail_items() -> Vec<MailItem> {
             ..Default::default()
         },
     ]
+}
+
+/// Trận khiêu chiến mẫu: người mời cấp 105 đi sau người được mời cấp 121 (DT2), bàn cố định theo seed.
+fn duel_sample() -> game_core::battle::Battle {
+    use game_core::battle::{Battle, Fighter, Side};
+    let f = |level, hp| Fighter {
+        hp,
+        max_hp: hp,
+        max_mp: 100,
+        level,
+        attack: 600,
+        defense: 200,
+        heart: 3.0,
+        yin: 2.0,
+        peach: 5.0,
+        ..Fighter::default()
+    };
+    Battle::pvp(
+        f(105, 1662),
+        f(121, 1003),
+        Side::Mob,
+        game_core::rng::Rng::new(11),
+    )
 }
 
 /// Trận đấu (bước 4 của client): một chuỗi lượt liên tiếp trên cùng một bàn, để client chạy lại viên rơi và so CRC từng lượt.

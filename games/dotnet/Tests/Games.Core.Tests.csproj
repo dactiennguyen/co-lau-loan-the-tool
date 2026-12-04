@@ -22,6 +22,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/AppVersionTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoAiSim.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoAiTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Arena/DuelInviteTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoFarm/PowerSaverOverlayTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BagDialogTests.cs" />
@@ -65,6 +66,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudPortraitTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudQuestTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudServerTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/HudSocialTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudStateTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudWindowsTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/LoiSkillTests.cs" />

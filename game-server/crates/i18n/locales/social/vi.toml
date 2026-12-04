@@ -1,0 +1,11 @@
+# Xem thông tin, Chặn chat, Báo cáo người chơi khác (docs/rules/social.md).
+# Lỗi: core::social::SocialError. Chặn và báo cáo thành công gửi chữ rỗng như game gốc (MN2): client tự hiện câu của nó.
+[social]
+# [project]
+block_self = "Không thể chặn chính mình"
+# [project]
+report_self = "Không thể báo cáo chính mình"
+# [project]
+not_found = "Không tìm thấy nhân vật này"
+# [project]
+block_full = "Danh sách chặn đã đủ %{max} người"

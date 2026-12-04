@@ -126,6 +126,13 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
                 dynamic: Some(Dynamic::Activity),
             });
         }
+        Action::ArenaEnter
+        | Action::ArenaLeave
+        | Action::ArenaRules
+        | Action::ArenaReward
+        | Action::Close => {
+            return super::arena::npc(w, shared, conn, peer, npc, name, action).await;
+        }
     }
     Ok(())
 }

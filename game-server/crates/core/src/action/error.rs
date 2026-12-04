@@ -4,6 +4,7 @@ use strum::EnumIter;
 
 use super::message::{Msg, TEXT_KEY};
 use crate::activity::ActivityError;
+use crate::arena::ArenaError;
 use crate::auto::AutoError;
 use crate::battle::BattleError;
 use crate::boss::BossError;
@@ -24,6 +25,7 @@ use crate::ranking::RankingError;
 use crate::rules::AccountError;
 use crate::shops::ShopsError;
 use crate::smith::SmithError;
+use crate::social::SocialError;
 use crate::travel::TravelError;
 use crate::wallet::Currency;
 use crate::welfare::WelfareError;
@@ -209,6 +211,7 @@ pub enum GameError {
     Battle(BattleError),
     Boss(BossError),
     LuyenNguc(LuyenNgucError),
+    Arena(ArenaError),
     Auto(AutoError),
     Daily(DailyError),
     Welfare(WelfareError),
@@ -217,6 +220,7 @@ pub enum GameError {
     Travel(TravelError),
     Accounts(AccountError),
     Characters(CharactersError),
+    Social(SocialError),
 }
 
 /// Chỉ để `EnumIter` liệt kê được biến thể mang lỗi con (`Box<GameError>`); code nghiệp vụ không dùng.
@@ -258,6 +262,7 @@ impl Msg for GameError {
             Self::Battle(e) => e.key(),
             Self::Boss(e) => e.key(),
             Self::LuyenNguc(e) => e.key(),
+            Self::Arena(e) => e.key(),
             Self::Auto(e) => e.key(),
             Self::Daily(e) => e.key(),
             Self::Welfare(e) => e.key(),
@@ -266,6 +271,7 @@ impl Msg for GameError {
             Self::Travel(e) => e.key(),
             Self::Accounts(e) => e.key(),
             Self::Characters(e) => e.key(),
+            Self::Social(e) => e.key(),
         }
     }
 
@@ -290,6 +296,7 @@ impl Msg for GameError {
             Self::Battle(e) => e.args(),
             Self::Boss(e) => e.args(),
             Self::LuyenNguc(e) => e.args(),
+            Self::Arena(e) => e.args(),
             Self::Auto(e) => e.args(),
             Self::Daily(e) => e.args(),
             Self::Welfare(e) => e.args(),
@@ -298,6 +305,7 @@ impl Msg for GameError {
             Self::Travel(e) => e.args(),
             Self::Accounts(e) => e.args(),
             Self::Characters(e) => e.args(),
+            Self::Social(e) => e.args(),
         }
     }
 
@@ -413,6 +421,12 @@ impl From<FriendsError> for GameError {
     }
 }
 
+impl From<SocialError> for GameError {
+    fn from(e: SocialError) -> Self {
+        Self::Social(e)
+    }
+}
+
 impl From<ChatError> for GameError {
     fn from(e: ChatError) -> Self {
         Self::Chat(e)
@@ -477,6 +491,12 @@ impl From<BattleError> for GameError {
 impl From<BossError> for GameError {
     fn from(e: BossError) -> Self {
         Self::Boss(e)
+    }
+}
+
+impl From<ArenaError> for GameError {
+    fn from(e: ArenaError) -> Self {
+        Self::Arena(e)
     }
 }
 

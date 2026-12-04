@@ -13,7 +13,7 @@ Phiên **DT1** (04/12/2026, game 1.2.0): nick mania4 (bậc 101-150) trên đi�
 
 - `s2c/11` "Đấu Trường", thứ tự map **28**. Vậy `squd.d == 28` trong code (tab "Đấu" ở [hud-windows](../hud-windows.md#chạm-bảng-nhiệm-vụ), nền trận ở [battle-screen](../battle-screen.md#nền)) là **M29**, không phải "M28". Bảng cấp cổng ở [map-travel](../map-travel.md) ghi thứ tự 28 cần cấp 30: khớp luật "từ cấp 30 báo danh". [Đo DT1]
 - Tileset 17, nền xa 10019, nền gần 10055 (cả ba đã có trong `games/Assets/GameAssets/maps`). 22 hàng × 64 cột. Hàng 17–21 là đất kín bề ngang, một bục ở hàng 15 cột 29–40. Không có cổng. Điểm hiện ra (384, 512). [Đo DT1]
-- Bố cục đã xuất ra `M29.bin` (CLMP v1). Server bản làm lại chưa có (`game-server/data/maps` chưa có M29).
+- Bố cục đã xuất ra `M29.bin` (CLMP v1). Bản làm lại dùng file này cho M29 (`game-server/data/maps/M29.bin`, [arena.md](../../../game-server/docs/rules/arena.md)).
 - `s2c/43` chỉ 8 byte: không quái.
 - Ba NPC (ảnh đều có trong `games/Assets/GameAssets/npcs`):
 
@@ -155,6 +155,20 @@ Phiên **DT3** (04/12, 22:53–22:57) đo nốt các chỗ còn mở bằng `due
 - Hợp nhất với số đo là bỏ hệ số cấp và dùng hằng số P.Thủ khoảng 227 (`693 × 227 / 671` = 234, `655 × 227 / 390` = 381). Mới có 2 cặp chỉ số nên chưa kết luận. [Suy luận]
 - Cần thêm trận khiêu chiến với chênh cấp khác (và cùng cấp) để tách hệ số cấp khỏi hằng số P.Thủ.
 
+**PK1 (04/12 tối, 3 trận nữa, Đấu Trường khu 4 không có ai khác).** Bot akaito đổi đồ trước mỗi trận, chỉ số đọc bằng `c2s/9` ngay trước trận. mania4 giữ nguyên đồ (Tấn công 655, P.Thủ 444, như CS1; `c2s/9` cho mania4 lần này bị "Thao tác quá nhanh"). Script `captures/arena-2026-12-04/duel-series.ts`, log `duel-series.log`, ảnh `pk-ket-*.png`. akaito thua cả 3 trận; đồ mặc lại đủ sau đó (chỉ số cuối = đầu). [Đo]
+
+| Trận | akaito: Tấn công / P.Thủ / Né tránh / Sinh lực | mania4 → akaito, 3 kiếm ở đợt đầu | akaito → mania4 |
+|---|---|---|---|
+| Đủ đồ | 693 / 163 / 98 / 1662 | 376 | 234, 234 (3 kiếm) |
+| Cởi áo (món 178) | 693 / 120 / 98 / 1170 | 396, 396 | 234 (3 kiếm) |
+| Cởi vũ khí (món 286) | 590 / 144 / 20 / 1662 | 397, 397, 384 | 530 (4 kiếm cùng 3 quân khác) |
+
+- **3 kiếm ở đợt rơi sau = 2/3 đòn đầu:** 264 = 396 × 2/3, 256 ≈ 384 × 2/3, và 251 = 376 × 2/3 ở nước 9 của DT2 đều là nước có 2 đợt (`waves` 2). [Đo 3 lần, Suy luận về luật]
+- **4 kiếm ≈ 4/3 của 3 kiếm:** 502 = 376 × 4/3 (mania4, đủ đồ). [Đo 1 lần]
+- **P.Thủ của bên bị đánh gần như không đổi sát thương:** 376 ở 163, 397 ở 144, 396 ở 120. `Tấn công × k/(k + P.Thủ)` cho k lần lượt 220, 222, 184, nên **dạng chia cho P.Thủ không khớp**. Có thể có dao động ngẫu nhiên khoảng ±3% (384 và 397 cùng chỉ số). [Đo]
+- **Cởi vũ khí mà đánh mạnh hơn:** akaito không vũ khí đánh 4 kiếm 530 (≈ 397 cho 3 kiếm, hay 265 nếu là chí mạng), trong khi có vũ khí 3 kiếm chỉ 234 mỗi lần. Có thể vũ khí mang hệ (Hỏa đánh Lôi bị giảm?), hay sát thương PvP không theo "Tấn công" của bảng Chỉ số. **Chưa giải thích được.** [Đo 1 lần]
+- Kết luận: công thức người đánh người **chưa tìm ra**. Sát thương do server gốc tính nên không đọc được từ binary client. Muốn chốt cần trận cùng hệ, trận vũ khí khác hệ, và một nhân vật thứ ba khác cấp.
+
 Ảnh: `kc-menu`, `kc-gui`, `kc-gui-khongkn`, `kc-nhan`, `kc-tran`, `kc-tran-khongkn`, `kc-kynang-trong`, `kc-dau-hang`, `kc-thang`, `kc-that-dau`, `kc-that-giua`, `kc-that-ket-qua`, `kc-that-ket-qua2` (THUA). DT3: `kc-probe-bet500`, `kc-probe-mid1`, `kc-probe-s2` (hộp mời như thường), `kc-probe-tran`, `kc-probe-tu-m1`.
 
 ## Còn mở
@@ -162,4 +176,4 @@ Phiên **DT3** (04/12, 22:53–22:57) đo nốt các chỗ còn mở bằng `due
 - Trận của chính mình: báo danh khi đang mở, hàng chờ, ghép trận, bắt đầu trận (`s2c/22` kiểu 9 với mình là một bên), cộng/trừ điểm, `0x69` khi đang trong hàng, thư thưởng ngày. Phiên kế tiếp là 20:00–20:45 ngày 05/12.
 - Khiêu chiến: công thức sát thương người đánh người (xem CS1 ở trên); luật chọn người đi trước (cần nhân vật thứ ba); client có vẽ ô đối thủ chọn từ `s2c/47` không; luật "từ cấp 10" (cần nhân vật dưới cấp 10); trường hợp cả hai cùng đứng ngoài M29 (đã đo: người mời ở M1 bị server chặn); trận có tính giờ đi tiếp khi một bên mất kết nối hay không.
 - Tab "Đấu" của bảng nhiệm vụ ("Đấu Trường đóng · mở lúc 20:00", "Bạc 101-150 · 1.000 điểm", "Hôm nay" 3 ô, "Tuần 0/15 trận", "Phiên kế: ngày mai") đã thấy trên máy, nhưng chưa xác định gói dữ liệu của nó. Có thể là `s2c/1269 0x69`, chưa kiểm.
-- Bản làm lại chưa có M29, NPC 168–170, cửa hàng Lôi Đài hay server Đấu Trường.
+- Bản làm lại có M29, NPC 168–170 và khiêu chiến tự do ([arena.md](../../../game-server/docs/rules/arena.md)); chưa có trận xếp hạng, cửa hàng Lôi Đài.

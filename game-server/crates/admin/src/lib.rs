@@ -296,6 +296,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(gift_batches::codes))
         .routes(routes!(gift_batches::export))
         .routes(routes!(social::skills))
+        .routes(routes!(social::reports))
         .routes(routes!(actions::kick))
         .routes(routes!(actions::lock))
         .routes(routes!(actions::unlock))

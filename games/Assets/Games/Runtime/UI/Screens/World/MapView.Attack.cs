@@ -210,6 +210,33 @@ namespace Games.UI.Screens
                 Target = MapAttack.AutoSelect(Body.X - PhysicsSpec.Width / 2, Body.Y - PhysicsSpec.Height, Walkers(), Target);
         }
 
+        /// <summary>
+        /// Người chơi khác dưới điểm chạm <paramref name="stage"/> (toạ độ sân khấu, y xuống), người đầu tiên theo thứ tự danh sách
+        /// như <c>sqis.g(II)</c> 0x1021a58; −1 khi không trúng ai. Quái, NPC chạm để chọn chưa làm.
+        /// </summary>
+        public int PlayerAt(Vector2 stage)
+        {
+            if (Roster == null || Players == null) return -1;
+            Vector2 world = Camera + stage;
+            foreach (MapPlayer p in Roster.List)
+                if (Players.Players.TryGetValue(p.Id, out PlayerView v) && MapAttack.PlayerTapHits(world.x, world.y, v.Feet.x, v.Feet.y))
+                    return p.Id;
+            return -1;
+        }
+
+        /// <summary>Chọn người chơi <paramref name="id"/> làm mục tiêu (chạm nhân vật trên bản đồ); khung mục tiêu hiện theo.</summary>
+        public void SelectPlayer(int id)
+        {
+            if (TargetNpc != null) TargetNpc.Selected = false;
+            TargetNpc = null;
+            Target = -1;
+            TargetDrop = null;
+            TargetPlayer = id;
+            _manualTarget = true;
+            PlaceFocus();
+            PlaceDropFocus();
+        }
+
         public bool WalkingTo => Body != null && Body.WalkingTo;
 
         public event Action<Vector2> Tapped;

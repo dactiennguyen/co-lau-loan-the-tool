@@ -262,30 +262,23 @@ pub(crate) async fn duel<W: AsyncWrite + Unpin>(
     let Some(mob) = cat.mob(mob_id) else {
         return notice_with(w, &BattleError::NoSuchMob { mob: mob_id }).await;
     };
-    if conn.fight.is_some() {
+    if conn.in_battle() {
         return notice_with(w, &CommonError::InBattle).await;
     }
     begin(w, shared, conn, peer, p, 0, mob, None, None).await
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(crate) async fn begin<W: AsyncWrite + Unpin>(
-    w: &mut W,
-    shared: &Shared,
-    conn: &mut Conn,
-    peer: SocketAddr,
-    p: &Player,
-    spawn_id: u32,
-    mob: &MobDef,
-    boss: Option<Joined>,
-    map_boss: Option<MapJoined>,
-) -> SessionResult {
-    let cat = &shared.cat();
+/// Chỉ số trận của nhân vật: HP hiện có (ít nhất 1), hay đầy khi `full_hp` (Khiêu chiến: cả hai vào trận máu đầy, DT2);
+/// nội lực, nộ từ 0.
+pub(crate) fn fighter_of(cat: &Catalog, p: &Player, full_hp: bool) -> Fighter {
     let c = &p.character;
-    let rules = &cat.battle;
     let st = stats::of(cat, p);
-    let player = Fighter {
-        hp: c.hp.clamp(1, st.max_hp),
+    Fighter {
+        hp: if full_hp {
+            st.max_hp
+        } else {
+            c.hp.clamp(1, st.max_hp)
+        },
         max_hp: st.max_hp,
         mp: 0,
         max_mp: cat.character.mp_max,
@@ -304,7 +297,25 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         block: st.block,
         normal_vs_mob: st.normal_vs_mob,
         skill_vs_mob: st.skill_vs_mob,
-    };
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn begin<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    p: &Player,
+    spawn_id: u32,
+    mob: &MobDef,
+    boss: Option<Joined>,
+    map_boss: Option<MapJoined>,
+) -> SessionResult {
+    let cat = &shared.cat();
+    let c = &p.character;
+    let rules = &cat.battle;
+    let player = fighter_of(cat, p, false);
     let rng = match shared.seed {
         Some(s) => Rng::new(s ^ ((spawn_id as u64) << 32) ^ conn.id),
         None => Rng::from_os(),

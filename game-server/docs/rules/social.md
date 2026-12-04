@@ -1,0 +1,74 @@
+# Người chơi khác: Xem thông tin, Chặn chat, Báo cáo
+
+Ba nút của menu người chơi (chạm khung mục tiêu, [player-menu-ui](../../../docs/app/player-menu-ui.md)). Luật thuần ở
+`crates/core/src/social/`; danh sách chặn và báo cáo ở `crates/storage` (`SocialStore`, migration 0043); gói ở
+`crates/server/src/handlers/social.rs`, `crates/server/src/packets/social.rs`. Trang quản trị đọc báo cáo bằng
+`GET /reports` ([admin.md](admin.md)).
+
+Mẫu là game gốc:
+- Xem thông tin: `c2s/9 string tên; u8 0x6b; i32 −1`, trả `s2c/9` cùng bố cục với gói lúc đăng nhập
+  ([18-players-checkin](../../../docs/app/events/18-players-checkin.md#chạm-vào-người-chơi-khác), PL1 và CS1).
+- Chặn chat: `c2s/1284`, `s2c/1284` ([09-players-chat](../../../docs/app/events/09-players-chat.md#chặn-chat-và-báo-cáo), MN2).
+- Báo cáo: `c2s/1285`, `s2c/1285` (chỉ đọc code, chưa gửi lần nào: [player-menu-ui](../../../docs/app/player-menu-ui.md#hộp-báo-cáo-comgdsql)).
+
+Giao thức (c2s 230–232, s2c 230–232, `PROTOCOL_VERSION` 5) là của project: gửi mã nhân vật `u64` thay cho tên, chữ của
+server giữ như gói gốc.
+
+## Xem thông tin
+
+| Việc | Luật | Nguồn |
+|---|---|---|
+| Ai xem được | Chỉ người đang trong game (`Presence`), đọc từ database như trang quản trị (mọi thao tác đã ghi ngay trong transaction) | project: menu chỉ mở từ người đứng trên bản đồ; game gốc với người offline chưa đo |
+| Không có người đó | PlayerInfo `u8 có = 0`; client hiện ngay "Chưa lấy được thông tin. Hãy thử lại sau." | chữ: `com.g.e.sqfe` [REA]; trả lời ngay thay cho chờ 5 giây: project |
+| Nội dung | Tên, hệ, cấp, ngoại hình, máu, kinh nghiệm, 4 tiềm năng gốc, 4 phần đồ cộng, Tấn công, P.Thủ, Chính xác, Né tránh, Chí mạng, Sinh lực = máu tối đa, hình đồ mặc, 8 ô đồ đang mặc với dòng chỉ số | [Đo PL1, CS1]: đủ 10 chỉ số của thẻ Chỉ số, gốc ở `stats[0..3]`, phần đồ ở `stats[4..7]` |
+| Không gửi | Điểm tiềm năng, điểm kỹ năng, toạ độ, danh sách kỹ năng, tiền | [Đo CS1]: game gốc gửi 0 hay rỗng các trường này |
+| Sứ quân | Không gửi (remake chưa có sứ quân; dòng sứ quân của bảng cao 0) | project |
+| Xem chính mình | Được (cùng gói) | project |
+| Trong trận | Dùng được | project |
+
+Tiềm năng gốc = hệ + điểm đã cộng + Thể Lực theo cấp (`stats::base_potentials`); phần đồ cộng = tổng của `stats::of` trừ
+gốc ([characters.md](characters.md#chỉ-số)).
+
+## Chặn chat
+
+| Việc | Luật | Nguồn |
+|---|---|---|
+| Lệnh | 0 xin danh sách, 1 chặn, 2 bỏ chặn | [Đo MN2] (`c2s/1284 01 id`, `02 id`; `00` lúc vào game [Đo VG1]) |
+| Trả lời | Luôn ChatBlocks: dội lại lệnh, kết quả 0 được, chữ rỗng khi được, rồi **cả** danh sách sau lệnh | [Đo MN2]: `01 00 "" 0001 {id "tên"}`, bỏ chặn `02 00 "" 0000` |
+| Lọc tin | Server **không** lọc: tin của người bị chặn vẫn gửi như thường, client tự bỏ (bong bóng, dòng chat) | [Đo MN2] |
+| Người bị chặn | Không nhận gì, không biết mình bị chặn | [Đo MN2] |
+| Chặn lại người đã chặn, bỏ chặn người chưa chặn | Được, không lỗi | project |
+| Chặn chính mình | Kết quả 1, "Không thể chặn chính mình" | project |
+| Mã không có nhân vật | Kết quả 1, "Không tìm thấy nhân vật này" | project |
+| Số người chặn tối đa | 100 (`BLOCKS_MAX`); đủ thì kết quả 1, "Danh sách chặn đã đủ 100 người" | project: game gốc chưa đo |
+| Thứ tự danh sách | Theo tên (không phân biệt hoa thường), rồi mã | project |
+| Chặn người offline | Được (chỉ cần nhân vật có thật) | project |
+| Trong trận | Dùng được | project |
+
+Chặn chạy trong một transaction có khoá dòng nhân vật của người chặn (`FOR NO KEY UPDATE`), nên hai lần chặn cùng lúc
+không vượt 100. Xoá nhân vật thì xoá cả các dòng có nhân vật đó.
+
+## Báo cáo
+
+| Việc | Luật | Nguồn |
+|---|---|---|
+| Lý do | 0 Khác, 1 Spam, 2 Xúc phạm, 3 Lừa đảo; mã khác là gói sai bố cục | mã: clinit `com.g.d.sql` 0x293f994 [REA] |
+| Trả lời | ReportResult: kết quả 0, chữ rỗng; client hiện "Đã gửi báo cáo, chúng tôi sẽ xem xét trong 24 giờ." | chữ client [REA]; chữ rỗng: project (như `s2c/1284`) |
+| Sau khi báo | Người bị báo vào danh sách chặn của người báo (cùng transaction); server không gửi ChatBlocks. Client Unity nhận ReportResult được thì xin lại danh sách (ChatBlock 0) thay cho tự thêm, nên danh sách trên máy luôn khớp server, kể cả khi danh sách đầy | game gốc: client tự thêm và không gửi `c2s/1284` [REA `sqh.a(sqe)` 0x292a1e0]; server tự ghi chặn: project theo câu "Người này sẽ bị chặn chat sau khi báo cáo."; xin lại danh sách: project |
+| Danh sách chặn đầy | Báo cáo vẫn ghi, chỉ không chặn thêm; danh sách client xin lại không có người bị báo | project |
+| Báo lại cùng người | Một dòng mỗi cặp: đổi lý do và giờ, tăng số lần | project |
+| Báo chính mình | Kết quả 1, "Không thể báo cáo chính mình" | project |
+| Mã không có nhân vật | Kết quả 1, "Không tìm thấy nhân vật này" | project |
+| Trang quản trị | `GET /reports`: mới nhất trước, tên hai bên, lý do, số lần, người bị báo có đang online | project |
+| Trong trận | Dùng được | project |
+
+## Tần suất
+
+Không có giới hạn riêng: như Bạn bè, chỉ thùng token của kết nối ([limits.md](limits.md#tần-suất-gói)). Báo cáo không
+sinh thêm dòng khi báo lại cùng người, nên spam báo cáo không làm phình bảng.
+
+## Chưa có
+
+- Hộp "Danh sách chặn" của game gốc (`com.g.d.sqa`): chưa thấy chỗ mở.
+- Sứ quân trong bảng Thông tin, nút "Mời vào sứ quân", "Giao dịch" (remake chưa có sứ quân, giao dịch).
+- Xử lý báo cáo trên trang quản trị (chỉ có API đọc).

@@ -39,6 +39,7 @@ namespace Games.UI.Screens
         readonly ClanWindow _clan;
         readonly CommunityWindow _community;
         readonly CraftWindow _craft;
+        readonly DuelInvite _duelInvite;
         readonly EventsWindow _events;
         readonly FirstChargeWindow _firstCharge;
         readonly FriendsWindow _friends;
@@ -49,9 +50,11 @@ namespace Games.UI.Screens
         readonly MarketWindow _market;
         readonly MenuWindow _menu;
         readonly PickupWindow _pickup;
+        readonly PlayerInfoWindow _playerInfo;
         readonly PrivilegeWindow _privilege;
         readonly QuestsWindow _quests;
         readonly RankingWindow _ranking;
+        readonly ReportWindow _report;
         readonly SelfWindow _self;
         readonly SettingsWindow _settings;
         readonly ShopWindow _shop;
@@ -76,6 +79,7 @@ namespace Games.UI.Screens
             _clan = new ClanWindow(this);
             _community = new CommunityWindow(this);
             _craft = new CraftWindow(this);
+            _duelInvite = new DuelInvite(this);
             _events = new EventsWindow(this);
             _firstCharge = new FirstChargeWindow(this);
             _friends = new FriendsWindow(this);
@@ -86,9 +90,11 @@ namespace Games.UI.Screens
             _market = new MarketWindow(this);
             _menu = new MenuWindow(this);
             _pickup = new PickupWindow(this);
+            _playerInfo = new PlayerInfoWindow(this);
             _privilege = new PrivilegeWindow(this);
             _quests = new QuestsWindow(this);
             _ranking = new RankingWindow(this);
+            _report = new ReportWindow(this);
             _self = new SelfWindow(this);
             _settings = new SettingsWindow(this);
             _shop = new ShopWindow(this);
@@ -127,6 +133,8 @@ namespace Games.UI.Screens
         internal CraftBench CraftBench => _craft.Bench;
         /// <summary>Túi / tiền vừa đổi (server): bỏ chồng đã hết khỏi lưới, vẽ lại nếu đang mở.</summary>
         public void RefreshCraft() => _craft.Refresh();
+        /// <summary>Hai hộp Khiêu chiến (gửi lời mời, lời mời tới).</summary>
+        internal DuelInvite DuelInvite => _duelInvite;
         /// <summary>Nút Sự kiện: cửa sổ "Lật hình may mắn", mở thì đặt lại bảng.</summary>
         public void Events() => _events.Open();
         /// <summary>Vẽ lại cửa sổ Sự kiện đang mở theo <see cref="HudState.Lucky"/> (không đặt lại).</summary>
@@ -155,9 +163,19 @@ namespace Games.UI.Screens
         internal bool MenuTile(string label, out RectTransform icon, out RectTransform text) => _menu.Tile(label, out icon, out text);
         public void Pickup(ItemStack it, Action pick) => _pickup.Open(it, pick);
         public bool PickupOpen => _pickup.IsOpen;
+        /// <summary>Bảng "Thông tin" của người chơi khác (menu người chơi, Xem thông tin).</summary>
+        public void PlayerInfo(long id, string name) => _playerInfo.Open(id, name);
+        /// <summary>Gói PlayerInfo: vẽ bảng Thông tin đang chờ người <paramref name="id"/>.</summary>
+        public void PlayerInfoArrived(long id, HudState.PlayerSheet sheet) => _playerInfo.Arrived(id, sheet);
+        internal PlayerInfoWindow PlayerInfoView => _playerInfo;
         public void Privilege() => _privilege.Open();
         public void Quests(int tab = 0) => _quests.Open(tab);
         public void Ranking() => _ranking.Open();
+        /// <summary>Hộp Báo cáo người chơi (menu người chơi).</summary>
+        public void Report(long id, string name) => _report.Open(id, name);
+        /// <summary>Gói ReportResult: tắt hộp chờ, đóng hộp Báo cáo khi được.</summary>
+        public void ReportAnswered(bool ok, string text) => _report.Answered(ok, text);
+        internal ReportWindow ReportView => _report;
         public void Self(int tab) => _self.Open(tab);
         /// <summary>Thẻ đang chọn của Bản thân, −1 khi Bản thân đóng.</summary>
         internal int SelfTab => _self.Tab;

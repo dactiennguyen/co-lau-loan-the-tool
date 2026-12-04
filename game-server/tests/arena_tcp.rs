@@ -1,0 +1,388 @@
+//! Đấu Trường và Khiêu chiến tự do qua TCP với hai, ba nhân vật (`docs/rules/arena.md`): vào, ra bằng NPC, Luật, mời,
+//! chờ mời lại, từ chối, hết hạn, trận hai người (máu đầy, ai đi trước, gói nhìn từ hai phía, hết giờ lượt, không kỹ năng,
+//! không bình, đầu hàng, rớt mạng), bộ đếm thắng thua; tự từ chối lúc hết hạn (đồng hồ giả).
+
+mod common;
+
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+use common::*;
+use game_core::arena::Flags;
+use game_core::data::{Catalog, Start};
+use game_protocol::{c2s, s2c, Frame};
+use game_server::client::{self, arena as ac, read_frame, write_frame};
+use game_storage::{MemoryStore, PgStore, Store};
+use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
+
+type Conn = (OwnedReadHalf, OwnedWriteHalf);
+
+async fn ask(c: &mut Conn, opcode: u16, body: &[u8]) -> Vec<Frame> {
+    exchange(&mut c.0, &mut c.1, opcode, body).await
+}
+
+/// Gói đã tới (Ping rồi đọc tới Pong).
+async fn inbox(c: &mut Conn) -> Vec<Frame> {
+    write_frame(&mut c.1, c2s::PING, &0u32.to_be_bytes())
+        .await
+        .unwrap();
+    let mut got = Vec::new();
+    loop {
+        let f = read_frame(&mut c.0).await.unwrap();
+        if f.opcode == s2c::PONG {
+            return got;
+        }
+        got.push(f);
+    }
+}
+
+fn notice_of(got: &[Frame]) -> String {
+    client::notice(find(got, s2c::NOTICE)).unwrap()
+}
+
+/// Tạo nhân vật, đặt cấp, đăng nhập lại (cấp người khác thấy là cấp lúc vào game).
+async fn fighter(
+    store: &dyn Store,
+    addr: std::net::SocketAddr,
+    user: &str,
+    name: &str,
+    level: u16,
+) -> (Conn, i64) {
+    drop(new_player(addr, user, name).await);
+    let id = store.character(user).await.unwrap().unwrap().id;
+    // Chờ phiên cũ rời game rồi mới sửa (phiên cũ lưu chỗ đứng lúc rời).
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    store
+        .update_player(id, Box::new(move |p| p.character.level = level))
+        .await
+        .unwrap();
+    let (mut r, mut w) = login(addr, user).await;
+    enter(&mut r, &mut w).await;
+    ((r, w), id)
+}
+
+/// Vệ Binh Lê Dũng (111), dòng "Vào Đấu Trường": NpcClose rồi Map của M29.
+async fn enter_arena(c: &mut Conn) {
+    let got = ask(c, c2s::TALK_NPC, &client::talk(111)).await;
+    let (_, name, text, rows) = client::npc_say(find(&got, s2c::NPC_SAY)).unwrap();
+    assert_eq!(name, "Vệ Binh Lê Dũng");
+    assert_eq!(
+        text,
+        "Ngươi muốn về doanh trại của sứ quân hay vào Đấu Trường?"
+    );
+    assert_eq!(
+        rows,
+        [(0, "Vào Đấu Trường".to_string()), (1, "Đóng".to_string())]
+    );
+    let got = ask(c, c2s::NPC_CHOOSE, &client::choose(111, 0)).await;
+    assert_eq!(got[0].opcode, s2c::NPC_CLOSE);
+    let map = client::map(find(&got, s2c::MAP)).unwrap();
+    assert_eq!(
+        (map.id, map.name.as_str(), map.x, map.y),
+        (29, "Đấu Trường", 392, 544)
+    );
+}
+
+fn duel_start(got: &[Frame]) -> ac::DuelStart {
+    ac::duel_start(find(got, s2c::DUEL_START)).unwrap()
+}
+
+async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
+    let (an, bn, cn) = (
+        format!("Đấu An {tag}"),
+        format!("Đấu Bình {tag}"),
+        format!("Đấu Cường {tag}"),
+    );
+    let (mut a, ia) = fighter(store.as_ref(), addr, &format!("dau_a_{tag}"), &an, 30).await;
+    let (mut b, ib) = fighter(store.as_ref(), addr, &format!("dau_b_{tag}"), &bn, 20).await;
+    let flags = Flags::default();
+
+    // Ngoài Đấu Trường: server chặn [Đo DT3].
+    let got = ask(&mut a, c2s::DUEL_INVITE, &ac::invite(&bn, flags)).await;
+    assert_eq!(notice_of(&got), "Chỉ khiêu chiến được trong Đấu Trường");
+
+    enter_arena(&mut a).await;
+    let got = ask(&mut a, c2s::DUEL_INVITE, &ac::invite(&bn, flags)).await;
+    assert_eq!(notice_of(&got), "Người này không còn ở Đấu Trường");
+    enter_arena(&mut b).await;
+    let got = ask(&mut a, c2s::DUEL_INVITE, &ac::invite(&an, flags)).await;
+    assert_eq!(notice_of(&got), "Không thể khiêu chiến chính mình.");
+
+    // Lôi Đài Quan: Luật là lời s2c/0 nguyên văn với một nút OK; dòng xếp hạng chưa có.
+    let got = ask(&mut a, c2s::MOVE, &client::move_to(800, 544)).await;
+    assert!(all(&got, s2c::NOTICE).is_empty(), "{:?}", opcodes(&got));
+    let got = ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
+    let (_, _, _, rows) = client::npc_say(find(&got, s2c::NPC_SAY)).unwrap();
+    assert_eq!(rows.len(), 7);
+    let got = ask(&mut a, c2s::NPC_CHOOSE, &client::choose(168, 5)).await;
+    let (_, _, text, rows) = client::npc_say(find(&got, s2c::NPC_SAY)).unwrap();
+    assert_eq!(text, "Ngươi muốn xem luật hay phần thưởng của Đấu trường?");
+    assert_eq!(rows.len(), 3);
+    let got = ask(&mut a, c2s::NPC_CHOOSE, &client::choose(168, 0)).await;
+    let (_, _, text, rows) = client::npc_say(find(&got, s2c::NPC_SAY)).unwrap();
+    assert!(text.starts_with("Trong Đấu Trường, từ cấp 10"), "{text}");
+    assert_eq!(rows, [(0, "OK".to_string())]);
+    let got = ask(&mut a, c2s::NPC_CHOOSE, &client::choose(168, 0)).await;
+    assert_eq!(opcodes(&got), [s2c::NPC_CLOSE]);
+    ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
+    let got = ask(&mut a, c2s::NPC_CHOOSE, &client::choose(168, 0)).await;
+    assert_eq!(notice_of(&got), "Báo danh: chức năng này chưa mở.");
+    ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
+    let got = ask(&mut a, c2s::NPC_CHOOSE, &client::choose(168, 6)).await;
+    assert_eq!(opcodes(&got), [s2c::NPC_CLOSE]);
+
+    // Mời: người mời không nhận gì; người được mời nhận lời mời có cấp, thắng thua, cờ, 20 giây.
+    let watch = Flags {
+        watch: true,
+        no_skills: false,
+    };
+    let got = ask(&mut a, c2s::DUEL_INVITE, &ac::invite(&bn, watch)).await;
+    assert!(got.is_empty(), "{:?}", opcodes(&got));
+    let inv = ac::invited(find(&inbox(&mut b).await, s2c::DUEL_INVITED)).unwrap();
+    assert_eq!(
+        (
+            inv.from,
+            inv.name.as_str(),
+            inv.level,
+            inv.wins,
+            inv.losses,
+            inv.flags,
+            inv.secs
+        ),
+        (ia, an.as_str(), 30, 0, 0, watch, 20)
+    );
+    // Mời lại trong 30 giây [Đo DT3].
+    let got = ask(&mut a, c2s::DUEL_INVITE, &ac::invite(&bn, watch)).await;
+    assert!(
+        notice_of(&got).starts_with("Vui lòng chờ "),
+        "{}",
+        notice_of(&got)
+    );
+    assert!(notice_of(&got).ends_with(" giây để mời lại người này"));
+    // Từ chối: người mời nhận tên người từ chối; trả lời lần nữa là hết hạn.
+    let got = ask(&mut b, c2s::DUEL_ANSWER, &ac::answer(inv.id, false)).await;
+    assert!(got.is_empty(), "{:?}", opcodes(&got));
+    let got = inbox(&mut a).await;
+    assert_eq!(ac::refused(find(&got, s2c::DUEL_REFUSED)), Some(bn.clone()));
+    let got = ask(&mut b, c2s::DUEL_ANSWER, &ac::answer(inv.id, true)).await;
+    assert_eq!(notice_of(&got), "Lời mời giao chiến đã hết hạn");
+
+    // Chiều ngược lại không phải chờ. B (cấp 20) mời A (cấp 30), "Cho xem" và "Không dùng kỹ năng".
+    let both = Flags {
+        watch: true,
+        no_skills: true,
+    };
+    ask(&mut b, c2s::DUEL_INVITE, &ac::invite(&an, both)).await;
+    let inv = ac::invited(find(&inbox(&mut a).await, s2c::DUEL_INVITED)).unwrap();
+    let got_a = ask(&mut a, c2s::DUEL_ANSWER, &ac::answer(inv.id, true)).await;
+    let got_b = inbox(&mut b).await;
+    let (sa, sb) = (duel_start(&got_a), duel_start(&got_b));
+    assert_eq!((sa.foe_id, sa.foe_name.as_str()), (ib, bn.as_str()));
+    assert_eq!((sb.foe_id, sb.foe_name.as_str()), (ia, an.as_str()));
+    assert_eq!(sa.id, sb.id);
+    assert_eq!(sa.flags, both);
+    // Máu đầy, mình là bên 0; cấp cao hơn (A) đi trước [Đo DT2]: A thấy 0, B thấy 1.
+    for s in [&sa, &sb] {
+        assert_eq!(s.start.player.hp, s.start.player.max_hp);
+        assert_eq!(s.start.foe.hp, s.start.foe.max_hp);
+        assert_eq!((s.start.spawn, s.start.mob, s.start.kind), (0, 0, 0));
+    }
+    assert_eq!((sa.start.first, sb.start.first), (0, 1));
+    assert_eq!(sa.start.player, sb.start.foe);
+    assert_eq!(sa.start.board, sb.start.board);
+    assert_eq!((sa.start.name.as_str(), sb.start.level), (bn.as_str(), 30));
+    // Báo khắp nơi: dòng của game gốc, người mời trước.
+    let chat = client::chat_message(find(&got_b, s2c::CHAT)).unwrap();
+    assert_eq!(
+        chat.3,
+        format!("[Đấu trường] {bn} (Lv.20) đang thi đấu với {an} (Lv.30)")
+    );
+
+    // Trong trận: không kỹ năng, không bình, không nói chuyện NPC, không mời ai.
+    let got = ask(&mut a, c2s::BATTLE_SKILL, &client::battle_skill(1, 0)).await;
+    assert_eq!(notice_of(&got), "Trận này không dùng kỹ năng");
+    let got = ask(&mut a, c2s::USE_ITEM, &client::battle_use_item(0, 0)).await;
+    assert_eq!(notice_of(&got), "Không dùng bình trong trận khiêu chiến");
+    let got = ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
+    assert_eq!(notice_of(&got), "Đang trong trận");
+
+    // Hết giờ lượt (turn_secs = 2 trong test): chỉ mất lượt, cả hai nhận BattleSkip theo phía mình.
+    tokio::time::sleep(Duration::from_millis(2300)).await;
+    let skip_a = client::battle_skip(find(&inbox(&mut a).await, s2c::BATTLE_SKIP)).unwrap();
+    let skip_b = client::battle_skip(find(&inbox(&mut b).await, s2c::BATTLE_SKIP)).unwrap();
+    assert_eq!((skip_a, skip_b), ((0, 1), (1, 1)));
+
+    // Tới lượt B: nước của A bị từ chối, nước cũ (seq 0) của B bị bỏ, nước đúng tới cả hai.
+    let mut board = sb.start.board.clone();
+    let mv = best_sword_move(&board);
+    let got = ask(&mut a, c2s::BATTLE_MOVE, &client::battle_move(&mv, 1)).await;
+    assert_eq!(notice_of(&got), "Chưa tới lượt");
+    let got = ask(&mut b, c2s::BATTLE_MOVE, &client::battle_move(&mv, 0)).await;
+    assert!(got.is_empty(), "{:?}", opcodes(&got));
+    let got_b = ask(&mut b, c2s::BATTLE_MOVE, &client::battle_move(&mv, 1)).await;
+    let tb = client::battle_turn(find(&got_b, s2c::BATTLE_TURN)).unwrap();
+    let ta = client::battle_turn(find(&inbox(&mut a).await, s2c::BATTLE_TURN)).unwrap();
+    assert_eq!((tb.side, ta.side), (0, 1));
+    assert_eq!((tb.seq, ta.seq), (2, 2));
+    assert_eq!(tb.damage, ta.damage);
+    assert_eq!(tb.player, ta.foe);
+    assert!(client::replay(&mut board, &tb));
+    assert_eq!(board.crc32(), ta.crc);
+
+    // Đầu hàng (Flee): người đầu hàng nhận kết quả 2, người kia thắng; 0 EXP, 0 Xu; CharacterInfo cho cả hai.
+    let got_b = ask(&mut b, c2s::FLEE, &[]).await;
+    assert_eq!(
+        client::battle_end(find(&got_b, s2c::BATTLE_END)),
+        Some((2, 0, 0, vec![]))
+    );
+    assert!(!all(&got_b, s2c::CHARACTER_INFO).is_empty());
+    let got_a = inbox(&mut a).await;
+    assert_eq!(
+        client::battle_end(find(&got_a, s2c::BATTLE_END)),
+        Some((1, 0, 0, vec![]))
+    );
+    assert!(!all(&got_a, s2c::CHARACTER_INFO).is_empty());
+    // Hết trận: nói chuyện NPC lại được.
+    let got = ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
+    assert!(all(&got, s2c::NOTICE).is_empty(), "{:?}", opcodes(&got));
+
+    // Người thứ ba: thấp cấp thì không mời được; đủ cấp thì đánh, rớt mạng là thua.
+    let (mut c, ic) = fighter(store.as_ref(), addr, &format!("dau_c_{tag}"), &cn, 9).await;
+    enter_arena(&mut c).await;
+    let got = ask(&mut a, c2s::DUEL_INVITE, &ac::invite(&cn, flags)).await;
+    assert_eq!(notice_of(&got), "Người chơi này chưa đạt cấp 10");
+    let got = ask(&mut c, c2s::DUEL_INVITE, &ac::invite(&an, flags)).await;
+    assert_eq!(notice_of(&got), "Cần đạt cấp 10 để khiêu chiến");
+    drop(c);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    store
+        .update_player(ic, Box::new(|p| p.character.level = 30))
+        .await
+        .unwrap();
+    let mut c = login(addr, &format!("dau_c_{tag}")).await;
+    enter(&mut c.0, &mut c.1).await;
+    ask(&mut a, c2s::DUEL_INVITE, &ac::invite(&cn, flags)).await;
+    let inv = ac::invited(find(&inbox(&mut c).await, s2c::DUEL_INVITED)).unwrap();
+    // Lời mời ghi trận A đã thắng.
+    assert_eq!((inv.wins, inv.losses), (1, 0));
+    // B đang rảnh, nhưng A đang chờ trả lời: B vẫn mời A được (lời mời không giữ chỗ).
+    let got = ask(&mut c, c2s::DUEL_ANSWER, &ac::answer(inv.id, true)).await;
+    duel_start(&got);
+    duel_start(&inbox(&mut a).await);
+    // B mời người đang trong trận: báo bận.
+    let got = ask(&mut b, c2s::DUEL_INVITE, &ac::invite(&cn, flags)).await;
+    assert_eq!(notice_of(&got), format!("{cn} đang trong trận đấu"));
+    drop(c);
+    let mut end = None;
+    for _ in 0..50 {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let got = inbox(&mut a).await;
+        if let Some(f) = got.iter().find(|f| f.opcode == s2c::BATTLE_END) {
+            end = client::battle_end(&f.payload);
+            break;
+        }
+    }
+    assert_eq!(end, Some((1, 0, 0, vec![])));
+
+    // Bộ đếm thắng thua lưu trong nhân vật.
+    for (id, want) in [(ia, (2, 0)), (ib, (0, 1)), (ic, (0, 1))] {
+        let c = store.player(id).await.unwrap().unwrap().1.character;
+        assert_eq!((c.duel_wins, c.duel_losses), want, "{}", c.name);
+    }
+
+    // Người Dẫn Đường: về M1.
+    ask(&mut a, c2s::MOVE, &client::move_to(496, 544)).await;
+    ask(&mut a, c2s::TALK_NPC, &client::talk(170)).await;
+    let got = ask(&mut a, c2s::NPC_CHOOSE, &client::choose(170, 0)).await;
+    let map = client::map(find(&got, s2c::MAP)).unwrap();
+    assert_eq!((map.id, map.x), (1, 1183));
+}
+
+fn catalog() -> Catalog {
+    let mut cat = Catalog::builtin();
+    cat.start = Start {
+        map: 1,
+        x: 1183,
+        y: 704,
+    };
+    cat.battle.turn_secs = 2;
+    cat
+}
+
+#[tokio::test]
+async fn arena_duels_over_tcp() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), catalog(), fixed_day, |s| s).await;
+    flow(store, addr, "mem").await;
+}
+
+#[tokio::test]
+async fn arena_duels_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let store = Arc::new(PgStore::connect(&url).await.unwrap());
+    let pg: Arc<dyn Store> = store.clone();
+    let ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis();
+    let tag = format!("{}", ms % 100_000);
+    let addr = start(pg.clone(), catalog(), fixed_day, |s| s).await;
+    flow(pg, addr, &tag).await;
+    let users: Vec<String> = ["a", "b", "c"]
+        .iter()
+        .map(|x| format!("dau_{x}_{tag}"))
+        .collect();
+    sqlx::query("DELETE FROM accounts WHERE username = ANY($1)")
+        .bind(&users)
+        .execute(store.pool())
+        .await
+        .unwrap();
+}
+
+const T: u64 = 1_796_180_400_000;
+static CLOCK: AtomicU64 = AtomicU64::new(T);
+
+fn clock() -> u64 {
+    CLOCK.load(Ordering::SeqCst)
+}
+
+/// Hết 20 giây client người được mời tự gửi từ chối, đếm từ lúc gói mời tới nên tới server sau 20 giây một chút: người mời
+/// vẫn nhận DuelRefused như bấm Từ chối, người từ chối không nhận gì [Đo DT3]. Đồng ý quá 20 giây thì hết hạn.
+#[tokio::test]
+async fn arena_auto_refusal_at_expiry_over_tcp() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), catalog(), fixed_day, |s| s.with_clock(clock)).await;
+    let (an, bn) = ("Hạn An", "Hạn Bình");
+    let (mut a, _) = fighter(store.as_ref(), addr, "hethan_a", an, 30).await;
+    let (mut b, _) = fighter(store.as_ref(), addr, "hethan_b", bn, 20).await;
+    enter_arena(&mut a).await;
+    enter_arena(&mut b).await;
+    let flags = Flags::default();
+
+    ask(&mut a, c2s::DUEL_INVITE, &ac::invite(bn, flags)).await;
+    let inv = ac::invited(find(&inbox(&mut b).await, s2c::DUEL_INVITED)).unwrap();
+    CLOCK.fetch_add(21_000, Ordering::SeqCst);
+    let got = ask(&mut b, c2s::DUEL_ANSWER, &ac::answer(inv.id, false)).await;
+    assert!(got.is_empty(), "{:?}", opcodes(&got));
+    let got = inbox(&mut a).await;
+    assert_eq!(
+        ac::refused(find(&got, s2c::DUEL_REFUSED)),
+        Some(bn.to_string())
+    );
+
+    ask(&mut b, c2s::DUEL_INVITE, &ac::invite(an, flags)).await;
+    let inv = ac::invited(find(&inbox(&mut a).await, s2c::DUEL_INVITED)).unwrap();
+    CLOCK.fetch_add(20_000, Ordering::SeqCst);
+    let got = ask(&mut a, c2s::DUEL_ANSWER, &ac::answer(inv.id, true)).await;
+    assert_eq!(notice_of(&got), "Lời mời giao chiến đã hết hạn");
+    let got = inbox(&mut b).await;
+    assert!(
+        all(&got, s2c::DUEL_START).is_empty() && all(&got, s2c::DUEL_REFUSED).is_empty(),
+        "{:?}",
+        opcodes(&got)
+    );
+}

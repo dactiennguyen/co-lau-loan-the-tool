@@ -131,12 +131,14 @@ namespace Games.Tests
             "c2s CraftList", "c2s Craft", "s2c CraftList", "s2c CraftResult",
             "c2s WelfareOpen", "c2s WelfareCheckIn", "c2s WelfareClaim", "c2s WelfareClaim(all)", "s2c WelfareInfo", "s2c WelfareResult(check-in)",
             "s2c WelfareResult(claim)", "s2c WelfareResult(refused)", "s2c WelfareDots",
+            "c2s PlayerInfo", "s2c PlayerInfo", "s2c PlayerInfo(missing)", "c2s ChatBlock(list)", "c2s ChatBlock", "c2s ChatBlock(unblock)",
+            "s2c ChatBlocks", "s2c ChatBlocks(refused)", "c2s Report", "s2c ReportResult", "s2c ReportResult(refused)",
         };
 
         [Test]
         public void Every_vector_has_a_client_case()
         {
-            CollectionAssert.AreEquivalent(Covered.Concat(MailMarketCovered), Vectors.Keys.ToArray());
+            CollectionAssert.AreEquivalent(Covered.Concat(MailMarketCovered).Concat(DuelCovered), Vectors.Keys.ToArray());
         }
 
         [Test]

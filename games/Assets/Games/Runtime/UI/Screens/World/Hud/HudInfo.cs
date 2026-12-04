@@ -64,13 +64,10 @@ namespace Games.UI.Screens
             _broken.gameObject.SetActive(false);
 
             root.gameObject.AddComponent<HudTicks>().step = StepLag;
-            if (selected)
-            {
-                root.gameObject.AddComponent<SelectedPlace>();
-                return;
-            }
+            if (selected) root.gameObject.AddComponent<SelectedPlace>();
+            if (open == null) return;
             Image hit = UiKit.Hit(root, "Tap", Spec.TapArea);
-            hit.gameObject.AddComponent<TapShape>();
+            hit.gameObject.AddComponent<TapShape>().selected = selected;
             UiKit.Click(hit, open);
         }
 
@@ -118,12 +115,16 @@ namespace Games.UI.Screens
 
         sealed class TapShape : MonoBehaviour, ICanvasRaycastFilter
         {
+            /// <summary>Khung mục tiêu (mở menu người chơi), không phải khung của mình (mở Bản thân).</summary>
+            public bool selected;
+
             public bool IsRaycastLocationValid(Vector2 screen, Camera cam)
             {
                 var rt = (RectTransform)transform;
                 if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, screen, cam, out Vector2 local)) return false;
                 Rect r = rt.rect;
-                return HudLogic.InfoTapHits(Spec.TapArea.x + (local.x - r.xMin) / HudStageSpec.Scale, Spec.TapArea.y + (r.yMax - local.y) / HudStageSpec.Scale);
+                float x = Spec.TapArea.x + (local.x - r.xMin) / HudStageSpec.Scale, y = Spec.TapArea.y + (r.yMax - local.y) / HudStageSpec.Scale;
+                return selected ? HudLogic.SelectedTapHits(x, y) : HudLogic.InfoTapHits(x, y);
             }
         }
 

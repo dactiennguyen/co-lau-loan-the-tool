@@ -12,6 +12,7 @@ pub mod memory;
 mod metrics;
 pub mod postgres;
 mod ranking;
+mod social;
 mod store;
 
 pub use activity::ActivityStore;
@@ -37,4 +38,5 @@ pub use memory::MemoryStore;
 pub use metrics::{Cohort, DayCount, MetricsStore, ONLINE_KEEP_MS};
 pub use postgres::PgStore;
 pub use ranking::RankingStore;
+pub use social::SocialStore;
 pub use store::{BoxFuture, Store, StoreError, Update};

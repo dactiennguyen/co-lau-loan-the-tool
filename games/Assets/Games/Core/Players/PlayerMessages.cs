@@ -73,7 +73,7 @@ namespace Games.Core.Players
     /// </summary>
     public static class PlayerMessages
     {
-        static PlayerInfo ReadPlayer(PacketReader r)
+        internal static PlayerInfo ReadPlayer(PacketReader r)
         {
             var p = new PlayerInfo { Id = r.U64(), Name = r.Str(), Level = r.U16(), Element = r.U8() };
             p.Appearance = r.Raw(CharacterBlock.Choices);
@@ -86,17 +86,17 @@ namespace Games.Core.Players
             return p;
         }
 
-        static PlayerLook ReadLook(PacketReader r) => new PlayerLook
+        internal static PlayerLook ReadLook(PacketReader r) => new PlayerLook
         {
             Pet = r.U16(), Hat = (int)r.U32(), Clothing = (int)r.U32(), Weapon = (int)r.U32(), Wing = (int)r.U32(), Aura = (int)r.U32(),
             WeaponPlus = r.U8(), WeaponElement = (sbyte)r.U8(), HideHat = r.U8() == 1,
         };
 
-        static PacketWriter WriteLook(PacketWriter w, PlayerLook l) =>
+        internal static PacketWriter WriteLook(PacketWriter w, PlayerLook l) =>
             w.U16(l.Pet).U32((uint)l.Hat).U32((uint)l.Clothing).U32((uint)l.Weapon).U32((uint)l.Wing).U32((uint)l.Aura).U8(l.WeaponPlus)
                 .U8(l.WeaponElement).U8(l.HideHat ? 1 : 0);
 
-        static PacketWriter WritePlayer(PacketWriter w, PlayerInfo p) =>
+        internal static PacketWriter WritePlayer(PacketWriter w, PlayerInfo p) =>
             WriteLook(w.U64(p.Id).Str(p.Name).U16(p.Level).U8(p.Element).Raw(p.Appearance).U16(p.X).U16(p.Y).U8(p.Battle ? 1 : 0).U8(p.State)
                 .U8(p.FacingRight ? 1 : 0), p.Look ?? new PlayerLook());
 

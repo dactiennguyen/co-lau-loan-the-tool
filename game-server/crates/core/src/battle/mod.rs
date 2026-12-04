@@ -1,6 +1,7 @@
 //! Trận match-3 với quái do server tính; client chạy lại lượt từ viên mới và CRC. Luật: docs/rules/battle.md
 
 mod messages;
+pub mod pvp;
 pub mod rewards;
 
 pub use messages::{BattleError, BattleNotice};
@@ -115,6 +116,15 @@ struct SwordHit {
     doubled: bool,
 }
 
+/// Đòn 3 kiếm chưa tính hụt, chí mạng, nộ: [`hit3`] khi đánh quái, [`pvp::pvp_hit3`] khi hai người chơi đánh nhau.
+fn base_hit(pvp: bool, a: &Fighter, d: &Fighter, r: &BattleRules) -> f64 {
+    if pvp {
+        pvp::pvp_hit3(a, d)
+    } else {
+        hit3(a, d, r)
+    }
+}
+
 /// Đòn `swords` kiếm của `atk` vào `def` (chưa trừ hấp thụ): hụt, cản đòn, chí mạng, nộ đầy thì gấp đôi rồi về 0.
 #[allow(clippy::too_many_arguments)]
 fn sword_hit(
@@ -124,6 +134,7 @@ fn sword_hit(
     def: &Fighter,
     swords: u32,
     vs_mob: u32,
+    pvp: bool,
     rules: &BattleRules,
 ) -> SwordHit {
     let mut h = SwordHit {
@@ -139,7 +150,7 @@ fn sword_hit(
         // Chỉ bốc số khi có cản đòn: trận không có thú giữ nguyên dãy số cũ.
         h.blocked = true;
     } else {
-        let mut d = more(swords as f64 * hit3(atk, def, rules) / 3.0, vs_mob);
+        let mut d = more(swords as f64 * base_hit(pvp, atk, def, rules) / 3.0, vs_mob);
         if rng.next_f64() * 100.0 < atk.crit as f64 {
             d *= rules.crit_multiplier;
             h.crit = true;
@@ -384,6 +395,9 @@ pub struct Battle {
     /// Trận tính giờ (Bạch Hổ, Luyện Ngục): người chơi đi liên tục, quái không đi viên mà đánh theo đồng hồ
     /// ([`Battle::timed_blow`]); docs/rules/battle.md#trận-tính-giờ
     pub timed: bool,
+    /// Trận hai người chơi (Khiêu chiến, [`Battle::pvp`]): `player` là người mời, `mob` là người được mời; sát thương theo
+    /// [`pvp::pvp_hit3`], không % lên quái, không EXP, Xu (docs/rules/arena.md#trận).
+    pub pvp: bool,
 }
 
 /// Một đòn theo đồng hồ của quái trong trận tính giờ.
@@ -418,7 +432,51 @@ impl Battle {
             surrendered: false,
             bonus: 0,
             timed: false,
+            pvp: false,
         }
+    }
+
+    /// Trận khiêu chiến: `a` (người mời) ở chỗ `player`, `b` ở chỗ `mob`, mã spawn và quái 0, `first` đi trước.
+    pub fn pvp(a: Fighter, b: Fighter, first: Side, mut rng: Rng) -> Battle {
+        let board = match3::new_board(&mut rng);
+        Battle {
+            spawn_id: 0,
+            mob_id: 0,
+            board,
+            rng,
+            player: a,
+            mob: b,
+            turn: first,
+            exp: 0,
+            xu: 0,
+            dealt: 0,
+            effects: Vec::new(),
+            casts: 0,
+            mob_actions: 0,
+            result: None,
+            no_reward: false,
+            surrendered: false,
+            bonus: 0,
+            timed: false,
+            pvp: true,
+        }
+    }
+
+    /// Cùng trận nhìn từ bên kia: đổi chỗ hai bên, hiệu ứng, lượt và thắng thua. Server gửi gói trận cho người được mời
+    /// theo bản này để client nào cũng thấy mình là bên 0 (docs/rules/arena.md#gói).
+    pub fn mirrored(&self) -> Battle {
+        let mut b = self.clone();
+        std::mem::swap(&mut b.player, &mut b.mob);
+        b.turn = b.turn.other();
+        for e in &mut b.effects {
+            e.side = e.side.other();
+        }
+        b.result = b.result.map(|r| match r {
+            BattleResult::Won => BattleResult::Lost,
+            BattleResult::Lost => BattleResult::Won,
+            BattleResult::Fled => BattleResult::Fled,
+        });
+        b
     }
 
     /// Tấn công, P.Thủ không dưới 0.
@@ -479,15 +537,17 @@ impl Battle {
         };
         let (mut damage, mut missed, mut crit, mut doubled) = (0, false, false, false);
         let mut blocked = false;
-        // Trận nào cũng là người chơi đánh quái: % lên quái của người chơi.
+        let pvp = self.pvp;
+        // Người chơi đánh quái: % lên quái của người chơi; trận hai người chơi thì không có.
         let vs_mob = |skill: bool| match side {
+            _ if pvp => 0,
             Side::Player if skill => atk.skill_vs_mob,
             Side::Player => atk.normal_vs_mob,
             Side::Mob => 0,
         };
         match strike {
             Strike::Skill(k) => {
-                let mut h = more(hit3(&atk, &def, rules), vs_mob(true));
+                let mut h = more(base_hit(pvp, &atk, &def, rules), vs_mob(true));
                 if me.rage >= rules.rage_full {
                     h *= 2.0;
                     doubled = true;
@@ -503,6 +563,7 @@ impl Battle {
                     &def,
                     swords,
                     vs_mob(false),
+                    pvp,
                     rules,
                 );
                 (damage, missed, blocked, crit, doubled) =
@@ -533,7 +594,7 @@ impl Battle {
                 BattleResult::Lost
             });
         }
-        if side == Side::Player {
+        if side == Side::Player && !pvp {
             self.dealt += damage as u64;
             self.exp += o.count(piece::DROP) as u64 * rules.exp_per_drop
                 + o.count(piece::STAR) as u64 * rules.exp_per_star;
@@ -858,7 +919,16 @@ impl Battle {
             doubled: false,
         };
         if self.mob.attack > 0 {
-            h = sword_hit(&mut self.rng, &mut self.mob.rage, &atk, &def, 3, 0, rules);
+            h = sword_hit(
+                &mut self.rng,
+                &mut self.mob.rage,
+                &atk,
+                &def,
+                3,
+                0,
+                false,
+                rules,
+            );
         }
         let mut damage = h.damage;
         if damage > 0 && def.absorb > 0 {

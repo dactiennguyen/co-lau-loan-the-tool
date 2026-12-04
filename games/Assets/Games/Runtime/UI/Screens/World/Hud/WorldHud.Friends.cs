@@ -58,7 +58,10 @@ namespace Games.UI.Screens
             bool mine = !string.IsNullOrEmpty(myName) && m.FromName == myName && m.ToName != myName;
             return mine
                 ? Mine(m.FromName, (long)m.To, m.ToName, m.Text)
-                : new HudState.ChatLine { Channel = HudState.ChatPrivate, Name = m.FromName, Text = m.Text, PeerId = (long)m.From, PeerName = m.FromName };
+                : new HudState.ChatLine
+                {
+                    Channel = HudState.ChatPrivate, Name = m.FromName, Text = m.Text, PeerId = (long)m.From, PeerName = m.FromName, SenderId = (long)m.From,
+                };
         }
 
         public static HudState.ChatLine Mine(string myName, long to, string toName, string text) => new HudState.ChatLine
