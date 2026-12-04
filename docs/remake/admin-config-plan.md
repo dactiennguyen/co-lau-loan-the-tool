@@ -452,3 +452,118 @@ project.
 - Pháp sư: giữ trần % và phí hiện tại làm mặc định (đo từ game gốc) và chỉ cho admin chỉnh, hay muốn đổi luôn số mặc định?
 - Công thức trận, chỉ số nhân vật: chỉ xem + thử trong mô phỏng, hay cho áp dụng lúc chạy?
 - Có cần phân quyền (ví dụ chỉ một số tài khoản admin được sửa Pháp sư, trận) trước khi mở các khoá này không?
+
+## Đợt 3 (04/12): báo lệch world.toml, Mở hộp, `[gear]`, quà lên cấp, vật phẩm
+
+Viết 04/12, chưa làm. Cùng khuôn đợt 2: một khoá mới trong `game_core::tuning::KEYS`, một nhánh `Patch`, kiểm bằng
+`Catalog::problems`, lưu trong `config_versions`, có dry run, lịch sử, quay lại, về mặc định, xuất TOML, audit
+`config.<key>.set`. Không đổi byte nào của gói game, trừ khi ghi rõ.
+
+**Đang sửa được (19 khoá):** `maps`, `npcs`, `portals`, `mobs`, `spawns`, `quests`, `drop_bands`, `mob_drops`,
+`drop_quality`, `shops`, `luong_exchange`, `map_bosses`, `gift_codes`, `lucky_flip`, `smith`, `crafts`, `welfare`,
+`daily`, `world_bosses`.
+
+| Phần | Trên trang quản trị | Ghi chú |
+|---|---|---|
+| Cửa hàng (14 `[[shop]]`) | có, màn Cửa hàng | sửa ô, món, giá, tiền từng dòng, thêm/xoá cửa hàng, kéo đổi thứ tự, báo giá dưới giá bán lại. Phần `[[shop]]` sinh bằng `tools/shops-from-docs.py`: sinh lại sau khi admin đã lưu bản sửa thì bản sửa che dữ liệu mới (việc 0) |
+| Đập đồ (`smith`) | có, màn Pháp sư | số mặc định trong code (`smith/config.rs`, `DEFAULT_STEPS`), `[smith]` chỉ có `npc` (việc 4) |
+| Mở hộp (11 `[[open]]`) | chưa | việc 1 |
+| `[gear]` | chưa | việc 2 (= việc 4 của đợt 2) |
+| `[[level_mail]]` | chưa | việc 3 |
+| Vật phẩm (326 `[[item]]`) | chưa | client có `ItemCatalog.txt` riêng (việc 5) |
+
+### Mặc định world.toml và bản sửa (đang chạy thế nào)
+
+- Chưa có dòng nào trong `config_versions` cho một khoá thì server chạy đúng số trong `world.toml`. Màn hiện thẻ
+  "Mặc định world.toml", nháp nạp từ đó.
+- Lưu bản sửa thì dòng mới nhất (JSON cả mục) thay cả mục đó trong `Catalog`, kể cả sau khi khởi động lại
+  (`apply_saved`).
+- Nút "Về mặc định" ghi một dòng `value = NULL`: server quay lại `world.toml` ngay, dòng đó nằm trong lịch sử, quay lại
+  bản sửa cũ được.
+- Chỗ yếu: bản sửa đã lưu là **bản chép cả mục** tại lúc lưu. Sau đó `world.toml` đổi (commit mới, sinh lại cửa hàng,
+  thêm `epic_rate` của Chế tạo) thì server vẫn chạy bản chép cũ, không ai biết. Việc 0 sửa chỗ này.
+
+### Việc 0. Báo lệch world.toml, chép mặc định vào nháp (S–M) — làm trước
+
+1. **Ghi dấu mặc định lúc lưu:** thêm cột `base_hash TEXT` vào `config_versions` (migration mới): hash SHA-256 của JSON
+   mục đó trong `world.toml` lúc lưu. Dòng cũ để `NULL` = không biết.
+2. **API:** `GET /config/<key>` thêm `default_changed: bool` (bản đang chạy là bản sửa và `base_hash` khác hash mặc
+   định hiện tại; `NULL` thì `false` và kèm `base_unknown: true`). `GET /config` (danh sách) cũng có cờ này để trang
+   tổng quan đếm.
+3. **Màn (ConfigBar):**
+   - Thẻ đỏ "world.toml đã đổi sau bản sửa này" khi `default_changed`.
+   - Nút **"So với mặc định"**: diff bản đang chạy với `world.toml` hiện tại (dùng lại khung diff của dry run).
+   - Nút **"Chép mặc định vào nháp"**: nạp số `world.toml` hiện tại vào nháp mà chưa lưu, để sửa tiếp trên số mới
+     rồi Áp dụng. Khác "Về mặc định" (lưu ngay `NULL`).
+   - Nút "Giữ bản sửa": lưu lại đúng bản đang chạy với `base_hash` mới (tắt báo), ghi chú bắt buộc.
+4. **Log lúc khởi động:** `apply_saved` ghi `warn` cho mỗi khoá có `default_changed`.
+5. **Test:** core/admin: lưu → đổi mặc định trong test → cờ bật; "Giữ bản sửa" → cờ tắt; về mặc định → cờ tắt; dòng
+   cũ `NULL` → `base_unknown`.
+
+### Việc 1. Mở hộp (`open`) (M)
+
+`[[open]]`: `item`, `fee`, `currency` (0 Xu, 1 Xu khóa, 2 Lượng), `level`, `gifts` (`weight`, `item`, `min`, `max`,
+`gear`). Server bốc quà, client chỉ nhận kết quả: không cần sửa client.
+
+1. **Khoá `open`** (`Patch::Open(Vec<OpenDef>)`), `Serialize` cho `OpenDef`, `OpenGift`, `GearGift`.
+2. **Kiểm** (`open/config.rs::problems`, bổ sung nếu thiếu): món hộp có trong `[[item]]` và không trùng giữa hai hộp;
+   mỗi quà đúng một trong `item`/`gear`; món quà có thật; `weight > 0`; `1 ≤ min ≤ max` và `max` ≤ xếp chồng của món;
+   `currency` 0–2; `fee` ≤ 10⁹; quà trang bị có cấp, cấp +, phẩm chất hợp lệ (0..=3, + ≤ `PLUS_MAX`); hộp có ít nhất
+   một quà.
+3. **Màn "Mở hộp"** (nhóm Kinh tế):
+   - Danh sách 11 hộp: tên hộp, phí, tiền, cấp, số quà.
+   - Chi tiết: phí, tiền, cấp; bảng quà sửa tại chỗ: trọng số và cột **"% ra"** (trọng số ÷ tổng), món (`ItemSelect`),
+     min–max, quà trang bị.
+   - **Kỳ vọng mỗi lần mở:** Σ % × (min+max)/2 × giá bán lại (Xu khóa tính thẳng), so với phí mở. Quà trang bị
+     tính theo giá bán lại của món mẫu, ghi "ước".
+   - Cảnh báo (vàng, không chặn): % ra của một quà hiếm (trứng, đá cấp ≥ 5, trang bị Sử Thi) tăng quá 3 lần so với
+     mặc định; kỳ vọng vượt phí.
+4. **Test:** core lưu/đọc lại, từng lỗi kiểm; router: dry run, áp dụng, mở hộp thật trong test thấy bảng mới, về mặc
+   định; `UPDATE_OPENAPI=1`; `admin/src/api/sample.ts` có dữ liệu mẫu; `tsc`.
+5. **Sau (tuỳ chọn):** tab "Thống kê mở hộp" từ `item_log` nguồn mở hộp trong N ngày: số lần, % ra thật so với % đặt
+   (như Thống kê rơi). Kiểm trước `item_log` có ghi đủ không.
+
+### Việc 2. `[gear]` (S–M)
+
+`quality_percent`, `shop_quality`, `element_match_percent`, `[[gear.sets]]` (`need`, `attack_percent`, ...),
+`[[gear.plus]]`, `[[gear.kinds]]`. `drop_quality` đã có khoá riêng, giữ nguyên.
+
+- Khoá `gear` thay `[gear]` trừ `drop_quality`. Kiểm bằng `gear/config.rs::problems`.
+- Client nhận chỉ số món và dòng đúng hệ / bộ cùng hệ từ server (protocol 3, `GearBonus` 152): đổi ở server là đủ.
+  **Kiểm lại trước khi làm:** chỗ nào client còn tự tính từ `ItemCatalog.txt` (chỉ số theo +?) thì cột đó chỉ xem.
+- Đổi xong gửi lại CharacterInfo cho mọi người online (như `resend_mobs`).
+- Màn "Trang bị": 4 ô % theo phẩm chất, phẩm chất đồ cửa hàng, % đúng hệ, bảng bộ cùng hệ, bảng cộng theo +.
+
+### Việc 3. Quà lên cấp (`level_mail`) (S)
+
+- Khoá `level_mail`: bảng cấp → tiêu đề, nội dung, Xu/Xu khóa/Lượng, món. Kiểm: cấp không trùng, món có thật.
+- Màn: bảng theo cấp, ô món như Phúc lợi. Người đã qua cấp đó không nhận lại.
+
+### Việc 4. Số Pháp sư ra world.toml (S)
+
+- Ghi `DEFAULT_STEPS` và các số mặc định khác của `SmithRules` ra `[smith]` trong `world.toml` (sinh bằng script, không
+  gõ tay). `serde(default)` giữ nguyên để file cũ vẫn chạy.
+- Test: `world.toml` mới đọc ra đúng bằng `SmithRules::default()` cũ (so trước khi xoá hằng).
+- Không đổi cách tính, không đổi tỉ lệ người chơi thấy.
+
+### Việc 5. Vật phẩm (để sau)
+
+Client vẽ và mô tả món theo `ItemCatalog.txt` (tên, mô tả, icon, chỉ số). Đổi các số đó ở server mà không phát hành
+bản game mới thì người chơi thấy sai.
+
+- **5a. Màn "Vật phẩm" chỉ xem** (S): tìm món (`GET /items` đã có), xem giá, giá bán lại, xếp chồng, công dụng, chỉ số;
+  món đó có ở cửa hàng, hộp, công thức chế tạo, quái rơi nào. Làm lúc nào cũng được.
+- **5b. Sửa trường chỉ server dùng** (M): giá bán lại, xếp chồng (≤ số client chịu), `use`, bán Chợ trời được không.
+  Chốt danh sách sau khi đối chiếu client hiện số nào.
+- **5c. Sửa tên, mô tả, chỉ số** (L): cần server gửi danh mục món cho client tải lúc vào game (cùng đường tải nội dung
+  sau khi cài, roadmap việc 13). Chưa làm.
+
+### Thứ tự, kiểm tra
+
+0 → 1 → 2 → 3 → 4; 5a xen vào được; 5b, 5c để sau. Mỗi việc một commit (khi người dùng bảo). Kiểm như "Thứ tự, kiểm
+tra" của đợt 2: test core, router, `UPDATE_OPENAPI=1`, `packets/snapshots.rs` và `tests/vectors/protocol.txt` không
+đổi, `cargo fmt`, `clippy`, `tsc`, ảnh mẫu màn mới. Tài liệu: `docs/rules/admin.md` (khoá mới, cờ `default_changed`),
+luật từng mục (`open.md`, `items.md` cho `[gear]`, `mail.md` cho quà lên cấp, `smith.md`: "số trong `world.toml` là mặc định, admin sửa được").
+
+Bản sửa trên dev và production nằm ở hai database riêng: sửa xong trên dev, chốt số thì Xuất TOML, chép vào
+`world.toml`, commit, rồi "Về mặc định" trên dev; production nhận qua deploy tay.
