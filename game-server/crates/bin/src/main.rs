@@ -199,6 +199,11 @@ fn init_log() {
 
 /// Lỗi khởi động: in nguyên câu (có thể nhiều dòng) rồi thoát mã 2.
 fn exit(message: &str) -> ! {
-    error!("{message}");
+    // `RUST_LOG` hẹp (ví dụ `game_admin=debug`) tắt mức error của crate này: vẫn phải thấy vì sao không chạy.
+    if tracing::enabled!(tracing::Level::ERROR) {
+        error!("{message}");
+    } else {
+        eprintln!("{message}");
+    }
     std::process::exit(2)
 }
