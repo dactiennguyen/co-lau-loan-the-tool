@@ -1,4 +1,5 @@
 use super::*;
+use crate::action::Notice;
 use crate::model::Character;
 
 fn drop_of(item_id: u32, qty: u32) -> Drop {
@@ -29,8 +30,12 @@ fn items_of_one_battle_lie_32_apart_and_only_the_owner_picks_them_first() {
         "như G1: (320, 576) và (352, 576)"
     );
     let (a, b) = (p.added[0], p.added[1]);
-    assert_eq!(g.take((2, 0), a.id, 8), Err(TakeError::NotYours));
-    assert_eq!(g.take((1, 0), a.id, 7), Err(TakeError::Gone), "bản đồ khác");
+    assert_eq!(g.take((2, 0), a.id, 8), Err(GroundError::NotYours));
+    assert_eq!(
+        g.take((1, 0), a.id, 7),
+        Err(GroundError::Gone),
+        "bản đồ khác"
+    );
     assert_eq!(
         g.take((2, 0), a.id, 7),
         Ok(a),
@@ -38,12 +43,12 @@ fn items_of_one_battle_lie_32_apart_and_only_the_owner_picks_them_first() {
     );
     assert_eq!(
         g.take((2, 0), a.id, 7),
-        Err(TakeError::Gone),
+        Err(GroundError::Gone),
         "nhặt rồi thì hết"
     );
     g.advance(15_999);
     assert!(g.protect_left(&b, g.now()) > 0);
-    assert_eq!(g.take((2, 0), b.id, 8), Err(TakeError::NotYours));
+    assert_eq!(g.take((2, 0), b.id, 8), Err(GroundError::NotYours));
     g.advance(1);
     assert_eq!(g.protect_left(&b, g.now()), 0);
     assert_eq!(g.take((2, 0), b.id, 8), Ok(b));
@@ -66,7 +71,7 @@ fn items_expire_after_600_s_and_the_sweep_reports_them() {
         [b],
         "món đầu đã hết hạn, không còn trong danh sách"
     );
-    assert_eq!(g.take((2, 0), a.id, 7), Err(TakeError::Gone));
+    assert_eq!(g.take((2, 0), a.id, 7), Err(GroundError::Gone));
     assert_eq!(g.sweep(), [((2, 0), a.id)]);
     assert!(g.sweep().is_empty(), "mỗi món chỉ báo một lần");
     let it = g.take((2, 0), b.id, 7).unwrap();
@@ -257,7 +262,13 @@ fn picking_up_money_fills_the_wallet_and_items_go_in_locked() {
     let mut out = Outcome::default();
     grant(&cat, &mut p, &lying(41, 1639), &mut out).unwrap();
     assert_eq!(p.character.xu_khoa, 1639);
-    assert_eq!(out.notices, ["Bạn vừa nhận được 1.639 Xu khóa"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(GroundNotice::ReceivedMoney {
+            amount: "1.639".into(),
+            currency: "Xu khóa".into(),
+        })]
+    );
     assert!(out.character_changed && !out.bag_changed);
 
     let mut out = Outcome::default();
@@ -267,10 +278,21 @@ fn picking_up_money_fills_the_wallet_and_items_go_in_locked() {
         (b.item_id, b.qty, b.locked, b.element, b.quality),
         (4, 1, true, 2, 1)
     );
-    assert_eq!(out.notices, ["Bạn vừa nhận được Áo vải"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(GroundNotice::Received {
+            item: "Áo vải".into()
+        })]
+    );
     let mut out = Outcome::default();
     grant(&cat, &mut p, &lying(1, 2), &mut out).unwrap();
-    assert_eq!(out.notices, ["Bạn vừa nhận được 2 Bình máu nhỏ"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(GroundNotice::ReceivedMany {
+            qty: 2,
+            item: "Bình máu nhỏ".into(),
+        })]
+    );
 }
 
 #[test]
@@ -286,7 +308,7 @@ fn a_full_bag_refuses_items_but_not_money() {
     let mut out = Outcome::default();
     assert_eq!(
         grant(&cat, &mut p, &lying(4, 1), &mut out),
-        Err(BAG_FULL.to_string())
+        Err(GroundError::BagFull.into())
     );
     grant(&cat, &mut p, &lying(41, 5), &mut out).unwrap();
     assert_eq!(p.character.xu_khoa, 5);
@@ -326,7 +348,7 @@ fn each_zone_has_its_own_ground() {
     assert!(g.list((2, 1)).is_empty());
     assert_eq!(
         g.take((2, 1), a.id, 7),
-        Err(TakeError::Gone),
+        Err(GroundError::Gone),
         "khu khác không nhặt được"
     );
     assert_eq!(g.take((2, 0), a.id, 7), Ok(a));

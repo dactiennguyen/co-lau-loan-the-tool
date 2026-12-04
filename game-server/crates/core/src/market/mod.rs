@@ -6,7 +6,9 @@ use crate::mail::{self, Mail, MailItem, NewMail, FULL_BAG};
 use crate::model::{BagItem, Character};
 use crate::wallet::{self, amount_text, Currency};
 
+mod messages;
 mod search;
+pub use messages::{MarketCategory, MarketError, MarketLabel, MarketNotice};
 pub use search::*;
 
 pub const LIST_FEE: u64 = 1_000;
@@ -20,18 +22,26 @@ pub const PAGE_SIZE: usize = 20;
 /// Mục "Đang bán" (món của chính mình).
 pub const MINE: u8 = 255;
 pub const LISTINGS_MAX: usize = 20;
-pub const RULES: &str = "Phí đăng bán 1.000 Xu, bán trong 24 giờ, phí chợ 5% khi bán được. Tiền bán được và vật phẩm hết hạn gửi về hộp thư.";
-pub const CATEGORIES: [&str; 9] = [
-    "Vũ Khí",
-    "Nón",
-    "Giày",
-    "Giáp",
-    "Dây Chuyền",
-    "Nhẫn",
-    "Vật Phẩm Khác",
-    "Đá Quý",
-    "Vật Dụng",
+pub const CATEGORIES: [MarketCategory; 9] = [
+    MarketCategory::Weapon,
+    MarketCategory::Hat,
+    MarketCategory::Shoes,
+    MarketCategory::Armor,
+    MarketCategory::Necklace,
+    MarketCategory::Ring,
+    MarketCategory::Other,
+    MarketCategory::Gems,
+    MarketCategory::Supplies,
 ];
+
+/// Luật chợ gửi trong gói MarketInfo.
+pub fn rules() -> MarketLabel {
+    MarketLabel::Rules {
+        fee: amount_text(LIST_FEE),
+        hours: LIST_MS / 3_600_000,
+        percent: FEE_PERCENT,
+    }
+}
 pub const GONE: &str = "Vật phẩm không còn trên chợ";
 
 pub fn category_of(cat: &Catalog, item_id: u32) -> u8 {

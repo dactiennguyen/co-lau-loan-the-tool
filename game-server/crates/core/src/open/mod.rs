@@ -1,10 +1,12 @@
 //! Đập trứng, mở rương: trả phí, mất một món, nhận đúng một phần quà theo bảng. Luật: docs/rules/open.md
 
 mod config;
+mod messages;
 
 pub use config::*;
+pub use messages::{OpenError, OpenNotice};
 
-use crate::action::Outcome;
+use crate::action::{CommonError, GameError, Outcome};
 use crate::data::Catalog;
 use crate::items::{self, Grant};
 use crate::model::Player;
@@ -12,7 +14,8 @@ use crate::wallet::{self, amount_text, Currency};
 
 /// Game gốc: "cần 3 ô trống" trong mô tả trứng.
 pub const FREE_SLOTS: usize = 3;
-pub const NEED_ROOM: &str = "Cần ít nhất 3 ô trống trong hành trang để đập trứng";
+/// Câu của `CommonError::SlotEmpty`, chỉ còn cho `gear` (chưa chuyển sang enum lời); code mới dùng
+/// `CommonError::SlotEmpty`.
 pub const NO_ITEM: &str = "Ô này không có đồ";
 
 /// Kết quả một lần đập; tiền thì `gift` là mã tiền (40–42). Quà trang bị: `plus`, `element` của món ra (0 với quà khác).
@@ -73,14 +76,17 @@ pub fn pick_gear(cat: &Catalog, g: &GearGift, level: u16, gender: u8, dice: u64)
     (!pool.is_empty()).then(|| pool[(dice % pool.len() as u64) as usize])
 }
 
-/// Câu từ chối khi nhân vật thấp cấp hơn món (project đặt, theo câu Chế tạo của game gốc "Cần đạt cấp 51 mới chế tạo
-/// được Áo Bậc II").
-pub fn low_level(level: u16, name: &str) -> String {
-    format!("Cần đạt cấp {level} mới mở được {name}")
+/// Lời từ chối khi nhân vật thấp cấp hơn món.
+fn low_level(level: u16, name: &str) -> GameError {
+    OpenError::LevelToOpen {
+        level,
+        item: name.to_string(),
+    }
+    .into()
 }
 
-fn lacking(cur: Currency) -> String {
-    format!("Bạn không đủ {} để đập trứng", cur.name())
+fn need_room() -> GameError {
+    OpenError::NeedRoom { slots: FREE_SLOTS }.into()
 }
 
 pub fn open(
@@ -89,19 +95,22 @@ pub fn open(
     slot: u8,
     dice: Dice,
     out: &mut Outcome,
-) -> Result<Opened, String> {
-    let it = items::at(&p.bag, slot).ok_or(NO_ITEM)?;
+) -> Result<Opened, GameError> {
+    let it = items::at(&p.bag, slot).ok_or(CommonError::SlotEmpty)?;
     let name = cat.item_name(it.item_id);
-    let o = def(cat, it.item_id).ok_or(format!("{name} không mở được"))?;
+    let o = def(cat, it.item_id).ok_or_else(|| OpenError::NotOpenable { item: name.clone() })?;
     if p.character.level < o.level {
         return Err(low_level(o.level, &name));
     }
     if items::free_slots(&p.bag, items::capacity(&p.character)) < FREE_SLOTS {
-        return Err(NEED_ROOM.into());
+        return Err(need_room());
     }
     let cur = o.currency();
     if wallet::balance(&p.character, cur) < o.fee {
-        return Err(lacking(cur));
+        return Err(OpenError::LackFee {
+            currency: cur.name().into(),
+        }
+        .into());
     }
     let (g, qty) = pick(o, (dice.0, dice.1));
     let mut got = Opened {
@@ -132,18 +141,20 @@ pub fn open(
             },
             ..Grant::new(id, 1)
         };
-        items::take_at(&mut p.bag, slot, 1).ok_or(NO_ITEM)?;
+        items::take_at(&mut p.bag, slot, 1).ok_or(CommonError::SlotEmpty)?;
         wallet::pay(&mut p.character, cur, o.fee)?;
         if !items::give(cat, p, &[grant]) {
-            return Err(NEED_ROOM.into());
+            return Err(need_room());
         }
-        let plus = if gear.plus > 0 {
-            format!(" +{}", gear.plus)
+        let item = cat.item_name(id);
+        out.notices.push(if gear.plus > 0 {
+            OpenNotice::ReceivedGearPlus {
+                item,
+                plus: gear.plus,
+            }
         } else {
-            String::new()
-        };
-        out.notices
-            .push(format!("Bạn vừa nhận được 1 {}{plus}", cat.item_name(id)));
+            OpenNotice::ReceivedGear { item }
+        });
         got.gift = id;
         got.plus = gear.plus;
         got.element = grant.element;
@@ -151,39 +162,41 @@ pub fn open(
     }
     let gift = g.item.unwrap_or_default();
     got.gift = gift;
-    items::take_at(&mut p.bag, slot, 1).ok_or(NO_ITEM)?;
+    items::take_at(&mut p.bag, slot, 1).ok_or(CommonError::SlotEmpty)?;
     wallet::pay(&mut p.character, cur, o.fee)?;
     if let Some(money) = Currency::of_item(gift) {
         if !wallet::fits(&p.character, money, qty as u64) {
-            return Err(wallet::over_cap(money));
+            return Err(wallet::over_cap(money).into());
         }
         wallet::gain(&mut p.character, money, qty as u64);
-        out.notices.push(format!(
-            "Bạn vừa nhận được {} {}",
-            amount_text(qty as u64),
-            money.name()
-        ));
+        out.notices.push(OpenNotice::ReceivedMoney {
+            amount: amount_text(qty as u64),
+            currency: money.name().into(),
+        });
     } else {
         let grant = Grant::locked(gift, qty.min(u16::MAX as u32) as u16);
         if !items::give(cat, p, &[grant]) {
-            return Err(NEED_ROOM.into());
+            return Err(need_room());
         }
-        out.notices
-            .push(format!("Bạn vừa nhận được {qty} {}", cat.item_name(gift)));
+        out.notices.push(OpenNotice::Received {
+            qty,
+            item: cat.item_name(gift),
+        });
     }
     Ok(finish(o, &name, got, out))
 }
 
 /// Câu cuối: "Đập … thành công, trừ …" như game gốc; món phí 0 thì "Mở … thành công" (project đặt: game gốc chưa đo).
 fn finish(o: &OpenDef, name: &str, got: Opened, out: &mut Outcome) -> Opened {
+    let item = name.to_string();
     out.notices.push(if o.fee == 0 {
-        format!("Mở {name} thành công")
+        OpenNotice::Opened { item }
     } else {
-        format!(
-            "Đập {name} thành công, trừ {} {}",
-            amount_text(o.fee),
-            got.currency.name()
-        )
+        OpenNotice::Smashed {
+            item,
+            fee: amount_text(o.fee),
+            currency: got.currency.name().into(),
+        }
     });
     out.bag_changed = true;
     out.character_changed = true;

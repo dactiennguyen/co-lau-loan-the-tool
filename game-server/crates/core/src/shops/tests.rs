@@ -1,4 +1,5 @@
 use super::*;
+use crate::action::Notice;
 use crate::model::Character;
 
 fn cat() -> Catalog {
@@ -145,7 +146,13 @@ fn every_bag_cloth_level_is_sold_so_the_bag_can_grow_in_order() {
         buy(&cat, &mut p, req(106, 8, slot, 1), 7, &mut out).unwrap();
     }
     assert_eq!(p.character.luong, 120 - 60);
-    assert_eq!(out.notices[2], "Bạn vừa mua thành công! 1 Túi vải cấp 3");
+    assert_eq!(
+        out.notices[2],
+        Notice::from(ShopsNotice::Bought {
+            qty: 1,
+            item: "Túi vải cấp 3".into(),
+        })
+    );
     for (slot, cap) in [(0, 48), (1, 54), (2, 60), (3, 66), (4, 72)] {
         crate::inventory::use_item(&cat, &mut p, slot, &mut Outcome::default()).unwrap();
         assert_eq!(items::capacity(&p.character), cap, "ô túi {slot}");
@@ -179,11 +186,12 @@ fn shoes_necklaces_and_the_luyen_nguc_ring_are_bought_like_other_gear() {
     buy(&cat, &mut p, req(103, 5, 564, 1), 7, &mut out).unwrap();
     assert_eq!(
         out.notices,
-        [
-            "Bạn vừa mua thành công! 1 Giày Hào Kiệt",
-            "Bạn vừa mua thành công! 1 Dây Chuyền Trơn",
-            "Bạn vừa mua thành công! 1 Luyện Ngục Tầng 1",
-        ]
+        ["Giày Hào Kiệt", "Dây Chuyền Trơn", "Luyện Ngục Tầng 1"].map(|item| {
+            Notice::from(ShopsNotice::Bought {
+                qty: 1,
+                item: item.into(),
+            })
+        })
     );
     assert_eq!(
         (p.character.xu, p.character.xu_khoa),
@@ -205,7 +213,11 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     let mut out = Outcome::default();
     buy(&cat, &mut p, req(103, 5, 391, 1), 7, &mut out).unwrap();
     buy(&cat, &mut p, req(103, 13, 397, 1), 7, &mut out).unwrap();
-    assert_eq!(out.notices, ["Bạn vừa mua thành công! 1 Nhẫn Trơn"; 2]);
+    let ring = Notice::from(ShopsNotice::Bought {
+        qty: 1,
+        item: "Nhẫn Trơn".into(),
+    });
+    assert_eq!(out.notices, [ring.clone(), ring]);
     assert_eq!((p.character.xu, p.character.xu_khoa), (730, 700));
     assert_eq!(
         p.bag
@@ -229,16 +241,20 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
         )
         .unwrap_err()
     };
-    assert_eq!(fail(&mut p, 5, 391, 2), BAD_QTY);
-    assert_eq!(fail(&mut p, 5, 396, 1), "Không đủ Xu để thực hiện");
-    assert_eq!(fail(&mut p, 5, 397, 1), "Cửa hàng không có món này");
-    assert_eq!(fail(&mut p, 8, 301, 1), "Không có cửa hàng này");
+    let not_enough = |c: &str| GameError::from(ShopsError::NotEnough { currency: c.into() });
+    assert_eq!(fail(&mut p, 5, 391, 2), GameError::from(ShopsError::BadQty));
+    assert_eq!(fail(&mut p, 5, 396, 1), not_enough("Xu"));
+    assert_eq!(fail(&mut p, 5, 397, 1), GameError::from(ShopsError::NoRow));
+    assert_eq!(fail(&mut p, 8, 301, 1), GameError::from(ShopsError::NoShop));
     assert_eq!(
         buy(&cat, &mut p, req(106, 8, 304, 1), 7, &mut out).unwrap_err(),
-        "Không đủ Lượng để thực hiện"
+        not_enough("Lượng")
     );
     while items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(306, 1)]) {}
-    assert_eq!(fail(&mut p, 5, 391, 1), BAG_FULL);
+    assert_eq!(
+        fail(&mut p, 5, 391, 1),
+        GameError::from(ShopsError::BagFull)
+    );
     p.character.x = 3000;
     assert_eq!(
         fail(&mut p, 5, 391, 1),
@@ -278,7 +294,7 @@ fn the_sample_npc_list_is_one_xu_shop() {
     assert_eq!(p.character.xu, 100);
     assert_eq!(
         buy(&cat, &mut p, req(2, NPC_LIST_SHOP, 1, 1), 7, &mut out).unwrap_err(),
-        "Cửa hàng không có món này"
+        GameError::from(ShopsError::NoRow)
     );
 }
 
@@ -316,10 +332,12 @@ fn luong_exchange_at_huong_lao() {
     exchange(&cat, &mut p, 102, 0, &mut out).unwrap();
     assert_eq!(
         out.notices,
-        [
-            "Bạn vừa nhận được 55.000 Xu khóa",
-            "Bạn vừa nhận được 50.000 Xu"
-        ]
+        [("55.000", "Xu khóa"), ("50.000", "Xu")].map(|(amount, currency)| {
+            Notice::from(ShopsNotice::Exchanged {
+                amount: amount.into(),
+                currency: currency.into(),
+            })
+        })
     );
     assert_eq!(
         (p.character.luong, p.character.xu, p.character.xu_khoa),
@@ -331,10 +349,12 @@ fn luong_exchange_at_huong_lao() {
     );
     assert_eq!(
         exchange_menu(&cat, &p, 103).unwrap_err(),
-        "Bà Tư Hạnh không đổi lượng"
+        GameError::from(ShopsError::NoExchange {
+            npc: "Bà Tư Hạnh".into()
+        })
     );
     assert_eq!(
         exchange(&cat, &mut p, 102, 2, &mut out).unwrap_err(),
-        "Không có lựa chọn này"
+        GameError::from(ShopsError::NoOption)
     );
 }

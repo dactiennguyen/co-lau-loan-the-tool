@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use game_core::ranking::{self, Mine, Row, Source};
+use game_core::ranking::{self, Mine, RankingError, Row, Source};
 
 use crate::packets::ranking::{list_body, tabs_body};
 use crate::prelude::*;
@@ -57,7 +57,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         return bad_layout(w, "xếp hạng").await;
     };
     let Some(src) = ranking::source(tab) else {
-        return notice(w, ranking::BAD_TAB).await;
+        return notice_with(w, &RankingError::BadTab).await;
     };
     if opcode == c2s::RANKING_OPEN {
         send(w, s2c::RANKING_TABS, &tabs_body()).await?;

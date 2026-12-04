@@ -3,7 +3,13 @@ use std::fmt;
 use strum::EnumIter;
 
 use super::message::{Msg, TEXT_KEY};
+use crate::craft::CraftError;
+use crate::ground::GroundError;
 use crate::inventory::InventoryError;
+use crate::market::MarketError;
+use crate::open::OpenError;
+use crate::ranking::RankingError;
+use crate::shops::ShopsError;
 
 /// Lỗi dùng ở nhiều nghiệp vụ (i18n `common.*`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
@@ -67,6 +73,12 @@ pub enum GameError {
     Common(CommonError),
     Protocol(ProtocolError),
     Inventory(InventoryError),
+    Shops(ShopsError),
+    Market(MarketError),
+    Craft(CraftError),
+    Ground(GroundError),
+    Open(OpenError),
+    Ranking(RankingError),
     /// Câu ghép sẵn của nghiệp vụ chưa chuyển sang enum.
     Text(String),
 }
@@ -87,6 +99,12 @@ impl Msg for GameError {
             Self::Common(e) => e.key(),
             Self::Protocol(e) => e.key(),
             Self::Inventory(e) => e.key(),
+            Self::Shops(e) => e.key(),
+            Self::Market(e) => e.key(),
+            Self::Craft(e) => e.key(),
+            Self::Ground(e) => e.key(),
+            Self::Open(e) => e.key(),
+            Self::Ranking(e) => e.key(),
             Self::Text(_) => TEXT_KEY,
         }
     }
@@ -96,6 +114,12 @@ impl Msg for GameError {
             Self::Common(e) => e.args(),
             Self::Protocol(e) => e.args(),
             Self::Inventory(e) => e.args(),
+            Self::Shops(e) => e.args(),
+            Self::Market(e) => e.args(),
+            Self::Craft(e) => e.args(),
+            Self::Ground(e) => e.args(),
+            Self::Open(e) => e.args(),
+            Self::Ranking(e) => e.args(),
             Self::Text(s) => vec![("text", s.clone())],
         }
     }
@@ -140,6 +164,42 @@ impl From<ProtocolError> for GameError {
 impl From<InventoryError> for GameError {
     fn from(e: InventoryError) -> Self {
         Self::Inventory(e)
+    }
+}
+
+impl From<ShopsError> for GameError {
+    fn from(e: ShopsError) -> Self {
+        Self::Shops(e)
+    }
+}
+
+impl From<MarketError> for GameError {
+    fn from(e: MarketError) -> Self {
+        Self::Market(e)
+    }
+}
+
+impl From<CraftError> for GameError {
+    fn from(e: CraftError) -> Self {
+        Self::Craft(e)
+    }
+}
+
+impl From<GroundError> for GameError {
+    fn from(e: GroundError) -> Self {
+        Self::Ground(e)
+    }
+}
+
+impl From<OpenError> for GameError {
+    fn from(e: OpenError) -> Self {
+        Self::Open(e)
+    }
+}
+
+impl From<RankingError> for GameError {
+    fn from(e: RankingError) -> Self {
+        Self::Ranking(e)
     }
 }
 

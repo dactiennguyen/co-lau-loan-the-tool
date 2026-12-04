@@ -193,7 +193,7 @@ where
                 changed = true;
                 return Err(SHOP_STALE.into());
             }
-            shops::exchange(cat, p, npc, option, out).map_err(GameError::from)
+            shops::exchange(cat, p, npc, option, out)
         })
         .await?;
         if let Some((p, out)) = r {

@@ -1,10 +1,12 @@
 //! Cửa hàng NPC (`[[shop]]` và `shop = [...]` của NPC) và Đổi lượng. Luật: docs/rules/shops.md
 
 mod config;
+mod messages;
 
 pub use config::*;
+pub use messages::{ShopsError, ShopsNotice};
 
-use crate::action::{GameError, Outcome};
+use crate::action::{CommonError, GameError, Outcome};
 use crate::data::{Catalog, TALK_RANGE};
 use crate::inventory::{shop_near, TRADE_MAX};
 use crate::items::{self, Grant};
@@ -13,8 +15,6 @@ use crate::wallet::{self, amount_text, Currency};
 
 /// Mã của cửa hàng dựng từ `shop = [...]` của NPC.
 pub const NPC_LIST_SHOP: u16 = u16::MAX;
-pub const BAG_FULL: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
-pub const BAD_QTY: &str = "Số lượng không chính xác!";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Row {
@@ -112,21 +112,22 @@ pub fn buy(
     let shop = of_npc(cat, npc_id)
         .into_iter()
         .find(|s| s.id == shop_id)
-        .ok_or("Không có cửa hàng này")?;
+        .ok_or(ShopsError::NoShop)?;
     let row = *shop
         .rows
         .iter()
         .find(|r| r.slot == slot)
-        .ok_or("Cửa hàng không có món này")?;
-    let def = cat
-        .item(row.item)
-        .ok_or("Vật phẩm không còn trong dữ liệu")?;
+        .ok_or(ShopsError::NoRow)?;
+    let def = cat.item(row.item).ok_or(CommonError::ItemGone)?;
     if qty == 0 || qty > TRADE_MAX || (def.stack == 1 && qty > 1) {
-        return Err(BAD_QTY.into());
+        return Err(ShopsError::BadQty.into());
     }
     let cost = row.price.saturating_mul(qty as u64);
     if wallet::balance(&p.character, row.currency) < cost {
-        return Err(format!("Không đủ {} để thực hiện", row.currency.name()).into());
+        return Err(ShopsError::NotEnough {
+            currency: row.currency.name().into(),
+        }
+        .into());
     }
     let rolled = crate::gear::rollable(cat, row.item);
     let g = Grant {
@@ -141,11 +142,13 @@ pub fn buy(
         ..Grant::new(row.item, qty)
     };
     if !items::give(cat, p, &[g]) {
-        return Err(BAG_FULL.into());
+        return Err(ShopsError::BagFull.into());
     }
     wallet::pay(&mut p.character, row.currency, cost)?;
-    out.notices
-        .push(format!("Bạn vừa mua thành công! {qty} {}", def.name));
+    out.notices.push(ShopsNotice::Bought {
+        qty,
+        item: def.name.clone(),
+    });
     out.character_changed = true;
     out.bag_changed = true;
     Ok(())
@@ -163,17 +166,23 @@ pub struct Exchange {
 
 pub const EXCHANGE_TEXT: &str = "Con muốn đổi gì.";
 
-pub fn exchange_menu(cat: &Catalog, p: &Player, npc_id: u32) -> Result<Vec<Exchange>, String> {
+pub fn exchange_menu(cat: &Catalog, p: &Player, npc_id: u32) -> Result<Vec<Exchange>, GameError> {
     let r = &cat.luong_exchange;
     let npc = cat
         .npc(npc_id)
-        .ok_or_else(|| format!("Không có NPC {npc_id}"))?;
+        .ok_or(CommonError::NoSuchNpc { npc: npc_id })?;
     if r.npc == 0 || r.npc != npc_id {
-        return Err(format!("{} không đổi lượng", npc.name));
+        return Err(ShopsError::NoExchange {
+            npc: npc.name.clone(),
+        }
+        .into());
     }
     let c = &p.character;
     if npc.map != c.map || !npc.reaches(c.x, c.y, TALK_RANGE) {
-        return Err(format!("Hãy lại gần {}", npc.name));
+        return Err(ShopsError::ComeCloser {
+            npc: npc.name.clone(),
+        }
+        .into());
     }
     Ok([(0, Currency::Xu, r.xu), (1, Currency::XuKhoa, r.xu_khoa)]
         .into_iter()
@@ -199,22 +208,21 @@ pub fn exchange(
     npc_id: u32,
     option: u8,
     out: &mut Outcome,
-) -> Result<(), String> {
+) -> Result<(), GameError> {
     let e = exchange_menu(cat, p, npc_id)?
         .into_iter()
         .find(|e| e.option == option)
-        .ok_or("Không có lựa chọn này")?;
+        .ok_or(ShopsError::NoOption)?;
     let c = &mut p.character;
     if !wallet::fits(c, e.currency, e.amount) {
-        return Err(wallet::over_cap(e.currency));
+        return Err(wallet::over_cap(e.currency).into());
     }
     wallet::pay(c, Currency::Luong, e.luong)?;
     wallet::gain(c, e.currency, e.amount);
-    out.notices.push(format!(
-        "Bạn vừa nhận được {} {}",
-        amount_text(e.amount),
-        e.currency.name()
-    ));
+    out.notices.push(ShopsNotice::Exchanged {
+        amount: amount_text(e.amount),
+        currency: e.currency.name().into(),
+    });
     out.character_changed = true;
     Ok(())
 }
