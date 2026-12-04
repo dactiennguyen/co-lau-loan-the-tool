@@ -21,7 +21,7 @@ namespace Games.UI.Screens
     sealed partial class HudWindows
     {
         /// <summary>Rộng trang Phúc lợi khi dọc (ScrollPane rộng W − 44 của sqf.d(FF)).</summary>
-        static float _welfarePageW = CheckinP.W;
+        float _welfarePageW = CheckinP.W;
 
         void WelfareTabPortrait(int tab, RectTransform page, HudState s, int level)
         {
@@ -35,7 +35,7 @@ namespace Games.UI.Screens
             }
         }
 
-        static RectTransform WelfarePortraitScroll(RectTransform page, float height)
+        RectTransform WelfarePortraitScroll(RectTransform page, float height)
         {
             Rect view = new Rect(0, _welfareScroll.y, _welfarePageW, _welfareScroll.height);
             RectTransform c = Scroll(page, "Scroll", view, out _);
@@ -74,7 +74,7 @@ namespace Games.UI.Screens
 
         /// <summary>Hàng đầu một phần khi dọc (sqab.a(Batch, Z, S, S, Z, I, Z, F) 0x2fdb700): nhãn (8, đỉnh + 4), chữ tiến độ trái ở
         /// (12, đỉnh + 56), chữ thêm sau nó 18, nút "Nhận quà" (rộng − 148, đỉnh + 2).</summary>
-        static void PortraitHeader(Transform c, string name, string label, bool plum, string progress, bool gold, string extra, string btnKey,
+        void PortraitHeader(Transform c, string name, string label, bool plum, string progress, bool gold, string extra, string btnKey,
             bool claimable, float top, Func<string> press)
         {
             PortraitPlate(c, name + " Label", label, plum, PageC.PlateX, top + PageC.PlateDy, PageC.PlateW);
@@ -100,7 +100,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Hàng thẻ sqad: vùng cắt (4, y − 4, rộng − 8, cao thẻ + 8), cuộn ngang, cuộn sẵn tới thẻ đầu chưa nhận.</summary>
-        static RectTransform PortraitRow(Transform c, string name, float rowY, float cardW, float cardH, int n, int focus)
+        RectTransform PortraitRow(Transform c, string name, float rowY, float cardW, float cardH, int n, int focus)
         {
             float rowW = _welfarePageW - PageC.RowTrim, content = PageC.RowContent(n, cardW);
             RectTransform view = HudUi.Node(c, name, PageC.RowX, rowY - PageC.RowPad, rowW, cardH + 2 * PageC.RowPad);
@@ -121,7 +121,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Thẻ mốc (sqd.a(Batch, I, S, Z, Array, FFFF) 0x2ee5ef0): ảnh theo trạng thái, nhãn giữa ở cao · 27/202, ô quà 48 bước 52.</summary>
-        static Image PortraitCard(Transform row, string name, HudState.Milestone m, string label, bool locked, int i, int n, float cardW, float cardH,
+        Image PortraitCard(Transform row, string name, HudState.Milestone m, string label, bool locked, int i, int n, float cardW, float cardH,
             bool goldLabel = false, float labelSize = WelfareSpec.Card.LabelSize)
         {
             float rowW = _welfarePageW - PageC.RowTrim;
@@ -187,7 +187,7 @@ namespace Games.UI.Screens
         }
 
         // com.g.g.sqae khi dọc: "Quà nạp" rồi "Quà tiêu", nhãn thẻ là số + thỏi vàng, hai dòng thưởng dưới quà.
-        static void WelfareThanksPortrait(RectTransform page, HudState s)
+        void WelfareThanksPortrait(RectTransform page, HudState s)
         {
             RectTransform c = WelfarePortraitScroll(page, PageThanks.Height);
             bool reached = s.RechargeMilestones.Exists(m => m.State > 0);
@@ -195,7 +195,7 @@ namespace Games.UI.Screens
             ThanksSection(c, 1, "Spend", "Quà tiêu:", "Đã tiêu " + Dots(s.SpendTotal), null, s.SpendMilestones);
         }
 
-        static void ThanksSection(RectTransform c, int k, string name, string label, string progress, string extra, List<HudState.Milestone> list)
+        void ThanksSection(RectTransform c, int k, string name, string label, string progress, string extra, List<HudState.Milestone> list)
         {
             float top = PageThanks.SectionTop(k), trough = top + PageC.HeaderH;
             PortraitHeader(c, name, label, false, progress, true, extra, WelfareSpec.Button.Red, list.Exists(m => m.State == 1), top, null);
@@ -221,7 +221,7 @@ namespace Games.UI.Screens
         }
 
         // com.g.g.sqs khi dọc: hai dòng chữ trái, huy hiệu + thanh, mỗi gói một máng: thẻ gói giữa ở trên, hàng thẻ mốc ở dưới.
-        static void WelfareGroupBuyPortrait(RectTransform page, HudState s)
+        void WelfareGroupBuyPortrait(RectTransform page, HudState s)
         {
             int packs = s.GroupPacks.Count;
             float pw = _welfarePageW;

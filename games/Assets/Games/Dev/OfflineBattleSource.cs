@@ -11,7 +11,7 @@ namespace Games.Dev
     public sealed class OfflineBattleSource : IBattleSource
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => BattleData.Source = new OfflineBattleSource();
+        static void Register() => OfflineMocks.Registered.Battle = new OfflineBattleSource();
 
         public event Action<BattleStart> Started;
         public event Action<bool> Turn;

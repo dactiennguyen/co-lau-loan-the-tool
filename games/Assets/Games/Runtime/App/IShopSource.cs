@@ -12,10 +12,4 @@ namespace Games
         /// <summary>Mua <paramref name="quantity"/> món của dòng <paramref name="row"/>: trừ tiền, thêm vào túi; trả lời để hiện.</summary>
         string Buy(HudState s, ShopTab tab, ShopRow row, int quantity);
     }
-
-    public static class ShopData
-    {
-        /// <summary>Cửa hàng giả của chế độ Offline (Games.Dev đăng ký); null thì Offline không mở cửa hàng.</summary>
-        public static IShopSource Offline { get; set; }
-    }
 }

@@ -18,15 +18,30 @@ namespace Games.Core.Battle
         public int Level = AutoAiSpec.Levels.Default;
         /// <summary>"Thứ tự ưu tiên ăn quân" của cửa sổ Tự động (mã loại quân 0…6): chỉ dùng khi hai nước bằng điểm.</summary>
         public int[] PieceOrder = AutoPieces.Default();
+
+        /// <summary>Trận mới, hết phiên (<c>sqa.a()</c>): quên đã uống bình máu.</summary>
+        public void Clear() => PotionTaken = false;
+
+        /// <summary>Bản sao nông (mảng <see cref="PieceOrder"/> dùng chung).</summary>
+        public AutoPlayConfig Copy() => (AutoPlayConfig)MemberwiseClone();
+
+        /// <summary>Chép mọi giá trị của <paramref name="other"/> vào bộ này (người đang giữ bộ này thấy ngay).</summary>
+        public void Set(AutoPlayConfig other)
+        {
+            Skill = other.Skill;
+            Potion = other.Potion;
+            PotionPct = other.PotionPct;
+            PotionTaken = other.PotionTaken;
+            MpPotion = other.MpPotion;
+            MpPotionPct = other.MpPotionPct;
+            Level = other.Level;
+            PieceOrder = other.PieceOrder;
+        }
     }
 
     // docs/app/checklist/05-skill-select-logic.md#g-tự-chơi-trong-trận-commhsqmaq-0x12d4684
     public static class AutoPlay
     {
-        public static AutoPlayConfig Settings = new AutoPlayConfig();
-
-        public static void Clear() => Settings.PotionTaken = false;
-
         public static int SkillToUse(Fighter me, int skill)
         {
             if (me == null || skill < 0 || me.SkillLevel(skill) < 1) return TreeAuto.None;

@@ -204,7 +204,7 @@ namespace Games.UI.Screens
 
         void SelectTick()
         {
-            if (Body == null || Entities == null || Fighting >= 0 || !MapAttack.SelectTick(MapAttack.Frame)) return;
+            if (Body == null || Entities == null || Fighting >= 0 || !MapAttack.SelectTick(GameTicker.Main.MapTicks.Frame)) return;
             if (_manualTarget && !ManualOnScreen()) DropManualTarget();
             if (!_manualTarget)
                 Target = MapAttack.AutoSelect(Body.X - PhysicsSpec.Width / 2, Body.Y - PhysicsSpec.Height, Walkers(), Target);

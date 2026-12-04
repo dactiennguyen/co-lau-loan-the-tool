@@ -27,7 +27,7 @@ namespace Games.Dev
         static System.Random _rng = new System.Random(1189);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => WorldHud.OfflineLucky = Flip;
+        static void Register() => OfflineMocks.Registered.Lucky = Flip;
 
         /// <summary>Đặt lại bộ sinh (mock UI, test: cùng hạt cùng lưới).</summary>
         public static void Seed(int seed) => _rng = new System.Random(seed);

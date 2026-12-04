@@ -955,7 +955,7 @@ namespace Games.Tests
             // Như WorldScreen.ShowServerMap: chỗ chân của server đổi về góc trên-trái kiểu game gốc rồi MapSpawn.Feet.
             (int px, int py) = MapSpawn.FromServerFeet(m.x, m.y);
             (float fx, float fy) = MapSpawn.Feet(px, py);
-            Body = PlatformBody.Spawn(m.layout, fx, fy, MapSpawn.StartState);
+            Body = PlatformBody.Spawn(m.layout, fx, fy, new ReturnPose().StartState);
             Body.SetLevel(level);
             _next = _clock.ElapsedMilliseconds;
         }

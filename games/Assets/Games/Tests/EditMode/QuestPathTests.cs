@@ -57,10 +57,9 @@ namespace Games.Tests
 
             public Rig(MapLayout layout, int serverX, int serverY, byte kind = QuestPathSpec.KindNpc, uint target = HuongLao)
             {
-                MapSpawn.Reset();
                 (int px, int py) = MapSpawn.FromServerFeet(serverX, serverY);
                 (float fx, float fy) = MapSpawn.Feet(px, py);
-                Body = PlatformBody.Spawn(layout, fx, fy, MapSpawn.StartState);
+                Body = PlatformBody.Spawn(layout, fx, fy, new ReturnPose().StartState);
                 Keys = new KeyFeed();
                 Keys.Down = code =>
                 {
@@ -215,7 +214,7 @@ namespace Games.Tests
                 lx = x;
                 ly = y;
             });
-            Assert.IsTrue(done, "tới nơi trong 3000 tick; planner: " + PathPlanner.LastFailure);
+            Assert.IsTrue(done, "tới nơi trong 3000 tick");
             Assert.AreEqual(1, r.Talked.Count, "tới nơi thì chọn NPC và nói chuyện (sqir.R())");
             Assert.AreEqual(HuongLao, r.Talked[0].id);
             Assert.IsTrue(QuestPath.Arrived(r.Body, 480, 840), "|trái − jn.d| < 60, |đỉnh − jn.e| < 40");

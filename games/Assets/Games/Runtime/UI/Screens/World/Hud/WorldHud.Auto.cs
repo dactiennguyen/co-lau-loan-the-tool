@@ -5,7 +5,7 @@ namespace Games.UI.Screens
 {
     // docs/app/auto-fight-original.md#bắt-đầu--dừng
     /// <summary>Tự động trên HUD: thanh <see cref="AutoBar"/> và các nút của cửa sổ Tự động; màn bản đồ nối vào
-    /// <see cref="MapAutoFarm"/> qua <see cref="AutoStartHandler"/>, <see cref="AutoStopHandler"/>, <see cref="AutoOpened"/>.</summary>
+    /// <see cref="AutoFarmController"/> qua <see cref="AutoStartHandler"/>, <see cref="AutoStopHandler"/>, <see cref="AutoOpened"/>.</summary>
     public sealed partial class WorldHud
     {
         AutoBar _autoBar;
@@ -23,6 +23,7 @@ namespace Games.UI.Screens
         void BuildAutoBar()
         {
             _autoBar = AutoBar.Make(_root);
+            _autoBar.Farm = _autoFarm;
             _autoBar.OpenWindow = () => _windows.Auto();
         }
 
@@ -33,7 +34,7 @@ namespace Games.UI.Screens
         internal void AutoStop()
         {
             if (AutoStopHandler != null) AutoStopHandler();
-            else MapAutoFarm.UserStop(AutoBar.Now());
+            else _autoFarm.UserStop(GameClock.UtcNowMs);
         }
 
         /// <summary>Chạm hay phím rơi vào thanh tự động (bộ nghe chạm bản đồ không coi là tự điều khiển).</summary>

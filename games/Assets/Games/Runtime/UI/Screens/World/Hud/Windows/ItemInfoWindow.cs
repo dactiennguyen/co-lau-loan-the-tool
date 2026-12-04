@@ -92,7 +92,7 @@ namespace Games.UI.Screens
                 if (UiLoading.Active) return;
                 UiLoading wait = UiKit.Loading(_current.transform, ActionSpec.Repairing);
                 wait.CloseAfter = ActionSpec.RepairWaitSeconds;
-                string msg = wornKind >= 0 ? WorldData.Source?.Repair(s, wornKind) : WorldData.Source?.RepairBag(s, bagSlot);
+                string msg = wornKind >= 0 ? _hud.WorldSource?.Repair(s, wornKind) : _hud.WorldSource?.RepairBag(s, bagSlot);
                 wait.Close();
                 Done(msg);
             }
@@ -100,8 +100,8 @@ namespace Games.UI.Screens
             // docs/remake/client-server-plan.md bước 6: Online thì hộp chờ com.g.e.sqjk(sqjp) tới khi server trả lời (com.g.l.sqa.b).
             void SendOpen()
             {
-                Done(WorldData.Source?.Open(s, bagSlot));
-                if (WorldData.Source is RemoteWorldSource remote && remote.OpenWaiting)
+                Done(_hud.WorldSource?.Open(s, bagSlot));
+                if (_hud.WorldSource is RemoteWorldSource remote && remote.OpenWaiting)
                     UiTimedWait.Show(_hudRoot, () => !remote.OpenWaiting, () => HudToast(TimedWaitSpec.TimeoutText));
             }
 
@@ -133,20 +133,20 @@ namespace Games.UI.Screens
                 switch (a)
                 {
                     case ItemAction.Use:
-                        Done(WorldData.Source?.Use(s, bagSlot));
+                        Done(_hud.WorldSource?.Use(s, bagSlot));
                         break;
                     case ItemAction.Equip:
-                        if (ItemSlotRules.BindAsk(d.name, !it.Locked) is string bind) Ask(bind, () => Done(WorldData.Source?.Equip(s, c, bagSlot)));
-                        else Done(WorldData.Source?.Equip(s, c, bagSlot));
+                        if (ItemSlotRules.BindAsk(d.name, !it.Locked) is string bind) Ask(bind, () => Done(_hud.WorldSource?.Equip(s, c, bagSlot)));
+                        else Done(_hud.WorldSource?.Equip(s, c, bagSlot));
                         break;
                     case ItemAction.Unequip:
-                        Done(WorldData.Source?.Unequip(s, c, wornKind));
+                        Done(_hud.WorldSource?.Unequip(s, c, wornKind));
                         break;
                     case ItemAction.Repair:
                         Ask(ItemSlotRules.RepairAsk(d.name, d.hammers), Repair);
                         break;
                     case ItemAction.Drop:
-                        Ask(ItemSlotRules.DropAsk(d.name), () => Done(WorldData.Source?.Drop(s, bagSlot)));
+                        Ask(ItemSlotRules.DropAsk(d.name), () => Done(_hud.WorldSource?.Drop(s, bagSlot)));
                         break;
                     default:
                         OpenItem();

@@ -30,7 +30,7 @@ namespace Games.Core.Battle
             Mobs = new List<int>(Mobs), Skill = Skill, Potion = Potion, PotionPct = PotionPct, Level = Level, PieceOrder = (int[])PieceOrder.Clone(),
         };
 
-        /// <summary>Đưa vào cài đặt tự chơi trong trận (<see cref="AutoPlay.Settings"/>).</summary>
+        /// <summary>Đưa vào cài đặt tự chơi trong trận (<see cref="AutoFarmController.Play"/>).</summary>
         public void Apply(AutoPlayConfig c)
         {
             c.Skill = Skill;

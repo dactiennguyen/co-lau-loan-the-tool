@@ -11,69 +11,75 @@ namespace Games.Core.Battle
     /// <summary>
     /// Bộ điều khiển tự động ngoài bản đồ (<c>com.mh.a.sqb</c>): trạng thái <see cref="Phase"/> (<c>C</c>), cài đặt đang chạy
     /// (<c>D</c>), bản đồ và khu lúc bắt đầu (<c>E</c>, <c>F</c>), quái mục tiêu (<c>G</c>), giờ (<see cref="Clock"/>,
-    /// <c>com.mh.a.sqf</c>). Gói đi qua <see cref="Send"/> (Online: RemoteAuto; Offline: nguồn giả của Games.Dev).
+    /// <c>com.mh.a.sqf</c>). Gói, lời báo, phím và đi đường qua <see cref="IAutoTransport"/> (Online: RemoteAuto; Offline: nguồn giả
+    /// của Games.Dev). Một bộ cho cả phiên chạy game (màn bản đồ giữ); <see cref="Reset"/> khi hết phiên.
     /// </summary>
-    public static class MapAutoFarm
+    public sealed class AutoFarmController
     {
-        public static int TargetMob = BattleFlowSpec.AutoStop.NoTarget;
-        /// <summary>Status text, e.g. the pause notice (<c>sqb.Q</c>; read only by the uncalled getter <c>sqb.f()</c>).</summary>
-        public static string StatusText;
-        public static int Phase = BattleFlowSpec.AutoStop.Idle;
-        /// <summary>Time of the last stop, ms (<c>sqb.I</c>).</summary>
-        public static long StoppedAtMs;
-        public static bool HoldingKey;
-        public static Action<int> KeyUp;
-        public static Func<bool> PathWalking;
-        public static Action StopPathWalk;
+        readonly IAutoTransport _transport;
 
-        public static readonly AutoClock Clock = new AutoClock();
-        public static AutoSettings Running;
-        public static int Map = -1, Zone = -1;
-        public static int ChallengeFails;
-        static readonly Dictionary<long, long> SkipUntil = new Dictionary<long, long>();
-        static long _missMob = -1;
-        static int _misses;
-        /// <summary>Gửi một gói Auto đã dựng; false khi không gửi được.</summary>
-        public static Func<byte[], bool> Send;
-        public static Action<string> Toast;
+        public AutoFarmController(IAutoTransport transport, AutoPlayConfig play = null)
+        {
+            _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+            Play = play ?? new AutoPlayConfig();
+        }
+
+        /// <summary>Cài đặt tự chơi trong trận (cửa sổ Tự động; <c>com.mh.a.sqa</c>), dùng chung cho mọi trận của phiên.</summary>
+        public AutoPlayConfig Play { get; }
+
+        public int TargetMob = BattleFlowSpec.AutoStop.NoTarget;
+        /// <summary>Status text, e.g. the pause notice (<c>sqb.Q</c>; read only by the uncalled getter <c>sqb.f()</c>).</summary>
+        public string StatusText;
+        public int Phase = BattleFlowSpec.AutoStop.Idle;
+        /// <summary>Time of the last stop, ms (<c>sqb.I</c>).</summary>
+        public long StoppedAtMs;
+        public bool HoldingKey;
+
+        public readonly AutoClock Clock = new AutoClock();
+        public AutoSettings Running;
+        public int Map = -1, Zone = -1;
+        public int ChallengeFails;
+        readonly Dictionary<long, long> _skipUntil = new Dictionary<long, long>();
+        long _missMob = -1;
+        int _misses;
 
         /// <summary><c>sqb.a()</c>: đang tự động (cả lúc tạm dừng, trong trận).</summary>
-        public static bool Active => Phase != FarmPhase.Off;
+        public bool Active => Phase != FarmPhase.Off;
 
         /// <summary><c>sqb.b()</c>.</summary>
-        public static bool Paused => Phase == FarmPhase.Paused;
+        public bool Paused => Phase == FarmPhase.Paused;
 
         /// <summary><c>sqb.d()</c>: trong trận.</summary>
-        public static bool Busy => Phase == FarmPhase.Battle || Phase == FarmPhase.BattleAlt;
+        public bool Busy => Phase == FarmPhase.Battle || Phase == FarmPhase.BattleAlt;
 
-        static void Post(byte[] payload) => Send?.Invoke(payload);
+        void Post(byte[] payload) => _transport.Send(payload);
 
         /// <summary><c>sqb.j()</c>: nhả phím, dừng đi đường, quên quái mục tiêu, C = 0.</summary>
-        public static void Stop(long nowMs)
+        public void Stop(long nowMs)
         {
             ReleaseKey();
-            if (PathWalking != null && PathWalking()) StopPathWalk?.Invoke();
+            if (_transport.PathWalking) _transport.StopPathWalk();
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             StatusText = null;
             Phase = BattleFlowSpec.AutoStop.Idle;
             StoppedAtMs = nowMs;
         }
 
-        static void ReleaseKey()
+        void ReleaseKey()
         {
             if (!HoldingKey) return;
-            KeyUp?.Invoke(BattleFlowSpec.AutoStop.HeldKey);
+            _transport.KeyUp(BattleFlowSpec.AutoStop.HeldKey);
             HoldingKey = false;
         }
 
         // docs/app/checklist/05-skill-select-logic.md#sửa-sau-xác-minh-lần-4
-        public static void Reset(long nowMs)
+        public void Reset(long nowMs)
         {
             Stop(nowMs);
-            AutoPlay.Clear();
+            Play.Clear();
             Clock.Clear();
             Running = null;
-            SkipUntil.Clear();
+            _skipUntil.Clear();
         }
 
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
@@ -82,7 +88,7 @@ namespace Games.Core.Battle
         /// hết giờ thì trả lời báo. Trả null khi qua hết (người gọi lưu cài đặt, gọi <see cref="Begin"/>, đóng cửa sổ), "" khi
         /// đã xử lý xong không cần báo.
         /// </summary>
-        public static string StartPressed(AutoSettings s, int level, int map, int zone, long now)
+        public string StartPressed(AutoSettings s, int level, int map, int zone, long now)
         {
             if (Paused)
             {
@@ -97,7 +103,7 @@ namespace Games.Core.Battle
         }
 
         /// <summary><c>sqb.a(sqc)</c> 0x19b58e4: giữ cài đặt, bản đồ, khu; C = 1; gửi gói bắt đầu.</summary>
-        public static void Begin(AutoSettings s, int map, int zone)
+        public void Begin(AutoSettings s, int map, int zone)
         {
             Running = s.Copy();
             Map = map;
@@ -105,7 +111,7 @@ namespace Games.Core.Battle
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             StatusText = null;
             ChallengeFails = 0;
-            SkipUntil.Clear();
+            _skipUntil.Clear();
             _missMob = -1;
             _misses = 0;
             Phase = FarmPhase.Waiting;
@@ -118,11 +124,11 @@ namespace Games.Core.Battle
         /// không thì tắt. Gói server tự gửi mà giờ không còn chạy thì dừng (trừ lúc đang tạm dừng: server đã dừng đếm từ lúc tạm
         /// dừng, bản làm lại giữ trạng thái tạm dừng).
         /// </summary>
-        public static void OnStatus(AutoStatus st, long now)
+        public void OnStatus(AutoStatus st, long now)
         {
             if (st == null) return;
             Clock.Set(st.Running, st.LeftMs, st.FreeUsedMs, st.FreeMaxMs, st.Level, now);
-            if (!string.IsNullOrEmpty(st.Text)) Toast?.Invoke(st.Text);
+            if (!string.IsNullOrEmpty(st.Text)) _transport.Toast(st.Text);
             if (st.Kind == AutoMessages.Start && Phase == FarmPhase.Waiting)
             {
                 if (st.Code == AutoMessages.Ok && st.Running) Phase = FarmPhase.Seeking;
@@ -133,7 +139,7 @@ namespace Games.Core.Battle
 
         // docs/app/auto-fight-original.md#bấm-dừng
         /// <summary><c>sqb.g()</c> 0x19b7d9c: khi đang tự động thì <c>j()</c>; trước đó không tạm dừng thì gửi <c>[2][0]</c>.</summary>
-        public static void UserStop(long now)
+        public void UserStop(long now)
         {
             if (!Active) return;
             bool was = Paused;
@@ -142,23 +148,23 @@ namespace Games.Core.Battle
         }
 
         /// <summary><c>sqb.a(String)</c> 0x19b9a10: như <see cref="UserStop"/> nhưng gửi <c>[2][1]</c> và báo lời.</summary>
-        public static void StopWith(string message, long now)
+        public void StopWith(string message, long now)
         {
             if (!Active) return;
             bool was = Paused;
             Stop(now);
             if (!was) Post(AutoMessages.End(AutoMessages.StopNotice));
-            if (!string.IsNullOrEmpty(message)) Toast?.Invoke(message);
+            if (!string.IsNullOrEmpty(message)) _transport.Toast(message);
         }
 
         // docs/app/auto-fight-original.md#tạm-dừng
         /// <summary><c>sqb.h()</c> 0x19b899c: chỉ khi C ∉ {0, 5, 8, 9}: nhả phím, dừng đi đường, Q = lời, C = 8, gửi <c>[2][0]</c>.
         /// Trả true khi đã tạm dừng.</summary>
-        public static bool Pause()
+        public bool Pause()
         {
             if (Phase == FarmPhase.Off || Busy || Paused) return false;
             ReleaseKey();
-            if (PathWalking != null && PathWalking()) StopPathWalk?.Invoke();
+            if (_transport.PathWalking) _transport.StopPathWalk();
             StatusText = FarmText.Paused;
             Phase = FarmPhase.Paused;
             Post(AutoMessages.End(AutoMessages.StopPlain));
@@ -166,7 +172,7 @@ namespace Games.Core.Battle
         }
 
         /// <summary><c>sqb.resume()</c> 0x19b7444: chỉ khi C = 8; bản đồ đã đổi thì dừng có lời, không thì gửi lại gói bắt đầu.</summary>
-        public static void Resume(int map, int zone, long now)
+        public void Resume(int map, int zone, long now)
         {
             if (!Paused) return;
             if (map != Map || Running == null) StopWith(FarmText.LeftMap, now);
@@ -174,21 +180,21 @@ namespace Games.Core.Battle
         }
 
         /// <summary>Nút "Tự chơi" trong trận (<c>sqa.h()</c> → <c>sqb.i()</c>): gửi <c>[2][2]</c>, rồi <c>j()</c>.</summary>
-        public static void BattleStop(long now)
+        public void BattleStop(long now)
         {
             Post(AutoMessages.End(AutoMessages.StopBattle));
             Stop(now);
         }
 
         /// <summary>Tick (<c>sqb.a(sqir)</c>): ở C = 2 hay 6 mà bản đồ hay khu khác lúc bắt đầu thì dừng có lời.</summary>
-        public static void CheckPlace(int map, int zone, long now)
+        public void CheckPlace(int map, int zone, long now)
         {
             if ((Phase == FarmPhase.Seeking || Phase == FarmPhase.AfterBattle) && (map != Map || zone != Zone)) StopWith(FarmText.LeftMap, now);
         }
 
         // docs/app/auto-fight-original.md#thanh-hud-comgbsqj
         /// <summary>Chữ của thanh (<c>sqj.act</c> 0x27bf4f8): <c>m</c> bên trái, <c>n</c> bên phải (rỗng khi không có nút).</summary>
-        public static (string left, string right) BarText(bool battleAuto, long now)
+        public (string left, string right) BarText(bool battleAuto, long now)
         {
             if (battleAuto && Busy) return (AutoFarmSpec.Bar.InBattle, "");
             string m = (Paused ? AutoFarmSpec.Bar.PausedPrefix : AutoFarmSpec.Bar.RunningPrefix) + AutoClock.Format(Clock.Left(now));
@@ -199,7 +205,7 @@ namespace Games.Core.Battle
 
         /// <summary>Chạm thanh (<c>sqj.a(x)</c> 0x27bdf84): không tự động hay trong trận thì bỏ qua; vùng chữ phải thì Tiếp tục /
         /// Dừng; còn lại mở cửa sổ.</summary>
-        public static BarTap TapBar(bool right, bool hasButton, int map, int zone, long now)
+        public BarTap TapBar(bool right, bool hasButton, int map, int zone, long now)
         {
             if (!Active || Busy) return BarTap.Ignored;
             if (right && hasButton)
@@ -217,7 +223,7 @@ namespace Games.Core.Battle
 
         /// <summary>Vào trận khi đang tìm quái hay đã chém: C = 5, trả true (trận tự chơi). Tạm dừng, đang chờ server hay tắt
         /// thì trả false: người chơi tự đánh tay.</summary>
-        public static bool EnteredBattle()
+        public bool EnteredBattle()
         {
             if (Phase != FarmPhase.Seeking && Phase != FarmPhase.Challenging) return false;
             Phase = FarmPhase.Battle;
@@ -228,7 +234,7 @@ namespace Games.Core.Battle
         }
 
         /// <summary>Trận xong: C = 6 (nhặt, sửa rồi về 2).</summary>
-        public static void LeftBattle()
+        public void LeftBattle()
         {
             if (Busy) Phase = FarmPhase.AfterBattle;
         }
@@ -236,10 +242,10 @@ namespace Games.Core.Battle
         /// <summary>Lời thách đấu không thành trận (hộp VS huỷ, hay đã chém mà không mở trận: server từ chối, chém trượt): bỏ con
         /// <paramref name="mob"/> (mã của con, −1 không rõ) <see cref="AutoFarmSpec.Loop.UnreachableMs"/> ms, về tìm quái; quá
         /// <see cref="AutoFarmSpec.Loop.ChallengeTries"/> lần liền thì dừng. Số lần và thời gian bỏ là của bản làm lại.</summary>
-        public static void ChallengeFailed(long mob, long now)
+        public void ChallengeFailed(long mob, long now)
         {
             if (Phase != FarmPhase.Challenging && Phase != FarmPhase.Seeking) return;
-            if (mob >= 0) SkipUntil[mob] = now + AutoFarmSpec.Loop.UnreachableMs;
+            if (mob >= 0) _skipUntil[mob] = now + AutoFarmSpec.Loop.UnreachableMs;
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             Phase = FarmPhase.Seeking;
             if (++ChallengeFails >= AutoFarmSpec.Loop.ChallengeTries) StopWith(FarmText.CantEnter, now);
@@ -250,7 +256,7 @@ namespace Games.Core.Battle
         /// nên trượt thường gặp; trước đây ba lần trượt liền là dừng hẳn tự động). Trượt <see cref="AutoFarmSpec.Loop.ChallengeTries"/>
         /// lần liền cùng một con thì bỏ con đó <see cref="AutoFarmSpec.Loop.UnreachableMs"/> ms (hộp chém không bao giờ trúng nó).
         /// </summary>
-        public static void SwingMissed(long mob, long now)
+        public void SwingMissed(long mob, long now)
         {
             if (Phase != FarmPhase.Challenging) return;
             Phase = FarmPhase.Seeking;
@@ -260,16 +266,16 @@ namespace Games.Core.Battle
                 _misses = 0;
             }
             if (++_misses < AutoFarmSpec.Loop.ChallengeTries) return;
-            if (mob >= 0) SkipUntil[mob] = now + AutoFarmSpec.Loop.UnreachableMs;
+            if (mob >= 0) _skipUntil[mob] = now + AutoFarmSpec.Loop.UnreachableMs;
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             _missMob = -1;
             _misses = 0;
         }
 
         /// <summary>Bỏ con <paramref name="mob"/> tới <paramref name="until"/> (không tới được).</summary>
-        public static void Skip(long mob, long until) => SkipUntil[mob] = until;
+        public void Skip(long mob, long until) => _skipUntil[mob] = until;
 
         /// <summary>Con <paramref name="mob"/> đang bị bỏ qua lúc <paramref name="now"/>.</summary>
-        public static bool Skipped(long mob, long now) => SkipUntil.TryGetValue(mob, out long until) && until > now;
+        public bool Skipped(long mob, long now) => _skipUntil.TryGetValue(mob, out long until) && until > now;
     }
 }

@@ -28,6 +28,9 @@ namespace Games
             return screen;
         }
 
+        /// <summary>Màn <typeparamref name="T"/> nếu đã dựng; không dựng mới.</summary>
+        public T Find<T>() where T : UiScreen => _screens.TryGetValue(typeof(T), out UiScreen s) ? (T)s : null;
+
         public T Show<T>() where T : UiScreen, new()
         {
             T next = Get<T>();

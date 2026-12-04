@@ -8,8 +8,11 @@ namespace Games.UI.Screens
         /// <summary>Chợ trời của server (chế độ Online, bước 6); null: Offline.</summary>
         public IHudMarket MarketHandler;
 
-        internal IHudMail Mail => MailHandler ?? OfflineMailMarket.Instance;
-        internal IHudMarket Market => MarketHandler ?? OfflineMailMarket.Instance;
+        internal IHudMail Mail => MailHandler ?? OfflineMail;
+        internal IHudMarket Market => MarketHandler ?? OfflineMail;
+
+        OfflineMailMarket _offlineMail;
+        OfflineMailMarket OfflineMail => _offlineMail ??= new OfflineMailMarket(() => WorldSource);
 
         /// <summary>Thư, chợ, túi hay tiền trong <see cref="State"/> vừa đổi vì gói server: vẽ lại chấm Thư và cửa sổ Hòm thư /
         /// Chợ trời đang mở (đang có hộp hỏi, bảng chi tiết hay đang gõ thì để tới khi xong, <see cref="RetryMailMarket"/>).</summary>

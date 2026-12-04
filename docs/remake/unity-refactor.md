@@ -37,7 +37,7 @@ Quy tắc viết code mới (áp dụng ngay, kể cả trước khi refactor xo
 - **Mỗi giai đoạn một worktree** dưới `.claude/worktrees/`, gộp vào main sớm. Chỉ gộp khi người dùng bảo; chỉ commit khi người dùng nói commit.
 - **Test Unity chạy trên mirror** bằng `.claude/skills/mock-ui/scripts/unity-tests.sh` (xem `.claude/skills/mock-ui/REA.md`), không bao giờ chạy trong project `games/` đang mở.
 - **Mốc so sánh**: trước giai đoạn đầu, chụp UiMock mọi màn ở cả dọc và ngang (giai đoạn A). Mỗi giai đoạn sau chụp lại và so từng điểm ảnh; khác ở đâu phải giải thích được hoặc sửa.
-  - Ảnh: `captures/refactor-baseline/{ngang,doc}`, danh sách kịch bản `screens.txt`, mặt nạ nhiễu `mask-{ngang,doc}` (gộp các lần chụp cùng logic). So: `pixdiff.py check <mốc> <mặt nạ> <ảnh mới>` (skill `mock-ui`). Dáng nhân vật trong trận (khung động tác) không ổn định giữa các lần chạy: vùng đó nằm trong mặt nạ. Chụp một phần danh sách thì màn sau mang trạng thái của màn trước: luôn chụp đủ `screens.txt`.
+  - Ảnh: `captures/refactor-baseline/{ngang,doc}`, danh sách kịch bản `screens.txt`, mặt nạ nhiễu `mask-{ngang,doc}` (gộp các lần chụp cùng logic). So: `pixdiff.py check <mốc> <mặt nạ> <ảnh mới>` (skill `mock-ui`). Dáng nhân vật trong trận (khung động tác) và viền sáng chạy quanh ô đồ (`ItemSlotFx`) không ổn định giữa các lần chạy: các vùng đó nằm trong mặt nạ. Có commit khác đổi giao diện trên `main` thì chụp lại `main` làm mốc mới (giữ lần chụp cũ làm `{ngang,doc}-*` và gộp vào mặt nạ). Unity đôi khi crash native ở luồng vẽ UI giữa lượt chụp (thiếu `mock.txt`): chạy lại lượt đó. Chụp một phần danh sách thì màn sau mang trạng thái của màn trước: luôn chụp đủ `screens.txt`.
   - Logic: `games/dotnet/IlCompare/ilcmp.sh <rev-trước>` so IL của Core, Runtime, Dev theo vị trí; đổi tên thuần ra `differences: 0`. Không dùng được cho bước dời file hay đổi thứ tự khai báo (giai đoạn D).
 - **Dời file luôn kèm `.meta`** (`git mv a.cs b.cs; git mv a.cs.meta b.cs.meta`) để giữ GUID. Không tạo file `.meta` tay.
 - **Namespace theo thư mục**: `Core/Smith/` → `Games.Core.Smith`. Đổi namespace trong cùng bước dời file.
@@ -89,7 +89,7 @@ Hướng phụ thuộc: `Runtime → Core`; trong Core, nghiệp vụ → `Commo
 |---|---|---|---|---|
 | A | Lưới an toàn | thấp | — | xong 04/12 |
 | B | Đổi tên cho dễ đọc | thấp | A | xong 04/12 |
-| C | Bỏ trạng thái static | vừa | A | chưa làm |
+| C | Bỏ trạng thái static | vừa | A | xong 04/12 |
 | D | Chia Core theo nghiệp vụ, cắt vòng phụ thuộc | vừa (nhiều file) | B, C | chưa làm |
 | E | Kiểu rõ (enum trạng thái, enum lỗi, Element, Quality) | vừa | D | chưa làm |
 | F | i18n: chữ ra JSON | thấp–vừa | D, E | chưa làm |
@@ -118,10 +118,10 @@ Chỉ đổi tên, không đổi logic. Xong khi: test xanh, ảnh khớp mốc.
 
 ### C. Bỏ trạng thái static
 
-- `MapAutoFarm` → `sealed class AutoFarmController` (instance), nhận `IAutoTransport` (thay `Send`, `Toast`, `KeyUp`, `PathWalking`, `StopPathWalk`) và `IClock`; `Q`, `I` đổi tên theo nghĩa. `WorldScreen.Auto.cs:50-54` tạo instance thay vì gán delegate.
-- Tương tự: `AutoPlay.Settings`, `MapSpawn.Saved/FacingRight`, `PathPlanner.LastFailure`, `MapAttack.Frame`, `WorldScreen.OfflineElder`, `WelfareWindow._welfareScroll`, `WelfarePortraitTabs._welfarePageW`.
-- `WorldData.Source` (service locator, 31 chỗ dùng) → truyền qua `App.Services`.
-- Test không còn ghi đè biến toàn cục (`MapAutoFarm.Q = "q"` ở `VerifyFixV3Tests.cs:170`).
+- `MapAutoFarm` → `sealed class AutoFarmController` (instance), nhận `IAutoTransport` (thay `Send`, `Toast`, `KeyUp`, `PathWalking`, `StopPathWalk`). Không cần `IClock`: mọi hàm đã nhận `now`. `GameApp` giữ một bộ cho cả tiến trình (như biến static cũ, `EndSession` reset); `WorldScreen.Auto.cs` cắm transport của mình vào (`GameApp.PlugAuto`) thay vì gán delegate.
+- Tương tự: `AutoPlay.Settings` (→ `AutoFarmController.Play`, `HudState.AutoConfig`, tham số `BattleFlow`), `AutoAi.Tree`/bộ nhớ (→ `AiMemory` của `BattleScreen`), `MapSpawn.Saved/FacingRight` (→ `ReturnPose` của `WorldScreen`), `PathPlanner.LastFailure` (→ `out`), `MapAttack.Frame` (→ `MapTicks` của `GameTicker.Main`), `WorldScreen.OfflineElder` và các nguồn giả khác (→ `OfflineMocks`), `WelfareWindow._welfareScroll`, `WelfarePortraitTabs._welfarePageW`.
+- `WorldData.Source` (service locator, 31 chỗ dùng), `BattleData.Source`, `ShopData`, `SmithSource`, `CraftSource`, `MapEvents.Source` → `GameApp.Services` (`WorldData`, `BattleSource`, `Offline`).
+- Test không còn ghi đè biến toàn cục: dùng `FakeAutoTransport` (`Tests/EditMode/Support/`) và instance riêng mỗi test.
 
 Xong khi: trong `Core/`, `Runtime/` không còn trường `public static` thiếu `const`/`readonly` (trừ bảng chữ `L` và `App.Services`); test xanh.
 
@@ -219,3 +219,4 @@ Xong khi: test xanh, ba trận thật chạy đúng.
 | 04/12 | — | — | Viết kế hoạch |
 | 04/12 | A | (commit này) | `dotnet/Tests` xanh (310 test; 81 file dùng Unity liệt kê trong csproj, `Net*` để cho `NetTests`), CI job `net` chạy nó. `NetTests` trước đây bỏ sót `NetVectorTests.Smith/Craft.cs` (partial): đã thêm, 116 test xanh với server thật. Fake `IBattleStage` chép ở 9 file → `Tests/EditMode/Support/FakeStage.cs` (`FakeStage`, `RemoteFakeStage`). Unity EditMode 1.276 test, 0 lỗi. Ảnh mốc UiMock: `captures/refactor-baseline/{ngang,doc}` (135 kịch bản + `all`) |
 | 04/12 | B | (commit này) | Tên dịch ngược → tên theo nghĩa (`ResultDialogModel`, `PieceMotion`, `SkillStage`, `MobWalker`, `GroundDrop`, `MapAutoFarm.Q/I` → `StatusText/StoppedAtMs`…, tên gốc trong `///`); bỏ khoảng 99 alias một chữ; `Hu` → `HudUi`, `Bu` → `BattleUi`; 21 file test theo đợt sửa (`Fix789*`, `VerifyFix*`, `*Fix0x*`…) chia vào 62 file `<Class>Tests` (251 test dời, thân không đổi); UiMock `Fix07/Fix08b/Board03/Hud02/Map01` → `MapSpawn/ResultBox/BattleBoard/HudStates/MapPlaces` (tên kịch bản giữ); 7 link `docs/rules` chết sửa. Kiểm: `ilcmp.sh` 0 khác biệt (công cụ mới); dotnet/Tests 415 (thêm 105 test cũ tách khỏi file dùng Unity), NetTests 116 với server thật (`A_potion_in_a_server_battle…` hỏng 1/3 lần, chập chờn, Core không đổi); Unity 1.276/0 lỗi; UiMock 0 màn khác ngoài vùng nhiễu. Còn: khoảng 170 link `#mục` trỏ tới tiêu đề không còn (cần viết lại docs) |
+| 04/12 | C | (commit này) | `MapAutoFarm` → `AutoFarmController` (GameApp giữ cả phiên, `IAutoTransport` nối qua màn bản đồ; `EndSession` vẫn đặt lại); `AutoPlay.Settings` → `AutoFarmController.Play`; `AutoAi.Memory` → `AiMemory` (BattleScreen giữ), `AutoAi.Tree` thành thuộc tính; `MapSpawn.*` → `ReturnPose` (WorldScreen giữ); `MapAttack.Frame` → `MapTicks` trên `GameTicker.Main`; `PathPlanner.LastFailure` → tham số `out`; `WorldData/BattleData.Source`, `ShopData.Offline`, nguồn Smith/Craft/MapEvents/Auto/Elder/Lucky giả → `OfflineMocks.Registered` (chỗ Games.Dev đăng ký) chép vào `Services.Offline/WorldData/BattleSource`; trường bố cục Phúc lợi/Cài đặt, `SelfWindow.OpenedTab`, `SplashScreen._loaded`, `BattleStage.Vibrate` thành trường của đối tượng. Giữ: bộ nhớ tạm ảnh đã nạp, `StageSize.ScreenOverride` (mock), giá trị của cả tiến trình (`GameTicker.Main`, `GameClock`, `GameInput`, `GameContent`, `CrashReports`, lớp phủ chờ). Thời gian sống không đổi. Kiểm: dotnet/Tests 415, NetTests 116 với server thật, Unity 1.279/0 lỗi (thêm 3 test của Cổng xoáy trên `main`), UiMock 135 màn × 2 chiều so với `main` trước C: 0 màn khác ngoài vùng nhiễu (mốc mới = `main` 009ba754; 9ce06a53 sau đó chỉ đổi mock M15) |

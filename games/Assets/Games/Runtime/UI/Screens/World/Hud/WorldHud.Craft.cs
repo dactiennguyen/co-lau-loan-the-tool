@@ -8,7 +8,7 @@ namespace Games.UI.Screens
 {
     public sealed partial class WorldHud
     {
-        /// <summary>Chế tạo của server (Online); null: nguồn giả <see cref="CraftSource.Offline"/> trên túi của HUD.</summary>
+        /// <summary>Chế tạo của server (Online); null: nguồn giả <see cref="OfflineMocks.Craft"/> trên túi của HUD.</summary>
         public ICraftService CraftServer;
 
         /// <summary>Nhân vật đang chơi (cấp, giới tính cho nguồn giả Offline).</summary>
@@ -25,7 +25,7 @@ namespace Games.UI.Screens
                 if (CraftServer != null) return CraftServer;
                 if (_offlineCraft == null || !ReferenceEquals(_offlineCraftFor, State))
                 {
-                    _offlineCraft = CraftSource.Offline?.Invoke(State, CraftCharacter ?? (() => null));
+                    _offlineCraft = Mocks?.Craft?.Invoke(State, CraftCharacter ?? (() => null));
                     _offlineCraftFor = State;
                 }
                 return _offlineCraft;

@@ -7,7 +7,7 @@ namespace Games.UI.Screens
     /// Hương Lão Trần Bá (NPC 102), như game gốc (docs/app/events/14-npc.md#hương-lão): Đổi lượng, Nhiệm vụ hàng ngày và Điểm năng
     /// động là menu con trong hộp thoại NPC (<c>s2c/57</c>); Mã quà tặng mở cửa sổ Phúc lợi ở tab Giftcode (<c>s2c/1224</c>).
     /// Online: server dựng menu con và làm việc khi chọn (NpcSay, Notice, NpcClose; game-server/docs/rules/npc-menu.md), gửi
-    /// GiftCodeOpen cho Mã quà tặng và DailyQuest cho nhiệm vụ ngày (tab Phụ của khung nhiệm vụ). Offline: <see cref="OfflineElder"/>
+    /// GiftCodeOpen cho Mã quà tặng và DailyQuest cho nhiệm vụ ngày (tab Phụ của khung nhiệm vụ). Offline: <see cref="OfflineMocks.Elder"/>
     /// (Games.Dev.MockElder) trả menu con, lời báo hay cửa sổ cần mở theo chữ của nút.
     /// </summary>
     public sealed partial class WorldScreen
@@ -17,15 +17,12 @@ namespace Games.UI.Screens
         /// <summary>Tên cửa sổ (<see cref="WorldHud.Open"/>) của Mã quà tặng: Phúc lợi, tab Giftcode.</summary>
         public const string GiftTab = "welfare-giftcode";
 
-        /// <summary>Chế độ Offline: (HUD, cấp nhân vật, chữ của nút) → việc phải làm; null là nút không phải của mock (giữ như cũ).</summary>
-        public static Func<HudState, int, string, ElderReply> OfflineElder;
-
         /// <summary>Offline: bắt nút của Hương Lão trước cửa hàng (<see cref="HookShop"/>); Online không gắn gì.</summary>
         void HookElder()
         {
             MapEntityLayer e = _view?.Entities;
-            if (e == null || _remote != null || OfflineElder == null) return;
-            Func<HudState, int, string, ElderReply> mock = OfflineElder;
+            Func<HudState, int, string, ElderReply> mock = Mocks?.Elder;
+            if (e == null || _remote != null || mock == null) return;
             AttachElder(e, label => mock(_hud.State, App?.Character?.level ?? 1, label), text =>
             {
                 Toast(text);

@@ -165,11 +165,9 @@ namespace Games.Tests
         public void Auto_play_fights_server_battles_with_skills_and_potions(int level)
         {
             string user = Prepare(30, (2, 2048, 576), (0, 5), (10001, 5));
-            SkillTree aiTree = AutoAi.Tree;
-            AutoPlayConfig settings = AutoPlay.Settings;
-            AutoAi.Tree = LoadTree();
-            AutoAi.Forget();
-            AutoPlay.Settings = new AutoPlayConfig { Level = level, Potion = true, PotionPct = 60, MpPotion = true, MpPotionPct = 60 };
+            SkillTree tree = LoadTree();
+            var memory = new AiMemory();
+            var settings = new AutoPlayConfig { Level = level, Potion = true, PotionPct = 60, MpPotion = true, MpPotionPct = 60 };
             try
             {
                 using (var net = new NetClient(NetKit.LiveUri()))
@@ -217,8 +215,9 @@ namespace Games.Tests
                             $"bình {string.Join(", ", start.Items.Select(i => $"ô {i.Slot} mã {i.ItemId} × {i.Quantity}"))}");
 
                         var stage = new Stage(battle, start);
-                        var flow = new BattleFlow(stage, start, new Random(3 + n));
-                        flow.Ai.Meet(start.Player, start.Opponent);
+                        var flow = new BattleFlow(stage, start, new Random(3 + n), autoPlay: settings);
+                        flow.Ai.Tree = tree;
+                        flow.Ai.Meet(start.Player, start.Opponent, memory);
                         int moved = 0, checks = 0, lastChecked = 0;
                         var mismatches = new List<string>();
                         Action<bool> turn = flow.OnTurn;
@@ -277,9 +276,7 @@ namespace Games.Tests
             }
             finally
             {
-                AutoAi.Tree = aiTree;
-                AutoPlay.Settings = settings;
-                AutoAi.Forget();
+                memory.Forget();
             }
         }
     }

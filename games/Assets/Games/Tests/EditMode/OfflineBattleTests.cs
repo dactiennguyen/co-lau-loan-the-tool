@@ -146,8 +146,6 @@ namespace Games.Tests
 
         public class ManaAndSkillHits
         {
-            AutoPlayConfig _auto;
-
             bool _buff;
 
             static Outcome Runs(short piece, params int[] lengths)
@@ -166,22 +164,12 @@ namespace Games.Tests
             [SetUp]
             public void Begin()
             {
-                _auto = AutoPlay.Settings;
-                AutoPlay.Settings = new AutoPlayConfig();
                 _buff = OfflineBattle.BuffPlayer;
                 OfflineBattle.BuffPlayer = false;
-                MapAttack.ResetFrame();
-                MapAutoFarm.Stop(0);
             }
 
             [TearDown]
-            public void End()
-            {
-                AutoPlay.Settings = _auto;
-                OfflineBattle.BuffPlayer = _buff;
-                MapAttack.ResetFrame();
-                MapAutoFarm.Stop(0);
-            }
+            public void End() => OfflineBattle.BuffPlayer = _buff;
 
             [Test]
             public void Mana_uses_a_real_base_rounded_once_per_move()

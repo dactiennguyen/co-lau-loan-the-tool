@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Controls;
+using Games.Core.Battle;
 using Games.Core.Net;
 using Games.Core.Specs;
 using Games.Core.World;
@@ -30,14 +31,43 @@ namespace Games.UI.Screens
         /// <summary>Phần bản đồ của server (chế độ Online); null ở Offline.</summary>
         RemoteWorld Remote => App != null ? App.Services.World : null;
 
+        /// <summary>Nguồn dữ liệu HUD của phiên (<see cref="Services.WorldData"/>).</summary>
+        IWorldDataSource WorldSource => App?.Services.WorldData;
+
+        /// <summary>Nguồn trận của phiên (<see cref="Services.BattleSource"/>).</summary>
+        IBattleSource BattleSource => App?.Services.BattleSource;
+
+        /// <summary>Nguồn giả của chế độ Offline (Games.Dev).</summary>
+        OfflineMocks Mocks => App?.Services.Offline;
+
+        /// <summary>Qua cổng, rơi đồ, nhặt, chat giả của chế độ Offline.</summary>
+        IMapEventSource MapEventSource => Mocks?.MapEvents;
+
+        /// <summary>Dáng, hướng lúc vào trận: về bản đồ dựng lại đúng như thế (cả phiên, như <c>sqir</c> c, d).</summary>
+        readonly ReturnPose _pose = new ReturnPose();
+
+        internal ReturnPose Pose => _pose;
+
+        /// <summary>Tự động ngoài bản đồ của cả phiên (<see cref="GameApp.AutoFarm"/>; màn trận, thanh HUD dùng chung). Không có app
+        /// (test): một bộ riêng của màn này.</summary>
+        internal AutoFarmController AutoFarm { get; private set; }
+
+        public WorldScreen() => _autoTransport = new AutoTransport(this);
+
         protected override void Build(RectTransform root)
         {
             _viewport = UiKit.Stretch(UiKit.Node("Viewport", root));
 
             _keys.Down = PressKey;
             _keys.Up = code => _view?.KeyUp(code);
+            if (App != null)
+            {
+                App.PlugAuto(_autoTransport);
+                AutoFarm = App.AutoFarm;
+            }
+            else AutoFarm = new AutoFarmController(_autoTransport);
             RectTransform hudRoot = UiKit.Stretch(UiKit.Node("Hud", root));
-            _hud = new WorldHud(hudRoot, App);
+            _hud = new WorldHud(hudRoot, App, AutoFarm);
             _hud.SwitchTarget += () => _view?.SwitchTarget();
             _hud.MapTap += p => _view?.Tap(p);
             _hud.QuestPathFind += OnQuestPathFind;
@@ -103,7 +133,7 @@ namespace Games.UI.Screens
             _pending = null;
             foreach (Transform child in _viewport) UnityEngine.Object.Destroy(child.gameObject);
             RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, _viewport));
-            _view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load(), _remote?.Mobs);
+            _view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load(), _remote?.Mobs, WorldSource, _pose);
             if (_view.Body != null) _view.Body.KeyTableCleared = _keys.Clear;
             PathDriver.Path.Replan();
             _view.FightStarted += OnFight;
@@ -123,15 +153,15 @@ namespace Games.UI.Screens
             HookCraft();
             HookElder();
             string who = App.Character != null ? App.Character.name ?? "" : "";
-            if (!ReferenceEquals(_filledBy, WorldData.Source) || who != _filledFor)
+            if (!ReferenceEquals(_filledBy, WorldSource) || who != _filledFor)
             {
                 // Đổi Offline ↔ Online: HUD cũ còn túi, chỉ số của nguồn trước (nguồn giả chỉ đổ một lần cho mỗi HudState).
                 // Đổi nhân vật (đăng xuất rồi vào nick khác): không để tin riêng, thư đang soạn của nhân vật trước sót lại.
                 if (_filledBy != null) _hud.NewState();
-                _filledBy = WorldData.Source;
+                _filledBy = WorldSource;
                 _filledFor = who;
             }
-            WorldData.Source?.Fill(_hud.State, App.Character);
+            WorldSource?.Fill(_hud.State, App.Character);
             if (_remote != null) ApplyWorldMap(_hud.State, _remote.WorldMap, map.id); // không để khoá mẫu của nguồn giả
             ApplyMailMarket(true); // Online: thư, chợ của server thay dữ liệu mẫu nguồn giả vừa đổ
             if (_remote != null)
@@ -310,7 +340,7 @@ namespace Games.UI.Screens
                 return;
             }
             _characterDirty = false;
-            if (!(WorldData.Source is RemoteWorldSource source)) return;
+            if (!(WorldSource is RemoteWorldSource source)) return;
             source.Apply(_hud.State, App.Character);
             _hud.ServerUpdated();
         }
@@ -520,7 +550,7 @@ namespace Games.UI.Screens
             if (!_welfareDirty || _welfare == null) return;
             _welfareDirty = false;
             if (_welfare.Info != null) _hud.State.Welfare.Answered(); // tiến độ mới cũng hết chờ (sqy.a(sqbe) đặt g = 0)
-            if (WorldData.Source is RemoteWorldSource source) source.ApplyWelfare(_hud.State);
+            if (WorldSource is RemoteWorldSource source) source.ApplyWelfare(_hud.State);
             else WelfareView.Apply(_hud.State, _welfare.Info, _welfare.Dots);
             if (_view != null) _hud.WelfareUpdated();
         }

@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Ai;
 using Games.Core.Auth;
 using Games.Core.Battle;
 using Games.Core.Specs;
@@ -17,6 +18,13 @@ namespace Games.UI.Screens
         long _lastTick = long.MinValue;
         GameObject _dialog, _pick;
         BattleSettingsPanel _settings;
+        AutoFarmController _autoFarm;
+        readonly AutoPlayConfig _ownAutoPlay = new AutoPlayConfig();
+        /// <summary>Những gì tự đánh đã học qua các trận (cả phiên chạy game, màn này giữ).</summary>
+        readonly AiMemory _aiMemory = new AiMemory();
+
+        /// <summary>Cài đặt tự chơi: của phiên (<see cref="AutoFarmController.Play"/>), hay một bộ riêng khi không có app (test).</summary>
+        AutoPlayConfig AutoConfig => _autoFarm != null ? _autoFarm.Play : _ownAutoPlay;
 
         public event Action Finished;
 
@@ -31,16 +39,24 @@ namespace Games.UI.Screens
             _host = UiKit.Stretch(UiKit.Node("Battle", root));
             _autoBar = AutoBar.Make(root);
             _autoBar.BattleAuto = () => _controller != null && _controller.Flow.AutoActive;
+            _autoFarm = App?.AutoFarm;
+            _autoBar.Farm = _autoFarm;
         }
 
         AutoBar _autoBar;
 
         internal AutoBar AutoBar => _autoBar;
 
-        public void Begin(BattleStart start, IBattleSource source)
+        /// <param name="autoFarm">tự động ngoài bản đồ cho trận này (test); null: của phiên (<see cref="GameApp.AutoFarm"/>).</param>
+        public void Begin(BattleStart start, IBattleSource source, AutoFarmController autoFarm = null)
         {
             _start = start;
             _source = source;
+            if (autoFarm != null)
+            {
+                _autoFarm = autoFarm;
+                _autoBar.Farm = autoFarm;
+            }
             if (Root.gameObject.activeInHierarchy) Open();
         }
 
@@ -54,7 +70,7 @@ namespace Games.UI.Screens
 
         public override void OnHide()
         {
-            AutoPlay.Clear();
+            AutoConfig.Clear();
             GameTicker t = GameTicker.Main;
             t.Remove(TickPhase.Hero, StepTicks);
             t.Remove(TickPhase.Fx, Present);
@@ -71,7 +87,7 @@ namespace Games.UI.Screens
             RectTransform node = UiKit.Stretch(UiKit.Node("Stage", _host));
             _stage = new BattleStage(node, _start, App != null ? App.Character : null, App != null ? App.CharacterOptions : null, w, h, Scale, rng,
                 BattleUi.SafeInset());
-            _controller = new BattleController(_start, _source, _stage, rng);
+            _controller = new BattleController(_start, _source, _stage, rng, AutoConfig, _aiMemory);
             _controller.Left += OnLeft;
             _controller.Ended += ClosePick;
             _controller.DialogsHidden += ClosePick;
@@ -181,7 +197,7 @@ namespace Games.UI.Screens
             if (_controller == null || !_controller.Flow.AutoActive) return;
             _controller.StopAutoThisBattle();
             _source?.StopAuto(BattleFlowSpec.AutoStop.First, BattleFlowSpec.AutoStop.Second);
-            MapAutoFarm.BattleStop(GameClock.UtcNowMs);
+            _autoFarm?.BattleStop(GameClock.UtcNowMs);
             _stage.Buttons.SetAuto(false);
             Toast(BattleViewSpec.Buttons.AutoStopped);
         }

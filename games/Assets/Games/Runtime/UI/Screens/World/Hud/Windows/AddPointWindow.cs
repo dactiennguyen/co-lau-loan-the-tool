@@ -40,7 +40,7 @@ namespace Games.UI.Screens
             void One()
             {
                 if (!AttributeRules.CanAdd(s.Potential)) { HudToast(AttributeSpec.NoPoints); return; }
-                Added(WorldData.Source?.AddPoints(s, stat, AttributeSpec.AddOneAmount));
+                Added(_hud.WorldSource?.AddPoints(s, stat, AttributeSpec.AddOneAmount));
             }
 
             void Many()
@@ -49,7 +49,7 @@ namespace Games.UI.Screens
                 ChatDialog.Open(_current.transform, text =>
                 {
                     if (AttributeRules.ManyError(text, s.Potential, out int amount) is string error) HudToast(error);
-                    else Added(WorldData.Source?.AddPoints(s, stat, amount));
+                    else Added(_hud.WorldSource?.AddPoints(s, stat, amount));
                 }, AttributeSpec.AddManyAsk + AttributeSpec.Names[stat], true);
             }
 

@@ -14,15 +14,14 @@ namespace Games.Core.World
     {
         public const int Up = StickSpec.Up, Down = StickSpec.Down, Left = StickSpec.Left, Right = StickSpec.Right;
 
-        public static string LastFailure { get; private set; } = "";
-
         /// <summary>Tìm trọn trong một lần gọi (test, đo). Trong game dùng <see cref="PathSearch"/> chia qua nhiều tick.
-        /// null khi không tìm được trong <paramref name="maxNodes"/> chỗ nghỉ.</summary>
-        public static List<int> Plan(PlatformBody start, KeyFeed feed, Func<PlatformBody, bool> goal, float targetX, int maxNodes = QuestPathSpec.MaxNodes)
+        /// null khi không tìm được trong <paramref name="maxNodes"/> chỗ nghỉ; <paramref name="failure"/> nói vì sao.</summary>
+        public static List<int> Plan(PlatformBody start, KeyFeed feed, Func<PlatformBody, bool> goal, float targetX, out string failure,
+            int maxNodes = QuestPathSpec.MaxNodes)
         {
             var search = new PathSearch(start, feed, goal, targetX, maxNodes);
             while (search.Step(double.PositiveInfinity) == PathSearch.State.Running) { }
-            LastFailure = search.Failure;
+            failure = search.Failure;
             return search.Result;
         }
 

@@ -73,16 +73,6 @@ namespace Games.Core.World
 
         public static bool SelectTick(long tick) => tick % AttackSpec.SelectEvery == 0;
 
-        public static int Frame { get; private set; }
-
-        public static void AdvanceFrame()
-        {
-            Frame++;
-            if (Frame >= AttackSpec.TickWrap) Frame = 0;
-        }
-
-        public static void ResetFrame() => Frame = 0;
-
         public static bool DropsManual(int key, bool walkingTo) => !walkingTo && Array.IndexOf(AttackSpec.Key.DropManual, key) >= 0;
 
         public static int KeyCode(int stickBit) => stickBit switch

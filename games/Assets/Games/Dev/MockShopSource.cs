@@ -14,7 +14,7 @@ namespace Games.Dev
     public sealed class MockShopSource : IShopSource
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => ShopData.Offline = new MockShopSource();
+        static void Register() => OfflineMocks.Registered.Shop = new MockShopSource();
 
         static readonly string[] MoneyNames = { "Xu", "Xu khóa", "Lượng" };
 

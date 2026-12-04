@@ -22,8 +22,8 @@ namespace Games.EditorTools
                 string[] kv = part.Split('=');
                 if (kv.Length == 2 && float.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float v)) keys[kv[0]] = v;
             }
-            MapSpawn.Reset();
             WorldScreen screen = app.Get<WorldScreen>();
+            screen.Pose.Reset();
             var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
             hud.CloseAll();
             bool mockHero = kind == "mock";

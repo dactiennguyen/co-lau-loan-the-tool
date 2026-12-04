@@ -17,7 +17,7 @@ namespace Games.Dev
     sealed class MockCraft : ICraftService
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => CraftSource.Offline = (state, who) => new MockCraft(state, who);
+        static void Register() => OfflineMocks.Registered.Craft = (state, who) => new MockCraft(state, who);
 
         const string LackGear = "Cần chọn đủ 2 loại nguyên liệu và Xu", BagFull = "Rương đồ không đủ ô trống", NoRecipe = "Không có công thức này";
 

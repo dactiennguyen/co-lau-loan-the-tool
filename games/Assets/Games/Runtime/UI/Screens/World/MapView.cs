@@ -28,8 +28,12 @@ namespace Games.UI.Screens
         public readonly MapPlayerLayer Players;
 
         /// <param name="serverMobs">quái của server (chế độ Online); null thì quái theo dữ liệu có sẵn.</param>
-        public MapView(RectTransform viewport, MapData map, MapArt art, CharacterSheets characterArt, IReadOnlyList<MobInfo> serverMobs = null)
+        /// <param name="world">nguồn dữ liệu HUD của phiên (người chơi khác trên bản đồ); null: không có ai.</param>
+        /// <param name="pose">dáng, hướng lúc vào trận trước (về bản đồ thì dựng lại); null: dáng đầu game.</param>
+        public MapView(RectTransform viewport, MapData map, MapArt art, CharacterSheets characterArt, IReadOnlyList<MobInfo> serverMobs = null,
+            IWorldDataSource world = null, ReturnPose pose = null)
         {
+            pose ??= new ReturnPose();
             _viewport = viewport;
             Map = map;
             MapLayout layout = map.layout;
@@ -66,7 +70,7 @@ namespace Games.UI.Screens
             Entities = new MapEntityLayer(_world, MapEntityLayer.OverlayRoot(viewport), map, HudStageSpec.Scale, serverMobs);
             Entities.NpcSelected += SelectNpc;
             Entities.ActSelected = _ => TargetAct();
-            IPlayerFeed feed = WorldData.Source?.Players(map);
+            IPlayerFeed feed = world?.Players(map);
             RosterFeed roster = feed != null ? new RosterFeed(feed) : null;
             Roster = roster?.Roster;
             Players = new MapPlayerLayer(_world, map, roster, HudStageSpec.Scale);
@@ -75,8 +79,8 @@ namespace Games.UI.Screens
             Feet = new Vector2(feetX, feetY);
             if (layout != null)
             {
-                Body = PlatformBody.Spawn(layout, Feet.x, Feet.y, MapSpawn.StartState);
-                Body.FacingRight = MapSpawn.FacingRight;
+                Body = PlatformBody.Spawn(layout, Feet.x, Feet.y, pose.StartState);
+                Body.FacingRight = pose.FacingRight;
                 Body.BeforeStep = WorldTick;
                 Body.AfterStep = HeroStepped;
                 Body.WalkGoal = WalkGoal;
@@ -88,7 +92,7 @@ namespace Games.UI.Screens
             _stage.sizeDelta = Vector2.zero;
             if (characterArt != null)
             {
-                _hero = new CharacterRig(_stage, characterArt, MapViewSpec.PictureScale * HudStageSpec.Scale) { FacingRight = Body?.FacingRight ?? MapSpawn.FacingRight };
+                _hero = new CharacterRig(_stage, characterArt, MapViewSpec.PictureScale * HudStageSpec.Scale) { FacingRight = Body?.FacingRight ?? pose.FacingRight };
                 if (Body != null) _hero.TickSource = () => Body.Steps;
                 _hero.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
             }
@@ -126,7 +130,7 @@ namespace Games.UI.Screens
             Body.Hold(dir, vertical, jump, upHeld);
             for (int n = _moveTicks.Advance(seconds); n > 0; n--)
             {
-                MapAttack.AdvanceFrame();
+                GameTicker.Main.MapTicks.Advance();
                 StepHero();
             }
             Feet = new Vector2(Body.X, Body.Y);

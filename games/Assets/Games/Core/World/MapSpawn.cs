@@ -25,22 +25,5 @@ namespace Games.Core.World
         // Server của bản làm lại gửi chỗ chân (đơn vị server) trong gói Map, game gốc gửi góc trên-trái khung nhân vật. Đổi về
         // kiểu game gốc để MapView vẫn đọc như cũ; lệch ngang tối đa 1 đơn vị server (12,5 lẻ nửa, ⌈1,5n⌉ không trúng mọi số).
         public static (int x, int y) FromServerFeet(int x, int y) => Packet(Client(x), Client(y));
-
-        public static MoveState Saved { get; private set; } = (MoveState)SpawnSpec.FirstState;
-        public static bool FacingRight { get; private set; } = SpawnSpec.FirstFacingRight;
-
-        public static void BeforeBattle(MoveState state, bool facingRight)
-        {
-            Saved = (int)state == SpawnSpec.JumpState ? (MoveState)SpawnSpec.JumpStateAfter : state;
-            FacingRight = facingRight;
-        }
-
-        public static MoveState StartState => (int)Saved == SpawnSpec.BattleState ? (MoveState)SpawnSpec.BattleStateAfter : Saved;
-
-        public static void Reset()
-        {
-            Saved = (MoveState)SpawnSpec.FirstState;
-            FacingRight = SpawnSpec.FirstFacingRight;
-        }
     }
 }

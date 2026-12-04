@@ -37,7 +37,7 @@ namespace Games.Tests
             finally
             {
                 Object.DestroyImmediate(host);
-                MapAttack.ResetFrame();
+                GameTicker.Main.MapTicks.Reset();
             }
         }
 

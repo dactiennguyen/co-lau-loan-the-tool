@@ -1,5 +1,6 @@
 using System;
 using Games.Core.Auth;
+using Games.Core.Battle;
 using Games.Core.Specs;
 using Games.Core.World;
 using Games.UI.Specs;
@@ -13,6 +14,7 @@ namespace Games.UI.Screens
     {
         readonly RectTransform _root;
         readonly GameApp _app;
+        readonly AutoFarmController _autoFarm;
         readonly HudInfo _info, _selected;
         readonly HudEffects _effects;
         readonly HudQuest _quest;
@@ -33,10 +35,13 @@ namespace Games.UI.Screens
         public event Action AppearanceChanged;
         GameObject _logoutDialog;
 
-        public WorldHud(RectTransform root, GameApp app)
+        /// <param name="autoFarm">tự động ngoài bản đồ của phiên (màn bản đồ giữ); null: một bộ riêng chưa nối gì (test, mock).</param>
+        public WorldHud(RectTransform root, GameApp app, AutoFarmController autoFarm = null)
         {
-            _root = root;
+            _autoFarm = autoFarm ?? new AutoFarmController(new NoAutoTransport());
             _app = app;
+            State = NewHudState();
+            _root = root;
             _info = new HudInfo(root, () => OpenSelf(0));
             _selected = new HudInfo(root, null, true);
             _selected.Visible = false;
@@ -74,13 +79,30 @@ namespace Games.UI.Screens
             FpsPingLabel.Attach(_fps, () => _app != null && _app.Services?.Network != null ? _app.Services.Network.Ping : State.Ping);
         }
 
-        public HudState State { get; private set; } = new HudState();
+        public HudState State { get; private set; }
+
+        /// <summary>Tự động ngoài bản đồ mà thanh, cửa sổ Tự động đọc.</summary>
+        public AutoFarmController AutoFarm => _autoFarm;
+
+        /// <summary>Nguồn dữ liệu HUD của phiên (<see cref="Services.WorldData"/>); null khi không có app (test).</summary>
+        internal IWorldDataSource WorldSource => _app?.Services?.WorldData;
+
+        /// <summary>Nguồn giả của chế độ Offline (Games.Dev); null khi không có app (test).</summary>
+        internal OfflineMocks Mocks => _app?.Services?.Offline;
+
+        /// <summary>HUD trống, cài đặt tự chơi của phiên, nguồn dữ liệu đổ dữ liệu ban đầu (<see cref="IWorldDataSource.Seed"/>).</summary>
+        HudState NewHudState()
+        {
+            var s = new HudState { AutoConfig = _autoFarm.Play };
+            WorldSource?.Seed(s);
+            return s;
+        }
 
         /// <summary>Nguồn dữ liệu HUD vừa đổi (Offline ↔ Online): bỏ dữ liệu của nguồn cũ, đóng cửa sổ đang mở.</summary>
         public void NewState()
         {
             _windows.Close();
-            State = new HudState();
+            State = NewHudState();
             _effects.Rebuild(State);
             ResetGuide();
         }

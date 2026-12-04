@@ -17,7 +17,7 @@ namespace Games.Dev
         static long _usedMs, _since = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => WorldScreen.OfflineAuto = Answer;
+        static void Register() => OfflineMocks.Registered.Auto = Answer;
 
         static long Now => GameClock.UtcNowMs;
 

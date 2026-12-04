@@ -817,8 +817,6 @@ namespace Games.Tests
 
         public class FirstTurnDelay
         {
-            AutoPlayConfig _auto;
-
             bool _buff;
 
             sealed class Stage : FakeStage
@@ -840,22 +838,12 @@ namespace Games.Tests
             [SetUp]
             public void Begin()
             {
-                _auto = AutoPlay.Settings;
-                AutoPlay.Settings = new AutoPlayConfig();
                 _buff = OfflineBattle.BuffPlayer;
                 OfflineBattle.BuffPlayer = false;
-                MapAttack.ResetFrame();
-                MapAutoFarm.Stop(0);
             }
 
             [TearDown]
-            public void End()
-            {
-                AutoPlay.Settings = _auto;
-                OfflineBattle.BuffPlayer = _buff;
-                MapAttack.ResetFrame();
-                MapAutoFarm.Stop(0);
-            }
+            public void End() => OfflineBattle.BuffPlayer = _buff;
 
             [Test]
             public void Only_the_first_turn_delays_c2s_14_and_a_new_turn_clears_the_delay()
@@ -878,15 +866,6 @@ namespace Games.Tests
 
         public class StopAutoThisBattle
         {
-            static void ClearFarm()
-            {
-                MapAutoFarm.HoldingKey = false;
-                MapAutoFarm.KeyUp = null;
-                MapAutoFarm.PathWalking = null;
-                MapAutoFarm.StopPathWalk = null;
-                MapAutoFarm.Stop(0);
-            }
-
             static BattleFlow Flow(bool playerFirst)
             {
                 var battle = new OfflineBattle(new Random(9));
@@ -903,20 +882,6 @@ namespace Games.Tests
 
             sealed class Stage : FakeStage
             {
-            }
-
-            [SetUp]
-            public void Begin()
-            {
-                MapAttack.ResetFrame();
-                ClearFarm();
-            }
-
-            [TearDown]
-            public void End()
-            {
-                MapAttack.ResetFrame();
-                ClearFarm();
             }
 
             [Test]

@@ -46,11 +46,16 @@ namespace Games.UI.Screens
 
     /// <summary>
     /// Hòm thư và Chợ trời của chế độ Offline: chạy trên dữ liệu giả trong <see cref="HudState"/>. Nhận quà và rao bán đi qua
-    /// nguồn giả (<see cref="WorldData.Source"/>, Games.Dev) như trước; các việc khác đổi danh sách ngay trên máy.
+    /// nguồn dữ liệu HUD của phiên (<see cref="Services.WorldData"/>, Games.Dev) như trước; các việc khác đổi danh sách ngay trên máy.
     /// </summary>
     public sealed class OfflineMailMarket : IHudMail, IHudMarket
     {
-        public static readonly OfflineMailMarket Instance = new OfflineMailMarket();
+        readonly Func<IWorldDataSource> _world;
+
+        /// <param name="world">nguồn dữ liệu HUD lúc gọi (đổi khi đổi chế độ); null: không có nguồn (test), nhận quà, rao bán không làm gì.</param>
+        public OfflineMailMarket(Func<IWorldDataSource> world = null) => _world = world;
+
+        IWorldDataSource World => _world?.Invoke();
 
         public void ListOpened(HudState s) { }
 
@@ -64,7 +69,7 @@ namespace Games.UI.Screens
         public string Claim(HudState s, HudState.Mail m)
         {
             if (m == null || !m.Claimable) return null;
-            string msg = WorldData.Source?.ClaimMail(s, m);
+            string msg = World?.ClaimMail(s, m);
             s.MailDot = s.Mails.Exists(x => !x.Read);
             return msg;
         }
@@ -76,7 +81,7 @@ namespace Games.UI.Screens
             foreach (HudState.Mail m in new List<HudState.Mail>(s.Mails))
             {
                 if (!m.Claimable) continue;
-                last = WorldData.Source?.ClaimMail(s, m);
+                last = World?.ClaimMail(s, m);
                 if (m.Claimed) n++;
             }
             return n > 0 ? $"Đã nhận quà của {n} thư" : last ?? "Không có quà nào để nhận";
@@ -173,7 +178,7 @@ namespace Games.UI.Screens
             return null;
         }
 
-        public string Sell(HudState s, int slot, int quantity, long price) => WorldData.Source?.Sell(s, slot, quantity, price);
+        public string Sell(HudState s, int slot, int quantity, long price) => World?.Sell(s, slot, quantity, price);
 
         public string Buy(HudState s, HudState.MarketItem it)
         {

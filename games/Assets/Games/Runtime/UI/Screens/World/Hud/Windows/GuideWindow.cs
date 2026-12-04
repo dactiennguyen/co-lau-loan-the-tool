@@ -12,7 +12,7 @@ namespace Games.UI.Screens
     {
         public void Guide()
         {
-            WorldData.Source?.OpenedPanel(Games.Core.Net.Panels.Guide);
+            _hud.WorldSource?.OpenedPanel(Games.Core.Net.Panels.Guide);
             var data = GuideData.Load();
             RectTransform screen = Begin("Guide", false);
             Image bg = HudUi.Img(screen, "Background", HudFrameSpec.FullScreen.Background, 0, 0, HudStageSpec.Width, HudStageSpec.Height);

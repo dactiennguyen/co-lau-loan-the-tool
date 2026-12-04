@@ -218,7 +218,7 @@ namespace Games.Tests
             HudState.MarketItem go = Sale("Kiếm gỗ", 30_000, 1), sat = Sale("Kiếm sắt", 10_000, 1), binh = Sale("Bình máu nhỏ", 50_000, 10);
             s.MarketItems.AddRange(new[] { go, sat, binh });
             s.MarketPages = 3;
-            OfflineMailMarket off = OfflineMailMarket.Instance;
+            var off = new OfflineMailMarket();
             Assert.IsNull(off.Page(s, 0, 1));
             Assert.IsNull(s.MarketOfflineAll, "không lọc, không xếp: giữ nguyên danh sách giả");
             s.MarketQuery = "KIEM";
@@ -324,7 +324,7 @@ namespace Games.Tests
         public void Offline_delete_never_drops_gifts()
         {
             HudState s = OfflineState();
-            OfflineMailMarket off = OfflineMailMarket.Instance;
+            var off = new OfflineMailMarket();
             Assert.AreEqual(MailMarketText.DeleteGift, off.Delete(s, s.Mails[0]));
             Assert.AreEqual(4, s.Mails.Count);
             Assert.IsNull(off.Delete(s, s.Mails[1]));
@@ -339,7 +339,7 @@ namespace Games.Tests
         public void Offline_send_buy_cancel_extend()
         {
             HudState s = OfflineState();
-            OfflineMailMarket off = OfflineMailMarket.Instance;
+            var off = new OfflineMailMarket();
             Assert.AreEqual(MailMarketText.NoItem, off.Send(s, "Bạn", "Chủ đề", "", new List<(int, int)>()));
             Assert.AreEqual(MailMarketText.LockedItem, off.Send(s, "Bạn", "Chủ đề", "", new List<(int, int)> { (1, 1) }));
             s.MailTo = "Bạn";

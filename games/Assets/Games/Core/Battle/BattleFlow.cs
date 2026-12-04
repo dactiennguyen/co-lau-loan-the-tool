@@ -66,11 +66,14 @@ namespace Games.Core.Battle
         int _resultTick = NoResult;
         const int NoResult = int.MinValue;
         readonly AutoAi _ai = new AutoAi();
+        readonly AutoPlayConfig _autoPlay;
         Outcome _settled;
 
-        public BattleFlow(IBattleStage stage, BattleStart start, Random rng = null, Random autoRng = null)
+        /// <param name="autoPlay">cài đặt tự chơi (cửa sổ Tự động) dùng chung của phiên; null: cài đặt mặc định riêng của trận này.</param>
+        public BattleFlow(IBattleStage stage, BattleStart start, Random rng = null, Random autoRng = null, AutoPlayConfig autoPlay = null)
         {
             _stage = stage;
+            _autoPlay = autoPlay ?? new AutoPlayConfig();
             _start = start;
             _rng = rng ?? new Random();
             _autoRng = autoRng ?? new Random();
@@ -111,12 +114,15 @@ namespace Games.Core.Battle
         /// <summary>Thuật toán tự đánh của trận này (đã học giá trị quân từ các nước đã thấy).</summary>
         public AutoAi Ai => _ai;
 
+        /// <summary>Cài đặt tự chơi của trận này (<c>com.mh.a.sqa</c>).</summary>
+        public AutoPlayConfig AutoConfig => _autoPlay;
+
         // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
         public bool PacedPieces => State == Skill;
 
         public void Begin()
         {
-            AutoPlay.Clear();
+            _autoPlay.Clear();
             AutoStopped = false;
             // Trận tính giờ: server đếm tới đòn đầu từ lúc gửi BattleStart, không chờ màn rải viên.
             if (Timed)
@@ -537,7 +543,7 @@ namespace Games.Core.Battle
         // docs/app/auto-fight-levels.md: thuật toán riêng của bản làm lại, chạy một lần mỗi lượt của mình (không chạy mỗi tick).
         void PlayAuto()
         {
-            AutoPlayConfig cfg = AutoPlay.Settings;
+            AutoPlayConfig cfg = _autoPlay;
             AutoChoice c = _ai.Decide(_board, _start, cfg, _rejectedThisTurn, _turnsLeft);
             switch (c.Kind)
             {

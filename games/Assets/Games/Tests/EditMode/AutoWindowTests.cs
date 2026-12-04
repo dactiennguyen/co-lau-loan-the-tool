@@ -24,7 +24,6 @@ namespace Games.Tests
             "cllt.auto_pick", "cllt.auto_repair", "cllt.auto_repair_slots", "cllt.auto_piece_priority", "cllt.auto_mp_potion", "cllt.auto_mp_pct",
         };
         readonly string[] _kept = new string[Keys.Length];
-        int[] _order;
 
         [SetUp]
         public void SetUp()
@@ -34,13 +33,7 @@ namespace Games.Tests
                 _kept[i] = PlayerPrefs.HasKey(Keys[i]) ? PlayerPrefs.GetString(Keys[i]) : null;
                 PlayerPrefs.DeleteKey(Keys[i]);
             }
-            _order = (int[])AutoPlay.Settings.PieceOrder.Clone();
-            _level = AutoPlay.Settings.Level;
-            _potion = AutoPlay.Settings.Potion;
         }
-
-        int _level;
-        bool _potion;
 
         [TearDown]
         public void TearDown()
@@ -49,9 +42,6 @@ namespace Games.Tests
                 if (_kept[i] != null) PlayerPrefs.SetString(Keys[i], _kept[i]);
                 else PlayerPrefs.DeleteKey(Keys[i]);
             PlayerPrefs.Save();
-            AutoPlay.Settings.PieceOrder = _order;
-            AutoPlay.Settings.Level = _level;
-            AutoPlay.Settings.Potion = _potion;
         }
 
         [Test]
@@ -149,13 +139,13 @@ namespace Games.Tests
             Assert.AreEqual(5, t.AutoRepairMask);
             Assert.AreEqual("on", PlayerPrefs.GetString("cllt.auto_pick"));
 
-            AutoPlay.Settings.PieceOrder = new[] { 6, 5, 4, 3, 2, 1, 0 };
+            s.AutoConfig.PieceOrder = new[] { 6, 5, 4, 3, 2, 1, 0 };
             s.AutoRows45 = false;
             s.AutoRows45BeforeSkill = true;
             s.SaveAutoPieces();
-            AutoPlay.Settings.PieceOrder = AutoPieces.Default();
+            CollectionAssert.AreEqual(AutoPieces.Default(), t.AutoConfig.PieceOrder);
             t.LoadAutoPieces();
-            CollectionAssert.AreEqual(new[] { 6, 5, 4, 3, 2, 1, 0 }, AutoPlay.Settings.PieceOrder);
+            CollectionAssert.AreEqual(new[] { 6, 5, 4, 3, 2, 1, 0 }, t.AutoConfig.PieceOrder);
             Assert.AreEqual((false, true), (t.AutoRows45, t.AutoHeartWhenLow));
             Assert.IsTrue(t.AutoRows45BeforeSkill);
         }
@@ -228,7 +218,7 @@ namespace Games.Tests
 
                 bool hp = hud.State.AutoPotion;
                 Press(root, "CheckLabel " + AutoSpec.Potions.Hp);
-                Assert.AreEqual(!hp, hud.State.AutoPotion, "ô bình máu vẫn là AutoPlay.Settings.Potion");
+                Assert.AreEqual(!hp, hud.State.AutoPotion, "ô bình máu vẫn là AutoConfig.Potion");
                 Assert.IsFalse(hud.State.AutoMpPotion, "bình mana mặc định tắt");
                 Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
                 Assert.IsTrue(hud.State.AutoMpPotion);

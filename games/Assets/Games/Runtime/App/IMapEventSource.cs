@@ -10,9 +10,4 @@ namespace Games
         bool Pick(MapData map, string uid);
         void Chat(MapData map, long nowMs, List<(int player, string text)> lines);
     }
-
-    public static class MapEvents
-    {
-        public static IMapEventSource Source { get; set; }
-    }
 }

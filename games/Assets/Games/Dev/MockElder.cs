@@ -42,7 +42,7 @@ namespace Games.Dev
         public static string DailyText(int taken) => $"Hôm nay con đã nhận {taken}/{DailyPerDay} nhiệm vụ hàng ngày.";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => WorldScreen.OfflineElder = Pick;
+        static void Register() => OfflineMocks.Registered.Elder = Pick;
 
         /// <summary>Hạn mức đổi của cấp: (Xu nhận, Xu khóa cần) = (⌊cấp / 10⌋ × 1.000, × 1,1).</summary>
         public static (long xu, long cost) Limit(int level)

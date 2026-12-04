@@ -65,10 +65,10 @@ namespace Games.UI.Screens
                 HudUi.Put(rule.rectTransform, 0, y + LineSpec.Header + AutoSpec.Header.RuleGap, w, AutoSpec.Header.RuleH);
             }
             _hud.AutoWindowOpened();
-            long now = AutoBar.Now();
-            Text line1 = HudUi.Txt(c, "Status", MapAutoFarm.Clock.Line1(now), FontSpec.Status, AutoStatusInk, true, TextAnchor.UpperLeft, 0,
+            long now = GameClock.UtcNowMs;
+            Text line1 = HudUi.Txt(c, "Status", _hud.AutoFarm.Clock.Line1(now), FontSpec.Status, AutoStatusInk, true, TextAnchor.UpperLeft, 0,
                 col.Row(PadSpec.Status, LineSpec.Status) + TextDy.Status, w, LineSpec.Status);
-            Text line2 = Hint("Second", MapAutoFarm.Clock.Line2(now), col.Row(PadSpec.Line, LineSpec.Hint(1)));
+            Text line2 = Hint("Second", _hud.AutoFarm.Clock.Line2(now), col.Row(PadSpec.Line, LineSpec.Hint(1)));
             Hint("StopNote", "Chỉ tự dừng khi hết giờ tự động.", col.Row(PadSpec.Line, LineSpec.Hint(1)));
 
             Header("MobsTitle", "Quái đánh");
@@ -166,7 +166,7 @@ namespace Games.UI.Screens
             int shown = -1;
             void Row()
             {
-                int state = MapAutoFarm.Paused ? 2 : MapAutoFarm.Active ? 1 : 0;
+                int state = _hud.AutoFarm.Paused ? 2 : _hud.AutoFarm.Active ? 1 : 0;
                 if (state == shown) return;
                 shown = state;
                 DestroyChildren(row);
@@ -188,9 +188,9 @@ namespace Games.UI.Screens
             Row();
             f.gameObject.AddComponent<AutoWindowTick>().Tick = () =>
             {
-                long t = AutoBar.Now();
-                line1.text = MapAutoFarm.Clock.Line1(t);
-                line2.text = MapAutoFarm.Clock.Line2(t);
+                long t = GameClock.UtcNowMs;
+                line1.text = _hud.AutoFarm.Clock.Line1(t);
+                line2.text = _hud.AutoFarm.Clock.Line2(t);
                 Row();
             };
         }
@@ -208,7 +208,7 @@ namespace Games.UI.Screens
             int mp = AutoPieces.PotionPct(mpPct != null ? mpPct.text : null);
             s.AutoMpPotionPct = mp;
             if (mpPct != null) mpPct.text = mp.ToString();
-            AutoSettings settings = AutoSettings.From(AutoPlay.Settings, ids);
+            AutoSettings settings = AutoSettings.From(_hud.AutoFarm.Play, ids);
             settings.PotionPct = percent;
             string r = _hud.AutoStart(settings);
             if (r == null)

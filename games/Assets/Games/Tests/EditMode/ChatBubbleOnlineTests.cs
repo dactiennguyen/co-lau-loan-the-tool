@@ -67,14 +67,13 @@ namespace Games.Tests
             (RemotePlayers players, PacketRouter router, _) = Make();
             router.Dispatch(new Frame(Opcodes.S2C.Map, new byte[] { 1 }));
             router.Dispatch(new Frame(Opcodes.S2C.Zone, ZoneMessages.Zone(map.id, 0, 10)));
-            IWorldDataSource before = WorldData.Source;
             var go = new GameObject("Viewport", typeof(RectTransform));
             try
             {
-                WorldData.Source = new RemoteWorldSource(new RemoteCharacter(router, (op, p) => true), null, players);
+                var source = new RemoteWorldSource(new RemoteCharacter(router, (op, p) => true), null, players);
                 var rt = (RectTransform)go.transform;
                 rt.sizeDelta = new Vector2(1068, 500) * HudStageSpec.Scale;
-                var view = new MapView(rt, map, null, null);
+                var view = new MapView(rt, map, null, null, world: source);
                 router.Dispatch(new Frame(Opcodes.S2C.Players, PlayerMessages.Players(new[] { P(1001, map.x, map.y) })));
                 view.Players.Update(100);
                 Assume.That(view.Players.Players.ContainsKey(1001), "người 1001 lên bản đồ");
@@ -100,7 +99,6 @@ namespace Games.Tests
             }
             finally
             {
-                WorldData.Source = before;
                 Object.DestroyImmediate(go);
             }
         }

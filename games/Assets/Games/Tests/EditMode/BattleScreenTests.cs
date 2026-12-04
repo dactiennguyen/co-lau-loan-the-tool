@@ -47,16 +47,17 @@ namespace Games.Tests
                 for (int i = 0; i < 1000 && start == null; i++) source.Tick();
                 Assume.That(start, Is.Not.Null);
                 start.AutoFight = true;
-                screen.Begin(start, source);
+                var farm = new AutoFarmController(new FakeAutoTransport());
+                screen.Begin(start, source, farm);
                 Assume.That(screen.Controller != null && screen.Controller.Flow.AutoActive);
-                MapAutoFarm.TargetMob = 3;
+                farm.TargetMob = 3;
                 HudDown auto = Array.Find(screen.Stage.Root.GetComponentsInChildren<HudDown>(true), b => b.name == BattleViewSpec.Buttons.Auto);
                 Assert.IsNotNull(auto, "ô 0 là Tự chơi khi g = 1");
                 Assert.IsNull(source.AutoStop);
                 auto.OnPointerDown(null);
                 Assert.AreEqual((2, 2), source.AutoStop.Value, "c2s/1276 [2][2] (sqa.h 0x19b2d00)");
                 Assert.IsFalse(screen.Controller.Flow.AutoActive, "sqa.i = 1");
-                Assert.AreEqual(BattleFlowSpec.AutoStop.NoTarget, MapAutoFarm.TargetMob, "sqb.i → sqb.j");
+                Assert.AreEqual(BattleFlowSpec.AutoStop.NoTarget, farm.TargetMob, "sqb.i → sqb.j");
                 Assert.AreEqual("Bạn tự đánh tiếp trận này.", BattleViewSpec.Buttons.AutoStopped, "sqad.a1 toast");
                 Assert.IsTrue(Array.Exists(host.GetComponentsInChildren<UnityEngine.UI.Text>(true), t => t.text == BattleViewSpec.Buttons.AutoStopped));
             }
@@ -64,7 +65,6 @@ namespace Games.Tests
             {
                 screen.OnHide();
                 UnityEngine.Object.DestroyImmediate(host);
-                MapAutoFarm.Stop(0);
             }
         }
     }

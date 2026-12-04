@@ -4,8 +4,6 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
-        public HudState() => WorldData.Source?.Seed(this);
-
         public long Hp = 100, MaxHp = 100;
         public float ExpPercent;
         public long Stamina = 10000, MaxStamina = 10000;

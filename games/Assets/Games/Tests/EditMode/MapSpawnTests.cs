@@ -41,9 +41,6 @@ namespace Games.Tests
             return new MapLayout { tileset = 1, rows = rows, cols = cols, tiles = new byte[rows * cols], types = types, extra = new byte[rows * cols] };
         }
 
-        [TearDown]
-        public void Reset() => MapSpawn.Reset();
-
         [Test]
         public void Packet_xy_is_the_hitbox_top_left_at_ceil_one_and_a_half()
         {
@@ -195,12 +192,13 @@ namespace Games.Tests
         [Test]
         public void Battle_carries_state_and_facing_jump_becomes_fall_attack_becomes_stand()
         {
-            Assert.AreEqual((MoveState.Stand, true), (MapSpawn.StartState, MapSpawn.FacingRight), "clinit sqir: c 0, d 8 (phải)");
-            MapSpawn.BeforeBattle(MoveState.Attack, false);
-            Assert.AreEqual((MoveState.Stand, false), (MapSpawn.StartState, MapSpawn.FacingRight), "J đổi 4 → 0, giữ hướng");
-            MapSpawn.BeforeBattle(MoveState.Jump, true);
-            Assert.AreEqual(MoveState.Fall, MapSpawn.StartState, "w() đổi 5 → 6");
-            PlatformBody b = PlatformBody.Spawn(Field(), 30, 48, MapSpawn.StartState);
+            var pose = new ReturnPose();
+            Assert.AreEqual((MoveState.Stand, true), (pose.StartState, pose.FacingRight), "clinit sqir: c 0, d 8 (phải)");
+            pose.BeforeBattle(MoveState.Attack, false);
+            Assert.AreEqual((MoveState.Stand, false), (pose.StartState, pose.FacingRight), "J đổi 4 → 0, giữ hướng");
+            pose.BeforeBattle(MoveState.Jump, true);
+            Assert.AreEqual(MoveState.Fall, pose.StartState, "w() đổi 5 → 6");
+            PlatformBody b = PlatformBody.Spawn(Field(), 30, 48, pose.StartState);
             float y = b.Y;
             b.Step(0, false);
             Assert.AreEqual(y + 1, b.Y, "bắt đầu ở rơi thì đi ngay d(1)");

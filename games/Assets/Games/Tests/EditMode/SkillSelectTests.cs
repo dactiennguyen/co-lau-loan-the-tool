@@ -21,7 +21,6 @@ namespace Games.Tests
         static SkillTree Tree => _tree ??= SkillTree.Parse(File.ReadAllText("Assets/Games/Resources/SkillTree.txt"));
 
         bool _buff;
-        AutoPlayConfig _auto;
         List<OwnedSkill> _current;
 
         [SetUp]
@@ -29,8 +28,6 @@ namespace Games.Tests
         {
             _buff = OfflineBattle.BuffPlayer;
             OfflineBattle.BuffPlayer = false;
-            _auto = AutoPlay.Settings;
-            AutoPlay.Settings = new AutoPlayConfig();
             _current = MockSkills.Current;
         }
 
@@ -38,7 +35,6 @@ namespace Games.Tests
         public void End()
         {
             OfflineBattle.BuffPlayer = _buff;
-            AutoPlay.Settings = _auto;
             MockSkills.Current = _current;
         }
 
@@ -133,7 +129,7 @@ namespace Games.Tests
             var s = new HudState { Skills = owned };
             CollectionAssert.AreEqual(new[] { 2000, 2003, 2006 }, s.AutoSkills.Select(o => o.Id));
             s.AutoSkill = 2003;
-            Assert.AreEqual(2003, AutoPlay.Settings.Skill, "lưu mã kỹ năng");
+            Assert.AreEqual(2003, s.AutoConfig.Skill, "lưu mã kỹ năng");
         }
 
         [Test]
@@ -167,16 +163,17 @@ namespace Games.Tests
             public override void SendItem(int slot) => Sent.Add("item" + slot);
         }
 
-        static string AutoMove(Action<BattleStart> setup, bool taken = false)
+        static string AutoMove(AutoPlayConfig cfg, Action<BattleStart> setup, bool taken = false)
         {
             var battle = new OfflineBattle(new Random(3), null, Tree);
             BattleStart start = battle.Open("hero", 30, new BattleTarget { MobId = "mob1", Name = "Gà", Element = 1, Button = true }, 1, Owned(1, 2));
             setup(start);
             var stage = new Stage();
-            var flow = new BattleFlow(stage, start, new Random(1));
+            var flow = new BattleFlow(stage, start, new Random(1), autoPlay: cfg);
+            flow.Ai.Tree = Tree;
             flow.Begin();
-            Assert.IsFalse(AutoPlay.Settings.PotionTaken, "sqa.a(Z) xoá cờ j khi vào trận");
-            if (taken) AutoPlay.Settings.PotionTaken = true;
+            Assert.IsFalse(cfg.PotionTaken, "sqa.a(Z) xoá cờ j khi vào trận");
+            if (taken) cfg.PotionTaken = true;
             flow.OnTurn(true);
             for (int i = 0; i < BattleFlowSpec.FillWait + 3 + BattleFlowSpec.TurnWaitPlayer; i++) flow.Tick();
             Assert.IsTrue(flow.AcceptsInput);
@@ -191,22 +188,12 @@ namespace Games.Tests
         [Test]
         public void Auto_play_keeps_one_heal_potion_a_battle_and_never_casts_an_unlearnt_skill()
         {
-            SkillTree tree = AutoAi.Tree;
-            AutoAi.Tree = Tree;
-            try
-            {
-                AutoPlay.Settings = new AutoPlayConfig { Potion = true, PotionPct = 30 };
-                Assert.AreNotEqual("item3", AutoMove(s => { s.Player.Mana = 0; s.Player.Hp = 10; }, true), "đã tự uống trong trận thì thôi");
-                AutoPlay.Settings = new AutoPlayConfig { Potion = false, PotionPct = 30 };
-                Assert.AreNotEqual("item3", AutoMove(s => { s.Player.Mana = 0; s.Player.Hp = 10; }), "tắt ô bình máu");
-                AutoPlay.Settings = new AutoPlayConfig { Skill = 1001, Potion = false };
-                string sent = AutoMove(s => { s.Player.Mana = 100; s.Player.Hp = s.Player.HpMax; });
-                Assert.That(sent, Is.EqualTo("swap").Or.EqualTo("skill1000"), "chỉ kỹ năng đã học (1000), không phải 1001 đã chọn ở bản cũ");
-            }
-            finally
-            {
-                AutoAi.Tree = tree;
-            }
+            Assert.AreNotEqual("item3", AutoMove(new AutoPlayConfig { Potion = true, PotionPct = 30 }, s => { s.Player.Mana = 0; s.Player.Hp = 10; }, true),
+                "đã tự uống trong trận thì thôi");
+            Assert.AreNotEqual("item3", AutoMove(new AutoPlayConfig { Potion = false, PotionPct = 30 }, s => { s.Player.Mana = 0; s.Player.Hp = 10; }),
+                "tắt ô bình máu");
+            string sent = AutoMove(new AutoPlayConfig { Skill = 1001, Potion = false }, s => { s.Player.Mana = 100; s.Player.Hp = s.Player.HpMax; });
+            Assert.That(sent, Is.EqualTo("swap").Or.EqualTo("skill1000"), "chỉ kỹ năng đã học (1000), không phải 1001 đã chọn ở bản cũ");
         }
 
         [Test]

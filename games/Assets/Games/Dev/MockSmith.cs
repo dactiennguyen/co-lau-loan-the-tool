@@ -16,7 +16,7 @@ namespace Games.Dev
     sealed class MockSmith : ISmithService
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() => SmithSource.Offline = state => new MockSmith(state);
+        static void Register() => OfflineMocks.Registered.Smith = state => new MockSmith(state);
 
         /// <summary>Ô bảng phí và R của nhẫn, dây chuyền (game-server/docs/rules/smith.md#nâng-cấp, <c>STEPS</c>).</summary>
         static readonly long[] Need = { 6, 9, 50, 256, 320, 512, 1024, 5120, 10240, 20480, 40960, 81920, 163840, 327680, 655360, 1310720 };

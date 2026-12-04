@@ -25,7 +25,10 @@ namespace Games.UI
         float _elapsed;
         bool _done;
 
-        public static UiTimedWait Current { get; private set; }
+        /// <summary>Hộp chờ có giờ đang hiện (một hộp một lúc); null khi không có.</summary>
+        public static UiTimedWait Current => _current;
+
+        static UiTimedWait _current;
 
         public RectTransform Box { get; private set; }
         public RectTransform Spinner { get; private set; }
@@ -45,15 +48,15 @@ namespace Games.UI
             w._answered = answered;
             w._timeout = timeout;
             w.Build(block.transform);
-            Current = w;
+            _current = w;
             return w;
         }
 
         public static void Hide()
         {
-            if (Current == null) return;
-            UiTimedWait w = Current;
-            Current = null;
+            if (_current == null) return;
+            UiTimedWait w = _current;
+            _current = null;
             w._done = true;
             if (Application.isPlaying) Destroy(w.gameObject);
             else DestroyImmediate(w.gameObject);
@@ -61,7 +64,7 @@ namespace Games.UI
 
         void OnDestroy()
         {
-            if (Current == this) Current = null;
+            if (_current == this) _current = null;
         }
 
         /// <summary>
@@ -139,7 +142,7 @@ namespace Games.UI
         {
             if (_done) return;
             _done = true;
-            if (Current == this) Current = null;
+            if (_current == this) _current = null;
             if (Application.isPlaying) Destroy(gameObject);
             else DestroyImmediate(gameObject);
             then?.Invoke();

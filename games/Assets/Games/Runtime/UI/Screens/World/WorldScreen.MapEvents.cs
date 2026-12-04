@@ -40,7 +40,7 @@ namespace Games.UI.Screens
                 PickOnline(drop);
                 return;
             }
-            if (MapEvents.Source != null && MapEvents.Source.Pick(_view.Map, drop.Uid)) _view.RemoveDrop(drop.Uid);
+            if (MapEventSource != null && MapEventSource.Pick(_view.Map, drop.Uid)) _view.RemoveDrop(drop.Uid);
         }
 
         // docs/app/events/06-map-mobs.md#qua-cổng
@@ -51,7 +51,7 @@ namespace Games.UI.Screens
                 EnterServerGate(gate);
                 return;
             }
-            MapData to = MapEvents.Source?.EnterGate(_view?.Map, gate);
+            MapData to = MapEventSource?.EnterGate(_view?.Map, gate);
             if (to == null) return;
             _view = null;
             Enter(MapPacket.Write(to));
@@ -59,9 +59,9 @@ namespace Games.UI.Screens
 
         void PollChat()
         {
-            if (_view == null || MapEvents.Source == null || _players != null) return; // Online: chỉ người thật nói (tin server)
+            if (_view == null || MapEventSource == null || _players != null) return; // Online: chỉ người thật nói (tin server)
             _chatLines.Clear();
-            MapEvents.Source.Chat(_view.Map, (long)(GameClock.UnscaledTimeAsDouble * DropSpec.MillisPerSecond), _chatLines);
+            MapEventSource.Chat(_view.Map, (long)(GameClock.UnscaledTimeAsDouble * DropSpec.MillisPerSecond), _chatLines);
             foreach ((int player, string text) in _chatLines) _view.Say(player, text);
         }
     }

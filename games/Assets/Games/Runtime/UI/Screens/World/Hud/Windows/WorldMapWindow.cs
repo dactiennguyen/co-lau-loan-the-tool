@@ -57,12 +57,12 @@ namespace Games.UI.Screens
             void EnterSelected()
             {
                 if (!WorldMapRules.EnterEnabled(selected, WorldMapRules.LockedOf(s, selected))) return;
-                if (WorldData.Source == null)
+                if (_hud.WorldSource == null)
                 {
                     HudToast(Offline);
                     return;
                 }
-                string msg = WorldData.Source.EnterRegion(s, selected);
+                string msg = _hud.WorldSource.EnterRegion(s, selected);
                 Close();
                 HudToast(msg);
             }
