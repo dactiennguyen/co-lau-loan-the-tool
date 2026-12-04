@@ -41,7 +41,7 @@ namespace Games.UI.Screens
                     Play(0);
                     _tick = -1;
                     _reach = ShockBolt.Reach(s.X1, s.X2);
-                    _frames = new FxFrames(_pivot, "Shock", _view.Sheet, BattleUi.Art != null ? BattleUi.Art.Picture(s.Sheet * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix) : null, SkillFxSpec.SheetDivisor);
+                    _frames = new FxFrames(_pivot, "Shock", _view.Sheet, BattleArt.Load() != null ? BattleArt.Load().Picture(s.Sheet * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix) : null, SkillFxSpec.SheetDivisor);
                     break;
                 case SkillFx.Bolt:
                 {

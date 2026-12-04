@@ -19,7 +19,7 @@ namespace Games.UI.Screens
                 box = FromStage(HudPortraitDialogSpec.Box(box.width, box.height, sw, sh));
             }
             RectTransform f = Dialog("Todo", title, box);
-            Label(f, "Text", L.T("menu.todo.text"), HudFrameSpec.Todo.FontSize, Ink, false, TextAnchor.MiddleCenter, HudFrameSpec.Todo.Text);
+            UiKit.Txt(f, "Text", L.T("menu.todo.text"), TextStyle.Body(HudFrameSpec.Todo.FontSize, Ink, TextAnchor.MiddleCenter), HudFrameSpec.Todo.Text);
         }
 
         public void Menu()
@@ -33,11 +33,11 @@ namespace Games.UI.Screens
                 box = new Rect(box.x, MenuSpec.Portrait.Top, box.width, h);
                 items = new Rect(items.x, items.y, items.width, h - items.y - MenuSpec.Portrait.ItemsBottom);
             }
-            Image frame = HudUi.Nine(root, "Frame", HudFrameSpec.Panel.Plain, MenuSpec.FrameSlice, box, Edge.TR);
+            Image frame = UiKit.Nine(root, "Frame", HudFrameSpec.Panel.Plain, MenuSpec.FrameSlice, box, Edge.TR);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, box.width, box.height);
-            Label(f, "Title", L.T("menu.title"), MenuSpec.TitleSize, Ink, false, TextAnchor.MiddleCenter, MenuSpec.Title);
+            UiKit.Txt(f, "Title", L.T("menu.title"), TextStyle.Body(MenuSpec.TitleSize, Ink, TextAnchor.MiddleCenter), MenuSpec.Title);
 
             RectTransform content = Scroll(f, "Items", items, out _);
             var groups = new (string name, (string icon, string label, Action open)[] items)[]
@@ -78,17 +78,17 @@ namespace Games.UI.Screens
             for (int g = 0; g < groups.Length; g++)
             {
                 float top = MenuSpec.GroupTop + MenuSpec.GroupStep * g;
-                Label(content, groups[g].name, groups[g].name, MenuSpec.GroupSize, GroupInk, false, TextAnchor.MiddleLeft,
+                UiKit.Txt(content, groups[g].name, groups[g].name, TextStyle.Body(MenuSpec.GroupSize, GroupInk, TextAnchor.MiddleLeft),
                     MenuSpec.GroupLabelX, top - MenuSpec.GroupLabelRise, MenuSpec.GroupLabelW, MenuSpec.GroupLabelH);
                 for (int i = 0; i < groups[g].items.Length; i++)
                 {
                     (string icon, string label, Action open) item = groups[g].items[i];
                     float cx = MenuSpec.ColumnX + MenuSpec.ColumnStep * i - MenuSpec.OriginX;
-                    Image icon = HudUi.Img(content, item.label, item.icon, cx - MenuSpec.IconSize / 2, top + MenuSpec.IconDy - MenuSpec.IconSize / 2,
+                    Image icon = UiKit.Img(content, item.label, item.icon, cx - MenuSpec.IconSize / 2, top + MenuSpec.IconDy - MenuSpec.IconSize / 2,
                         MenuSpec.IconSize, MenuSpec.IconSize);
                     Action open = item.open;
-                    HudUi.Click(icon, () => open());
-                    Label(icon.transform, "Label", item.label, MenuSpec.ItemSize, Ink, false, TextAnchor.MiddleCenter, MenuSpec.ItemLabel);
+                    UiKit.Click(icon, () => open());
+                    UiKit.Txt(icon.transform, "Label", item.label, TextStyle.Body(MenuSpec.ItemSize, Ink, TextAnchor.MiddleCenter), MenuSpec.ItemLabel);
                 }
             }
             float contentH = MenuSpec.GroupStep * groups.Length + MenuSpec.GroupContentPad;

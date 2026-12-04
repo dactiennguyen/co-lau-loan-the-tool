@@ -21,9 +21,9 @@ namespace Games.UI.Screens
 
         public ChainEffect(Transform parent, SkillSpawn s)
         {
-            _pivot = BattleUi.Node(parent, "Skill " + s.Sheet);
+            _pivot = UiKit.Node(parent, "Skill " + s.Sheet);
             _pivot.localScale = new Vector3(s.Scale, s.Scale, 1);
-            BattleUi.At(_pivot, s.PivotX, s.PivotY);
+            UiKit.At(_pivot, s.PivotX, s.PivotY);
             _px = s.PivotX;
             _py = s.PivotY;
             _xs = s.Xs;
@@ -49,7 +49,7 @@ namespace Games.UI.Screens
             {
                 _pieces.Clear();
                 for (int i = 0; i < Math.Max(_clock.Shown - 1, 0); i++) SkillChain.Walk(_xs[i], _ys[i], _xs[i + 1], _ys[i + 1], _pieces);
-                Vector2 diag = BattleUi.Art != null ? BattleUi.Art.Size(ChainFx.Diagonal) : Vector2.zero, straight = BattleUi.Art != null ? BattleUi.Art.Size(ChainFx.Straight) : Vector2.zero;
+                Vector2 diag = BattleArt.Load() != null ? BattleArt.Load().Size(ChainFx.Diagonal) : Vector2.zero, straight = BattleArt.Load() != null ? BattleArt.Load().Size(ChainFx.Straight) : Vector2.zero;
                 float hd = (int)diag.x >> 1, hs = (int)straight.x >> 1;
                 foreach (ChainPiece p in _pieces)
                 {

@@ -1,4 +1,5 @@
 using Games.Core.Art;
+using Games.UI.Specs;
 using UnityEngine;
 
 namespace Games.UI.Screens
@@ -11,9 +12,9 @@ namespace Games.UI.Screens
         public SheetView(Transform parent, string name, int sheet, int divisor)
         {
             _divisor = divisor;
-            BattleArt art = BattleUi.Art;
+            BattleArt art = BattleArt.Load();
             Sheet = art != null ? art.Fx(sheet) : null;
-            _view = new FxView(name, parent, Sheet, art != null ? art.Picture(sheet) : null, 2 * BattleUi.Scale / divisor);
+            _view = new FxView(name, parent, Sheet, art != null ? art.Picture(sheet) : null, 2 * HudStageSpec.Scale / divisor);
         }
 
         public FxSheet Sheet { get; }
@@ -42,7 +43,7 @@ namespace Games.UI.Screens
             }
             _view.Root.gameObject.SetActive(true);
             (float ox, float oy) = Origin(a, anchor >= 0 ? anchor : a.Anchor, x, y, _divisor);
-            _view.Root.anchoredPosition = new Vector2(ox, -oy) * BattleUi.Scale;
+            _view.Root.anchoredPosition = new Vector2(ox, -oy) * HudStageSpec.Scale;
             _view.Show(a, step, flip);
         }
 

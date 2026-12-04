@@ -36,9 +36,9 @@ namespace Games.UI.Screens
             _code = s.Sheet;
             _family = s.Fx;
             _burst = burst;
-            _pivot = BattleUi.Node(parent, "Skill " + s.Sheet);
+            _pivot = UiKit.Node(parent, "Skill " + s.Sheet);
             _pivot.localScale = new Vector3(s.Scale, s.Scale, 1);
-            BattleUi.At(_pivot, s.PivotX, s.PivotY);
+            UiKit.At(_pivot, s.PivotX, s.PivotY);
             _px = s.PivotX;
             _py = s.PivotY;
             _view = new SheetView(_pivot, "Sheet", s.Sheet * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix, SkillFxSpec.SheetDivisor);

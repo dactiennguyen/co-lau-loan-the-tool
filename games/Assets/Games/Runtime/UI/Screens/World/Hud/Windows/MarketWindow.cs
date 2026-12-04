@@ -35,11 +35,11 @@ namespace Games.UI.Screens
             s.MarketTab = tab;
             _marketGeo = MarketLayout();
             RectTransform f = Dialog("Market", L.T("market.window.title"), _marketGeo.Box);
-            RectTransform page = HudUi.Node(f, "Page", 0, 0, _marketGeo.Box.width, _marketGeo.Box.height);
+            RectTransform page = UiKit.Node(f, "Page", 0, 0, _marketGeo.Box.width, _marketGeo.Box.height);
 
             void Show(int tab)
             {
-                Clear(page);
+                page.ClearChildren(detach: true);
                 if (tab == 0) MarketBuy(page, s);
                 else if (tab == 1) MarketSell(page, s);
                 else MarketSelling(page, s);
@@ -49,21 +49,15 @@ namespace Games.UI.Screens
             }
 
             string[] names = { L.T("market.tab.buy"), L.T("market.tab.sell"), L.T("market.tab.selling") };
-            var tabs = new Image[names.Length];
             string[] icons = MarketSpec.TabIcons;
             float[] tw = MarketSpec.TabW;
-            for (int i = 0; i < names.Length; i++)
+            new TabStrip(names.Length, (i, click) => IconTab(f, names[i], icons[i], i == tab, MarketSpec.TabX + MarketSpec.TabStep * i, MarketSpec.TabY, tw[i],
+                MarketSpec.TabH, click, MarketSpec.TabIconSize), SetTab, k =>
             {
-                int k = i;
-                tabs[i] = IconTab(f, names[i], icons[i], i == tab, MarketSpec.TabX + MarketSpec.TabStep * i, MarketSpec.TabY, tw[i], MarketSpec.TabH,
-                    () =>
-                    {
-                        for (int j = 0; j < names.Length; j++) SetTab(tabs[j], j == k);
-                        s.MarketTab = k;
-                        _hud.Market.Opened(s, k, false);
-                        Show(k);
-                    }, MarketSpec.TabIconSize);
-            }
+                s.MarketTab = k;
+                _hud.Market.Opened(s, k, false);
+                Show(k);
+            });
             Show(tab);
         }
 
@@ -76,11 +70,11 @@ namespace Games.UI.Screens
 
         static void Money(Transform parent, string icon, string value, Rect r)
         {
-            Image pill = HudUi.Nine(parent, "Money " + icon, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, r);
+            Image pill = UiKit.Nine(parent, "Money " + icon, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, r);
             float dy = (r.height - MarketSpec.Money.H) / 2;
             Rect ic = MarketSpec.Money.Icon, val = MarketSpec.Money.Value;
-            HudUi.Img(pill.transform, "Icon", icon, ic.x, ic.y + dy, ic.width, ic.height);
-            HudUi.Txt(pill.transform, "Value", value, MarketSpec.Money.ValueSize, Color.black, false, TextAnchor.MiddleLeft, val.x, val.y + dy, val.width, val.height);
+            UiKit.Img(pill.transform, "Icon", icon, ic.x, ic.y + dy, ic.width, ic.height);
+            UiKit.Txt(pill.transform, "Value", value, TextStyle.Body(MarketSpec.Money.ValueSize, Color.black, TextAnchor.MiddleLeft), val.x, val.y + dy, val.width, val.height);
         }
 
         /// <summary>Bố cục Chợ trời theo hướng màn hình (ngang: số cũ; dọc: <see cref="MarketSpec.Portrait"/>).</summary>
@@ -144,7 +138,7 @@ namespace Games.UI.Screens
 
         static void ChipRow(Transform parent, string[] labels, int active, float x, float y, float w, float h, float chipW, float step, Action<int> pick)
         {
-            RectTransform view = HudUi.Node(parent, "Categories", x, y, w, h);
+            RectTransform view = UiKit.Node(parent, "Categories", x, y, w, h);
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             view.gameObject.AddComponent<RectMask2D>();
             RectTransform content = UiKit.Node("Content", view);
@@ -163,13 +157,12 @@ namespace Games.UI.Screens
             for (int i = 0; i < labels.Length; i++)
             {
                 int k = i;
-                chips[i] = HudUi.Nine(content, labels[i], i == active ? HudFrameSpec.Button.Yellow : HudFrameSpec.Button.Gray, HudFrameSpec.Button.Slice, step * i, 0, chipW, h);
-                HudUi.Txt(chips[i].transform, "Label", labels[i], MarketSpec.Chips.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, chipW, h,
-                    Edge.TL, HudFontSpec.Outline, Color.black);
-                HudUi.Click(chips[i], () =>
+                chips[i] = UiKit.Nine(content, labels[i], i == active ? HudFrameSpec.Button.Yellow : HudFrameSpec.Button.Gray, HudFrameSpec.Button.Slice, step * i, 0, chipW, h);
+                UiKit.Txt(chips[i].transform, "Label", labels[i], TextStyle.Heading(MarketSpec.Chips.FontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, chipW, h);
+                UiKit.Click(chips[i], () =>
                 {
                     for (int j = 0; j < chips.Length; j++)
-                        chips[j].sprite = HudUi.Sliced(j == k ? HudFrameSpec.Button.Yellow : HudFrameSpec.Button.Gray, HudFrameSpec.Button.Slice);
+                        chips[j].sprite = UiKit.Sliced(j == k ? HudFrameSpec.Button.Yellow : HudFrameSpec.Button.Gray, HudFrameSpec.Button.Slice);
                     pick?.Invoke(k);
                 });
             }
@@ -222,21 +215,21 @@ namespace Games.UI.Screens
         {
             int at = selling ? s.MarketSellingPage : s.MarketPage, pages = Mathf.Max(1, selling ? s.MarketSellingPages : s.MarketPages);
             void Go(int p) => MarketAct(selling ? _hud.Market.SellingPage(s, p) : _hud.Market.Page(s, s.MarketCategoryIndex, p));
-            Label(page, "PageNo", L.F("market.page.number", ("page", at), ("pages", pages)), MarketSpec.Pages.NumberSize, GdxRed, false, TextAnchor.MiddleCenter, _marketGeo.Number);
+            UiKit.Txt(page, "PageNo", L.F("market.page.number", ("page", at), ("pages", pages)), TextStyle.Body(MarketSpec.Pages.NumberSize, GdxRed, TextAnchor.MiddleCenter), _marketGeo.Number);
             if (at > 1)
             {
-                Image prev = HudUi.Img(page, "Prev", MarketSpec.Pages.Arrow, _marketGeo.Prev);
-                HudUi.FlipX(prev.rectTransform);
-                HudUi.Click(prev, () => Go(at - 1));
+                Image prev = UiKit.Img(page, "Prev", MarketSpec.Pages.Arrow, _marketGeo.Prev);
+                UiKit.FlipX(prev.rectTransform);
+                UiKit.Click(prev, () => Go(at - 1));
             }
             if (at < pages)
-                HudUi.Click(HudUi.Img(page, "Next", MarketSpec.Pages.Arrow, _marketGeo.Next), () => Go(at + 1));
+                UiKit.Click(UiKit.Img(page, "Next", MarketSpec.Pages.Arrow, _marketGeo.Next), () => Go(at + 1));
             Btn(page, L.T("common.button.refresh"), true, _marketGeo.Refresh, () => Go(at));
         }
 
         void MarketSell(RectTransform page, HudState s)
         {
-            Label(page, "Prompt", L.T("market.sell.pick_prompt"), MarketSpec.Sell.PromptSize, GroupInk, false, TextAnchor.MiddleLeft,
+            UiKit.Txt(page, "Prompt", L.T("market.sell.pick_prompt"), TextStyle.Body(MarketSpec.Sell.PromptSize, GroupInk, TextAnchor.MiddleLeft),
                 MarketSpec.Sell.Prompt);
             Panel(page, "Bag", _marketGeo.Bag);
             const float cell = MarketSpec.Sell.Cell, step = MarketSpec.Sell.Step;
@@ -249,7 +242,7 @@ namespace Games.UI.Screens
                 float x = MarketSpec.Sell.GridPad + step * (i % cols), y = MarketSpec.Sell.GridTopPad + step * (i / cols);
                 if (ItemSlotRules.Locked(i, s.BagOpen))
                 {
-                    HudUi.Img(grid, "Locked " + i, ListSpec.SlotLocked, x, y, cell, cell);
+                    UiKit.Img(grid, "Locked " + i, ListSpec.SlotLocked, x, y, cell, cell);
                     continue;
                 }
                 EmptySlot(grid, "Cell " + i, x, y, cell);
@@ -298,27 +291,26 @@ namespace Games.UI.Screens
                 fx = (sw - w) / 2;
                 fy = (sh - h) / 2;
             }
-            Image frame = HudUi.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, fx, fy, w, h);
+            Image frame = UiKit.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, fx, fy, w, h);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, w, h);
             const float plateW = HudFrameSpec.Dialog.PlateW, plateH = HudFrameSpec.Dialog.PlateH;
-            Image plate = HudUi.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, HudFrameSpec.Dialog.PlateTop, plateW, plateH);
-            HudUi.Txt(plate.transform, "Title", SellSpec.Title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH,
-                Edge.TL, HudFontSpec.Outline, Color.black);
-            HudUi.Click(HudUi.Img(f, "Close", HudFrameSpec.Dialog.Close, w - HudFrameSpec.Dialog.CloseSize, 0, HudFrameSpec.Dialog.CloseSize, HudFrameSpec.Dialog.CloseSize),
+            Image plate = UiKit.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, HudFrameSpec.Dialog.PlateTop, plateW, plateH);
+            UiKit.Txt(plate.transform, "Title", SellSpec.Title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, plateW, plateH);
+            UiKit.Click(UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, w - HudFrameSpec.Dialog.CloseSize, 0, HudFrameSpec.Dialog.CloseSize, HudFrameSpec.Dialog.CloseSize),
                 CloseDialog);
-            RectTransform c = HudUi.Node(f, "Content", SellSpec.PadX, SellSpec.PadTop, SellSpec.ContentW, contentH);
+            RectTransform c = UiKit.Node(f, "Content", SellSpec.PadX, SellSpec.PadTop, SellSpec.ContentW, contentH);
 
             EmptySlot(c, "Slot", 0, y1, SellSpec.ItemSize);
             ItemSlot(c, "Item", it, 0, y1, SellSpec.ItemSize, null);
-            Label(c, "Name", ItemSlotRules.Title(d?.name ?? it.ItemId.ToString(), it.Plus), SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft,
+            UiKit.Txt(c, "Name", ItemSlotRules.Title(d?.name ?? it.ItemId.ToString(), it.Plus), TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft),
                 SellSpec.ItemSize + SellSpec.ItemGap, y1, SellSpec.NameW, SellSpec.ItemSize);
 
-            RectTransform row = HudUi.Node(c, "QuantityRow", 0, y2, SellSpec.ContentW, SellSpec.RowH);
+            RectTransform row = UiKit.Node(c, "QuantityRow", 0, y2, SellSpec.ContentW, SellSpec.RowH);
             float fixedW = SellSpec.StepW * 2 + SellSpec.FieldPad * 2 + SellSpec.FieldW + SellSpec.MaxPad + SellSpec.MaxW;
             float labelW = SellSpec.ContentW - fixedW;
-            Label(row, "QuantityLabel", SellSpec.Quantity, SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, 0, 0, labelW, SellSpec.RowH);
+            UiKit.Txt(row, "QuantityLabel", SellSpec.Quantity, TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft), 0, 0, labelW, SellSpec.RowH);
             InputField count = Field(row, "Quantity", "", stack.ToString().Length, labelW + SellSpec.StepW + SellSpec.FieldPad, 0, SellSpec.FieldW, SellSpec.RowH);
             count.textComponent.alignment = TextAnchor.MiddleCenter;
             count.textComponent.fontSize = Mathf.RoundToInt(SellSpec.FieldSize * HudStageSpec.Scale);
@@ -337,13 +329,13 @@ namespace Games.UI.Screens
                 SellSpec.ButtonSize);
             row.gameObject.SetActive(stack > 1);
 
-            Label(c, "PriceLabel", SellSpec.Price, SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, 0, y3, SellSpec.ContentW, lh);
+            UiKit.Txt(c, "PriceLabel", SellSpec.Price, TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft), 0, y3, SellSpec.ContentW, lh);
             InputField price = Field(c, "Price", SellSpec.PriceHint, SellSpec.PriceMaxLength, 0, y4, SellSpec.ContentW, SellSpec.PriceH);
             price.textComponent.fontSize = Mathf.RoundToInt(SellSpec.FieldSize * HudStageSpec.Scale);
             price.contentType = InputField.ContentType.IntegerNumber;
-            if (fee.Length > 0) HudUi.Para(c, "Fee", fee, SellSpec.LabelSize, UiColor.Of(SellSpec.FeeInk), true, TextAnchor.MiddleLeft, 0, y5, SellSpec.ContentW, feeH);
+            if (fee.Length > 0) UiKit.Txt(c, "Fee", fee, TextStyle.Heading(SellSpec.LabelSize, UiColor.Of(SellSpec.FeeInk), TextAnchor.MiddleLeft).Wrapped(), 0, y5, SellSpec.ContentW, feeH);
             if (noteH > 0)
-                HudUi.Para(c, "Note", s.MarketSellNote, SellSpec.NoteSize, UiColor.Of(SellSpec.NoteInk), false, TextAnchor.MiddleLeft, 0, y6, SellSpec.ContentW, noteH);
+                UiKit.Txt(c, "Note", s.MarketSellNote, TextStyle.Body(SellSpec.NoteSize, UiColor.Of(SellSpec.NoteInk), TextAnchor.MiddleLeft).Wrapped(), 0, y6, SellSpec.ContentW, noteH);
 
             float bx = (SellSpec.ContentW - SellSpec.ButtonW * 2 - SellSpec.ButtonGap) / 2;
             SkinBtn(c, SellSpec.Sell, HudFrameSpec.Button.Yellow, bx, y7, SellSpec.ButtonW, SellSpec.ButtonH, () =>
@@ -359,9 +351,9 @@ namespace Games.UI.Screens
 
         static Button SkinBtn(Transform parent, string label, string key, float x, float y, float w, float h, Action click, float size)
         {
-            Image bg = HudUi.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
-            HudUi.Txt(bg.transform, "Label", label, size, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL, HudFontSpec.Outline, Color.black);
-            return HudUi.Click(bg, click);
+            Image bg = UiKit.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
+            UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(size, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, w, h);
+            return UiKit.Click(bg, click);
         }
 
         void MarketSelling(RectTransform page, HudState s)
@@ -406,22 +398,21 @@ namespace Games.UI.Screens
             if (element >= 1)
             {
                 const float es = MarketSpec.Detail.ElementSize;
-                Image el = HudUi.Img(b, "Element", HudCommonSpec.Elements, left + nx, left + (int)(cell - es) / 2, es, es);
-                if (HudUi.Art != null && HudUi.Art.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, ItemSlotRules.ElementCell(element)) is Sprite cellSprite)
+                Image el = UiKit.Img(b, "Element", HudCommonSpec.Elements, left + nx, left + (int)(cell - es) / 2, es, es);
+                if (HudArt.Current != null && HudArt.Current.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, ItemSlotRules.ElementCell(element)) is Sprite cellSprite)
                     el.sprite = cellSprite;
                 nx += es;
             }
             bool quality = ItemSlotRules.HasQuality(d.type, it.Quality);
-            Text name = HudUi.Para(b, "Name", ItemSlotRules.Title(string.IsNullOrEmpty(it.Name) ? d.name : it.Name, it.Plus), MarketSpec.Detail.NameSize,
-                quality ? QualityOf(it.Quality) : Ink, false, TextAnchor.UpperLeft, left + nx, left, cw - nx, cell);
+            Text name = UiKit.Txt(b, "Name", ItemSlotRules.Title(string.IsNullOrEmpty(it.Name) ? d.name : it.Name, it.Plus), TextStyle.Body(MarketSpec.Detail.NameSize, quality ? QualityOf(it.Quality) : Ink, TextAnchor.UpperLeft).Wrapped(), left + nx, left, cw - nx, cell);
             int nameLines = WrappedLines(name, cw - nx);
             float nameH = nameLines * MarketSpec.Detail.NameLine;
-            HudUi.Put(name.rectTransform, left + nx, left + (int)(cell - nameH) / 2, cw - nx, nameH);
+            UiKit.Put(name.rectTransform, left + nx, left + (int)(cell - nameH) / 2, cw - nx, nameH);
             name.lineSpacing = MarketSpec.Detail.NameLine / (MarketSpec.Detail.NameSize * HudCommonSpec.LineFactor);
             float sepY = left + cell + MarketSpec.Detail.SepGap;
             Image sep = UiKit.Image("Line", b, SqbPale);
             sep.raycastTarget = false;
-            HudUi.Put(sep.rectTransform, left, sepY, cw, MarketSpec.Detail.SepH);
+            UiKit.Put(sep.rectTransform, left, sepY, cw, MarketSpec.Detail.SepH);
 
             bool seller = !string.IsNullOrEmpty(it.Seller?.Trim());
             int rows = seller ? 3 : 2;
@@ -433,13 +424,13 @@ namespace Games.UI.Screens
             void Row(int n, string value, Color color, float valueW)
             {
                 float y = boxTop + pad + step * n;
-                Label(b, "Label " + n, MarketSpec.Detail.Labels[n], MarketSpec.Detail.LineSize, SqbGray, false, TextAnchor.MiddleLeft, left + pad, y, cw,
+                UiKit.Txt(b, "Label " + n, MarketSpec.Detail.Labels[n], TextStyle.Body(MarketSpec.Detail.LineSize, SqbGray, TextAnchor.MiddleLeft), left + pad, y, cw,
                     MarketSpec.Detail.Line);
-                Text v = Label(b, "Value " + n, value, MarketSpec.Detail.LineSize, color, false, TextAnchor.MiddleLeft, vx, y, valueW, MarketSpec.Detail.Line);
+                Text v = UiKit.Txt(b, "Value " + n, value, TextStyle.Body(MarketSpec.Detail.LineSize, color, TextAnchor.MiddleLeft), vx, y, valueW, MarketSpec.Detail.Line);
                 if (n != 0) return;
                 Vector2 coin = MarketSpec.Detail.Coin;
                 float top = y + (int)((MarketSpec.Detail.Line + coin.y) / 2) - coin.y;
-                HudUi.Img(b, "Coin", HudCommonSpec.Xu, vx + v.preferredWidth / HudStageSpec.Scale + MarketSpec.Detail.CoinGap, top, coin.x, coin.y);
+                UiKit.Img(b, "Coin", HudCommonSpec.Xu, vx + v.preferredWidth / HudStageSpec.Scale + MarketSpec.Detail.CoinGap, top, coin.x, coin.y);
             }
             Row(0, Dots(it.Price), GdxRed, cw);
             bool expired = string.IsNullOrEmpty(it.TimeLeft);
@@ -451,14 +442,13 @@ namespace Games.UI.Screens
             const float lh = MarketSpec.Detail.Line;
             void Line(string nm, string text, Color color)
             {
-                Label(b, nm, text, MarketSpec.Detail.LineSize, color, false, TextAnchor.MiddleLeft, left, cy, cw, lh);
+                UiKit.Txt(b, nm, text, TextStyle.Body(MarketSpec.Detail.LineSize, color, TextAnchor.MiddleLeft), left, cy, cw, lh);
                 cy += lh;
             }
             if (quality)
             {
-                Text t = Label(b, "Quality", L.T("item.info.quality"), MarketSpec.Detail.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, cy, HudItemInfoSpec.QualityW, lh);
-                Label(b, "QualityName", ItemSpec.Quality.Names[(int)it.Quality], MarketSpec.Detail.LineSize, QualityOf(it.Quality), false,
-                    TextAnchor.MiddleLeft, left + t.preferredWidth / HudStageSpec.Scale, cy, HudItemInfoSpec.QualityW, lh);
+                Text t = UiKit.Txt(b, "Quality", L.T("item.info.quality"), TextStyle.Body(MarketSpec.Detail.LineSize, TextInk, TextAnchor.MiddleLeft), left, cy, HudItemInfoSpec.QualityW, lh);
+                UiKit.Txt(b, "QualityName", ItemSpec.Quality.Names[(int)it.Quality], TextStyle.Body(MarketSpec.Detail.LineSize, QualityOf(it.Quality), TextAnchor.MiddleLeft), left + t.preferredWidth / HudStageSpec.Scale, cy, HudItemInfoSpec.QualityW, lh);
                 cy += lh;
             }
             Line("Level", L.F("item.info.level", ("level", d.level)), c != null && c.level < d.level ? GdxRed : TextInk);
@@ -469,7 +459,7 @@ namespace Games.UI.Screens
             foreach (KeyValuePair<int, int> st in stack.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
             if (d.description.Length > 0)
             {
-                Text desc = HudUi.Para(b, "Desc", d.description, MarketSpec.Detail.LineSize, TextInk, false, TextAnchor.UpperLeft, left, cy, cw, HudItemInfoSpec.DescH);
+                Text desc = UiKit.Txt(b, "Desc", d.description, TextStyle.Body(MarketSpec.Detail.LineSize, TextInk, TextAnchor.UpperLeft).Wrapped(), left, cy, cw, HudItemInfoSpec.DescH);
                 cy += lh * Mathf.Max(1, WrappedLines(desc, cw));
             }
             int myGender = c != null && c.appearance != null && c.appearance.gender == 1 ? 1 : 0;
@@ -491,7 +481,7 @@ namespace Games.UI.Screens
             RectTransform rows = Scroll(page, "Rows", x, top, w, h, out ScrollRect listScroll);
             VBar(listScroll, w, h);
             listScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
-            if (items.Count == 0) Label(page, "Empty", emptyText, MarketSpec.List.EmptySize, Color.black, false, TextAnchor.MiddleCenter, x, top, w, h);
+            if (items.Count == 0) UiKit.Txt(page, "Empty", emptyText, TextStyle.Body(MarketSpec.List.EmptySize, Color.black, TextAnchor.MiddleCenter), x, top, w, h);
             for (int i = 0; i < items.Count; i++)
             {
                 HudState.MarketItem it = items[i];
@@ -499,16 +489,16 @@ namespace Games.UI.Screens
                     MarketSpec.List.Top + MarketSpec.List.Step * (i / cols), _marketGeo.CardW, MarketSpec.List.CardH);
                 ItemCell(row.transform, "Cell", it.Icon, it.Name, it.Quantity, Items.Get(it.ItemId)?.Stackable ?? false, false, MarketSpec.List.CellX,
                     MarketSpec.List.CellY, MarketSpec.List.CellSize, it.Plus, SlotFx.Phase(it.Uuid, it));
-                Label(row.transform, "Name", ItemSlotRules.Title(it.Name, it.Plus), MarketSpec.List.TextSize, Ink, false, TextAnchor.MiddleLeft, MarketSpec.List.Name);
-                Text price = Label(row.transform, "Price", L.F("market.list.price", ("price", Dots(it.Price))), MarketSpec.List.TextSize, GdxRed, false, TextAnchor.MiddleLeft,
+                UiKit.Txt(row.transform, "Name", ItemSlotRules.Title(it.Name, it.Plus), TextStyle.Body(MarketSpec.List.TextSize, Ink, TextAnchor.MiddleLeft), MarketSpec.List.Name);
+                Text price = UiKit.Txt(row.transform, "Price", L.F("market.list.price", ("price", Dots(it.Price))), TextStyle.Body(MarketSpec.List.TextSize, GdxRed, TextAnchor.MiddleLeft),
                     MarketSpec.List.Price);
-                HudUi.Img(row.transform, "Xu", HudCommonSpec.Xu, MarketSpec.List.Price.x + price.preferredWidth / HudStageSpec.Scale + MarketSpec.List.XuGap,
+                UiKit.Img(row.transform, "Xu", HudCommonSpec.Xu, MarketSpec.List.Price.x + price.preferredWidth / HudStageSpec.Scale + MarketSpec.List.XuGap,
                     MarketSpec.List.XuY, MarketSpec.List.XuW, MarketSpec.List.XuH);
                 string time = mine && string.IsNullOrEmpty(it.TimeLeft) ? L.T("market.list.expired") : it.TimeLeft;
                 Rect tr = MarketSpec.List.Time, wr = MarketSpec.List.Withdraw;
-                Label(row.transform, "Time", time, MarketSpec.List.TextSize, SqbOrange, false, TextAnchor.MiddleRight, tr.x + _marketGeo.Shift, tr.y, tr.width, tr.height);
+                UiKit.Txt(row.transform, "Time", time, TextStyle.Body(MarketSpec.List.TextSize, SqbOrange, TextAnchor.MiddleRight), tr.x + _marketGeo.Shift, tr.y, tr.width, tr.height);
                 if (mine) Btn(row.transform, L.T("market.button.withdraw"), false, wr.x + _marketGeo.Shift, wr.y, wr.width, wr.height, () => AskCancel(it));
-                HudUi.Click(row, () => MarketDetail(it, mine));
+                UiKit.Click(row, () => MarketDetail(it, mine));
             }
             ContentHeight(rows, Mathf.Max(h, MarketSpec.List.ContentPad + MarketSpec.List.Step * ((items.Count + cols - 1) / cols)));
         }

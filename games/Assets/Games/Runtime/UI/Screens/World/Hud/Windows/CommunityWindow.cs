@@ -20,13 +20,12 @@ namespace Games.UI.Screens
             {
                 HudState.SocialLink link = s.SocialLinks[i];
                 float cx = CommunitySpec.FirstCenterX + CommunitySpec.CellW * (i % cols), y = CommunitySpec.FirstY + CommunitySpec.RowStep * (i / cols);
-                Image hit = HudUi.Hit(f, "Link " + i, cx - CommunitySpec.CellW / 2, y, CommunitySpec.CellW, CommunitySpec.CellH);
+                Image hit = UiKit.Hit(f, "Link " + i, cx - CommunitySpec.CellW / 2, y, CommunitySpec.CellW, CommunitySpec.CellH);
                 (string label, string icon) = SocialStyle(link.Type);
-                HudUi.Img(hit.transform, "Icon", icon, CommunitySpec.Icon);
-                Label(hit.transform, "Label", string.IsNullOrEmpty(link.Name) ? label : link.Name, CommunitySpec.LabelSize, Ink, true,
-                    TextAnchor.MiddleCenter, CommunitySpec.Label);
+                UiKit.Img(hit.transform, "Icon", icon, CommunitySpec.Icon);
+                UiKit.Txt(hit.transform, "Label", string.IsNullOrEmpty(link.Name) ? label : link.Name, TextStyle.Heading(CommunitySpec.LabelSize, Ink, TextAnchor.MiddleCenter), CommunitySpec.Label);
                 string url = link.Url;
-                HudUi.Click(hit, () => { if (!string.IsNullOrEmpty(url)) Application.OpenURL(url); }).transition = Selectable.Transition.None;
+                UiKit.Click(hit, () => { if (!string.IsNullOrEmpty(url)) Application.OpenURL(url); }).transition = Selectable.Transition.None;
             }
         }
 

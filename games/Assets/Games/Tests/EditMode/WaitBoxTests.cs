@@ -52,7 +52,7 @@ namespace Games.Tests
             try
             {
                 HudWindows.SkillWait w = HudWindows.SkillWait.Open(root.transform, () => "", r => { });
-                Assume.That(BattleUi.Art != null && BattleUi.Art.Fx(WaitSpinnerSpec.Sheet) != null);
+                Assume.That(BattleArt.Load() != null && BattleArt.Load().Fx(WaitSpinnerSpec.Sheet) != null);
                 Transform spinner = root.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Spinner");
                 Assert.AreEqual(4, spinner.Cast<Transform>().Count(t => t.name.StartsWith("Star ")));
                 Assert.AreEqual(0, w.Spinner.Index);

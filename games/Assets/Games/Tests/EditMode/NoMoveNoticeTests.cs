@@ -7,6 +7,7 @@ using Games.Core.Common;
 using Games.Core.Match3;
 using Games.Core.Net;
 using Games.Dev;
+using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
@@ -40,7 +41,7 @@ namespace Games.Tests
             _router.Dispatch(new Frame(Opcodes.S2C.BattleStart, StartBody(Rules.NewBoard(new RandomRefill(_rng)))));
             for (int i = 0; i < 10 && start == null; i++) _src.Tick();
             Assert.IsNotNull(start);
-            RectTransform root = BattleUi.Node(_host.transform, "Stage");
+            RectTransform root = UiKit.Node(_host.transform, "Stage");
             _stage = new BattleStage(root, start, look, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, _rng);
             _ctl = new BattleController(start, _src, _stage, _rng);
             _ctl.Begin();
@@ -99,7 +100,7 @@ namespace Games.Tests
         }
 
         bool NoticeShown(Transform notice) =>
-            notice.gameObject.activeInHierarchy && Array.Exists(notice.GetComponentsInChildren<Image>(), i => i.enabled && i.sprite != null && i.sprite == BattleUi.Art.Get(BattleViewSpec.NoMove));
+            notice.gameObject.activeInHierarchy && Array.Exists(notice.GetComponentsInChildren<Image>(), i => i.enabled && i.sprite != null && i.sprite == BattleArt.Load().Get(BattleViewSpec.NoMove));
 
         [Test]
         public void A_reshuffled_board_from_the_server_shows_the_no_move_notice_for_20_ticks_then_clears_and_drops_the_new_board()

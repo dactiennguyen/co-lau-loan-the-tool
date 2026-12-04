@@ -39,8 +39,8 @@ namespace Games.UI.Screens
             _options = options;
             _target = target;
             _source = source;
-            BattleUi.Play(BattleViewSpec.SoundHit);
-            BattleUi.Play(BattleViewSpec.SoundVs);
+            BattleSound.Play(BattleViewSpec.SoundHit);
+            BattleSound.Play(BattleViewSpec.SoundVs);
             if (_source != null)
             {
                 _source.Started += OnStarted;

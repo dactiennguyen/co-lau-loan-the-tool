@@ -16,9 +16,9 @@ namespace Games.UI.Screens
 
         public SkillCaster(Transform parent, BattleStage stage, System.Random rng, RectTransform icons)
         {
-            _layer = BattleUi.Node(parent, "Skills");
-            _swordBursts = BattleUi.Node(parent, "Sword Bursts");
-            _swordSlashes = BattleUi.Node(parent, "Sword Slashes");
+            _layer = UiKit.Node(parent, "Skills");
+            _swordBursts = UiKit.Node(parent, "Sword Bursts");
+            _swordSlashes = UiKit.Node(parent, "Sword Slashes");
             _stage = stage;
             _rng = rng;
             Icons = new BuffIcons(icons, stage);

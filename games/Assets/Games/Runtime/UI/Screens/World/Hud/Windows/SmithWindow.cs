@@ -57,9 +57,9 @@ namespace Games.UI.Screens
             {
                 if (ReferenceEquals(_smithLife, life)) DetachSmith(); // cửa sổ cũ huỷ cuối khung không gỡ nghe của cửa sổ mới
             };
-            Image dim = HudUi.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
+            Image dim = UiKit.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
-            HudUi.Click(dim, CloseSmith).transition = Selectable.Transition.None;
+            UiKit.Click(dim, CloseSmith).transition = Selectable.Transition.None;
             _smithRoot = SmithWindowNode(block);
             DrawSmith();
             if (_smith.AsksWhenEmpty) service?.Send(_smith.Request(false));
@@ -125,30 +125,29 @@ namespace Games.UI.Screens
 
         static RectTransform SmithWindowNode(RectTransform block)
         {
-            if (!StageMode.Portrait) return HudUi.Node(block, "Window", Spec.Box, Edge.C);
+            if (!StageMode.Portrait) return UiKit.Node(block, "Window", Spec.Box, Edge.C);
             (int sw, int sh) = StageSize.Current();
-            return HudUi.PutPortrait(UiKit.Node("Window", block), Edge.TL, SmithPortraitBox(sw, sh));
+            return UiKit.PutPortrait(UiKit.Node("Window", block), Edge.TL, SmithPortraitBox(sw, sh));
         }
 
         void DrawSmith()
         {
             if (_smithRoot == null || _smith == null) return;
-            Clear(_smithRoot);
+            _smithRoot.ClearChildren(detach: true);
             SmithBench b = _smith;
             SmithGeo g = SmithLayout();
             float w = g.W, h = g.H;
-            Image frame = HudUi.Nine(_smithRoot, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, 0, 0, w, h);
+            Image frame = UiKit.Nine(_smithRoot, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, 0, 0, w, h);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, w, h);
             const float plateW = HudFrameSpec.Dialog.PlateW, plateH = HudFrameSpec.Dialog.PlateH;
-            Image plate = HudUi.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, Spec.PlateTop, plateW, plateH);
-            HudUi.Txt(plate.transform, "Title", b.Title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH, Edge.TL,
-                HudFontSpec.Outline, Color.black);
-            HudUi.Click(HudUi.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), CloseSmith);
+            Image plate = UiKit.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, Spec.PlateTop, plateW, plateH);
+            UiKit.Txt(plate.transform, "Title", b.Title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, plateW, plateH);
+            UiKit.Click(UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), CloseSmith);
             Tab(f, b.TabLabel, _smithTab == 0, g.Tab0, () => SmithTab(0));
             Tab(f, SmithSpec.TabBag, _smithTab == 1, g.Tab1, () => SmithTab(1));
-            RectTransform stack = HudUi.Node(f, "Stack", g.Stack);
+            RectTransform stack = UiKit.Node(f, "Stack", g.Stack);
             if (_smithTab == 1) SmithBag(stack, g);
             else if (b.IsGrid) SmithFuse(stack, g);
             else SmithUpgrade(stack, g);
@@ -170,22 +169,22 @@ namespace Games.UI.Screens
         void SmithMoney(RectTransform f, SmithGeo g, int i, string icon, Vector2 iconSize, long value)
         {
             float x = g.MoneyX + g.MoneyStep * i, y = g.MoneyY, mw = g.MoneyW;
-            Image box = HudUi.Nine(f, "Money " + i, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, mw, Spec.Money.H);
-            HudUi.Img(box.transform, "Icon", icon, Spec.Money.IconX, (Spec.Money.H - iconSize.y) / 2, iconSize.x, iconSize.y);
+            Image box = UiKit.Nine(f, "Money " + i, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, mw, Spec.Money.H);
+            UiKit.Img(box.transform, "Icon", icon, Spec.Money.IconX, (Spec.Money.H - iconSize.y) / 2, iconSize.x, iconSize.y);
             float tx = Spec.Money.IconX + iconSize.x + Spec.Money.IconGap;
-            HudUi.Txt(box.transform, "Value", Dots(value), Spec.Money.ValueSize, Color.black, false, TextAnchor.MiddleLeft, tx, 0, mw - tx, Spec.Money.H);
+            UiKit.Txt(box.transform, "Value", Dots(value), TextStyle.Body(Spec.Money.ValueSize, Color.black, TextAnchor.MiddleLeft), tx, 0, mw - tx, Spec.Money.H);
         }
 
         void SmithStart(RectTransform f, SmithGeo g)
         {
-            Image bg = HudUi.Nine(f, "Start", Spec.StartUp, Spec.StartSlice, g.Start);
-            HudUi.Txt(bg.transform, "Label", _smith.StartLabel, Spec.StartFont, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.Start.width,
-                Spec.Start.height, Edge.TL, HudFontSpec.Outline, Color.black).raycastTarget = false;
-            Button button = HudUi.Click(bg, SmithBegin);
+            Image bg = UiKit.Nine(f, "Start", Spec.StartUp, Spec.StartSlice, g.Start);
+            UiKit.Txt(bg.transform, "Label", _smith.StartLabel, TextStyle.Heading(Spec.StartFont, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, Spec.Start.width,
+                Spec.Start.height).raycastTarget = false;
+            Button button = UiKit.Click(bg, SmithBegin);
             button.transition = Selectable.Transition.SpriteSwap;
             button.spriteState = new SpriteState
             {
-                pressedSprite = HudUi.Sliced(Spec.StartDown, Spec.StartSlice), disabledSprite = HudUi.Sliced(Spec.StartDisabled, Spec.StartSlice),
+                pressedSprite = UiKit.Sliced(Spec.StartDown, Spec.StartSlice), disabledSprite = UiKit.Sliced(Spec.StartDisabled, Spec.StartSlice),
             };
             button.interactable = _smith.StartLit;
         }
@@ -210,7 +209,7 @@ namespace Games.UI.Screens
             if (b.Main != null) SmithFlash(l.rectTransform, true, size);
             if (b.HasRightSlot)
             {
-                Image arrow = HudUi.Img(stack, "Arrow", Spec.Upgrade.ArrowSheet, arrowRect);
+                Image arrow = UiKit.Img(stack, "Arrow", Spec.Upgrade.ArrowSheet, arrowRect);
                 if (arrow.sprite != null) arrow.gameObject.AddComponent<SmithArrow>().Frames = UiKit.Strip(arrow.sprite);
                 ItemStack right = b.RightItem;
                 Action tap = right == null ? (Action)null
@@ -247,7 +246,7 @@ namespace Games.UI.Screens
         void SmithText(RectTransform stack, Rect r, SmithGeo g)
         {
             Image panel = Panel(stack, "Text", r);
-            Text t = HudUi.Para(panel.transform, "Body", SmithRich(_smith.Text), Spec.TextPanel.Size, Color.black, false, TextAnchor.UpperLeft,
+            Text t = UiKit.Txt(panel.transform, "Body", SmithRich(_smith.Text), TextStyle.Body(Spec.TextPanel.Size, Color.black, TextAnchor.UpperLeft).Wrapped(),
                 Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width,
                 r.height - Spec.TextPanel.Top);
             t.verticalOverflow = VerticalWrapMode.Truncate;
@@ -280,9 +279,9 @@ namespace Games.UI.Screens
 
         Image SmithSlot(Transform parent, string name, ItemStack it, float x, float y, float size, Action click)
         {
-            Image cell = HudUi.Img(parent, name, HudListSpec.SlotEmpty, x, y, size, size);
+            Image cell = UiKit.Img(parent, name, HudListSpec.SlotEmpty, x, y, size, size);
             if (it != null) ItemSlot(cell.transform, "Item", it, 0, 0, size, null);
-            if (click != null) HudUi.Click(cell, click);
+            if (click != null) UiKit.Click(cell, click);
             return cell;
         }
 
@@ -301,7 +300,7 @@ namespace Games.UI.Screens
                 float x = x0 + Spec.Bag.Step * (i % cols), y = Spec.Bag.Top + Spec.Bag.Step * (i / cols);
                 if (i >= open)
                 {
-                    HudUi.Img(list, "Locked " + i, HudListSpec.SlotLocked, x, y, Spec.Bag.Size, Spec.Bag.Size);
+                    UiKit.Img(list, "Locked " + i, HudListSpec.SlotLocked, x, y, Spec.Bag.Size, Spec.Bag.Size);
                     continue;
                 }
                 ItemStack raw = i < s.BagItems.Count ? s.BagItems[i] : null;
@@ -475,11 +474,10 @@ namespace Games.UI.Screens
             const float w = Spec.Quantity.W, h = Spec.Quantity.H;
             float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
             int border = DialogSpec.Notice.FrameBorder;
-            Image frame = HudUi.Nine(block.transform, "Box", DialogSpec.Notice.Frame, border, border, border, border, x, y, w, h, Edge.C);
+            Image frame = UiKit.Nine(block.transform, "Box", DialogSpec.Notice.Frame, border, border, border, border, x, y, w, h, Edge.C);
             frame.raycastTarget = true;
             Transform fr = frame.transform;
-            HudUi.Para(fr, "Label", SmithSpec.PlacePrefix + (d?.name ?? "") + SmithSpec.PlaceSuffix, Spec.Quantity.Font, Color.black, false,
-                TextAnchor.MiddleCenter, 0, Spec.Quantity.LabelTop, w, Spec.Quantity.LabelH);
+            UiKit.Txt(fr, "Label", SmithSpec.PlacePrefix + (d?.name ?? "") + SmithSpec.PlaceSuffix, TextStyle.Body(Spec.Quantity.Font, Color.black, TextAnchor.MiddleCenter).Wrapped(), 0, Spec.Quantity.LabelTop, w, Spec.Quantity.LabelH);
             float fx = (w - Spec.Quantity.FieldW) / 2;
             InputField field = Field(fr, "Value", "", max.ToString().Length, fx, Spec.Quantity.FieldTop, Spec.Quantity.FieldW, Spec.Quantity.FieldH);
             field.contentType = InputField.ContentType.IntegerNumber;
@@ -546,7 +544,7 @@ namespace Games.UI.Screens
             int tier = SlotFx.Tier(to);
             if (tier == 0 || GameClock.UnscaledTime - start >= HudSmithSpec.Flash.Seconds) return;
             bool changed = SlotFx.Tier(from) != tier;
-            RectTransform root = HudUi.Node(slot, "Flash", 0, 0, size, size);
+            RectTransform root = UiKit.Node(slot, "Flash", 0, 0, size, size);
             SmithFlashFx fx = root.gameObject.AddComponent<SmithFlashFx>();
             fx._start = start;
             fx._grow = changed ? HudSmithSpec.Flash.GrowTier : HudSmithSpec.Flash.Grow;
@@ -563,7 +561,7 @@ namespace Games.UI.Screens
 
         static Image Centered(RectTransform root, string name, string key)
         {
-            Image img = HudUi.Img(root, name, key, 0, 0, 0, 0);
+            Image img = UiKit.Img(root, name, key, 0, 0, 0, 0);
             RectTransform rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = Vector2.zero;

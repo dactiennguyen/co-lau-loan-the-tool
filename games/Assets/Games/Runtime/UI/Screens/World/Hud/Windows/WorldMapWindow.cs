@@ -38,9 +38,9 @@ namespace Games.UI.Screens
                 (int sw, int sh) = StageSize.Current();
                 content.sizeDelta = WorldMapRules.ContentSize(sw, sh) * HudStageSpec.Scale;
                 Vector2 mapAt = WorldMapRules.MapOffset(sw, sh);
-                content = HudUi.Node(content, "MapGroup", mapAt.x, mapAt.y, Spec.MapW, Spec.MapH);
+                content = UiKit.Node(content, "MapGroup", mapAt.x, mapAt.y, Spec.MapW, Spec.MapH);
             }
-            HudUi.Img(content, "Map", Spec.Map, 0, 0, Spec.MapW, Spec.MapH);
+            UiKit.Img(content, "Map", Spec.Map, 0, 0, Spec.MapW, Spec.MapH);
 
             var names = new Text[regions.Length];
             Image hand = null;
@@ -50,7 +50,7 @@ namespace Games.UI.Screens
             {
                 for (int j = 0; j < names.Length; j++) names[j].color = WorldMapRules.NameColor(j, selected);
                 Vector2 h = WorldMapRules.HandTopLeft(regions[selected].Hit);
-                HudUi.Put(hand.rectTransform, h.x, h.y, Spec.HandW, Spec.HandH);
+                UiKit.Put(hand.rectTransform, h.x, h.y, Spec.HandW, Spec.HandH);
                 enter.interactable = WorldMapRules.EnterEnabled(selected, WorldMapRules.LockedOf(s, selected));
             }
 
@@ -85,42 +85,41 @@ namespace Games.UI.Screens
             {
                 int k = i;
                 Spec.Region r = regions[i];
-                HudUi.Click(HudUi.Hit(content, r.Name, r.Hit), () => Tap(k)).transition = Selectable.Transition.None;
+                UiKit.Click(UiKit.Hit(content, r.Name, r.Hit), () => Tap(k)).transition = Selectable.Transition.None;
             }
             for (int i = 0; i < regions.Length; i++)
             {
                 int k = i;
                 Spec.Region r = regions[i];
-                Text name = Azuki(HudUi.Txt(content, r.Name + " Name", r.Name, Spec.NameSize, Color.white, true, TextAnchor.MiddleCenter,
-                    r.NameTop.x, r.NameTop.y, 0, Spec.NameH, Edge.TL, Spec.NameOutline, Color.black));
+                Text name = Azuki(UiKit.Txt(content, r.Name + " Name", r.Name, TextStyle.Heading(Spec.NameSize, Color.white, TextAnchor.MiddleCenter).Outlined(Spec.NameOutline),
+                    r.NameTop.x, r.NameTop.y, 0, Spec.NameH));
                 float w = TextWidth(name);
-                HudUi.Put(name.rectTransform, r.NameTop.x - w / 2, r.NameTop.y, w, Spec.NameH);
-                HudUi.Click(name, () => Tap(k)).transition = Selectable.Transition.None;
+                UiKit.Put(name.rectTransform, r.NameTop.x - w / 2, r.NameTop.y, w, Spec.NameH);
+                UiKit.Click(name, () => Tap(k)).transition = Selectable.Transition.None;
                 names[i] = name;
 
                 int level = WorldMapRules.LevelOf(s, i);
                 if (WorldMapRules.LevelVisible(i, current, level))
                 {
-                    Text lv = HudUi.Txt(content, r.Name + " Lv", WorldMapRules.LevelText(level), Spec.LevelSize, WorldMapRules.LevelColor(level, characterLevel),
-                        false, TextAnchor.MiddleCenter, r.LevelTop.x, r.LevelTop.y, 0, Spec.LevelH);
+                    Text lv = UiKit.Txt(content, r.Name + " Lv", WorldMapRules.LevelText(level), TextStyle.Body(Spec.LevelSize, WorldMapRules.LevelColor(level, characterLevel), TextAnchor.MiddleCenter), r.LevelTop.x, r.LevelTop.y, 0, Spec.LevelH);
                     float lw = TextWidth(lv);
-                    HudUi.Put(lv.rectTransform, r.LevelTop.x - lw / 2, r.LevelTop.y, lw, Spec.LevelH);
+                    UiKit.Put(lv.rectTransform, r.LevelTop.x - lw / 2, r.LevelTop.y, lw, Spec.LevelH);
                     lv.raycastTarget = false;
                 }
                 if (WorldMapRules.LockedOf(s, i))
-                    HudUi.Img(content, r.Name + " Lock", Spec.Lock, r.LockTopLeft.x, r.LockTopLeft.y, Spec.LockW, Spec.LockH);
+                    UiKit.Img(content, r.Name + " Lock", Spec.Lock, r.LockTopLeft.x, r.LockTopLeft.y, Spec.LockW, Spec.LockH);
             }
             if (current >= 0)
             {
                 Vector2 p = WorldMapRules.HeroTopLeft(regions[current].Hit);
-                Image hero = HudUi.Img(content, "Hero", Spec.Hero, p.x, p.y, Spec.HeroW, Spec.HeroH);
+                Image hero = UiKit.Img(content, "Hero", Spec.Hero, p.x, p.y, Spec.HeroW, Spec.HeroH);
                 hero.gameObject.AddComponent<WorldMapHeroBob>();
             }
-            hand = HudUi.Img(content, "Hand", Spec.Hand, 0, 0, Spec.HandW, Spec.HandH);
+            hand = UiKit.Img(content, "Hand", Spec.Hand, 0, 0, Spec.HandW, Spec.HandH);
 
             enter = WorldMapEnter(root, EnterSelected);
-            Image close = HudUi.Img(root, "Close", Spec.Close, Spec.CloseRect, Edge.TR);
-            HudUi.Click(close, Close);
+            Image close = UiKit.Img(root, "Close", Spec.Close, Spec.CloseRect, Edge.TR);
+            UiKit.Click(close, Close);
             Refresh();
 
             scroll.gameObject.AddComponent<WorldMapCentre>().On(regions[selected].Hit);
@@ -129,14 +128,14 @@ namespace Games.UI.Screens
 
         static void WorldMapBlur(RectTransform root)
         {
-            RectTransform fill = HudUi.Fill(root, "Blur");
+            RectTransform fill = UiKit.Fill(root, "Blur");
             RawImage img = UiKit.Node("Image", fill).gameObject.AddComponent<RawImage>();
             img.color = UiColor.Of(Spec.BlurTint);
             img.raycastTarget = false;
             AspectRatioFitter fit = img.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             fit.aspectRatio = (float)Spec.BlurW / Spec.BlurH;
-            Sprite map = HudUi.Art != null ? HudUi.Art.Get(Spec.Map) : null;
+            Sprite map = HudArt.Current != null ? HudArt.Current.Get(Spec.Map) : null;
             if (map == null) return;
             var rt = new RenderTexture(Spec.BlurW, Spec.BlurH, 0) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             Graphics.Blit(map.texture, rt);
@@ -146,7 +145,7 @@ namespace Games.UI.Screens
 
         static RectTransform WorldMapScroll(RectTransform root, out ScrollRect scroll)
         {
-            RectTransform view = HudUi.Fill(root, "Scroll");
+            RectTransform view = UiKit.Fill(root, "Scroll");
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             view.gameObject.AddComponent<RectMask2D>();
             RectTransform content = UiKit.Node("Content", view);
@@ -166,15 +165,14 @@ namespace Games.UI.Screens
 
         static Button WorldMapEnter(RectTransform root, System.Action click)
         {
-            Image bg = HudUi.Nine(root, Spec.EnterLabel, Spec.EnterUp, Spec.EnterSlice, Spec.Enter, Edge.B);
-            HudUi.Txt(bg.transform, "Label", Spec.EnterLabel, Spec.EnterFontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.EnterW, Spec.EnterH,
-                Edge.TL, HudFontSpec.Outline, Color.black).raycastTarget = false;
-            Button b = HudUi.Click(bg, click);
+            Image bg = UiKit.Nine(root, Spec.EnterLabel, Spec.EnterUp, Spec.EnterSlice, Spec.Enter, Edge.B);
+            UiKit.Txt(bg.transform, "Label", Spec.EnterLabel, TextStyle.Heading(Spec.EnterFontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, Spec.EnterW, Spec.EnterH).raycastTarget = false;
+            Button b = UiKit.Click(bg, click);
             b.transition = Selectable.Transition.SpriteSwap;
             b.spriteState = new SpriteState
             {
-                pressedSprite = HudUi.Sliced(Spec.EnterDown, Spec.EnterSlice),
-                disabledSprite = HudUi.Sliced(Spec.EnterDisabled, Spec.EnterSlice),
+                pressedSprite = UiKit.Sliced(Spec.EnterDown, Spec.EnterSlice),
+                disabledSprite = UiKit.Sliced(Spec.EnterDisabled, Spec.EnterSlice),
             };
             return b;
         }

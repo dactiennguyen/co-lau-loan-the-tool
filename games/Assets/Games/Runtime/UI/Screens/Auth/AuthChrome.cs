@@ -21,11 +21,11 @@ namespace Games.UI.Screens
             }
             else
             {
-                Text t = UiKit.Label("Logo", root, app.title, Spec.LogoFont, c, TextAnchor.MiddleCenter, FontStyle.Bold);
+                Text t = UiKit.Label("Logo", root, app.title, TextStyle.Heading(Spec.LogoFont, c, TextAnchor.MiddleCenter));
                 UiKit.Corner(t.rectTransform, new Vector2(0.5f, 1), new Vector2(Spec.LogoWidth, UiSpec.Chrome.LogoSize.y), new Vector2(0, UiSpec.Chrome.LogoTop));
             }
 
-            Text version = UiKit.Label("Version", root, L.F("auth.chrome.version", ("version", AppSpec.Version)), UiSpec.Chrome.VersionFont, c, TextAnchor.UpperRight, FontStyle.Bold);
+            Text version = UiKit.Label("Version", root, L.F("auth.chrome.version", ("version", AppSpec.Version)), TextStyle.Heading(UiSpec.Chrome.VersionFont, c, TextAnchor.UpperRight));
             UiKit.Corner(version.rectTransform, new Vector2(1, 1), Spec.VersionSize, UiSpec.Chrome.VersionMargin);
 
             Button quit = UiKit.Button("Quit", root, L.T("auth.chrome.quit"), Quit, false, UiSpec.Chrome.QuitSize.y);
@@ -35,11 +35,11 @@ namespace Games.UI.Screens
 
             Image age = UiKit.Image("Age", root, UiColor.Of(Palette.Black, Spec.AgeBackgroundAlpha));
             UiKit.Corner(age.rectTransform, new Vector2(0, 1), UiSpec.Chrome.AgeSize, UiSpec.Chrome.AgeMargin);
-            Text ageText = UiKit.Label("Text", age.transform, L.T("auth.chrome.age_warning"), Spec.AgeFont, c);
+            Text ageText = UiKit.Label("Text", age.transform, L.T("auth.chrome.age_warning"), TextStyle.Body(Spec.AgeFont, c));
             UiKit.Stretch(ageText.rectTransform).offsetMin = Spec.AgeTextInset;
             ageText.rectTransform.offsetMax = -Spec.AgeTextInset;
 
-            Text fps = UiKit.Label("Fps", root, "", UiSpec.Chrome.BottomFont, c, TextAnchor.LowerLeft, FontStyle.Bold);
+            Text fps = UiKit.Label("Fps", root, "", TextStyle.Heading(UiSpec.Chrome.BottomFont, c, TextAnchor.LowerLeft));
             UiKit.Corner(fps.rectTransform, new Vector2(0, 0), Spec.FpsSize, new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
             FpsPingLabel.Attach(fps, () => app.Services?.Network?.Ping ?? -1);
 
@@ -78,7 +78,7 @@ namespace Games.UI.Screens
             Image tab = UiKit.Image("TitleTab", panel.transform, UiKit.Theme.buttonSprite != null ? Color.white : UiColor.Of(Spec.TitleTabBlue),
                 UiKit.Theme.buttonSprite != null ? UiKit.Theme.buttonSprite : UiKit.Rounded);
             UiKit.Place(tab.rectTransform, titleRect);
-            Text t = UiKit.Label("Title", tab.transform, title, LoginScreenSpec.TitleFont, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Text t = UiKit.Label("Title", tab.transform, title, TextStyle.Heading(LoginScreenSpec.TitleFont, Color.white, TextAnchor.MiddleCenter));
             UiKit.Stretch(t.rectTransform);
             return panel.rectTransform;
         }

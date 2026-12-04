@@ -21,18 +21,18 @@ namespace Games.UI.Screens
 
         public TurnBannerView(Transform parent, string name)
         {
-            _box = BattleUi.Node(parent, name);
+            _box = UiKit.Node(parent, name);
             _group = _box.gameObject.AddComponent<CanvasGroup>();
             _group.blocksRaycasts = false;
-            _band = BattleUi.Node(_box, "Band");
-            _root = BattleUi.Node(_box, "Image Root");
+            _band = UiKit.Node(_box, "Band");
+            _root = UiKit.Node(_box, "Image Root");
             _root.pivot = new Vector2(0.5f, 0.5f);
             _ink = _root.gameObject.AddComponent<CanvasGroup>();
             _ink.blocksRaycasts = false;
-            _image = BattleUi.Sprite(_root, "Image", null, 0, 0, 0, 0);
-            _countLeft = BattleUi.Sprite(_root, "Con", null, 0, 0, 0, 0);
-            _countRight = BattleUi.Sprite(_root, "Luot", null, 0, 0, 0, 0);
-            _digits = BattleUi.Node(_root, "Count");
+            _image = UiKit.SpriteImg(_root, "Image", null, 0, 0, 0, 0);
+            _countLeft = UiKit.SpriteImg(_root, "Con", null, 0, 0, 0, 0);
+            _countRight = UiKit.SpriteImg(_root, "Luot", null, 0, 0, 0, 0);
+            _digits = UiKit.Node(_root, "Count");
             Hide();
         }
 
@@ -69,7 +69,7 @@ namespace Games.UI.Screens
                     BattleBannerSpec.NoMove => BattleViewSpec.NoMove,
                     _ => BattleViewSpec.Waiting,
                 };
-                Vector2 size = BattleUi.Art != null ? BattleUi.Art.Size(key) : Vector2.zero;
+                Vector2 size = BattleArt.Load() != null ? BattleArt.Load().Size(key) : Vector2.zero;
                 Place(_image, key, -size.x / 2, -size.y / 2, size);
                 _imageH = size.y;
             }
@@ -90,14 +90,14 @@ namespace Games.UI.Screens
                 else if (p.Glyph == BattleBanners.CountLuot) Place(_countRight, red ? BattleViewSpec.TurnsRed : BattleViewSpec.TurnsGold, p.X, p.Top, size);
                 else
                 {
-                    if (n >= _glyphs.Count) _glyphs.Add(BattleUi.Sprite(_digits, "Glyph", null, 0, 0, 0, 0));
+                    if (n >= _glyphs.Count) _glyphs.Add(UiKit.SpriteImg(_digits, "Glyph", null, 0, 0, 0, 0));
                     Image g = _glyphs[n++];
                     g.enabled = true;
-                    g.sprite = BattleUi.Art != null
-                        ? BattleUi.Art.Region(BattleViewSpec.Numbers, new Rect(p.SrcX, row * BattleNumberSpec.GlyphH, p.SrcW, BattleNumberSpec.GlyphH))
+                    g.sprite = BattleArt.Load() != null
+                        ? BattleArt.Load().Region(BattleViewSpec.Numbers, new Rect(p.SrcX, row * BattleNumberSpec.GlyphH, p.SrcW, BattleNumberSpec.GlyphH))
                         : null;
                     g.color = g.sprite != null ? Color.white : HudColorSpec.MissingSprite;
-                    BattleUi.Box(g.rectTransform, p.X, p.Top, p.W, p.H);
+                    UiKit.Box(g.rectTransform, p.X, p.Top, p.W, p.H);
                 }
             }
             for (int i = n; i < _glyphs.Count; i++) _glyphs[i].enabled = false;
@@ -106,9 +106,9 @@ namespace Games.UI.Screens
 
         static void Place(Image img, string key, float x, float y, Vector2 size)
         {
-            img.sprite = BattleUi.Art != null ? BattleUi.Art.Get(key) : null;
+            img.sprite = BattleArt.Load() != null ? BattleArt.Load().Get(key) : null;
             img.color = img.sprite != null ? Color.white : HudColorSpec.MissingSprite;
-            BattleUi.Box(img.rectTransform, x, y, size.x, size.y);
+            UiKit.Box(img.rectTransform, x, y, size.x, size.y);
         }
 
         public void Hide()
@@ -134,18 +134,18 @@ namespace Games.UI.Screens
             float ink = BattleBanners.Alpha(_kind, t, _duration);
             _ink.alpha = ink;
             float cy = _cy - BattleBanners.Shift(_kind, t) * factor;
-            BattleUi.At(_root, _cx, cy);
+            UiKit.At(_root, _cx, cy);
             float h = _bandHeight * _imageH * (_kind == BattleBannerSpec.Count ? factor : s);
             int top = BattleGeometry.Round(cy - h / 2), height = BattleGeometry.Round(h);
             List<(int x, int w, float alpha)> cols = BannerBand.Columns(BattleGeometry.Round(_cx - _side / 2f), _side, ink);
-            while (_columns.Count < cols.Count) _columns.Add(BattleUi.Sprite(_band, "Column " + _columns.Count, null, 0, 0, 0, 0));
+            while (_columns.Count < cols.Count) _columns.Add(UiKit.SpriteImg(_band, "Column " + _columns.Count, null, 0, 0, 0, 0));
             for (int i = 0; i < _columns.Count; i++)
             {
                 bool on = i < cols.Count && cols[i].w > 0;
                 _columns[i].gameObject.SetActive(on);
                 if (!on) continue;
                 _columns[i].color = new Color(0, 0, 0, cols[i].alpha);
-                BattleUi.Box(_columns[i].rectTransform, cols[i].x, top, cols[i].w, height);
+                UiKit.Box(_columns[i].rectTransform, cols[i].x, top, cols[i].w, height);
             }
         }
     }

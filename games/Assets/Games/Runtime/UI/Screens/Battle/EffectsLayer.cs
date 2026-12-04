@@ -76,8 +76,8 @@ namespace Games.UI.Screens
 
         public EffectsLayer(Transform parent, System.Random rng)
         {
-            _root = BattleUi.Node(parent, "Effects");
-            _numbers = BattleUi.Node(parent, "Numbers");
+            _root = UiKit.Node(parent, "Effects");
+            _numbers = UiKit.Node(parent, "Numbers");
             _rng = rng;
         }
 

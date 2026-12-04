@@ -26,7 +26,7 @@ namespace Games.UI.Screens
         public static ResultDialogView Open(Transform parent, BattleReward reward)
         {
             CloseShown();
-            (int w, int h) = BattleUi.StageSize();
+            (int w, int h) = StageSize.Current();
             return _shown = new ResultDialogView(parent, reward, w, h, true);
         }
 
@@ -36,20 +36,20 @@ namespace Games.UI.Screens
         {
             _layout = ResultLayout.At(stageW, stageH);
             Model = new ResultDialogModel(reward, _layout, BattleResultSpec.LevelSparkLine);
-            Model.Sound = BattleUi.Play;
-            Sprite trough = HudUi.Art != null ? HudUi.Art.Get(BattleResultSpec.Art.Trough) : null;
+            Model.Sound = BattleSound.Play;
+            Sprite trough = HudArt.Current != null ? HudArt.Current.Get(BattleResultSpec.Art.Trough) : null;
             if (trough != null) Model.Trough = (int)trough.rect.width;
-            _root = BattleUi.Node(parent, "Result Dialog");
+            _root = UiKit.Node(parent, "Result Dialog");
             ResultLayout l = _layout;
             (int fx, int fy, int fw, int fh) = l.Frame;
-            BattleUi.Nine(_root, "Frame", BattleResultSpec.Art.Frame, BattleResultSpec.FrameSlice, fx, fy, fw, fh);
+            UiKit.Nine(_root, "Frame", UiArt.Battle, BattleResultSpec.Art.Frame, BattleResultSpec.FrameSlice, fx, fy, fw, fh);
             Stamp(l);
             _level = Line("Level", ResultText.Level(Model.Level), BattleResultSpec.Text.TitleSize, BattleResultSpec.TitleLine, l.X + BattleResultSpec.LevelX, l.Y + BattleResultSpec.LevelY, false);
-            HudUi.Img(_root, "Hp Trough", BattleResultSpec.Art.Trough, l.X + BattleResultSpec.BarX, l.Y + l.HpY, BattleResultSpec.TroughW, BattleResultSpec.TroughH);
+            UiKit.Img(_root, "Hp Trough", BattleResultSpec.Art.Trough, l.X + BattleResultSpec.BarX, l.Y + l.HpY, BattleResultSpec.TroughW, BattleResultSpec.TroughH);
             _hpCut = _root.childCount;
             _hpFill = Fill("Hp", BattleResultSpec.Art.Hp, l.HpY);
-            HudUi.Img(_root, "Exp Trough", BattleResultSpec.Art.Trough, l.X + BattleResultSpec.BarX, l.Y + l.ExpY, BattleResultSpec.TroughW, BattleResultSpec.TroughH);
-            HudUi.Img(_root, "Points Trough", BattleResultSpec.Art.Trough, l.X + BattleResultSpec.BarX, l.Y + l.PointsY, BattleResultSpec.TroughW, BattleResultSpec.TroughH);
+            UiKit.Img(_root, "Exp Trough", BattleResultSpec.Art.Trough, l.X + BattleResultSpec.BarX, l.Y + l.ExpY, BattleResultSpec.TroughW, BattleResultSpec.TroughH);
+            UiKit.Img(_root, "Points Trough", BattleResultSpec.Art.Trough, l.X + BattleResultSpec.BarX, l.Y + l.PointsY, BattleResultSpec.TroughW, BattleResultSpec.TroughH);
             _hpText = BarText("Hp Text", l.HpY);
             _expFill = Fill("Exp", BattleResultSpec.Art.Exp, l.ExpY);
             _expText = BarText("Exp Text", l.ExpY);
@@ -72,7 +72,7 @@ namespace Games.UI.Screens
             {
                 _sparks[k] = new Image[BattleResultSpec.Spark.Count];
                 for (int i = 0; i < BattleResultSpec.Spark.Count; i++)
-                    _sparks[k][i] = BattleUi.Sprite(_root, "Spark " + k + "." + i, null, 0, 0, BattleResultSpec.Spark.Cell, BattleResultSpec.Spark.Cell);
+                    _sparks[k][i] = UiKit.SpriteImg(_root, "Spark " + k + "." + i, null, 0, 0, BattleResultSpec.Spark.Cell, BattleResultSpec.Spark.Cell);
             }
             Cut();
             if (ticked) GameTicker.Main.Add(TickPhase.Fx, OnTick);
@@ -92,15 +92,15 @@ namespace Games.UI.Screens
             }
             sheet.Hide();
             string key = Model.Won ? BattleResultSpec.Art.Win : BattleResultSpec.Art.Lose;
-            Vector2 size = BattleUi.Art != null ? BattleUi.Art.Size(key) : Vector2.zero;
+            Vector2 size = BattleArt.Load() != null ? BattleArt.Load().Size(key) : Vector2.zero;
             float w = size.x / BattleResultSpec.StampFallbackFrames, h = size.y;
-            Sprite cell = BattleUi.Art != null ? BattleUi.Art.Cell(key, BattleResultSpec.StampFallbackFrames, 1, 0, 0) : null;
-            BattleUi.Sprite(_root, "Stamp Fallback", cell, sx - w, sy - h, w, h);
+            Sprite cell = BattleArt.Load() != null ? BattleArt.Load().Cell(key, BattleResultSpec.StampFallbackFrames, 1, 0, 0) : null;
+            UiKit.SpriteImg(_root, "Stamp Fallback", cell, sx - w, sy - h, w, h);
         }
 
         Image Fill(string name, string key, int barY)
         {
-            Image img = HudUi.Img(_root, name + " Fill", key, _layout.X + BattleResultSpec.BarX, _layout.Y + barY + BattleResultSpec.FillDrop, BattleResultSpec.TroughW, BattleResultSpec.FillH);
+            Image img = UiKit.Img(_root, name + " Fill", key, _layout.X + BattleResultSpec.BarX, _layout.Y + barY + BattleResultSpec.FillDrop, BattleResultSpec.TroughW, BattleResultSpec.FillH);
             img.type = Image.Type.Filled;
             img.fillMethod = Image.FillMethod.Horizontal;
             img.fillOrigin = (int)Image.OriginHorizontal.Left;
@@ -110,32 +110,32 @@ namespace Games.UI.Screens
         Text BarText(string name, int barY)
         {
             float cx = _layout.X + BattleResultSpec.BarX + BattleResultSpec.BarW / 2f;
-            return HudUi.Txt(_root, name, "", BattleResultSpec.Text.BarSize, Color.white, true, TextAnchor.UpperCenter, cx - BattleResultSpec.TroughW / 2f,
-                _layout.Y + barY + BattleResultSpec.FillDrop - CharacterLabelSpec.TextRaise, BattleResultSpec.TroughW, BattleResultSpec.BarLine, Edge.TL, BattleResultSpec.Text.BarOutline, Color.black);
+            return UiKit.Txt(_root, name, "", TextStyle.Heading(BattleResultSpec.Text.BarSize, Color.white, TextAnchor.UpperCenter).Outlined(BattleResultSpec.Text.BarOutline), cx - BattleResultSpec.TroughW / 2f,
+                _layout.Y + barY + BattleResultSpec.FillDrop - CharacterLabelSpec.TextRaise, BattleResultSpec.TroughW, BattleResultSpec.BarLine);
         }
 
         void Icon(string name, string key, int w, int bottom)
         {
-            HudUi.Img(_root, name, key, _layout.X + BattleResultSpec.IconX - w / 2f, bottom - BattleResultSpec.IconH, w, BattleResultSpec.IconH);
+            UiKit.Img(_root, name, key, _layout.X + BattleResultSpec.IconX - w / 2f, bottom - BattleResultSpec.IconH, w, BattleResultSpec.IconH);
         }
 
         Text Line(string name, string text, int size, int lineH, int x, int y, bool center)
         {
-            Text t = BattleUi.Txt(_root, name, text, size, Color.black, center ? TextAnchor.UpperCenter : TextAnchor.UpperLeft, x, y - CharacterLabelSpec.TextRaise,
-                BattleResultSpec.PanelW, lineH, BattleUi.Body);
+            Text t = UiKit.Txt(_root, name, text, TextStyle.Heading(size, Color.black, center ? TextAnchor.UpperCenter : TextAnchor.UpperLeft).WithFont(UiArt.Body), x, y - CharacterLabelSpec.TextRaise,
+                BattleResultSpec.PanelW, lineH);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             return t;
         }
 
         void Rule(int x, int y)
         {
-            RectTransform rule = BattleUi.Node(_root, "Rule");
-            float pixel = Screen.height > 0 ? BattleUi.StageSize().h / (float)Screen.height : 1;
+            RectTransform rule = UiKit.Node(_root, "Rule");
+            float pixel = Screen.height > 0 ? StageSize.Current().h / (float)Screen.height : 1;
             foreach (int[] seg in BattleResultSpec.Rule)
             {
                 (float x0, float y0, float w, float h) = ResultRule.Rect(seg, pixel);
                 if (w <= 0 || h <= 0) continue;
-                Image img = BattleUi.Sprite(rule, "Line", null, x + x0, y + y0, w, h);
+                Image img = UiKit.SpriteImg(rule, "Line", null, x + x0, y + y0, w, h);
                 img.color = new Color32((byte)(seg[0] >> 16), (byte)(seg[0] >> 8), (byte)seg[0], 255);
             }
         }
@@ -184,15 +184,15 @@ namespace Games.UI.Screens
 
         static void ShowSpark(Image[] dots, ResultSparkle s)
         {
-            bool on = s != null && s.Visible && BattleUi.Art != null;
-            Sprite cell = on ? BattleUi.Art.Cell(BattleResultSpec.Art.Spark, BattleResultSpec.Spark.Columns, 1, s.Frame, 0) : null;
+            bool on = s != null && s.Visible && BattleArt.Load() != null;
+            Sprite cell = on ? BattleArt.Load().Cell(BattleResultSpec.Art.Spark, BattleResultSpec.Spark.Columns, 1, s.Frame, 0) : null;
             for (int i = 0; i < dots.Length; i++)
             {
                 dots[i].enabled = on && cell != null;
                 if (!dots[i].enabled) continue;
                 dots[i].sprite = cell;
                 (int x, int y) = s.Dot(i);
-                BattleUi.Center(dots[i].rectTransform, x, y, BattleResultSpec.Spark.Cell, BattleResultSpec.Spark.Cell);
+                UiKit.CenterAt(dots[i].rectTransform, x, y, BattleResultSpec.Spark.Cell, BattleResultSpec.Spark.Cell);
             }
         }
 

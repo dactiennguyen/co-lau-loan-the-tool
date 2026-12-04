@@ -53,9 +53,9 @@ namespace Games.UI.Screens
                 if (ReferenceEquals(_craftLife, life)) DetachCraft();
             };
             life.Service = service;
-            Image dim = HudUi.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
+            Image dim = UiKit.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
-            HudUi.Click(dim, Close).transition = Selectable.Transition.None;
+            UiKit.Click(dim, Close).transition = Selectable.Transition.None;
             _craftRoot = SmithWindowNode(block);
             bench.Open(CraftHave);
             DrawCraft();
@@ -99,22 +99,21 @@ namespace Games.UI.Screens
         void DrawCraft()
         {
             if (_craftRoot == null || _craft == null) return;
-            Clear(_craftRoot);
+            _craftRoot.ClearChildren(detach: true);
             CraftBench b = _craft;
             SmithGeo g = SmithLayout();
             float w = g.W, h = g.H;
-            Image frame = HudUi.Nine(_craftRoot, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, 0, 0, w, h);
+            Image frame = UiKit.Nine(_craftRoot, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, 0, 0, w, h);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, w, h);
             const float plateW = HudFrameSpec.Dialog.PlateW, plateH = HudFrameSpec.Dialog.PlateH;
-            Image plate = HudUi.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, Spec.PlateTop, plateW, plateH);
-            HudUi.Txt(plate.transform, "Title", b.Title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH, Edge.TL,
-                HudFontSpec.Outline, Color.black);
-            HudUi.Click(HudUi.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), Close);
+            Image plate = UiKit.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, Spec.PlateTop, plateW, plateH);
+            UiKit.Txt(plate.transform, "Title", b.Title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, plateW, plateH);
+            UiKit.Click(UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, g.Close), Close);
             Tab(f, SmithSpec.TabFuse, _craftTab == 0, g.Tab0, () => CraftTab(0));
             Tab(f, SmithSpec.TabBag, _craftTab == 1, g.Tab1, () => CraftTab(1));
-            RectTransform stack = HudUi.Node(f, "Stack", g.Stack);
+            RectTransform stack = UiKit.Node(f, "Stack", g.Stack);
             if (_craftTab == 1)
             {
                 CraftBag(stack, g);
@@ -125,7 +124,7 @@ namespace Games.UI.Screens
                 CraftGrid(stack, g);
                 Rect textRect = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW) : Spec.Fuse.Text;
                 Image panel = Panel(stack, "Text", textRect);
-                Text t = HudUi.Para(panel.transform, "Body", SmithRich(b.Text), Spec.TextPanel.Size, Color.black, false, TextAnchor.UpperLeft,
+                Text t = UiKit.Txt(panel.transform, "Body", SmithRich(b.Text), TextStyle.Body(Spec.TextPanel.Size, Color.black, TextAnchor.UpperLeft).Wrapped(),
                     Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width,
                     textRect.height - Spec.TextPanel.Top);
                 t.verticalOverflow = VerticalWrapMode.Truncate;
@@ -146,14 +145,14 @@ namespace Games.UI.Screens
 
         void CraftStart(RectTransform f, SmithGeo g)
         {
-            Image bg = HudUi.Nine(f, "Start", Spec.StartUp, Spec.StartSlice, g.Start);
-            HudUi.Txt(bg.transform, "Label", SmithSpec.StartFuse, Spec.StartFont, Color.white, true, TextAnchor.MiddleCenter, 0, 0, Spec.Start.width,
-                Spec.Start.height, Edge.TL, HudFontSpec.Outline, Color.black).raycastTarget = false;
-            Button button = HudUi.Click(bg, CraftBegin);
+            Image bg = UiKit.Nine(f, "Start", Spec.StartUp, Spec.StartSlice, g.Start);
+            UiKit.Txt(bg.transform, "Label", SmithSpec.StartFuse, TextStyle.Heading(Spec.StartFont, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, Spec.Start.width,
+                Spec.Start.height).raycastTarget = false;
+            Button button = UiKit.Click(bg, CraftBegin);
             button.transition = Selectable.Transition.SpriteSwap;
             button.spriteState = new SpriteState
             {
-                pressedSprite = HudUi.Sliced(Spec.StartDown, Spec.StartSlice), disabledSprite = HudUi.Sliced(Spec.StartDisabled, Spec.StartSlice),
+                pressedSprite = UiKit.Sliced(Spec.StartDown, Spec.StartSlice), disabledSprite = UiKit.Sliced(Spec.StartDisabled, Spec.StartSlice),
             };
             button.interactable = _craft.StartLit;
         }
@@ -191,7 +190,7 @@ namespace Games.UI.Screens
                 float x = x0 + Spec.Bag.Step * (i % cols), y = Spec.Bag.Top + Spec.Bag.Step * (i / cols);
                 if (i >= open)
                 {
-                    HudUi.Img(list, "Locked " + i, HudListSpec.SlotLocked, x, y, Spec.Bag.Size, Spec.Bag.Size);
+                    UiKit.Img(list, "Locked " + i, HudListSpec.SlotLocked, x, y, Spec.Bag.Size, Spec.Bag.Size);
                     continue;
                 }
                 ItemStack shown = _craft.Shown(i, CraftBagItem(i));

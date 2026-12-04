@@ -27,25 +27,24 @@ namespace Games.UI.Screens
         {
             _auto = autoFight;
             _portrait = portrait;
-            RectTransform root = BattleUi.Node(leftEdge, "Buttons");
-            RectTransform right = BattleUi.Node(rightEdge, "Buttons");
+            RectTransform root = UiKit.Node(leftEdge, "Buttons");
+            RectTransform right = UiKit.Node(rightEdge, "Buttons");
             for (int i = 0; i < _main.Length; i++)
             {
                 int k = i;
                 bool auto = i == 0 && _auto;
                 string key = auto ? ButtonsView.Auto : ButtonsView.Main[i];
-                _main[i] = BattleUi.Img(root, key, key, 0, 0, ButtonsLayout.Size, ButtonsLayout.Size);
-                HudUi.Down(_main[i], () => Press(k));
-                _labels[i] = BattleUi.Txt(root, key + " Label", auto ? ButtonsView.AutoLabel : ButtonsView.Labels[i], ButtonsView.LabelFont, Color.white, TextAnchor.UpperCenter, 0, 0, 2 * ButtonsLayout.Size,
-                    ButtonsLayout.Size / 2f, BattleUi.Title, 1);
+                _main[i] = UiKit.Img(root, key, UiArt.Battle, key, 0, 0, ButtonsLayout.Size, ButtonsLayout.Size);
+                UiKit.Down(_main[i], () => Press(k));
+                _labels[i] = UiKit.Txt(root, key + " Label", auto ? ButtonsView.AutoLabel : ButtonsView.Labels[i], TextStyle.Heading(ButtonsView.LabelFont, Color.white, TextAnchor.UpperCenter).WithFont(UiArt.Title).Outlined(1), 0, 0, 2 * ButtonsLayout.Size,
+                    ButtonsLayout.Size / 2f);
             }
-            _chat = BattleUi.Img(right, ButtonsView.Chat, ButtonsView.Chat, 0, 0, ButtonsLayout.Small, ButtonsLayout.Small);
-            HudUi.Click(_chat, () => Chat?.Invoke());
+            _chat = UiKit.Img(right, ButtonsView.Chat, UiArt.Battle, ButtonsView.Chat, 0, 0, ButtonsLayout.Small, ButtonsLayout.Small);
+            UiKit.Click(_chat, () => Chat?.Invoke());
             if (portrait)
-                _chatLabel = BattleUi.Txt(right, ButtonsView.Chat + " Label", ButtonsView.ChatLabel, ButtonsView.LabelFont, Color.white, TextAnchor.UpperCenter, 0, 0, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f,
-                    BattleUi.Title, 1);
-            _settings = BattleUi.Img(right, ButtonsView.Settings, ButtonsView.Settings, 0, 0, ButtonsLayout.Small, ButtonsLayout.Small);
-            HudUi.Click(_settings, () => Settings?.Invoke());
+                _chatLabel = UiKit.Txt(right, ButtonsView.Chat + " Label", ButtonsView.ChatLabel, TextStyle.Heading(ButtonsView.LabelFont, Color.white, TextAnchor.UpperCenter).WithFont(UiArt.Title).Outlined(1), 0, 0, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
+            _settings = UiKit.Img(right, ButtonsView.Settings, UiArt.Battle, ButtonsView.Settings, 0, 0, ButtonsLayout.Small, ButtonsLayout.Small);
+            UiKit.Click(_settings, () => Settings?.Invoke());
             Layout(width, height, safeInset);
         }
 
@@ -61,11 +60,11 @@ namespace Games.UI.Screens
             int left = BattleGeometry.ButtonLeft(safeInset);
             for (int i = 0; i < _main.Length; i++)
             {
-                BattleUi.Box(_main[i].rectTransform, left, BattleGeometry.ButtonTop(height, i), ButtonsLayout.Size, ButtonsLayout.Size);
-                BattleUi.Box(_labels[i].rectTransform, left + ButtonsLayout.LabelX - ButtonsLayout.Size, BattleGeometry.LabelTop(height, i), 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
+                UiKit.Box(_main[i].rectTransform, left, BattleGeometry.ButtonTop(height, i), ButtonsLayout.Size, ButtonsLayout.Size);
+                UiKit.Box(_labels[i].rectTransform, left + ButtonsLayout.LabelX - ButtonsLayout.Size, BattleGeometry.LabelTop(height, i), 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
             }
-            BattleUi.Box(_chat.rectTransform, BattleGeometry.ChatX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
-            BattleUi.Box(_settings.rectTransform, BattleGeometry.SettingsX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
+            UiKit.Box(_chat.rectTransform, BattleGeometry.ChatX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
+            UiKit.Box(_settings.rectTransform, BattleGeometry.SettingsX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
         }
 
         // docs/remake/portrait-mode.md#trận-đánh
@@ -75,13 +74,13 @@ namespace Games.UI.Screens
             for (int i = 0; i < _main.Length; i++)
             {
                 int x = BattlePortrait.ButtonX(width, i);
-                BattleUi.Box(_main[i].rectTransform, x, top, ButtonsLayout.Size, ButtonsLayout.Size);
-                BattleUi.Box(_labels[i].rectTransform, x + ButtonsLayout.LabelX - ButtonsLayout.Size, labelTop, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
+                UiKit.Box(_main[i].rectTransform, x, top, ButtonsLayout.Size, ButtonsLayout.Size);
+                UiKit.Box(_labels[i].rectTransform, x + ButtonsLayout.LabelX - ButtonsLayout.Size, labelTop, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
             }
             int chat = BattlePortrait.ChatX(width);
-            BattleUi.Box(_chat.rectTransform, chat + PortraitView.ChatInset, top + PortraitView.ChatInset, ButtonsLayout.Small, ButtonsLayout.Small);
-            BattleUi.Box(_chatLabel.rectTransform, chat + ButtonsLayout.LabelX - ButtonsLayout.Size, labelTop, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
-            BattleUi.Box(_settings.rectTransform, BattlePortrait.SettingsX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
+            UiKit.Box(_chat.rectTransform, chat + PortraitView.ChatInset, top + PortraitView.ChatInset, ButtonsLayout.Small, ButtonsLayout.Small);
+            UiKit.Box(_chatLabel.rectTransform, chat + ButtonsLayout.LabelX - ButtonsLayout.Size, labelTop, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
+            UiKit.Box(_settings.rectTransform, BattlePortrait.SettingsX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
         }
 
         void Press(int i)
@@ -107,7 +106,7 @@ namespace Games.UI.Screens
 
         void Paint(int i, bool on, string key = null)
         {
-            Sprite s = BattleUi.Art != null ? BattleUi.Art.Get(key ?? (on ? ButtonsView.Main[i] : ButtonsView.Disabled[i])) : null;
+            Sprite s = BattleArt.Load() != null ? BattleArt.Load().Get(key ?? (on ? ButtonsView.Main[i] : ButtonsView.Disabled[i])) : null;
             if (s != null) _main[i].sprite = s;
             float ink = on ? 1 : ButtonsView.DisabledInk;
             _labels[i].color = new Color(ink, ink, ink, 1);

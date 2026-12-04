@@ -81,8 +81,7 @@ namespace Games.UI.Screens
             {
                 if (_view != null && App.Character != null) _view.ShowHero(App.Character, App.CharacterOptions);
             };
-            _waiting = UiKit.Label("Waiting", hudRoot, NoMap, WorldScreenSpec.WaitingFont, Theme.muted,
-                TextAnchor.MiddleCenter);
+            _waiting = UiKit.Label("Waiting", hudRoot, NoMap, TextStyle.Body(WorldScreenSpec.WaitingFont, Theme.muted, TextAnchor.MiddleCenter));
             UiKit.Stretch(_waiting.rectTransform);
         }
 
@@ -136,7 +135,7 @@ namespace Games.UI.Screens
         {
             MapData map = _pending;
             _pending = null;
-            foreach (Transform child in _viewport) UnityEngine.Object.Destroy(child.gameObject);
+            _viewport.ClearChildren();
             RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, _viewport));
             _view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load(), _remote?.Mobs, WorldSource, _pose);
             if (_view.Body != null) _view.Body.KeyTableCleared = _keys.Clear;
@@ -406,7 +405,7 @@ namespace Games.UI.Screens
         {
             _gateWait?.Drop();
             _regionWait?.Drop();
-            foreach (Transform child in _viewport) UnityEngine.Object.Destroy(child.gameObject);
+            _viewport.ClearChildren();
             _view = null;
             _shownMap = null;
             _pending = null;

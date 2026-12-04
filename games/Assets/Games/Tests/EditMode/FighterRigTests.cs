@@ -3,6 +3,7 @@ using System.Text;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Common;
+using Games.UI;
 using Games.UI.Screens;
 using NUnit.Framework;
 using UnityEngine;
@@ -26,8 +27,8 @@ namespace Games.Tests
             var host = new GameObject("Host", typeof(RectTransform));
             try
             {
-                RectTransform stage = BattleUi.Node(host.transform, "Stage");
-                RectTransform fighters = BattleUi.Node(stage, "Fighters");
+                RectTransform stage = UiKit.Node(host.transform, "Stage");
+                RectTransform fighters = UiKit.Node(stage, "Fighters");
                 var look = new CharacterRecord { name = "test", level = 15 };
                 look.appearance.gender = 1;
                 var me = new FighterView(fighters, new Fighter { Name = "a", Hp = 100, HpMax = 100 }, 232, 420, false, look, null);

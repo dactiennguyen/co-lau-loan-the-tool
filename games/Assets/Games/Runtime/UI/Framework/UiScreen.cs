@@ -80,11 +80,11 @@ namespace Games.UI
         protected RectTransform Card(RectTransform root, string title, string subtitle, float width = UiScreenSpec.Card.Width, float height = UiScreenSpec.Card.Height)
         {
             RectTransform panel = UiKit.Panel("Card", root, new Vector2(width, height), UiScreenSpec.Card.Padding, UiScreenSpec.Card.Spacing);
-            Text t = UiKit.Label("Title", panel, title, UiScreenSpec.Card.TitleFont, Theme.text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Text t = UiKit.Label("Title", panel, title, TextStyle.Heading(UiScreenSpec.Card.TitleFont, Theme.text, TextAnchor.MiddleCenter));
             UiKit.Size(t.gameObject, height: UiScreenSpec.Card.TitleHeight);
             if (!string.IsNullOrEmpty(subtitle))
             {
-                Text s = UiKit.Label("Subtitle", panel, subtitle, UiScreenSpec.Card.SubtitleFont, Theme.muted, TextAnchor.MiddleCenter);
+                Text s = UiKit.Label("Subtitle", panel, subtitle, TextStyle.Body(UiScreenSpec.Card.SubtitleFont, Theme.muted, TextAnchor.MiddleCenter));
                 UiKit.Size(s.gameObject, height: UiScreenSpec.Card.SubtitleHeight);
             }
             UiKit.Spacer(panel, UiScreenSpec.Card.Spacer);
@@ -93,7 +93,7 @@ namespace Games.UI
 
         protected Text Message(Transform parent)
         {
-            Text m = UiKit.Label("Message", parent, "", UiScreenSpec.Message.Font, Theme.danger, TextAnchor.MiddleCenter);
+            Text m = UiKit.Label("Message", parent, "", TextStyle.Body(UiScreenSpec.Message.Font, Theme.danger, TextAnchor.MiddleCenter));
             UiKit.Size(m.gameObject, height: UiScreenSpec.Message.Height);
             return m;
         }

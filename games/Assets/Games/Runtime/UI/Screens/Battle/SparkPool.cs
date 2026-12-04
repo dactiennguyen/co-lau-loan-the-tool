@@ -15,7 +15,7 @@ namespace Games.UI.Screens
 
         public SparkPool(Transform parent, string name, int size, int action, System.Random rng)
         {
-            Root = BattleUi.Node(parent, name);
+            Root = UiKit.Node(parent, name);
             _sparks = new HitSpark[size];
             _views = new SheetView[size];
             _action = action;

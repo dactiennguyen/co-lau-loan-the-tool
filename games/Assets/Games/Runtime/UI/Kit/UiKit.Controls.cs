@@ -114,7 +114,7 @@ namespace Games.UI
         {
             Image circle = Image(action.ToString(), parent, new Color(Theme.primary.r, Theme.primary.g, Theme.primary.b, JoystickSpec.Button.Alpha), Circle);
             circle.rectTransform.sizeDelta = Vector2.one * size;
-            Text t = Label("Label", circle.transform, label, Mathf.RoundToInt(size * JoystickSpec.Button.LabelScale), Theme.primaryText, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Text t = Label("Label", circle.transform, label, TextStyle.Heading(Mathf.RoundToInt(size * JoystickSpec.Button.LabelScale), Theme.primaryText, TextAnchor.MiddleCenter));
             Stretch(t.rectTransform);
             VirtualButton button = circle.gameObject.AddComponent<VirtualButton>();
             button.action = action;

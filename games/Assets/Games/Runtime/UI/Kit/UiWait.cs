@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Common;
-using Games.UI.Screens;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -71,12 +70,12 @@ namespace Games.UI
             UiKit.Stretch(block.rectTransform);
             block.gameObject.AddComponent<UiModal>();
             UiWait w = block.gameObject.AddComponent<UiWait>();
-            Image frame = HudUi.Nine(block.transform, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
+            Image frame = UiKit.Nine(block.transform, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
                 DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder, 0, 0, 0, 0, Edge.C);
             frame.raycastTarget = true;
             w._box = frame.rectTransform;
-            w.Spinner = HudUi.Node(frame.transform, "Spinner", 0, 0, Spec.Spinner, Spec.Spinner);
-            w._label = HudUi.Para(frame.transform, "Label", "", Spec.LabelFont, UiColor.Of(Palette.Navy), true, TextAnchor.UpperCenter,
+            w.Spinner = UiKit.Node(frame.transform, "Spinner", 0, 0, Spec.Spinner, Spec.Spinner);
+            w._label = UiKit.Txt(frame.transform, "Label", "", TextStyle.Heading(Spec.LabelFont, UiColor.Of(Palette.Navy), TextAnchor.UpperCenter).Wrapped(),
                 0, 0, Spec.LabelWidth, 0);
             w.BuildSpinner();
             return w;
@@ -84,7 +83,7 @@ namespace Games.UI
 
         void BuildSpinner()
         {
-            BattleArt art = BattleArt.Load();
+            IFxArt art = UiArt.Battle as IFxArt;
             FxSheet sheet = art != null ? art.Fx(WaitSpinnerSpec.Sheet) : null;
             Texture2D tex = art != null ? art.Picture(WaitSpinnerSpec.Sheet) : null;
             _action = sheet?.Action(WaitSpinnerSpec.Action);
@@ -123,9 +122,9 @@ namespace Games.UI
             float labelH = _label.preferredHeight / HudStageSpec.Scale; // cao chữ đo như pack() của libGDX
             float contentW = Mathf.Max(Spec.Spinner, Spec.LabelWidth);
             float w = contentW + inset * 2, h = Spec.Spinner + Spec.LabelTop + labelH + inset * 2;
-            HudUi.Put(_box, Edge.C, Mathf.Round((HudStageSpec.Width - w) / 2), Mathf.Round((HudStageSpec.Height - h) / 2), w, h);
-            HudUi.Put(Spinner, Edge.TL, inset + (contentW - Spec.Spinner) / 2, inset, Spec.Spinner, Spec.Spinner);
-            HudUi.Put(_label.rectTransform, Edge.TL, inset + (contentW - Spec.LabelWidth) / 2, inset + Spec.Spinner + Spec.LabelTop, Spec.LabelWidth, labelH);
+            UiKit.Put(_box, Edge.C, Mathf.Round((HudStageSpec.Width - w) / 2), Mathf.Round((HudStageSpec.Height - h) / 2), w, h);
+            UiKit.Put(Spinner, Edge.TL, inset + (contentW - Spec.Spinner) / 2, inset, Spec.Spinner, Spec.Spinner);
+            UiKit.Put(_label.rectTransform, Edge.TL, inset + (contentW - Spec.LabelWidth) / 2, inset + Spec.Spinner + Spec.LabelTop, Spec.LabelWidth, labelH);
         }
     }
 }

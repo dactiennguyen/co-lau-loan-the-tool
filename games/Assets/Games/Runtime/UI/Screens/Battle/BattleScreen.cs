@@ -86,12 +86,12 @@ namespace Games.UI.Screens
         {
             ResultDialogView.CloseShown();
             Close();
-            (int w, int h) = BattleUi.StageSize();
+            (int w, int h) = StageSize.Current();
             if (StageWidth > 0) w = StageWidth;
             var rng = new System.Random();
             RectTransform node = UiKit.Stretch(UiKit.Node("Stage", _host));
             _stage = new BattleStage(node, _start, App != null ? App.Character : null, App != null ? App.CharacterOptions : null, w, h, Scale, rng,
-                BattleUi.SafeInset());
+                StageSize.SafeInset());
             _controller = new BattleController(_start, _source, _stage, rng, AutoConfig, _aiMemory);
             _controller.Left += OnLeft;
             _controller.Ended += ClosePick;
@@ -114,9 +114,9 @@ namespace Games.UI.Screens
         internal void Relayout()
         {
             if (_stage == null) return;
-            (int w, int h) = BattleUi.StageSize();
+            (int w, int h) = StageSize.Current();
             if (StageWidth > 0) w = StageWidth;
-            float inset = BattleUi.SafeInset();
+            float inset = StageSize.SafeInset();
             if (_stage.Stale(w, h, Scale, inset)) _stage.Layout(w, h, Scale, inset);
         }
 
@@ -136,7 +136,7 @@ namespace Games.UI.Screens
             }
             _controller = null;
             _stage = null;
-            foreach (Transform child in _host) UnityEngine.Object.Destroy(child.gameObject);
+            _host.ClearChildren();
         }
 
         // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
@@ -177,7 +177,7 @@ namespace Games.UI.Screens
                 _settings.Close();
                 return;
             }
-            (int w, int h) = BattleUi.StageSize();
+            (int w, int h) = StageSize.Current();
             if (StageWidth > 0) w = StageWidth;
             _settings = BattleSettingsPanel.Open(_host, w, h, _stage.Buttons.SettingsButton, () => _settings = null);
         }

@@ -110,7 +110,7 @@ namespace Games.UI.Screens
 
         Text Label(string name, string text)
         {
-            Text t = UiKit.Label(name, _root, text, Mathf.RoundToInt(ChatBubbleSpec.FontSize * _unit), Ink, TextAnchor.UpperCenter);
+            Text t = UiKit.Label(name, _root, text, TextStyle.Body(Mathf.RoundToInt(ChatBubbleSpec.FontSize * _unit), Ink, TextAnchor.UpperCenter));
             if (_font != null) t.font = _font;
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;

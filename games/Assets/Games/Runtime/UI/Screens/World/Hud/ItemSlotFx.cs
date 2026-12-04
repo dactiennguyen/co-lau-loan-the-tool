@@ -24,14 +24,14 @@ namespace Games.UI.Screens
             int tier = SlotFx.Tier(plus), count = SlotFx.Comets(plus);
             if (tier == 0 || count == 0) return null;
             float size = FxSpec.Size * scale, inset = FxSpec.Inset * scale;
-            RectTransform root = HudUi.Node(cell, "SlotFx", inset, inset, size, size);
+            RectTransform root = UiKit.Node(cell, "SlotFx", inset, inset, size, size);
             ItemSlotFx fx = root.gameObject.AddComponent<ItemSlotFx>();
             fx._tier = tier;
             fx._phase = phase;
             fx._count = count;
             fx._unit = size;
-            fx._glow = HudUi.Img(root, "Glow", FxSpec.Glow + tier, 0, 0, size, size);
-            HudUi.Img(root, "Frame", FxSpec.Frame + tier, 0, 0, size, size);
+            fx._glow = UiKit.Img(root, "Glow", FxSpec.Glow + tier, 0, 0, size, size);
+            UiKit.Img(root, "Frame", FxSpec.Frame + tier, 0, 0, size, size);
             Sprite[] frames = CometFrames();
             fx._comets = new Image[count];
             fx._glints = new Image[count];
@@ -46,7 +46,7 @@ namespace Games.UI.Screens
                 fx._comets[i] = comet;
             }
             for (int i = 0; i < count; i++)
-                fx._glints[i] = HudUi.Img(root, "Glint " + i, FxSpec.Glint, 0, 0, FxSpec.GlintSize * scale, FxSpec.GlintSize * scale);
+                fx._glints[i] = UiKit.Img(root, "Glint " + i, FxSpec.Glint, 0, 0, FxSpec.GlintSize * scale, FxSpec.GlintSize * scale);
             fx.Apply(Now());
             return fx;
         }
@@ -85,7 +85,7 @@ namespace Games.UI.Screens
 
         static Sprite[] CometFrames()
         {
-            Sprite src = HudUi.Art != null ? HudUi.Art.Get(FxSpec.Comet) : null;
+            Sprite src = HudArt.Current != null ? HudArt.Current.Get(FxSpec.Comet) : null;
             if (src == null) return null;
             if (_cometFrames != null && _cometSource == src) return _cometFrames;
             Rect r = src.rect;

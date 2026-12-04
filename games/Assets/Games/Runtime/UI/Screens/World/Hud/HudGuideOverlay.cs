@@ -27,7 +27,7 @@ namespace Games.UI.Screens
 
         public HudGuideOverlay(RectTransform parent)
         {
-            _root = HudUi.Fill(parent, "NewbieGuide");
+            _root = UiKit.Fill(parent, "NewbieGuide");
             _block = UiKit.Image("Block", _root, new Color(0, 0, 0, 0));
             UiKit.Stretch(_block.rectTransform);
             _hole = _block.gameObject.AddComponent<HoleFilter>();
@@ -42,14 +42,14 @@ namespace Games.UI.Screens
                 _frame[i] = UiKit.Image("Frame" + i, _root, Spec.Frame);
                 _frame[i].raycastTarget = false;
             }
-            _box = HudUi.Nine(_root, "Box", HudClusterSpec.DimOverlay, HudClusterSpec.DimSlice, 0, 0, 1, 1);
-            _text = HudUi.Para(_root, "Text", "", Spec.TextSize, Color.white, true, TextAnchor.UpperCenter, 0, 0, 1, 1);
+            _box = UiKit.Nine(_root, "Box", HudClusterSpec.DimOverlay, HudClusterSpec.DimSlice, 0, 0, 1, 1);
+            _text = UiKit.Txt(_root, "Text", "", TextStyle.Heading(Spec.TextSize, Color.white, TextAnchor.UpperCenter).Wrapped(), 0, 0, 1, 1);
             _text.raycastTarget = false;
-            _button = HudUi.Nine(_root, "Continue", HudFrameSpec.Button.Blue, HudFrameSpec.Button.Slice, 0, 0, Spec.ButtonW, Spec.ButtonH);
-            _buttonLabel = HudUi.Txt(_button.transform, "Label", Spec.Continue, Spec.TextSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0,
+            _button = UiKit.Nine(_root, "Continue", HudFrameSpec.Button.Blue, HudFrameSpec.Button.Slice, 0, 0, Spec.ButtonW, Spec.ButtonH);
+            _buttonLabel = UiKit.Txt(_button.transform, "Label", Spec.Continue, TextStyle.Heading(Spec.TextSize, Color.white, TextAnchor.MiddleCenter), 0, 0,
                 Spec.ButtonW, Spec.ButtonH);
-            Button b = HudUi.Click(_button, () => Continue?.Invoke());
-            Sprite down = HudUi.Sliced(HudControlsSpec.Action.Down, HudFrameSpec.Button.Slice);
+            Button b = UiKit.Click(_button, () => Continue?.Invoke());
+            Sprite down = UiKit.Sliced(HudControlsSpec.Action.Down, HudFrameSpec.Button.Slice);
             if (down != null)
             {
                 b.transition = Selectable.Transition.SpriteSwap;
@@ -112,8 +112,8 @@ namespace Games.UI.Screens
             float bh = NewbieGuide.BoxHeight(mode, lines);
             (float bx, float by) = NewbieGuide.PlaceBox(target.x, target.y, target.width, target.height, bw, bh, w, h, side);
             BoxRect = new Rect(bx, by, bw, bh);
-            HudUi.Put(_box.rectTransform, bx, by, bw, bh);
-            HudUi.Put(_text.rectTransform, bx + Spec.TextInset, by + Spec.TextInset, bw - 2 * Spec.TextInset, Spec.LineH * lines);
+            UiKit.Put(_box.rectTransform, bx, by, bw, bh);
+            UiKit.Put(_text.rectTransform, bx + Spec.TextInset, by + Spec.TextInset, bw - 2 * Spec.TextInset, Spec.LineH * lines);
             _text.lineSpacing = LineSpacing(_text);
 
             _button.gameObject.SetActive(mode == 1);
@@ -123,7 +123,7 @@ namespace Games.UI.Screens
             if (mode == 1)
             {
                 ButtonRect = new Rect(bx + (bw - Spec.ButtonW) / 2, by + bh - Spec.ButtonBottom - Spec.ButtonH, Spec.ButtonW, Spec.ButtonH);
-                HudUi.Put(_button.rectTransform, ButtonRect);
+                UiKit.Put(_button.rectTransform, ButtonRect);
                 _button.transform.SetAsLastSibling();
             }
             else
@@ -134,7 +134,7 @@ namespace Games.UI.Screens
                 HandMirrored = left + Spec.HandSize > w;
                 HandRect = HandMirrored ? new Rect(cx + Spec.HandDx - Spec.HandSize, top, Spec.HandSize, Spec.HandSize)
                     : new Rect(left, top, Spec.HandSize, Spec.HandSize);
-                HudUi.Put(_hand.rectTransform, HandMirrored ? cx + Spec.HandDx : left, top, Spec.HandSize, Spec.HandSize);
+                UiKit.Put(_hand.rectTransform, HandMirrored ? cx + Spec.HandDx : left, top, Spec.HandSize, Spec.HandSize);
                 _hand.rectTransform.localScale = new Vector3(HandMirrored ? -1 : 1, 1, 1);
                 _shownFrame = -1;
                 Animate();
@@ -170,7 +170,7 @@ namespace Games.UI.Screens
         Sprite[] HandFrames()
         {
             if (_handFrames != null) return _handFrames;
-            Sprite src = HudUi.Art != null ? HudUi.Art.Get(Spec.Hand) : null;
+            Sprite src = HudArt.Current != null ? HudArt.Current.Get(Spec.Hand) : null;
             if (src == null) return null;
             Rect r = src.rect;
             float side = r.width;
@@ -187,7 +187,7 @@ namespace Games.UI.Screens
         {
             bool on = w > 0 && h > 0;
             img.gameObject.SetActive(on);
-            if (on) HudUi.Put(img.rectTransform, x, y, w, h);
+            if (on) UiKit.Put(img.rectTransform, x, y, w, h);
         }
 
         /// <summary>Số dòng của chữ ngắt ở bề rộng <paramref name="width"/> (stage), như <c>GlyphLayout.runs.size</c>.</summary>

@@ -71,14 +71,14 @@ namespace Games.UI.Screens
             RectTransform leftEdge = Group(root, "Left", 0, 0);
             _rightEdge = Group(root, "Right", 1, -width);
             root = _center;
-            _background = BattleUi.Img(root, "Background", _portrait ? BattleViewSpec.Portrait.Backdrop : BattleViewSpec.Background, 0, 0);
+            _background = UiKit.Img(root, "Background", UiArt.Battle, _portrait ? BattleViewSpec.Portrait.Backdrop : BattleViewSpec.Background, 0, 0);
             if (_portrait)
             {
-                _panelFill = BattleUi.Node(root, "Panel Fill");
-                RectTransform strip = BattleUi.Node(root, "Panel Strip");
-                _stripMid = BattleUi.Img(strip, "Mid", BattleViewSpec.Portrait.StripMid, 0, 0);
-                _stripLeft = BattleUi.Img(strip, "Left", BattleViewSpec.Portrait.StripEnd, 0, 0);
-                _stripRight = BattleUi.Img(strip, "Right", BattleViewSpec.Portrait.StripEnd, 0, 0);
+                _panelFill = UiKit.Node(root, "Panel Fill");
+                RectTransform strip = UiKit.Node(root, "Panel Strip");
+                _stripMid = UiKit.Img(strip, "Mid", UiArt.Battle, BattleViewSpec.Portrait.StripMid, 0, 0);
+                _stripLeft = UiKit.Img(strip, "Left", UiArt.Battle, BattleViewSpec.Portrait.StripEnd, 0, 0);
+                _stripRight = UiKit.Img(strip, "Right", UiArt.Battle, BattleViewSpec.Portrait.StripEnd, 0, 0);
                 _stripRight.rectTransform.pivot = new Vector2(0.5f, 1);
                 _stripRight.rectTransform.localScale = new Vector3(-1, 1, 1);
             }
@@ -88,7 +88,7 @@ namespace Games.UI.Screens
             _panels[0] = new SidePanelView(root, 0, 0, false, start.Player, _portrait);
             _panels[1] = new SidePanelView(root, 0, 0, true, start.Opponent, _portrait);
             if (start.Kind == BattleFlowSpec.TimedKind) _panels[1].UseTimeBar();
-            RectTransform fighters = BattleUi.Node(root, "Fighters");
+            RectTransform fighters = UiKit.Node(root, "Fighters");
             (int px, int py) = SpotFor(BattleViewSpec.FighterSlotPlayer, width, height, Cell, by);
             (int ox, int oy) = SpotFor(BattleViewSpec.FighterSlotOpponent, width, height, Cell, by);
             _fighters[0] = new FighterView(fighters, start.Player, px, py, false, look, options, rng);
@@ -97,7 +97,7 @@ namespace Games.UI.Screens
             Rumble.Pulse += (ms, amplitude) => Vibrate?.Invoke(ms, amplitude);
             Sparks = new SparkPool(root, "Hit Sparks", BattleFighterSpec.Spark.Pool, BattleFighterSpec.Spark.Action, rng);
             ManaSparks = new SparkPool(root, "Mana Sparks", BattleFighterSpec.ManaSpark.Pool, BattleFighterSpec.ManaSpark.Action, rng);
-            RectTransform icons = BattleUi.Node(root, "Buff Icons");
+            RectTransform icons = UiKit.Node(root, "Buff Icons");
             Notice = new TurnBannerView(root, "Notice");
             TurnBanner = new TurnBannerView(root, "Turn Banner");
             Effects = new EffectsLayer(root, rng);
@@ -131,31 +131,31 @@ namespace Games.UI.Screens
         {
             if (!_portrait)
             {
-                Vector2 art = BattleUi.Art != null ? BattleUi.Art.Size(BattleViewSpec.Background) : new Vector2(width, height);
+                Vector2 art = BattleArt.Load() != null ? BattleArt.Load().Size(BattleViewSpec.Background) : new Vector2(width, height);
                 (float gx, float gy, float gw, float gh) = BattleGeometry.Cover(width, height, art.x, art.y);
-                BattleUi.Box(_background.rectTransform, gx, gy, gw, gh);
+                UiKit.Box(_background.rectTransform, gx, gy, gw, gh);
                 return;
             }
             (float x, float y, float size) = BattlePortrait.Backdrop(width, boardY);
-            BattleUi.Box(_background.rectTransform, x, y, size, size);
+            UiKit.Box(_background.rectTransform, x, y, size, size);
             int top = BattlePortrait.PanelTop(boardY), tile = BattleViewSpec.Portrait.Tile, n = 0;
             for (int ty = top; ty < height; ty += tile)
                 for (int tx = 0; tx < width; tx += tile, n++)
                 {
-                    if (n == _tiles.Count) _tiles.Add(BattleUi.Img(_panelFill, "Fill", BattleViewSpec.Portrait.PanelFill, 0, 0));
+                    if (n == _tiles.Count) _tiles.Add(UiKit.Img(_panelFill, "Fill", UiArt.Battle, BattleViewSpec.Portrait.PanelFill, 0, 0));
                     _tiles[n].gameObject.SetActive(true);
-                    BattleUi.Box(_tiles[n].rectTransform, tx, ty, tile, tile);
+                    UiKit.Box(_tiles[n].rectTransform, tx, ty, tile, tile);
                 }
             for (int i = n; i < _tiles.Count; i++) _tiles[i].gameObject.SetActive(false);
             float sy = top - BattleViewSpec.Portrait.StripLift;
             int endW = BattleViewSpec.Portrait.StripEndW, stripH = BattleViewSpec.Portrait.StripH;
-            BattleUi.Box(_stripMid.rectTransform, endW, sy, width - 2 * endW, stripH);
-            BattleUi.Box(_stripLeft.rectTransform, 0, sy, endW, stripH);
-            BattleUi.Box(_stripRight.rectTransform, width - endW / 2f, sy, endW, stripH);
+            UiKit.Box(_stripMid.rectTransform, endW, sy, width - 2 * endW, stripH);
+            UiKit.Box(_stripLeft.rectTransform, 0, sy, endW, stripH);
+            UiKit.Box(_stripRight.rectTransform, width - endW / 2f, sy, endW, stripH);
         }
 
         // docs/app/battle-fighters.md#rung-màn-khi-đòn-nặng
-        public static Vector2 CenterAt(int width) => new Vector2(-width / 2f * BattleUi.Scale, 0);
+        public static Vector2 CenterAt(int width) => new Vector2(-width / 2f * HudStageSpec.Scale, 0);
 
         public bool Stale(int width, int height, int scalePercent, float safeInset) =>
             width != Width || height != Height || scalePercent != _scale || !Mathf.Approximately(safeInset, _inset) || HudPrefs.NoticeScale != _notice;
@@ -167,7 +167,7 @@ namespace Games.UI.Screens
             _scale = scalePercent;
             _inset = safeInset;
             _center.anchoredPosition = CenterAt(width);
-            _rightEdge.anchoredPosition = new Vector2(-width * BattleUi.Scale, 0);
+            _rightEdge.anchoredPosition = new Vector2(-width * HudStageSpec.Scale, 0);
             Cell = CellFor(width, height, scalePercent, safeInset);
             (int bx, int by) = OriginFor(width, height, Cell);
             LayoutBackdrop(width, height, by);
@@ -202,7 +202,7 @@ namespace Games.UI.Screens
             g.anchorMin = g.anchorMax = new Vector2(anchorX, 1);
             g.pivot = new Vector2(0, 1);
             g.sizeDelta = Vector2.zero;
-            g.anchoredPosition = new Vector2(shift * BattleUi.Scale, 0);
+            g.anchoredPosition = new Vector2(shift * HudStageSpec.Scale, 0);
             return g;
         }
 
@@ -236,7 +236,7 @@ namespace Games.UI.Screens
         {
             Shake.Step();
             Rumble.Step();
-            _center.anchoredPosition = CenterAt(Width) + new Vector2(Shake.X * BattleUi.Scale, -Shake.Y * BattleUi.Scale);
+            _center.anchoredPosition = CenterAt(Width) + new Vector2(Shake.X * HudStageSpec.Scale, -Shake.Y * HudStageSpec.Scale);
             LastSteps = Pacer.Next();
             int pieceSteps = pacedPieces ? LastSteps : 1;
             for (int i = 0; i < pieceSteps; i++) Board.StepPieces();

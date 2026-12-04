@@ -243,8 +243,7 @@ namespace Games.UI.Screens
         Text Label(string name, Transform parent, string text, float size, TextAnchor align, bool heavy, Color color)
         {
             Font font = heavy ? _bold : _regular;
-            Text t = UiKit.Label(name, parent, text, Mathf.RoundToInt(size * _unit), color, align,
-                font == null && heavy ? FontStyle.Bold : FontStyle.Normal);
+            Text t = UiKit.Label(name, parent, text, new TextStyle(Mathf.RoundToInt(size * _unit), color, font == null && heavy, align));
             if (font != null) t.font = font;
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;

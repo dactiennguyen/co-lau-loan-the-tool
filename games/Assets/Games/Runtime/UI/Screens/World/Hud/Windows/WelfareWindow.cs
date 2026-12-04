@@ -29,7 +29,7 @@ namespace Games.UI.Screens
             if (portrait)
             {
                 // docs/remake/portrait-mode.md#phúc-lợi: toàn màn, toạ độ stage dọc thật (sqf.d(FF), sqf.b/c(Batch)).
-                w = HudUi.Node(root, "Window", 0, 0, sw, sh);
+                w = UiKit.Node(root, "Window", 0, 0, sw, sh);
                 frameRect = WelfarePortrait.Frame(sw, sh);
                 plateRect = WelfarePortrait.Plate(sw);
                 titleRect = new Rect(0, WelfarePortrait.TitleMid - WelfarePortrait.PlateTop - WelfarePortrait.TitleH / 2, plateRect.width, WelfarePortrait.TitleH);
@@ -37,48 +37,36 @@ namespace Games.UI.Screens
             }
             else
             {
-                RectTransform fit = HudUi.Fill(root, "Fit");
+                RectTransform fit = UiKit.Fill(root, "Fit");
                 fit.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
-                w = HudUi.Node(fit, "Window", CheckinWindowSpec.Box, Edge.C);
+                w = UiKit.Node(fit, "Window", CheckinWindowSpec.Box, Edge.C);
             }
-            Image frame = HudUi.Nine(w, "Frame", HudWelfareSpec.Frame, portrait ? WelfarePortrait.FrameSlice : HudWelfareSpec.FrameSlice, frameRect);
+            Image frame = UiKit.Nine(w, "Frame", HudWelfareSpec.Frame, portrait ? WelfarePortrait.FrameSlice : HudWelfareSpec.FrameSlice, frameRect);
             frame.raycastTarget = true;
-            Image plate = HudUi.Img(w, "TitlePlate", HudWelfareSpec.TitlePlum, plateRect);
-            Text title = HudUi.Txt(plate.transform, "Title", L.T("welfare.title.checkin"), CheckinWindowSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, titleRect,
-                Edge.TL, HudFontSpec.Outline, Color.black);
-            Image close = HudUi.Img(w, "Close", HudWelfareSpec.Close, closeRect);
-            HudUi.Click(close, Close);
+            Image plate = UiKit.Img(w, "TitlePlate", HudWelfareSpec.TitlePlum, plateRect);
+            Text title = UiKit.Txt(plate.transform, "Title", L.T("welfare.title.checkin"), TextStyle.Heading(CheckinWindowSpec.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), titleRect);
+            Image close = UiKit.Img(w, "Close", HudWelfareSpec.Close, closeRect);
+            UiKit.Click(close, Close);
 
-            RectTransform page = portrait ? WelfarePortraitPage(w, sw, sh) : HudUi.Node(w, "Page", CheckinWindowSpec.Page);
+            RectTransform page = portrait ? WelfarePortraitPage(w, sw, sh) : UiKit.Node(w, "Page", CheckinWindowSpec.Page);
             string[] names =
             {
                 L.T("welfare.tab.online"), L.T("welfare.tab.thanks"), L.T("welfare.tab.group_buy"), L.T("welfare.tab.checkin"),
                 L.T("welfare.tab.giftcode"), L.T("welfare.tab.first_charge"),
             };
             string[] icons = CheckinWindowSpec.TabIcons;
-            var tabs = new Image[CheckinWindowSpec.TabCount];
+            TabStrip tabs = null;
             int shown = -1;
             void Show(int k, bool refill)
             {
                 // Vẽ lại vì dữ liệu server đổi: giữ chỗ cuộn dọc của trang (lịch Điểm danh nằm dưới phần cuộn).
                 ScrollRect old = refill ? page.Find("Scroll")?.GetComponent<ScrollRect>() : null;
                 float keep = old != null ? old.verticalNormalizedPosition : 1;
-                var gone = new List<Transform>();
-                foreach (Transform child in page) gone.Add(child);
-                foreach (Transform child in gone)
-                {
-                    child.SetParent(null, false); // ra khỏi trang ngay: Find bên dưới chỉ thấy phần vừa dựng
-                    if (Application.isPlaying) UnityEngine.Object.Destroy(child.gameObject);
-                    else UnityEngine.Object.DestroyImmediate(child.gameObject); // test EditMode, UiMock
-                }
+                // Ra khỏi trang ngay: Find bên dưới chỉ thấy phần vừa dựng; test EditMode, UiMock huỷ ngay.
+                page.ClearChildren(detach: true, immediateOutsidePlay: true);
                 shown = k;
                 title.text = WelfareTitle(k, names, title.transform.parent);
-                for (int j = 0; j < CheckinWindowSpec.TabCount; j++)
-                {
-                    tabs[j].sprite = HudUi.Art != null ? HudUi.Art.Get(j == k ? CheckinWindowSpec.TabOn : CheckinWindowSpec.Tab) : null;
-                    if (portrait) WelfarePortraitTab(tabs[j], j, j == k, sw);
-                    WelfareTabLabel(tabs[j], j == k);
-                }
+                tabs.Select(k);
                 if (k == CheckinWindowSpec.CheckinTab && portrait) CheckinPortrait(page, s, WelfareCheckIn(page));
                 else if (k == CheckinWindowSpec.CheckinTab) Checkin(page, s, WelfareCheckIn(page));
                 else if (portrait) WelfareTabPortrait(k, page, s, _hud.Character != null ? _hud.Character.level : 0);
@@ -91,16 +79,23 @@ namespace Games.UI.Screens
                 // Hiện tab Online hay Điểm danh thì xin tiến độ (sqc.a(I,Z) 0x2eca7d4 gọi sqab.b(); sql.b() → sqy.b() → c2s/1239).
                 if (!refill && (k == CheckinWindowSpec.CheckinTab || k == OnlineTab)) _hud.WelfareOpened();
             }
-            for (int i = 0; i < CheckinWindowSpec.TabCount; i++)
+            Image MakeTab(int i, Action click)
             {
-                int k = i;
-                tabs[i] = HudUi.Img(w, names[i], i == CheckinWindowSpec.CheckinTab ? CheckinWindowSpec.TabOn : CheckinWindowSpec.Tab, CheckinWindowSpec.TabX,
+                Image tab = UiKit.Img(w, names[i], i == CheckinWindowSpec.CheckinTab ? CheckinWindowSpec.TabOn : CheckinWindowSpec.Tab, CheckinWindowSpec.TabX,
                     CheckinWindowSpec.TabY + CheckinWindowSpec.TabStep * i, CheckinWindowSpec.TabW, CheckinWindowSpec.TabH);
-                HudUi.Img(tabs[i].transform, "Icon", icons[i], CheckinWindowSpec.TabIcon);
-                HudUi.Txt(tabs[i].transform, "Label", names[i], CheckinWindowSpec.TabLabelSize, Color.white, true, TextAnchor.MiddleCenter, CheckinWindowSpec.TabLabel);
-                if (portrait) WelfarePortraitTab(tabs[i], i, i == CheckinWindowSpec.CheckinTab, sw);
-                HudUi.Click(tabs[i], () => Show(k, false));
+                UiKit.Img(tab.transform, "Icon", icons[i], CheckinWindowSpec.TabIcon);
+                UiKit.Txt(tab.transform, "Label", names[i], TextStyle.Heading(CheckinWindowSpec.TabLabelSize, Color.white, TextAnchor.MiddleCenter), CheckinWindowSpec.TabLabel);
+                if (portrait) WelfarePortraitTab(tab, i, i == CheckinWindowSpec.CheckinTab, sw);
+                UiKit.Click(tab, click);
+                return tab;
             }
+            void PaintTab(Image tab, int j, bool on)
+            {
+                tab.sprite = HudArt.Current != null ? HudArt.Current.Get(on ? CheckinWindowSpec.TabOn : CheckinWindowSpec.Tab) : null;
+                if (portrait) WelfarePortraitTab(tab, j, on, sw);
+                WelfareTabLabel(tab, on);
+            }
+            tabs = new TabStrip(CheckinWindowSpec.TabCount, MakeTab, PaintTab, k => Show(k, false), selectOnClick: false);
             // Chưa có nạp (HudState.TopUpEnabled): ẩn tab "Nạp đầu", tab cuối nên các tab khác không dời.
             tabs[CheckinWindowSpec.FirstChargeTab].gameObject.SetActive(s.TopUpEnabled);
             GameObject dot;
@@ -109,10 +104,10 @@ namespace Games.UI.Screens
                 // sqf.c(Batch): tab có chấm (sqc.a(I)Z) vẽ ảnh sqk.H 18 × 18 ở (mép phải ô tab đang vẽ − 20, đỉnh hàng + 2). Bản làm lại có
                 // một cờ chấm (s2c/1279), đặt ở tab Điểm danh.
                 Image tab = tabs[CheckinWindowSpec.CheckinTab];
-                dot = HudUi.Img(tab.transform, "Dot", HudClusterSpec.BadgeDot, 0, 0, WelfarePortrait.DotSize, WelfarePortrait.DotSize).gameObject;
+                dot = UiKit.Img(tab.transform, "Dot", HudClusterSpec.BadgeDot, 0, 0, WelfarePortrait.DotSize, WelfarePortrait.DotSize).gameObject;
                 WelfarePortraitTab(tab, CheckinWindowSpec.CheckinTab, true, sw);
             }
-            else dot = HudUi.Img(w, "Dot", HudClusterSpec.BadgeDot, CheckinWindowSpec.DotRect).gameObject;
+            else dot = UiKit.Img(w, "Dot", HudClusterSpec.BadgeDot, CheckinWindowSpec.DotRect).gameObject;
             dot.SetActive(s.WelfareDot);
             _welfareRefill = () =>
             {
@@ -132,15 +127,15 @@ namespace Games.UI.Screens
         static void WelfarePortraitTab(Image tab, int i, bool on, float stageW)
         {
             Rect r = WelfarePortrait.Tab(i, stageW), at = on ? WelfarePortrait.On(r) : r;
-            HudUi.Put(tab.rectTransform, Edge.TL, at.x, at.y, at.width, at.height);
+            UiKit.Put(tab.rectTransform, Edge.TL, at.x, at.y, at.width, at.height);
             float dx = r.x - at.x, dy = r.y - at.y;
             if (tab.transform.Find("Icon") is RectTransform icon)
-                HudUi.Put(icon, Edge.TL, dx + WelfarePortrait.IconDx, dy + (on ? WelfarePortrait.IconOnDy : WelfarePortrait.IconDy), WelfarePortrait.IconSize,
+                UiKit.Put(icon, Edge.TL, dx + WelfarePortrait.IconDx, dy + (on ? WelfarePortrait.IconOnDy : WelfarePortrait.IconDy), WelfarePortrait.IconSize,
                     WelfarePortrait.IconSize);
             if (tab.transform.Find("Dot") is RectTransform dot)
-                HudUi.Put(dot, Edge.TL, at.width - WelfarePortrait.DotRight, dy + WelfarePortrait.DotDy, WelfarePortrait.DotSize, WelfarePortrait.DotSize);
+                UiKit.Put(dot, Edge.TL, at.width - WelfarePortrait.DotRight, dy + WelfarePortrait.DotDy, WelfarePortrait.DotSize, WelfarePortrait.DotSize);
             if (tab.transform.Find("Label") is RectTransform label)
-                HudUi.Put(label, Edge.TL, dx + WelfarePortrait.LabelDx - WelfarePortrait.LabelW / 2, dy + WelfarePortrait.LabelDy - WelfarePortrait.LabelH / 2,
+                UiKit.Put(label, Edge.TL, dx + WelfarePortrait.LabelDx - WelfarePortrait.LabelW / 2, dy + WelfarePortrait.LabelDy - WelfarePortrait.LabelH / 2,
                     WelfarePortrait.LabelW, WelfarePortrait.LabelH);
         }
 
@@ -150,11 +145,11 @@ namespace Games.UI.Screens
         RectTransform WelfarePortraitPage(RectTransform w, float sw, float sh)
         {
             Rect view = WelfarePortrait.View(CheckinWindowSpec.TabCount, sw, sh);
-            RectTransform clip = HudUi.Node(w, "PageClip", view);
+            RectTransform clip = UiKit.Node(w, "PageClip", view);
             clip.gameObject.AddComponent<RectMask2D>();
             _welfareScroll = new Rect(WelfareSpec.Scroll.x, WelfareSpec.Scroll.y, WelfareSpec.Scroll.width, view.height);
             _welfarePageW = view.width;
-            return HudUi.Node(clip, "Page", 0, -WelfareSpec.Scroll.y, CheckinWindowSpec.Page.width, WelfareSpec.Scroll.y + view.height);
+            return UiKit.Node(clip, "Page", 0, -WelfareSpec.Scroll.y, CheckinWindowSpec.Page.width, WelfareSpec.Scroll.y + view.height);
         }
 
         // docs/remake/portrait-mode.md#phúc-lợi: trang Điểm danh khi dọc (com.g.g.sql giả lập, HudCheckinSpec.Portrait).
@@ -163,18 +158,18 @@ namespace Games.UI.Screens
             Rect view = new Rect(0, _welfareScroll.y, CheckinP.W, _welfareScroll.height);
             RectTransform c = Scroll(page, "Scroll", view, out _);
             ContentHeight(c, Mathf.Max(view.height, CheckinP.ContentH));
-            void Trough(string name, Rect r) => HudUi.Nine(c, name, WelfareSpec.Trough, CheckinP.TroughSlice, r);
+            void Trough(string name, Rect r) => UiKit.Nine(c, name, WelfareSpec.Trough, CheckinP.TroughSlice, r);
             void Plate(string name, string text, float y)
             {
                 float x = (CheckinP.W - CheckinP.LabelW) / 2;
-                Image plate = HudUi.Nine(c, name, WelfareSpec.Header.Gold, CheckinP.LabelSlice, x, y, CheckinP.LabelW, CheckinP.LabelH);
-                HudUi.Txt(plate.transform, "Text", text, WelfareSpec.Header.TextSize, GiftInk, true, TextAnchor.MiddleCenter, 0, 0, CheckinP.LabelW, CheckinP.LabelH);
+                Image plate = UiKit.Nine(c, name, WelfareSpec.Header.Gold, CheckinP.LabelSlice, x, y, CheckinP.LabelW, CheckinP.LabelH);
+                UiKit.Txt(plate.transform, "Text", text, TextStyle.Heading(WelfareSpec.Header.TextSize, GiftInk, TextAnchor.MiddleCenter), 0, 0, CheckinP.LabelW, CheckinP.LabelH);
             }
             void Say(string name, string text, float size, Color color, TextAnchor align, float x, float mid, float outline = 0)
             {
                 const float tw = WelfareSpec.Calendar.TextW, th = WelfareSpec.Calendar.TextH;
                 float left = align == TextAnchor.MiddleLeft ? x : x - tw / 2;
-                HudUi.Txt(c, name, text, size, color, true, align, left, mid - th / 2, tw, th, Edge.TL, outline, Color.black);
+                UiKit.Txt(c, name, text, TextStyle.Heading(size, color, align).Outlined(outline), left, mid - th / 2, tw, th);
             }
 
             Trough("Calendar", CheckinP.Calendar);
@@ -183,9 +178,9 @@ namespace Games.UI.Screens
 
             Plate("TodayLabel", L.T("welfare.checkin.today"), CheckinP.Today.y + CheckinP.LabelInset);
             Rect card = CheckinP.DayCard;
-            HudUi.Img(c, "DayCard", s.CheckedIn ? WelfareSpec.Card.Done : WelfareSpec.Card.On, card);
+            UiKit.Img(c, "DayCard", s.CheckedIn ? WelfareSpec.Card.Done : WelfareSpec.Card.On, card);
             Say("Day", L.F("welfare.checkin.day", ("day", s.CheckinDay)), WelfareSpec.Header.TextSize, GiftDark, TextAnchor.MiddleCenter, card.x + card.width / 2, CheckinP.DayTextMid);
-            HudUi.Img(c, "Chest", HudCheckinSpec.Chest, CheckinP.Chest);
+            UiKit.Img(c, "Chest", HudCheckinSpec.Chest, CheckinP.Chest);
             Say("Can", L.T("welfare.checkin.can_claim"), HudCheckinSpec.CanSize, GiftAccent, TextAnchor.MiddleCenter, CheckinP.Can.x, CheckinP.Can.y);
             for (int i = 0; i < WelfareSpec.Checkin.Rewards; i++)
             {
@@ -202,16 +197,16 @@ namespace Games.UI.Screens
             int goal = WelfareSpec.Calendar.MonthGoal, step = WelfareSpec.Calendar.MarkStep;
             Say("MonthTitle", L.T("welfare.checkin.month_goal"), WelfareSpec.Header.TextSize, GiftInk, TextAnchor.MiddleLeft, CheckinP.MonthTitle.x, CheckinP.MonthTitle.y);
             Rect bar = CheckinP.Bar;
-            HudUi.Nine(c, "MonthBar", CheckinP.BarTrack, CheckinP.BarSlice, bar);
+            UiKit.Nine(c, "MonthBar", CheckinP.BarTrack, CheckinP.BarSlice, bar);
             float fill = (bar.width - 2 * CheckinP.FillInset) * Mathf.Clamp01((float)done / goal);
-            if (fill > 0) HudUi.Nine(c, "MonthFill", CheckinP.BarFill, CheckinP.FillSlice, bar.x + CheckinP.FillInset, bar.y + CheckinP.FillInset, fill, CheckinP.FillH);
+            if (fill > 0) UiKit.Nine(c, "MonthFill", CheckinP.BarFill, CheckinP.FillSlice, bar.x + CheckinP.FillInset, bar.y + CheckinP.FillInset, fill, CheckinP.FillH);
             Say("MonthBarText", L.F("welfare.checkin.month_bar", ("done", done), ("goal", goal)), HudCheckinSpec.CanSize, Color.white, TextAnchor.MiddleCenter, bar.x + bar.width / 2, CheckinP.BarTextMid,
                 HudFontSpec.Outline);
             for (int days = step; days <= goal; days += step)
             {
                 bool big = days == goal;
                 Rect r = CheckinP.ChestAt(days, goal, big);
-                HudUi.Img(c, "Mark Chest " + days, big ? CheckinP.ChestBig : CheckinP.ChestSmall, r);
+                UiKit.Img(c, "Mark Chest " + days, big ? CheckinP.ChestBig : CheckinP.ChestSmall, r);
                 Say("Mark " + days, L.F("welfare.checkin.mark_days", ("days", days)), HudCheckinSpec.CanSize, GiftBrown, TextAnchor.MiddleCenter, r.x + r.width / 2, CheckinP.MarkMid);
             }
 
@@ -226,12 +221,12 @@ namespace Games.UI.Screens
                 float x = CheckinP.DayX + CheckinP.DayStep * (cell % 7), y = CheckinP.DayY + CheckinP.DayStep * (cell / 7);
                 bool checkedDay = (s.CheckinMask & (1 << (d - 1))) != 0;
                 bool missed = !checkedDay && d < s.CheckinDay, today = d == s.CheckinDay;
-                HudUi.Nine(c, "Cell " + d, today ? CheckinP.TodayArt : missed ? CheckinP.MissedArt : CheckinP.CellArt, CheckinP.CellSlice, x, y, CheckinP.DaySize,
+                UiKit.Nine(c, "Cell " + d, today ? CheckinP.TodayArt : missed ? CheckinP.MissedArt : CheckinP.CellArt, CheckinP.CellSlice, x, y, CheckinP.DaySize,
                     CheckinP.DaySize);
                 Say("Day " + d, d.ToString(), HudCheckinSpec.CanSize, missed ? GiftGray : GiftInk, TextAnchor.MiddleLeft, x + CheckinP.DayTextDx,
                     y + CheckinP.DayTextDy);
                 if (checkedDay)
-                    HudUi.Img(c, "Check " + d, CheckinP.Check, x + CheckinP.CheckDx, y + CheckinP.CheckDx, CheckinP.CheckSize, CheckinP.CheckSize);
+                    UiKit.Img(c, "Check " + d, CheckinP.Check, x + CheckinP.CheckDx, y + CheckinP.CheckDx, CheckinP.CheckSize, CheckinP.CheckSize);
             }
             Say("Summary", L.F("welfare.checkin.summary", ("done", done), ("days", s.CheckinDaysInMonth)), HudCheckinSpec.CanSize, GiftInk, TextAnchor.MiddleLeft, CheckinP.Summary.x,
                 CheckinP.Summary.y);
@@ -278,22 +273,22 @@ namespace Games.UI.Screens
         void Checkin(RectTransform page, HudState s, Action checkIn)
         {
             page = CheckinScroll(page);
-            HudUi.Nine(page, "Trough", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, HudCheckinSpec.TroughRect);
-            Image label = HudUi.Img(page, "Today", HudWelfareSpec.Header.Gold, HudCheckinSpec.Today);
-            HudUi.Txt(label.transform, "Text", L.T("welfare.checkin.today"), HudCheckinSpec.TitleSize, UiColor.Of(Palette.Gift.Ink), true, TextAnchor.MiddleCenter,
+            UiKit.Nine(page, "Trough", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, HudCheckinSpec.TroughRect);
+            Image label = UiKit.Img(page, "Today", HudWelfareSpec.Header.Gold, HudCheckinSpec.Today);
+            UiKit.Txt(label.transform, "Text", L.T("welfare.checkin.today"), TextStyle.Heading(HudCheckinSpec.TitleSize, UiColor.Of(Palette.Gift.Ink), TextAnchor.MiddleCenter),
                 HudCheckinSpec.TodayText);
-            HudUi.Img(page, "DayCard", s.CheckedIn ? HudWelfareSpec.Card.Done : HudWelfareSpec.Card.On, HudCheckinSpec.DayCard);
-            HudUi.Txt(page, "Day", L.F("welfare.checkin.day", ("day", s.CheckinDay)), HudCheckinSpec.TitleSize, UiColor.Of(Palette.Gift.Dark), true, TextAnchor.MiddleCenter,
+            UiKit.Img(page, "DayCard", s.CheckedIn ? HudWelfareSpec.Card.Done : HudWelfareSpec.Card.On, HudCheckinSpec.DayCard);
+            UiKit.Txt(page, "Day", L.F("welfare.checkin.day", ("day", s.CheckinDay)), TextStyle.Heading(HudCheckinSpec.TitleSize, UiColor.Of(Palette.Gift.Dark), TextAnchor.MiddleCenter),
                 HudCheckinSpec.Day);
-            HudUi.Img(page, "Chest", HudCheckinSpec.Chest, HudCheckinSpec.ChestRect);
-            HudUi.Txt(page, "Can", L.T("welfare.checkin.can_claim"), HudCheckinSpec.CanSize, UiColor.Of(Palette.Gift.Accent), true, TextAnchor.MiddleCenter,
+            UiKit.Img(page, "Chest", HudCheckinSpec.Chest, HudCheckinSpec.ChestRect);
+            UiKit.Txt(page, "Can", L.T("welfare.checkin.can_claim"), TextStyle.Heading(HudCheckinSpec.CanSize, UiColor.Of(Palette.Gift.Accent), TextAnchor.MiddleCenter),
                 HudCheckinSpec.Can);
             CheckinCells(page, s);
             Rect b = HudCheckinSpec.ButtonRect;
             GiftBtn(page, s.CheckedIn ? L.T("welfare.checkin.done") : L.T("welfare.checkin.button"), s.CheckedIn ? HudCheckinSpec.ButtonDisabled : HudWelfareSpec.Button.Yellow, false,
                 b.x, b.y, b.width, b.height, checkIn);
-            HudUi.Nine(page, "Month", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, HudCheckinSpec.Month);
-            HudUi.Txt(page, "MonthLabel", L.T("welfare.checkin.month_goal"), HudCheckinSpec.TitleSize, UiColor.Of(Palette.Gift.Ink), true, TextAnchor.MiddleLeft,
+            UiKit.Nine(page, "Month", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, HudCheckinSpec.Month);
+            UiKit.Txt(page, "MonthLabel", L.T("welfare.checkin.month_goal"), TextStyle.Heading(HudCheckinSpec.TitleSize, UiColor.Of(Palette.Gift.Ink), TextAnchor.MiddleLeft),
                 HudCheckinSpec.MonthLabel);
             CheckinCalendar(page, s);
         }
@@ -307,7 +302,7 @@ namespace Games.UI.Screens
         static string WelfareTitle(int tab, string[] names, Transform plateHost = null)
         {
             if (plateHost != null && plateHost.GetComponent<Image>() is Image plate)
-                HudUi.SetSprite(plate, tab == 0 ? WelfareSpec.TitleOrange : WelfareSpec.TitlePlum);
+                UiKit.SetSprite(plate, tab == 0 ? WelfareSpec.TitleOrange : WelfareSpec.TitlePlum);
             return tab switch
             {
                 0 => L.T("welfare.title.online"),
@@ -351,11 +346,10 @@ namespace Games.UI.Screens
 
         static Button GiftBtn(Transform parent, string label, string key, bool dim, float x, float y, float w, float h, Action click)
         {
-            Image bg = HudUi.Nine(parent, label, key, WelfareSpec.Button.Slice, x, y, w, h);
+            Image bg = UiKit.Nine(parent, label, key, WelfareSpec.Button.Slice, x, y, w, h);
             if (dim) bg.color = HudColorSpec.Gdx.Gray;
-            HudUi.Txt(bg.transform, "Label", label, WelfareSpec.Button.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL,
-                HudFontSpec.Outline, Color.black);
-            return HudUi.Click(bg, click);
+            UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(WelfareSpec.Button.FontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, w, h);
+            return UiKit.Click(bg, click);
         }
 
         static Button GiftBtn(Transform parent, string label, bool enabled, float x, float y, float w, float h, Action click) =>
@@ -374,37 +368,36 @@ namespace Games.UI.Screens
             Image cell = Card(parent, name, HudCommonSpec.RowCard, x, y, size, size);
             Image icon = null;
             if (r.Icon >= 0)
-                icon = HudUi.Img(cell.transform, "Icon", ItemArtSpec.KeyPrefix + r.Icon, size * WelfareSpec.Cell.IconInset,
+                icon = UiKit.Img(cell.transform, "Icon", ItemArtSpec.KeyPrefix + r.Icon, size * WelfareSpec.Cell.IconInset,
                     size * WelfareSpec.Cell.IconInset, size * WelfareSpec.Cell.IconScale, size * WelfareSpec.Cell.IconScale);
             else
-                HudUi.Para(cell.transform, "Name", r.Name, HudListSpec.ItemCell.NameSize, Muted, false, TextAnchor.MiddleCenter, HudListSpec.ItemCell.NamePad,
+                UiKit.Txt(cell.transform, "Name", r.Name, TextStyle.Body(HudListSpec.ItemCell.NameSize, Muted, TextAnchor.MiddleCenter).Wrapped(), HudListSpec.ItemCell.NamePad,
                     HudListSpec.ItemCell.NamePad, size - 2 * HudListSpec.ItemCell.NamePad, size - 2 * HudListSpec.ItemCell.NamePad);
             if (dim)
             {
                 cell.color = UiColor.Of(HudColorSpec.GiftLockedCell);
                 if (icon != null) icon.color = WelfareSpec.Colors.DimIcon;
             }
-            HudUi.Txt(cell.transform, "Qty", ShortQty(r.Quantity), HudListSpec.ItemCell.QuantitySize, dim ? UiColor.Of(HudColorSpec.GiftDimQuantity) : Color.white,
-                true, TextAnchor.LowerRight, 0, 0, size - WelfareSpec.Cell.QuantityInsetX, size, Edge.TL, HudFontSpec.Outline, Color.black);
-            if (r.Locked) HudUi.Img(cell.transform, "Lock", HudListSpec.ItemCell.Lock, HudListSpec.ItemCell.LockRect);
+            UiKit.Txt(cell.transform, "Qty", ShortQty(r.Quantity), TextStyle.Heading(HudListSpec.ItemCell.QuantitySize, dim ? UiColor.Of(HudColorSpec.GiftDimQuantity) : Color.white, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), 0, 0, size - WelfareSpec.Cell.QuantityInsetX, size);
+            if (r.Locked) UiKit.Img(cell.transform, "Lock", HudListSpec.ItemCell.Lock, HudListSpec.ItemCell.LockRect);
         }
 
         static Image GiftCard(Transform parent, string name, HudState.Milestone m, string label, bool locked, float x, float y, float w, float h,
             float cellTop, bool goldLabel = false)
         {
             string key = locked ? WelfareSpec.Card.Lock : m.State == 2 ? WelfareSpec.Card.Done : m.State == 1 ? WelfareSpec.Card.On : WelfareSpec.Card.Off;
-            Image card = HudUi.Img(parent, name, key, x, y, w, h);
+            Image card = UiKit.Img(parent, name, key, x, y, w, h);
             float ly = h * WelfareSpec.Card.LabelRatio;
             Color labelInk = !locked && m.State == 1 ? GiftDark : GiftCardInk;
             if (goldLabel)
             {
-                HudUi.Txt(card.transform, "Label", label, WelfareSpec.Card.LabelSize, labelInk, true, TextAnchor.MiddleRight, 0, ly - WelfareSpec.Card.LabelRise,
+                UiKit.Txt(card.transform, "Label", label, TextStyle.Heading(WelfareSpec.Card.LabelSize, labelInk, TextAnchor.MiddleRight), 0, ly - WelfareSpec.Card.LabelRise,
                     w / 2 + WelfareSpec.Card.GoldLabelPad, WelfareSpec.Card.LabelH);
-                HudUi.Img(card.transform, "Gold", HudCommonSpec.Gold, w / 2 + WelfareSpec.Card.GoldX, ly - WelfareSpec.Card.GoldRise, WelfareSpec.Card.GoldW,
+                UiKit.Img(card.transform, "Gold", HudCommonSpec.Gold, w / 2 + WelfareSpec.Card.GoldX, ly - WelfareSpec.Card.GoldRise, WelfareSpec.Card.GoldW,
                     WelfareSpec.Card.GoldH);
             }
             else
-                HudUi.Txt(card.transform, "Label", label, WelfareSpec.Card.LabelSize, labelInk, true, TextAnchor.MiddleCenter, 0, ly - WelfareSpec.Card.LabelRise,
+                UiKit.Txt(card.transform, "Label", label, TextStyle.Heading(WelfareSpec.Card.LabelSize, labelInk, TextAnchor.MiddleCenter), 0, ly - WelfareSpec.Card.LabelRise,
                     w, WelfareSpec.Card.LabelH);
             bool dim = locked || m.State == 2;
             int n = m.Rewards.Count;
@@ -421,8 +414,8 @@ namespace Games.UI.Screens
                 float bw = w * WelfareSpec.Card.NoteRatio, by = cellTop + step * ((n + perRow - 1) / perRow) + WelfareSpec.Card.NoteGap;
                 Image box = UiKit.Image("Note", card.transform, WelfareSpec.Colors.NoteBox);
                 box.raycastTarget = false;
-                HudUi.Put(box.rectTransform, (w - bw) / 2, by, bw, WelfareSpec.Card.NoteH);
-                HudUi.Para(box.transform, "Text", m.Note, WelfareSpec.Card.NoteSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, bw, WelfareSpec.Card.NoteH);
+                UiKit.Put(box.rectTransform, (w - bw) / 2, by, bw, WelfareSpec.Card.NoteH);
+                UiKit.Txt(box.transform, "Text", m.Note, TextStyle.Heading(WelfareSpec.Card.NoteSize, Color.white, TextAnchor.MiddleCenter).Wrapped(), 0, 0, bw, WelfareSpec.Card.NoteH);
             }
             return card;
         }
@@ -437,8 +430,8 @@ namespace Games.UI.Screens
         static RectTransform CardRow(Transform parent, string name, float x, float y, float w, float h, float contentW)
         {
             const float inset = WelfareSpec.RowInset;
-            HudUi.Nine(parent, name + " Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, x, y, w, h);
-            RectTransform view = HudUi.Node(parent, name, x + inset, y, w - 2 * inset, h);
+            UiKit.Nine(parent, name + " Bg", WelfareSpec.Trough, WelfareSpec.TroughSlice, x, y, w, h);
+            RectTransform view = UiKit.Node(parent, name, x + inset, y, w - 2 * inset, h);
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             view.gameObject.AddComponent<RectMask2D>();
             RectTransform content = UiKit.Node("Content", view);
@@ -468,21 +461,21 @@ namespace Games.UI.Screens
         static void SectionHeader(Transform parent, string name, string label, bool plum, string progress, string extra, string btnKey,
             bool claimable, float y, bool goldIcon = false, Func<string> press = null)
         {
-            Image plate = HudUi.Img(parent, name + " Label", plum ? WelfareSpec.Header.Plum : WelfareSpec.Header.Gold, WelfareSpec.Header.PlateX, y,
+            Image plate = UiKit.Img(parent, name + " Label", plum ? WelfareSpec.Header.Plum : WelfareSpec.Header.Gold, WelfareSpec.Header.PlateX, y,
                 WelfareSpec.Header.PlateW, WelfareSpec.Header.PlateH);
-            HudUi.Txt(plate.transform, "Text", label, WelfareSpec.Header.TextSize, plum ? GiftCream : GiftInk, true, TextAnchor.MiddleCenter, 0, 0,
+            UiKit.Txt(plate.transform, "Text", label, TextStyle.Heading(WelfareSpec.Header.TextSize, plum ? GiftCream : GiftInk, TextAnchor.MiddleCenter), 0, 0,
                 WelfareSpec.Header.PlateW, WelfareSpec.Header.PlateH);
-            Text p = HudUi.Txt(parent, name + " Progress", progress, WelfareSpec.Header.TextSize, GiftAccent, true, TextAnchor.MiddleLeft,
+            Text p = UiKit.Txt(parent, name + " Progress", progress, TextStyle.Heading(WelfareSpec.Header.TextSize, GiftAccent, TextAnchor.MiddleLeft),
                 WelfareSpec.Header.ProgressX, y, WelfareSpec.Header.ProgressW, WelfareSpec.Header.PlateH);
             float px = WelfareSpec.Header.ProgressX + p.preferredWidth / HudStageSpec.Scale;
             if (goldIcon)
             {
-                HudUi.Img(parent, name + " Gold", HudCommonSpec.Gold, px + WelfareSpec.Header.GoldGap, y + WelfareSpec.Header.GoldDy,
+                UiKit.Img(parent, name + " Gold", HudCommonSpec.Gold, px + WelfareSpec.Header.GoldGap, y + WelfareSpec.Header.GoldDy,
                     WelfareSpec.Header.GoldW, WelfareSpec.Header.GoldH);
                 px += WelfareSpec.Header.GoldAdvance;
             }
             if (!string.IsNullOrEmpty(extra))
-                HudUi.Txt(parent, name + " Extra", extra, WelfareSpec.Header.TextSize, GiftRed, true, TextAnchor.MiddleLeft, px + WelfareSpec.Header.ExtraGap, y,
+                UiKit.Txt(parent, name + " Extra", extra, TextStyle.Heading(WelfareSpec.Header.TextSize, GiftRed, TextAnchor.MiddleLeft), px + WelfareSpec.Header.ExtraGap, y,
                     WelfareSpec.Header.ExtraW, WelfareSpec.Header.PlateH);
             Transform host = parent;
             GiftBtn(parent, L.T("welfare.button.claim"), btnKey, !claimable, WelfareSpec.Header.ButtonX, y - WelfareSpec.Header.ButtonRise, WelfareSpec.Header.ButtonW,
@@ -505,7 +498,7 @@ namespace Games.UI.Screens
                 if (i < s.CheckinRewards.Count) GiftCell(page, "Reward " + i, s.CheckinRewards[i], false, x, y, size);
                 else Card(page, "Reward " + i, HudCommonSpec.RowCard, x, y, size, size);
                 if (i == s.CheckinRewardIndex)
-                    HudUi.Nine(page, "Today " + i, WelfareSpec.Checkin.TodayFrame, WelfareSpec.Checkin.TodaySlice, x - pad, y - pad,
+                    UiKit.Nine(page, "Today " + i, WelfareSpec.Checkin.TodayFrame, WelfareSpec.Checkin.TodaySlice, x - pad, y - pad,
                         WelfareSpec.Checkin.TodaySize, WelfareSpec.Checkin.TodaySize);
             }
         }
@@ -516,7 +509,7 @@ namespace Games.UI.Screens
             Rect view = _welfareScroll;
             RectTransform content = Scroll(page, "Scroll", view, out _);
             ContentHeight(content, height - view.y);
-            return HudUi.Node(content, "Inner", 0, -view.y, view.width, height);
+            return UiKit.Node(content, "Inner", 0, -view.y, view.width, height);
         }
 
         static void CheckinCalendar(RectTransform page, HudState s)
@@ -524,8 +517,7 @@ namespace Games.UI.Screens
             void At(string name, string text, float size, Color color, bool bold, TextAnchor align, float x, float y, float outline = 0)
             {
                 float w = WelfareSpec.Calendar.TextW, left = align == TextAnchor.MiddleLeft ? x : align == TextAnchor.MiddleRight ? x - w : x - w / 2;
-                HudUi.Txt(page, name, text, size, color, bold, align, left, y - WelfareSpec.Calendar.TextH / 2, w, WelfareSpec.Calendar.TextH, Edge.TL,
-                    outline, Color.black);
+                UiKit.Txt(page, name, text, new TextStyle(size, color, bold, align).Outlined(outline), left, y - WelfareSpec.Calendar.TextH / 2, w, WelfareSpec.Calendar.TextH);
             }
             const float textSize = WelfareSpec.Calendar.TextSize, step = WelfareSpec.Calendar.Step;
             Vector2 title = WelfareSpec.Calendar.Title;
@@ -582,9 +574,8 @@ namespace Games.UI.Screens
             FocusRow(row, s.OnlineMilestones, WelfareSpec.Online.OnlineX, WelfareSpec.Online.OnlineStep, WelfareSpec.Online.OnlineW);
             int maxNeed = 0; foreach (HudState.Milestone m in s.OnlineMilestones) maxNeed = Mathf.Max(maxNeed, m.Need);
             if (maxNeed > 0)
-                HudUi.Txt(c, "OnlineBar", L.F("welfare.online.bar", ("done", Mathf.Min(s.OnlineMinutes, maxNeed)), ("max", maxNeed)), WelfareSpec.Online.BarSize, Color.white, true,
-                    TextAnchor.MiddleCenter, WelfareSpec.Online.BarX, WelfareSpec.Online.BarY - WelfareSpec.Scroll.y - WelfareSpec.Online.BarRise,
-                    WelfareSpec.Online.BarW, WelfareSpec.Online.BarH, Edge.TL, HudFontSpec.Outline, Color.black);
+                UiKit.Txt(c, "OnlineBar", L.F("welfare.online.bar", ("done", Mathf.Min(s.OnlineMinutes, maxNeed)), ("max", maxNeed)), TextStyle.Heading(WelfareSpec.Online.BarSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), WelfareSpec.Online.BarX, WelfareSpec.Online.BarY - WelfareSpec.Scroll.y - WelfareSpec.Online.BarRise,
+                    WelfareSpec.Online.BarW, WelfareSpec.Online.BarH);
         }
 
         void WelfareThanks(RectTransform page, HudState s)
@@ -616,33 +607,33 @@ namespace Games.UI.Screens
             int packs = s.GroupPacks.Count;
             RectTransform c = WelfareScroll(page, WelfareSpec.GroupBuy.ScrollTop + WelfareSpec.GroupBuy.PackStep * Mathf.Max(1, packs));
             string until = string.IsNullOrEmpty(s.GroupBuyUntil) ? L.T("welfare.group_buy.closed") : L.F("welfare.group_buy.until", ("date", s.GroupBuyUntil));
-            HudUi.Txt(c, "Until", until, WelfareSpec.GroupBuy.UntilSize, GiftInk, true, TextAnchor.MiddleLeft, WelfareSpec.GroupBuy.Until);
-            HudUi.Txt(c, "Hint", L.T("welfare.group_buy.hint"), WelfareSpec.GroupBuy.HintSize, GiftAccent, true, TextAnchor.MiddleRight,
+            UiKit.Txt(c, "Until", until, TextStyle.Heading(WelfareSpec.GroupBuy.UntilSize, GiftInk, TextAnchor.MiddleLeft), WelfareSpec.GroupBuy.Until);
+            UiKit.Txt(c, "Hint", L.T("welfare.group_buy.hint"), TextStyle.Heading(WelfareSpec.GroupBuy.HintSize, GiftAccent, TextAnchor.MiddleRight),
                 WelfareSpec.GroupBuy.Hint);
             int max = 1;
             foreach (HudState.GroupPack p in s.GroupPacks)
                 foreach (HudState.Milestone m in p.Milestones) max = Mathf.Max(max, m.Need);
-            Image track = HudUi.Nine(c, "BarTrack", WelfareSpec.GroupBuy.BarTrack, WelfareSpec.GroupBuy.TrackSlice, WelfareSpec.GroupBuy.Track);
+            Image track = UiKit.Nine(c, "BarTrack", WelfareSpec.GroupBuy.BarTrack, WelfareSpec.GroupBuy.TrackSlice, WelfareSpec.GroupBuy.Track);
             float frac = Mathf.Clamp01(s.GroupBuyers / (float)max);
             if (frac > 0)
-                HudUi.Nine(track.transform, "Fill", WelfareSpec.GroupBuy.BarFill, WelfareSpec.GroupBuy.FillSlice, WelfareSpec.GroupBuy.FillX,
+                UiKit.Nine(track.transform, "Fill", WelfareSpec.GroupBuy.BarFill, WelfareSpec.GroupBuy.FillSlice, WelfareSpec.GroupBuy.FillX,
                     WelfareSpec.GroupBuy.FillY, Mathf.Max(WelfareSpec.GroupBuy.FillMinW, WelfareSpec.GroupBuy.FillW * frac), WelfareSpec.GroupBuy.FillH);
-            HudUi.Txt(track.transform, "Text", s.GroupBuyers + "/" + max, WelfareSpec.GroupBuy.BarTextSize, Color.white, true, TextAnchor.MiddleCenter,
-                WelfareSpec.GroupBuy.BarText, Edge.TL, HudFontSpec.Outline, Color.black);
-            HudUi.Img(c, "Medal", WelfareSpec.GroupBuy.Medal, WelfareSpec.GroupBuy.MedalRect);
+            UiKit.Txt(track.transform, "Text", s.GroupBuyers + "/" + max, TextStyle.Heading(WelfareSpec.GroupBuy.BarTextSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline),
+                WelfareSpec.GroupBuy.BarText);
+            UiKit.Img(c, "Medal", WelfareSpec.GroupBuy.Medal, WelfareSpec.GroupBuy.MedalRect);
             for (int pi = 0; pi < packs; pi++)
             {
                 HudState.GroupPack pack = s.GroupPacks[pi];
                 float top = WelfareSpec.GroupBuy.PackTop + WelfareSpec.GroupBuy.PackStep * pi;
-                Image plate = HudUi.Img(c, $"Pack {pi} Label", WelfareSpec.Header.Gold, WelfareSpec.Header.PlateX, top, WelfareSpec.Header.PlateW,
+                Image plate = UiKit.Img(c, $"Pack {pi} Label", WelfareSpec.Header.Gold, WelfareSpec.Header.PlateX, top, WelfareSpec.Header.PlateW,
                     WelfareSpec.Header.PlateH);
-                HudUi.Txt(plate.transform, "Text", pack.Name + ":", WelfareSpec.Header.TextSize, GiftInk, true, TextAnchor.MiddleCenter, 0, 0,
+                UiKit.Txt(plate.transform, "Text", pack.Name + ":", TextStyle.Heading(WelfareSpec.Header.TextSize, GiftInk, TextAnchor.MiddleCenter), 0, 0,
                     WelfareSpec.Header.PlateW, WelfareSpec.Header.PlateH);
                 RectTransform row = CardRow(c, $"Pack {pi} Cards", WelfareSpec.GroupBuy.RowX, top + WelfareSpec.GroupBuy.RowDy, WelfareSpec.GroupBuy.RowW,
                     WelfareSpec.GroupBuy.RowH, WelfareSpec.GroupBuy.RowPad + WelfareSpec.GroupBuy.CardStep * pack.Milestones.Count);
-                Image card = HudUi.Img(row, "Pack", pi % 2 == 0 ? WelfareSpec.GroupBuy.PackGold : WelfareSpec.GroupBuy.PackPlum, WelfareSpec.GroupBuy.Pack);
-                HudUi.Txt(card.transform, "Name", pack.Name, WelfareSpec.GroupBuy.PackNameSize, GiftCream, true, TextAnchor.MiddleCenter,
-                    WelfareSpec.GroupBuy.PackName, Edge.TL, HudFontSpec.Outline, Color.black);
+                Image card = UiKit.Img(row, "Pack", pi % 2 == 0 ? WelfareSpec.GroupBuy.PackGold : WelfareSpec.GroupBuy.PackPlum, WelfareSpec.GroupBuy.Pack);
+                UiKit.Txt(card.transform, "Name", pack.Name, TextStyle.Heading(WelfareSpec.GroupBuy.PackNameSize, GiftCream, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline),
+                    WelfareSpec.GroupBuy.PackName);
                 for (int r = 0; r < pack.Rewards.Count && r < WelfareSpec.GroupBuy.MaxPackRewards; r++)
                     GiftCell(card.transform, "Reward " + r, pack.Rewards[r], false, WelfareSpec.GroupBuy.PackCellX + WelfareSpec.Card.CellStep * r,
                         WelfareSpec.GroupBuy.PackCellY);
@@ -661,17 +652,17 @@ namespace Games.UI.Screens
         // docs/app/hud-windows.md#giftcode-nhập-mã
         void WelfareGiftcode(RectTransform page, HudState s)
         {
-            HudUi.Nine(page, "Left", WelfareSpec.Trough, WelfareSpec.TroughSlice, WelfareSpec.Giftcode.Left);
-            HudUi.Nine(page, "Right", WelfareSpec.Trough, WelfareSpec.TroughSlice, WelfareSpec.Giftcode.Right);
-            HudUi.Img(page, "Ticket", WelfareSpec.Giftcode.Ticket, WelfareSpec.Giftcode.TicketRect);
-            HudUi.Txt(page, "Prompt", L.T("welfare.giftcode.prompt"), WelfareSpec.Giftcode.PromptSize, GiftInk, true, TextAnchor.MiddleCenter,
+            UiKit.Nine(page, "Left", WelfareSpec.Trough, WelfareSpec.TroughSlice, WelfareSpec.Giftcode.Left);
+            UiKit.Nine(page, "Right", WelfareSpec.Trough, WelfareSpec.TroughSlice, WelfareSpec.Giftcode.Right);
+            UiKit.Img(page, "Ticket", WelfareSpec.Giftcode.Ticket, WelfareSpec.Giftcode.TicketRect);
+            UiKit.Txt(page, "Prompt", L.T("welfare.giftcode.prompt"), TextStyle.Heading(WelfareSpec.Giftcode.PromptSize, GiftInk, TextAnchor.MiddleCenter),
                 WelfareSpec.Giftcode.Prompt);
-            Image box = HudUi.Nine(page, "InputBg", WelfareSpec.Giftcode.Input, WelfareSpec.TroughSlice, WelfareSpec.Giftcode.InputBg);
+            Image box = UiKit.Nine(page, "InputBg", WelfareSpec.Giftcode.Input, WelfareSpec.TroughSlice, WelfareSpec.Giftcode.InputBg);
             var style = new InputStyle
             {
                 Sprite = null,
                 Background = new Color(0, 0, 0, 0),
-                Font = HudUi.Art != null ? HudUi.Art.body : null,
+                Font = HudArt.Current != null ? HudArt.Current.body : null,
                 FontSize = Mathf.RoundToInt(WelfareSpec.Giftcode.InputSize * HudStageSpec.Scale),
                 Text = GiftInk,
                 Placeholder = GiftMuted,
@@ -682,15 +673,14 @@ namespace Games.UI.Screens
             InputField input = UiKit.Input("Code", box.transform, L.T("welfare.giftcode.input_hint"), InputKind.Text, WelfareSpec.Giftcode.InputMax, style);
             input.textComponent.alignment = TextAnchor.MiddleCenter;
             if (input.placeholder is Text ph) ph.alignment = TextAnchor.MiddleCenter;
-            HudUi.Put((RectTransform)input.transform, WelfareSpec.Giftcode.InputRect);
-            HudUi.Txt(page, "Warn1", L.T("welfare.giftcode.warn_line1"), WelfareSpec.Giftcode.NoteSize, GiftAccent, true, TextAnchor.MiddleCenter,
+            UiKit.Put((RectTransform)input.transform, WelfareSpec.Giftcode.InputRect);
+            UiKit.Txt(page, "Warn1", L.T("welfare.giftcode.warn_line1"), TextStyle.Heading(WelfareSpec.Giftcode.NoteSize, GiftAccent, TextAnchor.MiddleCenter),
                 WelfareSpec.Giftcode.Warn1);
-            HudUi.Txt(page, "Warn2", L.T("welfare.giftcode.warn_line2"), WelfareSpec.Giftcode.NoteSize, GiftAccent, true, TextAnchor.MiddleCenter,
+            UiKit.Txt(page, "Warn2", L.T("welfare.giftcode.warn_line2"), TextStyle.Heading(WelfareSpec.Giftcode.NoteSize, GiftAccent, TextAnchor.MiddleCenter),
                 WelfareSpec.Giftcode.Warn2);
-            Text mail = HudUi.Txt(page, "Mail", L.T("welfare.giftcode.mail_note"), WelfareSpec.Giftcode.NoteSize, GiftMuted, true,
-                TextAnchor.MiddleCenter, WelfareSpec.Giftcode.Mail);
+            Text mail = UiKit.Txt(page, "Mail", L.T("welfare.giftcode.mail_note"), TextStyle.Heading(WelfareSpec.Giftcode.NoteSize, GiftMuted, TextAnchor.MiddleCenter), WelfareSpec.Giftcode.Mail);
             // Lời kết quả thay dòng trên, cùng chữ, lùi 12 mỗi bên và xuống dòng khi dài (sqn.draw).
-            Text message = HudUi.Para(page, "Message", "", WelfareSpec.Giftcode.NoteSize, GiftMuted, true, TextAnchor.UpperCenter,
+            Text message = UiKit.Txt(page, "Message", "", TextStyle.Heading(WelfareSpec.Giftcode.NoteSize, GiftMuted, TextAnchor.UpperCenter).Wrapped(),
                 WelfareSpec.Giftcode.Message);
             GiftCodeBox gift = s.Gift;
             Button confirm = GiftBtn(page, L.T("common.button.confirm"), true, WelfareSpec.Giftcode.Confirm,
@@ -699,23 +689,23 @@ namespace Games.UI.Screens
             (view.box, view.input, view.mail, view.message, view.confirm) = (gift, input, mail, message, confirm);
             view.Sync();
 
-            Image plate = HudUi.Img(page, "ListHeader", WelfareSpec.Header.Gold, WelfareSpec.Giftcode.ListHeader);
-            HudUi.Txt(plate.transform, "Text", L.T("welfare.giftcode.list"), WelfareSpec.Giftcode.ListHeaderSize, GiftInk, true, TextAnchor.MiddleCenter, 0, 0,
+            Image plate = UiKit.Img(page, "ListHeader", WelfareSpec.Header.Gold, WelfareSpec.Giftcode.ListHeader);
+            UiKit.Txt(plate.transform, "Text", L.T("welfare.giftcode.list"), TextStyle.Heading(WelfareSpec.Giftcode.ListHeaderSize, GiftInk, TextAnchor.MiddleCenter), 0, 0,
                 WelfareSpec.Giftcode.ListHeader.width, WelfareSpec.Giftcode.ListHeader.height);
             if (s.GiftCodes.Count == 0)
-                HudUi.Txt(page, "Empty", L.T("welfare.giftcode.empty"), WelfareSpec.Giftcode.EmptySize, GiftMuted, false, TextAnchor.MiddleCenter,
+                UiKit.Txt(page, "Empty", L.T("welfare.giftcode.empty"), TextStyle.Body(WelfareSpec.Giftcode.EmptySize, GiftMuted, TextAnchor.MiddleCenter),
                     WelfareSpec.Giftcode.Empty);
             for (int i = 0; i < s.GiftCodes.Count && i < WelfareSpec.Giftcode.MaxCodes; i++)
             {
                 HudState.GiftCode code = s.GiftCodes[i];
                 float y = WelfareSpec.Giftcode.CodeY + WelfareSpec.Giftcode.CodeStep * i;
-                Image row = HudUi.Nine(page, "Code " + i, code.Used ? WelfareSpec.Giftcode.RowDim : WelfareSpec.Giftcode.Row, WelfareSpec.TroughSlice,
+                Image row = UiKit.Nine(page, "Code " + i, code.Used ? WelfareSpec.Giftcode.RowDim : WelfareSpec.Giftcode.Row, WelfareSpec.TroughSlice,
                     WelfareSpec.Giftcode.RowX, y, WelfareSpec.Giftcode.RowW, WelfareSpec.Giftcode.RowH);
                 Color ink = code.Used ? GiftGray : GiftInk;
-                HudUi.Txt(row.transform, "Code", code.Code, WelfareSpec.Giftcode.CodeSize, ink, true, TextAnchor.MiddleLeft, WelfareSpec.Giftcode.Code);
-                HudUi.Txt(row.transform, "Note", code.Note, WelfareSpec.Giftcode.NoteSize, ink, true, TextAnchor.MiddleLeft, WelfareSpec.Giftcode.Note);
+                UiKit.Txt(row.transform, "Code", code.Code, TextStyle.Heading(WelfareSpec.Giftcode.CodeSize, ink, TextAnchor.MiddleLeft), WelfareSpec.Giftcode.Code);
+                UiKit.Txt(row.transform, "Note", code.Note, TextStyle.Heading(WelfareSpec.Giftcode.NoteSize, ink, TextAnchor.MiddleLeft), WelfareSpec.Giftcode.Note);
                 if (code.Used)
-                    HudUi.Txt(row.transform, "Used", L.T("welfare.giftcode.used"), WelfareSpec.Giftcode.NoteSize, GiftGray, true, TextAnchor.MiddleRight, WelfareSpec.Giftcode.Used);
+                    UiKit.Txt(row.transform, "Used", L.T("welfare.giftcode.used"), TextStyle.Heading(WelfareSpec.Giftcode.NoteSize, GiftGray, TextAnchor.MiddleRight), WelfareSpec.Giftcode.Used);
             }
         }
     }

@@ -35,7 +35,7 @@ namespace Games.UI.Screens
 
         public static AutoBar Make(Transform parent)
         {
-            RectTransform rt = HudUi.Node(parent, "AutoBar", HudStageSpec.Width / 2, Spec.Top, 0, Spec.Height, Edge.T);
+            RectTransform rt = UiKit.Node(parent, "AutoBar", HudStageSpec.Width / 2, Spec.Top, 0, Spec.Height, Edge.T);
             AutoBar bar = rt.gameObject.AddComponent<AutoBar>();
             bar.Build(rt);
             return bar;
@@ -48,17 +48,15 @@ namespace Games.UI.Screens
             Image hit = rt.gameObject.AddComponent<Image>();
             hit.color = new Color(0, 0, 0, 0);
             hit.raycastTarget = true;
-            _body = HudUi.Fill(rt, "Body").gameObject;
+            _body = UiKit.Fill(rt, "Body").gameObject;
             Transform b = _body.transform;
-            _top = HudUi.Nine(b, "Top", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, 0, 0, 0, Spec.Half);
-            _bottom = HudUi.Nine(b, "Bottom", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, 0, Spec.Height, 0, Spec.Half);
+            _top = UiKit.Nine(b, "Top", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, 0, 0, 0, Spec.Half);
+            _bottom = UiKit.Nine(b, "Bottom", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, 0, Spec.Height, 0, Spec.Half);
             _bottom.rectTransform.localScale = new Vector3(1, -1, 1);
-            _spin = HudUi.Img(b, "Spin", Spec.Spin, Spec.SpinX, Spec.SpinY, Spec.SpinSize, Spec.SpinSize);
+            _spin = UiKit.Img(b, "Spin", Spec.Spin, Spec.SpinX, Spec.SpinY, Spec.SpinSize, Spec.SpinSize);
             // docs/app/auto-fight-original.md#bản-120-thanh-hud-và-trong-trận: phông sqez.t = chelthmbd14, viền BLACK (ảnh 1.2.0 thấy rõ viền).
-            _left = HudUi.Txt(b, "Text", "", Spec.FontSize, Color.white, true, TextAnchor.MiddleLeft, Spec.TextX, 0, 0, Spec.Height, Edge.TL,
-                HudFontSpec.Outline, Color.black);
-            _right = HudUi.Txt(b, "Button", "", Spec.FontSize, Spec.Gold, true, TextAnchor.MiddleLeft, 0, 0, 0, Spec.Height, Edge.TL,
-                HudFontSpec.Outline, Color.black);
+            _left = UiKit.Txt(b, "Text", "", TextStyle.Heading(Spec.FontSize, Color.white, TextAnchor.MiddleLeft).Outlined(HudFontSpec.Outline), Spec.TextX, 0, 0, Spec.Height);
+            _right = UiKit.Txt(b, "Button", "", TextStyle.Heading(Spec.FontSize, Spec.Gold, TextAnchor.MiddleLeft).Outlined(HudFontSpec.Outline), 0, 0, 0, Spec.Height);
             foreach (Graphic g in new Graphic[] { _top, _bottom, _spin, _left, _right }) g.raycastTarget = false;
             Refresh();
         }
@@ -83,16 +81,16 @@ namespace Games.UI.Screens
                 _right.color = farm.Paused ? Spec.Green : Spec.Gold;
                 (float o, float w, float x) = Layout(m, n, HudStageSpec.Width, t => HudInfo.Width(_left, t));
                 _splitX = o;
-                if (StageMode.Portrait) HudUi.Put(_rt, Edge.B, x, HudStageSpec.Height - PortraitBottom(StageSize.Current().h) - Spec.Height, w, Spec.Height);
-                else HudUi.Put(_rt, Edge.T, x, Spec.Top, w, Spec.Height);
+                if (StageMode.Portrait) UiKit.Put(_rt, Edge.B, x, HudStageSpec.Height - PortraitBottom(StageSize.Current().h) - Spec.Height, w, Spec.Height);
+                else UiKit.Put(_rt, Edge.T, x, Spec.Top, w, Spec.Height);
                 Size(_top.rectTransform, w);
                 Size(_bottom.rectTransform, w);
                 Size(_left.rectTransform, _splitX - Spec.TextX);
-                HudUi.Put(_right.rectTransform, Edge.TL, _splitX + Spec.ButtonDx, 0, w - _splitX - Spec.ButtonDx, Spec.Height);
+                UiKit.Put(_right.rectTransform, Edge.TL, _splitX + Spec.ButtonDx, 0, w - _splitX - Spec.ButtonDx, Spec.Height);
             }
             bool paused = farm.Paused;
             int frame = paused ? 0 : (int)(GameTicker.LogicTick / Spec.TicksPerFrame % Spec.SpinFrames);
-            if (HudUi.Art != null && HudUi.Art.Cell(Spec.Spin, Spec.SpinFrames, frame) is Sprite cell) _spin.sprite = cell;
+            if (HudArt.Current != null && HudArt.Current.Cell(Spec.Spin, Spec.SpinFrames, frame) is Sprite cell) _spin.sprite = cell;
             _spin.color = new Color(1, 1, 1, paused ? Spec.PausedAlpha : 1);
         }
 
@@ -105,7 +103,7 @@ namespace Games.UI.Screens
         /// </summary>
         public static (float o, float w, float x) Layout(string m, string n, float stageW, Func<string, float> fallback = null)
         {
-            Games.Core.Art.BmFontWidth f = HudUi.Art != null ? HudUi.Art.HeadingWidth : null;
+            Games.Core.Art.BmFontWidth f = HudArt.Current != null ? HudArt.Current.HeadingWidth : null;
             float W(string t) => string.IsNullOrEmpty(t) ? 0 : (int)(f != null ? f.Width(t, Spec.FontSize) : fallback != null ? fallback(t) : 0);
             float o = W(m) + Spec.LeftPad;
             float w = string.IsNullOrEmpty(n) ? o + Spec.NoButtonPad : o + W(n) + Spec.ButtonPad;

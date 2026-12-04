@@ -128,7 +128,7 @@ namespace Games.UI.Screens
         internal static Text ArtText(string name, Transform parent, string text, Font font, int size, Color color,
             TextAnchor alignment, bool outline = false)
         {
-            Text t = UiKit.Label(name, parent, text, size, color, alignment);
+            Text t = UiKit.Label(name, parent, text, TextStyle.Body(size, color, alignment));
             t.font = font;
             if (outline)
             {

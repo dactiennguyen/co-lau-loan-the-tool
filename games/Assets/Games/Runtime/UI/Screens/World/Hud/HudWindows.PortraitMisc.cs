@@ -10,7 +10,7 @@ namespace Games.UI.Screens
         /// Trả về nội dung để đặt tab theo x trong hàng.</summary>
         static RectTransform HScroll(Transform parent, string name, float x, float y, float w, float h, float total)
         {
-            RectTransform view = HudUi.Node(parent, name, x, y, w, h);
+            RectTransform view = UiKit.Node(parent, name, x, y, w, h);
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             view.gameObject.AddComponent<RectMask2D>();
             RectTransform content = UiKit.Node("Content", view);

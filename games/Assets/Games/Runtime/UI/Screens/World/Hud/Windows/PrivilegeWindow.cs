@@ -16,7 +16,7 @@ namespace Games.UI.Screens
         public void Privilege()
         {
             RectTransform screen = Begin("Privilege", false);
-            Image bg = HudUi.Img(screen, "Background", HudFrameSpec.FullScreen.Background, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
+            Image bg = UiKit.Img(screen, "Background", HudFrameSpec.FullScreen.Background, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             bg.raycastTarget = true;
             UiKit.Stretch(bg.rectTransform);
             AspectRatioFitter cover = bg.gameObject.AddComponent<AspectRatioFitter>();
@@ -25,15 +25,14 @@ namespace Games.UI.Screens
             // Dọc (HudPrivilegeSpec.Portrait, HudBaoDienSpec.Portrait): trang cỡ stage dọc thật, không thu cả trang ngang 1068 × 500.
             bool portrait = StageMode.Portrait;
             (int sw, int sh) = portrait ? StageSize.Current() : ((int)HudStageSpec.Width, (int)HudStageSpec.Height);
-            RectTransform fitter = HudUi.Fill(screen, "Fit");
+            RectTransform fitter = UiKit.Fill(screen, "Fit");
             fitter.gameObject.AddComponent<HudFitWidth>().width = sw;
-            RectTransform root = portrait ? HudUi.Node(fitter, "Page", 0, 0, sw, sh) : HudUi.Node(fitter, "Page", 0, 0, sw, sh, Edge.C);
+            RectTransform root = portrait ? UiKit.Node(fitter, "Page", 0, 0, sw, sh) : UiKit.Node(fitter, "Page", 0, 0, sw, sh, Edge.C);
             Rect plateRect = portrait
                 ? new Rect(HudBaoDienSpec.Portrait.PlateX(sw), HudBaoDienSpec.PlateRect.y, HudBaoDienSpec.PlateRect.width, HudBaoDienSpec.PlateRect.height)
                 : HudBaoDienSpec.PlateRect;
-            Image plate = HudUi.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, plateRect);
-            HudUi.Txt(plate.transform, "Title", PrivilegeSpec.Title, HudBaoDienSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, HudBaoDienSpec.Title,
-                Edge.TL, HudFontSpec.Outline, UiColor.Of(Palette.Hud.TitleStroke));
+            Image plate = UiKit.Nine(root, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, plateRect);
+            UiKit.Txt(plate.transform, "Title", PrivilegeSpec.Title, TextStyle.Heading(HudBaoDienSpec.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline, UiColor.Of(Palette.Hud.TitleStroke)), HudBaoDienSpec.Title);
             string[] names = { PrivilegeSpec.TabRecharge, PrivilegeSpec.TabBaoDien };
             float tab0 = portrait ? HudBaoDienSpec.Portrait.Tab0X(sw) : HudBaoDienSpec.TabX;
             for (int i = 0; i < names.Length; i++)
@@ -42,8 +41,8 @@ namespace Games.UI.Screens
                 Tab(root, names[i], i == 0, tab0 + HudBaoDienSpec.TabStep * i, HudBaoDienSpec.TabY, HudBaoDienSpec.TabW, HudBaoDienSpec.TabH,
                     () => { if (bao) BaoDien(); });
             }
-            Image close = HudUi.Img(root, "Close", HudFrameSpec.Dialog.Close, portrait ? HudBaoDienSpec.Portrait.Close(sw) : HudBaoDienSpec.CloseRect);
-            HudUi.Click(close, Close);
+            Image close = UiKit.Img(root, "Close", HudFrameSpec.Dialog.Close, portrait ? HudBaoDienSpec.Portrait.Close(sw) : HudBaoDienSpec.CloseRect);
+            UiKit.Click(close, Close);
             PrivilegePanel(root, _hud.State.Privilege, portrait, sw, sh);
         }
 
@@ -74,7 +73,7 @@ namespace Games.UI.Screens
             if (p == null || !p.Open || p.Milestones.Count == 0)
             {
                 string message = p == null ? PrivilegeSpec.Loading : !p.Open ? PrivilegeSpec.NoProgram : PrivilegeSpec.NoMilestones;
-                Label(list, "Empty", message, HudPrivilegeSpec.EmptySize, UiColor.Of(Palette.Gray), false, TextAnchor.MiddleCenter, 0, 0,
+                UiKit.Txt(list, "Empty", message, TextStyle.Body(HudPrivilegeSpec.EmptySize, UiColor.Of(Palette.Gray), TextAnchor.MiddleCenter), 0, 0,
                     listW - 2 * inset, listH - 2 * inset);
                 if (p != null && p.Open) PrivilegeInfo(info.rectTransform, p, infoW - 2 * inset);
                 return;
@@ -107,13 +106,12 @@ namespace Games.UI.Screens
             {
                 y += InfoSpec.BarGap;
                 (float fill, string text) bar = PrivilegeRules.Bar(p.Progress, needs);
-                HudUi.Img(info, "BarTrough", InfoSpec.Trough, x, y, InfoSpec.BarW, InfoSpec.BarH);
-                Image f = HudUi.Img(info, "BarFill", InfoSpec.Fill, x, y + InfoSpec.FillDy, InfoSpec.BarW, InfoSpec.BarH - 2 * InfoSpec.FillDy);
+                UiKit.Img(info, "BarTrough", InfoSpec.Trough, x, y, InfoSpec.BarW, InfoSpec.BarH);
+                Image f = UiKit.Img(info, "BarFill", InfoSpec.Fill, x, y + InfoSpec.FillDy, InfoSpec.BarW, InfoSpec.BarH - 2 * InfoSpec.FillDy);
                 f.type = Image.Type.Filled;
                 f.fillMethod = Image.FillMethod.Horizontal;
                 f.fillAmount = bar.fill;
-                HudUi.Txt(info, "BarText", bar.text, InfoSpec.BarTextSize, Color.white, true, TextAnchor.MiddleCenter, x, y, InfoSpec.BarW, InfoSpec.BarH,
-                    Edge.TL, HudFontSpec.Outline, Color.black);
+                UiKit.Txt(info, "BarText", bar.text, TextStyle.Heading(InfoSpec.BarTextSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), x, y, InfoSpec.BarW, InfoSpec.BarH);
                 y += InfoSpec.BarH;
             }
             y += InfoSpec.EndGap;
@@ -126,30 +124,30 @@ namespace Games.UI.Screens
 
         static float PrivilegeLine(RectTransform parent, string name, string text, float size, Color color, bool azuki, float x, float y, float w)
         {
-            Text t = HudUi.Para(parent, name, text, size, color, false, TextAnchor.UpperLeft, x, y, w, InfoSpec.LineH);
+            Text t = UiKit.Txt(parent, name, text, TextStyle.Body(size, color, TextAnchor.UpperLeft).Wrapped(), x, y, w, InfoSpec.LineH);
             if (azuki) Azuki(t);
             t.verticalOverflow = VerticalWrapMode.Overflow;
             float lh = Mathf.Max(InfoSpec.LineH, t.preferredHeight / HudStageSpec.Scale);
-            HudUi.Put(t.rectTransform, x, y, w, lh);
+            UiKit.Put(t.rectTransform, x, y, w, lh);
             return y + lh;
         }
 
         static void PrivilegeRow(RectTransform list, int index, HudState.Milestone m, bool loaded, float x, float y, float w)
         {
-            Image card = HudUi.Nine(list, "Row " + index, RowSpec.Card, RowSpec.Slice, x, y, w, RowSpec.H);
+            Image card = UiKit.Nine(list, "Row " + index, RowSpec.Card, RowSpec.Slice, x, y, w, RowSpec.H);
             Transform t = card.transform;
             float inner = RowSpec.H - 2 * RowSpec.PadY;
-            Label(t, "Need", PrivilegeRules.RowTitle(m.Need), RowSpec.TitleSize, UiColor.Of(Palette.Navy), true, TextAnchor.MiddleLeft, RowSpec.PadX,
+            UiKit.Txt(t, "Need", PrivilegeRules.RowTitle(m.Need), TextStyle.Heading(RowSpec.TitleSize, UiColor.Of(Palette.Navy), TextAnchor.MiddleLeft), RowSpec.PadX,
                 RowSpec.PadY, RowSpec.TitleW, inner);
             float stripX = RowSpec.PadX + RowSpec.TitleW, stripW = w - 2 * RowSpec.PadX - RowSpec.TitleW - RowSpec.StatusW;
-            RectTransform strip = HudUi.Node(t, "Rewards", stripX, RowSpec.PadY + (inner - RowSpec.Cell) / 2, stripW, RowSpec.Cell);
+            RectTransform strip = UiKit.Node(t, "Rewards", stripX, RowSpec.PadY + (inner - RowSpec.Cell) / 2, stripW, RowSpec.Cell);
             strip.gameObject.AddComponent<RectMask2D>();
             bool claimed = m.State == PrivilegeSpec.StateClaimed;
             for (int i = 0; i < m.Rewards.Count; i++)
             {
                 HudState.Reward r = m.Rewards[i];
                 ItemDef d = Items.Get(r.ItemId);
-                RectTransform cell = HudUi.Node(strip, "Reward " + i, (RowSpec.Cell + RowSpec.CellGap) * i, 0, RowSpec.Cell, RowSpec.Cell);
+                RectTransform cell = UiKit.Node(strip, "Reward " + i, (RowSpec.Cell + RowSpec.CellGap) * i, 0, RowSpec.Cell, RowSpec.Cell);
                 ItemCell(cell, "Item", r.Icon, r.Name, r.Quantity, d != null && d.stack > 1, r.Locked, 0, 0, RowSpec.Cell);
                 if (claimed) Tint(cell, RowSpec.Dim);
             }
@@ -157,14 +155,14 @@ namespace Games.UI.Screens
             float sx = w - RowSpec.PadX - RowSpec.StatusW, sy = RowSpec.PadY + (inner - RowSpec.StatusH) / 2;
             if (m.State == PrivilegeSpec.StateReady)
                 Btn(t, PrivilegeSpec.Claim, true, sx, sy, RowSpec.StatusW, RowSpec.StatusH, null);
-            else if (claimed && HudUi.Art != null && HudUi.Art.Get(RowSpec.Stamp) != null)
-                HudUi.Img(t, "Claimed", RowSpec.Stamp, sx + (RowSpec.StatusW - RowSpec.StampW) / 2, sy + (RowSpec.StatusH - RowSpec.StampH) / 2,
+            else if (claimed && HudArt.Current != null && HudArt.Current.Get(RowSpec.Stamp) != null)
+                UiKit.Img(t, "Claimed", RowSpec.Stamp, sx + (RowSpec.StatusW - RowSpec.StampW) / 2, sy + (RowSpec.StatusH - RowSpec.StampH) / 2,
                     RowSpec.StampW, RowSpec.StampH).raycastTarget = false;
             else if (claimed)
-                Label(t, "Status", PrivilegeSpec.Claimed, RowSpec.NotReachedSize, UiColor.Of(Palette.DarkGreen), false, TextAnchor.MiddleCenter, sx, sy,
+                UiKit.Txt(t, "Status", PrivilegeSpec.Claimed, TextStyle.Body(RowSpec.NotReachedSize, UiColor.Of(Palette.DarkGreen), TextAnchor.MiddleCenter), sx, sy,
                     RowSpec.StatusW, RowSpec.StatusH);
             else
-                Label(t, "Status", PrivilegeSpec.NotReached, RowSpec.NotReachedSize, UiColor.Of(Palette.Gray), false, TextAnchor.MiddleCenter, sx, sy,
+                UiKit.Txt(t, "Status", PrivilegeSpec.NotReached, TextStyle.Body(RowSpec.NotReachedSize, UiColor.Of(Palette.Gray), TextAnchor.MiddleCenter), sx, sy,
                     RowSpec.StatusW, RowSpec.StatusH);
         }
     }

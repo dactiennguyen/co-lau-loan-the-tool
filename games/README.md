@@ -341,7 +341,7 @@ mở game, bằng Addressables (`com.unity.addressables`).
     Ưu tiên nạp cao giữ tới khi bốn bộ này xong. Mỗi lần mở app đều nạp lại (bộ nhớ),
     nhưng không tải lại: lần sau chỉ tải gói đã đổi (tên gói có mã băm).
   - Trước khi tải xong, khung tải và các hộp vẽ bằng bộ ảnh khởi động `Resources/BootArt` (vài ảnh trong
-    `ContentSpec.BootKeys` cùng ba font, `ContentBuild` chép từ `HudArt`), `HudUi.Art` dùng bộ này tới khi có `HudArt` đầy đủ.
+    `ContentSpec.BootKeys` cùng ba font, `ContentBuild` chép từ `HudArt`), `UiArt.Hud` (`HudArt.Current`) dùng bộ này tới khi có `HudArt` đầy đủ.
   - Khác game gốc: tải hỏng mà máy còn dữ liệu cũ thì game gốc chơi tiếp bằng dữ liệu cũ, ở đây báo lỗi (danh mục đã
     đổi, gói cũ không còn khớp).
 - CI đăng gói `.bundle` trước, danh mục `.json` rồi `.hash` sau cùng, rồi xoá gói không còn dùng.
@@ -465,7 +465,8 @@ Assets/Games/
   Runtime/
     App/                      GameApp (điểm vào, App.Show<T>), Services, NetConfig, ScreenRouter, TextLoader (nạp vi.json)
     UI/
-      Kit/                    UiKit, Theme, hộp thoại dùng chung
+      Kit/                    Bộ dựng UI duy nhất UiKit (đặt vị trí, ảnh, nine-slice, Txt theo TextStyle), UiArt,
+                              TabStrip, ScrollList<T>, ClearChildren, FxView, Theme, hộp thoại dùng chung
       Framework/UiScreen.cs   Lớp cha của mọi màn: dựng một lần, hiện/ẩn, Tab/Enter
       Common/                 Phần dùng chung giữa các màn (CharacterRig, WeaponFxView…)
       Screens/<Màn>/          Splash, Auth, Login, Register, CharacterCreate, Lobby, World, Battle
@@ -527,7 +528,7 @@ Cấu trúc **đích** (code mới viết theo cấu trúc này ngay): [Cấu tr
 
 - Cửa sổ HUD mới là một class riêng (`<Tên>Window`), giữ state của mình; không thêm method vào `partial class HudWindows`. Sau giai đoạn H: kế thừa `HudWindowBase`.
 - Bố cục dọc/ngang: một struct geometry cho cửa sổ (mẫu `SmithGeo` trong `SmithWindow.cs`), chọn một lần theo `StageMode`; không rải `portrait ? a : b` từng dòng.
-- Dựng bằng bộ hàm trong `Kit`; không tạo bộ dựng mới. Tab, danh sách, xoá con dùng component chung (khi có `TabStrip`, `ScrollList<T>`, `ClearChildren`).
+- Dựng bằng bộ hàm trong `Kit`; không tạo bộ dựng mới. Chữ tạo bằng `UiKit.Txt(…, TextStyle…)`. Tab, danh sách, xoá con dùng component chung `TabStrip`, `ScrollList<T>`, `ClearChildren()`.
 - Không tra node bằng `.Find("tên")`: giữ tham chiếu. Có dữ liệu mới thì cập nhật view, không huỷ và dựng lại cả trang.
 - UI không phân nhánh `is Remote…` / Online-Offline và không tự ánh xạ dữ liệu gói: service trả model của Core.
 - `OnShow` đăng ký gì thì `OnHide` gỡ đúng như vậy.

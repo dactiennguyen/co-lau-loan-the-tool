@@ -39,21 +39,21 @@ namespace Games.UI.Screens
         {
             _right = right;
             int side = right ? 1 : 0;
-            _group = BattleUi.Node(parent, right ? "Opponent" : "Player");
+            _group = UiKit.Node(parent, right ? "Opponent" : "Player");
             _rage = new SheetView(_group, "Rage", BattleFighterSpec.Fx.Rage, BattleFighterSpec.Fx.SheetDivisor);
             if (!f.IsMob)
             {
-                _shadow = BattleUi.Img(_group, "Shadow", BattleFighterSpec.Shadow.Key, 0, 0);
-                Vector2 size = BattleUi.Art != null ? BattleUi.Art.Size(BattleFighterSpec.Shadow.Key) : Vector2.zero;
+                _shadow = UiKit.Img(_group, "Shadow", UiArt.Battle, BattleFighterSpec.Shadow.Key, 0, 0);
+                Vector2 size = BattleArt.Load() != null ? BattleArt.Load().Size(BattleFighterSpec.Shadow.Key) : Vector2.zero;
                 _shadowBox = BattleGeometry.Shadow((int)size.x, (int)size.y, side);
                 (_petNode, _petView, _pet) = MakePet(look, side);
             }
-            _node = BattleUi.Node(_group, "Body");
+            _node = UiKit.Node(_group, "Body");
             if (f.IsMob)
             {
                 MapEntityArt art = MapEntityArt.Load();
                 _sheet = art != null ? art.Fx(f.Sprite) : null;
-                if (_sheet != null) _mob = new FxView("Mob", _node, _sheet, art.Picture(f.Sprite), BattleUi.Scale);
+                if (_sheet != null) _mob = new FxView("Mob", _node, _sheet, art.Picture(f.Sprite), HudStageSpec.Scale);
                 FxAction stand = _sheet?.Action(BattleFighterSpec.Idle);
                 int w = stand != null ? Mathf.RoundToInt(stand.Width * FxViewSpec.PixelScale) : (int)PhysicsSpec.Width;
                 int h = stand != null ? Mathf.RoundToInt(stand.Height * FxViewSpec.PixelScale) : (int)PhysicsSpec.Height;
@@ -65,7 +65,7 @@ namespace Games.UI.Screens
                 CharacterSheets sheets = CharacterSheets.Load();
                 if (sheets != null)
                 {
-                    _rig = new CharacterRig(_node, sheets, MapViewSpec.PictureScale * BattleUi.Scale) { FacingRight = !right };
+                    _rig = new CharacterRig(_node, sheets, MapViewSpec.PictureScale * HudStageSpec.Scale) { FacingRight = !right };
                     _rig.SetAnchor(new Vector2(0, SpriteSpec.CanvasHeight), new Vector2(SpriteSpec.CanvasWidth, SpriteSpec.CanvasHeight));
                     if (look != null) _rig.Show(look, options ?? CharacterOptionSet.Default());
                     _rig.BattleState(BattleFighterSpec.Idle);
@@ -76,8 +76,8 @@ namespace Games.UI.Screens
             }
             Motion.Roars = FighterMotion.RoarsFor(f.Name);
             _ball = new SheetView(_group, "Ball", BattleFighterSpec.Ball.Sheet, BattleFighterSpec.Fx.SheetDivisor);
-            RectTransform front = BattleUi.Node(_group, "Rage Front");
-            Texture2D rage = BattleUi.Art != null ? BattleUi.Art.Picture(BattleFighterSpec.Fx.Rage) : null;
+            RectTransform front = UiKit.Node(_group, "Rage Front");
+            Texture2D rage = BattleArt.Load() != null ? BattleArt.Load().Picture(BattleFighterSpec.Fx.Rage) : null;
             for (int i = 0; i < _rageFront.Length; i++)
             {
                 RawImage img = UiKit.Node("Frame " + i, front).gameObject.AddComponent<RawImage>();
@@ -93,7 +93,7 @@ namespace Games.UI.Screens
             _rage.Hide();
             _shield.Hide();
             _ball.Hide();
-            Motion.Sound += BattleUi.Play;
+            Motion.Sound += BattleSound.Play;
             Motion.Effect += OnEffect;
             Motion.Text += key => OnText(key, false);
             PlacePet();
@@ -104,8 +104,8 @@ namespace Games.UI.Screens
         (RectTransform, PetView, BattlePet) MakePet(CharacterRecord look, int side)
         {
             if (look == null || !PetSpec.Valid(look.pet)) return (null, null, null);
-            RectTransform node = BattleUi.Node(_group, "Pet");
-            var view = new PetView(node, look.pet, BattleUi.Scale, 0);
+            RectTransform node = UiKit.Node(_group, "Pet");
+            var view = new PetView(node, look.pet, HudStageSpec.Scale, 0);
             if (view.Model == null || !view.Drawn)
             {
                 Object.Destroy(node.gameObject);
@@ -161,7 +161,7 @@ namespace Games.UI.Screens
             (int x, int y) = FighterText.Anchor(Motion.X, Motion.Y - Motion.H, Motion.W);
             if (!_say.Set(key, x, y, replace)) return;
             if (_text != null) Object.Destroy(_text.gameObject);
-            _text = BattleUi.Img(_group, "Text " + key, key, 0, 0);
+            _text = UiKit.Img(_group, "Text " + key, UiArt.Battle, key, 0, 0);
             _text.transform.SetSiblingIndex(_slash.Root.GetSiblingIndex());
         }
 
@@ -193,7 +193,7 @@ namespace Games.UI.Screens
             if (_shadow != null)
             {
                 float k = BattleGeometry.FighterScale(HudPrefs.CharacterScale), w = _shadowBox.w * k;
-                BattleUi.Box(_shadow.rectTransform, m.X + m.W / 2f + (_shadowBox.shift - _shadowBox.w / 2) * k, m.Y + (m.HomeY - BattleFighterSpec.Shadow.Drop - m.Y) * k, w,
+                UiKit.Box(_shadow.rectTransform, m.X + m.W / 2f + (_shadowBox.shift - _shadowBox.w / 2) * k, m.Y + (m.HomeY - BattleFighterSpec.Shadow.Drop - m.Y) * k, w,
                     _shadowBox.h * k);
                 ShowPet(m, k);
             }
@@ -212,7 +212,7 @@ namespace Games.UI.Screens
                 if (a != null)
                 {
                     float h = a.Height * FxViewSpec.PixelScale;
-                    _mob.Root.anchoredPosition = new Vector2(0, h) * BattleUi.Scale;
+                    _mob.Root.anchoredPosition = new Vector2(0, h) * HudStageSpec.Scale;
                     bool flip = !_right ^ m.FacingAway;
                     _mob.Show(a, a.StepAt(m.Tick), flip);
                 }
@@ -236,8 +236,8 @@ namespace Games.UI.Screens
             else _ball.Hide();
             if (_text != null)
             {
-                Vector2 size = BattleUi.Art != null ? BattleUi.Art.Size(_text.name.Substring(5)) : Vector2.zero;
-                BattleUi.Box(_text.rectTransform, _say.X - size.x / 2, _say.DrawY - size.y / 2, size.x, size.y);
+                Vector2 size = BattleArt.Load() != null ? BattleArt.Load().Size(_text.name.Substring(5)) : Vector2.zero;
+                UiKit.Box(_text.rectTransform, _say.X - size.x / 2, _say.DrawY - size.y / 2, size.x, size.y);
             }
         }
 
@@ -245,7 +245,7 @@ namespace Games.UI.Screens
         {
             if (_pet == null) return;
             float cx = m.X + m.W / 2f;
-            BattleUi.At(_petNode, cx, m.Y);
+            UiKit.At(_petNode, cx, m.Y);
             _petNode.localScale = new Vector3(k, k, 1);
             _petView.Render(1);
             _petView.Place(_pet.Pet.DrawX(1) - cx, _pet.Pet.DrawY(1) - m.Y);
@@ -273,8 +273,8 @@ namespace Games.UI.Screens
                 (float sx, float sy) = FighterMotion.RageSpot(x, y, spot, f.Height / BattleFighterSpec.Fx.SheetDivisor);
                 (float left, float top) = FighterMotion.RageFrontTopLeft(sx, sy, w, h, spot[3], turned);
                 RectTransform rt = _rageFront[i].rectTransform;
-                rt.sizeDelta = new Vector2(w, h) * BattleUi.Scale;
-                rt.anchoredPosition = new Vector2(left + tw / 2, -(top + th / 2)) * BattleUi.Scale;
+                rt.sizeDelta = new Vector2(w, h) * HudStageSpec.Scale;
+                rt.anchoredPosition = new Vector2(left + tw / 2, -(top + th / 2)) * HudStageSpec.Scale;
                 rt.localEulerAngles = new Vector3(0, 0, turned ? -90 : 0);
                 _rageFront[i].uvRect = new Rect(f.X / (float)tex.width, 1 - (f.Y + f.Height) / (float)tex.height, f.Width / (float)tex.width, f.Height / (float)tex.height);
             }
@@ -284,7 +284,7 @@ namespace Games.UI.Screens
         {
             float k = BattleGeometry.FighterScale(HudPrefs.CharacterScale);
             _node.localScale = new Vector3(k, k, 1);
-            BattleUi.At(_node, m.X + m.W / 2f * (1 - k), m.Y);
+            UiKit.At(_node, m.X + m.W / 2f * (1 - k), m.Y);
         }
 
         static int ShowSheet(SheetView v, int tick, int last, float x, float y)

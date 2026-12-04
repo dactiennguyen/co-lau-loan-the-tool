@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Games.UI.Screens
 {
-    public sealed class BattleArt : ScriptableObject
+    public sealed class BattleArt : ScriptableObject, IUiArt, IFxArt
     {
         [Serializable]
         public sealed class Entry
@@ -63,6 +63,20 @@ namespace Games.UI.Screens
         {
             Entry e = Find(key);
             return e == null ? Vector2.zero : e.sprite.rect.size / e.density;
+        }
+
+        /// <summary>Ảnh chín ô (mép theo đơn vị sân khấu, nhân mật độ của ảnh), giữ trong bộ nhớ tạm theo khoá và mép.</summary>
+        public Sprite Sliced(string key, float left, float right, float top, float bottom)
+        {
+            string id = $"{key}|{left}|{right}|{top}|{bottom}";
+            if (_cells.TryGetValue(id, out Sprite s) && s != null) return s;
+            Sprite src = Get(key);
+            if (src == null) return null;
+            float d = Density(key);
+            s = Sprite.Create(src.texture, src.rect, new Vector2(0.5f, 0.5f), src.pixelsPerUnit, 0, SpriteMeshType.FullRect,
+                new Vector4(left * d, bottom * d, right * d, top * d));
+            _cells[id] = s;
+            return s;
         }
 
         public Sprite Cell(string key, int columns, int rows, int column, int row)

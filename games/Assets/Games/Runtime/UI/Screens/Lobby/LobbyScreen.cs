@@ -20,7 +20,7 @@ namespace Games.UI.Screens
             bar.rectTransform.anchorMax = new Vector2(1, 1);
             bar.rectTransform.pivot = new Vector2(0.5f, 1);
             bar.rectTransform.sizeDelta = new Vector2(0, Spec.TopBarHeight);
-            _who = UiKit.Label("Who", bar.transform, "", Spec.WhoFont, Theme.text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _who = UiKit.Label("Who", bar.transform, "", TextStyle.Heading(Spec.WhoFont, Theme.text, TextAnchor.MiddleLeft));
             UiKit.Stretch(_who.rectTransform).offsetMin = new Vector2(Spec.WhoInset, 0);
 
             Image stage = UiKit.Image("Stage", root, Theme.panel, UiKit.Rounded);
@@ -29,7 +29,7 @@ namespace Games.UI.Screens
 
             RectTransform card = UiKit.Panel("Menu", root, Spec.MenuSize, Spec.MenuPadding, Spec.MenuSpacing);
             card.anchoredPosition = Spec.MenuPosition;
-            _info = UiKit.Label("Info", card, "", Spec.InfoFont, Theme.muted, TextAnchor.UpperLeft);
+            _info = UiKit.Label("Info", card, "", TextStyle.Body(Spec.InfoFont, Theme.muted, TextAnchor.UpperLeft));
             UiKit.Size(_info.gameObject, height: Spec.InfoHeight);
             UiKit.Button("Map", card, L.T("lobby.button.enter_map"), EnterMap);
             UiKit.Button("Battle", card, L.T("lobby.button.battle_soon"), null).interactable = false;

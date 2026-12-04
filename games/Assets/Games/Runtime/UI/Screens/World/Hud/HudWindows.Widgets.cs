@@ -50,10 +50,10 @@ namespace Games.UI.Screens
             float labelDy = 0)
         {
             string key = CommonSpec.Button.Prefix + style;
-            Image bg = HudUi.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
+            Image bg = UiKit.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
             Color stroke = Color.black;
-            HudUi.Txt(bg.transform, "Label", label, size, Color.white, true, TextAnchor.MiddleCenter, 0, labelDy, w, h, Edge.TL, HudFontSpec.Outline, stroke);
-            return HudUi.Click(bg, click);
+            UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(size, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline, stroke), 0, labelDy, w, h);
+            return UiKit.Click(bg, click);
         }
 
         static Button ColorBtn(Transform parent, string label, string style, Rect r, Action click, float size = CommonSpec.Button.FontSize,
@@ -64,19 +64,19 @@ namespace Games.UI.Screens
             float box = CommonSpec.Check.Box, bool bold = false, float labelH = CommonSpec.Check.LabelH, float labelDy = 0,
             string onArt = CommonSpec.Check.On, string offArt = CommonSpec.Check.Off)
         {
-            Image b = HudUi.Img(parent, "Check " + label, on ? onArt : offArt, x, y, box, box);
+            Image b = UiKit.Img(parent, "Check " + label, on ? onArt : offArt, x, y, box, box);
             Text t = string.IsNullOrEmpty(label) ? null
-                : HudUi.Txt(parent, "CheckLabel " + label, label, size, Ink, bold, TextAnchor.MiddleLeft, x + box + CommonSpec.Check.LabelGap,
+                : UiKit.Txt(parent, "CheckLabel " + label, label, new TextStyle(size, Ink, bold, TextAnchor.MiddleLeft), x + box + CommonSpec.Check.LabelGap,
                     y + box / 2 - labelH / 2 + labelDy, CommonSpec.Check.LabelW, labelH);
             bool state = on;
             void Toggle()
             {
                 state = !state;
-                HudUi.SetSprite(b, state ? onArt : offArt);
+                UiKit.SetSprite(b, state ? onArt : offArt);
                 changed?.Invoke(state);
             }
-            HudUi.Click(b, Toggle);
-            if (t != null) HudUi.Click(t, Toggle).transition = Selectable.Transition.None;
+            UiKit.Click(b, Toggle);
+            if (t != null) UiKit.Click(t, Toggle).transition = Selectable.Transition.None;
             return b;
         }
 
@@ -89,7 +89,7 @@ namespace Games.UI.Screens
             public Func<bool> Get;
             public string On = CommonSpec.Check.On, Off = CommonSpec.Check.Off;
 
-            public void Sync() => HudUi.SetSprite(Box, Get() ? On : Off);
+            public void Sync() => UiKit.SetSprite(Box, Get() ? On : Off);
 
             // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U9): sql.b() 0x27cefd0. Chữ mờ hai lần
             // (0,35 · 0,35): ảnh window-3/4 cho chữ "Nón" đậm nhất 217 trên nền 245, đúng 0,1225 của mực 0b1b59; ô ảnh đúng 0,35.
@@ -110,16 +110,16 @@ namespace Games.UI.Screens
         {
             const float box = CommonSpec.Check.Box;
             var k = new BoundCheck { Get = get, On = onArt, Off = offArt };
-            k.Box = HudUi.Img(parent, "Check " + label, get() ? onArt : offArt, x, y, box, box);
-            k.Label = HudUi.Txt(parent, "CheckLabel " + label, label, size, Ink, bold, TextAnchor.MiddleLeft,
+            k.Box = UiKit.Img(parent, "Check " + label, get() ? onArt : offArt, x, y, box, box);
+            k.Label = UiKit.Txt(parent, "CheckLabel " + label, label, new TextStyle(size, Ink, bold, TextAnchor.MiddleLeft),
                 x + box + CommonSpec.Check.LabelGap, y + box / 2 - labelH / 2 + labelDy, CommonSpec.Check.LabelW, labelH);
             void Toggle()
             {
                 set(!get());
                 k.Sync();
             }
-            HudUi.Click(k.Box, Toggle);
-            HudUi.Click(k.Label, Toggle).transition = Selectable.Transition.None;
+            UiKit.Click(k.Box, Toggle);
+            UiKit.Click(k.Label, Toggle).transition = Selectable.Transition.None;
             return k;
         }
 
@@ -128,9 +128,9 @@ namespace Games.UI.Screens
             const string bg = CommonSpec.Field.Background;
             var style = new InputStyle
             {
-                Sprite = HudUi.Sliced(bg, Vector4.one * CommonSpec.Field.Slice),
+                Sprite = UiKit.Sliced(bg, Vector4.one * CommonSpec.Field.Slice),
                 PixelsPerUnitMultiplier = HudArt.Density(bg) / HudStageSpec.Scale,
-                Font = HudUi.Art != null ? HudUi.Art.body : null,
+                Font = HudArt.Current != null ? HudArt.Current.body : null,
                 FontSize = Mathf.RoundToInt(CommonSpec.Field.FontSize * HudStageSpec.Scale),
                 Text = Ink,
                 Placeholder = UiColor.Of(HudColorSpec.InputPlaceholder),
@@ -139,17 +139,12 @@ namespace Games.UI.Screens
                 Transition = Selectable.Transition.None,
             };
             InputField input = UiKit.Input(name, parent, placeholder, InputKind.Text, max, style);
-            HudUi.Put((RectTransform)input.transform, x, y, w, h);
+            UiKit.Put((RectTransform)input.transform, x, y, w, h);
             return input;
         }
 
         static InputField TextField(Transform parent, string name, string placeholder, int max, Rect r) =>
             TextField(parent, name, placeholder, max, r.x, r.y, r.width, r.height);
-
-        static void DestroyChildren(Transform t)
-        {
-            for (int i = t.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(t.GetChild(i).gameObject);
-        }
 
         static float TextWidth(Text t) => t.preferredWidth / HudStageSpec.Scale;
 
@@ -158,9 +153,9 @@ namespace Games.UI.Screens
         {
             var style = new InputStyle
             {
-                Sprite = HudUi.Art != null ? HudUi.Art.Sliced(bgKey, slice, slice, slice, slice) : null,
+                Sprite = HudArt.Current != null ? HudArt.Current.Sliced(bgKey, slice, slice, slice, slice) : null,
                 PixelsPerUnitMultiplier = HudArt.Density(bgKey) / HudStageSpec.Scale,
-                Font = HudUi.Art != null ? HudUi.Art.body : null,
+                Font = HudArt.Current != null ? HudArt.Current.body : null,
                 FontSize = Mathf.RoundToInt(HudCommonSpec.Field.FontSize * HudStageSpec.Scale),
                 Text = Ink,
                 Placeholder = HudColorSpec.Gdx.DarkGray,
@@ -169,14 +164,14 @@ namespace Games.UI.Screens
                 Transition = Selectable.Transition.None,
             };
             InputField input = UiKit.Input(name, parent, placeholder, InputKind.Text, max, style);
-            HudUi.Put((RectTransform)input.transform, x, y, w, h);
+            UiKit.Put((RectTransform)input.transform, x, y, w, h);
             return input;
         }
 
-        static Image[] TabRow(Transform parent, string name, string[] labels, int active, float x, float y, float w, float h,
+        static TabStrip TabRow(Transform parent, string name, string[] labels, int active, float x, float y, float w, float h,
             float tabW, float gap, Action<int> pick)
         {
-            RectTransform view = HudUi.Node(parent, name, x, y, w, h);
+            RectTransform view = UiKit.Node(parent, name, x, y, w, h);
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             view.gameObject.AddComponent<RectMask2D>();
             RectTransform content = UiKit.Node("Content", view);
@@ -191,36 +186,16 @@ namespace Games.UI.Screens
             scroll.vertical = false;
             scroll.horizontal = total > w;
             scroll.movementType = ScrollRect.MovementType.Clamped;
-            var tabs = new Image[labels.Length];
-            for (int i = 0; i < labels.Length; i++)
-            {
-                int k = i;
-                tabs[i] = Tab(content, labels[i], i == active, (tabW + gap) * i, 0, tabW, h, () =>
-                {
-                    for (int j = 0; j < tabs.Length; j++) SetTab(tabs[j], j == k);
-                    pick?.Invoke(k);
-                });
-            }
-            return tabs;
-        }
-
-        static void Clear(Transform t)
-        {
-            for (int i = t.childCount - 1; i >= 0; i--)
-            {
-                GameObject child = t.GetChild(i).gameObject;
-                child.transform.SetParent(null, false);
-                UnityEngine.Object.Destroy(child);
-            }
+            return new TabStrip(labels.Length, (i, click) => Tab(content, labels[i], i == active, (tabW + gap) * i, 0, tabW, h, click), SetTab, pick);
         }
 
         static void VBar(ScrollRect scroll, float viewW, float viewH)
         {
             Transform view = scroll.transform;
             const float barW = ListSpec.VScroll.Width;
-            Image track = HudUi.Nine(view, "VScroll", ListSpec.VScroll.Track, ListSpec.VScroll.Slice, viewW - barW, 0, barW, viewH);
+            Image track = UiKit.Nine(view, "VScroll", ListSpec.VScroll.Track, ListSpec.VScroll.Slice, viewW - barW, 0, barW, viewH);
             track.raycastTarget = true;
-            Image knob = HudUi.Nine(track.transform, "Knob", ListSpec.VScroll.Knob, ListSpec.VScroll.Slice, 0, 0, barW, ListSpec.VScroll.KnobH);
+            Image knob = UiKit.Nine(track.transform, "Knob", ListSpec.VScroll.Knob, ListSpec.VScroll.Slice, 0, 0, barW, ListSpec.VScroll.KnobH);
             RectTransform rt = knob.rectTransform;
             rt.anchorMin = new Vector2(0, 0); rt.anchorMax = new Vector2(1, 1); rt.offsetMin = rt.offsetMax = Vector2.zero;
             Scrollbar bar = track.gameObject.AddComponent<Scrollbar>();
@@ -234,7 +209,7 @@ namespace Games.UI.Screens
 
         static Text Azuki(Text t)
         {
-            if (HudUi.Art != null && HudUi.Art.title != null) t.font = HudUi.Art.title;
+            if (HudArt.Current != null && HudArt.Current.title != null) t.font = HudArt.Current.title;
             return t;
         }
 
@@ -243,18 +218,18 @@ namespace Games.UI.Screens
         static void ItemCell(Transform parent, string name, int icon, string label, int quantity, bool stackable, bool locked, float x, float y, float size,
             int plus = 0, int phase = 0)
         {
-            Image cell = HudUi.Img(parent, name, ListSpec.SlotEmpty, x, y, size, size);
+            Image cell = UiKit.Img(parent, name, ListSpec.SlotEmpty, x, y, size, size);
             if (icon >= 0)
                 ItemIcon(cell.transform, "Icon", icon, 0, 0, size);
             else
-                HudUi.Para(cell.transform, "Name", label, ListSpec.ItemCell.NameSize, Muted, false, TextAnchor.MiddleCenter, ListSpec.ItemCell.NamePad,
+                UiKit.Txt(cell.transform, "Name", label, TextStyle.Body(ListSpec.ItemCell.NameSize, Muted, TextAnchor.MiddleCenter).Wrapped(), ListSpec.ItemCell.NamePad,
                     ListSpec.ItemCell.NamePad, size - 2 * ListSpec.ItemCell.NamePad, size - 2 * ListSpec.ItemCell.NamePad);
             float k = size / InfoSpec.Slot.Base;
             ItemSlotFx.Attach(cell.rectTransform, plus, phase, k);
             if (ItemSlotRules.ShowPlus(plus)) Corner(cell.transform, "Plus", "+" + plus, PlusInk, size, k);
             if (ItemSlotRules.ShowQuantity(stackable ? ItemSlotRules.StackableMin : 1, quantity))
                 Corner(cell.transform, "Qty", ItemSlotRules.Quantity(quantity), Color.white, size, k);
-            if (locked) HudUi.Img(cell.transform, "Lock", ListSpec.ItemCell.Lock, ListSpec.ItemCell.LockRect);
+            if (locked) UiKit.Img(cell.transform, "Lock", ListSpec.ItemCell.Lock, ListSpec.ItemCell.LockRect);
         }
 
         static Image IconTab(Transform parent, string label, string icon, bool active, float x, float y, float w, float h, Action click,
@@ -263,8 +238,8 @@ namespace Games.UI.Screens
             Image tab = Tab(parent, label, active, x, y, w, h, click);
             Text t = tab.transform.Find("Label").GetComponent<Text>();
             float tw = t.preferredWidth / HudStageSpec.Scale, total = iconSize + ListSpec.IconTab.Gap + tw, x0 = (w - total) / 2;
-            HudUi.Img(tab.transform, "Icon", icon, x0, (h - iconSize) / 2, iconSize, iconSize);
-            HudUi.Put(t.rectTransform, x0 + iconSize + ListSpec.IconTab.Gap, 0, tw + ListSpec.IconTab.LabelPad, h);
+            UiKit.Img(tab.transform, "Icon", icon, x0, (h - iconSize) / 2, iconSize, iconSize);
+            UiKit.Put(t.rectTransform, x0 + iconSize + ListSpec.IconTab.Gap, 0, tw + ListSpec.IconTab.LabelPad, h);
             t.alignment = TextAnchor.MiddleLeft;
             return tab;
         }
@@ -277,24 +252,24 @@ namespace Games.UI.Screens
             if (icon != null)
             {
                 cell = UiKit.Image(name, parent, Color.white, icon);
-                HudUi.Put(cell.rectTransform, x, y, size, size);
+                UiKit.Put(cell.rectTransform, x, y, size, size);
             }
             else
             {
                 cell = Card(parent, name, HudCommonSpec.RowCard, x, y, size, size);
-                HudUi.Para(cell.transform, "Name", d?.name ?? it.ItemId.ToString(), HudListSpec.ItemCell.NameSize, Muted, false, TextAnchor.MiddleCenter,
+                UiKit.Txt(cell.transform, "Name", d?.name ?? it.ItemId.ToString(), TextStyle.Body(HudListSpec.ItemCell.NameSize, Muted, TextAnchor.MiddleCenter).Wrapped(),
                     HudListSpec.ItemCell.NamePad, HudListSpec.ItemCell.NamePad, size - HudListSpec.ItemCell.NamePad * 2, size - HudListSpec.ItemCell.NamePad * 2);
             }
             float k = size / InfoSpec.Slot.Base;
             ItemSlotFx.Attach(cell.rectTransform, it.Plus, SlotFx.Phase(it.Uid, it), k);
             if (ItemSlotRules.Broken(it.Durability, it.MaxDurabilityOf(d)))
-                HudUi.Img(cell.transform, "Broken", InfoSpec.Slot.Broken, size - (InfoSpec.Slot.BrokenW + InfoSpec.Slot.BrokenInset) * k,
+                UiKit.Img(cell.transform, "Broken", InfoSpec.Slot.Broken, size - (InfoSpec.Slot.BrokenW + InfoSpec.Slot.BrokenInset) * k,
                     InfoSpec.Slot.BrokenInset * k, InfoSpec.Slot.BrokenW * k, InfoSpec.Slot.BrokenH * k);
             Rect lr = InfoSpec.Slot.LockRect;
-            if (it.Locked) HudUi.Img(cell.transform, "Lock", HudListSpec.ItemCell.Lock, lr.x * k, lr.y * k, lr.width * k, lr.height * k);
+            if (it.Locked) UiKit.Img(cell.transform, "Lock", HudListSpec.ItemCell.Lock, lr.x * k, lr.y * k, lr.width * k, lr.height * k);
             if (ItemSlotRules.ShowPlus(it.Plus)) Corner(cell.transform, "Plus", "+" + it.Plus, PlusInk, size, k);
             if (ItemSlotRules.ShowQuantity(d?.stack ?? 1, it.Quantity)) Corner(cell.transform, "Qty", ItemSlotRules.Quantity(it.Quantity), Color.white, size, k);
-            if (click != null) HudUi.Click(cell, click);
+            if (click != null) UiKit.Click(cell, click);
             else cell.raycastTarget = false;
             return cell;
         }
@@ -302,13 +277,13 @@ namespace Games.UI.Screens
         static Text Corner(Transform cell, string name, string text, Color color, float size, float k)
         {
             const float inset = InfoSpec.Slot.CornerInset, box = InfoSpec.Slot.CornerBoxH;
-            return HudUi.Txt(cell, name, text, InfoSpec.Slot.CornerSize * k, color, true, TextAnchor.LowerRight, 0, size - (inset + box) * k,
-                size - inset * k, box * k, Edge.TL, HudFontSpec.Outline, Color.black);
+            return UiKit.Txt(cell, name, text, TextStyle.Heading(InfoSpec.Slot.CornerSize * k, color, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), 0, size - (inset + box) * k,
+                size - inset * k, box * k);
         }
 
         static Image ItemIcon(Transform parent, string name, int icon, float x, float y, float size)
         {
-            Image img = HudUi.Img(parent, name, ItemArtSpec.KeyPrefix + icon, x, y, size, size);
+            Image img = UiKit.Img(parent, name, ItemArtSpec.KeyPrefix + icon, x, y, size, size);
             if (img.sprite == null && ItemArt.Icon(icon) is Sprite sp) { img.sprite = sp; img.color = Color.white; }
             return img;
         }

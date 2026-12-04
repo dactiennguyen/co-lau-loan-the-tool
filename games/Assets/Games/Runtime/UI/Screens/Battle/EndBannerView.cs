@@ -16,7 +16,7 @@ namespace Games.UI.Screens
         {
             _cx = cx;
             _cy = cy;
-            _image = BattleUi.Sprite(parent, "End Banner", null, 0, 0, 0, 0);
+            _image = UiKit.SpriteImg(parent, "End Banner", null, 0, 0, 0, 0);
             _image.enabled = false;
         }
 
@@ -49,15 +49,15 @@ namespace Games.UI.Screens
         {
             int frame = BattleEndBanner.Frame(_tick);
             _image.enabled = frame >= 0;
-            if (frame < 0 || BattleUi.Art == null) return;
-            Sprite s = BattleUi.Art.Cell(_key, BattleEndSpec.Frames, 1, frame, 0);
+            if (frame < 0 || BattleArt.Load() == null) return;
+            Sprite s = BattleArt.Load().Cell(_key, BattleEndSpec.Frames, 1, frame, 0);
             _image.sprite = s;
             _image.color = Color.white;
             if (s == null) return;
             int w = Mathf.RoundToInt(s.rect.width / BattleViewSpec.Open.EndDensity), h = Mathf.RoundToInt(s.rect.height / BattleViewSpec.Open.EndDensity);
             (int x, int y) = BattleGeometry.BannerTopLeft(Mathf.RoundToInt(_cx), Mathf.RoundToInt(_cy), w, h);
             Box = (x, y, w, h);
-            BattleUi.Box(_image.rectTransform, x, y, w, h);
+            UiKit.Box(_image.rectTransform, x, y, w, h);
         }
     }
 }

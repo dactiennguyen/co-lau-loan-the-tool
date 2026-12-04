@@ -52,8 +52,8 @@ namespace Games.Tests
         [Test]
         public void Spinner_pieces_land_on_the_native_sqbt_draw_rects()
         {
-            Assume.That(BattleUi.Art != null && BattleUi.Art.Fx(WaitSpinnerSpec.Sheet) != null);
-            FxSheet sheet = BattleUi.Art.Fx(WaitSpinnerSpec.Sheet);
+            Assume.That(BattleArt.Load() != null && BattleArt.Load().Fx(WaitSpinnerSpec.Sheet) != null);
+            FxSheet sheet = BattleArt.Load().Fx(WaitSpinnerSpec.Sheet);
             FxAction act = sheet.Action(WaitSpinnerSpec.Action);
             string[] native =
             {

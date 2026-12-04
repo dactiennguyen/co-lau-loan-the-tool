@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Art;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,7 +17,7 @@ namespace Games.UI.Screens
 
         public FxFrames(Transform parent, string name, FxSheet sheet, Texture2D texture, int divisor)
         {
-            _root = BattleUi.Node(parent, name);
+            _root = UiKit.Node(parent, name);
             _sheet = sheet;
             _texture = texture;
             _divisor = divisor;
@@ -50,8 +51,8 @@ namespace Games.UI.Screens
             float uw = srcW / _texture.width, vh = f.Height / (float)_texture.height;
             RawImage img = Next();
             img.uvRect = flip ? new Rect(u + uw, v, -uw, vh) : new Rect(u, v, uw, vh);
-            img.rectTransform.sizeDelta = new Vector2(w, h) * BattleUi.Scale;
-            img.rectTransform.anchoredPosition = new Vector2(left, -top) * BattleUi.Scale;
+            img.rectTransform.sizeDelta = new Vector2(w, h) * HudStageSpec.Scale;
+            img.rectTransform.anchoredPosition = new Vector2(left, -top) * HudStageSpec.Scale;
         }
 
         public void End()

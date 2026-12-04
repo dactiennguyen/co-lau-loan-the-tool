@@ -16,7 +16,7 @@ namespace Games.UI.Screens
 
         public static BattleSettingsPanel Open(Transform parent, float stageWidth, float stageHeight, RectTransform keep, Action closed)
         {
-            RectTransform root = HudUi.Fill(parent, "Battle Settings");
+            RectTransform root = UiKit.Fill(parent, "Battle Settings");
             BattleSettingsPanel p = root.gameObject.AddComponent<BattleSettingsPanel>();
             p._keep = keep;
             p._closed = closed;
@@ -32,21 +32,21 @@ namespace Games.UI.Screens
             float h = BattleDialogLayout.SettingsHeight(cy, SetSpec.Check.Size);
             float x = Mathf.Max(0, stageW - SettingsUi.Width - SettingsUi.Right);
             float y = stageH - Mathf.Max(SettingsUi.MinY, stageH - SettingsUi.Top - h) - h;
-            Image frame = HudUi.Nine(root, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x, y, SettingsUi.Width, h);
+            Image frame = UiKit.Nine(root, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x, y, SettingsUi.Width, h);
             frame.raycastTarget = true;
             _box = frame.rectTransform;
             float c = SettingsUi.CornerSize;
-            HudUi.Img(frame.transform, "TL", HudFrameSpec.Corner.TL, 0, 0, c, c);
-            HudUi.Img(frame.transform, "TR", HudFrameSpec.Corner.TR, SettingsUi.Width - c, 0, c, c);
-            HudUi.Img(frame.transform, "BL", HudFrameSpec.Corner.BL, 0, h - c, c, c);
-            HudUi.Img(frame.transform, "BR", HudFrameSpec.Corner.BR, SettingsUi.Width - c, h - c, c, c);
+            UiKit.Img(frame.transform, "TL", HudFrameSpec.Corner.TL, 0, 0, c, c);
+            UiKit.Img(frame.transform, "TR", HudFrameSpec.Corner.TR, SettingsUi.Width - c, 0, c, c);
+            UiKit.Img(frame.transform, "BL", HudFrameSpec.Corner.BL, 0, h - c, c, c);
+            UiKit.Img(frame.transform, "BR", HudFrameSpec.Corner.BR, SettingsUi.Width - c, h - c, c, c);
             float plateX = left + (inner - SettingsUi.TitleW) / 2, plateY = BattleDialogLayout.SettingsPlateTop;
-            HudUi.Nine(frame.transform, "Plate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, plateX, plateY, SettingsUi.TitleW, HudFrameSpec.Dialog.PlateH);
-            HudUi.Txt(frame.transform, "Title", SettingsUi.Title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, plateX, plateY, SettingsUi.TitleW,
-                HudFrameSpec.Dialog.PlateH, Edge.TL, 0.5f, Color.black);
+            UiKit.Nine(frame.transform, "Plate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, plateX, plateY, SettingsUi.TitleW, HudFrameSpec.Dialog.PlateH);
+            UiKit.Txt(frame.transform, "Title", SettingsUi.Title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(0.5f), plateX, plateY, SettingsUi.TitleW,
+                HudFrameSpec.Dialog.PlateH);
             int[] values = { HudPrefs.BoardScale, HudPrefs.CharacterScale, HudPrefs.NoticeScale };
             int boardMax = StageMode.Portrait ? BattlePortrait.MaxScale((int)stageW, (int)stageH)
-                : BattleGeometry.MaxScale((int)stageW, (int)stageH, Mathf.RoundToInt(BattleUi.SafeInset()));
+                : BattleGeometry.MaxScale((int)stageW, (int)stageH, Mathf.RoundToInt(StageSize.SafeInset()));
             int[] max = { boardMax, SettingsUi.Max[1], SettingsUi.Max[2] };
             string[] maxMarks = { SettingsUi.MaxPrefix + max[0] + SettingsUi.Percent, SettingsUi.MaxMark[1], SettingsUi.MaxMark[2] };
             for (int i = 0; i < SettingsUi.Rows.Count; i++)
@@ -54,21 +54,20 @@ namespace Games.UI.Screens
                 int k = i;
                 Row(frame.transform, SettingsUi.Rows[i], left + (inner - rowW) / 2, top + i * rowH, rowW, SettingsUi.Min[i], max[i], Mathf.Min(values[i], max[i]), SettingsUi.MinMark[i], maxMarks[i], v => Store(k, v));
             }
-            Image def = HudUi.Nine(frame.transform, SettingsUi.Default, HudFrameSpec.Button.Blue, HudFrameSpec.Button.Slice, (SettingsUi.Width - SettingsUi.DefaultW) / 2, by, SettingsUi.DefaultW, SettingsUi.DefaultH);
-            HudUi.Txt(def.transform, "Label", SettingsUi.Default, HudFrameSpec.Button.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, SettingsUi.DefaultW, SettingsUi.DefaultH, Edge.TL,
-                HudFontSpec.Outline, Color.black);
+            Image def = UiKit.Nine(frame.transform, SettingsUi.Default, HudFrameSpec.Button.Blue, HudFrameSpec.Button.Slice, (SettingsUi.Width - SettingsUi.DefaultW) / 2, by, SettingsUi.DefaultW, SettingsUi.DefaultH);
+            UiKit.Txt(def.transform, "Label", SettingsUi.Default, TextStyle.Heading(HudFrameSpec.Button.FontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, SettingsUi.DefaultW, SettingsUi.DefaultH);
             bool vibrate = HudPrefs.CritVibrate;
-            Image check = HudUi.Img(frame.transform, "Check Vibrate", vibrate ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, left, cy, SetSpec.Check.Size,
+            Image check = UiKit.Img(frame.transform, "Check Vibrate", vibrate ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, left, cy, SetSpec.Check.Size,
                 SetSpec.Check.Size);
-            HudUi.Txt(frame.transform, "Vibrate Label", SettingsUi.Vibrate, SetSpec.LabelSize, UiColor.Of(Palette.Navy), true, TextAnchor.MiddleLeft,
+            UiKit.Txt(frame.transform, "Vibrate Label", SettingsUi.Vibrate, TextStyle.Heading(SetSpec.LabelSize, UiColor.Of(Palette.Navy), TextAnchor.MiddleLeft),
                 left + SetSpec.Check.Size + SettingsUi.CheckGap, cy, inner - SetSpec.Check.Size - SettingsUi.CheckGap, SetSpec.Check.Size);
-            HudUi.Click(check, () =>
+            UiKit.Click(check, () =>
             {
                 vibrate = !vibrate;
                 HudPrefs.CritVibrate = vibrate;
-                HudUi.SetSprite(check, vibrate ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off);
+                UiKit.SetSprite(check, vibrate ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off);
             });
-            HudUi.Click(def, () =>
+            UiKit.Click(def, () =>
             {
                 for (int i = 0; i < SettingsUi.Rows.Count; i++) Store(i, SettingsUi.Default100);
                 Rebuild(stageW, stageH);
@@ -77,7 +76,7 @@ namespace Games.UI.Screens
 
         void Rebuild(float stageW, float stageH)
         {
-            foreach (Transform child in transform) Destroy(child.gameObject);
+            transform.ClearChildren();
             Build((RectTransform)transform, stageW, stageH);
         }
 
@@ -91,33 +90,33 @@ namespace Games.UI.Screens
         static void Row(Transform parent, string label, float x, float y, float w, int min, int max, int value, string minMark, string maxMark, Action<int> set)
         {
             Color ink = UiColor.Of(Palette.Navy);
-            HudUi.Txt(parent, label, label, SetSpec.LabelSize, ink, true, TextAnchor.MiddleLeft, x, y, w - SettingsUi.ValueW, SettingsUi.HeaderH);
-            Text text = HudUi.Txt(parent, label + " Value", "", SetSpec.LabelSize, ink, true, TextAnchor.MiddleRight, x + w - SettingsUi.ValueW, y, SettingsUi.ValueW, SettingsUi.HeaderH);
+            UiKit.Txt(parent, label, label, TextStyle.Heading(SetSpec.LabelSize, ink, TextAnchor.MiddleLeft), x, y, w - SettingsUi.ValueW, SettingsUi.HeaderH);
+            Text text = UiKit.Txt(parent, label + " Value", "", TextStyle.Heading(SetSpec.LabelSize, ink, TextAnchor.MiddleRight), x + w - SettingsUi.ValueW, y, SettingsUi.ValueW, SettingsUi.HeaderH);
             float sy = y + SettingsUi.HeaderH, by = sy + (SettingsUi.SliderH - SettingsUi.Button) / 2;
-            Image minus = HudUi.Img(parent, label + " Minus", SetSpec.Slider.Minus, x, by, SettingsUi.Button, SettingsUi.Button);
-            Image plus = HudUi.Img(parent, label + " Plus", HudCommonSpec.IconPlus, x + SettingsUi.Button + 2 * SettingsUi.SliderPad + SettingsUi.SliderW, by, SettingsUi.Button, SettingsUi.Button);
+            Image minus = UiKit.Img(parent, label + " Minus", SetSpec.Slider.Minus, x, by, SettingsUi.Button, SettingsUi.Button);
+            Image plus = UiKit.Img(parent, label + " Plus", HudCommonSpec.IconPlus, x + SettingsUi.Button + 2 * SettingsUi.SliderPad + SettingsUi.SliderW, by, SettingsUi.Button, SettingsUi.Button);
             float tx = x + SettingsUi.Button + SettingsUi.SliderPad, ty = sy + (SettingsUi.SliderH - SetSpec.Slider.TroughH) / 2;
             const float inset = SetSpec.Slider.FillInset, knobSize = SetSpec.Slider.KnobSize;
-            HudUi.Img(parent, label + " Trough", SetSpec.Slider.Trough, tx, ty, SettingsUi.SliderW, SetSpec.Slider.TroughH);
-            Image fill = HudUi.Img(parent, label + " Fill", SetSpec.Slider.Fill, tx + inset, ty + (SetSpec.Slider.TroughH - SetSpec.Slider.FillH) / 2, SettingsUi.SliderW - 2 * inset,
+            UiKit.Img(parent, label + " Trough", SetSpec.Slider.Trough, tx, ty, SettingsUi.SliderW, SetSpec.Slider.TroughH);
+            Image fill = UiKit.Img(parent, label + " Fill", SetSpec.Slider.Fill, tx + inset, ty + (SetSpec.Slider.TroughH - SetSpec.Slider.FillH) / 2, SettingsUi.SliderW - 2 * inset,
                 SetSpec.Slider.FillH);
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
-            Image knob = HudUi.Img(parent, label + " Knob", SetSpec.Slider.Knob, 0, sy + (SettingsUi.SliderH - knobSize) / 2, knobSize, knobSize);
+            Image knob = UiKit.Img(parent, label + " Knob", SetSpec.Slider.Knob, 0, sy + (SettingsUi.SliderH - knobSize) / 2, knobSize, knobSize);
             Color markInk = UiColor.Of(HudColorSpec.SliderMark);
             float my = y + BattleDialogLayout.SettingsMarkTop;
-            HudUi.Txt(parent, label + " Min", minMark, SettingsUi.MarkFont, markInk, false, TextAnchor.MiddleLeft, x, my, SettingsUi.MarkW, SettingsUi.MarkH);
-            HudUi.Txt(parent, label + " Max", maxMark, SettingsUi.MarkFont, markInk, false, TextAnchor.MiddleRight, x, my, SettingsUi.MarkW, SettingsUi.MarkH);
+            UiKit.Txt(parent, label + " Min", minMark, TextStyle.Body(SettingsUi.MarkFont, markInk, TextAnchor.MiddleLeft), x, my, SettingsUi.MarkW, SettingsUi.MarkH);
+            UiKit.Txt(parent, label + " Max", maxMark, TextStyle.Body(SettingsUi.MarkFont, markInk, TextAnchor.MiddleRight), x, my, SettingsUi.MarkW, SettingsUi.MarkH);
             int v = value;
             void Show()
             {
                 float t = Mathf.InverseLerp(min, max, v);
                 fill.fillAmount = t;
-                HudUi.Put(knob.rectTransform, tx + inset + (SettingsUi.SliderW - 2 * inset) * t - knobSize / 2, sy + (SettingsUi.SliderH - knobSize) / 2, knobSize, knobSize);
+                UiKit.Put(knob.rectTransform, tx + inset + (SettingsUi.SliderW - 2 * inset) * t - knobSize / 2, sy + (SettingsUi.SliderH - knobSize) / 2, knobSize, knobSize);
                 text.text = v + " %";
             }
             Image hit = UiKit.Image(label + " Drag", parent, Color.clear);
-            HudUi.Put(hit.rectTransform, Edge.TL, tx, sy, SettingsUi.SliderW, SettingsUi.SliderH);
+            UiKit.Put(hit.rectTransform, Edge.TL, tx, sy, SettingsUi.SliderW, SettingsUi.SliderH);
             SliderDrag drag = hit.gameObject.AddComponent<SliderDrag>();
             drag.Moved = t =>
             {
@@ -125,8 +124,8 @@ namespace Games.UI.Screens
                 set(v);
                 Show();
             };
-            HudUi.Click(minus, () => { v = Mathf.Max(min, v - SetSpec.Slider.Step); set(v); Show(); });
-            HudUi.Click(plus, () => { v = Mathf.Min(max, v + SetSpec.Slider.Step); set(v); Show(); });
+            UiKit.Click(minus, () => { v = Mathf.Max(min, v - SetSpec.Slider.Step); set(v); Show(); });
+            UiKit.Click(plus, () => { v = Mathf.Min(max, v + SetSpec.Slider.Step); set(v); Show(); });
             Show();
         }
 

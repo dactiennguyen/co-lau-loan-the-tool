@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Art;
-using Games.UI.Screens;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -75,16 +74,15 @@ namespace Games.UI
             float w = Spec.Width, h = Spec.Height;
             float x = JavaRound((HudStageSpec.Width - w) / 2);
             float top = HudStageSpec.Height - JavaRound((HudStageSpec.Height - h) / 2) - h;
-            Image frame = HudUi.Nine(root, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
+            Image frame = UiKit.Nine(root, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
                 DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder, x, top, w, h, Edge.C);
             frame.raycastTarget = true;
             Box = frame.rectTransform;
             float inset = Spec.DialogPad + Spec.DialogSpace;
             float spinX = inset + Mathf.Floor(Spec.CellPad + (Spec.TableW - 2 * Spec.CellPad - Spec.Spinner) / 2);
-            Spinner = HudUi.Node(frame.transform, "Spinner", spinX, inset + Spec.CellPad, Spec.Spinner, Spec.Spinner);
-            Label = HudUi.Txt(frame.transform, "Label", Spec.Text, Spec.LabelSize, Color.white, true, TextAnchor.MiddleCenter,
-                inset + Spec.CellPad, inset + Spec.Spinner + 2 * Spec.CellPad + Spec.LabelTop, Spec.LabelWidth, Spec.LabelH, Edge.TL,
-                HudFontSpec.Outline, Color.black);
+            Spinner = UiKit.Node(frame.transform, "Spinner", spinX, inset + Spec.CellPad, Spec.Spinner, Spec.Spinner);
+            Label = UiKit.Txt(frame.transform, "Label", Spec.Text, TextStyle.Heading(Spec.LabelSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline),
+                inset + Spec.CellPad, inset + Spec.Spinner + 2 * Spec.CellPad + Spec.LabelTop, Spec.LabelWidth, Spec.LabelH);
             BuildSpinner();
         }
 
@@ -92,7 +90,7 @@ namespace Games.UI
 
         void BuildSpinner()
         {
-            BattleArt art = BattleArt.Load();
+            IFxArt art = UiArt.Battle as IFxArt;
             FxSheet sheet = art != null ? art.Fx(WaitSpinnerSpec.Sheet) : null;
             Texture2D tex = art != null ? art.Picture(WaitSpinnerSpec.Sheet) : null;
             _action = sheet?.Action(WaitSpinnerSpec.Action);

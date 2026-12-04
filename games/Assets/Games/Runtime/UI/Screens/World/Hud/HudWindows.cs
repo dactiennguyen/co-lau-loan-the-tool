@@ -28,7 +28,7 @@ namespace Games.UI.Screens
         {
             get
             {
-                if (_layer == null) _layer = HudUi.Fill(_hudRoot, "Windows");
+                if (_layer == null) _layer = UiKit.Fill(_hudRoot, "Windows");
                 _layer.SetAsLastSibling();
                 return _layer;
             }
@@ -104,7 +104,7 @@ namespace Games.UI.Screens
             Close();
             Image block = UiKit.Image(name, Layer, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
-            if (outsideCloses) HudUi.Click(block, Close).transition = Selectable.Transition.None;
+            if (outsideCloses) UiKit.Click(block, Close).transition = Selectable.Transition.None;
             _current = block.gameObject;
             _currentName = name;
             return block.rectTransform;
@@ -115,19 +115,18 @@ namespace Games.UI.Screens
         {
             RectTransform root = Begin(name, false);
             float fw = w + growL + growR, fh = h + growT + growB;
-            Image frame = HudUi.Nine(root, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x - growL, y - growT, fw, fh, Edge.C);
+            Image frame = UiKit.Nine(root, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x - growL, y - growT, fw, fh, Edge.C);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, fw, fh);
             const float plateW = HudFrameSpec.Dialog.PlateW, plateH = HudFrameSpec.Dialog.PlateH;
-            Image plate = HudUi.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (fw - plateW) / 2,
+            Image plate = UiKit.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (fw - plateW) / 2,
                 HudFrameSpec.Dialog.PlateTop, plateW, plateH);
-            HudUi.Txt(plate.transform, "Title", title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH,
-                Edge.TL, HudFontSpec.Outline, Color.black);
-            RectTransform content = HudUi.Node(f, "Content", growL, growT, w, h);
+            UiKit.Txt(plate.transform, "Title", title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, plateW, plateH);
+            RectTransform content = UiKit.Node(f, "Content", growL, growT, w, h);
             const float closeSize = HudFrameSpec.Dialog.CloseSize;
-            Image close = HudUi.Img(f, "Close", HudFrameSpec.Dialog.Close, fw - closeSize, 0, closeSize, closeSize);
-            HudUi.Click(close, Close);
+            Image close = UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, fw - closeSize, 0, closeSize, closeSize);
+            UiKit.Click(close, Close);
             return content;
         }
 
@@ -145,35 +144,28 @@ namespace Games.UI.Screens
         void Corners(RectTransform f, float w, float h)
         {
             const float c = HudFrameSpec.Corner.Size;
-            HudUi.Img(f, "CornerTL", HudFrameSpec.Corner.TL, 0, 0, c, c);
-            HudUi.Img(f, "CornerTR", HudFrameSpec.Corner.TR, w - c, 0, c, c);
-            HudUi.Img(f, "CornerBL", HudFrameSpec.Corner.BL, 0, h - c, c, c);
-            HudUi.Img(f, "CornerBR", HudFrameSpec.Corner.BR, w - c, h - c, c, c);
+            UiKit.Img(f, "CornerTL", HudFrameSpec.Corner.TL, 0, 0, c, c);
+            UiKit.Img(f, "CornerTR", HudFrameSpec.Corner.TR, w - c, 0, c, c);
+            UiKit.Img(f, "CornerBL", HudFrameSpec.Corner.BL, 0, h - c, c, c);
+            UiKit.Img(f, "CornerBR", HudFrameSpec.Corner.BR, w - c, h - c, c, c);
         }
 
         static Image Panel(Transform parent, string name, float x, float y, float w, float h) =>
-            HudUi.Nine(parent, name, HudFrameSpec.Panel.Key, HudFrameSpec.Panel.Slice, x, y, w, h);
+            UiKit.Nine(parent, name, HudFrameSpec.Panel.Key, HudFrameSpec.Panel.Slice, x, y, w, h);
 
         static Image Panel(Transform parent, string name, Rect r) => Panel(parent, name, r.x, r.y, r.width, r.height);
 
         static Image Card(Transform parent, string name, string key, float x, float y, float w, float h) =>
-            HudUi.Nine(parent, name, key, HudCommonSpec.RowCardSlice, x, y, w, h);
+            UiKit.Nine(parent, name, key, HudCommonSpec.RowCardSlice, x, y, w, h);
 
         static Image Card(Transform parent, string name, string key, Rect r) => Card(parent, name, key, r.x, r.y, r.width, r.height);
-
-        static Text Label(Transform parent, string name, string text, float size, Color color, bool bold, TextAnchor align,
-            float x, float y, float w, float h) => HudUi.Txt(parent, name, text, size, color, bold, align, x, y, w, h);
-
-        static Text Label(Transform parent, string name, string text, float size, Color color, bool bold, TextAnchor align,
-            Rect r) => HudUi.Txt(parent, name, text, size, color, bold, align, r.x, r.y, r.width, r.height);
 
         static Button Btn(Transform parent, string label, bool blue, float x, float y, float w, float h, Action click)
         {
             string key = blue ? HudFrameSpec.Button.Blue : HudFrameSpec.Button.Gray;
-            Image bg = HudUi.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
-            HudUi.Txt(bg.transform, "Label", label, HudFrameSpec.Button.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL,
-                HudFontSpec.Outline, Color.black);
-            return HudUi.Click(bg, click);
+            Image bg = UiKit.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, w, h);
+            UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(HudFrameSpec.Button.FontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, w, h);
+            return UiKit.Click(bg, click);
         }
 
         static Button Btn(Transform parent, string label, bool blue, Rect r, Action click) =>
@@ -181,10 +173,9 @@ namespace Games.UI.Screens
 
         static Image Tab(Transform parent, string label, bool active, float x, float y, float w, float h, Action click)
         {
-            Image bg = HudUi.Nine(parent, label, active ? HudFrameSpec.Tab.Active : HudFrameSpec.Tab.Normal, HudFrameSpec.Tab.Slice, x, y, w, h);
-            HudUi.Txt(bg.transform, "Label", label, HudFrameSpec.Tab.FontSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, w, h, Edge.TL,
-                HudFontSpec.Outline, Color.black);
-            HudUi.Click(bg, click);
+            Image bg = UiKit.Nine(parent, label, active ? HudFrameSpec.Tab.Active : HudFrameSpec.Tab.Normal, HudFrameSpec.Tab.Slice, x, y, w, h);
+            UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(HudFrameSpec.Tab.FontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, w, h);
+            UiKit.Click(bg, click);
             return bg;
         }
 
@@ -193,14 +184,14 @@ namespace Games.UI.Screens
 
         static void SetTab(Image tab, bool active)
         {
-            tab.sprite = HudUi.Sliced(active ? HudFrameSpec.Tab.Active : HudFrameSpec.Tab.Normal, HudFrameSpec.Tab.Slice);
+            tab.sprite = UiKit.Sliced(active ? HudFrameSpec.Tab.Active : HudFrameSpec.Tab.Normal, HudFrameSpec.Tab.Slice);
             Outline o = tab.GetComponentInChildren<Outline>();
             if (o != null) o.effectColor = Color.black;
         }
 
         static RectTransform Scroll(Transform parent, string name, float x, float y, float w, float h, out ScrollRect scroll)
         {
-            RectTransform view = HudUi.Node(parent, name, x, y, w, h);
+            RectTransform view = UiKit.Node(parent, name, x, y, w, h);
             view.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
             view.gameObject.AddComponent<RectMask2D>();
             RectTransform content = UiKit.Node("Content", view);

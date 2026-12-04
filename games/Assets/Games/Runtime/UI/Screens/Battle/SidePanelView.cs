@@ -31,25 +31,25 @@ namespace Games.UI.Screens
             Right = right;
             _portrait = portrait;
             _shift = portrait ? PortraitView.RowShift : 0;
-            _root = BattleUi.Node(parent, right ? "Opponent Panel" : "Player Panel");
-            RectTransform back = BattleUi.Node(_root, "Back", 0, 0, SideLayout.Width, 0);
+            _root = UiKit.Node(parent, right ? "Opponent Panel" : "Player Panel");
+            RectTransform back = UiKit.Node(_root, "Back", 0, 0, SideLayout.Width, 0);
             if (right)
             {
                 back.pivot = new Vector2(0.5f, 1);
                 back.localScale = new Vector3(-1, 1, 1);
-                BattleUi.At(back, SideLayout.FlipCenter, 0);
+                UiKit.At(back, SideLayout.FlipCenter, 0);
             }
             Nine(back, "Panel", portrait ? BattleViewSpec.Side.PanelShort : BattleViewSpec.Side.PanelTall, BattleViewSpec.Side.PanelSlice, 0, SideLayout.PanelTop, SideLayout.Width,
                 portrait ? PortraitView.PanelHeight : SideLayout.PanelHeight);
-            BattleUi.Nine(back, "Trough", BattleViewSpec.Side.Trough, SideLayout.TroughH / 2f, SideLayout.TroughX, SideLayout.TroughY + _shift, SideLayout.TroughW, SideLayout.TroughH);
+            UiKit.Nine(back, "Trough", UiArt.Battle, BattleViewSpec.Side.Trough, SideLayout.TroughH / 2f, SideLayout.TroughX, SideLayout.TroughY + _shift, SideLayout.TroughW, SideLayout.TroughH);
             _hpUnder = Nine(back, "Hp Under", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, SideLayout.HpX, SideLayout.HpY + _shift, SideLayout.HpW, SideLayout.HpH);
             _hp = Nine(back, "Hp", BattleViewSpec.Side.HpFill, BattleViewSpec.Side.HpSlice, SideLayout.HpX, SideLayout.HpY + _shift, SideLayout.HpW, SideLayout.HpH);
             if (portrait)
             {
-                RectTransform bars = BattleUi.Node(parent, right ? "Opponent Bars" : "Player Bars");
-                _manaTrough = BattleUi.Img(bars, "Mana Trough", PortraitView.ManaTrough, 0, 0);
+                RectTransform bars = UiKit.Node(parent, right ? "Opponent Bars" : "Player Bars");
+                _manaTrough = UiKit.Img(bars, "Mana Trough", UiArt.Battle, PortraitView.ManaTrough, 0, 0);
                 _mana = Vertical(bars, "Mana", PortraitView.ManaFill);
-                _powerTrough = BattleUi.Img(bars, "Power Trough", PortraitView.PowerTrough, 0, 0);
+                _powerTrough = UiKit.Img(bars, "Power Trough", UiArt.Battle, PortraitView.PowerTrough, 0, 0);
                 _power = Vertical(bars, "Power", PortraitView.PowerFill);
             }
             else
@@ -58,12 +58,12 @@ namespace Games.UI.Screens
                 (_powerTrough, _power) = Bar(back, "Power", BattleViewSpec.Side.PowerTrough, BattleViewSpec.Side.PowerFill, SideLayout.PowerY);
             }
             float badgeX = right ? SideLayout.BadgeRightX : SideLayout.BadgeLeftX;
-            Image badge = BattleUi.Img(_root, "Badge", BattleViewSpec.Side.Badge, badgeX - SideLayout.BadgeW / 2f, SideLayout.LineY - SideLayout.BadgeH / 2f, SideLayout.BadgeW, SideLayout.BadgeH);
-            _level = BattleUi.Txt(_root, "Level", f.Level.ToString(), BattleViewSpec.Side.LevelFont, Color.white, TextAnchor.MiddleCenter,
-                badgeX - SideLayout.BadgeW / 2f, SideLayout.LineY - SideLayout.BadgeH / 2f, SideLayout.BadgeW, SideLayout.BadgeH, BattleUi.Title, HudFontSpec.Outline);
+            Image badge = UiKit.Img(_root, "Badge", UiArt.Battle, BattleViewSpec.Side.Badge, badgeX - SideLayout.BadgeW / 2f, SideLayout.LineY - SideLayout.BadgeH / 2f, SideLayout.BadgeW, SideLayout.BadgeH);
+            _level = UiKit.Txt(_root, "Level", f.Level.ToString(), TextStyle.Heading(BattleViewSpec.Side.LevelFont, Color.white, TextAnchor.MiddleCenter).WithFont(UiArt.Title).Outlined(HudFontSpec.Outline),
+                badgeX - SideLayout.BadgeW / 2f, SideLayout.LineY - SideLayout.BadgeH / 2f, SideLayout.BadgeW, SideLayout.BadgeH);
             string name = badge.sprite != null || f.Level < 1 ? f.Name : BattleViewSpec.Side.LevelPrefix + f.Level + " " + f.Name;
-            _name = BattleUi.Txt(_root, "Name", name, BattleViewSpec.Side.NameFont, Color.white, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
-                right ? SideLayout.NameRightX : SideLayout.NameLeftX, SideLayout.LineY - SideLayout.BadgeH / 2f, SideLayout.NameW, SideLayout.BadgeH, BattleUi.Heading, HudFontSpec.Outline);
+            _name = UiKit.Txt(_root, "Name", name, TextStyle.Heading(BattleViewSpec.Side.NameFont, Color.white, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft).WithFont(UiArt.Heading).Outlined(HudFontSpec.Outline),
+                right ? SideLayout.NameRightX : SideLayout.NameLeftX, SideLayout.LineY - SideLayout.BadgeH / 2f, SideLayout.NameW, SideLayout.BadgeH);
             if (portrait)
             {
                 _name.color = UiColor.Of(PortraitView.NameInk);
@@ -71,8 +71,8 @@ namespace Games.UI.Screens
             }
             _name.horizontalOverflow = HorizontalWrapMode.Wrap;
             _name.verticalOverflow = VerticalWrapMode.Truncate;
-            _hpText = BattleUi.Txt(_root, "Hp Text", "", BattleViewSpec.Side.NameFont, Color.white, TextAnchor.MiddleCenter,
-                SideLayout.HpTextX - SideLayout.HpTextW / 2f, SideLayout.HpTextMid + _shift - SideLayout.HpTextH / 2f, SideLayout.HpTextW, SideLayout.HpTextH, BattleUi.Heading, HudFontSpec.Outline);
+            _hpText = UiKit.Txt(_root, "Hp Text", "", TextStyle.Heading(BattleViewSpec.Side.NameFont, Color.white, TextAnchor.MiddleCenter).WithFont(UiArt.Heading).Outlined(HudFontSpec.Outline),
+                SideLayout.HpTextX - SideLayout.HpTextW / 2f, SideLayout.HpTextMid + _shift - SideLayout.HpTextH / 2f, SideLayout.HpTextW, SideLayout.HpTextH);
             _hpText.horizontalOverflow = HorizontalWrapMode.Overflow;
             _hpBar.Start(0, f.Hp, f.HpMax);
             _manaBar.Start(0, f.Mana, f.ManaMax);
@@ -86,23 +86,23 @@ namespace Games.UI.Screens
 
         static Sprite Sliced(string key, Vector4 border)
         {
-            Sprite src = BattleUi.Art != null ? BattleUi.Art.Get(key) : null;
+            Sprite src = BattleArt.Load() != null ? BattleArt.Load().Get(key) : null;
             if (src == null) return null;
             string id = key + "|" + border;
             if (_sliced.TryGetValue(id, out Sprite s) && s != null && s.texture == src.texture) return s;
-            s = Sprite.Create(src.texture, src.rect, new Vector2(0.5f, 0.5f), src.pixelsPerUnit, 0, SpriteMeshType.FullRect, border * BattleUi.Art.Density(key));
+            s = Sprite.Create(src.texture, src.rect, new Vector2(0.5f, 0.5f), src.pixelsPerUnit, 0, SpriteMeshType.FullRect, border * BattleArt.Load().Density(key));
             _sliced[id] = s;
             return s;
         }
 
         static Image Nine(Transform parent, string name, string key, Vector4 border, float x, float y, float w, float h)
         {
-            Image img = BattleUi.Img(parent, name, key, x, y, w, h);
+            Image img = UiKit.Img(parent, name, UiArt.Battle, key, x, y, w, h);
             Sprite s = Sliced(key, border);
             if (s == null) return img;
             img.sprite = s;
             img.type = Image.Type.Sliced;
-            img.pixelsPerUnitMultiplier = BattleUi.Art.Density(key) / BattleUi.Scale;
+            img.pixelsPerUnitMultiplier = BattleArt.Load().Density(key) / HudStageSpec.Scale;
             return img;
         }
 
@@ -113,16 +113,16 @@ namespace Games.UI.Screens
             if (s != null && img.sprite != s)
             {
                 img.sprite = s;
-                img.pixelsPerUnitMultiplier = BattleUi.Art.Density(key) / BattleUi.Scale;
+                img.pixelsPerUnitMultiplier = BattleArt.Load().Density(key) / HudStageSpec.Scale;
             }
-            img.rectTransform.sizeDelta = new Vector2(width, SideLayout.HpH) * BattleUi.Scale;
+            img.rectTransform.sizeDelta = new Vector2(width, SideLayout.HpH) * HudStageSpec.Scale;
             img.enabled = true;
         }
 
         static (Image trough, Image fill) Bar(Transform back, string name, string trough, string fill, float y)
         {
-            Image t = BattleUi.Img(back, name + " Trough", trough, SideLayout.TroughX, y, SideLayout.BarW, SideLayout.BarH);
-            Image img = BattleUi.Img(back, name, fill, SideLayout.TroughX + SideLayout.FillInset, y + SideLayout.FillInset, SideLayout.FillW, SideLayout.FillH);
+            Image t = UiKit.Img(back, name + " Trough", UiArt.Battle, trough, SideLayout.TroughX, y, SideLayout.BarW, SideLayout.BarH);
+            Image img = UiKit.Img(back, name, UiArt.Battle, fill, SideLayout.TroughX + SideLayout.FillInset, y + SideLayout.FillInset, SideLayout.FillW, SideLayout.FillH);
             img.type = Image.Type.Filled;
             img.fillMethod = Image.FillMethod.Horizontal;
             img.fillOrigin = (int)Image.OriginHorizontal.Left;
@@ -131,7 +131,7 @@ namespace Games.UI.Screens
 
         static Image Vertical(Transform parent, string name, string key)
         {
-            Image img = BattleUi.Img(parent, name, key, 0, 0);
+            Image img = UiKit.Img(parent, name, UiArt.Battle, key, 0, 0);
             img.type = Image.Type.Filled;
             img.fillMethod = Image.FillMethod.Vertical;
             img.fillOrigin = (int)Image.OriginVertical.Bottom;
@@ -144,10 +144,10 @@ namespace Games.UI.Screens
             if (!_portrait) return;
             _manaFill = BattlePortrait.Fill(mana);
             _powerFill = BattlePortrait.Fill(power);
-            BattleUi.Box(_manaTrough.rectTransform, mana.x, mana.y, mana.w, mana.h);
-            BattleUi.Box(_powerTrough.rectTransform, power.x, power.y, power.w, power.h);
-            BattleUi.Box(_mana.rectTransform, _manaFill.x, _manaFill.y, _manaFill.w, _manaFill.h);
-            BattleUi.Box(_power.rectTransform, _powerFill.x, _powerFill.y, _powerFill.w, _powerFill.h);
+            UiKit.Box(_manaTrough.rectTransform, mana.x, mana.y, mana.w, mana.h);
+            UiKit.Box(_powerTrough.rectTransform, power.x, power.y, power.w, power.h);
+            UiKit.Box(_mana.rectTransform, _manaFill.x, _manaFill.y, _manaFill.w, _manaFill.h);
+            UiKit.Box(_power.rectTransform, _powerFill.x, _powerFill.y, _powerFill.w, _powerFill.h);
             Present();
         }
 
@@ -164,7 +164,7 @@ namespace Games.UI.Screens
 
         static void Swap(Image img, string key)
         {
-            Sprite s = BattleUi.Art != null ? BattleUi.Art.Get(key) : null;
+            Sprite s = BattleArt.Load() != null ? BattleArt.Load().Get(key) : null;
             if (s != null) img.sprite = s;
         }
 
@@ -177,7 +177,7 @@ namespace Games.UI.Screens
         {
             _x = x;
             _y = y;
-            BattleUi.At(_root, x, y);
+            UiKit.At(_root, x, y);
         }
 
         public (int x, int y) HpEdge => HitSpark.Edge(_x + SideLayout.HpX, _y + SideLayout.HpY + _shift, SideLayout.HpW, SideLayout.HpH, Right, _hpNow, _hpMax);

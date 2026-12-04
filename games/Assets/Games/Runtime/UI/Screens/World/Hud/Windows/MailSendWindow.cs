@@ -21,38 +21,35 @@ namespace Games.UI.Screens
             if (s.SentSelected != null && !s.SentMails.Contains(s.SentSelected)) s.SentSelected = null;
             RectTransform list = Scroll(f, "Rows", HudMailSpec.Layout.Now.List, out _);
             float g = HudMailSpec.Layout.Now.RowGrow;
-            for (int i = 0; i < s.SentMails.Count; i++)
+            new ScrollList<HudState.SentMail>(list, HudMailSpec.RowTop, HudMailSpec.RowStep, HudMailSpec.RowTop, HudMailSpec.Layout.Now.List.height, (_, i, top, m) =>
             {
-                HudState.SentMail m = s.SentMails[i];
-                Image row = Card(list, m.Title, HudCommonSpec.RowCardDim, HudMailSpec.RowX, HudMailSpec.RowTop + HudMailSpec.RowStep * i, MailRowSpec.W + g,
-                    MailRowSpec.H);
-                HudUi.Img(row.transform, "Icon", MailRowSpec.IconOpen, MailRowSpec.Icon);
-                Label(row.transform, "Title", m.Title, MailRowSpec.TitleSize, Ink, true, TextAnchor.MiddleLeft, Grow(MailRowSpec.Title, g, true));
-                Label(row.transform, "To", SendSpec.SentTo + m.To, MailRowSpec.SmallSize, Ink, false, TextAnchor.MiddleLeft, MailRowSpec.From);
-                Label(row.transform, "Time", m.Time, MailRowSpec.SmallSize, UiColor.Of(Palette.Gray), false, TextAnchor.MiddleRight,
+                Image row = Card(list, m.Title, HudCommonSpec.RowCardDim, HudMailSpec.RowX, top, MailRowSpec.W + g, MailRowSpec.H);
+                UiKit.Img(row.transform, "Icon", MailRowSpec.IconOpen, MailRowSpec.Icon);
+                UiKit.Txt(row.transform, "Title", m.Title, TextStyle.Heading(MailRowSpec.TitleSize, Ink, TextAnchor.MiddleLeft), Grow(MailRowSpec.Title, g, true));
+                UiKit.Txt(row.transform, "To", SendSpec.SentTo + m.To, TextStyle.Body(MailRowSpec.SmallSize, Ink, TextAnchor.MiddleLeft), MailRowSpec.From);
+                UiKit.Txt(row.transform, "Time", m.Time, TextStyle.Body(MailRowSpec.SmallSize, UiColor.Of(Palette.Gray), TextAnchor.MiddleRight),
                     (m.Received ? MailRowSpec.TimeClaimedX : MailRowSpec.TimeX) + g, MailRowSpec.TimeY, MailRowSpec.TimeW, MailRowSpec.TimeH);
                 if (m.Received)
                 {
-                    Image stamp = HudUi.Img(row.transform, "Claimed", MailRowSpec.Stamp, Grow(MailRowSpec.StampRect, g));
+                    Image stamp = UiKit.Img(row.transform, "Claimed", MailRowSpec.Stamp, Grow(MailRowSpec.StampRect, g));
                     stamp.rectTransform.localEulerAngles = new Vector3(0, 0, MailRowSpec.StampAngle);
                 }
                 else
-                    Label(row.transform, "Waiting", SendSpec.Waiting, MailRowSpec.SmallSize, UiColor.Of(Palette.Gdx.Orange), false, TextAnchor.MiddleRight,
+                    UiKit.Txt(row.transform, "Waiting", SendSpec.Waiting, TextStyle.Body(MailRowSpec.SmallSize, UiColor.Of(Palette.Gdx.Orange), TextAnchor.MiddleRight),
                         Grow(MailRowSpec.Gift, g));
-                HudUi.Click(row, () =>
+                UiKit.Click(row, () =>
                 {
                     s.SentSelected = m;
                     KeepScroll(MailView);
                 });
-            }
-            ContentHeight(list, Mathf.Max(HudMailSpec.Layout.Now.List.height, HudMailSpec.RowTop + HudMailSpec.RowStep * s.SentMails.Count));
+            }).Fill(s.SentMails);
             if (s.SentMails.Count == 0)
-                Label(f, "Empty", SendSpec.NoSent, HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Layout.Now.List);
-            Label(f, "Pick", L.T("mail.window.pick"), HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Layout.Now.Pick);
+                UiKit.Txt(f, "Empty", SendSpec.NoSent, TextStyle.Body(HudMailSpec.HintSize, Ink, TextAnchor.MiddleCenter), HudMailSpec.Layout.Now.List);
+            UiKit.Txt(f, "Pick", L.T("mail.window.pick"), TextStyle.Body(HudMailSpec.HintSize, Ink, TextAnchor.MiddleCenter), HudMailSpec.Layout.Now.Pick);
             Image line = UiKit.Image("Line", f, UiColor.Of(HudColorSpec.MailDivider));
             line.raycastTarget = false;
-            HudUi.Put(line.rectTransform, HudMailSpec.Layout.Now.Line);
-            Label(f, "NoItem", L.T("mail.window.no_item"), HudMailSpec.HintSize, Ink, false, TextAnchor.MiddleCenter, HudMailSpec.Layout.Now.NoItem);
+            UiKit.Put(line.rectTransform, HudMailSpec.Layout.Now.Line);
+            UiKit.Txt(f, "NoItem", L.T("mail.window.no_item"), TextStyle.Body(HudMailSpec.HintSize, Ink, TextAnchor.MiddleCenter), HudMailSpec.Layout.Now.NoItem);
             HudState.SentMail sel = s.SentSelected;
             if (sel != null)
                 MailDetail(f, sel.Title, SendSpec.SentDetailTo + sel.To + "    " + sel.Time + (sel.Received ? "" : "    " + SendSpec.Waiting),
@@ -83,10 +80,10 @@ namespace Games.UI.Screens
         {
             List<(int slot, int quantity)> attach = Attachments(s);
             Rect lr = HudMailSpec.Layout.Now.List;
-            RectTransform form = HudUi.Node(f, "Form", lr);
+            RectTransform form = UiKit.Node(f, "Form", lr);
             InputField Row(string label, string name, string hint, int max, float y, string value, Action<string> changed)
             {
-                Label(form, label, label, SendSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, SendSpec.LabelX, y, SendSpec.LabelW, SendSpec.RowH);
+                UiKit.Txt(form, label, label, TextStyle.Heading(SendSpec.LabelSize, Ink, TextAnchor.MiddleLeft), SendSpec.LabelX, y, SendSpec.LabelW, SendSpec.RowH);
                 InputField input = TextField(form, name, hint, max, SendSpec.FieldX, y, SendSpec.FieldW, SendSpec.RowH);
                 input.text = value ?? "";
                 input.onValueChanged.AddListener(t => changed(t));
@@ -94,7 +91,7 @@ namespace Games.UI.Screens
             }
             Row(SendSpec.To, "To", SendSpec.ToHint, SendSpec.ToMax, SendSpec.ToY, s.MailTo, t => s.MailTo = t);
             Row(SendSpec.Subject, "Subject", SendSpec.SubjectHint, SendSpec.SubjectMax, SendSpec.SubjectY, s.MailSubject, t => s.MailSubject = t);
-            Label(form, SendSpec.BodyLabel, SendSpec.BodyLabel, SendSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, SendSpec.LabelX, SendSpec.BodyLabelY,
+            UiKit.Txt(form, SendSpec.BodyLabel, SendSpec.BodyLabel, TextStyle.Heading(SendSpec.LabelSize, Ink, TextAnchor.MiddleLeft), SendSpec.LabelX, SendSpec.BodyLabelY,
                 SendSpec.LabelW, SendSpec.RowH);
             InputField body = TextField(form, "Body", SendSpec.BodyHint, SendSpec.BodyMax, SendSpec.Body);
             body.lineType = InputField.LineType.MultiLineNewline;
@@ -102,7 +99,7 @@ namespace Games.UI.Screens
             body.text = s.MailBody ?? "";
             body.onValueChanged.AddListener(t => s.MailBody = t);
 
-            Label(form, SendSpec.Attach, SendSpec.Attach, SendSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, SendSpec.LabelX, SendSpec.AttachLabelY,
+            UiKit.Txt(form, SendSpec.Attach, SendSpec.Attach, TextStyle.Heading(SendSpec.LabelSize, Ink, TextAnchor.MiddleLeft), SendSpec.LabelX, SendSpec.AttachLabelY,
                 SendSpec.LabelW, SendSpec.RowH);
             for (int i = 0; i < MailMarketText.SendItemsMax; i++)
             {
@@ -115,8 +112,7 @@ namespace Games.UI.Screens
                 ItemSlot(form, "Attached " + i, shown, x, SendSpec.AttachY, SendSpec.AttachSize, () => ItemInfo(shown, -1, -1,
                     new List<(string label, Action act)> { (SendSpec.TakeOut, () => { s.MailAttach.RemoveAll(a => a.slot == slot); KeepScroll(MailView); }) }));
             }
-            Label(form, "Fee", SendSpec.Fee1 + MailMarketText.Money(MailMarketText.SendFee) + SendSpec.Fee2, SendSpec.LabelSize,
-                UiColor.Of(SellSpec.FeeInk), true, TextAnchor.MiddleLeft, SendSpec.Fee);
+            UiKit.Txt(form, "Fee", SendSpec.Fee1 + MailMarketText.Money(MailMarketText.SendFee) + SendSpec.Fee2, TextStyle.Heading(SendSpec.LabelSize, UiColor.Of(SellSpec.FeeInk), TextAnchor.MiddleLeft), SendSpec.Fee);
 
             MailSendBag(f, s, attach);
 
@@ -148,7 +144,7 @@ namespace Games.UI.Screens
                 float x = pad + step * (i % cols), y = step * (i / cols);
                 if (ItemSlotRules.Locked(i, s.BagOpen))
                 {
-                    HudUi.Img(grid, "Locked " + i, HudListSpec.SlotLocked, x, y, cell, cell);
+                    UiKit.Img(grid, "Locked " + i, HudListSpec.SlotLocked, x, y, cell, cell);
                     continue;
                 }
                 EmptySlot(grid, "Cell " + i, x, y, cell);
@@ -217,27 +213,26 @@ namespace Games.UI.Screens
             float contentH = y3 + SellSpec.ButtonH;
             float w = SellSpec.ContentW + SellSpec.PadX * 2, h = SellSpec.PadTop + contentH + SellSpec.BottomRow + SellSpec.PadBottom;
             float fx = (HudStageSpec.Width - w) / 2, fy = (HudStageSpec.Height - h) / 2;
-            Image frame = HudUi.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, fx, fy, w, h);
+            Image frame = UiKit.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, fx, fy, w, h);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, w, h);
             const float plateW = HudFrameSpec.Dialog.PlateW, plateH = HudFrameSpec.Dialog.PlateH;
-            Image plate = HudUi.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, HudFrameSpec.Dialog.PlateTop,
+            Image plate = UiKit.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, HudFrameSpec.Dialog.PlateTop,
                 plateW, plateH);
-            HudUi.Txt(plate.transform, "Title", title, HudFrameSpec.Dialog.TitleSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0, plateW, plateH,
-                Edge.TL, HudFontSpec.Outline, Color.black);
-            HudUi.Click(HudUi.Img(f, "Close", HudFrameSpec.Dialog.Close, w - HudFrameSpec.Dialog.CloseSize, 0, HudFrameSpec.Dialog.CloseSize,
+            UiKit.Txt(plate.transform, "Title", title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, plateW, plateH);
+            UiKit.Click(UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, w - HudFrameSpec.Dialog.CloseSize, 0, HudFrameSpec.Dialog.CloseSize,
                 HudFrameSpec.Dialog.CloseSize), CloseDialog);
-            RectTransform c = HudUi.Node(f, "Content", SellSpec.PadX, SellSpec.PadTop, SellSpec.ContentW, contentH);
+            RectTransform c = UiKit.Node(f, "Content", SellSpec.PadX, SellSpec.PadTop, SellSpec.ContentW, contentH);
             EmptySlot(c, "Slot", 0, y1, SellSpec.ItemSize);
             ItemSlot(c, "Item", it, 0, y1, SellSpec.ItemSize, null);
-            Label(c, "Name", ItemSlotRules.Title(d?.name ?? it.ItemId.ToString(), it.Plus), SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft,
+            UiKit.Txt(c, "Name", ItemSlotRules.Title(d?.name ?? it.ItemId.ToString(), it.Plus), TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft),
                 SellSpec.ItemSize + SellSpec.ItemGap, y1, SellSpec.NameW, SellSpec.ItemSize);
 
-            RectTransform row = HudUi.Node(c, "QuantityRow", 0, y2, SellSpec.ContentW, SellSpec.RowH);
+            RectTransform row = UiKit.Node(c, "QuantityRow", 0, y2, SellSpec.ContentW, SellSpec.RowH);
             float fixedW = SellSpec.StepW * 2 + SellSpec.FieldPad * 2 + SellSpec.FieldW + SellSpec.MaxPad + SellSpec.MaxW;
             float labelW = SellSpec.ContentW - fixedW;
-            Label(row, "QuantityLabel", SellSpec.Quantity, SellSpec.LabelSize, Ink, true, TextAnchor.MiddleLeft, 0, 0, labelW, SellSpec.RowH);
+            UiKit.Txt(row, "QuantityLabel", SellSpec.Quantity, TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft), 0, 0, labelW, SellSpec.RowH);
             InputField count = Field(row, "Quantity", "", stack.ToString().Length, labelW + SellSpec.StepW + SellSpec.FieldPad, 0, SellSpec.FieldW, SellSpec.RowH);
             count.textComponent.alignment = TextAnchor.MiddleCenter;
             count.textComponent.fontSize = Mathf.RoundToInt(SellSpec.FieldSize * HudStageSpec.Scale);

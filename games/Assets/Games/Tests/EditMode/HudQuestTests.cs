@@ -1,3 +1,4 @@
+using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
@@ -17,7 +18,7 @@ namespace Games.Tests
 
         static void Click(GameObject root, string name) => Find(root, name).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
 
-        static void Down(GameObject root, string name) => Find(root, name).GetComponent<HudDown>().down();
+        static void Down(GameObject root, string name) => Find(root, name).GetComponent<UiDown>().down();
 
         [Test]
         public void Quest_tap_covers_the_strip_under_the_arrow_and_the_arrow_only_toggles()

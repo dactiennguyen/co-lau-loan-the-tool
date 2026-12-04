@@ -2,6 +2,7 @@ using System;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Rules;
 using Games.Dev;
+using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
@@ -51,7 +52,7 @@ namespace Games.Tests
                 screen.Begin(start, source, farm);
                 Assume.That(screen.Controller != null && screen.Controller.Flow.AutoActive);
                 farm.TargetMob = 3;
-                HudDown auto = Array.Find(screen.Stage.Root.GetComponentsInChildren<HudDown>(true), b => b.name == BattleViewSpec.Buttons.Auto);
+                UiDown auto = Array.Find(screen.Stage.Root.GetComponentsInChildren<UiDown>(true), b => b.name == BattleViewSpec.Buttons.Auto);
                 Assert.IsNotNull(auto, "ô 0 là Tự chơi khi g = 1");
                 Assert.IsNull(source.AutoStop);
                 auto.OnPointerDown(null);

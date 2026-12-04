@@ -241,7 +241,7 @@ namespace Games.UI.Screens
                 if (u.Revive)
                 {
                     _view.Fighter(f == _start.Player ? 0 : 1).Say(BattleFighterSpec.Fx.Revive);
-                    BattleUi.Play(BattleFighterSpec.Fx.ReviveSound);
+                    BattleSound.Play(BattleFighterSpec.Fx.ReviveSound);
                 }
             }
             _view.Panel(0).Set(_start.Player);
@@ -301,7 +301,7 @@ namespace Games.UI.Screens
             else if (_view.Notice.Kind == BattleBannerSpec.Waiting) _view.Notice.Hide();
         }
 
-        public void Sound(string key) => BattleUi.Play(key);
+        public void Sound(string key) => BattleSound.Play(key);
 
         public void SendSwap(Move move) => _source?.Swap(move);
 
@@ -312,9 +312,9 @@ namespace Games.UI.Screens
         public int CastSkill(MoveResult result)
         {
             string sound = SkillScript.CastSound(result.Skill);
-            if (sound != null) BattleUi.Play(sound);
+            if (sound != null) BattleSound.Play(sound);
             string second = SkillScript.SkillSound(result.Skill);
-            if (second != null) BattleUi.Play(second);
+            if (second != null) BattleSound.Play(second);
             _view.Fighter(result.Side).Cast();
             SkillPlan plan = _view.Skills.Cast(result, _start.Side(result.Side).Element);
             if (result.Fire) _view.Board.Morph(result.Cells, Piece.FireSword);

@@ -20,11 +20,11 @@ namespace Games.UI.Screens
             UiKit.Stretch(block.rectTransform);
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();
-            HudUi.Click(block, () => UnityEngine.Object.Destroy(go));
+            UiKit.Click(block, () => UnityEngine.Object.Destroy(go));
 
             BattleDialogLayout.Boxed box = BattleDialogLayout.Box(SkillDialogSpec.PaneW, SkillDialogSpec.PaneH);
             BagDialog.Shell(block.transform, SkillDialogSpec.Title, box, () => UnityEngine.Object.Destroy(go));
-            RectTransform view = HudUi.Node(block.transform, "Pane", box.Pane.x, box.Pane.y, SkillDialogSpec.PaneW, SkillDialogSpec.PaneH, Edge.C);
+            RectTransform view = UiKit.Node(block.transform, "Pane", box.Pane.x, box.Pane.y, SkillDialogSpec.PaneW, SkillDialogSpec.PaneH, Edge.C);
             view.gameObject.AddComponent<Image>().color = Color.clear;
             view.gameObject.AddComponent<RectMask2D>();
             RectTransform pane = UiKit.Node("Content", view);
@@ -45,13 +45,13 @@ namespace Games.UI.Screens
             int rows = (learned.Count + columns - 1) / columns;
             pane.sizeDelta = new Vector2(0, Mathf.Max(SkillDialogSpec.PaneH, SkillDialogSpec.Pitch * rows + SkillDialogSpec.ExtraHeight) * HudStageSpec.Scale);
             float textY = gy + SkillDialogSpec.Pitch * rows + BattleSkillSpec.Open.NameGap;
-            Text name = HudUi.Txt(pane, "Name", "", SkillDialogSpec.NameFont, UiColor.Of(SkillDialogSpec.NameColor), false, TextAnchor.UpperLeft, 0, textY, SkillDialogSpec.PaneW, BattleSkillSpec.Open.LineH);
-            Text cost = HudUi.Txt(pane, "Cost", "", SkillDialogSpec.InfoFont, UiColor.Of(SkillDialogSpec.InfoColor), false, TextAnchor.UpperLeft, 0, textY + BattleSkillSpec.Open.LineH, SkillDialogSpec.PaneW, BattleSkillSpec.Open.LineH);
+            Text name = UiKit.Txt(pane, "Name", "", TextStyle.Body(SkillDialogSpec.NameFont, UiColor.Of(SkillDialogSpec.NameColor), TextAnchor.UpperLeft), 0, textY, SkillDialogSpec.PaneW, BattleSkillSpec.Open.LineH);
+            Text cost = UiKit.Txt(pane, "Cost", "", TextStyle.Body(SkillDialogSpec.InfoFont, UiColor.Of(SkillDialogSpec.InfoColor), TextAnchor.UpperLeft), 0, textY + BattleSkillSpec.Open.LineH, SkillDialogSpec.PaneW, BattleSkillSpec.Open.LineH);
             float descY = textY + 2 * BattleSkillSpec.Open.LineH;
-            Text desc = HudUi.Para(pane, "Description", "", SkillDialogSpec.DescFont, UiColor.Of(SkillDialogSpec.DescColor), false, TextAnchor.UpperLeft, 0, descY, SkillDialogSpec.PaneW,
+            Text desc = UiKit.Txt(pane, "Description", "", TextStyle.Body(SkillDialogSpec.DescFont, UiColor.Of(SkillDialogSpec.DescColor), TextAnchor.UpperLeft).Wrapped(), 0, descY, SkillDialogSpec.PaneW,
                 Mathf.Max(BattleSkillSpec.Open.LineH, pane.sizeDelta.y / HudStageSpec.Scale - descY));
-            Image focus = HudUi.Img(pane, "Focus", "", 0, 0, SkillDialogSpec.Pitch, SkillDialogSpec.Pitch);
-            focus.sprite = BattleUi.Art != null ? BattleUi.Art.Get(SkillDialogSpec.Focus) : null;
+            Image focus = UiKit.Img(pane, "Focus", "", 0, 0, SkillDialogSpec.Pitch, SkillDialogSpec.Pitch);
+            focus.sprite = BattleArt.Load() != null ? BattleArt.Load().Get(SkillDialogSpec.Focus) : null;
             focus.color = Color.white;
             int selected = -1;
 
@@ -62,7 +62,7 @@ namespace Games.UI.Screens
                 name.text = BattleSkillSpec.Name(id);
                 cost.text = SkillDialogSpec.CostPrefix + BattleSkillSpec.Cost(id) / BattleSkillSpec.ManaPerStep + SkillDialogSpec.CostSuffix;
                 desc.text = tree != null ? tree.Description(id, player.SkillLevel(id)) : "";
-                HudUi.Put(focus.rectTransform, gx + i % columns * SkillDialogSpec.Pitch - (SkillDialogSpec.Pitch - SkillDialogSpec.Cell) / 2f, gy + i / columns * SkillDialogSpec.Pitch - (SkillDialogSpec.Pitch - SkillDialogSpec.Cell) / 2f, SkillDialogSpec.Pitch, SkillDialogSpec.Pitch);
+                UiKit.Put(focus.rectTransform, gx + i % columns * SkillDialogSpec.Pitch - (SkillDialogSpec.Pitch - SkillDialogSpec.Cell) / 2f, gy + i / columns * SkillDialogSpec.Pitch - (SkillDialogSpec.Pitch - SkillDialogSpec.Cell) / 2f, SkillDialogSpec.Pitch, SkillDialogSpec.Pitch);
             }
 
             for (int i = 0; i < learned.Count; i++)
@@ -70,10 +70,10 @@ namespace Games.UI.Screens
                 int k = i, id = learned[i];
                 bool grey = player.Mana < BattleSkillSpec.Cost(id);
                 string key = SkillDialogSpec.IconPrefix + BattleSkillSpec.Element(id) + (grey ? SkillDialogSpec.GreySuffix : "");
-                Image icon = HudUi.Img(pane, "Skill " + id, "", gx + i % columns * SkillDialogSpec.Pitch, gy + i / columns * SkillDialogSpec.Pitch, SkillDialogSpec.Cell, SkillDialogSpec.Cell);
-                icon.sprite = BattleUi.Art != null ? BattleUi.Art.Cell(key, SkillDialogSpec.Strip, 1, BattleSkillSpec.Index(id) % SkillDialogSpec.Strip, 0) : null;
+                Image icon = UiKit.Img(pane, "Skill " + id, "", gx + i % columns * SkillDialogSpec.Pitch, gy + i / columns * SkillDialogSpec.Pitch, SkillDialogSpec.Cell, SkillDialogSpec.Cell);
+                icon.sprite = BattleArt.Load() != null ? BattleArt.Load().Cell(key, SkillDialogSpec.Strip, 1, BattleSkillSpec.Index(id) % SkillDialogSpec.Strip, 0) : null;
                 icon.color = icon.sprite != null ? Color.white : HudColorSpec.MissingSprite;
-                HudUi.Click(icon, () => Press(selected == k, player.Mana >= BattleSkillSpec.Cost(id), () => Select(k), () => use?.Invoke(id), () => UnityEngine.Object.Destroy(go)));
+                UiKit.Click(icon, () => Press(selected == k, player.Mana >= BattleSkillSpec.Cost(id), () => Select(k), () => use?.Invoke(id), () => UnityEngine.Object.Destroy(go)));
             }
             focus.transform.SetAsLastSibling();
             if (learned.Count > 0) Select(0);

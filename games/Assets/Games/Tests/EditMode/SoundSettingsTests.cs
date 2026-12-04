@@ -95,7 +95,7 @@ namespace Games.Tests
                 Assert.IsFalse(HudPrefs.EffectsOn);
                 Image music = Find<Image>(root.transform, "Check Nhạc nền");
                 Assert.AreEqual(1, music.color.a, 1e-6f);
-                Sprite off = HudUi.Art != null ? HudUi.Art.Get(HudSettingsSpec.Check.Off) : null;
+                Sprite off = HudArt.Current != null ? HudArt.Current.Get(HudSettingsSpec.Check.Off) : null;
                 if (off != null) Assert.AreSame(off, music.sprite, "ô tích xanh bo góc như cửa sổ Tự động (checkbox-0/1)");
                 Text head = Find<Text>(root.transform, "ÂM THANH");
                 Image line = Find<Image>(root.transform, "ÂM THANH Line");

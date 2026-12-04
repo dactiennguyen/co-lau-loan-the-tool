@@ -173,7 +173,7 @@ namespace Games.Tests
             _src.Challenge(BattlePoses.Target(), look);
             for (int i = 0; i < 1000 && start == null; i++) _src.Tick();
             var rng = new System.Random(7);
-            _stage = new BattleStage(BattleUi.Node(_host.transform, "Stage"), start, look, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, rng);
+            _stage = new BattleStage(UiKit.Node(_host.transform, "Stage"), start, look, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, rng);
             _ctl = new BattleController(start, _src, _stage, rng);
             _ctl.Begin();
         }

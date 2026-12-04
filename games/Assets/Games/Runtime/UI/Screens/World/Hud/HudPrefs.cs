@@ -1,19 +1,12 @@
 using System;
-using UnityEngine;
 
 namespace Games.UI.Screens
 {
     public static class HudPrefs
     {
-        static string Get(string key, string def)
-        {
-            try { return PlayerPrefs.GetString("cllt." + key, def); } catch { return def; }
-        }
+        static string Get(string key, string def) => UiPrefs.Get(key, def);
 
-        static void Set(string key, string value)
-        {
-            try { PlayerPrefs.SetString("cllt." + key, value); PlayerPrefs.Save(); } catch { }
-        }
+        static void Set(string key, string value) => UiPrefs.Set(key, value);
 
         public static bool Dpad
         {
@@ -35,8 +28,8 @@ namespace Games.UI.Screens
 
         public static int Orientation
         {
-            get => int.TryParse(Get("orientation", "0"), out int v) ? v : 0;
-            set => Set("orientation", value.ToString());
+            get => UiPrefs.Orientation;
+            set => UiPrefs.Orientation = value;
         }
 
         public static int TimeOfDay

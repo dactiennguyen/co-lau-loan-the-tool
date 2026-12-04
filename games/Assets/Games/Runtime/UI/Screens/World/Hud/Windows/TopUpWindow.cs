@@ -20,30 +20,28 @@ namespace Games.UI.Screens
                 TopUpPortraitPage(root, s);
                 return;
             }
-            RectTransform fit = HudUi.Fill(root, "Fit");
+            RectTransform fit = UiKit.Fill(root, "Fit");
             fit.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
-            RectTransform w = HudUi.Node(fit, "Window", 0, 0, HudStageSpec.Width, HudStageSpec.Height, Edge.C);
-            Image frame = HudUi.Nine(w, "Frame", HudWelfareSpec.Frame, HudWelfareSpec.FrameSlice, TopUpSpec.FrameBox);
+            RectTransform w = UiKit.Node(fit, "Window", 0, 0, HudStageSpec.Width, HudStageSpec.Height, Edge.C);
+            Image frame = UiKit.Nine(w, "Frame", HudWelfareSpec.Frame, HudWelfareSpec.FrameSlice, TopUpSpec.FrameBox);
             frame.raycastTarget = true;
-            Image plate = HudUi.Img(w, "TitlePlate", HudWelfareSpec.TitleOrange, TopUpSpec.PlateBox);
-            HudUi.Txt(plate.transform, "Title", L.T("topup.title"), TopUpSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter, TopUpSpec.Title, Edge.TL,
-                HudFontSpec.Outline, Color.black);
-            HudUi.Click(HudUi.Img(w, "Close", HudWelfareSpec.Close, TopUpSpec.CloseBox), Close);
+            Image plate = UiKit.Img(w, "TitlePlate", HudWelfareSpec.TitleOrange, TopUpSpec.PlateBox);
+            UiKit.Txt(plate.transform, "Title", L.T("topup.title"), TextStyle.Heading(TopUpSpec.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), TopUpSpec.Title);
+            UiKit.Click(UiKit.Img(w, "Close", HudWelfareSpec.Close, TopUpSpec.CloseBox), Close);
 
-            Image have = HudUi.Img(w, "HaveLabel", HudWelfareSpec.Header.Gold, TopUpSpec.HaveLabelBox);
-            HudUi.Txt(w, "HaveText", L.T("topup.have"), HudFontSpec.Size16, GiftInk, false, TextAnchor.UpperCenter, TopUpSpec.HaveText);
-            Text value = HudUi.Txt(w, "Have", Dots(s.Luong), HudFontSpec.Size18, GiftAccent, false, TextAnchor.UpperLeft, TopUpSpec.HaveValue);
-            HudUi.Img(w, "HaveIcon", CommonSpec.Gold, TopUpSpec.HaveIconX + TextWidth(value) + TopUpSpec.HaveIconGap, TopUpSpec.HaveIconY,
+            Image have = UiKit.Img(w, "HaveLabel", HudWelfareSpec.Header.Gold, TopUpSpec.HaveLabelBox);
+            UiKit.Txt(w, "HaveText", L.T("topup.have"), TextStyle.Body(HudFontSpec.Size16, GiftInk, TextAnchor.UpperCenter), TopUpSpec.HaveText);
+            Text value = UiKit.Txt(w, "Have", Dots(s.Luong), TextStyle.Body(HudFontSpec.Size18, GiftAccent, TextAnchor.UpperLeft), TopUpSpec.HaveValue);
+            UiKit.Img(w, "HaveIcon", CommonSpec.Gold, TopUpSpec.HaveIconX + TextWidth(value) + TopUpSpec.HaveIconGap, TopUpSpec.HaveIconY,
                 TopUpSpec.GoldW, TopUpSpec.GoldH);
             string note = s.TopUpPending > 0 ? L.F("topup.pending", ("count", s.TopUpPending)) : L.T("topup.note");
-            HudUi.Txt(w, "Note", note, HudFontSpec.Size16, GiftAccent, false, TextAnchor.MiddleRight, TopUpSpec.Note);
+            UiKit.Txt(w, "Note", note, TextStyle.Body(HudFontSpec.Size16, GiftAccent, TextAnchor.MiddleRight), TopUpSpec.Note);
 
             const float tx = TopUpSpec.TroughX, ty = TopUpSpec.TroughY, tw = TopUpSpec.TroughW, th = TopUpSpec.TroughH;
-            HudUi.Nine(w, "Trough", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, tx, ty, tw, th);
+            UiKit.Nine(w, "Trough", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, tx, ty, tw, th);
             if (!s.TopUpOpen || s.TopUpPacks.Count == 0)
             {
-                HudUi.Txt(w, "Closed", s.TopUpOpen ? L.T("topup.loading") : L.T("topup.closed"), HudFontSpec.Size16,
-                    GiftInk, true, TextAnchor.MiddleCenter, tx, ty + th / 2 - TopUpSpec.ClosedH / 2, tw, TopUpSpec.ClosedH);
+                UiKit.Txt(w, "Closed", s.TopUpOpen ? L.T("topup.loading") : L.T("topup.closed"), TextStyle.Heading(HudFontSpec.Size16, GiftInk, TextAnchor.MiddleCenter), tx, ty + th / 2 - TopUpSpec.ClosedH / 2, tw, TopUpSpec.ClosedH);
                 return;
             }
             int n = s.TopUpPacks.Count;
@@ -55,43 +53,42 @@ namespace Games.UI.Screens
         void TopUpPortraitPage(RectTransform root, HudState s)
         {
             (int sw, int sh) = StageSize.Current();
-            RectTransform fit = HudUi.Fill(root, "Fit");
+            RectTransform fit = UiKit.Fill(root, "Fit");
             fit.gameObject.AddComponent<HudFitWidth>().width = sw;
-            RectTransform w = HudUi.Node(fit, "Window", 0, 0, sw, sh);
+            RectTransform w = UiKit.Node(fit, "Window", 0, 0, sw, sh);
             int n = s.TopUpOpen ? s.TopUpPacks.Count : 0;
             Rect frameRect = TopUpPortrait.Frame(sw, sh, n), scroll = TopUpPortrait.Scroll(frameRect);
-            Image frame = HudUi.Nine(w, "Frame", HudWelfareSpec.Frame, HudWelfareSpec.Portrait.FrameSlice, frameRect);
+            Image frame = UiKit.Nine(w, "Frame", HudWelfareSpec.Frame, HudWelfareSpec.Portrait.FrameSlice, frameRect);
             frame.raycastTarget = true;
             Rect plateRect = TopUpPortrait.Plate(frameRect);
-            Image plate = HudUi.Img(w, "TitlePlate", HudWelfareSpec.TitleOrange, plateRect);
-            HudUi.Txt(plate.transform, "Title", L.T("topup.title"), TopUpSpec.TitleSize, Color.white, true, TextAnchor.MiddleCenter,
+            Image plate = UiKit.Img(w, "TitlePlate", HudWelfareSpec.TitleOrange, plateRect);
+            UiKit.Txt(plate.transform, "Title", L.T("topup.title"), TextStyle.Heading(TopUpSpec.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline),
                 0, HudWelfareSpec.Portrait.TitleMid - HudWelfareSpec.Portrait.PlateTop - HudWelfareSpec.Portrait.TitleH / 2, plateRect.width,
-                HudWelfareSpec.Portrait.TitleH, Edge.TL, HudFontSpec.Outline, Color.black);
-            HudUi.Click(HudUi.Img(w, "Close", HudWelfareSpec.Close, TopUpPortrait.Close(frameRect)), Close);
+                HudWelfareSpec.Portrait.TitleH);
+            UiKit.Click(UiKit.Img(w, "Close", HudWelfareSpec.Close, TopUpPortrait.Close(frameRect)), Close);
 
             RectTransform page = Scroll(w, "Page", scroll, out _);
             float cw = scroll.width, ch = scroll.height;
             Rect label = TopUpPortrait.HaveLabel;
-            HudUi.Img(page, "HaveLabel", HudWelfareSpec.Header.Gold, label);
+            UiKit.Img(page, "HaveLabel", HudWelfareSpec.Header.Gold, label);
             float dy = TopUpSpec.HaveText.y - TopUpSpec.HaveLabelBox.y;
-            HudUi.Txt(page, "HaveText", TopUpPortrait.Have, HudFontSpec.Size16, GiftInk, false, TextAnchor.UpperCenter,
+            UiKit.Txt(page, "HaveText", TopUpPortrait.Have, TextStyle.Body(HudFontSpec.Size16, GiftInk, TextAnchor.UpperCenter),
                 label.x + label.width / 2 - TopUpSpec.HaveText.width / 2, label.y + dy, TopUpSpec.HaveText.width, TopUpSpec.HaveText.height);
             float vy = label.y + TopUpSpec.HaveValue.y - TopUpSpec.HaveLabelBox.y;
-            Text value = HudUi.Txt(page, "Have", Dots(s.Luong), HudFontSpec.Size18, GiftAccent, false, TextAnchor.UpperLeft, TopUpPortrait.HaveValueX, vy,
+            Text value = UiKit.Txt(page, "Have", Dots(s.Luong), TextStyle.Body(HudFontSpec.Size18, GiftAccent, TextAnchor.UpperLeft), TopUpPortrait.HaveValueX, vy,
                 TopUpSpec.HaveValue.width, TopUpSpec.HaveValue.height);
-            HudUi.Img(page, "HaveIcon", CommonSpec.Gold, TopUpPortrait.HaveValueX + TextWidth(value) + TopUpSpec.HaveIconGap,
+            UiKit.Img(page, "HaveIcon", CommonSpec.Gold, TopUpPortrait.HaveValueX + TextWidth(value) + TopUpSpec.HaveIconGap,
                 label.y + TopUpSpec.HaveIconY - TopUpSpec.HaveLabelBox.y, TopUpSpec.GoldW, TopUpSpec.GoldH);
             string note = s.TopUpPending > 0 ? L.F("topup.pending", ("count", s.TopUpPending)) : L.T("topup.note");
-            HudUi.Txt(page, "Note", note, HudFontSpec.Size16, GiftAccent, false, TextAnchor.MiddleCenter, 0, TopUpPortrait.NoteMid - TopUpSpec.Note.height / 2,
+            UiKit.Txt(page, "Note", note, TextStyle.Body(HudFontSpec.Size16, GiftAccent, TextAnchor.MiddleCenter), 0, TopUpPortrait.NoteMid - TopUpSpec.Note.height / 2,
                 cw, TopUpSpec.Note.height);
 
             float cardsTop = TopUpPortrait.Head, cardsH = TopUpPortrait.ContentH(ch, n) - TopUpPortrait.Head - 4;
             const float tx = TopUpPortrait.TroughInset;
-            HudUi.Nine(page, "Trough", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, tx, cardsTop, cw - 2 * tx, cardsH - 3);
+            UiKit.Nine(page, "Trough", HudWelfareSpec.Trough, HudWelfareSpec.TroughSlice, tx, cardsTop, cw - 2 * tx, cardsH - 3);
             if (!s.TopUpOpen || n == 0)
             {
-                HudUi.Txt(page, "Closed", s.TopUpOpen ? L.T("topup.loading") : L.T("topup.closed"), HudFontSpec.Size16,
-                    GiftInk, true, TextAnchor.MiddleCenter, 0, cardsTop + (cardsH - 3) / 2 - TopUpSpec.ClosedH / 2, cw, TopUpSpec.ClosedH);
+                UiKit.Txt(page, "Closed", s.TopUpOpen ? L.T("topup.loading") : L.T("topup.closed"), TextStyle.Heading(HudFontSpec.Size16, GiftInk, TextAnchor.MiddleCenter), 0, cardsTop + (cardsH - 3) / 2 - TopUpSpec.ClosedH / 2, cw, TopUpSpec.ClosedH);
                 ContentHeight(page, Mathf.Max(ch, TopUpPortrait.ContentH(ch, n)));
                 return;
             }
@@ -112,38 +109,37 @@ namespace Games.UI.Screens
             float priceGrow = portrait ? TopUpPortrait.PriceH(slotH) - TopUpPortrait.PriceH(TopUpSpec.SlotH) : 0;
             float x = slotX + CardSpec.InsetX, y = slotY + CardSpec.InsetY, w = slotW - CardSpec.ShrinkW, h = slotH - CardSpec.ShrinkH;
             string key = p.Bought ? CardSpec.Off : p.Hot ? CardSpec.Hot : CardSpec.Normal;
-            Image card = HudUi.Nine(page, "Card " + i, key, CardSpec.Slice, x, y, w, h);
-            HudUi.Click(card, null);
+            Image card = UiKit.Nine(page, "Card " + i, key, CardSpec.Slice, x, y, w, h);
+            UiKit.Click(card, null);
             Transform c = card.transform;
             bool hot = p.Hot && !p.Bought;
             float ox = slotX - x, oy = slotY - y;
-            HudUi.Txt(c, "Title", p.Title, HudFontSpec.Size14, hot ? Color.white : GiftCardInk, false, TextAnchor.UpperCenter, ox, oy + CardSpec.TitleY, slotW,
+            UiKit.Txt(c, "Title", p.Title, TextStyle.Body(HudFontSpec.Size14, hot ? Color.white : GiftCardInk, TextAnchor.UpperCenter), ox, oy + CardSpec.TitleY, slotW,
                 CardSpec.TitleH);
             float pileW = Mathf.Min(w - CardSpec.PilePad, CardSpec.PileW), pileH = pileW * CardSpec.PileH / CardSpec.PileW;
-            HudUi.Img(c, "Pile", CardSpec.PilePrefix + Mathf.Clamp(i + 1, 1, CardSpec.PileCount), (w - pileW) / 2, CardSpec.PileCenterY - pileH / 2, pileW, pileH);
-            Text amount = HudUi.Txt(c, "Amount", p.Luong.ToString(), HudFontSpec.Size18, hot ? Color.white : GiftInk, false, TextAnchor.UpperLeft, 0,
+            UiKit.Img(c, "Pile", CardSpec.PilePrefix + Mathf.Clamp(i + 1, 1, CardSpec.PileCount), (w - pileW) / 2, CardSpec.PileCenterY - pileH / 2, pileW, pileH);
+            Text amount = UiKit.Txt(c, "Amount", p.Luong.ToString(), TextStyle.Body(HudFontSpec.Size18, hot ? Color.white : GiftInk, TextAnchor.UpperLeft), 0,
                 oy + CardSpec.AmountY + amountShift, CardSpec.AmountW, CardSpec.AmountH);
             float aw = TextWidth(amount), gx = ox + (slotW - (aw + CardSpec.AmountGap + TopUpSpec.GoldW)) / 2;
-            HudUi.Put(amount.rectTransform, gx, oy + CardSpec.AmountY + amountShift, aw + CardSpec.AmountGap, CardSpec.AmountH);
-            HudUi.Img(c, "AmountIcon", CommonSpec.Gold, gx + aw + CardSpec.AmountGap, oy + CardSpec.AmountIconY + amountShift, TopUpSpec.GoldW, TopUpSpec.GoldH);
+            UiKit.Put(amount.rectTransform, gx, oy + CardSpec.AmountY + amountShift, aw + CardSpec.AmountGap, CardSpec.AmountH);
+            UiKit.Img(c, "AmountIcon", CommonSpec.Gold, gx + aw + CardSpec.AmountGap, oy + CardSpec.AmountIconY + amountShift, TopUpSpec.GoldW, TopUpSpec.GoldH);
             if (p.Bonus > 0)
             {
                 float bw = Mathf.Min(w - CardSpec.BonusPad, CardSpec.BonusMaxW);
-                Image bonus = HudUi.Img(c, "Bonus", CardSpec.Bonus, (w - bw) / 2, CardSpec.BonusY + amountShift, bw, CardSpec.BonusH);
-                HudUi.Txt(bonus.transform, "Text", L.F("topup.card.bonus", ("bonus", p.Bonus)), HudFontSpec.Size13, Color.white, true, TextAnchor.MiddleCenter, 0, 0, bw,
-                    CardSpec.BonusH, Edge.TL, HudFontSpec.Outline, Color.black);
+                Image bonus = UiKit.Img(c, "Bonus", CardSpec.Bonus, (w - bw) / 2, CardSpec.BonusY + amountShift, bw, CardSpec.BonusH);
+                UiKit.Txt(bonus.transform, "Text", L.F("topup.card.bonus", ("bonus", p.Bonus)), TextStyle.Heading(HudFontSpec.Size13, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, bw,
+                    CardSpec.BonusH);
             }
             string price = p.Bought ? L.T("topup.card.bought") : string.IsNullOrEmpty(p.Price) ? L.T("topup.card.no_price") : p.Price;
             float bwid = Mathf.Min(CardSpec.PriceMaxW, w - CardSpec.PricePad);
-            Image btn = HudUi.Nine(c, "Price", p.Bought ? HudFrameSpec.Button.Gray : HudFrameSpec.Button.Yellow, HudFrameSpec.Button.Slice, (w - bwid) / 2,
+            Image btn = UiKit.Nine(c, "Price", p.Bought ? HudFrameSpec.Button.Gray : HudFrameSpec.Button.Yellow, HudFrameSpec.Button.Slice, (w - bwid) / 2,
                 CardSpec.PriceY + priceShift, bwid, CardSpec.PriceH + priceGrow);
-            HudUi.Txt(c, "PriceText", price, HudFontSpec.Size16, Color.white, true, TextAnchor.UpperCenter, ox, oy + CardSpec.PriceTextY + priceShift + priceGrow / 2, slotW,
-                CardSpec.PriceTextH, Edge.TL, HudFontSpec.Outline, Color.black);
+            UiKit.Txt(c, "PriceText", price, TextStyle.Heading(HudFontSpec.Size16, Color.white, TextAnchor.UpperCenter).Outlined(HudFontSpec.Outline), ox, oy + CardSpec.PriceTextY + priceShift + priceGrow / 2, slotW,
+                CardSpec.PriceTextH);
             if (hot)
             {
-                Image ribbon = HudUi.Img(c, "Ribbon", CardSpec.Ribbon, CardSpec.RibbonBox);
-                HudUi.Txt(ribbon.transform, "Text", "HOT", HudFontSpec.Size13, Color.white, true, TextAnchor.MiddleCenter, CardSpec.RibbonText, Edge.TL,
-                    HudFontSpec.Outline, Color.black);
+                Image ribbon = UiKit.Img(c, "Ribbon", CardSpec.Ribbon, CardSpec.RibbonBox);
+                UiKit.Txt(ribbon.transform, "Text", "HOT", TextStyle.Heading(HudFontSpec.Size13, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), CardSpec.RibbonText);
             }
         }
     }

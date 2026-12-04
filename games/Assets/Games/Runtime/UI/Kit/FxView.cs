@@ -4,7 +4,7 @@ using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Games.UI.Screens
+namespace Games.UI
 {
     sealed class FxView
     {

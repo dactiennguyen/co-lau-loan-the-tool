@@ -15,7 +15,7 @@ namespace Games.UI.Screens
         {
             Image box = UiKit.Image(name, parent, new Color(1, 1, 1, 0), null);
             box.raycastTarget = false;
-            HudUi.Put(box.rectTransform, x, y, size, size);
+            UiKit.Put(box.rectTransform, x, y, size, size);
             BattleArt art = BattleArt.Load();
             int sheet = BattleViewSpec.PieceSheet + piece;
             FxSheet fx = art != null ? art.Fx(sheet) : null;

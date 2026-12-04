@@ -24,7 +24,7 @@ namespace Games.UI.Screens
         public void Add(int side, int type, bool up)
         {
             _rows[side].Add(type, up);
-            BattleUi.Play(up ? IconsFx.UpSound : IconsFx.DownSound);
+            BattleSound.Play(up ? IconsFx.UpSound : IconsFx.DownSound);
         }
 
         public void Remove(int side, int type, bool up) => _rows[side].Remove(type, up);

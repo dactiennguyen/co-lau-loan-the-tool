@@ -37,7 +37,7 @@ namespace Games.UI
 
         Text MakeText(string label, TextAnchor align, Vector2 pivot)
         {
-            Text t = UiKit.Label(label, _root, "", Mathf.RoundToInt(LabelSpec.NameFontSize * _unit), Color.white, align);
+            Text t = UiKit.Label(label, _root, "", TextStyle.Body(Mathf.RoundToInt(LabelSpec.NameFontSize * _unit), Color.white, align));
             if (_art != null && _art.nameFont != null) t.font = _art.nameFont;
             else t.fontStyle = FontStyle.Bold;
             t.raycastTarget = false;

@@ -20,7 +20,7 @@ namespace Games.UI.Screens
         public static void Build(RectTransform root, GameApp app, System.Func<bool> busy)
         {
             if (!NetConfig.CanOverride) return;
-            Text label = UiKit.Label("NetMode", root, Describe(app.Services.Net), FontSize, Color.white, TextAnchor.LowerLeft);
+            Text label = UiKit.Label("NetMode", root, Describe(app.Services.Net), TextStyle.Body(FontSize, Color.white, TextAnchor.LowerLeft));
             label.raycastTarget = true;
             var shadow = label.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0, 0, 0, 0.8f);

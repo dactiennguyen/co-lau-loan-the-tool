@@ -192,7 +192,7 @@ namespace Games.UI.Screens
 
         static Text Label(Transform parent, string name, string text, Font font, int size, Color color, TextAnchor align, bool outline)
         {
-            Text t = UiKit.Label(name, parent, text, size, color, align);
+            Text t = UiKit.Label(name, parent, text, TextStyle.Body(size, color, align));
             t.font = font;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             if (outline) Outline(t);

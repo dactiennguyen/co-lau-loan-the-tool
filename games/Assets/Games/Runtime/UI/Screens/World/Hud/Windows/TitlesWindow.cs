@@ -30,7 +30,7 @@ namespace Games.UI.Screens
         {
             size = TitlesSpec.ArtSize.TryGetValue(graphic, out Vector2 v) ? v : Vector2.zero;
             if (TitleArtCache.TryGetValue(graphic, out Sprite s)) return s;
-            Sprite src = HudUi.Art != null ? HudUi.Art.Get(TitlesSpec.ArtPrefix + graphic) : null;
+            Sprite src = HudArt.Current != null ? HudArt.Current.Get(TitlesSpec.ArtPrefix + graphic) : null;
             if (src == null || size == Vector2.zero) return null;
             Rect r = src.rect;
             s = Sprite.Create(src.texture, new Rect(r.x, r.y + r.height - size.y, size.x, size.y), new Vector2(0.5f, 0.5f), src.pixelsPerUnit);
@@ -38,40 +38,57 @@ namespace Games.UI.Screens
             return s;
         }
 
+        /// <summary>Bố cục Danh hiệu theo hướng màn hình (<see cref="TitlesLayout"/>); dọc: khung theo rộng stage, tỉ lệ riêng.</summary>
+        internal struct TitlesGeo
+        {
+            public bool Portrait;
+            public Rect Box, List, Right, Empty;
+            public float Scale, ContentW, RowW, ListMinH;
+        }
+
+        internal static TitlesGeo TitlesLayout()
+        {
+            if (!StageMode.Portrait)
+                return new TitlesGeo
+                {
+                    Box = TitlesSpec.Box, List = TitlesSpec.List, Right = TitlesSpec.Right, Empty = TitlesSpec.Empty, Scale = TitlesSpec.Scale, ContentW = 0,
+                    RowW = TitlesSpec.RowW, ListMinH = TitlesSpec.ListMinH,
+                };
+            (int sw, int sh) = StageSize.Current();
+            float cw = TitlesPortrait.ContentW(sw), pw = TitlesPortrait.W(sw);
+            return new TitlesGeo
+            {
+                Portrait = true, Box = FromStage(HudPortraitDialogSpec.Box(pw, TitlesPortrait.H, sw, sh)), List = TitlesPortrait.List(cw),
+                Right = new Rect(0, 0, pw, TitlesPortrait.H), Empty = TitlesPortrait.Empty(cw), Scale = HudPortraitDialogSpec.Scale(pw, sw), ContentW = cw,
+                RowW = TitlesPortrait.RowW(cw), ListMinH = TitlesPortrait.ListH,
+            };
+        }
+
         public void Titles()
         {
             HudState s = _hud.State;
-            bool portrait = StageMode.Portrait;
-            float sc = TitlesSpec.Scale, cw = 0;
-            Rect box = TitlesSpec.Box, listRect = TitlesSpec.List, rightRect = TitlesSpec.Right;
-            if (portrait)
-            {
-                (int sw, int sh) = StageSize.Current();
-                cw = TitlesPortrait.ContentW(sw);
-                float pw = TitlesPortrait.W(sw);
-                box = FromStage(HudPortraitDialogSpec.Box(pw, TitlesPortrait.H, sw, sh));
-                sc = HudPortraitDialogSpec.Scale(pw, sw);
-                listRect = TitlesPortrait.List(cw);
-                rightRect = new Rect(0, 0, pw, TitlesPortrait.H);
-            }
-            float rowW = portrait ? TitlesPortrait.RowW(cw) : TitlesSpec.RowW, textGrow = rowW - TitlesSpec.RowW;
+            TitlesGeo g = TitlesLayout();
+            bool portrait = g.Portrait;
+            float sc = g.Scale, cw = g.ContentW;
+            Rect box = g.Box, listRect = g.List, rightRect = g.Right;
+            float rowW = g.RowW, textGrow = rowW - TitlesSpec.RowW;
             Rect rowName = new Rect(TitlesSpec.RowName.x, TitlesSpec.RowName.y, TitlesSpec.RowName.width + textGrow, TitlesSpec.RowName.height);
             Rect rowState = new Rect(TitlesSpec.RowState.x, TitlesSpec.RowState.y, TitlesSpec.RowState.width + textGrow, TitlesSpec.RowState.height);
-            float listMinH = portrait ? TitlesPortrait.ListH : TitlesSpec.ListMinH;
-            Rect emptyRect = portrait ? TitlesPortrait.Empty(cw) : TitlesSpec.Empty;
+            float listMinH = g.ListMinH;
+            Rect emptyRect = g.Empty;
             RectTransform f = Win("Titles", L.T("titles.window.title"), box, sc);
             string[] groups = { L.T("titles.group.general"), L.T("titles.group.clan"), L.T("titles.group.event"), L.T("titles.group.season") };
             float[] tx = TitlesSpec.TabX, tw = TitlesSpec.TabW;
-            var tabs = new Image[groups.Length];
+            TabStrip tabs = null;
             Panel(f, "List", listRect);
             RectTransform list = Scroll(f, "Rows", listRect, out _);
-            RectTransform right = HudUi.Node(f, "Right", rightRect);
+            RectTransform right = UiKit.Node(f, "Right", rightRect);
             int selected = -1;
             var shown = new List<HudState.TitleEntry>();
 
             void ShowGroup(int g)
             {
-                for (int j = 0; j < tabs.Length; j++) SetTab(tabs[j], j == g);
+                tabs.Select(g);
                 shown.Clear();
                 foreach (HudState.TitleEntry e in s.Titles) if (e.Group == g) shown.Add(e);
                 selected = shown.Count > 0 ? 0 : -1;
@@ -82,21 +99,21 @@ namespace Games.UI.Screens
 
             void DrawList()
             {
-                DestroyChildren(list);
+                list.ClearChildren();
                 if (shown.Count == 0)
-                    Label(list, "Empty", L.T("titles.list.empty"), HudFontSpec.Size14, Muted, false, TextAnchor.MiddleCenter, emptyRect);
+                    UiKit.Txt(list, "Empty", L.T("titles.list.empty"), TextStyle.Body(HudFontSpec.Size14, Muted, TextAnchor.MiddleCenter), emptyRect);
                 for (int i = 0; i < shown.Count; i++)
                 {
                     HudState.TitleEntry e = shown[i];
                     int k = i;
-                    Image row = HudUi.Nine(list, "Row " + i, i == selected ? CommonSpec.RowCardSelected : CommonSpec.RowCardDim, CommonSpec.RowCardSlice,
+                    Image row = UiKit.Nine(list, "Row " + i, i == selected ? CommonSpec.RowCardSelected : CommonSpec.RowCardDim, CommonSpec.RowCardSlice,
                         TitlesSpec.RowX, TitlesSpec.RowTop + TitlesSpec.RowStep * i, rowW, TitlesSpec.RowH);
-                    HudUi.Click(row, () => { selected = k; DrawList(); DrawDetail(); }).transition = Selectable.Transition.None;
+                    UiKit.Click(row, () => { selected = k; DrawList(); DrawDetail(); }).transition = Selectable.Transition.None;
                     (string name, string desc, int graphic, int icon) info = TitleInfo(e);
                     Image icon = ItemIcon(row.transform, "Icon", info.icon, TitlesSpec.IconX, TitlesSpec.IconY, TitlesSpec.IconSize);
                     if (!e.Owned) icon.color = TitlesSpec.LockedIcon;
-                    Label(row.transform, "Name", info.name, HudFontSpec.Size16, e.Owned ? SlateInk : Muted, false, TextAnchor.UpperLeft, rowName);
-                    Label(row.transform, "State", TitleState(e, s.TitleWorn), HudFontSpec.Size14, TitleColor(e), false, TextAnchor.UpperLeft, rowState);
+                    UiKit.Txt(row.transform, "Name", info.name, TextStyle.Body(HudFontSpec.Size16, e.Owned ? SlateInk : Muted, TextAnchor.UpperLeft), rowName);
+                    UiKit.Txt(row.transform, "State", TitleState(e, s.TitleWorn), TextStyle.Body(HudFontSpec.Size14, TitleColor(e), TextAnchor.UpperLeft), rowState);
                 }
                 ContentHeight(list, Mathf.Max(listMinH, TitlesSpec.RowTop + TitlesSpec.RowStep * shown.Count + TitlesSpec.RowBottomPad));
             }
@@ -108,7 +125,7 @@ namespace Games.UI.Screens
                     TitlesDetailPortrait(right, s, shown, selected, cw, () => { DrawList(); DrawDetail(); });
                     return;
                 }
-                DestroyChildren(right);
+                right.ClearChildren();
                 Panel(right, "Detail", TitlesSpec.Detail);
                 if (selected < 0) return;
                 HudState.TitleEntry e = shown[selected];
@@ -118,13 +135,13 @@ namespace Games.UI.Screens
                     Image img = UiKit.Image("Art", right, Color.white, art);
                     img.raycastTarget = false;
                     float aw = size.x * TitlesSpec.ArtScale, ah = size.y * TitlesSpec.ArtScale;
-                    HudUi.Put(img.rectTransform, TitlesSpec.ArtX + (TitlesSpec.ArtW - aw) / 2, TitlesSpec.ArtY + (TitlesSpec.ArtH - ah) / 2, aw, ah);
+                    UiKit.Put(img.rectTransform, TitlesSpec.ArtX + (TitlesSpec.ArtW - aw) / 2, TitlesSpec.ArtY + (TitlesSpec.ArtH - ah) / 2, aw, ah);
                 }
-                Label(right, "Name", info.name, HudFontSpec.Size18, e.Owned ? SlateInk : Muted, false, TextAnchor.UpperCenter, TitlesSpec.Name);
-                Label(right, "State", TitleState(e, s.TitleWorn), HudFontSpec.Size14, TitleColor(e), false, TextAnchor.UpperCenter, TitlesSpec.State);
+                UiKit.Txt(right, "Name", info.name, TextStyle.Body(HudFontSpec.Size18, e.Owned ? SlateInk : Muted, TextAnchor.UpperCenter), TitlesSpec.Name);
+                UiKit.Txt(right, "State", TitleState(e, s.TitleWorn), TextStyle.Body(HudFontSpec.Size14, TitleColor(e), TextAnchor.UpperCenter), TitlesSpec.State);
                 string body = (string.IsNullOrEmpty(info.desc) ? "" : info.desc + "\n") +
                     "<color=#" + ColorUtility.ToHtmlStringRGB(AmberInk) + ">" + L.F("titles.detail.source", ("source", e.Source)) + "</color>";
-                Text desc = HudUi.Para(right, "Desc", body, HudFontSpec.Size14, SlateInk, false, TextAnchor.UpperLeft, TitlesSpec.Desc);
+                Text desc = UiKit.Txt(right, "Desc", body, TextStyle.Body(HudFontSpec.Size14, SlateInk, TextAnchor.UpperLeft).Wrapped(), TitlesSpec.Desc);
                 desc.lineSpacing = TitlesSpec.DescLineHeight / (HudFontSpec.Size14 * CommonSpec.LineFactor);
                 bool worn = e.ItemId == s.TitleWorn;
                 if (e.Owned && e.ExpiresMs >= 0)
@@ -145,20 +162,20 @@ namespace Games.UI.Screens
                 tabParent = HScroll(f, "Tabs", TitlesPortrait.Pad, TitlesPortrait.TabY, cw, TitlesPortrait.TabH, total);
             }
             float tabX = 0;
-            for (int i = 0; i < groups.Length; i++)
+            tabs = new TabStrip(groups.Length, (i, click) =>
             {
-                int k = i;
                 float px = portrait ? tabX : tx[i], py = portrait ? 0 : TitlesSpec.TabY;
-                tabs[i] = Tab(tabParent, groups[i], i == 0, px, py, tw[i], TitlesSpec.TabH, () => ShowGroup(k));
+                Image tab = Tab(tabParent, groups[i], i == 0, px, py, tw[i], TitlesSpec.TabH, click);
                 tabX += tw[i] + TitlesPortrait.TabGap;
-            }
+                return tab;
+            }, SetTab, ShowGroup, selectOnClick: false);
             ShowGroup(0);
         }
 
         /// <summary>Khung phải khi dọc (<see cref="TitlesPortrait"/>): hình, khung chi tiết cuộn (tên, trạng thái, mô tả) và nút Đeo / Tháo.</summary>
         void TitlesDetailPortrait(RectTransform right, HudState s, List<HudState.TitleEntry> shown, int selected, float cw, System.Action redraw)
         {
-            DestroyChildren(right);
+            right.ClearChildren();
             Rect detail = TitlesPortrait.Detail(cw), art = TitlesPortrait.Art(cw);
             Panel(right, "Detail", detail);
             if (selected < 0) return;
@@ -169,23 +186,23 @@ namespace Games.UI.Screens
                 Image img = UiKit.Image("Art", right, Color.white, artSprite);
                 img.raycastTarget = false;
                 float aw = size.x * TitlesSpec.ArtScale, ah = size.y * TitlesSpec.ArtScale;
-                HudUi.Put(img.rectTransform, art.x + (art.width - aw) / 2, art.y + (art.height - ah) / 2, aw, ah);
+                UiKit.Put(img.rectTransform, art.x + (art.width - aw) / 2, art.y + (art.height - ah) / 2, aw, ah);
             }
             RectTransform body = Scroll(right, "DetailScroll", detail, out _);
             const float x = TitlesPortrait.TextInset;
             float w = cw - (TitlesSpec.Detail.width - TitlesSpec.Name.width);
-            Label(body, "Name", info.name, HudFontSpec.Size18, e.Owned ? SlateInk : Muted, false, TextAnchor.UpperCenter, x, TitlesPortrait.NameDy, w,
+            UiKit.Txt(body, "Name", info.name, TextStyle.Body(HudFontSpec.Size18, e.Owned ? SlateInk : Muted, TextAnchor.UpperCenter), x, TitlesPortrait.NameDy, w,
                 TitlesSpec.Name.height);
-            Label(body, "State", TitleState(e, s.TitleWorn), HudFontSpec.Size14, TitleColor(e), false, TextAnchor.UpperCenter, x, TitlesPortrait.StateDy, w,
+            UiKit.Txt(body, "State", TitleState(e, s.TitleWorn), TextStyle.Body(HudFontSpec.Size14, TitleColor(e), TextAnchor.UpperCenter), x, TitlesPortrait.StateDy, w,
                 TitlesSpec.State.height);
             string text = (string.IsNullOrEmpty(info.desc) ? "" : info.desc + "\n") +
                 "<color=#" + ColorUtility.ToHtmlStringRGB(AmberInk) + ">" + L.F("titles.detail.source", ("source", e.Source)) + "</color>";
-            Text desc = HudUi.Para(body, "Desc", text, HudFontSpec.Size14, SlateInk, false, TextAnchor.UpperLeft, x, TitlesPortrait.DescDy, w,
+            Text desc = UiKit.Txt(body, "Desc", text, TextStyle.Body(HudFontSpec.Size14, SlateInk, TextAnchor.UpperLeft).Wrapped(), x, TitlesPortrait.DescDy, w,
                 detail.height - TitlesPortrait.DescDy - TitlesPortrait.DescBottom);
             desc.lineSpacing = TitlesSpec.DescLineHeight / (HudFontSpec.Size14 * CommonSpec.LineFactor);
             desc.verticalOverflow = VerticalWrapMode.Overflow;
             float dh = Mathf.Max(detail.height - TitlesPortrait.DescDy - TitlesPortrait.DescBottom, desc.preferredHeight / HudStageSpec.Scale);
-            HudUi.Put(desc.rectTransform, x, TitlesPortrait.DescDy, w, dh);
+            UiKit.Put(desc.rectTransform, x, TitlesPortrait.DescDy, w, dh);
             ContentHeight(body, Mathf.Max(detail.height, TitlesPortrait.DescDy + dh + TitlesPortrait.DescBottom));
             bool worn = e.ItemId == s.TitleWorn;
             if (e.Owned && e.ExpiresMs >= 0)

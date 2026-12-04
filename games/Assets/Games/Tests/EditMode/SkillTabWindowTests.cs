@@ -131,7 +131,7 @@ namespace Games.Tests
                     Assert.AreEqual(Tree.Name(id), SkillRules.DetailLines(t[picked], 0, t)[0].Text, "detail name for index " + i);
                     var marker = (RectTransform)view.Focus.transform;
                     Assert.IsTrue(marker.gameObject.activeSelf, "marker shown for index " + i);
-                    HudUi.Put((RectTransform)probe.transform, Tab.SlotRect(i));
+                    UiKit.Put((RectTransform)probe.transform, Tab.SlotRect(i));
                     var want = (RectTransform)probe.transform;
                     Assert.AreEqual(want.anchoredPosition, marker.anchoredPosition, "marker box = sqfb.f slot " + i);
                     Assert.AreEqual(want.sizeDelta, marker.sizeDelta, "marker size for index " + i);

@@ -334,7 +334,7 @@ namespace Games.UI.Screens
 
         Text Label(string name, Transform parent, string text, int size, Color color)
         {
-            Text t = UiKit.Label(name, parent, text, Mathf.RoundToInt(size * _unit), color, TextAnchor.UpperCenter);
+            Text t = UiKit.Label(name, parent, text, TextStyle.Body(Mathf.RoundToInt(size * _unit), color, TextAnchor.UpperCenter));
             if (_art != null && _art.nameFont != null) t.font = _art.nameFont;
             else t.fontStyle = FontStyle.Bold;
             t.raycastTarget = false;

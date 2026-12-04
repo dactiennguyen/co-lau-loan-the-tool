@@ -216,8 +216,26 @@ namespace Games.UI
             return le;
         }
 
-        public static Text Label(string name, Transform parent, string text, int size = UiKitSpec.Layout.LabelSize, Color? color = null,
-            TextAnchor align = TextAnchor.MiddleLeft, FontStyle style = FontStyle.Normal)
+        /// <summary>
+        /// Chữ cho bố cục tự co giãn (LayoutGroup): phông <see cref="Font"/> trừ khi <paramref name="style"/> có phông,
+        /// cỡ là pixel (không nhân tỉ lệ sân khấu), luôn ngắt dòng. Chữ đặt theo toạ độ sân khấu dùng
+        /// <see cref="Txt(Transform, string, string, TextStyle, float, float, float, float, Edge)"/>.
+        /// </summary>
+        public static Text Label(string name, Transform parent, string text, TextStyle style)
+        {
+            Text t = NewText(name, parent, text, Mathf.RoundToInt(style.Size), style.Color, style.Align,
+                style.Bold ? FontStyle.Bold : FontStyle.Normal);
+            if (style.Font != null) t.font = style.Font;
+            if (style.Outline > 0)
+            {
+                Outline o = t.gameObject.AddComponent<Outline>();
+                o.effectColor = style.Stroke ?? Color.black;
+                o.effectDistance = new Vector2(style.Outline, -style.Outline);
+            }
+            return t;
+        }
+
+        static Text NewText(string name, Transform parent, string text, int size, Color color, TextAnchor align, FontStyle style)
         {
             RectTransform rt = Node(name, parent);
             Text t = rt.gameObject.AddComponent<Text>();
@@ -225,7 +243,7 @@ namespace Games.UI
             t.text = text;
             t.fontSize = size;
             t.fontStyle = style;
-            t.color = color ?? Theme.text;
+            t.color = color;
             t.alignment = align;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
@@ -255,7 +273,7 @@ namespace Games.UI
             TextAnchor align = multiline ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft;
             Text InputText(string childName, string value, Color color, FontStyle fontStyle)
             {
-                Text t = Label(childName, bg.transform, value, style.FontSize, color, align, fontStyle);
+                Text t = NewText(childName, bg.transform, value, style.FontSize, color, align, fontStyle);
                 if (style.Font != null) t.font = style.Font;
                 Stretch(t.rectTransform);
                 t.rectTransform.offsetMin = style.Padding;
@@ -308,7 +326,7 @@ namespace Games.UI
             colors.disabledColor = UiKitSpec.Buttons.Disabled;
             colors.fadeDuration = UiKitSpec.Buttons.FadeDuration;
             button.colors = colors;
-            Text t = Label("Label", bg.transform, label, UiKitSpec.Buttons.LabelSize, primary ? Theme.primaryText : Theme.text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Text t = Label("Label", bg.transform, label, TextStyle.Heading(UiKitSpec.Buttons.LabelSize, primary ? Theme.primaryText : Theme.text, TextAnchor.MiddleCenter));
             Stretch(t.rectTransform);
             if (onClick != null) button.onClick.AddListener(() => onClick());
             return button;
@@ -316,7 +334,7 @@ namespace Games.UI
 
         public static Button Link(string name, Transform parent, string label, Action onClick, int size = UiKitSpec.Buttons.LinkSize)
         {
-            Text t = Label(name, parent, label, size, Theme.primary, TextAnchor.MiddleCenter);
+            Text t = Label(name, parent, label, TextStyle.Body(size, Theme.primary, TextAnchor.MiddleCenter));
             t.raycastTarget = true;
             Size(t.gameObject, height: UiKitSpec.Buttons.LinkHeight);
             Button button = t.gameObject.AddComponent<Button>();
@@ -340,7 +358,7 @@ namespace Games.UI
             Image check = Image("Check", box.transform, Theme.primary, Rounded);
             Stretch(check.rectTransform, UiKitSpec.Toggle.CheckInset);
 
-            Text t = Label("Label", row, label, UiKitSpec.Toggle.LabelSize, Theme.muted);
+            Text t = Label("Label", row, label, TextStyle.Body(UiKitSpec.Toggle.LabelSize, Theme.muted));
             Size(t.gameObject, flex: 1);
 
             Toggle toggle = row.gameObject.AddComponent<Toggle>();
@@ -369,7 +387,7 @@ namespace Games.UI
             if (arrow != null)
             {
                 arrow.GetComponent<Image>().enabled = false;
-                Text a = Label("Glyph", arrow, UiKitSpec.Dropdown.ArrowGlyph, fontSize, Theme.muted, TextAnchor.MiddleCenter);
+                Text a = Label("Glyph", arrow, UiKitSpec.Dropdown.ArrowGlyph, TextStyle.Body(fontSize, Theme.muted, TextAnchor.MiddleCenter));
                 Stretch(a.rectTransform);
             }
             Transform template = go.transform.Find("Template");
@@ -435,6 +453,10 @@ namespace Games.UI
         }
 
         public static float CanvasHeight() => Current().h * HudStageSpec.Scale;
+
+        /// <summary>Lề an toàn (tai thỏ) lớn hơn của hai bên, theo đơn vị sân khấu.</summary>
+        public static float SafeInset() =>
+            Screen.height > 0 ? Mathf.Max(Screen.safeArea.xMin, Screen.width - Screen.safeArea.xMax) * Current().h / Screen.height : 0;
     }
 
     /// <summary>
@@ -456,7 +478,7 @@ namespace Games.UI
         }
 
         /// <summary>Chạy batch (test, mock) thì bỏ hướng đã lưu trong PlayerPrefs dùng chung với Editor: luôn ngang, dọc chỉ qua ScreenOverride.</summary>
-        static int Boot => _boot ??= Application.isBatchMode ? Landscape : Games.UI.Screens.HudPrefs.Orientation;
+        static int Boot => _boot ??= Application.isBatchMode ? Landscape : UiPrefs.Orientation;
 
         /// <summary>Hướng đã lưu khác hướng đang chạy: cần mở lại game.</summary>
         public static bool NeedsRestart(int chosen) => chosen != Boot;
@@ -478,6 +500,27 @@ namespace Games.UI
                 Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = true;
                 Screen.orientation = ScreenOrientation.AutoRotation;
             }
+        }
+    }
+
+    /// <summary>Tuỳ chọn lưu trong PlayerPrefs (khoá <c>cllt.*</c>); phần Kit cần (hướng màn hình) ở đây, còn lại ở <c>HudPrefs</c>.</summary>
+    public static class UiPrefs
+    {
+        public static string Get(string key, string def)
+        {
+            try { return PlayerPrefs.GetString("cllt." + key, def); } catch { return def; }
+        }
+
+        public static void Set(string key, string value)
+        {
+            try { PlayerPrefs.SetString("cllt." + key, value); PlayerPrefs.Save(); } catch { }
+        }
+
+        /// <summary>Hướng đã chọn trong Cài đặt (<see cref="StageMode.Landscape"/>, <see cref="StageMode.PortraitValue"/>).</summary>
+        public static int Orientation
+        {
+            get => int.TryParse(Get("orientation", "0"), out int v) ? v : 0;
+            set => Set("orientation", value.ToString());
         }
     }
 

@@ -19,9 +19,9 @@ namespace Games.UI.Screens
         public OrbEffect(Transform parent, SkillSpawn s, System.Random rng)
         {
             _rng = rng;
-            _pivot = BattleUi.Node(parent, "Skill " + s.Sheet);
+            _pivot = UiKit.Node(parent, "Skill " + s.Sheet);
             _pivot.localScale = new Vector3(s.Scale, s.Scale, 1);
-            BattleUi.At(_pivot, s.PivotX, s.PivotY);
+            UiKit.At(_pivot, s.PivotX, s.PivotY);
             _px = s.PivotX;
             _py = s.PivotY;
             int sheet = s.Sheet * BattleSkillSpec.Stride + BattleSkillSpec.SheetSuffix;

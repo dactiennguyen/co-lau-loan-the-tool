@@ -29,9 +29,9 @@ namespace Games.Tests
             for (int i = 0; i < BattleViewSpec.PieceSheets; i++)
             {
                 int id = BattleViewSpec.PieceSheet + i;
-                FxSheet fx = BattleUi.Art.Fx(id);
+                FxSheet fx = BattleArt.Load().Fx(id);
                 Assert.IsNotNull(fx, "sqgp.f: sqdw.a(9220 + i), tấm " + id);
-                Assert.IsNotNull(BattleUi.Art.Picture(id), "ảnh tấm " + id);
+                Assert.IsNotNull(BattleArt.Load().Picture(id), "ảnh tấm " + id);
                 for (int row = BattleBoardSpec.RowHidden; row <= BattleBoardSpec.RowBox; row++) Assert.IsNotNull(fx.Action(row), id + " động tác " + row);
                 FxAction rest = fx.Action(BattleBoardSpec.RowIdle);
                 Assert.AreEqual(BattleBoardSpec.Cell, rest.Width / BattleViewSpec.SheetDivisor, id + ": hộp 168 vẽ 1/4");
@@ -71,16 +71,16 @@ namespace Games.Tests
                 Assert.AreEqual(1, imgs.Length, "mã " + code);
                 int sheet = BattleViewSpec.PieceSheet + PieceMotion.SheetOf(code);
                 Assert.AreEqual(sheet, int.Parse(imgs[0].texture.name), "mã " + code);
-                FxSheet fx = BattleUi.Art.Fx(sheet);
+                FxSheet fx = BattleArt.Load().Fx(sheet);
                 FxPiece p = fx.Action(BattleBoardSpec.RowIdle).Steps[0][0];
                 FxFrame f = fx.Frames[p.Frame];
-                Assert.AreEqual(f.Width / BattleViewSpec.SheetDivisor * BattleUi.Scale, imgs[0].rectTransform.sizeDelta.x, 1e-3, "mã " + code);
-                Assert.AreEqual(f.Height / BattleViewSpec.SheetDivisor * BattleUi.Scale, imgs[0].rectTransform.sizeDelta.y, 1e-3, "mã " + code);
+                Assert.AreEqual(f.Width / BattleViewSpec.SheetDivisor * HudStageSpec.Scale, imgs[0].rectTransform.sizeDelta.x, 1e-3, "mã " + code);
+                Assert.AreEqual(f.Height / BattleViewSpec.SheetDivisor * HudStageSpec.Scale, imgs[0].rectTransform.sizeDelta.y, 1e-3, "mã " + code);
                 Vector3[] c = new Vector3[4];
                 imgs[0].rectTransform.GetWorldCorners(c);
                 Vector3 topLeft = ((RectTransform)_host.transform).InverseTransformPoint(c[1]);
-                Assert.AreEqual(p.Dx / BattleViewSpec.SheetDivisor * BattleUi.Scale, topLeft.x, 1e-3, "mã " + code + ": ô (0, 0) có A − 21 = 0");
-                Assert.AreEqual(-p.Dy / BattleViewSpec.SheetDivisor * BattleUi.Scale, topLeft.y, 1e-3, "mã " + code);
+                Assert.AreEqual(p.Dx / BattleViewSpec.SheetDivisor * HudStageSpec.Scale, topLeft.x, 1e-3, "mã " + code + ": ô (0, 0) có A − 21 = 0");
+                Assert.AreEqual(-p.Dy / BattleViewSpec.SheetDivisor * HudStageSpec.Scale, topLeft.y, 1e-3, "mã " + code);
             }
         }
 

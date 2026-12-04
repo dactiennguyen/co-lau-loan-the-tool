@@ -21,7 +21,7 @@ namespace Games.UI.Screens
 
         public HudEffects(RectTransform parent)
         {
-            _root = HudUi.Node(parent, "Effects", 0, 0, 0, 0);
+            _root = UiKit.Node(parent, "Effects", 0, 0, 0, 0);
             _root.gameObject.AddComponent<HudTicks>().step = Step;
         }
 
@@ -34,12 +34,7 @@ namespace Games.UI.Screens
         /// <summary>Vào bản đồ: dựng lại từ danh sách đã lưu (ms còn lại lúc nhận gói, không trừ phần đã trôi).</summary>
         public void Rebuild(HudState s)
         {
-            for (int i = _root.childCount - 1; i >= 0; i--)
-            {
-                GameObject g = _root.GetChild(i).gameObject;
-                if (Application.isPlaying) Object.Destroy(g);
-                else Object.DestroyImmediate(g);
-            }
+            _root.ClearChildren(immediateOutsidePlay: true);
             _stars.Clear();
             _version = s != null ? s.EffectsVersion : int.MinValue;
             if (s == null) return;
@@ -50,9 +45,9 @@ namespace Games.UI.Screens
                 string art = HudLogic.EffectArt(e.Kind);
                 if (art == null) continue;
                 float x = Spec.X + Spec.Step * slot++;
-                HudUi.Img(_root, "Star", art, x, Spec.Y, Spec.StarW, Spec.StarH);
+                UiKit.Img(_root, "Star", art, x, Spec.Y, Spec.StarW, Spec.StarH);
                 var timer = new HudEffectTimer(e.MsLeft, now);
-                Text t = HudUi.Txt(_root, "Time", timer.Text, Spec.TextSize, Color.white, true, TextAnchor.UpperLeft,
+                Text t = UiKit.Txt(_root, "Time", timer.Text, TextStyle.Heading(Spec.TextSize, Color.white, TextAnchor.UpperLeft),
                     x, Spec.Y + Spec.StarH - CharacterLabelSpec.TextRaise, Spec.TextW, CharacterLabelSpec.UnityTextBox);
                 t.raycastTarget = false;
                 Shadow shadow = t.gameObject.AddComponent<Shadow>();

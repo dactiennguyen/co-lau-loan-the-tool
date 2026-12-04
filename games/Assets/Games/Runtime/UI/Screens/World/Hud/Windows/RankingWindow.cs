@@ -25,21 +25,21 @@ namespace Games.UI.Screens
             float rowW = RankSpec.RowW + dw;
             RectTransform f = Dialog("Ranking", L.T("ranking.window.title"), box);
             Panel(f, "List", Grow(RankSpec.List, 0, dw, 0, dh));
-            Label(f, "HeadRank", L.T("ranking.head.rank"), RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, RankSpec.HeadRank);
-            Label(f, "HeadName", L.T("ranking.head.name"), RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, Grow(RankSpec.HeadName, dw / 2, 0, 0, 0));
-            Text headValue = Label(f, "HeadValue", "", RankSpec.HeadSize, Ink, true, TextAnchor.MiddleCenter, Grow(RankSpec.HeadValue, dw, 0, 0, 0));
+            UiKit.Txt(f, "HeadRank", L.T("ranking.head.rank"), TextStyle.Heading(RankSpec.HeadSize, Ink, TextAnchor.MiddleCenter), RankSpec.HeadRank);
+            UiKit.Txt(f, "HeadName", L.T("ranking.head.name"), TextStyle.Heading(RankSpec.HeadSize, Ink, TextAnchor.MiddleCenter), Grow(RankSpec.HeadName, dw / 2, 0, 0, 0));
+            Text headValue = UiKit.Txt(f, "HeadValue", "", TextStyle.Heading(RankSpec.HeadSize, Ink, TextAnchor.MiddleCenter), Grow(RankSpec.HeadValue, dw, 0, 0, 0));
             Rect rowsRect = Grow(RankSpec.Rows, 0, dw, 0, dh);
             RectTransform rows = Scroll(f, "Rows", rowsRect, out ScrollRect scroll);
             VBar(scroll, rowsRect.width, rowsRect.height);
-            Text empty = Label(f, "Empty", L.T("ranking.window.empty"), RankSpec.EmptySize, Ink, false, TextAnchor.MiddleCenter,
+            Text empty = UiKit.Txt(f, "Empty", L.T("ranking.window.empty"), TextStyle.Body(RankSpec.EmptySize, Ink, TextAnchor.MiddleCenter),
                 Grow(RankSpec.Empty, 0, dw, 0, dh));
             Image mine = Card(f, "Mine", HudCommonSpec.RowCardSelected, Grow(RankSpec.Mine, 0, dw, dh, 0));
 
             void Fill(int k)
             {
                 s.RankTabIndex = k;
-                Clear(rows);
-                Clear(mine.transform);
+                rows.ClearChildren(detach: true);
+                mine.transform.ClearChildren(detach: true);
                 HudState.RankTab tab = k < s.RankTabs.Count ? s.RankTabs[k] : null;
                 headValue.text = tab != null ? tab.Column : "";
                 HudState.RankList data = k < s.RankLists.Count ? s.RankLists[k] : null;
@@ -53,7 +53,7 @@ namespace Games.UI.Screens
                 ContentHeight(rows, Mathf.Max(rowsRect.height, RankSpec.ContentPad + RankSpec.RowStep * n));
                 scroll.verticalNormalizedPosition = 1;
                 if (data == null || data.MyRank < 0)
-                    Label(mine.transform, "None", L.T("ranking.window.not_ranked"), RankSpec.EmptySize, Ink, false, TextAnchor.MiddleCenter, 0, 0,
+                    UiKit.Txt(mine.transform, "None", L.T("ranking.window.not_ranked"), TextStyle.Body(RankSpec.EmptySize, Ink, TextAnchor.MiddleCenter), 0, 0,
                         rowW, RankSpec.RowH);
                 else
                     RankCells(mine.transform, data.MyRank, _hud.Character != null ? _hud.Character.name : "", data.MyReachedAt, data.MyValue, dw);
@@ -73,18 +73,17 @@ namespace Games.UI.Screens
             bool medal = rank >= 1 && rank <= RankSpec.Row.MedalCount;
             if (medal)
             {
-                HudUi.Img(row, "Medal", RankSpec.Row.MedalPrefix + rank, RankSpec.Row.Medal);
-                Azuki(HudUi.Txt(row, "Rank", rank.ToString(), RankSpec.Row.MedalRankSize, Color.white, true, TextAnchor.MiddleCenter, RankSpec.Row.MedalRank,
-                    Edge.TL, HudFontSpec.Outline, Color.black));
+                UiKit.Img(row, "Medal", RankSpec.Row.MedalPrefix + rank, RankSpec.Row.Medal);
+                Azuki(UiKit.Txt(row, "Rank", rank.ToString(), TextStyle.Heading(RankSpec.Row.MedalRankSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), RankSpec.Row.MedalRank));
             }
-            else Azuki(Label(row, "Rank", rank.ToString(), RankSpec.Row.RankSize, Color.black, false, TextAnchor.MiddleCenter, RankSpec.Row.Rank));
+            else Azuki(UiKit.Txt(row, "Rank", rank.ToString(), TextStyle.Body(RankSpec.Row.RankSize, Color.black, TextAnchor.MiddleCenter), RankSpec.Row.Rank));
             bool time = reachedAt > 0;
-            Label(row, "Name", NoTags(name), RankSpec.Row.NameSize, Ink, false, TextAnchor.MiddleCenter, RankSpec.Row.NameX + dw / 2,
+            UiKit.Txt(row, "Name", NoTags(name), TextStyle.Body(RankSpec.Row.NameSize, Ink, TextAnchor.MiddleCenter), RankSpec.Row.NameX + dw / 2,
                 time ? RankSpec.Row.NameTimedY : 0, RankSpec.Row.NameW, time ? RankSpec.Row.NameTimedH : RankSpec.RowH);
             Rect at = RankSpec.Row.At, val = RankSpec.Row.Value;
-            if (time) Label(row, "At", L.F("ranking.row.reached_at", ("time", AtText(reachedAt))), RankSpec.Row.AtSize, HudColorSpec.Gdx.Gray, false, TextAnchor.MiddleCenter,
+            if (time) UiKit.Txt(row, "At", L.F("ranking.row.reached_at", ("time", AtText(reachedAt))), TextStyle.Body(RankSpec.Row.AtSize, HudColorSpec.Gdx.Gray, TextAnchor.MiddleCenter),
                 new Rect(at.x + dw / 2, at.y, at.width, at.height));
-            Label(row, "Value", value.ToString(), RankSpec.Row.ValueSize, HudColorSpec.Gdx.DarkGray, false, TextAnchor.MiddleCenter,
+            UiKit.Txt(row, "Value", value.ToString(), TextStyle.Body(RankSpec.Row.ValueSize, HudColorSpec.Gdx.DarkGray, TextAnchor.MiddleCenter),
                 new Rect(val.x + dw, val.y, val.width, val.height));
         }
 

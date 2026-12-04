@@ -28,21 +28,21 @@ namespace Games.UI.Screens
             lineInk.a = SetSpec.Header.LineAlpha;
             void Sec(string t, float y)
             {
-                Text head = Label(c, t, t, SetSpec.Header.Size, headInk, true, TextAnchor.UpperLeft, SetSpec.SectionX, y, SetSpec.SectionW, SetSpec.LabelH);
+                Text head = UiKit.Txt(c, t, t, TextStyle.Heading(SetSpec.Header.Size, headInk, TextAnchor.UpperLeft), SetSpec.SectionX, y, SetSpec.SectionW, SetSpec.LabelH);
                 float x = SetSpec.SectionX + ScaleFreeWidth(head) + SetSpec.Header.LineGap;
                 Image line = UiKit.Image(t + " Line", c, lineInk);
                 line.raycastTarget = false;
-                HudUi.Put(line.rectTransform, x, y + SetSpec.Header.LineDy, body.width - SetSpec.Header.LineRightPad - x, SetSpec.Header.LineH);
+                UiKit.Put(line.rectTransform, x, y + SetSpec.Header.LineDy, body.width - SetSpec.Header.LineRightPad - x, SetSpec.Header.LineH);
             }
-            void Row(string t, float y, float x = SetSpec.RowX) => Label(c, t, t, SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, x, y, SetSpec.RowW, SetSpec.LabelH);
+            void Row(string t, float y, float x = SetSpec.RowX) => UiKit.Txt(c, t, t, TextStyle.Body(SetSpec.LabelSize, Ink, TextAnchor.UpperLeft), x, y, SetSpec.RowW, SetSpec.LabelH);
             Image Check(string t, bool on, Vector2 at, Action<bool> set)
             {
                 float x = at.x, y = at.y;
-                Image box = HudUi.Img(c, "Check " + t, on ? SetSpec.Check.On : SetSpec.Check.Off, x, y, SetSpec.Check.Size, SetSpec.Check.Size);
-                Label(c, t + " Label", t, SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, x + SetSpec.Check.LabelDx, y + SetSpec.Check.LabelDy,
+                Image box = UiKit.Img(c, "Check " + t, on ? SetSpec.Check.On : SetSpec.Check.Off, x, y, SetSpec.Check.Size, SetSpec.Check.Size);
+                UiKit.Txt(c, t + " Label", t, TextStyle.Body(SetSpec.LabelSize, Ink, TextAnchor.UpperLeft), x + SetSpec.Check.LabelDx, y + SetSpec.Check.LabelDy,
                     SetSpec.Check.LabelW, SetSpec.LabelH);
                 bool v = on;
-                HudUi.Click(box, () => { v = !v; HudUi.SetSprite(box, v ? SetSpec.Check.On : SetSpec.Check.Off); set?.Invoke(v); });
+                UiKit.Click(box, () => { v = !v; UiKit.SetSprite(box, v ? SetSpec.Check.On : SetSpec.Check.Off); set?.Invoke(v); });
                 return box;
             }
 
@@ -110,13 +110,13 @@ namespace Games.UI.Screens
             Sec(L.T("settings.section.account"), SetSpec.RowY.AccountSection);
             HudState s = _hud.State;
             Row(L.T("settings.row.character_id"), SetSpec.RowY.Id);
-            Label(c, "Id", s.Id.ToString(), SetSpec.LabelSize, Ink, false, TextAnchor.UpperLeft, SetSpec.IdValue);
-            Image copy = HudUi.Img(c, "Copy", HudCommonSpec.Copy, SetSpec.CopyRect);
-            HudUi.Click(copy, () => GUIUtility.systemCopyBuffer = s.Id.ToString());
+            UiKit.Txt(c, "Id", s.Id.ToString(), TextStyle.Body(SetSpec.LabelSize, Ink, TextAnchor.UpperLeft), SetSpec.IdValue);
+            Image copy = UiKit.Img(c, "Copy", HudCommonSpec.Copy, SetSpec.CopyRect);
+            UiKit.Click(copy, () => GUIUtility.systemCopyBuffer = s.Id.ToString());
             Btn(c, L.T("settings.button.block_list"), true, SetSpec.BlockButton, null);
-            Image del = HudUi.Nine(c, L.T("settings.button.delete_account"), SetSpec.Delete, SetSpec.DeleteSlice, SetSpec.DeleteRect);
-            HudUi.Txt(del.transform, "Label", L.T("settings.button.delete_account"), SetSpec.DeleteSize, Color.white, true, TextAnchor.MiddleCenter, 0, 0,
-                SetSpec.DeleteRect.width, SetSpec.DeleteRect.height, Edge.TL, HudFontSpec.Outline, Color.black);
+            Image del = UiKit.Nine(c, L.T("settings.button.delete_account"), SetSpec.Delete, SetSpec.DeleteSlice, SetSpec.DeleteRect);
+            UiKit.Txt(del.transform, "Label", L.T("settings.button.delete_account"), TextStyle.Heading(SetSpec.DeleteSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0,
+                SetSpec.DeleteRect.width, SetSpec.DeleteRect.height);
         }
 
         /// <summary>Bề rộng chữ (đơn vị stage) đo ở tỉ lệ 1 như <c>NpcDialog.Wrap</c>: không lệch theo <c>Canvas.scaleFactor</c> lúc dựng
@@ -134,17 +134,17 @@ namespace Games.UI.Screens
         void Marks(RectTransform c, float y, string min, string max, float maxW)
         {
             Color ink = UiColor.Of(HudColorSpec.SliderMark);
-            HudUi.Txt(c, "Min " + min, min, SetSpec.Mark.Size, ink, false, TextAnchor.UpperLeft, SetSpec.Mark.MinX, y, SetSpec.Mark.MinW, SetSpec.Mark.H);
-            HudUi.Txt(c, "Max " + max, max, SetSpec.Mark.Size, ink, false, TextAnchor.UpperRight, SetSpec.Mark.MaxRight - _sliderNarrow - maxW - SetSpec.Mark.MaxPad, y,
+            UiKit.Txt(c, "Min " + min, min, TextStyle.Body(SetSpec.Mark.Size, ink, TextAnchor.UpperLeft), SetSpec.Mark.MinX, y, SetSpec.Mark.MinW, SetSpec.Mark.H);
+            UiKit.Txt(c, "Max " + max, max, TextStyle.Body(SetSpec.Mark.Size, ink, TextAnchor.UpperRight), SetSpec.Mark.MaxRight - _sliderNarrow - maxW - SetSpec.Mark.MaxPad, y,
                 maxW + SetSpec.Mark.MaxPad, SetSpec.Mark.H);
         }
 
         static void Section(RectTransform f, string text, float cy) =>
-            Label(f, text, text, SetSpec.SectionHeadSize, Ink, true, TextAnchor.MiddleLeft, SetSpec.SectionHeadX, cy - SetSpec.SectionHeadH / 2,
+            UiKit.Txt(f, text, text, TextStyle.Heading(SetSpec.SectionHeadSize, Ink, TextAnchor.MiddleLeft), SetSpec.SectionHeadX, cy - SetSpec.SectionHeadH / 2,
                 SetSpec.SectionHeadW, SetSpec.SectionHeadH);
 
         static void RowLabel(RectTransform f, string text, float cy) =>
-            Label(f, text, text, SetSpec.SectionHeadSize, Ink, true, TextAnchor.MiddleLeft, SetSpec.RowLabelX, cy - SetSpec.SectionHeadH / 2,
+            UiKit.Txt(f, text, text, TextStyle.Heading(SetSpec.SectionHeadSize, Ink, TextAnchor.MiddleLeft), SetSpec.RowLabelX, cy - SetSpec.SectionHeadH / 2,
                 SetSpec.RowLabelW, SetSpec.SectionHeadH);
 
         static void Segments(RectTransform f, string name, string[] options, int selected, Rect r, Action<int> pick) =>
@@ -154,19 +154,18 @@ namespace Games.UI.Screens
         {
             const float inset = SetSpec.Segment.Inset, onInset = SetSpec.Segment.OnInset;
             Color picked = UiColor.Of(HudColorSpec.SegmentSelected);
-            Image track = HudUi.Nine(f, name, SetSpec.Segment.Track, SetSpec.Segment.TrackSlice, x, y, w, h);
+            Image track = UiKit.Nine(f, name, SetSpec.Segment.Track, SetSpec.Segment.TrackSlice, x, y, w, h);
             float cell = (w - 2 * inset) / options.Length;
-            Image on = HudUi.Nine(track.transform, "On", SetSpec.Segment.On, SetSpec.Segment.OnSlice, inset + cell * selected, onInset, cell, h - 2 * onInset);
+            Image on = UiKit.Nine(track.transform, "On", SetSpec.Segment.On, SetSpec.Segment.OnSlice, inset + cell * selected, onInset, cell, h - 2 * onInset);
             var labels = new Text[options.Length];
             for (int i = 0; i < options.Length; i++)
             {
                 int k = i;
-                labels[i] = HudUi.Txt(track.transform, options[i], options[i], SetSpec.Segment.FontSize, i == selected ? picked : Color.white, true,
-                    TextAnchor.MiddleCenter, inset + cell * i, 0, cell, h);
-                Image hit = HudUi.Hit(track.transform, options[i] + " Tap", inset + cell * i, 0, cell, h);
-                HudUi.Click(hit, () =>
+                labels[i] = UiKit.Txt(track.transform, options[i], options[i], TextStyle.Heading(SetSpec.Segment.FontSize, i == selected ? picked : Color.white, TextAnchor.MiddleCenter), inset + cell * i, 0, cell, h);
+                Image hit = UiKit.Hit(track.transform, options[i] + " Tap", inset + cell * i, 0, cell, h);
+                UiKit.Click(hit, () =>
                 {
-                    HudUi.Put(on.rectTransform, inset + cell * k, onInset, cell, h - 2 * onInset);
+                    UiKit.Put(on.rectTransform, inset + cell * k, onInset, cell, h - 2 * onInset);
                     for (int j = 0; j < labels.Length; j++) labels[j].color = j == k ? picked : Color.white;
                     pick(k);
                 });
@@ -179,26 +178,26 @@ namespace Games.UI.Screens
         void SliderRow(RectTransform f, string name, float x, float y, int min, int max, int value, Action<int> set)
         {
             const float button = SetSpec.Slider.ButtonSize, knobSize = SetSpec.Slider.KnobSize, inset = SetSpec.Slider.FillInset;
-            Image minus = HudUi.Img(f, name + " Minus", SetSpec.Slider.Minus, x, y + SetSpec.Slider.ButtonDy, button, button);
-            Image plus = HudUi.Img(f, name + " Plus", HudCommonSpec.IconPlus, x + SetSpec.Slider.PlusDx - _sliderNarrow, y + SetSpec.Slider.ButtonDy, button, button);
+            Image minus = UiKit.Img(f, name + " Minus", SetSpec.Slider.Minus, x, y + SetSpec.Slider.ButtonDy, button, button);
+            Image plus = UiKit.Img(f, name + " Plus", HudCommonSpec.IconPlus, x + SetSpec.Slider.PlusDx - _sliderNarrow, y + SetSpec.Slider.ButtonDy, button, button);
             float tx = x + SetSpec.Slider.TroughDx, tw = SetSpec.Slider.TroughW - _sliderNarrow;
-            HudUi.Img(f, name + " Trough", SetSpec.Slider.Trough, tx, y + SetSpec.Slider.TroughDy, tw, SetSpec.Slider.TroughH);
-            Image fill = HudUi.Img(f, name + " Fill", SetSpec.Slider.Fill, tx + inset, y + SetSpec.Slider.FillDy, tw - 2 * inset, SetSpec.Slider.FillH);
+            UiKit.Img(f, name + " Trough", SetSpec.Slider.Trough, tx, y + SetSpec.Slider.TroughDy, tw, SetSpec.Slider.TroughH);
+            Image fill = UiKit.Img(f, name + " Fill", SetSpec.Slider.Fill, tx + inset, y + SetSpec.Slider.FillDy, tw - 2 * inset, SetSpec.Slider.FillH);
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
-            Image knob = HudUi.Img(f, name + " Knob", SetSpec.Slider.Knob, 0, y + SetSpec.Slider.KnobDy, knobSize, knobSize);
-            Text text = Label(f, name + " Value", "", SetSpec.Slider.ValueSize, Ink, false, TextAnchor.UpperRight, x + SetSpec.Slider.ValueDx - _sliderNarrow,
+            Image knob = UiKit.Img(f, name + " Knob", SetSpec.Slider.Knob, 0, y + SetSpec.Slider.KnobDy, knobSize, knobSize);
+            Text text = UiKit.Txt(f, name + " Value", "", TextStyle.Body(SetSpec.Slider.ValueSize, Ink, TextAnchor.UpperRight), x + SetSpec.Slider.ValueDx - _sliderNarrow,
                 y + SetSpec.Slider.ValueDy, SetSpec.Slider.ValueW, SetSpec.Slider.ValueH);
             int v = value;
             void Show()
             {
                 float t = Mathf.InverseLerp(min, max, v);
                 fill.fillAmount = t;
-                HudUi.Put(knob.rectTransform, tx + inset + (tw - 2 * inset) * t - knobSize / 2, y + SetSpec.Slider.KnobDy, knobSize, knobSize);
+                UiKit.Put(knob.rectTransform, tx + inset + (tw - 2 * inset) * t - knobSize / 2, y + SetSpec.Slider.KnobDy, knobSize, knobSize);
                 text.text = v + " %";
             }
-            HudUi.Click(minus, () => { v = Mathf.Max(min, v - SetSpec.Slider.Step); set?.Invoke(v); Show(); });
-            HudUi.Click(plus, () => { v = Mathf.Min(max, v + SetSpec.Slider.Step); set?.Invoke(v); Show(); });
+            UiKit.Click(minus, () => { v = Mathf.Max(min, v - SetSpec.Slider.Step); set?.Invoke(v); Show(); });
+            UiKit.Click(plus, () => { v = Mathf.Min(max, v + SetSpec.Slider.Step); set?.Invoke(v); Show(); });
             Show();
         }
     }

@@ -23,11 +23,10 @@ namespace Games.UI.Screens
             float textW = w - InfoSpec.FrameW - InfoSpec.Inset;
             const float left = InfoSpec.Left, lineH = PointSpec.LineH, step = PointSpec.LineH + PointSpec.LineGap;
             int value = stat < s.Attributes.Length ? s.Attributes[stat] : 0;
-            Label(b, "Points", AttributeSpec.PointsLine + s.Potential, InfoSpec.LineSize, Ink, false, TextAnchor.MiddleLeft, left, left, textW, lineH);
-            Label(b, "Stat", AttributeSpec.StatLine + AttributeSpec.Names[stat], InfoSpec.LineSize, AttributeRules.IsMain(element, stat) ? GdxRed : TextInk, false,
-                TextAnchor.MiddleLeft, left, left + step, textW, lineH);
-            Label(b, "Now", AttributeSpec.NowLine + value, InfoSpec.LineSize, TextInk, false, TextAnchor.MiddleLeft, left, left + step * 2, textW, lineH);
-            HudUi.Para(b, "Desc", AttributeRules.Description(element, stat), InfoSpec.LineSize, StatInk, false, TextAnchor.UpperLeft, left,
+            UiKit.Txt(b, "Points", AttributeSpec.PointsLine + s.Potential, TextStyle.Body(InfoSpec.LineSize, Ink, TextAnchor.MiddleLeft), left, left, textW, lineH);
+            UiKit.Txt(b, "Stat", AttributeSpec.StatLine + AttributeSpec.Names[stat], TextStyle.Body(InfoSpec.LineSize, AttributeRules.IsMain(element, stat) ? GdxRed : TextInk, TextAnchor.MiddleLeft), left, left + step, textW, lineH);
+            UiKit.Txt(b, "Now", AttributeSpec.NowLine + value, TextStyle.Body(InfoSpec.LineSize, TextInk, TextAnchor.MiddleLeft), left, left + step * 2, textW, lineH);
+            UiKit.Txt(b, "Desc", AttributeRules.Description(element, stat), TextStyle.Body(InfoSpec.LineSize, StatInk, TextAnchor.UpperLeft).Wrapped(), left,
                 left + step * PointSpec.DescLine, textW, PointSpec.PaneH - left - step * PointSpec.DescLine);
 
             void Added(string msg)
