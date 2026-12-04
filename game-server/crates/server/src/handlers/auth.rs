@@ -38,28 +38,16 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let Some(form) = parse_register(&mut rd) else {
                 return fail(w, "Gói Register sai bố cục").await;
             };
-            let Some(ticket) = shared.limits.reserve_register(peer.ip(), Instant::now()) else {
-                let msg = "Địa chỉ này đã đăng ký quá nhiều tài khoản, hãy thử lại sau";
-                send(w, s2c::REGISTER_RESULT, &auth_body(&Err(msg.into()))).await?;
-                return Ok(());
-            };
-            let result = accounts::register(
-                shared.store.as_ref(),
-                &shared.hashing,
-                form,
-                (shared.today)(),
-            )
-            .await;
-            match &result {
-                Ok(_) => drop(ticket),
-                Err(_) => shared.limits.release_register(ticket),
-            }
+            // Giới hạn theo IP, ghi ngày đăng ký: chung với API web (`accounts::register_from`).
+            let result = accounts::register_from(shared, peer.ip(), form)
+                .await
+                .map_err(|e| e.message());
             if let Ok(a) = &result {
                 leave_game(shared, conn, peer).await;
                 conn.user = Some(a.username.clone());
                 conn.login_hash = Some(a.hash);
                 eprintln!("[{peer}] đăng ký {}", a.username);
-                crate::tasks::metrics::mark(shared, conn, &a.username, true).await;
+                crate::tasks::metrics::mark(shared, conn, &a.username).await;
             }
             send(w, s2c::REGISTER_RESULT, &auth_body(&result)).await?;
         }
@@ -84,7 +72,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     conn.user = Some(a.username.clone());
                     conn.login_hash = Some(a.hash);
                     eprintln!("[{peer}] đăng nhập {}", a.username);
-                    crate::tasks::metrics::mark(shared, conn, &a.username, false).await;
+                    crate::tasks::metrics::mark(shared, conn, &a.username).await;
                 }
                 Err(_) => conn.login_fails += 1,
             }

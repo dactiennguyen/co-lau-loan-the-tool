@@ -1,6 +1,6 @@
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
-import { ELEMENTS, FEATURES, GAME, GIFT_URL, MAPS, MOBS, PRIVACY_PATH, STATS } from "@/lib/game";
+import { ELEMENTS, FEATURES, GAME, GIFT_URL, MAPS, MOBS, PRIVACY_PATH, REGISTER_PATH, STATS } from "@/lib/game";
 import { CountUp } from "./CountUp";
 import { ElementIcon } from "./ElementIcon";
 import { GameIcon } from "./GameIcon";
@@ -233,6 +233,12 @@ export function Download() {
           </h2>
           <p className="lead">Giang hồ đang đợi nước đi của bạn. Bắt đầu hành trình và khám phá những trận chiến trên bàn kim cương.</p>
           <StoreButtons className="download-stores" />
+          <p className="download-register">
+            Chưa có tài khoản?
+            <Link href={REGISTER_PATH} className="btn-ghost">
+              Đăng ký ngay trên web
+            </Link>
+          </p>
           <div className="download-social">
             <span>Theo dõi tin mới</span>
             <SocialLinks />

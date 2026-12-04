@@ -36,7 +36,12 @@ pub const KNOWN: [&str; 13] = [
 ];
 
 /// Biến chỉ `docker-compose.yml` dùng (cổng mở ra máy); có trong `.env` cũng không cảnh báo.
-const COMPOSE_ONLY: [&str; 3] = ["GAME_PORT", "GAME_ADMIN_PORT", "GAME_IMAGE"];
+const COMPOSE_ONLY: [&str; 4] = [
+    "GAME_PORT",
+    "GAME_ADMIN_PORT",
+    "GAME_PUBLIC_PORT",
+    "GAME_IMAGE",
+];
 
 #[derive(Debug)]
 pub struct Settings {
@@ -49,6 +54,8 @@ pub struct Settings {
     pub db_connections: u32,
     pub limits: Limits,
     pub admin: Option<game_admin::Config>,
+    /// API công khai cho người chơi (`GAME_PUBLIC_*`, docs/rules/public-api.md); `None` khi không đặt `GAME_PUBLIC_ADDR`.
+    pub public: Option<game_public::Config>,
     pub warnings: Vec<String>,
 }
 
@@ -76,6 +83,7 @@ pub fn parse_dotenv(text: &str) -> BTreeMap<String, String> {
 
 fn known(key: &str) -> bool {
     KNOWN.contains(&key)
+        || game_public::ENV.contains(&key)
         || limits::ENV.iter().any(|(k, _)| *k == key)
         || COMPOSE_ONLY.contains(&key)
         // Đã bỏ: báo lỗi riêng, không báo thêm "không dùng tới".
@@ -206,6 +214,15 @@ impl Settings {
             errors.push(e);
             None
         });
+        let public = game_public::Config::from_vars(&get).unwrap_or_else(|e| {
+            errors.push(e);
+            None
+        });
+        if public.is_none() && set("GAME_PUBLIC_TRUST_PROXY").is_some() {
+            warnings.push(
+                "có GAME_PUBLIC_TRUST_PROXY nhưng không có GAME_PUBLIC_ADDR: API công khai không mở".into(),
+            );
+        }
         if set("GAME_ADMIN_TOKEN").is_some() {
             errors.push(
                 "GAME_ADMIN_TOKEN đã bỏ: xoá khỏi .env, dùng GAME_ADMIN_USER và GAME_ADMIN_PASSWORD (tài khoản quản trị đầu tiên)"
@@ -242,6 +259,7 @@ impl Settings {
                 db_connections,
                 limits,
                 admin,
+                public,
                 warnings,
             }),
             _ => Err(errors),

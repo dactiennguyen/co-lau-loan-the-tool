@@ -5,14 +5,25 @@
 #
 #   tên miền                       môi trường    cổng trên máy chủ
 #   anhhungloanthe.com             production    3000  web (trang giới thiệu)
+#                                                7781  /api/*: API công khai của game-server (đăng ký tài khoản)
 #   www.anhhungloanthe.com         production    chuyển hướng về anhhungloanthe.com
 #   admin.anhhungloanthe.com       production    7780  trang quản trị
 #   dev.anhhungloanthe.com         development   13000 web
+#                                                17781 /api/*: API công khai
 #   admin-dev.anhhungloanthe.com   development   17780 trang quản trị (vite dev server)
+#
+# /api/* (game-server/docs/rules/public-api.md): không đặt trusted_proxies nên Caddy bỏ X-Forwarded-For người gọi tự gửi
+# và ghi IP của kết nối tới nó; game-server (GAME_PUBLIC_TRUST_PROXY=1) lấy IP người chơi từ header đó để giới hạn đăng
+# ký, request theo IP. Có CDN phía trước Caddy thì phải cấu hình trusted_proxies, không thì mọi người chung IP của CDN.
 
 anhhungloanthe.com {
 	encode zstd gzip
-	reverse_proxy 127.0.0.1:3000
+	handle /api/* {
+		reverse_proxy 127.0.0.1:7781
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
 }
 
 www.anhhungloanthe.com {
@@ -27,7 +38,12 @@ dev.anhhungloanthe.com {
 	encode zstd gzip
 	# Bản dev không lên kết quả tìm kiếm (trùng nội dung với production).
 	header X-Robots-Tag "noindex, nofollow"
-	reverse_proxy 127.0.0.1:13000
+	handle /api/* {
+		reverse_proxy 127.0.0.1:17781
+	}
+	handle {
+		reverse_proxy 127.0.0.1:13000
+	}
 }
 
 admin-dev.anhhungloanthe.com {

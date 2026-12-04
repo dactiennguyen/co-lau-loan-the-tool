@@ -26,19 +26,13 @@ pub(crate) async fn sample(shared: &Shared, now: u64) {
     }
 }
 
-/// Đánh dấu tài khoản vừa đăng nhập hôm nay (`Shared::today`); `signup` là vừa đăng ký (đăng ký xong là đã đăng nhập
-/// nên cũng tính vào game). Lỗi database chỉ ghi log, không chặn đăng nhập.
-pub(crate) async fn mark(shared: &Shared, conn: &mut Conn, username: &str, signup: bool) {
+/// Đánh dấu tài khoản vừa đăng nhập hôm nay (`Shared::today`); đăng ký qua cổng game cũng gọi (đăng ký xong là đã đăng
+/// nhập nên cũng tính vào game; ngày đăng ký do `accounts::register_from` ghi). Lỗi database chỉ ghi log, không chặn
+/// đăng nhập.
+pub(crate) async fn mark(shared: &Shared, conn: &mut Conn, username: &str) {
     let day = (shared.today)().days();
     conn.active_day = day;
-    let mut r = Ok(());
-    if signup {
-        r = shared.store.mark_signup(username, day).await;
-    }
-    if r.is_ok() {
-        r = shared.store.mark_active(username, day).await;
-    }
-    if let Err(e) = r {
+    if let Err(e) = shared.store.mark_active(username, day).await {
         eprintln!("không ghi được ngày hoạt động của {username}: {e:?}");
     }
 }

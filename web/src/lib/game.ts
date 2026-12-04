@@ -25,11 +25,13 @@ export const PLATFORMS: { key: PlatformKey; top: string; name: string; url: stri
   { key: "mac", top: "Tải xuống cho", name: "macOS", url: process.env.NEXT_PUBLIC_MAC_URL ?? "" },
 ];
 
-export type SocialKey = "facebook" | "group" | "zalo";
+/** Nhóm Zalo của game: kênh cộng đồng duy nhất (đăng tin, mã quà). `NEXT_PUBLIC_ZALO_URL` đặt thì thay link này. */
+export const ZALO_URL = "https://zalo.me/g/lzubzmrzspznvoc38tix";
+
+export type SocialKey = "zalo";
 export const SOCIALS: { key: SocialKey; name: string; url: string }[] = [
-  { key: "facebook", name: "Fanpage Facebook", url: process.env.NEXT_PUBLIC_FACEBOOK_URL ?? "" },
-  { key: "group", name: "Cộng đồng người chơi", url: process.env.NEXT_PUBLIC_GROUP_URL ?? "" },
-  { key: "zalo", name: "Nhóm Zalo", url: process.env.NEXT_PUBLIC_ZALO_URL ?? "" },
+  // `||`, không `??`: CI truyền chuỗi rỗng khi biến của repo chưa đặt.
+  { key: "zalo", name: "Nhóm Zalo", url: process.env.NEXT_PUBLIC_ZALO_URL || ZALO_URL },
 ];
 
 /**
@@ -41,8 +43,11 @@ export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
 /** Trang Chính sách quyền riêng tư (App Store Connect, Google Play cần link này). */
 export const PRIVACY_PATH = "/chinh-sach-rieng-tu";
 
-/** Nút "Nhận mã quà": mã đăng ở nhóm cộng đồng, nên dẫn tới nhóm đầu tiên có link; chưa có thì tới câu hỏi về mã quà. */
-export const GIFT_URL = SOCIALS.find((s) => s.key === "zalo" && s.url)?.url ?? SOCIALS.find((s) => s.url)?.url ?? "#hoi-ma-qua";
+/** Trang đăng ký tài khoản trên web (form gọi API công khai của game-server, game-server/docs/rules/public-api.md). */
+export const REGISTER_PATH = "/dang-ky";
+
+/** Nút "Nhận mã quà": mã đăng ở nhóm Zalo. */
+export const GIFT_URL = SOCIALS[0].url;
 
 /** Game miễn phí, phi thương mại: không có nạp tiền (server không có cổng nạp; Lượng chỉ đến qua thư quà). */
 export const FREE_TAGS = ["Miễn phí 100%", "Không nạp tiền", "Phi thương mại"];
@@ -73,7 +78,12 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   {
     id: "hoi-ma-qua",
     q: "Mã quà tặng lấy ở đâu?",
-    a: "Mã được đăng trên Fanpage và các nhóm cộng đồng của game. Nhập mã ở NPC trong game, quà gửi vào hòm thư; mỗi nhân vật nhận mỗi mã một lần. Mã quà luôn miễn phí: ai bán mã là lừa đảo.",
+    a: "Mã được đăng trong nhóm Zalo của game. Cần có tài khoản và nhân vật: đăng ký ngay trên trang này (nút Đăng ký ở đầu trang) hoặc trong game, rồi nhập mã ở NPC, quà gửi vào hòm thư; mỗi nhân vật nhận mỗi mã một lần. Mã quà luôn miễn phí: ai bán mã là lừa đảo.",
+  },
+  {
+    id: "hoi-dang-ky",
+    q: "Đăng ký tài khoản ở đâu?",
+    a: "Ngay trên trang này (nút Đăng ký) hoặc ở màn đăng nhập trong game; cả hai tạo cùng một loại tài khoản, dùng chung cho Android, iOS, Windows và macOS. Cần tên đăng nhập, mật khẩu, họ và tên, ngày sinh và một địa chỉ Gmail.",
   },
   {
     id: "hoi-mua-ban",

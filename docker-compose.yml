@@ -6,7 +6,8 @@
 #   production   docker compose --env-file .env.production pull && docker compose --env-file .env.production up -d
 #                .env.production đặt COMPOSE_FILE=docker-compose.yml:docker-compose.production.yml: dùng image Docker Hub
 #                (ahlt-server, ahlt-admin), Postgres không mở ra ngoài, Swagger tắt, giới hạn theo IP bật, restart always.
-# web (trang giới thiệu, web/) chạy độc lập ở 127.0.0.1:WEB_PORT (mặc định 3000).
+# web (trang giới thiệu, web/) chạy độc lập ở 127.0.0.1:WEB_PORT (mặc định 3000); form đăng ký của nó gọi API công khai
+# của game-server ở 127.0.0.1:GAME_PUBLIC_PORT (mặc định 7781) qua Caddy (/api/*) trên máy chủ.
 # Mẫu biến: .env.development.example, .env.production.example (chép bỏ đuôi .example, không lên git).
 # Chỉ PostgreSQL cho dev: docker compose --env-file .env.development up -d postgres
 #
@@ -60,6 +61,19 @@ services:
       # dev mặc định 0 = không giới hạn theo IP (giống chạy trên máy). Tần suất gói vẫn giới hạn như thường.
       GAME_CONNS_PER_IP: ${GAME_CONNS_PER_IP:-0}
       GAME_REGISTERS_PER_IP: ${GAME_REGISTERS_PER_IP:-0}
+      # API công khai cho người chơi (đăng ký, đăng nhập từ trang web, game-server/docs/rules/public-api.md). Trên máy chủ Caddy
+      # đưa <tên miền>/api/* vào cổng này và ghi đè X-Forwarded-For bằng IP người chơi, nên tin header đó (cổng chỉ mở ở
+      # 127.0.0.1: không ai khác gửi thẳng vào được). Không có proxy phía trước thì đặt GAME_PUBLIC_TRUST_PROXY=0.
+      GAME_PUBLIC_ADDR: 0.0.0.0:7781
+      GAME_PUBLIC_TRUST_PROXY: ${GAME_PUBLIC_TRUST_PROXY:-1}
+      GAME_PUBLIC_REQUESTS_PER_MIN: ${GAME_PUBLIC_REQUESTS_PER_MIN:-10}
+      # Đăng nhập trên web (/dang-nhap, /tai-khoan): khoá ký phiên ≥ 32 ký tự (openssl rand -hex 32). Trống thì đăng nhập
+      # web tắt (503), đăng ký vẫn chạy. Trên máy chủ script deploy tự sinh nếu .env chưa có.
+      GAME_PUBLIC_SESSION_SECRET: ${GAME_PUBLIC_SESSION_SECRET:-}
+      # Cookie phiên có Secure (trình duyệt chỉ gửi qua HTTPS, trừ localhost/127.0.0.1). 0 chỉ khi thử bằng http.
+      GAME_PUBLIC_COOKIE_SECURE: ${GAME_PUBLIC_COOKIE_SECURE:-1}
+      # Lần đăng nhập sai mỗi IP trong 15 phút (0 = không giới hạn).
+      GAME_PUBLIC_LOGIN_FAILS: ${GAME_PUBLIC_LOGIN_FAILS:-10}
     # API quản trị (7780) chỉ trong mạng của compose: trình duyệt và script đi qua service admin.
     expose:
       - "7780"
@@ -67,6 +81,9 @@ services:
       # GAME_BIND_IP: 127.0.0.1 (mặc định) chỉ máy này vào được; 0.0.0.0 mở ra mạng (chưa có TLS: mật khẩu đi dạng chữ
       # thường).
       - "${GAME_BIND_IP:-127.0.0.1}:${GAME_PORT:-7777}:7777"
+      # API công khai: PUBLIC_BIND_IP giữ 127.0.0.1 (Caddy cùng máy chuyển HTTPS vào; mở ra ngoài thì ai cũng giả được
+      # X-Forwarded-For). Dev trên máy: next dev (web/) chuyển /api/* vào đây (PUBLIC_API_UPSTREAM).
+      - "${PUBLIC_BIND_IP:-127.0.0.1}:${GAME_PUBLIC_PORT:-7781}:7781"
     init: true
     restart: unless-stopped
     healthcheck:
@@ -113,6 +130,10 @@ services:
       target: development
     image: ${WEB_IMAGE:-ahlt-web:dev}
     container_name: ${CONTAINER_PREFIX:-game-server}-web
+    environment:
+      # Chỉ next dev (target development) dùng: chuyển /api/* (form đăng ký) vào API công khai của game-server. Bản
+      # production không chuyển gì: Caddy đưa /api/* thẳng vào game-server.
+      PUBLIC_API_UPSTREAM: http://game-server:7781
     # `up --watch`: sửa web/src, web/public thì chép vào container, next dev tự tải lại; đổi package.json thì build lại.
     develop:
       watch:

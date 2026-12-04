@@ -25,7 +25,38 @@ fn defaults_need_no_variables() {
     assert_eq!(s.addr.to_string(), DEFAULT_ADDR);
     assert!(s.database_url.is_none());
     assert!(s.admin.is_none());
+    assert!(s.public.is_none());
     assert!(s.warnings.is_empty());
+}
+
+#[test]
+fn public_api_variables() {
+    let s = check(
+        &[
+            ("GAME_PUBLIC_ADDR", "127.0.0.1:7781"),
+            ("GAME_PUBLIC_TRUST_PROXY", "1"),
+            ("GAME_PUBLIC_REQUESTS_PER_MIN", "5"),
+            ("GAME_PUBLIC_PORT", "7781"),
+        ],
+        &[],
+    )
+    .unwrap();
+    let p = s.public.unwrap();
+    assert_eq!(
+        (p.addr.port(), p.trust_proxy, p.requests_per_min),
+        (7781, true, 5)
+    );
+    assert!(s.warnings.is_empty(), "{:?}", s.warnings);
+    let e = errors(&[("GAME_PUBLIC_ADDR", "0.0.0.0:7781"), ("GAME_LOG_DAYS", "0")]);
+    assert_eq!(e.len(), 2, "{e:?}");
+    assert!(e.iter().any(|m| m.contains("GAME_PUBLIC_ADDR")));
+    let s = check(&[("GAME_PUBLIC_TRUST_PROXY", "1")], &[]).unwrap();
+    assert!(s.public.is_none());
+    assert!(
+        s.warnings[0].contains("GAME_PUBLIC_ADDR"),
+        "{:?}",
+        s.warnings
+    );
 }
 
 #[test]

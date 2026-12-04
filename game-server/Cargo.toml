@@ -8,6 +8,7 @@ members = [
     "crates/storage",
     "crates/server",
     "crates/admin",
+    "crates/public",
     "crates/bin",
     "tests",
 ]
@@ -24,6 +25,7 @@ game-core = { path = "crates/core" }
 game-storage = { path = "crates/storage" }
 game-server = { path = "crates/server" }
 game-admin = { path = "crates/admin" }
+game-public = { path = "crates/public" }
 tokio = { version = "1.54", features = ["net", "io-util", "time", "rt-multi-thread", "macros", "sync", "signal"] }
 pbkdf2 = { version = "0.13", features = ["hmac"] }
 base64 = "0.22"

@@ -1,6 +1,6 @@
 # Tài khoản
 
-Thay phần **Tài khoản** (và đoạn băm mật khẩu) của mục "Luật" trong README cũ. Luật form ở `crates/core/src/rules/`; đăng ký, đăng nhập (gọi Store, băm mật khẩu) ở `crates/server/src/accounts/`.
+Thay phần **Tài khoản** (và đoạn băm mật khẩu) của mục "Luật" trong README cũ. Luật form ở `crates/core/src/rules/`; đăng ký, đăng nhập (gọi Store, băm mật khẩu) ở `crates/server/src/accounts/`. Trang web đăng ký, đăng nhập qua API công khai bằng chính các hàm này (`register_from`, `login_checked`): [public-api.md](public-api.md).
 
 ## Form đăng ký
 

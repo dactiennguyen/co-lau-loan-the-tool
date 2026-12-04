@@ -1,6 +1,6 @@
 import { AGE_RATING, PLATFORMS, SOCIALS, type PlatformKey, type SocialKey } from "@/lib/game";
 
-/* Biểu tượng tự vẽ (SVG 24×24), không dùng logo tải về. */
+/* Biểu tượng tự vẽ (SVG), không dùng logo tải về; logo Zalo vẽ lại theo màu và hình của Zalo. */
 
 function PlatformGlyph({ kind }: { kind: PlatformKey }) {
   switch (kind) {
@@ -36,31 +36,29 @@ function PlatformGlyph({ kind }: { kind: PlatformKey }) {
   }
 }
 
+/** Logo Zalo: ô vuông bo góc xanh Zalo, bong bóng chat trắng, chữ "Zalo". */
 function SocialGlyph({ kind }: { kind: SocialKey }) {
   switch (kind) {
-    case "facebook":
-      return (
-        <svg viewBox="0 0 24 24" fill="currentColor">
-          <path d="M13.5 21v-7.6h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.6V21h3.1Z" />
-        </svg>
-      );
-    case "group":
-      return (
-        <svg viewBox="0 0 24 24" fill="currentColor">
-          <circle cx="9" cy="8" r="3.4" />
-          <circle cx="16.8" cy="9.2" r="2.6" />
-          <path d="M2.8 19.5c.4-3.6 3-5.8 6.2-5.8s5.8 2.2 6.2 5.8H2.8Z" />
-          <path d="M15.6 13.3c3 0 5.2 1.9 5.6 5h-4.4c-.2-1.9-.9-3.5-2.1-4.7.3-.2.6-.3.9-.3Z" />
-        </svg>
-      );
     case "zalo":
       return (
-        <svg viewBox="0 0 24 24" fill="none">
+        <svg viewBox="0 0 48 48">
+          <rect width="48" height="48" rx="12" fill="#0068ff" />
           <path
-            d="M12 3c5 0 9 3.3 9 7.6s-4 7.6-9 7.6c-1 0-2-.1-2.9-.4L5 20l.9-3.7C4.1 14.9 3 12.9 3 10.6 3 6.3 7 3 12 3Z"
-            fill="currentColor"
+            d="M24 9.5c9.4 0 16.5 6 16.5 13.3S33.4 36.1 24 36.1c-1.9 0-3.7-.2-5.4-.7L11 39.2l1.9-6.4c-2.8-2.4-4.4-5.9-4.4-10C8.5 15.5 14.6 9.5 24 9.5Z"
+            fill="#fff"
           />
-          <path d="M8.6 8h5.6l-5.6 5.6h5.8" stroke="var(--social-ink, #8a1f17)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <text
+            x="24.5"
+            y="27"
+            textAnchor="middle"
+            fill="#0068ff"
+            fontFamily="Arial, Helvetica, sans-serif"
+            fontWeight="800"
+            fontSize="11.5"
+            letterSpacing="-0.3"
+          >
+            Zalo
+          </text>
         </svg>
       );
   }

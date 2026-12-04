@@ -1,0 +1,23 @@
+# API công khai cho người chơi (đăng ký, đăng nhập, xem tài khoản từ trang web), cổng riêng, tách hẳn khỏi API quản trị
+# (docs/rules/public-api.md).
+[package]
+name = "game-public"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+game-core.workspace = true
+game-server.workspace = true
+tokio.workspace = true
+getrandom.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+game-storage.workspace = true
+# Phiên đăng nhập trên web: token HS256 trong cookie (src/session.rs).
+sha2.workspace = true
+hmac.workspace = true
+base64.workspace = true
+subtle.workspace = true

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
-# Image ahlt-server: game-server (cổng game TCP 7777 + API quản trị 7780). Trang quản trị là image riêng ahlt-admin
-# (admin/Dockerfile). Build ở gốc repo, hai target (game-server/README.md, mục "Docker"):
+# Image ahlt-server: game-server (cổng game TCP 7777 + API quản trị 7780 + API công khai 7781). Trang quản trị là image
+# riêng ahlt-admin (admin/Dockerfile). Build ở gốc repo, hai target (game-server/README.md, mục "Docker"):
 #   docker build --target development -t ahlt-server:dev .   bản debug, biên dịch nhanh, có RUST_BACKTRACE
 #   docker build --target production  -t ahlt-server .       bản release (mặc định, CI đẩy bản này lên Docker Hub)
 # Thường dùng qua docker compose với .env.development / .env.production.
@@ -28,12 +28,13 @@ RUN useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin game
 WORKDIR /app
 COPY game-server/data ./data
 # Trong container nghe 0.0.0.0 (GAME_BIND_ANY=1); compose quyết định cổng mở ra đâu.
-# Cổng API quản trị chỉ mở khi đặt GAME_ADMIN_ADDR (compose đặt sẵn).
+# Cổng API quản trị chỉ mở khi đặt GAME_ADMIN_ADDR, API công khai (đăng ký từ web) khi đặt GAME_PUBLIC_ADDR (compose
+# đặt sẵn cả hai).
 ENV GAME_SERVER_ADDR=0.0.0.0:7777 \
     GAME_DATA=/app/data/world.toml \
     GAME_MAPS=/app/data/maps \
     GAME_BIND_ANY=1
-EXPOSE 7777 7780
+EXPOSE 7777 7780 7781
 # Server dừng gọn khi nhận Ctrl+C (SIGINT).
 STOPSIGNAL SIGINT
 CMD ["game-server"]

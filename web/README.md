@@ -17,11 +17,31 @@ Biến môi trường (đều không bắt buộc):
 | `NEXT_PUBLIC_ANDROID_URL` | link nút Google Play (trống thì dùng `NEXT_PUBLIC_DOWNLOAD_URL` nếu có) |
 | `NEXT_PUBLIC_PC_URL` | link nút Windows PC |
 | `NEXT_PUBLIC_MAC_URL` | link nút macOS |
-| `NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_GROUP_URL`, `NEXT_PUBLIC_ZALO_URL` | link ô Facebook, Cộng đồng, Zalo |
+| `NEXT_PUBLIC_ZALO_URL` | link nhóm Zalo (kênh cộng đồng duy nhất); trống thì dùng link mặc định trong `src/lib/game.ts` |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | email liên hệ trên trang `/chinh-sach-rieng-tu` (yêu cầu xem, xoá dữ liệu); trống thì trang chỉ ghi các kênh cộng đồng có link |
 | `NEXT_PUBLIC_SITE_URL` | địa chỉ trang (ví dụ `https://anhhungloanthe.com`), để ảnh chia sẻ Open Graph có URL tuyệt đối |
+| `PUBLIC_API_UPSTREAM` | nơi `next.config.ts` chuyển `/api/:path*` tới (API công khai của game-server). `npm run dev` mặc định `http://127.0.0.1:7781`; bản build chỉ chuyển khi đặt biến lúc build (trên máy chủ Caddy chuyển `/api/*` thẳng tới server, không qua Next) |
 
 Nút "Nhận mã quà" ở hero dẫn tới nhóm Zalo, nếu chưa có thì tới link cộng đồng đầu tiên có, chưa có link nào thì tới câu hỏi về mã quà ở phần Hỏi đáp. Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; ô mạng xã hội chưa có link thì mờ đi. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.
+
+## Đăng ký, đăng nhập, tài khoản
+
+Ba trang gọi API công khai của game-server cùng tên miền (`/api/v1/...`, chi tiết ở
+[game-server/docs/rules/public-api.md](../game-server/docs/rules/public-api.md)):
+
+| Trang | Làm gì |
+|---|---|
+| `/dang-ky` (`RegisterForm.tsx`) | 6 ô như form trong game; kiểm trước trên trình duyệt bằng `src/lib/account.ts` (cùng luật, cùng câu báo với `game-server/crates/core/src/rules/`, đổi luật thì đổi cả hai), lỗi server tô đúng ô (`details.field`); xong thì hiện nút tải game, Đăng nhập trên web và nhóm Zalo |
+| `/dang-nhap` (`LoginForm.tsx`) | tên + mật khẩu như trong game; server đặt cookie phiên HttpOnly (`Path=/api`, 7 ngày), trang không đọc được; xong thì sang `/tai-khoan` |
+| `/tai-khoan` (`AccountView.tsx`, `noindex`) | đọc `/api/v1/account/me`: thông tin tài khoản, nhân vật (cấp, hệ, tiền, bản đồ, đang trong game); 401 thì sang `/dang-nhap`; nút Đăng xuất |
+
+Thanh trên cùng hiện "Đăng nhập" + "Đăng ký", đã đăng nhập thì "Tài khoản". Trang vẫn tĩnh: chỉ khi trình duyệt có cờ
+`ahlt_logged_in` (localStorage, không bí mật, `src/lib/session.ts`) mới gọi `/me` sau khi tải.
+
+Chạy thử trên máy: server có API công khai và khoá phiên (game-server/README.md mục "Server"), rồi `npm run dev`
+(chuyển `/api/*` vào `127.0.0.1:7781`). Server không đặt `GAME_PUBLIC_SESSION_SECRET` thì đăng ký vẫn được, đăng nhập
+báo "Đăng nhập trên web chưa được bật". Mở trang bằng `http://localhost` hay `http://127.0.0.1` (cookie có `Secure`);
+địa chỉ khác bằng http thì server cần `GAME_PUBLIC_COOKIE_SECURE=0`.
 
 ## Docker và deploy
 

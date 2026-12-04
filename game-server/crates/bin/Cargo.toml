@@ -1,4 +1,5 @@
-# File chạy `game-server`: ghép cổng game (crates/server) và cổng quản trị (crates/admin) trong một tiến trình.
+# File chạy `game-server`: ghép cổng game (crates/server), cổng quản trị (crates/admin) và API công khai (crates/public)
+# trong một tiến trình.
 [package]
 name = "game-bin"
 version.workspace = true
@@ -15,6 +16,7 @@ game-core.workspace = true
 game-storage.workspace = true
 game-server.workspace = true
 game-admin.workspace = true
+game-public.workspace = true
 tokio.workspace = true
 
 [target.'cfg(unix)'.dependencies]
