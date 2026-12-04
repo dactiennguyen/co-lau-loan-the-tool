@@ -533,7 +533,7 @@ Game gốc đã đổi phần Chế tạo so với J3, O1 (tháng 11). Các bả
 
 Chưa đo (cần chế thật, tốn nguyên liệu): món ra (giới tính, phẩm chất, thưởng hệ, thưởng bộ), lời khi thành công hay thất bại, Bậc I trả bằng loại Xu nào, cánh và Băng Kiếm có khoá khi dùng Kim, Huyết khoá.
 
-Bản làm lại (game-server + games/) đã theo bản này: 6 loại, phí, Xu khóa hoặc Xu, 5 ô, chữ cửa sổ, bỏ Đổi Băng Tâm. Đổi hệ trang bị và Ghép Nhẫn Luyện Ngục làm 04/12 theo lời cửa sổ, phần chưa đo là project đặt ([smith.md](../../../game-server/docs/rules/smith.md#chế-tạo)); Linh thú chưa làm. Các điểm chưa đo ở trên là luật "project đặt" ghi ở [craft.md](../../../game-server/docs/rules/craft.md).
+Bản làm lại (game-server + games/) đã theo bản này: 6 loại, phí, Xu khóa hoặc Xu, 5 ô, chữ cửa sổ, bỏ Đổi Băng Tâm. Đổi hệ trang bị và Ghép Nhẫn Luyện Ngục làm 04/12 theo lời cửa sổ, phần chưa đo là project đặt ([smith.md](../../../game-server/docs/rules/smith.md#chế-tạo)); Linh thú làm 04/12, mọi luật project đặt vì chưa mở được cửa sổ nào ([smith.md](../../../game-server/docs/rules/smith.md#linh-thú)). Các điểm chưa đo ở trên là luật "project đặt" ghi ở [craft.md](../../../game-server/docs/rules/craft.md).
 
 
 <a id="túi-đầy"></a>

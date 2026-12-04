@@ -82,6 +82,8 @@ namespace Games.Core.Net
             public const int SmithReelement = 116;
             /// <summary>Chế tạo → Ghép Nhẫn Luyện Ngục: <c>u8 việc, u8 n, n × u8 ô</c> (2 nhẫn).</summary>
             public const int SmithRingMerge = 117;
+            /// <summary>Chế tạo → Linh thú: <c>u8 việc, u8 loại (0 Khai Linh, 1 Tẩy Linh, 2 Phóng sinh), u8 n, n × u8 ô</c>.</summary>
+            public const int SmithSpirit = 118;
             public const int WelfareOpen = 120;
             public const int WelfareCheckIn = 121;
             public const int WelfareClaim = 122;

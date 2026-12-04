@@ -54,7 +54,7 @@ fn the_real_shops_follow_the_original_menus() {
             (0, "Vũ khí [Xu]".to_string(), 26),
             (7, "Vũ khí [Xu khóa]".to_string(), 26),
             (6, "Dược phẩm".to_string(), 6),
-            (8, "Cửa hàng [Lượng]".to_string(), 19),
+            (8, "Cửa hàng [Lượng]".to_string(), 22),
         ]
     );
     assert_eq!(names(103).len(), 10);
@@ -66,8 +66,9 @@ fn the_real_shops_follow_the_original_menus() {
     };
     let total = rows(103) + rows(106);
     assert_eq!(
-        total, 260,
-        "260 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 5 món server chưa dùng được, thêm Túi vải cấp 3; \
+        total, 263,
+        "263 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 3 món server chưa dùng được, thêm Túi vải cấp 3 và \
+         Định Linh Phù; \
          Giáp và Trang sức theo open beta (Giày, Dây chuyền, Luyện Ngục Tầng 1)"
     );
     // Open beta (đo 03/12): Giày trong Giáp theo giới, Dây chuyền trong Trang sức (tên cũ "Nhẫn").

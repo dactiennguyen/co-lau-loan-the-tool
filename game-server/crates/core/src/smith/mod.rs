@@ -3,9 +3,11 @@
 
 mod config;
 mod pair;
+mod spirit;
 
 pub use config::*;
 pub use pair::*;
+pub use spirit::*;
 
 use crate::data::{Catalog, EquipSlot, ItemDef, STONE_MAX, TALK_RANGE};
 use crate::items::{self, Grant};
@@ -249,6 +251,10 @@ pub enum Job {
     Reelement = 4,
     /// Chế tạo → Ghép Nhẫn Luyện Ngục.
     RingMerge = 5,
+    /// Chế tạo → Linh thú → Khai Linh, Tẩy Linh, Phóng sinh.
+    SpiritOpen = 6,
+    SpiritWash = 7,
+    SpiritRelease = 8,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1029,6 +1029,25 @@ export interface SmithRules {
   ring_tiers: number[];
   /** % thành công của Ghép Nhẫn Luyện Ngục. */
   ring_rate: number;
+  /** Linh thú: Khai Linh, Tẩy Linh, Phóng sinh (project đặt). */
+  spirit: SpiritRules;
+}
+
+/** Mười chỉ số một món cộng được (tên trường của server). */
+export type StatKey = "power" | "agility" | "inner" | "vitality" | "attack" | "defense" | "hp" | "accuracy" | "evasion" | "crit";
+
+/** Linh thú của Pháp sư (project đặt): mỗi lần Khai Linh mở 1 dòng chỉ số ngẫu nhiên cho thú cưng. */
+export interface SpiritRules {
+  /** Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù. */
+  pill: number;
+  wash: number;
+  keep: number;
+  /** Số Khai Linh Đan để mở dòng 1, 2, 3; số phần tử là số dòng tối đa (1–3). */
+  costs: number[];
+  /** Bộ chỉ số của dòng Khai Linh: bốc theo `weight`, số trong min..max. */
+  pool: { stat: StatKey; min: number; max: number; weight: number }[];
+  /** Phóng sinh trả lại bấy nhiêu Khai Linh Đan mỗi dòng đã mở. */
+  release_refund: number;
 }
 
 export type EquipSlotName = "weapon" | "armor" | "hat" | "shoes" | "ring" | "necklace" | "pet" | "wing";

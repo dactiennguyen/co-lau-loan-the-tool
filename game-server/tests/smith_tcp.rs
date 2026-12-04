@@ -360,7 +360,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             (0, "Vũ khí [Xu]", 26),
             (7, "Vũ khí [Xu khóa]", 26),
             (6, "Dược phẩm", 6),
-            (8, "Cửa hàng [Lượng]", 19)
+            (8, "Cửa hàng [Lượng]", 22)
         ]
     );
     let drugs = &list.shops[2].rows;
@@ -566,4 +566,75 @@ async fn reelement_and_ring_merge() {
     }
     let el = bag.iter().find(|b| b.slot == 0).unwrap().element;
     assert_eq!(el, 4);
+}
+
+/// Chế tạo → Linh thú (gói 118): Khai Linh, Tẩy Linh, Phóng sinh qua TCP; dòng Khai Linh nằm trong mã bốc của thú.
+#[tokio::test]
+async fn spirit_open_wash_release() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), world(), fixed_day, |s| {
+        s.with_layouts(Layouts::default()).with_seed(SEED)
+    })
+    .await;
+    let (mut r, mut w) = new_player(addr, "smith_04", "Pháp Sư Bốn").await;
+    let id = store.character("smith_04").await.unwrap().unwrap().id;
+    store
+        .update_player(
+            id,
+            Box::new(|p| {
+                p.bag = vec![
+                    item(0, 423, 1, 0, false), // Thú cưng Slime
+                    item(1, 717, 3, 0, false), // Khai Linh Đan ×3
+                    item(2, 718, 1, 0, false), // Tẩy Linh Phù
+                ];
+            }),
+        )
+        .await
+        .unwrap();
+    walk(&mut r, &mut w, SMITH).await;
+    let send = |job, start, slots: &[u8]| client::smith_spirit(start, job, slots);
+
+    let got = exchange(&mut r, &mut w, c2s::SMITH_SPIRIT, &send(0, false, &[0, 1])).await;
+    let q = quote(&got);
+    assert_eq!((q.job, q.ready, q.rate), (6, true, 100));
+    let got = exchange(&mut r, &mut w, c2s::SMITH_SPIRIT, &send(0, true, &[0, 1])).await;
+    let res = result(&got);
+    assert_eq!((res.job, res.success), (6, true));
+    assert!(
+        res.text
+            .starts_with("Khai Linh thành công! Thú cưng Slime thêm dòng "),
+        "{}",
+        res.text
+    );
+    let pet = |bag: &[game_core::model::BagItem]| *bag.iter().find(|b| b.item_id == 423).unwrap();
+    let bag = store.bag(id).await.unwrap();
+    assert_eq!(smith::spirit_seeds(pet(&bag).roll).len(), 1);
+    assert_eq!(bag.iter().find(|b| b.slot == 1).unwrap().qty, 2);
+
+    let got = exchange(&mut r, &mut w, c2s::SMITH_SPIRIT, &send(1, true, &[0, 2])).await;
+    let res = result(&got);
+    assert_eq!(
+        (res.job, res.text.as_str()),
+        (
+            7,
+            "Tẩy Linh thành công! Thú cưng Slime còn 0 dòng Khai Linh"
+        )
+    );
+    assert_eq!(pet(&store.bag(id).await.unwrap()).roll, 0);
+
+    let got = exchange(&mut r, &mut w, c2s::SMITH_SPIRIT, &send(2, false, &[0])).await;
+    let q = quote(&got);
+    assert_eq!((q.job, q.ready), (8, true));
+    assert_eq!(
+        q.text,
+        "Phóng sinh: Thú cưng Slime\nThú cưng sẽ mất hẳn\nKhông nhận lại gì"
+    );
+    let got = exchange(&mut r, &mut w, c2s::SMITH_SPIRIT, &send(2, true, &[0])).await;
+    assert_eq!(result(&got).text, "Đã phóng sinh Thú cưng Slime");
+    assert!(store
+        .bag(id)
+        .await
+        .unwrap()
+        .iter()
+        .all(|b| b.item_id != 423));
 }

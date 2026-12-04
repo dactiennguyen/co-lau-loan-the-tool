@@ -28,6 +28,8 @@ namespace Games.Core.World
             if (label == SmithSpec.MenuSplit) return SmithMode.Split;
             if (label == SmithSpec.MenuReelement) return SmithMode.Reelement;
             if (label == SmithSpec.MenuRingMerge) return SmithMode.RingMerge;
+            int spirit = Array.IndexOf(SmithSpec.MenuSpiritJobs, label);
+            if (spirit >= 0) return SmithMode.SpiritOpen + spirit;
             return null;
         }
 
@@ -53,6 +55,7 @@ namespace Games.Core.World
             UpgradeMenu => Rows(UpgradeBase, SmithSpec.MenuUpgrade),
             FuseMenu => Rows(FuseBase, SmithSpec.MenuFuse),
             CraftMenu.RootRow => CraftMenu.Root,
+            CraftMenu.SpiritRow => CraftMenu.SpiritRows,
             _ => null,
         };
 

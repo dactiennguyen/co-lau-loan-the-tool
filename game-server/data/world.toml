@@ -841,6 +841,9 @@ npc = 161
 # Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục (Pháp sư → Chế tạo, docs/rules/smith.md#đổi-hệ-trang-bị): số trong code
 # (reelement, linh_chau, ring_tiers, ring_rate), đúng lời cửa sổ đo CR1: Linh Châu 1 / 3 / 10 viên cho món bậc 1–21 / 51 /
 # 101; ghép 2 nhẫn cùng tầng 375 → 402 → 405 → 408, 50%, miễn phí. Phần chưa đo là project đặt (xem docs).
+# Linh thú (Chế tạo → Linh thú → Khai Linh, Tẩy Linh, Phóng sinh; docs/rules/smith.md#linh-thú): số trong code
+# (spirit: Khai Linh Đan 1 / 2 / 3 viên cho dòng 1 / 2 / 3, bộ chỉ số, Phóng sinh trả 1 Khai Linh Đan mỗi dòng), admin
+# sửa được. Game gốc chỉ đo được menu con [CR1]; cửa sổ và mọi số là project đặt.
 
 # Chế tạo ở Pháp sư (docs/rules/craft.md, docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1): Pháp sư → 3 Chế tạo.
 # Theo game gốc sau cập nhật [Đo CR1, 03/12; menu, phí, chữ cửa sổ, chưa chế thật]:
@@ -1876,6 +1879,15 @@ label = "Chế Băng Kiếm"
 label = "Đổi hệ trang bị"
 [[npc.menu.menu]]
 label = "Ghép Nhẫn Luyện Ngục"
+[[npc.menu.menu]]
+label = "Linh thú"
+text = "Cậu muốn ta giúp việc gì."
+[[npc.menu.menu.menu]]
+label = "Khai Linh"
+[[npc.menu.menu.menu]]
+label = "Tẩy Linh"
+[[npc.menu.menu.menu]]
+label = "Phóng sinh"
 
 [[npc]]
 id = 104
@@ -11674,6 +11686,9 @@ rows = [
   { slot = 3, item = 7, price = 7 },
   { slot = 305, item = 47, price = 30 },
   { slot = 488, item = 645, price = 30 },
+  { slot = 565, item = 717, price = 30 },
+  { slot = 566, item = 718, price = 50 },
+  { slot = 573, item = 719, price = 50 },
   { slot = 301, item = 35, price = 10 },
   { slot = 302, item = 36, price = 45 },
   { slot = 303, item = 37, price = 75 },
@@ -11965,8 +11980,8 @@ rows = [
   { slot = 563, item = 711, price = 23500 },
 ]
 
-# Chưa bán (server chưa có công dụng): Bình Huyết Linh (Rỗng) (ô 415), Băng Tâm (ô 487), Khai Linh Đan (ô 565), Bùa Tự
-# Động 1 giờ (ô 568), Ẩn Binh Phù 7 ngày (ô 571), Ẩn Binh Phù 30 ngày (ô 572), Tẩy Linh Phù (ô 566).
+# Chưa bán (server chưa có công dụng): Bình Huyết Linh (Rỗng) (ô 415), Băng Tâm (ô 487), Bùa Tự Động 1 giờ (ô 568), Ẩn
+# Binh Phù 7 ngày (ô 571), Ẩn Binh Phù 30 ngày (ô 572).
 
 # ---- Cửa hàng của game gốc: hết ----
 

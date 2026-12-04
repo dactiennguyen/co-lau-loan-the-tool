@@ -560,6 +560,22 @@ const defaults: Record<ConfigKey, unknown> = {
     ],
     ring_tiers: [375, 402, 405, 408],
     ring_rate: 50,
+    spirit: {
+      pill: 717,
+      wash: 718,
+      keep: 719,
+      costs: [1, 2, 3],
+      pool: [
+        { stat: "power", min: 2, max: 8, weight: 1 },
+        { stat: "inner", min: 2, max: 8, weight: 1 },
+        { stat: "agility", min: 2, max: 8, weight: 1 },
+        { stat: "vitality", min: 2, max: 8, weight: 1 },
+        { stat: "attack", min: 3, max: 12, weight: 1 },
+        { stat: "defense", min: 3, max: 12, weight: 1 },
+        { stat: "hp", min: 20, max: 80, weight: 1 },
+      ],
+      release_refund: 1,
+    },
   } satisfies SmithRules,
   crafts: [
     ...(

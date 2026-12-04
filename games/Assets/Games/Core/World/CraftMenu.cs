@@ -28,8 +28,8 @@ namespace Games.Core.World
     public static class CraftMenu
     {
         /// <summary>Mã dòng của menu client dựng: không trùng mã dòng của server (0…).</summary>
-        public const byte RootRow = 4, WingsRow = 40, GearRow = 41, IceSwordRow = 42, ReelementRow = 43, RingMergeRow = 44, TypeBase = 50,
-            TierBase = 60;
+        public const byte RootRow = 4, WingsRow = 40, GearRow = 41, IceSwordRow = 42, ReelementRow = 43, RingMergeRow = 44, SpiritRow = 45,
+            SpiritBase = 46, TypeBase = 50, TierBase = 60;
 
         /// <summary>Việc của nút có nhãn <paramref name="label"/>; <paramref name="index"/> = loại / bậc.</summary>
         public static CraftAction ActionOf(string label, out int index)
@@ -109,7 +109,11 @@ namespace Games.Core.World
         {
             new NpcRow(WingsRow, CraftSpec.MenuWings), new NpcRow(GearRow, CraftSpec.MenuGear), new NpcRow(IceSwordRow, CraftSpec.MenuIceSword),
             new NpcRow(ReelementRow, SmithSpec.MenuReelement), new NpcRow(RingMergeRow, SmithSpec.MenuRingMerge),
+            new NpcRow(SpiritRow, SmithSpec.MenuSpirit),
         };
+
+        /// <summary>Menu con Offline của Linh thú: Khai Linh, Tẩy Linh, Phóng sinh (lời "Cậu muốn ta giúp việc gì.", đo CR1).</summary>
+        public static IReadOnlyList<NpcRow> SpiritRows { get; } = Rows(SpiritBase, SmithSpec.MenuSpiritJobs);
 
         /// <summary>Menu con Offline của Chế tạo trang bị: Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền.</summary>
         public static IReadOnlyList<NpcRow> GearTypeRows { get; } = Rows(TypeBase, CraftSpec.GearTypes);

@@ -91,6 +91,9 @@ namespace Games.Dev
                 case SmithJob.Split: error = Split(q); break;
                 case SmithJob.Reelement: error = Reelement(q); break;
                 case SmithJob.RingMerge: error = RingMerge(q); break;
+                case SmithJob.SpiritOpen:
+                case SmithJob.SpiritWash:
+                case SmithJob.SpiritRelease: error = Spirit(q); break;
                 default: error = Transmute(q); break;
             }
             if (error != null)
@@ -350,6 +353,130 @@ namespace Games.Dev
             Finished?.Invoke(r);
             return null;
         }
+
+        /// <summary>
+        /// Số dòng Khai Linh của từng thú cưng Offline (server giữ trong mã bốc; ở đây là dòng cuối của <c>Stats</c>). Chung mọi
+        /// Pháp sư giả: mỗi lần mở cửa sổ là một <c>MockSmith</c> mới, dòng phải theo món như trên server.
+        /// </summary>
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ItemStack, int[]> SpiritCounts =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<ItemStack, int[]>();
+
+        static readonly (int stat, int min, int max)[] SpiritPool =
+        {
+            (1, 2, 8), (2, 2, 8), (3, 2, 8), (4, 2, 8), (5, 3, 12), (6, 3, 12), (9, 20, 80),
+        };
+
+        static string StatName(int code) => code switch
+        {
+            1 => "Cường lực", 2 => "Nội lực", 3 => "Thân pháp", 4 => "Thể lực", 5 => "Tấn công", 6 => "Phòng thủ", 9 => "Sinh lực", _ => "Chỉ số",
+        };
+
+        /// <summary>
+        /// Linh thú như server (game-server/crates/core/src/smith/spirit.rs, project đặt): Khai Linh 1 / 2 / 3 Khai Linh Đan mở 1 dòng
+        /// ngẫu nhiên (tối đa 3), Tẩy Linh 1 Tẩy Linh Phù xoá dòng (mỗi Định Linh Phù giữ 1 dòng từ dòng 1), Phóng sinh trả 1 Khai Linh Đan
+        /// mỗi dòng.
+        /// </summary>
+        string Spirit(SmithRequest q)
+        {
+            int pet = -1, pill = -1, keep = -1;
+            foreach (int slot in q.Slots)
+            {
+                ItemStack it = At(slot);
+                if (it == null) return SpiritPrompt(q.Job);
+                bool isPet = Kind(it) == Games.Core.Specs.SmithSpec.PetType;
+                if (isPet) pet = slot;
+                else if (q.Job == SmithJob.SpiritOpen && it.ItemId == Games.Core.Specs.SmithSpec.SpiritPill) pill = slot;
+                else if (q.Job == SmithJob.SpiritWash && it.ItemId == Games.Core.Specs.SmithSpec.SpiritWash) pill = slot;
+                else if (q.Job == SmithJob.SpiritWash && it.ItemId == Games.Core.Specs.SmithSpec.SpiritKeep) keep = slot;
+                else return SmithBench.NotSuitable;
+            }
+            if (pet < 0) return SpiritPrompt(q.Job);
+            ItemStack p = At(pet);
+            string name = Name(p.ItemId);
+            int[] count = SpiritCounts.GetValue(p, _ => new int[1]);
+            int lines = count[0];
+            var r = new SmithResult { Job = q.Job, Success = true };
+            switch (q.Job)
+            {
+                case SmithJob.SpiritOpen:
+                {
+                    if (lines >= 3) return $"{name} đã đủ 3 dòng Khai Linh";
+                    int cost = lines + 1;
+                    if (pill < 0) return $"Khai Linh: {name} (dòng {lines}/3)\nCần {cost} {Name(Games.Core.Specs.SmithSpec.SpiritPill)}";
+                    ItemStack st = At(pill);
+                    if (st.Quantity < cost) return $"Cần {cost} {Name(st.ItemId)} (đang có {st.Quantity})";
+                    if (!q.Start)
+                    {
+                        Quoted?.Invoke(new SmithQuote
+                        {
+                            Job = q.Job, Ready = true, Rate = 100,
+                            Text = $"Khai Linh: {name}\nDòng {lines + 1}/3: chỉ số ngẫu nhiên\n{Name(st.ItemId)}: {st.Quantity}/{cost}\nTỉ lệ thành công: 100%",
+                        });
+                        return null;
+                    }
+                    (int stat, int min, int max) = SpiritPool[_rng.Next(SpiritPool.Length)];
+                    int v = _rng.Next(min, max + 1);
+                    p.Stat(stat, v);
+                    p.Locked |= st.Locked;
+                    count[0] = lines + 1;
+                    Take(pill, cost);
+                    r.Text = $"Khai Linh thành công! {name} thêm dòng {StatName(stat)} +{v}";
+                    r.Items.Add(Row(pet, p));
+                    if (At(pill) is ItemStack left) r.Items.Add(Row(pill, left));
+                    break;
+                }
+                case SmithJob.SpiritWash:
+                {
+                    if (lines == 0) return $"{name} chưa có dòng Khai Linh";
+                    if (pill < 0) return $"Tẩy Linh: {name} ({lines} dòng Khai Linh)\nCần 1 {Name(Games.Core.Specs.SmithSpec.SpiritWash)}";
+                    int kept = keep < 0 ? 0 : Math.Min(At(keep).Quantity, lines - 1);
+                    if (!q.Start)
+                    {
+                        Quoted?.Invoke(new SmithQuote
+                        {
+                            Job = q.Job, Ready = true, Rate = 100,
+                            Text = $"Tẩy Linh: {name}\nXoá {lines - kept} dòng, giữ {kept} dòng\nTỉ lệ thành công: 100%",
+                        });
+                        return null;
+                    }
+                    p.Stats.RemoveRange(p.Stats.Count - (lines - kept), lines - kept);
+                    count[0] = kept;
+                    Take(pill, 1);
+                    if (kept > 0) Take(keep, kept);
+                    r.Text = $"Tẩy Linh thành công! {name} còn {kept} dòng Khai Linh";
+                    r.Items.Add(Row(pet, p));
+                    break;
+                }
+                default:
+                {
+                    if (!q.Start)
+                    {
+                        string back = lines > 0 ? $"Nhận lại: {lines} {Name(Games.Core.Specs.SmithSpec.SpiritPill)}" : "Không nhận lại gì";
+                        Quoted?.Invoke(new SmithQuote { Job = q.Job, Ready = true, Rate = 100, Text = $"Phóng sinh: {name}\nThú cưng sẽ mất hẳn\n{back}" });
+                        return null;
+                    }
+                    Take(pet, 1);
+                    SpiritCounts.Remove(p);
+                    r.Text = $"Đã phóng sinh {name}";
+                    if (lines > 0)
+                    {
+                        var made = new ItemStack { ItemId = Games.Core.Specs.SmithSpec.SpiritPill, Quantity = lines, Locked = p.Locked };
+                        int at = Give(made);
+                        if (at >= 0) r.Items.Add(Row(at, made));
+                    }
+                    break;
+                }
+            }
+            Finished?.Invoke(r);
+            return null;
+        }
+
+        static string SpiritPrompt(SmithJob job) => job switch
+        {
+            SmithJob.SpiritOpen => Games.Core.Specs.SmithSpec.Window.SpiritOpenPrompt,
+            SmithJob.SpiritWash => Games.Core.Specs.SmithSpec.Window.SpiritWashPrompt,
+            _ => Games.Core.Specs.SmithSpec.Window.SpiritReleasePrompt,
+        };
 
         void Pay(long fee)
         {

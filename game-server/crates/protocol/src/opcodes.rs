@@ -77,6 +77,9 @@ pub mod c2s {
     pub const SMITH_REELEMENT: u16 = 116;
     /// Chế tạo → Ghép Nhẫn Luyện Ngục (`docs/rules/smith.md#ghép-nhẫn-luyện-ngục`): `u8 việc, u8 n, n × u8 ô` (2 nhẫn).
     pub const SMITH_RING_MERGE: u16 = 117;
+    /// Chế tạo → Linh thú (`docs/rules/smith.md#linh-thú`): `u8 việc, u8 loại (0 Khai Linh, 1 Tẩy Linh, 2 Phóng sinh), u8 n,
+    /// n × u8 ô` (thú cưng và các chồng Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù).
+    pub const SMITH_SPIRIT: u16 = 118;
     /// Phúc lợi: điểm danh tháng, quà thăng cấp, quà online (docs/rules/welfare.md).
     pub const WELFARE_OPEN: u16 = 120;
     pub const WELFARE_CHECK_IN: u16 = 121;

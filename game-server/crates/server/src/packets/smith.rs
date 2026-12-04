@@ -194,6 +194,17 @@ pub mod client {
             .into_bytes()
     }
 
+    /// SmithSpirit 118: `u8 việc, u8 loại, u8 n, n × u8 ô`.
+    pub fn smith_spirit(start: bool, job: u8, slots: &[u8]) -> Vec<u8> {
+        slots
+            .iter()
+            .fold(
+                Writer::new().u8(start as u8).u8(job).u8(slots.len() as u8),
+                |w, &s| w.u8(s),
+            )
+            .into_bytes()
+    }
+
     pub fn luong_menu(npc: u32) -> Vec<u8> {
         Writer::new().u32(npc).into_bytes()
     }

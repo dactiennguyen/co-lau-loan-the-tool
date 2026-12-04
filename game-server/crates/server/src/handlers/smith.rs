@@ -19,6 +19,7 @@ enum Request {
     Transmute(sm::TransmuteRequest),
     Reelement(Vec<u8>),
     RingMerge(Vec<u8>),
+    Spirit(sm::SpiritJob, Vec<u8>),
 }
 
 /// `u8 n, n × u8 ô`.
@@ -31,7 +32,7 @@ fn read_stones(rd: &mut Reader) -> Option<Vec<(u8, u16)>> {
     (0..rd.u8()?).map(|_| Some((rd.u8()?, rd.u16()?))).collect()
 }
 
-/// `(bắt đầu?, yêu cầu)` của gói 110–113, 116, 117; sai bố cục là `None`.
+/// `(bắt đầu?, yêu cầu)` của gói 110–113, 116–118; sai bố cục là `None`.
 fn parse(op: u16, payload: &[u8]) -> Option<(bool, Request)> {
     let mut rd = Reader::new(payload);
     let start = match rd.u8()? {
@@ -65,6 +66,10 @@ fn parse(op: u16, payload: &[u8]) -> Option<(bool, Request)> {
         }),
         c2s::SMITH_REELEMENT => Request::Reelement(read_slots(&mut rd)?),
         c2s::SMITH_RING_MERGE => Request::RingMerge(read_slots(&mut rd)?),
+        c2s::SMITH_SPIRIT => {
+            let job = sm::SpiritJob::from_u8(rd.u8()?)?;
+            Request::Spirit(job, read_slots(&mut rd)?)
+        }
         _ => return None,
     };
     rd.done().then_some((start, req))
@@ -94,6 +99,9 @@ where
         Request::Transmute(_) => Job::Transmute,
         Request::Reelement(_) => Job::Reelement,
         Request::RingMerge(_) => Job::RingMerge,
+        Request::Spirit(sm::SpiritJob::Open, _) => Job::SpiritOpen,
+        Request::Spirit(sm::SpiritJob::Wash, _) => Job::SpiritWash,
+        Request::Spirit(sm::SpiritJob::Release, _) => Job::SpiritRelease,
     };
     if !start {
         let mut quote = None;
@@ -109,6 +117,9 @@ where
                 Request::Transmute(r) => sm::quote_transmute(cat, p, r),
                 Request::Reelement(s) => sm::quote_reelement(cat, p, s),
                 Request::RingMerge(s) => sm::quote_ring(cat, p, s),
+                Request::Spirit(sm::SpiritJob::Open, s) => sm::quote_open(cat, p, s),
+                Request::Spirit(sm::SpiritJob::Wash, s) => sm::quote_wash(cat, p, s),
+                Request::Spirit(sm::SpiritJob::Release, s) => sm::quote_release(cat, p, s),
             });
             Ok(())
         })
@@ -123,6 +134,8 @@ where
     }
     let dice = match job {
         Job::Upgrade | Job::Fuse | Job::RingMerge => roll(shared, conn),
+        // Hạt giống dòng Khai Linh mới.
+        Job::SpiritOpen => game_core::gear::new_roll(super::conn_rng(shared, conn)),
         _ => 0,
     };
     let mut done = None;
@@ -134,6 +147,9 @@ where
             Request::Transmute(r) => sm::transmute(cat, p, r, out)?,
             Request::Reelement(s) => sm::reelement(cat, p, s, out)?,
             Request::RingMerge(s) => sm::ring_merge(cat, p, s, dice, out)?,
+            Request::Spirit(sm::SpiritJob::Open, s) => sm::spirit_open(cat, p, s, dice, out)?,
+            Request::Spirit(sm::SpiritJob::Wash, s) => sm::spirit_wash(cat, p, s, out)?,
+            Request::Spirit(sm::SpiritJob::Release, s) => sm::spirit_release(cat, p, s, out)?,
         });
         Ok(())
     })

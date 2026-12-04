@@ -157,14 +157,17 @@ pub fn lines(cat: &Catalog, item_id: u32, roll: u32, quality: u8, plus: u8) -> V
         return Vec::new();
     };
     let t = tier(cat, eq);
-    base_lines(cat, item_id, roll, quality)
+    let mut out: Vec<Line> = base_lines(cat, item_id, roll, quality)
         .into_iter()
         .map(|(stat, base)| Line {
             stat,
             base,
             plus: plus_add(cat, t, stat, base, plus, quality),
         })
-        .collect()
+        .collect();
+    // Thú cưng: các dòng Khai Linh nằm trong mã bốc (docs/rules/smith.md#linh-thú).
+    out.extend(crate::smith::spirit_lines(cat, item_id, roll));
+    out
 }
 
 /// Cộng các dòng vào một `EquipDef` (chỉ dùng phần chỉ số).

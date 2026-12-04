@@ -175,6 +175,8 @@ pub struct SmithRules {
     pub ring_tiers: Vec<u32>,
     /// % thành công của một lần Ghép Nhẫn Luyện Ngục.
     pub ring_rate: u8,
+    /// Linh thú (Khai Linh, Tẩy Linh, Phóng sinh): project đặt.
+    pub spirit: super::SpiritRules,
 }
 
 impl Default for SmithRules {
@@ -238,6 +240,7 @@ impl Default for SmithRules {
             ],
             ring_tiers: vec![375, 402, 405, 408],
             ring_rate: 50,
+            spirit: super::SpiritRules::default(),
         }
     }
 }
@@ -255,6 +258,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         out.push(format!("smith: NPC {} không có", s.npc));
     }
     rule_problems(s, out);
+    super::spirit::spirit_rule_problems(&s.spirit, out);
     // Không có Pháp sư (thế giới thử nhỏ) thì không cần các món của Đổi hệ, Ghép Nhẫn.
     if s.npc != 0 {
         for l in &s.linh_chau {
@@ -274,6 +278,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 out.push(format!("smith: ring_tiers {r} không phải nhẫn"));
             }
         }
+        super::spirit::spirit_problems(cat, out);
     }
     for it in &cat.items {
         let at = format!("vật phẩm {}", it.id);

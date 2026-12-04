@@ -326,7 +326,9 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
   đó; project để số cố định. ❓ Trần thật của Dơi nhỏ (18 tin chưa thấy quá 16); ❓ dòng % của bản open beta (21–24/11:
   Slime 2% sinh lực + 1% hấp thu, Chồn 2% tấn công + 1% xuyên giáp, Dơi 2% chí mạng + 1% cản đòn) chưa làm.
 - Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long (627–630) có `graphic` −1 trong bảng của game: chưa có hình, chưa mặc được.
-- Thợ Rèn không nhận thú ("Vật phẩm không phù hợp") [project đặt: chưa đo game gốc]. Chợ trời xếp vào "Vật Phẩm Khác".
+- Thợ Rèn (Nâng cấp, Tách đá, Chuyển hoá) không nhận thú ("Vật phẩm không phù hợp") [project đặt: chưa đo game gốc, TC5]; thú
+  mạnh lên bằng **Khai Linh** ở Pháp sư → Chế tạo → Linh thú: tối đa 3 dòng chỉ số thêm, nằm trong mã bốc của thú
+  ([Linh thú](smith.md#linh-thú), project đặt). Chợ trời xếp vào "Vật Phẩm Khác".
 - Người cùng khu thấy thú: mã hình đi trong khối đồ của người chơi (Players, PlayerEnter) và PlayerLook khi mặc/cởi, như
   `s2c/1212` của game gốc ([multiplayer.md](multiplayer.md#đồ-người-khác-thấy)).
 

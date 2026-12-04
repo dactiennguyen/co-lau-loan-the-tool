@@ -4,7 +4,7 @@ import { Hint, IntInput } from '@/components/config/fields'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { searchLabel, useWorldRefs } from '@/hooks/useWorldRefs'
 import { mutate } from '@/pages/drops/BandsEditor'
-import type { PlusCap, Ratio, SmithRules } from '@/types'
+import type { PlusCap, Ratio, SmithRules, StatKey } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { FUSE_SLOTS, GEAR_KINDS, LEVEL_ANY, PLUS_MAX, stonesText, UPGRADE_SLOTS } from './smithMath'
 
@@ -214,6 +214,141 @@ function PairJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules }) {
   )
 }
 
+const STATS: { value: StatKey; label: string }[] = [
+  { value: 'power', label: 'Cường lực' },
+  { value: 'inner', label: 'Nội lực' },
+  { value: 'agility', label: 'Thân pháp' },
+  { value: 'vitality', label: 'Thể lực' },
+  { value: 'attack', label: 'Tấn công' },
+  { value: 'defense', label: 'Phòng thủ' },
+  { value: 'hp', label: 'Sinh lực' },
+  { value: 'accuracy', label: 'Chính xác' },
+  { value: 'evasion', label: 'Né tránh' },
+  { value: 'crit', label: 'Chí mạng' },
+]
+const SPIRIT_LINES_MAX = 3
+
+/** Linh thú: phí từng dòng Khai Linh, bộ chỉ số, Phóng sinh trả lại (project đặt). */
+function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules }) {
+  const set = (fn: (d: SmithRules) => void) => mutate(cfg, fn)
+  const sp = s.spirit
+  if (!sp) return null
+  const total = sp.pool.reduce((a, p) => a + p.weight, 0)
+  return (
+    <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+      <Typography.Text strong>Khai Linh: số Khai Linh Đan mỗi dòng</Typography.Text>
+      <Space size={6} align="center" wrap>
+        {sp.costs.map((c, i) => (
+          <Space key={i} size={4} align="center">
+            <Typography.Text type="secondary">Dòng {i + 1}</Typography.Text>
+            <IntInput
+              aria-label={`Khai Linh dòng ${i + 1}: số Khai Linh Đan`}
+              size="small"
+              min={1}
+              max={999}
+              width={70}
+              value={c}
+              onChange={(v) => set((d) => void (d.spirit.costs[i] = v))}
+            />
+          </Space>
+        ))}
+        <Button
+          size="small"
+          aria-label="Thêm dòng Khai Linh"
+          icon={<PlusOutlined />}
+          disabled={sp.costs.length >= SPIRIT_LINES_MAX}
+          onClick={() => set((d) => void d.spirit.costs.push(d.spirit.costs[d.spirit.costs.length - 1] ?? 1))}
+        />
+        <Button
+          size="small"
+          aria-label="Bớt dòng Khai Linh"
+          icon={<MinusOutlined />}
+          disabled={sp.costs.length <= 1}
+          onClick={() => set((d) => void d.spirit.costs.pop())}
+        />
+      </Space>
+      <Typography.Text strong>Bộ chỉ số của dòng Khai Linh</Typography.Text>
+      {sp.pool.map((p, i) => (
+        <Space key={i} size={6} align="center" wrap>
+          <Select<StatKey>
+            aria-label={`Chỉ số Khai Linh ${i + 1}`}
+            size="small"
+            style={{ width: 120 }}
+            value={p.stat}
+            options={STATS}
+            onChange={(v) => set((d) => void (d.spirit.pool[i].stat = v))}
+          />
+          <IntInput
+            aria-label={`Chỉ số Khai Linh ${i + 1}: từ`}
+            size="small"
+            min={1}
+            max={100_000}
+            width={80}
+            status={p.min > p.max ? 'error' : undefined}
+            value={p.min}
+            onChange={(v) => set((d) => void (d.spirit.pool[i].min = v))}
+          />
+          <Typography.Text type="secondary">tới</Typography.Text>
+          <IntInput
+            aria-label={`Chỉ số Khai Linh ${i + 1}: tới`}
+            size="small"
+            min={1}
+            max={100_000}
+            width={80}
+            status={p.min > p.max ? 'error' : undefined}
+            value={p.max}
+            onChange={(v) => set((d) => void (d.spirit.pool[i].max = v))}
+          />
+          <Typography.Text type="secondary">trọng số</Typography.Text>
+          <IntInput
+            aria-label={`Chỉ số Khai Linh ${i + 1}: trọng số`}
+            size="small"
+            min={1}
+            max={1_000_000}
+            width={80}
+            value={p.weight}
+            onChange={(v) => set((d) => void (d.spirit.pool[i].weight = v))}
+          />
+          <Typography.Text type="secondary" className="num">
+            {total > 0 ? `${((p.weight * 100) / total).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%` : ''}
+          </Typography.Text>
+          <Button
+            size="small"
+            aria-label={`Xoá chỉ số Khai Linh ${i + 1}`}
+            icon={<DeleteOutlined />}
+            disabled={sp.pool.length <= 1}
+            onClick={() => set((d) => void d.spirit.pool.splice(i, 1))}
+          />
+        </Space>
+      ))}
+      <Button
+        size="small"
+        icon={<PlusOutlined />}
+        onClick={() => set((d) => void d.spirit.pool.push({ stat: 'power', min: 1, max: 5, weight: 1 }))}
+      >
+        Thêm chỉ số
+      </Button>
+      <Space size={6} align="center">
+        <Typography.Text type="secondary">Phóng sinh trả lại</Typography.Text>
+        <IntInput
+          aria-label="Phóng sinh: Khai Linh Đan trả lại mỗi dòng"
+          min={0}
+          max={999}
+          width={80}
+          value={sp.release_refund}
+          onChange={(v) => set((d) => void (d.spirit.release_refund = v))}
+        />
+        <Typography.Text type="secondary">Khai Linh Đan mỗi dòng</Typography.Text>
+      </Space>
+      <Hint>
+        Vật phẩm: Khai Linh Đan #{sp.pill}, Tẩy Linh Phù #{sp.wash}, Định Linh Phù #{sp.keep}. Khai Linh 100%, mở 1 dòng ngẫu nhiên; Tẩy Linh
+        dùng 1 Tẩy Linh Phù xoá các dòng, mỗi Định Linh Phù giữ 1 dòng từ dòng 1. Đổi bộ chỉ số thì dòng của thú đã Khai Linh đổi theo. Game gốc
+        chưa đo: mọi số ở đây là project đặt.
+      </Hint>
+    </Space>
+  )
+}
+
 /** Hệ số theo loại, Cẩn thận, giới hạn đá và luyện đá, mốc cấp + tối đa, bảng tách đá, Đổi hệ, Ghép Nhẫn. */
 export function SmithRulesForm({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
   const refs = useWorldRefs()
@@ -277,6 +412,9 @@ export function SmithRulesForm({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
           </Card>
           <Card size="small" title="Đổi hệ, Ghép Nhẫn Luyện Ngục">
             <PairJobs cfg={cfg} s={s} />
+          </Card>
+          <Card size="small" title="Linh thú (Khai Linh, Tẩy Linh, Phóng sinh)">
+            <SpiritJobs cfg={cfg} s={s} />
           </Card>
         </Space>
       </Col>

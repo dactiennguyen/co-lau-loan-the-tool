@@ -133,7 +133,7 @@ Còn mở:
 | 102 Hương Lão Trần Bá | "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta." | Mã quà tặng, Đổi lượng, Nhiệm vụ hàng ngày, Điểm năng động |
 | 103 Bà Tư Hạnh | "Nếu con cần mua trang phục hãy tới tìm ta." | Nón → Nón Nam/Nữ [Xu], Nón Nam/Nữ [Xu khóa]; Giáp → 4 như Nón; Trang sức → [Xu], [Xu khóa] ("Nhẫn" ở bản alpha, đổi tên từ open beta, đo 03/12) |
 | 106 Lái Buôn | "Ở chỗ ta có rất nhiều món đồ tốt." | Vũ khí → [Xu], [Xu khóa]; Dược phẩm; Cửa hàng [Lượng] |
-| 161 Pháp sư | "Cậu muốn ta giúp việc gì." | Nâng cấp → [Thường], [Cẩn thận], Chuyển hoá trang bị; Luyện đá → [Xu khóa], [Xu]; Tách đá; Chế tạo → Chế tạo cánh, Chế tạo trang bị ("Cậu muốn chế tạo món gì?" → Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền), Chế Băng Kiếm (theo CR1 03/12; game gốc còn Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục, Linh thú: server chưa có, [craft.md](craft.md)) |
+| 161 Pháp sư | "Cậu muốn ta giúp việc gì." | Nâng cấp → [Thường], [Cẩn thận], Chuyển hoá trang bị; Luyện đá → [Xu khóa], [Xu]; Tách đá; Chế tạo → Chế tạo cánh, Chế tạo trang bị ("Cậu muốn chế tạo món gì?" → Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền), Chế Băng Kiếm, Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục, Linh thú ("Cậu muốn ta giúp việc gì." → Khai Linh, Tẩy Linh, Phóng sinh) (theo CR1 03/12; [craft.md](craft.md), [smith.md](smith.md#linh-thú)) |
 | 104 Ngọc Nga | "Xin chào." | Chợ trời, Bán vật phẩm, Đang bán |
 | NPC khác | "Xin chào" | OK |
 

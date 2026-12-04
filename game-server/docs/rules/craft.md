@@ -15,8 +15,8 @@ chuyền → Bậc I (Lv 21), Bậc II (Lv 51), Bậc III (Lv 101)), Chế Băng
 client bắt các nút lá, tự hiện menu bậc và mở cửa sổ từ bảng CraftList.
 
 Hai dòng tiếp theo của menu, **Đổi hệ trang bị** và **Ghép Nhẫn Luyện Ngục** (04/12), là việc của Pháp sư (gói 116, 117,
-cửa sổ 2 ô): [smith.md](smith.md#chế-tạo). **Linh thú** (Khai Linh, Tẩy Linh, Phóng sinh) chưa làm: server không hiện dòng
-giả. Lời cửa sổ đã đo ở [16-upgrade.md](../../../docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1).
+cửa sổ 2 ô): [smith.md](smith.md#chế-tạo). Dòng cuối, **Linh thú** (Khai Linh, Tẩy Linh, Phóng sinh, 04/12, gói 118), cũng là
+việc của Pháp sư với luật project đặt: [smith.md](smith.md#linh-thú). Lời cửa sổ đã đo ở [16-upgrade.md](../../../docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1).
 
 **Đổi Băng Tâm lấy bình rỗng** (8 Băng Tâm → 1 Bình Huyết Linh (Rỗng), công thức 16 cũ) không còn ở menu Chế tạo của game
 gốc [Đo CR1] nên đã bỏ khỏi server và client. Chưa biết game gốc chuyển việc này đi đâu hay bỏ hẳn (OPEN). Mã 16 để trống:

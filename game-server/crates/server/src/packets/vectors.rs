@@ -560,6 +560,12 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             smith_client::smith_slots(true, &[4, 5]),
         ),
         (
+            "c2s",
+            "SmithSpirit",
+            c2s::SMITH_SPIRIT,
+            smith_client::smith_spirit(false, 1, &[3, 9, 10]),
+        ),
+        (
             "s2c",
             "SmithQuote",
             s2c::SMITH_QUOTE,

@@ -19,6 +19,10 @@ namespace Games.Core.World
         Reelement,
         /// <summary>Chế tạo → Ghép Nhẫn Luyện Ngục (cửa sổ 2 ô).</summary>
         RingMerge,
+        /// <summary>Chế tạo → Linh thú → Khai Linh (2 ô), Tẩy Linh (3 ô), Phóng sinh (1 ô).</summary>
+        SpiritOpen,
+        SpiritWash,
+        SpiritRelease,
     }
 
     /// <summary>Vai của một món đã đặt vào lưới.</summary>
@@ -59,8 +63,14 @@ namespace Games.Core.World
         public SmithMode Mode { get; }
         public bool IsFuse => Mode == SmithMode.FuseLock || Mode == SmithMode.FuseXu;
 
-        /// <summary>Đổi hệ, Ghép Nhẫn: cửa sổ 2 ô của Chế tạo (<c>sqad</c> như Luyện đá, đo CR1), server trả chữ và cờ sẵn sàng.</summary>
-        public bool IsPair => Mode == SmithMode.Reelement || Mode == SmithMode.RingMerge;
+        /// <summary>
+        /// Đổi hệ, Ghép Nhẫn (cửa sổ 2 ô của Chế tạo, <c>sqad</c> như Luyện đá, đo CR1) và ba cửa sổ Linh thú (project đặt): vài ô, server trả
+        /// chữ và cờ sẵn sàng.
+        /// </summary>
+        public bool IsPair => Mode == SmithMode.Reelement || Mode == SmithMode.RingMerge || IsSpirit;
+
+        /// <summary>Khai Linh, Tẩy Linh, Phóng sinh.</summary>
+        public bool IsSpirit => Mode == SmithMode.SpiritOpen || Mode == SmithMode.SpiritWash || Mode == SmithMode.SpiritRelease;
 
         /// <summary>Cửa sổ lưới + chữ (<c>sqad</c>): Luyện đá và hai cửa sổ 2 ô.</summary>
         public bool IsGrid => IsFuse || IsPair;
@@ -73,6 +83,9 @@ namespace Games.Core.World
             SmithMode.FuseXu => SmithJob.Fuse,
             SmithMode.Reelement => SmithJob.Reelement,
             SmithMode.RingMerge => SmithJob.RingMerge,
+            SmithMode.SpiritOpen => SmithJob.SpiritOpen,
+            SmithMode.SpiritWash => SmithJob.SpiritWash,
+            SmithMode.SpiritRelease => SmithJob.SpiritRelease,
             _ => SmithJob.Upgrade,
         };
 
@@ -85,6 +98,9 @@ namespace Games.Core.World
             SmithMode.FuseXu => SmithSpec.Window.FuseXu,
             SmithMode.Reelement => SmithSpec.Window.Reelement,
             SmithMode.RingMerge => SmithSpec.Window.RingMerge,
+            SmithMode.SpiritOpen => SmithSpec.Window.SpiritOpen,
+            SmithMode.SpiritWash => SmithSpec.Window.SpiritWash,
+            SmithMode.SpiritRelease => SmithSpec.Window.SpiritRelease,
             _ => SmithSpec.Window.Upgrade,
         };
 
@@ -96,14 +112,23 @@ namespace Games.Core.World
             SmithMode.FuseXu => SmithSpec.Window.FusePrompt,
             SmithMode.Reelement => SmithSpec.Window.ReelementPrompt,
             SmithMode.RingMerge => SmithSpec.Window.RingMergePrompt,
+            SmithMode.SpiritOpen => SmithSpec.Window.SpiritOpenPrompt,
+            SmithMode.SpiritWash => SmithSpec.Window.SpiritWashPrompt,
+            SmithMode.SpiritRelease => SmithSpec.Window.SpiritReleasePrompt,
             _ => SmithSpec.Window.UpgradePrompt,
         };
 
         public string TabLabel => IsGrid ? SmithSpec.TabFuse : Mode == SmithMode.Transmute ? SmithSpec.TabTransmute : SmithSpec.TabUpgrade;
         public string StartLabel => IsGrid ? SmithSpec.StartFuse : SmithSpec.StartUpgrade;
 
-        /// <summary>Số ô lưới: 18, Tách đá 0, Luyện đá 24, Đổi hệ và Ghép Nhẫn 2.</summary>
-        public int GridSize => IsPair ? SmithSpec.PairSlots : IsFuse ? SmithSpec.FuseSlots : Mode == SmithMode.Split ? 0 : SmithSpec.UpgradeSlots;
+        /// <summary>Số ô lưới: 18, Tách đá 0, Luyện đá 24, Đổi hệ và Ghép Nhẫn 2, Khai Linh 2, Tẩy Linh 3, Phóng sinh 1.</summary>
+        public int GridSize => Mode switch
+        {
+            SmithMode.SpiritOpen => SmithSpec.SpiritOpenSlots,
+            SmithMode.SpiritWash => SmithSpec.SpiritWashSlots,
+            SmithMode.SpiritRelease => SmithSpec.SpiritReleaseSlots,
+            _ => IsPair ? SmithSpec.PairSlots : IsFuse ? SmithSpec.FuseSlots : Mode == SmithMode.Split ? 0 : SmithSpec.UpgradeSlots,
+        };
 
         /// <summary>Có ô phải và mũi tên (<c>sqbm.r</c> = n &gt; 0): mọi cửa sổ của <c>sqjf</c> trừ Tách đá.</summary>
         public bool HasRightSlot => !IsGrid && GridSize > 0;
@@ -131,6 +156,17 @@ namespace Games.Core.World
         public static bool IsHellRing(int id) => Array.IndexOf(SmithSpec.RingTiers, id) >= 0;
 
         bool IsEquipment(ItemStack it) => _def(it.ItemId)?.IsEquipment ?? false;
+        bool IsPet(int id) => _def(id)?.type == SmithSpec.PetType;
+
+        /// <summary>Vai của món trong cửa sổ Linh thú: 0 thú cưng, 1 Khai Linh Đan / Tẩy Linh Phù, 2 Định Linh Phù; −1 không dùng được.</summary>
+        int SpiritRole(int id)
+        {
+            if (IsPet(id)) return 0;
+            if (Mode == SmithMode.SpiritOpen && id == SmithSpec.SpiritPill) return 1;
+            if (Mode == SmithMode.SpiritWash && id == SmithSpec.SpiritWash) return 1;
+            if (Mode == SmithMode.SpiritWash && id == SmithSpec.SpiritKeep) return 2;
+            return -1;
+        }
 
         void Changed() => Version++;
 
@@ -255,7 +291,15 @@ namespace Games.Core.World
             if (PlacedFrom(slot) > 0) return CraftSpec.AlreadyPicked;
             DropReceived();
             int id = bag.ItemId;
-            if (Mode == SmithMode.Reelement)
+            if (IsSpirit)
+            {
+                // Linh thú (project đặt): mỗi vai một ô, đặt món cùng vai thì thay món cũ; chồng vật phẩm đặt cả chồng.
+                int role = SpiritRole(id);
+                if (role < 0) return NotSuitable;
+                Grid.RemoveAll(p => p.Role == SmithRole.Stone && SpiritRole(p.Item.ItemId) == role);
+                Grid.Add(Unit(slot, bag, role == 0 ? 1 : bag.Quantity, SmithRole.Stone));
+            }
+            else if (Mode == SmithMode.Reelement)
             {
                 bool stone = IsLinhChau(id);
                 if (!stone && !IsEquipment(bag)) return NotSuitable;
@@ -412,6 +456,8 @@ namespace Games.Core.World
             {
                 // Hai cửa sổ 2 ô dùng chung lời kết quả của <c>sqad</c> (như Chế tạo, CraftSpec.Ok/Fail); món đã dùng nên cờ về 0.
                 Text = r.Success ? SmithSpec.FuseOk : SmithSpec.FuseFail;
+                // Linh thú là cửa sổ dự án đặt (bản gốc không có): hiện lời của server, có dòng chỉ số vừa mở.
+                if (IsSpirit && !string.IsNullOrEmpty(r.Text)) Text = (r.Success ? "|2|" : "|1|") + r.Text;
                 if (IsPair) Ready = false;
             }
             else

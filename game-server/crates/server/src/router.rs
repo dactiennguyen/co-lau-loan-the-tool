@@ -102,7 +102,7 @@ where
                 | c2s::DAILY_ACTION
                 | c2s::BOSS_BOARD
                 | c2s::PICK_UP
-                | c2s::SMITH_UPGRADE..=c2s::SMITH_RING_MERGE
+                | c2s::SMITH_UPGRADE..=c2s::SMITH_SPIRIT
         ) || (c2s::MAIL_LIST..=c2s::MARKET_SEARCH).contains(&frame.opcode)
             || (c2s::RANKING_OPEN..=c2s::RANKING_TAB).contains(&frame.opcode)
             || (c2s::WELFARE_OPEN..=c2s::WELFARE_CLAIM).contains(&frame.opcode)
@@ -147,7 +147,7 @@ where
                 | c2s::DAILY_MENU
                 | c2s::DAILY_ACTION
                 | c2s::PICK_UP
-                | c2s::SMITH_UPGRADE..=c2s::SMITH_RING_MERGE
+                | c2s::SMITH_UPGRADE..=c2s::SMITH_SPIRIT
         );
         let blocked_in_battle = blocked_in_battle
             || matches!(
@@ -219,7 +219,7 @@ where
             c2s::OPEN_SHOP | c2s::BUY => {
                 handlers::smith::shop(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
             }
-            c2s::SMITH_UPGRADE..=c2s::SMITH_RING_MERGE => {
+            c2s::SMITH_UPGRADE..=c2s::SMITH_SPIRIT => {
                 handlers::smith::handle(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
             }

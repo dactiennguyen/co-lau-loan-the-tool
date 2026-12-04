@@ -55,8 +55,8 @@ SERVER_ID = {1: 10001, 2: 10002}
 # Tẩy Linh, Bùa Tự Động, Ẩn Binh Phù. Tẩy Tủy Đan, Tẩy Kinh Đan, Túi vải đã dùng được (01/12) nên bán;
 # Vé may mắn dùng cho Lật hình may mắn (02/12, docs/rules/lucky.md) nên bán; Linh Châu dùng cho Đổi hệ trang bị (04/12,
 # docs/rules/smith.md#đổi-hệ-trang-bị) nên bán.
-SKIP = {16: 'Bình Huyết Linh (Rỗng)', 21: 'Băng Tâm', 717: 'Khai Linh Đan',
-        718: 'Tẩy Linh Phù', 727: 'Bùa Tự Động 1 giờ', 731: 'Ẩn Binh Phù 7 ngày', 732: 'Ẩn Binh Phù 30 ngày'}
+SKIP = {16: 'Bình Huyết Linh (Rỗng)', 21: 'Băng Tâm', 727: 'Bùa Tự Động 1 giờ', 731: 'Ẩn Binh Phù 7 ngày',
+        732: 'Ẩn Binh Phù 30 ngày'}
 
 # Giá open beta [Đo], thay giá alpha của 15-shops.md (docs/rules/shops.md#giá-open-beta):
 #   - Cửa hàng [Lượng]: đủ 23 dòng (ô, mã game, giá) của s2c/1190 đọc 30/11 (nick cấp 121), thứ tự như game.
@@ -72,7 +72,9 @@ BETA_LUONG = [
 #   - Túi vải cấp 3 (619), 10 Lượng như cấp 1, 2, 4, ngay sau cấp 2 [project đặt, 03/12: người dùng chọn bán vì game
 #     gốc không có nguồn cấp 3 đã thấy]. Ô 567 là chỗ trống giữa ô 566 và 568 của bảng open beta (không dòng nào khác
 #     dùng); game gốc để gì ở ô đó thì chưa biết (docs/rules/shops.md#giá-open-beta).
-PROJECT_LUONG = [(567, 619, 10, 433)]
+#   - Định Linh Phù (719), 50 Lượng như Tẩy Linh Phù, ngay sau Tẩy Linh Phù [project đặt, 04/12: Linh thú cần nó, game gốc
+#     chưa thấy nguồn]. Ô 573 là ô kế ô cuối (572) của bảng open beta, không dòng nào khác dùng.
+PROJECT_LUONG = [(567, 619, 10, 433), (573, 719, 50, 718)]
 BETA_POTION_KHOA = {0: 1000, 10001: 1000, 10002: 500}
 BETA_GEAR51_KHOA = {'hat': 18800, 'armor': 20700, 'shoes': 20700, 'ring': 23500, 'necklace': 23500, 'weapon': 26300}
 

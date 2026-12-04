@@ -11,12 +11,13 @@ namespace Games.Tests
     /// <summary>Cửa sổ Pháp sư: trạng thái <see cref="SmithBench"/>, menu NPC 161, <see cref="RemoteSmith"/> (captures/evidence-smith-0212).</summary>
     public class SmithTests
     {
-        const int Sword = 6, Hat = 7, Stone1 = 411, Stone3 = 413, Charm = 35, Transmuter = 616, Potion = 1;
+        const int Sword = 6, Hat = 7, Slime = 423, Stone1 = 411, Stone3 = 413, Charm = 35, Transmuter = 616, Potion = 1;
 
         static ItemDef Def(int id) => id switch
         {
             Sword => new ItemDef { id = id, type = 2, name = "Kiếm sắt" },
             Hat => new ItemDef { id = id, type = 0, name = "Nón" },
+            Slime => new ItemDef { id = id, type = 5, name = "Thú cưng Slime" },
             _ => new ItemDef { id = id, type = 99, name = "Vật phẩm " + id, stack = 999 },
         };
 
@@ -122,6 +123,55 @@ namespace Games.Tests
             SmithRequest fq = f.Request(true);
             Assert.IsTrue(fq.XuMode);
             CollectionAssert.AreEqual(new[] { (5, 24) }, fq.Stones);
+        }
+
+        [Test]
+        public void Spirit_windows_open_from_the_linh_thu_menu_and_take_one_item_per_role()
+        {
+            CollectionAssert.AreEqual(new[] { "Khai Linh", "Tẩy Linh", "Phóng sinh" }, System.Linq.Enumerable.Select(CraftMenu.SpiritRows, r => r.Label));
+            Assert.AreSame(CraftMenu.SpiritRows, SmithMenu.Sub(CraftMenu.SpiritRow));
+            Assert.AreEqual(SmithMode.SpiritOpen, SmithMenu.ModeOf("Khai Linh"));
+            Assert.AreEqual(SmithMode.SpiritWash, SmithMenu.ModeOf("Tẩy Linh"));
+            Assert.AreEqual(SmithMode.SpiritRelease, SmithMenu.ModeOf("Phóng sinh"));
+            Assert.IsNull(SmithMenu.ModeOf("Linh thú"));
+            SmithBench o = Bench(SmithMode.SpiritOpen), w = Bench(SmithMode.SpiritWash), r = Bench(SmithMode.SpiritRelease);
+            Assert.AreEqual(("Khai Linh", 2, SmithJob.SpiritOpen), (o.Title, o.GridSize, o.Job));
+            Assert.AreEqual(("Tẩy Linh", 3, SmithJob.SpiritWash), (w.Title, w.GridSize, w.Job));
+            Assert.AreEqual(("Phóng sinh", 1, SmithJob.SpiritRelease), (r.Title, r.GridSize, r.Job));
+            Assert.AreEqual(SmithSpec.Window.SpiritOpenPrompt, o.Text);
+            Assert.IsTrue(o.IsGrid && o.IsPair && !o.HasRightSlot);
+            Assert.AreEqual("Kết hợp", w.StartLabel);
+
+            // Khai Linh: thú + chồng Khai Linh Đan; món cùng vai thay món cũ; Tẩy Linh Phù không dùng ở đây.
+            Assert.AreEqual(SmithBench.NotSuitable, o.Put(0, It(Sword), 1));
+            Assert.AreEqual(SmithBench.NotSuitable, o.Put(0, It(718), 1));
+            Assert.IsNull(o.Put(1, It(Slime), 1));
+            Assert.IsNull(o.Put(2, It(717, 5), 1));
+            Assert.IsNull(o.Put(3, It(717, 2), 1));
+            Assert.AreEqual(2, o.Grid.Count);
+            Assert.AreEqual(2, o.Grid[1].Item.Quantity);
+            SmithRequest q = o.Request(true);
+            Assert.AreEqual(Opcodes.C2S.SmithSpirit, q.Opcode);
+            CollectionAssert.AreEqual(new[] { 1, 3 }, q.Slots);
+            CollectionAssert.AreEqual(new byte[] { 1, 0, 2, 1, 3 }, SmithMessages.Request(q));
+
+            // Tẩy Linh: thú, Tẩy Linh Phù, Định Linh Phù.
+            Assert.IsNull(w.Put(4, It(Slime), 1));
+            Assert.IsNull(w.Put(5, It(718, 2), 1));
+            Assert.IsNull(w.Put(6, It(719, 3), 1));
+            Assert.AreEqual(SmithBench.NotSuitable, w.Put(7, It(717), 1));
+            CollectionAssert.AreEqual(new[] { 4, 5, 6 }, w.Request(false).Slots);
+
+            // Phóng sinh: chỉ thú cưng, đặt thú khác thì thay.
+            Assert.AreEqual(SmithBench.NotSuitable, r.Put(0, It(717), 1));
+            Assert.IsNull(r.Put(1, It(Slime), 1));
+            Assert.IsNull(r.Put(2, It(Slime), 1));
+            CollectionAssert.AreEqual(new[] { 2 }, r.Request(false).Slots);
+            r.Result(new SmithResult { Job = SmithJob.SpiritRelease, Success = true }, null);
+            Assert.AreEqual(SmithSpec.FuseOk, r.Text, "server không gửi lời thì dùng lời chung");
+            Assert.AreEqual(0, r.Grid.Count);
+            r.Result(new SmithResult { Job = SmithJob.SpiritRelease, Success = true, Text = "Đã phóng sinh Thú cưng Slime" }, null);
+            Assert.AreEqual("|2|Đã phóng sinh Thú cưng Slime", r.Text, "Linh thú hiện lời của server");
         }
 
         [Test]

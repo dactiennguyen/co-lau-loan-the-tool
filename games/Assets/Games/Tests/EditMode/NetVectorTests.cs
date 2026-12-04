@@ -112,7 +112,7 @@ namespace Games.Tests
             "c2s FriendList", "c2s FriendAdd", "c2s FriendRemove", "c2s Whisper", "s2c Friends", "s2c Friends(empty)", "s2c Whisper",
             "c2s LuckyFlip", "s2c LuckyResult", "s2c LuckyResult(refused)",
             "c2s AutoOpen", "c2s AutoStart", "c2s AutoStop", "s2c AutoStatus", "s2c AutoStatus(refused)",
-            "c2s SmithUpgrade", "c2s SmithUpgrade(start)", "c2s SmithFuse", "c2s SmithSplit", "c2s SmithTransmute", "c2s SmithReelement", "c2s SmithRingMerge",
+            "c2s SmithUpgrade", "c2s SmithUpgrade(start)", "c2s SmithFuse", "c2s SmithSplit", "c2s SmithTransmute", "c2s SmithReelement", "c2s SmithRingMerge", "c2s SmithSpirit",
             "s2c SmithQuote", "s2c SmithQuote(fuse)", "s2c SmithResult", "s2c SmithResult(fail)", "s2c UpgradePreview",
             "c2s Challenge", "c2s BattleMove", "c2s BattleSkill", "c2s UseItem(battle)", "c2s Flee", "s2c BattleStart", "s2c BattleTurn", "s2c BattleTurn(mob)",
             "s2c BattleCast", "s2c BattleItem", "s2c BattleTurn(end)", "s2c BattleTurn(reshuffle)", "s2c BattleSkip", "s2c BattleEnd",

@@ -886,3 +886,202 @@ fn bad_reelement_and_ring_rules_are_reported() {
         assert!(p.iter().any(|x| x.starts_with(want)), "{want}: {p:#?}");
     }
 }
+
+fn pet_lines(cat: &Catalog, p: &Player, slot: u8) -> Vec<crate::gear::Line> {
+    let b = items::at(&p.bag, slot).unwrap();
+    crate::gear::lines(cat, b.item_id, b.roll, b.quality, b.plus)
+}
+
+#[test]
+fn spirit_open_adds_a_random_line_per_pill_cost_up_to_three() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, 423, 1, 0, false); // Slime: thể lực 19
+    put(&mut p, 1, 717, 10, 0, true); // Khai Linh Đan khoá
+    put(&mut p, 2, 306, 1, 0, false); // Nhẫn Trơn: không phải thú
+    let base = pet_lines(&cat, &p, 0);
+    assert_eq!(base.len(), 1);
+    assert_eq!(quote_open(&cat, &p, &[]).text, open_prompt(&cat));
+    assert_eq!(
+        open_prompt(&cat),
+        "Khai Linh: 1 thú cưng và Khai Linh Đan\nMỗi lần mở 1 dòng chỉ số ngẫu nhiên\nDòng 1: 1 viên · dòng 2: 2 viên · \
+         dòng 3: 3 viên"
+    );
+    assert_eq!(quote_open(&cat, &p, &[2]).text, NOT_SUITABLE);
+    assert_eq!(quote_open(&cat, &p, &[1]).text, open_prompt(&cat));
+    assert_eq!(
+        quote_open(&cat, &p, &[0]).text,
+        "Khai Linh: Thú cưng Slime (dòng 0/3)\nCần 1 Khai Linh Đan"
+    );
+    let q = quote_open(&cat, &p, &[1, 0]);
+    assert!(q.ready, "{}", q.text);
+    assert_eq!(
+        q.text,
+        "Khai Linh: Thú cưng Slime\nDòng 1/3: chỉ số ngẫu nhiên\nKhai Linh Đan: 10/1\nTỉ lệ thành công: 100%\nDùng Khai Linh Đan \
+         khoá thì thú cưng khoá giao dịch"
+    );
+    let d = spirit_open(&cat, &mut p, &[0, 1], 77, &mut Outcome::default()).unwrap();
+    let lines = pet_lines(&cat, &p, 0);
+    assert_eq!(lines.len(), 2);
+    assert_eq!(lines[0], base[0]);
+    let l = lines[1];
+    assert_eq!(
+        d.text,
+        format!(
+            "Khai Linh thành công! Thú cưng Slime thêm dòng {} +{}",
+            l.stat.name(),
+            l.total()
+        )
+    );
+    let pool = cat
+        .smith
+        .spirit
+        .pool
+        .iter()
+        .find(|s| s.stat == l.stat)
+        .unwrap();
+    assert!((pool.min..=pool.max).contains(&l.base));
+    let b = items::at(&p.bag, 0).unwrap();
+    assert!(b.locked);
+    assert_eq!(spirit_seeds(b.roll), [spirit_seed(77)]);
+    assert_eq!(items::at(&p.bag, 1).unwrap().qty, 9);
+    // Dòng 2 cần 2 viên, dòng 3 cần 3; đủ 3 dòng thì thôi.
+    spirit_open(&cat, &mut p, &[0, 1], 5, &mut Outcome::default()).unwrap();
+    assert_eq!(items::at(&p.bag, 1).unwrap().qty, 7);
+    spirit_open(&cat, &mut p, &[1, 0], 9_999, &mut Outcome::default()).unwrap();
+    assert_eq!(items::at(&p.bag, 1).unwrap().qty, 4);
+    assert_eq!(pet_lines(&cat, &p, 0).len(), 4);
+    assert_eq!(
+        quote_open(&cat, &p, &[0, 1]).text,
+        "Thú cưng Slime đã đủ 3 dòng Khai Linh"
+    );
+    put(&mut p, 3, 424, 1, 0, false); // Chồn nhỏ
+    put(&mut p, 4, 717, 1, 0, false);
+    spirit_open(&cat, &mut p, &[3, 4], 1, &mut Outcome::default()).unwrap();
+    assert!(!items::at(&p.bag, 3).unwrap().locked);
+    assert!(items::at(&p.bag, 4).is_none());
+    put(&mut p, 4, 717, 1, 0, false);
+    assert_eq!(
+        quote_open(&cat, &p, &[3, 4]).text,
+        "Cần 2 Khai Linh Đan (đang có 1)"
+    );
+}
+
+#[test]
+fn spirit_lines_follow_the_pet_through_equip_and_stats() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, 423, 1, 0, false);
+    put(&mut p, 1, 717, 3, 0, false);
+    spirit_open(&cat, &mut p, &[0, 1], 123, &mut Outcome::default()).unwrap();
+    let b = items::at(&p.bag, 0).unwrap();
+    let worn = crate::model::Equipped::worn(9, &b);
+    assert_eq!(
+        crate::gear::lines(&cat, worn.item_id, worn.roll, worn.quality, worn.plus),
+        pet_lines(&cat, &p, 0)
+    );
+    // Món không phải thú: mã bốc là chỉ số trang bị, không có dòng Khai Linh.
+    assert!(spirit_lines(&cat, 306, b.roll).is_empty());
+}
+
+#[test]
+fn spirit_wash_clears_lines_and_keep_charms_save_from_the_top() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, 423, 1, 0, false);
+    put(&mut p, 1, 717, 6, 0, false);
+    put(&mut p, 2, 718, 3, 0, false); // Tẩy Linh Phù
+    put(&mut p, 3, 719, 5, 0, true); // Định Linh Phù khoá
+    assert_eq!(quote_wash(&cat, &p, &[]).text, WASH_PROMPT);
+    assert_eq!(
+        quote_wash(&cat, &p, &[0, 2]).text,
+        "Thú cưng Slime chưa có dòng Khai Linh"
+    );
+    for r in [11, 22, 33] {
+        spirit_open(&cat, &mut p, &[0, 1], r, &mut Outcome::default()).unwrap();
+    }
+    let all = pet_lines(&cat, &p, 0);
+    assert_eq!(
+        quote_wash(&cat, &p, &[0]).text,
+        "Tẩy Linh: Thú cưng Slime (3 dòng Khai Linh)\nCần 1 Tẩy Linh Phù"
+    );
+    assert!(
+        items::at(&p.bag, 1).is_none(),
+        "1 + 2 + 3 Khai Linh Đan đã dùng hết"
+    );
+    put(&mut p, 1, 717, 1, 0, false);
+    assert_eq!(quote_wash(&cat, &p, &[0, 1]).text, NOT_SUITABLE);
+    // 5 Định Linh Phù với 3 dòng: chỉ dùng 2 (giữ hết thì không còn gì để tẩy).
+    let q = quote_wash(&cat, &p, &[3, 0, 2]);
+    assert!(q.ready, "{}", q.text);
+    assert_eq!(
+        q.text,
+        "Tẩy Linh: Thú cưng Slime\nXoá 1 dòng, giữ 2 dòng\nTẩy Linh Phù: 3/1\nĐịnh Linh Phù: 5/2\nTỉ lệ thành công: 100%\nDùng vật \
+         phẩm khoá thì thú cưng khoá giao dịch"
+    );
+    let d = spirit_wash(&cat, &mut p, &[0, 2, 3], &mut Outcome::default()).unwrap();
+    assert_eq!(
+        d.text,
+        "Tẩy Linh thành công! Thú cưng Slime còn 2 dòng Khai Linh"
+    );
+    assert_eq!(pet_lines(&cat, &p, 0), all[..3]);
+    assert!(items::at(&p.bag, 0).unwrap().locked);
+    assert_eq!(items::at(&p.bag, 2).unwrap().qty, 2);
+    assert_eq!(items::at(&p.bag, 3).unwrap().qty, 3);
+    // Không Định Linh Phù: xoá hết.
+    spirit_wash(&cat, &mut p, &[0, 2], &mut Outcome::default()).unwrap();
+    assert_eq!(pet_lines(&cat, &p, 0), all[..1]);
+    assert_eq!(items::at(&p.bag, 0).unwrap().roll, 0);
+}
+
+#[test]
+fn spirit_release_takes_the_pet_and_returns_pills_per_line() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, 423, 1, 0, true);
+    put(&mut p, 1, 717, 3, 0, false);
+    put(&mut p, 2, 425, 1, 0, false); // Dơi nhỏ, chưa Khai Linh
+    assert_eq!(quote_release(&cat, &p, &[]).text, release_prompt(&cat));
+    assert_eq!(quote_release(&cat, &p, &[0, 2]).text, release_prompt(&cat));
+    assert_eq!(quote_release(&cat, &p, &[1]).text, NOT_SUITABLE);
+    for r in [1, 2] {
+        spirit_open(&cat, &mut p, &[0, 1], r, &mut Outcome::default()).unwrap();
+    }
+    assert!(items::at(&p.bag, 1).is_none());
+    let q = quote_release(&cat, &p, &[0]);
+    assert!(q.ready);
+    assert_eq!(
+        q.text,
+        "Phóng sinh: Thú cưng Slime\nThú cưng sẽ mất hẳn\nNhận lại: 2 Khai Linh Đan"
+    );
+    let d = spirit_release(&cat, &mut p, &[0], &mut Outcome::default()).unwrap();
+    assert_eq!(d.text, "Đã phóng sinh Thú cưng Slime");
+    assert!(p.bag.iter().all(|b| b.item_id != 423));
+    let back: Vec<_> = p.bag.iter().filter(|b| b.item_id == 717).collect();
+    assert_eq!((back.len(), back[0].qty, back[0].locked), (1, 2, true));
+    assert_eq!(
+        quote_release(&cat, &p, &[2]).text,
+        "Phóng sinh: Thú cưng Dơi nhỏ\nThú cưng sẽ mất hẳn\nKhông nhận lại gì"
+    );
+    spirit_release(&cat, &mut p, &[2], &mut Outcome::default()).unwrap();
+    assert!(p.bag.iter().all(|b| b.item_id != 425));
+}
+
+#[test]
+fn bad_spirit_rules_are_reported() {
+    let mut cat = Catalog::builtin();
+    cat.smith.spirit.costs = vec![1, 2, 3, 4];
+    cat.smith.spirit.pool[0].min = 9;
+    cat.smith.spirit.pool[0].max = 3;
+    cat.smith.spirit.keep = cat.smith.spirit.wash;
+    cat.smith.spirit.pill = 423;
+    let p = cat.problems();
+    for want in [
+        "smith: spirit.costs cần",
+        "smith: spirit.pool cần",
+        "smith: spirit.pill, wash, keep phải",
+        "smith: spirit.pill 423 không có hay là trang bị",
+    ] {
+        assert!(p.iter().any(|x| x.starts_with(want)), "{want}: {p:#?}");
+    }
+}

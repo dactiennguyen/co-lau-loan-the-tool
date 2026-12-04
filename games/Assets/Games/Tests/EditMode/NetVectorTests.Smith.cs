@@ -43,6 +43,10 @@ namespace Games.Tests
             {
                 Job = SmithJob.RingMerge, Start = true, Slots = new List<int> { 4, 5 },
             });
+            SameRequest("c2s SmithSpirit", Opcodes.C2S.SmithSpirit, new SmithRequest
+            {
+                Job = SmithJob.SpiritWash, Slots = new List<int> { 3, 9, 10 },
+            });
 
             SmithRequest up = SmithMessages.Request(Opcodes.C2S.SmithUpgrade, V("c2s SmithUpgrade", Opcodes.C2S.SmithUpgrade).Bytes);
             Assert.AreEqual(SmithJob.Upgrade, up.Job);

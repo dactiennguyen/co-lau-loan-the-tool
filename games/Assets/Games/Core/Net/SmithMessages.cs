@@ -13,6 +13,10 @@ namespace Games.Core.Net
         Reelement = 4,
         /// <summary>Chế tạo → Ghép Nhẫn Luyện Ngục.</summary>
         RingMerge = 5,
+        /// <summary>Chế tạo → Linh thú → Khai Linh, Tẩy Linh, Phóng sinh (gói SmithSpirit 118, loại 0, 1, 2).</summary>
+        SpiritOpen = 6,
+        SpiritWash = 7,
+        SpiritRelease = 8,
     }
 
     /// <summary>
@@ -34,7 +38,7 @@ namespace Games.Core.Net
         public int Transmuter = -1;
         /// <summary>Đá: (ô túi, số viên). Cùng ô gửi nhiều lần thì server cộng dồn.</summary>
         public List<(int slot, int qty)> Stones = new List<(int, int)>();
-        /// <summary>Đổi hệ, Ghép Nhẫn: ô túi các món đặt vào cửa sổ 2 ô.</summary>
+        /// <summary>Đổi hệ, Ghép Nhẫn, Linh thú: ô túi các món đặt vào cửa sổ.</summary>
         public List<int> Slots = new List<int>();
 
         public int Opcode => Job switch
@@ -44,6 +48,7 @@ namespace Games.Core.Net
             SmithJob.Split => Opcodes.C2S.SmithSplit,
             SmithJob.Reelement => Opcodes.C2S.SmithReelement,
             SmithJob.RingMerge => Opcodes.C2S.SmithRingMerge,
+            SmithJob.SpiritOpen or SmithJob.SpiritWash or SmithJob.SpiritRelease => Opcodes.C2S.SmithSpirit,
             _ => Opcodes.C2S.SmithTransmute,
         };
     }
@@ -113,7 +118,7 @@ namespace Games.Core.Net
         /// SmithUpgrade 110: <c>u8 việc, u8 chế độ, u8 ô món, u8 ô bùa (255 không có), u8 n, n × {u8 ô đá, u16 số viên}</c>;
         /// SmithFuse 111: <c>u8 việc, u8 cửa sổ, u8 n, n × đá</c>; SmithSplit 112: <c>u8 việc, u8 ô món</c>;
         /// SmithTransmute 113: <c>u8 việc, u8 ô nguồn, u8 ô đích, u8 ô vật phẩm</c>; SmithReelement 116, SmithRingMerge 117:
-        /// <c>u8 việc, u8 n, n × u8 ô</c>.
+        /// <c>u8 việc, u8 n, n × u8 ô</c>; SmithSpirit 118: <c>u8 việc, u8 loại, u8 n, n × u8 ô</c>.
         /// </summary>
         public static byte[] Request(SmithRequest q)
         {
@@ -129,6 +134,11 @@ namespace Games.Core.Net
                 case SmithJob.Split:
                     w.U8(Slot(q.Item));
                     break;
+                case SmithJob.SpiritOpen:
+                case SmithJob.SpiritWash:
+                case SmithJob.SpiritRelease:
+                    w.U8(q.Job - SmithJob.SpiritOpen);
+                    goto case SmithJob.Reelement;
                 case SmithJob.Reelement:
                 case SmithJob.RingMerge:
                     w.U8(q.Slots.Count);
@@ -172,6 +182,10 @@ namespace Games.Core.Net
                 case Opcodes.C2S.SmithReelement:
                 case Opcodes.C2S.SmithRingMerge:
                     q.Job = opcode == Opcodes.C2S.SmithReelement ? SmithJob.Reelement : SmithJob.RingMerge;
+                    for (int i = 0, n = r.U8(); i < n; i++) q.Slots.Add(r.U8());
+                    break;
+                case Opcodes.C2S.SmithSpirit:
+                    q.Job = SmithJob.SpiritOpen + r.U8();
                     for (int i = 0, n = r.U8(); i < n; i++) q.Slots.Add(r.U8());
                     break;
                 default:

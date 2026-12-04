@@ -207,15 +207,15 @@
    },
    {
     "what": "Cửa sổ Khai Linh ở client",
-    "value": "chưa có: không chuỗi 'Khai Linh', 'Tẩy Linh', 'Định Linh', 'linh thú' trong client 1.1.2 (Java + bảng chuỗi native 1.427 chuỗi tiếng Việt); menu Pháp sư đo 01/11 chỉ có Nâng cấp, Luyện đá, Tách đá, Chế tạo",
+    "value": "chưa có: không chuỗi 'Khai Linh', 'Tẩy Linh', 'Định Linh', 'Phóng sinh', 'linh thú' trong client 1.1.2 và 1.2.0 (bản mới nhất trên Google Play 04/12, Java + bảng chuỗi native); cửa sổ nếu có do server gửi, chỉ đo được bằng bot; menu Pháp sư đo 01/11 chỉ có Nâng cấp, Luyện đá, Tách đá, Chế tạo",
     "label": "[Code]",
-    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so; captures/o1-2026-11-01/probe-10.jsonl s2c/57"
+    "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so; captures/apk-1.2.0-vc10; captures/o1-2026-11-01/probe-10.jsonl s2c/57"
    },
    {
     "what": "Số dòng, chỉ số, tỉ lệ, phí",
-    "value": "chưa tìm thấy",
+    "value": "bản gốc chưa tìm thấy (TB11, cần bot + 30 Lượng). Server làm lại đặt tạm: Pháp sư → Chế tạo → Linh thú → Khai Linh (thú + Khai Linh Đan, dòng 1/2/3 tốn 1/2/3 viên, tối đa 3 dòng, 100%), Tẩy Linh (thú + 1 Tẩy Linh Phù + Định Linh Phù giữ dòng từ trên), Phóng sinh (mất thú, trả 1 Khai Linh Đan mỗi dòng); dòng: Cường lực, Nội lực, Thân pháp, Thể lực 2–8, Tấn công, Phòng thủ 3–12, Sinh lực 20–80. Tất cả là project đặt",
     "label": "[Đo]",
-    "evidence": "—"
+    "evidence": "docs/rules/smith.md#linh-thú; SmithRules.spirit"
    }
   ]
  },
@@ -746,7 +746,7 @@
   "not_found": [
    "Cánh: % cản đòn, % hồi sinh, chỉ số cộng của từng cấp (chỉ có luật Cẩm nang 1 lần/trận, 30% máu)",
    "Thú cưng 627–630, Huyết Châu 399–401: chỉ số, công dụng",
-   "Khai Linh / Tẩy Linh / Định Linh: cửa sổ, số dòng, chỉ số, phí (client 1.1.2 chưa có chữ nào)",
+   "Khai Linh / Tẩy Linh / Định Linh / Phóng sinh: cửa sổ, số dòng, chỉ số, phí của bản gốc (client 1.1.2 và 1.2.0 chưa có chữ nào; server làm lại dùng luật project đặt)",
    "Danh hiệu: chỉ số cộng (không thấy trường nào), cách lấy 427–430",
    "Trứng Phượng Hoàng, Thần Long; Bình Huyết Linh (Đầy); Rương nguyên liệu hiếm; Bảo Rương 720–722; Rương Đá Nâng Cấp: bảng quà, tỉ lệ",
    "Chế tạo Bậc II/III: tỉ lệ, món ra; Băng Kiếm: chỉ số; chế cánh chưa ai làm thật",

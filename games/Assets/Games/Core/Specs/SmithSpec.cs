@@ -25,6 +25,16 @@ namespace Games.Core.Specs
         public const int PairSlots = 2;
 
         /// <summary>
+        /// Linh thú (Chế tạo → Linh thú, game-server <c>smith.spirit</c>; project đặt, docs/rules/smith.md#linh-thú): Khai Linh Đan, Tẩy
+        /// Linh Phù, Định Linh Phù; số ô của Khai Linh (thú, Khai Linh Đan), Tẩy Linh (thú, Tẩy Linh Phù, Định Linh Phù), Phóng sinh (thú).
+        /// </summary>
+        public const int SpiritPill = 717, SpiritWash = 718, SpiritKeep = 719;
+        public const int SpiritOpenSlots = 2, SpiritWashSlots = 3, SpiritReleaseSlots = 1;
+
+        /// <summary>Loại vật phẩm thú cưng (bảng it1, <see cref="ItemSpec.TypeNames"/>: 5).</summary>
+        public const int PetType = 5;
+
+        /// <summary>
         /// Số ô của lưới: <c>sqjf.m</c> = n &gt; 0 ? n : 18 (<c>sqjf.a(S,S,I)</c> 0x2d777b4), Nâng cấp và Chuyển hoá 18, Tách đá 0
         /// (<c>s2c/96</c> n = 0, không có lưới); Luyện đá 24 (<c>sqad</c>, <c>s2c/99</c>).
         /// </summary>
@@ -91,6 +101,15 @@ namespace Games.Core.Specs
             public const string ReelementPrompt = "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên";
             public const string RingMergePrompt =
                 "Ghép Nhẫn Luyện Ngục: 50% thành công, miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)";
+
+            /// <summary>Tiêu đề và lời lúc trống của ba cửa sổ Linh thú (project đặt, như lời mặc định của server; game gốc chưa đo).</summary>
+            public const string SpiritOpen = "Khai Linh", SpiritWash = "Tẩy Linh", SpiritRelease = "Phóng sinh";
+            public const string SpiritOpenPrompt =
+                "Khai Linh: 1 thú cưng và Khai Linh Đan\nMỗi lần mở 1 dòng chỉ số ngẫu nhiên\nDòng 1: 1 viên · dòng 2: 2 viên · dòng 3: 3 viên";
+            public const string SpiritWashPrompt =
+                "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nXoá các dòng Khai Linh\nMỗi Định Linh Phù giữ lại 1 dòng, từ dòng 1";
+            public const string SpiritReleasePrompt =
+                "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại 1 Khai Linh Đan mỗi dòng Khai Linh";
         }
 
         /// <summary>Nhãn các nút của Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1).</summary>
@@ -101,5 +120,9 @@ namespace Games.Core.Specs
 
         /// <summary>Nút trong Chế tạo (đo CR1: dòng 3, 4 của menu Chế tạo) mở cửa sổ Pháp sư 2 ô.</summary>
         public const string MenuReelement = "Đổi hệ trang bị", MenuRingMerge = "Ghép Nhẫn Luyện Ngục";
+
+        /// <summary>Nút Linh thú của Chế tạo và menu con của nó (đo CR1: "Cậu muốn ta giúp việc gì." → Khai Linh, Tẩy Linh, Phóng sinh).</summary>
+        public const string MenuSpirit = "Linh thú";
+        public static readonly string[] MenuSpiritJobs = { "Khai Linh", "Tẩy Linh", "Phóng sinh" };
     }
 }

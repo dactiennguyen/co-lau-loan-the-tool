@@ -64,7 +64,7 @@ Mỗi món còn dùng một trong các mức: ✅ Đã đo, 🟡 Đo một phầ
 
 - Cánh: % cản đòn, % hồi sinh, chỉ số cộng của từng cấp (chỉ có luật Cẩm nang 1 lần/trận, 30% máu)
 - Thú cưng 627–630, Huyết Châu 399–401: chỉ số, công dụng
-- Khai Linh / Tẩy Linh / Định Linh: cửa sổ, số dòng, chỉ số, phí (client 1.1.2 chưa có chữ nào)
+- Khai Linh / Tẩy Linh / Định Linh / Phóng sinh: cửa sổ, số dòng, chỉ số, phí của bản gốc (client 1.1.2 và 1.2.0 chưa có chữ nào; server làm lại dùng luật project đặt)
 - Danh hiệu: chỉ số cộng (không thấy trường nào), cách lấy 427–430
 - Trứng Phượng Hoàng, Thần Long; Bình Huyết Linh (Đầy); Rương nguyên liệu hiếm; Bảo Rương 720–722; Rương Đá Nâng Cấp: bảng quà, tỉ lệ
 - Chế tạo Bậc II/III: tỉ lệ, món ra; Băng Kiếm: chỉ số; chế cánh chưa ai làm thật
@@ -473,9 +473,9 @@ làm gì với `c2s/84` cho từng mã món, nội dung `s2c/1272` hiện tại,
 | 625 | Thẻ tuần | 999 | Thẻ tuần: dùng để kích hoạt thẻ, mỗi ngày nhận quà trong 7 ngày. Chưa thấy cửa sổ hay gói nhận quà thẻ trong repo, quà mỗi ngày chưa biết. [Mô tả game] | Chưa có nguồn; thường là gói nạp [Đoán]. | dùng vật phẩm ngoài trận (thẻ quà ngày) | 📖 Có tài liệu còn thiếu: Quà mỗi ngày, cách nhận | có dữ liệu, chưa dùng được |
 | 626 | Thẻ tháng | 999 | Thẻ tháng: dùng để kích hoạt thẻ, mỗi ngày nhận quà trong 30 ngày. Chưa thấy cửa sổ hay gói nhận quà thẻ trong repo, quà mỗi ngày chưa biết. [Mô tả game] | Chưa có nguồn; thường là gói nạp [Đoán]. | dùng vật phẩm ngoài trận (thẻ quà ngày) | 📖 Có tài liệu còn thiếu: Quà mỗi ngày, cách nhận | có dữ liệu, chưa dùng được |
 | 716 | Lệnh bài Lôi Đài | 9999 | Tiền riêng của Đấu Trường: đổi đồ ở Cửa hàng Lôi Đài trong Đấu Trường (danh hiệu Võ sĩ Lôi Đài 726 'đổi ở Cửa hàng Lôi Đài'). Chồng 9.999. Cẩm nang ghi Sảnh Lôi Đài 'không cược, không thưởng', nên chưa rõ lệnh bài có từ đâu (có lẽ Đấu trường xếp hạng) [Đoán]. [Mô tả game] | Chưa có nguồn trong repo. | Cửa hàng Lôi Đài | 📖 Có tài liệu còn thiếu: Dữ liệu mẫu của client (cờ debug f3584a = false, 'Mẫu Lôi Đài: 8 món, Bình Huyết Linh hết lượt'); Nguồn lệnh bài | có dữ liệu, chưa dùng được |
-| 717 | Khai Linh Đan | 999 | Dùng ở Pháp sư để Khai Linh linh thú (thú cưng), có lẽ thêm dòng chỉ số cho thú cưng [Suy luận]. Menu Pháp sư đo ngày 01/11 chưa có mục Khai Linh (món mới từ bảng 29, 14/11). [Mô tả game] | Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo. | Pháp sư: Khai Linh thú cưng | 🟡 Đo một phần còn thiếu: Cửa sổ Khai Linh ở client; Số dòng, chỉ số, tỉ lệ, phí | có dữ liệu, chưa dùng được |
-| 718 | Tẩy Linh Phù | 99 | Xoá các dòng Khai Linh của linh thú (để Khai Linh lại). [Mô tả game] | Cửa hàng [Lượng] 50 Lượng [Đo 30/11]. Chưa có nguồn trong repo. | Pháp sư: Khai Linh thú cưng | 🟡 Đo một phần còn thiếu: Cửa sổ Khai Linh ở client; Số dòng, chỉ số, tỉ lệ, phí | có dữ liệu, chưa dùng được |
-| 719 | Định Linh Phù | 99 | Giữ lại dòng Khai Linh khi Tẩy Linh (dùng kèm Tẩy Linh Phù). [Mô tả game] | Chưa có nguồn trong repo. | Pháp sư: Khai Linh thú cưng | 🟡 Đo một phần còn thiếu: Cửa sổ Khai Linh ở client; Số dòng, chỉ số, tỉ lệ, phí | có dữ liệu, chưa dùng được |
+| 717 | Khai Linh Đan | 999 | Dùng ở Pháp sư → Chế tạo → Linh thú → Khai Linh: thêm một dòng chỉ số ngẫu nhiên cho thú cưng (tối đa 3 dòng, dòng 1/2/3 tốn 1/2/3 viên). Cửa sổ và luật thật chưa đo (bản 1.2.0 không có chữ Khai Linh, cửa sổ do server gửi); luật hiện tại do dự án đặt, docs/rules/smith.md#linh-thú. Phóng sinh trả lại 1 viên mỗi dòng [Dự án đặt]. [Mô tả game] | Cửa hàng [Lượng] 30 Lượng [Đo 30/11]. Chưa có nguồn trong repo. | Pháp sư: Khai Linh thú cưng | 🟡 Đo một phần còn thiếu: Cửa sổ Khai Linh ở client; Số dòng, chỉ số, tỉ lệ, phí | Pháp sư (Linh thú: Khai Linh) (bán ở NPC) |
+| 718 | Tẩy Linh Phù | 99 | Dùng ở Pháp sư → Linh thú → Tẩy Linh: xoá các dòng Khai Linh của thú cưng (để Khai Linh lại). Luật do dự án đặt, docs/rules/smith.md#linh-thú. [Mô tả game] | Cửa hàng [Lượng] 50 Lượng [Đo 30/11]. Chưa có nguồn trong repo. | Pháp sư: Khai Linh thú cưng | 🟡 Đo một phần còn thiếu: Cửa sổ Khai Linh ở client; Số dòng, chỉ số, tỉ lệ, phí | Pháp sư (Linh thú: Tẩy Linh) (bán ở NPC) |
+| 719 | Định Linh Phù | 99 | Dùng kèm Tẩy Linh Phù: mỗi lá giữ lại một dòng Khai Linh tính từ dòng 1, dùng tối đa số dòng − 1 lá [Dự án đặt], docs/rules/smith.md#linh-thú. [Mô tả game] | Cửa hàng [Lượng] 50 Lượng [Dự án đặt, ô 573; bản gốc chưa thấy bán]. | Pháp sư: Khai Linh thú cưng | 🟡 Đo một phần còn thiếu: Cửa sổ Khai Linh ở client; Số dòng, chỉ số, tỉ lệ, phí | Pháp sư (Linh thú: Tẩy Linh, giữ dòng) (bán ở NPC) |
 
 ## 23 Tăng Kinh Nghiệm
 
@@ -564,8 +564,8 @@ Số đo và chữ đọc từ code cho các nhóm chưa có trên server (`tool
 ### 717–719: Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù
 
 - **Dữ liệu bảng**: 717 chồng 999 'Dùng ở Pháp Sư để Khai Linh linh thú'; 718 chồng 99 'Xoá các dòng Khai Linh của linh thú'; 719 chồng 99 'Giữ lại dòng Khai Linh khi Tẩy Linh' [Mô tả game] (data/items.json 717–719)
-- **Cửa sổ Khai Linh ở client**: chưa có: không chuỗi 'Khai Linh', 'Tẩy Linh', 'Định Linh', 'linh thú' trong client 1.1.2 (Java + bảng chuỗi native 1.427 chuỗi tiếng Việt); menu Pháp sư đo 01/11 chỉ có Nâng cấp, Luyện đá, Tách đá, Chế tạo [Code] (captures/apk-1.1.2-vc9/lib/libgdx-flashds.so; captures/o1-2026-11-01/probe-10.jsonl s2c/57)
-- **Số dòng, chỉ số, tỉ lệ, phí**: chưa tìm thấy [Đo] (—)
+- **Cửa sổ Khai Linh ở client**: chưa có: không chuỗi 'Khai Linh', 'Tẩy Linh', 'Định Linh', 'Phóng sinh', 'linh thú' trong client 1.1.2 và 1.2.0 (bản mới nhất trên Google Play 04/12, Java + bảng chuỗi native); cửa sổ nếu có do server gửi, chỉ đo được bằng bot; menu Pháp sư đo 01/11 chỉ có Nâng cấp, Luyện đá, Tách đá, Chế tạo [Code] (captures/apk-1.1.2-vc9/lib/libgdx-flashds.so; captures/apk-1.2.0-vc10; captures/o1-2026-11-01/probe-10.jsonl s2c/57)
+- **Số dòng, chỉ số, tỉ lệ, phí**: bản gốc chưa tìm thấy (TB11, cần bot + 30 Lượng). Server làm lại đặt tạm: Pháp sư → Chế tạo → Linh thú → Khai Linh (thú + Khai Linh Đan, dòng 1/2/3 tốn 1/2/3 viên, tối đa 3 dòng, 100%), Tẩy Linh (thú + 1 Tẩy Linh Phù + Định Linh Phù giữ dòng từ trên), Phóng sinh (mất thú, trả 1 Khai Linh Đan mỗi dòng); dòng: Cường lực, Nội lực, Thân pháp, Thể lực 2–8, Tấn công, Phòng thủ 3–12, Sinh lực 20–80. Tất cả là project đặt [Đo] (docs/rules/smith.md#linh-thú; SmithRules.spirit)
 
 ### nhóm Danh hiệu (loại 7): Danh hiệu: 427–431, 631–641, 646–669, 723–726 (44 món, có 431 ngừng dùng)
 

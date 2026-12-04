@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::data::{Catalog, EquipSlot};
 
 /// Mười chỉ số một món cộng được, theo tên trường của `EquipDef`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Stat {
     Power,

@@ -110,8 +110,8 @@ Món nguồn đã cường hoá → món đích +0 **cùng ô mặc** ("Trang b�
 ## Chế tạo
 
 Pháp sư → 3 Chế tạo: trang bị 6 loại Bậc I–III, cánh, Băng Kiếm (theo CR1 03/12): [craft.md](craft.md). Hai dòng sau của menu
-Chế tạo là việc của Pháp sư (gói 116, 117, `crates/core/src/smith/pair.rs`), mục dưới. Dòng Linh thú (Khai Linh, Tẩy Linh,
-Phóng sinh) chưa làm: CR1 chỉ thấy menu con, chưa mở cửa sổ nào.
+Chế tạo là việc của Pháp sư (gói 116, 117, `crates/core/src/smith/pair.rs`), mục dưới. Dòng thứ ba, **Linh thú** (Khai Linh,
+Tẩy Linh, Phóng sinh; gói 118, `crates/core/src/smith/spirit.rs`), ở [Linh thú](#linh-thú).
 
 Cả hai mở cửa sổ 2 ô của game gốc (`s2c/99`, như Chế tạo trang bị, nút "Kết hợp") [Đo CR1: tiêu đề, lời lúc trống, n = 2].
 CR1 **chưa làm thật lần nào**, nên ngoài lời cửa sổ mọi luật dưới đây là **project đặt** (người dùng đồng ý 04/12), chờ đo để
@@ -150,6 +150,42 @@ ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao d�
 
 Server chưa bắt đeo nhẫn Luyện Ngục mới được vào Luyện Ngục (RQ2 ở docs/app/measure-todo.md).
 
+### Linh thú
+
+Pháp sư → Chế tạo → Linh thú → "Cậu muốn ta giúp việc gì.": **Khai Linh**, **Tẩy Linh**, **Phóng sinh** [Đo CR1: menu con].
+CR1 chưa mở cửa sổ nào; client 1.2.0 (bản mới nhất trên Google Play, cập nhật 30/11; kiểm 04/12) không có chữ "Khai Linh",
+"Tẩy Linh", "Phóng sinh", "linh thú" trong Java lẫn `libgdx-flashds.so`, nên cửa sổ do server gốc gửi và chỉ đọc được bằng bot.
+Lời mô tả của bảng vật phẩm [Mô tả game]: Khai Linh Đan (717) "Dùng ở Pháp Sư để Khai Linh linh thú", Tẩy Linh Phù (718) "Xoá
+các dòng Khai Linh của linh thú", Định Linh Phù (719) "Giữ lại dòng Khai Linh khi Tẩy Linh". **Mọi luật dưới đây là project
+đặt** (người dùng yêu cầu làm 04/12), chờ đo để thay (TB10 ở docs/app/measure-todo.md).
+
+Gói `c2s/118` SmithSpirit: `u8 việc (0 hỏi giá, 1 bắt đầu), u8 loại (0 Khai Linh, 1 Tẩy Linh, 2 Phóng sinh), u8 n, n × u8 ô`;
+trả SmithQuote / SmithResult việc 6, 7, 8. Ba cửa sổ dùng cửa sổ vài ô như Đổi hệ (nút "Kết hợp"): Khai Linh 2 ô, Tẩy Linh 3
+ô, Phóng sinh 1 ô; server tự nhận món nào là gì, đặt hai món cùng vai thì trả lời nhắc. Thú cưng phải ở trong túi (cởi ra
+trước), như Thợ Rèn. Mọi việc 100%, không tốn Xu.
+
+**Dòng Khai Linh** là dòng chỉ số thêm của thú cưng, cộng vào chỉ số nhân vật như dòng của trang bị, hiện cùng các dòng khác
+ở mọi bản ghi món (túi, ô mặc, Chợ trời, thư). Mỗi dòng bốc 1 chỉ số trong `spirit.pool` theo `weight`, số trong `min..=max`.
+Dòng nằm trong mã bốc (`roll`) của thú: thú cưng không bốc chỉ số (`[[gear.kinds]]` không được có ô `pet`, server kiểm), mỗi
+dòng là 10 bit hạt giống, nên không cần cột mới và đi theo thú khi mặc, bán, gửi thư. Chỉ số của dòng tính lại từ bảng mỗi lần
+đọc: sửa `spirit.pool` thì dòng của mọi thú đã Khai Linh đổi theo (như sửa bảng `[gear]`).
+
+| Việc | Luật (project đặt) |
+|---|---|
+| Khai Linh | 1 thú + 1 chồng Khai Linh Đan. Mở dòng kế tiếp, tối đa 3 dòng; dòng 1 / 2 / 3 tốn 1 / 2 / 3 Khai Linh Đan (`spirit.costs`). Khai Linh Đan khoá thì thú khoá giao dịch. Lời: "Khai Linh: Thú cưng Slime\nDòng 1/3: chỉ số ngẫu nhiên\nKhai Linh Đan: 5/1\nTỉ lệ thành công: 100%"; xong "Khai Linh thành công! Thú cưng Slime thêm dòng Sinh lực +54"; đủ dòng "Thú cưng Slime đã đủ 3 dòng Khai Linh"; thiếu "Cần 2 Khai Linh Đan (đang có 1)" |
+| Tẩy Linh | 1 thú + 1 Tẩy Linh Phù, thêm Định Linh Phù nếu muốn. Tốn 1 Tẩy Linh Phù, xoá các dòng Khai Linh; **mỗi Định Linh Phù giữ 1 dòng, từ dòng 1** (dùng tối đa số dòng − 1 lá, dư thì trả lại túi). Tẩy Linh Phù hay Định Linh Phù khoá thì thú khoá. Lời: "Tẩy Linh: Thú cưng Slime\nXoá 1 dòng, giữ 2 dòng\nTẩy Linh Phù: 3/1\nĐịnh Linh Phù: 5/2"; xong "Tẩy Linh thành công! Thú cưng Slime còn 2 dòng Khai Linh"; thú chưa có dòng "Thú cưng Slime chưa có dòng Khai Linh" |
+| Phóng sinh | 1 thú. Thú mất hẳn, trả lại 1 Khai Linh Đan mỗi dòng Khai Linh (`spirit.release_refund`), khoá như thú. Lời: "Phóng sinh: Thú cưng Slime\nThú cưng sẽ mất hẳn\nNhận lại: 2 Khai Linh Đan" (hay "Không nhận lại gì"); xong "Đã phóng sinh Thú cưng Slime" |
+
+Client hiện lời "xong" của server trong ô lời của cửa sổ (chữ xanh; Đổi hệ, Ghép nhẫn hiện "Kết hợp thành công" chung như bản
+gốc), để người chơi thấy dòng vừa mở; server không gửi lời thì dùng "Kết hợp thành công".
+
+Bộ chỉ số mặc định (`spirit.pool`, mỗi dòng trọng số 1): Cường lực, Nội lực, Thân pháp, Thể lực 2–8; Tấn công, Phòng thủ 3–12;
+Sinh lực 20–80. Khai Linh Đan bán 30 Lượng, Tẩy Linh Phù 50 Lượng ở Cửa hàng [Lượng] đúng ô và giá đo (ô 565, 566); Định Linh
+Phù bán 50 Lượng ở ô 573 (project đặt: game gốc chưa thấy nguồn) ([shops.md](shops.md#giá-open-beta)).
+
+Còn mở: cửa sổ thật (tiêu đề, số ô, lời), số dòng, bộ chỉ số và khoảng số, phí, tỉ lệ, Tẩy Linh xoá hết hay bốc lại, Định Linh
+Phù giữ dòng nào, Phóng sinh trả gì; Linh thú có phải chỉ là thú cưng (423–425) hay cả 4 thú chưa có hình (627–630).
+
 ## Dữ liệu
 
 `[smith] npc` (0: không có Pháp sư). Mọi số khác của Nâng cấp, Luyện đá, Tách đá có mặc định trong code (`SmithRules::default`, `core/src/smith/config.rs`) đúng các bảng trên, nên world.toml chỉ cần `npc`; quản trị viên sửa cả bảng lúc chạy (khoá cấu hình `smith`, màn **Pháp sư**, [admin.md](admin.md#pháp-sư-chế-tạo-phúc-lợi-nhiệm-vụ-ngày-boss-thế-giới)), Xuất TOML ra đủ các trường để chép vào world.toml:
@@ -166,8 +202,9 @@ Server chưa bắt đeo nhẫn Luyện Ngục mới được vào Luyện Ngục
 | `reelement` | `[{min_level 0, stones 1}, {51, 3}, {101, 10}]` | Đổi hệ: số Linh Châu theo cấp mặc của món (dòng cuối có `min_level` ≤ cấp) |
 | `linh_chau` | `[{item 18, element 1}, {19, 2}, {20, 4}]` | Linh Châu và hệ đổi ra |
 | `ring_tiers`, `ring_rate` | `[375, 402, 405, 408]`, 50 | Ghép Nhẫn Luyện Ngục: các tầng theo thứ tự, % thành công |
+| `spirit` | `{pill 717, wash 718, keep 719, costs [1, 2, 3], pool …, release_refund 1}` | Linh thú: Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù; số Khai Linh Đan mỗi dòng (số phần tử = số dòng tối đa, 1–3); bộ chỉ số `{stat, min, max, weight}`; Phóng sinh trả bấy nhiêu Khai Linh Đan mỗi dòng ([Linh thú](#linh-thú)) |
 
-Kiểm lúc khởi động và khi sửa: đúng 16 dòng `steps`, `need` ≥ 1, trần 1–100% và không tăng theo cấp +, phí tối đa 10⁹, tử/mẫu 1–1000 và Cẩn thận không giảm tỉ lệ, `upgrade_stones` 1–18, `2 ≤ fuse_min ≤ fuse_max ≤ 24` (ô đá của client), `plus_cap` tăng dần và tối đa +16, bảng tách đá không giảm, `reelement` dòng đầu `min_level` ≤ 1 và tăng dần với 1–999 viên, `linh_chau` hệ 1/2/4 không trùng món hay hệ, `ring_tiers` 0 hay từ 2 tầng không trùng, `ring_rate` 1–100; khi có Pháp sư thì Linh Châu phải có thật (không phải trang bị) và các tầng phải là nhẫn. Cảnh báo (không chặn, `smith::split_warnings`) khi bản sửa làm Tách đá ở +p trả nhiều đá hơn số đá trung bình ít nhất để đập từ +0 lên +p (mỗi lần nâng R × mẫu / tử của `careful`, tức là dùng Cẩn thận; chưa tính lùi cấp), và so với mặc định thì lãi đá nhiều hơn, hay tổng phí Xu khóa, Lượng Cẩn thận tới +p thấp hơn: người chơi đập rồi tách sẽ sinh đá dễ hơn game gốc. Số mặc định vốn đã lãi đá ở vài cấp (vũ khí +1…+6, nhẫn, dây chuyền +4…+6 khi dùng Cẩn thận), bù bằng phí, Lượng và món bị mất, nên chỉ so với mặc định. Chỉ xét cấp + đạt được theo `plus_cap`. Client Online hỏi giá server (`c2s/110` việc 0), nên số mới hiện ngay ở lần hỏi giá sau; giữa hỏi giá và Bắt đầu mà số đổi thì Bắt đầu tính theo số mới. Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
+Kiểm lúc khởi động và khi sửa: đúng 16 dòng `steps`, `need` ≥ 1, trần 1–100% và không tăng theo cấp +, phí tối đa 10⁹, tử/mẫu 1–1000 và Cẩn thận không giảm tỉ lệ, `upgrade_stones` 1–18, `2 ≤ fuse_min ≤ fuse_max ≤ 24` (ô đá của client), `plus_cap` tăng dần và tối đa +16, bảng tách đá không giảm, `reelement` dòng đầu `min_level` ≤ 1 và tăng dần với 1–999 viên, `linh_chau` hệ 1/2/4 không trùng món hay hệ, `ring_tiers` 0 hay từ 2 tầng không trùng, `ring_rate` 1–100, `spirit.costs` 1–3 dòng 1–999 viên, `spirit.pool` ít nhất 1 dòng với trọng số > 0 và 1 ≤ min ≤ max ≤ 100.000, `spirit.release_refund` 0–999, ba món của `spirit` khác nhau và có thật (không phải trang bị), `[[gear.kinds]]` không có ô `pet`; khi có Pháp sư thì Linh Châu phải có thật (không phải trang bị) và các tầng phải là nhẫn. Cảnh báo (không chặn, `smith::split_warnings`) khi bản sửa làm Tách đá ở +p trả nhiều đá hơn số đá trung bình ít nhất để đập từ +0 lên +p (mỗi lần nâng R × mẫu / tử của `careful`, tức là dùng Cẩn thận; chưa tính lùi cấp), và so với mặc định thì lãi đá nhiều hơn, hay tổng phí Xu khóa, Lượng Cẩn thận tới +p thấp hơn: người chơi đập rồi tách sẽ sinh đá dễ hơn game gốc. Số mặc định vốn đã lãi đá ở vài cấp (vũ khí +1…+6, nhẫn, dây chuyền +4…+6 khi dùng Cẩn thận), bù bằng phí, Lượng và món bị mất, nên chỉ so với mặc định. Chỉ xét cấp + đạt được theo `plus_cap`. Client Online hỏi giá server (`c2s/110` việc 0), nên số mới hiện ngay ở lần hỏi giá sau; giữa hỏi giá và Bắt đầu mà số đổi thì Bắt đầu tính theo số mới. Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
 
 ## Số đo open beta (log app 02–27/11)
 
