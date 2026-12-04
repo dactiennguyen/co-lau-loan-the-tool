@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
 using Content = Games.UI.Specs.ContentSpec;
@@ -11,6 +12,9 @@ namespace Games.UI.Screens
     /// <see cref="UiLoadingBox"/> có chữ trạng thái.
     /// <list type="number">
     /// <item>Hiện màn rồi chờ 0,5 s mới bắt đầu (<see cref="Spec.StartDelay"/>, như <c>sqa.render</c>).</item>
+    /// <item>Lần đầu, bản production Android / Windows / macOS: kiểm tra phiên bản (<see cref="AppVersion"/>, như <c>sqd.d()</c>):
+    /// thấp hơn <c>minimumVersion</c> thì hộp Cập nhật / Thoát, không đi tiếp; có bản mới hơn chưa bắt buộc thì hỏi một lần mỗi
+    /// bản (project đặt 04/12); không tải được thì đi tiếp.</item>
     /// <item>Lần đầu: dữ liệu tải sau (<see cref="ContentUpdater"/>, games/README.md mục "Dữ liệu tải sau"), như bước cập
     /// nhật dữ liệu của luồng khởi động <c>com.mh.c.sqd.e()</c>: hỏi danh mục mới; thiếu dữ liệu thì hộp hỏi kiểu
     /// <c>sqam</c> với dung lượng (Đồng ý / Từ chối, từ chối thì thoát), đồng ý thì khung tải có thanh tiến trình và phần trăm
@@ -26,7 +30,7 @@ namespace Games.UI.Screens
     /// </summary>
     public sealed class SplashScreen : UiScreen
     {
-        enum Step { Wait, Content, Load, Connecting, Failed, Done }
+        enum Step { Wait, Version, Asking, Content, Load, Connecting, Failed, Done }
 
         UiLoadingBox _loading;
         Step _step;
@@ -34,6 +38,7 @@ namespace Games.UI.Screens
         static bool _loaded; // chỉ tải, nạp và hiện "Đang kiểm tra phiên bản..." lần đầu
         Task<bool> _connect;
 
+        readonly VersionCheck _version = new VersionCheck();
         readonly ContentUpdater _content = new ContentUpdater();
         ContentUpdater.Phase _shown;
         GameObject _dialog;
@@ -70,9 +75,20 @@ namespace Games.UI.Screens
                         _step = Step.Load;
                         break;
                     }
-                    _step = Step.Content;
-                    _shown = (ContentUpdater.Phase)(-1);
-                    _content.Begin();
+                    string platform = AppVersion.ShouldCheck(NetConfig.BuiltIn().flavor, Application.platform)
+                        ? AppVersion.Platform(Application.platform)
+                        : null;
+                    if (platform == null)
+                    {
+                        StartContent();
+                        break;
+                    }
+                    _step = Step.Version;
+                    _version.Begin(platform);
+                    break;
+                case Step.Version:
+                    _version.Tick();
+                    if (_version.Done) Versioned(_version.Info);
                     break;
                 case Step.Content:
                     TickContent();
@@ -92,6 +108,58 @@ namespace Games.UI.Screens
                     else Fail();
                     break;
             }
+        }
+
+        void StartContent()
+        {
+            _step = Step.Content;
+            _shown = (ContentUpdater.Phase)(-1);
+            _content.Begin();
+        }
+
+        /// <summary>Kết quả kiểm tra phiên bản: hộp bắt buộc (dừng ở đây), hộp hỏi bản mới, hay đi tiếp.</summary>
+        void Versioned(VersionInfo info)
+        {
+            switch (AppVersion.Judge(AppSpec.Version, info))
+            {
+                case VersionVerdict.Required:
+                    // sqa.f(): hộp sqam "Cập nhật" / "Thoát"; Cập nhật mở updateUrl rồi thoát (sqe.run), Thoát thì thoát (sqf.run).
+                    _step = Step.Asking;
+                    _loading.Visible = false;
+                    _dialog = UiKit.Ask(Root, AppVersion.RequiredText(info), () => OpenUpdate(info, true), Application.Quit,
+                        VersionSpec.Update, VersionSpec.Quit);
+                    break;
+                case VersionVerdict.Newer when PlayerPrefs.GetString(VersionSpec.SkippedKey, "") != info.latestVersion:
+                    _step = Step.Asking;
+                    _loading.Visible = false;
+                    _dialog = UiKit.Ask(Root, VersionSpec.Optional(info.latestVersion), () =>
+                    {
+                        OpenUpdate(info, false);
+                        StartContent();
+                    }, () =>
+                    {
+                        PlayerPrefs.SetString(VersionSpec.SkippedKey, info.latestVersion);
+                        PlayerPrefs.Save();
+                        StartContent();
+                    }, VersionSpec.Update, VersionSpec.Later);
+                    break;
+                default:
+                    StartContent();
+                    break;
+            }
+        }
+
+        static void OpenUpdate(VersionInfo info, bool quit)
+        {
+            try
+            {
+                Application.OpenURL(info.updateUrl);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning($"Không mở được updateUrl: {info.updateUrl} ({e.Message})");
+            }
+            if (quit) Application.Quit();
         }
 
         void TickContent()

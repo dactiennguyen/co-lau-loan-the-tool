@@ -209,7 +209,7 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
 | macOS | runner Linux không ký được: đổi file chạy sang tên không dấu rồi ký ad-hoc (`codesign --sign -`) trên runner macOS, nén bằng `ditto` |
 | Release | chỉ trên `main`, sau Net, Build, macOS: release `game-v<phiên bản>` (không đánh dấu Latest) gồm `AnhHungLoanThe-<nền tảng>-<phiên bản>` và `AnhHungLoanThe-Dev-<nền tảng>-<phiên bản>` (`.apk`, `.zip`, bộ cài Windows `.exe`); tạo xong thì **xoá mọi release và tag `game-v*` cũ**, chỉ giữ bản mới nhất. Cần secret `GAME_RELEASE_TOKEN` (fine-grained, Contents read and write trên repo này): `GITHUB_TOKEN` của repo bị từ chối tạo release (HTTP 403) |
 | Dữ liệu tải sau | cũng trên `main`, đăng lên repo công khai `anhhungloanthe/anhhungloanthe-release` (secret `GAME_PUBLIC_RELEASE_TOKEN`) vào release `assets-<nền tảng>-<đời>` (mục [Dữ liệu tải sau](#dữ-liệu-tải-sau)); người chơi bản cũ đọc đời của bản đó |
-| Đăng cho người chơi | **không tự chạy**: thử bản `game-v*` ở trên xong thì chạy tay workflow **Game publish** (`.github/workflows/game-publish.yml`; để trống phiên bản là bản `game-v*` mới nhất). Nó tải đúng các file của bản đó (không build lại), đăng các bản thường với tên cố định (`AnhHungLoanThe-Android.apk`, `-Windows-Setup.exe`, `-Windows.zip`, `-macOS.zip`) thành release `v<phiên bản>` đánh dấu Latest ở repo tải game, rồi xoá mọi release `v*` cũ. Nút tải trên web trỏ vào `releases/latest/download/<file>` nên không phải sửa web khi ra bản mới |
+| Đăng cho người chơi | **không tự chạy**: thử bản `game-v*` ở trên xong thì chạy tay workflow **Game publish** (`.github/workflows/game-publish.yml`; để trống phiên bản là bản `game-v*` mới nhất). Nó tải đúng các file của bản đó (không build lại), đăng các bản thường với tên cố định (`AnhHungLoanThe-Android.apk`, `-Windows-Setup.exe`, `-Windows.zip`, `-macOS.zip`) thành release `v<phiên bản>` đánh dấu Latest ở repo tải game, rồi xoá mọi release `v*` cũ. Nút tải trên web trỏ vào `releases/latest/download/<file>` nên không phải sửa web khi ra bản mới. Kèm theo là file kiểm tra phiên bản (mục [Kiểm tra phiên bản](#kiểm-tra-phiên-bản)) |
 
 ### TestFlight
 
@@ -264,6 +264,30 @@ NSIS (`makensis`, gói `nsis` của Ubuntu) chạy ngay trên runner Linux, khô
   (Azure Trusted Signing hay chứng chỉ OV/EV) rồi ký file bộ cài sau bước `makensis`.
 - Thử trên máy (Docker, như CI): `docker run --rm -v <thư mục build>:/b -v $PWD/games/installer:/i ubuntu:24.04 bash -c
   'apt-get update -qq && apt-get install -y -qq nsis icoutils && bash /i/build-windows.sh /b /b/Setup.exe 0.1.0 production'`.
+
+## Kiểm tra phiên bản
+
+Như bước "Đang kiểm tra phiên bản..." của game gốc ([loading-screen.md](../docs/app/loading-screen.md#kiểm-tra-phiên-bản)):
+lần đầu mở game, màn splash tải `version-<nền tảng>.json` của release Latest ở repo tải game, trước bước dữ liệu tải sau.
+
+- **Chỉ bản production Android, Windows, macOS.** iOS không kiểm (cập nhật qua TestFlight, App Store; người dùng 04/12). Bản
+  dev và Editor không kiểm.
+- **File:** `https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest/download/version-<android|windows|macos>.json`,
+  trường như game gốc: `schema` 1, `platform`, `minimumVersion`, `latestVersion`, `updateUrl`, `message` (trống thì dùng chữ
+  của game). Link tải file không bị giới hạn 60 lần mỗi giờ như API của GitHub.
+- **Ai viết:** workflow **Game publish** sinh ba file cho mỗi lần đăng: `latestVersion` là bản đang đăng, `updateUrl` là
+  link `releases/latest/download/` của `.apk`, `-Windows-Setup.exe`, `-macOS.zip`. Ô **minimum_version** lúc Run workflow là bản
+  thấp nhất còn chơi được; để trống thì giữ như lần đăng trước (lần đầu `0.0.0`). Không cho đặt cao hơn bản đang đăng.
+- **So phiên bản** từng số (`0.1.100` > `0.1.99`) với `Application.version` (`0.1.<số lần chạy của game.yml>`).
+- **Thấp hơn `minimumVersion`:** hộp "Đã có phiên bản mới, vui lòng cập nhật để tiếp tục chơi." với **Cập nhật** (mở
+  `updateUrl` rồi thoát game) và **Thoát**, như game gốc; không vào được game.
+- **Thấp hơn `latestVersion`** (project đặt 04/12; game gốc chỉ ghi log): hộp "Đã có phiên bản X. Bạn có muốn cập nhật ngay
+  không?" với **Cập nhật** (mở link, vẫn vào game) và **Để sau** (không hỏi lại bản X).
+- **Không tải được** (mất mạng, 404 khi release chưa có file, JSON hỏng, sai nền tảng): bỏ qua, vào game như thường. Mỗi lần chờ
+  4 s, thử 2 lần (404 không thử lại).
+- Bắt buộc cập nhật vì đổi gói: server vẫn từ chối client cũ giao thức ("Phiên bản game đã cũ…"), không phụ thuộc file này.
+- Code: `Runtime/App/AppVersion.cs`, `Runtime/UI/Specs/VersionSpec.cs`, bước `Version` của `SplashScreen`; test
+  `Tests/EditMode/AppVersionTests.cs`.
 
 ## Dữ liệu tải sau
 

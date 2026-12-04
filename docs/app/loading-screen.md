@@ -19,7 +19,8 @@ và chữ dưới đây. Chưa đo trên máy thật bằng Frida. Chỗ ghi **O
      game **sang màn Đăng nhập ngay** trong khung hình DONE tới.
    - Không có mờ dần: các vết của `sqa` không có Action hay đổi alpha. `setColor` duy nhất là màu cam của chữ phần trăm.
 3. **Luồng `boot-task`** (`com.mh.c.sqd`) chỉ dùng **HTTP tới CDN**, không nối server game:
-   - **Kiểm tra phiên bản** (`sqd.d()`): chữ "Đang kiểm tra phiên bản...", tải `<…>.json`.
+   - **Kiểm tra phiên bản** (`sqd.d()`): chữ "Đang kiểm tra phiên bản...", tải `<…>.json`. Chi tiết ở
+     [Kiểm tra phiên bản](#kiểm-tra-phiên-bản).
      - Bản thấp hơn `minimumVersion`: trạng thái `NEED_APP_UPDATE`, chữ "Đã có phiên bản mới, vui lòng cập nhật để tiếp
        tục chơi.".
      - Tải lỗi hay JSON hỏng: bỏ qua và đi tiếp ("Version check bo qua (fail-open)").
@@ -36,6 +37,32 @@ và chữ dưới đây. Chưa đo trên máy thật bằng Frida. Chỗ ghi **O
      `c2s/1206` và `c2s/5` trong 0,6 s đầu.
 5. **Màn Đăng nhập `com.mh.sqht`** giữ bộ theo dõi kết nối `com.mh.x.sqk` (`new sqk(new sqig())`); xem
    [Theo dõi kết nối](#theo-dõi-kết-nối-commhxsqk).
+
+## Kiểm tra phiên bản
+
+Đọc ngày 04/12 từ bản 1.1.2 bằng `jni/trace.sh` (chưa chạy trên máy):
+
+- **Link** (`sqd.d()` 0x1b690a4): `<sqd.f (tĩnh)> + sqd.k + ".json"`. `sqd.k` là tên nền tảng truyền vào
+  (`com.mh.c.sqn.a()`); địa chỉ gốc và tên nền tảng cụ thể là **OPEN**.
+- **JSON** (`com.mh.c.sqp.a` 0x1bae050, libGDX `JsonValue`): `getInt("schema")`, `getString("platform")` phải bằng nền tảng
+  của máy, rồi `minimumVersion`, `updateUrl`, `latestVersion`, `message`, `assetBaseUrl`. Hằng `sqp.a = 1`.
+- **Kết quả:**
+  - Bản máy (`"1.1.2"`) thấp hơn `minimumVersion`: log "Version check CHAN: client 1.1.2 < minimumVersion …", trạng thái
+    `NEED_APP_UPDATE` qua `sqb.a(chữ, link)` (0x1b5ed2c). Chữ là `message` của JSON, trống thì "Đã có phiên bản mới, vui lòng
+    cập nhật để tiếp tục chơi." (`sqd.i`).
+  - Thấp hơn `latestVersion` mà không dưới `minimumVersion`: chỉ log "Co ban moi hon (khong bat buoc): …", **không có hộp**.
+  - Tải lỗi hay JSON hỏng: log "Version check bo qua (fail-open): …", đi tiếp.
+- **Hộp** (`sqa.f()` 0x23dcfd4): hộp hỏi `com.g.e.sqam` với chữ trên và hai nút do `sqb.a(String, String)` đặt: **"Cập nhật"**
+  và **"Thoát"**.
+  - Cập nhật (`com.d.sqe.run`): mở `updateUrl`; lỗi thì log "Khong mo duoc updateUrl: …". Rồi `MyGame2D.f()` =
+    `Gdx.app.exit()`.
+  - Thoát (`com.d.sqf.run`): `MyGame2D.f()`, thoát game.
+- **Hằng của `sqd`:** 4000, 10000 (ms), 2, 3, 2. Hằng nào là thời gian chờ hay số lần thử của bước nào là **OPEN**.
+
+Bản làm lại ([games/README.md › Kiểm tra phiên bản](../../games/README.md#kiểm-tra-phiên-bản)):
+- Dùng cùng tên trường, cùng chữ, cùng hai nút, cùng luật bỏ qua khi lỗi.
+- Project đặt: link `releases/latest/download/version-<android|windows|macos>.json` của repo tải game; thời gian chờ 4 s, 2 lần.
+- Project đặt (người dùng 04/12): bản thấp hơn `latestVersion` có hộp hỏi Cập nhật / Để sau; iOS không kiểm.
 
 ## Bố cục màn tải (`sqa.b()` 0x23d7b6c)
 
@@ -123,7 +150,8 @@ Hàm `sqbt.draw` (0x374f92c):
 | Thanh tải, phần trăm | Lúc tải dữ liệu tải sau và lúc nạp các bộ ảnh màn trước bản đồ cần (games/README.md "Dữ liệu tải sau") |
 | Khung lúc hỏi danh mục | Project đặt 03/12: khung hiện chữ "Đang tải thông tin dữ liệu..." suốt màn, trừ lúc có hộp; game gốc ẩn khung (`sqb.a`) |
 | Nhịp | Chờ 0,5 s rồi mới bắt đầu, xong là sang màn Đăng nhập ngay (như `render`) |
-| Chữ "Đang kiểm tra phiên bản..." | Lúc mở game, trong lúc nạp ảnh và bảng vật phẩm trên máy. Game gốc chỉ hiện khi cờ `sqb.f` bật (OPEN) |
+| Chữ "Đang kiểm tra phiên bản..." | Lúc mở game, trong lúc kiểm tra phiên bản, nạp ảnh và bảng vật phẩm trên máy. Game gốc chỉ hiện khi cờ `sqb.f` bật (OPEN) |
+| Kiểm tra phiên bản | Có từ 04/12, xem [Kiểm tra phiên bản](#kiểm-tra-phiên-bản) |
 | Nối server game | Project đặt 02/12: nối ở màn tải ("Đang kết nối máy chủ..."); hỏng thì hộp báo `UiKit.Notice` với chữ lỗi nối của `sqd`, nút Thử lại, không hiện địa chỉ server. Màn Đăng nhập chỉ đăng nhập. Game gốc nối ở màn Đăng nhập và có `sqk` như trên |
 | Hộp chờ | `UiWait`: bố cục `sqjk`, vòng quay 9212 (`WaitSpinner`, đã khớp native ở nhánh integ-gameplay). Chưa dùng ở luồng chính; xem bằng mock `wait` |
 | Tự nối lại, mã lỗi | Chưa có (bước 7 của docs/remake/client-server-plan.md) |

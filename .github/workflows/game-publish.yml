@@ -7,6 +7,9 @@ name: Game publish
 # cố định (AnhHungLoanThe-Android.apk…), release v<phiên bản> đánh dấu Latest, rồi xoá mọi release v* cũ ở đó. Link trên
 # web: https://github.com/anhhungloanthe/anhhungloanthe-release/releases/latest/download/<file>, không phải sửa web.
 # Dữ liệu tải sau (release assets-*) game.yml đã đăng lúc build, ở đây không đụng tới.
+# Kèm theo là version-android.json, version-windows.json, version-macos.json (trường như JSON kiểm tra phiên bản của game gốc):
+# game bản production đọc ở link releases/latest/download/version-<nền tảng>.json lúc mở; thấp hơn minimumVersion thì phải
+# cập nhật, thấp hơn latestVersion thì được hỏi (games/README.md mục "Kiểm tra phiên bản"). iOS không kiểm.
 # Secret GAME_PUBLIC_RELEASE_TOKEN (quyền ghi repo tải game).
 
 on:
@@ -14,6 +17,10 @@ on:
     inputs:
       version:
         description: "Phiên bản muốn đăng, ví dụ 0.1.57 (để trống: bản game-v* mới nhất của repo này)"
+        type: string
+        default: ""
+      minimum_version:
+        description: "Bản thấp nhất còn chơi được, ví dụ 0.1.80; bản thấp hơn phải cập nhật (để trống: giữ như lần đăng trước, lần đầu là 0.0.0)"
         type: string
         default: ""
 
@@ -80,6 +87,37 @@ jobs:
           cp "dist/$ARTIFACT-Windows-$VERSION.zip" "pub/$ARTIFACT-Windows.zip"
           cp "dist/$ARTIFACT-macOS-$VERSION.zip" "pub/$ARTIFACT-macOS.zip"
           ls -la pub
+
+      - name: File kiểm tra phiên bản
+        env:
+          GH_TOKEN: ${{ secrets.GAME_PUBLIC_RELEASE_TOKEN }}
+          VERSION: ${{ steps.pick.outputs.version }}
+          MINIMUM: ${{ inputs.minimum_version }}
+        run: |
+          set -euo pipefail
+          valid() { printf '%s' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; }
+          if [ -z "$MINIMUM" ]; then
+            # Giữ minimumVersion của lần đăng trước (file của release Latest hiện tại); chưa có thì 0.0.0.
+            MINIMUM=$(gh release download -R "$PUBLIC_REPO" -p version-android.json -O - 2>/dev/null \
+              | jq -r '.minimumVersion // empty' 2>/dev/null || true)
+            valid "${MINIMUM:-x}" || MINIMUM=0.0.0
+          fi
+          if ! valid "$MINIMUM"; then
+            echo "::error::minimum_version phải dạng 0.1.80, không phải: $MINIMUM"
+            exit 1
+          fi
+          if [ "$(printf '%s\n%s\n' "$MINIMUM" "$VERSION" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)" != "$VERSION" ]; then
+            echo "::error::minimum_version $MINIMUM cao hơn bản đang đăng $VERSION: không ai chơi được"
+            exit 1
+          fi
+          base="https://github.com/$PUBLIC_REPO/releases/latest/download"
+          for p in android:Android.apk windows:Windows-Setup.exe macos:macOS.zip; do
+            jq -n --arg platform "${p%%:*}" --arg min "$MINIMUM" --arg latest "$VERSION" --arg url "$base/$ARTIFACT-${p#*:}" \
+              '{schema: 1, platform: $platform, minimumVersion: $min, latestVersion: $latest, updateUrl: $url, message: ""}' \
+              > "pub/version-${p%%:*}.json"
+          done
+          cat pub/version-*.json
+          echo "Bản thấp nhất còn chơi được: $MINIMUM" >> "$GITHUB_STEP_SUMMARY"
 
       - name: "Đăng lên anhhungloanthe/anhhungloanthe-release"
         env:
