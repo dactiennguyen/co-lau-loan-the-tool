@@ -191,7 +191,9 @@ jobs:
             | sed -E 's#^/Applications/Xcode_([0-9.]+)\.app$#\1#' | grep -E '^[0-9.]+$' \
             | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
           sudo xcode-select -s "/Applications/Xcode_$best.app"
-          ver=$(xcodebuild -version | head -1 | awk '{print $2}')
+          # awk đọc hết đầu ra: `head -1` đóng ống sau dòng đầu, xcodebuild ghi dòng hai vào ống đã đóng thì sập (Broken pipe,
+          # mã 134, game.yml lần 81).
+          ver=$(xcodebuild -version | awk 'NR==1{print $2}')
           echo "Xcode $ver"
           major=${ver%%.*}; rest=${ver#*.}; minor=${rest%%.*}; [ "$rest" = "$ver" ] && minor=0
           if [ "$major" -lt 26 ] || { [ "$major" -eq 26 ] && [ "$minor" -lt 2 ]; }; then
