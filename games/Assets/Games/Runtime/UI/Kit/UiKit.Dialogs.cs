@@ -71,25 +71,41 @@ namespace Games.UI
             Text t = Games.UI.Screens.Hu.Txt(block.transform, "Title", title, DialogSpec.Notice.TitleFont, UiColor.Of(Palette.Navy), true, TextAnchor.UpperCenter, 0, 0, bodyW, DialogSpec.Notice.TitleHeight);
             float titleH = t.preferredHeight / HudStageSpec.Scale;
             Text b = Games.UI.Screens.Hu.Para(block.transform, "Body", body, DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), false, TextAnchor.UpperCenter, 0, 0, bodyW, DialogSpec.Notice.BodyMaxHeight);
-            float bodyH = b.preferredHeight / HudStageSpec.Scale;
-            float w = bodyW + pad * 2, h = pad + titleH + DialogSpec.Notice.TitleGap + bodyH + DialogSpec.Notice.ButtonGap + buttonH + pad;
-            float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
             Image frame = Games.UI.Screens.Hu.Nine(block.transform, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
-                DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder, x, y, w, h, Games.UI.Screens.Edge.C);
+                DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder, 0, 0, bodyW, buttonH, Games.UI.Screens.Edge.C);
             frame.raycastTarget = true;
             frame.transform.SetAsFirstSibling();
-            Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.C, x + pad, y + pad, bodyW, titleH);
-            Games.UI.Screens.Hu.Put(b.rectTransform, Games.UI.Screens.Edge.C, x + pad, y + pad + titleH + DialogSpec.Notice.TitleGap, bodyW, bodyH);
             t.transform.SetAsLastSibling();
             b.transform.SetAsLastSibling();
             Image btn = Games.UI.Screens.Hu.Nine(block.transform, button, HudFrameSpec.Button.Gray, DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder,
-                DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder, x + (w - buttonW) / 2,
-                y + pad + titleH + DialogSpec.Notice.TitleGap + bodyH + DialogSpec.Notice.ButtonGap, buttonW, buttonH, Games.UI.Screens.Edge.C);
+                DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder, 0, 0, buttonW, buttonH, Games.UI.Screens.Edge.C);
             Games.UI.Screens.Hu.Txt(btn.transform, "Label", button, DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), true, TextAnchor.MiddleCenter, 0, 0, buttonW, buttonH,
                 Games.UI.Screens.Edge.TL, DialogSpec.Notice.ButtonOutline, UiColor.Of(Palette.Black));
             Games.UI.Screens.Hu.Click(btn, () => { UnityEngine.Object.Destroy(go); onClose?.Invoke(); });
+
+            // Khung, chữ và nút theo chiều cao thân chữ; xếp lại khi chữ vẽ thật cao hơn lúc đo (UiNoticeFit).
+            void Layout(float bodyH)
+            {
+                float w = bodyW + pad * 2, h = pad + titleH + DialogSpec.Notice.TitleGap + bodyH + DialogSpec.Notice.ButtonGap + buttonH + pad;
+                float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
+                Games.UI.Screens.Hu.Put(frame.rectTransform, Games.UI.Screens.Edge.C, x, y, w, h);
+                Games.UI.Screens.Hu.Put(t.rectTransform, Games.UI.Screens.Edge.C, x + pad, y + pad, bodyW, titleH);
+                Games.UI.Screens.Hu.Put(b.rectTransform, Games.UI.Screens.Edge.C, x + pad, y + pad + titleH + DialogSpec.Notice.TitleGap, bodyW, bodyH);
+                Games.UI.Screens.Hu.Put(btn.rectTransform, Games.UI.Screens.Edge.C, x + (w - buttonW) / 2,
+                    y + pad + titleH + DialogSpec.Notice.TitleGap + bodyH + DialogSpec.Notice.ButtonGap, buttonW, buttonH);
+            }
+            float measured = BodyHeight(b);
+            Layout(measured);
+            UiNoticeFit fit = go.AddComponent<UiNoticeFit>();
+            fit.Body = b;
+            fit.Height = measured;
+            fit.Layout = Layout;
             return go;
         }
+
+        /// <summary>Chiều cao thân chữ của hộp thông báo (đơn vị sân khấu), không quá <see cref="DialogSpec.Notice.BodyMaxHeight"/>.</summary>
+        internal static float BodyHeight(Text body) =>
+            Mathf.Min(Mathf.Ceil(body.preferredHeight / HudStageSpec.Scale), DialogSpec.Notice.BodyMaxHeight);
 
         public static GameObject Confirm(Transform parent, string title, string body, Action onYes, Action onNo = null,
             string yes = DialogSpec.Yes, string no = DialogSpec.No) =>
@@ -311,6 +327,31 @@ namespace Games.UI
     }
 
     public sealed class UiModal : MonoBehaviour { }
+
+    /// <summary>
+    /// Hộp <see cref="UiKit.Notice"/>: đo lại thân chữ vài khung hình đầu và xếp lại khung, nút khi chữ thật cao hơn lúc dựng
+    /// (chữ tiếng Việt dài: lúc dựng đo ra ít dòng hơn lúc vẽ, dòng cuối bị nút đè; mock 04/12).
+    /// </summary>
+    internal sealed class UiNoticeFit : MonoBehaviour
+    {
+        public Text Body;
+        public float Height;
+        public Action<float> Layout;
+        int _frames;
+
+        void LateUpdate()
+        {
+            if (Body == null || Layout == null || ++_frames > 3)
+            {
+                enabled = false;
+                return;
+            }
+            float h = UiKit.BodyHeight(Body);
+            if (Mathf.Abs(h - Height) < 0.5f) return;
+            Height = h;
+            Layout(h);
+        }
+    }
 
     internal readonly struct AskBox
     {

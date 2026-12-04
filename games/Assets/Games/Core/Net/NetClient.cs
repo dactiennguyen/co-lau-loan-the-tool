@@ -60,6 +60,9 @@ namespace Games.Core.Net
         /// <summary>Kết nối đang mở bị đóng (đứt mạng, Error, Kicked); gọi trên luồng gọi <see cref="Pump"/>.</summary>
         public event Action<string> Closed;
 
+        /// <summary>Lần <see cref="Closed"/> gần nhất là do server đóng kèm câu báo (gói Kicked hay Error), không phải đứt mạng.</summary>
+        public bool ByServer { get; private set; }
+
         public Task<bool> EnsureConnectedAsync()
         {
             if (Connected) return Task.FromResult(true);
@@ -72,6 +75,7 @@ namespace Games.Core.Net
             _conn?.Dispose();
             _closedReported = false;
             _closedReason = null;
+            ByServer = false;
             var conn = _factory();
             conn.InWorld = _inWorld;
             _conn = conn;
@@ -110,6 +114,7 @@ namespace Games.Core.Net
             {
                 _closedReported = true;
                 LastError = reason;
+                ByServer = _conn.ByServer;
                 Requests.FailAll(reason);
                 Closed?.Invoke(reason);
             }
@@ -127,6 +132,7 @@ namespace Games.Core.Net
             _conn = null;
             _connecting = null;
             _closedReason = null;
+            ByServer = false;
             conn?.Close(reason);
             Requests.FailAll(reason);
             if (notify && wasOpen)

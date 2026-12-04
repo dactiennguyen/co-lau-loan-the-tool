@@ -137,6 +137,8 @@ Lý do rỗng thì bỏ phần `Lý do`. Sai mật khẩu thì vẫn là `Sai t�
 
 Kết nối đã đăng nhập nhưng chưa vào game lúc bị khoá (không có gì để đẩy ra) bị từ chối ở EnterGame: gói Error với cùng câu, rồi đóng kết nối.
 
+Client Unity (project đặt 04/12): đang chơi mà bị đẩy ra hay bị từ chối (gói Kicked hay Error, `NetClient.ByServer`) thì về màn Đăng nhập và hiện **hộp thông báo** "Thông báo" với nguyên câu của server, không có tiền tố "Mất kết nối máy chủ:" như khi đứt mạng. Lúc bấm Đăng nhập, câu từ chối ngắn vẫn ở dòng chữ đỏ dưới ô nhập; câu dài hơn dòng đó (khoá kèm lý do, tối đa 200 ký tự) thì cũng hiện bằng hộp (`LoginScreen.Tell`).
+
 ## Đặt lại mật khẩu người chơi
 
 Game không có "Quên mật khẩu" qua email: người chơi quên mật khẩu thì quản trị viên đặt lại ở trang người chơi (`POST /accounts/{username}/password`).

@@ -44,6 +44,9 @@ namespace Games
         /// <summary>Kết nối đang mở bị đóng (đứt mạng, Error, Kicked); gọi trên luồng chính.</summary>
         public event Action<string> Closed;
 
+        /// <summary>Lần đóng gần nhất là server đóng kèm câu báo (<see cref="NetClient.ByServer"/>).</summary>
+        public bool ByServer => Client.ByServer;
+
         public async Task<bool> ConnectAsync()
         {
             bool ok = await Client.EnsureConnectedAsync();

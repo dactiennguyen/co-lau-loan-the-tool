@@ -29,6 +29,12 @@ namespace Games.UI.Specs
 
         public static readonly Rect Message = new Rect(31, 190, 393, 44);
         public const int ArtworkMessageFont = 15;
+
+        /// <summary>
+        /// Tiêu đề hộp thông báo của màn Đăng nhập (project đặt 04/12): câu server đẩy ra (tài khoản bị khoá tới lúc nào và lý
+        /// do, vào game ở nơi khác) hay câu dài hơn dòng <see cref="Message"/> hiện bằng hộp này thay cho dòng chữ đỏ.
+        /// </summary>
+        public const string NoticeTitle = "Thông báo";
         public static readonly Rect ArtworkAgreement = new Rect(33, 241.8f, 393, 42);
         public static readonly Vector2 ClearSize = new Vector2(200, 28);
         public const string ArtResource = "GameLogin";

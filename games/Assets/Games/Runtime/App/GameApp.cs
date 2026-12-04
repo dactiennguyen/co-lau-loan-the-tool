@@ -23,6 +23,7 @@ namespace Games
 
         bool _skipValidationWanted;
         string _notice;
+        bool _noticeBox;
         IWorldDataSource _offlineWorld;
         IBattleSource _offlineBattle;
         bool _offlineWorldKept;
@@ -97,11 +98,16 @@ namespace Games
 
         public T Show<T>() where T : UiScreen, new() => Screens.Show<T>();
 
-        /// <summary>Câu báo màn Đăng nhập hiện lần tới rồi xoá (mất kết nối, đổi chế độ…).</summary>
-        public string TakeNotice()
+        /// <summary>
+        /// Câu báo màn Đăng nhập hiện lần tới rồi xoá (mất kết nối, đổi chế độ…). <paramref name="box"/>: hiện bằng hộp thông
+        /// báo (server đẩy ra, ví dụ tài khoản bị khoá), không phải dòng chữ dưới ô nhập.
+        /// </summary>
+        public string TakeNotice(out bool box)
         {
             string n = _notice;
+            box = _noticeBox;
             _notice = null;
+            _noticeBox = false;
             return n;
         }
 
@@ -175,9 +181,10 @@ namespace Games
         /// Về màn Đăng nhập (đăng xuất, mất kết nối, đổi chế độ). Online thì đi qua màn tải để nối lại server trước: màn
         /// Đăng nhập chỉ đăng nhập.
         /// </summary>
-        void BackToLogin(string notice)
+        void BackToLogin(string notice, bool box = false)
         {
             _notice = notice;
+            _noticeBox = box;
             EndSession(GameClock.UtcNowMs);
             Session = null;
             Character = null;
@@ -202,7 +209,10 @@ namespace Games
             if (Session == null) return; // chưa đăng nhập: lần đăng nhập sau tự nối lại
             UiWait.Hide(); // hộp chờ của nút NPC: game gốc cũng tắt khi mất kết nối (com.f.sqa.a())
             CrashReports.Log($"Mất kết nối máy chủ: {reason}");
-            BackToLogin($"Mất kết nối máy chủ: {reason}");
+            // Server đóng kèm câu báo (Kicked/Error: khoá tài khoản kèm thời hạn và lý do, vào game ở nơi khác): hộp thông báo với nguyên
+            // câu của server; đứt mạng thì dòng "Mất kết nối máy chủ: …" như trước.
+            if (Services.Network != null && Services.Network.ByServer) BackToLogin(reason, true);
+            else BackToLogin($"Mất kết nối máy chủ: {reason}");
         }
 
         /// <summary>

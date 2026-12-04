@@ -114,6 +114,43 @@ namespace Games.Tests
             }
         }
 
+        /// <summary>
+        /// Server đóng kèm câu báo (gói Kicked hay Error, ví dụ tài khoản bị khoá) khác đứt mạng: <see cref="NetClient.ByServer"/> để màn Đăng nhập hiện
+        /// hộp thông báo với nguyên câu của server thay cho dòng "Mất kết nối máy chủ: …".
+        /// </summary>
+        [Test]
+        public void NetClientTellsAKickFromADrop()
+        {
+            const string locked = "Tài khoản đã bị khoá tới 14:30 05/12/2026. Lý do: thử";
+            foreach (bool kick in new[] { true, false })
+            {
+                using (var server = new FakeServer(async s =>
+                {
+                    await ReadFrame(s, new FrameDecoder(), new Queue<Frame>());
+                    await Write(s, Opcodes.S2C.Welcome, Welcome("Thử"));
+                    if (kick) await Write(s, Opcodes.S2C.Kicked, new PacketWriter().Str(locked).ToArray());
+                    await s.FlushAsync();
+                }))
+                using (var net = new NetClient(server.Uri))
+                {
+                    string closed = null;
+                    net.Closed += r => closed = r;
+                    Assert.IsTrue(Run(net.EnsureConnectedAsync()));
+                    DateTime until = DateTime.UtcNow + Wait;
+                    while (closed == null && DateTime.UtcNow < until)
+                    {
+                        net.Pump();
+                        Thread.Sleep(5);
+                    }
+                    Assert.IsNotNull(closed, kick ? "bị đẩy" : "server đóng");
+                    Assert.AreEqual(kick, net.ByServer);
+                    if (kick) Assert.AreEqual(locked, closed);
+                    net.Disconnect();
+                    Assert.IsFalse(net.ByServer, "đóng từ phía client thì xoá cờ");
+                }
+            }
+        }
+
         [Test]
         public void ASilentServerTimesOut()
         {

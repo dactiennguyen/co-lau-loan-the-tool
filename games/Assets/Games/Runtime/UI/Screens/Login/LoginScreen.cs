@@ -44,8 +44,7 @@ namespace Games.UI.Screens
         public override void OnShow()
         {
             NetModeSwitch.Refresh(Root, App);
-            string notice = App.TakeNotice();
-            Say(_message, notice ?? "");
+            Tell(App.TakeNotice(out bool box), box);
             _password.text = "";
             if (AppPrefs.Remember)
             {
@@ -82,7 +81,7 @@ namespace Games.UI.Screens
                 AuthResult r = await App.Auth.Login(_username.text, _password.text);
                 if (!r.Ok)
                 {
-                    Say(_message, r.Error);
+                    Tell(r.Error, false);
                     Focus(_password);
                     return;
                 }
@@ -98,6 +97,21 @@ namespace Games.UI.Screens
                 SetBusy(false);
             }
         }
+
+        /// <summary>
+        /// Báo lỗi: dòng chữ đỏ dưới ô nhập; câu server đẩy ra (<paramref name="box"/>) hay câu dài quá dòng (tài khoản bị khoá
+        /// kèm lý do tới 200 ký tự) thì hộp thông báo (<see cref="LoginScreenSpec.NoticeTitle"/>).
+        /// </summary>
+        void Tell(string text, bool box)
+        {
+            Say(_message, text ?? "");
+            if (string.IsNullOrEmpty(text) || !box && Fits(_message)) return;
+            Say(_message, "");
+            Notice(LoginScreenSpec.NoticeTitle, text);
+        }
+
+        /// <summary>Chữ đang có vừa khung của dòng (không tràn xuống dưới).</summary>
+        static bool Fits(Text t) => t.preferredHeight <= t.rectTransform.rect.height + 0.5f;
 
         /// <summary>Bận: hộp chờ không chữ, chỉ vòng quay (như game gốc khi bấm Đăng nhập lúc đã nối server), tới khi có trả lời
         /// hay đã vào game.</summary>

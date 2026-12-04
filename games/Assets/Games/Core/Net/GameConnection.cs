@@ -63,6 +63,10 @@ namespace Games.Core.Net
         public int ServerVersion { get; private set; }
         public string CloseReason { get; private set; }
 
+        /// <summary>Server đóng kết nối bằng gói Kicked hay Error (khoá tài khoản, vào game ở nơi khác, quản trị viên):
+        /// <see cref="CloseReason"/> là nguyên câu của server.</summary>
+        public bool ByServer { get; private set; }
+
         /// <summary>Gọi một lần khi kết nối đóng, trên luồng nền: Unity chỉ nên ghi cờ ở đây, xử lý trong luồng chính.</summary>
         public event Action<string> Closed;
 
@@ -186,7 +190,10 @@ namespace Games.Core.Net
                     {
                         if (f.Opcode == Opcodes.S2C.Pong) Meter.Received(NowMs);
                         if (f.Opcode == Opcodes.S2C.Error || f.Opcode == Opcodes.S2C.Kicked)
+                        {
                             CloseReason = SafeReason(f);
+                            ByServer = true;
+                        }
                         _inbox.Enqueue(f);
                     }
                 }
