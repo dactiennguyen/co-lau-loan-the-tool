@@ -13,7 +13,7 @@ namespace Games.Tests
         static readonly string[] Keys =
         {
             "cllt.sound_on", "cllt.sound_music", "cllt.sound_effects", "cllt.sound_volume", "cllt.crit_vibrate", "cllt.notice_scale",
-            "cllt.board_scale", "cllt.character_scale",
+            "cllt.board_scale", "cllt.character_scale", "cllt.auto_keep_awake", "cllt.power_saver_delay",
         };
         readonly string[] _kept = new string[Keys.Length];
 
@@ -111,6 +111,17 @@ namespace Games.Tests
                 Assert.IsTrue(HudPrefs.CritVibrate, "cùng tệp với ô rung máy trong trận");
                 Press(root.transform, "Notice Minus");
                 Assert.AreEqual(90, HudPrefs.NoticeScale);
+                Assert.IsTrue(HudPrefs.KeepScreenOnInAuto, "mặc định giữ màn hình sáng khi tự động");
+                Press(root.transform, "Check Giữ màn hình sáng khi tự động");
+                Assert.IsFalse(HudPrefs.KeepScreenOnInAuto);
+                Assert.AreEqual(1, HudPrefs.PowerSaverDelay, "mặc định 1 phút");
+                Press(root.transform, "5 phút Tap");
+                Assert.AreEqual(3, HudPrefs.PowerSaverDelay);
+                Press(root.transform, "Tắt Tap");
+                Assert.AreEqual(0, HudPrefs.PowerSaverDelay);
+                Text id = Find<Text>(root.transform, "ID nhân vật");
+                Text saverRow = Find<Text>(root.transform, "Màn treo máy");
+                Assert.Less(id.rectTransform.anchoredPosition.y, saverRow.rectTransform.anchoredPosition.y, "TÀI KHOẢN dời xuống dưới TREO MÁY");
                 HudPrefs.BoardScale = 70;
                 Press(root.transform, "Mặc định");
                 Assert.AreEqual(100, HudPrefs.NoticeScale);

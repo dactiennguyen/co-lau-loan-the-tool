@@ -93,6 +93,21 @@ namespace Games.UI.Screens
             set => Set("sound_volume", Games.Core.Sound.SoundLevels.ClampVolume(value).ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
+        // docs/app/auto-power-saver.md: mục TREO MÁY của Cài đặt (bản làm lại tự thiết kế).
+        public static bool KeepScreenOnInAuto
+        {
+            get => Get("auto_keep_awake", Games.Core.AutoFarm.PowerSaverSpec.DefaultKeepScreenOn ? "on" : "off") == "on";
+            set => Set("auto_keep_awake", value ? "on" : "off");
+        }
+
+        /// <summary>Chỉ số trong <see cref="Games.Core.AutoFarm.PowerSaverSpec.DelayChoices"/>.</summary>
+        public static int PowerSaverDelay
+        {
+            get => int.TryParse(Get("power_saver_delay", ""), out int v) && v >= 0 && v < Games.Core.AutoFarm.PowerSaverSpec.DelayChoices.Count
+                ? v : Games.Core.AutoFarm.PowerSaverSpec.DefaultDelayIndex;
+            set => Set("power_saver_delay", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         /// <summary>Hệ số tiếng hiệu ứng lúc này (<see cref="Games.Core.Sound.SoundLevels.Effects"/>).</summary>
         public static float EffectsLevel => Games.Core.Sound.SoundLevels.Effects(SoundOn, EffectsOn, Volume);
 

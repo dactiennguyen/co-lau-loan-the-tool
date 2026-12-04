@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.AutoFarm;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -108,6 +109,17 @@ namespace Games.UI.Screens
             SliderRow(c, "Volume", SetSpec.Slider.Volume, SetSpec.Slider.VolumeMin, SetSpec.Slider.VolumeMax, HudPrefs.Volume, v => HudPrefs.Volume = v);
             Sec(L.T("settings.section.notice"), SetSpec.RowY.NoticeSection);
             Check(L.T("settings.notice.boss"), true, SetSpec.Check.BossNotice, null);
+            // docs/app/auto-power-saver.md: giữ màn hình sáng và màn treo máy khi tự động (bản làm lại tự thiết kế).
+            Sec(L.T("settings.section.idle"), SetSpec.RowY.IdleSection);
+            Check(L.T("settings.idle.keep_awake"), HudPrefs.KeepScreenOnInAuto, SetSpec.Check.KeepAwake, v => HudPrefs.KeepScreenOnInAuto = v);
+            Row(L.T("settings.row.power_saver"), SetSpec.RowY.PowerSaver);
+            var saverOptions = new string[PowerSaverSpec.DelayChoices.Count];
+            for (int i = 0; i < saverOptions.Length; i++)
+            {
+                int seconds = PowerSaverSpec.DelayChoices[i];
+                saverOptions[i] = seconds == 0 ? L.T("settings.idle.off") : L.F("settings.idle.minutes", ("minutes", seconds / 60));
+            }
+            Segments(c, "PowerSaver", saverOptions, HudPrefs.PowerSaverDelay, SetSpec.PowerSaverSegments, i => HudPrefs.PowerSaverDelay = i);
             Sec(L.T("settings.section.account"), SetSpec.RowY.AccountSection);
             HudState s = _hud.State;
             Row(L.T("settings.row.character_id"), SetSpec.RowY.Id);

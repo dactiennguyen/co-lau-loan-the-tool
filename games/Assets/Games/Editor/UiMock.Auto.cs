@@ -20,6 +20,7 @@ namespace Games.EditorTools
         public static readonly string[] AutoScreens =
         {
             "hud-auto-running", "hud-auto-paused", "hud-auto-battle", "hud-auto-window-running", "hud-auto-window-paused", "hud-auto-window-free",
+            "hud-auto-saver",
         };
 
         /// <summary>Giờ giả: còn 1:02:03, đã dùng 0:30:00 / 1:00:00 miễn phí (mock <c>hud-auto-window-free</c>), không miễn phí ở các mock khác.</summary>
@@ -98,6 +99,27 @@ namespace Games.EditorTools
             });
         }
 
+        /// <summary>Màn treo máy (docs/app/auto-power-saver.md): đang tự động, đã đánh 12 trận thua 1, quá thời gian không chạm.</summary>
+        static void PowerSaverMock(GameApp app)
+        {
+            AutoFarmController farm = app.AutoFarm;
+            long now = GameClock.UtcNowMs;
+            for (int i = 0; i < 12; i++)
+            {
+                farm.Phase = AutoFarmPhase.Seeking;
+                farm.EnteredBattle();
+                farm.LeftBattle(i == 4, now);
+            }
+            farm.Phase = AutoFarmPhase.Seeking;
+            app.PowerSaver.Tick(0, now, false);
+            app.PowerSaver.Tick(0, now + 3_600_000, false);
+            AfterShot.Add(() =>
+            {
+                app.PowerSaver.Unlock();
+                app.PowerSaver.Tick(0, now, false);
+            });
+        }
+
         static async Task<bool> AutoAt(GameApp app, LocalAuthService auth, string name)
         {
             if (name == "hud-auto-battle")
@@ -123,6 +145,7 @@ namespace Games.EditorTools
             AutoClockMock(app, !paused, name.EndsWith("free"));
             AutoRunning(app, paused ? AutoFarmPhase.Paused : AutoFarmPhase.Seeking, screen.View != null ? screen.View.Map.id : -1);
             hud.AutoBar.Refresh();
+            if (name == "hud-auto-saver") PowerSaverMock(app);
             if (name.StartsWith("hud-auto-window"))
             {
                 hud.Open("auto");

@@ -178,6 +178,13 @@
     "pieces": {
       "chosen": "Đang chọn: {name} (hạng {rank})."
     },
+    "saver": {
+      "fights": "Đã đánh {fights} trận, thua {losses}",
+      "hint": "Vuốt ngang để mở khoá",
+      "stopped": "Đã dừng tự động",
+      "stopped_reason": "Đã dừng tự động: {reason}",
+      "title": "Đang treo máy"
+    },
     "status": {
       "buy": "Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.",
       "free": "Miễn phí hôm nay: {used} / {max} (đặt lại lúc 0:00)",
@@ -1052,6 +1059,11 @@
     "check": {
       "weapon_fx": "Hiệu ứng vũ khí người khác"
     },
+    "idle": {
+      "keep_awake": "Giữ màn hình sáng khi tự động",
+      "minutes": "{minutes} phút",
+      "off": "Tắt"
+    },
     "move": {
       "dpad": "4 nút",
       "joystick": "Joystick"
@@ -1071,6 +1083,7 @@
       "character_id": "ID nhân vật",
       "move": "Di chuyển",
       "orientation": "Hướng",
+      "power_saver": "Màn treo máy",
       "time": "Thời gian",
       "volume": "Âm lượng"
     },
@@ -1078,6 +1091,7 @@
       "account": "TÀI KHOẢN",
       "battle": "TRẬN ĐẤU",
       "control": "ĐIỀU KHIỂN",
+      "idle": "TREO MÁY",
       "notice": "THÔNG BÁO",
       "scene": "KHUNG CẢNH",
       "screen": "MÀN HÌNH",

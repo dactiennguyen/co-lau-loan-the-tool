@@ -820,7 +820,7 @@ giá trị chỉ đo được trên ảnh. Công cụ (thư mục session, chép
   - Nhãn chelthm14 `0b1b59`.
   - Mốc thanh trượt ("50 %", "tối đa 120 %") regular14 `5a6a80`.
   - Chữ ô chọn chelthmbd16, nhưng ô đang chọn trông nâu đậm trên ảnh nên giữ 3a2400 [Đo ảnh].
-  - Game 1.1.2 có thêm các dòng "Chữ thông báo", "Rung máy khi chí mạng" và mục "TỰ ĐỘNG"; remake có "Chữ thông báo", "Rung máy" (`SettingsWindow`, rà 03/12); mục "TỰ ĐỘNG" bỏ từ 04/12 theo ý người dùng, chỉ chỉnh trong cửa sổ Tự động ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại) dòng 10), các dòng sau dời lên 213.
+  - Game 1.1.2 có thêm các dòng "Chữ thông báo", "Rung máy khi chí mạng" và mục "TỰ ĐỘNG"; remake có "Chữ thông báo", "Rung máy" (`SettingsWindow`, rà 03/12); mục "TỰ ĐỘNG" bỏ từ 04/12 theo ý người dùng, chỉ chỉnh trong cửa sổ Tự động ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại) dòng 10), các dòng sau dời lên 213. Bản làm lại thêm mục "TREO MÁY" trước TÀI KHOẢN (TÀI KHOẢN dời xuống 102, [auto-power-saver](auto-power-saver.md)).
 - **Bản đồ thế giới:**
   - Bản 1.1.2 là màn scene2d mới (Dialog `com.g.e.sqkm` chứa `com.g.h.sqby`) có hình bản đồ; chi tiết ở mục
     [Bản đồ thế giới (đọc lúc chạy)](#bản-đồ-thế-giới-đọc-lúc-chạy-3011).

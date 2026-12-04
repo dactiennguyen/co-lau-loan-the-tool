@@ -247,6 +247,32 @@ namespace Games.Tests.EditMode
         }
 
         [Test]
+        public void Fights_and_the_stop_reason_are_kept_for_the_power_saver()
+        {
+            _farm.Begin(Mobs(7), 5, 0);
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            for (int i = 0; i < 3; i++)
+            {
+                _farm.Phase = AutoFarmPhase.Seeking;
+                Assert.IsTrue(_farm.EnteredBattle());
+                _farm.LeftBattle(i == 0, 0);
+            }
+            Assert.AreEqual(3, _farm.Fights);
+            Assert.AreEqual(1, _farm.Losses);
+            Assert.IsNull(_farm.StopReason);
+            _farm.StopWith("Hết giờ", 0);
+            Assert.AreEqual("Hết giờ", _farm.StopReason);
+            Assert.AreEqual(3, _farm.Fights, "dừng rồi vẫn giữ số trận để màn treo máy hiện");
+            _farm.Begin(Mobs(7), 5, 0);
+            Assert.AreEqual(0, _farm.Fights, "lần chạy mới đếm lại");
+            Assert.IsNull(_farm.StopReason);
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            _farm.OnStatus(St(AutoMessages.Push, false, 0, text: "Đã hết giờ tự động"), 0);
+            Assert.IsFalse(_farm.Active);
+            Assert.AreEqual("Đã hết giờ tự động", _farm.StopReason, "server dừng: giữ lời của server");
+        }
+
+        [Test]
         public void Bar_taps_stop_resume_or_open_the_window()
         {
             _farm.Begin(Mobs(7), 5, 0);

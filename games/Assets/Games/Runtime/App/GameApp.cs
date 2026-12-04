@@ -39,6 +39,9 @@ namespace Games
         /// <summary>Nhạc nền theo màn (<see cref="ScreenRouter.Show{T}"/> đổi bài).</summary>
         public GameMusic Music { get; private set; }
 
+        /// <summary>Màn treo máy và giữ màn hình sáng khi tự động (docs/app/auto-power-saver.md).</summary>
+        public PowerSaverOverlay PowerSaver { get; private set; }
+
         readonly AutoLink _autoLink = new AutoLink();
 
         /// <summary>Ẩn nút đổi chế độ ở màn Đăng nhập (<see cref="NetModeSwitch"/>) khi chụp mock-ui, vì game gốc không có dòng này.</summary>
@@ -75,7 +78,9 @@ namespace Games
             AutoFarm = new AutoFarmController(_autoLink);
             Music = new GameMusic(gameObject);
             BuildServices(net);
-            Screens = new ScreenRouter(this, UiRoot.Build(transform));
+            RectTransform screens = UiRoot.Build(transform);
+            Screens = new ScreenRouter(this, screens);
+            PowerSaver = new PowerSaverOverlay(AutoFarm, screens.GetComponentInParent<Canvas>());
         }
 
         void BuildServices(NetConfig net)
@@ -102,6 +107,8 @@ namespace Games
             Screens.Tick();
             GameTicker.Main.Advance();
             Music.Tick(Time.unscaledDeltaTime);
+            // Sau màn bản đồ: khung mở khoá, màn bản đồ vẫn thấy màn treo máy đang hiện nên không tạm dừng tự động.
+            PowerSaver.Tick(Time.unscaledDeltaTime, GameClock.UtcNowMs, PowerSaverOverlay.InputThisFrame());
         }
 
         void OnDestroy() => Services?.Network?.Dispose();

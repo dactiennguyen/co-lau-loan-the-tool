@@ -19,7 +19,7 @@ namespace Games.EditorTools
         public static readonly string[] HudScreens =
         {
             "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
-            "hud-settings", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
+            "hud-settings", "hud-settings-idle", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
             "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-member", "hud-clan-activity", "hud-clan-members", "hud-clan-log", "hud-privilege", "hud-privilege-loading",
         };
@@ -95,6 +95,8 @@ namespace Games.EditorTools
             if (part == "world-empty") { s.ChatLines.Clear(); part = "world"; }
             if (part != null && (part.StartsWith("auto-mobs") || part == "auto-unlimited")) part = "auto";
             if (part == "auto-bottom-open") part = "auto-bottom";
+            bool settingsIdle = part == "settings-idle";
+            if (settingsIdle) part = "settings";
             if (part != null && part.StartsWith("worldmap-net"))
             {
                 MockWorldMapNet(s, c, part);
@@ -112,6 +114,8 @@ namespace Games.EditorTools
             }
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
             if (guideTopic != null) ClickDeep(FindDeep(screen.Root, "Topics"), guideTopic);
+            // docs/app/auto-power-saver.md#cài-đặt: cuộn xuống mục TREO MÁY.
+            if (settingsIdle) FindDeep(screen.Root, "Settings").GetComponentInChildren<UnityEngine.UI.ScrollRect>().verticalNormalizedPosition = 0.08f;
             if (lucky != null) LuckyAt(hud, lucky);
             if (_welfareToast != null)
             {

@@ -1,0 +1,111 @@
+using System.Collections.Generic;
+using Games.Core.AutoFarm;
+using Games.UI.Screens;
+using Games.UI.Specs;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Games.Tests
+{
+    // docs/app/auto-power-saver.md
+    public sealed class PowerSaverOverlayTests
+    {
+        static readonly string[] Keys = { "cllt.auto_keep_awake", "cllt.power_saver_delay" };
+        readonly string[] _kept = new string[Keys.Length];
+        GameObject _main;
+
+        [SetUp]
+        public void SetUp()
+        {
+            for (int i = 0; i < Keys.Length; i++)
+            {
+                _kept[i] = PlayerPrefs.HasKey(Keys[i]) ? PlayerPrefs.GetString(Keys[i]) : null;
+                PlayerPrefs.DeleteKey(Keys[i]);
+            }
+            _main = new GameObject("UI", typeof(RectTransform), typeof(Canvas));
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(_main);
+            GameObject saver = GameObject.Find("Power Saver");
+            if (saver != null) Object.DestroyImmediate(saver);
+            Application.targetFrameRate = AppSpec.TargetFrameRate;
+            Screen.sleepTimeout = SleepTimeout.SystemSetting;
+            for (int i = 0; i < Keys.Length; i++)
+                if (_kept[i] != null) PlayerPrefs.SetString(Keys[i], _kept[i]);
+                else PlayerPrefs.DeleteKey(Keys[i]);
+            PlayerPrefs.Save();
+        }
+
+        static AutoFarmController Running()
+        {
+            var farm = new AutoFarmController(new FakeAutoTransport());
+            farm.Begin(new AutoSettings { Mobs = new List<int> { 7 } }, 5, 0);
+            farm.OnStatus(new AutoStatus { Kind = AutoMessages.Start, Running = true, LeftMs = 3_723_000, Level = 10 }, 0);
+            Assert.AreEqual(AutoFarmPhase.Seeking, farm.Phase);
+            return farm;
+        }
+
+        [Test]
+        public void Covers_every_screen_after_a_minute_and_unlocks()
+        {
+            AutoFarmController farm = Running();
+            Canvas main = _main.GetComponent<Canvas>();
+            var overlay = new PowerSaverOverlay(farm, main);
+            overlay.Tick(1, 0, false);
+            Assert.IsFalse(overlay.Showing);
+            Assert.IsTrue(overlay.KeepAwake, "mặc định giữ màn hình sáng khi tự động");
+            overlay.Tick(1, 60_000, false);
+            Assert.IsTrue(overlay.Showing, "mặc định 1 phút không chạm");
+            Assert.IsFalse(main.enabled, "thôi vẽ canvas chính");
+            Assert.AreEqual(PowerSaverSpec.FrameRate, Application.targetFrameRate);
+            GameObject saver = GameObject.Find("Power Saver");
+            Assert.IsNotNull(saver);
+            Assert.Greater(saver.GetComponent<Canvas>().sortingOrder, main.sortingOrder);
+            Assert.AreEqual("Đang tự động - còn 1:01:03", Find(saver, "Status").text, "dòng giờ như thanh tự động, đã trôi 1 phút");
+
+            farm.Phase = AutoFarmPhase.Seeking;
+            Assert.IsTrue(farm.EnteredBattle());
+            farm.LeftBattle(true, 60_000);
+            overlay.Tick(1, 60_000, true);
+            Assert.IsTrue(overlay.Showing, "chạm không mở khoá");
+            Assert.AreEqual("Đã đánh 1 trận, thua 1", Find(saver, "Count").text);
+
+            farm.StopWith("Thua 1 trận", 60_000);
+            overlay.Tick(1, 60_000, false);
+            Assert.IsTrue(overlay.Showing);
+            Assert.IsFalse(overlay.KeepAwake, "dừng rồi thì để máy tự tắt màn");
+            Assert.AreEqual("Đã dừng tự động: Thua 1 trận", Find(saver, "Status").text);
+
+            overlay.Unlock();
+            overlay.Tick(1, 61_000, false);
+            Assert.IsFalse(overlay.Showing);
+            Assert.IsTrue(main.enabled);
+            Assert.AreEqual(AppSpec.TargetFrameRate, Application.targetFrameRate);
+            Assert.IsFalse(saver.activeSelf);
+        }
+
+        [Test]
+        public void Settings_turn_it_off()
+        {
+            HudPrefs.KeepScreenOnInAuto = false;
+            HudPrefs.PowerSaverDelay = 0;
+            var overlay = new PowerSaverOverlay(Running(), _main.GetComponent<Canvas>());
+            overlay.Tick(1, 0, false);
+            overlay.Tick(1, 3_600_000, false);
+            Assert.IsFalse(overlay.KeepAwake);
+            Assert.IsFalse(overlay.Showing);
+        }
+
+        static Text Find(GameObject root, string name)
+        {
+            foreach (Text t in root.GetComponentsInChildren<Text>(true))
+                if (t.name == name) return t;
+            Assert.Fail("không thấy " + name);
+            return null;
+        }
+    }
+}

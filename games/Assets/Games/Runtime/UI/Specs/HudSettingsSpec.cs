@@ -10,7 +10,9 @@ namespace Games.UI.Specs
         public static readonly Rect Body = new Rect(20, 50, 480, 370);
         // Bỏ mục "TỰ ĐỘNG" của game gốc (y 531…744, cao 213): mọi dòng từ ÂM THANH dời lên 213; game gốc nội dung 1112.
         public const float Removed = 213;
-        public const float ContentHeight = 1112 - Removed;
+        /// <summary>Mục "TREO MÁY" của bản làm lại (docs/app/auto-power-saver.md) chèn trước TÀI KHOẢN: các dòng TÀI KHOẢN dời xuống chừng này.</summary>
+        public const float IdleBlock = 102;
+        public const float ContentHeight = 1112 - Removed + IdleBlock;
 
         public const float LabelSize = 14, LabelH = 16;
 
@@ -38,6 +40,7 @@ namespace Games.UI.Specs
             public static readonly Vector2 Music = new Vector2(40, 800 - Removed);
             public static readonly Vector2 Effects = new Vector2(40, 836 - Removed);
             public static readonly Vector2 BossNotice = new Vector2(12, 946 - Removed);
+            public static readonly Vector2 KeepAwake = new Vector2(12, RowY.IdleSection + 20);
         }
 
         // docs/app/code-sources.md#runtimeuiscreensworldhudhudsettingswindowcs
@@ -49,7 +52,8 @@ namespace Games.UI.Specs
             public const float BattleSection = 260, Board = 292, Character = 345, Notice = 398;
             public const float SoundSection = 744 - Removed, Volume = 888 - Removed;
             public const float NoticeSection = 926 - Removed;
-            public const float AccountSection = 990 - Removed, Id = 1012 - Removed;
+            public const float IdleSection = 990 - Removed, PowerSaver = IdleSection + 68;
+            public const float AccountSection = 990 - Removed + IdleBlock, Id = 1012 - Removed + IdleBlock;
         }
 
         public static readonly Rect MoveSegments = new Rect(128, 20, 236, 34);
@@ -60,6 +64,7 @@ namespace Games.UI.Specs
         public static string RestartQuit => L.T("common.button.quit");
         public static string RestartCancel => L.T("common.button.cancel");
         public static readonly Rect TimeSegments = new Rect(12, 174, 468, 34);
+        public static readonly Rect PowerSaverSegments = new Rect(128, RowY.PowerSaver - 12, 300, 34);
 
         // docs/remake/portrait-mode.md#cửa-sổ: e.sqgr khi dọc (Frida P-settings.tw.log 03/12, stage 500×1068): khung 0,22 500×1018,
         // cuộn 20,72 460×938 (nội dung 1111), "Thời gian" 4 nút 110 rộng (448), Bảng ghép "tối đa 110 %" (ngang 120 %).
@@ -119,12 +124,12 @@ namespace Games.UI.Specs
         public static readonly Rect DefaultButton = new Rect(164, 445, 140, 36);
         /// <summary>"Mặc định": Bảng ghép, Nhân vật, Chữ thông báo về 100 % (như hộp cài đặt trong trận).</summary>
         public const int DefaultPercent = 100;
-        public static readonly Rect IdValue = new Rect(122, 1012 - Removed, 120, 16);
-        public static readonly Rect CopyRect = new Rect(198, 1010 - Removed, 20, 20);
-        public static readonly Rect BlockButton = new Rect(12, 1040 - Removed, 208, 32);
+        public static readonly Rect IdValue = new Rect(122, 1012 - Removed + IdleBlock, 120, 16);
+        public static readonly Rect CopyRect = new Rect(198, 1010 - Removed + IdleBlock, 20, 20);
+        public static readonly Rect BlockButton = new Rect(12, 1040 - Removed + IdleBlock, 208, 32);
         public const string Delete = "ui/x1/btn_red";
         public static readonly Vector4 DeleteSlice = new Vector4(14, 14, 14, 14);
-        public static readonly Rect DeleteRect = new Rect(12, 1080 - Removed, 156, 32);
+        public static readonly Rect DeleteRect = new Rect(12, 1080 - Removed + IdleBlock, 156, 32);
         public const float DeleteSize = 16;
 
         public const float SectionHeadSize = 14, SectionHeadX = 16.6f, SectionHeadW = 300, SectionHeadH = 18;

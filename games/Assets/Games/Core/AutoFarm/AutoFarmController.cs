@@ -39,6 +39,13 @@ namespace Games.Core.AutoFarm
         public int ChallengeFails;
         /// <summary>Số trận thua của lần chạy này (bấm Bắt đầu thì về 0; tạm dừng rồi chạy tiếp vẫn giữ).</summary>
         public int Losses { get; private set; }
+
+        /// <summary>Số trận tự động đã xong của lần chạy này (thắng, thua, huỷ), đếm như <see cref="Losses"/>.</summary>
+        public int Fights { get; private set; }
+
+        /// <summary>Lời của lần dừng gần nhất có lời (<see cref="StopWith"/>: hết giờ, thua đủ số trận, rời bản đồ…); bấm Bắt đầu
+        /// thì xoá. Màn treo máy hiện lời này khi tự động đã dừng.</summary>
+        public string? StopReason { get; private set; }
         readonly Dictionary<long, long> _skipUntil = new Dictionary<long, long>();
         long _missMob = -1;
         int _misses;
@@ -106,6 +113,8 @@ namespace Games.Core.AutoFarm
         public void Begin(AutoSettings s, int map, int zone)
         {
             Losses = 0;
+            Fights = 0;
+            StopReason = null;
             Send(s, map, zone);
         }
 
@@ -140,7 +149,11 @@ namespace Games.Core.AutoFarm
                 if (st.Code == AutoMessages.Ok && st.Running) Phase = AutoFarmPhase.Seeking;
                 else Stop(now);
             }
-            else if (st.Kind == AutoMessages.Push && Active && !Paused && !st.Running) Stop(now);
+            else if (st.Kind == AutoMessages.Push && Active && !Paused && !st.Running)
+            {
+                Stop(now);
+                StopReason = string.IsNullOrEmpty(st.Text) ? null : st.Text;
+            }
         }
 
         // docs/app/auto-fight-original.md#bấm-dừng
@@ -160,6 +173,7 @@ namespace Games.Core.AutoFarm
             bool was = Paused;
             Stop(now);
             if (!was) Post(AutoMessages.End(AutoMessages.StopNotice));
+            StopReason = string.IsNullOrEmpty(message) ? null : message;
             if (!string.IsNullOrEmpty(message)) _transport.Toast(message);
         }
 
@@ -247,6 +261,7 @@ namespace Games.Core.AutoFarm
         {
             if (!Busy) return;
             Phase = AutoFarmPhase.AfterBattle;
+            Fights++;
             if (!lost) return;
             Losses++;
             int limit = Running?.LossLimit ?? 0;

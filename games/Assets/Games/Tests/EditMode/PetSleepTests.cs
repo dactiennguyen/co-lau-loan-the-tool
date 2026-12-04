@@ -10,7 +10,7 @@ namespace Games.Tests
 {
     public class PetSleepTests
     {
-        static string Asset(string path) => Path.Combine(UnityEngine.Application.dataPath, "GameAssets", path);
+        static string Asset(string path) => Path.Combine("Assets", "GameAssets", path);
 
         static PetSheet Sheet(int id) => PetSheet.Parse(File.ReadAllText(Asset($"pets-wings/pet_{id}.pet.bytes")));
 

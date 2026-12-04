@@ -173,7 +173,9 @@ namespace Games.UI.Screens
         bool AutoFrame()
         {
             if (!AutoFarm.Active) return false;
-            if (!AutoFarm.Paused && !AutoFarm.Busy && PlayerTouched() && AutoFarm.Pause()) ReleaseAutoKeys();
+            // Màn treo máy nuốt mọi lần chạm; vuốt hay phím mở khoá không tạm dừng tự động: docs/app/auto-power-saver.md.
+            bool saver = App?.PowerSaver != null && App.PowerSaver.SwallowsInput;
+            if (!saver && !AutoFarm.Paused && !AutoFarm.Busy && PlayerTouched() && AutoFarm.Pause()) ReleaseAutoKeys();
             return AutoFarm.Phase == AutoFarmPhase.Seeking || AutoFarm.Phase == AutoFarmPhase.Challenging;
         }
 
