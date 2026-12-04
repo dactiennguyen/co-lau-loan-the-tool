@@ -55,12 +55,18 @@ namespace Games.UI.Screens
                     (MenuSpec.World, "Thế Giới", World),
                     (MenuSpec.Community, "Cộng đồng", Community),
                 }),
-                ("Thương quán", new (string, string, Action)[]
-                {
-                    (MenuSpec.Market, "Bảo Các", Market),
-                    (HudClusterSpec.Round.Topup, "Nạp Lượng", TopUp),
-                    (MenuSpec.Ranking, "BXH", Ranking),
-                }),
+                ("Thương quán", _hud.State.TopUpEnabled
+                    ? new (string, string, Action)[]
+                    {
+                        (MenuSpec.Market, "Bảo Các", Market),
+                        (HudClusterSpec.Round.Topup, "Nạp Lượng", TopUp),
+                        (MenuSpec.Ranking, "BXH", Ranking),
+                    }
+                    : new (string, string, Action)[]
+                    {
+                        (MenuSpec.Market, "Bảo Các", Market),
+                        (MenuSpec.Ranking, "BXH", Ranking),
+                    }),
                 ("Hệ thống", new (string, string, Action)[]
                 {
                     (MenuSpec.Guide, "Cẩm nang", Guide),

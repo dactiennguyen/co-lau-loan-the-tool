@@ -76,7 +76,10 @@ namespace Games.UI.Specs
             public static readonly Vector2 XuIcon = new Vector2(24, 23), XuLockIcon = new Vector2(26, 25), GoldIcon = new Vector2(33, 19);
             public const float IconDx = 6, ValueGap = 3, ValueDy = 6, ValueBox = 20, ValueSize = 16 * BatchScale;
             public const string Plus = "ui/btn_coin_plus";
-            public const float PlusSize = 24, PlusRight = 18, PlusRaise = 2, HitSize = 40, HitRight = 26, HitRaise = 10;
+            // Người dùng 04/12: ảnh + nằm gọn trong ô, cách mép phải bằng cách trên/dưới (4); gốc đặt tâm ở phải ô − 6 nên thò ra 6.
+            // Vùng chạm 40 cùng tâm với ảnh: đỉnh vùng chạm = ô − 4, ảnh = vùng chạm + 8.
+            public const float PlusSize = 24, HitSize = 40, PlusMargin = (BoxBatchH - PlusSize) / 2, PlusRight = PlusSize + PlusMargin;
+            public const float HitDy = (BoxBatchH - HitSize) / 2, PlusInHit = (HitSize - PlusSize) / 2, HitRight = PlusRight + PlusInHit;
         }
 
         public const float TabX = 385.0f, TabStep = 118 * BatchScale, TabY = 41.6f, TabW = 116 * BatchScale, TabH = 32 * BatchScale;

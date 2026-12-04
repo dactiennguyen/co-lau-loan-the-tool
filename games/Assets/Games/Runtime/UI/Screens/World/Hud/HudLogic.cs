@@ -33,6 +33,8 @@ namespace Games.UI.Screens
         }
 
         // docs/app/hud-windows.md#nút-nạp-ẩn
+        public static bool TopUpShown(HudState s) => s.TopUpEnabled && s.TopUpButton;
+
         public static float MailX(bool topupShown) => topupShown ? HudClusterSpec.Round.MailX : HudClusterSpec.Round.MailXNoTopup;
 
         public static Rect MailDot(bool topupShown) =>

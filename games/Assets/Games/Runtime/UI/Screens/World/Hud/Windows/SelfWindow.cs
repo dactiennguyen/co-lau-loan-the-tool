@@ -84,8 +84,8 @@ namespace Games.UI.Screens
                 _hud.LookChanged();
             });
 
-            Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, s.Xu, true);
-            Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, s.XuLock, true);
+            Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, s.Xu, s.TopUpEnabled);
+            Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, s.XuLock, s.TopUpEnabled);
             Money(f, "Luong", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 2, s.Luong, false);
 
             string[] names = { "Trang bị", "Chỉ số", "Kỹ năng" };
@@ -172,11 +172,12 @@ namespace Games.UI.Screens
             Label(f, name + " Value", Dots(value), p ? SelfPortrait.Money.ValueSize : SelfSpec.Money.ValueSize, Color.black, false,
                 TextAnchor.MiddleLeft, x + vx, y + SelfSpec.Money.ValueDy * k, w - vx, SelfSpec.Money.ValueBox * k);
             if (!plus) return;
-            float hitY = p ? y + SelfPortrait.Money.HitDy : y - SelfSpec.Money.HitRaise * k;
+            // Gốc ngang vẽ ảnh + cao hơn tâm ô 6 (đỉnh ô − 2) và thò ra mép phải 6; người dùng 04/12 muốn nằm gọn giữa ô.
+            float hitY = p ? y + SelfPortrait.Money.HitDy : y + SelfSpec.Money.HitDy * k;
             Image hit = HudUi.Img(f, name + " Plus Hit", "", x + w - SelfSpec.Money.HitRight * k, hitY,
                 SelfSpec.Money.HitSize * k, SelfSpec.Money.HitSize * k);
             hit.color = new Color(0, 0, 0, 0);
-            float plusY = p ? hitY + SelfPortrait.Money.PlusInHit : y - SelfSpec.Money.PlusRaise * k;
+            float plusY = p ? hitY + SelfPortrait.Money.PlusInHit : hitY + SelfSpec.Money.PlusInHit * k;
             Image img = HudUi.Img(f, name + " Plus", SelfSpec.Money.Plus, x + w - SelfSpec.Money.PlusRight * k, plusY,
                 SelfSpec.Money.PlusSize * k, SelfSpec.Money.PlusSize * k);
             img.raycastTarget = false;

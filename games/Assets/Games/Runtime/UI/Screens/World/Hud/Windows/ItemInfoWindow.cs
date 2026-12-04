@@ -117,8 +117,11 @@ namespace Games.UI.Screens
                     case ActionSpec.OpenFee.NoXuLock:
                         UiKit.Notice(_current.transform, ActionSpec.Open, ActionSpec.OpenFee.NoXuLockText);
                         break;
-                    case ActionSpec.OpenFee.NoXu:
+                    case ActionSpec.OpenFee.NoXu when s.TopUpEnabled:
                         Ask(ActionSpec.OpenFee.NoXuText, TopUp, ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
+                        break;
+                    case ActionSpec.OpenFee.NoXu:
+                        UiKit.Notice(_current.transform, ActionSpec.Open, ActionSpec.OpenFee.NoXuNoTopUpText);
                         break;
                     default:
                         SendOpen();

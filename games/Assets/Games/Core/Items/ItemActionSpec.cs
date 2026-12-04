@@ -25,6 +25,7 @@ namespace Games.Core.Items
             public const string Xu = "Xu", XuLock = "Xu khóa";
             public const string NoXuLockText = "Bạn không đủ Xu khóa để đập trứng";
             public const string NoXuText = "Bạn không đủ Xu để đập trứng, Bạn có muốn nạp không";
+            public const string NoXuNoTopUpText = "Bạn không đủ Xu để đập trứng";
             public const string Yes = "Có", No = "Không";
         }
 

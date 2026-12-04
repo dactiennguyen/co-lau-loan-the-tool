@@ -174,11 +174,12 @@ namespace Games.UI.Screens
             _zoneArrow.SetActive(s.ZoneArrow);
             if (_portrait) HudUi.Put(_zoneText.rectTransform, s.ZoneArrow ? Spec.Portrait.Zone.Text : Spec.Portrait.Zone.TextNoArrow);
             else HudUi.Put(_zoneText.rectTransform, s.ZoneArrow ? Spec.Zone.Text : Spec.Zone.TextNoArrow);
-            _topup.SetActive(s.TopUpButton);
+            bool topup = HudLogic.TopUpShown(s);
+            _topup.SetActive(topup);
             if (!_portrait)
             {
-                HudUi.Put(_mail, Edge.TR, HudLogic.MailX(s.TopUpButton), Spec.Round.Y, Spec.Round.Size, Spec.Round.Size);
-                HudUi.Put((RectTransform)_mailDot.transform, Edge.TR, HudLogic.MailDot(s.TopUpButton));
+                HudUi.Put(_mail, Edge.TR, HudLogic.MailX(topup), Spec.Round.Y, Spec.Round.Size, Spec.Round.Size);
+                HudUi.Put((RectTransform)_mailDot.transform, Edge.TR, HudLogic.MailDot(topup));
             }
             _mailDot.SetActive(s.MailDot);
             _welfareDot.SetActive(s.WelfareDot);
