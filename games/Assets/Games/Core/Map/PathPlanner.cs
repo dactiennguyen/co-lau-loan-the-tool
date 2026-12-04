@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using Games.Core.Controls;
 
 namespace Games.Core.Map
@@ -16,7 +17,7 @@ namespace Games.Core.Map
 
         /// <summary>Tìm trọn trong một lần gọi (test, đo). Trong game dùng <see cref="PathSearch"/> chia qua nhiều tick.
         /// null khi không tìm được trong <paramref name="maxNodes"/> chỗ nghỉ; <paramref name="failure"/> nói vì sao.</summary>
-        public static List<int> Plan(PlatformBody start, KeyFeed feed, Func<PlatformBody, bool> goal, float targetX, out string failure,
+        public static List<int>? Plan(PlatformBody start, KeyFeed feed, Func<PlatformBody, bool> goal, float targetX, out string failure,
             int maxNodes = PathPlannerSpec.MaxNodes)
         {
             var search = new PathSearch(start, feed, goal, targetX, maxNodes);
@@ -73,19 +74,19 @@ namespace Games.Core.Map
 
         sealed class Node
         {
-            public PlatformBody Body;
-            public KeyFeed Feed;
-            public Path Masks;
+            public PlatformBody Body = null!;
+            public KeyFeed Feed = null!;
+            public Path? Masks;
         }
 
         /// <summary>Chuỗi phím dạng danh sách liên kết ngược: mỗi chỗ nghỉ chỉ giữ phần thêm, không chép cả chuỗi.</summary>
         sealed class Path
         {
-            public readonly Path Parent;
+            public readonly Path? Parent;
             public readonly int[] Tail;
             public readonly int Count;
 
-            public Path(Path parent, int[] tail)
+            public Path(Path? parent, int[] tail)
             {
                 Parent = parent;
                 Tail = tail;
@@ -96,7 +97,7 @@ namespace Games.Core.Map
             {
                 var all = new int[Count];
                 int end = Count;
-                for (Path p = this; p != null; p = p.Parent)
+                for (Path? p = this; p != null; p = p.Parent)
                 {
                     end -= p.Tail.Length;
                     Array.Copy(p.Tail, 0, all, end, p.Tail.Length);
@@ -111,11 +112,11 @@ namespace Games.Core.Map
         readonly Dictionary<(int, int, bool), int> _seen = new Dictionary<(int, int, bool), int>();
         readonly MinHeap<Node> _queue = new MinHeap<Node>();
         readonly List<int> _scratch = new List<int>(PathPlannerSpec.SettleTicks + 64);
-        Node _current;
+        Node? _current;
         int _macro;
 
         public State Status { get; private set; } = State.Running;
-        public List<int> Result { get; private set; }
+        public List<int>? Result { get; private set; }
         public string Failure { get; private set; } = "";
         public int Expanded { get; private set; }
         /// <summary>Số lần <see cref="PlatformBody.Step()"/> trên bản sao (để đo).</summary>
@@ -146,7 +147,7 @@ namespace Games.Core.Map
             while (true)
             {
                 if (_current == null && !Next()) return Status;
-                int[][] macros = PathPlanner.Macros(_current.Body);
+                int[][] macros = PathPlanner.Macros(_current!.Body);
                 while (_macro < macros.Length)
                 {
                     Expand(_current, macros[_macro++]);
@@ -159,7 +160,7 @@ namespace Games.Core.Map
         /// <summary>Lấy chỗ nghỉ kế: tới đích thì xong; quá giới hạn hay hết chỗ thì hỏng.</summary>
         bool Next()
         {
-            while (_queue.TryDequeue(out Node node, out int cost))
+            while (_queue.TryDequeue(out Node? node, out int cost))
             {
                 PlatformBody b = node.Body;
                 if (!b.OnLadder && _goal(b))
@@ -209,7 +210,7 @@ namespace Games.Core.Map
             _queue.Enqueue(n, n.Masks.Count + h);
         }
 
-        static Node Make(PlatformBody b, KeyFeed feed, Path masks)
+        static Node Make(PlatformBody b, KeyFeed feed, Path? masks)
         {
             PlatformBody c = b.Clone();
             KeyFeed f = feed.Copy(code =>
@@ -251,7 +252,7 @@ namespace Games.Core.Map
             }
         }
 
-        public bool TryDequeue(out T item, out int key)
+        public bool TryDequeue([MaybeNullWhen(false)] out T item, out int key)
         {
             if (_heap.Count == 0)
             {

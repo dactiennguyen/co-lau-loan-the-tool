@@ -77,7 +77,7 @@ namespace Games.Core.Art
         static int Int(string line, string key) =>
             Field(line, key) is string v && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : 0;
 
-        static string Field(string line, string key)
+        static string? Field(string line, string key)
         {
             string k = " " + key + "=";
             int at = line.IndexOf(k, StringComparison.Ordinal);

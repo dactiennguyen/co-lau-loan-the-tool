@@ -64,7 +64,7 @@ namespace Games.Core.Auth
             return i < 0 ? "" : CharacterOptionSpec.ElementNames[i];
         }
 
-        public string Check(Appearance a)
+        public string? Check(Appearance a)
         {
             int gender = GenderOf(a);
             int[] picked = { a.gender, a.face, a.hair, a.skin, a.hairTint, a.element };

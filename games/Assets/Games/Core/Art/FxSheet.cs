@@ -53,7 +53,7 @@ namespace Games.Core.Art
         public FxFrame[] Frames = new FxFrame[0];
         public FxAction[] Actions = new FxAction[0];
 
-        public FxAction Action(int id)
+        public FxAction? Action(int id)
         {
             foreach (FxAction a in Actions)
                 if (a.Id == id) return a;

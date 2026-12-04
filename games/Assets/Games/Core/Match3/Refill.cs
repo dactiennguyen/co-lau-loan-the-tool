@@ -22,7 +22,7 @@ namespace Games.Core.Match3
         readonly double[] _cumulative;
         readonly double _fireShare;
 
-        public RandomRefill(Random rng, double[] weights = null, double fireShareOfSwords = Match3Spec.FireShareOfSwords)
+        public RandomRefill(Random rng, double[]? weights = null, double fireShareOfSwords = Match3Spec.FireShareOfSwords)
         {
             _rng = rng ?? new Random();
             weights ??= Match3Spec.EvenWeights.Copy();

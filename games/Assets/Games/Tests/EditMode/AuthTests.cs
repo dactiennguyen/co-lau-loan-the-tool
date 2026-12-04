@@ -68,7 +68,7 @@ namespace Games.Tests
         [TestCase("abcdef", "123456", "123456", "Nguyễn An", "nguyenan\n@gmail.com", "Địa chỉ Gmail không hợp lệ!")]
         public void Bad_registrations_are_refused_with_the_game_message(string u, string p, string c, string name, string email, string message)
         {
-            Assert.AreEqual(message, AccountRules.CheckRegister(Form(u, p, c, name, email), Today));
+            Assert.AreEqual(message, AccountErrorText.Of(AccountRules.CheckRegister(Form(u, p, c, name, email), Today)));
         }
 
         [TestCase("nguyenvanan@gmail.com")]
@@ -76,7 +76,7 @@ namespace Games.Tests
         [TestCase("an123456@gmail.com")]
         public void Gmail_addresses_are_accepted(string email)
         {
-            Assert.IsNull(AccountRules.CheckEmail(email));
+            Assert.AreEqual(AccountError.None, AccountRules.CheckEmail(email));
         }
 
         [Test]
@@ -105,23 +105,23 @@ namespace Games.Tests
         [Test]
         public void Lengths_follow_the_game()
         {
-            Assert.IsNull(AccountRules.CheckUsername(new string('a', 50)));
-            Assert.IsNotNull(AccountRules.CheckUsername(new string('a', 51)));
-            Assert.IsNull(AccountRules.CheckPassword(new string('x', 50)));
-            Assert.IsNotNull(AccountRules.CheckPassword(new string('x', 51)));
-            Assert.IsNull(AccountRules.CheckFullName("Lê Ý"));
-            Assert.IsNull(AccountRules.CheckFullName(new string('a', 100)));
-            Assert.IsNotNull(AccountRules.CheckFullName(new string('a', 101)));
+            Assert.AreEqual(AccountError.None, AccountRules.CheckUsername(new string('a', 50)));
+            Assert.AreNotEqual(AccountError.None, AccountRules.CheckUsername(new string('a', 51)));
+            Assert.AreEqual(AccountError.None, AccountRules.CheckPassword(new string('x', 50)));
+            Assert.AreNotEqual(AccountError.None, AccountRules.CheckPassword(new string('x', 51)));
+            Assert.AreEqual(AccountError.None, AccountRules.CheckFullName("Lê Ý"));
+            Assert.AreEqual(AccountError.None, AccountRules.CheckFullName(new string('a', 100)));
+            Assert.AreNotEqual(AccountError.None, AccountRules.CheckFullName(new string('a', 101)));
         }
 
         [Test]
         public void Birth_date_must_be_chosen_and_not_in_the_future()
         {
-            Assert.IsNull(AccountRules.CheckBirthDate(Today, Today));
-            Assert.IsNotNull(AccountRules.CheckBirthDate(null, Today));
-            Assert.IsNotNull(AccountRules.CheckBirthDate(Today.AddDays(1), Today));
-            Assert.IsNotNull(AccountRules.CheckBirthDate(new DateTime(1926, 1, 1), Today));
-            Assert.IsNull(AccountRules.CheckBirthDate(new DateTime(1927, 1, 1), Today));
+            Assert.AreEqual(AccountError.None, AccountRules.CheckBirthDate(Today, Today));
+            Assert.AreNotEqual(AccountError.None, AccountRules.CheckBirthDate(null, Today));
+            Assert.AreNotEqual(AccountError.None, AccountRules.CheckBirthDate(Today.AddDays(1), Today));
+            Assert.AreNotEqual(AccountError.None, AccountRules.CheckBirthDate(new DateTime(1926, 1, 1), Today));
+            Assert.AreEqual(AccountError.None, AccountRules.CheckBirthDate(new DateTime(1927, 1, 1), Today));
         }
 
         [Test]
@@ -141,7 +141,7 @@ namespace Games.Tests
         [TestCase("Lý Công Uẩn", null)]
         public void Character_names_follow_the_game(string name, string message)
         {
-            Assert.AreEqual(message, AccountRules.CheckCharacterName(name));
+            Assert.AreEqual(message, AccountErrorText.Of(AccountRules.CheckCharacterName(name)));
         }
 
         [Test]

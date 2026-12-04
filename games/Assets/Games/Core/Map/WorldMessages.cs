@@ -260,19 +260,19 @@ namespace Games.Core.Map
         /// Gộp QuestGoals vào các bước theo mã nhiệm vụ và chỉ số bước. Đích của một nhiệm vụ chỉ phụ thuộc bản định nghĩa nên
         /// gói goals tới trước hay sau Quests đều gộp được; nhiệm vụ hay bước không có trong goals thì Place = −1, Kind = 0.
         /// </summary>
-        public static void ApplyGoals(IReadOnlyList<QuestInfo> quests, IReadOnlyDictionary<uint, QuestStepInfo[]> goals)
+        public static void ApplyGoals(IReadOnlyList<QuestInfo> quests, IReadOnlyDictionary<uint, QuestStepInfo[]>? goals)
         {
             foreach (QuestInfo q in quests)
             {
-                QuestStepInfo[] g = null;
+                QuestStepInfo[]? g = null;
                 goals?.TryGetValue(q.Id, out g);
                 for (int j = 0; j < q.Steps.Count; j++)
                 {
                     QuestStepInfo s = q.Steps[j];
                     bool has = g != null && j < g.Length;
-                    s.Place = has ? g[j].Place : -1;
-                    s.Kind = has ? g[j].Kind : (byte)0;
-                    s.Target = has ? g[j].Target : QuestStepInfo.NoPlace;
+                    s.Place = has ? g![j].Place : -1;
+                    s.Kind = has ? g![j].Kind : (byte)0;
+                    s.Target = has ? g![j].Target : QuestStepInfo.NoPlace;
                 }
             }
         }

@@ -50,25 +50,25 @@ namespace Games.Core.Net
         readonly CancellationTokenSource _cts = new CancellationTokenSource();
         readonly object _gate = new object();
         readonly Stopwatch _clock = Stopwatch.StartNew();
-        Stream _stream;
+        Stream? _stream;
         int _pingNonce;
         volatile bool _inWorld;
         int _closed;
 
-        public GameConnection(ITransport transport = null) => _transport = transport ?? new TcpTransport();
+        public GameConnection(ITransport? transport = null) => _transport = transport ?? new TcpTransport();
 
         public ConnectionState State { get; private set; } = ConnectionState.Idle;
-        public ServerUri Uri { get; private set; }
-        public string ServerName { get; private set; }
+        public ServerUri? Uri { get; private set; }
+        public string? ServerName { get; private set; }
         public int ServerVersion { get; private set; }
-        public string CloseReason { get; private set; }
+        public string? CloseReason { get; private set; }
 
         /// <summary>Server đóng kết nối bằng gói Kicked hay Error (khoá tài khoản, vào game ở nơi khác, quản trị viên):
         /// <see cref="CloseReason"/> là nguyên câu của server.</summary>
         public bool ByServer { get; private set; }
 
         /// <summary>Gọi một lần khi kết nối đóng, trên luồng nền: Unity chỉ nên ghi cờ ở đây, xử lý trong luồng chính.</summary>
-        public event Action<string> Closed;
+        public event Action<string>? Closed;
 
         /// <summary>Đo Ping của kết nối này (mỗi kết nối một bộ, bắt đầu từ "chưa đo").</summary>
         public PingMeter Meter { get; } = new PingMeter();
@@ -161,7 +161,7 @@ namespace Games.Core.Net
             var buf = new byte[4096];
             while (frames.Count == 0)
             {
-                int n = await _stream.ReadAsync(buf, 0, buf.Length, ct).ConfigureAwait(false);
+                int n = await _stream!.ReadAsync(buf, 0, buf.Length, ct).ConfigureAwait(false);
                 if (n == 0) throw new IOException("Server đóng kết nối khi bắt tay");
                 decoder.Feed(buf, 0, n, frames);
             }
@@ -178,7 +178,7 @@ namespace Games.Core.Net
             {
                 while (!_cts.IsCancellationRequested)
                 {
-                    int n = await _stream.ReadAsync(buf, 0, buf.Length, _cts.Token).ConfigureAwait(false);
+                    int n = await _stream!.ReadAsync(buf, 0, buf.Length, _cts.Token).ConfigureAwait(false);
                     if (n == 0)
                     {
                         Close(CloseReason ?? "Server đã đóng kết nối");
@@ -228,7 +228,7 @@ namespace Games.Core.Net
             {
                 foreach (byte[] bytes in _outbox.GetConsumingEnumerable(_cts.Token))
                 {
-                    await _stream.WriteAsync(bytes, 0, bytes.Length, _cts.Token).ConfigureAwait(false);
+                    await _stream!.WriteAsync(bytes, 0, bytes.Length, _cts.Token).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)

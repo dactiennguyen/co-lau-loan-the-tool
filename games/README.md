@@ -444,7 +444,7 @@ Code đang được refactor theo [docs/remake/unity-refactor.md](../docs/remake
 
 ```text
 Assets/Games/
-  Core/                       C# thuần, noEngineReferences (không dùng UnityEngine)
+  Core/                       C# thuần, noEngineReferences (không dùng UnityEngine); bật nullable (csc.rsp)
     Common/                   Dùng chung nhiều nghiệp vụ: GameText, Palette, CharacterRecord (ngoại hình nhân vật)
     Net/                      Chỉ lớp mạng chung: NetClient, GameConnection, Transport, Frame, Packet, PacketRouter, Opcodes…
     Match3/  Ai/  Auth/  Skills/  Items/  Art/  Controls/
@@ -456,7 +456,7 @@ Assets/Games/
       Net/                    Gói trận và phiên trận Online: BattleMessages, RemoteBattle
     <Nghiệp vụ>/              AutoFarm, Character, Chat, Craft, Daily, Friends, GiftCode, Lucky, Mail, Market, Open, Pet,
                               Players, Privilege, Quest, Shop, Smith, Welfare: luật, <Tên>Spec (hằng số, số đo, còn cả chữ
-                              hiển thị tới giai đoạn F), <Tên>Messages, Remote<Tên>
+                              hiển thị tới giai đoạn F), <Tên>Messages, Remote<Tên>, <Tên>Error (enum lỗi + <Tên>ErrorText)
   Runtime/
     App/                      GameApp (điểm vào, App.Show<T>), Services, NetConfig, ScreenRouter
     UI/
@@ -501,7 +501,8 @@ Cấu trúc **đích** (code mới viết theo cấu trúc này ngay): [Cấu tr
 **Kiểu**
 
 - Trạng thái, chế độ, mã là `enum` (`BattleState`, `Element`, `Quality`), không phải `const int`. Giá trị enum giữ đúng số trên gói tin.
-- Lỗi là `enum <Tên>Error` (hay kết quả có kiểu), không phải câu tiếng Việt; câu chữ sinh ở UI từ khoá chữ.
+- Lỗi là `enum <Tên>Error` (hay kết quả có kiểu), không phải câu tiếng Việt; câu chữ sinh ở UI từ khoá chữ. Tới giai đoạn F: một hàm `<Tên>ErrorText.Of(lỗi)` duy nhất đổi lỗi thành câu (mẫu `SmithError`, `CraftError`, `AccountError`), tên thành viên ứng với khoá `<nghiệp vụ>.error.<tên>`.
+- `Core` bật nullable cho cả assembly (`Core/csc.rsp` `-nullable:enable` cho Unity, `<Nullable>enable</Nullable>` trong `dotnet/Core`): thứ có thể null ghi `T?`; không thêm `!` để lấp null thật. `!` chỉ dùng khi bất biến bảo đảm khác null (vd. trạng thái `Skill` luôn có `_active`), `= null!` cho trường DTO luôn được gán lúc tạo. Cảnh báo `CS86xx` mới trong Core là lỗi cần sửa.
 - Bảng hằng public dùng `IReadOnlyList<T>` / `IReadOnlyDictionary`, không để `static readonly T[]` (vẫn sửa được phần tử).
 
 **Chữ hiển thị (i18n)**

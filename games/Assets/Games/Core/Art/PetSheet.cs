@@ -45,11 +45,11 @@ namespace Games.Core.Art
 
         public bool Flies => Type == PetSpec.Sheet.FlyType;
 
-        public PetState Base() => BaseIndex >= 0 ? States[BaseIndex] : States.Count > 0 ? States[0] : null;
+        public PetState? Base() => BaseIndex >= 0 ? States[BaseIndex] : States.Count > 0 ? States[0] : null;
 
         public PetFrame? BaseFrame()
         {
-            PetState s = Base();
+            PetState? s = Base();
             if (s == null || s.Frames.Length == 0) return null;
             int f = s.Frames[0];
             return f >= 0 && f < Frames.Length ? Frames[f] : (PetFrame?)null;

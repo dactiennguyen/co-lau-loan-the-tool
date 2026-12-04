@@ -65,7 +65,7 @@ namespace Games.Core.Craft
         /// Công thức sẽ chế: trang bị và Băng Kiếm là công thức duy nhất; cánh theo mảnh đã đặt (Lông Vũ → Cánh Tiên, Vuốt Quỷ → Cánh
         /// Quỷ), chưa đặt mảnh thì null.
         /// </summary>
-        public CraftRecipe Recipe
+        public CraftRecipe? Recipe
         {
             get
             {
@@ -79,7 +79,7 @@ namespace Games.Core.Craft
         bool Placed(int slot) => Grid.Exists(p => p.Slot == slot);
 
         /// <summary>Món túi như tab Hành trang hiện: chồng đã đặt thì bỏ khỏi túi (<c>com.d.sqk.h</c> 0x245589c: <c>bag[ô] = null</c>).</summary>
-        public ItemStack Shown(int slot, ItemStack bag) => bag == null || Placed(slot) ? null : bag;
+        public ItemStack? Shown(int slot, ItemStack bag) => bag == null || Placed(slot) ? null : bag;
 
         /// <summary>Nguyên liệu này có trong công thức nào của cửa sổ, ở vị trí nào; −1 khi không có.</summary>
         int RoleOf(int itemId)
@@ -100,13 +100,13 @@ namespace Games.Core.Craft
         }
 
         /// <summary>Tổng số của các chồng mã này đã đặt (theo túi hiện tại); −1 khi chưa đặt chồng nào.</summary>
-        long PlacedQty(int itemId, Func<int, ItemStack> bagAt)
+        long PlacedQty(int itemId, Func<int, ItemStack?>? bagAt)
         {
             long n = -1;
             foreach (CraftPlaced p in Grid)
             {
                 if (p.ItemId != itemId) continue;
-                ItemStack it = bagAt?.Invoke(p.Slot);
+                ItemStack? it = bagAt?.Invoke(p.Slot);
                 n = Math.Max(n, 0) + (it != null && it.ItemId == p.ItemId ? it.Quantity : 0);
             }
             return n;
@@ -120,7 +120,7 @@ namespace Games.Core.Craft
         /// (Lông Vũ) hoặc Cánh Quỷ (Vuốt Quỷ): 50% thành công\nLông Vũ / Vuốt Quỷ: 0/1\n…\nThất bại mất …\nKim, Huyết khoá dùng trước, …";
         /// Băng Kiếm "Băng Kiếm: 100% thành công\nBăng Tâm: 2/20\n…\nKim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch".
         /// </summary>
-        public string Prompt(Func<uint, long> have, Func<int, ItemStack> bagAt = null)
+        public string Prompt(Func<uint, long>? have, Func<int, ItemStack?>? bagAt = null)
         {
             have ??= _ => 0;
             long Count(CraftRecipe r, int i)
@@ -163,7 +163,7 @@ namespace Games.Core.Craft
         static int Need(CraftRecipe r, int i) => i < r.Inputs.Count ? r.Inputs[i].Quantity : 0;
 
         /// <summary>Lời lúc mở cửa sổ: cửa sổ trống, số có = tổng mọi chồng trong túi (đo CR1).</summary>
-        public void Open(Func<uint, long> have)
+        public void Open(Func<uint, long>? have)
         {
             Text = Prompt(have);
             Ready = false;
@@ -171,7 +171,8 @@ namespace Games.Core.Craft
         }
 
         /// <summary>
-        /// Đặt cả chồng ở ô túi (nút Chọn). Trả lời từ chối (client tự kiểm vì server không giữ cửa sổ), null khi đã đặt. Đặt xong thì chữ và
+        /// Đặt cả chồng ở ô túi (nút Chọn). Trả lỗi (client tự kiểm vì server không giữ cửa sổ; chữ ở <see cref="CraftErrorText"/>),
+        /// <see cref="CraftError.None"/> khi đã đặt. Đặt xong thì chữ và
         /// cờ sẵn sàng tính lại như <c>s2c/92</c>.
         /// <list type="bullet">
         /// <item>Chồng cùng loại khi các chồng đã đặt đủ số: "Đã đủ nguyên liệu cần thiết\n" + chữ cửa sổ (đo CR1). Chưa đủ thì đặt thêm,
@@ -179,41 +180,41 @@ namespace Games.Core.Craft
         /// <item>Băng Tâm khi cả túi chưa đủ: "Cần 20 Băng Tâm (đang có 2)" và không đặt (đo CR1 lời; không đặt là project đặt).</item>
         /// </list>
         /// </summary>
-        public string Put(int slot, ItemStack bag, Func<int, ItemStack> bagAt, Func<uint, long> have, long xu, long xuLock = 0)
+        public CraftRefusal Put(int slot, ItemStack bag, Func<int, ItemStack?>? bagAt, Func<uint, long>? have, long xu, long xuLock = 0)
         {
-            if (bag == null) return SmithSpec.ItemChanged;
-            if (Placed(slot)) return CraftSpec.AlreadyPicked;
+            if (bag == null) return CraftError.ItemChanged;
+            if (Placed(slot)) return CraftError.AlreadyPicked;
             int role = RoleOf(bag.ItemId);
-            if (role < 0) return CraftSpec.NotSuitable;
+            if (role < 0) return CraftError.NotSuitable;
             int need = NeedOf(bag.ItemId);
             if (Grid.Exists(p => p.ItemId == bag.ItemId))
             {
-                if (PlacedQty(bag.ItemId, bagAt) >= need) return CraftSpec.Enough + "\n" + Text;
+                if (PlacedQty(bag.ItemId, bagAt) >= need) return CraftError.Enough;
             }
             else if (Grid.Exists(p => RoleOf(p.ItemId) == role))
             {
                 // Hai mảnh cánh cùng vai: chỉ một.
-                return CraftSpec.NotSuitable;
+                return CraftError.NotSuitable;
             }
             if (Kind == CraftKind.IceSword && role == 0)
             {
                 long all = have?.Invoke((uint)bag.ItemId) ?? bag.Quantity;
-                if (all < need) return CraftSpec.IceLack(need, _recipes[0].Inputs[0].Name, all);
+                if (all < need) return new CraftRefusal(CraftError.IceLack, need, _recipes[0].Inputs[0].Name, all);
             }
-            if (Grid.Count >= Slots) return CraftSpec.NotSuitable;
+            if (Grid.Count >= Slots) return CraftError.NotSuitable;
             Grid.Add(new CraftPlaced { Slot = slot, ItemId = bag.ItemId });
             Recompute(bagAt, have, xu, xuLock);
-            return null;
+            return CraftError.None;
         }
 
         /// <summary>Bỏ một chồng ra (nút Bỏ ra): về túi.</summary>
-        public void TakeOut(CraftPlaced p, Func<int, ItemStack> bagAt, Func<uint, long> have, long xu, long xuLock = 0)
+        public void TakeOut(CraftPlaced p, Func<int, ItemStack?>? bagAt, Func<uint, long>? have, long xu, long xuLock = 0)
         {
             if (p == null || !Grid.Remove(p)) return;
             Recompute(bagAt, have, xu, xuLock);
         }
 
-        void Recompute(Func<int, ItemStack> bagAt, Func<uint, long> have, long xu, long xuLock)
+        void Recompute(Func<int, ItemStack?>? bagAt, Func<uint, long>? have, long xu, long xuLock)
         {
             Text = Prompt(have, bagAt);
             Ready = IsReady(bagAt, xu, xuLock);
@@ -224,9 +225,9 @@ namespace Games.Core.Craft
         /// Sẵn sàng (thay cho cờ của <c>s2c/92</c>): mỗi nguyên liệu của công thức có các chồng đã đặt cộng lại đủ số và đủ phí. Bậc I trả
         /// được bằng Xu khóa hoặc Xu (mỗi loại đủ một mình, như server); Bậc II, III chỉ Xu.
         /// </summary>
-        public bool IsReady(Func<int, ItemStack> bagAt, long xu, long xuLock = 0)
+        public bool IsReady(Func<int, ItemStack?>? bagAt, long xu, long xuLock = 0)
         {
-            CraftRecipe r = Recipe;
+            CraftRecipe? r = Recipe;
             if (r == null) return false;
             ulong fee = r.Xu;
             bool paid = fee == 0 || (ulong)Math.Max(0, xu) >= fee || (r.XuKhoa && (ulong)Math.Max(0, xuLock) >= fee);
@@ -240,13 +241,13 @@ namespace Games.Core.Craft
         public bool StartLit => Grid.Count > 0;
 
         /// <summary>
-        /// Bấm Kết hợp (<c>sqad.e(11)</c>): "" thì không làm gì (lưới trống, nút tắt); <see cref="SmithSpec.NotEnough"/> khi chưa sẵn sàng
-        /// (<c>bq</c> = 0); null thì gửi.
+        /// Bấm Kết hợp (<c>sqad.e(11)</c>): <see cref="CraftError.NothingPlaced"/> thì không làm gì (lưới trống, nút tắt);
+        /// <see cref="CraftError.NotEnough"/> khi chưa sẵn sàng (<c>bq</c> = 0); <see cref="CraftError.None"/> thì gửi.
         /// </summary>
-        public string StartCheck()
+        public CraftError StartCheck()
         {
-            if (Grid.Count == 0) return "";
-            return Ready && Recipe != null ? null : SmithSpec.NotEnough;
+            if (Grid.Count == 0) return CraftError.NothingPlaced;
+            return Ready && Recipe != null ? CraftError.None : CraftError.NotEnough;
         }
 
         /// <summary>Kết quả (<c>s2c/93</c> → <c>sqk.a(B, Array)</c>): chữ "|2|Kết hợp thành công" / "|1|Kết hợp thất bại"; cờ sẵn sàng giữ nguyên.</summary>
@@ -261,7 +262,7 @@ namespace Games.Core.Craft
         /// Túi vừa đổi (server, sau một lần chế): lưới giữ các chồng còn lại như <c>br</c> = món của <c>s2c/93</c> (nguyên liệu còn lại);
         /// chồng đã hết hay ô đổi món thì bỏ, cờ sẵn sàng tính lại.
         /// </summary>
-        public void Sync(Func<int, ItemStack> bagAt, long xu, long xuLock = 0)
+        public void Sync(Func<int, ItemStack?>? bagAt, long xu, long xuLock = 0)
         {
             int n = Grid.RemoveAll(p => bagAt?.Invoke(p.Slot) is not ItemStack it || it.ItemId != p.ItemId);
             // Cờ sẵn sàng theo túi, tiền mới (server không giữ cửa sổ nên không có s2c/92 tính lại); chữ kết quả giữ nguyên.

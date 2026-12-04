@@ -63,7 +63,7 @@ namespace Games.Core.Battle.Net
         /// <summary>Bên đi tiếp (0, 1), <see cref="Over"/> khi hết trận.</summary>
         public int Next;
         /// <summary>Bàn mới khi hết nước đi (xếp lại), null khi không.</summary>
-        public short[] Reshuffled;
+        public short[]? Reshuffled;
         public uint Crc;
         /// <summary>Số thứ tự gói trận (docs/app/battle-screen.md#số-thứ-tự-gói-trận): nước, kỹ năng, bình kế tiếp gửi lại số này.</summary>
         public uint Seq;

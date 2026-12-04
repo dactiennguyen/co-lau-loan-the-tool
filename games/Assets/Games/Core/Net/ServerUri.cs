@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Games.Core.Net
 {
@@ -24,11 +25,11 @@ namespace Games.Core.Net
 
         public static ServerUri Parse(string text)
         {
-            if (!TryParse(text, out ServerUri uri, out string error)) throw new FormatException(error);
+            if (!TryParse(text, out ServerUri? uri, out string? error)) throw new FormatException(error);
             return uri;
         }
 
-        public static bool TryParse(string text, out ServerUri uri, out string error)
+        public static bool TryParse(string text, [NotNullWhen(true)] out ServerUri? uri, [NotNullWhen(false)] out string? error)
         {
             uri = null;
             error = null;

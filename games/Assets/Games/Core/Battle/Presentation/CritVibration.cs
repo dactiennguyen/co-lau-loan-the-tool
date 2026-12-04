@@ -7,7 +7,7 @@ namespace Games.Core.Battle.Presentation
     {
         int _tick = -1;
 
-        public event Action<int, int> Pulse;
+        public event Action<int, int>? Pulse;
 
         public bool Running => _tick >= 0;
 

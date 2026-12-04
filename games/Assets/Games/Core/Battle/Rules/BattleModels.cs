@@ -29,7 +29,7 @@ namespace Games.Core.Battle.Rules
         public int Iq;
         public int HpBonus;
         public FighterSkill[] Skills = new FighterSkill[0];
-        public CharacterRecord Look;
+        public CharacterRecord? Look;
 
         public bool PowerFull => PowerMax > 0 && Power >= PowerMax;
 
@@ -103,7 +103,7 @@ namespace Games.Core.Battle.Rules
         public int Side;
         public Move Move;
         public short[] Refill = new short[0];
-        public short[] Reshuffle;
+        public short[]? Reshuffle;
         public readonly List<UnitChange> Units = new List<UnitChange>();
         public int ColorFlag;
         public int Skill;
@@ -124,7 +124,7 @@ namespace Games.Core.Battle.Rules
         /// không có bàn, không có lượt; <c>BattleFlow</c> bỏ nước đang chờ và kết thúc ngay khi bàn đứng yên.</summary>
         public bool Aborted;
         public bool Won;
-        public BattleReward Reward;
+        public BattleReward? Reward;
         /// <summary>Bên đi tiếp theo gói server (chế độ Online, <c>RemoteBattle</c>); −1 khi không có (Offline, hết trận).</summary>
         public int NextSide = -1;
         /// <summary>CRC32 bàn của server sau nước này (gói BattleTurn/BattleCast, chế độ Online); null khi không có.</summary>

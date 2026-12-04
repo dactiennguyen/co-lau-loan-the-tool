@@ -11,10 +11,10 @@ namespace Games.Core.Net
     {
         readonly Dictionary<int, List<Action<Frame>>> _handlers = new Dictionary<int, List<Action<Frame>>>();
 
-        public event Action<Frame> Unhandled;
+        public event Action<Frame>? Unhandled;
 
         /// <summary>Lỗi trong handler (gói sai bố cục…): không làm dừng các gói sau.</summary>
-        public event Action<Frame, Exception> Failed;
+        public event Action<Frame, Exception>? Failed;
 
         public IDisposable On(int opcode, Action<Frame> handler)
         {
@@ -47,8 +47,8 @@ namespace Games.Core.Net
 
         sealed class Subscription : IDisposable
         {
-            Action _undo;
-            public Subscription(Action undo) => _undo = undo;
+            Action? _undo;
+            public Subscription(Action? undo) => _undo = undo;
             public void Dispose()
             {
                 _undo?.Invoke();

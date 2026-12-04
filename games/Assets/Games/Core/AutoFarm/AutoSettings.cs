@@ -50,7 +50,7 @@ namespace Games.Core.AutoFarm
             PotionPct.ToString(CultureInfo.InvariantCulture), Level.ToString(CultureInfo.InvariantCulture), string.Join(",", PieceOrder));
 
         /// <summary>Đọc lại <see cref="Write"/>; chuỗi hỏng hay rỗng thì null.</summary>
-        public static AutoSettings Parse(string text)
+        public static AutoSettings? Parse(string text)
         {
             if (string.IsNullOrEmpty(text)) return null;
             string[] p = text.Split(';');

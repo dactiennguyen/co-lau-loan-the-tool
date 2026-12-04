@@ -39,7 +39,7 @@ namespace Games.Core.Open
         }
 
         /// <summary>Bảng phí mới nhất của server; null khi chưa nhận.</summary>
-        public IReadOnlyList<OpenFeeRow> Fees { get; private set; }
+        public IReadOnlyList<OpenFeeRow>? Fees { get; private set; }
 
         /// <summary>Lần đập gần nhất đã được; null khi chưa có.</summary>
         public OpenResultRow? Last { get; private set; }
@@ -47,8 +47,8 @@ namespace Games.Core.Open
         /// <summary>Đã gửi OpenItem, chưa có OpenResult hay Notice.</summary>
         public bool Waiting { get; private set; }
 
-        public event Action FeesChanged;
-        public event Action<OpenResultRow> Opened;
+        public event Action? FeesChanged;
+        public event Action<OpenResultRow>? Opened;
 
         /// <summary>Hỏi bảng phí (OpenFees rỗng).</summary>
         public bool RequestFees()

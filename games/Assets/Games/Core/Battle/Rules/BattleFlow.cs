@@ -44,14 +44,14 @@ namespace Games.Core.Battle.Rules
         readonly BattleStart _start;
         readonly Random _rng, _autoRng;
         readonly Queue<MoveResult> _results = new Queue<MoveResult>();
-        MoveResult _abort;
+        MoveResult? _abort;
         int _turnMs;
         bool _clockSet;
         // Đòn theo giờ tới khi kết quả nước của mình chưa áp: áp sau nước đó (kết quả nước mang HP tuyệt đối từ trước đòn).
-        MoveResult _heldBlow;
+        MoveResult? _heldBlow;
         Board _board;
         Move _move;
-        MoveResult _active, _pendingMob, _end;
+        MoveResult? _active, _pendingMob, _end;
         List<Wave> _waves = new List<Wave>();
         int _wave;
         int? _pendingTurn;
@@ -63,11 +63,11 @@ namespace Games.Core.Battle.Rules
         const int NoResult = int.MinValue;
         readonly IBattleAdvisor _advisor;
         readonly AutoPlayConfig _autoPlay;
-        Outcome _settled;
+        Outcome? _settled;
 
         /// <param name="advisor">thuật toán tự đánh của trận này (<c>Games.Core.Ai.AutoAi</c>), một đối tượng cho một trận.</param>
         /// <param name="autoPlay">cài đặt tự chơi (cửa sổ Tự động) dùng chung của phiên; null: cài đặt mặc định riêng của trận này.</param>
-        public BattleFlow(IBattleStage stage, BattleStart start, IBattleAdvisor advisor, Random rng = null, Random autoRng = null, AutoPlayConfig autoPlay = null)
+        public BattleFlow(IBattleStage stage, BattleStart start, IBattleAdvisor advisor, Random? rng = null, Random? autoRng = null, AutoPlayConfig? autoPlay = null)
         {
             _stage = stage;
             _advisor = advisor;
@@ -82,9 +82,9 @@ namespace Games.Core.Battle.Rules
             State = BattleState.Gone;
         }
 
-        public event Action<BattleState> Entered;
+        public event Action<BattleState>? Entered;
         /// <summary>Bàn của client sau một nước khác bàn server (CRC trong gói kết quả): (CRC server, CRC client).</summary>
-        public event Action<uint, uint> Desynced;
+        public event Action<uint, uint>? Desynced;
         public BattleState State { get; private set; }
         public int Kind { get; }
         public int Wait { get; private set; }
@@ -98,7 +98,7 @@ namespace Games.Core.Battle.Rules
         public bool AutoActive => Auto && !AutoStopped;
         public bool Ended { get; private set; }
         public bool Won { get; private set; }
-        public BattleReward Reward { get; private set; }
+        public BattleReward? Reward { get; private set; }
         public Board Board => _board;
         public int TurnMs => _turnMs;
         public int TurnElapsedMs => (Now - _turnStart) * BattleFlowSpec.TickMs;
@@ -369,7 +369,7 @@ namespace Games.Core.Battle.Rules
                     RunIdle();
                     break;
                 case BattleState.Skill:
-                    _waves = Match3.Rules.Settle(_board, new ListRefill(_active.Refill), _active.Fire ? null : _active.Cells).Waves;
+                    _waves = Match3.Rules.Settle(_board, new ListRefill(_active!.Refill), _active.Fire ? null : _active.Cells).Waves;
                     _wave = 0;
                     Change(BattleState.Clear);
                     break;
@@ -491,7 +491,7 @@ namespace Games.Core.Battle.Rules
         void TryEnd()
         {
             if (!_stage.FightersSettled) return;
-            Reward = _end.Reward;
+            Reward = _end!.Reward;
             _end = null;
             _stage.TakeEnd(Won);
             Change(BattleState.End);
@@ -525,7 +525,7 @@ namespace Games.Core.Battle.Rules
 
         void StartMobSwap()
         {
-            MoveResult r = _pendingMob;
+            MoveResult? r = _pendingMob;
             _pendingMob = null;
             if (r == null) return;
             _stage.MobCursor(r.Move);
@@ -678,7 +678,7 @@ namespace Games.Core.Battle.Rules
                     Wait = BattleFlowSpec.End.LeaveTicks;
                     break;
                 case BattleState.Skill:
-                    Wait = CastWait(_active.Skill, _stage.CastSkill(_active));
+                    Wait = CastWait(_active!.Skill, _stage.CastSkill(_active));
                     break;
             }
             Entered?.Invoke(s);

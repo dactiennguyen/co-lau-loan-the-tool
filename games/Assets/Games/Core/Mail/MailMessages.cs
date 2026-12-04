@@ -77,11 +77,12 @@ namespace Games.Core.Mail
         }
 
         /// <summary>MailSend 86: <c>str người nhận, str chủ đề, str nội dung, u8 n, n × {u8 ô túi, u16 số lượng}</c>.</summary>
-        public static byte[] MailSend(string to, string title, string body, IReadOnlyList<(int slot, int quantity)> items)
+        public static byte[] MailSend(string to, string title, string body, IReadOnlyList<(int slot, int quantity)>? items)
         {
             int n = items?.Count ?? 0;
             PacketWriter w = new PacketWriter().Str(to).Str(title).Str(body).U8(Math.Min(n, 255));
-            for (int i = 0; i < n && i < 255; i++) w.U8(items[i].slot).U16(items[i].quantity);
+            if (items != null)
+                for (int i = 0; i < n && i < 255; i++) w.U8(items[i].slot).U16(items[i].quantity);
             return w.ToArray();
         }
 

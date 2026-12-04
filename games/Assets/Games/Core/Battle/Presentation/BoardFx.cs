@@ -73,7 +73,7 @@ namespace Games.Core.Battle.Presentation
     // docs/app/battle-ui.md#bong-bóng-chat-commhsqch
     public sealed class BattleBubble
     {
-        public string Text { get; private set; }
+        public string? Text { get; private set; }
         public int Side { get; private set; }
         public int Left { get; private set; }
 

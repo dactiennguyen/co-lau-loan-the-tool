@@ -10,7 +10,7 @@ namespace Games.Core.Chat
     {
         readonly List<string> _queue = new List<string>();
 
-        public string Text { get; private set; }
+        public string? Text { get; private set; }
         public int Left { get; private set; }
         public int Queued => _queue.Count;
 

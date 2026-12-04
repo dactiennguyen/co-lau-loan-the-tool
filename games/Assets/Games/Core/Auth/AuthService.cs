@@ -22,19 +22,19 @@ namespace Games.Core.Auth
 
     public sealed class Session
     {
-        public string Username;
-        public string FullName;
-        public string Token;
+        public string Username = null!;
+        public string FullName = null!;
+        public string Token = null!;
         public DateTime StartedAt;
     }
 
     public sealed class AuthResult
     {
         public bool Ok;
-        public string Error;
-        public Session Session;
+        public string? Error;
+        public Session? Session;
 
-        public static AuthResult Fail(string error) => new AuthResult { Ok = false, Error = error };
+        public static AuthResult Fail(string? error) => new AuthResult { Ok = false, Error = error };
         public static AuthResult Success(Session s) => new AuthResult { Ok = true, Session = s };
     }
 
@@ -49,13 +49,13 @@ namespace Games.Core.Auth
         Task<AuthResult> Register(RegisterForm form);
         Task<AuthResult> Login(string username, string password);
         Task<List<CharacterRecord>> Characters(Session session);
-        Task<string> CreateCharacter(Session session, CharacterRecord character);
+        Task<string?> CreateCharacter(Session session, CharacterRecord character);
     }
 
     public sealed class MemoryAccountStore : IAccountStore
     {
         readonly Dictionary<string, AccountRecord> _accounts = new Dictionary<string, AccountRecord>();
-        public AccountRecord Find(string username) => _accounts.TryGetValue(username, out AccountRecord a) ? a : null;
+        public AccountRecord? Find(string username) => _accounts.TryGetValue(username, out AccountRecord a) ? a : null;
         public void Save(AccountRecord account) => _accounts[account.username] = account;
     }
 
@@ -76,8 +76,8 @@ namespace Games.Core.Auth
         {
             await Wait();
             if (Relaxed) return AuthResult.Success(NewSession(FindOrCreate(form.Username, form)));
-            string error = AccountRules.CheckRegister(form, DateTime.Now);
-            if (error != null) return AuthResult.Fail(error);
+            AccountError error = AccountRules.CheckRegister(form, DateTime.Now);
+            if (error != AccountError.None) return AuthResult.Fail(AccountErrorText.Of(error));
             string u = AccountRules.Normalize(form.Username);
             if (_store.Find(u) != null) return AuthResult.Fail("Tên tài khoản đã có người dùng");
             byte[] salt = new byte[AuthSpec.SaltBytes];
@@ -86,7 +86,7 @@ namespace Games.Core.Auth
             {
                 username = u,
                 fullName = AccountRules.NormalizeFullName(form.FullName),
-                birthDate = form.BirthDate.Value.ToString(AccountSpec.DateFormat, System.Globalization.CultureInfo.InvariantCulture),
+                birthDate = form.BirthDate!.Value.ToString(AccountSpec.DateFormat, System.Globalization.CultureInfo.InvariantCulture),
                 email = AccountRules.NormalizeEmail(form.Email),
                 salt = Convert.ToBase64String(salt),
                 hash = Convert.ToBase64String(Hash(form.Password, salt, AuthSpec.Iterations)),
@@ -97,7 +97,7 @@ namespace Games.Core.Auth
             return AuthResult.Success(NewSession(account));
         }
 
-        AccountRecord FindOrCreate(string username, RegisterForm form)
+        AccountRecord FindOrCreate(string username, RegisterForm? form)
         {
             string u = AccountRules.Normalize(username);
             if (u.Length == 0) u = AuthSpec.TrialPrefix + DateTime.Now.ToString(AuthSpec.TrialTimeFormat);
@@ -139,7 +139,7 @@ namespace Games.Core.Auth
             return a == null ? new List<CharacterRecord>() : a.characters.ConvertAll(c => c.Clone());
         }
 
-        public async Task<string> CreateCharacter(Session session, CharacterRecord character)
+        public async Task<string?> CreateCharacter(Session session, CharacterRecord character)
         {
             await Wait();
             if (Relaxed)
@@ -148,8 +148,8 @@ namespace Games.Core.Auth
             }
             else
             {
-                string error = AccountRules.CheckCharacterName(character.name);
-                if (error != null) return error;
+                AccountError error = AccountRules.CheckCharacterName(character.name);
+                if (error != AccountError.None) return AccountErrorText.Of(error);
                 if (CharacterOptionSpec.ElementIds.IndexOf(character.element) < 0) return "Chưa chọn Hệ";
             }
             AccountRecord a = _store.Find(session.Username);

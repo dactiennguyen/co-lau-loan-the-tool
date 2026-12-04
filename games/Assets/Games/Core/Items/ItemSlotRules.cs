@@ -80,7 +80,7 @@ namespace Games.Core.Items
 
         public static string RepairAsk(string name, int hammers) => ItemActionSpec.RepairAsk + name + ItemActionSpec.RepairAskMid + hammers + ItemActionSpec.RepairAskEnd;
 
-        public static string BindAsk(string name, bool unlocked) => unlocked ? ItemActionSpec.BindAsk + name + ItemActionSpec.BindAskEnd : null;
+        public static string? BindAsk(string name, bool unlocked) => unlocked ? ItemActionSpec.BindAsk + name + ItemActionSpec.BindAskEnd : null;
 
         public static int OpenCheck(int fee, int currency, long xu, long xuLock)
         {

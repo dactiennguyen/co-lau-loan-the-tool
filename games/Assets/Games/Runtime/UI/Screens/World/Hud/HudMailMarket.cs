@@ -112,7 +112,8 @@ namespace Games.UI.Screens
 
         public string Send(HudState s, string to, string title, string body, IReadOnlyList<(int slot, int quantity)> items)
         {
-            if (MailMarketText.CheckSend(to, title, items) is string bad) return bad;
+            MailError bad = MailMarketText.CheckSend(to, title, items);
+            if (bad != MailError.None) return MailErrorText.Of(bad);
             if (s.Xu < MailMarketText.SendFee) return "Không đủ Xu để thực hiện";
             var sent = new HudState.SentMail { To = to.Trim(), Title = title.Trim(), Body = body ?? "", Time = "Vừa xong" };
             foreach ((int slot, int quantity) in items)

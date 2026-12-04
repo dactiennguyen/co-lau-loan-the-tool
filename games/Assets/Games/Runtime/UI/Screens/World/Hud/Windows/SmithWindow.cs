@@ -349,9 +349,9 @@ namespace Games.UI.Screens
         void SmithPut(int slot, ItemStack raw, int qty)
         {
             if (_smith == null) return;
-            if (!ReferenceEquals(SmithBagItem(slot), raw)) { HudToast(SmithSpec.ItemChanged); return; }
-            string error = _smith.Put(slot, raw, qty);
-            if (error != null) HudToast(error);
+            if (!ReferenceEquals(SmithBagItem(slot), raw)) { HudToast(SmithErrorText.Of(SmithError.ItemChanged)); return; }
+            SmithError error = _smith.Put(slot, raw, qty);
+            if (error != SmithError.None) HudToast(SmithErrorText.Of(error, _smith.GridSize));
             else SmithAsk();
             DrawSmith();
         }
@@ -382,9 +382,9 @@ namespace Games.UI.Screens
         void SmithBegin()
         {
             if (_smith == null) return;
-            string check = _smith.StartCheck();
-            if (check == "") return;
-            if (check != null) { HudToast(check); return; }
+            SmithError check = _smith.StartCheck();
+            if (check == SmithError.NothingPlaced) return;
+            if (check != SmithError.None) { HudToast(SmithErrorText.Of(check)); return; }
             if (_smithBusy != null) return;
             if (_smithService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
             _smithBusy = UiKit.Loading(_current.transform, _smith.BusyText);

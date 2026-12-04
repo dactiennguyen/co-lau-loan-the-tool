@@ -273,7 +273,7 @@ namespace Games.Core.Battle.Presentation
     // docs/app/battle-screen.md#chữ-nổi-sát-thương-hồi-máu
     public sealed class FighterText
     {
-        public string Key { get; private set; }
+        public string? Key { get; private set; }
         public int X { get; private set; }
         public int Y { get; private set; }
         public int Age { get; private set; } = -1;

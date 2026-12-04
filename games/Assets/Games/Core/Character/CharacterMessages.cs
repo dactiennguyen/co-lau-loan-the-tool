@@ -80,11 +80,11 @@ namespace Games.Core.Character
         }
 
         /// <summary>BagSlots (S2C 42): các ô vừa đổi; mỗi ô <c>u8 ô, u8 có đồ</c> [+ món]. null là ô vừa trống.</summary>
-        public static List<(int slot, ItemRow item)> BagSlots(byte[] payload)
+        public static List<(int slot, ItemRow? item)> BagSlots(byte[] payload)
         {
             var r = new PacketReader(payload);
             int n = r.U8();
-            var list = new List<(int, ItemRow)>(n);
+            var list = new List<(int, ItemRow?)>(n);
             for (int i = 0; i < n; i++)
             {
                 int slot = r.U8();

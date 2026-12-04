@@ -61,14 +61,14 @@ namespace Games.Core.Mail
         /// <summary>"Gửi thư cho X kèm N món, phí 1.000 Xu?" (N đếm số ô, không đếm số lượng) [Đo ML1].</summary>
         public static string SendAsk(string to, int slots, long fee = SendFee) => $"Gửi thư cho {to} kèm {slots} món, phí {Money(fee)} Xu?";
 
-        /// <summary>Kiểm tra trên máy trước khi gửi (server kiểm lại hết); null khi được.</summary>
-        public static string CheckSend(string to, string title, IReadOnlyList<(int slot, int quantity)> items)
+        /// <summary>Kiểm tra trên máy trước khi gửi (server kiểm lại hết); <see cref="MailError.None"/> khi được.</summary>
+        public static MailError CheckSend(string to, string title, IReadOnlyList<(int slot, int quantity)> items)
         {
-            if (string.IsNullOrWhiteSpace(to)) return NoRecipient;
-            if (string.IsNullOrWhiteSpace(title)) return NoTitle;
-            if (items == null || items.Count == 0) return NoItem;
-            if (items.Count > SendItemsMax) return TooMany;
-            return null;
+            if (string.IsNullOrWhiteSpace(to)) return MailError.NoRecipient;
+            if (string.IsNullOrWhiteSpace(title)) return MailError.NoTitle;
+            if (items == null || items.Count == 0) return MailError.NoItem;
+            if (items.Count > SendItemsMax) return MailError.TooMany;
+            return MailError.None;
         }
 
         // Chợ trời (14-npc.md: Mua, Đăng bán, Thu hồi).

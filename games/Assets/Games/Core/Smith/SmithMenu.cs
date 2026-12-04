@@ -51,7 +51,7 @@ namespace Games.Core.Smith
         };
 
         /// <summary>Menu con Offline của dòng <paramref name="id"/>; null khi dòng đó không có menu con.</summary>
-        public static IReadOnlyList<NpcRow> Sub(byte id) => id switch
+        public static IReadOnlyList<NpcRow>? Sub(byte id) => id switch
         {
             UpgradeMenu => Rows(UpgradeBase, SmithSpec.MenuUpgrade),
             FuseMenu => Rows(FuseBase, SmithSpec.MenuFuse),

@@ -15,10 +15,10 @@ namespace Games.Core.AutoFarm
     {
         public enum Outcome { Walking, InRange, Lost }
 
-        List<int> _masks;
+        List<int>? _masks;
         int _next, _since, _failures;
         long _target = -1;
-        PathSearch _search;
+        PathSearch? _search;
 
         public int Failures => _failures;
 
@@ -83,12 +83,12 @@ namespace Games.Core.AutoFarm
                 return Outcome.Walking;
             }
             bool same = _search.StartsAt(body);
-            List<int> found = _search.Result;
+            List<int>? found = _search.Result;
             _search = null;
             if (!same) return Outcome.Walking;
             _masks = found;
             _next = _since = 0;
-            if (_masks.Count == 0) _masks = null;
+            if (_masks!.Count == 0) _masks = null;
             return Outcome.Walking;
         }
     }

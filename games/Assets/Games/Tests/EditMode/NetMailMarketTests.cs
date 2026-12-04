@@ -221,11 +221,12 @@ namespace Games.Tests
             Assert.AreEqual("Thu hồi Thú cưng Slime về hành trang?", MailMarketText.CancelAsk("Thú cưng Slime"), "câu đo CT1");
 
             var one = new List<(int, int)> { (0, 1) };
-            Assert.AreEqual(MailMarketText.NoRecipient, MailMarketText.CheckSend(" ", "a", one));
-            Assert.AreEqual(MailMarketText.NoTitle, MailMarketText.CheckSend("b", "", one));
-            Assert.AreEqual(MailMarketText.NoItem, MailMarketText.CheckSend("b", "a", new List<(int, int)>()));
-            Assert.AreEqual(MailMarketText.TooMany, MailMarketText.CheckSend("b", "a", Enumerable.Range(0, 7).Select(i => (i, 1)).ToList()));
-            Assert.IsNull(MailMarketText.CheckSend("b", "a", one));
+            Assert.AreEqual(MailError.NoRecipient, MailMarketText.CheckSend(" ", "a", one));
+            Assert.AreEqual(MailError.NoTitle, MailMarketText.CheckSend("b", "", one));
+            Assert.AreEqual(MailError.NoItem, MailMarketText.CheckSend("b", "a", new List<(int, int)>()));
+            Assert.AreEqual(MailError.TooMany, MailMarketText.CheckSend("b", "a", Enumerable.Range(0, 7).Select(i => (i, 1)).ToList()));
+            Assert.AreEqual(MailError.None, MailMarketText.CheckSend("b", "a", one));
+            Assert.AreEqual(MailMarketText.TooMany, MailErrorText.Of(MailError.TooMany));
         }
 
         // ---- Server thật ----

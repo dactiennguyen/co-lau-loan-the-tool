@@ -31,7 +31,7 @@ namespace Games.Core.Battle.Net
         const int Idle = 0, Challenging = 1, Fighting = 2, Leaving = 3;
 
         readonly Func<int, byte[], bool> _send;
-        readonly Func<CharacterInfo> _info;
+        readonly Func<CharacterInfo?> _info;
         readonly List<(int at, Action run)> _due = new List<(int, Action)>();
         readonly Queue<MoveResult> _mob = new Queue<MoveResult>();
         readonly List<Action> _held = new List<Action>();
@@ -39,16 +39,16 @@ namespace Games.Core.Battle.Net
         /// <summary>Lượt thêm còn lại của bên đang đi, đếm như <c>Battle::bonus</c> của server (BattleItem không có byte bên đi tiếp).</summary>
         int _bonus;
         uint _seq;
-        string _rejectText;
+        string? _rejectText;
         bool _pending, _mobWanted, _rewardOpen;
-        BattleStartInfo _offer, _info0;
-        CharacterInfo _before;
-        MoveResult _final;
-        BattleReward _reward;
+        BattleStartInfo? _offer, _info0;
+        CharacterInfo? _before;
+        MoveResult? _final;
+        BattleReward? _reward;
 
-        public RemoteBattle(NetClient net, Func<CharacterInfo> info) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send, info) { }
+        public RemoteBattle(NetClient net, Func<CharacterInfo?>? info) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send, info) { }
 
-        public RemoteBattle(PacketRouter r, Func<int, byte[], bool> send, Func<CharacterInfo> info)
+        public RemoteBattle(PacketRouter r, Func<int, byte[], bool> send, Func<CharacterInfo?>? info)
         {
             _send = send ?? throw new ArgumentNullException(nameof(send));
             _info = info ?? (() => null);
@@ -64,20 +64,20 @@ namespace Games.Core.Battle.Net
         }
 
         /// <summary>Server mở trận: thông số gói BattleStart (chỉ số, bàn) đã đổi sang mô hình của client.</summary>
-        public event Action<BattleStart, BattleStartInfo> Started;
+        public event Action<BattleStart, BattleStartInfo>? Started;
         /// <summary>Lượt kế: true là lượt mình.</summary>
-        public event Action<bool> Turn;
-        public event Action<MoveResult> Moved;
+        public event Action<bool>? Turn;
+        public event Action<MoveResult>? Moved;
         /// <summary>Server từ chối lời thách đấu hay nước vừa gửi (lời Notice).</summary>
-        public event Action<string> Rejected;
+        public event Action<string?>? Rejected;
         /// <summary>Server tự mở trận khi client không thách đấu (tỷ thí với NPC sau TalkNpc, spawn 0). Gọi <see cref="Challenge"/> với
         /// spawn của trận để nhận.</summary>
-        public event Action<BattleStartInfo> Offered;
+        public event Action<BattleStartInfo>? Offered;
         /// <summary>Server bỏ lượt của mình (BattleSkip): thôi nhận nước ngay, lượt kế tới sau (docs/app/battle-screen.md#số-thứ-tự-gói-trận).</summary>
-        public event Action TurnLost;
+        public event Action? TurnLost;
 
         public bool InBattle => _state == Fighting || _state == Challenging;
-        public BattleStartInfo Current => _info0;
+        public BattleStartInfo? Current => _info0;
 
         /// <summary>Thách con quái <paramref name="spawn"/> (gói Mobs). Trận server đã mở sẵn (<see cref="Offered"/>) cùng spawn thì
         /// nhận luôn, không gửi gì.</summary>
@@ -90,9 +90,9 @@ namespace Games.Core.Battle.Net
             _before = _info();
             if (accept)
             {
-                BattleStartInfo s = _offer;
+                BattleStartInfo? s = _offer;
                 _offer = null;
-                Begin(s);
+                Begin(s!);
                 _held.AddRange(held);
                 return true;
             }
@@ -155,7 +155,7 @@ namespace Games.Core.Battle.Net
             _now++;
             if (_rejectAt >= 0 && _now >= _rejectAt)
             {
-                string text = _rejectText;
+                string? text = _rejectText;
                 bool waiting = _pending && _state == Fighting;
                 _rejectAt = -1;
                 _rejectText = null;
@@ -344,7 +344,7 @@ namespace Games.Core.Battle.Net
             bool won = e.Result == BattleEndInfo.Won;
             _reward = Reward(e, _before);
             _rewardOpen = true;
-            MoveResult last = _final;
+            MoveResult? last = _final;
             if (last == null)
                 foreach (MoveResult m in _mob)
                     if (m.End) last = m;
@@ -499,7 +499,7 @@ namespace Games.Core.Battle.Net
         /// Hộp kết quả: EXP, Xu của BattleEnd; chỉ số trước trận là CharacterInfo lúc thách đấu. Server tính EXP theo cấp (về 0 khi lên
         /// cấp, mốc là "EXP lên cấp"), nên chỉ có một mốc (0, EXP lên cấp). EXP bị trừ khi thua server không gửi.
         /// </summary>
-        public static BattleReward Reward(BattleEndInfo e, CharacterInfo before)
+        public static BattleReward Reward(BattleEndInfo e, CharacterInfo? before)
         {
             bool won = e.Result == BattleEndInfo.Won;
             var w = new BattleReward

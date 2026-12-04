@@ -19,76 +19,79 @@ namespace Games.Core.Auth
         static readonly Regex UsernamePattern = new Regex(AccountSpec.UsernamePattern);
         static readonly Regex GmailLocalPattern = new Regex(AccountSpec.GmailLocalPattern);
 
-        public static string Normalize(string username) => (username ?? "").Trim().ToLowerInvariant();
+        public static string Normalize(string? username) => (username ?? "").Trim().ToLowerInvariant();
 
-        public static string NormalizeFullName(string fullName) =>
+        public static string NormalizeFullName(string? fullName) =>
             Regex.Replace((fullName ?? "").Normalize(NormalizationForm.FormC).Trim(), @"\s+", " ");
 
-        public static string CheckUsername(string username)
+        public static AccountError CheckUsername(string username)
         {
             string u = Normalize(username);
-            if (u.Length < AccountSpec.UsernameMin || u.Length > AccountSpec.UsernameMax)
-                return $"Tên tài khoản từ {AccountSpec.UsernameMin} đến {AccountSpec.UsernameMax} ký tự!";
-            if (!UsernamePattern.IsMatch(u)) return "Tên tài khoản chỉ gồm chữ không dấu, số và dấu gạch dưới!";
-            return null;
+            if (u.Length < AccountSpec.UsernameMin || u.Length > AccountSpec.UsernameMax) return AccountError.UsernameLength;
+            if (!UsernamePattern.IsMatch(u)) return AccountError.UsernameChars;
+            return AccountError.None;
         }
 
-        public static string CheckPassword(string password)
+        public static AccountError CheckPassword(string password)
         {
             int n = (password ?? "").Length;
-            if (n < AccountSpec.PasswordMin || n > AccountSpec.PasswordMax) return $"Mật khẩu từ {AccountSpec.PasswordMin} đến {AccountSpec.PasswordMax} ký tự!";
-            return null;
+            if (n < AccountSpec.PasswordMin || n > AccountSpec.PasswordMax) return AccountError.PasswordLength;
+            return AccountError.None;
         }
 
-        public static string CheckConfirm(string password, string confirm) =>
-            password != confirm ? "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!" : null;
+        public static AccountError CheckConfirm(string password, string confirm) =>
+            password != confirm ? AccountError.ConfirmMismatch : AccountError.None;
 
-        public static string CheckFullName(string fullName)
+        public static AccountError CheckFullName(string fullName)
         {
             string n = NormalizeFullName(fullName);
-            if (n.Length == 0) return "Vui lòng nhập họ và tên!";
-            if (n.Length < AccountSpec.FullNameMin || n.Length > AccountSpec.FullNameMax)
-                return $"Họ và tên từ {AccountSpec.FullNameMin} đến {AccountSpec.FullNameMax} ký tự!";
-            return null;
+            if (n.Length == 0) return AccountError.FullNameEmpty;
+            if (n.Length < AccountSpec.FullNameMin || n.Length > AccountSpec.FullNameMax) return AccountError.FullNameLength;
+            return AccountError.None;
         }
 
-        public static string CheckBirthDate(DateTime? birthDate, DateTime today)
+        public static AccountError CheckBirthDate(DateTime? birthDate, DateTime today)
         {
-            if (birthDate == null) return "Vui lòng chọn ngày sinh!";
+            if (birthDate == null) return AccountError.BirthDateEmpty;
             DateTime d = birthDate.Value.Date;
-            if (d > today.Date) return "Ngày sinh không được sau hôm nay!";
-            if (d.Year <= today.Year - AccountSpec.BirthYears) return "Ngày sinh không hợp lệ!";
-            return null;
+            if (d > today.Date) return AccountError.BirthDateFuture;
+            if (d.Year <= today.Year - AccountSpec.BirthYears) return AccountError.BirthDateInvalid;
+            return AccountError.None;
         }
 
-        public static string NormalizeEmail(string email) => (email ?? "").Trim().ToLowerInvariant();
+        public static string NormalizeEmail(string? email) => (email ?? "").Trim().ToLowerInvariant();
 
-        public static string CheckEmail(string email)
+        public static AccountError CheckEmail(string email)
         {
             string e = NormalizeEmail(email);
-            if (e.Length == 0) return "Vui lòng nhập email!";
-            if (!e.EndsWith(AccountSpec.GmailDomain, StringComparison.Ordinal)) return "Chỉ nhận email Gmail (đuôi @gmail.com)!";
+            if (e.Length == 0) return AccountError.EmailEmpty;
+            if (!e.EndsWith(AccountSpec.GmailDomain, StringComparison.Ordinal)) return AccountError.EmailNotGmail;
             string local = e.Substring(0, e.Length - AccountSpec.GmailDomain.Length);
             if (local.Length < AccountSpec.GmailLocalMin || local.Length > AccountSpec.GmailLocalMax || !GmailLocalPattern.IsMatch(local))
-                return "Địa chỉ Gmail không hợp lệ!";
-            return null;
+                return AccountError.EmailInvalid;
+            return AccountError.None;
         }
 
-        public static string CheckRegister(RegisterForm f, DateTime today)
+        /// <summary>Lỗi đầu tiên theo thứ tự các ô của màn Đăng ký.</summary>
+        public static AccountError CheckRegister(RegisterForm f, DateTime today)
         {
-            return CheckUsername(f.Username) ?? CheckPassword(f.Password) ?? CheckConfirm(f.Password, f.Confirm) ??
-                   CheckFullName(f.FullName) ?? CheckBirthDate(f.BirthDate, today) ?? CheckEmail(f.Email);
+            AccountError e = CheckUsername(f.Username);
+            if (e == AccountError.None) e = CheckPassword(f.Password);
+            if (e == AccountError.None) e = CheckConfirm(f.Password, f.Confirm);
+            if (e == AccountError.None) e = CheckFullName(f.FullName);
+            if (e == AccountError.None) e = CheckBirthDate(f.BirthDate, today);
+            if (e == AccountError.None) e = CheckEmail(f.Email);
+            return e;
         }
 
-        public static string CheckCharacterName(string name)
+        public static AccountError CheckCharacterName(string name)
         {
             string n = (name ?? "").Trim();
-            if (n.Length == 0) return "Chưa nhập tên nhân vật";
-            if (n.Length < AccountSpec.CharacterMin || n.Length > AccountSpec.CharacterMax)
-                return $"Tên nhân vật từ {AccountSpec.CharacterMin} đến {AccountSpec.CharacterMax} ký tự!";
+            if (n.Length == 0) return AccountError.CharacterNameEmpty;
+            if (n.Length < AccountSpec.CharacterMin || n.Length > AccountSpec.CharacterMax) return AccountError.CharacterNameLength;
             foreach (char ch in n)
-                if (!char.IsLetterOrDigit(ch) && ch != ' ') return "Tên nhân vật chỉ gồm chữ, số và dấu cách!";
-            return null;
+                if (!char.IsLetterOrDigit(ch) && ch != ' ') return AccountError.CharacterNameChars;
+            return AccountError.None;
         }
     }
 }

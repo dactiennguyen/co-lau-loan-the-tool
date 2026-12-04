@@ -12,7 +12,7 @@ namespace Games.Core.Craft
     public interface ICraftService
     {
         /// <summary>Bảng công thức; null khi chưa có (Online: tới sau CraftList).</summary>
-        IReadOnlyList<CraftRecipe> Recipes { get; }
+        IReadOnlyList<CraftRecipe>? Recipes { get; }
 
         /// <summary>Hỏi bảng công thức nếu chưa có hay chưa hỏi; false khi không gửi được.</summary>
         bool EnsureRecipes();
@@ -46,7 +46,7 @@ namespace Games.Core.Craft
     {
         readonly Func<int, byte[], bool> _send;
         bool _asked, _listPending;
-        string _notice;
+        string? _notice;
         float _noticeAge;
 
         public RemoteCraft(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
@@ -83,13 +83,13 @@ namespace Games.Core.Craft
             });
         }
 
-        public IReadOnlyList<CraftRecipe> Recipes { get; private set; }
+        public IReadOnlyList<CraftRecipe>? Recipes { get; private set; }
         public bool Waiting { get; private set; }
 
-        public event Action RecipesChanged;
-        public event Action<CraftResultRow> Crafted;
-        public event Action<string> Refused;
-        public event Action<string> Said { add { } remove { } }
+        public event Action? RecipesChanged;
+        public event Action<CraftResultRow>? Crafted;
+        public event Action<string>? Refused;
+        public event Action<string>? Said { add { } remove { } }
 
         void Answered()
         {

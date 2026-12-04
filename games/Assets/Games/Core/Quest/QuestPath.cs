@@ -19,26 +19,26 @@ namespace Games.Core.Quest
         public int StepIndex { get; private set; } = -1;
         public int Failures { get; private set; }
 
-        List<int> _masks;
+        List<int>? _masks;
         int _next;
-        PathSearch _search;
+        PathSearch? _search;
 
         /// <summary>
         /// sqa.a(sqpo) 0x1a2c978 rồi sqe.a(ZZ, sqj) 0x1a6a83c: bước không tự tìm đường được (com.mh.b.sqz.a 0x1b52c5c sai) thì
-        /// trả "Bước này không tự tìm đường được" và không bắt đầu; được thì ghi mã nhiệm vụ, chỉ số bước (sqa.l, sqa.m), q = 0
-        /// và trả null. Remake mới đi được loại 1 (NPC); loại 2–4 còn mở (docs/app/quest-pathfind.md#còn-mở).
+        /// trả <see cref="QuestPathError.NotRoutable"/> ("Bước này không tự tìm đường được") và không bắt đầu; được thì ghi mã nhiệm vụ,
+        /// chỉ số bước (sqa.l, sqa.m), q = 0 và trả <see cref="QuestPathError.None"/>. Remake mới đi được loại 1 (NPC); loại 2–4 còn mở (docs/app/quest-pathfind.md#còn-mở).
         /// </summary>
-        public string Start(int kind, long target, int questId, int stepIndex)
+        public QuestPathError Start(int kind, long target, int questId, int stepIndex)
         {
             Stop();
-            if (kind != QuestPathSpec.KindNpc || target < 0) return QuestPathSpec.NotRoutable;
+            if (kind != QuestPathSpec.KindNpc || target < 0) return QuestPathError.NotRoutable;
             Active = true;
             Kind = kind;
             Target = target;
             QuestId = questId;
             StepIndex = stepIndex;
             Failures = 0;
-            return null;
+            return QuestPathError.None;
         }
 
         /// <summary>sqa.e() / sqa.g(): dừng, quên đường.</summary>
@@ -72,14 +72,14 @@ namespace Games.Core.Quest
 
         /// <summary>
         /// Một tick 40 ms (sqa.a(sqir) 0x1a393fc). <paramref name="mask"/> là bit cần ảo phải đưa vào <see cref="KeyFeed"/> trước
-        /// <see cref="PlatformBody.Step()"/>; <paramref name="message"/> là toast khi dừng (null: dừng im).
+        /// <see cref="PlatformBody.Step()"/>; <paramref name="error"/> là lý do khi dừng (<see cref="QuestPathError.None"/>: dừng im).
         /// </summary>
         public Outcome Tick(PlatformBody body, KeyFeed feed, IReadOnlyList<MapPlace> places, int questId, int stepIndex,
-            out int mask, out MapPlace npc, out string message)
+            out int mask, out MapPlace? npc, out QuestPathError error)
         {
             mask = 0;
             npc = null;
-            message = null;
+            error = QuestPathError.None;
             if (!Active || body == null) return Outcome.Stopped;
             // sqe.a(l, m, sqmj.a, sqmj.h) 0x1a6aee0: nhiệm vụ hay bước đổi thì sqa.e(), không nhắn.
             if (questId != QuestId || stepIndex != StepIndex)
@@ -91,7 +91,7 @@ namespace Games.Core.Quest
             if (npc == null)
             {
                 // sqa.a(sqlp, sqs) 0x1a4649c: loại 1 mà sqa.a(int) không thấy chỗ có mã đó.
-                message = QuestPathSpec.NoRoute;
+                error = QuestPathError.NoRoute;
                 Stop();
                 return Outcome.Stopped;
             }
@@ -109,7 +109,7 @@ namespace Games.Core.Quest
                     _masks = null;
                     if (Failures > QuestPathSpec.StuckAfter)
                     {
-                        message = QuestPathSpec.Stuck;
+                        error = QuestPathError.Stuck;
                         Stop();
                         return Outcome.Stopped;
                     }
@@ -122,17 +122,17 @@ namespace Games.Core.Quest
                 if (st == PathSearch.State.Running) return Outcome.Walking;
                 if (st == PathSearch.State.Failed)
                 {
-                    message = QuestPathSpec.NoRoute;
+                    error = QuestPathError.NoRoute;
                     Stop();
                     return Outcome.Stopped;
                 }
                 bool same = _search.StartsAt(body);
-                List<int> found = _search.Result;
+                List<int>? found = _search.Result;
                 _search = null;
                 if (!same) return Outcome.Walking; // nhân vật đã dời trong lúc tìm: tìm lại từ chỗ mới
                 _masks = found;
                 _next = 0;
-                if (_masks.Count == 0)
+                if (_masks!.Count == 0)
                 {
                     _masks = null;
                     Failures++;
@@ -143,7 +143,7 @@ namespace Games.Core.Quest
             return Outcome.Walking;
         }
 
-        static MapPlace FindNpc(IReadOnlyList<MapPlace> places, long id)
+        static MapPlace? FindNpc(IReadOnlyList<MapPlace> places, long id)
         {
             if (places == null) return null;
             foreach (MapPlace p in places)

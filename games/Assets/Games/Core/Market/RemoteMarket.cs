@@ -59,16 +59,16 @@ namespace Games.Core.Market
         }
 
         /// <summary>Luật và các mục (MarketInfo gần nhất); null khi chưa mở chợ.</summary>
-        public MarketInfo Info { get; private set; }
+        public MarketInfo? Info { get; private set; }
 
         /// <summary>Trang gần nhất của một mục (tab Mua); null khi chưa xin.</summary>
-        public MarketPageData Browse { get; private set; }
+        public MarketPageData? Browse { get; private set; }
 
         /// <summary>Trang gần nhất của Đang bán; null khi chưa xin.</summary>
-        public MarketPageData Mine { get; private set; }
+        public MarketPageData? Mine { get; private set; }
 
         /// <summary>Có gói chợ vừa tới.</summary>
-        public event Action Changed;
+        public event Action? Changed;
 
         /// <summary>Lấy và xoá các câu client tự báo (mua được) chưa hiện.</summary>
         public List<string> TakeSaid()

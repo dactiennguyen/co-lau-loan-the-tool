@@ -163,8 +163,8 @@ namespace Games.Tests
                 smith.Quoted += quotes.Add;
                 smith.Finished += results.Add;
                 smith.Previewed += previews.Add;
-                Assert.IsNull(bench.Put(hat.Slot, new ItemStack { ItemId = Hat, Plus = hat.Plus }, 1));
-                Assert.IsNull(bench.Put(stones.Slot, new ItemStack { ItemId = Stone3, Quantity = stones.Quantity }, 1));
+                Assert.AreEqual(SmithError.None, bench.Put(hat.Slot, new ItemStack { ItemId = Hat, Plus = hat.Plus }, 1));
+                Assert.AreEqual(SmithError.None, bench.Put(stones.Slot, new ItemStack { ItemId = Stone3, Quantity = stones.Quantity }, 1));
                 SmithRequest ask = bench.Request(false);
                 Assert.IsTrue(smith.Send(ask));
                 NetKit.Until(net, () => quotes.Count > 0, "SmithQuote");
@@ -176,7 +176,7 @@ namespace Games.Tests
                 NetKit.Until(net, () => previews.Count > 0, "UpgradePreview");
                 Assert.AreEqual(1, previews[0].Plus);
 
-                Assert.IsNull(bench.StartCheck());
+                Assert.AreEqual(SmithError.None, bench.StartCheck());
                 Assert.IsTrue(smith.Send(bench.Request(true)));
                 NetKit.Until(net, () => results.Count > 0, "SmithResult nâng cấp");
                 TestContext.Out.WriteLine("Kết quả: " + results[0].Text);
