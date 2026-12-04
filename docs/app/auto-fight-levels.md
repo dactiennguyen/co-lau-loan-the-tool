@@ -56,7 +56,9 @@ hành động điểm cao nhất (bằng điểm thì nước đổi viên, rồ
   nước khác để quái hạ được mình mà uống thì sống. Hồi bao nhiêu theo luật của server (`world.toml`): Hoàn Linh Dược ⌊25% HP tối đa⌋,
   bình máu mẫu +50, bình nội lực +25.
 
-Máy chủ vừa từ chối thì lượt đó chỉ đổi viên; kỹ năng vừa bị từ chối không thử lại trong trận.
+Máy chủ vừa từ chối thì lượt đó chỉ đổi viên; kỹ năng vừa bị từ chối không thử lại trong trận. Còn lượt thêm (`BattleFlow.TurnsLeft`)
+thì không uống bình: dùng bình khi còn lượt thêm mất phần còn lại (game-server/docs/rules/battle.md#thêm-lượt) và quái chưa tới lượt
+đánh. Số bình còn trong túi `AutoAi` tự trừ theo ô (`BattleStart.Items` không giảm trong trận).
 
 ## Chấm một nước
 
@@ -103,6 +105,8 @@ thay hẳn. HP, nội lực, sức mạnh và giá trị tối đa lấy thật 
 - Bình: không có "giữ lại N bình trong túi" (`hp_potion_keep`); bình máu một lần mỗi trận, bình nội lực hai lần; lọc thêm theo ngưỡng %
   của cửa sổ (Rust không có ngưỡng).
 - Bàn 8×8 của bản làm lại, nên mẫu phá không trùng từng số với Rust (7×7).
+- Triệt tiêu nội lực: trừ X% nội lực **tối đa** (không dưới 0) như game gốc đo được và server làm; Rust tính X% nội lực đang có.
+- Không uống bình khi còn lượt thêm (luật của server bản làm lại).
 
 ## Cửa sổ Tự động
 

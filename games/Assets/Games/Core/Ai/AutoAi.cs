@@ -94,6 +94,8 @@ namespace Games.Core.Ai
         readonly HashSet<int> _refused = new HashSet<int>();
         int _lastSkill = -1;
         public int ManaPotions { get; private set; }
+        // Số bình đã chọn uống theo ô túi: BattleStart.Items không giảm số lượng trong trận (runner_v3 trừ dần).
+        readonly Dictionary<int, int> _drunk = new Dictionary<int, int>();
 
         public double Value(int side, int kind)
         {
@@ -135,13 +137,14 @@ namespace Games.Core.Ai
         public void Observe(MoveResult r, Outcome o, Fighter before, int side)
         {
             if (r == null || before == null || r.Item >= 0 || side < 0 || side > 1) return;
+            // Kỹ năng tăng chỉ số của mình: nhớ ⌈lượt / 2⌉ lượt của mình (runner_v3), kể cả khi gói không có dòng của mình.
+            if (r.Skill > 0 && side == 0 && AutoActions.Effect(Tree, r.Skill, before.SkillLevel(r.Skill)) is SkillEffect fx && fx.IsBuff)
+                _buffs[(int)fx.Buff] = (int)Math.Ceiling(fx.BuffTurns / 2.0);
             UnitChange? found = null;
             foreach (UnitChange x in r.Units)
                 if (x.Id == before.Id) { found = x; break; }
             if (found == null) return;
             UnitChange u = found.Value;
-            if (r.Skill > 0 && side == 0 && AutoActions.Effect(Tree, r.Skill, before.SkillLevel(r.Skill)) is SkillEffect fx && fx.IsBuff)
-                _buffs[(int)fx.Buff] = (int)Math.Ceiling(fx.BuffTurns / 2.0);
             if (r.Skill > 0)
             {
                 if (u.Damage >= 0) Learn(side, KSkill, u.Damage, 1);
@@ -190,21 +193,24 @@ namespace Games.Core.Ai
         /// năng đã học đủ nội lực và các bình được phép uống trên cùng thang HP, lấy hành động điểm cao nhất. Bình máu chỉ khi bật, máu
         /// dưới ngưỡng % và chưa uống trong trận; bình nội lực chỉ khi bật, nội lực dưới ngưỡng % và chưa uống đủ
         /// <see cref="AutoAiSpec.Actions.MaxMpPotions"/>. Máy chủ vừa từ chối thì lượt này chỉ đổi chỗ, và kỹ năng bị từ chối không thử lại
-        /// trong trận.
+        /// trong trận. <paramref name="bonusLeft"/>: số lượt thêm còn sau lượt này (<c>BattleFlow.TurnsLeft</c>); còn thì không uống bình,
+        /// vì dùng bình khi còn lượt thêm mất phần còn lại (game-server/docs/rules/battle.md#thêm-lượt) và quái chưa tới lượt đánh.
         /// </summary>
-        public AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected)
+        public AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected, int bonusLeft = 0)
         {
             Fighter me = start.Player, mob = start.Opponent;
             AiStrategy s = AiStrategy.For(cfg.Level);
             if (rejected && _lastSkill >= 0) _refused.Add(_lastSkill);
             _lastSkill = -1;
-            for (int i = 0; i < _buffs.Length; i++) _buffs[i] = Math.Max(0, _buffs[i] - 1);
+            // Một lượt đếm một lần: chọn lại sau khi máy chủ từ chối vẫn là lượt đó.
+            if (!rejected)
+                for (int i = 0; i < _buffs.Length; i++) _buffs[i] = Math.Max(0, _buffs[i] - 1);
             // Giá trị âm dương theo các kỹ năng đã học (trừ kỹ năng bị từ chối) cả lượt vừa bị từ chối; lượt đó chỉ không dùng kỹ năng, bình.
             List<SkillEffect> learnt = AutoActions.Learnt(Tree, me, _refused);
             AiSide mine = Side(me, 0, -1), theirs = Side(mob, 1, MobSkill(mob));
             (mine.SkillDamage, mine.SkillCost) = AutoActions.SkillWorth(mine.Sword, learnt);
             List<SkillEffect> skills = rejected ? new List<SkillEffect>() : learnt;
-            List<AiPotion> potions = rejected ? new List<AiPotion>() : Potions(start, cfg, mine);
+            List<AiPotion> potions = rejected || bonusLeft > 0 ? new List<AiPotion>() : Potions(start, cfg, mine);
             List<ScoredAction> all = AutoActions.Best(board, mine, theirs, s, skills, potions, _buffs, Ranks(cfg.PieceOrder));
             if (all.Count == 0) return new AutoChoice { Kind = AutoChoice.None };
             ScoredAction a = all[0];
@@ -214,7 +220,7 @@ namespace Games.Core.Ai
                     _lastSkill = a.SkillId;
                     return new AutoChoice { Kind = AutoChoice.Skill, SkillId = a.SkillId };
                 case AutoChoice.Item:
-                    if (!a.HpPotion) UsedManaPotion();
+                    Drank(a.Item.Slot, a.HpPotion);
                     return new AutoChoice { Kind = AutoChoice.Item, Slot = a.Item.Slot, HpPotion = a.HpPotion };
                 default:
                     return new AutoChoice { Kind = AutoChoice.Swap, Move = a.Move };
@@ -231,12 +237,21 @@ namespace Games.Core.Ai
             bool hp = cfg.Potion && !cfg.PotionTaken && Below(me.Hp, me.HpMax, cfg.PotionPct);
             bool mp = cfg.MpPotion && ManaPotions < AutoAiSpec.Actions.MaxMpPotions && Below(me.Mana, me.ManaMax, cfg.MpPotionPct);
             foreach (BattleItem it in start.Items)
-                if (it.Quantity >= 1 && (it.Potion ? hp : mp)) list.Add(AutoActions.Potion(it, mine.HpMax));
+                if (it.Quantity - Drunk(it.Slot) >= 1 && (it.Potion ? hp : mp)) list.Add(AutoActions.Potion(it, mine.HpMax));
             return list;
         }
 
-        /// <summary>Đã chọn uống một bình nội lực (tính cả khi máy chủ từ chối, để không thử mãi).</summary>
-        public void UsedManaPotion() => ManaPotions++;
+        int Drunk(int slot) => _drunk.TryGetValue(slot, out int n) ? n : 0;
+
+        /// <summary>Đã chọn uống một bình ở ô <paramref name="slot"/> (tính cả khi máy chủ từ chối, để không thử mãi).</summary>
+        public void Drank(int slot, bool hp)
+        {
+            if (!hp) ManaPotions++;
+            _drunk[slot] = Drunk(slot) + 1;
+        }
+
+        /// <summary>Số lượt của mình còn lại của kỹ năng tăng chỉ số <paramref name="stat"/> đã dùng.</summary>
+        public int BuffTurns(BuffStat stat) => stat == BuffStat.None ? 0 : _buffs[(int)stat];
 
         /// <summary>Thanh dưới ngưỡng % (như <c>AutoPlay.WantsPotion</c>: giá trị × 100 &lt; tối đa × %).</summary>
         static bool Below(long value, long max, int pct) => max >= 1 && value * SkillTreeSpec.Auto.Percent < max * pct;

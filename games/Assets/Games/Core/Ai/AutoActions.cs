@@ -288,9 +288,12 @@ namespace Games.Core.Ai
                 double turns = e.BuffTurns / 2.0, swordsOff = e.BuffAmount / 3.0, v = 0;
                 if (e.Buff == BuffStat.Attack) v = swordsOff * X.OwnSwords * turns * (full ? AutoAiSpec.FullFactor : 1);
                 else if (e.Buff == BuffStat.Defense) v = swordsOff * X.MobSwords * turns;
-                else if (e.Sap > 0) v = mob.Mana * e.Sap * (mob.SkillCost > 0 ? mob.SkillDamage / mob.SkillCost : 0);
+                // Triệt tiêu X% là trừ X% nội lực TỐI ĐA (không dưới 0): game gốc cấp 1 trừ đúng 23 ở cả 32 lần, server làm theo
+                // (game-server/docs/rules/battle.md). Rust tính X% nội lực đang có: ở đây theo luật đo được.
+                double sapped = e.Sap > 0 ? Math.Min(mob.Mana, e.Sap * mob.ManaMax) : 0;
+                if (e.Sap > 0) v = sapped * (mob.SkillCost > 0 ? mob.SkillDamage / mob.SkillCost : 0);
                 AiSide mobAfter = mob;
-                if (e.Sap > 0) mobAfter.Mana = mob.Mana * (1 - e.Sap);
+                mobAfter.Mana = mob.Mana - sapped;
                 AiSide meAfter = me;
                 meAfter.Mana = me.Mana - e.Cost;
                 return v - charge + e.KeepTurn * swapScore - (1 - e.KeepTurn) * s.Reply * AutoAi.AnswerValue(b, mobAfter, meAfter, s);

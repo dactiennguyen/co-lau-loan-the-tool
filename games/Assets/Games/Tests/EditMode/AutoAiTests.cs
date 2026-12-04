@@ -269,6 +269,8 @@ namespace Games.Tests
                 cfg.PotionTaken = true;
                 Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(b, Start(10, 1000), cfg, false).Kind, "đã uống bình máu trong trận");
             }
+            Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(b, Start(10, 1000), new AutoPlayConfig(), false, 1).Kind,
+                "còn lượt thêm: uống bình mất lượt thêm, quái chưa tới lượt đánh");
             Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(b, Start(10, 1000), new AutoPlayConfig { Potion = false }, false).Kind, "tắt bình máu");
             Assert.AreEqual(AutoChoice.Swap, new AutoAi().Decide(b, Start(10, 1000), new AutoPlayConfig { PotionPct = 5 }, false).Kind,
                 "máu chưa dưới ngưỡng %");
@@ -292,8 +294,53 @@ namespace Games.Tests
             Assert.AreEqual(25, mp.ManaGain, "bình nội lực +25");
             BattleStart low = Start(20, 1000);
             Assert.AreEqual(32, ai.Potions(low, on, ai.Side(low.Player, 0, -1)).Find(p => p.Hp).HpGain, "Hoàn Linh Dược ⌊25% × 130⌋");
-            for (int i = 0; i < AutoAiSpec.Actions.MaxMpPotions; i++) ai.UsedManaPotion();
+            for (int i = 0; i < AutoAiSpec.Actions.MaxMpPotions; i++) ai.Drank(9, false);
             Assert.AreEqual(0, Count(ai.Potions(start, on, me), false), "đủ số bình nội lực mỗi trận");
+
+            // Túi không giảm số lượng trong trận: AutoAi tự trừ theo ô.
+            var one = new AutoAi();
+            BattleStart single = Start(130, 1000, 10);
+            single.Items.Add(new BattleItem { Slot = 4, ItemId = 1, Quantity = 1, Potion = false });
+            one.Drank(4, false);
+            Assert.AreEqual(0, Count(one.Potions(single, on, me), false), "ô chỉ có 1 bình đã uống rồi");
+        }
+
+        [Test]
+        public void A_buff_is_remembered_once_a_turn_even_without_an_own_unit_row()
+        {
+            // Kim Cang Hộ Thể (2001) cấp 1: tăng P.Thủ trong N nước → nhớ ⌈N / 2⌉ lượt của mình.
+            SkillEffect fx = AutoActions.Effect(Tree, 2001, 1);
+            Assert.AreEqual(BuffStat.Defense, fx.Buff);
+            int turns = (int)Math.Ceiling(fx.BuffTurns / 2.0);
+            Assert.Greater(turns, 1);
+            var ai = new AutoAi();
+            var me = new Fighter { Id = "hero", Hp = 130, HpMax = 130, ManaMax = 100, PowerMax = 100, Skills = new[] { 2001 }, SkillLevels = new[] { 1 } };
+            ai.Observe(new MoveResult { Side = 0, Skill = 2001 }, null, me, 0);
+            Assert.AreEqual(turns, ai.BuffTurns(BuffStat.Defense), "gói không có dòng của mình vẫn nhớ");
+            BattleStart start = Start(130, 1000);
+            Board b = B(SwordsAndHearts);
+            ai.Decide(b, start, new AutoPlayConfig(), false);
+            Assert.AreEqual(turns - 1, ai.BuffTurns(BuffStat.Defense), "một lượt");
+            ai.Decide(b, start, new AutoPlayConfig(), true);
+            Assert.AreEqual(turns - 1, ai.BuffTurns(BuffStat.Defense), "chọn lại sau khi bị từ chối vẫn là lượt đó");
+        }
+
+        [Test]
+        public void Sap_takes_a_share_of_the_mob_max_mana()
+        {
+            // Độc Thủy Ám Thuật (4002): trừ X% nội lực tối đa (X điểm), không dưới 0; quái 10 nội lực thì chỉ mất 10.
+            SkillEffect sap = AutoActions.Effect(Tree, 4002, 1);
+            Assert.AreEqual(SkillKind.Sap, sap.Kind);
+            Board b = B(SwordsAndHearts);
+            AiSide me = Side(130, 130, 10, 2, 100), mob = Side(1000, 1000, 8, 2, 80, 0, 25);
+            AiSide low = mob;
+            low.Mana = 10;
+            var noReply = new AiStrategy();
+            double full = AutoActions.SkillScore(b, sap, me, mob, noReply, 0, 0, 0);
+            double little = AutoActions.SkillScore(b, sap, me, low, noReply, 0, 0, 0);
+            double worth = mob.SkillDamage / mob.SkillCost;
+            Assert.AreEqual(Math.Min(80, sap.Sap * 100) * worth, full, 1e-6);
+            Assert.AreEqual(Math.Min(10, sap.Sap * 100) * worth, little, 1e-6);
         }
 
         static int Count(List<AiPotion> list, bool hp) => list.FindAll(p => p.Hp == hp).Count;

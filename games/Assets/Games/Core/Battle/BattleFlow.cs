@@ -479,7 +479,7 @@ namespace Games.Core.Battle
         void PlayAuto()
         {
             AutoPlayConfig cfg = AutoPlay.Settings;
-            AutoChoice c = _ai.Decide(_board, _start, cfg, _rejectedThisTurn);
+            AutoChoice c = _ai.Decide(_board, _start, cfg, _rejectedThisTurn, _turnsLeft);
             switch (c.Kind)
             {
                 case AutoChoice.Skill:
