@@ -34,6 +34,39 @@ namespace Games.UI
         Func<int> _ping;
         float _countdown;
 
+        /// <summary>
+        /// Dòng FPS của bản đồ và màn trận, chữ 14 đậm trắng viền. Game gốc chỉ có một nhãn <c>sqdo</c> là con thẳng của stage nên hiện cả
+        /// trong trận (docs/app/battle-video.md, đo (11,6; 477)); chỗ đặt theo <see cref="Place"/>.
+        /// </summary>
+        /// <param name="ping">Số Ping (mili giây), -1 khi chưa nối hay chưa đo được.</param>
+        /// <param name="top">xem <see cref="Place"/>.</param>
+        public static Text Corner(Transform parent, Func<int> ping, bool top = false)
+        {
+            Text text = UiKit.Txt(parent, "Fps", "",
+                TextStyle.Heading(WorldHudSpec.FpsSize, Color.white, TextAnchor.LowerLeft).Outlined(HudFontSpec.Outline), WorldHudSpec.Fps, Edge.BL);
+            Place(text, top);
+            Attach(text, ping);
+            return text;
+        }
+
+        /// <summary>
+        /// <c>com.g.t.sqdo.a()</c> 0x3824c14: góc dưới trái (<see cref="WorldHudSpec.Fps"/>), hay khi <paramref name="top"/> (màn dọc mà HUD
+        /// bản đồ ẩn: trong trận, lúc hộp đối đầu) góc trên trái dưới dải 18+ (<see cref="WorldHudSpec.FpsPortraitTop"/>).
+        /// </summary>
+        public static void Place(Text text, bool top)
+        {
+            if (top)
+            {
+                text.alignment = TextAnchor.UpperLeft;
+                UiKit.Put(text.rectTransform, Edge.TL, WorldHudSpec.FpsPortraitTop);
+            }
+            else
+            {
+                text.alignment = TextAnchor.LowerLeft;
+                UiKit.Put(text.rectTransform, Edge.BL, WorldHudSpec.Fps);
+            }
+        }
+
         /// <param name="ping">Số Ping (mili giây), -1 khi chưa nối hay chưa đo được.</param>
         public static FpsPingLabel Attach(Text text, Func<int> ping)
         {

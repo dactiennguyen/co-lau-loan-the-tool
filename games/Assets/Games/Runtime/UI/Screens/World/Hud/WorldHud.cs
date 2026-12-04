@@ -83,11 +83,10 @@ namespace Games.UI.Screens
             _chat.Expand += () => _windows.Chat(ChatState.ChatNear);
             _auto.Build();
 
-            _fps = UiKit.Txt(root, "Fps", "", TextStyle.Heading(Spec.FpsSize, Color.white, TextAnchor.LowerLeft).Outlined(HudFontSpec.Outline), Spec.Fps, Edge.BL);
+            // Online: Ping đo trên kết nối thật; Offline (ảnh mock, dữ liệu giả): số của HudState.
+            _fps = FpsPingLabel.Corner(root, () => _app != null && _app.Services?.Network != null ? _app.Services.Network.Ping : State.Frame.Ping);
             UiKit.Txt(root, "Version", "v" + AppSpec.Version, TextStyle.Heading(Spec.FpsSize, Color.white, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), Spec.Version, Edge.BR).raycastTarget = false;
             _guide = new WorldHudGuide(this);
-            // Online: Ping đo trên kết nối thật; Offline (ảnh mock, dữ liệu giả): số của HudState.
-            FpsPingLabel.Attach(_fps, () => _app != null && _app.Services?.Network != null ? _app.Services.Network.Ping : State.Frame.Ping);
         }
 
         public HudState State { get; private set; }
@@ -263,6 +262,8 @@ namespace Games.UI.Screens
             _cluster.Root.SetActive(visible);
             _controls.Root.SetActive(visible);
             _chat.Root.SetActive(visible);
+            // sqdo.a(): màn dọc mà nhóm sqlf.p ẩn thì dòng FPS lên góc trên trái.
+            FpsPingLabel.Place(_fps, !visible && StageMode.Portrait);
         }
 
         public void SetPathFinding(bool finding)

@@ -42,6 +42,9 @@ namespace Games.UI.Screens
         protected override void Build(RectTransform root)
         {
             _host = UiKit.Stretch(UiKit.Node("Battle", root));
+            // Dòng FPS trên trận, dưới thanh tự động và các hộp (sqdo là con thẳng của stage, hiện cả trong trận; màn dọc ở trên vì HUD
+            // bản đồ sqlf.p ẩn khi đánh).
+            _fps = FpsPingLabel.Corner(root, () => App?.Services?.Network?.Ping ?? -1, StageMode.Portrait);
             _autoBar = AutoBar.Make(root);
             _autoBar.BattleAuto = () => _controller != null && _controller.Flow.AutoActive;
             _autoFarm = App?.AutoFarm;
@@ -49,6 +52,7 @@ namespace Games.UI.Screens
         }
 
         AutoBar _autoBar;
+        UnityEngine.UI.Text _fps;
 
         internal AutoBar AutoBar => _autoBar;
 
@@ -86,6 +90,7 @@ namespace Games.UI.Screens
         {
             ResultDialogView.CloseShown();
             Close();
+            FpsPingLabel.Place(_fps, StageMode.Portrait);
             (int w, int h) = StageSize.Current();
             if (StageWidth > 0) w = StageWidth;
             var rng = new System.Random();

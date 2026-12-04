@@ -299,7 +299,8 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   `sqec` chỉ bắn khi chỗ nhả còn trong ô vuông chạm theo toạ độ của `k`; bảng trượt đi trong lúc giữ thì nhả chậm có thể không tìm đường
   (cần biết `sqfd` dời `k` thế nào), remake luôn tìm đường.
 - **Lúc chờ hộp đối đầu**: chỉ ẩn nhóm `sqlf.p` (nhiệm vụ, cụm phải, nút điều khiển, chat và nút chat: `WorldHud.SetPlayVisible`);
-  khung nhân vật, dòng 18+ (x 254), thẻ mục tiêu và dòng FPS vẫn hiện.
+  khung nhân vật, dòng 18+ (x 254), thẻ mục tiêu và dòng FPS vẫn hiện. Màn dọc thì dòng FPS lên góc trên trái (10, 53) khi nhóm này ẩn
+  (`sqdo.a()`, [battle-screen](battle-screen.md#dòng-fps)).
 - <a id="chạm-ngoài-khung-chat"></a>**Chạm ngoài khung chat** (REA 03/12, giả lập `captures/evidence-audit-play/fix/emu/bb.py`):
   `sqba.setStage` (0x370612c) gắn `sqbb` làm capture listener của stage. `sqbb.touchDown` (0x36ec490): đích `getTarget()` (0x36ec6c8);
   đích là chính khung `sqba` hay con của nó (`isDescendantOf` 0x36ed200) hoặc là nút chat `sqlf.r` (`com.g.t.sqci`) thì bỏ qua; khung đang hiện

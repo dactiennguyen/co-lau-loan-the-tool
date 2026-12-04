@@ -8,6 +8,13 @@ namespace Games.UI.Specs
         public const float FpsSize = 14;
         public static readonly Rect Fps = new Rect(11, 472, 260, 19);
 
+        /// <summary>
+        /// Màn dọc khi HUD bản đồ <c>sqlf.p</c> ẩn (trong trận, lúc hộp đối đầu): <c>com.g.t.sqdo.a()</c> 0x3824c14 (gọi mỗi khung, giả lập
+        /// 05/12) đặt dòng FPS mép trên cách đỉnh 48 + 5 = 53, mép trái 10, như màn Đăng nhập dọc. Màn ngang, hay dọc khi <c>sqlf.p</c> hiện: (10, 10)
+        /// từ đáy (<see cref="Fps"/>).
+        /// </summary>
+        public static readonly Rect FpsPortraitTop = new Rect(LoginScreenSpec.Portrait.FpsLeft, LoginScreenSpec.Portrait.FpsTop, 260, 19);
+
         /// <summary>Phiên bản app ("v" + Application.version) ở góc dưới-phải, đối xứng dòng FPS (yêu cầu người dùng 03/12, game gốc
         /// không có; dải 18+ ui/x1/age_banner của game gốc đã bỏ khỏi màn bản đồ theo yêu cầu).</summary>
         public static readonly Rect Version = new Rect(HudStageSpec.Width - 11 - 260, 472, 260, 19);

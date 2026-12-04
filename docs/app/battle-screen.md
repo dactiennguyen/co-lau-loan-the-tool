@@ -593,6 +593,24 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
 - `com.mh.sqdg(30, 30, 30, 10)`: 9 điểm quanh tâm, góc bắt đầu −90°, bước 40°, bán kính `30/2`, tâm `(15, ((30+30)/2 − 30) + 10)`
   (hàm dựng Java), hiệu ứng `sqdw.a(9212)` [bin-Java].
 
+### Dòng FPS
+
+Game gốc có một nhãn FPS duy nhất `com.g.t.sqdo` ("FPS: n | Ping: nms", `lb-while-bd-14`) là con thẳng của stage, nên vẫn hiện trong trận:
+video trận ngang đo chữ bắt đầu ≈ (11,6; 477) ([battle-video](battle-video.md)). `act` gọi `sqdo.a()` (0x3824c14) mỗi khung để đặt lại
+chỗ. Giả lập 05/12 (`captures/portrait-2026-12-03/emu/battle/sqdo_a.py`, `.out`; lề an toàn `squ.*` = 0):
+
+| Trường hợp | `setPosition` (y lên) |
+|---|---|
+| Màn ngang (mọi lúc) | (10, 10): đáy trái |
+| Màn dọc (`sqo.g`), nhóm HUD bản đồ `sqlf.p` hiện | (10, 10): đáy trái |
+| Màn dọc, `sqlf.p` ẩn (trong trận; lúc hộp đối đầu, [battle-transition](battle-transition.md)) | (10, H − `squ.e()` − 48 − 5 − cao chữ): mép trên cách đỉnh 53, dưới dải 18+ |
+
+Ảnh máy màn dọc `captures/portrait-2026-12-03/P-battle4-s.png` khớp (FPS ngay dưới dải 18+). Bản làm lại (05/12): `FpsPingLabel.Corner`
+dựng dòng này cho cả `WorldHud` và `BattleScreen` (nằm trên lớp trận, dưới thanh tự động và các hộp); `FpsPingLabel.Place` chọn góc:
+`WorldHudSpec.Fps` (đáy trái) hay `WorldHudSpec.FpsPortraitTop` (10, 53) khi màn dọc mà HUD ẩn (màn trận; `WorldHud.SetPlayVisible(false)`).
+Dải 18+ trong trận không làm (người dùng chọn, 05/12). Test `BattleScreenTests.Battle_shows_the_fps_line_bottom_left_or_top_left_in_portrait`,
+`WorldHudFpsTests`.
+
 ### Nút trong trận (`com.g.t.sqad`)
 
 - Ba nút chính: `f = {battle_skill, battle_bag, battle_surrender}` 52×52, khi tắt `g = {battle_skill_disabled, battle_bag_disabled,
