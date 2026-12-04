@@ -27,11 +27,11 @@ pub fn key(level: u16) -> String {
     format!("level:{level}")
 }
 
-/// `text` dịch tiêu đề và nội dung (`MailText::LevelTitle`, `LevelBody`): thư lưu câu đã dịch.
+/// `text` dịch người gửi, tiêu đề và nội dung (`MailText::Sender`, `LevelTitle`, `LevelBody`): thư lưu câu đã dịch.
 pub fn mail(cat: &Catalog, m: &LevelMail, text: impl Fn(&MailText) -> String) -> NewMail {
     let title = text(&MailText::LevelTitle { level: m.level });
     let body = text(&MailText::LevelBody { level: m.level });
-    let mut out = NewMail::system(title, body).with_key(key(m.level));
+    let mut out = NewMail::system(text(&MailText::Sender), title, body).with_key(key(m.level));
     out.xu_khoa = m.gift.xu_khoa;
     out.items = m
         .gift

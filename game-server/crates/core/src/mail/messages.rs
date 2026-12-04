@@ -145,6 +145,8 @@ pub enum MailText {
     LevelTitle { level: u16 },
     /// Nội dung thư quà đạt cấp. [Đo G1]
     LevelBody { level: u16 },
+    /// Tên người gửi của mọi thư Hệ Thống (quà cấp, boss, mã quà, Chợ trời, quản trị viên).
+    Sender,
 }
 
 impl Msg for MailText {
@@ -152,6 +154,7 @@ impl Msg for MailText {
         match self {
             Self::LevelTitle { .. } => "mail.level_title",
             Self::LevelBody { .. } => "mail.level_body",
+            Self::Sender => "mail.sender",
         }
     }
 
@@ -160,6 +163,7 @@ impl Msg for MailText {
             Self::LevelTitle { level } | Self::LevelBody { level } => {
                 vec![("level", level.to_string())]
             }
+            Self::Sender => Vec::new(),
         }
     }
 }

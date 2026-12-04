@@ -7,7 +7,7 @@ use crate::data::{Catalog, Panel, QuestDef, Step};
 use crate::items;
 use crate::model::{Player, QuestProgress};
 
-use crate::action::{GameError, Outcome};
+use crate::action::{CommonNotice, GameError, Notice, Outcome};
 
 mod messages;
 pub use messages::{QuestNotice, Say};
@@ -117,23 +117,23 @@ fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Out
         });
         return false;
     }
-    let mut lines = Vec::new();
+    let mut lines: Vec<Notice> = Vec::new();
     if !gifts.is_empty() {
         out.bag_changed = true;
     }
     if q.reward.exp > 0 {
-        lines.push(QuestNotice::RewardExp { exp: q.reward.exp });
+        lines.push(CommonNotice::RewardExp { exp: q.reward.exp }.into());
         // Lên cấp không hồi máu: docs/rules/characters.md
         let up = characters::gain_exp(&mut p.character, q.reward.exp, cat);
         if up > 0 {
-            out.notices.push(QuestNotice::LevelUp {
+            out.notices.push(CommonNotice::LevelUp {
                 level: p.character.level,
             });
         }
         out.character_changed = true;
     }
     if q.reward.xu > 0 {
-        lines.push(QuestNotice::RewardXuKhoa { xu: q.reward.xu });
+        lines.push(QuestNotice::RewardXuKhoa { xu: q.reward.xu }.into());
         crate::wallet::gain(
             &mut p.character,
             crate::wallet::Currency::XuKhoa,
@@ -142,10 +142,13 @@ fn complete(cat: &Catalog, p: &mut Player, i: usize, q: &QuestDef, out: &mut Out
         out.character_changed = true;
     }
     for &(item, qty) in &gifts {
-        lines.push(QuestNotice::RewardItem {
-            qty,
-            item: cat.item_name(item),
-        });
+        lines.push(
+            QuestNotice::RewardItem {
+                qty,
+                item: cat.item_name(item),
+            }
+            .into(),
+        );
     }
     p.quests[i].done = true;
     out.completed.push((q.id, lines));

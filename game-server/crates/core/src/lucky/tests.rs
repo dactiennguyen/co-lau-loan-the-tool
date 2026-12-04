@@ -102,7 +102,11 @@ fn single_flip_costs_one_ticket_and_gives_the_chosen_card() {
     assert_eq!(
         f.text,
         Notice::from(LuckyNotice::Received {
-            list: format!("{name} x{}", want[4].qty)
+            list: vec![LuckyRow {
+                name: Name::Text(name),
+                qty: want[4].qty.to_string(),
+            }]
+            .into()
         })
     );
     assert!(out.bag_changed && out.character_changed);
@@ -263,7 +267,11 @@ fn money_prizes_go_to_the_wallet() {
     assert_eq!(
         f.text,
         Notice::from(LuckyNotice::Received {
-            list: "Xu khóa x1.500".into()
+            list: vec![LuckyRow {
+                name: Name::Money(Currency::XuKhoa),
+                qty: "1.500".into(),
+            }]
+            .into()
         })
     );
     assert_eq!(count(&p, TICKET), 1);
@@ -311,10 +319,18 @@ fn received_list_merges_names_like_the_client() {
         qty,
         locked: true,
     };
-    assert_eq!(received_list(&cat, &[]), "");
+    assert_eq!(received_list(&cat, &[]), List::Empty);
+    let row = |name, qty: &str| LuckyRow {
+        name,
+        qty: qty.into(),
+    };
     assert_eq!(
         received_list(&cat, &[c(415, 1), c(41, 1000), c(415, 2), c(41, 2000)]),
-        "Đá cấp 5 x3, Xu khóa x3.000"
+        vec![
+            row(Name::Text("Đá cấp 5".into()), "3"),
+            row(Name::Money(Currency::XuKhoa), "3.000")
+        ]
+        .into()
     );
 }
 

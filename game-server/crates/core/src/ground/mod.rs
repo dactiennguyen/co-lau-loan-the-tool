@@ -294,21 +294,15 @@ impl Ground {
     }
 }
 
-pub fn name(cat: &Catalog, item_id: u32) -> String {
-    match Currency::of_item(item_id) {
-        Some(c) => c.name().to_string(),
-        None => cat.item_name(item_id),
-    }
-}
-
 pub fn received(cat: &Catalog, item_id: u32, qty: u32) -> GroundNotice {
-    let item = name(cat, item_id);
-    if Currency::of_item(item_id).is_some() {
-        GroundNotice::ReceivedMoney {
+    if let Some(currency) = Currency::of_item(item_id) {
+        return GroundNotice::ReceivedMoney {
             amount: wallet::amount_text(qty as u64),
-            currency: item,
-        }
-    } else if qty > 1 {
+            currency,
+        };
+    }
+    let item = cat.item_name(item_id);
+    if qty > 1 {
         GroundNotice::ReceivedMany { qty, item }
     } else {
         GroundNotice::Received { item }

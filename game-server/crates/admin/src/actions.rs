@@ -478,7 +478,11 @@ pub(crate) fn check_mail(
         xu_khoa: r.xu_khoa,
         luong: r.luong,
         items,
-        ..NewMail::system(title, r.body.trim())
+        ..NewMail::system(
+            game_i18n::vi(&game_core::mail::MailText::Sender),
+            title,
+            r.body.trim(),
+        )
     })
 }
 
@@ -970,7 +974,7 @@ pub(crate) async fn market_remove(
         let Some((l, mail)) = a
             .shared
             .store
-            .market_remove(&a.shared.cat(), id, now)
+            .market_remove(&a.shared.cat(), id, now, game_i18n::translate_vi())
             .await?
         else {
             return Err(ApiError::not_found("Tin không còn trên Chợ trời"));

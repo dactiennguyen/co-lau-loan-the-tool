@@ -176,7 +176,9 @@ fn exchange_rules() {
     p.character.xu_khoa = 3_299;
     assert_eq!(
         exchange(&c, &mut p, today, 0, &mut out).unwrap_err(),
-        "Không đủ Xu khóa để thực hiện"
+        GameError::from(crate::action::CommonError::NoMoney {
+            currency: crate::wallet::Currency::XuKhoa
+        })
     );
     p.character.xu_khoa = 10_000;
     exchange(&c, &mut p, today, 499, &mut out).unwrap();

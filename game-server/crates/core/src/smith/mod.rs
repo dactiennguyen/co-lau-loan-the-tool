@@ -331,15 +331,6 @@ pub fn near_smith(cat: &Catalog, p: &Player) -> Result<(), SmithError> {
     Ok(())
 }
 
-/// `near_smith` cho nghiệp vụ chưa chuyển sang enum lời (Chế tạo gọi với `?` trong hàm trả `String`): câu ghép sẵn như
-/// cũ. Khi chuyển Chế tạo thì gọi `near_smith` và bỏ hàm này.
-pub fn at_smith(cat: &Catalog, p: &Player) -> Result<(), String> {
-    near_smith(cat, p).map_err(|e| match e {
-        SmithError::ComeCloser { npc } => format!("Hãy lại gần {npc}"),
-        _ => "Không có Pháp sư".to_string(),
-    })
-}
-
 pub fn plus_name(cat: &Catalog, item: u32, plus: u8) -> String {
     match plus {
         0 => cat.item_name(item),
@@ -436,10 +427,7 @@ fn take_stones(p: &mut Player, s: &Stones, keep: Option<u8>) {
 fn fee_line(fee: u64, cur: Currency) -> QuoteLine {
     match cur {
         Currency::XuKhoa => SmithLine::FeeXuKhoa { fee },
-        c => SmithLine::Fee {
-            fee,
-            currency: c.name().to_string(),
-        },
+        c => SmithLine::Fee { fee, currency: c },
     }
     .into()
 }
@@ -456,9 +444,7 @@ fn afford(p: &Player, fee: u64, cur: Currency, luong: u64) -> Result<(), SmithEr
     if have < fee {
         return Err(match cur {
             Currency::XuKhoa => SmithError::NoXu,
-            other => SmithError::NoCurrency {
-                currency: other.name().to_string(),
-            },
+            other => SmithError::NoCurrency { currency: other },
         });
     }
     Ok(())

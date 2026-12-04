@@ -4,7 +4,7 @@ fn gift(id: u64, xu_khoa: u64, items: Vec<MailItem>) -> Mail {
     Mail {
         id,
         title: format!("Thư {id}"),
-        sender: SYSTEM.into(),
+        sender: "Hệ Thống".into(),
         xu_khoa,
         items,
         ..Default::default()

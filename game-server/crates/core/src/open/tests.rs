@@ -76,12 +76,12 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
         [
             Notice::from(OpenNotice::ReceivedMoney {
                 amount: "327".into(),
-                currency: "Xu khóa".into()
+                currency: Currency::XuKhoa
             }),
             Notice::from(OpenNotice::Smashed {
                 item: "Trứng Gà".into(),
                 fee: "500".into(),
-                currency: "Xu khóa".into()
+                currency: Currency::XuKhoa
             })
         ]
     );
@@ -113,7 +113,7 @@ fn refusals_change_nothing() {
     assert_eq!(
         open(&cat, &mut p, 0, (0, 0, 0), &mut out).unwrap_err(),
         GameError::from(OpenError::LackFee {
-            currency: "Xu khóa".into()
+            currency: Currency::XuKhoa
         })
     );
     assert_eq!(p, before);

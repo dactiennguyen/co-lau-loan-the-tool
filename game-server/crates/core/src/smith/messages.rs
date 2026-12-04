@@ -7,7 +7,8 @@
 use strum::EnumIter;
 
 use crate::action::{GameError, Msg};
-use crate::wallet::amount_text;
+use crate::gear::StatLower;
+use crate::wallet::{amount_text, Currency};
 
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum SmithError {
@@ -40,9 +41,9 @@ pub enum SmithError {
     NoLuong,
     /// Phí Xu khóa: thiếu thì lấy cả Xu.
     NoXu,
-    /// `currency`: tên tiền (`Currency::name`).
+    /// `currency`: tên tiền (`names.currency.*`).
     NoCurrency {
-        currency: String,
+        currency: Currency,
     },
     PlusMaxed {
         item: String,
@@ -180,7 +181,7 @@ impl Msg for SmithError {
                 vec![("min", min.to_string()), ("max", max.to_string())]
             }
             Self::FuseRateTooLow { rate } => vec![("rate", rate.to_string())],
-            Self::NoCurrency { currency } => vec![("currency", currency.clone())],
+            Self::NoCurrency { .. } => Vec::new(),
             Self::PlusMaxed { item, cap } => vec![("item", item.clone()), ("cap", cap.to_string())],
             Self::TooManyStones { max } => vec![("max", max.to_string())],
             Self::ReelementNeed {
@@ -254,6 +255,13 @@ impl Msg for SmithError {
             | Self::ReleasePrompt => Vec::new(),
         }
     }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::NoCurrency { currency } => vec![("currency", Box::new(*currency))],
+            _ => Vec::new(),
+        }
+    }
 }
 
 /// `(số lượng, tên)` thành "3 Đá cấp 1, 1 Đá cấp 4, " như câu "Nhận được" của game gốc (dấu phẩy cả sau món cuối).
@@ -271,10 +279,10 @@ pub enum SmithLine {
     FeeXuKhoa {
         fee: u64,
     },
-    /// `currency`: tên tiền (`Currency::name`).
+    /// `currency`: tên tiền (`names.currency.*`).
     Fee {
         fee: u64,
-        currency: String,
+        currency: Currency,
     },
     Luong {
         luong: u64,
@@ -390,8 +398,8 @@ impl Msg for SmithLine {
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
             Self::FeeXuKhoa { fee } => vec![("fee", amount_text(*fee))],
-            Self::Fee { fee, currency } => {
-                vec![("fee", amount_text(*fee)), ("currency", currency.clone())]
+            Self::Fee { fee, .. } => {
+                vec![("fee", amount_text(*fee))]
             }
             Self::Luong { luong } => vec![("luong", luong.to_string())],
             Self::Rate { rate } => vec![("rate", rate.to_string())],
@@ -450,6 +458,13 @@ impl Msg for SmithLine {
             Self::ReelementLockedNote | Self::ReleaseGone | Self::ReleaseNothing => Vec::new(),
         }
     }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::Fee { currency, .. } => vec![("currency", Box::new(*currency))],
+            _ => Vec::new(),
+        }
+    }
 }
 
 /// Câu kết quả (gói SmithResult).
@@ -491,11 +506,11 @@ pub enum SmithDone {
     RingFail {
         item: String,
     },
-    /// `stat`: tên chỉ số viết thường chữ đầu.
+    /// `stat`: tên chỉ số viết thường chữ đầu (`Stat::lower`).
     SpiritOpen {
         pet: String,
         pct: u32,
-        stat: String,
+        stat: StatLower,
     },
     SpiritWash {
         pet: String,
@@ -544,12 +559,17 @@ impl Msg for SmithDone {
             Self::Reelement { item, element } => {
                 vec![("item", item.clone()), ("element", element.clone())]
             }
-            Self::SpiritOpen { pet, pct, stat } => vec![
-                ("pet", pet.clone()),
-                ("pct", pct.to_string()),
-                ("stat", stat.clone()),
-            ],
+            Self::SpiritOpen { pet, pct, .. } => {
+                vec![("pet", pet.clone()), ("pct", pct.to_string())]
+            }
             Self::SpiritWash { pet } | Self::SpiritRelease { pet } => vec![("pet", pet.clone())],
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::SpiritOpen { stat, .. } => vec![("stat", Box::new(*stat))],
+            _ => Vec::new(),
         }
     }
 }
@@ -573,6 +593,13 @@ impl Msg for QuoteLine {
         match self {
             Self::Smith(l) => l.args(),
             Self::Game(e) => e.args(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::Smith(l) => l.nested(),
+            Self::Game(e) => e.nested(),
         }
     }
 }

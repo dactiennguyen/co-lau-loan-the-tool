@@ -10,7 +10,9 @@ fn pay_refuses_without_taking_anything() {
     };
     assert_eq!(
         pay(&mut c, Currency::Luong, 3),
-        Err("Không đủ Lượng để thực hiện".into())
+        Err(CommonError::NoMoney {
+            currency: Currency::Luong
+        })
     );
     assert_eq!(c.luong, 2);
     pay(&mut c, Currency::XuKhoa, 5).unwrap();
@@ -29,7 +31,7 @@ fn the_fee_takes_xu_khoa_first_then_xu() {
     assert_eq!(pay_fee(&mut c, 20), Ok((20, 0)));
     assert_eq!(pay_fee(&mut c, 50), Ok((10, 40)));
     assert_eq!((c.xu_khoa, c.xu), (0, 60));
-    assert!(pay_fee(&mut c, 61).is_err());
+    assert_eq!(pay_fee(&mut c, 61), Err(CommonError::NoFee));
     assert_eq!(c.xu, 60);
 }
 

@@ -269,7 +269,12 @@ fn every_battle_wears_the_gear() {
     assert!(out.durability_changed);
     let mut out = Outcome::default();
     wear_after(&cat, &mut p, &[0; 6], &mut out);
-    assert_eq!(out.notices, ["Áo vải đã hỏng"]);
+    assert_eq!(
+        out.notices,
+        [Notice::from(crate::inventory::InventoryNotice::Broken {
+            item: "Áo vải".into()
+        })]
+    );
     assert_eq!(p.character.hp, 60, "HP tối đa 80 → 60");
 
     let mut b = battle_with(&cat, BattleResult::Won, 50);

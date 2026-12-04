@@ -44,3 +44,5 @@ confirm_send = "Gửi thư cho %{to} kèm %{attachments} món, phí %{fee} Xu?"
 # Thư quà đạt cấp: dịch lúc gửi, database lưu câu đã dịch. [Đo G1]
 level_title = "Quà đạt cấp %{level}"
 level_body = "Chúc mừng bạn đạt cấp %{level}! Bấm nhận để lấy quà."
+# Người gửi của mọi thư Hệ Thống (quà cấp, boss, mã quà, Chợ trời, quản trị viên).
+sender = "Hệ Thống"

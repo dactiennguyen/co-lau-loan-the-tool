@@ -2,8 +2,10 @@
 
 use sqlx::Row;
 
+use game_core::action::Translate;
 use game_core::data::Catalog;
 use game_core::friends::Friend;
+use game_core::market::removed_mail;
 use game_core::model::{Account, Player};
 
 use super::market::{close, listing_row, LISTING_COLUMNS};
@@ -343,6 +345,7 @@ impl AdminStore for PgStore {
         cat: &'a Catalog,
         id: u64,
         now: u64,
+        text: Translate<'a>,
     ) -> BoxFuture<'a, Result<Option<Removed>, StoreError>> {
         Box::pin(async move {
             let mut tx = self.pool().begin().await.map_err(backend)?;
@@ -357,7 +360,8 @@ impl AdminStore for PgStore {
                 return Ok(None);
             };
             close(&mut tx, l.id, REMOVED, None, now).await?;
-            let m = mail::insert_mail(&mut tx, l.seller_id, removed_mail(cat, &l), now).await?;
+            let m =
+                mail::insert_mail(&mut tx, l.seller_id, removed_mail(cat, &l, text), now).await?;
             tx.commit().await.map_err(backend)?;
             Ok(Some((l, m)))
         })

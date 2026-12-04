@@ -1,14 +1,15 @@
 //! Chợ trời: đăng bán, mua, thu hồi, gia hạn. Luật: docs/rules/market.md
 //! Từ chối thì không đổi gì; server chạy trong một transaction khoá dòng nhân vật rồi dòng món.
 
+use crate::action::{CommonError, GameError, Translate};
 use crate::data::{Catalog, EquipSlot};
-use crate::mail::{self, Mail, MailItem, NewMail};
+use crate::mail::{self, Mail, MailItem, MailText, NewMail};
 use crate::model::{BagItem, Character};
 use crate::wallet::{self, amount_text, Currency};
 
 mod messages;
 mod search;
-pub use messages::{MarketCategory, MarketError, MarketLabel, MarketNotice};
+pub use messages::{MarketCategory, MarketError, MarketLabel, MarketMail, MarketNotice};
 pub use search::*;
 
 pub const LIST_FEE: u64 = 1_000;
@@ -42,9 +43,6 @@ pub fn rules() -> MarketLabel {
         percent: FEE_PERCENT,
     }
 }
-pub const GONE: &str = "Vật phẩm không còn trên chợ";
-/// Như `CommonError::FullBag`; còn là chuỗi tới khi `Done` chuyển sang `GameError`.
-const FULL_BAG: &str = "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa";
 
 pub fn category_of(cat: &Catalog, item_id: u32) -> u8 {
     let Some(def) = cat.item(item_id) else {
@@ -103,32 +101,32 @@ pub fn list_item(
     qty: u16,
     price: u64,
     open: usize,
-) -> Result<MailItem, String> {
+) -> Result<MailItem, GameError> {
     if !(PRICE_MIN..=PRICE_MAX).contains(&price) {
-        return Err(format!(
-            "Giá bán phải từ {} tới {} Xu",
-            amount_text(PRICE_MIN),
-            amount_text(PRICE_MAX)
-        ));
+        return Err(MarketError::BadPrice {
+            min: amount_text(PRICE_MIN),
+            max: amount_text(PRICE_MAX),
+        }
+        .into());
     }
     let Some(b) = bag.iter().find(|b| b.slot == slot).copied() else {
-        return Err("Ô túi không có vật phẩm".into());
+        return Err(MarketError::NoBagItem.into());
     };
     if qty == 0 || qty > b.qty {
-        return Err("Không đủ số lượng để rao bán".into());
+        return Err(MarketError::NotEnoughQty.into());
     }
     if b.locked || cat.item(b.item_id).is_none() {
-        return Err("Vật phẩm không thể rao bán!".into());
+        return Err(MarketError::NotListable.into());
     }
     if open >= LISTINGS_MAX {
-        return Err(format!("Chỉ được rao bán tối đa {LISTINGS_MAX} vật phẩm"));
+        return Err(MarketError::TooManyListings { max: LISTINGS_MAX }.into());
     }
     wallet::pay(c, Currency::Xu, LIST_FEE)?;
     crate::items::take_at(bag, slot, qty);
     Ok(MailItem::of_bag(&b, qty))
 }
 
-/// Trả thư gửi người bán.
+/// Trả thư gửi người bán; `text` dịch chữ của thư.
 pub fn buy(
     cat: &Catalog,
     buyer: i64,
@@ -136,12 +134,13 @@ pub fn buy(
     bag: &mut Vec<BagItem>,
     l: &Listing,
     now: u64,
-) -> Result<NewMail, String> {
+    text: Translate,
+) -> Result<NewMail, GameError> {
     if l.seller_id == buyer {
-        return Err("Không thể mua vật phẩm của chính mình".into());
+        return Err(MarketError::OwnListing.into());
     }
     if l.expired(now) {
-        return Err(GONE.into());
+        return Err(MarketError::Gone.into());
     }
     let mut next = bag.clone();
     let item = MailItem {
@@ -149,66 +148,81 @@ pub fn buy(
         ..l.item
     };
     if !mail::add_items(cat, &mut next, crate::items::capacity(c), &[item]) {
-        return Err(FULL_BAG.into());
+        return Err(CommonError::FullBag.into());
     }
     wallet::pay(c, Currency::Xu, l.price)?;
     *bag = next;
-    Ok(sale_mail(cat, l))
+    Ok(sale_mail(cat, l, text))
+}
+
+/// Thư Hệ Thống của Chợ trời: người gửi, tiêu đề, nội dung dịch bằng `text`.
+fn system_mail(text: Translate, title: MarketMail, body: MarketMail) -> NewMail {
+    NewMail::system(text(&MailText::Sender), text(&title), text(&body))
 }
 
 /// Túi (`cap` ô) không đủ chỗ thì trả thư mang món về hòm thư.
-pub fn cancel(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, l: &Listing) -> Option<NewMail> {
+pub fn cancel(
+    cat: &Catalog,
+    bag: &mut Vec<BagItem>,
+    cap: u8,
+    l: &Listing,
+    text: Translate,
+) -> Option<NewMail> {
     if mail::add_items(cat, bag, cap, &[l.item]) {
         return None;
     }
-    let name = cat.item_name(l.item.item_id);
-    let mut m = NewMail::system(
-        "Chợ trời: thu hồi vật phẩm",
-        format!(
-            "Rương đã đầy, {name} x{} thu hồi từ Chợ trời được gửi về hộp thư.",
-            l.item.qty
-        ),
-    );
+    let body = MarketMail::CancelBody {
+        item: cat.item_name(l.item.item_id),
+        qty: l.item.qty,
+    };
+    let mut m = system_mail(text, MarketMail::CancelTitle, body);
     m.items = vec![l.item];
     Some(m)
 }
 
-pub fn extend(c: &mut Character, l: &mut Listing, now: u64) -> Result<(), String> {
+pub fn extend(c: &mut Character, l: &mut Listing, now: u64) -> Result<(), GameError> {
     if l.expired(now) {
-        return Err(GONE.into());
+        return Err(MarketError::Gone.into());
     }
     wallet::pay(c, Currency::Xu, LIST_FEE)?;
     l.expires_at += LIST_MS;
     Ok(())
 }
 
-pub fn sale_mail(cat: &Catalog, l: &Listing) -> NewMail {
+pub fn sale_mail(cat: &Catalog, l: &Listing, text: Translate) -> NewMail {
     let f = fee(l.price);
-    let mut m = NewMail::system(
-        "Chợ trời: đã bán vật phẩm",
-        format!(
-            "{} x{} đã bán được {} Xu. Phí chợ {FEE_PERCENT}%: {} Xu, thực nhận {} Xu.",
-            cat.item_name(l.item.item_id),
-            l.item.qty,
-            amount_text(l.price),
-            amount_text(f),
-            amount_text(l.price - f)
-        ),
-    );
+    let body = MarketMail::SoldBody {
+        item: cat.item_name(l.item.item_id),
+        qty: l.item.qty,
+        price: amount_text(l.price),
+        percent: FEE_PERCENT,
+        fee: amount_text(f),
+        net: amount_text(l.price - f),
+    };
+    let mut m = system_mail(text, MarketMail::SoldTitle, body);
     m.xu = l.price - f;
     m
 }
 
-pub fn expired_mail(cat: &Catalog, l: &Listing) -> NewMail {
-    let mut m = NewMail::system(
-        "Chợ trời: vật phẩm hết hạn",
-        format!(
-            "{} x{} không bán được trong 24 giờ, vật phẩm được gửi trả về hộp thư.",
-            cat.item_name(l.item.item_id),
-            l.item.qty
-        ),
-    );
+pub fn expired_mail(cat: &Catalog, l: &Listing, text: Translate) -> NewMail {
+    let body = MarketMail::ExpiredBody {
+        item: cat.item_name(l.item.item_id),
+        qty: l.item.qty,
+    };
+    let mut m = system_mail(text, MarketMail::ExpiredTitle, body);
     m.items = vec![l.item];
+    m
+}
+
+/// Thư trả món khi quản trị viên gỡ tin.
+pub fn removed_mail(cat: &Catalog, l: &Listing, text: Translate) -> NewMail {
+    let body = MarketMail::RemovedBody {
+        item: cat.item_name(l.item.item_id),
+        qty: l.item.qty,
+    };
+    let mut m = system_mail(text, MarketMail::RemovedTitle, body);
+    m.items = vec![l.item];
+    m.key = Some(format!("market-remove:{}", l.id));
     m
 }
 
@@ -239,7 +253,8 @@ pub struct Trade {
     pub mail: Option<(i64, Mail)>,
 }
 
-pub type Done = Result<Trade, String>;
+/// Kết quả một lần đăng, mua, thu hồi, gia hạn; `Err`: lời từ chối (không đổi gì).
+pub type Done = Result<Trade, GameError>;
 
 #[cfg(test)]
 mod tests;

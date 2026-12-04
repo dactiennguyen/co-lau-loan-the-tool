@@ -6,7 +6,7 @@ use game_core::boss::{Board, Killer, Mine, Row, Snapshot, TierBoard};
 use game_core::daily::{self as dq, Menu, News};
 use game_core::ground::{self as gr, Drop, GroundItem};
 use game_core::items::Grant;
-use game_core::mail::{self as ml, Mail, MailItem};
+use game_core::mail::{Mail, MailItem};
 use game_core::market::{self as mk, Listing, Page};
 use game_core::model::{DailyQuest, Equipped, QuestProgress, SkillLevel};
 use game_core::rng::Rng;
@@ -429,7 +429,11 @@ fn shop_smith_and_luong() {
     );
     let menu = [Exchange {
         option: 1,
-        label: "50 lượng nhận 55.000 Xu khóa".into(),
+        label: game_core::shops::ShopsNotice::ExchangeLabel {
+            luong: 50,
+            amount: "55.000".into(),
+            currency: Currency::XuKhoa,
+        },
         luong: 50,
         currency: Currency::XuKhoa,
         amount: 55_000,
@@ -475,7 +479,7 @@ fn mail() -> Mail {
         id: 12,
         title: "Quà boss".into(),
         body: "Phần thưởng tham gia".into(),
-        sender: ml::SYSTEM.into(),
+        sender: "Hệ Thống".into(),
         sent_at: 1_000_000,
         expires_at: Some(1_000_000 + 86_400_000),
         read: false,

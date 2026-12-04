@@ -27,7 +27,10 @@ impl Account {
 pub type Appearance = [u8; 6];
 
 /// Theo thứ tự trong gói tin và `Character::alloc`.
-pub const STATS: [&str; 4] = ["Cường Lực", "Thân Pháp", "Nội Lực", "Thể Lực"];
+pub const STATS: [crate::inventory::PointStat; 4] = {
+    use crate::inventory::PointStat as S;
+    [S::Power, S::Agility, S::Inner, S::Vitality]
+};
 
 /// Chỉ số tối đa (HP, nội lực, sức đánh…) không lưu mà tính lại (`stats`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

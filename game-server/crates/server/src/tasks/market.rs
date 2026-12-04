@@ -16,7 +16,11 @@ pub(crate) async fn run(shared: Shared) {
 
 /// Lỗi database thì để lần quét sau. Trả số thư đã gửi.
 pub(crate) async fn expire(shared: &Shared, now: u64) -> usize {
-    match shared.store.market_expire(&shared.cat(), now).await {
+    match shared
+        .store
+        .market_expire(&shared.cat(), now, crate::text::translate())
+        .await
+    {
         Ok(sent) => {
             for (to, m) in &sent {
                 push(shared, *to, m);

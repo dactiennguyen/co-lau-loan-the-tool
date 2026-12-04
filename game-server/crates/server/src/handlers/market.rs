@@ -6,6 +6,7 @@ use super::mail::{db, push, refresh};
 use crate::packets::mail::{new_body, unread_body};
 use crate::packets::market::{id_body, info_body, listed_body, page_body};
 use crate::prelude::*;
+use crate::text::translate;
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     w: &mut W,
@@ -100,8 +101,8 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return bad_layout(w, &packet).await;
             };
             let r = match opcode {
-                c2s::MARKET_BUY => store.market_buy(&cat, me, id, now).await,
-                c2s::MARKET_CANCEL => store.market_cancel(&cat, me, id, now).await,
+                c2s::MARKET_BUY => store.market_buy(&cat, me, id, now, translate()).await,
+                c2s::MARKET_CANCEL => store.market_cancel(&cat, me, id, now, translate()).await,
                 _ => store.market_extend(me, id, now).await,
             };
             let Some(t) = trade(w, peer, r).await? else {
@@ -147,7 +148,7 @@ async fn trade<W: AsyncWrite + Unpin>(
 ) -> Result<Option<market::Trade>, String> {
     match db(w, peer, r).await? {
         Ok(t) => Ok(Some(t)),
-        Err(e) => notice(w, &e).await.map(|()| None),
+        Err(e) => notice_with(w, &e).await.map(|()| None),
     }
 }
 

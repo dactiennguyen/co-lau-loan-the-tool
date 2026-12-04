@@ -18,4 +18,3 @@ no_battle_effect = "%{skill} không có tác dụng trong trận"
 
 lost_exp = "Thua trận, mất %{exp} kinh nghiệm"
 no_reward = "Cao hơn %{mob} quá %{gap} cấp: không có thưởng"
-level_up = "Lên cấp %{level}!"

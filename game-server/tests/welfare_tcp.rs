@@ -170,7 +170,10 @@ async fn flow(
     assert_eq!(r.pick as usize, pick);
     let cat = Catalog::builtin();
     let g = &cat.welfare.day[pick];
-    assert_eq!(r.text, format!("Điểm danh ngày 20: nhận {}", g.text(&cat)));
+    assert_eq!(
+        r.text,
+        format!("Điểm danh ngày 20: nhận {}", game_i18n::vi(&g.text(&cat)))
+    );
     assert!(notes(&got).is_empty());
     let i = info(&got);
     assert!(i.checked_today);

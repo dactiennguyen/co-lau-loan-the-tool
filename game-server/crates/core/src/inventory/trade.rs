@@ -63,7 +63,7 @@ pub fn sell(
         qty: qty as u32,
         item: def.name.clone(),
         amount: wallet::amount_text(gain),
-        currency: cur.name().to_string(),
+        currency: cur,
     });
     out.character_changed = true;
     out.bag_changed = true;

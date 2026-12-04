@@ -3,6 +3,7 @@
 use strum::EnumIter;
 
 use crate::action::Msg;
+use crate::wallet::Currency;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, EnumIter)]
 pub enum GroundError {
@@ -34,10 +35,10 @@ pub enum GroundNotice {
         qty: u32,
         item: String,
     },
-    /// `amount`: số tiền đã viết thành chữ (`wallet::amount_text`), `currency`: tên tiền.
+    /// `amount`: số tiền đã viết thành chữ (`wallet::amount_text`), `currency`: tên tiền (`names.currency.*`).
     ReceivedMoney {
         amount: String,
-        currency: String,
+        currency: Currency,
     },
 }
 
@@ -56,9 +57,14 @@ impl Msg for GroundNotice {
             Self::ReceivedMany { qty, item } => {
                 vec![("qty", qty.to_string()), ("item", item.clone())]
             }
-            Self::ReceivedMoney { amount, currency } => {
-                vec![("amount", amount.clone()), ("currency", currency.clone())]
-            }
+            Self::ReceivedMoney { amount, .. } => vec![("amount", amount.clone())],
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::ReceivedMoney { currency, .. } => vec![("currency", Box::new(*currency))],
+            Self::Received { .. } | Self::ReceivedMany { .. } => Vec::new(),
         }
     }
 }

@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use game_core::action::{CommonError, GameError, Msg, Notice, ProtocolError};
+use game_core::action::{CommonNotice, List, Name};
 use game_core::activity::{ActivityError, ActivityNotice};
 use game_core::auto::AutoError;
 use game_core::battle::{BattleError, BattleNotice};
@@ -14,19 +15,26 @@ use game_core::common::Quality;
 use game_core::craft::{CraftError, CraftNotice};
 use game_core::daily::{DailyError, DailyNotice};
 use game_core::friends::{FriendsError, FriendsNotice};
+use game_core::gear::{Stat, StatLower};
 use game_core::giftcode::{GiftCodeError, GiftCodeNotice};
 use game_core::ground::{GroundError, GroundNotice};
+use game_core::inventory::PointStat;
 use game_core::inventory::{InventoryError, InventoryNotice};
+use game_core::lucky::LuckyRow;
 use game_core::lucky::{LuckyError, LuckyNotice};
 use game_core::luyen_nguc::{LuyenNgucError, LuyenNgucNotice};
 use game_core::mail::{MailError, MailNotice, MailText};
+use game_core::market::MarketMail;
 use game_core::market::{MarketCategory, MarketError, MarketLabel, MarketNotice};
 use game_core::open::{OpenError, OpenNotice};
 use game_core::quests::QuestNotice;
 use game_core::ranking::RankingError;
+use game_core::ranking::RankingLabel;
 use game_core::shops::{ShopsError, ShopsNotice};
 use game_core::smith::{SmithDone, SmithError, SmithLine};
 use game_core::travel::TravelError;
+use game_core::wallet::Currency;
+use game_core::welfare::GiftPart;
 use game_core::welfare::{PartName, WelfareError, WelfareNotice};
 use game_core::zones::ZonesError;
 use strum::IntoEnumIterator;
@@ -88,6 +96,19 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<LuckyNotice>(&mut v);
     each::<QuestNotice>(&mut v);
     each::<TravelError>(&mut v);
+    each::<CommonNotice>(&mut v);
+    each::<Currency>(&mut v);
+    each::<PointStat>(&mut v);
+    each::<RankingLabel>(&mut v);
+    each::<MarketMail>(&mut v);
+    each::<GiftPart>(&mut v);
+    v.extend(Stat::ALL.map(|s| Box::new(s) as Box<dyn Msg>));
+    v.extend(Stat::ALL.map(|s| Box::new(StatLower(s)) as Box<dyn Msg>));
+    v.push(Box::new(LuckyRow::default()));
+    v.push(Box::new(List::<Currency>::Empty));
+    v.push(Box::new(List::One(Currency::Xu)));
+    v.push(Box::new(List::from(vec![Currency::Xu, Currency::Luong])));
+    v.push(Box::new(Name::Money(Currency::Xu)));
     v
 }
 
@@ -515,7 +536,7 @@ fn texts_unchanged() {
         ),
         (
             Box::new(N::PointsAdded {
-                stat: s("Cường Lực"),
+                stat: PointStat::Power,
                 count: 3,
             }),
             "Cường Lực +3",
@@ -532,7 +553,7 @@ fn texts_unchanged() {
                 qty: 2,
                 item: s("Bình máu nhỏ"),
                 amount: s("1.000"),
-                currency: s("Xu"),
+                currency: Currency::Xu,
             }),
             "Đã bán 2 Bình máu nhỏ được 1.000 Xu",
         ),
@@ -588,7 +609,7 @@ fn texts_unchanged() {
             }),
             "Cao hơn Lợn Rừng quá 20 cấp: không có thưởng",
         ),
-        (Box::new(BattleNotice::LevelUp { level: 2 }), "Lên cấp 2!"),
+        (Box::new(CommonNotice::LevelUp { level: 2 }), "Lên cấp 2!"),
         // boss
         (
             Box::new(BossError::NotOpen {
@@ -803,7 +824,7 @@ fn texts_unchanged() {
         (Box::new(ShopsError::BadQty), "Số lượng không chính xác!"),
         (
             Box::new(ShopsError::NotEnough {
-                currency: s("Xu khóa"),
+                currency: Currency::XuKhoa,
             }),
             "Không đủ Xu khóa để thực hiện",
         ),
@@ -834,7 +855,7 @@ fn texts_unchanged() {
         (
             Box::new(ShopsNotice::Exchanged {
                 amount: s("55.000"),
-                currency: s("Xu khóa"),
+                currency: Currency::XuKhoa,
             }),
             "Bạn vừa nhận được 55.000 Xu khóa",
         ),
@@ -947,7 +968,7 @@ fn texts_unchanged() {
         (
             Box::new(GroundNotice::ReceivedMoney {
                 amount: s("1.639"),
-                currency: s("Xu khóa"),
+                currency: Currency::XuKhoa,
             }),
             "Bạn vừa nhận được 1.639 Xu khóa",
         ),
@@ -973,7 +994,7 @@ fn texts_unchanged() {
         ),
         (
             Box::new(OpenError::LackFee {
-                currency: s("Xu khóa"),
+                currency: Currency::XuKhoa,
             }),
             "Bạn không đủ Xu khóa để đập trứng",
         ),
@@ -993,7 +1014,7 @@ fn texts_unchanged() {
         (
             Box::new(OpenNotice::ReceivedMoney {
                 amount: s("327"),
-                currency: s("Xu khóa"),
+                currency: Currency::XuKhoa,
             }),
             "Bạn vừa nhận được 327 Xu khóa",
         ),
@@ -1014,7 +1035,7 @@ fn texts_unchanged() {
             Box::new(OpenNotice::Smashed {
                 item: s("Trứng Gà"),
                 fee: s("500"),
-                currency: s("Xu khóa"),
+                currency: Currency::XuKhoa,
             }),
             "Đập Trứng Gà thành công, trừ 500 Xu khóa",
         ),
@@ -1250,7 +1271,9 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
         (Box::new(E::NoLuong), "Không đủ Lượng để thực hiện"),
         (Box::new(E::NoXu), "Không đủ Xu khóa và Xu để thực hiện"),
         (
-            Box::new(E::NoCurrency { currency: s("Xu") }),
+            Box::new(E::NoCurrency {
+                currency: Currency::Xu,
+            }),
             "Không đủ Xu để thực hiện",
         ),
         (
@@ -1388,7 +1411,7 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
         (
             Box::new(L::Fee {
                 fee: 2,
-                currency: s("Xu"),
+                currency: Currency::Xu,
             }),
             "Cần: 2 Xu",
         ),
@@ -1578,7 +1601,7 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
             Box::new(D::SpiritOpen {
                 pet: s("Thú cưng Dơi nhỏ +1"),
                 pct: 3,
-                stat: s("sức tấn công"),
+                stat: Stat::AttackPct.lower(),
             }),
             "Khai Linh thành công! Thú cưng Dơi nhỏ +1: thêm 3% sức tấn công",
         ),
@@ -1676,8 +1699,11 @@ fn daily_texts() -> Cases {
         ),
         (Box::new(N::Accepted), "Nhận nhiệm vụ hàng ngày thành công."),
         (Box::new(N::Cancelled), "Hủy nhiệm vụ thành công"),
-        (Box::new(N::LevelUp { level: 25 }), "Lên cấp 25!"),
-        (Box::new(N::RewardExp { exp: 727 }), "727 kinh nghiệm"),
+        (Box::new(CommonNotice::LevelUp { level: 25 }), "Lên cấp 25!"),
+        (
+            Box::new(CommonNotice::RewardExp { exp: 727 }),
+            "727 kinh nghiệm",
+        ),
         (Box::new(N::RewardXuKhoa { xu: 590 }), "590 xu khóa"),
         (
             Box::new(N::Menu {
@@ -1726,14 +1752,28 @@ fn welfare_texts() -> Cases {
         (
             Box::new(N::CheckedIn {
                 day: 20,
-                gift: s("5 Kim Đan Dược"),
+                gift: vec![GiftPart::Item {
+                    qty: 5,
+                    item: s("Kim Đan Dược"),
+                }]
+                .into(),
             }),
             "Điểm danh ngày 20: nhận 5 Kim Đan Dược",
         ),
         (
             Box::new(N::MonthReward {
                 need: 7,
-                gift: s("1.500 Xu khóa, 1 Vé may mắn"),
+                gift: vec![
+                    GiftPart::Money {
+                        amount: s("1.500"),
+                        currency: Currency::XuKhoa,
+                    },
+                    GiftPart::Item {
+                        qty: 1,
+                        item: s("Vé may mắn"),
+                    },
+                ]
+                .into(),
             }),
             "Điểm danh đủ 7 ngày: nhận 1.500 Xu khóa, 1 Vé may mắn",
         ),
@@ -1844,7 +1884,17 @@ fn lucky_texts() -> Cases {
         (Box::new(E::Failed), "Không lật được"),
         (
             Box::new(N::Received {
-                list: s("Đá cấp 5 x3, Xu khóa x3.000"),
+                list: vec![
+                    LuckyRow {
+                        name: Name::Text(s("Đá cấp 5")),
+                        qty: s("3"),
+                    },
+                    LuckyRow {
+                        name: Name::Money(Currency::XuKhoa),
+                        qty: s("3.000"),
+                    },
+                ]
+                .into(),
             }),
             "Bạn nhận được: Đá cấp 5 x3, Xu khóa x3.000",
         ),
@@ -1875,8 +1925,8 @@ fn quest_texts() -> Cases {
             }),
             "Túi đầy: hãy dọn túi rồi nói chuyện với người giao nhiệm vụ để nhận thưởng nhiệm vụ \"Nhiệm vụ tân thủ\"",
         ),
-        (Box::new(N::LevelUp { level: 2 }), "Lên cấp 2!"),
-        (Box::new(N::RewardExp { exp: 88 }), "88 kinh nghiệm"),
+        (Box::new(CommonNotice::LevelUp { level: 2 }), "Lên cấp 2!"),
+        (Box::new(CommonNotice::RewardExp { exp: 88 }), "88 kinh nghiệm"),
         (Box::new(N::RewardXuKhoa { xu: 630 }), "630 Xu khóa"),
         (
             Box::new(N::RewardItem {
@@ -1921,4 +1971,265 @@ fn movement_texts() -> Cases {
             "Hãy lại gần Cổng Thanh Khê để đi qua",
         ),
     ]
+}
+
+/// Câu của tiền, chỉ số, danh sách, thư Chợ trời, cửa hàng, túi vải, xếp hạng sau khi chuyển khỏi `format!` (ảnh chụp lấy
+/// từ code trước refactor: wallet, gear::Stat::name, model::STATS, items::expand/wear, market, shops, npc_menu, ranking).
+#[test]
+fn texts_unchanged_helpers() {
+    use InventoryError as IE;
+    use InventoryNotice as IN;
+    use MarketError as ME;
+    use MarketMail as MM;
+    use RankingLabel as R;
+    let s = String::from;
+    let mut cases: Cases =
+        vec![
+        // wallet
+        (Box::new(Currency::Xu), "Xu"),
+        (Box::new(Currency::XuKhoa), "Xu khóa"),
+        (Box::new(Currency::Luong), "Lượng"),
+        (
+            Box::new(CommonError::NoMoney {
+                currency: Currency::Xu,
+            }),
+            "Không đủ Xu để thực hiện",
+        ),
+        (
+            Box::new(CommonError::NoMoney {
+                currency: Currency::Luong,
+            }),
+            "Không đủ Lượng để thực hiện",
+        ),
+        (
+            Box::new(CommonError::MoneyFull {
+                currency: Currency::XuKhoa,
+            }),
+            "Xu khóa đã tới mức tối đa, không nhận thêm được",
+        ),
+        (
+            Box::new(CommonError::NoFee),
+            "Không đủ Xu khóa và Xu để thực hiện",
+        ),
+        // npc_menu::reach, unavailable_notice
+        (
+            Box::new(CommonError::GoToNpc {
+                map: s("Làng Khởi Đầu"),
+                npc: s("Trưởng Làng"),
+            }),
+            "Hãy đến Làng Khởi Đầu để gặp Trưởng Làng",
+        ),
+        (
+            Box::new(CommonError::TalkCloser {
+                npc: s("Trưởng Làng"),
+            }),
+            "Hãy lại gần Trưởng Làng để nói chuyện",
+        ),
+        (
+            Box::new(CommonNotice::Unavailable { label: s("Tách đá") }),
+            "Tách đá: chức năng này chưa mở.",
+        ),
+        // Lên cấp, kinh nghiệm (trận, nhiệm vụ, nhiệm vụ ngày)
+        (Box::new(CommonNotice::LevelUp { level: 37 }), "Lên cấp 37!"),
+        (
+            Box::new(CommonNotice::RewardExp { exp: 1500 }),
+            "1500 kinh nghiệm",
+        ),
+        // model::STATS
+        (Box::new(PointStat::Power), "Cường Lực"),
+        (Box::new(PointStat::Agility), "Thân Pháp"),
+        (Box::new(PointStat::Inner), "Nội Lực"),
+        (Box::new(PointStat::Vitality), "Thể Lực"),
+        // items::expand, items::wear
+        (Box::new(IE::BagMax { max: 90 }), "Hành trang đã đạt tối đa 90 ô"),
+        (
+            Box::new(IE::BagNeedLevel { level: 1 }),
+            "Phải dùng Túi vải cấp 1 trước",
+        ),
+        (
+            Box::new(IE::BagLevelUsed { level: 3 }),
+            "Đã dùng Túi vải cấp 3 rồi",
+        ),
+        (Box::new(IN::Broken { item: s("Áo vải") }), "Áo vải đã hỏng"),
+        (
+            Box::new(IN::NearlyBroken { item: s("Kiếm gỗ") }),
+            "Kiếm gỗ sắp hỏng, hãy sửa",
+        ),
+        // shops
+        (
+            Box::new(ShopsError::Stale),
+            "Cửa hàng vừa cập nhật, hãy mở lại",
+        ),
+        (Box::new(ShopsNotice::NpcShopName), "Cửa hàng"),
+        (Box::new(ShopsNotice::ExchangeText), "Con muốn đổi gì."),
+        (
+            Box::new(ShopsNotice::ExchangeLabel {
+                luong: 50,
+                amount: s("50.000"),
+                currency: Currency::Xu,
+            }),
+            "50 lượng nhận 50.000 Xu",
+        ),
+        (
+            Box::new(ShopsNotice::ExchangeLabel {
+                luong: 50,
+                amount: s("55.000"),
+                currency: Currency::XuKhoa,
+            }),
+            "50 lượng nhận 55.000 Xu khóa",
+        ),
+        // ranking::TABS
+        (Box::new(R::Masters), "Cao thủ"),
+        (Box::new(R::Lords), "Sứ quân"),
+        (Box::new(R::Provinces), "12 châu"),
+        (Box::new(R::Plus), "Cường hoá"),
+        (Box::new(R::Fire), "Hỏa"),
+        (Box::new(R::Thunder), "Lôi"),
+        (Box::new(R::Water), "Thủy"),
+        (Box::new(R::LevelColumn), "Cấp độ"),
+        (Box::new(R::LevelShortColumn), "Cấp"),
+        (Box::new(R::PlusColumn), "Tổng cấp"),
+        // mail::SYSTEM
+        (Box::new(MailText::Sender), "Hệ Thống"),
+        // market
+        (
+            Box::new(ME::BadPrice {
+                min: s("1.000"),
+                max: s("100.000.000"),
+            }),
+            "Giá bán phải từ 1.000 tới 100.000.000 Xu",
+        ),
+        (Box::new(ME::NoBagItem), "Ô túi không có vật phẩm"),
+        (Box::new(ME::NotEnoughQty), "Không đủ số lượng để rao bán"),
+        (Box::new(ME::NotListable), "Vật phẩm không thể rao bán!"),
+        (
+            Box::new(ME::TooManyListings { max: 20 }),
+            "Chỉ được rao bán tối đa 20 vật phẩm",
+        ),
+        (
+            Box::new(ME::OwnListing),
+            "Không thể mua vật phẩm của chính mình",
+        ),
+        (Box::new(ME::Gone), "Vật phẩm không còn trên chợ"),
+        (Box::new(MM::CancelTitle), "Chợ trời: thu hồi vật phẩm"),
+        (
+            Box::new(MM::CancelBody {
+                item: s("Kiếm gỗ"),
+                qty: 2,
+            }),
+            "Rương đã đầy, Kiếm gỗ x2 thu hồi từ Chợ trời được gửi về hộp thư.",
+        ),
+        (Box::new(MM::SoldTitle), "Chợ trời: đã bán vật phẩm"),
+        (
+            Box::new(MM::SoldBody {
+                item: s("Kiếm gỗ"),
+                qty: 1,
+                price: s("20.000"),
+                percent: 5,
+                fee: s("1.000"),
+                net: s("19.000"),
+            }),
+            "Kiếm gỗ x1 đã bán được 20.000 Xu. Phí chợ 5%: 1.000 Xu, thực nhận 19.000 Xu.",
+        ),
+        (Box::new(MM::ExpiredTitle), "Chợ trời: vật phẩm hết hạn"),
+        (
+            Box::new(MM::ExpiredBody {
+                item: s("Bình máu nhỏ"),
+                qty: 10,
+            }),
+            "Bình máu nhỏ x10 không bán được trong 24 giờ, vật phẩm được gửi trả về hộp thư.",
+        ),
+        (Box::new(MM::RemovedTitle), "Chợ trời: vật phẩm bị gỡ"),
+        (
+            Box::new(MM::RemovedBody {
+                item: s("Kiếm gỗ"),
+                qty: 1,
+            }),
+            "Kiếm gỗ x1 đã bị quản trị viên gỡ khỏi Chợ trời, vật phẩm được gửi trả về hộp thư.",
+        ),
+        // welfare::Gift::text, lucky::received_list: các phần nối bằng ", "
+        (Box::new(List::<GiftPart>::Empty), ""),
+        (
+            Box::new(List::from(vec![
+                GiftPart::Money {
+                    amount: s("1.500"),
+                    currency: Currency::XuKhoa,
+                },
+                GiftPart::Item {
+                    qty: 1,
+                    item: s("Đá cấp 6"),
+                },
+                GiftPart::Item {
+                    qty: 5,
+                    item: s("Kim Đan Dược"),
+                },
+            ])),
+            "1.500 Xu khóa, 1 Đá cấp 6, 5 Kim Đan Dược",
+        ),
+        (
+            Box::new(LuckyRow {
+                name: Name::Money(Currency::Luong),
+                qty: s("20"),
+            }),
+            "Lượng x20",
+        ),
+        (
+            Box::new(List::from(vec![
+                LuckyRow {
+                    name: Name::Text(s("Đá cấp 5")),
+                    qty: s("3"),
+                },
+                LuckyRow {
+                    name: Name::Money(Currency::XuKhoa),
+                    qty: s("3.000"),
+                },
+            ])),
+            "Đá cấp 5 x3, Xu khóa x3.000",
+        ),
+    ];
+    // gear::Stat::name và tên viết thường chữ đầu của Khai Linh (`smith::spirit` cũ: `lower_first`).
+    let names = [
+        "Cường lực",
+        "Thân pháp",
+        "Nội lực",
+        "Thể lực",
+        "Tấn công",
+        "Phòng thủ",
+        "Sinh lực",
+        "Chính xác",
+        "Né tránh",
+        "Chí mạng",
+        "Hấp thu sát thương",
+        "Đánh xuyên giáp",
+        "Cản đòn",
+        "Sức tấn công",
+        "Sinh lực",
+        "Kinh nghiệm",
+        "Phòng thủ",
+        "Sát thương đánh thường lên quái",
+        "Sát thương kỹ năng lên quái",
+    ];
+    for (stat, name) in Stat::ALL.into_iter().zip(names) {
+        assert_eq!(vi(&stat), name);
+        let mut lower = name.chars();
+        let first = lower.next().unwrap().to_lowercase().collect::<String>();
+        assert_eq!(vi(&stat.lower()), first + lower.as_str());
+    }
+    cases.push((
+        Box::new(SmithError::NoCurrency {
+            currency: Currency::Luong,
+        }),
+        "Không đủ Lượng để thực hiện",
+    ));
+    for (m, want) in cases {
+        assert_eq!(vi(m.as_ref()), want, "{}", m.key());
+    }
+    // Tên món: món tiền là tên tiền, món khác là tên trong world.toml.
+    let cat = game_core::data::Catalog::builtin();
+    assert_eq!(item_name("vi", &cat, 41), "Xu khóa");
+    assert_eq!(item_name("vi", &cat, 415), cat.item_name(415));
+    // Thư Chợ trời qua `translate_vi` (như admin gỡ tin).
+    let text = translate_vi();
+    assert_eq!(text(&MailText::Sender), "Hệ Thống");
+    assert_eq!(text(&MM::SoldTitle), "Chợ trời: đã bán vật phẩm");
 }

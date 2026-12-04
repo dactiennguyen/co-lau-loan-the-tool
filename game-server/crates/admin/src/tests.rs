@@ -1142,9 +1142,16 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
 
     // Dùng một mã (như handler nhập mã), rồi lọc đã dùng / chưa dùng.
     let (batch, _) = store.gift_batch_of_code(&codes[3]).await.unwrap().unwrap();
-    let mail = game_core::giftcode::redeem(&cat, &batch.template, id, 1, day())
-        .unwrap()
-        .with_key(game_core::giftcode::batch_key(bid, true, &codes[3]));
+    let mail = game_core::giftcode::redeem(
+        &cat,
+        &batch.template,
+        id,
+        1,
+        day(),
+        game_i18n::translate_vi(),
+    )
+    .unwrap()
+    .with_key(game_core::giftcode::batch_key(bid, true, &codes[3]));
     let claim = game_storage::GiftClaim {
         to: id,
         mail,
@@ -2842,7 +2849,7 @@ async fn friends_mails_ranking_and_gift_usage_are_readable() {
     let a = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
     let b = new_player(store.as_ref(), &cat, "khac0001", "Trần Hưng").await;
     store.add_friend(a, b, 100).await.unwrap();
-    let gift = game_core::mail::NewMail::system("Quà Tết", "Chúc mừng")
+    let gift = game_core::mail::NewMail::system("Hệ Thống", "Quà Tết", "Chúc mừng")
         .with_key(game_core::giftcode::mail_key("TET2027"));
     store.send_mail(a, gift, 1_000).await.unwrap();
     let app = app_with(shared_with(store.clone()), None);
@@ -3151,11 +3158,19 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
 
     let tanthu = game_core::giftcode::find(&cat, "TANTHU").unwrap();
     for who in [a, b] {
-        let m = redeem(&cat, tanthu, who, 1, Date::today_vn()).unwrap();
+        let m = redeem(
+            &cat,
+            tanthu,
+            who,
+            1,
+            Date::today_vn(),
+            game_i18n::translate_vi(),
+        )
+        .unwrap();
         store.send_mail(who, m, now).await.unwrap();
     }
     // Mã đã bỏ khỏi cấu hình mà có người nhận.
-    let mut old = NewMail::system("Quà cũ", "").with_key(mail_key("BOCU"));
+    let mut old = NewMail::system("Hệ Thống", "Quà cũ", "").with_key(mail_key("BOCU"));
     old.xu = 1;
     store.send_mail(a, old, now).await.unwrap();
     // a bấm nhận hết; b chưa nhận.
@@ -3184,9 +3199,16 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
     )
     .unwrap();
     let (batch, _) = store.gift_batch_of_code(&codes[0]).await.unwrap().unwrap();
-    let mail = redeem(&cat, &batch.template, b, 1, Date::today_vn())
-        .unwrap()
-        .with_key(batch_key(bid, true, &codes[0]));
+    let mail = redeem(
+        &cat,
+        &batch.template,
+        b,
+        1,
+        Date::today_vn(),
+        game_i18n::translate_vi(),
+    )
+    .unwrap()
+    .with_key(batch_key(bid, true, &codes[0]));
     assert!(!mail.items[0].locked);
     let claim = game_storage::GiftClaim {
         to: b,

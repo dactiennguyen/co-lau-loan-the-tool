@@ -3,7 +3,8 @@
 use strum::EnumIter;
 
 use super::{CHECK_IN, LEVEL, MONTH, ONLINE};
-use crate::action::{GameError, Msg};
+use crate::action::{GameError, List, Msg};
+use crate::wallet::Currency;
 
 /// Tên một phần của bảng Phúc lợi (gói WelfareInfo, lời "Không có mốc … trong …").
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, EnumIter)]
@@ -70,7 +71,7 @@ impl Msg for WelfareError {
     }
 }
 
-/// Thông báo, cũng là chữ của gói WelfareResult. `gift`: quà đã viết thành chữ (`Gift::text`).
+/// Thông báo, cũng là chữ của gói WelfareResult. `gift`: các phần của quà (`Gift::text`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum WelfareNotice {
     Checked,
@@ -79,11 +80,11 @@ pub enum WelfareNotice {
     Nothing,
     CheckedIn {
         day: u32,
-        gift: String,
+        gift: List<GiftPart>,
     },
     MonthReward {
         need: u32,
-        gift: String,
+        gift: List<GiftPart>,
     },
     Claimed {
         n: u32,
@@ -117,9 +118,9 @@ impl Msg for WelfareNotice {
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::CheckedIn { day, gift } => vec![("day", day.to_string()), ("gift", gift.clone())],
-            Self::MonthReward { need, gift } => {
-                vec![("need", need.to_string()), ("gift", gift.clone())]
+            Self::CheckedIn { day, .. } => vec![("day", day.to_string())],
+            Self::MonthReward { need, .. } => {
+                vec![("need", need.to_string())]
             }
             Self::Claimed { n } => vec![("n", n.to_string())],
             Self::ClaimedSome { n, skipped, .. } => {
@@ -134,7 +135,41 @@ impl Msg for WelfareNotice {
         match self {
             Self::ClaimedSome { reason, .. } => vec![("reason", Box::new(reason.as_ref()))],
             Self::Refused { reason } => reason.nested(),
+            Self::CheckedIn { gift, .. } | Self::MonthReward { gift, .. } => {
+                vec![("gift", Box::new(gift))]
+            }
             _ => Vec::new(),
+        }
+    }
+}
+
+/// Một phần của quà viết thành chữ (`Gift::text`): "1.500 Xu khóa", "1 Đá cấp 6". `amount`: số đã viết thành chữ
+/// (`wallet::amount_text`), `item`: tên trong world.toml.
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum GiftPart {
+    Money { amount: String, currency: Currency },
+    Item { qty: u16, item: String },
+}
+
+impl Msg for GiftPart {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Money { .. } => "welfare.gift_money",
+            Self::Item { .. } => "welfare.gift_item",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Money { amount, .. } => vec![("amount", amount.clone())],
+            Self::Item { qty, item } => vec![("qty", qty.to_string()), ("item", item.clone())],
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::Money { currency, .. } => vec![("currency", Box::new(*currency))],
+            Self::Item { .. } => Vec::new(),
         }
     }
 }

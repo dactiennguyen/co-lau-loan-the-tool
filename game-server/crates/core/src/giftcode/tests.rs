@@ -20,10 +20,10 @@ fn codes_are_matched_without_case_or_outer_spaces() {
 fn a_code_becomes_a_locked_gift_mail_with_a_key_per_code() {
     let cat = Catalog::sample();
     let g = find(&cat, "TANTHU").unwrap();
-    let m = redeem(&cat, g, 7, 1, day(29)).unwrap();
+    let m = redeem(&cat, g, 7, 1, day(29), crate::action::test_translate()).unwrap();
     assert_eq!(
         (m.title.as_str(), m.sender.as_str()),
-        ("Quà Tân Thủ", crate::mail::SYSTEM)
+        ("Quà Tân Thủ", "mail.sender []")
     );
     assert_eq!((m.xu, m.xu_khoa, m.luong), (0, 5000, 0));
     assert_eq!(m.items.len(), 1);
@@ -39,19 +39,19 @@ fn expired_and_low_level_codes_are_refused() {
     let cat = Catalog::sample();
     let old = find(&cat, "HETHAN").unwrap();
     assert!(
-        redeem(&cat, old, 7, 1, day(28)).is_ok(),
+        redeem(&cat, old, 7, 1, day(28), crate::action::test_translate()).is_ok(),
         "ngày cuối vẫn dùng được"
     );
     assert_eq!(
-        redeem(&cat, old, 7, 1, day(29)).map(|_| ()),
+        redeem(&cat, old, 7, 1, day(29), crate::action::test_translate()).map(|_| ()),
         Err(GiftCodeError::Expired.into())
     );
     let lv = find(&cat, "CAP10").unwrap();
     assert_eq!(
-        redeem(&cat, lv, 7, 9, day(29)).map(|_| ()),
+        redeem(&cat, lv, 7, 9, day(29), crate::action::test_translate()).map(|_| ()),
         Err(GiftCodeError::LowLevel.into())
     );
-    assert!(redeem(&cat, lv, 7, 10, day(29)).is_ok());
+    assert!(redeem(&cat, lv, 7, 10, day(29), crate::action::test_translate()).is_ok());
 }
 
 #[test]
@@ -60,19 +60,19 @@ fn start_date_and_named_characters_are_checked() {
     let mut g = find(&cat, "TANTHU").unwrap().clone();
     g.from = Some("2026-11-29".into());
     assert_eq!(
-        redeem(&cat, &g, 7, 1, day(28)).map(|_| ()),
+        redeem(&cat, &g, 7, 1, day(28), crate::action::test_translate()).map(|_| ()),
         Err(GiftCodeError::NotYet.into())
     );
     assert!(
-        redeem(&cat, &g, 7, 1, day(29)).is_ok(),
+        redeem(&cat, &g, 7, 1, day(29), crate::action::test_translate()).is_ok(),
         "ngày đầu dùng được"
     );
     g.characters = vec![3, 9];
     assert_eq!(
-        redeem(&cat, &g, 7, 1, day(29)).map(|_| ()),
+        redeem(&cat, &g, 7, 1, day(29), crate::action::test_translate()).map(|_| ()),
         Err(GiftCodeError::NotYours.into())
     );
-    assert!(redeem(&cat, &g, 9, 1, day(29)).is_ok());
+    assert!(redeem(&cat, &g, 9, 1, day(29), crate::action::test_translate()).is_ok());
 }
 
 #[test]
@@ -192,7 +192,7 @@ fn items_can_be_free_and_old_two_number_items_stay_locked() {
             GiftItem::locked(4, 1)
         ]
     );
-    let m = redeem(&cat, g, 7, 1, day(29)).unwrap();
+    let m = redeem(&cat, g, 7, 1, day(29), crate::action::test_translate()).unwrap();
     let got: Vec<_> = m
         .items
         .iter()

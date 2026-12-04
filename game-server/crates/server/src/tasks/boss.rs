@@ -143,7 +143,8 @@ async fn pay(shared: &Shared, spawn: u32, session: u32, id: i64, award: Award) {
     let mut sent = Vec::new();
     for g in &award.gifts {
         let (title, body) = g.mail_texts(&boss, award.started);
-        let m = g.mail(&cat, spawn, award.started, tr(&title), tr(&body));
+        let sender = tr(&game_core::mail::MailText::Sender);
+        let m = g.mail(&cat, spawn, award.started, sender, tr(&title), tr(&body));
         match shared.store.send_mail(id, m, now).await {
             Ok(Some(m)) => sent.push(m),
             Ok(None) => {}

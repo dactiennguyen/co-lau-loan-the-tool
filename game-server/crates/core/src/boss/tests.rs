@@ -241,10 +241,17 @@ fn rewards_follow_damage_tiers_top_and_killer() {
             }
         )
     );
-    let m = an.gifts[0].mail(&cat, 9, NINE_PM, "tiêu đề".into(), "nội dung".into());
+    let m = an.gifts[0].mail(
+        &cat,
+        9,
+        NINE_PM,
+        "Hệ Thống".into(),
+        "tiêu đề".into(),
+        "nội dung".into(),
+    );
     assert_eq!((m.title.as_str(), m.body.as_str()), ("tiêu đề", "nội dung"));
     assert_eq!(m.key, Some(format!("boss:9:{NINE_PM}:join")));
-    assert_eq!((m.xu, m.sender.as_str()), (100, crate::mail::SYSTEM));
+    assert_eq!((m.xu, m.sender.as_str()), (100, "Hệ Thống"));
     assert_eq!((m.items[0].item_id, m.items[0].locked), (1, true));
     assert_eq!(
         an.gifts[1].mail_texts(&boss, NINE_PM).0,
@@ -257,7 +264,14 @@ fn rewards_follow_damage_tiers_top_and_killer() {
         an.gifts[2].mail_texts(&boss, NINE_PM).0,
         BossText::MailKillerTitle { boss: boss.clone() }
     );
-    let k = an.gifts[2].mail(&cat, 9, NINE_PM, String::new(), String::new());
+    let k = an.gifts[2].mail(
+        &cat,
+        9,
+        NINE_PM,
+        String::new(),
+        String::new(),
+        String::new(),
+    );
     assert_eq!(k.key, Some(format!("boss:9:{NINE_PM}:kill")));
     assert_eq!((k.items[0].item_id, k.items[0].qty), (2, 3));
 

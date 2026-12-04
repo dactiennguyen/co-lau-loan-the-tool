@@ -16,12 +16,6 @@ pub enum QuestNotice {
     BagFullNoGiver {
         quest: String,
     },
-    LevelUp {
-        level: u16,
-    },
-    RewardExp {
-        exp: u64,
-    },
     RewardXuKhoa {
         xu: u64,
     },
@@ -42,8 +36,6 @@ impl Msg for QuestNotice {
         match self {
             Self::BagFull { .. } => "quests.bag_full",
             Self::BagFullNoGiver { .. } => "quests.bag_full_no_giver",
-            Self::LevelUp { .. } => "quests.level_up",
-            Self::RewardExp { .. } => "quests.reward_exp",
             Self::RewardXuKhoa { .. } => "quests.reward_xu_khoa",
             Self::RewardItem { .. } => "quests.reward_item",
             Self::NotEnough { .. } => "quests.not_enough",
@@ -56,8 +48,6 @@ impl Msg for QuestNotice {
                 vec![("giver", giver.clone()), ("quest", quest.clone())]
             }
             Self::BagFullNoGiver { quest } => vec![("quest", quest.clone())],
-            Self::LevelUp { level } => vec![("level", level.to_string())],
-            Self::RewardExp { exp } => vec![("exp", exp.to_string())],
             Self::RewardXuKhoa { xu } => vec![("xu", xu.to_string())],
             Self::RewardItem { qty, item } => {
                 vec![("qty", qty.to_string()), ("item", item.clone())]

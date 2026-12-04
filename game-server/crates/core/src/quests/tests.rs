@@ -15,19 +15,20 @@ fn content(s: &str) -> Say {
     Say::Content(s.to_string())
 }
 
-fn exp(exp: u64) -> QuestNotice {
-    QuestNotice::RewardExp { exp }
+fn exp(exp: u64) -> Notice {
+    crate::action::CommonNotice::RewardExp { exp }.into()
 }
 
-fn xu(xu: u64) -> QuestNotice {
-    QuestNotice::RewardXuKhoa { xu }
+fn xu(xu: u64) -> Notice {
+    QuestNotice::RewardXuKhoa { xu }.into()
 }
 
-fn item(qty: u16, item: &str) -> QuestNotice {
+fn item(qty: u16, item: &str) -> Notice {
     QuestNotice::RewardItem {
         qty,
         item: item.to_string(),
     }
+    .into()
 }
 
 fn player() -> Player {
@@ -150,7 +151,7 @@ fn the_original_main_chain_runs_from_1_to_62() {
         let mut out = Outcome::default();
         refresh(&cat, &mut p, &mut out);
         assert_eq!(out.accepted, [1], "nhân vật mới: Nhiệm vụ tân thủ");
-        let mut gifts: Vec<(u32, Vec<QuestNotice>)> = Vec::new();
+        let mut gifts: Vec<(u32, Vec<Notice>)> = Vec::new();
         let mut duels_53 = 0;
         for _ in 0..3000 {
             let Some(i) = p.quests.iter().position(|s| !s.done) else {
@@ -375,7 +376,10 @@ fn the_sample_chain_runs_until_the_battle_step() {
     assert_eq!(state(&p, 3), Some((2, 0, false)));
     assert_eq!(
         talk_near(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
-        "Hãy đến Làng Khởi Đầu để gặp Trưởng Làng"
+        GameError::from(crate::action::CommonError::GoToNpc {
+            map: "Làng Khởi Đầu".into(),
+            npc: "Trưởng Làng".into()
+        })
     );
     assert_eq!(state(&p, 3), Some((2, 0, false)));
     for _ in 0..4 {
@@ -395,7 +399,9 @@ fn no_reporting_from_afar() {
     refresh(&cat, &mut p, &mut Outcome::default());
     assert_eq!(
         talk(&cat, &mut p, 1, &mut Outcome::default()).unwrap_err(),
-        "Hãy lại gần Trưởng Làng để nói chuyện"
+        GameError::from(crate::action::CommonError::TalkCloser {
+            npc: "Trưởng Làng".into()
+        })
     );
     assert_eq!(state(&p, 1), Some((0, 0, false)));
     (p.character.x, p.character.y) = (240, 432); // cách chân NPC đúng 96: vừa đủ gần

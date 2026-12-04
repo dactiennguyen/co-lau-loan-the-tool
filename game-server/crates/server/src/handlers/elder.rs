@@ -7,7 +7,7 @@
 use game_core::activity;
 use game_core::daily;
 use game_core::npc_menu::{self, Action, Dynamic, Open, Row};
-use game_core::shops::{self, EXCHANGE_TEXT};
+use game_core::shops::{self, ShopsNotice};
 
 use crate::packets::quests::npc_say_body;
 use crate::prelude::*;
@@ -37,17 +37,22 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
                 return Ok(()); // `act` đã báo
             };
             if menu.is_empty() {
-                return notice(w, &npc_menu::unavailable_notice(npc_menu::LUONG_LABEL)).await;
+                return notice_with(w, &npc_menu::unavailable_notice(npc_menu::LUONG_LABEL)).await;
             }
             let rows: Vec<Row> = menu
                 .iter()
                 .enumerate()
-                .map(|(i, e)| (i as u8, e.label.clone()))
+                .map(|(i, e)| (i as u8, crate::text::tr(&e.label)))
                 .collect();
             send(
                 w,
                 s2c::NPC_SAY,
-                &npc_say_body(npc, name, EXCHANGE_TEXT, &rows),
+                &npc_say_body(
+                    npc,
+                    name,
+                    &crate::text::tr(&ShopsNotice::ExchangeText),
+                    &rows,
+                ),
             )
             .await?;
             conn.npc_menu = Some(Open {
@@ -145,7 +150,7 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
             conn.npc_menu = None;
             plain(w, shared, conn, peer, |cat, p, out| {
                 if cat.luong_exchange != rates {
-                    return Err(super::smith::SHOP_STALE.into());
+                    return Err(shops::ShopsError::Stale.into());
                 }
                 shops::exchange(cat, p, npc, option, out)
             })

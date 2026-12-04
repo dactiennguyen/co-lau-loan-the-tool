@@ -158,13 +158,13 @@ async fn flow(
     let tabs = client::ranking::ranking_tabs(&got[0].payload).unwrap();
     let names: Vec<_> = tabs
         .iter()
-        .map(|t| (t.0, t.1.as_str(), t.2.as_str()))
+        .map(|t| (t.0, t.1.clone(), t.2.clone()))
         .collect();
     assert_eq!(
         names,
         ranking::TABS
             .iter()
-            .map(|t| (t.0, t.1, t.2))
+            .map(|t| (t.0, game_i18n::vi(&t.1), game_i18n::vi(&t.2)))
             .collect::<Vec<_>>()
     );
     let top = client::ranking::ranking_list(&got[1].payload).unwrap();

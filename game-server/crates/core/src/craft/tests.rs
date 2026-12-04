@@ -217,7 +217,7 @@ fn refusals_change_nothing() {
     );
     let mut p = at_smith(&cat, 60, 100_000, &mats);
     p.character.x = p.character.x.saturating_add(3_000);
-    let far = GameError::from(crate::smith::at_smith(&cat, &p).unwrap_err());
+    let far = GameError::from(crate::smith::near_smith(&cat, &p).unwrap_err());
     assert_eq!(refuse(&mut p, 2, 1), far);
     let mut full = at_smith(&cat, 60, 100_000, &mats);
     full.bag.extend((2..42u8).map(|s| BagItem {

@@ -191,7 +191,7 @@ where
     }
     if op == c2s::LUONG_EXCHANGE {
         let Some(seen) = seen(shared, conn) else {
-            notice(w, SHOP_STALE).await?;
+            notice_with(w, &shops::ShopsError::Stale).await?;
             return luong_menu(w, shared, conn, peer, npc).await;
         };
         let mut changed = false;
@@ -199,7 +199,7 @@ where
             // Admin đổi xen giữa lúc kiểm và lúc đổi: không đổi theo tỉ giá chưa thấy.
             if cat.luong_exchange != seen.luong_exchange {
                 changed = true;
-                return Err(SHOP_STALE.into());
+                return Err(shops::ShopsError::Stale.into());
             }
             shops::exchange(cat, p, npc, option, out)
         })
@@ -213,10 +213,6 @@ where
     }
     luong_menu(w, shared, conn, peer, npc).await
 }
-
-/// Báo khi admin vừa đổi cửa hàng hay Đổi Lượng sau lúc client mở (gói Buy không có giá, nên không mua theo giá mới
-/// mà người chơi chưa thấy).
-pub(crate) const SHOP_STALE: &str = "Cửa hàng vừa cập nhật, hãy mở lại";
 
 /// Bản dữ liệu ứng với cửa hàng client đang thấy; `None` khi admin đã đổi cửa hàng hay Đổi Lượng sau lúc client mở.
 /// Chưa mở lần nào (0) thì lấy bản đang chạy.
@@ -271,7 +267,7 @@ where
             return bad_layout(w, "Buy").await;
         }
         let Some(seen) = seen(shared, conn) else {
-            notice(w, SHOP_STALE).await?;
+            notice_with(w, &shops::ShopsError::Stale).await?;
             return open_shop(w, shared, conn, peer, npc).await;
         };
         let req = shops::BuyRequest {
@@ -291,7 +287,7 @@ where
             // Admin đổi xen giữa lúc kiểm và lúc mua: không mua theo giá chưa thấy.
             if cat.shops != seen.shops {
                 changed = true;
-                return Err(SHOP_STALE.into());
+                return Err(shops::ShopsError::Stale.into());
             }
             shops::buy(cat, p, req, gear_roll, out)
         })

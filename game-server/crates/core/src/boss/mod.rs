@@ -141,13 +141,14 @@ impl Gift {
         }
     }
 
-    /// Thư quà với tiêu đề, nội dung đã dịch từ `mail_texts`. Khoá chống trùng: boss, lúc mở phiên, loại quà; người
+    /// Thư quà với người gửi (`MailText::Sender`), tiêu đề, nội dung đã dịch từ `mail_texts`. Khoá chống trùng: boss, lúc mở phiên, loại quà; người
     /// nhận đã nằm trong khoá của bảng thư.
     pub fn mail(
         &self,
         cat: &Catalog,
         spawn: u32,
         started: u64,
+        sender: String,
         title: String,
         body: String,
     ) -> NewMail {
@@ -156,7 +157,8 @@ impl Gift {
             GiftKind::Top(_) => "top",
             GiftKind::Killer => "kill",
         };
-        let mut m = NewMail::system(title, body).with_key(format!("boss:{spawn}:{started}:{key}"));
+        let mut m =
+            NewMail::system(sender, title, body).with_key(format!("boss:{spawn}:{started}:{key}"));
         m.xu = self.prize.xu;
         m.xu_khoa = self.prize.xu_khoa;
         m.items = self

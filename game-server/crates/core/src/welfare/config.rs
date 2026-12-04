@@ -4,6 +4,8 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
+use super::GiftPart;
+use crate::action::List;
 use crate::data::{Catalog, ID_MAX, REWARD_ITEMS_MAX, XU_MAX};
 
 /// Mọi món vào túi đã khoá giao dịch.
@@ -20,21 +22,22 @@ impl Gift {
         self.xu_khoa == 0 && self.items.is_empty()
     }
 
-    /// "1.500 Xu khóa", "1 Đá cấp 6, 5 Hoàn Linh Dược": số và tên (tên tiền của `wallet`, tên món của world.toml), là
-    /// tham số `gift` của `WelfareNotice`.
-    pub fn text(&self, cat: &Catalog) -> String {
+    /// "1.500 Xu khóa", "1 Đá cấp 6, 5 Hoàn Linh Dược": số và tên (tên tiền `names.currency.*`, tên món của world.toml),
+    /// là tham số `gift` của `WelfareNotice`.
+    pub fn text(&self, cat: &Catalog) -> List<GiftPart> {
         use crate::wallet::{amount_text, Currency};
-        let money = (self.xu_khoa > 0)
-            .then(|| format!("{} {}", amount_text(self.xu_khoa), Currency::XuKhoa.name()));
+        let money = (self.xu_khoa > 0).then(|| GiftPart::Money {
+            amount: amount_text(self.xu_khoa),
+            currency: Currency::XuKhoa,
+        });
         money
             .into_iter()
-            .chain(
-                self.items
-                    .iter()
-                    .map(|&(id, qty)| format!("{qty} {}", cat.item_name(id))),
-            )
+            .chain(self.items.iter().map(|&(id, qty)| GiftPart::Item {
+                qty,
+                item: cat.item_name(id),
+            }))
             .collect::<Vec<_>>()
-            .join(", ")
+            .into()
     }
 }
 

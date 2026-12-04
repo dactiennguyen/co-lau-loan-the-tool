@@ -63,12 +63,19 @@ Chuyển một nghiệp vụ (mỗi nghiệp vụ một commit):
 Câu có trong một lời khác (lý do bên trong một thông báo): để lời con là trường của biến thể và trả nó ở `Msg::nested()`;
 `tr` dịch lời con cùng ngôn ngữ rồi đặt vào `%{tên}` (ví dụ `WelfareNotice::ClaimedSome { reason }`).
 
-Đã chuyển: `CommonError` (gồm lỗi máy chủ, túi đầy), `ProtocolError` (gồm opcode lạ), inventory, smith, gear, mail,
-giftcode, friends, chat, zones, shops, market (tìm, lọc), craft, ground, open, ranking, battle/fight, boss, luyen_nguc,
-auto, mobs, daily, welfare, activity, lucky, quests, travel, movement.
+Tên tiền là `wallet::Currency` (lời `names.currency.*`), không phải chuỗi: trường `currency: Currency` trả ở `nested()`. Danh
+sách nối bằng ", " (quà nhận được, kết quả lật thẻ) là `action::List<T>` dựng bằng `vec.into()`; tên là món trong world.toml
+hay tên tiền thì dùng `action::Name`. Chữ phải ghi vào database (thư Hệ Thống: người gửi, tiêu đề, nội dung) thì hàm core
+nhận `text: Translate` từ biên (server `crate::text::translate()`, admin `game_i18n::translate_vi()`) và dịch lúc tạo thư.
+
+Đã chuyển: `CommonError` (gồm lỗi máy chủ, túi đầy, thiếu tiền, tiền đầy, đi gặp NPC), `CommonNotice` (lên cấp, kinh
+nghiệm, chức năng chưa mở), `ProtocolError` (gồm opcode lạ), inventory, smith, gear (`Stat`, `StatLower`), mail, giftcode,
+friends, chat, zones, shops (gồm tên cửa hàng, menu Đổi lượng), market (gồm lỗi, thư, storage `market::Done`), craft, ground,
+open, ranking (gồm tên tab), battle/fight, boss, luyen_nguc, auto, mobs, daily, welfare, activity, lucky, quests, travel,
+movement, helper dùng chung (`wallet`, `items`, `model::STATS`, `npc_menu::reach`).
 Còn lại: accounts và đăng ký/đăng nhập (`rules::check_*`, `server/accounts`, `handlers/auth`, `crates/public`), tạo nhân
-vật, helper dùng chung (`wallet`, `items`, `stats`, `gear::Stat::name`, `npc_menu::reach`), lỗi và thư của chợ trời trong
-storage (`market::Done`), admin.
+vật, admin. Chữ dự phòng khi dữ liệu thiếu (`cat.map_name` "bản đồ {id}", `npc_menu::OK`) và tên nút so với world.toml
+(`npc_menu::LUONG`, `GIFT`, `DAILY_LABEL`) chưa là lời.
 
 ## Số có nghĩa nghiệp vụ là enum
 

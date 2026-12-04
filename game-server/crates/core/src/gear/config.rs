@@ -5,6 +5,7 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
+use crate::action::Msg;
 use crate::data::{Catalog, EquipSlot};
 
 /// Các chỉ số một món cộng được, theo tên trường của `EquipDef`. Mười chỉ số đầu cộng số thẳng (chí mạng là %); các chỉ số
@@ -93,28 +94,9 @@ impl Stat {
         Stat::ALL.into_iter().find(|s| s.code() == code)
     }
 
-    pub fn name(self) -> &'static str {
-        match self {
-            Stat::Power => "Cường lực",
-            Stat::Agility => "Thân pháp",
-            Stat::Inner => "Nội lực",
-            Stat::Vitality => "Thể lực",
-            Stat::Attack => "Tấn công",
-            Stat::Defense => "Phòng thủ",
-            Stat::Hp => "Sinh lực",
-            Stat::Accuracy => "Chính xác",
-            Stat::Evasion => "Né tránh",
-            Stat::Crit => "Chí mạng",
-            Stat::Absorb => "Hấp thu sát thương",
-            Stat::Pierce => "Đánh xuyên giáp",
-            Stat::Block => "Cản đòn",
-            Stat::AttackPct => "Sức tấn công",
-            Stat::HpPct => "Sinh lực",
-            Stat::ExpPct => "Kinh nghiệm",
-            Stat::DefensePct => "Phòng thủ",
-            Stat::NormalVsMob => "Sát thương đánh thường lên quái",
-            Stat::SkillVsMob => "Sát thương kỹ năng lên quái",
-        }
+    /// Tên viết thường chữ đầu ("sức tấn công"), như câu Khai Linh (`SmithDone::SpiritOpen`).
+    pub fn lower(self) -> StatLower {
+        StatLower(self)
     }
 
     /// Chỉ số tính bằng % (chí mạng và các chỉ số của thú cưng).
@@ -131,6 +113,70 @@ impl Stat {
                 | Stat::Accuracy
                 | Stat::Evasion
         )
+    }
+}
+
+/// Tên chỉ số (gói ItemDetail, admin): khoá `names.stat.*`.
+impl Msg for Stat {
+    fn key(&self) -> &'static str {
+        match self {
+            Stat::Power => "names.stat.power",
+            Stat::Agility => "names.stat.agility",
+            Stat::Inner => "names.stat.inner",
+            Stat::Vitality => "names.stat.vitality",
+            Stat::Attack => "names.stat.attack",
+            Stat::Defense => "names.stat.defense",
+            Stat::Hp => "names.stat.hp",
+            Stat::Accuracy => "names.stat.accuracy",
+            Stat::Evasion => "names.stat.evasion",
+            Stat::Crit => "names.stat.crit",
+            Stat::Absorb => "names.stat.absorb",
+            Stat::Pierce => "names.stat.pierce",
+            Stat::Block => "names.stat.block",
+            Stat::AttackPct => "names.stat.attack_pct",
+            Stat::HpPct => "names.stat.hp_pct",
+            Stat::ExpPct => "names.stat.exp_pct",
+            Stat::DefensePct => "names.stat.defense_pct",
+            Stat::NormalVsMob => "names.stat.normal_vs_mob",
+            Stat::SkillVsMob => "names.stat.skill_vs_mob",
+        }
+    }
+}
+
+/// Tên chỉ số viết thường chữ đầu (`Stat::lower`): khoá `names.stat_lower.*`. Mặc định: chỉ để `EnumIter` của lời
+/// chứa nó liệt kê được.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StatLower(pub Stat);
+
+impl Default for StatLower {
+    fn default() -> Self {
+        Self(Stat::Power)
+    }
+}
+
+impl Msg for StatLower {
+    fn key(&self) -> &'static str {
+        match self.0 {
+            Stat::Power => "names.stat_lower.power",
+            Stat::Agility => "names.stat_lower.agility",
+            Stat::Inner => "names.stat_lower.inner",
+            Stat::Vitality => "names.stat_lower.vitality",
+            Stat::Attack => "names.stat_lower.attack",
+            Stat::Defense => "names.stat_lower.defense",
+            Stat::Hp => "names.stat_lower.hp",
+            Stat::Accuracy => "names.stat_lower.accuracy",
+            Stat::Evasion => "names.stat_lower.evasion",
+            Stat::Crit => "names.stat_lower.crit",
+            Stat::Absorb => "names.stat_lower.absorb",
+            Stat::Pierce => "names.stat_lower.pierce",
+            Stat::Block => "names.stat_lower.block",
+            Stat::AttackPct => "names.stat_lower.attack_pct",
+            Stat::HpPct => "names.stat_lower.hp_pct",
+            Stat::ExpPct => "names.stat_lower.exp_pct",
+            Stat::DefensePct => "names.stat_lower.defense_pct",
+            Stat::NormalVsMob => "names.stat_lower.normal_vs_mob",
+            Stat::SkillVsMob => "names.stat_lower.skill_vs_mob",
+        }
     }
 }
 

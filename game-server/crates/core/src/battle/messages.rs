@@ -88,7 +88,6 @@ impl Msg for BattleError {
 pub enum BattleNotice {
     LostExp { exp: u64 },
     NoReward { mob: String, gap: u16 },
-    LevelUp { level: u16 },
 }
 
 impl Msg for BattleNotice {
@@ -96,7 +95,6 @@ impl Msg for BattleNotice {
         match self {
             Self::LostExp { .. } => "battle.lost_exp",
             Self::NoReward { .. } => "battle.no_reward",
-            Self::LevelUp { .. } => "battle.level_up",
         }
     }
 
@@ -104,7 +102,6 @@ impl Msg for BattleNotice {
         match self {
             Self::LostExp { exp } => vec![("exp", exp.to_string())],
             Self::NoReward { mob, gap } => vec![("mob", mob.clone()), ("gap", gap.to_string())],
-            Self::LevelUp { level } => vec![("level", level.to_string())],
         }
     }
 }
