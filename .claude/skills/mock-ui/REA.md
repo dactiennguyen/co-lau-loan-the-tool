@@ -164,3 +164,15 @@ Tables in `battle-fighters.md` count `A()` steps. The remake uses `StepPacer` an
 ## 8. Tests
 
 `scripts/unity-tests.sh <worktree> <mirror>`. Seed `SEED_LIBRARY` with an existing mirror's Library. Run one mirror per agent, and never run tests in the user's open `games/` project. 0 failed is the bar; the Net* live tests skip.
+
+## 9. Real battles against a local server (battle probe)
+
+`GAME_SERVER_BIN=<built game-server> scripts/battle-probe.sh [out_dir] [normal,auto,timed]`. It starts an in-memory game-server on 127.0.0.1:27877 (admin 27880, CI test admin), syncs `games/` into the mirror `/Volumes/D/TEST/unity-mirror-battle-probe` (`PROBE_MIRROR`, never `games/`), runs `Games.EditorTools.BattleProbe.Batch` (Editor/BattleProbe*.cs) in batch mode with graphics, and kills the server on exit. The client is pointed at the local server only through `GameApp.BuildServices` in the probe; player defaults are untouched, and any non-localhost URI is refused.
+
+- Each run registers fresh throwaway characters and sets them up through the admin API: A lv12 at M1 with 10 HP potions (normal, auto), B lv21 at M18 with ring 375 (Luyện Ngục) and 5 potions (timed).
+- Moves go through `BoardView.Down` (same path as a touch), the bag and auto buttons through `ButtonBar` pointer-down, bag slots and the auto window through pointer-click.
+- Output in `captures/battle-probe/<run>/`: `events.log` (every BattleFlow state, turn, result, reject, hint, clock, banner, HP and auto wait, with tick and wall time), `verdicts.txt` (PASS/FAIL/UNVERIFIED per check), `NN-*.png`, `unity.log`, `server.log`.
+- To compare with an older commit: `git worktree add --detach <dir> <commit>`, copy the three `BattleProbe*.cs(.meta)` and the script in, run with `PROBE_WT=<dir> PROBE_MIRROR=<another mirror> SEED_LIBRARY=<a mirror's Library>`.
+- Local-server limits: the server answers in a few ms, so "Đang đợi đối thủ" (turn unknown when Fill ends) and a timed blow landing before the own result arrives cannot be produced; the server's BattleSkip comes ~27.5 s into the client's 30 s clock, so the turn is lost by the server, not by the client's own timeout.
+- Reading the verdicts: a timed blow that lands while the own result is not yet applied (`_active`, applied when leaving Idle) is held and applied after the move; a 0-damage blow changes no HP; the first blow arrives ~1.4 s before Fill + `TurnSeconds` (server clock starts at BattleStart, the client at Fill). The "potion keeps the turn" case needs `TurnsLeft ≥ 1` while hurt, so it is UNVERIFIED in some runs. MobDelay only applies when the first Turn is the mob's; the server always lets the player start.
+- The admin JWT lasts 15 min; the probe signs in again on 401. The server binary may carry a compiled-in maps path from another worktree: the script sets `GAME_MAPS`.
