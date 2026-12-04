@@ -360,7 +360,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             (0, "Vũ khí [Xu]", 26),
             (7, "Vũ khí [Xu khóa]", 26),
             (6, "Dược phẩm", 6),
-            (8, "Cửa hàng [Lượng]", 22)
+            (8, "Cửa hàng [Lượng]", 21)
         ]
     );
     let drugs = &list.shops[2].rows;
@@ -602,25 +602,24 @@ async fn spirit_open_wash_release() {
     assert_eq!((res.job, res.success), (6, true));
     assert!(
         res.text
-            .starts_with("Khai Linh thành công! Thú cưng Slime thêm dòng "),
+            .starts_with("Khai Linh thành công! Thú cưng Slime +1: thêm 3% "),
         "{}",
         res.text
     );
     let pet = |bag: &[game_core::model::BagItem]| *bag.iter().find(|b| b.item_id == 423).unwrap();
     let bag = store.bag(id).await.unwrap();
-    assert_eq!(smith::spirit_seeds(pet(&bag).roll).len(), 1);
+    assert_eq!(smith::spirit_picks(pet(&bag).roll).len(), 1);
+    assert_eq!(pet(&bag).plus, 1);
     assert_eq!(bag.iter().find(|b| b.slot == 1).unwrap().qty, 2);
 
     let got = exchange(&mut r, &mut w, c2s::SMITH_SPIRIT, &send(1, true, &[0, 2])).await;
     let res = result(&got);
     assert_eq!(
         (res.job, res.text.as_str()),
-        (
-            7,
-            "Tẩy Linh thành công! Thú cưng Slime còn 0 dòng Khai Linh"
-        )
+        (7, "Tẩy Linh thành công! Thú cưng Slime về +0")
     );
-    assert_eq!(pet(&store.bag(id).await.unwrap()).roll, 0);
+    let p = pet(&store.bag(id).await.unwrap());
+    assert_eq!((p.roll, p.plus), (0, 0));
 
     let got = exchange(&mut r, &mut w, c2s::SMITH_SPIRIT, &send(2, false, &[0])).await;
     let q = quote(&got);

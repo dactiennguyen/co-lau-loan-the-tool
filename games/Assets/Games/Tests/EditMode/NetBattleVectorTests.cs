@@ -86,6 +86,25 @@ namespace Games.Tests
             Replay(board, end, "lượt cuối");
         }
 
+        [Test]
+        public void Miss_byte_two_is_a_pet_block()
+        {
+            // Byte hụt của BattleTurn: 1 hụt, 2 cản đòn (thú cưng), docs/rules/battle.md#chỉ-số-của-thú-cưng.
+            byte[] bytes = (byte[])V("s2c BattleTurn", Opcodes.S2C.BattleTurn).Bytes.Clone();
+            int n = bytes[5] << 8 | bytes[6];
+            int at = 1 + 4 + 2 + n + 7 * 2 + 4;
+            foreach ((byte v, bool missed, bool blocked, int flag) in new[]
+            {
+                ((byte)1, true, false, BattleFighterSpec.Flags.Miss), ((byte)2, false, true, BattleFighterSpec.Flags.Block),
+            })
+            {
+                bytes[at] = v;
+                BattleTurnInfo t = BattleMessages.Turn(bytes);
+                Assert.AreEqual((missed, blocked), (t.Missed, t.Blocked), $"byte {v}");
+                Assert.AreEqual(flag, RemoteBattle.Result(t).ColorFlag);
+            }
+        }
+
         // Như BattleFlow: đổi chỗ (nước) hay phá ô (kỹ năng), rồi rơi theo danh sách server; xếp lại thì lấy bàn mới.
         static void Replay(Board board, BattleOutcomeInfo o, string what)
         {

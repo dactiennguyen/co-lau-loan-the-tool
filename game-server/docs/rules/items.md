@@ -320,15 +320,16 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
 - Món loại 5 có hình (Slime 423, Chồn nhỏ 424, Dơi nhỏ 425: `graphic` 9302, 9300, 9301) mặc ở ô `pet`, cấp 1, cả hai giới,
   không độ bền (bảng vật phẩm của game ghi 0) nên không hỏng, không sửa. `equip.pet` là mã hình, phải trong 9300…9399
   (`com.mh.z.sqq.a(int)` của game gốc chỉ nhận dải này); món ô khác để 0.
-- Chỉ số: mỗi loài một dòng (bản alpha của game gốc, trước 03/11), lấy số lớn nhất đã thấy trên Chợ trời CT1 01/11
-  (`s2c/1192`, `captures/ct1-2026-11-01/scan-1.jsonl`): Slime thể lực 19 (10–19, 53 tin), Chồn nhỏ cường lực 19 (10–19,
-  36 tin; một món của Tiheo1 +19), Dơi nhỏ thân pháp 16 (10–16, 18 tin) [Đo]. Game gốc bốc mỗi món một số trong khoảng
-  đó; project để số cố định. ❓ Trần thật của Dơi nhỏ (18 tin chưa thấy quá 16); ❓ dòng % của bản open beta (21–24/11:
-  Slime 2% sinh lực + 1% hấp thu, Chồn 2% tấn công + 1% xuyên giáp, Dơi 2% chí mạng + 1% cản đòn) chưa làm.
+- Chỉ số (bản 1.2.0, ảnh của người dùng 04/12) [Đo]: hai dòng % mặc định mỗi loài, không tăng theo +N:
+  Slime 3% sinh lực + 2% hấp thu sát thương, Chồn nhỏ 2% sức tấn công + 1% đánh xuyên giáp, Dơi nhỏ 2% chí mạng + 1% cản đòn
+  (trường `hp_pct`, `absorb`, `attack_pct`, `pierce`, `crit`, `block` của `equip`). Cách tính trong trận:
+  [battle.md](battle.md#chỉ-số-của-thú-cưng) (project đặt). Bản alpha (CT1 01/11) là một dòng số thẳng (Slime thể lực 10–19,
+  Chồn cường lực 10–19, Dơi thân pháp 10–16); thú trên Chợ trời CT1 đều phẩm chất Thường. ❓ Slime 3% / 2% so với Dơi, Chồn
+  2% / 1%: mỗi loài một mức hay bốc ngẫu nhiên (một Slime open beta 21–24/11 ghi 2% + 1%).
 - Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long (627–630) có `graphic` −1 trong bảng của game: chưa có hình, chưa mặc được.
-- Thợ Rèn (Nâng cấp, Tách đá, Chuyển hoá) không nhận thú ("Vật phẩm không phù hợp") [project đặt: chưa đo game gốc, TC5]; thú
-  mạnh lên bằng **Khai Linh** ở Pháp sư → Chế tạo → Linh thú: tối đa 3 dòng chỉ số thêm, nằm trong mã bốc của thú
-  ([Linh thú](smith.md#linh-thú), project đặt). Chợ trời xếp vào "Vật Phẩm Khác".
+- Thú lên +N bằng **Khai Linh** ở Pháp sư → Chế tạo → Linh thú, không ở cửa sổ Nâng cấp: mỗi lần 1 Khai Linh Đan, +1, thêm 3%
+  (thú Thường) một chỉ số ngẫu nhiên, tối đa +8; Tẩy Linh về +0 ([Linh thú](smith.md#linh-thú)). Thợ Rèn (Nâng cấp, Tách đá,
+  Chuyển hoá) không nhận thú ("Vật phẩm không phù hợp"). Chợ trời xếp vào "Vật Phẩm Khác".
 - Người cùng khu thấy thú: mã hình đi trong khối đồ của người chơi (Players, PlayerEnter) và PlayerLook khi mặc/cởi, như
   `s2c/1212` của game gốc ([multiplayer.md](multiplayer.md#đồ-người-khác-thấy)).
 

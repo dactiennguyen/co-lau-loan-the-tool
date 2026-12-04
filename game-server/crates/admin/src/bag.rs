@@ -79,6 +79,12 @@ pub(crate) fn check_give(
             def.name
         )));
     }
+    if r.plus > 0 && game_core::smith::is_pet(cat, r.item) {
+        return Err(ApiError::invalid(format!(
+            "{} lên + bằng Khai Linh (Pháp sư → Chế tạo → Linh thú), không đặt cường hoá",
+            def.name
+        )));
+    }
     if r.plus > game_core::smith::PLUS_MAX {
         return Err(ApiError::invalid(format!(
             "Cường hoá cần 0–{}",

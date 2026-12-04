@@ -90,6 +90,10 @@ pub fn apply_result_with(
             1.0 + rules.exp_gap_bonus * (-d).min(rules.exp_bonus_levels as i32) as f64
         };
         r.exp = (cat.mob_exp(mob) as f64 * factor).round() as u64 + b.exp;
+        // % kinh nghiệm của thú cưng, trước x2 của Tăng Kinh Nghiệm và sự kiện.
+        if st.exp_pct > 0 {
+            r.exp = r.exp.saturating_mul(100 + st.exp_pct as u64) / 100;
+        }
         if inventory::exp_x2_left(c, now) > 0 {
             r.exp = r.exp.saturating_mul(inventory::EXP_X2);
         }

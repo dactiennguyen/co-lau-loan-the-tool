@@ -30,9 +30,10 @@ export function ItemLinesCell({ it }: { it: Item }) {
   if (!it.lines.length) return <Typography.Text type="secondary">—</Typography.Text>
   return (
     <Space size={[10, 2]} wrap style={{ fontSize: 12.5 }}>
-      {it.lines.map((l) => (
-        <span key={l.stat}>
+      {it.lines.map((l, i) => (
+        <span key={i}>
           {l.stat} {formatCount(l.base)}
+          {l.pct ? '%' : ''}
           {l.plus ? <Typography.Text type="success"> +{formatCount(l.plus)}</Typography.Text> : null}
         </span>
       ))}

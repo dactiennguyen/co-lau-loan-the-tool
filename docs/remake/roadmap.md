@@ -150,13 +150,13 @@ Có tài liệu giao thức trong `docs/app/events/`, xếp theo thứ tự nên
 - **Bạn bè, chat riêng**: **xong 30/11** ([friends.md](../../game-server/docs/rules/friends.md)). Còn: **bang hội (sứ quân)**, chặn chat, lọc từ cấm.
 - **Chia khu**: **xong 01/12** (100 khu, 20 người mỗi khu, quái và đồ rơi riêng từng khu, [zones.md](../../game-server/docs/rules/zones.md)).
 - **Chế tạo**: **xong 30/11** cho trang bị Bậc I–III, cánh, Băng Kiếm, đổi Băng Tâm ([craft.md](../../game-server/docs/rules/craft.md)). Còn: ô cánh, thưởng hệ và thưởng bộ của đồ chế tạo.
-- **Linh thú** (Pháp sư → Chế tạo → Linh thú: Khai Linh, Tẩy Linh, Phóng sinh): **xong 04/12**, gói 118, mọi luật **project đặt** vì client 1.1.2 và 1.2.0 (mới nhất) không có chữ nào của các cửa sổ này ([smith.md](../../game-server/docs/rules/smith.md#linh-thú)). Còn làm, theo thứ tự:
-  1. **Đo bản gốc** (TB11 trong [measure-todo.md](../app/measure-todo.md)): bot TS mở ba cửa sổ, đọc `s2c/99`, Khai Linh thật một lần (1 thú + 1 Khai Linh Đan, 30 Lượng; hỏi người dùng trước khi tiêu). Đo xong thì sửa `SmithRules.spirit` và lời cửa sổ cho khớp, bỏ nhãn project đặt chỗ đã đo.
-  2. **Deploy**: server production trước, rồi Game publish bản client mới (client gửi gói 116–118, server cũ không hiểu).
-  3. **Thử thật trên bản build**: Khai Linh đủ 3 dòng, Tẩy Linh có Định Linh Phù, Phóng sinh; xem dòng Khai Linh hiện ở túi, ô mặc, Chợ trời, thư, và cộng vào chỉ số trận. Mới chạy test và mock.
-  4. **Client đọc mã món từ server**: `SmithSpec.SpiritPill/Wash/Keep` (717–719) đang viết cứng; admin đổi `spirit.pill/wash/keep` thì client từ chối đặt món mới ("Vật phẩm không phù hợp"). Cách sửa: gửi ba mã trong lời cửa sổ lúc trống hoặc gói cấu hình (S).
-  5. **Giới hạn trả lại khi Phóng sinh**: `release_refund` tối đa 999 × 3 dòng = 2.997 viên, quá chồng 999; kiểm `give` chia nhiều chồng hay hạ trần về 333 (S).
-  6. **Thú cưng còn thiếu** (đo trước, TC4/TC5/TC10): chỉ số gốc bốc ngẫu nhiên mỗi con (TC4; dòng Khai Linh đang dùng hết mã bốc, nên cần chỗ khác cho chỉ số gốc), dòng % của bản open beta (cần chỉ số trận mới: hấp thu, xuyên giáp, cản đòn…), Thợ Rèn nâng cấp thú (TC5, đang từ chối), hình cho 4 thú 627–630, thú cưng trong trận so với video (TC10).
+- **Linh thú** (Pháp sư → Chế tạo → Linh thú: Khai Linh, Tẩy Linh, Phóng sinh): **xong 04/12**, gói 118 ([smith.md](../../game-server/docs/rules/smith.md#linh-thú)). Luật theo ảnh bản 1.2.0 và lời người dùng: Khai Linh Đan nâng thú +1 (tối đa +8), mỗi cấp +3% một chỉ số ngẫu nhiên (thú Thường), Tẩy Linh về +0; dòng % mặc định của từng loài; chỉ số % mới trong trận (hấp thu, xuyên giáp, cản đòn, % sinh lực, % tấn công, % phòng thủ, % sát thương lên quái, % kinh nghiệm: [battle.md](../../game-server/docs/rules/battle.md#chỉ-số-của-thú-cưng), cách tính project đặt). Còn làm, theo thứ tự:
+  1. **Deploy**: server production trước, rồi Game publish bản client mới (client gửi gói 116–118, đọc byte cản đòn).
+  2. **Thử thật trên bản build**: Khai Linh tới +8, Tẩy Linh, Phóng sinh; dòng % hiện ở túi, ô mặc, Chợ trời, thư; cản đòn hiện chữ "Cản" trong trận; EXP thêm theo % kinh nghiệm. Mới chạy test và mock.
+  3. **Đo nốt** (TB11, TC4 trong [measure-todo.md](../app/measure-todo.md)): cửa sổ thật, tỉ lệ ra từng chỉ số, % của phẩm chất khác Thường, Phóng sinh trả gì, Định Linh Phù dùng làm gì, dòng mặc định của Slime.
+  4. **Client đọc mã món từ server**: `SmithSpec.SpiritPill/Wash` (717, 718) và lời cửa sổ lúc trống (`SpiritOpenPrompt`, `SpiritReleasePrompt`: 1 viên, +8, 3/4/5/6%) đang viết cứng; admin đổi `spirit` thì client từ chối đặt món mới hoặc hiện số cũ tới lần báo giá đầu (S).
+  5. **Chỉ số trận đo game gốc**: cách tính cản đòn, hấp thu, xuyên giáp hiện là project đặt; khi có số đo thì sửa `battle` (S–M).
+  6. **Thú còn thiếu**: hình cho 4 thú 627–630, thú cưng trong trận so với video (TC10).
 
 ### 12. Nội dung game (việc của chủ project)
 

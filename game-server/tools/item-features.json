@@ -212,10 +212,10 @@
     "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so; captures/apk-1.2.0-vc10; captures/o1-2026-11-01/probe-10.jsonl s2c/57"
    },
    {
-    "what": "Số dòng, chỉ số, tỉ lệ, phí",
-    "value": "bản gốc chưa tìm thấy (TB11, cần bot + 30 Lượng). Server làm lại đặt tạm: Pháp sư → Chế tạo → Linh thú → Khai Linh (thú + Khai Linh Đan, dòng 1/2/3 tốn 1/2/3 viên, tối đa 3 dòng, 100%), Tẩy Linh (thú + 1 Tẩy Linh Phù + Định Linh Phù giữ dòng từ trên), Phóng sinh (mất thú, trả 1 Khai Linh Đan mỗi dòng); dòng: Cường lực, Nội lực, Thân pháp, Thể lực 2–8, Tấn công, Phòng thủ 3–12, Sinh lực 20–80. Tất cả là project đặt",
+    "what": "Luật Khai Linh",
+    "value": "Khai Linh Đan nâng thú +1 (tối đa +8), mỗi cấp +3% (thú Thường) một chỉ số ngẫu nhiên, trùng thì cộng dồn (ba con +8 đều 24%); Tẩy Linh Phù đưa thú về +0 [Đo ảnh 1.2.0 04/12, người dùng]. Project đặt: số ô, lời cửa sổ, % của phẩm chất khác, Phóng sinh trả 1 Khai Linh Đan mỗi cấp; Định Linh Phù chưa dùng",
     "label": "[Đo]",
-    "evidence": "docs/rules/smith.md#linh-thú; SmithRules.spirit"
+    "evidence": "docs/rules/smith.md#linh-thú; ảnh thú +8 của người dùng 04/12"
    }
   ]
  },
@@ -746,7 +746,7 @@
   "not_found": [
    "Cánh: % cản đòn, % hồi sinh, chỉ số cộng của từng cấp (chỉ có luật Cẩm nang 1 lần/trận, 30% máu)",
    "Thú cưng 627–630, Huyết Châu 399–401: chỉ số, công dụng",
-   "Khai Linh / Tẩy Linh / Định Linh / Phóng sinh: cửa sổ, số dòng, chỉ số, phí của bản gốc (client 1.1.2 và 1.2.0 chưa có chữ nào; server làm lại dùng luật project đặt)",
+   "Khai Linh / Tẩy Linh / Phóng sinh: cửa sổ thật, tỉ lệ từng chỉ số, % của phẩm chất khác Thường; Định Linh Phù dùng làm gì (luật +1 / 3% / +8 đã biết 04/12)",
    "Danh hiệu: chỉ số cộng (không thấy trường nào), cách lấy 427–430",
    "Trứng Phượng Hoàng, Thần Long; Bình Huyết Linh (Đầy); Rương nguyên liệu hiếm; Bảo Rương 720–722; Rương Đá Nâng Cấp: bảng quà, tỉ lệ",
    "Chế tạo Bậc II/III: tỉ lệ, món ra; Băng Kiếm: chỉ số; chế cánh chưa ai làm thật",

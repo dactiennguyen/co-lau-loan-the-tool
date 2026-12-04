@@ -563,7 +563,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "c2s",
             "SmithSpirit",
             c2s::SMITH_SPIRIT,
-            smith_client::smith_spirit(false, 1, &[3, 9, 10]),
+            smith_client::smith_spirit(false, 1, &[3, 9]),
         ),
         (
             "s2c",
@@ -1064,6 +1064,7 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
         heart: 3.0,
         yin: 2.0,
         peach: 5.0,
+        ..Fighter::default()
     };
     let mut b = game_core::battle::Battle::new(1, mob, fighter, Rng::new(7));
     let start = start_body(1, mob, &b, 30, Kind::WorldBoss);

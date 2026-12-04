@@ -154,7 +154,8 @@ pub(crate) fn turn_body(t: &Turn, b: &Battle, seq: u32) -> Vec<u8> {
     w = t.cleared.iter().fold(w, |w, &n| w.u16(n as u16));
     w = w
         .u32(t.damage)
-        .u8(t.missed as u8)
+        // 1 hụt, 2 cản đòn (thú cưng; client cũ đọc khác 0 là hụt).
+        .u8(if t.blocked { 2 } else { t.missed as u8 })
         .u8(t.crit as u8)
         .u8(t.doubled as u8)
         .u32(t.heal)

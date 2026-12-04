@@ -34,6 +34,15 @@ pub fn value(eq: &EquipDef, s: Stat) -> u32 {
         Stat::Accuracy => eq.accuracy,
         Stat::Evasion => eq.evasion,
         Stat::Crit => eq.crit,
+        Stat::Absorb => eq.absorb,
+        Stat::Pierce => eq.pierce,
+        Stat::Block => eq.block,
+        Stat::AttackPct => eq.attack_pct,
+        Stat::HpPct => eq.hp_pct,
+        Stat::ExpPct => eq.exp_pct,
+        Stat::DefensePct => eq.defense_pct,
+        Stat::NormalVsMob => eq.normal_vs_mob,
+        Stat::SkillVsMob => eq.skill_vs_mob,
     }
 }
 
@@ -156,18 +165,28 @@ pub fn lines(cat: &Catalog, item_id: u32, roll: u32, quality: u8, plus: u8) -> V
     let Some(eq) = cat.item(item_id).and_then(|i| i.equip.as_ref()) else {
         return Vec::new();
     };
+    // Thú cưng: dòng mặc định không tăng theo +N; mỗi lần Khai Linh thêm % một chỉ số (docs/rules/smith.md#linh-thú).
+    if eq.slot == crate::data::EquipSlot::Pet {
+        let mut out: Vec<Line> = base_lines(cat, item_id, roll, quality)
+            .into_iter()
+            .map(|(stat, base)| Line {
+                stat,
+                base,
+                plus: 0,
+            })
+            .collect();
+        out.extend(crate::smith::spirit_lines(cat, item_id, roll, quality));
+        return out;
+    }
     let t = tier(cat, eq);
-    let mut out: Vec<Line> = base_lines(cat, item_id, roll, quality)
+    base_lines(cat, item_id, roll, quality)
         .into_iter()
         .map(|(stat, base)| Line {
             stat,
             base,
             plus: plus_add(cat, t, stat, base, plus, quality),
         })
-        .collect();
-    // Thú cưng: các dòng Khai Linh nằm trong mã bốc (docs/rules/smith.md#linh-thú).
-    out.extend(crate::smith::spirit_lines(cat, item_id, roll));
-    out
+        .collect()
 }
 
 /// Cộng các dòng vào một `EquipDef` (chỉ dùng phần chỉ số).
@@ -185,6 +204,15 @@ pub fn add_into(sum: &mut EquipDef, lines: &[Line]) {
             Stat::Accuracy => &mut sum.accuracy,
             Stat::Evasion => &mut sum.evasion,
             Stat::Crit => &mut sum.crit,
+            Stat::Absorb => &mut sum.absorb,
+            Stat::Pierce => &mut sum.pierce,
+            Stat::Block => &mut sum.block,
+            Stat::AttackPct => &mut sum.attack_pct,
+            Stat::HpPct => &mut sum.hp_pct,
+            Stat::ExpPct => &mut sum.exp_pct,
+            Stat::DefensePct => &mut sum.defense_pct,
+            Stat::NormalVsMob => &mut sum.normal_vs_mob,
+            Stat::SkillVsMob => &mut sum.skill_vs_mob,
         };
         *f = f.saturating_add(v);
     }

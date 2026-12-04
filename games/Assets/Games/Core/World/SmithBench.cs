@@ -19,7 +19,7 @@ namespace Games.Core.World
         Reelement,
         /// <summary>Chế tạo → Ghép Nhẫn Luyện Ngục (cửa sổ 2 ô).</summary>
         RingMerge,
-        /// <summary>Chế tạo → Linh thú → Khai Linh (2 ô), Tẩy Linh (3 ô), Phóng sinh (1 ô).</summary>
+        /// <summary>Chế tạo → Linh thú → Khai Linh (2 ô), Tẩy Linh (2 ô), Phóng sinh (1 ô).</summary>
         SpiritOpen,
         SpiritWash,
         SpiritRelease,
@@ -121,7 +121,7 @@ namespace Games.Core.World
         public string TabLabel => IsGrid ? SmithSpec.TabFuse : Mode == SmithMode.Transmute ? SmithSpec.TabTransmute : SmithSpec.TabUpgrade;
         public string StartLabel => IsGrid ? SmithSpec.StartFuse : SmithSpec.StartUpgrade;
 
-        /// <summary>Số ô lưới: 18, Tách đá 0, Luyện đá 24, Đổi hệ và Ghép Nhẫn 2, Khai Linh 2, Tẩy Linh 3, Phóng sinh 1.</summary>
+        /// <summary>Số ô lưới: 18, Tách đá 0, Luyện đá 24, Đổi hệ và Ghép Nhẫn 2, Khai Linh 2, Tẩy Linh 2, Phóng sinh 1.</summary>
         public int GridSize => Mode switch
         {
             SmithMode.SpiritOpen => SmithSpec.SpiritOpenSlots,
@@ -158,13 +158,12 @@ namespace Games.Core.World
         bool IsEquipment(ItemStack it) => _def(it.ItemId)?.IsEquipment ?? false;
         bool IsPet(int id) => _def(id)?.type == SmithSpec.PetType;
 
-        /// <summary>Vai của món trong cửa sổ Linh thú: 0 thú cưng, 1 Khai Linh Đan / Tẩy Linh Phù, 2 Định Linh Phù; −1 không dùng được.</summary>
+        /// <summary>Vai của món trong cửa sổ Linh thú: 0 thú cưng, 1 Khai Linh Đan / Tẩy Linh Phù; −1 không dùng được.</summary>
         int SpiritRole(int id)
         {
             if (IsPet(id)) return 0;
             if (Mode == SmithMode.SpiritOpen && id == SmithSpec.SpiritPill) return 1;
             if (Mode == SmithMode.SpiritWash && id == SmithSpec.SpiritWash) return 1;
-            if (Mode == SmithMode.SpiritWash && id == SmithSpec.SpiritKeep) return 2;
             return -1;
         }
 

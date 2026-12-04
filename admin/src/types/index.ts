@@ -98,6 +98,8 @@ export interface Line {
   stat: string;
   base: number;
   plus: number;
+  /** Dòng tính bằng % (thú cưng): hiện "Sinh lực 3%". */
+  pct?: boolean;
 }
 
 export interface Item {
@@ -1033,20 +1035,25 @@ export interface SmithRules {
   spirit: SpiritRules;
 }
 
-/** Mười chỉ số một món cộng được (tên trường của server). */
-export type StatKey = "power" | "agility" | "inner" | "vitality" | "attack" | "defense" | "hp" | "accuracy" | "evasion" | "crit";
+/** Chỉ số một món cộng được (tên trường của server): mười chỉ số số thẳng và các chỉ số % của thú cưng. */
+export type StatKey =
+  | "power" | "agility" | "inner" | "vitality" | "attack" | "defense" | "hp" | "accuracy" | "evasion" | "crit"
+  | "absorb" | "pierce" | "block" | "attack_pct" | "hp_pct" | "exp_pct" | "defense_pct" | "normal_vs_mob" | "skill_vs_mob";
 
-/** Linh thú của Pháp sư (project đặt): mỗi lần Khai Linh mở 1 dòng chỉ số ngẫu nhiên cho thú cưng. */
+/** Linh thú của Pháp sư: mỗi lần Khai Linh nâng thú +1 và thêm % một chỉ số ngẫu nhiên (docs/rules/smith.md#linh-thú). */
 export interface SpiritRules {
-  /** Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù. */
+  /** Khai Linh Đan, Tẩy Linh Phù. */
   pill: number;
   wash: number;
-  keep: number;
-  /** Số Khai Linh Đan để mở dòng 1, 2, 3; số phần tử là số dòng tối đa (1–3). */
-  costs: number[];
-  /** Bộ chỉ số của dòng Khai Linh: bốc theo `weight`, số trong min..max. */
-  pool: { stat: StatKey; min: number; max: number; weight: number }[];
-  /** Phóng sinh trả lại bấy nhiêu Khai Linh Đan mỗi dòng đã mở. */
+  /** Số Khai Linh Đan mỗi lần Khai Linh. */
+  cost: number;
+  /** Cấp + tối đa (1–8). */
+  max_level: number;
+  /** % mỗi lần Khai Linh theo phẩm chất: Thường, Hiếm, Quý, Sử Thi. */
+  step: [number, number, number, number];
+  /** Bộ chỉ số của Khai Linh (tối đa 15): bốc theo `weight`; `pets` có thì chỉ các thú đó ra được. */
+  pool: { stat: StatKey; weight: number; pets?: number[] }[];
+  /** Phóng sinh trả lại bấy nhiêu Khai Linh Đan mỗi cấp +. */
   release_refund: number;
 }
 

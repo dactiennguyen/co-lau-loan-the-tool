@@ -79,6 +79,25 @@ Kỹ năng     H × (3 + S) / 3 + K (S kiếm bị phá hay rơi theo chuỗi; K
 - Các hệ số nằm trong `[battle]`: `level_gap`, `defense_k`, `miss_scale`, `crit_multiplier`, `rage_full`.
 - Game gốc không có luật khắc hệ nào đo được, nên server cũng không có; hệ của quái chỉ để hiện [Đo].
 
+### Chỉ số của thú cưng
+
+Dòng % của thú cưng ([Linh thú](smith.md#linh-thú), [items.md](items.md#thú-cưng)) cộng vào nhân vật như dòng trang bị
+(`stats::of`, `Fighter`). Mã chỉ số theo bảng `it0` của game gốc (client vẽ bằng mẫu chữ của `it0`). Cách tính trong trận
+là **project đặt** (người dùng chọn 04/12; game gốc chưa đo):
+
+| Chỉ số (mã it0) | Tác dụng |
+|---|---|
+| % sức tấn công (14), % sinh lực (15), % phòng thủ (18) | nhân Tấn công, Sinh lực tối đa, P.Thủ của nhân vật (% sức tấn công và % sinh lực cộng chung với % của bộ cùng hệ) |
+| % chí mạng (8) | cộng vào Chí mạng như đồ |
+| % đánh xuyên giáp (11) | bỏ qua bấy nhiêu % P.Thủ của đối thủ trong đòn 3 kiếm `H` |
+| % cản đòn (12) | mỗi đòn đánh thường (kiếm) không hụt của đối thủ có bấy nhiêu % bị chặn hết (0 sát thương, không chí mạng, không tốn nộ); chỉ bốc số khi có cản đòn, trận không có thú giữ nguyên dãy số. Gói BattleTurn ghi byte hụt = 2 (client cũ đọc là hụt) |
+| % hấp thu sát thương (10) | giảm bấy nhiêu % mọi sát thương phải nhận (kiếm và kỹ năng), làm tròn, ít nhất 1 |
+| % sát thương đánh thường lên quái (21) | đòn kiếm của người chơi × (1 + %) |
+| % sát thương kỹ năng lên quái (22) | phần `H × (3 + S) / 3` của kỹ năng × (1 + %) |
+| % kinh nghiệm (17) | EXP thắng trận × (1 + %), trước x2 của Tăng Kinh Nghiệm và sự kiện |
+
+Mọi trận của server là người chơi đánh quái, nên "lên quái" luôn có hiệu lực; "lên người" (mã 25, 26) chưa dùng.
+
 ## Quái chọn nước
 
 Mỗi nước hợp lệ có điểm

@@ -67,6 +67,11 @@ pub fn fighter(cat: &Catalog, p: &Player) -> Fighter {
         heart: st.heart,
         yin: st.yin,
         peach: st.peach,
+        absorb: st.absorb,
+        pierce: st.pierce,
+        block: st.block,
+        normal_vs_mob: st.normal_vs_mob,
+        skill_vs_mob: st.skill_vs_mob,
     }
 }
 
@@ -163,7 +168,7 @@ pub fn run(
                     };
                     if let Ok(turn) = b.play(Side::Player, mv, rules) {
                         t.player_damage += turn.damage as u64;
-                        if turn.damage > 0 || turn.missed {
+                        if turn.damage > 0 || turn.missed || turn.blocked {
                             t.strikes += 1;
                             t.crits += turn.crit as u64;
                             t.misses += turn.missed as u64;
@@ -177,7 +182,7 @@ pub fn run(
                     match b.mob_turn(ai, &mob_k, rules) {
                         Some(MobAction::Move(turn)) => {
                             t.mob_damage += turn.damage as u64;
-                            if turn.damage > 0 || turn.missed {
+                            if turn.damage > 0 || turn.missed || turn.blocked {
                                 t.mob_strikes += 1;
                                 t.mob_misses += turn.missed as u64;
                             }

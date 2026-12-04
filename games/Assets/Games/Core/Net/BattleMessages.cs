@@ -52,7 +52,8 @@ namespace Games.Core.Net
         /// <summary>Số viên đã ăn: kiếm, tim, âm dương, đào, giọt, sao, vàng.</summary>
         public int[] Cleared = new int[BattleMessages.Kinds];
         public uint Damage;
-        public bool Missed, Crit, Doubled;
+        /// <summary>Hụt; <see cref="Blocked"/>: đòn đánh thường bị cản đòn (thú cưng) chặn hết (byte hụt = 2).</summary>
+        public bool Missed, Blocked, Crit, Doubled;
         public uint Heal, Mana;
         // docs/app/events/07-auto-battle.md#thêm-lượt
         public int ExtraTurns;
@@ -183,7 +184,9 @@ namespace Games.Core.Net
             t.Spawns = Pieces(r, r.U16());
             ReadCleared(r, t);
             t.Damage = r.U32();
-            t.Missed = r.U8() != 0;
+            int miss = r.U8();
+            t.Missed = miss == 1;
+            t.Blocked = miss == 2;
             t.Crit = r.U8() != 0;
             t.Doubled = r.U8() != 0;
             t.Heal = r.U32();

@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, EquipSlot};
 
-/// Mười chỉ số một món cộng được, theo tên trường của `EquipDef`.
+/// Các chỉ số một món cộng được, theo tên trường của `EquipDef`. Mười chỉ số đầu cộng số thẳng (chí mạng là %); các chỉ số
+/// sau là % (dòng của thú cưng, docs/rules/items.md#thú-cưng), mã theo bảng `it0` của game gốc.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Stat {
@@ -20,10 +21,24 @@ pub enum Stat {
     Accuracy,
     Evasion,
     Crit,
+    /// % hấp thu sát thương: giảm sát thương phải nhận.
+    Absorb,
+    /// % đánh xuyên giáp: bỏ qua bấy nhiêu % phòng thủ của đối thủ.
+    Pierce,
+    /// % cản đòn: cơ hội chặn hết một đòn đánh thường.
+    Block,
+    AttackPct,
+    HpPct,
+    ExpPct,
+    DefensePct,
+    /// % sát thương đánh thường lên quái.
+    NormalVsMob,
+    /// % sát thương kỹ năng lên quái.
+    SkillVsMob,
 }
 
 impl Stat {
-    pub const ALL: [Stat; 10] = [
+    pub const ALL: [Stat; 19] = [
         Stat::Power,
         Stat::Agility,
         Stat::Inner,
@@ -34,6 +49,15 @@ impl Stat {
         Stat::Accuracy,
         Stat::Evasion,
         Stat::Crit,
+        Stat::Absorb,
+        Stat::Pierce,
+        Stat::Block,
+        Stat::AttackPct,
+        Stat::HpPct,
+        Stat::ExpPct,
+        Stat::DefensePct,
+        Stat::NormalVsMob,
+        Stat::SkillVsMob,
     ];
 
     /// Mã chỉ số trong mọi bản ghi món và gói ItemDetail: đúng mã của bảng `it0` của game gốc
@@ -50,6 +74,16 @@ impl Stat {
             Stat::Crit => 8,
             Stat::Hp => 9,
             Stat::Accuracy => 16,
+            // Bảng it0 có hai mã cùng chữ cho % sức tấn công (14, 29) và % sinh lực (15, 30): dùng mã có từ bảng 18.
+            Stat::Absorb => 10,
+            Stat::Pierce => 11,
+            Stat::Block => 12,
+            Stat::AttackPct => 14,
+            Stat::HpPct => 15,
+            Stat::ExpPct => 17,
+            Stat::DefensePct => 18,
+            Stat::NormalVsMob => 21,
+            Stat::SkillVsMob => 22,
         }
     }
 
@@ -70,7 +104,32 @@ impl Stat {
             Stat::Accuracy => "Chính xác",
             Stat::Evasion => "Né tránh",
             Stat::Crit => "Chí mạng",
+            Stat::Absorb => "Hấp thu sát thương",
+            Stat::Pierce => "Đánh xuyên giáp",
+            Stat::Block => "Cản đòn",
+            Stat::AttackPct => "Sức tấn công",
+            Stat::HpPct => "Sinh lực",
+            Stat::ExpPct => "Kinh nghiệm",
+            Stat::DefensePct => "Phòng thủ",
+            Stat::NormalVsMob => "Sát thương đánh thường lên quái",
+            Stat::SkillVsMob => "Sát thương kỹ năng lên quái",
         }
+    }
+
+    /// Chỉ số tính bằng % (chí mạng và các chỉ số của thú cưng).
+    pub fn percent(self) -> bool {
+        !matches!(
+            self,
+            Stat::Power
+                | Stat::Agility
+                | Stat::Inner
+                | Stat::Vitality
+                | Stat::Attack
+                | Stat::Defense
+                | Stat::Hp
+                | Stat::Accuracy
+                | Stat::Evasion
+        )
     }
 }
 

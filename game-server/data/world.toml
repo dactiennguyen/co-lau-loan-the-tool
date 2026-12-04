@@ -842,8 +842,9 @@ npc = 161
 # (reelement, linh_chau, ring_tiers, ring_rate), đúng lời cửa sổ đo CR1: Linh Châu 1 / 3 / 10 viên cho món bậc 1–21 / 51 /
 # 101; ghép 2 nhẫn cùng tầng 375 → 402 → 405 → 408, 50%, miễn phí. Phần chưa đo là project đặt (xem docs).
 # Linh thú (Chế tạo → Linh thú → Khai Linh, Tẩy Linh, Phóng sinh; docs/rules/smith.md#linh-thú): số trong code
-# (spirit: Khai Linh Đan 1 / 2 / 3 viên cho dòng 1 / 2 / 3, bộ chỉ số, Phóng sinh trả 1 Khai Linh Đan mỗi dòng), admin
-# sửa được. Game gốc chỉ đo được menu con [CR1]; cửa sổ và mọi số là project đặt.
+# (spirit: 1 Khai Linh Đan mỗi lần +1, tối đa +8, mỗi lần thêm 3/4/5/6% một chỉ số theo phẩm chất; Tẩy Linh Phù về +0;
+# Phóng sinh trả 1 Khai Linh Đan mỗi cấp +), admin sửa được. Luật theo lời người dùng 04/12; % thú Thường đo từ ảnh;
+# cửa sổ và phần còn lại là project đặt.
 
 # Chế tạo ở Pháp sư (docs/rules/craft.md, docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1): Pháp sư → 3 Chế tạo.
 # Theo game gốc sau cập nhật [Đo CR1, 03/12; menu, phí, chữ cửa sổ, chưa chế thật]:
@@ -11688,7 +11689,6 @@ rows = [
   { slot = 488, item = 645, price = 30 },
   { slot = 565, item = 717, price = 30 },
   { slot = 566, item = 718, price = 50 },
-  { slot = 573, item = 719, price = 50 },
   { slot = 301, item = 35, price = 10 },
   { slot = 302, item = 36, price = 45 },
   { slot = 303, item = 37, price = 75 },
@@ -12388,22 +12388,23 @@ name = "Luyện Ngục Tầng 4"
 equip = { slot = "ring", level = 101, hp = 200, fixed = true, durability = 150, hammers = 0 }
 
 # Thú cưng: ô pet, cấp 1, không độ bền (durability 0 trong bảng vật phẩm), pet = graphic (docs/rules/items.md#thú-cưng).
-# Mỗi loài một dòng chỉ số, lấy số lớn nhất đã thấy (Chợ trời CT1 01/11, s2c/1192): Slime thể lực 19 (10–19, 53 tin),
-# Chồn nhỏ cường lực 19 (10–19, 36 tin; một món của Tiheo1 +19), Dơi nhỏ thân pháp 16 (10–16, 18 tin).
+# Hai dòng % mặc định mỗi loài, không tăng theo +N (ảnh bản 1.2.0 của người dùng 04/12): Slime 3% sinh lực + 2% hấp thu
+# sát thương, Chồn nhỏ 2% sức tấn công + 1% đánh xuyên giáp, Dơi nhỏ 2% chí mạng + 1% cản đòn. Bản alpha (CT1 01/11) là
+# một dòng số thẳng (thể lực, cường lực 10–19, thân pháp 10–16). Khai Linh thêm dòng: docs/rules/smith.md#linh-thú.
 [[item]]
 id = 423
 name = "Thú cưng Slime"
-equip = { slot = "pet", level = 1, pet = 9302, vitality = 19, fixed = true, durability = 0 }
+equip = { slot = "pet", level = 1, pet = 9302, hp_pct = 3, absorb = 2, fixed = true, durability = 0 }
 
 [[item]]
 id = 424
 name = "Thú cưng Chồn nhỏ"
-equip = { slot = "pet", level = 1, pet = 9300, power = 19, fixed = true, durability = 0 }
+equip = { slot = "pet", level = 1, pet = 9300, attack_pct = 2, pierce = 1, fixed = true, durability = 0 }
 
 [[item]]
 id = 425
 name = "Thú cưng Dơi nhỏ"
-equip = { slot = "pet", level = 1, pet = 9301, agility = 16, fixed = true, durability = 0 }
+equip = { slot = "pet", level = 1, pet = 9301, crit = 2, block = 1, fixed = true, durability = 0 }
 
 [[item]]
 id = 427

@@ -21,6 +21,14 @@ pub struct Stats {
     pub heart: f64,
     pub yin: f64,
     pub peach: f64,
+    /// % từ đồ (thú cưng): hấp thu sát thương, đánh xuyên giáp, cản đòn, kinh nghiệm, sát thương đánh thường và kỹ năng
+    /// lên quái. % sức tấn công, sinh lực, phòng thủ đã nhân vào `attack`, `max_hp`, `defense`.
+    pub absorb: u32,
+    pub pierce: u32,
+    pub block: u32,
+    pub exp_pct: u32,
+    pub normal_vs_mob: u32,
+    pub skill_vs_mob: u32,
 }
 
 /// Hệ không còn trong dữ liệu thì lấy hệ đầu tiên (dữ liệu luôn có đủ ba hệ).
@@ -37,7 +45,8 @@ pub fn plus_stat(v: u32, plus: u8) -> u32 {
     scaled.max(v as u64 + n).min(u32::MAX as u64) as u32
 }
 
-/// Tổng chỉ số đồ đang mặc (món hỏng không tính), kèm thưởng "Đúng hệ nhân vật" của từng món.
+/// Tổng chỉ số đồ đang mặc (món hỏng không tính), kèm thưởng "Đúng hệ nhân vật" của từng món. Thú cưng không có thưởng
+/// này: dòng % của thú tính đúng số hiện trên món (project đặt, docs/rules/smith.md#linh-thú).
 fn gear(cat: &Catalog, p: &Player) -> EquipDef {
     let mut g = EquipDef::default();
     for e in &p.equipment {
@@ -47,7 +56,7 @@ fn gear(cat: &Catalog, p: &Player) -> EquipDef {
         let lines = crate::gear::lines(cat, e.item_id, e.roll, e.quality, e.plus);
         crate::gear::add_into(&mut g, &lines);
         let pct = crate::gear::element_match_percent(cat, e.quality);
-        if pct > 0 && e.element == p.character.element {
+        if pct > 0 && e.element == p.character.element && !crate::smith::is_pet(cat, e.item_id) {
             crate::gear::add_into(&mut g, &crate::gear::match_bonus(&lines, pct));
         }
     }
@@ -86,19 +95,31 @@ pub fn of(cat: &Catalog, p: &Player) -> Stats {
                     + el.attack_add,
                 g.attack,
             ),
-            set_attack,
+            set_attack.saturating_add(g.attack_pct),
         ),
-        defense: plus(r.defense_per_agility * agility, g.defense),
+        defense: percent(
+            plus(r.defense_per_agility * agility, g.defense),
+            g.defense_pct,
+        ),
         accuracy: plus(el.accuracy_per_agility * agility, g.accuracy),
         evasion: plus(el.evasion_per_agility * agility, g.evasion),
         crit: plus(
             (r.crit_base + agility / el.crit_agility_divisor).min(r.crit_base_max),
             g.crit,
         ),
-        max_hp: percent(plus(el.hp_per_vitality as f64 * vitality, g.hp), set_hp),
+        max_hp: percent(
+            plus(el.hp_per_vitality as f64 * vitality, g.hp),
+            set_hp.saturating_add(g.hp_pct),
+        ),
         heart: r.heart_per_vitality * vitality,
         yin: r.yin_per_sqrt_inner * inner.sqrt(),
         peach: r.peach_base + r.peach_per_power * power,
+        absorb: g.absorb,
+        pierce: g.pierce,
+        block: g.block,
+        exp_pct: g.exp_pct,
+        normal_vs_mob: g.normal_vs_mob,
+        skill_vs_mob: g.skill_vs_mob,
     }
 }
 

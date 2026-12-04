@@ -246,6 +246,11 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         heart: st.heart,
         yin: st.yin,
         peach: st.peach,
+        absorb: st.absorb,
+        pierce: st.pierce,
+        block: st.block,
+        normal_vs_mob: st.normal_vs_mob,
+        skill_vs_mob: st.skill_vs_mob,
     };
     let rng = match shared.seed {
         Some(s) => Rng::new(s ^ ((spawn_id as u64) << 32) ^ conn.id),

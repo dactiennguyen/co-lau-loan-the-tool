@@ -200,6 +200,16 @@ fn stat_codes_are_the_it0_codes_of_the_game() {
         (Stat::Crit, 8),
         (Stat::Hp, 9),
         (Stat::Accuracy, 16),
+        // Các chỉ số % của thú cưng (bảng 29).
+        (Stat::Absorb, 10),
+        (Stat::Pierce, 11),
+        (Stat::Block, 12),
+        (Stat::AttackPct, 14),
+        (Stat::HpPct, 15),
+        (Stat::ExpPct, 17),
+        (Stat::DefensePct, 18),
+        (Stat::NormalVsMob, 21),
+        (Stat::SkillVsMob, 22),
     ];
     assert_eq!(want.len(), Stat::ALL.len());
     for (s, code) in want {

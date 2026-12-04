@@ -249,6 +249,8 @@ pub struct LineOut {
     pub stat: &'static str,
     pub base: u32,
     pub plus: u32,
+    /// Dòng tính bằng % (`Stat::percent`): admin hiện "Sinh lực 3%" cho khỏi lẫn với Sinh lực cộng thẳng.
+    pub pct: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -299,6 +301,7 @@ pub(crate) fn item_out(
                 stat: l.stat.name(),
                 base: l.base,
                 plus: l.plus,
+                pct: l.stat.percent(),
             })
             .collect(),
     }

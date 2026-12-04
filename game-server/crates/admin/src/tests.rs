@@ -878,6 +878,23 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     assert_eq!(older["total"].as_u64().unwrap(), first);
 }
 
+#[test]
+fn pets_are_given_without_plus() {
+    // Thú cưng lên + bằng Khai Linh (cấp nằm trong mã bốc): admin cho thú kèm + thì tên và cấp lệch nhau.
+    let cat = Catalog::builtin();
+    let mut rng = game_core::rng::Rng::new(1);
+    let req = |plus: u8| -> crate::bag::GiveReq {
+        serde_json::from_value(json!({ "item": 425, "qty": 1, "plus": plus })).unwrap()
+    };
+    let err = crate::bag::check_give(&cat, &req(3), &mut rng).unwrap_err();
+    assert!(
+        format!("{err:?}").contains("lên + bằng Khai Linh"),
+        "{err:?}"
+    );
+    let got = crate::bag::check_give(&cat, &req(0), &mut rng).unwrap();
+    assert_eq!((got[0].plus, got[0].roll), (0, 0));
+}
+
 #[tokio::test]
 async fn items_can_be_added_to_and_removed_from_a_bag() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());

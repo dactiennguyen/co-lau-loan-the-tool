@@ -161,6 +161,7 @@ fn battle(cat: &Catalog) -> Battle {
         heart: 3.0,
         yin: 2.0,
         peach: 5.0,
+        ..Fighter::default()
     };
     Battle::new(1, mob, f, Rng::new(42))
 }

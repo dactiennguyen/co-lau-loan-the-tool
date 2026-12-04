@@ -136,7 +136,7 @@ namespace Games.Tests
             Assert.IsNull(SmithMenu.ModeOf("Linh thú"));
             SmithBench o = Bench(SmithMode.SpiritOpen), w = Bench(SmithMode.SpiritWash), r = Bench(SmithMode.SpiritRelease);
             Assert.AreEqual(("Khai Linh", 2, SmithJob.SpiritOpen), (o.Title, o.GridSize, o.Job));
-            Assert.AreEqual(("Tẩy Linh", 3, SmithJob.SpiritWash), (w.Title, w.GridSize, w.Job));
+            Assert.AreEqual(("Tẩy Linh", 2, SmithJob.SpiritWash), (w.Title, w.GridSize, w.Job));
             Assert.AreEqual(("Phóng sinh", 1, SmithJob.SpiritRelease), (r.Title, r.GridSize, r.Job));
             Assert.AreEqual(SmithSpec.Window.SpiritOpenPrompt, o.Text);
             Assert.IsTrue(o.IsGrid && o.IsPair && !o.HasRightSlot);
@@ -155,12 +155,12 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { 1, 3 }, q.Slots);
             CollectionAssert.AreEqual(new byte[] { 1, 0, 2, 1, 3 }, SmithMessages.Request(q));
 
-            // Tẩy Linh: thú, Tẩy Linh Phù, Định Linh Phù.
+            // Tẩy Linh: thú và Tẩy Linh Phù (Định Linh Phù không dùng: thú về +0).
             Assert.IsNull(w.Put(4, It(Slime), 1));
             Assert.IsNull(w.Put(5, It(718, 2), 1));
-            Assert.IsNull(w.Put(6, It(719, 3), 1));
+            Assert.AreEqual(SmithBench.NotSuitable, w.Put(6, It(719, 3), 1));
             Assert.AreEqual(SmithBench.NotSuitable, w.Put(7, It(717), 1));
-            CollectionAssert.AreEqual(new[] { 4, 5, 6 }, w.Request(false).Slots);
+            CollectionAssert.AreEqual(new[] { 4, 5 }, w.Request(false).Slots);
 
             // Phóng sinh: chỉ thú cưng, đặt thú khác thì thay.
             Assert.AreEqual(SmithBench.NotSuitable, r.Put(0, It(717), 1));

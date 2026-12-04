@@ -28,7 +28,7 @@ pub enum BattleResult {
     Fled,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Fighter {
     pub hp: u32,
     pub max_hp: u32,
@@ -46,6 +46,14 @@ pub struct Fighter {
     pub heart: f64,
     pub yin: f64,
     pub peach: f64,
+    /// % từ thú cưng (quái: 0). Hấp thu: giảm sát thương phải nhận; xuyên giáp: bỏ qua % phòng thủ đối thủ; cản đòn:
+    /// cơ hội chặn hết một đòn đánh thường; hai chỉ số cuối nhân sát thương lên quái (luật project đặt,
+    /// docs/rules/battle.md#chỉ-số-của-thú-cưng).
+    pub absorb: u32,
+    pub pierce: u32,
+    pub block: u32,
+    pub normal_vs_mob: u32,
+    pub skill_vs_mob: u32,
 }
 
 impl Fighter {
@@ -65,6 +73,7 @@ impl Fighter {
             heart: m.heart,
             yin: m.yin,
             peach: m.peach,
+            ..Fighter::default()
         }
     }
 }
@@ -72,8 +81,16 @@ impl Fighter {
 /// Chưa tính hụt, chí mạng, nộ.
 pub fn hit3(a: &Fighter, d: &Fighter, r: &BattleRules) -> f64 {
     let gap = a.level as f64 - d.level as f64;
-    a.attack as f64 * (1.0 + r.level_gap * gap).max(0.1) * r.defense_k
-        / (r.defense_k + d.defense as f64)
+    let defense = d.defense as f64 * (100 - a.pierce.min(100)) as f64 / 100.0;
+    a.attack as f64 * (1.0 + r.level_gap * gap).max(0.1) * r.defense_k / (r.defense_k + defense)
+}
+
+/// Sát thương sau `pct`% thêm (`pct` 0 trả đúng `v`, để trận cũ phát lại y hệt).
+fn more(v: f64, pct: u32) -> f64 {
+    if pct == 0 {
+        return v;
+    }
+    v * (100 + pct) as f64 / 100.0
 }
 
 pub fn miss_chance(a: &Fighter, d: &Fighter, r: &BattleRules) -> f64 {
@@ -95,6 +112,8 @@ pub struct Turn {
     pub cleared: [u32; 7],
     pub damage: u32,
     pub missed: bool,
+    /// Đòn đánh thường bị cản đòn chặn hết (thú cưng).
+    pub blocked: bool,
     pub crit: bool,
     pub doubled: bool,
     pub heal: u32,
@@ -265,6 +284,7 @@ enum Strike {
 struct Gains {
     damage: u32,
     missed: bool,
+    blocked: bool,
     crit: bool,
     doubled: bool,
     heal: u32,
@@ -393,9 +413,16 @@ impl Battle {
             Side::Mob => (&mut self.mob, &mut self.player),
         };
         let (mut damage, mut missed, mut crit, mut doubled) = (0, false, false, false);
+        let mut blocked = false;
+        // Trận nào cũng là người chơi đánh quái: % lên quái của người chơi.
+        let vs_mob = |skill: bool| match side {
+            Side::Player if skill => atk.skill_vs_mob,
+            Side::Player => atk.normal_vs_mob,
+            Side::Mob => 0,
+        };
         match strike {
             Strike::Skill(k) => {
-                let mut h = hit3(&atk, &def, rules);
+                let mut h = more(hit3(&atk, &def, rules), vs_mob(true));
                 if me.rage >= rules.rage_full {
                     h *= 2.0;
                     doubled = true;
@@ -406,8 +433,11 @@ impl Battle {
             Strike::Swords if swords > 0 && me.attack > 0 => {
                 if self.rng.next_f64() < miss_chance(&atk, &def, rules) {
                     missed = true;
+                } else if def.block > 0 && self.rng.next_f64() * 100.0 < def.block as f64 {
+                    // Chỉ bốc số khi có cản đòn: trận không có thú giữ nguyên dãy số cũ.
+                    blocked = true;
                 } else {
-                    let mut d = swords as f64 * hit3(&atk, &def, rules) / 3.0;
+                    let mut d = more(swords as f64 * hit3(&atk, &def, rules) / 3.0, vs_mob(false));
                     if self.rng.next_f64() * 100.0 < me.crit as f64 {
                         d *= rules.crit_multiplier;
                         crit = true;
@@ -421,6 +451,9 @@ impl Battle {
                 }
             }
             Strike::Swords => {}
+        }
+        if damage > 0 && def.absorb > 0 {
+            damage = round(damage as f64 * (100 - def.absorb.min(100)) as f64 / 100.0).max(1);
         }
         damage = damage.min(foe.hp);
         foe.hp -= damage;
@@ -451,6 +484,7 @@ impl Battle {
         Gains {
             damage,
             missed,
+            blocked,
             crit,
             doubled,
             heal,
@@ -512,6 +546,7 @@ impl Battle {
             cleared: o.cleared,
             damage: g.damage,
             missed: g.missed,
+            blocked: g.blocked,
             crit: g.crit,
             doubled: g.doubled,
             heal: g.heal,

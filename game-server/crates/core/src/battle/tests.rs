@@ -17,6 +17,7 @@ fn player() -> Fighter {
         heart: 3.0,
         yin: 2.0,
         peach: 5.0,
+        ..Fighter::default()
     }
 }
 
@@ -680,4 +681,70 @@ fn extra_turns_add_up_and_a_skip_drops_the_rest() {
     assert_eq!((b.turn, b.bonus), (Side::Mob, 2));
     assert_eq!(b.skip(), Side::Mob);
     assert_eq!((b.turn, b.bonus), (Side::Player, 0));
+}
+
+#[test]
+fn pierce_ignores_part_of_the_defense() {
+    let r = BattleRules::default();
+    let (mut a, mut d) = (player(), player());
+    d.defense = 100;
+    let full = hit3(&a, &d, &r);
+    a.pierce = 50;
+    d.defense = 50;
+    let half = hit3(&player(), &d, &r);
+    assert_eq!(hit3(&a, &Fighter { defense: 100, ..d }, &r), half);
+    assert!(half > full);
+}
+
+#[test]
+fn normal_hits_on_mobs_grow_by_the_pet_percent() {
+    let cat = Catalog::sample();
+    let mut b = Battle::new(
+        1,
+        cat.mob(1).unwrap(),
+        Fighter {
+            normal_vs_mob: 10,
+            ..player()
+        },
+        Rng::new(1),
+    );
+    b.board = sword_board();
+    let t = b
+        .play(Side::Player, Move::new(6, 2, 7, 2), &BattleRules::default())
+        .unwrap();
+    let h = hit3(&b.player, &b.mob, &BattleRules::default());
+    assert_eq!(t.damage, round(t.cleared[0] as f64 * h / 3.0 * 1.1).max(1));
+}
+
+/// Quái đi nước kiếm vào người chơi có `pet`.
+fn mob_swords(pet: Fighter) -> (Battle, Turn) {
+    let cat = Catalog::sample();
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), pet, Rng::new(1));
+    b.board = sword_board();
+    b.mob.accuracy = 1_000_000;
+    b.mob.attack = 50;
+    b.turn = Side::Mob;
+    let t = b
+        .play(Side::Mob, Move::new(6, 2, 7, 2), &BattleRules::default())
+        .unwrap();
+    (b, t)
+}
+
+#[test]
+fn block_stops_a_whole_normal_hit_and_absorb_cuts_the_damage() {
+    let (_, t) = mob_swords(Fighter {
+        block: 100,
+        ..player()
+    });
+    assert!(t.blocked && !t.missed);
+    assert_eq!(t.damage, 0);
+    let (b, plain) = mob_swords(player());
+    assert!(!plain.blocked && plain.damage > 0);
+    let (_, t) = mob_swords(Fighter {
+        absorb: 50,
+        ..player()
+    });
+    let h = hit3(&b.mob, &b.player, &BattleRules::default());
+    let d = round(t.cleared[0] as f64 * h / 3.0).max(1);
+    assert_eq!(t.damage, round(d as f64 * 0.5).max(1));
 }

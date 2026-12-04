@@ -224,11 +224,26 @@ const STATS: { value: StatKey; label: string }[] = [
   { value: 'hp', label: 'Sinh lực' },
   { value: 'accuracy', label: 'Chính xác' },
   { value: 'evasion', label: 'Né tránh' },
-  { value: 'crit', label: 'Chí mạng' },
+  { value: 'crit', label: '% Chí mạng' },
+  { value: 'absorb', label: '% Hấp thu sát thương' },
+  { value: 'pierce', label: '% Đánh xuyên giáp' },
+  { value: 'block', label: '% Cản đòn' },
+  { value: 'attack_pct', label: '% Sức tấn công' },
+  { value: 'hp_pct', label: '% Sinh lực' },
+  { value: 'exp_pct', label: '% Kinh nghiệm' },
+  { value: 'defense_pct', label: '% Phòng thủ' },
+  { value: 'normal_vs_mob', label: '% Sát thương đánh thường lên quái' },
+  { value: 'skill_vs_mob', label: '% Sát thương kỹ năng lên quái' },
 ]
-const SPIRIT_LINES_MAX = 3
+const PETS = [
+  { value: 423, label: 'Slime (#423)' },
+  { value: 424, label: 'Chồn nhỏ (#424)' },
+  { value: 425, label: 'Dơi nhỏ (#425)' },
+]
+const QUALITIES = ['Thường', 'Hiếm', 'Quý', 'Sử Thi']
+const SPIRIT_POOL_MAX = 15
 
-/** Linh thú: phí từng dòng Khai Linh, bộ chỉ số, Phóng sinh trả lại (project đặt). */
+/** Linh thú: Khai Linh nâng thú +1, % mỗi lần theo phẩm chất, bộ chỉ số, Phóng sinh trả lại. */
 function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules }) {
   const set = (fn: (d: SmithRules) => void) => mutate(cfg, fn)
   const sp = s.spirit
@@ -236,68 +251,55 @@ function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules })
   const total = sp.pool.reduce((a, p) => a + p.weight, 0)
   return (
     <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-      <Typography.Text strong>Khai Linh: số Khai Linh Đan mỗi dòng</Typography.Text>
       <Space size={6} align="center" wrap>
-        {sp.costs.map((c, i) => (
-          <Space key={i} size={4} align="center">
-            <Typography.Text type="secondary">Dòng {i + 1}</Typography.Text>
+        <Typography.Text type="secondary">Mỗi lần Khai Linh tốn</Typography.Text>
+        <IntInput
+          aria-label="Khai Linh: số Khai Linh Đan mỗi lần"
+          size="small"
+          min={1}
+          max={999}
+          width={70}
+          value={sp.cost}
+          onChange={(v) => set((d) => void (d.spirit.cost = v))}
+        />
+        <Typography.Text type="secondary">Khai Linh Đan, tối đa +</Typography.Text>
+        <IntInput
+          aria-label="Khai Linh: cấp + tối đa"
+          size="small"
+          min={1}
+          max={8}
+          width={60}
+          value={sp.max_level}
+          onChange={(v) => set((d) => void (d.spirit.max_level = v))}
+        />
+      </Space>
+      <Typography.Text strong>% mỗi lần Khai Linh theo phẩm chất của thú</Typography.Text>
+      <Space size={6} align="center" wrap>
+        {QUALITIES.map((q, i) => (
+          <Space key={q} size={4} align="center">
+            <Typography.Text type="secondary">{q}</Typography.Text>
             <IntInput
-              aria-label={`Khai Linh dòng ${i + 1}: số Khai Linh Đan`}
+              aria-label={`Khai Linh: % mỗi lần, phẩm chất ${q}`}
               size="small"
               min={1}
-              max={999}
-              width={70}
-              value={c}
-              onChange={(v) => set((d) => void (d.spirit.costs[i] = v))}
+              max={100}
+              width={60}
+              value={sp.step[i]}
+              onChange={(v) => set((d) => void (d.spirit.step[i] = v))}
             />
           </Space>
         ))}
-        <Button
-          size="small"
-          aria-label="Thêm dòng Khai Linh"
-          icon={<PlusOutlined />}
-          disabled={sp.costs.length >= SPIRIT_LINES_MAX}
-          onClick={() => set((d) => void d.spirit.costs.push(d.spirit.costs[d.spirit.costs.length - 1] ?? 1))}
-        />
-        <Button
-          size="small"
-          aria-label="Bớt dòng Khai Linh"
-          icon={<MinusOutlined />}
-          disabled={sp.costs.length <= 1}
-          onClick={() => set((d) => void d.spirit.costs.pop())}
-        />
       </Space>
-      <Typography.Text strong>Bộ chỉ số của dòng Khai Linh</Typography.Text>
+      <Typography.Text strong>Bộ chỉ số của Khai Linh</Typography.Text>
       {sp.pool.map((p, i) => (
         <Space key={i} size={6} align="center" wrap>
           <Select<StatKey>
             aria-label={`Chỉ số Khai Linh ${i + 1}`}
             size="small"
-            style={{ width: 120 }}
+            style={{ width: 250 }}
             value={p.stat}
             options={STATS}
             onChange={(v) => set((d) => void (d.spirit.pool[i].stat = v))}
-          />
-          <IntInput
-            aria-label={`Chỉ số Khai Linh ${i + 1}: từ`}
-            size="small"
-            min={1}
-            max={100_000}
-            width={80}
-            status={p.min > p.max ? 'error' : undefined}
-            value={p.min}
-            onChange={(v) => set((d) => void (d.spirit.pool[i].min = v))}
-          />
-          <Typography.Text type="secondary">tới</Typography.Text>
-          <IntInput
-            aria-label={`Chỉ số Khai Linh ${i + 1}: tới`}
-            size="small"
-            min={1}
-            max={100_000}
-            width={80}
-            status={p.min > p.max ? 'error' : undefined}
-            value={p.max}
-            onChange={(v) => set((d) => void (d.spirit.pool[i].max = v))}
           />
           <Typography.Text type="secondary">trọng số</Typography.Text>
           <IntInput
@@ -312,6 +314,22 @@ function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules })
           <Typography.Text type="secondary" className="num">
             {total > 0 ? `${((p.weight * 100) / total).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%` : ''}
           </Typography.Text>
+          <Select<number[]>
+            aria-label={`Chỉ số Khai Linh ${i + 1}: chỉ cho thú`}
+            mode="multiple"
+            size="small"
+            allowClear
+            placeholder="Mọi thú"
+            style={{ minWidth: 200 }}
+            value={p.pets ?? []}
+            options={PETS}
+            onChange={(v) =>
+              set((d) => {
+                if (v.length) d.spirit.pool[i].pets = v
+                else delete d.spirit.pool[i].pets
+              })
+            }
+          />
           <Button
             size="small"
             aria-label={`Xoá chỉ số Khai Linh ${i + 1}`}
@@ -324,26 +342,27 @@ function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules })
       <Button
         size="small"
         icon={<PlusOutlined />}
-        onClick={() => set((d) => void d.spirit.pool.push({ stat: 'power', min: 1, max: 5, weight: 1 }))}
+        disabled={sp.pool.length >= SPIRIT_POOL_MAX}
+        onClick={() => set((d) => void d.spirit.pool.push({ stat: 'defense_pct', weight: 1 }))}
       >
         Thêm chỉ số
       </Button>
       <Space size={6} align="center">
         <Typography.Text type="secondary">Phóng sinh trả lại</Typography.Text>
         <IntInput
-          aria-label="Phóng sinh: Khai Linh Đan trả lại mỗi dòng"
+          aria-label="Phóng sinh: Khai Linh Đan trả lại mỗi cấp +"
           min={0}
-          max={999}
+          max={99}
           width={80}
           value={sp.release_refund}
           onChange={(v) => set((d) => void (d.spirit.release_refund = v))}
         />
-        <Typography.Text type="secondary">Khai Linh Đan mỗi dòng</Typography.Text>
+        <Typography.Text type="secondary">Khai Linh Đan mỗi cấp +</Typography.Text>
       </Space>
       <Hint>
-        Vật phẩm: Khai Linh Đan #{sp.pill}, Tẩy Linh Phù #{sp.wash}, Định Linh Phù #{sp.keep}. Khai Linh 100%, mở 1 dòng ngẫu nhiên; Tẩy Linh
-        dùng 1 Tẩy Linh Phù xoá các dòng, mỗi Định Linh Phù giữ 1 dòng từ dòng 1. Đổi bộ chỉ số thì dòng của thú đã Khai Linh đổi theo. Game gốc
-        chưa đo: mọi số ở đây là project đặt.
+        Vật phẩm: Khai Linh Đan #{sp.pill}, Tẩy Linh Phù #{sp.wash}. Khai Linh 100%: thú +1, thêm % một chỉ số bốc theo trọng số, trùng chỉ
+        số thì cộng dồn. Tẩy Linh dùng 1 Tẩy Linh Phù đưa thú về +0. Bản gốc: thú Thường 3% mỗi cấp, tối đa +8 (đo từ ảnh); % của
+        phẩm chất khác và trọng số là project đặt. Đổi thứ tự hay xoá chỉ số thì dòng của thú đã Khai Linh đổi theo.
       </Hint>
     </Space>
   )

@@ -407,7 +407,9 @@ namespace Games.Core.Net
                 ExtraTurns = o.ExtraTurns,
                 End = o.Next == BattleOutcomeInfo.Over,
                 NextSide = o.Next == BattleOutcomeInfo.Over ? -1 : o.Next,
-                ColorFlag = o.Missed ? BattleFighterSpec.Flags.Miss : o.Crit ? BattleFighterSpec.Flags.Heavy : 0,
+                ColorFlag = o.Missed ? BattleFighterSpec.Flags.Miss
+                    : o.Blocked ? BattleFighterSpec.Flags.Block
+                    : o.Crit ? BattleFighterSpec.Flags.Heavy : 0,
                 Crc = o.Crc,
             };
             if (o is BattleTurnInfo t) r.Move = t.Move;

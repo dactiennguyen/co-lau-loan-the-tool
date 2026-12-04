@@ -18,7 +18,7 @@ namespace Games.EditorTools
         {
             "smith-upgrade", "smith-careful", "smith-transmute", "smith-split", "smith-fuse", "smith-bag", "smith-result", "smith-info",
             "smith-qty", "smith-empty", "smith-reelement", "smith-ring", "smith-ring-empty", "smith-spirit-open", "smith-spirit-done",
-            "smith-spirit-wash", "smith-spirit-release", "smith-spirit-empty",
+            "smith-spirit-wash", "smith-spirit-release", "smith-spirit-empty", "smith-spirit-info",
         };
 
         const BindingFlags AnyMember = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
@@ -51,7 +51,7 @@ namespace Games.EditorTools
                 "smith-fuse" => SmithMode.FuseLock,
                 "smith-reelement" => SmithMode.Reelement,
                 "smith-ring" or "smith-ring-empty" => SmithMode.RingMerge,
-                "smith-spirit-open" or "smith-spirit-done" or "smith-spirit-empty" => SmithMode.SpiritOpen,
+                "smith-spirit-open" or "smith-spirit-done" or "smith-spirit-empty" or "smith-spirit-info" => SmithMode.SpiritOpen,
                 "smith-spirit-wash" => SmithMode.SpiritWash,
                 "smith-spirit-release" => SmithMode.SpiritRelease,
                 _ => SmithMode.Upgrade,
@@ -90,7 +90,7 @@ namespace Games.EditorTools
                 case "smith-spirit-open":
                 case "smith-spirit-done":
                 {
-                    int pet = Add(new ItemStack { ItemId = 423, Quantity = 1 }.Stat(4, 19));
+                    int pet = Add(new ItemStack { ItemId = 423, Quantity = 1, Quality = 0 }.Stat(15, 3).Stat(10, 2));
                     Put(pet);
                     Put(Add(new ItemStack { ItemId = 717, Quantity = 5 }));
                     if (name == "smith-spirit-done") Call(windows, "SmithBegin");
@@ -99,11 +99,11 @@ namespace Games.EditorTools
                 case "smith-spirit-wash":
                 case "smith-spirit-release":
                 {
-                    int pet = Add(new ItemStack { ItemId = 424, Quantity = 1 }.Stat(1, 19));
+                    int pet = Add(new ItemStack { ItemId = 424, Quantity = 1, Quality = 0 }.Stat(14, 2).Stat(11, 1));
                     int pill = Add(new ItemStack { ItemId = 717, Quantity = 6 });
-                    // Hai dòng Khai Linh trước (qua Pháp sư giả, như người chơi đã làm).
+                    // Khai Linh lên +3 trước (qua Pháp sư giả, như người chơi đã làm).
                     hud.OpenSmith(SmithMode.SpiritOpen);
-                    for (int i = 0; i < 2; i++)
+                    for (int i = 0; i < 3; i++)
                     {
                         Put(pet);
                         Put(pill);
@@ -113,9 +113,18 @@ namespace Games.EditorTools
                     Put(pet);
                     if (name == "smith-spirit-wash")
                     {
-                        Put(Add(new ItemStack { ItemId = 718, Quantity = 2 }));
-                        Put(Add(new ItemStack { ItemId = 719, Quantity = 1, Locked = true }));
+                        Put(Add(new ItemStack { ItemId = 718, Quantity = 2, Locked = true }));
                     }
+                    break;
+                }
+                case "smith-spirit-info":
+                {
+                    // Dơi nhỏ +8 như ảnh bản 1.2.0 của người dùng (04/12): 2 dòng mặc định + 24% chia vào 5 chỉ số.
+                    var bat = new ItemStack { ItemId = 425, Quantity = 1, Plus = 8, Quality = 0, Locked = true }
+                        .Stat(8, 2).Stat(12, 1).Stat(15, 3).Stat(21, 9).Stat(14, 6).Stat(18, 3).Stat(17, 3);
+                    int slot = Add(bat);
+                    Call(windows, "SmithTab", 1);
+                    Call(windows, "SmithBagInfo", slot);
                     break;
                 }
                 case "smith-bag":

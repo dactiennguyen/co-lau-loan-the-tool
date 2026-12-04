@@ -135,6 +135,17 @@ pub struct EquipDef {
     pub accuracy: u32,
     pub evasion: u32,
     pub crit: u32,
+    /// Các chỉ số % (dòng mặc định của thú cưng): hấp thu, xuyên giáp, cản đòn, % sức tấn công, % sinh lực,
+    /// % kinh nghiệm, % phòng thủ, % sát thương đánh thường và kỹ năng lên quái.
+    pub absorb: u32,
+    pub pierce: u32,
+    pub block: u32,
+    pub attack_pct: u32,
+    pub hp_pct: u32,
+    pub exp_pct: u32,
+    pub defense_pct: u32,
+    pub normal_vs_mob: u32,
+    pub skill_vs_mob: u32,
     /// 0 là không bao giờ hỏng.
     #[serde(default = "default_durability")]
     pub durability: u32,

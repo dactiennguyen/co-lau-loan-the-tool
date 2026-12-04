@@ -25,11 +25,11 @@ namespace Games.Core.Specs
         public const int PairSlots = 2;
 
         /// <summary>
-        /// Linh thú (Chế tạo → Linh thú, game-server <c>smith.spirit</c>; project đặt, docs/rules/smith.md#linh-thú): Khai Linh Đan, Tẩy
-        /// Linh Phù, Định Linh Phù; số ô của Khai Linh (thú, Khai Linh Đan), Tẩy Linh (thú, Tẩy Linh Phù, Định Linh Phù), Phóng sinh (thú).
+        /// Linh thú (Chế tạo → Linh thú, game-server <c>smith.spirit</c>, docs/rules/smith.md#linh-thú): Khai Linh Đan (nâng thú +1),
+        /// Tẩy Linh Phù (thú về +0); số ô của Khai Linh (thú, Khai Linh Đan), Tẩy Linh (thú, Tẩy Linh Phù), Phóng sinh (thú) là project đặt.
         /// </summary>
-        public const int SpiritPill = 717, SpiritWash = 718, SpiritKeep = 719;
-        public const int SpiritOpenSlots = 2, SpiritWashSlots = 3, SpiritReleaseSlots = 1;
+        public const int SpiritPill = 717, SpiritWash = 718;
+        public const int SpiritOpenSlots = 2, SpiritWashSlots = 2, SpiritReleaseSlots = 1;
 
         /// <summary>Loại vật phẩm thú cưng (bảng it1, <see cref="ItemSpec.TypeNames"/>: 5).</summary>
         public const int PetType = 5;
@@ -105,11 +105,10 @@ namespace Games.Core.Specs
             /// <summary>Tiêu đề và lời lúc trống của ba cửa sổ Linh thú (project đặt, như lời mặc định của server; game gốc chưa đo).</summary>
             public const string SpiritOpen = "Khai Linh", SpiritWash = "Tẩy Linh", SpiritRelease = "Phóng sinh";
             public const string SpiritOpenPrompt =
-                "Khai Linh: 1 thú cưng và Khai Linh Đan\nMỗi lần mở 1 dòng chỉ số ngẫu nhiên\nDòng 1: 1 viên · dòng 2: 2 viên · dòng 3: 3 viên";
-            public const string SpiritWashPrompt =
-                "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nXoá các dòng Khai Linh\nMỗi Định Linh Phù giữ lại 1 dòng, từ dòng 1";
+                "Khai Linh: 1 thú cưng và 1 Khai Linh Đan\nMỗi lần +1 (tối đa +8), thêm % một chỉ số ngẫu nhiên\nThường 3%, Hiếm 4%, Quý 5%, Sử Thi 6%";
+            public const string SpiritWashPrompt = "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nThú về +0, xoá hết các dòng Khai Linh";
             public const string SpiritReleasePrompt =
-                "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại 1 Khai Linh Đan mỗi dòng Khai Linh";
+                "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại 1 Khai Linh Đan mỗi cấp +";
         }
 
         /// <summary>Nhãn các nút của Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1).</summary>

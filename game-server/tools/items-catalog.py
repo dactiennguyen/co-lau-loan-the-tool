@@ -134,7 +134,7 @@ def span(bands) -> str:
 # Món của Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục, Linh thú: số trong code (`SmithRules::default`, docs/rules/smith.md#chế-tạo).
 LINH_CHAU = {18, 19, 20}
 HELL_RINGS = {375, 402, 405, 408}
-SPIRIT = {717: 'Khai Linh', 718: 'Tẩy Linh', 719: 'Tẩy Linh, giữ dòng'}
+SPIRIT = {717: 'Khai Linh', 718: 'Tẩy Linh'}
 
 
 def server_status(sid, item, drops, welfare_ids, shop_ids, opens=None, lucky=None) -> str:

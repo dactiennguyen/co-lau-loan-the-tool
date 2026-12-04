@@ -46,6 +46,7 @@ fn battle_with(cat: &Catalog, result: BattleResult, hp: u32) -> Battle {
         heart: 3.0,
         yin: 2.0,
         peach: 5.0,
+        ..Fighter::default()
     };
     let mut b = Battle::new(1, mob, f, Rng::new(1));
     b.exp = 10;

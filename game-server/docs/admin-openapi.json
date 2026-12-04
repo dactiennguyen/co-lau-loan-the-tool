@@ -12601,13 +12601,18 @@
         "required": [
           "stat",
           "base",
-          "plus"
+          "plus",
+          "pct"
         ],
         "properties": {
           "base": {
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "pct": {
+            "type": "boolean",
+            "description": "Dòng tính bằng % (`Stat::percent`): admin hiện \"Sinh lực 3%\" cho khỏi lẫn với Sinh lực cộng thẳng."
           },
           "plus": {
             "type": "integer",
