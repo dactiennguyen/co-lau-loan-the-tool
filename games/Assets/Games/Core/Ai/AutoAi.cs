@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Battle;
 using Games.Core.Match3;
+using Games.Core.Skills;
 using Games.Core.Specs;
 
 namespace Games.Core.Ai
@@ -15,7 +16,8 @@ namespace Games.Core.Ai
         public bool Full => PowerMax > 0 && Power >= PowerMax;
     }
 
-    /// <summary>Cách chấm nước của từng mức (Strategy của battle.rs): Thường một nước, Siêu cấp như <c>Strategy::win</c>.</summary>
+    /// <summary>Cách chấm nước của từng mức (Strategy của battle.rs): Thường trừ nước đáp của quái (như <c>Strategy::kill</c>, quái chọn
+    /// như quái thật), Thông minh thêm nhìn nước sau lượt được thêm (như <c>Strategy::win</c>).</summary>
     public sealed class AiStrategy
     {
         /// <summary>Giữ lượt đáng bao nhiêu kiếm của bên đi.</summary>
@@ -24,13 +26,15 @@ namespace Games.Core.Ai
         public double Reply;
         /// <summary>Nước được thêm lượt đáng phần này của nước tốt nhất sau nó (thay cho ExtraTurn cố định).</summary>
         public double Lookahead;
+        /// <summary>Số mẫu phá thử cho mỗi kỹ năng (<see cref="AutoAiSpec.Levels.Samples"/>).</summary>
+        public int Samples = 16;
 
         public static AiStrategy For(int level) =>
             AutoAiSpec.Levels.Clamp(level) == AutoAiSpec.Levels.Normal
-                ? new AiStrategy()
-                : new AiStrategy { Reply = AutoAiSpec.Reply, Lookahead = AutoAiSpec.Lookahead };
+                ? new AiStrategy { Reply = AutoAiSpec.Reply, Samples = AutoAiSpec.Levels.Samples(level) }
+                : new AiStrategy { Reply = AutoAiSpec.Reply, Lookahead = AutoAiSpec.Lookahead, Samples = AutoAiSpec.Levels.Samples(level) };
 
-        public AiStrategy Flat() => new AiStrategy { ExtraTurn = 0, Reply = Reply, Lookahead = Lookahead };
+        public AiStrategy Flat() => new AiStrategy { ExtraTurn = 0, Reply = Reply, Lookahead = Lookahead, Samples = Samples };
     }
 
     public sealed class AiPick
@@ -47,13 +51,16 @@ namespace Games.Core.Ai
         public int Kind;
         public int SkillId;
         public int Slot;
+        /// <summary>Bình đã chọn là bình máu (cờ <c>PotionTaken</c>: một bình máu mỗi trận); false với bình nội lực.</summary>
+        public bool HpPotion;
         public Move Move;
     }
 
     /// <summary>
-    /// Tự đánh trong trận của bản làm lại: thuật toán riêng (chuyển từ app/core/src/battle.rs v3 và cách runner_v3 học giá trị
-    /// quân), không phải của game gốc. Một đối tượng cho một trận: nó học sát thương mỗi kiếm, máu mỗi tim, nội lực mỗi âm dương,
-    /// sức mạnh mỗi đào, sát thương kỹ năng của hai bên từ các nước đã thấy.
+    /// Tự đánh trong trận của bản làm lại: thuật toán riêng (chuyển từ app/core/src/battle.rs, battle_actions.rs v3 và cách runner_v3
+    /// học giá trị quân), không phải của game gốc. Một đối tượng cho một trận: nó học sát thương mỗi kiếm, máu mỗi tim, nội lực mỗi
+    /// âm dương, sức mạnh mỗi đào, sát thương kỹ năng của quái từ các nước đã thấy; nhớ kỹ năng tăng chỉ số còn hiệu lực, kỹ năng
+    /// máy chủ đã từ chối và số bình nội lực đã uống.
     /// </summary>
     // docs/app/auto-fight-levels.md
     public sealed class AutoAi
@@ -71,6 +78,9 @@ namespace Games.Core.Ai
             castChance = AutoAiSpec.Mob.Cast,
         };
 
+        /// <summary>Bảng kỹ năng (Resources/SkillTree.txt) để đọc hiệu ứng các kỹ năng đã học; null thì chỉ đổi chỗ và uống bình.</summary>
+        public static SkillTree Tree;
+
         /// <summary>Trọng số quái thật chọn nước (mob_ai của battle.rs).</summary>
         public static MobAiWeights MobWeights => MobModel.Clone();
 
@@ -78,6 +88,12 @@ namespace Games.Core.Ai
         readonly double[,] _sum = new double[2, Kinds], _n = new double[2, Kinds];
 
         public int Observed { get; private set; }
+
+        // Lượt của mình còn lại của kỹ năng tăng chỉ số đã dùng (theo BuffStat), kỹ năng máy chủ đã từ chối, bình nội lực đã uống.
+        readonly int[] _buffs = new int[3];
+        readonly HashSet<int> _refused = new HashSet<int>();
+        int _lastSkill = -1;
+        public int ManaPotions { get; private set; }
 
         public double Value(int side, int kind)
         {
@@ -124,6 +140,8 @@ namespace Games.Core.Ai
                 if (x.Id == before.Id) { found = x; break; }
             if (found == null) return;
             UnitChange u = found.Value;
+            if (r.Skill > 0 && side == 0 && AutoActions.Effect(Tree, r.Skill, before.SkillLevel(r.Skill)) is SkillEffect fx && fx.IsBuff)
+                _buffs[(int)fx.Buff] = (int)Math.Ceiling(fx.BuffTurns / 2.0);
             if (r.Skill > 0)
             {
                 if (u.Damage >= 0) Learn(side, KSkill, u.Damage, 1);
@@ -168,35 +186,60 @@ namespace Games.Core.Ai
         }
 
         /// <summary>
-        /// Việc làm trong lượt của mình. Thường: kỹ năng tự dùng khi đủ nội lực (AutoPlay.SkillToUse), rồi bình, rồi nước đổi chỗ một
-        /// nước. Siêu cấp: kỹ năng chỉ khi cast_skill thấy đáng hơn nước đổi chỗ tốt nhất, rồi bình, rồi nước đổi chỗ.
+        /// Việc làm trong lượt của mình (choose_action của runner_v3): <see cref="AutoActions.Best"/> chấm nước đổi chỗ tốt nhất, mọi kỹ
+        /// năng đã học đủ nội lực và các bình được phép uống trên cùng thang HP, lấy hành động điểm cao nhất. Bình máu chỉ khi bật, máu
+        /// dưới ngưỡng % và chưa uống trong trận; bình nội lực chỉ khi bật, nội lực dưới ngưỡng % và chưa uống đủ
+        /// <see cref="AutoAiSpec.Actions.MaxMpPotions"/>. Máy chủ vừa từ chối thì lượt này chỉ đổi chỗ, và kỹ năng bị từ chối không thử lại
+        /// trong trận.
         /// </summary>
         public AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected)
         {
             Fighter me = start.Player, mob = start.Opponent;
-            int level = AutoAiSpec.Levels.Clamp(cfg.Level);
-            AiStrategy s = AiStrategy.For(level);
-            int usable = rejected ? -1 : AutoPlay.SkillToUse(me, cfg.Skill);
-            int planned = me.SkillLevel(cfg.Skill) >= 1 ? cfg.Skill : -1;
-            AiSide mine = Side(me, 0, planned), theirs = Side(mob, 1, MobSkill(mob));
-            int[] rank = Ranks(cfg.PieceOrder);
-            AiPick pick = null;
-            bool picked = false;
-            if (usable >= 0)
+            AiStrategy s = AiStrategy.For(cfg.Level);
+            if (rejected && _lastSkill >= 0) _refused.Add(_lastSkill);
+            _lastSkill = -1;
+            for (int i = 0; i < _buffs.Length; i++) _buffs[i] = Math.Max(0, _buffs[i] - 1);
+            // Giá trị âm dương theo các kỹ năng đã học (trừ kỹ năng bị từ chối) cả lượt vừa bị từ chối; lượt đó chỉ không dùng kỹ năng, bình.
+            List<SkillEffect> learnt = AutoActions.Learnt(Tree, me, _refused);
+            AiSide mine = Side(me, 0, -1), theirs = Side(mob, 1, MobSkill(mob));
+            (mine.SkillDamage, mine.SkillCost) = AutoActions.SkillWorth(mine.Sword, learnt);
+            List<SkillEffect> skills = rejected ? new List<SkillEffect>() : learnt;
+            List<AiPotion> potions = rejected ? new List<AiPotion>() : Potions(start, cfg, mine);
+            List<ScoredAction> all = AutoActions.Best(board, mine, theirs, s, skills, potions, _buffs, Ranks(cfg.PieceOrder));
+            if (all.Count == 0) return new AutoChoice { Kind = AutoChoice.None };
+            ScoredAction a = all[0];
+            switch (a.Kind)
             {
-                if (level == AutoAiSpec.Levels.Normal) return new AutoChoice { Kind = AutoChoice.Skill, SkillId = usable };
-                pick = BestMove(board, mine, theirs, s, rank);
-                picked = true;
-                if (CastSkill(board, mine, theirs, s, pick?.Score)) return new AutoChoice { Kind = AutoChoice.Skill, SkillId = usable };
+                case AutoChoice.Skill:
+                    _lastSkill = a.SkillId;
+                    return new AutoChoice { Kind = AutoChoice.Skill, SkillId = a.SkillId };
+                case AutoChoice.Item:
+                    if (!a.HpPotion) UsedManaPotion();
+                    return new AutoChoice { Kind = AutoChoice.Item, Slot = a.Item.Slot, HpPotion = a.HpPotion };
+                default:
+                    return new AutoChoice { Kind = AutoChoice.Swap, Move = a.Move };
             }
-            if (!rejected && AutoPlay.WantsPotion(cfg.Potion, me.Hp, me.HpMax, cfg.PotionPct, cfg.PotionTaken))
-            {
-                int slot = AutoPlay.PotionSlot(start.Items);
-                if (slot >= 0) return new AutoChoice { Kind = AutoChoice.Item, Slot = slot };
-            }
-            if (!picked) pick = BestMove(board, mine, theirs, s, rank);
-            return pick != null ? new AutoChoice { Kind = AutoChoice.Swap, Move = pick.Move } : new AutoChoice { Kind = AutoChoice.None };
         }
+
+        /// <summary>Các bình được phép uống lượt này: bình máu khi bật, máu dưới ngưỡng và chưa uống bình máu trong trận; bình nội lực khi
+        /// bật, nội lực dưới ngưỡng và chưa đủ số bình mỗi trận.</summary>
+        public List<AiPotion> Potions(BattleStart start, AutoPlayConfig cfg, in AiSide mine)
+        {
+            var list = new List<AiPotion>();
+            if (start?.Items == null) return list;
+            Fighter me = start.Player;
+            bool hp = cfg.Potion && !cfg.PotionTaken && Below(me.Hp, me.HpMax, cfg.PotionPct);
+            bool mp = cfg.MpPotion && ManaPotions < AutoAiSpec.Actions.MaxMpPotions && Below(me.Mana, me.ManaMax, cfg.MpPotionPct);
+            foreach (BattleItem it in start.Items)
+                if (it.Quantity >= 1 && (it.Potion ? hp : mp)) list.Add(AutoActions.Potion(it, mine.HpMax));
+            return list;
+        }
+
+        /// <summary>Đã chọn uống một bình nội lực (tính cả khi máy chủ từ chối, để không thử mãi).</summary>
+        public void UsedManaPotion() => ManaPotions++;
+
+        /// <summary>Thanh dưới ngưỡng % (như <c>AutoPlay.WantsPotion</c>: giá trị × 100 &lt; tối đa × %).</summary>
+        static bool Below(long value, long max, int pct) => max >= 1 && value * SkillTreeSpec.Auto.Percent < max * pct;
 
         /// <summary>Hạng của từng loại quân theo "Thứ tự ưu tiên ăn quân" (0 = ưu tiên nhất); loại không có trong danh sách xếp cuối.</summary>
         public static int[] Ranks(int[] order)
@@ -283,8 +326,8 @@ namespace Games.Core.Ai
         }
 
         /// <summary>
-        /// Nước đổi chỗ tốt nhất trên các ô đã biết (best_move): giá trị của mình, trừ nước đáp của quái trên bàn còn lại (Siêu cấp);
-        /// nước được thêm lượt không bị đáp, ở Siêu cấp đáng thêm nước tốt nhất sau nó. Hai nước bằng điểm: nước ăn loại quân xếp trước
+        /// Nước đổi chỗ tốt nhất trên các ô đã biết (best_move): giá trị của mình, trừ nước đáp của quái trên bàn còn lại;
+        /// nước được thêm lượt không bị đáp, ở Thông minh đáng thêm nước tốt nhất sau nó. Hai nước bằng điểm: nước ăn loại quân xếp trước
         /// trong <paramref name="rank"/> thắng.
         /// </summary>
         public static AiPick BestMove(Board b, in AiSide me, in AiSide mob, AiStrategy s, int[] rank = null)
@@ -309,29 +352,6 @@ namespace Games.Core.Ai
                     best = new AiPick { Move = m, Score = score, Rank = r, Outcome = o };
             }
             return best;
-        }
-
-        /// <summary>
-        /// Dùng kỹ năng thay cho nước đổi chỗ <paramref name="swapScore"/> (cast_skill): khi đòn ít nhất (3 kiếm) đã hạ được quái, khi
-        /// nội lực dồn tới 2 lần giá, hoặc khi sát thương trung bình trừ nước đáp của quái hơn nước đổi chỗ. Không còn nước đổi chỗ thì dùng.
-        /// </summary>
-        public static bool CastSkill(Board b, in AiSide me, in AiSide mob, AiStrategy s, double? swapScore)
-        {
-            if (!(me.SkillCost > 0) || me.Mana < me.SkillCost) return false;
-            if (swapScore == null) return true;
-            double factor = me.Full ? AutoAiSpec.FullFactor : 1;
-            double least = AutoAiSpec.LeastSkillSwords * me.Sword * factor;
-            double damage = me.SkillDamage + (me.Full ? AutoAiSpec.FullSkillSwords * me.Sword : 0);
-            if (least >= mob.Hp || me.Mana >= AutoAiSpec.ManaPile * me.SkillCost) return true;
-            double score;
-            if (damage >= mob.Hp) score = AutoAiSpec.SkillKill;
-            else
-            {
-                AiSide after = mob;
-                after.Hp = mob.Hp - damage;
-                score = damage - s.Reply * AnswerValue(b, after, me, s);
-            }
-            return score >= swapScore.Value;
         }
     }
 }

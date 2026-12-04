@@ -109,7 +109,7 @@ namespace Games.UI.Specs
         }
 
         // docs/app/auto-fight-levels.md#cửa-sổ-tự-động
-        /// <summary>Mục "Mức tự đánh" (phần thêm của bản làm lại): hai ô tích Thường / Siêu cấp (chọn một) ở x 0 và 140, lời chú 3 dòng.</summary>
+        /// <summary>Mục "Mức tự đánh" (phần thêm của bản làm lại): hai ô tích Thường / Thông minh (chọn một) ở x 0 và 140, lời chú 3 dòng.</summary>
         public static class Level
         {
             public static readonly float[] ChoiceX = { 0, 140 };

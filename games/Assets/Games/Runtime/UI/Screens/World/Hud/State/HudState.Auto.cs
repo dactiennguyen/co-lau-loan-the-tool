@@ -40,10 +40,18 @@ namespace Games.UI.Screens
         public bool AutoRepair { get => HudPrefs.AutoRepair; set => HudPrefs.AutoRepair = value; }
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
-        /// <summary>Ô "Dùng bình mana khi mana dưới" và ngưỡng %: chỉ giao diện + prefs (<c>auto_mp_potion</c>, <c>auto_mp_pct</c>), chưa có
-        /// logic dùng bình mana.</summary>
-        public bool AutoMpPotion { get => HudPrefs.AutoMpPotion; set => HudPrefs.AutoMpPotion = value; }
-        public int AutoMpPotionPct { get => HudPrefs.AutoMpPct; set => HudPrefs.AutoMpPct = value; }
+        /// <summary>Ô "Dùng bình mana khi mana dưới" và ngưỡng %: lưu prefs (<c>auto_mp_potion</c>, <c>auto_mp_pct</c>) và đưa ngay vào
+        /// <see cref="AutoPlay.Settings"/> cho tự đánh trong trận.</summary>
+        public bool AutoMpPotion
+        {
+            get => HudPrefs.AutoMpPotion;
+            set { HudPrefs.AutoMpPotion = value; AutoPlay.Settings.MpPotion = value; }
+        }
+        public int AutoMpPotionPct
+        {
+            get => HudPrefs.AutoMpPct;
+            set { HudPrefs.AutoMpPct = value; AutoPlay.Settings.MpPotionPct = value; }
+        }
         public int AutoRepairMask { get => HudPrefs.AutoRepairSlots; set => HudPrefs.AutoRepairSlots = value; }
 
         /// <summary><c>sqs.e()</c> 0x1a1f368: nạp thứ tự quân và hai ô từ <c>auto_piece_priority</c> (chung mọi bản đồ).</summary>

@@ -131,6 +131,8 @@ namespace Games.UI.Screens
             if (r != null) return r;
             HudPrefs.SaveAutoSettings(MapId, s.Write());
             s.Apply(AutoPlay.Settings);
+            AutoPlay.Settings.MpPotion = HudPrefs.AutoMpPotion;
+            AutoPlay.Settings.MpPotionPct = HudPrefs.AutoMpPct;
             if (PathDriver.Path.Active) PathDriver.Stop(null);
             _seek.Reset();
             _challengeKey = -1;

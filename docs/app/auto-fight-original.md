@@ -417,15 +417,16 @@ nay…", "Chỉ tự dừng…"), mục nhặt / sửa và hàng nút (Bắt đ�
 | Phần | 1.2.0 | Bản làm lại |
 |---|---|---|
 | Thứ tự mục | Giờ → Quái đánh → Kỹ năng và bình máu → Thứ tự ưu tiên ăn quân → Nhặt rương, sửa đồ | Giờ → Quái đánh → **Mức tự đánh** → **Bình máu, mana** → Nhặt rương, sửa đồ |
-| Dải kỹ năng | icon + ô tích, chọn 1 | **bỏ khỏi cửa sổ**; `AutoPlay.Settings.Skill` đã lưu không bị cửa sổ đổi (xem [Còn làm](#cửa-sổ-tự-động-còn-làm)) |
+| Dải kỹ năng | icon + ô tích, chọn 1 | **bỏ khỏi cửa sổ**; từ 04/12 tự đánh tự cân mọi kỹ năng đã học (`best_action`, [auto-fight-levels](auto-fight-levels.md#chọn-hành-động)), `AutoPlay.Settings.Skill` chỉ còn cho cờ của gói bắt đầu |
 | Thứ tự ăn quân | 7 quân có số hạng, dòng trạng thái, "< Trước" / "Sau >" / "Mặc định", ba ô "Ưu tiên ăn hàng 4, 5…", "HP thấp thì ưu tiên ăn tim", "Ăn hàng 4, 5 trước khi dùng kỹ năng" + lời chú | **bỏ khỏi cửa sổ**; dữ liệu và prefs (`AutoPieces`, `HudState.AutoPieceOrder`, `AutoRows45…`, `auto_piece_priority`) giữ nguyên, chỉ không hiện |
-| Mức tự đánh | không có | hàng "Mức tự đánh" (Thường / Siêu cấp) gắn `HudState.AutoLevel` ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)) |
+| Mức tự đánh | không có | hàng "Mức tự đánh" (Thường / Thông minh) gắn `HudState.AutoLevel` ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)) |
 | Bình | một hàng "Dùng bình máu khi HP dưới [30]%" | mục "Bình máu, mana": "Dùng bình máu khi máu dưới [30]%" (vẫn là `AutoPlay.Settings.Potion` / `PotionPct`) và **"Dùng bình mana khi mana dưới [30]%"** mới; hai ô số thẳng cột ở x 284, cùng luật (chỉ 0–9, rỗng → 30, kẹp 1…100, viết lại lúc Bắt đầu) |
 | Dòng quái | ô tích + "Tên (Lv.N)", bước 34, dòng thứ năm bị cắt | [ô tích][icon hệ][hình quái][Tên (Lv.N)], bước 40, cả dòng là một nút; mọi phần cùng đường giữa dọc; khung 180 vừa đúng 4 dòng với lề trên, dưới bằng nhau 12, không dòng nào cắt nửa lúc đứng yên; ít hơn 4 dòng thì khối dòng nằm giữa khung; nhiều hơn thì cuộn, cuộn hết dòng cuối cũng cách đáy 12 |
 
-**Bình mana chỉ là giao diện + prefs**: `HudState.AutoMpPotion` / `AutoMpPotionPct` đọc ghi `HudPrefs.AutoMpPotion` (`auto_mp_potion`,
-"on"/"off", mặc định tắt, lưu mỗi lần tích) và `HudPrefs.AutoMpPct` (`auto_mp_pct`, mặc định 30, lưu lúc Bắt đầu như ô % máu). Chưa có
-logic dùng bình mana nào đọc hai giá trị này.
+**Bình mana**: `HudState.AutoMpPotion` / `AutoMpPotionPct` đọc ghi `HudPrefs.AutoMpPotion` (`auto_mp_potion`, "on"/"off", mặc định
+tắt, lưu mỗi lần tích) và `HudPrefs.AutoMpPct` (`auto_mp_pct`, mặc định 30, lưu lúc bấm Bắt đầu), đồng thời đưa vào
+`AutoPlay.Settings.MpPotion` / `MpPotionPct`. Từ 04/12 tự đánh dùng bình nội lực theo `best_action` khi ô bật và nội lực dưới ngưỡng
+([auto-fight-levels](auto-fight-levels.md#chọn-hành-động)).
 
 **Dòng quái** (`AutoWindow.MobRow`, `HudAutoSpec.MobRow`): icon hệ là ô `element >> 1` của `unclassified/elementsicon` (lửa, sét, nước) như
 nhãn quái trên bản đồ (`MobLabel.ElementIcon`); hình quái là bước đầu của động tác 0 tấm đi (`sprite + 1`, `MapEntityArt`; thiếu tấm
@@ -441,14 +442,10 @@ Tiểu Yêu Dê, Heo Tím sét), `hud-auto-level` (Mức tự đánh, Bình máu
 
 #### Cửa sổ Tự động: còn làm
 
-04/12 người dùng chốt: **làm giao diện trước, chưa nối logic**; phần dưới để làm tiếp (logic tự đánh là của người dùng).
+04/12 người dùng chốt: làm giao diện trước, rồi cùng ngày cho port `best_action` của bot Rust (hai mức Thường / Thông minh).
 
-- [ ] **Bình mana**: chưa có logic nào đọc `HudState.AutoMpPotion` / `AutoMpPotionPct` (`auto_mp_potion`, `auto_mp_pct`). Cần: đưa hai giá
-  trị vào `AutoPlayConfig` / `AutoSettings` (như `Potion` / `PotionPct`), cho `AutoAi.Decide` chọn bình mana khi nội lực dưới ngưỡng,
-  có cờ "đã dùng" như `PotionTaken`.
-- [ ] **Kỹ năng khi đã bỏ dải chọn**: `AutoAi.Decide` (Core/Ai/AutoAi.cs) chỉ dùng `cfg.Skill`; cửa sổ không còn chỗ chọn nên nick chưa
-  từng chọn có `Skill = None` → tự đánh **không bao giờ dùng kỹ năng**, nick đã chọn ở bản cũ dùng mãi kỹ năng đó và không đổi được.
-  Cần thuật toán tự chọn kỹ năng (ví dụ kỹ năng đã học cấp cao nhất, hay cân theo nội lực / sát thương).
+- [x] **Bình mana**: `AutoPlayConfig.MpPotion` / `MpPotionPct`, `AutoAi.Potions`, `best_action` cân bình nội lực; tối đa 2 bình mỗi trận.
+- [x] **Kỹ năng khi đã bỏ dải chọn**: `AutoAi.Decide` cân mọi kỹ năng đã học đủ nội lực (`AutoActions.Best`), không còn đọc `cfg.Skill`.
 - [ ] **Thứ tự ăn quân và ba ô** (`AutoPieceOrder`, `AutoRows45`, `AutoHeartWhenLow`, `AutoRows45BeforeSkill`) không còn hiện; quyết định
   thuật toán bỏ hẳn hay dùng giá trị mặc định cố định.
 

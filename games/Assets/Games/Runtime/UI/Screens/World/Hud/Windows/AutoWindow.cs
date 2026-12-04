@@ -199,6 +199,10 @@ namespace Games.UI.Screens
             foreach (HudState.AutoMob m in s.AutoMobs)
                 if (m.Selected) ids.Add(m.Id);
             int percent = AutoPieces.PotionPct(pct != null ? pct.text : null);
+            // Ô % mana đọc như ô % máu (rỗng → 30, kẹp 1…100), lưu trước khi bắt đầu để trận đầu đã dùng ngưỡng mới.
+            int mp = AutoPieces.PotionPct(mpPct != null ? mpPct.text : null);
+            s.AutoMpPotionPct = mp;
+            if (mpPct != null) mpPct.text = mp.ToString();
             AutoSettings settings = AutoSettings.From(AutoPlay.Settings, ids);
             settings.PotionPct = percent;
             string r = _hud.AutoStart(settings);
@@ -206,10 +210,6 @@ namespace Games.UI.Screens
             {
                 s.AutoPotionPct = percent;
                 if (pct != null) pct.text = percent.ToString();
-                // Ô % mana đọc như ô % máu (rỗng → 30, kẹp 1…100), chỉ lưu prefs.
-                int mp = AutoPieces.PotionPct(mpPct != null ? mpPct.text : null);
-                s.AutoMpPotionPct = mp;
-                if (mpPct != null) mpPct.text = mp.ToString();
                 Close();
             }
             else if (r.Length > 0) UiKit.Toast(f, r);
@@ -246,8 +246,8 @@ namespace Games.UI.Screens
                 Hu.Click(boxes[i], Pick);
                 Hu.Click(label, Pick).transition = Selectable.Transition.None;
             }
-            Hu.Para(c, "LevelHelp", "Thường: chọn nước lợi nhất ngay lượt này, đủ nội lực là dùng kỹ năng. Siêu cấp: đoán quái đáp lại thế nào, tránh nước để " +
-                "quái hạ mình hay được đi tiếp, tính tiếp khi được thêm lượt, tự cân dùng kỹ năng hay đổi viên.",
+            Hu.Para(c, "LevelHelp", "Thường: tự cân đổi viên, dùng kỹ năng hay uống bình, tránh nước để quái hạ mình. Thông minh: như Thường, tính " +
+                "tiếp nước sau khi được đi tiếp và thử kỹ năng kỹ hơn.",
                 FontSpec.Hint, AutoHintInk, false, TextAnchor.UpperLeft, 0, col.Row(PadSpec.Line, LineSpec.Hint(LevelSpec.HelpLines)) + Dy.Hint, w,
                 LineSpec.Hint(LevelSpec.HelpLines));
         }

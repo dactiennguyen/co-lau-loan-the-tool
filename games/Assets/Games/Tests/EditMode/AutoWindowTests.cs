@@ -224,7 +224,7 @@ namespace Games.Tests
                 Find<Button>(root, "LevelLabel 0").onClick.Invoke();
                 Assert.AreEqual(0, hud.State.AutoLevel, "Thường");
                 Find<Button>(root, "LevelCheck 1").onClick.Invoke();
-                Assert.AreEqual(1, hud.State.AutoLevel, "Siêu cấp");
+                Assert.AreEqual(1, hud.State.AutoLevel, "Thông minh");
 
                 bool hp = hud.State.AutoPotion;
                 Press(root, "CheckLabel " + AutoSpec.Potions.Hp);

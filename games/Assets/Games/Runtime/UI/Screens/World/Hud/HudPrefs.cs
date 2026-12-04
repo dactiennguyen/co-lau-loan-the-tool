@@ -114,7 +114,7 @@ namespace Games.UI.Screens
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
         /// <summary>"Dùng bình mana khi mana dưới" của cửa sổ Tự động (phần thêm của bản làm lại, tệp <c>auto_mp_potion</c>), mặc định tắt.
-        /// Chỉ lưu: chưa có logic dùng bình mana.</summary>
+        /// Tự đánh đọc qua <c>AutoPlayConfig.MpPotion</c> (BattleController, HudState).</summary>
         public static bool AutoMpPotion
         {
             get => Get("auto_mp_potion", "off") == "on";

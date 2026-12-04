@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Games.Core.Ai;
 using Games.Core.Battle;
 using Games.Core.Match3;
 using Games.Core.Skills;
@@ -208,17 +209,28 @@ namespace Games.Tests
             return stage.Sent.FirstOrDefault();
         }
 
+        // 04/12: luật cũ "kỹ năng → bình → đổi viên" (sqma.q của game gốc) đã thay bằng best_action của bản làm lại
+        // (docs/app/auto-fight-levels.md#chọn-hành-động; hành động nào được chọn: AutoAiTests). Ở đây chỉ còn phần BattleFlow giữ:
+        // cờ một bình máu mỗi trận, ô tắt bình, kỹ năng chưa học không bao giờ dùng.
         [Test]
-        public void Auto_play_uses_the_skill_then_the_potion_then_a_swap()
+        public void Auto_play_keeps_one_heal_potion_a_battle_and_never_casts_an_unlearnt_skill()
         {
-            AutoPlay.Settings = new AutoPlayConfig { Skill = 1000, Potion = true, PotionPct = 30 };
-            Assert.AreEqual("skill1000", AutoMove(s => { s.Player.Mana = 100; s.Player.Hp = 10; }), "kỹ năng trước bình");
-            Assert.AreEqual("item3", AutoMove(s => { s.Player.Mana = 0; s.Player.Hp = 10; }), "không đủ nội lực thì bình");
-            Assert.IsTrue(AutoPlay.Settings.PotionTaken);
-            Assert.AreEqual("swap", AutoMove(s => { s.Player.Mana = 0; s.Player.Hp = 10; }, true), "đã tự uống trong trận thì đổi viên");
-            Assert.AreEqual("item3", AutoMove(s => { s.Player.Mana = 0; s.Player.Hp = 10; }), "trận mới uống lại được");
-            AutoPlay.Settings = new AutoPlayConfig { Skill = 1001, Potion = true, PotionPct = 30 };
-            Assert.AreEqual("swap", AutoMove(s => { s.Player.Mana = 100; s.Player.Hp = 130; }), "kỹ năng chưa học không dùng");
+            SkillTree tree = AutoAi.Tree;
+            AutoAi.Tree = Tree;
+            try
+            {
+                AutoPlay.Settings = new AutoPlayConfig { Potion = true, PotionPct = 30 };
+                Assert.AreNotEqual("item3", AutoMove(s => { s.Player.Mana = 0; s.Player.Hp = 10; }, true), "đã tự uống trong trận thì thôi");
+                AutoPlay.Settings = new AutoPlayConfig { Potion = false, PotionPct = 30 };
+                Assert.AreNotEqual("item3", AutoMove(s => { s.Player.Mana = 0; s.Player.Hp = 10; }), "tắt ô bình máu");
+                AutoPlay.Settings = new AutoPlayConfig { Skill = 1001, Potion = false };
+                string sent = AutoMove(s => { s.Player.Mana = 100; s.Player.Hp = s.Player.HpMax; });
+                Assert.That(sent, Is.EqualTo("swap").Or.EqualTo("skill1000"), "chỉ kỹ năng đã học (1000), không phải 1001 đã chọn ở bản cũ");
+            }
+            finally
+            {
+                AutoAi.Tree = tree;
+            }
         }
 
         [Test]

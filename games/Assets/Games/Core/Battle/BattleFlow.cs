@@ -486,7 +486,7 @@ namespace Games.Core.Battle
                     TryCast(c.SkillId);
                     break;
                 case AutoChoice.Item:
-                    cfg.PotionTaken = true;
+                    if (c.HpPotion) cfg.PotionTaken = true;
                     TryItem(c.Slot);
                     break;
                 case AutoChoice.Swap:

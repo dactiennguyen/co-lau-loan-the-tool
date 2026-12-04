@@ -509,9 +509,9 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
   - Mục "Quái đánh" (14): tiêu đề nâu có gạch, gợi ý xám (4), khung `bg-2` cao 180 (4). Trong khung là ScrollPane riêng cao 156,
     lề trên, dưới 12. Mỗi dòng cao 36, bước 40: [ô tích 32][icon hệ 18][hình quái 48 × 36][Tên (Lv.N)], cùng đường giữa dọc. Cả
     dòng là một nút. Vừa đúng 4 dòng nguyên; ít hơn thì khối dòng nằm giữa khung.
-  - Mục "Mức tự đánh" (14): hai ô tích Thường, Siêu cấp (x 0 và 140) + lời chú 3 dòng ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)).
+  - Mục "Mức tự đánh" (14): hai ô tích Thường, Thông minh (x 0 và 140) + lời chú 3 dòng ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)).
   - Mục "Bình máu, mana" (14): "Dùng bình máu khi máu dưới" + ô số 64 × 36 `khung-12` + "%" (4); "Dùng bình mana khi mana dưới" + ô
-    số + "%" (4). Hai ô số ở x 284. Hàng mana chỉ là giao diện + prefs (`auto_mp_potion`, `auto_mp_pct`), chưa có logic.
+    số + "%" (4). Hai ô số ở x 284. Hàng mana lưu prefs (`auto_mp_potion`, `auto_mp_pct`), tự đánh dùng qua `AutoPlay.Settings.MpPotion`.
   - Mục "Nhặt rương, sửa đồ (miễn phí)" (14): khối `sqo` (4): lời chú, "Tự nhặt rương rơi trong tầm", "Tự sửa đồ hỏng sau trận", bảy
     ô sửa đồ 4 cột.
   - Nút "Bắt đầu" (`blue-bd-2-16`, ô 130 × 40, chữ cỡ 16). Đang chạy thì "Bắt đầu" bị tắt và có thêm "Dừng" (`btn-red-bd-16`) bên phải,
