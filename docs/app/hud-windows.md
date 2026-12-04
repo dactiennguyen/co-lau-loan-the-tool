@@ -282,7 +282,7 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   0x3850a2c vẽ "Đang tải...", "Đạt cấp 30 để báo danh Đấu trường", "Hôm nay" N/3 và nút cao 22 trên `quest-tab-active`/`quest-tab-inactive`;
   `sqef.clicked` gửi Báo danh (`sqe.c()` → `com.mh.t.sqi.a()`) hay Rời hàng (`sqe.d()` → `sqi.b()`). Tab "Đấu" chỉ có khi `sqeb.y`
   (`sqeg.a()` trả 3 tab, không thì 2): `sqeb.h()` 0x38708a8 đặt `y = (squd.d == 28)` rồi `com.g.m.sqe.b()` xin thông tin Đấu Trường
-  (`sqi.c()`). Không phải phần chỉ ở client: cần map 28 và server Đấu Trường, remake chưa có nên chưa dựng. Remake:
+  (`sqi.c()`). Map 28 là M29 Đấu Trường ([20-dau-truong](events/20-dau-truong.md), DT1 04/12). Không phải phần chỉ ở client: cần map 28 và server Đấu Trường, remake chưa có nên chưa dựng. Remake:
   `HudQuestSpec.Tap` = (0, 29, 260, 106) trong thân (trước 03/12: (26, 29, 234, 77)), `HudQuest` chỉ phát `PathFind` ở tab Chính.
   **Mũi tên và dải dưới nó** (`sqeb.e` 0x38657c0, `sqeb.f` 0x38688e4, `sqed.touchDown` 0x384b244; giả lập
   `captures/evidence-static-rea/sr-hud/s/ed_td.py`): `sqec` gắn vào nhóm `k` (`addListener` 0x3868108), `k.setSize(sqeb.getWidth(),
@@ -491,7 +491,7 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
 | Cửa sổ | Lớp | Vì sao chưa dựng |
 |---|---|---|
 | Quà mốc ("Mốc N ngày") | `com.g.e.sqaa` (khung `sqba`) | Chạm mốc ngày ở lịch Điểm danh tháng; dải quà `sqej` cao 48 `padTop(20)`, nhãn rộng 360 "Đã nhận" (`sqb.t`) hoặc "Tự nhận khi điểm danh đủ N ngày trong tháng" (DARK_GRAY). Cần dữ liệu quà theo mốc tháng và REA vùng chạm mốc |
-| Đấu Trường (tab "Đấu", báo danh) | `com.g.m.sqa`, `sqf`, `sqj`, `sqee` | Cần map 28 và server Đấu Trường ([Chạm bảng nhiệm vụ](#chạm-bảng-nhiệm-vụ)) |
+| Đấu Trường (tab "Đấu", báo danh) | `com.g.m.sqa`, `sqf`, `sqj`, `sqee` | Cần map 28 (= M29) và server Đấu Trường ([Chạm bảng nhiệm vụ](#chạm-bảng-nhiệm-vụ), gói đo ở [20-dau-truong](events/20-dau-truong.md)) |
 | Báo cáo người chơi | `com.g.d.sql` | Gói `c2s/1284`/`1285` chưa có ở server |
 | Thông tin nhân vật | `sqbo` | Dữ liệu do server gửi |
 | Gửi đồ / Nhận đồ | `sqgf`, `sqim` | Cần server giao dịch |

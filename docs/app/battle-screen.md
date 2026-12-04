@@ -351,8 +351,9 @@ khung bên trái/phải từ 217 / tới 851, đáy mây khung trên y 197, đĩ
   theo bản đồ [bin-native]. Byte quyết định là `sqmb.s` (REA tĩnh 03/12): bộ đọc `s2c/22` (`sqpv.k` 0x18af1b8) đọc sau khối bàn
   byte lượt (`sqmb.p`), byte `q`, rồi byte `s`: khác 0 thì dùng, bằng 0 thì `s = (mã bản đồ == 28)` (0x18b19e4), ghi ở 0x18b1cb8;
   `sqlm.a3` (0x120d05c) chọn `bkplay_arena`/`bkplay` theo đó. `com.f.sqa.j` chỉ được ghi trong `com.f.sqa.o` (0x24b0d74, nhánh màn
-  ngang ghi 0). Cả 9 gói `s2c/22` đã bắt (quái thường, Bạch Hổ) có byte `s = 0`. Remake không có trận đấu trường (không bản đồ 28 có
-  trận), luôn `bkplay`: khớp.
+  ngang ghi 0). Cả 9 gói `s2c/22` đã bắt (quái thường, Bạch Hổ) có byte `s = 0`. Gói xem trận Đấu Trường (DT1 04/12, kiểu trận 9) cũng
+  có `s = 0`, nhưng ở M29 (thứ tự 28) nên client tự chọn `bkplay_arena`; màn hình khớp ([20-dau-truong](events/20-dau-truong.md#xem-trận)). Remake không có trận đấu trường (chưa có M29),
+  luôn `bkplay`: khớp.
 - <a id="nền-nhuộm"></a>**Nhuộm theo giờ** (REA tĩnh 03/12): `sqfe.k = false` (clinit 0xc4e1cc) nên `sqlm.a2` đi nhánh `b = 0`, gọi
   `sqlm.a5` (0x1210ef8) = `sql.b(sqks.a(sqst.a()))`: nền nhuộm cùng màu với bản đồ theo giờ trong ngày, không xét cấu hình máy; `a6`
   trả màu trắng sau khi vẽ (giả lập `captures/evidence-static-rea/sr-board/s/lm_a2.py`). Remake: `BattleStage.TintBackground` với

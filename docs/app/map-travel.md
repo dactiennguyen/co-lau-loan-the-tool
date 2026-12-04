@@ -90,7 +90,8 @@ u16 m = 29; m × {i32 thứ tự map; i32 cấp yêu cầu}
   | 0 | 10 | 130 | 20 | 40 | 110 | 100 | 50 | 120 | 30 | 70 | 80 | 60 | 90 | 30 | **10000** | **10000** | 30 | 20 | 0 | 20 | 20 | 30 |
 
 - M16, M17 có cấp 10000, tức là không bao giờ vào được ("Khu vực này hiện tại chưa mở").
-- Bốn thứ tự 25–28 không có trên Bản đồ thế giới (chỉ có 25 dòng). Có thể là M26–M29, chưa thấy map nào như vậy. Còn mở.
+- Bốn thứ tự 25–28 không có trên Bản đồ thế giới (chỉ có 25 dòng). Thứ tự 28 là **M29 Đấu Trường** (DT1 04/12), vào qua Vệ Binh Lê Dũng ở
+  Thanh Khê, không qua cổng ([20-dau-truong](events/20-dau-truong.md)); cấp 30 khớp luật báo danh. 25–27 còn mở (Doanh Trại có thể là một trong số đó).
 - Bản làm lại: `game-server/data/world.toml` có đúng 54 cổng này, cùng map đi, map đến và `min_level` (đã so ngày 03/12, không lệch cổng
   nào).
 

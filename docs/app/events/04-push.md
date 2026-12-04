@@ -102,6 +102,8 @@ Nguồn: A2: packet đọc từ native reader, record 90.
 
 Nguồn: A2: packet đọc từ native reader, record 91.
 
+DT1 (04/12): `s2c/1269` là kênh Đấu Trường, byte đầu là loại con. Gói 30 byte sau đăng nhập là loại `0x64`, nhiều khả năng là cấu hình Đấu Trường. Các loại `0x67`, `0x68`, `0x69`, `0x6a`, `0x6b`, `0x08`, `0x09` và `c2s/1269` nằm ở [20-dau-truong](20-dau-truong.md#gói-s2c1269). Nhãn `config_1269` trong catalog giữ nguyên.
+
 Điểm quan sát: Quan sát giá trị sqi trả về từ com.mh.sqnw.e(), trước handler làm thay đổi cursor c.
 
 **Diễn giải từ byte** (tên key là nhãn của tài liệu):
