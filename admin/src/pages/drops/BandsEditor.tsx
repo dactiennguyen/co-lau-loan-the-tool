@@ -2,7 +2,7 @@ import { Button, InputNumber, Select, Space, Table, Tag, Typography } from 'antd
 import { CopyOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
-import { QUALITY_NAMES } from '@/lib/constants'
+import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import type { DropBand, DropRoll } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 
@@ -175,7 +175,7 @@ export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
               <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
                 {b.rolls
                   .slice(0, 4)
-                  .map((r) => `${(r.chance * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}% ${r.items.map((id) => names.get(id)?.name ?? `#${id}`).slice(0, 2).join('/')}${r.items.length > 2 ? '…' : ''}`)
+                  .map((r) => `${(r.chance * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}% ${r.items.map((id) => itemName(id, names.get(id)?.name)).slice(0, 2).join('/')}${r.items.length > 2 ? '…' : ''}`)
                   .join(' · ')}
                 {b.rolls.length > 4 ? ' · …' : ''}
               </Typography.Text>

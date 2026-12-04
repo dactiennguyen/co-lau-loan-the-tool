@@ -1,9 +1,22 @@
+import { useEffect } from 'react'
 import { App, Alert, Checkbox, Col, Divider, Form, InputNumber, Modal, Row, Select, Typography } from 'antd'
 import { useEditPlayer } from '@/hooks/usePlayerQueries'
 import { useMaps } from '@/hooks/useStatusQueries'
 import { errorMessage } from '@/lib/apiError'
 import { numberInputProps } from '@/lib/format'
 import type { EditReq, PlayerDetail } from '@/types'
+
+/** Tên tiếng Việt của các trường gửi lên `PATCH /players/{id}` (dòng "Sẽ sửa"). */
+const CHANGE_LABELS: Record<string, string> = {
+  level: 'cấp',
+  map: 'vị trí',
+  x: 'vị trí',
+  y: 'vị trí',
+  xu: 'Xu',
+  xuKhoa: 'Xu khóa',
+  luong: 'Lượng',
+  quest: 'nhiệm vụ',
+}
 
 interface Values {
   level: number
@@ -27,6 +40,13 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
   const maps = useMaps(false)
   const values = Form.useWatch([], form) as Values | undefined
   const kick = Form.useWatch('kick', form)
+  const initial: Partial<Values> = { level: c.level, map: c.map, x: c.x, y: c.y, xu: c.xu, xuKhoa: c.xuKhoa, luong: c.luong, kick: false }
+  // Mỗi lần mở: điền lại số đang có của nhân vật. `initialValues` thôi chưa đủ: cùng một instance `form` giữ số cũ
+  // trong store (rc-field-form gộp store cũ đè lên initialValues mới), nên sau khi Lưu, mở lại vẫn hiện cấp, Xu trước khi sửa.
+  useEffect(() => {
+    if (open) form.setFieldsValue({ ...initial, questId: undefined, questStep: undefined, questProgress: undefined })
+    // Chỉ chạy lúc mở (không theo `initial`, kẻo dữ liệu tự tải lại xoá số đang gõ).
+  }, [open, form])
 
   function body(v: Values): EditReq {
     const b: EditReq = {}
@@ -40,9 +60,12 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
     return b
   }
   const changes = values ? Object.keys(body(values)).filter((k) => k !== 'kick') : []
+  const changeText = [...new Set(changes.map((k) => CHANGE_LABELS[k] ?? k))].join(', ')
 
   async function onOk() {
-    const v = await form.validateFields()
+    // Ô sai thì Form tự hiện lỗi; không để promise bị từ chối lọt ra ngoài (unhandled rejection).
+    const v = await form.validateFields().catch(() => null)
+    if (!v) return
     const b = body(v)
     if (!changes.length) {
       message.info('Chưa đổi gì')
@@ -77,8 +100,10 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
     >
       <Form
         form={form}
+        // Không giữ giá trị khi modal đóng: mở lại (kể cả sau Huỷ) luôn bắt đầu từ số đang có của nhân vật.
+        preserve={false}
         layout="vertical"
-        initialValues={{ level: c.level, map: c.map, x: c.x, y: c.y, xu: c.xu, xuKhoa: c.xuKhoa, luong: c.luong, kick: false }}
+        initialValues={initial}
       >
         <Row gutter={12}>
           <Col xs={24} sm={6}>{num('level', 'Cấp', { min: 1 })}</Col>
@@ -109,7 +134,7 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
           <Col xs={8}>{num('questProgress', 'Tiến độ')}</Col>
         </Row>
         <Typography.Text type="secondary">
-          {changes.length ? `Sẽ sửa: ${changes.join(', ')}.` : 'Chưa đổi gì.'} Toạ độ được thả xuống chỗ đứng được. Tăng cấp cộng
+          {changes.length ? `Sẽ sửa: ${changeText}.` : 'Chưa đổi gì.'} Toạ độ được thả xuống chỗ đứng được. Tăng cấp cộng
           điểm như lên cấp thường; hạ cấp không trả lại điểm đã cộng.
         </Typography.Text>
         {player.online && (

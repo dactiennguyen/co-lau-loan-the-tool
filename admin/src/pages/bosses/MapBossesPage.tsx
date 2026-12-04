@@ -46,8 +46,13 @@ function zoneRanges(zones: number[]): string {
 
 const same = (a?: MapBossDef, b?: MapBossDef) => JSON.stringify(a) === JSON.stringify(b)
 
+/** Quá số khu này thì mỗi khu chỉ là một vạch mảnh không số (số khu xem khi rê chuột), để dòng bảng không cao. */
+const COMPACT_ZONES = 6
+/** Quá số khu này thì chỉ vẽ khu đang có con. */
+const MAX_DRAWN_ZONES = 12
+
 /** Một khu trong cột trạng thái: tô theo máu còn; viền cam khi có người đang đánh; nét đứt khi chưa có con. */
-function ZoneCell({ zone, live }: { zone: number; live?: MapBossLive }) {
+function ZoneCell({ zone, live, compact }: { zone: number; live?: MapBossLive; compact?: boolean }) {
   const pct = live ? Math.round((live.hp / Math.max(1, live.maxHp)) * 100) : 0
   const color = live && pct < 100 ? BRAND.warning : BRAND.primary
   const tip = live
@@ -63,19 +68,21 @@ function ZoneCell({ zone, live }: { zone: number; live?: MapBossLive }) {
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: 28,
-          height: 22,
-          borderRadius: 4,
+          width: compact ? 10 : 28,
+          height: compact ? 18 : 22,
+          borderRadius: compact ? 2 : 4,
           fontSize: 11,
           color: live ? BRAND.text : BRAND.textMuted,
           border: live ? `1px solid ${live.fighters ? '#FB923C' : 'transparent'}` : `1px dashed ${BRAND.borderStrong}`,
           background: live
-            ? `linear-gradient(to right, ${color}88 ${pct}%, ${BRAND.surfaceAlt} ${pct}%)`
+            ? compact
+              ? `linear-gradient(to top, ${color}cc ${pct}%, ${BRAND.surfaceAlt} ${pct}%)`
+              : `linear-gradient(to right, ${color}88 ${pct}%, ${BRAND.surfaceAlt} ${pct}%)`
             : 'transparent',
           boxShadow: live?.fighters ? '0 0 0 1px #FB923C inset' : undefined,
         }}
       >
-        {zone}
+        {compact ? null : zone}
       </span>
     </Tooltip>
   )
@@ -90,12 +97,21 @@ function LiveCell({ row }: { row?: MapBossRow }) {
   // Khu có con nhưng không còn trong danh sách (vừa đổi khu, chờ nhịp đồng bộ) vẫn hiện.
   const zones = [...new Set([...row.zones, ...row.live.map((l) => l.zone)])].sort((a, b) => a - b)
   const fighters = row.live.reduce((n, l) => n + l.fighters, 0)
+  // Nhiều khu (vd. 100 khu cho 1 con): chỉ vẽ khu đang có con, còn lại gói trong dòng "khu 0–99".
+  const many = zones.length > MAX_DRAWN_ZONES
+  const drawn = many ? zones.filter((z) => byZone.has(z)) : zones
+  const compact = !many && zones.length > COMPACT_ZONES
   return (
-    <Space orientation="vertical" size={4} style={{ width: 168 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
-        {zones.map((z) => (
-          <ZoneCell key={z} zone={z} live={byZone.get(z)} />
+    <Space orientation="vertical" size={4} style={{ width: 176 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: compact ? 2 : 3 }}>
+        {drawn.map((z) => (
+          <ZoneCell key={z} zone={z} live={byZone.get(z)} compact={compact} />
         ))}
+        {(compact || many) && (
+          <span className="num" style={{ marginLeft: drawn.length ? 4 : 0, fontSize: 11, color: BRAND.textMuted }}>
+            {many ? `${drawn.length ? 'trong ' : ''}${zones.length} khu (${zoneRanges(zones)})` : `khu ${zoneRanges(zones)}`}
+          </span>
+        )}
       </div>
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
         <span className="num">

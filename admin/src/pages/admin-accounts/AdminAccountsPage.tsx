@@ -38,7 +38,8 @@ function PasswordModal({
   const [form] = Form.useForm<{ username: string; password: string; again: string }>()
   const [busy, setBusy] = useState(false)
   async function submit() {
-    const v = await form.validateFields()
+    const v = await form.validateFields().catch(() => null)
+    if (!v) return
     setBusy(true)
     try {
       await onSubmit({ username: (v.username ?? '').trim().toLowerCase(), password: v.password })

@@ -5,7 +5,7 @@ import { ReloadOutlined } from '@ant-design/icons'
 import { AdminHistoryService, SOURCE_LABELS } from '@/services/adminHistory.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
-import { QUALITY_COLORS, QUALITY_NAMES } from '@/lib/constants'
+import { QUALITY_COLORS, QUALITY_NAMES, itemName } from '@/lib/constants'
 import { BRAND } from '@/theme'
 import type { BattleLog, ItemLog } from '@/types'
 
@@ -75,7 +75,7 @@ function Battles({ id }: { id: number }) {
           <Space size={4} wrap>
             {b.drops.map((d, i) => (
               <Tag key={i} color={d.quality ? QUALITY_COLORS[d.quality] : undefined}>
-                {d.name} ×{formatCount(d.qty)}
+                {itemName(d.item, d.name)} ×{formatCount(d.qty)}
               </Tag>
             ))}
           </Space>
@@ -143,7 +143,7 @@ function Items({ id }: { id: number }) {
       render: (_, r) => (
         <Space size={6} wrap>
           <span>
-            {r.name}
+            {itemName(r.item, r.name)}
             {r.plus ? ` +${r.plus}` : ''}
           </span>
           {r.quality > 0 && <Tag color={QUALITY_COLORS[r.quality]}>{QUALITY_NAMES[r.quality]}</Tag>}

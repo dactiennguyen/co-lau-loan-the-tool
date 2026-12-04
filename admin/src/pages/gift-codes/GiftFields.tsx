@@ -2,6 +2,7 @@ import { Alert, DatePicker, Form, Input, InputNumber, Space, Typography } from '
 import dayjs from 'dayjs'
 import { PlayerSelect } from '@/components/PlayerSelect'
 import { formatCount } from '@/lib/format'
+import { itemName } from '@/lib/constants'
 import type { GiftTemplate } from '@/types'
 import { GiftItemList, isLocked } from './GiftItemList'
 
@@ -14,7 +15,7 @@ export function GiftSummary({ g, names }: { g: GiftTemplate; names: Map<number, 
     g.xu ? `${formatCount(g.xu)} Xu` : '',
     g.xu_khoa ? `${formatCount(g.xu_khoa)} Xu khóa` : '',
     g.luong ? `${formatCount(g.luong)} Lượng` : '',
-    ...g.items.map((it) => `${names.get(it[0])?.name ?? `#${it[0]}`} ×${it[1]}${isLocked(it) ? '' : ' (không khoá)'}`),
+    ...g.items.map((it) => `${itemName(it[0], names.get(it[0])?.name)} ×${it[1]}${isLocked(it) ? '' : ' (không khoá)'}`),
   ].filter(Boolean)
   return parts.length ? <span>{parts.join(', ')}</span> : <Typography.Text type="danger">không có quà</Typography.Text>
 }

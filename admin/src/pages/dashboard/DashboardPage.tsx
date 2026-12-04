@@ -50,8 +50,9 @@ export function DashboardPage() {
     { title: 'Trạng thái', key: 'st', width: 120, render: (_, p) => <OnlineTag online battle={p.battle} /> },
   ]
 
+  // Các thẻ một hàng cao bằng nhau (thẻ đầu có thêm nút nên cao hơn): thẻ kéo hết chiều cao cột.
   const stat = (title: string, value: number | string | undefined, color?: string) => (
-    <Card>
+    <Card style={{ height: '100%' }}>
       <Statistic groupSeparator="." title={title} value={value ?? '—'} styles={{ content: color ? { color } : undefined }} />
     </Card>
   )
@@ -60,7 +61,7 @@ export function DashboardPage() {
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <Row gutter={[16, 16]}>
         <Col xs={12} md={8} xxl={4}>
-          <Card>
+          <Card style={{ height: '100%' }}>
             <Statistic groupSeparator="." title="Đang online" value={s?.online ?? 0} styles={{ content: { color: BRAND.primary } }} />
             <Button type="link" style={{ paddingLeft: 0 }} onClick={() => navigate('/players')}>
               Người chơi <ArrowRightOutlined />

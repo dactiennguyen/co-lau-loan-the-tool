@@ -22,6 +22,7 @@ import { AdminHistoryService } from '@/services/adminHistory.service'
 import { AdminConfigService } from '@/services/adminConfig.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
+import { itemName } from '@/lib/constants'
 import { BRAND } from '@/theme'
 import type { GroupStats, ItemCompare } from '@/types'
 
@@ -78,7 +79,7 @@ function ItemsTable({ items }: { items: ItemCompare[] }) {
       key: 'name',
       render: (_, it) => (
         <span>
-          {it.name} <Typography.Text type="secondary">#{it.item}</Typography.Text>
+          {itemName(it.item, it.name)} <Typography.Text type="secondary">#{it.item}</Typography.Text>
         </span>
       ),
     },

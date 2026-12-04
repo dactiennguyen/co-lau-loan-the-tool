@@ -136,7 +136,7 @@ export function DailyPage() {
           {d && (
             <Form layout="inline" style={{ rowGap: 12 }}>
               <Form.Item label="NPC giao">
-                <Select showSearch={searchLabel} value={d.npc} onChange={(v) => set((x) => void (x.npc = v))} options={[{ value: 0, label: 'Không có (tắt)' }, ...refs.npcOptions]} style={{ width: 300 }} />
+                <Select showSearch={searchLabel} value={d.npc} onChange={(v) => set((x) => void (x.npc = v))} options={[{ value: 0, label: 'Không có (tắt)' }, ...refs.npcOptions]} style={{ width: 'min(300px, calc(100vw - 150px))' }} />
               </Form.Item>
               <Form.Item label="Nhiệm vụ mỗi ngày">
                 <IntInput min={1} max={100} width={80} value={d.per_day} onChange={(v) => set((x) => void (x.per_day = v))} />
@@ -153,7 +153,7 @@ export function DailyPage() {
           <Col xs={24} xxl={10}>
             <Card size="small" title="Thưởng theo cấp (mỗi nhiệm vụ)">
               <Space orientation="vertical" size={10} style={{ width: '100%' }}>
-                <Table<Keyed<DailyReward>> rowKey="_key" size="small" pagination={false} dataSource={keyed(d.rewards)} columns={rewardCols} />
+                <Table<Keyed<DailyReward>> rowKey="_key" size="small" pagination={false} dataSource={keyed(d.rewards)} columns={rewardCols} scroll={{ x: 'max-content' }} />
                 <Button size="small" icon={<PlusOutlined />} onClick={() => set((x) => void x.rewards.push({ ...(x.rewards[x.rewards.length - 1] ?? { exp: 0, xu: 0 }), level: (x.rewards[x.rewards.length - 1]?.level ?? 0) + 10 }))}>
                   Thêm mốc
                 </Button>

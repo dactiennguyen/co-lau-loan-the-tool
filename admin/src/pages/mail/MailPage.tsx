@@ -67,8 +67,9 @@ export function MailPage() {
       v.luong ? `${formatCount(v.luong)} Lượng` : '',
       ...items.map((i) => `${i.name} ×${i.qty}`),
     ].filter(Boolean)
-    let typed = ''
-    modal.confirm({
+    // Gửi cho tất cả: nút Gửi chỉ bật khi gõ lại đúng số người nhận (không ném lỗi để giữ hộp mở).
+    const matches = (t: string) => t.trim() === String(recipients)
+    const confirm = modal.confirm({
       title: v.all ? `Gửi thư cho tất cả ${formatCount(recipients)} nhân vật?` : `Gửi thư cho ${recipients} người?`,
       width: 520,
       content: (
@@ -79,19 +80,18 @@ export function MailPage() {
           {v.all && (
             <>
               <Typography.Text type="danger">Gõ {recipients} để xác nhận.</Typography.Text>
-              <Input onChange={(e) => (typed = e.target.value)} />
+              <Input
+                aria-label="Gõ lại số người nhận"
+                onChange={(e) => confirm.update({ okButtonProps: { danger: true, disabled: !matches(e.target.value) } })}
+              />
             </>
           )}
         </Space>
       ),
       okText: 'Gửi',
-      okButtonProps: { danger: v.all },
+      okButtonProps: { danger: v.all, disabled: v.all },
       cancelText: 'Huỷ',
       onOk: async () => {
-        if (v.all && typed.trim() !== String(recipients)) {
-          message.error('Số người nhận gõ lại không khớp')
-          throw new Error('mismatch')
-        }
         try {
           const r = await send.mutateAsync({
             to: v.all ? 'all' : v.to,
@@ -202,7 +202,7 @@ export function MailPage() {
               <Input.TextArea rows={6} showCount maxLength={LIMITS.bodyMax} />
             </Form.Item>
             <Form.Item
-              label="dedupKey"
+              label="Khoá chống gửi trùng"
               extra="Gửi lại cùng khoá thì người đã nhận không nhận thêm."
               required
             >

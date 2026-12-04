@@ -22,7 +22,7 @@ import {
 import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, KeyOutlined, LockOutlined, LogoutOutlined, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
 import { useKickPlayer, usePlayerDetail, useUnlockAccount } from '@/hooks/usePlayerQueries'
 import { errorMessage } from '@/lib/apiError'
-import { formatCount, formatTime } from '@/lib/format'
+import { formatCount, formatDay, formatLockUntil, formatTime } from '@/lib/format'
 import { EQUIP_SLOTS } from '@/lib/constants'
 import { ElementTag, ItemLinesCell, ItemNameCell, OnlineTag } from '@/components/GameCells'
 import type { Item, PlayerDetail, Quest } from '@/types'
@@ -80,7 +80,7 @@ export function PlayerDetailPage() {
   function confirmUnlock() {
     modal.confirm({
       title: 'Mở khoá tài khoản?',
-      content: `${user}, đang khoá tới ${formatTime(d!.account.lockedUntil)}.`,
+      content: `${user}, đang khoá ${formatLockUntil(d!.account.lockedUntil)}.`,
       okText: 'Mở khoá',
       cancelText: 'Huỷ',
       onOk: async () => {
@@ -194,10 +194,10 @@ export function PlayerDetailPage() {
                 <Descriptions bordered column={{ xs: 1, md: 2 }} size="small">
                   <Descriptions.Item label="Tên đăng nhập">{user}</Descriptions.Item>
                   <Descriptions.Item label="Họ tên">{d.account.fullName}</Descriptions.Item>
-                  <Descriptions.Item label="Ngày sinh">{d.account.birthDate}</Descriptions.Item>
+                  <Descriptions.Item label="Ngày sinh">{formatDay(d.account.birthDate)}</Descriptions.Item>
                   <Descriptions.Item label="Email (che)">{d.account.email}</Descriptions.Item>
                   <Descriptions.Item label="Khoá">
-                    {d.account.locked ? <Tag color="red">tới {formatTime(d.account.lockedUntil)}</Tag> : <Tag color="green">Không</Tag>}
+                    {d.account.locked ? <Tag color="red">{formatLockUntil(d.account.lockedUntil)}</Tag> : <Tag color="green">Không</Tag>}
                   </Descriptions.Item>
                   <Descriptions.Item label="Lý do khoá">{d.account.lockReason ?? '—'}</Descriptions.Item>
                 </Descriptions>
@@ -363,7 +363,7 @@ function DailyTab({ d }: { d: PlayerDetail }) {
     <Row gutter={[24, 16]}>
       <Col xs={24} lg={12}>
         <Descriptions bordered column={1} size="small" title="Nhiệm vụ hằng ngày">
-          <Descriptions.Item label="Ngày">{d.daily.day ?? '—'}</Descriptions.Item>
+          <Descriptions.Item label="Ngày">{formatDay(d.daily.day)}</Descriptions.Item>
           <Descriptions.Item label="Lượt đã nhận">{d.daily.taken}</Descriptions.Item>
           <Descriptions.Item label="Đang làm">
             {q ? `#${q.questId} (cấp ${q.level}) ${q.progress}/${q.target}` : 'không có'}
@@ -377,12 +377,12 @@ function DailyTab({ d }: { d: PlayerDetail }) {
           </Descriptions.Item>
           <Descriptions.Item label="Mốc tháng đã nhận">{w.monthClaimed.join(', ') || '—'}</Descriptions.Item>
           <Descriptions.Item label="Quà thăng cấp đã nhận">{w.levelClaimed.join(', ') || '—'}</Descriptions.Item>
-          <Descriptions.Item label={`Online ${w.onlineDay ?? ''}`}>
+          <Descriptions.Item label={w.onlineDay ? `Online ngày ${formatDay(w.onlineDay)}` : 'Online'}>
             {Math.floor(w.onlineSecs / 60)} phút, đã nhận mốc {w.onlineClaimed.join(', ') || '—'}
           </Descriptions.Item>
         </Descriptions>
       </Col>
-      {!d.online && (
+      {d.online && (
         <Col span={24}>
           <Alert type="info" showIcon title="Số liệu đã lưu trong database; người chơi online thì phút online của phiên đang chạy chưa được cộng." />
         </Col>

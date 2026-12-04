@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Progress, Space, Table, Tabs, Tag, Typography, type TableColumnsType } from 'antd'
+import { App, Button, Card, Grid, Progress, Space, Table, Tabs, Tag, Typography, type TableColumnsType } from 'antd'
 import { ThunderboltOutlined } from '@ant-design/icons'
 import { AdminEventsService } from '@/services/adminEvents.service'
 import { LIVE_MS } from '@/hooks/useStatusQueries'
@@ -19,6 +19,7 @@ const PHASE: Record<Boss['phase'], { label: string; color: string }> = {
 
 export function BossesPage() {
   const { message, modal } = App.useApp()
+  const screens = Grid.useBreakpoint()
   const queryClient = useQueryClient()
   const { data, isLoading } = useQuery({ queryKey: ['admin-bosses'], queryFn: AdminEventsService.bosses, refetchInterval: LIVE_MS })
   const cfg = useConfigDraft<WorldBossDef[]>('world_bosses')
@@ -95,7 +96,8 @@ export function BossesPage() {
   return (
     <Card>
       <Tabs
-        tabBarExtraContent={<Typography.Text type="secondary">trạng thái tự làm mới mỗi 5 giây</Typography.Text>}
+        // Màn hẹp: bỏ dòng chú thích bên phải để hai thẻ không bị dồn vào menu "…".
+        tabBarExtraContent={screens.md ? <Typography.Text type="secondary">trạng thái tự làm mới mỗi 5 giây</Typography.Text> : undefined}
         items={[
           {
             key: 'live',

@@ -117,7 +117,9 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
       return
     }
     let note = ''
-    modal.confirm({
+    // `.then` đặt hộp xác nhận vào chế độ await của antd: onOk bị từ chối thì hộp vẫn mở (để sửa ghi chú hay đóng) mà
+    // lỗi không lọt ra thành unhandled rejection; lỗi đã hiện bằng modal.error / message ở dưới.
+    void modal.confirm({
       title,
       width: 760,
       okText,
@@ -131,6 +133,8 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
             maxLength={200}
             showCount
             rows={2}
+            // Số đếm ký tự của antd nằm tuyệt đối dưới ô: chừa chỗ để không đè lên hàng nút.
+            style={{ marginBottom: 18 }}
             onChange={(e) => {
               note = e.target.value
             }}
@@ -148,7 +152,10 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
           throw e
         }
       },
-    })
+    }).then(
+      () => undefined,
+      () => undefined,
+    )
   }
 
   async function checkOnly() {
@@ -235,7 +242,7 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
           confirmWith(
             `Quay lại phiên bản ${row.id}?`,
             () => cfg.checkRestore(row.id),
-            () => cfg.restore(row.id),
+            (note) => cfg.restore(row.id, note),
             'Quay lại bản này',
           ).then(() => setHistoryOpen(false))
         }

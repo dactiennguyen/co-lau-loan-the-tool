@@ -2,7 +2,7 @@ import { Checkbox, Radio, Select, Space, Switch, Typography } from 'antd'
 import { Hint, IntInput } from '@/components/config/fields'
 import { ItemQtyList } from '@/components/config/ItemQtyList'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
-import { QUALITY_NAMES } from '@/lib/constants'
+import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import type { CraftDef, CraftOutput, EquipSlotName } from '@/types'
 
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
@@ -65,7 +65,7 @@ function OutputEditor({ value, onChange }: { value: CraftOutput; onChange: (v: C
 /** Nguyên liệu mà lấy phải bản khoá thì món ra khoá (`lock_from`), chọn trong các nguyên liệu của công thức. */
 function LockFrom({ craft, onChange }: { craft: CraftDef; onChange: (fn: (c: CraftDef) => void) => void }) {
   const names = useItemNames(craft.inputs.map((x) => x[0]))
-  const options = [...new Set(craft.inputs.map((x) => x[0]))].map((id) => ({ value: id, label: names.get(id)?.name ?? `#${id}` }))
+  const options = [...new Set(craft.inputs.map((x) => x[0]))].map((id) => ({ value: id, label: itemName(id, names.get(id)?.name) }))
   const stray = craft.lock_from.filter((id) => !options.some((o) => o.value === id))
   return (
     <div style={{ marginTop: 10 }}>

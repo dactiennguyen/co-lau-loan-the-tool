@@ -16,8 +16,26 @@ export function formatTime(ms?: number | null): string {
   return dayjs(ms).tz(VN_TZ).format('HH:mm DD/MM/YYYY')
 }
 
+/** Khoá tài khoản đến khi nào: "vĩnh viễn" (server gửi u64::MAX, JS làm tròn nên so ngưỡng) hay "tới HH:mm DD/MM/YYYY". */
+export function formatLockUntil(ms?: number | null): string {
+  if (ms == null) return '—'
+  return ms >= 9e15 ? 'vĩnh viễn' : `tới ${formatTime(ms)}`
+}
+
+/** Ngày `YYYY-MM-DD` (ngày sinh, ngày điểm danh…) thành `DD/MM/YYYY`; chuỗi khác giữ nguyên. */
+export function formatDay(day?: string | null): string {
+  if (!day) return '—'
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : day
+}
+
 export function formatCount(value?: number | null): string {
   return value == null ? '—' : value.toLocaleString('vi-VN')
+}
+
+/** Số thập phân kiểu Việt (dấu phẩy thập phân, dấu chấm ngăn nghìn), `digits` chữ số sau dấu phẩy. */
+export function formatDecimal(v: number, digits = 1): string {
+  return v.toLocaleString('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
 
 export function formatPercent(v: number): string {

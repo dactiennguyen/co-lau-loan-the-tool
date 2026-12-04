@@ -21,8 +21,8 @@ import { PlayCircleOutlined } from '@ant-design/icons'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts'
 import { AdminEventsService } from '@/services/adminEvents.service'
 import { errorMessage } from '@/lib/apiError'
-import { formatCount, formatPercent } from '@/lib/format'
-import { LIMITS } from '@/lib/constants'
+import { formatCount, formatDecimal, formatPercent } from '@/lib/format'
+import { ELEMENTS, LIMITS } from '@/lib/constants'
 import { BRAND, chartProps } from '@/theme'
 import type { SimReq, SimRun } from '@/types'
 
@@ -68,7 +68,7 @@ export function SimPage() {
       }
     try {
       const r = await sim.mutateAsync(body)
-      const label = v.from === 'char' ? `nhân vật #${v.characterId}` : `cấp ${v.level}, hệ ${v.element}`
+      const label = v.from === 'char' ? `nhân vật #${v.characterId}` : `cấp ${v.level}, hệ ${ELEMENTS[v.element]?.label ?? v.element}`
       setHistory((h) => [{ ...r, n: (h[0]?.n ?? 0) + 1, label }, ...h])
     } catch (err) {
       message.error(errorMessage(err, 'Mô phỏng thất bại'))
@@ -103,7 +103,7 @@ export function SimPage() {
                     </Col>
                     <Col span={12}>
                       <Form.Item name="element" label="Hệ">
-                        <Select options={[{ value: 1, label: 'Hỏa' }, { value: 2, label: 'Lôi' }, { value: 4, label: 'Thủy' }]} />
+                        <Select options={Object.entries(ELEMENTS).map(([v, e]) => ({ value: Number(v), label: e.label }))} />
                       </Form.Item>
                     </Col>
                     {['Cường Lực', 'Thân Pháp', 'Nội Lực', 'Thể Lực'].map((k, i) => (
@@ -167,20 +167,20 @@ export function SimPage() {
                 <Row gutter={[16, 16]}>
                   {[
                     ['Tỉ lệ thắng', formatPercent(last.winRate), last.winRate >= 0.8 ? BRAND.primary : last.winRate < 0.5 ? BRAND.error : undefined],
-                    ['Lượt mỗi trận', last.avgPlayerTurns.toFixed(1)],
-                    ['ST/lượt (mình)', last.avgPlayerDamage.toFixed(1)],
-                    ['ST/lượt (quái)', last.avgMobDamage.toFixed(1)],
+                    ['Lượt mỗi trận', formatDecimal(last.avgPlayerTurns)],
+                    ['ST/lượt (mình)', formatDecimal(last.avgPlayerDamage)],
+                    ['ST/lượt (quái)', formatDecimal(last.avgMobDamage)],
                     ['Chí mạng', formatPercent(last.critRate)],
                     ['Hụt mình / quái', `${formatPercent(last.missRate)} / ${formatPercent(last.mobMissRate)}`],
-                    ['HP còn lại', `${last.avgHpLeftPercent.toFixed(1)}%`],
-                    ['Kỹ năng mỗi trận', last.castsPerBattle.toFixed(1)],
+                    ['HP còn lại', `${formatDecimal(last.avgHpLeftPercent)}%`],
+                    ['Kỹ năng mỗi trận', formatDecimal(last.castsPerBattle)],
                   ].map(([k, v, color]) => (
                     <Col xs={12} md={6} key={k}>
                       <Statistic title={k} value={v} styles={{ content: color ? { color } : undefined }} />
                     </Col>
                   ))}
                 </Row>
-                {last.timeouts > 0 && <Typography.Text type="secondary">{last.timeouts} trận không dứt (tính là thua).</Typography.Text>}
+                {last.timeouts > 0 && <Typography.Text type="secondary">{formatCount(last.timeouts)} trận không dứt (tính là thua).</Typography.Text>}
               </Space>
             ) : (
               <Typography.Text type="secondary">Chạy một cấu hình để xem kết quả. Các lần chạy được giữ ở bảng dưới để so sánh (không lưu).</Typography.Text>
@@ -196,7 +196,7 @@ export function SimPage() {
                 <CartesianGrid {...chartProps.grid} />
                 <XAxis dataKey="name" {...chartProps.axis} />
                 <YAxis unit="%" domain={[0, 100]} {...chartProps.axis} />
-                <RTooltip {...chartProps.tooltip} formatter={(v) => [`${v}%`, 'Thắng']} />
+                <RTooltip {...chartProps.tooltip} formatter={(v) => [`${formatDecimal(Number(v))}%`, 'Thắng']} />
                 <Bar dataKey="win" fill={BRAND.primary} isAnimationActive={false} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -210,13 +210,13 @@ export function SimPage() {
                 { title: '#', dataIndex: 'n', width: 50 },
                 { title: 'Người chơi', dataIndex: 'label' },
                 { title: 'Quái', key: 'm', render: (_, r) => `${r.mob} (${r.mobLevel})` },
-                { title: 'Cách đánh', dataIndex: 'policy', render: (p: string) => (p === 'greedy' ? 'Ăn nhiều nhất' : '+ kỹ năng') },
+                { title: 'Cách đánh', dataIndex: 'policy', render: (p: string) => (p === 'greedy' ? 'Ăn nhiều nhất' : 'Ăn nhiều + kỹ năng') },
                 { title: 'Thắng', dataIndex: 'winRate', align: 'right', sorter: (a, b) => a.winRate - b.winRate, render: formatPercent },
-                { title: 'Lượt', dataIndex: 'avgPlayerTurns', align: 'right', render: (v: number) => v.toFixed(1) },
-                { title: 'ST/lượt', dataIndex: 'avgPlayerDamage', align: 'right', render: (v: number) => v.toFixed(1) },
-                { title: 'ST quái/lượt', dataIndex: 'avgMobDamage', align: 'right', render: (v: number) => v.toFixed(1) },
-                { title: 'HP còn', dataIndex: 'avgHpLeftPercent', align: 'right', render: (v: number) => `${v.toFixed(0)}%` },
-                { title: 'Seed', dataIndex: 'seed', align: 'right' },
+                { title: 'Lượt', dataIndex: 'avgPlayerTurns', align: 'right', render: (v: number) => formatDecimal(v) },
+                { title: 'ST/lượt', dataIndex: 'avgPlayerDamage', align: 'right', render: (v: number) => formatDecimal(v) },
+                { title: 'ST quái/lượt', dataIndex: 'avgMobDamage', align: 'right', render: (v: number) => formatDecimal(v) },
+                { title: 'HP còn', dataIndex: 'avgHpLeftPercent', align: 'right', render: (v: number) => `${formatDecimal(v, 0)}%` },
+                { title: 'Seed', dataIndex: 'seed', align: 'right', render: (v: number) => formatCount(v) },
               ]}
             />
           </Space>

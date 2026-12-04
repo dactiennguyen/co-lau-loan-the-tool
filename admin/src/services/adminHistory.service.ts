@@ -49,6 +49,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   exchange: 'Đổi Lượng',
   craft: 'Chế tạo',
   open: 'Mở vật phẩm',
+  lucky: 'Lật hình may mắn',
   use: 'Dùng vật phẩm',
   repair: 'Sửa đồ',
   discard: 'Vứt đồ',

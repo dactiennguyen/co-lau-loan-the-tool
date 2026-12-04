@@ -8,7 +8,7 @@ import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { nextId } from '@/hooks/useWorldRefs'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
-import { QUALITY_COLORS, QUALITY_NAMES } from '@/lib/constants'
+import { QUALITY_COLORS, QUALITY_NAMES, itemName as nameOf } from '@/lib/constants'
 import type { CraftDef } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { CraftDetail, slotLabel } from './CraftDetail'
@@ -33,7 +33,7 @@ export function CraftsPage() {
   }, [rows])
 
   const set = (i: number, fn: (c: CraftDef) => void) => mutate(cfg, (d) => fn(d[i]))
-  const itemName = (id: number) => names.get(id)?.name ?? `#${id}`
+  const itemName = (id: number) => nameOf(id, names.get(id)?.name)
 
   const columns: TableColumnsType<Keyed<CraftDef>> = [
     {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { App, Avatar, Badge, Dropdown, Grid, Layout, Menu, Space, Tag, Typography } from 'antd'
+import { App, Avatar, Badge, Button, Drawer, Dropdown, Grid, Layout, Menu, Space, Tag, Typography } from 'antd'
 import {
   AimOutlined,
   AppstoreOutlined,
@@ -18,6 +18,7 @@ import {
   KeyOutlined,
   LineChartOutlined,
   LogoutOutlined,
+  MenuOutlined,
   MailOutlined,
   NotificationOutlined,
   ProfileOutlined,
@@ -142,6 +143,10 @@ export function AdminLayout() {
   const location = useLocation()
   const screens = Grid.useBreakpoint()
   const [collapsed, setCollapsed] = useState(false)
+  // Điện thoại (< 576 px): không có cột menu, menu mở thành ngăn kéo đè lên trang (không bóp nội dung).
+  // Lần vẽ đầu `screens` còn rỗng: coi như máy tính cho tới khi biết khổ màn.
+  const mobile = screens.sm === false
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [pwOpen, setPwOpen] = useState(false)
   const session = useAuthStore((s) => s.session)
   const clear = useAuthStore((s) => s.clear)
@@ -163,56 +168,78 @@ export function AdminLayout() {
     }
   }
 
+  const sidebar = (
+    <>
+      <div
+        style={{
+          height: 56,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          padding: '0 18px',
+          borderBottom: `1px solid ${BRAND.border}`,
+          marginBottom: 8,
+        }}
+      >
+        <Avatar
+          shape="square"
+          size={30}
+          style={{ background: BRAND.primary, color: BRAND.onPrimary, fontWeight: 600, flex: 'none', borderRadius: 6 }}
+        >
+          CL
+        </Avatar>
+        {(mobile || !collapsed) && (
+          <div style={{ lineHeight: 1.2, minWidth: 0 }}>
+            <Typography.Text strong style={{ color: BRAND.text, fontSize: 14 }}>
+              CLLT Admin
+            </Typography.Text>
+            <div style={{ color: BRAND.textMuted, fontSize: 11 }}>game-server{env.sample ? ' · dữ liệu mẫu' : ''}</div>
+          </div>
+        )}
+      </div>
+      <Menu
+        theme="dark"
+        mode="inline"
+        selectedKeys={[selectedKey]}
+        items={MENU_ITEMS}
+        onClick={({ key }) => {
+          navigate(key)
+          if (mobile) setDrawerOpen(false)
+          else if (!screens.lg) setCollapsed(true)
+        }}
+      />
+    </>
+  )
+
   const s = status.data
   return (
     <Layout style={{ minHeight: '100dvh' }}>
-      <Sider
-        collapsible
-        collapsed={collapsed}
-        onCollapse={setCollapsed}
-        breakpoint="lg"
-        collapsedWidth={screens.sm ? 80 : 0}
-        width={224}
-        style={{ borderRight: `1px solid ${BRAND.border}` }}
-      >
-        <div
-          style={{
-            height: 56,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '0 18px',
-            borderBottom: `1px solid ${BRAND.border}`,
-            marginBottom: 8,
-          }}
+      {mobile ? (
+        <Drawer
+          placement="left"
+          size={256}
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          closable={false}
+          styles={{ body: { padding: 0, background: BRAND.sider }, section: { background: BRAND.sider } }}
         >
-          <Avatar
-            shape="square"
-            size={30}
-            style={{ background: BRAND.primary, color: BRAND.onPrimary, fontWeight: 600, flex: 'none', borderRadius: 6 }}
-          >
-            CL
-          </Avatar>
-          {!collapsed && (
-            <div style={{ lineHeight: 1.2, minWidth: 0 }}>
-              <Typography.Text strong style={{ color: BRAND.text, fontSize: 14 }}>
-                CLLT Admin
-              </Typography.Text>
-              <div style={{ color: BRAND.textMuted, fontSize: 11 }}>game-server{env.sample ? ' · dữ liệu mẫu' : ''}</div>
-            </div>
-          )}
-        </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[selectedKey]}
-          items={MENU_ITEMS}
-          onClick={({ key }) => {
-            navigate(key)
-            if (!screens.lg) setCollapsed(true)
-          }}
-        />
-      </Sider>
+          {sidebar}
+        </Drawer>
+      ) : (
+        <Sider
+          collapsible
+          collapsed={collapsed}
+          onCollapse={setCollapsed}
+          breakpoint="lg"
+          collapsedWidth={80}
+          width={224}
+          // Cột menu cao đúng một màn và đứng yên khi cuộn trang: trang ngắn không bị kéo dài theo menu,
+          // menu dài tự cuộn bên trong, phía trên nút thu gọn (nút này cố định ở đáy, cao 48 px).
+          style={{ borderRight: `1px solid ${BRAND.border}`, position: 'sticky', top: 0, height: '100dvh' }}
+        >
+          <div style={{ height: '100%', overflowY: 'auto', overflowX: 'hidden' }}>{sidebar}</div>
+        </Sider>
+      )}
 
       <Layout style={{ minWidth: 0 }}>
         <Header
@@ -227,8 +254,14 @@ export function AdminLayout() {
             zIndex: 10,
           }}
         >
-          <Space size={16} style={{ minWidth: 0 }}>
-            <Typography.Title level={5} style={{ margin: 0, whiteSpace: 'nowrap', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: mobile ? 8 : 16, minWidth: 0 }}>
+            {mobile && (
+              <Button type="text" aria-label="Mở menu" icon={<MenuOutlined />} onClick={() => setDrawerOpen(true)} style={{ marginLeft: -8 }} />
+            )}
+            <Typography.Title
+              level={5}
+              style={{ margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, fontWeight: 600 }}
+            >
               {location.pathname.startsWith('/players/') ? 'Một người chơi' : (PAGE_TITLES[selectedKey] ?? 'Tổng quan')}
             </Typography.Title>
             {screens.md &&
@@ -241,7 +274,7 @@ export function AdminLayout() {
               ) : status.isError ? (
                 <Badge status="error" text="Không kết nối được server" />
               ) : null)}
-          </Space>
+          </div>
           <Dropdown
             menu={{
               items: [

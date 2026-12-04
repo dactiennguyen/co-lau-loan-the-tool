@@ -2,7 +2,7 @@ import { App, Alert, Checkbox, Col, Form, InputNumber, Modal, Row, Select, Typog
 import { useGiveItem, useRemoveItem } from '@/hooks/usePlayerQueries'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { errorMessage } from '@/lib/apiError'
-import { EQUIP_SLOTS, ELEMENTS, QUALITY_NAMES } from '@/lib/constants'
+import { EQUIP_SLOTS, ELEMENTS, QUALITY_NAMES, itemName } from '@/lib/constants'
 import type { GiveReq, Item, PlayerDetail } from '@/types'
 
 /** Trùng `QTY_MAX`, `PLUS_MAX` của game-server. */
@@ -53,14 +53,14 @@ export function GiveItemModal({ open, player, onClose }: { open: boolean; player
   const gear = def?.kind === 'Trang bị'
 
   async function onOk() {
-    const v = await form.validateFields()
-    if (v.item == null) return
+    const v = await form.validateFields().catch(() => null)
+    if (!v || v.item == null) return
     const body: GiveReq = { item: v.item, qty: v.qty, locked: v.locked }
     if (gear) Object.assign(body, { plus: v.plus, element: v.element, quality: v.quality })
     if (player.online) body.kick = v.kick
     try {
       const r = await give.mutateAsync({ id: c.id, body })
-      const name = def?.name ?? `#${v.item}`
+      const name = itemName(v.item, def?.name)
       message.success(`Đã thêm ${v.qty} ${name} cho ${c.name}, túi còn ${r.free} ô trống${r.kicked ? ' (đã đẩy ra trước)' : ''}`)
       onClose()
     } catch (err) {
@@ -83,6 +83,7 @@ export function GiveItemModal({ open, player, onClose }: { open: boolean; player
       <Form
         form={form}
         layout="vertical"
+        preserve={false}
         initialValues={{ item: null, qty: 1, locked: true, plus: 0, element: 0, quality: 0, kick: false }}
       >
         <Row gutter={12}>
@@ -157,7 +158,8 @@ export function RemoveItemModal({
 
   async function onOk() {
     if (!target || !it) return
-    const v = await form.validateFields()
+    const v = await form.validateFields().catch(() => null)
+    if (!v) return
     try {
       const r = await remove.mutateAsync({
         id: c.id,
@@ -190,7 +192,7 @@ export function RemoveItemModal({
       destroyOnHidden
     >
       {it && (
-        <Form form={form} layout="vertical" initialValues={{ qty: it.qty, kick: false }}>
+        <Form form={form} layout="vertical" preserve={false} initialValues={{ qty: it.qty, kick: false }}>
           <Typography.Paragraph>
             {c.name}, {where}. Món bị xoá hẳn, không về hòm thư; lịch sử đồ ghi lại để tra.
           </Typography.Paragraph>

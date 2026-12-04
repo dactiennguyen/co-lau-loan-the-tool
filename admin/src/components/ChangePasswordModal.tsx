@@ -10,7 +10,8 @@ export function ChangePasswordModal({ open, onClose }: { open: boolean; onClose:
   const [form] = Form.useForm<{ current: string; next: string; again: string }>()
 
   async function submit() {
-    const v = await form.validateFields()
+    const v = await form.validateFields().catch(() => null)
+    if (!v) return
     try {
       const r = await AdminAuthService.changePassword(v.current, v.next)
       message.success(

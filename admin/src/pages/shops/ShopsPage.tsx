@@ -364,7 +364,8 @@ function AddShopModal({
       cancelText="Thôi"
       destroyOnHidden
       onOk={async () => {
-        const v = await form.validateFields()
+        const v = await form.validateFields().catch(() => null)
+        if (!v) return
         onAdd(v)
         form.resetFields()
       }}

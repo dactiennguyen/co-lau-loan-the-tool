@@ -38,7 +38,8 @@ export function LockAccountModal({ open, player, onClose }: { open: boolean; pla
   const preview = untilMs({ period, until })
 
   async function onOk() {
-    const v = await form.validateFields()
+    const v = await form.validateFields().catch(() => null)
+    if (!v) return
     try {
       const r = await lock.mutateAsync({ username: player.account.username, untilMs: untilMs(v), reason: v.reason.trim() })
       message.success(`Đã khoá ${player.account.username}${r.kicked ? ' và đẩy ra khỏi game' : ''}`)
@@ -62,11 +63,11 @@ export function LockAccountModal({ open, player, onClose }: { open: boolean; pla
     >
       <Space orientation="vertical" style={{ width: '100%' }}>
         <Typography.Text>
-          Khoá <b>{player.account.username}</b> ({player.character.name}){' '}
-          {preview === null ? 'vĩnh viễn' : Number.isFinite(preview) ? `tới ${formatTime(preview)}` : ''}.
+          Khoá <b>{player.account.username}</b> ({player.character.name})
+          {preview === null ? ' vĩnh viễn' : Number.isFinite(preview) ? ` tới ${formatTime(preview)}` : ''}.
         </Typography.Text>
         {player.online && <Alert type="warning" showIcon title="Người chơi đang online sẽ bị đẩy ra với câu báo khoá." />}
-        <Form form={form} layout="vertical" initialValues={{ period: '1d', reason: '' }} requiredMark={false}>
+        <Form form={form} layout="vertical" initialValues={{ period: '1d', reason: '' }} requiredMark={false} preserve={false}>
           <Form.Item name="period" label="Thời hạn">
             <Radio.Group optionType="button" options={CHOICES.map((c) => ({ value: c.value, label: c.label }))} />
           </Form.Item>

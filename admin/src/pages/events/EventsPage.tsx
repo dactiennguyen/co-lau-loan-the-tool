@@ -83,11 +83,15 @@ function EffectiveCard({ e }: { e?: Events }) {
   )
 }
 
+/** Mức gốc đang sửa; ô bỏ trống là null. */
+type Draft = { [K in keyof Percents]: number | null }
+
 function BaseCard({ e }: { e?: Events }) {
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
   const onError = useSaveError()
-  const [value, setValue] = useState<Percents | null>(null)
+  // Ô bỏ trống là null (không tự thành 100): báo lỗi và khoá nút Lưu tới khi nhập lại.
+  const [value, setValue] = useState<Draft | null>(null)
   useEffect(() => {
     if (e) setValue(e.base)
   }, [e])
@@ -99,12 +103,14 @@ function BaseCard({ e }: { e?: Events }) {
       void queryClient.invalidateQueries({ queryKey: ['admin-audit'] })
     },
   })
+  const empty = !!value && FIELDS.some((f) => value[f.key] == null)
   const dirty = !!e && !!value && FIELDS.some((f) => value[f.key] !== e.base[f.key])
   const defaults: Percents | null = e ? { xuKhoaPercent: e.xuKhoaDefault, expPercent: 100, dropPercent: 100 } : null
   const atDefault = !!value && !!defaults && FIELDS.every((f) => value[f.key] === defaults[f.key])
 
   function confirmSave() {
-    if (!e || !value) return
+    if (!e || !value || empty) return
+    const full = value as Percents
     const lines = FIELDS.filter((f) => value[f.key] !== e.base[f.key]).map((f) => `${f.label}: ${e.base[f.key]}% → ${value[f.key]}%`)
     modal.confirm({
       title: 'Đổi mức gốc của cả server?',
@@ -120,7 +126,7 @@ function BaseCard({ e }: { e?: Events }) {
       cancelText: 'Thôi',
       onOk: async () => {
         try {
-          await save.mutateAsync({ ...value, version: e.version })
+          await save.mutateAsync({ ...full, version: e.version })
           message.success('Đã lưu mức gốc')
         } catch (err) {
           onError(err, 'Lưu thất bại')
@@ -147,22 +153,29 @@ function BaseCard({ e }: { e?: Events }) {
                   min={e?.min ?? 1}
                   max={e?.max ?? 1000}
                   value={value?.[f.key]}
-                  onChange={(v) => value && setValue({ ...value, [f.key]: Number(v ?? 100) })}
+                  onChange={(v) => value && setValue({ ...value, [f.key]: v == null ? null : Number(v) })}
                   suffix="%"
-                  status={e && value && value[f.key] !== e.base[f.key] ? 'warning' : undefined}
+                  aria-label={f.label}
+                  status={value?.[f.key] == null ? 'error' : e && value[f.key] !== e.base[f.key] ? 'warning' : undefined}
                   style={{ width: '100%' }}
                 />
               </Col>
               <Col flex="1 1 200px">
-                <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-                  {f.help}
-                </Typography.Text>
+                {value && value[f.key] == null ? (
+                  <Typography.Text type="danger" style={{ fontSize: 12.5 }}>
+                    Nhập số từ {e?.min ?? 1} tới {e?.max ?? 1000}%
+                  </Typography.Text>
+                ) : (
+                  <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+                    {f.help}
+                  </Typography.Text>
+                )}
               </Col>
             </Row>
           ))}
         </Space>
         <Space wrap>
-          <Button type="primary" icon={<SaveOutlined />} disabled={!dirty} loading={save.isPending} onClick={confirmSave}>
+          <Button type="primary" icon={<SaveOutlined />} disabled={!dirty || empty} loading={save.isPending} onClick={confirmSave}>
             Lưu
           </Button>
           <Button icon={<UndoOutlined />} disabled={!dirty} onClick={() => e && setValue(e.base)}>
@@ -235,7 +248,8 @@ function ScheduleModal({
       confirmLoading={save.isPending}
       width={560}
       onOk={async () => {
-        const v = await form.validateFields()
+        const v = await form.validateFields().catch(() => null)
+        if (!v) return
         try {
           await save.mutateAsync({
             name: v.name.trim(),

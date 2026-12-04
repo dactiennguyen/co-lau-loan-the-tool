@@ -8,7 +8,7 @@ import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { formatPercent } from '@/lib/format'
 import type { MobDrop, MobDropsMap, QualityBand } from '@/types'
 import { ChanceInput, mutate } from './BandsEditor'
-import { QUALITY_NAMES } from '@/lib/constants'
+import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import { keyed, type Keyed } from '@/lib/keyed'
 
 export function useDropMobs() {
@@ -71,7 +71,7 @@ export function MobDropsEditor({
             title={`${current.name} đang dùng đồ rơi của world.toml`}
             description={
               current.defaultDrops.length
-                ? current.defaultDrops.map((d) => `${formatPercent(d.chance)} ${d.name} ×${d.qty}`).join(' · ')
+                ? current.defaultDrops.map((d) => `${formatPercent(d.chance)} ${itemName(d.item, d.name)} ×${d.qty}`).join(' · ')
                 : 'Không có đồ rơi riêng (chỉ theo bảng nhóm cấp).'
             }
           />

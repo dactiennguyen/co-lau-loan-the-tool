@@ -7,7 +7,7 @@ import { AdminConfigService } from '@/services/adminConfig.service'
 import { useDebounce } from '@/hooks/useDebounce'
 import { errorMessage, errorProblems } from '@/lib/apiError'
 import { formatPercent } from '@/lib/format'
-import { QUALITY_NAMES } from '@/lib/constants'
+import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import type { DropBand, Expect, ExpectRow, MobDropsMap, QualityBand } from '@/types'
 import { BandsEditor } from './BandsEditor'
 import { MobDropsEditor, QualityEditor, useDropMobs } from './MobDropsEditor'
@@ -46,7 +46,7 @@ function ExpectRows({ e }: { e: Expect }) {
           title: 'Món',
           render: (_, r) => (
             <span style={{ fontSize: 12.5 }}>
-              {r.items.map((i) => i.name).join(' / ')}
+              {r.items.map((i) => itemName(i.id, i.name)).join(' / ')}
               {r.min === r.max ? ` ×${num(r.min, 0)}` : ` ×${num(r.min, 0)}–${num(r.max, 0)}`}
             </span>
           ),

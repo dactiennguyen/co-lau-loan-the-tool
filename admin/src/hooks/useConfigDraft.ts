@@ -53,8 +53,8 @@ export function useConfigDraft<T>(key: ConfigKey) {
       return r
     },
     checkRestore: (id: number) => AdminConfigService.restore(key, id, { version, dryRun: true }),
-    restore: async (id: number) => {
-      const r = await AdminConfigService.restore(key, id, { version })
+    restore: async (id: number, note = '') => {
+      const r = await AdminConfigService.restore(key, id, { version, note })
       await refresh()
       return r
     },
