@@ -294,6 +294,13 @@ Map mới làm lại thì chạy lại `m16_ai.py` rồi chép `out/18.png`, `ou
 M17 đã vẽ xong (05/12), chưa nối vào game: chờ người dùng xem; nối thì làm như M16 (tileset 19, nền 10059 / 10060,
 guid trong mirror) và chọn cấp mở.
 
+Sửa tay `game-server/data/maps/M17.bin` (05/12, sau khi nối): ô (hàng 24, cột 130) đổi loại 0x50 → 0x1a (ô mép trái, chặn khi
+đi phải; [luật tường](../app/events/06-map-mobs.md)), mã ô vẽ giữ 11. Hai ô dốc (24, 129) và (23, 130) để lại kẽ chéo: người
+rơi chéo từ bục hàng 15 (cột 124) sang phải lọt qua kẽ vào khối đất 0x50 (đi ngang xuyên được), rơi xuyên xuống đáy bản đồ
+(hàng 27–29 trống) và nằm kẹt ở đáy. `MapFloorTests.Walking_every_floor_never_leaves_the_map` bắt được lỗi này ("M17:134").
+Sinh lại M17 từ `m17_ai.py` thì phải đặt lại ô này. Đã thả thử ở mọi cột của mọi bản đồ, hai hướng: không còn chỗ rơi
+xuống đáy; `check_reach.py M17` vẫn 0 mặt không tới được.
+
 ### NPC và chuỗi nhiệm vụ 63–80
 
 05/12: 8 NPC đặt tay trên M16, M17 cho chuỗi nhiệm vụ Thiên Môn – Mẫu Sơn (danh sách nhiệm vụ, quái tỷ thí, boss:

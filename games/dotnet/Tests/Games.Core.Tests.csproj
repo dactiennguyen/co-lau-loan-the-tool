@@ -128,6 +128,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/WaitBoxTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WaitSpinnerTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WeaponFxClockTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/WorldHudSceneTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WorldMapTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WorldReentryTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Welfare/WelfareWindowTests.cs" />
