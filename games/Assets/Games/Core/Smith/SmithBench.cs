@@ -106,6 +106,8 @@ namespace Games.Core.Smith
         public (int from, int to) TargetFlash { get; private set; } = (-1, -1);
 
         int _quietQuotes;
+        /// <summary>Lần hỏi giá sau một lần Khai Linh (<see cref="AsksAfterResult"/>): chỉ lấy cờ sẵn sàng, giữ lời "thành công" khi còn nâng tiếp được.</summary>
+        int _afterResultQuotes;
         /// <summary>Lời lúc trống server gửi gần nhất (cửa sổ Linh thú); null thì dùng lời viết sẵn <see cref="Prompt"/>.</summary>
         string? _emptyText;
 
@@ -301,6 +303,14 @@ namespace Games.Core.Smith
                 _quietQuotes--;
                 return;
             }
+            if (_afterResultQuotes > 0)
+            {
+                _afterResultQuotes--;
+                Ready = q.Ready;
+                if (!q.Ready && !string.IsNullOrEmpty(q.Text)) Text = string.IsNullOrEmpty(Text) ? q.Text : Text + "\n|0|" + q.Text;
+                Changed();
+                return;
+            }
             Text = q.Text ?? "";
             Ready = q.Ready;
             if (Empty && AsksWhenEmpty) _emptyText = Text;
@@ -350,12 +360,66 @@ namespace Games.Core.Smith
                 Stats = new List<KeyValuePair<int, int>>(row.Stats ?? new List<KeyValuePair<int, int>>()),
             };
             MainFlash = TargetFlash = (-1, -1);
+            List<SmithPlaced>? kept = _rules.KeepsPlaced(r) ? Grid.FindAll(p => p.Role != SmithRole.Received) : null;
+            AsksAfterResult = kept != null && kept.Count > 0;
+            if (AsksAfterResult) _afterResultQuotes++;
             Grid.Clear();
             Preview = null;
             int next = _rules.TakeResult(this, r, stack);
+            if (kept != null)
+            {
+                // Món vẫn ở đúng ô túi (server sửa thú tại chỗ, trừ đan trong chồng): đặt lại, thú lấy bản sau việc.
+                foreach (SmithPlaced p in kept)
+                {
+                    ItemRow? row = r.Items.Find(x => x.Slot == p.Slot);
+                    Grid.Add(new SmithPlaced { Slot = p.Slot, Item = row != null ? stack(row) : p.Item, Role = p.Role });
+                }
+            }
             for (int i = next; i < r.Items.Count; i++)
-                Grid.Add(new SmithPlaced { Slot = r.Items[i].Slot, Item = stack(r.Items[i]), Role = SmithRole.Received });
+                if (kept == null || !kept.Exists(p => p.Slot == r.Items[i].Slot))
+                    Grid.Add(new SmithPlaced { Slot = r.Items[i].Slot, Item = stack(r.Items[i]), Role = SmithRole.Received });
             Changed();
+        }
+
+        /// <summary>
+        /// Kết quả vừa rồi để các món lại trong cửa sổ (Khai Linh thành công, project đặt): bấm Kết hợp tiếp mà không phải đặt lại thú và
+        /// Khai Linh Đan. Cửa sổ gửi ngay một lần hỏi giá; lần đó sẵn sàng thì giữ lời "thành công", không thì thêm lời của server bên dưới.
+        /// </summary>
+        public bool AsksAfterResult { get; private set; }
+
+        /// <summary>Lần hỏi giá sau kết quả không gửi được (mất kết nối): lần hỏi giá thường sau đó không bị coi là lần hỏi sau kết quả.</summary>
+        public void SkipAfterResult()
+        {
+            if (_afterResultQuotes > 0) _afterResultQuotes--;
+        }
+
+        /// <summary>
+        /// Túi vừa đổi (gói của server tới sau kết quả): món đang đặt lấy lại số lượng theo ô túi; ô đã trống hay đã là món khác thì bỏ món
+        /// ra. Trả true khi có món bị bỏ (cửa sổ hỏi giá lại).
+        /// </summary>
+        public bool SyncPlaced(Func<int, ItemStack?> bagAt)
+        {
+            if (!IsSpirit) return false;
+            bool removed = false, changed = false;
+            for (int i = Grid.Count - 1; i >= 0; i--)
+            {
+                SmithPlaced p = Grid[i];
+                if (p.Role == SmithRole.Received) continue;
+                ItemStack? bag = bagAt(p.Slot);
+                if (bag == null || bag.ItemId != p.Item.ItemId)
+                {
+                    Grid.RemoveAt(i);
+                    removed = true;
+                    continue;
+                }
+                if (bag.Quantity == p.Item.Quantity && bag.Plus == p.Item.Plus) continue;
+                ItemStack c = bag.Clone();
+                c.Quantity = bag.Quantity;
+                p.Item = c;
+                changed = true;
+            }
+            if (removed || changed) Changed();
+            return removed;
         }
 
         /// <summary>

@@ -27,6 +27,13 @@ iOS không cho đặt `Screen.orientation` sang một hướng không có trong 
 `UIInterfaceOrientationPortrait` sau khi build. Khi chơi ngang, `StageMode` tắt `autorotateToPortrait`. Phần này chưa thử trên
 máy iOS thật.
 
+Vùng game khi chơi dọc (05/12, người dùng báo trên iPhone "cả khung game lệch lên"): máy Android đo tự cắt phần tai thỏ (vùng game
+1080×2307 của màn 2400), còn iOS vẽ cả dưới tai thỏ / Dynamic Island và thanh home, nên khung 500×h bị kéo lên dưới tai thỏ.
+`StageSize.Insets()` lấy phần trên, dưới ngoài `Screen.safeArea` khi chơi dọc; `StageSize.Current()` tính stage theo chiều cao còn lại,
+`CanvasHeight()` cộng thêm phần chừa theo cùng tỉ lệ, và `SafeAreaFit` (trên nút `Screens` của `UiRoot`) đặt các màn vào vùng giữa;
+nền vẫn phủ cả màn. Thanh tin chạy không chừa đỉnh lần nữa (`NoticeTickerOverlay.SafeTop`). Chơi ngang và mock không đổi. Chưa thử trên
+máy iOS thật.
+
 ## Khung hình
 
 `com.tlgdx.twelvelord.sqo.a(ZZ)` (0x25b8c70) cho chiều rộng tối thiểu: 500 khi dọc, 960 hoặc 1280 khi ngang.

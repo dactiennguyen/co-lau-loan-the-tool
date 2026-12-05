@@ -576,6 +576,14 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
     bằng hàng chân − i, cột mép phải đổi qua cột mới, hai ô (hàng chân, cột mới) và (hàng chân − 1, cột mới) đều không là `sqt.f` thì đặt
     `m.a = cột mới·48 − m.c`, `m.b = hàng chân·48 − m.d` (0x91c37c…0x920d78) rồi `k = 8`. Đây là nhánh hết dốc lên của người đi bộ (dốc trong
     game gốc là đi hướng 9/10), nên sửa cùng lệch dốc, chưa làm.
+  - <a id="cánh-xuyên-nền"></a>**Cánh: giữ xuống để xuyên nền** (project đặt 05/12, **khác game gốc**): game gốc bay xuống dừng ở nền đầu
+    tiên (ô `(chân + d(8), cột giữa)` là đất không phải thang thì `f(0)`, ở trên) và đứng trên đất bấm xuống thì đứng yên, nên không xuống
+    dưới một bục được bằng cánh. Remake: đeo cánh đứng trên nền mà giữ **chỉ** xuống đủ `PhysicsSpec.FlyPassHoldTicks` (8 tick, 0,32 s) thì
+    bay xuyên khối nền ở cột giữa (`PlatformBody.PassUntil`: các hàng đất liền nhau, không tính thang); đã bắt đầu thì đi hết khối dù nhả cần
+    (khỏi lơ lửng giữa đất), rồi bay như thường: còn giữ xuống thì xuống tới nền sau và đáp, giữ tiếp đủ 8 tick lại xuyên. Khối nền chạm đáy
+    bản đồ thì không xuyên. Bay xuống chạm nền vẫn đáp ngay như game gốc; chạm xuống ngắn vẫn đứng yên. Server không phải đổi
+    (`movement::check_winged` chỉ kẹp biên và tốc độ). Test `Winged_hero_holding_down_on_a_platform_flies_through_it`; ca native
+    `c_fly_down_land` chỉ so tới tick giữ thứ 7.
   - **Cờ lên `sqcf.e[0]` và nhảy chéo**: bấm lên (hoặc nút nhảy) đặt cờ, nhả xoá cờ (`sqcf.a(int)` 0x93d550), nhấn xuống cũng xoá
     (0x93c3b0), nhảy xoá cờ (lời gọi ở 0x8f54fc, về 0x8f5500; từ chạy 0x90a7f4); bám thang **không** xoá (sửa vòng 6: ghi chép trước ghi
     “nhảy hoặc bám thang”, sai; [cờ phím](#cờ-phím)); trên không phím trái/phải vẫn đẩy `m.a` (`sqcf.a(sqlp, sqno, sqss, sqt)` 0x933078: `m.a += b[4|8]·i`), nên lên + trái/phải là nhảy chéo. Lỗi của Unity (30/11): cờ nhảy chỉ sống trong khung hình được bấm; ở 60 khung/s hơn nửa số khung không có tick 40 ms nên lần bấm bị mất, nhảy và nhảy chéo lúc được lúc không. Nay cờ giữ tới tick sau như `sqcf.e[0]`. Sửa vòng 4 (02/12): nhả lên thì bỏ chốt **trước** tick, vì nhả `sqcf.a(int)` chạy trước tick `sqcf.a(sqfk, sqt)` và xoá `e[0]` ở 0x93e2ac; lần bấm ngắn hơn một tick vẫn nhảy nhờ đệm `sqcf.l` (nhấn gọi `sqmi.a()` ở 0x93cdbc, b = 6), nhưng không bay ([cờ lên khi bay](#cờ-lên-khi-bay)). Chế độ 4 nút của HUD chỉ giữ một hướng một lúc (`HudControls`, chưa sửa vì không thuộc phần này), nên chưa giữ được lên + phải cùng lúc ở chế độ đó; game thì mỗi nút là một phím riêng. [Đo code; phần HUD là quan sát code Unity]

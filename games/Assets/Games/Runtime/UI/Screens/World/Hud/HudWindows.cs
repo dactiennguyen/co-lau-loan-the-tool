@@ -212,7 +212,7 @@ namespace Games.UI.Screens
         /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>
         internal SmithBench SmithBench => _smith.Bench;
         /// <summary>Dữ liệu túi / tiền vừa đổi (server): vẽ lại cửa sổ Pháp sư nếu đang mở.</summary>
-        public void RefreshSmith() => _smith.Refresh();
+        public void RefreshSmith() => _smith.ServerUpdated();
         public void Titles() => _titles.Open();
         public void Todo(string title) => _todo.Open(title);
         public void TopUp() => _topUp.Open();

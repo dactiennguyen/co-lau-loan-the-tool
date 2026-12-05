@@ -18,7 +18,7 @@ namespace Games.EditorTools
             "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-worn-repair",
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-notice-2", "mock-notice-long", "mock-friends-delete", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
-            "mock-market-sell", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
+            "mock-market-sell", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
             "mock-whisper",
         };
@@ -203,9 +203,14 @@ namespace Games.EditorTools
                     break;
                 case "mock-market-raoban":
                 case "mock-market-raoban-one":
+                case "mock-market-sell-info":
+                    // Chạm món ở tab Bán: bảng chi tiết với nút Chọn (game gốc, 14-npc.md CT1), Chọn mở hộp Rao bán.
                     hud.Open("market-sell");
                     await Task.Delay(100);
-                    ClickDeep(FindDeep(root, "BagGrid"), name == "mock-market-raoban" ? "Item 4" : "Item 12");
+                    ClickDeep(FindDeep(root, "BagGrid"), name == "mock-market-raoban-one" ? "Item 12" : "Item 4");
+                    if (name == "mock-market-sell-info") break;
+                    await Task.Delay(100);
+                    ClickDeep(FindDeep(root, "ItemInfo"), Games.Core.Text.L.T("common.button.choose"));
                     break;
                 case "mock-self-focus":
                 case "mock-self-focus-worn":

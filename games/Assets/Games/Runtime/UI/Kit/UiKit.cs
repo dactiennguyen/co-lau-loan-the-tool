@@ -462,14 +462,39 @@ namespace Games.UI
             bool portrait = StageMode.Portrait;
             // Khi vừa đổi hướng, Screen có thể còn kích thước cũ một hai khung hình: lấy theo hướng đã chọn.
             if (portrait != s.y > s.x) s = new Vector2Int(s.y, s.x);
+            else if (ScreenOverride == null && Insets() is (float top, float bottom)) s.y = Mathf.Max(1, Mathf.RoundToInt(s.y - top - bottom));
             return Of(s.x, s.y, portrait);
         }
 
-        public static float CanvasHeight() => Current().h * HudStageSpec.Scale;
+        /// <summary>
+        /// Phần trên (tai thỏ, Dynamic Island) và dưới (thanh home) phải chừa khi chơi dọc, theo điểm ảnh (<c>Screen.safeArea</c>): vùng game
+        /// là phần giữa, như vùng game 1080×2307 Android tự cắt trên máy đo. iOS vẽ cả dưới tai thỏ nên không chừa thì cả khung bị kéo lên.
+        /// null khi chơi ngang (lề hai bên lo riêng bằng <see cref="SafeInset"/>), khi mock, hay khi màn chưa xoay xong.
+        /// </summary>
+        public static (float top, float bottom)? Insets()
+        {
+            if (ScreenOverride != null || !StageMode.Portrait || Screen.height <= Screen.width) return null;
+            Rect safe = Screen.safeArea;
+            float top = Mathf.Max(0, Screen.height - safe.yMax), bottom = Mathf.Max(0, safe.yMin);
+            if (top <= 0 && bottom <= 0 || top + bottom >= Screen.height / 2f) return null;
+            return (top, bottom);
+        }
+
+        /// <summary>Chiều cao vùng game theo điểm ảnh (cả màn khi không chừa).</summary>
+        public static float AreaPixels() => Insets() is (float top, float bottom) ? Screen.height - top - bottom : Screen.height;
+
+        /// <summary>
+        /// Chiều cao canvas: vùng game cao đúng <c>stage h × Scale</c>, phần chừa trên dưới cộng thêm theo cùng tỉ lệ (nền vẫn phủ cả màn).
+        /// </summary>
+        public static float CanvasHeight()
+        {
+            float h = Current().h * HudStageSpec.Scale;
+            return Insets() != null ? h * Screen.height / AreaPixels() : h;
+        }
 
         /// <summary>Lề an toàn (tai thỏ) lớn hơn của hai bên, theo đơn vị sân khấu.</summary>
         public static float SafeInset() =>
-            Screen.height > 0 ? Mathf.Max(Screen.safeArea.xMin, Screen.width - Screen.safeArea.xMax) * Current().h / Screen.height : 0;
+            Screen.height > 0 ? Mathf.Max(Screen.safeArea.xMin, Screen.width - Screen.safeArea.xMax) * Current().h / AreaPixels() : 0;
     }
 
     /// <summary>
@@ -550,5 +575,30 @@ namespace Games.UI
         }
 
         void Update() => Apply();
+    }
+
+    /// <summary>
+    /// Đặt nút gốc các màn (<c>Screens</c>) vào vùng game của <see cref="StageSize.Insets"/>: chơi dọc chừa tai thỏ trên và thanh home dưới,
+    /// còn lại cả canvas. Chạy mỗi khung vì vùng an toàn đổi khi màn xoay xong.
+    /// </summary>
+    public sealed class SafeAreaFit : MonoBehaviour
+    {
+        RectTransform _rt, _canvas;
+
+        void Update()
+        {
+            if (_rt == null) _rt = (RectTransform)transform;
+            if (_canvas == null) _canvas = transform.parent as RectTransform;
+            if (_canvas == null || Screen.height <= 0) return;
+            float top = 0, bottom = 0;
+            if (StageSize.Insets() is (float t, float b))
+            {
+                float k = _canvas.rect.height / Screen.height;
+                (top, bottom) = (t * k, b * k);
+            }
+            Vector2 min = new Vector2(0, bottom), max = new Vector2(0, -top);
+            if (_rt.offsetMin != min) _rt.offsetMin = min;
+            if (_rt.offsetMax != max) _rt.offsetMax = max;
+        }
     }
 }

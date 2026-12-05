@@ -407,7 +407,13 @@ namespace Games.Dev
                 Quality = (Quality)quality,
                 Plus = plus,
                 Uuid = plus > 0 ? "mock-sale-" + id + "-" + seller : "",
-                TimeLeft = left
+                TimeLeft = left,
+                // Như gói MarketPage của server: trang bị mang độ bền và các dòng chỉ số (bảng it0: 5 tấn công, 6 phòng thủ, 8 chí mạng, 9 sinh lực).
+                Durability = d != null && d.durability > 0 ? d.durability : -1,
+                MaxDurability = d != null && d.durability > 0 ? d.durability : 0,
+                Stats = d != null && d.IsEquipment
+                    ? new List<KeyValuePair<int, int>> { new KeyValuePair<int, int>(5, 62 + 8 * plus), new KeyValuePair<int, int>(9, 58), new KeyValuePair<int, int>(8, 4) }
+                    : new List<KeyValuePair<int, int>>(),
             };
         }
 

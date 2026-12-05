@@ -113,7 +113,7 @@ namespace Games.UI.Screens
 
         static bool P => StageMode.Portrait;
 
-        static float LeftInset() => Screen.height > 0 ? Screen.safeArea.xMin * StageSize.Current().h / Screen.height : 0;
+        static float LeftInset() => Screen.height > 0 ? Screen.safeArea.xMin * StageSize.Current().h / StageSize.AreaPixels() : 0;
 
         public void Show(HudState s)
         {

@@ -20,6 +20,25 @@ namespace Games.Core.Map
 
         public int FlyDir;
 
+        /// <summary>Hàng đầu tiên dưới khối nền đang bay xuyên qua (−1: không xuyên); <see cref="_downHold"/> đếm tick giữ xuống trên nền.</summary>
+        int _passUntil = -1, _downHold;
+
+        /// <summary>
+        /// Hàng đầu tiên dưới khối nền ở cột giữa (các hàng đất liền nhau, không tính thang), chỉ khi dưới đó còn nền để đáp: không xuyên
+        /// xuống tận đáy bản đồ.
+        /// </summary>
+        // docs/app/events/06-map-mobs.md#cánh-xuyên-nền
+        int? PassUntil()
+        {
+            int col = Col(X), rows = (int)(_height / MapSpec.ClientTile);
+            bool Floor(int r) => Is(r, col, TileSpec.Ground) && !Is(r, col, TileSpec.Ladder);
+            int until = Row(Y + Server(PhysicsSpec.BelowProbe));
+            while (until < rows && Floor(until)) until++;
+            for (int r = until + 1; r < rows; r++)
+                if (Floor(r)) return until;
+            return null;
+        }
+
         bool GroundBelow()
         {
             int below = Row(Y + Server(PhysicsSpec.BelowProbe));
@@ -64,6 +83,19 @@ namespace Games.Core.Map
         void Fly(int dir, int vertical)
         {
             int k = (vertical < 0 ? PhysicsSpec.DirUp : vertical > 0 ? PhysicsSpec.DirDown : 0) | (dir < 0 ? PhysicsSpec.DirLeft : dir > 0 ? PhysicsSpec.DirRight : 0);
+            if (_passUntil >= 0)
+            {
+                // Đã bắt đầu xuyên thì đi hết khối nền dù nhả cần, khỏi lơ lửng giữa đất.
+                if (Row(Y + Server(PhysicsSpec.BelowProbe)) < _passUntil)
+                {
+                    FlyDir = PhysicsSpec.DirDown;
+                    Y = Math.Min(Y + RunSpeed, _height);
+                    Set(MoveState.Run);
+                    return;
+                }
+                _passUntil = -1;
+            }
+            if (k != PhysicsSpec.DirDown || State != MoveState.Stand) _downHold = 0;
             if (k == 0)
             {
                 FlyDir = 0;
@@ -73,6 +105,17 @@ namespace Games.Core.Map
             if (dir != 0) FacingRight = dir > 0;
             if (State == MoveState.Stand)
             {
+                if (k == PhysicsSpec.DirDown && GroundBelow())
+                {
+                    // Game gốc: chỉ bấm xuống trên đất thì đứng yên. Remake: giữ đủ lâu thì xuyên nền (khối nền chạm đáy bản đồ thì không).
+                    FlyDir = 0;
+                    if (++_downHold < PhysicsSpec.FlyPassHoldTicks || !(PassUntil() is int until)) return;
+                    _downHold = 0;
+                    _passUntil = until;
+                    _dirBits = FlyDir = PhysicsSpec.DirDown;
+                    Set(MoveState.Run);
+                    return;
+                }
                 int start = (k & PhysicsSpec.DirUp) != 0 ? PhysicsSpec.DirUp
                     : (k & PhysicsSpec.DirDown) != 0 && !GroundBelow() ? PhysicsSpec.DirDown
                     : k & (PhysicsSpec.DirLeft | PhysicsSpec.DirRight);

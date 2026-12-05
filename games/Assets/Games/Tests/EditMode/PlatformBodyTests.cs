@@ -357,6 +357,80 @@ namespace Games.Tests
             return MapLayout.ReadFile(System.IO.File.ReadAllBytes(f));
         }
 
+        // docs/app/events/06-map-mobs.md#cánh-xuyên-nền
+        [Test]
+        public void Winged_hero_holding_down_on_a_platform_flies_through_it()
+        {
+            MapLayout l = Map("M1");
+            bool Ground(int r, int c) => r >= 0 && r < l.rows && (l.Type(r, c) & TileSpec.Ground) != 0 && (l.Type(r, c) & TileSpec.Ladder) == 0;
+            // Bục mỏng một hàng, trên và dưới trống, dưới nữa có nền khác.
+            int row = -1, col = -1, lower = -1;
+            for (int c = 1; c < l.cols - 1 && row < 0; c++)
+                for (int r = 1; r < l.rows - 2 && row < 0; r++)
+                {
+                    if (!Ground(r, c) || !Ground(r, c - 1) || !Ground(r, c + 1) || Ground(r - 1, c) || Ground(r + 1, c)) continue;
+                    for (int r2 = r + 2; r2 < l.rows; r2++)
+                        if (Ground(r2, c))
+                        {
+                            (row, col, lower) = (r, c, r2);
+                            break;
+                        }
+                }
+            Assert.GreaterOrEqual(row, 0, "M1 có bục mỏng");
+            float tile = MapSpec.ClientTile;
+            PlatformBody Wing()
+            {
+                var b = PlatformBody.Spawn(l, col * tile + tile / 2, row * tile, MoveState.Stand);
+                b.SetLevel(33);
+                b.Flying = true;
+                return b;
+            }
+            int FeetRow(PlatformBody b) => (int)((b.Y + PlatformBody.Server(PhysicsSpec.BelowProbe)) / tile);
+
+            // Chạm xuống ngắn: đứng yên như game gốc.
+            PlatformBody tap = Wing();
+            for (int t = 0; t < PhysicsSpec.FlyPassHoldTicks - 1; t++) tap.Step(0, 1, false);
+            for (int t = 0; t < 10; t++) tap.Step(0, 0, false);
+            Assert.AreEqual((MoveState.Stand, row * tile), (tap.State, tap.Y));
+
+            // Giữ đủ lâu: xuyên bục, bay tiếp, tới nền dưới thì đáp.
+            PlatformBody hold = Wing();
+            for (int t = 0; t < PhysicsSpec.FlyPassHoldTicks - 1; t++)
+            {
+                hold.Step(0, 1, false);
+                Assert.AreEqual((MoveState.Stand, row * tile), (hold.State, hold.Y), "chưa đủ tick giữ (" + t + ")");
+            }
+            hold.Step(0, 1, false);
+            Assert.AreEqual(MoveState.Run, hold.State, "tick bắt đầu chỉ đổi trạng thái");
+            for (int t = 0; t < 400 && hold.State == MoveState.Run; t++) hold.Step(0, 1, false);
+            Assert.AreEqual(MoveState.Stand, hold.State);
+            Assert.AreEqual(lower, FeetRow(hold), "đáp ở nền dưới");
+
+            // Nhả cần giữa lúc xuyên: vẫn ra khỏi bục rồi lơ lửng ngay dưới.
+            PlatformBody let = Wing();
+            for (int t = 0; t < PhysicsSpec.FlyPassHoldTicks + 1; t++) let.Step(0, 1, false);
+            for (int t = 0; t < 20; t++) let.Step(0, 0, false);
+            Assert.AreEqual(MoveState.Stand, let.State);
+            Assert.AreEqual(row + 1, FeetRow(let), "không kẹt giữa bục");
+
+            // Nền thấp nhất của cột (dưới không còn nền để đáp): không xuyên xuống tận đáy bản đồ.
+            PlatformBody bottom = PlatformBody.Spawn(l, col * tile + tile / 2, lower * tile, MoveState.Stand);
+            bottom.SetLevel(33);
+            bottom.Flying = true;
+            bool more = false;
+            for (int r = lower + 1; r < l.rows; r++) more |= Ground(r, col);
+            if (!more)
+            {
+                for (int t = 0; t < 40; t++) bottom.Step(0, 1, false);
+                Assert.AreEqual((MoveState.Stand, lower * tile), (bottom.State, bottom.Y), "nền thấp nhất: không xuyên");
+            }
+
+            // Không cánh: giữ xuống trên bục không làm gì.
+            var plain = PlatformBody.Spawn(l, col * tile + tile / 2, row * tile, MoveState.Stand);
+            for (int t = 0; t < 30; t++) plain.Step(0, 1, false);
+            Assert.AreEqual((MoveState.Stand, row * tile), (plain.State, plain.Y));
+        }
+
         [Test]
         public void Winged_hero_keeps_falling_and_jumping()
         {
@@ -454,8 +528,10 @@ namespace Games.Tests
                 "0/2600,576 1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524"),
             new Case("c_fly_lr", "M7", 2600, 576, true, -1, "U U U L L L L R R R R - - -",
                 "1/2600,576 1/2600,563 1/2600,550 1/2600,550 1/2587,550 1/2574,550 1/2561,550 1/2561,550 1/2574,550 1/2587,550 1/2600,550 0/2600,550 0/2600,550 0/2600,550"),
-            new Case("c_fly_down_land", "M7", 2600, 576, true, -1, "U U U U D D D D D D D D D D D D D D",
-                "1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,550 1/2600,563 1/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576"),
+            // Bản đo giữ xuống 11 tick sau khi đáp (game gốc đứng yên); remake giữ đủ PhysicsSpec.FlyPassHoldTicks thì xuyên nền (project đặt,
+            // #cánh-xuyên-nền, test Winged_hero_holding_down_on_a_platform_flies_through_it), nên chỉ so tới tick giữ thứ 7.
+            new Case("c_fly_down_land", "M7", 2600, 576, true, -1, "U U U U D D D D D D D D D D",
+                "1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,550 1/2600,563 1/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576"),
             new Case("c_fly_ul_dl", "M7", 2600, 576, true, -1, "UL UL UL UL UL UL DL DL DL DL DL DL - - - -",
                 "1/2600,576 1/2587,563 1/2574,550 1/2561,537 1/2548,524 1/2535,511 1/2522,524 1/2509,537 1/2496,550 1/2483,563 1/2470,576 0/2470,576 0/2470,576 0/2470,576 0/2470,576 0/2470,576"),
             new Case("c_fly_land_tap", "M7", 2600, 576, false, 6, "U - - - - - - - - - - - - - - - - - - - - - - - - - - - - - U - - - - - - - - -",

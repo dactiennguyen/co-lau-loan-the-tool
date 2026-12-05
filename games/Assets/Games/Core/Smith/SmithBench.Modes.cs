@@ -36,6 +36,9 @@ namespace Games.Core.Smith
             public virtual string TabLabel => SmithSpec.TabFuse;
             public virtual bool WantsPreviewAfterResult => false;
 
+            /// <summary>Các món đã đặt ở lại cửa sổ sau kết quả <paramref name="r"/> (<see cref="SmithBench.AsksAfterResult"/>).</summary>
+            public virtual bool KeepsPlaced(SmithResult r) => false;
+
             /// <summary>Đặt món; trả lỗi, hay <see cref="SmithError.None"/> khi đã đặt (người gọi tăng <see cref="Version"/>).</summary>
             public abstract SmithError Put(SmithBench b, int slot, ItemStack bag, int qty);
 
@@ -215,6 +218,9 @@ namespace Games.Core.Smith
             }
 
             public override bool IsSpirit => true;
+
+            /// <summary>Khai Linh thành công: thú (đã +1) và chồng Khai Linh Đan vẫn ở đúng ô túi, để nguyên trong cửa sổ để nâng tiếp.</summary>
+            public override bool KeepsPlaced(SmithResult r) => Mode == SmithMode.SpiritOpen && r.Success;
 
             /// <summary>
             /// Vai của món: 0 thú cưng, 1 vật phẩm của việc (Khai Linh, Tẩy Linh), −1 không dùng được (trang bị khác, mọi món không phải

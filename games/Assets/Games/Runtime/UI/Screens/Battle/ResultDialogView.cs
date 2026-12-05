@@ -130,7 +130,7 @@ namespace Games.UI.Screens
         void Rule(int x, int y)
         {
             RectTransform rule = UiKit.Node(_root, "Rule");
-            float pixel = Screen.height > 0 ? StageSize.Current().h / (float)Screen.height : 1;
+            float pixel = Screen.height > 0 ? StageSize.Current().h / StageSize.AreaPixels() : 1;
             foreach (int[] seg in BattleResultSpec.Rule)
             {
                 (float x0, float y0, float w, float h) = ResultRule.Rect(seg, pixel);

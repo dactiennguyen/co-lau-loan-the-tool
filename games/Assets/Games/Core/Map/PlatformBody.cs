@@ -75,6 +75,8 @@ namespace Games.Core.Map
             _fallCount = 0;
             StateTicks = 0;
             State = MoveState.Stand;
+            _passUntil = -1;
+            _downHold = 0;
             if (Flying) return;
             float? s = Surface(X, Y - PhysicsSpec.Snap, Y + PhysicsSpec.Snap);
             if (s.HasValue) Y = PrevY = s.Value;

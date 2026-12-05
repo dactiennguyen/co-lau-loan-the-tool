@@ -15,7 +15,9 @@ namespace Games
             Image bg = UiKit.Image("Background", canvas.transform, UiKit.Theme.background, UiKit.Theme.backgroundSprite);
             UiKit.Stretch(bg.rectTransform);
             if (UiKit.Theme.backgroundSprite != null) bg.preserveAspect = false;
-            return UiKit.Stretch(UiKit.Node("Screens", canvas.transform));
+            RectTransform screens = UiKit.Stretch(UiKit.Node("Screens", canvas.transform));
+            screens.gameObject.AddComponent<SafeAreaFit>(); // chơi dọc: vùng game tránh tai thỏ và thanh home (iOS)
+            return screens;
         }
 
         static void EnsureCamera()

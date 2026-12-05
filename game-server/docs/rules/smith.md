@@ -191,6 +191,9 @@ Server trả SmithQuote / SmithResult với việc 6, 7, 8.
 **Client:** không viết sẵn mã món hay số của luật. Mở cửa sổ (và khi bỏ hết món) client gửi gói 118 việc 0 với 0 ô, server trả
 SmithQuote mang lời lúc trống theo `smith.spirit` đang chạy; ô thứ hai nhận mọi vật phẩm không phải trang bị, sai món thì lần hỏi
 giá trả "Vật phẩm không phù hợp".
+Khai Linh thành công thì thú và chồng Khai Linh Đan ở lại cửa sổ (project đặt, 05/12): bấm Kết hợp tiếp mà không phải đặt lại.
+Client hỏi giá ngay sau kết quả; còn nâng được thì giữ lời "thành công", đủ cấp hay thiếu đan thì thêm lời của server bên dưới. Hết đan
+(ô túi trống) thì đan tự ra khỏi cửa sổ (`SmithBench.SyncPlaced`). Tẩy Linh, Phóng sinh vẫn xoá cửa sổ sau kết quả.
 
 **Lưu trữ các lần Khai Linh:**
 - Các lần Khai Linh nằm trong mã bốc (`roll`) của thú: 8 lần × 4 bit, lần 1 ở bit thấp. Mỗi ô là vị trí trong `spirit.pool` + 1 (0 là chưa có).

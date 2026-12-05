@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Games.Core.Character;
 using Games.Core.Common;
@@ -191,6 +192,66 @@ namespace Games.Tests
             Assert.AreEqual(0, r.Grid.Count);
             r.Result(new SmithResult { Job = SmithJob.SpiritRelease, Success = true, Text = "Đã phóng sinh Thú cưng Slime" }, null);
             Assert.AreEqual("|2|Đã phóng sinh Thú cưng Slime", r.Text, "Linh thú hiện lời của server");
+        }
+
+        [Test]
+        public void Spirit_open_keeps_the_pet_and_pills_placed_for_the_next_press()
+        {
+            SmithBench o = Bench(SmithMode.SpiritOpen);
+            Assert.AreEqual(SmithError.None, o.Put(1, It(Slime, plus: 2), 1));
+            Assert.AreEqual(SmithError.None, o.Put(3, It(717, 5), 1));
+            o.Quote(new SmithQuote { Job = SmithJob.SpiritOpen, Ready = true, Text = "Khai Linh: Thú cưng Slime +2" });
+
+            // Thành công: thú (bản +3 server trả) và chồng đan ở lại đúng ô, gói gửi lại đúng hai ô; cửa sổ hỏi giá ngay.
+            o.Result(new SmithResult
+            {
+                Job = SmithJob.SpiritOpen, Success = true, Text = "Khai Linh thành công! Thú cưng Slime +3: thêm 3% phòng thủ",
+                Items = { new ItemRow { Slot = 1, ItemId = Slime, Quantity = 1, Plus = 3 } },
+            }, null);
+            Assert.IsTrue(o.AsksAfterResult);
+            Assert.AreEqual(2, o.Grid.Count);
+            Assert.IsTrue(o.Grid.TrueForAll(p => p.Role == SmithRole.Stone));
+            Assert.AreEqual(3, o.Grid.Find(p => p.Slot == 1).Item.Plus);
+            CollectionAssert.AreEqual(new[] { 1, 3 }, o.Request(true).Slots);
+            Assert.AreEqual(SmithError.NotEnough, o.StartCheck(), "chờ lần hỏi giá sau kết quả");
+
+            // Còn nâng được: giữ lời "thành công", nút sẵn sàng.
+            o.Quote(new SmithQuote { Job = SmithJob.SpiritOpen, Ready = true, Text = "Khai Linh: Thú cưng Slime +3" });
+            Assert.AreEqual("|2|Khai Linh thành công! Thú cưng Slime +3: thêm 3% phòng thủ", o.Text);
+            Assert.AreEqual(SmithError.None, o.StartCheck());
+
+            // Túi tới sau: chồng đan còn 4.
+            Func<int, ItemStack> bag = slot => slot == 1 ? It(Slime, plus: 3) : slot == 3 ? It(717, 4) : null;
+            Assert.IsFalse(o.SyncPlaced(bag));
+            Assert.AreEqual(4, o.Grid.Find(p => p.Slot == 3).Item.Quantity);
+
+            // Lần cuối (+8): server báo hết cấp, lời thêm bên dưới lời thành công.
+            o.Result(new SmithResult { Job = SmithJob.SpiritOpen, Success = true, Text = "Khai Linh thành công! Thú cưng Slime +8" }, null);
+            o.Quote(new SmithQuote { Job = SmithJob.SpiritOpen, Ready = false, Text = "Thú cưng Slime +8 đã đạt cấp tối đa (+8)" });
+            Assert.AreEqual("|2|Khai Linh thành công! Thú cưng Slime +8\n|0|Thú cưng Slime +8 đã đạt cấp tối đa (+8)", o.Text);
+            Assert.AreEqual(SmithError.NotEnough, o.StartCheck());
+            o.Quote(new SmithQuote { Job = SmithJob.SpiritOpen, Ready = false, Text = "lần hỏi thường" });
+            Assert.AreEqual("lần hỏi thường", o.Text, "chỉ một lần hỏi sau kết quả");
+            o.Result(new SmithResult { Job = SmithJob.SpiritOpen, Success = true, Text = "Khai Linh thành công!" }, null);
+            o.SkipAfterResult(); // gửi không được
+            o.Quote(new SmithQuote { Job = SmithJob.SpiritOpen, Ready = true, Text = "hỏi lại" });
+            Assert.AreEqual("hỏi lại", o.Text, "lần hỏi sau kết quả không gửi được thì lần sau là lần thường");
+
+            // Hết đan: ô túi trống thì bỏ đan ra, cửa sổ hỏi giá lại.
+            Assert.IsTrue(o.SyncPlaced(slot => slot == 1 ? It(Slime, plus: 3) : null));
+            Assert.AreEqual(1, o.Grid.Count);
+            Assert.AreEqual(Slime, o.Grid[0].Item.ItemId);
+
+            // Thất bại, Tẩy Linh, Phóng sinh: như trước, cửa sổ trống.
+            o.Result(new SmithResult { Job = SmithJob.SpiritOpen, Success = false, Text = "Cần 1 Khai Linh Đan" }, null);
+            Assert.IsFalse(o.AsksAfterResult);
+            Assert.AreEqual(0, o.Grid.Count);
+            SmithBench w = Bench(SmithMode.SpiritWash);
+            w.Put(1, It(Slime, plus: 3), 1);
+            w.Put(2, It(719, 2), 1);
+            w.Result(new SmithResult { Job = SmithJob.SpiritWash, Success = true }, null);
+            Assert.IsFalse(w.AsksAfterResult);
+            Assert.AreEqual(0, w.Grid.Count);
         }
 
         [Test]

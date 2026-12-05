@@ -24,6 +24,11 @@ namespace Games.Core.Map
         public const float GroundInset = 7;
         public const int GroundProbe = 5;
         public const int BelowProbe = 8;
+        /// <summary>
+        /// Đeo cánh đứng trên nền mà giữ xuống chừng này tick (0,32 s) thì bay xuyên xuống qua nền (project đặt 05/12, game gốc không có:
+        /// docs/app/events/06-map-mobs.md#cánh-xuyên-nền).
+        /// </summary>
+        public const int FlyPassHoldTicks = 8;
 
         public const int DirUp = 1, DirDown = 2, DirLeft = 4, DirRight = 8;
         public static readonly IReadOnlyList<int> FlyDirX = new int[] { 0, 0, 0, 0, -1, -1, -1, 0, 1, 1, 1 };

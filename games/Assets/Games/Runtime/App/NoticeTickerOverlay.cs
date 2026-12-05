@@ -151,7 +151,10 @@ namespace Games
             return (int)(canvas / HudStageSpec.Scale);
         }
 
+        // Vùng game đã chừa tai thỏ (StageSize.Insets, SafeAreaFit) thì không chừa lần nữa.
         static int SafeTop(int stageH) =>
-            Screen.height > 0 ? (int)System.Math.Floor((Screen.height - Screen.safeArea.yMax) * stageH / Screen.height + 0.5) : 0; // Java Math.round (squ.d)
+            Screen.height > 0 && StageSize.Insets() == null
+                ? (int)System.Math.Floor((Screen.height - Screen.safeArea.yMax) * stageH / Screen.height + 0.5) // Java Math.round (squ.d)
+                : 0;
     }
 }

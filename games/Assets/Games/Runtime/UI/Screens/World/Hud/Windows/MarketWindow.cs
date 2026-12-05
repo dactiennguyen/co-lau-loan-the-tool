@@ -261,8 +261,23 @@ namespace Games.UI.Screens
                 int slot = i;
                 // Món khoá: server từ chối bằng Notice "Vật phẩm không thể rao bán!" (bản 1.1.x báo ngay trên máy ở nút Chọn; hộp Rao bán
                 // com.g.e.sqee của bản mới có kiểm trước không thì chưa đo).
-                ItemSlot(grid, "Item " + i, it, x, y, cell, () => SellDialog(s, slot));
+                ItemSlot(grid, "Item " + i, it, x, y, cell, () => SellInfo(s, slot));
             }
+        }
+
+        /// <summary>
+        /// Chạm món ở tab Bán: bảng chi tiết món (chỉ số, dòng kích hệ) với nút Chọn mở hộp Rao bán, như game gốc
+        /// (docs/app/events/14-npc.md CT1: "Chạm một món trong túi mở bảng chi tiết với nút Chọn").
+        /// </summary>
+        void SellInfo(HudState s, int slot)
+        {
+            ItemStack it = slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
+            if (it == null) return;
+            var buttons = new List<(string, Action)>
+            {
+                (L.T("common.button.choose"), () => { Host.ClosePopupNamed(ItemInfoWindow.PopupName); SellDialog(s, slot); }),
+            };
+            Host.ItemInfo(it, -1, slot, buttons);
         }
 
         internal static int SellSlots(int open) => SellSlots(open, MarketSpec.Sell.Cols);

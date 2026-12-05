@@ -163,6 +163,8 @@ namespace Games.UI.Screens
             public readonly Text[] Money = new Text[3];
             public readonly List<(int kind, HudRun run)> Worn = new List<(int, HudRun)>();
             public readonly List<(int slot, HudRun run)> Bag = new List<(int, HudRun)>();
+            /// <summary>Nội dung cuộn của lưới túi (giữ chỗ cuộn khi dựng lại).</summary>
+            public RectTransform BagContent;
             /// <summary>Ô đang có dấu chọn (bấm gần nhất), −1 khi chưa bấm.</summary>
             public int EquipFocusKind = -1, BagFocusSlot = -1;
             public Image[] Tabs = Array.Empty<Image>();
@@ -207,6 +209,9 @@ namespace Games.UI.Screens
             CharacterRecord c = Hud.Character;
             HudState s = Hud.State;
             bool portrait = StageMode.Portrait;
+            // Dựng lại ngay trên thẻ Trang bị (vứt, dùng, mặc, mở, sửa một món; Sắp xếp; dữ liệu server đổi khung): giữ chỗ cuộn túi,
+            // khỏi phải kéo lại tới món đang làm. Mở mới từ menu thì túi từ đầu.
+            float? bagScroll = Tab == 0 && tab == 0 && _view?.BagContent != null ? _view.BagContent.anchoredPosition.y : (float?)null;
             RectTransform f;
             if (portrait)
             {
@@ -295,6 +300,15 @@ namespace Games.UI.Screens
             StatsPage(pages[1], s, v);
             enterSkills = SkillsPage(pages[SkillsTab], s, v);
             for (int j = 0; j < names.Length; j++) pages[j].gameObject.SetActive(j == tab);
+            if (bagScroll is float y) KeepBagScroll(v.BagContent, y);
+        }
+
+        /// <summary>Đặt lại chỗ cuộn túi <paramref name="y"/> (điểm ảnh, 0 = đầu), kẹp trong khoảng cuộn được của lưới mới.</summary>
+        static void KeepBagScroll(RectTransform content, float y)
+        {
+            if (content == null || !(content.parent is RectTransform view)) return;
+            float max = Mathf.Max(0, content.sizeDelta.y - view.rect.height);
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Clamp(y, 0, max));
         }
 
         SkillFocus _bagFocus, _equipFocus;
@@ -468,6 +482,7 @@ namespace Games.UI.Screens
             float cell = p ? SelfPortrait.Equip.Size : SelfSpec.Bag.Cell, step = p ? SelfPortrait.Equip.Step : SelfSpec.Bag.Step;
             int cols = p ? SelfPortrait.Bag.Cols : SelfSpec.Bag.Cols;
             RectTransform grid = Scroll(page, "BagGrid", viewX, viewY, viewW, viewH, out _);
+            v.BagContent = grid;
             float x0 = (p ? SelfPortrait.Bag.X : SelfSpec.Bag.X) - viewX, y0 = (p ? SelfPortrait.Bag.Y : SelfSpec.Bag.Y) - viewY;
             int rows = ItemSlotRules.Rows(s.Items.BagOpen, cols);
             float contentH = Mathf.Max(viewH, y0 + step * rows);

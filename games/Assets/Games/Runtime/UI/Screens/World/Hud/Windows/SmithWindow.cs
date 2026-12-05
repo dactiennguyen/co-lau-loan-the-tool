@@ -60,10 +60,21 @@ namespace Games.UI.Screens
             if (_smith.AsksWhenEmpty) service?.Send(_smith.Request(false));
         }
 
-        /// <summary>Dữ liệu túi / tiền vừa đổi (server): vẽ lại cửa sổ Pháp sư nếu đang mở.</summary>
+        /// <summary>Vẽ lại cửa sổ Pháp sư nếu đang mở.</summary>
         public void Refresh()
         {
             if (Current == SmithName) DrawSmith();
+        }
+
+        /// <summary>
+        /// Dữ liệu túi / tiền vừa đổi (server, tới sau kết quả): món đang đặt ở cửa sổ Linh thú lấy lại số theo túi; món không còn ở ô túi
+        /// thì bỏ ra và hỏi giá lại (<see cref="SmithBench.SyncPlaced"/>). Rồi vẽ lại.
+        /// </summary>
+        public void ServerUpdated()
+        {
+            if (Current != SmithName) return;
+            if (_smith != null && _smith.SyncPlaced(SmithBagItem)) SmithAsk();
+            DrawSmith();
         }
 
         /// <summary>Đóng (nút, chạm ngoài, mở cửa sổ khác) hay HUD bị huỷ: gỡ nghe dịch vụ, đóng hộp chờ.</summary>
@@ -419,6 +430,8 @@ namespace Games.UI.Screens
                 _smith.QuietNextQuote();
                 _smithService.Send(_smith.Request(false));
             }
+            // Khai Linh: thú và đan ở lại, hỏi còn nâng tiếp được không.
+            if (_smith.AsksAfterResult && _smithService?.Send(_smith.Request(false)) != true) _smith.SkipAfterResult();
             Hud.Refresh(); // Offline: tiền trên HUD (Online: gói nhân vật của server)
             Refresh();
         }
