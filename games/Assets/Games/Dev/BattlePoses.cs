@@ -163,6 +163,20 @@ namespace Games.Dev
             s.Controller.ApplyUnits(r);
         }
 
+        /// <summary>Một đòn làm bên <paramref name="side"/> về 0 rồi sống lại với 30% HP (cờ hồi sinh của gói, giao thức 7).</summary>
+        public static void Revive(BattleScreen s, int side)
+        {
+            BattleStart start = s.Controller.Start;
+            Fighter target = start.Side(side), actor = start.Side(1 - side);
+            var r = new MoveResult { Side = 1 - side };
+            r.Units.Add(new UnitChange(actor.Id, target.Hp, actor.Hp, UnitChange.Same, UnitChange.Same));
+            r.Units.Add(new UnitChange(target.Id, UnitChange.Same, Math.Max(1, target.HpMax * 30 / 100), UnitChange.Same, UnitChange.Same)
+            {
+                Revive = true,
+            });
+            s.Controller.ApplyUnits(r);
+        }
+
         public static void Skills(BattleScreen s, int mana)
         {
             s.Controller.Start.Player.Mana = mana;

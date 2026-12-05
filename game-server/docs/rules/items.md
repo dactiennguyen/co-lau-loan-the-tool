@@ -221,7 +221,9 @@ thúc bằng **chỉ số món**:
   | `hp` Sinh lực | 9 | # sinh lực |
   | `accuracy` Chính xác | 16 | # chính xác |
 
-  Cả 10 chỉ số của server đều có mã trong `it0`. Mã 10–15 và 17–30 của `it0` (% hấp thu, % xuyên giáp…) server chưa có.
+  Cả 10 chỉ số của server đều có mã trong `it0`. Các dòng % của thú cưng và cánh cũng theo `it0`: `absorb` 10 (#% hấp thu
+  sát thương), `pierce` 11, `block` 12, `revive` 13 (#% hồi sinh, chỉ cánh), `attack_pct` 14, `hp_pct` 15, `exp_pct` 17,
+  `defense_pct` 18, `normal_vs_mob` 21, `skill_vs_mob` 22 (`gear::Stat::code`).
 - Bố cục khác game gốc ở độ rộng (`u8` mã, `u32` giá trị thay cho `i32`, `i32`) và chỗ đặt (cuối bản ghi của project). Client
   giao thức 2 (game-v0.1.36 trở về trước) đọc lệch byte, nên server từ chối ngay ở Hello: "Phiên bản game đã cũ, vui lòng
   cập nhật bản mới". Bản đã phát hành hiện hộp "không kết nối được" với nút Thử lại (không hiện lý do).
@@ -246,14 +248,16 @@ trong `[gear]` của `world.toml`.
   bao giờ thành bộ, kể cả đủ 6 món cùng một hệ: game gốc chỉ đếm món có hệ bằng hệ nhân vật (`sqc.a(sqr, w, h)`
   0x1e848ec, chỉ loại mẫu 0, 1, 2, 3, 8, 9, [inventory.md](../../../docs/app/inventory.md)) [sửa 05/12: trước đó server
   tính bộ của bất kỳ hệ nào]. Nhiều bậc thì
-  lấy bậc cao nhất đạt được, không cộng dồn. Mặc định trong code (`GearRules::default`, giống `world.toml`) hai bậc: 4 món +8% tấn công, +8% HP; 6 món +15%, +15%; đều từ phẩm chất Quý.
+  **cộng mọi bậc đã đạt** (`gear::set_percent`). Mặc định trong code (`GearRules::default`, giống `world.toml`) hai bậc: 4 món +8% tấn công, +8% HP; 6 món thêm +4%, +4% (đủ 6 món: tổng +12%, +12%); đều từ phẩm chất Quý.
   - Số 4 món, 8% và 8% theo Cẩm nang ("Đủ 4 món cùng hệ thì được thêm +8% tấn công và +8% sinh lực").
   - **Chỉ từ Quý** là [Đoán] để khớp số đo: một nhân vật Lôi cấp 121 mặc 6 món Lôi phẩm Hiếm có Tấn công 655, P.Thủ
     444, Chính xác 1.845, Né tránh 922, HP 1.003, khớp đúng công thức **không** thưởng gì [Đo MN1, 30/11; test
     `a_high_level_lightning_character_matches_the_game_and_gets_no_bonus_from_rare_gear`], và mọi bản ghi đồ Hiếm có
     y = z = 0.
-  - Bậc 6 món (`B`, `C` của bản ghi, m = 6): chưa thấy số trên đồ thật; **suy luận 04/12** (người dùng nhờ): 6 món
-    cùng hệ +15% tấn công, +15% sinh lực, từ Quý, thay bậc 4 (lấy bậc cao nhất). Sửa `[[gear.sets]]` `need = 6` khi đo được.
+  - Bậc 6 món (`B`, `C` của bản ghi, m = 6) [Đo 05/12, `captures/bxh-info-0512/13-item2-scroll.png`: Áo Tử Thần +15
+    Sử Thi, "Bộ cùng hệ (6/6)", "Đủ 4 món: +8% tấn công, +8% sinh lực", "Đủ 6 món: thêm +4% tấn công, +4% sinh lực",
+    cả hai dòng sáng]: chữ "thêm" nên bậc 6 cộng dồn lên bậc 4. Trước 05/12 remake để +15%/+15% thay bậc 4 (suy luận 04/12).
+    Client Online vẽ bậc sau bậc đầu là "Đủ k món: thêm …" và sáng mọi bậc có số món ≤ bậc đang chạy.
 - **Gói GearBonus** (152) đi ngay sau ItemDetail: % đúng hệ của món và món có cùng hệ nhân vật không; bậc bộ thấp nhất
   món đó tính vào (số món, % tấn công, % HP), số món cùng hệ nhân vật đang mặc, bộ có đang chạy cho món này không (món
   khác hệ nhân vật: luôn không); rồi mọi bậc món tính vào (số món, % tấn công, % HP, số món cùng hệ nhân vật đủ phẩm chất
@@ -367,13 +371,28 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
 - Cấp 101, độ bền 300, cả hai giới (`gender` 2), như bảng vật phẩm của game (test `items_are_the_original_games`).
   `equip.graphic` bắt buộc khác 0 ở ô cánh: người khác vẽ `.fx` `graphic + 99` sau lưng, và client cho bay khi có cánh
   (server nhận chỗ bay theo [movement](movement.md#bay-bằng-cánh)).
-- ❓ Chỉ số cộng: Cẩm nang ghi cánh có cản đòn (chỉ đỡ đòn thường) và hồi sinh (1 lần mỗi trận, sống lại 30% máu), nhưng chưa
-  bắt được bản ghi nào của món loại 4 nên chưa biết số: không cộng gì.
+- **Chỉ số: 3 dòng** (`[gear.wing]`, `gear::wing_lines`). Ảnh cánh game gốc (05/12: Cánh Tiên +10 hai cái, Cánh Quỷ +11,
+  +12) [Đo ảnh]: món nào cũng 3 dòng, lấy trong 6 loại + sinh lực, + sức tấn công, + hấp thu sát thương, + đánh xuyên giáp,
+  + cản đòn, + hồi sinh; Tiên và Quỷ cùng bộ dòng; không hệ; tổng 3 dòng 37, 34, 41, 45, dòng lớn 15–19%, dòng nhỏ 5–10%.
+  Luật dưới là **project đặt** cho khớp các ảnh đó (người dùng chốt 05/12):
+  - Món sinh ra (chế tạo, rơi, cửa hàng, rương, quà) có mã bốc riêng; bốc 3 dòng khác nhau. Gốc: sinh lực, sức tấn công,
+    hấp thu 5–10%; xuyên giáp, cản đòn, hồi sinh 1–5%. Không nhân phẩm chất.
+  - Mỗi cấp cường hoá (+1…+16) cộng 1–3% vào **một** dòng bốc ngẫu nhiên trong 3 dòng (trung bình +2%/cấp). Trần mỗi
+    dòng: dòng lớn 25%, dòng nhỏ 20%; dòng đã chạm trần thì lần đó cộng vào dòng khác.
+  - Mọi số bốc theo mã bốc của món, cấp +n là phần đầu của +n+1: nâng thất bại rớt về mốc (+4, +8, +12, +14) thì các
+    dòng về đúng số của cấp đó.
+  - Cánh mã 0 (có từ trước, hay nhận từ nguồn không bốc chỉ số) được bốc mã mới lúc vào túi (`items::add_grants`) hay lúc
+    vào game (`items::normalize`), giữ cấp + (`gear::ensure_roll`).
+  - Giả lập 200.000 cánh: tổng 3 dòng trung bình 36% ở +10, 40% ở +12, 48% ở +16; hấp thu trung bình 18% ở +16
+    (1% cánh tốt nhất ≥ 29%).
+- Không hệ: không dòng "Đúng hệ", không tính vào bộ cùng hệ (`gear::has_element_part`), Đổi hệ không nhận.
+- Tác dụng trong trận như dòng % của thú cưng ([battle.md](battle.md#chỉ-số-của-thú-cưng)); hồi sinh:
+  [battle.md](battle.md#hồi-sinh).
 - ❓ Mòn trong trận: cánh chỉ mất 1 độ bền cơ bản mỗi trận, không có phần mòn thêm theo lượt quái như các ô khác
   (`roll_wear` chỉ có 6 ô); game gốc chưa đo.
 - Sửa chữa tốn 5 búa (`hammers = 5`, `g` của bảng vật phẩm; popup "Cần 5 búa để sửa chữa"), như mục [Độ bền](#độ-bền).
-- Thợ Rèn chưa nhận cánh ("Vật phẩm không phù hợp", `smith::SMITH_REFUSES`): game gốc nâng cánh tới +16 nhưng phí, đá cần và
-  giá trị Tách đá của cánh chưa đo. Chợ trời xếp vào "Vật Phẩm Khác".
+- Pháp sư nâng cánh tới +16 [Cẩm nang] **như Áo cùng cấp 101**: phí, Lượng, đá cần, tỉ lệ, rớt mốc, bùa bảo vệ, Tách đá
+  theo cột áo ([smith.md](smith.md#chung)); số riêng của cánh chưa đo (project đặt). Chợ trời xếp vào "Vật Phẩm Khác".
 
 <a id="hào-quang"></a>
 

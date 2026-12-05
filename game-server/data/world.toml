@@ -780,6 +780,7 @@ lose_exp_mul = 0.615    # và mất round(0,615 × cấp^1,36) EXP: cấp 15 m�
 lose_exp_pow = 1.36
 mob_skill_chance = 0.5   # quái có kỹ năng đủ nội lực thì dùng ở 50% số lượt (game gốc, mọi cấp, cả boss)
 mob_skill_level = 1      # cấp kỹ năng của quái: game gốc quái cấp 7–105 đều đánh 3W + 11 (kỹ năng gốc cấp 1)
+revive_hp_percent = 30   # dòng hồi sinh của cánh: HP về 0 thì bốc x%, trúng thì sống lại với 30% HP tối đa, 1 lần mỗi trận (Cẩm nang)
 
 # Nhiệm vụ hằng ngày như game gốc (docs/app/events/14-npc.md#nhiệm-vụ-hàng-ngày): nhận ở Hương Lão Trần Bá (102),
 # tối đa 3 lượt mỗi ngày (hủy vẫn tính lượt), sang ngày mới lúc 0 giờ giờ Việt Nam; làm xong về Hương Lão chọn
@@ -2435,7 +2436,6 @@ map = 9
 x = 3536
 y = 512
 
-# M15 Cổng Luyện Ngục: lưới 33 × 20 ô của s2c/11.
 # M16 Thiên Môn: game gốc chưa mở (không có lưới, không có art). Bản làm lại vẽ mới (design/map-art/m16_ai.py,
 # docs/remake/map-art.md mục 4): lưới 150 × 30 ô, tileset 18, nền 10057 / 10058. Chưa có quái, NPC (người dùng 05/12).
 [[map]]
@@ -2452,6 +2452,7 @@ name = "Mẫu Sơn"
 width = 4800
 height = 960
 
+# M15 Cổng Luyện Ngục: lưới 33 × 20 ô của s2c/11.
 [[map]]
 id = 15
 name = "Cổng Luyện Ngục"
@@ -11328,7 +11329,6 @@ x = 32
 y = 656
 kind = "world_map"
 
-# Cổng ra của Luyện Ngục 5, 6 (vòng xoáy 21, 22 "Cổng Luyện Ngục" của s2c/11): game gốc trả "Không thể chuyển khu vực" và
 # Thiên Môn (bản làm lại): biển ở mép trái, trên mặt đất hàng 26 (y = hàng · 32 − 16 như các biển khác).
 [[portal]]
 id = 1616
@@ -11347,6 +11347,7 @@ x = 32
 y = 816
 kind = "world_map"
 
+# Cổng ra của Luyện Ngục 5, 6 (vòng xoáy 21, 22 "Cổng Luyện Ngục" của s2c/11): game gốc trả "Không thể chuyển khu vực" và
 # s2c/1274 không có cạnh nào ra từ hai bản đồ này; muốn về phải dùng Bản đồ thế giới (MT1, MP1, HB1).
 [[portal]]
 id = 2122
@@ -12660,36 +12661,36 @@ name = "Nhẫn Thần Long"
 equip = { slot = "ring", level = 101, attack = 22, crit = 2, hp = 417, durability = 300, hammers = 5 }
 
 # Cánh: ô wing (ô 4 của game gốc, sqp.a(sqcc, int) 0x30a067c lấy J[loại]), cấp 101, độ bền 300, cả hai giới, graphic
-# như data/items.json (docs/rules/items.md#cánh). Chỉ số cộng (cản đòn, hồi sinh) chưa đo: không cộng gì.
+# như data/items.json (docs/rules/items.md#cánh). Chỉ số: 3 dòng bốc theo [gear.wing] (cuối phần chỉ số riêng từng món).
 [[item]]
 id = 393
 name = "Cánh Tiên"
-equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300, hammers = 5 }
+equip = { slot = "wing", level = 101, graphic = 130000, durability = 300, hammers = 5 }
 
 [[item]]
 id = 394
 name = "Cánh Tiên cấp 2"
-equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300, hammers = 5 }
+equip = { slot = "wing", level = 101, graphic = 130000, durability = 300, hammers = 5 }
 
 [[item]]
 id = 395
 name = "Cánh Tiên cấp 3"
-equip = { slot = "wing", level = 101, graphic = 130000, fixed = true, durability = 300, hammers = 5 }
+equip = { slot = "wing", level = 101, graphic = 130000, durability = 300, hammers = 5 }
 
 [[item]]
 id = 396
 name = "Cánh Quỷ"
-equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300, hammers = 5 }
+equip = { slot = "wing", level = 101, graphic = 130100, durability = 300, hammers = 5 }
 
 [[item]]
 id = 397
 name = "Cánh Quỷ cấp 2"
-equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300, hammers = 5 }
+equip = { slot = "wing", level = 101, graphic = 130100, durability = 300, hammers = 5 }
 
 [[item]]
 id = 398
 name = "Cánh Quỷ cấp 3"
-equip = { slot = "wing", level = 101, graphic = 130100, fixed = true, durability = 300, hammers = 5 }
+equip = { slot = "wing", level = 101, graphic = 130100, durability = 300, hammers = 5 }
 
 [[item]]
 id = 399
@@ -13336,12 +13337,12 @@ attack_percent = 8
 hp_percent = 8
 min_quality = 2
 
-# Bậc 6 món: game gốc có trường bậc thứ hai (m = 6, `B`, `C` trong bản ghi món) nhưng chưa thấy số; suy luận 04/12: đủ
-# 6 món cùng hệ +15% tấn công, +15% sinh lực (thay bậc 4, không cộng dồn).
+# Bậc 6 món (m = 6, `B`, `C` trong bản ghi món) [Đo 05/12, Áo Tử Thần +15 Sử Thi, Bộ cùng hệ (6/6)]: "Đủ 6 món: thêm +4%
+# tấn công, +4% sinh lực", cộng dồn lên bậc 4 (đủ 6 món: tổng +12%, +12%).
 [[gear.sets]]
 need = 6
-attack_percent = 15
-hp_percent = 15
+attack_percent = 4
+hp_percent = 4
 min_quality = 2
 
 [[gear.kinds]]
@@ -13825,4 +13826,21 @@ stat = "crit"
 add = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12]
 
 # ---- Chỉ số riêng từng món: hết ----
+
+# Chỉ số cánh (crates/core/src/gear wing_lines, docs/rules/items.md#cánh). Ảnh cánh game gốc (05/12, Tiên +10 hai cái,
+# Quỷ +11, +12): món nào cũng 3 dòng trong 6 loại dưới, Tiên và Quỷ cùng bộ, không hệ; tổng 3 dòng 37, 34, 41, 45; dòng
+# lớn 15–19%, dòng nhỏ 5–10% [Đo ảnh]. Khoảng gốc, bước mỗi cấp và trần là project đặt cho khớp ảnh: mỗi lần nâng thành
+# công +1–3% vào 1 dòng ngẫu nhiên (trung bình +2), dòng chạm trần thì lần nâng đó vào dòng khác. Rớt cấp khi nâng thất
+# bại thì các dòng về đúng số của cấp đó (bốc theo mã bốc của món). Không nhân phẩm chất.
+[gear.wing]
+lines = 3
+step = [1, 3]
+pool = [
+  { stat = "hp_pct", min = 5, max = 10, cap = 25 },       # + sinh lực
+  { stat = "attack_pct", min = 5, max = 10, cap = 25 },   # + sức tấn công
+  { stat = "absorb", min = 5, max = 10, cap = 25 },       # + hấp thu sát thương
+  { stat = "pierce", min = 1, max = 5, cap = 20 },        # + đánh xuyên giáp
+  { stat = "block", min = 1, max = 5, cap = 20 },         # + cản đòn
+  { stat = "revive", min = 1, max = 5, cap = 20 },        # + hồi sinh (battle.revive_hp_percent)
+]
 

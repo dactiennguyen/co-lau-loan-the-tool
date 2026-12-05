@@ -135,6 +135,8 @@ pub struct BattleRules {
     /// Trận tính giờ: giây giữa hai đòn của quái, bốc đều từ số đầu tới số sau (game gốc: Sơn Tặc 25–31 s, Bạch Hổ
     /// 30–31 s; docs/rules/battle.md#trận-tính-giờ).
     pub timed_blow_secs: (u8, u8),
+    /// % HP tối đa khi hồi sinh (dòng hồi sinh của cánh): docs/rules/battle.md#hồi-sinh
+    pub revive_hp_percent: u32,
 }
 
 impl Default for BattleRules {
@@ -163,6 +165,7 @@ impl Default for BattleRules {
             wear_skill_chance: 0.1,
             wear_hit_chance: 0.04,
             timed_blow_secs: (25, 31),
+            revive_hp_percent: 30,
         }
     }
 }
@@ -311,6 +314,9 @@ pub(crate) fn check_battle(cat: &Catalog, out: &mut Vec<String>) {
     }
     if b.rage_full == 0 {
         out.push("battle: rage_full phải lớn hơn 0".into());
+    }
+    if b.revive_hp_percent == 0 || b.revive_hp_percent > 100 {
+        out.push("battle: revive_hp_percent phải trong 1..=100".into());
     }
     if b.lose_hp_percent == 0 || b.lose_hp_percent > 100 {
         out.push("battle: lose_hp_percent phải trong 1..=100".into());

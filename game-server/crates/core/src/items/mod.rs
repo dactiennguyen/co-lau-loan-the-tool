@@ -149,7 +149,7 @@ pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, items: &[Grant
                 plus: g.plus,
                 element: g.element,
                 quality: g.quality,
-                roll: g.roll,
+                roll: crate::gear::ensure_roll(cat, g.item_id, g.roll),
             });
             left -= put;
         }
@@ -217,18 +217,20 @@ pub fn sort(bag: &mut [BagItem]) {
     }
 }
 
-/// Món dữ liệu hiện không có thì giữ nguyên, để khi được khai lại không bị coi là hỏng.
+/// Món dữ liệu hiện không có thì giữ nguyên, để khi được khai lại không bị coi là hỏng. Cánh chưa có mã bốc (có từ
+/// trước khi cánh có dòng) được bốc 3 dòng, giữ cấp cường hoá.
 pub fn normalize(cat: &Catalog, p: &mut Player) {
-    let fix = |item_id: u32, durability: &mut u32| {
+    let fix = |item_id: u32, durability: &mut u32, roll: &mut u32| {
         if cat.item(item_id).is_some() {
             *durability = (*durability).min(cat.max_durability(item_id));
+            *roll = crate::gear::ensure_roll(cat, item_id, *roll);
         }
     };
     for b in &mut p.bag {
-        fix(b.item_id, &mut b.durability);
+        fix(b.item_id, &mut b.durability, &mut b.roll);
     }
     for e in &mut p.equipment {
-        fix(e.item_id, &mut e.durability);
+        fix(e.item_id, &mut e.durability, &mut e.roll);
     }
 }
 

@@ -139,3 +139,21 @@ fn items_keep_their_durability_and_traits() {
     );
     assert_eq!((bag[1].item_id, bag[1].qty, bag[1].durability), (1, 3, 0));
 }
+
+#[test]
+fn a_wing_from_mail_gets_its_lines() {
+    let cat = Catalog::builtin();
+    let wing = MailItem {
+        item_id: 393,
+        qty: 1,
+        durability: cat.max_durability(393),
+        plus: 2,
+        ..Default::default()
+    };
+    let mut bag = Vec::new();
+    assert!(add_items(&cat, &mut bag, items::BAG_CAPACITY, &[wing]));
+    assert_ne!(bag[0].roll, 0);
+    assert_eq!(bag[0].plus, 2);
+    let lines = crate::gear::lines(&cat, 393, bag[0].roll, bag[0].quality, bag[0].plus);
+    assert_eq!(lines.len(), 3);
+}

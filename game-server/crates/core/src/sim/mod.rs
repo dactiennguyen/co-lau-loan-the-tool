@@ -72,6 +72,8 @@ pub fn fighter(cat: &Catalog, p: &Player) -> Fighter {
         block: st.block,
         normal_vs_mob: st.normal_vs_mob,
         skill_vs_mob: st.skill_vs_mob,
+        revive: st.revive,
+        revived: false,
     }
 }
 

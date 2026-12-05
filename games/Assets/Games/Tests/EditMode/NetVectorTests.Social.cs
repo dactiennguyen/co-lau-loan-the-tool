@@ -36,7 +36,7 @@ namespace Games.Tests
             Assert.AreEqual((0, 0, 2, 5, false, 0), (b.Place, b.Slot, b.Element, b.MatchPercent, b.MatchActive, b.ActiveNeed));
             Assert.AreEqual(2, b.Tiers.Count);
             Assert.AreEqual((4, 8, 8, 0), (b.Tiers[0].Need, b.Tiers[0].Attack, b.Tiers[0].Hp, b.Tiers[0].Count));
-            Assert.AreEqual((6, 15, 15, 0), (b.Tiers[1].Need, b.Tiers[1].Attack, b.Tiers[1].Hp, b.Tiers[1].Count));
+            Assert.AreEqual((6, 4, 4, 0), (b.Tiers[1].Need, b.Tiers[1].Attack, b.Tiers[1].Hp, b.Tiers[1].Count));
             Same(info, SocialMessages.PlayerInfo(s), "PlayerInfo nhận");
 
             byte[] missing = V("s2c PlayerInfo(missing)", Opcodes.S2C.PlayerInfo).Bytes;

@@ -59,6 +59,11 @@ pub struct Fighter {
     pub block: u32,
     pub normal_vs_mob: u32,
     pub skill_vs_mob: u32,
+    /// % hồi sinh (cánh; quái: 0): HP về 0 thì có bấy nhiêu % cơ hội sống lại với `revive_hp_percent`% HP tối đa, một
+    /// lần mỗi trận (docs/rules/battle.md#hồi-sinh).
+    pub revive: u32,
+    /// Đã hồi sinh trong trận này.
+    pub revived: bool,
 }
 
 impl Fighter {
@@ -182,6 +187,8 @@ pub struct Turn {
     pub mana: u32,
     /// Số lượt thêm của nước này (`flags[1]` của game gốc): docs/rules/battle.md#thêm-lượt
     pub extra_turns: u8,
+    /// Đối thủ của bên đi vừa hồi sinh trong nước này (docs/rules/battle.md#hồi-sinh).
+    pub revived: bool,
     pub reshuffled: Option<Board>,
     pub crc: u32,
 }
@@ -319,6 +326,8 @@ pub struct Cast {
     pub drained: u32,
     pub sapped: u32,
     pub weakened: bool,
+    /// Đối thủ của bên dùng kỹ năng vừa hồi sinh (docs/rules/battle.md#hồi-sinh).
+    pub revived: bool,
     pub reshuffled: Option<Board>,
     pub crc: u32,
 }
@@ -351,6 +360,8 @@ struct Gains {
     doubled: bool,
     heal: u32,
     mana: u32,
+    /// Đối thủ vừa hồi sinh.
+    revived: bool,
 }
 
 /// Giữ thứ tự bốc.
@@ -408,6 +419,8 @@ pub struct Blow {
     /// Cản đòn (thú cưng) chặn hết.
     pub blocked: bool,
     pub crit: bool,
+    /// Người chơi vừa hồi sinh (docs/rules/battle.md#hồi-sinh).
+    pub revived: bool,
 }
 
 impl Battle {
@@ -587,7 +600,8 @@ impl Battle {
             .rage
             .saturating_add(round(o.count(piece::PEACH) as f64 * me.peach))
             .min(rules.rage_full);
-        if foe.hp == 0 {
+        let revived = foe.hp == 0 && self.revive(side.other(), rules);
+        if self.side_hp(side.other()) == 0 {
             self.result = Some(if side == Side::Player {
                 BattleResult::Won
             } else {
@@ -608,6 +622,14 @@ impl Battle {
             doubled,
             heal,
             mana,
+            revived,
+        }
+    }
+
+    fn side_hp(&self, side: Side) -> u32 {
+        match side {
+            Side::Player => self.player.hp,
+            Side::Mob => self.mob.hp,
         }
     }
 
@@ -669,6 +691,7 @@ impl Battle {
             heal: g.heal,
             mana: g.mana,
             extra_turns,
+            revived: g.revived,
             reshuffled,
             crc: self.board.crc32(),
         })
@@ -859,9 +882,33 @@ impl Battle {
             drained,
             sapped,
             weakened,
+            revived: g.revived,
             reshuffled,
             crc: self.board.crc32(),
         })
+    }
+
+    /// HP của `side` vừa về 0: còn lượt hồi sinh (cánh) thì bốc `revive`%, trúng thì sống lại với `revive_hp_percent`% HP
+    /// tối đa, một lần mỗi trận (docs/rules/battle.md#hồi-sinh). Không có % hồi sinh thì không bốc số: trận cũ phát lại
+    /// y hệt.
+    fn revive(&mut self, side: Side, rules: &BattleRules) -> bool {
+        let f = match side {
+            Side::Player => self.player,
+            Side::Mob => self.mob,
+        };
+        if f.hp > 0 || f.revive == 0 || f.revived {
+            return false;
+        }
+        if self.rng.next_f64() * 100.0 >= f.revive.min(100) as f64 {
+            return false;
+        }
+        let f = match side {
+            Side::Player => &mut self.player,
+            Side::Mob => &mut self.mob,
+        };
+        f.revived = true;
+        f.hp = ((f.max_hp as u64 * rules.revive_hp_percent as u64 / 100) as u32).max(1);
+        true
     }
 
     /// 100 và 0 không bốc số.
@@ -936,6 +983,7 @@ impl Battle {
         }
         damage = damage.min(self.player.hp);
         self.player.hp -= damage;
+        let revived = self.player.hp == 0 && self.revive(Side::Player, rules);
         if self.player.hp == 0 {
             self.result = Some(BattleResult::Lost);
         }
@@ -944,6 +992,7 @@ impl Battle {
             missed: h.missed,
             blocked: h.blocked,
             crit: h.crit,
+            revived,
         })
     }
 

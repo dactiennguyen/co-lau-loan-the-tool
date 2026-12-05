@@ -1364,6 +1364,23 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
     tb.player.hp = 1;
     let last_hit = tb.timed_blow(rules).unwrap();
     let blow_end = blow_body(&last_hit, &tb, 0);
+    // Hồi sinh (cánh 100%): đòn hết HP nhưng người chơi sống lại, trận còn; nước đi làm đối thủ sống lại.
+    let mut rb = game_core::battle::Battle::new(1, mob, fighter, Rng::new(9));
+    rb.timed = true;
+    rb.mob.accuracy = 1_000_000;
+    rb.player.revive = 100;
+    rb.player.hp = 1;
+    let revive_hit = rb.timed_blow(rules).unwrap();
+    assert!(revive_hit.revived && rb.result.is_none());
+    let blow_revive = blow_body(&revive_hit, &rb, 27);
+    let revive_turn = turn_body(
+        &game_core::battle::Turn {
+            revived: true,
+            ..first.clone()
+        },
+        &b,
+        1,
+    );
     let rewards = Rewards {
         exp: 12,
         xu: 7,
@@ -1418,6 +1435,7 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
         ("s2c", "BattleItem", s2c::BATTLE_ITEM, item),
         ("s2c", "BattleTurn(end)", s2c::BATTLE_TURN, end_turn),
         ("s2c", "BattleTurn(reshuffle)", s2c::BATTLE_TURN, reshuffle),
+        ("s2c", "BattleTurn(revive)", s2c::BATTLE_TURN, revive_turn),
         (
             "s2c",
             "BattleSkip",
@@ -1432,6 +1450,7 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
         ),
         ("s2c", "BattleBlow", s2c::BATTLE_BLOW, blow),
         ("s2c", "BattleBlow(end)", s2c::BATTLE_BLOW, blow_end),
+        ("s2c", "BattleBlow(revive)", s2c::BATTLE_BLOW, blow_revive),
         (
             "s2c",
             "BattleEnd(fled)",

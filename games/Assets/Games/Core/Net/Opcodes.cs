@@ -12,9 +12,11 @@ namespace Games.Core.Net
         /// 4: mỗi cổng trong gói Map có thêm <c>u8</c> hình (0 biển, 1 vòng xoáy). 5: Khiêu chiến ở Đấu Trường (DuelInvite,
         /// DuelAnswer, DuelInvited, DuelRefused, DuelStart; game-server/docs/rules/arena.md); Xem thông tin, Chặn chat, Báo cáo
         /// người chơi khác (230–232, game-server/docs/rules/social.md). 6: Xem trận (WatchList, WatchStart, WatchLeave, WatchMatch;
-        /// game-server/docs/rules/arena.md#xem-trận); PlayerInfo có thêm độ bền đồ đang mặc ở cuối.
+        /// game-server/docs/rules/arena.md#xem-trận); PlayerInfo có thêm độ bền đồ đang mặc ở cuối. 7: BattleTurn, BattleCast có
+        /// thêm <c>u8</c> "đối thủ của bên đi vừa hồi sinh", BattleBlow thêm <c>u8</c> "người chơi vừa hồi sinh" ở cuối
+        /// (game-server/docs/rules/battle.md#hồi-sinh).
         /// </summary>
-        public const int ProtocolVersion = 6;
+        public const int ProtocolVersion = 7;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S

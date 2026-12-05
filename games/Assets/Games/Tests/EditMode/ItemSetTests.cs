@@ -158,7 +158,7 @@ namespace Games.Tests
         }
 
         // Bố cục như game-server/crates/server/src/packets/snapshots.rs (GearBonus): bậc 4 và 6 món, chưa bậc nào chạy.
-        const string GearBonusHex = "010704000501040008000803000204000800080306000f000f0300";
+        const string GearBonusHex = "010704000501040008000803000204000800080306000400040300";
 
         static byte[] Hex(string hex)
         {
@@ -174,7 +174,7 @@ namespace Games.Tests
             Assert.AreEqual((1, 7, 4, 5, true, 0), (b.Place, b.Slot, b.Element, b.MatchPercent, b.MatchActive, b.ActiveNeed));
             Assert.AreEqual(2, b.Tiers.Count);
             Assert.AreEqual((4, 8, 8, 3), (b.Tiers[0].Need, b.Tiers[0].Attack, b.Tiers[0].Hp, b.Tiers[0].Count));
-            Assert.AreEqual((6, 15, 15, 3), (b.Tiers[1].Need, b.Tiers[1].Attack, b.Tiers[1].Hp, b.Tiers[1].Count));
+            Assert.AreEqual((6, 4, 4, 3), (b.Tiers[1].Need, b.Tiers[1].Attack, b.Tiers[1].Hp, b.Tiers[1].Count));
             Assert.AreEqual(new byte[] { 0, 3 }, CharacterMessages.ItemDetail(0, 3));
 
             // Server cũ: gói dừng sau "bộ đang chạy" (bố cục trước khi có danh sách bậc).
@@ -191,13 +191,18 @@ namespace Games.Tests
             Assert.AreEqual(new[]
             {
                 "Đúng hệ nhân vật: +5% chỉ số trang bị", "Bộ cùng hệ (3/6)", "Đủ 4 món: +8% tấn công, +8% sinh lực",
-                "Đủ 6 món: +15% tấn công, +15% sinh lực",
+                "Đủ 6 món: thêm +4% tấn công, +4% sinh lực",
             }, lines.Select(l => l.Text).ToArray());
             Assert.AreEqual(new[] { true, false, false, false }, lines.Select(l => l.Active).ToArray());
 
             b.ActiveNeed = 4;
             lines = ItemSets.FromBonus(b);
             Assert.AreEqual(new[] { true, true, true, false }, lines.Select(l => l.Active).ToArray());
+
+            // Đủ 6 món: bậc 6 cộng dồn lên bậc 4, cả hai dòng sáng (đo 05/12, Bộ cùng hệ 6/6).
+            b.ActiveNeed = 6;
+            lines = ItemSets.FromBonus(b);
+            Assert.AreEqual(new[] { true, true, true, true }, lines.Select(l => l.Active).ToArray());
 
             b.MatchPercent = 0;
             b.Tiers.Clear();

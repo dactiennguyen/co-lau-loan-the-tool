@@ -210,6 +210,8 @@ fn stat_codes_are_the_it0_codes_of_the_game() {
         (Stat::DefensePct, 18),
         (Stat::NormalVsMob, 21),
         (Stat::SkillVsMob, 22),
+        // Dòng hồi sinh của cánh: "#% hồi sinh" (mã 13 của it0).
+        (Stat::Revive, 13),
     ];
     assert_eq!(want.len(), Stat::ALL.len());
     for (s, code) in want {
@@ -456,5 +458,108 @@ fn only_items_of_the_character_element_make_a_set() {
     assert_eq!(
         (b.match_active, b.set_count, b.set_active, b.active_need),
         (false, 4, false, 0)
+    );
+}
+
+fn wing_rules() -> WingRules {
+    Catalog::builtin().gear.wing.clone()
+}
+
+/// Cánh: 3 dòng khác nhau trong bảng, gốc trong khoảng; mỗi cấp +1–3 vào một dòng, không quá trần; +n là phần đầu của
+/// +n+1 nên rớt cấp thì các dòng về đúng số của cấp đó (docs/rules/items.md#cánh).
+#[test]
+fn wings_roll_three_lines_and_each_level_adds_to_one() {
+    let w = wing_rules();
+    assert_eq!((w.lines, w.step, w.pool.len()), (3, (1, 3), 6));
+    assert!(wing_lines(&w, 0, 5).is_empty());
+    let mut rng = Rng::new(11);
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..2_000 {
+        let roll = new_roll(&mut rng);
+        let mut last = wing_lines(&w, roll, 0);
+        assert_eq!(last.len(), 3);
+        for l in &last {
+            let r = w.pool.iter().find(|r| r.stat == l.stat).unwrap();
+            assert!((r.min..=r.max).contains(&l.base) && l.plus == 0);
+            seen.insert(l.stat);
+        }
+        let stats: std::collections::HashSet<_> = last.iter().map(|l| l.stat).collect();
+        assert_eq!(stats.len(), 3, "không trùng dòng");
+        for plus in 1..=16u8 {
+            let now = wing_lines(&w, roll, plus);
+            let grew: Vec<u32> = now
+                .iter()
+                .zip(&last)
+                .map(|(a, b)| {
+                    assert_eq!((a.stat, a.base), (b.stat, b.base));
+                    a.plus - b.plus
+                })
+                .collect();
+            let capped = now
+                .iter()
+                .all(|l| l.total() == w.pool.iter().find(|r| r.stat == l.stat).unwrap().cap);
+            assert!(
+                grew.iter().filter(|&&g| g > 0).count() == 1 && grew.iter().sum::<u32>() <= 3
+                    || capped,
+                "+{plus}: {grew:?}"
+            );
+            for l in &now {
+                let r = w.pool.iter().find(|r| r.stat == l.stat).unwrap();
+                assert!(l.total() <= r.cap, "{:?} vượt trần", l.stat);
+            }
+            last = now;
+        }
+    }
+    assert_eq!(seen.len(), 6, "đủ 6 loại dòng");
+}
+
+/// Cánh bốc được mã; cánh mã 0 vào túi hay có từ trước (lúc vào game) được bốc mã mới, giữ cấp; món khác giữ nguyên.
+/// Cánh không có hệ: không cộng "Đúng hệ".
+#[test]
+fn every_wing_gets_a_roll_and_its_lines_count_in_stats() {
+    let cat = Catalog::builtin();
+    assert!(rollable(&cat, 393) && rollable(&cat, 398));
+    assert!(!has_element_part(&cat, 393));
+    let w = weapon51(&cat);
+    assert_eq!(ensure_roll(&cat, w, 0), 0);
+    assert_eq!(ensure_roll(&cat, 393, 9), 9);
+    assert_ne!(ensure_roll(&cat, 393, 0), 0);
+    let mut p = Player::default();
+    p.character.level = 101;
+    assert!(crate::items::give(
+        &cat,
+        &mut p,
+        &[crate::items::Grant::new(393, 1)]
+    ));
+    assert_ne!(p.bag[0].roll, 0);
+    p.bag.push(BagItem {
+        slot: 1,
+        item_id: 396,
+        qty: 1,
+        plus: 7,
+        ..Default::default()
+    });
+    p.equipment.push(Equipped {
+        slot: EquipSlot::Wing.index(),
+        item_id: 394,
+        durability: 300,
+        plus: 12,
+        element: 1,
+        ..Default::default()
+    });
+    p.character.element = 1;
+    crate::items::normalize(&cat, &mut p);
+    assert!(p.bag[1].roll != 0 && p.bag[1].plus == 7);
+    let e = p.equipment[0];
+    assert!(e.roll != 0 && e.plus == 12);
+    let lines = lines(&cat, 394, e.roll, 0, 12);
+    assert_eq!(lines.len(), 3);
+    let mut want = crate::data::EquipDef::default();
+    add_into(&mut want, &lines);
+    let st = crate::stats::of(&cat, &p);
+    assert_eq!(
+        (st.absorb, st.pierce, st.block, st.revive),
+        (want.absorb, want.pierce, want.block, want.revive),
+        "đúng số trên món, không thưởng đúng hệ"
     );
 }

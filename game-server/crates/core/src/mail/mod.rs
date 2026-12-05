@@ -175,7 +175,8 @@ impl Mail {
     }
 }
 
-/// Cả hoặc không gì; trang bị giữ độ bền, mỗi món vào ô trống thấp nhất trong `cap` ô đầu.
+/// Cả hoặc không gì; trang bị giữ độ bền, mỗi món vào ô trống thấp nhất trong `cap` ô đầu. Cánh mã bốc 0 (quà, thư
+/// hệ thống) được bốc 3 dòng như khi vào túi bằng đường khác.
 pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, list: &[MailItem]) -> bool {
     let mut next = bag.clone();
     for it in list {
@@ -210,7 +211,7 @@ pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, list: &[MailIte
                 plus: it.plus,
                 element: it.element,
                 quality: it.quality,
-                roll: it.roll,
+                roll: crate::gear::ensure_roll(cat, it.item_id, it.roll),
             });
             left -= put;
         }

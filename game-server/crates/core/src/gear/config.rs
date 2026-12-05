@@ -37,10 +37,12 @@ pub enum Stat {
     NormalVsMob,
     /// % sát thương kỹ năng lên quái.
     SkillVsMob,
+    /// % hồi sinh: HP về 0 thì có bấy nhiêu % cơ hội sống lại, một lần mỗi trận (dòng của cánh).
+    Revive,
 }
 
 impl Stat {
-    pub const ALL: [Stat; 19] = [
+    pub const ALL: [Stat; 20] = [
         Stat::Power,
         Stat::Agility,
         Stat::Inner,
@@ -60,6 +62,7 @@ impl Stat {
         Stat::DefensePct,
         Stat::NormalVsMob,
         Stat::SkillVsMob,
+        Stat::Revive,
     ];
 
     /// Mã chỉ số trong mọi bản ghi món và gói ItemDetail: đúng mã của bảng `it0` của game gốc
@@ -86,6 +89,7 @@ impl Stat {
             Stat::DefensePct => 18,
             Stat::NormalVsMob => 21,
             Stat::SkillVsMob => 22,
+            Stat::Revive => 13,
         }
     }
 
@@ -139,6 +143,7 @@ impl Msg for Stat {
             Stat::DefensePct => "names.stat.defense_pct",
             Stat::NormalVsMob => "names.stat.normal_vs_mob",
             Stat::SkillVsMob => "names.stat.skill_vs_mob",
+            Stat::Revive => "names.stat.revive",
         }
     }
 }
@@ -176,6 +181,7 @@ impl Msg for StatLower {
             Stat::DefensePct => "names.stat_lower.defense_pct",
             Stat::NormalVsMob => "names.stat_lower.normal_vs_mob",
             Stat::SkillVsMob => "names.stat_lower.skill_vs_mob",
+            Stat::Revive => "names.stat_lower.revive",
         }
     }
 }
@@ -231,7 +237,7 @@ pub struct QualityBand {
 }
 
 /// Bộ cùng hệ: mặc đủ `need` món cùng hệ (còn độ bền, phẩm chất ≥ `min_quality`) thì tấn công và HP tối đa của nhân
-/// vật thêm `attack_percent`, `hp_percent` %. Nhiều bậc thì lấy bậc cao nhất đạt được, không cộng dồn.
+/// vật thêm `attack_percent`, `hp_percent` %. Nhiều bậc thì cộng mọi bậc đã đạt (game gốc: "Đủ 6 món: thêm +4%…").
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SetTier {
@@ -240,6 +246,39 @@ pub struct SetTier {
     pub hp_percent: u32,
     #[serde(default)]
     pub min_quality: u8,
+}
+
+/// Một dòng cánh có thể bốc: gốc bốc đều `min..=max` (không nhân phẩm chất), mỗi lần cường hoá cộng vào không quá `cap`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WingLine {
+    pub stat: Stat,
+    pub min: u32,
+    pub max: u32,
+    pub cap: u32,
+    #[serde(default = "one")]
+    pub weight: u32,
+}
+
+/// Chỉ số cánh (docs/rules/items.md#cánh): món sinh ra bốc `lines` dòng khác nhau trong `pool`; mỗi cấp cường hoá +1…+N
+/// cộng `step[0]..=step[1]` vào một dòng bốc ngẫu nhiên chưa chạm `cap`. Bốc theo mã bốc của món nên rớt cấp khi nâng
+/// thất bại thì các dòng về đúng số của cấp đó. Cánh không có hệ.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct WingRules {
+    pub lines: u8,
+    pub pool: Vec<WingLine>,
+    pub step: (u32, u32),
+}
+
+impl Default for WingRules {
+    fn default() -> Self {
+        WingRules {
+            lines: 0,
+            pool: Vec::new(),
+            step: (1, 3),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -256,6 +295,8 @@ pub struct GearRules {
     pub element_match_percent: [u32; 4],
     /// Các bậc của bộ cùng hệ, `need` tăng dần.
     pub sets: Vec<SetTier>,
+    /// Chỉ số cánh. Không trong `GearTuning`: chỉ sửa ở `data/world.toml`.
+    pub wing: WingRules,
 }
 
 impl Default for GearRules {
@@ -267,7 +308,7 @@ impl Default for GearRules {
             drop_quality: Vec::new(),
             shop_quality: 1,
             element_match_percent: [0, 0, 5, 5],
-            // Bậc 4 theo Cẩm nang; bậc 6 suy luận 04/12 (docs/rules/items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ).
+            // Bậc 4 theo Cẩm nang; bậc 6 đo 05/12, cộng dồn (docs/rules/items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ).
             sets: vec![
                 SetTier {
                     need: 4,
@@ -277,11 +318,12 @@ impl Default for GearRules {
                 },
                 SetTier {
                     need: 6,
-                    attack_percent: 15,
-                    hp_percent: 15,
+                    attack_percent: 4,
+                    hp_percent: 4,
                     min_quality: 2,
                 },
             ],
+            wing: WingRules::default(),
         }
     }
 }
@@ -423,6 +465,31 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         }
         if p.add.iter().any(|v| *v > STAT_VALUE_MAX) {
             out.push(format!("{at}: add mỗi số ≤ {STAT_VALUE_MAX}"));
+        }
+    }
+    let w = &g.wing;
+    if w.lines as usize > w.pool.len() {
+        out.push(format!(
+            "gear.wing: lines {} nhiều hơn pool {}",
+            w.lines,
+            w.pool.len()
+        ));
+    }
+    if w.step.0 > w.step.1 || w.step.1 > PERCENT_MAX {
+        out.push(format!(
+            "gear.wing: step cần [nhỏ, lớn], lớn ≤ {PERCENT_MAX}"
+        ));
+    }
+    let mut stats = HashSet::new();
+    for r in &w.pool {
+        if r.min > r.max || r.max > r.cap || r.cap > PERCENT_MAX || r.weight == 0 {
+            out.push(format!(
+                "gear.wing {:?}: cần min ≤ max ≤ cap ≤ {PERCENT_MAX}, weight > 0",
+                r.stat
+            ));
+        }
+        if !stats.insert(r.stat) {
+            out.push(format!("gear.wing {:?}: khai hai lần", r.stat));
         }
     }
     let mut last = None;

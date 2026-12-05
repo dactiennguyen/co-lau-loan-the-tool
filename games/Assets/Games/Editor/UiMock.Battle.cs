@@ -23,6 +23,7 @@ namespace Games.EditorTools
             "battle-pvp:0", "battle-pvp-attack:14", "battle-wing-attack:14", "battle-wing-hurt:12", "battle-wing-cast:6",
             "battle-surrender", "battle-surrender:1", "battle-surrender:2", "battle-hpbonus:0", "battle-hpbonus:1", "battle-hpbonus:4",
             "battle-power-full:0", "battle-power-full:1", "battle-mana-full", "battle-watch",
+            "battle-revive:2", "battle-revive:12", "battle-revive-me:2", "battle-revive-me:12",
         };
 
         const int BattleSeed = 7, BattlePeachSeed = 1, BattlePeachRoom = 10;
@@ -229,6 +230,13 @@ namespace Games.EditorTools
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 30);
                     SkillPoses.Cast(s, 1000, 0);
+                    BattlePoses.Step(s, arg);
+                    break;
+                case "battle-revive":
+                case "battle-revive-me":
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    BattlePoses.Revive(s, parts[0] == "battle-revive" ? 1 : 0);
                     BattlePoses.Step(s, arg);
                     break;
                 case "battle-dead":

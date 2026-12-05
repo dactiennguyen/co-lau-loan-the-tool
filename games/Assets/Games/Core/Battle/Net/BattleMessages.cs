@@ -59,6 +59,8 @@ namespace Games.Core.Battle.Net
         public uint Heal, Mana;
         // docs/app/events/07-auto-battle.md#thêm-lượt
         public int ExtraTurns;
+        /// <summary>Đối thủ của bên đi vừa hồi sinh (cánh): chữ "Hồi sinh" + âm <c>atk_revive</c> (game-server/docs/rules/battle.md#hồi-sinh).</summary>
+        public bool Revived;
         public BattleSideInfo Player = new BattleSideInfo(), Mob = new BattleSideInfo();
         /// <summary>Bên đi tiếp (0, 1), <see cref="Over"/> khi hết trận.</summary>
         public int Next;
@@ -113,6 +115,8 @@ namespace Games.Core.Battle.Net
         public int Next;
         /// <summary>Giây tới đòn kế (0 khi hết trận).</summary>
         public int NextSeconds;
+        /// <summary>Người chơi vừa hồi sinh sau đòn này.</summary>
+        public bool Revived;
     }
 
     /// <summary>BattleEnd (S2C 20).</summary>
@@ -214,6 +218,7 @@ namespace Games.Core.Battle.Net
             t.Heal = r.U32();
             t.Mana = r.U32();
             t.ExtraTurns = r.U8();
+            t.Revived = r.U8() != 0;
             ReadTail(r, t);
             r.End();
             return t;
@@ -238,6 +243,7 @@ namespace Games.Core.Battle.Net
             c.Drained = r.U32();
             c.Sapped = r.U32();
             c.Weakened = r.U8() != 0;
+            c.Revived = r.U8() != 0;
             ReadTail(r, c);
             r.End();
             return c;
@@ -265,6 +271,7 @@ namespace Games.Core.Battle.Net
             b.Mob = Side(r);
             b.Next = r.U8();
             b.NextSeconds = r.U16();
+            b.Revived = r.U8() != 0;
             r.End();
             return b;
         }

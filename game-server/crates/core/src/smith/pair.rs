@@ -64,9 +64,11 @@ pub struct ReelementPlan {
     pub element: u8,
 }
 
-/// Trang bị đổi hệ được: như Nâng cấp (không cánh, thú cưng) và không phải món chỉ số cố định (Luyện Ngục, Băng Kiếm).
-fn reelement_gear(cat: &Catalog, p: &Player, b: &BagItem) -> bool {
+/// Trang bị đổi hệ được: như Nâng cấp (không thú cưng), có phần hệ (không cánh) và không phải món chỉ số cố định
+/// (Luyện Ngục, Băng Kiếm).
+pub(super) fn reelement_gear(cat: &Catalog, p: &Player, b: &BagItem) -> bool {
     gear_at(cat, p, b.slot).is_ok_and(|(_, d)| d.equip.as_ref().is_some_and(|e| !e.fixed))
+        && crate::gear::has_element_part(cat, b.item_id)
 }
 
 pub fn plan_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<ReelementPlan, GameError> {

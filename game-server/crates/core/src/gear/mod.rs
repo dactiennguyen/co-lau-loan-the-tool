@@ -44,6 +44,7 @@ pub fn value(eq: &EquipDef, s: Stat) -> u32 {
         Stat::DefensePct => eq.defense_pct,
         Stat::NormalVsMob => eq.normal_vs_mob,
         Stat::SkillVsMob => eq.skill_vs_mob,
+        Stat::Revive => eq.revive,
     }
 }
 
@@ -66,11 +67,81 @@ pub fn kind<'a>(cat: &'a Catalog, eq: &EquipDef) -> Option<&'a GearKind> {
         .find(|k| k.slot == eq.slot && k.tier == t)
 }
 
-/// Món bốc chỉ số được: có dòng loại và bậc, không phải món chỉ số cố định (nhẫn Luyện Ngục…).
+/// Món bốc chỉ số được: cánh (khi có bảng `[gear.wing]`), hay có dòng loại và bậc và không phải món chỉ số cố định
+/// (nhẫn Luyện Ngục…).
 pub fn rollable(cat: &Catalog, item_id: u32) -> bool {
+    is_wing(cat, item_id) && cat.gear.wing.lines > 0
+        || cat
+            .item(item_id)
+            .and_then(|i| i.equip.as_ref())
+            .is_some_and(|eq| !eq.fixed && kind(cat, eq).is_some())
+}
+
+pub fn is_wing(cat: &Catalog, item_id: u32) -> bool {
     cat.item(item_id)
         .and_then(|i| i.equip.as_ref())
-        .is_some_and(|eq| !eq.fixed && kind(cat, eq).is_some())
+        .is_some_and(|e| e.slot == crate::data::EquipSlot::Wing)
+}
+
+/// Mã bốc cho món vừa vào túi hay có từ trước: cánh mã 0 (nhận từ nguồn không bốc chỉ số, hay có từ trước khi cánh
+/// có dòng) được bốc mới để có 3 dòng; món khác giữ nguyên.
+pub fn ensure_roll(cat: &Catalog, item_id: u32, roll: u32) -> u32 {
+    if roll == 0 && is_wing(cat, item_id) && cat.gear.wing.lines > 0 {
+        new_roll(&mut Rng::from_os())
+    } else {
+        roll
+    }
+}
+
+/// Các dòng của cánh mã `roll` ở +`plus` (docs/rules/items.md#cánh): `lines` dòng khác nhau bốc theo `weight`, gốc
+/// đều trong `min..=max`; mỗi cấp cộng `step` vào một dòng chưa chạm trần. Cùng một dãy số nên +n luôn là phần đầu
+/// của +n+1. Mã 0: không dòng nào.
+pub fn wing_lines(w: &WingRules, roll: u32, plus: u8) -> Vec<Line> {
+    if roll == 0 {
+        return Vec::new();
+    }
+    let mut rng = Rng::new(roll as u64);
+    let mut pool: Vec<&WingLine> = w.pool.iter().collect();
+    let mut picked: Vec<(Line, u32)> = Vec::new();
+    for _ in 0..w.lines {
+        let total: u64 = pool.iter().map(|r| r.weight as u64).sum();
+        if total == 0 {
+            break;
+        }
+        let mut left = rng.next_u64() % total;
+        let i = pool
+            .iter()
+            .position(|r| {
+                let hit = left < r.weight as u64;
+                left = left.saturating_sub(r.weight as u64);
+                hit
+            })
+            .unwrap_or(0);
+        let r = pool.remove(i);
+        let base = r.min + rng.below((r.max - r.min) as usize + 1) as u32;
+        picked.push((
+            Line {
+                stat: r.stat,
+                base: base.min(r.cap),
+                plus: 0,
+            },
+            r.cap,
+        ));
+    }
+    let (lo, hi) = (w.step.0.min(w.step.1), w.step.0.max(w.step.1));
+    for _ in 0..plus {
+        let open: Vec<usize> = (0..picked.len())
+            .filter(|&i| picked[i].0.total() < picked[i].1)
+            .collect();
+        if open.is_empty() {
+            break;
+        }
+        let i = open[rng.below(open.len())];
+        let add = lo + rng.below((hi - lo) as usize + 1) as u32;
+        let (l, cap) = &mut picked[i];
+        l.plus += add.min(*cap - l.total());
+    }
+    picked.into_iter().map(|(l, _)| l).collect()
 }
 
 /// Mã bốc mới cho một món vừa sinh ra (khác 0).
@@ -180,6 +251,9 @@ pub fn lines(cat: &Catalog, item_id: u32, roll: u32, quality: u8, plus: u8) -> V
         out.extend(crate::smith::spirit_lines(cat, item_id, roll, quality));
         return out;
     }
+    if eq.slot == crate::data::EquipSlot::Wing && cat.gear.wing.lines > 0 {
+        return wing_lines(&cat.gear.wing, roll, plus);
+    }
     let t = tier(cat, eq);
     base_lines(cat, item_id, roll, quality)
         .into_iter()
@@ -215,6 +289,7 @@ pub fn add_into(sum: &mut EquipDef, lines: &[Line]) {
             Stat::DefensePct => &mut sum.defense_pct,
             Stat::NormalVsMob => &mut sum.normal_vs_mob,
             Stat::SkillVsMob => &mut sum.skill_vs_mob,
+            Stat::Revive => &mut sum.revive,
         };
         *f = f.saturating_add(v);
     }
@@ -300,6 +375,15 @@ pub fn active_set<'a>(cat: &'a Catalog, p: &crate::model::Player) -> Option<(u8,
         .rev()
         .find(|t| set_count(cat, p, t.min_quality) >= t.need)
         .map(|t| (p.character.element, t))
+}
+
+/// % tấn công, % HP của bộ cùng hệ: cộng mọi bậc đã đạt (đủ 6 món = bậc 4 + "thêm" bậc 6, như game gốc).
+pub fn set_percent(cat: &Catalog, p: &crate::model::Player) -> (u32, u32) {
+    cat.gear
+        .sets
+        .iter()
+        .filter(|t| set_count(cat, p, t.min_quality) >= t.need)
+        .fold((0, 0), |(a, h), t| (a + t.attack_percent, h + t.hp_percent))
 }
 
 /// Một bậc bộ cùng hệ mà món tính vào (gói GearBonus).

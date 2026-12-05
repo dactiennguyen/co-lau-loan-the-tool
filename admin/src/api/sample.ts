@@ -822,7 +822,7 @@ const defaults: Record<ConfigKey, unknown> = {
     element_match_percent: [0, 0, 5, 5],
     sets: [
       { need: 4, attack_percent: 8, hp_percent: 8, min_quality: 2 },
-      { need: 6, attack_percent: 15, hp_percent: 15, min_quality: 2 },
+      { need: 6, attack_percent: 4, hp_percent: 4, min_quality: 2 },
     ],
     plus: [
       { tier: 1, stat: "attack", add: [1, 3, 6, 10] },

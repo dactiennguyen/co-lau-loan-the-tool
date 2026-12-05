@@ -146,6 +146,8 @@ pub struct EquipDef {
     pub defense_pct: u32,
     pub normal_vs_mob: u32,
     pub skill_vs_mob: u32,
+    /// % hồi sinh (dòng của cánh): docs/rules/battle.md#hồi-sinh
+    pub revive: u32,
     /// 0 là không bao giờ hỏng.
     #[serde(default = "default_durability")]
     pub durability: u32,

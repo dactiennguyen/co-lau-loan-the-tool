@@ -1257,7 +1257,7 @@ export interface SmithRules {
 /** Chỉ số một món cộng được (tên trường của server): mười chỉ số số thẳng và các chỉ số % của thú cưng. */
 export type StatKey =
   | "power" | "agility" | "inner" | "vitality" | "attack" | "defense" | "hp" | "accuracy" | "evasion" | "crit"
-  | "absorb" | "pierce" | "block" | "attack_pct" | "hp_pct" | "exp_pct" | "defense_pct" | "normal_vs_mob" | "skill_vs_mob";
+  | "absorb" | "pierce" | "block" | "attack_pct" | "hp_pct" | "exp_pct" | "defense_pct" | "normal_vs_mob" | "skill_vs_mob" | "revive";
 
 /** Linh thú của Pháp sư: mỗi lần Khai Linh nâng thú +1 và thêm % một chỉ số ngẫu nhiên (docs/rules/smith.md#linh-thú). */
 export interface SpiritRules {

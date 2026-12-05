@@ -150,6 +150,25 @@ namespace Games.Tests
             Assert.AreEqual(BattleMessages.Cells, shuffled.Reshuffle.Length);
         }
 
+        /// <summary>Hồi sinh (giao thức 7): cờ trong BattleTurn/BattleCast thuộc đối thủ của bên đi, trong BattleBlow thuộc người chơi;
+        /// chỉ dòng đó bật <see cref="UnitChange.Revive"/> để BattleController hiện chữ "Hồi sinh".</summary>
+        [Test]
+        public void Revive_flag_marks_the_fighter_who_came_back()
+        {
+            Assert.IsFalse(BattleMessages.Turn(V("s2c BattleTurn", Opcodes.S2C.BattleTurn).Bytes).Revived);
+            MoveResult t = BattleWireMapper.Result(BattleMessages.Turn(V("s2c BattleTurn(revive)", Opcodes.S2C.BattleTurn).Bytes));
+            Assert.AreEqual((BattleWireMapper.PlayerId, false), (t.Units[0].Id, t.Units[0].Revive), "bên đi không hồi sinh");
+            Assert.AreEqual((BattleWireMapper.MobId, true), (t.Units[1].Id, t.Units[1].Revive), "đối thủ hồi sinh");
+
+            BattleBlowInfo bi = BattleMessages.Blow(V("s2c BattleBlow(revive)", Opcodes.S2C.BattleBlow).Bytes);
+            Assert.IsTrue(bi.Revived);
+            Assert.AreNotEqual(BattleOutcomeInfo.Over, bi.Next, "sống lại thì trận còn");
+            Assert.Greater(bi.Player.Hp, 0u);
+            MoveResult b = BattleWireMapper.BlowResult(bi);
+            Assert.AreEqual((BattleWireMapper.PlayerId, true), (b.Units[1].Id, b.Units[1].Revive));
+            Assert.IsFalse(BattleWireMapper.BlowResult(BattleMessages.Blow(V("s2c BattleBlow", Opcodes.S2C.BattleBlow).Bytes)).Units[1].Revive);
+        }
+
         [Test]
         public void Battle_item_skip_and_end()
         {

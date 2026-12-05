@@ -101,6 +101,21 @@ là **project đặt** (người dùng chọn 04/12; game gốc chưa đo):
 
 Mọi trận của server là người chơi đánh quái, nên "lên quái" luôn có hiệu lực; "lên người" (mã 25, 26) chưa dùng.
 
+Dòng của cánh ([items.md](items.md#cánh)) dùng đúng các tác dụng trên (sinh lực, sức tấn công, hấp thu, xuyên giáp, cản
+đòn), cộng chung với thú cưng.
+
+<a id="hồi-sinh"></a>
+
+### Hồi sinh
+
+Dòng % hồi sinh (mã it0 13, chỉ có trên cánh): khi HP của bên đó về 0 (đòn kiếm, kỹ năng, đòn theo giờ của trận tính giờ,
+cả trận hai người chơi), server bốc số; trúng (`< %`) thì **sống lại với 30% HP tối đa** (`battle.revive_hp_percent`), trận
+đánh tiếp; **tối đa 1 lần mỗi trận** (`Fighter::revived`) [Cẩm nang: "1 lần mỗi trận, sống lại 30% máu"]. Lần về 0 sau
+thì thua như thường. Chỉ bốc số khi có % hồi sinh: trận không có cánh giữ nguyên dãy số. Gói của nước đó báo ai vừa sống
+lại (giao thức 7: BattleTurn, BattleCast: đối thủ của bên đi; BattleBlow: người chơi, README.md bảng giao thức); client hiện
+chữ "Hồi sinh" (`txt_revive`) trên đầu bên đó và phát âm `atk_revive`, như game gốc làm khi cờ hồi sinh của nhân vật trong gói
+kết quả bật (`sqlo.f == 1` → `sqnc.a3`, docs/app/checklist/04-fighters-skills.md B17).
+
 ## Quái chọn nước
 
 Mỗi nước hợp lệ có điểm

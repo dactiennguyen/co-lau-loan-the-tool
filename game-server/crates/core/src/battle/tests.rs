@@ -891,3 +891,68 @@ fn pvp_sword_damage_ignores_the_vs_mob_bonus() {
     let t2 = plain.play(Side::Player, mv, &rules).unwrap();
     assert_eq!(t1.damage, t2.damage);
 }
+
+/// Hồi sinh (dòng cánh): HP về 0 thì sống lại với `revive_hp_percent`% HP tối đa, một lần mỗi trận; lần sau thì thua
+/// (docs/rules/battle.md#hồi-sinh). Cả trận tính giờ lẫn trận hai người chơi.
+#[test]
+fn revive_brings_the_fighter_back_once_per_battle() {
+    let cat = Catalog::sample();
+    let mob = cat.mob(1).unwrap();
+    let rules = BattleRules::default();
+    let mut b = Battle::new(1, mob, player(), Rng::new(2));
+    b.timed = true;
+    b.mob.accuracy = 1_000_000;
+    b.player.revive = 100;
+    let mut deaths = 0;
+    while b.result.is_none() {
+        let before = b.player.hp;
+        let hit = b.timed_blow(&rules).unwrap();
+        if hit.damage >= before {
+            deaths += 1;
+            assert_eq!(
+                hit.revived,
+                deaths == 1,
+                "gói báo hồi sinh đúng lần sống lại"
+            );
+            if deaths == 1 {
+                assert!(b.result.is_none() && b.player.revived);
+                assert_eq!(b.player.hp, 30, "30% của 100 HP");
+            }
+        } else {
+            assert!(!hit.revived);
+        }
+    }
+    assert_eq!((deaths, b.result), (2, Some(BattleResult::Lost)));
+
+    // 0%: không bao giờ hồi sinh; trận hai người chơi: bên bị hạ hồi sinh, bên kia đánh tiếp.
+    let mut b = Battle::new(1, mob, player(), Rng::new(2));
+    b.timed = true;
+    b.mob.accuracy = 1_000_000;
+    while b.result.is_none() {
+        b.timed_blow(&rules).unwrap();
+    }
+    assert!(!b.player.revived);
+    let mut b = Battle::pvp(
+        player(),
+        Fighter {
+            hp: 1,
+            revive: 100,
+            ..player()
+        },
+        Side::Player,
+        Rng::new(3),
+    );
+    let mut last = None;
+    while b.result.is_none() && !b.mob.revived {
+        let side = b.turn;
+        let mv = match3::legal_moves(&b.board)[0];
+        last = Some(b.play(side, mv, &rules).unwrap());
+    }
+    assert!(b.mob.revived && b.result.is_none());
+    let t = last.unwrap();
+    assert!(
+        t.side == Side::Player && t.revived,
+        "nước làm đối thủ sống lại mang cờ"
+    );
+    assert_eq!(b.mob.hp, 30);
+}

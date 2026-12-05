@@ -46,9 +46,9 @@
    },
    {
     "what": "Chỉ số cộng của cánh (tấn công, sinh lực…)",
-    "value": "chưa tìm thấy: không capture nào có bản ghi vật phẩm loại 4 (quét mọi payload captures/**/*.jsonl tìm mã 393–398 + uuid: 0 bản ghi); Chợ trời CT1 không có cánh",
+    "value": "ảnh cánh game gốc (người dùng gửi 05/12: Cánh Tiên +10 hai cái, Cánh Quỷ +11, +12): món nào cũng 3 dòng trong 6 loại + sinh lực, + sức tấn công, + hấp thu sát thương, + đánh xuyên giáp, + cản đòn, + hồi sinh; tổng 3 dòng 37, 34, 41, 45; dòng lớn 15–19%, dòng nhỏ 5–10%. Khoảng gốc, bước mỗi cấp và trần trên server là project đặt cho khớp ảnh ([gear.wing])",
     "label": "[Đo]",
-    "evidence": "quét bằng scratchpad/items/tools/scanrec.py"
+    "evidence": "4 ảnh chụp game gốc (05/12); docs/rules/items.md#cánh"
    },
    {
     "what": "Cường hoá",
@@ -744,7 +744,7 @@
    "Nguồn mới của Kim Thạch, Huyết Thạch, Băng Tâm: Trứng Gà, Trứng Linh Điểu [Đo]"
   ],
   "not_found": [
-   "Cánh: % cản đòn, % hồi sinh, chỉ số cộng của từng cấp (chỉ có luật Cẩm nang 1 lần/trận, 30% máu)",
+   "Cánh: khoảng gốc thật của từng dòng và số cộng mỗi cấp (đã có ảnh 4 cánh +10…+12; server dùng số project đặt)",
    "Thú cưng 627–630, Huyết Châu 399–401: chỉ số, công dụng",
    "Khai Linh / Tẩy Linh / Phóng sinh: cửa sổ thật, tỉ lệ từng chỉ số, % của phẩm chất khác Thường; Định Linh Phù dùng làm gì (luật +1 / 3% / +8 đã biết 04/12)",
    "Danh hiệu: chỉ số cộng (không thấy trường nào), cách lấy 427–430",

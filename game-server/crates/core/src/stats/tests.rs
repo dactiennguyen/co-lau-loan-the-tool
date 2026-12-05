@@ -187,15 +187,17 @@ fn four_fine_items_of_one_element_make_a_set_and_matching_items_add_five_percent
     // Đúng hệ 5% của mỗi món Quý: thân pháp 47, 39, 39 → +2, +2, +2 (làm tròn); tấn công 62, 52, 48 → +3, +3, +2.
     assert_eq!(s.potentials[1], 615 + 6);
     let attack = (0.8 * 621.0 + 0.15625 * 10.0) as u32 + 162 + 8;
-    // Sáu món Quý cùng hệ: bậc 6 món (+15%, suy luận 04/12) thay bậc 4, không cộng dồn.
-    assert_eq!(s.attack, attack * 115 / 100, "bộ 6 món: +15% tấn công");
-    assert!(s.max_hp > base.max_hp * 115 / 100);
-    // Năm món Quý: bậc 4 món.
+    // Sáu món Quý cùng hệ: bậc 4 (+8%) cộng "thêm" bậc 6 (+4%) = +12% [Đo 05/12].
+    assert_eq!(crate::gear::set_percent(&cat, &p), (12, 12));
+    assert_eq!(s.attack, attack * 112 / 100, "bộ 6 món: +12% tấn công");
+    assert!(s.max_hp > base.max_hp * 112 / 100);
+    // Năm món Quý: chỉ bậc 4 món.
     p.equipment[5].quality = 1;
     assert_eq!(
         crate::gear::active_set(&cat, &p).map(|(_, t)| t.need),
         Some(4)
     );
+    assert_eq!(crate::gear::set_percent(&cat, &p), (8, 8));
     // Ba món Quý còn độ bền, ba món Hiếm: chưa đủ bộ.
     for e in p.equipment.iter_mut().skip(3) {
         e.quality = 1;

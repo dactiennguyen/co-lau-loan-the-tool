@@ -93,7 +93,10 @@ namespace Games.Core.Battle.Net
             }
             BattleSideInfo actor = o.Side == 0 ? o.Player : o.Mob, target = o.Side == 0 ? o.Mob : o.Player;
             r.Units.Add(new UnitChange(o.Side == 0 ? PlayerId : MobId, (int)o.Damage, (int)actor.Hp, (int)actor.Mp, (int)actor.Rage));
-            r.Units.Add(new UnitChange(o.Side == 0 ? MobId : PlayerId, UnitChange.Same, (int)target.Hp, (int)target.Mp, (int)target.Rage));
+            r.Units.Add(new UnitChange(o.Side == 0 ? MobId : PlayerId, UnitChange.Same, (int)target.Hp, (int)target.Mp, (int)target.Rage)
+            {
+                Revive = o.Revived,
+            });
             return r;
         }
 
@@ -122,7 +125,10 @@ namespace Games.Core.Battle.Net
                     : b.Crit ? BattleFighterSpec.Flags.Heavy : 0,
             };
             r.Units.Add(new UnitChange(MobId, (int)b.Damage, (int)b.Mob.Hp, (int)b.Mob.Mp, (int)b.Mob.Rage));
-            r.Units.Add(new UnitChange(PlayerId, UnitChange.Same, (int)b.Player.Hp, (int)b.Player.Mp, (int)b.Player.Rage));
+            r.Units.Add(new UnitChange(PlayerId, UnitChange.Same, (int)b.Player.Hp, (int)b.Player.Mp, (int)b.Player.Rage)
+            {
+                Revive = b.Revived,
+            });
             return r;
         }
 

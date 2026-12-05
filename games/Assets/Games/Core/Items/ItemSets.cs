@@ -103,7 +103,8 @@ namespace Games.Core.Items
 
         /// <summary>
         /// Dòng đúng hệ và bộ cùng hệ của chế độ Online, từ gói GearBonus của server (server tính, kể cả bậc nào đang chạy):
-        /// "Đúng hệ nhân vật: +x% chỉ số trang bị", "Bộ cùng hệ (n/k)" rồi mỗi bậc "Đủ k món: +a% tấn công, +h% sinh lực".
+        /// "Đúng hệ nhân vật: +x% chỉ số trang bị", "Bộ cùng hệ (n/k)" rồi mỗi bậc "Đủ k món: +a% tấn công, +h% sinh lực"; bậc
+        /// sau bậc đầu là "Đủ k món: thêm …" và cộng dồn, nên mọi bậc đến bậc đang chạy đều sáng (đo 05/12, Bộ cùng hệ 6/6).
         /// </summary>
         public static List<SetLine> FromBonus(GearBonusRow? b)
         {
@@ -114,9 +115,12 @@ namespace Games.Core.Items
             int most = 0;
             foreach (var t in b.Tiers) most = Math.Max(most, t.Need);
             lines.Add(new SetLine(SetSpec.Header + b.Tiers[0].Count + SetSpec.Slash + most + SetSpec.Close, b.ActiveNeed > 0));
-            foreach (var t in b.Tiers)
+            for (int i = 0; i < b.Tiers.Count; i++)
+            {
+                GearSetTier t = b.Tiers[i];
                 if (Bonus(t.Attack, t.Hp) is string bonus && bonus.Length > 0)
-                    lines.Add(new SetLine(SetSpec.Full + t.Need + SetSpec.FullEnd + bonus, t.Need == b.ActiveNeed));
+                    lines.Add(new SetLine(SetSpec.Full + t.Need + (i == 0 ? SetSpec.FullEnd : SetSpec.FullMore) + bonus, b.ActiveNeed > 0 && t.Need <= b.ActiveNeed));
+            }
             return lines;
         }
 

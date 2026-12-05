@@ -164,7 +164,9 @@ pub(crate) fn turn_body(t: &Turn, b: &Battle, seq: u32) -> Vec<u8> {
         .u8(t.doubled as u8)
         .u32(t.heal)
         .u32(t.mana)
-        .u8(t.extra_turns);
+        .u8(t.extra_turns)
+        // Đối thủ của bên đi vừa hồi sinh: client hiện chữ "Hồi sinh" (docs/rules/battle.md#hồi-sinh).
+        .u8(t.revived as u8);
     w = fighters(w, b);
     w = w.u8(if b.result.is_some() {
         255
@@ -215,7 +217,8 @@ pub(crate) fn cast_body(
         .u8(c.extra_turns)
         .u32(c.drained)
         .u32(c.sapped)
-        .u8(c.weakened as u8);
+        .u8(c.weakened as u8)
+        .u8(c.revived as u8);
     w = fighters(w, b);
     w = w.u8(if b.result.is_some() {
         255
@@ -274,6 +277,7 @@ pub(crate) fn blow_body(blow: &Blow, b: &Battle, next_secs: u32) -> Vec<u8> {
     fighters(w, b)
         .u8(next)
         .u16(next_secs.min(u16::MAX as u32) as u16)
+        .u8(blow.revived as u8)
         .into_bytes()
 }
 
@@ -301,8 +305,8 @@ pub mod client {
         rd.done().then_some(v)
     }
 
-    /// BattleBlow: `(sát thương, hụt, chí mạng, người chơi, quái, lượt sau, giây tới đòn kế)`.
-    pub type BattleBlow = (u32, u8, bool, FighterInfo, FighterInfo, u8, u16);
+    /// BattleBlow: `(sát thương, hụt, chí mạng, người chơi, quái, lượt sau, giây tới đòn kế, người chơi vừa hồi sinh)`.
+    pub type BattleBlow = (u32, u8, bool, FighterInfo, FighterInfo, u8, u16, bool);
 
     pub fn battle_blow(payload: &[u8]) -> Option<BattleBlow> {
         let mut rd = Reader::new(payload);
@@ -314,6 +318,7 @@ pub mod client {
             read_fighter(&mut rd)?,
             rd.u8()?,
             rd.u16()?,
+            rd.u8()? == 1,
         );
         rd.done().then_some(v)
     }
@@ -358,6 +363,8 @@ pub mod client {
         pub drained: u32,
         pub sapped: u32,
         pub weakened: bool,
+        /// Đối thủ của bên dùng kỹ năng vừa hồi sinh.
+        pub revived: bool,
         pub player: FighterInfo,
         pub foe: FighterInfo,
         /// Lượt sau: 0 người chơi, 1 quái, 255 hết trận.
@@ -403,6 +410,7 @@ pub mod client {
             drained: rd.u32()?,
             sapped: rd.u32()?,
             weakened: rd.u8()? == 1,
+            revived: rd.u8()? == 1,
             player: read_fighter(&mut rd)?,
             foe: read_fighter(&mut rd)?,
             next: rd.u8()?,
@@ -606,6 +614,8 @@ pub mod client {
         pub heal: u32,
         pub mana: u32,
         pub extra_turns: u8,
+        /// Đối thủ của bên đi vừa hồi sinh.
+        pub revived: bool,
         pub player: FighterInfo,
         pub foe: FighterInfo,
         /// Lượt sau: 0 người chơi, 1 quái, 255 hết trận.
@@ -636,6 +646,7 @@ pub mod client {
             heal: rd.u32()?,
             mana: rd.u32()?,
             extra_turns: rd.u8()?,
+            revived: rd.u8()? == 1,
             player: read_fighter(&mut rd)?,
             foe: read_fighter(&mut rd)?,
             next: rd.u8()?,

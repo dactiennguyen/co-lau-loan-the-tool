@@ -29,6 +29,8 @@ pub struct Stats {
     pub exp_pct: u32,
     pub normal_vs_mob: u32,
     pub skill_vs_mob: u32,
+    /// % hồi sinh (cánh): docs/rules/battle.md#hồi-sinh
+    pub revive: u32,
 }
 
 /// Hệ không còn trong dữ liệu thì lấy hệ đầu tiên (dữ liệu luôn có đủ ba hệ).
@@ -102,8 +104,7 @@ pub fn of(cat: &Catalog, p: &Player) -> Stats {
     let f = pot.map(|v| v as f64);
     let [power, agility, inner, vitality] = f;
     let plus = |base: f64, add: u32| (base.floor() + add as f64).clamp(0.0, STAT_MAX as f64) as u32;
-    let (set_attack, set_hp) =
-        crate::gear::active_set(cat, p).map_or((0, 0), |(_, t)| (t.attack_percent, t.hp_percent));
+    let (set_attack, set_hp) = crate::gear::set_percent(cat, p);
     Stats {
         potentials: pot.map(|v| v.min(STAT_MAX as u64) as u32),
         attack: percent(
@@ -138,6 +139,7 @@ pub fn of(cat: &Catalog, p: &Player) -> Stats {
         exp_pct: g.exp_pct,
         normal_vs_mob: g.normal_vs_mob,
         skill_vs_mob: g.skill_vs_mob,
+        revive: g.revive,
     }
 }
 

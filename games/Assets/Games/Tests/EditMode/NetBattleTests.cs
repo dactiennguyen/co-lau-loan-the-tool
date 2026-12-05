@@ -160,9 +160,9 @@ namespace Games.Tests
             Tick(battle, null, 5);
             turns.Clear();
 
-            // Đuôi BattleTurn không xếp lại bàn: bên đi tiếp, cờ xếp lại, CRC, seq (10 byte); trước đó hai khối 21 byte và lượt thêm.
+            // Đuôi BattleTurn không xếp lại bàn: bên đi tiếp, cờ xếp lại, CRC, seq (10 byte); trước đó hai khối 21 byte, cờ hồi sinh và lượt thêm.
             byte[] turn = (byte[])Vec("s2c BattleTurn").Clone();
-            turn[turn.Length - 10 - 2 * 21 - 1] = 2;
+            turn[turn.Length - 10 - 2 * 21 - 2] = 2;
             turn[turn.Length - 10] = 0;
             BattleTurnInfo t = BattleMessages.Turn(turn);
             Assert.AreEqual((0, 2, 0), (t.Side, t.ExtraTurns, t.Next));

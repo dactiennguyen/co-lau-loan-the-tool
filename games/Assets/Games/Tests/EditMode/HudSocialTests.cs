@@ -337,7 +337,7 @@ namespace Games.Tests
                 string[] lines = popup.GetComponentsInChildren<Text>(true).Where(t => t.name == "Set").Select(t => t.text).ToArray();
                 CollectionAssert.AreEqual(new[]
                 {
-                    "Đúng hệ nhân vật: +5% chỉ số trang bị", "Bộ cùng hệ (6/6)", "Đủ 4 món: +8% tấn công, +8% sinh lực", "Đủ 6 món: +4% tấn công, +4% sinh lực",
+                    "Đúng hệ nhân vật: +5% chỉ số trang bị", "Bộ cùng hệ (6/6)", "Đủ 4 món: +8% tấn công, +8% sinh lực", "Đủ 6 món: thêm +4% tấn công, +4% sinh lực",
                 }, lines);
             });
         }

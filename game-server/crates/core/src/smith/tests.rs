@@ -858,22 +858,75 @@ fn bad_rules_are_reported() {
 }
 
 #[test]
-fn the_smith_refuses_pets_and_wings() {
+fn the_smith_refuses_pets() {
     let cat = Catalog::builtin();
     let mut p = player(&cat);
     put(&mut p, 1, stone(1), 3, 0, true);
-    for item in [424, 396] {
-        put(&mut p, 0, item, 1, 1, false);
-        let req = UpgradeRequest {
-            careful: false,
-            item: 0,
-            charm: None,
-            stones: vec![(1, 1)],
+    put(&mut p, 0, 424, 1, 1, false);
+    let req = UpgradeRequest {
+        careful: false,
+        item: 0,
+        charm: None,
+        stones: vec![(1, 1)],
+    };
+    let no = refused(E::NotSuitable);
+    assert_eq!(quote_upgrade(&cat, &p, &req).text, no);
+    assert_eq!(quote_split(&cat, &p, 0).text, no);
+}
+
+/// Cánh đập như Áo cùng cấp: cùng phí, Lượng, tỉ lệ, trần +16 và Tách đá; mỗi cấp thêm % vào một trong 3 dòng
+/// (docs/rules/smith.md, docs/rules/items.md#cánh).
+#[test]
+fn wings_upgrade_and_split_like_armor() {
+    let cat = Catalog::builtin();
+    let armor = cat
+        .items
+        .iter()
+        .find(|i| {
+            i.equip
+                .as_ref()
+                .is_some_and(|e| e.slot == EquipSlot::Armor && e.level == 101)
+        })
+        .expect("có áo cấp 101")
+        .id;
+    let req = |careful| UpgradeRequest {
+        careful,
+        item: 0,
+        charm: None,
+        stones: vec![(1, 2)],
+    };
+    for plus in [0, 5, 12, 15] {
+        let quote = |item| {
+            let mut p = player(&cat);
+            put(&mut p, 1, stone(5), 3, 0, true);
+            put(&mut p, 0, item, 1, plus, false);
+            p.bag[0].roll = 7;
+            let q = quote_upgrade(&cat, &p, &req(true));
+            (q.ready, q.rate, q.fee, q.luong)
         };
-        let no = refused(E::NotSuitable);
-        assert_eq!(quote_upgrade(&cat, &p, &req).text, no, "{item}");
-        assert_eq!(quote_split(&cat, &p, 0).text, no, "{item}");
+        let wing = quote(396);
+        assert!(wing.0, "+{plus}");
+        assert_eq!(wing, quote(armor), "+{plus}");
+        assert_eq!(
+            split_value(&cat.smith, EquipSlot::Wing, plus),
+            split_value(&cat.smith, EquipSlot::Armor, plus)
+        );
     }
+    assert_eq!(plus_cap(&cat.smith, 101), 16);
+    let mut p = player(&cat);
+    put(&mut p, 1, stone(12), 3, 0, true);
+    put(&mut p, 0, 396, 1, 0, false);
+    p.bag[0].roll = 7;
+    let mut out = Outcome::default();
+    let before = crate::gear::lines(&cat, 396, 7, 0, 0);
+    let d = upgrade(&cat, &mut p, &req(false), 0, &mut out).unwrap();
+    assert!(d.success && d.items[0].plus == 1);
+    let after = crate::gear::lines(&cat, 396, 7, 0, 1);
+    let total = |l: &[crate::gear::Line]| l.iter().map(|l| l.total()).sum::<u32>();
+    assert_eq!(after.len(), 3);
+    assert!((1..=3).contains(&(total(&after) - total(&before))));
+    // Cánh không có hệ: Đổi hệ vẫn trả "Vật phẩm không phù hợp".
+    assert!(!super::pair::reelement_gear(&cat, &p, &p.bag[0].clone()));
 }
 
 #[test]

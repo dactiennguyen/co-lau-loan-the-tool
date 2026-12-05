@@ -19,7 +19,9 @@ pub use opcodes::{c2s, s2c};
 /// 6: Xem trận ở Đấu Trường: WatchList, WatchStart, WatchLeave (c2s 222–224), WatchList, WatchMatch, WatchStart (s2c 223–225)
 /// (`docs/rules/arena.md#xem-trận`); PlayerInfo (c2s) có thêm byte nguồn (menu hay Bảng xếp hạng), PlayerInfo (s2c) có thêm
 /// độ bền và thưởng đúng hệ, bộ cùng hệ của đồ đang mặc ở cuối (`docs/rules/social.md#xem-thông-tin`).
-pub const PROTOCOL_VERSION: u16 = 6;
+/// 7: BattleTurn, BattleCast có thêm `u8` "đối thủ của bên đi vừa hồi sinh" trước khối hai bên; BattleBlow thêm `u8` "người
+/// chơi vừa hồi sinh" ở cuối: client hiện chữ "Hồi sinh" (`docs/rules/battle.md#hồi-sinh`).
+pub const PROTOCOL_VERSION: u16 = 7;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

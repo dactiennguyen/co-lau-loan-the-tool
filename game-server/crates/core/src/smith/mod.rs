@@ -69,7 +69,9 @@ pub fn need_for(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
         .get(plus as usize)
         .map_or(0, |st| match (st.typed, slot) {
             (_, EquipSlot::Weapon) if st.need_weapon > 0 => st.need_weapon,
-            (_, EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes) if st.need_armor > 0 => {
+            (_, EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes | EquipSlot::Wing)
+                if st.need_armor > 0 =>
+            {
                 st.need_armor
             }
             (false, _) | (_, EquipSlot::Ring | EquipSlot::Necklace) => st.need,
@@ -125,8 +127,8 @@ pub fn split_value(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
     let table = match slot {
         EquipSlot::Ring | EquipSlot::Necklace => &s.split.ring,
         EquipSlot::Weapon => &s.split.weapon,
-        EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes => &s.split.armor,
-        EquipSlot::Pet | EquipSlot::Wing => return 0,
+        EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes | EquipSlot::Wing => &s.split.armor,
+        EquipSlot::Pet => return 0,
     };
     let plus = plus.min(PLUS_MAX);
     let measured_to = (table.len() as u8).min(PLUS_MAX);
@@ -341,9 +343,9 @@ pub fn plus_name(cat: &Catalog, item: u32, plus: u8) -> String {
     }
 }
 
-/// Thú cưng và cánh: Thợ Rèn trả "Vật phẩm không phù hợp". Cánh của game gốc nâng được tới +16 (Cẩm nang) nhưng phí,
-/// đá cần và giá trị Tách đá của cánh chưa đo (docs/rules/smith.md).
-pub const SMITH_REFUSES: [EquipSlot; 2] = [EquipSlot::Pet, EquipSlot::Wing];
+/// Thú cưng: Thợ Rèn trả "Vật phẩm không phù hợp". Cánh nâng được tới +16 (Cẩm nang) như Áo: phí, đá cần, tỉ lệ, Tách
+/// đá theo cột áo; phí, đá riêng của cánh chưa đo (project đặt, docs/rules/smith.md).
+pub const SMITH_REFUSES: [EquipSlot; 1] = [EquipSlot::Pet];
 
 fn gear_at<'a>(
     cat: &'a Catalog,

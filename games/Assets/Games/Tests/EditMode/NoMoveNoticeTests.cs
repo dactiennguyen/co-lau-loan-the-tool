@@ -78,7 +78,7 @@ namespace Games.Tests
             var w = new PacketWriter().U8(0).U8(m.R1).U8(m.C1).U8(m.R2).U8(m.C2).U16(rec.Drawn.Count);
             foreach (short v in rec.Drawn) w.U8((byte)v);
             for (int i = 0; i < BattleMessages.Kinds; i++) w.U16(0);
-            w.U32(0).U8(0).U8(0).U8(0).U32(0).U32(0).U8(0);
+            w.U32(0).U8(0).U8(0).U8(0).U32(0).U32(0).U8(0).U8(0);
             Side(Side(w)).U8(1).U8(1).Raw(Cells(shuffled));
             return w.U32(BoardHash.Crc32(shuffled)).U32(1).ToArray();
         }

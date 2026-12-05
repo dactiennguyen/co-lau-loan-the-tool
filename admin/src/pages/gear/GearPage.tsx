@@ -37,6 +37,7 @@ const STAT_LABELS: Record<StatKey, string> = {
   defense_pct: '% Phòng thủ',
   normal_vs_mob: '% Đánh thường lên quái',
   skill_vs_mob: '% Kỹ năng lên quái',
+  revive: '% Hồi sinh',
 }
 /** Tên ô trang bị theo tên trường của server (`EquipSlot`, snake_case). */
 const SLOT_LABELS: Record<string, string> = {
@@ -112,8 +113,8 @@ function SetsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearSetT
   return (
     <Space orientation="vertical" size={10} style={{ width: '100%' }}>
       <Typography.Text type="secondary">
-        Mặc đủ số món cùng hệ nhân vật (còn độ bền, phẩm chất từ mức đặt) thì tấn công và sinh lực tối đa thêm %. Nhiều bậc thì lấy bậc cao
-        nhất đạt được, không cộng dồn. Client hiện dòng "Bộ cùng hệ" theo gói GearBonus của server.
+        Mặc đủ số món cùng hệ nhân vật (còn độ bền, phẩm chất từ mức đặt) thì tấn công và sinh lực tối đa thêm %. Nhiều bậc thì cộng mọi bậc
+        đã đạt (game gốc: bậc 6 ghi "thêm +4%" trên bậc 4). Client hiện dòng "Bộ cùng hệ" theo gói GearBonus của server.
       </Typography.Text>
       <Table<Keyed<GearSetTier>> rowKey="_key" size="small" pagination={false} dataSource={keyed(rows)} columns={columns} scroll={{ x: 'max-content' }} />
       <Button
