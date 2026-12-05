@@ -33,6 +33,20 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Server_notices_go_to_the_ticker_unless_marked_chat_only()
+        {
+            (RemotePlayers players, PacketRouter router, _) = Make();
+            var ticker = new List<string>();
+            var chat = new List<string>();
+            players.ServerNotice += m => ticker.Add(m.Text);
+            players.ChatReceived += m => chat.Add(m.Text);
+            router.Dispatch(new Frame(Opcodes.S2C.Chat, PlayerMessages.Chat(new ChatMessage { Channel = ChatMessage.Server, Text = "Bạch Hổ đã xuất hiện" })));
+            router.Dispatch(new Frame(Opcodes.S2C.Chat, PlayerMessages.Chat(new ChatMessage { Channel = ChatMessage.Server, Name = ChatMessage.ChatOnly, Text = "BOSS Hổ Tinh đang ở Bạch Nham: khu 0" })));
+            CollectionAssert.AreEqual(new[] { "Bạch Hổ đã xuất hiện" }, ticker);
+            CollectionAssert.AreEqual(new[] { "Bạch Hổ đã xuất hiện", "BOSS Hổ Tinh đang ở Bạch Nham: khu 0" }, chat, "dòng Hệ thống vẫn có");
+        }
+
+        [Test]
         public void Chat_zones_and_ground_are_kept_and_sent()
         {
             (RemotePlayers players, PacketRouter router, List<(int op, byte[] payload)> sent) = Make();

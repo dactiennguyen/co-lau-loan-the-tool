@@ -47,6 +47,10 @@ namespace Games.Core.Players
         /// <summary>Kênh: 0 bản đồ, 1 thế giới (client gửi được hai kênh này), 2 tin của server.</summary>
         public const int Map = 0, World = 1, Server = 2;
 
+        /// <summary>Tên người gửi của tin server chỉ vào khung chat, không lên thanh tin chạy (tin boss bản đồ). Server gửi tin
+        /// thường với tên trống.</summary>
+        public const string ChatOnly = "chat";
+
         public int Channel;
         /// <summary>Mã nhân vật gửi; 0 là server.</summary>
         public ulong From;

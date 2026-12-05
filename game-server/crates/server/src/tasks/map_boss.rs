@@ -28,7 +28,8 @@ pub(crate) async fn run(shared: Shared) {
     }
 }
 
-/// Đồng bộ rồi báo: gói Mobs cho khu có thay đổi, lời báo "BOSS … đang ở …" cho con mới xuất hiện. Admin gọi
+/// Đồng bộ rồi báo: gói Mobs cho khu có thay đổi, lời báo "BOSS … đang ở …" cho con mới xuất hiện (chỉ khung chat, không
+/// lên thanh tin chạy: chủ game chọn 05/12). Admin gọi
 /// ngay sau khi đổi cấu hình hay "Ra ngay" để không chờ nhịp kế tiếp; trả các thay đổi.
 pub fn refresh(shared: &Shared) -> Vec<Change> {
     let cat = shared.cat();
@@ -43,7 +44,7 @@ pub fn refresh(shared: &Shared) -> Vec<Change> {
         let (boss, _, map) = crate::handlers::boss::names(&cat, spawn);
         // Như s2c/45 gốc: "Hổ Tinh vẫn đang ở Bạch Nham khu 79".
         let still = BossNotice::MapBossStill { boss, map, zone };
-        shared.presence.announce(&crate::text::tr(&still));
+        shared.presence.announce_chat_only(&crate::text::tr(&still));
     }
     changes
 }
@@ -73,13 +74,15 @@ pub(crate) fn report(shared: &Shared, cat: &Catalog, changes: &[Change]) {
                     map: map.clone(),
                     zone,
                 };
-                shared.presence.announce(&crate::text::tr(&appeared));
+                shared
+                    .presence
+                    .announce_chat_only(&crate::text::tr(&appeared));
             }
             continue;
         }
         // Câu như s2c/45 của game gốc ("BOSS Thủ Lĩnh Sơn Tặc đang ở Làng Thanh Khê: khu 0, 1, …"), báo lúc xuất hiện.
         let here = BossNotice::MapBossZones { boss, map, zones };
-        shared.presence.announce(&crate::text::tr(&here));
+        shared.presence.announce_chat_only(&crate::text::tr(&here));
     }
 }
 

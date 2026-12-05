@@ -30,12 +30,20 @@ namespace Games.UI.Screens
     /// <see cref="WorldShop"/>), nhận màn qua constructor và đọc trạng thái chung (<see cref="_view"/>, <see cref="_hud"/>…) qua nó;
     /// màn giữ một đối tượng mỗi phần và hàm một dòng chuyển tới. Gọi sang phần khác luôn qua màn.
     /// </summary>
-    public sealed partial class WorldScreen : UiScreen
+    public sealed partial class WorldScreen : UiScreen, INoticeHost
     {
         int _stickSector = -1;
         internal readonly KeyFeed _keys = new KeyFeed();
 
         RectTransform _viewport;
+        RectTransform _hudRoot;
+
+        // Trên nút HUD (sqlf.create thêm nhóm HUD p vào h trước thanh, 0x112d4c8), dưới cửa sổ mở sau đó (hộp thoại nằm trên thanh).
+        void INoticeHost.HostNotice(RectTransform ticker)
+        {
+            ticker.SetParent(_hudRoot, false);
+            ticker.SetAsLastSibling();
+        }
         Text _waiting;
         internal WorldHud _hud;
         internal MapView _view;
@@ -188,6 +196,7 @@ namespace Games.UI.Screens
             }
             else AutoFarm = new AutoFarmController(_auto.Transport);
             RectTransform hudRoot = UiKit.Stretch(UiKit.Node("Hud", root));
+            _hudRoot = hudRoot;
             _hud = new WorldHud(hudRoot, App, AutoFarm);
             _hud.SwitchTarget += () => _view?.SwitchTarget();
             _hud.MapTap += p => _view?.Tap(p);

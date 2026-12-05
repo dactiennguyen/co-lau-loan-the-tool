@@ -117,6 +117,9 @@ struct Entry {
     shown: Option<Shown>,
 }
 
+/// Tên người gửi của tin server chỉ vào khung chat (không lên thanh tin chạy), xem [`Presence::announce_chat_only`].
+pub const CHAT_ONLY: &str = "chat";
+
 #[derive(Default)]
 pub struct Presence {
     players: Mutex<HashMap<i64, Entry>>,
@@ -220,7 +223,18 @@ impl Presence {
         v
     }
 
+    /// Tin hệ thống cho cả server: dòng "Hệ thống" trong khung chat và thanh tin chạy của game.
     pub fn announce(&self, text: &str) -> usize {
+        self.announce_as(text, "")
+    }
+
+    /// Tin hệ thống chỉ vào khung chat, không lên thanh tin chạy (tin boss bản đồ, chủ game chọn 05/12). Đánh dấu bằng tên
+    /// người gửi [`CHAT_ONLY`]: tin server trước giờ để tên trống, game cũ bỏ qua tên khi người gửi là 0.
+    pub fn announce_chat_only(&self, text: &str) -> usize {
+        self.announce_as(text, CHAT_ONLY)
+    }
+
+    fn announce_as(&self, text: &str, name: &str) -> usize {
         // Dài quá thì cắt chứ không bỏ, để gói không vượt cỡ tối đa.
         let text: String = game_core::chat::clean_lossy(text);
         if text.is_empty() {
@@ -229,7 +243,7 @@ impl Presence {
         send_all(
             &mut self.lock(),
             s2c::CHAT,
-            &chat_body(Channel::Server, 0, "", &text),
+            &chat_body(Channel::Server, 0, name, &text),
         )
     }
 

@@ -86,7 +86,7 @@ Lúc khởi động server kiểm: spawn có thật, quái là boss, không trù
 
 | Luật | Server [project, trừ chỗ ghi Đo] |
 |---|---|
-| Xuất hiện | Bật lên (hay khởi động) thì ra ngay `count` con, mỗi con một khu ngẫu nhiên còn trống trong `zones`. Một con chết thì sau `respawn_secs` một con mới ra ở một khu còn trống. Lời báo kênh hệ thống "BOSS <tên> đang ở <map>: khu a, b" (câu như `s2c/45` của game gốc, ở đây báo lúc xuất hiện); lúc khởi động server thì không báo (chưa ai vào game) |
+| Xuất hiện | Bật lên (hay khởi động) thì ra ngay `count` con, mỗi con một khu ngẫu nhiên còn trống trong `zones`. Một con chết thì sau `respawn_secs` một con mới ra ở một khu còn trống. Lời báo kênh hệ thống "BOSS <tên> đang ở <map>: khu a, b" (câu như `s2c/45` của game gốc, ở đây báo lúc xuất hiện); lúc khởi động server thì không báo (chưa ai vào game). Chỉ vào khung chat, không lên thanh tin chạy (`Presence::announce_chat_only`, tên người gửi `chat`; chủ game chọn 05/12, gốc có lên thanh) |
 | Chỗ đứng | Mỗi con mới ra đứng ở một chỗ bốc ngẫu nhiên trong `spots` (giữ tới khi chết); gói Mobs và tầm thách đấu dùng chỗ đó. Game gốc cho boss ra lại ở ô khác sau mỗi lần bị hạ, mọi ô đều trên làn của quái, trải khắp bản đồ [Đo: `docs/app/mob-paths.md#boss`]; luật chọn ô của server gốc chưa biết, `spots` = các ô đã thấy (`data/maps.json` `bosses[].cells`) |
 | Gói Mobs | Boss có con ở khu đó: trạng thái 0 (đánh được, nhiều người cùng lúc); không có: 2 (như chưa hồi sinh) |
 | Thách đấu | Không ai giữ riêng con boss. Khu không có con: "<tên> chưa xuất hiện ở khu này" |
@@ -118,7 +118,7 @@ spots = [[4224, 480], …]  # chỗ đứng: các ô boss bản đồ của bả
 |---|---|
 | Một con | Cả nhóm `roam` lúc nào cũng đúng một con sống, ở một khu bốc trong `zones` của một spawn; `count` bỏ qua. Đổi cấu hình để lại hơn một con thì giữ con đầu, bỏ phần còn lại |
 | Ra lại | Bị hạ thì sau `respawn_secs` của spawn vừa chết con mới ra ở **spawn khác** lần trước (nhóm chỉ một spawn thì chỗ cũ), khu và chỗ đứng ngẫu nhiên. Khởi động server thì ra ngay (nhịp đầu báo "vẫn đang ở"); đổi cấu hình làm mất con đang sống cũng ra ngay ở spawn khác, người đang đánh con bị bỏ thắng không thưởng |
-| Báo | Ra: cả server "<tên> đã xuất hiện tại <bản đồ> khu N". Còn sống: cứ 10 phút (`ROAM_REMIND_MS`) báo "<tên> vẫn đang ở <bản đồ> khu N" [Đoán: nhịp gốc chưa đo] |
+| Báo | Ra: cả server "<tên> đã xuất hiện tại <bản đồ> khu N". Còn sống: cứ 10 phút (`ROAM_REMIND_MS`) báo "<tên> vẫn đang ở <bản đồ> khu N" [Đoán: nhịp gốc chưa đo]. Cả hai chỉ vào khung chat, không lên thanh tin chạy (như boss bản đồ máu chung) |
 | Đánh, máu, hạ | Như boss bản đồ (máu chung, người kết liễu có thưởng, người khác thắng không thưởng) |
 | Rớt | Quái khai `drop_one = true`: rớt **đúng một** món của `drops`, bốc theo trọng số `chance`, không bốc thêm theo `[[drop_band]]`. Mỗi nhóm (Đá cấp 6, Xu, trứng, nhẫn Luyện Ngục, trang bị, Rương) trọng số 1; trứng, nhẫn, trang bị chia đều trong nhóm. Xu rớt là Xu (mã 40, nhặt lên vào ví) |
 | Admin | "Ra ngay" trên một spawn của nhóm cho con kế tiếp ra ngay, có thể ở spawn khác trong nhóm (trả spawn và khu nơi nó ra); giờ ra kế tiếp và số chờ là của cả nhóm; số con muốn có luôn 1. Màn rơi đồ tính `drop_one` theo trọng số (Hổ Tinh: mỗi nhóm khoảng 1/6) |

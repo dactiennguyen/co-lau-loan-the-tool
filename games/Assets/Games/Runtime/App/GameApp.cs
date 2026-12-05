@@ -44,6 +44,9 @@ namespace Games
         /// <summary>Màn treo máy và giữ màn hình sáng khi tự động (docs/app/auto-power-saver.md).</summary>
         public PowerSaverOverlay PowerSaver { get; private set; }
 
+        /// <summary>Thanh tin chạy trên màn bản đồ (trong trận không hiện: chủ game chọn).</summary>
+        public NoticeTickerOverlay Notices { get; private set; }
+
         /// <summary>Lệnh hệ thống của bản máy tính: ẩn cửa sổ, không cho máy ngủ khi treo (docs/app/auto-power-saver.md).</summary>
         public DesktopWindow Desktop { get; } = new DesktopWindow();
 
@@ -97,6 +100,7 @@ namespace Games
             BuildServices(net);
             RectTransform screens = UiRoot.Build(transform);
             Screens = new ScreenRouter(this, screens);
+            Notices = new NoticeTickerOverlay(Screens, () => Services?.Players);
             PowerSaver = new PowerSaverOverlay(AutoFarm, screens.GetComponentInParent<Canvas>(), Desktop);
             QuitPrompt = new QuitPrompt(AutoFarm, screens, DesktopWindow.IsPlayer, Desktop.Hide, Application.Quit, () =>
             {
@@ -130,6 +134,7 @@ namespace Games
             Services.Network?.Pump();
             Games.UI.FrameRate.Tick();
             Screens.Tick();
+            Notices.Tick(Time.unscaledDeltaTime);
             GameTicker.Main.Advance();
             Music.Tick(Time.unscaledDeltaTime);
             // Sau màn bản đồ: khung mở khoá, màn bản đồ vẫn thấy màn treo máy đang hiện nên không tạm dừng tự động.

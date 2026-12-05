@@ -310,6 +310,8 @@ namespace Games.EditorTools
                     return await ShopAt(app, auth, shopName);
                 case var socialName when SocialScreens.Contains(socialName):
                     return await SocialAt(app, auth, socialName);
+                case var noticeName when NoticeScreens.Contains(noticeName):
+                    return await NoticeAt(app, auth, noticeName);
                 default:
                 {
                     if (name.StartsWith("world:")) return await WorldAt(app, auth, name.Substring(6));

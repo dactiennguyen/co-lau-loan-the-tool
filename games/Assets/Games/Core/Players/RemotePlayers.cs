@@ -125,11 +125,16 @@ namespace Games.Core.Players
         /// <see cref="TakeBacklog"/>.</summary>
         public event Action<ChatMessage>? ChatReceived;
 
+        /// <summary>Tin của server (kênh <see cref="ChatMessage.Server"/>) cho thanh tin chạy: báo ngay cả khi đang trong trận, không
+        /// giữ lại (dòng chat của tin vẫn qua <see cref="ChatReceived"/>). Tin <see cref="ChatMessage.ChatOnly"/> không báo.</summary>
+        public event Action<ChatMessage>? ServerNotice;
+
         public const int BacklogMax = 50;
         readonly List<ChatMessage> _backlog = new List<ChatMessage>();
 
         void Hear(ChatMessage m)
         {
+            if (m.Channel == ChatMessage.Server && m.Name != ChatMessage.ChatOnly) ServerNotice?.Invoke(m);
             if (ChatReceived != null)
             {
                 ChatReceived(m);

@@ -2188,16 +2188,26 @@ Không có âm thanh, hộp thoại hay lọc chữ.
 Gọi tới thanh: s2c/45 (SYSTEM), chat thế giới / riêng đến (`com.d.sqaj.run`), sự kiện Đấu Trường (`com.g.m.sqr.a`, ARENA, tiền tố
 "[Đấu Trường] "), hai ô Cài đặt (`sqla.a(Z)` chat_world_map, `sqhd.changed` notice_public), `sqa.v()`.
 
-**Còn mở:** giá trị khởi đầu của `sqla.e` (chat_world_map); nhãn hai ô Cài đặt (`com.g.e.sqgn`); ai gọi `com.f.sqa.v()`; thứ tự
-lớp so với actor thêm vào `sqlf.h` sau create; capHeight thật của chelthmsd14; số đo màn dọc cụ thể.
+**Còn mở:** giá trị khởi đầu của `sqla.e` (chat_world_map); nhãn hai ô Cài đặt (`com.g.e.sqgn`); ai gọi `com.f.sqa.v()`; capHeight thật của chelthmsd14; số đo màn dọc cụ thể.
 
 **Remake** (05/12):
 - Luật ở `Core/Chat/NoticeTicker.cs`, số đo ở `NoticeTickerSpec`, test ở `Tests/EditMode/Chat/NoticeTickerTests.cs` (số khớp kịch
   bản giả lập).
-- Phần vẽ là `Runtime/App/NoticeTickerOverlay.cs`, gắn vào màn bản đồ (con đầu của HUD, dưới nút và cửa sổ) hay màn trận (trên
-  cùng).
+- Phần vẽ là `Runtime/App/NoticeTickerOverlay.cs`, gắn vào màn bản đồ (con cuối của HUD lúc gắn: trên nút HUD, dưới cửa sổ mở
+  sau đó). Gốc: `sqlf.create` thêm nhóm HUD `p` (0x11266cc) và nhóm trận `v` (0x112c07c) vào `h` trước thanh (0x112d4c8).
+- **Khác gốc, chủ game chọn 05/12:**
+  - trong trận không hiện thanh (gốc có): thanh ẩn và đứng yên, tin chờ tới khi về bản đồ;
+  - tin boss bản đồ và boss lang thang ("BOSS … đang ở …", "… đã xuất hiện tại …", "… vẫn đang ở …") chỉ vào khung chat,
+    không lên thanh. Server gửi tin đó với tên người gửi `chat` (`ChatMessage.ChatOnly`, `Presence::announce_chat_only`);
+    game cũ bỏ qua tên của tin server nên vẫn hiện dòng "Hệ thống" như trước.
+  - Remake chưa có tin "đập +12 trở lên" của gốc, nên cũng không có trên thanh.
+- Độ tràn `j` tính một lần lúc tin lên thanh (`sqg.a(F)` 0x32cb930 → `sqp.a(FFZ)` 0x32ebfb8), thanh đổi rộng giữa chừng không đổi.
 - Tin server (`ChatMessage.Server`, kênh 2 của gói Chat = s2c/45) vào thanh qua `RemotePlayers.ServerNotice` ngay cả lúc đang
-  đánh. Dòng "Hệ thống" vẫn đi đường chat cũ.
+  đánh hay ở màn khác (`sqi.a(String)` luôn xếp hàng); ngoài bản đồ thanh ẩn và đứng yên. Dòng "Hệ thống" vẫn đi đường chat cũ.
+- Bỏ hết tin khi sang phiên mới (đăng nhập lại) là **[Đoán]**: chưa rõ ai gọi `com.f.sqa.v()`.
+- Cắt khoảng trắng như Java `trim()` (mọi ký tự ≤ U+0020); lề an toàn màn dọc làm tròn như `Math.round` (`squ.d` 0x25e7958).
+- Kiểm bằng giả lập (05/12): bản port float32 của `Tick` chạy song song `sqi.act` 0x32dbfcc qua 17 kịch bản, 0 khung lệch; kịch bản
+  thanh đổi rộng giữa chừng lệch vì `j`, đã sửa và có test (chưa chạy lại giả lập). Chưa đo: vị trí dọc của chữ (gốc canh theo capHeight, 0x32e1c8c), bóng chữ của thanh (gốc vẽ thẳng bằng phông).
 - Chưa làm:
   - chat thế giới / riêng lên thanh (`chat_world_map` chưa rõ mặc định);
   - loại ARENA (server remake gửi tin xem trận Đấu Trường như tin hệ thống);

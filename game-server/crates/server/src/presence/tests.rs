@@ -110,6 +110,30 @@ async fn old_map_packets_are_dropped_after_a_portal() {
 }
 
 #[tokio::test]
+async fn chat_only_notices_carry_the_marker_name_and_plain_ones_none() {
+    let p = Arc::new(Presence::default());
+    let mut a = p.claim(1).await.unwrap();
+    show(&p, &mut a, info(1, "An", 1, 100), Instant::now());
+    drain(&mut a);
+    p.announce("Bạch Hổ đã xuất hiện");
+    p.announce_chat_only("BOSS Hổ Tinh đang ở Bạch Nham: khu 0");
+    let got: Vec<_> = drain(&mut a)
+        .iter()
+        .map(|(_, b)| players_client::chat_message(b).unwrap())
+        .collect();
+    assert_eq!(got[0], (2, 0, String::new(), "Bạch Hổ đã xuất hiện".into()));
+    assert_eq!(
+        got[1],
+        (
+            2,
+            0,
+            CHAT_ONLY.into(),
+            "BOSS Hổ Tinh đang ở Bạch Nham: khu 0".into()
+        )
+    );
+}
+
+#[tokio::test]
 async fn a_second_claim_kicks_the_first_and_waits_for_it() {
     let p = Arc::new(Presence::default());
     let mut a = p.claim(7).await.unwrap();
