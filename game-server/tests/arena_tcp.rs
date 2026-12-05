@@ -18,8 +18,23 @@ use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
 type Conn = (OwnedReadHalf, OwnedWriteHalf);
 
+/// Gói vị trí, ra vào của người khác trong map: tới lúc nào tuỳ nhịp gửi của server, test không đợi chúng nên bỏ đi
+/// (CI 05/12: PLAYER_MOVE của A tới B đúng lúc B trả lời lời mời).
+fn from_others(opcode: u16) -> bool {
+    matches!(
+        opcode,
+        s2c::PLAYER_ENTER
+            | s2c::PLAYER_LEAVE
+            | s2c::PLAYER_MOVE
+            | s2c::PLAYER_UPDATE
+            | s2c::PLAYER_LOOK
+    )
+}
+
 async fn ask(c: &mut Conn, opcode: u16, body: &[u8]) -> Vec<Frame> {
-    exchange(&mut c.0, &mut c.1, opcode, body).await
+    let mut got = exchange(&mut c.0, &mut c.1, opcode, body).await;
+    got.retain(|f| !from_others(f.opcode));
+    got
 }
 
 /// Gói đã tới (Ping rồi đọc tới Pong).
@@ -33,7 +48,9 @@ async fn inbox(c: &mut Conn) -> Vec<Frame> {
         if f.opcode == s2c::PONG {
             return got;
         }
-        got.push(f);
+        if !from_others(f.opcode) {
+            got.push(f);
+        }
     }
 }
 
