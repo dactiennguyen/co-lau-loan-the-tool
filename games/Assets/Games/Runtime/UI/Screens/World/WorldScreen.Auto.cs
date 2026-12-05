@@ -223,7 +223,7 @@ namespace Games.UI.Screens
 
         bool PlayerTouched()
         {
-            if (GameInput.Move != Vector2.zero || GameInput.Pressed(GameAction.Jump) || GameInput.Pressed(GameAction.Attack)) return true;
+            if (GameInput.Move != Vector2.zero || GameInput.Pressed(GameAction.Jump) || GameInput.Pressed(GameAction.Attack) || GameInput.EnterPressed) return true;
             if (!Application.isPlaying) return false;
             for (int i = 0; i < Input.touchCount; i++)
             {

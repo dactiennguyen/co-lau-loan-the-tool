@@ -20,6 +20,10 @@ namespace Games.UI.Specs
             [GameAction.Skill4] = new[] { KeyCode.Alpha4, KeyCode.L },
         };
 
+        // Enter là nút chém như game gốc: com.tlgdx.twelvelord.sqaa.a(IZZ)I 0x2611b70 đổi mã 66 (ENTER) thành −5, cùng phím ảo của
+        // nút chém (docs/app/events/06-map-mobs.md#phím-enter). Không nằm trong Attack vì ô chữ và hộp thoại cũng dùng Enter.
+        public static readonly KeyCode[] AttackEnter = { KeyCode.Return, KeyCode.KeypadEnter };
+
         public const KeyCode Left = KeyCode.LeftArrow, LeftAlt = KeyCode.A;
         public const KeyCode Right = KeyCode.RightArrow, RightAlt = KeyCode.D;
         public const KeyCode Down = KeyCode.DownArrow, DownAlt = KeyCode.S;

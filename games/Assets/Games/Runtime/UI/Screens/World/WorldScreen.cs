@@ -419,7 +419,10 @@ namespace Games.UI.Screens
             bool held = !busy && GameInput.Held(GameAction.Jump);
             if (!busy && GameInput.Pressed(GameAction.Jump) && !held && _keys.Jump(true)) return;
             if (_keys.Jump(held)) return;
-            if (!busy && GameInput.Pressed(GameAction.Attack)) _view.Attack();
+            // Enter = nút chém (docs/app/events/06-map-mobs.md#phím-enter); hộp thoại đang mở (hay vừa đóng bằng chính lần Enter này,
+            // Destroy chạy cuối khung) thì Enter là của hộp.
+            bool enter = GameInput.EnterPressed && !UiKit.ModalOpen(Root);
+            if (!busy && (GameInput.Pressed(GameAction.Attack) || enter)) _view.Attack();
         }
 
         bool PressKey(int code)

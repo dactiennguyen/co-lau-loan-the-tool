@@ -936,6 +936,21 @@ vòng cập nhật bản đồ com.mh.sqir.e_() 0xf19ea8      mỗi tick
 
 Nút nhảy (`com.g.t.sqao`) gọi `sqla.c(−1)` (phím lên). Lớp `sqhz`, `sqlq` của bản 1.0.3 ở trên là `sqir`, `sqnh` ở 1.1.2. Nhân vật của mình là **`com.mh.sqjl.c`** (tĩnh; `sqjl.d()` trả nó). `sqir.e` cũng trỏ tới nó, nhưng sau khi đổi khu, màn cũ vẫn còn trong bộ nhớ nên phải đọc `sqjl.c`. `sqlp.G`, `H`, `I`, `J` (tĩnh) là **mục tiêu đang chọn**: người chơi khác, NPC, quái, đồ rơi. [Đo code + Frida `probe2.js`]
 
+<a id="phím-enter"></a>
+**Phím bàn phím, Enter là nút chém** (đọc code 05/12, `captures/evidence-notice-0512/callers/com_mh_sqla_272__keyDown37_0x10f32e8.short`) [Đo code]
+
+`com.mh.sqla.keyDown(mã)` 0x10f32e8 rẽ theo mã libGDX (bảng 0x5c8344, mã 55–142) cho các phím gỡ lỗi; mã khác (có 66 ENTER) đi nhánh mặc định
+0x10f9c00: ghi log "keydown: N", đổi mã bằng `com.tlgdx.twelvelord.sqaa.a(int, boolean, boolean)` 0x2611b70 (bảng 0x5c9678, mã 7–111), rồi
+`sqla.b().e(k)` cho màn đang mở, như phím ảo của nút. Bảng đổi: 19 ↑ → −1, 20 ↓ → −2, 21 ← → −3, 22 → → −4, **66 ENTER → −5** (cùng mã nút
+chém `sqam`), 111 ESC → −6, 62 SPACE → 32, 67 DEL → 8; chữ số 7–16 và vài phím khác rẽ theo cờ thứ hai (chưa đọc). Vậy trên bản đồ Enter làm đúng
+việc của nút chém, kể cả [chọn NPC](#nút-chém-khi-chọn-npc). Hộp thoại scene2d (Thông báo `sqh`, Đầu hàng `sqap`) tự bắt ENTER/NUMPAD_ENTER
+trong `keyDown` của chúng. Chưa đọc: NUMPAD_ENTER (160, ngoài bảng) đi đâu.
+
+Remake (chủ game chọn 05/12): Enter và Enter bàn phím số chém như nút chém (`GameInputSpec.AttackEnter`, `GameInput.EnterPressed`,
+`WorldScreen.LatchInput`); J vẫn chém. Không chém khi đang chọn ô chữ (chat: Enter gửi tin) hay có hộp thoại (`UiKit.ModalOpen`: Enter bấm nút
+hộp), và khi bản đồ bận (cửa sổ, lời NPC, chuyển cảnh) như nút chém. Enter cũng dừng Tự động và tìm đường như J và nút chém
+(`PlayerTouched`, `QuestPathDriver.PlayerActed`; gốc dừng với phím bất kỳ).
+
 <a id="nút-chém-khi-chọn-npc"></a>
 **Nút chém khi đang chọn một mục tiêu** (giả lập `jni/emu` 04/12, kịch bản ở `captures/evidence-npc-attack-0412/`) [Đo code]
 

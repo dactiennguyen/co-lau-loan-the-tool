@@ -42,6 +42,28 @@ namespace Games.Controls
             }
         }
 
+        /// <summary>Đang chọn một ô chữ còn hiện (kể cả vừa gửi chat xong, chưa bấm ra ngoài): Enter còn là của ô chữ.</summary>
+        public static bool TextSelected
+        {
+            get
+            {
+                GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+                return selected != null && selected.activeInHierarchy && selected.GetComponent<InputField>() != null;
+            }
+        }
+
+        /// <summary>Vừa bấm Enter (hay Enter bàn phím số) khi không chọn ô chữ nào: nút chém như game gốc (<see cref="GameInputSpec.AttackEnter"/>).</summary>
+        public static bool EnterPressed
+        {
+            get
+            {
+                if (!Enabled || TextSelected) return false;
+                foreach (KeyCode k in GameInputSpec.AttackEnter)
+                    if (Input.GetKeyDown(k)) return true;
+                return false;
+            }
+        }
+
         public static bool TouchScreen => Application.isMobilePlatform || Input.touchSupported;
 
         static bool KeysOn => Enabled && !Typing;
