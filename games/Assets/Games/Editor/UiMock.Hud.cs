@@ -21,7 +21,7 @@ namespace Games.EditorTools
             "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-settings-idle", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
             "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
-            "hud-clan-member", "hud-clan-activity", "hud-clan-members", "hud-clan-log", "hud-privilege", "hud-privilege-loading",
+            "hud-clan-member", "hud-clan-activity", "hud-clan-members", "hud-clan-log", "hud-privilege", "hud-privilege-loading", "hud-logout",
         };
 
         static async Task<bool> HudAt(GameApp app, LocalAuthService auth, string name)
@@ -114,6 +114,13 @@ namespace Games.EditorTools
                 guideTopic = "Topic " + part.Substring(part.LastIndexOf('-') + 1);
                 part = part.Substring(0, part.LastIndexOf('-'));
             }
+            if (part == "logout")
+            {
+                // docs/app/hud-windows.md#hộp-hỏi-comgesqam: Menu › Đăng xuất.
+                hud.AskLogout();
+                AfterShot.Add(() => UnityEngine.Object.DestroyImmediate(hud._logoutDialog));
+                part = null;
+            }
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
             if (guideTopic != null) ClickDeep(FindDeep(screen.Root, "Topics"), guideTopic);
             // docs/app/auto-power-saver.md#cài-đặt: cuộn xuống mục TREO MÁY.
@@ -142,7 +149,7 @@ namespace Games.EditorTools
             "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
             "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
             "hud-welfare-net", "hud-welfare-net-checked", "hud-welfare-net-calendar", "hud-welfare-net-online", "hud-welfare-net-loading",
-            "hud-worldmap-net", "hud-worldmap-net-hb1", "hud-duel-invite", "hud-duel-incoming",
+            "hud-worldmap-net", "hud-worldmap-net-hb1", "hud-duel-invite", "hud-duel-incoming", "hud-duel-matches", "hud-duel-matches-empty",
         };
 
         /// <summary>

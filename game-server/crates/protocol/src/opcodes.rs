@@ -119,6 +119,13 @@ pub mod c2s {
     pub const DUEL_INVITE: u16 = 220;
     /// Trả lời lời mời (như `c2s/17`): `u64 mã lời mời, u8 đồng ý (0 từ chối)`. Không trong trận.
     pub const DUEL_ANSWER: u16 = 221;
+    /// Danh sách trận đang diễn ra (cửa sổ "Trận đang diễn ra", như `c2s/1269 08` / `09`): `u8 lệnh` (0 làm mới, 1 đóng).
+    /// Mở cửa sổ là dòng "Danh sách trận đấu" của Lôi Đài Quan. Dùng được trong trận.
+    pub const WATCH_LIST: u16 = 222;
+    /// Xem một trận (như `c2s/49 (tên, 1)`): `u64 mã trận`. Không trong trận.
+    pub const WATCH_START: u16 = 223;
+    /// Thôi xem (như `c2s/49 (tên mình, 0)`): hết gói. Dùng được khi đang xem.
+    pub const WATCH_LEAVE: u16 = 224;
     /// Người chơi khác (`docs/rules/social.md`): Xem thông tin `u64 mã` (như `c2s/9` byte 0x6b); Chặn chat `u8 lệnh`
     /// (0 danh sách, 1 chặn, 2 bỏ chặn), lệnh 1, 2 thêm `u64 mã` (như `c2s/1284`); Báo cáo `u64 mã, u8 lý do` (0 Khác,
     /// 1 Spam, 2 Xúc phạm, 3 Lừa đảo; như `c2s/1285`). Dùng được trong trận.
@@ -248,6 +255,18 @@ pub mod s2c {
     /// của đối thủ, hình 0) nhìn từ phía người nhận: mình là bên 0. Các gói sau là gói trận thường (BattleTurn, BattleCast,
     /// BattleSkip, BattleEnd), cũng nhìn từ phía người nhận.
     pub const DUEL_START: u16 = 222;
+    /// Danh sách trận cho xem (như `s2c/1269` loại `0x67`): `u8 mở cửa sổ (1 từ NPC, 0 khi làm mới), u16 n, n × trận`;
+    /// trận = `u64 mã, u64 mã người mời, str tên, u16 cấp, u64 mã người được mời, str tên, u16 cấp, u32 giây đã đánh,
+    /// u16 người xem, u8 không dùng kỹ năng`.
+    pub const WATCH_LIST: u16 = 223;
+    /// Một trận trong danh sách đổi (như `0x68`, `0x6b`), gửi cho người đang mở cửa sổ: `u8 loại`; 0 thêm hay đổi + trận,
+    /// 1 bỏ + `u64 mã trận`.
+    pub const WATCH_MATCH: u16 = 224;
+    /// Bắt đầu xem (thay `s2c/22` kiểu 9): `u64 mã trận`, người mời và người được mời như hai người của Players,
+    /// `u8 không dùng kỹ năng, u32 giây đã đánh, u8 giây còn lại của lượt`, rồi đúng bố cục BattleStart nhìn từ phía người mời
+    /// (spawn 0, mã quái 0, tên, cấp, hệ người được mời, hình 0; kiểu trận 9). Sau đó các gói trận của người mời (BattleTurn,
+    /// BattleCast, BattleSkip, BattleEnd).
+    pub const WATCH_START: u16 = 225;
     /// Thông tin người chơi khác (bảng "Thông tin", như `s2c/9` byte 0x6b): `u64 mã, u8 có` (0: không có trong game, hết
     /// gói); có thì nhân vật, máu, kinh nghiệm, tiềm năng gốc và phần đồ cộng, chỉ số, đuôi đồ, đồ đang mặc.
     pub const PLAYER_INFO: u16 = 230;

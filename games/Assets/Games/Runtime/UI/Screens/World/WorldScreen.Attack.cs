@@ -1,4 +1,5 @@
 using Games.Core.Arena;
+using Games.Core.Common;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Net;
 using Games.Core.Battle.Rules;
@@ -20,6 +21,8 @@ namespace Games.UI.Screens
         long _questTarget = -1;
         /// <summary>Chỗ rơi đồ của trận đang đánh (chân quái, hay chân nhân vật khi server tự mở trận).</summary>
         (int x, int y) _fightAt;
+        /// <summary>Trận đang mở hay đang diễn là xem trận người khác: không tính vào tự đánh, không đồ rơi.</summary>
+        bool _watching;
 
         public WorldAttack(WorldScreen host) => Host = host;
 
@@ -82,12 +85,12 @@ namespace Games.UI.Screens
             StartTransition(target, kind.mapSprite > 0 ? kind.mapSprite : kind.sprite);
         }
 
-        void StartTransition(BattleTarget target, int mobSheet)
+        void StartTransition(BattleTarget target, int mobSheet, CharacterRecord player = null)
         {
             Host.RememberGroundBeforeFight();
             Host._hud.SetPlayVisible(false);
             (int w, int h) = StageSize.Current();
-            _transition = new BattleTransition(Host.Root, w, h, App != null ? App.Character : null,
+            _transition = new BattleTransition(Host.Root, w, h, player ?? (App != null ? App.Character : null),
                 App != null ? App.CharacterOptions : null, target, Host.BattleSource, mobSheet);
             _transition.Entered += EnterBattle;
             // Lời server khi không mở trận (Notice) đã hiện qua RemoteWorld.Noticed.
@@ -140,9 +143,36 @@ namespace Games.UI.Screens
             StartTransition(target, -1);
         }
 
+        /// <summary>
+        /// Online: server cho xem một trận khiêu chiến (WatchStart, game-server/docs/rules/arena.md#xem-trận). Đóng cửa sổ "Trận đang diễn
+        /// ra", hộp VS vẽ người mời bên mình và người được mời bên kia [Chưa đo: game gốc có hộp VS khi xem hay không];
+        /// <see cref="RemoteBattleSession.Challenge"/> với spawn 0 nhận trận đã mở.
+        /// </summary>
+        internal void OnWatchOffered(WatchStartInfo w)
+        {
+            if (_transition != null || Host.BattleSource == null)
+            {
+                App?.Services.Battle?.Surrender();
+                return;
+            }
+            Host._hud.CloseDuelDialogs();
+            Host._hud.CloseArenaMatches();
+            MapView view = Host._view;
+            if (view?.Body != null) Host.Pose.BeforeBattle(view.Body.State, view.Body.FacingRight);
+            if (view != null) _fightAt = (Mathf.RoundToInt(view.Feet.x), Mathf.RoundToInt(view.Feet.y));
+            _watching = true;
+            var target = new BattleTarget
+            {
+                MobId = "watch" + w.Id, Name = w.B.Name, Level = w.B.Level, Element = w.B.Element, Button = true, Spawn = w.Battle.Spawn,
+                Rival = RemotePlayerFeed.Look(w.B),
+            };
+            StartTransition(target, -1, RemotePlayerFeed.Look(w.A));
+        }
+
         void CancelFight()
         {
-            Host.AutoChallengeFailed();
+            if (_watching) _watching = false;
+            else Host.AutoChallengeFailed();
             // Hộp VS hết giờ khi server chưa trả lời: bỏ lời thách đấu, trận mở muộn thì RemoteBattleSession tự Flee. Bị từ chối thì đã Idle.
             App?.Services.Battle?.Surrender();
             _transition = null;
@@ -153,7 +183,9 @@ namespace Games.UI.Screens
         void EnterBattle(BattleStart start)
         {
             _transition = null;
-            if (AutoFarm.EnteredBattle()) start.AutoFight = true;
+            if (!_watching && AutoFarm.EnteredBattle()) start.AutoFight = true;
+            // docs/app/battle-screen.md#nền: trận ở M29 dùng nền khán đài (client gốc tự đặt khi byte s = 0).
+            start.Arena = Host._view?.Map != null && Host._view.Map.id == ArenaSpec.Map;
             BattleScreen battle = App.Get<BattleScreen>();
             battle.Finished -= LeaveBattle;
             battle.Finished += LeaveBattle;
@@ -165,8 +197,13 @@ namespace Games.UI.Screens
         {
             BattleScreen battle = App.Get<BattleScreen>();
             battle.Finished -= LeaveBattle;
-            AutoFarm.LeftBattle(battle.Lost, Host.AutoNow);
-            Host.AutoBattleLeft();
+            bool watched = _watching;
+            _watching = false;
+            if (!watched)
+            {
+                AutoFarm.LeftBattle(battle.Lost, Host.AutoNow);
+                Host.AutoBattleLeft();
+            }
             Host._hud.SetPlayVisible(true);
             if (Host._view != null)
             {
@@ -174,7 +211,7 @@ namespace Games.UI.Screens
                 (map.x, map.y) = MapSpawn.Packet(Host._view.Feet.x, Host._view.Feet.y);
                 Host._view = null;
                 // Online: đồ rơi là của server (GroundAdd); đồ rơi giả chỉ ở Offline.
-                if (App?.Services.Network == null) Host.MapEventSource?.AfterFight(map, _fightAt.x, _fightAt.y, Host.PendingDrops);
+                if (!watched && App?.Services.Network == null) Host.MapEventSource?.AfterFight(map, _fightAt.x, _fightAt.y, Host.PendingDrops);
                 Host.Enter(MapPacket.Write(map));
             }
             App.Show<WorldScreen>();
@@ -183,6 +220,7 @@ namespace Games.UI.Screens
         internal void DropTransition()
         {
             if (_transition == null) return;
+            _watching = false;
             App?.Services.Battle?.Surrender();
             _transition.Dispose();
             _transition = null;

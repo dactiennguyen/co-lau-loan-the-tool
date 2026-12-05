@@ -51,6 +51,8 @@ namespace Games.Core.Battle.Rules
         MoveRequest _request;
         /// <summary>Bên đang giữ lượt còn được đi (chưa hết lượt, chưa hết giờ).</summary>
         bool _turnOpen;
+        /// <summary>Xem trận vào giữa lượt: số ms còn lại của lượt đầu (<see cref="BattleStart.TurnLeft"/>), dùng một lần.</summary>
+        int _resumeMs;
         /// <summary>Server đã bỏ lượt của mình, tới khi lượt quái tới.</summary>
         bool _turnLost;
         /// <summary>Hoạt cảnh kỹ năng của <c>_active</c> đã chạy: lần tới Idle sau đó thì áp kết quả.</summary>
@@ -70,6 +72,7 @@ namespace Games.Core.Battle.Rules
                 start.Kind == BattleFlowSpec.TimedKind);
             Side = start.PlayerFirst ? 0 : 1;
             Kind = start.Kind;
+            if (Watching) _resumeMs = start.TurnLeft * BattleFlowSpec.SecondMs;
             State = BattleState.Gone;
         }
 
@@ -97,7 +100,7 @@ namespace Games.Core.Battle.Rules
 
         /// <summary>Số ms của thanh thời gian (trận tính giờ): như <see cref="TurnElapsedMs"/>, đòn hết trận đếm lại từ lúc tới.</summary>
         public int BlowElapsedMs => _clock.BlowElapsedMs(Now);
-        public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost;
+        public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost && !Watching;
         public bool Awaiting => _request == MoveRequest.Awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
         /// <summary>Cài đặt tự chơi của trận này (<c>com.mh.a.sqa</c>).</summary>
@@ -109,6 +112,10 @@ namespace Games.Core.Battle.Rules
 
         /// <summary>Trận tính giờ (kiểu <see cref="BattleFlowSpec.TimedKind"/>): lượt luôn là của mình, quái không đi viên.</summary>
         public bool Timed => Kind == BattleFlowSpec.TimedKind;
+
+        /// <summary>Xem trận người khác (kiểu <see cref="BattleFlowSpec.WatchKind"/>, game-server/docs/rules/arena.md#xem-trận): không nhận nước,
+        /// không gợi ý, không tự đánh; lượt của bên 0 cũng hỏi nước (<see cref="IBattleStage.RequestMobMove"/>) và diễn như lượt quái.</summary>
+        public bool Watching => Kind == BattleFlowSpec.WatchKind;
 
         public void Begin()
         {
@@ -157,7 +164,8 @@ namespace Games.Core.Battle.Rules
 
         bool TurnUnknown => _notice == TurnNotice.None || _notice == TurnNotice.Waiting;
 
-        bool MobResultWaiting => Side == 1 && _queue.Count > 0;
+        /// <summary>Kết quả của bên đang đi chờ diễn: lượt quái, hay mọi lượt khi xem trận.</summary>
+        bool MobResultWaiting => (Side == 1 || Watching) && _queue.Count > 0;
 
         public void OnResult(MoveResult r)
         {
@@ -357,7 +365,7 @@ namespace Games.Core.Battle.Rules
             else if (MobResultWaiting && _queue.NextIsCast) BeginCast(_queue.Take());
             else if (MobResultWaiting) BeginMobMove();
             else if (TimedOut) TimeOut();
-            else if (Side == 0 && _hint.Due(Now)) Hint();
+            else if (Side == 0 && !Watching && _hint.Due(Now)) Hint();
         }
 
         // docs/app/battle-screen.md#đồng-hồ-lượt
@@ -421,7 +429,8 @@ namespace Games.Core.Battle.Rules
             _waves = new List<Wave>();
             if (r.Skill <= 0) _auto.NoteResult(r.ArrivedTick);
             // Bên đi trong _start chưa nhận kết quả này: tự đánh học giá trị quân từ trước/sau (docs/app/auto-fight-levels.md#học-giá-trị-quân).
-            _auto.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
+            // Xem trận: nước của người khác, không phải quái của mình, nên không học.
+            if (!Watching) _auto.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
             _settled = null;
             _stage.ApplyUnits(r);
             if (!r.End && _queue.TakeHeldBlow() is MoveResult blow) OnBlow(blow);
@@ -448,7 +457,7 @@ namespace Games.Core.Battle.Rules
         /// <summary>Idle không còn nước để áp: diễn nước quái kế, nhận lượt mới, hay về chờ nước trong lượt của mình.</summary>
         void NextAfterResult()
         {
-            if (Side == 1 && _queue.Count > 0 && _turnOpen)
+            if (MobResultWaiting && _turnOpen)
             {
                 if (_queue.NextIsCast) BeginCast(_queue.Take());
                 else BeginMobMove();
@@ -459,7 +468,7 @@ namespace Games.Core.Battle.Rules
                 TakeTurn();
                 return;
             }
-            if (Side == 0 && _turnOpen && !Ended)
+            if (Side == 0 && _turnOpen && !Ended && !Watching)
             {
                 _clock.KeepRunningOnce();
                 Change(BattleState.Input);
@@ -493,9 +502,15 @@ namespace Games.Core.Battle.Rules
             _auto.RejectedThisTurn = false;
             // Trận tính giờ: đồng hồ là của đòn quái (BattleBlow), nước của mình không đặt lại.
             _clock.OpenTurn(Now);
+            // Xem trận vào giữa lượt: lượt đầu chỉ còn số giây server báo (WatchStart).
+            if (_resumeMs > 0)
+            {
+                _clock.Resume(Now, _resumeMs);
+                _resumeMs = 0;
+            }
             _hint.Restart(Now);
             Change(BattleState.Turn);
-            if (side != 1) return;
+            if (side != 1 && !Watching) return;
             if (_notice == TurnNotice.First)
             {
                 MobDelay = BattleFlowSpec.Mob.RequestDelay;

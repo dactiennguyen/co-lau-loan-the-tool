@@ -11353,8 +11353,8 @@ map = 29
 x = 800
 y = 512
 text = "Báo danh để được ghép với đối thủ cùng bậc. Thắng nhiều để lên hạng tuần."
-# Năm dòng đầu là Đấu Trường xếp hạng (báo danh, hàng chờ, điểm, bảng xếp hạng, danh sách trận): bản này chưa có, báo
-# "chưa mở" như mọi việc chưa có. "Luật", "Thưởng", "Đóng" do `[arena]` làm.
+# Bốn dòng đầu là Đấu Trường xếp hạng (báo danh, hàng chờ, điểm, bảng xếp hạng): bản này chưa có, báo "chưa mở" như mọi
+# việc chưa có. "Danh sách trận đấu" (trận khiêu chiến cho xem), "Luật", "Thưởng", "Đóng" do `[arena]` làm.
 [[npc.menu]]
 label = "Báo danh"
 [[npc.menu]]
@@ -11422,6 +11422,7 @@ leave_y = 704
 judge_npc = 168
 rules_label = "Luật"
 reward_label = "Thưởng"
+matches_label = "Danh sách trận đấu"
 duel_level = 10
 invite_secs = 20
 cooldown_secs = 30

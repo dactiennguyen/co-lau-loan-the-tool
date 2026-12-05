@@ -70,22 +70,38 @@ namespace Games.UI.Specs
             public const float FactionH = 0;
             /// <summary>Lề trong của ScrollPane <c>inventory-detail</c>: chưa đo, lấy như <c>inventory</c> (14) của Bản thân.</summary>
             public const float PaneInset = 14;
-            public const float LoadingW = 340, LoadingSize = 16, LoadingH = 22;
+            /// <summary>Nhãn <c>r</c> "Đang tải thông tin...": rộng = rộng cột phải − 40 (340 ngang, 420 dọc).</summary>
+            public const float LoadingInset = 40, LoadingSize = 16, LoadingH = 22;
             /// <summary>Hẹn giờ của <c>com.mh.p.sqp.b</c>.</summary>
             public const float TimeoutSeconds = 5;
 
             public static float Top(float stageH) => CenteredTop(stageH, H);
+
+            // docs/app/player-menu-ui.md#bố-cục-dọc: sqfe.b() 0x2c7489c khi sqo.g, hai khối xếp dọc, Dialog lấp stage thu 1 (sqau.a(…, true)).
+            public static class Portrait
+            {
+                public const float SheetH = 290, BlockGap = 8, BlockH = 360, BottomRow = 16, PadBottom = 20;
+                public const float H = PadTop + SheetH + BlockGap + BlockH + BottomRow + PadBottom;
+
+                /// <summary>Rộng khung = min(sqo.h, 680).</summary>
+                public static float W(float stageW) => Mathf.Min(stageW, Info.W);
+            }
         }
 
-        // docs/app/player-menu-ui.md#cột-trái-sqp-chỉ-xem: sqp.draw khi r = true, toạ độ trong cột trái 250 × 345.
+        // docs/app/player-menu-ui.md#cột-trái-sqp-chỉ-xem: sqp.draw 0x31f2880 khi r = true, chữ chelthm14 cao 17; y xuống trong cột trái.
         public static class Sheet
         {
             public static readonly Rect Element = new Rect(10, 7, 23, 23);
-            public const float NameX = 33, TextTop = 10, TextH = 17, TextSize = 14, LevelRight = 240, NameRightPad = 16;
-            public const float SlotSize = 48, SlotLeftX = 10, SlotRightX = 192, SlotTop = 32, SlotStep = 50;
-            /// <summary>Chân hình nhân vật: chưa đo (ước theo giữa hai cột ô).</summary>
+            public const float NameX = 33, TextTop = 10, TextH = 17, TextSize = 14, LevelInset = 10, NameRightPad = 16;
+            public const float SlotSize = 48, SlotLeftX = 10, SlotRightInset = 58, SlotTop = 29, SlotStep = 50;
+            /// <summary>Ngang: chân hình nhân vật chưa đo (ước theo giữa hai cột ô).</summary>
             public static readonly Vector2 CharacterFoot = new Vector2(125, 211);
-            public const float BarX = 36, BarW = 200, BarH = 20, HpTop = 287, ExpTop = 311, IconX = 10, BarTextCenterX = 136, BarTextSize = 14;
+            /// <summary>Rãnh <c>hud_bar_trough</c> 202 × 22, phần đầy 20 cao lùi 1, chữ 17 cao từ đỉnh phần đầy, bước 24.</summary>
+            public const float BarW = 202, TroughH = 22, BarH = 20, FillDy = 1, BarTextH = 17, BarTextSize = 14, BarStep = 24;
+            /// <summary>Ngang: thanh dưới hai cột ô, icon ở x 10, rãnh ở x 36, đỉnh rãnh HP 282.</summary>
+            public const float IconX = 10, BarX = 36, HpTop = 282;
+            /// <summary>Dọc: <c>s</c> = rộng nội dung − <c>sqp.a()</c> 0x31e5fb4 (rãnh 202 + 44); thanh bên phải ô, icon s + 8, rãnh s + 34, đỉnh = đỉnh ô.</summary>
+            public const float BarSlot = BarW + 44, IconDx = 8, BarDx = 34;
         }
 
         // docs/app/player-menu-ui.md#bảng-chỉ-số-sqax: theo rộng W của sqax (thẻ (W − 6) / 2, cột phải ở W − thẻ).

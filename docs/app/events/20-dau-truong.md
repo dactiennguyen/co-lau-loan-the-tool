@@ -95,6 +95,8 @@ Một opcode, byte đầu là loại. Chuỗi là `i32 độ dài` + UTF-8, số
 
 Một trận trong `0x67`/`0x68`: `i32 mãTrận; i32 id1; string tên1; i16 cấp1; i32 id2; string tên2; i16 cấp2; i32 số giây; 3 byte` (3 byte này có thể là số người xem, chưa rõ). Ví dụ trận 1263: ultramagnus (id 2478, cấp 39) gặp ThanhLong2212 (id 6296, cấp 35) ở giây 122. Gói `0x68` một giây sau ghi 123. [Đo DT1]
 
+Binary 1.2.0 đọc một trận bằng `com.mh.u.sqe.a(sqn, long)` (0x1fb17bc): `i32 mãTrận; i32 id1; string tên1; i16 cấp1; i32 id2; string tên2; i16 cấp2; i16 j; i16 k; u8 l`, rồi gọi `sqe(int, int, String, int, int, String, int, int, int, boolean, long)` với `long` là giờ nhận gói. Dòng vẽ `j` cạnh dấu `ld_mark_view` (số người xem) và dấu `ld_mark_noskill` khi `l` bật (Không dùng kỹ năng). Áp vào mẫu trên: `j` = 0, `k` = 0x7a = 122 (số giây), `l` = 0, còn thừa 2 byte `00 00`. Có thể bên gọi (`com.mh.u.sqf`) đọc thêm trước hay sau, chưa lần ra. [Code; 2 byte cuối Chưa đo đủ]
+
 Mẫu `0x67` (64 byte):
 
 ```text
@@ -107,7 +109,19 @@ Mẫu `0x67` (64 byte):
 
 - Chạm một trận trong danh sách: `c2s/49 (string tên người chơi, u8 1)` ([c2s-builders](../c2s-builders.md)). Server trả `s2c/22` (1188 byte) với byte 1 = **9**. Trận khiêu chiến thật (DT2) có byte 1 = 0, nên 9 là dấu của **người xem**, không phải kiểu trận Đấu Trường (0 là đánh quái, 1 là Bạch Hổ; [05-battle](05-battle.md#s2c-22)). Sau đó các lượt đến bằng `s2c/20`, `s2c/19`, `s2c/24` như trận thường. [Đo DT1]
 - Bốn byte sau bàn 64 ô là `1e 00 01 00`, tức byte `s` = 0. Gặp `s = 0`, client tự đặt `s = (thứ tự map == 28)`, nên trận trong M29 dùng nền **`bkplay_arena`** ([battle-screen](../battle-screen.md#nền)). Màn hình đúng là nền có khán đài. Server không cần gửi `s` khác 0. [Đo DT1]
-- Bấm Thoát hiện "Bạn muốn thoát khỏi trận đấu", OK → client gửi `c2s/49 (tên mình, 0)` và `c2s/11 "M29"` để tải lại map. [Đo DT1]
+- Bấm Thoát hiện "Bạn muốn thoát khỏi trận đấu", OK → client gửi `c2s/49 (tên mình, 0)` và `c2s/11 "M29"` để tải lại map. [Đo DT1] Câu hỏi nằm trong bảng chữ của `com.mh.sqne` (chỉ số 52). [Code]
+
+### Cửa sổ Trận đang diễn ra
+
+Đọc binary 1.2.0 (`libgdx-flashds.so`, [REA](../../../.claude/skills/mock-ui/REA.md)), so với ảnh `ldq-danh-sach-tran.png`. [Code]
+
+- Lớp `com.g.m.sqa extends sqbb`, tiêu đề "Trận đang diễn ra". Rộng `e = sqau.a(480, "draw-bg-dlg-white")` (`sqau.a(I,Drawable)` 0x2a1d3ec gọi `sqau.a(IZIFF)I` 0x2a1dc54 với `sqo.g`, `sqo.h`, lề trái/phải của NinePatch; giả lập 05/12: ngang giữ 480, dọc `min(480, sqo.h − (int)trái − (int)phải)` = 500 − 20 − 20 = 460); cao `f` = 520 ở màn dọc (`sqo.g`), 330 khi `sqo.d()`, 380 còn lại; `h = e − 28` (clinit 0x33be454).
+- Trống: chữ "Chưa có trận nào đang diễn ra." (Label style `default`, xám 0.45, giữa) trên ảnh `ld_list_empty` (160 × 96), padBottom 16.
+- Danh sách: `sqbn(…, new sqm())` với `a(46, 4)` (dòng cao 46, cách 4) trong ScrollPane (style `sqe.R`) chỉ cuộn dọc, tắt mờ; ô chứa rộng `e`, cao `f`, padTop 10.
+- Chân: bảng rộng `e`, cao 44, padTop 6: chữ "Chạm một trận để xem" (expandX, trái, padLeft 8) và nút "Làm mới" (style `sqe.s`, 130 × 40, padRight 8). Chạm dòng: `sqb.a(II)` 0x33b8ef8; Làm mới: `sqc.run` 0x33ba380.
+- Một dòng (`com.g.m.sqm.a4` 0x33d6fd0): khiên `ld_kind_free` 24 × 24 bên trái; tên và cấp hai bên (`chelthm16` cho tên, `regular14` cho cấp, `sqm.a6`); kiếm chéo `ic_action_challenge` 28 × 28 ở giữa; `ld_mark_time` 20 × 20 với thời gian đã đánh (`com.mh.p.sqv`); `ld_mark_view` 20 × 20 với số người xem; `ld_mark_noskill` khi trận không dùng kỹ năng. Toạ độ từng phần tính ở `sqm.b5` từ 7 số của `com.g.m.sqo`: chưa giải ra số cụ thể. [Chưa đo đủ]
+- `com.mh.u.sqf` là bộ chia `s2c/1269` (hằng 1269, lệnh 5–9, loại 100, 103–107); `com.mh.u.a.sqa` là bộ sinh trận giả để thử ("fake-loidai-"), không dùng khi chơi.
+- Tên ảnh lấy từ bảng `sqh` của bản 1.1.2 (`captures/cc1-2026-11-29/sqh-images.txt`): bản 1.2.0 có 373 trường, bảng chỉ có 314 tên.
 
 ## Khiêu chiến tự do
 
@@ -176,4 +190,5 @@ Phiên **DT3** (04/12, 22:53–22:57) đo nốt các chỗ còn mở bằng `due
 - Trận của chính mình: báo danh khi đang mở, hàng chờ, ghép trận, bắt đầu trận (`s2c/22` kiểu 9 với mình là một bên), cộng/trừ điểm, `0x69` khi đang trong hàng, thư thưởng ngày. Phiên kế tiếp là 20:00–20:45 ngày 05/12.
 - Khiêu chiến: công thức sát thương người đánh người (xem CS1 ở trên); luật chọn người đi trước (cần nhân vật thứ ba); client có vẽ ô đối thủ chọn từ `s2c/47` không; luật "từ cấp 10" (cần nhân vật dưới cấp 10); trường hợp cả hai cùng đứng ngoài M29 (đã đo: người mời ở M1 bị server chặn); trận có tính giờ đi tiếp khi một bên mất kết nối hay không.
 - Tab "Đấu" của bảng nhiệm vụ ("Đấu Trường đóng · mở lúc 20:00", "Bạc 101-150 · 1.000 điểm", "Hôm nay" 3 ô, "Tuần 0/15 trận", "Phiên kế: ngày mai") đã thấy trên máy, nhưng chưa xác định gói dữ liệu của nó. Có thể là `s2c/1269 0x69`, chưa kiểm.
-- Bản làm lại có M29, NPC 168–170 và khiêu chiến tự do ([arena.md](../../../game-server/docs/rules/arena.md)); chưa có trận xếp hạng, cửa hàng Lôi Đài.
+- Bản làm lại có M29, NPC 168–170, khiêu chiến tự do và xem trận ([arena.md](../../../game-server/docs/rules/arena.md)); chưa có trận xếp hạng, cửa hàng Lôi Đài.
+- Xem trận: người xem nhận gì khi trận hết, trận hết thì dòng bị bỏ bằng gói nào, xem được khi đứng ngoài M29 không, cửa sổ có tự đóng khi bắt đầu xem không, người xem có chat được không. [Chưa đo]

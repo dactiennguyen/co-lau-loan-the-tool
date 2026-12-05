@@ -8,20 +8,6 @@ namespace Games.UI
 {
     public static partial class UiKit
     {
-        public readonly struct DialogButton
-        {
-            public readonly string Label;
-            public readonly Action OnClick;
-            public readonly bool Primary;
-
-            public DialogButton(string label, Action onClick = null, bool primary = false)
-            {
-                Label = label;
-                OnClick = onClick;
-                Primary = primary;
-            }
-        }
-
         public static Transform Overlay(Transform any)
         {
             Canvas canvas = any.GetComponentInParent<Canvas>();
@@ -30,88 +16,52 @@ namespace Games.UI
 
         public static bool ModalOpen(Transform any) => Overlay(any).GetComponentInChildren<UiModal>() != null;
 
-        public static GameObject Dialog(Transform parent, string title, string body, params DialogButton[] buttons)
-        {
-            Image dim = Image("Dialog", Overlay(parent), new Color(0, 0, 0, DialogSpec.DimAlpha));
-            Stretch(dim.rectTransform);
-            GameObject go = dim.gameObject;
-            go.AddComponent<UiModal>();
-
-            Vector2 size = DialogSpec.Size, button = DialogSpec.ButtonSize;
-            Image box = Image("Box", dim.transform, Theme.panelSprite != null ? Color.white : UiColor.Of(DialogSpec.BoxColor),
-                Theme.panelSprite != null ? Theme.panelSprite : Rounded);
-            Center(box.rectTransform, size);
-            Color dark = UiColor.Of(DialogSpec.TextColor);
-            Text t = Label("Title", box.transform, title, TextStyle.Heading(DialogSpec.TitleFont, dark, TextAnchor.MiddleCenter));
-            Place(t.rectTransform, new UnityEngine.Rect(0, DialogSpec.TitleTop, size.x, DialogSpec.TitleHeight));
-            Text b = Label("Body", box.transform, body, TextStyle.Body(DialogSpec.BodyFont, dark, TextAnchor.UpperCenter));
-            Place(b.rectTransform, new UnityEngine.Rect(DialogSpec.BodyLeft, DialogSpec.BodyTop, size.x - DialogSpec.BodyWidthTrim, DialogSpec.BodyHeight));
-
-            const float gap = DialogSpec.ButtonGap;
-            float x = (size.x - (buttons.Length * button.x + (buttons.Length - 1) * gap)) / 2;
-            foreach (DialogButton d in buttons)
-            {
-                Action click = d.OnClick;
-                Button ok = Button(d.Label, box.transform, d.Label, () => { UnityEngine.Object.Destroy(go); click?.Invoke(); }, d.Primary, button.y);
-                Free(ok);
-                Place((RectTransform)ok.transform, new UnityEngine.Rect(x, size.y - button.y - DialogSpec.ButtonBottom, button.x, button.y));
-                ok.GetComponentInChildren<Text>().fontSize = DialogSpec.ButtonFont;
-                x += button.x + gap;
-            }
-            return go;
-        }
-
+        // docs/app/hud-windows.md#hộp-thông-báo-comgesqg
         /// <param name="button">Nhãn nút; null là <see cref="DialogSpec.Notice.Close"/>.</param>
-        public static GameObject Notice(Transform parent, string title, string body, string button = null, Action onClose = null)
+        public static GameObject Notice(Transform parent, string body, string button = null, Action onClose = null)
         {
             button ??= DialogSpec.Notice.Close;
             Image block = Image("Notice", Overlay(parent), new Color(0, 0, 0, 0));
             Stretch(block.rectTransform);
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();
-            const float pad = DialogSpec.Notice.Pad, bodyW = DialogSpec.Notice.BodyW, buttonW = DialogSpec.Notice.ButtonW, buttonH = DialogSpec.Notice.ButtonH;
-            Text t = UiKit.Txt(block.transform, "Title", title, TextStyle.Heading(DialogSpec.Notice.TitleFont, UiColor.Of(Palette.Navy), TextAnchor.UpperCenter), 0, 0, bodyW, DialogSpec.Notice.TitleHeight);
-            float titleH = t.preferredHeight / HudStageSpec.Scale;
-            Text b = UiKit.Txt(block.transform, "Body", body, TextStyle.Body(DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), TextAnchor.UpperCenter).Wrapped(), 0, 0, bodyW, DialogSpec.Notice.BodyMaxHeight);
-            Image frame = UiKit.Nine(block.transform, "Box", DialogSpec.Notice.Frame, DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder,
-                DialogSpec.Notice.FrameBorder, DialogSpec.Notice.FrameBorder, 0, 0, bodyW, buttonH, Edge.C);
+            (float stageW, float stageH, Vector2 shift) = DialogStage();
+            const Edge centre = Edge.C;
+            float bodyW = AskLayout.BodyWidth(stageW);
+            Text t = UiKit.Txt(block.transform, "Title", DialogSpec.Notice.Title, TextStyle.Heading(DialogSpec.Notice.TitleFont, UiColor.Of(Palette.Navy), TextAnchor.MiddleCenter),
+                0, 0, bodyW, DialogSpec.Notice.TitleH);
+            Text b = UiKit.Txt(block.transform, "Body", body, TextStyle.Body(DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), TextAnchor.MiddleCenter).Wrapped(), 0, 0,
+                bodyW, DialogSpec.Notice.BodyMaxHeight);
+            NoticeBox box = AskLayout.Notice(stageW, stageH, AskLayout.BodyHeight(AskLayout.Lines(b, bodyW))).Shift(shift);
+            const int frameBorder = DialogSpec.Notice.FrameBorder, buttonBorder = DialogSpec.Notice.ButtonBorder;
+            Image frame = UiKit.Nine(block.transform, "Box", DialogSpec.Notice.Frame, frameBorder, frameBorder, frameBorder, frameBorder,
+                box.Frame.x, box.Frame.y, box.Frame.width, box.Frame.height, centre);
             frame.raycastTarget = true;
             frame.transform.SetAsFirstSibling();
-            t.transform.SetAsLastSibling();
-            b.transform.SetAsLastSibling();
-            Image btn = UiKit.Nine(block.transform, button, HudFrameSpec.Button.Gray, DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder,
-                DialogSpec.Notice.ButtonBorder, DialogSpec.Notice.ButtonBorder, 0, 0, buttonW, buttonH, Edge.C);
-            UiKit.Txt(btn.transform, "Label", button, TextStyle.Heading(DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), TextAnchor.MiddleCenter).Outlined(DialogSpec.Notice.ButtonOutline, UiColor.Of(Palette.Black)), 0, 0, buttonW, buttonH,
-                Edge.TL);
-            UiKit.Click(btn, () => { UnityEngine.Object.Destroy(go); onClose?.Invoke(); });
-
-            // Khung, chữ và nút theo chiều cao thân chữ; xếp lại khi chữ vẽ thật cao hơn lúc đo (UiNoticeFit).
-            void Layout(float bodyH)
+            UiKit.Put(t.rectTransform, centre, box.Title);
+            UiKit.Put(b.rectTransform, centre, box.Body);
+            var slice = new Vector4(buttonBorder, buttonBorder, buttonBorder, buttonBorder);
+            Image btn = UiKit.Nine(block.transform, button, HudFrameSpec.Button.Gray, slice, box.Button, centre);
+            UiKit.Txt(btn.transform, "Label", button, TextStyle.Heading(DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), TextAnchor.MiddleCenter).Outlined(DialogSpec.Notice.ButtonOutline, UiColor.Of(Palette.Black)),
+                0, 0, box.Button.width, box.Button.height, Edge.TL);
+            void Close()
             {
-                float w = bodyW + pad * 2, h = pad + titleH + DialogSpec.Notice.TitleGap + bodyH + DialogSpec.Notice.ButtonGap + buttonH + pad;
-                float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
-                UiKit.Put(frame.rectTransform, Edge.C, x, y, w, h);
-                UiKit.Put(t.rectTransform, Edge.C, x + pad, y + pad, bodyW, titleH);
-                UiKit.Put(b.rectTransform, Edge.C, x + pad, y + pad + titleH + DialogSpec.Notice.TitleGap, bodyW, bodyH);
-                UiKit.Put(btn.rectTransform, Edge.C, x + (w - buttonW) / 2,
-                    y + pad + titleH + DialogSpec.Notice.TitleGap + bodyH + DialogSpec.Notice.ButtonGap, buttonW, buttonH);
+                UnityEngine.Object.Destroy(go);
+                onClose?.Invoke();
             }
-            float measured = BodyHeight(b);
-            Layout(measured);
-            UiNoticeFit fit = go.AddComponent<UiNoticeFit>();
-            fit.Body = b;
-            fit.Height = measured;
-            fit.Layout = Layout;
+            UiKit.Click(btn, Close);
+            go.AddComponent<UiNoticeKeys>().Close = Close;
             return go;
         }
 
-        /// <summary>Chiều cao thân chữ của hộp thông báo (đơn vị sân khấu), không quá <see cref="DialogSpec.Notice.BodyMaxHeight"/>.</summary>
-        internal static float BodyHeight(Text body) =>
-            Mathf.Min(Mathf.Ceil(body.preferredHeight / HudStageSpec.Scale), DialogSpec.Notice.BodyMaxHeight);
-
-        public static GameObject Confirm(Transform parent, string title, string body, Action onYes, Action onNo = null,
-            string yes = null, string no = null) =>
-            Dialog(parent, title, body, new DialogButton(yes ?? DialogSpec.Yes, onYes, true), new DialogButton(no ?? DialogSpec.No, onNo));
+        /// <summary>Stage mà hộp scene2d căn giữa (ngang: khung thiết kế 1068 × 500; dọc: stage thật) và độ dời từ đó về khung thiết kế
+        /// của lớp phủ.</summary>
+        static (float w, float h, Vector2 shift) DialogStage()
+        {
+            if (!StageMode.Portrait) return (HudStageSpec.Width, HudStageSpec.Height, Vector2.zero);
+            (int realW, int realH) = StageSize.Current();
+            return (realW, realH, new Vector2((HudStageSpec.Width - realW) / 2f, (HudStageSpec.Height - realH) / 2f));
+        }
 
         // docs/app/battle-screen.md#hộp-đầu-hàng
         public static GameObject Ask(Transform parent, string body, Action onYes, Action onNo = null, string yes = null, string no = null)
@@ -122,9 +72,7 @@ namespace Games.UI
             Stretch(block.rectTransform);
             GameObject go = block.gameObject;
             go.AddComponent<UiModal>();
-            (int realW, int realH) = StageSize.Current();
-            bool portrait = StageMode.Portrait;
-            float stageW = portrait ? realW : HudStageSpec.Width, stageH = portrait ? realH : HudStageSpec.Height;
+            (float stageW, float stageH, Vector2 shift) = DialogStage();
             const Edge centre = Edge.C;
             float bodyW = AskLayout.BodyWidth(stageW);
             Text b = UiKit.Txt(block.transform, "Body", body, TextStyle.Body(DialogSpec.Notice.BodyFont, UiColor.Of(Palette.Black), TextAnchor.MiddleCenter).Wrapped(), 0, 0,
@@ -135,10 +83,9 @@ namespace Games.UI
             float yesW = AskLayout.ButtonWidth(yesText.preferredWidth / HudStageSpec.Scale, DialogSpec.Ask.YesUp, DialogSpec.Ask.YesDown);
             float noW = AskLayout.ButtonWidth(noText.preferredWidth / HudStageSpec.Scale, DialogSpec.Ask.NoUp, DialogSpec.Ask.NoDown);
             AskBox box = AskLayout.Layout(stageW, stageH, bodyH, yesW, noW);
-            if (portrait)
+            if (shift != Vector2.zero)
             {
-                Vector2 d = new Vector2((HudStageSpec.Width - realW) / 2f, (HudStageSpec.Height - realH) / 2f);
-                Rect Shift(Rect r) => new Rect(r.position + d, r.size);
+                Rect Shift(Rect r) => new Rect(r.position + shift, r.size);
                 box = new AskBox(Shift(box.Frame), Shift(box.Body), Shift(box.Yes), Shift(box.No));
             }
             const int frameBorder = DialogSpec.Notice.FrameBorder, buttonBorder = DialogSpec.Notice.ButtonBorder;
@@ -331,28 +278,34 @@ namespace Games.UI
 
     public sealed class UiModal : MonoBehaviour { }
 
-    /// <summary>
-    /// Hộp <see cref="UiKit.Notice"/>: đo lại thân chữ vài khung hình đầu và xếp lại khung, nút khi chữ thật cao hơn lúc dựng
-    /// (chữ tiếng Việt dài: lúc dựng đo ra ít dòng hơn lúc vẽ, dòng cuối bị nút đè; mock 04/12).
-    /// </summary>
-    internal sealed class UiNoticeFit : MonoBehaviour
+    // docs/app/hud-windows.md#hộp-thông-báo-comgesqg
+    public sealed class UiNoticeKeys : MonoBehaviour
     {
-        public Text Body;
-        public float Height;
-        public Action<float> Layout;
-        int _frames;
+        internal Action Close;
 
-        void LateUpdate()
+        void Update()
         {
-            if (Body == null || Layout == null || ++_frames > 3)
-            {
-                enabled = false;
-                return;
-            }
-            float h = UiKit.BodyHeight(Body);
-            if (Mathf.Abs(h - Height) < 0.5f) return;
-            Height = h;
-            Layout(h);
+            if (Input.GetKeyDown(DialogSpec.Ask.Enter) || Input.GetKeyDown(DialogSpec.Ask.PadEnter)) Close?.Invoke();
+        }
+    }
+
+    internal readonly struct NoticeBox
+    {
+        public readonly Rect Frame, Title, Body, Button;
+
+        public NoticeBox(Rect frame, Rect title, Rect body, Rect button)
+        {
+            Frame = frame;
+            Title = title;
+            Body = body;
+            Button = button;
+        }
+
+        public NoticeBox Shift(Vector2 d)
+        {
+            if (d == Vector2.zero) return this;
+            Rect S(Rect r) => new Rect(r.position + d, r.size);
+            return new NoticeBox(S(Frame), S(Title), S(Body), S(Button));
         }
     }
 
@@ -409,6 +362,27 @@ namespace Games.UI
             return new AskBox(new Rect(x, top, w, h), new Rect(x + bodyX, top + bodyTop, bodyW, bodyH),
                 new Rect(x + rowX, top + rowTop, yesW, DialogSpec.Ask.ButtonH),
                 new Rect(x + rowX + yesW + DialogSpec.Ask.ButtonSide * 2, top + rowTop, noW, DialogSpec.Ask.ButtonH));
+        }
+
+        // docs/app/hud-windows.md#hộp-thông-báo-comgesqg
+        public static NoticeBox Notice(float stageW, float stageH, float bodyH)
+        {
+            float bodyW = BodyWidth(stageW);
+            float column = Mathf.Max(bodyW, DialogSpec.Notice.ButtonW);
+            float innerW = column + DialogSpec.Ask.TablePad * 2;
+            float innerH = DialogSpec.Ask.TablePad + DialogSpec.Notice.TitleH + DialogSpec.Notice.TitleGap + bodyH + DialogSpec.Notice.ButtonGap +
+                DialogSpec.Notice.ButtonH + DialogSpec.Ask.TablePad;
+            float needW = DialogSpec.Ask.DialogPad + DialogSpec.Ask.Space + innerW + DialogSpec.Ask.DialogPad;
+            float needH = DialogSpec.Ask.DialogPad + DialogSpec.Ask.Space + innerH + DialogSpec.Ask.DialogPad;
+            float w = Mathf.Max(DialogSpec.Ask.FrameMin, needW), h = Mathf.Max(DialogSpec.Ask.FrameMin, needH);
+            float x = Round((stageW - w) * 0.5f), top = stageH - Round((stageH - h) * 0.5f) - h;
+            float innerX = Mathf.Floor(DialogSpec.Ask.DialogPad + (w - needW) / 2 + DialogSpec.Ask.Space);
+            float innerTop = h - Mathf.Floor(h - (DialogSpec.Ask.DialogPad + (h - needH) / 2 + DialogSpec.Ask.Space) - innerH) - innerH;
+            float left = x + innerX + DialogSpec.Ask.TablePad, titleTop = top + innerTop + DialogSpec.Ask.TablePad;
+            float bodyTop = titleTop + DialogSpec.Notice.TitleH + DialogSpec.Notice.TitleGap, buttonTop = bodyTop + bodyH + DialogSpec.Notice.ButtonGap;
+            return new NoticeBox(new Rect(x, top, w, h), new Rect(left, titleTop, column, DialogSpec.Notice.TitleH),
+                new Rect(left + Mathf.Floor((column - bodyW) / 2), bodyTop, bodyW, bodyH),
+                new Rect(left + Mathf.Floor((column - DialogSpec.Notice.ButtonW) / 2), buttonTop, DialogSpec.Notice.ButtonW, DialogSpec.Notice.ButtonH));
         }
 
         public static int Lines(Text t, float width)

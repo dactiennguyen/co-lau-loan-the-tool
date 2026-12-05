@@ -10,6 +10,12 @@ namespace Games.UI.Specs
         public const string ArtResource = "BattleArt";
 
         public const string Background = "bkplay";
+        /// <summary>Nền khán đài của trận ở Đấu Trường (docs/app/battle-screen.md#nền, ảnh DT1 <c>xem-tran</c>); màn dọc:
+        /// <see cref="Portrait.ArenaBackdrop"/>.</summary>
+        public const string ArenaBackground = "bkplay_arena";
+
+        public static string BackgroundFor(bool portrait, bool arena) =>
+            portrait ? (arena ? Portrait.ArenaBackdrop : Portrait.Backdrop) : (arena ? ArenaBackground : Background);
         public const string Crystal = "chess_crystal";
         public const string Numbers = "mb_numbers";
         public const string BoardFrame = "mb_board_frame", BoardFrameRed = "mb_board_frame_red";
@@ -117,7 +123,7 @@ namespace Games.UI.Specs
 
             // sqmx.a40 0x140d550 → sqlm.a4 0x120d6a4 (sql, board y, board y − 134): bkplay_v drawn square with
             // s = o.sqb.h 0x1ca03e0 = max(1, (board y − 134) / 451, W / 512) at ((W − 512 s) / 2, board y − 134 − 451 s).
-            public const string Backdrop = "bkplay_v";
+            public const string Backdrop = "bkplay_v", ArenaBackdrop = "bkplay_arena_v";
             public const float BackdropSize = 512, BackdropGround = 451;
             // Then mb_panel_fill 96 × 96 tiled from (0, o.sqb.o(board y) = board y − 110) to the right and bottom edges, and the strip
             // at y − 2.5, 25 high: mb_panel_top_mid (56, W − 112 wide), mb_panel_top_end 56 wide at 0 and W − 56 (flipped).

@@ -111,7 +111,14 @@
       "title": "Khiêu chiến",
       "watch": "Cho xem"
     },
-    "refused": "{name} từ chối lời mời khiêu chiến của bạn!"
+    "matches": {
+      "empty": "Chưa có trận nào đang diễn ra.",
+      "hint": "Chạm một trận để xem",
+      "level": "cấp {level}",
+      "refresh": "Làm mới",
+      "title": "Trận đang diễn ra"
+    },
+    "refused":"{name} từ chối lời mời khiêu chiến của bạn!"
   },
   "attribute": {
     "add": {
@@ -154,9 +161,11 @@
     "chrome": {
       "age_warning": "18+  Chơi quá 180 phút một ngày sẽ ảnh hưởng xấu đến sức khoẻ.",
       "quit": "Thoát game",
+      "quit_ask": "Bạn có muốn thoát game không?",
       "version": "Phiên bản: {version}"
     },
     "clear": {
+      "ask": "Bạn có muốn xóa dữ liệu không?",
       "button": "Xóa dữ liệu",
       "done": "Đã xóa dữ liệu ghi nhớ trên máy (tài khoản và mật khẩu đã ghi nhớ).",
       "done_account": "Đã xóa tài khoản ghi nhớ trên máy."
@@ -608,8 +617,7 @@
       "welfare": "Phúc lợi"
     },
     "logout": {
-      "ask": "Bạn có muốn đăng xuất không?",
-      "title": "Đăng xuất"
+      "ask": "Bạn có muốn đăng xuất không?"
     },
     "todo": {
       "titles": "Danh hiệu"

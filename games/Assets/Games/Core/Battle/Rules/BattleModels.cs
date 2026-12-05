@@ -78,9 +78,14 @@ namespace Games.Core.Battle.Rules
         public readonly List<BattleItem> Items = new List<BattleItem>();
         public short[] Board = new short[0];
         public int TurnSeconds;
+        /// <summary>Xem trận vào giữa lượt: số giây còn lại của lượt đang đánh (WatchStart); 0 là đủ <see cref="TurnSeconds"/>.</summary>
+        public int TurnLeft;
         public bool PlayerFirst = true;
         public bool AutoFight;
         public int Kind;
+        /// <summary>Nền khán đài <c>bkplay_arena</c> (docs/app/battle-screen.md#nền: byte <c>s</c> của <c>s2c/22</c>, bằng 0 thì client gốc tự
+        /// đặt khi đang ở M29). Client đặt lúc vào trận ở Đấu Trường.</summary>
+        public bool Arena;
 
         public Fighter Side(int side) => side == 0 ? Player : Opponent;
     }

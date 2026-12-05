@@ -32,13 +32,13 @@ namespace Games.UI.Screens
             clearText.raycastTarget = true;
             Button clear = clearText.gameObject.AddComponent<Button>();
             clear.targetGraphic = clearText;
-            clear.onClick.AddListener(() =>
+            clear.onClick.AddListener(() => AuthChrome.AskClear(root, () =>
             {
                 AppPrefs.Forget();
                 _username.text = _password.text = "";
                 _remember.isOn = false;
                 Say(_message, L.T("auth.clear.done_account"), true);
-            });
+            }));
             UiKit.Corner(clearText.rectTransform, new Vector2(1, 0), LoginScreenSpec.ClearSize, StageMode.Portrait
                 ? LoginScreenSpec.Portrait.ClearMargin * HudStageSpec.Scale
                 : new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));

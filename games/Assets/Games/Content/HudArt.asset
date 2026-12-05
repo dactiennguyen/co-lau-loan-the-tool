@@ -643,6 +643,12 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 03d70feedb4f041659d42fdb700cd1a7, type: 3}
   - key: unclassified/ld_mark_noskill
     sprite: {fileID: 21300000, guid: 9767aea11c5f541e9bcaec7eec71587e, type: 3}
+  - key: unclassified/ld_mark_time
+    sprite: {fileID: 21300000, guid: aab6c3a8be81a4ad78db1d54f129a935, type: 3}
+  - key: unclassified/ld_kind_free
+    sprite: {fileID: 21300000, guid: 1e77604d4141d4ca9b70cbd6cde4baa6, type: 3}
+  - key: unclassified/ld_list_empty
+    sprite: {fileID: 21300000, guid: c5fc587450df84d0ead200df34add60e, type: 3}
   - key: ui/popup_nub
     sprite: {fileID: 21300000, guid: d9a90bfe23f344594afba62340993d8c, type: 3}
   - key: ui/popup_item_pressed

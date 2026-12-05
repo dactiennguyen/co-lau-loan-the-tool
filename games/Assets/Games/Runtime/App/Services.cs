@@ -14,11 +14,11 @@ using Games.Core.Map;
 using Games.Core.Market;
 using Games.Core.Open;
 using Games.Core.Players;
-using Games.Core.Ranking;
 using Games.Core.Shop;
 using Games.Core.Smith;
 using Games.Core.Welfare;
 using Games.UI.Specs;
+using Games.Core.Ranking;
 using UnityEngine;
 
 namespace Games
@@ -74,6 +74,8 @@ namespace Games
         public RemoteCraft Craft { get; private set; }
         /// <summary>Lời mời khiêu chiến ở Đấu Trường (game-server/docs/rules/arena.md); null ở chế độ Offline.</summary>
         public IDuelService Duel { get; private set; }
+        /// <summary>Cửa sổ "Trận đang diễn ra" và xem trận (game-server/docs/rules/arena.md#xem-trận); null ở chế độ Offline.</summary>
+        public IArenaWatch ArenaWatch { get; private set; }
         /// <summary>Trận đấu trên server (bước 4); null ở chế độ Offline.</summary>
         public RemoteBattleSession Battle { get; private set; }
 
@@ -114,6 +116,7 @@ namespace Games
                     Smith = new RemoteSmith(network.Client),
                     Craft = new RemoteCraft(network.Client),
                     Duel = new RemoteDuel(network.Client),
+                    ArenaWatch = new RemoteArenaWatch(network.Client),
                     Ranking = new RemoteRanking(network.Client),
                 };
                 services.Daily.Completed += services.World.AnnounceCompleted;

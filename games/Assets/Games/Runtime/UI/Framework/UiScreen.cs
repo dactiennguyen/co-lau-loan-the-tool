@@ -70,10 +70,7 @@ namespace Games.UI
 
         protected UiToast Toast(string text, float seconds = 0f) => UiKit.Toast(Root, text, seconds);
 
-        protected GameObject Notice(string title, string body, Action onClose = null) => UiKit.Notice(Root, title, body, onClose: onClose);
-
-        protected GameObject Confirm(string title, string body, Action onYes, Action onNo = null) =>
-            UiKit.Confirm(Root, title, body, onYes, onNo);
+        protected GameObject Notice(string body, Action onClose = null) => UiKit.Notice(Root, body, onClose: onClose);
 
         protected UiLoading Loading(string text = null) => UiKit.Loading(Root, text);
 

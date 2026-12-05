@@ -244,11 +244,11 @@ namespace Games.UI.Screens
 
         internal void OpenSelf(int tab) => _windows.Self(tab);
 
+        // docs/app/hud-windows.md#hộp-hỏi-comgesqam
         internal void AskLogout()
         {
             _windows.Close();
-            _logoutDialog = UiKit.Confirm(_root, L.T("hud.logout.title"), L.T("hud.logout.ask"), () => _app?.Logout(), null, L.T("common.button.agree"),
-                L.T("common.button.cancel"));
+            _logoutDialog = UiKit.Ask(_root, L.T("hud.logout.ask"), () => _app?.Logout());
         }
 
         public void SetQuickRowOpen(bool open, bool instant = false) => _cluster.SetOpen(open, instant);

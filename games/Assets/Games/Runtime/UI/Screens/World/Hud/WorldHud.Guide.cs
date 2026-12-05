@@ -85,7 +85,7 @@ namespace Games.UI.Screens
                     if (HudFree() && !UiKit.ModalOpen(Host._root))
                     {
                         _welcomed = true;
-                        UiKit.Notice(Host._root, Spec.WelcomeTitle, Spec.Welcome, Spec.WelcomeClose);
+                        UiKit.Notice(Host._root, Spec.Welcome, Spec.WelcomeClose);
                     }
                     return;
             }

@@ -24,6 +24,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if !rd.done() {
                 return bad_layout(w, "UseItem").await;
             }
+            if conn.watch.is_some() {
+                // Đang xem trận (docs/rules/arena.md#xem-trận): bận như đang trong trận.
+                return notice_with(w, &CommonError::InBattle).await;
+            }
             if conn.duel.is_some() {
                 // Khiêu chiến: không dùng bình (docs/rules/arena.md#trận).
                 return notice_with(w, &game_core::arena::ArenaError::NoPotion).await;

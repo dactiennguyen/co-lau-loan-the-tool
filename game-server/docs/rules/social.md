@@ -11,7 +11,7 @@ Mẫu là game gốc:
 - Chặn chat: `c2s/1284`, `s2c/1284` ([09-players-chat](../../../docs/app/events/09-players-chat.md#chặn-chat-và-báo-cáo), MN2).
 - Báo cáo: `c2s/1285`, `s2c/1285` (chỉ đọc code, chưa gửi lần nào: [player-menu-ui](../../../docs/app/player-menu-ui.md#hộp-báo-cáo-comgdsql)).
 
-Giao thức (c2s 230–232, s2c 230–232, `PROTOCOL_VERSION` 5) là của project: gửi mã nhân vật `u64` thay cho tên, chữ của
+Giao thức (c2s 230–232, s2c 230–232, `PROTOCOL_VERSION` 5, độ bền đồ mặc từ 6) là của project: gửi mã nhân vật `u64` thay cho tên, chữ của
 server giữ như gói gốc.
 
 ## Xem thông tin
@@ -21,6 +21,7 @@ server giữ như gói gốc.
 | Ai xem được | Chỉ người đang trong game (`Presence`), đọc từ database như trang quản trị (mọi thao tác đã ghi ngay trong transaction) | project: menu chỉ mở từ người đứng trên bản đồ; game gốc với người offline chưa đo |
 | Không có người đó | PlayerInfo `u8 có = 0`; client hiện ngay "Chưa lấy được thông tin. Hãy thử lại sau." | chữ: `com.g.e.sqfe` [REA]; trả lời ngay thay cho chờ 5 giây: project |
 | Nội dung | Tên, hệ, cấp, ngoại hình, máu, kinh nghiệm, 4 tiềm năng gốc, 4 phần đồ cộng, Tấn công, P.Thủ, Chính xác, Né tránh, Chí mạng, Sinh lực = máu tối đa, hình đồ mặc, 8 ô đồ đang mặc với dòng chỉ số | [Đo PL1, CS1]: đủ 10 chỉ số của thẻ Chỉ số, gốc ở `stats[0..3]`, phần đồ ở `stats[4..7]` |
+| Độ bền đồ đang mặc | Mỗi món mặc có độ bền tối đa > 0: ô, độ bền, độ bền tối đa (giao thức 6). Client hiện "Độ bền: còn/tối đa" khi chạm món trong bảng Thông tin | bản ghi món của `s2c/9` 0x6b có độ bền (`captures/arena-2026-12-04/info-probe.log`); `com.g.a.sqe.a(Batch, sqf, …)` 0x27e2e2c vẽ dòng độ bền theo `sqf.r` / `squ.l` [REA] |
 | Không gửi | Điểm tiềm năng, điểm kỹ năng, toạ độ, danh sách kỹ năng, tiền | [Đo CS1]: game gốc gửi 0 hay rỗng các trường này |
 | Sứ quân | Không gửi (remake chưa có sứ quân; dòng sứ quân của bảng cao 0) | project |
 | Xem chính mình | Được (cùng gói) | project |

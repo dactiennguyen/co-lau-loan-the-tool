@@ -27,7 +27,8 @@ namespace Games.EditorTools
         static double _readyAt;
 
         public static readonly string[] Screens =
-            { "splash", "login", "wait", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female" };
+            { "splash", "login", "wait", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female",
+              "login-notice", "login-notice-2", "login-quit", "login-clear" };
 
         static UiMock()
         {
@@ -200,6 +201,25 @@ namespace Games.EditorTools
                     app.Session = null;
                     app.Show<LoginScreen>();
                     return true;
+                case "login-notice":
+                case "login-notice-2":
+                {
+                    // docs/app/hud-windows.md#hộp-thông-báo-comgesqg: chữ của captures/guild-2026-12-05/s9.png và s1.png
+                    app.Session = null;
+                    LoginScreen login = app.Show<LoginScreen>();
+                    UiKit.Notice(login.Root, name == "login-notice" ? "Tài khoản hiện đang đăng nhập ở một nơi khác"
+                        : "Cờ Lau Loạn Thế\nChính thức Open Beta vào 12h ngày 20/11");
+                    return true;
+                }
+                case "login-quit":
+                case "login-clear":
+                {
+                    // docs/app/hud-windows.md#màn-đăng-nhập-thoát-game-và-xóa-dữ-liệu
+                    app.Session = null;
+                    LoginScreen login = app.Show<LoginScreen>();
+                    ClickDeep(login.Root, name == "login-quit" ? "Quit" : "Clear");
+                    return true;
+                }
                 case "wait":
                 {
                     app.Session = null;

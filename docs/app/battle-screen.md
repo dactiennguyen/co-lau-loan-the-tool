@@ -145,7 +145,8 @@ Toàn bộ chuỗi hình, tiếng và nhịp (hộp đối đầu `sqdm`, đổi
     dựng lại bản đồ, chỗ của `sqne.a`) → `IBattleSource.Surrender()` (chỗ của `c2s/40`). Remake chưa có `c2s/40`/`c2s/49` qua mạng:
     nguồn trận hiện có là `OfflineBattleSource`.
   - Chữ **"Thoát"** và việc ẩn Kỹ năng/Túi đồ thuộc chế độ xem trận (`sqmb.g == 9`, q = 3): remake `ButtonBar.SetKind` (xem
-    [Kiểu trận 9](#nút-trong-trận-comgtsqad)); gửi `c2s/49` chưa có.
+    [Kiểu trận 9](#nút-trong-trận-comgtsqad)); thôi xem gửi WatchLeave thay `c2s/49` (`RemoteBattleSession.Surrender` khi đang xem,
+    [arena.md](../../game-server/docs/rules/arena.md#xem-trận)).
 - **Huỷ trận.** `"Trận đấu bị huỷ."` khi nhận lệnh huỷ (`sqnc.a50`, log `receive cancel game`) [bin-native].
 - **Về bản đồ.** `sqmb.B24` huỷ màn (`"[PlayingChess]====destroyall===="`). Game chờ 2,4–4,7 s sau `s2c/19` end=1 rồi gửi
   `c2s/11` (map, khu, số thứ tự), `s2c/11` về, rồi `c2s/43` ([#sau-trận](events/05-battle.md#sau-trận)) [gói].
@@ -352,8 +353,9 @@ khung bên trái/phải từ 217 / tới 851, đáy mây khung trên y 197, đĩ
   byte lượt (`sqmb.p`), byte `q`, rồi byte `s`: khác 0 thì dùng, bằng 0 thì `s = (mã bản đồ == 28)` (0x18b19e4), ghi ở 0x18b1cb8;
   `sqlm.a3` (0x120d05c) chọn `bkplay_arena`/`bkplay` theo đó. `com.f.sqa.j` chỉ được ghi trong `com.f.sqa.o` (0x24b0d74, nhánh màn
   ngang ghi 0). Cả 9 gói `s2c/22` đã bắt (quái thường, Bạch Hổ) có byte `s = 0`. Gói xem trận Đấu Trường (DT1 04/12, kiểu trận 9) cũng
-  có `s = 0`, nhưng ở M29 (thứ tự 28) nên client tự chọn `bkplay_arena`; màn hình khớp ([20-dau-truong](events/20-dau-truong.md#xem-trận)). Remake không có trận đấu trường (chưa có M29),
-  luôn `bkplay`: khớp.
+  có `s = 0`, nhưng ở M29 (thứ tự 28) nên client tự chọn `bkplay_arena`; màn hình khớp ([20-dau-truong](events/20-dau-truong.md#xem-trận)). Remake
+  (05/12): `BattleStart.Arena` đặt khi vào trận lúc đang ở M29 (`WorldAttack.EnterBattle`, `ArenaSpec.Map`), `BattleStage` dùng
+  `bkplay_arena` / `bkplay_arena_v` (`BattleViewSpec.BackgroundFor`); trận khiêu chiến và xem trận đều ở M29.
 - <a id="nền-nhuộm"></a>**Nhuộm theo giờ** (REA tĩnh 03/12): `sqfe.k = false` (clinit 0xc4e1cc) nên `sqlm.a2` đi nhánh `b = 0`, gọi
   `sqlm.a5` (0x1210ef8) = `sql.b(sqks.a(sqst.a()))`: nền nhuộm cùng màu với bản đồ theo giờ trong ngày, không xét cấu hình máy; `a6`
   trả màu trắng sau khi vẽ (giả lập `captures/evidence-static-rea/sr-board/s/lm_a2.py`). Remake: `BattleStage.TintBackground` với
@@ -562,7 +564,7 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
   | Boss bản đồ (`c2s/1178`: Thủ Lĩnh Sơn Tặc, Vệ Xích, Nguyễn Bá Dực) | 0 | 5 | `b6-2026-11-01`, `hb1-2026-12-02` |
   | Tỷ thí NPC (`c2s/1181`: Tiên phong Hồng Giang, Lính / Tướng Quân Lam Lĩnh) | 0 | 5 | `q17-2026-11-01`, `hb1-2026-12-02` |
   | Boss thế giới Bạch Hổ Thống Lĩnh (`c2s/15`, `mob800`) | 1 | 6 | `bh2-2026-11-21` |
-  | Xem trận (rời bằng `c2s/49`), PvP | 9 / ? | 0 | chưa bắt; 9 = xem trận theo `sqmb.v` 0x1313794 |
+  | Xem trận (rời bằng `c2s/49`), PvP | 9 / ? | 0 | DT1 04/12 ([20-dau-truong](events/20-dau-truong.md#xem-trận)); 9 = xem trận theo `sqmb.v` 0x1313794; remake: WatchStart kiểu 9 |
 
   Trước 03/12 tài liệu ghi "boss bản đồ `g = 1`": sai, boss bản đồ là 0 và khoá chạm khi hết giờ như quái thường.
 
@@ -580,14 +582,14 @@ và `panel.py` (lại 02/12, thêm w = 0) [bin-native, giả lập]:
   | `sqma.c13` 0x12d159c, 0x12d17d0 | `== 0`; `sqa.a(g)` | hết giờ → `d(15)`; tự chơi `sqa.a(g)` | `BattleFlow.TimedOut` (✅ 0, 1, 9) |
   | `sqmx.f33` 0x13f7154, 0x13f75a4, 0x13f76b0 | `== 9`; `== 1`, `== 9` | `board_turn` khi bên đổi và `g ≠ 9`; biển lượt khi `g ∉ {1, 9}` | `BattlePacing.TurnSound` (sửa 03/12: trước phát cả khi 9), `TurnBanner` (✅) |
   | `sqmx.a81` 0x1497558 | `== 9` | không mở hộp Kỹ năng, báo "Kiểu quyết đấu: Không chơi Tuyệt Chiêu" | `BattleScreen.OpenSkills` (✅) |
-  | `sqmb.v21` 0x1313994 | `== 9` | `sqlf.l = g ≠ 9` (hộp kết quả), `c2s/40` hay `c2s/49` | `ResultRules.Shows` (✅); `c2s/49` chưa có |
+  | `sqmb.v21` 0x1313994 | `== 9` | `sqlf.l = g ≠ 9` (hộp kết quả), `c2s/40` hay `c2s/49` | `ResultRules.Shows` (✅); thôi xem = WatchLeave (✅ 05/12) |
   | `sqad.a2` → `sqmb.t()` → `sqdk.a(ZZI)` | `== 9` | q 3: chữ "Thoát", ẩn Kỹ năng/Túi đồ | `ButtonBar.SetKind` (✅) |
   | `sqnc.d9` 0x14c6198, 0x14ca67c, 0x14cca7c, 0x14cf620 | `== 1`, `== 9`, `== 1`, `== 9` | `g ≠ 1` → `sqmx.m()` ẩn con trỏ ở mọi `d(s)`; các nhánh 9/1 khác trong bảng trạng thái | ẩn con trỏ chưa theo kiểu ([dưới](#máy-trạng-thái-sqnc)) |
   | `sqll.<init>` (smali; jadx `--show-bad-code` đảo nhánh) | `if-ne g, 1` bỏ qua | chỉ khi `g == 1` mới tạo thanh thời gian `Y` (`sqoy(179, sqjr.i)`, `Y.b = 1`) và đồng hồ `sqll.c` (`sqcz.a()`); `sqll.a28` 0x11df098 (bên 1, `g == 1`, `Y ≠ null`) vẽ `bhud_time_*` thay hàng nộ của quái. Đồng hồ lượt chính `sqmx.e` (dựng ở `sqmx.t10` 0x13e2e88) có ở mọi kiểu. Trước 04/12 bảng này ghi ngược (`g ≠ 1`) | `SidePanelView.UseTimeBar` khi `Kind == 1` ([Thanh thời gian Bạch Hổ](#thanh-thời-gian-bạch-hổ)) |
   | `sqma.a8` 0x12cb97c, `sqnc.e61` 0x154cd08, 0x154d608, 0x154e0fc | đối số | `sqh.a(…, g)` (xin nước ngay, #71); `sqsy.a(…, g)` ghi `A` | chưa theo kiểu |
   | `sqnc.a4` 0x14b34cc, 0x14b989c | `== 1` | nhánh bàn mới / `G += sqsz.F` (`flags[1]`) chỉ khi `g ≠ 1` (sửa 03/12: trước ghi `g == 0`, giả lập `a4G.py` với g 0/1/2/9) | `BattleFlow` `TurnsLeft` khi `Kind ≠ 1` ([Còn N lượt](#còn-n-lượt)) |
   | `sqma.a3` 0x12c4ddc, `sqma.b1` 0x12c2e50, `sqma.a22` 0x12e8d8c, `sqma.b17` 0x12de1d4, `sqmb.d4` 0x12f60d4, `sqnc.d60` 0x1548524, `sqnc.g29` 0x150dcf0, `sqnc.u66` 0x1557e1c, `sqnc.w69` 0x1560a74, 0x1566264, 0x15683bc, 0x156c3d4 | `== 1` | nhánh riêng của trận Bạch Hổ, chưa gỡ | Còn mở ([03](checklist/03-battle-board.md#còn-mở)) |
-  | `sqmb.A3` 0x12f2948, `sqmb.d4` 0x12facb8, `sqmx.a3` 0x13ccab4, `sqmx.b42` 0x142d688, `sqmx.t10` 0x13de158, `sqnc.e71` 0x1571494, `sqpv.K49` 0x18c46f8 | `== 9` | nhánh xem trận, chưa gỡ; server remake không gửi 9 | chưa có |
+  | `sqmb.A3` 0x12f2948, `sqmb.d4` 0x12facb8, `sqmx.a3` 0x13ccab4, `sqmx.b42` 0x142d688, `sqmx.t10` 0x13de158, `sqnc.e71` 0x1571494, `sqpv.K49` 0x18c46f8 | `== 9` | nhánh xem trận, chưa gỡ | remake 05/12: `BattleFlow.Watching` (không nhận nước, không gợi ý, lượt bên 0 cũng diễn như lượt quái) theo luật riêng, chưa so từng nhánh này |
   | `sqma.a23` 0x12e9b90, `sqma.b17` 0x12dcc84, `sqmb.d4` 0x12f5f78, `sqnc.w69` 0x156d22c | đối số / `cbz` | truyền `g` vào hàm khác | chưa gỡ |
 
 - `com.mh.sqdg(30, 30, 30, 10)`: 9 điểm quanh tâm, góc bắt đầu −90°, bước 40°, bán kính `30/2`, tâm `(15, ((30+30)/2 − 30) + 10)`
@@ -687,7 +689,8 @@ Dải 18+ trong trận không làm (người dùng chọn, 05/12). Test `BattleS
     `End` (9) ngay khi có kết quả hết trận, nên `!Ended` đã gồm `!A`. Kỹ năng/Túi đồ xám cả trong lúc hoạt ảnh nước của mình (trạng
     thái 1–5, 15). Đầu hàng vẫn bật khi banner hết trận đang hiện (game không xét "hết trận", chỉ xét destroyall).
   - Chế độ xem trận (q 3): chữ "Thoát" và ẩn Kỹ năng/Túi đồ theo `BattleStart.Kind` (`ButtonBar.SetKind`, **Kiểu trận 9** ở trên);
-    `ButtonMode` vẫn tính 0/1/2 nên Đầu hàng/Thoát bật như q 3. Gửi `c2s/49` chưa có.
+    `ButtonMode` vẫn tính 0/1/2 nên Đầu hàng/Thoát bật như q 3. Thoát hỏi "Bạn muốn thoát khỏi trận đấu" (hộp của Đầu hàng) rồi gửi
+    WatchLeave (05/12).
 
 ### Hộp Đầu hàng
 

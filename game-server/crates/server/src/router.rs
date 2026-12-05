@@ -58,6 +58,10 @@ where
                 conn.duel = None;
                 continue;
             }
+            _ = handlers::arena::viewer_ended(&mut conn.watch) => {
+                conn.watch = None;
+                continue;
+            }
             got = rx.recv() => got,
             _ = tokio::time::sleep_until(wake.into()) => {
                 let now = Instant::now();
@@ -133,6 +137,7 @@ where
             || frame.opcode == c2s::LUCKY_FLIP
             || frame.opcode == c2s::AUTO
             || matches!(frame.opcode, c2s::DUEL_INVITE | c2s::DUEL_ANSWER)
+            || (c2s::WATCH_LIST..=c2s::WATCH_LEAVE).contains(&frame.opcode)
             || (c2s::PLAYER_INFO..=c2s::REPORT).contains(&frame.opcode);
         let needs_login = in_game
             || matches!(
@@ -180,6 +185,7 @@ where
                     | c2s::MAIL_SEND
                     | c2s::DUEL_INVITE
                     | c2s::DUEL_ANSWER
+                    | c2s::WATCH_START
             );
         if blocked_in_battle && conn.in_battle() {
             notice_with(w, &CommonError::InBattle).await?;
@@ -208,6 +214,13 @@ where
             }
             c2s::BATTLE_MOVE | c2s::FLEE | c2s::BATTLE_SKILL if conn.duel.is_some() => {
                 handlers::arena::battle(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
+            c2s::FLEE if conn.watch.is_some() => {
+                handlers::arena::watch_packet(w, shared, conn, peer, c2s::WATCH_LEAVE, &[]).await?;
+            }
+            c2s::WATCH_LIST | c2s::WATCH_START | c2s::WATCH_LEAVE => {
+                handlers::arena::watch_packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
             }
             c2s::DUEL_INVITE | c2s::DUEL_ANSWER => {

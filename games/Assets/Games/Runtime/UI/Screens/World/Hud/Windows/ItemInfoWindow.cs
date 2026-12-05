@@ -20,11 +20,13 @@ namespace Games.UI.Screens
         internal const string PopupName = "ItemInfo";
 
         /// <param name="bonus">GearBonus của server (Online); null thì Online hỏi server rồi dựng lại popup khi có trả lời.</param>
-        public void Open(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null)
+        /// <param name="owner">Món của người chơi khác (bảng Thông tin): cấp, giới tính, hệ, đồ mặc của người đó thay cho của mình.</param>
+        public void Open(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null,
+            SocialState.PlayerSheet owner = null)
         {
             if (CurrentRoot == null || it == null) return;
             HudState s = Hud.State;
-            CharacterRecord c = Hud.Character;
+            CharacterRecord c = owner != null ? owner.Look : Hud.Character;
             ItemDef d = Items.Get(it.ItemId) ?? new ItemDef { id = it.ItemId, name = L.F("item.info.unknown_name", ("id", it.ItemId)) };
 
             float ih = InfoSpec.IH;
@@ -70,7 +72,7 @@ namespace Games.UI.Screens
             if (maxDurability >= 1)
                 Line("Durability", L.F("item.info.durability", ("now", it.Durability), ("max", maxDurability)), it.Durability * 100 / maxDurability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
-            List<SetLine> sets = bonus != null ? ItemSets.FromBonus(bonus) : ItemSets.Lines(it, s.Items.Equipped, c?.element ?? 0, s.Items.GearSets, Items);
+            List<SetLine> sets = bonus != null ? ItemSets.FromBonus(bonus) : ItemSets.Lines(it, owner != null ? owner.Equipped : s.Items.Equipped, c?.element ?? 0, s.Items.GearSets, Items);
             foreach (SetLine set in sets) Line("Set", set.Text, set.Active ? SqbTeal : SqbGray);
             if (d.description.Length > 0)
             {
@@ -123,13 +125,13 @@ namespace Games.UI.Screens
                             ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
                         break;
                     case ActionSpec.OpenFee.NoXuLock:
-                        UiKit.Notice(CurrentRoot, ActionSpec.Open, ActionSpec.OpenFee.NoXuLockText);
+                        UiKit.Notice(CurrentRoot, ActionSpec.OpenFee.NoXuLockText);
                         break;
                     case ActionSpec.OpenFee.NoXu when s.TopUp.Enabled:
                         Ask(ActionSpec.OpenFee.NoXuText, Host.TopUp, ActionSpec.OpenFee.Yes, ActionSpec.OpenFee.No);
                         break;
                     case ActionSpec.OpenFee.NoXu:
-                        UiKit.Notice(CurrentRoot, ActionSpec.Open, ActionSpec.OpenFee.NoXuNoTopUpText);
+                        UiKit.Notice(CurrentRoot, ActionSpec.OpenFee.NoXuNoTopUpText);
                         break;
                     default:
                         SendOpen();

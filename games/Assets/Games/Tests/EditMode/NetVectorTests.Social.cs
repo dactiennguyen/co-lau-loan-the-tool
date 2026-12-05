@@ -1,3 +1,4 @@
+using Games.Core.Character;
 using Games.Core.Net;
 using Games.Core.Social;
 using NUnit.Framework;
@@ -24,6 +25,8 @@ namespace Games.Tests
             Assert.AreEqual((1, 2, false), (s.Look.WeaponPlus, s.Look.WeaponElement, s.Look.HideHat));
             Assert.AreEqual(1, s.Equipment.Count);
             Assert.AreEqual((0, 3u), (s.Equipment[0].Slot, s.Equipment[0].ItemId));
+            Assert.AreEqual(1, s.Durability.Count);
+            Assert.AreEqual((DurabilityRow.Worn, 0, 55u, 60u), (s.Durability[0].Place, s.Durability[0].Slot, s.Durability[0].Current, s.Durability[0].Max));
             Same(info, SocialMessages.PlayerInfo(s), "PlayerInfo nhận");
 
             byte[] missing = V("s2c PlayerInfo(missing)", Opcodes.S2C.PlayerInfo).Bytes;

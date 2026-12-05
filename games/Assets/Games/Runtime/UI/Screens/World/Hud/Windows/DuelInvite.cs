@@ -159,9 +159,15 @@ namespace Games.UI.Screens
         static void Buttons(Transform block, Rect pane, float w, float y, string ok, string cancel, Action okClick, Action cancelClick)
         {
             float x = pane.x + (w - Spec.ButtonW * 2 - Spec.ButtonGap) / 2;
-            SkinBtn(block, ok, HudFrameSpec.Button.Blue, x, pane.y + y, Spec.ButtonW, Spec.ButtonH, okClick, Spec.ButtonFont).transform.SetAsLastSibling();
-            SkinBtn(block, cancel, HudFrameSpec.Button.Gray, x + Spec.ButtonW + Spec.ButtonGap, pane.y + y, Spec.ButtonW, Spec.ButtonH, cancelClick, Spec.ButtonFont)
-                .transform.SetAsLastSibling();
+            PlaceButton(block, ok, HudFrameSpec.Button.Blue, x, pane.y + y, okClick);
+            PlaceButton(block, cancel, HudFrameSpec.Button.Gray, x + Spec.ButtonW + Spec.ButtonGap, pane.y + y, cancelClick);
+        }
+
+        static void PlaceButton(Transform block, string label, string key, float x, float y, Action click)
+        {
+            Button b = SkinBtn(block, label, key, x, y, Spec.ButtonW, Spec.ButtonH, click, Spec.ButtonFont);
+            UiKit.Put((RectTransform)b.transform, Edge.C, x, y, Spec.ButtonW, Spec.ButtonH);
+            b.transform.SetAsLastSibling();
         }
 
         /// <summary>Ô tích + dấu (biểu tượng 20 × 20) + chữ, như CheckBox có ảnh của <c>sqj</c>; bấm vào ô hay chữ đều đổi.</summary>

@@ -34,7 +34,10 @@ namespace Games.Dev
             return look;
         }
 
-        public static BattleScreen Open(GameApp app, int seed, int stageWidth = 0, BattleTarget target = null, int boardScale = 0, CharacterRecord rival = null)
+        /// <param name="watch">xem trận (game-server/docs/rules/arena.md#xem-trận): bên trái vẽ bằng <paramref name="watch"/> thay nhân vật
+        /// mình, kiểu trận 9, nền khán đài.</param>
+        public static BattleScreen Open(GameApp app, int seed, int stageWidth = 0, BattleTarget target = null, int boardScale = 0, CharacterRecord rival = null,
+            CharacterRecord watch = null)
         {
             var src = new OfflineBattleSource { Seed = seed };
             BattleStart start = null;
@@ -48,6 +51,17 @@ namespace Games.Dev
                 start.Opponent.Name = rival.name;
                 start.Opponent.Level = rival.level;
                 start.Opponent.Element = (Element)rival.element;
+            }
+            if (watch != null && start != null)
+            {
+                start.Player.Look = watch;
+                start.Player.Name = watch.name;
+                start.Player.Level = watch.level;
+                start.Player.Element = (Element)watch.element;
+                start.Player.Skills = new FighterSkill[0];
+                start.Items.Clear();
+                start.Kind = BattleFlowSpec.WatchKind;
+                start.Arena = true;
             }
             BattleScreen screen = app.Get<BattleScreen>();
             screen.StageWidth = stageWidth;

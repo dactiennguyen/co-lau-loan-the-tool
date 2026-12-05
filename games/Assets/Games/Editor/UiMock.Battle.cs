@@ -22,7 +22,7 @@ namespace Games.EditorTools
             "battle-rage-attack:3", "battle-rage-attack:8", "battle-rage-attack:11", "battle-dead:5", "battle-dead:14",
             "battle-pvp:0", "battle-pvp-attack:14", "battle-wing-attack:14", "battle-wing-hurt:12", "battle-wing-cast:6",
             "battle-surrender", "battle-surrender:1", "battle-surrender:2", "battle-hpbonus:0", "battle-hpbonus:1", "battle-hpbonus:4",
-            "battle-power-full:0", "battle-power-full:1", "battle-mana-full",
+            "battle-power-full:0", "battle-power-full:1", "battle-mana-full", "battle-watch",
         };
 
         const int BattleSeed = 7, BattlePeachSeed = 1, BattlePeachRoom = 10;
@@ -63,14 +63,21 @@ namespace Games.EditorTools
             int stageWidth = Games.UI.StageSize.Of(size.x, size.y).w;
             int seed = parts[0] == "battle-gem" && parts.Length > 3 && int.TryParse(parts[3], out int sd) ? sd : parts[0] == "battle-fill" ? BattlePeachSeed : BattleSeed;
             if (parts[0] == "battle-resize") stageWidth = (int)Games.UI.Specs.HudStageSpec.Width;
+            bool watch = parts[0] == "battle-watch";
             s = BattlePoses.Open(app, seed, stageWidth, null, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault,
-                parts[0].StartsWith("battle-pvp") ? BattlePoses.Rival() : null);
+                parts[0].StartsWith("battle-pvp") || watch ? BattlePoses.Rival() : null, watch ? BattlePoses.Rival(1) : null);
             await Task.Delay(50);
             bool Input(BattleFlow f) => f.State == BattleState.Input && f.AcceptsInput;
             switch (parts[0])
             {
                 case "battle":
                     Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 40);
+                    break;
+                case "battle-watch":
+                    // Xem trận (ảnh DT1 xem-tran): chỉ nút Thoát, nền khán đài, hai bên là người chơi khác; không nhận nước.
+                    Require(BattlePoses.StepUntil(s, f => f.State == BattleState.Input), "input");
+                    Require(!BattlePoses.Flow(s).AcceptsInput, "watch input");
                     BattlePoses.Step(s, 40);
                     break;
                 case "battle-resize":

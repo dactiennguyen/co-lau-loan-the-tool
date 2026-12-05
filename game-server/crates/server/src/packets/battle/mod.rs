@@ -119,6 +119,9 @@ pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
 pub(crate) enum Kind {
     Normal = 0,
     Timed = 1,
+    /// Người xem trận khiêu chiến (WatchStart; game gốc: byte 1 = 9 của `s2c/22` khi xem, DT1): client không nhận nước,
+    /// nút "Thoát" (docs/app/battle-screen.md#nút-trong-trận-comgtsqad).
+    Watch = 9,
 }
 
 pub(crate) fn start_body(

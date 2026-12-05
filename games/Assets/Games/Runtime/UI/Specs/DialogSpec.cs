@@ -6,25 +6,14 @@ namespace Games.UI.Specs
     // docs/app/code-sources.md#runtimeuikituikitdialogscs
     public static class DialogSpec
     {
-        public const float DimAlpha = 0.45f;
-        public static readonly Vector2 Size = new Vector2(758, 167);
-        public static readonly Vector2 ButtonSize = new Vector2(117, 40);
-        public const int TitleFont = 22, BodyFont = 19, ButtonFont = 19;
-        public const uint BoxColor = 0xF2F5FA;
-        public const uint TextColor = 0x1A244A;
-        public const float TitleTop = 14, TitleHeight = 32;
-        public const float BodyLeft = 24, BodyTop = 50, BodyWidthTrim = 48, BodyHeight = 60;
-        public const float ButtonGap = 24;
-        public const float ButtonBottom = 14;
-        public static string Yes => L.T("common.button.agree");
-        public static string No => L.T("common.button.cancel");
-
+        // docs/app/hud-windows.md#hộp-thông-báo-comgesqg
         public static class Notice
         {
+            public static string Title => L.T("common.title.notice");
             public static string Close => L.T("common.button.close");
-            public const float Pad = 10 + 5, BodyW = 600, ButtonW = 100, ButtonH = 36;
+            public const float ButtonW = 100, ButtonH = 36;
             public const int TitleFont = 18;
-            public const float TitleHeight = 30;
+            public const float TitleH = 20;
             public const int BodyFont = 16;
             public const float BodyMaxHeight = 400;
             public const float TitleGap = 6, ButtonGap = 10;

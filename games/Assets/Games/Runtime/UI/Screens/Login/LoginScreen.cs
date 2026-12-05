@@ -102,14 +102,14 @@ namespace Games.UI.Screens
 
         /// <summary>
         /// Báo lỗi: dòng chữ đỏ dưới ô nhập; câu server đẩy ra (<paramref name="box"/>) hay câu dài quá dòng (tài khoản bị khoá
-        /// kèm lý do tới 200 ký tự) thì hộp thông báo (<see cref="LoginScreenSpec.NoticeTitle"/>).
+        /// kèm lý do tới 200 ký tự) thì hộp thông báo (<see cref="UiKit.Notice"/>).
         /// </summary>
         void Tell(string text, bool box)
         {
             Say(_message, text ?? "");
             if (string.IsNullOrEmpty(text) || !box && Fits(_message)) return;
             Say(_message, "");
-            Notice(LoginScreenSpec.NoticeTitle, text);
+            Notice(text);
         }
 
         /// <summary>Chữ đang có vừa khung của dòng (không tràn xuống dưới).</summary>

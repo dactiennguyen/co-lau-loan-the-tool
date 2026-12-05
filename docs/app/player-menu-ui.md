@@ -351,6 +351,25 @@ thì đặt nhãn **"Chưa lấy được thông tin. Hãy thử lại sau."**. 
 - Cột phải rộng 380, cách cột trái 10: tab "Chỉ số" (cao 32), dòng sứ quân `com.g.r.sqcn` (cao 0 khi không có sứ quân), rồi
   ScrollPane `inventory-detail` chứa `com.g.v.sqax`.
 - Chỗ khung trên màn: `com.g.e.sqau.a(window, stage, bảng, false)`, căn giữa như cửa hàng.
+- Lề trên của dải tiêu đề `padTop(−44 − 14)`; ô nội dung `grow`; hàng trống cao 16 dưới cùng.
+
+### Bố cục dọc
+
+`sqfe.b()` 0x2c7489c đọc `sqo.g` vào trường `w` rồi dựng khác khi dọc [REA, giả lập `b()` với `sqo.g` = 1 / 0, stage 500 × 1068]:
+
+| Phần | Ngang | Dọc |
+|---|---|---|
+| Rộng khung | 680 | min(`sqo.h`, 680) = 500; nội dung = 500 − 20 − 20 = 460 |
+| Cột trái `sqp` | ô 250 × 345, padRight 5 | ô 460 × 290 cả hàng; `x` = 460 − `sqp.a()` (0x31e5fb4 = rãnh 202 + 44) = 214, gọi `sqp.a(214)` 0x31e4ccc |
+| Khối phải | ô 380 × 345, padLeft 5, cùng hàng | hàng mới: ô 460 × 360, padTop 8 |
+| Trong khối phải | tab "Chỉ số" (cao 32, growX), `sqcn` (cao 0 khi không có sứ quân), Stack(ScrollPane `inventory-detail`, Table(nhãn `r` rộng 340)) | như ngang, nhãn `r` rộng 420 (= khối − 40) |
+| Cao khung | 425 | 44 + 290 + 8 + 360 + 16 + 20 = **738** |
+| Đặt lên stage | `sqau.a(window, stage, bảng, false)` 0x2a1e838: thu theo khung Dialog chung | `sqau.a(…, true)`: Dialog lấp stage, `sqau.a(Window,FFFFI)` 0x2a20038 `setScale(1)`, padTop `squ.e()` = 0; khung giữa phần trên hàng trống 6 như [HudPortraitDialogSpec](../remake/portrait-mode.md#tiến-độ) |
+| Nút đóng | `c()` 0x2c86388: (x + rộng − 36, y + cao − 36), 36 × 36 | như ngang |
+
+Ở 1080 × 2307 (stage 500 × 1068) khung là (0, 162, 500, 738), không thu; cả nút đóng, chữ "Đang tải thông tin..." và chữ hỏng nằm trong màn.
+
+Bản làm lại: `PlayerInfoWindow.Layout`, `PlayerInfoWindow.PortraitBox`, `HudPlayerMenuSpec.Info.Portrait`.
 
 ### Cột trái sqp chỉ xem
 
@@ -361,10 +380,49 @@ thì đặt nhãn **"Chưa lấy được thông tin. Hãy thử lại sau."**. 
   cho chừa chỗ chữ cấp (tham số rộng −26 thay cho −20).
 - **Không có** thanh vàng (ảnh 200 × 20, biểu tượng 20 × 20, chữ GOLD ở (136, 12)) và **không có** ô "Ẩn Nón" (`sqp.j()` chỉ
   tạo CheckBox khi `r` = false).
-- Ô trang bị 48 × 48 theo thứ tự `[0, 1, 8, 6, 7, 2, 3, 9, 4, 5]`, cột trái x = 10, y-up 265, 215, 165, … (bước 50), như Bản thân.
+- Ô trang bị 48 × 48 theo thứ tự `[0, 1, 8, 6, 7, 2, 3, 9, 4, 5]`, bước 50, như Bản thân.
 
-Bản làm lại: `PlayerInfoWindow.SheetColumn`, `HudPlayerMenuSpec.Sheet`. Chân hình nhân vật (125, 211) chưa đo; thanh HP, EXP lấy
-chỗ như Bản thân; chạm ô trang bị không làm gì.
+Chỗ ô và thanh tính theo cao chữ `sqez.q.b()` (chelthm14, 17 theo [hud-windows](hud-windows.md)): giả lập lại 05/12 với cao chữ 17
+(lần trước dùng 20, nên ô lệch 3). Bản dọc cho đúng các số Bản thân dọc (`HudSelfSpec.Portrait`: ô và rãnh HP cùng đỉnh 29), nên
+cao 17 là đúng. Toạ độ y-up trong `sqp`, đổi sang y xuống (cao − y − cỡ):
+
+| Phần | Ngang (250 × 345, `s` không dùng) | Dọc (460 × 290, `s` = 214) |
+|---|---|---|
+| Biểu tượng hệ | `sqdt.a(10, 327)` | `sqdt.a(10, 272)` |
+| "Cấp N" | căn phải ở x 240 (= 250 − 10), y-up 335 | căn phải ở x 204 (= s − 10), y-up 280 |
+| Ô cột trái | x 10, y-up 268 … 68 → đỉnh 29 | x 10, y-up 213 … 13 → đỉnh 29 |
+| Ô cột phải | x 192 (= 250 − 58) | x 156 (= s − 58) |
+| Biểu tượng HP / EXP | x 10, đáy = đáy rãnh | x 222 (= s + 8), y-up 239 / 215 |
+| Rãnh `sqk.M` 202 × 22 | (36, y-up 41) → đỉnh 282; EXP (36, 17) → 306 | (248 = s + 34, y-up 239) → đỉnh 29; EXP (248, 215) → 53 |
+| Phần đầy | rãnh + 1 (y-up), cao 20 | như ngang |
+| Chữ thanh | trắng, căn giữa ở x 137 (= 36 + 101), đỉnh y-up 62 = đỉnh rãnh − 1 | căn giữa ở x 349 (= 248 + 101), y-up 260 / 236 |
+
+Hình nhân vật là actor con của `sqp` (vẽ qua `Group.draw`, không qua đoạn trên), cờ `r` không đổi nó: lấy chỗ như Bản thân dọc
+(`HudSelfSpec.Portrait.CharacterFoot`, x = s / 2).
+
+Bản làm lại: `PlayerInfoWindow.SheetColumn`, `HudPlayerMenuSpec.Sheet`. Chân hình nhân vật khi ngang (125, 211) chưa đo.
+
+### Chạm món đang mặc
+
+[REA, giả lập `sqq.touchDown` và `sqfe.a(II)`]:
+1. `com.g.h.sqq.touchDown` 0x31e2e1c → `sqp.a(sqp,F,F)` 0x32021b0 → tìm ô `sqp.a(FF)` 0x31f1c08 (rộng, cao của `sqp`, cao chữ
+   `sqez.q.b()`, bảng thứ tự ô) → `sqp.a(sqp,I)` 0x3202480 → `sqp.c(I)` 0x31ff600: đặt ô chọn `c`, gọi listener `sqfe.a(ô, 1)`.
+2. `sqfe.a(int,int)` 0x2c93fdc: món = `sqp.a(y, sqp.a[ô])` 0x31feb24 (đọc `sqcd.J[loại]` của người được xem). **Ô trống: không mở
+   gì.**
+3. Có món: `com.g.sqa.O()` (một `com.g.e.sqcm`) `.a(stage, món, sqfe.j, null)` 0x2b5d3fc → `a(…, "Chi tiết vật phẩm")` 0x2b5d810.
+   `sqfe.j` là bộ vẽ thân `com.g.a.sqe`; tham số `com.g.l.sqi` = null nên hàng nút `com.g.h.sqn.a(new Array())` 0x31d5c30 rỗng:
+   **bảng chỉ xem, không nút**.
+4. `sqfe.b(sqcd)` 0x2c8a59c đã gọi `com.g.a.sqe.a(sqcd)` 0x27e1adc đặt `k` = người được xem; `sqe.b()` 0x27e1e18 trả `k` (null thì
+   `sqio.f`, chính mình). Thân bảng `com.g.a.sqe.a(Batch, sqf, x, y, w, h)` 0x27e2e2c dùng `b()` cho:
+   - "Yêu cầu cấp: N" đỏ khi cấp **người được xem** (`b().M`) < cấp món (`squ.i`);
+   - dòng bộ đồ `sqe.c(sqf)` 0x27e24d4 → `com.mh.t.sqc.a(món, b().J, b().h, sqq)`: đồ mặc và hệ của người được xem;
+   - dòng giới tính: `squ.j` so với `b().g`.
+5. Dòng "Độ bền: r/l" dùng `sqf.r` (còn) và `squ.l` (tối đa của mẫu), vẽ khi l ≥ 1, đỏ dưới 30 %. Bản ghi món trong `s2c/9` 0x6b có độ
+   bền của từng món mặc (`captures/arena-2026-12-04/info-probe.log`: 20, 16, 49, 41, 53, 45).
+
+Bản làm lại: `PlayerInfoWindow.Slot` gọi `Host.ItemInfo(món, −1, −1, null, null, người được xem)`: `ItemInfoWindow` không nút, không
+hỏi GearBonus, cấp / giới tính / hệ / đồ mặc lấy của người được xem. Server gửi độ bền đồ mặc ở cuối PlayerInfo 230 (giao thức 6,
+[social.md](../../game-server/docs/rules/social.md#xem-thông-tin)).
 
 ### Bảng chỉ số sqax
 
@@ -464,7 +522,7 @@ Trước khi gửi, `sqnj.a(ZSS)` gọi `com.mh.u.a.sqa.a(z, uuid)`. Hàm này t
 
 ## Bản làm lại đã có gì
 
-Từ 05/12 (giao thức 5). Server: [game-server/docs/rules/social.md](../../game-server/docs/rules/social.md). Lệnh grep:
+Từ 05/12 (giao thức 5; độ bền đồ mặc trong PlayerInfo từ giao thức 6). Server: [game-server/docs/rules/social.md](../../game-server/docs/rules/social.md). Lệnh grep:
 `games/Assets/Games/Runtime`, `Core/Social`, `Core/Net/Opcodes.cs` và `game-server/crates`.
 
 | Phần | Bản làm lại | Còn thiếu |
@@ -475,7 +533,7 @@ Từ 05/12 (giao thức 5). Server: [game-server/docs/rules/social.md](../../gam
 | Danh sách nút, luật xám | `Core/Social/PlayerMenu.cs`: 5 nút (`k` + 2009 + 2010/2011), Khiêu chiến xám theo bản đồ (M29), cấp mình, cấp người kia; bấm nút xám thì toast lý do, menu ở lại | Giao dịch, sứ quân, chặn khiêu chiến (`af`), cờ `sqff.c` |
 | Khiêu chiến | gọi `WorldHud.DuelInvite(tên, cấp)` (nhánh Đấu Trường mở hộp gửi `sqj`) | trận PvP ([arena.md](../../game-server/docs/rules/arena.md)); nút sáng ở M29 (thứ tự 28) |
 | Kết bạn | `WorldHud.AddFriend` như cửa sổ Bạn bè (Online: FriendAdd 171) | — |
-| Xem thông tin | `PlayerInfoWindow` 680 × 425: cột trái chỉ xem, tab Chỉ số, bảng chỉ số; "Đang tải thông tin..." rồi hết 5 giây hay không có người đó thì "Chưa lấy được thông tin. Hãy thử lại sau."; gói PlayerInfo 230 | sứ quân, kỹ năng; Offline hỏng ngay |
+| Xem thông tin | `PlayerInfoWindow` 680 × 425, dọc 500 × 738 hai khối xếp dọc (`Layout`); cột trái chỉ xem, tab Chỉ số, bảng chỉ số; "Đang tải thông tin..." rồi hết 5 giây hay không có người đó thì "Chưa lấy được thông tin. Hãy thử lại sau."; chạm món đang mặc mở Chi tiết món chỉ xem theo người được xem, có độ bền; gói PlayerInfo 230 (độ bền từ giao thức 6) | sứ quân, kỹ năng; Offline hỏng ngay; dòng bộ đồ của món người khác khi Online |
 | Chặn / Bỏ chặn chat | hộp xác nhận (`UiKit.Ask`), toast ngay; danh sách chặn lưu trên server theo nhân vật (ChatBlock 231 / ChatBlocks 231), xin một lần mỗi phiên; tin của người bị chặn bị bỏ ở mọi kênh và tin riêng, dòng cũ và bóng chat bị xoá | hộp Danh sách chặn `com.g.d.sqa` |
 | Báo cáo | `ReportWindow`: 4 ô chọn một, Gửi xám tới khi chọn, chờ 10 giây; Report 232 / ReportResult 232; server ghi báo cáo và tự chặn chat người đó (danh sách chưa đầy); được thì client xin lại danh sách chặn (ChatBlock 0) thay cho tự thêm như game gốc | trang quản trị chỉ có danh sách (`GET /reports`) |
 
@@ -485,7 +543,9 @@ Từ 05/12 (giao thức 5). Server: [game-server/docs/rules/social.md](../../gam
 |---|---|---|
 | **Mũi tên đỏ chỉ người đang chọn** | Tìm trong bảng ảnh `sqh`: chỉ thấy `marrow` 16 × 16 (`i`), `pointer` 48 × 288 (`o`), `iconfocus` 18 × 13 (`q`), `pointer_arrow` 28 × 28 (`s`), `arrow` 24 × 27 (`t`). Chưa thấy lớp nào vẽ mũi tên trên đầu người chơi | lần ngược từ hàm vẽ người chơi của `sqis` / `sqjn`, tìm chỗ đọc `sqh.o` hoặc `sqh.t` |
 | Lề trong ScrollPane `inventory-detail` của bảng Thông tin (bảng chỉ số rộng 380 hay nhỏ hơn) | Giả lập `sqax.draw` ở W = 380; lề của style chưa đọc | đọc style `inventory-detail` trong skin, hay chụp bảng Thông tin trên máy |
-| Chân hình nhân vật trong cột trái `sqp` chỉ xem, chỗ thanh HP / EXP | Mới so diff `r` = true / false; phần vẽ nhân vật chưa in toạ độ | chạy tiếp `sqp.draw` sau ô trang bị với `sqcd` đủ trường |
+| Chân hình nhân vật trong cột trái `sqp` chỉ xem khi ngang | Thanh HP / EXP, ô, chữ cấp đã đo (giả lập 05/12, cả hai hướng); hình nhân vật là actor con, dọc lấy như Bản thân dọc | đọc chỗ actor nhân vật trong `sqp.layout` / hàm dựng `sqp(Z)` |
+| Dòng bộ đồ khi chạm món của người khác (Online) | Game gốc tính trên máy từ đồ mặc của người được xem (`com.mh.t.sqc.a`); bản làm lại Online lấy dòng bộ từ server (GearBonus) và chỉ hỏi được cho đồ của mình, nên bảng người khác không có dòng bộ | thêm GearBonus của người khác vào PlayerInfo, hay gửi đủ dữ liệu bộ cho client tự tính |
+| Ảnh máy bảng Thông tin dọc | Chỉ có giả lập; chưa chụp máy | chụp `sqfe` dọc trên máy rồi so `captures/evidence-playerinfo-0512/portrait` |
 | Chiều cao chữ và ô chọn của hộp Báo cáo | Mới có pad và rộng từ jadx | chạy `sqbb.layout` với `sql`, hay chụp hộp Báo cáo trên máy |
 | Chạm trúng mục tiêu đang chọn (`sqlr.H`, `sqkx.c(II)`) trên bản đồ | Thấy `sqis.g` hỏi `H` trước, nhánh sau chưa chạy | chạy `sqis.g` với `sqkx.c` trả true rồi đọc tiếp |
 | Ai gửi `c2s/1284 00` (lúc đăng nhập hay khi mở Danh sách chặn) và ai mở `com.g.d.sqa` | Chưa tìm chỗ gọi `sqh.a()` 0x2931a3c | quét lệnh `bl 0x2931a3c` và chỗ tạo `com.g.d.sqa` |

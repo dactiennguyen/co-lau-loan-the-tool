@@ -662,6 +662,70 @@ namespace Games.Tests
                 return flow;
             }
 
+            /// <summary>Xem trận (kiểu 9, game-server/docs/rules/arena.md#xem-trận): không nhận nước, không gợi ý; lượt của bên 0 cũng hỏi nước
+            /// và kết quả của bên 0 diễn như nước quái (lướt, con trỏ, đổi chỗ).</summary>
+            [Test]
+            public void A_watched_battle_takes_no_input_and_plays_side_0_like_a_mob_turn()
+            {
+                var stage = new Stage();
+                var advisor = new CountingAdvisor();
+                var flow = new BattleFlow(stage, Start(true, BattleFlowSpec.WatchKind), advisor);
+                Assert.IsTrue(flow.Watching);
+                flow.Begin();
+                flow.OnTurn(true);
+                for (int i = 0; i < 400 && stage.Requests == 0; i++) flow.Tick();
+                Assert.AreEqual(1, stage.Requests, "lượt bên 0 cũng hỏi nước");
+                Assert.AreEqual(0, flow.Side);
+                Assert.IsFalse(flow.AcceptsInput, "người xem không đi nước");
+                Move m = Rules.LegalMoves(flow.Board)[0];
+                Assert.IsFalse(flow.TryMove(m));
+                Assert.IsFalse(flow.TryCast(1));
+                flow.OnResult(new MoveResult { Side = 0, Move = m, Refill = CountRefill(), NextSide = 1 });
+                for (int i = 0; i < 400 && flow.State != BattleState.Swap; i++) flow.Tick();
+                Assert.AreEqual(BattleState.Swap, flow.State, "nước của bên 0 diễn như nước quái");
+                Assert.IsFalse(flow.Awaiting);
+                for (int i = 0; i < 400; i++) flow.Tick();
+                Assert.AreNotEqual(BattleState.Swap, flow.State, "nước đã diễn xong");
+                Assert.AreEqual(0, advisor.Observed, "nước của người khác không dạy tự đánh");
+            }
+
+            /// <summary>Tự đánh giả: đếm số kết quả được cho xem.</summary>
+            sealed class CountingAdvisor : IBattleAdvisor
+            {
+                public int Observed;
+                public void Observe(MoveResult result, Outcome? settled, Fighter before, int side) => Observed++;
+                public AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected, int bonusLeft) => default;
+            }
+
+            /// <summary>Vào xem giữa lượt (WatchStart <c>turn_left</c>): lượt đầu chỉ còn số giây đó, lượt sau đủ giờ; trận thường bỏ qua.</summary>
+            [Test]
+            public void A_viewer_joining_mid_turn_sees_only_the_seconds_left_of_the_first_turn()
+            {
+                BattleStart start = Start(true, BattleFlowSpec.WatchKind);
+                start.TurnLeft = 12;
+                var stage = new Stage();
+                var flow = new BattleFlow(stage, start, new AutoAi());
+                flow.Begin();
+                flow.OnTurn(true);
+                for (int i = 0; i < 400 && flow.State != BattleState.Turn && flow.State != BattleState.Input; i++) flow.Tick();
+                Assert.That(flow.TurnRemainingMs, Is.InRange(11_000, 12_000), "lượt đầu còn 12 giây");
+                Move m = Rules.LegalMoves(flow.Board)[0];
+                flow.OnResult(new MoveResult { Side = 0, Move = m, Refill = CountRefill(), NextSide = 0 });
+                flow.OnTurn(true);
+                int turns = stage.Requests;
+                for (int i = 0; i < 2000 && stage.Requests == turns; i++) flow.Tick();
+                Assert.AreEqual(turns + 1, stage.Requests, "lượt kế đã mở");
+                Assert.That(flow.TurnRemainingMs, Is.GreaterThan(25_000), "lượt sau đủ giờ");
+
+                BattleStart own = Start(true);
+                own.TurnLeft = 12;
+                var mine = new BattleFlow(new Stage(), own, new AutoAi());
+                mine.Begin();
+                mine.OnTurn(true);
+                for (int i = 0; i < 400 && mine.State != BattleState.Input; i++) mine.Tick();
+                Assert.That(mine.TurnRemainingMs, Is.GreaterThan(25_000), "trận của mình không dùng TurnLeft");
+            }
+
             [Test]
             public void The_turn_wait_is_15_for_the_mob_5_on_a_side_change_and_0_for_an_extra_turn()
             {

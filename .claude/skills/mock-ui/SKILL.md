@@ -121,6 +121,7 @@ Use the build the phone runs: classes are renamed between builds (1.1.1 `com.g.r
 | `com.mh.sqhp` / `com.mh.sqho` | ngôi sao hiệu ứng ("x2" + giờ) dưới khung nhân vật / hiệu ứng của gói (`a` = mã ảnh, `b` = ms) | `sqir.b` 0xed34a4 (88, 78, + 32), `sqhp.a_` 0xe2022c, chữ `b(J)` 0xe1dcec; docs/app/hud-windows.md#ngôi-sao-x2-exp |
 | `com.mh.sqnc` / `sqmx` / `sqll` / `sqjv` | battle state machine / battle view / fighters / 3:2 step pacer | REA.md §1–2 |
 | `com.g.e.sqam` | shared OK/Hủy confirm (scene2d Dialog, 636 wide) | docs/app/battle-screen.md#hộp-đầu-hàng |
+| `com.g.e.sqg` | shared "Thông báo" box, one button (title fixed, 3rd arg = button label) | docs/app/hud-windows.md#hộp-thông-báo-comgesqg |
 | `com.mh.sqdn` | post-battle reward dialog Thưởng/Điểm Phạt | `b` 0xa7bc20, `h()` 0xaa00fc; captures/evidence-battle-end/reward/report.md |
 | `com.mh.sqcf` / `sqlp` / `sqir` | map hero controller / hero / map scene (real key path `sqir.a(I)`) | REA.md §1, docs/app/events/06-map-mobs.md#cờ-phím |
 | `com.g.t.sqdo` + `com.mh.x.sqn` | FPS line (lb-while-bd-14 at 10,10) / its text | `act` 0x3826f54 |

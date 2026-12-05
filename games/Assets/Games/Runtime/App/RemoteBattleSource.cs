@@ -71,6 +71,13 @@ namespace Games
 
         void OnStarted(BattleStart start, BattleStartInfo info)
         {
+            WatchStartInfo watch = _battle.Watching;
+            if (watch != null && watch.Battle == info)
+            {
+                Watch(start, watch);
+                Started?.Invoke(start);
+                return;
+            }
             Fighter me = start.Player;
             CharacterInfo c = _character?.Info;
             me.Name = _player?.name ?? c?.Character?.Name ?? "";
@@ -113,6 +120,29 @@ namespace Games
             foe.Sprite = 0;
             foe.Iq = 0;
             if (duel.Flags.NoSkills) start.Player.Skills = new FighterSkill[0];
+        }
+
+        /// <summary>
+        /// Xem trận (game-server/docs/rules/arena.md#xem-trận): bên trái là người mời, bên phải người được mời, cả hai vẽ bằng đồ đang mặc
+        /// như trên bản đồ (ảnh DT1 <c>xem-tran</c>: tên, cấp hai bên, nhân vật thật). Không kỹ năng, không túi: người xem không đi nước nào.
+        /// </summary>
+        static void Watch(BattleStart start, WatchStartInfo w)
+        {
+            Player(start.Player, w.A);
+            Player(start.Opponent, w.B);
+            start.TurnLeft = w.TurnLeft;
+        }
+
+        static void Player(Fighter f, Games.Core.Players.PlayerInfo p)
+        {
+            f.IsMob = false;
+            f.Name = p.Name;
+            f.Level = p.Level;
+            f.Element = (Element)p.Element;
+            f.Look = RemotePlayerFeed.Look(p);
+            f.Skills = new FighterSkill[0];
+            f.Sprite = 0;
+            f.Iq = 0;
         }
 
         /// <summary>Kỹ năng đã học, dùng được trong trận (gói Skills), với cấp.</summary>

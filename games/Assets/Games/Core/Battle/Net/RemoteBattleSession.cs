@@ -50,6 +50,8 @@ namespace Games.Core.Battle.Net
         BattleStartInfo? _offer, _info0;
         /// <summary>Trận khiêu chiến đang mời hay đang đánh (DuelStart); null với trận quái, NPC.</summary>
         DuelStartInfo? _duel;
+        /// <summary>Trận đang xem (WatchStart, game-server/docs/rules/arena.md#xem-trận); null khi mình đánh.</summary>
+        WatchStartInfo? _watch;
         CharacterInfo? _before;
         MoveResult? _final;
         BattleReward? _reward;
@@ -62,6 +64,7 @@ namespace Games.Core.Battle.Net
             _info = info ?? (() => null);
             r.On(Opcodes.S2C.BattleStart, f => OnStart(BattleMessages.Start(f.Payload)));
             r.On(Opcodes.S2C.DuelStart, f => OnDuelStart(DuelMessages.Start(f.Payload)));
+            r.On(Opcodes.S2C.WatchStart, f => OnWatchStart(WatchMessages.Start(f.Payload)));
             r.On(Opcodes.S2C.BattleTurn, f => OnOutcome(BattleMessages.Turn(f.Payload)));
             r.On(Opcodes.S2C.BattleCast, f => OnOutcome(BattleMessages.Cast(f.Payload)));
             r.On(Opcodes.S2C.BattleItem, f => OnItem(BattleMessages.Item(f.Payload)));
@@ -85,6 +88,10 @@ namespace Games.Core.Battle.Net
         /// <summary>Trận khiêu chiến với người chơi khác vừa mở (DuelStart, game-server/docs/rules/arena.md). Như <see cref="Offered"/>:
         /// gọi <see cref="Challenge"/> với spawn 0 để nhận; lượt của đối thủ tới như lượt quái (bên 1).</summary>
         public event Action<DuelStartInfo>? DuelOffered;
+        /// <summary>Server cho xem một trận khiêu chiến (WatchStart, game-server/docs/rules/arena.md#xem-trận). Như <see cref="DuelOffered"/>:
+        /// gọi <see cref="Challenge"/> với spawn 0 để nhận. Mọi lượt của hai bên tới như lượt quái (chờ <see cref="RequestMobMove"/>);
+        /// <see cref="Surrender"/> gửi WatchLeave.</summary>
+        public event Action<WatchStartInfo>? WatchOffered;
         /// <summary>Server bỏ lượt của mình (BattleSkip): thôi nhận nước ngay, lượt kế tới sau (docs/app/battle-screen.md#số-thứ-tự-gói-trận).</summary>
         public event Action? TurnLost;
 
@@ -94,6 +101,9 @@ namespace Games.Core.Battle.Net
         /// <summary>Trận đang đánh (hay đang mời) là khiêu chiến: đối thủ và hai ô của lời mời; null với trận quái, NPC.</summary>
         public DuelStartInfo? Duel => _duel;
 
+        /// <summary>Trận đang xem (hay server vừa cho xem); null khi mình đánh hay không có trận.</summary>
+        public WatchStartInfo? Watching => _watch;
+
         /// <summary>Thách con quái <paramref name="spawn"/> (gói Mobs). Trận server đã mở sẵn (<see cref="Offered"/>) cùng spawn thì
         /// nhận luôn, không gửi gì.</summary>
         public bool Challenge(uint spawn)
@@ -102,8 +112,10 @@ namespace Games.Core.Battle.Net
             bool accept = _offer != null && _offer.Spawn == spawn;
             var held = accept ? new List<Action>(_held) : null;
             DuelStartInfo? duel = accept ? _duel : null;
+            WatchStartInfo? watch = accept ? _watch : null;
             Reset();
             _duel = duel;
+            _watch = watch;
             _before = _info();
             if (accept)
             {
@@ -155,14 +167,31 @@ namespace Games.Core.Battle.Net
                 _offer = null;
                 _duel = null;
                 _held.Clear();
+                if (StopWatching()) return;
                 _send(Opcodes.C2S.Flee, BattleMessages.Flee());
                 _state = Phase.Leaving;
                 return;
             }
             if (_state == Phase.Idle) return;
+            if (_watch != null && _state == Phase.Fighting)
+            {
+                Reset();
+                StopWatching();
+                return;
+            }
             if (_state == Phase.Fighting || _state == Phase.Challenging) _send(Opcodes.C2S.Flee, BattleMessages.Flee());
             Reset();
             _state = Phase.Leaving;
+        }
+
+        /// <summary>Thôi xem (WatchLeave, như <c>c2s/49 (tên mình, 0)</c> của game gốc): server không trả gì, gói trận còn trên đường tới lúc
+        /// Idle thì bỏ, nên về Idle ngay (không chờ BattleEnd như bỏ chạy).</summary>
+        bool StopWatching()
+        {
+            if (_watch == null) return false;
+            _watch = null;
+            _send(Opcodes.C2S.WatchLeave, WatchMessages.Leave());
+            return true;
         }
 
         /// <summary>Client sẵn sàng diễn lượt quái kế tiếp.</summary>
@@ -239,7 +268,11 @@ namespace Games.Core.Battle.Net
 
         void OnStart(BattleStartInfo s)
         {
-            if (_state != Phase.Leaving) _duel = null;
+            if (_state != Phase.Leaving)
+            {
+                _duel = null;
+                _watch = null;
+            }
             switch (_state)
             {
                 case Phase.Challenging:
@@ -268,9 +301,26 @@ namespace Games.Core.Battle.Net
                 return;
             }
             _duel = d;
+            _watch = null;
             _offer = d.Battle;
             _held.Clear();
             if (DuelOffered != null) DuelOffered(d);
+            else Surrender();
+        }
+
+        // Server chỉ cho xem khi mình không đánh, không xem trận khác. Đang có trận (chưa kịp về Idle) thì thôi xem luôn.
+        void OnWatchStart(WatchStartInfo w)
+        {
+            if (_state != Phase.Idle)
+            {
+                _send(Opcodes.C2S.WatchLeave, WatchMessages.Leave());
+                return;
+            }
+            _duel = null;
+            _watch = w;
+            _offer = w.Battle;
+            _held.Clear();
+            if (WatchOffered != null) WatchOffered(w);
             else Surrender();
         }
 
@@ -280,7 +330,8 @@ namespace Games.Core.Battle.Net
             _seq = o.Seq;
             MoveResult r = BattleWireMapper.Result(o);
             CountBonus(r);
-            if (r.Side == 0)
+            // Xem trận: cả hai bên là người khác, diễn từng lượt khi client hỏi như lượt quái.
+            if (r.Side == 0 && _watch == null)
             {
                 Answered();
                 if (r.End) _final = r;
@@ -334,7 +385,7 @@ namespace Games.Core.Battle.Net
             if (Held(() => OnSkip(s)) || _state != Phase.Fighting) return;
             _seq = s.seq;
             _bonus = 0;
-            if (s.side == 0) TurnLost?.Invoke();
+            if (s.side == 0 && _watch == null) TurnLost?.Invoke();
             if (_pending)
             {
                 _pending = false;
@@ -357,7 +408,8 @@ namespace Games.Core.Battle.Net
             if (_state != Phase.Fighting) return;
             bool won = e.Result == BattleEndInfo.Won;
             _reward = BattleWireMapper.Reward(e, _before);
-            _rewardOpen = true;
+            // Người xem không nhận CharacterInfo sau trận (không có thưởng).
+            _rewardOpen = _watch == null;
             MoveResult? last = _final;
             if (last == null)
                 foreach (MoveResult m in _mob)

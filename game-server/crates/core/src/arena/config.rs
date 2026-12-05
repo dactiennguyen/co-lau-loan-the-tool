@@ -31,6 +31,8 @@ pub struct ArenaRules {
     pub rules_text: String,
     pub reward_label: String,
     pub reward_text: String,
+    /// Dòng của `judge_npc` mở cửa sổ "Trận đang diễn ra" (game gốc: dòng 4 "Danh sách trận đấu", DT1).
+    pub matches_label: String,
     /// Cấp tối thiểu để khiêu chiến và được mời (client gốc: "Cần đạt cấp 10 để khiêu chiến").
     pub duel_level: u16,
     /// Lời mời còn hạn bấy nhiêu giây (client gốc tự từ chối sau 20 giây, DT3).
@@ -57,6 +59,7 @@ impl Default for ArenaRules {
             rules_text: String::new(),
             reward_label: "Thưởng".into(),
             reward_text: String::new(),
+            matches_label: "Danh sách trận đấu".into(),
             duel_level: 10,
             invite_secs: 20,
             cooldown_secs: 30,
@@ -110,6 +113,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         ("leave_label", &r.leave_label),
         ("rules_label", &r.rules_label),
         ("reward_label", &r.reward_label),
+        ("matches_label", &r.matches_label),
     ] {
         if label.trim().is_empty() || label.chars().count() > NAME_MAX {
             out.push(format!("arena: {what} phải có, tối đa {NAME_MAX} ký tự"));

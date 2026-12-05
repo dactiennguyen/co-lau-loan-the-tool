@@ -152,6 +152,6 @@ Hàm `sqbt.draw` (0x374f92c):
 | Nhịp | Chờ 0,5 s rồi mới bắt đầu, xong là sang màn Đăng nhập ngay (như `render`) |
 | Chữ "Đang kiểm tra phiên bản..." | Lúc mở game, trong lúc kiểm tra phiên bản, nạp ảnh và bảng vật phẩm trên máy. Game gốc chỉ hiện khi cờ `sqb.f` bật (OPEN) |
 | Kiểm tra phiên bản | Có từ 04/12, xem [Kiểm tra phiên bản](#kiểm-tra-phiên-bản) |
-| Nối server game | Project đặt 02/12: nối ở màn tải ("Đang kết nối máy chủ..."); hỏng thì hộp báo `UiKit.Notice` với chữ lỗi nối của `sqd`, nút Thử lại, không hiện địa chỉ server. Màn Đăng nhập chỉ đăng nhập. Game gốc nối ở màn Đăng nhập và có `sqk` như trên |
+| Nối server game | Project đặt 02/12: nối ở màn tải ("Đang kết nối máy chủ..."); hỏng thì hộp báo `UiKit.Notice` (`sqg`, tiêu đề "Thông báo") với chữ lỗi nối của `sqd`, nút Thử lại, không hiện địa chỉ server. Màn Đăng nhập chỉ đăng nhập. Game gốc nối ở màn Đăng nhập và có `sqk` như trên |
 | Hộp chờ | `UiWait`: bố cục `sqjk`, vòng quay 9212 (`WaitSpinner`, đã khớp native ở nhánh integ-gameplay). Chưa dùng ở luồng chính; xem bằng mock `wait` |
 | Tự nối lại, mã lỗi | Chưa có (bước 7 của docs/remake/client-server-plan.md) |

@@ -48,6 +48,10 @@ fn npc_rows_route_to_arena_actions() {
         npc_menu::action(&cat, 168, "Thưởng"),
         Some(Action::ArenaReward)
     );
+    assert_eq!(
+        npc_menu::action(&cat, 168, "Danh sách trận đấu"),
+        Some(Action::ArenaMatches)
+    );
     assert_eq!(npc_menu::action(&cat, 168, "Đóng"), Some(Action::Close));
     // Đấu Trường xếp hạng, cửa hàng Lôi Đài: chưa có.
     assert_eq!(npc_menu::action(&cat, 168, "Báo danh"), None);
@@ -215,4 +219,46 @@ fn higher_level_goes_first() {
     assert_eq!(first(105, 121, true), Side::Mob);
     assert_eq!(first(50, 50, true), Side::Player);
     assert_eq!(first(50, 50, false), Side::Mob);
+}
+
+#[test]
+fn watch_check_needs_the_arena_a_free_viewer_and_a_watchable_match() {
+    use crate::action::CommonError;
+    let cat = Catalog::builtin();
+    let r = &cat.arena;
+    let here = Viewer {
+        map: r.map,
+        busy: false,
+    };
+    let open = Some(Flags {
+        watch: true,
+        no_skills: false,
+    });
+    assert_eq!(watch_check(r, here, open), Ok(()));
+    assert_eq!(
+        watch_check(r, Viewer { map: 1, ..here }, open),
+        Err(ArenaError::WatchNotHere.into())
+    );
+    assert_eq!(
+        watch_check(r, Viewer { busy: true, ..here }, open),
+        Err(CommonError::InBattle.into())
+    );
+    assert_eq!(
+        watch_check(r, here, None),
+        Err(ArenaError::MatchGone.into())
+    );
+    let hidden = Some(Flags {
+        watch: false,
+        no_skills: true,
+    });
+    assert_eq!(
+        watch_check(r, here, hidden),
+        Err(ArenaError::MatchGone.into())
+    );
+    let mut off = r.clone();
+    off.map = 0;
+    assert_eq!(
+        watch_check(&off, here, open),
+        Err(ArenaError::Closed.into())
+    );
 }

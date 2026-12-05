@@ -212,12 +212,15 @@ pub(crate) struct Conn {
     pub(crate) npc_menu: Option<game_core::npc_menu::Open>,
     /// Trận Khiêu chiến đang đánh (`handlers/arena/`); trận với quái ở `fight`.
     pub(crate) duel: Option<crate::handlers::arena::Link>,
+    /// Trận khiêu chiến của người khác đang xem (`handlers/arena/spectate.rs`).
+    pub(crate) watch: Option<crate::handlers::arena::Viewing>,
 }
 
 impl Conn {
-    /// Đang trong một trận: với quái hay Khiêu chiến.
+    /// Đang trong một trận: với quái, Khiêu chiến, hay đang xem trận của người khác (người xem bận như người đánh: không đi,
+    /// không qua cổng, không được mời; docs/rules/arena.md#xem-trận).
     pub(crate) fn in_battle(&self) -> bool {
-        self.fight.is_some() || self.duel.is_some()
+        self.fight.is_some() || self.duel.is_some() || self.watch.is_some()
     }
 }
 

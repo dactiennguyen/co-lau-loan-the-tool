@@ -17,7 +17,7 @@ namespace Games.EditorTools
             "mock-world", "mock-world-male", "mock-self", "mock-self-fx", "mock-self-quality", "mock-item", "mock-item-epic", "mock-item-set", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
             "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-worn-repair",
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair",
-            "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
+            "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-notice-2", "mock-notice-long", "mock-friends-delete", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
             "mock-market-sell", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
             "mock-whisper",
@@ -88,7 +88,22 @@ namespace Games.EditorTools
                     ClickDeep(root, "Worn 4");
                     break;
                 case "mock-notice":
-                    UiKit.Notice(root, "Thông báo", "Bạn đã nhận được 30.000 Xu khóa từ thư.");
+                    UiKit.Notice(root, "Bạn đã nhận được 30.000 Xu khóa từ thư.");
+                    break;
+                case "mock-notice-2":
+                    UiKit.Notice(root, "Cờ Lau Loạn Thế\nChính thức Open Beta vào 12h ngày 20/11");
+                    break;
+                case "mock-notice-long":
+                    // Câu dài tự xuống dòng (player-menu-ui.md, com.mh.sqlp trường b).
+                    UiKit.Notice(root, "Bạn đang ở bật chế độ chặn khiêu chiến. Bạn không thể chiến đấu ngay lúc này. Hãy tắt chế độ chặn khiêu chiến để chiến đấu nào! (Hướng dẫn: Bạn hãy chọn Menu > Hỗ trợ > Cài đặt)");
+                    break;
+                case "mock-friends-delete":
+                    // docs/app/hud-windows.md#bạn-bè-comgesqbe
+                    hud.Open("friends");
+                    await Task.Delay(100);
+                    ClickDeep(root, "Row 0");
+                    await Task.Delay(100);
+                    ClickDeep(root, "Xóa");
                     break;
                 case "mock-toast":
                     UiKit.Toast(root, "Đã trang bị Thanh Lam Đao");

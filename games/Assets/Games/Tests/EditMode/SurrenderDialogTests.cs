@@ -63,6 +63,29 @@ namespace Games.Tests
             Assert.AreEqual(204f, box.Body.y);
         }
 
+        // docs/app/hud-windows.md#hộp-thông-báo-comgesqg
+        [Test]
+        public void NoticeOneLineIs636By125UnderTheTitle()
+        {
+            NoticeBox box = AskLayout.Notice(1068, 500, 17);
+            Assert.AreEqual(new Rect(216, 187, 636, 125), box.Frame);
+            Assert.AreEqual(new Rect(237, 208, 600, 20), box.Title);
+            Assert.AreEqual(new Rect(237, 234, 600, 17), box.Body);
+            Assert.AreEqual(new Rect(487, 261, 100, 36), box.Button);
+        }
+
+        [Test]
+        public void NoticeGrowsWithTheBodyAndNarrowsOnAPortraitStage()
+        {
+            NoticeBox box = AskLayout.Notice(1068, 500, 34);
+            Assert.AreEqual(new Rect(216, 179, 636, 142), box.Frame);
+            Assert.AreEqual(270f, box.Button.y);
+            box = AskLayout.Notice(500, 889, 17);
+            Assert.AreEqual(new Rect(12, 382, 476, 125), box.Frame);
+            Assert.AreEqual(new Rect(33, 429, 440, 17), box.Body);
+            Assert.AreEqual(new Rect(203, 456, 100, 36), box.Button);
+        }
+
         [Test]
         public void PositionIsRoundedLikeMathRound()
         {

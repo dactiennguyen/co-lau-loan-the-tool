@@ -6,7 +6,10 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use super::arena::client as arena_client;
-use super::arena::{invited_body, refused_body, start_body as duel_start_body};
+use super::arena::{
+    invited_body, refused_body, start_body as duel_start_body, watch_list_body, watch_remove_body,
+    watch_start_body, watch_upsert_body, MatchRow,
+};
 use super::auth::client as auth;
 use super::auth::{auth_body, options_body, pong_body, reason_body, welcome_body};
 use super::auto::client as auto_client;
@@ -392,7 +395,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "Players",
             s2c::PLAYERS,
-            players_body(&[other.clone(), other_battle]),
+            players_body(&[other.clone(), other_battle.clone()]),
         ),
         (
             "s2c",
@@ -795,6 +798,23 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 &duel_sample(),
                 30,
             ),
+        ),
+        ("c2s", "WatchList", c2s::WATCH_LIST, arena_client::watch_list(true)),
+        ("c2s", "WatchStart", c2s::WATCH_START, arena_client::watch(7)),
+        ("c2s", "WatchLeave", c2s::WATCH_LEAVE, Vec::new()),
+        (
+            "s2c",
+            "WatchList",
+            s2c::WATCH_LIST,
+            watch_list_body(true, &[match_sample(), MatchRow { id: 8, viewers: 0, no_skills: false, ..match_sample() }]),
+        ),
+        ("s2c", "WatchMatch", s2c::WATCH_MATCH, watch_upsert_body(&match_sample())),
+        ("s2c", "WatchMatchRemove", s2c::WATCH_MATCH, watch_remove_body(7)),
+        (
+            "s2c",
+            "WatchStart",
+            s2c::WATCH_START,
+            watch_start_body(7, &other_battle, &other, true, 75, 12, &duel_sample(), 30),
         ),
         ("c2s", "FriendList", c2s::FRIEND_LIST, Vec::new()),
         (
@@ -1233,6 +1253,22 @@ fn mail_items() -> Vec<MailItem> {
             ..Default::default()
         },
     ]
+}
+
+/// Một trận trong cửa sổ "Trận đang diễn ra": tên có dấu, cấp hai byte, số người xem và cờ khác 0.
+fn match_sample() -> MatchRow {
+    MatchRow {
+        id: 7,
+        a_id: 1002,
+        a_name: "Bạn Đồng Hành".into(),
+        a_level: 121,
+        b_id: 1001,
+        b_name: CHAR_NAME.into(),
+        b_level: 105,
+        secs: 75,
+        viewers: 3,
+        no_skills: true,
+    }
 }
 
 /// Trận khiêu chiến mẫu: người mời cấp 105 đi sau người được mời cấp 121 (DT2), bàn cố định theo seed.

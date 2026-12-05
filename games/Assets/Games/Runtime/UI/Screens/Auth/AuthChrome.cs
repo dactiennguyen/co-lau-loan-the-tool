@@ -28,7 +28,7 @@ namespace Games.UI.Screens
             Text version = UiKit.Label("Version", root, L.F("auth.chrome.version", ("version", AppSpec.Version)), TextStyle.Heading(UiSpec.Chrome.VersionFont, c, TextAnchor.UpperRight));
             UiKit.Corner(version.rectTransform, new Vector2(1, 1), Spec.VersionSize, UiSpec.Chrome.VersionMargin);
 
-            Button quit = UiKit.Button("Quit", root, L.T("auth.chrome.quit"), Quit, false, UiSpec.Chrome.QuitSize.y);
+            Button quit = UiKit.Button("Quit", root, L.T("auth.chrome.quit"), () => AskQuit(root), false, UiSpec.Chrome.QuitSize.y);
             ((Image)quit.targetGraphic).color = UiColor.Of(Spec.QuitRed);
             quit.GetComponentInChildren<Text>().color = Color.white;
             UiKit.Corner((RectTransform)quit.transform, new Vector2(1, 1), UiSpec.Chrome.QuitSize, UiSpec.Chrome.QuitMargin);
@@ -49,11 +49,18 @@ namespace Games.UI.Screens
 
         internal static void ClearButton(RectTransform root)
         {
-            Button clear = UiKit.Link("Clear", root, L.T("auth.clear.button"), () => ConfirmClear(root), UiSpec.Chrome.BottomFont);
+            Button clear = UiKit.Link("Clear", root, L.T("auth.clear.button"), () => AskClear(root, () => ConfirmClear(root)), UiSpec.Chrome.BottomFont);
             clear.GetComponent<Text>().color = Color.white;
             clear.GetComponent<Text>().alignment = TextAnchor.LowerRight;
             UiKit.Corner((RectTransform)clear.transform, new Vector2(1, 0), Spec.ClearSize, new Vector2(UiSpec.Chrome.SideMargin, UiSpec.Chrome.BottomMargin));
         }
+
+        // docs/app/hud-windows.md#màn-đăng-nhập-thoát-game-và-xóa-dữ-liệu
+        internal static void AskQuit(Transform root) =>
+            UiKit.Ask(root, L.T("auth.chrome.quit_ask"), Quit, null, L.T("common.button.quit"), L.T("common.button.cancel"));
+
+        // docs/app/hud-windows.md#màn-đăng-nhập-thoát-game-và-xóa-dữ-liệu
+        internal static void AskClear(Transform root, System.Action clear) => UiKit.Ask(root, L.T("auth.clear.ask"), clear);
 
         static void Quit()
         {
@@ -68,7 +75,7 @@ namespace Games.UI.Screens
         {
             PlayerPrefs.DeleteAll();
             PlayerPrefs.Save();
-            UiKit.Notice(root.GetComponentInParent<Canvas>().transform, L.T("common.title.notice"), L.T("auth.clear.done"));
+            UiKit.Notice(root.GetComponentInParent<Canvas>().transform, L.T("auth.clear.done"));
         }
 
         public static RectTransform Panel(RectTransform root, string title, Vector2 size, Vector2 offset, UnityEngine.Rect titleRect)

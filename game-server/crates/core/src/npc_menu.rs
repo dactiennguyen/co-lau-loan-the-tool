@@ -67,6 +67,8 @@ pub enum Action {
     /// Dòng `rules_label` / `reward_label` của `[arena] judge_npc`: lời Luật / Thưởng với một nút OK (game gốc: `s2c/0`).
     ArenaRules,
     ArenaReward,
+    /// Dòng `matches_label` của `[arena] judge_npc`: cửa sổ "Trận đang diễn ra" (docs/rules/arena.md#xem-trận).
+    ArenaMatches,
     /// Dòng "Đóng" của NPC nào cũng vậy: đóng hộp thoại (game gốc DT1: các hộp có dòng Đóng).
     Close,
 }
@@ -211,6 +213,9 @@ pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
         }
         if r.judge_npc == npc_id && label == r.reward_label {
             return Some(Action::ArenaReward);
+        }
+        if r.judge_npc == npc_id && label == r.matches_label {
+            return Some(Action::ArenaMatches);
         }
     }
     if label == CLOSE_LABEL {

@@ -163,5 +163,5 @@ và màu 010101 của phông bitmap `sqbi`: sai lớp, bỏ.
 - Hệ số 9 mảnh của nền ô nhập `khung-12`: NinePatch 10/10/10/10 bọc `com.mh.q.sqk.a(…, 18, 18, 18, 18, 0.8)` (0x2438f6c), chưa rõ ảnh
   nạp bản x1 hay x2 nên chưa đổi ra hệ số Unity; đang dùng hệ số của màn đăng ký.
 - Nút "Quên mật khẩu?": hộp game mở ra (listener `sqao`) chưa đọc. (Nút "CHỌN" / hộp `com.g.e.sqgj` không cần: remake không có chọn máy chủ.)
-- Hộp thông báo (`com.g.e.sqg`) và toast (`com.g.o.sqt`/`squ`/`sqy`/`sqv`): đã đọc và làm theo code ngày 30/11 trong `UiKit.Notice`/`UiKit.Toast`, xem [hud-windows.md](hud-windows.md#toast-và-hộp-thông-báo).
+- Hộp thông báo (`com.g.e.sqg`) và toast (`com.g.o.sqt`/`squ`/`sqy`/`sqv`): đã đọc và làm theo code ngày 30/11 trong `UiKit.Notice`/`UiKit.Toast`, xem [hud-windows.md](hud-windows.md#toast-và-hộp-thông-báo) và [Hộp thông báo](hud-windows.md#hộp-thông-báo-comgesqg) (khung sửa 05/12).
 - Màn khởi động, chọn máy chủ và sảnh của remake: không có màn tương ứng trong game.

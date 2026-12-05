@@ -3,7 +3,8 @@
 Luật thuần ở `crates/core/src/arena/` (`[arena]` của world.toml, vào/ra, kiểm lời mời, chờ mời lại, ai đi trước), sát thương
 người đánh người ở `crates/core/src/battle/pvp.rs`, gói ở `crates/server/src/packets/arena.rs`, nối với kết nối ở
 `crates/server/src/handlers/arena/`. Client Unity: `games/Assets/Games/Core/Arena/` (gói, `RemoteDuel`), trận qua
-`RemoteBattleSession` (gói DuelStart), hai hộp ở `Runtime/UI/Screens/World/Hud/Windows/DuelInvite.cs`.
+`RemoteBattleSession` (gói DuelStart, và WatchStart khi xem), hai hộp ở `Runtime/UI/Screens/World/Hud/Windows/DuelInvite.cs`,
+cửa sổ "Trận đang diễn ra" ở `Hud/Windows/ArenaMatches.cs`.
 
 Số đo của game gốc: [20-dau-truong](../../../docs/app/events/20-dau-truong.md) (phiên **DT1** vào/ra và NPC, **DT2** trận khiêu
 chiến, **DT3** lời mời lạ, hết hạn, chờ mời lại, **CS1** và **PK1** sát thương; mục "Khiêu chiến tự do" có trong bản của nhánh
@@ -12,7 +13,7 @@ chính, 04/12). Nhãn: **[Đo]** đo trên game gốc, **[Code]** đọc từ bi
 
 Không có: Báo danh, hàng chờ, ghép trận, điểm, bảng xếp hạng, danh sách trận của Đấu Trường xếp hạng (mở 20:00–20:45 ở game gốc,
 chưa đo được một trận của chính mình); cửa hàng Lôi Đài (bảng món đã đo nhưng chưa mua thử lần nào); "Vào doanh trại" của Vệ Binh
-(cần sứ quân, bản làm lại chưa có); xem trận người khác.
+(cần sứ quân, bản làm lại chưa có).
 
 ## Map và NPC
 
@@ -22,7 +23,7 @@ chưa đo được một trận của chính mình); cửa hàng Lôi Đài (b�
 | Vào | Vệ Binh Lê Dũng (111, M1): "Ngươi muốn về doanh trại của sứ quân hay vào Đấu Trường?" [Vào doanh trại, Vào Đấu Trường, Đóng]; vào không mất phí [Đo DT1] | dòng `enter_label` của `enter_npc` (bỏ "Vào doanh trại"); tới `enter_x`, `enter_y` = (392, 544): chỗ sinh của `s2c/11` (384, 512) cộng (8, 32) như khi qua Bản đồ thế giới [Suy luận] |
 | Cấp để vào | `s2c/1274` ghi cấp 30 cho map M29 [Đo], chưa thử vào bằng NPC khi dưới 30 [Chưa đo] | không chặn |
 | Ra | Người Dẫn Đường (170): "Ngươi muốn rời Đấu Trường?" [Rời Đấu Trường, Đóng], về M1 cạnh Vệ Binh [Đo DT1] | về `leave_map` 1 ở (1183, 704): chân Vệ Binh [Chưa đo đúng điểm] |
-| Lôi Đài Quan (168) | 6 dòng, "Luật và Thưởng" mở menu con [Luật, Thưởng, Đóng], mỗi dòng trả một đoạn chữ dài [Đo DT1] | Luật và Thưởng: NpcSay đúng chữ đo (`rules_text`, `reward_text`) với nút OK; các dòng xếp hạng: "chưa mở" như mọi dòng chưa làm |
+| Lôi Đài Quan (168) | 6 dòng, "Luật và Thưởng" mở menu con [Luật, Thưởng, Đóng], mỗi dòng trả một đoạn chữ dài [Đo DT1] | Luật và Thưởng: NpcSay đúng chữ đo (`rules_text`, `reward_text`) với nút OK; "Danh sách trận đấu" (`matches_label`): NpcClose rồi WatchList mở cửa sổ ([Xem trận](#xem-trận)); các dòng xếp hạng: "chưa mở" như mọi dòng chưa làm |
 | Thương nhân Lôi Đài (169) | [Cửa hàng Lôi Đài, Đóng] | Cửa hàng: "chưa mở" |
 | Đóng | đóng hộp thoại | dòng "Đóng" của bất kỳ NPC nào: NpcClose ([npc-menu.md](npc-menu.md#dòng-server-tự-làm)) |
 
@@ -59,7 +60,7 @@ chưa đo được một trận của chính mình); cửa hàng Lôi Đài (b�
 | Đầu hàng | người đầu hàng về map ngay, người thắng nhận THẮNG; đầu hàng tính thua [Đo DT2, DT3] | Flee: người đầu hàng nhận BattleEnd bỏ chạy, người kia thắng; tính thua |
 | Rời game giữa trận | [Chưa đo] | tính đầu hàng [project đặt], kể cả người mời rời game ngay sau khi người kia đồng ý, trước khi kết nối của họ nhận trận |
 | Thắng / thua | bộ đếm của khiêu chiến, hiện trong lời mời [Đo DT2] | `characters.duel_wins`, `duel_losses` (migration 0042) |
-| Cho xem | trận được đưa vào danh sách xem; dòng chạy "[Đấu trường] A (Lv.x) đang thi đấu với B (Lv.y)" [Đo DT1, Code] | chỉ gửi đúng dòng đó lên kênh server; chưa có xem trận |
+| Cho xem | trận được đưa vào danh sách xem; dòng chạy "[Đấu trường] A (Lv.x) đang thi đấu với B (Lv.y)" [Đo DT1, Code] | gửi đúng dòng đó lên kênh server; trận hiện trong "Danh sách trận đấu" và xem được ([Xem trận](#xem-trận)) |
 
 ### Sát thương
 
@@ -72,6 +73,27 @@ dùng hằng số P.Thủ 227, cách hợp nhất với số đo (CS1 ra 234 và
 nộ đầy gấp đôi, kỹ năng, hiệu ứng; không có % sát thương lên quái. Đo thêm (cùng cấp, khác hệ vũ khí, nhân vật thứ ba) thì sửa ở
 file đó.
 
+## Xem trận
+
+Game gốc (DT1, đọc binary 1.2.0): Lôi Đài Quan dòng 4 mở cửa sổ "Trận đang diễn ra" (`com.g.m.sqa`), dữ liệu là `s2c/1269`
+loại `0x6a`, `0x67` (danh sách), `0x68` (một trận, khoảng mỗi giây), `0x6b` (trận mới), làm mới / đóng bằng `c2s/1269 08` / `09`.
+Chạm một trận: `c2s/49 (tên, 1)`, server trả `s2c/22` byte 1 = 9 rồi các gói lượt như trận thường; Thoát hỏi "Bạn muốn thoát
+khỏi trận đấu", OK gửi `c2s/49 (tên mình, 0)` và tải lại M29 [Đo DT1]. Bố cục cửa sổ và dòng: [20-dau-truong](../../../docs/app/events/20-dau-truong.md#cửa-sổ-trận-đang-diễn-ra).
+
+| Luật | Game gốc | Server |
+|---|---|---|
+| Trận trong danh sách | trận khiêu chiến cho xem (Luật: "Trận cho xem sẽ được báo khắp nơi và hiện ở Danh sách trận đấu") [Đo DT1] | trận có cờ `watch` đang đánh, mọi khu; trận không cho xem không hiện và không xem được ("Trận đấu đã kết thúc") |
+| Một dòng | mã trận, hai bên (id, tên, cấp), số giây đã đánh, số người xem, cờ không kỹ năng [Code `com.mh.u.sqe`; 2 byte cuối của mẫu DT1 chưa rõ] | MatchRow: cùng các trường, mã nhân vật u64 |
+| Cập nhật | `0x68` mỗi giây (giây đã đánh), `0x6b` trận mới [Đo DT1]; trận hết thì bỏ dòng thế nào [Chưa đo] | WatchMatch loại 0 lúc trận mở và mỗi khi số người xem đổi, loại 1 lúc trận hết. Giây do client tự đếm từ `secs` (không gửi mỗi giây) [project đặt] |
+| Ai nhận cập nhật | `0x6b` tới người đứng trong M29 [Đo DT2] | người đã mở cửa sổ (hay Làm mới, chỉ được ở map Đấu Trường: ngoài đó "Chỉ xem trận được trong Đấu Trường") và còn ở map Đấu Trường, tới khi đóng (WatchList 1; client gửi cả khi cửa sổ bị bỏ lúc màn thế giới ẩn), rời Đấu Trường hay rời game. Dòng thêm gửi dưới khoá của trận, trước lúc trận hết, nên không bao giờ tới sau dòng bỏ, và số người xem tới đúng thứ tự |
+| Xem ở đâu | trong M29 [Đo DT1; ngoài M29 chưa thử] | phải đứng ở map Đấu Trường: "Chỉ xem trận được trong Đấu Trường" [project đặt] |
+| Ảnh chụp | `s2c/22` 1188 byte, byte 1 = 9, bàn và máu lúc vào xem [Đo DT1] | WatchStart: hai người (người mời trước), cờ không kỹ năng, giây đã đánh, giây còn lại của lượt (đồng hồ lượt đầu của client bắt đầu từ số này), rồi BattleStart kiểu 9 nhìn từ phía người mời (bên 0 = người mời): bàn, máu, nội lực, nộ, lượt của ai lúc này |
+| Sau ảnh chụp | các lượt đến bằng `s2c/20`, `s2c/19`, `s2c/24` như trận thường [Đo DT1] | mọi BattleTurn, BattleCast, BattleSkip của trận, đúng bản của người mời; WatchStart gửi dưới khoá của trận nên không gói nào lọt giữa |
+| Người xem bận | [Chưa đo] | không được mời ("X đang trong trận đấu"), không mời, không nói chuyện NPC, không đi, không qua cổng, không dùng đồ ("Đang trong trận"), như đang đánh; vào xem được thì lời mời của mình bị bỏ (trận vừa hết lúc vào thì lời mời còn nguyên). Người đang đánh hay đang xem trận khác không xem được ("Đang trong trận") |
+| Thôi xem | Thoát → "Bạn muốn thoát khỏi trận đấu" → `c2s/49 (tên mình, 0)`, tải lại M29 [Đo DT1] | WatchLeave (hay Flee lúc đang xem): không trả gì; client về M29 như sau một trận |
+| Trận hết | [Chưa đo] | người xem nhận BattleEnd không thưởng: 1 nếu người mời thắng, 0 nếu thua (kể cả khi một bên đầu hàng hay rớt mạng); không CharacterInfo, không cộng thắng thua [project đặt] |
+| Rời game lúc xem | [Chưa đo] | bỏ khỏi trận, số người xem giảm |
+
 ## Gói
 
 | Hướng | Gói | Bố cục |
@@ -81,10 +103,16 @@ file đó.
 | S2C 220 | DuelInvited | `u64 mã lời mời, u64 mã người mời, str tên, u16 cấp, u32 thắng, u32 thua, u8 cho xem, u8 không dùng kỹ năng, u16 giây` |
 | S2C 221 | DuelRefused | `str tên người từ chối` |
 | S2C 222 | DuelStart | `u64 mã trận`, đối thủ như một người của Players, `u8 không dùng kỹ năng, u8 cho xem`, rồi đúng bố cục BattleStart (spawn 0, mã quái 0, tên và cấp đối thủ, hình 0) |
+| C2S 222 | WatchList | `u8 lệnh`: 0 làm mới (trả WatchList mở = 0; chỉ ở Đấu Trường, ngoài đó trả Notice), 1 đóng cửa sổ (thôi nhận WatchMatch) |
+| C2S 223 | WatchStart | `u64 mã trận` |
+| C2S 224 | WatchLeave | rỗng |
+| S2C 223 | WatchList | `u8 mở cửa sổ, u16 n`, n × trận. Trận: `u64 mã, u64 mã người mời, str tên, u16 cấp, u64 mã người được mời, str tên, u16 cấp, u32 giây đã đánh, u16 số người xem, u8 không dùng kỹ năng` |
+| S2C 224 | WatchMatch | `u8 loại`: 0 thêm hay đổi + một trận, 1 bỏ + `u64 mã trận` |
+| S2C 225 | WatchStart | `u64 mã trận`, người mời rồi người được mời như hai người của Players, `u8 không dùng kỹ năng, u32 giây đã đánh, u8 giây còn lại của lượt`, rồi đúng bố cục BattleStart nhìn từ phía người mời (tên và cấp người được mời, kiểu trận 9) |
 
 Sau DuelStart là các gói trận thường (BattleTurn, BattleCast, BattleSkip, BattleEnd) cho cả hai, mỗi người theo phía của mình;
-lượt của đối thủ là bên 1 như lượt quái. Nước, kỹ năng, Flee dùng BattleMove, BattleSkill, Flee như trận quái. Giao thức 5 từ khi
-có các gói này (README.md, Hello).
+lượt của đối thủ là bên 1 như lượt quái. Nước, kỹ năng, Flee dùng BattleMove, BattleSkill, Flee như trận quái. Người xem nhận
+cùng các gói đó, bản của người mời (bên 0 = người mời), sau WatchStart. Giao thức 5 từ khi có các gói này (README.md, Hello).
 
 ## Cấu hình
 
@@ -100,7 +128,8 @@ leave_label = "Rời Đấu Trường"
 leave_map = 1
 leave_x = 1183
 leave_y = 704
-judge_npc = 168          # Lôi Đài Quan: Luật, Thưởng
+judge_npc = 168          # Lôi Đài Quan: Luật, Thưởng, Danh sách trận đấu
+matches_label = "Danh sách trận đấu"
 duel_level = 10
 invite_secs = 20
 cooldown_secs = 30
@@ -126,9 +155,21 @@ reward_text = "…"
   kết nối nào thức trước xử lý (`arena::timeout`). Hết trận: `finish` gửi BattleEnd, cộng thắng thua (`Store::update_player`), gửi
   CharacterInfo, rồi báo cả hai kết nối bỏ trận (`watch`).
 - Trong trận khiêu chiến, `Conn::in_battle()` đúng như trận quái: chặn đi lại, qua cổng, chat, Chợ trời, Hòm thư, Tự động…
+- Xem trận (`handlers/arena/spectate.rs`): trận đang đánh nằm ở `State::running`, người xem ở `State::watching` (nhân vật → mã
+  trận) và `Live::watchers`, người mở cửa sổ ở `State::listeners`. Thứ tự khoá như trên: `Duels::state` rồi `presence`,
+  `Duel::live` rồi `presence`, không giữ `state` và `live` cùng lúc. Vào xem: ghi `watching` dưới khoá `state` (kiểm bận và
+  `arena::watch_check`), rồi dưới khoá `live` thêm vào `watchers` và gửi WatchStart; trận vừa hết (`over`) thì bỏ dấu và báo
+  "Trận đấu đã kết thúc"; vào được rồi mới bỏ lời mời của mình (khoá `state` lần nữa). WatchMatch thêm (`listed`): lấy người
+  nhận dưới khoá `state` rồi nhả, dựng dòng và gửi ngay dưới khoá `live` (chưa `over`), nên mọi dòng thêm tới trước dòng bỏ của
+  `finish`. `broadcast` gửi bản của người mời cho `watchers` cùng lúc với hai người đánh. `finish` lấy hết `watchers`
+  lúc đặt `over`, gửi BattleEnd, bỏ dấu `watching`, gửi WatchMatch bỏ; kết nối người xem thức dậy nhờ `done` của trận
+  (`viewer_ended` trong `router`) rồi bỏ `Conn::watch`. Rời game: `abandon` bỏ người xem khỏi trận và khỏi `listeners`.
+  `Conn::in_battle()` đúng cả khi đang xem.
 - Test: `crates/core/src/arena/tests.rs` (kiểm lời mời, chờ mời lại, hết hạn theo giờ, tự từ chối lúc hết hạn, ai đi trước),
   `crates/core/src/battle/tests.rs` (`pvp_*`), `crates/server/src/handlers/arena/tests.rs` (lời mời chéo, hai người cùng đồng ý,
   người mời rời game trước khi nhận trận), `tests/arena_tcp.rs` (tự từ chối lúc hết hạn với đồng hồ giả; ba nhân vật qua TCP:
   vào/ra bằng NPC, Luật, mời ngoài Đấu Trường, tự mời, dưới cấp 10, từ chối, chờ mời lại, trả lời lời mời đã hết, đang bận, không
   kỹ năng, không bình, hết giờ lượt, nước tới hai phía khớp CRC, đầu hàng, rớt mạng là thua, thắng thua lưu lại; bộ nhớ, và
-  Postgres khi có `TEST_DATABASE_URL`).
+  Postgres khi có `TEST_DATABASE_URL`), `tests/arena_watch_tcp.rs` (xem trận: cửa sổ từ Lôi Đài Quan, trận không cho xem,
+  trận mới và số người xem, xem ngoài Đấu Trường, ảnh chụp lúc đầu và giữa trận khớp bàn, gói lượt giống của người mời, người xem
+  bận, thôi xem, người xem rớt mạng, người đánh rớt mạng và đầu hàng, đóng cửa sổ).

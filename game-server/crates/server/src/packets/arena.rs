@@ -60,7 +60,87 @@ pub(crate) fn start_body(
     board(w, &view.board).u8(Kind::Normal as u8).into_bytes()
 }
 
+/// Một trận trong cửa sổ "Trận đang diễn ra" (như một trận của `s2c/1269` loại `0x67`, `com.mh.u.sqe`): hai bên, giây đã
+/// đánh, số người xem, cờ "Không dùng kỹ năng" (client gốc vẽ dấu `ld_mark_noskill` theo `sqe.l`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MatchRow {
+    pub id: u64,
+    pub a_id: i64,
+    pub a_name: String,
+    pub a_level: u16,
+    pub b_id: i64,
+    pub b_name: String,
+    pub b_level: u16,
+    pub secs: u32,
+    pub viewers: u16,
+    pub no_skills: bool,
+}
+
+fn match_row(w: Writer, m: &MatchRow) -> Writer {
+    w.u64(m.id)
+        .u64(m.a_id as u64)
+        .str(&m.a_name)
+        .u16(m.a_level)
+        .u64(m.b_id as u64)
+        .str(&m.b_name)
+        .u16(m.b_level)
+        .u32(m.secs)
+        .u16(m.viewers)
+        .u8(m.no_skills as u8)
+}
+
+/// WatchList: `u8 mở cửa sổ, u16 n, n × trận`.
+pub(crate) fn watch_list_body(open: bool, rows: &[MatchRow]) -> Vec<u8> {
+    let n = rows.len().min(u16::MAX as usize);
+    rows[..n]
+        .iter()
+        .fold(Writer::new().u8(open as u8).u16(n as u16), match_row)
+        .into_bytes()
+}
+
+/// WatchMatch loại 0: trận mới hay vừa đổi (số người xem).
+pub(crate) fn watch_upsert_body(m: &MatchRow) -> Vec<u8> {
+    match_row(Writer::new().u8(WATCH_UPSERT), m).into_bytes()
+}
+
+/// WatchMatch loại 1: trận đã hết, bỏ khỏi danh sách.
+pub(crate) fn watch_remove_body(id: u64) -> Vec<u8> {
+    Writer::new().u8(WATCH_REMOVE).u64(id).into_bytes()
+}
+
+pub(crate) const WATCH_UPSERT: u8 = 0;
+pub(crate) const WATCH_REMOVE: u8 = 1;
+
+/// WatchStart cho người xem: `view` là trận nhìn từ phía người mời (`a`), `b` là người được mời. Phần sau
+/// `giây còn lại của lượt` là đúng bố cục BattleStart với kiểu trận 9 (xem trận, như byte 1 = 9 của `s2c/22` DT1).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn watch_start_body(
+    id: u64,
+    a: &PlayerInfo,
+    b: &PlayerInfo,
+    no_skills: bool,
+    secs: u32,
+    turn_left: u8,
+    view: &Battle,
+    turn_secs: u8,
+) -> Vec<u8> {
+    let w = b
+        .write(a.write(Writer::new().u64(id)))
+        .u8(no_skills as u8)
+        .u32(secs)
+        .u8(turn_left)
+        .u32(0)
+        .u32(0)
+        .str(&b.name)
+        .u16(b.level)
+        .u8(b.element)
+        .u32(0);
+    let w = fighters(w, view).u8(turn_secs).u8(side_code(view.turn));
+    board(w, &view.board).u8(Kind::Watch as u8).into_bytes()
+}
+
 pub mod client {
+    pub use super::MatchRow;
     use super::*;
 
     /// DuelInvite: `str tên, u8 cho xem, u8 không dùng kỹ năng`.
@@ -75,6 +155,84 @@ pub mod client {
     /// DuelAnswer: `u64 mã lời mời, u8 đồng ý`.
     pub fn answer(id: u64, accept: bool) -> Vec<u8> {
         Writer::new().u64(id).u8(accept as u8).into_bytes()
+    }
+
+    /// WatchList: `u8 lệnh` (0 làm mới, 1 đóng).
+    pub fn watch_list(close: bool) -> Vec<u8> {
+        vec![close as u8]
+    }
+
+    /// WatchStart: `u64 mã trận`.
+    pub fn watch(id: u64) -> Vec<u8> {
+        Writer::new().u64(id).into_bytes()
+    }
+
+    fn read_row(rd: &mut Reader) -> Option<MatchRow> {
+        Some(MatchRow {
+            id: rd.u64()?,
+            a_id: rd.u64()? as i64,
+            a_name: rd.str()?,
+            a_level: rd.u16()?,
+            b_id: rd.u64()? as i64,
+            b_name: rd.str()?,
+            b_level: rd.u16()?,
+            secs: rd.u32()?,
+            viewers: rd.u16()?,
+            no_skills: rd.u8()? != 0,
+        })
+    }
+
+    /// WatchList: cờ mở cửa sổ và các trận.
+    pub fn watch_list_rows(payload: &[u8]) -> Option<(bool, Vec<MatchRow>)> {
+        let mut rd = Reader::new(payload);
+        let open = rd.u8()? != 0;
+        let rows = rd.list_u16(read_row)?;
+        rd.done().then_some((open, rows))
+    }
+
+    /// WatchMatch: `Ok(trận)` khi thêm hay đổi, `Err(mã)` khi bỏ.
+    pub fn watch_match(payload: &[u8]) -> Option<Result<MatchRow, u64>> {
+        let mut rd = Reader::new(payload);
+        let v = match rd.u8()? {
+            WATCH_UPSERT => Ok(read_row(&mut rd)?),
+            WATCH_REMOVE => Err(rd.u64()?),
+            _ => return None,
+        };
+        rd.done().then_some(v)
+    }
+
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct WatchStart {
+        pub id: u64,
+        pub a_id: i64,
+        pub a_name: String,
+        pub b_id: i64,
+        pub b_name: String,
+        pub no_skills: bool,
+        pub secs: u32,
+        pub turn_left: u8,
+        /// Phần BattleStart nhìn từ phía người mời.
+        pub start: crate::packets::battle::client::BattleStart,
+    }
+
+    pub fn watch_start(payload: &[u8]) -> Option<WatchStart> {
+        let mut rd = Reader::new(payload);
+        let id = rd.u64()?;
+        let a = crate::packets::players::client::read_player(&mut rd)?;
+        let b = crate::packets::players::client::read_player(&mut rd)?;
+        let (no_skills, secs, turn_left) = (rd.u8()? != 0, rd.u32()?, rd.u8()?);
+        let start = crate::packets::battle::client::battle_start(rd.rest())?;
+        Some(WatchStart {
+            id,
+            a_id: a.id,
+            a_name: a.name,
+            b_id: b.id,
+            b_name: b.name,
+            no_skills,
+            secs,
+            turn_left,
+            start,
+        })
     }
 
     #[derive(Debug, Clone, PartialEq, Eq)]

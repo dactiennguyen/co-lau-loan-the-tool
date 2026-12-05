@@ -229,6 +229,12 @@ MonoBehaviour:
   - key: bkplay_v
     sprite: {fileID: 21300000, guid: f42620e85ec6c427fa3a14b150b00412, type: 3}
     density: 2
+  - key: bkplay_arena
+    sprite: {fileID: 21300000, guid: 9016cab376f7a40028af46698ca2aaae, type: 3}
+    density: 2
+  - key: bkplay_arena_v
+    sprite: {fileID: 21300000, guid: cf86abbe480374d2e96b8d751ec5ae50, type: 3}
+    density: 2
   - key: mb_panel_fill
     sprite: {fileID: 21300000, guid: f894b50ddd5ed458d96a159bd02475f2, type: 3}
     density: 2

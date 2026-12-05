@@ -51,6 +51,13 @@ namespace Games.Core.Battle.Rules
             Started = true;
         }
 
+        /// <summary>Lượt đã chạy dở lúc vào (xem trận giữa lượt): lùi mốc để còn <paramref name="remainingMs"/>.</summary>
+        public void Resume(int now, int remainingMs)
+        {
+            if (remainingMs <= 0 || remainingMs >= TurnMs) return;
+            StartTick = now - (TurnMs - remainingMs) / BattleFlowSpec.TickMs;
+        }
+
         /// <summary>Đòn hết trận tới ở <paramref name="tick"/>: thanh thời gian đếm lại, đồng hồ số giữ nguyên.</summary>
         public void MarkEndBlow(int tick) => _endBlowTick = tick;
 

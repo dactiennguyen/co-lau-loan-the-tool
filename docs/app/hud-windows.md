@@ -621,6 +621,10 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
 - **Popup:** `com.g.h.sqbe` dùng ảnh `popup_nub`, `popup_item_*`, `ic_action_*` [Đo-bin tên trường].
 - **Dữ liệu:** `c2s/1196` → `s2c/1196` (`i32 n` + bản ghi `com.mh.sqfd(int id, String tên, int cấp, bool online)`) [thứ tự byte:
   CÒN MỞ]. Dữ liệu giả: `HudState.friends` (NguoiChoiA/B/C). Xóa hỏi lại rồi chỉ xóa trên máy, không gửi gì.
+- **Hộp hỏi Xóa** (`sqbe.b12` 0x2948738, trace 05/12): `com.g.sqa.h().a(stage, "Xóa " + tên + " khỏi danh sách bạn bè?", "Xóa", "Hủy",
+  new sqbk(this, bạn), …)` (gọi 0x2949a7c) = hộp hỏi chung [`sqam`](#hộp-hỏi-comgesqam): không tiêu đề, nút xanh **Xóa** bên trái,
+  xám **Hủy** bên phải. Remake (05/12): `UiKit.Ask` với nhãn `friends.popup.delete` / `common.button.cancel` (trước đó `UiKit.Confirm`
+  có tiêu đề "Bạn bè", nền tối); mock `mock-friends-delete`.
 
 ## Sứ quân (com.g.p.sqi)
 
@@ -1706,7 +1710,7 @@ chém nay chỉ thách đấu một lần ([06-map-mobs](events/06-map-mobs.md#m
 toast cũ đếm thêm, không thêm dòng. Ảnh `captures/evidence-challenge-range/mock-toast-repeat.png`: ba lần cùng lời cách nhau 0,15 giây,
 còn một toast một dòng. Kịch bản `mock-toast3` (ba lời khác nhau cùng khung) ra một toast ba dòng, như game.
 
-**Hộp Thông báo** (`UiKit.Notice`) như `com.g.e.sqg` (jadx) [Đo code]: Dialog kiểu `default` (nền `window_bg`), modal, không làm tối nền; lề Dialog 10, bảng 5; tiêu đề Label `lb-white-18` màu `sqb.p` 0b1b59, giữa; lời `lb-regular-16` màu BLACK, giữa, xuống dòng, rộng 600, cách trên 6; nút "Đóng" `btn-gray-bd-16` 100 × 36, cách trên 10.
+**Hộp Thông báo** (`UiKit.Notice`): xem [Hộp thông báo](#hộp-thông-báo-comgesqg).
 
 **Còn mở** (đã thử, chưa đọc ra; giữ số cũ, không suy luận):
 - **Rộng nút của bảng chi tiết.** `com.g.c.sqa(chữ, font)` cho rộng max(140, chữ + 30) nhưng ảnh máy có Cởi ra 77, Sửa chữa 89, nên nút này dùng hàm dựng khác. Lần Frida 30/11 đọc mảng nút của `com.g.h.sqn` lỗi (tên trường sai), script đã sửa (tìm trường theo kiểu `Array`/`Rectangle`). Coordinator dặn mỗi lần chỉ gắn Frida một lần (game rớt mạng sau một lần gắn), nên chưa đọc lại. Remake giữ rộng = chữ + 30.
@@ -1932,6 +1936,101 @@ Nút "+" của 4 điểm tiềm năng (`sqay.clicked` 0x36d611c → `com.g.e.sqc
   và `n = 0` → "Số lượng không chính xác!" (giả lập 01/12); "Thông tin không chính xác!" (0x2820954) chỉ khi gửi `sqnh` ném lỗi. Remake: `AttributeRules.ManyError` (`int.TryParse` chỉ cho dấu đứng
   đầu, như `parseInt`), `ChatDialog.Open(…, sendEmpty: true)`.
 
+## Hộp thông báo (`com.g.e.sqg`)
+
+Hộp báo một nút của game: lời chào tân thủ, lỗi nối ở màn tải, câu server đẩy ra ở màn Đăng nhập ("Tài khoản hiện đang đăng nhập ở một
+nơi khác"), "Bạn không đủ Xu khóa để đập trứng"… Ảnh máy 1.2.0: `captures/guild-2026-12-05/s1.png` (hai dòng), `s9.png` (một dòng).
+Hàm dựng 1.2.0 giống 1.1.2 từng dòng (jadx `com/g/e/sqg.java`); địa chỉ dưới là 1.1.2.
+
+**Dựng** (jadx `sqg.<init>`) [Đo code]: `Dialog("", skin, "default")` (nền `window_bg` 9 mảnh 30, không làm tối nền), modal, không kéo,
+`keepWithinStage`, tiêu đề Window ẩn. Bảng trong: Label **"Thông báo"** `lb-white-18` (chelthm 18) tô `sqb.p` 0b1b59, giữa; lời
+`lb-regular-16` tô BLACK, giữa, xuống dòng, ô `width(600).padTop(6)` (ô giữ ở `sqg.b`); nút TextButton "Đóng" `btn-gray-bd-16`
+`height(36).width(100).padTop(10)`; `table.pad(5)`, Dialog `pad(10)`, `add(table)` vào hàng 1 cột 1 (cách 6 trái, 6 trên như `sqam`).
+
+**Hàm** (trace 05/12, `scripts/jni/trace.sh`) [Đo code]:
+- Một hộp dùng chung (`sqg.b()` 0x283ea94 tạo `sqg.a` lần đầu). `a(Stage, lời, Runnable)` (0x283fdec) = `a(Stage, lời, "Đóng", Runnable)`;
+  bản bốn tham số (0x28400d0) đưa `new sqj(lời, nhãn, r, stage)` vào `com.d.sqar.b` (chạy trên luồng UI). `sqj.run` (0x283b518):
+  `b(lời)` (0x2840678: `setText` của Label lời), `setText(nhãn)` của nút, `a(r)` (giữ Runnable), `show(stage)`.
+  **Tham số thứ ba là nhãn nút, không phải tiêu đề**: không hàm nào của `sqg` ghi Label tiêu đề (`d`), nên tiêu đề luôn là "Thông báo".
+- `show` (0x283ca4c): ô lời rộng `sqau.a(stage.getWidth())` = max(100, min(600, W − 60)) (như `sqam`; bảng chuỗi của `sqg` có
+  `com.g.e.sqau`, gọi `(F)F` 0x283cfa4), `pack()`, `show(stage, null)`, `setPosition(round((W − w)·0,5), round((H − h)·0,5))`,
+  `setKeyboardFocus`. `a(F,F)` (0x2840d3c, `sqt` khi đổi cỡ) đặt lại rộng ô lời và căn giữa lại.
+- Phím (`sqh.keyDown` 0x28391c4): ENTER (66) hay NUMPAD_ENTER (160) → chạy Runnable rồi `hide`. Nút "Đóng" (`sqi`, nhả tay) cũng vậy.
+
+**Cỡ.** Tiêu đề một dòng chelthm 18 cao **20** (`gdx_layout.py`, cùng số với `TimedWaitSpec.LabelH`); lời L = 17 / 34 / 51 (một / hai /
+ba dòng, như [Hộp Đầu hàng](battle-screen.md#hộp-đầu-hàng)). Cột = max(rộng lời, 100). W = 10 + 6 + (5 + cột + 5) + 10,
+H = max(100, 10 + 6 + (5 + 20 + 6 + L + 10 + 36 + 5) + 10) = L + 108.
+
+Bảng vị trí, stage 1068 × 500, y tính từ trên, lời một dòng (L = 17):
+
+| Phần | Công thức | Địa chỉ | Giá trị |
+|---|---|---|---|
+| Khung | `window_bg` 9 mảnh 30, không dim | WindowStyle `default` | (216, 187) 636 × 125 (hai dòng: y 179, cao 142) |
+| x, y | round((1068 − W)·0,5), 500 − round((500 − H)·0,5) − H | `show` 0x283d718…0x283df98 | 216, 187 |
+| Bảng trong | x + 10 + 6, y + 10 + 6 | Table + `Dialog.initialize` | (232, 203) 610 × 99 |
+| Tiêu đề | bảng + 5, giữa cột | `table.add(d).center()` | (237, 208) 600 × 20, 0b1b59, giữa |
+| Lời | tiêu đề + 20 + 6 | `add(c).width(600).padTop(6)` | (237, 234) 600 × 17, đen, giữa |
+| Nút "Đóng" | lời + L + 10; x = bảng + 5 + (cột − 100)/2 | `add(nút).height(36).width(100).padTop(10)` | (487, 261) 100 × 36 |
+
+Dọc (stage 500 × 889): lời 440, khung (12, 382) 476 × 125, nút (203, 456).
+
+So ảnh máy `s9.png` (2,16 px/đơn vị, tai thỏ 93): khung x 559 px (đo 562), trên 404 (405); nút x 1145 (1148), trên 564 (567), dưới 641
+(637); `s1.png` (hai dòng): khung trên 387 (390), nút trên 583 (586). Khớp trong phần mép mờ của ảnh nền.
+
+Remake (05/12): `UiKit.Notice(parent, lời, nhãn = "Đóng", onClose)` + `AskLayout.Notice` (`UiKit.Dialogs.cs`), hằng `DialogSpec.Notice`;
+tiêu đề cố định `common.title.notice` (bỏ tham số tiêu đề: trước đó hộp đập trứng có tiêu đề "Mở", hộp lỗi nối ở màn tải không có tiêu
+đề). Trước đó khung rộng 630, thiếu 6 bên trái và 6 bên trên, cao tiêu đề đo bằng Unity; nay theo bảng trên, dọc dùng stage thật như
+`UiKit.Ask`; ENTER đóng hộp (`UiNoticeKeys`). Test `SurrenderDialogTests.Notice*`. Mock `login-notice` (chữ của `s9.png`), `login-notice-2` (`s1.png`), `mock-notice` (một dòng trên bản đồ), `mock-notice-2` (hai
+dòng, chữ của `s1.png`), dọc với `CLLT_MOCK_SIZE=1080x2307`.
+
+### Màn Đăng nhập: Thoát game và Xóa dữ liệu
+
+Trace `com.mh.sqht` 05/12 [Đo code]:
+- **Thoát game** (`sqht.v` 0xe4e0d8): `sqam.a(stage, "Bạn có muốn thoát game không?", "Thoát", "Hủy", …)`.
+- **Xóa dữ liệu** (`sqht.w` 0xe4e970): `sqam.a(stage, "Bạn có muốn xóa dữ liệu không?", new sqhw(this), null)` (nút mặc định OK / Hủy).
+  OK (`sqhw.run` 0xe27b30): `com.c.sqf.b()` (xoá dữ liệu trên máy) rồi `sqg.a(stage, "Đã xóa dữ liệu. Vui lòng khởi động lại game!",
+  new sqhx())`; Đóng (`sqhx.run` 0xe272bc) = `Gdx.app.exit()`.
+- Lúc dựng (`sqht.l` 0xe51288): có câu chờ `com.f.sqa.n` thì `sqg.a(stage, câu)`.
+
+Remake (05/12): `AuthChrome.AskQuit` / `AskClear` (màn có ảnh `AuthArtwork` / `LoginArtwork` và màn dự phòng `AuthChrome`) hiện hộp hỏi
+trước khi thoát / xoá; trước đó bấm là thoát hay xoá ngay. Sau khi xoá, remake vẫn chỉ quên tài khoản ghi nhớ và báo dòng chữ "Đã xóa
+tài khoản ghi nhớ trên máy." (màn dự phòng: hộp Thông báo), không thoát game: **khác game gốc, chờ người dùng chọn** (gốc xoá dữ liệu
+bằng `com.c.sqf.b()`, chưa đọc xoá những gì, báo "…Vui lòng khởi động lại game!" rồi thoát). Mock `login-quit`, `login-clear`.
+
+### Rà các hộp (05/12)
+
+| Chỗ (remake) | Hộp gốc | Kết quả |
+|---|---|---|
+| Đầu hàng (`BattleScreen`) | `sqam` OK / Hủy | đúng từ trước |
+| Đăng xuất (`WorldHud.AskLogout`) | `sqam` OK / Hủy (`sqbl.a2`) | sửa trên main 05/12 |
+| Xóa bạn (`FriendsWindow`) | `sqam` Xóa / Hủy (`sqbe.b12`) | sửa 05/12 ([Bạn bè](#bạn-bè-comgesqbe)) |
+| Thư: Xóa, Xóa hết (`MailWindow`) | `sqam.a(stage, lời, r)` = OK / Hủy (`com.g.e.sqcx.h` 0x2a8be44, `i` 0x2a8cb28) | đúng |
+| Chợ trời: Mua, Thu hồi, Gia hạn (`MarketWindow`) | `sqam.a(stage, lời, r)` = OK / Hủy (`com.g.e.sqdi.a29` 0x2adde30, `a35` 0x2aea9f8) | kiểu và nút đúng; lời từng câu chưa so |
+| Gửi thư (`MailSendWindow`) | `sqam` (ảnh máy, [18-players-checkin](events/18-players-checkin.md)) | kiểu đúng; nhãn nút chưa đọc |
+| Chặn chat (`WorldHud.Social`) | `sqan` (1.2.0) Chặn / Hủy ([player-menu-ui](player-menu-ui.md#chặn-chat)) | đúng |
+| Bảng vật phẩm: Mặc khoá, Sửa, Vứt (OK / Hủy), Đập (Có / Không) | `sqam` ([inventory](inventory.md)) | đúng |
+| Đập: thiếu Xu khóa; thiếu Xu khi tắt nạp (chỉ remake) | `sqg` | sửa 05/12: tiêu đề "Mở" → "Thông báo" |
+| Đổi hướng màn (`SettingsWindow`) | `sqam` Thoát / Hủy ([portrait-mode](../remake/portrait-mode.md)) | đúng |
+| Màn tải: bản bắt buộc, dữ liệu mới, tải lỗi | `sqam` ([loading-screen](loading-screen.md)) | đúng; hộp "có bản mới không bắt buộc" chỉ remake có, cùng kiểu `sqam` |
+| Màn tải: lỗi nối | `sqg` | sửa 05/12: thêm tiêu đề "Thông báo" |
+| Lời chào tân thủ, câu ở màn Đăng nhập | `sqg` | khung sửa 05/12 |
+| Thoát game, Xóa dữ liệu ở màn Đăng nhập | `sqam` | thêm 05/12 (trên) |
+| Hỏi khi đóng cửa sổ lúc Tự động (`QuitPrompt`) | chỉ remake | `UiKit.Ask` như `sqam` |
+| Hộp chờ "Vui lòng chờ..." (`UiWait`, `UiTimedWait`) | `sqjk`, `sqjk(sqjp)` | đúng từ trước ([loading-screen](loading-screen.md#hộp-chờ-comgesqjk)) |
+| Hộp chờ Sửa chữa, Rèn, Chế tạo (`UiKit.Loading`) | `sqav` | **Còn mở** (dưới) |
+| Gửi / nhận khiêu chiến, Báo cáo | `com.g.m.sqj`, `sqf`, `com.g.d.sql` (lớp gốc `sqbb`) | REA riêng ở [player-menu-ui](player-menu-ui.md), không đổi |
+| Toast | `com.g.o.sqt` | đúng ([Toast](#toast-và-hộp-thông-báo)) |
+
+**Còn mở:**
+- **Hộp chờ `sqav`** (`com.f.sqa.q().a(lời, 15f)`, Sửa chữa). Khung giống `sqjk` (`Dialog default`, tiêu đề ẩn, lời `lb-white-18` tô
+  0b1b59, rộng 260, `padTop 12`, bảng `pad 6`, Dialog `pad 10`; jadx 1.1.2 `sqav.<init>`, 1.2.0 `sqaw`), chỉ khác vòng quay:
+  `com.g.t.sqz` (1.2.0 `com.g.v.sqz`) chứ không phải `sqbt`. `sqz.draw` (0x366faf0) vẽ một `com.mh.sqbj` bằng `sqbj.a(Batch, F, F)`;
+  `getPrefWidth` (0x366ed28) = `sqbj.m()`, không có `sqbj` thì 40 (hằng cao 43); `sqbj` lấy từ một hàm tĩnh (`cmethods 0`, 0x366c2d4
+  trong `sqz.a` 0x366ba90) mà trace tĩnh không ra tên lớp hay số tấm. Cần giả lập `sqz.a` hoặc Frida. Remake giữ `UiKit.Loading`
+  (nền tối + chấm quay của remake) cho Sửa chữa, Rèn, Chế tạo, để khỏi dựng khung đúng với vòng quay đoán.
+- Nút "Đóng" của `sqg` là TextButton `btn-gray-bd-16` thường (không phải `sqac` như nút của `sqam`): ảnh lúc nhấn của kiểu này chưa đọc
+  từ skin; remake không đổi ảnh khi nhấn.
+
 ## Hộp hỏi (`com.g.e.sqam`)
 
 Dialog `default` (nền `window_bg`), modal, **tiêu đề ẩn**; lời `lb-regular-16` đen, giữa, xuống dòng, rộng 600; nút **OK** (`blue-bd-2-16`)
@@ -1946,7 +2045,9 @@ Dialog `default` (nền `window_bg`), modal, **tiêu đề ẩn**; lời `lb-reg
   0x2954660, chuỗi cs[15] 0x29546ac); xoá bạn = `sqam.a(stage, "Xóa " + tên + " khỏi danh sách bạn bè?", …)` (`com.g.e.sqbe.b12` 0x2949a7c);
   thoát trận qua menu cũ (lệnh 11111, không phải nút HUD: nút HUD dùng `sqam` OK/Hủy, xem [Hộp Đầu hàng](battle-screen.md#hộp-đầu-hàng)) = hộp kiểu cũ `com.f.sqa.a57` (0x24e8aa8), nút [0] "Có" qua `sqag.a(sqd, Z)` = ô lệnh 0 (trái, 0x790128), nút [1] "Không" qua
   `sqag.b(sqd, Z)` = ô 2 (phải, 0x790d90). Nên `UiKit.Confirm` đặt nút đồng ý bên trái cho mọi chỗ gọi là đúng. Hộp đăng xuất của game là
-  `sqam` (không tiêu đề, nút "OK"), remake vẫn có tiêu đề "Đăng xuất" và nút "Đồng ý": Còn mở.
+  `sqam` (không tiêu đề, nút "OK"/"Hủy"); sau `sqam.a` (0x2955f70) nhánh chạy tiếp tới `hide` của menu `sqbl` (0x2954d44), nên menu đóng
+  khi hộp hỏi hiện. Remake (05/12): `WorldHud.AskLogout` đóng cửa sổ rồi gọi `UiKit.Ask` (cùng hộp với Đầu hàng, ngang và dọc), mock
+  `hud-logout`; bỏ tiêu đề "Đăng xuất" và nút "Đồng ý". Xoá bạn (`sqbe.b12`) cũng dùng `UiKit.Ask` (Xóa / Hủy) từ 05/12.
 - **Sửa chữa** (`com.g.l.sqh.run` 0x322329c): `if (com.f.sqa.q().a("Đang sửa chữa...", 15f)) sqnh.b().c(a, b)`: hiện hộp chờ rồi **gửi
   ngay** (`cbz` 0x32236f0, gửi 0x3223c2c), không chờ 15 s. Hộp chờ là `com.g.e.sqav` (`sqav.a(Stage, String, float)` 0x2901b90): 15 là
   thời hạn, `sqav.act` (0x2906c90) cộng `g` mỗi khung, hỏi `sqax.a(int, float)` và `hide` khi trạng thái là TIMEOUT (enum `sqay`: CLOSE,

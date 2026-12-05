@@ -259,7 +259,7 @@ namespace Games.UI.Screens
         {
             _step = Step.Failed;
             // Không hiện địa chỉ hay lý do kỹ thuật cho người chơi; lý do đã có trong log (NetSession.ConnectAsync).
-            UiKit.Notice(Root, "", Spec.ConnectFailed, Spec.Retry, Connect);
+            UiKit.Notice(Root, Spec.ConnectFailed, Spec.Retry, Connect);
         }
     }
 }

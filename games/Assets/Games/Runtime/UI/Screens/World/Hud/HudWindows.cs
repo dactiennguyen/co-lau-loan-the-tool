@@ -33,6 +33,7 @@ namespace Games.UI.Screens
 
         // Cửa sổ đã tách (giai đoạn H), xếp theo tên.
         readonly AddPointWindow _addPoint;
+        readonly ArenaMatches _arenaMatches;
         readonly AutoWindow _auto;
         readonly BachHoWindow _bachHo;
         readonly BaoDienWindow _baoDien;
@@ -80,6 +81,7 @@ namespace Games.UI.Screens
             _community = new CommunityWindow(this);
             _craft = new CraftWindow(this);
             _duelInvite = new DuelInvite(this);
+            _arenaMatches = new ArenaMatches(this);
             _events = new EventsWindow(this);
             _firstCharge = new FirstChargeWindow(this);
             _friends = new FriendsWindow(this);
@@ -135,6 +137,8 @@ namespace Games.UI.Screens
         public void RefreshCraft() => _craft.Refresh();
         /// <summary>Hai hộp Khiêu chiến (gửi lời mời, lời mời tới).</summary>
         internal DuelInvite DuelInvite => _duelInvite;
+        /// <summary>Cửa sổ "Trận đang diễn ra" (xem trận ở Đấu Trường).</summary>
+        internal ArenaMatches ArenaMatches => _arenaMatches;
         /// <summary>Nút Sự kiện: cửa sổ "Lật hình may mắn", mở thì đặt lại bảng.</summary>
         public void Events() => _events.Open();
         /// <summary>Vẽ lại cửa sổ Sự kiện đang mở theo <see cref="HudState.Lucky"/> (không đặt lại).</summary>
@@ -145,8 +149,9 @@ namespace Games.UI.Screens
         public void FriendsChanged() => _friends.Changed();
         public void Guide() => _guide.Open();
         /// <param name="bonus">GearBonus của server (Online); null thì Online hỏi server rồi dựng lại popup khi có trả lời.</param>
-        public void ItemInfo(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null) =>
-            _itemInfo.Open(it, wornKind, bagSlot, custom, bonus);
+        public void ItemInfo(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null,
+            SocialState.PlayerSheet owner = null) =>
+            _itemInfo.Open(it, wornKind, bagSlot, custom, bonus, owner);
         public void Mail() => _mail.Open();
         /// <summary>Ô chi tiết thư bên phải của Hòm thư (tab Thư đã gửi dùng chung).</summary>
         internal void MailDetail(RectTransform f, MailWindow.DetailHints hints, string title, string from, string body, List<ItemStack> items, bool claimed,

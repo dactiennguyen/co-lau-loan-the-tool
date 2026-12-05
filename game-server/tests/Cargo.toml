@@ -181,5 +181,9 @@ name = "arena_tcp"
 path = "arena_tcp.rs"
 
 [[test]]
+name = "arena_watch_tcp"
+path = "arena_watch_tcp.rs"
+
+[[test]]
 name = "announce_tcp"
 path = "announce_tcp.rs"

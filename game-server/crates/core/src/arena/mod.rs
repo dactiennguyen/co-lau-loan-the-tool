@@ -1,5 +1,5 @@
 //! Đấu Trường (M29): vào, ra bằng NPC, Luật, Thưởng; Khiêu chiến tự do giữa hai người chơi (lời mời, hạn, chờ mời lại,
-//! ai đi trước). Luật: docs/rules/arena.md. Số đo của game gốc: docs/app/events/20-dau-truong.md (DT1–DT3).
+//! ai đi trước); xem trận người khác (`watch_check`). Luật: docs/rules/arena.md. Số đo của game gốc: docs/app/events/20-dau-truong.md (DT1–DT3).
 //! Hàm thuần: thời gian là tham số (ms), không đổi gì ngoài `Player`, `Outcome` và `Invites` được truyền vào.
 
 mod config;
@@ -58,7 +58,7 @@ pub struct Who {
 /// Hai ô của hộp "Khiêu chiến" (`c2s/16`: `u8 choXem`, `u8 khôngKỹNăng`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Flags {
-    /// "Cho xem": trận được báo khắp nơi (DT1). Bản này chưa có xem trận: chỉ báo và ghi cờ.
+    /// "Cho xem": trận được báo khắp nơi và hiện ở "Danh sách trận đấu", người khác xem được (DT1).
     pub watch: bool,
     /// "Không dùng kỹ năng": hộp Kỹ năng trống, server từ chối kỹ năng [Đo DT2].
     pub no_skills: bool,
@@ -119,6 +119,32 @@ pub fn check_me(r: &ArenaRules, me: Who) -> Result<(), ArenaError> {
         return Err(ArenaError::NotHere);
     }
     Ok(())
+}
+
+/// Người xem trận (`watch_check`): chỗ đứng và việc đang làm lúc bấm xem.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Viewer {
+    pub map: u16,
+    /// Đang đánh, đang xem hay đang vào một trận khiêu chiến.
+    pub busy: bool,
+}
+
+/// Kiểm một lần bấm xem trận: Đấu Trường mở, người xem đứng ở Đấu Trường (game gốc: danh sách chỉ mở được từ Lôi Đài Quan
+/// trong M29), không đang trong trận; trận còn đánh và có "Cho xem" (`watch` là `None` khi trận không còn).
+pub fn watch_check(r: &ArenaRules, me: Viewer, watch: Option<Flags>) -> Result<(), GameError> {
+    if !r.enabled() {
+        return Err(ArenaError::Closed.into());
+    }
+    if me.map != r.map {
+        return Err(ArenaError::WatchNotHere.into());
+    }
+    if me.busy {
+        return Err(crate::action::CommonError::InBattle.into());
+    }
+    match watch {
+        Some(f) if f.watch => Ok(()),
+        _ => Err(ArenaError::MatchGone.into()),
+    }
 }
 
 /// Từ chối muộn hơn `invite_secs` tối đa bấy nhiêu giây vẫn tính là từ chối (client tự từ chối lúc hết giờ, đếm từ lúc gói

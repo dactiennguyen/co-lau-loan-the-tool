@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Games.Core.Arena;
 using Games.Core.Common;
 using Games.UI.Screens;
+using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -65,6 +66,10 @@ namespace Games.Tests
                 Assert.AreEqual("Mời Bình (cấp 30) đấu", Find(send, "Ask").GetComponent<Text>().text);
                 Assert.AreEqual("Khiêu chiến", Find(send, "Title").GetComponent<Text>().text);
                 Assert.IsNotNull(Find(send, "Mark Cho xem"));
+                // Màn dọc stage thật khác khung thiết kế: nút phải neo giữa như khung, không thì lệch khỏi hộp (mock 05/12).
+                var frameAnchor = ((RectTransform)Find(send, "Frame")).anchorMin;
+                foreach (string b in new[] { HudDuelSpec.Send.Ok, HudDuelSpec.Send.Cancel })
+                    Assert.AreEqual(frameAnchor, ((RectTransform)Find(send, b)).anchorMin, b);
                 Find(send, "Check Không dùng kỹ năng").GetComponent<Button>().onClick.Invoke();
                 Find(send, "Gửi").GetComponent<Button>().onClick.Invoke();
                 CollectionAssert.AreEqual(new[] { "invite Bình True True" }, duel.Calls);

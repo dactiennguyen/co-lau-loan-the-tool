@@ -1,10 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using Games.Core.Auth;
+using Games.Core.Character;
 using Games.Core.Common;
 using Games.Core.Friends;
+using Games.Core.Items;
 using Games.Core.Map;
 using Games.Core.Social;
+using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
@@ -234,6 +237,101 @@ namespace Games.Tests
                 Assert.AreEqual("27", Find(root, "Tấn Công Value")?.GetComponent<Text>()?.text);
             });
         }
+
+        [Test]
+        public void Player_info_portrait_fits_the_stage_like_sqfe()
+        {
+            Assert.AreEqual(new Rect(0, 162, 500, 738), PlayerInfoWindow.PortraitBox(500, 1068), "1080 × 2307: khung lấp ngang stage");
+            Assert.AreEqual(new Rect(0, 73, 500, 738), PlayerInfoWindow.PortraitBox(500, 889));
+            Vector2Int? old = StageSize.ScreenOverride;
+            try
+            {
+                StageSize.ScreenOverride = new Vector2Int(1080, 2307);
+                PlayerInfoWindow.InfoGeo p = PlayerInfoWindow.Layout(StageSize.Current());
+                Assert.AreEqual((new Rect(20, 44, 460, 290), new Rect(20, 374, 460, 328)), (p.Left, p.Pane));
+                Assert.AreEqual(342, p.Tab.y);
+                Assert.AreEqual((214f, 222f, 248f, 29f), (p.EquipW, p.IconX, p.BarX, p.HpTop), "sqp.draw khi s = 214");
+                Assert.LessOrEqual(p.Pane.yMax + HudPlayerMenuSpec.Info.Portrait.BottomRow + HudPlayerMenuSpec.Info.Portrait.PadBottom, p.Box.height);
+
+                StageSize.ScreenOverride = new Vector2Int(2307, 1080);
+                PlayerInfoWindow.InfoGeo l = PlayerInfoWindow.Layout(StageSize.Current());
+                Assert.AreEqual((new Rect(20, 44, 250, 345), new Rect(280, 76, 380, 313)), (l.Left, l.Pane));
+                Assert.AreEqual((250f, 10f, 36f, 282f), (l.EquipW, l.IconX, l.BarX, l.HpTop), "sqp.draw ngang, chữ cao 17");
+                Assert.AreEqual(new Vector2(680, 425), l.Box.size);
+            }
+            finally
+            {
+                StageSize.ScreenOverride = old;
+            }
+        }
+
+        [Test]
+        public void Player_info_portrait_status_fits_the_pane()
+        {
+            Vector2Int? old = StageSize.ScreenOverride;
+            try
+            {
+                StageSize.ScreenOverride = new Vector2Int(1080, 2307);
+                WithHud((root, hud) =>
+                {
+                    hud.SocialHandler = new FakeSocial();
+                    hud.RunPlayerAction(PlayerAction.ViewInfo, Target());
+                    Assert.AreEqual("Đang tải thông tin...", hud.Windows.PlayerInfoView.Status);
+                    Assert.IsNotNull(Find(root, "Status"));
+                    Assert.IsNotNull(Find(root, "Close"), "nút đóng của khung");
+                });
+            }
+            finally
+            {
+                StageSize.ScreenOverride = old;
+            }
+        }
+
+        [Test]
+        public void Worn_item_opens_read_only_detail_for_the_viewed_player()
+        {
+            WithHud((root, hud) =>
+            {
+                hud.SocialHandler = new FakeSocial();
+                hud.RunPlayerAction(PlayerAction.ViewInfo, Target());
+                SocialState.PlayerSheet sheet = Sheet(30);
+                sheet.Equipped[4] = new ItemStack { ItemId = 286, Durability = 55, MaxDurability = 60 };
+                hud.ShowPlayerSheet(1001, sheet);
+
+                Assert.IsNull(Find(root, "Worn 0")?.GetComponent<Button>(), "ô trống: không có món để mở");
+                Find(root, "Worn 4").GetComponent<Button>().onClick.Invoke();
+                Transform popup = Find(root, ItemInfoWindow.PopupName);
+                Assert.IsNotNull(popup, "Chi tiết vật phẩm");
+                Assert.IsFalse(popup.GetComponentsInChildren<Text>(true).Any(t => t.name == "Label"), "bảng chỉ xem: không nút (sqcm.a với sqi null)");
+                Assert.AreEqual("Độ bền: 55/60", Find(popup, "Durability").GetComponent<Text>().text);
+                Assert.AreEqual(HudChrome.GdxRed, Find(popup, "Level").GetComponent<Text>().color, "cấp 51 > cấp 30 của người được xem");
+                Object.DestroyImmediate(popup.gameObject);
+
+                hud.RunPlayerAction(PlayerAction.ViewInfo, Target());
+                SocialState.PlayerSheet strong = Sheet(60);
+                strong.Equipped[4] = new ItemStack { ItemId = 286, Durability = 55, MaxDurability = 60 };
+                hud.ShowPlayerSheet(1001, strong);
+                Find(root, "Worn 4").GetComponent<Button>().onClick.Invoke();
+                Assert.AreNotEqual(HudChrome.GdxRed, Find(Find(root, ItemInfoWindow.PopupName), "Level").GetComponent<Text>().color, "theo cấp người được xem");
+            });
+        }
+
+        [Test]
+        public void Remote_sheet_carries_worn_durability()
+        {
+            var s = new PlayerSheet { Id = 7, Found = true, Character = new CharacterBlock { Name = "Kiếm Khách", Element = 1, Level = 12 } };
+            s.Equipment.Add(new ItemRow { Slot = 0, ItemId = 286, Name = "Kiếm Anh Hùng" });
+            s.Durability.Add(new DurabilityRow(DurabilityRow.Worn, 0, 20, 60));
+            SocialState.PlayerSheet v = RemoteSocialHandler.Sheet(s);
+            ItemStack it = v.Equipped.First(e => e != null);
+            Assert.AreEqual((20, 60), (it.Durability, it.MaxDurability));
+        }
+
+        static SocialState.PlayerSheet Sheet(int level) => new SocialState.PlayerSheet
+        {
+            Id = 1001, Look = new CharacterRecord { name = "NguoiChoiA", level = level, element = 2 }, Hp = 50, MaxHp = 100,
+            Base = new[] { 1, 2, 3, 4 }, Total = new[] { 1, 2, 3, 4 },
+        };
 
         [Test]
         public void Remote_sheet_maps_server_attribute_order()

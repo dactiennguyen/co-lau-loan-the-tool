@@ -35,14 +35,7 @@ namespace Games.UI.Screens
             Text version = ArtText("Version", root, L.F("auth.chrome.version", ("version", AppSpec.Version)), art.heading, Size16,
                 Color.white, TextAnchor.UpperRight);
             UiKit.Corner(version.rectTransform, new Vector2(1, 1), VersionSize, portrait ? Edges(LoginScreenSpec.Portrait.Edge) : UiSpec.Chrome.VersionMargin);
-            Button quit = ArtButton(root, "Quit", L.T("auth.chrome.quit"), art.red, art, () =>
-            {
-#if UNITY_EDITOR
-                UnityEditor.EditorApplication.isPlaying = false;
-#else
-                Application.Quit();
-#endif
-            }, Size16);
+            Button quit = ArtButton(root, "Quit", L.T("auth.chrome.quit"), art.red, art, () => AuthChrome.AskQuit(root), Size16);
             UiKit.Corner((RectTransform)quit.transform, new Vector2(1, 1), UiSpec.Chrome.QuitSize, portrait
                 ? new Vector2(LoginScreenSpec.Portrait.Edge, LoginScreenSpec.Portrait.QuitTop) * HudStageSpec.Scale
                 : UiSpec.Chrome.QuitMargin);

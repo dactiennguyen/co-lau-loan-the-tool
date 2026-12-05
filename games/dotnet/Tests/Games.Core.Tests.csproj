@@ -22,6 +22,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/AppVersionTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoAiSim.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoAiTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Arena/ArenaMatchesTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Arena/DuelInviteTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Ranking/HudRankingTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoWindowTests.cs" />

@@ -97,7 +97,8 @@ namespace Games.UI.Screens
                 Item(L.T("friends.popup.delete"), PopupSpec.DeleteY, () =>
                 {
                     UnityEngine.Object.Destroy(popup.gameObject);
-                    UiKit.Confirm(f, L.T("friends.window.title"), L.F("friends.confirm.delete", ("name", fr.Name)), () =>
+                    // docs/app/hud-windows.md#bạn-bè-comgesqbe
+                    UiKit.Ask(f, L.F("friends.confirm.delete", ("name", fr.Name)), () =>
                     {
                         // Online: gửi FriendRemove, server trả Notice rồi Friends (vẽ lại qua FriendsChanged). Offline: xoá trên máy.
                         string error = Hud.RemoveFriend(fr);

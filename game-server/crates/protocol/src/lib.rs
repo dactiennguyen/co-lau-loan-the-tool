@@ -16,7 +16,9 @@ pub use opcodes::{c2s, s2c};
 /// 4: mỗi cổng trong gói Map có thêm `u8` hình (0 biển, 1 vòng xoáy) để client vẽ cổng Luyện Ngục, Hang Bạch Hổ.
 /// 5: Khiêu chiến tự do ở Đấu Trường: DuelInvite, DuelAnswer (c2s 220, 221), DuelInvited, DuelRefused, DuelStart (s2c 220–222)
 /// (`docs/rules/arena.md`); Xem thông tin, Chặn chat, Báo cáo người chơi khác (230–232, `docs/rules/social.md`).
-pub const PROTOCOL_VERSION: u16 = 5;
+/// 6: Xem trận ở Đấu Trường: WatchList, WatchStart, WatchLeave (c2s 222–224), WatchList, WatchMatch, WatchStart (s2c 223–225)
+/// (`docs/rules/arena.md#xem-trận`); PlayerInfo có thêm độ bền đồ đang mặc ở cuối (`docs/rules/social.md#xem-thông-tin`).
+pub const PROTOCOL_VERSION: u16 = 6;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

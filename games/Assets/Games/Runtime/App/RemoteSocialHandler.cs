@@ -75,11 +75,18 @@ namespace Games
             Stat(L.T("self.stat.crit"), N(s.Crit) + "%");
             foreach (ItemRow row in s.Equipment)
             {
-                ItemStack it = RemoteWorldSource.Stack(row, null);
+                ItemStack it = RemoteWorldSource.Stack(row, WornDurability(s, row.Slot));
                 int kind = RemoteWorldSource.WornKind(row, it);
                 if (kind >= 0 && kind < v.Equipped.Length) v.Equipped[kind] = it;
             }
             return v;
+        }
+
+        static DurabilityRow? WornDurability(PlayerSheet s, int slot)
+        {
+            foreach (DurabilityRow d in s.Durability)
+                if (d.Slot == slot) return d;
+            return null;
         }
     }
 }

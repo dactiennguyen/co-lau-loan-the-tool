@@ -119,6 +119,7 @@ namespace Games.UI.Screens
         void OnFight(int mob) => _attack.OnFight(mob);
         void OnBattleOffered(BattleStartInfo s) => _attack.OnBattleOffered(s);
         void OnDuelOffered(DuelStartInfo d) => _attack.OnDuelOffered(d);
+        void OnWatchOffered(WatchStartInfo w) => _attack.OnWatchOffered(w);
         void DropTransition() => _attack.DropTransition();
 
         void AttachAuto(RemoteAuto auto) => _auto.Attach(auto);
@@ -228,6 +229,7 @@ namespace Games.UI.Screens
             AttachLucky(App != null ? App.Services.LuckyFlip : null);
             AttachBattle(App != null ? App.Services.Battle : null);
             AttachDuel(App != null ? App.Services.Duel : null);
+            AttachArenaWatch(App != null ? App.Services.ArenaWatch : null);
             AttachAuto(App != null ? App.Services.Auto : null);
             if (_remote != null)
             {
@@ -324,6 +326,7 @@ namespace Games.UI.Screens
             AttachLucky(null);
             AttachBattle(null);
             AttachDuel(null);
+            AttachArenaWatch(null);
             DropCraftWait();
             _gate.Drop();
             ResultDialogView.CloseShown();
@@ -613,12 +616,14 @@ namespace Games.UI.Screens
             {
                 _battle.Offered -= OnBattleOffered;
                 _battle.DuelOffered -= OnDuelOffered;
+                _battle.WatchOffered -= OnWatchOffered;
             }
             _battle = battle;
             if (_battle != null)
             {
                 _battle.Offered += OnBattleOffered;
                 _battle.DuelOffered += OnDuelOffered;
+                _battle.WatchOffered += OnWatchOffered;
             }
         }
 

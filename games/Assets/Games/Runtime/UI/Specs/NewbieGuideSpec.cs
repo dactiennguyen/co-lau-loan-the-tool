@@ -18,7 +18,6 @@ namespace Games.UI.Specs
         // Chữ: chuỗi tĩnh của com.g.u.sqa (clinit) và các nhánh của sqa.a(sqk) 0x3749284. Lời chào gốc ghi "Cờ Lau Loạn Thế";
         // remake dùng tên "Anh Hùng Loạn Thế" (người dùng chọn 02/12).
         public static string Welcome => L.T("guide.newbie.welcome");
-        public static string WelcomeTitle => L.T("common.title.notice");
         public static string WelcomeClose => L.T("common.button.close");
         public static readonly IReadOnlyList<string> Intro = new TextList(
             "guide.newbie.intro.controls", "guide.newbie.intro.quest", "guide.newbie.intro.menu");

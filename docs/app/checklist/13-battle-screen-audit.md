@@ -122,7 +122,7 @@ Kiểm: EditMode 791 (784 qua, 0 lỗi, 7 bỏ qua), thêm `Tests/EditMode/Board
 | Banner thắng/thua, màn kết quả, về bản đồ | `text_win`/`text_lose` (`sqmx.java:159–169`) | ✅: đã giải ở [Hết trận](#hết-trận-rea-hai-bên-0212-nhánh-fix-battle-result) (bảng khung, vị trí, 16 tick) |
 | Lưới hộp Kỹ năng căn ngang (`sqex.draw`), làm tròn hàng biểu tượng trạng thái nhiều ô, HP "hp/max" và nút `i-rank` (`sqmb.q`) | vùng A đã sửa khung ([trên](#vùng-a-bố-cục-tĩnh-và-khung-hộp-rea-claude-r2-0212-nhánh-fix-area-a)) | ❓ của báo cáo A-claude; riêng `i-rank` (03/12): `sqmb.q` = byte `q` sau byte lượt của `s2c/22` (0x18b14d8), 1 ở trận Bạch Hổ, remake chưa có nút ([03 #35](03-battle-board.md#còn-mở)) |
 | Nghĩa `sqsz.d ∈ {3, 4, 5}` và `sqsz.H` trong `sqnc.A` | `A = e && d ∈ {3,4,5} && !H && g ∈ {0,2}`, `e` = cờ thắng của `s2c/19` | Đọc bộ dựng `sqsz` theo từng gói. 03/12: `d` 0/2 là tráo (gói lượt), 9 là `s2c/1261` (`sqnc.a59`); 3/4/5 chưa gỡ |
-| Chế độ xem trận (q 3) | "Thoát", ẩn Kỹ năng/Túi đồ, `c2s/49` | Remake chưa có chế độ xem trận |
+| Chế độ xem trận (q 3) | "Thoát", ẩn Kỹ năng/Túi đồ, `c2s/49` | Remake 05/12: WatchStart kiểu 9, Thoát gửi WatchLeave ([arena.md](../../../game-server/docs/rules/arena.md#xem-trận)); các nhánh `== 9` khác của `sqmx`/`sqnc` chưa so |
 | Gói `c2s/40` qua mạng | remake chỉ có `OfflineBattleSource.Surrender` | Nguồn trận mạng |
 | Vùng A, B, C | Codex mới rà một phần | Các mục còn lại trong `A.md`, `B.md`, `C.md` |
 

@@ -6,6 +6,10 @@
 //! cả hai qua `presence` (người được mời nhận bản `Battle::mirrored`, nên client nào cũng thấy mình là bên 0). Người được
 //! mời đồng ý thì trận gắn ngay vào kết nối của họ; kết nối của người mời nhận trận ở `adopt` (đầu vòng của `router`,
 //! sau khi gói DuelStart tới đánh thức vòng). Hết trận thì `done` báo cả hai bỏ trận (`ended`).
+//!
+//! Trận có "Cho xem" hiện ở cửa sổ "Trận đang diễn ra" và người khác ở Đấu Trường xem được (`spectate.rs`): người xem nằm ở
+//! `Live::watchers`, nhận cùng gói trận với người mời. Thứ tự khoá: `Duels::state` rồi `presence`, `Duel::live` rồi
+//! `presence`; không giữ `state` khi khoá `live` hay ngược lại, không `.await` dưới khoá nào.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
@@ -20,11 +24,15 @@ use game_core::npc_menu::{self, Action, Open};
 use game_core::rng::Rng;
 
 use crate::packets::arena::{invited_body, refused_body, start_body};
+
+mod spectate;
+
 use crate::packets::battle::{cast_body, end_body, skip_body, turn_body};
 use crate::packets::character::info_body;
 use crate::packets::quests::npc_say_body;
 use crate::prelude::*;
 use crate::presence::PlayerInfo;
+pub(crate) use spectate::{open_list, packet as watch_packet, viewer_ended, Viewing};
 
 #[derive(Default)]
 pub(crate) struct Duels {
@@ -42,6 +50,12 @@ struct State {
     /// Nhân vật đang rời game: từ `abandon` tới khi phiên đã bỏ (`left`). `start` không mở trận cho người ở đây, nên một
     /// trận không thể gắn vào `joining` của kết nối đã đi.
     leaving: HashSet<i64>,
+    /// Trận đang đánh theo mã: danh sách xem trận, WatchStart. Thêm ở `start`, bỏ ở `finish`.
+    running: HashMap<u64, Arc<Duel>>,
+    /// Người đang xem: mã trận. Người ở đây không mở được trận mới, không được mời (`start`, `invite`).
+    watching: HashMap<i64, u64>,
+    /// Người đang mở cửa sổ "Trận đang diễn ra": nhận WatchMatch khi danh sách đổi.
+    listeners: HashSet<i64>,
 }
 
 impl Duels {
@@ -85,6 +99,10 @@ struct Live {
     /// Hết giờ lượt của bên đang đi (mỗi lượt `[battle] turn_secs`, hết giờ chỉ mất lượt: DT2).
     deadline: Option<Instant>,
     over: bool,
+    /// Lúc mở trận: giây đã đánh của danh sách xem trận.
+    started: Instant,
+    /// Người đang xem (mã nhân vật): nhận gói trận của người mời. `finish` lấy hết lúc đặt `over`.
+    watchers: Vec<i64>,
 }
 
 /// Trận khiêu chiến của một kết nối: bên của mình trong trận.
@@ -180,7 +198,11 @@ async fn invite<W: AsyncWrite + Unpin>(
     if let Err(e) = arena::check(r, me, who(&target)) {
         return notice_with(w, &e).await;
     }
-    if target.battle || shared.duels.state().fighting.contains(&target.id) {
+    let busy = {
+        let st = shared.duels.state();
+        st.fighting.contains(&target.id) || st.watching.contains_key(&target.id)
+    };
+    if target.battle || busy {
         return notice_with(w, &ArenaError::Busy { name: target.name }).await;
     }
     let now = (shared.clock)();
@@ -342,16 +364,18 @@ fn start(
             seq: 0,
             deadline: Some(Instant::now() + Duration::from_secs(secs as u64)),
             over: false,
+            started: Instant::now(),
+            watchers: Vec::new(),
         }),
         done: tx,
     });
     {
         let mut st = shared.duels.state();
         let (ai, bi) = (a.character.id, b.character.id);
-        if st.fighting.contains(&ai) {
+        if st.fighting.contains(&ai) || st.watching.contains_key(&ai) {
             return Err(Clash::InviterBusy);
         }
-        if st.fighting.contains(&bi) {
+        if st.fighting.contains(&bi) || st.watching.contains_key(&bi) {
             return Err(Clash::InviteeBusy);
         }
         // Người mời rời game sau khi `answer` đã lấy lời mời: `abandon` đã ghi `leaving` (hay phiên đã bỏ khỏi
@@ -363,6 +387,7 @@ fn start(
         st.invites.drop_all(b.character.id);
         st.fighting.insert(a.character.id);
         st.fighting.insert(b.character.id);
+        st.running.insert(id, duel.clone());
         st.joining.insert(
             a.character.id,
             Link {
@@ -392,6 +417,7 @@ fn start(
             b_level: b.character.level,
         });
         shared.presence.announce(&text);
+        spectate::listed(shared, &duel);
     }
     Ok(())
 }
@@ -456,7 +482,7 @@ fn step_body(step: &Step, view: &Battle, viewer: Side, seq: u32) -> Vec<u8> {
     }
 }
 
-/// Gửi một bước cho cả hai, mỗi người theo phía của mình.
+/// Gửi một bước cho cả hai, mỗi người theo phía của mình; người xem nhận bản của người mời.
 fn broadcast(shared: &Shared, duel: &Duel, live: &Live, step: Step) {
     let opcode = match step {
         Step::Turn(_) => s2c::BATTLE_TURN,
@@ -466,9 +492,11 @@ fn broadcast(shared: &Shared, duel: &Duel, live: &Live, step: Step) {
     let mirrored = live.battle.mirrored();
     for (viewer, view) in [(Side::Player, &live.battle), (Side::Mob, &mirrored)] {
         let body = step_body(&step, view, viewer, live.seq);
-        shared
-            .presence
-            .send_to(&[duel.seat(viewer).id], opcode, &body);
+        let mut ids = vec![duel.seat(viewer).id];
+        if viewer == Side::Player {
+            ids.extend_from_slice(&live.watchers);
+        }
+        shared.presence.send_to(&ids, opcode, &body);
     }
 }
 
@@ -663,7 +691,7 @@ pub(crate) fn timeout(shared: &Shared, conn: &Conn) {
 /// bỏ chạy và tính thua [Đo DT3]. Không EXP, Xu, không trừ gì, máu ngoài trận giữ nguyên [Đo DT2]; chỉ cộng bộ đếm
 /// thắng thua, rồi CharacterInfo cho cả hai.
 async fn finish(shared: &Shared, duel: &Arc<Duel>, quitter: Option<Side>) {
-    let (winner, quitter) = {
+    let (winner, quitter, watchers) = {
         let mut live = duel.live();
         if live.over {
             return;
@@ -682,7 +710,7 @@ async fn finish(shared: &Shared, duel: &Arc<Duel>, quitter: Option<Side>) {
         }
         live.over = true;
         live.deadline = None;
-        ended
+        (ended.0, ended.1, std::mem::take(&mut live.watchers))
     };
     let cat = shared.cat();
     for side in [Side::Player, Side::Mob] {
@@ -697,6 +725,17 @@ async fn finish(shared: &Shared, duel: &Arc<Duel>, quitter: Option<Side>) {
         shared
             .presence
             .send_to(&[duel.seat(side).id], s2c::BATTLE_END, &body);
+    }
+    // Người xem thấy kết quả của người mời: thắng khi người mời thắng, thua khi người mời thua hay đầu hàng [Chưa đo:
+    // gói hết trận của người xem ở game gốc]. Không hộp thưởng (kiểu trận 9, docs/app/battle-ui.md#khi-nào-hộp-hiện).
+    if !watchers.is_empty() {
+        let result = if winner == Side::Player {
+            BattleResult::Won
+        } else {
+            BattleResult::Lost
+        };
+        let body = end_body(&cat, result, &Rewards::default(), &[]);
+        shared.presence.send_to(&watchers, s2c::BATTLE_END, &body);
     }
     for side in [Side::Player, Side::Mob] {
         let id = duel.seat(side).id;
@@ -734,8 +773,17 @@ async fn finish(shared: &Shared, duel: &Arc<Duel>, quitter: Option<Side>) {
                 st.joining.remove(&s.id);
             }
         }
+        st.running.remove(&duel.id);
+        for v in &watchers {
+            if st.watching.get(v) == Some(&duel.id) {
+                st.watching.remove(v);
+            }
+        }
     }
     let _ = duel.done.send(true);
+    if duel.flags.watch {
+        spectate::unlisted(shared, duel.id);
+    }
     let (w, l) = (duel.seat(winner), duel.seat(winner.other()));
     tracing::info!(
         "khiêu chiến {}: {} (cấp {}) thắng {} (cấp {}){}",
@@ -759,9 +807,13 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, _peer: SocketAddr)
     let Some(id) = conn.character_id else {
         return;
     };
+    if let Some(v) = conn.watch.take() {
+        spectate::stop(shared, id, &v);
+    }
     let joining = {
         let mut st = shared.duels.state();
         st.leaving.insert(id);
+        st.listeners.remove(&id);
         st.invites.drop_all(id);
         st.joining.remove(&id)
     };
@@ -820,6 +872,10 @@ pub(crate) async fn npc<W: AsyncWrite + Unpin>(
             // Hộp chỉ có nút OK: bấm thì đóng (`npc_menu::pick`).
             conn.npc_menu = Some(Open::at(npc, None));
             Ok(())
+        }
+        Action::ArenaMatches => {
+            send(w, s2c::NPC_CLOSE, &[]).await?;
+            open_list(w, shared, conn).await
         }
         _ => send(w, s2c::NPC_CLOSE, &[]).await,
     }

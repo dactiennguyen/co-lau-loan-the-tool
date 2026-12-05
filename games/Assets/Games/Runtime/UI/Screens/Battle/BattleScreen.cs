@@ -3,6 +3,7 @@ using Games.Core.Ai;
 using Games.Core.Auth;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Rules;
+using Games.Core.Common;
 using Games.Core.Skills;
 using Games.UI.Specs;
 using UnityEngine;
@@ -95,7 +96,12 @@ namespace Games.UI.Screens
             if (StageWidth > 0) w = StageWidth;
             var rng = new System.Random();
             RectTransform node = UiKit.Stretch(UiKit.Node("Stage", _host));
-            _stage = new BattleStage(node, _start, App != null ? App.Character : null, App != null ? App.CharacterOptions : null, w, h, Scale, rng,
+            // Xem trận: bên trái là người mời, vẽ bằng đồ của người đó (RemoteBattleSource.Watch), không phải nhân vật mình; tuỳ chọn
+            // của nhân vật mình (thú cưỡi, thú đi theo...) cũng không áp vào người đó.
+            bool watching = _start.Kind == BattleFlowSpec.WatchKind;
+            CharacterRecord look = _start.Player.Look ?? (App != null ? App.Character : null);
+            var options = App != null && !watching ? App.CharacterOptions : null;
+            _stage = new BattleStage(node, _start, look, options, w, h, Scale, rng,
                 StageSize.SafeInset());
             _controller = new BattleController(_start, _source, _stage, rng, AutoConfig, _aiMemory);
             _controller.Left += OnLeft;

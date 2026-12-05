@@ -15,11 +15,12 @@ namespace Games.EditorTools
         /// <summary>
         /// Menu người chơi và hai hộp của nó (docs/app/player-menu-ui.md), so với captures/arena-2026-12-04: social-menu = kc-menu.png
         /// (5 nút, Khiêu chiến xám ngoài Đấu Trường), social-menu-arena (M29, cả 5 nút sáng), social-menu-blocked (Bỏ chặn chat),
-        /// social-info = cs-chiso.png (bảng Thông tin đã có dữ liệu), social-info-loading, social-report, social-report-pick.
+        /// social-info = cs-chiso.png (bảng Thông tin đã có dữ liệu), social-info-loading, social-info-item (chạm Vũ khí: Chi tiết vật phẩm
+        /// chỉ xem), social-report, social-report-pick.
         /// </summary>
         public static readonly string[] SocialScreens =
         {
-            "social-menu", "social-menu-arena", "social-menu-blocked", "social-info", "social-info-loading", "social-report", "social-report-pick",
+            "social-menu", "social-menu-arena", "social-menu-blocked", "social-info", "social-info-loading", "social-info-item", "social-report", "social-report-pick",
         };
 
         static async Task<bool> SocialAt(GameApp app, LocalAuthService auth, string name)
@@ -38,8 +39,12 @@ namespace Games.EditorTools
             {
                 case "social-info":
                 case "social-info-loading":
+                case "social-info-item":
                     run.Invoke(hud, new object[] { PlayerAction.ViewInfo, target });
-                    if (name == "social-info") hud.ShowPlayerSheet(1001, Sheet(other));
+                    if (name != "social-info-loading") hud.ShowPlayerSheet(1001, Sheet(other));
+                    if (name == "social-info-item")
+                        foreach (Button b in UnityEngine.Object.FindObjectsOfType<Button>())
+                            if (b.name == "Worn 4") b.onClick.Invoke();
                     break;
                 case "social-report":
                 case "social-report-pick":

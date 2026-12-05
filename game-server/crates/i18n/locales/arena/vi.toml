@@ -23,5 +23,9 @@ expired = "Lời mời giao chiến đã hết hạn"
 no_potion = "Không dùng bình trong trận khiêu chiến"
 # [project]
 no_skills = "Trận này không dùng kỹ năng"
+# [project]
+watch_not_here = "Chỉ xem trận được trong Đấu Trường"
+# [project]
+match_gone = "Trận đấu đã kết thúc"
 # [Đo DT1, dòng chữ chạy; client gốc ghép "[Đấu trường] " + tên + " (Lv." + cấp + ") đang thi đấu với " …]
 watch = "[Đấu trường] %{a} (Lv.%{a_level}) đang thi đấu với %{b} (Lv.%{b_level})"

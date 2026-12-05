@@ -11,9 +11,10 @@ namespace Games.Core.Net
         /// chỉ số món ở cuối, mã theo bảng <c>it0</c> của game gốc (game-server/docs/rules/items.md#chỉ-số-trong-bản-ghi-món).
         /// 4: mỗi cổng trong gói Map có thêm <c>u8</c> hình (0 biển, 1 vòng xoáy). 5: Khiêu chiến ở Đấu Trường (DuelInvite,
         /// DuelAnswer, DuelInvited, DuelRefused, DuelStart; game-server/docs/rules/arena.md); Xem thông tin, Chặn chat, Báo cáo
-        /// người chơi khác (230–232, game-server/docs/rules/social.md).
+        /// người chơi khác (230–232, game-server/docs/rules/social.md). 6: Xem trận (WatchList, WatchStart, WatchLeave, WatchMatch;
+        /// game-server/docs/rules/arena.md#xem-trận); PlayerInfo có thêm độ bền đồ đang mặc ở cuối.
         /// </summary>
-        public const int ProtocolVersion = 5;
+        public const int ProtocolVersion = 6;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S
@@ -108,6 +109,9 @@ namespace Games.Core.Net
             public const int Auto = 210;
             public const int DuelInvite = 220;
             public const int DuelAnswer = 221;
+            public const int WatchList = 222;
+            public const int WatchStart = 223;
+            public const int WatchLeave = 224;
             public const int PlayerInfo = 230;
             public const int ChatBlock = 231;
             public const int Report = 232;
@@ -211,6 +215,9 @@ namespace Games.Core.Net
             public const int DuelInvited = 220;
             public const int DuelRefused = 221;
             public const int DuelStart = 222;
+            public const int WatchList = 223;
+            public const int WatchMatch = 224;
+            public const int WatchStart = 225;
             public const int PlayerInfo = 230;
             public const int ChatBlocks = 231;
             public const int ReportResult = 232;

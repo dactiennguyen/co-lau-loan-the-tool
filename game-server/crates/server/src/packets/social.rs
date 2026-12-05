@@ -38,7 +38,26 @@ pub(crate) fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
         .u32(st.crit);
     let mut out = write_look(w, &items::look_of(cat, p)).into_bytes();
     out.extend(equipment_body(cat, p));
+    out.extend(worn_durability(cat, p));
     out
+}
+
+/// Độ bền đồ đang mặc của PlayerInfo: `u8 n, n × {u8 ô, u32 độ bền, u32 độ bền tối đa}`, chỉ món có độ bền tối đa > 0
+/// (như `s2c/9` 0x6b của game gốc: bản ghi món có độ bền).
+fn worn_durability(cat: &Catalog, p: &Player) -> Vec<u8> {
+    let rows: Vec<(u8, u32, u32)> = p
+        .equipment
+        .iter()
+        .filter_map(|e| {
+            let max = cat.max_durability(e.item_id);
+            (max > 0).then_some((e.slot, e.durability, max))
+        })
+        .collect();
+    rows.iter()
+        .fold(Writer::new().u8(rows.len() as u8), |w, &(slot, d, max)| {
+            w.u8(slot).u32(d).u32(max)
+        })
+        .into_bytes()
 }
 
 /// ChatBlocks: `u8 lệnh, u8 kết quả (0 được), str lời, u16 n, n × {u64 mã, str tên}` (như `s2c/1284`).
@@ -63,6 +82,7 @@ pub(crate) fn report_body(ok: bool, text: &str) -> Vec<u8> {
 
 pub mod client {
     use super::*;
+    use crate::packets::gear::client::read_stat_lines;
 
     pub fn player_info(id: i64) -> Vec<u8> {
         Writer::new().u64(id as u64).into_bytes()
@@ -91,7 +111,7 @@ pub mod client {
     }
 
     /// Các trường của PlayerInfo mà test cần: mã, tên, cấp, máu tối đa, tiềm năng gốc, phần đồ cộng, tấn công, số món
-    /// đang mặc. Gói báo không có người đó: [`player_found`].
+    /// đang mặc, độ bền `(ô, độ bền, tối đa)`. Gói báo không có người đó: [`player_found`].
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct Info {
         pub id: i64,
@@ -102,6 +122,7 @@ pub mod client {
         pub gear: [u32; 4],
         pub attack: u32,
         pub worn: u8,
+        pub durability: Vec<(u8, u32, u32)>,
     }
 
     /// `(mã, có)` của PlayerInfo.
@@ -139,7 +160,19 @@ pub mod client {
         for _ in 0..3 {
             rd.u8()?;
         }
-        let worn = rd.u8()?;
+        let items = rd.list_u8(|rd| {
+            let (slot, _item, _name) = (rd.u8()?, rd.u32()?, rd.str()?);
+            for _ in 0..4 {
+                rd.u8()?;
+            }
+            read_stat_lines(rd)?;
+            Some(slot)
+        })?;
+        let worn = items.len() as u8;
+        let durability = rd.list_u8(|rd| Some((rd.u8()?, rd.u32()?, rd.u32()?)))?;
+        if !rd.done() {
+            return None;
+        }
         Some(Info {
             id,
             name,
@@ -149,6 +182,7 @@ pub mod client {
             gear,
             attack,
             worn,
+            durability,
         })
     }
 
@@ -170,5 +204,28 @@ pub mod client {
         let mut rd = Reader::new(payload);
         let v = (rd.u8()? == 0, rd.str()?);
         rd.done().then_some(v)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::packets::snapshots::player;
+
+    #[test]
+    fn info_carries_worn_durability() {
+        let cat = Catalog::sample();
+        let mut p = player(&cat);
+        let info = client::player_info_of(&info_body(&cat, &p)).unwrap();
+        let max = cat.max_durability(3);
+        assert!(max > 0);
+        assert_eq!((info.worn, info.durability), (1, vec![(0, 55, max)]));
+        p.equipment[0].item_id = 1;
+        let info = client::player_info_of(&info_body(&cat, &p)).unwrap();
+        assert_eq!(
+            info.durability,
+            vec![],
+            "món không có độ bền thì không có dòng"
+        );
     }
 }

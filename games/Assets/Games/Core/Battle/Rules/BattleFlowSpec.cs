@@ -31,6 +31,10 @@ namespace Games.Core.Battle.Rules
         /// mình, quái đánh theo đồng hồ (BattleBlow).</summary>
         public const int TimedKind = 1;
 
+        /// <summary>Kiểu trận xem trận (byte 1 = 9 của <c>s2c/22</c> khi xem, DT1; gói WatchStart, game-server/docs/rules/arena.md#xem-trận):
+        /// không nhận nước, kết quả của cả hai bên chờ diễn như lượt quái.</summary>
+        public const int WatchKind = 9;
+
         // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
         public static class AutoStop
         {

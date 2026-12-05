@@ -68,6 +68,8 @@ namespace Games.Core.Social
         public uint Attack, Defense, Accuracy, Evasion, Crit;
         public PlayerLook Look = new PlayerLook();
         public List<ItemRow> Equipment = new List<ItemRow>();
+        /// <summary>Độ bền của món đang mặc có độ bền tối đa > 0 (ô như <see cref="Equipment"/>, chỗ luôn <see cref="DurabilityRow.Worn"/>).</summary>
+        public List<DurabilityRow> Durability = new List<DurabilityRow>();
 
         /// <summary>Tiềm năng tổng (gốc + đồ) của ô <paramref name="server"/> theo thứ tự server.</summary>
         public uint Total(int server) => Base[server] + Gear[server];
@@ -93,8 +95,8 @@ namespace Games.Core.Social
         /// <summary>
         /// PlayerInfo (S2C 230): <c>u64 mã, u8 có</c>; có = 1 thì nhân vật (<c>str tên, u8 hệ, u16 cấp, 6 × u8 ngoại hình</c>),
         /// <c>u32 máu, u32 máu tối đa, u64 kinh nghiệm, u64 kinh nghiệm lên cấp, 4 × u32 tiềm năng gốc, 4 × u32 phần đồ cộng,
-        /// u32 tấn công, u32 phòng thủ, u32 chính xác, u32 né tránh, u32 chí mạng</c>, đuôi đồ như PlayerLook, rồi đồ đang mặc như
-        /// Equipment.
+        /// u32 tấn công, u32 phòng thủ, u32 chính xác, u32 né tránh, u32 chí mạng</c>, đuôi đồ như PlayerLook, đồ đang mặc như
+        /// Equipment, rồi <c>u8 n, n × {u8 ô, u32 độ bền, u32 độ bền tối đa}</c> (từ giao thức 6).
         /// </summary>
         public static PlayerSheet PlayerInfo(byte[] payload)
         {
@@ -116,6 +118,8 @@ namespace Games.Core.Social
                 s.Crit = r.U32();
                 s.Look = PlayerMessages.ReadLook(r);
                 s.Equipment = CharacterMessages.ReadEquipment(r);
+                int n = r.U8();
+                for (int i = 0; i < n; i++) s.Durability.Add(new DurabilityRow(DurabilityRow.Worn, r.U8(), r.U32(), r.U32()));
             }
             r.End();
             return s;
@@ -130,7 +134,9 @@ namespace Games.Core.Social
             foreach (uint v in s.Gear) w.U32(v);
             w.U32(s.Attack).U32(s.Defense).U32(s.Accuracy).U32(s.Evasion).U32(s.Crit);
             PlayerMessages.WriteLook(w, s.Look);
-            return CharacterMessages.WriteEquipment(w, s.Equipment).ToArray();
+            CharacterMessages.WriteEquipment(w, s.Equipment).U8(s.Durability.Count);
+            foreach (DurabilityRow d in s.Durability) w.U8(d.Slot).U32(d.Current).U32(d.Max);
+            return w.ToArray();
         }
 
         /// <summary>ChatBlock (C2S 231): <c>u8 lệnh</c>; chặn, bỏ chặn thêm <c>u64 mã nhân vật</c>.</summary>

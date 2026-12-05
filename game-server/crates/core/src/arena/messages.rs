@@ -28,6 +28,10 @@ pub enum ArenaError {
     NoPotion,
     /// [project đặt] dùng kỹ năng trong trận "Không dùng kỹ năng".
     NoSkills,
+    /// [project đặt] xem trận khi không đứng ở Đấu Trường.
+    WatchNotHere,
+    /// [project đặt] trận chọn xem đã hết, không cho xem hay không còn.
+    MatchGone,
 }
 
 impl Msg for ArenaError {
@@ -44,6 +48,8 @@ impl Msg for ArenaError {
             Self::Expired => "arena.expired",
             Self::NoPotion => "arena.no_potion",
             Self::NoSkills => "arena.no_skills",
+            Self::WatchNotHere => "arena.watch_not_here",
+            Self::MatchGone => "arena.match_gone",
         }
     }
 
@@ -60,7 +66,9 @@ impl Msg for ArenaError {
             | Self::TargetGone
             | Self::Expired
             | Self::NoPotion
-            | Self::NoSkills => Vec::new(),
+            | Self::NoSkills
+            | Self::WatchNotHere
+            | Self::MatchGone => Vec::new(),
         }
     }
 }
