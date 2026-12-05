@@ -39,7 +39,7 @@ function fmt(v: number): string {
 function CompareBar({ it }: { it: ItemCompare }) {
   const max = Math.max(it.high, it.expected, it.actual) * 1.1 || 1
   const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`
-  const color = it.ok ? BRAND.primary : BRAND.warning
+  const color = it.ok ? BRAND.success : BRAND.warning
   return (
     <Tooltip
       title={`Thật ${fmt(it.actual)} (95%: ${fmt(it.low)}–${fmt(it.high)}) · kỳ vọng ${fmt(it.expected)}`}
@@ -269,7 +269,7 @@ export function DropStatsPage() {
           <Kpi
             label="Nhóm cấp có món lệch"
             value={s ? `${offBands}/${s.byBand.length}` : '—'}
-            tone={offBands ? BRAND.warning : BRAND.primary}
+            tone={offBands ? BRAND.warning : BRAND.success}
           />
         </Col>
         <Col xs={12} md={6}>

@@ -105,6 +105,37 @@ fn tier_one_pays_xu_khoa_first_and_then_the_gear_is_locked() {
     );
     assert!(ring.quality == 2 && ring.roll != 0);
     assert!(crate::ground::ELEMENTS.contains(&ring.element));
+    // Lịch sử đập, mở: công thức, món ra, phí đúng loại tiền, nguyên liệu đã tốn.
+    let log = &made.log;
+    assert_eq!(
+        (log.kind, log.result, log.recipe, log.item, log.quality),
+        (
+            crate::history::ActionKind::Craft,
+            crate::history::ActionResult::Success,
+            Some(10),
+            ring.item_id,
+            2
+        )
+    );
+    assert_eq!(log.element_after, ring.element);
+    assert_eq!(
+        (log.spent.xu_khoa, log.spent.xu, log.rate),
+        (2_140, 0, Some(100))
+    );
+    assert_eq!(
+        log.materials,
+        [
+            crate::history::ActionItem::plain(598, 24),
+            crate::history::ActionItem::plain(610, 24)
+        ]
+    );
+    assert_eq!(
+        log.received
+            .iter()
+            .map(|r| (r.item, r.qty, r.plus, r.quality, r.roll))
+            .collect::<Vec<_>>(),
+        [(ring.item_id, 1, 0, 2, ring.roll)]
+    );
     assert_eq!(
         out.notices,
         [Notice::from(CraftNotice::Received {
@@ -248,6 +279,22 @@ fn wings_succeed_half_the_time_and_a_failure_costs_half_the_stones() {
             );
         } else {
             fails += 1;
+            let log = &made.log;
+            assert_eq!(log.result, crate::history::ActionResult::Failed);
+            assert!(
+                log.rate == Some(50) && log.roll.is_some_and(|r| r >= 50),
+                "{log:?}"
+            );
+            assert_eq!(
+                log.materials,
+                [
+                    crate::history::ActionItem::plain(13, 1),
+                    crate::history::ActionItem::plain(9, 50),
+                    crate::history::ActionItem::plain(10, 50)
+                ],
+                "chỉ nguyên liệu mất thật"
+            );
+            assert!(log.received.is_empty());
             assert_eq!(
                 (
                     items::count(&p.bag, 13),

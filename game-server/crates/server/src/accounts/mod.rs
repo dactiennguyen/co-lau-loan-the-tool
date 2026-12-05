@@ -229,6 +229,19 @@ pub enum LoginError {
     Server,
 }
 
+impl LoginError {
+    /// Loại kết quả của lịch sử đăng nhập.
+    pub fn result(&self) -> game_core::history::LoginResult {
+        use game_core::history::LoginResult as R;
+        match self {
+            Self::Empty => R::Empty,
+            Self::Wrong => R::Wrong,
+            Self::Locked(_) => R::Locked,
+            Self::Server => R::ServerError,
+        }
+    }
+}
+
 impl Msg for LoginError {
     fn key(&self) -> &'static str {
         match self {

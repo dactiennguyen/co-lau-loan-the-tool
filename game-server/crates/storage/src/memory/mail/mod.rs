@@ -36,6 +36,18 @@ impl MemoryMail {
         Some(m)
     }
 
+    /// Thư người chơi gửi từ `since`: (người gửi, tên người nhận lúc gửi, lúc gửi, tổng số món).
+    pub(crate) fn sent_since(&self, since: u64) -> Vec<(i64, String, u64, u64)> {
+        self.sent
+            .iter()
+            .filter(|(_, s)| s.sent_at >= since)
+            .map(|(from, s)| {
+                let items = s.items.iter().map(|i| i.qty as u64).sum();
+                (*from, s.to.clone(), s.sent_at, items)
+            })
+            .collect()
+    }
+
     /// Mọi khoá chống trùng đã dùng `(nhân vật, khoá)`.
     pub(crate) fn keys(&self) -> impl Iterator<Item = &(i64, String)> {
         self.keys.keys()

@@ -11,13 +11,13 @@ import {
 } from '@ant-design/icons'
 import { useAuthStore } from '@/store/authStore'
 import { ApiError, errorMessage } from '@/lib/apiError'
-import { BRAND } from '@/theme'
+import { BRAND, MENU_TONES, tint } from '@/theme'
 import { useAdminLogin } from '@/hooks/useAuthQueries'
 
 const FEATURES = [
-  { icon: <TeamOutlined />, title: 'Người chơi', text: 'Online, túi đồ, lịch sử trận và nhận mất đồ, khoá tài khoản' },
-  { icon: <GiftOutlined />, title: 'Cấu hình sống', text: 'Đồ rơi, cửa hàng, sự kiện có hiệu lực ngay, không khởi động lại' },
-  { icon: <BarChartOutlined />, title: 'Số liệu', text: 'Tỉ lệ rơi thật so với cấu hình, mô phỏng trận' },
+  { icon: <TeamOutlined />, tone: MENU_TONES.watch, title: 'Người chơi', text: 'Online, túi đồ, lịch sử trận và nhận mất đồ, khoá tài khoản' },
+  { icon: <GiftOutlined />, tone: MENU_TONES.rewards, title: 'Cấu hình sống', text: 'Đồ rơi, cửa hàng, sự kiện có hiệu lực ngay, không khởi động lại' },
+  { icon: <BarChartOutlined />, tone: MENU_TONES.logs, title: 'Số liệu', text: 'Tỉ lệ rơi thật so với cấu hình, mô phỏng trận' },
 ]
 
 export function LoginPage() {
@@ -48,9 +48,10 @@ export function LoginPage() {
             flex: '0 0 44%',
             background: BRAND.sider,
             borderRight: `1px solid ${BRAND.border}`,
-            backgroundImage: `linear-gradient(${BRAND.border} 1px, transparent 1px), linear-gradient(90deg, ${BRAND.border} 1px, transparent 1px)`,
-            backgroundSize: '48px 48px',
-            backgroundPosition: '-1px -1px',
+            // Ánh vàng kim góc trên, đỏ son góc dưới, trên lưới mảnh.
+            backgroundImage: `radial-gradient(circle at 15% 10%, ${tint(BRAND.primary, 0.18)}, transparent 45%), radial-gradient(circle at 90% 95%, ${tint(BRAND.error, 0.12)}, transparent 40%), linear-gradient(${BRAND.border} 1px, transparent 1px), linear-gradient(90deg, ${BRAND.border} 1px, transparent 1px)`,
+            backgroundSize: 'auto, auto, 48px 48px, 48px 48px',
+            backgroundPosition: '0 0, 0 0, -1px -1px, -1px -1px',
             padding: 48,
             display: 'flex',
             flexDirection: 'column',
@@ -66,22 +67,22 @@ export function LoginPage() {
                 width: 40,
                 height: 40,
                 borderRadius: 8,
-                background: BRAND.primary,
+                background: `linear-gradient(135deg, ${BRAND.primaryHover}, ${BRAND.primaryDark})`,
                 color: BRAND.onPrimary,
                 fontSize: 16,
-                fontWeight: 600,
+                fontWeight: 700,
               }}
             >
-              CL
+              AH
             </div>
             <div>
-              <div style={{ color: BRAND.text, fontWeight: 600 }}>CLLT Admin</div>
-              <div style={{ color: BRAND.textMuted, fontSize: 12 }}>game-server</div>
+              <div style={{ color: BRAND.goldSoft, fontWeight: 600 }}>Anh Hùng Loạn Thế</div>
+              <div style={{ color: BRAND.textMuted, fontSize: 12 }}>Quản trị</div>
             </div>
           </div>
           <div style={{ background: BRAND.sider, padding: '20px 0' }}>
             <Typography.Title level={2} style={{ color: BRAND.text, marginBottom: 8, fontWeight: 600 }}>
-              Trang quản trị Cổ Lâu Loạn Thế
+              Trang quản trị Anh Hùng Loạn Thế
             </Typography.Title>
             <Typography.Paragraph style={{ color: BRAND.textMuted, fontSize: 15, maxWidth: 420, marginBottom: 28 }}>
               Một bảng điều khiển cho người vận hành server.
@@ -99,7 +100,7 @@ export function LoginPage() {
                     borderRadius: 8,
                   }}
                 >
-                  <span style={{ color: BRAND.primary, fontSize: 18, lineHeight: '22px' }} aria-hidden>
+                  <span style={{ color: f.tone, fontSize: 18, lineHeight: '22px' }} aria-hidden>
                     {f.icon}
                   </span>
                   <div>

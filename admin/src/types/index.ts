@@ -1,6 +1,8 @@
 // Kiểu khớp JSON của API quản trị (game-server/crates/admin/src/*.rs, camelCase như ola).
 // Tài liệu đầy đủ: game-server/docs/admin-openapi.json, Swagger UI ở /swagger của cổng quản trị.
 
+import type { Restored } from "./alerts";
+
 /** Mọi response bọc dạng này; `api/http.ts` bóc `data` ra trước khi tới services. */
 export interface ApiResponse<T> {
   success: boolean;
@@ -100,6 +102,8 @@ export interface Line {
   plus: number;
   /** Dòng tính bằng % (thú cưng): hiện "Sinh lực 3%". */
   pct?: boolean;
+  /** Dòng thêm của Khai Linh (thú cưng). */
+  spirit?: boolean;
 }
 
 export interface Item {
@@ -117,6 +121,22 @@ export interface Item {
   qualityName: string;
   roll: number;
   lines: Line[];
+  /** Loại món như `GET /items`: Trang bị, Đá, Bùa, Dùng được, Khác. */
+  kind: string;
+  /** Ô mặc (`EQUIP_SLOTS`); `null` với món không phải trang bị. */
+  equipSlot: number | null;
+  /** Cấp cần để mặc; 0 với món không phải trang bị. */
+  level: number;
+  /** Chỉ cho nam (0) hay nữ (1); `null` là cả hai. */
+  gender: number | null;
+  /** Số lần Khai Linh của thú cưng; `null` với món khác. */
+  spiritLevel: number | null;
+  /** Trang bị cùng hệ với nhân vật (chỉ túi và đồ đang mặc của một nhân vật). */
+  elementMatch: boolean;
+  /** % thưởng đúng hệ theo phẩm chất; 0 khi không đúng hệ. */
+  matchPercent: number;
+  /** Món đang mặc nằm trong bộ cùng hệ đang chạy. */
+  setActive: boolean;
 }
 
 export interface Character {
@@ -532,7 +552,8 @@ export type ConfigKey =
   | "gear"
   | "level_mail"
   | "level_exp"
-  | "market";
+  | "market"
+  | "alerts";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -730,7 +751,12 @@ export interface ItemLog {
   roll: number;
   quality: number;
   plus: number;
+  /** Hệ, cờ khoá của món; null ở dòng ghi trước migration 0046. */
+  element: number | null;
+  locked: boolean | null;
   balanceAfter: number;
+  /** Dòng mất đồ đã hoàn (docs/rules/admin.md#hoàn-đồ). */
+  restored: Restored | null;
 }
 
 export interface Recorder {
@@ -771,6 +797,186 @@ export interface DropStats {
   byBand: GroupStats[];
   byMob: GroupStats[];
   recorder: Recorder;
+}
+
+// Lịch sử đập, mở (GET /players/{id}/actions, /actions, /stats/actions), đăng nhập (/logins, /players/{id}/logins,
+// /logins/ips), Nhật ký nhân vật (/players/{id}/journal), nhãn (/history/labels).
+export type ActionKind =
+  | "upgrade"
+  | "fuse"
+  | "split"
+  | "transmute"
+  | "reelement"
+  | "ring_merge"
+  | "spirit_open"
+  | "spirit_wash"
+  | "spirit_release"
+  | "open"
+  | "craft"
+  | "lucky";
+
+export type ActionResult = "success" | "fail" | "downgrade";
+
+export interface ActionItem {
+  item: number;
+  name: string;
+  qty: number;
+  plus: number;
+  quality: number;
+}
+
+export interface ActionLog {
+  id: number;
+  at: number;
+  characterId: number;
+  /** Rỗng khi nhân vật không còn. */
+  characterName: string;
+  kind: ActionKind;
+  kindName: string;
+  result: ActionResult;
+  resultName: string;
+  /** Món làm (0: công thức ra trang bị ngẫu nhiên mà thất bại). */
+  item: number;
+  itemName: string;
+  slot: number | null;
+  quality: number;
+  elementBefore: number;
+  elementAfter: number;
+  plusBefore: number;
+  plusAfter: number;
+  /** % thành công thật đã dùng; null khi việc không bốc tỉ lệ (mở, Lật hình). */
+  rate: number | null;
+  /** Số đã bốc 0..100 (thành công khi nhỏ hơn `rate`). */
+  roll: number | null;
+  xu: number;
+  xuKhoa: number;
+  luong: number;
+  materials: ActionItem[];
+  received: ActionItem[];
+  recipe: number | null;
+  recipeName: string | null;
+  /** Dòng không thành công đã hoàn. */
+  restored: Restored | null;
+}
+
+export interface ActionFilter {
+  kind?: string;
+  result?: string;
+  characterId?: number;
+  name?: string;
+  item?: number;
+  minPlus?: number;
+  from?: number;
+  to?: number;
+}
+
+export interface ActionGroup {
+  kind: ActionKind;
+  kindName: string;
+  /** Cấp + đích (Nâng cấp); null với việc khác. */
+  plus: number | null;
+  count: number;
+  success: number;
+  downgraded: number;
+  /** % thành công thật trên mọi dòng. */
+  actual: number;
+  rated: number;
+  ratedActual: number | null;
+  /** Trung bình % đã dùng. */
+  configured: number | null;
+  low: number | null;
+  high: number | null;
+  ok: boolean;
+  xu: number;
+  xuKhoa: number;
+  luong: number;
+}
+
+export interface ActionStats {
+  days: number;
+  since: number;
+  total: number;
+  groups: ActionGroup[];
+  recorder: Recorder;
+}
+
+export type LoginResult = "ok" | "register" | "empty" | "wrong" | "locked" | "server_error" | "old_client" | "bad_protocol";
+export type SessionEnd = "quit" | "disconnected" | "timeout" | "idle" | "refused" | "kicked" | "relogin";
+
+export interface LoginLog {
+  id: number;
+  at: number;
+  /** Rỗng: Hello bị từ chối (chưa có tài khoản). */
+  username: string;
+  channel: "game" | "web";
+  channelName: string;
+  result: LoginResult;
+  resultName: string;
+  ip: string;
+  protocol: number | null;
+  characterId: number | null;
+  characterName: string | null;
+  enteredAt: number | null;
+  endedAt: number | null;
+  durationMs: number | null;
+  endReason: SessionEnd | null;
+  endReasonName: string | null;
+  endNote: string | null;
+}
+
+export interface LoginFilter {
+  q?: string;
+  username?: string;
+  ip?: string;
+  result?: string;
+  channel?: string;
+  from?: number;
+  to?: number;
+}
+
+export interface SharedIps {
+  username: string;
+  days: number;
+  since: number;
+  ips: { ip: string; others: number; accounts: { username: string; count: number; lastAt: number }[] }[];
+}
+
+export type JournalKind =
+  | "level"
+  | "exp"
+  | "quest_accept"
+  | "quest_done"
+  | "quest_remove"
+  | "daily_accept"
+  | "daily_done"
+  | "daily_cancel"
+  | "points"
+  | "points_reset"
+  | "skill"
+  | "skill_reset";
+
+export interface JournalLog {
+  id: number;
+  at: number;
+  kind: JournalKind;
+  kindName: string;
+  source: string;
+  /** JSON theo `kind` (docs/rules/admin.md#nhật-ký-nhân-vật), thêm `questName`, `skillName`. */
+  detail: Record<string, unknown>;
+}
+
+export interface Label {
+  code: string;
+  name: string;
+}
+
+export interface HistoryLabels {
+  actionKinds: Label[];
+  actionResults: Label[];
+  loginResults: Label[];
+  loginChannels: Label[];
+  sessionEnds: Label[];
+  journalKinds: Label[];
 }
 
 export interface CurveRow {

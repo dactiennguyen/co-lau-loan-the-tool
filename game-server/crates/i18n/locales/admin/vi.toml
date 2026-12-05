@@ -103,6 +103,8 @@ no_tab = "Không có tab %{tab}"
 no_source = "Không có nguồn %{source}"
 days_range = "Số ngày cần 1–%{max}"
 bad_mob_list = "mobs: mã quái cách nhau dấu phẩy"
+bad_currency = "currency cần xu, xuKhoa hay luong (đã gửi %{value})"
+stat_range = "%{field} cần %{min}–%{max}"
 # Boss, sự kiện, mô phỏng
 no_boss = "Không có boss ở spawn %{spawn}"
 boss_open = "Boss đang mở rồi"
@@ -131,6 +133,24 @@ field_too_long = "%{field} dài quá (tối đa %{max} ký tự)"
 from_before_to = "from phải trước to"
 seller_too_long = "Tên người bán dài quá (tối đa %{max} ký tự)"
 price_order = "Giá từ phải ≤ giá tới"
+# Lịch sử đập mở, đăng nhập, nhật ký
+bad_filter = "%{field} không có: %{value} (%{options})"
+need_username = "Cần tên tài khoản (username)"
+# Hoàn đồ
+restore_source = "source không có: %{value} (item, action)"
+no_item_row = "Không có dòng lịch sử đồ %{id} của nhân vật này"
+no_action_row = "Không có dòng đập, mở %{id} của nhân vật này"
+restore_gain = "Dòng này là nhận đồ, không có gì để hoàn"
+restore_succeeded = "Việc này thành công, không có gì để hoàn"
+restore_use_action = "Mất đồ do đập, mở, chế tạo, lật thẻ: hoàn ở tab Đập, mở (hoàn cả việc đó một lần)"
+restore_nothing = "Không có món hay tiền nào để hoàn"
+restore_no_item = "Món %{id} không còn trong dữ liệu"
+restore_too_many = "Cần hơn %{max} món trong một thư; hoàn bằng Gửi thư"
+need_restore_reason = "Cần lý do hoàn"
+restore_done = "Dòng này đã hoàn lúc %{at} (%{actor})"
+# Cảnh báo bất thường
+no_alert = "Không có cảnh báo %{id}"
+alert_patch_empty = "Cần trạng thái hay ghi chú"
 
 [admin.text]
 mob_number = "Quái #%{id}"
@@ -140,6 +160,8 @@ level_band = "Cấp %{lo}–%{hi}"
 quest_awaiting_reward = "Xong các bước, chờ nhận thưởng"
 restored = "Quay lại phiên bản %{id}"
 batch = "Lô"
+restore_title = "Hoàn trả vật phẩm"
+restore_body = "Quản trị viên hoàn lại đồ bạn đã mất lúc %{when}. Lý do: %{reason}"
 
 [admin.text.config]
 drop_bands = "Đồ rơi theo cấp quái"
@@ -166,6 +188,63 @@ gear = "Trang bị"
 level_mail = "Quà lên cấp"
 level_exp = "Bảng EXP lên cấp"
 market = "Chợ trời"
+alerts = "Cảnh báo bất thường"
+
+[admin.text.action_kind]
+upgrade = "Nâng cấp"
+fuse = "Luyện đá"
+split = "Tách đá"
+transmute = "Chuyển hoá"
+reelement = "Đổi hệ"
+ring_merge = "Ghép Nhẫn Luyện Ngục"
+spirit_open = "Khai Linh"
+spirit_wash = "Tẩy Linh"
+spirit_release = "Phóng sinh"
+open = "Đập, mở"
+craft = "Chế tạo"
+lucky = "Lật hình"
+
+[admin.text.action_result]
+success = "Thành công"
+fail = "Thất bại"
+downgrade = "Thất bại, tụt cấp"
+
+[admin.text.login_channel]
+game = "Game"
+web = "Web"
+
+[admin.text.login_result]
+ok = "Thành công"
+register = "Đăng ký (vào luôn)"
+empty = "Thiếu tên hay mật khẩu"
+wrong = "Sai tên hay mật khẩu"
+locked = "Tài khoản đang khoá"
+server_error = "Lỗi máy chủ"
+old_client = "Bản game cũ"
+bad_protocol = "Giao thức lạ"
+
+[admin.text.session_end]
+quit = "Thoát"
+disconnected = "Mất kết nối"
+timeout = "Client không đọc"
+idle = "Không hoạt động quá lâu"
+refused = "Server từ chối"
+kicked = "Bị đẩy ra"
+relogin = "Đăng nhập lại"
+
+[admin.text.journal_kind]
+level = "Đổi cấp"
+exp = "EXP ngoài trận"
+quest_accept = "Nhận nhiệm vụ"
+quest_done = "Xong nhiệm vụ"
+quest_remove = "Bỏ nhiệm vụ"
+daily_accept = "Nhận nhiệm vụ ngày"
+daily_done = "Xong nhiệm vụ ngày"
+daily_cancel = "Huỷ nhiệm vụ ngày"
+points = "Cộng điểm tiềm năng"
+points_reset = "Tẩy điểm tiềm năng"
+skill = "Học kỹ năng"
+skill_reset = "Tẩy điểm kỹ năng"
 
 [admin.text.kind]
 money = "Tiền"
@@ -174,3 +253,20 @@ stone = "Đá"
 charm = "Bùa"
 usable = "Dùng được"
 other = "Khác"
+
+[admin.text.alert_rule]
+money = "Lãi tiền bất thường"
+transfer = "Nhận tiền qua chợ, thư"
+exp_rate = "EXP mỗi giờ quá cao"
+lucky = "May mắn bất thường"
+same_ip = "Cùng IP giao dịch"
+
+[admin.text.severity]
+low = "Thấp"
+medium = "Vừa"
+high = "Cao"
+
+[admin.text.alert_status]
+new = "Mới"
+seen = "Đã xem"
+ignored = "Bỏ qua"

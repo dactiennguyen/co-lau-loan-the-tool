@@ -1,4 +1,4 @@
-//! Chợ trời của `MemoryStore`: chỉ giữ món đang bán.
+//! Chợ trời của `MemoryStore`: món đang bán, và món đã đóng (bán, thu hồi, hết hạn, gỡ) cho thống kê giá.
 
 use game_core::action::{CommonError, Translate};
 use game_core::data::Catalog;
@@ -13,11 +13,35 @@ use crate::{BoxFuture, MarketStore, Store, StoreError};
 pub struct MemoryMarket {
     last_id: u64,
     pub(crate) open: Vec<Listing>,
+    /// Như dòng `status` ≠ 0 của `market_listings`.
+    pub(crate) closed: Vec<Closed>,
 }
+
+/// Tin đã đóng: `status` 1 đã bán, 2 thu hồi, 3 hết hạn, 4 quản trị viên gỡ (như migration 0014, 0018).
+pub(crate) struct Closed {
+    pub(crate) listing: Listing,
+    pub(crate) status: u8,
+    pub(crate) buyer: Option<i64>,
+    pub(crate) at: u64,
+}
+
+pub(crate) const SOLD: u8 = 1;
+const CANCELLED: u8 = 2;
+const EXPIRED: u8 = 3;
+pub(crate) const REMOVED: u8 = 4;
 
 impl MemoryMarket {
     fn find(&self, id: u64) -> Option<usize> {
         self.open.iter().position(|l| l.id == id)
+    }
+
+    pub(crate) fn close(&mut self, listing: Listing, status: u8, buyer: Option<i64>, at: u64) {
+        self.closed.push(Closed {
+            listing,
+            status,
+            buyer,
+            at,
+        });
     }
 }
 
@@ -139,6 +163,7 @@ impl MarketStore for MemoryStore {
             let bag_before = bag.clone();
             let note = buy(cat, buyer, c, bag, &l, now, text)?;
             m.open.remove(i);
+            m.close(l.clone(), SOLD, Some(buyer), now);
             let sent = self.mail.lock().unwrap().insert(l.seller_id, note, now);
             Ok(Trade {
                 mail: sent.map(|s| (l.seller_id, s)),
@@ -161,6 +186,7 @@ impl MarketStore for MemoryStore {
         Box::pin(self.trade(seller, move |c, bag, m| {
             let i = m.find(id).filter(|&i| m.open[i].seller_id == seller);
             let l = m.open.remove(i.ok_or(MarketError::Gone)?);
+            m.close(l.clone(), CANCELLED, None, now);
             let bag_before = bag.clone();
             let back = cancel(cat, bag, game_core::items::capacity(c), &l, text);
             let sent = back.and_then(|note| self.mail.lock().unwrap().insert(seller, note, now));
@@ -205,6 +231,9 @@ impl MarketStore for MemoryStore {
         let (gone, open): (Vec<Listing>, Vec<Listing>) =
             m.open.drain(..).partition(|l| l.expired(now));
         m.open = open;
+        for l in &gone {
+            m.close(l.clone(), EXPIRED, None, now);
+        }
         let mut book = self.mail.lock().unwrap();
         let sent: Vec<(i64, Mail)> = gone
             .iter()

@@ -11,6 +11,7 @@ pub use messages::{LuckyError, LuckyNotice, LuckyRow};
 
 use crate::action::{GameError, List, Name, Notice, Outcome};
 use crate::data::Catalog;
+use crate::history::{Action, ActionItem, ActionKind};
 use crate::items::{self, Grant};
 use crate::model::{Player, Welfare};
 use crate::rng::Rng;
@@ -42,6 +43,25 @@ pub struct Flipped {
     pub rewards: Vec<Card>,
     /// `LuckyNotice::Received`; server dịch khi ghi gói.
     pub text: Notice,
+}
+
+impl Flipped {
+    /// Dòng Lịch sử đập, mở của cả lần bấm: tốn một vé mỗi lượt đã lật, nhận quà của các lượt (gộp theo món).
+    pub fn action(&self, cat: &Catalog) -> Action {
+        let ticket = cat.lucky_flip.ticket;
+        let mut received: Vec<ActionItem> = Vec::new();
+        for c in &self.rewards {
+            match received.iter_mut().find(|r| r.item == c.item) {
+                Some(r) => r.qty = r.qty.saturating_add(c.qty),
+                None => received.push(ActionItem::plain(c.item, c.qty)),
+            }
+        }
+        Action {
+            materials: vec![ActionItem::plain(ticket, self.rewards.len() as u32)],
+            received,
+            ..Action::new(ActionKind::Lucky, ticket)
+        }
+    }
 }
 
 fn short(cat: &Catalog, need: u32) -> LuckyError {

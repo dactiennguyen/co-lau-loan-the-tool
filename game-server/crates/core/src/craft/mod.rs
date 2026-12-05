@@ -9,6 +9,7 @@ pub use messages::{CraftError, CraftNotice};
 use crate::action::{GameError, Outcome};
 use crate::common::Quality;
 use crate::data::Catalog;
+use crate::history::{Action, ActionItem, ActionKind, ActionResult, Spent};
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
 use crate::rng::Rng;
@@ -22,6 +23,8 @@ pub struct Crafted {
     pub successes: u16,
     /// Mã các món nhận được, mỗi mã một lần, theo thứ tự nhận.
     pub items: Vec<u32>,
+    /// Dòng Lịch sử đập, mở.
+    pub log: Action,
 }
 
 /// Công thức cần số ngẫu nhiên: tỉ lệ dưới 100% hay ra trang bị ngẫu nhiên.
@@ -146,7 +149,8 @@ pub fn craft(
         _ => return Err(lacking(cat, p, c)),
     };
     let mut rng = Rng::new(seed);
-    let ok = rng.below(100) < c.rate as usize;
+    let roll = rng.below(100) as u32;
+    let ok = roll < c.rate as u32;
     let take = if ok || c.fail_lose.is_empty() {
         &c.inputs
     } else {
@@ -168,6 +172,24 @@ pub fn craft(
         times: 1,
         successes: 0,
         items: Vec::new(),
+        log: Action {
+            result: if ok {
+                ActionResult::Success
+            } else {
+                ActionResult::Failed
+            },
+            quality: c.quality,
+            rate: Some(c.rate as u32),
+            // Công thức 100% không bốc (hạt giống 0): không ghi số.
+            roll: random(c).then_some(roll).filter(|_| c.rate < 100),
+            spent: Spent::of(fee, c.xu),
+            materials: take
+                .iter()
+                .map(|&(item, q)| ActionItem::plain(item, q as u32))
+                .collect(),
+            recipe: Some(id),
+            ..Action::new(ActionKind::Craft, c.output.item)
+        },
     };
     if ok {
         let g = match c.output.slot {
@@ -205,6 +227,10 @@ pub fn craft(
         });
         made.successes = 1;
         made.items.push(g.item_id);
+        made.log.item = g.item_id;
+        made.log.quality = g.quality;
+        made.log.element_after = g.element;
+        made.log.received.push(ActionItem::of_grant(&g));
     } else {
         out.notices.push(CraftNotice::Failed {
             recipe: c.name.clone(),

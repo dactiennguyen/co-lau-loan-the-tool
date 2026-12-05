@@ -1,0 +1,788 @@
+//! Cảnh báo bất thường (docs/rules/admin.md#cảnh-báo-bất-thường): luật, ngưỡng (`[alerts]` của world.toml, sửa lúc chạy
+//! bằng khoá cấu hình `alerts`) và cách tính từ số database đã gom. Server quét định kỳ (`game_server::alerts`), mỗi
+//! (luật, nhân vật) một cảnh báo đang mở, lần quét sau cập nhật bằng chứng thay vì thêm dòng.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use strum::EnumIter;
+
+use crate::action::Msg;
+use crate::data::Catalog;
+use crate::history::ActionKind;
+use crate::wallet::{MONEY_LUONG, MONEY_XU, MONEY_XU_KHOA};
+
+/// Một giờ, ms.
+pub const HOUR_MS: u64 = 3_600_000;
+/// Ghi chú của quản trị viên tối đa chừng này ký tự.
+pub const NOTE_MAX: usize = 500;
+/// Quá chừng này lượt thì xác suất đuôi tính xấp xỉ chuẩn thay vì chính xác (`tail_at_least`).
+pub const EXACT_MAX: u64 = 3_000;
+
+/// Luật cảnh báo. Database lưu `code()`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, EnumIter)]
+pub enum AlertRule {
+    /// Lãi Xu, Xu khóa, Lượng trong một giờ hay một ngày quá ngưỡng (không kể quản trị viên, Chợ trời, thư).
+    Money,
+    /// Nhận Xu, Xu khóa, Lượng qua Chợ trời và thư trong một ngày quá ngưỡng.
+    Transfer,
+    /// EXP mỗi giờ gấp nhiều lần người cùng nhóm cấp.
+    ExpRate,
+    /// Tỉ lệ thành công của việc có tỉ lệ (Nâng cấp, Luyện đá…) cao bất thường so với tỉ lệ đã dùng.
+    Lucky,
+    /// Tài khoản cùng IP mua bán, gửi thư cho nhau.
+    SameIp,
+}
+
+impl AlertRule {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Money => "money",
+            Self::Transfer => "transfer",
+            Self::ExpRate => "exp_rate",
+            Self::Lucky => "lucky",
+            Self::SameIp => "same_ip",
+        }
+    }
+
+    pub fn from_code(s: &str) -> Option<Self> {
+        Self::all().find(|r| r.code() == s)
+    }
+
+    pub fn all() -> impl Iterator<Item = Self> + Clone {
+        <Self as strum::IntoEnumIterator>::iter()
+    }
+
+    /// Khoảng mà bằng chứng của luật trải ra: cảnh báo đã bỏ qua còn được cập nhật (không mở cảnh báo mới) chừng này
+    /// sau lần thấy cuối, vì lần quét sau vẫn thấy đúng những dòng đó.
+    pub fn span_ms(self, r: &AlertRules) -> u64 {
+        match self {
+            Self::Money | Self::Transfer => 24 * HOUR_MS,
+            Self::ExpRate => r.exp_window_minutes as u64 * 60_000,
+            Self::Lucky => r.lucky_window_hours as u64 * HOUR_MS,
+            Self::SameIp => r.same_ip_window_hours as u64 * HOUR_MS,
+        }
+    }
+}
+
+impl Msg for AlertRule {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Money => "admin.text.alert_rule.money",
+            Self::Transfer => "admin.text.alert_rule.transfer",
+            Self::ExpRate => "admin.text.alert_rule.exp_rate",
+            Self::Lucky => "admin.text.alert_rule.lucky",
+            Self::SameIp => "admin.text.alert_rule.same_ip",
+        }
+    }
+}
+
+/// Mức. Database lưu `level()` (1–3) để sắp xếp.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, EnumIter)]
+pub enum Severity {
+    Low,
+    Medium,
+    High,
+}
+
+impl Severity {
+    pub fn level(self) -> u8 {
+        match self {
+            Self::Low => 1,
+            Self::Medium => 2,
+            Self::High => 3,
+        }
+    }
+
+    pub fn from_level(v: u8) -> Self {
+        match v {
+            0 | 1 => Self::Low,
+            2 => Self::Medium,
+            _ => Self::High,
+        }
+    }
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+        }
+    }
+
+    pub fn from_code(s: &str) -> Option<Self> {
+        Self::all().find(|r| r.code() == s)
+    }
+
+    pub fn all() -> impl Iterator<Item = Self> + Clone {
+        <Self as strum::IntoEnumIterator>::iter()
+    }
+}
+
+impl Msg for Severity {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Low => "admin.text.severity.low",
+            Self::Medium => "admin.text.severity.medium",
+            Self::High => "admin.text.severity.high",
+        }
+    }
+}
+
+/// Trạng thái quản trị viên đặt. Database lưu `code()`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, EnumIter)]
+pub enum AlertStatus {
+    /// Mới (chưa ai xem), hay đã xem mà lần quét sau thấy mức cao hơn.
+    New,
+    Seen,
+    /// Bỏ qua: lần quét sau vẫn cập nhật bằng chứng nhưng không đổi trạng thái, không tính vào số mới.
+    Ignored,
+}
+
+impl AlertStatus {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::New => "new",
+            Self::Seen => "seen",
+            Self::Ignored => "ignored",
+        }
+    }
+
+    pub fn from_code(s: &str) -> Option<Self> {
+        Self::all().find(|r| r.code() == s)
+    }
+
+    pub fn all() -> impl Iterator<Item = Self> + Clone {
+        <Self as strum::IntoEnumIterator>::iter()
+    }
+}
+
+impl Msg for AlertStatus {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::New => "admin.text.alert_status.new",
+            Self::Seen => "admin.text.alert_status.seen",
+            Self::Ignored => "admin.text.alert_status.ignored",
+        }
+    }
+}
+
+/// `[alerts]` của world.toml. Ngưỡng 0 là tắt kiểm đó. Mặc định là số project đặt (không có trong game gốc).
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct AlertRules {
+    /// Tắt thì task không quét (vẫn bấm Quét ngay được).
+    pub enabled: bool,
+    /// Task quét mỗi chừng này phút (1–1440).
+    pub scan_minutes: u32,
+    /// Vượt ngưỡng từ chừng này lần trở lên thì mức tăng một bậc.
+    pub high_multiple: f64,
+    /// Lãi trong 1 giờ / 24 giờ, không kể nguồn `admin`, `market`, `mail`, `mail_send`.
+    pub xu_hour: u64,
+    pub xu_day: u64,
+    pub xu_khoa_hour: u64,
+    pub xu_khoa_day: u64,
+    pub luong_hour: u64,
+    pub luong_day: u64,
+    /// Nhận qua Chợ trời và thư (`market`, `mail`, `mail_send`) trong 24 giờ.
+    pub transfer_xu_day: u64,
+    pub transfer_xu_khoa_day: u64,
+    pub transfer_luong_day: u64,
+    /// EXP (trận thắng và EXP ngoài trận, không kể quản trị viên) trong chừng này phút gần nhất (10–1440).
+    pub exp_window_minutes: u32,
+    /// So với phân vị này (50–99) của người khác cùng nhóm cấp.
+    pub exp_percentile: u32,
+    /// Gấp chừng này lần phân vị thì báo.
+    pub exp_multiple: f64,
+    /// Cần ít nhất chừng này người khác trong nhóm cấp mới so.
+    pub exp_min_sample: u32,
+    /// Nhóm cấp rộng chừng này cấp (cấp 1–5, 6–10… với 5).
+    pub exp_level_band: u32,
+    /// Ít hơn chừng này EXP trong khoảng thì không xét.
+    pub exp_min: u64,
+    /// Việc có tỉ lệ (1–99%) trong chừng này giờ gần nhất.
+    pub lucky_window_hours: u32,
+    /// Cần ít nhất chừng này lần.
+    pub lucky_min_rows: u32,
+    /// Báo khi xác suất được từng ấy lần thành công trở lên (theo tỉ lệ đã dùng) nhỏ hơn số này.
+    pub lucky_max_p: f64,
+    /// Mua bán, gửi thư trong chừng này giờ gần nhất, giữa tài khoản đã đăng nhập cùng IP trong cùng khoảng.
+    pub same_ip_window_hours: u32,
+    /// Ít nhất chừng này lần mua bán, gửi thư giữa hai người.
+    pub same_ip_min_trades: u32,
+    /// IP không tính (máy chung, proxy).
+    pub same_ip_ignore: Vec<String>,
+}
+
+impl Default for AlertRules {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            scan_minutes: 10,
+            high_multiple: 3.0,
+            xu_hour: 5_000_000,
+            xu_day: 30_000_000,
+            xu_khoa_hour: 2_000_000,
+            xu_khoa_day: 10_000_000,
+            luong_hour: 1_000,
+            luong_day: 5_000,
+            transfer_xu_day: 20_000_000,
+            transfer_xu_khoa_day: 10_000_000,
+            transfer_luong_day: 5_000,
+            exp_window_minutes: 60,
+            exp_percentile: 95,
+            exp_multiple: 3.0,
+            exp_min_sample: 10,
+            exp_level_band: 5,
+            exp_min: 1_000,
+            lucky_window_hours: 168,
+            lucky_min_rows: 20,
+            lucky_max_p: 1e-4,
+            same_ip_window_hours: 72,
+            same_ip_min_trades: 1,
+            same_ip_ignore: Vec::new(),
+        }
+    }
+}
+
+impl AlertRules {
+    /// (món tiền, tên ngắn, ngưỡng 1 giờ, ngưỡng 24 giờ, ngưỡng chuyển 24 giờ).
+    fn money(&self) -> [(u32, &'static str, u64, u64, u64); 3] {
+        [
+            (
+                MONEY_XU,
+                "xu",
+                self.xu_hour,
+                self.xu_day,
+                self.transfer_xu_day,
+            ),
+            (
+                MONEY_XU_KHOA,
+                "xuKhoa",
+                self.xu_khoa_hour,
+                self.xu_khoa_day,
+                self.transfer_xu_khoa_day,
+            ),
+            (
+                MONEY_LUONG,
+                "luong",
+                self.luong_hour,
+                self.luong_day,
+                self.transfer_luong_day,
+            ),
+        ]
+    }
+}
+
+pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
+    let r = &cat.alerts;
+    if !(1..=1440).contains(&r.scan_minutes) {
+        out.push("alerts: scan_minutes cần 1–1440".into());
+    }
+    if !(r.high_multiple.is_finite() && r.high_multiple >= 1.0) {
+        out.push("alerts: high_multiple cần ≥ 1".into());
+    }
+    if !(10..=1440).contains(&r.exp_window_minutes) {
+        out.push("alerts: exp_window_minutes cần 10–1440".into());
+    }
+    if !(50..=99).contains(&r.exp_percentile) {
+        out.push("alerts: exp_percentile cần 50–99".into());
+    }
+    if !(r.exp_multiple.is_finite() && r.exp_multiple >= 1.0) {
+        out.push("alerts: exp_multiple cần ≥ 1".into());
+    }
+    if r.exp_min_sample == 0 {
+        out.push("alerts: exp_min_sample cần ≥ 1".into());
+    }
+    if r.exp_level_band == 0 {
+        out.push("alerts: exp_level_band cần ≥ 1".into());
+    }
+    // Lịch sử chỉ giữ GAME_LOG_DAYS ngày (mặc định 60); quá 90 ngày thì quét đọc cả bảng mà không có thêm dòng.
+    if !(1..=2160).contains(&r.lucky_window_hours) {
+        out.push("alerts: lucky_window_hours cần 1–2160".into());
+    }
+    if r.lucky_min_rows == 0 {
+        out.push("alerts: lucky_min_rows cần ≥ 1".into());
+    }
+    if !(r.lucky_max_p > 0.0 && r.lucky_max_p < 1.0) {
+        out.push("alerts: lucky_max_p cần trong (0, 1)".into());
+    }
+    if !(1..=2160).contains(&r.same_ip_window_hours) {
+        out.push("alerts: same_ip_window_hours cần 1–2160".into());
+    }
+    if r.same_ip_min_trades == 0 {
+        out.push("alerts: same_ip_min_trades cần ≥ 1".into());
+    }
+    if r.same_ip_ignore.iter().any(|ip| ip.trim().is_empty()) {
+        out.push("alerts: same_ip_ignore có IP rỗng".into());
+    }
+}
+
+// ---------- Số database gom sẵn ----------
+
+/// Tổng được trừ mất của một loại tiền theo nguồn, trong 1 giờ và 24 giờ gần nhất (`item_log`, không có nguồn `admin`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MoneyNet {
+    pub character_id: i64,
+    /// 40 Xu, 41 Xu khóa, 42 Lượng.
+    pub item_id: u32,
+    pub source: String,
+    pub hour: i64,
+    pub day: i64,
+}
+
+/// EXP nhận được trong khoảng (trận thắng + EXP ngoài trận, không kể quản trị viên) và cấp hiện tại.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExpGain {
+    pub character_id: i64,
+    pub level: u16,
+    pub exp: i64,
+}
+
+/// Số lần làm một việc có tỉ lệ `rate` (1–99%) và số lần thành công.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RatedGroup {
+    pub character_id: i64,
+    pub kind: ActionKind,
+    pub rate: u32,
+    pub rows: u64,
+    pub successes: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum TradeVia {
+    /// Tin Chợ trời đã bán: `from` người bán, `to` người mua.
+    Market,
+    /// Thư người chơi gửi: `from` người gửi, `to` người nhận.
+    Mail,
+}
+
+/// Mua bán, thư giữa hai nhân vật có tài khoản đã đăng nhập cùng IP (gom theo cặp, cách).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IpTrade {
+    pub from: i64,
+    pub from_name: String,
+    pub to: i64,
+    pub to_name: String,
+    pub via: TradeVia,
+    pub count: u64,
+    /// Tổng giá (Chợ trời).
+    pub xu: u64,
+    /// Tổng số món (thư).
+    pub items: u64,
+    /// IP chung (đã bỏ `same_ip_ignore`), theo thứ tự chữ.
+    pub ips: Vec<String>,
+    pub last_at: u64,
+}
+
+/// Một (luật, nhân vật) vừa thấy.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Found {
+    pub rule: AlertRule,
+    pub character_id: i64,
+    pub severity: Severity,
+    pub evidence: Value,
+}
+
+/// Một cảnh báo đã lưu.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Alert {
+    pub id: u64,
+    pub rule: AlertRule,
+    pub character_id: i64,
+    /// Tên nhân vật lúc đọc (rỗng khi đã xoá).
+    pub name: String,
+    pub severity: Severity,
+    pub status: AlertStatus,
+    pub evidence: Value,
+    pub first_seen: u64,
+    pub last_seen: u64,
+    /// Số lần quét thấy.
+    pub hits: u32,
+    pub note: String,
+    pub updated_by: Option<String>,
+    pub updated_at: Option<u64>,
+}
+
+/// Lần quét sau thấy lại (luật, nhân vật) của cảnh báo `a`: cập nhật cảnh báo đó (`true`) hay mở cảnh báo mới (`false`).
+/// Mới, đã xem: luôn cập nhật (mỗi cặp một cảnh báo đang mở). Bỏ qua: cập nhật khi lần thấy cuối còn trong `span_ms`
+/// (cùng những dòng bằng chứng), quá thì là lần mới.
+pub fn continues(a_status: AlertStatus, a_last_seen: u64, now: u64, span_ms: u64) -> bool {
+    match a_status {
+        AlertStatus::New | AlertStatus::Seen => true,
+        AlertStatus::Ignored => now.saturating_sub(a_last_seen) <= span_ms,
+    }
+}
+
+/// Trạng thái sau khi cập nhật: đã xem mà mức tăng thì về Mới; bỏ qua giữ nguyên.
+pub fn status_after(status: AlertStatus, before: Severity, after: Severity) -> AlertStatus {
+    match status {
+        AlertStatus::Seen if after > before => AlertStatus::New,
+        s => s,
+    }
+}
+
+fn bump(ratio: f64, high_multiple: f64, base: Severity) -> Severity {
+    if ratio >= high_multiple {
+        match base {
+            Severity::Low => Severity::Medium,
+            _ => Severity::High,
+        }
+    } else {
+        base
+    }
+}
+
+fn currency_of(item: u32) -> &'static str {
+    match item {
+        MONEY_XU => "xu",
+        MONEY_XU_KHOA => "xuKhoa",
+        _ => "luong",
+    }
+}
+
+/// Nguồn chuyển giữa người chơi (luật Chuyển tiền); `admin` không vào luật nào.
+pub fn is_transfer(source: &str) -> bool {
+    matches!(source, "market" | "mail" | "mail_send")
+}
+
+/// Lãi tiền (`Money`) và nhận qua Chợ trời, thư (`Transfer`).
+pub fn money(r: &AlertRules, rows: &[MoneyNet]) -> Vec<Found> {
+    // (nhân vật, chuyển?) → món tiền → (giờ, ngày, theo nguồn)
+    type Sums = BTreeMap<u32, (i64, i64, Vec<(String, i64, i64)>)>;
+    let mut by: BTreeMap<(i64, bool), Sums> = BTreeMap::new();
+    for m in rows.iter().filter(|m| m.source != "admin") {
+        let e = by
+            .entry((m.character_id, is_transfer(&m.source)))
+            .or_default()
+            .entry(m.item_id)
+            .or_default();
+        e.0 += m.hour;
+        e.1 += m.day;
+        e.2.push((m.source.clone(), m.hour, m.day));
+    }
+    let mut out = Vec::new();
+    for ((character_id, transfer), sums) in by {
+        let mut windows = Vec::new();
+        let mut sources = Vec::new();
+        let mut ratio: f64 = 0.0;
+        for (item, cur, hour_limit, day_limit, transfer_limit) in r.money() {
+            let Some((hour, day, by_source)) = sums.get(&item) else {
+                continue;
+            };
+            let checks: Vec<(u64, i64, u64)> = if transfer {
+                vec![(24, *day, transfer_limit)]
+            } else {
+                vec![(1, *hour, hour_limit), (24, *day, day_limit)]
+            };
+            let mut hit = false;
+            for (hours, net, limit) in checks {
+                if limit > 0 && net > 0 && net as u64 >= limit {
+                    hit = true;
+                    ratio = ratio.max(net as f64 / limit as f64);
+                    windows.push(json!({
+                        "currency": cur, "item": item, "hours": hours, "net": net, "limit": limit,
+                    }));
+                }
+            }
+            if hit {
+                let mut list = by_source.clone();
+                list.sort_by_key(|(s, _, d)| (std::cmp::Reverse(*d), s.clone()));
+                for (source, h, d) in list {
+                    sources.push(json!({
+                        "currency": currency_of(item), "source": source, "hour": h, "day": d,
+                    }));
+                }
+            }
+        }
+        if windows.is_empty() {
+            continue;
+        }
+        let (rule, base) = if transfer {
+            (AlertRule::Transfer, Severity::Low)
+        } else {
+            (AlertRule::Money, Severity::Medium)
+        };
+        out.push(Found {
+            rule,
+            character_id,
+            severity: bump(ratio, r.high_multiple, base),
+            evidence: json!({ "windows": windows, "sources": sources }),
+        });
+    }
+    out
+}
+
+/// Phân vị `pct` (nearest-rank) của `v` đã sắp tăng dần; `v` rỗng thì 0.
+pub fn percentile(v: &[i64], pct: u32) -> i64 {
+    if v.is_empty() {
+        return 0;
+    }
+    let rank = ((pct as f64 / 100.0) * v.len() as f64).ceil() as usize;
+    v[rank.clamp(1, v.len()) - 1]
+}
+
+/// EXP mỗi giờ gấp `exp_multiple` lần phân vị `exp_percentile` của **những người khác** cùng nhóm cấp (bỏ chính người
+/// đó, nên một người vượt hẳn không tự kéo phân vị lên), khi nhóm có ít nhất `exp_min_sample` người khác.
+pub fn exp_rate(r: &AlertRules, rows: &[ExpGain]) -> Vec<Found> {
+    let band = r.exp_level_band.max(1) as u16;
+    let mut groups: BTreeMap<u16, Vec<&ExpGain>> = BTreeMap::new();
+    for g in rows.iter().filter(|g| g.exp > 0) {
+        groups
+            .entry(g.level.saturating_sub(1) / band)
+            .or_default()
+            .push(g);
+    }
+    let hours = r.exp_window_minutes.max(1) as f64 / 60.0;
+    let mut out = Vec::new();
+    for (b, list) in groups {
+        let mut sorted: Vec<i64> = list.iter().map(|g| g.exp).collect();
+        sorted.sort_unstable();
+        for g in &list {
+            if (g.exp as u64) < r.exp_min || sorted.len() - 1 < r.exp_min_sample as usize {
+                continue;
+            }
+            // Bỏ một bản của chính người đó.
+            let mut others = sorted.clone();
+            if let Ok(i) = others.binary_search(&g.exp) {
+                others.remove(i);
+            }
+            let p = percentile(&others, r.exp_percentile);
+            if p <= 0 {
+                continue;
+            }
+            let ratio = g.exp as f64 / p as f64;
+            if ratio < r.exp_multiple {
+                continue;
+            }
+            let lo = b * band + 1;
+            out.push(Found {
+                rule: AlertRule::ExpRate,
+                character_id: g.character_id,
+                severity: bump(ratio / r.exp_multiple, r.high_multiple, Severity::Medium),
+                evidence: json!({
+                    "windowMinutes": r.exp_window_minutes,
+                    "exp": g.exp,
+                    "perHour": (g.exp as f64 / hours).round() as i64,
+                    "level": g.level,
+                    "levelFrom": lo,
+                    "levelTo": lo + band - 1,
+                    "percentile": r.exp_percentile,
+                    "percentileExp": p,
+                    "ratio": (ratio * 100.0).round() / 100.0,
+                    "multiple": r.exp_multiple,
+                    "sample": others.len(),
+                }),
+            });
+        }
+    }
+    out
+}
+
+/// erfc xấp xỉ (Numerical Recipes `erfcc`, sai số tương đối < 1,2·10⁻⁷).
+fn erfc(x: f64) -> f64 {
+    let z = x.abs();
+    let t = 1.0 / (1.0 + 0.5 * z);
+    let r = t
+        * (-z * z - 1.265_512_23
+            + t * (1.000_023_68
+                + t * (0.374_091_96
+                    + t * (0.096_784_18
+                        + t * (-0.186_288_06
+                            + t * (0.278_868_07
+                                + t * (-1.135_203_98
+                                    + t * (1.488_515_87
+                                        + t * (-0.822_152_23 + t * 0.170_872_77)))))))))
+            .exp();
+    if x >= 0.0 {
+        r
+    } else {
+        2.0 - r
+    }
+}
+
+/// Xác suất được ít nhất `k` lần thành công khi mỗi nhóm `(n, p)` làm `n` lần với tỉ lệ `p` (Poisson-nhị thức). Tới
+/// `EXACT_MAX` lượt tính chính xác (quy hoạch động), nhiều hơn thì xấp xỉ chuẩn có hiệu chỉnh liên tục.
+pub fn tail_at_least(groups: &[(u64, f64)], k: u64) -> f64 {
+    let n: u64 = groups.iter().map(|g| g.0).sum();
+    if k == 0 {
+        return 1.0;
+    }
+    if k > n {
+        return 0.0;
+    }
+    if n <= EXACT_MAX {
+        let mut dp = vec![0.0f64; n as usize + 1];
+        dp[0] = 1.0;
+        let mut done = 0usize;
+        for &(cnt, p) in groups {
+            for _ in 0..cnt {
+                done += 1;
+                for j in (1..=done).rev() {
+                    dp[j] = dp[j] * (1.0 - p) + dp[j - 1] * p;
+                }
+                dp[0] *= 1.0 - p;
+            }
+        }
+        return dp[k as usize..].iter().sum::<f64>().clamp(0.0, 1.0);
+    }
+    let mean: f64 = groups.iter().map(|&(c, p)| c as f64 * p).sum();
+    let var: f64 = groups.iter().map(|&(c, p)| c as f64 * p * (1.0 - p)).sum();
+    if var <= 0.0 {
+        return if (k as f64) <= mean { 1.0 } else { 0.0 };
+    }
+    let z = (k as f64 - 0.5 - mean) / var.sqrt();
+    0.5 * erfc(z / std::f64::consts::SQRT_2)
+}
+
+/// Thành công nhiều bất thường: ít nhất `lucky_min_rows` lần, z ≥ 3 và xác suất được từng ấy lần trở lên nhỏ hơn
+/// `lucky_max_p`. Mức Cao khi xác suất nhỏ hơn `lucky_max_p / 1000`.
+pub fn lucky(r: &AlertRules, rows: &[RatedGroup]) -> Vec<Found> {
+    let mut by: BTreeMap<i64, Vec<&RatedGroup>> = BTreeMap::new();
+    for g in rows
+        .iter()
+        .filter(|g| (1..100).contains(&g.rate) && g.rows > 0)
+    {
+        by.entry(g.character_id).or_default().push(g);
+    }
+    let mut out = Vec::new();
+    for (character_id, list) in by {
+        let n: u64 = list.iter().map(|g| g.rows).sum();
+        if n < r.lucky_min_rows as u64 {
+            continue;
+        }
+        let k: u64 = list.iter().map(|g| g.successes.min(g.rows)).sum();
+        let groups: Vec<(u64, f64)> = list
+            .iter()
+            .map(|g| (g.rows, g.rate as f64 / 100.0))
+            .collect();
+        let mean: f64 = groups.iter().map(|&(c, p)| c as f64 * p).sum();
+        let var: f64 = groups.iter().map(|&(c, p)| c as f64 * p * (1.0 - p)).sum();
+        let z = if var > 0.0 {
+            (k as f64 - mean) / var.sqrt()
+        } else {
+            0.0
+        };
+        if z < 3.0 {
+            continue;
+        }
+        let p = tail_at_least(&groups, k);
+        if p >= r.lucky_max_p {
+            continue;
+        }
+        let mut kinds: BTreeMap<ActionKind, (u64, u64, f64)> = BTreeMap::new();
+        for g in &list {
+            let e = kinds.entry(g.kind).or_default();
+            e.0 += g.rows;
+            e.1 += g.successes.min(g.rows);
+            e.2 += g.rows as f64 * g.rate as f64 / 100.0;
+        }
+        let by_kind: Vec<Value> = kinds
+            .into_iter()
+            .map(|(kind, (rows, successes, expected))| {
+                json!({
+                    "kind": kind.code(), "rows": rows, "successes": successes,
+                    "expected": (expected * 10.0).round() / 10.0,
+                })
+            })
+            .collect();
+        out.push(Found {
+            rule: AlertRule::Lucky,
+            character_id,
+            severity: if p < r.lucky_max_p / 1000.0 {
+                Severity::High
+            } else {
+                Severity::Medium
+            },
+            evidence: json!({
+                "hours": r.lucky_window_hours,
+                "rows": n,
+                "successes": k,
+                "expected": (mean * 10.0).round() / 10.0,
+                "z": (z * 100.0).round() / 100.0,
+                "p": p,
+                "byKind": by_kind,
+            }),
+        });
+    }
+    out
+}
+
+/// Cùng IP mua bán, gửi thư: mỗi bên của cặp một cảnh báo, bằng chứng là các người cùng IP đã giao dịch. Mức Cao khi
+/// tổng từ 5 lần hay tổng giá Chợ trời từ `transfer_xu_day` trở lên.
+pub fn same_ip(r: &AlertRules, rows: &[IpTrade]) -> Vec<Found> {
+    // nhân vật → người kia → (tên, ips, chợ, giá, thư, món, lần cuối)
+    #[derive(Default)]
+    struct P {
+        name: String,
+        ips: Vec<String>,
+        market: u64,
+        market_xu: u64,
+        mails: u64,
+        mail_items: u64,
+        last_at: u64,
+    }
+    let mut by: BTreeMap<i64, BTreeMap<i64, P>> = BTreeMap::new();
+    for t in rows.iter().filter(|t| t.from != t.to) {
+        for (me, other, other_name) in [(t.from, t.to, &t.to_name), (t.to, t.from, &t.from_name)] {
+            let p = by.entry(me).or_default().entry(other).or_default();
+            p.name.clone_from(other_name);
+            for ip in &t.ips {
+                if !p.ips.contains(ip) {
+                    p.ips.push(ip.clone());
+                }
+            }
+            match t.via {
+                TradeVia::Market => {
+                    p.market += t.count;
+                    p.market_xu += t.xu;
+                }
+                TradeVia::Mail => {
+                    p.mails += t.count;
+                    p.mail_items += t.items;
+                }
+            }
+            p.last_at = p.last_at.max(t.last_at);
+        }
+    }
+    let mut out = Vec::new();
+    for (character_id, partners) in by {
+        let partners: Vec<(i64, P)> = partners
+            .into_iter()
+            .filter(|(_, p)| p.market + p.mails >= r.same_ip_min_trades as u64)
+            .collect();
+        if partners.is_empty() {
+            continue;
+        }
+        let trades: u64 = partners.iter().map(|(_, p)| p.market + p.mails).sum();
+        let xu: u64 = partners.iter().map(|(_, p)| p.market_xu).sum();
+        let high = trades >= 5 || (r.transfer_xu_day > 0 && xu >= r.transfer_xu_day);
+        let list: Vec<Value> = partners
+            .into_iter()
+            .map(|(id, mut p)| {
+                p.ips.sort();
+                json!({
+                    "characterId": id, "name": p.name, "ips": p.ips, "market": p.market,
+                    "marketXu": p.market_xu, "mails": p.mails, "mailItems": p.mail_items, "lastAt": p.last_at,
+                })
+            })
+            .collect();
+        out.push(Found {
+            rule: AlertRule::SameIp,
+            character_id,
+            severity: if high {
+                Severity::High
+            } else {
+                Severity::Medium
+            },
+            evidence: json!({
+                "hours": r.same_ip_window_hours, "trades": trades, "marketXu": xu, "partners": list,
+            }),
+        });
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests;

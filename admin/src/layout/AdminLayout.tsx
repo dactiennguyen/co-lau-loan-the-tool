@@ -1,21 +1,27 @@
-import { useState } from 'react'
+import { cloneElement, useState, type CSSProperties, type ReactElement } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { App, Avatar, Badge, Button, Drawer, Dropdown, Grid, Layout, Menu, Space, Tag, Typography } from 'antd'
 import {
+  AlertOutlined,
   AppstoreOutlined,
   AuditOutlined,
   BarChartOutlined,
   BugOutlined,
   ControlOutlined,
+  DollarOutlined,
   ExperimentOutlined,
+  FieldTimeOutlined,
   KeyOutlined,
   LineChartOutlined,
+  LoginOutlined,
   LogoutOutlined,
   MenuOutlined,
   MailOutlined,
   NotificationOutlined,
   SafetyOutlined,
   ShopOutlined,
+  StockOutlined,
+  ThunderboltOutlined,
   TeamOutlined,
   TrophyOutlined,
   UserOutlined,
@@ -24,10 +30,11 @@ import { CONFIG_GROUPS, CONFIG_PAGES } from '@/config/pages'
 import { useAdminLogout } from '@/hooks/useAuthQueries'
 import { ChangePasswordModal } from '@/components/ChangePasswordModal'
 import { useStatus } from '@/hooks/useStatusQueries'
+import { useAlertCounts } from '@/hooks/useAlertCounts'
 import { useAuthStore } from '@/store/authStore'
 import { env } from '@/config/env'
 import { formatCount, formatUptime } from '@/lib/format'
-import { BRAND } from '@/theme'
+import { BRAND, MENU_TONES, tint } from '@/theme'
 
 const { Sider, Header, Content } = Layout
 
@@ -38,6 +45,7 @@ const MENU_ITEMS = [
     children: [
       { key: '/', icon: <AppstoreOutlined />, label: 'Tổng quan' },
       { key: '/players', icon: <TeamOutlined />, label: 'Người chơi' },
+      { key: '/alerts', icon: <AlertOutlined />, label: 'Cảnh báo' },
       { key: '/quests/stuck', icon: <BugOutlined />, label: 'Nhiệm vụ kẹt' },
       { key: '/ranking', icon: <TrophyOutlined />, label: 'Bảng xếp hạng' },
     ],
@@ -48,6 +56,7 @@ const MENU_ITEMS = [
     children: [
       { key: '/mail', icon: <MailOutlined />, label: 'Gửi thư' },
       { key: '/announce', icon: <NotificationOutlined />, label: 'Thông báo' },
+      { key: '/announce/scheduled', icon: <FieldTimeOutlined />, label: 'Thông báo hẹn giờ' },
       { key: '/market', icon: <ShopOutlined />, label: 'Chợ trời' },
     ],
   },
@@ -71,6 +80,10 @@ const MENU_ITEMS = [
     children: [
       { key: '/stats/ops', icon: <LineChartOutlined />, label: 'Số liệu vận hành' },
       { key: '/stats/drops', icon: <BarChartOutlined />, label: 'Thống kê rơi' },
+      { key: '/stats/economy', icon: <DollarOutlined />, label: 'Dòng tiền' },
+      { key: '/stats/market', icon: <StockOutlined />, label: 'Giá Chợ trời' },
+      { key: '/stats/actions', icon: <ThunderboltOutlined />, label: 'Lịch sử đập, mở' },
+      { key: '/stats/logins', icon: <LoginOutlined />, label: 'Lịch sử đăng nhập' },
       { key: '/audit-logs', icon: <AuditOutlined />, label: 'Lịch sử thao tác' },
     ],
   },
@@ -81,14 +94,36 @@ const MENU_ITEMS = [
   },
 ]
 
+// Icon mỗi nhóm menu một màu (MENU_TONES): nhóm cố định theo nhãn, nhóm cấu hình theo id của config/pages.ts.
+const GROUP_TONES: Record<string, string> = {
+  'Theo dõi': MENU_TONES.watch,
+  'Lệnh': MENU_TONES.commands,
+  'Cấu hình game': MENU_TONES.config,
+  ...Object.fromEntries(CONFIG_GROUPS.map((g) => [g.label, MENU_TONES[g.id]])),
+  'Nhật ký': MENU_TONES.logs,
+  'Hệ thống': MENU_TONES.system,
+}
+
+const TONED_MENU = MENU_ITEMS.map((g) => ({
+  ...g,
+  children: g.children.map((c) => ({
+    ...c,
+    icon: cloneElement(c.icon as ReactElement<{ style?: CSSProperties }>, {
+      style: { color: GROUP_TONES[g.label] ?? BRAND.textMuted },
+    }),
+  })),
+}))
+
 const LEAF_KEYS = MENU_ITEMS.flatMap((g) => g.children.map((c) => c.key))
 
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Tổng quan',
   '/players': 'Người chơi',
+  '/alerts': 'Cảnh báo bất thường',
   '/quests/stuck': 'Nhiệm vụ kẹt',
   '/mail': 'Gửi thư',
   '/announce': 'Thông báo cả server',
+  '/announce/scheduled': 'Thông báo hẹn giờ',
   '/market': 'Chợ trời',
   '/config': 'Tổng quan cấu hình',
   '/sim': 'Mô phỏng trận',
@@ -96,6 +131,10 @@ const PAGE_TITLES: Record<string, string> = {
   '/ranking': 'Bảng xếp hạng',
   '/stats/ops': 'Số liệu vận hành',
   '/stats/drops': 'Thống kê rơi',
+  '/stats/economy': 'Dòng tiền server',
+  '/stats/market': 'Giá Chợ trời',
+  '/stats/actions': 'Lịch sử đập, mở',
+  '/stats/logins': 'Lịch sử đăng nhập',
   '/audit-logs': 'Lịch sử thao tác',
   '/admin-accounts': 'Tài khoản quản trị',
 }
@@ -115,6 +154,27 @@ export function AdminLayout() {
   const clear = useAuthStore((s) => s.clear)
   const logoutMutation = useAdminLogout()
   const status = useStatus()
+  const alertCounts = useAlertCounts()
+  const newAlerts = alertCounts.data?.new ?? 0
+  // Số cảnh báo mới cạnh mục Cảnh báo (đọc lại mỗi phút).
+  const menuItems = newAlerts
+    ? TONED_MENU.map((g) => ({
+        ...g,
+        children: g.children.map((c) =>
+          c.key === '/alerts'
+            ? {
+                ...c,
+                label: (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    {c.label}
+                    <Badge count={newAlerts} size="small" color={BRAND.error} overflowCount={99} />
+                  </span>
+                ),
+              }
+            : c,
+        ),
+      }))
+    : TONED_MENU
 
   const selectedKey =
     LEAF_KEYS.filter((key) => key !== '/' && location.pathname.startsWith(key)).sort((a, b) => b.length - a.length)[0] ??
@@ -140,23 +200,31 @@ export function AdminLayout() {
           alignItems: 'center',
           gap: 10,
           padding: '0 18px',
-          borderBottom: `1px solid ${BRAND.border}`,
+          borderBottom: `1px solid ${tint(BRAND.primary, 0.25)}`,
           marginBottom: 8,
+          // Đầu cột menu: ánh vàng kim sang đỏ son rất nhạt trên nền tối.
+          background: `linear-gradient(135deg, ${tint(BRAND.primary, 0.2)} 0%, ${tint(BRAND.error, 0.08)} 55%, transparent 100%)`,
         }}
       >
         <Avatar
           shape="square"
           size={30}
-          style={{ background: BRAND.primary, color: BRAND.onPrimary, fontWeight: 600, flex: 'none', borderRadius: 6 }}
+          style={{
+            background: `linear-gradient(135deg, ${BRAND.primaryHover}, ${BRAND.primaryDark})`,
+            color: BRAND.onPrimary,
+            fontWeight: 700,
+            flex: 'none',
+            borderRadius: 6,
+          }}
         >
-          CL
+          AH
         </Avatar>
         {(mobile || !collapsed) && (
           <div style={{ lineHeight: 1.2, minWidth: 0 }}>
-            <Typography.Text strong style={{ color: BRAND.text, fontSize: 14 }}>
-              CLLT Admin
+            <Typography.Text strong style={{ color: BRAND.goldSoft, fontSize: 14, whiteSpace: 'nowrap' }}>
+              Anh Hùng Loạn Thế
             </Typography.Text>
-            <div style={{ color: BRAND.textMuted, fontSize: 11 }}>game-server{env.sample ? ' · dữ liệu mẫu' : ''}</div>
+            <div style={{ color: BRAND.textMuted, fontSize: 11 }}>Quản trị{env.sample ? ' · dữ liệu mẫu' : ''}</div>
           </div>
         )}
       </div>
@@ -164,7 +232,7 @@ export function AdminLayout() {
         theme="dark"
         mode="inline"
         selectedKeys={[selectedKey]}
-        items={MENU_ITEMS}
+        items={menuItems}
         onClick={({ key }) => {
           navigate(key)
           if (mobile) setDrawerOpen(false)
@@ -211,7 +279,9 @@ export function AdminLayout() {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 16,
-            borderBottom: `1px solid ${BRAND.border}`,
+            // Viền dưới là dải vàng kim → đỏ son → ngọc bích → viền thường.
+            borderBottom: '2px solid transparent',
+            borderImage: `linear-gradient(90deg, ${tint(BRAND.primary, 0.8)}, ${tint(BRAND.error, 0.6)} 35%, ${tint(BRAND.success, 0.5)} 65%, ${BRAND.border}) 1`,
             position: 'sticky',
             top: 0,
             zIndex: 10,

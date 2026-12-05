@@ -218,8 +218,10 @@ async fn flow(
     let got = ask(&mut a, c2s::WELFARE_OPEN, &[]).await;
     assert_eq!(info(&got).statuses(wf::LEVEL), [1, 1, 1, 1, 1, 0, 0]);
     assert_eq!(dots(&got), Some(DOT_LEVEL));
-    // Hai gói Nhận liền nhau: chỉ gói đầu được.
+    // Hai gói Nhận liền nhau: chỉ gói đầu được. So phần tăng, không so tổng: quà điểm danh ở trên theo mã nhân vật
+    // (`day_pick`), trên PostgreSQL mã đổi mỗi lần chạy và có ngày ra 5 Kim Đan Dược (10001).
     let before = st.character(user).await.unwrap().unwrap().xu_khoa;
+    let (transmute, pills) = (count(st, me, 617).await, count(st, me, 10001).await);
     client::write_frame(
         &mut a.1,
         c2s::WELFARE_CLAIM,
@@ -238,8 +240,8 @@ async fn flow(
     assert_eq!((results[1].ok, results[1].text.as_str()), (false, NOTHING));
     let c = st.character(user).await.unwrap().unwrap();
     assert_eq!(c.xu_khoa, before + 25_000);
-    assert_eq!(count(st, me, 617).await, 1);
-    assert_eq!(count(st, me, 10001).await, 10);
+    assert_eq!(count(st, me, 617).await, transmute + 1);
+    assert_eq!(count(st, me, 10001).await, pills + 10);
 
     // Túi đầy: mốc giữ lại, không mất.
     clock.store(T + 60 * MIN, Ordering::SeqCst);

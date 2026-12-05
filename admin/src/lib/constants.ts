@@ -12,13 +12,18 @@ export const LIMITS = {
 /** Thứ tự `EquipSlot::index` của game-server. */
 export const EQUIP_SLOTS = ['Vũ khí', 'Áo', 'Nón', 'Giày', 'Nhẫn', 'Dây chuyền', 'Thú cưng', 'Cánh']
 
-export const ELEMENTS: Record<number, { label: string; color: string }> = {
-  1: { label: 'Hỏa', color: 'volcano' },
-  2: { label: 'Lôi', color: 'purple' },
-  4: { label: 'Thủy', color: 'blue' },
+/** Hệ theo world.toml `[[element]]`; 0 là không hệ. Màu: `GAME.element` của theme (thẻ: `ElementTag`). */
+export const ELEMENTS: Record<number, { label: string }> = {
+  1: { label: 'Hỏa' },
+  2: { label: 'Lôi' },
+  4: { label: 'Thủy' },
 }
 
-export const QUALITY_COLORS = ['default', 'cyan', 'purple', 'orange']
+/** Màu preset antd cho thẻ phẩm chất, cùng tông với `GAME.quality` (thẻ tô màu đầy đủ: `QualityTag`). */
+export const QUALITY_COLORS = ['default', 'blue', 'purple', 'orange']
+
+/** Số lần Khai Linh tối đa của thú cưng (game-server `smith::SPIRIT_LEVEL_MAX`). */
+export const SPIRIT_LEVEL_MAX = 8
 
 /** Số dòng mỗi trang của bảng có phân trang (`limit`; server cho tối đa 100). */
 export const PAGE_SIZE = 50

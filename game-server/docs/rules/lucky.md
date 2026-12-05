@@ -28,7 +28,7 @@ Nhãn: **[Code]** đọc từ binary client 1.1.2 (tĩnh, không chạy game), *
 
 Mọi bước của một lần bấm (trừ vé, nhận quà, đếm lượt trong ngày) chạy trong transaction của nhân vật (`act`, `Store::update_player`): từ chối thì không đổi gì. Số lượt trong ngày lưu ở `character_welfare.lucky_day`, `lucky_flips` (migration 0030), đặt lại lúc 00:00 giờ Việt Nam như Phúc lợi. Số ngẫu nhiên: mỗi lần bấm lấy một số của `Rng` của kết nối (có seed khi test) làm hạt cho mọi lượt của lần đó; mỗi ô hai số (một chọn quà theo `weight`, một chọn số lượng trong `min..=max`).
 
-Tần suất: không có giới hạn riêng; mỗi lần bấm là một gói của thùng token chung của kết nối ([limits.md](limits.md)), và client gốc chờ kết quả (màn chờ) trước khi cho bấm tiếp. Lịch sử thao tác: nguồn `lucky` (trang Lịch sử của quản trị).
+Tần suất: không có giới hạn riêng; mỗi lần bấm là một gói của thùng token chung của kết nối ([limits.md](limits.md)), và client gốc chờ kết quả (màn chờ) trước khi cho bấm tiếp. Lịch sử thao tác: nguồn `lucky` (trang Lịch sử của quản trị); mỗi lần bấm (cả Lật x10) là một dòng [Lịch sử đập, mở](admin.md#lịch-sử-đập-mở) `lucky`: số vé đã tốn, quà gộp theo món.
 
 ## Cấu hình
 

@@ -75,7 +75,7 @@ pub fn clean_lossy(text: &str) -> String {
     squash(text).chars().take(ANNOUNCE_MAX_CHARS).collect()
 }
 
-fn squash(text: &str) -> String {
+pub(crate) fn squash(text: &str) -> String {
     let mut out = String::with_capacity(text.len().min(MAX_CHARS * 4));
     let mut space = false;
     for c in text.nfc() {

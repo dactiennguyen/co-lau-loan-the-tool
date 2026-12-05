@@ -70,7 +70,7 @@ fn result_name(r: u8) -> &'static str {
     }
 }
 
-async fn character_exists(a: &Admin, id: i64) -> Result<(), ApiError> {
+pub(crate) async fn character_exists(a: &Admin, id: i64) -> Result<(), ApiError> {
     a.shared
         .store
         .player(id)
@@ -171,8 +171,13 @@ pub struct ItemLogOut {
     pub roll: u32,
     pub quality: u8,
     pub plus: u8,
+    /// Hệ, cờ khoá (null ở dòng ghi trước migration 0046).
+    pub element: Option<u8>,
+    pub locked: Option<bool>,
     /// Tổng món này sau thao tác (tiền là số dư).
     pub balance_after: i64,
+    /// Dòng mất đã được hoàn (docs/rules/admin.md#hoàn-đồ).
+    pub restored: Option<super::restore::RestoredOut>,
 }
 
 /// Nhận và mất đồ, tiền của một người chơi, mới nhất trước.
@@ -205,11 +210,23 @@ pub(crate) async fn items(
         .item_log(id, source, q.item, limit, offset)
         .await?;
     let cat = a.shared.cat();
+    let ids: Vec<u64> = page
+        .rows
+        .iter()
+        .filter(|r| r.qty < 0)
+        .map(|r| r.id)
+        .collect();
+    let done =
+        super::restore::restored(&a, game_core::admin::restore::RestoreSource::Item, &ids).await?;
     Ok(Json(Page {
         items: page
             .rows
             .into_iter()
             .map(|r| ItemLogOut {
+                restored: done
+                    .iter()
+                    .find(|x| x.row_id == r.id)
+                    .map(super::restore::RestoredOut::of),
                 id: r.id,
                 at: r.at,
                 item: r.item_id,
@@ -219,6 +236,8 @@ pub(crate) async fn items(
                 roll: r.roll,
                 quality: r.quality,
                 plus: r.plus,
+                element: r.element,
+                locked: r.locked,
                 balance_after: r.balance_after,
             })
             .collect(),
@@ -248,7 +267,7 @@ pub struct SourcesOut {
     pub recorder: RecorderOut,
 }
 
-fn recorder(a: &Admin) -> RecorderOut {
+pub(crate) fn recorder(a: &Admin) -> RecorderOut {
     let h = &a.shared.history;
     RecorderOut {
         written: h.written(),

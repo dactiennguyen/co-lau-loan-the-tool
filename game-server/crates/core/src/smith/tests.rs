@@ -1,5 +1,6 @@
 use super::*;
 use crate::action::GameError;
+use crate::history::{ActionItem, ActionKind, ActionResult};
 use crate::model::Character;
 
 use SmithError as E;
@@ -385,12 +386,42 @@ fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
     assert_eq!((d.items[0].plus, d.items[0].locked), (0, false));
     assert_eq!(items::at(&p.bag, 1).unwrap().qty, 2);
     assert_eq!(p.character.xu_khoa, 1_000_000 - 10);
+    // Lịch sử: đúng tỉ lệ, số bốc, phí và đá đã dùng; dưới +4 thất bại không tụt.
+    let want = Action {
+        result: ActionResult::Failed,
+        slot: Some(0),
+        item_locked: false,
+        rate: Some(16),
+        roll: Some(16),
+        spent: Spent {
+            xu_khoa: 10,
+            ..Default::default()
+        },
+        materials: vec![ActionItem::plain(stone(1), 1)],
+        ..Action::new(ActionKind::Upgrade, 306)
+    };
+    assert_eq!(d.log, want);
     let d = upgrade(&cat, &mut p, &req(false, &[(1, 1)]), 15, &mut out).unwrap();
     assert!(d.success);
     assert_eq!((d.items[0].plus, d.items[0].locked), (1, true));
+    assert_eq!(
+        (
+            d.log.result,
+            d.log.plus_before,
+            d.log.plus_after,
+            d.log.roll
+        ),
+        (ActionResult::Success, 0, 1, Some(15))
+    );
     let d = upgrade(&cat, &mut p, &req(true, &[(2, 2)]), 99, &mut out).unwrap();
     assert!(d.success && d.items[0].plus == 2);
     assert_eq!(p.character.luong, 1_000 - 5);
+    assert_eq!(
+        (d.log.rate, d.log.roll, d.log.spent.luong),
+        (Some(100), Some(99), 5),
+        "Cẩn thận: tỉ lệ thật đã dùng, Lượng đã trả"
+    );
+    assert_eq!(d.log.materials, [ActionItem::plain(stone(5), 2)]);
     assert!(items::at(&p.bag, 2).is_none());
 }
 
@@ -422,8 +453,28 @@ fn a_charm_keeps_the_level_and_is_used_up_either_way() {
         }
     );
     assert_eq!(items::count(&p.bag, 35), 2);
+    assert_eq!(
+        (d.log.result, d.log.plus_before, d.log.plus_after),
+        (ActionResult::Failed, 7, 7),
+        "Bùa giữ cấp: thất bại, không tụt"
+    );
+    assert_eq!(
+        d.log.materials,
+        [
+            ActionItem::plain(stone(6), 1),
+            ActionItem {
+                locked: false,
+                ..ActionItem::plain(35, 1)
+            }
+        ],
+        "Bùa là nguyên liệu đã tốn"
+    );
     let d = upgrade(&cat, &mut p, &req(None), 50, &mut out).unwrap();
     assert_eq!(d.items[0].plus, 4);
+    assert_eq!(
+        (d.log.result, d.log.plus_before, d.log.plus_after),
+        (ActionResult::Downgraded, 7, 4)
+    );
     assert_eq!(
         d.text,
         SmithDone::UpgradeFail {
@@ -607,6 +658,20 @@ fn a_failed_fuse_gives_back_one_stone_of_the_highest_level() {
     );
     assert_eq!((d.items[0].slot, d.items[0].item_id), (9, stone(6)));
     assert_eq!(p.character.xu_khoa, 1_000_000 - 1_639);
+    // Lịch sử: các viên mất thật (viên cấp cao nhất còn lại không tính), không nhận gì.
+    assert_eq!(
+        (d.log.kind, d.log.result, d.log.rate, d.log.roll),
+        (ActionKind::Fuse, ActionResult::Failed, Some(62), Some(99))
+    );
+    assert_eq!(d.log.spent.xu_khoa, 1_639);
+    assert_eq!(
+        d.log.materials,
+        [
+            ActionItem::plain(stone(5), 2),
+            ActionItem::plain(stone(6), 1)
+        ]
+    );
+    assert!(d.log.received.is_empty());
     let r = FuseRequest {
         xu_mode: false,
         stones: vec![(4, 3)],
@@ -1019,6 +1084,20 @@ fn ring_merge_takes_two_full_rings_of_one_tier() {
     );
     assert!(items::at(&p.bag, 3).is_none());
     assert!(items::at(&p.bag, 0).is_some());
+    // Lịch sử: tỉ lệ cấu hình, số bốc, chỉ nhẫn mất là nguyên liệu, không nhận gì.
+    assert_eq!(
+        (d.log.kind, d.log.result, d.log.rate, d.log.roll),
+        (
+            ActionKind::RingMerge,
+            ActionResult::Failed,
+            Some(50),
+            Some(50)
+        )
+    );
+    assert_eq!(
+        (d.log.materials.clone(), d.log.received.clone()),
+        (vec![ActionItem::plain(375, 1)], vec![])
+    );
     // Thành công: nhận tầng kế, đầy độ bền, không khoá khi cả hai chưa khoá.
     full(&mut p, 3, 375, false);
     let d = ring_merge(&cat, &mut p, &[0, 3], 49, &mut Outcome::default()).unwrap();
@@ -1033,6 +1112,14 @@ fn ring_merge_takes_two_full_rings_of_one_tier() {
     let r = p.bag.iter().find(|b| b.item_id == 402).unwrap();
     assert_eq!((r.durability, r.locked), (cat.max_durability(402), false));
     assert_eq!(d.items, vec![*r]);
+    assert_eq!(
+        (d.log.result, d.log.roll),
+        (ActionResult::Success, Some(49))
+    );
+    assert_eq!(
+        (d.log.materials.clone(), d.log.received.clone()),
+        (vec![unlocked(375), unlocked(375)], vec![unlocked(402)])
+    );
     full(&mut p, 5, 408, false);
     full(&mut p, 6, 408, false);
     assert_eq!(
@@ -1438,4 +1525,11 @@ fn the_world_smith_table_equals_the_code_defaults() {
         &crate::data::BUILTIN[end..]
     );
     assert_eq!(Catalog::parse(&old).unwrap().smith, world);
+}
+
+fn unlocked(item: u32) -> ActionItem {
+    ActionItem {
+        locked: false,
+        ..ActionItem::plain(item, 1)
+    }
 }

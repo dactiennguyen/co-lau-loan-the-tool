@@ -1,5 +1,6 @@
 use super::*;
 use crate::action::Notice;
+use crate::history::{ActionItem, ActionKind, ActionResult, Spent};
 use crate::model::{BagItem, Character};
 use crate::rng::Rng;
 
@@ -67,8 +68,19 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
             currency: Currency::XuKhoa,
             plus: 0,
             element: 0,
+            quality: 0,
+            slot: 0,
         }
     );
+    let log = got.action();
+    assert_eq!(
+        (log.kind, log.result, log.item, log.slot),
+        (ActionKind::Open, ActionResult::Success, EGG, Some(0))
+    );
+    assert_eq!(log.spent, Spent::of(Currency::XuKhoa, 500));
+    assert_eq!(log.materials, [ActionItem::plain(EGG, 1)]);
+    assert_eq!(log.received, [ActionItem::plain(41, 327)]);
+    assert_eq!((log.rate, log.roll), (None, None));
     assert_eq!(p.character.xu_khoa, 1000 - 500 + 327);
     assert_eq!(items::count(&p.bag, EGG), 1);
     assert_eq!(

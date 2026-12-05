@@ -133,6 +133,21 @@ fn batch_flips_ten_times_on_the_same_cell() {
     assert_eq!(count(&p, 415), ones);
     assert_eq!(count(&p, 416), twos * 2);
     assert_eq!(flips_today(&p.welfare, T), 10);
+    // Lịch sử đập, mở: Lật x10 là một dòng, tốn 10 vé, quà gộp theo món, không có tỉ lệ.
+    let log = f.action(&cat);
+    assert_eq!(
+        (log.kind, log.item, log.rate, log.roll),
+        (crate::history::ActionKind::Lucky, TICKET, None, None)
+    );
+    assert_eq!(
+        log.materials,
+        [crate::history::ActionItem::plain(TICKET, 10)]
+    );
+    let mut got: Vec<(u32, u32)> = log.received.iter().map(|r| (r.item, r.qty)).collect();
+    got.sort();
+    let mut want = vec![(415, ones), (416, twos * 2)];
+    want.retain(|&(_, q)| q > 0);
+    assert_eq!(got, want);
 }
 
 #[test]

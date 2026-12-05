@@ -11,6 +11,7 @@ use super::{
 };
 use crate::action::{GameError, Outcome};
 use crate::data::Catalog;
+use crate::history::{Action, ActionItem, ActionKind, ActionResult};
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
 use crate::wallet::Currency;
@@ -202,6 +203,12 @@ pub fn reelement(
             element: target_element(cat, plan.element),
         },
         items: received(&before, &p.bag),
+        log: Action {
+            element_after: plan.element,
+            rate: Some(100),
+            materials: vec![ActionItem::of_bag(&plan.stone, plan.need)],
+            ..Action::on(ActionKind::Reelement, &plan.gear)
+        },
     })
 }
 
@@ -303,7 +310,23 @@ pub fn ring_merge(
     let before = p.bag.clone();
     let ok = dice < cat.smith.ring_rate as u32;
     let name = cat.item_name(plan.rings[0].item_id);
+    let mut log = Action {
+        result: if ok {
+            ActionResult::Success
+        } else {
+            ActionResult::Failed
+        },
+        rate: Some(cat.smith.ring_rate as u32),
+        roll: Some(dice),
+        ..Action::on(ActionKind::RingMerge, &plan.rings[0])
+    };
     let text = if ok {
+        log.materials = plan
+            .rings
+            .iter()
+            .map(|r| ActionItem::of_bag(r, 1))
+            .collect();
+        log.received = vec![ActionItem::of_grant(&ring_grant(&plan))];
         for r in &plan.rings {
             items::take_at(&mut p.bag, r.slot, 1).ok_or(SmithError::NotSuitable)?;
         }
@@ -314,6 +337,12 @@ pub fn ring_merge(
             item: cat.item_name(plan.next),
         }
     } else {
+        log.materials = plan
+            .rings
+            .iter()
+            .filter(|r| r.slot == plan.lose)
+            .map(|r| ActionItem::of_bag(r, 1))
+            .collect();
         items::take_at(&mut p.bag, plan.lose, 1).ok_or(SmithError::NotSuitable)?;
         SmithDone::RingFail { item: name }
     };
@@ -322,5 +351,6 @@ pub fn ring_merge(
         success: ok,
         text,
         items: received(&before, &p.bag),
+        log,
     })
 }

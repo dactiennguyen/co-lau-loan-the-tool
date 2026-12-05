@@ -8,6 +8,7 @@ pub use messages::{OpenError, OpenNotice};
 
 use crate::action::{CommonError, GameError, Outcome};
 use crate::data::Catalog;
+use crate::history::{Action, ActionItem, ActionKind, Spent};
 use crate::items::{self, Grant};
 use crate::model::Player;
 use crate::wallet::{self, amount_text, Currency};
@@ -15,7 +16,8 @@ use crate::wallet::{self, amount_text, Currency};
 /// Game gốc: "cần 3 ô trống" trong mô tả trứng.
 pub const FREE_SLOTS: usize = 3;
 
-/// Kết quả một lần đập; tiền thì `gift` là mã tiền (40–42). Quà trang bị: `plus`, `element` của món ra (0 với quà khác).
+/// Kết quả một lần đập; tiền thì `gift` là mã tiền (40–42). Quà trang bị: `plus`, `element`, `quality` của món ra (0
+/// với quà khác). `slot`: ô của món đã đập.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Opened {
     pub item: u32,
@@ -25,6 +27,27 @@ pub struct Opened {
     pub currency: Currency,
     pub plus: u8,
     pub element: u8,
+    pub quality: u8,
+    pub slot: u8,
+}
+
+impl Opened {
+    /// Dòng Lịch sử đập, mở: mất món đập và phí, nhận đúng phần quà.
+    pub fn action(&self) -> Action {
+        Action {
+            slot: Some(self.slot),
+            spent: Spent::of(self.currency, self.fee),
+            materials: vec![ActionItem::plain(self.item, 1)],
+            received: vec![ActionItem {
+                item: self.gift,
+                qty: self.qty,
+                plus: self.plus,
+                quality: self.quality,
+                ..ActionItem::default()
+            }],
+            ..Action::new(ActionKind::Open, self.item)
+        }
+    }
 }
 
 /// Ba số ngẫu nhiên của một lần đập: chọn phần quà, chọn số lượng (hay món của quà trang bị), mã bốc chỉ số.
@@ -115,6 +138,8 @@ pub fn open(
         currency: cur,
         plus: 0,
         element: 0,
+        quality: 0,
+        slot,
     };
     if let Some(gear) = &g.gear {
         let c = &p.character;
@@ -152,6 +177,7 @@ pub fn open(
         got.gift = id;
         got.plus = gear.plus;
         got.element = grant.element;
+        got.quality = grant.quality;
         return Ok(finish(o, &name, got, out));
     }
     let gift = g.item.unwrap_or_default();

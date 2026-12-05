@@ -1,0 +1,449 @@
+import { useState, type ReactNode } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  App,
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Descriptions,
+  Input,
+  Modal,
+  Segmented,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
+  type TableColumnsType,
+} from 'antd'
+import { CheckOutlined, EditOutlined, EyeInvisibleOutlined, RadarChartOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons'
+import { Link } from 'react-router-dom'
+import { AdminAlertsService } from '@/services/adminAlerts.service'
+import { SOURCE_LABELS } from '@/services/adminHistory.service'
+import { errorMessage } from '@/lib/apiError'
+import { formatCount, formatTime } from '@/lib/format'
+import { BRAND, tint } from '@/theme'
+import type { AlertEvidence, AlertFilter, AlertRow, AlertRule, AlertSeverity, AlertStatus } from '@/types/alerts'
+
+const PAGE = 20
+
+/** Màu mức: Cao đỏ, Trung bình cam, Thấp xanh. */
+export const SEVERITY_COLOR: Record<AlertSeverity, string> = {
+  high: BRAND.error,
+  medium: BRAND.warning,
+  low: BRAND.info,
+}
+
+const STATUS_COLOR: Record<AlertStatus, string> = {
+  new: 'error',
+  seen: 'processing',
+  ignored: 'default',
+}
+
+const CURRENCY: Record<string, string> = { xu: 'Xu', xuKhoa: 'Xu khóa', luong: 'Lượng' }
+
+function SeverityTag({ s, name }: { s: AlertSeverity; name: string }) {
+  const c = SEVERITY_COLOR[s]
+  return (
+    <Tag style={{ color: c, background: tint(c, 0.14), borderColor: tint(c, 0.4), marginInlineEnd: 0 }}>{name}</Tag>
+  )
+}
+
+function money(v: number, cur: string) {
+  return `${formatCount(v)} ${CURRENCY[cur] ?? cur}`
+}
+
+/** Tóm tắt một dòng số liệu cho bảng. */
+function summary(a: AlertRow): ReactNode {
+  const e = a.evidence
+  switch (a.rule) {
+    case 'money':
+    case 'transfer':
+      return (e.windows ?? []).map((w, i) => (
+        <div key={i} className="num">
+          {w.hours === 1 ? '1 giờ' : `${w.hours} giờ`}: <b style={{ color: BRAND.success }}>+{money(w.net, w.currency)}</b>
+          <Typography.Text type="secondary"> / ngưỡng {formatCount(w.limit)}</Typography.Text>
+        </div>
+      ))
+    case 'exp_rate':
+      return (
+        <span className="num">
+          <b>{formatCount(e.perHour)}</b> EXP/giờ, gấp <b style={{ color: BRAND.warning }}>{e.ratio}</b> lần p{e.percentile} cấp{' '}
+          {e.levelFrom}–{e.levelTo} ({formatCount(e.percentileExp)}, {e.sample} người)
+        </span>
+      )
+    case 'lucky':
+      return (
+        <span className="num">
+          {e.successes}/{e.rows} lần được, kỳ vọng {e.expected}; z = {e.z}, p = {(e.p ?? 0).toExponential(1)}
+        </span>
+      )
+    case 'same_ip':
+      return (
+        <span>
+          {e.trades} lần với{' '}
+          {(e.partners ?? []).map((p, i) => (
+            <span key={p.characterId}>
+              {i > 0 && ', '}
+              <Link to={`/players/${p.characterId}`}>{p.name || `#${p.characterId}`}</Link>
+            </span>
+          ))}
+          {e.marketXu ? <span className="num"> · chợ {formatCount(e.marketXu)} Xu</span> : null}
+        </span>
+      )
+  }
+}
+
+/** Chi tiết số liệu (hộp xem). */
+function Evidence({ a }: { a: AlertRow }) {
+  const e: AlertEvidence = a.evidence
+  if (a.rule === 'money' || a.rule === 'transfer')
+    return (
+      <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+        {summary(a)}
+        <Table
+          size="small"
+          rowKey={(r) => `${r.currency}-${r.source}`}
+          pagination={false}
+          dataSource={e.sources ?? []}
+          columns={[
+            { title: 'Tiền', dataIndex: 'currency', render: (v: string) => CURRENCY[v] ?? v },
+            { title: 'Nguồn', dataIndex: 'source', render: (v: string) => SOURCE_LABELS[v] ?? v },
+            { title: '1 giờ', dataIndex: 'hour', align: 'right', render: (v: number) => <Signed v={v} /> },
+            { title: '24 giờ', dataIndex: 'day', align: 'right', render: (v: number) => <Signed v={v} /> },
+          ]}
+        />
+      </Space>
+    )
+  if (a.rule === 'exp_rate')
+    return (
+      <Descriptions size="small" bordered column={1}>
+        <Descriptions.Item label={`EXP trong ${e.windowMinutes} phút`}>{formatCount(e.exp)}</Descriptions.Item>
+        <Descriptions.Item label="Mỗi giờ">{formatCount(e.perHour)}</Descriptions.Item>
+        <Descriptions.Item label="Cấp">{e.level}</Descriptions.Item>
+        <Descriptions.Item label={`p${e.percentile} cấp ${e.levelFrom}–${e.levelTo}`}>
+          {formatCount(e.percentileExp)} ({e.sample} người khác)
+        </Descriptions.Item>
+        <Descriptions.Item label="Gấp">
+          {e.ratio} lần (ngưỡng {e.multiple})
+        </Descriptions.Item>
+      </Descriptions>
+    )
+  if (a.rule === 'lucky')
+    return (
+      <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+        {summary(a)}
+        <Typography.Text type="secondary">
+          Trong {e.hours} giờ. p là xác suất được từng ấy lần trở lên với tỉ lệ đã dùng (càng nhỏ càng lạ).
+        </Typography.Text>
+        <Table
+          size="small"
+          rowKey="kind"
+          pagination={false}
+          dataSource={e.byKind ?? []}
+          columns={[
+            { title: 'Việc', dataIndex: 'kind' },
+            { title: 'Lần', dataIndex: 'rows', align: 'right' },
+            { title: 'Được', dataIndex: 'successes', align: 'right' },
+            { title: 'Kỳ vọng', dataIndex: 'expected', align: 'right' },
+          ]}
+        />
+      </Space>
+    )
+  return (
+    <Table
+      size="small"
+      rowKey="characterId"
+      pagination={false}
+      dataSource={e.partners ?? []}
+      columns={[
+        {
+          title: 'Với',
+          key: 'who',
+          render: (_, p) => <Link to={`/players/${p.characterId}`}>{p.name || `#${p.characterId}`}</Link>,
+        },
+        { title: 'IP chung', dataIndex: 'ips', render: (v: string[]) => <span className="num">{v.join(', ')}</span> },
+        { title: 'Chợ', key: 'm', align: 'right', render: (_, p) => `${p.market} lần · ${formatCount(p.marketXu)} Xu` },
+        { title: 'Thư', key: 'mail', align: 'right', render: (_, p) => `${p.mails} thư · ${formatCount(p.mailItems)} món` },
+        { title: 'Gần nhất', dataIndex: 'lastAt', render: (v: number) => formatTime(v) },
+      ]}
+    />
+  )
+}
+
+function Signed({ v }: { v: number }) {
+  const color = v > 0 ? BRAND.success : v < 0 ? BRAND.error : BRAND.textMuted
+  return (
+    <span className="num" style={{ color }}>
+      {v > 0 ? '+' : ''}
+      {formatCount(v)}
+    </span>
+  )
+}
+
+/** Hộp xem: số liệu, trạng thái, ghi chú. */
+function AlertModal({ a, onClose }: { a: AlertRow | null; onClose: () => void }) {
+  const { message } = App.useApp()
+  const qc = useQueryClient()
+  const [note, setNote] = useState<string | null>(null)
+  const save = useMutation({
+    mutationFn: (body: { status?: AlertStatus; note?: string }) => AdminAlertsService.patch(a!.id, body),
+    onSuccess: () => {
+      message.success('Đã lưu')
+      qc.invalidateQueries({ queryKey: ['alerts'] })
+      setNote(null)
+      onClose()
+    },
+    onError: (e) => message.error(errorMessage(e, 'Không lưu được')),
+  })
+  const text = note ?? a?.note ?? ''
+  return (
+    <Modal
+      open={!!a}
+      title={a ? `${a.ruleName}: ${a.name || `#${a.characterId}`}` : ''}
+      onCancel={() => {
+        setNote(null)
+        onClose()
+      }}
+      width={760}
+      destroyOnHidden
+      footer={
+        a && (
+          <Space wrap>
+            <Button onClick={() => save.mutate({ note: text })} loading={save.isPending} icon={<EditOutlined />}>
+              Lưu ghi chú
+            </Button>
+            {a.status !== 'ignored' && (
+              <Button onClick={() => save.mutate({ status: 'ignored', note: text })} icon={<EyeInvisibleOutlined />}>
+                Bỏ qua
+              </Button>
+            )}
+            {a.status !== 'seen' && (
+              <Button type="primary" onClick={() => save.mutate({ status: 'seen', note: text })} icon={<CheckOutlined />}>
+                Đã xem
+              </Button>
+            )}
+            {a.status !== 'new' && <Button onClick={() => save.mutate({ status: 'new', note: text })}>Về Mới</Button>}
+          </Space>
+        )
+      }
+    >
+      {a && (
+        <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+          <Space wrap>
+            <SeverityTag s={a.severity} name={a.severityName} />
+            <Tag color={STATUS_COLOR[a.status]}>{a.statusName}</Tag>
+            <Link to={`/players/${a.characterId}`}>Mở người chơi</Link>
+            <Typography.Text type="secondary">
+              Thấy lần đầu {formatTime(a.firstSeen)}, gần nhất {formatTime(a.lastSeen)}, {a.hits} lần quét
+            </Typography.Text>
+          </Space>
+          <Evidence a={a} />
+          {a.updatedBy && (
+            <Typography.Text type="secondary">
+              Sửa lần cuối: {a.updatedBy} lúc {formatTime(a.updatedAt)}
+            </Typography.Text>
+          )}
+          <Input.TextArea
+            value={text}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Ghi chú (đã hỏi người chơi, đã khoá...)"
+            maxLength={500}
+            showCount
+            autoSize={{ minRows: 2, maxRows: 5 }}
+          />
+        </Space>
+      )}
+    </Modal>
+  )
+}
+
+/** Cảnh báo bất thường: server quét lịch sử định kỳ (docs/rules/admin.md#cảnh-báo-bất-thường). */
+export function AlertsPage() {
+  const { message } = App.useApp()
+  const qc = useQueryClient()
+  const [page, setPage] = useState(1)
+  const [f, setF] = useState<AlertFilter>({ status: 'new' })
+  const [open, setOpen] = useState<AlertRow | null>(null)
+  const q = useQuery({
+    queryKey: ['alerts', 'list', f, page],
+    queryFn: () => AdminAlertsService.list(f, PAGE, (page - 1) * PAGE),
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+  })
+  const scan = useMutation({
+    mutationFn: AdminAlertsService.scan,
+    onSuccess: (r) => {
+      message.success(`Quét xong trong ${r.ms} ms: ${r.created} mới, ${r.updated} cập nhật`)
+      qc.invalidateQueries({ queryKey: ['alerts'] })
+    },
+    onError: (e) => message.error(errorMessage(e, 'Không quét được')),
+  })
+  const quick = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: AlertStatus }) => AdminAlertsService.patch(id, { status }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['alerts'] }),
+    onError: (e) => message.error(errorMessage(e, 'Không lưu được')),
+  })
+  const d = q.data
+  const set = (patch: Partial<AlertFilter>) => {
+    setF((x) => ({ ...x, ...patch }))
+    setPage(1)
+  }
+  const cols: TableColumnsType<AlertRow> = [
+    {
+      title: 'Mức',
+      dataIndex: 'severity',
+      width: 110,
+      render: (_, a) => <SeverityTag s={a.severity} name={a.severityName} />,
+    },
+    { title: 'Luật', dataIndex: 'ruleName', width: 190 },
+    {
+      title: 'Người chơi',
+      key: 'who',
+      width: 160,
+      render: (_, a) => <Link to={`/players/${a.characterId}`}>{a.name || `#${a.characterId}`}</Link>,
+    },
+    { title: 'Số liệu', key: 'evidence', render: (_, a) => summary(a) },
+    {
+      title: 'Thấy',
+      key: 'seen',
+      width: 190,
+      responsive: ['lg'],
+      render: (_, a) => (
+        <Tooltip title={`Lần đầu ${formatTime(a.firstSeen)}`}>
+          <span className="num">
+            {formatTime(a.lastSeen)}
+            {a.hits > 1 && <Typography.Text type="secondary"> · {a.hits} lần</Typography.Text>}
+          </span>
+        </Tooltip>
+      ),
+    },
+    {
+      title: 'Trạng thái',
+      key: 'status',
+      width: 150,
+      render: (_, a) => (
+        <Space orientation="vertical" size={2}>
+          <Tag color={STATUS_COLOR[a.status]}>{a.statusName}</Tag>
+          {a.note && (
+            <Typography.Text type="secondary" ellipsis style={{ maxWidth: 140 }}>
+              {a.note}
+            </Typography.Text>
+          )}
+        </Space>
+      ),
+    },
+    {
+      title: '',
+      key: 'act',
+      width: 170,
+      render: (_, a) => (
+        <Space size={4}>
+          <Button size="small" onClick={() => setOpen(a)}>
+            Xem
+          </Button>
+          {a.status === 'new' && (
+            <Button size="small" icon={<CheckOutlined />} onClick={() => quick.mutate({ id: a.id, status: 'seen' })}>
+              Đã xem
+            </Button>
+          )}
+        </Space>
+      ),
+    },
+  ]
+  const last = d?.lastScan
+  return (
+    <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+      <Card size="small">
+        <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+          <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+            Server quét lịch sử {d ? `mỗi ${d.scanMinutes} phút` : 'định kỳ'}: lãi tiền, nhận tiền qua chợ, thư, EXP mỗi giờ so với
+            người cùng cấp, may mắn quá mức, tài khoản cùng IP giao dịch với nhau. Mỗi (luật, người chơi) một cảnh báo; quét lại
+            thì cập nhật. Bỏ qua thì không báo lại trong khoảng của luật.
+          </Typography.Paragraph>
+          {d && !d.enabled && (
+            <Alert type="warning" showIcon title="Quét định kỳ đang tắt ([alerts] enabled = false). Nút Quét ngay vẫn chạy." />
+          )}
+          <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
+            <Space wrap>
+              <Segmented
+                value={f.status ?? ''}
+                onChange={(v) => set({ status: (v || undefined) as AlertStatus | undefined })}
+                options={[
+                  {
+                    value: 'new',
+                    label: (
+                      <Space size={6}>
+                        Mới
+                        <Badge count={d?.counts.new ?? 0} size="small" color={BRAND.error} />
+                      </Space>
+                    ),
+                  },
+                  { value: 'seen', label: `Đã xem (${formatCount(d?.counts.seen ?? 0)})` },
+                  { value: 'ignored', label: `Bỏ qua (${formatCount(d?.counts.ignored ?? 0)})` },
+                  { value: '', label: 'Tất cả' },
+                ]}
+              />
+              <Select
+                allowClear
+                placeholder="Mọi luật"
+                style={{ width: 210 }}
+                value={f.rule}
+                onChange={(v: AlertRule | undefined) => set({ rule: v })}
+                options={(d?.rules ?? []).map((r) => ({ value: r.code, label: r.name }))}
+              />
+              <Select
+                allowClear
+                placeholder="Mọi mức"
+                style={{ width: 140 }}
+                value={f.severity}
+                onChange={(v: AlertSeverity | undefined) => set({ severity: v })}
+                options={(d?.severities ?? []).map((r) => ({ value: r.code, label: r.name }))}
+              />
+            </Space>
+            <Space wrap>
+              {last && (
+                <Typography.Text type="secondary">
+                  Quét lúc {formatTime(last.at)} ({last.ms} ms): {last.created} mới, {last.updated} cập nhật
+                </Typography.Text>
+              )}
+              <Link to="/alert-rules">
+                <Button icon={<SettingOutlined />}>Ngưỡng</Button>
+              </Link>
+              <Button icon={<ReloadOutlined />} onClick={() => q.refetch()} loading={q.isFetching}>
+                Tải lại
+              </Button>
+              <Button type="primary" icon={<RadarChartOutlined />} onClick={() => scan.mutate()} loading={scan.isPending}>
+                Quét ngay
+              </Button>
+            </Space>
+          </Space>
+        </Space>
+      </Card>
+      {q.error && <Alert type="error" showIcon title={errorMessage(q.error, 'Không đọc được cảnh báo')} />}
+      <Card size="small">
+        <Table
+          rowKey="id"
+          size="small"
+          columns={cols}
+          dataSource={d?.items}
+          loading={q.isFetching}
+          scroll={{ x: 1100 }}
+          locale={{ emptyText: f.status === 'new' ? 'Không có cảnh báo mới' : 'Không có cảnh báo' }}
+          onRow={(a) => ({ style: a.status === 'new' ? { background: tint(SEVERITY_COLOR[a.severity], 0.06) } : undefined })}
+          pagination={{
+            current: page,
+            pageSize: PAGE,
+            total: d?.total,
+            showSizeChanger: false,
+            onChange: setPage,
+            showTotal: (t) => `${formatCount(t)} cảnh báo`,
+          }}
+        />
+      </Card>
+      <AlertModal a={open} onClose={() => setOpen(null)} />
+    </Space>
+  )
+}

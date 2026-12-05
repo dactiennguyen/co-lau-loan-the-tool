@@ -161,7 +161,7 @@ export function OpsMetricsPage() {
       {q.error && <Alert type="error" showIcon title={errorMessage(q.error, 'Không đọc được số liệu vận hành')} />}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-        <Kpi label="Đang online" value={formatCount(m?.online)} tone={BRAND.primary} />
+        <Kpi label="Đang online" value={formatCount(m?.online)} tone={BRAND.success} />
         <Kpi label="Đỉnh online hôm nay" value={formatCount(today?.peakOnline)} />
         <Kpi label="Hoạt động hôm nay" value={formatCount(today?.active)} />
         <Kpi label="Đăng ký hôm nay" value={formatCount(today?.signups)} />

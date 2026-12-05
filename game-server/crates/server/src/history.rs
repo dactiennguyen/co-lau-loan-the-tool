@@ -1,15 +1,15 @@
-//! Ghi lịch sử trận và nhận, mất đồ (docs/rules/admin.md#lịch-sử-trận-và-đồ). Việc xử lý gói chỉ đẩy dòng vào một
-//! hàng đợi có hạn (`try_send`, không chờ); `tasks/history.rs` gom lô rồi ghi database. Hàng đợi đầy thì bỏ dòng và
-//! đếm (`dropped`), không chặn game.
+//! Ghi lịch sử trận và nhận, mất đồ (docs/rules/admin.md#lịch-sử-trận-và-đồ), Lịch sử đập, mở, đăng nhập, Nhật ký
+//! nhân vật. Việc xử lý gói chỉ đẩy dòng vào một hàng đợi có hạn (`try_send`, không chờ); `tasks/history.rs` gom lô rồi
+//! ghi database. Hàng đợi đầy thì bỏ dòng và đếm (`dropped`), không chặn game.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use tokio::sync::mpsc;
 
-use game_core::history::Delta;
+use game_core::history::{Action, Delta, JournalEntry, LoginChannel, LoginResult, SessionEnd};
 use game_protocol::c2s;
-use game_storage::{BattleRow, ItemRow};
+use game_storage::{ActionRow, BattleRow, ItemRow, JournalRow, LoginRow, LoginUpdate};
 
 /// Số dòng tối đa đang chờ ghi.
 pub const QUEUE: usize = 20_000;
@@ -18,13 +18,18 @@ pub const QUEUE: usize = 20_000;
 pub enum Entry {
     Battle(BattleRow),
     Items(Vec<ItemRow>),
+    Action(ActionRow),
+    Login(LoginRow),
+    LoginUpdate(LoginUpdate),
+    Journal(Vec<JournalRow>),
 }
 
 impl Entry {
     pub fn rows(&self) -> usize {
         match self {
-            Entry::Battle(_) => 1,
+            Entry::Battle(_) | Entry::Action(_) | Entry::Login(_) | Entry::LoginUpdate(_) => 1,
             Entry::Items(v) => v.len(),
+            Entry::Journal(v) => v.len(),
         }
     }
 }
@@ -35,6 +40,8 @@ pub struct Recorder {
     rx: Mutex<Option<mpsc::Receiver<Entry>>>,
     dropped: AtomicU64,
     written: AtomicU64,
+    /// Mã lần đăng nhập kế tiếp: giờ khởi động × 2^20 + số thứ tự, không trùng giữa các lần chạy server.
+    sessions: AtomicU64,
 }
 
 impl Default for Recorder {
@@ -45,6 +52,7 @@ impl Default for Recorder {
             rx: Mutex::new(Some(rx)),
             dropped: AtomicU64::new(0),
             written: AtomicU64::new(0),
+            sessions: AtomicU64::new(game_core::common::time::now_ms() << 20),
         }
     }
 }
@@ -78,10 +86,65 @@ impl Recorder {
                 roll: d.roll,
                 quality: d.quality,
                 plus: d.plus,
+                element: Some(d.element),
+                locked: Some(d.locked),
                 balance_after: d.balance_after,
             })
             .collect();
         self.push(Entry::Items(rows));
+    }
+
+    /// Một dòng Lịch sử đập, mở (việc đã làm xong).
+    pub fn action(&self, character_id: i64, at: u64, action: Action) {
+        self.push(Entry::Action(ActionRow {
+            id: 0,
+            at,
+            character_id,
+            name: String::new(),
+            action,
+        }));
+    }
+
+    /// Mã cho một lần đăng nhập thành công (`LoginRow::session`).
+    pub fn new_session(&self) -> i64 {
+        (self.sessions.fetch_add(1, Ordering::Relaxed) & i64::MAX as u64) as i64
+    }
+
+    pub fn login(&self, row: LoginRow) {
+        self.push(Entry::Login(row));
+    }
+
+    pub fn login_update(&self, u: LoginUpdate) {
+        self.push(Entry::LoginUpdate(u));
+    }
+
+    /// Lần đăng nhập `session` kết thúc lúc `at`.
+    pub fn login_end(&self, session: i64, at: u64, (reason, note): (SessionEnd, Option<String>)) {
+        self.login_update(LoginUpdate::End {
+            session,
+            at,
+            reason,
+            note,
+        });
+    }
+
+    /// Các việc của Nhật ký nhân vật từ một thao tác; rỗng thì không ghi gì.
+    pub fn journal(&self, character_id: i64, source: &str, at: u64, entries: Vec<JournalEntry>) {
+        if entries.is_empty() {
+            return;
+        }
+        let rows = entries
+            .into_iter()
+            .map(|e| JournalRow {
+                id: 0,
+                at,
+                character_id,
+                kind: e.kind,
+                source: source.to_string(),
+                detail: e.detail,
+            })
+            .collect();
+        self.push(Entry::Journal(rows));
     }
 
     /// Lấy đầu đọc của hàng đợi (một lần, cho task ghi).
@@ -111,10 +174,56 @@ impl Recorder {
     }
 }
 
+/// Một dòng lịch sử đăng nhập mới (chưa vào game, chưa ra).
+pub fn login_row(
+    at: u64,
+    username: String,
+    channel: LoginChannel,
+    result: LoginResult,
+    ip: std::net::IpAddr,
+    protocol: Option<u16>,
+    session: Option<i64>,
+) -> LoginRow {
+    LoginRow {
+        id: 0,
+        at,
+        username,
+        channel,
+        result,
+        ip: ip.to_canonical().to_string(),
+        protocol,
+        session,
+        character_id: None,
+        character_name: None,
+        entered_at: None,
+        ended_at: None,
+        end_reason: None,
+        end_note: None,
+    }
+}
+
+/// Phiên dừng vì đâu, theo kết quả của vòng xử lý gói (`net::handle`), kèm câu đã gửi client nếu có.
+pub fn session_end(r: &crate::error::SessionResult) -> (SessionEnd, Option<String>) {
+    use crate::error::SessionError as E;
+    match r {
+        Ok(()) => (SessionEnd::Quit, None),
+        Err(E::Io(_)) => (SessionEnd::Disconnected, None),
+        Err(E::WriteTimeout) => (SessionEnd::Timeout, None),
+        Err(E::Idle) => (SessionEnd::Idle, None),
+        Err(E::Refused(m)) => (SessionEnd::Refused, Some(m.clone())),
+        Err(E::Kicked(m)) => (SessionEnd::Kicked, Some(m.clone())),
+    }
+}
+
+/// Nguồn của các thao tác trong trận (Nhật ký nhân vật không ghi EXP của chúng: đã ở lịch sử trận).
+pub const BATTLE: &str = "battle";
+/// Nguồn của việc quản trị viên làm.
+pub const ADMIN: &str = "admin";
+
 /// Nguồn của một thao tác theo gói đang xử lý.
 pub fn source(op: u16) -> &'static str {
     match op {
-        c2s::CHALLENGE | c2s::BATTLE_MOVE | c2s::FLEE | c2s::BATTLE_SKILL => "battle",
+        c2s::CHALLENGE | c2s::BATTLE_MOVE | c2s::FLEE | c2s::BATTLE_SKILL => BATTLE,
         c2s::USE_ITEM => "use",
         c2s::EQUIP | c2s::UNEQUIP => "equip",
         c2s::SELL => "sell",
@@ -191,6 +300,8 @@ mod tests {
             plus: 0,
             quality: 0,
             roll: 0,
+            element: 0,
+            locked: false,
             balance_after: 1,
         };
         for i in 0..QUEUE as u32 + 3 {

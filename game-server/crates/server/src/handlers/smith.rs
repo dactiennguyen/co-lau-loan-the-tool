@@ -158,6 +158,7 @@ where
     })
     .await?;
     if let (Some((p, out)), Some(d)) = (r, done) {
+        super::log_action(shared, conn, d.log.clone());
         let d = d.map_text(|t| tr(&t));
         send(w, s2c::SMITH_RESULT, &result_body(&shared.cat(), job, &d)).await?;
         send_outcome(w, &shared.cat(), &p, &out, true).await?;

@@ -1,0 +1,197 @@
+// Kiểu của Hoàn đồ (POST /players/{id}/restore) và Cảnh báo bất thường (/alerts):
+// docs/rules/admin.md#hoàn-đồ, #cảnh-báo-bất-thường, docs/admin-openapi.json.
+
+export type RestoreSource = 'item' | 'action'
+
+/** Đã hoàn: ai, lúc nào, lý do, thư nào (cột `restored` của lịch sử đồ và đập, mở). */
+export interface Restored {
+  at: number
+  actor: string
+  reason: string
+  mailId: number | null
+}
+
+export interface RestoreRequest {
+  source: RestoreSource
+  rowId: number
+  /** 1–200 ký tự; thử trước không cần. */
+  reason?: string
+  /** Dòng "Đập, mở": hoàn cả tiền đã trả. */
+  refundCost?: boolean
+  dryRun?: boolean
+}
+
+export interface RestoreItem {
+  item: number
+  name: string
+  qty: number
+  plus: number
+  quality: number
+  element: number
+  roll: number
+  locked: boolean
+  durability: number
+}
+
+export interface RestoreResult {
+  source: RestoreSource
+  rowId: number
+  characterId: number
+  dryRun: boolean
+  items: RestoreItem[]
+  xu: number
+  xuKhoa: number
+  luong: number
+  refundCost: boolean
+  /** Có đủ hệ, cờ khoá như lúc mất (dòng ghi trước migration 0046 thì không). */
+  exact: boolean
+  /** Món tụt cấp còn trong túi hay đang mặc. */
+  stillHeld: { place: 'bag' | 'worn'; slot: number; plus: number } | null
+  /** Thư đã gửi (null khi thử trước). */
+  mailId: number | null
+  online: boolean
+}
+
+export type AlertRule = 'money' | 'transfer' | 'exp_rate' | 'lucky' | 'same_ip'
+export type AlertSeverity = 'low' | 'medium' | 'high'
+export type AlertStatus = 'new' | 'seen' | 'ignored'
+
+export interface MoneyWindow {
+  currency: string
+  item: number
+  hours: number
+  net: number
+  limit: number
+}
+
+export interface MoneySource {
+  currency: string
+  source: string
+  hour: number
+  day: number
+}
+
+export interface IpPartner {
+  characterId: number
+  name: string
+  ips: string[]
+  market: number
+  marketXu: number
+  mails: number
+  mailItems: number
+  lastAt: number
+}
+
+/** Số liệu theo luật; trường có hay không tuỳ luật (docs/rules/admin.md#cảnh-báo-bất-thường). */
+export interface AlertEvidence {
+  // money, transfer
+  windows?: MoneyWindow[]
+  sources?: MoneySource[]
+  // exp_rate
+  windowMinutes?: number
+  exp?: number
+  perHour?: number
+  level?: number
+  levelFrom?: number
+  levelTo?: number
+  percentile?: number
+  percentileExp?: number
+  ratio?: number
+  multiple?: number
+  sample?: number
+  // lucky
+  hours?: number
+  rows?: number
+  successes?: number
+  expected?: number
+  z?: number
+  p?: number
+  byKind?: { kind: string; rows: number; successes: number; expected: number }[]
+  // same_ip
+  trades?: number
+  marketXu?: number
+  partners?: IpPartner[]
+}
+
+export interface AlertRow {
+  id: number
+  rule: AlertRule
+  ruleName: string
+  characterId: number
+  /** Rỗng khi nhân vật không còn. */
+  name: string
+  severity: AlertSeverity
+  severityName: string
+  status: AlertStatus
+  statusName: string
+  evidence: AlertEvidence
+  firstSeen: number
+  lastSeen: number
+  hits: number
+  note: string
+  updatedBy: string | null
+  updatedAt: number | null
+}
+
+export interface AlertScan {
+  at: number
+  created: number
+  updated: number
+  byRule: { rule: AlertRule; name: string; found: number }[]
+  pruned: number
+  ms: number
+}
+
+export interface CodeName<T extends string = string> {
+  code: T
+  name: string
+}
+
+export interface AlertsPage {
+  items: AlertRow[]
+  total: number
+  limit: number
+  offset: number
+  counts: { new: number; seen: number; ignored: number }
+  lastScan: AlertScan | null
+  scanMinutes: number
+  enabled: boolean
+  rules: CodeName<AlertRule>[]
+  severities: CodeName<AlertSeverity>[]
+  statuses: CodeName<AlertStatus>[]
+}
+
+export interface AlertFilter {
+  status?: AlertStatus
+  rule?: AlertRule
+  severity?: AlertSeverity
+  characterId?: number
+}
+
+/** Mục `[alerts]` (khoá cấu hình `alerts`, `core::alerts::AlertRules`). */
+export interface AlertRules {
+  enabled: boolean
+  scan_minutes: number
+  high_multiple: number
+  xu_hour: number
+  xu_day: number
+  xu_khoa_hour: number
+  xu_khoa_day: number
+  luong_hour: number
+  luong_day: number
+  transfer_xu_day: number
+  transfer_xu_khoa_day: number
+  transfer_luong_day: number
+  exp_window_minutes: number
+  exp_percentile: number
+  exp_multiple: number
+  exp_min_sample: number
+  exp_level_band: number
+  exp_min: number
+  lucky_window_hours: number
+  lucky_min_rows: number
+  lucky_max_p: number
+  same_ip_window_hours: number
+  same_ip_min_trades: number
+  same_ip_ignore: string[]
+}

@@ -1,5 +1,5 @@
-//! Ghi lịch sử trận và đồ (`crate::history`): gom tối đa `BATCH` dòng hay `FLUSH_EVERY` rồi ghi một lần; mỗi ngày xoá
-//! dòng cũ hơn `GAME_LOG_DAYS` ngày (mặc định 60).
+//! Ghi lịch sử (`crate::history`: trận, đồ, đập mở, đăng nhập, nhật ký): gom tối đa `BATCH` dòng hay `FLUSH_EVERY` rồi
+//! ghi một lần; mỗi ngày xoá dòng cũ hơn `GAME_LOG_DAYS` ngày (mặc định 60).
 
 use crate::history::Entry;
 use crate::prelude::*;
@@ -46,8 +46,11 @@ pub(crate) async fn run(shared: Shared) {
             _ = prune.tick() => {
                 let before = (shared.clock)().saturating_sub(keep_ms);
                 match shared.store.history_prune(before).await {
-                    Ok((0, 0)) => {}
-                    Ok((b, i)) => tracing::info!("lịch sử: xoá {b} trận, {i} dòng đồ cũ hơn {} ngày", keep_ms / 86_400_000),
+                    Ok(n) if n.total() == 0 => {}
+                    Ok(n) => tracing::info!(
+                        "lịch sử: xoá {} trận, {} dòng đồ, {} đập mở, {} đăng nhập, {} nhật ký cũ hơn {} ngày",
+                        n.battles, n.items, n.actions, n.logins, n.journal, keep_ms / 86_400_000
+                    ),
                     Err(e) => tracing::error!("lịch sử: không dọn được: {e:?}"),
                 }
             }
@@ -56,16 +59,19 @@ pub(crate) async fn run(shared: Shared) {
 }
 
 async fn write(shared: &Shared, batch: Vec<Entry>) {
-    let mut battles = Vec::new();
-    let mut items = Vec::new();
+    let mut b = game_storage::HistoryBatch::default();
     for e in batch {
         match e {
-            Entry::Battle(b) => battles.push(b),
-            Entry::Items(v) => items.extend(v),
+            Entry::Battle(r) => b.battles.push(r),
+            Entry::Items(v) => b.items.extend(v),
+            Entry::Action(r) => b.actions.push(r),
+            Entry::Login(r) => b.logins.push(r),
+            Entry::LoginUpdate(u) => b.login_updates.push(u),
+            Entry::Journal(v) => b.journal.extend(v),
         }
     }
-    let n = (battles.len() + items.len()) as u64;
-    match shared.store.history_write(battles, items).await {
+    let n = b.rows() as u64;
+    match shared.store.history_write(b).await {
         Ok(()) => shared.history.wrote(n),
         Err(e) => {
             shared.history.lost(n);

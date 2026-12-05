@@ -423,6 +423,7 @@ fn shop_smith_and_luong() {
             quality: 2,
             roll: 0,
         }],
+        log: game_core::history::Action::new(game_core::history::ActionKind::Upgrade, 0),
     };
     check(
         "SmithResult",
@@ -806,6 +807,8 @@ fn open_packets() {
         currency: Currency::XuKhoa,
         plus: 0,
         element: 0,
+        quality: 0,
+        slot: 0,
     };
     check(
         "OpenResult",
@@ -844,6 +847,7 @@ fn gear_and_craft_packets() {
         times: 1,
         successes: 1,
         items: vec![333],
+        log: game_core::history::Action::new(game_core::history::ActionKind::Craft, 333),
     };
     check("CraftResult", &result_body(&c), "000a00010001010000014d");
     let b = game_core::gear::Bonus {

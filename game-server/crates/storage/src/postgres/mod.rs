@@ -5,6 +5,8 @@ use sqlx::Row;
 
 mod activity;
 mod admin;
+mod alerts;
+mod announce;
 mod config;
 mod friends;
 mod gift;
@@ -14,7 +16,9 @@ mod market;
 mod metrics;
 mod player;
 mod ranking;
+mod restore;
 mod social;
+mod stats;
 mod welfare;
 
 pub(crate) use player::{bag_rows, load_player, save_bag};

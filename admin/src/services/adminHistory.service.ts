@@ -1,5 +1,29 @@
 import http from '@/api/http'
-import type { BattleLog, ConfigExport, CurveRow, DropBand, DropStats, HistorySources, ItemLog, MobDropsMap, Page, QualityBand } from '@/types'
+import type {
+  ActionFilter,
+  ActionLog,
+  ActionStats,
+  BattleLog,
+  ConfigExport,
+  CurveRow,
+  DropBand,
+  DropStats,
+  HistoryLabels,
+  HistorySources,
+  ItemLog,
+  JournalLog,
+  LoginFilter,
+  LoginLog,
+  MobDropsMap,
+  Page,
+  QualityBand,
+  SharedIps,
+} from '@/types'
+
+/** Bỏ giá trị rỗng để không gửi `?kind=` lên server (server coi rỗng là không lọc, nhưng URL gọn hơn). */
+function clean<T extends object>(f: T): Partial<T> {
+  return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined && v !== null && v !== '')) as Partial<T>
+}
 
 export interface ItemLogFilter {
   source?: string
@@ -17,6 +41,47 @@ export const AdminHistoryService = {
     const { data } = await http.get<Page<ItemLog>>(`/players/${id}/items`, {
       params: { limit, offset: (page - 1) * limit, source: f.source || undefined, item: f.item ?? undefined },
     })
+    return data
+  },
+  /** Lịch sử đập, mở của một người chơi (`kind`, `result`, `from`, `to`). */
+  async playerActions(id: number, page: number, f: ActionFilter, limit = 20): Promise<Page<ActionLog>> {
+    const { data } = await http.get<Page<ActionLog>>(`/players/${id}/actions`, {
+      params: { limit, offset: (page - 1) * limit, ...clean(f) },
+    })
+    return data
+  },
+  /** Lịch sử đập, mở cả server. */
+  async actions(f: ActionFilter, limit: number, offset: number): Promise<Page<ActionLog>> {
+    const { data } = await http.get<Page<ActionLog>>('/actions', { params: { limit, offset, ...clean(f) } })
+    return data
+  },
+  async actionStats(days: number): Promise<ActionStats> {
+    const { data } = await http.get<ActionStats>('/stats/actions', { params: { days } })
+    return data
+  },
+  async logins(f: LoginFilter, limit: number, offset: number): Promise<Page<LoginLog>> {
+    const { data } = await http.get<Page<LoginLog>>('/logins', { params: { limit, offset, ...clean(f) } })
+    return data
+  },
+  async playerLogins(id: number, page: number, f: LoginFilter, limit = 20): Promise<Page<LoginLog>> {
+    const { data } = await http.get<Page<LoginLog>>(`/players/${id}/logins`, {
+      params: { limit, offset: (page - 1) * limit, ...clean(f) },
+    })
+    return data
+  },
+  /** Cùng IP: các IP của tài khoản và tài khoản khác dùng chung. */
+  async loginIps(username: string, days: number): Promise<SharedIps> {
+    const { data } = await http.get<SharedIps>('/logins/ips', { params: { username, days } })
+    return data
+  },
+  async journal(id: number, page: number, f: { kind?: string; from?: number; to?: number }, limit = 20): Promise<Page<JournalLog>> {
+    const { data } = await http.get<Page<JournalLog>>(`/players/${id}/journal`, {
+      params: { limit, offset: (page - 1) * limit, ...clean(f) },
+    })
+    return data
+  },
+  async labels(): Promise<HistoryLabels> {
+    const { data } = await http.get<HistoryLabels>('/history/labels')
     return data
   },
   async sources(): Promise<HistorySources> {
@@ -45,7 +110,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   pickup: 'Nhặt đồ',
   shop: 'Mua cửa hàng',
   sell: 'Bán cho NPC',
-  smith: 'Thợ rèn',
+  smith: 'Pháp sư',
   exchange: 'Đổi Lượng',
   craft: 'Chế tạo',
   open: 'Mở vật phẩm',

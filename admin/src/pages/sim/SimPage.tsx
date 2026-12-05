@@ -166,7 +166,7 @@ export function SimPage() {
                 )}
                 <Row gutter={[16, 16]}>
                   {[
-                    ['Tỉ lệ thắng', formatPercent(last.winRate), last.winRate >= 0.8 ? BRAND.primary : last.winRate < 0.5 ? BRAND.error : undefined],
+                    ['Tỉ lệ thắng', formatPercent(last.winRate), last.winRate >= 0.8 ? BRAND.success : last.winRate < 0.5 ? BRAND.error : undefined],
                     ['Lượt mỗi trận', formatDecimal(last.avgPlayerTurns)],
                     ['ST/lượt (mình)', formatDecimal(last.avgPlayerDamage)],
                     ['ST/lượt (quái)', formatDecimal(last.avgMobDamage)],
@@ -197,7 +197,7 @@ export function SimPage() {
                 <XAxis dataKey="name" {...chartProps.axis} />
                 <YAxis unit="%" domain={[0, 100]} {...chartProps.axis} />
                 <RTooltip {...chartProps.tooltip} formatter={(v) => [`${formatDecimal(Number(v))}%`, 'Thắng']} />
-                <Bar dataKey="win" fill={BRAND.primary} isAnimationActive={false} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="win" fill={BRAND.success} isAnimationActive={false} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
             <Table

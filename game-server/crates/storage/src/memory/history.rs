@@ -1,6 +1,8 @@
 //! Phần lịch sử trận và đồ của `MemoryStore` (`crate::history`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+
+use game_core::history::{ActionKind, ActionResult, JournalKind};
 
 use super::MemoryStore;
 use crate::history::*;
@@ -8,8 +10,39 @@ use crate::{BoxFuture, StoreError};
 
 #[derive(Default)]
 pub(crate) struct MemoryHistory {
-    battles: Vec<BattleRow>,
-    items: Vec<ItemRow>,
+    /// Đọc cả ở `stats.rs` (dòng tiền).
+    pub(crate) battles: Vec<BattleRow>,
+    pub(crate) items: Vec<ItemRow>,
+    pub(crate) actions: Vec<ActionRow>,
+    pub(crate) logins: Vec<LoginRow>,
+    pub(crate) journal: Vec<JournalRow>,
+}
+
+/// Như `lower(x) LIKE 'q%'` của PostgreSQL.
+fn starts(x: &str, q: &str) -> bool {
+    x.to_lowercase().starts_with(&q.to_lowercase())
+}
+
+/// Mã tăng dần như BIGSERIAL (không dùng lại sau khi dọn).
+fn next<T>(v: &[T], id: impl Fn(&T) -> u64) -> u64 {
+    v.last().map_or(0, id) + 1
+}
+
+fn cut<T>(v: &mut Vec<T>, keep: impl Fn(&T) -> bool) -> u64 {
+    let n = v.len();
+    v.retain(keep);
+    (n - v.len()) as u64
+}
+
+impl MemoryStore {
+    /// Mã → tên của mọi nhân vật (khoá `inner` rồi nhả ngay, trước khi khoá `history`); dùng cả ở `stats.rs`.
+    pub(super) fn names(&self) -> HashMap<i64, String> {
+        let m = self.inner.lock().unwrap();
+        m.characters
+            .iter()
+            .map(|c| (c.id, c.name.clone()))
+            .collect()
+    }
 }
 
 fn page<T: Clone>(all: Vec<&T>, limit: usize, offset: usize) -> HistoryPage<T> {
@@ -25,19 +58,54 @@ fn page<T: Clone>(all: Vec<&T>, limit: usize, offset: usize) -> HistoryPage<T> {
 }
 
 impl HistoryStore for MemoryStore {
-    fn history_write(
-        &self,
-        battles: Vec<BattleRow>,
-        items: Vec<ItemRow>,
-    ) -> BoxFuture<'_, Result<(), StoreError>> {
+    fn history_write(&self, batch: HistoryBatch) -> BoxFuture<'_, Result<(), StoreError>> {
         let mut h = self.history.lock().unwrap();
-        for mut b in battles {
-            b.id = h.battles.len() as u64 + 1;
+        for mut b in batch.battles {
+            b.id = next(&h.battles, |r| r.id);
             h.battles.push(b);
         }
-        for mut i in items {
-            i.id = h.items.len() as u64 + 1;
+        for mut i in batch.items {
+            i.id = next(&h.items, |r| r.id);
             h.items.push(i);
+        }
+        for mut a in batch.actions {
+            a.id = next(&h.actions, |r| r.id);
+            a.name.clear();
+            h.actions.push(a);
+        }
+        for mut l in batch.logins {
+            l.id = next(&h.logins, |r| r.id);
+            h.logins.push(l);
+        }
+        for u in batch.login_updates {
+            let session = match &u {
+                LoginUpdate::Enter { session, .. } | LoginUpdate::End { session, .. } => *session,
+            };
+            for l in h.logins.iter_mut().filter(|l| l.session == Some(session)) {
+                match &u {
+                    LoginUpdate::Enter {
+                        at,
+                        character_id,
+                        character_name,
+                        ..
+                    } => {
+                        l.entered_at = Some(*at);
+                        l.character_id = Some(*character_id);
+                        l.character_name = Some(character_name.clone());
+                    }
+                    LoginUpdate::End {
+                        at, reason, note, ..
+                    } => {
+                        l.ended_at = Some(*at);
+                        l.end_reason = Some(*reason);
+                        l.end_note = note.clone();
+                    }
+                }
+            }
+        }
+        for mut j in batch.journal {
+            j.id = next(&h.journal, |r| r.id);
+            h.journal.push(j);
         }
         Box::pin(async { Ok(()) })
     }
@@ -129,12 +197,190 @@ impl HistoryStore for MemoryStore {
         Box::pin(async move { Ok(out) })
     }
 
-    fn history_prune(&self, before: u64) -> BoxFuture<'_, Result<(u64, u64), StoreError>> {
+    fn history_prune(&self, before: u64) -> BoxFuture<'_, Result<Pruned, StoreError>> {
         let mut h = self.history.lock().unwrap();
-        let (b, i) = (h.battles.len(), h.items.len());
-        h.battles.retain(|r| r.at >= before);
-        h.items.retain(|r| r.at >= before);
-        let n = ((b - h.battles.len()) as u64, (i - h.items.len()) as u64);
+        let n = Pruned {
+            battles: cut(&mut h.battles, |r| r.at >= before),
+            items: cut(&mut h.items, |r| r.at >= before),
+            actions: cut(&mut h.actions, |r| r.at >= before),
+            logins: cut(&mut h.logins, |r| r.at >= before),
+            journal: cut(&mut h.journal, |r| r.at >= before),
+        };
         Box::pin(async move { Ok(n) })
+    }
+
+    fn action_log<'a>(
+        &'a self,
+        f: &'a ActionFilter,
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'a, Result<HistoryPage<ActionRow>, StoreError>> {
+        let names = self.names();
+        let h = self.history.lock().unwrap();
+        let mut all: Vec<ActionRow> = h
+            .actions
+            .iter()
+            .filter(|r| f.matches(r))
+            .map(|r| ActionRow {
+                name: names.get(&r.character_id).cloned().unwrap_or_default(),
+                ..r.clone()
+            })
+            .filter(|r| f.name.as_deref().is_none_or(|q| starts(&r.name, q)))
+            .collect();
+        all.sort_by(|a, b| (b.at, b.id).cmp(&(a.at, a.id)));
+        let p = page(all.iter().collect(), limit, offset);
+        Box::pin(async move { Ok(p) })
+    }
+
+    fn item_log_row(&self, id: u64) -> BoxFuture<'_, Result<Option<ItemRow>, StoreError>> {
+        let r = self
+            .history
+            .lock()
+            .unwrap()
+            .items
+            .iter()
+            .find(|r| r.id == id)
+            .cloned();
+        Box::pin(async move { Ok(r) })
+    }
+
+    fn action_log_row(&self, id: u64) -> BoxFuture<'_, Result<Option<ActionRow>, StoreError>> {
+        let names = self.names();
+        let r = self
+            .history
+            .lock()
+            .unwrap()
+            .actions
+            .iter()
+            .find(|r| r.id == id)
+            .map(|r| ActionRow {
+                name: names.get(&r.character_id).cloned().unwrap_or_default(),
+                ..r.clone()
+            });
+        Box::pin(async move { Ok(r) })
+    }
+
+    fn action_stats(&self, since: u64) -> BoxFuture<'_, Result<Vec<ActionStat>, StoreError>> {
+        let h = self.history.lock().unwrap();
+        let mut groups: BTreeMap<(ActionKind, u8), ActionStat> = BTreeMap::new();
+        for r in h.actions.iter().filter(|r| r.at >= since) {
+            let a = &r.action;
+            let plus = if a.kind.by_plus() {
+                a.plus_before.saturating_add(1)
+            } else {
+                0
+            };
+            let g = groups.entry((a.kind, plus)).or_insert(ActionStat {
+                kind: a.kind,
+                plus,
+                count: 0,
+                success: 0,
+                downgraded: 0,
+                rated: 0,
+                rate_sum: 0,
+                rate_sq_sum: 0,
+                rated_success: 0,
+                xu: 0,
+                xu_khoa: 0,
+                luong: 0,
+            });
+            let ok = a.result == ActionResult::Success;
+            g.count += 1;
+            g.success += ok as u64;
+            g.downgraded += (a.result == ActionResult::Downgraded) as u64;
+            if let Some(rate) = a.rate {
+                let rate = rate.min(100) as u64;
+                g.rated += 1;
+                g.rate_sum += rate;
+                g.rate_sq_sum += rate * rate;
+                g.rated_success += ok as u64;
+            }
+            g.xu += a.spent.xu;
+            g.xu_khoa += a.spent.xu_khoa;
+            g.luong += a.spent.luong;
+        }
+        let out = groups.into_values().collect();
+        Box::pin(async move { Ok(out) })
+    }
+
+    fn login_log<'a>(
+        &'a self,
+        f: &'a LoginFilter,
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'a, Result<HistoryPage<LoginRow>, StoreError>> {
+        let h = self.history.lock().unwrap();
+        let mut all: Vec<&LoginRow> = h
+            .logins
+            .iter()
+            .filter(|r| f.username.as_deref().is_none_or(|u| r.username == u))
+            .filter(|r| {
+                f.query.as_deref().is_none_or(|q| {
+                    starts(&r.username, q)
+                        || r.character_name.as_deref().is_some_and(|n| starts(n, q))
+                })
+            })
+            .filter(|r| f.ip.as_deref().is_none_or(|ip| r.ip == ip))
+            .filter(|r| f.result.is_none_or(|x| r.result == x))
+            .filter(|r| f.channel.is_none_or(|x| r.channel == x))
+            .filter(|r| f.from.is_none_or(|t| r.at >= t))
+            .filter(|r| f.to.is_none_or(|t| r.at < t))
+            .collect();
+        all.sort_by(|a, b| (b.at, b.id).cmp(&(a.at, a.id)));
+        let p = page(all, limit, offset);
+        Box::pin(async move { Ok(p) })
+    }
+
+    fn login_ips<'a>(
+        &'a self,
+        username: &'a str,
+        since: u64,
+    ) -> BoxFuture<'a, Result<Vec<IpAccount>, StoreError>> {
+        let h = self.history.lock().unwrap();
+        let recent = || h.logins.iter().filter(|r| r.at >= since);
+        let mine: Vec<&str> = recent()
+            .filter(|r| r.username == username)
+            .map(|r| r.ip.as_str())
+            .collect();
+        let mut acc: BTreeMap<(String, String), (u64, u64)> = BTreeMap::new();
+        for r in recent().filter(|r| !r.username.is_empty() && mine.contains(&r.ip.as_str())) {
+            let e = acc.entry((r.ip.clone(), r.username.clone())).or_default();
+            e.0 += 1;
+            e.1 = e.1.max(r.at);
+        }
+        let mut out: Vec<IpAccount> = acc
+            .into_iter()
+            .map(|((ip, username), (count, last_at))| IpAccount {
+                ip,
+                username,
+                count,
+                last_at,
+            })
+            .collect();
+        // Như PostgreSQL: theo IP, rồi lần cuối mới trước, rồi tên.
+        out.sort_by(|a, b| (&a.ip, b.last_at, &a.username).cmp(&(&b.ip, a.last_at, &b.username)));
+        Box::pin(async move { Ok(out) })
+    }
+
+    fn journal_log<'a>(
+        &'a self,
+        character_id: i64,
+        kind: Option<JournalKind>,
+        range: (Option<u64>, Option<u64>),
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'a, Result<HistoryPage<JournalRow>, StoreError>> {
+        let h = self.history.lock().unwrap();
+        let mut all: Vec<&JournalRow> = h
+            .journal
+            .iter()
+            .filter(|r| r.character_id == character_id)
+            .filter(|r| kind.is_none_or(|k| r.kind == k))
+            .filter(|r| range.0.is_none_or(|t| r.at >= t))
+            .filter(|r| range.1.is_none_or(|t| r.at < t))
+            .collect();
+        all.sort_by(|a, b| (b.at, b.id).cmp(&(a.at, a.id)));
+        let p = page(all, limit, offset);
+        Box::pin(async move { Ok(p) })
     }
 }

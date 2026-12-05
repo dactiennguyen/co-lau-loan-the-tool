@@ -133,6 +133,14 @@ name = "admin_config_http"
 path = "admin_config_http.rs"
 
 [[test]]
+name = "action_log_http"
+path = "action_log_http.rs"
+
+[[test]]
+name = "restore_alerts_tcp"
+path = "restore_alerts_tcp.rs"
+
+[[test]]
 name = "level_mail_tcp"
 path = "level_mail_tcp.rs"
 
@@ -171,3 +179,7 @@ path = "store_write_pg.rs"
 [[test]]
 name = "arena_tcp"
 path = "arena_tcp.rs"
+
+[[test]]
+name = "announce_tcp"
+path = "announce_tcp.rs"

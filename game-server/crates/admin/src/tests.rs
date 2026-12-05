@@ -15,6 +15,12 @@ use game_storage::{MemoryStore, Store};
 use super::*;
 use game_server::Shared;
 
+/// Dòng tiền, giá Chợ trời, thông báo hẹn giờ.
+mod stats;
+
+/// Hoàn đồ, cảnh báo bất thường.
+mod restore_alerts;
+
 /// Tài khoản quản trị có sẵn trong mọi test (`seed`).
 const ADMIN: &str = "quantri";
 const PASSWORD: &str = "mat-khau-thu-123";
@@ -912,6 +918,109 @@ fn pets_are_given_without_plus() {
     assert_eq!((got[0].plus, got[0].roll), (0, 0));
 }
 
+#[test]
+fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
+    use game_core::data::EquipSlot;
+    use game_core::model::{BagItem, Equipped};
+    let cat = Catalog::builtin();
+    let gear_in = |slot: EquipSlot| {
+        cat.items
+            .iter()
+            .find(|i| {
+                i.equip
+                    .as_ref()
+                    .is_some_and(|e| e.slot == slot && e.level > 0)
+            })
+            .expect("trang bị")
+    };
+
+    // Trang bị: loại, ô, cấp cần; không phải thú nên không có Khai Linh.
+    let weapon = gear_in(EquipSlot::Weapon);
+    let b = BagItem {
+        item_id: weapon.id,
+        qty: 1,
+        element: 2,
+        quality: 2,
+        ..Default::default()
+    };
+    let out = crate::view::bag_out(&cat, &b);
+    assert_eq!(out.kind, "Trang bị");
+    assert_eq!(out.equip_slot, Some(0));
+    assert_eq!(out.level, weapon.equip.as_ref().unwrap().level);
+    assert_eq!(out.spirit_level, None);
+    assert!(out.lines.iter().all(|l| !l.spirit));
+
+    // Thú cưng Khai Linh 2 lần cùng một dòng: cấp 2, một dòng thêm ở cuối.
+    let pet = gear_in(EquipSlot::Pet);
+    let b = BagItem {
+        item_id: pet.id,
+        qty: 1,
+        plus: 2,
+        roll: 1 | (1 << 4),
+        ..Default::default()
+    };
+    let out = crate::view::bag_out(&cat, &b);
+    assert_eq!(out.equip_slot, Some(EquipSlot::Pet.index()));
+    assert_eq!(out.spirit_level, Some(2));
+    let last = out.lines.last().unwrap();
+    assert!(last.spirit && last.pct, "{:?}", last.stat);
+    assert_eq!(out.lines.iter().filter(|l| l.spirit).count(), 1);
+
+    // Món không phải trang bị.
+    let other = cat.items.iter().find(|i| i.equip.is_none()).unwrap();
+    let out = crate::view::bag_out(
+        &cat,
+        &BagItem {
+            item_id: other.id,
+            qty: 1,
+            ..Default::default()
+        },
+    );
+    assert_eq!(
+        (out.equip_slot, out.level, out.spirit_level),
+        (None, 0, None)
+    );
+
+    // Nhân vật Hỏa mặc 4 món Hỏa phẩm chất Quý: đúng hệ +5% và bộ cùng hệ đang chạy; món Lôi trong túi thì không.
+    let mut p = game_core::model::Player::default();
+    p.character.element = 1;
+    for slot in [
+        EquipSlot::Weapon,
+        EquipSlot::Armor,
+        EquipSlot::Hat,
+        EquipSlot::Shoes,
+    ] {
+        let it = gear_in(slot);
+        p.equipment.push(Equipped {
+            slot: slot.index(),
+            item_id: it.id,
+            durability: it.equip.as_ref().unwrap().durability.max(1),
+            locked: false,
+            plus: 0,
+            element: 1,
+            quality: 2,
+            roll: 0,
+        });
+    }
+    let worn =
+        crate::view::with_bonus(&cat, &p, true, crate::view::worn_out(&cat, &p.equipment[0]));
+    assert!(worn.element_match && worn.set_active);
+    assert_eq!(
+        worn.match_percent,
+        game_core::gear::element_match_percent(&cat, 2)
+    );
+    let lightning = BagItem {
+        item_id: weapon.id,
+        qty: 1,
+        element: 2,
+        quality: 2,
+        ..Default::default()
+    };
+    let bag = crate::view::with_bonus(&cat, &p, false, crate::view::bag_out(&cat, &lightning));
+    assert!(!bag.element_match && !bag.set_active);
+    assert_eq!(bag.match_percent, 0);
+}
+
 #[tokio::test]
 async fn items_can_be_added_to_and_removed_from_a_bag() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
@@ -1548,7 +1657,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 72, "{ops:#?}");
+    assert_eq!(ops.len(), 93, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -2244,7 +2353,10 @@ async fn history_lists_battles_and_items_and_drop_stats_match_the_table() {
     let mut old = battle_row(id, &mob, now - 30 * 86_400_000, &[]);
     old.result = game_storage::RESULT_LOST;
     store
-        .history_write([rows, empty, vec![old]].concat(), Vec::new())
+        .history_write(game_storage::HistoryBatch {
+            battles: [rows, empty, vec![old]].concat(),
+            ..Default::default()
+        })
         .await
         .unwrap();
 
@@ -2329,13 +2441,15 @@ async fn history_lists_battles_and_items_and_drop_stats_match_the_table() {
         roll: 0,
         quality: 0,
         plus: 0,
+        element: None,
+        locked: None,
         balance_after: 100,
     };
     store
-        .history_write(
-            Vec::new(),
-            vec![item(-50, "shop"), item(20, "sell"), item(5, "shop")],
-        )
+        .history_write(game_storage::HistoryBatch {
+            items: vec![item(-50, "shop"), item(20, "sell"), item(5, "shop")],
+            ..Default::default()
+        })
         .await
         .unwrap();
     let r = get(
@@ -4174,4 +4288,358 @@ async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
     assert!(w.is_empty(), "{w:?}");
     assert!(again.catalog.invalid().is_empty());
     assert_eq!(again.cat().max_level(), new_max);
+}
+
+fn action_row(id: i64, at: u64, a: game_core::history::Action) -> game_storage::ActionRow {
+    game_storage::ActionRow {
+        id: 0,
+        at,
+        character_id: id,
+        name: String::new(),
+        action: a,
+    }
+}
+
+/// Nâng cấp Nhẫn Trơn (306) từ +`from` lên +`from + 1`, tỉ lệ `rate`, số bốc `roll`; hỏng thì về +4 (không Bùa).
+fn upgrade_row(id: i64, at: u64, from: u8, rate: u32, roll: u32) -> game_storage::ActionRow {
+    use game_core::history::{Action, ActionItem, ActionKind, ActionResult, Spent};
+    let ok = roll < rate;
+    let after = if ok { from + 1 } else { from.min(4) };
+    action_row(
+        id,
+        at,
+        Action {
+            result: ActionResult::of(ok, from, after),
+            slot: Some(0),
+            plus_before: from,
+            plus_after: after,
+            rate: Some(rate),
+            roll: Some(roll),
+            spent: Spent::of(game_core::wallet::Currency::XuKhoa, 10),
+            materials: vec![ActionItem::plain(411, 1)],
+            received: Vec::new(),
+            ..Action::new(ActionKind::Upgrade, 306)
+        },
+    )
+}
+
+#[tokio::test]
+async fn action_logins_and_journal_are_listed_filtered_and_checked() {
+    use game_core::history::{
+        Action, ActionItem, ActionKind, JournalKind, LoginChannel, LoginResult, SessionEnd,
+    };
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = Shared::with_today(store.clone(), day)
+        .with_catalog(Catalog::builtin())
+        .with_clock(history_clock);
+    let app = app_with(shared.clone(), None);
+    let cat = shared.cat();
+    let id = new_player(store.as_ref(), &cat, "dapmo1", "DapMo").await;
+    let other = new_player(store.as_ref(), &cat, "dapmo2", "KhacTen").await;
+    let now = history_clock();
+
+    // 400 lần +9 → +10 với 20%: số bốc i % 100 nên đúng 20% thành công; 100 lần +4 → +5 với 50% mà luôn hỏng (lệch).
+    let mut rows: Vec<_> = (0..400)
+        .map(|i| upgrade_row(id, now - 10_000 + i, 9, 20, (i % 100) as u32))
+        .collect();
+    rows.extend((0..100).map(|i| upgrade_row(other, now - 20_000 + i, 4, 50, 99)));
+    let egg = Action {
+        slot: Some(3),
+        spent: game_core::history::Spent::of(game_core::wallet::Currency::Xu, 500),
+        materials: vec![ActionItem::plain(306, 1)],
+        received: vec![ActionItem::plain(game_core::wallet::MONEY_XU, 1234)],
+        ..Action::new(ActionKind::Open, 306)
+    };
+    rows.push(action_row(id, now - 100, egg));
+    rows.push(upgrade_row(id, now - 40 * 86_400_000, 9, 20, 0));
+    let login = |at: u64, user: &str, result: LoginResult, ip: &str, session: Option<i64>| {
+        game_storage::LoginRow {
+            id: 0,
+            at,
+            username: user.into(),
+            channel: LoginChannel::Game,
+            result,
+            ip: ip.into(),
+            protocol: Some(5),
+            session,
+            character_id: None,
+            character_name: None,
+            entered_at: None,
+            ended_at: None,
+            end_reason: None,
+            end_note: None,
+        }
+    };
+    store
+        .history_write(game_storage::HistoryBatch {
+            actions: rows,
+            logins: vec![
+                login(now - 5000, "dapmo1", LoginResult::Ok, "10.0.0.1", Some(77)),
+                login(now - 4000, "dapmo1", LoginResult::Wrong, "10.0.0.2", None),
+                login(now - 3000, "dapmo2", LoginResult::Ok, "10.0.0.1", Some(78)),
+                login(now - 2000, "khac", LoginResult::Locked, "10.0.0.9", None),
+                login(now - 1000, "", LoginResult::OldClient, "10.0.0.1", None),
+            ],
+            login_updates: vec![
+                game_storage::LoginUpdate::Enter {
+                    session: 77,
+                    at: now - 4900,
+                    character_id: id,
+                    character_name: "DapMo".into(),
+                },
+                game_storage::LoginUpdate::End {
+                    session: 77,
+                    at: now - 3500,
+                    reason: SessionEnd::Kicked,
+                    note: Some("Đăng nhập nơi khác".into()),
+                },
+            ],
+            journal: vec![
+                game_storage::JournalRow {
+                    id: 0,
+                    at: now - 600,
+                    character_id: id,
+                    kind: JournalKind::Level,
+                    source: "quest".into(),
+                    detail: json!({ "from": 9, "to": 10 }),
+                },
+                game_storage::JournalRow {
+                    id: 0,
+                    at: now - 500,
+                    character_id: id,
+                    kind: JournalKind::QuestAccepted,
+                    source: "npc".into(),
+                    detail: json!({ "quest": cat.quests[0].id }),
+                },
+            ],
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+
+    // Theo người chơi: mới nhất trước, đủ cột, tên món và tiền.
+    let r = get(&app, &format!("/api/v1/admin/players/{id}/actions?limit=2")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let p = r.json();
+    assert_eq!(p["total"], 402, "{p}");
+    let open = &p["items"][0];
+    assert_eq!(
+        (
+            open["kind"].clone(),
+            open["result"].clone(),
+            open["rate"].clone()
+        ),
+        (json!("open"), json!("success"), Value::Null),
+        "{open}"
+    );
+    assert_eq!(
+        (open["xu"].clone(), open["slot"].clone()),
+        (json!(500), json!(3))
+    );
+    assert_eq!(open["received"][0]["qty"], 1234);
+    assert_eq!(open["received"][0]["name"], "Xu");
+    assert_eq!(open["characterName"], "DapMo");
+    let up = &p["items"][1];
+    assert_eq!(
+        (
+            up["plusBefore"].clone(),
+            up["rate"].clone(),
+            up["xuKhoa"].clone()
+        ),
+        (json!(9), json!(20), json!(10)),
+        "{up}"
+    );
+    assert_eq!(up["materials"][0]["item"], 411);
+    // +9 hỏng không Bùa về +4: tụt cấp; 400 lần × 80% (lần cũ bốc 0 nên thành công).
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/players/{id}/actions?kind=upgrade&result=downgrade"),
+    )
+    .await;
+    assert_eq!(r.json()["total"], 320, "{}", r.text);
+    assert_eq!(
+        get(&app, "/api/v1/admin/players/999999/actions")
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+
+    // Cả server: lọc tên, món, cấp + sau, khoảng giờ.
+    let r = get(&app, "/api/v1/admin/actions?name=khac&result=downgrade").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(
+        r.json()["total"],
+        0,
+        "+4 hỏng giữ +4 là thất bại, không tụt"
+    );
+    let r = get(&app, "/api/v1/admin/actions?name=khac&kind=upgrade").await;
+    assert_eq!(r.json()["total"], 100);
+    assert_eq!(r.json()["items"][0]["result"], "fail");
+    let r = get(&app, "/api/v1/admin/actions?minPlus=10&result=success").await;
+    assert_eq!(r.json()["total"], 81, "80 lần trong 7 ngày + 1 lần cũ");
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/actions?minPlus=10&from={}", now - 86_400_000),
+    )
+    .await;
+    assert_eq!(r.json()["total"], 80);
+    let r = get(&app, "/api/v1/admin/actions?item=306&kind=open").await;
+    assert_eq!(r.json()["total"], 1);
+    let r = get(&app, &format!("/api/v1/admin/actions?characterId={other}")).await;
+    assert_eq!(r.json()["total"], 100);
+    for bad in [
+        "/api/v1/admin/actions?kind=vo",
+        "/api/v1/admin/actions?result=vo",
+        "/api/v1/admin/actions?minPlus=17",
+        "/api/v1/admin/actions?from=10&to=10",
+        "/api/v1/admin/stats/actions?days=0",
+        "/api/v1/admin/stats/actions?days=9999",
+        "/api/v1/admin/logins?result=vo",
+        "/api/v1/admin/logins?channel=vo",
+        "/api/v1/admin/logins/ips",
+        "/api/v1/admin/logins/ips?username=dapmo1&days=0",
+    ] {
+        let r = get(&app, bad).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{bad}: {}", r.text);
+    }
+    let r = get(&app, "/api/v1/admin/actions?kind=vo").await;
+    assert!(
+        r.error().contains("upgrade"),
+        "liệt kê mã đúng: {}",
+        r.error()
+    );
+
+    // Thống kê: +10 thật 20% = đã dùng 20% (ok), +5 thật 0% so với 50% (lệch); lần cũ hơn 7 ngày không tính.
+    let r = get(&app, "/api/v1/admin/stats/actions?days=7").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let s = r.json();
+    assert_eq!(s["total"], 501, "{s}");
+    let groups = s["groups"].as_array().unwrap();
+    let g = |plus: u64| {
+        groups
+            .iter()
+            .find(|g| g["kind"] == "upgrade" && g["plus"] == plus)
+            .unwrap_or_else(|| panic!("{s}"))
+    };
+    assert_eq!(
+        (g(10)["count"].clone(), g(10)["success"].clone()),
+        (json!(400), json!(80))
+    );
+    assert_eq!(g(10)["configured"], 20.0);
+    assert_eq!(g(10)["ratedActual"], 20.0);
+    assert_eq!(g(10)["downgraded"], 320);
+    assert_eq!(g(10)["ok"], true, "{}", g(10));
+    assert_eq!(
+        (g(5)["actual"].clone(), g(5)["ok"].clone()),
+        (json!(0.0), json!(false))
+    );
+    let open = groups.iter().find(|g| g["kind"] == "open").unwrap();
+    assert_eq!(
+        (
+            open["plus"].clone(),
+            open["rated"].clone(),
+            open["configured"].clone(),
+            open["ok"].clone()
+        ),
+        (Value::Null, json!(0), Value::Null, json!(true))
+    );
+    assert_eq!(open["xu"], 500);
+
+    // Đăng nhập: cả server, theo người chơi (tài khoản của nhân vật), cùng IP.
+    let r = get(&app, "/api/v1/admin/logins").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["total"], 5);
+    assert_eq!(r.json()["items"][0]["result"], "old_client");
+    let r = get(&app, &format!("/api/v1/admin/players/{id}/logins")).await;
+    let p = r.json();
+    assert_eq!(p["total"], 2, "{p}");
+    let first = &p["items"][1];
+    assert_eq!(
+        (
+            first["characterName"].clone(),
+            first["enteredAt"].clone(),
+            first["durationMs"].clone(),
+            first["endReason"].clone(),
+            first["endNote"].clone()
+        ),
+        (
+            json!("DapMo"),
+            json!(now - 4900),
+            json!(1500),
+            json!("kicked"),
+            json!("Đăng nhập nơi khác")
+        ),
+        "{first}"
+    );
+    assert_eq!(p["items"][0]["result"], "wrong");
+    assert_eq!(p["items"][0]["endReason"], Value::Null);
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/players/{id}/logins?result=ok"),
+    )
+    .await;
+    assert_eq!(r.json()["total"], 1);
+    let r = get(&app, "/api/v1/admin/logins?ip=10.0.0.1").await;
+    assert_eq!(r.json()["total"], 3);
+    let r = get(&app, "/api/v1/admin/logins?q=DAPMO").await;
+    assert_eq!(
+        r.json()["total"],
+        3,
+        "tiền tố tên tài khoản, không phân biệt hoa thường"
+    );
+    let r = get(&app, "/api/v1/admin/logins?q=dapm&result=locked").await;
+    assert_eq!(r.json()["total"], 0);
+    let r = get(&app, "/api/v1/admin/logins/ips?username=DapMo1&days=7").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let ips = r.json();
+    assert_eq!(ips["username"], "dapmo1");
+    let list = ips["ips"].as_array().unwrap();
+    assert_eq!(list.len(), 2, "{ips}");
+    assert_eq!(list[0]["ip"], "10.0.0.1", "IP có tài khoản khác trước");
+    assert_eq!(list[0]["others"], 1);
+    let names: Vec<_> = list[0]["accounts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a["username"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(
+        names,
+        ["dapmo2", "dapmo1"],
+        "lần cuối mới trước, bỏ dòng tên rỗng"
+    );
+    assert_eq!(list[1]["others"], 0);
+
+    // Nhật ký: mới nhất trước, có tên nhiệm vụ, lọc loại.
+    let r = get(&app, &format!("/api/v1/admin/players/{id}/journal")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let j = r.json();
+    assert_eq!(j["total"], 2);
+    assert_eq!(j["items"][0]["kind"], "quest_accept");
+    assert_eq!(j["items"][0]["detail"]["questName"], cat.quests[0].name);
+    assert_eq!(j["items"][1]["detail"], json!({ "from": 9, "to": 10 }));
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/players/{id}/journal?kind=level"),
+    )
+    .await;
+    assert_eq!(r.json()["total"], 1);
+    let r = get(&app, &format!("/api/v1/admin/players/{id}/journal?kind=vo")).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    let r = get(&app, &format!("/api/v1/admin/players/{other}/journal")).await;
+    assert_eq!(r.json()["total"], 0);
+
+    let r = get(&app, "/api/v1/admin/history/labels").await;
+    let l = r.json();
+    assert_eq!(
+        l["actionKinds"][0],
+        json!({ "code": "upgrade", "name": "Nâng cấp" })
+    );
+    assert_eq!(l["actionResults"].as_array().unwrap().len(), 3);
+    assert!(l["loginResults"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|x| x["code"] == "register"));
+    assert_eq!(l["journalKinds"].as_array().unwrap().len(), 12);
 }

@@ -57,6 +57,8 @@ pub struct Shared {
     pub(crate) activity: Arc<tokio::sync::Mutex<()>>,
     /// Lời mời và trận Khiêu chiến đang đánh của cả server (`handlers/arena/`, docs/rules/arena.md).
     pub(crate) duels: Arc<crate::handlers::arena::Duels>,
+    /// Quét cảnh báo bất thường (`alerts.rs`): một lần quét mỗi lúc, kết quả lần gần nhất.
+    pub alerts: Arc<crate::alerts::Scanner>,
 }
 
 impl Shared {
@@ -96,6 +98,7 @@ impl Shared {
             history: Arc::new(crate::history::Recorder::default()),
             activity: Arc::new(tokio::sync::Mutex::new(())),
             duels: Arc::default(),
+            alerts: Arc::default(),
         }
     }
 
@@ -169,6 +172,11 @@ impl Shared {
 pub(crate) struct Conn {
     pub(crate) id: u64,
     pub(crate) hello: bool,
+    /// Giao thức client gửi trong Hello (lịch sử đăng nhập).
+    pub(crate) protocol: Option<u16>,
+    /// Mã dòng lịch sử đăng nhập của lần đăng nhập đang dùng (`history::Recorder::new_session`): ghi thêm lúc vào game,
+    /// lúc kết nối đóng.
+    pub(crate) login_session: Option<i64>,
     pub(crate) user: Option<String>,
     pub(crate) character_id: Option<i64>,
     pub(crate) pos: Option<Pos>,
@@ -370,6 +378,8 @@ where
     let mut snap: Option<Player> = None;
     let mut refused: Option<GameError> = None;
     let mut deltas = Vec::new();
+    let mut journal = Vec::new();
+    let source = crate::history::source(conn.op);
     let held = conn.held.take();
     let mut now_held = None;
     let mut from_level = 0;
@@ -394,6 +404,9 @@ where
                 } else {
                     let end = Holdings::of_player(p);
                     deltas.extend(history::diff(&start, &end));
+                    // EXP của trận đã ở lịch sử trận; lên cấp vẫn ghi.
+                    let with_exp = source != crate::history::BATTLE;
+                    journal = history::journal(cat, &before, p, with_exp, Some(&out));
                     now_held = Some(end);
                     if out.bag_changed && before.character.bag_extra == p.character.bag_extra {
                         out.bag_before = Some(before.bag);
@@ -412,12 +425,9 @@ where
         return fail_with(w, &CommonError::ServerError).await.map(|()| None);
     };
     conn.held = now_held;
-    shared.history.items(
-        id,
-        crate::history::source(conn.op),
-        (shared.clock)(),
-        deltas,
-    );
+    let at = (shared.clock)();
+    shared.history.items(id, source, at, deltas);
+    shared.history.journal(id, source, at, journal);
     let c = &p.character;
     let moved = (c.map, c.x, c.y) != (pos.map, pos.x, pos.y);
     conn.pos = Some(if moved {

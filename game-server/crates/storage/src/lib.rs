@@ -2,6 +2,8 @@
 
 mod activity;
 mod admin;
+mod alerts;
+mod announce;
 mod config;
 mod friends;
 mod gift;
@@ -12,7 +14,9 @@ pub mod memory;
 mod metrics;
 pub mod postgres;
 mod ranking;
+mod restore;
 mod social;
+mod stats;
 mod store;
 
 pub use activity::ActivityStore;
@@ -21,6 +25,8 @@ pub use admin::{
     ListingFilter, ListingPage, ListingSort, PlayerFilter, PlayerSort, QuestStep, Removed,
     SearchPage, SearchRow, AUDIT_MAX, LIST_MAX,
 };
+pub use alerts::{AlertCounts, AlertFilter, AlertStore, Recorded};
+pub use announce::AnnounceStore;
 pub use config::{ConfigPage, ConfigStore, ConfigVersion, CONFIG_HISTORY_MAX};
 pub use friends::FriendStore;
 pub use game_core::model::name_key;
@@ -29,8 +35,9 @@ pub use gift::{
     BATCH_KEY, GIFT_KEY,
 };
 pub use history::{
-    BattleRow, DropRow, DropStat, HistoryPage, HistoryStore, ItemRow, ItemStat, HISTORY_PAGE_MAX,
-    RESULT_FLED, RESULT_LOST, RESULT_WON,
+    ActionFilter, ActionRow, ActionStat, BattleRow, DropRow, DropStat, HistoryBatch, HistoryPage,
+    HistoryStore, IpAccount, ItemRow, ItemStat, JournalRow, LoginFilter, LoginRow, LoginUpdate,
+    Pruned, HISTORY_PAGE_MAX, RESULT_FLED, RESULT_LOST, RESULT_WON,
 };
 pub use mail::MailStore;
 pub use market::MarketStore;
@@ -38,5 +45,7 @@ pub use memory::MemoryStore;
 pub use metrics::{Cohort, DayCount, MetricsStore, ONLINE_KEEP_MS};
 pub use postgres::PgStore;
 pub use ranking::RankingStore;
+pub use restore::{RestoreRecord, RestoreStore};
 pub use social::SocialStore;
+pub use stats::{Economy, ListedDay, MoneyFlow, MoneyHolder, Sale, StatsStore, SALES_MAX};
 pub use store::{BoxFuture, Store, StoreError, Update};

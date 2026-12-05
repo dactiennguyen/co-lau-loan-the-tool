@@ -51,6 +51,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
             if let Some((p, out)) = r {
                 if let Some(d) = opened {
+                    super::log_action(shared, conn, d.action());
                     send(w, s2c::OPEN_RESULT, &crate::packets::open::result_body(&d)).await?;
                 }
                 send_outcome(w, &shared.cat(), &p, &out, true).await?;

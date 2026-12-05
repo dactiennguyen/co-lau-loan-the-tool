@@ -54,7 +54,7 @@ const MAX_DRAWN_ZONES = 12
 /** Một khu trong cột trạng thái: tô theo máu còn; viền cam khi có người đang đánh; nét đứt khi chưa có con. */
 function ZoneCell({ zone, live, compact }: { zone: number; live?: MapBossLive; compact?: boolean }) {
   const pct = live ? Math.round((live.hp / Math.max(1, live.maxHp)) * 100) : 0
-  const color = live && pct < 100 ? BRAND.warning : BRAND.primary
+  const color = live && pct < 100 ? BRAND.warning : BRAND.success
   const tip = live
     ? `Khu ${zone}: ${formatCount(live.hp)} / ${formatCount(live.maxHp)} máu (${pct}%)${live.fighters ? `, ${live.fighters} người đang đánh` : ''}`
     : `Khu ${zone}: chưa có con`

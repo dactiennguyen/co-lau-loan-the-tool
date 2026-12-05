@@ -21,6 +21,7 @@ use super::{
 use crate::action::{GameError, Outcome};
 use crate::data::{Catalog, EquipSlot};
 use crate::gear::{Line, Stat};
+use crate::history::{Action, ActionItem, ActionKind};
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
 use crate::rng::Rng;
@@ -502,6 +503,12 @@ pub fn spirit_open(
             stat: cat.smith.spirit.pool[i].stat.lower(),
         },
         items: received(&before, &p.bag),
+        log: Action {
+            plus_after: plus,
+            rate: Some(100),
+            materials: vec![ActionItem::of_bag(&plan.pill, plan.cost)],
+            ..Action::on(ActionKind::SpiritOpen, &plan.pet)
+        },
     })
 }
 
@@ -577,6 +584,12 @@ pub fn spirit_wash(
             pet: plus_name(cat, plan.pet.item_id, 0),
         },
         items: received(&before, &p.bag),
+        log: Action {
+            plus_after: 0,
+            rate: Some(100),
+            materials: vec![ActionItem::of_bag(&plan.wash, 1)],
+            ..Action::on(ActionKind::SpiritWash, &plan.pet)
+        },
     })
 }
 
@@ -643,5 +656,11 @@ pub fn spirit_release(
             pet: plus_name(cat, plan.pet.item_id, plan.pet.plus),
         },
         items: received(&before, &p.bag),
+        log: Action {
+            rate: Some(100),
+            materials: vec![ActionItem::of_bag(&plan.pet, 1)],
+            received: plan.refund.iter().map(ActionItem::of_grant).collect(),
+            ..Action::on(ActionKind::SpiritRelease, &plan.pet)
+        },
     })
 }

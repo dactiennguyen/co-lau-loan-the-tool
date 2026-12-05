@@ -1,6 +1,6 @@
 # admin
 
-Trang quản trị của game-server (bản Unity làm lại). Cùng bộ thư viện và cách chia thư mục với trang admin của ola (`/Volumes/D/ola/admin`): React 19, TypeScript 6, Vite 8, **antd 6** (+ `@ant-design/icons`), **@tanstack/react-query**, **axios**, **react-router-dom 7**, **zustand**, **dayjs**, **recharts**. Bản build (`dist/`) do chính game-server phát ở cổng quản trị, nên khi chạy thật chỉ có một tiến trình và một địa chỉ. API theo cùng quy ước với ola (tiền tố `/api/v1/admin`, envelope `{success, status, traceId, timestamp, path, data}`, camelCase, `limit`/`offset`); bảo mật và từng endpoint: [game-server/docs/rules/admin.md](../game-server/docs/rules/admin.md). Swagger UI: `http://127.0.0.1:7780/swagger/` (tài liệu OpenAPI: [game-server/docs/admin-openapi.json](../game-server/docs/admin-openapi.json)).
+Trang quản trị **Anh Hùng Loạn Thế** của game-server (bản Unity làm lại). Cùng bộ thư viện và cách chia thư mục với trang admin của ola (`/Volumes/D/ola/admin`): React 19, TypeScript 6, Vite 8, **antd 6** (+ `@ant-design/icons`), **@tanstack/react-query**, **axios**, **react-router-dom 7**, **zustand**, **dayjs**, **recharts**. Bản build (`dist/`) do chính game-server phát ở cổng quản trị, nên khi chạy thật chỉ có một tiến trình và một địa chỉ. API theo cùng quy ước với ola (tiền tố `/api/v1/admin`, envelope `{success, status, traceId, timestamp, path, data}`, camelCase, `limit`/`offset`); bảo mật và từng endpoint: [game-server/docs/rules/admin.md](../game-server/docs/rules/admin.md). Swagger UI: `http://127.0.0.1:7780/swagger/` (tài liệu OpenAPI: [game-server/docs/admin-openapi.json](../game-server/docs/admin-openapi.json)).
 
 ## Cài
 
@@ -81,7 +81,8 @@ Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với
 | Đăng nhập | `/login` | `POST /auth/login`, `GET /auth/me` |
 | Tổng quan | `/` | `GET /dashboard/overview`, `GET /maps` |
 | Người chơi | `/players` | `GET /players?q=&minLevel=&maxLevel=&map=&online=&sort=&limit=&offset=`, `GET /maps` |
-| Một người chơi | `/players/{id}` | `GET /players/{id}`, `POST /players/{id}/kick`, `PATCH /players/{id}`, `POST /accounts/{u}/lock`, `POST /accounts/{u}/unlock`, `GET /maps`; tab Lịch sử: `GET /players/{id}/battles`, `GET /players/{id}/items?source=&item=`, `GET /history/sources`; tab Bạn bè: `GET /players/{id}/friends`; tab Thư: `GET /players/{id}/mails` |
+| Một người chơi | `/players/{id}` | `GET /players/{id}`, `POST /players/{id}/kick`, `PATCH /players/{id}`, `POST /accounts/{u}/lock`, `POST /accounts/{u}/unlock`, `GET /maps`; tab Lịch sử: `GET /players/{id}/battles`, `GET /players/{id}/items?source=&item=`, nút Hoàn (`pages/players/RestoreModal.tsx`): `POST /players/{id}/restore` (thử trước rồi gửi), `GET /history/sources`; tab Bạn bè: `GET /players/{id}/friends`; tab Thư: `GET /players/{id}/mails` |
+| Cảnh báo bất thường | `/alerts` | `GET /alerts?status=&rule=&severity=&characterId=`, `PATCH /alerts/{id}`, `POST /alerts/scan`; số mới trên menu và Tổng quan (`hooks/useAlertCounts.ts`, mỗi phút) |
 | Nhiệm vụ kẹt | `/quests/stuck` | `GET /quests/stuck` |
 | Bảng xếp hạng | `/ranking` | `GET /ranking?tab=` |
 | Gửi thư | `/mail` | `POST /mails`, `GET /players`, `GET /items?q=` |
@@ -102,6 +103,7 @@ Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với
 | Quà lên cấp | `/level-mail` | như Đồ rơi với `level_mail` |
 | Bảng EXP lên cấp | `/level-exp` | như Đồ rơi với `level_exp` (EXP cần mỗi cấp, số dòng là cấp tối đa); áp dụng xong server gửi lại CharacterInfo cho người online |
 | Luật Chợ trời | `/market-rules` | như Đồ rơi với `market` (`[market]`); áp dụng xong server gửi lại MarketInfo cho người online. Khác `/market` (tin đang bán, gỡ tin) |
+| Ngưỡng cảnh báo | `/alert-rules` | như Đồ rơi với `alerts` (`[alerts]`) |
 | Mô phỏng trận | `/sim` | `GET /mobs`, `POST /sim/battle` |
 | Thống kê rơi | `/stats/drops` | `GET /stats/drops?days=&mobs=`, `GET /config/drops/mobs` |
 | Lịch sử thao tác | `/audit-logs` | `GET /logs?action=&actor=&target=&ok=&from=&to=&limit=&offset=` |

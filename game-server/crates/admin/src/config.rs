@@ -51,6 +51,7 @@ pub fn label(key: &str) -> String {
         tuning::LEVEL_MAIL => T::ConfigLevelMail,
         tuning::LEVEL_EXP => T::ConfigLevelExp,
         tuning::MARKET => T::ConfigMarket,
+        tuning::ALERTS => T::ConfigAlerts,
         _ => return String::new(),
     };
     game_i18n::vi(&t)
@@ -152,7 +153,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market")),
+    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),

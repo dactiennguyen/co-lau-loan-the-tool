@@ -1,6 +1,7 @@
 //! Hello, đăng ký, đăng nhập, Ping, vào game, tạo nhân vật (`docs/rules/accounts.md`).
 
 use crate::accounts;
+use crate::history;
 use crate::packets::auth::{auth_body, options_body, pong_body, welcome_body};
 use crate::packets::character::{
     bag_body, character, durability_body, effects_body, equipment_body, info_body, skills_body,
@@ -8,7 +9,36 @@ use crate::packets::character::{
 use crate::packets::map::map_body;
 use crate::packets::quests::{quest_goals_body, quests_body};
 use crate::prelude::*;
+use game_core::history::{LoginChannel, LoginResult, SessionEnd};
 use game_core::rules::AccountError;
+
+/// Phiên mới của kết nối (đăng nhập hay đăng ký thành công): phiên cũ trên cùng kết nối kết thúc lý do `relogin`, ghi
+/// dòng lịch sử đăng nhập mang mã phiên (lúc vào game, lúc đóng kết nối ghi thêm vào dòng này).
+fn begin_session(
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    now: u64,
+    username: &str,
+    result: LoginResult,
+) {
+    if let Some(old) = conn.login_session.take() {
+        shared
+            .history
+            .login_end(old, now, (SessionEnd::Relogin, None));
+    }
+    let session = shared.history.new_session();
+    conn.login_session = Some(session);
+    shared.history.login(history::login_row(
+        now,
+        username.to_string(),
+        LoginChannel::Game,
+        result,
+        peer.ip(),
+        conn.protocol,
+        Some(session),
+    ));
+}
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     w: &mut W,
@@ -25,13 +55,29 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if version != Some(PROTOCOL_VERSION) {
                 // Client cũ hơn server (bố cục gói đã đổi): báo cập nhật như "Phiên bản game đã cũ" của game gốc.
                 let server = PROTOCOL_VERSION;
-                let msg = match version {
-                    Some(v) if v < PROTOCOL_VERSION => AccountError::OldClient { server },
-                    _ => AccountError::UnsupportedProtocol { server },
+                let (msg, result) = match version {
+                    Some(v) if v < PROTOCOL_VERSION => {
+                        (AccountError::OldClient { server }, LoginResult::OldClient)
+                    }
+                    _ => (
+                        AccountError::UnsupportedProtocol { server },
+                        LoginResult::BadProtocol,
+                    ),
                 };
+                // Chưa có tài khoản: dòng tên rỗng, để thấy IP nào còn dùng bản cũ.
+                shared.history.login(history::login_row(
+                    (shared.clock)(),
+                    String::new(),
+                    LoginChannel::Game,
+                    result,
+                    peer.ip(),
+                    version,
+                    None,
+                ));
                 return fail_with(w, &msg).await;
             }
             conn.hello = true;
+            conn.protocol = version;
             send(w, s2c::WELCOME, &welcome_body()).await?;
         }
         c2s::REGISTER => {
@@ -44,6 +90,16 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 .map_err(|e| crate::text::tr(&e));
             if let Ok(a) = &result {
                 leave_game(shared, conn, peer).await;
+                // Đăng ký trong game là vào luôn: một phiên như đăng nhập (lịch sử đăng nhập, kết quả `register`).
+                let now = (shared.clock)();
+                begin_session(
+                    shared,
+                    conn,
+                    peer,
+                    now,
+                    &a.username,
+                    LoginResult::Registered,
+                );
                 conn.user = Some(a.username.clone());
                 conn.login_hash = Some(a.hash);
                 tracing::info!("[{peer}] đăng ký {}", a.username);
@@ -58,24 +114,33 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if !rd.done() {
                 return bad_layout(w, "Login").await;
             }
-            let result = accounts::login(
-                shared.store.as_ref(),
-                &shared.hashing,
-                &user,
-                &pass,
-                (shared.clock)(),
-            )
-            .await;
-            match &result {
+            let now = (shared.clock)();
+            let checked =
+                accounts::login_checked(shared.store.as_ref(), &shared.hashing, &user, &pass, now)
+                    .await;
+            match &checked {
                 Ok(a) => {
                     leave_game(shared, conn, peer).await;
+                    begin_session(shared, conn, peer, now, &a.username, LoginResult::Ok);
                     conn.user = Some(a.username.clone());
                     conn.login_hash = Some(a.hash);
                     tracing::info!("[{peer}] đăng nhập {}", a.username);
                     crate::tasks::metrics::mark(shared, conn, &a.username).await;
                 }
-                Err(_) => conn.login_fails += 1,
+                Err(e) => {
+                    conn.login_fails += 1;
+                    shared.history.login(history::login_row(
+                        now,
+                        game_core::rules::normalize_username(&user),
+                        LoginChannel::Game,
+                        e.result(),
+                        peer.ip(),
+                        conn.protocol,
+                        None,
+                    ));
+                }
             }
+            let result = checked.map_err(|e| crate::text::tr(&e));
             send(w, s2c::LOGIN_RESULT, &auth_body(&result)).await?;
             if conn.login_fails >= MAX_LOGIN_FAILS {
                 return fail_with(w, &AccountError::TooManyLoginFails).await;
@@ -127,11 +192,13 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let layouts = shared.layouts.as_ref();
             let mut out = Outcome::default();
             let mut snap = None;
+            let mut journal = Vec::new();
             let r = shared
                 .store
                 .update_player(
                     c.id,
                     Box::new(|p| {
+                        let before = p.clone();
                         // Độ bền theo dữ liệu hiện tại (món có từ trước migration 0008 thì đầy).
                         items::normalize(cat, p);
                         let c = &mut p.character;
@@ -146,6 +213,8 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                         }
                         stats::clamp(cat, p);
                         quests::refresh(cat, p, &mut out);
+                        // Bảng EXP, nhiệm vụ đổi từ lần trước: lên cấp, nhận nhiệm vụ lúc vào game (nguồn `login`).
+                        journal = game_core::history::journal(cat, &before, p, true, Some(&out));
                         snap = Some(p.clone());
                     }),
                 )
@@ -155,6 +224,18 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return fail_with(w, &CommonError::ServerError).await;
             };
             conn.character_id = Some(c.id);
+            let now = (shared.clock)();
+            shared.history.journal(c.id, "login", now, journal);
+            if let Some(session) = conn.login_session {
+                shared
+                    .history
+                    .login_update(game_storage::LoginUpdate::Enter {
+                        session,
+                        at: now,
+                        character_id: c.id,
+                        character_name: p.character.name.clone(),
+                    });
+            }
             let c = &p.character;
             conn.pos = Some(Pos::arrive(c.map, c.x, c.y));
             send(w, s2c::ENTER_RESULT, &[1]).await?;

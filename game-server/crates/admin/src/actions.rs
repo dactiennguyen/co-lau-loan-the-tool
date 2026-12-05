@@ -955,6 +955,8 @@ pub(crate) async fn update_offline<T: Send>(
     };
     let mut outcome: Option<Result<T, ApiError>> = None;
     let mut deltas = Vec::new();
+    let mut journal = Vec::new();
+    let cat = a.shared.cat();
     a.shared
         .store
         .update_player(
@@ -965,6 +967,7 @@ pub(crate) async fn update_offline<T: Send>(
                     Ok(v) => {
                         use game_core::history::{diff, Holdings};
                         deltas = diff(&Holdings::of_player(&before), &Holdings::of_player(p));
+                        journal = game_core::history::journal(&cat, &before, p, true, None);
                         outcome = Some(Ok(v));
                     }
                     Err(e) => {
@@ -977,7 +980,10 @@ pub(crate) async fn update_offline<T: Send>(
         .await?;
     a.shared
         .history
-        .items(id, "admin", (a.shared.clock)(), deltas);
+        .items(id, game_server::history::ADMIN, (a.shared.clock)(), deltas);
+    a.shared
+        .history
+        .journal(id, game_server::history::ADMIN, (a.shared.clock)(), journal);
     let v = outcome.ok_or_else(|| ApiError::not_found(AdminError::NoCharacter { id }))??;
     Ok((v, kicked))
 }

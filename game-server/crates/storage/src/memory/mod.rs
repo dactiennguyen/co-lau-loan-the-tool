@@ -2,6 +2,8 @@
 
 mod activity;
 mod admin;
+mod alerts;
+mod announce;
 mod config;
 mod friends;
 mod gift;
@@ -10,7 +12,9 @@ mod mail;
 mod market;
 mod metrics;
 mod ranking;
+mod restore;
 mod social;
+mod stats;
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -34,6 +38,12 @@ pub struct MemoryStore {
     pub(crate) gift: Mutex<gift::MemoryGift>,
     /// Số liệu vận hành (`metrics.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) metrics: Mutex<metrics::MemoryMetrics>,
+    /// Thông báo hẹn giờ (`announce.rs`); khoá riêng, không giữ cùng khoá khác.
+    pub(crate) announce: Mutex<announce::MemoryAnnounce>,
+    /// Hoàn đồ (`restore.rs`). Thứ tự khoá: `restores` → `mail`.
+    pub(crate) restores: Mutex<Vec<crate::RestoreRecord>>,
+    /// Cảnh báo bất thường (`alerts.rs`); khoá riêng, không giữ cùng khoá khác.
+    pub(crate) alerts: Mutex<Vec<game_core::alerts::Alert>>,
 }
 
 #[derive(Default)]

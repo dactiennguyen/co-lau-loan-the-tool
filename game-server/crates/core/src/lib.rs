@@ -3,6 +3,8 @@
 pub mod action;
 pub mod activity;
 pub mod admin;
+pub mod alerts;
+pub mod announce;
 pub mod arena;
 pub mod auto;
 pub mod battle;

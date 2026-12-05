@@ -31,6 +31,13 @@ use game_core::rng::Rng;
 
 use crate::session::{Conn, Shared};
 
+/// Ghi một dòng Lịch sử đập, mở cho nhân vật đang chơi (chỉ gọi khi việc đã làm xong).
+pub(crate) fn log_action(shared: &Shared, conn: &Conn, a: game_core::history::Action) {
+    if let Some(id) = conn.character_id {
+        shared.history.action(id, (shared.clock)(), a);
+    }
+}
+
 /// Số ngẫu nhiên của kết nối (Pháp sư, đập trứng, chỉ số đồ mua); có seed (test) thì `Rng::new(seed ^ mã kết nối)`
 /// để test đoán trước được.
 pub(crate) fn conn_rng<'a>(shared: &Shared, conn: &'a mut Conn) -> &'a mut Rng {

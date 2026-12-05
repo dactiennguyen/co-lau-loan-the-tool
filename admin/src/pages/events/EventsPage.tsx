@@ -67,7 +67,7 @@ function EffectiveCard({ e }: { e?: Events }) {
           const raised = e && v !== e.base[f.key]
           return (
             <Col span={8} key={f.key}>
-              <Statistic title={f.short} value={v} suffix="%" styles={{ content: raised ? { color: BRAND.primary } : undefined }} />
+              <Statistic title={f.short} value={v} suffix="%" styles={{ content: raised ? { color: BRAND.success } : undefined }} />
             </Col>
           )
         })}

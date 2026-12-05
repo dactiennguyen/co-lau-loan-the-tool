@@ -19,9 +19,9 @@ pub const DAYS_MAX: u32 = 90;
 /// Số giờ của biểu đồ online theo giờ.
 pub const HOURS: u64 = 48;
 use game_core::common::time::HOUR_MS;
-const DAY_MS: i64 = 86_400_000;
+pub(crate) const DAY_MS: i64 = 86_400_000;
 /// Giờ Việt Nam lệch UTC (ms).
-const VN_MS: i64 = 7 * 3_600_000;
+pub(crate) const VN_MS: i64 = 7 * 3_600_000;
 
 #[derive(Debug, Default, Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -78,7 +78,7 @@ pub struct MetricsOut {
     pub retention: Vec<CohortOut>,
 }
 
-fn ymd(day: i64) -> String {
+pub(crate) fn ymd(day: i64) -> String {
     let d = Date::from_days(day);
     format!("{:04}-{:02}-{:02}", d.year, d.month, d.day)
 }

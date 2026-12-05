@@ -1,35 +1,77 @@
 import { theme as antdTheme, type ThemeConfig } from 'antd'
 
-// Kiểu "Data-Dense Dashboard" nền tối (ui-ux-pro-max): nền slate, thẻ tách bằng viền mảnh, xanh lá cho hành động
-// chính và trạng thái tốt; chữ Fira Sans, số và mã Fira Code. Mọi màu trong trang lấy từ đây, không viết mã màu
-// trong component.
+// Kiểu "Data-Dense Dashboard" nền tối (ui-ux-pro-max), tông Anh Hùng Loạn Thế: nền mực xanh đêm, vàng kim cho thương
+// hiệu và hành động chính, ngọc bích cho trạng thái tốt, đỏ son cho lỗi; thẻ tách bằng viền mảnh. Chữ Fira Sans, số và
+// mã Fira Code. Mọi màu trong trang lấy từ đây (BRAND, GAME, MENU_TONES), không viết mã màu trong component.
+// Mọi màu chữ trên nền surface/bg đạt WCAG AA (≥ 4,5:1).
 export const BRAND = {
-  primary: '#22C55E',
-  primaryHover: '#4ADE80',
-  primaryDark: '#16A34A',
-  /** Chữ trên nền xanh lá (tương phản 7:1; chữ trắng chỉ 2,3:1). */
-  onPrimary: '#0F172A',
-  info: '#38BDF8',
-  warning: '#F59E0B',
-  error: '#EF4444',
-  bg: '#0F172A',
-  sider: '#0B1222',
-  surface: '#1B2336',
-  surfaceAlt: '#151D2E',
-  muted: '#272F42',
+  /** Vàng kim: nút chính, mục menu đang chọn, logo. */
+  primary: '#F2B13B',
+  primaryHover: '#F7C664',
+  primaryDark: '#D4931C',
+  /** Chữ trên nền vàng (tương phản 9:1; chữ trắng chỉ 1,9:1). */
+  onPrimary: '#1C1403',
+  /** Vàng nhạt cho tiêu đề bảng, tên nhóm. */
+  goldSoft: '#E9CB85',
+  /** Ngọc bích: trạng thái tốt, số tăng, online. */
+  success: '#34D399',
+  info: '#60A5FA',
+  warning: '#FB923C',
+  /** Đỏ son (chữ lỗi 6:1 trên nền thẻ; nút nguy hiểm dùng chữ onPrimary). */
+  error: '#F87171',
+  bg: '#0B1020',
+  sider: '#090D1A',
+  surface: '#151C30',
+  surfaceAlt: '#11182A',
+  elevated: '#1C2540',
+  muted: '#232C47',
   text: '#F8FAFC',
   textSoft: '#CBD5E1',
   textMuted: '#94A3B8',
-  border: '#2A3448',
-  borderStrong: '#475569',
+  border: '#263150',
+  borderStrong: '#3B4870',
 } as const
+
+/** Nền mờ của một màu (thẻ, ô icon): `tint('#F2B13B', 0.14)`. */
+export function tint(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16)
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`
+}
+
+/** Màu của dữ liệu game, dùng chung mọi trang (components/GameCells.tsx). */
+export const GAME = {
+  /** Hệ theo mã của world.toml `[[element]]`; 0 là không hệ. */
+  element: { 0: '#94A3B8', 1: '#F87171', 2: '#FACC15', 4: '#38BDF8' } as Record<number, string>,
+  /** Phẩm chất 0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi: tô cả tên món như trong game. */
+  quality: ['#E2E8F0', '#60A5FA', '#C084FC', '#FB923C'],
+  /** Ba loại tiền (`wallet::Currency`). */
+  currency: { xu: '#FBBF24', xuKhoa: '#2DD4BF', luong: '#F0ABFC' },
+  /** Tên dòng chỉ số theo nhóm: đánh, thủ, sinh lực, còn lại. */
+  stat: { attack: '#FCA5A5', defense: '#93C5FD', hp: '#86EFAC', other: '#C4B5FD' },
+  /** Số cường hoá (+N), Khai Linh. */
+  plus: '#4ADE80',
+  spirit: '#F0ABFC',
+} as const
+
+/** Màu icon của từng nhóm menu (theo nhãn nhóm của AdminLayout và id của config/pages.ts). */
+export const MENU_TONES: Record<string, string> = {
+  watch: '#38BDF8',
+  commands: '#F2B13B',
+  config: '#A78BFA',
+  world: '#34D399',
+  economy: '#FBBF24',
+  rewards: '#F472B6',
+  events: '#F87171',
+  logs: '#22D3EE',
+  system: '#818CF8',
+}
 
 /** Màu dữ liệu cho biểu đồ, theo thứ tự dùng (phân biệt được cả khi mù màu đỏ-lục nhờ độ sáng khác nhau). */
 export const CHART = {
-  series: ['#22C55E', '#38BDF8', '#F59E0B', '#A78BFA', '#F43F5E'],
-  grid: '#26304A',
+  series: ['#F2B13B', '#38BDF8', '#34D399', '#A78BFA', '#F87171'],
+  grid: '#263150',
   axis: '#94A3B8',
-  tooltipBg: '#111A2C',
+  tooltipBg: '#10172B',
 } as const
 
 export const FONT_STACK =
@@ -41,22 +83,22 @@ export const theme: ThemeConfig = {
   token: {
     colorPrimary: BRAND.primary,
     colorInfo: BRAND.info,
-    colorSuccess: BRAND.primary,
+    colorSuccess: BRAND.success,
     colorWarning: BRAND.warning,
     colorError: BRAND.error,
-    colorLink: BRAND.info,
-    colorLinkHover: '#7DD3FC',
+    colorLink: BRAND.primary,
+    colorLinkHover: BRAND.primaryHover,
     colorTextBase: BRAND.text,
     colorTextLightSolid: BRAND.onPrimary,
     colorBgBase: BRAND.bg,
     colorBgLayout: BRAND.bg,
     colorBgContainer: BRAND.surface,
-    colorBgElevated: '#202A40',
+    colorBgElevated: BRAND.elevated,
     colorBorder: BRAND.borderStrong,
     colorBorderSecondary: BRAND.border,
     colorFillAlter: BRAND.surfaceAlt,
     colorBgContainerDisabled: 'rgba(148,163,184,0.06)',
-    colorTextDisabled: '#64748B',
+    colorTextDisabled: '#6B7894',
     fontFamily: FONT_STACK,
     fontFamilyCode: MONO_STACK,
     fontSize: 14,
@@ -83,9 +125,9 @@ export const theme: ThemeConfig = {
       darkItemColor: BRAND.textMuted,
       darkItemHoverColor: BRAND.text,
       darkItemHoverBg: 'rgba(148,163,184,0.08)',
-      darkItemSelectedBg: 'rgba(34,197,94,0.14)',
+      darkItemSelectedBg: tint(BRAND.primary, 0.14),
       darkItemSelectedColor: BRAND.primaryHover,
-      darkGroupTitleColor: '#64748B',
+      darkGroupTitleColor: '#8391B0',
       itemBorderRadius: 6,
       itemMarginInline: 8,
       itemHeight: 36,
@@ -109,12 +151,12 @@ export const theme: ThemeConfig = {
       boxShadowTertiary: 'none',
     },
     Table: {
-      headerBg: BRAND.surfaceAlt,
-      headerColor: BRAND.textMuted,
+      headerBg: '#1A2238',
+      headerColor: BRAND.goldSoft,
       headerSplitColor: 'transparent',
       rowHoverBg: 'rgba(148,163,184,0.06)',
-      rowSelectedBg: 'rgba(34,197,94,0.10)',
-      rowSelectedHoverBg: 'rgba(34,197,94,0.14)',
+      rowSelectedBg: tint(BRAND.primary, 0.1),
+      rowSelectedHoverBg: tint(BRAND.primary, 0.14),
       borderColor: BRAND.border,
       cellPaddingBlock: 8,
       cellPaddingInline: 12,
@@ -125,15 +167,16 @@ export const theme: ThemeConfig = {
       headerSortHoverBg: BRAND.muted,
     },
     Statistic: { titleFontSize: 12, contentFontSize: 22 },
+    Progress: { defaultColor: BRAND.primary },
     Tabs: { itemSelectedColor: BRAND.primaryHover, inkBarColor: BRAND.primary, itemHoverColor: BRAND.text },
     Tag: { defaultBg: BRAND.muted, defaultColor: BRAND.textSoft },
-    Input: { activeShadow: '0 0 0 2px rgba(34,197,94,0.25)' },
-    Select: { optionSelectedBg: 'rgba(34,197,94,0.14)' },
+    Input: { activeShadow: `0 0 0 2px ${tint(BRAND.primary, 0.25)}` },
+    Select: { optionSelectedBg: tint(BRAND.primary, 0.14) },
     Modal: { contentBg: BRAND.surface, headerBg: BRAND.surface, footerBg: BRAND.surface },
-    Tooltip: { colorBgSpotlight: '#111A2C' },
+    Tooltip: { colorBgSpotlight: CHART.tooltipBg },
     Segmented: { itemSelectedBg: BRAND.muted, trackBg: BRAND.surfaceAlt },
     Alert: { withDescriptionPadding: '10px 14px' },
-    Descriptions: { labelBg: BRAND.surfaceAlt },
+    Descriptions: { labelBg: '#1A2238', labelColor: BRAND.goldSoft },
   },
 }
 

@@ -211,6 +211,7 @@ impl AdminStore for MemoryStore {
         let mut m = self.market.lock().unwrap();
         let r = m.open.iter().position(|l| l.id == id).map(|i| {
             let l = m.open.remove(i);
+            m.close(l.clone(), super::market::REMOVED, None, now);
             let mail =
                 self.mail
                     .lock()

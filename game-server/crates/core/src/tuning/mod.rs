@@ -15,6 +15,7 @@ pub use levels::LevelExpRow;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::alerts::AlertRules;
 use crate::boss::{MapBossDef, WorldBossDef};
 use crate::craft::CraftDef;
 use crate::daily::DailyRules;
@@ -54,11 +55,12 @@ pub const GEAR: &str = "gear";
 pub const LEVEL_MAIL: &str = "level_mail";
 pub const LEVEL_EXP: &str = "level_exp";
 pub const MARKET: &str = "market";
+pub const ALERTS: &str = "alerts";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
 /// tối đa, thêm NPC hay chỗ đứng mới vẫn áp dụng được.
-pub const KEYS: [&str; 24] = [
+pub const KEYS: [&str; 25] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -83,6 +85,7 @@ pub const KEYS: [&str; 24] = [
     GEAR,
     LEVEL_MAIL,
     MARKET,
+    ALERTS,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
@@ -188,6 +191,8 @@ pub enum Patch {
     /// EXP cần mỗi cấp, mỗi cấp một dòng; số dòng là cấp tối đa (`levels.rs`).
     LevelExp(Vec<LevelExpRow>),
     Market(MarketRules),
+    /// Ngưỡng cảnh báo bất thường (`[alerts]`).
+    Alerts(AlertRules),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -237,6 +242,7 @@ impl Patch {
             LEVEL_MAIL => Self::LevelMail(read(value)?),
             LEVEL_EXP => Self::LevelExp(read(value)?),
             MARKET => Self::Market(read(value)?),
+            ALERTS => Self::Alerts(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -267,6 +273,7 @@ impl Patch {
             Self::LevelMail(_) => LEVEL_MAIL,
             Self::LevelExp(_) => LEVEL_EXP,
             Self::Market(_) => MARKET,
+            Self::Alerts(_) => ALERTS,
         }
     }
 
@@ -296,6 +303,7 @@ impl Patch {
             Self::LevelMail(x) => serde_json::to_value(x),
             Self::LevelExp(x) => serde_json::to_value(x),
             Self::Market(x) => serde_json::to_value(x),
+            Self::Alerts(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -401,6 +409,7 @@ impl Patch {
             Self::LevelMail(x) => cat.level_mails = x.clone(),
             Self::LevelExp(rows) => cat.level_exp = levels::table_of(rows)?,
             Self::Market(x) => cat.market = x.clone(),
+            Self::Alerts(x) => cat.alerts = x.clone(),
         }
         Ok(())
     }
@@ -438,6 +447,7 @@ impl Patch {
             LEVEL_MAIL => Self::LevelMail(cat.level_mails.clone()),
             LEVEL_EXP => Self::LevelExp(levels::rows_of(cat)),
             MARKET => Self::Market(cat.market.clone()),
+            ALERTS => Self::Alerts(cat.alerts.clone()),
             _ => return None,
         })
     }

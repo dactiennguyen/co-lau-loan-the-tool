@@ -106,6 +106,17 @@ pub(crate) async fn login(
         now,
     )
     .await;
+    p.shared.history.login(game_server::history::login_row(
+        now,
+        game_core::rules::normalize_username(&req.username),
+        game_core::history::LoginChannel::Web,
+        result
+            .as_ref()
+            .map_or_else(|e| e.result(), |_| game_core::history::LoginResult::Ok),
+        ip,
+        None,
+        None,
+    ));
     match result {
         Ok(a) => {
             tracing::info!("[web {ip}] đăng nhập {}", a.username);

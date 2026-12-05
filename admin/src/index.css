@@ -9,13 +9,13 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0f172a;
-  --surface: #1b2336;
-  --surface-alt: #151d2e;
-  --border: #2a3448;
+  --bg: #0b1020;
+  --surface: #151c30;
+  --surface-alt: #11182a;
+  --border: #263150;
   --text: #f8fafc;
   --text-muted: #94a3b8;
-  --accent: #22c55e;
+  --accent: #f2b13b;
 }
 
 * { box-sizing: border-box; }
@@ -89,5 +89,21 @@ td.col-computed { background: rgba(148, 163, 184, 0.06); color: #CBD5E1; }
 }
 .pick-row:last-child { border-bottom: 0; }
 .pick-row:hover { background: var(--surface-alt); }
-.pick-row.selected { background: rgba(34, 197, 94, 0.14); box-shadow: inset 3px 0 0 var(--accent); }
+.pick-row.selected { background: rgba(242, 177, 59, 0.14); box-shadow: inset 3px 0 0 var(--accent); }
 .pick-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Chấm trạng thái trong thẻ (Online, Offline, Đang đánh). */
+.tone-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+/* Thẻ số liệu có ô icon màu (components/StatCard.tsx). */
+.stat-card .ant-card-body { display: flex; align-items: center; gap: 14px; }
+.stat-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  font-size: 20px;
+}

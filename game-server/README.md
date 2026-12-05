@@ -161,7 +161,7 @@ GAME_ADMIN_UI=../admin/dist cargo run                        # mở http://127.0
 | `GAME_ADMIN_UI` | thư mục giao diện đã build; không đặt thì chỉ có API |
 | `GAME_ADMIN_SWAGGER` | `0` tắt Swagger UI (`http://127.0.0.1:7780/swagger/`, mặc định bật) |
 | `GAME_ADMIN_JWT_SECRET` | khoá ký access token (JWT) của trang quản trị, ≥ 32 ký tự (`openssl rand -hex 32`). Không đặt thì mỗi lần khởi động dùng khoá ngẫu nhiên (trang quản trị tự làm mới token bằng refresh token) |
-| `GAME_LOG_DAYS` | số ngày giữ lịch sử trận và nhận, mất đồ (mặc định 60; docs/rules/admin.md#lịch-sử-trận-và-đồ) |
+| `GAME_LOG_DAYS` | số ngày giữ lịch sử trận và nhận, mất đồ, đập, mở, đăng nhập, nhật ký nhân vật (mặc định 60; docs/rules/admin.md#lịch-sử-trận-và-đồ) |
 | `GAME_BIND_ANY` | `1` cho cổng game, cổng quản trị và cổng API công khai nghe ngoài loopback; chỉ dùng trong Docker (image đặt sẵn), nơi compose chỉ mở cổng ra `127.0.0.1` |
 
 API công khai cho trang web (đăng ký, đăng nhập, xem tài khoản; cổng riêng, chỉ loopback, không dính gì tới API quản

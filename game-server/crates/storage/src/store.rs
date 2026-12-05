@@ -6,8 +6,9 @@ use std::pin::Pin;
 use game_core::model::{Account, BagItem, Character, Player};
 
 use crate::{
-    ActivityStore, AdminStore, ConfigStore, FriendStore, GiftStore, HistoryStore, MailStore,
-    MarketStore, MetricsStore, RankingStore, SocialStore,
+    ActivityStore, AdminStore, AlertStore, AnnounceStore, ConfigStore, FriendStore, GiftStore,
+    HistoryStore, MailStore, MarketStore, MetricsStore, RankingStore, RestoreStore, SocialStore,
+    StatsStore,
 };
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -38,6 +39,10 @@ pub trait Store:
     + ActivityStore
     + MetricsStore
     + SocialStore
+    + StatsStore
+    + AnnounceStore
+    + RestoreStore
+    + AlertStore
 {
     fn find_account<'a>(
         &'a self,

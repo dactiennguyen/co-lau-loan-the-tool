@@ -1181,6 +1181,40 @@ price_min = 1000
 price_max = 100000000
 listings_max = 20
 
+# Cảnh báo bất thường của trang quản trị (docs/rules/admin.md#cảnh-báo-bất-thường): server quét mỗi scan_minutes phút,
+# số project đặt (game gốc không có). Ngưỡng 0 là tắt kiểm đó. Sửa lúc chạy ở trang Cấu hình (khoá alerts).
+[alerts]
+enabled = true
+scan_minutes = 10
+# Vượt ngưỡng từ chừng này lần thì mức tăng một bậc.
+high_multiple = 3.0
+# Lãi trong 1 giờ / 24 giờ, không kể quản trị viên, Chợ trời, thư.
+xu_hour = 5000000
+xu_day = 30000000
+xu_khoa_hour = 2000000
+xu_khoa_day = 10000000
+luong_hour = 1000
+luong_day = 5000
+# Nhận qua Chợ trời và thư trong 24 giờ.
+transfer_xu_day = 20000000
+transfer_xu_khoa_day = 10000000
+transfer_luong_day = 5000
+# EXP trong exp_window_minutes phút gấp exp_multiple lần phân vị exp_percentile của người khác cùng nhóm exp_level_band cấp.
+exp_window_minutes = 60
+exp_percentile = 95
+exp_multiple = 3.0
+exp_min_sample = 10
+exp_level_band = 5
+exp_min = 1000
+# Việc có tỉ lệ 1–99% (Nâng cấp, Luyện đá…): xác suất thành công nhiều như vậy nhỏ hơn lucky_max_p.
+lucky_window_hours = 168
+lucky_min_rows = 20
+lucky_max_p = 0.0001
+# Tài khoản đăng nhập cùng IP mua bán, gửi thư cho nhau.
+same_ip_window_hours = 72
+same_ip_min_trades = 1
+same_ip_ignore = []
+
 # Giờ tự động đánh quái (cửa sổ Tự động, docs/rules/auto.md#cấu-hình): cấp mở (gói s2c/1276 bắt được: 10) và phút miễn
 # phí mỗi ngày, đặt lại lúc 0:00 giờ Việt Nam. Phút miễn phí là số project đặt (game gốc gửi trong s2c/1276, chưa đo khi
 # còn giờ). Bùa Tự Động 1 giờ (727) cộng 60 phút: use.auto_minutes của món. unlimited = true: không tính giờ (không hết giờ,

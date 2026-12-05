@@ -630,6 +630,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                         quality: 2,
                         roll: 0,
                     }],
+                    log: game_core::history::Action::new(game_core::history::ActionKind::Upgrade, 0),
                 },
             ),
         ),
@@ -650,6 +651,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                         locked: true,
                         ..Default::default()
                     }],
+                    log: game_core::history::Action::new(game_core::history::ActionKind::Upgrade, 0),
                 },
             ),
         ),
@@ -934,6 +936,8 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 currency: Currency::XuKhoa,
                 plus: 0,
                 element: 0,
+                quality: 0,
+                slot: 0,
             }),
         ),
         (
@@ -948,6 +952,8 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 currency: Currency::Xu,
                 plus: 0,
                 element: 0,
+                quality: 0,
+                slot: 0,
             }),
         ),
         (
@@ -1200,6 +1206,7 @@ fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>
                 times: 1,
                 successes: 1,
                 items: vec![4],
+                log: game_core::history::Action::new(game_core::history::ActionKind::Craft, 4),
             }),
         ),
     ]

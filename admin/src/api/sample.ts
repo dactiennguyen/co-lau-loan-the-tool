@@ -1,6 +1,13 @@
 // Dữ liệu mẫu cho `npm run sample`: xem giao diện khi không có game-server. Tên đều là tên giả.
 
 import type {
+  ActionGroup,
+  ActionLog,
+  ActionStats,
+  HistoryLabels,
+  JournalLog,
+  LoginLog,
+  SharedIps,
   ApplyResult,
   GiftBatch,
   GiftCode,
@@ -58,6 +65,8 @@ import type {
   Status,
   StuckRow,
 } from "@/types";
+import { sampleStatsFetch } from "./sampleStats";
+import { ALERT_RULES_DEFAULT, sampleAlertsFetch } from "./sampleAlerts";
 
 const now = Date.now();
 const H = 3_600_000;
@@ -123,6 +132,14 @@ function item(slot: number, itemId: number, name: string, extra: Partial<Item> =
     qualityName: "Thường",
     roll: 0,
     lines: [],
+    kind: extra.equipSlot != null ? "Trang bị" : "Khác",
+    equipSlot: null,
+    level: 0,
+    gender: null,
+    spiritLevel: null,
+    elementMatch: false,
+    matchPercent: 0,
+    setActive: false,
     ...extra,
   };
 }
@@ -164,8 +181,8 @@ const detail = (id: number): PlayerDetail => {
       maxHp: 2_480,
     },
     bag: [
-      item(0, 2, "Bình nội lực nhỏ", { qty: 37, locked: false }),
-      item(1, 41, "Đá Lam cấp 3", { qty: 12 }),
+      item(0, 2, "Bình nội lực nhỏ", { qty: 37, locked: false, kind: "Dùng được" }),
+      item(1, 41, "Đá Lam cấp 3", { qty: 12, kind: "Đá" }),
       item(2, 305, "Kiếm Băng", {
         durability: 48,
         maxDurability: 60,
@@ -175,30 +192,94 @@ const detail = (id: number): PlayerDetail => {
         element: 4,
         elementName: "Thủy",
         roll: 917_331,
+        equipSlot: 0,
+        level: 30,
         lines: [
           { stat: "Tấn công", base: 64, plus: 22 },
           { stat: "Chính xác", base: 18, plus: 6 },
         ],
       }),
+      item(3, 312, "Mũ Lửa Thiêng", {
+        durability: 40,
+        maxDurability: 40,
+        plus: 2,
+        quality: 3,
+        qualityName: "Sử Thi",
+        element: 1,
+        elementName: "Hỏa",
+        roll: 50_112,
+        equipSlot: 2,
+        level: 28,
+        elementMatch: true,
+        matchPercent: 5,
+        lines: [
+          { stat: "Phòng thủ", base: 30, plus: 8 },
+          { stat: "Sinh lực", base: 120, plus: 30 },
+        ],
+      }),
+      item(4, 336, "Váy Lụa Hồng", {
+        durability: 50,
+        maxDurability: 50,
+        equipSlot: 1,
+        level: 20,
+        gender: 1,
+        lines: [{ stat: "Phòng thủ", base: 26, plus: 0 }],
+      }),
+      item(5, 90, "Bùa +5", { qty: 3, kind: "Bùa" }),
     ],
     equipment: [
       item(0, 301, "Kiếm Đồng", {
         durability: 60,
         maxDurability: 60,
         plus: 6,
-        quality: 1,
-        qualityName: "Hiếm",
+        quality: 2,
+        qualityName: "Quý",
         element: 1,
         elementName: "Hỏa",
+        equipSlot: 0,
+        level: 25,
+        elementMatch: true,
+        matchPercent: 5,
+        setActive: true,
         lines: [
           { stat: "Tấn công", base: 40, plus: 19 },
           { stat: "Cường lực", base: 6, plus: 3 },
         ],
       }),
-      item(3, 331, "Giáp Da", {
+      item(1, 331, "Giáp Da", {
         durability: 0,
         maxDurability: 50,
+        equipSlot: 1,
+        level: 10,
         lines: [{ stat: "Phòng thủ", base: 22, plus: 0 }],
+      }),
+      item(3, 341, "Giày Gió", {
+        durability: 9,
+        maxDurability: 45,
+        plus: 3,
+        quality: 1,
+        qualityName: "Hiếm",
+        element: 2,
+        elementName: "Lôi",
+        equipSlot: 3,
+        level: 22,
+        lines: [
+          { stat: "Né tránh", base: 14, plus: 5 },
+          { stat: "Thân pháp", base: 4, plus: 1 },
+        ],
+      }),
+      item(6, 425, "Slime", {
+        plus: 3,
+        equipSlot: 6,
+        level: 1,
+        spiritLevel: 3,
+        roll: 0x121,
+        lines: [
+          { stat: "Kinh nghiệm", base: 5, plus: 0, pct: true },
+          { stat: "Sinh lực", base: 3, plus: 0, pct: true },
+          { stat: "Sức tấn công", base: 6, plus: 0, pct: true, spirit: true },
+          { stat: "Phòng thủ", base: 3, plus: 0, pct: true, spirit: true },
+        ],
       }),
     ],
     skills: [
@@ -797,6 +878,7 @@ const defaults: Record<ConfigKey, unknown> = {
     price_max: 100_000_000,
     listings_max: 20,
   } satisfies MarketRules,
+  alerts: ALERT_RULES_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -835,6 +917,7 @@ const LABELS: Record<ConfigKey, string> = {
   level_mail: "Quà lên cấp",
   level_exp: "Bảng EXP lên cấp",
   market: "Chợ trời",
+  alerts: "Cảnh báo bất thường",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -1038,9 +1121,354 @@ const itemLog: ItemLog[] = Array.from({ length: 90 }, (_, i) => {
     roll: 0,
     quality: money ? 0 : i % 4,
     plus: source === "smith" ? 4 : 0,
+    // Dòng cũ (trước migration 0046) không có hệ, cờ khoá.
+    element: i > 60 ? null : money ? 0 : i % 3 === 0 ? 2 : 0,
+    locked: i > 60 ? null : !money && i % 2 === 0,
     balanceAfter: money ? 125_000 - i * 37 : 1 + (i % 3),
+    restored: i === 5 && qty < 0 ? { at: now - 2 * H, actor: "quantri", reason: "Lỗi server lúc nâng cấp", mailId: 4321 } : null,
   };
 });
+
+// Lịch sử đập, mở, đăng nhập, nhật ký (mẫu cố định).
+const LABELS_HISTORY: HistoryLabels = {
+  actionKinds: [
+    ["upgrade", "Nâng cấp"],
+    ["fuse", "Luyện đá"],
+    ["split", "Tách đá"],
+    ["transmute", "Chuyển hoá"],
+    ["reelement", "Đổi hệ"],
+    ["ring_merge", "Ghép Nhẫn Luyện Ngục"],
+    ["spirit_open", "Khai Linh"],
+    ["spirit_wash", "Tẩy Linh"],
+    ["spirit_release", "Phóng sinh"],
+    ["open", "Đập, mở"],
+    ["craft", "Chế tạo"],
+    ["lucky", "Lật hình"],
+  ].map(([code, name]) => ({ code, name })),
+  actionResults: [
+    { code: "success", name: "Thành công" },
+    { code: "fail", name: "Thất bại" },
+    { code: "downgrade", name: "Thất bại, tụt cấp" },
+  ],
+  loginResults: [
+    ["ok", "Thành công"],
+    ["register", "Đăng ký (vào luôn)"],
+    ["empty", "Thiếu tên hay mật khẩu"],
+    ["wrong", "Sai tên hay mật khẩu"],
+    ["locked", "Tài khoản đang khoá"],
+    ["server_error", "Lỗi máy chủ"],
+    ["old_client", "Bản game cũ"],
+    ["bad_protocol", "Giao thức lạ"],
+  ].map(([code, name]) => ({ code, name })),
+  loginChannels: [
+    { code: "game", name: "Game" },
+    { code: "web", name: "Web" },
+  ],
+  sessionEnds: [
+    ["quit", "Thoát"],
+    ["disconnected", "Mất kết nối"],
+    ["timeout", "Client không đọc"],
+    ["idle", "Không hoạt động quá lâu"],
+    ["refused", "Server từ chối"],
+    ["kicked", "Bị đẩy ra"],
+    ["relogin", "Đăng nhập lại"],
+  ].map(([code, name]) => ({ code, name })),
+  journalKinds: [
+    ["level", "Đổi cấp"],
+    ["exp", "EXP ngoài trận"],
+    ["quest_accept", "Nhận nhiệm vụ"],
+    ["quest_done", "Xong nhiệm vụ"],
+    ["quest_remove", "Bỏ nhiệm vụ"],
+    ["daily_accept", "Nhận nhiệm vụ ngày"],
+    ["daily_done", "Xong nhiệm vụ ngày"],
+    ["daily_cancel", "Huỷ nhiệm vụ ngày"],
+    ["points", "Cộng điểm tiềm năng"],
+    ["points_reset", "Tẩy điểm tiềm năng"],
+    ["skill", "Học kỹ năng"],
+    ["skill_reset", "Tẩy điểm kỹ năng"],
+  ].map(([code, name]) => ({ code, name })),
+};
+const label = (list: { code: string; name: string }[], code: string) => list.find((l) => l.code === code)?.name ?? code;
+const stone = (k: number) => ({ item: 410 + k, name: `Đá cấp ${k}`, qty: 1, plus: 0, quality: 0 });
+
+const actionLog: ActionLog[] = Array.from({ length: 80 }, (_, i) => {
+  const who = rows[i % 4];
+  const kind = (["upgrade", "upgrade", "upgrade", "open", "fuse", "craft", "lucky", "split"] as const)[i % 8];
+  const base: ActionLog = {
+    id: 7000 - i,
+    at: now - i * 11 * 60_000,
+    characterId: who.id,
+    characterName: who.name,
+    kind,
+    kindName: label(LABELS_HISTORY.actionKinds, kind),
+    result: "success",
+    resultName: "Thành công",
+    item: 306,
+    itemName: "Nhẫn Trơn",
+    slot: i % 30,
+    quality: 0,
+    elementBefore: 1,
+    elementAfter: 1,
+    plusBefore: 0,
+    plusAfter: 0,
+    rate: null,
+    roll: null,
+    xu: 0,
+    xuKhoa: 0,
+    luong: 0,
+    materials: [],
+    received: [],
+    recipe: null,
+    recipeName: null,
+    restored: null,
+  };
+  if (kind === "upgrade") {
+    const from = 6 + (i % 7);
+    const rate = Math.max(5, 60 - from * 4);
+    const roll = (i * 37) % 100;
+    const ok = roll < rate;
+    const after = ok ? from + 1 : from > 8 && i % 3 ? 8 : from;
+    const result = ok ? "success" : after < from ? "downgrade" : "fail";
+    return {
+      ...base,
+      item: 333,
+      itemName: "Nhẫn Thái Cực",
+      quality: 2,
+      plusBefore: from,
+      plusAfter: after,
+      result,
+      resultName: label(LABELS_HISTORY.actionResults, result),
+      rate,
+      roll,
+      xuKhoa: 1_200 + from * 300,
+      xu: i % 5 === 0 ? 400 : 0,
+      materials: [{ ...stone(6), qty: 2 }, ...(after === from && !ok ? [{ item: 35, name: "Bùa bảo vệ sơ cấp", qty: 1, plus: 0, quality: 0 }] : [])],
+    };
+  }
+  if (kind === "open")
+    return {
+      ...base,
+      item: 10003,
+      itemName: "Trứng Gà",
+      xuKhoa: 500,
+      materials: [{ item: 10003, name: "Trứng Gà", qty: 1, plus: 0, quality: 0 }],
+      received: [i % 16 === 3 ? { item: 4, name: "Áo vải", qty: 1, plus: 0, quality: 2 } : { item: 41, name: "Xu khóa", qty: 800, plus: 0, quality: 0 }],
+    };
+  if (kind === "fuse") {
+    const ok = i % 3 !== 0;
+    return {
+      ...base,
+      item: 416,
+      itemName: "Đá cấp 6",
+      slot: null,
+      rate: 62,
+      roll: ok ? 20 : 80,
+      result: ok ? "success" : "fail",
+      resultName: ok ? "Thành công" : "Thất bại",
+      xuKhoa: 1_639,
+      materials: ok ? [{ ...stone(5), qty: 4 }] : [{ ...stone(5), qty: 3 }],
+      received: ok ? [stone(6)] : [],
+    };
+  }
+  if (kind === "craft")
+    return {
+      ...base,
+      item: 393,
+      itemName: "Cánh Tiên",
+      slot: null,
+      rate: 50,
+      roll: 31,
+      recipe: 13,
+      recipeName: "Cánh Tiên",
+      materials: [
+        { item: 13, name: "Lông Vũ", qty: 1, plus: 0, quality: 0 },
+        { item: 9, name: "Kim Thạch", qty: 100, plus: 0, quality: 0 },
+      ],
+      received: [{ item: 393, name: "Cánh Tiên", qty: 1, plus: 0, quality: 0 }],
+    };
+  if (kind === "lucky")
+    return {
+      ...base,
+      item: 39,
+      itemName: "Vé may mắn",
+      slot: null,
+      materials: [{ item: 39, name: "Vé may mắn", qty: 10, plus: 0, quality: 0 }],
+      received: [stone(5), { ...stone(6), qty: 2 }],
+    };
+  return {
+    ...base,
+    plusBefore: 7,
+    plusAfter: 0,
+    rate: 100,
+    received: [{ ...stone(4), qty: 6 }],
+  };
+});
+
+function actionStats(days: number): ActionStats {
+  const k = days / 7;
+  const up = (plus: number, n: number, rate: number, actual: number): ActionGroup => {
+    const count = Math.round(n * k);
+    const half = (1.96 * Math.sqrt(count * (rate / 100) * (1 - rate / 100))) / count * 100;
+    const success = Math.round((count * actual) / 100);
+    return {
+      kind: "upgrade",
+      kindName: "Nâng cấp",
+      plus,
+      count,
+      success,
+      downgraded: plus > 8 ? Math.round((count - success) * 0.7) : 0,
+      actual,
+      rated: count,
+      ratedActual: actual,
+      configured: rate,
+      low: Math.max(0, rate - half),
+      high: Math.min(100, rate + half),
+      ok: Math.abs(actual - rate) <= half,
+      xu: 0,
+      xuKhoa: count * (900 + plus * 300),
+      luong: plus > 10 ? count * 5 : 0,
+    };
+  };
+  const groups: ActionGroup[] = [
+    up(1, 8_400, 100, 100),
+    up(5, 3_100, 45, 44.6),
+    up(9, 1_250, 20, 19.2),
+    up(10, 640, 16, 15.9),
+    up(11, 210, 12, 18.6),
+    up(13, 22, 6, 9.1),
+    {
+      kind: "fuse",
+      kindName: "Luyện đá",
+      plus: null,
+      count: Math.round(2_400 * k),
+      success: Math.round(1_510 * k),
+      downgraded: 0,
+      actual: 62.9,
+      rated: Math.round(2_400 * k),
+      ratedActual: 62.9,
+      configured: 63.4,
+      low: 61.5,
+      high: 65.3,
+      ok: true,
+      xu: 0,
+      xuKhoa: Math.round(3_900_000 * k),
+      luong: 0,
+    },
+    {
+      kind: "open",
+      kindName: "Đập, mở",
+      plus: null,
+      count: Math.round(5_200 * k),
+      success: Math.round(5_200 * k),
+      downgraded: 0,
+      actual: 100,
+      rated: 0,
+      ratedActual: null,
+      configured: null,
+      low: null,
+      high: null,
+      ok: true,
+      xu: 0,
+      xuKhoa: Math.round(2_600_000 * k),
+      luong: 0,
+    },
+  ];
+  return { days, since: now - days * 24 * H, total: groups.reduce((a, g) => a + g.count, 0), groups, recorder: dropStats(7).recorder };
+}
+
+const IPS = ["113.161.4.20", "14.232.10.8", "171.247.1.99", "113.161.4.20"];
+const loginLog: LoginLog[] = Array.from({ length: 60 }, (_, i) => {
+  const who = rows[i % 5];
+  const result = (["ok", "ok", "wrong", "ok", "register", "ok", "locked", "old_client"] as const)[i % 8];
+  const ok = result === "ok" || result === "register";
+  const ended = ok && i > 1 ? now - i * 23 * 60_000 + 40 * 60_000 : null;
+  const reason = ended == null ? null : (["quit", "disconnected", "kicked", "idle"] as const)[i % 4];
+  return {
+    id: 3000 - i,
+    at: now - i * 23 * 60_000,
+    username: result === "old_client" ? "" : who.username,
+    channel: i % 9 === 4 ? "web" : "game",
+    channelName: i % 9 === 4 ? "Web" : "Game",
+    result,
+    resultName: label(LABELS_HISTORY.loginResults, result),
+    ip: IPS[i % IPS.length],
+    protocol: result === "old_client" ? 4 : 5,
+    characterId: ok ? who.id : null,
+    characterName: ok ? who.name : null,
+    enteredAt: ok ? now - i * 23 * 60_000 + 3_000 : null,
+    endedAt: i % 9 === 4 ? null : ended,
+    durationMs: i % 9 === 4 || ended == null ? null : ended - (now - i * 23 * 60_000),
+    endReason: i % 9 === 4 ? null : reason,
+    endReasonName: i % 9 === 4 || reason == null ? null : label(LABELS_HISTORY.sessionEnds, reason),
+    endNote: reason === "kicked" ? "Tài khoản đăng nhập ở nơi khác" : null,
+  };
+});
+
+const journalLog: JournalLog[] = [
+  { kind: "level", detail: { from: 41, to: 42 }, source: "quest" },
+  { kind: "exp", detail: { exp: 12_400, level: 42, expAfter: 3_100 }, source: "quest" },
+  { kind: "quest_done", detail: { quest: 55, questName: "Diệt Cam Xà" }, source: "quest" },
+  { kind: "quest_accept", detail: { quest: 56, questName: "Tìm Lão Trượng" }, source: "quest" },
+  { kind: "points", detail: { added: [5, 0, 0, 0], left: 0 }, source: "skill" },
+  { kind: "skill", detail: { skill: 12, skillName: "Hỏa Kiếm", from: 2, to: 3, left: 1 }, source: "skill" },
+  { kind: "daily_accept", detail: { quest: 115, questName: "Nâng cấp một lần" }, source: "daily" },
+  { kind: "daily_done", detail: { quest: 115, questName: "Nâng cấp một lần" }, source: "smith" },
+  { kind: "points_reset", detail: { before: [20, 5, 0, 10], after: [0, 0, 0, 0], left: 35 }, source: "use" },
+  { kind: "skill_reset", detail: { skills: [{ skill: 12, skillName: "Hỏa Kiếm", from: 3, to: 0 }], left: 6 }, source: "use" },
+  { kind: "level", detail: { from: 42, to: 50 }, source: "admin" },
+  { kind: "quest_remove", detail: { quest: 56, questName: "Tìm Lão Trượng" }, source: "admin" },
+].map((r, i) => ({
+  id: 900 - i,
+  at: now - i * 37 * 60_000,
+  kind: r.kind as JournalLog["kind"],
+  kindName: label(LABELS_HISTORY.journalKinds, r.kind),
+  source: r.source,
+  detail: r.detail,
+}));
+
+function actionMatch(r: ActionLog, q: URLSearchParams): boolean {
+  const n = (k: string) => (q.get(k) ? Number(q.get(k)) : undefined);
+  const name = (q.get("name") ?? "").toLowerCase();
+  return (
+    (!q.get("kind") || r.kind === q.get("kind")) &&
+    (!q.get("result") || r.result === q.get("result")) &&
+    (!name || r.characterName.toLowerCase().startsWith(name)) &&
+    (n("characterId") == null || r.characterId === n("characterId")) &&
+    (n("item") == null || r.item === n("item")) &&
+    (n("minPlus") == null || r.plusAfter >= (n("minPlus") ?? 0)) &&
+    (n("from") == null || r.at >= (n("from") ?? 0)) &&
+    (n("to") == null || r.at < (n("to") ?? 0))
+  );
+}
+
+function loginMatch(r: LoginLog, q: URLSearchParams): boolean {
+  const s = (q.get("q") ?? "").toLowerCase();
+  return (
+    (!s || r.username.startsWith(s) || (r.characterName ?? "").toLowerCase().startsWith(s)) &&
+    (!q.get("username") || r.username === q.get("username")) &&
+    (!q.get("ip") || r.ip === q.get("ip")) &&
+    (!q.get("result") || r.result === q.get("result")) &&
+    (!q.get("channel") || r.channel === q.get("channel"))
+  );
+}
+
+function sharedIps(username: string, days: number): SharedIps {
+  const recent = loginLog.filter((r) => r.username && r.at >= now - days * 24 * H);
+  const mine = new Set(recent.filter((r) => r.username === username).map((r) => r.ip));
+  const ips = [...mine].map((ip) => {
+    const by = new Map<string, { username: string; count: number; lastAt: number }>();
+    for (const r of recent.filter((x) => x.ip === ip)) {
+      const a = by.get(r.username) ?? { username: r.username, count: 0, lastAt: 0 };
+      a.count += 1;
+      a.lastAt = Math.max(a.lastAt, r.at);
+      by.set(r.username, a);
+    }
+    const accounts = [...by.values()].sort((a, b) => b.lastAt - a.lastAt);
+    return { ip, others: accounts.filter((a) => a.username !== username).length, accounts };
+  });
+  ips.sort((a, b) => b.others - a.others);
+  return { username, days, since: now - days * 24 * H, ips };
+}
 
 function compare(item: number, name: string, expected: number, actual: number, n: number, hits: number) {
   const half = 1.96 * Math.sqrt(Math.max(actual * 0.6, 0.0001) / n);
@@ -1196,6 +1624,10 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   const url = new URL(path, "http://x");
   const p = url.pathname;
   const q = url.searchParams;
+  const stats = sampleStatsFetch(method, p, q, body);
+  if (stats !== undefined) return stats;
+  const alerts = sampleAlertsFetch(method, p, q, body, { itemLog, actionLog });
+  if (alerts !== undefined) return alerts;
   if (method === "POST" && p === "/auth/login") {
     const u = String((body as { username?: string } | undefined)?.username ?? "quantri").trim().toLowerCase();
     return { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: u };
@@ -1272,6 +1704,30 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const src = q.get("source");
     const it = Number(q.get("item")) || 0;
     return page(itemLog.filter((r) => (!src || r.source === src) && (!it || r.item === it)), q);
+  }
+  if (p === "/history/labels") return LABELS_HISTORY;
+  let hm = p.match(/^\/players\/(\d+)\/actions$/);
+  if (hm) {
+    const id = Number(hm[1]);
+    const own = actionLog.filter((r) => r.characterId === id);
+    return page((own.length ? own : actionLog).filter((r) => actionMatch(r, q)), q);
+  }
+  if (p === "/actions") return page(actionLog.filter((r) => actionMatch(r, q)), q);
+  if (p === "/stats/actions") return actionStats(Number(q.get("days") ?? 7) || 7);
+  if (p === "/logins") return page(loginLog.filter((r) => loginMatch(r, q)), q);
+  hm = p.match(/^\/players\/(\d+)\/logins$/);
+  if (hm) {
+    const who = rows.find((r) => r.id === Number(hm?.[1])) ?? rows[0];
+    return page(loginLog.filter((r) => r.username === who.username && loginMatch(r, q)), q);
+  }
+  if (p === "/logins/ips") {
+    const u = (q.get("username") ?? "").trim().toLowerCase();
+    if (!u) throw new Error("Cần tên tài khoản (username)");
+    return sharedIps(u, Number(q.get("days") ?? 7) || 7);
+  }
+  if (/^\/players\/\d+\/journal$/.test(p)) {
+    const kind = q.get("kind");
+    return page(journalLog.filter((r) => !kind || r.kind === kind), q);
   }
   if (p === "/history/sources")
     return { sources: [...SOURCES, "use", "craft", "open", "daily", "welfare", "giftcode", "other"], recorder: dropStats(7).recorder };

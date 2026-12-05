@@ -1,0 +1,154 @@
+import { Alert, Card, Form, InputNumber, Select, Space, Switch, Typography } from 'antd'
+import { Link } from 'react-router-dom'
+import { ConfigBar } from '@/components/config/ConfigBar'
+import { IntInput } from '@/components/config/fields'
+import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
+import { mutate } from '@/pages/drops/BandsEditor'
+import { errorMessage } from '@/lib/apiError'
+import type { AlertRules } from '@/types/alerts'
+
+type NumKey = { [K in keyof AlertRules]: AlertRules[K] extends number ? K : never }[keyof AlertRules]
+
+interface Field {
+  key: NumKey
+  label: string
+  tip?: string
+  min?: number
+  max?: number
+  /** Số thập phân (bội số, xác suất). */
+  float?: boolean
+}
+
+const GROUPS: { title: string; hint: string; fields: Field[] }[] = [
+  {
+    title: 'Lãi tiền (1 giờ, 24 giờ)',
+    hint: 'Tổng được trừ mất, không tính tiền quản trị viên thêm và tiền nhận qua chợ, thư.',
+    fields: [
+      { key: 'xu_hour', label: 'Xu / 1 giờ' },
+      { key: 'xu_day', label: 'Xu / 24 giờ' },
+      { key: 'xu_khoa_hour', label: 'Xu khóa / 1 giờ' },
+      { key: 'xu_khoa_day', label: 'Xu khóa / 24 giờ' },
+      { key: 'luong_hour', label: 'Lượng / 1 giờ' },
+      { key: 'luong_day', label: 'Lượng / 24 giờ' },
+    ],
+  },
+  {
+    title: 'Nhận qua chợ, thư (24 giờ)',
+    hint: 'Tiền bán được ở Chợ trời và tiền nhận từ thư (cả thư quản trị viên).',
+    fields: [
+      { key: 'transfer_xu_day', label: 'Xu' },
+      { key: 'transfer_xu_khoa_day', label: 'Xu khóa' },
+      { key: 'transfer_luong_day', label: 'Lượng' },
+    ],
+  },
+  {
+    title: 'EXP mỗi giờ',
+    hint: 'So với phân vị của người cùng khoảng cấp (không tính chính người đó).',
+    fields: [
+      { key: 'exp_window_minutes', label: 'Khoảng (phút)', min: 5, max: 1440 },
+      { key: 'exp_percentile', label: 'Phân vị', min: 50, max: 100 },
+      { key: 'exp_multiple', label: 'Gấp (lần)', float: true, min: 1 },
+      { key: 'exp_level_band', label: 'Cấp ± ', max: 200 },
+      { key: 'exp_min_sample', label: 'Ít nhất (người)', min: 1 },
+      { key: 'exp_min', label: 'EXP/giờ tối thiểu' },
+    ],
+  },
+  {
+    title: 'May mắn',
+    hint: 'Các lần đập, mở có tỉ lệ 1–99%: xác suất được từng ấy lần trở lên nhỏ hơn ngưỡng thì báo.',
+    fields: [
+      { key: 'lucky_window_hours', label: 'Khoảng (giờ)', min: 1, max: 24 * 60 },
+      { key: 'lucky_min_rows', label: 'Ít nhất (lần)', min: 1 },
+      { key: 'lucky_max_p', label: 'Xác suất dưới', float: true, min: 0, max: 0.05 },
+    ],
+  },
+  {
+    title: 'Cùng IP giao dịch',
+    hint: 'Hai tài khoản từng đăng nhập cùng IP mua bán chợ hay gửi thư cho nhau.',
+    fields: [
+      { key: 'same_ip_window_hours', label: 'Khoảng (giờ)', min: 1, max: 24 * 60 },
+      { key: 'same_ip_min_trades', label: 'Ít nhất (lần)', min: 1 },
+    ],
+  },
+]
+
+/** Ngưỡng Cảnh báo bất thường (khoá `alerts`, `[alerts]` của world.toml). */
+export function AlertRulesPage() {
+  const cfg = useConfigDraft<AlertRules>('alerts')
+  useLeaveGuard(cfg.dirty)
+  const r = cfg.draft
+  const set = (fn: (d: AlertRules) => void) => mutate(cfg, fn)
+  return (
+    <Card>
+      <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+        <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+          Ngưỡng của <Link to="/alerts">Cảnh báo bất thường</Link>. Có hiệu lực từ lần quét sau. Gấp "Lên một mức" lần ngưỡng thì
+          cảnh báo lên một mức (Thấp → Trung bình → Cao).
+        </Typography.Paragraph>
+        <ConfigBar cfg={cfg} />
+        {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
+        {r && (
+          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <Form layout="inline">
+              <Form.Item label="Quét định kỳ">
+                <Switch checked={r.enabled} onChange={(v) => set((d) => void (d.enabled = v))} />
+              </Form.Item>
+              <Form.Item label="Mỗi (phút)">
+                <IntInput min={1} max={1440} width={100} value={r.scan_minutes} onChange={(v) => set((d) => void (d.scan_minutes = v))} />
+              </Form.Item>
+              <Form.Item label="Lên một mức khi gấp">
+                <InputNumber<number>
+                  min={1}
+                  step={0.5}
+                  value={r.high_multiple}
+                  onChange={(v) => set((d) => void (d.high_multiple = Number(v ?? 1)))}
+                  style={{ width: 100 }}
+                />
+              </Form.Item>
+            </Form>
+            {GROUPS.map((g) => (
+              <Card key={g.title} size="small" title={g.title}>
+                <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
+                  {g.hint}
+                </Typography.Paragraph>
+                <Form layout="vertical" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', columnGap: 16 }}>
+                  {g.fields.map((f) => (
+                    <Form.Item key={f.key} label={f.label} tooltip={f.tip} style={{ marginBottom: 8 }}>
+                      {f.float ? (
+                        <InputNumber<number>
+                          min={f.min}
+                          max={f.max}
+                          step={f.key === 'lucky_max_p' ? 0.00001 : 0.5}
+                          value={r[f.key]}
+                          onChange={(v) => set((d) => void (d[f.key] = Number(v ?? f.min ?? 0)))}
+                          style={{ width: 160 }}
+                        />
+                      ) : (
+                        <IntInput min={f.min} max={f.max} width={160} value={r[f.key]} onChange={(v) => set((d) => void (d[f.key] = v))} />
+                      )}
+                    </Form.Item>
+                  ))}
+                  {g.title.startsWith('Cùng IP') && (
+                    <Form.Item
+                      label="IP không tính"
+                      tooltip="IP của proxy, NAT, mạng nội bộ Docker: mọi người cùng một IP thì luật này báo sai hàng loạt"
+                      style={{ gridColumn: '1 / -1', marginBottom: 8 }}
+                    >
+                      <Select
+                        mode="tags"
+                        value={r.same_ip_ignore}
+                        onChange={(v: string[]) => set((d) => void (d.same_ip_ignore = v))}
+                        placeholder="Gõ IP rồi Enter"
+                        tokenSeparators={[',', ' ']}
+                      />
+                    </Form.Item>
+                  )}
+                </Form>
+              </Card>
+            ))}
+          </Space>
+        )}
+      </Space>
+    </Card>
+  )
+}

@@ -247,6 +247,16 @@ pub enum AdminError {
         max: u64,
     },
     BadMobList,
+    /// Thống kê dòng tiền: `currency` lạ (`value` là chuỗi đã gửi).
+    BadCurrency {
+        value: String,
+    },
+    /// Tham số số của thống kê ngoài khoảng.
+    StatRange {
+        field: String,
+        min: u64,
+        max: u64,
+    },
     // Boss, sự kiện, mô phỏng
     NoBoss {
         spawn: u64,
@@ -303,6 +313,54 @@ pub enum AdminError {
         max: u64,
     },
     PriceOrder,
+    // Lịch sử đập mở, đăng nhập, nhật ký
+    /// Giá trị lọc không có (`field`: tên tham số; `options`: các giá trị nhận được, cách nhau dấu phẩy).
+    BadFilter {
+        field: String,
+        value: String,
+        options: String,
+    },
+    /// `/logins/ips` cần tên tài khoản.
+    NeedUsername,
+    // Hoàn đồ
+    /// `source` của lệnh hoàn không phải `item`, `action`.
+    RestoreSource {
+        value: String,
+    },
+    NoItemRow {
+        id: u64,
+    },
+    NoActionRow {
+        id: u64,
+    },
+    /// Dòng lịch sử đồ là được (+), không mất gì.
+    RestoreGain,
+    /// Việc đập, mở thành công: không mất gì.
+    RestoreSucceeded,
+    /// Dòng mất đồ do đập, mở, chế tạo, lật thẻ: hoàn ở dòng "Đập, mở" của việc đó, không thì hoàn hai lần.
+    RestoreUseAction,
+    /// Không có món, tiền nào để gửi (thất bại không tốn nguyên liệu mà không chọn hoàn phí).
+    RestoreNothing,
+    /// Món đã mất không còn trong dữ liệu.
+    RestoreNoItem {
+        id: u64,
+    },
+    /// Cần nhiều hơn số món một thư nhận được.
+    RestoreTooMany {
+        max: u64,
+    },
+    NeedRestoreReason,
+    /// Dòng đã hoàn rồi (`at`: giờ Việt Nam `HH:mm dd/MM/yyyy`).
+    RestoreDone {
+        at: String,
+        actor: String,
+    },
+    // Cảnh báo bất thường
+    NoAlert {
+        id: u64,
+    },
+    /// `PATCH /alerts/{id}` không có trạng thái hay ghi chú.
+    AlertPatchEmpty,
 }
 
 impl Msg for AdminError {
@@ -400,6 +458,8 @@ impl Msg for AdminError {
             Self::NoSource { .. } => "admin.no_source",
             Self::DaysRange { .. } => "admin.days_range",
             Self::BadMobList => "admin.bad_mob_list",
+            Self::BadCurrency { .. } => "admin.bad_currency",
+            Self::StatRange { .. } => "admin.stat_range",
             Self::NoBoss { .. } => "admin.no_boss",
             Self::BossOpen => "admin.boss_open",
             Self::NoWorldFile => "admin.no_world_file",
@@ -424,6 +484,21 @@ impl Msg for AdminError {
             Self::BadSort { .. } => "admin.bad_sort",
             Self::FieldTooLong { .. } => "admin.field_too_long",
             Self::FromBeforeTo => "admin.from_before_to",
+            Self::BadFilter { .. } => "admin.bad_filter",
+            Self::NeedUsername => "admin.need_username",
+            Self::RestoreSource { .. } => "admin.restore_source",
+            Self::NoItemRow { .. } => "admin.no_item_row",
+            Self::NoActionRow { .. } => "admin.no_action_row",
+            Self::RestoreGain => "admin.restore_gain",
+            Self::RestoreSucceeded => "admin.restore_succeeded",
+            Self::RestoreUseAction => "admin.restore_use_action",
+            Self::RestoreNothing => "admin.restore_nothing",
+            Self::RestoreNoItem { .. } => "admin.restore_no_item",
+            Self::RestoreTooMany { .. } => "admin.restore_too_many",
+            Self::NeedRestoreReason => "admin.need_restore_reason",
+            Self::RestoreDone { .. } => "admin.restore_done",
+            Self::NoAlert { .. } => "admin.no_alert",
+            Self::AlertPatchEmpty => "admin.alert_patch_empty",
             Self::SellerTooLong { .. } => "admin.seller_too_long",
             Self::PriceOrder => "admin.price_order",
         }
@@ -486,6 +561,13 @@ impl Msg for AdminError {
                 vec![("key", key.to_string()), ("keys", keys.to_string())]
             }
             Self::NoteTooLong { max } => vec![("max", max.to_string())],
+            Self::RestoreSource { value } => vec![("value", value.clone())],
+            Self::NoItemRow { id } | Self::NoActionRow { id } | Self::NoAlert { id } => {
+                vec![("id", id.to_string())]
+            }
+            Self::RestoreNoItem { id } => vec![("id", id.to_string())],
+            Self::RestoreTooMany { max } => vec![("max", max.to_string())],
+            Self::RestoreDone { at, actor } => vec![("at", at.clone()), ("actor", actor.clone())],
             Self::StaleConfig { current, yours } => vec![
                 ("current", current.to_string()),
                 ("yours", yours.to_string()),
@@ -517,6 +599,21 @@ impl Msg for AdminError {
             Self::NoTab { tab } => vec![("tab", tab.to_string())],
             Self::NoSource { source } => vec![("source", source.to_string())],
             Self::DaysRange { max } => vec![("max", max.to_string())],
+            Self::BadCurrency { value } => vec![("value", value.clone())],
+            Self::StatRange { field, min, max } => vec![
+                ("field", field.clone()),
+                ("min", min.to_string()),
+                ("max", max.to_string()),
+            ],
+            Self::BadFilter {
+                field,
+                value,
+                options,
+            } => vec![
+                ("field", field.clone()),
+                ("value", value.clone()),
+                ("options", options.clone()),
+            ],
             Self::NoBoss { spawn } => vec![("spawn", spawn.to_string())],
             Self::NotGear { id } => vec![("id", id.to_string())],
             Self::NoSkill { id } => vec![("id", id.to_string())],
@@ -587,6 +684,13 @@ impl Msg for AdminError {
             | Self::BossFull
             | Self::LevelOrder
             | Self::FromBeforeTo
+            | Self::NeedUsername
+            | Self::RestoreGain
+            | Self::RestoreSucceeded
+            | Self::RestoreUseAction
+            | Self::RestoreNothing
+            | Self::NeedRestoreReason
+            | Self::AlertPatchEmpty
             | Self::PriceOrder => Vec::new(),
         }
     }
@@ -620,6 +724,7 @@ pub enum AdminText {
     ConfigLevelMail,
     ConfigLevelExp,
     ConfigMarket,
+    ConfigAlerts,
     // Loại vật phẩm (`GET /items`, `kind`)
     KindMoney,
     KindGear,
@@ -651,6 +756,12 @@ pub enum AdminText {
     },
     /// Chỗ của lỗi kiểm phần quà của lô mã (`{at}: …`).
     Batch,
+    /// Thư hoàn đồ (docs/rules/admin.md#hoàn-đồ): tiêu đề, nội dung (`when`: giờ Việt Nam của dòng đã mất).
+    RestoreTitle,
+    RestoreBody {
+        when: String,
+        reason: String,
+    },
 }
 
 impl Msg for AdminText {
@@ -680,6 +791,7 @@ impl Msg for AdminText {
             Self::ConfigLevelMail => "admin.text.config.level_mail",
             Self::ConfigLevelExp => "admin.text.config.level_exp",
             Self::ConfigMarket => "admin.text.config.market",
+            Self::ConfigAlerts => "admin.text.config.alerts",
             Self::KindMoney => "admin.text.kind.money",
             Self::KindGear => "admin.text.kind.gear",
             Self::KindStone => "admin.text.kind.stone",
@@ -693,6 +805,8 @@ impl Msg for AdminText {
             Self::QuestAwaitingReward => "admin.text.quest_awaiting_reward",
             Self::Restored { .. } => "admin.text.restored",
             Self::Batch => "admin.text.batch",
+            Self::RestoreTitle => "admin.text.restore_title",
+            Self::RestoreBody { .. } => "admin.text.restore_body",
         }
     }
 
@@ -703,6 +817,9 @@ impl Msg for AdminText {
             Self::QuestNumber { id } => vec![("id", id.to_string())],
             Self::LevelBand { lo, hi } => vec![("lo", lo.to_string()), ("hi", hi.to_string())],
             Self::Restored { id } => vec![("id", id.to_string())],
+            Self::RestoreBody { when, reason } => {
+                vec![("when", when.clone()), ("reason", reason.clone())]
+            }
             Self::ConfigDropBands
             | Self::ConfigMobDrops
             | Self::ConfigDropQuality
@@ -727,6 +844,8 @@ impl Msg for AdminText {
             | Self::ConfigLevelMail
             | Self::ConfigLevelExp
             | Self::ConfigMarket
+            | Self::ConfigAlerts
+            | Self::RestoreTitle
             | Self::KindMoney
             | Self::KindGear
             | Self::KindStone

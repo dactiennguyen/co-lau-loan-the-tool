@@ -12,19 +12,18 @@ import {
   Row,
   Skeleton,
   Space,
-  Statistic,
   Table,
   Tabs,
-  Tag,
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, KeyOutlined, LockOutlined, LogoutOutlined, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, HeartFilled, KeyOutlined, LockOutlined, LogoutOutlined, MailFilled, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
 import { useKickPlayer, usePlayerDetail, useUnlockAccount } from '@/hooks/usePlayerQueries'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatDay, formatLockUntil, formatTime } from '@/lib/format'
 import { EQUIP_SLOTS } from '@/lib/constants'
-import { ElementTag, ItemLinesCell, ItemNameCell, OnlineTag } from '@/components/GameCells'
+import { ElementTag, ItemElementCell, ItemKindCell, ItemLinesCell, ItemNameCell, LockedTag, MONEY, OnlineTag, ToneTag, statColor } from '@/components/GameCells'
+import { StatCard } from '@/components/StatCard'
 import type { Item, PlayerDetail, Quest } from '@/types'
 import { LockAccountModal } from './LockAccountModal'
 import { ResetPasswordModal } from './ResetPasswordModal'
@@ -32,7 +31,7 @@ import { EditPlayerModal } from './EditPlayerModal'
 import { GiveItemModal, RemoveItemModal, type RemoveTarget } from './BagItemModals'
 import { HistoryTab } from './HistoryTab'
 import { FriendsTab, MailsTab } from './SocialTabs'
-import { BRAND } from '@/theme'
+import { BRAND, GAME } from '@/theme'
 
 export function PlayerDetailPage() {
   const { id } = useParams()
@@ -107,10 +106,10 @@ export function PlayerDetailPage() {
                 <Typography.Title level={3} style={{ margin: 0 }}>
                   {c.name}
                 </Typography.Title>
-                <Tag>Cấp {c.level}</Tag>
+                <ToneTag tone={BRAND.primary}>Cấp {c.level}</ToneTag>
                 <ElementTag element={c.element} />
                 <OnlineTag online={d.online} battle={d.live?.battle} />
-                {d.account.locked && <Tag color="red">Đang khoá</Tag>}
+                {d.account.locked && <LockedTag />}
               </Space>
               <Typography.Text type="secondary">
                 #{c.id} · tài khoản {user} · {c.mapName} ({c.x}, {c.y})
@@ -144,17 +143,18 @@ export function PlayerDetailPage() {
       </Card>
 
       <Row gutter={[16, 16]}>
-        {[
-          ['Xu', c.xu],
-          ['Xu khóa', c.xuKhoa],
-          ['Lượng', c.luong],
-          ['HP', `${formatCount(c.hp)} / ${formatCount(d.stats.maxHp)}`],
-          ['Thư chưa đọc', d.unreadMail],
-        ].map(([k, v]) => (
-          <Col key={k} xs={12} md={8} xxl={4}>
-            <Card>
-              <Statistic groupSeparator="." title={k} value={v} styles={{ content: typeof v === 'number' && k !== 'Thư chưa đọc' ? { color: BRAND.primaryHover } : undefined }} />
-            </Card>
+        {(
+          [
+            ...(['xu', 'xuKhoa', 'luong'] as const).map((k) => {
+              const m = MONEY[k]
+              return { title: m.label, value: c[k], icon: <m.icon />, tone: m.tone, colorValue: true }
+            }),
+            { title: 'HP', value: `${formatCount(c.hp)} / ${formatCount(d.stats.maxHp)}`, icon: <HeartFilled />, tone: GAME.stat.hp, colorValue: false },
+            { title: 'Thư chưa đọc', value: d.unreadMail, icon: <MailFilled />, tone: BRAND.info, colorValue: false },
+          ] as const
+        ).map((x) => (
+          <Col key={x.title} xs={12} md={8} xxl={4}>
+            <StatCard {...x} />
           </Col>
         ))}
       </Row>
@@ -197,7 +197,7 @@ export function PlayerDetailPage() {
                   <Descriptions.Item label="Ngày sinh">{formatDay(d.account.birthDate)}</Descriptions.Item>
                   <Descriptions.Item label="Email (che)">{d.account.email}</Descriptions.Item>
                   <Descriptions.Item label="Khoá">
-                    {d.account.locked ? <Tag color="red">{formatLockUntil(d.account.lockedUntil)}</Tag> : <Tag color="green">Không</Tag>}
+                    {d.account.locked ? <LockedTag>{formatLockUntil(d.account.lockedUntil)}</LockedTag> : <ToneTag tone={BRAND.success}>Không</ToneTag>}
                   </Descriptions.Item>
                   <Descriptions.Item label="Lý do khoá">{d.account.lockReason ?? '—'}</Descriptions.Item>
                 </Descriptions>
@@ -224,7 +224,7 @@ function StatsTab({ d }: { d: PlayerDetail }) {
           <Typography.Text strong>
             EXP {formatCount(c.exp)} / {formatCount(c.expToNext)}
           </Typography.Text>
-          <Progress percent={c.expToNext ? Math.floor((c.exp / c.expToNext) * 100) : 0} strokeColor={BRAND.info} />
+          <Progress percent={c.expToNext ? Math.floor((c.exp / c.expToNext) * 100) : 0} strokeColor={{ from: BRAND.primary, to: BRAND.success }} />
           <Typography.Text type="secondary">
             Điểm tiềm năng chưa cộng: {c.points} · điểm kỹ năng: {c.skillPoints}
             {c.expX2Until > Date.now() ? ` · x2 EXP tới ${formatTime(c.expX2Until)}` : ''}
@@ -235,7 +235,7 @@ function StatsTab({ d }: { d: PlayerDetail }) {
             pagination={false}
             dataSource={s.potentialNames.map((n, i) => ({ n, v: s.potentials[i], a: s.alloc[i] }))}
             columns={[
-              { title: 'Tiềm năng', dataIndex: 'n' },
+              { title: 'Tiềm năng', dataIndex: 'n', render: (n: string) => <span style={{ color: statColor(n) }}>{n}</span> },
               { title: 'Đã cộng', dataIndex: 'a', align: 'right', render: formatCount },
               { title: 'Tổng (gồm đồ)', dataIndex: 'v', align: 'right', render: (v: number) => <b>{formatCount(v)}</b> },
             ]}
@@ -260,7 +260,9 @@ function itemColumns(slot: (it: Item) => string, onRemove?: (it: Item) => void):
   const cols: TableColumnsType<Item> = [
     { title: 'Ô', key: 'slot', width: 100, render: (_, it) => slot(it) },
     { title: 'Món', key: 'name', render: (_, it) => <ItemNameCell it={it} /> },
-    { title: 'Hệ', key: 'el', width: 80, render: (_, it) => <ElementTag element={it.element} /> },
+    { title: 'Loại', key: 'kind', width: 150, render: (_, it) => <ItemKindCell it={it} /> },
+    // Đồ cửa hàng, nhiệm vụ, quà không có hệ; chỉ đồ rơi từ quái mới có (docs/rules/drops.md).
+    { title: 'Hệ', key: 'el', width: 150, render: (_, it) => <ItemElementCell it={it} /> },
     { title: 'Dòng chỉ số (gốc + cường hoá)', key: 'lines', render: (_, it) => <ItemLinesCell it={it} /> },
     {
       title: 'Độ bền',
@@ -269,14 +271,18 @@ function itemColumns(slot: (it: Item) => string, onRemove?: (it: Item) => void):
       align: 'right',
       render: (_, it) =>
         it.maxDurability ? (
-          <Typography.Text type={it.durability === 0 ? 'danger' : undefined}>
+          <Typography.Text
+            className="num"
+            type={it.durability === 0 ? 'danger' : it.durability * 4 < it.maxDurability ? 'warning' : undefined}
+            title={it.durability === 0 ? 'Hỏng: không cộng chỉ số' : undefined}
+          >
             {it.durability}/{it.maxDurability}
           </Typography.Text>
         ) : (
           '—'
         ),
     },
-    { title: 'Khoá', dataIndex: 'locked', width: 70, render: (v: boolean) => (v ? <Tag>Khoá</Tag> : '') },
+    { title: 'Khoá', dataIndex: 'locked', width: 70, render: (v: boolean) => (v ? <ToneTag tone={GAME.currency.xuKhoa}>Khoá</ToneTag> : '') },
   ]
   if (onRemove)
     cols.push({
@@ -350,7 +356,7 @@ function QuestsTab({ quests }: { quests: Quest[] }) {
         { title: 'Bước', key: 's', width: 80, render: (_, q) => `${q.step}/${q.steps}` },
         { title: 'Bước hiện tại', dataIndex: 'stepText', render: (v: string) => v || '—' },
         { title: 'Tiến độ', key: 'p', width: 90, align: 'right', render: (_, q) => (q.need ? `${q.progress}/${q.need}` : '—') },
-        { title: '', dataIndex: 'done', width: 70, render: (v: boolean) => (v ? <Tag color="green">Xong</Tag> : '') },
+        { title: '', dataIndex: 'done', width: 70, render: (v: boolean) => (v ? <ToneTag tone={BRAND.success}>Xong</ToneTag> : '') },
       ]}
     />
   )

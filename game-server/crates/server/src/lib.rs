@@ -1,6 +1,7 @@
 //! Server TCP: mỗi kết nối một task đọc gói và một vòng chính (`router`); README.md, mục "Giao thức".
 
 pub mod accounts;
+pub mod alerts;
 pub mod catalog_cell;
 pub mod characters;
 pub mod client;
@@ -23,6 +24,7 @@ pub use error::{SessionError, SessionResult};
 pub use net::{handle, serve, Incoming};
 pub use presence::{PlayerInfo, Presence};
 pub use session::{Shared, IDLE, MAX_LOGIN_FAILS, SERVER_NAME, WRITE_TIMEOUT};
+pub use tasks::announce::fire as fire_announcements;
 pub use tasks::boss::Bosses;
 pub use tasks::events::announce as announce_events;
 pub use tasks::history::days as history_days;
@@ -34,6 +36,7 @@ pub mod admin_support {
     pub use crate::handlers::mail::push as push_mail;
     pub use crate::presence::{BUSY, KICK_ADMIN};
     pub use crate::session::land;
+    pub use crate::tasks::announce::{send as send_announcement, Sent as AnnouncementSent};
     pub use crate::tasks::map_boss::refresh as map_boss_refresh;
     pub use crate::tasks::map_boss::resend_mobs;
 

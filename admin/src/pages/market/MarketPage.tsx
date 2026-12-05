@@ -1,14 +1,13 @@
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { Alert, App, Button, Card, Space, Table, Tag, type TableColumnsType } from 'antd'
 import { PAGE_SIZE } from '@/lib/constants'
 import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
 import { AdminMarketService } from '@/services/adminMarket.service'
-import { ItemLinesCell, ItemNameCell } from '@/components/GameCells'
+import { ItemLinesCell, ItemNameCell, Money } from '@/components/GameCells'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
 import type { Listing } from '@/types'
-import { BRAND } from '@/theme'
 import { useUrlFilters } from '@/hooks/useUrlFilters'
 import { DebouncedInput, FilterBar, FilterField, RangeInput, TriState } from '@/components/FilterBar'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
@@ -60,7 +59,7 @@ export function MarketPage() {
       align: 'right',
       sorter: true,
       sortOrder: sort === 'price' ? 'ascend' : sort === '-price' ? 'descend' : null,
-      render: (v: number) => <Typography.Text strong style={{ color: BRAND.primaryHover }}>{formatCount(v)}</Typography.Text>,
+      render: (v: number) => <Money kind="xu" value={v} />,
     },
     { title: 'Người bán', key: 'seller', render: (_, l) => <Link to={`/players/${l.sellerId}`}>{l.seller}</Link> },
     { title: 'Đăng lúc', dataIndex: 'listedAt', render: formatTime },

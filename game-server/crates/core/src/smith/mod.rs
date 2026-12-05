@@ -13,6 +13,7 @@ pub use spirit::*;
 
 use crate::action::{CommonError, GameError, Outcome};
 use crate::data::{Catalog, EquipSlot, ItemDef, STONE_MAX, TALK_RANGE};
+use crate::history::{Action, ActionItem, ActionKind, ActionResult, Spent};
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
 use crate::rng::Rng;
@@ -298,12 +299,13 @@ impl<T> Quote<T> {
     }
 }
 
-/// Kết quả (gói SmithResult); `Done<String>` là bản đã dịch.
+/// Kết quả (gói SmithResult); `Done<String>` là bản đã dịch. `log`: dòng Lịch sử đập, mở của việc này.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Done<T = SmithDone> {
     pub success: bool,
     pub text: T,
     pub items: Vec<BagItem>,
+    pub log: Action,
 }
 
 impl<T> Done<T> {
@@ -312,6 +314,7 @@ impl<T> Done<T> {
             success: self.success,
             text: f(self.text),
             items: self.items,
+            log: self.log,
         }
     }
 }
@@ -414,14 +417,19 @@ fn stones(cat: &Catalog, p: &Player, picks: &[(u8, u16)]) -> Result<Stones, Game
     Ok(out)
 }
 
-/// `keep`: ô giữ lại một viên (Luyện đá thất bại).
-fn take_stones(p: &mut Player, s: &Stones, keep: Option<u8>) {
+/// `keep`: ô giữ lại một viên (Luyện đá thất bại). Trả các viên đã lấy (lịch sử đập, mở).
+fn take_stones(p: &mut Player, s: &Stones, keep: Option<u8>) -> Vec<ActionItem> {
+    let mut taken = Vec::new();
     for &(slot, qty) in &s.picks {
         let qty = qty - u16::from(keep == Some(slot));
         if qty > 0 {
+            if let Some(b) = items::at(&p.bag, slot) {
+                taken.push(ActionItem::of_bag(&b, qty));
+            }
             items::take_at(&mut p.bag, slot, qty);
         }
     }
+    taken
 }
 
 fn fee_line(fee: u64, cur: Currency) -> QuoteLine {
@@ -450,16 +458,27 @@ fn afford(p: &Player, fee: u64, cur: Currency, luong: u64) -> Result<(), SmithEr
     Ok(())
 }
 
-/// Phí Xu khóa thiếu thì lấy cả Xu.
-fn pay(p: &mut Player, fee: u64, cur: Currency, luong: u64) -> Result<(), GameError> {
+/// Phí Xu khóa thiếu thì lấy cả Xu. Trả tiền đã trừ thật (lịch sử đập, mở).
+fn pay(p: &mut Player, fee: u64, cur: Currency, luong: u64) -> Result<Spent, GameError> {
     afford(p, fee, cur, luong)?;
     let c = &mut p.character;
     wallet::pay(c, Currency::Luong, luong)?;
-    match cur {
-        Currency::XuKhoa => wallet::pay_fee(c, fee).map(|_| ())?,
-        other => wallet::pay(c, other, fee)?,
-    }
-    Ok(())
+    let mut spent = match cur {
+        Currency::XuKhoa => {
+            let (xu_khoa, xu) = wallet::pay_fee(c, fee)?;
+            Spent {
+                xu,
+                xu_khoa,
+                luong: 0,
+            }
+        }
+        other => {
+            wallet::pay(c, other, fee)?;
+            Spent::of(other, fee)
+        }
+    };
+    spent.luong += luong;
+    Ok(spent)
 }
 
 /// Báo giá sẵn sàng, hay thêm ở cuối một dòng lời từ chối (`extra`, rồi thiếu tiền).
@@ -592,9 +611,12 @@ pub fn upgrade(
     out: &mut Outcome,
 ) -> Result<Done, GameError> {
     let plan = plan_upgrade(cat, p, r)?;
-    pay(p, plan.fee, Currency::XuKhoa, plan.luong)?;
-    take_stones(p, &plan.stones, None);
+    let spent = pay(p, plan.fee, Currency::XuKhoa, plan.luong)?;
+    let mut materials = take_stones(p, &plan.stones, None);
     if let Some(slot) = plan.charm {
+        if let Some(b) = items::at(&p.bag, slot) {
+            materials.push(ActionItem::of_bag(&b, 1));
+        }
         items::take_at(&mut p.bag, slot, 1);
     }
     let success = plan.rate >= 100 || roll < plan.rate;
@@ -625,10 +647,20 @@ pub fn upgrade(
     }
     out.bag_changed = true;
     out.character_changed = true;
+    let log = Action {
+        result: ActionResult::of(success, plan.item.plus, item.plus),
+        plus_after: item.plus,
+        rate: Some(plan.rate),
+        roll: Some(roll),
+        spent,
+        materials,
+        ..Action::on(ActionKind::Upgrade, &plan.item)
+    };
     Ok(Done {
         success,
         text,
         items: vec![item],
+        log,
     })
 }
 
@@ -727,13 +759,19 @@ pub fn fuse(
         return Err(fuse_rate_too_low(&cat.smith).into());
     }
     let id = stone_item(cat, plan.target).ok_or(SmithError::NoStoneItem)?;
-    pay(p, plan.fee, plan.fee_currency, 0)?;
+    let spent = pay(p, plan.fee, plan.fee_currency, 0)?;
     let success = plan.rate >= 100 || roll < plan.rate;
     out.bag_changed = true;
     out.character_changed = true;
+    let log = Action {
+        rate: Some(plan.rate),
+        roll: Some(roll),
+        spent,
+        ..Action::new(ActionKind::Fuse, id)
+    };
     if !success {
         // Đo MN1: thất bại mất phí và mọi viên trừ một viên cấp cao nhất, viên đó ở lại ô cũ (s2c/93 kèm bản ghi của nó).
-        take_stones(p, &plan.stones, Some(plan.stones.top));
+        let materials = take_stones(p, &plan.stones, Some(plan.stones.top));
         let kept = items::at(&p.bag, plan.stones.top);
         return Ok(Done {
             success,
@@ -742,9 +780,14 @@ pub fn fuse(
                 kept: kept.map_or_else(String::new, |b| cat.item_name(b.item_id)),
             },
             items: kept.into_iter().collect(),
+            log: Action {
+                result: ActionResult::Failed,
+                materials,
+                ..log
+            },
         });
     }
-    take_stones(p, &plan.stones, None);
+    let materials = take_stones(p, &plan.stones, None);
     let g = Grant {
         locked: !plan.unlocked,
         ..Grant::new(id, 1)
@@ -760,6 +803,11 @@ pub fn fuse(
             item: cat.item_name(id),
         },
         items,
+        log: Action {
+            materials,
+            received: vec![ActionItem::of_grant(&g)],
+            ..log
+        },
     })
 }
 
@@ -846,6 +894,12 @@ pub fn split(
             items: received_list(cat, &grants),
         },
         items: received(&before, &p.bag),
+        log: Action {
+            plus_after: 0,
+            rate: Some(100),
+            received: grants.iter().map(ActionItem::of_grant).collect(),
+            ..Action::on(ActionKind::Split, &item)
+        },
     })
 }
 
@@ -953,6 +1007,7 @@ pub fn transmute(
     out: &mut Outcome,
 ) -> Result<Done, GameError> {
     let plan = plan_transmute(cat, p, r)?;
+    let scroll = items::at(&p.bag, plan.item).map(|b| ActionItem::of_bag(&b, 1));
     items::take_at(&mut p.bag, plan.item, 1);
     let mut items = Vec::new();
     for b in p.bag.iter_mut() {
@@ -966,6 +1021,21 @@ pub fn transmute(
         }
     }
     out.bag_changed = true;
+    // Món nguồn còn lại nhưng về +0: ghi là đưa vào món +N, nhận lại món +0.
+    let src = plan.source;
+    let log = Action {
+        plus_after: plan.plus,
+        rate: Some(100),
+        materials: scroll
+            .into_iter()
+            .chain([ActionItem::of_bag(&src, 1)])
+            .collect(),
+        received: vec![ActionItem {
+            plus: 0,
+            ..ActionItem::of_bag(&src, 1)
+        }],
+        ..Action::on(ActionKind::Transmute, &plan.target)
+    };
     Ok(Done {
         success: true,
         text: SmithDone::Transmute {
@@ -973,6 +1043,7 @@ pub fn transmute(
             source: cat.item_name(plan.source.item_id),
         },
         items,
+        log,
     })
 }
 

@@ -1,12 +1,22 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Col, Empty, Row, Space, Spin, Statistic, Table, Typography, type TableColumnsType } from 'antd'
-import { ArrowRightOutlined } from '@ant-design/icons'
+import { Alert, Badge, Button, Card, Col, Empty, Row, Space, Spin, Statistic, Table, Typography, type TableColumnsType } from 'antd'
+import {
+  AppstoreFilled,
+  ArrowRightOutlined,
+  ClockCircleFilled,
+  DatabaseFilled,
+  EnvironmentFilled,
+  ProfileFilled,
+  TeamOutlined,
+} from '@ant-design/icons'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts'
 import { useMaps, useOpsMetrics, useStatus } from '@/hooks/useStatusQueries'
+import { useAlertCounts } from '@/hooks/useAlertCounts'
 import { formatUptime } from '@/lib/format'
 import { errorMessage } from '@/lib/apiError'
-import { BRAND, chartProps } from '@/theme'
+import { BRAND, MENU_TONES, chartProps } from '@/theme'
+import { StatCard } from '@/components/StatCard'
 import { OnlineTag } from '@/components/GameCells'
 import type { MapPlayer, MapRow } from '@/types'
 
@@ -39,6 +49,8 @@ export function DashboardPage() {
   const ops = useOpsMetrics(30)
   const today = ops.data?.daily[ops.data.daily.length - 1]
   const [picked, setPicked] = useState<number | null>(null)
+  const alerts = useAlertCounts()
+  const newAlerts = alerts.data?.new ?? 0
   const s = status.data
   const map = maps.data?.find((m) => m.id === picked)
   const chart = (maps.data ?? []).filter((m) => m.players.length > 0).map((m) => ({ name: m.name, n: m.players.length }))
@@ -50,38 +62,56 @@ export function DashboardPage() {
     { title: 'Trạng thái', key: 'st', width: 120, render: (_, p) => <OnlineTag online battle={p.battle} /> },
   ]
 
-  // Các thẻ một hàng cao bằng nhau (thẻ đầu có thêm nút nên cao hơn): thẻ kéo hết chiều cao cột.
-  const stat = (title: string, value: number | string | undefined, color?: string) => (
-    <Card style={{ height: '100%' }}>
-      <Statistic groupSeparator="." title={title} value={value ?? '—'} styles={{ content: color ? { color } : undefined }} />
-    </Card>
-  )
 
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <Row gutter={[16, 16]}>
-        <Col xs={12} md={8} xxl={4}>
-          <Card style={{ height: '100%' }}>
-            <Statistic groupSeparator="." title="Đang online" value={s?.online ?? 0} styles={{ content: { color: BRAND.primary } }} />
-            <Button type="link" style={{ paddingLeft: 0 }} onClick={() => navigate('/players')}>
-              Người chơi <ArrowRightOutlined />
+      {newAlerts > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          title={
+            <Space size={8}>
+              <Badge count={newAlerts} color={BRAND.error} overflowCount={999} />
+              cảnh báo bất thường mới (lãi tiền, EXP, may mắn, cùng IP giao dịch)
+            </Space>
+          }
+          action={
+            <Button size="small" onClick={() => navigate('/alerts')}>
+              Xem cảnh báo <ArrowRightOutlined />
             </Button>
-          </Card>
+          }
+        />
+      )}
+      <Row gutter={[16, 16]}>
+        {/* Các thẻ một hàng cao bằng nhau (thẻ đầu có thêm nút nên cao hơn): thẻ kéo hết chiều cao cột. */}
+        <Col xs={12} md={8} xxl={4}>
+          <StatCard
+            title="Đang online"
+            value={s?.online ?? 0}
+            icon={<TeamOutlined />}
+            tone={BRAND.success}
+            colorValue
+            extra={
+              <Button type="link" size="small" style={{ paddingLeft: 0 }} onClick={() => navigate('/players')}>
+                Người chơi <ArrowRightOutlined />
+              </Button>
+            }
+          />
         </Col>
         <Col xs={12} md={8} xxl={4}>
-          {stat('Thời gian chạy', s ? formatUptime(s.uptimeSecs) : undefined)}
+          <StatCard title="Thời gian chạy" value={s ? formatUptime(s.uptimeSecs) : undefined} icon={<ClockCircleFilled />} tone={BRAND.info} />
         </Col>
         <Col xs={12} md={8} xxl={4}>
-          {stat('Kiểu lưu', s?.store, BRAND.primaryDark)}
+          <StatCard title="Kiểu lưu" value={s?.store} icon={<DatabaseFilled />} tone={BRAND.primary} colorValue />
         </Col>
         <Col xs={12} md={8} xxl={4}>
-          {stat('Bản đồ / NPC', s ? `${s.maps} / ${s.npcs}` : undefined)}
+          <StatCard title="Bản đồ / NPC" value={s ? `${s.maps} / ${s.npcs}` : undefined} icon={<EnvironmentFilled />} tone={MENU_TONES.world} />
         </Col>
         <Col xs={12} md={8} xxl={4}>
-          {stat('Nhiệm vụ', s?.quests)}
+          <StatCard title="Nhiệm vụ" value={s?.quests} icon={<ProfileFilled />} tone={MENU_TONES.config} />
         </Col>
         <Col xs={12} md={8} xxl={4}>
-          {stat('Vật phẩm / Quái', s ? `${s.items} / ${s.mobs}` : undefined)}
+          <StatCard title="Vật phẩm / Quái" value={s ? `${s.items} / ${s.mobs}` : undefined} icon={<AppstoreFilled />} tone={MENU_TONES.rewards} />
         </Col>
       </Row>
 

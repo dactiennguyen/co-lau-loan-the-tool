@@ -15,6 +15,8 @@ pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()>
     tokio::spawn(crate::tasks::ground::run(shared.clone()));
     tokio::spawn(crate::tasks::market::run(shared.clone()));
     tokio::spawn(crate::tasks::events::run(shared.clone()));
+    tokio::spawn(crate::tasks::announce::run(shared.clone()));
+    tokio::spawn(crate::tasks::alerts::run(shared.clone()));
     tokio::spawn(crate::tasks::history::run(shared.clone()));
     tokio::spawn(crate::tasks::metrics::run(shared.clone()));
     loop {
@@ -65,6 +67,10 @@ where
     };
     let r = crate::router::run(&mut rx, w, shared, peer, &mut conn).await;
     leave_game(shared, &mut conn, peer).await;
+    if let Some(session) = conn.login_session.take() {
+        let end = crate::history::session_end(&r);
+        shared.history.login_end(session, (shared.clock)(), end);
+    }
     r
 }
 

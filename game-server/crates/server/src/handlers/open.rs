@@ -48,6 +48,7 @@ async fn open_slot<W: AsyncWrite + Unpin>(
     })
     .await?;
     if let (Some((p, out)), Some(d)) = (r, done) {
+        super::log_action(shared, conn, d.action());
         send(w, s2c::OPEN_RESULT, &result_body(&d)).await?;
         send_outcome(w, &shared.cat(), &p, &out, true).await?;
     }

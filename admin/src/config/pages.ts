@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import {
   AimOutlined,
+  AlertOutlined,
   BuildOutlined,
   CalendarOutlined,
   CrownOutlined,
@@ -40,6 +41,7 @@ import { GiftCodesPage } from '@/pages/gift-codes/GiftCodesPage'
 import { EventsPage } from '@/pages/events/EventsPage'
 import { BossesPage } from '@/pages/bosses/BossesPage'
 import { MapBossesPage } from '@/pages/bosses/MapBossesPage'
+import { AlertRulesPage } from '@/pages/alerts/AlertRulesPage'
 
 /**
  * Danh sách mọi màn cấu hình game (docs/rules/admin.md#cấu-hình, admin/README.md). Menu bên trái, màn "Tổng quan cấu
@@ -92,6 +94,7 @@ export const CONFIG_PAGES: ConfigPageDef[] = [
   { path: '/open', label: 'Mở hộp', title: 'Mở hộp: trứng, rương', icon: GoldOutlined, page: OpenPage, group: 'economy', keys: ['open'] },
   { path: '/gear', label: 'Trang bị', title: 'Trang bị: chỉ số, cường hoá', icon: SkinOutlined, page: GearPage, group: 'economy', keys: ['gear'] },
   { path: '/market-rules', label: 'Luật Chợ trời', title: 'Chợ trời: phí, thời gian bán, khoảng giá', icon: ShopOutlined, page: MarketRulesPage, group: 'economy', keys: ['market'] },
+  { path: '/alert-rules', label: 'Ngưỡng cảnh báo', title: 'Ngưỡng cảnh báo bất thường', icon: AlertOutlined, page: AlertRulesPage, group: 'economy', keys: ['alerts'] },
   // Phần thưởng
   { path: '/drops', label: 'Đồ rơi', icon: GiftOutlined, page: DropsPage, group: 'rewards', keys: ['drop_bands', 'mob_drops', 'drop_quality'] },
   { path: '/welfare', label: 'Phúc lợi', icon: HeartOutlined, page: WelfarePage, group: 'rewards', keys: ['welfare'] },

@@ -49,6 +49,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let cat = &shared.cat();
     match (r, done) {
         (Some((p, out)), Some(f)) => {
+            super::log_action(shared, conn, f.action(cat));
             send(w, s2c::LUCKY_RESULT, &result_body(cat, &f)).await?;
             send_outcome(w, cat, &p, &out, true).await?;
         }

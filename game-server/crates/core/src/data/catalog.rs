@@ -92,6 +92,9 @@ pub struct Catalog {
     /// Chợ trời: phí, thời gian bán, phí chợ, khoảng giá (docs/rules/market.md#cấu-hình).
     #[serde(default)]
     pub market: crate::market::MarketRules,
+    /// Ngưỡng cảnh báo bất thường của trang quản trị (docs/rules/admin.md#cảnh-báo-bất-thường).
+    #[serde(default)]
+    pub alerts: crate::alerts::AlertRules,
 }
 
 pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
@@ -293,6 +296,7 @@ impl Catalog {
         crate::arena::problems(self, &mut out);
         crate::mail::level::problems(self, &mut out);
         crate::market::problems(self, &mut out);
+        crate::alerts::problems(self, &mut out);
         out
     }
 }

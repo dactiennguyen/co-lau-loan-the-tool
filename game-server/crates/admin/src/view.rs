@@ -240,6 +240,8 @@ pub struct LineOut {
     pub plus: u32,
     /// Dòng tính bằng % (`Stat::percent`): admin hiện "Sinh lực 3%" cho khỏi lẫn với Sinh lực cộng thẳng.
     pub pct: bool,
+    /// Dòng thêm của Khai Linh (thú cưng, `smith::spirit_lines`), không phải dòng mặc định của loài.
+    pub spirit: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -259,6 +261,23 @@ pub struct ItemOut {
     pub quality_name: String,
     pub roll: u32,
     pub lines: Vec<LineOut>,
+    /// Loại món như `GET /items` (`kind`): trang bị, đá, bùa, dùng được, khác.
+    pub kind: String,
+    /// Ô mặc của trang bị (`EquipSlot::index`: 0 vũ khí … 6 thú cưng, 7 cánh); `None` với món không phải trang bị.
+    pub equip_slot: Option<u8>,
+    /// Cấp cần để mặc; 0 với món không phải trang bị.
+    pub level: u16,
+    /// Trang bị chỉ cho nam (0) hay nữ (1); `None` là cả hai.
+    pub gender: Option<u8>,
+    /// Số lần Khai Linh của thú cưng (theo mã bốc, docs/rules/smith.md#linh-thú); `None` với món khác.
+    pub spirit_level: Option<u8>,
+    /// Trang bị cùng hệ với nhân vật (thưởng đúng hệ khi mặc, `gear::bonus`). Chỉ có ở túi và đồ đang mặc của một
+    /// nhân vật; thư, Chợ trời luôn `false`.
+    pub element_match: bool,
+    /// % thưởng đúng hệ theo phẩm chất (`gear::element_match_percent`); 0 khi `element_match` là `false`.
+    pub match_percent: u32,
+    /// Món đang mặc thuộc bộ cùng hệ đang chạy (`gear::active_set`); món trong túi luôn `false`.
+    pub set_active: bool,
 }
 
 pub(crate) fn item_out(
@@ -270,6 +289,15 @@ pub(crate) fn item_out(
     locked: bool,
     (plus, element, quality, roll): (u8, u8, u8, u32),
 ) -> ItemOut {
+    let equip = cat.item(item_id).and_then(|d| d.equip.as_ref());
+    let pet = game_core::smith::is_pet(cat, item_id);
+    let lines = gear::lines(cat, item_id, roll, quality, plus);
+    // Dòng Khai Linh nằm cuối danh sách của thú (`gear::lines`).
+    let spirit_from = if pet {
+        lines.len() - game_core::smith::spirit_lines(cat, item_id, roll, quality).len()
+    } else {
+        lines.len()
+    };
     ItemOut {
         slot,
         item_id,
@@ -284,16 +312,42 @@ pub(crate) fn item_out(
         quality,
         quality_name: game_i18n::quality_name(game_i18n::DEFAULT_LOCALE, quality),
         roll,
-        lines: gear::lines(cat, item_id, roll, quality, plus)
+        lines: lines
             .into_iter()
-            .map(|l| LineOut {
+            .enumerate()
+            .map(|(i, l)| LineOut {
                 stat: game_i18n::vi(&l.stat),
                 base: l.base,
                 plus: l.plus,
                 pct: l.stat.percent(),
+                spirit: i >= spirit_from,
             })
             .collect(),
+        kind: item_kind(cat, item_id),
+        equip_slot: equip.map(|e| e.slot.index()),
+        level: equip.map_or(0, |e| e.level),
+        gender: equip.and_then(|e| e.gender),
+        spirit_level: pet.then(|| game_core::smith::spirit_picks(roll).len() as u8),
+        element_match: false,
+        match_percent: 0,
+        set_active: false,
     }
+}
+
+/// Thưởng hệ của một món so với nhân vật `p` (như gói GearBonus): đúng hệ nhân vật, và với món đang mặc, có trong bộ
+/// cùng hệ đang chạy.
+pub(crate) fn with_bonus(cat: &Catalog, p: &Player, worn: bool, mut it: ItemOut) -> ItemOut {
+    if it.equip_slot.is_none() || it.element == 0 {
+        return it;
+    }
+    it.element_match = it.element == p.character.element;
+    if it.element_match {
+        it.match_percent = gear::element_match_percent(cat, it.quality);
+    }
+    it.set_active = worn
+        && gear::active_set(cat, p)
+            .is_some_and(|(el, t)| el == it.element && it.quality >= t.min_quality);
+    it
 }
 
 pub fn bag_out(cat: &Catalog, b: &BagItem) -> ItemOut {
@@ -491,8 +545,16 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
             crit: s.crit,
             max_hp: s.max_hp,
         },
-        bag: p.bag.iter().map(|b| bag_out(cat, b)).collect(),
-        equipment: p.equipment.iter().map(|e| worn_out(cat, e)).collect(),
+        bag: p
+            .bag
+            .iter()
+            .map(|b| with_bonus(cat, p, false, bag_out(cat, b)))
+            .collect(),
+        equipment: p
+            .equipment
+            .iter()
+            .map(|e| with_bonus(cat, p, true, worn_out(cat, e)))
+            .collect(),
         skills: p
             .skills
             .iter()

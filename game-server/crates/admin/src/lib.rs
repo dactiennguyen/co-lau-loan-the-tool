@@ -4,19 +4,25 @@
 
 mod accounts;
 mod actions;
+mod alerts;
+mod announcements;
 pub mod api;
 mod auth;
 mod bag;
 mod config;
 mod drops;
+mod economy;
 mod error;
 mod events;
 mod gift_batches;
 mod gift_stats;
 mod history;
 pub mod jwt;
+mod logs;
 mod map_bosses;
+mod market_stats;
 mod metrics;
+mod restore;
 mod server_events;
 mod shops;
 mod social;
@@ -245,7 +251,7 @@ impl Admin {
 #[derive(OpenApi)]
 #[openapi(
     info(
-        title = "CLLT Admin API",
+        title = "Anh Hùng Loạn Thế · API quản trị",
         version = "1.0",
         description = "API quản trị của game-server (docs/rules/admin.md). Mọi response bọc dạng \
             `{success, status, traceId, timestamp, path, data}`, lỗi là `{success: false, …, error}`. \
@@ -264,6 +270,7 @@ impl Admin {
         (name = "Boss và sự kiện"),
         (name = "Dữ liệu"),
         (name = "Lịch sử"),
+        (name = "Cảnh báo"),
         (name = "Cấu hình"),
         (name = "Tài khoản quản trị"),
     ),
@@ -285,6 +292,10 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(view::player, actions::edit))
         .routes(routes!(bag::give))
         .routes(routes!(bag::remove))
+        .routes(routes!(restore::restore))
+        .routes(routes!(alerts::list))
+        .routes(routes!(alerts::patch))
+        .routes(routes!(alerts::scan))
         .routes(routes!(social::friends))
         .routes(routes!(social::mails))
         .routes(routes!(social::ranking))
@@ -308,6 +319,11 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(view::mobs))
         .routes(routes!(actions::mail))
         .routes(routes!(actions::announce))
+        .routes(routes!(announcements::list, announcements::create))
+        .routes(routes!(announcements::edit, announcements::remove))
+        .routes(routes!(announcements::enable))
+        .routes(routes!(announcements::disable))
+        .routes(routes!(announcements::send_now))
         .routes(routes!(view::market))
         .routes(routes!(actions::market_remove))
         .routes(routes!(events::bosses))
@@ -336,7 +352,17 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(history::items))
         .routes(routes!(history::sources))
         .routes(routes!(history::drop_stats))
+        .routes(routes!(economy::economy))
+        .routes(routes!(market_stats::market_stats))
         .routes(routes!(history::export))
+        .routes(routes!(logs::player_actions))
+        .routes(routes!(logs::actions))
+        .routes(routes!(logs::action_stats))
+        .routes(routes!(logs::logins))
+        .routes(routes!(logs::player_logins))
+        .routes(routes!(logs::login_ips))
+        .routes(routes!(logs::journal))
+        .routes(routes!(logs::history_labels))
         .route_layer(middleware::from_fn_with_state(admin.clone(), auth::require));
     let (router, mut spec) = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(auth::login))

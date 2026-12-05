@@ -12,8 +12,14 @@ import { SimPage } from '@/pages/sim/SimPage'
 import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage'
 import { DropStatsPage } from '@/pages/stats/DropStatsPage'
 import { OpsMetricsPage } from '@/pages/stats/OpsMetricsPage'
+import { EconomyPage } from '@/pages/stats/EconomyPage'
+import { MarketPricesPage } from '@/pages/stats/MarketPricesPage'
+import { ScheduledAnnouncementsPage } from '@/pages/announce/ScheduledAnnouncementsPage'
+import { ActionLogPage } from '@/pages/stats/ActionLogPage'
+import { LoginLogPage } from '@/pages/stats/LoginLogPage'
 import { RankingPage } from '@/pages/ranking/RankingPage'
 import { ConfigOverviewPage } from '@/pages/config/ConfigOverviewPage'
+import { AlertsPage } from '@/pages/alerts/AlertsPage'
 import { CONFIG_PAGES } from '@/config/pages'
 import { AdminLayout } from '@/layout/AdminLayout'
 import { RedirectIfAuthed, RequireAuth } from './RequireAuth'
@@ -39,9 +45,11 @@ export const router = createBrowserRouter([
       { index: true, element: <DashboardPage /> },
       { path: 'players', element: <PlayersPage /> },
       { path: 'players/:id', element: <PlayerDetailPage /> },
+      { path: 'alerts', element: <AlertsPage /> },
       { path: 'quests/stuck', element: <StuckQuestsPage /> },
       { path: 'mail', element: <MailPage /> },
       { path: 'announce', element: <AnnouncePage /> },
+      { path: 'announce/scheduled', element: <ScheduledAnnouncementsPage /> },
       { path: 'market', element: <MarketPage /> },
       { path: 'admin-accounts', element: <AdminAccountsPage /> },
       { path: 'sim', element: <SimPage /> },
@@ -51,6 +59,10 @@ export const router = createBrowserRouter([
       { path: 'ranking', element: <RankingPage /> },
       { path: 'stats/ops', element: <OpsMetricsPage /> },
       { path: 'stats/drops', element: <DropStatsPage /> },
+      { path: 'stats/economy', element: <EconomyPage /> },
+      { path: 'stats/market', element: <MarketPricesPage /> },
+      { path: 'stats/actions', element: <ActionLogPage /> },
+      { path: 'stats/logins', element: <LoginLogPage /> },
       { path: 'audit-logs', element: <AuditLogsPage /> },
     ],
   },
