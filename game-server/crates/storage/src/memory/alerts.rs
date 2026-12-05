@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use game_core::alerts::{
-    continues, status_after, Alert, AlertStatus, ExpGain, Found, IpTrade, MoneyNet, RatedGroup,
-    TradeVia,
+    continues, play_runs, status_after, Alert, AlertRule, AlertStatus, ExpGain, Found, IpTrade,
+    MoneyNet, PaceGroup, PlayRun, RatedGroup, RejectSum, TradeVia,
 };
 use game_core::history::{ActionResult, JournalKind, LoginResult};
 use game_core::wallet::{MONEY_LUONG, MONEY_XU};
@@ -208,6 +208,119 @@ impl AlertStore for MemoryStore {
         Box::pin(async move { Ok(out) })
     }
 
+    fn alert_pace(
+        &self,
+        since: u64,
+        min_actions: u32,
+        fast_ms: u32,
+        regular_sd_ms: u32,
+    ) -> BoxFuture<'_, Result<Vec<PaceGroup>, StoreError>> {
+        let mut by: BTreeMap<i64, (PaceGroup, u64)> = BTreeMap::new();
+        {
+            let h = self.history.lock().unwrap();
+            for b in h.battles.iter().filter(|b| b.at >= since) {
+                let Some(p) = b.pace.filter(|p| p.actions >= min_actions) else {
+                    continue;
+                };
+                let auto = b.auto == Some(true);
+                let (g, sum) = by.entry(b.character_id).or_insert_with(|| {
+                    (
+                        PaceGroup {
+                            character_id: b.character_id,
+                            battles: 0,
+                            fast: 0,
+                            regular: 0,
+                            auto: 0,
+                            best_median_ms: u32::MAX,
+                            avg_median_ms: 0,
+                            min_ms: u32::MAX,
+                            last_at: 0,
+                        },
+                        0,
+                    )
+                });
+                g.battles += 1;
+                g.fast += u64::from(fast_ms > 0 && p.median_ms < fast_ms);
+                g.regular += u64::from(
+                    regular_sd_ms > 0 && b.auto == Some(false) && p.sd_ms < regular_sd_ms,
+                );
+                g.auto += u64::from(auto);
+                g.best_median_ms = g.best_median_ms.min(p.median_ms);
+                g.min_ms = g.min_ms.min(p.min_ms);
+                g.last_at = g.last_at.max(b.at);
+                *sum += p.median_ms as u64;
+            }
+        }
+        let out = by
+            .into_values()
+            .filter(|(g, _)| g.fast > 0 || g.regular > 0)
+            .map(|(mut g, sum)| {
+                g.avg_median_ms = ((sum as f64) / g.battles as f64).round() as u32;
+                g
+            })
+            .collect();
+        Box::pin(async move { Ok(out) })
+    }
+
+    fn alert_rejects(&self, since: u64) -> BoxFuture<'_, Result<Vec<RejectSum>, StoreError>> {
+        let mut by: BTreeMap<i64, (RejectSum, BTreeSet<u16>)> = BTreeMap::new();
+        {
+            let h = self.history.lock().unwrap();
+            for j in h
+                .journal
+                .iter()
+                .filter(|j| j.at >= since && j.kind == JournalKind::MoveReject)
+            {
+                let (g, maps) = by.entry(j.character_id).or_insert_with(|| {
+                    (
+                        RejectSum {
+                            character_id: j.character_id,
+                            ..RejectSum::default()
+                        },
+                        BTreeSet::new(),
+                    )
+                });
+                let n = |k: &str| j.detail[k].as_u64().unwrap_or(0);
+                g.count += n("count");
+                g.outside += n("outside");
+                g.jump += n("jump");
+                g.physics += n("physics");
+                g.speed += n("speed");
+                g.last_at = g.last_at.max(j.at);
+                maps.insert(n("map").min(u16::MAX as u64) as u16);
+            }
+        }
+        let out = by
+            .into_values()
+            .map(|(mut g, maps)| {
+                g.maps = maps.into_iter().collect();
+                g
+            })
+            .collect();
+        Box::pin(async move { Ok(out) })
+    }
+
+    fn alert_runs(
+        &self,
+        since: u64,
+        gap_ms: u64,
+        min_ms: u64,
+    ) -> BoxFuture<'_, Result<Vec<PlayRun>, StoreError>> {
+        let battles: Vec<(i64, u64, u64)> = {
+            let h = self.history.lock().unwrap();
+            h.battles
+                .iter()
+                .filter(|b| b.at >= since && b.auto == Some(false))
+                .map(|b| (b.character_id, b.at.saturating_sub(b.ms), b.at))
+                .collect()
+        };
+        let out = play_runs(&battles, gap_ms)
+            .into_iter()
+            .filter(|r| r.to - r.from >= min_ms)
+            .collect();
+        Box::pin(async move { Ok(out) })
+    }
+
     fn alert_record(
         &self,
         found: Found,
@@ -317,6 +430,32 @@ impl AlertStore for MemoryStore {
         self.alert(id)
     }
 
+    fn alerts_seen<'a>(
+        &'a self,
+        f: &'a AlertFilter,
+        actor: &'a str,
+        now: u64,
+    ) -> BoxFuture<'a, Result<u64, StoreError>> {
+        let only_new = AlertFilter {
+            status: Some(AlertStatus::New),
+            ..f.clone()
+        };
+        let mut n = 0;
+        for a in self
+            .alerts
+            .lock()
+            .unwrap()
+            .iter_mut()
+            .filter(|a| only_new.matches(a))
+        {
+            a.status = AlertStatus::Seen;
+            a.updated_by = Some(actor.to_string());
+            a.updated_at = Some(now);
+            n += 1;
+        }
+        Box::pin(async move { Ok(n) })
+    }
+
     fn alert_counts(&self) -> BoxFuture<'_, Result<AlertCounts, StoreError>> {
         let mut c = AlertCounts::default();
         for a in self.alerts.lock().unwrap().iter() {
@@ -327,6 +466,23 @@ impl AlertStore for MemoryStore {
             }
         }
         Box::pin(async move { Ok(c) })
+    }
+
+    fn alert_rule_counts<'a>(
+        &'a self,
+        f: &'a AlertFilter,
+    ) -> BoxFuture<'a, Result<Vec<(AlertRule, u64)>, StoreError>> {
+        let mut by: Vec<(AlertRule, u64)> = Vec::new();
+        for a in self.alerts.lock().unwrap().iter() {
+            if !f.matches_except_rule(a) {
+                continue;
+            }
+            match by.iter_mut().find(|(r, _)| *r == a.rule) {
+                Some((_, n)) => *n += 1,
+                None => by.push((a.rule, 1)),
+            }
+        }
+        Box::pin(async move { Ok(by) })
     }
 
     fn alerts_prune(&self, before: u64) -> BoxFuture<'_, Result<u64, StoreError>> {

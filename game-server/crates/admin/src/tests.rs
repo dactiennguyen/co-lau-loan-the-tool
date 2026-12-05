@@ -1657,7 +1657,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 93, "{ops:#?}");
+    assert_eq!(ops.len(), 94, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -2302,6 +2302,8 @@ fn battle_row(
         rolled: true,
         drop_percent: 100,
         xu_khoa_percent: 100,
+        auto: None,
+        pace: None,
     }
 }
 
@@ -4641,5 +4643,5 @@ async fn action_logins_and_journal_are_listed_filtered_and_checked() {
         .unwrap()
         .iter()
         .any(|x| x["code"] == "register"));
-    assert_eq!(l["journalKinds"].as_array().unwrap().len(), 12);
+    assert_eq!(l["journalKinds"].as_array().unwrap().len(), 13);
 }

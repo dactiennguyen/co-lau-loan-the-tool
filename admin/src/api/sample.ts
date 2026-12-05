@@ -1186,6 +1186,7 @@ const LABELS_HISTORY: HistoryLabels = {
     ["points_reset", "Tẩy điểm tiềm năng"],
     ["skill", "Học kỹ năng"],
     ["skill_reset", "Tẩy điểm kỹ năng"],
+    ["move_reject", "Bước đi bị chặn"],
   ].map(([code, name]) => ({ code, name })),
 };
 const label = (list: { code: string; name: string }[], code: string) => list.find((l) => l.code === code)?.name ?? code;
@@ -1415,6 +1416,7 @@ const journalLog: JournalLog[] = [
   { kind: "daily_done", detail: { quest: 115, questName: "Nâng cấp một lần" }, source: "smith" },
   { kind: "points_reset", detail: { before: [20, 5, 0, 10], after: [0, 0, 0, 0], left: 35 }, source: "use" },
   { kind: "skill_reset", detail: { skills: [{ skill: 12, skillName: "Hỏa Kiếm", from: 3, to: 0 }], left: 6 }, source: "use" },
+  { kind: "move_reject", detail: { map: 3, mapName: "Rừng Trúc", count: 20, outside: 0, jump: 1, physics: 4, speed: 15 }, source: "other" },
   { kind: "level", detail: { from: 42, to: 50 }, source: "admin" },
   { kind: "quest_remove", detail: { quest: 56, questName: "Tìm Lão Trượng" }, source: "admin" },
 ].map((r, i) => ({

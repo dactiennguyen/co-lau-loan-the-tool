@@ -7,9 +7,9 @@ use sqlx::Row;
 
 use game_core::alerts::{
     continues, status_after, Alert, AlertRule, AlertStatus, ExpGain, Found, IpTrade, MoneyNet,
-    RatedGroup, Severity, TradeVia,
+    PaceGroup, PlayRun, RatedGroup, RejectSum, Severity, TradeVia,
 };
-use game_core::history::ActionKind;
+use game_core::history::{ActionKind, JournalKind};
 use game_core::wallet::{MONEY_LUONG, MONEY_XU};
 
 use super::{backend, big, PgStore};
@@ -195,6 +195,134 @@ impl AlertStore for PgStore {
         })
     }
 
+    fn alert_pace(
+        &self,
+        since: u64,
+        min_actions: u32,
+        fast_ms: u32,
+        regular_sd_ms: u32,
+    ) -> BoxFuture<'_, Result<Vec<PaceGroup>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(
+                "WITH b AS (
+                     SELECT character_id, at, auto, react_min_ms, react_med_ms,
+                         ($3 > 0 AND react_med_ms < $3) AS fast,
+                         ($4 > 0 AND auto = false AND react_sd_ms < $4) AS regular
+                     FROM battle_log WHERE at >= $1 AND actions >= $2
+                 )
+                 SELECT character_id, count(*) AS n, count(*) FILTER (WHERE fast) AS fast,
+                     count(*) FILTER (WHERE regular) AS regular, count(*) FILTER (WHERE auto) AS auto_n,
+                     min(react_med_ms) AS best, round(avg(react_med_ms))::int AS avg_med,
+                     min(react_min_ms) AS min_ms, max(at) AS last_at
+                 FROM b GROUP BY character_id HAVING bool_or(fast) OR bool_or(regular)",
+            )
+            .bind(big(since))
+            .bind(min_actions.min(i32::MAX as u32) as i32)
+            .bind(fast_ms.min(i32::MAX as u32) as i32)
+            .bind(regular_sd_ms.min(i32::MAX as u32) as i32)
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            let ms = |r: &PgRow, c: &str| r.get::<Option<i32>, _>(c).unwrap_or(0).max(0) as u32;
+            Ok(rows
+                .iter()
+                .map(|r| PaceGroup {
+                    character_id: r.get("character_id"),
+                    battles: u(r, "n"),
+                    fast: u(r, "fast"),
+                    regular: u(r, "regular"),
+                    auto: u(r, "auto_n"),
+                    best_median_ms: ms(r, "best"),
+                    avg_median_ms: ms(r, "avg_med"),
+                    min_ms: ms(r, "min_ms"),
+                    last_at: u(r, "last_at"),
+                })
+                .collect())
+        })
+    }
+
+    fn alert_rejects(&self, since: u64) -> BoxFuture<'_, Result<Vec<RejectSum>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(
+                "SELECT character_id,
+                     coalesce(sum((detail->>'count')::bigint), 0)::bigint AS n,
+                     coalesce(sum((detail->>'outside')::bigint), 0)::bigint AS outside,
+                     coalesce(sum((detail->>'jump')::bigint), 0)::bigint AS jump,
+                     coalesce(sum((detail->>'physics')::bigint), 0)::bigint AS physics,
+                     coalesce(sum((detail->>'speed')::bigint), 0)::bigint AS speed,
+                     array_agg(DISTINCT (detail->>'map')::int) AS maps, max(at) AS last_at
+                 FROM journal_log WHERE kind = $2 AND at >= $1 GROUP BY character_id",
+            )
+            .bind(big(since))
+            .bind(JournalKind::MoveReject.code())
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(rows
+                .iter()
+                .map(|r| RejectSum {
+                    character_id: r.get("character_id"),
+                    count: u(r, "n"),
+                    outside: u(r, "outside"),
+                    jump: u(r, "jump"),
+                    physics: u(r, "physics"),
+                    speed: u(r, "speed"),
+                    maps: r
+                        .get::<Vec<Option<i32>>, _>("maps")
+                        .into_iter()
+                        .flatten()
+                        .map(|m| m.clamp(0, u16::MAX as i32) as u16)
+                        .collect(),
+                    last_at: u(r, "last_at"),
+                })
+                .collect())
+        })
+    }
+
+    fn alert_runs(
+        &self,
+        since: u64,
+        gap_ms: u64,
+        min_ms: u64,
+    ) -> BoxFuture<'_, Result<Vec<PlayRun>, StoreError>> {
+        Box::pin(async move {
+            // Như `core::alerts::play_runs`: trận sau bắt đầu quá `gap_ms` sau lúc kết thúc muộn nhất của các trận trước
+            // thì mở đoạn mới.
+            let rows = sqlx::query(
+                "WITH b AS (
+                     SELECT character_id, at - ms AS s, at AS e FROM battle_log WHERE at >= $1 AND auto = false
+                 ), m AS (
+                     SELECT *, max(e) OVER (PARTITION BY character_id ORDER BY s, e
+                         ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev_e
+                     FROM b
+                 ), g AS (
+                     SELECT *, sum(CASE WHEN prev_e IS NULL OR s > prev_e + $2 THEN 1 ELSE 0 END)
+                         OVER (PARTITION BY character_id ORDER BY s, e ROWS UNBOUNDED PRECEDING) AS grp
+                     FROM m
+                 ), r AS (
+                     SELECT character_id, min(s) AS f, max(e) AS t, count(*) AS n FROM g GROUP BY character_id, grp
+                 )
+                 SELECT DISTINCT ON (character_id) character_id, f, t, n FROM r
+                 WHERE t - f >= $3 ORDER BY character_id, t - f DESC, f",
+            )
+            .bind(big(since))
+            .bind(big(gap_ms))
+            .bind(big(min_ms))
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(rows
+                .iter()
+                .map(|r| PlayRun {
+                    character_id: r.get("character_id"),
+                    from: u(r, "f"),
+                    to: u(r, "t"),
+                    battles: u(r, "n"),
+                })
+                .collect())
+        })
+    }
+
     fn alert_record(
         &self,
         found: Found,
@@ -276,14 +404,14 @@ impl AlertStore for PgStore {
     ) -> BoxFuture<'a, Result<HistoryPage<Alert>, StoreError>> {
         Box::pin(async move {
             const FROM: &str = "alerts a LEFT JOIN characters c ON c.id = a.character_id
-                 WHERE ($1::text IS NULL OR a.status = $1) AND ($2::text IS NULL OR a.rule = $2)
+                 WHERE ($1::text IS NULL OR a.status = $1) AND ($2::text[] IS NULL OR a.rule = ANY($2))
                  AND ($3::smallint IS NULL OR a.severity = $3) AND ($4::bigint IS NULL OR a.character_id = $4)";
             let status = f.status.map(|s| s.code());
-            let rule = f.rule.map(|s| s.code());
+            let rule = f.rule_codes();
             let sev = f.severity.map(|s| s.level() as i16);
             let total = sqlx::query_scalar::<_, i64>(&format!("SELECT count(*) FROM {FROM}"))
                 .bind(status)
-                .bind(rule)
+                .bind(&rule)
                 .bind(sev)
                 .bind(f.character_id)
                 .fetch_one(self.pool())
@@ -293,7 +421,7 @@ impl AlertStore for PgStore {
                 "SELECT {COLUMNS} FROM {FROM} ORDER BY a.last_seen DESC, a.id DESC LIMIT $5 OFFSET $6"
             ))
             .bind(status)
-            .bind(rule)
+            .bind(&rule)
             .bind(sev)
             .bind(f.character_id)
             .bind(limit as i64)
@@ -347,6 +475,32 @@ impl AlertStore for PgStore {
         })
     }
 
+    fn alerts_seen<'a>(
+        &'a self,
+        f: &'a AlertFilter,
+        actor: &'a str,
+        now: u64,
+    ) -> BoxFuture<'a, Result<u64, StoreError>> {
+        Box::pin(async move {
+            let r = sqlx::query(
+                "UPDATE alerts SET status = $1, updated_by = $6, updated_at = $7
+                 WHERE status = $2 AND ($3::text[] IS NULL OR rule = ANY($3))
+                 AND ($4::smallint IS NULL OR severity = $4) AND ($5::bigint IS NULL OR character_id = $5)",
+            )
+            .bind(AlertStatus::Seen.code())
+            .bind(AlertStatus::New.code())
+            .bind(f.rule_codes())
+            .bind(f.severity.map(|s| s.level() as i16))
+            .bind(f.character_id)
+            .bind(actor)
+            .bind(big(now))
+            .execute(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(r.rows_affected())
+        })
+    }
+
     fn alert_counts(&self) -> BoxFuture<'_, Result<AlertCounts, StoreError>> {
         Box::pin(async move {
             let rows = sqlx::query("SELECT status, count(*) AS n FROM alerts GROUP BY status")
@@ -364,6 +518,30 @@ impl AlertStore for PgStore {
                 }
             }
             Ok(c)
+        })
+    }
+
+    fn alert_rule_counts<'a>(
+        &'a self,
+        f: &'a AlertFilter,
+    ) -> BoxFuture<'a, Result<Vec<(AlertRule, u64)>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(
+                "SELECT rule, count(*) AS n FROM alerts
+                 WHERE ($1::text IS NULL OR status = $1) AND ($2::smallint IS NULL OR severity = $2)
+                 AND ($3::bigint IS NULL OR character_id = $3)
+                 GROUP BY rule",
+            )
+            .bind(f.status.map(|s| s.code()))
+            .bind(f.severity.map(|s| s.level() as i16))
+            .bind(f.character_id)
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(rows
+                .iter()
+                .filter_map(|r| Some((AlertRule::from_code(r.get::<&str, _>("rule"))?, u(r, "n"))))
+                .collect())
         })
     }
 

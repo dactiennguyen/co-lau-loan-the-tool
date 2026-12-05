@@ -245,6 +245,7 @@ points = "Cộng điểm tiềm năng"
 points_reset = "Tẩy điểm tiềm năng"
 skill = "Học kỹ năng"
 skill_reset = "Tẩy điểm kỹ năng"
+move_reject = "Bước đi bị chặn"
 
 [admin.text.kind]
 money = "Tiền"
@@ -260,6 +261,9 @@ transfer = "Nhận tiền qua chợ, thư"
 exp_rate = "EXP mỗi giờ quá cao"
 lucky = "May mắn bất thường"
 same_ip = "Cùng IP giao dịch"
+fast_actions = "Đi nước nhanh như máy"
+move_reject = "Đi quá tốc, sai luật đi"
+nonstop = "Đánh liền nhiều giờ"
 
 [admin.text.severity]
 low = "Thấp"

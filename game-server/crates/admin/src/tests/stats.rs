@@ -55,6 +55,8 @@ fn battle_xu(id: i64, xu: u64, at: u64) -> BattleRow {
         rolled: false,
         drop_percent: 100,
         xu_khoa_percent: 100,
+        auto: None,
+        pace: None,
     }
 }
 

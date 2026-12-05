@@ -1219,6 +1219,22 @@ lucky_max_p = 0.0001
 same_ip_window_hours = 72
 same_ip_min_trades = 1
 same_ip_ignore = []
+# Dấu hiệu chơi bằng máy [project đặt 05/12]. Nhịp tay = từ lúc tới lượt người chơi tới lúc server nhận nước, kỹ năng,
+# bình. Tự động của game chờ ≥ 1 s sau khi bàn nhận nước nên không rơi vào fast_react_ms; trận bật tự động không xét đều.
+# Báo khi có fast_min_battles trận (≥ fast_min_actions lần đo) trung vị dưới fast_react_ms, hay từng ấy trận tay có độ
+# lệch chuẩn dưới regular_sd_ms, trong fast_window_hours giờ. Ngưỡng ms 0 là tắt kiểm đó.
+fast_window_hours = 24
+fast_react_ms = 300
+regular_sd_ms = 25
+fast_min_actions = 5
+fast_min_battles = 10
+# Server chặn từ move_min_rejects bước đi trở lên (quá tốc, sai luật đi) trong move_window_hours giờ; 0 là tắt.
+move_window_hours = 1
+move_min_rejects = 60
+# Đánh tay (không bật tự động) liền từ nonstop_hours giờ trong 24 giờ gần nhất, nghỉ quá nonstop_gap_minutes phút là
+# hết một đoạn; 0 là tắt.
+nonstop_hours = 8
+nonstop_gap_minutes = 10
 
 # Giờ tự động đánh quái (cửa sổ Tự động, docs/rules/auto.md#cấu-hình): cấp mở (gói s2c/1276 bắt được: 10) và phút miễn
 # phí mỗi ngày, đặt lại lúc 0:00 giờ Việt Nam. Phút miễn phí là số project đặt (game gốc gửi trong s2c/1276, chưa đo khi

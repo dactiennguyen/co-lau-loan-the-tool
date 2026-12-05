@@ -21,6 +21,9 @@ const RULES: [AlertRule, string][] = [
   ["exp_rate", "EXP mỗi giờ quá cao"],
   ["lucky", "May mắn bất thường"],
   ["same_ip", "Cùng IP giao dịch"],
+  ["fast_actions", "Đi nước nhanh như máy"],
+  ["move_reject", "Đi quá tốc, sai luật đi"],
+  ["nonstop", "Đánh liền nhiều giờ"],
 ];
 const SEVERITIES: [AlertSeverity, string][] = [
   ["low", "Thấp"],
@@ -59,6 +62,15 @@ export const ALERT_RULES_DEFAULT: AlertRules = {
   same_ip_window_hours: 72,
   same_ip_min_trades: 1,
   same_ip_ignore: [],
+  fast_window_hours: 24,
+  fast_react_ms: 300,
+  regular_sd_ms: 25,
+  fast_min_actions: 5,
+  fast_min_battles: 10,
+  move_window_hours: 1,
+  move_min_rejects: 60,
+  nonstop_hours: 8,
+  nonstop_gap_minutes: 10,
 };
 
 function row(
@@ -95,6 +107,16 @@ function row(
 }
 
 const alerts: AlertRow[] = [
+  row(12, "fast_actions", 105, "Bot Một", "high", "new", 3 * 60_000, {
+    hours: 24, battles: 212, fast: 198, regular: 40, auto: 0, fastMs: 300, regularSdMs: 25, minBattles: 10, minActions: 5,
+    bestMedianMs: 12, avgMedianMs: 31, minMs: 4, lastAt: Date.now() - 4 * 60_000,
+  }, 4),
+  row(11, "move_reject", 105, "Bot Một", "medium", "new", 8 * 60_000, {
+    hours: 1, count: 140, min: 60, outside: 0, jump: 6, physics: 22, speed: 112, maps: [3, 8], lastAt: Date.now() - 9 * 60_000,
+  }),
+  row(10, "nonstop", 106, "Thức Đêm", "low", "new", 12 * 60_000, {
+    from: Date.now() - 11 * H, to: Date.now() - 12 * 60_000, hours: 10.8, battles: 640, minHours: 8, gapMinutes: 10,
+  }),
   row(9, "money", 101, "Thử Một", "high", "new", 5 * 60_000, {
     windows: [
       { currency: "xu", item: 40, hours: 1, net: 18_400_000, limit: 5_000_000 },
@@ -138,12 +160,11 @@ let lastScan: AlertScan | null = null;
 
 function alertsPage(q: URLSearchParams): AlertsPage {
   const status = q.get("status");
-  const rule = q.get("rule");
+  const rules = (q.get("rule") ?? "").split(",").filter(Boolean);
   const severity = q.get("severity");
   const ch = Number(q.get("characterId")) || 0;
-  const hit = alerts
-    .filter((a) => (!status || a.status === status) && (!rule || a.rule === rule) && (!severity || a.severity === severity) && (!ch || a.characterId === ch))
-    .sort((a, b) => b.lastSeen - a.lastSeen);
+  const rest = alerts.filter((a) => (!status || a.status === status) && (!severity || a.severity === severity) && (!ch || a.characterId === ch));
+  const hit = rest.filter((a) => !rules.length || rules.includes(a.rule)).sort((a, b) => b.lastSeen - a.lastSeen);
   const limit = Number(q.get("limit") ?? 20) || 20;
   const offset = Number(q.get("offset") ?? 0) || 0;
   const count = (s: AlertStatus) => alerts.filter((a) => a.status === s).length;
@@ -157,6 +178,7 @@ function alertsPage(q: URLSearchParams): AlertsPage {
     scanMinutes: 10,
     enabled: true,
     rules: RULES.map(([code, n]) => ({ code, name: n })),
+    ruleCounts: RULES.map(([code]) => ({ rule: code, count: rest.filter((a) => a.rule === code).length })),
     severities: SEVERITIES.map(([code, n]) => ({ code, name: n })),
     statuses: STATUSES.map(([code, n]) => ({ code, name: n })),
   };
@@ -237,6 +259,21 @@ export function sampleAlertsFetch(
       ms: 18 + n,
     };
     return lastScan;
+  }
+  if (p === "/alerts/seen" && method === "POST") {
+    const b = (body ?? {}) as { rule?: string; severity?: string; characterId?: number };
+    const rules = (b.rule ?? "").split(",").filter(Boolean);
+    let updated = 0;
+    for (const a of alerts) {
+      if (a.status !== "new" || (rules.length && !rules.includes(a.rule))) continue;
+      if ((b.severity && a.severity !== b.severity) || (b.characterId && a.characterId !== b.characterId)) continue;
+      a.status = "seen";
+      a.statusName = name(STATUSES, "seen");
+      a.updatedBy = "quantri";
+      a.updatedAt = Date.now();
+      updated += 1;
+    }
+    return { updated };
   }
   const am = p.match(/^\/alerts\/(\d+)$/);
   if (am && method === "PATCH") {

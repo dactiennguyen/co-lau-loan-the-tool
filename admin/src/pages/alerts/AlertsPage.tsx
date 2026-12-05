@@ -9,6 +9,7 @@ import {
   Descriptions,
   Input,
   Modal,
+  Popconfirm,
   Segmented,
   Select,
   Space,
@@ -25,7 +26,7 @@ import { SOURCE_LABELS } from '@/services/adminHistory.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
 import { BRAND, tint } from '@/theme'
-import type { AlertEvidence, AlertFilter, AlertRow, AlertRule, AlertSeverity, AlertStatus } from '@/types/alerts'
+import type { AlertEvidence, AlertFilter, AlertRow, AlertSeverity, AlertStatus } from '@/types/alerts'
 
 const PAGE = 20
 
@@ -93,6 +94,40 @@ function summary(a: AlertRow): ReactNode {
           {e.marketXu ? <span className="num"> · chợ {formatCount(e.marketXu)} Xu</span> : null}
         </span>
       )
+    case 'fast_actions':
+      return (
+        <span className="num">
+          {e.fast ? (
+            <>
+              <b style={{ color: BRAND.warning }}>{e.fast}</b> trận nhanh (trung vị &lt; {e.fastMs} ms)
+            </>
+          ) : null}
+          {e.fast && e.regular ? ' · ' : null}
+          {e.regular ? (
+            <>
+              <b style={{ color: BRAND.warning }}>{e.regular}</b> trận đều như máy (lệch &lt; {e.regularSdMs} ms)
+            </>
+          ) : null}
+          <Typography.Text type="secondary">
+            {' '}
+            / {e.battles} trận, nhanh nhất {e.bestMedianMs} ms
+          </Typography.Text>
+        </span>
+      )
+    case 'move_reject':
+      return (
+        <span className="num">
+          <b style={{ color: BRAND.warning }}>{formatCount(e.count)}</b> bước bị chặn trong {e.hours} giờ
+          <Typography.Text type="secondary"> / ngưỡng {formatCount(e.min)}</Typography.Text>
+        </span>
+      )
+    case 'nonstop':
+      return (
+        <span className="num">
+          Đánh tay liền <b style={{ color: BRAND.warning }}>{e.hours} giờ</b> ({formatCount(e.battles)} trận)
+          <Typography.Text type="secondary"> / ngưỡng {e.minHours} giờ</Typography.Text>
+        </span>
+      )
   }
 }
 
@@ -150,6 +185,60 @@ function Evidence({ a }: { a: AlertRow }) {
             { title: 'Kỳ vọng', dataIndex: 'expected', align: 'right' },
           ]}
         />
+      </Space>
+    )
+  if (a.rule === 'fast_actions')
+    return (
+      <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+        <Descriptions size="small" bordered column={1}>
+          <Descriptions.Item label={`Trận đo được trong ${e.hours} giờ`}>
+            {e.battles} trận (≥ {e.minActions} lần đo), {e.auto} trận bật Tự động
+          </Descriptions.Item>
+          <Descriptions.Item label={`Trận nhanh (trung vị < ${e.fastMs} ms)`}>{e.fast}</Descriptions.Item>
+          <Descriptions.Item label={`Trận tay đều như máy (lệch chuẩn < ${e.regularSdMs} ms)`}>
+            {e.regular}
+          </Descriptions.Item>
+          <Descriptions.Item label="Ngưỡng">{e.minBattles} trận</Descriptions.Item>
+          <Descriptions.Item label="Trung vị nhỏ nhất / trung bình">
+            {e.bestMedianMs} ms / {e.avgMedianMs} ms
+          </Descriptions.Item>
+          <Descriptions.Item label="Lần nhanh nhất">{e.minMs} ms</Descriptions.Item>
+          <Descriptions.Item label="Trận gần nhất">{e.lastAt ? formatTime(e.lastAt) : '—'}</Descriptions.Item>
+        </Descriptions>
+        <Typography.Text type="secondary">
+          Nhịp tay: từ lúc tới lượt tới lúc server nhận nước, đo ở server. Tự động của game chờ ít nhất 1 giây sau khi
+          bàn nhận nước nên không vào ngưỡng nhanh.
+        </Typography.Text>
+      </Space>
+    )
+  if (a.rule === 'move_reject')
+    return (
+      <Descriptions size="small" bordered column={1}>
+        <Descriptions.Item label={`Bị chặn trong ${e.hours} giờ`}>
+          {formatCount(e.count)} bước (ngưỡng {formatCount(e.min)})
+        </Descriptions.Item>
+        <Descriptions.Item label="Quá tốc">{formatCount(e.speed)}</Descriptions.Item>
+        <Descriptions.Item label="Sai luật đi (trên không, xuyên nền…)">{formatCount(e.physics)}</Descriptions.Item>
+        <Descriptions.Item label="Nhảy quá lâu">{formatCount(e.jump)}</Descriptions.Item>
+        <Descriptions.Item label="Ra ngoài bản đồ">{formatCount(e.outside)}</Descriptions.Item>
+        <Descriptions.Item label="Bản đồ">{(e.maps ?? []).map((m) => `M${m}`).join(', ')}</Descriptions.Item>
+        <Descriptions.Item label="Lần gần nhất">{e.lastAt ? formatTime(e.lastAt) : '—'}</Descriptions.Item>
+      </Descriptions>
+    )
+  if (a.rule === 'nonstop')
+    return (
+      <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+        <Descriptions size="small" bordered column={1}>
+          <Descriptions.Item label="Đánh tay liền">
+            {e.hours} giờ, {formatCount(e.battles)} trận (ngưỡng {e.minHours} giờ)
+          </Descriptions.Item>
+          <Descriptions.Item label="Từ">{e.from ? formatTime(e.from) : '—'}</Descriptions.Item>
+          <Descriptions.Item label="Tới">{e.to ? formatTime(e.to) : '—'}</Descriptions.Item>
+          <Descriptions.Item label="Nghỉ tối đa giữa hai trận">{e.gapMinutes} phút</Descriptions.Item>
+        </Descriptions>
+        <Typography.Text type="secondary">
+          Không tính trận bật Tự động của game. Người thật cũng có thể chơi lâu: xem cùng các cảnh báo khác.
+        </Typography.Text>
       </Space>
     )
   return (
@@ -281,6 +370,14 @@ export function AlertsPage() {
     },
     onError: (e) => message.error(errorMessage(e, 'Không quét được')),
   })
+  const seenAll = useMutation({
+    mutationFn: () => AdminAlertsService.seenAll(f),
+    onSuccess: (r) => {
+      message.success(r.updated ? `Đã xem ${formatCount(r.updated)} cảnh báo` : 'Không còn cảnh báo mới nào')
+      qc.invalidateQueries({ queryKey: ['alerts'] })
+    },
+    onError: (e) => message.error(errorMessage(e, 'Không lưu được')),
+  })
   const quick = useMutation({
     mutationFn: ({ id, status }: { id: number; status: AlertStatus }) => AdminAlertsService.patch(id, { status }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['alerts'] }),
@@ -360,9 +457,32 @@ export function AlertsPage() {
         <Space orientation="vertical" size={8} style={{ width: '100%' }}>
           <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
             Server quét lịch sử {d ? `mỗi ${d.scanMinutes} phút` : 'định kỳ'}: lãi tiền, nhận tiền qua chợ, thư, EXP mỗi giờ so với
-            người cùng cấp, may mắn quá mức, tài khoản cùng IP giao dịch với nhau. Mỗi (luật, người chơi) một cảnh báo; quét lại
+            người cùng cấp, may mắn quá mức, tài khoản cùng IP giao dịch với nhau, đi nước nhanh như máy, đi quá tốc, đánh tay liền nhiều giờ. Mỗi (luật, người chơi) một cảnh báo; quét lại
             thì cập nhật. Bỏ qua thì không báo lại trong khoảng của luật.
           </Typography.Paragraph>
+          <Space wrap size={[4, 6]}>
+            <Typography.Text type="secondary">Loại:</Typography.Text>
+            <Tag.CheckableTag checked={!f.rules?.length} onChange={() => set({ rules: undefined })}>
+              Tất cả loại
+            </Tag.CheckableTag>
+            {(d?.rules ?? []).map((r) => {
+              const on = !!f.rules?.includes(r.code)
+              const n = d?.ruleCounts?.find((c) => c.rule === r.code)?.count ?? 0
+              return (
+                <Tag.CheckableTag
+                  key={r.code}
+                  checked={on}
+                  onChange={(v) => {
+                    const cur = f.rules ?? []
+                    const next = v ? [...cur, r.code] : cur.filter((x) => x !== r.code)
+                    set({ rules: next.length ? next : undefined })
+                  }}
+                >
+                  {r.name} <span className="num">({formatCount(n)})</span>
+                </Tag.CheckableTag>
+              )
+            })}
+          </Space>
           {d && !d.enabled && (
             <Alert type="warning" showIcon title="Quét định kỳ đang tắt ([alerts] enabled = false). Nút Quét ngay vẫn chạy." />
           )}
@@ -388,14 +508,6 @@ export function AlertsPage() {
               />
               <Select
                 allowClear
-                placeholder="Mọi luật"
-                style={{ width: 210 }}
-                value={f.rule}
-                onChange={(v: AlertRule | undefined) => set({ rule: v })}
-                options={(d?.rules ?? []).map((r) => ({ value: r.code, label: r.name }))}
-              />
-              <Select
-                allowClear
                 placeholder="Mọi mức"
                 style={{ width: 140 }}
                 value={f.severity}
@@ -409,6 +521,22 @@ export function AlertsPage() {
                   Quét lúc {formatTime(last.at)} ({last.ms} ms): {last.created} mới, {last.updated} cập nhật
                 </Typography.Text>
               )}
+              <Popconfirm
+                title="Đã xem tất cả"
+                description={
+                  f.rules?.length || f.severity || f.characterId
+                    ? 'Mọi cảnh báo Mới của loại, mức đang lọc thành Đã xem?'
+                    : `Cả ${formatCount(d?.counts.new ?? 0)} cảnh báo Mới thành Đã xem?`
+                }
+                okText="Đã xem"
+                cancelText="Thôi"
+                onConfirm={() => seenAll.mutate()}
+                disabled={!d?.counts.new}
+              >
+                <Button icon={<CheckOutlined />} loading={seenAll.isPending} disabled={!d?.counts.new}>
+                  Đã xem tất cả
+                </Button>
+              </Popconfirm>
               <Link to="/alert-rules">
                 <Button icon={<SettingOutlined />}>Ngưỡng</Button>
               </Link>

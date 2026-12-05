@@ -687,7 +687,7 @@ pub struct JournalOut {
     pub id: u64,
     pub at: u64,
     /// `level`, `exp`, `quest_accept`, `quest_done`, `quest_remove`, `daily_accept`, `daily_done`, `daily_cancel`,
-    /// `points`, `points_reset`, `skill`, `skill_reset`.
+    /// `points`, `points_reset`, `skill`, `skill_reset`, `move_reject`.
     #[schema(example = "level")]
     pub kind: &'static str,
     pub kind_name: String,
@@ -719,6 +719,10 @@ fn named(cat: &Catalog, kind: JournalKind, mut d: Value) -> Value {
         JournalKind::Skill => {
             let n = id(&d, "skill").and_then(|s| cat.skill(s).map(|s| s.name.clone()));
             put(&mut d, "skillName", n);
+        }
+        JournalKind::MoveReject => {
+            let n = id(&d, "map").and_then(|m| cat.map(m as u16).map(|m| m.name.clone()));
+            put(&mut d, "mapName", n);
         }
         JournalKind::SkillReset => {
             if let Some(list) = d.get_mut("skills").and_then(Value::as_array_mut) {

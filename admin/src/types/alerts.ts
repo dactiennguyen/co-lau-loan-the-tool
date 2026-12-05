@@ -52,7 +52,15 @@ export interface RestoreResult {
   online: boolean
 }
 
-export type AlertRule = 'money' | 'transfer' | 'exp_rate' | 'lucky' | 'same_ip'
+export type AlertRule =
+  | 'money'
+  | 'transfer'
+  | 'exp_rate'
+  | 'lucky'
+  | 'same_ip'
+  | 'fast_actions'
+  | 'move_reject'
+  | 'nonstop'
 export type AlertSeverity = 'low' | 'medium' | 'high'
 export type AlertStatus = 'new' | 'seen' | 'ignored'
 
@@ -111,6 +119,32 @@ export interface AlertEvidence {
   trades?: number
   marketXu?: number
   partners?: IpPartner[]
+  // fast_actions (hours ở trên)
+  battles?: number
+  fast?: number
+  regular?: number
+  auto?: number
+  fastMs?: number
+  regularSdMs?: number
+  minBattles?: number
+  minActions?: number
+  bestMedianMs?: number
+  avgMedianMs?: number
+  minMs?: number
+  lastAt?: number
+  // move_reject (hours, lastAt ở trên)
+  count?: number
+  min?: number
+  outside?: number
+  jump?: number
+  physics?: number
+  speed?: number
+  maps?: number[]
+  // nonstop (hours là số giờ đánh liền, battles ở trên)
+  from?: number
+  to?: number
+  minHours?: number
+  gapMinutes?: number
 }
 
 export interface AlertRow {
@@ -157,13 +191,16 @@ export interface AlertsPage {
   scanMinutes: number
   enabled: boolean
   rules: CodeName<AlertRule>[]
+  /** Số cảnh báo từng luật theo trạng thái, mức đang lọc (không theo lọc luật). */
+  ruleCounts: { rule: AlertRule; count: number }[]
   severities: CodeName<AlertSeverity>[]
   statuses: CodeName<AlertStatus>[]
 }
 
 export interface AlertFilter {
   status?: AlertStatus
-  rule?: AlertRule
+  /** Một trong các luật này; rỗng là mọi luật. */
+  rules?: AlertRule[]
   severity?: AlertSeverity
   characterId?: number
 }
@@ -194,4 +231,13 @@ export interface AlertRules {
   same_ip_window_hours: number
   same_ip_min_trades: number
   same_ip_ignore: string[]
+  fast_window_hours: number
+  fast_react_ms: number
+  regular_sd_ms: number
+  fast_min_actions: number
+  fast_min_battles: number
+  move_window_hours: number
+  move_min_rejects: number
+  nonstop_hours: number
+  nonstop_gap_minutes: number
 }

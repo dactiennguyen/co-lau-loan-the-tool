@@ -446,6 +446,8 @@ fn battle(id: i64, exp: i64, at: u64) -> game_storage::BattleRow {
         rolled: false,
         drop_percent: 100,
         xu_khoa_percent: 100,
+        auto: None,
+        pace: None,
     }
 }
 
@@ -638,6 +640,32 @@ async fn each_rule_fires_on_crafted_data_and_stays_quiet_on_normal_data() {
     assert_eq!(r.json()["total"], 1);
     let r = get(&app, "/api/v1/admin/alerts?rule=vo").await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    // Nhiều loại một lúc; mã lạ lẫn trong danh sách vẫn là lỗi.
+    let r = get(&app, "/api/v1/admin/alerts?rule=same_ip,transfer,same_ip").await;
+    assert_eq!(r.json()["total"], 3);
+    let r = get(&app, "/api/v1/admin/alerts?rule=lucky,vo").await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    // Đếm theo từng loại không theo lọc loại, có đủ mọi loại (0 khi không có).
+    let r = get(&app, "/api/v1/admin/alerts?rule=lucky").await;
+    assert_eq!(
+        r.json()["ruleCounts"],
+        json!([
+            { "rule": "money", "count": 1 },
+            { "rule": "transfer", "count": 1 },
+            { "rule": "exp_rate", "count": 1 },
+            { "rule": "lucky", "count": 1 },
+            { "rule": "same_ip", "count": 2 },
+            { "rule": "fast_actions", "count": 0 },
+            { "rule": "move_reject", "count": 0 },
+            { "rule": "nonstop", "count": 0 },
+        ])
+    );
+    let r = get(&app, "/api/v1/admin/alerts?status=seen").await;
+    assert!(r.json()["ruleCounts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|c| c["count"] == 0));
 
     // Quét lại: cập nhật, không thêm.
     let r = post(&app, "/api/v1/admin/alerts/scan", json!({})).await;
@@ -650,6 +678,28 @@ async fn each_rule_fires_on_crafted_data_and_stays_quiet_on_normal_data() {
     assert_eq!(r.json()["total"], 1);
     assert_eq!(r.json()["items"][0]["hits"], 2);
     assert!(r.json()["lastScan"]["ms"].is_u64());
+
+    // Đã xem tất cả theo bộ lọc: chỉ cảnh báo Mới khớp luật; mã lạ 400; ghi lịch sử `alerts.seen`.
+    let seen = |v: Value| post(&app, "/api/v1/admin/alerts/seen", v);
+    let r = seen(json!({ "rule": "same_ip,transfer" })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["updated"], 3);
+    assert_eq!(
+        seen(json!({ "rule": "same_ip" })).await.json()["updated"],
+        0
+    );
+    assert_eq!(
+        seen(json!({ "rule": "vo" })).await.status,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(seen(json!({})).await.json()["updated"], 3);
+    let r = get(&app, "/api/v1/admin/alerts?status=new").await;
+    assert_eq!(r.json()["total"], 0);
+    assert_eq!(r.json()["counts"]["seen"], 6);
+    let r = get(&app, "/api/v1/admin/alerts?rule=money").await;
+    assert_eq!(r.json()["items"][0]["updatedBy"], ADMIN);
+    let r = get(&app, "/api/v1/admin/logs?action=alerts.seen").await;
+    assert!(r.json()["total"].as_u64().unwrap() >= 3, "{}", r.text);
 }
 
 #[tokio::test]

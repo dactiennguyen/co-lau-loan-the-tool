@@ -306,3 +306,16 @@ fn wings_fly_in_the_stand_and_run_states() {
         "thang vẫn cần ô thang"
     );
 }
+
+#[test]
+fn rejects_flush_every_twenty_and_reset() {
+    let mut r = Rejects::default();
+    assert_eq!(r.take(), None);
+    for i in 1..Rejects::FLUSH {
+        assert!(!r.add(Reject::Speed, 3), "{i}");
+    }
+    assert!(r.add(Reject::Physics, 4));
+    let t = r.take().unwrap();
+    assert_eq!((t.speed, t.physics, t.total(), t.map), (19, 1, 20, 4));
+    assert_eq!(r, Rejects::default());
+}

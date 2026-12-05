@@ -816,7 +816,7 @@
           {
             "name": "rule",
             "in": "query",
-            "description": "`money`, `transfer`, `exp_rate`, `lucky`, `same_ip`.",
+            "description": "Một hay nhiều luật, cách nhau dấu phẩy: `money`, `transfer`, `exp_rate`, `lucky`, `same_ip`, `fast_actions`,\n`move_reject`, `nonstop`.",
             "required": false,
             "schema": {
               "type": "string"
@@ -915,6 +915,77 @@
           },
           "400": {
             "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/alerts/seen": {
+      "post": {
+        "tags": [
+          "Cảnh báo"
+        ],
+        "summary": "Đã xem tất cả: mọi cảnh báo Mới khớp bộ lọc (luật, mức, nhân vật) thành Đã xem.",
+        "operationId": "seen",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertsSeen"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SeenOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Luật, mức lạ",
             "content": {
               "application/json": {
                 "schema": {
@@ -8753,6 +8824,7 @@
           "scanMinutes",
           "enabled",
           "rules",
+          "ruleCounts",
           "severities",
           "statuses"
         ],
@@ -8789,6 +8861,13 @@
             "type": "integer",
             "minimum": 0
           },
+          "ruleCounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleTotalOut"
+            },
+            "description": "Số cảnh báo từng luật theo trạng thái, mức, nhân vật đang lọc (không theo lọc luật); luật không có thì 0."
+          },
           "rules": {
             "type": "array",
             "items": {
@@ -8819,6 +8898,34 @@
             "minimum": 0
           }
         }
+      },
+      "AlertsSeen": {
+        "type": "object",
+        "properties": {
+          "characterId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "rule": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Một hay nhiều luật, cách nhau dấu phẩy (như `GET /alerts`); bỏ trống là mọi luật.",
+            "example": "fast_actions,move_reject"
+          },
+          "severity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`low`, `medium`, `high`."
+          }
+        },
+        "additionalProperties": false
       },
       "AnnounceReq": {
         "type": "object",
@@ -9458,6 +9565,7 @@
               "scanMinutes",
               "enabled",
               "rules",
+              "ruleCounts",
               "severities",
               "statuses"
             ],
@@ -9493,6 +9601,13 @@
               "offset": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "ruleCounts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RuleTotalOut"
+                },
+                "description": "Số cảnh báo từng luật theo trạng thái, mức, nhân vật đang lọc (không theo lọc luật); luật không có thì 0."
               },
               "rules": {
                 "type": "array",
@@ -12443,7 +12558,7 @@
                     },
                     "kind": {
                       "type": "string",
-                      "description": "`level`, `exp`, `quest_accept`, `quest_done`, `quest_remove`, `daily_accept`, `daily_done`, `daily_cancel`,\n`points`, `points_reset`, `skill`, `skill_reset`.",
+                      "description": "`level`, `exp`, `quest_accept`, `quest_done`, `quest_remove`, `daily_accept`, `daily_done`, `daily_cancel`,\n`points`, `points_reset`, `skill`, `skill_reset`, `move_reject`.",
                       "example": "level"
                     },
                     "kindName": {
@@ -13830,6 +13945,56 @@
               "updated": {
                 "type": "integer",
                 "format": "int32",
+                "minimum": 0
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_SeenOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "updated"
+            ],
+            "properties": {
+              "updated": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Số cảnh báo Mới vừa thành Đã xem.",
                 "minimum": 0
               }
             }
@@ -18180,7 +18345,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "`level`, `exp`, `quest_accept`, `quest_done`, `quest_remove`, `daily_accept`, `daily_done`, `daily_cancel`,\n`points`, `points_reset`, `skill`, `skill_reset`.",
+            "description": "`level`, `exp`, `quest_accept`, `quest_done`, `quest_remove`, `daily_accept`, `daily_done`, `daily_cancel`,\n`points`, `points_reset`, `skill`, `skill_reset`, `move_reject`.",
             "example": "level"
           },
           "kindName": {
@@ -20411,6 +20576,25 @@
           }
         }
       },
+      "RuleTotalOut": {
+        "type": "object",
+        "description": "Số cảnh báo của một luật theo bộ lọc đang chọn (trừ lọc luật).",
+        "required": [
+          "rule",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "rule": {
+            "type": "string",
+            "example": "money"
+          }
+        }
+      },
       "SaleOut": {
         "type": "object",
         "required": [
@@ -20670,6 +20854,20 @@
               "null"
             ],
             "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "SeenOut": {
+        "type": "object",
+        "required": [
+          "updated"
+        ],
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số cảnh báo Mới vừa thành Đã xem.",
             "minimum": 0
           }
         }

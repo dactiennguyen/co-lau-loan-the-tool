@@ -102,11 +102,23 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             // Đổ thời gian vào thùng quãng đi cả khi bước bị từ chối.
             pos.budget.fill(now - pos.at, shared.walk_speed);
             pos.at = now;
-            let ok = shared.cat().inside(pos.map, x, y)
-                && jump_at.is_none_or(|t| now - t <= movement::JUMP_TIME)
-                && layout.is_none_or(|l| check(l, from, pos.ground_y, to).is_ok())
-                && pos.budget.spend((pos.x, pos.y), (x, y));
-            if ok {
+            // Xét theo thứ tự; chỉ trừ thùng quãng đi khi mọi luật khác qua.
+            let reject = if !shared.cat().inside(pos.map, x, y) {
+                Some(movement::Reject::Outside)
+            } else if jump_at.is_some_and(|t| now - t > movement::JUMP_TIME) {
+                Some(movement::Reject::JumpTime)
+            } else if layout.is_some_and(|l| check(l, from, pos.ground_y, to).is_err()) {
+                Some(movement::Reject::Physics)
+            } else if !pos.budget.spend((pos.x, pos.y), (x, y)) {
+                Some(movement::Reject::Speed)
+            } else {
+                None
+            };
+            if let Some(r) = reject {
+                let (map, back) = (pos.map, position_body(pos.x, pos.y));
+                rejected(shared, conn, r, map);
+                send(w, s2c::POSITION, &back).await?;
+            } else {
                 (pos.x, pos.y, pos.dirty) = (x, y, true);
                 (pos.state, pos.facing, pos.jump_at) = (state, facing, jump_at);
                 if movement::state::grounded(state)
@@ -116,8 +128,6 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     pos.ground_y = y;
                 }
                 presence::moved(shared, conn, x, y, state, facing, now);
-            } else {
-                send(w, s2c::POSITION, &position_body(pos.x, pos.y)).await?;
             }
         }
         c2s::USE_PORTAL => {
@@ -241,4 +251,23 @@ async fn choose<W: AsyncWrite + Unpin>(
         }
     }
     Ok(())
+}
+
+/// Đếm một bước đi bị chặn; đủ `Rejects::FLUSH` thì ghi một dòng Nhật ký nhân vật (luật cảnh báo `move_reject`).
+pub(crate) fn rejected(shared: &Shared, conn: &mut Conn, r: movement::Reject, map: u16) {
+    if conn.rejects.add(r, map) {
+        flush_rejects(shared, conn);
+    }
+}
+
+/// Ghi các bước bị chặn còn đếm (đủ `Rejects::FLUSH`, hay lúc rời game).
+pub(crate) fn flush_rejects(shared: &Shared, conn: &mut Conn) {
+    let (Some(id), Some(r)) = (conn.character_id, conn.rejects.take()) else {
+        return;
+    };
+    // Nguồn `other`: nguồn của gói Move là `quest` (Đến chỗ của nhiệm vụ), không hợp với dòng này.
+    let entry = game_core::history::move_rejects(&r);
+    shared
+        .history
+        .journal(id, "other", (shared.clock)(), vec![entry]);
 }

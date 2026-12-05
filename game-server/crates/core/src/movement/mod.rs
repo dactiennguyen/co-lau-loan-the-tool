@@ -115,6 +115,57 @@ impl Budget {
     }
 }
 
+/// Vì sao server từ chối một bước đi (đếm cho luật cảnh báo `move_reject`, docs/rules/admin.md#cảnh-báo-bất-thường).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reject {
+    /// Ra ngoài bản đồ.
+    Outside,
+    /// Ở trạng thái nhảy lên quá `JUMP_TIME`.
+    JumpTime,
+    /// Sai luật đi của `check` (đứng trên không, xuyên nền, nhảy quá cao…).
+    Physics,
+    /// Đi xa hơn thùng quãng đi (`Budget`).
+    Speed,
+}
+
+/// Số bước bị từ chối chưa ghi vào Nhật ký nhân vật (`JournalKind::MoveReject`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Rejects {
+    pub outside: u32,
+    pub jump: u32,
+    pub physics: u32,
+    pub speed: u32,
+    /// Bản đồ của lần bị chặn cuối.
+    pub map: u16,
+}
+
+impl Rejects {
+    /// Đủ chừng này lần thì ghi một dòng Nhật ký (còn lại ghi lúc rời game).
+    pub const FLUSH: u32 = 20;
+
+    pub fn total(&self) -> u32 {
+        self.outside + self.jump + self.physics + self.speed
+    }
+
+    /// Đếm một lần; `true` khi đã đủ `FLUSH` (gọi `take` rồi ghi).
+    pub fn add(&mut self, r: Reject, map: u16) -> bool {
+        let n = match r {
+            Reject::Outside => &mut self.outside,
+            Reject::JumpTime => &mut self.jump,
+            Reject::Physics => &mut self.physics,
+            Reject::Speed => &mut self.speed,
+        };
+        *n = n.saturating_add(1);
+        self.map = map;
+        self.total() >= Self::FLUSH
+    }
+
+    /// Lấy số đã đếm và đặt lại; `None` khi chưa có lần nào.
+    pub fn take(&mut self) -> Option<Self> {
+        (self.total() > 0).then(|| std::mem::take(self))
+    }
+}
+
 /// `ground_y` là chân lúc đứng (hay ở thang) gần nhất. `Err` là lý do (để ghi log).
 pub fn check(layout: &MapLayout, from: Spot, ground_y: u16, to: Spot) -> Result<(), &'static str> {
     let (x, y) = (to.x as i32, to.y as i32);

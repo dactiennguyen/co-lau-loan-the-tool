@@ -71,6 +71,35 @@ pub async fn scan(shared: &Shared, now: u64) -> Result<ScanReport, StoreError> {
             )
             .await?,
     ));
+    found.extend(alerts::fast_actions(
+        &r,
+        &store
+            .alert_pace(
+                now.saturating_sub(r.fast_window_hours as u64 * hour),
+                r.fast_min_actions,
+                r.fast_react_ms,
+                r.regular_sd_ms,
+            )
+            .await?,
+    ));
+    found.extend(alerts::move_reject(
+        &r,
+        &store
+            .alert_rejects(now.saturating_sub(r.move_window_hours as u64 * hour))
+            .await?,
+    ));
+    if r.nonstop_hours > 0 {
+        found.extend(alerts::nonstop(
+            &r,
+            &store
+                .alert_runs(
+                    now.saturating_sub(alerts::NONSTOP_WINDOW_MS),
+                    r.nonstop_gap_minutes as u64 * 60_000,
+                    r.nonstop_hours as u64 * hour,
+                )
+                .await?,
+        ));
+    }
     let mut report = ScanReport {
         at: now,
         created: 0,

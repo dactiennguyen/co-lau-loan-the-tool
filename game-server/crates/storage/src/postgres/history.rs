@@ -18,7 +18,8 @@ use crate::{BoxFuture, StoreError};
 
 const BATTLE_COLUMNS: &str =
     "id, at, character_id, mob_id, spawn, map, level, mob_level, result, turns, ms, exp, \
-     xu, drops::text AS drops, rolled, drop_percent, xu_khoa_percent";
+     xu, drops::text AS drops, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms, \
+     react_med_ms, react_sd_ms";
 const ITEM_COLUMNS: &str =
     "id, at, character_id, item_id, qty, source, roll, quality, plus, element, locked, balance_after";
 
@@ -50,7 +51,31 @@ fn battle_row(r: &PgRow) -> BattleRow {
         rolled: r.get("rolled"),
         drop_percent: n(r, "drop_percent"),
         xu_khoa_percent: n(r, "xu_khoa_percent"),
+        auto: r.get("auto"),
+        pace: pace_of(r),
     }
+}
+
+/// Nhịp tay của dòng trận (migration 0047); `None` khi không có lần đo nào.
+fn pace_of(r: &PgRow) -> Option<game_core::alerts::Pace> {
+    let col = |c: &str| r.get::<Option<i32>, _>(c).map(|v| v.max(0) as u32);
+    Some(game_core::alerts::Pace {
+        actions: col("actions").filter(|&n| n > 0)?,
+        min_ms: col("react_min_ms")?,
+        median_ms: col("react_med_ms")?,
+        sd_ms: col("react_sd_ms")?,
+    })
+}
+
+/// Một cột nhịp tay của lô trận (NULL khi trận không đo được).
+fn pace_col(
+    battles: &[BattleRow],
+    f: impl Fn(&game_core::alerts::Pace) -> u32,
+) -> Vec<Option<i32>> {
+    battles
+        .iter()
+        .map(|b| b.pace.as_ref().map(|p| int(f(p))))
+        .collect()
 }
 
 fn item_row(r: &PgRow) -> ItemRow {
@@ -455,14 +480,18 @@ impl HistoryStore for PgStore {
                     .unzip();
                 sqlx::query(
                     "INSERT INTO battle_log (at, character_id, mob_id, spawn, map, level, mob_level, turns, ms, exp,
-                         xu, result, drops, rolled, drop_percent, xu_khoa_percent)
+                         xu, result, drops, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms,
+                         react_med_ms, react_sd_ms)
                      SELECT at, character_id, mob_id, spawn, map, level, mob_level, turns, ms, exp, xu, result,
-                         drops::jsonb, rolled, drop_percent, xu_khoa_percent
+                         drops::jsonb, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms,
+                         react_med_ms, react_sd_ms
                      FROM UNNEST($1::bigint[], $2::bigint[], $3::bigint[], $4::bigint[], $5::bigint[], $6::bigint[],
                          $7::bigint[], $8::bigint[], $9::bigint[], $10::bigint[], $11::bigint[], $12::smallint[],
-                         $13::text[], $14::bool[], $15::int[], $16::int[])
+                         $13::text[], $14::bool[], $15::int[], $16::int[], $17::bool[], $18::int[], $19::int[],
+                         $20::int[], $21::int[])
                        AS t(at, character_id, mob_id, spawn, map, level, mob_level, turns, ms, exp, xu, result,
-                         drops, rolled, drop_percent, xu_khoa_percent)",
+                         drops, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms, react_med_ms,
+                         react_sd_ms)",
                 )
                 .bind(&cols[0])
                 .bind(&cols[1])
@@ -480,6 +509,11 @@ impl HistoryStore for PgStore {
                 .bind(battles.iter().map(|b| b.rolled).collect::<Vec<_>>())
                 .bind(&pct.0)
                 .bind(&pct.1)
+                .bind(battles.iter().map(|b| b.auto).collect::<Vec<_>>())
+                .bind(pace_col(&battles, |p| p.actions))
+                .bind(pace_col(&battles, |p| p.min_ms))
+                .bind(pace_col(&battles, |p| p.median_ms))
+                .bind(pace_col(&battles, |p| p.sd_ms))
                 .execute(&mut *tx)
                 .await
                 .map_err(backend)?;

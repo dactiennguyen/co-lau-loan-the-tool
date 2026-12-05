@@ -33,6 +33,9 @@ pub enum JournalKind {
     Skill,
     /// Tẩy Kinh Đan / quản trị: kỹ năng mất cấp: `{skills: [{skill, from, to}], left}`.
     SkillReset,
+    /// Server chặn bước đi (`movement::Rejects`, mỗi `Rejects::FLUSH` lần hay lúc rời game một dòng):
+    /// `{map, count, outside, jump, physics, speed}`.
+    MoveReject,
 }
 
 impl JournalKind {
@@ -54,6 +57,7 @@ impl JournalKind {
             Self::PointsReset => "points_reset",
             Self::Skill => "skill",
             Self::SkillReset => "skill_reset",
+            Self::MoveReject => "move_reject",
         }
     }
 
@@ -77,6 +81,7 @@ impl Msg for JournalKind {
             Self::PointsReset => "admin.text.journal_kind.points_reset",
             Self::Skill => "admin.text.journal_kind.skill",
             Self::SkillReset => "admin.text.journal_kind.skill_reset",
+            Self::MoveReject => "admin.text.journal_kind.move_reject",
         }
     }
 }
@@ -90,6 +95,15 @@ pub struct JournalEntry {
 
 fn entry(kind: JournalKind, detail: Value) -> JournalEntry {
     JournalEntry { kind, detail }
+}
+
+/// Dòng Nhật ký cho các bước đi bị chặn đã đếm.
+pub fn move_rejects(r: &crate::movement::Rejects) -> JournalEntry {
+    entry(
+        JournalKind::MoveReject,
+        json!({ "map": r.map, "count": r.total(), "outside": r.outside, "jump": r.jump,
+                "physics": r.physics, "speed": r.speed }),
+    )
 }
 
 /// EXP từ cấp 1 tới (`level`, `exp`).

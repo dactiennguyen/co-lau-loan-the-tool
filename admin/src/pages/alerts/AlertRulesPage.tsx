@@ -70,6 +70,33 @@ const GROUPS: { title: string; hint: string; fields: Field[] }[] = [
       { key: 'same_ip_min_trades', label: 'Ít nhất (lần)', min: 1 },
     ],
   },
+  {
+    title: 'Đi nước nhanh như máy',
+    hint: 'Nhịp tay đo ở server: từ lúc tới lượt tới lúc nhận nước. Tự động của game chờ ít nhất 1 giây nên không vào ngưỡng nhanh; trận bật Tự động không xét đều. Ngưỡng ms 0 là tắt kiểm đó.',
+    fields: [
+      { key: 'fast_window_hours', label: 'Khoảng (giờ)', min: 1, max: 168 },
+      { key: 'fast_react_ms', label: 'Nhanh: trung vị dưới (ms)', min: 0, max: 5000 },
+      { key: 'regular_sd_ms', label: 'Đều: lệch chuẩn dưới (ms)', min: 0, max: 1000 },
+      { key: 'fast_min_actions', label: 'Trận có ít nhất (lần đo)', min: 2 },
+      { key: 'fast_min_battles', label: 'Báo khi từ (trận)', min: 1 },
+    ],
+  },
+  {
+    title: 'Đi quá tốc, sai luật đi',
+    hint: 'Số bước đi server chặn (quá tốc, đứng trên không, xuyên nền, ra ngoài bản đồ). Mạng lag cũng làm vài bước bị chặn. 0 là tắt.',
+    fields: [
+      { key: 'move_window_hours', label: 'Khoảng (giờ)', min: 1, max: 168 },
+      { key: 'move_min_rejects', label: 'Báo khi từ (bước)', min: 0 },
+    ],
+  },
+  {
+    title: 'Đánh liền nhiều giờ',
+    hint: 'Đoạn đánh tay (không bật Tự động) dài nhất trong 24 giờ gần nhất. 0 giờ là tắt.',
+    fields: [
+      { key: 'nonstop_hours', label: 'Báo khi từ (giờ)', min: 0, max: 24 },
+      { key: 'nonstop_gap_minutes', label: 'Nghỉ quá (phút) là hết đoạn', min: 1, max: 240 },
+    ],
+  },
 ]
 
 /** Ngưỡng Cảnh báo bất thường (khoá `alerts`, `[alerts]` của world.toml). */

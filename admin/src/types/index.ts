@@ -953,7 +953,8 @@ export type JournalKind =
   | "points"
   | "points_reset"
   | "skill"
-  | "skill_reset";
+  | "skill_reset"
+  | "move_reject";
 
 export interface JournalLog {
   id: number;

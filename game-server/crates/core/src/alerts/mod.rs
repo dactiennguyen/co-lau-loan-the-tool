@@ -17,6 +17,10 @@ use crate::wallet::{MONEY_LUONG, MONEY_XU, MONEY_XU_KHOA};
 pub const HOUR_MS: u64 = 3_600_000;
 /// Ghi chú của quản trị viên tối đa chừng này ký tự.
 pub const NOTE_MAX: usize = 500;
+/// Luật Chơi liền xét các trận trong chừng này gần nhất.
+pub const NONSTOP_WINDOW_MS: u64 = 24 * HOUR_MS;
+/// Một trận giữ tối đa chừng này lần đo nhịp tay (`Pace::of`).
+pub const PACE_SAMPLES: usize = 500;
 /// Quá chừng này lượt thì xác suất đuôi tính xấp xỉ chuẩn thay vì chính xác (`tail_at_least`).
 pub const EXACT_MAX: u64 = 3_000;
 
@@ -33,6 +37,12 @@ pub enum AlertRule {
     Lucky,
     /// Tài khoản cùng IP mua bán, gửi thư cho nhau.
     SameIp,
+    /// Đi nước trong trận nhanh hơn tay người (gửi gói thẳng), hay đều tới từng ms khi không bật tự động của game.
+    FastActions,
+    /// Server chặn nhiều bước đi (quá tốc, sai luật đi): sửa tốc độ, dịch chuyển.
+    MoveReject,
+    /// Đánh tay liền nhiều giờ không nghỉ (không kể trận lúc bật tự động của game).
+    NonStop,
 }
 
 impl AlertRule {
@@ -43,6 +53,9 @@ impl AlertRule {
             Self::ExpRate => "exp_rate",
             Self::Lucky => "lucky",
             Self::SameIp => "same_ip",
+            Self::FastActions => "fast_actions",
+            Self::MoveReject => "move_reject",
+            Self::NonStop => "nonstop",
         }
     }
 
@@ -62,6 +75,9 @@ impl AlertRule {
             Self::ExpRate => r.exp_window_minutes as u64 * 60_000,
             Self::Lucky => r.lucky_window_hours as u64 * HOUR_MS,
             Self::SameIp => r.same_ip_window_hours as u64 * HOUR_MS,
+            Self::FastActions => r.fast_window_hours as u64 * HOUR_MS,
+            Self::MoveReject => r.move_window_hours as u64 * HOUR_MS,
+            Self::NonStop => NONSTOP_WINDOW_MS,
         }
     }
 }
@@ -74,6 +90,9 @@ impl Msg for AlertRule {
             Self::ExpRate => "admin.text.alert_rule.exp_rate",
             Self::Lucky => "admin.text.alert_rule.lucky",
             Self::SameIp => "admin.text.alert_rule.same_ip",
+            Self::FastActions => "admin.text.alert_rule.fast_actions",
+            Self::MoveReject => "admin.text.alert_rule.move_reject",
+            Self::NonStop => "admin.text.alert_rule.nonstop",
         }
     }
 }
@@ -213,6 +232,24 @@ pub struct AlertRules {
     pub same_ip_min_trades: u32,
     /// IP không tính (máy chung, proxy).
     pub same_ip_ignore: Vec<String>,
+    /// Nhịp tay trong trận (`battle_log`) trong chừng này giờ gần nhất (1–168).
+    pub fast_window_hours: u32,
+    /// Trận có trung vị nhịp tay (từ lúc tới lượt tới lúc server nhận nước) dưới chừng này ms là trận nhanh.
+    pub fast_react_ms: u32,
+    /// Trận tay (không bật tự động của game) có độ lệch chuẩn nhịp tay dưới chừng này ms là trận đều như máy.
+    pub regular_sd_ms: u32,
+    /// Chỉ xét trận có ít nhất chừng này lần đo (≥ 2).
+    pub fast_min_actions: u32,
+    /// Báo khi có ít nhất chừng này trận nhanh, hay chừng này trận đều.
+    pub fast_min_battles: u32,
+    /// Bước đi bị server chặn (Nhật ký `move_reject`) trong chừng này giờ gần nhất (1–168).
+    pub move_window_hours: u32,
+    /// Báo khi bị chặn từ chừng này bước trở lên.
+    pub move_min_rejects: u32,
+    /// Báo khi đánh tay liền từ chừng này giờ trở lên (1–24) trong 24 giờ gần nhất.
+    pub nonstop_hours: u32,
+    /// Nghỉ giữa hai trận tay quá chừng này phút (1–240) là hết một đoạn liền.
+    pub nonstop_gap_minutes: u32,
 }
 
 impl Default for AlertRules {
@@ -242,6 +279,15 @@ impl Default for AlertRules {
             same_ip_window_hours: 72,
             same_ip_min_trades: 1,
             same_ip_ignore: Vec::new(),
+            fast_window_hours: 24,
+            fast_react_ms: 300,
+            regular_sd_ms: 25,
+            fast_min_actions: 5,
+            fast_min_battles: 10,
+            move_window_hours: 1,
+            move_min_rejects: 60,
+            nonstop_hours: 8,
+            nonstop_gap_minutes: 10,
         }
     }
 }
@@ -317,6 +363,24 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if r.same_ip_ignore.iter().any(|ip| ip.trim().is_empty()) {
         out.push("alerts: same_ip_ignore có IP rỗng".into());
     }
+    if !(1..=168).contains(&r.fast_window_hours) {
+        out.push("alerts: fast_window_hours cần 1–168".into());
+    }
+    if r.fast_min_actions < 2 {
+        out.push("alerts: fast_min_actions cần ≥ 2".into());
+    }
+    if r.fast_min_battles == 0 {
+        out.push("alerts: fast_min_battles cần ≥ 1".into());
+    }
+    if !(1..=168).contains(&r.move_window_hours) {
+        out.push("alerts: move_window_hours cần 1–168".into());
+    }
+    if r.nonstop_hours > 24 {
+        out.push("alerts: nonstop_hours cần 0–24".into());
+    }
+    if !(1..=240).contains(&r.nonstop_gap_minutes) {
+        out.push("alerts: nonstop_gap_minutes cần 1–240".into());
+    }
 }
 
 // ---------- Số database gom sẵn ----------
@@ -374,6 +438,86 @@ pub struct IpTrade {
     /// IP chung (đã bỏ `same_ip_ignore`), theo thứ tự chữ.
     pub ips: Vec<String>,
     pub last_at: u64,
+}
+
+/// Nhịp tay trong một trận: từ lúc tới lượt người chơi (server gửi xong gói cuối của lượt trước) tới lúc server nhận nước,
+/// kỹ năng, bình, ms. Đo ở server nên client không sửa được.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Pace {
+    /// Số lần đo.
+    pub actions: u32,
+    pub min_ms: u32,
+    pub median_ms: u32,
+    /// Độ lệch chuẩn.
+    pub sd_ms: u32,
+}
+
+impl Pace {
+    /// `None` khi không có lần đo nào.
+    pub fn of(ms: &[u32]) -> Option<Self> {
+        if ms.is_empty() {
+            return None;
+        }
+        let mut v = ms.to_vec();
+        v.sort_unstable();
+        let n = v.len();
+        let median = if n % 2 == 1 {
+            v[n / 2]
+        } else {
+            ((v[n / 2 - 1] as u64 + v[n / 2] as u64) / 2) as u32
+        };
+        let mean = v.iter().map(|&x| x as f64).sum::<f64>() / n as f64;
+        let var = v.iter().map(|&x| (x as f64 - mean).powi(2)).sum::<f64>() / n as f64;
+        Some(Self {
+            actions: n.min(u32::MAX as usize) as u32,
+            min_ms: v[0],
+            median_ms: median,
+            sd_ms: var.sqrt().round().min(u32::MAX as f64) as u32,
+        })
+    }
+}
+
+/// Nhịp tay của một nhân vật trong khoảng, chỉ các trận có ít nhất `fast_min_actions` lần đo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaceGroup {
+    pub character_id: i64,
+    /// Số trận đo được.
+    pub battles: u64,
+    /// Trận có trung vị dưới `fast_react_ms`.
+    pub fast: u64,
+    /// Trận tay có độ lệch chuẩn dưới `regular_sd_ms`.
+    pub regular: u64,
+    /// Trận bật tự động của game.
+    pub auto: u64,
+    /// Trung vị nhỏ nhất, trung bình các trung vị, lần nhanh nhất (ms).
+    pub best_median_ms: u32,
+    pub avg_median_ms: u32,
+    pub min_ms: u32,
+    pub last_at: u64,
+}
+
+/// Bước đi bị chặn của một nhân vật trong khoảng (Nhật ký `move_reject`), theo lý do.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RejectSum {
+    pub character_id: i64,
+    pub count: u64,
+    pub outside: u64,
+    pub jump: u64,
+    pub physics: u64,
+    pub speed: u64,
+    /// Các bản đồ, theo thứ tự số.
+    pub maps: Vec<u16>,
+    pub last_at: u64,
+}
+
+/// Đoạn đánh tay liền dài nhất của một nhân vật: các trận không bật tự động, cách nhau không quá `nonstop_gap_minutes`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayRun {
+    pub character_id: i64,
+    /// Lúc trận đầu bắt đầu, lúc trận cuối kết thúc (ms Unix).
+    pub from: u64,
+    pub to: u64,
+    pub battles: u64,
 }
 
 /// Một (luật, nhân vật) vừa thấy.
@@ -780,6 +924,138 @@ pub fn same_ip(r: &AlertRules, rows: &[IpTrade]) -> Vec<Found> {
                 "hours": r.same_ip_window_hours, "trades": trades, "marketXu": xu, "partners": list,
             }),
         });
+    }
+    out
+}
+
+/// Đi nước nhanh hơn tay người: ít nhất `fast_min_battles` trận có trung vị nhịp tay dưới `fast_react_ms`, hay ít nhất
+/// từng ấy trận tay đều như máy (độ lệch chuẩn dưới `regular_sd_ms`). Tự động của game chờ ≥ 1 s sau khi bàn nhận nước
+/// (`BattleFlowSpec.Auto`), nên không rơi vào ngưỡng nhanh; trận bật tự động không xét đều.
+pub fn fast_actions(r: &AlertRules, rows: &[PaceGroup]) -> Vec<Found> {
+    let min = r.fast_min_battles.max(1) as u64;
+    let mut out = Vec::new();
+    for g in rows {
+        let fast = if r.fast_react_ms > 0 { g.fast } else { 0 };
+        let regular = if r.regular_sd_ms > 0 { g.regular } else { 0 };
+        let worst = fast.max(regular);
+        if worst < min {
+            continue;
+        }
+        out.push(Found {
+            rule: AlertRule::FastActions,
+            character_id: g.character_id,
+            severity: bump(worst as f64 / min as f64, r.high_multiple, Severity::Medium),
+            evidence: json!({
+                "hours": r.fast_window_hours,
+                "battles": g.battles,
+                "fast": g.fast,
+                "regular": g.regular,
+                "auto": g.auto,
+                "fastMs": r.fast_react_ms,
+                "regularSdMs": r.regular_sd_ms,
+                "minBattles": r.fast_min_battles,
+                "minActions": r.fast_min_actions,
+                "bestMedianMs": g.best_median_ms,
+                "avgMedianMs": g.avg_median_ms,
+                "minMs": g.min_ms,
+                "lastAt": g.last_at,
+            }),
+        });
+    }
+    out
+}
+
+/// Bị chặn từ `move_min_rejects` bước trở lên trong `move_window_hours` giờ (0 là tắt).
+pub fn move_reject(r: &AlertRules, rows: &[RejectSum]) -> Vec<Found> {
+    if r.move_min_rejects == 0 {
+        return Vec::new();
+    }
+    let min = r.move_min_rejects as u64;
+    rows.iter()
+        .filter(|g| g.count >= min)
+        .map(|g| Found {
+            rule: AlertRule::MoveReject,
+            character_id: g.character_id,
+            severity: bump(
+                g.count as f64 / min as f64,
+                r.high_multiple,
+                Severity::Medium,
+            ),
+            evidence: json!({
+                "hours": r.move_window_hours,
+                "count": g.count,
+                "min": r.move_min_rejects,
+                "outside": g.outside,
+                "jump": g.jump,
+                "physics": g.physics,
+                "speed": g.speed,
+                "maps": g.maps,
+                "lastAt": g.last_at,
+            }),
+        })
+        .collect()
+}
+
+/// Đánh tay liền từ `nonstop_hours` giờ trở lên trong 24 giờ gần nhất (0 là tắt). Mức Thấp: người chơi thật cũng có thể
+/// chơi lâu, quản trị viên xem thêm các luật khác.
+pub fn nonstop(r: &AlertRules, rows: &[PlayRun]) -> Vec<Found> {
+    if r.nonstop_hours == 0 {
+        return Vec::new();
+    }
+    let min = r.nonstop_hours as u64 * HOUR_MS;
+    rows.iter()
+        .filter(|g| g.to.saturating_sub(g.from) >= min)
+        .map(|g| {
+            let ms = g.to - g.from;
+            Found {
+                rule: AlertRule::NonStop,
+                character_id: g.character_id,
+                severity: bump(ms as f64 / min as f64, r.high_multiple, Severity::Low),
+                evidence: json!({
+                    "from": g.from,
+                    "to": g.to,
+                    "hours": (ms as f64 / HOUR_MS as f64 * 10.0).round() / 10.0,
+                    "battles": g.battles,
+                    "minHours": r.nonstop_hours,
+                    "gapMinutes": r.nonstop_gap_minutes,
+                }),
+            }
+        })
+        .collect()
+}
+
+/// Đoạn đánh liền dài nhất của mỗi nhân vật từ các trận `(nhân vật, lúc bắt đầu, lúc kết thúc)` (bản bộ nhớ; Postgres
+/// gom trong câu SQL cùng cách): hai trận cách nhau (kết thúc trận trước tới bắt đầu trận sau) quá `gap_ms` thì tách đoạn.
+pub fn play_runs(battles: &[(i64, u64, u64)], gap_ms: u64) -> Vec<PlayRun> {
+    let mut by: BTreeMap<i64, Vec<(u64, u64)>> = BTreeMap::new();
+    for &(c, from, to) in battles {
+        by.entry(c).or_default().push((from, to));
+    }
+    let mut out = Vec::new();
+    for (character_id, mut list) in by {
+        list.sort_unstable();
+        let mut best: Option<PlayRun> = None;
+        let mut cur: Option<PlayRun> = None;
+        for (from, to) in list {
+            cur = match cur {
+                Some(mut c) if from <= c.to.saturating_add(gap_ms) => {
+                    c.to = c.to.max(to);
+                    c.battles += 1;
+                    Some(c)
+                }
+                _ => Some(PlayRun {
+                    character_id,
+                    from,
+                    to,
+                    battles: 1,
+                }),
+            };
+            let c = cur.as_ref().unwrap();
+            if best.as_ref().is_none_or(|b| c.to - c.from > b.to - b.from) {
+                best = cur.clone();
+            }
+        }
+        out.extend(best);
     }
     out
 }

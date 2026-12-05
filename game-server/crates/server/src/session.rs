@@ -216,6 +216,8 @@ pub(crate) struct Conn {
     pub(crate) duel: Option<crate::handlers::arena::Link>,
     /// Trận khiêu chiến của người khác đang xem (`handlers/arena/spectate.rs`).
     pub(crate) watch: Option<crate::handlers::arena::Viewing>,
+    /// Bước đi bị chặn chưa ghi Nhật ký (`handlers::world::rejected`).
+    pub(crate) rejects: movement::Rejects,
 }
 
 impl Conn {
@@ -240,6 +242,27 @@ pub(crate) struct Fight {
     pub(crate) zone: u8,
     /// Lúc vào trận (lịch sử trận).
     pub(crate) started: Instant,
+    /// Lúc tới lượt người chơi (server gửi xong gói cuối); nước, kỹ năng, bình tới thì đo nhịp tay rồi xoá.
+    pub(crate) ready: Option<Instant>,
+    /// Nhịp tay đã đo, ms (tối đa `alerts::PACE_SAMPLES`; luật cảnh báo `fast_actions`).
+    pub(crate) reacts: Vec<u32>,
+}
+
+impl Fight {
+    /// Tới lượt người chơi: bắt đầu đếm nhịp tay.
+    pub(crate) fn ready(&mut self) {
+        self.ready = Some(Instant::now());
+    }
+
+    /// Người chơi vừa đi (nước, kỹ năng, bình đúng `seq`): ghi nhịp tay từ lúc tới lượt.
+    pub(crate) fn acted(&mut self) {
+        if let Some(t) = self.ready.take() {
+            if self.reacts.len() < game_core::alerts::PACE_SAMPLES {
+                self.reacts
+                    .push(t.elapsed().as_millis().min(u32::MAX as u128) as u32);
+            }
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -312,6 +335,7 @@ pub fn enter(cat: &Catalog, layouts: &Layouts, c: &mut Character) {
 
 pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAddr) {
     let char_id = conn.character_id;
+    crate::handlers::world::flush_rejects(shared, conn);
     crate::handlers::fight::abandon(shared, conn, peer).await;
     crate::handlers::arena::abandon(shared, conn, peer).await;
     if let (Some(id), Some(pos)) = (conn.character_id, conn.pos) {

@@ -71,7 +71,9 @@ Mốc nhiệm vụ của từng bản đồ là nhiệm vụ có bước "Đến
 
 Client tự chạy vật lý như game gốc (`PlatformBody` của Unity,
 [06-map-mobs](../../../docs/app/events/06-map-mobs.md#đi-lại)) rồi gửi Move với chỗ chân và trạng thái; server chỉ nhận
-khi hợp lệ. Không hợp lệ thì server giữ vị trí cũ và gửi Position.
+khi hợp lệ. Không hợp lệ thì server giữ vị trí cũ và gửi Position, rồi đếm lần bị chặn theo lý do (ra ngoài bản đồ, nhảy
+quá lâu, sai luật đi, quá tốc) vào Nhật ký nhân vật `move_reject` cho luật cảnh báo cùng tên
+([admin.md](admin.md#cảnh-báo-bất-thường)).
 
 **Trạng thái** (trường state của `c2s/1169`, `s2c/1262`, `sqlp.j` của game gốc) [Đo]: 0 đứng, 1 chạy, 2 leo thang,
 3 rời thang, 5 nhảy, 6 rơi, 7 chạm đất, 8 bám thang.

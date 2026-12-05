@@ -356,6 +356,8 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         map_boss: map_boss.map(|j| j.gen),
         zone: presence::zone(conn),
         started: Instant::now(),
+        ready: Some(Instant::now()),
+        reacts: Vec::new(),
     });
     if let Some(j) = boss {
         conn.boss = super::boss::link(shared, spawn_id, j.session);
@@ -378,6 +380,7 @@ pub(crate) async fn player_move<W: AsyncWrite + Unpin>(
     if stale(f, seq) {
         return Ok(());
     }
+    f.acted();
     if let Some(end) = boss_sync(shared, f) {
         return boss_end(w, shared, conn, peer, end).await;
     }
@@ -453,6 +456,7 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
     if !f.battle.timed {
         f.deadline = Some(Instant::now() + turn_time(shared));
     }
+    f.ready();
     Ok(())
 }
 
@@ -520,7 +524,7 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
         return notice_with(w, &BattleError::NotInBattle).await;
     };
     match seq {
-        Some(s) if !stale(f, s) => {}
+        Some(s) if !stale(f, s) => f.acted(),
         _ => return Ok(()),
     }
     if let Some(end) = boss_sync(shared, f) {
@@ -590,10 +594,10 @@ pub(crate) async fn cast<W: AsyncWrite + Unpin>(
     skill_id: u32,
     seq: u32,
 ) -> SessionResult {
-    match conn.fight.as_ref() {
+    match conn.fight.as_mut() {
         None => return notice_with(w, &BattleError::NotInBattle).await,
         Some(f) if stale(f, seq) => return Ok(()),
-        Some(_) => {}
+        Some(f) => f.acted(),
     }
     // Cấp kỹ năng đọc từ database: chỉ học ngoài trận nên không đổi giữa trận.
     let mut learned = 0u8;
@@ -673,6 +677,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
         map_boss,
         zone,
         started,
+        reacts,
         ..
     }) = conn.fight.take()
     else {
@@ -770,6 +775,8 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
         rolled,
         drop_percent: rates.drop_percent,
         xu_khoa_percent: rates.xu_khoa_percent,
+        auto: Some(conn.auto.is_some()),
+        pace: game_core::alerts::Pace::of(&reacts),
     });
     send(
         w,
@@ -817,6 +824,7 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
         map_boss,
         zone,
         started,
+        reacts,
         ..
     }) = conn.fight.take()
     else {
@@ -860,6 +868,8 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
         rolled: false,
         drop_percent: rates.drop_percent,
         xu_khoa_percent: rates.xu_khoa_percent,
+        auto: Some(conn.auto.is_some()),
+        pace: game_core::alerts::Pace::of(&reacts),
     });
     let extra_wear = battle.roll_wear(&cat.battle);
     let (mob_id, dealt) = (battle.mob_id, battle.dealt);

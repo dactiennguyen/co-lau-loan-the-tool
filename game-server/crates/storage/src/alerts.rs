@@ -2,27 +2,38 @@
 //! khoảng gần nhất theo chỉ mục `at`, gom trong database) và bảng `alerts`. Luật, ngưỡng: `core::alerts`.
 
 use game_core::alerts::{
-    Alert, AlertRule, AlertStatus, ExpGain, Found, IpTrade, MoneyNet, RatedGroup, Severity,
+    Alert, AlertRule, AlertStatus, ExpGain, Found, IpTrade, MoneyNet, PaceGroup, PlayRun,
+    RatedGroup, RejectSum, Severity,
 };
 
 use crate::history::HistoryPage;
 use crate::{BoxFuture, StoreError};
 
-/// Lọc danh sách cảnh báo; `None` là không lọc.
+/// Lọc danh sách cảnh báo; `None` (và `rules` rỗng) là không lọc.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AlertFilter {
     pub status: Option<AlertStatus>,
-    pub rule: Option<AlertRule>,
+    /// Một trong các luật này; rỗng là mọi luật.
+    pub rules: Vec<AlertRule>,
     pub severity: Option<Severity>,
     pub character_id: Option<i64>,
 }
 
 impl AlertFilter {
     pub fn matches(&self, a: &Alert) -> bool {
+        self.matches_except_rule(a) && (self.rules.is_empty() || self.rules.contains(&a.rule))
+    }
+
+    /// Như `matches` nhưng bỏ qua `rules` (đếm theo từng luật).
+    pub fn matches_except_rule(&self, a: &Alert) -> bool {
         self.status.is_none_or(|s| a.status == s)
-            && self.rule.is_none_or(|r| a.rule == r)
             && self.severity.is_none_or(|s| a.severity == s)
             && self.character_id.is_none_or(|c| a.character_id == c)
+    }
+
+    /// Mã luật cho câu SQL (`= ANY`); `None` khi không lọc luật.
+    pub fn rule_codes(&self) -> Option<Vec<&'static str>> {
+        (!self.rules.is_empty()).then(|| self.rules.iter().map(|r| r.code()).collect())
     }
 }
 
@@ -61,6 +72,26 @@ pub trait AlertStore: Send + Sync {
         since: u64,
         ignore: &'a [String],
     ) -> BoxFuture<'a, Result<Vec<IpTrade>, StoreError>>;
+    /// Nhịp tay (migration 0047) của các trận kết thúc từ `since` có ít nhất `min_actions` lần đo, gom theo nhân vật:
+    /// trận có trung vị dưới `fast_ms`, trận không bật tự động có độ lệch chuẩn dưới `regular_sd_ms` (ngưỡng 0: không
+    /// đếm). Chỉ nhân vật có ít nhất một trận nhanh hay đều.
+    fn alert_pace(
+        &self,
+        since: u64,
+        min_actions: u32,
+        fast_ms: u32,
+        regular_sd_ms: u32,
+    ) -> BoxFuture<'_, Result<Vec<PaceGroup>, StoreError>>;
+    /// Bước đi bị chặn (Nhật ký `move_reject`) từ `since`, gom theo nhân vật.
+    fn alert_rejects(&self, since: u64) -> BoxFuture<'_, Result<Vec<RejectSum>, StoreError>>;
+    /// Đoạn đánh liền dài nhất (`core::alerts::play_runs`, trận bắt đầu = `at − ms`) của mỗi nhân vật, chỉ các trận
+    /// kết thúc từ `since` mà không bật tự động (dòng trước migration 0047 không tính); chỉ đoạn dài từ `min_ms`.
+    fn alert_runs(
+        &self,
+        since: u64,
+        gap_ms: u64,
+        min_ms: u64,
+    ) -> BoxFuture<'_, Result<Vec<PlayRun>, StoreError>>;
     /// Ghi một (luật, nhân vật) vừa thấy lúc `now`: cảnh báo mới nhất của cặp đó còn tiếp diễn
     /// (`core::alerts::continues` với `span_ms`) thì cập nhật bằng chứng, mức, lần thấy cuối, số lần (trạng thái theo
     /// `status_after`); không thì thêm cảnh báo Mới. Một transaction.
@@ -87,7 +118,19 @@ pub trait AlertStore: Send + Sync {
         actor: &'a str,
         now: u64,
     ) -> BoxFuture<'a, Result<Option<Alert>, StoreError>>;
+    /// Mọi cảnh báo Mới khớp `f` (bỏ qua `f.status`) thành Đã xem, một câu; trả số cảnh báo đã đổi.
+    fn alerts_seen<'a>(
+        &'a self,
+        f: &'a AlertFilter,
+        actor: &'a str,
+        now: u64,
+    ) -> BoxFuture<'a, Result<u64, StoreError>>;
     fn alert_counts(&self) -> BoxFuture<'_, Result<AlertCounts, StoreError>>;
+    /// Số cảnh báo theo từng luật, lọc theo `f` trừ `f.rules` (luật không có cảnh báo thì không có dòng).
+    fn alert_rule_counts<'a>(
+        &'a self,
+        f: &'a AlertFilter,
+    ) -> BoxFuture<'a, Result<Vec<(AlertRule, u64)>, StoreError>>;
     /// Xoá cảnh báo thấy lần cuối trước `before` (giữ như lịch sử, `GAME_LOG_DAYS`).
     fn alerts_prune(&self, before: u64) -> BoxFuture<'_, Result<u64, StoreError>>;
 }

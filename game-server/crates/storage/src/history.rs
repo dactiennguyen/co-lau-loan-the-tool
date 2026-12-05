@@ -39,6 +39,10 @@ pub struct BattleRow {
     pub rolled: bool,
     pub drop_percent: u32,
     pub xu_khoa_percent: u32,
+    /// Đang bật Tự động của game lúc trận kết thúc (migration 0047); `None` ở dòng ghi trước đó.
+    pub auto: Option<bool>,
+    /// Nhịp tay đo ở server (`core::alerts::Pace`); `None` khi không đo được lần nào, hay dòng cũ.
+    pub pace: Option<game_core::alerts::Pace>,
 }
 
 pub const RESULT_WON: u8 = 1;

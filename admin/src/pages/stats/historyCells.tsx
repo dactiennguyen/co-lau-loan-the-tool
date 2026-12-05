@@ -358,6 +358,24 @@ function journalText(r: JournalLog): ReactNode {
         </span>
       )
     }
+    case 'move_reject': {
+      const parts = (
+        [
+          ['speed', 'quá tốc'],
+          ['physics', 'sai luật đi'],
+          ['jump', 'nhảy quá lâu'],
+          ['outside', 'ra ngoài bản đồ'],
+        ] as const
+      )
+        .filter(([k]) => n(k) > 0)
+        .map(([k, label]) => `${label} ${n(k)}`)
+      return (
+        <span className="num">
+          Bị chặn {n('count')} bước ở {String(d.mapName ?? `M${d.map}`)}{' '}
+          <Typography.Text type="secondary">· {parts.join(', ')}</Typography.Text>
+        </span>
+      )
+    }
     default:
       return quest()
   }
@@ -372,6 +390,7 @@ const JOURNAL_COLOR: Partial<Record<JournalLog['kind'], string>> = {
   daily_cancel: 'warning',
   points_reset: 'orange',
   skill_reset: 'orange',
+  move_reject: 'red',
 }
 
 /** Bảng Nhật ký nhân vật. */

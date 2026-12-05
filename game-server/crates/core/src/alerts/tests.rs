@@ -215,3 +215,130 @@ fn ignored_alerts_absorb_the_same_evidence_only() {
         AlertStatus::Seen
     );
 }
+
+#[test]
+fn pace_has_min_median_and_spread() {
+    assert_eq!(Pace::of(&[]), None);
+    let p = Pace::of(&[300, 100, 200]).unwrap();
+    assert_eq!(
+        (p.actions, p.min_ms, p.median_ms, p.sd_ms),
+        (3, 100, 200, 82)
+    );
+    // Số chẵn lần: trung bình hai số giữa; đều tuyệt đối thì lệch 0.
+    assert_eq!(Pace::of(&[1000, 1000, 1200, 1200]).unwrap().median_ms, 1100);
+    assert_eq!(Pace::of(&[40; 6]).unwrap().sd_ms, 0);
+}
+
+fn pace(character_id: i64, battles: u64, fast: u64, regular: u64) -> PaceGroup {
+    PaceGroup {
+        character_id,
+        battles,
+        fast,
+        regular,
+        auto: 0,
+        best_median_ms: 20,
+        avg_median_ms: 40,
+        min_ms: 5,
+        last_at: 1,
+    }
+}
+
+#[test]
+fn fast_actions_needs_enough_fast_or_regular_battles() {
+    let r = AlertRules::default();
+    let rows = [
+        pace(1, 30, 10, 0),
+        pace(2, 30, 9, 9),
+        pace(3, 40, 0, 30),
+        pace(4, 50, 35, 0),
+    ];
+    let found = fast_actions(&r, &rows);
+    let ids: Vec<(i64, Severity)> = found.iter().map(|f| (f.character_id, f.severity)).collect();
+    assert_eq!(
+        ids,
+        vec![
+            (1, Severity::Medium),
+            (3, Severity::High),
+            (4, Severity::High)
+        ]
+    );
+    assert_eq!(found[0].evidence["fast"], 10);
+    // Ngưỡng ms 0 tắt kiểm đó.
+    let off = AlertRules {
+        fast_react_ms: 0,
+        ..AlertRules::default()
+    };
+    let ids: Vec<i64> = fast_actions(&off, &rows)
+        .iter()
+        .map(|f| f.character_id)
+        .collect();
+    assert_eq!(ids, vec![3]);
+}
+
+#[test]
+fn move_reject_and_nonstop_use_their_thresholds() {
+    let r = AlertRules::default();
+    let sum = |id, count| RejectSum {
+        character_id: id,
+        count,
+        speed: count,
+        maps: vec![3],
+        ..RejectSum::default()
+    };
+    let found = move_reject(&r, &[sum(1, 59), sum(2, 60), sum(3, 200)]);
+    let ids: Vec<(i64, Severity)> = found.iter().map(|f| (f.character_id, f.severity)).collect();
+    assert_eq!(ids, vec![(2, Severity::Medium), (3, Severity::High)]);
+    assert_eq!(found[0].evidence["maps"], json!([3]));
+
+    let run = |id, hours: u64| PlayRun {
+        character_id: id,
+        from: 1_000,
+        to: 1_000 + hours * HOUR_MS,
+        battles: 100,
+    };
+    let found = nonstop(&r, &[run(1, 7), run(2, 8), run(3, 24)]);
+    let ids: Vec<(i64, Severity)> = found.iter().map(|f| (f.character_id, f.severity)).collect();
+    assert_eq!(ids, vec![(2, Severity::Low), (3, Severity::Medium)]);
+    assert_eq!(found[0].evidence["hours"], 8.0);
+    let off = AlertRules {
+        nonstop_hours: 0,
+        move_min_rejects: 0,
+        ..AlertRules::default()
+    };
+    assert!(nonstop(&off, &[run(3, 24)]).is_empty());
+    assert!(move_reject(&off, &[sum(3, 200)]).is_empty());
+}
+
+#[test]
+fn play_runs_split_on_long_breaks_and_keep_the_longest() {
+    let m = 60_000;
+    let battles = [
+        // Nhân vật 1: 0–30 phút liền, nghỉ 20 phút, rồi 50–60.
+        (1, 0, 10 * m),
+        (1, 12 * m, 20 * m),
+        (1, 25 * m, 30 * m),
+        (1, 50 * m, 60 * m),
+        // Nhân vật 2: trận dài bao trận ngắn: đoạn vẫn tính tới lúc kết thúc muộn nhất.
+        (2, 0, 40 * m),
+        (2, 5 * m, 6 * m),
+        (2, 45 * m, 46 * m),
+    ];
+    let runs = play_runs(&battles, 10 * m);
+    assert_eq!(
+        runs,
+        vec![
+            PlayRun {
+                character_id: 1,
+                from: 0,
+                to: 30 * m,
+                battles: 3
+            },
+            PlayRun {
+                character_id: 2,
+                from: 0,
+                to: 46 * m,
+                battles: 3
+            },
+        ]
+    );
+}

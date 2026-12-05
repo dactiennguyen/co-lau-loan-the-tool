@@ -43,6 +43,19 @@ fn pick<T: Copy + Msg>(
         })
 }
 
+/// `rule=money,transfer`: từng mã phải là luật có thật; trùng thì giữ một.
+fn rules(v: Option<&str>) -> Result<Vec<AlertRule>, ApiError> {
+    let mut out = Vec::new();
+    for part in v.unwrap_or_default().split(',') {
+        if let Some(r) = pick("rule", Some(part), AlertRule::all(), AlertRule::code)? {
+            if !out.contains(&r) {
+                out.push(r);
+            }
+        }
+    }
+    Ok(out)
+}
+
 #[derive(Debug, Default, Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
 #[serde(rename_all = "camelCase")]
@@ -52,7 +65,8 @@ pub(crate) struct AlertsQ {
     offset: Option<usize>,
     /// `new`, `seen`, `ignored`.
     status: Option<String>,
-    /// `money`, `transfer`, `exp_rate`, `lucky`, `same_ip`.
+    /// Một hay nhiều luật, cách nhau dấu phẩy: `money`, `transfer`, `exp_rate`, `lucky`, `same_ip`, `fast_actions`,
+    /// `move_reject`, `nonstop`.
     rule: Option<String>,
     /// `low`, `medium`, `high`.
     severity: Option<String>,
@@ -161,6 +175,15 @@ pub struct CodeName {
     pub name: String,
 }
 
+/// Số cảnh báo của một luật theo bộ lọc đang chọn (trừ lọc luật).
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RuleTotalOut {
+    #[schema(example = "money")]
+    pub rule: &'static str,
+    pub count: u64,
+}
+
 #[derive(Debug, Clone, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AlertsPage {
@@ -176,6 +199,8 @@ pub struct AlertsPage {
     pub scan_minutes: u32,
     pub enabled: bool,
     pub rules: Vec<CodeName>,
+    /// Số cảnh báo từng luật theo trạng thái, mức, nhân vật đang lọc (không theo lọc luật); luật không có thì 0.
+    pub rule_counts: Vec<RuleTotalOut>,
     pub severities: Vec<CodeName>,
     pub statuses: Vec<CodeName>,
 }
@@ -209,7 +234,7 @@ pub(crate) async fn list(
             AlertStatus::all(),
             AlertStatus::code,
         )?,
-        rule: pick("rule", q.rule.as_deref(), AlertRule::all(), AlertRule::code)?,
+        rules: rules(q.rule.as_deref())?,
         severity: pick(
             "severity",
             q.severity.as_deref(),
@@ -222,6 +247,7 @@ pub(crate) async fn list(
     let offset = q.offset.unwrap_or(0);
     let page = a.shared.store.alerts(&f, limit, offset).await?;
     let c = a.shared.store.alert_counts().await?;
+    let by_rule = a.shared.store.alert_rule_counts(&f).await?;
     let cat = a.shared.cat();
     Ok(Json(AlertsPage {
         items: page.rows.into_iter().map(alert_out).collect(),
@@ -237,6 +263,12 @@ pub(crate) async fn list(
         scan_minutes: cat.alerts.scan_minutes,
         enabled: cat.alerts.enabled,
         rules: names(AlertRule::all(), AlertRule::code),
+        rule_counts: AlertRule::all()
+            .map(|r| RuleTotalOut {
+                rule: r.code(),
+                count: by_rule.iter().find(|(k, _)| *k == r).map_or(0, |(_, n)| *n),
+            })
+            .collect(),
         severities: names(Severity::all(), Severity::code),
         statuses: names(AlertStatus::all(), AlertStatus::code),
     }))
@@ -302,6 +334,57 @@ pub(crate) async fn patch(
         r,
     )
     .await
+}
+
+#[derive(Debug, Default, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AlertsSeen {
+    /// Một hay nhiều luật, cách nhau dấu phẩy (như `GET /alerts`); bỏ trống là mọi luật.
+    #[schema(example = "fast_actions,move_reject")]
+    rule: Option<String>,
+    /// `low`, `medium`, `high`.
+    severity: Option<String>,
+    character_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SeenOut {
+    /// Số cảnh báo Mới vừa thành Đã xem.
+    pub updated: u64,
+}
+
+/// Đã xem tất cả: mọi cảnh báo Mới khớp bộ lọc (luật, mức, nhân vật) thành Đã xem.
+#[utoipa::path(post, path = "/alerts/seen", tag = "Cảnh báo",
+    request_body = AlertsSeen,
+    responses(
+        (status = 200, body = ApiResponse<SeenOut>),
+        (status = 400, description = "Luật, mức lạ", body = ApiErrorBody),
+    ))]
+pub(crate) async fn seen(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    Body(req): Body<AlertsSeen>,
+) -> ApiResult<SeenOut> {
+    let r = async {
+        let f = AlertFilter {
+            status: None,
+            rules: rules(req.rule.as_deref())?,
+            severity: pick(
+                "severity",
+                req.severity.as_deref(),
+                Severity::all(),
+                Severity::code,
+            )?,
+            character_id: req.character_id,
+        };
+        let updated = a.shared.store.alerts_seen(&f, &actor.0, a.now()).await?;
+        Ok(SeenOut { updated })
+    }
+    .await;
+    let request = serde_json::to_value(&req).unwrap_or_default();
+    done(&a, &actor, "alerts.seen", None, request, r).await
 }
 
 /// Quét ngay (không chờ task định kỳ); chạy cả khi `[alerts]` tắt.

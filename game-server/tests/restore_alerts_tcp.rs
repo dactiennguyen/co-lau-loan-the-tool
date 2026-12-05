@@ -319,6 +319,8 @@ fn battle(id: i64, exp: i64, at: u64) -> BattleRow {
         rolled: false,
         drop_percent: 100,
         xu_khoa_percent: 100,
+        auto: None,
+        pace: None,
     }
 }
 
@@ -493,6 +495,34 @@ async fn the_alert_scan_on_postgres_finds_each_rule_and_is_quick() {
     assert_eq!(
         got, want,
         "chỉ người bất thường, mỗi (luật, người) một cảnh báo"
+    );
+
+    // Lọc nhiều loại (`= ANY`) và đếm theo từng loại.
+    use game_core::alerts::AlertRule;
+    let only = |rules: Vec<AlertRule>| AlertFilter {
+        rules,
+        character_id: Some(taker),
+        ..Default::default()
+    };
+    let both = pg
+        .alerts(&only(vec![AlertRule::SameIp, AlertRule::Transfer]), 50, 0)
+        .await
+        .unwrap();
+    assert_eq!(both.total, 2);
+    let none = pg
+        .alerts(&only(vec![AlertRule::Lucky]), 50, 0)
+        .await
+        .unwrap();
+    assert_eq!(none.total, 0);
+    let mut by = pg
+        .alert_rule_counts(&only(vec![AlertRule::Lucky]))
+        .await
+        .unwrap();
+    by.sort_by_key(|(r, _)| r.code());
+    assert_eq!(
+        by,
+        vec![(AlertRule::SameIp, 1), (AlertRule::Transfer, 1)],
+        "đếm không theo lọc loại"
     );
 
     // Bỏ qua thì quét lại không mở cảnh báo mới.

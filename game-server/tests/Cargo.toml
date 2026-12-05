@@ -187,3 +187,7 @@ path = "arena_watch_tcp.rs"
 [[test]]
 name = "announce_tcp"
 path = "announce_tcp.rs"
+
+[[test]]
+name = "bot_signals_tcp"
+path = "bot_signals_tcp.rs"
