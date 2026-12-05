@@ -182,7 +182,17 @@ fn crit_from_agility_stops_at_thirty() {
 fn four_fine_items_of_one_element_make_a_set_and_matching_items_add_five_percent() {
     let (cat, rare) = measured_lightning(1);
     let base = of(&cat, &rare);
-    let (cat, mut p) = measured_lightning(2);
+    let (mut cat, mut p) = measured_lightning(2);
+    // Mặc định chỉ Sử Thi kích hệ (`active_quality` 3): Quý không cộng gì.
+    let s = of(&cat, &p);
+    assert_eq!(s.potentials[1], 615, "Quý: không thưởng đúng hệ");
+    assert_eq!(
+        crate::gear::set_percent(&cat, &p),
+        (0, 0),
+        "Quý: không thành bộ"
+    );
+    // Cơ chế khi Quý được kích (`active_quality` 2, như game gốc).
+    cat.gear.active_quality = 2;
     let s = of(&cat, &p);
     // Đúng hệ 5% của mỗi món Quý: thân pháp 47, 39, 39 → +2, +2, +2 (làm tròn); tấn công 62, 52, 48 → +3, +3, +2.
     assert_eq!(s.potentials[1], 615 + 6);
@@ -210,7 +220,8 @@ fn four_fine_items_of_one_element_make_a_set_and_matching_items_add_five_percent
     assert!(crate::gear::active_set(&cat, &p).is_none());
     // Khác hệ nhân vật: không có 5%, và sáu món Quý hệ Thủy trên nhân vật Lôi không thành bộ (game gốc chỉ đếm món
     // cùng hệ nhân vật): chỉ số như đồ Hiếm.
-    let (cat, mut p) = measured_lightning(2);
+    let (mut cat, mut p) = measured_lightning(2);
+    cat.gear.active_quality = 2;
     for e in &mut p.equipment {
         e.element = 4;
     }

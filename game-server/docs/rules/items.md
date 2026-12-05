@@ -242,6 +242,10 @@ trong `[gear]` của `world.toml`.
   dòng đó (gốc + cường hoá, làm tròn), trước khi tính chỉ số theo hệ, nên thân pháp, cường lực… của món cũng được nhân
   lên qua công thức. x theo phẩm chất: `element_match_percent = [0, 0, 5, 5]` (Thường, Hiếm, Quý, Sử Thi). Đo: x = 0 trên
   mọi đồ Hiếm, 5 trên một Nhẫn Thái Cực chế tạo phẩm Quý [Đo bản ghi]; Thường, Sử Thi [Đoán].
+- **Chỉ Sử Thi kích hệ** (`active_quality = 3`, `gear::activates`; chủ game chọn 05/12, khác game gốc nơi Nhẫn Quý chế
+  tạo có +5%): món dưới mức này vẫn hiện "Đúng hệ nhân vật: +x%" và các dòng bộ cùng hệ nhưng **xám**, không cộng thưởng
+  đúng hệ và không được đếm vào bộ cùng hệ (kể cả khi bộ đang chạy nhờ các món Sử Thi khác). Món Sử Thi cùng hệ nhân vật
+  thì dòng sáng xanh. Chỉ sửa ở `data/world.toml`, không trong khoá cấu hình `gear` của admin.
 - **Bộ cùng hệ** (`[[gear.sets]]`): mặc đủ `need` món **cùng hệ nhân vật**, còn độ bền, phẩm chất ≥ `min_quality` (Quý và
   Sử Thi tính chung), chỉ trong sáu ô Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền (thú cưng, cánh không tính), thì tấn công
   và HP tối đa cuối cùng của nhân vật thêm `attack_percent`, `hp_percent` % (làm tròn xuống). Đồ khác hệ nhân vật không

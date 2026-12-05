@@ -345,6 +345,7 @@ pub(crate) fn with_bonus(cat: &Catalog, p: &Player, worn: bool, mut it: ItemOut)
         it.match_percent = gear::element_match_percent(cat, it.quality);
     }
     it.set_active = worn
+        && gear::activates(cat, it.quality)
         && gear::active_set(cat, p)
             .is_some_and(|(el, t)| el == it.element && it.quality >= t.min_quality);
     it

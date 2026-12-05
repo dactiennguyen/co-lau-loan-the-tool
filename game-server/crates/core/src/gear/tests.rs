@@ -371,7 +371,7 @@ fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
             item_id: id,
             durability: 30,
             element: 2,
-            quality: 2,
+            quality: 3,
             ..Default::default()
         });
     }
@@ -392,7 +392,7 @@ fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
     let needs: Vec<(u8, u8)> = b.tiers.iter().map(|t| (t.need, t.count)).collect();
     assert_eq!(needs, vec![(4, 4), (6, 4)]);
     assert_eq!(b.active_need, 4);
-    // Món Hiếm cùng hệ khi bộ 4 món Quý vẫn chạy: không thuộc bộ, không báo "đang chạy".
+    // Món Hiếm cùng hệ khi bộ 4 món Sử Thi vẫn chạy: không thuộc bộ, không báo "đang chạy".
     p.equipment.push(Equipped {
         slot: 4,
         item_id: id,
@@ -410,7 +410,7 @@ fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
     assert!(b.tiers.is_empty() && b.active_need == 0);
     p.equipment[0].quality = 1;
     let b = bonus(&cat, &p, &detail(&cat, &p, WORN, 1).unwrap());
-    assert_eq!((b.set_count, b.set_active), (3, false), "còn 3 món Quý");
+    assert_eq!((b.set_count, b.set_active), (3, false), "còn 3 món Sử Thi");
     assert_eq!(b.active_need, 0);
 }
 
@@ -441,10 +441,13 @@ fn only_items_of_the_character_element_make_a_set() {
         (b.match_active, b.set_count, b.set_active, b.active_need),
         (false, 2, false, 0)
     );
-    // Thêm hai món cùng hệ (một Quý, một Sử Thi): đủ 4 món, bộ chạy; món khác hệ vẫn tắt.
+    // Thêm hai món cùng hệ, một Quý: Quý không kích hệ nên mới 3 món, bộ chưa chạy.
     p.equipment[0].element = 2;
     p.equipment[1].element = 2;
     p.equipment[1].quality = 2;
+    assert!(crate::gear::active_set(&cat, &p).is_none(), "Quý không đếm");
+    // Món Quý thành Sử Thi: đủ 4 món, bộ chạy; món khác hệ vẫn tắt.
+    p.equipment[1].quality = 3;
     assert_eq!(
         crate::gear::active_set(&cat, &p).map(|(_, t)| t.need),
         Some(4)
@@ -458,6 +461,71 @@ fn only_items_of_the_character_element_make_a_set() {
     assert_eq!(
         (b.match_active, b.set_count, b.set_active, b.active_need),
         (false, 4, false, 0)
+    );
+}
+
+/// Chủ game chọn 05/12: chỉ Sử Thi kích hệ. Món Quý vẫn có dòng đúng hệ, bộ cùng hệ (popup hiện) nhưng không sáng,
+/// không cộng, không được đếm vào bộ.
+#[test]
+fn rare_fine_items_show_the_element_lines_but_only_epic_items_light_them() {
+    let cat = Catalog::builtin();
+    assert_eq!(cat.gear.active_quality, 3);
+    let id = weapon51(&cat);
+    let mut p = Player::default();
+    p.character.element = 2;
+    for slot in 0..6u8 {
+        p.equipment.push(Equipped {
+            slot,
+            item_id: id,
+            durability: 30,
+            element: 2,
+            quality: 2,
+            ..Default::default()
+        });
+    }
+    assert!(
+        crate::gear::active_set(&cat, &p).is_none(),
+        "6 món Quý: không thành bộ"
+    );
+    let b = bonus(&cat, &p, &detail(&cat, &p, WORN, 0).unwrap());
+    assert_eq!(
+        (
+            b.match_percent,
+            b.match_active,
+            b.set_need,
+            b.set_count,
+            b.set_active,
+            b.active_need
+        ),
+        (5, false, 4, 0, false, 0),
+        "Quý: dòng vẫn có, không sáng"
+    );
+    let tiers: Vec<(u8, u8)> = b.tiers.iter().map(|t| (t.need, t.count)).collect();
+    assert_eq!(tiers, vec![(4, 0), (6, 0)]);
+    // Bốn món thành Sử Thi: bộ 4 món chạy; món Sử Thi sáng, món Quý còn lại vẫn xám.
+    for e in p.equipment.iter_mut().take(4) {
+        e.quality = 3;
+    }
+    let epic = bonus(&cat, &p, &detail(&cat, &p, WORN, 0).unwrap());
+    assert_eq!(
+        (
+            epic.match_active,
+            epic.set_count,
+            epic.set_active,
+            epic.active_need
+        ),
+        (true, 4, true, 4)
+    );
+    let fine = bonus(&cat, &p, &detail(&cat, &p, WORN, 5).unwrap());
+    assert_eq!(
+        (
+            fine.match_percent,
+            fine.match_active,
+            fine.set_count,
+            fine.set_active,
+            fine.active_need
+        ),
+        (5, false, 4, false, 0)
     );
 }
 

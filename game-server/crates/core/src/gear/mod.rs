@@ -348,8 +348,13 @@ pub fn has_element_part(cat: &Catalog, item_id: u32) -> bool {
         })
 }
 
+/// Món phẩm chất `quality` có kích hệ không (`active_quality`): có thưởng đúng hệ, được đếm vào bộ cùng hệ, dòng sáng.
+pub fn activates(cat: &Catalog, quality: u8) -> bool {
+    quality >= cat.gear.active_quality
+}
+
 /// Bộ cùng hệ của một bậc: số món đang mặc **cùng hệ nhân vật** (hệ ≥ 1), có phần hệ, còn độ bền, phẩm chất
-/// ≥ `min_quality`. Game gốc đếm món có `w == hệ nhân vật` (`sqc.a(sqr, w, h)` 0x1e848ec), không đếm theo hệ của món
+/// ≥ `min_quality` và kích hệ (`active_quality`). Game gốc đếm món có `w == hệ nhân vật` (`sqc.a(sqr, w, h)` 0x1e848ec), không đếm theo hệ của món
 /// đang xem: đồ khác hệ nhân vật không bao giờ thành bộ.
 pub fn set_count(cat: &Catalog, p: &crate::model::Player, min_quality: u8) -> u8 {
     let element = p.character.element;
@@ -361,6 +366,7 @@ pub fn set_count(cat: &Catalog, p: &crate::model::Player, min_quality: u8) -> u8
         .filter(|e| {
             e.element == element
                 && e.quality >= min_quality
+                && activates(cat, e.quality)
                 && has_element_part(cat, e.item_id)
                 && !crate::items::broken(cat, e.item_id, e.durability)
         })
@@ -425,6 +431,8 @@ pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
     let equip = has_element_part(cat, d.item_id);
     // Món cùng hệ nhân vật: chỉ khi đó món mới góp vào bộ (dòng bộ của món khác hệ luôn tắt, như game gốc).
     let matched = equip && d.element >= 1 && d.element == p.character.element;
+    // Món phẩm chất dưới `active_quality` vẫn hiện dòng đúng hệ, bộ cùng hệ nhưng không bao giờ sáng.
+    let lit = matched && activates(cat, d.quality);
     // Món không phải trang bị hay phẩm chất dưới mọi bậc: không thuộc bộ nào.
     let tier = cat
         .gear
@@ -450,12 +458,12 @@ pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
         } else {
             0
         },
-        match_active: matched,
+        match_active: lit,
         set_need: tier.map_or(0, |t| t.need),
         set_attack_percent: tier.map_or(0, |t| t.attack_percent),
         set_hp_percent: tier.map_or(0, |t| t.hp_percent),
         set_count: tier.map_or(0, |t| set_count(cat, p, t.min_quality)),
-        set_active: tier.is_some() && matched && active_set(cat, p).is_some(),
+        set_active: tier.is_some() && lit && active_set(cat, p).is_some(),
         tiers: tiers
             .iter()
             .map(|t| BonusTier {
@@ -466,7 +474,7 @@ pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
             })
             .collect(),
         active_need: active_set(cat, p)
-            .filter(|(_, t)| matched && d.quality >= t.min_quality)
+            .filter(|(_, t)| lit && d.quality >= t.min_quality)
             .map_or(0, |(_, t)| t.need),
     }
 }

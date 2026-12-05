@@ -59,6 +59,7 @@ fn gear(cat: &Catalog, p: &Player) -> EquipDef {
         crate::gear::add_into(&mut g, &lines);
         let pct = crate::gear::element_match_percent(cat, e.quality);
         if pct > 0
+            && crate::gear::activates(cat, e.quality)
             && e.element == p.character.element
             && crate::gear::has_element_part(cat, e.item_id)
         {

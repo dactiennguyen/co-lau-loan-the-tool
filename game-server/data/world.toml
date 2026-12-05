@@ -14633,6 +14633,10 @@ shop_quality = 1
 # [Đo: bản ghi s2c/9, s2c/42]; Thường, Sử Thi [Đoán].
 element_match_percent = [0, 0, 5, 5]
 
+# Phẩm chất thấp nhất để món kích hệ (thưởng đúng hệ + đếm vào bộ cùng hệ, dòng sáng xanh). Món thấp hơn vẫn hiện dòng
+# nhưng xám. Chủ game chọn 05/12: chỉ Sử Thi (3) kích, khác game gốc (Nhẫn Quý chế tạo có +5%).
+active_quality = 3
+
 # Bộ cùng hệ: Cẩm nang "đủ 4 món cùng hệ thì +8% tấn công và +8% sinh lực". Một nhân vật Lôi mặc 6 món Lôi phẩm
 # Hiếm không được cộng gì (tấn công, HP khớp công thức không thưởng; y = z = 0 trên mọi bản ghi đồ Hiếm) [Đo MN1,
 # 30/11], nên chỉ tính món từ Quý [Đoán: min_quality]. Bậc 6 món (B, C trong bản ghi) chưa biết số: chưa khai.

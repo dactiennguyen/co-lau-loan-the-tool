@@ -981,7 +981,8 @@ fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
         (None, 0, None)
     );
 
-    // Nhân vật Hỏa mặc 4 món Hỏa phẩm chất Quý: đúng hệ +5% và bộ cùng hệ đang chạy; món Lôi trong túi thì không.
+    // Nhân vật Hỏa mặc 4 món Hỏa Sử Thi: đúng hệ và bộ cùng hệ đang chạy; món Lôi trong túi thì không. Quý chỉ hiện
+    // đúng hệ, không kích bộ (`active_quality` 3).
     let mut p = game_core::model::Player::default();
     p.character.element = 1;
     for slot in [
@@ -1004,10 +1005,16 @@ fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
     }
     let worn =
         crate::view::with_bonus(&cat, &p, true, crate::view::worn_out(&cat, &p.equipment[0]));
+    assert!(worn.element_match && !worn.set_active, "Quý không kích bộ");
+    for e in &mut p.equipment {
+        e.quality = 3;
+    }
+    let worn =
+        crate::view::with_bonus(&cat, &p, true, crate::view::worn_out(&cat, &p.equipment[0]));
     assert!(worn.element_match && worn.set_active);
     assert_eq!(
         worn.match_percent,
-        game_core::gear::element_match_percent(&cat, 2)
+        game_core::gear::element_match_percent(&cat, 3)
     );
     let lightning = BagItem {
         item_id: weapon.id,
