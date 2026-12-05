@@ -1108,6 +1108,8 @@ Menu id 16 → `com.g.e.sqai extends sqba("Cộng đồng")`, lưới 3 cột, �
 | Ô | hình 63 × 63, tâm cột x 105 + 124·i, đỉnh 73,5; nhãn đậm 0c1c5a 14,5, tâm dưới đỉnh hình 74 | [Đo ảnh] |
 | Link | `s2c/1271`: `u8 n; n × {u8 loại; i32 ?; string tên; string url}`; loại 1 Fanpage `icon_fb_page`, 2 Nhóm Facebook `icon_fb_group`, 3 Zalo `icon_zalo`, khác "Cộng đồng" `icon_social` | [Đo] byte, [Đo-bin] chữ/hình, [Đo ảnh] thứ tự |
 
+Bản làm lại: server chưa gửi `s2c/1271`; link viết sẵn trong `HudState.Community.cs`, cùng link với trang web (`web/src/lib/game.ts`): Zalo trước, rồi Fanpage (trang Facebook). Chưa có nhóm Facebook nên bỏ ô loại 2 (05/12).
+
 ### Bảo Các: cửa sổ "Chợ trời"
 
 Menu id 17 mở "Chợ trời" `com.g.e.sqdi` (lớp 1104, rộng `f2913a` 560) [Đo ảnh p04, Đo-bin].

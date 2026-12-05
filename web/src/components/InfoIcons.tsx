@@ -1,6 +1,6 @@
 import { AGE_RATING, PLATFORMS, SOCIALS, type PlatformKey, type SocialKey } from "@/lib/game";
 
-/* Biểu tượng tự vẽ (SVG), không dùng logo tải về; logo Zalo vẽ lại theo màu và hình của Zalo. */
+/* Biểu tượng tự vẽ (SVG), không dùng logo tải về; logo Zalo, Facebook vẽ lại theo màu và hình của hai hãng. */
 
 function PlatformGlyph({ kind }: { kind: PlatformKey }) {
   switch (kind) {
@@ -36,9 +36,19 @@ function PlatformGlyph({ kind }: { kind: PlatformKey }) {
   }
 }
 
-/** Logo Zalo: ô vuông bo góc xanh Zalo, bong bóng chat trắng, chữ "Zalo". */
-function SocialGlyph({ kind }: { kind: SocialKey }) {
+/** Logo Zalo: ô vuông bo góc xanh Zalo, bong bóng chat trắng, chữ "Zalo". Facebook: ô xanh Facebook, chữ "f" trắng. */
+export function SocialGlyph({ kind }: { kind: SocialKey }) {
   switch (kind) {
+    case "facebook":
+      return (
+        <svg viewBox="0 0 48 48">
+          <rect width="48" height="48" rx="12" fill="#1877f2" />
+          <path
+            d="M32.6 48V30.4h5.9l.9-6.9h-6.8v-4.4c0-2 .6-3.3 3.4-3.3h3.6V9.6c-.6-.1-2.8-.3-5.3-.3-5.3 0-8.9 3.2-8.9 9.1v5.1h-5.9v6.9h5.9V48h7.2Z"
+            fill="#fff"
+          />
+        </svg>
+      );
     case "zalo":
       return (
         <svg viewBox="0 0 48 48">

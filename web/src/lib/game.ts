@@ -25,13 +25,18 @@ export const PLATFORMS: { key: PlatformKey; top: string; name: string; url: stri
   { key: "mac", top: "Tải xuống cho", name: "macOS", url: process.env.NEXT_PUBLIC_MAC_URL ?? "" },
 ];
 
-/** Nhóm Zalo của game: kênh cộng đồng duy nhất (đăng tin, mã quà). `NEXT_PUBLIC_ZALO_URL` đặt thì thay link này. */
+/** Nhóm Zalo của game: kênh cộng đồng chính (đăng tin, mã quà). `NEXT_PUBLIC_ZALO_URL` đặt thì thay link này. */
 export const ZALO_URL = "https://zalo.me/g/lzubzmrzspznvoc38tix";
 
-export type SocialKey = "zalo";
+/** Trang Facebook của game. `NEXT_PUBLIC_FACEBOOK_URL` đặt thì thay link này. */
+export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597261376428";
+
+export type SocialKey = "zalo" | "facebook";
+/** Zalo đứng đầu: kênh ưu tiên (nút nổi dưới cùng, hộp mời khi mới vào trang). */
 export const SOCIALS: { key: SocialKey; name: string; url: string }[] = [
   // `||`, không `??`: CI truyền chuỗi rỗng khi biến của repo chưa đặt.
   { key: "zalo", name: "Nhóm Zalo", url: process.env.NEXT_PUBLIC_ZALO_URL || ZALO_URL },
+  { key: "facebook", name: "Facebook", url: process.env.NEXT_PUBLIC_FACEBOOK_URL || FACEBOOK_URL },
 ];
 
 /**

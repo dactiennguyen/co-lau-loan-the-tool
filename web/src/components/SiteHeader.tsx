@@ -5,9 +5,8 @@ import { useEffect, useState } from "react";
 import { GAME, NAV, REGISTER_PATH } from "@/lib/game";
 import { ACCOUNT_PATH, callApi, LOGIN_PATH, markLoggedIn, ME_URL, seemsLoggedIn, type Me } from "@/lib/session";
 import { GameIcon } from "./GameIcon";
-import { SocialLinks } from "./InfoIcons";
 
-/** Thanh trên cùng: trong suốt trên hero, đặc lại khi cuộn; menu gập trên điện thoại. */
+/** Thanh trên cùng: trong suốt trên hero, đặc lại khi cuộn; menu gập trên điện thoại. Zalo, Facebook ở nút nổi góc phải (FloatingSocial). */
 export function SiteHeader() {
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
@@ -63,7 +62,6 @@ export function SiteHeader() {
             Tải game
           </a>
         </nav>
-        <SocialLinks className="header-social" />
         <button
           type="button"
           className="menu-btn"

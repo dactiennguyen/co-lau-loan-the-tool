@@ -17,12 +17,15 @@ Biến môi trường (đều không bắt buộc):
 | `NEXT_PUBLIC_ANDROID_URL` | link nút Google Play (trống thì dùng `NEXT_PUBLIC_DOWNLOAD_URL` nếu có) |
 | `NEXT_PUBLIC_PC_URL` | link nút Windows PC |
 | `NEXT_PUBLIC_MAC_URL` | link nút macOS |
-| `NEXT_PUBLIC_ZALO_URL` | link nhóm Zalo (kênh cộng đồng duy nhất); trống thì dùng link mặc định trong `src/lib/game.ts` |
+| `NEXT_PUBLIC_ZALO_URL` | link nhóm Zalo (kênh cộng đồng chính); trống thì dùng link mặc định trong `src/lib/game.ts` |
+| `NEXT_PUBLIC_FACEBOOK_URL` | link trang Facebook; trống thì dùng link mặc định trong `src/lib/game.ts` |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | email liên hệ trên trang `/chinh-sach-rieng-tu` (yêu cầu xem, xoá dữ liệu); trống thì trang chỉ ghi các kênh cộng đồng có link |
 | `NEXT_PUBLIC_SITE_URL` | địa chỉ trang (ví dụ `https://anhhungloanthe.com`), để ảnh chia sẻ Open Graph có URL tuyệt đối |
 | `PUBLIC_API_UPSTREAM` | nơi `next.config.ts` chuyển `/api/:path*` tới (API công khai của game-server). `npm run dev` mặc định `http://127.0.0.1:7781`; bản build chỉ chuyển khi đặt biến lúc build (trên máy chủ Caddy chuyển `/api/*` thẳng tới server, không qua Next) |
 
 Nút "Nhận mã quà" ở hero dẫn tới nhóm Zalo, nếu chưa có thì tới link cộng đồng đầu tiên có, chưa có link nào thì tới câu hỏi về mã quà ở phần Hỏi đáp. Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; ô mạng xã hội chưa có link thì mờ đi. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.
+
+Zalo và Facebook còn có nút nổi cố định ở góc phải dưới trên mọi trang (`FloatingSocial.tsx`, Zalo to hơn, nằm dưới, có vòng sóng); thanh trên không còn ô Zalo. Trang chủ mời vào nhóm Zalo bằng một hộp (`ZaloInvite.tsx`) hiện sau 1,2 s: mỗi lần mở trang (tab) một lần (`sessionStorage`), đã bấm "Vào nhóm Zalo" thì không hiện nữa (`localStorage`); đóng bằng Để sau, X, Esc hay bấm ra ngoài.
 
 ## Đăng ký, đăng nhập, tài khoản
 

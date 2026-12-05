@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Phudu } from "next/font/google";
+import { FloatingSocial } from "@/components/FloatingSocial";
 import { GAME } from "@/lib/game";
 import "./globals.css";
 
@@ -39,7 +40,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={`${display.variable} ${body.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <FloatingSocial />
+      </body>
     </html>
   );
 }
