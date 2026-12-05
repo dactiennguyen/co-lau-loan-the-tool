@@ -68,14 +68,15 @@ namespace Games.Core.AutoFarm
             public const int ChallengeTries = 3;
             /// <summary>Nhặt rương trong tầm: cách nhân vật tối đa chừng này (đơn vị client) theo x và y.</summary>
             public const float PickRangeX = 200, PickRangeY = 120;
-            /// <summary>Tìm lại đường tới quái sau chừng này tick dù đường cũ chưa hết (quái tự đi).</summary>
+            /// <summary>Tìm lại đường tới quái sau chừng này tick dù đường cũ chưa hết (quái tự đi), ở chỗ đứng yên kế tiếp trên
+            /// đường (không nhả phím giữa chừng).</summary>
             public const int ReplanTicks = 25;
             /// <summary>Lần tìm đường hỏng liên tiếp tới cùng một con thì bỏ con đó, chọn con khác.</summary>
             public const int SeekFailures = 3;
             /// <summary>Con không tới được, hay đã chém mà không vào trận, thì bỏ qua chừng này ms rồi mới thử lại.</summary>
             public const long UnreachableMs = 10000;
-            /// <summary>Tới tầm chém thì đứng chừng này ms rồi mới chém; đi bộ không chờ.</summary>
-            public const long AttackDelayMs = 500;
+            /// <summary>Đi tới một con quá chừng này tick (30 s) mà chưa tới tầm thì bỏ con đó, chọn con khác.</summary>
+            public const int SeekTicksMax = 750;
             /// <summary>Sau trận (đóng hộp kết quả, nhặt, sửa xong) chờ chừng này ms rồi mới tìm quái tiếp.</summary>
             public const long SeekDelayMs = 500;
             /// <summary>Thua đủ chừng này trận trong một lần chạy thì dừng (mặc định của ô trong cửa sổ; 0 là không dừng).</summary>

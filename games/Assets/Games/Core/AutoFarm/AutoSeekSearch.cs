@@ -88,24 +88,31 @@ namespace Games.Core.AutoFarm
             public readonly Path? Parent;
             public readonly int[] Tail;
             public readonly int Count;
+            /// <summary>Số tick 0 cuối <see cref="Tail"/> chỉ để chờ nhân vật đứng lại (không thuộc thao tác).</summary>
+            public readonly int Settle;
 
-            public Path(Path? parent, int[] tail)
+            public Path(Path? parent, int[] tail, int settle)
             {
                 Parent = parent;
                 Tail = tail;
+                Settle = settle;
                 Count = (parent?.Count ?? 0) + tail.Length;
             }
 
-            public List<int> ToList()
+            /// <summary>Cả chuỗi phím; <paramref name="dropSettle"/> thì bỏ các tick chờ đứng giữa hai thao tác (giữ của thao tác
+            /// cuối).</summary>
+            public List<int> ToList(bool dropSettle = false)
             {
-                var all = new int[Count];
-                int end = Count;
-                for (Path? p = this; p != null; p = p.Parent)
+                var parts = new List<Path>();
+                for (Path? p = this; p != null; p = p.Parent) parts.Add(p);
+                var all = new List<int>(Count);
+                for (int i = parts.Count - 1; i >= 0; i--)
                 {
-                    end -= p.Tail.Length;
-                    Array.Copy(p.Tail, 0, all, end, p.Tail.Length);
+                    Path p = parts[i];
+                    int n = dropSettle && i > 0 ? p.Tail.Length - p.Settle : p.Tail.Length;
+                    for (int k = 0; k < n; k++) all.Add(p.Tail[k]);
                 }
-                return new List<int>(all);
+                return all;
             }
         }
 
@@ -115,6 +122,7 @@ namespace Games.Core.AutoFarm
         readonly Dictionary<(int, int, bool), int> _seen = new Dictionary<(int, int, bool), int>();
         readonly MinHeap<Node> _queue = new MinHeap<Node>();
         readonly List<int> _scratch = new List<int>(AutoSeekSearchSpec.SettleTicks + 64);
+        readonly Node _start;
         Node? _current;
         int _macro;
 
@@ -137,7 +145,15 @@ namespace Games.Core.AutoFarm
             StartX = start.X;
             StartY = start.Y;
             StartState = start.State;
+            _start = Make(start, feed, null);
             _queue.Enqueue(Make(start, feed, null), 0);
+        }
+
+        /// <summary>Bản sao nhân vật cùng bản sao phím nối vào nó (thử trước một chuỗi phím mà không đụng bản thật).</summary>
+        public static (PlatformBody body, KeyFeed feed) Copy(PlatformBody b, KeyFeed feed)
+        {
+            Node n = Make(b, feed, null);
+            return (n.Body, n.Feed);
         }
 
         public bool StartsAt(PlatformBody b) => b.X == StartX && b.Y == StartY && b.State == StartState;
@@ -168,7 +184,7 @@ namespace Games.Core.AutoFarm
                 PlatformBody b = node.Body;
                 if (!b.OnLadder && _goal(b))
                 {
-                    Result = node.Masks?.ToList() ?? new List<int>();
+                    Result = node.Masks == null ? new List<int>() : Smooth(node.Masks);
                     Status = State.Found;
                     return false;
                 }
@@ -208,9 +224,28 @@ namespace Games.Core.AutoFarm
                 still = n.Body.X == x && n.Body.Y == y ? still + 1 : 0;
             }
             if (!Rest(n.Body, still)) return;
-            n.Masks = new Path(from.Masks, _scratch.ToArray());
+            n.Masks = new Path(from.Masks, _scratch.ToArray(), _scratch.Count - macro.Length);
             int h = (int)(Math.Abs(n.Body.X - _targetX) / AutoSeekSearchSpec.HeuristicDiv);
             _queue.Enqueue(n, n.Masks.Count + h);
+        }
+
+        /// <summary>Đường không đứng lại giữa các thao tác (chạy liền một mạch) nếu thử trên bản sao vẫn tới đích; không thì đường
+        /// đã tìm (mỗi thao tác chờ đứng hẳn).</summary>
+        List<int> Smooth(Path path)
+        {
+            List<int> raw = path.ToList();
+            List<int> joined = path.ToList(dropSettle: true);
+            if (joined.Count == raw.Count) return raw;
+            Node n = Make(_start.Body, _start.Feed, null);
+            foreach (int mask in joined) Tick(n, mask);
+            int still = 0;
+            for (int i = 0; i < AutoSeekSearchSpec.SettleTicks && !Rest(n.Body, still); i++)
+            {
+                float x = n.Body.X, y = n.Body.Y;
+                Tick(n, 0);
+                still = n.Body.X == x && n.Body.Y == y ? still + 1 : 0;
+            }
+            return Rest(n.Body, still) && !n.Body.OnLadder && _goal(n.Body) ? joined : raw;
         }
 
         static Node Make(PlatformBody b, KeyFeed feed, Path? masks)
@@ -243,6 +278,10 @@ namespace Games.Core.AutoFarm
         public const int SettleTicks = 120;
         public const int CellSize = 10;
         public const int HeuristicDiv = 13;
+
+        /// <summary>Đuổi thẳng (<see cref="AutoSeek"/>): thử thêm chừng này tick ngoài quãng đường chia tốc chạy (quái tự đi, lúc
+        /// đổi hướng).</summary>
+        public const int ChaseSlackTicks = 12;
 
         // Tìm chia qua nhiều tick (AutoSeekSearch.Step): mỗi tick logic chạy tối đa ngần này mili giây rồi để nhân vật đứng chờ.
         public const double SearchBudgetMs = 4;

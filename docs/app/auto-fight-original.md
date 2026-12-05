@@ -328,10 +328,19 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
 
 - **Chọn quái**: con gần nhất (|dx| + |dy| tới chân nhân vật) trong các loại đã chọn, đang hiện, không ai đánh; giữ con đang nhắm khi còn
   hợp lệ. Không có con nào thì đứng chờ (không dừng). Chuỗi "Không thấy quái đã chọn" của binary chưa biết dùng lúc nào nên chưa hiện.
-- **Đi tới quái**: `AutoSeek` dùng bộ tìm đường của "Ấn để tìm đường" ([quest-pathfind](quest-pathfind.md#bộ-tìm-đường-của-remake)) tới chỗ
-  hộp chém (hướng đang quay) chạm hộp quái, tìm lại sau 25 tick (quái tự đi); hỏng 3 lần với một con thì bỏ con đó 10 s. Tới nơi thì
-  **đứng 0,5 s** (`Loop.AttackDelayMs`, người dùng chốt 04/12: như người thật) rồi chém như nút chém (một lần thách đấu mỗi nhát, server
-  kiểm làn); quái đi khỏi tầm trong lúc chờ thì đi tiếp, không tính hỏng. Đi bộ không chờ.
+- **Đi tới quái** (sửa 05/12, người dùng báo "chạy một lúc lại giật giật rồi mới chém", "không theo kịp quái"): `AutoSeek`.
+  - Cùng nền với quái (thử trên bản sao: giữ trái hay phải là hộp chém chạm hộp quái, suốt đường chỉ đứng hay chạy, không rơi, không
+    bị chặn) thì **giữ thẳng hướng về quái mỗi tick**, quái đi đâu theo đó, không tìm đường.
+  - Khác nền thì dùng bộ tìm đường cũ của remake (`AutoSeekSearch`, [quest-pathfind](quest-pathfind.md#bộ-tìm-đường-của-remake)) tới chỗ
+    hộp chém (hướng đang quay) chạm hộp quái. Đường tìm được bỏ các tick chờ đứng giữa các thao tác (chạy liền một mạch) nếu thử trên bản
+    sao vẫn tới đích. Đi đủ 25 tick thì tìm lại, nhưng chỉ ở chỗ đã đứng yên và không giữ phím (không nhả phím giữa đường).
+  - Đi hết đường mà chưa tới tầm chỉ tính **hỏng** khi chưa tới chỗ quái đứng lúc tìm (quái đi chỗ khác thì tìm lại, không tính); hỏng 3
+    lần, hay quá 30 s (`Loop.SeekTicksMax` 750 tick) với một con thì bỏ con đó 10 s.
+  - Tới tầm là **chém ngay** (người dùng 05/12: bỏ đứng chờ 0,5 s đã chốt 04/12) như nút chém (một lần thách đấu mỗi nhát, server kiểm
+    làn). Đi bộ không chờ.
+  - Đo 05/12 trên M1–M10 (8 quái tự đi, 4000 tick mỗi bản đồ, `MobSpeedScale` 0,75): trước sửa tới 515 con, bỏ 18, đứng yên 20% số tick
+    đi tìm; sau sửa tới 702 con, bỏ 0, đứng yên 13%. Phần đứng yên còn lại là tick đầu khi bắt đầu chạy và lúc bám thang (vật lý
+    `PlatformBody`).
 - **Thách đấu không thành trận** (hộp VS huỷ: server từ chối, hết giờ chờ): bỏ con đó 10 s, về tìm quái; 3 lần liền (vào được một trận
   thì đếm lại) thì dừng với "Không vào được trận, đã dừng tự động" (chuỗi có trong tick, điều kiện chưa đọc).
 - **Chém trượt** (nhát chém hết mà không trúng con nào, quái vừa đi khỏi tầm; 04/12): về tìm quái, **không** tính là thách đấu hỏng

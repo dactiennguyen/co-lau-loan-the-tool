@@ -457,6 +457,39 @@ namespace Games.Tests.EditMode
         }
 
         [Test]
+        public void Seek_chases_a_mob_walking_away_on_the_same_floor_without_stopping()
+        {
+            PlatformBody body = Stand(Floor(), 200);
+            var keys = new KeyFeed();
+            keys.Down = code =>
+            {
+                body.KeyDown(code);
+                return false;
+            };
+            keys.Up = code => body.KeyUp(code);
+            body.KeyTableCleared = keys.Clear;
+            var mob = MobWalker.AtTile(0, 0, 40, 40, 0, 0);
+            mob.X = 900;
+            mob.Y = (int)(body.Y - mob.Height);
+            var seek = new AutoSeek();
+            AutoSeek.Outcome last = AutoSeek.Outcome.Walking;
+            int stops = 0, t = 0;
+            for (; t < 400 && last != AutoSeek.Outcome.InRange; t++)
+            {
+                last = seek.Tick(body, keys, mob, 1, out int mask);
+                if (last == AutoSeek.Outcome.Lost) break;
+                keys.Stick(last == AutoSeek.Outcome.Walking ? mask : 0);
+                float x = body.X;
+                body.Step();
+                if (t > 1 && last == AutoSeek.Outcome.Walking && body.X == x) stops++;
+                mob.X += 3;
+            }
+            Assert.AreEqual(AutoSeek.Outcome.InRange, last, "quái đi xa vẫn đuổi kịp, không bỏ");
+            Assert.AreEqual(0, stops, "cùng nền thì chạy một mạch, không đứng lại giữa đường");
+            Assert.Less(t, 120);
+        }
+
+        [Test]
         public void Session_reset_stops_map_auto_and_clears_the_potion_flag()
         {
             int released = -1;

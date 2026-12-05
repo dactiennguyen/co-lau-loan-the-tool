@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Controls;
+using Games.Core.Skills;
 using UnityEngine;
 
 namespace Games.UI.Specs
@@ -23,6 +24,21 @@ namespace Games.UI.Specs
         // Enter là nút chém như game gốc: com.tlgdx.twelvelord.sqaa.a(IZZ)I 0x2611b70 đổi mã 66 (ENTER) thành −5, cùng phím ảo của
         // nút chém (docs/app/events/06-map-mobs.md#phím-enter). Không nằm trong Attack vì ô chữ và hộp thoại cũng dùng Enter.
         public static readonly KeyCode[] AttackEnter = { KeyCode.Return, KeyCode.KeypadEnter };
+
+        // docs/app/battle-skills.md#phím-trong-hộp-kỹ-năng
+        /// <summary>Hộp kỹ năng trong trận (<c>com.g.e.sqz.keyDown</c> 0x287d510): ENTER (66) hay SPACE (62) dùng kỹ năng đang chọn
+        /// như chạm lại ô đó; Enter bàn phím số (160) không.</summary>
+        public static readonly KeyCode[] SkillUse = { KeyCode.Return, KeyCode.Space };
+
+        /// <summary>Phím đổi ô chọn trong hộp kỹ năng (<c>com.g.t.sqex.b(int)</c> 0x38c6b14, giả lập): mũi tên, và bàn phím số
+        /// 3 phải, 1 trái, 2 xuống, 5 lên.</summary>
+        public static readonly (KeyCode key, SkillGridMove move)[] SkillMoves =
+        {
+            (KeyCode.RightArrow, SkillGridMove.Right), (KeyCode.Keypad3, SkillGridMove.Right),
+            (KeyCode.LeftArrow, SkillGridMove.Left), (KeyCode.Keypad1, SkillGridMove.Left),
+            (KeyCode.DownArrow, SkillGridMove.Down), (KeyCode.Keypad2, SkillGridMove.Down),
+            (KeyCode.UpArrow, SkillGridMove.Up), (KeyCode.Keypad5, SkillGridMove.Up),
+        };
 
         public const KeyCode Left = KeyCode.LeftArrow, LeftAlt = KeyCode.A;
         public const KeyCode Right = KeyCode.RightArrow, RightAlt = KeyCode.D;

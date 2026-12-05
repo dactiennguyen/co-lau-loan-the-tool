@@ -24,10 +24,8 @@ namespace Games.UI.Screens
         readonly AutoSeek _seek = new AutoSeek();
         long _challengeKey = -1;
         long _afterAt = -1;
-        // Lúc tới tầm chém (đứng chờ AttackDelayMs) và lúc xong việc sau trận (chờ SeekDelayMs); −1: chưa chờ.
-        long _inRangeAt = -1, _doneAt = -1;
-        /// <summary>Con <see cref="_inRangeAt"/> đang đếm cho: đổi con thì đếm lại từ đầu.</summary>
-        long _inRangeKey = -1;
+        // Lúc xong việc sau trận (chờ SeekDelayMs); −1: chưa chờ.
+        long _doneAt = -1;
         readonly HashSet<int> _repaired = new HashSet<int>();
         readonly HashSet<string> _picked = new HashSet<string>();
 
@@ -183,7 +181,7 @@ namespace Games.UI.Screens
             if (Host.PathDriver.Path.Active) Host.PathDriver.Stop(null);
             _seek.Reset();
             _challengeKey = -1;
-            _inRangeAt = _doneAt = -1;
+            _doneAt = -1;
             AutoFarm.Begin(s, MapId, ZoneNow);
             return null;
         }
@@ -194,7 +192,7 @@ namespace Games.UI.Screens
         {
             _seek.Reset();
             _challengeKey = -1;
-            _inRangeAt = _doneAt = _afterAt = -1;
+            _doneAt = _afterAt = -1;
             AutoFarm.Restore(resume, MapId, ZoneNow);
         }
 
@@ -245,7 +243,6 @@ namespace Games.UI.Screens
             Host._keys.Stick(0);
             Host._view?.Body?.DropKeys();
             _seek.Reset();
-            _inRangeAt = -1;
         }
 
         /// <summary>Một tick logic, trước khi nhân vật bước (<c>sqb.a(sqir)</c>).</summary>
@@ -280,28 +277,19 @@ namespace Games.UI.Screens
             if (index < 0)
             {
                 Host._keys.Stick(0);
-                _inRangeAt = -1;
                 return;
             }
             MobWalker w = Host._view.Entities.Mobs[index].Walker;
             AutoSeek.Outcome outcome = _seek.Tick(Host._view.Body, Host._keys, w, key, out int mask);
-            if (outcome != AutoSeek.Outcome.InRange) _inRangeAt = -1;
             switch (outcome)
             {
                 case AutoSeek.Outcome.Walking:
                     Host._keys.Stick(mask);
                     break;
                 case AutoSeek.Outcome.InRange:
-                    // Tới tầm thì đứng AttackDelayMs rồi mới chém; quái đi khỏi tầm trong lúc chờ thì đi tiếp (không tính hỏng).
+                    // Tới tầm là chém ngay (người dùng 05/12: không đứng chờ); chém chưa được thì thử lại tick sau.
                     Host._keys.Stick(0);
-                    if (_inRangeAt < 0 || _inRangeKey != key)
-                    {
-                        _inRangeAt = now;
-                        _inRangeKey = key;
-                    }
-                    if (now - _inRangeAt < FarmLoop.AttackDelayMs) break;
                     if (!Host._view.Attack()) break;
-                    _inRangeAt = -1;
                     _challengeKey = key;
                     AutoFarm.Phase = AutoFarmPhase.Challenging;
                     break;

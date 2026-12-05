@@ -78,7 +78,45 @@ namespace Games.UI.Screens
             focus.transform.SetAsLastSibling();
             if (learned.Count > 0) Select(0);
             else focus.enabled = false;
+            SkillDialogKeys keys = go.AddComponent<SkillDialogKeys>();
+            keys.Move = move =>
+            {
+                int next = SkillGrid.Neighbour(selected, learned.Count, move);
+                if (next >= 0) Select(next);
+            };
+            keys.Use = () =>
+            {
+                if (selected < 0) return;
+                int id = learned[selected];
+                Press(true, player.Mana >= BattleSkillSpec.Cost(id), () => Select(selected), () => use?.Invoke(id), () => UnityEngine.Object.Destroy(go));
+            };
             return go;
+        }
+
+        // docs/app/battle-skills.md#phím-trong-hộp-kỹ-năng
+        /// <summary>Phím của hộp kỹ năng như <c>com.g.e.sqz.keyDown</c>: mũi tên đổi ô chọn, Enter hay Space dùng kỹ năng đang chọn.
+        /// Không nhận khi đang gõ ô chữ.</summary>
+        sealed class SkillDialogKeys : MonoBehaviour
+        {
+            public Action<SkillGridMove> Move;
+            public Action Use;
+
+            void Update()
+            {
+                if (Games.Controls.GameInput.Typing) return;
+                foreach ((KeyCode key, SkillGridMove move) in GameInputSpec.SkillMoves)
+                    if (Input.GetKeyDown(key))
+                    {
+                        Move?.Invoke(move);
+                        return;
+                    }
+                foreach (KeyCode key in GameInputSpec.SkillUse)
+                    if (Input.GetKeyDown(key))
+                    {
+                        Use?.Invoke();
+                        return;
+                    }
+            }
         }
 
         // docs/app/checklist/05-skill-select-logic.md#đối-chiếu-codex-bước-3

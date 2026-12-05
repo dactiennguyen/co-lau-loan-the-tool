@@ -629,6 +629,24 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
 
 <a id="tab-kỹ-năng-còn-mở"></a>
 
+<a id="phím-trong-hộp-kỹ-năng"></a>
+### Phím trong hộp kỹ năng (REA 05/12)
+
+Hộp `com.g.e.sqv` gắn InputListener `com.g.e.sqz` (`keyDown` 0x287d510; dựng hộp `sqv.a1` 0x287f5e8 gọi `addListener`). Bản 1.1.2,
+JNI trace (`scripts/jni/trace.sh`) + r2 + giả lập `jni/emu` [Đo code + giả lập]:
+
+1. Đổi mã phím bằng `com.g.t.sqex.b(int)` 0x38c6b14 (giả lập): → 0, ← 1, ↓ 2, ↑ 3; bàn phím số 3 → 0, 1 → 1, 2 → 2, 5 → 3; phím khác −1.
+2. Hướng ≥ 0: lấy ô kế bên `sqex.c(sqv.c)[hướng]` (0x38c6d48, mảng [phải, trái, xuống, lên]); −1 thì thôi (`tbnz` 0x287e364), không thì
+   `sqv.c` = ô mới, `sqex.a(int)` đặt viền chọn, `sqv.d()` (= `d7`) đổi chữ tên / nội lực / mô tả.
+3. Hướng −1: mã 66 (ENTER) hay 62 (SPACE) → `sqv.c(sqv)` = `sqv.e()` (`e8`), **dùng kỹ năng đang chọn**, cùng hàm với chạm lại ô đang
+   chọn (thiếu nội lực thì thôi, C10). Mã khác trả false. Enter bàn phím số (160) không được nhận.
+
+Bảng ô kế bên (`sqex.a(sqon[])` 0x38c04b0 dựng bảng `l`, giả lập với 9, 7, 4 kỹ năng): lưới `min(5, số kỹ năng)` cột; phải = ô sau, trái =
+ô trước trong danh sách (sang được hàng kế: ô 4 → phải là 5), xuống/lên = ± số cột; ra ngoài danh sách là −1.
+
+Remake: `Core/Skills/SkillGrid.cs` (bảng ô kế bên, test `SkillGridTests` theo đúng bảng giả lập), `SkillDialog.SkillDialogKeys` (phím
+`GameInputSpec.SkillUse` / `SkillMoves`); không nhận khi đang gõ ô chữ. Chưa đọc: màn trận có phím mở hộp kỹ năng không, ESC trong hộp.
+
 ## Tab Kỹ năng, Tự động và máy chủ giả (sửa bước 4, 01/12)
 
 Theo [checklist 05](checklist/05-skill-select-logic.md#sửa-bước-4).
