@@ -1020,7 +1020,7 @@
   "name": "Streamer",
   "type": "7 Danh hiệu",
   "deprecated": false,
-  "meaning": "Danh hiệu cho streamer của game (colauloanthe.vn). Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
+  "meaning": "Danh hiệu cho streamer của Anh Hùng Loạn Thế. Danh hiệu là đồ đeo ô Danh hiệu, hiện hình động trên tên nhân vật ở bản đồ (ai cũng thấy; trên dòng tên sứ quân). Đeo/tháo ở hành trang (Trang bị / Cởi ra) hoặc Sổ danh hiệu (Menu → Danh hiệu, nút Đeo/Tháo).",
   "obtain": "Chương trình streamer (theo mô tả).",
   "system": "danh hiệu",
   "effect": {
