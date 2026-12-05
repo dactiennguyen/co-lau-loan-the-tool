@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
 using Games.Core.Character;
+using Games.Core.Items;
 using Games.Core.Net;
 using Games.Core.Players;
 
@@ -22,6 +23,16 @@ namespace Games.Core.Social
         Spam = 1,
         Insult = 2,
         Scam = 3,
+    }
+
+    /// <summary>
+    /// Xem thông tin mở từ đâu (byte cuối PlayerInfo C2S 230). Game gốc: menu người chơi gửi <c>c2s/9</c> theo tên, chỉ người đang
+    /// online; dòng Bảng xếp hạng gửi <c>c2s/1255</c> theo mã, xem được cả người offline (game-server/docs/rules/social.md#xem-thông-tin).
+    /// </summary>
+    public enum InfoFrom
+    {
+        Map = 0,
+        Ranking = 1,
     }
 
     /// <summary>Một người trong danh sách chặn chat.</summary>
@@ -70,6 +81,8 @@ namespace Games.Core.Social
         public List<ItemRow> Equipment = new List<ItemRow>();
         /// <summary>Độ bền của món đang mặc có độ bền tối đa > 0 (ô như <see cref="Equipment"/>, chỗ luôn <see cref="DurabilityRow.Worn"/>).</summary>
         public List<DurabilityRow> Durability = new List<DurabilityRow>();
+        /// <summary>Thưởng đúng hệ, bộ cùng hệ của món đang mặc có dòng nào đó, tính theo người được xem (ô như <see cref="Equipment"/>).</summary>
+        public List<GearBonusRow> Bonus = new List<GearBonusRow>();
 
         /// <summary>Tiềm năng tổng (gốc + đồ) của ô <paramref name="server"/> theo thứ tự server.</summary>
         public uint Total(int server) => Base[server] + Gear[server];
@@ -81,22 +94,24 @@ namespace Games.Core.Social
     /// </summary>
     public static class SocialMessages
     {
-        /// <summary>PlayerInfo (C2S 230): <c>u64 mã nhân vật</c>.</summary>
-        public static byte[] PlayerInfoRequest(ulong id) => new PacketWriter().U64(id).ToArray();
+        /// <summary>PlayerInfo (C2S 230): <c>u64 mã nhân vật, u8 nguồn</c> (<see cref="InfoFrom"/>).</summary>
+        public static byte[] PlayerInfoRequest(ulong id, InfoFrom from) => new PacketWriter().U64(id).U8((int)from).ToArray();
 
-        public static ulong PlayerInfoRequest(byte[] payload)
+        public static (ulong id, InfoFrom from) PlayerInfoRequest(byte[] payload)
         {
             var r = new PacketReader(payload);
             ulong id = r.U64();
+            var from = (InfoFrom)r.U8();
             r.End();
-            return id;
+            return (id, from);
         }
 
         /// <summary>
         /// PlayerInfo (S2C 230): <c>u64 mã, u8 có</c>; có = 1 thì nhân vật (<c>str tên, u8 hệ, u16 cấp, 6 × u8 ngoại hình</c>),
         /// <c>u32 máu, u32 máu tối đa, u64 kinh nghiệm, u64 kinh nghiệm lên cấp, 4 × u32 tiềm năng gốc, 4 × u32 phần đồ cộng,
         /// u32 tấn công, u32 phòng thủ, u32 chính xác, u32 né tránh, u32 chí mạng</c>, đuôi đồ như PlayerLook, đồ đang mặc như
-        /// Equipment, rồi <c>u8 n, n × {u8 ô, u32 độ bền, u32 độ bền tối đa}</c> (từ giao thức 6).
+        /// Equipment, rồi <c>u8 n, n × {u8 ô, u32 độ bền, u32 độ bền tối đa}</c>, rồi <c>u8 n, n ×</c> GearBonus của đồ đang mặc
+        /// (từ giao thức 6).
         /// </summary>
         public static PlayerSheet PlayerInfo(byte[] payload)
         {
@@ -120,6 +135,8 @@ namespace Games.Core.Social
                 s.Equipment = CharacterMessages.ReadEquipment(r);
                 int n = r.U8();
                 for (int i = 0; i < n; i++) s.Durability.Add(new DurabilityRow(DurabilityRow.Worn, r.U8(), r.U32(), r.U32()));
+                n = r.U8();
+                for (int i = 0; i < n; i++) s.Bonus.Add(CharacterMessages.ReadGearBonus(r));
             }
             r.End();
             return s;
@@ -136,6 +153,8 @@ namespace Games.Core.Social
             PlayerMessages.WriteLook(w, s.Look);
             CharacterMessages.WriteEquipment(w, s.Equipment).U8(s.Durability.Count);
             foreach (DurabilityRow d in s.Durability) w.U8(d.Slot).U32(d.Current).U32(d.Max);
+            w.U8(s.Bonus.Count);
+            foreach (GearBonusRow b in s.Bonus) CharacterMessages.WriteGearBonus(w, b);
             return w.ToArray();
         }
 

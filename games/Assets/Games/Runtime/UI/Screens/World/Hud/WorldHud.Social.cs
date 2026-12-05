@@ -14,7 +14,7 @@ namespace Games.UI.Screens
     /// </summary>
     public interface ISocialHandler
     {
-        string RequestInfo(long id);
+        string RequestInfo(long id, InfoFrom from);
         string Block(long id, string name);
         string Unblock(long id);
         string Report(long id, string name, ReportReason reason);
@@ -144,7 +144,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Hộp Thông tin vừa mở: xin bảng (Online). Trả câu lỗi khi không gửi được.</summary>
-        internal string RequestPlayerSheet(long id) => SocialHandler != null ? SocialHandler.RequestInfo(id) : NotConnected;
+        internal string RequestPlayerSheet(long id, InfoFrom from) => SocialHandler != null ? SocialHandler.RequestInfo(id, from) : NotConnected;
 
         /// <summary>Gói PlayerInfo: vẽ bảng Thông tin đang chờ người <paramref name="id"/>; <paramref name="sheet"/> null là không có người đó.</summary>
         public void ShowPlayerSheet(long id, SocialState.PlayerSheet sheet) => _windows.PlayerInfoArrived(id, sheet);

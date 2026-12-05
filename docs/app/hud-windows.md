@@ -1172,6 +1172,28 @@ cùng luật (bỏ dấu, giá mỗi cái).
 
 Ảnh có thanh cuộn dọc bên phải danh sách: remake vẽ bằng `HudWindows.VBar` (`scroll_track_v` / `scroll_knob_v`, rà 03/12).
 
+#### Chạm dòng BXH
+
+Đo trên máy 05/12 (Frida `com.g.h.sqbe` / `com.mh.p.sqq`, tap thử, `captures/bxh-info-0512/`) [Đo]:
+
+- Chạm dòng người chơi mở popup `sqbe` hai nút **Xem thông tin**, **Kết bạn**; dòng được chạm đổi nền vàng tới khi popup đóng.
+- Tab Sứ quân (1), 12 châu (2), dòng của mình (trong danh sách hay dòng vàng dưới cùng): không mở gì.
+- Nền rộng 200, cao 26 + 50 × 2 = 126, x = tâm cột "Tên nhân vật" − 100 (stage 1068: luôn 400).
+- Mũi nhọn lên: đỉnh nền = đáy dòng + 12,8 (dòng 1: 212,8; bước 44 theo dòng).
+- Nền tràn đáy khung danh sách (`panel_list`, stage 430): popup lên trên dòng, mũi nhọn xuống (lật dọc), đáy nền = đỉnh dòng − 12,8.
+  Đo được: dòng 3 → 300,8 lên; dòng 4 → 153,2 xuống; dòng 5 → 197,2 xuống; cuộn 28 rồi dòng 4 → 125,2 xuống.
+- Xem thông tin gửi **`c2s/1255 i32 id`** (không phải `c2s/9` của menu bản đồ) và nhận `s2c/9` cả khi người đó offline (bot 05/12:
+  13/13 dòng có trả lời, 5 người offline). Menu bản đồ (`c2s/9 tên 0x6b −1`) thì offline trả "Người chơi hiện tại không online".
+- Đóng bảng Thông tin mở từ BXH thì về lại BXH.
+
+Bản làm lại: `RankingWindow.TapRow`, `Core/Ranking/RankingMenu.cs` (luật mở, nút, cấp cho Kết bạn), `PlayerMenuPopup.ForRow` (chỗ đặt,
+lật), `PlayerMenuPopup.StageRect` (toạ độ dòng sau khi cuộn, tính trong khung BXH); khung BXH neo giữa màn nên popup dựng trong bản chép
+neo của khung (`frame` của `PlayerMenuPopup`), bám khung cả khi màn đổi cỡ. Mock `hud-ranking-tap-0`, `hud-ranking-tap-3` (ngang: dòng 4
+lật lên, đáy nền ≈ 280 như máy; dọc: danh sách dài hơn nên vẫn ở dưới). Xem thông tin gửi PlayerInfo 230 với nguồn 1 (BXH), server
+trả cả người offline ([social.md](../../game-server/docs/rules/social.md#xem-thông-tin)); nút đóng của bảng mở lại BXH ở tab đang xem
+(chỗ cuộn về đầu). Client chưa có mã nhân vật của mình nên dòng của mình nhận bằng tên. Dòng remake cao 38 từ y 161 (đáy 199), máy đáy
+200: popup remake cao hơn máy 1.
+
 ### Cẩm nang
 
 `com.g.e.sqbw` (lớp 1048), danh sách `com.g.i.sqh`, nội dung `com.g.i.sqd`, dữ liệu `offline/cam-nang.json` (`com.g.i.sqa.f4317a`; bản CDN chép vào `Resources/CamNang.json`, 6 tab, 30 mục) [Đo-bin]. Bố cục Java (hàm dựng `sqbw`, màn ngang `sqo.g` false): toàn stage W × H (`sqo.f()`, `sqo.g()`), lề an toàn trái P = `squ.b()`; danh sách rộng min(330, ⌊0,42 × (W − P − 24)⌋), nội dung rộng (W − P − 24) − danh sách − 8, cách nhau 8, hai cột cao H − 100, cột trái ở x P + 12 (hàng dưới `padLeft(P)` rồi `pad(12)`); `sqd` nhận bề rộng nội dung − 58 [Đo-bin Java]. Ảnh p20 khớp: panel trái 12…342, panel phải 351…1056, cả hai từ y 86 tới y 485 [Đo-bin + Đo ảnh]. Theo Java, hai cột bắt đầu ở 86 = 2 + 40 (hàng tiêu đề) + 32 (hàng tab) + 12 (pad), khi rỗng ô `draw-detail-bg` ở (12, 54, W − 24, H − 68); remake vẫn đặt khung nền cột ở 84 vì ảnh nền cột (Còn mở) có mép trong 2 đơn vị, đặt ở 86 thì mép thấy ở 88 thay vì 86 của p20 (mock 02/12). Bảo Điển (`com.g.e.sqr`) dựng hàng tiêu đề y hệt: tấm 240 × 40 ở (414, 0), remake `HudBaoDienSpec.PlateRect` [Đo-bin Java].

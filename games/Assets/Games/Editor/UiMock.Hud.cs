@@ -104,6 +104,13 @@ namespace Games.EditorTools
                 part = null;
             }
             if (part != null && part.StartsWith("welfare-net")) part = MockWelfareNet(hud, part);
+            // docs/app/hud-windows.md#chạm-dòng-bxh: hud-ranking-tap-<dòng> chạm dòng đó (dòng 0 popup dưới, dòng 3 lật lên).
+            int rankTap = -1;
+            if (part != null && part.StartsWith("ranking-tap-") && int.TryParse(part.Substring("ranking-tap-".Length), out int tapRow))
+            {
+                rankTap = tapRow;
+                part = "ranking";
+            }
             string duel = part != null && part.StartsWith("duel-") ? part : null;
             if (duel != null) part = null;
             string lucky = part != null && part.StartsWith("events-") ? part : null;
@@ -123,6 +130,8 @@ namespace Games.EditorTools
             }
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
             if (guideTopic != null) ClickDeep(FindDeep(screen.Root, "Topics"), guideTopic);
+            // Tìm trong cửa sổ đang mở: gốc BXH của màn mock trước có thể chưa huỷ xong (Destroy cuối khung).
+            if (rankTap >= 0) ClickDeep(FindDeep(hud.Windows.CurrentRoot, "Rows"), "Row " + rankTap);
             // docs/app/auto-power-saver.md#cài-đặt: cuộn xuống mục TREO MÁY.
             if (settingsIdle) FindDeep(screen.Root, "Settings").GetComponentInChildren<UnityEngine.UI.ScrollRect>().verticalNormalizedPosition = 0.08f;
             if (lucky != null) LuckyAt(hud, lucky);
@@ -145,7 +154,7 @@ namespace Games.EditorTools
         public static readonly string[] HudExtraScreens =
         {
             "hud-world", "hud-chat-near", "hud-community", "hud-market", "hud-market-sell", "hud-market-selling", "hud-ranking",
-            "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-2", "hud-guide-3", "hud-guide-3-1", "hud-guide-4", "hud-welfare-online", "hud-welfare-thanks",
+            "hud-ranking-tap-0", "hud-ranking-tap-3", "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-2", "hud-guide-3", "hud-guide-3-1", "hud-guide-4", "hud-welfare-online", "hud-welfare-thanks",
             "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
             "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
             "hud-welfare-net", "hud-welfare-net-checked", "hud-welfare-net-calendar", "hud-welfare-net-online", "hud-welfare-net-loading",

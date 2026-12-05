@@ -104,12 +104,13 @@ namespace Games.UI.Specs
             public const float BarSlot = BarW + 44, IconDx = 8, BarDx = 34;
         }
 
-        // docs/app/player-menu-ui.md#bảng-chỉ-số-sqax: theo rộng W của sqax (thẻ (W − 6) / 2, cột phải ở W − thẻ).
+        // docs/app/player-menu-ui.md#bảng-chỉ-số-sqax: theo rộng W của sqax (thẻ (W − 6) / 2, cột phải ở W − thẻ). Người khác: không
+        // dấu cộng, không số điểm cạnh "ĐIỂM TIỀM NĂNG", số của thẻ căn phải cách mép thẻ 8 [Đo ảnh 05/12].
         public static class Stats
         {
             public const float LineH = 20, TitleSize = 16, TextSize = 16;
             public const float CardTop = 25, CardStep = 45, CardH = 40, CardGap = 6;
-            public const float NameDx = 5, TextDy = 10, ValueInset = 39, PlusInset = 29, PlusDy = 8, PlusSize = 24, RowValueInset = 10;
+            public const float NameDx = 5, TextDy = 10, OtherValueInset = 8, RowValueInset = 10;
             public const float LineTop = 119, StatsTop = 125, RowTop = 150, RowStep = 20, NameW = 160, ValueW = 100;
         }
     }

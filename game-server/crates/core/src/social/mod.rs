@@ -37,6 +37,36 @@ impl BlockOp {
     }
 }
 
+/// Xem thông tin mở từ đâu (byte cuối gói PlayerInfo). Game gốc dùng hai gói: menu người chơi gửi `c2s/9` theo tên (người
+/// offline: "Người chơi hiện tại không online"), dòng Bảng xếp hạng gửi `c2s/1255` theo mã và xem được cả người offline
+/// (đo 05/12, `docs/rules/social.md#xem-thông-tin`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InfoFrom {
+    /// Menu người chơi trên bản đồ: chỉ người đang trong game.
+    Map = 0,
+    /// Dòng Bảng xếp hạng: cả người không trong game.
+    Ranking = 1,
+}
+
+impl InfoFrom {
+    pub fn from_code(v: u8) -> Option<Self> {
+        match v {
+            0 => Some(Self::Map),
+            1 => Some(Self::Ranking),
+            _ => None,
+        }
+    }
+
+    pub fn code(self) -> u8 {
+        self as u8
+    }
+
+    /// Người không trong game vẫn xem được.
+    pub fn allows_offline(self) -> bool {
+        self == Self::Ranking
+    }
+}
+
 /// Lý do báo cáo, mã gửi đi theo `com.g.d.sql` (clinit 0x293f994): hộp xếp Spam, Xúc phạm, Lừa đảo, Khác.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReportReason {

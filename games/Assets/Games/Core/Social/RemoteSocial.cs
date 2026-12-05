@@ -71,7 +71,7 @@ namespace Games.Core.Social
         }
 
         /// <summary>Xin bảng thông tin (như <c>c2s/9</c> byte 0x6b).</summary>
-        public bool RequestInfo(ulong id) => _send(Opcodes.C2S.PlayerInfo, SocialMessages.PlayerInfoRequest(id));
+        public bool RequestInfo(ulong id, InfoFrom from = InfoFrom.Map) => _send(Opcodes.C2S.PlayerInfo, SocialMessages.PlayerInfoRequest(id, from));
 
         /// <summary>Chặn chat (<c>sqh.a(I,String)</c>): thêm vào danh sách cục bộ, báo người vừa vào, rồi gửi.</summary>
         public bool Block(ulong id, string name)

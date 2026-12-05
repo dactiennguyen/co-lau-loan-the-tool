@@ -243,11 +243,39 @@ namespace Games.Core.Character
                 b.ActiveNeed = active && need > 0 ? need : 0;
                 return b;
             }
+            ReadTiers(r, b);
+            r.End();
+            return b;
+        }
+
+        /// <summary>Một GearBonus đủ bậc giữa gói (đuôi của PlayerInfo S2C 230: thưởng đồ người được xem đang mặc).</summary>
+        public static GearBonusRow ReadGearBonus(PacketReader r)
+        {
+            var b = new GearBonusRow { Place = r.U8(), Slot = r.U8(), Element = r.U8(), MatchPercent = r.U16(), MatchActive = r.U8() == 1 };
+            r.U8();
+            r.U16();
+            r.U16();
+            r.U8();
+            r.U8();
+            ReadTiers(r, b);
+            return b;
+        }
+
+        static void ReadTiers(PacketReader r, GearBonusRow b)
+        {
             int n = r.U8();
             for (int i = 0; i < n; i++) b.Tiers.Add(new GearSetTier(r.U8(), r.U16(), r.U16(), r.U8()));
             b.ActiveNeed = r.U8();
-            r.End();
-            return b;
+        }
+
+        /// <summary>Ghi <paramref name="b"/> theo bố cục GearBonus (bậc thấp nhất là bậc đầu; test, giả server).</summary>
+        public static PacketWriter WriteGearBonus(PacketWriter w, GearBonusRow b)
+        {
+            GearSetTier low = b.Tiers.Count > 0 ? b.Tiers[0] : default;
+            w.U8(b.Place).U8(b.Slot).U8(b.Element).U16(b.MatchPercent).U8(b.MatchActive ? 1 : 0)
+                .U8(low.Need).U16(low.Attack).U16(low.Hp).U8(low.Count).U8(b.ActiveNeed > 0 ? 1 : 0).U8(b.Tiers.Count);
+            foreach (GearSetTier t in b.Tiers) w.U8(t.Need).U16(t.Attack).U16(t.Hp).U8(t.Count);
+            return w.U8(b.ActiveNeed);
         }
     }
 }

@@ -320,7 +320,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 
 | Opcode | Tên | Dữ liệu |
 |---|---|---|
-| 1 | Hello | `u16 phiên bản giao thức` (= 6; 2 từ khi NpcSay có nút, 3 từ khi bản ghi món có chỉ số món, 4 từ khi cổng trong Map có hình, 5 từ khi có Khiêu chiến ở Đấu Trường, Xem thông tin, Chặn chat, Báo cáo 230–232, 6 từ khi có Xem trận ở Đấu Trường và PlayerInfo có độ bền đồ đang mặc). Phải là gói đầu tiên. Client cũ hơn: Error "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 6)" |
+| 1 | Hello | `u16 phiên bản giao thức` (= 6; 2 từ khi NpcSay có nút, 3 từ khi bản ghi món có chỉ số món, 4 từ khi cổng trong Map có hình, 5 từ khi có Khiêu chiến ở Đấu Trường, Xem thông tin, Chặn chat, Báo cáo 230–232, 6 từ khi có Xem trận ở Đấu Trường, PlayerInfo có byte nguồn, độ bền và thưởng đồ đang mặc). Phải là gói đầu tiên. Client cũ hơn: Error "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 6)" |
 | 2 | Register | `str tên đăng nhập, str mật khẩu, str nhập lại, str họ và tên, str ngày sinh (yyyy-MM-dd), str email (chỉ Gmail)` |
 | 3 | Login | `str tên đăng nhập, str mật khẩu` |
 | 4 | Ping | `u32 số bất kỳ` |
@@ -402,7 +402,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 222 | WatchList | cửa sổ "Trận đang diễn ra" (như `c2s/1269 08` / `09`): `u8 lệnh`, 0 làm mới (trả WatchList mở = 0), 1 đóng (thôi nhận WatchMatch). Cửa sổ mở bằng dòng "Danh sách trận đấu" của Lôi Đài Quan. Xem [Xem trận](docs/rules/arena.md#xem-trận) |
 | 223 | WatchStart | xem một trận khiêu chiến cho xem (như `c2s/49 (tên, 1)`): `u64 mã trận`. Phải đứng ở Đấu Trường, không đánh, không xem trận khác. Được: WatchStart; không: Notice ("Chỉ xem trận được trong Đấu Trường", "Trận đấu đã kết thúc", "Đang trong trận") |
 | 224 | WatchLeave | thôi xem (như `c2s/49 (tên mình, 0)`): rỗng, không trả gì. Flee lúc đang xem cũng là thôi xem |
-| 230 | PlayerInfo | `u64 mã nhân vật`: bảng "Thông tin" của người khác (như `c2s/9` byte 0x6b). Luôn trả PlayerInfo. Dùng được trong trận. Xem [Người chơi khác](docs/rules/social.md) |
+| 230 | PlayerInfo | `u64 mã nhân vật, u8 nguồn` (0 menu người chơi trên bản đồ: chỉ người đang trong game, như `c2s/9` byte 0x6b; 1 dòng Bảng xếp hạng: cả người đã thoát, như `c2s/1255`): bảng "Thông tin" của người khác. Luôn trả PlayerInfo. Dùng được trong trận. Xem [Người chơi khác](docs/rules/social.md) |
 | 231 | ChatBlock | `u8 lệnh` (0 danh sách, 1 chặn, 2 bỏ chặn), lệnh 1, 2 thêm `u64 mã nhân vật` (như `c2s/1284`). Luôn trả ChatBlocks; chặn lại, bỏ chặn người chưa chặn không lỗi. Dùng được trong trận |
 | 232 | Report | `u64 mã nhân vật, u8 lý do` (0 Khác, 1 Spam, 2 Xúc phạm, 3 Lừa đảo; như `c2s/1285`). Được thì người đó vào danh sách chặn (không gửi ChatBlocks). Luôn trả ReportResult. Dùng được trong trận |
 
@@ -500,7 +500,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 223 | WatchList | danh sách trận đang đánh có "Cho xem" (như `s2c/1269` loại `0x67`): `u8 mở cửa sổ, u16 n`, n × trận `u64 mã, u64 mã người mời, str tên, u16 cấp, u64 mã người được mời, str tên, u16 cấp, u32 giây đã đánh, u16 số người xem, u8 không dùng kỹ năng` |
 | 224 | WatchMatch | gửi người đang mở cửa sổ và còn ở Đấu Trường: `u8 loại`, 0 thêm hay đổi + một trận (trận mở, số người xem đổi), 1 bỏ + `u64 mã trận` (trận hết) |
 | 225 | WatchStart | bắt đầu xem: `u64 mã trận`, người mời rồi người được mời như hai người của Players, `u8 không dùng kỹ năng, u32 giây đã đánh, u8 giây còn lại của lượt`, rồi đúng bố cục BattleStart nhìn từ phía người mời (kiểu trận 9). Sau đó mọi gói trận của người mời; hết trận: BattleEnd 1 nếu người mời thắng, 0 nếu thua, 0 EXP, 0 Xu |
-| 230 | PlayerInfo | `u64 mã, u8 có`; 0: người đó không trong game, hết gói. 1: `str tên, u8 hệ, u16 cấp, 6 × u8 ngoại hình, u32 máu, u32 máu tối đa, u64 kinh nghiệm, u64 kinh nghiệm lên cấp, 4 × u32 tiềm năng gốc, 4 × u32 phần đồ cộng` (Cường Lực, Thân Pháp, Nội Lực, Thể Lực), `u32 tấn công, u32 phòng thủ, u32 chính xác, u32 né tránh, u32 chí mạng`, đuôi đồ của bản ghi người chơi trong Players (50), đồ đang mặc như Equipment, rồi `u8 n, n × {u8 ô, u32 độ bền, u32 độ bền tối đa}` của món đang mặc có độ bền tối đa > 0 (từ giao thức 6) |
+| 230 | PlayerInfo | `u64 mã, u8 có`; 0: người đó không trong game, hết gói. 1: `str tên, u8 hệ, u16 cấp, 6 × u8 ngoại hình, u32 máu, u32 máu tối đa, u64 kinh nghiệm, u64 kinh nghiệm lên cấp, 4 × u32 tiềm năng gốc, 4 × u32 phần đồ cộng` (Cường Lực, Thân Pháp, Nội Lực, Thể Lực), `u32 tấn công, u32 phòng thủ, u32 chính xác, u32 né tránh, u32 chí mạng`, đuôi đồ của bản ghi người chơi trong Players (50), đồ đang mặc như Equipment, rồi `u8 n, n × {u8 ô, u32 độ bền, u32 độ bền tối đa}` của món đang mặc có độ bền tối đa > 0, rồi `u8 n, n ×` bố cục GearBonus (152, nơi 0) của món đang mặc có dòng đúng hệ hay bộ cùng hệ, tính theo người được xem (cả hai từ giao thức 6) |
 | 231 | ChatBlocks | `u8 lệnh (dội lại), u8 kết quả (0 được), str lời (rỗng khi được), u16 n, n × {u64 mã, str tên}`: cả danh sách chặn sau lệnh, theo tên |
 | 232 | ReportResult | `u8 kết quả (0 được), str lời (rỗng khi được)` |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |

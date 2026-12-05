@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Games.Core.Auth;
 using Games.Core.Common;
 using Games.Core.Items;
+using Games.Core.Social;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -87,11 +88,14 @@ namespace Games.UI.Screens
             return new Rect(box.x, box.y, w, PortraitSpec.H);
         }
 
-        public void Open(long id, string name)
+        /// <param name="from">Mở từ menu người chơi trên bản đồ hay từ dòng Bảng xếp hạng (xem được cả người offline).</param>
+        /// <param name="back">Nút đóng của bảng gọi sau khi đóng (mở từ BXH: về lại BXH như game gốc); null: chỉ đóng.</param>
+        public void Open(long id, string name, InfoFrom from = InfoFrom.Map, System.Action back = null)
         {
             _geo = Layout(StageSize.Current());
             // Dialog đóng cửa sổ đang mở trước (OnHide xoá trạng thái), nên ghi người đang chờ sau đó.
             _frame = Dialog(Name, L.T("social.info.title"), _geo.Box);
+            if (back != null) AfterCloseButton(_frame, back);
             _id = id;
             _loading = true;
             Panel(_frame, "Left", _geo.Left);
@@ -106,7 +110,7 @@ namespace Games.UI.Screens
             {
                 if (frame == _frame) TimedOut(); // hẹn giờ của bảng cũ (mở lại khi chưa xoá xong) không tính
             };
-            string error = Hud.RequestPlayerSheet(id);
+            string error = Hud.RequestPlayerSheet(id, from);
             if (error.Length > 0) Fail();
         }
 
@@ -180,7 +184,7 @@ namespace Games.UI.Screens
                 return;
             }
             EmptySlot(col, "Equip " + kind, x, y, SheetSpec.SlotSize);
-            ItemSlot(col, "Worn " + kind, it, x, y, SheetSpec.SlotSize, () => Host.ItemInfo(it, -1, -1, null, null, s));
+            ItemSlot(col, "Worn " + kind, it, x, y, SheetSpec.SlotSize, () => Host.ItemInfo(it, -1, -1, null, s.BonusOf(kind), s));
         }
 
         static void Bar(RectTransform col, InfoGeo g, string name, string iconKey, Vector2 iconSize, string fillKey, float top, float ratio, string text)
@@ -204,8 +208,6 @@ namespace Games.UI.Screens
             RectTransform p = UiKit.Node(f, "Stats", x0, y0, w, pane.height - 2 * InfoSpec.PaneInset);
             float cardW = (w - StatsSpec.CardGap) / 2;
             UiKit.Txt(p, "PotentialTitle", L.T("self.stats.potential_title"), TextStyle.Body(StatsSpec.TitleSize, Ink, TextAnchor.MiddleLeft), 0, 0, w, StatsSpec.LineH);
-            // Điểm tiềm năng chưa cộng của người khác: server không gửi (game gốc gửi 0, [Đo CS1]).
-            UiKit.Txt(p, "Potential", "0", TextStyle.Body(StatsSpec.TitleSize, Ink, TextAnchor.MiddleRight), 0, 0, w, StatsSpec.LineH);
             IReadOnlyList<string> attrs = AttributeSpec.Names;
             for (int i = 0; i < attrs.Count; i++)
             {
@@ -213,11 +215,9 @@ namespace Games.UI.Screens
                 Card(p, attrs[i], HudCommonSpec.RowCard, x, y, cardW, StatsSpec.CardH);
                 UiKit.Txt(p, attrs[i] + " Name", attrs[i], TextStyle.Body(StatsSpec.TextSize, AttributeRules.IsMain(s.Look.element, i) ? GdxRed : Color.black, TextAnchor.MiddleLeft),
                     x + StatsSpec.NameDx, y + StatsSpec.TextDy, StatsSpec.NameW, StatsSpec.LineH);
+                // Người khác: không có dấu cộng, số sát mép phải thẻ (docs/app/player-menu-ui.md#bảng-chỉ-số-sqax).
                 UiKit.Txt(p, attrs[i] + " Value", s.Base[i].ToString(), TextStyle.Body(StatsSpec.TextSize, Color.black, TextAnchor.MiddleRight),
-                    x + cardW - StatsSpec.ValueInset - StatsSpec.ValueW, y + StatsSpec.TextDy, StatsSpec.ValueW, StatsSpec.LineH);
-                // sqax vẽ dấu cộng cả khi xem người khác; không bấm được.
-                UiKit.Img(p, attrs[i] + " Plus", HudCommonSpec.IconPlus, x + cardW - StatsSpec.PlusInset, y + StatsSpec.PlusDy, StatsSpec.PlusSize,
-                    StatsSpec.PlusSize).raycastTarget = false;
+                    x + cardW - StatsSpec.OtherValueInset - StatsSpec.ValueW, y + StatsSpec.TextDy, StatsSpec.ValueW, StatsSpec.LineH);
             }
             UiKit.Img(p, "Line1", SelfSpec.Stats.Line, 0, StatsSpec.LineTop, w, 1);
             UiKit.Txt(p, "StatsTitle", L.T("self.stats.title"), TextStyle.Body(StatsSpec.TitleSize, Ink, TextAnchor.MiddleLeft), 0, StatsSpec.StatsTop, w, StatsSpec.LineH);

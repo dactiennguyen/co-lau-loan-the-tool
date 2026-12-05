@@ -126,7 +126,9 @@ namespace Games.Tests
             PlayerSheet got = null;
             social.InfoReceived += s => got = s;
             Assert.IsTrue(social.RequestInfo(7));
-            Assert.AreEqual((Opcodes.C2S.PlayerInfo, 7UL), (sent[0].op, SocialMessages.PlayerInfoRequest(sent[0].payload)));
+            Assert.AreEqual((Opcodes.C2S.PlayerInfo, (7UL, InfoFrom.Map)), (sent[0].op, SocialMessages.PlayerInfoRequest(sent[0].payload)));
+            Assert.IsTrue(social.RequestInfo(8, InfoFrom.Ranking));
+            Assert.AreEqual((8UL, InfoFrom.Ranking), SocialMessages.PlayerInfoRequest(sent[1].payload));
             router.Dispatch(new Frame(Opcodes.S2C.PlayerInfo, SocialMessages.PlayerInfo(new PlayerSheet { Id = 7 })));
             Assert.AreEqual((7UL, false), (got.Id, got.Found));
             social.Block(7, "Tiểu Long");

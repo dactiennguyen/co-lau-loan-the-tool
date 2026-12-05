@@ -874,6 +874,12 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             social_client::player_info(other.id),
         ),
         (
+            "c2s",
+            "PlayerInfo(ranking)",
+            c2s::PLAYER_INFO,
+            social_client::player_info_from(other.id, game_core::social::InfoFrom::Ranking),
+        ),
+        (
             "s2c",
             "PlayerInfo",
             s2c::PLAYER_INFO,

@@ -1,9 +1,11 @@
 //! Gói Xem thông tin, Chặn chat, Báo cáo (README.md, bảng giao thức; `docs/rules/social.md`; như `s2c/9` byte 0x6b,
 //! `s2c/1284`, `s2c/1285` của game gốc).
 
-use game_core::social::{BlockOp, Blocked};
+use game_core::gear;
+use game_core::social::{BlockOp, Blocked, InfoFrom};
 
 use crate::packets::character::{character, equipment_body};
+use crate::packets::gear::bonus_body;
 use crate::packets::players::write_look;
 use crate::prelude::*;
 
@@ -15,7 +17,8 @@ pub(crate) fn info_missing_body(id: i64) -> Vec<u8> {
 /// PlayerInfo: `u64 mã, u8 1`, nhân vật (`str tên, u8 hệ, u16 cấp, 6 × u8 ngoại hình`), `u32 máu, u32 máu tối đa,
 /// u64 kinh nghiệm, u64 kinh nghiệm lên cấp`, `4 × u32 tiềm năng gốc, 4 × u32 phần đồ cộng` (Cường Lực, Thân Pháp, Nội
 /// Lực, Thể Lực), `u32 tấn công, u32 phòng thủ, u32 chính xác, u32 né tránh, u32 chí mạng`, đuôi đồ của PlayerInfo
-/// (thú cưng, hình đồ mặc, Ẩn Nón), rồi đồ đang mặc như Equipment.
+/// (thú cưng, hình đồ mặc, Ẩn Nón), rồi đồ đang mặc như Equipment, độ bền đồ đang mặc ([`worn_durability`]) và thưởng
+/// đúng hệ, bộ cùng hệ của đồ đang mặc ([`worn_bonus`]).
 pub(crate) fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     let c = &p.character;
     let st = stats::of(cat, p);
@@ -39,6 +42,24 @@ pub(crate) fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     let mut out = write_look(w, &items::look_of(cat, p)).into_bytes();
     out.extend(equipment_body(cat, p));
     out.extend(worn_durability(cat, p));
+    out.extend(worn_bonus(cat, p));
+    out
+}
+
+/// Thưởng đúng hệ và bộ cùng hệ của đồ đang mặc (dòng xanh của bảng chi tiết món, như `s2c/9` 0x6b của game gốc: món
+/// của người được xem có "Đúng hệ nhân vật", "Bộ cùng hệ (n/k)"): `u8 n, n ×` bố cục GearBonus (152) với nơi 0, chỉ món
+/// có dòng nào đó. Tính theo hệ và đồ mặc của người được xem.
+fn worn_bonus(cat: &Catalog, p: &Player) -> Vec<u8> {
+    let rows: Vec<Vec<u8>> = p
+        .equipment
+        .iter()
+        .filter_map(|e| gear::detail(cat, p, gear::WORN, e.slot).ok())
+        .map(|d| gear::bonus(cat, p, &d))
+        .filter(|b| b.match_percent > 0 || !b.tiers.is_empty())
+        .map(|b| bonus_body(&b))
+        .collect();
+    let mut out = vec![rows.len() as u8];
+    rows.iter().for_each(|r| out.extend(r));
     out
 }
 
@@ -84,8 +105,13 @@ pub mod client {
     use super::*;
     use crate::packets::gear::client::read_stat_lines;
 
+    /// Xem thông tin từ menu người chơi trên bản đồ.
     pub fn player_info(id: i64) -> Vec<u8> {
-        Writer::new().u64(id as u64).into_bytes()
+        player_info_from(id, InfoFrom::Map)
+    }
+
+    pub fn player_info_from(id: i64, from: InfoFrom) -> Vec<u8> {
+        Writer::new().u64(id as u64).u8(from.code()).into_bytes()
     }
 
     pub fn block_list() -> Vec<u8> {
@@ -123,6 +149,8 @@ pub mod client {
         pub attack: u32,
         pub worn: u8,
         pub durability: Vec<(u8, u32, u32)>,
+        /// Thưởng đồ đang mặc `(ô, % đúng hệ, đúng hệ đang cộng, số bậc bộ)`.
+        pub bonus: Vec<(u8, u16, bool, u8)>,
     }
 
     /// `(mã, có)` của PlayerInfo.
@@ -170,6 +198,24 @@ pub mod client {
         })?;
         let worn = items.len() as u8;
         let durability = rd.list_u8(|rd| Some((rd.u8()?, rd.u32()?, rd.u32()?)))?;
+        let bonus = rd.list_u8(|rd| {
+            let (_place, slot, _element) = (rd.u8()?, rd.u8()?, rd.u8()?);
+            let (percent, active) = (rd.u16()?, rd.u8()? == 1);
+            // Bậc thấp nhất (u8 số món, u16 %, u16 %, u8 số món cùng hệ), u8 bộ đang chạy.
+            rd.u8()?;
+            rd.u16()?;
+            rd.u16()?;
+            rd.u8()?;
+            rd.u8()?;
+            let tiers = rd.list_u8(|rd| {
+                rd.u8()?;
+                rd.u16()?;
+                rd.u16()?;
+                rd.u8()
+            })?;
+            rd.u8()?;
+            Some((slot, percent, active, tiers.len() as u8))
+        })?;
         if !rd.done() {
             return None;
         }
@@ -183,6 +229,7 @@ pub mod client {
             attack,
             worn,
             durability,
+            bonus,
         })
     }
 

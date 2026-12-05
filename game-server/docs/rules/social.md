@@ -7,21 +7,23 @@ Ba nút của menu người chơi (chạm khung mục tiêu, [player-menu-ui](..
 
 Mẫu là game gốc:
 - Xem thông tin: `c2s/9 string tên; u8 0x6b; i32 −1`, trả `s2c/9` cùng bố cục với gói lúc đăng nhập
-  ([18-players-checkin](../../../docs/app/events/18-players-checkin.md#chạm-vào-người-chơi-khác), PL1 và CS1).
+  ([18-players-checkin](../../../docs/app/events/18-players-checkin.md#chạm-vào-người-chơi-khác), PL1 và CS1). Dòng Bảng
+  xếp hạng gửi gói khác: `c2s/1255 i32 mã` (Frida 05/12, nick test), cũng trả `s2c/9` 0x6b.
 - Chặn chat: `c2s/1284`, `s2c/1284` ([09-players-chat](../../../docs/app/events/09-players-chat.md#chặn-chat-và-báo-cáo), MN2).
 - Báo cáo: `c2s/1285`, `s2c/1285` (chỉ đọc code, chưa gửi lần nào: [player-menu-ui](../../../docs/app/player-menu-ui.md#hộp-báo-cáo-comgdsql)).
 
-Giao thức (c2s 230–232, s2c 230–232, `PROTOCOL_VERSION` 5, độ bền đồ mặc từ 6) là của project: gửi mã nhân vật `u64` thay cho tên, chữ của
+Giao thức (c2s 230–232, s2c 230–232, `PROTOCOL_VERSION` 5; byte nguồn, độ bền và thưởng đồ mặc từ 6) là của project: gửi mã nhân vật `u64` thay cho tên, chữ của
 server giữ như gói gốc.
 
 ## Xem thông tin
 
 | Việc | Luật | Nguồn |
 |---|---|---|
-| Ai xem được | Chỉ người đang trong game (`Presence`), đọc từ database như trang quản trị (mọi thao tác đã ghi ngay trong transaction) | project: menu chỉ mở từ người đứng trên bản đồ; game gốc với người offline chưa đo |
+| Ai xem được | Byte nguồn cuối gói (`InfoFrom`): 0 menu trên bản đồ, chỉ người đang trong game (`Presence`); 1 dòng Bảng xếp hạng, cả người đã thoát. Đọc từ database như trang quản trị (mọi thao tác đã ghi ngay trong transaction) | [Đo 05/12, nick test, bot TS hỏi 13 dòng Cao thủ]: `c2s/9` theo tên trả `s2c/1256` "Người chơi hiện tại không online" cho 5 người offline (và "Người chơi không ở gần bạn" cho người online ở bản đồ khác), còn `c2s/1255` theo mã trả đủ `s2c/9` cho cả 13 |
 | Không có người đó | PlayerInfo `u8 có = 0`; client hiện ngay "Chưa lấy được thông tin. Hãy thử lại sau." | chữ: `com.g.e.sqfe` [REA]; trả lời ngay thay cho chờ 5 giây: project |
 | Nội dung | Tên, hệ, cấp, ngoại hình, máu, kinh nghiệm, 4 tiềm năng gốc, 4 phần đồ cộng, Tấn công, P.Thủ, Chính xác, Né tránh, Chí mạng, Sinh lực = máu tối đa, hình đồ mặc, 8 ô đồ đang mặc với dòng chỉ số | [Đo PL1, CS1]: đủ 10 chỉ số của thẻ Chỉ số, gốc ở `stats[0..3]`, phần đồ ở `stats[4..7]` |
 | Độ bền đồ đang mặc | Mỗi món mặc có độ bền tối đa > 0: ô, độ bền, độ bền tối đa (giao thức 6). Client hiện "Độ bền: còn/tối đa" khi chạm món trong bảng Thông tin | bản ghi món của `s2c/9` 0x6b có độ bền (`captures/arena-2026-12-04/info-probe.log`); `com.g.a.sqe.a(Batch, sqf, …)` 0x27e2e2c vẽ dòng độ bền theo `sqf.r` / `squ.l` [REA] |
+| Thưởng đồ đang mặc | Mỗi món mặc có dòng đúng hệ hay bộ cùng hệ: bố cục GearBonus (152), tính theo hệ và đồ mặc của người được xem. Client hiện "Đúng hệ nhân vật: +x% chỉ số trang bị", "Bộ cùng hệ (n/k)", "Đủ k món: …" khi chạm món | [Đo 05/12, ảnh `captures/bxh-info-0512/13-item2-scroll.png`]: món của người khác có đủ các dòng này |
 | Không gửi | Điểm tiềm năng, điểm kỹ năng, toạ độ, danh sách kỹ năng, tiền | [Đo CS1]: game gốc gửi 0 hay rỗng các trường này |
 | Sứ quân | Không gửi (remake chưa có sứ quân; dòng sứ quân của bảng cao 0) | project |
 | Xem chính mình | Được (cùng gói) | project |

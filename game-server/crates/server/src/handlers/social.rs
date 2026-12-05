@@ -1,6 +1,8 @@
 //! Xem thông tin, Chặn chat, Báo cáo người chơi khác (`docs/rules/social.md`).
 
-use game_core::social::{self, BlockOp, ReportReason, ReportResult, SocialError, BLOCKS_MAX};
+use game_core::social::{
+    self, BlockOp, InfoFrom, ReportReason, ReportResult, SocialError, BLOCKS_MAX,
+};
 
 use crate::packets::social::{blocks_body, info_body, info_missing_body, report_body};
 use crate::prelude::*;
@@ -19,10 +21,13 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let mut rd = Reader::new(payload);
     match opcode {
         c2s::PLAYER_INFO => {
-            let Some(id) = rd.u64().filter(|_| rd.done()) else {
+            let (Some(id), Some(from)) = (rd.u64(), rd.u8().and_then(InfoFrom::from_code)) else {
                 return bad_layout(w, "PlayerInfo").await;
             };
-            player_info(w, shared, peer, id.min(i64::MAX as u64) as i64).await
+            if !rd.done() {
+                return bad_layout(w, "PlayerInfo").await;
+            }
+            player_info(w, shared, peer, id.min(i64::MAX as u64) as i64, from).await
         }
         c2s::CHAT_BLOCK => {
             let Some(op) = rd.u8().and_then(BlockOp::from_code) else {
@@ -53,15 +58,16 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     }
 }
 
-/// Chỉ người đang trong game (menu chỉ mở được từ người đứng trên bản đồ); không có thì `u8 0` và client hiện lời
-/// "Chưa lấy được thông tin. Hãy thử lại sau." của game gốc.
+/// Từ menu trên bản đồ chỉ người đang trong game; từ Bảng xếp hạng cả người không trong game (như `c2s/1255` của game
+/// gốc). Không có thì `u8 0` và client hiện lời "Chưa lấy được thông tin. Hãy thử lại sau." của game gốc.
 async fn player_info<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     peer: SocketAddr,
     id: i64,
+    from: InfoFrom,
 ) -> SessionResult {
-    if !shared.presence.is_online(id) {
+    if !from.allows_offline() && !shared.presence.is_online(id) {
         return send(w, s2c::PLAYER_INFO, &info_missing_body(id)).await;
     }
     match shared.store.player(id).await {

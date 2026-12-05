@@ -1,4 +1,6 @@
 using System;
+using Games.Core.Ranking;
+using Games.Core.Social;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -11,8 +13,12 @@ namespace Games.UI.Screens
     sealed class RankingWindow : HudWindowBase
     {
         Action _refill;
+        PlayerMenuPopup _menu;
 
         public RankingWindow(HudWindows host) : base(host) { }
+
+        /// <summary>Popup "Xem thông tin", "Kết bạn" của dòng vừa chạm (test, mock); null khi không mở.</summary>
+        internal PlayerMenuPopup RowMenu => _menu != null && _menu.Open ? _menu : null;
 
         /// <summary>Bảng của server vừa tới (Online): vẽ lại tab đang xem của cửa sổ BXH đang mở.</summary>
         public void Changed()
@@ -35,9 +41,9 @@ namespace Games.UI.Screens
             Rect Grow(Rect r, float x, float w, float y, float h) => new Rect(r.x + x, r.y + y, r.width + w, r.height + h);
             float rowW = RankSpec.RowW + dw;
             RectTransform f = Dialog("Ranking", L.T("ranking.window.title"), box);
-            Panel(f, "List", Grow(RankSpec.List, 0, dw, 0, dh));
+            RectTransform listPanel = Panel(f, "List", Grow(RankSpec.List, 0, dw, 0, dh)).rectTransform;
             UiKit.Txt(f, "HeadRank", L.T("ranking.head.rank"), TextStyle.Heading(RankSpec.HeadSize, Ink, TextAnchor.MiddleCenter), RankSpec.HeadRank);
-            UiKit.Txt(f, "HeadName", L.T("ranking.head.name"), TextStyle.Heading(RankSpec.HeadSize, Ink, TextAnchor.MiddleCenter), Grow(RankSpec.HeadName, dw / 2, 0, 0, 0));
+            Text headName = UiKit.Txt(f, "HeadName", L.T("ranking.head.name"), TextStyle.Heading(RankSpec.HeadSize, Ink, TextAnchor.MiddleCenter), Grow(RankSpec.HeadName, dw / 2, 0, 0, 0));
             Text headValue = UiKit.Txt(f, "HeadValue", "", TextStyle.Heading(RankSpec.HeadSize, Ink, TextAnchor.MiddleCenter), Grow(RankSpec.HeadValue, dw, 0, 0, 0));
             Rect rowsRect = Grow(RankSpec.Rows, 0, dw, 0, dh);
             RectTransform rows = Scroll(f, "Rows", rowsRect, out ScrollRect scroll);
@@ -49,6 +55,7 @@ namespace Games.UI.Screens
             void Fill(int k)
             {
                 s.Ranking.TabIndex = k;
+                CloseRowMenu();
                 rows.ClearChildren(detach: true);
                 mine.transform.ClearChildren(detach: true);
                 RankingState.RankTab tab = k < s.Ranking.Tabs.Count ? s.Ranking.Tabs[k] : null;
@@ -58,7 +65,11 @@ namespace Games.UI.Screens
                 for (int i = 0; i < n; i++)
                 {
                     Image row = Card(rows, "Row " + i, HudCommonSpec.RowCard, 0, RankSpec.RowTop + RankSpec.RowStep * i, rowW, RankSpec.RowH);
-                    RankCells(row.transform, data.Rows[i].Rank, data.Rows[i].Name, data.Rows[i].ReachedAt, data.Rows[i].Value, dw);
+                    RankingState.RankRow r = data.Rows[i];
+                    RankCells(row.transform, r.Rank, r.Name, r.ReachedAt, r.Value, dw);
+                    int tabId = tab != null ? tab.Id : k;
+                    if (RankingMenu.Opens(tabId, r.Id, r.Name, Hud.Character != null ? Hud.Character.name : null))
+                        UiKit.Click(row, () => TapRow(row, r, tabId, f, headName.rectTransform, listPanel)).transition = Selectable.Transition.None;
                 }
                 bool loading = data != null && data.Loading;
                 empty.text = loading ? L.T("common.text.loading") : L.T("ranking.window.empty");
@@ -86,6 +97,52 @@ namespace Games.UI.Screens
             Fill(start);
             Hud.RankingOpened(start);
         }
+
+        /// <summary>
+        /// Chạm dòng người chơi (<c>com.g.e.sqfv</c> gọi <c>sqfw</c>; docs/app/hud-windows.md#chạm-dòng-bxh): dòng sáng lên, popup hai nút
+        /// giữa cột tên, dưới dòng (tràn đáy khung danh sách thì lên trên dòng). Popup đóng thì dòng về như cũ.
+        /// </summary>
+        void TapRow(Image row, RankingState.RankRow r, int tabId, RectTransform frame, RectTransform headName, RectTransform list)
+        {
+            CloseRowMenu();
+            var space = (RectTransform)CurrentRoot;
+            if (space == null) return;
+            // Toạ độ trong khung BXH (khung neo giữa màn): không phụ thuộc cỡ màn lúc chạm.
+            Rect at = PlayerMenuPopup.StageRect(frame, row.rectTransform), head = PlayerMenuPopup.StageRect(frame, headName),
+                bottom = PlayerMenuPopup.StageRect(frame, list);
+            PlayerMenuPopup.Placement place = PlayerMenuPopup.ForRow(head.center.x, at.yMin, at.yMax, bottom.yMax, RankingMenu.Items.Count);
+            row.sprite = UiKit.Sliced(HudCommonSpec.RowCardSelected, HudCommonSpec.RowCardSlice);
+            _menu = new PlayerMenuPopup(space, RankingMenu.Items, _ => PlayerMenuBlock.None, a => RunRow(a, r, tabId), null, place, () =>
+            {
+                if (row != null) row.sprite = UiKit.Sliced(HudCommonSpec.RowCard, HudCommonSpec.RowCardSlice);
+            }, frame);
+        }
+
+        void CloseRowMenu()
+        {
+            _menu?.Close();
+            _menu = null;
+        }
+
+        /// <summary>
+        /// Xem thông tin: bảng Thông tin xin bằng nguồn BXH (server trả cả người offline, như <c>c2s/1255</c> của game gốc); nút đóng của
+        /// bảng mở lại BXH ở tab đang xem. Kết bạn: như menu người chơi, cấp lấy từ cột số của tab cấp.
+        /// </summary>
+        void RunRow(PlayerAction a, RankingState.RankRow r, int tabId)
+        {
+            _menu = null;
+            switch (a)
+            {
+                case PlayerAction.ViewInfo:
+                    Host.PlayerInfo(r.Id, r.Name, InfoFrom.Ranking, Open);
+                    return;
+                case PlayerAction.AddFriend:
+                    HudToast(Hud.AddFriend(r.Id, r.Name, RankingMenu.LevelOf(tabId, r.Value), false));
+                    return;
+            }
+        }
+
+        protected internal override void OnHide() => _menu = null; // popup nằm trong gốc cửa sổ, huỷ cùng gốc
 
         /// <param name="dw">dọc: cột tên rộng thêm (<see cref="RankSpec.Portrait"/>), tên và giờ dời dw/2, cột số dời dw.</param>
         static void RankCells(Transform row, int rank, string name, long reachedAt, int value, float dw = 0)

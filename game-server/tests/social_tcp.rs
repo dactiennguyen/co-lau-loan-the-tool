@@ -1,5 +1,5 @@
 //! Xem thông tin, Chặn chat, Báo cáo qua TCP với hai nhân vật, trên bộ nhớ và PostgreSQL (`docs/rules/social.md`):
-//! thông tin chỉ của người đang trong game, danh sách chặn gửi lại đủ sau mỗi lần đổi, chặn không lọc tin ở server,
+//! thông tin từ menu chỉ của người đang trong game (từ Bảng xếp hạng cả người đã thoát), danh sách chặn gửi lại đủ sau mỗi lần đổi, chặn không lọc tin ở server,
 //! báo cáo ghi lại và chặn luôn người bị báo, các câu lỗi, gói sai bố cục.
 
 mod common;
@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use common::*;
 use game_core::data::Catalog;
-use game_core::social::{BlockResult, ReportResult};
+use game_core::social::{BlockResult, InfoFrom, ReportResult};
 use game_protocol::{c2s, s2c};
 use game_server::client::{self, social as sc};
 use game_storage::{MemoryStore, PgStore, Store};
@@ -161,6 +161,26 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
         }
     }
     assert!(gone, "người đã thoát vẫn xem được thông tin");
+    // Từ Bảng xếp hạng: người đã thoát vẫn xem được (như `c2s/1255` của game gốc).
+    let got = ask(
+        &mut a,
+        c2s::PLAYER_INFO,
+        &sc::player_info_from(ib, InfoFrom::Ranking),
+    )
+    .await;
+    let info = sc::player_info_of(find(&got, s2c::PLAYER_INFO)).unwrap();
+    assert_eq!((info.id, info.name.as_str()), (ib, bn.as_str()));
+    // Mã không có, từ Bảng xếp hạng: vẫn báo không có.
+    let got = ask(
+        &mut a,
+        c2s::PLAYER_INFO,
+        &sc::player_info_from(i64::MAX - 9, InfoFrom::Ranking),
+    )
+    .await;
+    assert_eq!(
+        sc::player_found(find(&got, s2c::PLAYER_INFO)),
+        Some((i64::MAX - 9, false))
+    );
 
     // Gói sai bố cục: lệnh lạ, lý do lạ, thiếu mã.
     let f = call(&mut a.0, &mut a.1, c2s::CHAT_BLOCK, &[1, 2]).await;
@@ -170,6 +190,21 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     assert_eq!(f.opcode, s2c::ERROR);
     let mut a = new_player(addr, &format!("soi_d_{tag}"), &format!("Soi D {tag}")).await;
     let f = call(&mut a.0, &mut a.1, c2s::REPORT, &sc::report(ib, 4)).await;
+    assert_eq!(f.opcode, s2c::ERROR);
+    // Xem thông tin thiếu byte nguồn, nguồn lạ: sai bố cục.
+    let mut a = new_player(addr, &format!("soi_e_{tag}"), &format!("Soi E {tag}")).await;
+    let f = call(
+        &mut a.0,
+        &mut a.1,
+        c2s::PLAYER_INFO,
+        &(ib as u64).to_be_bytes(),
+    )
+    .await;
+    assert_eq!(f.opcode, s2c::ERROR);
+    let mut a = new_player(addr, &format!("soi_f_{tag}"), &format!("Soi F {tag}")).await;
+    let mut body = (ib as u64).to_be_bytes().to_vec();
+    body.push(7);
+    let f = call(&mut a.0, &mut a.1, c2s::PLAYER_INFO, &body).await;
     assert_eq!(f.opcode, s2c::ERROR);
 }
 
@@ -224,7 +259,7 @@ async fn social_on_postgres() {
     let tag = format!("{}", ms % 100_000);
     let addr = start(pg.clone(), Catalog::sample(), fixed_day, |s| s).await;
     flow(pg, addr, &tag).await;
-    let users: Vec<String> = ["a", "b", "c", "d"]
+    let users: Vec<String> = ["a", "b", "c", "d", "e", "f"]
         .iter()
         .map(|x| format!("soi_{x}_{tag}"))
         .collect();

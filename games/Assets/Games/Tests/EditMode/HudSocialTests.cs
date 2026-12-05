@@ -26,7 +26,7 @@ namespace Games.Tests
         sealed class FakeSocial : ISocialHandler
         {
             public readonly List<string> Calls = new List<string>();
-            public string RequestInfo(long id) { Calls.Add("info " + id); return ""; }
+            public string RequestInfo(long id, InfoFrom from) { Calls.Add("info " + id + (from == InfoFrom.Ranking ? " ranking" : "")); return ""; }
             public string Block(long id, string name) { Calls.Add("block " + id); return ""; }
             public string Unblock(long id) { Calls.Add("unblock " + id); return ""; }
             public string Report(long id, string name, ReportReason reason) { Calls.Add($"report {id} {reason}"); return ""; }
@@ -235,6 +235,8 @@ namespace Games.Tests
                 Assert.AreEqual("NguoiChoiA", Find(col, "Name")?.GetComponent<Text>()?.text);
                 Assert.AreEqual("Cấp 30", Find(col, "Level")?.GetComponent<Text>()?.text);
                 Assert.AreEqual("27", Find(root, "Tấn Công Value")?.GetComponent<Text>()?.text);
+                Assert.IsFalse(root.GetComponentsInChildren<Transform>(true).Any(t => t.name.EndsWith(" Plus")), "người khác: không có dấu cộng (ảnh 05/12)");
+                Assert.IsNull(Find(root, "Potential"), "người khác: không có số điểm cạnh ĐIỂM TIỀM NĂNG");
             });
         }
 
@@ -314,6 +316,43 @@ namespace Games.Tests
                 Find(root, "Worn 4").GetComponent<Button>().onClick.Invoke();
                 Assert.AreNotEqual(HudChrome.GdxRed, Find(Find(root, ItemInfoWindow.PopupName), "Level").GetComponent<Text>().color, "theo cấp người được xem");
             });
+        }
+
+        [Test]
+        public void Worn_item_shows_the_server_set_lines_of_the_viewed_player()
+        {
+            WithHud((root, hud) =>
+            {
+                hud.SocialHandler = new FakeSocial();
+                hud.RunPlayerAction(PlayerAction.ViewInfo, Target());
+                SocialState.PlayerSheet sheet = Sheet(60);
+                sheet.Equipped[4] = new ItemStack { ItemId = 286, Durability = 55, MaxDurability = 60 };
+                var bonus = new GearBonusRow { Element = 2, MatchPercent = 5, MatchActive = true, ActiveNeed = 6 };
+                bonus.Tiers.Add(new GearSetTier(4, 8, 8, 6));
+                bonus.Tiers.Add(new GearSetTier(6, 4, 4, 6));
+                sheet.Bonus[4] = bonus;
+                hud.ShowPlayerSheet(1001, sheet);
+                Find(root, "Worn 4").GetComponent<Button>().onClick.Invoke();
+                Transform popup = Find(root, ItemInfoWindow.PopupName);
+                string[] lines = popup.GetComponentsInChildren<Text>(true).Where(t => t.name == "Set").Select(t => t.text).ToArray();
+                CollectionAssert.AreEqual(new[]
+                {
+                    "Đúng hệ nhân vật: +5% chỉ số trang bị", "Bộ cùng hệ (6/6)", "Đủ 4 món: +8% tấn công, +8% sinh lực", "Đủ 6 món: +4% tấn công, +4% sinh lực",
+                }, lines);
+            });
+        }
+
+        [Test]
+        public void Remote_sheet_carries_worn_bonus_by_slot()
+        {
+            var s = new PlayerSheet { Id = 7, Found = true, Character = new CharacterBlock { Name = "Kiếm Khách", Element = 1, Level = 12 } };
+            s.Equipment.Add(new ItemRow { Slot = 0, ItemId = 286, Name = "Kiếm Anh Hùng" });
+            s.Bonus.Add(new GearBonusRow { Slot = 0, Element = 1, MatchPercent = 5 });
+            s.Bonus.Add(new GearBonusRow { Slot = 3, Element = 1, MatchPercent = 5 });
+            SocialState.PlayerSheet v = RemoteSocialHandler.Sheet(s);
+            int kind = System.Array.FindIndex(v.Equipped, e => e != null);
+            Assert.AreEqual(5, v.BonusOf(kind)?.MatchPercent);
+            Assert.AreEqual(1, v.Bonus.Count, "ô không mặc gì: bỏ");
         }
 
         [Test]

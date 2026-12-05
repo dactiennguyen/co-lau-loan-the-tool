@@ -5,6 +5,7 @@ using Games.Core.Craft;
 using Games.Core.Items;
 using Games.Core.Shop;
 using Games.Core.Smith;
+using Games.Core.Social;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -169,7 +170,8 @@ namespace Games.UI.Screens
         public void Pickup(ItemStack it, Action pick) => _pickup.Open(it, pick);
         public bool PickupOpen => _pickup.IsOpen;
         /// <summary>Bảng "Thông tin" của người chơi khác (menu người chơi, Xem thông tin).</summary>
-        public void PlayerInfo(long id, string name) => _playerInfo.Open(id, name);
+        /// <param name="back">mở từ BXH: nút đóng của bảng mở lại BXH.</param>
+        public void PlayerInfo(long id, string name, InfoFrom from = InfoFrom.Map, Action back = null) => _playerInfo.Open(id, name, from, back);
         /// <summary>Gói PlayerInfo: vẽ bảng Thông tin đang chờ người <paramref name="id"/>.</summary>
         public void PlayerInfoArrived(long id, SocialState.PlayerSheet sheet) => _playerInfo.Arrived(id, sheet);
         internal PlayerInfoWindow PlayerInfoView => _playerInfo;
@@ -177,6 +179,7 @@ namespace Games.UI.Screens
         public void Quests(int tab = 0) => _quests.Open(tab);
         public void Ranking() => _ranking.Open();
         public void RankingChanged() => _ranking.Changed();
+        internal RankingWindow RankingView => _ranking;
         /// <summary>Hộp Báo cáo người chơi (menu người chơi).</summary>
         public void Report(long id, string name) => _report.Open(id, name);
         /// <summary>Gói ReportResult: tắt hộp chờ, đóng hộp Báo cáo khi được.</summary>

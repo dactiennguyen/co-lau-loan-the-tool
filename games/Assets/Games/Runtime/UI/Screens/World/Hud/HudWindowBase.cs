@@ -64,6 +64,16 @@ namespace Games.UI.Screens
 
         protected void Close() => Host.Close();
 
+        /// <summary>
+        /// Nút đóng (góc phải trên) của khung <see cref="Dialog(string, string, Rect, Vector4)"/> vừa dựng: đóng rồi chạy <paramref name="then"/>.
+        /// Chỉ nút đóng: cửa sổ bị thay bởi cửa sổ khác thì không chạy.
+        /// </summary>
+        protected static void AfterCloseButton(RectTransform content, System.Action then)
+        {
+            Transform close = content.parent != null ? content.parent.Find("Close") : null;
+            if (close != null && close.TryGetComponent(out UnityEngine.UI.Button b)) b.onClick.AddListener(() => then());
+        }
+
         /// <summary>Bấm nút theo đường dẫn tên trong cửa sổ đang mở (UiMock, <c>OpenByName</c>).</summary>
         protected bool Press(string path) => Host.Press(path);
 

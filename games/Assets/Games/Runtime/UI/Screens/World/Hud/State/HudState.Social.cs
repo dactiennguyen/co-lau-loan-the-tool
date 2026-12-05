@@ -47,6 +47,10 @@ namespace Games.UI.Screens
             /// <summary>Mười dòng CHỈ SỐ theo thứ tự của <see cref="Stats"/> ở Bản thân (cột trái rồi cột phải).</summary>
             public List<KeyValuePair<string, string>> Stats = new List<KeyValuePair<string, string>>();
             public ItemStack[] Equipped = new ItemStack[10];
+            /// <summary>Thưởng đúng hệ, bộ cùng hệ của server (Online) theo ô của <see cref="Equipped"/>; trống ở Offline.</summary>
+            public Dictionary<int, GearBonusRow> Bonus = new Dictionary<int, GearBonusRow>();
+
+            public GearBonusRow BonusOf(int kind) => Bonus.TryGetValue(kind, out GearBonusRow b) ? b : null;
         }
     }
 }

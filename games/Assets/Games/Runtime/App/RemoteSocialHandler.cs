@@ -20,7 +20,7 @@ namespace Games
 
         public RemoteSocialHandler(RemoteSocial social) => _social = social ?? throw new ArgumentNullException(nameof(social));
 
-        public string RequestInfo(long id) => id > 0 && _social.RequestInfo((ulong)id) ? "" : RemoteWorldSource.Lost;
+        public string RequestInfo(long id, InfoFrom from) => id > 0 && _social.RequestInfo((ulong)id, from) ? "" : RemoteWorldSource.Lost;
 
         public string Block(long id, string name) => id > 0 && _social.Block((ulong)id, name) ? "" : RemoteWorldSource.Lost;
 
@@ -77,7 +77,10 @@ namespace Games
             {
                 ItemStack it = RemoteWorldSource.Stack(row, WornDurability(s, row.Slot));
                 int kind = RemoteWorldSource.WornKind(row, it);
-                if (kind >= 0 && kind < v.Equipped.Length) v.Equipped[kind] = it;
+                if (kind < 0 || kind >= v.Equipped.Length) continue;
+                v.Equipped[kind] = it;
+                foreach (GearBonusRow b in s.Bonus)
+                    if (b.Slot == row.Slot) v.Bonus[kind] = b;
             }
             return v;
         }

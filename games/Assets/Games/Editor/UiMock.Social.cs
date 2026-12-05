@@ -68,7 +68,7 @@ namespace Games.EditorTools
         /// <summary>Server giả cho mock: mọi gói "đã gửi", không trả lời.</summary>
         sealed class MockSocial : ISocialHandler
         {
-            public string RequestInfo(long id) => "";
+            public string RequestInfo(long id, InfoFrom from) => "";
             public string Block(long id, string name) => "";
             public string Unblock(long id) => "";
             public string Report(long id, string name, ReportReason reason) => "";

@@ -206,7 +206,7 @@ Bảng dưới là menu 5 nút ở W 1068. Toạ độ y-down; cột y-up là gi
 |---|---|---|
 | Khiêu chiến | `sqlp.b(target)`: kiểm mục tiêu còn trên bản đồ (`sqlp.h`, `sqjn.b(id)`), mình có đang chặn khiêu chiến không (`sqio.f.af`, thông báo dài ở `com.mh.sqlp`, xem dưới), luật bảng trên, rồi `com.g.m.sqr.a(tên = sqcd.b, cấp = sqcd.M)` | mở hộp gửi (chưa gửi gì) |
 | Kết bạn | `sqlp.d` → `sqnj.q(sqcd.e)` 0x16bdd40 | `c2s/1197 i32 id` (trả lời `s2c/1256`, xem 18-players-checkin) |
-| Xem thông tin | `sqlp.g` → `com.g.sqa.d()` → `com.g.e.sqfe.a(stage, id, tên)` | `c2s/9` (dưới) |
+| Xem thông tin | `sqlp.g` → `com.g.sqa.d()` → `com.g.e.sqfe.a(stage, id, tên)` | `c2s/9` (dưới); từ dòng BXH: `c2s/1255 i32 id` ([hud-windows.md](hud-windows.md#chạm-dòng-bxh)) |
 | Báo cáo | `sql.c(int, sqlr)` 0x1d4fce0 → `com.g.d.sqh.b(stage, id, tên)` 0x292f6e0 → `com.g.d.sql.b(Stage,I,String)` | mở hộp |
 | Chặn chat | → `sqh.a(stage, id, tên)` 0x292c254 | hộp xác nhận rồi `c2s/1284` |
 | Bỏ chặn chat | → `sqh.b(id, tên)` 0x292e38c | `c2s/1284` ngay |
@@ -434,13 +434,17 @@ hỏi GearBonus, cấp / giới tính / hệ / đồ mặc lấy của người 
 | Thẻ tiềm năng | NinePatch (0, 235), (193, 235), (0, 190), (193, 190), mỗi thẻ 187 × 40 | rộng thẻ (W − 6) / 2; cột phải ở x = W − rộng thẻ |
 | Tên thẻ | thẻ + (5, 30), căn trái | thứ tự Cường Lực, Nội Lực, Thân Pháp, Thể Lực (`sqax.a`) |
 | Số của thẻ | căn phải ở x thẻ + 148 (= phải thẻ − 39), y thẻ + 30 | `String.valueOf(int)` |
-| Dấu cộng | 24 × 24 ở (158, 243), (351, 243), (158, 198), (351, 198) | phải thẻ − 29, đáy thẻ + 8; vẽ cả khi không gắn listener |
+| Dấu cộng | 24 × 24 ở (158, 243), (351, 243), (158, 198), (351, 198) | phải thẻ − 29, đáy thẻ + 8; chỉ nhánh của chính mình (xem dưới) |
 | Đường kẻ | (0, 180, W, 1) | |
 | "CHỈ SỐ" | (0, 175), căn trái | |
 | Dòng chỉ số | cách 20 | giá trị căn phải ở W − 10 (ví dụ "0%" ở (370, 70)) |
 
-Bản làm lại: `PlayerInfoWindow.StatsColumn`, `HudPlayerMenuSpec.Stats`. Lề trong của ScrollPane `inventory-detail` chưa đo, tạm lấy
-14 như `inventory` của Bản thân, nên bảng rộng 352 thay vì 380 của lần giả lập (Còn mở). Dấu cộng chỉ vẽ, không bấm được.
+Bảng của **người khác** đo trên máy 05/12 (BXH → Xem thông tin, `captures/bxh-info-0512/`) [Đo]: không dấu cộng, không số điểm cạnh
+"ĐIỂM TIỀM NĂNG", số của thẻ căn phải cách phải thẻ 8 (phải thẻ 632,5 / 805, chữ số hết ở 624,8 / 797,4). Lần giả lập trên (dấu cộng,
+số điểm, phải thẻ − 39) là nhánh của chính mình. Dòng "Sứ quân X (Chức)" dưới tên: remake chưa có sứ quân nên chưa vẽ.
+
+Bản làm lại: `PlayerInfoWindow.StatsColumn`, `HudPlayerMenuSpec.Stats` (`OtherValueInset` 8). Lề trong của ScrollPane `inventory-detail`
+chưa đo, tạm lấy 14 như `inventory` của Bản thân, nên bảng rộng 352 thay vì 380 của lần giả lập (Còn mở).
 
 ### Dòng sứ quân sqcn
 
@@ -533,7 +537,7 @@ Từ 05/12 (giao thức 5; độ bền đồ mặc trong PlayerInfo từ giao th
 | Danh sách nút, luật xám | `Core/Social/PlayerMenu.cs`: 5 nút (`k` + 2009 + 2010/2011), Khiêu chiến xám theo bản đồ (M29), cấp mình, cấp người kia; bấm nút xám thì toast lý do, menu ở lại | Giao dịch, sứ quân, chặn khiêu chiến (`af`), cờ `sqff.c` |
 | Khiêu chiến | gọi `WorldHud.DuelInvite(tên, cấp)` (nhánh Đấu Trường mở hộp gửi `sqj`) | trận PvP ([arena.md](../../game-server/docs/rules/arena.md)); nút sáng ở M29 (thứ tự 28) |
 | Kết bạn | `WorldHud.AddFriend` như cửa sổ Bạn bè (Online: FriendAdd 171) | — |
-| Xem thông tin | `PlayerInfoWindow` 680 × 425, dọc 500 × 738 hai khối xếp dọc (`Layout`); cột trái chỉ xem, tab Chỉ số, bảng chỉ số; "Đang tải thông tin..." rồi hết 5 giây hay không có người đó thì "Chưa lấy được thông tin. Hãy thử lại sau."; chạm món đang mặc mở Chi tiết món chỉ xem theo người được xem, có độ bền; gói PlayerInfo 230 (độ bền từ giao thức 6) | sứ quân, kỹ năng; Offline hỏng ngay; dòng bộ đồ của món người khác khi Online |
+| Xem thông tin | `PlayerInfoWindow` 680 × 425, dọc 500 × 738 hai khối xếp dọc (`Layout`); cột trái chỉ xem, tab Chỉ số, bảng chỉ số; "Đang tải thông tin..." rồi hết 5 giây hay không có người đó thì "Chưa lấy được thông tin. Hãy thử lại sau."; chạm món đang mặc mở Chi tiết món chỉ xem theo người được xem, có độ bền; gói PlayerInfo 230 (nguồn bản đồ/BXH, độ bền và Đúng hệ / Bộ cùng hệ của đồ đang mặc từ giao thức 6); mở từ BXH xem được người offline | sứ quân, kỹ năng; Offline hỏng ngay |
 | Chặn / Bỏ chặn chat | hộp xác nhận (`UiKit.Ask`), toast ngay; danh sách chặn lưu trên server theo nhân vật (ChatBlock 231 / ChatBlocks 231), xin một lần mỗi phiên; tin của người bị chặn bị bỏ ở mọi kênh và tin riêng, dòng cũ và bóng chat bị xoá | hộp Danh sách chặn `com.g.d.sqa` |
 | Báo cáo | `ReportWindow`: 4 ô chọn một, Gửi xám tới khi chọn, chờ 10 giây; Report 232 / ReportResult 232; server ghi báo cáo và tự chặn chat người đó (danh sách chưa đầy); được thì client xin lại danh sách chặn (ChatBlock 0) thay cho tự thêm như game gốc | trang quản trị chỉ có danh sách (`GET /reports`) |
 
