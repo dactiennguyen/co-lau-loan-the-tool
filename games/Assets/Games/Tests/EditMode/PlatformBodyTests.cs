@@ -373,6 +373,27 @@ namespace Games.Tests
             }
         }
 
+        [Test]
+        public void Winged_hero_on_the_ground_walks_slopes_like_a_plain_one()
+        {
+            foreach ((string map, int left, int top, int dir, int ticks, int nativeTop) in new[] { ("M1", 731, 384, -1, 16, 336), ("M1", 251, 384, 1, 12, 336), ("M1", 2651, 240, 1, 14, 144) })
+            {
+                MapLayout l = Map(map);
+                var wing = PlatformBody.Spawn(l, left + PhysicsSpec.Width / 2, top + PhysicsSpec.Height, MoveState.Stand);
+                var plain = PlatformBody.Spawn(l, left + PhysicsSpec.Width / 2, top + PhysicsSpec.Height, MoveState.Stand);
+                wing.SetLevel(33);
+                plain.SetLevel(33);
+                wing.Flying = true;
+                for (int t = 0; t < ticks; t++)
+                {
+                    wing.Step(dir, 0, false);
+                    plain.Step(dir, 0, false);
+                    Assert.AreEqual((plain.State, plain.X, plain.Y), (wing.State, wing.X, wing.Y), map + " " + left + ": đeo cánh chỉ giữ ngang trên đất đi như không cánh (tick " + t + ")");
+                }
+                Assert.AreEqual(nativeTop, wing.Y - PhysicsSpec.Height, 0.001, "captures/evidence-wing-ground-0512 native.txt: leo hết dốc tới cùng độ cao");
+            }
+        }
+
         readonly struct Case
         {
             public readonly string Name, MapCode, Keys, Native;
@@ -423,6 +444,12 @@ namespace Games.Tests
                 "1/1220,96 1/1233,96 1/1246,96 6/1246,96 6/1246,97 6/1246,101 6/1246,108 6/1246,118 6/1246,131 6/1246,147 6/1246,166 6/1246,188 6/1246,212 6/1246,236 7/1246,240 0/1246,240 5/1246,240 5/1246,216 5/1246,194 5/1246,173 5/1246,153 5/1246,135 5/1246,119 5/1246,104 5/1246,90 5/1246,78 5/1246,68 5/1246,59 5/1246,51 5/1246,45 5/1246,41 5/1246,38 6/1246,36 6/1246,37 6/1246,41 6/1246,48 6/1246,58 6/1246,71 6/1246,87 6/1246,106"),
             new Case("c_up_hold_long", "M7", 2600, 576, false, -1, "- U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U",
                 "0/2600,576 5/2600,576 5/2600,552 5/2600,530 5/2600,509 5/2600,489 5/2600,471 5/2600,455 5/2600,440 5/2600,426 5/2600,414 5/2600,404 5/2600,395 5/2600,387 5/2600,381 5/2600,377 5/2600,374 6/2600,372 6/2600,373 6/2600,377 6/2600,384 6/2600,394 6/2600,407 6/2600,423 6/2600,442 6/2600,464 6/2600,488 6/2600,512 6/2600,536 6/2600,560 7/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576"),
+            new Case("w_hover_l", "M7", 2600, 576, true, -1, "U U - L L L L L L",
+                "1/2600,576 1/2600,563 0/2600,563 1/2600,563 1/2587,563 1/2574,563 1/2561,563 1/2548,563 1/2535,563"),
+            new Case("w_hover_in_floor_r", "M1", 950, 960, true, -1, "U U - R R R R R R R R R R R R R R",
+                "1/950,960 1/950,947 0/950,947 1/950,947 1/963,947 1/976,947 1/989,947 1/1002,947 1/1015,947 1/1028,947 1/1041,947 1/1054,947 1/1067,947 1/1080,947 1/1093,947 1/1106,947 1/1119,947"),
+            new Case("w_hover_over_slope_l", "M1", 731, 384, true, -1, "U U U U - L L L L L L L L L L L L L L L L",
+                "1/731,384 1/731,371 1/731,358 1/731,345 0/731,345 1/731,345 1/718,345 1/705,345 1/692,345 1/679,345 1/666,345 1/653,345 1/640,345 1/627,345 1/614,345 1/601,345 1/588,345 1/575,345 1/562,345 1/549,345 1/536,345"),
             new Case("c_fly_up_stop", "M7", 2600, 576, true, -1, "- U U U U U - - - - - - - -",
                 "0/2600,576 1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524 0/2600,524"),
             new Case("c_fly_lr", "M7", 2600, 576, true, -1, "U U U L L L L R R R R - - -",

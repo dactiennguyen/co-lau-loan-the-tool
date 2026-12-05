@@ -18,6 +18,7 @@ namespace Games.Core.Map
 
         public const float Width = 25, Height = 48;
         public const float Snap = 20f;
+        public const float SurfaceEps = 0.01f;
         public const int HeadAi = -33, HeadProbeDrop = 30;
         public const int HeadProbe = HeadAi + HeadProbeDrop;
         public const float GroundInset = 7;

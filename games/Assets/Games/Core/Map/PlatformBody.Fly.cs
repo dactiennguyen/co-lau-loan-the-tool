@@ -26,6 +26,40 @@ namespace Games.Core.Map
             return Is(below, Col(X), TileSpec.Ground) && !Is(below, Col(X), TileSpec.Ladder);
         }
 
+        // docs/app/events/06-map-mobs.md#cánh-đi-sát-đất
+        bool FeetOnGround()
+        {
+            int row = Row(Y), probe = Server(PhysicsSpec.GroundProbe);
+            return Standable(TypeAt(row, Col(X - PhysicsSpec.Width / 2 + probe))) || Standable(TypeAt(row, Col(X + PhysicsSpec.Width / 2 - probe)));
+        }
+
+        static bool Standable(int t) =>
+            (t & TileSpec.Ground) != 0 || (t & TileSpec.SlopeUp) == TileSpec.SlopeUp || (t & TileSpec.SlopeDown) == TileSpec.SlopeDown;
+
+        // docs/app/events/06-map-mobs.md#cánh-đi-sát-đất
+        bool SlopeAhead(int dir)
+        {
+            float left = X - PhysicsSpec.Width / 2, right = X + PhysicsSpec.Width / 2;
+            return dir < 0
+                ? Is(Row(Y), Col(right - RunSpeed), TileSpec.SlopeUp) || Is(Row(Y - RunSpeed), Col(left - RunSpeed), TileSpec.SlopeDown)
+                : Is(Row(Y + RunSpeed), Col(left + RunSpeed), TileSpec.SlopeDown) || Is(Row(Y - RunSpeed), Col(right + RunSpeed), TileSpec.SlopeUp);
+        }
+
+        // docs/app/events/06-map-mobs.md#cánh-đi-sát-đất
+        bool WalkOnGround(int dir)
+        {
+            if (!FeetOnGround()) return false;
+            float? s = Ground();
+            if (!s.HasValue) return false;
+            if (Math.Abs(s.Value - Y) > PhysicsSpec.SurfaceEps && !SlopeAhead(dir)) return false;
+            Y = s.Value;
+            StepX(dir, true);
+            s = Ground();
+            if (s.HasValue) Y = s.Value;
+            Set(MoveState.Run);
+            return true;
+        }
+
         // docs/app/events/06-map-mobs.md#cờ-lên-khi-bay
         void Fly(int dir, int vertical)
         {
@@ -54,6 +88,11 @@ namespace Games.Core.Map
                 return;
             }
             _dirBits = k;
+            if ((k == PhysicsSpec.DirLeft || k == PhysicsSpec.DirRight) && WalkOnGround(dir))
+            {
+                FlyDir = k;
+                return;
+            }
             int dx = PhysicsSpec.FlyDirX[k], dy = PhysicsSpec.FlyDirY[k];
             if (dy > 0 && GroundBelow())
             {
