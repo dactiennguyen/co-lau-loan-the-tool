@@ -988,7 +988,9 @@
   },
   "quest": {
     "error": {
+      "level_too_low": "Chưa đủ cấp để tới bản đồ này",
       "no_route": "Không tìm được đường tới đích",
+      "not_ready": "Chức năng đang được cập nhật.",
       "not_routable": "Bước này không tự tìm đường được",
       "stuck": "Bị kẹt, đã dừng tìm đường"
     },

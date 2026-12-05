@@ -139,6 +139,25 @@ namespace Games.UI.Screens
             return next;
         }
 
+        // docs/app/quest-pathfind.md#quái-và-boss
+        /// <summary>
+        /// Tìm đường tới quái xong (<c>sqa.a(sqir, sqlp, sqc)</c> 0x1a5a9a4): chọn quái như chạm vào nó (<c>sqlp.a(quái)</c>) và quay
+        /// mặt về quái (<c>sqlp.g(4/8)</c> 0x125b0d0, chỉ gán hướng, không đánh).
+        /// </summary>
+        public void SelectMob(int index, bool faceRight)
+        {
+            if (!MobShown(index)) return;
+            if (TargetNpc != null) TargetNpc.Selected = false;
+            TargetNpc = null;
+            TargetPlayer = -1;
+            TargetDrop = null;
+            Target = index;
+            _manualTarget = true;
+            if (Body != null) Body.FacingRight = faceRight;
+            PlaceFocus();
+            PlaceDropFocus();
+        }
+
         internal void Fight(int index)
         {
             if (Entities == null || index < 0 || index >= Entities.Mobs.Count || Fighting >= 0) return;

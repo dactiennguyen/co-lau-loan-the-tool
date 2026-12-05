@@ -41,6 +41,9 @@ namespace Games.Core.Map
         // docs/app/quest-pathfind.md#loại-đích
         public byte Kind;
         public uint Target = NoPlace;
+        // docs/app/quest-pathfind.md#qua-cổng-sang-bản-đồ-khác
+        /// <summary>Các bản đồ có đích của bước (<c>sqpo.h</c>, gói QuestMaps); rỗng thì bước không tự tìm đường được (<c>sqz.a</c>).</summary>
+        public int[] Maps = Array.Empty<int>();
     }
 
     /// <summary>Nhiệm vụ đang làm (gói Quests, S2C 10). <see cref="Step"/> bằng số bước là chờ nhận thưởng.</summary>
@@ -274,6 +277,59 @@ namespace Games.Core.Map
                     s.Kind = has ? g![j].Kind : (byte)0;
                     s.Target = has ? g![j].Target : QuestStepInfo.NoPlace;
                 }
+            }
+        }
+
+        /// <summary>
+        /// QuestMaps (S2C 31, server gửi ngay sau mỗi QuestGoals): <c>u16 n</c>; mỗi nhiệm vụ <c>u32 mã, u8 số bước</c>; mỗi bước
+        /// <c>u8 m, m × u16 bản đồ</c> (<c>sqpo.h</c> của s2c/39 game gốc, mã bản đồ của remake).
+        /// </summary>
+        public static Dictionary<uint, int[][]> QuestMaps(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int n = r.U16();
+            var map = new Dictionary<uint, int[][]>(n);
+            for (int i = 0; i < n; i++)
+            {
+                uint id = r.U32();
+                var steps = new int[r.U8()][];
+                for (int j = 0; j < steps.Length; j++)
+                {
+                    var maps = new int[r.U8()];
+                    for (int k = 0; k < maps.Length; k++) maps[k] = r.U16();
+                    steps[j] = maps;
+                }
+                map[id] = steps;
+            }
+            r.End();
+            return map;
+        }
+
+        /// <summary>Mã hoá QuestMaps từ <see cref="QuestStepInfo.Maps"/> của từng nhiệm vụ (test, server giả).</summary>
+        public static byte[] QuestMaps(IReadOnlyList<QuestInfo> quests)
+        {
+            var w = new PacketWriter().U16(quests.Count);
+            foreach (QuestInfo q in quests)
+            {
+                w.U32(q.Id).U8(q.Steps.Count);
+                foreach (QuestStepInfo s in q.Steps)
+                {
+                    w.U8(s.Maps.Length);
+                    foreach (int m in s.Maps) w.U16(m);
+                }
+            }
+            return w.ToArray();
+        }
+
+        /// <summary>Gộp QuestMaps vào các bước như <see cref="ApplyGoals"/>; không có thì bước không có bản đồ nào.</summary>
+        public static void ApplyMaps(IReadOnlyList<QuestInfo> quests, IReadOnlyDictionary<uint, int[][]>? maps)
+        {
+            foreach (QuestInfo q in quests)
+            {
+                int[][]? m = null;
+                maps?.TryGetValue(q.Id, out m);
+                for (int j = 0; j < q.Steps.Count; j++)
+                    q.Steps[j].Maps = m != null && j < m.Length ? m[j] : Array.Empty<int>();
             }
         }
 

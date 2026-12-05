@@ -118,6 +118,8 @@ pub async fn enter(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> client::Inf
         s2c::SKILLS,
         s2c::QUESTS,
         s2c::QUEST_GOALS,
+        s2c::QUEST_MAPS,
+        s2c::MAP_GRAPH,
         s2c::EFFECTS,
         s2c::DURABILITY,
     ] {

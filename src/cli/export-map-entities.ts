@@ -161,6 +161,7 @@ const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400
   `  data: ${ref(TEXT, join(resources, 'MapEntities.json'))}`,
   `  nameFont: ${ref(FONT, join(assets, 'fonts/ttf/chelthm.ttf'))}`,
   `  quest: ${ref(TEXTURE, join(assets, 'unclassified/quest.png'))}`,
+  `  questArrow: ${ref(TEXTURE, join(assets, 'unclassified/pointer_arrow.png'))}`,
   `  bubble: ${ref(TEXTURE, join(assets, 'unclassified/i-npc-action-normal.png'))}`,
   `  signpost: ${ref(TEXTURE, join(assets, 'unclassified/gate.png'))}`,
   `  elements: ${ref(TEXTURE, join(assets, 'unclassified/elementsicon.png'))}`,

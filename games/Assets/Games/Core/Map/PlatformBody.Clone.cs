@@ -28,6 +28,9 @@ namespace Games.Core.Map
             return c;
         }
 
+        /// <summary>Lưới bản đồ thân đang đứng (bộ tìm đường giữ đồ thị theo lưới, như <c>sql.d</c> theo mã bản đồ).</summary>
+        public MapLayout Layout => _layout;
+
         /// <summary><c>sqcf.b()</c>: xoá cờ phím và hai đệm (tìm đường dừng hay tới nơi, sqa.a(String) 0x1a33100), không xoá bảng
         /// phím như <see cref="ReleaseKeys"/>.</summary>
         public void DropKeys() => ClearKeys();

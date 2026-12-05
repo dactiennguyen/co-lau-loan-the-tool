@@ -1,8 +1,10 @@
-# Dấu hỏi trên NPC và "Ấn để tìm đường" (REA 03/12)
+# Dấu hỏi trên NPC và "Ấn để tìm đường" (REA 03/12, REA lại 05/12)
 
 Binary: APK 1.1.2 (`captures/apk-1.1.2-vc9`, cùng bản với mọi địa chỉ khác trong docs/app). Bản 1.2.0 đổi tên lớp
 (`com.mh.sqpo` ở 1.2.0 là lớp khác), chưa đối chiếu. Bằng chứng: `captures/evidence-questpath-0312/` (trace JNI `jni/*.trace`,
-giả lập `*.py` + `*.out`, chạy bằng harness `captures/evidence-verify3-0105/harness/E.py`).
+giả lập `*.py` + `*.out`, chạy bằng harness `captures/evidence-verify3-0105/harness/E.py`). REA lại 05/12 (bốn phần độc lập, mỗi phần
+có `REPORT.md`): `captures/evidence-questpath-0512/verify/` (kiểm lại toàn bộ 03/12), `targets/` (loại đích 2–4, cờ sẵn sàng, vào trận),
+`map/` (đi qua cổng, gói s2c/1274), `algo/` (thuật toán tìm đường `sql`/`sqy`).
 
 ## Tóm tắt
 
@@ -11,9 +13,10 @@ giả lập `*.py` + `*.out`, chạy bằng harness `captures/evidence-verify3-0
 | NPC của bước nhiệm vụ có dấu hỏi không? | Có. `sqkv.e()` 0x10ac52c (nháy 20 tick) khi mã chỗ của NPC (`sqjn.c`) = `sqmj.a()` = `sqpo.e` của bước đang làm ([map-entities](map-entities.md#npc-sqkv)). [Đo code] |
 | `sqpo.e` lấy từ đâu? | `npcId` (i32 thứ năm của mỗi bước s2c/39): `sqpv.a(sqm, n, int, Z)` 0x18fad94 đọc `stt, chữ, thamSố, cần, npcId` rồi `sqpo.a(thamSố, cần, npcId)` 0x18fbea4, `sqpo.a(III)` 0x177c0d0 gán `c, d, e`. Bước không có NPC: −1. [Đo code] |
 | Vì sao bản Online không thấy dấu hỏi? | Gói Quests của server bản làm lại chỉ có `chữ, cần` mỗi bước; `WorldScreen.ApplyQuests` để `Place` = −1. Đã thêm gói mới QuestGoals (S2C 27, ngay sau Quests) mang `u32 chỗ` (mã NPC, `ffffffff` khi không có) mỗi bước; Quests giữ nguyên để client cũ không hỏng. [Sửa 03/12] |
-| Bấm "Ấn để tìm đường" làm gì? | Tự đi tới đích của bước đang làm: bấm phím ảo cho nhân vật như người chơi, tới nơi thì chọn và nói chuyện với NPC (quái: chọn rồi chém). Bấm lần nữa, chạm màn hình ngoài bảng, bấm phím hay mở cửa sổ là dừng. Bộ tìm đường `com.mh.b` không vẽ gì (không có `draw`/`act`, không nạp ảnh). [Đo code] |
+| Bấm "Ấn để tìm đường" làm gì? | Tự đi tới đích của bước đang làm: bấm phím ảo cho nhân vật như người chơi, tới nơi thì chọn và nói chuyện với NPC (quái: chọn và quay mặt về quái, không chém). Bấm lần nữa, chạm màn hình ngoài bảng, bấm phím hay mở cửa sổ là dừng. Bộ tìm đường `com.mh.b` không vẽ gì (không có `draw`/`act`, không nạp ảnh). [Đo code] |
 | Có mũi tên chỉ hướng gắn với nhân vật không? | Có, nhưng **không thuộc tìm đường**: `com.mh.sqmk` ("QuestArrow") vẽ mỗi khung sau nhân vật, luôn luôn khi NPC của bước đang làm có trên bản đồ. NPC ngoài màn: mũi tên `pointer_arrow` (11 khung 0,08 s) trên elip quanh nhân vật, xoay về phía NPC, kẹp trong màn. NPC trong màn: mũi tên trên đầu NPC chỉ xuống. [Đo code + giả lập, [Mũi tên nhiệm vụ](#mũi-tên-nhiệm-vụ)] |
-| Qua nhiều bản đồ? | Game gốc có: đồ thị bản đồ `com.mh.b.sqf` từ gói s2c/1274 (`sqg.a` 1274), `sqh.a(sqf, cấp, sqpo.h, bản đồ hiện tại)` ra chặng kế (`sqi`: cổng `b`, bản đồ sau `c`). Bản làm lại chưa có gói đồ thị: **còn mở**. |
+| Qua nhiều bản đồ? | Có. Đồ thị cổng `com.mh.b.sqf` từ gói s2c/1274, `sqh.a(sqf, bản đồ hiện tại, sqpo.h, cấp)` tìm BFS ít chặng nhất (bỏ cạnh tới bản đồ cấp cao hơn người chơi), đi tới cổng rồi tự bấm "Vào" (lệnh 101 như nút HUD), sang bản đồ mới thì đi tiếp. [Giả lập 05/12, [Qua cổng](#qua-cổng-sang-bản-đồ-khác)] |
+| Vào trận thì sao? | Bỏ đường, không đi tiếp sau trận (`sqa.reset()` khi mở trận). Đổi bản đồ không phải do mình bấm "Vào" cũng bỏ đường. [Giả lập 05/12, [Vào trận và đổi bản đồ](#vào-trận-và-đổi-bản-đồ)] |
 
 ## Lớp
 
@@ -25,8 +28,8 @@ giả lập `*.py` + `*.out`, chạy bằng harness `captures/evidence-verify3-0
 | `com.mh.b.sqd` | `InputAdapter`: phím hay chạm thì dừng | `keyDown` 0x1a6993c, `touchDown` 0x1a66930 |
 | `com.mh.b.sqe` | Chuỗi và phép so | `a()` 0x1a6be40 = 48, `b()` 0x1a6beb0 = 34, `a(II)` = a + b/2, `b(II)` = a + b, `a(I)` 0x1a6bbe4 = (i > 3), `a(IIII)` 0x1a6aee0 = (c ≠ a ∨ d ≠ b), `b(IIII)` 0x1a6bf20 = (\|a − c\| ≤ 59 ∧ \|b − d\| < 40), `a(IIIIII)` 0x1a6b764 = (\|a − c\| ≤ e ∧ \|b − d\| ≤ f), `a(ZZ, sqj)` 0x1a6a83c (lời nhắn khi bắt đầu) |
 | `com.mh.b.sqz` | `a(sqpo)` 0x1b52c5c = `f ∈ {1, 2, 3, 4}` và `h.length ≥ 1` | |
-| `com.mh.b.sql`, `sqy`, `sqv`, `sqw`, `sqx`, `sqt`, `squ` | Tìm đường theo vật lý trên lưới (A*, trạng thái thân, thao tác) và đi theo | chưa đọc |
-| `com.mh.b.sqf`, `sqg`, `sqh`, `sqi`, `sqj` | Đồ thị bản đồ (s2c/1274) và chặng | chưa đọc gói |
+| `com.mh.b.sql`, `sqo`, `sqq`, `sqr`, `sqy`, `squ`, `sqv`, `sqw`, `sqx`, `sqt`, `sqs` | Tìm đường (Dijkstra trên ô 48 px, đống `sqo`), đường `sqq` gồm bước `sqr`, đi theo `sqy` + bộ chạy bước `squ`, thân mô phỏng `sqv`, ô `sqs` | `sql.a` 0x1a9dabc, `squ` 0x1ace4d8: [Thuật toán](#thuật-toán-tìm-đường) |
+| `com.mh.b.sqf`, `sqg`, `sqh`, `sqi`, `sqj` | Đồ thị bản đồ (s2c/1274) và chặng | `sqg.a` 0x1a75264, `sqh.a` 0x1a78060 (BFS 0x1a79194): [Qua cổng](#qua-cổng-sang-bản-đồ-khác) |
 
 `com.mh.b.sqa` (tên Java theo thứ tự đăng ký): `a()` 0x1a2ab54 đang chạy; `a(sqkf)` 0x1a2bae8 bắt đầu đi tới một quái;
 `a(sqpo)` 0x1a2c978 bắt đầu theo bước; `b(sqpo)` 0x1a2f518 (khoá dev `colau.autopath.map/target`); `e()` 0x1a32ef4 = `a(null)`;
@@ -62,49 +65,207 @@ Game gốc: `sqpv.a(…, Z)` khi cờ `Z` bật đọc thêm sau mỗi bước `
 |---|---|---|
 | 1 | chỗ có mã `g` (`sqa.a(int)`, NPC) | "Không tìm được đường tới đích" |
 | 2 | quái gần nhất loại `c` (= thamSố) | "Không tìm được đường tới đích" |
-| 3 | boss loại `c` | "Không thấy boss trên bản đồ" |
-| 4 | bản đồ: `sqc.a()` rỗng (đã ở đó) | |
+| 3 | boss loại `c` (cùng hàm tìm quái gần nhất) | "Không thấy boss trên bản đồ" |
+| 4 | bản đồ: đã ở đó thì `sqc.a()` (`f` = 1), tick gọi `e()` dừng im; chưa ở đó thì đi qua cổng | |
 | khác | | "Bước này không tự tìm đường được" |
 
-Các mẫu s2c/39 đã bắt ([10-quests](events/10-quests.md#s2c-39)) dừng ngay sau `npcId`, tức máy chủ lúc đó không gửi phần thêm
-(`f` = 0). Cờ `Z` lấy ở đâu: **còn mở**.
+Nghĩa các trường (05/12, `targets/scan39.out` trên gói thật): `f` loại; `g` mã NPC cho loại 1, −1 cho loại khác; `c` loại quái (2/3)
+hay chỉ số bản đồ tính từ 0 (4); `h` danh sách chỉ số bản đồ (từ 0) có đích. Ví dụ q59 bước 3 "Đánh bại Nguyễn Bá Dực" là loại 3; các
+bước tỷ thí "Đánh bại <NPC>" là loại 1.
+
+Cờ `Z` = `com.mh.s.sqn.a().f()` (đọc trong `sqpv.ad()` 0x18f8fbc, chỗ đọc 0x18fa3f0), cùng cờ với điều kiện bắt đầu: `f()` =
+`(j & 0x10) != 0`, `j` = 0 lúc đầu, chỉ gói s2c/1259 gán (`com.mh.sqhm.a(sqm)` → `sqn.a(sqn)`, gọi ở 0x1824d28). Máy chủ thật hiện
+gửi byte 0 = 0x7f (bật); một gói cũ có 0x03 (tắt). Đây là mặt nạ tính năng, không phải số phiên bản (`targets/brute_sqn.out`,
+`sqn.out`). Các mẫu s2c/39 đã bắt dừng ngay sau `npcId`, nên **máy chủ thật có điền `h` không: còn mở** (NV15).
 
 Bản làm lại gửi `u8 loại, u32 đích` sau `chỗ` trong QuestGoals: nói chuyện / giao đồ / tỷ thí → 1 + mã NPC, diệt quái → 2 + mã quái,
-gây sát thương boss → 3 + mã quái, tới bản đồ → 4 + mã bản đồ, còn lại 0 + `ffffffff` (`packets::quests::goal`).
+diệt boss (quái có `boss = true`) và gây sát thương boss → 3 + mã quái (05/12, như q59 bước 3), tới bản đồ → 4 + mã bản đồ, còn lại
+0 + `ffffffff` (`packets::quests::goal`). Danh sách `h` đi trong gói riêng **QuestMaps (S2C 31)**, ngay sau mỗi QuestGoals: `u16 n`, mỗi
+nhiệm vụ `u32 mã, u8 số bước`, mỗi bước `u8 m, m × u16 mã bản đồ` (`packets::quests::step_maps`: NPC → bản đồ của NPC; diệt quái,
+sát thương → các bản đồ có ô sinh của quái, theo thứ tự `[[spawn]]`; tới bản đồ → chính nó; còn lại rỗng). Bản làm lại dùng mã quái
+và mã bản đồ của mình (từ 1), không dùng loại quái / chỉ số bản đồ từ 0 của game gốc.
 
 ## Bấm bảng nhiệm vụ
 
 1. `sqeb.j()` 0x387464c (giả lập `arrive.py`): `sqa.a()` đúng thì `sqa.e()`; sai thì `msg = sqa.a(sqea.b(sqin.r))`, `msg` khác
    null thì toast (`com.g.o.sqr.a` 0x32f6070: bỏ chuỗi rỗng, `com.g.o.sqt`); rồi `k()` đổi chữ "Đang tìm đường..." / "Ấn để tìm đường".
-2. `sqa.a(sqpo)` 0x1a2c978 (giả lập `start.py`, `start_a6.out`): `sẵnSàng = com.mh.s.sqn.a().f() && !sqf.a().b()` (cờ máy chủ và
-   đồ thị bản đồ có dữ liệu), `được = sqz.a(sqpo)`, chặng = `sqh.a(…)` khi sẵn sàng; `sqe.a(sẵnSàng, được, chặng)` (giả lập `msgs.py`):
-   chưa sẵn sàng → "Chức năng đang được cập nhật."; bước không được → "Bước này không tự tìm đường được"; không có chặng →
-   "Không tìm được đường tới đích"; chặng chặn vì cấp → "Chưa đủ cấp để tới bản đồ này"; có chặng → null. Null thì `j()`, `i` = true,
-   `k` = bước, `l` = mã nhiệm vụ, `m` = chỉ số bước, `q` = 0.
-3. Mỗi tick `sqa.a(sqir)` 0x1a393fc (trace `sqa_a18.trace`): có `Window` modal đang hiện (`com.g.e.sqex.a(Stage)` 0x2b2560c duyệt
-   con của root, `isModal && isVisible`) → `e()`; `sqe.a(l, m, sqmj.a, sqmj.h)` (nhiệm vụ hay bước đổi) → `e()`; bản đồ đổi → bỏ
-   đường, `q` = 0; rồi tìm đích (bảng trên) hay chặng cổng, đi.
-4. Đi: `sqy` cho bit phím (1 lên, 2 xuống, 4 trái, 8 phải: `sqv` clinit), `sqa.a(sqir, sqlp, int)` 0x1a63144 so với phím đang giữ
-   (`sqcf.a()`) và gửi `sqcf.a(mã)` (nhả) / `sqcf.a(mã, sqlp)` (bấm): **cùng đường phím của người chơi**. Đi hỏng thì `q++`,
-   `sqe.a(q)` (q > 3) → `a("Bị kẹt, đã dừng tìm đường")` (0x1a55b3c, 0x1a5e8d0, 0x1a5f8a4).
-5. Hộp đích NPC `sqa.a(sqkv, sqlp)` 0x1a4470c (giả lập `npcbox.py`): `(jn.d + rộng/2, jn.e + cao) ± (48, 34)` với `rộng × cao`
-   = hộp nhân vật `sqlp.m` (25 × 48); vào hộp khi `sqe.a(giữa hộp, đáy hộp, a, b, c, d)` (≤).
-6. Tới nơi `sqa.a(sqir, sqlp, sqc)` 0x1a5a9a4 (giả lập `arrive.py`, `mobarrive.py`):
-   - NPC: nhả phím (`a(…, 0)`), `sqe.b(trái, đỉnh, jn.d, jn.e)` (\|dx\| ≤ 59, \|dy\| < 40) thì `sqlp.a(npc)` (chọn), `sqlp.q/r/j`,
-     `sqlp.b(npc)`, `sqir.h()`, `sqir.R()` (nói chuyện như chạm NPC đã chọn), `sqcf.b()`.
-   - Quái: `sqe.a(giữa, đáy, a, b, 48, 34)` thì nhả phím, `sqlp.a(quái)` (chọn, tên "X lvN"), `sqlp.g(4)` (chém), `sqa.e()`.
-7. `sqa.a(String)` 0x1a33100 (giả lập `start.py a5`): `sqcf.b()` (xoá cờ phím và hai đệm), `j()`, toast lời nhắn nếu có.
+2. `sqa.a(sqpo)` 0x1a2c978 (giả lập `start.py`, kiểm lại 05/12 `verify/v_start.out`): `po = sqa.b(sqpo)` (khoá dev), `sẵnSàng =
+   com.mh.s.sqn.a().f() && !sqf.a().b()` (cờ máy chủ và đồ thị bản đồ có dữ liệu), `được = sqz.a(po)`, cảnh bản đồ `sqlf.s()`; chỉ khi
+   sẵn sàng và có cảnh thì chặng = `sqh.a(sqf, squd.d, po.h, sqa.k())`; `sqe.a(sẵnSàng, được, chặng)` (giả lập `msgs.py`): chưa sẵn
+   sàng → "Chức năng đang được cập nhật."; bước không được → "Bước này không tự tìm đường được"; không có chặng, hay `sqj.a` null và
+   `b` = 0 → "Không tìm được đường tới đích" (rồi `sqa.a(po.h)` 0x1a4b0a0 chỉ thêm " [tuyến: map …]" khi `sqdk.a()`, mà `sqdk.a()`
+   0xa572e0 luôn trả 0, nên bản phát hành hiện chuỗi trơn); `sqj.a` null và `b` = 1 → "Chưa đủ cấp để tới bản đồ này"; có chặng →
+   null. Null thì `j()` (`u` = −1, `A.clear()`, `B` = null), `j` = 0, `i` = 1, `k` = `po`, `l` = mã nhiệm vụ, `m` = chỉ số bước, `q` = 0.
+3. Mỗi tick `sqa.a(sqir)` 0x1a393fc (05/12 `verify/v_tick*.out`, `map/tick_*.out`), đúng thứ tự:
+   1. `!i` → thoát.
+   2. `j` (đã `reset()`, ví dụ vào trận) → `sqcf.b()`, `j()`.
+   3. `t` (vừa qua cổng, [Qua cổng](#qua-cổng-sang-bản-đồ-khác)): cảnh cũ → `x++`, `x > 375` → `sqcf.b()`, `j()`; cảnh mới chưa sẵn
+      sàng → `x++`; cảnh mới sẵn sàng và `squd.d == u` → `t = 0`, `v = n = z = null`, `q = 0`, `A.clear()`, đi tiếp ngay trong tick;
+      `squd.d != u` → `j()` (dừng im).
+   4. `sqir.d()` 0xf07e20 (= `P && !O`, cảnh sẵn sàng) sai → thoát, không dừng.
+   5. `sqir.e()` 0xf08354 (= `aa`, đang chờ hộp "Vào") → `s = 1`, thoát. Vì đứng **trước** bước 6 nên hộp chờ cổng 10 s không làm
+      dừng tìm đường.
+   6. Có `Window` modal đang hiện (`com.g.e.sqex.a(Stage)` 0x2b2560c duyệt con của root, `isModal && isVisible`) → `e()`.
+   7. `B` (đi tới quái của tự động đánh, `sqa.a(sqkf)`; ngoài phạm vi nhiệm vụ).
+   8. Nhiệm vụ hay bước đổi (`sqe.a(l, m, sqmj.a, sqmj.h)`) → `e()`.
+   9. Chặng `sqh` (khác bản đồ: hộp cổng; `u` = `sqi.c`) hay đích trên bản đồ `sqa.a(sqlp, sqs)` ([Loại đích](#loại-đích)). Đích lỗi
+      `sqc.a(lời)` → `sqa.a(lời)` (toast, dừng); `sqc.a()` (`f` = 1) → `e()`; còn lại thì đi.
+
+   **Không có** luật chung "bản đồ đổi → `q` = 0" (docs 03/12 sai): chỉ nhánh `t` ở trên.
+4. Đi `sqa.a(sqir, sqlp, sqs, sqc)` 0x1a50424: mỗi tick `sqe.a(o, p, đích.a, đích.b, 0)` (đích dời ≥ 1 px theo Chebyshev, so chặt) thì
+   `n` = null, tìm lại bằng `sql.a(I, sqs, sqx)` rồi `<sql>.a(sqw(hộp nhân vật), hộp đích)`, ghi `o, p` = đích mới
+   (`targets/walk_retarget2.out`). Tìm **trong cùng tick** và bấm phím ngay, không đứng chờ. Tìm không ra: đích là NPC → toast
+   "Không tìm được đường tới đích" ngay, dù `q` bao nhiêu (`verify/v_walk.out`); đích là quái → thêm quái vào danh sách đen `A`, `z` =
+   null, không toast (`targets/walk_fail.out`). Thuật toán tìm: [Thuật toán](#thuật-toán-tìm-đường).
+5. Bấm phím `sqa.a(sqir, sqlp, int)` 0x1a63144: bit `sqv.a` 1 → mã 99, 2 → 98, 4 → 97, 8 → 96; nhả `giữ & ~muốn` bằng `sqcf.a(I)`
+   0x93d550 rồi bấm `muốn & ~giữ` bằng `sqcf.a(I, sqlp)` 0x938f14, mỗi lượt theo thứ tự bit 8, 4, 2, 1. Đây là **hàm phím bên trong**,
+   không phải đường phím người chơi: phím người chơi đi `sqir.a(I)` → `sqcf.a(I, I, sqlp)` 0x9407cc, hàm ngoài này gọi `sqa.a(sqcf)`
+   (dừng tìm đường) khi `sqcf.b(mã)` đúng (mã 96–99, 149–152, 154, 156) và nhả phím qua `sqcf.c(I)` 0x9415bc (thêm ô `sqfw`, `e()`).
+   Tìm đường gọi thẳng hàm trong nên không tự huỷ và không có ô `sqfw` (`verify/v_keys.out`, `v_playerkeys.out`).
+   Đi hỏng thì `q++`, `sqe.a(q)` (q > 3) → `a("Bị kẹt, đã dừng tìm đường")` (0x1a55b3c, 0x1a5e8d0, 0x1a5f8a4).
+6. Hộp đích NPC `sqa.a(sqkv, sqlp)` 0x1a4470c (giả lập `npcbox.py`, `verify/v_npcbox.out`): `(jn.d + rộng/2, jn.e + cao) ± (48, 34)`
+   với `rộng × cao` = hộp nhân vật `sqlp.m` 25 × 48 (`new sqno(A, B, sqjp.a(17), sqjp.b())`, cờ tỉ lệ `sqjp.a()` bật; tắt thì 17 × 32)
+   và `a(II)` chia nguyên (−7 + 25/2 = 5); vào hộp khi `sqe.a(giữa nhân vật, đáy nhân vật, a, b, c, d)` (≤).
+7. Tới nơi `sqa.a(sqir, sqlp, sqc)` 0x1a5a9a4 (`verify/v_arrive.out`, `v_select.out`):
+   - NPC: nhả phím (`a(…, 0)`), `sqe.b(trái, đỉnh, jn.d, jn.e)` (\|dx\| ≤ 59, \|dy\| < 40) thì `sqlp.a(npc)` tĩnh (`H` = npc, `G` = null,
+     `q()`, `r()`, `j()`, `K` = 1, `sqlp.b(npc)`), `sqir.h()` (`sqlp.b(H)`, `R()`: nói chuyện như chạm NPC đã chọn), `sqa.e()`
+     (`sqcf.b()`, `j()`). `sqe.b` sai: `n` = null, `q++`, q > 3 → "Bị kẹt, đã dừng tìm đường" (với hitbox 25 × 48 thì vào hộp ±(48, 34)
+     đã kéo theo \|dx\| ≤ 59, nên nhánh này không xảy ra).
+   - Quái, boss: [Quái và boss](#quái-và-boss).
+   - Cổng: [Qua cổng](#qua-cổng-sang-bản-đồ-khác).
+8. `sqa.a(String)` 0x1a33100 (`verify/v_stop.out`): không chạy thì thôi; có cảnh thì `sqcf.b()` (xoá cờ phím và hai đệm), `j()`, toast
+   lời nhắn nếu khác null (chuỗi rỗng vẫn chuyển cho `sqr.a`, hàm này bỏ chuỗi rỗng). `e()` = `a(null)`. Công khai: `a()` 0x1a2ab54 =
+   `i && !j && B == null`; `b()` = `i && !j && B != null`; `c()` = `C`; `d()` gán `C` = 0.
 
 <a id="huỷ-khi-người-chơi-chạm"></a>
 
 ## Huỷ khi người chơi chạm
 
-`com.mh.b.sqd` (giả lập `sqd.py`, `sqd.out`; `com.mh.a.sqb` là tự động đánh):
+`com.mh.b.sqd` (giả lập `sqd.py`, `sqd.out`, kiểm lại 05/12 `verify/v_sqd.out`; `com.mh.a.sqb` là tự động đánh):
 
-- `keyDown(mã)`: `sqa.a()` thì `sqa.g()` (mọi mã đã thử: 19, 4). Tự động đánh `sqb.a() && !sqb.d()` thì `sqb.h()`. Trả false.
-- `touchDown`: `sqa.a()` và vật trên cùng ở điểm chạm (`stage.hit(…, true)`) **không** thuộc `sqlf.o` (bảng nhiệm vụ) thì `sqa.g()`.
-  Chạm trên bảng thì không huỷ (để `sqeb.j()` bật/tắt).
-- `sqa.g()` 0x1a371d8: `j()` rồi `sqa.a(sqcf)` 0x1a36c6c → `sqcf.b()`. Không toast.
+- `keyDown(mã)`, mọi mã (đã thử 19, 4, 62): trước hết tự động đánh `sqb.a() && !sqb.d()` thì `sqb.h()`; rồi `sqa.a()` thì `sqa.g()`.
+  Trả false.
+- `touchDown`: phần tự động đánh `sqb.a() && !sqb.b() && !sqb.d()` và (không trúng vật nào hay `!com.g.b.sqj.a(vật)`) thì `sqb.h()`;
+  phần tìm đường `sqa.a()` và (không trúng vật nào, tức chạm bản đồ, hay vật trên cùng ở điểm chạm (`stage.hit(…, true)`) **không**
+  thuộc `sqlf.o` (bảng nhiệm vụ)) thì `sqa.g()`. Chạm trên bảng thì không huỷ (để `sqeb.j()` bật/tắt). Trả false.
+- `sqa.g()` 0x1a371d8: đang chạy thì `sqlf.s()` rồi `sqa.a(sqcf)` 0x1a36c6c = `sqcf.b()` + `j()`; không có cảnh thì chỉ `j()`. Không toast.
+- Chạm bảng: `sqeb.j()` chỉ được `sqec.clicked` 0x3849db4 gọi khi đang ở tab 0 (Chính) và chỗ bấm không nằm trong dải tab `sqeg`.
+  `sqeb.k()` 0x38751d8 ghi `x = sqa.a()` và chữ "Đang tìm đường..." màu `Color.GOLD` hay "Ấn để tìm đường" màu `sqeb.v` = #D1D1D1;
+  `sqeb.act` gọi lại `k()` mỗi khi `sqa.a()` khác `x` (nên chữ tự đổi khi tìm đường dừng vì bất cứ lý do gì).
+
+<a id="quái-và-boss"></a>
+
+## Quái và boss (loại 2, 3)
+
+REA 05/12 (`captures/evidence-questpath-0512/targets/`):
+
+| Phần | Công thức | Địa chỉ | Bằng chứng |
+|---|---|---|---|
+| Quái gần nhất `a(int, sqlp)` | Quái `sqkf` có `k.j == c` (loại quái của bước), không nằm trong danh sách đen `A` (0x1a4e4a8). Không lọc quái chết, ẩn hay chủ. Điểm quái = (j.a + j.c/2, j.b + j.d) (giữa đáy); điểm nhân vật = (m.a + m.c/2, m.b + m.d) | 0x1a4cfa0 | `a25_nearest.out` |
+| So khoảng cách `sqe.a([I[IIII)I` | Chỉ số có dx² + 4·dy² nhỏ nhất (long), so chặt `<` nên bằng nhau giữ cái đầu; không có trả −1 → null | 0x1a6c59c | `a25_nearest.out` |
+| Boss (loại 3) | Cùng hàm trên; chỉ khác lời khi không thấy: "Không thấy boss trên bản đồ" | 0x1a47d80 (trong 0x1a4649c) | `a21_real.out` |
+| Hộp đích quái `a(sqkf, sqlp)` | `a` = j.a + j.c/2; `b` = j.b + j.d; `c` = max(1, n.c + m.c/2 + w/2 − 12) (`sqe.a(III)` 0x1a6c348); `d` = `sqjp.b()`/2 (asr) = 24 trên máy (`sqjp.b()` = 48). Quái rộng 40: `c` = 59 | 0x1a48c0c | `a22_mobbox.out`, `sqjp_b.out` |
+| Chọn lại | Đích theo loại chạy lại mỗi tick (mọi loại 1–4), nên quái gần nhất được chọn lại mỗi tick; quái dời ≥ 1 px thì tìm đường lại | 0x1a4649c, 0x1a50424 | `tick_mob.out`, `walk_retarget2.out` |
+| Tìm đường hỏng | Thêm quái vào `A`, `z` = null, không toast; `A` xoá khi qua cổng và trong `j()` | 0x1a50424 | `walk_fail.out` |
+| Quái chết, biến mất | Tick sau chọn quái khác cùng loại; hết thì toast "Không tìm được đường tới đích" (loại 2) hay "Không thấy boss trên bản đồ" (loại 3) | 0x1a4649c | `tick_mob.out` |
+| Tới nơi | \|giữa − a\| ≤ c và \|đáy − b\| ≤ d: nhả phím, `sqlp.a(quái)` (chọn), `sqlp.g(giữa > a ? 4 : 8)` (**quay mặt** về quái, gán `k`, không đánh), `e()` dừng; đang tự động đánh thì `C` = 1. Ngoài hộp: `n` = null | 0x1a5a9a4, `sqlp.g` 0x125b0d0 | `arrive_mob.out` |
+| `sqa.a(sqkf)` | Chỉ tự động đánh `sqb.a(sqir, long)` gọi (0x19c5420): đặt `B`, `z` (đi tới quái của tự động đánh) | 0x1a2bae8 | `sweep_callers.txt` |
+
+Docs 03/12 ghi "`sqlp.g(4)` (chém)" và hộp quái ±(48, 34): **sai**, đúng là quay mặt và hộp (c, 24) như bảng trên.
+
+<a id="qua-cổng-sang-bản-đồ-khác"></a>
+
+## Qua cổng sang bản đồ khác
+
+REA 05/12 (`captures/evidence-questpath-0512/map/`, giả lập trên gói s2c/1274 thật của MT1: 884 byte, 54 cạnh, 29 cấp;
+`results.txt` là mục lục):
+
+| Phần | Công thức | Địa chỉ |
+|---|---|---|
+| `sqg.a` đọc s2c/1274 | `u16 n` rồi 3 × `int[n]`, `u16 m` rồi 2 × `int[m]` → `new sqf(c = map đi, d = cổng, e = map đến, f = map, g = cấp)`; đọc hết 884 byte ([map-travel](map-travel.md#gói-s2c1274-đồ-thị-cổng-và-cấp-của-từng-map)) | 0x1a75264 |
+| `sqf` | `sqf.a` = đồ thị rỗng; `b()` = `c.length == 0`; `d(map)` = cấp của dòng đầu có `f[i] == map`, không có thì 0; `a(đi, cổng)` = `đến` của cạnh đầu khớp, không có −1 | clinit 0x1a745f4, `b()` 0x1a7209c, `d` 0x1a732f8 |
+| `sqh.a(sqf, hiện tại, đích[], cấp)` | Hiện tại ∈ đích → `sqj(sqi.a, false)` (`sqi.a` = (−1, −1, −1)). Không thì BFS có lọc cấp; có → `sqj(r, false)`; không → `sqj(null, BFS bỏ lọc cấp != null)`. `sqi`: `b` = cổng của cạnh đầu, `c` = bản đồ kế, `d` = bản đồ đích tới được | 0x1a78060, chứa 0x1a7ad74 |
+| BFS | Hàng đợi cỡ số cạnh + 1. Không xét nút đầu. Mỗi nút lấy ra duyệt mọi cạnh theo thứ tự trong gói, nút đã vào hàng bỏ qua; xét đích **lúc phát hiện** (gặp đích đầu tiên là trả). Kết quả: ít chặng nhất, bằng nhau thì theo thứ tự gói; nhiều đích thì đích phát hiện trước | 0x1a79194 |
+| Lọc cấp | Bỏ cạnh khi `sqf.d(đến) > cấp` (chỉ xét cấp bản đồ đến; bằng cấp thì qua: M5 cần 40, cấp 40 qua, 39 chặn) | 0x1a79f7c |
+| Cấp `sqa.k()` | `sqin.f.M` (cấp nhân vật), 0 khi chưa có | 0x1a38e34 |
+| Hộp cổng `sqa.a(sqi, sqlp)` | `ii` = chỗ đầu tiên trong `sqjl.f` có `jn.c == sqi.b`; không có → `sqc.a("Không tìm được đường tới đích")`. `jn.a == 2` và là NPC → hộp NPC. Còn lại: `a` = jn.d + jn.f/2, `b` = jn.e + jn.g/2 + cao nhân vật/2, `c` = max(1, (jn.f + rộng nhân vật)/2 − 6), `d` = max(1, (jn.g + cao nhân vật)/2 − 6) | 0x1a40cbc |
+| Tới cổng | Cùng phép vào hộp (≤) của bước đi, rồi `sqa.a(sqir, sqlp, sqc)`. Nhân vật chưa đứng trên chỗ cổng (`sqir.f()` = `N` khác chỗ đích): `w++`; khi `w ≤ 50` thì biển `sqfu` bấm `sqe.b(sqii.d)` (`d` = 0 → 4 trái, khác → 8 phải), xoáy bấm 8 nếu trái nhân vật + 12 < `a`, không thì 4; `w` lên 51: `n` = null, `q++`, q > 3 → "Bị kẹt, đã dừng tìm đường" | 0x1a5a9a4, `cmp w8, 0x33` 0x1a5d64c, `sqe.b` 0x1a6c914 |
+| Đứng trên cổng (`N` == chỗ đích) | Nhả phím, `s` = 1, `sqir.g()` 0xf089a8: `N != null && N.e.a != 2 && !aa` → `d(0, 101)`, đúng lệnh "Vào" của nút HUD (hộp chờ, `sqcf.b()`, `f(0)`, c2s/13). Không phải bấm phím | 0xf089a8, gọi ở 0xf09420 |
+| Chờ hộp "Vào" | Tick thấy `sqir.e()` (`aa`) → `s` = 1, thoát (trước bước modal nên hộp chờ 10 s không làm dừng) | 0x1a3b9ac |
+| s2c/13 sang bản đồ (trừ "M99") | `sqlf.a(String, int, int)` 0x11474d4 đăng `sqlk`, `sqlk.run` 0x11206b8 → `sqk.e()` → `sqa.h()` 0x1a37aa4: `i && (s \|\| aa)` → `t` = 1, `x` = 0, `s` = 0, `v` = cảnh hiện tại; không thì `j()` (đổi bản đồ vì lý do khác: dừng) |
+| Tick khi `t` | Xem bước 3.3 ở [Bấm bảng nhiệm vụ](#bấm-bảng-nhiệm-vụ): 375 tick (`cmp 0x178`, khoảng 15 s) không sang cảnh mới thì dừng; sang đúng `u` thì `q` = 0 và đi tiếp ngay tick đó; sang bản đồ khác `u` thì dừng im | 0x1a3a150 |
+| `u` | Gán `sqi.c` (bản đồ kế) mỗi tick đi chặng cổng | 0x1a40950 |
+| Bị từ chối (s2c/1256) hay hết 10 s | `sqir.z()` 0xf7abd0 → `sqa.i()` 0x1a38914: `i && s` → `j()`. Dừng im, chỉ có lời của máy chủ | |
+
+Lời nhắn: tới được chỉ khi bỏ lọc cấp → "Chưa đủ cấp để tới bản đồ này" (lúc bắt đầu, và mỗi tick qua `a(String)`); không có đường kể cả
+bỏ lọc cấp → "Không tìm được đường tới đích"; cổng không có trên bản đồ hiện tại → "Không tìm được đường tới đích". Các biến thể gỡ lỗi
+"…[cổng X không có trên map Y]", "…[tuyến: map …]", "…[trong map …: từ (…) tới (…)]" không bao giờ hiện (`sqdk.a()` luôn 0).
+
+<a id="thuật-toán-tìm-đường"></a>
+
+## Thuật toán tìm đường (`sql`, `sqy`, `squ`)
+
+REA 05/12 (`captures/evidence-questpath-0512/algo/REPORT.md`; chạy mã native thật trong harness `H.py`, bản đồ M1 từ
+`game-server/data/maps/M1.bin`, tỉ lệ Android bật: một ô = `sqjp.b()` = 48 px).
+
+**Tìm** (`sql.a(sqw, IIII)` 0x1a9dabc):
+
+- **Dijkstra, không phải A\***: hàng mở `sqo` (đống nhỏ nhất, 256 ô, so chặt `<`, bằng nhau con trái thắng) xếp theo `g` (tổng chi phí),
+  không có hàm ước lượng (`t8_astar.py`, `t13_astar2.py`, `t12_heap.py`).
+- Nút = chỗ nghỉ, khoá `(đáy/48) << 16 | max(0, giữa)/48` (hàng chân, cột giữa; đeo cánh thì hàng lấy đáy − 1, chỉ đọc code)
+  (`sql.a(sqw)` 0x1a9cae8). Thân đầu tiên tới một khoá được giữ (`sql.g`), nút kế luôn sinh từ thân đó.
+- Nút kế (`sql.b12` 0x1ab9c08): (1) ĐI tới giữa cột bên cạnh, (cột ± 1)·48 + 24; (2) NHẢY(0, 0) và NHẢY(±1, h) giữ hướng h ∈ {2, 5,
+  8, 12, 99} tick (99 = tới khi chạm đất; bảng ở clinit 0x1ac8dc8); (3) cùng các cú nhảy sau một đoạn chạy lấy đà tới chỗ nhún (chi phí
+  đoạn chạy cộng vào, `sql.a(sqw, sqt)` 0x1aab6ac); (4) LEO khi chân có bit thang; (5) BAY khi đeo cánh. Bỏ nút kế rơi về khoá của nút
+  cha; nhiều nút kế cùng khoá thì giữ cái rẻ nhất.
+- Chi phí: ĐI = ceil(\|đích x − giữa\| / 13) (13 = tốc độ chạy px/tick, **không** phải số tick); NHẢY = số tick tới khi chạm đất + 10.
+  LEO, BAY: **còn mở**. Ví dụ M1 từ (78, 480): ĐI → cột 0 tốn 6, ĐI → cột 2 tốn 3, NHẢY(1, 99) → (8, 7) tốn 35 (`costs_78_480.out`).
+- Mỗi lần lấy nút: thân trong hộp đích (`sql.b(sqw, IIII)` 0x1aace20) là xong; gần đích (\|dx\| ≤ 96 + dung sai x, \|dy\| ≤ 96 +
+  dung sai y) thì thử ĐI thẳng tới đích (`sql.a7` 0x1aa54c0), vào hộp là xong.
+- Giới hạn: đếm số nút **đã mở rộng**, không phải số lần lấy. Nút vừa lấy được thử đích và thử ĐI thẳng gần đích **trước**, rồi mới so
+  bộ đếm với 6000 (0x1770, 0x1aa21d8–0x1aa21ec), bằng thì trả null. Nên chỉ trả null khi nút lấy sau lần mở rộng thứ 6000 không ở trong
+  hộp đích và cũng không ĐI thẳng tới được (`cap6001.out`: 5999 lần mở rộng, tìm ra; `cap6002.out`: 6000 lần mở rộng, nút thứ 6001
+  ĐI thẳng 96 px tới đích, vẫn tìm ra).
+  Hàng mở rỗng: null.
+- Kết quả `sqq` gồm các bước `sqr` (thao tác, x bắt đầu, đáy bắt đầu, giữa cuối, đáy cuối, khoá chạm đất, chi phí); các bước ĐI liền nhau
+  gộp làm một (`sql.a10` 0x1aad6b0). Đồ thị được giữ trong bảng tĩnh `sql.d` theo `"mã map|tốc độ/nhảy/cánh/rộng×cao/f"` để lần sau dùng lại.
+- Tìm **trọn trong một tick** của bước đi, không chia nhỏ.
+
+**Thân mô phỏng** (`sqv`, `sqx`): cho x, y, trạng thái trùng nhân vật thật từng tick (41/41 tick, `diff_jump_r99.out`). Chạy 13 px/tick,
+đứng yên bấm hướng thì tick đầu chưa dời; nhảy (lên + hướng) dời ngay tick 0, lên mỗi tick 24, 22, 21, 20, 18, 16, 15, 14, 12, 10, 9,
+8, 6, 4, 3, 2 px (đỉnh 204 px sau 16 tick); rơi (trạng thái 6) xuống 1, 4, 7, 10, 13… px (+3 px/tick²); chạm đất trạng thái 7 một tick.
+Ô `sqs`: 0x08 đi qua được, 0x10 đất, 0x20 thang, dốc `(v & 0x41) == 0x41` và `(v & 0x42) == 0x42`.
+
+**Đi theo** (`sqy.a(sqw)` 0x1b45c4c, `sqy.a(IIIII)` 0x1b47280, bộ chạy bước `squ` 0x1ace4d8), vòng kín trên thân thật mỗi tick:
+
+| Thao tác | Phím mỗi tick | Xong khi | Hỏng khi |
+|---|---|---|---|
+| ĐI | giữ trái/phải tới khi giữa tới x đích | trạng thái 0 | 8 tick x, y không đổi |
+| NHẢY(hướng, h) | chạy tới chỗ nhún (`sqr.b`), tick 0 lên \| hướng, rồi giữ hướng h tick (99 = tới khi chạm đất) | trạng thái 0 | lúc bắt đầu không đứng trên đất, hay 240 tick (`sqt.f`; bộ đi theo bỏ ở 242) |
+| LEO | giữ xuống (2) hay lên (1) | bám thang / leo xong | 5 tick không bám |
+| BAY | hướng về (x, y) | tới nơi | 8 tick không dời |
+
+"Đứng" của bộ chạy bước = trạng thái ∈ {0, 1, 7} (`squ.a(int)` 0x1ad45d0).
+
+Một tick của bước đi 0x1a50424: (1) chưa có đường thì chỉ tìm khi trạng thái nhân vật là 0, không thì phím 0 và chờ (phím đang giữ
+không quan trọng, `t18_gate.py`); (2) tìm (trên); null → "Không tìm được đường tới đích", dừng, không thử lại; (3) chụp thân nhân vật
+(`sqv.a(x, y, sqx, j, k, l, q, phím giữ)` 0x1ae13ec), chạy bước hiện tại trên thân thật, ra mặt nạ phím, bấm qua 0x1a63144, trước khi
+nhân vật bước; (4) hết một bước: so khoá chạm đất với `sqr.f` (cùng hàng, \|Δcột\| ≤ 1, `sqy.a(II)` 0x1b3f16c), khớp thì bước kế bắt đầu
+ngay tick đó, không khớp là hỏng; (5) hỏng (luật hỏng của bộ chạy, hết giờ, chạm đất sai) → `q++`, bỏ đường, tick sau tìm lại; q > 3 →
+"Bị kẹt, đã dừng tìm đường"; (6) đi hết đường mà chưa tới đích → tìm lại, **không** tăng `q`.
+
+<a id="vào-trận-và-đổi-bản-đồ"></a>
+
+## Vào trận và đổi bản đồ
+
+REA 05/12 (`targets/lifecycle.out`, `sqlk_run.out`, `map/hfn.out`):
+
+- Vào trận: `com.f.sqa.b(...)` (gọi ở 0x24dbe30) → `sqa.reset()` 0x1a364d0: đang chạy thì `j` = 1. Tick bản đồ kế tiếp thấy `j` →
+  `sqcf.b()`, `j()`: **bỏ đường, không nhắn**. Về bản đồ sau trận cũng không đi tiếp. Reset phiên `v()` 0x24c11fc cũng gọi `reset()`.
+- Đổi bản đồ: `sqa.h()` (trên) giữ đường chỉ khi đang qua cổng do mình bấm; còn lại `j()`.
+- Máy chủ kéo nhân vật về: `com.f.sqa.f(int, int)` (gọi ở 0x252087c) → `sqa.f()` 0x251ea2c: chỉ `n` = null (tìm lại), **không** tính lần
+  hỏng.
+- `sqa.i()`: `i && s` → `j()`, gọi từ `sqir.z` khi hộp "Vào" hết giờ hay bị từ chối.
 
 <a id="mũi-tên-nhiệm-vụ"></a>
 
@@ -157,43 +318,83 @@ Còn mở: thứ tự vẽ so với bóng chat, số nổi (game vẽ mũi tên 
 
 ## Bản làm lại
 
+Làm lại 05/12 theo bốn báo cáo REA `captures/evidence-questpath-0512/{algo,targets,map,verify}/REPORT.md`.
+
 | Phần | File | Theo |
 |---|---|---|
-| Gói QuestGoals (S2C 27): chỗ, loại, đích | `packets/quests.rs` `quest_goals_body`, `goal`; `WorldMessages.QuestGoals/ApplyGoals`; `RemoteWorld`; `QuestStepInfo` | s2c/39 `npcId`; `sqpo.f/g` |
-| Bắt đầu, dừng, tick | `Core/Quest/QuestPath.cs` | `sqa.a(sqpo)`, `e()`, `a(sqir)` |
-| Hằng, chuỗi | `Core/Quest/QuestPathSpec.cs` | `com.mh.b.sqe` |
-| Chạm bảng, huỷ, bấm phím mỗi tick | `Runtime/UI/Screens/World/QuestPathDriver.cs`, `WorldScreen.Path.cs`, `WorldScreen.LatchInput/StepHero` | `sqeb.j()`, `sqd`, `sqa.a(sqir, sqlp, int)` |
-| Chạm có trên bảng không | `WorldHud.PointerOnQuestPanel` (EventSystem raycast, vật trên cùng là con của bảng) | `stage.hit` + `isDescendantOf(sqlf.o)` |
-| Tìm chuỗi phím | `Core/Map/PathPlanner.cs` (+ `PlatformBody.Clone`, `KeyFeed.Copy`) | **không phải của game gốc** (xem dưới) |
+| Gói QuestGoals (S2C 27): chỗ, loại, đích; boss Giết → loại 3 | `packets/quests.rs` `quest_goals_body`, `goal`; `WorldMessages.QuestGoals/ApplyGoals`; `RemoteWorld`; `QuestStepInfo` | s2c/39 `npcId`; `sqpo.f/g` |
+| Gói QuestMaps (S2C 31): bản đồ đích của từng bước | `packets/quests.rs` `step_maps`, `quest_maps_body`; `WorldMessages.QuestMaps/ApplyMaps`; `QuestStepInfo.Maps`, `HudState.QuestStep.Maps` | `sqpo.h` (`sqpl.c`) |
+| Gói MapGraph (S2C 30): cạnh cổng + cấp bản đồ | `packets/map/mod.rs` `map_graph_body`; `Core/Map/MapGraph.cs`; `RemoteWorld.Graph` | s2c/1274 → `sqi.a` (`sqm`, `sqi.b`) |
+| Tuyến bản đồ (BFS hai lần) | `Core/Map/MapGraph.cs` `MapRoute.Find/Bfs` | `sqh.a` 0x1a7e2f4 |
+| Bắt đầu, dừng, tick, chặng cổng, đẩy cổng | `Core/Quest/QuestPath.cs` | `sqa.a(sqpo)`, `e()`, `a(sqir)`, `sqa.a(sqir, sqlp)` 0x1a42ea0 |
+| Hằng, chuỗi | `Core/Quest/QuestPathSpec.cs`, `QuestPathError.cs`, `Resources/i18n/vi.json` (`quest.error.*`, `quest.path.*`) | `com.mh.b.sqe` |
+| Tìm (Dijkstra, khoá ô, giới hạn) | `Core/Map/PathPlanner.cs` `PathPlanner.Find`, `MinHeap` | `sql.a(sqw, IIII)` 0x1a9dabc, `sqo` |
+| Đồ thị đã thử, nút kế | `PathPlanner.cs` `PathGraphs`, `PathGraph.Successors` | `sql.d`, `sql.b12` 0x1ab9c08 |
+| Bộ chạy bước, bộ đi theo | `PathPlanner.cs` `StepRunner`, `PathFollower`, `PathBody` | `squ` 0x1ace4d8, `sqy` 0x1b45c4c, `sqy.a(II)` 0x1b3f16c |
+| Hằng tìm đường | `Core/Map/PathPlannerSpec.cs` | clinit 0x1ac8dc8, 0x1aa21d8 |
+| Chạm bảng, huỷ, bấm phím mỗi tick, chọn quái, bấm "Vào" | `Runtime/UI/Screens/World/QuestPathDriver.cs`, `WorldScreen.Path.cs`, `MapView.SelectMob`, `WorldScreen.PressGate` | `sqeb.j()`, `sqd`, `sqa.a(sqir, sqlp, int)`, `sqlp.H` |
+| Vào trận, đổi bản đồ, bị từ chối | `WorldScreen.EnterBattle` → `BattleStarted`; `ShowServerMap` → `MapLoaded`; `GateWait.Restored` → `GateRefused`; `OnPathMoved` → `Corrected` | `sqa.reset()`, `sqa.h()`, `sqa.i()`, `sqa.f()` |
+| Tự đánh (không đổi) | `Core/AutoFarm/AutoSeekSearch.cs` (bộ tìm cũ chuyển sang đây) | không phải của game gốc |
 
-- Phím ảo đi `KeyFeed.Stick(bit)` → `WorldScreen.PressKey` → `PlatformBody.KeyDown`, đúng đường cần ảo của người chơi; mỗi tick
-  `QuestPathDriver.Tick` chạy trước `MapView.StepHero`, và `LatchInput` bỏ cần ảo của người chơi khi đang tìm đường.
-- Bộ tìm chuỗi phím thử các thao tác (chạy 3/8/24 tick, nhảy chéo, nhảy rồi lượn, giữ lên/xuống) trên bản sao nhân vật và bản
-  sao `KeyFeed`, A* không chặt theo số tick + khoảng ngang / 13, tối đa 6000 chỗ nghỉ (như bot `NetJourneyTests`). Chuỗi bấm thật
-  ra đúng chỗ đã thử vì cùng vật lý, cùng phím.
-- **Không đứng hình** (03/12): `PathSearch` giữ hàng đợi, tập đã thăm và chỗ nghỉ đang mở giữa các tick; `QuestPath.Tick` gọi
-  `Step(PathPlannerSpec.SearchBudgetMs = 4)` mỗi tick và để nhân vật đứng yên (mask 0) tới khi tìm xong. Trước khi tìm nhả hết phím
-  ảo (bản sao bắt đầu với bảng phím trống như bản thật); tìm xong mà nhân vật đã dời thì tìm lại. Hết chỗ thử hay quá 6000 chỗ nghỉ:
-  "Không tìm được đường tới đích" ngay, không thử lại 4 lần. Chọn chia tick trên luồng chính thay vì luồng nền vì an toàn hơn (không
-  chia sẻ trạng thái giữa luồng, huỷ chỉ là bỏ đối tượng). Chuỗi phím giữ dạng danh sách liên kết (không chép cả chuỗi mỗi thao
-  tác); `PlatformBody.Clone` chỉ phản chiếu các trường mảng, `FrameTicks`, delegate (lọc theo kiểu một lần).
-  Đo (`QuestPathBenchTests`, EditMode trên Mac, Unity 2022.3; số trên điện thoại sẽ lớn hơn):
+- **Tìm**: Dijkstra theo `g` (không ước lượng), khoá `(đáy/48) << 16 | giữa/48`, thân đầu tiên tới một khoá được giữ. Mỗi nút lấy ra:
+  bỏ nếu khoá đã đóng (`_seen`), thân trong hộp đích là xong, gần đích (\|dx\| ≤ 96 + dung sai, \|dy\| ≤ 96 + dung sai) thì ĐI thẳng
+  tới đích, vào hộp là xong; rồi mới `++Expanded > 6000` → null. Hàng mở rỗng → null. Các bước ĐI liền nhau gộp làm một.
+- **Nút kế** (`PathGraph.Successors`): ĐI tới giữa cột bên cạnh; NHẢY(0, 0), NHẢY(±1, h) với h ∈ {2, 5, 8, 12, 99}; cùng các cú nhảy
+  theo hướng d sau đoạn chạy lùi về mép ô (nhảy phải: trái ô + 12; nhảy trái: trái ô + 35), chi phí chạy cộng vào, chỉ khi vẫn cùng
+  khoá; LEO lên/xuống khi có thang. Bỏ nút kế về khoá cha, cùng khoá giữ cái rẻ nhất. Chi phí ĐI = ceil(\|dx\| / 13), NHẢY và LEO = số
+  tick + 10; đoạn chạy lấy đà cộng **số tick** bộ chạy bước chạy (`sql.a(sqw, sqt)` 0x1aab6ac, kể cả tick nhả: `costs_78_480.out` đi
+  tới 72 = 4 tick "4440"), không phải ceil(\|dx\| / 13). Bước 13 px chạy quá đích nên từ giữa 90 chạy lùi tới 51 trong 5 tick, + NHẢY
+  35 = 40, khớp chỗ nhún 51 và chi phí 40 của báo cáo. Cả 7 nút kế tại (78, 480) khớp đúng `succ_78_480.out` khi thân đầu đã quay phải
+  (giả lập dùng `sqw.f` = 8; thân chưa quay thì tick bay đầu chỉ quay mặt, không dời, như `PlatformBody.Turn`).
+- **Đồ thị đã thử** (`PathGraphs`): giữ theo bản đồ và (tốc độ chạy, lực nhảy, cánh), trong một `QuestPath` (game gốc giữ tĩnh);
+  lần tìm sau không thử lại nút kế đã thử.
+- **Bộ chạy bước** (`StepRunner`), dùng chung cho thân thử và thân thật: ĐI hỏng khi 8 tick x, y không đổi, xong ở trạng thái 0; NHẢY
+  hỏng khi lúc bắt đầu không đứng ({0, 1, 7}), tick 0 lên \| hướng rồi giữ hướng h tick; LEO hỏng khi 5 tick chưa bám; mọi bước hỏng
+  ở 240 tick.
+- **Đi theo** (`PathFollower`): vòng kín trên thân thật mỗi tick; bước NHẢY trước hết ĐI tới chỗ nhún; hết bước so khoá chạm đất
+  (cùng hàng, \|Δcột\| ≤ 1), khớp thì bước kế bắt đầu ngay tick đó. Hỏng (luật bộ chạy, hết giờ, chạm đất sai) → `q++`, bỏ đường; q > 3
+  → "Bị kẹt, đã dừng tìm đường". Hết đường chưa tới đích → tìm lại, không tăng `q`.
+- **Một tick**: chỉ tìm khi trạng thái nhân vật = 0 (không thì mặt nạ 0, chờ); tìm trọn trong tick đó, không chia nhỏ (bỏ
+  `PathSearch` chia tick 03/12). Null → "Không tìm được đường tới đích", dừng.
+- **Thứ tự tick** (`QuestPath.Tick`, như `sqa.a(sqir)`): cảnh chưa sẵn sàng (chưa có bản đồ, đang có hộp VS) → chờ; đang chờ hộp
+  "Vào" (`GateWaiting`) → ghi đã bấm (`s` = 1) và chờ (375 tick chỉ đếm sau khi đã qua cổng, chờ cảnh mới); modal (cửa sổ HUD, hộp thoại
+  NPC) → dừng im như `sqa.e()`; rồi mới xét bước nhiệm vụ đổi, đích, chặng.
+- **Loại đích**: 1 NPC (hộp `(trái + 12, đỉnh + 48) ± (48, 34)`, tới nơi \|dx\| < 60, \|dy\| < 40 thì mở hội thoại); 2 quái gần nhất
+  cùng loại (hộp `(trái + rộng/2, đỉnh + cao) ± (max(1, 39 + rộng/2), 24)`, tới nơi thì chọn quái và quay mặt, không chém; không có
+  quái → "Không tìm được đường tới đích"); 3 boss (như quái, không có → "Không thấy boss trên bản đồ"); 4 dừng im.
+- **Qua cổng**: đích ở bản đồ khác thì `MapRoute.Find` (BFS lọc cấp; không tới thì BFS bỏ lọc chỉ để báo "Chưa đủ cấp để tới bản đồ
+  này"); đồ thị rỗng → "Chức năng đang được cập nhật."; cổng không có trên bản đồ → "Không tìm được đường tới đích". Chặng tới cổng
+  dùng hộp `(l + f/2, t + g/2 + 24) ± (max(1, (f + 25)/2 − 6), max(1, (g + 48)/2 − 6))`; tới hộp mà chưa chạm cổng thì đẩy cùng chiều
+  tối đa 50 tick (cổng xoáy: phải nếu trái nhân vật + 12 < a, không thì trái; biển: theo hướng biển), w = 51 tính một lần hỏng rồi bắt đầu lại lượt đẩy (w = 0) [project đặt 05/12], quá 3 lần là "Bị kẹt, đã dừng tìm đường". Chạm
+  cổng thì bấm đúng nút "Vào" của HUD; chờ tối đa 375 tick; sang bản đồ mới chỉ đi tiếp khi đó là bản đồ `u` (bản đồ kế của chặng).
+- **Vòng đời**: vào trận → dừng im (không nhắn); đổi bản đồ không do mình bấm cổng → dừng; server kéo về (gói Position) → chỉ tìm
+  lại, không tính lần hỏng; hộp "Vào" bị từ chối hay hết giờ → dừng.
+- **Sẵn sàng**: client mới với server cũ không có MapGraph → đồ thị rỗng → "Chức năng đang được cập nhật." (`NotReady`).
+- **Tương thích**: S2C 30, 31 là opcode mới, không đổi `PROTOCOL_VERSION`; client cũ không biết opcode thì bỏ (`PacketRouter` →
+  Unhandled). QuestGoals giữ nguyên (bộ đọc gọi `End()` nên không thêm đuôi được). Server gửi QuestGoals → QuestMaps → MapGraph lúc
+  vào game, và QuestMaps sau mỗi QuestGoals. Server và Game publish triển khai riêng được.
+- **Đo** (`QuestPathBenchTests`, EditMode trên Mac, Unity 2022.3; số trên điện thoại sẽ lớn hơn). Một lần tìm = một tick:
 
-  | Ca | Trước: một tick | Sau: tổng / số tick / tick nặng nhất | Chỗ nghỉ | Bước mô phỏng |
+  | Ca | Lần tìm đầu (đồ thị rỗng) = một tick | Lần sau (đồ thị đã giữ) | Nút mở rộng | Bước mô phỏng (lần đầu) |
   |---|---|---|---|---|
-  | M1 (90, 672) → Hương Lão | 7 ms | 4 ms / 2 / 4,06 ms | 49 | 15 058 |
-  | M1 → hộp đích giữa trời (không tới) | 439 ms | 193 ms / 48 / 4,96 ms | 2 871 (hết chỗ) | 921 154 |
-  | M9 (157 × 30 ô) → hộp đích giữa trời | 449 ms | 223 ms / 54 / 6,41 ms | 3 226 (hết chỗ) | 1 035 627 |
-  | `Clone()` | 5,15 µs | 1,53 µs | | |
+  | M1 (90, 672) → Hương Lão | 4,5–6,1 ms | 0,1–0,3 ms | 14 | 7 844 |
+  | M1 → hộp đích giữa trời (không tới, hết nút) | 53–55 ms | 0,7 ms | 551 | 333 350 |
+  | M1, như trên, qua `QuestPath.Tick` (một tick) | 49–54 ms | | 551 | |
+  | M9 (157 × 30 ô) → hộp đích giữa trời (không tới, hết nút) | 62–67 ms | 0,8–0,9 ms | 633 | 401 019 |
+  | M9 giữa → chỗ đứng xa nhất bên trái | 54–60 ms | 0,8–0,9 ms | 579 | 361 474 |
+  | `Clone()` | 1,6–1,7 µs | | | |
 
-  "Trước" là bản đầu (tìm trọn trong một tick, bản sao phản chiếu mọi trường, chép chuỗi phím), giữ nguyên trong test để so; hai
-  bản cho cùng kết quả và cùng chuỗi phím (test so). Tick nặng nhất vượt 4 ms một chút vì kiểm giờ sau mỗi thao tác thử.
-- Sẵn sàng: bản làm lại coi như cờ máy chủ bật; chỉ đi trên bản đồ hiện tại. NPC không có trên bản đồ thì "Không tìm được đường
-  tới đích" (như game gốc khi không có chặng).
-- Server kéo về (gói Position) thì tính một lần hỏng và tìm lại.
-- Test: `Tests/EditMode/QuestPathTests.cs` (đi từ (90, 672) tới Hương Lão trên M1 qua `KeyFeed` mà mỗi tick nằm trong ngân sách
-  `movement::Budget` của server, chạm cần thì dừng, bấm lại thì dừng, bước đổi, cửa sổ modal, không có đích, NPC ngoài bản đồ, hộp
-  đích/hộp tới nơi, NPC không tới được kết thúc bằng thông báo và không tick nào quá ngân sách).
+  Tick nặng nhất là lần tìm đầu không tới trên bản đồ: **quá 30 ms** (M1 ~54 ms, M9 ~62–67 ms trên Mac; điện thoại sẽ chậm hơn), nên
+  có thể giật một khung. Như game gốc, không chia tick lại; các lần sau trên cùng bản đồ dưới 1 ms vì nút kế đã thử được giữ
+  (`PathGraphs`). Ba lần chạy 05/12 cho các khoảng trên.
+
+- **Tự đánh**: `AutoSeek` vẫn dùng bộ tìm cũ (A* theo số tick, chia tick 4 ms), chuyển nguyên sang `AutoSeekSearch.cs`; hành vi không
+  đổi.
+- **Test**: `Tests/EditMode/QuestPathTests.cs` (số mẫu từ báo cáo: 36 ca BFS trên đồ thị MT1 thật, nút kế tại (78, 480) so đúng tập
+  `succ_78_480.out`, chi phí ĐI, giới hạn với ĐI thẳng gần đích, luật hỏng bộ chạy, chạm đất sai, hộp NPC/quái/cổng, quái gần nhất,
+  đi tới Hương Lão trong ngân sách server, chọn quái, không có quái/boss, loại 4, các lời nhắn lúc bắt đầu, chạm cần, bước đổi, thứ tự
+  tick, vào trận, bản đồ lạ, server kéo về, qua cổng, bản đồ sai, bị từ chối, 375 tick, đẩy và w = 51, NPC không tới được xong trong một
+  tick); `NetVectorTests` (QuestMaps, MapGraph); server `quests.rs`, `map/tests.rs`, `tests/tcp.rs`, vector `protocol.txt`.
 
 <a id="còn-mở"></a>
 
@@ -201,18 +402,33 @@ Còn mở: thứ tự vẽ so với bóng chat, số nổi (game vẽ mũi tên 
 
 Phần cần máy thật đã chép sang [measure-todo](measure-todo.md): NV14, NV15, NV16 (tìm đường), GD19 (mũi tên).
 
-1. **Thuật toán chọn đường của game gốc** (`sql` A* 6000 nút / 10 (`sql.b`, `sql.c`), `sqy`, `sqv` mô phỏng thân, `sqt` thao tác):
-   chưa đọc. Đường remake chọn có thể khác đường game gốc chọn (đích, điều kiện tới nơi, lời nhắn thì theo binary).
-2. **Đi qua cổng sang bản đồ khác**: cần gói s2c/1274 (đồ thị `sqf`: 5 mảng int) và `sqpo.h` (danh sách bản đồ của đích) cùng
-   `sqh.a`. Chưa bắt gói 1274 lần nào. Cần đo: bắt s2c/1274 và một s2c/39 có phần thêm (`Z` bật) trên máy thật.
-3. **Cờ `Z` của `sqpv.a(…, Z)`** và cờ máy chủ `com.mh.s.sqn.f()`: chưa đọc nguồn. Nếu máy chủ thật chưa bật thì game gốc luôn báo
-   "Chức năng đang được cập nhật."; ảnh người dùng chụp chỉ thấy chữ "Ấn để tìm đường", chưa thấy bấm.
-4. **Loại 2, 3 (quái, boss)**: hộp đích `sqa.a(sqkf, sqlp)` 0x48c0c mới đọc một phần (`b` = đáy hitbox quái; `a`, `c`, `d` qua
-   `sqe.a(III)` và một lớp khác). Remake chưa đi tới quái: bước diệt quái báo "Bước này không tự tìm đường được". Loại 4 (bản đồ)
-   cũng chưa làm.
-5. **Trong trận**: `sqa.a(sqir)` chỉ chạy trên cảnh bản đồ; remake tạm dừng (không bấm) khi đang chuyển cảnh vào trận. Chưa đọc
-   game gốc có bỏ đường khi vào trận không.
-6. **`sqcf.h` (cờ đang tự đi)** khi tìm đường: chưa thấy `sqa` bật; remake để tắt (phím ảo vẫn bỏ chọn tay như phím người chơi).
-7. Giá trị chạy thật (Frida) của `sqn.f()`, `sqf.b()`, thời điểm toast: cần điện thoại, chưa đo.
+1. Thuật toán (REA 05/12, [Thuật toán](#thuật-toán-tìm-đường)): chi phí LEO và BAY; nút kế BAY và hàng khoá khi đeo cánh (chỉ đọc code);
+   khoảng y của lối tắt gần đích (chỉ đọc code); luật chỗ nhún ở ô 48 px; đống quá 256 phần tử và nút cũ (đã thăm) có tính vào 6000 lần mở rộng không;
+   `sqv.d18` (260 KB) chưa đọc từng dòng; thân trên thang có tính là tới đích không.
+2. Máy chủ thật có điền `sqpo.h` (phần thêm của s2c/39) không: chưa bắt gói nào có phần này (NV15).
+3. Boss sinh từ s2c/1177 có nằm trong `sqjl.g` (danh sách `a25` quét) không; nếu không thì loại 3 luôn báo "Không thấy boss".
+4. Nhánh cổng là NPC (`jn.a == 2`) sau khi tới hộp NPC (giả lập dừng ở `sqk.d()`); chỗ `w` về 0.
+5. `sqcf.h`: chỉ `sqcf.a(sqhj)`, `sqcf.d()` bật, `sqa` không bật; với mã 1/2/4/8/16 phím xuống như nhau dù `h` = 0 hay 1. Tác dụng còn mở.
+6. `sqe.b(IIIII)` (`sqe.a` với 3r) được gọi ở đâu (không phải bước đi).
+7. Giá trị chạy thật (Frida): `sqn.f()`, `sqf.b()`, thời điểm toast, đường đi thật so với remake (NV16).
 8. **Mũi tên nhiệm vụ** ([mục trên](#mũi-tên-nhiệm-vụ)): thứ tự vẽ so với bóng chat/số nổi, biển `sqfu` trong `sqjl.f`, giá trị
    chạy thật (Frida) của `sqfr.a`, `sqkv.d()`, toạ độ `sqno.c/d` chưa đo. `marrow` (`sqh.i`) không thấy hàm nào đọc.
+9. **Chọn của bản làm lại 05/12** ([Bản làm lại](#bộ-tìm-đường-của-remake)), giữ cách gần nhất đã chứng tới khi đọc được:
+   - LEO tốn số tick + 10 như NHẢY; chưa có nút kế BAY (đeo cánh thì vẫn tìm như không cánh).
+   - Chỗ nhún sau đoạn chạy lấy đà: nhảy phải chạy về trái ô + 12, nhảy trái về trái ô + 35, và phải còn cùng khoá; chỉ khớp một điểm
+     đo (giữa 90 → 51, chi phí 40).
+   - Nút đầu dùng chính thân nhân vật (cờ hướng, phím đang giữ); game có lấy thân đã giữ của khoá đó không thì chưa rõ.
+   - ĐI cũng hỏng ở 240 tick (báo cáo chỉ nêu NHẢY); LEO xong khi trạng thái 0 sau khi đã bám thang.
+   - Nút cũ trong đống (khoá đã đóng) bị bỏ và không tính vào 6000 lần mở rộng.
+   - Thân đang trên thang vẫn có thể là "tới đích" (không lọc trạng thái).
+   - Hộp quái lấy theo khung vẽ của `MobWalker` (trái, đỉnh, rộng, cao); quái đang ẩn bị bỏ khỏi danh sách quét.
+   - Loại quái so bằng mã quái của server; mã bản đồ trong QuestMaps và MapGraph là mã của remake.
+   - "Cảnh chưa sẵn sàng" = chưa có bản đồ hay đang chuyển cảnh (hộp VS); việc dừng khi vào trận làm ở `EnterBattle`, không đợi tick
+     bản đồ kế tiếp.
+   - `w` (số tick đẩy cổng) về 0 khi bắt đầu, sang bản đồ mới và khi dừng; w lên 51 thì tính một lần hỏng và về 0 để đẩy lượt mới
+     [project đặt 05/12, trước đó w > 51 trả mặt nạ 0 nên nhân vật đứng im mãi trong hộp cổng].
+   - Cảnh chưa sẵn sàng chỉ chờ (không đếm 375 tick như hộp "Vào").
+   - Cấp của bản đồ trong MapGraph lấy từ các vùng `world_map` không đóng của server.
+   - Quái di chuyển: hộp đích đổi theo quái nên có thể tìm lại nhiều lần (giật bước); chưa so với máy thật.
+   - Nhiệm vụ 28 bước 3: loại đích chưa đối chiếu với gói thật.
+   - Tự đánh với C = 1 (tự tìm quái theo nhiệm vụ) chưa nối vào bộ tìm đường mới; `AutoSeek` vẫn dùng bộ cũ.

@@ -120,3 +120,28 @@ fn luyen_nguc_gates_are_sent_as_vortices() {
     }
     assert!(at(1).vortices.is_empty());
 }
+
+#[test]
+fn map_graph_has_the_map_portals_in_file_order_and_the_open_region_levels() {
+    let cat = Catalog::builtin();
+    let (edges, levels) = client::map_graph(&map_graph_body(&cat)).unwrap();
+    // Chỉ cổng kind = "map": không có biển "Bản đồ" (mã 1 ở M1), không có cổng đóng 2122, 2223 (M22, M23).
+    assert!(edges
+        .iter()
+        .all(|&(_, id, _)| id != 1 && id != 2122 && id != 2223));
+    assert_eq!(
+        edges.len(),
+        cat.portals.iter().filter(|p| p.kind.is_map()).count()
+    );
+    // Thứ tự world.toml: ba cổng đầu của M1 (Cổ Phong, Lạc Cốc, Vân Sơn).
+    assert_eq!(
+        &edges[..3],
+        &[(1, 101001, 3), (1, 101301, 5), (1, 101501, 2)]
+    );
+    assert!(edges.contains(&(15, 100615, 24)), "vòng xoáy Hang Bạch Hổ");
+    // Cấp theo Bản đồ thế giới; M16 Thiên Môn, M17 Mẫu Sơn vẽ mới, mở cấp 150, 170.
+    assert!(levels.contains(&(5, 40)));
+    assert!(levels.contains(&(3, 130)));
+    assert!(levels.contains(&(16, 150)));
+    assert!(levels.contains(&(17, 170)));
+}

@@ -20,6 +20,8 @@ namespace Games.UI.Screens
             // docs/app/quest-pathfind.md#loại-đích
             public int Kind;
             public long Target = -1;
+            /// <summary>Các bản đồ có đích của bước (<c>sqpo.h</c>, gói QuestMaps); rỗng là không tự tìm đường được.</summary>
+            public int[] Maps = System.Array.Empty<int>();
         }
 
         public int Id, StepIndex, Progress;

@@ -18,13 +18,13 @@ namespace Games.UI.Screens
 
         public KeyFeed Keys;
         public Func<PlatformBody> Body = () => null;
-        public Func<IReadOnlyList<MapPlace>> Places = () => null;
-        public Func<HudState> State = () => null;
-        public Func<bool> Modal = () => false;
-        public Func<bool> Paused = () => false;
+        /// <summary>Những gì tìm đường đọc ở tick này (bản đồ, quái, cổng, cấp, đồ thị, bước nhiệm vụ, cảnh, hộp chờ, modal).</summary>
+        public Func<QuestPathInput> Snapshot = () => new QuestPathInput();
         public Func<Vector2, bool> OnQuestPanel = _ => false;
         public Action<string> Toast = _ => { };
         public Action<MapPlace> Talk = _ => { };
+        public Action<PathMob, bool> SelectMob = (_, _) => { };
+        public Action PressGate = () => { };
         public Action<bool> Label = _ => { };
 
         /// <summary><c>com.g.t.sqeb.j()</c> 0x387464c: đang tìm đường thì <c>sqa.e()</c>; không thì <c>sqa.a(sqea.b(sqin.r))</c> và
@@ -36,9 +36,7 @@ namespace Games.UI.Screens
                 Stop(null);
                 return;
             }
-            HudState s = State();
-            QuestState.QuestStep st = s?.Quest.CurrentStep;
-            QuestPathError error = Path.Start(st?.Kind ?? 0, st?.Target ?? -1, s?.Quest.Id ?? -1, s?.Quest.StepIndex ?? -1);
+            QuestPathError error = Path.Start(Snapshot() ?? new QuestPathInput());
             if (error != QuestPathError.None) Toast(QuestPathErrorText.Of(error));
             Label(Path.Active);
         }
@@ -93,32 +91,59 @@ namespace Games.UI.Screens
         /// <summary>Một tick logic, trước khi nhân vật bước (<c>sqa.a(sqir)</c> 0x1a393fc).</summary>
         public void Tick()
         {
-            PlatformBody body = Body();
-            if (!Path.Active || body == null) return;
-            // com.g.e.sqex.a(Stage): có cửa sổ modal đang hiện thì sqa.e().
-            if (Modal())
+            if (!Path.Active || Body() == null) return;
+            QuestPathTick t = Path.Tick(Snapshot() ?? new QuestPathInput());
+            switch (t.Outcome)
             {
-                Stop(null);
-                return;
-            }
-            if (Paused()) return;
-            HudState s = State();
-            QuestPath.Outcome o = Path.Tick(body, Keys, Places(), s?.Quest.Id ?? -1, s?.Quest.StepIndex ?? -1, out int mask, out MapPlace npc, out QuestPathError error);
-            switch (o)
-            {
-                case QuestPath.Outcome.Walking:
-                    Keys.Stick(mask);
+                case QuestPath.Outcome.Idle:
                     break;
-                case QuestPath.Outcome.Arrived:
+                case QuestPath.Outcome.Walking:
+                    Keys?.Stick(t.Mask);
+                    break;
+                case QuestPath.Outcome.ArrivedNpc:
                     // sqa.a(sqir, sqlp, sqc) 0x1a5a9a4: nhả phím, chọn NPC (sqlp.a(Object)), nói chuyện (sqir.R()), sqcf.b().
                     Release();
-                    Talk(npc);
+                    Talk(t.Npc);
                     Label(false);
                     break;
+                case QuestPath.Outcome.ArrivedMob:
+                    // Nhả phím, chọn quái, quay mặt (sqlp.g(4/8)), sqa.e().
+                    Release();
+                    SelectMob(t.Mob, t.FaceRight);
+                    Label(false);
+                    break;
+                case QuestPath.Outcome.EnterGate:
+                    // Nhả phím, s = 1, sqir.g() 0xf089a8: lệnh 101 như nút "Vào" của HUD.
+                    Keys?.Stick(0);
+                    PressGate();
+                    break;
                 default:
-                    Stop(QuestPathErrorText.Of(error) ?? "");
+                    Stop(QuestPathErrorText.Of(t.Error) ?? "");
                     break;
             }
+        }
+
+        /// <summary>
+        /// Có bản đồ mới (<c>sqa.h()</c> 0x1a37aa4): đang qua cổng do mình bấm hay hộp chờ cổng đang mở thì chờ cảnh mới; không thì dừng
+        /// im. <paramref name="oldScene"/> là cảnh trước khi mở bản đồ mới.
+        /// </summary>
+        public void MapLoaded(bool gateWaiting, int oldScene)
+        {
+            if (!Path.Active) return;
+            Path.MapLoaded(gateWaiting, oldScene);
+            if (!Path.Active) Stop("");
+        }
+
+        /// <summary><c>sqir.z()</c> → <c>sqa.i()</c>: cổng bị từ chối hay hết giờ mà đang bấm "Vào" thì dừng im.</summary>
+        public void GateRefused()
+        {
+            if (Path.GateRefused()) Stop("");
+        }
+
+        /// <summary>Vào trận (<c>sqa.reset()</c> 0x1a364d0 rồi tick kế <c>sqcf.b()</c>, <c>j()</c>): bỏ đường, không nhắn, không đi tiếp sau trận.</summary>
+        public void BattleStarted()
+        {
+            if (Path.Active) Stop("");
         }
     }
 }

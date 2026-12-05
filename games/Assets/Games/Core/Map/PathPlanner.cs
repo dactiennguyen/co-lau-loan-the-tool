@@ -5,235 +5,583 @@ using Games.Core.Controls;
 
 namespace Games.Core.Map
 {
-    // docs/app/quest-pathfind.md#bộ-tìm-đường-của-remake
+    /// <summary>Thao tác của một bước đường (<c>com.mh.b.sqt</c>). Bay (khi đeo cánh) chưa có: docs/app/quest-pathfind.md#còn-mở.</summary>
+    public enum PathAction
+    {
+        Walk,
+        Jump,
+        Climb,
+    }
+
     /// <summary>
-    /// Tìm chuỗi phím (bit cần ảo của <see cref="KeyFeed"/>, mỗi phần tử một tick 40 ms) đưa nhân vật tới chỗ nghỉ thoả
-    /// <c>goal</c>: thử các thao tác trên bản sao <see cref="PlatformBody"/> cùng bản sao <see cref="KeyFeed"/>, nên khi bấm thật
-    /// qua đúng đường phím của người chơi thì ra đúng chỗ đã thử. Thuật toán chọn đường của game gốc (com.mh.b.sql/sqy) chưa đọc.
+    /// Một bước của đường (<c>com.mh.b.sqr</c>): thao tác, chỗ bắt đầu (giữa x lúc nhún <c>sqr.b</c>, đáy), chỗ chạm đất (giữa,
+    /// đáy, khoá <c>sqr.f</c>) và chi phí. Toạ độ là đơn vị client (ô 48 px như tỉ lệ Android của game gốc).
+    /// </summary>
+    public sealed class PathStep
+    {
+        public PathAction Action;
+        /// <summary>Hướng: −1 trái, 1 phải, 0 nhảy tại chỗ; LEO: −1 lên, 1 xuống.</summary>
+        public int Dir;
+        /// <summary>NHẢY: số tick giữ hướng sau tick nhún (<see cref="PathPlannerSpec.HoldUntilLanded"/> = tới khi chạm đất).</summary>
+        public int Hold;
+        /// <summary>ĐI: giữa x phải tới.</summary>
+        public int TargetX;
+        public int TakeoffX, StartBottom;
+        public int EndX, EndBottom;
+        public int LandKey;
+        public int Cost;
+
+        public override string ToString() => $"{Action}({Dir},{Hold}) {TakeoffX}→{EndX}/{EndBottom} c={Cost}";
+    }
+
+    /// <summary>Hộp đích của bước đi (<c>sqc</c> a, b, c, d): giữa x nhân vật trong ±<see cref="Dx"/> quanh <see cref="X"/>,
+    /// đáy trong ±<see cref="Dy"/> quanh <see cref="Y"/>, so ≤ (<c>sqe.a(IIIIII)</c> 0x1a6b764).</summary>
+    public readonly struct PathGoal : IEquatable<PathGoal>
+    {
+        public readonly int X, Y, Dx, Dy;
+
+        public PathGoal(int x, int y, int dx, int dy)
+        {
+            X = x;
+            Y = y;
+            Dx = dx;
+            Dy = dy;
+        }
+
+        public bool Contains(int centerX, int bottom) => Math.Abs(centerX - X) <= Dx && Math.Abs(bottom - Y) <= Dy;
+
+        public bool Contains(PlatformBody b) => Contains(PathBody.CenterX(b), PathBody.Bottom(b));
+
+        public bool Equals(PathGoal o) => X == o.X && Y == o.Y && Dx == o.Dx && Dy == o.Dy;
+        public override bool Equals(object? o) => o is PathGoal g && Equals(g);
+        public override int GetHashCode() => ((X * 397 ^ Y) * 397 ^ Dx) * 397 ^ Dy;
+        public override string ToString() => $"({X},{Y})±({Dx},{Dy})";
+    }
+
+    /// <summary>Hộp nhân vật 25 × 48 theo cách bộ tìm đường đọc (<c>sqw</c>): giữa = trái + rộng/2, đáy = đỉnh + cao (số nguyên).</summary>
+    public static class PathBody
+    {
+        public static int Left(PlatformBody b) => (int)(b.X - PhysicsSpec.Width / 2);
+        public static int Top(PlatformBody b) => (int)(b.Y - PhysicsSpec.Height);
+        public static int CenterX(PlatformBody b) => Left(b) + (int)PhysicsSpec.Width / 2;
+        public static int Bottom(PlatformBody b) => Top(b) + (int)PhysicsSpec.Height;
+
+        /// <summary>sql.a(sqw) 0x1a9cae8: hàng chân, cột giữa; đeo cánh thì hàng lấy đáy − 1 (chỉ đọc code).</summary>
+        public static int Key(PlatformBody b) => Key(CenterX(b), b.Flying ? Bottom(b) - 1 : Bottom(b));
+
+        public static int Key(int centerX, int bottom) =>
+            (Math.Max(0, bottom) / (int)MapSpec.ClientTile << PathPlannerSpec.KeyRowShift) | Math.Max(0, centerX) / (int)MapSpec.ClientTile;
+
+        public static int Row(int key) => key >> PathPlannerSpec.KeyRowShift;
+        public static int Col(int key) => key & PathPlannerSpec.KeyColMask;
+
+        /// <summary>sqy.a(II) 0x1b3f16c: cùng hàng và lệch cột không quá 1.</summary>
+        public static bool LandMatches(int got, int want) => Row(got) == Row(want) && Math.Abs(Col(got) - Col(want)) <= PathPlannerSpec.LandColSlack;
+
+        /// <summary>"Đứng" của bộ chạy bước (<c>squ.a(int)</c> 0x1ad45d0): trạng thái 0, 1, 7.</summary>
+        public static bool Grounded(PlatformBody b) => b.State == MoveState.Stand || b.State == MoveState.Run || b.State == MoveState.Land;
+
+        public static int DirBit(int dir) => dir < 0 ? StickSpec.Left : dir > 0 ? StickSpec.Right : 0;
+
+        /// <summary>Chi phí ĐI (0x1abac74): ceil(|dx| / tốc độ chạy), không phải số tick.</summary>
+        public static int WalkCost(int fromX, int toX, int runSpeed) => (Math.Abs(toX - fromX) + Math.Max(1, runSpeed) - 1) / Math.Max(1, runSpeed);
+    }
+
+    /// <summary>
+    /// Bộ chạy một bước <c>squ</c> 0x1ace4d8, dùng chung cho thân thử khi tìm và thân thật khi đi theo: mỗi tick, trước khi thân
+    /// bước, xét trạng thái sau tick trước rồi ra mặt nạ phím (bit cần ảo).
+    /// </summary>
+    public sealed class StepRunner
+    {
+        public enum Status { Running, Done, Failed }
+
+        readonly PathAction _action;
+        readonly int _target, _hold;
+        int _dir;
+        int _ticks, _still;
+        float _lastX, _lastY;
+        bool _grabbed;
+
+        StepRunner(PathAction action, int dir, int hold, int target)
+        {
+            _action = action;
+            _dir = dir;
+            _hold = hold;
+            _target = target;
+        }
+
+        public static StepRunner Walk(int targetX) => new StepRunner(PathAction.Walk, 0, 0, targetX);
+        public static StepRunner Jump(int dir, int hold) => new StepRunner(PathAction.Jump, dir, hold, 0);
+        public static StepRunner Climb(int dir) => new StepRunner(PathAction.Climb, dir, 0, 0);
+
+        public static StepRunner For(PathStep s) => s.Action switch
+        {
+            PathAction.Walk => Walk(s.TargetX),
+            PathAction.Jump => Jump(s.Dir, s.Hold),
+            _ => Climb(s.Dir),
+        };
+
+        /// <summary>Số tick đã chạy (số lần thân bước).</summary>
+        public int Ticks => _ticks;
+
+        public Status Tick(PlatformBody b, out int mask)
+        {
+            mask = 0;
+            if (_ticks >= PathPlannerSpec.ActionMaxTicks) return Status.Failed;
+            Status s = _action switch
+            {
+                PathAction.Walk => WalkTick(b, out mask),
+                PathAction.Jump => JumpTick(b, out mask),
+                _ => ClimbTick(b, out mask),
+            };
+            if (s == Status.Running) _ticks++;
+            else mask = 0;
+            return s;
+        }
+
+        // ĐI: giữ trái/phải tới khi giữa tới x đích; xong khi trạng thái 0; hỏng khi 8 tick x, y không đổi.
+        Status WalkTick(PlatformBody b, out int mask)
+        {
+            mask = 0;
+            int cx = PathBody.CenterX(b);
+            if (_ticks == 0)
+            {
+                _dir = Math.Sign(_target - cx);
+                _lastX = b.X;
+                _lastY = b.Y;
+            }
+            else if (b.X == _lastX && b.Y == _lastY)
+            {
+                if (++_still >= PathPlannerSpec.WalkStillTicks) return Status.Failed;
+            }
+            else
+            {
+                _still = 0;
+                _lastX = b.X;
+                _lastY = b.Y;
+            }
+            bool reached = _dir > 0 ? cx >= _target : _dir < 0 ? cx <= _target : true;
+            if (reached && b.State == MoveState.Stand) return Status.Done;
+            mask = reached ? 0 : PathBody.DirBit(_dir);
+            return Status.Running;
+        }
+
+        // NHẢY: tick 0 lên | hướng, rồi giữ hướng h tick (99: tới khi chạm đất); xong khi trạng thái 0; hỏng khi lúc bắt đầu
+        // không đứng trên đất.
+        Status JumpTick(PlatformBody b, out int mask)
+        {
+            mask = 0;
+            if (_ticks == 0)
+            {
+                if (!PathBody.Grounded(b)) return Status.Failed;
+                mask = StickSpec.Up | PathBody.DirBit(_dir);
+                return Status.Running;
+            }
+            if (b.State == MoveState.Stand) return Status.Done;
+            bool hold = _hold == PathPlannerSpec.HoldUntilLanded ? b.State == MoveState.Jump || b.State == MoveState.Fall : _ticks <= _hold;
+            mask = hold ? PathBody.DirBit(_dir) : 0;
+            return Status.Running;
+        }
+
+        // LEO: giữ xuống (2) hay lên (1); 5 tick chưa bám thang là hỏng; rời thang (trạng thái 0) là xong.
+        Status ClimbTick(PlatformBody b, out int mask)
+        {
+            mask = 0;
+            if (b.OnLadder) _grabbed = true;
+            else if (!_grabbed && _ticks >= PathPlannerSpec.ClimbGrabTicks) return Status.Failed;
+            if (_grabbed && b.State == MoveState.Stand) return Status.Done;
+            bool hold = !_grabbed || b.State == MoveState.Ladder || b.State == MoveState.GrabLadder;
+            mask = hold ? (_dir < 0 ? StickSpec.Up : StickSpec.Down) : 0;
+            return Status.Running;
+        }
+    }
+
+    /// <summary>
+    /// Bộ đi theo <c>sqy</c> (<c>sqy.a(sqw)</c> 0x1b45c4c, <c>sqy.a(IIIII)</c> 0x1b47280): vòng kín trên thân thật, mỗi tick chạy
+    /// bước hiện tại bằng <see cref="StepRunner"/>; bước NHẢY thì trước hết đi tới chỗ nhún (<c>sqr.b</c>). Hết bước thì so khoá
+    /// chạm đất, khớp thì bước kế bắt đầu ngay tick đó.
+    /// </summary>
+    public sealed class PathFollower
+    {
+        public enum Status { Running, Finished, Failed }
+
+        readonly IReadOnlyList<PathStep> _steps;
+        int _index = -1;
+        StepRunner? _runner;
+        bool _approach;
+
+        public PathFollower(IReadOnlyList<PathStep> steps) { _steps = steps ?? throw new ArgumentNullException(nameof(steps)); }
+
+        public IReadOnlyList<PathStep> Steps => _steps;
+        public int Index => _index;
+        /// <summary>Lý do hỏng gần nhất (để log, test).</summary>
+        public string Failure { get; private set; } = "";
+
+        public Status Tick(PlatformBody b, out int mask)
+        {
+            mask = 0;
+            if (_runner == null && !Next(b)) return Status.Finished;
+            for (int guard = 0; guard <= _steps.Count * 2 + 1; guard++)
+            {
+                StepRunner.Status s = _runner!.Tick(b, out mask);
+                if (s == StepRunner.Status.Running) return Status.Running;
+                if (s == StepRunner.Status.Failed)
+                {
+                    Failure = _approach ? $"tìm đường: bước {_index} hỏng lúc tới chỗ nhún" : $"tìm đường: bước {_index} {_steps[_index]} hỏng";
+                    return Status.Failed;
+                }
+                if (_approach)
+                {
+                    _approach = false;
+                    _runner = StepRunner.For(_steps[_index]);
+                    continue;
+                }
+                int key = PathBody.Key(b);
+                if (!PathBody.LandMatches(key, _steps[_index].LandKey))
+                {
+                    Failure = $"tìm đường: bước {_index} chạm đất ở {PathBody.Row(key)},{PathBody.Col(key)}, muốn {PathBody.Row(_steps[_index].LandKey)},{PathBody.Col(_steps[_index].LandKey)}";
+                    return Status.Failed;
+                }
+                if (!Next(b)) return Status.Finished;
+            }
+            return Status.Running;
+        }
+
+        bool Next(PlatformBody b)
+        {
+            if (++_index >= _steps.Count)
+            {
+                _runner = null;
+                return false;
+            }
+            PathStep s = _steps[_index];
+            _approach = s.Action == PathAction.Jump && PathBody.CenterX(b) != s.TakeoffX;
+            _runner = _approach ? StepRunner.Walk(s.TakeoffX) : StepRunner.For(s);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Đồ thị đã thử của một bản đồ và một bộ thông số thân (<c>sql</c> giữ trong <c>sql.d</c> theo "mã map|tốc độ/nhảy/cánh/
+    /// rộng×cao", 0x1a9a518): thân đầu tiên tới một khoá được giữ, nút kế của khoá đó sinh từ thân này một lần rồi dùng lại.
+    /// Một <see cref="PathGraphs"/> thuộc một <c>QuestPath</c> (không phải bảng tĩnh).
+    /// </summary>
+    public sealed class PathGraphs
+    {
+        readonly Dictionary<(int speed, int jump, bool fly), PathGraph> _graphs = new Dictionary<(int, int, bool), PathGraph>();
+        MapLayout? _layout;
+
+        internal PathGraph For(PlatformBody b)
+        {
+            if (!ReferenceEquals(_layout, b.Layout))
+            {
+                _graphs.Clear();
+                _layout = b.Layout;
+            }
+            var key = (b.RunSpeed, b.JumpStrength, b.Flying);
+            if (!_graphs.TryGetValue(key, out PathGraph g)) _graphs[key] = g = new PathGraph(b.Layout);
+            return g;
+        }
+
+        /// <summary>Số khoá đã có thân (để đo).</summary>
+        public int Nodes
+        {
+            get
+            {
+                int n = 0;
+                foreach (PathGraph g in _graphs.Values) n += g.Nodes;
+                return n;
+            }
+        }
+
+        public void Clear()
+        {
+            _graphs.Clear();
+            _layout = null;
+        }
+
+        /// <summary>Nút kế của <paramref name="from"/> như <c>sql.b12</c> (test, đo): các bước đã lọc, mỗi khoá chạm đất một bước.</summary>
+        public List<PathStep> Successors(PlatformBody from) => For(from).Successors(from, null).ConvertAll(e => e.Step);
+
+        /// <summary>Thân đã giữ của mọi khoá trong đồ thị của thân <paramref name="hero"/> (test, đo).</summary>
+        public IEnumerable<PlatformBody> Bodies(PlatformBody hero) => For(hero).Bodies;
+    }
+
+    internal sealed class PathEdge
+    {
+        public PathStep Step = null!;
+        public PlatformBody End = null!;
+    }
+
+    internal sealed class PathGraph
+    {
+        readonly MapLayout _layout;
+        readonly Dictionary<int, PlatformBody> _bodies = new Dictionary<int, PlatformBody>();
+        readonly Dictionary<int, List<PathEdge>> _edges = new Dictionary<int, List<PathEdge>>();
+
+        public PathGraph(MapLayout layout) { _layout = layout; }
+
+        public int Nodes => _bodies.Count;
+        public IEnumerable<PlatformBody> Bodies => _bodies.Values;
+        public long Simulated;
+
+        public PlatformBody BodyAt(int key, PlatformBody candidate)
+        {
+            if (!_bodies.TryGetValue(key, out PlatformBody b)) _bodies[key] = b = candidate;
+            return b;
+        }
+
+        public List<PathEdge> Edges(int key, PlatformBody body)
+        {
+            bool cached = _bodies.TryGetValue(key, out PlatformBody c) && ReferenceEquals(c, body);
+            if (cached && _edges.TryGetValue(key, out List<PathEdge> list)) return list;
+            list = Successors(body, null);
+            if (cached) _edges[key] = list;
+            return list;
+        }
+
+        /// <summary>
+        /// sql.b12 0x1ab9c08: ĐI tới giữa cột bên cạnh; NHẢY(0, 0) và NHẢY(±1, h); cùng các cú nhảy sau đoạn chạy lấy đà; LEO khi
+        /// có thang. Bỏ nút kế rơi về khoá của nút cha; nhiều nút kế cùng khoá thì giữ cái rẻ nhất.
+        /// </summary>
+        public List<PathEdge> Successors(PlatformBody from, KeyFeed? feed)
+        {
+            int parent = PathBody.Key(from), cx = PathBody.CenterX(from), bottom = PathBody.Bottom(from);
+            int tile = (int)MapSpec.ClientTile, col = Math.Max(0, cx) / tile;
+            var list = new List<PathEdge>();
+            var at = new Dictionary<int, int>();
+
+            void Offer(PathStep step, PlatformBody end)
+            {
+                int key = PathBody.Key(end);
+                if (key == parent) return;
+                step.LandKey = key;
+                step.EndX = PathBody.CenterX(end);
+                step.EndBottom = PathBody.Bottom(end);
+                if (at.TryGetValue(key, out int i))
+                {
+                    if (list[i].Step.Cost <= step.Cost) return;
+                    list[i] = new PathEdge { Step = step, End = end };
+                    return;
+                }
+                at[key] = list.Count;
+                list.Add(new PathEdge { Step = step, End = end });
+            }
+
+            for (int d = -1; d <= 1; d += 2)
+            {
+                int nc = col + d;
+                if (nc < 0 || nc >= _layout.cols) continue;
+                int tx = nc * tile + tile / 2;
+                PlatformBody? end = Run(from, feed, StepRunner.Walk(tx), out _);
+                if (end != null)
+                    Offer(new PathStep { Action = PathAction.Walk, Dir = d, TargetX = tx, TakeoffX = cx, StartBottom = bottom, Cost = PathBody.WalkCost(cx, tx, from.RunSpeed) }, end);
+            }
+
+            JumpsFrom(from, feed, 0, Offer);
+
+            for (int d = 1; d >= -1; d -= 2)
+            {
+                int takeoff = d > 0 ? col * tile + PathPlannerSpec.TakeoffInset : col * tile + tile - 1 - PathPlannerSpec.TakeoffInset;
+                if (d > 0 ? cx <= takeoff : cx >= takeoff) continue;
+                // Chi phí đoạn chạy lấy đà = sql.a(sqw, sqt) 0x1aab6ac = số tick bộ chạy bước chạy (kể cả tick nhả), không phải
+                // ceil(|dx| / 13) như nút kế ĐI (costs_78_480.out: đi tới 72 = 4 tick "4440"; từ 90 về 51 = 5 tick, + NHẢY 35 = 40).
+                PlatformBody? walked = Run(from, feed, StepRunner.Walk(takeoff), out int runUpTicks);
+                if (walked == null || PathBody.Key(walked) != parent) continue;
+                JumpsFrom(walked, null, runUpTicks, Offer, d);
+            }
+
+            int bodyCol = (int)Math.Floor(from.X / MapSpec.ClientTile);
+            if (from.Is((int)Math.Floor((from.Y - PhysicsSpec.Height / 2) / MapSpec.ClientTile), bodyCol, TileSpec.Ladder)) Climb(from, feed, -1, Offer);
+            if (from.Is((int)Math.Floor((from.Y + PlatformBody.Server(PhysicsSpec.BelowProbe)) / MapSpec.ClientTile), bodyCol, TileSpec.Ladder)) Climb(from, feed, 1, Offer);
+            return list;
+        }
+
+        void JumpsFrom(PlatformBody from, KeyFeed? feed, int extra, Action<PathStep, PlatformBody> offer, int onlyDir = 0)
+        {
+            int cx = PathBody.CenterX(from), bottom = PathBody.Bottom(from);
+            if (onlyDir == 0) Jump(from, feed, 0, 0, cx, bottom, extra, offer);
+            for (int d = -1; d <= 1; d += 2)
+            {
+                if (onlyDir != 0 && d != onlyDir) continue;
+                foreach (int h in PathPlannerSpec.JumpHolds) Jump(from, feed, d, h, cx, bottom, extra, offer);
+            }
+        }
+
+        void Jump(PlatformBody from, KeyFeed? feed, int dir, int hold, int cx, int bottom, int extra, Action<PathStep, PlatformBody> offer)
+        {
+            PlatformBody? end = Run(from, feed, StepRunner.Jump(dir, hold), out int ticks);
+            if (end == null) return;
+            offer(new PathStep
+            {
+                Action = PathAction.Jump, Dir = dir, Hold = hold, TakeoffX = cx, StartBottom = bottom,
+                Cost = extra + ticks + PathPlannerSpec.JumpExtraCost,
+            }, end);
+        }
+
+        // Chi phí LEO chưa đọc được (algo REPORT mục 3.1): lấy như NHẢY, số tick + 10.
+        void Climb(PlatformBody from, KeyFeed? feed, int dir, Action<PathStep, PlatformBody> offer)
+        {
+            PlatformBody? end = Run(from, feed, StepRunner.Climb(dir), out int ticks);
+            if (end == null) return;
+            offer(new PathStep
+            {
+                Action = PathAction.Climb, Dir = dir, TakeoffX = PathBody.CenterX(from), StartBottom = PathBody.Bottom(from),
+                Cost = ticks + PathPlannerSpec.JumpExtraCost,
+            }, end);
+        }
+
+        /// <summary>Chạy <paramref name="runner"/> trên bản sao của <paramref name="from"/> tới khi xong; hỏng thì null.</summary>
+        public PlatformBody? Run(PlatformBody from, KeyFeed? feed, StepRunner runner, out int ticks)
+        {
+            PlatformBody c = from.Clone();
+            KeyFeed f = Bind(c, feed);
+            StepRunner.Status s;
+            while ((s = runner.Tick(c, out int mask)) == StepRunner.Status.Running)
+            {
+                f.Stick(mask);
+                c.Step();
+                Simulated++;
+            }
+            f.Stick(0);
+            ticks = runner.Ticks;
+            return s == StepRunner.Status.Done ? c : null;
+        }
+
+        static KeyFeed Bind(PlatformBody c, KeyFeed? feed)
+        {
+            Func<int, bool> down = code =>
+            {
+                c.KeyDown(code);
+                return false;
+            };
+            KeyFeed f = feed != null ? feed.Copy(down, c.KeyUp) : new KeyFeed { Down = down, Up = c.KeyUp };
+            c.KeyTableCleared = f.Clear;
+            return f;
+        }
+    }
+
+    /// <summary>Kết quả đo của một lần tìm.</summary>
+    public sealed class PathSearchInfo
+    {
+        public int Expanded;
+        public long Simulated;
+        public string Failure = "";
+    }
+
+    // docs/app/quest-pathfind.md#thuật-toán-tìm-đường
+    /// <summary>
+    /// Tìm đường như <c>sql.a(sqw, IIII)</c> 0x1a9dabc: Dijkstra theo tổng chi phí (không hàm ước lượng) trên khoá ô 48 px, trọn
+    /// trong một lần gọi. Mỗi nút lấy ra: thân trong hộp đích là xong; gần đích thì thử ĐI thẳng tới đích; rồi mới so bộ đếm với
+    /// <see cref="PathPlannerSpec.MaxNodes"/>. Kết quả là các bước <see cref="PathStep"/>, các bước ĐI liền nhau gộp làm một.
     /// </summary>
     public static class PathPlanner
     {
         public const int Up = StickSpec.Up, Down = StickSpec.Down, Left = StickSpec.Left, Right = StickSpec.Right;
 
-        /// <summary>Tìm trọn trong một lần gọi (test, đo). Trong game dùng <see cref="PathSearch"/> chia qua nhiều tick.
-        /// null khi không tìm được trong <paramref name="maxNodes"/> chỗ nghỉ; <paramref name="failure"/> nói vì sao.</summary>
-        public static List<int>? Plan(PlatformBody start, KeyFeed feed, Func<PlatformBody, bool> goal, float targetX, out string failure,
-            int maxNodes = PathPlannerSpec.MaxNodes)
-        {
-            var search = new PathSearch(start, feed, goal, targetX, maxNodes);
-            while (search.Step(double.PositiveInfinity) == PathSearch.State.Running) { }
-            failure = search.Failure;
-            return search.Result;
-        }
-
-        // Từ một chỗ nghỉ: chạy ngắn/vừa/dài, nhảy chéo, nhảy thẳng rồi lượn, nhảy tại chỗ, giữ lên (thang), giữ xuống (thang,
-        // xuống bục).
-        internal static int[][] Macros(PlatformBody b) => b.OnLadder ? LadderMacros : GroundMacros;
-
-        static readonly int[][] GroundMacros = Build(false), LadderMacros = Build(true);
-
-        static int[][] Build(bool ladder)
-        {
-            var list = new List<int[]>();
-            foreach (int d in new[] { Left, Right })
-            {
-                foreach (int n in new[] { 3, 8, 24 }) list.Add(Repeat(d, n));
-                list.Add(Join(new[] { d | Up }, Repeat(d, 40)));
-                list.Add(Join(new[] { Up }, Repeat(0, 6), Repeat(d, 34)));
-            }
-            list.Add(new[] { Up });
-            list.Add(Repeat(Up, ladder ? 40 : 1));
-            list.Add(Repeat(Down, ladder ? 40 : 2));
-            return list.ToArray();
-        }
-
-        static int[] Repeat(int mask, int n)
-        {
-            var a = new int[n];
-            for (int i = 0; i < n; i++) a[i] = mask;
-            return a;
-        }
-
-        static int[] Join(params int[][] parts)
-        {
-            var all = new List<int>();
-            foreach (int[] p in parts) all.AddRange(p);
-            return all.ToArray();
-        }
-    }
-
-    /// <summary>
-    /// Một lần tìm đường giữ trạng thái giữa các tick: mỗi <see cref="Step"/> chỉ chạy tới ngân sách thời gian rồi trả lại, để
-    /// không đứng hình (docs/app/quest-pathfind.md#bộ-tìm-đường-của-remake). Thử các thao tác trên bản sao
-    /// <see cref="PlatformBody"/> cùng bản sao <see cref="KeyFeed"/>, nên khi bấm thật qua đúng đường phím của người chơi thì ra
-    /// đúng chỗ đã thử. Thuật toán chọn đường của game gốc (com.mh.b.sql/sqy) chưa đọc.
-    /// </summary>
-    public sealed class PathSearch
-    {
-        public enum State { Running, Found, Failed }
-
         sealed class Node
         {
+            public int Key;
             public PlatformBody Body = null!;
-            public KeyFeed Feed = null!;
-            public Path? Masks;
+            public Node? Parent;
+            public PathStep? Step;
         }
 
-        /// <summary>Chuỗi phím dạng danh sách liên kết ngược: mỗi chỗ nghỉ chỉ giữ phần thêm, không chép cả chuỗi.</summary>
-        sealed class Path
+        /// <summary>
+        /// Đường từ <paramref name="hero"/> (đang đứng) tới <paramref name="goal"/>; null khi không có (hết nút hay quá giới hạn).
+        /// <paramref name="feed"/> là bảng phím ảo đang giữ của thân thật (bản sao bắt đầu như bản thật).
+        /// </summary>
+        public static List<PathStep>? Find(PathGraphs graphs, PlatformBody hero, KeyFeed? feed, PathGoal goal, PathSearchInfo? info = null,
+            int maxNodes = PathPlannerSpec.MaxNodes)
         {
-            public readonly Path? Parent;
-            public readonly int[] Tail;
-            public readonly int Count;
-
-            public Path(Path? parent, int[] tail)
+            info ??= new PathSearchInfo();
+            PathGraph graph = graphs.For(hero);
+            long simulatedBefore = graph.Simulated;
+            try
             {
-                Parent = parent;
-                Tail = tail;
-                Count = (parent?.Count ?? 0) + tail.Length;
+                return Search(graph, hero, feed, goal, info, maxNodes);
             }
-
-            public List<int> ToList()
+            finally
             {
-                var all = new int[Count];
-                int end = Count;
-                for (Path? p = this; p != null; p = p.Parent)
-                {
-                    end -= p.Tail.Length;
-                    Array.Copy(p.Tail, 0, all, end, p.Tail.Length);
-                }
-                return new List<int>(all);
+                info.Simulated = graph.Simulated - simulatedBefore;
             }
         }
 
-        readonly Func<PlatformBody, bool> _goal;
-        readonly float _targetX;
-        readonly int _maxNodes;
-        readonly Dictionary<(int, int, bool), int> _seen = new Dictionary<(int, int, bool), int>();
-        readonly MinHeap<Node> _queue = new MinHeap<Node>();
-        readonly List<int> _scratch = new List<int>(PathPlannerSpec.SettleTicks + 64);
-        Node? _current;
-        int _macro;
-
-        public State Status { get; private set; } = State.Running;
-        public List<int>? Result { get; private set; }
-        public string Failure { get; private set; } = "";
-        public int Expanded { get; private set; }
-        /// <summary>Số lần <see cref="PlatformBody.Step()"/> trên bản sao (để đo).</summary>
-        public long Simulated { get; private set; }
-
-        /// <summary>Vị trí lúc bắt đầu tìm: nhân vật đã dời khỏi đây thì kết quả không còn đúng.</summary>
-        public readonly float StartX, StartY;
-        public readonly MoveState StartState;
-
-        public PathSearch(PlatformBody start, KeyFeed feed, Func<PlatformBody, bool> goal, float targetX, int maxNodes = PathPlannerSpec.MaxNodes)
+        static List<PathStep>? Search(PathGraph graph, PlatformBody hero, KeyFeed? feed, PathGoal goal, PathSearchInfo info, int maxNodes)
         {
-            _goal = goal;
-            _targetX = targetX;
-            _maxNodes = maxNodes;
-            StartX = start.X;
-            StartY = start.Y;
-            StartState = start.State;
-            _queue.Enqueue(Make(start, feed, null), 0);
-        }
-
-        public bool StartsAt(PlatformBody b) => b.X == StartX && b.Y == StartY && b.State == StartState;
-
-        /// <summary>Chạy tới khi xong hay hết <paramref name="budgetMs"/> mili giây (kiểm sau mỗi thao tác thử).</summary>
-        public State Step(double budgetMs)
-        {
-            if (Status != State.Running) return Status;
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            while (true)
+            // Nút đầu dùng chính thân nhân vật (còn mở: game có lấy thân đã giữ của khoá này không); khoá chưa có thân thì giữ
+            // một bản đã nhả phím.
+            int startKey = PathBody.Key(hero);
+            PlatformBody cache = hero.Clone();
+            cache.ReleaseKeys();
+            graph.BodyAt(startKey, cache);
+            var start = new Node { Key = startKey, Body = hero };
+            var best = new Dictionary<int, int> { [startKey] = 0 };
+            var closed = new HashSet<int>();
+            var open = new MinHeap<Node>();
+            open.Enqueue(start, 0);
+            while (open.TryDequeue(out Node? node, out int g))
             {
-                if (_current == null && !Next()) return Status;
-                int[][] macros = PathPlanner.Macros(_current!.Body);
-                while (_macro < macros.Length)
-                {
-                    Expand(_current, macros[_macro++]);
-                    if (clock.Elapsed.TotalMilliseconds >= budgetMs) return Status;
-                }
-                _current = null;
-            }
-        }
-
-        /// <summary>Lấy chỗ nghỉ kế: tới đích thì xong; quá giới hạn hay hết chỗ thì hỏng.</summary>
-        bool Next()
-        {
-            while (_queue.TryDequeue(out Node? node, out int cost))
-            {
+                if (!closed.Add(node.Key)) continue;
                 PlatformBody b = node.Body;
-                if (!b.OnLadder && _goal(b))
+                if (goal.Contains(b)) return Build(node, null);
+                int cx = PathBody.CenterX(b), bottom = PathBody.Bottom(b);
+                if (Math.Abs(goal.X - cx) <= PathPlannerSpec.NearGoal + goal.Dx && Math.Abs(goal.Y - bottom) <= PathPlannerSpec.NearGoal + goal.Dy)
                 {
-                    Result = node.Masks?.ToList() ?? new List<int>();
-                    Status = State.Found;
-                    return false;
+                    PlatformBody? end = graph.Run(b, node == start ? feed : null, StepRunner.Walk(goal.X), out _);
+                    if (end != null && goal.Contains(end))
+                        return Build(node, new PathStep
+                        {
+                            Action = PathAction.Walk, Dir = Math.Sign(goal.X - cx), TargetX = goal.X, TakeoffX = cx, StartBottom = bottom,
+                            EndX = PathBody.CenterX(end), EndBottom = PathBody.Bottom(end), LandKey = PathBody.Key(end),
+                            Cost = PathBody.WalkCost(cx, goal.X, b.RunSpeed),
+                        });
                 }
-                var key = ((int)(b.X / PathPlannerSpec.CellSize), (int)(b.Y / PathPlannerSpec.CellSize), b.OnLadder);
-                if (_seen.TryGetValue(key, out int c) && c <= cost) continue;
-                _seen[key] = cost;
-                if (++Expanded > _maxNodes)
+                if (++info.Expanded > maxNodes)
                 {
-                    Fail($"quá {_maxNodes} chỗ nghỉ");
-                    return false;
+                    info.Failure = $"tìm đường: quá {maxNodes} nút";
+                    return null;
                 }
-                _current = node;
-                _macro = 0;
-                return true;
+                List<PathEdge> edges = node == start ? graph.Successors(b, feed) : graph.Edges(node.Key, b);
+                foreach (PathEdge e in edges)
+                {
+                    int key = e.Step.LandKey, ng = g + e.Step.Cost;
+                    if (closed.Contains(key) || (best.TryGetValue(key, out int old) && old <= ng)) continue;
+                    best[key] = ng;
+                    open.Enqueue(new Node { Key = key, Body = graph.BodyAt(key, e.End), Parent = node, Step = e.Step }, ng);
+                }
             }
-            Fail($"hết chỗ thử sau {Expanded} chỗ nghỉ");
-            return false;
+            info.Failure = $"tìm đường: hết nút sau {info.Expanded} nút";
+            return null;
         }
 
-        void Fail(string why)
+        /// <summary>sql.a10 0x1aad6b0: đường từ nút đầu tới <paramref name="last"/>, các bước ĐI liền nhau gộp làm một.</summary>
+        static List<PathStep> Build(Node last, PathStep? tail)
         {
-            Failure = why;
-            Status = State.Failed;
-            _current = null;
-        }
-
-        void Expand(Node from, int[] macro)
-        {
-            Node n = Make(from.Body, from.Feed, from.Masks);
-            _scratch.Clear();
-            foreach (int mask in macro) Tick(n, mask);
-            int still = 0;
-            for (int i = 0; i < PathPlannerSpec.SettleTicks && !Rest(n.Body, still); i++)
+            var steps = new List<PathStep>();
+            if (tail != null) steps.Add(tail);
+            for (Node? n = last; n?.Step != null; n = n.Parent) steps.Add(n.Step);
+            steps.Reverse();
+            var merged = new List<PathStep>(steps.Count);
+            foreach (PathStep s in steps)
             {
-                float x = n.Body.X, y = n.Body.Y;
-                Tick(n, 0);
-                still = n.Body.X == x && n.Body.Y == y ? still + 1 : 0;
+                PathStep? prev = merged.Count > 0 ? merged[merged.Count - 1] : null;
+                if (prev != null && prev.Action == PathAction.Walk && s.Action == PathAction.Walk)
+                {
+                    merged[merged.Count - 1] = new PathStep
+                    {
+                        Action = PathAction.Walk, Dir = Math.Sign(s.TargetX - prev.TakeoffX), TargetX = s.TargetX, TakeoffX = prev.TakeoffX,
+                        StartBottom = prev.StartBottom, EndX = s.EndX, EndBottom = s.EndBottom, LandKey = s.LandKey, Cost = prev.Cost + s.Cost,
+                    };
+                }
+                else merged.Add(s);
             }
-            if (!Rest(n.Body, still)) return;
-            n.Masks = new Path(from.Masks, _scratch.ToArray());
-            int h = (int)(Math.Abs(n.Body.X - _targetX) / PathPlannerSpec.HeuristicDiv);
-            _queue.Enqueue(n, n.Masks.Count + h);
+            return merged;
         }
-
-        static Node Make(PlatformBody b, KeyFeed feed, Path? masks)
-        {
-            PlatformBody c = b.Clone();
-            KeyFeed f = feed.Copy(code =>
-            {
-                c.KeyDown(code);
-                return false;
-            }, c.KeyUp);
-            c.KeyTableCleared = f.Clear;
-            return new Node { Body = c, Feed = f, Masks = masks };
-        }
-
-        void Tick(Node n, int mask)
-        {
-            n.Feed.Stick(mask);
-            n.Body.Step();
-            _scratch.Add(mask);
-            Simulated++;
-        }
-
-        static bool Rest(PlatformBody b, int still) => b.State == MoveState.Stand || still >= 3;
     }
 
-    /// <summary>Hàng đợi ưu tiên nhỏ nhất trước; Unity (.NET Standard 2.1) không có PriorityQueue.</summary>
+    /// <summary>Hàng đợi ưu tiên nhỏ nhất trước; bằng nhau thì con trái thắng (<c>sqo</c>, so chặt). Unity (.NET Standard 2.1)
+    /// không có PriorityQueue.</summary>
     public sealed class MinHeap<T>
     {
         readonly List<(T item, int key)> _heap = new List<(T, int)>();

@@ -348,6 +348,22 @@ async fn enter_seeing(
             .map(|q| (q.id, q.steps.len()))
             .collect::<Vec<_>>()
     );
+    // QuestMaps ngay sau QuestGoals (bản đồ có đích của từng bước, như sqpo.h), rồi đồ thị cổng MapGraph (như s2c/1274).
+    let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::QUEST_MAPS);
+    let maps = client::quest_maps(&f.payload).unwrap();
+    assert_eq!(
+        maps.iter()
+            .map(|(id, s)| (*id, s.len()))
+            .collect::<Vec<_>>(),
+        quests
+            .iter()
+            .map(|q| (q.id, q.steps.len()))
+            .collect::<Vec<_>>()
+    );
+    let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::MAP_GRAPH);
+    client::map_graph(&f.payload).unwrap();
     let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::EFFECTS);
     client::effects(&f.payload).unwrap();
@@ -626,7 +642,10 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
     );
     walk(r, w, 300, 400).await;
     let got = exchange(r, w, c2s::TALK_NPC, &client::talk(1)).await;
-    assert_eq!(opcodes(&got), [s2c::NPC_SAY, s2c::QUESTS, s2c::QUEST_GOALS]);
+    assert_eq!(
+        opcodes(&got),
+        [s2c::NPC_SAY, s2c::QUESTS, s2c::QUEST_GOALS, s2c::QUEST_MAPS]
+    );
     let (npc, npc_name, text, rows) = client::npc_say(find(&got, s2c::NPC_SAY)).unwrap();
     assert_eq!((npc, npc_name.as_str()), (1, "Trưởng Làng"));
     assert!(text.contains("Thợ Rèn"));
@@ -650,6 +669,7 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
             s2c::BAG_SLOTS,
             s2c::QUESTS,
             s2c::QUEST_GOALS,
+            s2c::QUEST_MAPS,
             s2c::DURABILITY
         ]
     );
@@ -768,7 +788,8 @@ async fn whole_chain_through_the_portal() {
             s2c::PLAYERS,
             s2c::CHARACTER_INFO,
             s2c::QUESTS,
-            s2c::QUEST_GOALS
+            s2c::QUEST_GOALS,
+            s2c::QUEST_MAPS
         ]
     );
     assert_eq!(client::players(find(&got, s2c::PLAYERS)), Some(vec![]));

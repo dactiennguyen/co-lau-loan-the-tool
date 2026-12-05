@@ -298,7 +298,7 @@ namespace Games.UI.Screens
             RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, _viewport));
             _view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load(), _remote?.Mobs, WorldSource, _pose);
             if (_view.Body != null) _view.Body.KeyTableCleared = _keys.Clear;
-            PathDriver.Path.Replan();
+            _mapOpens++; // cảnh mới (sqa.v): tìm đường đang qua cổng so với cảnh lúc nhận bản đồ
             _view.FightStarted += OnFight;
             _view.Tapped += OnMapTapped;
             HookMapEvents();
@@ -522,6 +522,8 @@ namespace Games.UI.Screens
 
         void ShowServerMap(byte[] payload, bool open)
         {
+            // docs/app/quest-pathfind.md#vào-trận-và-đổi-bản-đồ: sqa.h() lúc nhận bản đồ, trước khi tắt hộp chờ cổng (aa).
+            PathDriver.MapLoaded(_gate.Waiting, _mapOpens);
             _gate.Arrived();
             _shownMap = payload;
             bool shown = _view != null || _swap.State.Busy;
@@ -600,7 +602,7 @@ namespace Games.UI.Screens
                 s.Quest.Steps.Add(new QuestState.QuestStep
                 {
                     Text = st.Text, Required = (int)Math.Max(1, st.Need), Place = st.Place, Kind = st.Kind,
-                    Target = st.Target == QuestStepInfo.NoPlace ? -1 : st.Target,
+                    Target = st.Target == QuestStepInfo.NoPlace ? -1 : st.Target, Maps = st.Maps,
                 });
             s.Quest.Id = (int)q.Id;
             s.Quest.StepIndex = q.Step;

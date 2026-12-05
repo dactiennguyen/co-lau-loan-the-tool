@@ -21,6 +21,8 @@ namespace Games.UI.Screens
             {
                 Host._view?.Body?.DropKeyFlags();
                 Host._view?.Body?.Stand();
+                // sqir.z() → sqa.i(): tìm đường đang bấm "Vào" thì dừng im (docs/app/quest-pathfind.md#qua-cổng-sang-bản-đồ-khác).
+                Host.PathDriver.GateRefused();
             },
         };
 
@@ -92,6 +94,9 @@ namespace Games.UI.Screens
             _regionWait?.Drop();
         }
 
+        /// <summary>Hộp "Vui lòng chờ..." của cổng đang mở (<c>sqir.e()</c> = <c>aa</c>).</summary>
+        internal bool Waiting => _gateWait != null && _gateWait.Waiting;
+
         /// <summary>Gói Map tới: hết chờ.</summary>
         internal void Arrived()
         {
@@ -114,7 +119,7 @@ namespace Games.UI.Screens
             _gateCommand.Update(Host._view?.GateNear != null, _gateWait != null && _gateWait.Waiting, Host.Result != null, PressGate);
         }
 
-        void PressGate()
+        internal void PressGate()
         {
             if (Host._view == null || _gateWait != null && _gateWait.Waiting) return;
             // sqir.d nhánh 101: sqcf.b() (xoá cờ phím), sqlp.f(0) (đứng) trước khi gửi, như z().

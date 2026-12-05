@@ -8,7 +8,7 @@ use crate::packets::character::{
     skills_body, BAG_SLOTS_MAX,
 };
 use crate::packets::quests::{
-    notice_body, npc_say_body, quest_done_body, quest_goals_body, quests_body,
+    notice_body, npc_say_body, quest_done_body, quest_goals_body, quest_maps_body, quests_body,
 };
 use crate::prelude::*;
 use crate::presence::Presence;
@@ -587,6 +587,7 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
         if out.quests_changed {
             send(w, s2c::QUESTS, &quests_body(cat, p)).await?;
             send(w, s2c::QUEST_GOALS, &quest_goals_body(cat, p)).await?;
+            send(w, s2c::QUEST_MAPS, &quest_maps_body(cat, p)).await?;
         }
         if out.bag_changed || out.equipment_changed || out.durability_changed {
             send(w, s2c::DURABILITY, &durability_body(cat, p)).await?;

@@ -40,7 +40,7 @@ use super::mail::{
 use super::mailsend::client as mailsend_client;
 use super::mailsend::{result_body as send_result_body, sent_list_body};
 use super::map::client as map;
-use super::map::{map_body, position_body, world_map_body};
+use super::map::{map_body, map_graph_body, position_body, world_map_body};
 use super::market::client as market_client;
 use super::market::{id_body, info_body as market_info_body, listed_body, page_body};
 use super::open::client as open_client;
@@ -48,7 +48,9 @@ use super::open::{fees_body as open_fees_body, result_body as open_result_body};
 use super::players::client as players_client;
 use super::players::{chat_body, leave_body, look_body, move_body, players_body, update_body};
 use super::quests::client as quests_client;
-use super::quests::{notice_body, npc_say_body, quest_done_body, quest_goals_body, quests_body};
+use super::quests::{
+    notice_body, npc_say_body, quest_done_body, quest_goals_body, quest_maps_body, quests_body,
+};
 use super::ranking::client as ranking_client;
 use super::ranking::{list_body as ranking_list_body, tabs_body as ranking_tabs_body};
 use super::smith::client as smith_client;
@@ -321,6 +323,8 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::QUEST_GOALS,
             quest_goals_body(&cat, &p),
         ),
+        ("s2c", "QuestMaps", s2c::QUEST_MAPS, quest_maps_body(&cat, &p)),
+        ("s2c", "MapGraph", s2c::MAP_GRAPH, map_graph_body(&cat)),
         (
             "s2c",
             "QuestDone",

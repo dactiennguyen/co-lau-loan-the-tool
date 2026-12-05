@@ -41,16 +41,42 @@ pub const GOAL_BOSS: u8 = 3;
 pub const GOAL_MAP: u8 = 4;
 
 /// Loại đích tìm đường của bước như `com.mh.b.sqz` (0 không tự tìm, 1 NPC, 2 quái, 3 boss, 4 bản đồ) và đích: mã NPC,
-/// mã quái hay mã bản đồ (`com.mh.b.sqa.a(sqlp, sqs)` 0x1a4649c đọc `sqpo.g` cho NPC, `sqpo.c` cho quái và boss).
-pub fn goal(step: &Step) -> (u8, u32) {
+/// mã quái hay mã bản đồ (`com.mh.b.sqa.a(sqlp, sqs)` 0x1a4649c đọc `sqpo.g` cho NPC, `sqpo.c` cho quái và boss). Diệt
+/// quái mà quái là boss (`boss = true`) là loại 3 như bước 3 "Đánh bại Nguyễn Bá Dực" của nhiệm vụ 59 trong gói s2c/39 thật
+/// (`captures/evidence-questpath-0512/targets/scan39.out`).
+pub fn goal(cat: &Catalog, step: &Step) -> (u8, u32) {
     match step {
         Step::Talk { npc, .. } | Step::Give { npc, .. } | Step::Duel { npc, .. } => {
             (GOAL_NPC, *npc)
         }
+        Step::Kill { mob, .. } if cat.mob(*mob).is_some_and(|m| m.boss) => (GOAL_BOSS, *mob),
         Step::Kill { mob, .. } => (GOAL_MOB, *mob),
         Step::Damage { mob, .. } => (GOAL_BOSS, *mob),
         Step::Reach { map, .. } => (GOAL_MAP, u32::from(*map)),
         _ => (GOAL_NONE, NO_PLACE),
+    }
+}
+
+/// Các bản đồ có đích của bước (như `sqpo.h` của game gốc, `sqh.a(sqf, hiện tại, h, cấp)` 0x1a78060 tìm đường tới một
+/// trong các bản đồ này): bản đồ của NPC (nói chuyện, giao đồ, tỷ thí), mọi bản đồ có `[[spawn]]` của quái (diệt quái, gây
+/// sát thương boss; theo thứ tự spawn, không lặp), chính bản đồ đó (tới bản đồ). Bước không tự tìm đường: rỗng.
+pub fn step_maps(cat: &Catalog, step: &Step) -> Vec<u16> {
+    match step {
+        Step::Talk { npc, .. } | Step::Give { npc, .. } | Step::Duel { npc, .. } => {
+            cat.npc(*npc).map(|n| vec![n.map]).unwrap_or_default()
+        }
+        Step::Kill { mob, .. } | Step::Damage { mob, .. } => cat
+            .spawns
+            .iter()
+            .filter(|s| s.mob == *mob)
+            .fold(Vec::new(), |mut maps, s| {
+                if !maps.contains(&s.map) {
+                    maps.push(s.map);
+                }
+                maps
+            }),
+        Step::Reach { map, .. } => vec![*map],
+        _ => Vec::new(),
     }
 }
 
@@ -91,8 +117,24 @@ pub(crate) fn quest_goals_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     for (_, def) in active {
         w = w.u32(def.id).u8(def.steps.len() as u8);
         w = def.steps.iter().fold(w, |w, s| {
-            let (kind, target) = goal(s);
+            let (kind, target) = goal(cat, s);
             w.u32(s.npc().unwrap_or(NO_PLACE)).u8(kind).u32(target)
+        });
+    }
+    w.into_bytes()
+}
+
+/// QuestMaps (gửi ngay sau mỗi QuestGoals, cùng thứ tự nhiệm vụ): `u16 n`; mỗi nhiệm vụ `u32 mã, u8 số bước`; mỗi bước
+/// `u8 m, m × u16 bản đồ` ([`step_maps`]). Gói riêng để QuestGoals giữ nguyên bố cục cho client đã phát hành (client đọc
+/// QuestGoals tới hết gói nên không thêm đuôi được): docs/app/quest-pathfind.md#bản-làm-lại.
+pub(crate) fn quest_maps_body(cat: &Catalog, p: &Player) -> Vec<u8> {
+    let active = active(cat, p);
+    let mut w = Writer::new().u16(active.len() as u16);
+    for (_, def) in active {
+        w = w.u32(def.id).u8(def.steps.len() as u8);
+        w = def.steps.iter().fold(w, |w, s| {
+            let maps = step_maps(cat, s);
+            maps.iter().fold(w.u8(maps.len() as u8), |w, m| w.u16(*m))
         });
     }
     w.into_bytes()
@@ -164,6 +206,21 @@ pub mod client {
         rd.done().then_some(rows)
     }
 
+    /// QuestMaps: `(mã nhiệm vụ, bản đồ có đích của từng bước)`.
+    pub fn quest_maps(payload: &[u8]) -> Option<Vec<(u32, Vec<Vec<u16>>)>> {
+        let mut rd = Reader::new(payload);
+        let rows = (0..rd.u16()?)
+            .map(|_| {
+                let id = rd.u32()?;
+                let steps = (0..rd.u8()?)
+                    .map(|_| (0..rd.u8()?).map(|_| rd.u16()).collect::<Option<Vec<_>>>())
+                    .collect::<Option<Vec<_>>>()?;
+                Some((id, steps))
+            })
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some(rows)
+    }
+
     /// NpcSay: `(mã NPC, tên NPC, lời, các nút (mã dòng, chữ))`.
     pub type NpcSay = (u32, String, String, Vec<(u8, String)>);
 
@@ -191,5 +248,56 @@ pub mod client {
         let mut rd = Reader::new(payload);
         let s = rd.str()?;
         rd.done().then_some(s)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn step(cat: &Catalog, quest: u32, index: usize) -> &Step {
+        &cat.quest(quest).unwrap().steps[index]
+    }
+
+    #[test]
+    fn a_kill_step_on_a_boss_is_kind_3_and_carries_the_boss_maps() {
+        let cat = Catalog::builtin();
+        // Nhiệm vụ 59 bước 3 "Đánh bại Nguyễn Bá Dực": loại 3 như gói s2c/39 thật (targets/scan39.out).
+        let s = step(&cat, 59, 3);
+        assert_eq!(goal(&cat, s), (GOAL_BOSS, 270));
+        assert_eq!(step_maps(&cat, s), [9]);
+        // Bước nói chuyện: bản đồ của NPC.
+        let talk = cat
+            .quests
+            .iter()
+            .flat_map(|q| q.steps.iter())
+            .find(|s| matches!(s, Step::Talk { .. }))
+            .unwrap();
+        let npc = talk.npc().unwrap();
+        assert_eq!(goal(&cat, talk), (GOAL_NPC, npc));
+        assert_eq!(step_maps(&cat, talk), [cat.npc(npc).unwrap().map]);
+    }
+
+    #[test]
+    fn quest_maps_follow_the_quest_goals_order_and_steps() {
+        let cat = Catalog::sample();
+        let p = super::super::snapshots::player(&cat);
+        let goals = client::quest_goals(&quest_goals_body(&cat, &p)).unwrap();
+        let maps = client::quest_maps(&quest_maps_body(&cat, &p)).unwrap();
+        assert_eq!(
+            goals
+                .iter()
+                .map(|(id, s)| (*id, s.len()))
+                .collect::<Vec<_>>(),
+            maps.iter()
+                .map(|(id, s)| (*id, s.len()))
+                .collect::<Vec<_>>()
+        );
+        // Bước có loại đích 1–4 thì có ít nhất một bản đồ; loại 0 thì rỗng.
+        for ((_, g), (_, m)) in goals.iter().zip(&maps) {
+            for (g, m) in g.iter().zip(m) {
+                assert_eq!(g.kind == GOAL_NONE, m.is_empty(), "{g:?} {m:?}");
+            }
+        }
     }
 }

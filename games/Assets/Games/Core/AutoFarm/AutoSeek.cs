@@ -6,7 +6,7 @@ namespace Games.Core.AutoFarm
 {
     // docs/app/auto-fight-original.md#khác-với-bản-làm-lại
     /// <summary>
-    /// Đi tới quái mục tiêu của tự động: tìm chuỗi phím bằng <see cref="PathSearch"/> (bộ tìm đường của "Ấn để tìm đường") tới
+    /// Đi tới quái mục tiêu của tự động: tìm chuỗi phím bằng <see cref="AutoSeekSearch"/> (bộ tìm đường cũ của remake) tới
     /// chỗ mà hộp chém của nhân vật (hướng đang quay) chạm hộp quái, bấm qua <see cref="KeyFeed"/> như cần ảo của người chơi.
     /// Quái tự đi nên tìm lại sau <see cref="AutoFarmSpec.Loop.ReplanTicks"/> tick. Cách game gốc đi tới quái (nhánh tick của
     /// <c>com.mh.a.sqb</c>) chưa đọc: đây là của bản làm lại.
@@ -18,7 +18,7 @@ namespace Games.Core.AutoFarm
         List<int>? _masks;
         int _next, _since, _failures;
         long _target = -1;
-        PathSearch? _search;
+        AutoSeekSearch? _search;
 
         public int Failures => _failures;
 
@@ -68,11 +68,11 @@ namespace Games.Core.AutoFarm
                 }
                 if (feed != null && feed.Bits != 0) return Outcome.Walking;
                 var box = MapAttack.MobBox(mob);
-                _search = new PathSearch(body, feed, b => MapAttack.Overlaps(MapAttack.Box(b.X, b.Y, b.FacingRight), box), box.left + box.width / 2);
+                _search = new AutoSeekSearch(body, feed, b => MapAttack.Overlaps(MapAttack.Box(b.X, b.Y, b.FacingRight), box), box.left + box.width / 2);
             }
-            PathSearch.State st = _search.Step(PathPlannerSpec.SearchBudgetMs);
-            if (st == PathSearch.State.Running) return Outcome.Walking;
-            if (st == PathSearch.State.Failed)
+            AutoSeekSearch.State st = _search.Step(AutoSeekSearchSpec.SearchBudgetMs);
+            if (st == AutoSeekSearch.State.Running) return Outcome.Walking;
+            if (st == AutoSeekSearch.State.Failed)
             {
                 _search = null;
                 if (++_failures >= FarmLoop.SeekFailures)

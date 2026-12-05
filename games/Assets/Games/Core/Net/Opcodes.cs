@@ -157,6 +157,12 @@ namespace Games.Core.Net
             /// <summary>Trận tính giờ (BattleStart kiểu 1): quái đánh một đòn theo đồng hồ: <c>u32 sát thương, u8 hụt (1 hụt, 2 cản đòn),
             /// u8 chí mạng, khối người chơi, khối quái, u8 lượt sau (0, 255 hết trận), u16 giây tới đòn kế</c>. Không có seq.</summary>
             public const int BattleBlow = 29;
+            /// <summary>Đồ thị cổng cho tìm đường qua bản đồ (như <c>s2c/1274</c> của game gốc, <c>sqg.a</c> 0x1a75264), gửi lúc vào
+            /// game: <c>u16 n, n × {u16 từ bản đồ, u32 mã cổng, u16 tới bản đồ}, u16 m, m × {u16 bản đồ, u16 cấp}</c>. Client cũ bỏ qua.</summary>
+            public const int MapGraph = 30;
+            /// <summary>Bản đồ có đích của từng bước nhiệm vụ (<c>sqpo.h</c>), gửi ngay sau mỗi QuestGoals: <c>u16 n</c>; mỗi nhiệm vụ
+            /// <c>u32 mã, u8 số bước</c>; mỗi bước <c>u8 m, m × u16 bản đồ</c>. Client cũ bỏ qua.</summary>
+            public const int QuestMaps = 31;
             public const int Effects = 40;
             public const int Durability = 41;
             public const int BagSlots = 42;

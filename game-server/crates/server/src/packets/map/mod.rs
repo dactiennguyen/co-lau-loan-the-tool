@@ -52,6 +52,25 @@ pub(crate) fn world_map_body(cat: &Catalog, p: &Player, open: bool) -> Vec<u8> {
         .into_bytes()
 }
 
+/// MapGraph (như `s2c/1274` của game gốc, `sqg.a` 0x1a75264; docs/app/quest-pathfind.md#qua-cổng-sang-bản-đồ-khác): cạnh
+/// `u16 n, n × {u16 bản đồ đi, u32 mã cổng, u16 bản đồ đến}` theo đúng thứ tự `[[portal]]` (BFS của client chọn theo thứ tự
+/// gói khi bằng số chặng), chỉ cổng `kind = "map"` (biển thường và vòng xoáy; bỏ biển "Bản đồ" và cổng đóng như đồ thị của
+/// game gốc không có biển Bản đồ thế giới, không có lối ra M22/M23); cấp `u16 m, m × {u16 bản đồ, u16 cấp}` theo các dòng
+/// Bản đồ thế giới chưa đóng (`sqf.d(map)`: dòng đầu khớp, không có thì 0).
+pub(crate) fn map_graph_body(cat: &Catalog) -> Vec<u8> {
+    let edges: Vec<_> = cat.portals.iter().filter(|p| p.kind.is_map()).collect();
+    let levels: Vec<_> = cat.world_map.regions.iter().filter(|r| !r.closed).collect();
+    let w = edges
+        .iter()
+        .fold(Writer::new().u16(edges.len() as u16), |w, p| {
+            w.u16(p.map).u32(p.id).u16(p.to_map)
+        });
+    levels
+        .iter()
+        .fold(w.u16(levels.len() as u16), |w, r| w.u16(r.map).u16(r.level))
+        .into_bytes()
+}
+
 pub(crate) fn write_layout(w: Writer, l: &MapLayout) -> Writer {
     w.u16(l.tileset)
         .u16(l.far)
@@ -97,6 +116,20 @@ pub mod client {
     /// EnterRegion: vào thành ở dòng `row` của Bản đồ thế giới.
     pub fn enter_region(row: u8) -> Vec<u8> {
         vec![row]
+    }
+
+    /// MapGraph đã giải: cạnh `(bản đồ đi, mã cổng, bản đồ đến)`, cấp `(bản đồ, cấp)`.
+    pub type MapGraph = (Vec<(u16, u32, u16)>, Vec<(u16, u16)>);
+
+    pub fn map_graph(payload: &[u8]) -> Option<MapGraph> {
+        let mut rd = Reader::new(payload);
+        let edges = (0..rd.u16()?)
+            .map(|_| Some((rd.u16()?, rd.u32()?, rd.u16()?)))
+            .collect::<Option<Vec<_>>>()?;
+        let levels = (0..rd.u16()?)
+            .map(|_| Some((rd.u16()?, rd.u16()?)))
+            .collect::<Option<Vec<_>>>()?;
+        rd.done().then_some((edges, levels))
     }
 
     /// WorldMap đã giải: mở bảng, dòng đang đứng (255 không có), `(cấp, khoá)` từng dòng.

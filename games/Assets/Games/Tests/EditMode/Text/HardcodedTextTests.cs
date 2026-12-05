@@ -50,7 +50,8 @@ namespace Games.Tests
         /// <summary>Chuỗi lẻ được giữ: file, một đoạn của chuỗi, lý do.</summary>
         static readonly (string File, string Part, string Why)[] Allowed =
         {
-            ("Assets/Games/Core/Map/PathPlanner.cs", "chỗ nghỉ", "PathSearch.Failure: lý do cho test và đo, người chơi chỉ thấy QuestPathError"),
+            ("Assets/Games/Core/Map/PathPlanner.cs", "tìm đường: ", "PathSearchInfo.Failure, PathFollower.Failure: lý do cho test và đo, người chơi chỉ thấy QuestPathError"),
+            ("Assets/Games/Core/AutoFarm/AutoSeekSearch.cs", "chỗ nghỉ", "AutoSeekSearch.Failure: lý do cho test và đo, người chơi không thấy"),
             ("Assets/Games/Runtime/App/ContentCache.cs", "không tạo được kho", "ContentCache.Error: ghi log, người chơi chỉ thấy mã lỗi (ContentSpec.ErrorCode)"),
             ("Assets/Games/Runtime/App/ContentCache.cs", "sai dung lượng", "ContentCache.Error: ghi log, người chơi chỉ thấy mã lỗi (ContentSpec.ErrorCode)"),
             ("Assets/Games/Runtime/App/ContentCache.cs", "chuyển LZ4 hỏng", "ContentCache.Error: ghi log, người chơi chỉ thấy mã lỗi (ContentSpec.ErrorCode)"),

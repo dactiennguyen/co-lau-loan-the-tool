@@ -6,8 +6,8 @@ use crate::packets::auth::{auth_body, options_body, pong_body, welcome_body};
 use crate::packets::character::{
     bag_body, character, durability_body, effects_body, equipment_body, info_body, skills_body,
 };
-use crate::packets::map::map_body;
-use crate::packets::quests::{quest_goals_body, quests_body};
+use crate::packets::map::{map_body, map_graph_body};
+use crate::packets::quests::{quest_goals_body, quest_maps_body, quests_body};
 use crate::prelude::*;
 use game_core::history::{LoginChannel, LoginResult, SessionEnd};
 use game_core::rules::AccountError;
@@ -255,6 +255,8 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send(w, s2c::SKILLS, &skills_body(cat, &p)).await?;
             send(w, s2c::QUESTS, &quests_body(cat, &p)).await?;
             send(w, s2c::QUEST_GOALS, &quest_goals_body(cat, &p)).await?;
+            send(w, s2c::QUEST_MAPS, &quest_maps_body(cat, &p)).await?;
+            send(w, s2c::MAP_GRAPH, &map_graph_body(cat)).await?;
             let now = common::time::now_ms();
             send(w, s2c::EFFECTS, &effects_body(&p.character, now)).await?;
             super::effects::seen(conn, &p.character, now);

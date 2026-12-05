@@ -62,6 +62,7 @@ namespace Games.Core.Map
             {
                 List<QuestInfo> quests = WorldMessages.Quests(f.Payload);
                 WorldMessages.ApplyGoals(quests, _goals);
+                WorldMessages.ApplyMaps(quests, _maps);
                 Quests = quests;
                 QuestsChanged?.Invoke(Quests);
             });
@@ -73,6 +74,15 @@ namespace Games.Core.Map
                 WorldMessages.ApplyGoals(Quests, _goals);
                 QuestsChanged?.Invoke(Quests);
             });
+            // docs/app/quest-pathfind.md#qua-cổng-sang-bản-đồ-khác: bản đồ có đích của từng bước (sqpo.h), gửi sau QuestGoals; gộp như QuestGoals.
+            r.On(Opcodes.S2C.QuestMaps, f =>
+            {
+                _maps = WorldMessages.QuestMaps(f.Payload);
+                WorldMessages.ApplyMaps(Quests, _maps);
+                QuestsChanged?.Invoke(Quests);
+            });
+            // Đồ thị cổng (như s2c/1274, sqf.a(sqf) 0x1a71a0c giữ bản mới).
+            r.On(Opcodes.S2C.MapGraph, f => Graph = MapGraph.Read(f.Payload));
             r.On(Opcodes.S2C.QuestDone, f =>
             {
                 (uint id, string name, string[] rewards) = WorldMessages.QuestDone(f.Payload);
@@ -93,6 +103,10 @@ namespace Games.Core.Map
         public IReadOnlyList<MobInfo> Mobs { get; private set; } = Array.Empty<MobInfo>();
         public IReadOnlyList<QuestInfo> Quests { get; private set; } = Array.Empty<QuestInfo>();
         Dictionary<uint, QuestStepInfo[]>? _goals;
+        Dictionary<uint, int[][]>? _maps;
+
+        /// <summary>Đồ thị cổng (gói MapGraph); <see cref="MapGraph.None"/> khi server chưa gửi (server cũ).</summary>
+        public MapGraph Graph { get; private set; } = MapGraph.None;
 
         public event Action<byte[]>? MapEntered;
 
@@ -164,6 +178,8 @@ namespace Games.Core.Map
             Mobs = Array.Empty<MobInfo>();
             Quests = Array.Empty<QuestInfo>();
             _goals = null;
+            _maps = null;
+            Graph = MapGraph.None;
             _backlog.Clear();
             _hasLast = false;
         }

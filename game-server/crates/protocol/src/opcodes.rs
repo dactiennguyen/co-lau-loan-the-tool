@@ -174,6 +174,14 @@ pub mod s2c {
     /// `u32 sát thương, u8 hụt (1 hụt, 2 cản đòn), u8 chí mạng, chỉ số người chơi, chỉ số quái, u8 lượt sau (0 người
     /// chơi, 255 hết trận), u16 giây tới đòn kế (0 khi hết trận)`. Không có số thứ tự gói: nước đang gửi vẫn hợp lệ.
     pub const BATTLE_BLOW: u16 = 29;
+    /// Đồ thị cổng và cấp của từng bản đồ cho "Ấn để tìm đường" qua nhiều bản đồ (như `s2c/1274` của game gốc,
+    /// docs/app/quest-pathfind.md#qua-cổng-sang-bản-đồ-khác), gửi lúc vào game: `u16 n, n × {u16 bản đồ đi, u32 mã cổng,
+    /// u16 bản đồ đến}` (cổng `kind = "map"`, đúng thứ tự trong world.toml), `u16 m, m × {u16 bản đồ, u16 cấp}`. Client cũ
+    /// không đăng ký nên bỏ qua.
+    pub const MAP_GRAPH: u16 = 30;
+    /// Bản đồ có đích của từng bước nhiệm vụ (như `sqpo.h` của game gốc), gửi ngay sau mỗi QuestGoals, cùng thứ tự: `u16 n`,
+    /// mỗi nhiệm vụ `u32 mã, u8 số bước`, mỗi bước `u8 m, m × u16 bản đồ`. Client cũ không đăng ký nên bỏ qua.
+    pub const QUEST_MAPS: u16 = 31;
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;
     pub const BAG_SLOTS: u16 = 42;
