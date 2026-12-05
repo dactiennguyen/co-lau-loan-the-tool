@@ -256,6 +256,17 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json" npx -y firebase-tools crashlytics:symbols:upload --app="$app" symbols
           rm -f "$RUNNER_TEMP/firebase-sa.json"
 
+      - name: "Artifact: symbols Android"
+        # Giữ *.symbols.zip để dịch địa chỉ crash libunity.so/libil2cpp.so ra tên hàm (libunity trong APK được link lại lúc
+        # build, file symbols của Unity phát hành không khớp). Không cần secret.
+        if: matrix.platform == 'Android' && matrix.flavor == 'production'
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-Android-${{ matrix.flavor }}
+          path: build/Android/*.symbols.zip
+          if-no-files-found: warn
+          retention-days: 90
+
       - name: Artifact
         uses: actions/upload-artifact@v4
         with:
