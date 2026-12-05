@@ -36,6 +36,10 @@ Bộ hiện có là **thế giới thật của game gốc**:
   M7, M8, M11–M14, M16 và M17 chưa mở; 13 biển mở Bản đồ thế giới (11 biển "Bản đồ", "Trở Về" và "Sơn Vi" của M15). Luật:
   [movement.md](movement.md#khoá-bản-đồ).
 - Chưa có: NPC lính canh có nhiều chỗ đứng cùng mã thì chỉ giữ chỗ đầu.
+- Khác game gốc (sửa tay trong vùng sinh, 05/12, chủ game yêu cầu): M9 Lam Lĩnh (cấp 120) không dùng Cá Sấu 31 và Voi
+  Điên 70 như `s2c/43` gốc (HB1 02/12) mà bản riêng mã 302 Cá Sấu cấp 120 và 303 Voi Điên cấp 122, cùng hình, cùng hệ; chỉ
+  số = công thức theo cấp của `tools/world-from-data.py` nhân tỉ lệ đo của con gốc. M4, M13 và nhiệm vụ 16, 29 vẫn dùng mã
+  10, 219. Chạy lại công cụ thì phải thêm lại phần này (công cụ đã lệch `world.toml` từ trước: đồ có `graphic`, quái M16/M17).
 
 Phần thế giới sinh bằng `python3 tools/world-from-data.py` từ `data/maps.json`, `data/quests.json`, `data/items.json` ở
 gốc repo, ghi vào vùng có dòng đánh dấu cuối `world.toml`; phần trên (luật, kỹ năng, vật phẩm bình máu) vẫn sửa tay.

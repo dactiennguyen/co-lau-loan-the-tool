@@ -3684,6 +3684,29 @@ hp = 2083
 attack = 288
 defense = 50
 
+# Bản riêng của M9 Lam Lĩnh (05/12, theo yêu cầu chủ game: map cấp 120 không để quái cấp thấp). Game gốc gửi Cá Sấu 31
+# và Voi Điên 70 ở đầu M9 (HB1 02/12); bản làm lại nâng cấp, chỉ số = công thức theo cấp của tools/world-from-data.py
+# nhân tỉ lệ đo của chính con gốc (Cá Sấu HP 0,82, Tấn công 1,23, P.Thủ 0,73; Voi Điên HP 1,27, Tấn công 1,05, P.Thủ 1,0).
+[[mob]]
+id = 302
+name = "Cá Sấu"
+level = 120
+element = 4
+sprite = 100100
+hp = 2357
+attack = 717
+defense = 48
+
+[[mob]]
+id = 303
+name = "Voi Điên"
+level = 122
+element = 1
+sprite = 100610
+hp = 3710
+attack = 626
+defense = 67
+
 # đo 3849 trận; mã của project; hình đo 4312 trận
 [[mob]]
 id = 220
@@ -8530,7 +8553,7 @@ respawn_secs = 60
 # Cá Sấu, ô (3, 17)
 [[spawn]]
 id = 454
-mob = 10
+mob = 302
 map = 9
 x = 96
 y = 576
@@ -8539,7 +8562,7 @@ respawn_secs = 15
 # Cá Sấu, ô (6, 8)
 [[spawn]]
 id = 455
-mob = 10
+mob = 302
 map = 9
 x = 192
 y = 288
@@ -8548,7 +8571,7 @@ respawn_secs = 15
 # Cá Sấu, ô (10, 8)
 [[spawn]]
 id = 456
-mob = 10
+mob = 302
 map = 9
 x = 320
 y = 288
@@ -8557,7 +8580,7 @@ respawn_secs = 15
 # Cá Sấu, ô (11, 24)
 [[spawn]]
 id = 457
-mob = 10
+mob = 302
 map = 9
 x = 352
 y = 800
@@ -8566,7 +8589,7 @@ respawn_secs = 15
 # Cá Sấu, ô (16, 6)
 [[spawn]]
 id = 458
-mob = 10
+mob = 302
 map = 9
 x = 512
 y = 224
@@ -8575,7 +8598,7 @@ respawn_secs = 15
 # Cá Sấu, ô (18, 14)
 [[spawn]]
 id = 459
-mob = 10
+mob = 302
 map = 9
 x = 576
 y = 480
@@ -8584,7 +8607,7 @@ respawn_secs = 15
 # Voi Điên, ô (20, 26)
 [[spawn]]
 id = 460
-mob = 219
+mob = 303
 map = 9
 x = 640
 y = 864
@@ -8593,7 +8616,7 @@ respawn_secs = 15
 # Voi Điên, ô (23, 4)
 [[spawn]]
 id = 461
-mob = 219
+mob = 303
 map = 9
 x = 736
 y = 160
@@ -8602,7 +8625,7 @@ respawn_secs = 15
 # Voi Điên, ô (24, 26)
 [[spawn]]
 id = 462
-mob = 219
+mob = 303
 map = 9
 x = 768
 y = 864
@@ -8611,7 +8634,7 @@ respawn_secs = 15
 # Voi Điên, ô (25, 14)
 [[spawn]]
 id = 463
-mob = 219
+mob = 303
 map = 9
 x = 800
 y = 480
@@ -8620,7 +8643,7 @@ respawn_secs = 15
 # Voi Điên, ô (27, 4)
 [[spawn]]
 id = 464
-mob = 219
+mob = 303
 map = 9
 x = 864
 y = 160
@@ -8629,7 +8652,7 @@ respawn_secs = 15
 # Voi Điên, ô (30, 26)
 [[spawn]]
 id = 465
-mob = 219
+mob = 303
 map = 9
 x = 960
 y = 864
@@ -8638,7 +8661,7 @@ respawn_secs = 15
 # Voi Điên, ô (32, 5)
 [[spawn]]
 id = 466
-mob = 219
+mob = 303
 map = 9
 x = 1024
 y = 192
