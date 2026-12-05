@@ -13,6 +13,7 @@ python3 design/map-art/check_reach.py M13    # kiểm mọi mặt đứng đều
 Ảnh đã hậu kỳ ở `ai/m16/`, prompt Codex ở `ai/m16/prompts/`, script lúc vẽ ở `ai/m16/scripts/`, bố cục (seed) ở
 `layout_m16.py`, bước hậu kỳ ở `postfix.py`. M16 đã nối vào game (05/12): chạy lại thì chép `out/18.png` vào
 `games/Assets/GameAssets/maps/` và `out/M16.bin` vào `game-server/data/maps/`.
+Chạy lại `m16_ai.py` / `m17_ai.py` thì lớp 3 (làn quái) về toàn 1: chạy tiếp `/usr/bin/python3 design/mob-art/wire.py --write`.
 Đừng chạy `build_layouts.py`, `recolor_m16_m17.py`, `houses_m16.py` sau nó: các script cũ đó ghi đè M16 bằng bản ghép từ map gốc.
 
 **M17 Mẫu Sơn (vẽ mới bằng Codex như M16):**

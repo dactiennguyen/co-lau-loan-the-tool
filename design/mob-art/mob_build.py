@@ -1,0 +1,937 @@
+"""Dựng tấm quái mới từ ảnh Codex (docs/remake/mob-art.md mục 3, skill mob-art).
+
+Cách làm: mỗi lần gọi Codex là MỘT lưới ô trên nền magenta. Ô đầu là quái mới đã chốt (để Codex giữ đúng nhân vật), các ô sau
+là quái khuôn ở những dáng cần vẽ. Codex vẽ lại cả lưới; `cut` cắt từng ô về đúng toạ độ hộp động tác của khuôn, nên dáng,
+chỗ đứng và nhịp nhún giữ như khuôn. Rồi `pack` xếp khung vào tấm mới và `write_fx` ghi `.fx` theo khuôn.
+
+Các hàm chính:
+  grid(cells, cols)                    -> (ảnh lưới ×SCALE, bố cục)   cells = [ảnh RGBA cỡ hộp động tác]
+  cut(codex_png, layout, shadows)      -> [ảnh RGBA cỡ hộp + lề, gốc (−PAD, −PAD)]: bỏ magenta, bỏ bóng Codex, rêu, khử viền,
+                                          viền đậm lại, đặt bóng của khung khuôn xuống dưới
+  breathe(img, px)                     -> bước thở 2 của dáng đứng: nén nửa trên px điểm ảnh, chân giữ nguyên
+  pack(frames, width)                  -> (tấm, [hộp x, y, w, h])
+  write_fx(fx) / parse                 -> bytes .fx (khớp từng byte với 172 tấm gốc: `python3 mob_build.py roundtrip`)
+  check(img) / report(imgs)            -> số đo style như mob_sheets.measure, kèm khoảng của quái gốc và cờ lệch"""
+import colorsys
+import os
+import statistics as st
+import struct
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / 'map-art'))
+import mob_sheets as M  # noqa: E402
+import postfix as P  # noqa: E402
+
+PAD, GAP, SCALE = 24, 24, 2           # lề quanh hộp trong ô, khe magenta giữa các ô, phóng lưới trước khi đưa Codex
+MAGENTA = (255, 0, 255, 255)
+SHADOW = (35, 18, 28, 255)            # bóng dưới chân: elip ĐẶC, màu trung vị của 85 tấm gốc (đo 05/12, V ~0.13), mép mềm
+
+# Khoảng đích (lo, hi, trung vị) cho cờ lệch: quanh p25–p75 của 86 quái gốc, nới một chút (mob_sheets.py stats). p10–p90 thật
+# rộng hơn nhiều (viền V 0.17–0.79, thân V 0.46–0.93, thân S 0.23–0.87) vì có quái đen, quái trắng: đích là phần lõi của style.
+RANGES = dict(edge_v=(0.20, 0.60, 0.40), edge_s=(0.60, 1.00, 0.83), fill_v=(0.56, 0.83, 0.69), fill_s=(0.40, 0.72, 0.54),
+              dark=(0.02, 0.18, 0.09), colours=(800, 2500, 1425))
+
+
+# ---------- lưới cho Codex ----------
+
+def grid(cells, cols, scale=SCALE, padded=False, pad=PAD):
+    """padded=False: cells cỡ hộp, đặt trong ô có lề PAD. padded=True: cells đã có lề `pad` (mob_job.pose_pad, không kẹp dx
+    âm, lề đủ chứa phần khung khuôn thò ra ngoài hộp: cáo 50 px, gấu 100 px). Bố cục ghi lại `pad` cho cut."""
+    extra = 0 if padded else 2 * PAD
+    cw = max(c.width for c in cells) + extra
+    ch = max(c.height for c in cells) + extra
+    rows = (len(cells) + cols - 1) // cols
+    W, H = cols * cw + (cols + 1) * GAP, rows * ch + (rows + 1) * GAP
+    img = Image.new('RGBA', (W, H), MAGENTA)
+    lay = dict(size=(W, H), cells=[], pad=pad if padded else PAD)
+    for i, c in enumerate(cells):
+        x = GAP + (i % cols) * (cw + GAP)
+        y = GAP + (i // cols) * (ch + GAP)
+        if padded:
+            ox, oy = x, y + ch - c.height                 # đáy ô: đáy chân thẳng hàng
+            img.alpha_composite(c, (ox, oy))
+            lay['cells'].append(dict(cell=(x, y, cw, ch), box=(ox + pad, oy + pad, c.width - 2 * pad, c.height - 2 * pad)))
+        else:
+            ox, oy = x + PAD, y + ch - PAD - c.height
+            img.alpha_composite(c, (ox, oy))
+            lay['cells'].append(dict(cell=(x, y, cw, ch), box=(ox, oy, c.width, c.height)))
+    return img.resize((W * scale, H * scale), Image.LANCZOS).convert('RGB'), lay
+
+
+# ---------- hậu kỳ một ô ----------
+
+def _shadow_kind(r, g, b):
+    """Màu elip bóng Codex ở 1/4 đáy (đo trên Heo Rừng Hồi, Sơn Dương 05/12):
+    'always' = xám trung tính tối (S < 0.12, V < 0.4) hay nâu tía đậm chép bóng khuôn (sắc 0.85–0.965, S >= 0.45,
+               V < 0.45): xoá cả khi sát thân, nhưng CHỈ trong vùng elip bóng (`ell` của strip_shadow) — chùy đá, giáp
+               xám của Khỉ Đá cũng xám trung tính. Viền nâu đỏ của thân có sắc 0.97–0.03 nên không dính.
+    'far'    = tối ám hồng tím S thấp (sắc 0.75–0.98, S < 0.45, V < 0.45): không tính là sáng, xoá khi xa thân (móng xám
+               xanh của Sơn Dương có bóng đổ màu này, sát thân nên được giữ).
+    None     = không phải màu bóng."""
+    import colorsys
+    h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+    if (v < 0.4 and s < 0.12) or (v < 0.45 and 0.85 < h < 0.965 and s >= 0.45):
+        return 'always'
+    if v < 0.45 and 0.75 < h < 0.98 and s < 0.45:
+        return 'far'
+    return None
+
+
+def shadow_colour(pose):
+    """Màu bóng của chính khung khuôn (trung vị các điểm tối ở 16 hàng đáy), nếu nó có màu riêng: khuôn 101010 bóng ô liu
+    (72, 72, 48), báo 100440 (72, 64, 56). Codex chép màu đó; `_shadow_kind` không nhận ra. Bóng đen/tím sẫm như số đông
+    (max < 60, gồm cả nâu tím sẫm của cáo, heo) -> None, đã có luật 'always'."""
+    px = pose.load()
+    W, H = pose.size
+    bb = pose.getbbox()
+    if not bb:
+        return None
+    cs = [px[x, y][:3] for y in range(max(0, bb[3] - 16), bb[3]) for x in range(W)
+          if px[x, y][3] > 200 and max(px[x, y][:3]) < 90]
+    if len(cs) < 30:
+        return None
+    med = tuple(sorted(c[i] for c in cs)[len(cs) // 2] for i in range(3))
+    if max(med) < 60:
+        return None
+    # bóng xám trung tính (tấm đi bộ của heo 100010, cáo 100350: (61, 59, 58)) -> None: luật 'always' trong elip đã lo, còn
+    # luật cùng sắc ở đây với màu trung tính thì ăn cả móng xám xanh, chân tối (thử 05/12: Sơn Dương, Heo hỏng chân)
+    return med if colorsys.rgb_to_hsv(*(c / 255 for c in med))[1] >= 0.15 else None
+
+
+def _like_shadow(r, g, b, like):
+    """Cùng sắc với bóng riêng của khuôn (hue ±0.08, S ±0.15) và tối (V ≤ 0.45): cả mảng bóng Codex chép lẫn viền sẫm hơn
+    của nó (Ngọc Sư: bóng (74, 72, 53), viền (56, 56, 38))."""
+    h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+    lh, ls, _ = colorsys.rgb_to_hsv(like[0] / 255, like[1] / 255, like[2] / 255)
+    dh = min(abs(h - lh), 1 - abs(h - lh))
+    return v <= 0.45 and abs(s - ls) <= 0.15 and dh <= 0.08
+
+
+# bề ngang vùng tìm bóng Codex cùng màu bóng khuôn, × elip đã nới: Báo Gấm đi bộ, Codex vẽ bóng rộng hơn, phần chìa ra ngoài
+# (khối nâu xám bên trái, vạch dọc mặt đất nối các vòng sương) còn sót khi chỉ tìm trong elip
+LIKE_WIDE = 1.5
+
+
+def strip_shadow(im, zone=0.25, near=4, ell=None, like=None):
+    """Xoá bóng Codex vẽ (đen đặc, mép lẫn magenta). Ở 1/4 đáy hình: điểm tối (V < 0.3) hay còn ám magenta mà KHÔNG nằm trong
+    `near` px quanh một điểm sáng đặc (thân, chân) là bóng -> trong suốt. Viền tối của bàn chân sát mảng sáng nên được giữ.
+    Màu bóng Codex (`_shadow_kind`) không tính là sáng; loại 'always' bị xoá kể cả khi sát thân. Thiếu bước này còn hàng
+    gạch xám đứt quãng quanh chân và nét xám dưới bụng (Heo Rừng Hồi, Sơn Dương bản đầu). `ell` = (cx, cy, rx, ry) vùng
+    elip bóng (của khuôn, đã nới) trong toạ độ ảnh: 'always' chỉ áp trong đó; không có `ell` thì như 'far'. `like` = màu
+    bóng riêng của khuôn (`shadow_colour`): điểm cùng sắc (`_like_shadow`) trong elip nới cao lên 2,5 lần cũng là 'always'
+    (Ngọc Sư: Codex chép bóng ô liu cao hơn elip của ta).
+    Bóng thật đặt lại sau bằng `base_shadow` của quái khuôn."""
+    from PIL import ImageFilter
+    W, H = im.size
+    bb = im.getbbox()
+    if not bb:
+        return im
+    y0 = bb[3] - int((bb[3] - bb[1]) * zone)
+    px = im.load()
+    def in_tall(x, y, wide=1.0):
+        """elip bóng khuôn nới lên trên tới 3,5 ry (bóng Codex chép từ khuôn có bóng màu riêng cao hơn elip của ta); `wide`
+        nới thêm bề ngang"""
+        return ell is not None and ((x - ell[0]) / (wide * ell[2])) ** 2 + ((y - (ell[1] - 1.25 * ell[3])) / (2.25 * ell[3])) ** 2 <= 1
+
+    big = set()
+    if like is not None and ell is not None:
+        # chỉ mảng cùng sắc bóng LIỀN KHỐI LỚN (>= 15 % diện tích elip) là bóng Codex chép; mảng nhỏ là đồ vật xám
+        # (đồng xu bạc của Báo Gấm cùng sắc với bóng khuôn 100440)
+        cand = {(x, y) for y in range(y0, H) for x in range(W)
+                if px[x, y][3] > 0 and in_tall(x, y, LIKE_WIDE) and _like_shadow(*px[x, y][:3], like)}
+        seen = set()
+        for p0 in cand:
+            if p0 in seen:
+                continue
+            comp, todo = [], [p0]
+            seen.add(p0)
+            while todo:
+                q = todo.pop()
+                comp.append(q)
+                for n in ((q[0] + 1, q[1]), (q[0] - 1, q[1]), (q[0], q[1] + 1), (q[0], q[1] - 1)):
+                    if n in cand and n not in seen:
+                        seen.add(n)
+                        todo.append(n)
+            if len(comp) >= 0.15 * 3.1416 * ell[2] * ell[3]:
+                big.update(comp)
+
+    def kind_at(x, y, r, g, b):
+        """'always' chỉ có hiệu lực trong elip bóng; ngoài đó xám tối là tô bóng của chùy, giáp (Khỉ Đá) -> như thân."""
+        k = _shadow_kind(r, g, b)
+        if (x, y) in big:
+            return 'like'
+        if k == 'always' and not (ell is not None and ((x - ell[0]) / ell[2]) ** 2 + ((y - ell[1]) / ell[3]) ** 2 <= 1):
+            return None
+        return k
+
+    light = Image.new('L', (W, H), 0)
+    lp = light.load()
+    for y in range(bb[1], H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if a > 200 and max(r, g, b) >= 0.3 * 255 and not (min(r, b) - g > 25) and not kind_at(x, y, r, g, b):
+                lp[x, y] = 255
+    light = light.filter(ImageFilter.MaxFilter(2 * near + 1))
+    lp = light.load()
+    gone = Image.new('L', (W, H), 0)
+    gp = gone.load()
+    for y in range(y0, H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            kind = kind_at(x, y, r, g, b) if a else None
+            if a and (kind in ('always', 'like') or lp[x, y] == 0 and (kind or max(r, g, b) < 0.3 * 255 or min(r, b) - g > 25)):
+                px[x, y] = (0, 0, 0, 0)
+                if kind == 'like':
+                    gp[x, y] = 255
+    if like is not None and gone.getbbox():
+        # mép bóng Codex (vòng xám sáng + vòng tối, trộn magenta) che nhau khỏi luật trên: bóng đã xoá thì còn lại vòng elip
+        # mảnh (Ngọc Sư). Xoá điểm ít màu (S < 0.35, V < 0.55: bạc, sương sáng giữ lại), điểm mờ xám (S < 0.2, alpha < 200) hay hồng tím
+        # tối trong 15 px quanh chỗ đã xoá.
+        gp = gone.filter(ImageFilter.MaxFilter(31)).load()
+        for y in range(y0, H):
+            for x in range(W):
+                r, g, b, a = px[x, y]
+                if not a or not gp[x, y]:
+                    continue
+                h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                if (s_ < 0.35 and v < 0.55) or (s_ < 0.2 and a < 200) or _like_shadow(r, g, b, like) \
+                        or (v < 0.5 and (h >= 0.85 or h <= 0.02)):
+                    px[x, y] = (0, 0, 0, 0)
+    return im
+
+
+def ground_lines(im, y0, y1, thick=6, x0=0, x1=None):
+    """Vạch tối mảnh nằm ngang trên mặt đất (mép bóng Codex vẽ rộng hơn bóng khuôn, Báo Gấm đi bộ: vạch tím nâu nối các
+    vòng sương, dày 5–6 px kể cả mép xám): trong hàng y0..y1, điểm tối (V < 0.4) hay xám (S < 0.4, V < 0.7) mà cột của nó chỉ đặc ≤ `thick` px liền (trên và dưới là nền) thì
+    xoá. Chân, móng nối lên thân nên cột dài; vòng sương sáng màu. Chỉ trong bề ngang elip bóng x0..x1: vệt lao của Heo
+    Hơi kéo dài ra sau quá bóng, vạch đất Codex nằm giữa các chân."""
+    W, H = im.size
+    px = im.load()
+    drop = []
+    for y in range(max(0, y0), min(H, y1)):
+        for x in range(max(0, x0), min(W, W if x1 is None else x1)):
+            r, g, b, a = px[x, y]
+            if a < 40:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if not (v < 0.4 or s < 0.4 and v < 0.7):            # mép xám của vạch cũng xoá; vòng sương gần trắng giữ
+                continue
+            up = 0
+            while y - up - 1 >= 0 and px[x, y - up - 1][3] >= 40 and up <= thick:
+                up += 1
+            dn = 0
+            while y + dn + 1 < H and px[x, y + dn + 1][3] >= 40 and dn <= thick:
+                dn += 1
+            if up + dn + 1 <= thick:
+                drop.append((x, y))
+    for x, y in drop:
+        px[x, y] = (0, 0, 0, 0)
+    return len(drop)
+
+
+def loose_bits(im, y0, y1, max_px=80, x0=0, x1=None):
+    """Sau ground_lines: mảng rời (mọi màu, nối 8 hướng, alpha ≥ 40) nhỏ hơn max_px chạm dải y0..y1 và không phải mảng lớn
+    nhất, nằm trọn trong dải và trong bề ngang bóng x0..x1 -> xoá. Báo Gấm đi bộ: vòng sương Codex vẽ dính vạch mặt đất, xoá vạch xong còn lại mẩu vụn. Chỉ chạy khi
+    ground_lines có xoá (lấp lánh, giọt mồ hôi của quái khác không bị đụng)."""
+    W, H = im.size
+    xe = W if x1 is None else x1
+    px = im.load()
+    seen, comps = set(), []
+    for y in range(H):
+        for x in range(W):
+            if (x, y) in seen or px[x, y][3] < 40:
+                continue
+            comp, todo = [], [(x, y)]
+            seen.add((x, y))
+            while todo:
+                q = todo.pop()
+                comp.append(q)
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        n = (q[0] + dx, q[1] + dy)
+                        if 0 <= n[0] < W and 0 <= n[1] < H and n not in seen and px[n][3] >= 40:
+                            seen.add(n)
+                            todo.append(n)
+            comps.append(comp)
+    if not comps:
+        return 0
+    biggest = max(comps, key=len)
+    n = 0
+    for c in comps:
+        if c is biggest or len(c) >= max_px or not all(y0 <= y < y1 and x0 <= x < xe for x, y in c):
+            continue
+        for q in c:
+            px[q] = (0, 0, 0, 0)
+        n += len(c)
+    return n
+
+
+def base_feet(pose, thr=45):
+    """Hàng thấp nhất có điểm thân của khung (toạ độ hộp), None nếu không có. Màu bóng = trung vị các điểm đặc ở 3 hàng đáy
+    (bóng gốc có tấm đen tím (35, 18, 28), có tấm màu riêng tới (72, 72, 48)); điểm thân = đặc (alpha ≥ 160) và khác màu
+    bóng > 45 (tổng lệch 3 kênh). Ngưỡng sáng cố định không dùng được: max ≥ 50 tính bóng màu riêng là chân (thân mới dời
+    xuống che kín bóng: Rắn Lục, Tiên Hạc 06/12), max ≥ 90 bỏ mất dép tối của Khỉ Đá. feet_gap.py dùng cùng hàm.
+    thr: 45 cho khung gốc (mép bóng gốc chuyển màu); khung mới có bóng đúng một màu SHADOW thì feet_gap dùng 12, vì viền chân
+    tối (Ngọc Sư (31, 25, 12)) cách SHADOW < 45 nên bị đọc là bóng, chân đọc cao hơn thật 3–4 px."""
+    px = pose.load()
+    W, H = pose.size
+    bb = pose.getchannel('A').point(lambda v: 255 if v >= 160 else 0).getbbox()
+    if not bb:
+        return None
+    cs = [px[x, y][:3] for y in range(max(0, bb[3] - 3), bb[3]) for x in range(W) if px[x, y][3] >= 200]
+    if not cs:
+        return bb[3] - 1
+    sc = tuple(sorted(c[i] for c in cs)[len(cs) // 2] for i in range(3))
+    if max(sc) >= 110:                                   # đáy không phải bóng (quái không bóng): đáy hình là chân
+        return bb[3] - 1
+    for y in range(bb[3] - 1, -1, -1):
+        if any(px[x, y][3] >= 160 and sum(abs(px[x, y][i] - sc[i]) for i in range(3)) > thr for x in range(W)):
+            return y
+    return None
+
+
+def base_shadow(pose):
+    """Bóng dưới chân theo khung khuôn (cỡ hộp động tác). Lấy CHỖ và CỠ elip bóng của khuôn (16 hàng đáy mà hai đầu là điểm
+    tối, tức bóng thò ra ngoài chân), tô elip đặc màu SHADOW như số đông quái gốc, mép khử răng cưa (vẽ ×4 rồi thu).
+    Trả (lớp bóng, y mặt đất = tâm elip, bóng rời thân?). Bóng rời thân (lao tới, nhảy) khi có hàng trống ngay trên bóng."""
+    from PIL import ImageDraw
+    px = pose.load()
+    W, H = pose.size
+    bb = pose.getbbox()
+    rows = []
+    for y in range(bb[3] - 1, bb[3] - 17, -1):          # bóng gốc cao 8–14 px: chỉ xét 16 hàng đáy
+        xs = [x for x in range(W) if px[x, y][3] > 40]
+        if not xs:
+            continue
+        l, r = px[xs[0], y], px[xs[-1], y]
+        if max(l[:3]) < 90 and max(r[:3]) < 90:
+            rows.append((y, xs[0], xs[-1]))
+        elif rows:
+            break
+    out = Image.new('RGBA', pose.size, (0, 0, 0, 0))
+    if not rows:
+        return out, None, False
+    top = min(y for y, _, _ in rows)
+    bottom = max(y for y, _, _ in rows)
+    x0, x1 = min(l for _, l, _ in rows), max(r for _, _, r in rows)
+    h = min(max(bottom - top + 1, 8), 14)
+    gap = any(all(px[x, y][3] <= 40 for x in range(W)) for y in range(max(0, top - 12), top))
+    # khung ghép nhiều bóng rời (dơi 100230: lao tới = 4 con dơi, mỗi con một elip): tách theo dải cột trống (≥ 3 cột không
+    # có điểm nào trong các hàng bóng), mỗi dải một elip; một elip từ mép trái tới mép phải thành thanh tối dài dưới cả 4 con
+    occ = [any(px[x, y][3] > 40 for y in range(top, bottom + 1)) for x in range(W)]
+    runs, start, empty = [], None, 0
+    for x in range(x0, x1 + 1):
+        if occ[x]:
+            if start is None:
+                start = x
+            last, empty = x, 0
+        elif start is not None:
+            empty += 1
+            if empty >= 3:
+                runs.append((start, last))
+                start, empty = None, 0
+    if start is not None:
+        runs.append((start, last))
+    big = Image.new('RGBA', (W * 4, H * 4), SHADOW[:3] + (0,))
+    for a, b in runs or [(x0, x1)]:
+        ImageDraw.Draw(big).ellipse((a * 4, (bottom - h + 1) * 4, b * 4 + 3, bottom * 4 + 3), fill=SHADOW)
+    out = big.resize((W, H), Image.LANCZOS)
+    return out, bottom - h // 2, gap
+
+
+def outline(im, width=2, k=0.6, vmin=0.22):
+    """Viền ngoài đậm lại như gốc: điểm đặc trong `width` px quanh nền trong suốt -> V × k (không dưới vmin), S × 1.1.
+    Lưới Codex nhiều ô vẽ mỗi hình nhỏ, thu về cỡ thật thì viền trộn với màu thân, đo ra V 0.55–0.65 (gốc 0.28–0.53)."""
+    from PIL import ImageFilter
+    W, H = im.size
+    hole = im.getchannel('A').point(lambda v: 255 if v < 100 else 0).filter(ImageFilter.MaxFilter(2 * width + 1))
+    hp, px = hole.load(), im.load()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if a < 100 or not hp[x, y]:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            rr, gg, bb = colorsys.hsv_to_rgb(h, min(1, s * 1.1), max(min(v, vmin), v * k))
+            px[x, y] = (int(rr * 255), int(gg * 255), int(bb * 255), a)
+    return im
+
+
+def outline_lit(im, thin=1.0, thick=3.0, k=0.6, vmin=0.22, light=(-0.7071, -0.7071)):
+    """Viền như vẽ tay của gốc: dày theo hướng sáng (sáng từ trên-trái). Mỗi điểm đặc lấy hướng ra nền gần nhất (pháp tuyến
+    n); bề dày w = trung bình thin..thick theo n·light (mặt trước / đỉnh: thin, lưng / bụng: thick); điểm cách nền ≤ w thì
+    V × k (không dưới vmin), S × 1.25 (nét mảnh hơn nên dải đo viền lẫn thân: × 1.1 như outline() đo ra S 0.56); S thấp thì nâng tới
+    0.6 (tối đa × 2): viền gốc luôn có màu (S trung vị 0.83), Báo Gấm ra viền xám nâu S 0.51. Đo trên 10 dáng đứng gốc: viền trái/trên giữa 2 px, 20–35 % chỉ 1 px;
+    viền phải giữa 3 px. outline() cũ tô đều 2 px quanh hình -> nét đậm như nhau khắp nơi (chỉ 2–7 % mảnh)."""
+    import math
+    from PIL import ImageFilter
+    W, H = im.size
+    R = int(math.ceil(thick))
+    alpha = im.getchannel('A')
+    hole = alpha.point(lambda v: 255 if v < 100 else 0)
+    band = hole.filter(ImageFilter.MaxFilter(2 * R + 1)).load()
+    hp, px = hole.load(), im.load()
+    offs = sorted(((dx, dy) for dy in range(-R, R + 1) for dx in range(-R, R + 1) if (dx or dy) and dx * dx + dy * dy <= (R + .5) ** 2),
+                  key=lambda o: o[0] * o[0] + o[1] * o[1])
+    lx, ly = light
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if a < 100 or not band[x, y]:
+                continue
+            # pháp tuyến = trung bình các hướng tới điểm nền ở khoảng cách nhỏ nhất (bớt răng cưa của một điểm lẻ)
+            best, sx, sy = None, 0.0, 0.0
+            for dx, dy in offs:
+                d2 = dx * dx + dy * dy
+                if best is not None and d2 > best + 1:
+                    break
+                xx, yy = x + dx, y + dy
+                if xx < 0 or yy < 0 or xx >= W or yy >= H or hp[xx, yy]:
+                    if best is None:
+                        best = d2
+                    sx += dx / math.sqrt(d2)
+                    sy += dy / math.sqrt(d2)
+            if best is None:
+                continue
+            nl = math.hypot(sx, sy) or 1.0
+            dot = (sx * lx + sy * ly) / nl                      # 1 = mặt hướng về nguồn sáng
+            w = thin + (thick - thin) * (1 - dot) / 2
+            if math.sqrt(best) > w + 1e-6:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            rr, gg, bb = colorsys.hsv_to_rgb(h, min(1, max(s * 1.25, min(0.6, s * 2))), max(min(v, vmin), v * k))
+            px[x, y] = (int(rr * 255), int(gg * 255), int(bb * 255), a)
+    return im
+
+
+GRAIN_MAX = 4.7     # sạn (|L − mờ 1 px| trên điểm phẳng) p90 của tấm gốc; trung vị 2,7
+
+
+def grain(im):
+    """Độ sạn: trung bình |L − mờ 1 px| trên điểm đặc phẳng (gradient của ảnh mờ 2 px < 4), như số đo độ nét của tài liệu."""
+    from PIL import ImageFilter
+    L = im.convert('L')
+    b, c, l, a = L.filter(ImageFilter.GaussianBlur(1)).load(), L.filter(ImageFilter.GaussianBlur(2)).load(), L.load(), im.getchannel('A').load()
+    W, H = im.size
+    g = []
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            if min(a[x, y], a[x + 1, y], a[x - 1, y], a[x, y + 1], a[x, y - 1]) < 250:
+                continue
+            if max(abs(c[x + 1, y] - c[x - 1, y]), abs(c[x, y + 1] - c[x, y - 1])) < 4:
+                g.append(abs(l[x, y] - b[x, y]))
+    return sum(g) / len(g) if g else 0.0
+
+
+def smooth_flat(im, flat=10, size=3):
+    """Lốm đốm kiểu rải điểm trên mảng tô (Ngọc Thố: tai, mặt, sạn 8,4): thay điểm đặc ở vùng phẳng (gradient ảnh mờ 2 px
+    < flat) bằng trung vị size×size; nét và mép (gradient lớn, alpha < 250) giữ nguyên. Sạn 8,4 -> 4,6."""
+    from PIL import ImageFilter
+    c = im.convert('L').filter(ImageFilter.GaussianBlur(2)).load()
+    mp, px, a = im.filter(ImageFilter.MedianFilter(size)).load(), im.load(), im.getchannel('A').load()
+    W, H = im.size
+    upd = []
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            if min(a[x, y], a[x + 1, y], a[x - 1, y], a[x, y + 1], a[x, y - 1]) < 250:
+                continue
+            if max(abs(c[x + 1, y] - c[x - 1, y]), abs(c[x, y + 1] - c[x, y - 1])) < flat:
+                upd.append((x, y, mp[x, y][:3] + (px[x, y][3],)))
+    for x, y, v in upd:
+        px[x, y] = v
+    return im
+
+
+def calm_greens(im):
+    """Xanh chanh (AI hay ra) -> xanh rêu ngả vàng, bớt chói, như cỏ cây của quái gốc."""
+    px = im.load()
+    W, H = im.size
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if a < 120:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if 0.17 < h < 0.36 and s > 0.35:
+                rr, gg, bb = colorsys.hsv_to_rgb(0.2 + (h - 0.17) * 0.4, s * 0.8, v * 0.86)
+                px[x, y] = (int(rr * 255), int(gg * 255), int(bb * 255), a)
+    return im
+
+
+def adjust(im, s_mul=1.0, v_gamma=1.0, v_mul=1.0, keep_edge=0):
+    """Một đường cong cho cả hình (nhân S, gamma V, nhân V vùng sáng), cùng hệ số cho mọi khung của một quái: kéo thân về
+    khoảng đích mà không làm vỡ mảng (khác match theo thứ hạng). v_mul < 1 hạ thân quá sáng: chỉ điểm V ≥ 0.5 (dốc dần từ
+    0.3), giữ nét tối và chấm bóng trắng (S < 0.15, V > 0.9). keep_edge = 1: dải 2 px sát nền (dải outline() làm thành
+    viền) chỉ hạ S nửa mức: hạ cả thì viền nhạt (S 0.56–0.60, gốc ≥ 0.6), giữ hẳn thì quá đậm (0.97–1.00)."""
+    if s_mul == 1.0 and v_gamma == 1.0 and v_mul == 1.0:
+        return im
+    px = im.load()
+    W, H = im.size
+    hp = None
+    if keep_edge and s_mul < 1.0:
+        from PIL import ImageFilter
+        hp = im.getchannel('A').point(lambda v: 255 if v < 100 else 0).filter(ImageFilter.MaxFilter(5)).load()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            k = s_mul if v >= 0.5 else 1 + (s_mul - 1) * max(0.0, (v - 0.3) / 0.2)   # nét tối (viền) giữ độ đậm màu như gốc
+            if hp is not None and hp[x, y]:
+                k = (1 + s_mul) / 2                     # giữ hẳn S thì viền đo ra 0.97–1.00 (gốc 0.83): nửa đường
+            v2 = v ** v_gamma
+            if v_mul != 1.0 and not (s < 0.15 and v > 0.9):
+                v2 *= v_mul if v >= 0.5 else 1 + (v_mul - 1) * max(0.0, (v - 0.3) / 0.2)
+            rr, gg, bb = colorsys.hsv_to_rgb(h, min(1, s * k), v2)
+            px[x, y] = (int(rr * 255 + .5), int(gg * 255 + .5), int(bb * 255 + .5), a)
+    return im
+
+
+def fill_holes(im, max_px, big=0):
+    """Lấp lỗ trong suốt kín (không chạm mép ảnh) nhỏ hơn max_px bằng màu trung bình các điểm đặc kề bên, từ ngoài vào.
+    Lỗ nhỏ trong thân là vết thừa của bước tách magenta (lông lốm đốm, sương tím); nếu để lại, outline() tô viền quanh
+    lỗ thành ô vuông tối có chấm sáng giữa (Gấu Ngựa, Sơn Dương). Tấm trận gốc gần như không có lỗ (0–3 lỗ một tấm).
+    Khe thật (vòng thân rắn, giữa hai chân) lớn hơn max_px nên được giữ. Lỗ tới `big` px cũng được lấp nếu cả viền cùng
+    một sắc (lỗ thủng giữa mảng lông, Gấu Ngựa: Codex tô magenta vào lông); khe thật giáp nhiều màu (lưỡi + nanh, chân +
+    bóng) nên được giữ. Trả số điểm đã lấp."""
+    import colorsys
+    px = im.load()
+    W, H = im.size
+    seen, filled = set(), 0
+    for y in range(H):
+        for x in range(W):
+            if (x, y) in seen or px[x, y][3] >= 128:
+                continue
+            comp, todo, edge = [], [(x, y)], False
+            seen.add((x, y))
+            while todo:
+                cx, cy = todo.pop()
+                comp.append((cx, cy))
+                if cx in (0, W - 1) or cy in (0, H - 1):
+                    edge = True
+                for q in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                    if 0 <= q[0] < W and 0 <= q[1] < H and q not in seen and px[q][3] < 128:
+                        seen.add(q)
+                        todo.append(q)
+            if edge or len(comp) > max(max_px, big):
+                continue
+            left = set(comp)
+            if len(comp) > max_px:
+                rim = {q for cx, cy in comp for q in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1))
+                       if q not in left and px[q][3] >= 128}
+                hs = [colorsys.rgb_to_hsv(*(c / 255 for c in px[q][:3])) for q in rim]
+                hue = sorted(h for h, s, v in hs if s > 0.2)
+                if not rim or len(hue) < 0.8 * len(rim):
+                    continue
+                mid = hue[len(hue) // 2]
+                if sum(1 for h in hue if min(abs(h - mid), 1 - abs(h - mid)) < 0.06) < 0.85 * len(hue):
+                    continue
+            while left:
+                ring = []
+                for cx, cy in left:
+                    nb = [px[cx + dx, cy + dy] for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                          if (dx or dy) and (cx + dx, cy + dy) not in left and px[cx + dx, cy + dy][3] >= 128]
+                    if nb:
+                        ring.append(((cx, cy), tuple(sum(c[i] for c in nb) // len(nb) for i in range(3)) + (255,)))
+                if not ring:
+                    break
+                for p, c in ring:
+                    px[p] = c
+                    left.discard(p)
+                filled += len(ring)
+    return filled
+
+
+def despeck(im, max_px=40, vmax=0.35):
+    """Xóa mảng tối nhỏ rời khỏi thân và bóng (vết thừa Codex dưới bụng, quanh chân). Giữ mảng lớn nhất, mảng sáng (lấp lánh
+    của vệt chém) và mọi mảng >= max_px. Trả số điểm đã xóa."""
+    px = im.load()
+    W, H = im.size
+    seen, comps = set(), []
+    for y in range(H):
+        for x in range(W):
+            if (x, y) in seen or px[x, y][3] <= 20:
+                continue
+            comp, todo = [], [(x, y)]
+            seen.add((x, y))
+            while todo:
+                cx, cy = todo.pop()
+                comp.append((cx, cy))
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        q = (cx + dx, cy + dy)
+                        if 0 <= q[0] < W and 0 <= q[1] < H and q not in seen and px[q][3] > 20:
+                            seen.add(q)
+                            todo.append(q)
+            comps.append(comp)
+    if not comps:
+        return 0
+    comps.sort(key=len, reverse=True)
+    gone = 0
+    for comp in comps[1:]:
+        if len(comp) >= max_px:
+            continue
+        v = sum(max(px[p][:3]) for p in comp) / len(comp) / 255
+        if v < vmax:
+            for p in comp:
+                px[p] = (0, 0, 0, 0)
+            gone += len(comp)
+    return gone
+
+
+def deepen_darks(im, k, knee=0.35):
+    """Ngược lift_darks: điểm bên trong (cách nền > 2 px) có V < knee tối thêm k·(knee − V), nét trong và con ngươi đậm lên,
+    viền ngoài giữ nguyên. Hồ Tiên đi bộ: vùng tối 1,8 % (gốc ≥ 2 %) vì tấm đi đã hạ sáng chung."""
+    from PIL import ImageFilter
+    if k <= 0:
+        return im
+    hole = im.getchannel('A').point(lambda v: 255 if v < 128 else 0).filter(ImageFilter.MaxFilter(5))
+    hp, px = hole.load(), im.load()
+    W, H = im.size
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if a < 230 or hp[x, y]:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if 0.16 <= v < knee:                         # < 0,16: bóng đặc (V 0,14) và nét đã tối, giữ màu bóng gốc
+                rr, gg, bb = colorsys.hsv_to_rgb(h, s, max(0.0, v - k * (knee - v)))
+                px[x, y] = (int(rr * 255 + .5), int(gg * 255 + .5), int(bb * 255 + .5), a)
+    return im
+
+
+def fit_sheet(imgs, name=''):
+    """Kéo cả một tấm (cùng một hệ số cho mọi khung, không nhấp nháy giữa các bước) vào khoảng của quái gốc khi khung lệch
+    nhẹ: thân V > 0,83 -> nhân V vùng sáng về 0,82 (Đào Tiên 0,84); thân S < 0,40 -> nhân S về 0,42 (Báo Gấm 0,39); vùng
+    tối < 2 % -> deepen_darks (Hồ Tiên đi bộ); viền S < 0,60 -> nhân S dải sát nền về 0,63. Bỏ qua khung vệt chém (thân V cao hơn trung vị tấm > 0,04: vệt trắng làm sáng,
+    nhạt số đo; quái gốc cũng thế). Trả các hệ số đã dùng."""
+    import statistics
+    ms = [measure_img(im) for im in imgs]
+    med = statistics.median(m['fill_v'] for m in ms)
+    core = [(im, m) for im, m in zip(imgs, ms) if m['fill_v'] <= med + 0.04] or list(zip(imgs, ms))
+    v_hi = max(m['fill_v'] for _, m in core)
+    s_lo = min(m['fill_s'] for _, m in core)
+    vm = round(0.82 / v_hi, 3) if v_hi > RANGES['fill_v'][1] else 1.0
+    sm = round(0.42 / s_lo, 3) if s_lo < RANGES['fill_s'][0] else 1.0
+    if vm != 1.0 or sm != 1.0:
+        for im in imgs:
+            adjust(im, sm, 1.0, vm)
+    e_lo = min(measure_img(im)['edge_s'] for im, _ in core)
+    em = round(0.63 / e_lo, 3) if e_lo < RANGES['edge_s'][0] else 1.0
+    if em != 1.0:                                      # viền nhạt (Báo Gấm, Sơn Dương 0,58): đậm màu dải 2 px sát nền
+        from PIL import ImageFilter
+        for im in imgs:
+            hp = im.getchannel('A').point(lambda v: 255 if v < 128 else 0).filter(ImageFilter.MaxFilter(5)).load()
+            px = im.load()
+            for y in range(im.height):
+                for x in range(im.width):
+                    r, g, b, a = px[x, y]
+                    if a < 128 or not hp[x, y]:
+                        continue
+                    h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                    rr, gg, bb = colorsys.hsv_to_rgb(h, min(1.0, s_ * em), v)
+                    px[x, y] = (int(rr * 255 + .5), int(gg * 255 + .5), int(bb * 255 + .5), a)
+    k = 0.0
+    lo = min(measure_img(im)['dark'] for im, _ in core)
+    while lo < RANGES['dark'][0] + 0.003 and k < 1.0:
+        k += 0.25
+        lo = min(measure_img(deepen_darks(im.copy(), k))['dark'] for im, _ in core)
+    if k:
+        for im in imgs:
+            deepen_darks(im, k)
+    if vm != 1.0 or sm != 1.0 or k or em != 1.0:
+        print(f'chỉnh cả tấm {name}: S ×{sm}, V sáng ×{vm}, S viền ×{em}, đậm vùng tối k {k}')
+    return sm, vm, em, k
+
+
+def lift_darks(im, k, knee=0.3):
+    """Nâng vùng tối bên trong (V < knee, cách nền trong suốt > 2 px) về phía knee theo tỉ lệ k; viền ngoài giữ nguyên.
+    AI hay tô sọc, nếp quá đậm: rắn Codex 18–19 % vùng tối, rắn gốc 12–15 %."""
+    from PIL import ImageFilter
+    if k <= 0:
+        return im
+    hole = im.getchannel('A').point(lambda v: 255 if v < 128 else 0).filter(ImageFilter.MaxFilter(5))
+    hp, px = hole.load(), im.load()
+    W, H = im.size
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if a < 230 or hp[x, y]:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if v < knee:
+                rr, gg, bb = colorsys.hsv_to_rgb(h, s, v + (knee - v) * k)
+                px[x, y] = (int(rr * 255 + .5), int(gg * 255 + .5), int(bb * 255 + .5), a)
+    return im
+
+
+# S thân đích của dáng đứng. Trước là 0.66 (trần khoảng gốc): người dùng 05/12 thấy bộ M16 (S 0.66–0.70) "màu chưa ok,
+# cho nhẹ nhàng hơn"; 0.48 = dưới trung vị gốc 0.54 một chút, dịu mà vẫn tươi (đo trên cùng các dáng đứng, đã so với gốc).
+SOFT_S = 0.48
+
+
+def adjust_for(r):
+    """Hệ số adjust từ số đo dáng đứng (measure_img): S thân > SOFT_S + 0.04 -> về SOFT_S; V thân < 0.56 -> về 0.58; V thân
+    > 0.83 -> nhân vùng sáng về 0.80 (Codex hay vẽ thân quá sáng khi tả màu tươi: M16 0.88–0.98)."""
+    import math
+    s_mul = SOFT_S / r['fill_s'] if r['fill_s'] > SOFT_S + 0.04 else 1.0
+    v_gamma = math.log(0.58) / math.log(r['fill_v']) if r['fill_v'] < 0.56 else 1.0
+    v_mul = round(0.80 / r['fill_v'], 3) if r['fill_v'] > 0.83 else 1.0
+    if s_mul < 1.0:                                     # phần tử 4 = keep_edge của adjust
+        return round(s_mul, 3), round(v_gamma, 3), v_mul, 1
+    if v_mul != 1.0:
+        return round(s_mul, 3), round(v_gamma, 3), v_mul
+    return round(s_mul, 3), round(v_gamma, 3)
+
+
+def _figure_bbox(im):
+    """Hộp các điểm không phải magenta (ảnh RGB của Codex)."""
+    mask = Image.new('L', im.size, 0)
+    mp, p = mask.load(), im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b = p[x, y][:3]
+            if not (r > 180 and g < 110 and b > 180):
+                mp[x, y] = 255
+    return mask.getbbox()
+
+
+def fix_aspect(codex_png, in_png, lay):
+    """Codex đôi khi trả khung khác tỉ lệ ảnh vào (Họa Mi đi bộ: vào 660x666 -> ra 1100x1430): mỗi hình vẫn giữ tỉ lệ (phóng
+    đều s) nhưng các ô bị giãn khác nhau theo hai trục. Dựng lại ảnh đúng tỉ lệ ở cỡ s × lưới: s đo từ ô 0 (dáng đứng đã
+    duyệt, Codex được dặn giữ nguyên), mỗi hình đặt lại vào ô của nó giữ tâm ngang và đáy tương đối trong ô (chân được
+    `cut` dời về mặt đất của khuôn sau đó). Trả None nếu tỉ lệ đã đúng."""
+    out = Image.open(codex_png).convert('RGB')
+    W, H = lay['size']
+    fx, fy = out.width / W, out.height / H
+    if abs(fx / fy - 1) <= 0.03:
+        return None
+    inp = Image.open(in_png).convert('RGB')
+    si = inp.width / W
+
+    def cell_img(im, c, sx, sy):
+        x, y, cw, ch = c['cell']
+        return im.crop((round(x * sx), round(y * sy), round((x + cw) * sx), round((y + ch) * sy)))
+
+    a = _figure_bbox(cell_img(inp, lay['cells'][0], si, si))
+    b = _figure_bbox(cell_img(out, lay['cells'][0], fx, fy))
+    s = ((b[2] - b[0]) / ((a[2] - a[0]) / si) + (b[3] - b[1]) / ((a[3] - a[1]) / si)) / 2
+    new = Image.new('RGB', (round(W * s), round(H * s)), (255, 0, 255))
+    for c in lay['cells']:
+        x, y, cw, ch = c['cell']
+        src = cell_img(out, c, fx, fy)
+        bb = _figure_bbox(src)
+        if not bb:
+            continue
+        fig = src.crop(bb)
+        nx = round(x * s + (bb[0] + bb[2]) / 2 / src.width * cw * s - fig.width / 2)
+        ny = round(y * s + bb[3] / src.height * ch * s - fig.height)
+        nx = max(round(x * s), min(nx, round((x + cw) * s) - fig.width))
+        ny = max(round(y * s), min(ny, round((y + ch) * s) - fig.height))
+        new.paste(fig, (nx, ny))
+    print(f'nắn tỉ lệ {Path(codex_png).name}: {out.width}x{out.height} -> {new.width}x{new.height} (hình phóng {s:.2f}×)')
+    return new
+
+
+def cut(codex_png, lay, shadows=None, greens=True, line=True, tone=(1.0, 1.0), ground_up=10, ground_thick=6, ell_grow=(1.3, 6, 3)):
+    """Trả mỗi ô về cỡ hộp + lề PAD (toạ độ gốc của hộp là (PAD, PAD)). Codex giữ bố cục ảnh vào nên ô i ở đúng chỗ ô i ×
+    (rộng ra / rộng vào). shadows[i] = khung khuôn của ô i (cỡ hộp): bóng Codex bị xoá, bóng của khuôn đặt xuống dưới."""
+    PAD = lay.get('pad', globals()['PAD'])                      # lề của bố cục (cũ: 24)
+    out = Image.open(codex_png).convert('RGBA')
+    W, H = lay['size']
+    fx, fy = out.width / W, out.height / H
+    if abs(fx / fy - 1) > 0.03:                                 # Codex đổi tỉ lệ khung: cắt theo từng trục sẽ làm bẹp/giãn quái
+        raise ValueError(f'{codex_png}: Codex đổi tỉ lệ khung ({out.width}x{out.height} so với {W}x{H}); chạy lại Codex')
+    if min(fx, fy) < 1.0:
+        print(f'cảnh báo: {codex_png} nhỏ hơn tấm ({fx:.2f}×), khung bị phóng to nên mềm hơn')
+    res = []
+    for c in lay['cells']:
+        x, y, cw, ch = c['cell']
+        bx, by, bw, bh = c['box']
+        x0, y0 = bx - PAD, by - PAD
+        w, h = bw + 2 * PAD, bh + 2 * PAD
+        x0, y0 = max(x0, x), max(y0, y)
+        w, h = min(w, x + cw - x0), min(h, y + ch - y0)
+        part = out.crop((round(x0 * fx), round(y0 * fy), round((x0 + w) * fx), round((y0 + h) * fy)))
+        part = P.key(part)
+        if shadows:
+            ell = None
+            if shadows[len(res)] is not None:
+                sb = base_shadow(shadows[len(res)])[0].getbbox()      # elip bóng khuôn, toạ độ hộp (ghép ở (PAD, PAD))
+                if sb:
+                    ox0, oy0 = x0 - (bx - PAD), y0 - (by - PAD)
+                    rx, ry = (sb[2] - sb[0]) / 2, (sb[3] - sb[1]) / 2
+                    ell = (((sb[0] + sb[2]) / 2 + PAD - ox0) * fx, ((sb[1] + sb[3]) / 2 + PAD - oy0) * fy,
+                           (rx * ell_grow[0] + ell_grow[1]) * fx, (ry + ell_grow[2]) * fy)  # Codex vẽ bóng lệch, to nhỏ khác
+                    # khuôn chút ít; ell_grow nhỏ hơn khi đồ vật tối chạm đất cạnh chân (chùy Khỉ Đá: (1, 0, 0), nới mặc định ăn mép chùy)
+            strip_shadow(part, ell=ell, like=shadow_colour(shadows[len(res)]) if shadows[len(res)] is not None else None)
+        fill_holes(part, int(6 * fx * fy), int(40 * fx * fy))   # lỗ < 6 px ở cỡ cuối; tới 40 px nếu viền một sắc
+        if greens:
+            calm_greens(part)
+        part = part.resize((w, h), Image.LANCZOS)
+        P.defringe(part)
+        fill_holes(part, 6, 40)                          # lỗ mới sinh ra khi thu nhỏ / defringe
+        if grain(part) > GRAIN_MAX:                      # Codex rải điểm trên mảng tô: làm mịn vùng phẳng, giữ nét
+            smooth_flat(part)
+        adjust(part, *tone)
+        if line:
+            outline_lit(part, 1.5, 3.0)         # bề dày theo hướng sáng như gốc (outline() đều 2 px: đậm khắp nơi)
+        if shadows:
+            despeck(part)                       # trước khi ghép bóng: vết bóng Codex chỉ chạm bóng mới thì vẫn là mảng rời
+        full = Image.new('RGBA', (bw + 2 * PAD, bh + 2 * PAD), (0, 0, 0, 0))
+        ox, oy = x0 - (bx - PAD), y0 - (by - PAD)
+        if shadows and shadows[len(res)] is not None:
+            layer, ground, gap = base_shadow(shadows[len(res)])
+            if ground is not None and not gap:
+                # dời cả hình cho đáy chân xuống ngang đáy chân khuôn ở bước đó, không cao hơn tâm elip, không thấp hơn đáy
+                # bóng. Quái gốc: đi bộ chân cách đáy bóng 5–11 px (trung vị 7), dáng đứng trận chân chạm đúng đáy bóng (0 px).
+                # Trước 06/12 ghim vào tâm elip: chân mới cao hơn khuôn 3–7 px (Gấu Ngựa, Họa Mi, Tiên Hạc), nhìn như đứng
+                # trên bóng; bản 06/12 đầu còn chặn ở đáy bóng − 3: dáng đứng trận vẫn cao hơn gốc 3–6 px (Ngọc Sư, Ngọc Thố)
+                feet = part.getchannel('A').point(lambda v: 255 if v > 160 else 0).getbbox()[3] - 1 + oy - PAD
+                bottom = layer.getbbox()[3] - 1 if layer.getbbox() else ground
+                bf = base_feet(shadows[len(res)])
+                target = ground if bf is None else max(ground, min(bf, bottom))
+                oy += target - feet
+            sb = layer.getbbox()
+            # dải dọn: ground_up px trên mép bóng tới đáy bóng (Báo Gấm 30: vòng sương Codex vẽ quanh bàn chân, cắt xong còn móc
+            # trắng, vạch xám cao hơn bóng ~20 px); mặc định 10 để không đụng vệt lao ngang thân (Heo Rừng Hồi). ground_thick:
+            # outline_lit chạy trước nên vạch đã dày thêm viền (Báo Gấm 7–10 px, mặc định 6)
+            if sb and ground_lines(part, sb[1] + PAD - oy - ground_up, sb[3] + PAD - oy, ground_thick,
+                                   x0=sb[0] + PAD - ox, x1=sb[2] + PAD - ox):
+                loose_bits(part, sb[1] + PAD - oy - ground_up, sb[3] + PAD - oy, x0=sb[0] + PAD - ox, x1=sb[2] + PAD - ox)  # mẩu vòng sương bị vạch cắt vụn
+                if ground is not None and not gap:
+                    # đo lại chân sau khi dọn: vạch đất Codex thấp hơn chân đã bị tính là chân, dọn xong chân hụt lên 2–4 px
+                    # (Ngọc Sư đứng, Hồ Tiên đi, 06/12)
+                    oy += target - (part.getchannel('A').point(lambda v: 255 if v > 160 else 0).getbbox()[3] - 1 + oy - PAD)
+            full.alpha_composite(layer, (PAD, PAD))
+        full.alpha_composite(part, (ox, oy))
+        res.append(full)
+    return res
+
+
+def breathe(img, px=2):
+    """Bước thở: nửa trên thân (trên 60 % chiều cao hình) nén xuống px điểm ảnh, chân và bóng giữ nguyên (khuôn: khung 2 thấp
+    hơn khung 1 đúng 2 px)."""
+    bb = img.getbbox()
+    cut_y = bb[1] + int((bb[3] - bb[1]) * 0.6)
+    top = img.crop((0, bb[1], img.width, cut_y))
+    top = top.resize((img.width, top.height - px), Image.LANCZOS)
+    out = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    out.alpha_composite(img.crop((0, cut_y, img.width, img.height)), (0, cut_y))
+    out.alpha_composite(top, (0, bb[1] + px))
+    return out
+
+
+# ---------- tấm và .fx ----------
+
+def trim(img, pad=PAD):
+    """Cắt sát hình; trả (khung, dx, dy) với dx, dy là vị trí trong hộp động tác (ảnh cut có lề `pad`)."""
+    bb = img.getbbox()
+    return img.crop(bb), bb[0] - pad, bb[1] - pad
+
+
+def pack(frames, width=512):
+    x = y = rowh = 0
+    boxes = []
+    for f in frames:
+        if x + f.width > width:
+            x, y, rowh = 0, y + rowh + 2, 0
+        boxes.append((x, y, f.width, f.height))
+        x += f.width + 2
+        rowh = max(rowh, f.height)
+    sheet = Image.new('RGBA', (width, y + rowh), (0, 0, 0, 0))
+    for f, (bx, by, _, _) in zip(frames, boxes):
+        sheet.paste(f, (bx, by))
+    return sheet, boxes
+
+
+def write_fx(fx):
+    b = bytearray()
+    b += struct.pack('>BiHHBH', 2, fx['sheet'], fx['w'], fx['h'], 0, len(fx['frames']))
+    for f in fx['frames']:
+        b += struct.pack('>HHHH', *f)
+    b += struct.pack('>B', len(fx['acts']))
+    for a in fx['acts']:
+        b += struct.pack('>BHHBBHB', a['id'], a['w'], a['h'], a['anchor'], a['loop'], a['extra'], len(a['steps']))
+        for s in a['steps']:
+            b += struct.pack('>B', len(s))
+            for p in s:
+                b += struct.pack('>Hhh', *p)
+        b += struct.pack('>H', len(a['ticks']))
+        b += struct.pack('>' + 'h' * len(a['ticks']), *a['ticks'])
+    return bytes(b)
+
+
+def roundtrip():
+    """Đọc rồi ghi lại cả 172 tấm gốc, so từng byte."""
+    n = 0
+    for f in sorted(os.listdir(M.MOBS)):
+        if f.endswith('.fx.bytes'):
+            raw = (M.MOBS / f).read_bytes()
+            fx = M.parse(M.MOBS / f)
+            # `parse` bỏ byte 0 và byte sau h; write_fx ghi lại 2 và 0 như mọi tấm gốc
+            assert write_fx(fx) == raw, f
+            n += 1
+    print('khớp từng byte', n, 'tấm')
+
+
+# ---------- kiểm style ----------
+
+def measure_img(c):
+    px = c.load()
+    w, h = c.size
+    bb = c.getbbox()
+    edge, inner = [], []
+    ring = ((2, 0), (-2, 0), (0, 2), (0, -2), (1, 0), (-1, 0), (0, 1), (0, -1))
+    for j in range(h):
+        for i in range(w):
+            p = px[i, j]
+            if p[3] < 230:
+                continue
+            hsv = colorsys.rgb_to_hsv(*(q / 255 for q in p[:3]))
+            if any(px[min(w - 1, max(0, i + di)), min(h - 1, max(0, j + dj))][3] < 128 for di, dj in ring):
+                if j < bb[1] + (bb[3] - bb[1]) * 0.75:
+                    edge.append(hsv)
+            else:
+                inner.append(hsv)
+    solid = [p for p in c.getdata() if p[3] > 230]
+    sb = c.crop((0, bb[3] - max(3, (bb[3] - bb[1]) * 6 // 100), w, bb[3]))
+    shadow = [p[3] for p in sb.getdata() if p[3] > 20 and max(p[:3]) < 90]
+    return dict(size=(bb[2] - bb[0], bb[3] - bb[1]),
+                edge_v=st.median(v for *_, v in edge), edge_s=st.median(s for _, s, _ in edge),
+                fill_v=st.median(v for *_, v in inner), fill_s=st.median(s for _, s, _ in inner),
+                dark=sum(1 for *_, v in inner if v < 0.25) / len(inner),
+                colours=len({(p[0] >> 3, p[1] >> 3, p[2] >> 3) for p in solid}),
+                shadow_alpha=st.median(shadow) if shadow else 0)
+
+
+def report(named, colours_max=None):
+    """named = [(tên, ảnh)]. In số đo; cột cuối là các số nằm ngoài khoảng quái gốc (RANGES). colours_max: trần số màu theo
+    quái khuôn (quái to có nhiều màu hơn: gấu 100290 có 3108), mặc định RANGES."""
+    print('khung            cỡ       viền V  S   | thân V  S   | tối  | màu  | bóng a | lệch')
+    bad = 0
+    ranges = dict(RANGES)
+    if colours_max:
+        ranges['colours'] = (RANGES['colours'][0], max(RANGES['colours'][1], colours_max), RANGES['colours'][2])
+    for name, im in named:
+        r = measure_img(im)
+        off = [k for k, (lo, hi, _) in ranges.items() if not lo <= r[k] <= hi]
+        if r['shadow_alpha'] and r['shadow_alpha'] < 200:           # bóng gốc đặc (alpha trung vị 254)
+            off.append('shadow_alpha')
+        bad += bool(off)
+        print(f"{name:16} {r['size'][0]:3}x{r['size'][1]:<3}  {r['edge_v']:.2f} {r['edge_s']:.2f} | {r['fill_v']:.2f} {r['fill_s']:.2f} | "
+              f"{r['dark']:.2f} | {r['colours']:4} | {r['shadow_alpha']:5.0f}  | {' '.join(off) or 'ok'}")
+    return bad
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['roundtrip']:
+        roundtrip()
+    else:
+        print(__doc__)

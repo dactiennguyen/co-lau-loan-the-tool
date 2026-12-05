@@ -1,0 +1,12 @@
+Use the image generation tool in EDIT mode on stand_in.png (it is in the current directory). stand_in.png is one sprite of a mob from a 2D Vietnamese chibi fantasy mobile game, on a flat magenta #FF00FF background. Draw a NEW monster in exactly the same rendering style, the same pose, the same size and the same position, and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the flat magenta #FF00FF background everywhere outside the character and its shadow.
+
+MATCH THE RENDERING OF stand_in.png EXACTLY:
+- Thick smooth COLOURED outline around the whole silhouette, about the same thickness as stand_in.png. The outline is a dark saturated shade of the colour it surrounds (dark red-brown around brown or orange, dark olive around green, dark blue-grey around grey or blue), never black, never charcoal. Thinner tapered inner lines.
+- Soft cel shading with 2-3 tones per colour and smooth soft gradients between them. Big soft white oval gloss highlights on the head, eyes, nose, horns, armour or scales, like shiny plastic toys.
+- Bright, clean, saturated but not neon colours (no lime or neon green). No texture, no grain, no painterly strokes, no noise, no realistic rendering.
+- FEW, LARGE, SIMPLE SHAPES: fur or feathers as a few big soft clumps, not many thin strands; one or two big simple patterns, not many small ornaments or specks.
+- Chibi proportions: a very big head, BIG ROUND anime eyes (large irises with one big white oval catchlight and one small one each, the eyes are the most eye-catching part of the face) with an angry frowning brow, short stocky body.
+- Facing LEFT in 3/4 view toward the viewer, the same pose as stand_in.png.
+- A flat solid dark ellipse shadow under the feet, the same as stand_in.png.
+
+THE NEW MONSTER: "Ngoc Tho Thien Tuong (Jade Rabbit General)". a chibi moon rabbit general standing on two legs, soft lilac-pink fur with deeper pink shading (not white), long upright ears with rose insides, big red anime eyes with a fierce frown, wearing shining warm gold heavenly armour with a crescent moon emblem on the chest, small cloud-shaped shoulder plates and a short sky-blue cape, holding a big jade-green pestle-shaped war hammer in the same place and angle as the sword in the picture. No text, no extra objects, nothing else in the picture.

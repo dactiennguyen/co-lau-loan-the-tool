@@ -2441,7 +2441,8 @@ x = 3536
 y = 512
 
 # M16 Thiên Môn: game gốc chưa mở (không có lưới, không có art). Bản làm lại vẽ mới (design/map-art/m16_ai.py,
-# docs/remake/map-art.md mục 4): lưới 150 × 30 ô, tileset 18, nền 10057 / 10058. Chưa có quái, NPC (người dùng 05/12).
+# docs/remake/map-art.md mục 4): lưới 150 × 30 ô, tileset 18, nền 10057 / 10058. Chưa có NPC.
+# Quái vẽ mới 05/12: design/mob-art/wire.py (làn quái trong .bin, khối [[mob]] + [[spawn]] sau boss lang thang).
 [[map]]
 id = 16
 name = "Thiên Môn"
@@ -2449,7 +2450,8 @@ width = 4800
 height = 960
 
 # M17 Mẫu Sơn: game gốc chưa mở (không có lưới, không có art). Bản làm lại vẽ mới (design/map-art/m17_ai.py,
-# docs/remake/map-art.md): lưới 150 × 30 ô, tileset 19, nền 10059 / 10060. Chưa có quái, NPC (người dùng 05/12).
+# docs/remake/map-art.md): lưới 150 × 30 ô, tileset 19, nền 10059 / 10060. Chưa có NPC.
+# Quái vẽ mới 05/12: design/mob-art/wire.py (làn quái trong .bin, khối [[mob]] + [[spawn]] sau boss lang thang).
 [[map]]
 id = 17
 name = "Mẫu Sơn"
@@ -10133,6 +10135,775 @@ spots = [[1824, 256], [2240, 224], [1408, 544], [448, 992], [2656, 576], [1632, 
 
 [[map_boss]]
 spawn = 67    # Hào Trưởng phía Bắc, Trại Vân Sơn
+# --- Quái M16/M17 vẽ mới (design/mob-art/wire.py) ---
+# M16, design/mob-art/ai/tien_hac; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 288
+name = "Tiên Hạc"
+level = 150
+element = 4
+sprite = 102070
+hp = 3740
+attack = 1062
+defense = 75
+
+# M16, design/mob-art/ai/dao_tien; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 289
+name = "Đào Tiên Tinh"
+level = 152
+element = 2
+sprite = 102100
+hp = 4428
+attack = 862
+defense = 76
+
+# M16, design/mob-art/ai/thien_dang; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 290
+name = "Thiên Đăng Yêu"
+level = 155
+element = 1
+sprite = 102130
+hp = 3800
+attack = 1100
+defense = 76
+
+# M16, design/mob-art/ai/ngoc_tho; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 291
+name = "Ngọc Thố Thiên Tướng"
+level = 158
+element = 2
+sprite = 102090
+hp = 4512
+attack = 898
+defense = 77
+
+# M16, design/mob-art/ai/ho_tien; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 292
+name = "Hồ Tiên Kiếm"
+level = 161
+element = 4
+sprite = 102080
+hp = 3871
+attack = 1145
+defense = 78
+
+# M16, design/mob-art/ai/ky_lan; chỉ số nội suy theo cấp, kiểu "trau"
+[[mob]]
+id = 293
+name = "Kỳ Lân Lửa"
+level = 164
+element = 1
+sprite = 102110
+hp = 5515
+attack = 747
+defense = 78
+
+# M16, design/mob-art/ai/thach_su; chỉ số nội suy theo cấp, kiểu "to"
+[[mob]]
+id = 294
+name = "Ngọc Sư Gác Cổng"
+level = 168
+element = 2
+sprite = 102120
+hp = 6978
+attack = 1437
+defense = 90
+
+# M17, design/mob-art/ai/hoa_mi; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 295
+name = "Họa Mi Đào"
+level = 170
+element = 2
+sprite = 102030
+hp = 3978
+attack = 1212
+defense = 80
+
+# M17, design/mob-art/ai/khi_da; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 296
+name = "Khỉ Đá Mẫu Sơn"
+level = 172
+element = 1
+sprite = 102000
+hp = 4708
+attack = 982
+defense = 80
+
+# M17, design/mob-art/ai/ran_luc; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 297
+name = "Rắn Lục Sương"
+level = 175
+element = 4
+sprite = 102040
+hp = 4038
+attack = 1250
+defense = 81
+
+# M17, design/mob-art/ai/son_duong; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 298
+name = "Sơn Dương Mù Sương"
+level = 178
+element = 2
+sprite = 102010
+hp = 4792
+attack = 1018
+defense = 82
+
+# M17, design/mob-art/ai/heo_hoi; chỉ số nội suy theo cấp, kiểu "trau"
+[[mob]]
+id = 299
+name = "Heo Rừng Hồi"
+level = 181
+element = 1
+sprite = 102050
+hp = 5801
+attack = 829
+defense = 83
+
+# M17, design/mob-art/ai/bao_gam; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 300
+name = "Báo Gấm Mẫu Sơn"
+level = 185
+element = 2
+sprite = 102020
+hp = 4156
+attack = 1325
+defense = 84
+
+# M17, design/mob-art/ai/gau_ngua; chỉ số nội suy theo cấp, kiểu "trau"
+[[mob]]
+id = 301
+name = "Gấu Ngựa Mẫu Sơn"
+level = 190
+element = 4
+sprite = 102060
+hp = 5952
+attack = 872
+defense = 85
+
+# Tiên Hạc, ô (11, 25), làn cột 8–15
+[[spawn]]
+id = 628
+mob = 288
+map = 16
+x = 352
+y = 832
+respawn_secs = 15
+
+# Tiên Hạc, ô (21, 23), làn cột 18–24
+[[spawn]]
+id = 629
+mob = 288
+map = 16
+x = 672
+y = 768
+respawn_secs = 15
+
+# Tiên Hạc, ô (22, 9), làn cột 19–24
+[[spawn]]
+id = 630
+mob = 288
+map = 16
+x = 704
+y = 320
+respawn_secs = 15
+
+# Tiên Hạc, ô (28, 4), làn cột 25–30
+[[spawn]]
+id = 631
+mob = 288
+map = 16
+x = 896
+y = 160
+respawn_secs = 15
+
+# Tiên Hạc, ô (33, 18), làn cột 30–35
+[[spawn]]
+id = 632
+mob = 288
+map = 16
+x = 1056
+y = 608
+respawn_secs = 15
+
+# Đào Tiên Tinh, ô (36, 25), làn cột 33–40
+[[spawn]]
+id = 633
+mob = 289
+map = 16
+x = 1152
+y = 832
+respawn_secs = 15
+
+# Đào Tiên Tinh, ô (41, 13), làn cột 39–43
+[[spawn]]
+id = 634
+mob = 289
+map = 16
+x = 1312
+y = 448
+respawn_secs = 15
+
+# Đào Tiên Tinh, ô (53, 20), làn cột 50–55
+[[spawn]]
+id = 635
+mob = 289
+map = 16
+x = 1696
+y = 672
+respawn_secs = 15
+
+# Đào Tiên Tinh, ô (53, 5), làn cột 51–55
+[[spawn]]
+id = 636
+mob = 289
+map = 16
+x = 1696
+y = 192
+respawn_secs = 15
+
+# Đào Tiên Tinh, ô (57, 16), làn cột 55–59
+[[spawn]]
+id = 637
+mob = 289
+map = 16
+x = 1824
+y = 544
+respawn_secs = 15
+
+# Thiên Đăng Yêu, ô (57, 12), làn cột 54–62
+[[spawn]]
+id = 638
+mob = 290
+map = 16
+x = 1824
+y = 416
+respawn_secs = 15
+
+# Thiên Đăng Yêu, ô (61, 3), làn cột 58–63
+[[spawn]]
+id = 639
+mob = 290
+map = 16
+x = 1952
+y = 128
+respawn_secs = 15
+
+# Thiên Đăng Yêu, ô (64, 24), làn cột 61–66
+[[spawn]]
+id = 640
+mob = 290
+map = 16
+x = 2048
+y = 800
+respawn_secs = 15
+
+# Thiên Đăng Yêu, ô (69, 14), làn cột 66–73
+[[spawn]]
+id = 641
+mob = 290
+map = 16
+x = 2208
+y = 480
+respawn_secs = 15
+
+# Thiên Đăng Yêu, ô (81, 11), làn cột 79–83
+[[spawn]]
+id = 642
+mob = 290
+map = 16
+x = 2592
+y = 384
+respawn_secs = 15
+
+# Ngọc Thố Thiên Tướng, ô (82, 7), làn cột 79–85
+[[spawn]]
+id = 643
+mob = 291
+map = 16
+x = 2624
+y = 256
+respawn_secs = 15
+
+# Ngọc Thố Thiên Tướng, ô (89, 18), làn cột 86–91
+[[spawn]]
+id = 644
+mob = 291
+map = 16
+x = 2848
+y = 608
+respawn_secs = 15
+
+# Ngọc Thố Thiên Tướng, ô (89, 13), làn cột 87–91
+[[spawn]]
+id = 645
+mob = 291
+map = 16
+x = 2848
+y = 448
+respawn_secs = 15
+
+# Ngọc Thố Thiên Tướng, ô (88, 25), làn cột 85–96
+[[spawn]]
+id = 646
+mob = 291
+map = 16
+x = 2816
+y = 832
+respawn_secs = 15
+
+# Ngọc Thố Thiên Tướng, ô (93, 3), làn cột 90–97
+[[spawn]]
+id = 647
+mob = 291
+map = 16
+x = 2976
+y = 128
+respawn_secs = 15
+
+# Hồ Tiên Kiếm, ô (101, 23), làn cột 99–103
+[[spawn]]
+id = 648
+mob = 292
+map = 16
+x = 3232
+y = 768
+respawn_secs = 15
+
+# Hồ Tiên Kiếm, ô (103, 6), làn cột 100–106
+[[spawn]]
+id = 649
+mob = 292
+map = 16
+x = 3296
+y = 224
+respawn_secs = 15
+
+# Hồ Tiên Kiếm, ô (108, 24), làn cột 105–114
+[[spawn]]
+id = 650
+mob = 292
+map = 16
+x = 3456
+y = 800
+respawn_secs = 15
+
+# Hồ Tiên Kiếm, ô (112, 8), làn cột 110–114
+[[spawn]]
+id = 651
+mob = 292
+map = 16
+x = 3584
+y = 288
+respawn_secs = 15
+
+# Hồ Tiên Kiếm, ô (130, 18), làn cột 128–132
+[[spawn]]
+id = 652
+mob = 292
+map = 16
+x = 4160
+y = 608
+respawn_secs = 15
+
+# Kỳ Lân Lửa, ô (130, 23), làn cột 127–136
+[[spawn]]
+id = 653
+mob = 293
+map = 16
+x = 4160
+y = 768
+respawn_secs = 15
+
+# Kỳ Lân Lửa, ô (132, 9), làn cột 129–136
+[[spawn]]
+id = 654
+mob = 293
+map = 16
+x = 4224
+y = 320
+respawn_secs = 15
+
+# Kỳ Lân Lửa, ô (137, 20), làn cột 135–139
+[[spawn]]
+id = 655
+mob = 293
+map = 16
+x = 4384
+y = 672
+respawn_secs = 15
+
+# Kỳ Lân Lửa, ô (142, 23), làn cột 139–149
+[[spawn]]
+id = 656
+mob = 293
+map = 16
+x = 4544
+y = 768
+respawn_secs = 15
+
+# Kỳ Lân Lửa, ô (145, 5), làn cột 143–147
+[[spawn]]
+id = 657
+mob = 293
+map = 16
+x = 4640
+y = 192
+respawn_secs = 15
+
+# Ngọc Sư Gác Cổng, ô (123, 5), làn cột 120–125
+[[spawn]]
+id = 658
+mob = 294
+map = 16
+x = 3936
+y = 192
+respawn_secs = 15
+
+# Ngọc Sư Gác Cổng, ô (131, 5), làn cột 128–133
+[[spawn]]
+id = 659
+mob = 294
+map = 16
+x = 4192
+y = 192
+respawn_secs = 15
+
+# Ngọc Sư Gác Cổng, ô (139, 5), làn cột 136–141
+[[spawn]]
+id = 660
+mob = 294
+map = 16
+x = 4448
+y = 192
+respawn_secs = 15
+
+# Họa Mi Đào, ô (11, 25), làn cột 8–14
+[[spawn]]
+id = 661
+mob = 295
+map = 17
+x = 352
+y = 832
+respawn_secs = 15
+
+# Họa Mi Đào, ô (19, 9), làn cột 17–21
+[[spawn]]
+id = 662
+mob = 295
+map = 17
+x = 608
+y = 320
+respawn_secs = 15
+
+# Họa Mi Đào, ô (20, 23), làn cột 17–22
+[[spawn]]
+id = 663
+mob = 295
+map = 17
+x = 640
+y = 768
+respawn_secs = 15
+
+# Họa Mi Đào, ô (24, 2), làn cột 22–26
+[[spawn]]
+id = 664
+mob = 295
+map = 17
+x = 768
+y = 96
+respawn_secs = 15
+
+# Họa Mi Đào, ô (27, 11), làn cột 24–29
+[[spawn]]
+id = 665
+mob = 295
+map = 17
+x = 864
+y = 384
+respawn_secs = 15
+
+# Khỉ Đá Mẫu Sơn, ô (27, 22), làn cột 24–30
+[[spawn]]
+id = 666
+mob = 296
+map = 17
+x = 864
+y = 736
+respawn_secs = 15
+
+# Khỉ Đá Mẫu Sơn, ô (32, 3), làn cột 30–34
+[[spawn]]
+id = 667
+mob = 296
+map = 17
+x = 1024
+y = 128
+respawn_secs = 15
+
+# Khỉ Đá Mẫu Sơn, ô (32, 8), làn cột 30–34
+[[spawn]]
+id = 668
+mob = 296
+map = 17
+x = 1024
+y = 288
+respawn_secs = 15
+
+# Khỉ Đá Mẫu Sơn, ô (37, 22), làn cột 34–40
+[[spawn]]
+id = 669
+mob = 296
+map = 17
+x = 1184
+y = 736
+respawn_secs = 15
+
+# Khỉ Đá Mẫu Sơn, ô (39, 14), làn cột 36–42
+[[spawn]]
+id = 670
+mob = 296
+map = 17
+x = 1248
+y = 480
+respawn_secs = 15
+
+# Rắn Lục Sương, ô (40, 4), làn cột 38–42
+[[spawn]]
+id = 671
+mob = 297
+map = 17
+x = 1280
+y = 160
+respawn_secs = 15
+
+# Rắn Lục Sương, ô (46, 20), làn cột 43–48
+[[spawn]]
+id = 672
+mob = 297
+map = 17
+x = 1472
+y = 672
+respawn_secs = 15
+
+# Rắn Lục Sương, ô (52, 3), làn cột 50–54
+[[spawn]]
+id = 673
+mob = 297
+map = 17
+x = 1664
+y = 128
+respawn_secs = 15
+
+# Rắn Lục Sương, ô (56, 18), làn cột 53–62
+[[spawn]]
+id = 674
+mob = 297
+map = 17
+x = 1792
+y = 608
+respawn_secs = 15
+
+# Rắn Lục Sương, ô (63, 4), làn cột 60–68
+[[spawn]]
+id = 675
+mob = 297
+map = 17
+x = 2016
+y = 160
+respawn_secs = 15
+
+# Sơn Dương Mù Sương, ô (64, 11), làn cột 62–66
+[[spawn]]
+id = 676
+mob = 298
+map = 17
+x = 2048
+y = 384
+respawn_secs = 15
+
+# Sơn Dương Mù Sương, ô (68, 18), làn cột 66–70
+[[spawn]]
+id = 677
+mob = 298
+map = 17
+x = 2176
+y = 608
+respawn_secs = 15
+
+# Sơn Dương Mù Sương, ô (73, 12), làn cột 70–76
+[[spawn]]
+id = 678
+mob = 298
+map = 17
+x = 2336
+y = 416
+respawn_secs = 15
+
+# Sơn Dương Mù Sương, ô (74, 4), làn cột 71–80
+[[spawn]]
+id = 679
+mob = 298
+map = 17
+x = 2368
+y = 160
+respawn_secs = 15
+
+# Sơn Dương Mù Sương, ô (76, 15), làn cột 73–78
+[[spawn]]
+id = 680
+mob = 298
+map = 17
+x = 2432
+y = 512
+respawn_secs = 15
+
+# Heo Rừng Hồi, ô (76, 20), làn cột 73–80
+[[spawn]]
+id = 681
+mob = 299
+map = 17
+x = 2432
+y = 672
+respawn_secs = 15
+
+# Heo Rừng Hồi, ô (87, 23), làn cột 84–93
+[[spawn]]
+id = 682
+mob = 299
+map = 17
+x = 2784
+y = 768
+respawn_secs = 15
+
+# Heo Rừng Hồi, ô (92, 10), làn cột 89–94
+[[spawn]]
+id = 683
+mob = 299
+map = 17
+x = 2944
+y = 352
+respawn_secs = 15
+
+# Heo Rừng Hồi, ô (95, 4), làn cột 92–98
+[[spawn]]
+id = 684
+mob = 299
+map = 17
+x = 3040
+y = 160
+respawn_secs = 15
+
+# Heo Rừng Hồi, ô (105, 19), làn cột 103–107
+[[spawn]]
+id = 685
+mob = 299
+map = 17
+x = 3360
+y = 640
+respawn_secs = 15
+
+# Báo Gấm Mẫu Sơn, ô (108, 7), làn cột 106–110
+[[spawn]]
+id = 686
+mob = 300
+map = 17
+x = 3456
+y = 256
+respawn_secs = 15
+
+# Báo Gấm Mẫu Sơn, ô (113, 17), làn cột 110–115
+[[spawn]]
+id = 687
+mob = 300
+map = 17
+x = 3616
+y = 576
+respawn_secs = 15
+
+# Báo Gấm Mẫu Sơn, ô (115, 9), làn cột 113–117
+[[spawn]]
+id = 688
+mob = 300
+map = 17
+x = 3680
+y = 320
+respawn_secs = 15
+
+# Báo Gấm Mẫu Sơn, ô (115, 24), làn cột 112–119
+[[spawn]]
+id = 689
+mob = 300
+map = 17
+x = 3680
+y = 800
+respawn_secs = 15
+
+# Báo Gấm Mẫu Sơn, ô (121, 15), làn cột 118–123
+[[spawn]]
+id = 690
+mob = 300
+map = 17
+x = 3872
+y = 512
+respawn_secs = 15
+
+# Gấu Ngựa Mẫu Sơn, ô (121, 3), làn cột 119–123
+[[spawn]]
+id = 691
+mob = 301
+map = 17
+x = 3872
+y = 128
+respawn_secs = 15
+
+# Gấu Ngựa Mẫu Sơn, ô (135, 21), làn cột 133–137
+[[spawn]]
+id = 692
+mob = 301
+map = 17
+x = 4320
+y = 704
+respawn_secs = 15
+
+# Gấu Ngựa Mẫu Sơn, ô (138, 4), làn cột 135–140
+[[spawn]]
+id = 693
+mob = 301
+map = 17
+x = 4416
+y = 160
+respawn_secs = 15
+
+# Gấu Ngựa Mẫu Sơn, ô (142, 13), làn cột 139–144
+[[spawn]]
+id = 694
+mob = 301
+map = 17
+x = 4544
+y = 448
+respawn_secs = 15
+
+# Gấu Ngựa Mẫu Sơn, ô (143, 19), làn cột 141–145
+[[spawn]]
+id = 695
+mob = 301
+map = 17
+x = 4576
+y = 640
+respawn_secs = 15
+
+# --- hết quái M16/M17 ---
+
 spots = [[1952, 416], [1216, 224], [1888, 256], [1632, 480], [1024, 800], [2208, 960], [1856, 416], [832, 928], [704, 192], [384, 128], [416, 704], [992, 128], [1920, 416], [2112, 192], [448, 128]]
 
 [[map_boss]]

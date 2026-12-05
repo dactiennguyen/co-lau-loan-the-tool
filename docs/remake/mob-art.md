@@ -1,0 +1,252 @@
+# Ảnh quái: style của game và cách vẽ quái mới
+
+Viết 05/12 sau khi đọc hết 86 loại quái (172 tấm ảnh + 172 file `.fx` trong `games/Assets/GameAssets/mobs`). Mục đích:
+vẽ quái mới bằng AI cho M16, M17 và các map sau mà nhìn như cùng một người vẽ với quái gốc. Cách vẽ map ở
+[map-art.md](map-art.md); quái **không** cùng style với map (mục 2).
+
+Công cụ: [design/mob-art/mob_sheets.py](../../design/mob-art/mob_sheets.py) (`contact`, `strip`, `stats`, `groups`, `fx`).
+
+## 1. Một loại quái gồm những gì
+
+Định dạng `.fx` ở [06-map-mobs](../app/events/06-map-mobs.md#ảnh-quái), cách vẽ trên map ở
+[map-entities](../app/map-entities.md#quái-sqkf-sqkg), trong trận ở [battle-fighters](../app/battle-fighters.md).
+
+| Tấm | File | Dùng ở đâu |
+|---|---|---|
+| Tấm trận | `n.png` + `(n+9).fx.bytes`, `n = 100000 + 10 × loại` | Màn đánh, icon (khung đầu của động tác 0) |
+| Tấm đi bộ | `(n+8).png` + `(n+8).fx.bytes` | Trên bản đồ, đi qua lại trên đường của ô sinh |
+
+**Tấm trận**: 64 tấm có 5 động tác, 21 tấm có 8, một tấm có 6. Mỗi bước là đúng **một khung vẽ nguyên dáng** (779/781
+bước có 1 mảnh): game không ghép bộ phận, mỗi tư thế là một bức vẽ riêng.
+
+| Động tác | Số bước (phổ biến) | Nhịp 40 ms | Nội dung |
+|---:|---|---|---|
+| 0 đứng | 2 (58 tấm) hay 3 (28 tấm) | 16 hay 28, lặp `{0×7, 1×7, 2×7, 1×7}` | Thở: cùng dáng, ngực/đầu nhích 1–3 px, đổi nhẹ mắt, tai, đuôi |
+| 1 vung đòn | 2 (50) hay 4 (22) | 8 | Dáng đánh, **hiệu ứng vẽ luôn trong khung**: vệt chém hình cung, tia lửa, vệt tốc độ, cùng màu với quái |
+| 2 lao tới | 1 (62) | 1 | Dáng chạy xổ tới, người nghiêng về trước, có vệt gió |
+| 3 trúng đòn | 1 | 8 | Mặt đau kiểu truyện tranh: mắt `><` hay tròn xoe, miệng há |
+| 4 ngã | 1 | 12, nháy `{0, −1, …}` | Thường là khung đứng hay khung đau, game nháy ẩn hiện rồi biến mất |
+| 5–7 (21 tấm) | 1–4 | 3–6 | Hiệu ứng riêng của đòn (chớp sáng, lưỡi liềm sáng), không có thân quái; vẽ ở đâu: còn mở |
+
+**Tấm đi bộ**: 2 động tác giống nhau, thường 24 bước (35 tấm), 20–23 hay ít nhất 12 bước, ~2 nhịp mỗi bước (vòng 50 nhịp =
+2 giây). Thân gần như giữ nguyên, chân bước, thân nhún 1–3 px. Neo trên-trái (0), tấm trận neo đáy-trái (36).
+
+**Quy ước chung** (đo trên cả 86 tấm):
+
+- **Vẽ ở cỡ ×2**: game chia 2 khi vẽ (`sqdx.c` = 2). Hình đứng cao 82–304 px trên tấm (trung vị 158), tức 41–152 đơn vị
+  game; ô đất là 48 đơn vị. Quái thường cao 1,5–3,5 ô; boss và quái lớn tới 6 ô.
+- **Nhìn sang trái**, 3/4, về phía người chơi. Đi sang phải thì game lật hình (cờ 2 của `sqdx.a`). Không vẽ hai hướng.
+- **Bóng dưới chân vẽ luôn trong khung**: elip dẹt **đặc** (alpha trung vị 254, chỉ mép khử răng cưa), cao 8–14 px, màu
+  trung vị (35, 18, 28), V ≈ 0,13; có tấm đen hẳn, vài tấm xám hay ngả màu quái. Chân đứng ở giữa elip. (Đo lại 05/12 trên
+  3 hàng đáy của 85 tấm; số "alpha 83" ghi lúc đầu là đo nhầm điểm mép.)
+- Viền mềm (khử răng cưa): 4–18 % điểm ảnh có alpha giữa 20 và 230, không có viền cứng 1 px.
+
+## 2. Style
+
+Ảnh tổng hợp: chạy `mob_sheets.py contact <thư mục>` (3 tấm, 30 quái mỗi tấm).
+
+**Dáng chibi dễ thương nhưng "dữ"**:
+
+- Thú: đầu to (35–50 % chiều cao), mắt to có điểm sáng trắng, lông mày nhíu, má hồng. Thú bốn chân dáng thấp dài (rộng ≈ 2×
+  cao: báo, hổ, cáo, sói). Chim béo tròn, chân ngắn.
+- Người (sơn tặc, tướng, nữ kiếm sĩ): 2–2,5 đầu, tóc to nhọn nhiều mảng, mặt kiểu anime (mắt to, có vết sẹo, vạch đỏ trên mặt),
+  vũ khí **to quá cỡ** (kiếm, đao, gậy dài bằng nửa người, lưỡi xanh ngọc hay tím có hoa văn, chuôi vàng).
+- Quái "yêu": thú mặc giáp, cầm vũ khí, đứng hai chân (dê, thỏ, cáo, tê giác, gấu cầm kiếm).
+
+**Nét và màu** (số đo `mob_sheets.py stats`):
+
+| Thứ | Quái gốc | Ghi chú |
+|---|---|---|
+| Viền ngoài | Dày **không đều** (tấm ×2): giữa 2 px, mặt sáng trái/trên mảnh (20–35 % chỉ 1 px), lưng/bụng 3–4 px; **có màu**: màu thân đậm lại, rất bão hoà (S trung vị 0,83), V 0,28–0,53 (trung vị 0,40) | Gà vàng viền nâu cam, cáo cam viền nâu đỏ. Chỉ quái màu đen/xám mới viền đen |
+| Nét trong | Mảnh hơn viền ngoài (1,5–2 px), đầu nét thon | Nếp lông, khớp, chi tiết giáp |
+| Màu thân | V trung vị 0,69, S trung vị 0,54 (p25–p75: V 0,56–0,83, S 0,43–0,71) | Sáng, tươi, không xỉn |
+| Đổ bóng | 2–3 tông, chuyển **mềm** (có gradient), không phải mảng phẳng như map | 832–1866 màu (5 bit) mỗi hình, trung vị 1425 |
+| Điểm sáng | Đốm trắng bầu dục kiểu "bóng nhựa" trên đầu, má, giáp, mắt | Rất đặc trưng: thiếu nó là lệch style |
+| Vùng tối | 5–15 % thân có V < 0,25 (trung vị 9 %) | Đồng tử, khe miệng, nếp sâu |
+| Hiệu ứng đòn | Vệt cung trong suốt dần, sao lấp lánh nhỏ, vệt tốc độ | Cùng gam với vũ khí hay thân |
+
+**So với map** ([map-art.md](map-art.md)): map là Flash vector phẳng, viền mảnh, không gradient. Quái láng hơn: gradient mềm, đốm
+sáng bóng, viền dày có màu. Đừng dùng prompt "flat, no gradient" của map cho quái.
+
+**Game gốc làm nhiều loại từ một hình**: 14 nhóm, 35 tấm cùng bóng hình (trùng > 90 %), chỉ đổi màu (`mob_sheets.py groups`):
+phượng đỏ/tím/lam (30–32), cáo cam/lam/hồng (35–37), báo (44–46, 60 báo đen), hổ (56–58), rắn (53–55), dê (40–41), lợn rừng
+(5, 11), khỉ lửa (9, 15). Ba tấm boss là bản sao y của quái thường (105 = 70, 106 = 69, 107 = 72). Vẽ quái mới cũng nên
+vậy: một bức vẽ tốt, rồi 2–3 bản đổi màu cho các cấp khác nhau trong cùng map.
+
+## 3. Vẽ quái mới bằng AI (bộ M17 Mẫu Sơn: 7 loại, 05/12)
+
+Công cụ ở `design/mob-art/`: [mob_job.py](../../design/mob-art/mob_job.py) (quy trình một con từ đầu tới tấm),
+[mob_build.py](../../design/mob-art/mob_build.py) (lưới, cắt, bóng, viền, xếp tấm, ghi `.fx`, đo),
+[preview.py](../../design/mob-art/preview.py) (bảng chỗ đứng, bảng chân, ảnh động theo nhịp),
+[mirror_check.sh](../../design/mob-art/mirror_check.sh) (xem trong Unity). Mỗi bộ map một file tả ở `ai/<map>.py`
+([ai/m17.py](../../design/mob-art/ai/m17.py): số tấm, khuôn, tên, tả tiếng Anh cho Codex, màu vệt chém); mỗi con một thư mục
+`ai/<key>/` (ảnh vào, prompt, ảnh Codex đã chọn `codex_battle.png` / `codex_walk.png`, `out/`, `check/`).
+
+| Tấm | Quái | Khuôn | Ghi chú |
+|---|---|---|---|
+| 102000 | Khỉ Đá Mẫu Sơn | dê cầm khiên 100400 | con đầu, dựng bằng `ai/khi_da/build.py`; 06/12 dựng lại bằng `mob_build` hiện tại (nét theo hướng sáng, màu dịu, chân ngang khuôn) với `ell_grow=(1, 0, 0)` để không mẻ chùy |
+| 102010 | Sơn Dương Mù Sương | cáo 100350 | khung vung của cáo gốc bị cắt mép phải (khung (0,0,172,148), dx 40): bản mới chép y, không phải lỗi |
+| 102020 | Báo Gấm Mẫu Sơn | báo 100440 | thay Sơn Dương Tuyết (bản đổi màu, bỏ theo ý người dùng 05/12) |
+| 102030 | Họa Mi Đào | Gà Điên 100000 | |
+| 102040 | Rắn Lục Sương | rắn 100520 | vùng tối 18–19 % → `lift_darks` k 0,6 (rắn gốc 12–15 %) |
+| 102050 | Heo Rừng Hồi | Heo Mọi 100010 | ít màu (~900) như Heo Mọi |
+| 102060 | Gấu Ngựa Mẫu Sơn | gấu cầm kiếm 100290 | khuôn có 3108 màu → trần màu theo khuôn |
+
+Bộ M16 Thiên Môn ([ai/m16.py](../../design/mob-art/ai/m16.py), tổng quan `ai/m16_tong.png`; M17: `ai/m17_tong.png`), vẽ sau
+khi có màu dịu (`SOFT_S`) và viền theo hướng sáng (`outline_lit`):
+
+| Tấm | Quái | Khuôn | Ghi chú |
+|---|---|---|---|
+| 102070 | Tiên Hạc | 100210 | nhiều màu (~3000) vì chuyển màu mịn, hạt ≈ khuôn |
+| 102080 | Hồ Tiên Kiếm | 100380 | kiếm ngọc: tone giữa hai lưới dùng `v_mul`, không gamma (gamma 2,16 làm kiếm tối) |
+| 102090 | Ngọc Thố Thiên Tướng | 100490 | tai Codex rải điểm (hạt 8,4) → `smooth_flat` |
+| 102100 | Đào Tiên Tinh | 100050 | fill V 0,84 vài khung (trần 0,83), mép sáng như ếch khuôn |
+| 102110 | Kỳ Lân Lửa | 100560 | |
+| 102120 | Ngọc Sư Gác Cổng | 101010 | thư mục `ai/thach_su`; 3000–4800 màu, hạt ≈ khuôn |
+| 102130 | Thiên Đăng Yêu | 100230 | dơi: bước lao 4 con một ô (vệt bóng) → khung từng con tách bằng `sub_frame`, bóng nhiều elip |
+
+Các bước cho một con (`python3 mob_job.py <lệnh> <bộ> <key>`, Python là `/usr/bin/python3`):
+
+1. **Chọn quái khuôn cùng dáng** (bốn chân, chim, người hay thú đứng cầm vũ khí, rắn…). Mọi dáng, chỗ đứng, nhịp, số bước của
+   quái mới lấy theo khuôn. Khuôn 8 động tác chưa làm được (mục 4).
+2. **Dáng đứng** (`stand` → Codex → `standcut`): vào là dáng đứng của khuôn ×3 trên magenta, prompt
+   [prompts/stand.txt](../../design/mob-art/prompts/stand.txt) + tả con mới. `standcut` cắt ra `stand.png`, đo màu, ghi
+   `tone.json` (`adjust_for`: S thân > 0,52 nhân về `SOFT_S` = 0,48; V thân < 0,56 gamma về 0,58; V thân > 0,83 nhân vùng
+   sáng về 0,80, giữ nét tối và đốm bóng trắng; dải 2 px sát nền chỉ hạ S nửa mức để viền giữ màu đậm như gốc, S 0,7–0,85).
+   Trước đích S là 0,66 (trần khoảng gốc): bộ M16 ra S 0,66–0,70, người dùng 05/12 thấy "màu chưa ok, cho nhẹ nhàng hơn";
+   0,48 = dưới trung vị gốc 0,54 một chút. 06/12: Sơn Dương, Họa Mi, Rắn Lục, Heo Hồi (cắt trước khi có `SOFT_S`) và Khỉ
+   Đá còn S 0,63–0,67 cạnh các con 0,48 cùng map: đã chạy lại `standcut` + `build`; đổi đích thì làm lại cả bộ. Codex hay ra mắt nhỏ, chi tiết vụn: prompt đã đòi mắt to tròn, ít mảng to, đốm bóng to,
+   viền có màu. **Tả màu rõ ràng** (đậm, tươi; `standcut` tự làm dịu sau): lần đầu bộ M16 tả "trắng mây, đá trắng ngà" cho hợp cõi trời thì 5/7 con ra thân
+   trắng nhạt (V ~0,94, S ~0,1), lệch style. Duyệt dáng đứng rồi mới làm tiếp.
+3. **Các dáng còn lại trên MỘT lưới mỗi tấm** (`grids` → Codex): ô 0 = dáng đứng đã duyệt, các ô sau = khuôn ở dáng cần vẽ
+   (`battle_plan`: mọi khung khác nhau của động tác 1–4; `walk_plan`: 8 dáng then chốt rải đều vòng đi của khuôn). Prompt
+   [prompts/common.txt](../../design/mob-art/prompts/common.txt) + chữ cho từng ô (`ACTION_TEXT`; ô lao tới đòi mắt MỞ TO,
+   chỉ ô đau mới nhắm "><"). Chạy 2 lần, chọn bản tốt, lưu `codex_battle.png` / `codex_walk.png`. Codex giữ bố cục ảnh
+   vào, nên ô i của ảnh ra nằm đúng chỗ ô i × (rộng ra / rộng vào). **Trừ khi Codex đổi tỉ lệ khung** (Họa Mi đi bộ: vào
+   660×666, ra 1100×1430 cả hai lần chạy): hình vẫn giữ tỉ lệ (phóng đều ~1,85) nhưng các ô giãn khác nhau theo hai trục; cắt
+   theo từng trục làm quái bẹp còn 0,79. `cut` từ chối ảnh lệch tỉ lệ > 3 %; `build` tự nắn (`fix_aspect`: cỡ thật đo ở ô 0,
+   đặt lại từng hình giữ tâm ngang và đáy tương đối trong ô) ra `codex_<lưới>_nan.png`. Ảnh Codex nhỏ hơn tấm (Gấu đi bộ
+   0,80×) thì bị phóng to, mềm hơn: `cut` in cảnh báo.
+   - **Lưới quá dài** (tỉ lệ ngoài 0,6–2,2): Codex chỉ vẽ khổ gần 3:2, cắt mất hàng cuối. `grids` chọn số cột cho tỉ lệ gần
+     1,5 (dơi 100230: hộp lao tới 660 px, lưới 3 cột 2220×654 → Thiên Đăng trống 3 ô cả hai lần chạy).
+   - **Khung ghép** (dơi 100230: bước lao tới đầu = 4 hình dơi 4, 5, 6, 7 cạnh nhau; ba bước sau là 5, 6, 7 đứng riêng):
+     chỉ vẽ ô ghép (prompt đòi đủ 4 con, mỗi con một bóng); `battle_plan` đánh dấu ba bước đơn là `('sub', …)`, `build` tách
+     từng con ra (`sub_frame`: dải cột từ giữa tâm con trước tới giữa tâm con sau) thành khung riêng, bước ghép trỏ 4 khung
+     như tấm gốc (một khung 625 px rộng hơn tấm 512 px thì bị cắt mất con cuối). `base_shadow` vẽ mỗi dải bóng rời một elip.
+   - **Lề ô theo khuôn** (`pad_for`): khung khuôn tràn khỏi hộp bao nhiêu thì lề bấy nhiêu + 16 (ít nhất 24). Cáo cần 66,
+     rắn 62, gấu 116. Lề thiếu thì khuôn trong ô bị cắt và Codex vẽ con mới cũng bị cắt.
+4. **Dựng** (`build <bộ> <key> [số tấm] [thư mục]`): cắt hai lưới, thở, khử chấm, nâng vùng tối, xếp tấm, ghi `.fx`, in
+   bảng màu. Hậu kỳ mỗi ô (`mob_build.cut`):
+   - bỏ magenta; **xoá bóng Codex** (`strip_shadow`, xem dưới); **lấp lỗ** (`fill_holes`); xanh chanh → xanh rêu;
+   - thu về cỡ khuôn, khử viền, lấp lỗ lần hai; **chỉnh tông theo dáng đứng** (`tone_to_stand`: lưới trận đo ô 0, lưới đi đo trung vị các ô đi
+     (ô 0 là dáng đứng Codex giữ nguyên, ô đi vẽ lại sáng hơn: Thiên Đăng V 0,85 so 0,80); kéo S/V thân về `stand.png`. Cần
+     tối đi thì nhân vùng sáng (`v_mul`), không dùng gamma: gamma 2,16 làm V 0,5 → 0,22, kiếm ngọc Hồ Tiên thành đen, Đào Tiên
+     đi bộ viền/lá tối sì);
+   - **làm mịn lốm đốm** (`smooth_flat`, chỉ khi sạn `grain` > 4,7 = p90 gốc): trung vị 3×3 ở vùng phẳng, giữ nét (Ngọc Thố:
+     tai, mặt rải điểm, sạn 8,4 → 3,4);
+     **làm đậm viền ngoài theo hướng sáng** (`outline_lit(1.5, 3)`: sáng từ trên-trái, mặt trước và đỉnh 1,5 px, lưng và bụng
+     3 px, V × 0,6, S × 1,25, S thấp nâng tới 0,6 (viền xám nâu Báo Gấm 0,51); viền từ lưới ra V 0,55–0,65, gốc 0,28–0,53); `adjust` không giảm S của điểm tối (viền giữ màu).
+     Trước dùng `outline` đều 2 px: người dùng 05/12 thấy "AI vẽ là đậm hết", gốc thì "đôi khi mới có nét đậm". Đo bề dày
+     viền ngoài theo từng hàng điểm: gốc giữa 2 px, 15–35 % chỉ 1 px; trái/trên giữa 2 px (20–35 % mảnh), phải giữa 3 px;
+     Codex thô 40–60 % mảnh; sau `outline` đều chỉ 2–7 % mảnh (đậm khắp nơi); sau `outline_lit` 27–31 % mảnh, phải 3 px;
+   - **khử chấm tối rời** (`despeck`, mảng tối < 40 px không dính thân) trước khi ghép bóng;
+   - **vạch mặt đất** (`ground_lines`): trong dải từ 10 px trên bóng tới đáy bóng, điểm tối hay xám (V < 0,4; S < 0,4 và
+     V < 0,7) mà cột chỉ dày ≤ 6 px → xoá; có xoá thì xoá luôn mẩu rời < 80 px nằm trọn trong dải (`loose_bits`). Báo Gấm đi
+     bộ: Codex vẽ bóng rộng hơn, mép bóng thành vạch tím nâu nối các vòng sương. Cả hai chỉ xét trong bề ngang elip bóng:
+     lần đầu không giới hạn thì xoá mất hai vệt lao dưới cùng của Heo Rừng Hồi (vệt kéo ra sau quá bóng);
+     dải cao và bề dày vạch chỉnh theo từng con trong `ai/<map>.py` (`ground_up`, mặc định 10; `ground_thick`, mặc định 6):
+     Báo Gấm 30 / 10 vì `outline_lit` chạy trước nên vạch đã dày thêm viền. Không xoá móc sương trắng theo màu: thử rồi,
+     mất luôn đồng xu bạc ở chân trước; móc sương nhỏ ở mũi chân là sương tả trong desc;
+   - **bóng**: elip đặc màu (35, 18, 28) theo chỗ và cỡ bóng của khung khuôn; dáng chạm đất thì dời cả hình cho đáy chân
+     ngang đáy chân khuôn ở cùng bước (`base_feet`), không cao hơn tâm elip, không thấp hơn đáy bóng; bóng rời thân (lao
+     tới) giữ chỗ của khuôn. Quái gốc (đo 06/12 bằng `feet_gap.gap`): dáng đứng trận chân chạm đúng đáy bóng (trung vị 0 px,
+     47/76 tấm ≤ 1 px, p75 4), đi bộ trung vị 5 px (p25 1, p75 8). Trước 06/12 ghim đáy chân vào tâm elip: chân cao hơn khuôn
+     3–7 px (Gấu Ngựa, Họa Mi, Tiên Hạc), trong game như đứng trên bóng (người dùng hỏi "quái có bay bay ko"); bản sửa đầu còn
+     chừa 3 px bóng dưới chân: dáng đứng trận vẫn cao hơn gốc 3–6 px (Ngọc Sư, Ngọc Thố, Sơn Dương), bỏ 06/12. `feet_gap.py`
+     đo khung mới với ngưỡng màu chặt (12, bóng mới đúng một màu): ngưỡng 45 của khung gốc đọc viền chân tối của Ngọc Sư là
+     bóng. Tấm đi bộ vẽ 8 bước chính; `walk_plan` cho mỗi bước của khuôn dùng bước chính liền trước hay liền sau, cái nào
+     bóng hình giống hơn (trước 06/12 luôn liền trước: Đào Tiên nhảy lên đỉnh muộn 2 bước);
+   - bước thở của dáng đứng = nén nửa trên 2 px (`breathe`);
+   - vùng tối > 17 % ở khung nào thì nâng mọi điểm V < 0,3 lên một hệ số chung cho cả hai tấm (`lift_darks`).
+   - **khớp cả tấm** (`fit_sheet`, sau khi cắt, trước `lift_darks`): khung lệch nhẹ khoảng quái gốc thì một hệ số cho cả tấm
+     (không nhấp nháy giữa các bước): thân V > 0,83 → nhân V vùng sáng về 0,82 (Đào Tiên 0,84); thân S < 0,40 → nhân S về
+     0,42 (Báo Gấm 0,39); viền S < 0,60 → nhân S dải 2 px sát nền về 0,63 (Báo Gấm, Sơn Dương 0,58); vùng tối < 2 % →
+     `deepen_darks` (Hồ Tiên đi bộ, k 0,5). Bỏ qua khung vệt chém (thân V cao hơn trung vị tấm > 0,04).
+5. **Đóng tấm**: `.fx` chép của khuôn (động tác, hộp, neo, nhịp giữ nguyên), chỉ thay danh sách khung và `(khung, dx, dy)`;
+   `write_fx` khớp từng byte với 172 tấm gốc (`mob_build.py roundtrip`). Đi bộ: bước i dùng dáng then chốt gần nhất phía trước.
+6. **Kiểm** (bắt buộc, mục 3.1). **Không làm bản đổi màu** (người dùng 05/12: "ko lấy rework từ các con cũ"): con nào cũng
+   vẽ mới; mượn dáng và nhịp của quái gốc thì được.
+7. **Gắn vào game** (chỉ khi người dùng bảo): chép `n.png`, `(n+9).fx.bytes`, `(n+8).png`, `(n+8).fx.bytes` vào
+   `games/Assets/GameAssets/mobs`, `npm run export:entities`, thêm `[[mob]]` (`sprite = n`) và `[[spawn]]` ở
+   `game-server/data/world.toml`.
+
+**Xoá bóng Codex** (`strip_shadow`, 1/4 đáy hình): Codex luôn vẽ một elip bóng của nó, màu khác nhau mỗi lần (xám đen trung
+tính, xám ám hồng, hay nâu tía chép bóng khuôn). Luật:
+- điểm tối (V < 0,3) hay còn ám magenta, nằm xa mọi điểm sáng quá 4 px → xoá (viền tối của bàn chân sát thân nên còn);
+- `_shadow_kind` 'always' = xám trung tính tối (S < 0,12, V < 0,4) hay nâu tía đậm (sắc 0,85–0,965, S ≥ 0,45): xoá cả khi sát
+  thân, **chỉ trong elip bóng của khuôn** (nới 1,3 rx + 6, ry + 3; toạ độ bóng khuôn là toạ độ hộp, cộng PAD). Ngoài elip,
+  xám tối là tô bóng của chùy đá, giáp (Khỉ Đá) nên phải giữ;
+- 'far' = tối ám hồng tím S thấp: không tính là sáng, xoá khi xa thân (móng xám xanh Sơn Dương có bóng đổ màu này);
+- **bóng màu riêng của khuôn** (`shadow_colour`: chỉ khi bóng khuôn có màu rõ, S ≥ 0,15: 101010 ô liu (74, 72, 53), báo
+  100440 (75, 64, 58)): Codex chép bóng đó, cao hơn elip của ta. Mảng cùng sắc (`_like_shadow`: hue ±0,08, S ±0,15, V ≤ 0,45)
+  **liền khối ≥ 15 % diện tích elip** trong elip nới lên 3,5 ry và rộng ×1,5 (`LIKE_WIDE`) → xoá; rồi xoá mép (ít màu và tối, mờ xám, hồng tím tối,
+  cùng sắc) trong 15 px quanh chỗ đã xoá. Khối nhỏ cùng sắc là đồ vật (đồng xu bạc Báo Gấm) nên giữ. Bóng xám trung tính
+  (tấm đi bộ heo, cáo: (61, 59, 58)) không dùng luật này: thử thì ăn móng Sơn Dương và chân Heo.
+Thiếu các luật này còn **hàng gạch xám đứt quãng quanh chân** và nét xám dưới bụng (Heo, Sơn Dương bản đầu).
+
+**Lấp lỗ** (`fill_holes`): tấm trận gốc gần như không có lỗ trong suốt nhỏ trong thân (0–3 lỗ một tấm); bản Codex có hàng chục
+(lông lốm đốm, sương tím bị tách nền cùng magenta). `outline()` tô viền quanh mỗi lỗ thành ô vuông tối có chấm sáng giữa.
+Lấp lỗ < 6 px; lỗ tới 40 px nếu viền một sắc (lỗ thủng lông Gấu); khe thật giáp nhiều màu (lưỡi + nanh rắn, chân + bóng) giữ.
+
+### 3.1 Kiểm (màu, bóng, chỗ đứng, chân, chuyển động, trong game)
+
+| Kiểm | Cách | Đạt |
+|---|---|---|
+| Màu từng khung | `build` in bảng `mob_build.report` (đích quanh p25–p75 của quái gốc; p10–p90 thật: viền V 0,17–0,79, thân V 0,46–0,93, S 0,23–0,87) | viền V 0,20–0,60 S ≥ 0,6; thân V 0,56–0,83 S 0,40–0,72; tối 2–18 %; 800 – max(2500, 1,1 × màu của khuôn); bóng alpha ≥ 200. Khung có vệt chém trắng lệch thân V/màu là bình thường. **Quái trắng** thân V ~0,9 S ~0,13 cũng bình thường: hổ trắng 100570 (0,80 / 0,0), người tuyết 101040 (0,98 / 0,28), hạc 101020 (0,92 / 0,39) |
+| Nét | ảnh cạnh quái gốc cùng cỡ, phóng ×3 | viền có màu (không đen sì), nét trong mảnh, đốm bóng to, mắt to; không hạt, không viền lấm tấm magenta |
+| Bề dày viền | quét từ nền vào, đếm điểm tối hơn nửa đường giữa nét và thân (trái, phải, trên; bỏ 15 % dưới vì bóng) | giữa 2 px, 15–35 % chỉ 1 px; bên phải (lưng) dày hơn bên trái/trên như gốc; không đều 3 px khắp nơi |
+| Độ nét | đo mỗi tấm so khuôn: nét = trung bình 10 % gradient mạnh nhất trên điểm đặc (alpha ≥ 250: tấm đi bộ gốc là alpha 254), khử răng cưa = điểm alpha bán phần / điểm biên, sạn = \|L − mờ 1 px\| trên điểm phẳng | nét ≥ khuôn (05/12: bộ M17 đều đạt); sạn trong khoảng gốc p10–p90 0,75–4,7 (trung vị 2,7); ô 0 trong ảnh Codex giữ cỡ 1,00 (khác là Codex đổi tỉ lệ) |
+| Chỗ đứng | `preview.py <out> <n> <khuôn> <ra>` → `board_battle.png`, `board_walk.png` (hàng trên khuôn, hàng dưới quái mới, khung tím = hộp, vạch đỏ = đáy hộp) | chân và bóng ngang khuôn ở mọi bước; không khung nào bị cắt (trừ chỗ khuôn tự bị cắt) |
+| Chân | `feet.png` (cùng lệnh: 60 hàng đáy mọi khung ×2) | không gạch xám, chấm tối, ô vuông đốm quanh chân; móng còn nguyên; một elip bóng đặc |
+| Chuyển động | `battle_<động tác>.gif`, `walk.gif` (nhịp 40 ms theo bảng nhịp) | không giật hình giữa các bước, đầu và giáp giữ y, chỉ chân và vũ khí đổi |
+| Trong game | cả bộ: `mirror_set.py <ra> [khoá…]` (kèm Gà Điên, ghép `so_dung_*.png`, `so_lao_*.png`); một con: `mob_job.py build <bộ> <key> 100000 <thư mục>` rồi `mirror_check.sh <thư mục> <ra>`: tạm đè Gà Điên trong mirror, chụp `battle`, `battle-mobattack:2…14`, `battle-attack:6/14`, `world:M1`, rồi trả tấm gốc | đứng đúng mặt đất, bóng đậm như Heo Mọi và nhân vật, vệt chém hướng về người chơi, cỡ hợp với nhân vật |
+
+Đổi `mob_build` thì dựng lại MỌI con làm bằng nó và so `feet.png` trước/sau: luật xoá bóng theo màu từng ăn mất chùy xám
+của Khỉ Đá (mép dưới vào 1/4 đáy) và móng xám của Sơn Dương trước khi được khoanh vào elip.
+
+## 4. Còn mở
+
+- Động tác 5–7 (hiệu ứng riêng của 21 tấm): `sqea.v` vẽ ở đâu chưa giải; khuôn có 8 động tác thì chưa làm được.
+- Bộ M16 (102070–102130) và M17 (102000–102060) đã gắn vào game (mục 5), chưa chạy trên server thật / máy thật; cần deploy
+  server + Game publish cùng lúc. Chưa có đồ rơi.
+- Đi bộ 8 dáng then chốt (khuôn 12–24 bước): nhìn trong game ổn, chưa so ảnh động cạnh quái gốc trên máy thật.
+- Gấu Ngựa: mép lông chân hơi lởm chởm vài sợi tối (Codex vẽ lông xù), ở cỡ game 1 px.
+
+## 5. Gắn vào game (`design/mob-art/wire.py`, 05/12)
+
+Người dùng chọn 05/12: cấp nội suy theo quái gốc, ~35 con mỗi map, hồi 15 s, chưa có đồ rơi, Ngọc Sư là quái to ít con.
+
+| Map | Con (cấp, hệ, kiểu) | Số con |
+|---|---|---|
+| M16 Thiên Môn (mở cấp 150) | Tiên Hạc 150 Thủy nhanh, Đào Tiên Tinh 152 Lôi, Thiên Đăng Yêu 155 Hỏa nhanh, Ngọc Thố Thiên Tướng 158 Lôi, Hồ Tiên Kiếm 161 Thủy nhanh, Kỳ Lân Lửa 164 Hỏa trâu: 5 con mỗi loại; Ngọc Sư Gác Cổng 168 Lôi to: 3 con trên đảo có cổng | 33 |
+| M17 Mẫu Sơn (mở cấp 170) | Họa Mi Đào 170 Lôi nhanh, Khỉ Đá 172 Hỏa, Rắn Lục Sương 175 Thủy nhanh, Sơn Dương 178 Lôi, Heo Rừng Hồi 181 Hỏa trâu, Báo Gấm 185 Lôi nhanh, Gấu Ngựa 190 Thủy trâu: 5 con mỗi loại | 35 |
+
+- Chỉ số: máu 4400 + 14·(cấp − 150), đánh 850 + 6·(cấp − 150), thủ 75 + (cấp − 150)/4 (khớp Ngưu Ma Thống Lĩnh 150,
+  Heo Tinh 154, Thỏ Tím 167, Tê Giác Tinh 185, Thủy Linh 190); nhanh máu ×0,85 đánh ×1,25, trâu máu ×1,2 đánh ×0,8, to ×1,5
+  cả hai và thủ +10. EXP theo cấp như mặc định `[battle]`. `[[mob]]` id 288–301, `[[spawn]]` id 628–695, nằm giữa hai dòng
+  đánh dấu trong `world.toml`; chạy lại thì thay khối đó.
+- Làn quái: map vẽ mới có lớp 3 toàn 1 nên quái không đi được. `wire.py` cắt mặt đất phẳng (cờ Ground, không thang, không
+  dốc, chừa 8 cột mép trái) thành đoạn 6–10 ô cách nhau 2–3 ô như map gốc (`oooSooo`), chọn các đoạn xa nhau nhất, ô sinh
+  là ô thứ 4; cấp thấp bên trái (chỗ vào map). Server `mob_lane` và client `MobLanes` đọc cùng lớp này; test
+  `every_spawn_walks_a_lane_around_its_cell` kiểm mọi ô sinh.
+- Ảnh: 4 tệp mỗi con vào `games/Assets/GameAssets/mobs/` với .meta như tấm gốc (GUID = md5 tên tệp), rồi
+  `npm run export:entities` (MapEntityArt.asset thêm 28 tấm). `--write` tự chạy bước này và dừng nếu thiếu tấm: màn đánh
+  (`FighterView`) và map đều tìm hình quái trong MapEntityArt.asset; 06/12 lần chép ảnh đầu quên bước này (mirror không lộ
+  vì `mirror_check.sh` mượn số tấm 100000 của Gà Điên). `data/maps.json` là bản đồ của game gốc nên không thêm M16/M17:
+  client chơi online lấy tên, cấp, tấm từ server.
+- Vẽ lại map (`m16_ai.py` / `m17_ai.py` ghi lớp 3 toàn 1) thì chạy lại `wire.py --write` để có làn và ô sinh mới.
+- Commit (06/12): `design/mob-art/` (không gồm `ai/*/check/`, `ai/*/run_*/`: `.gitignore`), skill, doc, tấm 102xxx + .meta,
+  `M16.bin`/`M17.bin`, MapEntityArt.asset (chỉ các dòng `id: 102…`), và trong `world.toml` chỉ các đoạn `wire.py` ghi (khối
+  giữa hai dòng đánh dấu + ghi chú map M16/M17): `world.toml` và `MapEntities.json` hay có việc chưa commit của người khác,
+  nên stage từng đoạn (`git diff -U0` → chọn hunk → `git apply --cached --unidiff-zero`). Trước khi commit xoá thư mục chạy
+  Codex, bản nháp bị loại và script dùng một lần.
