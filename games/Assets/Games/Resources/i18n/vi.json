@@ -84,6 +84,9 @@
       "exit": "Tắt hẳn",
       "hide": "Ẩn"
     },
+    "reconnect": {
+      "waiting": "Mất kết nối, đang kết nối lại..."
+    },
     "server": {
       "name": "Máy chủ 1"
     },
@@ -932,10 +935,12 @@
       "connect_failed": "Không kết nối được {uri}: {reason}",
       "connect_once": "Mỗi GameConnection chỉ kết nối một lần",
       "connect_timeout": "Không kết nối được {uri} sau {seconds:0} s",
+      "keepalive_expired": "Máy chủ không trả lời gói giữ kết nối",
       "kicked": "Bị đẩy ra khỏi máy chủ",
       "lost": "Mất kết nối: {reason}",
       "no_reply": "Không nhận được gói {opcode} sau {seconds:0} s",
       "not_connected": "Chưa kết nối máy chủ",
+      "probe_expired": "Máy chủ không trả lời sau khi mở lại game",
       "protocol_mismatch": "Server dùng giao thức {server}, client dùng {client}",
       "request_timeout": "Máy chủ không trả lời sau {seconds:0} s",
       "send_failed": "Gửi gói lỗi: {reason}",

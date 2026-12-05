@@ -61,6 +61,30 @@ namespace Games.Core.AutoFarm
 
         void Post(byte[] payload) => _transport.Send(payload);
 
+        /// <summary>
+        /// Mất kết nối và sắp tự nối lại (games/README.md#kết-nối-lại): dừng như <see cref="Stop"/> mà không gửi gói (kết nối đã mất,
+        /// server cũng đã dừng phần của nó), giữ cài đặt trong trận (<see cref="Play"/>), giờ và số trận. Trả cài đặt đang chạy để
+        /// <see cref="Restore"/> sau khi vào lại game; null khi không tự động hay đang tạm dừng (người chơi đã chạm màn hình).
+        /// </summary>
+        public AutoResume? Suspend(long nowMs)
+        {
+            AutoResume? resume = Active && !Paused && Running != null ? new AutoResume(Running.Copy(), Map) : null;
+            Stop(nowMs);
+            return resume;
+        }
+
+        /// <summary>
+        /// Đã vào lại game sau khi nối lại: còn ở bản đồ lúc mất kết nối thì gửi lại gói bắt đầu với cài đặt cũ (như
+        /// <see cref="Resume"/>, không đếm lại thua). Khu có thể khác (server chọn khu lúc vào game) nên lấy khu đang đứng. Trả true
+        /// khi đã chạy lại.
+        /// </summary>
+        public bool Restore(AutoResume resume, int map, int zone)
+        {
+            if (resume == null || Active || map != resume.Map) return false;
+            Send(resume.Settings, map, zone);
+            return true;
+        }
+
         /// <summary><c>sqb.j()</c>: nhả phím, dừng đi đường, quên quái mục tiêu, C = 0.</summary>
         public void Stop(long nowMs)
         {
@@ -306,5 +330,18 @@ namespace Games.Core.AutoFarm
 
         /// <summary>Con <paramref name="mob"/> đang bị bỏ qua lúc <paramref name="now"/>.</summary>
         public bool Skipped(long mob, long now) => _skipUntil.TryGetValue(mob, out long until) && until > now;
+    }
+
+    /// <summary>Tự động đang chạy lúc mất kết nối (<see cref="AutoFarmController.Suspend"/>): cài đặt và bản đồ lúc đó.</summary>
+    public sealed class AutoResume
+    {
+        public AutoResume(AutoSettings settings, int map)
+        {
+            Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            Map = map;
+        }
+
+        public AutoSettings Settings { get; }
+        public int Map { get; }
     }
 }

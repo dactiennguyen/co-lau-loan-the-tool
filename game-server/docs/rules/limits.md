@@ -35,7 +35,7 @@ Thùng token mỗi kết nối: thùng đầy `GAME_PACKET_BURST` gói, mỗi g�
 | Giới hạn | Mức | Vượt thì |
 |---|---|---|
 | Độ dài N của gói (opcode + dữ liệu) | 2 ≤ N ≤ `MAX_FRAME` = 65.536 | đóng kết nối |
-| Không nhận gói nào | `IDLE` = 60 giây (client nên Ping mỗi ~20 giây) | đóng ("hết giờ chờ") |
+| Không nhận gói nào | `IDLE` = 120 giây (client Unity Ping mỗi 30 giây trên bản đồ, mỗi 2 giây ngoài bản đồ; client gốc coi là mất kết nối sau 3 Ping không trả lời, server gốc đóng sau 90 giây im lặng [Đo một lần]) | đóng ("hết giờ chờ"), client Unity tự nối lại ([games/README.md](../../../games/README.md#kết-nối-lại)) |
 | Sai mật khẩu trong một kết nối | `MAX_LOGIN_FAILS` = 5 lần | đóng |
 | Ghi một gói (client không đọc) | `WRITE_TIMEOUT` = 10 giây | đóng; cả gói Error cuối cũng có hạn giờ này, nên client không đọc thì không treo phiên trong game mãi |
 | Gói của người khác chờ ghi | `QUEUE` = 256 gói | Kicked "Kết nối quá chậm, server đã ngắt" ([multiplayer.md](multiplayer.md#client-không-đọc-kịp)) |

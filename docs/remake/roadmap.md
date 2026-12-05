@@ -10,7 +10,7 @@ Cỡ việc: **S** vài giờ, **M** một đến vài ngày, **L** một tuần
 
 | Phần | Tình trạng |
 |---|---|
-| TCP, khung gói, Hello/Ping, đóng kết nối khi sai giao thức hoặc im lặng 60 s | xong |
+| TCP, khung gói, Hello/Ping, đóng kết nối khi sai giao thức hoặc im lặng 120 s | xong |
 | Đăng ký, đăng nhập (PBKDF2, giới hạn số lần băm cùng lúc, khoá sau 5 lần sai mỗi kết nối) | xong |
 | PostgreSQL (sqlx, migration tự chạy), Docker Compose | xong |
 | Một máy chủ; mỗi tài khoản một nhân vật; tạo nhân vật (bảng lựa chọn do server gửi) | xong |

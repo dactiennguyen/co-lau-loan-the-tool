@@ -15,8 +15,10 @@ use crate::presence::Presence;
 use game_core::history::{self, Holdings};
 use game_core::npc_menu;
 
-/// Không nhận gói nào trong chừng này thì đóng kết nối (client nên Ping mỗi ~20 giây).
-pub const IDLE: Duration = Duration::from_secs(60);
+/// Không nhận gói nào trong chừng này thì đóng kết nối. Client gốc gửi gói giữ kết nối mỗi 30 giây và tự coi là mất kết nối
+/// sau 3 gói không trả lời (`docs/rules/limits.md#kết-nối`); 120 giây là 3 × 30 giây cộng thêm một nhịp, để máy tắt màn hình
+/// một lúc vẫn còn phiên.
+pub const IDLE: Duration = Duration::from_secs(120);
 
 pub const MAX_LOGIN_FAILS: u32 = 5;
 

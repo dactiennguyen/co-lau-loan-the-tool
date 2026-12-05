@@ -51,8 +51,59 @@ lượng và Điểm năng động của Hương Lão. Các hệ thống còn l�
 - Bản build: `CiBuild` ghi `Assets/Games/Resources/NetConfig.json` (không lên git) theo `-flavor` và `-serverUri`;
   không có file thì Offline, server Local. Chạy Online thì `GameApp` nối server lúc mở game và ghi kết quả vào log; bấm
   Đăng nhập khi chưa nối được thì nối lại, không được thì báo "Không kết nối được máy chủ (…)" trên form.
-- Online, đã đăng nhập mà mất kết nối (đứt mạng, Kicked, Error): về màn Đăng nhập, báo lý do. Đăng xuất đóng kết nối
-  (server lưu nhân vật); lần đăng nhập sau nối lại.
+- Online, đã đăng nhập mà mất kết nối: đang trong game và chỉ đứt mạng thì tự nối lại ([Kết nối lại](#kết-nối-lại)); còn lại
+  (Kicked, Error, chưa vào game, hết lần thử) về màn Đăng nhập, báo lý do. Đăng xuất đóng kết nối (server lưu nhân vật); lần
+  đăng nhập sau nối lại.
+
+### Kết nối lại
+
+Tắt màn hình (Android, iOS dừng game, không gửi gói nào), đổi mạng, rớt sóng: server đóng phiên sau `IDLE` = 120 s không nhận
+gói ([limits.md](../game-server/docs/rules/limits.md#kết-nối)). Bản làm lại tự nối lại, không đưa người chơi về màn Đăng nhập.
+Game gốc 1.1.2 thì không: mất kết nối là hộp "Thông báo / Mất kết nối với máy chủ! / Đóng" (`com.f.sqa` 0x24ca3e0), bấm Đóng thì
+`com.f.sqa.v()` 0x24c0e8c xoá hết (tự động `com.mh.a.sqb.reset()`, …) và về màn đầu [Đo: hộp thấy trên máy 30/11 và sau 90 s ở
+nền, events/08-server-map-zone.md; chuỗi gọi đọc bằng JNI trace, không chạy]. Bản 1.1.0 có hai chữ "Mất kết nối, đang kết nối
+lại..." và "Không kết nối lại được với máy chủ. Vui lòng đăng nhập lại.", 1.1.1 bỏ ([apk-1.1.1](../docs/app/apk-1.1.1.md)); thư
+viện 1.1.0 không còn để đọc số lần thử. Bản làm lại dùng chữ đầu cho hộp chờ.
+
+**Khi nào nối lại** (`ReconnectPolicy`, `CloseCause` của `GameConnection`/`NetClient.LastCause`): chỉ khi cả bốn điều sau đúng:
+
+| Điều kiện | Không thì |
+|---|---|
+| Đóng vì đứt mạng (`CloseCause.Transport`): server đóng không kèm câu (hết `IDLE`, ghi quá hạn), socket lỗi, gửi lỗi, hết giờ chờ trả lời, gói giữ kết nối hay gói thử không được trả lời | Kicked/Error (`Server`: vào game ở nơi khác, khoá tài khoản, quản trị viên đẩy ra, server đầy, gửi quá nhanh, sai phiên bản), gói sai khung (`Protocol`), client tự đóng (`Client`: đăng xuất, đổi chế độ, thoát): như cũ |
+| Chế độ Online | Offline không có kết nối |
+| Đã vào game (`GameApp.Character`): bản đồ hay trận | màn Đăng nhập, Tạo nhân vật: như cũ |
+| Còn tài khoản, mật khẩu của phiên (`RemoteAuthService.CanRelogin`) | như cũ |
+
+Không nối lại sau "vào game ở nơi khác" là cố ý: nối lại sẽ đẩy máy kia ra rồi bị máy kia đẩy lại.
+
+**Phát hiện sớm kết nối chết** (`ConnectionWatch`):
+
+- Trên bản đồ, như `com.mh.x.sqe` của game gốc: tới giờ gửi gói giữ kết nối (30 s) mà đã có 3 gói gửi đi không có gói nào về thì
+  đóng ("keep-alive het han" của game gốc [Đo-bin: captures/evidence-ping-0212/README.md]). Game gốc xoá bộ đếm từ một sự kiện của
+  luồng đọc chưa rõ; bản làm lại tính mọi gói nhận được [Suy luận].
+- App quay lại (`OnApplicationPause(false)`, `OnApplicationFocus(true)`): `NetClient.CheckAlive` gửi một Ping, không có gói nào
+  về trong `ReconnectSpec.ProbeTimeout` = 8 s thì đóng như đứt mạng. Server đã đóng thì socket báo ngay khi app chạy lại; gói thử
+  dành cho lúc socket chết im (đổi mạng, NAT quên). Game gốc không có bước này.
+
+**Luồng** (`Reconnector` trong Core, ba bước do `GameApp` làm):
+
+1. Dừng tự động không gửi gói (`AutoFarmController.Suspend`, giữ cài đặt trong trận, giờ, số trận), đóng hộp kết quả trận, xoá
+   dữ liệu server của phiên (`RemoteWorld`, túi, người chơi…, `RemoteBattleSession.Clear`: trận đang đánh mất cùng kết nối cũ).
+   Màn đang hiện (bản đồ hay trận) đứng yên dưới hộp chờ `UiWait` "Mất kết nối, đang kết nối lại..." (modal, không có nút huỷ:
+   game gốc không có hộp này để theo).
+2. Mỗi lần thử: nối + bắt tay → `RemoteAuthService.Relogin()` (tài khoản, mật khẩu của lần đăng nhập trước, chỉ trong bộ nhớ, không
+   ghi ra đâu, không log; `ForgetLogin` khi về màn Đăng nhập hay đăng xuất) → EnterGame như lúc đăng nhập (`GameApp.TryEnterGame`,
+   hiện lại màn bản đồ). Server thấy nhân vật còn ở kết nối cũ thì đẩy kết nối cũ ra (Kicked tới socket đã chết) và chờ nó lưu
+   xong, tối đa 15 s (`presence::claim`); quá hạn thì Error "Nhân vật đang thoát ở nơi khác, hãy thử lại" và lần nối lại dừng.
+3. Tối đa `ReconnectSpec.MaxAttempts` = 3 lần, lần đầu ngay, sau cách `RetryDelay` = 3 s (mỗi lần nối tối đa 10 s) [số của bản làm
+   lại]. Bước nào đứt mạng thì thử lần sau; server từ chối (đăng nhập sai vì mật khẩu đã đổi, khoá, server đầy, sai phiên bản) thì
+   về màn Đăng nhập ngay với câu của server (hộp thông báo). Hết lần thử: về màn Đăng nhập với câu "Mất kết nối máy chủ: …" như cũ.
+4. Vào lại được: tự động đang chạy (không tạm dừng) lúc mất kết nối thì màn bản đồ gửi lại gói bắt đầu nếu vẫn ở bản đồ đó
+   (`AutoFarmController.Restore`, lấy khu đang đứng vì server chọn lại khu); khác bản đồ thì thôi.
+
+Test: `Tests/EditMode/Net/ReconnectorTests.cs` (luật, thử lại, bỏ cuộc, từ chối, huỷ), `Net/ConnectionWatchTests.cs`,
+`AutoFarm/AutoResumeTests.cs`, `NetConnectionTests` (`LastCause` của Kicked / server đóng / đăng xuất, gói thử, `Relogin` gửi
+đúng tài khoản). Chưa thử trên máy thật.
 
 Mã (namespace `Games.Core.Net`, không phụ thuộc Unity; gói của từng nghiệp vụ nằm trong thư mục nghiệp vụ, ví dụ `AuthMessages` ở `Games.Core.Auth`):
 
@@ -66,7 +117,8 @@ Mã (namespace `Games.Core.Net`, không phụ thuộc Unity; gói của từng n
 | `PacketRouter` | gói → handler; gói chưa ai nhận thì bỏ qua (nối dần không làm lỗi phần khác) |
 | `SessionMessages` | Hello, Welcome, Ping, Pong, lý do của Error/Kicked |
 | `AuthMessages` | Register, Login, CreateCharacter; RegisterResult/LoginResult, EnterResult, CharacterOptions, CreateResult, khối nhân vật (đầu CharacterInfo) |
-| `NetClient` | một kết nối dùng chung: nối khi cần (lần đầu, sau khi rớt), `Pump()`, báo `Closed` trên luồng gọi Pump |
+| `NetClient` | một kết nối dùng chung: nối khi cần (lần đầu, sau khi rớt), `Pump()`, báo `Closed` trên luồng gọi Pump kèm `LastCause`; `CheckAlive()` gửi gói thử khi app quay lại |
+| `CloseCause`, `ConnectionWatch`, `ReconnectPolicy`, `Reconnector`, `ReconnectSpec` | vì sao kết nối đóng, gói giữ kết nối / gói thử, khi nào và cách tự nối lại ([Kết nối lại](#kết-nối-lại)) |
 | `NetRequests` | gửi rồi chờ gói trả lời theo mã; Error/Kicked/mất kết nối làm lần chờ thất bại kèm lý do; quá 10 s thì hết giờ |
 
 `Games.Core.Auth.RemoteAuthService` (bước 1) dùng `NetClient`: Đăng ký/Đăng nhập gửi gói 2/3; `Characters` gửi

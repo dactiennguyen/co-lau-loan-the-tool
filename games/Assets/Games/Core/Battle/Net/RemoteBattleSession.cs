@@ -184,6 +184,20 @@ namespace Games.Core.Battle.Net
             _state = Phase.Leaving;
         }
 
+        /// <summary>
+        /// Hết phiên (mất kết nối, đăng xuất): server đã bỏ trận đang đánh, đang xem hay đang mời cùng kết nối cũ, nên quên hết, không
+        /// gửi gì. Kết nối mới bắt đầu ở <c>Idle</c>, không bị kẹt ở "đang đánh" (games/README.md#kết-nối-lại).
+        /// </summary>
+        public void Clear()
+        {
+            Reset();
+            _offer = null;
+            _duel = null;
+            _watch = null;
+            _info0 = null;
+            _before = null;
+        }
+
         /// <summary>Thôi xem (WatchLeave, như <c>c2s/49 (tên mình, 0)</c> của game gốc): server không trả gì, gói trận còn trên đường tới lúc
         /// Idle thì bỏ, nên về Idle ngay (không chờ BattleEnd như bỏ chạy).</summary>
         bool StopWatching()

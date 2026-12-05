@@ -32,9 +32,12 @@ namespace Games.Core.Net
     /// <item>Gửi bằng <see cref="Send"/>: an toàn khi gọi từ nhiều luồng, các gói đi đúng thứ tự gọi.</item>
     /// <item>Khi bật <see cref="AutoPing"/>: tự gửi Ping như game gốc (captures/evidence-ping-0212/README.md): ngoài bản đồ gửi khi không có Ping nào đang chờ
     /// và đã qua 2 s (<see cref="PingMeter.ProbeGapMs"/>); trên bản đồ (<see cref="InWorld"/>) gửi mỗi <see cref="WorldPingInterval"/>.
-    /// Server đóng kết nối sau 60 s không nhận gói nào. <see cref="CurrentPing"/> là số Ping hiện trên màn.</item>
+    /// Server đóng kết nối sau 120 s không nhận gói nào. <see cref="CurrentPing"/> là số Ping hiện trên màn.</item>
+    /// <item>Trên bản đồ, <see cref="ConnectionWatch.MaxUnanswered"/> gói giữ kết nối không có gói nào về thì tự đóng như game gốc;
+    /// <see cref="Probe"/> (app quay lại) gửi một Ping, không có gói nào về trong hạn thì đóng (games/README.md#kết-nối-lại).</item>
     /// <item>Gói Error (255) hay Kicked (56), server đóng, đứt mạng, gói sai khung: chuyển sang
-    /// <see cref="ConnectionState.Closed"/> với <see cref="CloseReason"/>. Gói Error/Kicked vẫn được đưa vào hàng đợi.</item>
+    /// <see cref="ConnectionState.Closed"/> với <see cref="CloseReason"/> và <see cref="Cause"/>. Gói Error/Kicked vẫn được đưa vào
+    /// hàng đợi.</item>
     /// </list>
     /// </summary>
     public sealed class GameConnection : IDisposable
@@ -63,6 +66,13 @@ namespace Games.Core.Net
         public string? ServerName { get; private set; }
         public int ServerVersion { get; private set; }
         public string? CloseReason { get; private set; }
+
+        /// <summary>Vì sao kết nối đóng (<see cref="CloseCause.None"/> khi chưa đóng): chỉ <see cref="CloseCause.Transport"/> mới tự
+        /// nối lại.</summary>
+        public CloseCause Cause { get; private set; }
+
+        /// <summary>Theo dõi gói giữ kết nối và gói thử của kết nối này.</summary>
+        public ConnectionWatch Watch { get; } = new ConnectionWatch();
 
         /// <summary>Server đóng kết nối bằng gói Kicked hay Error (khoá tài khoản, vào game ở nơi khác, quản trị viên):
         /// <see cref="CloseReason"/> là nguyên câu của server.</summary>
@@ -145,12 +155,13 @@ namespace Games.Core.Net
                 catch (Exception e) when (linked.IsCancellationRequested && !ct.IsCancellationRequested && !_cts.IsCancellationRequested
                                           && !(e is ServerRejectedException))
                 {
-                    Close(L.F("net.error.connect_timeout", ("uri", uri), ("seconds", limit.TotalSeconds)));
+                    Close(L.F("net.error.connect_timeout", ("uri", uri), ("seconds", limit.TotalSeconds)), CloseCause.Transport);
                     throw new TimeoutException(CloseReason);
                 }
                 catch (Exception e)
                 {
-                    Close(e is ServerRejectedException ? e.Message : L.F("net.error.connect_failed", ("uri", uri), ("reason", e.Message)));
+                    if (e is ServerRejectedException) Close(e.Message, CloseCause.Server);
+                    else Close(L.F("net.error.connect_failed", ("uri", uri), ("reason", e.Message)), e is OperationCanceledException ? CloseCause.Client : CloseCause.Transport);
                     throw;
                 }
             }
@@ -182,7 +193,7 @@ namespace Games.Core.Net
                     int n = await _stream!.ReadAsync(buf, 0, buf.Length, _cts.Token).ConfigureAwait(false);
                     if (n == 0)
                     {
-                        Close(CloseReason ?? L.T("net.error.server_closed"));
+                        Close(CloseReason ?? L.T("net.error.server_closed"), CloseCause.Transport);
                         return;
                     }
                     frames.Clear();
@@ -192,7 +203,8 @@ namespace Games.Core.Net
             }
             catch (Exception e) when (!(e is OperationCanceledException) || !_cts.IsCancellationRequested)
             {
-                Close(e is FormatException ? L.F("net.error.bad_packet", ("reason", e.Message)) : CloseReason ?? L.F("net.error.lost", ("reason", e.Message)));
+                if (e is FormatException) Close(L.F("net.error.bad_packet", ("reason", e.Message)), CloseCause.Protocol);
+                else Close(CloseReason ?? L.F("net.error.lost", ("reason", e.Message)), CloseCause.Transport);
             }
             catch (OperationCanceledException)
             {
@@ -202,6 +214,7 @@ namespace Games.Core.Net
         /// <summary>Một gói đọc được (lúc bắt tay hay trong vòng đọc): Pong cho đồng hồ ping, Error/Kicked ghi câu của server.</summary>
         void Receive(Frame f)
         {
+            Watch.Received();
             if (f.Opcode == Opcodes.S2C.Pong) Meter.Received(NowMs);
             if (f.Opcode == Opcodes.S2C.Error || f.Opcode == Opcodes.S2C.Kicked)
             {
@@ -237,7 +250,7 @@ namespace Games.Core.Net
             }
             catch (Exception e)
             {
-                Close(L.F("net.error.send_failed", ("reason", e.Message)));
+                Close(L.F("net.error.send_failed", ("reason", e.Message)), CloseCause.Transport);
             }
         }
 
@@ -248,8 +261,24 @@ namespace Games.Core.Net
                 while (!_cts.IsCancellationRequested)
                 {
                     long now = NowMs;
-                    bool due = _inWorld ? Meter.SinceLastSent(now) >= (long)WorldPingInterval.TotalMilliseconds : Meter.CanProbe(now);
-                    if (due) Ping();
+                    if (_inWorld)
+                    {
+                        if (Meter.SinceLastSent(now) >= (long)WorldPingInterval.TotalMilliseconds)
+                        {
+                            // docs: captures/evidence-ping-0212/README.md (sqnh.i → sqe.a trả 2 → "keep-alive het han")
+                            if (Watch.KeepAliveExpired)
+                            {
+                                Close(L.T("net.error.keepalive_expired"), CloseCause.Transport);
+                                return;
+                            }
+                            Ping();
+                            Watch.KeepAliveSent();
+                        }
+                    }
+                    else if (Meter.CanProbe(now))
+                    {
+                        Ping();
+                    }
                     await Task.Delay(PingPoll, _cts.Token).ConfigureAwait(false);
                 }
             }
@@ -264,6 +293,31 @@ namespace Games.Core.Net
             uint nonce = unchecked((uint)Interlocked.Increment(ref _pingNonce));
             if (Send(Opcodes.C2S.Ping, SessionMessages.Ping(nonce))) Meter.Sent(NowMs);
             return nonce;
+        }
+
+        /// <summary>
+        /// Gửi một Ping ngay và chờ: không có gói nào về trong <paramref name="timeout"/> thì đóng như đứt mạng. Gọi khi app quay lại
+        /// (tắt màn hình, ẩn app): socket có thể đã chết mà chưa báo lỗi (đổi mạng, NAT quên), không chờ tới lượt giữ kết nối.
+        /// Không chạy khi chưa nối xong hay đang chờ một gói thử.
+        /// </summary>
+        public void Probe(TimeSpan timeout)
+        {
+            if (State != ConnectionState.Connected || Watch.Probing) return;
+            Watch.Probe(NowMs, (long)timeout.TotalMilliseconds);
+            Ping();
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    // Thêm một nhịp: hẹn giờ của Task.Delay và đồng hồ Stopwatch có thể lệch nhau vài mili giây.
+                    await Task.Delay(timeout + PingPoll, _cts.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                if (Watch.ProbeExpired(NowMs)) Close(L.T("net.error.probe_expired"), CloseCause.Transport);
+            });
         }
 
         /// <summary>Đưa gói vào hàng gửi. Kết nối đã đóng thì bỏ qua và trả false.</summary>
@@ -318,12 +372,16 @@ namespace Games.Core.Net
             throw new TimeoutException(L.F("net.error.no_reply", ("opcode", opcode), ("seconds", timeout.TotalSeconds)));
         }
 
-        /// <summary>Đóng kết nối; <paramref name="reason"/> null là "Client đóng kết nối" (<c>net.error.client_closed</c>).</summary>
-        public void Close(string? reason = null)
+        /// <summary>Đóng kết nối; <paramref name="reason"/> null là "Client đóng kết nối" (<c>net.error.client_closed</c>).
+        /// Đã nhận Error/Kicked thì <see cref="Cause"/> luôn là <see cref="CloseCause.Server"/>.</summary>
+        public void Close(string? reason = null) => Close(reason, CloseCause.Client);
+
+        void Close(string? reason, CloseCause cause)
         {
             if (Interlocked.Exchange(ref _closed, 1) != 0) return;
             reason ??= L.T("net.error.client_closed");
             CloseReason = CloseReason ?? reason;
+            Cause = ByServer ? CloseCause.Server : cause;
             lock (_gate) State = ConnectionState.Closed;
             _cts.Cancel();
             _outbox.CompleteAdding();

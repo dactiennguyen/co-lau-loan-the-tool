@@ -665,7 +665,7 @@ namespace Games.Tests
 
         /// <summary>
         /// Dùng bình trong trận Online (Hoàn Linh Dược khi đã mất máu, Kim Đan Dược) rồi đánh tiếp tới hết trận. Trước đây cờ chờ của
-        /// BattleFlow không tắt sau kết quả bình: trận đứng im, client im lặng và server ngắt kết nối sau 60 s.
+        /// BattleFlow không tắt sau kết quả bình: trận đứng im, client im lặng và server ngắt kết nối sau 120 s.
         /// </summary>
         [TestCase(0, "Hoàn Linh Dược")]
         [TestCase(10001, "Kim Đan Dược")]

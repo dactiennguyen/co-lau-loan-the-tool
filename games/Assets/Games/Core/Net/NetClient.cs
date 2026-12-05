@@ -35,6 +35,9 @@ namespace Games.Core.Net
         public NetRequests Requests { get; }
         public TimeSpan ConnectTimeout { get; set; } = GameConnection.DefaultTimeout;
 
+        /// <summary>Hạn chờ gói thử của <see cref="CheckAlive"/>.</summary>
+        public TimeSpan ProbeTimeout { get; set; } = ReconnectSpec.ProbeTimeout;
+
         public ConnectionState State => _conn?.State ?? ConnectionState.Idle;
         public bool Connected => State == ConnectionState.Connected;
         public string? ServerName => _conn?.ServerName;
@@ -64,6 +67,10 @@ namespace Games.Core.Net
         /// <summary>Lần <see cref="Closed"/> gần nhất là do server đóng kèm câu báo (gói Kicked hay Error), không phải đứt mạng.</summary>
         public bool ByServer { get; private set; }
 
+        /// <summary>Vì sao kết nối gần nhất đóng hay lần nối gần nhất hỏng (<see cref="CloseCause.None"/> khi đang mở): chỉ
+        /// <see cref="CloseCause.Transport"/> mới tự nối lại (<see cref="ReconnectPolicy"/>).</summary>
+        public CloseCause LastCause { get; private set; }
+
         public Task<bool> EnsureConnectedAsync()
         {
             if (Connected) return Task.FromResult(true);
@@ -77,6 +84,7 @@ namespace Games.Core.Net
             _closedReported = false;
             _closedReason = null;
             ByServer = false;
+            LastCause = CloseCause.None;
             var conn = _factory();
             conn.InWorld = _inWorld;
             _conn = conn;
@@ -94,6 +102,7 @@ namespace Games.Core.Net
             catch (Exception e)
             {
                 LastError = conn.CloseReason ?? e.Message;
+                LastCause = conn.Cause == CloseCause.None ? CloseCause.Transport : conn.Cause;
                 _closedReported = true;
                 return false;
             }
@@ -116,17 +125,26 @@ namespace Games.Core.Net
                 _closedReported = true;
                 LastError = reason;
                 ByServer = _conn.ByServer;
+                LastCause = _conn.Cause;
                 Requests.FailAll(reason);
                 Closed?.Invoke(reason);
             }
             return n;
         }
 
+        /// <summary>App quay lại (tắt màn hình, ẩn app): gửi gói thử để biết sớm socket đã chết chưa
+        /// (<see cref="GameConnection.Probe"/>). Chưa nối thì không làm gì.</summary>
+        public void CheckAlive()
+        {
+            if (Connected) _conn?.Probe(ProbeTimeout);
+        }
+
         /// <summary>
         /// Đóng kết nối (đăng xuất, server không trả lời…); lần gửi sau phải <see cref="EnsureConnectedAsync"/> lại.
-        /// <paramref name="notify"/>: báo <see cref="Closed"/> như khi rớt mạng (gọi trên luồng gọi Pump).
+        /// <paramref name="notify"/>: báo <see cref="Closed"/> như khi rớt mạng (gọi trên luồng gọi Pump), với
+        /// <see cref="LastCause"/> = <paramref name="cause"/>.
         /// </summary>
-        public void Disconnect(string? reason = null, bool notify = false)
+        public void Disconnect(string? reason = null, bool notify = false, CloseCause cause = CloseCause.Client)
         {
             reason ??= L.T("net.error.client_closed");
             bool wasOpen = Connected;
@@ -135,6 +153,7 @@ namespace Games.Core.Net
             _connecting = null;
             _closedReason = null;
             ByServer = false;
+            LastCause = cause;
             conn?.Close(reason);
             Requests.FailAll(reason);
             if (notify && wasOpen)

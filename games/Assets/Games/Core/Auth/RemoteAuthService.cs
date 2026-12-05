@@ -18,11 +18,14 @@ namespace Games.Core.Auth
     /// <item><see cref="CreateCharacter"/>: gửi CreateCharacter; xong thì gọi <see cref="Characters"/> để vào game.</item>
     /// </list>
     /// Lỗi mạng ở <see cref="Characters"/> ném <see cref="IOException"/> với câu báo cho người chơi.
+    /// <para>Tài khoản và mật khẩu của lần đăng nhập (hay đăng ký) được giữ trong bộ nhớ của phiên để <see cref="Relogin"/> khi tự nối
+    /// lại (games/README.md#kết-nối-lại); không ghi ra đâu, không ghi log, <see cref="ForgetLogin"/> khi hết phiên.</para>
     /// </summary>
     public sealed class RemoteAuthService : IAuthService
     {
         readonly NetClient _net;
         readonly string _serverId;
+        string? _loginUser, _loginPassword;
 
         public RemoteAuthService(NetClient net, string serverId)
         {
@@ -33,16 +36,30 @@ namespace Games.Core.Auth
         /// <summary>Khối nhân vật lúc vào game gần nhất (null khi chưa vào).</summary>
         public CharacterBlock? Entered { get; private set; }
 
+        /// <summary>Đã có tài khoản, mật khẩu của phiên này để <see cref="Relogin"/>.</summary>
+        public bool CanRelogin => _loginUser != null;
+
         public Task<AuthResult> Register(RegisterForm form)
         {
             byte[] payload = AuthMessages.Register(form.Username, form.Password, form.Confirm, form.FullName, form.BirthDate, form.Email);
-            return Authenticate(Opcodes.C2S.Register, payload, Opcodes.S2C.RegisterResult);
+            return Authenticate(Opcodes.C2S.Register, payload, Opcodes.S2C.RegisterResult, form.Username, form.Password);
         }
 
         public Task<AuthResult> Login(string username, string password) =>
-            Authenticate(Opcodes.C2S.Login, AuthMessages.Login(username, password), Opcodes.S2C.LoginResult);
+            Authenticate(Opcodes.C2S.Login, AuthMessages.Login(username, password), Opcodes.S2C.LoginResult, username, password);
 
-        async Task<AuthResult> Authenticate(int opcode, byte[] payload, int reply)
+        /// <summary>Đăng nhập lại bằng tài khoản, mật khẩu của lần đăng nhập gần nhất (tự nối lại). Chưa có thì trả lỗi
+        /// <c>auth.error.lost_relogin</c>, không gửi gì.</summary>
+        public Task<AuthResult> Relogin()
+        {
+            if (_loginUser == null || _loginPassword == null) return Task.FromResult(AuthResult.Fail(L.T("auth.error.lost_relogin")));
+            return Login(_loginUser, _loginPassword);
+        }
+
+        /// <summary>Hết phiên (đăng xuất, về màn Đăng nhập): bỏ tài khoản, mật khẩu đang giữ.</summary>
+        public void ForgetLogin() => _loginUser = _loginPassword = null;
+
+        async Task<AuthResult> Authenticate(int opcode, byte[] payload, int reply, string username, string password)
         {
             if (!await _net.EnsureConnectedAsync()) return AuthResult.Fail(Unreachable());
             Frame f;
@@ -58,6 +75,8 @@ namespace Games.Core.Auth
             AuthReply r = AuthMessages.AuthResult(f.Payload);
             if (!r.Ok) return AuthResult.Fail(r.Error);
             Entered = null;
+            _loginUser = username;
+            _loginPassword = password;
             return AuthResult.Success(new Session { Username = r.Username!, FullName = r.FullName!, Token = "", StartedAt = DateTime.UtcNow });
         }
 
@@ -127,7 +146,8 @@ namespace Games.Core.Auth
         /// lần đăng nhập sau nối lại.</summary>
         void Lost(Exception e)
         {
-            if (e is TimeoutException) _net.Disconnect(e.Message, notify: true);
+            // Server im lặng quá hạn: coi như đứt mạng (tự nối lại được), không phải server từ chối.
+            if (e is TimeoutException) _net.Disconnect(e.Message, notify: true, CloseCause.Transport);
         }
 
         void Ensure()

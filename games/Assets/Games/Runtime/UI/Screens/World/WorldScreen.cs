@@ -276,7 +276,8 @@ namespace Games.UI.Screens
             HookSmith();
             HookCraft();
             HookElder();
-            string who = App.Character != null ? App.Character.name ?? "" : "";
+            Games.Core.Common.CharacterRecord me = App != null ? App.Character : null;
+            string who = me != null ? me.name ?? "" : "";
             if (!ReferenceEquals(_filledBy, WorldSource) || who != _filledFor)
             {
                 // Đổi Offline ↔ Online: HUD cũ còn túi, chỉ số của nguồn trước (nguồn giả chỉ đổ một lần cho mỗi HudState).
@@ -285,7 +286,7 @@ namespace Games.UI.Screens
                 _filledBy = WorldSource;
                 _filledFor = who;
             }
-            WorldSource?.Fill(_hud.State, App.Character);
+            WorldSource?.Fill(_hud.State, me);
             if (_remote != null) WorldGate.ApplyWorldMap(_hud.State, _remote.WorldMap, map.id); // không để khoá mẫu của nguồn giả
             ApplyMailMarket(true); // Online: thư, chợ của server thay dữ liệu mẫu nguồn giả vừa đổ
             ApplyRanking(true); // Online: BXH của server (hay "Đang tải...") thay bảng mẫu
@@ -295,10 +296,13 @@ namespace Games.UI.Screens
                 WorldElder.ApplyDaily(_hud.State, _elder.Daily?.Quest);
             }
             if (_players != null) ApplyZone();
-            _hud.Show(App.Character, map);
+            _hud.Show(me, map);
+            // docs/app/battle-transition.md#hết-trận-và-về-bản-đồ: mỗi cảnh bản đồ mới hiện lại nhóm HUD chơi (sqir.r() 0xee3530:
+            // sqlf.p.setVisible(true)). Trận bị bỏ dở vì mất kết nối không qua LeaveBattle: vào game lại vẫn thấy cần điều khiển, nút.
+            _hud.SetPlayVisible(true);
             _waiting.text = L.T("world.map.no_grid");
             _waiting.gameObject.SetActive(map.layout == null);
-            if (App.Character != null) _view.ShowHero(App.Character, App.CharacterOptions);
+            if (me != null) _view.ShowHero(me, App.CharacterOptions);
             Place();
         }
 

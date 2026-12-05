@@ -47,6 +47,12 @@ namespace Games
         /// <summary>Lần đóng gần nhất là server đóng kèm câu báo (<see cref="NetClient.ByServer"/>).</summary>
         public bool ByServer => Client.ByServer;
 
+        /// <summary>Vì sao lần đóng gần nhất xảy ra (<see cref="NetClient.LastCause"/>): chỉ đứt mạng mới tự nối lại.</summary>
+        public CloseCause Cause => Client.LastCause;
+
+        /// <summary>App quay lại: gửi gói thử, socket đã chết thì <see cref="Closed"/> tới sau vài giây (<see cref="NetClient.CheckAlive"/>).</summary>
+        public void CheckAlive() => Client.CheckAlive();
+
         public async Task<bool> ConnectAsync()
         {
             bool ok = await Client.EnsureConnectedAsync();

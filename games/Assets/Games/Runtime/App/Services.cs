@@ -26,6 +26,9 @@ namespace Games
     public sealed class Services
     {
         public IAuthService Auth { get; set; }
+
+        /// <summary>Đăng nhập trên server (cùng đối tượng với <see cref="Auth"/>), để tự nối lại đăng nhập lại; null ở chế độ Offline.</summary>
+        public RemoteAuthService RemoteAuth { get; private set; }
         public Session Session { get; set; }
         public CharacterRecord Character { get; set; }
         public CharacterOptionSet CharacterOptions { get; set; } = CharacterOptionSet.Default();
@@ -122,7 +125,7 @@ namespace Games
                 services.Daily.Completed += services.World.AnnounceCompleted;
                 RemoteCharacter character = services.RemoteCharacter;
                 services.Battle = new RemoteBattleSession(network.Client, () => character.Info);
-                services.Auth = new RemoteAuthService(network.Client, services.Server.id);
+                services.Auth = services.RemoteAuth = new RemoteAuthService(network.Client, services.Server.id);
                 services.MailMarket = new RemoteMailMarket(new RemoteMail(network.Client), new RemoteMarket(network.Client), services.RemoteCharacter);
             }
             else

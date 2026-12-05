@@ -1,7 +1,7 @@
 # Treo máy: giữ màn hình sáng và màn tiết kiệm pin khi tự động
 
 Phần này do bản làm lại tự thiết kế (04/12/2026), game gốc không có. Mục đích: người chơi để máy treo tự động mà máy không tự tắt màn
-(tắt màn thì Android/iOS dừng game, server ngắt kết nối sau 60 s không có gói, tự động chết).
+(tắt màn thì Android/iOS dừng game, server ngắt kết nối sau 120 s không có gói, tự động dừng tới khi game tự nối lại).
 
 Code: luật `Core/AutoFarm/PowerSaver.cs` + `PowerSaverSpec.cs`; màn `Runtime/App/PowerSaverOverlay.cs` (gọi cuối `GameApp.Update`);
 bố cục `Runtime/UI/Specs/PowerSaverViewSpec.cs`; Cài đặt `SettingsWindow` mục TREO MÁY; tùy chọn `HudPrefs.KeepScreenOnInAuto`,
@@ -75,6 +75,19 @@ Test: `Tests/EditMode/AutoFarm/QuitGuardTests.cs` (dotnet), `QuitPromptTests.cs`
 
 - Ẩn app hay tắt màn bằng nút nguồn thì game vẫn dừng như trước: phần này chỉ giúp người chơi để màn mở mà ít tốn pin. Treo cả
   khi tắt app cần server đánh hộ (chưa làm).
+  - Vì sao rớt (05/12, đọc code, chưa đo trên máy): tắt màn thì Android gọi `onPause`, Unity dừng vòng chính (tự động, trận tự chơi,
+    `NetSession.Pump` đều chạy ở đó); luồng Ping (`GameConnection.PingLoop`, 30 s trên bản đồ) còn chạy tới khi máy ngủ, rồi Doze chặn mạng.
+    Server đóng kết nối sau `IDLE` không nhận gói (`game-server/crates/server/src/session.rs`, `router.rs` `SessionError::Idle`):
+    60 s trước 05/12, nay 120 s; bật màn lại thì luồng đọc thấy socket đã đóng → `GameApp.OnNetworkClosed`. Trước 05/12 là về màn
+    Đăng nhập; nay tự nối lại (mục dưới).
+  - Game gốc cũng không chạy khi tắt màn: manifest 1.2.0 không có `WAKE_LOCK`, `FOREGROUND_SERVICE` hay service riêng (đo bằng
+    `aapt2 dump permissions`); `MyGame2D.pause` (0x25a48fc, 1.1.2) chỉ gọi `sqm.pause()` (lớp nhạc, field `Music`: xếp `new sqr(sqm)` vào luồng vẽ) và `Game.pause` → `sqla.pause` → `sqla.j()`
+    → `sqaf.n_()`, không đụng tới mạng. Server gốc ngắt sau khoảng 90 s ẩn app (đo một lần, docs/app/events/08-server-map-zone.md).
+  - Sau khi đăng nhập lại mất cần điều khiển: đã sửa (05/12, [battle-transition](battle-transition.md#hết-trận-và-về-bản-đồ)).
+- Tắt màn quá `IDLE` = 120 s thì server đóng phiên (trận đang đánh mất). Mở lại màn, game tự nối lại: hộp chờ "Mất kết nối, đang
+  kết nối lại...", đăng nhập lại bằng tài khoản của phiên, vào lại bản đồ, tự động đang chạy thì chạy lại nếu vẫn ở bản đồ đó;
+  không được sau 3 lần thì về màn Đăng nhập như trước ([games/README.md#kết-nối-lại](../../games/README.md#kết-nối-lại)). Dưới
+  120 s thì kết nối cũ còn, game chạy tiếp; gói thử lúc quay lại phát hiện socket chết im. Chưa thử trên máy thật.
 - Chưa thử trên máy thật (Android/iOS): độ sáng màn không đổi (chỉ màn đen), mức tiết kiệm pin chưa đo.
 - Phần máy tính (hộp hỏi khi bấm X, ẩn cửa sổ, chặn ngủ / App Nap) chưa chạy trên bản build Windows hay macOS thật: Editor không
   gọi các lệnh hệ thống này, test chỉ kiểm luật và hộp hỏi.

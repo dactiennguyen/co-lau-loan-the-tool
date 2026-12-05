@@ -205,7 +205,9 @@ dựng `c = rộng/3`, `d = cao`, phát `atk_vs` [bin-Java]. `sqdm` đặt tâm 
 | Gói | `c2s/11` 2,4–4,7 s sau end = 1 (= đòn cuối + chờ rảnh + 47 tick), `s2c/11`, `c2s/43`, `s2c/43` | [gói] |
 
 Cảnh bản đồ là cảnh mới dựng từ `s2c/11`, `s2c/43`; không có hiệu ứng quái chết hay số EXP trên bản đồ. Remake: `WorldScreen.LeaveBattle`
-dựng lại bản đồ ở chỗ đứng cũ rồi hiện HUD.
+dựng lại bản đồ ở chỗ đứng cũ rồi hiện HUD. Như `sqir.r()`, `WorldScreen.Open` (mỗi cảnh bản đồ mới) cũng hiện lại nhóm HUD chơi:
+trận bỏ dở vì mất kết nối (về màn Đăng nhập, không qua `LeaveBattle`) không còn để lần vào game sau mất cần điều khiển và nút
+(lỗi 05/12, test `WorldReentryTests`).
 
 **Hủy chờ.** Không có `s2c/22` trong 2000 tick: `sqir.v()` (0xf52b64): `X = 0`, `sqlp.f(0)`, quái `S` về `b(0)`, `O = false`, HUD hiện.
 

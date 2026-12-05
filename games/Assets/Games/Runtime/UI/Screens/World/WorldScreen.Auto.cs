@@ -188,6 +188,16 @@ namespace Games.UI.Screens
             return null;
         }
 
+        /// <summary>Vừa tự nối lại và vào lại bản đồ (games/README.md#kết-nối-lại): tự động đang chạy lúc mất kết nối thì chạy lại
+        /// nếu vẫn ở bản đồ đó (<see cref="AutoFarmController.Restore"/>), vòng tìm quái bắt đầu lại.</summary>
+        void Restore(AutoResume resume)
+        {
+            _seek.Reset();
+            _challengeKey = -1;
+            _inRangeAt = _doneAt = _afterAt = -1;
+            AutoFarm.Restore(resume, MapId, ZoneNow);
+        }
+
         // docs/app/auto-fight-original.md#tạm-dừng
         /// <summary>Đầu khung: <c>com.mh.b.sqd</c> (chạm không trúng thanh, phím bất kỳ, lúc không trong trận) thì tạm dừng. Trả
         /// true khi tự động đang điều khiển nhân vật (màn bỏ qua cần ảo của người chơi trong khung này).</summary>
@@ -241,6 +251,7 @@ namespace Games.UI.Screens
         /// <summary>Một tick logic, trước khi nhân vật bước (<c>sqb.a(sqir)</c>).</summary>
         internal void Tick()
         {
+            if (Host._view != null && App != null && App.TakeAutoResume() is AutoResume resume) Restore(resume);
             if (!AutoFarm.Active || Host._view == null || Host._free) return;
             long now = AutoNow;
             AutoFarm.CheckPlace(MapId, ZoneNow, now);

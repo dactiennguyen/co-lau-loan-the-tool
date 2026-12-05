@@ -181,8 +181,10 @@ Danh sách gộp, kiểm lại trong code ngày 03/12 (chi tiết từng phần 
 - Chợ trời: tìm theo tên, xếp theo giá (server chưa có). Bán cho NPC: chỉ có gói, giao diện chờ quyết.
 - Nhiệm vụ phụ / nhiều nhiệm vụ trên HUD.
 
-**Bước 7 (phát hành):** TLS cho cổng game (mật khẩu vẫn đi dạng chữ), tự nối lại khi rớt mạng, bản production bỏ
-`LocalAuthService`. Kiểm phiên bản giao thức đã có (Hello, giao thức 5 từ 05/12 vì Khiêu chiến, Xem thông tin, Chặn chat, Báo cáo: bản cũ được báo "Phiên bản game đã cũ").
+**Bước 7 (phát hành):** TLS cho cổng game (mật khẩu vẫn đi dạng chữ), bản production bỏ `LocalAuthService`. **Tự nối lại
+khi rớt mạng: xong 05/12, chưa thử trên máy thật** ([games/README.md#kết-nối-lại](../../games/README.md#kết-nối-lại)): chỉ khi
+đứt mạng lúc đang trong game (không khi Kicked/Error, đăng xuất, Offline), 3 lần cách 3 s, nối → đăng nhập bằng tài khoản của
+phiên → EnterGame, tự động chạy lại; app quay lại thì gửi gói thử; server `IDLE` 60 → 120 s; không đổi giao thức. Kiểm phiên bản giao thức đã có (Hello, giao thức 5 từ 05/12 vì Khiêu chiến, Xem thông tin, Chặn chat, Báo cáo: bản cũ được báo "Phiên bản game đã cũ").
 
 **Bot chơi thử (NetJourneyTests, 03/12: tới nhiệm vụ 19 trong 56 phút, 527 trận) báo lỗi thật, chưa sửa:**
 - **Server kéo nhân vật về khi nhảy cạnh cột thang** (ô 0x23 không có bit 0x08): bản đồ 2 cột 33, 52, 57, 69; bản đồ 4 cột 22.
@@ -280,7 +282,7 @@ quái, lời thoại NPC, danh sách NPC lấy từ server thay cho `System.Rand
 | **4. Trận đấu** | `RemoteBattleSource : IBattleSource`; client chỉ hoạt cảnh | Challenge 11, BattleMove 12, BattleSkill 22, Flee 13 → BattleStart 17, BattleTurn 18, BattleSkip 19, BattleEnd 20, BattleItem 23, BattleCast 25 | đánh quái, thắng/thua, nhận EXP và đồ rơi; kết quả khớp lịch sử trận trong admin |
 | **5. Nhiều người** | `RemotePlayerFeed : IPlayerFeed`; chat thế giới qua interface (bỏ sửa thẳng `HudState`); đồ trên đất; chia khu | Players 50, PlayerEnter 51, PlayerLeave 52, PlayerMove 53, PlayerUpdate 54, Chat 50/55, GroundList 100–102, PickUp 100, ZoneList 180/ZoneSwitch 181 | hai client thấy nhau đi, chat, nhặt đồ, đổi khu |
 | **6. Các hệ thống** | mỗi hệ một commit: thư, chợ, bạn bè (xoá bạn qua interface), xếp hạng, phúc lợi, mã quà, hằng ngày, boss, thợ rèn, chế tạo, mở vật phẩm, xem chi tiết đồ, lật hình may mắn | 60–61, 70–72, 80–87, 90–95, 110–115, 120–123, 130–131, 140–141, 150–152, 160–161, 170–173, 200 | từng cửa sổ hết toast "Chưa nối máy chủ" |
-| **7. Phát hành** | TLS cho cổng game; tự nối lại khi rớt mạng; bản production bỏ `LocalAuthService`; màn tải asset và kiểm phiên bản (Addressables, roadmap mục 13) | | người chơi ngoài Internet vào được an toàn |
+| **7. Phát hành** | TLS cho cổng game; tự nối lại khi rớt mạng (xong 05/12, `Reconnector`); bản production bỏ `LocalAuthService`; màn tải asset và kiểm phiên bản (Addressables, roadmap mục 13) | | người chơi ngoài Internet vào được an toàn |
 
 Mỗi bước: thêm interface (nếu chưa có), thêm bản Remote, **giữ và cập nhật bản giả trong `Games.Dev`** cho khớp gói mới,
 test (vector byte, tích hợp với server, EditMode Offline), rồi cập nhật bảng hiện trạng ở trên.

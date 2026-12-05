@@ -5,7 +5,9 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Games.Core.Auth;
 using Games.Core.Net;
+using Games.Core.Text;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -162,9 +164,12 @@ namespace Games.Tests
                     }
                     Assert.IsNotNull(closed, kick ? "bị đẩy" : "server đóng");
                     Assert.AreEqual(kick, net.ByServer, together ? "Kicked chung lần đọc với Welcome" : "Kicked gói riêng");
+                    // games/README.md#kết-nối-lại: bị đẩy ra thì không tự nối lại (đánh nhau với máy kia), server đóng im lặng thì có.
+                    Assert.AreEqual(kick ? CloseCause.Server : CloseCause.Transport, net.LastCause);
                     if (kick) Assert.AreEqual(locked, closed);
                     net.Disconnect();
                     Assert.IsFalse(net.ByServer, "đóng từ phía client thì xoá cờ");
+                    Assert.AreEqual(CloseCause.Client, net.LastCause, "đăng xuất, đổi chế độ: không nối lại");
                 }
             }
         }
@@ -254,6 +259,81 @@ namespace Games.Tests
                 Assert.AreEqual(50, got.Count);
                 for (int i = 0; i < 50; i++) Assert.AreEqual((uint)i, got[i]);
                 Run(server.Done);
+            }
+        }
+
+        /// <summary>App quay lại mà socket đã chết không báo lỗi (đổi mạng, NAT quên): gói thử không được trả lời thì đóng như
+        /// đứt mạng, có trả lời thì giữ (games/README.md#kết-nối-lại).</summary>
+        [Test]
+        public void AnUnansweredProbeClosesAsATransportDrop()
+        {
+            foreach (bool answer in new[] { false, true })
+            {
+                var release = new TaskCompletionSource<bool>();
+                using (var server = new FakeServer(async s =>
+                {
+                    var d = new FrameDecoder();
+                    var q = new Queue<Frame>();
+                    await ReadFrame(s, d, q);
+                    await Write(s, Opcodes.S2C.Welcome, Welcome("Thử"));
+                    if (answer)
+                    {
+                        Frame ping = await ReadFrame(s, d, q);
+                        await Write(s, Opcodes.S2C.Pong, ping.Payload);
+                    }
+                    await release.Task.ConfigureAwait(false);
+                }))
+                using (var conn = new GameConnection())
+                {
+                    Run(conn.ConnectAsync(server.Uri, Wait));
+                    conn.Probe(TimeSpan.FromMilliseconds(300));
+                    Assert.IsTrue(conn.Watch.Probing || answer);
+                    bool closed = SpinWait.SpinUntil(() => conn.State == ConnectionState.Closed, TimeSpan.FromSeconds(answer ? 1 : 5));
+                    Assert.AreEqual(!answer, closed, answer ? "có Pong: còn sống" : "không trả lời: đóng");
+                    if (!answer)
+                    {
+                        Assert.AreEqual(CloseCause.Transport, conn.Cause);
+                        Assert.AreEqual(L.T("net.error.probe_expired"), conn.CloseReason);
+                    }
+                    release.SetResult(true);
+                }
+            }
+        }
+
+        /// <summary>Tự nối lại đăng nhập bằng đúng tài khoản, mật khẩu của lần đăng nhập trước (chỉ trong bộ nhớ); quên rồi thì không gửi gì.</summary>
+        [Test]
+        public void ReloginSendsTheSameCredentials()
+        {
+            byte[] first = null, second = null;
+            using (var server = new FakeServer(async s =>
+            {
+                var d = new FrameDecoder();
+                var q = new Queue<Frame>();
+                await ReadFrame(s, d, q);
+                await Write(s, Opcodes.S2C.Welcome, Welcome("Thử"));
+                byte[] ok = AuthMessages.AuthResult(new AuthReply(true, "tester01", "Người Thử", null));
+                Frame login = await ReadFrame(s, d, q);
+                Assert.AreEqual(Opcodes.C2S.Login, login.Opcode);
+                first = login.Payload;
+                await Write(s, Opcodes.S2C.LoginResult, ok);
+                login = await ReadFrame(s, d, q);
+                second = login.Payload;
+                await Write(s, Opcodes.S2C.LoginResult, ok);
+                await Task.Delay(200);
+            }))
+            using (var net = new NetClient(server.Uri))
+            {
+                var auth = new RemoteAuthService(net, "s1");
+                Assert.IsFalse(auth.CanRelogin);
+                Assert.IsFalse(NetKit.Run(net, () => auth.Relogin()).Ok, "chưa đăng nhập: không có gì để dùng lại");
+                Assert.IsTrue(NetKit.Run(net, () => auth.Login("tester01", "matkhau-12345")).Ok);
+                Assert.IsTrue(auth.CanRelogin);
+                AuthResult again = NetKit.Run(net, () => auth.Relogin());
+                Assert.IsTrue(again.Ok, again.Error);
+                CollectionAssert.AreEqual(AuthMessages.Login("tester01", "matkhau-12345"), first);
+                CollectionAssert.AreEqual(first, second);
+                auth.ForgetLogin();
+                Assert.IsFalse(auth.CanRelogin, "đăng xuất, về màn Đăng nhập: quên mật khẩu");
             }
         }
 
