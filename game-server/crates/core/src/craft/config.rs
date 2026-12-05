@@ -15,7 +15,9 @@ fn hundred() -> u8 {
     100
 }
 
-/// Món ra: một món cố định (`item`) hay một trang bị ngẫu nhiên của ô `slot` và cấp mặc `level`.
+/// Món ra: một món cố định (`item`) hay một trang bị ngẫu nhiên của ô `slot` và cấp mặc `level`. `roll`: món cố định là
+/// trang bị (sáu ô có hệ) mà vẫn bốc hệ, chỉ số riêng và phẩm chất như trang bị ngẫu nhiên (Băng Kiếm, project đặt
+/// 05/12 theo yêu cầu người dùng; game gốc chưa chế thật).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct CraftOutput {
@@ -27,6 +29,8 @@ pub struct CraftOutput {
     pub level: u16,
     #[serde(default = "one")]
     pub qty: u16,
+    #[serde(default)]
+    pub roll: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -130,6 +134,14 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             (id, None) if id != 0 => {
                 if cat.item(id).is_none() {
                     out.push(format!("{at}: món ra {id} không có"));
+                } else if o.roll
+                    && (o.qty != 1
+                        || !crate::gear::has_element_part(cat, id)
+                        || !crate::gear::rollable(cat, id))
+                {
+                    out.push(format!(
+                        "{at}: roll cần món ra là trang bị bốc chỉ số được (sáu ô có hệ), qty 1"
+                    ));
                 }
             }
             _ => out.push(format!("{at}: output cần đúng một trong item, slot")),

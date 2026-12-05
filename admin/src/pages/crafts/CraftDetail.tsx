@@ -56,6 +56,12 @@ function OutputEditor({ value, onChange }: { value: CraftOutput; onChange: (v: C
       ) : (
         <ItemSelect names={names} value={value.item || null} onChange={(item) => onChange({ ...value, item })} style={{ width: 280 }} />
       )}
+      {!random && (
+        <Space size={6}>
+          <Switch size="small" aria-label="Bốc hệ và chỉ số" checked={!!value.roll} onChange={(roll) => onChange({ ...value, roll, qty: roll ? 1 : value.qty })} />
+          <Typography.Text type="secondary">Bốc hệ, chỉ số, phẩm chất như trang bị ngẫu nhiên</Typography.Text>
+        </Space>
+      )}
       <IntInput aria-label="Số lượng ra" prefix="×" min={1} max={QTY_MAX} width={110} value={value.qty} onChange={(qty) => onChange({ ...value, qty })} />
       {random && <Hint>Một trang bị ngẫu nhiên của ô đó có đúng cấp mặc này (không tính món cố định), hệ ngẫu nhiên.</Hint>}
     </Space>
@@ -101,13 +107,13 @@ export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (f
           <OutputEditor value={craft.output} onChange={(v) => onChange((c) => void (c.output = v))} />
         </div>
         <Space wrap size={[16, 8]} style={{ marginTop: 10 }}>
-          {craft.output.slot != null && (
+          {(craft.output.slot != null || craft.output.roll) && (
             <Space size={6}>
               <Typography.Text type="secondary">Phẩm chất</Typography.Text>
               <Select size="small" aria-label="Phẩm chất trang bị ngẫu nhiên" value={craft.quality} options={QUALITY_OPTIONS} onChange={(v) => onChange((c) => void (c.quality = v))} style={{ width: 100 }} />
             </Space>
           )}
-          {craft.output.slot != null && craft.quality < 3 && (
+          {(craft.output.slot != null || craft.output.roll) && craft.quality < 3 && (
             <Space size={6}>
               <Typography.Text type="secondary">Ra {QUALITY_NAMES[3]}</Typography.Text>
               <IntInput size="small" aria-label="Tỉ lệ ra Sử Thi" min={0} max={100} width={80} suffix="%" value={craft.epic_rate} onChange={(v) => onChange((c) => void (c.epic_rate = v))} />

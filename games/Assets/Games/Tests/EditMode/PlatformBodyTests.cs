@@ -293,6 +293,23 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Turning_in_the_air_turns_the_face_at_once()
+        {
+            var b = new PlatformBody(Field(), 170, 100);
+            Assert.AreEqual(MoveState.Fall, b.State);
+            b.Step(1, false);
+            b.Step(1, false);
+            float x = b.X;
+            Assert.IsTrue(b.FacingRight);
+            b.Step(-1, false);
+            Assert.AreEqual((x, false), (b.X, b.FacingRight), "đổi sqlp.k trên không là quay mặt ngay, tick đó không bước");
+            b.Step(-1, false);
+            Assert.Less(b.X, x, "tick sau mới bước");
+            b.Step(1, false);
+            Assert.IsTrue(b.FacingRight, "quay lại phải");
+        }
+
+        [Test]
         public void In_the_air_a_wall_at_feet_height_blocks_without_pushing()
         {
             MapLayout f = Field();

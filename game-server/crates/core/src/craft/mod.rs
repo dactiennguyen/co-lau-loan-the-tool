@@ -27,9 +27,9 @@ pub struct Crafted {
     pub log: Action,
 }
 
-/// Công thức cần số ngẫu nhiên: tỉ lệ dưới 100% hay ra trang bị ngẫu nhiên.
+/// Công thức cần số ngẫu nhiên: tỉ lệ dưới 100%, ra trang bị ngẫu nhiên hay món cố định bốc chỉ số (`roll`).
 pub fn random(c: &CraftDef) -> bool {
-    c.rate < 100 || c.output.slot.is_some()
+    c.rate < 100 || c.output.slot.is_some() || c.output.roll
 }
 
 pub fn def(cat: &Catalog, id: u16) -> Option<&CraftDef> {
@@ -114,11 +114,38 @@ fn pick_gear(cat: &Catalog, p: &Player, c: &CraftDef, rng: &mut Rng) -> Option<u
                     && e.level == c.output.level
                     && !e.fixed
                     && e.gender.is_none_or(|g| g == gender)
-            })
+            }) && !own_recipe(cat, i.id)
         })
         .map(|i| i.id)
         .collect();
     (!pool.is_empty()).then(|| pool[rng.below(pool.len())])
+}
+
+/// Món có công thức riêng (Băng Kiếm) không ra từ công thức trang bị ngẫu nhiên [project đặt 05/12 theo yêu cầu người dùng].
+fn own_recipe(cat: &Catalog, item: u32) -> bool {
+    cat.crafts
+        .iter()
+        .any(|c| c.output.slot.is_none() && c.output.item == item)
+}
+
+/// Một trang bị chế ra: hệ ngẫu nhiên, mã bốc chỉ số riêng (món bốc được), phẩm chất `quality` hay `epic_rate`% Sử Thi.
+fn rolled_gear(cat: &Catalog, c: &CraftDef, item: u32, locked: bool, rng: &mut Rng) -> Grant {
+    let mut g = Grant {
+        locked,
+        element: crate::ground::ELEMENTS[rng.below(crate::ground::ELEMENTS.len())],
+        quality: c.quality,
+        roll: if crate::gear::rollable(cat, item) {
+            crate::gear::new_roll(rng)
+        } else {
+            0
+        },
+        ..Grant::new(item, 1)
+    };
+    let epic = Quality::Epic.id();
+    if c.quality < epic && c.epic_rate > 0 && rng.below(100) < c.epic_rate as usize {
+        g.quality = epic;
+    }
+    g
 }
 
 /// Chế một lần (`times` phải là 1): trả phí, bốc tỉ lệ; thành công thì mất `inputs` và nhận món, thất bại thì mất
@@ -195,23 +222,9 @@ pub fn craft(
         let g = match c.output.slot {
             Some(_) => {
                 let item = pick_gear(cat, p, c, &mut rng).ok_or(CraftError::NoRecipe)?;
-                let mut g = Grant {
-                    locked,
-                    element: crate::ground::ELEMENTS[rng.below(crate::ground::ELEMENTS.len())],
-                    quality: c.quality,
-                    roll: if crate::gear::rollable(cat, item) {
-                        crate::gear::new_roll(&mut rng)
-                    } else {
-                        0
-                    },
-                    ..Grant::new(item, 1)
-                };
-                let epic = Quality::Epic.id();
-                if c.quality < epic && c.epic_rate > 0 && rng.below(100) < c.epic_rate as usize {
-                    g.quality = epic;
-                }
-                g
+                rolled_gear(cat, c, item, locked, &mut rng)
             }
+            None if c.output.roll => rolled_gear(cat, c, c.output.item, locked, &mut rng),
             None => Grant {
                 locked,
                 ..Grant::new(c.output.item, c.output.qty)

@@ -61,8 +61,7 @@ namespace Games.UI.Screens
             }
             MapData to = Host.MapEventSource?.EnterGate(Host._view?.Map, gate);
             if (to == null) return;
-            Host._view = null;
-            Host.Enter(MapPacket.Write(to));
+            Host.TravelTo(MapPacket.Write(to));
         }
 
         internal void PollChat()

@@ -2,6 +2,7 @@ use super::*;
 use crate::action::Notice;
 use crate::data::EquipSlot;
 use crate::model::{BagItem, Character};
+use std::collections::HashSet;
 
 fn at_smith(cat: &Catalog, level: u16, xu: u64, bag: &[(u32, u16)]) -> Player {
     let npc = cat.npc(cat.smith.npc).unwrap();
@@ -436,4 +437,64 @@ fn config_checks_epic_rate() {
     let mut out = Vec::new();
     problems(&cat, &mut out);
     assert!(out.iter().any(|e| e.contains("epic_rate 0–100")), "{out:?}");
+}
+
+#[test]
+fn an_ice_sword_rolls_its_element_stats_and_quality_like_a_tier_two_weapon() {
+    // Project đặt 05/12 (người dùng): Băng Kiếm hệ ngẫu nhiên, chỉ số bốc như vũ khí cấp 51, Quý hay Sử Thi.
+    let cat = Catalog::builtin();
+    let c = def(&cat, 15).unwrap();
+    assert!(random(c), "Băng Kiếm cần số ngẫu nhiên dù tỉ lệ 100%");
+    let mut elements = HashSet::new();
+    let mut lines = HashSet::new();
+    for seed in 1..=60u64 {
+        let mut p = at_smith(&cat, 60, 0, &[(21, 20), (9, 30), (10, 30)]);
+        let made = craft(&cat, &mut p, 15, 1, seed, &mut Outcome::default()).unwrap();
+        assert_eq!(made.items, [292]);
+        let b = p.bag.iter().find(|b| b.item_id == 292).unwrap();
+        assert!(
+            (1..=4).contains(&b.element) && b.element != 3,
+            "hệ {}",
+            b.element
+        );
+        assert_ne!(b.roll, 0);
+        assert!(b.quality >= Quality::Precious.id());
+        elements.insert(b.element);
+        lines.insert(format!(
+            "{:?}",
+            crate::gear::base_lines(&cat, 292, b.roll, b.quality)
+        ));
+    }
+    assert_eq!(elements.len(), 3, "đủ ba hệ");
+    assert!(lines.len() > 30, "chỉ số khác nhau giữa các thanh");
+}
+
+#[test]
+fn a_roll_output_must_be_rollable_gear_with_an_element() {
+    let mut cat = Catalog::builtin();
+    let c = cat.crafts.iter_mut().find(|c| c.id == 13).unwrap();
+    c.output.roll = true; // cánh: không có phần hệ
+    let mut out = Vec::new();
+    crate::craft::config::problems(&cat, &mut out);
+    assert!(
+        out.iter().any(|e| e.starts_with("craft 13: roll")),
+        "{out:?}"
+    );
+}
+
+#[test]
+fn tier_two_weapons_never_give_the_ice_sword() {
+    // Project đặt 05/12 (người dùng): Băng Kiếm có công thức riêng, không ra từ Vũ khí Bậc II.
+    let cat = Catalog::builtin();
+    let mut made = HashSet::new();
+    for seed in 1..=300u64 {
+        let mut p = at_smith(&cat, 60, 26_500, &[(599, 24), (605, 24)]);
+        made.insert(
+            craft(&cat, &mut p, 8, 1, seed, &mut Outcome::default())
+                .unwrap()
+                .items[0],
+        );
+    }
+    assert!(!made.contains(&292), "{made:?}");
+    assert!(made.len() >= 10, "vẫn đủ các vũ khí cấp 51 khác: {made:?}");
 }

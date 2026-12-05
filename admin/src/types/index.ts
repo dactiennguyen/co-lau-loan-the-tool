@@ -1284,6 +1284,8 @@ export interface CraftOutput {
   slot: EquipSlotName | null;
   level: number;
   qty: number;
+  /** Món cố định là trang bị nhưng vẫn bốc hệ, chỉ số, phẩm chất như trang bị ngẫu nhiên (Băng Kiếm). */
+  roll?: boolean;
 }
 
 export interface CraftDef {

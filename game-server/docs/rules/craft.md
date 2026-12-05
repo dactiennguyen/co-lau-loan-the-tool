@@ -50,7 +50,8 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
 - Món ra: một trang bị ngẫu nhiên của ô đó ở cấp mặc của bậc, **đúng giới tính** nhân vật [Đoán], hệ ngẫu nhiên, phẩm
   chất **Quý** [Đoán: một mẫu O1 Quý] hay 10% **Sử Thi** (`epic_rate`, project đặt), có mã bốc chỉ số riêng ([items.md](items.md#chỉ-số-riêng-từng-món)). Món giày,
   dây chuyền bốc trong các món không cố định của ô `shoes`, `necklace` ở cấp 21, 51, 101 có trong bảng vật phẩm (Giày
-  676–699, Dây chuyền 703–715). Món ra sau cập nhật (giới tính, phẩm chất, thưởng hệ, thưởng bộ) chưa đo lại. Game gốc:
+  676–699, Dây chuyền 703–715). Món có công thức riêng (Băng Kiếm 292) không nằm trong danh sách bốc của Vũ khí Bậc II
+  [project đặt 05/12 theo yêu cầu người dùng]. Món ra sau cập nhật (giới tính, phẩm chất, thưởng hệ, thưởng bộ) chưa đo lại. Game gốc:
   "Đồ chế tạo: có cơ hội có thưởng hệ và thưởng bộ" [Cẩm nang] (O1: "+5% chỉ số trang bị" đúng hệ). Server có cả hai qua
   luật chung của trang bị ([items.md](items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ)): món chế ra phẩm Quý nên có "+5%" khi trùng hệ
   nhân vật và tính vào bộ cùng hệ; "có cơ hội" là hệ bốc ngẫu nhiên [Suy luận 04/12].
@@ -58,7 +59,10 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
   khoá dùng trước, có dùng thì cánh khoá giao dịch": server lấy bản khoá trước (mọi nguyên liệu, `items::remove`), lấy phải
   Kim Thạch hay Huyết Thạch khoá thì cánh ra khoá. Cánh mặc vào ô cánh (ô `wing`, [items.md](items.md)).
 - Băng Kiếm [Đo CR1 lời cửa sổ]: "Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch", như cánh. Băng Tâm
-  khoá không làm Băng Kiếm khoá (lời chỉ nói Kim, Huyết; OPEN). Chỉ số cố định của bảng vật phẩm.
+  khoá không làm Băng Kiếm khoá (lời chỉ nói Kim, Huyết; OPEN). **Món ra** [project đặt 05/12 theo yêu cầu người dùng;
+  game gốc chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi]: hệ ngẫu nhiên, mã bốc chỉ số riêng như vũ khí cấp 51
+  (tấn công 20–34 và 2 dòng phụ, [items.md](items.md#chỉ-số-riêng-từng-món)), phẩm chất Quý hay 10% Sử Thi như vũ khí
+  Bậc II (`output.roll = true`). Trước 05/12: không hệ, chỉ số cố định của bảng (tấn công 27, thể lực 16, nội lực 13).
 
 ## Luật
 
@@ -106,12 +110,14 @@ inputs = [[598, 24], [610, 24]]            # [mã, số] mỗi lần
 xu = 2140                                  # phí mỗi lần
 xu_khoa = true                             # phí trả Xu khóa hoặc Xu (Xu khóa thì món ra khoá)
 level = 21                                 # cấp nhân vật cần
-output = { slot = "ring", level = 21 }     # hay { item = 393, qty = 1 }
+output = { slot = "ring", level = 21 }     # hay { item = 393, qty = 1 }, hay { item = 292, roll = true }
 quality = 2                                # phẩm chất trang bị ngẫu nhiên
 # rate = 50, fail_lose = [[13, 1], [9, 50]], locked = true, lock_from = [9, 10]
 ```
 
 - `locked = true`: món ra luôn khoá.
+- `output.roll = true`: món cố định là trang bị sáu ô có hệ nhưng vẫn bốc hệ, chỉ số, phẩm chất (`quality`, `epic_rate`)
+  như trang bị ngẫu nhiên (Băng Kiếm); server kiểm món bốc được và `qty` 1.
 - `lock_from = [mã, …]`: lấy phải bản khoá của các nguyên liệu này thì món ra khoá (cánh, Băng Kiếm: Kim Thạch 9, Huyết
   Thạch 10).
 

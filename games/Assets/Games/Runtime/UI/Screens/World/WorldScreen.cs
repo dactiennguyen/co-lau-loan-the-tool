@@ -58,6 +58,7 @@ namespace Games.UI.Screens
         readonly WorldMapEvents _mapEvents;
         readonly WorldResult _result;
         readonly WorldShop _shop;
+        readonly WorldSwap _swap;
 
         static string NoMap => L.T("world.map.none");
 
@@ -109,6 +110,7 @@ namespace Games.UI.Screens
             _mapEvents = new WorldMapEvents(this);
             _result = new WorldResult(this);
             _shop = new WorldShop(this);
+            _swap = new WorldSwap(this);
         }
 
         // Một dòng chuyển tới từng phần (theo tên phần), giữ API cũ của màn.
@@ -175,6 +177,7 @@ namespace Games.UI.Screens
         protected override void Build(RectTransform root)
         {
             _viewport = UiKit.Stretch(UiKit.Node("Viewport", root));
+            _swap.Build(root);
 
             _keys.Down = PressKey;
             _keys.Up = code => _view?.KeyUp(code);
@@ -204,6 +207,43 @@ namespace Games.UI.Screens
             _pending = MapPacket.Read(mapPayload);
             if (Root.gameObject.activeInHierarchy) Open();
         }
+
+        /// <summary>Đi sang bản đồ khác ngay trên màn này (cổng Offline): đổi cảnh như game gốc (<see cref="WorldSwap"/>).</summary>
+        internal void TravelTo(byte[] mapPayload)
+        {
+            _pending = MapPacket.Read(mapPayload);
+            if (!Root.gameObject.activeInHierarchy) return;
+            SwapTo();
+        }
+
+        // docs/app/map-swap.md: cảnh cũ đứng tới tick sau, rồi màn đen, rồi cảnh mới (WorldSwap).
+        void SwapTo()
+        {
+            _view = null;
+            _swap.MapArrived();
+        }
+
+        /// <summary>Màn đen của <see cref="WorldSwap"/>: bỏ cảnh cũ khi có bản đồ mới (đổi khu thì giữ, lớp đen che), ẩn HUD.</summary>
+        internal void BlankScene()
+        {
+            if (_pending != null)
+            {
+                _viewport.ClearChildren();
+                _view = null;
+            }
+            _waiting.gameObject.SetActive(false);
+            _hud.SetSceneVisible(false);
+        }
+
+        /// <summary>Hết màn đen: dựng bản đồ mới (nếu có) rồi hiện HUD (<c>sqir.r()</c>).</summary>
+        internal void ShowScene()
+        {
+            if (_pending != null) Open();
+            _hud.SetSceneVisible(true);
+            if (_view == null) _waiting.gameObject.SetActive(true);
+        }
+
+        protected override void Update() => _swap.Frame();
 
         public void LookAt(Vector2? camera)
         {
@@ -333,10 +373,12 @@ namespace Games.UI.Screens
             AttachArenaWatch(null);
             DropCraftWait();
             _gate.Drop();
+            _swap.Drop();
             ResultDialogView.CloseShown();
             DropTransition();
             GameTicker t = GameTicker.Main;
             t.Remove(TickPhase.Input, LatchInput);
+            t.Remove(TickPhase.Step, _swap.Tick);
             t.Remove(TickPhase.Step, StepHero);
             t.Remove(TickPhase.Mobs, PollChat);
             t.Remove(TickPhase.Fx, Present);
@@ -346,6 +388,7 @@ namespace Games.UI.Screens
         {
             GameTicker t = GameTicker.Main;
             t.Add(TickPhase.Input, LatchInput);
+            t.Add(TickPhase.Step, _swap.Tick);
             t.Add(TickPhase.Step, StepHero);
             t.Add(TickPhase.Mobs, PollChat);
             t.Add(TickPhase.Fx, Present);
@@ -360,7 +403,7 @@ namespace Games.UI.Screens
             if (AutoFrame()) return;
             // docs/app/quest-pathfind.md#huỷ-khi-người-chơi-chạm
             if (PathDriver.Frame()) return;
-            bool busy = _hud.WindowOpen || (_view.Entities?.Dialog?.Open ?? false) || Transition != null;
+            bool busy = _hud.WindowOpen || (_view.Entities?.Dialog?.Open ?? false) || Transition != null || _swap.State.Blanking;
             Vector2 move = busy ? Vector2.zero : GameInput.Move;
             _stickSector = StickSectors.Sector(move.x, move.y, _stickSector, WorldScreenSpec.StickDead);
             if (_keys.Stick(StickSectors.Keys(_stickSector))) return;
@@ -381,7 +424,7 @@ namespace Games.UI.Screens
 
         void StepHero()
         {
-            if (_view == null || _free) return;
+            if (_view == null || _free || _swap.State.Blanking) return;
             PathDriver.Tick();
             TickAuto();
             _view.StepHero();
@@ -481,11 +524,14 @@ namespace Games.UI.Screens
         {
             _gate.Arrived();
             _shownMap = payload;
+            bool shown = _view != null || _swap.State.Busy;
             _view = null;
             MapData map = MapPacket.Read(payload);
             (map.x, map.y) = MapSpawn.FromServerFeet(map.x, map.y);
             _pending = map;
-            if (open && Root.gameObject.activeInHierarchy) Open();
+            if (!open || !Root.gameObject.activeInHierarchy) return;
+            if (shown) SwapTo();
+            else Open();
         }
 
         void OnPositionCorrected(int x, int y) => _view?.Teleport(new Vector2(x, y) * MapSpec.ClientPerServer);
@@ -513,6 +559,7 @@ namespace Games.UI.Screens
         void OnNotice(string text)
         {
             _gate.Noticed();
+            _swap.Noticed();
             NpcDialog.Replied();
             _hud.State.Welfare.Box.Answered(); // server từ chối Phúc lợi (đang trong trận…) chỉ gửi Notice, không có WelfareInfo
         }
@@ -528,6 +575,7 @@ namespace Games.UI.Screens
         void DropView(string waiting)
         {
             _gate.Drop();
+            _swap.Drop();
             _viewport.ClearChildren();
             _view = null;
             _shownMap = null;
@@ -597,7 +645,12 @@ namespace Games.UI.Screens
                 ChatState.ChatWorld => p.SendChat(ChatMessage.World, text) ? "" : RemoteWorldSource.Lost,
                 _ => RemoteWorldSource.NotConnected,
             };
-            _hud.ZoneHandler = zone => p.SwitchZone(zone) ? "" : RemoteWorldSource.Lost;
+            _hud.ZoneHandler = zone =>
+            {
+                if (!p.SwitchZone(zone)) return RemoteWorldSource.Lost;
+                _swap.ZoneSent();
+                return "";
+            };
             foreach (ChatMessage m in _players.TakeBacklog()) ShowChat(m, false); // tin tới lúc chưa ở bản đồ: không bóng (sqaf.run cần f_() == 1)
             SyncGround();
             ApplyZone();
@@ -740,6 +793,7 @@ namespace Games.UI.Screens
 
         void OnZoneChanged(int zone)
         {
+            _swap.ZoneArrived();
             ApplyZone();
             if (_view != null) _hud.Refresh();
         }

@@ -138,9 +138,15 @@ namespace Games.Core.Map
             return true;
         }
 
+        // docs/app/events/06-map-mobs.md (sqlp.k): trên không bấm hướng khác k thì tick đó chỉ đổi k, tức quay mặt, không bước.
         void AirStep(int dir)
         {
-            if (dir == 0 || Turn(dir)) return;
+            if (dir == 0) return;
+            if (Turn(dir))
+            {
+                FacingRight = dir > 0;
+                return;
+            }
             StepX(dir, false);
         }
 

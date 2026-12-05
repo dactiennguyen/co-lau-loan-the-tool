@@ -229,7 +229,7 @@ trận bỏ dở vì mất kết nối (về màn Đăng nhập, không qua `Lea
 
 | Việc | Đã thử | Cách tiếp |
 |---|---|---|
-| Màn hình khi `sqiq.p == null` (giữa bản đồ và bàn cờ) | `sqiq.a4` chỉ vẽ `p` | đọc `com.f.sqa` vẽ khung, `sqaf.a12` 0x75e508 |
+| Màn hình khi `sqiq.p == null` (giữa bản đồ và bàn cờ) | 05/12: `sqiq.a` với `p = null` chỉ gọi `sqiq.d(true)` [giả lập], khung hình xoá bằng `glClearColor(0, 0, 0, 1)` nên màn đen ([map-swap](map-swap.md)); `sqiq.e(2)` gọi `p.s()` = `sqir.s()` ẩn HUD | `sqfs.d(Z)` vẽ gì còn mở |
 | Có lớp tối sau hộp không | `sqdm.b` không tô nền (giả lập); `sqaf.a12` chưa đọc | giả lập `sqaf.a12` với một `sqdm` giả |
 | Bề rộng chữ của `sqey.c` so với phông Unity | Thuật toán cắt đã đọc ([Cắt tên](#cắt-tên)); remake đo bằng phông `Body` của nhãn ở cỡ 18, game đo bằng `sqey.c` (BitmapFont), nên chỗ cắt có thể lệch một ký tự với tên sát 100 | đo `sqb.a(char)` của `sqey.c` bằng giả lập `font.py` cho vài ký tự rồi so |
 | Dòng 3 của mình `sqcc.V` là gì | jadx: `V` mặc định null, `sqdo` (bảng thông tin) cũng vẽ `V`; chưa thấy gói nào ghi | tìm `SetObjectField V` trong các hàm đọc gói (`strref.py`), remake chưa vẽ |

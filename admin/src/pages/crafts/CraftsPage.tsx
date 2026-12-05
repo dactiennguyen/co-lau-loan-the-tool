@@ -88,10 +88,10 @@ export function CraftsPage() {
             → {c.output.slot != null ? `${slotLabel(c.output.slot)} cấp ${c.output.level} ngẫu nhiên` : itemName(c.output.item)}
             {c.output.qty > 1 ? ` ×${c.output.qty}` : ''}
           </Typography.Text>
-          {(c.locked || c.xu_khoa || c.lock_from.length > 0 || (c.output.slot != null && c.quality > 0)) && (
+          {(c.locked || c.xu_khoa || c.lock_from.length > 0 || ((c.output.slot != null || c.output.roll) && c.quality > 0)) && (
             <div>
-              {c.output.slot != null && c.quality > 0 && <Tag color={QUALITY_COLORS[c.quality]}>{QUALITY_NAMES[c.quality]}</Tag>}
-              {c.output.slot != null && c.quality < 3 && c.epic_rate > 0 && <Tag color={QUALITY_COLORS[3]}>{c.epic_rate}% {QUALITY_NAMES[3]}</Tag>}
+              {(c.output.slot != null || c.output.roll) && c.quality > 0 && <Tag color={QUALITY_COLORS[c.quality]}>{QUALITY_NAMES[c.quality]}</Tag>}
+              {(c.output.slot != null || c.output.roll) && c.quality < 3 && c.epic_rate > 0 && <Tag color={QUALITY_COLORS[3]}>{c.epic_rate}% {QUALITY_NAMES[3]}</Tag>}
               {c.locked && <Tag>khoá</Tag>}
               {c.xu_khoa && <Tag>Xu khóa hoặc Xu</Tag>}
               {c.lock_from.length > 0 && <Tag>khoá theo nguyên liệu</Tag>}

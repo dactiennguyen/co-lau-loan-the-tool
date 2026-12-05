@@ -266,6 +266,33 @@ namespace Games.UI.Screens
             FpsPingLabel.Place(_fps, !visible && StageMode.Portrait);
         }
 
+        bool _sceneHidden, _selectedWasVisible, _targetWasVisible;
+
+        /// <summary>
+        /// Màn đen lúc đổi cảnh (docs/app/map-swap.md): ẩn nhóm chơi (<c>sqir.s()</c> ẩn <c>sqlf.p</c>) và những gì game gốc vẽ trong
+        /// cảnh (khung nhân vật, khung người đang chọn, thẻ mục tiêu: <c>sqir.a(sql, II)</c>); dòng FPS vẫn hiện.
+        /// </summary>
+        public void SetSceneVisible(bool visible)
+        {
+            if (visible == !_sceneHidden) return;
+            _sceneHidden = !visible;
+            SetPlayVisible(visible);
+            _info.Visible = visible;
+            if (!visible)
+            {
+                _selectedWasVisible = _selected.Visible;
+                _targetWasVisible = _targetCard != null && _targetCard.gameObject.activeSelf;
+                _selected.Visible = false;
+                if (_targetCard != null) _targetCard.gameObject.SetActive(false);
+                return;
+            }
+            _selected.Visible = _selectedWasVisible;
+            if (_targetCard != null) _targetCard.gameObject.SetActive(_targetWasVisible);
+        }
+
+        /// <summary>Đang ở màn đen đổi cảnh (<see cref="SetSceneVisible"/>).</summary>
+        public bool SceneHidden => _sceneHidden;
+
         public void SetPathFinding(bool finding)
         {
             State.Quest.PathFinding = finding;
@@ -313,12 +340,14 @@ namespace Games.UI.Screens
             _targetLabel.text = text ?? "";
             float w = HudInfo.Width(_targetLabel, _targetLabel.text) + Spec.Card.BackingPad;
             _targetBacking.rectTransform.sizeDelta = new Vector2(w, Spec.Card.BackingH) * HudStageSpec.Scale;
-            _targetCard.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            if (_sceneHidden) _targetWasVisible = !string.IsNullOrEmpty(text);
+            _targetCard.gameObject.SetActive(!_sceneHidden && !string.IsNullOrEmpty(text));
         }
 
         public void ShowSelected(CharacterRecord look, long hp, long maxHp)
         {
-            _selected.Visible = look != null;
+            if (_sceneHidden) _selectedWasVisible = look != null;
+            else _selected.Visible = look != null;
             if (look != null) _selected.Show(look, CharacterOptionSet.Default(), hp, maxHp, 0, false);
         }
 

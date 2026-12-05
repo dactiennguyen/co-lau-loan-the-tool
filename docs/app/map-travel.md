@@ -17,6 +17,7 @@ Tài liệu cũ hơn, bài này gom lại và cập nhật:
 - [08-server-map-zone](events/08-server-map-zone.md#world-map): gói Bản đồ thế giới.
 - [Qua cổng](events/06-map-mobs.md#qua-cổng), [Chờ qua cổng](events/06-map-mobs.md#chờ-qua-cổng): REA tĩnh.
 - [19-luyen-nguc](events/19-luyen-nguc.md), [17-bach-ho](events/17-bach-ho.md).
+- [map-swap](map-swap.md): hình lúc đổi cảnh và đổi khu (REA tĩnh 05/12: không mờ, màn đen lúc dựng cảnh, hộp chờ đổi khu).
 
 ## Tóm tắt
 

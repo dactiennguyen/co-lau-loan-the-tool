@@ -1158,7 +1158,11 @@ id = 15
 group = 2
 name = "Băng Kiếm"
 inputs = [[21, 20], [9, 30], [10, 30]]
-output = { item = 292 }
+# Hệ ngẫu nhiên, chỉ số bốc như vũ khí cấp 51, Quý hay 10% Sử Thi như vũ khí Bậc II [project đặt 05/12 theo yêu cầu
+# người dùng; game gốc chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi].
+output = { item = 292, roll = true }
+quality = 2
+epic_rate = 10
 lock_from = [9, 10]
 
 # Đổi lượng ở Hương Lão Trần Bá (15-shops.md#đổi-lượng): "50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa",
