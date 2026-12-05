@@ -2457,7 +2457,8 @@ x = 3536
 y = 512
 
 # M16 Thiên Môn: game gốc chưa mở (không có lưới, không có art). Bản làm lại vẽ mới (design/map-art/m16_ai.py,
-# docs/remake/map-art.md mục 4): lưới 150 × 30 ô, tileset 18, nền 10057 / 10058. Chưa có NPC.
+# docs/remake/map-art.md mục 4): lưới 150 × 30 ô, tileset 18, nền 10057 / 10058. NPC 171–174: khối "Chuỗi Thiên Môn –
+# Mẫu Sơn" sau nhiệm vụ 62.
 # Quái vẽ mới 05/12: design/mob-art/wire.py (làn quái trong .bin, khối [[mob]] + [[spawn]] sau boss lang thang).
 [[map]]
 id = 16
@@ -2466,7 +2467,8 @@ width = 4800
 height = 960
 
 # M17 Mẫu Sơn: game gốc chưa mở (không có lưới, không có art). Bản làm lại vẽ mới (design/map-art/m17_ai.py,
-# docs/remake/map-art.md): lưới 150 × 30 ô, tileset 19, nền 10059 / 10060. Chưa có NPC.
+# docs/remake/map-art.md): lưới 150 × 30 ô, tileset 19, nền 10059 / 10060. NPC 175–178 và boss Vệ Xích Hóa Ma: khối
+# "Chuỗi Thiên Môn – Mẫu Sơn" sau nhiệm vụ 62.
 # Quái vẽ mới 05/12: design/mob-art/wire.py (làn quái trong .bin, khối [[mob]] + [[spawn]] sau boss lang thang).
 [[map]]
 id = 17
@@ -11911,6 +11913,491 @@ reward = { exp = 10190, xu = 4380 }
 
 # ---- Thế giới thật: hết ----
 
+# ---- Chuỗi Thiên Môn – Mẫu Sơn: nhiệm vụ 63–80 (viết tay, project đặt 05/12; game-server/docs/rules/quests.md) ----
+# Game gốc dừng ở nhiệm vụ 62 và chưa mở M16, M17. Cốt truyện người dùng duyệt: Vệ Xích thua ở Cổ Phong, trốn lên Thiên Môn,
+# cướp Thiên Ấn rồi trốn vào Mẫu Sơn. Ngoài vùng sinh của tools/world-from-data.py nên chạy lại tool không mất.
+# NPC: chỗ (x, y) là góc trên-trái ô 32 × 32, chân (x + 16, y + 32) đứng trên ô Ground của M16.bin / M17.bin, không đứng trên
+# làn quái (test npcs_of_the_new_maps_stand_on_ground). Hình NPC trên map: tấm NPC gốc mượn tạm trong
+# src/cli/export-map-entities.ts (REMAKE_NPCS), art riêng sẽ thay.
+
+# M16, mặt đất dưới cùng hàng 26, trước Chính điện, cạnh biển "Bản đồ" (vào bằng Bản đồ thế giới rơi xuống đây).
+[[npc]]
+id = 171
+name = "Bạch Vân Tiên Ông"
+map = 16
+x = 192
+y = 800
+text = "Thiên Môn ở trên tầng mây, người trần hiếm khi lên được tới đây."
+
+# M16, đảo mây trên cùng (mặt hàng 6), bên trái Cổng Thiên Môn, giữa hai làn Ngọc Sư Gác Cổng.
+[[npc]]
+id = 172
+name = "Thủ Môn Đại Tướng Mạc Uy"
+map = 16
+x = 4064
+y = 160
+text = "Cổng Thiên Môn do ta trấn giữ, không ai qua được nếu ta không cho phép."
+
+# M16, thao trường thiên binh: mặt hàng 25 cạnh Lầu Nguyệt, sau làn quái cột 61–66.
+[[npc]]
+id = 173
+name = "Thiên Tướng Hàn Quang"
+map = 16
+x = 2336
+y = 768
+text = "Thiên binh Thiên Môn chỉ tin người có thực lực."
+
+[[npc]]
+id = 174
+name = "Lính Thiên Môn"
+map = 16
+x = 2208
+y = 768
+text = "Ngươi là ai? Sao lên được tới Thiên Môn?"
+
+# M17, mặt đất dưới cùng hàng 26, trước nhà gỗ, cạnh biển "Bản đồ" (chỗ vào bằng Bản đồ thế giới).
+[[npc]]
+id = 175
+name = "Già Làng Nông Thạch"
+map = 17
+x = 160
+y = 800
+text = "Mẫu Sơn quanh năm mù sương, đi đường núi phải cẩn thận."
+
+# M17, cao nguyên giữa map (mặt hàng 19), giữa hai làn quái.
+[[npc]]
+id = 176
+name = "Thợ Săn A Sương"
+map = 17
+x = 2048
+y = 576
+text = "Rừng Mẫu Sơn ta thuộc từng lối mòn."
+
+# M17, trại tàn quân: góc dưới bên phải (mặt hàng 23, cột 138–149 không có làn quái).
+[[npc]]
+id = 177
+name = "Phó Tướng Hắc Sơn"
+map = 17
+x = 4640
+y = 704
+text = "Kẻ nào dám tới trại của chủ tướng Vệ Xích?"
+
+[[npc]]
+id = 178
+name = "Tàn Binh Vệ Xích"
+map = 17
+x = 4512
+y = 704
+text = "Lui ra! Đây là trại của chủ tướng Vệ Xích."
+
+# Quái tỷ thí (không có [[spawn]]: chỉ gặp khi nói chuyện với NPC của bước tỷ thí). Hình như lính / tướng tỷ thí gốc
+# (100660 / 101060). Chỉ số: theo quái thường cùng cấp (máu 4400 + 14·(cấp − 150), đánh 850 + 6·(cấp − 150), thủ 75 +
+# (cấp − 150)/4, như design/mob-art/wire.py) nhân tỉ lệ của Lính Lam Lĩnh 120 (máu ×0,90, đánh ×1,45, thủ −1) và Tướng
+# Quân Lam Lĩnh 121 (máu ×0,905, đánh ×1,48, thủ −1).
+[[mob]]
+id = 304
+name = "Lính Cổ Phong"
+level = 140
+element = 2
+sprite = 100660
+hp = 3834
+attack = 1146
+defense = 71
+
+[[mob]]
+id = 305
+name = "Tướng Vệ Khôi"
+level = 141
+element = 2
+sprite = 101060
+hp = 3868
+attack = 1178
+defense = 72
+
+[[mob]]
+id = 306
+name = "Lính Thiên Môn"
+level = 158
+element = 4
+sprite = 100660
+hp = 4061
+attack = 1302
+defense = 76
+
+[[mob]]
+id = 307
+name = "Thiên Tướng Hàn Quang"
+level = 159
+element = 4
+sprite = 101060
+hp = 4096
+attack = 1338
+defense = 76
+
+[[mob]]
+id = 308
+name = "Tàn Binh Vệ Xích"
+level = 181
+element = 2
+sprite = 100660
+hp = 4351
+attack = 1502
+defense = 82
+
+[[mob]]
+id = 309
+name = "Phó Tướng Hắc Sơn"
+level = 182
+element = 2
+sprite = 101060
+hp = 4387
+attack = 1542
+defense = 82
+
+# Boss cuối chuỗi. Chỉ số: đường boss gốc (Tướng Nham Hổ 95 … Nguyễn Bá Dực 135, Vệ Xích 150) khớp thẳng theo cấp
+# (máu +1414, đánh +17,7, thủ +0,06 mỗi cấp), tính từ Vệ Xích 276 lên cấp 190.
+# HÌNH TẠM: sprite 101050 (Vệ Xích gốc). Art riêng đang vẽ (design/mob-art/ai/m17.py 've_xich', n = 102140): vẽ xong thì đổi
+# sprite ở đây.
+[[mob]]
+id = 310
+name = "Vệ Xích Hóa Ma"
+level = 190
+element = 2
+sprite = 101050
+hp = 256000
+attack = 2580
+defense = 41
+boss = true
+
+# Đỉnh Mẫu Sơn: cửa ải trên đỉnh giữa map (mặt hàng 5), trên làn quái cột 60–68 như Vệ Xích đứng trên làn quái của M3
+# (test every_spawn_walks_a_lane_around_its_cell). Hồi như 620.
+[[spawn]]
+id = 696
+mob = 310
+map = 17
+x = 2144
+y = 160
+respawn_secs = 60
+
+# Boss bản đồ máu chung như Vệ Xích (620): một chỗ đứng.
+[[map_boss]]
+spawn = 696    # Vệ Xích Hóa Ma, Mẫu Sơn
+spots = [[2144, 160]]
+
+# Cổng thật Cổ Phong ↔ Thiên Môn ↔ Mẫu Sơn (người dùng 05/12 "thêm cổng thật"): để tìm đường nhiệm vụ (MapGraph) tới được M16,
+# M17 từ mọi bản đồ. Mã như cổng gốc: mã cổng × 100 + mã bản đồ đứng; mã cổng mới 1025 → Thiên Môn, 1026 → Mẫu Sơn (cổng gốc
+# 1010–1024: 1010 → Cổ Phong). Khoá như mọi cổng: cấp `min_level` = cấp dòng Bản đồ thế giới của bản đồ đến, rồi nhiệm vụ mốc
+# `quest` của dòng đó (M16: 67, M17: 74; "Bạn cần hoàn thành nhiệm vụ trước khi tới đây"). Biển (`look` mặc định) luôn vẽ ở
+# mép bản đồ nên chỉ dùng ở mép; giữa map dùng vòng xoáy (vào bằng nút Vào) như cổng M15. x, y như NPC: chân (x + 16, y + 32)
+# trên mặt đất (biển: y = hàng · 32 − 16 như các biển khác); to_x, to_y là chỗ chân khi tới (test new_portals_stand_on_ground).
+
+# M3 mép phải, mặt hàng 14: tường thành phía đông nơi Vệ Xích đứng (làn boss cột 131–148), Vệ Xích bay lên mây từ đây.
+[[portal]]
+id = 102503
+name = "Thiên Môn"
+map = 3
+x = 4768
+y = 432
+to_map = 16
+to_x = 176
+to_y = 832
+min_level = 150
+
+# M16 mặt đất dưới cùng hàng 26, giữa biển "Bản đồ" và Bạch Vân Tiên Ông.
+[[portal]]
+id = 101016
+name = "Cổ Phong"
+map = 16
+x = 96
+y = 800
+to_map = 3
+to_x = 4704
+to_y = 448
+min_level = 130
+look = "vortex"
+
+# M16 đảo mây trên cùng (mặt hàng 6), dưới vòm Cổng Thiên Môn (cột 129–136), cạnh Thủ Môn Đại Tướng Mạc Uy (cột 127):
+# lối Mạc Uy mở xuống Mẫu Sơn.
+[[portal]]
+id = 102616
+name = "Mẫu Sơn"
+map = 16
+x = 4288
+y = 160
+to_map = 17
+to_x = 144
+to_y = 832
+min_level = 170
+look = "vortex"
+
+# M17 mặt đất dưới cùng hàng 26, giữa biển "Bản đồ" và Già Làng Nông Thạch.
+[[portal]]
+id = 102517
+name = "Thiên Môn"
+map = 17
+x = 96
+y = 800
+to_map = 16
+to_x = 4336
+to_y = 192
+min_level = 150
+look = "vortex"
+
+# Nhiệm vụ: khuôn 53–62 (bước cấp đầu, bước cuối nói chuyện với người giao trừ 67, 74). Thưởng nối từ 62 (10.190 EXP,
+# 4.380 Xu khóa): mỗi nhiệm vụ +180 EXP, +60 Xu khóa; nhiệm vụ hạ boss 65, 73, 80 ×2,3 như 54, 59.
+[[quest]]
+id = 63
+name = "Tàn Quân Hỏa Linh"
+description = "Thành Cổ Phong đã vỡ, nhưng tàn quân Hỏa Linh của Vệ Xích vẫn bám giữ các ngả đường quanh thành. Hãy quét sạch chúng trước khi tiến vào nội thành."
+giver = 162
+requires = { quest = 62 }
+steps = [
+  { kind = "level", level = 137, text = "Đạt cấp độ 137" },
+  { kind = "kill", mob = 281, count = 20, text = "Tiêu diệt Hỏa Linh Chiến Binh" },
+  { kind = "kill", mob = 282, count = 20, text = "Tiêu diệt Độc Xà" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn", say = "Đường vào nội thành đã thông.\nVệ Xích vẫn cố thủ, lính canh và Tướng Vệ Khôi giữ chặt cửa thành." },
+]
+reward = { exp = 10370, xu = 4440 }
+
+[[quest]]
+id = 64
+name = "Nội Thành Cổ Phong"
+description = "Lính canh nội thành và Tướng Vệ Khôi chặn cửa thành Cổ Phong. Hãy đánh bại chúng để mở đường tới Vệ Xích."
+giver = 162
+requires = { quest = 63 }
+steps = [
+  { kind = "level", level = 140, text = "Đạt cấp độ 140" },
+  { kind = "duel", npc = 140, mob = 304, count = 3, text = "Đánh bại Lính Cổ Phong" },
+  { kind = "duel", npc = 159, mob = 305, text = "Đánh bại Tướng Vệ Khôi", say = "Ta thua rồi...\nChủ tướng Vệ Xích đang giữ tường thành phía đông." },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn", say = "Cửa nội thành đã mở.\nTrận quyết chiến với Vệ Xích đã tới." },
+]
+reward = { exp = 10550, xu = 4500 }
+
+[[quest]]
+id = 65
+name = "Quyết Chiến Vệ Xích"
+description = "Vệ Xích đích thân ra trận ở tường thành phía đông Cổ Phong. Hạ được hắn, cuộc chiến sẽ kết thúc."
+giver = 162
+requires = { quest = 64 }
+steps = [
+  { kind = "level", level = 143, text = "Đạt cấp độ 143" },
+  { kind = "kill", mob = 276, count = 1, text = "Đánh bại Vệ Xích" },
+  { kind = "talk", npc = 119, text = "Nói chuyện với Vệ Xích", say = "Khụ... Ngươi tưởng đã thắng sao?\nCổ Phong mất thì ta lên trời mà lấy lại!\n(Vệ Xích ôm vết thương, lao vút lên tầng mây rồi biến mất.)" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn", say = "Vệ Xích bị thương nặng mà vẫn thoát được.\nHắn bay lên mây, không ai đuổi kịp.\nPhải tìm cho ra hắn trốn đi đâu." },
+]
+reward = { exp = 24680, xu = 10490 }
+
+[[quest]]
+id = 66
+name = "Dấu Vết Trên Mây"
+description = "Vệ Xích biến mất trên tầng mây. Tướng Quân Chống Đối theo hắn nhiều năm, có thể biết hắn trốn đi đâu."
+giver = 162
+requires = { quest = 65 }
+steps = [
+  { kind = "level", level = 146, text = "Đạt cấp độ 146" },
+  { kind = "talk", npc = 160, text = "Nói chuyện với Tướng Quân Chống Đối", say = "Trên tầng mây có cõi Thiên Môn, nơi cất giữ Thiên Ấn.\nVệ Xích từng nói ai nắm Thiên Ấn sẽ có sức mạnh vô song.\nHắn chắc chắn đã lên đó." },
+  { kind = "kill", mob = 282, count = 20, text = "Tiêu diệt Độc Xà" },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn", say = "Thiên Môn ở trên tầng mây, phải đạt cấp 150 mới lên tới được.\nCổng lên Thiên Môn ở tường thành phía đông Cổ Phong, nơi Vệ Xích bay đi." },
+]
+reward = { exp = 10910, xu = 4620 }
+
+# Mốc nhiệm vụ của M16 trên Bản đồ thế giới (quest = 67).
+[[quest]]
+id = 67
+name = "Cổng Trời"
+description = "Theo dấu Vệ Xích, hãy lên Thiên Môn trên tầng mây và tìm Bạch Vân Tiên Ông, người canh giữ nơi đây."
+giver = 162
+requires = { quest = 66 }
+steps = [
+  { kind = "level", level = 150, text = "Đạt cấp độ 150" },
+  { kind = "reach", map = 16, text = "Đến vùng đất Thiên Môn", say = "Bạn đã tới Thiên Môn" },
+  { kind = "talk", npc = 171, text = "Nói chuyện với Bạch Vân Tiên Ông", say = "Người trần lên được tới đây, hẳn có chuyện lớn.\nVệ Xích sao? Mấy hôm nay khí đen tràn khắp Thiên Môn, chim muông đều phát cuồng.\nNgươi giúp ta, ta sẽ kể ngươi nghe." },
+]
+reward = { exp = 11090, xu = 4680 }
+
+[[quest]]
+id = 68
+name = "Hạc Trắng Lạc Lối"
+description = "Khí đen Vệ Xích để lại làm đàn Tiên Hạc của Thiên Môn phát cuồng, tấn công cả người qua lại. Hãy giúp Tiên Ông giải thoát chúng."
+giver = 171
+requires = { quest = 67 }
+steps = [
+  { kind = "level", level = 152, text = "Đạt cấp độ 152" },
+  { kind = "kill", mob = 288, count = 20, text = "Tiêu diệt Tiên Hạc" },
+  { kind = "talk", npc = 171, text = "Báo cáo với Bạch Vân Tiên Ông", say = "Khí đen tan dần, đàn hạc đã yên.\nNhưng vườn đào tiên phía trong còn bị phá nặng hơn." },
+]
+reward = { exp = 11270, xu = 4740 }
+
+[[quest]]
+id = 69
+name = "Vườn Đào Bị Phá"
+description = "Đào Tiên Tinh và Thiên Đăng Yêu nhiễm khí đen, phá nát vườn đào tiên của Thiên Môn."
+giver = 171
+requires = { quest = 68 }
+steps = [
+  { kind = "level", level = 155, text = "Đạt cấp độ 155" },
+  { kind = "kill", mob = 289, count = 20, text = "Tiêu diệt Đào Tiên Tinh" },
+  { kind = "kill", mob = 290, count = 20, text = "Tiêu diệt Thiên Đăng Yêu" },
+  { kind = "talk", npc = 171, text = "Báo cáo với Bạch Vân Tiên Ông", say = "Vườn đào đã được cứu.\nThiên binh ở Lầu Nguyệt vẫn nghi ngờ ngươi, hãy để họ thử sức ngươi." },
+]
+reward = { exp = 11450, xu = 4800 }
+
+[[quest]]
+id = 70
+name = "Thử Thách Thiên Binh"
+description = "Thiên Tướng Hàn Quang nghi người trần lên Thiên Môn là đồng bọn của Vệ Xích. Hãy cho thiên binh thấy thực lực và lòng ngay thẳng của ngươi."
+giver = 171
+requires = { quest = 69 }
+steps = [
+  { kind = "level", level = 158, text = "Đạt cấp độ 158" },
+  { kind = "duel", npc = 174, mob = 306, count = 3, text = "Đánh bại Lính Thiên Môn" },
+  { kind = "duel", npc = 173, mob = 307, text = "Đánh bại Thiên Tướng Hàn Quang", say = "Kiếm của ngươi ngay thẳng, không vương chút khí đen nào.\nTa đã nghi oan ngươi. Từ nay thiên binh tin ngươi." },
+  { kind = "talk", npc = 171, text = "Báo cáo với Bạch Vân Tiên Ông", say = "Hàn Quang đã tin ngươi, thiên binh sẽ không làm khó nữa.\nGiờ hãy tới kho ngọc của Thiên Đình." },
+]
+reward = { exp = 11630, xu = 4860 }
+
+[[quest]]
+id = 71
+name = "Kho Ngọc Thiên Đình"
+description = "Ngọc Thố Thiên Tướng và Hồ Tiên Kiếm canh kho ngọc của Thiên Đình bị khí đen mê hoặc, ai đến gần cũng tấn công."
+giver = 171
+requires = { quest = 70 }
+steps = [
+  { kind = "level", level = 161, text = "Đạt cấp độ 161" },
+  { kind = "kill", mob = 291, count = 20, text = "Tiêu diệt Ngọc Thố Thiên Tướng" },
+  { kind = "kill", mob = 292, count = 20, text = "Tiêu diệt Hồ Tiên Kiếm" },
+  { kind = "talk", npc = 171, text = "Báo cáo với Bạch Vân Tiên Ông", say = "Kho ngọc còn nguyên.\nNhưng dấu chân Vệ Xích dẫn về phía Kỳ Lân Lửa." },
+]
+reward = { exp = 11810, xu = 4920 }
+
+[[quest]]
+id = 72
+name = "Lửa Kỳ Lân"
+description = "Kỳ Lân Lửa giữ lối vào điện thờ Thiên Ấn bỗng nổi giận, thiêu cháy cả một vùng mây."
+giver = 171
+requires = { quest = 71 }
+steps = [
+  { kind = "level", level = 164, text = "Đạt cấp độ 164" },
+  { kind = "kill", mob = 293, count = 20, text = "Tiêu diệt Kỳ Lân Lửa" },
+  { kind = "talk", npc = 171, text = "Báo cáo với Bạch Vân Tiên Ông", say = "Ta đã vào được điện thờ... Thiên Ấn không còn ở đó!\nVệ Xích đã lấy cắp Thiên Ấn và trốn xuống Mẫu Sơn.\nThiên Ấn trong tay kẻ ác, núi rừng nhân gian sẽ gặp đại họa." },
+]
+reward = { exp = 11990, xu = 4980 }
+
+[[quest]]
+id = 73
+name = "Ngọc Sư Trấn Cổng"
+description = "Muốn xuống Mẫu Sơn phải qua Cổng Thiên Môn, nhưng Ngọc Sư Gác Cổng nhiễm khí đen không cho ai qua. Hạ chúng rồi gặp Thủ Môn Đại Tướng Mạc Uy."
+giver = 171
+requires = { quest = 72 }
+steps = [
+  { kind = "level", level = 167, text = "Đạt cấp độ 167" },
+  { kind = "kill", mob = 294, count = 3, text = "Tiêu diệt Ngọc Sư Gác Cổng" },
+  { kind = "talk", npc = 172, text = "Nói chuyện với Thủ Môn Đại Tướng Mạc Uy", say = "Ngọc Sư đã tỉnh lại, đa tạ ngươi.\nTa mở Cổng Thiên Môn, cổng xuống Mẫu Sơn đã thông.\nMẫu Sơn quanh năm mù sương, hãy tìm Già Làng Nông Thạch." },
+  { kind = "talk", npc = 171, text = "Báo cáo với Bạch Vân Tiên Ông", say = "Mạc Uy đã mở cổng.\nKhi đạt cấp 170, hãy qua Cổng Thiên Môn xuống Mẫu Sơn bắt Vệ Xích và mang Thiên Ấn về." },
+]
+reward = { exp = 27990, xu = 11590 }
+
+# Mốc nhiệm vụ của M17 trên Bản đồ thế giới (quest = 74).
+[[quest]]
+id = 74
+name = "Sương Mù Mẫu Sơn"
+description = "Vệ Xích mang Thiên Ấn trốn vào Mẫu Sơn, nơi núi mẹ quanh năm mù sương. Hãy xuống núi và tìm Già Làng Nông Thạch."
+giver = 171
+requires = { quest = 73 }
+steps = [
+  { kind = "level", level = 170, text = "Đạt cấp độ 170" },
+  { kind = "reach", map = 17, text = "Đến vùng đất Mẫu Sơn", say = "Bạn đã tới Mẫu Sơn" },
+  { kind = "talk", npc = 175, text = "Nói chuyện với Già Làng Nông Thạch", say = "Người từ Thiên Môn xuống à? Lạ thật.\nMấy hôm nay sương độc phủ kín núi, thú rừng phát cuồng, chim cũng hót tiếng lạ.\nNếu ngươi đi tìm kẻ đó, dân làng sẽ giúp ngươi." },
+]
+reward = { exp = 12350, xu = 5100 }
+
+[[quest]]
+id = 75
+name = "Tiếng Hót Lạ"
+description = "Họa Mi Đào trên núi hót những tiếng lạ rồi lao vào người qua đường. Già Làng nghi có sức mạnh tà ác đang lan khắp Mẫu Sơn."
+giver = 175
+requires = { quest = 74 }
+steps = [
+  { kind = "level", level = 172, text = "Đạt cấp độ 172" },
+  { kind = "kill", mob = 295, count = 20, text = "Tiêu diệt Họa Mi Đào" },
+  { kind = "talk", npc = 175, text = "Báo cáo với Già Làng Nông Thạch", say = "Tiếng hót lạ đã tắt.\nThợ săn trong làng thấy một kẻ tóc đỏ đi về phía núi cao." },
+]
+reward = { exp = 12530, xu = 5160 }
+
+[[quest]]
+id = 76
+name = "Đàn Khỉ Đá"
+description = "Đàn Khỉ Đá và Rắn Lục Sương chặn mọi lối lên núi. Thợ Săn A Sương đang bị chúng vây trên sườn núi."
+giver = 175
+requires = { quest = 75 }
+steps = [
+  { kind = "level", level = 175, text = "Đạt cấp độ 175" },
+  { kind = "kill", mob = 296, count = 20, text = "Tiêu diệt Khỉ Đá Mẫu Sơn" },
+  { kind = "kill", mob = 297, count = 20, text = "Tiêu diệt Rắn Lục Sương" },
+  { kind = "talk", npc = 176, text = "Nói chuyện với Thợ Săn A Sương", say = "Đa tạ ngươi giải vây!\nKẻ tóc đỏ ngươi tìm mang theo một chiếc ấn vàng sáng rực.\nTa biết lối mòn lên núi, nhưng thú dữ đang chặn đường." },
+  { kind = "talk", npc = 175, text = "Báo cáo với Già Làng Nông Thạch", say = "A Sương sẽ dẫn đường cho ngươi.\nHãy dọn lối mòn của thợ săn." },
+]
+reward = { exp = 12710, xu = 5220 }
+
+[[quest]]
+id = 77
+name = "Lối Mòn Thợ Săn"
+description = "Lối mòn của thợ săn là đường nhanh nhất lên đỉnh Mẫu Sơn, nhưng Sơn Dương Mù Sương và Heo Rừng Hồi đã chiếm cả lối đi."
+giver = 175
+requires = { quest = 76 }
+steps = [
+  { kind = "level", level = 178, text = "Đạt cấp độ 178" },
+  { kind = "kill", mob = 298, count = 20, text = "Tiêu diệt Sơn Dương Mù Sương" },
+  { kind = "kill", mob = 299, count = 20, text = "Tiêu diệt Heo Rừng Hồi" },
+  { kind = "talk", npc = 175, text = "Báo cáo với Già Làng Nông Thạch", say = "Lối mòn đã thông.\nA Sương báo dưới chân núi phía đông có trại tàn quân của Vệ Xích." },
+]
+reward = { exp = 12890, xu = 5280 }
+
+[[quest]]
+id = 78
+name = "Trại Tàn Quân"
+description = "Tàn binh của Vệ Xích lập trại dưới chân núi, do Phó Tướng Hắc Sơn cầm đầu. Phá được trại này, Vệ Xích mất chỗ dựa cuối cùng."
+giver = 175
+requires = { quest = 77 }
+steps = [
+  { kind = "level", level = 181, text = "Đạt cấp độ 181" },
+  { kind = "duel", npc = 178, mob = 308, count = 3, text = "Đánh bại Tàn Binh Vệ Xích" },
+  { kind = "duel", npc = 177, mob = 309, text = "Đánh bại Phó Tướng Hắc Sơn", say = "Ta thua rồi...\nChủ tướng không còn là người nữa, Thiên Ấn đã biến ngài thành ma.\nNgài đang ở trên đỉnh Mẫu Sơn." },
+  { kind = "talk", npc = 175, text = "Báo cáo với Già Làng Nông Thạch", say = "Vệ Xích đã hóa ma trên đỉnh núi.\nBáo Gấm canh đường lên đỉnh, hãy cẩn thận." },
+]
+reward = { exp = 13070, xu = 5340 }
+
+[[quest]]
+id = 79
+name = "Báo Gấm Canh Núi"
+description = "Báo Gấm Mẫu Sơn nhiễm khí đen của Thiên Ấn, canh giữ con đường lên đỉnh núi."
+giver = 175
+requires = { quest = 78 }
+steps = [
+  { kind = "level", level = 185, text = "Đạt cấp độ 185" },
+  { kind = "kill", mob = 300, count = 20, text = "Tiêu diệt Báo Gấm Mẫu Sơn" },
+  { kind = "talk", npc = 175, text = "Báo cáo với Già Làng Nông Thạch", say = "Đường lên đỉnh đã mở.\nKhi đủ sức, hãy lên đỉnh Mẫu Sơn kết thúc chuyện này." },
+]
+reward = { exp = 13250, xu = 5400 }
+
+[[quest]]
+id = 80
+name = "Đỉnh Mẫu Sơn"
+description = "Trên đỉnh Mẫu Sơn, Vệ Xích đã hóa ma nhờ sức mạnh Thiên Ấn. Hãy đánh bại hắn và mang Thiên Ấn trả về Thiên Môn."
+giver = 175
+requires = { quest = 79 }
+steps = [
+  { kind = "level", level = 190, text = "Đạt cấp độ 190" },
+  { kind = "kill", mob = 301, count = 20, text = "Tiêu diệt Gấu Ngựa Mẫu Sơn" },
+  { kind = "kill", mob = 310, count = 1, text = "Đánh bại Vệ Xích Hóa Ma" },
+  { kind = "talk", npc = 175, text = "Báo cáo với Già Làng Nông Thạch", say = "Sương độc đã tan, Mẫu Sơn yên bình trở lại.\nDân làng đời đời nhớ ơn ngươi.\nHãy mang Thiên Ấn về cho Tiên Ông." },
+  { kind = "talk", npc = 171, text = "Mang Thiên Ấn về cho Bạch Vân Tiên Ông", say = "Thiên Ấn đã về lại Thiên Môn.\nNgươi là người trần đầu tiên được Thiên Môn ghi công.\nHãy về báo tin cho Lê Viễn." },
+  { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn", say = "Vệ Xích đã bị diệt, Thiên Ấn đã về chỗ cũ.\nTừ Thanh Khê tới Mẫu Sơn, thiên hạ cuối cùng đã thái bình.\nNgươi là anh hùng của Long Uyên." },
+]
+reward = { exp = 30890, xu = 12560 }
+
+# ---- Chuỗi Thiên Môn – Mẫu Sơn: hết ----
+
 # ---- Bản đồ thế giới, khoá bản đồ, cổng đặc biệt (viết tay; docs/app/map-travel.md, docs/rules/movement.md#khoá-bản-đồ) ----
 # Như s2c/11 "M99" của game gốc: mỗi bản đồ một dòng, dòng = mã bản đồ − 1 (M1 dòng 0 … M25 dòng 24); client vẽ 17 dòng đầu.
 # level: cấp yêu cầu, hiện trên Bản đồ thế giới (s2c/11 "M99"), cũng là min_level của mọi cổng vào bản đồ (server bắt bằng nhau).
@@ -11921,7 +12408,8 @@ reward = { exp = 10190, xu = 4380 }
 #   M9 (55), M10 (19) theo luật thì cũng khoá, nhưng chưa lần đo nào thấy lời nhiệm vụ ở đó (cấp chặn trước, hay nhân vật đã
 #   qua mốc): để trống, có số đo thì thêm quest.
 # closed: chưa mở (M16 Thiên Môn, M17 Mẫu Sơn: cấp 10000 trong s2c/1274, s2c/11 "M99" ghi khoá và cấp 0): "Khu vực này hiện
-#   tại chưa mở". Bản làm lại đã vẽ và mở M16 (cấp 150) và M17 (cấp 170).
+#   tại chưa mở". Bản làm lại đã vẽ và mở M16 (cấp 150, nhiệm vụ 67) và M17 (cấp 170, nhiệm vụ 74): mốc theo cùng luật,
+#   nhiệm vụ có bước "Đến …" đầu tiên tới bản đồ (chuỗi 63–80 của project).
 # Chỗ đến khi vào bằng Bản đồ thế giới: game gốc gửi s2c/11 (100, 32) (góc trên-trái khung 25 × 48) cho mọi bản đồ (22 bản đồ,
 # MT1 03/12 và HB1 02/12), tức chân (108, 64); server thả xuống mặt đứng đầu tiên bên dưới như khi qua cổng.
 [world_map]
@@ -11998,12 +12486,14 @@ map = 15    # Cổng Luyện Ngục
 level = 30
 
 [[world_map.region]]
-map = 16    # Thiên Môn; game gốc chưa mở, bản làm lại mở cấp 150 (người dùng 05/12)
+map = 16    # Thiên Môn; game gốc chưa mở, bản làm lại mở cấp 150 (người dùng 05/12); mốc nhiệm vụ 67 "Cổng Trời" (project đặt)
 level = 150
+quest = 67
 
 [[world_map.region]]
-map = 17    # Mẫu Sơn; game gốc chưa mở, bản làm lại mở cấp 170 (người dùng 05/12)
+map = 17    # Mẫu Sơn; game gốc chưa mở, bản làm lại mở cấp 170 (người dùng 05/12); mốc nhiệm vụ 74 "Sương Mù Mẫu Sơn" (project đặt)
 level = 170
+quest = 74
 
 [[world_map.region]]
 map = 18    # Luyện Ngục 1

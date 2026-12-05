@@ -105,6 +105,24 @@ for (const n of npcs.values()) {
   if (m) Object.assign(n, m, { measured: true });
 }
 
+// NPC của bản làm lại, không có trong gói s2c/11 nào của game gốc: chuỗi nhiệm vụ 63–80 ở M16 Thiên Môn, M17 Mẫu Sơn
+// (game-server/data/world.toml, docs/remake/map-art.md#npc-và-chuỗi-nhiệm-vụ-6380). Hình TẠM: mượn tấm NPC gốc hợp vai
+// (ông lão, tướng, lính, cô gái nón), art riêng vẽ xong thì đổi `sheet` (chân dung = sheet + 1). `text` = `text` của
+// world.toml (lời chào khi không có việc nhiệm vụ).
+const REMAKE_NPCS = [
+  { id: 171, name: 'Bạch Vân Tiên Ông', sheet: 110020, text: 'Thiên Môn ở trên tầng mây, người trần hiếm khi lên được tới đây.' },
+  { id: 172, name: 'Thủ Môn Đại Tướng Mạc Uy', sheet: 110250, text: 'Cổng Thiên Môn do ta trấn giữ, không ai qua được nếu ta không cho phép.' },
+  { id: 173, name: 'Thiên Tướng Hàn Quang', sheet: 110260, text: 'Thiên binh Thiên Môn chỉ tin người có thực lực.' },
+  { id: 174, name: 'Lính Thiên Môn', sheet: 110110, text: 'Ngươi là ai? Sao lên được tới Thiên Môn?' },
+  { id: 175, name: 'Già Làng Nông Thạch', sheet: 110320, text: 'Mẫu Sơn quanh năm mù sương, đi đường núi phải cẩn thận.' },
+  { id: 176, name: 'Thợ Săn A Sương', sheet: 110310, text: 'Rừng Mẫu Sơn ta thuộc từng lối mòn.' },
+  { id: 177, name: 'Phó Tướng Hắc Sơn', sheet: 110170, text: 'Kẻ nào dám tới trại của chủ tướng Vệ Xích?' },
+  { id: 178, name: 'Tàn Binh Vệ Xích', sheet: 110110, text: 'Lui ra! Đây là trại của chủ tướng Vệ Xích.' },
+];
+for (const n of REMAKE_NPCS)
+  if (!npcs.has(n.id))
+    npcs.set(n.id, { id: n.id, name: n.name, sheet: n.sheet, portrait: n.sheet + 1, text: n.text, options: ['OK'], measured: false });
+
 const atlas = JSON.parse(readFileSync(join(root, 'data/maps.json'), 'utf8')) as {
   maps: Record<string, { mobs?: { name: string; level: number; sprite?: number; ids: Record<string, string[]> }[];
     bosses?: { name: string; level: number; sprite?: number; tile?: { zone: number; at: [number, number] } }[] }>;

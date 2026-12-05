@@ -17,8 +17,8 @@ fn the_bundled_data_is_valid() {
     );
     assert_eq!(
         cat.quests.iter().map(|q| q.id).collect::<Vec<_>>(),
-        (1..=62).collect::<Vec<_>>(),
-        "1 là Nhiệm vụ tân thủ"
+        (1..=80).collect::<Vec<_>>(),
+        "1 là Nhiệm vụ tân thủ; 63–80 chuỗi Thiên Môn – Mẫu Sơn của project"
     );
     assert!(cat.inside(cat.start.map, cat.start.x, cat.start.y));
     assert!(cat.spawns.iter().all(|s| cat.inside(s.map, s.x, s.y)));
@@ -510,7 +510,9 @@ fn world_map_and_portal_kinds_are_checked() {
             (11, 33),
             (12, 38),
             (13, 29),
-            (14, 42)
+            (14, 42),
+            (16, 67), // M16 Thiên Môn, M17 Mẫu Sơn: mốc của chuỗi 63–80 (project đặt)
+            (17, 74)
         ]
     );
 

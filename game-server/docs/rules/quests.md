@@ -8,8 +8,9 @@ Nhãn: **[Đo]** số đo trên game gốc, **[Suy luận]**, **[Đoán]**; "pro
 
 ## Dữ liệu
 
-Bộ hiện có là **Nhiệm vụ tân thủ (1)** và **nhiệm vụ chính 2–62** (Trở Về Thanh Khê … Công Thành Cổ Phong):
-2–50, 59–62 của game gốc, 51–58 có phần điền (dưới), dựng lại từ dữ liệu đã ghi:
+Bộ hiện có là **Nhiệm vụ tân thủ (1)**, **nhiệm vụ chính 2–62** (Trở Về Thanh Khê … Công Thành Cổ Phong) và
+**chuỗi 63–80 Thiên Môn – Mẫu Sơn** của project ([dưới](#chuỗi-thiên-môn--mẫu-sơn-6380)). 2–50, 59–62 của game gốc,
+51–58 có phần điền (dưới), dựng lại từ dữ liệu đã ghi:
 
 - `tools/quests-from-logs.py` đọc mọi gói `s2c/39` trong `captures/` và `test/fixtures*.ts` (tên, mô tả, các bước với
   tham số, số cần, NPC), cùng nhật ký của app trong `cllt.db` (lời NPC từng bước, số con, mã NPC, phần thưởng), rồi ghi
@@ -34,6 +35,74 @@ Bộ hiện có là **Nhiệm vụ tân thủ (1)** và **nhiệm vụ chính 2�
   15: ra cấp 24 đúng như tài liệu.
 - Lời NPC sau mỗi bước (`say`) là lời game gốc (`s2c/34`) [Đo]: lời của NPC trong bước (nói chuyện, đưa đồ, tỷ thí),
   không thì của người giao nhiệm vụ.
+
+## Chuỗi Thiên Môn – Mẫu Sơn (63–80)
+
+Project đặt (người dùng duyệt 05/12): game gốc dừng ở nhiệm vụ 62 (Vệ Xích chưa bị hạ) và chưa mở M16, M17. Cốt truyện:
+Vệ Xích thua ở Cổ Phong, trốn lên **Thiên Môn** (M16, cấp 150), cướp **Thiên Ấn** rồi trốn vào **Mẫu Sơn** (M17, cấp 170).
+Dữ liệu ở khối "Chuỗi Thiên Môn – Mẫu Sơn" của `world.toml`, viết tay ngoài vùng sinh của `tools/world-from-data.py`.
+
+- Khuôn như 53–62: bước "Đạt cấp độ N" đầu, mỗi loại quái 20 con, bước cuối nói chuyện với người giao (trừ 67, 74: kết ở
+  NPC đầu tiên của bản đồ mới). Thưởng nối từ 62 (10.190 EXP, 4.380 Xu khóa): mỗi nhiệm vụ +180 EXP, +60 Xu khóa; nhiệm vụ
+  hạ boss 65, 73, 80 ×2,3 (như 54, 59). Không có đồ thưởng.
+- 67 và 74 là mốc nhiệm vụ của M16, M17 trên Bản đồ thế giới (`quest` của `[world_map]`, cùng luật "nhiệm vụ có bước Đến
+  đầu tiên", [movement.md](movement.md#khoá-bản-đồ)).
+- Cổng thật (project đặt 05/12, `[[portal]]` trong cùng khối): Cổ Phong ↔ Thiên Môn ↔ Mẫu Sơn. Cổng khoá theo dòng Bản đồ
+  thế giới của bản đồ đến (cấp + nhiệm vụ 67/74), chưa đủ thì server từ chối bằng câu gốc "Bạn cần hoàn thành nhiệm vụ
+  trước khi tới đây" / "cần cấp …". Các cổng kind `map` nên MapGraph (s2c/30) có cạnh M3→M16, M16→M17 và chiều về: tìm
+  đường nhiệm vụ tới đích ở M16, M17 từ mọi bản đồ (đủ cấp).
+
+| Cổng | Ở | Chỗ (x, y) | Hình | Tới | Chỗ tới | Cấp |
+|---|---|---|---|---|---|---|
+| 102503 Thiên Môn | M3 Cổ Phong | 4768, 432 (mép phải, tường thành phía đông nơi Vệ Xích bay đi) | biển | M16 | 176, 832 (cạnh Tiên Ông) | 150 |
+| 101016 Cổ Phong | M16 Thiên Môn | 96, 800 (giữa biển Bản đồ và Tiên Ông) | vòng xoáy | M3 | 4704, 448 | 130 |
+| 102616 Mẫu Sơn | M16 Thiên Môn | 4288, 160 (dưới vòm Cổng Thiên Môn, cạnh Mạc Uy) | vòng xoáy | M17 | 144, 832 (cạnh Già Làng) | 170 |
+| 102517 Thiên Môn | M17 Mẫu Sơn | 96, 800 (giữa biển Bản đồ và Già Làng) | vòng xoáy | M16 | 4336, 192 | 150 |
+
+Mã cổng = mã gốc × 100 + bản đồ (biển gốc 1010–1024; mới 1025 → Thiên Môn, 1026 → Mẫu Sơn). Test: core
+`the_new_gates_to_thien_mon_and_mau_son_are_quest_locked`, `new_portals_stand_on_ground`.
+
+| # | Cấp | Tên | Người giao | Các bước (sau bước cấp) | Thưởng EXP / Xu khóa |
+|---|---|---|---|---|---|
+| 63 | 137 | Tàn Quân Hỏa Linh | Lê Viễn (162) | Hỏa Linh Chiến Binh ×20, Độc Xà ×20 → Lê Viễn | 10.370 / 4.440 |
+| 64 | 140 | Nội Thành Cổ Phong | Lê Viễn | tỷ thí Lính Cổ Phong (NPC 140, quái 304) ×3, Tướng Vệ Khôi (159, 305) → Lê Viễn | 10.550 / 4.500 |
+| 65 | 143 | Quyết Chiến Vệ Xích | Lê Viễn | hạ Vệ Xích (276) → Vệ Xích (NPC 119, bị thương, bay lên mây) → Lê Viễn | 24.680 / 10.490 |
+| 66 | 146 | Dấu Vết Trên Mây | Lê Viễn | Tướng Quân Chống Đối (160, kể về Thiên Môn, Thiên Ấn) → Độc Xà ×20 → Lê Viễn | 10.910 / 4.620 |
+| 67 | 150 | Cổng Trời | Lê Viễn | đến Thiên Môn (M16) → Bạch Vân Tiên Ông (171) | 11.090 / 4.680 |
+| 68 | 152 | Hạc Trắng Lạc Lối | Tiên Ông (171) | Tiên Hạc ×20 → Tiên Ông | 11.270 / 4.740 |
+| 69 | 155 | Vườn Đào Bị Phá | Tiên Ông | Đào Tiên Tinh ×20, Thiên Đăng Yêu ×20 → Tiên Ông | 11.450 / 4.800 |
+| 70 | 158 | Thử Thách Thiên Binh | Tiên Ông | tỷ thí Lính Thiên Môn (174, 306) ×3, Thiên Tướng Hàn Quang (173, 307) → Tiên Ông | 11.630 / 4.860 |
+| 71 | 161 | Kho Ngọc Thiên Đình | Tiên Ông | Ngọc Thố Thiên Tướng ×20, Hồ Tiên Kiếm ×20 → Tiên Ông | 11.810 / 4.920 |
+| 72 | 164 | Lửa Kỳ Lân | Tiên Ông | Kỳ Lân Lửa ×20 → Tiên Ông (Thiên Ấn bị cướp, Vệ Xích trốn xuống Mẫu Sơn) | 11.990 / 4.980 |
+| 73 | 167 | Ngọc Sư Trấn Cổng | Tiên Ông | Ngọc Sư Gác Cổng ×3 → Thủ Môn Đại Tướng Mạc Uy (172, mở đường xuống Mẫu Sơn) → Tiên Ông | 27.990 / 11.590 |
+| 74 | 170 | Sương Mù Mẫu Sơn | Tiên Ông | đến Mẫu Sơn (M17) → Già Làng Nông Thạch (175) | 12.350 / 5.100 |
+| 75 | 172 | Tiếng Hót Lạ | Già Làng (175) | Họa Mi Đào ×20 → Già Làng | 12.530 / 5.160 |
+| 76 | 175 | Đàn Khỉ Đá | Già Làng | Khỉ Đá Mẫu Sơn ×20, Rắn Lục Sương ×20 → Thợ Săn A Sương (176) → Già Làng | 12.710 / 5.220 |
+| 77 | 178 | Lối Mòn Thợ Săn | Già Làng | Sơn Dương Mù Sương ×20, Heo Rừng Hồi ×20 → Già Làng | 12.890 / 5.280 |
+| 78 | 181 | Trại Tàn Quân | Già Làng | tỷ thí Tàn Binh Vệ Xích (178, 308) ×3, Phó Tướng Hắc Sơn (177, 309) → Già Làng | 13.070 / 5.340 |
+| 79 | 185 | Báo Gấm Canh Núi | Già Làng | Báo Gấm Mẫu Sơn ×20 → Già Làng | 13.250 / 5.400 |
+| 80 | 190 | Đỉnh Mẫu Sơn | Già Làng | Gấu Ngựa Mẫu Sơn ×20, hạ Vệ Xích Hóa Ma (310) → Già Làng → mang Thiên Ấn về Tiên Ông → Lê Viễn (lời kết) | 30.890 / 12.560 |
+
+Quái tỷ thí mới (không có `[[spawn]]`, hình lính 100660 / tướng 101060 như tỷ thí gốc): chỉ số = quái thường cùng cấp của
+`design/mob-art/wire.py` (máu 4400 + 14·(cấp − 150), đánh 850 + 6·(cấp − 150), thủ 75 + (cấp − 150)/4) nhân tỉ lệ của Lính
+Lam Lĩnh 120 (máu ×0,90, đánh ×1,45) và Tướng Quân Lam Lĩnh 121 (máu ×0,905, đánh ×1,48).
+
+| Quái | Cấp | Hệ | Máu | Tấn công | P.Thủ |
+|---|---|---|---|---|---|
+| 304 Lính Cổ Phong | 140 | Lôi | 3.834 | 1.146 | 71 |
+| 305 Tướng Vệ Khôi | 141 | Lôi | 3.868 | 1.178 | 72 |
+| 306 Lính Thiên Môn | 158 | Thủy | 4.061 | 1.302 | 76 |
+| 307 Thiên Tướng Hàn Quang | 159 | Thủy | 4.096 | 1.338 | 76 |
+| 308 Tàn Binh Vệ Xích | 181 | Lôi | 4.351 | 1.502 | 82 |
+| 309 Phó Tướng Hắc Sơn | 182 | Lôi | 4.387 | 1.542 | 82 |
+| 310 Vệ Xích Hóa Ma (boss) | 190 | Lôi | 256.000 | 2.580 | 41 |
+
+Vệ Xích Hóa Ma: đường boss gốc (Tướng Nham Hổ 95 … Vệ Xích 150) khớp thẳng theo cấp, tính từ Vệ Xích lên cấp 190; một chỗ
+(spawn 696) trên đỉnh M17 (cửa ải giữa map, x 2144, y 160, trên làn quái cột 60–68), hồi 60 s, boss bản đồ máu chung như Vệ
+Xích 620. Hình tạm 101050 (Vệ Xích gốc) tới khi art riêng (102140, `design/mob-art/ai/m17.py`) gắn vào.
+
+**Cần xem:** Hỏa Linh Chiến Binh (cấp 205) và Độc Xà (209) của 63, 66 cao hơn nhiều so với cấp nhiệm vụ (137, 146): giữ như bảng
+người dùng duyệt, chưa thử nhân vật cấp đó đánh được không.
 
 ## Nhiệm vụ tân thủ
 

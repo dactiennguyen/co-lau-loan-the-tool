@@ -606,6 +606,94 @@
     "Đóng"
    ],
    "measured": true
+  },
+  {
+   "id": 171,
+   "name": "Bạch Vân Tiên Ông",
+   "sheet": 110020,
+   "portrait": 110021,
+   "text": "Thiên Môn ở trên tầng mây, người trần hiếm khi lên được tới đây.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 172,
+   "name": "Thủ Môn Đại Tướng Mạc Uy",
+   "sheet": 110250,
+   "portrait": 110251,
+   "text": "Cổng Thiên Môn do ta trấn giữ, không ai qua được nếu ta không cho phép.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 173,
+   "name": "Thiên Tướng Hàn Quang",
+   "sheet": 110260,
+   "portrait": 110261,
+   "text": "Thiên binh Thiên Môn chỉ tin người có thực lực.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 174,
+   "name": "Lính Thiên Môn",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Ngươi là ai? Sao lên được tới Thiên Môn?",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 175,
+   "name": "Già Làng Nông Thạch",
+   "sheet": 110320,
+   "portrait": 110321,
+   "text": "Mẫu Sơn quanh năm mù sương, đi đường núi phải cẩn thận.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 176,
+   "name": "Thợ Săn A Sương",
+   "sheet": 110310,
+   "portrait": 110311,
+   "text": "Rừng Mẫu Sơn ta thuộc từng lối mòn.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 177,
+   "name": "Phó Tướng Hắc Sơn",
+   "sheet": 110170,
+   "portrait": 110171,
+   "text": "Kẻ nào dám tới trại của chủ tướng Vệ Xích?",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 178,
+   "name": "Tàn Binh Vệ Xích",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Lui ra! Đây là trại của chủ tướng Vệ Xích.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
   }
  ],
  "maps": [

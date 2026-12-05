@@ -165,6 +165,55 @@ fn quest_60_opens_ko_phong_and_its_first_step_is_done_on_arrival() {
     assert!(q.step >= 1, "bước \"Đến vùng đất Cổ Phong\" xong khi vào");
 }
 
+/// Cổng thật của chuỗi 63–80 (bản làm lại): Cổ Phong → Thiên Môn khoá tới khi nhận nhiệm vụ 67, Thiên Môn → Mẫu Sơn tới
+/// khi nhận 74, như dòng Bản đồ thế giới của bản đồ đến; cấp kiểm trước. Cổng về thì mở.
+#[test]
+fn the_new_gates_to_thien_mon_and_mau_son_are_quest_locked() {
+    let cat = Catalog::builtin();
+    let go = |p: &mut Player, id: u32| {
+        at_portal(&cat, p, id);
+        use_portal(&cat, p, id, &mut Outcome::default())
+    };
+    let thien_mon = portal_id(1025, 3);
+    let mau_son = portal_id(1026, 16);
+    assert_eq!(
+        go(&mut hero(149, 67, 3), thien_mon),
+        Err(TravelError::Level {
+            level: 150,
+            map: "Thiên Môn".into()
+        }
+        .into())
+    );
+    assert_eq!(
+        go(&mut hero(150, 66, 3), thien_mon),
+        Err(TravelError::Quest.into())
+    );
+    let mut p = hero(150, 67, 3);
+    assert_eq!(go(&mut p, thien_mon), Ok(Passage::Moved));
+    assert_eq!(
+        (p.character.map, p.character.x, p.character.y),
+        (16, 176, 832)
+    );
+    assert_eq!(go(&mut p, portal_id(1010, 16)), Ok(Passage::Moved));
+    assert_eq!(p.character.map, 3);
+
+    assert_eq!(
+        go(&mut hero(170, 73, 16), mau_son),
+        Err(TravelError::Quest.into())
+    );
+    let mut p = hero(170, 74, 16);
+    assert_eq!(go(&mut p, mau_son), Ok(Passage::Moved));
+    assert_eq!(
+        (p.character.map, p.character.x, p.character.y),
+        (17, 144, 832)
+    );
+    assert_eq!(go(&mut p, portal_id(1025, 17)), Ok(Passage::Moved));
+    assert_eq!(
+        (p.character.map, p.character.x, p.character.y),
+        (16, 4336, 192)
+    );
+}
+
 #[test]
 fn closed_regions_blocked_exits_and_world_map_signs() {
     let cat = Catalog::builtin();
@@ -187,13 +236,26 @@ fn closed_regions_blocked_exits_and_world_map_signs() {
         }
         .into())
     );
-    let mut high = hero(150, 62, 1);
+    // Đủ cấp mà chưa nhận nhiệm vụ mốc (67 "Cổng Trời", 74 "Sương Mù Mẫu Sơn" của chuỗi 63–80): khoá theo nhiệm vụ.
+    let mut early = hero(170, 66, 1);
+    for row in [15, 16] {
+        assert_eq!(
+            enter_region(&cat, &mut early, row, &mut Outcome::default()),
+            Err(TravelError::Quest.into())
+        );
+    }
+    let mut high = hero(150, 67, 1);
     assert_eq!(
         enter_region(&cat, &mut high, 15, &mut Outcome::default()),
         Ok(())
     );
     assert_eq!(high.character.map, 16);
-    let mut top = hero(170, 62, 1);
+    let mut top = hero(170, 73, 1);
+    assert_eq!(
+        enter_region(&cat, &mut top, 16, &mut Outcome::default()),
+        Err(TravelError::Quest.into())
+    );
+    let mut top = hero(170, 74, 1);
     assert_eq!(
         enter_region(&cat, &mut top, 16, &mut Outcome::default()),
         Ok(())

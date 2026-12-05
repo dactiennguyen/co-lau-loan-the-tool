@@ -293,3 +293,32 @@ Map mới làm lại thì chạy lại `m16_ai.py` rồi chép `out/18.png`, `ou
 
 M17 đã vẽ xong (05/12), chưa nối vào game: chờ người dùng xem; nối thì làm như M16 (tileset 19, nền 10059 / 10060,
 guid trong mirror) và chọn cấp mở.
+
+### NPC và chuỗi nhiệm vụ 63–80
+
+05/12: 8 NPC đặt tay trên M16, M17 cho chuỗi nhiệm vụ Thiên Môn – Mẫu Sơn (danh sách nhiệm vụ, quái tỷ thí, boss:
+[quests.md](../../game-server/docs/rules/quests.md#chuỗi-thiên-môn--mẫu-sơn-6380)). Chỗ (x, y) của `world.toml` là góc
+trên-trái ô; chân (x + 16, y + 32) đứng trên mặt Ground, không trên làn quái (test Rust `npcs_of_the_new_maps_stand_on_ground`).
+Vẽ lại lưới thì chạy test đó và dời NPC nếu hỏng. Hình trên map và chân dung là tấm NPC gốc mượn tạm (`REMAKE_NPCS` của
+`src/cli/export-map-entities.ts`, rồi `npm run export:entities`): vẽ art riêng xong thì đổi số tấm ở đó.
+
+| Mã | NPC | Map | Ô (cột, hàng mặt đất) | x, y | Chỗ | Tấm tạm |
+|---|---|---|---|---|---|---|
+| 171 | Bạch Vân Tiên Ông (giao 68–74) | M16 | 6, 26 | 192, 800 | trước Chính điện, cạnh biển "Bản đồ" (vào bằng Bản đồ thế giới rơi xuống đây) | 110020 (ông lão, như Hương Lão) |
+| 172 | Thủ Môn Đại Tướng Mạc Uy | M16 | 127, 6 | 4064, 160 | đảo mây trên cùng, bên trái Cổng Thiên Môn, giữa hai làn Ngọc Sư | 110250 (tướng già giáp bạc) |
+| 173 | Thiên Tướng Hàn Quang (tỷ thí) | M16 | 73, 25 | 2336, 768 | thao trường cạnh Lầu Nguyệt | 110260 (tướng giáp xanh) |
+| 174 | Lính Thiên Môn (tỷ thí ×3) | M16 | 69, 25 | 2208, 768 | như trên | 110110 (lính) |
+| 175 | Già Làng Nông Thạch (giao 75–80) | M17 | 5, 26 | 160, 800 | trước nhà gỗ, cạnh biển "Bản đồ" (chỗ vào bằng Bản đồ thế giới) | 110320 (ông lão, như Trưởng Làng) |
+| 176 | Thợ Săn A Sương | M17 | 64, 19 | 2048, 576 | cao nguyên giữa map, giữa hai làn quái | 110310 (cô gái nón) |
+| 177 | Phó Tướng Hắc Sơn (tỷ thí) | M17 | 145, 23 | 4640, 704 | trại tàn quân, góc dưới bên phải | 110170 (tướng râu) |
+| 178 | Tàn Binh Vệ Xích (tỷ thí ×3) | M17 | 141, 23 | 4512, 704 | như trên | 110110 (lính) |
+
+Boss Vệ Xích Hóa Ma (quái 310, spawn 696): ô (67, 4), x 2144, y 160, trên làn quái cột 60–68 dưới Cửa ải Mẫu Sơn (đỉnh giữa
+map), như Vệ Xích đứng trên làn quái của M3. M16 vào bằng Bản đồ thế giới thì đáp trên đảo nhỏ hàng 7 (cột 2–6) rồi đi ra mép
+là rơi xuống mặt đất hàng 26 chỗ Tiên Ông; M17 đáp thẳng xuống mặt đất hàng 26 cạnh Già Làng.
+
+Cổng thật (bảng ở [quests.md](../../game-server/docs/rules/quests.md#chuỗi-thiên-môn--mẫu-sơn-6380)): biển 102503 ở mép
+phải M3 (cột 149, hàng mặt đất 14, tường thành phía đông Vệ Xích); vòng xoáy 101016 ở M16 ô (3, 26) và 102517 ở M17 ô
+(3, 26), giữa biển "Bản đồ" và NPC đầu; vòng xoáy 102616 ở M16 ô (134, 6) dưới vòm Cổng Thiên Môn (cột 129–136), Mạc Uy
+cột 127. Vòng xoáy đứng như NPC (chân (x + 16, y + 32) trên Ground, ngoài làn quái), biển ở mép với y = hàng · 32 − 16
+(test `new_portals_stand_on_ground`). Vẽ lại lưới thì chạy test đó và dời cổng nếu hỏng.

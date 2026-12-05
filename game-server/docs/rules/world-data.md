@@ -28,13 +28,18 @@ Bộ hiện có là **thế giới thật của game gốc**:
 - 627 chỗ quái (6 của boss lang thang Hổ Tinh, Tam Đầu Ma Cẩu, [boss.md](boss.md#boss-lang-thang)), ô sinh theo `s2c/43` của server gốc; 15 boss bản đồ với các ô đã thấy (`spots`).
 - Boss thế giới Bạch Hổ Thống Lĩnh ở Hang Bạch Hổ, ô (17, 10), 21:00 mỗi ngày, mở 60 phút ([boss.md](boss.md)). Máu chung
   5,4 triệu là ước lượng từ bảng công trạng phiên 21/11 (game gốc giấu máu thật) [Đoán]; Tấn công ước theo cấp.
-- Nhiệm vụ chính 2–50 ([quests.md](quests.md)).
+- Nhiệm vụ chính 2–62 của game gốc, và chuỗi 63–80 Thiên Môn – Mẫu Sơn của project
+  ([quests.md](quests.md#chuỗi-thiên-môn--mẫu-sơn-6380)).
+- Viết tay ngoài vùng sinh (05/12), khối "Chuỗi Thiên Môn – Mẫu Sơn" ngay sau dòng hết vùng: NPC 171–178 ở M16, M17, quái
+  tỷ thí 304–309, boss Vệ Xích Hóa Ma 310 (chỗ 696 trên đỉnh M17, boss bản đồ máu chung như Vệ Xích 620), cổng thật 102503, 101016, 102616, 102517 (M3 ↔ M16 ↔ M17), nhiệm vụ
+  63–80.
+  Chạy lại `tools/world-from-data.py` không đụng tới khối này.
 - M22, M23 (Luyện Ngục 5, 6) không có quái, như cả hai lần vào game gốc (22/11 05:03, 02/12 11:24); cổng ra 21, 22 bị
   chặn như game gốc (`kind = "closed"`, "Không thể chuyển khu vực"): tới và rời bằng Bản đồ thế giới. M24 có cổng 23 ↔ 1006
   của M15.
 - Bản đồ thế giới (`[world_map]`, viết tay sau vùng sinh): 25 dòng, cấp như `s2c/1274`, khoá theo nhiệm vụ cho M3, M4, M6,
-  M7, M8, M11–M14, M16 và M17 chưa mở; 13 biển mở Bản đồ thế giới (11 biển "Bản đồ", "Trở Về" và "Sơn Vi" của M15). Luật:
-  [movement.md](movement.md#khoá-bản-đồ).
+  M7, M8, M11–M14 và M16 (nhiệm vụ 67), M17 (nhiệm vụ 74) của bản làm lại; 15 biển mở Bản đồ thế giới (13 biển "Bản
+  đồ", gồm biển 1616, 1717 của M16, M17, "Trở Về" và "Sơn Vi" của M15). Luật: [movement.md](movement.md#khoá-bản-đồ).
 - Chưa có: NPC lính canh có nhiều chỗ đứng cùng mã thì chỉ giữ chỗ đầu.
 - Khác game gốc (sửa tay trong vùng sinh, 05/12, chủ game yêu cầu): M9 Lam Lĩnh (cấp 120) không dùng Cá Sấu 31 và Voi
   Điên 70 như `s2c/43` gốc (HB1 02/12) mà bản riêng mã 302 Cá Sấu cấp 120 và 303 Voi Điên cấp 122, cùng hình, cùng hệ; chỉ

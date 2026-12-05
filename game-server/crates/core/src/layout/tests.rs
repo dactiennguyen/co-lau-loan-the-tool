@@ -91,6 +91,75 @@ fn every_spawn_walks_a_lane_around_its_cell() {
     }
 }
 
+/// NPC của M16 Thiên Môn, M17 Mẫu Sơn (chuỗi 63–80, đặt tay): chân (x + 16, y + 32) đứng đúng trên mặt đất của lưới,
+/// không đứng trên làn quái (lớp 3 không mở). Vẽ lại map thì kiểm lại chỗ NPC trong world.toml.
+#[test]
+fn npcs_of_the_new_maps_stand_on_ground() {
+    let cat = crate::data::Catalog::builtin();
+    let all = Layouts::builtin();
+    let npcs: Vec<_> = cat
+        .npcs
+        .iter()
+        .filter(|n| matches!(n.map, 16 | 17))
+        .collect();
+    assert_eq!(npcs.len(), 8);
+    for n in npcs {
+        let l = all.get(n.map).unwrap();
+        let (fx, fy) = (n.x + 16, n.y + 32);
+        assert_eq!(
+            crate::movement::drop_to_ground(l, fx, fy - 16),
+            fy,
+            "NPC {} {}: chân ({fx}, {fy}) không trên mặt đất",
+            n.id,
+            n.name
+        );
+        assert_eq!(
+            l.mob_lane(fx, fy),
+            (fx, fx),
+            "NPC {} {}: đứng trên làn quái",
+            n.id,
+            n.name
+        );
+    }
+}
+
+/// Cổng thật Cổ Phong ↔ Thiên Môn ↔ Mẫu Sơn (đặt tay): vòng xoáy đứng như NPC (chân trên mặt đất, ngoài làn quái), biển ở
+/// mép bản đồ với chân cách mặt đất nửa ô như các biển gốc (y = hàng · 32 − 16), chỗ tới nằm đúng trên mặt đất.
+#[test]
+fn new_portals_stand_on_ground() {
+    use crate::data::PortalLook;
+    use crate::movement::drop_to_ground;
+    let cat = crate::data::Catalog::builtin();
+    let all = Layouts::builtin();
+    for id in [102503, 101016, 102616, 102517] {
+        let p = cat.portal(id).unwrap();
+        let l = all.get(p.map).unwrap();
+        let fx = p.x + 16;
+        match p.look {
+            PortalLook::Vortex => {
+                let fy = p.y + 32;
+                assert_eq!(drop_to_ground(l, fx, fy - 16), fy, "cổng {id}");
+                assert_eq!(l.mob_lane(fx, fy), (fx, fx), "cổng {id}: trên làn quái");
+            }
+            PortalLook::Sign => {
+                let fy = p.y + 16;
+                assert_eq!(drop_to_ground(l, fx, fy - 16), fy, "biển {id}");
+                let cols = l.cols as u32;
+                assert!(
+                    fx as u32 / TILE <= 1 || fx as u32 / TILE >= cols - 2,
+                    "biển {id} không ở mép"
+                );
+            }
+        }
+        let to = all.get(p.to_map).unwrap();
+        assert_eq!(
+            drop_to_ground(to, p.to_x, p.to_y - 16),
+            p.to_y,
+            "cổng {id}: chỗ tới"
+        );
+    }
+}
+
 #[test]
 fn broken_files_are_refused() {
     assert!(MapLayout::parse(b"NOPE").is_err());

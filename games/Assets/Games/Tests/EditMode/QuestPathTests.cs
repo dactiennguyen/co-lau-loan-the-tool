@@ -322,6 +322,32 @@ namespace Games.Tests
             }
         }
 
+        /// <summary>
+        /// Đồ thị cổng của server (game-server/data/world.toml, như gói MapGraph: cổng <c>kind = "map"</c>, cấp của bản đồ đến =
+        /// <c>min_level</c> của cổng): chuỗi nhiệm vụ 63–80 tới được M16 Thiên Môn, M17 Mẫu Sơn từ M3 và M25 (Lê Viễn) qua cổng thật
+        /// Cổ Phong ↔ Thiên Môn ↔ Mẫu Sơn. Không thấy world.toml (mirror không có <c>GAME_DATA</c>) thì bỏ qua.
+        /// </summary>
+        [Test]
+        public void Map_route_reaches_thien_mon_and_mau_son_on_the_server_graph()
+        {
+            WorldHints w = WorldHints.Load();
+            var edges = w.Portals.Where(p => p.ToMap > 0).Select(p => new MapEdge(p.Map, p.Id, p.ToMap)).ToList();
+            var levels = w.Portals.Where(p => p.ToMap > 0).GroupBy(p => p.ToMap).Select(g => (g.Key, g.Max(p => p.MinLevel))).ToList();
+            var graph = new MapGraph(edges, levels);
+
+            MapRouteResult fromKoPhong = MapRoute.Find(graph, 3, new[] { 16 }, 150);
+            Assert.IsNotNull(fromKoPhong.Leg);
+            Assert.AreEqual((102503u, 16, 16), (fromKoPhong.Leg.Value.Portal, fromKoPhong.Leg.Value.Next, fromKoPhong.Leg.Value.Target));
+            MapRouteResult fromLeVien = MapRoute.Find(graph, 25, new[] { 16 }, 150);
+            Assert.IsNotNull(fromLeVien.Leg, "M25 → … → M3 → M16");
+            Assert.IsNotNull(MapRoute.Find(graph, 25, new[] { 17 }, 170).Leg, "M25 → … → M16 → M17");
+            MapRouteResult down = MapRoute.Find(graph, 16, new[] { 17 }, 170);
+            Assert.AreEqual((102616u, 17), (down.Leg.Value.Portal, down.Leg.Value.Next));
+            MapRouteResult low = MapRoute.Find(graph, 3, new[] { 16 }, 149);
+            Assert.IsNull(low.Leg);
+            Assert.IsTrue(low.LevelBlocked, "Chưa đủ cấp để tới bản đồ này");
+        }
+
         [Test]
         public void Map_graph_round_trips_and_reads_the_first_matching_row()
         {

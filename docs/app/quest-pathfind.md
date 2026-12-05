@@ -429,6 +429,11 @@ Phần cần máy thật đã chép sang [measure-todo](measure-todo.md): NV14, 
      [project đặt 05/12, trước đó w > 51 trả mặt nạ 0 nên nhân vật đứng im mãi trong hộp cổng].
    - Cảnh chưa sẵn sàng chỉ chờ (không đếm 375 tick như hộp "Vào").
    - Cấp của bản đồ trong MapGraph lấy từ các vùng `world_map` không đóng của server.
+   - M16 Thiên Môn, M17 Mẫu Sơn (chuỗi nhiệm vụ 63–80 của project): có cổng thật M3 ↔ M16 ↔ M17 (102503, 101016, 102616,
+     102517; project đặt 05/12), nên MapGraph có cạnh vào và tìm đường tới đích ở M16/M17 từ mọi bản đồ (đủ cấp; khoá nhiệm vụ
+     67/74 chỉ server kiểm lúc qua cổng, như game gốc). Test: Rust `map_graph_has_the_map_portals_in_file_order_and_the_open_region_levels`,
+     `the_thien_mon_mau_son_chain_has_maps_for_every_goal`; Unity `Map_route_reaches_thien_mon_and_mau_son_on_the_server_graph`
+     (đọc world.toml, mirror cần `GAME_DATA`).
    - Quái di chuyển: hộp đích đổi theo quái nên có thể tìm lại nhiều lần (giật bước); chưa so với máy thật.
    - Nhiệm vụ 28 bước 3: loại đích chưa đối chiếu với gói thật.
    - Tự đánh với C = 1 (tự tìm quái theo nhiệm vụ) chưa nối vào bộ tìm đường mới; `AutoSeek` vẫn dùng bộ cũ.

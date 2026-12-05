@@ -45,14 +45,16 @@ Bản đồ thế giới đều kiểm như nhau, theo thứ tự này, gặp kh
 
 | Khoá | Khi nào | Lời |
 |---|---|---|
-| Chưa mở | `closed = true` (M16 Thiên Môn, M17 Mẫu Sơn) | "Khu vực này hiện tại chưa mở" |
+| Chưa mở | `closed = true` (game gốc: M16 Thiên Môn, M17 Mẫu Sơn; bản làm lại đã mở cả hai, nay không dòng nào đóng) | "Khu vực này hiện tại chưa mở" |
 | Cấp | cấp < `min_level` của cổng (đi bằng cổng) hay `level` của dòng (Bản đồ thế giới); server bắt hai số bằng nhau | "Bạn phải đạt cấp N mới vào được X", X là tên bản đồ đến |
 | Nhiệm vụ | chưa nhận nhiệm vụ chính `quest` (đang làm hay đã xong đều được) | "Bạn cần hoàn thành nhiệm vụ trước khi tới đây" |
 | Cổng bị chặn | cổng `kind = "closed"` (cổng ra Luyện Ngục 5, 6) | "Không thể chuyển khu vực" |
 
 Thứ tự cấp trước nhiệm vụ: game gốc trả lời cấp khi thiếu cả hai (S3 cấp 79 ở cổng Tam Khê, MP1 cấp 98 ở cổng Nguyệt Đàm).
 Mốc nhiệm vụ của từng bản đồ là nhiệm vụ có bước "Đến …" đầu tiên tới bản đồ đó: khớp mọi lần đo, chưa chứng minh
-([map-travel](../../../docs/app/map-travel.md#map-nào-khoá-khoá-thế-nào)); chỉ đặt cho bản đồ đã thấy lời nhiệm vụ. Test
+([map-travel](../../../docs/app/map-travel.md#map-nào-khoá-khoá-thế-nào)); chỉ đặt cho bản đồ đã thấy lời nhiệm vụ, và M16 (67),
+M17 (74) theo cùng luật với chuỗi 63–80 của project ([quests.md](quests.md#chuỗi-thiên-môn--mẫu-sơn-6380)); cổng thật vào
+M16, M17 (102503, 102616, 102517) bị khoá đúng như vậy vì khoá đi theo bản đồ đến, không theo cổng. Test
 `quest_locks_never_block_the_main_story` bắt khoá không chặn được bước nào của nhiệm vụ chính.
 
 ## Bản đồ thế giới

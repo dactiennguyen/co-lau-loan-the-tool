@@ -139,6 +139,15 @@ fn map_graph_has_the_map_portals_in_file_order_and_the_open_region_levels() {
         &[(1, 101001, 3), (1, 101301, 5), (1, 101501, 2)]
     );
     assert!(edges.contains(&(15, 100615, 24)), "vòng xoáy Hang Bạch Hổ");
+    // Cổng thật của chuỗi 63–80: Cổ Phong ↔ Thiên Môn ↔ Mẫu Sơn, để tìm đường nhiệm vụ tới được M16, M17.
+    for edge in [
+        (3, 102503, 16),
+        (16, 101016, 3),
+        (16, 102616, 17),
+        (17, 102517, 16),
+    ] {
+        assert!(edges.contains(&edge), "{edge:?}");
+    }
     // Cấp theo Bản đồ thế giới; M16 Thiên Môn, M17 Mẫu Sơn vẽ mới, mở cấp 150, 170.
     assert!(levels.contains(&(5, 40)));
     assert!(levels.contains(&(3, 130)));

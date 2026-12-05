@@ -278,6 +278,36 @@ mod tests {
         assert_eq!(step_maps(&cat, talk), [cat.npc(npc).unwrap().map]);
     }
 
+    /// Chuỗi Thiên Môn – Mẫu Sơn (63–80): mọi bước có đích đều có bản đồ; boss Vệ Xích Hóa Ma là loại 3 ở M17. M16, M17 có
+    /// cổng thật từ M3 và giữa nhau (cạnh MapGraph: packets/map/tests.rs).
+    #[test]
+    fn the_thien_mon_mau_son_chain_has_maps_for_every_goal() {
+        let cat = Catalog::builtin();
+        for id in 63..=80 {
+            for (i, s) in cat.quest(id).unwrap().steps.iter().enumerate() {
+                let (kind, _) = goal(&cat, s);
+                assert_eq!(
+                    kind == GOAL_NONE,
+                    step_maps(&cat, s).is_empty(),
+                    "nhiệm vụ {id} bước {i}"
+                );
+            }
+        }
+        assert_eq!(goal(&cat, step(&cat, 80, 2)), (GOAL_BOSS, 310));
+        assert_eq!(step_maps(&cat, step(&cat, 80, 2)), [17]);
+        assert_eq!(goal(&cat, step(&cat, 67, 1)), (GOAL_MAP, 16));
+        assert_eq!(step_maps(&cat, step(&cat, 70, 1)), [16]);
+        assert_eq!(step_maps(&cat, step(&cat, 64, 1)), [3]);
+        let into = |map: u16| {
+            cat.portals
+                .iter()
+                .filter(|p| p.kind.is_map() && p.to_map == map)
+                .map(|p| p.map)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!((into(16), into(17)), (vec![3, 17], vec![16]));
+    }
+
     #[test]
     fn quest_maps_follow_the_quest_goals_order_and_steps() {
         let cat = Catalog::sample();
