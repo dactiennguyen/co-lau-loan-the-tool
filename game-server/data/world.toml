@@ -4410,7 +4410,8 @@ hp = 4377
 attack = 1393
 defense = 64
 
-# đo 81 trận; Tấn công suy luận; mã của project; hình đo 273 trận
+# đo 81 trận; mã của project; hình đo 273 trận. Tấn công, P.Thủ do chủ game chỉnh (05/12: "nhiều máu, dame yếu, thủ yếu";
+# trước là 1962 / 2315); trận Bạch Hổ không tính chênh cấp (docs/rules/boss.md#luật). Máu chung ở [[world_boss]].
 [[mob]]
 id = 283
 name = "Bạch Hổ Thống Lĩnh"
@@ -4418,8 +4419,8 @@ level = 155
 element = 1
 sprite = 101010
 hp = 1000
-attack = 1962
-defense = 2315
+attack = 200
+defense = 100
 boss = true
 
 # đo 21 trận; mã của project; hình đo 21 trận
@@ -10134,23 +10135,6 @@ x = 512
 y = 544
 respawn_secs = 1800
 
-# Boss bản đồ máu chung (docs/rules/boss.md#boss-bản-đồ): mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng
-# một thanh máu. Game gốc: máu boss giữ giữa các trận và boss báo "đang ở <map>: khu 0, 1, …, 9" [Đo 10-quests B4,
-# 08-server-map-zone]. Mặc định: khu 0–9, mỗi khu một con (count = 10), máu = hp của quái, chết thì sau respawn_secs
-# của spawn (60 s) con mới ra ở khu còn trống [Đoán: thời gian xuất hiện lại và máu riêng từng khu chưa đo].
-# Mỗi lần ra, con mới đứng ở một chỗ bốc trong spots: các ô s2c/1177 đã thấy (data/maps.json bosses[].cells), x = cột·32,
-# y = (hàng + 1)·32 như quái [Đo: docs/app/mob-paths.md#boss]. Tắt một con: enabled = false. Đổi khu: zones = [...];
-# số con cùng lúc: count; máu: hp; thời gian ra: respawn_secs (sửa lúc chạy ở trang admin Boss bản đồ).
-[[map_boss]]
-spawn = 34    # Thủ Lĩnh Sơn Tặc, Làng Thanh Khê
-spots = [[1280, 672], [3232, 224], [4160, 640], [2368, 128], [1984, 128], [2624, 704], [4352, 640], [672, 192], [4384, 288], [4320, 640], [736, 192], [4320, 288], [1888, 320], [1312, 480], [2496, 128], [192, 352], [960, 288], [544, 672], [224, 352], [2816, 448], [1184, 288], [3744, 672], [3136, 640], [1248, 480], [1952, 128], [1952, 640], [1728, 704], [4512, 288], [1152, 288], [4256, 640], [3488, 640], [4576, 416], [3456, 640], [2272, 256]]
-
-[[map_boss]]
-spawn = 66    # Hào Trưởng phía Nam, Trại Vân Sơn
-spots = [[1824, 256], [2240, 224], [1408, 544], [448, 992], [2656, 576], [1632, 480], [992, 992], [800, 928], [1280, 224], [960, 128], [480, 352], [2464, 224], [1280, 672], [1792, 416], [1856, 416], [1696, 256], [832, 480]]
-
-[[map_boss]]
-spawn = 67    # Hào Trưởng phía Bắc, Trại Vân Sơn
 # --- Quái M16/M17 vẽ mới (design/mob-art/wire.py) ---
 # M16, design/mob-art/ai/tien_hac; chỉ số nội suy theo cấp, kiểu "nhanh"
 [[mob]]
@@ -10920,6 +10904,23 @@ respawn_secs = 15
 
 # --- hết quái M16/M17 ---
 
+# Boss bản đồ máu chung (docs/rules/boss.md#boss-bản-đồ): mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng
+# một thanh máu. Game gốc: máu boss giữ giữa các trận và boss báo "đang ở <map>: khu 0, 1, …, 9" [Đo 10-quests B4,
+# 08-server-map-zone]. Mặc định: khu 0–9, mỗi khu một con (count = 10), máu = hp của quái, chết thì sau respawn_secs
+# của spawn (60 s) con mới ra ở khu còn trống [Đoán: thời gian xuất hiện lại và máu riêng từng khu chưa đo].
+# Mỗi lần ra, con mới đứng ở một chỗ bốc trong spots: các ô s2c/1177 đã thấy (data/maps.json bosses[].cells), x = cột·32,
+# y = (hàng + 1)·32 như quái [Đo: docs/app/mob-paths.md#boss]. Tắt một con: enabled = false. Đổi khu: zones = [...];
+# số con cùng lúc: count; máu: hp; thời gian ra: respawn_secs (sửa lúc chạy ở trang admin Boss bản đồ).
+[[map_boss]]
+spawn = 34    # Thủ Lĩnh Sơn Tặc, Làng Thanh Khê
+spots = [[1280, 672], [3232, 224], [4160, 640], [2368, 128], [1984, 128], [2624, 704], [4352, 640], [672, 192], [4384, 288], [4320, 640], [736, 192], [4320, 288], [1888, 320], [1312, 480], [2496, 128], [192, 352], [960, 288], [544, 672], [224, 352], [2816, 448], [1184, 288], [3744, 672], [3136, 640], [1248, 480], [1952, 128], [1952, 640], [1728, 704], [4512, 288], [1152, 288], [4256, 640], [3488, 640], [4576, 416], [3456, 640], [2272, 256]]
+
+[[map_boss]]
+spawn = 66    # Hào Trưởng phía Nam, Trại Vân Sơn
+spots = [[1824, 256], [2240, 224], [1408, 544], [448, 992], [2656, 576], [1632, 480], [992, 992], [800, 928], [1280, 224], [960, 128], [480, 352], [2464, 224], [1280, 672], [1792, 416], [1856, 416], [1696, 256], [832, 480]]
+
+[[map_boss]]
+spawn = 67    # Hào Trưởng phía Bắc, Trại Vân Sơn
 spots = [[1952, 416], [1216, 224], [1888, 256], [1632, 480], [1024, 800], [2208, 960], [1856, 416], [832, 928], [704, 192], [384, 128], [416, 704], [992, 128], [1920, 416], [2112, 192], [448, 128]]
 
 [[map_boss]]

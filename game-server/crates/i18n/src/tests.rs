@@ -697,15 +697,15 @@ fn texts_unchanged() {
                 boss: s("Bạch Hổ"),
                 killer: s("?"),
             }),
-            "Bạch Hổ vừa bị tiêu diệt bởi @?. Xem kết quả ở bảng công trạng",
+            "Bạch Hổ vừa bị tiêu diệt bởi @?. Xem kết quả ở mục Bạch Hổ",
         ),
         (
             Box::new(BossNotice::KilledLeaders {
                 boss: s("Bạch Hổ"),
                 killer: s("An"),
-                leaders: s("@An (cấp 30–50) và @Bình (cấp 151+)"),
+                leaders: s("@Bình (151+) và @An (30-50)"),
             }),
-            "Bạch Hổ vừa bị tiêu diệt bởi @An, công lớn thuộc về @An (cấp 30–50) và @Bình (cấp 151+). Xem kết quả ở bảng công trạng",
+            "Bạch Hổ vừa bị tiêu diệt bởi @An, công lớn thuộc về @Bình (151+) và @An (30-50). Xem kết quả ở mục Bạch Hổ",
         ),
         (
             Box::new(BossNotice::EscapedFrom {
@@ -760,7 +760,7 @@ fn texts_unchanged() {
                 name: s("Bình"),
                 min: 151,
             }),
-            "@Bình (cấp 151+)",
+            "@Bình (151+)",
         ),
         (
             Box::new(BossText::LeaderRange {
@@ -768,7 +768,7 @@ fn texts_unchanged() {
                 min: 30,
                 max: 50,
             }),
-            "@An (cấp 30–50)",
+            "@An (30-50)",
         ),
         (Box::new(BossText::LeaderSep), " và "),
         (

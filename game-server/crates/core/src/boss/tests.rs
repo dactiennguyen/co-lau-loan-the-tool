@@ -89,6 +89,24 @@ fn hits_clamp_at_zero_and_the_boss_dies_once() {
         ended[0],
         Event::Ended { end: End::Killed, killer: Some(k), .. } if k == "Bình"
     ));
+    // Bậc cao trước, như s2c/45 gốc "@LoveLove (51-100) và @thuthuy (30-50)".
+    let Event::Ended { leaders, .. } = ended[0] else {
+        unreachable!()
+    };
+    assert_eq!(
+        leaders,
+        &vec![
+            BossText::Leader {
+                name: "Bình".into(),
+                min: 51
+            },
+            BossText::LeaderRange {
+                name: "An".into(),
+                min: 1,
+                max: 50
+            },
+        ]
+    );
     assert!(p.tick(NINE_PM + 4).0.is_empty());
     assert_eq!(p.last_ended(), 1);
     assert_eq!(

@@ -49,6 +49,39 @@ fn hit3_matches_the_measured_hits() {
     assert!((miss_chance(&a, &d, &r) - 0.2689).abs() < 0.001);
 }
 
+#[test]
+fn world_boss_fights_without_the_level_gap() {
+    let cat = Catalog::builtin();
+    let boss = cat
+        .mobs
+        .iter()
+        .find(|m| m.name == "Bạch Hổ Thống Lĩnh")
+        .unwrap();
+    let r = &cat.battle;
+    let p = Fighter {
+        level: 68,
+        attack: 350,
+        defense: 40,
+        ..player()
+    };
+    let mut b = Battle::new(1, boss, p, Rng::new(1));
+    let (far_hit, far_blow) = (hit3(&b.player, &b.mob, r), hit3(&b.mob, &b.player, r));
+    b.world_boss(5_000_000, 5_400_000);
+    assert_eq!(
+        (b.mob.hp, b.mob.max_hp, b.mob.heart),
+        (5_000_000, 5_400_000, 0.0)
+    );
+    assert_eq!(b.mob.level, 68);
+    let (hit, blow) = (hit3(&b.player, &b.mob, r), hit3(&b.mob, &b.player, r));
+    assert!(
+        hit > far_hit && blow < far_blow,
+        "{far_hit} {far_blow} → {hit} {blow}"
+    );
+    // Game gốc (BH2, cấp 68): khoảng 130 mỗi nước, boss đánh 239. Bản làm lại cho đánh mạnh hơn, boss đánh nhẹ hơn.
+    assert!((150.0..300.0).contains(&hit), "{hit}");
+    assert!((100.0..239.0).contains(&blow), "{blow}");
+}
+
 fn sword_board() -> Board {
     let rows = [
         "01230123", "12301230", "23012301", "30123012", "01230123", "12301230", "23012301",

@@ -475,6 +475,16 @@ impl Battle {
         }
     }
 
+    /// Boss thế giới (Bạch Hổ): máu trong trận là máu chung, tim không hồi máu chung, và đánh như cùng cấp với người
+    /// chơi (không hệ số chênh cấp hai chiều) vì người cấp 30–155 cùng đánh một con cấp 155
+    /// (docs/rules/boss.md#luật).
+    pub fn world_boss(&mut self, hp: u32, max_hp: u32) {
+        self.mob.hp = hp;
+        self.mob.max_hp = max_hp;
+        self.mob.heart = 0.0;
+        self.mob.level = self.player.level;
+    }
+
     /// Cùng trận nhìn từ bên kia: đổi chỗ hai bên, hiệu ứng, lượt và thắng thua. Server gửi gói trận cho người được mời
     /// theo bản này để client nào cũng thấy mình là bên 0 (docs/rules/arena.md#gói).
     pub fn mirrored(&self) -> Battle {

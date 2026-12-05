@@ -404,7 +404,9 @@ impl Pool {
             }
             self.payouts.push((self.session, now));
         }
+        // Bậc cao trước, như s2c/45 gốc: "@LoveLove (51-100) và @thuthuy (30-50)".
         let leaders = (1..=self.def.tiers.len() as u8)
+            .rev()
             .filter_map(|t| {
                 let top = ranked(self.parts.values(), t).into_iter().next()?;
                 let tier = &self.def.tiers[t as usize - 1];

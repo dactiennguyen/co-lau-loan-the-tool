@@ -329,10 +329,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         .is_some_and(|s| game_core::luyen_nguc::floor(cat, s.map).is_some());
     battle.timed = boss.is_some() || (map_boss.is_none() && luyen_nguc);
     if let Some(j) = boss {
-        battle.mob.hp = j.hp;
-        battle.mob.max_hp = j.max_hp;
-        // Tim của boss không hồi máu chung (máu trong trận đặt lại bằng máu chung trước mỗi lượt).
-        battle.mob.heart = 0.0;
+        battle.world_boss(j.hp, j.max_hp);
     }
     if let Some(j) = map_boss {
         battle.mob.hp = j.hp;
