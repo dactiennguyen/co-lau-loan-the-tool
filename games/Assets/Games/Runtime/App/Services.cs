@@ -14,6 +14,7 @@ using Games.Core.Map;
 using Games.Core.Market;
 using Games.Core.Open;
 using Games.Core.Players;
+using Games.Core.Ranking;
 using Games.Core.Shop;
 using Games.Core.Smith;
 using Games.Core.Welfare;
@@ -53,6 +54,8 @@ namespace Games
 
         /// <summary>Hòm thư và Chợ trời từ server (bước 6); null ở chế độ Offline.</summary>
         public RemoteMailMarket MailMarket { get; private set; }
+        /// <summary>Bảng xếp hạng từ server (bước 6); null ở chế độ Offline.</summary>
+        public RemoteRanking Ranking { get; private set; }
         /// <summary>Cửa hàng NPC từ server (bước 3: OpenShop, Buy, Sell); null ở chế độ Offline.</summary>
         public RemoteShop Shop { get; private set; }
         /// <summary>Đập trứng, mở rương trên server (bước 6); null ở chế độ Offline.</summary>
@@ -111,6 +114,7 @@ namespace Games
                     Smith = new RemoteSmith(network.Client),
                     Craft = new RemoteCraft(network.Client),
                     Duel = new RemoteDuel(network.Client),
+                    Ranking = new RemoteRanking(network.Client),
                 };
                 services.Daily.Completed += services.World.AnnounceCompleted;
                 RemoteCharacter character = services.RemoteCharacter;

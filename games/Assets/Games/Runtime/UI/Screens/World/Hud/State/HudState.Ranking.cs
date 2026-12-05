@@ -18,7 +18,8 @@ namespace Games.UI.Screens
 
         public sealed class RankRow
         {
-            public int Rank, Id, Value;
+            public int Rank, Value;
+            public long Id;
             public string Name = "";
             public long ReachedAt;
         }
@@ -28,6 +29,8 @@ namespace Games.UI.Screens
             public List<RankRow> Rows = new List<RankRow>();
             public int MyRank = -1, MyValue;
             public long MyReachedAt;
+            /// <summary>Online: đã xin server, chưa nhận (cửa sổ hiện "Đang tải...").</summary>
+            public bool Loading;
         }
 
         public List<RankTab> Tabs = new List<RankTab>

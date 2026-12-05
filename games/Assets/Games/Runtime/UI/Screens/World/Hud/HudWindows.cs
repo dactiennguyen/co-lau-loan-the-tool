@@ -171,6 +171,7 @@ namespace Games.UI.Screens
         public void Privilege() => _privilege.Open();
         public void Quests(int tab = 0) => _quests.Open(tab);
         public void Ranking() => _ranking.Open();
+        public void RankingChanged() => _ranking.Changed();
         /// <summary>Hộp Báo cáo người chơi (menu người chơi).</summary>
         public void Report(long id, string name) => _report.Open(id, name);
         /// <summary>Gói ReportResult: tắt hộp chờ, đóng hộp Báo cáo khi được.</summary>

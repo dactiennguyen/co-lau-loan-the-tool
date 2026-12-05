@@ -10,7 +10,15 @@ namespace Games.UI.Screens
 {
     sealed class RankingWindow : HudWindowBase
     {
+        Action _refill;
+
         public RankingWindow(HudWindows host) : base(host) { }
+
+        /// <summary>Bảng của server vừa tới (Online): vẽ lại tab đang xem của cửa sổ BXH đang mở.</summary>
+        public void Changed()
+        {
+            if (Current == "Ranking") _refill?.Invoke();
+        }
 
         public void Open()
         {
@@ -52,9 +60,12 @@ namespace Games.UI.Screens
                     Image row = Card(rows, "Row " + i, HudCommonSpec.RowCard, 0, RankSpec.RowTop + RankSpec.RowStep * i, rowW, RankSpec.RowH);
                     RankCells(row.transform, data.Rows[i].Rank, data.Rows[i].Name, data.Rows[i].ReachedAt, data.Rows[i].Value, dw);
                 }
+                bool loading = data != null && data.Loading;
+                empty.text = loading ? L.T("common.text.loading") : L.T("ranking.window.empty");
                 empty.gameObject.SetActive(n == 0);
                 ContentHeight(rows, Mathf.Max(rowsRect.height, RankSpec.ContentPad + RankSpec.RowStep * n));
                 scroll.verticalNormalizedPosition = 1;
+                if (loading) return; // dòng của mình để trống tới khi server trả
                 if (data == null || data.MyRank < 0)
                     UiKit.Txt(mine.transform, "None", L.T("ranking.window.not_ranked"), TextStyle.Body(RankSpec.EmptySize, Ink, TextAnchor.MiddleCenter), 0, 0,
                         rowW, RankSpec.RowH);
@@ -66,8 +77,14 @@ namespace Games.UI.Screens
             for (int i = 0; i < names.Length; i++) names[i] = s.Ranking.Tabs[i].Name;
             int start = Mathf.Clamp(s.Ranking.TabIndex, 0, Mathf.Max(0, names.Length - 1));
             Rect tabs = RankSpec.Tabs;
-            TabRow(f, "Tabs", names, start, tabs.x, tabs.y, tabs.width + dw, tabs.height, RankSpec.TabW, RankSpec.TabGap, Fill);
+            TabRow(f, "Tabs", names, start, tabs.x, tabs.y, tabs.width + dw, tabs.height, RankSpec.TabW, RankSpec.TabGap, k =>
+            {
+                Fill(k);
+                Hud.RankingTabPicked(k);
+            });
+            _refill = () => Fill(s.Ranking.TabIndex);
             Fill(start);
+            Hud.RankingOpened(start);
         }
 
         /// <param name="dw">dọc: cột tên rộng thêm (<see cref="RankSpec.Portrait"/>), tên và giờ dời dw/2, cột số dời dw.</param>

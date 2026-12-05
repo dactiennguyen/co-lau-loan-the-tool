@@ -46,6 +46,8 @@ use super::players::client as players_client;
 use super::players::{chat_body, leave_body, look_body, move_body, players_body, update_body};
 use super::quests::client as quests_client;
 use super::quests::{notice_body, npc_say_body, quest_done_body, quest_goals_body, quests_body};
+use super::ranking::client as ranking_client;
+use super::ranking::{list_body as ranking_list_body, tabs_body as ranking_tabs_body};
 use super::smith::client as smith_client;
 use super::smith::shop_body;
 use super::smith::{quote_body, result_body as smith_result_body};
@@ -962,11 +964,63 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     v.extend(battle_vectors(&cat));
     v.extend(craft_vectors(&cat));
     v.extend(welfare_vectors(&cat));
+    v.extend(ranking_vectors());
     v
 }
 
 /// Phúc lợi (bước 6, docs/rules/welfare.md): bảng nhỏ dựng tay trên bộ mẫu (bộ mẫu không có `[welfare]`), kết quả điểm danh và
 /// nhận, chấm đỏ.
+/// Bảng xếp hạng 130–131: danh sách tab, một tab có hai dòng và hạng của mình ngoài top, một tab mình chưa có tên (hạng 0).
+fn ranking_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
+    use game_core::ranking::{Mine, Row};
+    let rows = [
+        Row {
+            rank: 1,
+            id: 1001,
+            name: CHAR_NAME.into(),
+            value: 121,
+            at: 1_795_440_780_000,
+        },
+        Row {
+            rank: 2,
+            id: 1002,
+            name: "Hà".into(),
+            value: 121,
+            at: 1_795_440_790_000,
+        },
+    ];
+    vec![
+        ("c2s", "RankingOpen", c2s::RANKING_OPEN, Vec::new()),
+        (
+            "c2s",
+            "RankingTab",
+            c2s::RANKING_TAB,
+            ranking_client::ranking_tab(game_core::ranking::PLUS),
+        ),
+        ("s2c", "RankingTabs", s2c::RANKING_TABS, ranking_tabs_body()),
+        (
+            "s2c",
+            "RankingList",
+            s2c::RANKING_LIST,
+            ranking_list_body(
+                game_core::ranking::MASTERS,
+                &rows,
+                &Mine {
+                    rank: 1094,
+                    value: 4,
+                    at: 1_795_000_000_000,
+                },
+            ),
+        ),
+        (
+            "s2c",
+            "RankingList(unranked)",
+            s2c::RANKING_LIST,
+            ranking_list_body(game_core::ranking::PLUS, &[], &Mine::default()),
+        ),
+    ]
+}
+
 fn welfare_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     use super::welfare::client as welfare_client;
     use super::welfare::{dots_body, info_body, result_body};

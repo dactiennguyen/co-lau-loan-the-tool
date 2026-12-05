@@ -40,6 +40,10 @@ Top 100: một `SELECT … ORDER BY giá trị DESC, đạt lúc, id LIMIT 100` 
 
 Giao thức riêng của project nhưng giữ đủ thông tin của `s2c/1254`: danh sách tab (mã, tên, tên cột); mỗi dòng hạng, mã, tên, giá trị, mốc; dòng của mình hạng, giá trị, mốc. Mốc đặt cạnh từng dòng thay vì một mảng `i64` riêng sau dòng của mình như 0.0.7. Bỏ trường `i32 0` giữa tên và cấp, và byte cuối của danh sách tab [Chưa rõ nghĩa ở game gốc]. Mã nhân vật `u64` như các gói khác.
 
+## Client
+
+Bản Unity (`games/Assets/Games/Core/Ranking/RemoteRanking.cs`) gửi RankingOpen khi mở cửa sổ BXH (đang ở tab khác 0 thì gửi thêm RankingTab của tab đó) và RankingTab khi bấm tab; tab đã tải giữ tới khi đăng xuất để mở lại hiện ngay trong lúc chờ số mới. Hạng 0 hiện "Bạn chưa có tên trong bảng". Vector byte: `ranking_vectors` trong `packets/vectors.rs`.
+
 ## Chưa có
 
 Sứ quân và 12 châu (cần bang hội, châu); danh hiệu hay quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, cách xếp khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.

@@ -253,6 +253,7 @@ namespace Games
             Services.Players?.Reset();
             Services.Welfare?.Reset();
             Services.MailMarket?.Reset();
+            Services.Ranking?.Reset();
             Services.Shop?.Reset();
             Services.Open?.Reset();
             Services.Friends?.Reset();

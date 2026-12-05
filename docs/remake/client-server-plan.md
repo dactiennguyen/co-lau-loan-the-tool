@@ -153,7 +153,11 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   công khai `WorldHud.DuelInvite(tên, cấp)` cho menu ô mục tiêu (việc khác). Mock `hud-duel-invite`, `hud-duel-incoming`.
   **Còn:** cỡ chữ hộp lời mời chưa REA (khớp theo ảnh), hộp VS với hình người chơi chưa đo, lời mời tới lúc màn thế giới
   đang ẩn thì bỏ.
-- **Bước 6 còn lại** (vẫn dữ liệu giả hoặc "Chưa nối máy chủ"): xếp hạng, nhiệm vụ ngày, tab Tri ân / Mua chung / Nạp đầu của Phúc lợi,
+- **Bước 6, Bảng xếp hạng xong 05/12** (chưa thử bằng tay trong Play mode): `RemoteRanking` gửi RankingOpen 130 khi mở cửa sổ, RankingTab 131
+  khi bấm tab; RankingTabs 130, RankingList 131 đổ vào `HudState` (`HudRanking.Apply`), cửa sổ vẽ lại tab đang xem, tab chưa về hiện
+  "Đang tải...". Server không đổi (gói có từ 30/11), không đổi giao thức. Test: vector `ranking_vectors` (`NetRankingVectorTests`),
+  `Ranking/HudRankingTests`. **Còn:** Sứ quân, 12 châu rỗng tới khi có bang hội, châu.
+- **Bước 6 còn lại** (vẫn dữ liệu giả hoặc "Chưa nối máy chủ"): nhiệm vụ ngày, tab Tri ân / Mua chung / Nạp đầu của Phúc lợi,
   bảng boss / Bạch Hổ, chỉ số riêng của từng món (ItemDetail). Menu NPC: server
   vẫn trả "chưa mở" cho dòng cửa hàng / Pháp sư, client chặn lại và tự mở cửa sổ; nên chuyển sang server định tuyến các
   dòng này (chưa làm). Pháp sư và Mở vật phẩm coi Notice tới lúc đang chờ là lời từ chối (server không có gói từ chối

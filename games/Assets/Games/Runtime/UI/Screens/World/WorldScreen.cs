@@ -13,6 +13,7 @@ using Games.Core.GiftCode;
 using Games.Core.Lucky;
 using Games.Core.Map;
 using Games.Core.Players;
+using Games.Core.Ranking;
 using Games.Core.Shop;
 using Games.Core.Text;
 using Games.Core.Welfare;
@@ -25,7 +26,7 @@ namespace Games.UI.Screens
     /// <summary>
     /// Màn bản đồ. Mỗi phần có trạng thái riêng là một class giữ trạng thái đó (<see cref="WorldAttack"/>, <see cref="WorldAuto"/>,
     /// <see cref="WorldCraft"/>, <see cref="WorldElder"/>, <see cref="WorldFriends"/>, <see cref="WorldGate"/>, <see cref="WorldGround"/>,
-    /// <see cref="WorldLucky"/>, <see cref="WorldMailMarket"/>, <see cref="WorldMapEvents"/>, <see cref="WorldResult"/>,
+    /// <see cref="WorldLucky"/>, <see cref="WorldMailMarket"/>, <see cref="WorldMapEvents"/>, <see cref="WorldRanking"/>, <see cref="WorldResult"/>,
     /// <see cref="WorldShop"/>), nhận màn qua constructor và đọc trạng thái chung (<see cref="_view"/>, <see cref="_hud"/>…) qua nó;
     /// màn giữ một đối tượng mỗi phần và hàm một dòng chuyển tới. Gọi sang phần khác luôn qua màn.
     /// </summary>
@@ -53,6 +54,7 @@ namespace Games.UI.Screens
         readonly WorldGround _ground;
         readonly WorldLucky _lucky;
         readonly WorldMailMarket _mailMarket;
+        readonly WorldRanking _ranking;
         readonly WorldMapEvents _mapEvents;
         readonly WorldResult _result;
         readonly WorldShop _shop;
@@ -103,6 +105,7 @@ namespace Games.UI.Screens
             _ground = new WorldGround(this);
             _lucky = new WorldLucky(this);
             _mailMarket = new WorldMailMarket(this);
+            _ranking = new WorldRanking(this);
             _mapEvents = new WorldMapEvents(this);
             _result = new WorldResult(this);
             _shop = new WorldShop(this);
@@ -150,6 +153,9 @@ namespace Games.UI.Screens
 
         void AttachMailMarket(RemoteMailMarket mm) => _mailMarket.Attach(mm);
         void ApplyMailMarket(bool force = false) => _mailMarket.Apply(force);
+
+        void AttachRanking(RemoteRanking ranking) => _ranking.Attach(ranking);
+        void ApplyRanking(bool force = false) => _ranking.Apply(force);
 
         void HookMapEvents() => _mapEvents.Hook();
         internal List<GroundDropRecord> PendingDrops => _mapEvents.PendingDrops;
@@ -215,6 +221,7 @@ namespace Games.UI.Screens
             AttachPlayers(App != null ? App.Services.Players : null);
             AttachWelfare(App != null ? App.Services.Welfare : null);
             AttachMailMarket(App != null ? App.Services.MailMarket : null);
+            AttachRanking(App != null ? App.Services.Ranking : null);
             AttachShop(App != null ? App.Services.Shop : null);
             AttachFriends(App != null ? App.Services.Friends : null);
             AttachSocial(App != null ? App.Services.Social : null);
@@ -279,6 +286,7 @@ namespace Games.UI.Screens
             WorldSource?.Fill(_hud.State, App.Character);
             if (_remote != null) WorldGate.ApplyWorldMap(_hud.State, _remote.WorldMap, map.id); // không để khoá mẫu của nguồn giả
             ApplyMailMarket(true); // Online: thư, chợ của server thay dữ liệu mẫu nguồn giả vừa đổ
+            ApplyRanking(true); // Online: BXH của server (hay "Đang tải...") thay bảng mẫu
             if (_remote != null)
             {
                 ApplyQuests(_remote.Quests);
@@ -309,6 +317,7 @@ namespace Games.UI.Screens
             AttachPlayers(null);
             AttachWelfare(null);
             AttachMailMarket(null);
+            AttachRanking(null);
             AttachShop(null);
             AttachFriends(null);
             AttachSocial(null);
@@ -730,6 +739,7 @@ namespace Games.UI.Screens
         {
             ApplyCharacter();
             ApplyMailMarket();
+            ApplyRanking();
             ApplyWelfare();
             _hud.TickGuide(_view == null || (_view.Entities?.Dialog?.Open ?? false) || Transition != null);
             if (_view == null) return;
