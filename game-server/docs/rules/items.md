@@ -240,8 +240,12 @@ trong `[gear]` của `world.toml`.
   dòng đó (gốc + cường hoá, làm tròn), trước khi tính chỉ số theo hệ, nên thân pháp, cường lực… của món cũng được nhân
   lên qua công thức. x theo phẩm chất: `element_match_percent = [0, 0, 5, 5]` (Thường, Hiếm, Quý, Sử Thi). Đo: x = 0 trên
   mọi đồ Hiếm, 5 trên một Nhẫn Thái Cực chế tạo phẩm Quý [Đo bản ghi]; Thường, Sử Thi [Đoán].
-- **Bộ cùng hệ** (`[[gear.sets]]`): mặc đủ `need` món cùng một hệ (bất kỳ hệ nào), còn độ bền, phẩm chất ≥ `min_quality`,
-  thì tấn công và HP tối đa cuối cùng của nhân vật thêm `attack_percent`, `hp_percent` % (làm tròn xuống). Nhiều bậc thì
+- **Bộ cùng hệ** (`[[gear.sets]]`): mặc đủ `need` món **cùng hệ nhân vật**, còn độ bền, phẩm chất ≥ `min_quality` (Quý và
+  Sử Thi tính chung), chỉ trong sáu ô Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền (thú cưng, cánh không tính), thì tấn công
+  và HP tối đa cuối cùng của nhân vật thêm `attack_percent`, `hp_percent` % (làm tròn xuống). Đồ khác hệ nhân vật không
+  bao giờ thành bộ, kể cả đủ 6 món cùng một hệ: game gốc chỉ đếm món có hệ bằng hệ nhân vật (`sqc.a(sqr, w, h)`
+  0x1e848ec, chỉ loại mẫu 0, 1, 2, 3, 8, 9, [inventory.md](../../../docs/app/inventory.md)) [sửa 05/12: trước đó server
+  tính bộ của bất kỳ hệ nào]. Nhiều bậc thì
   lấy bậc cao nhất đạt được, không cộng dồn. Mặc định trong code (`GearRules::default`, giống `world.toml`) hai bậc: 4 món +8% tấn công, +8% HP; 6 món +15%, +15%; đều từ phẩm chất Quý.
   - Số 4 món, 8% và 8% theo Cẩm nang ("Đủ 4 món cùng hệ thì được thêm +8% tấn công và +8% sinh lực").
   - **Chỉ từ Quý** là [Đoán] để khớp số đo: một nhân vật Lôi cấp 121 mặc 6 món Lôi phẩm Hiếm có Tấn công 655, P.Thủ
@@ -251,9 +255,9 @@ trong `[gear]` của `world.toml`.
   - Bậc 6 món (`B`, `C` của bản ghi, m = 6): chưa thấy số trên đồ thật; **suy luận 04/12** (người dùng nhờ): 6 món
     cùng hệ +15% tấn công, +15% sinh lực, từ Quý, thay bậc 4 (lấy bậc cao nhất). Sửa `[[gear.sets]]` `need = 6` khi đo được.
 - **Gói GearBonus** (152) đi ngay sau ItemDetail: % đúng hệ của món và món có cùng hệ nhân vật không; bậc bộ thấp nhất
-  món đó tính vào (số món, % tấn công, % HP), số món cùng hệ đang mặc, bộ của hệ đó có đang chạy không; rồi mọi bậc món
-  tính vào (số món, % tấn công, % HP, số món cùng hệ đủ phẩm chất của bậc) và số món của bậc đang chạy nếu đó là bộ của
-  hệ món này (0: không). Client Online gửi ItemDetail khi mở popup một món đang mặc hay trong túi, rồi vẽ "Đúng hệ nhân
+  món đó tính vào (số món, % tấn công, % HP), số món cùng hệ nhân vật đang mặc, bộ có đang chạy cho món này không (món
+  khác hệ nhân vật: luôn không); rồi mọi bậc món tính vào (số món, % tấn công, % HP, số món cùng hệ nhân vật đủ phẩm chất
+  của bậc) và số món của bậc đang chạy nếu món cùng hệ nhân vật và tính vào bậc đó (0: không). Client Online gửi ItemDetail khi mở popup một món đang mặc hay trong túi, rồi vẽ "Đúng hệ nhân
   vật: +x% chỉ số trang bị" (xanh khi cùng hệ nhân vật), "Bộ cùng hệ (n/6)" và một dòng "Đủ k món: +a% tấn công, +h%
   sinh lực" cho mỗi bậc (xanh ở bậc đang chạy), như popup của game gốc.
 

@@ -45,7 +45,7 @@ pub fn plus_stat(v: u32, plus: u8) -> u32 {
     scaled.max(v as u64 + n).min(u32::MAX as u64) as u32
 }
 
-/// Tổng chỉ số đồ đang mặc (món hỏng không tính), kèm thưởng "Đúng hệ nhân vật" của từng món. Thú cưng không có thưởng
+/// Tổng chỉ số đồ đang mặc (món hỏng không tính), kèm thưởng "Đúng hệ nhân vật" của từng món. Thú cưng, cánh không có thưởng
 /// này: dòng % của thú tính đúng số hiện trên món (project đặt, docs/rules/smith.md#linh-thú).
 fn gear(cat: &Catalog, p: &Player) -> EquipDef {
     let mut g = EquipDef::default();
@@ -56,7 +56,10 @@ fn gear(cat: &Catalog, p: &Player) -> EquipDef {
         let lines = crate::gear::lines(cat, e.item_id, e.roll, e.quality, e.plus);
         crate::gear::add_into(&mut g, &lines);
         let pct = crate::gear::element_match_percent(cat, e.quality);
-        if pct > 0 && e.element == p.character.element && !crate::smith::is_pet(cat, e.item_id) {
+        if pct > 0
+            && e.element == p.character.element
+            && crate::gear::has_element_part(cat, e.item_id)
+        {
             crate::gear::add_into(&mut g, &crate::gear::match_bonus(&lines, pct));
         }
     }

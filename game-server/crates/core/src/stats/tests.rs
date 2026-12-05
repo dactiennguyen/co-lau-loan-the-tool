@@ -206,18 +206,24 @@ fn four_fine_items_of_one_element_make_a_set_and_matching_items_add_five_percent
     assert!(crate::gear::active_set(&cat, &p).is_some());
     p.equipment[3].durability = 0;
     assert!(crate::gear::active_set(&cat, &p).is_none());
-    // Khác hệ nhân vật: không có 5%, nhưng bộ Thủy vẫn là bộ (đủ 6 món: bậc 6).
+    // Khác hệ nhân vật: không có 5%, và sáu món Quý hệ Thủy trên nhân vật Lôi không thành bộ (game gốc chỉ đếm món
+    // cùng hệ nhân vật): chỉ số như đồ Hiếm.
     let (cat, mut p) = measured_lightning(2);
     for e in &mut p.equipment {
         e.element = 4;
     }
     let s = of(&cat, &p);
     assert_eq!(s.potentials[1], 615);
+    assert!(crate::gear::active_set(&cat, &p).is_none());
+    assert_eq!(s.max_hp, 1_003);
+    // Bốn món Lôi Quý, hai món Thủy Quý: bộ 4 món của hệ Lôi, không phải 6.
+    for e in p.equipment.iter_mut().take(4) {
+        e.element = 2;
+    }
     assert_eq!(
         crate::gear::active_set(&cat, &p).map(|(el, t)| (el, t.need)),
-        Some((4, 6))
+        Some((2, 4))
     );
-    assert_eq!(s.max_hp, 1_003 * 115 / 100);
 }
 
 /// Bảng "Thông tin" của người khác: tiềm năng gốc không gồm đồ, phần đồ cộng = tổng − gốc (`docs/rules/social.md`).

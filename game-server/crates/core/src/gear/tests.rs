@@ -411,3 +411,50 @@ fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
     assert_eq!((b.set_count, b.set_active), (3, false), "còn 3 món Quý");
     assert_eq!(b.active_need, 0);
 }
+
+/// Game gốc chỉ đếm món cùng hệ nhân vật vào bộ (`sqc.a(sqr, w, h)`): bốn món Quý khác hệ không chạy bộ, và popup của
+/// một món khác hệ đếm món cùng hệ nhân vật, luôn tắt.
+#[test]
+fn only_items_of_the_character_element_make_a_set() {
+    let cat = Catalog::builtin();
+    let id = weapon51(&cat);
+    let mut p = Player::default();
+    p.character.element = 2;
+    for (slot, element) in [(0u8, 3u8), (1, 3), (2, 3), (3, 3), (4, 2), (5, 2)] {
+        p.equipment.push(Equipped {
+            slot,
+            item_id: id,
+            durability: 30,
+            element,
+            quality: 3,
+            ..Default::default()
+        });
+    }
+    assert!(
+        crate::gear::active_set(&cat, &p).is_none(),
+        "4 món Sử Thi khác hệ"
+    );
+    let b = bonus(&cat, &p, &detail(&cat, &p, WORN, 0).unwrap());
+    assert_eq!(
+        (b.match_active, b.set_count, b.set_active, b.active_need),
+        (false, 2, false, 0)
+    );
+    // Thêm hai món cùng hệ (một Quý, một Sử Thi): đủ 4 món, bộ chạy; món khác hệ vẫn tắt.
+    p.equipment[0].element = 2;
+    p.equipment[1].element = 2;
+    p.equipment[1].quality = 2;
+    assert_eq!(
+        crate::gear::active_set(&cat, &p).map(|(_, t)| t.need),
+        Some(4)
+    );
+    let b = bonus(&cat, &p, &detail(&cat, &p, WORN, 1).unwrap());
+    assert_eq!(
+        (b.match_active, b.set_count, b.set_active, b.active_need),
+        (true, 4, true, 4)
+    );
+    let b = bonus(&cat, &p, &detail(&cat, &p, WORN, 2).unwrap());
+    assert_eq!(
+        (b.match_active, b.set_count, b.set_active, b.active_need),
+        (false, 4, false, 0)
+    );
+}

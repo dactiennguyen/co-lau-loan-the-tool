@@ -260,27 +260,46 @@ pub fn match_bonus(lines: &[Line], pct: u32) -> Vec<Line> {
         .collect()
 }
 
-/// Bộ cùng hệ của một bậc: số món đang mặc cùng hệ `element`, còn độ bền, phẩm chất ≥ `min_quality`.
-pub fn set_count(cat: &Catalog, p: &crate::model::Player, element: u8, min_quality: u8) -> u8 {
+/// Món có phần hệ (đúng hệ, bộ cùng hệ): sáu ô Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền. Game gốc chỉ vẽ phần hệ cho
+/// loại mẫu 0, 1, 2, 3, 8, 9 (`sqc.a(sqr)` 0x1e84058, docs/app/inventory.md mục "Dòng bộ đồ"): thú cưng, cánh không tính.
+pub fn has_element_part(cat: &Catalog, item_id: u32) -> bool {
+    cat.item(item_id)
+        .and_then(|i| i.equip.as_ref())
+        .is_some_and(|e| {
+            !matches!(
+                e.slot,
+                crate::data::EquipSlot::Pet | crate::data::EquipSlot::Wing
+            )
+        })
+}
+
+/// Bộ cùng hệ của một bậc: số món đang mặc **cùng hệ nhân vật** (hệ ≥ 1), có phần hệ, còn độ bền, phẩm chất
+/// ≥ `min_quality`. Game gốc đếm món có `w == hệ nhân vật` (`sqc.a(sqr, w, h)` 0x1e848ec), không đếm theo hệ của món
+/// đang xem: đồ khác hệ nhân vật không bao giờ thành bộ.
+pub fn set_count(cat: &Catalog, p: &crate::model::Player, min_quality: u8) -> u8 {
+    let element = p.character.element;
+    if element == 0 {
+        return 0;
+    }
     p.equipment
         .iter()
         .filter(|e| {
             e.element == element
                 && e.quality >= min_quality
-                && cat.item(e.item_id).is_some_and(|i| i.equip.is_some())
+                && has_element_part(cat, e.item_id)
                 && !crate::items::broken(cat, e.item_id, e.durability)
         })
         .count() as u8
 }
 
-/// Bậc bộ cùng hệ cao nhất đang đạt (của bất kỳ hệ nào) và hệ của bộ đó.
+/// Bậc bộ cùng hệ cao nhất đang đạt (bộ của hệ nhân vật) và hệ đó.
 pub fn active_set<'a>(cat: &'a Catalog, p: &crate::model::Player) -> Option<(u8, &'a SetTier)> {
-    cat.gear.sets.iter().rev().find_map(|t| {
-        crate::ground::ELEMENTS
-            .iter()
-            .find(|&&el| set_count(cat, p, el, t.min_quality) >= t.need)
-            .map(|&el| (el, t))
-    })
+    cat.gear
+        .sets
+        .iter()
+        .rev()
+        .find(|t| set_count(cat, p, t.min_quality) >= t.need)
+        .map(|t| (p.character.element, t))
 }
 
 /// Một bậc bộ cùng hệ mà món tính vào (gói GearBonus).
@@ -289,7 +308,7 @@ pub struct BonusTier {
     pub need: u8,
     pub attack_percent: u32,
     pub hp_percent: u32,
-    /// Số món đang mặc cùng hệ với món này, đủ phẩm chất của bậc.
+    /// Số món đang mặc cùng hệ nhân vật, đủ phẩm chất của bậc.
     pub count: u8,
 }
 
@@ -308,18 +327,20 @@ pub struct Bonus {
     pub set_need: u8,
     pub set_attack_percent: u32,
     pub set_hp_percent: u32,
-    /// Số món đang mặc cùng hệ với món này, tính theo bậc đó.
+    /// Số món đang mặc cùng hệ nhân vật, tính theo bậc đó.
     pub set_count: u8,
-    /// Bậc bộ cao nhất đang chạy có phải bộ của hệ món này.
+    /// Món cùng hệ nhân vật, thuộc bộ, và bộ của hệ nhân vật đang chạy.
     pub set_active: bool,
     /// Mọi bậc món này tính vào, theo thứ tự `[[gear.sets]]` (bậc đầu là `set_need`).
     pub tiers: Vec<BonusTier>,
-    /// `need` của bậc đang chạy khi đó là bộ của hệ món này và món tính vào bậc đó; 0: không.
+    /// `need` của bậc đang chạy khi món cùng hệ nhân vật và tính vào bậc đó; 0: không.
     pub active_need: u8,
 }
 
 pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
-    let equip = cat.item(d.item_id).is_some_and(|i| i.equip.is_some());
+    let equip = has_element_part(cat, d.item_id);
+    // Món cùng hệ nhân vật: chỉ khi đó món mới góp vào bộ (dòng bộ của món khác hệ luôn tắt, như game gốc).
+    let matched = equip && d.element >= 1 && d.element == p.character.element;
     // Món không phải trang bị hay phẩm chất dưới mọi bậc: không thuộc bộ nào.
     let tier = cat
         .gear
@@ -345,23 +366,23 @@ pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
         } else {
             0
         },
-        match_active: equip && d.element == p.character.element,
+        match_active: matched,
         set_need: tier.map_or(0, |t| t.need),
         set_attack_percent: tier.map_or(0, |t| t.attack_percent),
         set_hp_percent: tier.map_or(0, |t| t.hp_percent),
-        set_count: tier.map_or(0, |t| set_count(cat, p, d.element, t.min_quality)),
-        set_active: tier.is_some() && active_set(cat, p).is_some_and(|(el, _)| el == d.element),
+        set_count: tier.map_or(0, |t| set_count(cat, p, t.min_quality)),
+        set_active: tier.is_some() && matched && active_set(cat, p).is_some(),
         tiers: tiers
             .iter()
             .map(|t| BonusTier {
                 need: t.need,
                 attack_percent: t.attack_percent,
                 hp_percent: t.hp_percent,
-                count: set_count(cat, p, d.element, t.min_quality),
+                count: set_count(cat, p, t.min_quality),
             })
             .collect(),
         active_need: active_set(cat, p)
-            .filter(|(el, t)| *el == d.element && d.quality >= t.min_quality && equip)
+            .filter(|(_, t)| matched && d.quality >= t.min_quality)
             .map_or(0, |(_, t)| t.need),
     }
 }
