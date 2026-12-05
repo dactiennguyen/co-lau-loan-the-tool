@@ -11,7 +11,7 @@ namespace Games
     /// <summary>
     /// Bảng Phúc lợi của server (WelfareInfo, WelfareDots; game-server/docs/rules/welfare.md) vào <see cref="HudState"/>: tab Điểm danh
     /// (ngày, cờ hôm nay, lịch tháng, 10 quà ngày), tab Online (Quà thăng cấp, Quà online, phút online) và chấm đỏ. Client chỉ hiển thị;
-    /// các tab server chưa có (Tri ân, Mua chung, Nạp đầu, danh sách mã quà) không đụng tới.
+    /// các tab server chưa có (Nạp đầu, danh sách mã quà) không đụng tới.
     /// </summary>
     public static class WelfareView
     {

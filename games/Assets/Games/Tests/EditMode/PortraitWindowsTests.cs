@@ -69,18 +69,17 @@ namespace Games.Tests
         [Test]
         public void Welfare_portrait_frame_matches_emulation_and_frida()
         {
-            // sqf.d(FF) giả lập: khung 6, 42, 488 × 1020; tấm tên 80, 4, 340 × 80; nút đóng 454, 24.
+            // sqf.d(FF) giả lập: khung 6, 42, 488 × 1020 (bản làm lại vẽ khung xanh ui/x1 ở ô này, không có tấm tên / nút đóng của sqf).
             Assert.AreEqual(new Rect(6, 42, 488, 1020), WelfareP.Frame(W, H));
-            Assert.AreEqual(new Rect(80, 4, 340, 80), WelfareP.Plate(W));
-            Assert.AreEqual(new Rect(454, 24, 44, 44), WelfareP.Close(W));
-            Assert.AreEqual(268, WelfareP.PlateW(400));
             // Tab: cột 39,33 / 194 / 348,67, hàng 86 / 160; tab chọn 124 × 76 lùi (6, 4).
             Assert.AreEqual(39.333f, WelfareP.Tab(0, W).x, 0.01f);
             Assert.AreEqual(194f, WelfareP.Tab(4, W).x, 0.01f);
             Assert.AreEqual(160f, WelfareP.Tab(3, W).y);
             Assert.AreEqual(new Rect(33.333f, 156, 124, 76).ToString(), WelfareP.On(WelfareP.Tab(3, W)).ToString());
-            // 6 tab (bản làm lại): ScrollPane (22, 240) 456 × 802; 7 tab (1.2.0): (22, 314) 456 × 728 như Frida P-welfare.tw.log.
-            Assert.AreEqual(new Rect(22, 240, 456, 802), WelfareP.View(6, W, H));
+            // Bản làm lại: 3 tab hiện (Nạp đầu ẩn) một hàng, ScrollPane (22, 166) 456 × 876; 4 tab hai hàng (22, 240) 456 × 802;
+            // 7 tab (1.2.0): (22, 314) 456 × 728 như Frida P-welfare.tw.log.
+            Assert.AreEqual(new Rect(22, 166, 456, 876), WelfareP.View(3, W, H));
+            Assert.AreEqual(new Rect(22, 240, 456, 802), WelfareP.View(4, W, H));
             Assert.AreEqual(new Rect(22, 314, 456, 728), WelfareP.View(7, W, H));
         }
     
@@ -97,11 +96,15 @@ namespace Games.Tests
             Assert.AreEqual(378.8f, r28.x, 0.01f);
             Assert.AreEqual(419.6f, r28.y, 0.01f);
             Assert.AreEqual(408.4f, r28.center.x, 0.01f);
-            // Ô lịch ngày 31/12/2026 (ô 31: cột 3, hàng 4) ở (201, 870); chấm đỏ tab chọn (137,33; 162).
+            // Ô lịch ngày 31/12/2026 (ô 31: cột 3, hàng 4) ở (201, 870); chấm đỏ tab chọn ở ô 3 (hàng 2, cột 1) (137,33; 162).
             Assert.AreEqual(201, CheckinP.DayX + CheckinP.DayStep * 3);
             Assert.AreEqual(870, CheckinP.DayY + CheckinP.DayStep * 4);
             Rect on = WelfareP.On(WelfareP.Tab(3, W));
             Assert.AreEqual(137.333f, on.xMax - WelfareP.DotRight, 0.01f);
+            // Bản làm lại: Điểm danh là tab 1 (hàng 1, cột 2), chấm đỏ ở (292; 88).
+            Rect checkin = WelfareP.On(WelfareP.Tab(1, W));
+            Assert.AreEqual(292f, checkin.xMax - WelfareP.DotRight, 0.01f);
+            Assert.AreEqual(88f, checkin.y + WelfareP.DotDy - WelfareP.OnDy, 0.01f);
         }
     }
 }

@@ -3,8 +3,6 @@ using NUnit.Framework;
 using UnityEngine;
 using PageC = Games.UI.Specs.HudWelfarePageSpec.Common;
 using PageOnline = Games.UI.Specs.HudWelfarePageSpec.Online;
-using PageThanks = Games.UI.Specs.HudWelfarePageSpec.Thanks;
-using PageGroup = Games.UI.Specs.HudWelfarePageSpec.GroupBuy;
 using PageGift = Games.UI.Specs.HudWelfarePageSpec.Giftcode;
 using PageFirst = Games.UI.Specs.HudWelfarePageSpec.FirstCharge;
 
@@ -55,36 +53,23 @@ namespace Games.Tests
             Rect online = new Rect(8, 380, 130, 180);
             Assert.AreEqual(404.0594f, online.y + online.height * PageC.LabelRatio, 1e-3f);
             Assert.AreEqual(482.4752f, PageC.CellCenter(0, 2, online).y, 1e-3f);
-            // Thỏi vàng sqh.D 29 × 18 cao 16.
-            Assert.AreEqual(25.7778f, PageC.GoldW, 1e-3f);
         }
 
         [Test]
-        public void Online_and_thanks_heights_match_emulation()
+        public void Online_heights_match_emulation()
         {
             // sqv.a(456) = 606 (có thanh phút), phần online ở 302; thanh (48, 572) rộng 360.
             Assert.AreEqual(302, PageOnline.OnlineTop);
             Assert.AreEqual(606, PageOnline.Height);
             Assert.AreEqual(572, PageOnline.OnlineTop + PageC.HeaderH + PageOnline.BarDy);
             Assert.AreEqual(360, Mathf.Min(PageOnline.BarMax, PageW - PageOnline.BarTrim));
-            // sqae.a(456) = 570, phần hai ở 304, thẻ ở 78.
-            Assert.AreEqual(304, PageThanks.SectionTop(1));
-            Assert.AreEqual(570, PageThanks.Height);
-            Assert.AreEqual(78, PageThanks.SectionTop(0) + PageC.HeaderH + PageThanks.RowDy);
             // Nút Nhận quà (308, 2).
             Assert.AreEqual(308, PageW - PageC.ButtonRight);
         }
 
         [Test]
-        public void Group_buy_and_giftcode_match_emulation()
+        public void Giftcode_matches_emulation()
         {
-            // sqs.a(456), 2 gói: s = [114, 552], máng [154, 592] cao 388, gói (144, 164), hàng thẻ y 350; trang 990.
-            Assert.AreEqual(114, PageGroup.PackTop(0));
-            Assert.AreEqual(552, PageGroup.PackTop(1));
-            Assert.AreEqual(990, PageGroup.Height(2));
-            Assert.AreEqual(144, (PageW - PageGroup.PackW) / 2);
-            Assert.AreEqual(350, PageGroup.PackTop(0) + PageGroup.PlateToTrough + PageGroup.RowDy);
-            Assert.AreEqual(396, PageW - PageGroup.BarTrim);
             // sqn.a(456) = 798; dòng mã (12, 450 + 84 i) rộng 432; ô nhập (62, 149).
             Assert.AreEqual(798, PageGift.Height);
             Assert.AreEqual(534, PageGift.ListTop + PageGift.RowDy + PageGift.RowStep);

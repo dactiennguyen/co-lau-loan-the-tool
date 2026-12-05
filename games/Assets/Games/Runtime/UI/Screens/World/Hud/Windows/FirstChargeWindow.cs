@@ -26,24 +26,17 @@ namespace Games.UI.Screens
             RectTransform fit = UiKit.Fill(root, "Fit");
             fit.gameObject.AddComponent<HudFitWidth>().width = HudStageSpec.Width;
             RectTransform w = UiKit.Node(fit, "Window", 0, 0, HudStageSpec.Width, HudStageSpec.Height, Edge.C);
-            Image frame = UiKit.Nine(w, "Frame", HudWelfareSpec.Frame, HudWelfareSpec.FrameSlice, WelfareSpec.FirstCharge.FrameRect);
-            frame.raycastTarget = true;
-            Image plate = UiKit.Img(w, "TitlePlate", WelfareSpec.FirstCharge.Plate, WelfareSpec.FirstCharge.PlateRect);
-            UiKit.Txt(plate.transform, "Title", L.T("welfare.title.first_charge"), TextStyle.Heading(WelfareSpec.FirstCharge.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline),
-                WelfareSpec.FirstCharge.Title);
-            Image close = UiKit.Img(w, "Close", HudWelfareSpec.Close, WelfareSpec.FirstCharge.CloseRect);
-            UiKit.Click(close, Close);
+            DialogFrame(w, WelfareSpec.FirstCharge.FrameRect, L.T("welfare.title.first_charge"), Close);
             const int perRow = WelfareSpec.Card.CellsPerRow;
             const float step = WelfareSpec.Card.CellStep, gap = WelfareSpec.Card.CellGap, cardW = WelfareSpec.FirstCharge.CardW;
             for (int i = 0; i < s.Welfare.FirstChargeMilestones.Count && i < WelfareSpec.FirstCharge.MaxCards; i++)
             {
                 WelfareState.Milestone m = s.Welfare.FirstChargeMilestones[i];
                 float x = WelfareSpec.FirstCharge.CardX + WelfareSpec.FirstCharge.CardStep * i, y = WelfareSpec.FirstCharge.CardY;
-                Image card = UiKit.Nine(w, "Card " + i, WelfareSpec.FirstCharge.Column, WelfareSpec.FirstCharge.ColumnSlice, x, y, cardW,
-                    WelfareSpec.FirstCharge.CardH);
-                Image tab = UiKit.Img(card.transform, "Price", WelfareSpec.FirstCharge.PriceTab, WelfareSpec.FirstCharge.Price);
-                UiKit.Txt(tab.transform, "Text", ShortQty(m.Need), TextStyle.Heading(WelfareSpec.FirstCharge.PriceSize, GiftDark, TextAnchor.MiddleCenter), 0, 0,
-                    WelfareSpec.FirstCharge.Price.width, WelfareSpec.FirstCharge.Price.height);
+                Image card = GiftFrame(w, "Card " + i, WelfareSpec.Frames.FirstChargeColumn, x, y, cardW, WelfareSpec.FirstCharge.CardH);
+                Image tab = GiftFrame(card.transform, "Price", WelfareSpec.Frames.FirstChargePrice, WelfareSpec.FirstCharge.Price);
+                PlateText(tab.transform, "Text", ShortQty(m.Need), WelfareSpec.FirstCharge.PriceSize, 0, 0, WelfareSpec.FirstCharge.Price.width,
+                    WelfareSpec.FirstCharge.Price.height);
                 int n = m.Rewards.Count, rows = (n + perRow - 1) / perRow;
                 float top = WelfareSpec.FirstCharge.CellsMid - (rows * step - gap) / 2f;
                 for (int r = 0; r < n; r++)
@@ -64,14 +57,7 @@ namespace Games.UI.Screens
             RectTransform root = Begin("FirstCharge", false);
             (int sw, int sh) = StageSize.Current();
             RectTransform w = UiKit.Node(root, "Window", 0, 0, sw, sh);
-            Image frame = UiKit.Nine(w, "Frame", HudWelfareSpec.Frame, WelfarePortrait.FrameSlice, WelfarePortrait.Frame(sw, sh));
-            frame.raycastTarget = true;
-            Rect plateRect = WelfarePortrait.Plate(sw);
-            Image plate = UiKit.Img(w, "TitlePlate", WelfareSpec.FirstCharge.Plate, plateRect);
-            UiKit.Txt(plate.transform, "Title", L.T("welfare.title.first_charge"), TextStyle.Heading(WelfareSpec.FirstCharge.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline),
-                new Rect(0, WelfarePortrait.TitleMid - WelfarePortrait.PlateTop - WelfarePortrait.TitleH / 2, plateRect.width, WelfarePortrait.TitleH));
-            Image close = UiKit.Img(w, "Close", HudWelfareSpec.Close, WelfarePortrait.Close(sw));
-            UiKit.Click(close, Close);
+            DialogFrame(w, WelfarePortrait.Frame(sw, sh), L.T("welfare.title.first_charge"), Close);
 
             float pw = sw - WelfarePortrait.ScrollTrim, mid = pw / 2;
             Rect view = new Rect(WelfarePortrait.ScrollX, PageFirst.ViewTop, pw, sh - PageFirst.ViewTop - PageFirst.ViewBottom);
@@ -83,12 +69,10 @@ namespace Games.UI.Screens
             {
                 WelfareState.Milestone m = s.Welfare.FirstChargeMilestones[i];
                 float y = PageFirst.ColumnTop + PageFirst.ColumnStep * i;
-                UiKit.Nine(c, "Card " + i, WelfareSpec.FirstCharge.Column, WelfareSpec.FirstCharge.ColumnSlice, PageFirst.ColumnX, y, pw - 2 * PageFirst.ColumnX,
-                    PageFirst.ColumnH);
-                Image tab = UiKit.Img(c, "Price " + i, WelfareSpec.FirstCharge.PriceTab, mid - PageFirst.PriceW / 2, y - PageFirst.PriceH / 2, PageFirst.PriceW,
+                GiftFrame(c, "Card " + i, WelfareSpec.Frames.FirstChargeColumn, PageFirst.ColumnX, y, pw - 2 * PageFirst.ColumnX, PageFirst.ColumnH);
+                Image tab = GiftFrame(c, "Price " + i, WelfareSpec.Frames.FirstChargePrice, mid - PageFirst.PriceW / 2, y - PageFirst.PriceH / 2, PageFirst.PriceW,
                     PageFirst.PriceH);
-                UiKit.Txt(tab.transform, "Text", ShortQty(m.Need), TextStyle.Heading(WelfareSpec.FirstCharge.PriceSize, GiftDark, TextAnchor.MiddleCenter), 0, 0,
-                    PageFirst.PriceW, PageFirst.PriceH);
+                PlateText(tab.transform, "Text", ShortQty(m.Need), WelfareSpec.FirstCharge.PriceSize, 0, 0, PageFirst.PriceW, PageFirst.PriceH);
                 int cells = Mathf.Min(m.Rewards.Count, PageFirst.MaxCells);
                 for (int r = 0; r < cells; r++)
                 {

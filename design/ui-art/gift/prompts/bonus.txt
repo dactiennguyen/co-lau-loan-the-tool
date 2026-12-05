@@ -1,0 +1,1 @@
+A small BONUS TAG pill (about 104 x 26 in game, 4 times as wide as tall) that holds a short text like "+10%": same gold colours, orange-brown outline, light inner rim and small top-left highlight as in.png, but slimmer: a fully rounded capsule. Plain middle.

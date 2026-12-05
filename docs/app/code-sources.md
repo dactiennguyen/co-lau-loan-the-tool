@@ -3688,7 +3688,7 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
   > Hằng màu libGDX: GRAY (0,5), DARK_GRAY (0,25), LIGHT_GRAY (0,75).
 - `public bool OpenB(string name)` (dòng 35)
   > Tên mở cửa sổ nhóm B cho <see cref="WorldHud.Open"/> (mock, phím tắt): world, chat-near, community, market, market-sell,
-  > market-selling, ranking, ranking-N (tab N), guide, guide-N (tab N), welfare-online, welfare-thanks, welfare-groupbuy,
+  > market-selling, ranking, ranking-N (tab N), guide, guide-N (tab N), welfare-online,
   > welfare-giftcode, welfare-firstcharge. Trả false nếu không phải tên của nhóm B.
 - `bool ScrollToEnd(string path)` (dòng 74)
   > Cuộn vùng cuộn <paramref name="path"/> của cửa sổ đang mở xuống cuối (mock lịch Điểm danh, thanh Quà online).

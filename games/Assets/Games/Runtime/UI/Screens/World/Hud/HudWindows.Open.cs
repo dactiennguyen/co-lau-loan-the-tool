@@ -11,15 +11,21 @@ namespace Games.UI.Screens
     {
         public bool OpenByName(string name)
         {
-            string[] welfare = { "welfare-online", "welfare-thanks", "welfare-groupbuy", null, "welfare-giftcode", "welfare-firstcharge" };
+            // Theo thứ tự WelfareTab; Điểm danh là tab mở sẵn (cảnh "welfare").
+            string[] welfare = { "welfare-online", null, "welfare-giftcode", "welfare-firstcharge" };
             // Tên nút tab = chữ trên tab (WelfareWindow).
             string[] welfareTabs =
             {
-                L.T("welfare.tab.online"), L.T("welfare.tab.thanks"), L.T("welfare.tab.group_buy"), L.T("welfare.tab.checkin"),
-                L.T("welfare.tab.giftcode"), L.T("welfare.tab.first_charge"),
+                L.T("welfare.tab.online"), L.T("welfare.tab.checkin"), L.T("welfare.tab.giftcode"), L.T("welfare.tab.first_charge"),
             };
             int w = Array.IndexOf(welfare, name);
-            if (w >= 0) { Welfare(); return Press(WelfareWin + welfareTabs[w]); }
+            if (w >= 0)
+            {
+                Welfare();
+                // Tab ẩn (Nạp đầu khi TopUp.Enabled = false) thì không mở được, như người chơi.
+                Transform tab = _current != null ? _current.transform.Find(WelfareWin + welfareTabs[w]) : null;
+                return tab != null && tab.gameObject.activeInHierarchy && Press(tab);
+            }
             switch (name)
             {
                 case "world": World(); return true;

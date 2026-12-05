@@ -7,13 +7,8 @@ namespace Games.UI.Specs
     public static class HudTopUpSpec
     {
         public static readonly Rect FrameBox = new Rect(34, 42, 1000, 454);
-        public static readonly Rect PlateBox = new Rect(372, 4, 331, 88.3f);
-        public const float TitleSize = 19;
-        public static readonly Rect Title = new Rect(0, 17, 331, 34);
-        public static readonly Rect CloseBox = new Rect(1011, 28, 36, 36);
 
         public static readonly Rect HaveLabelBox = new Rect(58, 82, 175, 26.5f);
-        public static readonly Rect HaveText = new Rect(58 + 88 - 100, 88, 200, 20);
         public static readonly Rect HaveValue = new Rect(58 + 190, 87, 200, 22);
         public const float HaveIconX = 248, HaveIconGap = 3, HaveIconY = 89.5f;
         public const float GoldW = 26, GoldH = 16;
@@ -28,25 +23,25 @@ namespace Games.UI.Specs
         public static class Card
         {
             public const float InsetX = 1.8f, InsetY = 11.5f, ShrinkW = 4.3f, ShrinkH = 3;
-            public const string Normal = "unclassified/iap_card", Hot = "unclassified/iap_card_hot", Off = "unclassified/iap_card_off";
-            public static readonly Vector4 Slice = new Vector4(24, 24, 44, 34);
-            public const float TitleY = 27, TitleH = 18;
+            /// <summary>Chữ "Gói N" giữa dọc ở dải đầu của thẻ iap_card (PNG y 10…66 → 5…33 tính từ đỉnh thẻ), cao, cỡ chữ; tấm riêng
+            /// HudWelfareSpec.Frames.TopUpLabel nếu có (project đặt 05/12: khung vẽ lại thay iap_card AI, người dùng chọn).</summary>
+            public const float LabelMid = 19, LabelH = 28, LabelSize = 16;
             public const string PilePrefix = "unclassified/iap_pile_";
             public const int PileCount = 6;
             public const float PilePad = 8, PileW = 136, PileH = 116f, PileCenterY = 98.5f;
             public const float AmountY = 189, AmountW = 200, AmountH = 22, AmountGap = 2, AmountIconY = 192;
-            public const string Bonus = "unclassified/iap_bonus";
             public const float BonusPad = 12, BonusMaxW = 104, BonusY = 212, BonusH = 26;
             public const float PriceMaxW = 122, PricePad = 18, PriceY = 270.5f, PriceH = 43;
             public const float PriceTextY = 294, PriceTextH = 20;
-            public const string Ribbon = "unclassified/iap_ribbon";
-            public static readonly Rect RibbonBox = new Rect(-6, -6, 66, 22.5f);
+            /// <summary>Dải "HOT" (HudWelfareSpec.Frames.TopUpRibbon) ở góc trên trái thẻ, nhô lên trên tấm "Gói N" để không đè tấm (dải cũ ở y −6;
+            /// project đặt 05/12: khung ui/x1 thay gift_*, người dùng chọn).</summary>
+            public static readonly Rect RibbonBox = new Rect(-6, -14, 66, 22.5f);
             public static readonly Rect RibbonText = new Rect(0, 0, 66, 22.5f);
         }
 
         /// <summary>Khi dọc: <c>sqag.a(FF)</c> 0x3024ddc → <c>sqf.a(FF)</c> → <c>sqf.d(FF)</c> 0x2f0e1a0 giả lập với <c>sqo.g</c>: khung
         /// (6, 42, W − 12, H − 48) co về nội dung + 64 rồi đặt giữa; tấm 340 ở đỉnh − 38, nút đóng 44 ở (phải − 40, đỉnh − 18)
-        /// (<c>sqf.c(Batch)</c> 0x2f2062c); cuộn (22, đỉnh + 44, W − 44, khung − 64). Nội dung <c>com.g.g.sqai(w, h, n, true, false)</c>
+        /// (<c>sqf.c(Batch)</c> 0x2f2062c; bản làm lại vẽ khung xanh ui/x1 thay tấm và nút này, xem HudChrome.DialogFrame); cuộn (22, đỉnh + 44, W − 44, khung − 64). Nội dung <c>com.g.g.sqai(w, h, n, true, false)</c>
         /// (dexdump <c>&lt;init&gt;</c>): đầu 78, 3 cột rộng min(150, (w − 32)/3), cách clamp((w − 20 − 3r)/2, 6, 24), cao
         /// clamp((h − 102 − 6(hàng − 1))/hàng, 272, 316); ô (u + cột·(r + t), 88 + hàng·(s + 6)) (<c>sqai.a(I)</c> 0x302b4fc,
         /// <c>b(I)</c> 0x302c258). Đầu: "Số dư:" (0, 4) rộng 108, số ở x 118, ghi chú giữa ở y 58 (<c>sqag.a(Batch,String,Z)</c>
@@ -54,8 +49,6 @@ namespace Games.UI.Specs
         public static class Portrait
         {
             public const float FrameX = 6, FrameTrim = 12, AvailTop = 42, AvailTrim = 48, Chrome = 64;
-            public const float PlateMax = 340, PlateTrim = 132, PlateRise = 38, PlateH = 80;
-            public const float CloseInset = 40, CloseRise = 18, CloseSize = 44;
             public const float ScrollX = 22, ScrollTrim = 44, ScrollDy = 44;
             public const float Head = 78, CardTop = 10, Columns = 3, MaxCard = 150, MinGap = 6, MaxGap = 24, RowGap = 6, MinCardH = 272, MaxCardH = 316;
             public static string Have => L.T("topup.balance");
@@ -88,12 +81,6 @@ namespace Games.UI.Specs
             }
 
             public static Rect Scroll(Rect frame) => new Rect(ScrollX, frame.y + ScrollDy, frame.width + FrameTrim - ScrollTrim, frame.height - Chrome);
-            public static Rect Plate(Rect frame)
-            {
-                float w = Mathf.Min(PlateMax, frame.width + FrameTrim - PlateTrim);
-                return new Rect(frame.x + (frame.width - w) / 2, frame.y - PlateRise, w, PlateH);
-            }
-            public static Rect Close(Rect frame) => new Rect(frame.xMax - CloseInset, frame.y - CloseRise, CloseSize, CloseSize);
         }
     }
 }

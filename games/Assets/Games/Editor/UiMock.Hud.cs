@@ -93,6 +93,8 @@ namespace Games.EditorTools
                 part = "privilege";
             }
             if (part == "world-empty") { s.Chat.Lines.Clear(); part = "world"; }
+            // Phúc lợi như game thật đang chạy: chưa có nạp, tab Nạp đầu ẩn (docs/app/hud-windows.md#nút-nạp-ẩn).
+            if (part == "welfare-notopup") { s.TopUp.Enabled = false; part = "welfare"; }
             if (part != null && (part.StartsWith("auto-mobs") || part == "auto-unlimited")) part = "auto";
             if (part == "auto-bottom-open") part = "auto-bottom";
             bool settingsIdle = part == "settings-idle";
@@ -154,8 +156,8 @@ namespace Games.EditorTools
         public static readonly string[] HudExtraScreens =
         {
             "hud-world", "hud-chat-near", "hud-community", "hud-market", "hud-market-sell", "hud-market-selling", "hud-ranking",
-            "hud-ranking-tap-0", "hud-ranking-tap-3", "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-2", "hud-guide-3", "hud-guide-3-1", "hud-guide-4", "hud-welfare-online", "hud-welfare-thanks",
-            "hud-welfare-groupbuy", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
+            "hud-ranking-tap-0", "hud-ranking-tap-3", "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-2", "hud-guide-3", "hud-guide-3-1", "hud-guide-4", "hud-welfare-online",
+            "hud-welfare-notopup", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
             "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
             "hud-welfare-net", "hud-welfare-net-checked", "hud-welfare-net-calendar", "hud-welfare-net-online", "hud-welfare-net-loading",
             "hud-worldmap-net", "hud-worldmap-net-hb1", "hud-duel-invite", "hud-duel-incoming", "hud-duel-matches", "hud-duel-matches-empty",
@@ -242,33 +244,6 @@ namespace Games.EditorTools
             s.Welfare.OnlineMilestones.Add(M(48, 60, 0, R(415, 171, "Đá cấp 5", 1)));
             s.Welfare.OnlineMilestones.Add(M(49, 120, 0, R(41, 190, "Xu khóa", 10000, false)));
             s.Welfare.OnlineMilestones.Add(M(50, 180, 0, R(416, 172, "Đá cấp 6", 1)));
-            s.Welfare.RechargeTotal = 0; s.Welfare.SpendTotal = 0;
-            s.Welfare.RechargeMilestones.Clear();
-            s.Welfare.SpendMilestones.Clear();
-            int[] needs = { 40, 120, 400, 2000, 4000, 10000, 20000 }, xu = { 3000, 10000, 35000, 180000, 400000, 750000, 1500000 };
-            string[] notes = { "", "", "+10% EXP\n+5% Xu khóa", "+20% EXP\n+10% Xu khóa", "+30% EXP\n+15% Xu khóa", "+35% EXP\n+17% Xu khóa", "+40% EXP\n+20% Xu khóa" };
-            for (int i = 0; i < needs.Length; i++)
-            {
-                WelfareState.Milestone m = M(100 + i, needs[i], 0, R(41, 190, "Xu khóa", xu[i]));
-                m.Note = notes[i];
-                s.Welfare.RechargeMilestones.Add(m);
-                s.Welfare.SpendMilestones.Add(M(200 + i, needs[i], 0, R(41, 190, "Xu khóa", xu[i] / 2)));
-            }
-            s.Welfare.GroupBuyers = 526; s.Welfare.GroupBuyUntil = "04-12-2026";
-            s.Welfare.GroupPacks.Clear();
-            foreach (string name in new[] { "Tân thủ", "Cường hoá" })
-            {
-                var pack = new WelfareState.GroupPack { Name = name, Price = 50 };
-                pack.Rewards.Add(R(39, 188, "Vé may mắn", 10));
-                pack.Rewards.Add(R(41, 190, "Xu khóa", 500000));
-                pack.Milestones.Add(M(10, 20, 0, R(7, 7, "Tăng Kinh Nghiệm", 1)));
-                pack.Milestones.Add(M(11, 50, 0, R(41, 190, "Xu khóa", 50000)));
-                pack.Milestones.Add(M(12, 100, 0, R(417, 173, "Đá cấp 7", 2)));
-                pack.Milestones.Add(M(13, 200, 0, R(41, 190, "Xu khóa", 150000)));
-                pack.Milestones.Add(M(14, 500, 0, R(416, 172, "Đá cấp 6", 2)));
-                pack.Milestones.Add(M(15, 700, 0, R(419, 175, "Đá cấp 9", 1)));
-                s.Welfare.GroupPacks.Add(pack);
-            }
             s.Welfare.GiftCodes.Clear();
             s.Welfare.GiftCodes.Add(new WelfareState.GiftCode { Code = "MAQUAMAU1", Note = "Giftcode mẫu", Used = true });
             s.Welfare.CheckinDay = 30; s.Welfare.CheckedIn = false; s.Welfare.CheckinRewardIndex = -1;

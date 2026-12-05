@@ -49,8 +49,7 @@ namespace Games.UI.Screens
         static readonly Color PlusInk = UiColor.Of(Palette.Name.Gold);
 
         // Màu chữ của các trang quà (Phúc lợi, Nạp đầu, Nạp Lượng).
-        internal static readonly Color GiftInk = UiColor.Of(Palette.Gift.Ink), GiftAccent = UiColor.Of(Palette.Gift.Accent),
-            GiftDark = UiColor.Of(Palette.Gift.Dark), GiftCardInk = UiColor.Of(Palette.Gift.CardInk);
+        internal static readonly Color GiftInk = UiColor.Of(Palette.Gift.Ink), GiftAccent = UiColor.Of(Palette.Gift.Accent);
 
         /// <summary>Đổi ô viết theo stage dọc thật (x, y từ góc trên trái) sang toạ độ <see cref="HudWindows.Dialog(string, string, Rect, Vector4)"/>
         /// (neo giữa, khung thiết kế ngang 1068×500).</summary>
@@ -82,6 +81,42 @@ namespace Games.UI.Screens
             Image bl = UiKit.Img(f, "CornerBL", HudFrameSpec.Corner.BL, 0, h - c, c, c);
             Image br = UiKit.Img(f, "CornerBR", HudFrameSpec.Corner.BR, w - c, h - c, c, c);
             return new FrameCorners(tl, tr, bl, br);
+        }
+
+        /// <summary>Tấm tên và nút đóng của <see cref="DialogFrame"/>.</summary>
+        internal readonly struct DialogChrome
+        {
+            public readonly Image Frame, Close;
+            public readonly Text Title;
+
+            public DialogChrome(Image frame, Text title, Image close)
+            {
+                Frame = frame;
+                Title = title;
+                Close = close;
+            }
+        }
+
+        /// <summary>
+        /// Khung xanh <c>ui/x1</c> ở ô <paramref name="r"/> của <paramref name="parent"/>, dựng như khung Pháp sư / Chế tạo /
+        /// <see cref="HudWindows.Dialog(string, string, float, float, float, float, float, float, float, float)"/>: khung 9 mảnh + 4 góc,
+        /// tấm tên giữa trên, nút đóng góc trên phải. Nội dung dựng sau nằm trên nút đóng: đừng phủ góc đó.
+        /// </summary>
+        internal static DialogChrome DialogFrame(Transform parent, Rect r, string title, Action close)
+        {
+            float w = r.width, h = r.height;
+            Image frame = UiKit.Nine(parent, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, r);
+            frame.raycastTarget = true;
+            RectTransform f = frame.rectTransform;
+            Corners(f, w, h);
+            const float plateW = HudFrameSpec.Dialog.PlateW, plateH = HudFrameSpec.Dialog.PlateH, closeSize = HudFrameSpec.Dialog.CloseSize;
+            Image plate = UiKit.Nine(f, "TitlePlate", HudFrameSpec.Dialog.Plate, HudFrameSpec.Dialog.PlateSlice, (w - plateW) / 2, HudFrameSpec.Dialog.PlateTop, plateW,
+                plateH);
+            Text t = UiKit.Txt(plate.transform, "Title", title, TextStyle.Heading(HudFrameSpec.Dialog.TitleSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline),
+                0, 0, plateW, plateH);
+            Image x = UiKit.Img(f, "Close", HudFrameSpec.Dialog.Close, w - closeSize, 0, closeSize, closeSize);
+            UiKit.Click(x, close);
+            return new DialogChrome(frame, t, x);
         }
 
         internal static Image Panel(Transform parent, string name, float x, float y, float w, float h) =>
@@ -398,6 +433,77 @@ namespace Games.UI.Screens
         internal static Button GiftBtn(Transform parent, string label, bool enabled, Rect r, Action click) =>
             GiftBtn(parent, label, WelfareSpec.Button.Yellow, !enabled, r.x, r.y, r.width, r.height, click);
 
+        // docs/app/hud-windows.md#phúc-lợi-bản-làm-lại: project đặt 05/12: khung ui/x1 thay gift_* (người dùng chọn); ảnh từng vai ở
+        // HudWelfareSpec.Frames.
+
+        /// <summary>Ảnh 9 mảnh của một vai khung quà, nhân màu của vai; khoá null thì không vẽ (trả null).</summary>
+        internal static Image GiftFrame(Transform parent, string name, GiftArt art, float x, float y, float w, float h)
+        {
+            if (art.Key == null) return null;
+            Image img = UiKit.Nine(parent, name, art.Key, art.Slice, x, y, w, h);
+            if (img.sprite != null) img.color = UiColor.Of(art.Tint);
+            return img;
+        }
+
+        internal static Image GiftFrame(Transform parent, string name, GiftArt art, Rect r) => GiftFrame(parent, name, art, r.x, r.y, r.width, r.height);
+
+        /// <summary>Vòng vàng <paramref name="ring"/> lùi ra <paramref name="pad"/> quanh ô (x, y, w, h); dựng trước thân để nằm sau.</summary>
+        internal static Image GiftRing(Transform parent, string name, GiftArt ring, float pad, float x, float y, float w, float h) =>
+            GiftFrame(parent, name, ring, x - pad, y - pad, w + 2 * pad, h + 2 * pad);
+
+        /// <summary>Chữ giữa tấm xanh/vàng: trắng viền đen như tab <c>ui/x1</c>.</summary>
+        internal static Text PlateText(Transform plate, string name, string text, float size, float x, float y, float w, float h) =>
+            UiKit.Txt(plate, name, text, TextStyle.Heading(size, WelfareSpec.Frames.PlateInk, TextAnchor.MiddleCenter).Outlined(WelfareSpec.Frames.PlateOutline), x, y, w, h);
+
+        /// <summary>Nhãn đầu mục (vàng <see cref="WelfareSpec.Frames.HeaderGold"/>, xanh <see cref="WelfareSpec.Frames.HeaderBlue"/>) có chữ giữa.</summary>
+        internal static Image GiftHeader(Transform parent, string name, string label, bool gold, float size, float x, float y, float w, float h)
+        {
+            Image plate = GiftFrame(parent, name, gold ? WelfareSpec.Frames.HeaderGold : WelfareSpec.Frames.HeaderBlue, x, y, w, h);
+            PlateText(plate.transform, "Text", label, size, 0, 0, w, h);
+            return plate;
+        }
+
+        internal static Image GiftHeader(Transform parent, string name, string label, bool gold, float size, Rect r) =>
+            GiftHeader(parent, name, label, gold, size, r.x, r.y, r.width, r.height);
+
+        /// <summary>Trạng thái thẻ mốc (<c>WelfareState.Milestone.State</c>: 0 chưa đạt, 1 nhận được, 2 đã nhận).</summary>
+        internal enum GiftCardState
+        {
+            Locked = 0,
+            Claimable = 1,
+            Claimed = 2,
+        }
+
+        internal static GiftCardState CardState(int state) => state == 2 ? GiftCardState.Claimed : state == 1 ? GiftCardState.Claimable : GiftCardState.Locked;
+
+        /// <summary>
+        /// Thẻ mốc (Online, thăng cấp, "Ngày N"): một node <paramref name="name"/> ở ô thẻ (số node không đổi theo trạng thái, để
+        /// <see cref="HudRun"/> dựng lại đúng chỗ) chứa vòng vàng khi nhận được (đứng trước, nằm sau thân), thân theo trạng thái, tấm nhãn
+        /// giữa dọc ở <paramref name="labelMid"/> có chữ <paramref name="label"/> (null: chỉ tấm, chữ vẽ ngoài), dấu tích góc dưới phải khi
+        /// đã nhận. Ô quà dựng sau làm con của node này.
+        /// </summary>
+        internal static RectTransform GiftCardFrame(Transform parent, string name, GiftCardState state, string label, float labelSize, float x, float y, float w,
+            float h, float labelMid)
+        {
+            RectTransform card = UiKit.Node(parent, name, x, y, w, h);
+            if (state == GiftCardState.Claimable)
+                GiftRing(card, "Ring", WelfareSpec.Frames.CardClaimableRing, WelfareSpec.Frames.RingPad, 0, 0, w, h);
+            GiftArt body = state == GiftCardState.Claimed ? WelfareSpec.Frames.CardDone
+                : state == GiftCardState.Claimable ? WelfareSpec.Frames.CardClaimable : WelfareSpec.Frames.CardBody;
+            GiftFrame(card, "Body", body, 0, 0, w, h);
+            const float inset = WelfareSpec.Frames.LabelInset, lh = WelfareSpec.Frames.LabelH;
+            GiftArt plateArt = state == GiftCardState.Claimed ? WelfareSpec.Frames.CardLabelDone
+                : state == GiftCardState.Claimable ? WelfareSpec.Frames.CardLabelClaimable : WelfareSpec.Frames.CardLabel;
+            GiftFrame(card, "Plate", plateArt, inset, labelMid - lh / 2, w - 2 * inset, lh);
+            if (label != null) PlateText(card, "Label", label, labelSize, inset, labelMid - lh / 2, w - 2 * inset, lh);
+            if (state == GiftCardState.Claimed)
+            {
+                const float size = WelfareSpec.Frames.DoneCheckSize, pad = WelfareSpec.Frames.DoneCheckInset;
+                UiKit.Img(card, "Done", WelfareSpec.Frames.DoneCheck, w - pad - size, h - pad - size, size, size);
+            }
+            return card;
+        }
+
         internal static string ShortQty(int q) =>
             q >= WelfareSpec.Million
                 ? (q / (float)WelfareSpec.Million).ToString(WelfareSpec.MillionFormat, System.Globalization.CultureInfo.InvariantCulture) + WelfareSpec.MillionSuffix
@@ -405,7 +511,7 @@ namespace Games.UI.Screens
 
         internal static void GiftCell(Transform parent, string name, WelfareState.Reward r, bool dim, float x, float y, float size = WelfareSpec.Cell.Size)
         {
-            Image cell = Card(parent, name, HudCommonSpec.RowCard, x, y, size, size);
+            Image cell = UiKit.Img(parent, name, WelfareSpec.Cell.Frame, x, y, size, size);
             Image icon = null;
             if (r.Icon >= 0)
                 icon = UiKit.Img(cell.transform, "Icon", ItemArtSpec.KeyPrefix + r.Icon, size * WelfareSpec.Cell.IconInset,

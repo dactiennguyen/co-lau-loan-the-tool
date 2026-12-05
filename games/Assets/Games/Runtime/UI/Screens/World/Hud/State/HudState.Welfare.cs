@@ -28,26 +28,10 @@ namespace Games.UI.Screens
             public long Id;
             public int Need, State;
             public List<Reward> Rewards = new List<Reward>();
-            public string Note = "";
         }
 
         public List<Milestone> LevelUpMilestones = new List<Milestone>(), OnlineMilestones = new List<Milestone>();
         public int OnlineMinutes;
-        public List<Milestone> RechargeMilestones = new List<Milestone>(), SpendMilestones = new List<Milestone>();
-        public int RechargeTotal, SpendTotal;
-
-        public sealed class GroupPack
-        {
-            public string Name = "";
-            public int Price;
-            public bool Unlocked;
-            public List<Reward> Rewards = new List<Reward>();
-            public List<Milestone> Milestones = new List<Milestone>();
-        }
-
-        public List<GroupPack> GroupPacks = new List<GroupPack>();
-        public int GroupBuyers;
-        public string GroupBuyUntil = "";
 
         public sealed class GiftCode
         {

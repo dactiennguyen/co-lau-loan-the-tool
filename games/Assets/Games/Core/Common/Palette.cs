@@ -78,11 +78,11 @@ namespace Games.Core.Common
             public const uint Cream = 0xFFF4D6;
             public const uint Dark = 0x5C2800;
             public const uint CardInk = 0x4A2C18;
-            public const uint Yellow = 0xFFD640;
-            public const uint Red = 0x96281E;
             public const uint Brown = 0x6E503C;
             public const uint Gray = 0x96877D;
-            public const uint Rust = 0x6E320A;
+            // project đặt 05/12: khung ui/x1 thay gift_* (người dùng chọn): màu nhân của khung quà (HudWelfareSpec.Frames).
+            public const uint NoTint = 0xFFFFFF;
+            public const uint PlateInk = 0xFFFFFF;
         }
 
         // docs/app/auto-fight-original.md#bản-120-cửa-sổ-tự-động

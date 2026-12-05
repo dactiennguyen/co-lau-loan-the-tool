@@ -54,8 +54,10 @@ namespace Games.UI.Screens
             bool portrait = StageMode.Portrait;
             if (portrait)
             {
-                float h = MenuSpec.Portrait.Height(StageSize.Current().h);
-                box = new Rect(box.x, MenuSpec.Portrait.Top, box.width, h);
+                // Đỉnh = đáy hàng sự kiện + 4; hàng dời lên khi nút Nạp ẩn (HudCluster.PlacePortrait).
+                float top = MenuSpec.Portrait.Top - (HudLogic.TopUpShown(Hud.State) ? 0 : HudClusterSpec.Portrait.RowLift);
+                float h = MenuSpec.Portrait.Height(StageSize.Current().h, top);
+                box = new Rect(box.x, top, box.width, h);
                 items = new Rect(items.x, items.y, items.width, h - items.y - MenuSpec.Portrait.ItemsBottom);
             }
             Image frame = UiKit.Nine(root, "Frame", HudFrameSpec.Panel.Plain, MenuSpec.FrameSlice, box, Edge.TR);

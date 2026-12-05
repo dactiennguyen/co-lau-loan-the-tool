@@ -14,11 +14,6 @@ namespace Games.UI.Specs
             public const float PlateX = 8, PlateDy = 4, PlateW = 162, PlateH = 32;
             /// <summary>Chữ tiến độ: khi dọc xuống dưới nhãn, trái ở (12, đỉnh + 56) (ngang: (186, đỉnh + 20)).</summary>
             public const float ProgressX = 12, ProgressDy = 56;
-            /// <summary>Chữ thêm ("Chưa đạt mốc", "Mốc N: …") cùng hàng, x = 12 + rộng chữ tiến độ (kể cả thỏi vàng) + 18 (sqae.a(Batch, sqy, F)).</summary>
-            public const float ExtraGap = 18;
-            /// <summary>Thỏi vàng sau chữ (sqd.a(Batch, Font, S, C, FFF, Z) 0x2ee9a48): ảnh sqh.D 29 × 18 thu về cao 16, cách chữ 3, giữa dọc.</summary>
-            public const float GoldGap = 3, GoldH = 16, GoldArtW = 29, GoldArtH = 18;
-            public static float GoldW => GoldH * GoldArtW / GoldArtH;
             /// <summary>Nút "Nhận quà" 142 × 36 ở (rộng − 148, đỉnh + 2) (sqab.f() 0x2fdb3bc).</summary>
             public const float ButtonRight = 148, ButtonDy = 2, ButtonW = 142, ButtonH = 36;
             /// <summary>Hàng đầu cao 70 khi dọc (sqab.g() 0x2fdb000 + 70; ngang 40).</summary>
@@ -69,37 +64,6 @@ namespace Games.UI.Specs
             public const float OnlineTrough = 234, OnlineRowDy = 8, BarDy = 200, BarMax = 360, BarTrim = 40;
             public static float OnlineTop => Common.HeaderH + LevelTrough + SectionGap;
             public static float Height => OnlineTop + Common.HeaderH + OnlineTrough;
-        }
-
-        // com.g.g.sqae (Tri ân): a(F) 0x2feb9b0, draw 0x2fed500, a(Batch, sqy, F) 0x2ff04dc (chữ thêm, dòng % thưởng).
-        public static class Thanks
-        {
-            public const float CardW = 130, CardH = 180;
-            /// <summary>Máng 196 (sqae.g), thẻ ở y 78; phần thứ hai cách 38 (sqae.h): 70 + 196 + 38 = 304.</summary>
-            public const float Trough = 196, RowDy = 8, SectionGap = 38;
-            public static float SectionTop(int i) => i * (Common.HeaderH + Trough + SectionGap);
-            public static float Height => SectionTop(1) + Common.HeaderH + Trough;
-            /// <summary>Hai dòng thưởng (sqbd.h/i) giữa thẻ ở y + 142,5 và y + 159,5. Hộp xám sau chữ lấy từ bản ngang.</summary>
-            public const float NoteLine1 = 142.5f, NoteLine2 = 159.5f;
-            public const float LabelSize = 14;
-        }
-
-        // com.g.g.sqs (Mua chung): a(F) 0x2f87f60, draw 0x2f8ca94, a(Batch, I, sqc) gói.
-        public static class GroupBuy
-        {
-            /// <summary>"Mở bán đến hết ngày" trái (8, 12), "Càng nhiều…" trái (8, 34) (ngang: phải (rộng − 8, 12)).</summary>
-            public const float TextX = 8, UntilMid = 12, HintMid = 34;
-            /// <summary>Huy hiệu 64 ở (4, 48) (sqs.o); thanh (48, 67) rộng trang − 60, chữ giữa (48 + w/2, 77).</summary>
-            public const float MedalX = 4, MedalTop = 48, MedalSize = 64, BarX = 48, BarDy = 19, BarTrim = 60;
-            /// <summary>Gói p: nhãn ở s + 4 (s0 = 48 + 66 = 114), máng (0, s + 40, trang, 388), gói 168 × 176 giữa ở máng + 10,
-            /// hàng thẻ mốc 132 × 182 ở máng + 196; gói sau ở máng + 388 + 10.</summary>
-            public const float FirstPack = 114, PlateToTrough = 40, Trough = 388, PackDy = 10, RowDy = 196, PackGap = 10;
-            public static float PackTop(int p) => FirstPack + p * (PlateToTrough + Trough + PackGap);
-            public static float Height(int packs) => PackTop(Mathf.Max(1, packs));
-            public const float PackW = 168, PackH = 176;
-            /// <summary>Tên giữa (gói.x + 84, gói.y + 22); ô quà tâm y gói.y + 82, tâm x giữa ± 26; nút (gói.x + 32, gói.y + 124) 104 × 34.</summary>
-            public const float NameDy = 22, CellMidDy = 82, ButtonDx = 32, ButtonDy = 124, ButtonW = 104, ButtonH = 34;
-            public const float CardW = 132, CardH = 182;
         }
 
         // com.g.g.sqn (Giftcode): a(F) 0x2f63bb8, draw 0x2f680b8.

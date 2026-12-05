@@ -90,8 +90,10 @@ namespace Games.UI.Specs
                 public const float Content = 4 * (15 + 2 + 61) + 3 * 6;
                 public const float ItemsBottom = 30;
 
-                public static float Height(float stageH) =>
-                    Mathf.Max(MinScroll, Mathf.Min(Content, stageH - Top - Bottom - Chrome)) + Chrome;
+                /// <param name="top">đỉnh khung: <see cref="Top"/>, trừ <see cref="HudClusterSpec.Portrait.RowLift"/> khi hàng sự kiện dời lên
+                /// (nút Nạp ẩn, project đặt 05/12).</param>
+                public static float Height(float stageH, float top = Top) =>
+                    Mathf.Max(MinScroll, Mathf.Min(Content, stageH - top - Bottom - Chrome)) + Chrome;
             }
         }
     }

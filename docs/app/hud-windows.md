@@ -388,6 +388,9 @@ Màu chữ đo được [Đo-ảnh]:
 
 - **Mở từ:** nút Nạp trên HUD (`btn_topup`), Menu → Nạp Lượng (id 18, chỉ khi bật IAP), nút + cạnh Xu trong Bản thân.
   Remake: `HudWindows.TopUp()`, mock `hud-nap`. Bản làm lại đang tắt nạp nên ẩn cả ba lối vào (xem [nút nạp ẩn](#nút-nạp-ẩn)).
+  Khung, tấm tên, nút đóng, máng của bản làm lại là bộ xanh `ui/x1` như Phúc lợi; thẻ gói, nhãn "Lượng hiện có:", dải HOT, tấm "+N"
+  là bản vẽ lại từ `ui/x1` (cùng tên file `iap_card*`, `gift_label_gold`…), không phải ảnh AI cũ ghi dưới đây
+  (người dùng chọn 05/12, xem [Phúc lợi: bản làm lại](#phúc-lợi-bản-làm-lại)).
 - **Lớp:** `com.g.g.sqag` kế thừa `com.g.g.sqf`, cùng lớp nền với Phúc lợi: khung thiết kế 1000 × 590 thu theo màn [Đo-bin Java].
   Nạp **không có tab bên phải** [Đo-ảnh p16].
 - **Khung** [Đo-ảnh p16]:
@@ -1054,7 +1057,7 @@ Làm ngày 30/11 trên game 1.1.2 (jadx `captures/apk-1.1.2-vc9/`, `lib/libgdx-f
 
 Nhãn: **[Đo-bin]** đọc từ mã, **[Đo ảnh]** đo trên ảnh máy 30/11, **[Đo]** đo trên gói, **[Còn mở]** chưa đọc được từ code hay Frida (giữ số cũ, xem "Còn mở (nhóm B)").
 
-Mã: trong `games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/`, `WorldChatWindow.cs` (Thế Giới), `CommunityWindow.cs` (Cộng đồng), `MarketWindow.cs` (Bảo Các), `RankingWindow.cs` (BXH), `GuideWindow.cs` + `GuideData.cs` (Cẩm nang), `WelfareWindow.cs` (tab Phúc lợi), `FirstChargeWindow.cs` (hộp Nạp đầu); dữ liệu theo hình gói ở `Hud/State/HudState.*.cs`. Mở bằng `WorldHud.Open`: `world`, `world-empty`, `chat-near`, `community`, `market`, `market-sell`, `market-selling`, `ranking`, `ranking-N`, `guide`, `guide-N`, `welfare-online`, `welfare-thanks`, `welfare-groupbuy`, `welfare-giftcode`, `welfare-firstcharge`, `firstcharge`. Mock: `hud-<tên>` (`HudExtraScreens` trong `Editor/UiMock.Hud.cs`, số liệu xếp theo các ảnh). Thêm hình vào `Resources/HudArt.asset` bằng `scratchpad/hud-b/hud-art-add.py KEY…`.
+Mã: trong `games/Assets/Games/Runtime/UI/Screens/World/Hud/Windows/`, `WorldChatWindow.cs` (Thế Giới), `CommunityWindow.cs` (Cộng đồng), `MarketWindow.cs` (Bảo Các), `RankingWindow.cs` (BXH), `GuideWindow.cs` + `GuideData.cs` (Cẩm nang), `WelfareWindow.cs` (tab Phúc lợi), `FirstChargeWindow.cs` (hộp Nạp đầu); dữ liệu theo hình gói ở `Hud/State/HudState.*.cs`. Mở bằng `WorldHud.Open`: `world`, `world-empty`, `chat-near`, `community`, `market`, `market-sell`, `market-selling`, `ranking`, `ranking-N`, `guide`, `guide-N`, `welfare-online`, `welfare-giftcode`, `welfare-firstcharge`, `firstcharge` (mock thêm `hud-welfare-notopup`: Phúc lợi khi chưa có nạp, tab Nạp đầu ẩn). Mock: `hud-<tên>` (`HudExtraScreens` trong `Editor/UiMock.Hud.cs`, số liệu xếp theo các ảnh). Thêm hình vào `Resources/HudArt.asset` bằng `scratchpad/hud-b/hud-art-add.py KEY…`.
 
 Toạ độ dưới đây là đơn vị stage. Với cửa sổ có khung sqba ("Khung" = hộp truyền cho `Dialog`), toạ độ phần tử tính từ góc trên-trái khung.
 
@@ -1265,6 +1268,54 @@ Toạ độ trong bảng là toạ độ của trang Phúc lợi (= stage − (1
 | Giftcode (`sqn`) | Máng trái 378 × 393, có vé `gift_ic_ma_qua` 64, "Nhập mã quà tặng của bạn:" 5c2e16 đậm 18, ô `gift_input` 330,6 × 54 (gợi ý 826450 16), hai dòng "Lưu ý…" 82321e đậm 14, "Phần thưởng…" 826450 14, nút vàng "Xác nhận" 140,5 × 34. Máng phải 497 × 393, có nhãn vàng "Danh sách mã quà" và dòng `gift_row_dim` 472 × 72; mã đã nhập ghi xám 96877d, "Đã nhập" bên phải | [Đo-bin sqn] | `c2s/1278 u8 0` lúc mở Phúc lợi; gói này có phải danh sách mã không: [Còn mở] |
 | Nạp đầu (`sqb`, hộp riêng) | khung `gift_frame` 996 × 450 ở (36, 44); nút đóng (1012, 28); mỗi mốc một cột `gift_column_red` 245,6 × 359, bước 290 từ x 121; nhãn `gift_price_tab` 188 × 43 ("20K", 5d2901 đậm 20); ô quà quanh giữa cột; nút vàng "Nạp" 140,5 × 34 | "Quà Nạp Đầu", "Nạp" [Đo-bin] | `FIRST_CHARGE` |
 
+<a id="phúc-lợi-bản-làm-lại"></a>
+
+#### Phúc lợi: bản làm lại khác game gốc (người dùng chọn 05/12)
+
+Hai quyết định của dự án, không lấy từ binary (bảng trên vẫn ghi đúng game gốc):
+
+- **Bỏ tab Tri ân và Mua chung.** Game không có nạp, nên client bỏ hẳn hai tab này: không còn trang, số đo (`HudWelfareSpec.Thanks`,
+  `GroupBuy`, `HudWelfarePageSpec.Thanks`, `GroupBuy`), trường `HudState` (`Recharge*`, `Spend*`, `GroupPack*`, `GroupBuy*`,
+  `Milestone.Note`), thẻ khoá `gift_card_lock`, chữ (`welfare.tab/title.thanks`, `group_buy`, `welfare.thanks.*`, `welfare.group_buy.*`).
+  Thứ tự tab (`WelfareTab` trong `WelfareWindow.cs`): 0 Online, 1 Điểm danh, 2 Giftcode, 3 Nạp đầu. Nạp đầu ẩn khi `TopUp.Enabled` tắt
+  (đang tắt); tab này đứng cuối nên các tab hiện xếp liền: ngang chồng từ trên không hở, dọc lưới 3 cột chỉ giữ hàng cho số tab đang hiện
+  (3 tab một hàng, trang bắt đầu ngay dưới). Chấm đỏ: ngang vẫn ở góc tab trên cùng (Online), dọc ở tab Điểm danh. Server không đổi.
+- **Khung xanh `ui/x1` thay bộ `gift_*`** cho Phúc lợi, hộp Nạp đầu và Nạp Lượng, như cửa sổ Thợ rèn: `HudChrome.DialogFrame` dựng
+  khung `panel_dialog_white` (9 mảnh 20/20/44/20) + 4 góc, tấm tên `title_plate` 240 × 40 giữa trên (đỉnh khung − 5), chữ trắng viền đen 18,
+  nút đóng `btn_close` 36 ở góc trên phải của khung; tab `tab` / `tab_active` (chữ trắng viền đen như `HudChrome.Tab`); máng trong
+  `panel_list`. Bỏ: `gift_frame`, `gift_title_orange/plum/red`, `gift_btn_close`, `gift_tab(_on)`, `gift_trough`. Ngang: khung Phúc lợi
+  (−5, 10, 927, 470) trong ô 1045 × 480, dải xanh trên kết thúc ngay trên vùng cuộn y 46; khung Nạp đầu (36, 44, 996, 450), Nạp Lượng
+  (34, 42, 1000, 454) giữ ô cũ. Dọc: khung ở ô `sqf` (6, 42, W − 12, H − 48) (Nạp Lượng co theo nội dung như cũ). Ảnh mock
+  `captures/evidence-welfare-0512/`.
+- **Khung trong trang vẽ lại** (05/12, người dùng: các khung `gift_*` / `iap_*` cũ vẽ bằng AI). Bản mới là Codex sửa từ chính ảnh
+  `ui/x1` gốc (`design/ui-art/gift/`, `review/report.md`), PNG 2× cỡ vẽ (mật độ 2 như ảnh CDN) đè lên file cũ cùng tên (giữ GUID),
+  tên mới có `.meta` riêng và dòng trong `Content/HudArt.asset`. Mỗi vai khung một dòng ở `HudWelfareSpec.Frames` (kiểu `GiftArt`:
+  khoá, viền 9 mảnh theo đơn vị game = nửa px PNG, màu nhân), dựng bằng `HudChrome.GiftFrame` / `GiftRing` / `GiftHeader` /
+  `GiftCardFrame` / `PlateText`; đổi ảnh một vai = sửa một dòng; khoá null = không vẽ. Chữ trên tấm và dải: trắng viền đen như tab.
+  Giữ ảnh minh hoạ (rương `checkin_chest*`, đống Lượng `iap_pile_*`, icon đồ, dấu tích `cal_check`) và mọi ô, chỗ của spec.
+- **Icon tab và ô quà** (05/12, người dùng: icon `gift_ic_*` nhìn AI, bản Codex hộp quà cũng bị chê; "vật phẩm không có khung"). Ảnh
+  icon tab của game gốc chưa đọc được (mục còn mở ở trên), nên dùng nguyên nút gốc của HUD, không vẽ: Online và Nạp đầu
+  `ui/x1/icon_quick_first_charge`, Điểm danh `ui/x1/icon_quick_welfare`, Giftcode (và vé 64 trong trang) phong thư
+  `ui/x1/icon_mail_closed` (`HudCheckinSpec.Window.GiftIcon` / `CalendarIcon`, `HudWelfareSpec.Giftcode.Ticket`). Ô quà vẽ ô đồ gốc
+  `ui/x1/slot_empty` rồi icon món như game vẽ ô đồ (`com.g.t.sqfs`, `HudWelfareSpec.Cell.Frame`); trước là `row_card` trắng, mất hẳn
+  trên thân thẻ trắng. Không còn dùng: `gift_ic_tri_an` (bản Codex), `gift_ic_diem_danh`, `gift_ic_ma_qua`.
+
+  | Vai (`HudWelfareSpec.Frames`) | Ảnh (PNG px) | Viền (đơn vị game) | Ghi chú |
+  |---|---|---|---|
+  | `CardBody` / `CardClaimable` / `CardDone` (thẻ Online, thăng cấp, "Ngày N") | `ui/gift_card` / `_on` / `_done` 282 × 392 | 22 | xanh / vàng / xám; đã nhận thêm `cal_check` 28 góc dưới phải (lùi 6); `CardClaimableRing` null |
+  | `CardLabel` / `CardLabelClaimable` / `CardLabelDone` | `ui/gift_card_label` / `_on` / `_done` 240 × 52 | 20/20/0/0 | lùi 10 mỗi bên, cao 26, giữa dọc ở cao thẻ × 0,122 (ngang) / × 27/202 (dọc) |
+  | `FirstChargeColumn`, `FirstChargePrice` | `ui/gift_column_red` 492 × 718, `ui/gift_price_tab` 376 × 86 | 28, 26/26/0/0 | chữ giá trắng viền 18 |
+  | `TopUpPack` / `TopUpPackHot` / `TopUpPackBought` | `unclassified/iap_card` / `_hot` / `_off` 292 × 660 | 20/20/46/20 | dải đầu cho "Gói N" (giữa ở y 19 của thẻ, `HudTopUpSpec.Card.LabelMid`); `TopUpHotRing`, `TopUpLabel` null |
+  | `TopUpRibbon`, `TopUpBonus` | `unclassified/iap_ribbon` 132 × 44, `unclassified/iap_bonus` 208 × 52 | 11/20/0/0, 14/14/0/0 | "HOT" (−6, −14, 66, 22,5) nhô trên thẻ |
+  | `HeaderGold` / `HeaderBlue` | `ui/gift_label_gold` / `ui/gift_label_blue` 322 × 60 | 20/20/0/0 | "Quà hôm nay", "Quà thăng cấp:", tháng, "Danh sách mã quà", "Lượng hiện có:"/"Số dư:" vàng; "Quà online:" xanh (thay `gift_label_plum`) |
+  | `CodeRow` / `CodeRowUsed`, `CodeInput` | `ui/gift_row` / `_dim` 944 × 144, `ui/gift_input` 660 × 108 | 18, 15 | |
+  | `CalendarCell` / `CalendarMissed` / `CalendarToday` | `ui/gift_cal_cell` / `_missed` / `_today` 100 × 100 | 12 | `CalendarTodayRing` null |
+  | `BarTrack` / `BarFill` | `ui/gift_bar_track` 600 × 52, `ui/gift_bar_fill` 600 × 40 | 13/13/0/0, 10/10/0/0 | máng xanh đậm, chữ trắng viền |
+
+  Khung vàng quà hôm nay (`HudWelfareSpec.Checkin.TodayFrame`, `slot_frame_gold` lòng trắng đặc) nay vẽ sau ô quà thay vì đè lên.
+  Thẻ mốc là một node chứa thân, tấm, chữ, dấu tích (số node không đổi theo trạng thái nên `HudRun` dựng lại đúng chỗ).
+  Không còn dùng (để nguyên file): `gift_card_off`, `gift_label_plum`. Ảnh mock `captures/evidence-welfare-0512/cards/`.
+
 G1 (01/11) đo được khoá 5 phút sau 10 lần nhập sai, khác dòng "quá 5 lần… 24h" của cửa sổ. Offline không nút nào gửi gói: Nhận quà, Mở khoá, Xác nhận, Nạp chỉ báo trên máy. Online: Xác nhận (Giftcode), Điểm danh và Nhận quà (tab Online) gửi lên server ([Phúc lợi: nối máy chủ](#phúc-lợi-nối-máy-chủ)); Mở khoá, Nạp vẫn chỉ báo.
 
 <a id="giftcode-nhập-mã"></a>
@@ -1330,8 +1381,7 @@ cuộn dọc). Offline (`WelfareHandler` null) giữ như cũ. Mock: `hud-welfar
 
 **Trường mới trong `HudState`** (chỉ thêm, không đổi tên trường cũ):
 
-- `Milestone.note`;
-- `GroupPack.rewards`;
+- `Milestone.note`, `GroupPack.rewards`: đã bỏ cùng tab Tri ân, Mua chung (05/12, [bản làm lại](#phúc-lợi-bản-làm-lại));
 - `worldChatPrice` mặc định 1 (theo ảnh).
 
 ### Bảng màu nhóm B
@@ -2104,3 +2154,51 @@ Hệ = hệ của món nếu ≥ 1, không thì hệ của mẫu `sqr.h` (`sqf.a
   trong `sqba.java`.
 - **Còn mở:** chiều cao các nhãn (remake lấy cỡ chữ × 50/48, **đoán**), chiều cao nhãn phí/ghi chú khi xuống dòng, ảnh nền ô `tf-18`,
   ánh xạ `btn-yellow-bd-16`/`btn-gray-bd-16` sang ảnh remake, kiểm tra giá khi bấm "Rao bán" (`sqee.b5`/`h6`), nghĩa chuỗi ghi chú.
+
+## Thanh tin chạy (`com.g.o.sqi`)
+
+Đọc tĩnh + giả lập thân hàm arm64 thật bằng Unicorn, ngày 05/12, game 1.1.2. Script và vết JNI ở `captures/evidence-notice-0512/`
+(`scripts/ticker.py` giả lập thanh, `t6_scen.out` kết quả kịch bản, `scripts/t10…t17` phần vẽ và chỗ gọi; `callers/`, `fsqa/`, `o/` vết JNI). [Đo-bin + giả lập]
+
+**s2c/45** chỉ mang một chuỗi. Đường đi: `sqpv.c` → `com.f.sqa.a(String)` (0x24df9e4). Hàm này làm đúng hai việc:
+- đưa chữ lên thanh tin chạy với loại SYSTEM;
+- nếu chữ khác rỗng, thêm một dòng vào kênh chat 5 "Hệ thống" (`com.mh.d.sqh.a`).
+
+Không có âm thanh, hộp thoại hay lọc chữ.
+
+| Phần | Giá trị | Nguồn |
+|---|---|---|
+| Thanh | cao 32, rộng ≤ 560, không nhận chạm; con cuối của gốc màn chơi `sqlf.h` lúc create (trên HUD); hộp thoại trên stage nằm trên nó | `sqi.<init>`, `sqlf.create` 0x112d4c8 |
+| Chỗ, ngang, trong trận | w = max(0, min(560, W − 266)); x = max(250, min((W − w) / 2, W − w − 16)); cách mép trên 4 | `sqi.d` 0x32dcd44 → `sqc.a(IZZI)` 0x32bfb48 |
+| Chỗ, ngang, trên bản đồ | x 262; w = max(0, min(560, W − 496)); cách mép trên 108 | như trên |
+| Chỗ, dọc | w = min(560, W − 16); x = max(8, (W − w) / 2); cách mép trên 48 (trận) / 298 (bản đồ) + lề an toàn `squ.d()` | như trên |
+| Nền | chín ô `ui/notice_bg.png` 560 × 32, mép trái/phải 110; trắng; alpha = alpha nền | draw 0x32de658 |
+| Alpha nền | có tin: tăng dt / 0,2; không có tin: giảm dt / 0,2; bằng 0 và không có tin thì không vẽ | `sqg.a(FF)` 0x32c9670 |
+| Vùng chữ | cắt theo (x + 56, rộng w − 112) | `sqc.a(I)` 0x32c0f18, clip 0x32e1210 |
+| Chữ | phông `sqey.p` chelthmsd14 (bóng đen 75 %), căn trái, một dòng; tiền tố ở x + 56 − offset, thân ngay sau tiền tố; đường chân chữ y + (32 + capHeight) / 2 | 0x32e0e14, 0x32e1c8c |
+| Màu (tiền tố + thân) | SYSTEM ffe08a; WORLD 8fd3ff + trắng; PRIVATE ff9ad5 + trắng; ARENA ffa34d + ffe08a | `sqi` clinit 0x32e5950, `sqo.a` |
+| Tràn j | max(0, rộng tiền tố + rộng thân − (w − 112)) | `sqp.a(FFZ)` 0x32ebfb8 |
+| Các bước | mờ vào 0,2 s → giữ → (j > 0: chạy chữ j / 60 s, 60 px/s → giữ cuối 1,5 s) → mờ ra 0,25 s (offset đứng yên); phần giờ dư chuyển sang bước sau; tin sau bắt đầu ngay khung đó, nền không tắt | `sqp.b` 0x32f37f8, `sqp.c/f/g` |
+| Giữ | 4,0 s; 2,5 s khi hàng đợi còn tin (xét lại mỗi khung, tin tới giữa chừng cắt ngắn); 1,5 s khi j > 0 | `sqp.c` 0x32f46ec |
+| Hàng đợi | ưu tiên {SYSTEM, Sứ quân, ARENA}; thường {WORLD, PRIVATE, CLAN}; mỗi hàng tối đa 10, đầy thì bỏ tin cũ nhất; lấy hàng ưu tiên trước, không cắt tin đang hiện, không bỏ tin trùng | `sqe`, `sqa.a(kind)` 0x32b73a4 |
+| Làm sạch | "\r\n" rồi \r \n \t → dấu cách, bỏ khoảng trắng hai đầu; thân rỗng thì bỏ | `sqa.d` 0x32bbad8 |
+| Tắt tin | Cài đặt `notice_public` = "off" bỏ SYSTEM, WORLD, ARENA; chat thế giới lên thanh chỉ khi `chat_world_map` bật; người bị chặn không lên | `sqlr.j()` 0x12a71f8, `com.d.sqaj.run` 0x240f72c |
+| Đặt lại | chỉ `com.f.sqa.v()` (dọn toàn bộ), không gọi khi đổi map | 0x24c0e8c |
+
+Gọi tới thanh: s2c/45 (SYSTEM), chat thế giới / riêng đến (`com.d.sqaj.run`), sự kiện Đấu Trường (`com.g.m.sqr.a`, ARENA, tiền tố
+"[Đấu Trường] "), hai ô Cài đặt (`sqla.a(Z)` chat_world_map, `sqhd.changed` notice_public), `sqa.v()`.
+
+**Còn mở:** giá trị khởi đầu của `sqla.e` (chat_world_map); nhãn hai ô Cài đặt (`com.g.e.sqgn`); ai gọi `com.f.sqa.v()`; thứ tự
+lớp so với actor thêm vào `sqlf.h` sau create; capHeight thật của chelthmsd14; số đo màn dọc cụ thể.
+
+**Remake** (05/12):
+- Luật ở `Core/Chat/NoticeTicker.cs`, số đo ở `NoticeTickerSpec`, test ở `Tests/EditMode/Chat/NoticeTickerTests.cs` (số khớp kịch
+  bản giả lập).
+- Phần vẽ là `Runtime/App/NoticeTickerOverlay.cs`, gắn vào màn bản đồ (con đầu của HUD, dưới nút và cửa sổ) hay màn trận (trên
+  cùng).
+- Tin server (`ChatMessage.Server`, kênh 2 của gói Chat = s2c/45) vào thanh qua `RemotePlayers.ServerNotice` ngay cả lúc đang
+  đánh. Dòng "Hệ thống" vẫn đi đường chat cũ.
+- Chưa làm:
+  - chat thế giới / riêng lên thanh (`chat_world_map` chưa rõ mặc định);
+  - loại ARENA (server remake gửi tin xem trận Đấu Trường như tin hệ thống);
+  - hai ô Cài đặt.

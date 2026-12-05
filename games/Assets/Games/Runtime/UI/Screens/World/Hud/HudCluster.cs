@@ -19,7 +19,10 @@ namespace Games.UI.Screens
         readonly RectTransform _mail;
         readonly RectTransform _row, _rowBacking, _toggle;
         readonly HudSlide _slide;
-        readonly Vector2 _rowOpen;
+        Vector2 _rowOpen;
+        // Dọc: các node tầng dưới (dời lên khi ẩn nút Nạp, xem PlacePortrait) và độ dời hiện tại (NaN: chưa đặt).
+        readonly RectTransform _nameBacking, _menu, _map, _mapTap, _zone;
+        float _lift = float.NaN;
         // docs/remake/portrait-mode.md#cụm-trên-phải: bố cục dọc của com.g.t.sqfq.a(w, h, true)
         readonly bool _portrait = StageMode.Portrait;
         bool _open;
@@ -64,23 +67,20 @@ namespace Games.UI.Screens
             UiKit.Down(tap, a.Zone);
 
             _row = UiKit.Node(root, "QuickRow", 0, 0, HudStageSpec.Width, Spec.Row.Height, Edge.TR);
+            _nameBacking = nameBacking.rectTransform;
+            _menu = menu.rectTransform;
+            _map = map.rectTransform;
+            _mapTap = mapTap.rectTransform;
+            _zone = zone;
             if (_portrait)
             {
-                UiKit.PutPortrait(nameBacking.rectTransform, Edge.TR, Spec.Portrait.NameBacking);
-                UiKit.PutPortrait(_mail, Edge.TR, Spec.Portrait.Mail);
                 UiKit.PutPortrait(topup.rectTransform, Edge.TR, Spec.Portrait.Topup);
-                UiKit.PutPortrait(menu.rectTransform, Edge.TR, Spec.Portrait.Menu);
-                UiKit.PutPortrait(map.rectTransform, Edge.TR, Spec.Portrait.Map);
-                UiKit.PutPortrait((RectTransform)_mailDot.transform, Edge.TR, Spec.Portrait.MailDot);
-                UiKit.PutPortrait(_mapName.rectTransform, Edge.TR, Spec.Portrait.MapName);
-                UiKit.PutPortrait(mapTap.rectTransform, Edge.TR, Spec.Portrait.MapTap);
-                UiKit.PutPortrait(zone, Edge.TR, Spec.Portrait.Zone.Box);
+                PlacePortrait(0);
                 UiKit.Put(top.rectTransform, Spec.Portrait.Zone.Top);
                 UiKit.Put(bottom.rectTransform, Spec.Portrait.Zone.Bottom);
                 UiKit.Put(_zoneText.rectTransform, Spec.Portrait.Zone.Text);
                 UiKit.Put((RectTransform)_zoneArrow.transform, Spec.Portrait.Zone.ArrowRect);
                 UiKit.Put(tap.rectTransform, Spec.Portrait.Zone.Tap);
-                UiKit.PutPortrait(_row, Edge.TR, new Rect(0, 0, HudStageSpec.PortraitWidth, Spec.Row.Height));
             }
             _slide = _row.gameObject.AddComponent<HudSlide>();
             _slide.seconds = HudStageSpec.SlideSeconds;
@@ -128,6 +128,33 @@ namespace Games.UI.Screens
                 if (i == Spec.Row.WelfareIndex) UiKit.Put((RectTransform)_welfareDot.transform, x + WelfareDotDx, WelfareDotY, Spec.BadgeSize, Spec.BadgeSize);
             }
             _slide.closed = _rowOpen + new Vector2((_portrait ? Spec.Portrait.Row.Width(n) : Spec.Row.Width(n)) * HudStageSpec.Scale, 0);
+            Place(true);
+        }
+
+        /// <summary>
+        /// Dọc: đặt tầng dưới của cụm (Thư, Chức năng, Bản đồ, tên bản đồ, ô Khu) và hàng icon, dời lên <paramref name="lift"/> đơn vị
+        /// (hàng icon dời <see cref="Spec.Portrait.RowLift"/> khi có dời). Gọi lại khi nút Nạp hiện / ẩn.
+        /// </summary>
+        void PlacePortrait(float lift)
+        {
+            if (lift == _lift) return;
+            _lift = lift;
+            Rect Up(Rect r) => new Rect(r.x, r.y - lift, r.width, r.height);
+            UiKit.PutPortrait(_nameBacking, Edge.TR, Up(Spec.Portrait.NameBacking));
+            UiKit.PutPortrait(_mail, Edge.TR, Up(Spec.Portrait.Mail));
+            UiKit.PutPortrait(_menu, Edge.TR, Up(Spec.Portrait.Menu));
+            UiKit.PutPortrait(_map, Edge.TR, Up(Spec.Portrait.Map));
+            UiKit.PutPortrait((RectTransform)_mailDot.transform, Edge.TR, Up(Spec.Portrait.MailDot));
+            UiKit.PutPortrait(_mapName.rectTransform, Edge.TR, Up(Spec.Portrait.MapName));
+            UiKit.PutPortrait(_mapTap, Edge.TR, Up(Spec.Portrait.MapTap));
+            UiKit.PutPortrait(_zone, Edge.TR, Up(Spec.Portrait.Zone.Box));
+            float rowLift = lift > 0 ? Spec.Portrait.RowLift : 0;
+            UiKit.PutPortrait(_row, Edge.TR, new Rect(0, -rowLift, HudStageSpec.PortraitWidth, Spec.Row.Height));
+            if (_slide == null) return;
+            // Hàng đang mở hay đóng đều dời theo: chỗ mở / đóng tính lại từ chỗ mới.
+            _rowOpen = _row.anchoredPosition;
+            _slide.open = _rowOpen;
+            if (_count >= 0) _slide.closed = _rowOpen + new Vector2(Spec.Portrait.Row.Width(_count) * HudStageSpec.Scale, 0);
             Place(true);
         }
 
@@ -184,7 +211,8 @@ namespace Games.UI.Screens
             else UiKit.Put(_zoneText.rectTransform, s.Zone.Arrow ? Spec.Zone.Text : Spec.Zone.TextNoArrow);
             bool topup = HudLogic.TopUpShown(s);
             _topup.SetActive(topup);
-            if (!_portrait)
+            if (_portrait) PlacePortrait(topup ? 0 : Spec.Portrait.NoTopupLift);
+            else
             {
                 UiKit.Put(_mail, Edge.TR, HudLogic.MailX(topup), Spec.Round.Y, Spec.Round.Size, Spec.Round.Size);
                 UiKit.Put((RectTransform)_mailDot.transform, Edge.TR, HudLogic.MailDot(topup));

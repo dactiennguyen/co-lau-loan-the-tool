@@ -41,6 +41,14 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: b444daf7c2b86479c87f1d31ef43288c, type: 3}
   - key: ui/gift_card_on
     sprite: {fileID: 21300000, guid: cde9ce6ff9f4646f897485aa972d6554, type: 3}
+  - key: ui/gift_card
+    sprite: {fileID: 21300000, guid: 381ac8f46e2f435aad2997d207081286, type: 3}
+  - key: ui/gift_card_label
+    sprite: {fileID: 21300000, guid: 0b4ee757624746c7a3e1a530d208395e, type: 3}
+  - key: ui/gift_card_label_on
+    sprite: {fileID: 21300000, guid: a89e60d0562c411ba99a0e000d7f658c, type: 3}
+  - key: ui/gift_card_label_done
+    sprite: {fileID: 21300000, guid: b4f81a317e6c48059d054b89065972c8, type: 3}
   - key: ui/gift_frame
     sprite: {fileID: 21300000, guid: b5d8fcb8f063f4a19b9ee882f6333aa7, type: 3}
   - key: ui/gift_ic_diem_danh
@@ -129,12 +137,18 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 2aa70f34b35f142068d41aa35f9a1bb6, type: 3}
   - key: ui/x1/icon_plus
     sprite: {fileID: 21300000, guid: a0c73eedc407b49b3b18db5010cecf40, type: 3}
+  - key: ui/x1/icon_quick_first_charge
+    sprite: {fileID: 21300000, guid: 9b680c537fc2d4abfa21586eb1af74a0, type: 3}
+  - key: ui/x1/icon_quick_welfare
+    sprite: {fileID: 21300000, guid: 3308f4b0db1304fffbf5d151cee95050, type: 3}
   - key: ui/x1/joystick_knob
     sprite: {fileID: 21300000, guid: d20cb568367704ce1ba468e42ea31d16, type: 3}
   - key: ui/x1/joystick_ring
     sprite: {fileID: 21300000, guid: f2eed98770dac4a29a583c0e319a67d4, type: 3}
   - key: ui/x1/list_row_bg
     sprite: {fileID: 21300000, guid: 1caaf95a79c1041ac9481a39b4def45b, type: 3}
+  - key: ui/x1/notice_bg
+    sprite: {fileID: 21300000, guid: dcec76fdaff13466390995fb639175b2, type: 3}
   - key: ui/x1/panel_dialog_white
     sprite: {fileID: 21300000, guid: 8e7e4ed226551464495947cbfaa0bf9f, type: 3}
   - key: ui/x1/panel_list
@@ -307,6 +321,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 7487d549611ec42a289b86aebd2a4d69, type: 3}
   - key: ui/gift_label_plum
     sprite: {fileID: 21300000, guid: 1f029bf08247b48ea904bf0183e49611, type: 3}
+  - key: ui/gift_label_blue
+    sprite: {fileID: 21300000, guid: a9c00d06aa2e48439c154effaf6342c8, type: 3}
   - key: ui/gift_row
     sprite: {fileID: 21300000, guid: 5cac5bcb7b2b94a04b364b55048506ae, type: 3}
   - key: ui/gift_row_dim

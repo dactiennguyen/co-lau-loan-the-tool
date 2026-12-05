@@ -1,0 +1,6 @@
+in.png is an ORIGINAL item icon from a 2D Vietnamese fantasy mobile RPG, enlarged on a flat magenta #FF00FF background: a red gift box with a gold ribbon and holly leaves, on a light blue item tile. The game's art was drawn in Adobe Flash: clean VECTOR cartoon art.
+TASK: use the image generation tool in EDIT mode with in.png as the input image. Redraw ONLY the gift box as a standalone icon, centred, filling most of the image (about 85% of the width): remove the light blue tile behind it completely (flat magenta #FF00FF), and replace the holly leaves and berries on the lid with a gold ribbon bow (two loops and a small knot) in the same gold as the ribbon.
+Keep everything else exactly as the same artist drew it: same three-quarter cube, same red faces and shading, same gold ribbon bands, same outline style and weight as in.png.
+RENDERING: crisp clean vector outlines like in.png, smooth flat fills with one gentle gradient per face and a few clean hard-edged highlights; absolutely no grain, noise, brush strokes, paper texture or blur; no glossy plastic shine, no neon, no 3D render; no extra decorations, no text.
+Keep the background a perfectly flat magenta #FF00FF (no shadow, no glow).
+Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.

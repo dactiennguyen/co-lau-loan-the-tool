@@ -1,3 +1,4 @@
+using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
 using NUnit.Framework;
@@ -93,6 +94,43 @@ namespace Games.Tests
             Assert.AreEqual(HudChatSpec.SendRect, Chat.Send(464, 174));
             // Đáy 268 + R: 889 → 268.
             Assert.AreEqual(1068 - 268 - 150, Chat.Panel(500, 889).y);
+        }
+
+        // Project đặt 05/12: nạp tắt thì tầng dưới của cụm dời lên một tầng (46), hàng sự kiện 36; nạp bật thì như game gốc.
+        [Test]
+        public void Hidden_topup_lifts_the_portrait_cluster_into_the_corner()
+        {
+            Vector2Int? old = StageSize.ScreenOverride;
+            StageSize.ScreenOverride = new Vector2Int(1080, 2376);
+            var host = new GameObject("Host", typeof(RectTransform));
+            try
+            {
+                var cluster = new HudCluster((RectTransform)host.transform, new HudCluster.Actions());
+                Transform root = host.transform.Find("Cluster");
+                float Top(string path) => -((RectTransform)root.Find(path)).anchoredPosition.y / HudStageSpec.Scale;
+                var s = new HudState();
+                Assert.IsFalse(s.TopUp.Enabled);
+                cluster.Show("M", s);
+                Assert.AreEqual(46, ClusterPortrait.Mail.y - ClusterPortrait.Topup.y);
+                Assert.AreEqual(ClusterPortrait.Mail.y - ClusterPortrait.NoTopupLift, Top("Mail"), 0.01f);
+                Assert.AreEqual(ClusterPortrait.Menu.y - ClusterPortrait.NoTopupLift, Top("Menu"), 0.01f);
+                Assert.AreEqual(ClusterPortrait.NameBacking.y - ClusterPortrait.NoTopupLift, Top("NameBacking"), 0.01f);
+                Assert.AreEqual(ClusterPortrait.Zone.Box.y - ClusterPortrait.NoTopupLift, Top("Zone"), 0.01f);
+                Assert.AreEqual(-ClusterPortrait.RowLift, Top("QuickRow"), 0.01f);
+                Assert.IsFalse(root.Find("Topup").gameObject.activeSelf);
+
+                s.TopUp.Enabled = true;
+                cluster.Show("M", s);
+                Assert.AreEqual(ClusterPortrait.Mail.y, Top("Mail"), 0.01f);
+                Assert.AreEqual(ClusterPortrait.Zone.Box.y, Top("Zone"), 0.01f);
+                Assert.AreEqual(0, Top("QuickRow"), 0.01f);
+                Assert.IsTrue(root.Find("Topup").gameObject.activeSelf);
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+                StageSize.ScreenOverride = old;
+            }
         }
     }
 }

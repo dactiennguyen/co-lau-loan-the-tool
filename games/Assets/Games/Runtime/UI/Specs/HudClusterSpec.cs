@@ -75,12 +75,18 @@ namespace Games.UI.Specs
         public static class Portrait
         {
             public const float RoundSize = 38;
-            public static readonly Rect Mail = new Rect(262, 50, RoundSize, RoundSize);   // D (62, 72) trong cụm; không dời khi ẩn nút nạp
+            public static readonly Rect Mail = new Rect(262, 50, RoundSize, RoundSize);   // D (62, 72) trong cụm; ẩn nút nạp thì dời lên NoTopupLift
             public static readonly Rect Topup = new Rect(289, 4, RoundSize, RoundSize);   // E (89, 118): tầng trên
             public static readonly Rect Menu = new Rect(304, 50, RoundSize, RoundSize);   // F (104, 72)
             public static readonly Rect Map = new Rect(346, 50, RoundSize, RoundSize);    // z (146, 72)
             public const float DotDx = RoundSize - BadgeSize + 2, DotDy = -2;               // a12: (nút.x + rộng − 14 + 2, nút.y − 2)
             public static readonly Rect MailDot = new Rect(Mail.x + DotDx, Mail.y + DotDy, BadgeSize, BadgeSize);
+
+            // Project đặt 05/12 (người dùng chọn, không phải game gốc): ẩn nút Nạp (tầng trên) thì tầng dưới (Thư, Chức năng, Bản đồ,
+            // tên bản đồ, ô Khu) dời lên đúng một tầng cho sát góc trên phải. Hàng icon dời ít hơn: đỉnh nền hàng 115 − 36 = 79, vẫn
+            // dưới đáy khung máu / kinh nghiệm góc trên trái (~75,5 trên mock 1080 × 2376) vì nút mũi tên hàng nằm ngang chỗ khung đó.
+            public const float NoTopupLift = 46;   // Mail.y − Topup.y
+            public const float RowLift = 36;
 
             public static readonly Rect NameBacking = new Rect(388, 55, 112, 28);          // x (188, 77, 112, 28)
             public static readonly Rect MapTap = NameBacking;                               // x.contains → bản đồ thế giới (sqfr.touchDown 0x390d584)

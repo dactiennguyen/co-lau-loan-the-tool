@@ -1,0 +1,1 @@
+A TEXT INPUT BOX (about 330 x 54 in game, 6 times as wide as tall), same colours and outline as in.png: a rounded rectangle with a thin mid-blue outline and a slightly recessed look: a thin darker blue inner shadow line along the top inside edge, a very light blue flat field. Plain and even field.

@@ -1,0 +1,10 @@
+in.png is a crop of an ORIGINAL icon from a 2D Vietnamese fantasy mobile RPG, enlarged on a flat magenta #FF00FF background: a red gift box with a gold ribbon and bow, sitting on part of a round dark-red button. The game's art was drawn in Adobe Flash: clean VECTOR cartoon art.
+TASK: use the image generation tool in EDIT mode with in.png as the input image. Redraw ONLY the gift box as a standalone icon, centred, filling most of the image (about 85% of the width), and remove the round dark-red button behind it completely (replace it with flat magenta #FF00FF).
+Keep the box exactly as the same artist drew it: same three-quarter view of a cube, same red sides (lighter front-left face, darker right face), same gold ribbon crossing the lid and the faces, same gold bow with two loops and a small knot on top, same simple soft shading.
+RENDERING MUST MATCH in.png EXACTLY:
+- Lines: crisp, clean vector outlines, a darker shade of each colour (dark red-brown on red, orange-brown on gold), thin and even. No black or near-black outline, no thick sticker outline.
+- Fills: smooth flat colour shapes with one gentle gradient per face and a few clean hard-edged highlight shapes, exactly like in.png. Clear saturated colours like in.png, no neon, no glossy plastic shine, no 3D render.
+- ABSOLUTELY NO TEXTURE: no grain, noise, speckles, brush strokes, paper texture or blur.
+- Simple like in.png: no extra decorations, no heart, no sparkles, no hearts, no stars, no text.
+Keep the background a perfectly flat magenta #FF00FF (no shadow under the box, no glow).
+Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.

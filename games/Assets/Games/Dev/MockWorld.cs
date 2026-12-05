@@ -518,25 +518,8 @@ namespace Games.Dev
             s.Welfare.OnlineMilestones.Add(M(48, 60, 1, R(415, 1)));
             s.Welfare.OnlineMilestones.Add(M(49, 120, 0, R(44, 10000, false)));
             s.Welfare.OnlineMilestones.Add(M(50, 180, 0, R(416, 1)));
-            s.Welfare.RechargeTotal = 0; s.Welfare.SpendTotal = 150;
-            s.Welfare.RechargeMilestones.Clear();
-            s.Welfare.RechargeMilestones.Add(M(1, 100, 0, R(419, 1)));
-            s.Welfare.RechargeMilestones.Add(M(2, 500, 0, R(36, 1)));
-            s.Welfare.SpendMilestones.Clear();
-            s.Welfare.SpendMilestones.Add(M(3, 100, 2, R(7, 1)));
-            s.Welfare.SpendMilestones.Add(M(4, 300, 0, R(417, 2)));
             s.Welfare.FirstChargeMilestones.Clear();
             s.Welfare.FirstChargeMilestones.Add(M(1, 1, 0, R(419, 2), R(36, 1), R(7, 2)));
-            s.Welfare.GroupBuyers = 12; s.Welfare.GroupBuyUntil = "07-12-2026";
-            s.Welfare.GroupPacks.Clear();
-            for (int p = 0; p < 2; p++)
-            {
-                var pack = new WelfareState.GroupPack { Name = p == 0 ? "Gói 1" : "Gói 2", Price = p == 0 ? 50 : 200, Unlocked = p == 0 };
-                pack.Milestones.Add(M(10 + p, 10, p == 0 ? 2 : 0, R(415, 2)));
-                pack.Milestones.Add(M(20 + p, 50, 0, R(416, 2)));
-                pack.Milestones.Add(M(30 + p, 100, 0, R(419, 1)));
-                s.Welfare.GroupPacks.Add(pack);
-            }
             s.Welfare.GiftCodes.Clear();
             s.Welfare.GiftCodes.Add(new WelfareState.GiftCode { Code = "MAQUAMAU1", Note = "Quà mẫu", Used = true });
             s.Welfare.GiftCodes.Add(new WelfareState.GiftCode { Code = "MAQUAMAU2", Note = "Quà mẫu" });

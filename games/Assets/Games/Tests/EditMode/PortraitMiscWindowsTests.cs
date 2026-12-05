@@ -107,7 +107,6 @@ namespace Games.Tests
             Assert.AreEqual(new Rect(6, 42, 488, 1020), TopUpP.Frame(W, H, 9));
             Rect scroll = TopUpP.Scroll(f);
             Assert.AreEqual(new Rect(22, 194, 456, 740), scroll);
-            Assert.AreEqual(new Rect(f.xMax - 40, f.y - 18, 44, 44), TopUpP.Close(f));
             // sqai dọc: thẻ min(150, (w − 32)/3), khe 6..24, cao 272..316; a(I) 0x302b4fc, b(I) 0x302c258.
             Assert.AreEqual(141.333f, TopUpP.CardW(scroll.width), 0.01f);
             Assert.AreEqual(6, TopUpP.Gap(scroll.width), 0.01f);

@@ -1457,13 +1457,6 @@
       "warn_line1": "Lưu ý: Nếu nhập sai quá 5 lần, bạn sẽ",
       "warn_line2": "không thể nhập tiếp trong vòng 24h."
     },
-    "group_buy": {
-      "buy_more": "Mua thêm",
-      "closed": "Chương trình chưa mở",
-      "hint": "Càng nhiều người mua, quà càng nhiều.",
-      "unlock": "Mở khoá",
-      "until": "Mở bán đến hết ngày {date}"
-    },
     "online": {
       "bar": "{done} / {max} phút",
       "level_now": "Cấp hiện tại: {level}",
@@ -1475,23 +1468,12 @@
       "checkin": "Điểm danh",
       "first_charge": "Nạp đầu",
       "giftcode": "Giftcode",
-      "group_buy": "Mua chung",
-      "online": "Online",
-      "thanks": "Tri ân"
-    },
-    "thanks": {
-      "not_reached": "Chưa đạt mốc",
-      "recharge_title": "Quà nạp:",
-      "recharged": "Đã nạp {amount}",
-      "spend_title": "Quà tiêu:",
-      "spent": "Đã tiêu {amount}"
+      "online": "Online"
     },
     "title": {
       "checkin": "Điểm Danh",
       "first_charge": "Quà Nạp Đầu",
-      "group_buy": "Quà Mua Chung",
-      "online": "Quà Online",
-      "thanks": "Quà Tri Ân"
+      "online": "Quà Online"
     },
     "week": {
       "fri": "T6",

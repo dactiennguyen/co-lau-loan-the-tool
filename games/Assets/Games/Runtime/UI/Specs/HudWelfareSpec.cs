@@ -1,23 +1,94 @@
+using Games.Core.Common;
 using Games.Core.Text;
 using UnityEngine;
 
 namespace Games.UI.Specs
 {
+    /// <summary>Ảnh của một vai khung quà: khoá HudArt, viền 9 mảnh (trái, phải, trên, dưới, đơn vị stage) và màu nhân (RGB).
+    /// Đổi ảnh một vai = đổi một dòng ở <see cref="HudWelfareSpec.Frames"/>.</summary>
+    public readonly struct GiftArt
+    {
+        public readonly string Key;
+        public readonly Vector4 Slice;
+        public readonly uint Tint;
+
+        public GiftArt(string key, Vector4 slice, uint tint = Palette.Gift.NoTint)
+        {
+            Key = key;
+            Slice = slice;
+            Tint = tint;
+        }
+    }
+
     // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh
     public static class HudWelfareSpec
     {
+        // docs/app/hud-windows.md#phúc-lợi-bản-làm-lại: project đặt 05/12: khung ui/x1 thay gift_* (người dùng chọn), rồi vẽ lại bằng Codex từ
+        // chính ảnh ui/x1 (design/ui-art/gift/, PNG 2× cỡ vẽ, viền 9 mảnh dưới đây = nửa số px của PNG). Mỗi vai khung một dòng
+        // (Phúc lợi, Nạp đầu, Nạp Lượng); ảnh minh hoạ (rương, đống Lượng, icon, dấu tích) giữ nguyên ở spec từng cửa sổ.
+        // Chỉ vai vòng (Ring) và nhãn Nạp Lượng được để null (bỏ ảnh); các vai còn lại là khung chứa nội dung, null sẽ lỗi.
+        public static class Frames
+        {
+            static readonly Vector4 Card = new Vector4(22, 22, 22, 22), Label = new Vector4(20, 20, 0, 0), Column = new Vector4(28, 28, 28, 28),
+                Price = new Vector4(26, 26, 0, 0), Pack = new Vector4(20, 20, 46, 20), Ribbon = new Vector4(11, 20, 0, 0), Bonus = new Vector4(14, 14, 0, 0),
+                Row = new Vector4(18, 18, 18, 18), Input = new Vector4(15, 15, 15, 15), Cell = new Vector4(12, 12, 12, 12), Bar = new Vector4(13, 13, 0, 0),
+                Fill = new Vector4(10, 10, 0, 0);
+
+            /// <summary>Thẻ mốc (Online, thăng cấp, "Ngày N" Điểm danh): chưa đạt (xanh), nhận được (vàng), đã nhận (xám). PNG 282 × 392.</summary>
+            public static readonly GiftArt CardBody = new GiftArt("ui/gift_card", Card),
+                CardClaimable = new GiftArt("ui/gift_card_on", Card),
+                CardDone = new GiftArt("ui/gift_card_done", Card);
+            /// <summary>Vòng sau thân thẻ nhận được (lùi ra <see cref="RingPad"/> mỗi bên); khoá null = không vẽ (thẻ vàng đã đủ nổi).</summary>
+            public static readonly GiftArt CardClaimableRing = new GiftArt(null, Card);
+            /// <summary>Tấm nhãn trên thẻ ("Lv.30", "60'", "Ngày N") theo trạng thái thẻ. PNG 240 × 52.</summary>
+            public static readonly GiftArt CardLabel = new GiftArt("ui/gift_card_label", Label),
+                CardLabelClaimable = new GiftArt("ui/gift_card_label_on", Label),
+                CardLabelDone = new GiftArt("ui/gift_card_label_done", Label);
+            /// <summary>Cột Nạp đầu (PNG 492 × 718) và tấm giá "20K" đè mép trên cột (PNG 376 × 86).</summary>
+            public static readonly GiftArt FirstChargeColumn = new GiftArt("ui/gift_column_red", Column),
+                FirstChargePrice = new GiftArt("ui/gift_price_tab", Price);
+            /// <summary>Thẻ gói Nạp Lượng (PNG 292 × 660, dải đầu xanh/vàng/xám cho chữ "Gói N"): thường, HOT, đã mua; dải "HOT"
+            /// (PNG 132 × 44, khía bên phải), tấm "+N" (PNG 208 × 52). Vòng HOT, tấm "Gói N": khoá null = không vẽ (thẻ có sẵn dải đầu).</summary>
+            public static readonly GiftArt TopUpPack = new GiftArt("unclassified/iap_card", Pack),
+                TopUpPackHot = new GiftArt("unclassified/iap_card_hot", Pack),
+                TopUpPackBought = new GiftArt("unclassified/iap_card_off", Pack),
+                TopUpHotRing = new GiftArt(null, Pack),
+                TopUpLabel = new GiftArt(null, Label),
+                TopUpRibbon = new GiftArt("unclassified/iap_ribbon", Ribbon),
+                TopUpBonus = new GiftArt("unclassified/iap_bonus", Bonus);
+            /// <summary>Nhãn đầu mục (PNG 322 × 60): vàng ("Quà hôm nay", "Quà thăng cấp:", "Danh sách mã quà", tháng, "Lượng hiện có:"),
+            /// xanh ("Quà online:").</summary>
+            public static readonly GiftArt HeaderGold = new GiftArt("ui/gift_label_gold", Label), HeaderBlue = new GiftArt("ui/gift_label_blue", Label);
+            /// <summary>Dòng mã quà (PNG 944 × 144, đã nhập thì xám) và ô nhập mã (PNG 660 × 108).</summary>
+            public static readonly GiftArt CodeRow = new GiftArt("ui/gift_row", Row),
+                CodeRowUsed = new GiftArt("ui/gift_row_dim", Row),
+                CodeInput = new GiftArt("ui/gift_input", Input);
+            /// <summary>Ô lịch Điểm danh (dọc, PNG 100 × 100): thường, ngày đã qua chưa điểm danh, hôm nay (viền vàng sẵn; vòng null).</summary>
+            public static readonly GiftArt CalendarCell = new GiftArt("ui/gift_cal_cell", Cell),
+                CalendarMissed = new GiftArt("ui/gift_cal_missed", Cell),
+                CalendarToday = new GiftArt("ui/gift_cal_today", Cell),
+                CalendarTodayRing = new GiftArt(null, Cell);
+            /// <summary>Thanh tiến độ (mốc tháng, phút online khi dọc): máng xanh đậm (PNG 600 × 52, chữ trên nó trắng viền), phần đầy
+            /// (PNG 600 × 40).</summary>
+            public static readonly GiftArt BarTrack = new GiftArt("ui/gift_bar_track", Bar), BarFill = new GiftArt("ui/gift_bar_fill", Fill);
+
+            /// <summary>Vòng vàng (thẻ nhận được, gói HOT, ô hôm nay) lùi ra ngoài thân mỗi bên.</summary>
+            public const float RingPad = 3, CalendarRingPad = 2;
+            /// <summary>Tấm nhãn thẻ: lùi vào mỗi bên, cao; giữa dọc ở chỗ chữ nhãn cũ (cao thẻ × LabelRatio).</summary>
+            public const float LabelInset = 10, LabelH = 26;
+            /// <summary>Dấu đã nhận (ảnh minh hoạ giữ nguyên) ở góc dưới phải thẻ.</summary>
+            public const string DoneCheck = "unclassified/cal_check";
+            public const float DoneCheckSize = 28, DoneCheckInset = 6;
+            /// <summary>Chữ trên tấm xanh/vàng: trắng viền đen như tab ui/x1.</summary>
+            public static Color PlateInk => UiColor.Of(Palette.Gift.PlateInk);
+            public const float PlateOutline = HudFontSpec.Outline;
+        }
+
         // docs/app/hud-windows.md#bảng-màu-nhóm-b
         public static class Colors
         {
             public static readonly Color DimIcon = new Color(0.55f, 0.55f, 0.55f, 1);
-            public static readonly Color NoteBox = new Color(0.57f, 0.52f, 0.46f, 0.92f);
         }
-
-        public const string Frame = "ui/gift_frame";
-        public static readonly Vector4 FrameSlice = new Vector4(40, 40, 40, 40);
-        public const string Close = "ui/gift_btn_close";
-        public const string TitleOrange = "ui/gift_title_orange", TitlePlum = "ui/gift_title_plum";
-        public const float TabShadowOffset = 1;
 
         // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh
         public static class Button
@@ -35,6 +106,9 @@ namespace Games.UI.Specs
         // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh
         public static class Cell
         {
+            /// <summary>Ô quà = ô đồ gốc <c>ui/x1/slot_empty</c> rồi icon món, như game vẽ ô đồ (<c>com.g.t.sqfs</c> 0x39516c0, HudEventsSpec.Cell);
+            /// trước là <c>row_card</c> trắng, mất hẳn trên thân thẻ trắng (người dùng 05/12: "vật phẩm không có khung").</summary>
+            public const string Frame = HudListSpec.SlotEmpty;
             public const float Size = 47;
             public const float IconInset = 0.08f, IconScale = 0.84f;
             public const float QuantityInsetX = 2;
@@ -43,12 +117,10 @@ namespace Games.UI.Specs
         // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh
         public static class Card
         {
-            public const string Lock = "ui/gift_card_lock", Done = "ui/gift_card_done", On = "ui/gift_card_on", Off = "ui/gift_card_off";
-            public const float LabelRatio = 0.122f, LabelSize = 16, LabelRise = 11, LabelH = 22;
-            public const float GoldLabelPad = 6, GoldX = 8, GoldRise = 8, GoldW = 17, GoldH = 16;
+            /// <summary>Tâm dọc tấm nhãn = cao thẻ × LabelRatio (chỗ chữ nhãn của thẻ gift cũ); ảnh và tấm ở <see cref="Frames"/>.</summary>
+            public const float LabelRatio = 0.122f, LabelSize = 16;
             public const int CellsPerRow = 2;
             public const float CellStep = 52, CellGap = 5;
-            public const float NoteRatio = 0.865f, NoteGap = 6, NoteH = 40, NoteSize = 14;
         }
 
         public static readonly Rect Scroll = new Rect(0, 46, 922, 428);
@@ -59,13 +131,11 @@ namespace Games.UI.Specs
         // 86 + 74·hàng), tab đang chọn sqh.dO (x − 6, y − 4) 124 × 76, icon 36 ở (x + 42, y + 5) (chọn: y + 2), chữ giữa (x + 56, y + 51);
         // tấm tên sqd.a9 0x2edc2f4: ảnh (k + (m − t)/2, 4) t × 80, chữ giữa (W/2, 38); nút đóng (k + m − 40, 24) 44 × 44.
         // sqf.b(Batch) 0x2f1fcc4: khung (k, l, m, n). 500 × 1068, 7 tab (1.2.0): ScrollPane (22, 314) 456 × 728 khớp Frida P-welfare.tw.log.
+        // Bản làm lại giữ ô khung (k, l, m, n) nhưng vẽ khung xanh ui/x1 (HudChrome.DialogFrame), không vẽ tấm tên / nút đóng của sqf
+        // (project đặt 05/12: khung xanh ui/x1 thay bộ gift_*, người dùng chọn); hàng tab tính theo số tab đang hiện.
         public static class Portrait
         {
             public const float FrameX = 6, FrameTop = 42, FrameTrim = 12, FrameBottomTrim = 48;
-            /// <summary>sqd.z = sql(gift_frame, 52, 52, 52, 52) (sqd clinit 0x2eee84c).</summary>
-            public static readonly Vector4 FrameSlice = new Vector4(52, 52, 52, 52);
-            public const float PlateMax = 340, PlateTrim = 132, PlateTop = 4, PlateH = 80, TitleMid = 38, TitleH = 40;
-            public const float CloseInset = 40, CloseTop = 24, CloseSize = 44;
             public const int Columns = 3;
             public const float ColX = 18, ColTrim = 36;
             public const float TabTop = 86, TabStep = 74, TabW = 112, TabH = 68;
@@ -78,9 +148,6 @@ namespace Games.UI.Specs
             public static float Pitch(float stageW) => (stageW - ColTrim) / Columns;
             public static int Rows(int tabs) => (tabs + Columns - 1) / Columns;
             public static Rect Frame(float stageW, float stageH) => new Rect(FrameX, FrameTop, stageW - FrameTrim, stageH - FrameBottomTrim);
-            public static float PlateW(float stageW) => Mathf.Min(PlateMax, stageW - PlateTrim);
-            public static Rect Plate(float stageW) => new Rect(FrameX + (stageW - FrameTrim - PlateW(stageW)) / 2, PlateTop, PlateW(stageW), PlateH);
-            public static Rect Close(float stageW) => new Rect(FrameX + stageW - FrameTrim - CloseInset, CloseTop, CloseSize, CloseSize);
 
             /// <summary>Ô tab thứ <paramref name="i"/> (chưa chọn); tab đang chọn lấy <see cref="On"/>.</summary>
             public static Rect Tab(int i, float stageW)
@@ -91,6 +158,7 @@ namespace Games.UI.Specs
 
             public static Rect On(Rect tab) => new Rect(tab.x + OnDx, tab.y + OnDy, OnW, OnH);
 
+            /// <param name="tabs">số tab đang hiện (tab ẩn không giữ hàng).</param>
             public static Rect View(int tabs, float stageW, float stageH)
             {
                 float top = TabTop + Rows(tabs) * TabStep + ScrollGap;
@@ -98,20 +166,15 @@ namespace Games.UI.Specs
             }
         }
 
-        public const string Trough = "ui/gift_trough";
-        public static readonly Vector4 TroughSlice = new Vector4(24, 24, 24, 24);
         public const float RowInset = 6;
         public const float FocusViewW = 877, FocusPad = 3;
 
         // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh
         public static class Header
         {
-            public const string Gold = "ui/gift_label_gold", Plum = "ui/gift_label_plum";
             public const float PlateX = 26.4f, PlateW = 161, PlateH = 30;
             public const float TextSize = 16;
             public const float ProgressX = 203, ProgressW = 400;
-            public const float GoldGap = 3, GoldDy = 6, GoldW = 20, GoldH = 18, GoldAdvance = 26;
-            public const float ExtraGap = 16, ExtraW = 300;
             public const float ButtonX = 762.6f, ButtonRise = 2.5f, ButtonW = 140.5f, ButtonH = 35;
         }
 
@@ -155,52 +218,15 @@ namespace Games.UI.Specs
         }
 
         // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh
-        public static class Thanks
-        {
-            public const float ScrollH = 545;
-            public const float RechargeHeaderY = 28, SpendHeaderY = 300.6f;
-            public const float RowX = 19.8f, RechargeRowY = 64.4f, SpendRowY = 338, RowW = 889, RowH = 193.4f, RowPad = 16;
-            public const float CardX = 1.8f, CardStep = 134, CardY = 9.6f, CardW = 126.7f, CardH = 174.4f, CellTop = 75;
-        }
-
-        // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh
-        public static class GroupBuy
-        {
-            public const float ScrollTop = 160.6f, PackStep = 249;
-            public const float UntilSize = 16, HintSize = 14;
-            public static readonly Rect Until = new Rect(25.3f, 22.4f, 500, 24);
-            public static readonly Rect Hint = new Rect(403, 22.4f, 500, 24);
-            public const string BarTrack = "ui/gift_bar_track", BarFill = "ui/gift_bar_fill";
-            public static readonly Vector4 TrackSlice = new Vector4(14, 14, 12, 12);
-            public static readonly Vector4 FillSlice = new Vector4(10, 10, 9, 9);
-            public static readonly Rect Track = new Rect(82, 72.8f, 583, 24);
-            public const float FillX = 2, FillY = 2.5f, FillMinW = 20, FillW = 579, FillH = 19;
-            public const float BarTextSize = 14;
-            public static readonly Rect BarText = new Rect(0, -2.5f, 583, 24);
-            public const string Medal = "ui/gift_medal";
-            public static readonly Rect MedalRect = new Rect(23.7f, 54.4f, 60, 60);
-            public const float PackTop = 124;
-            public const float RowX = 19.8f, RowDy = 36.6f, RowW = 889, RowH = 196.4f, RowPad = 190, CardStep = 136;
-            public const string PackGold = "ui/gift_pack_gold", PackPlum = "ui/gift_pack_plum";
-            public static readonly Rect Pack = new Rect(6.2f, 20.4f, 164, 157);
-            public const float PackNameSize = 16;
-            public static readonly Rect PackName = new Rect(0, 1, 164, 22);
-            public const int MaxPackRewards = 2;
-            public const float PackCellX = 32, PackCellY = 48.4f;
-            public static readonly Rect PackButton = new Rect(31.7f, 115, 101.7f, 32);
-            public const float CardX = 189.2f, CardY = 9.4f, CardW = 129, CardH = 176.7f, CellTop = 79;
-        }
-
-        // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh
         public static class Giftcode
         {
             public static readonly Rect Left = new Rect(19.8f, 70, 378, 393);
             public static readonly Rect Right = new Rect(411.5f, 70, 497, 393);
-            public const string Ticket = "ui/gift_ic_ma_qua";
+            /// <summary>Phong thư gốc của Hòm thư (phần thưởng gửi vào hộp thư) thay vé <c>gift_ic_ma_qua</c> vẽ AI (người dùng chọn 05/12).</summary>
+            public const string Ticket = HudMailSpec.Row.IconClosed;
             public static readonly Rect TicketRect = new Rect(176.4f, 130, 64, 64);
             public const float PromptSize = 18;
             public static readonly Rect Prompt = new Rect(19.8f, 197, 378, 24);
-            public const string Input = "ui/gift_input";
             public static readonly Rect InputBg = new Rect(43, 227, 330.6f, 54);
             public const float InputSize = 16, InputPadX = 10, InputPadY = 4;
             public const int InputMax = 32;
@@ -220,7 +246,6 @@ namespace Games.UI.Specs
             public static readonly Rect Empty = new Rect(411.5f, 250, 497, 24);
             public const int MaxCodes = 4;
             public const float CodeY = 128.8f, CodeStep = 80;
-            public const string Row = "ui/gift_row", RowDim = "ui/gift_row_dim";
             public const float RowX = 423.7f, RowW = 472, RowH = 72;
             public const float CodeSize = 18;
             public static readonly Rect Code = new Rect(17.8f, 9, 300, 26);
@@ -232,16 +257,8 @@ namespace Games.UI.Specs
         public static class FirstCharge
         {
             public static readonly Rect FrameRect = new Rect(36, 44, 996, 450);
-            public const string Plate = "ui/gift_title_red";
-            public static readonly Rect PlateRect = new Rect(357.8f, 5.1f, 352.4f, 77.8f);
-            public const float TitleSize = 18;
-            public static readonly Rect Title = new Rect(0, 9.2f, 352.4f, 40);
-            public static readonly Rect CloseRect = new Rect(1012, 28, 33.4f, 33.2f);
             public const int MaxCards = 3;
             public const float CardX = 121, CardStep = 290, CardY = 109.4f, CardW = 245.6f, CardH = 359;
-            public const string Column = "ui/gift_column_red";
-            public static readonly Vector4 ColumnSlice = new Vector4(40, 40, 60, 60);
-            public const string PriceTab = "ui/gift_price_tab";
             public static readonly Rect Price = new Rect(29, -23.4f, 188, 43);
             public const float PriceSize = 18;
             public const float CellsMid = 154;

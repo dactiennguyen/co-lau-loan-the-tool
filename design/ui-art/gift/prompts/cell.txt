@@ -1,0 +1,1 @@
+A small square CALENDAR DAY CELL (about 50 x 50 in game): a rounded square tile in the same style as in.png: very light blue-white flat face, thin soft blue outline, a light inner bevel line and a slightly darker lower edge. Perfectly plain face, no pattern.
