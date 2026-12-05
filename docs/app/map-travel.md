@@ -207,7 +207,7 @@ Làm ngày 03/12 (server `crates/core/src/travel/`, `[world_map]` của `game-se
 | Đồ thị cổng, cấp mỗi cổng | 54 cổng, cấp như bảng trên | Khớp đủ 54 cổng (`world.toml`); server bắt `min_level` của cổng bằng cấp của dòng Bản đồ thế giới |
 | Khoá theo cấp | `s2c/1256` "Bạn phải đạt cấp N mới vào được X" | Cùng lời, đúng từng byte (trước 03/12 là "Cần đạt cấp N để đi qua <tên cổng>") |
 | Khoá theo nhiệm vụ | M3, M4, M6, M7, M8, M11–M14: "Bạn cần hoàn thành nhiệm vụ trước khi tới đây" | Có, cùng lời, kiểm sau cấp; mốc theo bảng trên (khớp mọi lần đo, chưa chứng minh) |
-| M16, M17 chưa mở | "Khu vực này hiện tại chưa mở" | Dòng `closed`: khoá trên Bản đồ thế giới, EnterRegion trả cùng lời. Không có map, không có cổng tới |
+| M16, M17 chưa mở (game gốc) | "Khu vực này hiện tại chưa mở" | Bản làm lại mở cả hai (05/12, người dùng chọn), art và lưới vẽ mới ([map-art](../remake/map-art.md)), vào bằng Bản đồ thế giới, biển "Bản đồ" ở mép trái; chưa có quái, NPC, cổng tới map khác. **M16 Thiên Môn** cấp 150 (cổng 1616), **M17 Mẫu Sơn** cấp 170 (cổng 1717). Không còn dòng `closed` nào |
 | Cổng ra M22, M23 bị chặn | "Không thể chuyển khu vực" | Có cổng 2122, 2223 `kind = "closed"`, trả cùng lời; rời bằng Bản đồ thế giới |
 | Bản đồ thế giới: cờ khoá | Server tính theo cấp, nhiệm vụ, chưa mở | Gói WorldMap (S2C 28) theo cùng luật; khớp 13 gói "M99" đã bắt (test Rust) |
 | Bản đồ thế giới: chọn map khoá | Client tự chặn, không gửi | Giống (`WorldMapRules.EnterEnabled`) |

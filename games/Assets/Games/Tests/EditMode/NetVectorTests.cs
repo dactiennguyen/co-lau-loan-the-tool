@@ -247,7 +247,8 @@ namespace Games.Tests
             Assert.AreEqual((10, false), (info.Rows[1].Level, info.Rows[1].Locked));
             Assert.AreEqual((130, true), (info.Rows[2].Level, info.Rows[2].Locked));
             Assert.AreEqual((20, true), (info.Rows[3].Level, info.Rows[3].Locked));
-            Assert.AreEqual((0, true), (info.Rows[15].Level, info.Rows[15].Locked));
+            Assert.AreEqual((150, true), (info.Rows[15].Level, info.Rows[15].Locked)); // M16 Thiên Môn: bản làm lại mở cấp 150
+            Assert.AreEqual((170, true), (info.Rows[16].Level, info.Rows[16].Locked)); // M17 Mẫu Sơn: cấp 170
             Same(bytes, WorldMessages.WorldMap(info), "WorldMap mã hoá lại");
         }
 

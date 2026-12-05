@@ -2436,6 +2436,22 @@ x = 3536
 y = 512
 
 # M15 Cổng Luyện Ngục: lưới 33 × 20 ô của s2c/11.
+# M16 Thiên Môn: game gốc chưa mở (không có lưới, không có art). Bản làm lại vẽ mới (design/map-art/m16_ai.py,
+# docs/remake/map-art.md mục 4): lưới 150 × 30 ô, tileset 18, nền 10057 / 10058. Chưa có quái, NPC (người dùng 05/12).
+[[map]]
+id = 16
+name = "Thiên Môn"
+width = 4800
+height = 960
+
+# M17 Mẫu Sơn: game gốc chưa mở (không có lưới, không có art). Bản làm lại vẽ mới (design/map-art/m17_ai.py,
+# docs/remake/map-art.md): lưới 150 × 30 ô, tileset 19, nền 10059 / 10060. Chưa có quái, NPC (người dùng 05/12).
+[[map]]
+id = 17
+name = "Mẫu Sơn"
+width = 4800
+height = 960
+
 [[map]]
 id = 15
 name = "Cổng Luyện Ngục"
@@ -11089,7 +11105,7 @@ reward = { exp = 10190, xu = 4380 }
 #   M9 (55), M10 (19) theo luật thì cũng khoá, nhưng chưa lần đo nào thấy lời nhiệm vụ ở đó (cấp chặn trước, hay nhân vật đã
 #   qua mốc): để trống, có số đo thì thêm quest.
 # closed: chưa mở (M16 Thiên Môn, M17 Mẫu Sơn: cấp 10000 trong s2c/1274, s2c/11 "M99" ghi khoá và cấp 0): "Khu vực này hiện
-#   tại chưa mở". Bản làm lại chưa có hai bản đồ này.
+#   tại chưa mở". Bản làm lại đã vẽ và mở M16 (cấp 150) và M17 (cấp 170).
 # Chỗ đến khi vào bằng Bản đồ thế giới: game gốc gửi s2c/11 (100, 32) (góc trên-trái khung 25 × 48) cho mọi bản đồ (22 bản đồ,
 # MT1 03/12 và HB1 02/12), tức chân (108, 64); server thả xuống mặt đứng đầu tiên bên dưới như khi qua cổng.
 [world_map]
@@ -11166,14 +11182,12 @@ map = 15    # Cổng Luyện Ngục
 level = 30
 
 [[world_map.region]]
-map = 16    # Thiên Môn
-level = 0
-closed = true
+map = 16    # Thiên Môn; game gốc chưa mở, bản làm lại mở cấp 150 (người dùng 05/12)
+level = 150
 
 [[world_map.region]]
-map = 17    # Mẫu Sơn
-level = 0
-closed = true
+map = 17    # Mẫu Sơn; game gốc chưa mở, bản làm lại mở cấp 170 (người dùng 05/12)
+level = 170
 
 [[world_map.region]]
 map = 18    # Luyện Ngục 1
@@ -11315,6 +11329,24 @@ y = 656
 kind = "world_map"
 
 # Cổng ra của Luyện Ngục 5, 6 (vòng xoáy 21, 22 "Cổng Luyện Ngục" của s2c/11): game gốc trả "Không thể chuyển khu vực" và
+# Thiên Môn (bản làm lại): biển ở mép trái, trên mặt đất hàng 26 (y = hàng · 32 − 16 như các biển khác).
+[[portal]]
+id = 1616
+name = "Bản đồ"
+map = 16
+x = 32
+y = 816
+kind = "world_map"
+
+# Mẫu Sơn (bản làm lại): biển ở mép trái, trên mặt đất hàng 26.
+[[portal]]
+id = 1717
+name = "Bản đồ"
+map = 17
+x = 32
+y = 816
+kind = "world_map"
+
 # s2c/1274 không có cạnh nào ra từ hai bản đồ này; muốn về phải dùng Bản đồ thế giới (MT1, MP1, HB1).
 [[portal]]
 id = 2122

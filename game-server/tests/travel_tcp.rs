@@ -13,7 +13,6 @@ use game_server::client::{self, read_frame, write_frame};
 use game_storage::{MemoryStore, Store};
 
 /// Lời từ chối của `s2c/1256` game gốc.
-const CLOSED: &str = "Khu vực này hiện tại chưa mở";
 const QUEST: &str = "Bạn cần hoàn thành nhiệm vụ trước khi tới đây";
 const BLOCKED: &str = "Không thể chuyển khu vực";
 
@@ -73,15 +72,16 @@ async fn world_map_locks_entries_and_special_portals() {
     assert_eq!(wm.rows.len(), 25);
     assert_eq!(locked(&wm), (2..=25).collect::<Vec<_>>());
     assert_eq!(wm.rows[2], (130, true));
-    assert_eq!(wm.rows[15], (0, true));
+    assert_eq!(wm.rows[15], (150, true)); // M16 Thiên Môn vẽ mới, mở cấp 150
+    assert_eq!(wm.rows[16], (170, true)); // M17 Mẫu Sơn vẽ mới, mở cấp 170
 
     let got = exchange(&mut r, &mut w, c2s::ENTER_REGION, &client::enter_region(1)).await;
     assert_eq!(notices(&got), [level_text(10, "Trại Vân Sơn")]);
     assert!(all(&got, s2c::MAP).is_empty());
     let got = exchange(&mut r, &mut w, c2s::ENTER_REGION, &client::enter_region(15)).await;
-    assert_eq!(notices(&got), [CLOSED]);
+    assert_eq!(notices(&got), [level_text(150, "Thiên Môn")]);
 
-    // Như HB1 (cấp 146, nhiệm vụ 59): M3 khoá vì nhiệm vụ, M16, M17 chưa mở.
+    // Như HB1 (cấp 146, nhiệm vụ 59): M3 khoá vì nhiệm vụ; M16, M17 (game gốc chưa mở) bản làm lại khoá vì cấp.
     set_story(&store, user, 146, 59).await;
     let got = exchange(&mut r, &mut w, c2s::WORLD_MAP, &[]).await;
     let wm = client::world_map(find(&got, s2c::WORLD_MAP)).unwrap();
@@ -89,7 +89,7 @@ async fn world_map_locks_entries_and_special_portals() {
     let got = exchange(&mut r, &mut w, c2s::ENTER_REGION, &client::enter_region(2)).await;
     assert_eq!(notices(&got), [QUEST]);
     let got = exchange(&mut r, &mut w, c2s::ENTER_REGION, &client::enter_region(16)).await;
-    assert_eq!(notices(&got), [CLOSED]);
+    assert_eq!(notices(&got), [level_text(170, "Mẫu Sơn")]);
 
     // Luyện Ngục 5 vào thẳng từ M1, ở chỗ đến chung (x 108); cổng ra bị chặn.
     let got = exchange(&mut r, &mut w, c2s::ENTER_REGION, &client::enter_region(21)).await;

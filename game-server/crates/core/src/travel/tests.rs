@@ -96,7 +96,8 @@ fn world_map_locks_match_every_captured_m99_packet() {
     let p = hero(146, 59, 1);
     assert_eq!(rows(&cat, &p).len(), 25);
     assert_eq!(rows(&cat, &p)[2], (130, true));
-    assert_eq!(rows(&cat, &p)[15], (0, true));
+    assert_eq!(rows(&cat, &p)[15], (150, true)); // M16 Thiên Môn: bản làm lại mở cấp 150 (game gốc 0, khoá)
+    assert_eq!(rows(&cat, &p)[16], (170, true)); // M17 Mẫu Sơn: bản làm lại mở cấp 170
 }
 
 #[test]
@@ -168,12 +169,36 @@ fn quest_60_opens_ko_phong_and_its_first_step_is_done_on_arrival() {
 fn closed_regions_blocked_exits_and_world_map_signs() {
     let cat = Catalog::builtin();
     let mut p = hero(146, 62, 1);
-    for row in [15, 16] {
-        assert_eq!(
-            enter_region(&cat, &mut p, row, &mut Outcome::default()),
-            Err(TravelError::Closed.into())
-        );
-    }
+    // M17 Mẫu Sơn: game gốc chưa mở, bản làm lại mở cấp 170.
+    assert_eq!(
+        enter_region(&cat, &mut p, 16, &mut Outcome::default()),
+        Err(TravelError::Level {
+            level: 170,
+            map: "Mẫu Sơn".into()
+        }
+        .into())
+    );
+    // M16 Thiên Môn: game gốc chưa mở, bản làm lại mở cấp 150.
+    assert_eq!(
+        enter_region(&cat, &mut p, 15, &mut Outcome::default()),
+        Err(TravelError::Level {
+            level: 150,
+            map: "Thiên Môn".into()
+        }
+        .into())
+    );
+    let mut high = hero(150, 62, 1);
+    assert_eq!(
+        enter_region(&cat, &mut high, 15, &mut Outcome::default()),
+        Ok(())
+    );
+    assert_eq!(high.character.map, 16);
+    let mut top = hero(170, 62, 1);
+    assert_eq!(
+        enter_region(&cat, &mut top, 16, &mut Outcome::default()),
+        Ok(())
+    );
+    assert_eq!(top.character.map, 17);
     assert_eq!(
         enter_region(&cat, &mut p, 25, &mut Outcome::default()),
         Err(TravelError::Blocked.into())

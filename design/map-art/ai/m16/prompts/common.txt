@@ -1,0 +1,11 @@
+in.png is an ORIGINAL asset from a 2D side-view Vietnamese fantasy mobile RPG, on a flat magenta #FF00FF background. The game's art was drawn in Adobe Flash: clean VECTOR cartoon art.
+TASK: use the image generation tool in EDIT mode with in.png as the input image, and draw a NEW asset (described below) that looks like it was drawn by the SAME artist, in the SAME Flash file, as in.png.
+RENDERING MUST MATCH in.png EXACTLY (this matters more than the subject):
+- Lines: crisp, smooth, clean vector outlines with sharp edges, never fuzzy, sketchy or broken. Outline colour is a dark shade of each material (dark green on leaves, dark brown on wood and golden roofs, dark red-brown on red lacquer, dark grey-violet on stone). Outer silhouette thicker (about 4 px), inner lines thinner (1-2 px), with smooth tapered ends like a vector brush.
+- Fills: smooth flat colour shapes with clean vector shading exactly like in.png: one smooth linear/radial gradient per shape, plus a few clean hard-edged highlight shapes and shadow shapes. Saturated, clear colours like in.png.
+- ABSOLUTELY NO TEXTURE: no grain, no noise, no speckles, no paper or canvas texture, no brush strokes, no dry-brush, no watercolour, no weathering, dirt, scratches or cracks, no blur. Every surface must be as smooth and clean as the surfaces in in.png.
+- Detail density like in.png: the small details (roof tile rows, lattice, carved scrolls, lanterns, leaf shapes) drawn as clean vector shapes with outlines.
+- Brightness and saturation like in.png: clear mid-tones; no washed-out pastel, no near-white large areas, no neon glow, no realistic lighting, no 3D render.
+- Same camera: straight side/front view, same stroke size as in.png.
+Keep the background a perfectly flat magenta #FF00FF (no shadow, no gradient, no ground beyond what is described). No text or letters anywhere.
+Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.
