@@ -237,8 +237,7 @@ namespace Games.UI.Screens
         void OnDestroy()
         {
             if (_texture == null) return;
-            _texture.Release();
-            Destroy(_texture);
+            Destroy(_texture); // không Release() ngay: RawImage còn trong lô vẽ của khung này (crash UI::Populate iOS)
         }
     }
 }

@@ -17,7 +17,6 @@ namespace Games.UI.Screens
         CharacterRig _rig;
         HudPortraitCapture _capture;
         readonly RawImage _captureImage;
-        int _pendingRenders;
         readonly Image _fallback;
         readonly HudHpLag _lag = new HudHpLag();
         CharacterRecord _subject;
@@ -77,6 +76,7 @@ namespace Games.UI.Screens
 
         internal void DisposeCapture()
         {
+            if (_captureImage != null) _captureImage.texture = null;
             _capture?.Dispose();
             _capture = null;
         }
@@ -97,11 +97,6 @@ namespace Games.UI.Screens
 
         void StepLag()
         {
-            if (_pendingRenders > 0 && _capture != null)
-            {
-                _pendingRenders--;
-                _capture.Render();
-            }
             _lag.Step();
             ApplyLag();
         }
@@ -198,7 +193,6 @@ namespace Games.UI.Screens
             _fallback.gameObject.SetActive(false);
             _captureImage.enabled = true;
             _capture.Render();
-            _pendingRenders = 1;
         }
 
         public static int BarWidth(long value, long max, int full, int min)
