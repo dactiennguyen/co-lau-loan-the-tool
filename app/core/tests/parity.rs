@@ -467,8 +467,8 @@ fn bag_gear_and_money_read_what_the_ts_decoders_read() {
     }
     // 11 of 0.0.2, 6 of 0.0.7 (test/fixtures-v007.ts: bag, gear, s2c/37 on and off), 1 of the server of 22/11
     // (test/fixtures-v111.ts: s2c/9 with the character's code), 1 of the game 1.1.1 build 6 (G6: s2c/46 with an i32 after
-    // Lượng).
-    assert_eq!(seen, 19);
+    // Lượng), 1 of the server of 06/12 (test/fixtures-0612.ts: s2c/42 with field5 and field6).
+    assert_eq!(seen, 20);
 }
 
 /// The x2 EXP of Tăng Kinh Nghiệm comes in the s2c/9 tail with the time it has left: the snapshot keeps when it ends and

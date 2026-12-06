@@ -364,17 +364,29 @@ export class ZonePlayers {
 export function itemRecord(r: Reader) {
   const slot = r.u8(), itemId = r.i32(), uuid = r.string(), field0 = r.i32(), durability = r.i32(), quantity = r.i32();
   const field1 = r.u8(), element = r.u8(), field2 = r.i32(), field3 = r.u8(), field4 = r.u8();
-  const field5 = itemField5 ? r.take(2).readInt16BE() : undefined, stats = [];
+  const field5 = itemExtra >= 2 ? r.take(2).readInt16BE() : undefined, field6 = itemExtra >= 3 ? r.u8() : undefined, stats = [];
   for (let n = r.u8(); n > 0; n--) stats.push({ stat: r.i32(), value: r.i32() });
-  return { slot, itemId, uuid, field0, durability, quantity, field1, element, field2, field3, field4, ...(field5 !== undefined && { field5 }), stats };
+  return {
+    slot, itemId, uuid, field0, durability, quantity, field1, element, field2, field3, field4,
+    ...(field5 !== undefined && { field5 }), ...(field6 !== undefined && { field6 }), stats,
+  };
 }
 
-/** A client that says protocol 0.0.7 gets two more bytes in every item record, right before the stat count (`field5`,
- * an i16, 0 in the samples of 20/11). itemLayouts reads a packet with it first, then without: the one that reads to the end. */
-let itemField5 = false;
+/** Bytes between field4 and the stat count of every item record. A client that says protocol 0.0.7 got two (`field5`,
+ * an i16, 0 in the samples of 20/11); the server of 06/12 sends three, the same two and one more byte (`field6`, 0 in all
+ * 35 items of tiheo2's bag; which of the three bytes is the new one is not known). itemLayouts reads a packet with three,
+ * then two, then none: the first that reads to the end (02-login.md#item-3-byte). */
+let itemExtra = 0;
+const ITEM_EXTRA = [3, 2, 0];
 export function itemLayouts<T>(read: () => T): T {
-  const before = itemField5;
-  try { itemField5 = true; return read(); } catch { itemField5 = false; return read(); } finally { itemField5 = before; }
+  const before = itemExtra;
+  try {
+    for (const [i, extra] of ITEM_EXTRA.entries()) {
+      itemExtra = extra;
+      try { return read(); } catch (error) { if (i === ITEM_EXTRA.length - 1) throw error; }
+    }
+    throw new Error('unreachable');
+  } finally { itemExtra = before; }
 }
 
 /** s2c/1182: one item that fell in the map (an own drop at the end of a won battle, 13-drops-items.md). */

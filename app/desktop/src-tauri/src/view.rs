@@ -355,6 +355,7 @@ impl<'a> ListingView<'a> {
             field3: 0,
             field4: 0,
             field5: None,
+            field6: None,
             stats: l
                 .stats
                 .iter()
@@ -914,6 +915,7 @@ mod tests {
             field3: 0,
             field4: 1,
             field5: None,
+            field6: None,
             stats: stats
                 .iter()
                 .map(|&(stat, value)| ItemStat { stat, value })
