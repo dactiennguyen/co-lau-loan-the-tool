@@ -16,7 +16,7 @@ namespace Games.UI.Screens
         /// </summary>
         public List<SocialLink> SocialLinks = new List<SocialLink>
         {
-            new SocialLink { Type = 3, Url = "https://zalo.me/g/lzubzmrzspznvoc38tix" },
+            new SocialLink { Type = 3, Url = "https://zalo.me/g/5srpns85fsdwmrxpvw1m" },
             new SocialLink { Type = 1, Url = "https://www.facebook.com/profile.php?id=61597261376428" },
         };
     }

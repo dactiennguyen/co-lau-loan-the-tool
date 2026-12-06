@@ -26,7 +26,7 @@ export const PLATFORMS: { key: PlatformKey; top: string; name: string; url: stri
 ];
 
 /** Nhóm Zalo của game: kênh cộng đồng chính (đăng tin, mã quà). `NEXT_PUBLIC_ZALO_URL` đặt thì thay link này. */
-export const ZALO_URL = "https://zalo.me/g/lzubzmrzspznvoc38tix";
+export const ZALO_URL = "https://zalo.me/g/5srpns85fsdwmrxpvw1m";
 
 /** Trang Facebook của game. `NEXT_PUBLIC_FACEBOOK_URL` đặt thì thay link này. */
 export const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61597261376428";
