@@ -3,6 +3,8 @@
 #endif
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Runtime.InteropServices;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.Profiling;
@@ -28,6 +30,12 @@ namespace Games
         static bool _ready;
         static string _step;
         static int _lowMemory;
+        static float _stepAt;
+        static bool _foreground = true;
+        static long _peak;
+
+        /// <summary>Lưu lại bước + bộ nhớ mỗi chừng này giây khi ở tiền cảnh, để bước cuối có số đo sát lúc app bị tắt.</summary>
+        const float SampleSeconds = 5f;
 
         /// <summary>Bật Crashlytics: gọi một lần lúc mở game (<see cref="GameApp"/>).</summary>
         public static void Init(NetConfig net)
@@ -37,7 +45,16 @@ namespace Games
 #endif
             Application.lowMemory += OnLowMemory;
             Application.quitting += OnQuit;
+#if CRASHLYTICS
+            if (UnityEngine.Object.FindObjectOfType<Sampler>() == null)
+            {
+                var sampler = new GameObject("CrashReports") { hideFlags = HideFlags.HideInHierarchy };
+                UnityEngine.Object.DontDestroyOnLoad(sampler);
+                sampler.AddComponent<Sampler>();
+            }
+#endif
             Step("app start");
+            SetKey("build", Build);
             SetKey("flavor", net.flavor);
             SetKey("server", net.Mode == NetMode.Online ? net.Uri.ToString() : "offline");
             SetKey("content", Games.UI.Specs.ContentSpec.Generation);
@@ -54,7 +71,12 @@ namespace Games
                 if (_user != null) Crashlytics.SetUserId(_user);
                 foreach (string line in Lines) Crashlytics.Log(line);
                 Lines.Clear();
-                if (abrupt.Length > 0) Crashlytics.LogException(new AbruptExitException(abrupt));
+                if (abrupt.Length > 0)
+                {
+                    // Khoá "build"/"step" của lỗi này là của lần chạy này; lần chạy bị tắt ghi trong lời lỗi (build x).
+                    Crashlytics.SetCustomKey("abrupt_previous", abrupt);
+                    Crashlytics.LogException(new AbruptExitException(abrupt));
+                }
                 Debug.Log("CrashReports: Crashlytics sẵn sàng");
                 TestFromIntent();
             });
@@ -68,20 +90,54 @@ namespace Games
         /// </summary>
         public static void Step(string step)
         {
+            if (step != _step) _stepAt = Time.realtimeSinceStartup;
             _step = step;
             string line = StepLine();
             Log("Step: " + line);
             SetKey("step", step);
+            SaveStep(line);
+        }
+
+        /// <summary>Chỉ lưu khi ở tiền cảnh: bị tắt lúc ở nền (iOS dọn app nền) không phải văng.</summary>
+        static void SaveStep(string line)
+        {
+            if (!_foreground) return;
 #if CRASHLYTICS
             PlayerPrefs.SetString(AppSpec.Prefs.LastStep, line);
             PlayerPrefs.Save();
 #endif
         }
 
+        /// <summary>
+        /// Mỗi <see cref="SampleSeconds"/> giây ở tiền cảnh: ghi đè bước đã lưu bằng số đo mới (không thêm dòng log). App bị
+        /// iOS giết vì thiếu bộ nhớ thì bước cuối mang bộ nhớ lúc gần nhất; luồng chính treo (iOS giết vì treo) thì giây
+        /// "alive" dừng ở lúc bắt đầu treo.
+        /// </summary>
+        static void Sample()
+        {
+            if (!_foreground || _step == null) return;
+            string line = StepLine();
+            SetKey("memory", line.Substring(line.IndexOf('|') + 2));
+            SaveStep(line);
+        }
+
+        sealed class Sampler : MonoBehaviour
+        {
+            float _next;
+
+            void Update()
+            {
+                if (Time.realtimeSinceStartup < _next) return;
+                _next = Time.realtimeSinceStartup + SampleSeconds;
+                Sample();
+            }
+        }
+
         /// <summary>App vào nền (người chơi ẩn app, tắt màn hình): bị tắt sau đó không phải văng, xoá bước đã lưu.</summary>
         public static void Background()
         {
             Log("Step: app to background");
+            _foreground = false;
 #if CRASHLYTICS
             PlayerPrefs.DeleteKey(AppSpec.Prefs.LastStep);
             PlayerPrefs.Save();
@@ -93,6 +149,7 @@ namespace Games
         static void OnQuit()
         {
             Log("Step: app quit");
+            _foreground = false;
 #if CRASHLYTICS
             PlayerPrefs.DeleteKey(AppSpec.Prefs.LastStep);
             PlayerPrefs.Save();
@@ -103,15 +160,78 @@ namespace Games
         public static void Foreground()
         {
             Log("Step: app back to foreground");
+            _foreground = true;
             if (_step != null) Step(_step);
         }
 
+        /// <summary>
+        /// Một dòng bước: <c>bước | build 1.0.0 (8), alive 42 s, step 3 s | app 1530 MB (peak 1610), free 210 MB, Unity 177 MB /
+        /// device 3758 MB, low-memory warnings 2</c>. "app" là bộ nhớ thật của cả tiến trình (iOS: phys_footprint, con số iOS
+        /// xét để giết app; Android: VmRSS), "free" là phần còn lại trước khi iOS giết (iOS 13+); "Unity" (Profiler) không
+        /// đếm ảnh GPU nên thấp hơn nhiều. Số nào không đo được thì bỏ.
+        /// </summary>
         static string StepLine()
         {
-            long mb = Profiler.GetTotalReservedMemoryLong() / (1024 * 1024);
+            float now = Time.realtimeSinceStartup;
+            long unity = Profiler.GetTotalReservedMemoryLong() / Mb;
+            long app = AppMemory();
+            if (app > _peak) _peak = app;
+            long free = FreeMemory();
+            string appText = app > 0 ? $"app {app / Mb} MB (peak {_peak / Mb}), " : "";
+            string freeText = free >= 0 ? $"free {free / Mb} MB, " : "";
             string low = _lowMemory > 0 ? $", low-memory warnings {_lowMemory}" : "";
-            return $"{_step} | Unity memory {mb} MB / device {SystemInfo.systemMemorySize} MB{low}";
+            return $"{_step} | build {Build}, alive {now:0} s, step {now - _stepAt:0} s | {appText}{freeText}Unity {unity} MB / device {SystemInfo.systemMemorySize} MB{low}";
         }
+
+        const long Mb = 1024 * 1024;
+
+        static string _build;
+
+        /// <summary>Bản đang chạy: Android versionName (0.1.108), iOS "1.0.0 (8)" với số build CFBundleVersion.</summary>
+        static string Build
+        {
+            get
+            {
+                if (_build != null) return _build;
+#if UNITY_IOS && !UNITY_EDITOR
+                string number = "";
+                try { number = GamesCrash_BuildNumber(); } catch (Exception) { }
+                _build = number.Length > 0 ? $"{Application.version} ({number})" : Application.version;
+#else
+                _build = Application.version;
+#endif
+                return _build;
+            }
+        }
+
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")] static extern string GamesCrash_BuildNumber();
+        [DllImport("__Internal")] static extern long GamesCrash_Footprint();
+        [DllImport("__Internal")] static extern long GamesCrash_Available();
+
+        static long AppMemory() { try { return GamesCrash_Footprint(); } catch (Exception) { return -1; } }
+        static long FreeMemory() { try { return GamesCrash_Available(); } catch (Exception) { return -1; } }
+#elif UNITY_ANDROID && !UNITY_EDITOR
+        static long AppMemory()
+        {
+            try
+            {
+                foreach (string line in File.ReadLines("/proc/self/status"))
+                {
+                    if (!line.StartsWith("VmRSS:", StringComparison.Ordinal)) continue;
+                    string[] parts = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+                    return parts.Length >= 2 && long.TryParse(parts[1], out long kb) ? kb * 1024 : -1;
+                }
+            }
+            catch (Exception) { }
+            return -1;
+        }
+
+        static long FreeMemory() => -1;
+#else
+        static long AppMemory() => -1;
+        static long FreeMemory() => -1;
+#endif
 
         static void OnLowMemory()
         {

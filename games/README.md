@@ -430,6 +430,13 @@ Bản thường trên Android gửi crash về **Firebase Crashlytics** (project
 - Code: `Runtime/App/CrashReports.cs`. `GameApp` gọi `Init` lúc mở game; ngữ cảnh gửi kèm: `flavor`, `server`,
   `content` (đời dữ liệu), `level`, user id = tên nhân vật. Lỗi C# không bắt và crash native Crashlytics tự gửi; ghi thêm
   dòng log khi tải dữ liệu lỗi, khi mất kết nối, và báo non-fatal khi gói dữ liệu không mở được.
+- App bị tắt khi đang ở tiền cảnh mà không có crash (iOS giết vì thiếu bộ nhớ hay treo): `CrashReports.Step` lưu bước đang
+  làm xuống máy, và cứ 5 giây ở tiền cảnh lưu lại số đo mới. Lần mở sau gửi non-fatal `AbruptExitException` với dòng
+  `bước | build 1.0.0 (8), alive 42 s, step 3 s | app 1530 MB (peak 1610), free 210 MB, Unity 177 MB / device 3758 MB,
+  low-memory warnings 2`. `build` là bản của lần chạy bị tắt (iOS có số build CFBundleVersion). `alive` dừng ở lúc luồng
+  chính treo. `app` là bộ nhớ thật của tiến trình (iOS `phys_footprint`, con số iOS xét để giết app; Android `VmRSS`).
+  `free` là phần còn lại trước khi iOS giết (iOS 13+). `Unity` (Profiler) không đếm ảnh GPU. Số iOS đọc qua
+  `Assets/Plugins/iOS/CrashReportsNative.mm`. App ở nền thì không lưu bước, vì bị tắt lúc đó không phải văng.
 - Thử đường gửi mà không làm game crash: `adb shell am start -n com.anh.hung.loan.the.org/com.unity3d.player.UnityPlayerActivity --es crashlytics_test 1`
   gửi một lỗi non-fatal "Crashlytics test"; Firebase console › Crashlytics thấy sau vài phút.
 - Symbols: `CiBuild` xuất `*.symbols.zip` (IL2CPP, public) cạnh APK; CI tải lên bằng `firebase crashlytics:symbols:upload`
