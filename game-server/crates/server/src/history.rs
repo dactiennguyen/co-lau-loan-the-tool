@@ -254,6 +254,7 @@ pub fn source(op: u16) -> &'static str {
         c2s::LUCKY_FLIP => "lucky",
         c2s::ZONE_LIST | c2s::ZONE_SWITCH => "zone",
         c2s::ENTER_GAME | c2s::CREATE_CHARACTER => "login",
+        c2s::CLAN => "clan",
         _ => "other",
     }
 }
@@ -283,6 +284,7 @@ pub const SOURCES: &[&str] = &[
     "equip",
     "zone",
     "login",
+    "clan",
     "admin",
     "other",
 ];

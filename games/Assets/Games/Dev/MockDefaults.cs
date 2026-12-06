@@ -54,13 +54,6 @@ namespace Games.Dev
                 new HudState.Friend { Id = 100000002, Name = "NguoiChoiB", Level = 97, Online = true },
                 new HudState.Friend { Id = 100000003, Name = "NguoiChoiC", Level = 64 },
             };
-            s.Clan.Clans = new List<ClanState.Clan>
-            {
-                new ClanState.Clan { Name = "SuQuanA", Leader = "NguoiChoiA", Level = 5, Members = 11, Flag = 0, Open = true },
-                new ClanState.Clan { Name = "SuQuanB", Leader = "NguoiChoiB", Level = 4, Members = 20, Flag = 1 },
-                new ClanState.Clan { Name = "SuQuanC", Leader = "NguoiChoiC", Level = 4, Members = 16, Flag = 2, Open = true },
-                new ClanState.Clan { Name = "SuQuanD", Leader = "NguoiChoiD", Level = 2, Members = 3, Flag = 3, Open = true },
-            };
         }
     }
 }

@@ -3,6 +3,7 @@ use crate::activity::ActivityNotice;
 use crate::arena::ranked::RankedNotice;
 use crate::battle::BattleNotice;
 use crate::boss::BossNotice;
+use crate::clan::ClanNotice;
 use crate::craft::CraftNotice;
 use crate::daily::DailyNotice;
 use crate::friends::FriendsNotice;
@@ -87,6 +88,7 @@ pub enum Notice {
     Lucky(LuckyNotice),
     Quest(QuestNotice),
     Common(CommonNotice),
+    Clan(ClanNotice),
 }
 
 impl Notice {
@@ -122,6 +124,7 @@ impl Msg for Notice {
             Self::Lucky(n) => n.key(),
             Self::Quest(n) => n.key(),
             Self::Common(n) => n.key(),
+            Self::Clan(n) => n.key(),
         }
     }
 
@@ -147,6 +150,7 @@ impl Msg for Notice {
             Self::Lucky(n) => n.args(),
             Self::Quest(n) => n.args(),
             Self::Common(n) => n.args(),
+            Self::Clan(n) => n.args(),
         }
     }
 
@@ -158,6 +162,7 @@ impl Msg for Notice {
             Self::Open(n) => n.nested(),
             Self::Inventory(n) => n.nested(),
             Self::Ground(n) => n.nested(),
+            Self::Clan(n) => n.nested(),
             _ => Vec::new(),
         }
     }
@@ -397,5 +402,11 @@ impl From<LuyenNgucNotice> for Notice {
 impl From<CommonNotice> for Notice {
     fn from(n: CommonNotice) -> Self {
         Self::Common(n)
+    }
+}
+
+impl From<ClanNotice> for Notice {
+    fn from(n: ClanNotice) -> Self {
+        Self::Clan(n)
     }
 }

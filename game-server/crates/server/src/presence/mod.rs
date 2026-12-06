@@ -602,6 +602,28 @@ impl Presence {
             Channel::World | Channel::Server => {
                 send_all(&mut players, s2c::CHAT, &b);
             }
+            // `say_to` gửi kênh sứ quân.
+            Channel::Clan => {}
+        }
+    }
+
+    /// Chat của `s` chỉ tới `ids` (kênh sứ quân: thành viên cùng sứ quân, kể cả người gửi).
+    fn say_to(&self, s: &Session, ids: &[i64], channel: Channel, text: &str) {
+        let id = s.char_id;
+        let mut players = self.lock();
+        let Some(name) = players
+            .get(&id)
+            .filter(|e| e.token == s.token)
+            .and_then(|e| e.shown.as_ref())
+            .map(|sh| sh.me.name.clone())
+        else {
+            return;
+        };
+        let b = chat_body(channel, id, &name, text);
+        for to in ids {
+            if let Some(e) = players.get_mut(to).filter(|e| e.shown.is_some()) {
+                push(e, None, s2c::CHAT, &b);
+            }
         }
     }
 }
@@ -757,9 +779,19 @@ pub(crate) async fn chat<W: AsyncWrite + Unpin>(
     let Some(channel) = Channel::from_client(code) else {
         return fail_with(w, &ChatError::NoSuchChannel { channel: code }).await;
     };
+    let mates = match channel {
+        Channel::Clan => match conn.character_id {
+            Some(me) => crate::handlers::clan::mates(shared, me).await,
+            None => Vec::new(),
+        },
+        _ => Vec::new(),
+    };
     let Some(s) = conn.session.as_mut() else {
         return fail_with(w, &CommonError::NotInGame).await;
     };
+    if channel == Channel::Clan && mates.is_empty() {
+        return notice_with(w, &game_core::clan::ClanError::NotInClan).await;
+    }
     let text = match chat::clean(text) {
         Ok(t) => t,
         Err(e) => return notice_with(w, &e).await,
@@ -771,7 +803,11 @@ pub(crate) async fn chat<W: AsyncWrite + Unpin>(
     if !limit.allow(Instant::now()) {
         return notice_with(w, &ChatError::TooFast).await;
     }
-    shared.presence.say(s, channel, &text);
+    if channel == Channel::Clan {
+        shared.presence.say_to(s, &mates, channel, &text);
+    } else {
+        shared.presence.say(s, channel, &text);
+    }
     Ok(())
 }
 

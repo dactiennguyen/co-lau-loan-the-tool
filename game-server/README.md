@@ -286,7 +286,7 @@ chơi: [docs/rules/i18n.md](docs/rules/i18n.md).
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200, 210, 220–225, 230–232, 240–242) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200, 210, 220–225, 230–232, 240–242, 250–251) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng), giờ `now` nếu cần và `&mut Outcome`; trả `Result<_, GameError>`. Không gọi mạng hay database, không ghép câu.
    - `messages.rs`: `FriendsError` (từ chối) và `FriendsNotice` (thông báo), cài `Msg` với khoá `friends.*`; thêm vào `GameError` / `Notice` (`crates/core/src/action/`). Câu ở `crates/i18n/locales/friends/vi.toml`; thêm enum vào `all_messages()` của `crates/i18n/src/tests.rs`. Mẫu: `inventory/messages.rs`.
@@ -320,7 +320,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 
 | Opcode | Tên | Dữ liệu |
 |---|---|---|
-| 1 | Hello | `u16 phiên bản giao thức` (= 8; 2 từ khi NpcSay có nút, 3 từ khi bản ghi món có chỉ số món, 4 từ khi cổng trong Map có hình, 5 từ khi có Khiêu chiến ở Đấu Trường, Xem thông tin, Chặn chat, Báo cáo 230–232, 6 từ khi có Xem trận ở Đấu Trường, PlayerInfo có byte nguồn, độ bền và thưởng đồ đang mặc, 7 từ khi BattleTurn, BattleCast, BattleBlow có byte hồi sinh, 8 từ khi có Đấu Trường xếp hạng 240–241 và dòng trận của WatchList, WatchMatch có cờ xếp hạng, bậc). Phải là gói đầu tiên. Client cũ hơn: Error "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 8)" |
+| 1 | Hello | `u16 phiên bản giao thức` (= 9; 2 từ khi NpcSay có nút, 3 từ khi bản ghi món có chỉ số món, 4 từ khi cổng trong Map có hình, 5 từ khi có Khiêu chiến ở Đấu Trường, Xem thông tin, Chặn chat, Báo cáo 230–232, 6 từ khi có Xem trận ở Đấu Trường, PlayerInfo có byte nguồn, độ bền và thưởng đồ đang mặc, 7 từ khi BattleTurn, BattleCast, BattleBlow có byte hồi sinh, 8 từ khi có Đấu Trường xếp hạng 240–241 và dòng trận của WatchList, WatchMatch có cờ xếp hạng, bậc, 9 từ khi có Sứ quân 250–251 và kênh chat 3). Phải là gói đầu tiên. Client cũ hơn: Error "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 9)" |
 | 2 | Register | `str tên đăng nhập, str mật khẩu, str nhập lại, str họ và tên, str ngày sinh (yyyy-MM-dd), str email (chỉ Gmail)` |
 | 3 | Login | `str tên đăng nhập, str mật khẩu` |
 | 4 | Ping | `u32 số bất kỳ` |
@@ -349,7 +349,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 40 | Repair | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: sửa món về đầy độ bền, tốn `equip.hammers` búa của món (như `c2s/48` của game gốc). Không trong trận |
 | 41 | DropItem | `u8 ô túi`: vứt bỏ cả ô, món bị huỷ (như `c2s/1186` action 2). Không trong trận |
 | 42 | SortBag | rỗng: dồn các món về đầu túi, giữ thứ tự (như `c2s/1257`); server gửi lại Bag, Durability. Không trong trận |
-| 50 | Chat | `u8 kênh (0 bản đồ, 1 thế giới), str nội dung`. Kênh khác là sai giao thức. Tin trống, dài quá, gửi quá nhanh: chỉ bị báo (Notice). Xem [Nhiều người chơi](docs/rules/multiplayer.md) |
+| 50 | Chat | `u8 kênh (0 bản đồ, 1 thế giới, 3 sứ quân), str nội dung`. Kênh khác là sai giao thức; kênh 3 khi chưa ở sứ quân: Notice "Bạn chưa ở sứ quân nào". Tin trống, dài quá, gửi quá nhanh: chỉ bị báo (Notice). Xem [Nhiều người chơi](docs/rules/multiplayer.md) |
 | 60 | DailyMenu | `u32 mã NPC`: mở menu "Nhiệm vụ hàng ngày" của NPC giao nhiệm vụ ngày (Hương Lão, 102). Đứng gần (3 ô), không trong trận. Trả DailyMenu. Client Unity không dùng: nó mở menu qua NpcChoose (dòng 2 của Hương Lão), như `s2c/57` của game gốc |
 | 61 | DailyAction | `u32 mã NPC, u8 việc` (0 Nhận nhiệm vụ, 1 Hoàn thành nhiệm vụ, 2 Hủy nhiệm vụ hiện tại). Không làm được thì chỉ bị báo (Notice) |
 | 70 | BossBoard | `u32 mã spawn` của boss thế giới: hỏi bảng công trạng (như `c2s/1275` của game gốc). Dùng được cả trong trận. Trả BossBoard; spawn không phải boss thế giới thì Notice. Xem [Boss nhiều người](docs/rules/boss.md) |
@@ -408,6 +408,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 240 | ArenaStatus | rỗng: trạng thái Đấu Trường xếp hạng (như `c2s/1269 07` lúc vào M29). Trả ArenaStatus. Dùng được ở mọi bản đồ, cả trong trận. Xem [Đấu Trường xếp hạng](docs/rules/arena.md#đấu-trường-xếp-hạng) |
 | 241 | ArenaLeaveQueue | rỗng: rời hàng chờ (như dòng "Rời hàng chờ" của Lôi Đài Quan, cho nút Rời hàng ở tab Đấu). Trả ArenaStatus rồi Notice "Đã rời hàng chờ Đấu trường", cả khi không đứng trong hàng |
 | 242 | ArenaSignup | rỗng: báo danh (như dòng "Báo danh" của Lôi Đài Quan, cho nút Báo danh ở tab Đấu; game gốc gửi `c2s/57 (0, "M29", 168)` thẳng từ tab). Cùng điều kiện trừ khoảng cách tới NPC: ngoài M29 chỉ Notice "Chỉ báo danh được trong Đấu Trường" [Suy luận], trong trận "Đang trong trận". Trả ArenaStatus rồi Notice như dòng đó |
+| 250 | Clan | Sứ quân (như `c2s/1265`, giữ số lệnh của game gốc): `u8 lệnh` + trường (0 Mine, 1 List, 3 Create, 4 Apply, 5 Cancel, 6 Applications, 7 Approve, 8 Reject, 9 Invite, 10 InviteAnswer, 11 Members, 12 Kick, 13 SetRole, 14 Transfer, 15 Leave, 16 Disband, 17 CancelDisband, 18 Notice, 19 Admission, 20 Donate, 21 Upgrade, 22 Logs, 23 Activity; 2, 24–31 chưa làm: Notice "Chức năng đang được cập nhật."). Trả Clan và Notice; lập trừ Lượng, góp trừ Xu (kèm CharacterInfo). Dùng được trong trận. Xem [Sứ quân](docs/rules/clan.md#giao-thức) |
 
 ### Server → Client
 
@@ -417,7 +418,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 2 | RegisterResult | thành công: `u8 1, str tên đăng nhập, str họ và tên`; không: `u8 0, str câu báo lỗi`. Thành công thì kết nối coi như đã đăng nhập |
 | 3 | LoginResult | như RegisterResult |
 | 4 | Pong | `u32` số của Ping |
-| 5 | EnterResult | `u8 0`: chưa có nhân vật (client mở màn tạo nhân vật). `u8 1`: có, và server gửi tiếp CharacterInfo, Map, Mobs, Players, (GroundList nếu bản đồ có đồ rơi), Bag, Equipment, Skills, Quests, Effects, Durability |
+| 5 | EnterResult | `u8 0`: chưa có nhân vật (client mở màn tạo nhân vật). `u8 1`: có, và server gửi tiếp CharacterInfo, Map, Mobs, Players, (GroundList nếu bản đồ có đồ rơi), Bag, Equipment, Skills, Quests, Effects, Durability, Clan (Config, từ giao thức 9); ClanTags (khi mình hay người cùng khu có sứ quân) sau cùng |
 | 6 | CharacterOptions | `u8 số hàng` (6); mỗi hàng: `str tiêu đề, u8 số lựa chọn`; mỗi lựa chọn: `str tên, u8 số màu, u32×n màu ARGB` |
 | 7 | CreateResult | thành công: `u8 1`, khối nhân vật; không: `u8 0, str câu báo lỗi`. Tạo xong thì client gửi EnterGame |
 | 8 | CharacterInfo | khối nhân vật, rồi `u64 EXP, u64 EXP lên cấp, u32 HP, u32 HP tối đa, u64 Xu, u16 bản đồ, u16 x, u16 y, u32 điểm tiềm năng còn, u16×4 điểm đã cộng, u32 điểm kỹ năng, u32×4 tiềm năng, u32 tấn công, u32 P.Thủ, u32 chính xác, u32 né tránh, u32 chí mạng (%), u64 Xu khóa, u64 Lượng, u8 hào quang (0–4), u8 Ẩn Nón`. Tiềm năng theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực, đã gồm khởi đầu của hệ, Thể Lực theo cấp và đồ. Các chỉ số đã tính cả đồ đang mặc. Nội lực không có ở đây vì không giữ qua trận |
@@ -450,7 +451,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 52 | PlayerLeave | `u64 mã nhân vật`: người đó rời bản đồ (qua cổng, thoát, mất kết nối, bị đẩy ra) |
 | 53 | PlayerMove | `u64 mã nhân vật, u16 x, u16 y, u8 trạng thái, u8 hướng`: để client vẽ đúng tư thế (chạy, nhảy, rơi, leo thang). Mỗi người tối đa một gói mỗi 100 ms (game gốc gửi c2s/1169 khoảng 100–145 ms một gói), mang vị trí và tư thế mới nhất |
 | 54 | PlayerUpdate | `u64 mã nhân vật, u16 cấp, u8 đang trong trận`: khi người đó lên cấp, vào trận, hết trận |
-| 55 | Chat | `u8 kênh (0 bản đồ, 1 thế giới, 2 server), u64 mã người gửi (0 là server), str tên (rỗng với server; `chat` = tin server chỉ vào khung chat, không lên thanh tin chạy), str nội dung` (chữ đã làm sạch). Người gửi cũng nhận tin của mình |
+| 55 | Chat | `u8 kênh (0 bản đồ, 1 thế giới, 2 server, 3 sứ quân: chỉ thành viên nhận; dòng hệ thống của sứ quân có mã 0, tên rỗng), u64 mã người gửi (0 là server), str tên (rỗng với server; `chat` = tin server chỉ vào khung chat, không lên thanh tin chạy), str nội dung` (chữ đã làm sạch). Người gửi cũng nhận tin của mình |
 | 56 | Kicked | `str lý do` ("Nhân vật đã vào game ở nơi khác", "Kết nối quá chậm, server đã ngắt"). Server đóng kết nối ngay sau gói này |
 | 57 | PlayerLook | `u64 mã nhân vật` rồi khối đồ như Players: khi người đó mặc, cởi đồ hay thú cưng, cường hoá vũ khí (như `s2c/1166` và `s2c/1212` của game gốc). Thú cưng là mã hình (0 không có); nón, áo, vũ khí, cánh là `graphic` (0 là không mặc); hào quang 0–4; hệ vũ khí 1/2/4 (0 không hệ), −1 khi không cầm vũ khí ([Đồ người khác thấy](docs/rules/multiplayer.md#đồ-người-khác-thấy)) |
 | 60 | DailyMenu | `u32 mã NPC, str tên NPC, str lời ("Hôm nay con đã nhận 1/3 nhiệm vụ hàng ngày."), u8 đã nhận hôm nay, u8 tối đa, u8 n, n × {u8 việc, str chữ}`. Việc như DailyAction, theo thứ tự hiện: chưa giữ nhiệm vụ thì Nhận; đang giữ thì Hủy, đã đủ tiến độ thì Hoàn thành đứng trước |
@@ -483,7 +484,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 123 | GiftCodeResult | `u8 được (1) / không (0), str lời` |
 | 124 | GiftCodeOpen | rỗng: client đóng hộp thoại NPC, mở cửa sổ Phúc lợi ở tab Giftcode (như `s2c/1224` rỗng của game gốc, sau dòng "Mã quà tặng" của Hương Lão). Server gửi NpcClose ngay sau, nên client chưa biết gói này vẫn tắt hộp chờ |
 | 130 | RankingTabs | `u8 n (7), n × {u8 tab, str tên ("Cao thủ"), str tên cột ("Cấp độ", "Cấp", "Tổng cấp")}` (như `s2c/1254` kiểu 0) |
-| 131 | RankingList | `u8 tab, u8 n` (tối đa 100), mỗi dòng: `u32 hạng (từ 1), u64 mã nhân vật, str tên, u32 giá trị (cấp, tổng cấp cường hoá), u64 đạt lúc (ms Unix)`; rồi dòng của mình: `u32 hạng (0: chưa có tên trong bảng), u32 giá trị, u64 đạt lúc` (như `s2c/1254` kiểu 1). Hạng của mình tính trên cả server, kể cả ngoài 100; top 100 có thể cũ tới 30 giây, dòng của mình luôn mới. Sứ quân, 12 châu: rỗng |
+| 131 | RankingList | `u8 tab, u8 n` (tối đa 100), mỗi dòng: `u32 hạng (từ 1), u64 mã nhân vật, str tên, u32 giá trị (cấp, tổng cấp cường hoá), u64 đạt lúc (ms Unix)`; rồi dòng của mình: `u32 hạng (0: chưa có tên trong bảng), u32 giá trị, u64 đạt lúc` (như `s2c/1254` kiểu 1). Hạng của mình tính trên cả server, kể cả ngoài 100; top 100 có thể cũ tới 30 giây, dòng của mình luôn mới. Tab Sứ quân: một dòng là một sứ quân (mã sứ quân, tên, cấp, lúc đạt cấp), dòng của mình là sứ quân của người hỏi, đọc mới mỗi lần ([Sứ quân](docs/rules/clan.md#bảng-xếp-hạng)). 12 châu: rỗng |
 | 140 | OpenFees | `u16 n, n × {u32 mã món, u64 phí, u8 loại tiền}` (như `s2c/1272`: chỉ món phí > 0, món khác client gửi ngay) |
 | 141 | OpenResult | `u32 món đã đập, u32 quà (mã món hay tiền 40–42; bảo rương: mã trang bị, cường hoá, hệ trong BagSlots), u32 số lượng, u64 phí, u8 loại tiền` |
 | 142 | OpenBatch | trả OpenItem có số món: `u32 món đã mở, u16 số xin mở, u16 số đã mở (ít hơn khi túi đầy giữa chừng), u64 tổng phí, u8 loại tiền, u16 n, n × {u32 quà, u32 số lượng, u8 cường hoá}` (quà gộp theo món và cường hoá, theo thứ tự nhận) |
@@ -518,7 +519,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210, 220–224, 230–232, 240–241 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210, 220–224, 230–232, 240–241 khi chưa vào game;
+- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210, 220–224, 230–232, 240–242, 250 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210, 220–224, 230–232, 240–242, 250 khi chưa vào game;
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 120 giây không nhận gói nào (client Unity gửi Ping mỗi 2 giây ngoài bản đồ, mỗi 30 giây trên bản đồ, như game gốc; tắt màn hình lâu hơn thì client tự nối lại khi mở lại);
 - sai mật khẩu 5 lần trong một kết nối;
@@ -541,6 +542,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Nhiều người chơi: danh sách, PlayerMove, mỗi nhân vật một kết nối | [multiplayer.md](docs/rules/multiplayer.md) |
 | Chat | [chat.md](docs/rules/chat.md) |
 | Bạn bè, chat riêng | [friends.md](docs/rules/friends.md) |
+| Sứ quân (bang hội): lập, xin, duyệt, mời, chức và quyền, góp, nâng cấp, duy trì, giải tán, chat kênh 3, thẻ trên đầu, BXH Sứ quân | [clan.md](docs/rules/clan.md) |
 | Xem thông tin, chặn chat, báo cáo người chơi khác | [social.md](docs/rules/social.md) |
 | Khu của bản đồ: 100 khu, 20 người mỗi khu, quái và đồ riêng từng khu | [zones.md](docs/rules/zones.md) |
 | Trận match-3, sát thương, kỹ năng trong trận, phần thưởng | [battle.md](docs/rules/battle.md) |
@@ -581,9 +583,9 @@ Danh sách đầy đủ cho cả Unity và server, xếp theo thứ tự nên l�
 5. **Quản trị** (đã có 30/11, [Quản trị](docs/rules/admin.md)): đồ rơi, cửa hàng, sự kiện và lịch sửa lúc chạy, lưu trong database (30/11); còn nhiều tài khoản admin có phân quyền (chỉ xem, GM, quản trị), sửa lúc chạy các mục khác của world.toml (quái, nhiệm vụ), thống kê đồ rơi thật, mã quà tặng, AI mô phỏng trận mạnh hơn (so với v3 của app).
 6. Giới hạn số kết nối, số lần đăng ký theo IP và tần suất gói: đã có (29/11, [Giới hạn](docs/rules/limits.md)). Còn: giới hạn số lần đăng nhập sai theo IP (hiện chỉ theo kết nối), chặn IP theo danh sách.
 7. Thế giới: lưới M6 (chưa bắt được gói `s2c/11`); quái đi lại trên lưới như game gốc; bay bằng cánh.
-8. Nhiều người chơi: bạn bè và chat riêng đã có ([Bạn bè](docs/rules/friends.md)); chặn chat, báo cáo, xem thông tin người khác đã có ([Người chơi khác](docs/rules/social.md)); còn lọc từ cấm; báo người cùng khu khi quái bị đánh, chết, hồi sinh. Chia khu đã có ([Khu](docs/rules/zones.md)).
+8. Nhiều người chơi: bạn bè và chat riêng đã có ([Bạn bè](docs/rules/friends.md)); chặn chat, báo cáo, xem thông tin người khác đã có ([Người chơi khác](docs/rules/social.md)); sứ quân phần lõi đã có (06/12, [Sứ quân](docs/rules/clan.md); các số [project đặt] chờ duyệt; còn Doanh Trại, Hậu cần, Tiễu phỉ, Phỉ tướng, 12 châu); còn lọc từ cấm; báo người cùng khu khi quái bị đánh, chết, hồi sinh. Chia khu đã có ([Khu](docs/rules/zones.md)).
 9. Vật phẩm, đồ rơi (đủ 320 món còn dùng của game, bảng rơi, đập trứng, chỉ số riêng từng món, giá cửa hàng và phí nâng cấp open beta từ 30/11: [Danh mục](docs/rules/item-catalog.md), [Đồ rơi](docs/rules/drops.md), [Đập trứng](docs/rules/open.md), [Chỉ số riêng](docs/rules/items.md#chỉ-số-riêng-từng-món)): đo cường hoá +9…+16 và bậc 1, 21, 101 để thay các ô đoán; quà cũng có mã bốc; hệ thống cho các món chưa dùng được: bảng quà Trứng Phượng Hoàng, Thần Long và các rương, Túi vải, Tẩy điểm, Linh Châu, cánh, thú cưng, danh hiệu, Bùa Tự Động, Ẩn Binh Phù; đống Xu khóa gấp đôi (sự kiện của cả server từ 22/11) và VIP +3% Xu khóa; 
 10. Trận đấu: Bạch Hổ thật (Hang Bạch Hổ M24, Luyện Ngục M15, chỉ số trận của boss cấp 155; boss nhiều người đã có, [Boss nhiều người](docs/rules/boss.md)); P.Thủ tăng, giảm do kỹ năng tác dụng đúng mức game gốc (hiện mạnh hơn khoảng gấp đôi, [Kỹ năng](docs/rules/battle.md)). Client Unity cần chạy lại BattleCast (phá ô, kiếm lửa) như `client::replay_cast` và hiện các hiệu ứng trong khối chỉ số.
 11. Hòm thư, gửi thư giữa người chơi, Chợ trời (đã có, [Hòm thư](docs/rules/mail.md), [Chợ trời](docs/rules/market.md)), mã quà tặng (đã có, [Mã quà tặng](docs/rules/giftcode.md)), thư quà đạt cấp (đã có, [Hòm thư](docs/rules/mail.md#thư-quà-đạt-cấp)): đo trên game gốc các lời từ chối khi gửi thư; tìm món, xếp theo giá ở Chợ trời; đo trên game gốc chữ thư món hết hạn, giá thấp nhất, số món đang bán tối đa.
-12. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân và 12 châu khi có bang hội, châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
+12. Bảng xếp hạng (đã có, [Bảng xếp hạng](docs/rules/ranking.md)): tab Sứ quân đã có (06/12, [Sứ quân](docs/rules/clan.md#bảng-xếp-hạng)), tab 12 châu khi có châu; danh hiệu, quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, thứ tự khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
 13. Phúc lợi (đã có: điểm danh tháng, quà thăng cấp, quà online, chấm đỏ, [Phúc lợi](docs/rules/welfare.md)): còn các tab Tri ân, Mua chung, Nạp đầu; lật hình dùng Vé may mắn đã có ([Lật hình may mắn](docs/rules/lucky.md)) (bảng quà, Lật x10, câu báo và giới hạn ngày do project chốt 03/12/2026); đo trên game gốc câu báo khi túi đầy, gói nhận mốc tháng, trọng số bốc quà ngày, chấm đỏ cho quà thăng cấp.

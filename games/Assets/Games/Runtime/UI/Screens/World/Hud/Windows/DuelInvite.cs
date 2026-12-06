@@ -200,19 +200,23 @@ namespace Games.UI.Screens
         }
     }
 
-    /// <summary>Đếm ngược của hộp lời mời tới ("tự đóng sau N giây", như <c>sqf</c>): hết giờ thì gọi <c>expired</c> một lần.</summary>
+    /// <summary>Đếm ngược của hộp lời mời tới ("tự đóng sau N giây", như <c>sqf</c>; hộp Lời mời sứ quân <c>sqbs</c> dùng chung với chữ
+    /// riêng): hết giờ thì gọi <c>expired</c> một lần.</summary>
     sealed class DuelCountdown : MonoBehaviour
     {
         Text _label;
         Action _expired;
+        Func<int, string> _format;
         float _left;
         int _shown = -1;
 
         /// <summary>Giây còn lại (làm tròn lên) đang hiện.</summary>
         internal int Shown => _shown;
 
-        internal void Begin(Text label, int seconds, Action expired)
+        /// <param name="format">chữ theo số giây còn lại; null là chữ của hộp Khiêu chiến.</param>
+        internal void Begin(Text label, int seconds, Action expired, Func<int, string> format = null)
         {
+            _format = format;
             _label = label;
             _left = seconds;
             _expired = expired;
@@ -241,7 +245,7 @@ namespace Games.UI.Screens
             int secs = Mathf.CeilToInt(Mathf.Max(0, _left));
             if (secs == _shown || _label == null) return;
             _shown = secs;
-            _label.text = L.F("arena.incoming.closes", ("secs", secs));
+            _label.text = _format != null ? _format(secs) : L.F("arena.incoming.closes", ("secs", secs));
         }
     }
 }

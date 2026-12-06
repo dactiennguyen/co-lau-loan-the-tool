@@ -61,6 +61,8 @@ pub struct Shared {
     pub(crate) duels: Arc<crate::handlers::arena::Duels>,
     /// Quét cảnh báo bất thường (`alerts.rs`): một lần quét mỗi lúc, kết quả lần gần nhất.
     pub alerts: Arc<crate::alerts::Scanner>,
+    /// Sổ sứ quân và lời mời (`handlers/clan.rs`, docs/rules/clan.md); `serve` nạp từ database.
+    pub(crate) clans: Arc<crate::handlers::clan::Clans>,
 }
 
 impl Shared {
@@ -101,6 +103,7 @@ impl Shared {
             activity: Arc::new(tokio::sync::Mutex::new(())),
             duels: Arc::default(),
             alerts: Arc::default(),
+            clans: Arc::default(),
         }
     }
 

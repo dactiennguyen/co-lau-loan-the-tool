@@ -125,6 +125,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   daily: 'Hằng ngày',
   welfare: 'Phúc lợi',
   giftcode: 'Mã quà tặng',
+  clan: 'Sứ quân',
   skill: 'Kỹ năng',
   equip: 'Mặc, tháo',
   zone: 'Đổi khu',

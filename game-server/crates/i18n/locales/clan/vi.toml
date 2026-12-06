@@ -1,0 +1,158 @@
+# Sứ quân (docs/rules/clan.md, game gốc: docs/app/events/22-su-quan.md).
+# Lỗi: core::clan::ClanError; thông báo: ClanNotice; nhật ký: ClanLog; dòng hệ thống kênh sứ quân: ClanSay; chức: Role.
+[clan]
+# [Đo code, `sqc.a` / `sqad.c`]
+not_in_clan = "Bạn chưa ở sứ quân nào"
+# [project]
+already_in_clan = "Bạn đã ở một sứ quân"
+# [project] (luật chờ 24 giờ: Đo code, hộp Rời)
+must_wait = "Vừa rời sứ quân, còn %{hours} giờ %{minutes} phút mới vào được sứ quân khác"
+# [project]
+level_too_low = "Cần cấp %{need} trở lên"
+# [Đo code, chuỗi `sqt`]
+bad_name = "Tên sứ quân dài %{min}–%{max} ký tự, chỉ gồm chữ, số và một dấu cách giữa hai từ"
+# [project]
+name_taken = "Tên sứ quân đã có người dùng"
+# [project]
+bad_flag = "Cờ không hợp lệ"
+# [project]
+no_such_clan = "Không tìm thấy sứ quân này"
+# [Đo code, `sqbv`: "Đóng: chỉ vào bằng lời mời."]
+closed = "Sứ quân không nhận đơn, chỉ vào bằng lời mời"
+# [project]
+full = "Sứ quân đã đủ quân số"
+# [project]
+disbanding = "Sứ quân đang giải tán"
+# [project]
+already_applied = "Bạn đã xin vào sứ quân này"
+# [project]
+too_many_applications = "Mỗi người chỉ xin tối đa %{max} sứ quân cùng lúc"
+# [project]
+clan_applications_full = "Sứ quân này đã có quá nhiều đơn đang chờ"
+# [project]
+not_applied = "Bạn chưa xin vào sứ quân này"
+# [project]
+no_such_application = "Đơn này không còn"
+# [project]
+target_in_clan = "Người này đã ở một sứ quân"
+# [Đo code, `sqi.F46`]
+no_right = "Bạn không có quyền làm việc này"
+# [project] (client có "Hãy chọn một thành viên trước", hộp C43)
+no_such_member = "Người này không ở sứ quân"
+# [Đo code, hộp C43]
+not_self = "Không thể chọn chính mình"
+# [project]
+leader_cannot_leave = "Chủ soái phải nhường chức hoặc giải tán trước khi rời"
+# [Đo code, hộp D44]
+bad_role = "Chức không hợp lệ"
+# [project]
+role_full = "Chức này đã đủ %{max} người"
+# [Đo code, hộp Nhường]
+transfer_too_new = "Người nhận cần ở sứ quân từ %{days} ngày trở lên"
+# [Đo code, hộp A41]
+wrong_name = "Hãy gõ lại tên Sứ quân %{name}"
+# [project]
+not_disbanding = "Sứ quân không trong lúc giải tán"
+# [Đo code, hộp z40 "Tối đa 150 ký tự."]
+notice_too_long = "Cáo thị tối đa %{max} ký tự"
+# [Đo code, `sqbv.b2`]
+bad_min_level = "Cấp tối thiểu từ %{min} đến %{max}"
+# [Đo code, hộp x37]
+donate_too_small = "Mỗi lần góp tối thiểu %{min} Xu"
+# [Đo code, hộp y39]
+max_level = "Sứ quân đã đạt cấp tối đa"
+# [project]
+need_prestige = "Cần %{need} Thanh thế"
+# [project]
+need_fund = "Cần %{need} Xu quân lương"
+# [Đo code, hộp B42 "Người được mời phải đang online."]
+not_online = "Người được mời phải đang online"
+# [project]
+no_invite = "Lời mời đã hết hạn"
+# [Đo code, `sqct`]
+not_yet = "Chức năng đang được cập nhật."
+
+# [project]
+created = "Đã lập sứ quân %{name}"
+# [project]
+applied = "Đã gửi đơn xin vào %{name}"
+# [project]
+joined = "Đã gia nhập sứ quân %{name}"
+# [project]
+cancelled = "Đã huỷ đơn xin vào %{name}"
+# [project]
+approved = "Đã duyệt đơn của %{name}"
+# [project]
+rejected = "Đã từ chối đơn của %{name}"
+# [project]
+invited = "Đã gửi lời mời tới %{name}"
+# [project]
+invite_declined = "%{name} từ chối lời mời"
+# [project]
+kicked = "Đã trục xuất %{name}"
+# [project]
+role_set = "%{name} giờ là %{role}"
+# [project]
+transferred = "Đã nhường chức Chủ soái cho %{name}"
+# [project]
+left = "Đã rời sứ quân %{name}"
+# [Đo code, hộp A41 "Sứ quân giải tán sau 24 giờ"]
+disband_set = "Sứ quân sẽ giải tán sau 24 giờ"
+# [project]
+disband_cancelled = "Đã huỷ giải tán"
+# [project]
+notice_saved = "Đã cập nhật cáo thị"
+# [project]
+admission_saved = "Đã lưu cách nhận người"
+# [project]
+donated = "Đã góp %{xu} Xu, +%{merit} quân công"
+# [Đo gói, s2c/1266 "Sứ quân lên cấp 5"]
+upgraded = "Sứ quân lên cấp %{level}"
+
+[clan.role]
+# [Đo code, `sqy.a(I)`]
+soldier = "Quân sĩ"
+elite = "Tinh binh"
+commander = "Thống lĩnh"
+strategist = "Quân sư"
+leader = "Chủ soái"
+
+# Nhật ký (lệnh 22). [Đo gói, guild.jsonl:321] trừ chỗ ghi khác.
+[clan.log]
+# [project]
+created = "%{name} lập sứ quân"
+# [project] (vào khi Tự duyệt)
+joined = "%{name} gia nhập sứ quân"
+approved = "%{name} gia nhập sứ quân, %{by} duyệt đơn"
+# [project]
+joined_invite = "%{name} gia nhập sứ quân theo lời mời của %{by}"
+left = "%{name} rời sứ quân"
+# Game gốc "X trục xuất Y": X là người làm.
+kicked = "%{by} trục xuất %{name}"
+# [project]
+role_set = "%{name} được phong %{role}"
+elite = "%{name} được phong Tinh binh"
+soldier = "%{name} trở lại làm Quân sĩ"
+transferred = "%{from} nhường chức Chủ soái cho %{to}"
+notice = "%{name} cập nhật cáo thị"
+donated = "%{name} góp %{xu} Xu vào quân lương"
+upgraded = "%{name} nâng sứ quân lên cấp %{level}, tiêu %{cost} Xu quân lương"
+# [project]
+disband_set = "%{name} bắt đầu giải tán sứ quân"
+# [project]
+disband_cancelled = "%{name} huỷ giải tán sứ quân"
+upkeep_paid = "Đã trả duy trì tuần này %{xu} Xu"
+# [project]
+upkeep_missed = "Không đủ quân lương trả duy trì %{xu} Xu, sứ quân thiếu lương"
+# [project] (game gốc: "Mục tiêu tuần 2026W48: đạt 3 / 3 mục, Thanh thế +900")
+goal = "Đạt mục tiêu tuần, Thanh thế +%{prestige}"
+
+# Dòng hệ thống trên kênh sứ quân. [Đo gói, guild.jsonl:295] trừ chỗ ghi khác.
+[clan.say]
+joined = "%{name} đã gia nhập sứ quân"
+left = "%{name} đã rời sứ quân"
+new_notice = "Sứ quân có cáo thị mới"
+donated = "%{name} góp %{xu} Xu vào quân lương"
+level_up = "Sứ quân lên cấp %{level}"
+# [project] (game gốc: "Đạt mục tiêu tuần: Điểm năng động")
+goal = "Đạt mục tiêu tuần: Trận thắng"

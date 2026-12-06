@@ -1069,7 +1069,163 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     v.extend(craft_vectors(&cat));
     v.extend(welfare_vectors(&cat));
     v.extend(ranking_vectors());
+    v.extend(clan_vectors());
     v
+}
+
+/// Sứ quân mẫu của vector (tên giữ chỗ, không phải người chơi thật).
+fn clan_sample() -> game_core::clan::Clan {
+    use game_core::clan::{Admission, Application, Clan, ClanLog, LogLine, Member, Role};
+    let member = |id: i64, name: &str, role: Role, week: u32| Member {
+        id,
+        name: name.into(),
+        level: 121,
+        role,
+        joined_at: 1_795_000_000_000,
+        merit_week: week,
+        merit_total: week as u64 * 3,
+        donated_week: 20,
+        prestige_week: 12,
+        wins_week: 40,
+    };
+    Clan {
+        id: 7,
+        name: "Hắc Long".into(),
+        flag: 3,
+        level: 5,
+        level_at: 1_795_400_000_000,
+        prestige: 29_812,
+        fund: 412_000,
+        notice: "Tối nay 21h đánh Bạch Hổ".into(),
+        admission: Admission::Review,
+        min_level: 50,
+        created_at: 1_794_000_000_000,
+        disband_at: 0,
+        unpaid_weeks: 0,
+        week: 2_970,
+        wins_week: 120,
+        goal_done: false,
+        members: vec![
+            member(1001, CHAR_NAME, Role::Leader, 176),
+            member(1002, "Hà", Role::Elite, 31),
+        ],
+        applications: vec![Application {
+            id: 1003,
+            name: "Lan".into(),
+            level: 88,
+            at: 1_795_440_000_000,
+        }],
+        logs: vec![LogLine {
+            at: 1_795_440_780_000,
+            line: ClanLog::Donated {
+                name: "Hà".into(),
+                xu: 10_000,
+            },
+        }],
+    }
+}
+
+/// Sứ quân (giao thức 9, docs/rules/clan.md): các lệnh c2s 250 client dùng nhiều, mọi loại của s2c 250, ClanTags, chat kênh 3.
+fn clan_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
+    use super::clan::client as cc;
+    use super::clan::*;
+    use game_core::clan::{Admission, ListPage, ListRow, Role, Tag};
+    let c = clan_sample();
+    let online = |id: i64| id == 1001;
+    vec![
+        ("c2s", "Clan(mine)", c2s::CLAN, cc::cmd(cc::MINE)),
+        ("c2s", "Clan(list)", c2s::CLAN, cc::list("long", 2)),
+        ("c2s", "Clan(create)", c2s::CLAN, cc::create("Hắc Long", 3)),
+        ("c2s", "Clan(apply)", c2s::CLAN, cc::with_clan(cc::APPLY, 7)),
+        (
+            "c2s",
+            "Clan(approve)",
+            c2s::CLAN,
+            cc::with_character(cc::APPROVE, 1003),
+        ),
+        ("c2s", "Clan(set role)", c2s::CLAN, cc::set_role(1002, 2)),
+        (
+            "c2s",
+            "Clan(disband)",
+            c2s::CLAN,
+            cc::with_text(cc::DISBAND, "Hắc Long"),
+        ),
+        ("c2s", "Clan(admission)", c2s::CLAN, cc::admission(1, 50)),
+        ("c2s", "Clan(donate)", c2s::CLAN, cc::donate(10_000)),
+        ("c2s", "Clan(invite answer)", c2s::CLAN, cc::answer(7, true)),
+        (
+            "c2s",
+            "Chat(clan)",
+            c2s::CHAT,
+            players_client::chat(3, "Tối nay đánh boss"),
+        ),
+        (
+            "s2c",
+            "Clan(mine none)",
+            s2c::CLAN,
+            mine_none_body(1_795_500_000_000, &[7, 9]),
+        ),
+        ("s2c", "Clan(mine)", s2c::CLAN, mine_body(&c, 1001)),
+        (
+            "s2c",
+            "Clan(list)",
+            s2c::CLAN,
+            list_body(&ListPage {
+                page: 1,
+                pages: 3,
+                rows: vec![ListRow {
+                    id: 7,
+                    name: c.name.clone(),
+                    flag: 3,
+                    level: 5,
+                    members: 2,
+                    capacity: 40,
+                    admission: Admission::Review,
+                    min_level: 50,
+                    leader: CHAR_NAME.into(),
+                    applied: true,
+                }],
+            }),
+        ),
+        (
+            "s2c",
+            "Clan(applications)",
+            s2c::CLAN,
+            applications_body(&c),
+        ),
+        ("s2c", "Clan(members)", s2c::CLAN, members_body(&c, online)),
+        ("s2c", "Clan(logs)", s2c::CLAN, logs_body(&c)),
+        (
+            "s2c",
+            "Clan(activity)",
+            s2c::CLAN,
+            activity_body(&[(1, 120, 500, 40)]),
+        ),
+        ("s2c", "Clan(config)", s2c::CLAN, config_body()),
+        (
+            "s2c",
+            "Clan(invite)",
+            s2c::CLAN,
+            invite_body(&c, CHAR_NAME, 60),
+        ),
+        (
+            "s2c",
+            "ClanTags",
+            s2c::CLAN_TAGS,
+            tags_body(&[
+                (
+                    1001,
+                    Some(Tag {
+                        clan: 7,
+                        name: c.name.clone(),
+                        flag: 3,
+                        role: Role::Leader,
+                    }),
+                ),
+                (1002, None),
+            ]),
+        ),
+    ]
 }
 
 /// Phúc lợi (bước 6, docs/rules/welfare.md): bảng nhỏ dựng tay trên bộ mẫu (bộ mẫu không có `[welfare]`), kết quả điểm danh và

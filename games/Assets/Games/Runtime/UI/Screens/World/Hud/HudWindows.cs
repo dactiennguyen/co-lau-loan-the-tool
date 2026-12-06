@@ -131,7 +131,9 @@ namespace Games.UI.Screens
         public void Auto(string scrollTo = null) => _auto.Open(scrollTo);
         public void BachHo() => _bachHo.Open();
         public void BaoDien() => _baoDien.Open();
-        public void Clan(int tab = 0) => _clan.Open(tab);
+        public void Clan(Games.Core.Clan.ClanTab tab = Games.Core.Clan.ClanTab.Overview) => _clan.Open(tab);
+        /// <summary>Bảng Sứ quân (test, mock).</summary>
+        internal ClanWindow ClanWindow => _clan;
         public void Community() => _community.Open();
         public void Craft(CraftBench bench, ICraftService service) => _craft.Open(bench, service);
         /// <summary>Cửa sổ Chế tạo đang mở (mock, test).</summary>

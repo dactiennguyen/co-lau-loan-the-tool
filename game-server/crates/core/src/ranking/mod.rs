@@ -40,7 +40,7 @@ pub enum Source {
     Level(Option<u8>),
     /// Tổng cấp cường hoá của đồ đang mặc; chỉ nhân vật có tổng từ 1.
     Plus,
-    /// Cần sứ quân, châu: server chưa có, bảng luôn rỗng.
+    /// Không đọc bảng nhân vật: tab Sứ quân lấy từ sổ sứ quân (`server::handlers::clan::ranking`), tab 12 châu luôn rỗng.
     Empty,
 }
 

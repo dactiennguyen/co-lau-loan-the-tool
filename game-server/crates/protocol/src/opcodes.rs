@@ -141,6 +141,9 @@ pub mod c2s {
     /// như dòng Báo danh của Lôi Đài Quan (đứng ở Đấu Trường, cấp ≥ 30, phiên đang mở, không trong trận) trừ khoảng cách tới
     /// NPC. Trả ArenaStatus rồi Notice như dòng đó; ngoài Đấu Trường chỉ Notice "Chỉ báo danh được trong Đấu Trường".
     pub const ARENA_SIGNUP: u16 = 242;
+    /// Sứ quân (`docs/rules/clan.md#giao-thức`; như `c2s/1265` của game gốc, giữ số lệnh): `u8 lệnh` + trường của lệnh.
+    /// Trả Clan và Notice. Dùng được trong trận.
+    pub const CLAN: u16 = 250;
 }
 
 pub mod s2c {
@@ -301,5 +304,11 @@ pub mod s2c {
     /// Ghép được trận xếp hạng (như `s2c/1112`; dữ liệu cho thẻ VS client hiện lúc vào trận), gửi từng bên ngay trước DuelStart:
     /// `u8 bậc`, đối thủ như một người của Players, `u32 điểm của đối thủ, u32 điểm của mình`.
     pub const ARENA_MATCH_FOUND: u16 = 241;
+    /// Sứ quân (như `s2c/1265`): `u8 loại` (0 Mine, 1 List, 6 Applications, 11 Members, 22 Logs, 23 Activity, 100 Config,
+    /// 102 Invite) + thân (`docs/rules/clan.md#s2c-250-clan-u8-loại--thân`). Config gửi lúc vào game; Invite tới người được mời.
+    pub const CLAN: u16 = 250;
+    /// Thẻ sứ quân trên đầu (như `s2c/1267`): `u16 n, n × {u64 mã nhân vật, u32 mã sứ quân (0 = bỏ thẻ), str tên, u8 cờ,
+    /// u8 chức}`; gửi sau Players và khi thẻ của ai đó trong khu đổi.
+    pub const CLAN_TAGS: u16 = 251;
     pub const ERROR: u16 = 255;
 }

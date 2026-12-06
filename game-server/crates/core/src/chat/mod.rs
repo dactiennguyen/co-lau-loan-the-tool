@@ -12,12 +12,14 @@ pub use messages::ChatError;
 /// Sau khi làm sạch.
 pub const MAX_CHARS: usize = 120;
 
-/// Client gửi `Map` hoặc `World`; `Server` chỉ server gửi.
+/// Client gửi `Map`, `World` hoặc `Clan`; `Server` chỉ server gửi.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Channel {
     Map,
     World,
     Server,
+    /// Kênh sứ quân (docs/rules/clan.md#chat-sứ-quân): chỉ thành viên cùng sứ quân nhận.
+    Clan,
 }
 
 impl Channel {
@@ -26,14 +28,16 @@ impl Channel {
             Channel::Map => 0,
             Channel::World => 1,
             Channel::Server => 2,
+            Channel::Clan => 3,
         }
     }
 
-    /// 0 bản đồ, 1 thế giới.
+    /// 0 bản đồ, 1 thế giới, 3 sứ quân.
     pub fn from_client(code: u8) -> Option<Channel> {
         match code {
             0 => Some(Channel::Map),
             1 => Some(Channel::World),
+            3 => Some(Channel::Clan),
             _ => None,
         }
     }

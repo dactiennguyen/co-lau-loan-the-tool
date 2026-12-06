@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Games.Core.Auth;
 using Games.Core.Character;
+using Games.Core.Clan;
 using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Map;
@@ -279,6 +280,9 @@ namespace Games
         /// <summary>Phúc lợi của server (bước 6); null thì giữ dữ liệu của nguồn giả (test, bản build cũ).</summary>
         public RemoteWelfare Welfare { get; set; }
 
+        /// <summary>Thẻ sứ quân của người chơi khác (ClanTags); null: không vẽ thẻ.</summary>
+        public IClanService Clan { get; set; }
+
         /// <summary>Đổ bảng và chấm đỏ Phúc lợi mới nhất của server vào <paramref name="s"/> (<see cref="WelfareView"/>).</summary>
         public void ApplyWelfare(HudState s)
         {
@@ -376,6 +380,6 @@ namespace Games
             return Sent(World.EnterRegion(region));
         }
 
-        public IPlayerFeed Players(MapData map) => _players != null ? new RemotePlayerFeed(_players, map.id) : _mock?.Players(map);
+        public IPlayerFeed Players(MapData map) => _players != null ? new RemotePlayerFeed(_players, map.id, Clan) : _mock?.Players(map);
     }
 }

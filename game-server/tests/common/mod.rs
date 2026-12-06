@@ -122,6 +122,8 @@ pub async fn enter(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> client::Inf
         s2c::MAP_GRAPH,
         s2c::EFFECTS,
         s2c::DURABILITY,
+        // Config của Sứ quân (giao thức 9).
+        s2c::CLAN,
     ] {
         let mut f = read_frame(r).await.unwrap();
         if f.opcode == s2c::GROUND_LIST && op == s2c::BAG {

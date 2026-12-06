@@ -370,6 +370,8 @@ async fn enter_seeing(
     let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::DURABILITY);
     client::durability(&f.payload).unwrap();
+    let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::CLAN, "Config của Sứ quân sau Durability");
     (info, rows, quests, players, goals)
 }
 
@@ -2027,7 +2029,8 @@ async fn exp_x2_durability_repair_drop_and_sort() {
     let mut frames = Vec::new();
     loop {
         let f = read_frame(&mut r).await.unwrap();
-        let last = f.opcode == s2c::DURABILITY;
+        // Config của Sứ quân (giao thức 9) là gói cuối của dãy cố định.
+        let last = f.opcode == s2c::CLAN;
         frames.push(f);
         if last {
             break;

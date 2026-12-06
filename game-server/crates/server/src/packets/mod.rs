@@ -6,6 +6,7 @@ pub(crate) mod auto;
 pub(crate) mod battle;
 pub(crate) mod boss;
 pub(crate) mod character;
+pub(crate) mod clan;
 pub(crate) mod craft;
 pub(crate) mod daily;
 pub(crate) mod friends;

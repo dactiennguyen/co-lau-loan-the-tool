@@ -5,6 +5,7 @@ pub(crate) mod auth;
 pub(crate) mod auto;
 pub(crate) mod boss;
 pub(crate) mod chat;
+pub(crate) mod clan;
 pub(crate) mod craft;
 pub(crate) mod daily;
 pub(crate) mod effects;

@@ -5,6 +5,7 @@ mod admin;
 mod alerts;
 mod announce;
 mod arena;
+mod clan;
 mod config;
 mod friends;
 mod gift;
@@ -77,6 +78,9 @@ struct Memory {
     admin_accounts: Vec<crate::AdminAccount>,
     /// Refresh token của trang quản trị (`admin.rs`).
     admin_refresh: Vec<crate::AdminRefresh>,
+    /// Sứ quân (`clan.rs`) theo mã, thời gian chờ sau khi rời.
+    clans: std::collections::BTreeMap<u32, game_core::clan::Clan>,
+    clan_waits: HashMap<i64, u64>,
 }
 
 impl Store for MemoryStore {

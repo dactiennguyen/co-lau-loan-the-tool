@@ -44,8 +44,9 @@ namespace Games.Core.Players
     /// <summary>Một tin chat server gửi (S2C 55).</summary>
     public sealed class ChatMessage
     {
-        /// <summary>Kênh: 0 bản đồ, 1 thế giới (client gửi được hai kênh này), 2 tin của server.</summary>
-        public const int Map = 0, World = 1, Server = 2;
+        /// <summary>Kênh: 0 bản đồ, 1 thế giới, 3 sứ quân (client gửi được ba kênh này), 2 tin của server. Kênh sứ quân: người gửi
+        /// mã 0, tên rỗng là dòng hệ thống của sứ quân (game-server/docs/rules/clan.md#chat-sứ-quân).</summary>
+        public const int Map = 0, World = 1, Server = 2, Clan = 3;
 
         /// <summary>Tên người gửi của tin server chỉ vào khung chat, không lên thanh tin chạy (tin boss bản đồ). Server gửi tin
         /// thường với tên trống.</summary>
@@ -182,7 +183,7 @@ namespace Games.Core.Players
 
         public static byte[] PlayerLookOf(ulong id, PlayerLook look) => WriteLook(new PacketWriter().U64(id), look).ToArray();
 
-        /// <summary>Chat (C2S 50): <c>u8 kênh (0 bản đồ, 1 thế giới), str nội dung</c>.</summary>
+        /// <summary>Chat (C2S 50): <c>u8 kênh (0 bản đồ, 1 thế giới, 3 sứ quân), str nội dung</c>.</summary>
         public static byte[] SendChat(int channel, string text) => new PacketWriter().U8(channel).Str(text ?? "").ToArray();
 
         /// <summary>Chat (S2C 55): <c>u8 kênh, u64 người gửi (0 là server), str tên, str nội dung</c>. Người gửi cũng nhận lại tin

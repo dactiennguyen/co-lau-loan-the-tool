@@ -24,7 +24,8 @@ pub use opcodes::{c2s, s2c};
 /// 8: Đấu Trường xếp hạng: ArenaStatus, ArenaLeaveQueue, ArenaSignup (c2s 240–242), ArenaStatus, ArenaMatchFound (s2c 240–241); mỗi trận
 /// của WatchList và WatchMatch có thêm `u8 xếp hạng, u8 bậc` ở cuối; BXH Đấu Trường là tab 7–10 của RankingTabs,
 /// RankingList (`docs/rules/arena.md#đấu-trường-xếp-hạng`).
-pub const PROTOCOL_VERSION: u16 = 8;
+/// 9: Sứ quân: Clan (c2s 250), Clan, ClanTags (s2c 250–251); Chat có kênh 3 (sứ quân) (`docs/rules/clan.md`).
+pub const PROTOCOL_VERSION: u16 = 9;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

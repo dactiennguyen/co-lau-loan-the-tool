@@ -32,6 +32,10 @@ pub mod open {
     pub use crate::packets::open::client::*;
 }
 
+pub mod clan {
+    pub use crate::packets::clan::client::*;
+}
+
 pub mod arena {
     pub use crate::packets::arena::client::*;
 }

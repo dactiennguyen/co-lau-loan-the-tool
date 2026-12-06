@@ -10,7 +10,7 @@ namespace Games.UI.Specs
         public static class Button
         {
             public const string Prefix = "ui/x1/btn_";
-            public const string Blue = "blue", Red = "red", Yellow = "yellow";
+            public const string Blue = "blue", Red = "red", Yellow = "yellow", Green = "green", Gray = "gray", BlueDisabled = "blue_disabled";
             public const float FontSize = 17;
         }
 

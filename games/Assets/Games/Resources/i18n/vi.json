@@ -463,7 +463,6 @@
       "goal_done": "Đã đạt",
       "goal_mine": "Bạn góp {mine}",
       "goals": "Mục tiêu tuần",
-      "left": "Còn {left} / {max} lượt tuần này",
       "raid": "Tiễu phỉ",
       "status_hint": "Gặp NPC Quân Sư Trại trong doanh trại để khởi binh (Thống lĩnh trở lên).",
       "status_none": "Chưa có lượt nào đang diễn ra",
@@ -479,9 +478,14 @@
       "create": "Lập sứ quân",
       "empty": "Chưa có sứ quân nào.",
       "join": "Xin vào",
-      "page": "Trang {page}",
+      "page": "Trang {page} / {pages}",
       "search_hint": "Tìm theo tên sứ quân",
-      "zones": "12 châu"
+      "zones": "12 châu",
+      "cancel": "Huỷ đơn",
+      "info": "Cấp {level}, {members}/{capacity}, {admission}",
+      "loading": "Đang tải danh sách...",
+      "not_found": "Không tìm thấy sứ quân nào.",
+      "rejoin_wait": "Bạn vừa rời sứ quân, còn chờ {time}"
     },
     "log": {
       "empty": "Chưa có nhật ký."
@@ -490,7 +494,11 @@
       "head_level": "Cấp",
       "head_merit": "Quân công",
       "head_name": "Thành viên",
-      "head_role": "Chức"
+      "head_role": "Chức",
+      "invite": "Mời",
+      "set_role": "Đổi chức",
+      "transfer": "Nhường",
+      "kick": "Trục xuất"
     },
     "overview": {
       "donate": "Góp",
@@ -501,7 +509,15 @@
       "notice": "Cáo thị: {notice}",
       "notice_empty": "Cáo thị: (chưa có)",
       "prestige": "Thanh thế",
-      "upkeep": "Duy trì / tuần"
+      "upkeep": "Duy trì / tuần",
+      "upgrade": "Nâng cấp",
+      "notice_button": "Cáo thị",
+      "disband": "Giải tán",
+      "cancel_disband": "Huỷ giải tán",
+      "unpaid": "Thiếu lương {weeks} tuần",
+      "disband_in": "Giải tán sau {time}",
+      "free": "Miễn phí",
+      "upkeep_value": "{xu} Xu"
     },
     "role": {
       "commander": "Thống lĩnh",
@@ -514,10 +530,93 @@
       "activity": "Hoạt động",
       "log": "Nhật ký",
       "members": "Thành viên",
-      "overview": "Tổng quan"
+      "overview": "Tổng quan",
+      "applications": "Đơn xin"
     },
     "window": {
-      "title": "Sứ quân"
+      "title": "Sứ quân",
+      "soon": "Chức năng đang được cập nhật."
+    },
+    "admission": {
+      "auto": "Tự duyệt",
+      "review": "Xét duyệt",
+      "closed": "Đóng",
+      "help": "Tự duyệt: đủ cấp là vào ngay. Xét duyệt: Thống lĩnh trở lên duyệt đơn. Đóng: chỉ vào bằng lời mời.",
+      "min_level": "Cấp tối thiểu",
+      "range": "Cấp tối thiểu từ {low} đến {high}",
+      "save": "Lưu"
+    },
+    "applications": {
+      "admission": "Cách nhận người",
+      "approve": "Duyệt",
+      "reject": "Từ chối",
+      "empty": "Chưa có đơn xin nào.",
+      "expire": "Đơn quá 48 giờ tự mất.",
+      "level_ago": "Cấp {level}, {ago}"
+    },
+    "chat": {
+      "not_joined": "Bạn chưa vào sứ quân nào"
+    },
+    "create": {
+      "title": "Lập sứ quân",
+      "name_hint": "Tên sứ quân",
+      "fee": "{cost} Lượng, cần cấp {level}",
+      "ok": "Lập"
+    },
+    "dialog": {
+      "invite_title": "Mời vào sứ quân",
+      "invite_hint": "Tên nhân vật",
+      "invite_body": "Người được mời phải đang online.",
+      "role_body": "Chức mới cho {name} (đang là {role})",
+      "transfer": "Nhường chức Chủ soái cho {name}?\nNgười nhận cần ở sứ quân từ 3 ngày trở lên.",
+      "kick": "Trục xuất {name} khỏi sứ quân?",
+      "leave": "Rời Sứ quân {name}?\nPhải chờ 24 giờ mới vào được sứ quân khác. Quân lương đã góp không được hoàn.",
+      "disband_title": "Giải tán sứ quân",
+      "disband_hint": "Gõ lại tên sứ quân",
+      "disband_body": "Sứ quân giải tán sau 24 giờ, trong lúc đó Chủ soái huỷ được. Quân lương mất khi giải tán xong.",
+      "cancel_disband": "Huỷ giải tán Sứ quân {name}?",
+      "notice_title": "Cáo thị",
+      "notice_hint": "Nội dung",
+      "notice_body": "Tối đa {max} ký tự. Thành viên đang online nhận thông báo.",
+      "donate_title": "Góp quân lương",
+      "donate_hint": "Số Xu góp",
+      "donate_body": "Tối thiểu {min} Xu. Mỗi {per} Xu = 1 quân công (tối đa {max} / tuần). Góp là mất, không hoàn.",
+      "upgrade": "Nâng Sứ quân {name} lên cấp {level}?\nCần {prestige} Thanh thế, tiêu {cost} Xu quân lương."
+    },
+    "error": {
+      "no_permission": "Bạn không có quyền làm việc này",
+      "no_selection": "Hãy chọn một thành viên trước",
+      "selected_self": "Không thể chọn chính mình",
+      "invalid_role": "Chức không hợp lệ",
+      "name_length": "Tên sứ quân dài từ {min} đến {max} ký tự",
+      "name_chars": "Tên sứ quân chỉ gồm chữ, số và một dấu cách giữa hai từ",
+      "donate_too_small": "Mỗi lần góp tối thiểu {min} Xu",
+      "notice_too_long": "Cáo thị tối đa {max} ký tự",
+      "min_level_range": "Cấp tối thiểu từ {low} đến {high}",
+      "max_level": "Sứ quân đã đạt cấp tối đa",
+      "disband_name": "Hãy gõ lại tên Sứ quân {name}"
+    },
+    "goal": {
+      "mob_wins": "Thắng trận đánh quái",
+      "activity": "Điểm năng động",
+      "raid": "Phá hết một lượt Tiễu phỉ"
+    },
+    "invite": {
+      "title": "Lời mời",
+      "from": "{name} mời bạn vào",
+      "info": "cấp {level}, {members}/{capacity} quân",
+      "closes": "tự đóng sau {secs} giây",
+      "refuse": "Từ chối"
+    },
+    "time": {
+      "just_now": "vừa xong",
+      "minutes_ago": "{n} phút trước",
+      "hours_ago": "{n} giờ trước",
+      "yesterday": "hôm qua",
+      "days_ago": "{n} ngày trước",
+      "hours_minutes": "{h} giờ {m} phút",
+      "minutes": "{m} phút",
+      "under_minute": "dưới 1 phút"
     }
   },
   "community": {

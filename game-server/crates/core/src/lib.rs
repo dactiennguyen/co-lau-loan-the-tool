@@ -11,6 +11,7 @@ pub mod battle;
 pub mod boss;
 pub mod characters;
 pub mod chat;
+pub mod clan;
 pub mod common;
 pub mod craft;
 pub mod daily;

@@ -129,7 +129,8 @@ async fn enter_list(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Vec<Ground
         if f.opcode == s2c::GROUND_LIST {
             list = client::ground_items(&f.payload).unwrap().1;
         }
-        if f.opcode == s2c::DURABILITY {
+        // Config của Sứ quân (giao thức 9) ngay sau Durability.
+        if f.opcode == s2c::CLAN {
             return list;
         }
     }

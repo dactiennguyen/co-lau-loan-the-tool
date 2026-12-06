@@ -291,6 +291,7 @@ namespace Games.UI.Screens
             AttachArenaRanked(App != null ? App.Services.ArenaRanked : null);
             AttachBattle(App != null ? App.Services.Battle : null);
             AttachDuel(App != null ? App.Services.Duel : null);
+            AttachClan(App != null ? App.Services.Clan : null);
             AttachArenaWatch(App != null ? App.Services.ArenaWatch : null);
             AttachAuto(App != null ? App.Services.Auto : null);
             if (_remote != null)
@@ -396,6 +397,7 @@ namespace Games.UI.Screens
             AttachBattle(null);
             _attack.DropHeldDuel();
             AttachDuel(null);
+            AttachClan(null);
             AttachArenaWatch(null);
             AttachArenaRanked(null);
             DropCraftWait();
@@ -675,6 +677,7 @@ namespace Games.UI.Screens
             {
                 ChatState.ChatNear => p.SendChat(ChatMessage.Map, text) ? "" : RemoteWorldSource.Lost,
                 ChatState.ChatWorld => p.SendChat(ChatMessage.World, text) ? "" : RemoteWorldSource.Lost,
+                ChatState.ChatClan => SendClanChat(p, text),
                 _ => RemoteWorldSource.NotConnected,
             };
             _hud.ZoneHandler = zone =>
@@ -794,7 +797,13 @@ namespace Games.UI.Screens
         {
             // Người bị chặn chat: không dòng, không bóng (docs/app/events/09-players-chat.md#chặn-chat-và-báo-cáo, MN2).
             if (_hud.State.Social.IsBlocked((long)m.From)) return;
-            int channel = m.Channel == ChatMessage.Map ? ChatState.ChatNear : m.Channel == ChatMessage.World ? ChatState.ChatWorld : ChatState.ChatSystem;
+            int channel = m.Channel switch
+            {
+                ChatMessage.Map => ChatState.ChatNear,
+                ChatMessage.World => ChatState.ChatWorld,
+                ChatMessage.Clan => ChatState.ChatClan,
+                _ => ChatState.ChatSystem,
+            };
             _hud.Hear(new ChatState.ChatLine { Channel = channel, Name = m.From == 0 ? "" : m.Name, Text = m.Text, SenderId = (long)m.From });
             if (bubble) MapView.SayFromServer(_view, _players, App != null && App.Character != null ? App.Character.name : null, m);
         }

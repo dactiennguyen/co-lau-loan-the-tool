@@ -109,6 +109,13 @@ namespace Games.UI.Screens
             PoseHero();
         }
 
+        /// <summary>Thẻ sứ quân của chính mình vừa đổi (gói Clan Mine): vẽ lại tên + thẻ trên đầu và màu bóng chat cùng sứ quân, không dựng lại hình.</summary>
+        public void ShowHeroClan(CharacterRecord character)
+        {
+            _hero?.ShowLabel(character.name, true, character.clan);
+            _heroClan = character.clan?.id ?? 0;
+        }
+
         /// <summary>Đưa nhân vật về chỗ chân <paramref name="feet"/> (đơn vị client): server từ chối Move (gói Position).</summary>
         public void Teleport(Vector2 feet)
         {

@@ -139,7 +139,8 @@ where
             || matches!(frame.opcode, c2s::DUEL_INVITE | c2s::DUEL_ANSWER)
             || (c2s::WATCH_LIST..=c2s::WATCH_LEAVE).contains(&frame.opcode)
             || (c2s::PLAYER_INFO..=c2s::REPORT).contains(&frame.opcode)
-            || (c2s::ARENA_STATUS..=c2s::ARENA_SIGNUP).contains(&frame.opcode);
+            || (c2s::ARENA_STATUS..=c2s::ARENA_SIGNUP).contains(&frame.opcode)
+            || frame.opcode == c2s::CLAN;
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -328,6 +329,9 @@ where
             c2s::PLAYER_INFO..=c2s::REPORT => {
                 handlers::social::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
+            }
+            c2s::CLAN => {
+                handlers::clan::packet(w, shared, conn, peer, &frame.payload).await?;
             }
             other => return unknown_opcode(w, other).await,
         }

@@ -739,6 +739,9 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     let Some((p, out)) = done? else {
         return Ok(());
     };
+    if won {
+        super::clan::battle_won(shared, id).await;
+    }
     shared.history.battle(game_storage::BattleRow {
         id: 0,
         at: (shared.clock)(),

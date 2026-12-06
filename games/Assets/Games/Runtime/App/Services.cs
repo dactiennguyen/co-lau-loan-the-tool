@@ -3,6 +3,7 @@ using Games.Core.Arena;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Net;
 using Games.Core.Character;
+using Games.Core.Clan;
 using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Daily;
@@ -81,6 +82,8 @@ namespace Games
         public IArenaWatch ArenaWatch { get; private set; }
         /// <summary>Đấu Trường xếp hạng: tab "Đấu", hàng chờ, ghép trận (game-server/docs/rules/arena.md#đấu-trường-xếp-hạng); null ở Offline.</summary>
         public RemoteArenaRanked ArenaRanked { get; private set; }
+        /// <summary>Sứ quân trên server (game-server/docs/rules/clan.md); null ở chế độ Offline (nguồn giả <see cref="OfflineMocks.Clan"/>).</summary>
+        public RemoteClan Clan { get; private set; }
         /// <summary>Trận đấu trên server (bước 4); null ở chế độ Offline.</summary>
         public RemoteBattleSession Battle { get; private set; }
 
@@ -124,6 +127,7 @@ namespace Games
                     ArenaWatch = new RemoteArenaWatch(network.Client),
                     ArenaRanked = new RemoteArenaRanked(network.Client),
                     Ranking = new RemoteRanking(network.Client),
+                    Clan = new RemoteClan(network.Client),
                 };
                 services.Daily.Completed += services.World.AnnounceCompleted;
                 RemoteCharacter character = services.RemoteCharacter;

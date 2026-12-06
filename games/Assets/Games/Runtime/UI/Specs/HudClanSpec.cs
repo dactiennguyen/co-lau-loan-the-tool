@@ -10,6 +10,22 @@ namespace Games.UI.Specs
         public const float L = 24, W = 472;
         public const int TabX = 24, TabStep = 118;
         public const float TabY = 46, TabW = 116, TabH = 32;
+        /// <summary>Hàng tab cuộn ngang khi có 5 tab (Chủ soái: ảnh <c>sq1.png</c>, <c>sq-donxin.png</c> thấy tab thứ 5 bị cắt ở mép phải).</summary>
+        public const float TabGap = TabStep - TabW;
+        /// <summary>"Đang tải..." khi chưa nhận Mine.</summary>
+        public static readonly Rect Loading = new Rect(24, 200, 472, 24);
+
+        /// <summary>
+        /// Hàng 4 nút dưới cùng của Tổng quan (Chủ soái: Góp, Nâng cấp, Cáo thị, Giải tán) và tab Thành viên (Mời, Đổi chức, Nhường,
+        /// Trục xuất) [Đo ảnh <c>sq1.png</c>, <c>sq-thanhvien.png</c>: x 31 / 147,7 / 265,3 / 384,3, rộng 104,6, y 385, cao 36]. Số nút
+        /// khác 4 (và khác 2 của Tổng quan) căn giữa cùng bề rộng, cùng khoảng cách [chưa REA vị trí].
+        /// </summary>
+        public static class Buttons
+        {
+            public const float W = 105, Gap = 13, Y = 385, H = 36;
+
+            public static float X(int index, int count) => (Box.width - (count * W + (count - 1) * Gap)) / 2 + index * (W + Gap);
+        }
         public const string TagPrefix = "ui/sq_tag_", BannerPrefix = "ui/sq_banner_", GoalPrefix = "ui/sq_goal_", RolePrefix = "ui/sq_role_";
         public const int MaxFlag = 7, MinGoalIcon = 1, MaxGoalIcon = 3;
 
@@ -28,7 +44,12 @@ namespace Games.UI.Specs
             public static readonly Rect Leader = new Rect(52, 46, 260, 18);
             public const float JoinRight = 100, JoinW = 90, JoinH = 34, JoinSize = 16;
             public const float MinContentH = 286, ContentPad = 10;
-            public const float BottomY = 396, NavSize = 40, PageDx = 44, PageW = 80, NextDx = 128;
+            public const float BottomY = 396, NavSize = 40, PageDx = 44, PageW = 102, NextDx = 150;
+            /// <summary>Có dòng "Bạn vừa rời sứ quân, còn chờ …": danh sách ngắn lại, dòng nằm dưới [chưa REA vị trí].</summary>
+            public const float WaitShrink = 24;
+            public static readonly Rect Wait = new Rect(24, 360, 472, 22);
+            /// <summary>Danh sách chưa tải / trống.</summary>
+            public static readonly Rect Message = new Rect(0, 120, 480, 22);
             public const float ZonesRight = 252, ZonesW = 110, CreateRight = 134, CreateW = 134, BottomH = 40;
         }
 
@@ -39,6 +60,8 @@ namespace Games.UI.Specs
             public static readonly Rect Name = new Rect(106, 89, 386, 22);
             public static readonly Rect Level = new Rect(106, 111, 386, 20);
             public static readonly Rect Leader = new Rect(106, 131, 386, 20);
+            /// <summary>"Thiếu lương s tuần" / "Giải tán sau …" (dòng 4 của <c>sqi.p19</c>) [chưa REA vị trí, màu].</summary>
+            public static readonly Rect Status = new Rect(106, 151, 386, 20);
             public const string Prestige = "ui/sq_icon_prestige", Fund = "ui/sq_icon_fund", Merit = "ui/sq_icon_merit";
             public const int RowTop = 176, RowStep = 30;
             public const float IconX = 31, IconDy = 3, IconSize = 24;
@@ -50,6 +73,40 @@ namespace Games.UI.Specs
             public static readonly Rect Notice = new Rect(34, 333, 452, 22);
             public static readonly Rect Donate = new Rect(131, 384, 124, 40);
             public static readonly Rect Leave = new Rect(265, 384, 124, 40);
+        }
+
+        /// <summary>
+        /// Tab Đơn xin (Thống lĩnh trở lên) [Đo ảnh <c>sq-donxin.png</c>, khung 685 px + 2,16 px/đơn vị]: bảng (20,8; 84,9) 477,8 × 266,
+        /// thẻ 417,6 × 47,7 từ (31; 20) trong bảng, bước 56; tên đậm 18, dòng "Cấp X, N giờ trước" 16 xám; Duyệt xanh lá, Từ chối xám
+        /// 93 × 30,6; chân "Đơn quá 48 giờ tự mất." tâm y 366,8; nút "Cách nhận người" xanh (151,4; 384) 216,7 × 36,6.
+        /// </summary>
+        public static class Applications
+        {
+            public static readonly Rect List = new Rect(20, 85, 480, 266);
+            public const int RowTop = 20, RowStep = 56, ContentPad = 20, MinContentH = 266;
+            public const float RowX = 31, RowW = 418, RowH = 48;
+            public static readonly Rect Name = new Rect(8, 4, 200, 22);
+            public static readonly Rect Info = new Rect(8, 25, 200, 20);
+            public const float ApproveX = 211, RejectX = 315, ButtonY = 8, ButtonW = 93, ButtonH = 31, ButtonFont = 16;
+            public static readonly Rect Empty = new Rect(0, 110, 480, 22);
+            public static readonly Rect Footer = new Rect(0, 356, 520, 22);
+            public static readonly Rect Admission = new Rect(151, 384, 217, 37);
+        }
+
+        /// <summary>
+        /// Hộp của bảng Sứ quân (Lập sứ quân, Mời, Đổi chức, Giải tán, Cáo thị, Góp, Cách nhận người, Lời mời): khung <c>sqbb</c> chung như
+        /// hộp Khiêu chiến (<see cref="HudDuelSpec"/>: <c>BattleDialogLayout.Box</c> + <c>BagDialog.Shell</c>, hàng trống 12 dưới cùng).
+        /// Bố cục từng hộp chưa REA: chữ, ô nhập, hàng chọn xếp dọc rộng 364 giữa nội dung 420 [chưa REA vị trí].
+        /// </summary>
+        public static class Dialog
+        {
+            public const float Width = 420, BodyW = 364, Top = 14, Gap = 10, TextFont = 16, TextLine = 18;
+            public const float FieldH = 36, ChoiceH = 32, CheckArt = 26;
+            public const int NameMax = 30, InviteMax = 20, DonateMax = 9, MinLevelMax = 3;
+            public const float LevelLabelW = 120, LevelFieldW = 100;
+            /// <summary>Ô cờ của hộp Lập sứ quân: 8 ô 44 × 48, cờ 29 × 36 giữa ô, ô đang chọn nền <c>row_card_selected</c>.</summary>
+            public const float FlagCell = 44, FlagCellH = 48, FlagW = 29, FlagH = 36;
+            public const float ButtonW = 130, ButtonH = 40, ButtonGap = 16, ButtonTop = 16, ButtonFont = 16, Spacer = 12;
         }
 
         // docs/app/hud-windows.md#sứ-quân-comgpsqi

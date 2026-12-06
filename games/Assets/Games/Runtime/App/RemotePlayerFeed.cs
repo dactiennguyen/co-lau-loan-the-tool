@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
+using Games.Core.Clan;
 using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Players;
@@ -18,6 +19,7 @@ namespace Games
     /// <see cref="Left"/>/<see cref="Top"/>.</item>
     /// <item>Hình theo ngoại hình (giới, mặt, tóc, da, màu tóc), đồ và thú cưng đang mặc (<see cref="PlayerLook"/>). Đồ hay
     /// thú đổi (PlayerLook) thì báo lại người đó trong danh sách vào; <c>MapPlayerLayer</c> dựng lại hình, giữ chỗ đang đi.</item>
+    /// <item>Thẻ sứ quân trên đầu theo ClanTags (<see cref="IClanService.TagOf"/>): thẻ đổi thì cũng báo lại người đó.</item>
     /// </list>
     /// </summary>
     public sealed class RemotePlayerFeed : IPlayerFeed
@@ -27,12 +29,15 @@ namespace Games
         readonly Dictionary<ulong, MapPlayer> _shown = new Dictionary<ulong, MapPlayer>();
         readonly List<ulong> _gone = new List<ulong>();
         readonly Dictionary<ulong, PlayerLook> _looks = new Dictionary<ulong, PlayerLook>();
-        int _version = int.MinValue;
+        readonly IClanService _clan;
+        int _version = int.MinValue, _tagsVersion = int.MinValue;
 
-        public RemotePlayerFeed(RemotePlayers remote, int map)
+        /// <param name="clan">thẻ sứ quân của người khác; null: không vẽ thẻ.</param>
+        public RemotePlayerFeed(RemotePlayers remote, int map, IClanService clan = null)
         {
             _remote = remote ?? throw new ArgumentNullException(nameof(remote));
             _map = map;
+            _clan = clan;
         }
 
         /// <summary>Chỗ chân x của server → góc trái của <see cref="MapPlayer"/> (đơn vị server).</summary>
@@ -45,8 +50,10 @@ namespace Games
 
         public void Poll(long nowMs, List<MapPlayer> entered, List<PlayerMove> moved, List<int> left)
         {
-            if (_remote.Version == _version) return;
+            int tags = _clan?.TagsVersion ?? 0;
+            if (_remote.Version == _version && tags == _tagsVersion) return;
             _version = _remote.Version;
+            _tagsVersion = tags;
             _gone.Clear();
             foreach (KeyValuePair<ulong, MapPlayer> kv in _shown)
                 if (!_remote.Players.TryGetValue(kv.Key, out PlayerInfo p) || !Visible(p)) _gone.Add(kv.Key);
@@ -63,21 +70,31 @@ namespace Games
                 if (!_shown.TryGetValue(p.Id, out MapPlayer m))
                 {
                     m = Make(p, x, y);
+                    m.Look.clan = _clan?.TagOf(p.Id);
                     _shown[p.Id] = m;
                     _looks[p.Id] = p.Look;
                     entered.Add(m);
                     continue;
                 }
+                bool restyle = false;
                 if (!_looks.TryGetValue(p.Id, out PlayerLook seen) || !ReferenceEquals(seen, p.Look))
                 {
                     _looks[p.Id] = p.Look;
                     CharacterRecord look = Look(p);
                     if (!SameLook(m.Look, look))
                     {
+                        look.clan = m.Look.clan;
                         m.Look = look;
-                        entered.Add(m);
+                        restyle = true;
                     }
                 }
+                ClanTag tag = _clan?.TagOf(p.Id);
+                if (!RemoteClan.SameTag(m.Look.clan, tag))
+                {
+                    m.Look.clan = tag;
+                    restyle = true;
+                }
+                if (restyle) entered.Add(m);
                 m.Look.level = p.Level;
                 if (m.X == x && m.Y == y && m.State == p.State && m.FacingRight == p.FacingRight) continue;
                 (m.X, m.Y, m.State, m.FacingRight) = (x, y, p.State, p.FacingRight);

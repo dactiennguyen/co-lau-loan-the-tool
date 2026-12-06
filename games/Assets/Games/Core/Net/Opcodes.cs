@@ -16,8 +16,9 @@ namespace Games.Core.Net
         /// thêm <c>u8</c> "đối thủ của bên đi vừa hồi sinh", BattleBlow thêm <c>u8</c> "người chơi vừa hồi sinh" ở cuối
         /// (game-server/docs/rules/battle.md#hồi-sinh). 8: Đấu Trường xếp hạng (ArenaStatus, ArenaLeaveQueue, ArenaSignup, ArenaMatchFound;
         /// game-server/docs/rules/arena.md#đấu-trường-xếp-hạng); mỗi trận của WatchList/WatchMatch thêm <c>u8 xếp hạng, u8 bậc</c> ở cuối.
+        /// 9: Sứ quân (C2S Clan 250, S2C Clan 250, ClanTags 251; chat sứ quân là Chat kênh 3; game-server/docs/rules/clan.md).
         /// </summary>
-        public const int ProtocolVersion = 8;
+        public const int ProtocolVersion = 9;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S
@@ -125,6 +126,8 @@ namespace Games.Core.Net
             /// <summary>Báo danh từ tab "Đấu" (như <c>c2s/57 (0, "M29", 168)</c> của game gốc, không cần đứng cạnh NPC): rỗng; server trả
             /// ArenaStatus rồi Notice như dòng Báo danh của Lôi Đài Quan.</summary>
             public const int ArenaSignup = 242;
+            /// <summary>Lệnh Sứ quân (như <c>c2s/1265</c>): <c>u8 lệnh</c> + trường (<c>Games.Core.Clan.ClanMessages</c>).</summary>
+            public const int Clan = 250;
         }
 
         /// <summary>Server gửi xuống client.</summary>
@@ -243,6 +246,10 @@ namespace Games.Core.Net
             public const int ArenaStatus = 240;
             /// <summary>Ghép được trận xếp hạng (thẻ VS), ngay trước DuelStart.</summary>
             public const int ArenaMatchFound = 241;
+            /// <summary>Trả lời Sứ quân (như <c>s2c/1265</c>): <c>u8 loại</c> + thân.</summary>
+            public const int Clan = 250;
+            /// <summary>Thẻ sứ quân trên đầu người chơi (như <c>s2c/1267</c>).</summary>
+            public const int ClanTags = 251;
             public const int Error = 255;
         }
     }

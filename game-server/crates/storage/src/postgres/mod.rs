@@ -8,6 +8,7 @@ mod admin;
 mod alerts;
 mod announce;
 mod arena;
+mod clan;
 mod config;
 mod friends;
 mod gift;

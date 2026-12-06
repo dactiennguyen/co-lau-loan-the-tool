@@ -858,45 +858,81 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
 
 ## Sứ quân (com.g.p.sqi)
 
-- **Mở từ:** Menu → Sứ quân (id 12). Remake: `HudWindows.Clan(tab)`.
-- **Mock:** `hud-clan` (chưa vào sứ quân, chưa có ảnh), `hud-clan-member` (so p13), `hud-clan-activity` (p13-suquan-hoatdong),
-  `hud-clan-members` (p13-suquan-thanhvien), `hud-clan-log` (p13-suquan-nhatky). Dữ liệu giả `MockClan.Fill` (`Dev/MockClan.cs`), tên là chỗ giữ chỗ.
+- **Mở từ:** Menu → Sứ quân (id 12). Remake: `HudWindows.Clan(ClanTab)`, `WorldHud.OpenClan`; tên mở cho mock `clan`, `clan-activity`,
+  `clan-members`, `clan-applications`, `clan-log`.
+- **Nối server (06/12, giao thức 9, game-server/docs/rules/clan.md):** cửa sổ đọc `IClanService` (`Core/Clan/RemoteClan.cs`;
+  Online `Services.Clan`, Offline server giả `Dev/MockClan.cs` `MockClanServer` trả gói thật). Mở bảng gửi lệnh 0 (Mine); chưa vào thì
+  là danh sách (lệnh 1); đã vào thì tab theo chức, mở tab gửi lệnh của tab (`0b / 06 / 16 / 17`, như `sqi.a(I,Z)`). Gói tới thì vẽ lại
+  phần đang xem. Lời từ chối / thành công của server là Notice, đã hiện thành toast nên cửa sổ không báo thêm; client chỉ tự báo các
+  lỗi kiểm trước khi gửi (`ClanRules`, chữ ở `clan.error.*`, câu game gốc khi đã đo). Config (lệnh 100) tới lúc vào game thì client
+  xin Mine. Chat kênh Sứ quân = gói Chat kênh 3 (người gửi 0 = dòng hệ thống); chưa vào sứ quân thì ô chat báo `clan.chat.not_joined`.
+- **Thẻ trên đầu:** người khác theo ClanTags (S2C 251, `RemotePlayerFeed` vẽ lại khi `TagsVersion` đổi); thẻ của mình dựng từ Mine
+  (client không biết mã nhân vật của mình), cập nhật tên + thẻ + màu bóng chat cùng sứ quân (`MapView.ShowHeroClan`). Dòng ClanTags
+  của mã không thuộc ai trong khu thì xin lại Mine.
+- **Mock:** `hud-clan` (chưa vào, một đơn đã gửi: "Huỷ đơn"), `hud-clan-wait` (vừa rời, còn chờ), `hud-clan-create` (hộp Lập sứ
+  quân), `hud-clan-member` (Tinh binh, 2 nút, so p13), `hud-clan-leader` (Chủ soái, 4 nút, so `sq1.png`), `hud-clan-disbanding`,
+  `hud-clan-activity`, `hud-clan-members` (Chủ soái, chọn sẵn dòng 3), `hud-clan-applications` (so `sq-donxin.png`), `hud-clan-log`,
+  `hud-clan-invite` (hộp Lời mời). Tên là chỗ giữ chỗ.
 - **Khung:** 274,1…792,6 × 12,5…476,5; nội dung lùi 24,9, rộng 470,4 [Đo-ảnh p13].
-- **Tab** của thành viên thường: **"Tổng quan", "Hoạt động", "Thành viên", "Nhật ký"**, 113,3 × 30,5, bước 118,2, từ (24,9; 50,3)
-  [Đo-ảnh]. Tab "Đơn xin" không có ở tài khoản thành viên (Frida treewalk 30/11); ai thấy tab này: CÒN MỞ.
+- **Tab:** thứ tự trên ảnh Chủ soái **Tổng quan, Hoạt động, Thành viên, (Đơn xin), Nhật ký**; Đơn xin chỉ khi chức ≥ Thống lĩnh (`sqy.b`,
+  `sqi.n12`). 113,3 × 30,5, bước 118,2, từ (24,9; 50,3) [Đo-ảnh]. Năm tab rộng hơn khung nên hàng tab cuộn ngang (ảnh `sq1.png` thấy tab
+  thứ năm bị cắt) [Đo-ảnh].
 - **Tổng quan** [Đo-ảnh p13]:
   - Cờ lớn `sq_banner_n` 63 × 79 ở (28,5; 91,9).
   - Tên đậm 18 `0c1c5a`; "Cấp 3, 28 / 30 quân"; "Chủ soái: …" (`38445e`).
+  - Dòng trạng thái (`sqi.a(sqad, J)`): "Thiếu lương s tuần", "Giải tán sau …" [chưa REA vị trí, màu; remake đỏ ở y 151].
   - Bốn dòng chỉ số, tâm y 194,2 + 30 × n, mỗi dòng có icon 24 và nhãn 16,5 `192863`:
     - Thanh thế (`sq_icon_prestige`), có thanh `bar_prestige`;
     - Quân lương (`sq_icon_fund`), có thanh `hud_bar_exp`;
     - Quân công tuần (`sq_icon_merit`);
-    - Duy trì / tuần (`m-xu`).
-  - Thanh 150 × 14 ở x 188,7. Số căn phải tới 490: "12.692 / 9.500", "123.011 / 150.000", "30  (góp 0 / 50)", "15.000 Xu".
+    - Duy trì / tuần (`m-xu`), "Miễn phí" khi 0.
+  - Thanh 150 × 14 ở x 188,7. Số căn phải tới 490: "12.692 / 9.500", "123.011 / 150.000", "30  (góp 0 / 50)", "15.000 Xu". Đã cấp
+    tối đa: chỉ số, không "/ mốc" [project đặt].
   - Ô cáo thị `row_card` (24,9; 309,5) 470,4 × 73,6, chữ căn giữa theo chiều dọc.
-  - Nút **"Góp"** (vàng) và **"Rời"** (đỏ), 121 × 37,2, ở y 389,2.
+  - Hàng nút theo chức (`sqi.a21`, bảng ở docs/app/events/22-su-quan.md#chức-và-quyền): chức 0–2 **"Góp"** (vàng) + **"Rời"** (đỏ),
+    121 × 37,2 ở y 389,2 [Đo-ảnh p13]; Quân sư Góp · Nâng cấp · Cáo thị · Rời; Chủ soái Góp · Nâng cấp · Cáo thị · Giải tán (đang giải
+    tán: Huỷ giải tán, xanh). Bốn nút: x 31 / 147,7 / 265,3 / 384,3, rộng 104,6, y 385, cao 36 [Đo-ảnh `sq1.png`]. Nâng cấp xám khi đã
+    cấp tối đa [Suy luận theo `setDisabled`].
 - **Hoạt động** [Đo-ảnh]: cuộn từ y 90, gồm các thẻ `row_card` 470,4 × 58,2:
-  - Tiễu phỉ (`sq_act_raid`) và Phỉ tướng (`sq_act_boss`), dòng phụ "Còn a / b lượt tuần này".
-  - Tranh hùng 12 châu (`sq_tag_n`), dòng phụ "Công thành Chủ nhật 19:00 đến 21:00", nút "Xem" 87 × 31,5.
+  - Tiễu phỉ (`sq_act_raid`) và Phỉ tướng (`sq_act_boss`). Server chưa có hai hoạt động này: dòng phụ là "Chức năng đang được cập
+    nhật." (chuỗi `sqct`) thay "Còn a / b lượt tuần này".
+  - Tranh hùng 12 châu (`sq_tag_n`), dòng phụ "Công thành Chủ nhật 19:00 đến 21:00", nút "Xem" 87 × 31,5 (báo "Chức năng đang được cập
+    nhật.").
   - Thẻ "Chưa có lượt nào đang diễn ra" / "Gặp NPC Quân Sư Trại trong doanh trại để khởi binh (Thống lĩnh trở lên).".
-  - "Mục tiêu tuần", rồi mỗi mục tiêu: `sq_goal_n`, tên, "Bạn góp n", thanh 149,5 × 11, "Đã đạt" xanh `31934b`.
+  - "Mục tiêu tuần" (lệnh 23), rồi mỗi mục tiêu: `sq_goal_n`, tên (`sqac.b`), "Bạn góp n", "b / c" hay "Đã đạt" xanh `31934b`, thanh
+    149,5 × 11.
 - **Thành viên** [Đo-ảnh]:
   - Đầu cột đậm 17: "Thành viên", "Cấp", "Chức", "Quân công".
   - Danh sách `panel_list` (20,3; 112,5) 479,5 × 264.
   - Dòng `row_card` 431,7 × 39, bước 46,1. Mỗi dòng: chấm online 14, mũ theo chức (Chủ soái `sq_role_4` vàng, Tinh binh `sq_role_1`
     đồng), tên đậm (Chủ soái `0c1c5a`, còn lại cam `d06b11`), cấp, chức, `sq_icon_merit` + số.
+  - Chạm dòng để chọn (nền `row_card_selected`) [chưa REA cách hiện dòng chọn]. Hàng nút theo `sqi.b31`: **Mời** (`sqy.b`), **Đổi chức**,
+    **Nhường** (Chủ soái), **Trục xuất** (remake hiện cho Quân sư, Chủ soái; game gốc kiểm lúc bấm) cùng hàng 4 nút với Tổng quan
+    [Đo-ảnh `sq-thanhvien.png`]; ít nút hơn thì căn giữa [chưa REA vị trí].
+  - Hộp Mời (B42), Đổi chức (D44, danh sách `sqy.h`), Nhường / Trục xuất (hỏi `UiKit.Ask`); lỗi C43 "Hãy chọn một thành viên trước",
+    "Không thể chọn chính mình", D44 "Chức không hợp lệ".
+- **Đơn xin** (Thống lĩnh trở lên) [Đo-ảnh `sq-donxin.png`, khung 685 px + 2,16 px/đơn vị]:
+  - Bảng (20,8; 84,9) 477,8 × 266; thẻ 417,6 × 47,7 từ (31; 20) trong bảng, bước 56.
+  - Mỗi thẻ: tên đậm 18, "Cấp X, N giờ trước" 16 xám; **Duyệt** xanh lá, **Từ chối** xám 93 × 30,6.
+  - Chân "Đơn quá 48 giờ tự mất." tâm y 366,8; nút **Cách nhận người** xanh (151,4; 384) 216,7 × 36,6 mở hộp `sqbv` (Tự duyệt / Xét
+    duyệt / Đóng, lời giải thích, ô Cấp tối thiểu, Lưu / Huỷ) [bố cục hộp chưa REA].
+  - Trống: "Chưa có đơn xin nào.".
 - **Nhật ký** [Đo-ảnh]:
   - Danh sách `panel_list` (20,3; 88,5) 479,5 × 339,7.
-  - Dòng `row_card` 448 × 46,3, bước 52,8. Giờ "HH:mm dd/MM" xám 14, nội dung 16.
-- **Chưa vào sứ quân** (`c2s/1265 00` → 16 byte 0) [Đo-bin bảng chuỗi; chỗ đặt CÒN MỞ]:
-  - Ô "Tìm theo tên sứ quân" và nút "Tìm".
-  - Mỗi dòng sứ quân: cờ, tên, "Cấp n, a / b quân", "Chủ soái: …", nút "Xin vào" (đã gửi đơn: "Huỷ đơn").
-  - Dưới cùng: "<", "Trang n", ">", "12 châu", "Lập sứ quân".
-- **Chưa thấy:** nút của Chủ soái ("Nâng cấp", "Cáo thị", "Giải tán", "Mời", "Đổi chức", "Nhường", "Trục xuất", "Duyệt", "Từ chối")
-  [Đo-bin chuỗi, chưa vẽ].
-- **Gói:** `c2s/1265` với lệnh 0 (sứ quân của mình) hoặc 1 + 6 byte (danh sách) → `s2c/1265`; từng trường [Chưa rõ]. Trường giả mới
-  (thêm, không đổi trường cũ): `clanLeader`, `clanCapacity`, `clanPrestigeNext`, `clanFundMax`, `clanDonated`, `clanDonateMax`,
-  `clanRaid*`, `clanBoss*`, `clanGoals`, `clanLogs`, `ClanMember.online`.
+  - Dòng `row_card` 448 × 46,3, bước 52,8. Giờ "HH:mm dd/MM" (giờ máy) xám 14, nội dung 16. Theo ảnh `sq-tab5.png`; bảng chữ của
+    `sql.a(JJ)` lại là giờ tương đối ("3 giờ trước"): dòng nào dùng cái nào CÒN MỞ.
+- **Chưa vào sứ quân** [Đo-bin bảng chuỗi; chỗ đặt CÒN MỞ]:
+  - Ô "Tìm theo tên sứ quân" và nút "Tìm" (Enter cũng tìm).
+  - Mỗi dòng sứ quân: cờ, tên, "Cấp n, a/b, <cách nhận>", "Chủ soái: …", nút "Xin vào" (đã gửi đơn: "Huỷ đơn" xám; đầy hay Đóng: không
+    nút [project đặt]).
+  - Dưới cùng: "<", "Trang n / m", ">", "12 châu" (báo "Chức năng đang được cập nhật."), "Lập sứ quân".
+  - Vừa rời: dòng đỏ "Bạn vừa rời sứ quân, còn chờ …" dưới danh sách, danh sách ngắn lại 24 [chưa REA vị trí, màu].
+  - Hộp **Lập sứ quân** (`sqay`): ô tên, 8 ô cờ, dòng "<phí> Lượng, cần cấp <cấp>", **Lập** / **Huỷ** [nhãn nút OK và bố cục chưa REA].
+- **Hộp thoại:** chữ nguyên văn ở docs/app/events/22-su-quan.md#hộp-thoại-chữ-nguyên-văn (khoá `clan.dialog.*`); câu cuối hộp Giải tán
+  bị cắt trong bảng chuỗi ("Quân lương mất khi …"), remake đặt "… khi giải tán xong." [project đặt]. Hộp nhập / chọn dùng khung `sqbb`
+  như hộp Khiêu chiến (`Windows/ClanDialogs.cs`), bố cục bên trong chưa REA (`HudClanSpec.Dialog`). Hộp xác nhận một câu dùng `UiKit.Ask`.
+- **Lời mời** (`sqbs`, gói Clan loại 102): hộp "Lời mời" trên HUD (không cần mở bảng): người mời, cờ + tên, "cấp d, e/f quân", đếm ngược
+  "tự đóng sau N giây", **Đồng ý** / **Từ chối** gửi lệnh 10 [bố cục chưa REA].
 
 ## Màu và font theo code
 

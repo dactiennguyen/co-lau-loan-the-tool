@@ -2,6 +2,7 @@ using System;
 using Games.Core.AutoFarm;
 using Games.Core.Common;
 using Games.Core.Craft;
+using Games.Core.Clan;
 using Games.Core.Smith;
 using Games.UI.Screens;
 
@@ -47,5 +48,8 @@ namespace Games
 
         /// <summary>Lật hình may mắn ngay trên máy; null: báo chưa nối máy chủ.</summary>
         public WorldHud.OfflineLuckyFlip Lucky;
+
+        /// <summary>Sứ quân giả (server giả trả lời bằng gói thật); null: báo chưa nối máy chủ.</summary>
+        public Func<IClanService> Clan;
     }
 }

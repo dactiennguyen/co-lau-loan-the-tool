@@ -1,0 +1,365 @@
+//! Lời của sứ quân. Câu: `crates/i18n/locales/clan/vi.toml`.
+
+use serde::{Deserialize, Serialize};
+use strum::EnumIter;
+
+use super::Role;
+use crate::action::Msg;
+
+/// Lệnh sứ quân bị từ chối.
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum ClanError {
+    NotInClan,
+    AlreadyInClan,
+    /// Vừa rời: chờ tới lúc `until` (ms). `hours`, `minutes`: thời gian còn lại.
+    MustWait {
+        hours: u64,
+        minutes: u64,
+    },
+    LevelTooLow {
+        need: u16,
+    },
+    BadName {
+        min: usize,
+        max: usize,
+    },
+    NameTaken,
+    BadFlag,
+    NoSuchClan,
+    Closed,
+    Full,
+    Disbanding,
+    AlreadyApplied,
+    TooManyApplications {
+        max: usize,
+    },
+    ClanApplicationsFull,
+    NotApplied,
+    NoSuchApplication,
+    TargetInClan,
+    NoRight,
+    NoSuchMember,
+    NotSelf,
+    LeaderCannotLeave,
+    BadRole,
+    RoleFull {
+        max: usize,
+    },
+    TransferTooNew {
+        days: u64,
+    },
+    WrongName {
+        name: String,
+    },
+    NotDisbanding,
+    NoticeTooLong {
+        max: usize,
+    },
+    BadMinLevel {
+        min: u16,
+        max: u16,
+    },
+    DonateTooSmall {
+        min: u64,
+    },
+    MaxLevel,
+    NeedPrestige {
+        need: u64,
+    },
+    NeedFund {
+        need: u64,
+    },
+    NotOnline,
+    NoInvite,
+    /// Lệnh của phần chưa làm (chi tiết sứ quân, Binh pháp, Quân nhu, Tiễu phỉ, 12 châu).
+    NotYet,
+}
+
+impl Msg for ClanError {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::NotInClan => "clan.not_in_clan",
+            Self::AlreadyInClan => "clan.already_in_clan",
+            Self::MustWait { .. } => "clan.must_wait",
+            Self::LevelTooLow { .. } => "clan.level_too_low",
+            Self::BadName { .. } => "clan.bad_name",
+            Self::NameTaken => "clan.name_taken",
+            Self::BadFlag => "clan.bad_flag",
+            Self::NoSuchClan => "clan.no_such_clan",
+            Self::Closed => "clan.closed",
+            Self::Full => "clan.full",
+            Self::Disbanding => "clan.disbanding",
+            Self::AlreadyApplied => "clan.already_applied",
+            Self::TooManyApplications { .. } => "clan.too_many_applications",
+            Self::ClanApplicationsFull => "clan.clan_applications_full",
+            Self::NotApplied => "clan.not_applied",
+            Self::NoSuchApplication => "clan.no_such_application",
+            Self::TargetInClan => "clan.target_in_clan",
+            Self::NoRight => "clan.no_right",
+            Self::NoSuchMember => "clan.no_such_member",
+            Self::NotSelf => "clan.not_self",
+            Self::LeaderCannotLeave => "clan.leader_cannot_leave",
+            Self::BadRole => "clan.bad_role",
+            Self::RoleFull { .. } => "clan.role_full",
+            Self::TransferTooNew { .. } => "clan.transfer_too_new",
+            Self::WrongName { .. } => "clan.wrong_name",
+            Self::NotDisbanding => "clan.not_disbanding",
+            Self::NoticeTooLong { .. } => "clan.notice_too_long",
+            Self::BadMinLevel { .. } => "clan.bad_min_level",
+            Self::DonateTooSmall { .. } => "clan.donate_too_small",
+            Self::MaxLevel => "clan.max_level",
+            Self::NeedPrestige { .. } => "clan.need_prestige",
+            Self::NeedFund { .. } => "clan.need_fund",
+            Self::NotOnline => "clan.not_online",
+            Self::NoInvite => "clan.no_invite",
+            Self::NotYet => "clan.not_yet",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::MustWait { hours, minutes } => {
+                vec![
+                    ("hours", hours.to_string()),
+                    ("minutes", minutes.to_string()),
+                ]
+            }
+            Self::LevelTooLow { need } => vec![("need", need.to_string())],
+            Self::BadName { min, max } => vec![("min", min.to_string()), ("max", max.to_string())],
+            Self::TooManyApplications { max } | Self::RoleFull { max } => {
+                vec![("max", max.to_string())]
+            }
+            Self::NoticeTooLong { max } => vec![("max", max.to_string())],
+            Self::TransferTooNew { days } => vec![("days", days.to_string())],
+            Self::WrongName { name } => vec![("name", name.clone())],
+            Self::BadMinLevel { min, max } => {
+                vec![("min", min.to_string()), ("max", max.to_string())]
+            }
+            Self::DonateTooSmall { min } => vec![("min", thousands(*min))],
+            Self::NeedPrestige { need } | Self::NeedFund { need } => {
+                vec![("need", thousands(*need))]
+            }
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// Báo sau một lệnh làm được.
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum ClanNotice {
+    Created { name: String },
+    Applied { name: String },
+    Joined { name: String },
+    Cancelled { name: String },
+    Approved { name: String },
+    Rejected { name: String },
+    Invited { name: String },
+    InviteDeclined { name: String },
+    Kicked { name: String },
+    RoleSet { name: String, role: Role },
+    Transferred { name: String },
+    Left { name: String },
+    DisbandSet,
+    DisbandCancelled,
+    NoticeSaved,
+    AdmissionSaved,
+    Donated { xu: u64, merit: u32 },
+    Upgraded { level: u8 },
+}
+
+impl Msg for ClanNotice {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Created { .. } => "clan.created",
+            Self::Applied { .. } => "clan.applied",
+            Self::Joined { .. } => "clan.joined",
+            Self::Cancelled { .. } => "clan.cancelled",
+            Self::Approved { .. } => "clan.approved",
+            Self::Rejected { .. } => "clan.rejected",
+            Self::Invited { .. } => "clan.invited",
+            Self::InviteDeclined { .. } => "clan.invite_declined",
+            Self::Kicked { .. } => "clan.kicked",
+            Self::RoleSet { .. } => "clan.role_set",
+            Self::Transferred { .. } => "clan.transferred",
+            Self::Left { .. } => "clan.left",
+            Self::DisbandSet => "clan.disband_set",
+            Self::DisbandCancelled => "clan.disband_cancelled",
+            Self::NoticeSaved => "clan.notice_saved",
+            Self::AdmissionSaved => "clan.admission_saved",
+            Self::Donated { .. } => "clan.donated",
+            Self::Upgraded { .. } => "clan.upgraded",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Created { name }
+            | Self::Applied { name }
+            | Self::Joined { name }
+            | Self::Cancelled { name }
+            | Self::Approved { name }
+            | Self::Rejected { name }
+            | Self::Invited { name }
+            | Self::InviteDeclined { name }
+            | Self::Kicked { name }
+            | Self::RoleSet { name, .. }
+            | Self::Transferred { name }
+            | Self::Left { name } => vec![("name", name.clone())],
+            Self::Donated { xu, merit } => {
+                vec![("xu", thousands(*xu)), ("merit", merit.to_string())]
+            }
+            Self::Upgraded { level } => vec![("level", level.to_string())],
+            Self::DisbandSet
+            | Self::DisbandCancelled
+            | Self::NoticeSaved
+            | Self::AdmissionSaved => Vec::new(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::RoleSet { role, .. } => vec![("role", Box::new(*role))],
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// Một dòng nhật ký sứ quân. Lưu enum (không lưu câu) trong tài liệu JSON của sứ quân, dịch lúc gửi; câu theo nhật ký của
+/// game gốc (`docs/app/events/22-su-quan.md#sqr-nhật-ký-lệnh-22`).
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter, Serialize, Deserialize)]
+pub enum ClanLog {
+    Created { name: String },
+    Joined { name: String },
+    Approved { name: String, by: String },
+    JoinedInvite { name: String, by: String },
+    Left { name: String },
+    Kicked { name: String, by: String },
+    RoleSet { name: String, role: Role },
+    Elite { name: String },
+    Soldier { name: String },
+    Transferred { from: String, to: String },
+    Notice { name: String },
+    Donated { name: String, xu: u64 },
+    Upgraded { name: String, level: u8, cost: u64 },
+    DisbandSet { name: String },
+    DisbandCancelled { name: String },
+    UpkeepPaid { xu: u64 },
+    UpkeepMissed { xu: u64 },
+    Goal { prestige: u64 },
+}
+
+impl Msg for ClanLog {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Created { .. } => "clan.log.created",
+            Self::Joined { .. } => "clan.log.joined",
+            Self::Approved { .. } => "clan.log.approved",
+            Self::JoinedInvite { .. } => "clan.log.joined_invite",
+            Self::Left { .. } => "clan.log.left",
+            Self::Kicked { .. } => "clan.log.kicked",
+            Self::RoleSet { .. } => "clan.log.role_set",
+            Self::Elite { .. } => "clan.log.elite",
+            Self::Soldier { .. } => "clan.log.soldier",
+            Self::Transferred { .. } => "clan.log.transferred",
+            Self::Notice { .. } => "clan.log.notice",
+            Self::Donated { .. } => "clan.log.donated",
+            Self::Upgraded { .. } => "clan.log.upgraded",
+            Self::DisbandSet { .. } => "clan.log.disband_set",
+            Self::DisbandCancelled { .. } => "clan.log.disband_cancelled",
+            Self::UpkeepPaid { .. } => "clan.log.upkeep_paid",
+            Self::UpkeepMissed { .. } => "clan.log.upkeep_missed",
+            Self::Goal { .. } => "clan.log.goal",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Created { name }
+            | Self::Joined { name }
+            | Self::Left { name }
+            | Self::Elite { name }
+            | Self::Soldier { name }
+            | Self::Notice { name }
+            | Self::RoleSet { name, .. }
+            | Self::DisbandSet { name }
+            | Self::DisbandCancelled { name } => vec![("name", name.clone())],
+            Self::Approved { name, by }
+            | Self::JoinedInvite { name, by }
+            | Self::Kicked { name, by } => vec![("name", name.clone()), ("by", by.clone())],
+            Self::Transferred { from, to } => vec![("from", from.clone()), ("to", to.clone())],
+            Self::Donated { name, xu } => vec![("name", name.clone()), ("xu", thousands(*xu))],
+            Self::Upgraded { name, level, cost } => vec![
+                ("name", name.clone()),
+                ("level", level.to_string()),
+                ("cost", thousands(*cost)),
+            ],
+            Self::UpkeepPaid { xu } | Self::UpkeepMissed { xu } => vec![("xu", thousands(*xu))],
+            Self::Goal { prestige } => vec![("prestige", thousands(*prestige))],
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::RoleSet { role, .. } => vec![("role", Box::new(*role))],
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// Dòng hệ thống trên kênh chat sứ quân (mã người gửi 0), câu theo `s2c/1266` của game gốc.
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum ClanSay {
+    Joined { name: String },
+    Left { name: String },
+    NewNotice,
+    Donated { name: String, xu: u64 },
+    LevelUp { level: u8 },
+    Goal,
+}
+
+impl Msg for ClanSay {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Joined { .. } => "clan.say.joined",
+            Self::Left { .. } => "clan.say.left",
+            Self::NewNotice => "clan.say.new_notice",
+            Self::Donated { .. } => "clan.say.donated",
+            Self::LevelUp { .. } => "clan.say.level_up",
+            Self::Goal => "clan.say.goal",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Joined { name } | Self::Left { name } => vec![("name", name.clone())],
+            Self::Donated { name, xu } => vec![("name", name.clone()), ("xu", thousands(*xu))],
+            Self::LevelUp { level } => vec![("level", level.to_string())],
+            Self::NewNotice | Self::Goal => Vec::new(),
+        }
+    }
+}
+
+impl Msg for Role {
+    fn key(&self) -> &'static str {
+        match self {
+            Role::Soldier => "clan.role.soldier",
+            Role::Elite => "clan.role.elite",
+            Role::Commander => "clan.role.commander",
+            Role::Strategist => "clan.role.strategist",
+            Role::Leader => "clan.role.leader",
+        }
+    }
+}
+
+/// Số có dấu chấm ngăn nghìn như chữ của game gốc ("10.000 Xu").
+pub fn thousands(n: u64) -> String {
+    let s = n.to_string();
+    let mut out = String::with_capacity(s.len() + s.len() / 3);
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
+            out.push('.');
+        }
+        out.push(c);
+    }
+    out
+}

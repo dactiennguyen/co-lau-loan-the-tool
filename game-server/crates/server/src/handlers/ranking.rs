@@ -75,6 +75,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     if opcode == c2s::RANKING_OPEN {
         send(w, s2c::RANKING_TABS, &tabs_body()).await?;
     }
+    if tab == ranking::LORDS {
+        let me = conn.character_id.unwrap_or(0);
+        let (rows, mine) = super::clan::ranking(shared, me).await;
+        return send(w, s2c::RANKING_LIST, &list_body(tab, &rows, &mine)).await;
+    }
     if src == Source::Empty {
         return send(w, s2c::RANKING_LIST, &list_body(tab, &[], &Mine::default())).await;
     }

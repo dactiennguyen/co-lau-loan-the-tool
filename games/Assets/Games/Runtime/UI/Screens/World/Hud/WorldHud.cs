@@ -387,9 +387,10 @@ namespace Games.UI.Screens
                 case "quests-side": _windows.Quests(1); return true;
                 case "friends": _windows.Friends(); return true;
                 case "clan": _windows.Clan(); return true;
-                case "clan-activity": _windows.Clan(1); return true;
-                case "clan-members": _windows.Clan(2); return true;
-                case "clan-log": _windows.Clan(3); return true;
+                case "clan-activity": _windows.Clan(Games.Core.Clan.ClanTab.Activity); return true;
+                case "clan-members": _windows.Clan(Games.Core.Clan.ClanTab.Members); return true;
+                case "clan-applications": _windows.Clan(Games.Core.Clan.ClanTab.Applications); return true;
+                case "clan-log": _windows.Clan(Games.Core.Clan.ClanTab.Log); return true;
                 default: return _windows.OpenByName(name);
             }
         }

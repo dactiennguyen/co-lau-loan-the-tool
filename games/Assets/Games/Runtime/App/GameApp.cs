@@ -118,7 +118,7 @@ namespace Games
             Services.Offline = offline;
             // Nguồn dữ liệu HUD: Offline là nguồn giả của Games.Dev (nếu bản build có); Online là server, phần chưa nối dùng
             // nguồn giả đó (bước 3 của docs/remake/client-server-plan.md).
-            Services.WorldData = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, offline.World, Services.Players) { Opener = Services.Open, Welfare = Services.Welfare, World = Services.World } : offline.World;
+            Services.WorldData = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, offline.World, Services.Players) { Opener = Services.Open, Welfare = Services.Welfare, World = Services.World, Clan = Services.Clan } : offline.World;
             // Trận: Online theo server (bước 4), Offline là trận giả của Games.Dev.
             Services.BattleSource = Services.Battle != null ? new RemoteBattleSource(Services.Battle, Services.RemoteCharacter) : offline.Battle;
             // Nối server ở màn tải (SplashScreen), không phải lúc dựng dịch vụ.
@@ -323,6 +323,7 @@ namespace Games
             Services.Auto?.Reset();
             Services.Smith?.Reset();
             Services.Craft?.Reset();
+            Services.Clan?.Reset();
         }
 
         void OnNetworkClosed(string reason)

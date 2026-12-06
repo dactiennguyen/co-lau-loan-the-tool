@@ -61,6 +61,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send_zone(w, room).await?;
             super::fight::send_mobs(w, shared, room).await?;
             presence::send_players(w, &others).await?;
+            super::clan::arrived(w, shared, c.id, &others).await?;
             super::ground::send_list(w, shared, room).await
         }
         other => unknown_opcode(w, other).await,

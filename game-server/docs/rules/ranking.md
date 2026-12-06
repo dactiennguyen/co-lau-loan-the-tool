@@ -14,7 +14,7 @@ Mẫu là Bảng xếp hạng của game gốc: gói `c2s/1254`, `s2c/1254` ([11
 | Cao thủ | Xếp theo cấp; 100 dòng [Đo RK1] | mọi nhân vật, xếp theo cấp |
 | Hỏa, Lôi, Thủy | Top cấp độ của từng hệ [Đo RK1] | chỉ nhân vật của hệ đó (1 Hỏa, 2 Lôi, 4 Thủy), xếp theo cấp; người hỏi khác hệ thì "chưa có tên" |
 | Cường hoá | Xếp theo tổng cấp nâng cấp của đồ ("Tổng cấp") [Đo RK1] | tổng cấp cường hoá (`plus`) của mọi món **đang mặc**, kể cả món hỏng [Suy luận: đồ trong túi không tính]. Nhân vật tổng 0 không có tên trong tab [Đoán] |
-| Sứ quân, 12 châu | Sứ quân: danh sách sứ quân theo cấp; 12 châu: 12 dòng, mỗi châu một dòng ("Hồng Giang: chưa có chủ"), không có mốc [Đo RK1] | **bảng rỗng**, dòng của mình 0: server chưa có sứ quân, châu |
+| Sứ quân, 12 châu | Sứ quân: danh sách sứ quân theo cấp; 12 châu: 12 dòng, mỗi châu một dòng ("Hồng Giang: chưa có chủ"), không có mốc [Đo RK1] | Sứ quân (06/12): mọi sứ quân không đang giải tán, xếp cấp, Thanh thế, lúc đạt cấp, mã; dòng là sứ quân (mã sứ quân, tên, cấp, lúc đạt cấp), dòng của mình là sứ quân của người hỏi, đọc mới mỗi lần ([Sứ quân](clan.md#bảng-xếp-hạng)). 12 châu: **bảng rỗng**, dòng của mình 0 (chưa có châu) |
 | Số dòng | 100 [Đo U1] | 100 (`ranking::TOP`) |
 | Hạng của mình | Hạng trên cả server, kể cả ngoài 100 (hạng 1094, cấp 4) [Đo U1]; chưa có: `-1` (Sứ quân `ffffffff`), client hiện "Bạn chưa có tên trong bảng" [Đo] | hạng trên cả server; chưa có tên: hạng **0**, giá trị 0, mốc 0 (bản làm lại dùng 0 như BossBoard) |
 | Hoà điểm | Mỗi dòng có mốc "Đạt lúc" (i64 ms) từ 0.0.7; có lẽ là lúc đạt cấp, dùng để xếp người cùng cấp [Suy luận 11-panels] | giá trị lớn trước; bằng nhau thì **đạt trước xếp trên**; vẫn bằng (cùng ms) thì mã nhân vật nhỏ (tạo trước) trước, để thứ tự không đổi giữa hai lần hỏi [Đoán: game gốc chưa đo] |
@@ -47,4 +47,4 @@ Bản Unity (`games/Assets/Games/Core/Ranking/RemoteRanking.cs`) gửi RankingOp
 
 ## Chưa có
 
-Sứ quân và 12 châu (cần bang hội, châu); danh hiệu hay quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, cách xếp khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.
+12 châu (cần châu); danh hiệu hay quà theo hạng; đo trên game gốc mốc "Đạt lúc" của tab Cường hoá, cách xếp khi cùng mốc, người tổng cấp 0 có trong tab Cường hoá không, bảng làm mới bao lâu.

@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Common;
+using Games.Core.Map;
+using Games.Core.Net;
+
+namespace Games.Core.Clan
+{
+    /// <summary>
+    /// Nơi bảng Sứ quân gửi lệnh và đọc dữ liệu: server (Online) hay server giả của Games.Dev (Offline). Giữ bản mới nhất của mỗi
+    /// loại trả lời để mở lại hiện ngay trong lúc chờ số mới. Event chạy trên luồng gọi Pump (Unity: luồng chính).
+    /// </summary>
+    public interface IClanService
+    {
+        /// <summary>Config của server (mặc định = mẫu game gốc khi chưa nhận).</summary>
+        ClanConfig Config { get; }
+
+        /// <summary>Mine gần nhất; null khi chưa nhận trong phiên.</summary>
+        ClanMine? Mine { get; }
+
+        ClanListPage? List { get; }
+        IReadOnlyList<ClanApplication>? Applications { get; }
+        IReadOnlyList<ClanMember>? Members { get; }
+        IReadOnlyList<ClanLogLine>? Logs { get; }
+        IReadOnlyList<ClanGoal>? Goals { get; }
+
+        /// <summary>Thẻ sứ quân của một người chơi khác (ClanTags); null khi không có.</summary>
+        ClanTag? TagOf(ulong characterId);
+
+        /// <summary>Tăng mỗi lần thẻ của ai đó đổi (ClanTags, hay Mine đổi thẻ của mình).</summary>
+        int TagsVersion { get; }
+
+        /// <summary>Gửi một lệnh; false khi không gửi được (mất kết nối).</summary>
+        bool Send(ClanRequest request);
+
+        /// <summary>Có gói trả lời tới (loại của gói).</summary>
+        event Action<ClanKind>? Changed;
+
+        /// <summary>Có người mời mình vào sứ quân (Invite).</summary>
+        event Action<ClanInvite>? InviteReceived;
+
+        /// <summary>Thẻ đổi: các dòng ClanTags vừa tới (rỗng khi chỉ thẻ của mình đổi theo Mine).</summary>
+        event Action<IReadOnlyList<ClanTagEntry>>? TagsChanged;
+
+        /// <summary>Lời báo của server cần cửa sổ tự hiện (chỉ nguồn giả Offline; Online thì Notice đã hiện qua RemoteWorld).</summary>
+        event Action<string>? Told;
+    }
+
+    /// <summary>
+    /// Sứ quân qua gói c2s 250 Clan, s2c 250 Clan, s2c 251 ClanTags (game-server/docs/rules/clan.md). Mọi lời từ chối và báo thành
+    /// công là Notice: Online đã hiện toast qua RemoteWorld nên không báo lại (<see cref="Told"/> chỉ chạy khi dựng với
+    /// <c>hearNotices</c>, cho server giả của Offline). Lúc nhận Config (server gửi lúc vào game) thì xin Mine để có thẻ của chính mình.
+    /// </summary>
+    public sealed class RemoteClan : IClanService
+    {
+        readonly Func<int, byte[], bool> _send;
+        readonly Dictionary<ulong, ClanTag> _tags = new Dictionary<ulong, ClanTag>();
+        static readonly IReadOnlyList<ClanTagEntry> NoEntries = new ClanTagEntry[0];
+
+        public RemoteClan(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
+
+        /// <summary>Dựng trên router và hàm gửi bất kỳ (test, server giả Offline).</summary>
+        /// <param name="hearNotices">báo Notice qua <see cref="Told"/> (Offline: không có RemoteWorld hiện Notice).</param>
+        public RemoteClan(PacketRouter r, Func<int, byte[], bool> send, bool hearNotices = false)
+        {
+            _send = send ?? throw new ArgumentNullException(nameof(send));
+            r.On(Opcodes.S2C.Clan, f => Take(ClanMessages.Read(f.Payload)));
+            r.On(Opcodes.S2C.ClanTags, f => TakeTags(ClanMessages.Tags(f.Payload)));
+            if (hearNotices) r.On(Opcodes.S2C.Notice, f => Told?.Invoke(WorldMessages.Notice(f.Payload)));
+        }
+
+        public ClanConfig Config { get; private set; } = new ClanConfig();
+        public ClanMine? Mine { get; private set; }
+        public ClanListPage? List { get; private set; }
+        public IReadOnlyList<ClanApplication>? Applications { get; private set; }
+        public IReadOnlyList<ClanMember>? Members { get; private set; }
+        public IReadOnlyList<ClanLogLine>? Logs { get; private set; }
+        public IReadOnlyList<ClanGoal>? Goals { get; private set; }
+        public int TagsVersion { get; private set; }
+
+        /// <summary>Người chơi khác đang có trong khu (WorldScreen đặt theo RemotePlayers). Dòng ClanTags của mã không thuộc ai trong số
+        /// đó có thể là của chính mình (client không biết mã của mình): xin lại Mine để dựng thẻ mình.</summary>
+        public Func<ulong, bool>? IsOtherPlayer { get; set; }
+
+        public event Action<ClanKind>? Changed;
+        public event Action<ClanInvite>? InviteReceived;
+        public event Action<IReadOnlyList<ClanTagEntry>>? TagsChanged;
+        public event Action<string>? Told;
+
+        public ClanTag? TagOf(ulong characterId) => _tags.TryGetValue(characterId, out ClanTag t) ? t : null;
+
+        public bool Send(ClanRequest request) => _send(Opcodes.C2S.Clan, ClanMessages.Write(request ?? throw new ArgumentNullException(nameof(request))));
+
+        void Take(ClanReply reply)
+        {
+            switch (reply.Kind)
+            {
+                case ClanKind.Mine:
+                    ClanTag? before = Mine?.Tag;
+                    Mine = reply.Mine;
+                    if (!SameTag(before, Mine?.Tag))
+                    {
+                        TagsVersion++;
+                        TagsChanged?.Invoke(NoEntries);
+                    }
+                    break;
+                case ClanKind.List: List = reply.List; break;
+                case ClanKind.Applications: Applications = reply.Applications; break;
+                case ClanKind.Members: Members = reply.Members; break;
+                case ClanKind.Logs: Logs = reply.Logs; break;
+                case ClanKind.Activity: Goals = reply.Goals; break;
+                case ClanKind.Config:
+                    Config = reply.Config ?? new ClanConfig();
+                    Send(ClanRequest.Mine());
+                    break;
+                case ClanKind.Invite:
+                    if (reply.Invite != null) InviteReceived?.Invoke(reply.Invite);
+                    break;
+            }
+            Changed?.Invoke(reply.Kind);
+        }
+
+        void TakeTags(List<ClanTagEntry> entries)
+        {
+            bool maybeMine = false;
+            foreach (ClanTagEntry e in entries)
+            {
+                ClanTag? tag = e.Tag;
+                if (tag == null) _tags.Remove(e.CharacterId);
+                else _tags[e.CharacterId] = tag;
+                if (IsOtherPlayer == null || !IsOtherPlayer(e.CharacterId)) maybeMine = true;
+            }
+            TagsVersion++;
+            TagsChanged?.Invoke(entries);
+            if (maybeMine && IsOtherPlayer != null) Send(ClanRequest.Mine());
+        }
+
+        /// <summary>Hai thẻ vẽ giống nhau (cùng có/không, cùng mã, tên, cờ, chức).</summary>
+        public static bool SameTag(ClanTag? a, ClanTag? b) =>
+            a == null ? b == null : b != null && (a.id, a.name, a.icon, a.role) == (b.id, b.name, b.icon, b.role);
+
+        /// <summary>Đăng xuất, mất kết nối: quên dữ liệu của phiên cũ.</summary>
+        public void Reset()
+        {
+            Config = new ClanConfig();
+            Mine = null;
+            List = null;
+            Applications = null;
+            Members = null;
+            Logs = null;
+            Goals = null;
+            _tags.Clear();
+            TagsVersion++;
+        }
+    }
+}

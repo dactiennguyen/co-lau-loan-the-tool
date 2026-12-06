@@ -164,7 +164,7 @@ namespace Games.Core.Players
             Version++;
         }
 
-        /// <summary>Gửi chat kênh <see cref="ChatMessage.Map"/> hay <see cref="ChatMessage.World"/>; tin hiện khi server gửi lại.</summary>
+        /// <summary>Gửi chat kênh <see cref="ChatMessage.Map"/>, <see cref="ChatMessage.World"/> hay <see cref="ChatMessage.Clan"/>; tin hiện khi server gửi lại.</summary>
         public bool SendChat(int channel, string text) => _send(Opcodes.C2S.Chat, PlayerMessages.SendChat(channel, text));
 
         public bool RequestZones() => _send(Opcodes.C2S.ZoneList, ZoneMessages.ZoneList());

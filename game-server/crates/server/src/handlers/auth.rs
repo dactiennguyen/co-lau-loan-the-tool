@@ -261,6 +261,8 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send(w, s2c::EFFECTS, &effects_body(&p.character, now)).await?;
             super::effects::seen(conn, &p.character, now);
             send(w, s2c::DURABILITY, &durability_body(cat, &p)).await?;
+            // Sứ quân (giao thức 9): Config ngay sau Durability (client xin Mine khi nhận); thẻ gửi sau cùng.
+            super::clan::enter(w, shared, c).await?;
             if let Some(q) = p.daily.quest {
                 let body = crate::packets::daily::news_body(cat, &daily::News::Quest(q));
                 send(w, s2c::DAILY_QUEST, &body).await?;
@@ -268,6 +270,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send_outcome(w, cat, &p, &out, false).await?;
             super::mail::send_unread(w, shared, c.id, peer, false).await?;
             super::welfare::enter(w, shared, conn, &p).await?;
+            super::clan::arrived(w, shared, c.id, &others).await?;
             tracing::info!("[{peer}] {user} vào game với {}", c.name);
         }
         c2s::CHARACTER_OPTIONS => {

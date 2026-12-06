@@ -197,6 +197,7 @@ pub(crate) async fn arrive<W: AsyncWrite + Unpin>(
     super::zones::send_zone(w, room).await?;
     super::fight::send_mobs(w, shared, room).await?;
     presence::send_players(w, &others).await?;
+    super::clan::arrived(w, shared, p.character.id, &others).await?;
     super::ground::send_list(w, shared, room).await?;
     send_outcome(w, &shared.cat(), p, out, true).await
 }

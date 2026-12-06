@@ -21,7 +21,8 @@ namespace Games.EditorTools
             "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-settings-idle", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
             "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
-            "hud-clan-member", "hud-clan-activity", "hud-clan-members", "hud-clan-log", "hud-privilege", "hud-privilege-loading", "hud-logout",
+            "hud-clan-wait", "hud-clan-create", "hud-clan-member", "hud-clan-leader", "hud-clan-disbanding", "hud-clan-activity", "hud-clan-members",
+            "hud-clan-applications", "hud-clan-log", "hud-clan-invite", "hud-privilege", "hud-privilege-loading", "hud-logout",
         };
 
         static async Task<bool> HudAt(GameApp app, LocalAuthService auth, string name)
@@ -84,8 +85,8 @@ namespace Games.EditorTools
                 s.Quest.Steps = a.Quest.Steps; s.Quest.StepIndex = a.Quest.StepIndex; s.Quest.Progress = a.Quest.Progress;
             }
             string part = name == "hud" || name == "hud-dpad" || name == "hud-collapsed" ? null : name.Substring(4);
-            if (part != null && part.StartsWith("clan-")) MockClan.Fill(s);
-            if (part == "clan-member") part = "clan";
+            Action<WorldHud> clanAfter = null;
+            if (part != null && (part == "clan" || part.StartsWith("clan-"))) (part, clanAfter) = ClanAt(hud, part);
             if (part != null && part.StartsWith("privilege"))
             {
                 s.Privilege.Enabled = true;
@@ -138,6 +139,7 @@ namespace Games.EditorTools
             if (settingsIdle) FindDeep(screen.Root, "Settings").GetComponentInChildren<UnityEngine.UI.ScrollRect>().verticalNormalizedPosition = 0.08f;
             if (lucky != null) LuckyAt(hud, lucky);
             if (duel != null) DuelAt(hud, duel);
+            clanAfter?.Invoke(hud);
             if (_welfareToast != null)
             {
                 UiKit.Toast(screen.Root, _welfareToast);

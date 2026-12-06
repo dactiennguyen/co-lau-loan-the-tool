@@ -11,6 +11,7 @@ use crate::battle::BattleError;
 use crate::boss::BossError;
 use crate::characters::CharactersError;
 use crate::chat::ChatError;
+use crate::clan::ClanError;
 use crate::craft::CraftError;
 use crate::daily::DailyError;
 use crate::friends::FriendsError;
@@ -223,6 +224,7 @@ pub enum GameError {
     Accounts(AccountError),
     Characters(CharactersError),
     Social(SocialError),
+    Clan(ClanError),
 }
 
 /// Chỉ để `EnumIter` liệt kê được biến thể mang lỗi con (`Box<GameError>`); code nghiệp vụ không dùng.
@@ -275,6 +277,7 @@ impl Msg for GameError {
             Self::Accounts(e) => e.key(),
             Self::Characters(e) => e.key(),
             Self::Social(e) => e.key(),
+            Self::Clan(e) => e.key(),
         }
     }
 
@@ -310,6 +313,7 @@ impl Msg for GameError {
             Self::Accounts(e) => e.args(),
             Self::Characters(e) => e.args(),
             Self::Social(e) => e.args(),
+            Self::Clan(e) => e.args(),
         }
     }
 
@@ -531,5 +535,11 @@ impl From<AccountError> for GameError {
 impl From<CharactersError> for GameError {
     fn from(e: CharactersError) -> Self {
         Self::Characters(e)
+    }
+}
+
+impl From<ClanError> for GameError {
+    fn from(e: ClanError) -> Self {
+        Self::Clan(e)
     }
 }

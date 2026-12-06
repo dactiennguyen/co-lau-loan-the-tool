@@ -42,7 +42,8 @@ namespace Games.Tests
             ["Assets/Games/Core/Net/Frame.cs"] = "lỗi khung gói (lập trình hay luồng lệch); chỉ hiện sau câu đã dịch net.error.bad_packet",
             ["Assets/Games/Core/Auth/AuthMessages.cs"] = "giá trị lạ trong gói đăng nhập; chỉ hiện sau câu đã dịch net.error.bad_packet",
             ["Assets/Games/Core/Daily/DailyMessages.cs"] = "loại lạ trong gói nhiệm vụ ngày; chỉ hiện sau câu đã dịch net.error.bad_packet",
-            ["Assets/Games/Core/Match3/Rules.cs"] = "bất biến của bàn cờ (lỗi lập trình)",
+            ["Assets/Games/Core/Clan/ClanMessages.cs"] = "loại lạ trong gói Sứ quân; chỉ hiện sau câu đã dịch net.error.bad_packet",
+            ["Assets/Games/Core/Match3/Rules.cs"] ="bất biến của bàn cờ (lỗi lập trình)",
             ["Assets/Games/Core/Match3/Board.cs"] = "bất biến của bàn cờ (lỗi lập trình)",
             ["Assets/Games/Core/Match3/Refill.cs"] = "bất biến của bàn cờ (lỗi lập trình)",
         };

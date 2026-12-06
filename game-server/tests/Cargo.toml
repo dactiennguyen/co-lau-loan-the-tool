@@ -101,6 +101,10 @@ name = "friends_tcp"
 path = "friends_tcp.rs"
 
 [[test]]
+name = "clan_tcp"
+path = "clan_tcp.rs"
+
+[[test]]
 name = "social_tcp"
 path = "social_tcp.rs"
 
