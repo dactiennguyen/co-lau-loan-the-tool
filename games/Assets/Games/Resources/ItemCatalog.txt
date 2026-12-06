@@ -1,4 +1,4 @@
-# Bảng vật phẩm của game (data/items.json, bảng it1 bản 32) và mẫu chỉ số (it0). Sinh bằng npm run export:items, đừng sửa tay.
+# Bảng vật phẩm của game (data/items.json, bảng it1 bản 33) và mẫu chỉ số (it0). Sinh bằng npm run export:items, đừng sửa tay.
 # S <mã chỉ số> <mẫu, # là chỗ của số>
 # I <mã> <loại> <icon> <hình trên người> <bit hệ> <cấp mặc> <giới tính> <xếp chồng> <độ bền tối đa> <tên> <mô tả> <số búa để sửa>
 S	0	
@@ -659,10 +659,10 @@ I	623	22	193	-1	0	1	2	1	0	Ngừng dùng	Mẫu giữ chỗ (túi vải cấp 6–
 I	624	22	193	-1	0	1	2	1	0	Ngừng dùng	Mẫu giữ chỗ (túi vải cấp 6–8 cũ), không phát cho người chơi.	-1
 I	625	22	25	-1	0	1	2	999	0	Thẻ tuần	Sử dụng để kích hoạt thẻ: mỗi ngày nhận quà trong 7 ngày.	-1
 I	626	22	25	-1	0	1	2	999	0	Thẻ tháng	Sử dụng để kích hoạt thẻ: mỗi ngày nhận quà trong 30 ngày.	-1
-I	627	5	239	-1	7	1	2	1	0	Thú cưng Linh Điểu	Thú cưng đồng hành, tăng sức tấn công và sinh lực.	0
+I	627	5	343	9310	7	1	2	1	0	Thú cưng Linh Điểu	Thú cưng đồng hành, tăng sức tấn công, sinh lực và kinh nghiệm.	0
 I	628	5	240	-1	7	1	2	1	0	Thú cưng Thần Ưng	Thú cưng đồng hành, tăng sức tấn công và sinh lực.	0
 I	629	5	241	-1	7	1	2	1	0	Thú cưng Phượng Hoàng	Thú cưng đồng hành, tăng sức tấn công và sinh lực.	0
-I	630	5	239	-1	7	1	2	1	0	Thú cưng Thần Long	Thú cưng đồng hành, tăng sức tấn công và sinh lực.	0
+I	630	5	344	9311	7	1	2	1	0	Thú cưng Thần Long	Thú cưng đồng hành, tăng sức tấn công, sinh lực và xuyên giáp.	0
 I	631	7	210	-1	7	1	2	1	0	Danh hiệu VIP 1	Danh hiệu dành cho VIP 1.	0
 I	632	7	210	-1	7	1	2	1	0	Danh hiệu VIP 2	Danh hiệu dành cho VIP 2.	0
 I	633	7	210	-1	7	1	2	1	0	Danh hiệu VIP 3	Danh hiệu dành cho VIP 3.	0
@@ -763,3 +763,8 @@ I	727	23	336	-1	0	1	2	99	0	Bùa Tự Động 1 giờ	Hỗ trợ tự động đ�
 I	728	23	337	-1	0	1	2	99	0	Bùa Tự Động 8 giờ	Hỗ trợ tự động đánh quái. Đã ngừng dùng, thay bằng Bùa Tự Động 1 giờ.	-1
 I	729	23	338	-1	0	1	2	99	0	Bùa Tự Động 24 giờ	Hỗ trợ tự động đánh quái. Đã ngừng dùng, thay bằng Bùa Tự Động 1 giờ.	-1
 I	730	29	324	-1	0	0	2	99	0	Rương Đá Nâng Cấp	Mở ra ngẫu nhiên 1 đá cường hoá 6,7,8	-1
+I	731	23	339	-1	0	1	2	999	0	Ẩn Binh Phù (7 ngày)	Trong 7 ngày kể từ lúc dùng, không nhận kinh nghiệm khi đánh, tính cả khi không đăng nhập. Dùng thêm khi còn hiệu lực thì cộng dồn thời gian. Không thể huỷ sớm.	-1
+I	732	23	340	-1	0	1	2	999	0	Ẩn Binh Phù (30 ngày)	Trong 30 ngày kể từ lúc dùng, không nhận kinh nghiệm khi đánh, tính cả khi không đăng nhập. Dùng thêm khi còn hiệu lực thì cộng dồn thời gian. Không thể huỷ sớm.	-1
+I	733	5	345	9312	7	1	2	1	0	Thú cưng Kim Thiềm	Thú cưng đồng hành, tăng sinh lực, phòng thủ và cản đòn.	0
+I	734	4	341	130200	7	101	2	1	300	Cánh Phượng Hoàng		5
+I	735	4	342	130300	7	101	2	1	300	Cánh Thanh Long		5

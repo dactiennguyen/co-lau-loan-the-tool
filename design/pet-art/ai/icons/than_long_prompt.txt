@@ -1,0 +1,11 @@
+Use the image generation tool in EDIT mode on icon_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+icon_in.png is the bag icon of the pet "Chồn nhỏ" of a 2D chibi mobile RPG, drawn by the game's artist, shown at 2x on a flat magenta #FF00FF background: a big close-up of the pet, the sleepy head and front body facing right, cut by the bottom and left edges. The icon frame cuts the picture with straight edges, so the pet is cropped where it reaches the edge of the square. ref.png shows the NEW pet, "Thần Long", as drawn by the same artist (a chibi jade-green Eastern baby dragon: two curved golden horns, flowing golden mane, cream belly plates, short curled whiskers, sleepy half-closed eyes, gold dorsal fins).
+
+Redraw icon_in.png as the bag icon of the NEW pet:
+- the same composition as icon_in.png: the sleepy head and front body facing right, cut by the bottom and left edges; the same size, the same position, the head in the same place, cropped by the same straight edges of the square;
+- the design, face and colours of the new pet exactly as in ref.png;
+- exactly the same rendering as icon_in.png: a heavy, very dark COLOURED outline (a very dark tint of the local body colour, never grey or black, a little thinner on the lit top-left), thinner inner lines in the same dark colour, the same smooth soft cel shading in 3 tones, crisp white gloss highlights, the same clean sticker-like chibi look and the same amount of detail as icon_in.png;
+- a round chibi face with a short snout, as round as the weasel's face; the scales are a few large soft shapes drawn with thin dark-green lines, never tiny dots or a dotted texture;
+- no grain, no texture, no painterly strokes, no glow, no sparkles, no text, no frame, no border;
+- keep the flat magenta #FF00FF background everywhere outside the pet.

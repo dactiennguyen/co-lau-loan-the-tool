@@ -46,12 +46,14 @@ def _ct(table, w):
     return {k: v.replace('{w}', w) for k, v in table.items()}
 
 
-SHARPEN = (1, 40, 2)            # mob_job.cmd_build: lưới Codex mềm hơn khuôn (nét đứng 67 so 76), người dùng 06/12 "AI thì mờ"
+SHARPEN = (1, 60, 4)            # mob_job.cmd_build: lưới Codex mềm hơn khuôn (nét đứng 67 so 76), người dùng 06/12 "AI thì mờ";
+                                # ngưỡng 4 (bản đầu (1, 40, 2)): không kéo sạn mảng phẳng lên sau clean_lines
+CLEAN = (36, 3)                 # mob_build.clean_lines(T, lượt): dọn nét giữ nguyên hình (người dùng 06/12, bản 2)
 
 SPECS = {
     'linh_thien_mon': dict(
         # mob 306, cấp 158, Thiên Môn; NPC 174 (110430)
-        n=102150, sharpen=SHARPEN, base=100660, npc='linh_thien_mon', strip_key='magenta', h=178,
+        n=102150, sharpen=SHARPEN, clean=CLEAN, base=100660, npc='linh_thien_mon', strip_key='magenta', h=178,
         name='Lính Thiên Môn', prompt_name='Linh Thien Mon (Heavenly Gate Guard)',
         desc='a young, disciplined heavenly gate guard with a serious round face, no beard. A simple round WHITE helmet '
              'with a gold rim and a small jade knob on top, cheek guards. A white tabard over his chest with ONE big simple '
@@ -67,7 +69,7 @@ SPECS = {
                   'pennant just under the head, the same in every cell.'),
     'han_quang': dict(
         # mob 307, cấp 159, Thiên Môn; NPC 173 (110420)
-        n=102160, sharpen=SHARPEN, base=101060, npc='han_quang', strip_key='magenta', h=180,
+        n=102160, sharpen=SHARPEN, clean=CLEAN, base=101060, npc='han_quang', strip_key='magenta', h=180,
         name='Thiên Tướng Hàn Quang', prompt_name='Thien Tuong Han Quang (Heavenly General Han Quang)',
         desc='a proud, alert YOUNG heavenly general, slim, with a confident slight frown and sharp eyes, no beard. Long dark '
              'navy-black hair tied in a HIGH PONYTAIL with a small silver crown ring, the ponytail one big smooth swooping '
@@ -85,7 +87,7 @@ SPECS = {
         ink_edges=True, sat_coloured=(1.5, 0.3, (170, 250))),  # chỉ xanh: thân S 0,33 -> 0,4
     'tan_binh': dict(
         # mob 308, cấp 181, Mẫu Sơn; NPC 178 (110470)
-        n=102170, sharpen=SHARPEN, base=100660, npc='tan_binh', strip_key='green', h=176,
+        n=102170, sharpen=SHARPEN, clean=CLEAN, base=100660, npc='tan_binh', strip_key='green', h=176,
         name='Tàn Binh Vệ Xích', prompt_name='Tan Binh Ve Xich (Ve Xich Remnant Soldier)',
         desc='a thin, tired young remnant soldier with a gloomy, wary face and droopy eyes, now fighting desperately. A '
              'dented round CRIMSON helmet tilted on his head, a white bandage around his head under it, his left arm in a '
@@ -106,7 +108,7 @@ SPECS = {
         full_key=(2, 3)),           # ô vệt chém (100660: ô 2, 3): key đầy đủ, không thì vệt xám ám magenta thành hồng
     'hac_son': dict(
         # mob 309, cấp 182, Mẫu Sơn; NPC 177 (110460)
-        n=102180, sharpen=SHARPEN, base=101060, npc='hac_son', strip_key='green', h=182,
+        n=102180, sharpen=(1.5, 80, 4), clean=(44, 4), base=101060, npc='hac_son', strip_key='green', h=182,
         name='Phó Tướng Hắc Sơn', prompt_name='Pho Tuong Hac Son (Lieutenant Hac Son)',
         desc='a big, burly, menacing lieutenant with NO helmet: a SHAVED head with a short black topknot, a black EYEPATCH '
              'over one eye, a heavy scowl, a dark stubble jaw drawn as one flat darker skin tone (no hairs). BLACK armour of '
@@ -123,6 +125,8 @@ SPECS = {
         shadow_runs=SHADOW_101060,
         fill_v=0.45,              # giáp đen như NPC: thân V 0,45 như quái gốc tối 100750 / 100780, không 0,58 (giáp xám)
         fit_v=False,              # fit_sheet kéo V thân về 0,56+ (gamma 0,55–0,65): giáp đen lại thành xám, vùng tối 1 %
-        sharpen_passes=2,         # 3 lượt: nét 77 nhưng đoạn ngắn 7,2/1000 (gốc p90 6,2), nét trong lởm chởm; 2 lượt: 72, 5,6
+        # giáp đen tương phản thấp: làm nét mạnh 1 lượt rồi dọn mạnh hơn (đo trên dáng đứng: nét 75 / khuôn 80, sạn 2,95 / 3,53,
+        # đoạn ngắn 4,9 / 6,8); dọn (36, 3) rồi làm nét 2 lượt: chấm tối trên giáp, đoạn ngắn 12,5
+        sharpen_passes=1,
         key_edges=True, keep_sat=True, dark_body=True, no_green=True, keep_shadow=True, ink_edges=True),
 }

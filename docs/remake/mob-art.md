@@ -219,6 +219,12 @@ chọn mới trong SPECS (đều tắt mặc định, con cũ dựng lại khớ
 - `sat_coloured=(×S, S tối thiểu, (sắc từ, sắc tới))`: nhân S chỉ điểm đã có màu trong khoảng sắc, không đụng viền (V < 0,35);
 - `full_key=(ô, …)`: ô lưới trận có vệt chém nửa trong suốt dùng key đầy đủ dù `key_edges`, rồi bỏ ám tím hồng (sắc
   270–335°): `key_tight` để vệt xám trắng Tàn Binh thành hồng cánh sen;
+- `clean=(T, lượt)`: dọn nét giữ nguyên hình, khung, hộp, chân, bóng (`mob_build.clean_lines`, chạy SAU bước làm nét):
+  tách bóng, `inner_specks` (chấm ≤ 8 điểm lệch trung vị 7×7 > 28 trong thân), `surface_blur` (trung bình nặng 1 − |ΔL| / T:
+  sạn, tóc loang thành mảng đậm → nhạt mượt, nét giữ), `smooth_alpha` (bóng hình bo ở 4×, hết răng cưa), `reink` (viền ngoài vẽ
+  lại theo màu thân phía trong, dày theo hướng sáng như `outline_lit`, liền một nét), `fringe_ink`; vùng vệt nửa trong suốt giữ
+  điểm cũ. Duel: (36, 3); Hắc Sơn (44, 4) sau làm nét (1,5, 80, 4) 1 lượt. Làm nét sau khi dọn thì sạn và chấm tối quay lại
+  (đoạn ngắn 12,5/1000);
 - `stripcut` lấy tâm bóng Codex = tâm dải tối dài nhất ở 8 hàng đáy (min/max điểm tối bị chùy Hắc Sơn kéo lệch).
 
 ### 3.1 Kiểm (màu, bóng, chỗ đứng, chân, chuyển động, trong game)

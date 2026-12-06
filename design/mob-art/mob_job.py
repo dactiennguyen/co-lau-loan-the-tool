@@ -669,7 +669,7 @@ def cmd_build(s, n, out):
                 probe.paste(probe.convert('RGB').filter(ImageFilter.UnsharpMask(*s['sharpen'])).convert('RGBA'))
                 probe.putalpha(a)
                 n_pass += 1
-            smooth = n_pass and B.grain(probe) > B.grain(ref) + 0.5
+            smooth = n_pass and not s.get('clean') and B.grain(probe) > B.grain(ref) + 0.5   # clean_lines làm mịn sau
             print(f'nét {name} {mine:.1f}, khuôn {theirs:.1f}' + (f' -> làm nét {n_pass} lượt' if n_pass else '')
                   + (' + mịn mảng phẳng' if smooth else ''))
             for f in fs if n_pass else []:
@@ -694,6 +694,12 @@ def cmd_build(s, n, out):
                             q = kp[xx, yy]
                             if q[3] and sum(abs(q[i] - shade[i]) for i in range(3)) <= 12:
                                 fp[xx, yy] = q
+    if s.get('clean'):
+        # dọn nét giữ nguyên hình (mob_build.clean_lines, người dùng 06/12: Hàn Quang tóc / kiếm răng cưa, Hắc Sơn sạn, cờ Lính
+        # không viền). SAU bước làm nét: làm nét sau khi dọn kéo sạn lên lại (Hắc Sơn 2 lượt (1, 60, 4): đoạn ngắn 12,5/1000,
+        # chấm tối trên giáp); làm nét trước rồi dọn: nét 75, sạn 2,95, đoạn ngắn 4,9
+        for f in [f[0] for f in frames] + [t[0] for t in wt]:
+            B.clean_lines(f, *s['clean'])
     gone = [B.despeck(f[0]) for f in frames + wt]
     if any(gone):
         print('xóa chấm tối lẻ:', gone)

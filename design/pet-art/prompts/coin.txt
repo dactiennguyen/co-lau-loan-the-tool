@@ -1,0 +1,11 @@
+Use the image generation tool in EDIT mode on fix_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas size, the flat magenta #FF00FF background and the position of everything.
+
+fix_in.png is a finished game art sheet of a pet ("Kim Thiem", the golden money toad) on a flat magenta #FF00FF background. Make ONE small change and keep everything else exactly as it is (same character, same poses, same sizes, same positions, same colours, same shading, same outline, same eyes, same cheeks, same red cord with its little coins, same warts, same belly, same toes; keep bubbles, letters, flies and tongue as they are):
+
+THE BIG COIN IN THE MOUTH: in every toad that has the big gold coin at its mouth, the toad now holds the coin BITTEN BY THE COIN'S TOP EDGE, so the coin HANGS DOWN from the mouth like a toad statue holding a coin:
+- move that coin down so that only its top rim is inside the mouth: the toad's lips (its smiling mouth line, the same dark line as now) close over the top edge of the coin, and the whole rest of the coin hangs below the mouth, in front of the chin and the chest, over the red cord;
+- the coin keeps EXACTLY its present size (do not make it bigger) and its gold colour, and is drawn as a PLAIN coin that reads at very small size: a THICK rim in the SAME very dark brown as the toad's own outline (NOT red, NOT orange) and as thick, a gold face of the same yellow gold as the toad's skin (NOT orange) shaded from darker orange-gold at the bottom to light gold at the top with one small soft highlight, and one clear dark square hole in the middle; NO characters or engravings on it; the square hole is fully visible below the lips;
+- where the coin was before, paint the toad's face (the same gold skin and the same smiling mouth line as the rest of the face).
+Toads whose mouth is wide open with the coin in the air (thrown up, spinning, falling) stay exactly as they are. A toad seen from the back stays exactly as it is.
+
+Flat magenta #FF00FF everywhere outside the figures, no shadow.

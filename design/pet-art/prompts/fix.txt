@@ -1,0 +1,9 @@
+Use the image generation tool in EDIT mode on fix_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+fix_in.png is a game sprite of a pet on a flat magenta #FF00FF background. Redraw THE SAME pet, same design, same colours, same pose, same size and same position, as a finished premium game sprite with MORE hand-drawn detail:
+- add thin, tapered, hand-inked inner lines in a dark shade of each colour: {detail_lines};
+- 3-tone cel shading (base, shadow, a soft deeper second shadow in the creases), crisp clean shapes, no noise, no dithering, no texture;
+- clear white gloss highlights on the eyes, the head and the belly;
+- {eye};
+- a HEAVY, very dark COLOURED outline (a very dark, fully saturated shade of the colour it borders, e.g. very dark green next to green, very dark red-brown next to gold or red; never grey, never black), about as heavy as the outline of the original game pets, a little thinner on the lit top-left and heavier on the back and underside; inner lines in the same dark coloured shade, thinner and tapered; no broken or sketchy edges;
+- keep the flat magenta #FF00FF background, no shadow, nothing else.

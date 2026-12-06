@@ -12037,42 +12037,46 @@ hp = 3868
 attack = 1178
 defense = 72
 
+# Hình riêng (design/mob-art/ai/duel.py 'linh_thien_mon', tấm 102150 / đi 102158), duyệt 06/12.
 [[mob]]
 id = 306
 name = "Lính Thiên Môn"
 level = 158
 element = 4
-sprite = 100660
+sprite = 102150
 hp = 4061
 attack = 1302
 defense = 76
 
+# Hình riêng (design/mob-art/ai/duel.py 'han_quang', tấm 102160 / đi 102168), duyệt 06/12.
 [[mob]]
 id = 307
 name = "Thiên Tướng Hàn Quang"
 level = 159
 element = 4
-sprite = 101060
+sprite = 102160
 hp = 4096
 attack = 1338
 defense = 76
 
+# Hình riêng (design/mob-art/ai/duel.py 'tan_binh', tấm 102170 / đi 102178), duyệt 06/12.
 [[mob]]
 id = 308
 name = "Tàn Binh Vệ Xích"
 level = 181
 element = 2
-sprite = 100660
+sprite = 102170
 hp = 4351
 attack = 1502
 defense = 82
 
+# Hình riêng (design/mob-art/ai/duel.py 'hac_son', tấm 102180 / đi 102188), duyệt 06/12.
 [[mob]]
 id = 309
 name = "Phó Tướng Hắc Sơn"
 level = 182
 element = 2
-sprite = 101060
+sprite = 102180
 hp = 4387
 attack = 1542
 defense = 82
@@ -14020,6 +14024,16 @@ name = "Cánh Quỷ cấp 3"
 equip = { slot = "wing", level = 101, graphic = 130100, durability = 300, hammers = 5 }
 
 [[item]]
+id = 735
+name = "Cánh Thanh Long"
+equip = { slot = "wing", level = 101, graphic = 130300, durability = 300, hammers = 5 }
+
+[[item]]
+id = 734
+name = "Cánh Phượng Hoàng"
+equip = { slot = "wing", level = 101, graphic = 130200, durability = 300, hammers = 5 }
+
+[[item]]
 id = 399
 name = "Huyết Châu"
 
@@ -14067,6 +14081,11 @@ equip = { slot = "pet", level = 1, pet = 9300, attack_pct = 2, pierce = 1, fixed
 id = 425
 name = "Thú cưng Dơi nhỏ"
 equip = { slot = "pet", level = 1, pet = 9301, crit = 2, block = 1, fixed = true, durability = 0 }
+
+[[item]]
+id = 733
+name = "Thú cưng Kim Thiềm"
+equip = { slot = "pet", level = 1, pet = 9312, hp_pct = 3, defense_pct = 2, block = 1, fixed = true, durability = 0 }
 
 [[item]]
 id = 427
@@ -14157,6 +14176,7 @@ stack = 999
 [[item]]
 id = 627
 name = "Thú cưng Linh Điểu"
+equip = { slot = "pet", level = 1, pet = 9310, attack_pct = 2, hp_pct = 2, exp_pct = 3, fixed = true, durability = 0 }
 
 [[item]]
 id = 628
@@ -14169,6 +14189,7 @@ name = "Thú cưng Phượng Hoàng"
 [[item]]
 id = 630
 name = "Thú cưng Thần Long"
+equip = { slot = "pet", level = 1, pet = 9311, attack_pct = 3, hp_pct = 2, pierce = 2, fixed = true, durability = 0 }
 
 [[item]]
 id = 631

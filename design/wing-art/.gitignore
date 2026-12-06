@@ -1,0 +1,7 @@
+ai/*/run_*/
+ai/*/cand_*/
+ai/check/
+ai/base/
+ai/mirror*/
+__pycache__/
+ai/icons/run_*/

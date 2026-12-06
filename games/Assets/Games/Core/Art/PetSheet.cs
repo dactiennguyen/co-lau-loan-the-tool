@@ -7,7 +7,10 @@ namespace Games.Core.Art
     {
         public readonly int X, Y, Width, Height, AnchorX, AnchorY, HoldMin, HoldMax;
 
-        public PetFrame(int x, int y, int width, int height, int anchorX, int anchorY, int holdMin = -1, int holdMax = -1)
+        // Remake-only: frame drawn this many pet units higher (docs/app/character-sprites.md#thú-cưng-tệp).
+        public readonly int Lift;
+
+        public PetFrame(int x, int y, int width, int height, int anchorX, int anchorY, int holdMin = -1, int holdMax = -1, int lift = 0)
         {
             X = x;
             Y = y;
@@ -17,6 +20,7 @@ namespace Games.Core.Art
             AnchorY = anchorY;
             HoldMin = holdMin;
             HoldMax = holdMax;
+            Lift = lift;
         }
     }
 
@@ -42,6 +46,7 @@ namespace Games.Core.Art
         public readonly List<PetState> States = new List<PetState>();
         public readonly List<int> Variants = new List<int>(), Emotes = new List<int>();
         public int BaseIndex = -1, SleepIndex = -1, MoveIndex = -1, JumpIndex = -1, FlyIndex = -1, HangIndex = -1;
+        public bool Lifts;
 
         public bool Flies => Type == PetSpec.Sheet.FlyType;
 
@@ -87,7 +92,9 @@ namespace Games.Core.Art
                     if (list[i] is Dictionary<string, object> f)
                     {
                         (int lo, int hi) = Pair(f, "hold", PetSpec.Sheet.NoValue, PetSpec.Sheet.NoValue);
-                        sheet.Frames[i] = new PetFrame(Json.Int(f, "x"), Json.Int(f, "y"), Json.Int(f, "w"), Json.Int(f, "h"), Json.Int(f, "ax"), Json.Int(f, "ay"), lo, hi);
+                        int lift = Json.Int(f, "lift", 0);
+                        sheet.Frames[i] = new PetFrame(Json.Int(f, "x"), Json.Int(f, "y"), Json.Int(f, "w"), Json.Int(f, "h"), Json.Int(f, "ax"), Json.Int(f, "ay"), lo, hi, lift);
+                        sheet.Lifts |= lift != 0;
                     }
             }
             if (root.TryGetValue("states", out object states) && states is Dictionary<string, object> map)

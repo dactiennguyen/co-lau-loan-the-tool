@@ -1,0 +1,8 @@
+Use the image generation tool in EDIT mode on fix_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+fix_in.png is a game sprite of a pet on a flat magenta #FF00FF background. Redraw THE SAME pet, same design, same colours, same pose, same size and same position, cleaner and smoother, like a polished hand-painted game sprite:
+- every colour shades smoothly and softly from DARK to LIGHT across the shape with strong contrast, like hand painted game art: the lower half and the shadow side a deep, rich, dark saturated tone (for gold: deep amber-orange going to warm brown at the very bottom), the top bright; never one flat light colour; one big soft white gloss on the top-left of the head and back; a soft light rim along the bottom edge;
+- remove all texture, warts, spots, dots, speckles and grain; keep only big simple shapes; the few soft bumps are shading only, never outlined;
+- ONE clean, smooth, continuous {line} outline of even weight, a dark saturated shade of the colour it borders (never grey, never black), with a perfectly smooth silhouette: no bumps, no notches;
+- {eye};
+- keep the flat magenta #FF00FF background, no shadow, nothing else.

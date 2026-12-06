@@ -568,6 +568,56 @@
    "measured": false
   },
   {
+   "id": 164,
+   "name": "Lính Gác Doanh",
+   "sheet": 110110,
+   "portrait": 110111,
+   "text": "Rời doanh trại?",
+   "options": [
+    "Rời doanh trại",
+    "Đóng"
+   ],
+   "measured": true
+  },
+  {
+   "id": 165,
+   "name": "Quân Sư Trại",
+   "sheet": 110120,
+   "portrait": 110121,
+   "text": "Thống lĩnh trở lên mới được khởi binh. Chọn loại lượt:",
+   "options": [
+    "Tiễu phỉ",
+    "Phỉ tướng",
+    "Đóng"
+   ],
+   "measured": true
+  },
+  {
+   "id": 166,
+   "name": "Tiên Phong Trại",
+   "sheet": 110090,
+   "portrait": 110091,
+   "text": "Sứ quân đang có lượt đánh phỉ thì vào ải ở đây.",
+   "options": [
+    "Vào ải",
+    "Đóng"
+   ],
+   "measured": true
+  },
+  {
+   "id": 167,
+   "name": "Hậu Cần Trại",
+   "sheet": 110350,
+   "portrait": 110351,
+   "text": "Binh pháp và Quân nhu của sứ quân.",
+   "options": [
+    "Binh pháp",
+    "Quân nhu",
+    "Đóng"
+   ],
+   "measured": true
+  },
+  {
    "id": 168,
    "name": "Lôi Đài Quan",
    "sheet": 110360,
@@ -579,7 +629,8 @@
     "Điểm của tôi",
     "Bảng xếp hạng",
     "Danh sách trận đấu",
-    "Luật và Thưởng"
+    "Luật và Thưởng",
+    "Đóng"
    ],
    "measured": true
   },

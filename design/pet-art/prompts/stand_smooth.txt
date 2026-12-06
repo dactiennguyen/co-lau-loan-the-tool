@@ -1,0 +1,14 @@
+Use the image generation tool in EDIT mode on stand_in.png (in the current directory) and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+stand_in.png is one sprite of a companion pet (a glossy slime) from a 2D chibi mobile game, hand drawn by the game's artist, on a flat magenta #FF00FF background. KEEP THE RENDERING OF THIS SPRITE EXACTLY and only replace the subject:
+- the same smooth glossy painting: every colour shades smoothly and softly from dark to light across the shape (deep and dark at the bottom and on the shadow side, bright at the top), like a polished toy; one big soft white gloss highlight on the top-left of the head/back and a soft light rim along the bottom edge, exactly like stand_in.png;
+- the same outline: ONE clean, smooth, continuous {line} outline of even weight all around the silhouette, a dark saturated shade of the colour it borders (never grey, never black), with a perfectly smooth silhouette: no bumps, no notches, no jitter;
+- big simple shapes: the silhouette is one round smooth blob like the slime; almost no inner lines (only the eyes, the mouth, the coin rim and two tiny toe lines);
+- NO texture, NO warts drawn as circles, NO spots, NO dots, NO speckles, NO grain, NO noise, NO hatching, NO small details;
+- {eye};
+- the same silhouette size, pose, position and facing (RIGHT); {pose}
+- no shadow, flat magenta #FF00FF everywhere outside the pet.
+
+THE NEW PET: {desc}
+
+It must look hand painted by the same artist as stand_in.png: clean, smooth, cute and glossy, readable at small size.

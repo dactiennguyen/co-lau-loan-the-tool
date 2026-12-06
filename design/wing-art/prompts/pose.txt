@@ -1,0 +1,11 @@
+Use the image generation tool in EDIT mode on pose_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+pose_in.png has two drawings on a flat magenta #FF00FF background, from a 2D chibi mobile RPG:
+- LEFT: the finished back wing "{name}" ({desc}). This is the design. Keep the left half exactly as it is.
+- RIGHT: an old bat wing ("{base_name}") used ONLY as a pose placeholder. It shows the same back wing LIFTED: the root (with the small horn) at the left-middle, the wing swept steeply up so its tip reaches the top-right corner, the lower edge falling to the bottom-left.
+
+Replace the RIGHT bat wing with the SAME wing as on the LEFT (same spines, same cloud-scroll curls, same jade fins, same gold scale plates, same ivory horn, same colours and the same amount of detail), redrawn in the lifted pose of the placeholder: the same area, the same root point, tip at the top-right. Do NOT draw a bat wing: no finger bones with stretched skin, no pointed bat tips.
+
+RENDERING: identical to the LEFT drawing: one clean, smooth, even coloured outline, {line}; clean flat vector-like shapes, 3 or 4 tones per colour with smooth soft gradients, crisp anti-aliased edges. NO grain, NO noise, NO texture, NO painterly strokes, NO glow, NO sparkles, NO black lines, NO shadow.
+
+Flat magenta #FF00FF everywhere else; the right wing stays inside the right half with a margin; keep the exact canvas size.

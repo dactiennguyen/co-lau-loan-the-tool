@@ -1,0 +1,7 @@
+ai/*/check/
+ai/*/run_*/
+ai/mirror*/
+__pycache__/
+# Kim Thiềm: lượt Codex trung gian của bản xu treo (bản duyệt 06/12 dựng từ ai/kim_thiem/simple/), chỉ để lại trên máy
+ai/kim_thiem/coin/
+ai/*/check_coin/

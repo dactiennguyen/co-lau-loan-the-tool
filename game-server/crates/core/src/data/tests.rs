@@ -481,7 +481,7 @@ fn items_are_the_original_games() {
         wrong.len(),
         wrong.join("\n")
     );
-    assert_eq!(checked, 322);
+    assert_eq!(checked, 325); // + 733 Thú cưng Kim Thiềm (design/pet-art), 734/735 Cánh Phượng Hoàng / Thanh Long (design/wing-art)
 }
 
 #[test]

@@ -358,6 +358,11 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
   Chồn cường lực 10–19, Dơi thân pháp 10–16); thú trên Chợ trời CT1 đều phẩm chất Thường. ❓ Slime 3% / 2% so với Dơi, Chồn
   2% / 1%: mỗi loài một mức hay bốc ngẫu nhiên (một Slime open beta 21–24/11 ghi 2% + 1%).
 - Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long (627–630) có `graphic` −1 trong bảng của game: chưa có hình, chưa mặc được.
+  Bản làm lại vẽ hình mới (05/12, [pet-art.md](../../../docs/remake/pet-art.md)): Linh Điểu 627 → 9310, Thần Long 630 → 9311,
+  thêm món mới 733 Kim Thiềm → 9312 (không có trong game gốc). Chỉ số project đặt, người dùng duyệt 05/12 (mỗi con một kiểu,
+  ba dòng, nhỉnh hơn thú gốc một chút): Linh Điểu 2% sức tấn công + 2% sinh lực + 3% kinh nghiệm, Thần Long 3% sức tấn công +
+  2% sinh lực + 2% xuyên giáp, Kim Thiềm 3% sinh lực + 2% phòng thủ + 1% cản đòn; mô tả món ghi đúng ba dòng. Thần Ưng, Phượng Hoàng
+  vẫn chưa có hình.
 - Thú lên +N bằng **Khai Linh** ở Pháp sư → Chế tạo → Linh thú, không ở cửa sổ Nâng cấp: mỗi lần 1 Khai Linh Đan, +1, thêm 3%
   (thú Thường) một chỉ số ngẫu nhiên, tối đa +8; Tẩy Linh về +0 ([Linh thú](smith.md#linh-thú)). Thợ Rèn (Nâng cấp, Tách đá,
   Chuyển hoá) không nhận thú ("Vật phẩm không phù hợp"). Chợ trời xếp vào "Vật Phẩm Khác".

@@ -1,0 +1,14 @@
+Use the image generation tool in EDIT mode on stand_in.png (in the current directory) and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+stand_in.png is one sprite of a companion pet from a 2D chibi mobile game, hand drawn by the game's artist, on a flat magenta #FF00FF background. KEEP THE RENDERING OF THIS SPRITE EXACTLY and only replace the subject:
+- the same outline: one clean continuous outline coloured as a dark shade of the body colour (like the very dark maroon (almost black) line of stand_in.png), THINNER on the lit top-left and thicker on the bottom-right, like hand inking; no broken, sketchy or doubled lines;
+- the same amount of INNER LINE DETAIL as stand_in.png or more: thin, tapered, hand-inked inner lines in a dark shade of each colour (look at the wing membrane ribs, the inner ear lines, the fur tuft strokes and the belly patch edge of stand_in.png and draw the same kind of lines on the new pet: feather edges on the wings (coverts, secondaries, long primaries), small scale-feather arcs on the breast, quill lines on the crest and the tail plumes, the eye spots on the tail tips);
+- the same 3-tone cel shading: each colour has a base tone, a shadow tone and a soft second, deeper shadow in the creases; crisp shapes, no airbrush, no noise, no texture, no dithering;
+- clear white gloss highlights on the eyes, the top of the head and the round belly, like stand_in.png;
+- the same simple round eyes as the bat in stand_in.png: a dark round iris with ONE white catchlight, no sparkles;
+- the same silhouette size, pose, position and facing (RIGHT); the wings exactly where the bat's wings are, with the same span and the same angle, the body as big as the bat's body and in the same place, the tail plumes hanging below the body inside the wing span;
+- no shadow, flat magenta #FF00FF everywhere outside the pet.
+
+THE NEW PET: Linh Dieu, a small round chibi SPIRIT bird, a tiny phoenix-like "linh" bird (not a sparrow, not an owl). Colours: warm crimson-red plumage with GOLD accents and a small TEAL accent; a cream-gold face and breast with a pattern of small scale-like feathers on the breast; a head crest of three curved plumes with gold tips; layered wings with visible covert feathers, secondaries and long primaries with gold edges; a long ornate tail of three flowing plumes curling down behind and below the body, each ending in a teal-and-gold eye spot; a small gold beak and short gold legs; pink cheeks.
+
+It must look like a premium, appealing collectible pet drawn by the same artist as stand_in.png: rich but clean, every detail readable at small size.

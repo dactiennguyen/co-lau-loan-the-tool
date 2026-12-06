@@ -535,6 +535,7 @@ JSON, đọc bằng `z.sqr` (cho `LinkedHashMap`, nên thứ tự trạng thái 
 | `idle.gap` | khoảng nghỉ giữa các lần đổi idle, tick | 75…200 |
 | `idle.sleepAfter` | số tick idle trước khi được ngủ | 500 |
 | `frames[i]` | `x, y, w, h, ax, ay` (đơn vị ×1), `hold` riêng của khung | hold −1 |
+| `frames[i].lift` | **Chỉ bản làm lại** (game gốc không có, `sqaa` không đọc): vẽ khung này cao hơn `lift` đơn vị (×1, như `ax, ay`, nhân `PetSpec.UnitsPerPetPixel`), cả bản đồ lẫn trận; cộng với nhún bay của thú đi; theo từng khung, không nội suy thêm. Dùng cho thú nhảy theo vòng cung (cóc) | 0 |
 | `states.<tên>.group` | idle 0, move 1, emote 2 | |
 | `role` | base 1, variant 2, sleep 3 | 0 |
 | `weight` | trọng số chọn variant/ngủ | 1,0 |
@@ -629,7 +630,7 @@ Thú đi **bám mặt đất**: gặp hố không có ô đứng được thì y
 
 #### Vẽ (`z.sqa.a(sql, …)` 0x206fcdc → `z.sqg.a` 0x2096fb4)
 
-- Vị trí = (x, y) của `sqi` + độ lệch camera + nội suy `sqsq`. Không vẽ khi ngoài màn quá 200. Thú đi ở động tác 3: y − `sqi.b(sqd.c())` = y − (bước lẻ ? `sqi.d` : 0) (0x2071630, đo: bước 1 → −2); thú bay không có.
+- Vị trí = (x, y) của `sqi` + độ lệch camera + nội suy `sqsq`. Không vẽ khi ngoài màn quá 200. Thú đi ở động tác 3: y − `sqi.b(sqd.c())` = y − (bước lẻ ? `sqi.d` : 0) (0x2071630, đo: bước 1 → −2); thú bay không có. Unity trừ thêm `lift` của khung đang vẽ (`Pet.DrawLift` = nhún + `FrameLift`, chỉ bản làm lại; ba thú gốc không có `lift` nên vẽ như cũ).
 - **Nội suy** (`sqsq` + `sqsp`, cùng cách `sqlp.ad` làm cho nhân vật): mỗi tick `sqlp.a(t)` (0x123483c) gọi `sqa.a(t)` → `sqsq.a(x, y, t)` (0x19305d0) ghi vị trí **trước** khi đi. Lúc vẽ, nếu `t` đã ghi = `sqfr.c` (tick hiện tại) thì lệch = `sqsp.a(cũ, mới, sqfr.b, 96)` (0x1932934): `d = cũ − mới`; `d = 0` hoặc `|d| > 96` (`sqsp.a()` = 96) → 0; không thì `(int) rint((1 − kẹp01(α)) × d)`, nhân bằng float, `rint` làm tròn về số chẵn (−4,5 → −4). `α` = `sqfr.b` = phần dư bộ đếm / 0,04 (`sqes` 0xbdbbe0: tối đa 2 tick mỗi khung). Xuất hiện lại (`sqa.a`) đặt `sqsq.c` = −1 nên tick đó không nội suy.
 - Hộp khung: trái-trên = (x − ax, y − ay), cỡ (w, h) **đơn vị `.pet` ×1 = đơn vị client** (`sqh.c = w_ảnh / tầng × sqae.c`, `sqae.c` = rộng ảnh / rộng tầng = 1 với ảnh ×2 đúng khổ). Tỉ lệ thú = 1.
 - Quay trái (`sqi.d()`) → vẽ cùng hộp, ảnh lật ngang (cờ `TRANS_MIRROR` 2), không lật quanh điểm neo. Ảnh gốc nhìn sang phải.
@@ -637,7 +638,7 @@ Thú đi **bám mặt đất**: gặp hố không có ô đứng được thì y
 **Unity:** `PetSheet` (Core/Art), `PetRandom`, `PetGround`, `PetFollow`, `PetAnimator`, `PetSmoothing`, `Pet` (Core/Pet), `PetView` (Runtime/UI/Screens/World).
 - Thú của mình chạy **cùng tick với nhân vật**: `PlatformBody.AfterStep` (gọi sau mỗi bước 40 ms) → `MapPlayerLayer.HeroStepped`, nên mỗi tick thú thấy đúng chân của tick đó; vẽ với `α = PlatformBody.Alpha` (phần dư / 0,04), như `sqfr.b`. Thú người khác chạy theo `GameTicker` (tối đa `MapViewSpec.PetCatchUpTicks` tick mỗi khung), `α` = phần lẻ của thời gian / 0,04.
 - Cờ cánh của chủ = `CharacterRecord.wing ≠ 0`.
-- Hằng: `PetSpec`. Test: `PetTests` (vector chạy từ code native, cả chủ có cánh qua hố; nội suy; y vẽ đơn điệu khi nhảy ở 60 khung/giây), `PetSleepTests` (nghỉ, đậu, ngủ, thức của ba thú, cả trong trận; đích đậu và tốc độ lượn), `MapPlayersTests`.
+- Hằng: `PetSpec`. Test: `PetLiftTests` (`lift`: đọc, mặc định 0, y vẽ trên bản đồ và trong trận, ba thú gốc không đổi), `PetTests` (vector chạy từ code native, cả chủ có cánh qua hố; nội suy; y vẽ đơn điệu khi nhảy ở 60 khung/giây), `PetSleepTests` (nghỉ, đậu, ngủ, thức của ba thú, cả trong trận; đích đậu và tốc độ lượn), `MapPlayersTests`.
 
 <a id="thú-cưng-giật"></a>
 

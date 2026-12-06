@@ -28,7 +28,9 @@ namespace Games.Core.Pet
         public int DrawX(float alpha) => _smoothing.X(Follow.X, alpha, _tick);
         public int DrawY(float alpha) => _smoothing.Y(Follow.Y, alpha, _tick) - DrawLift;
 
-        public int DrawLift => !Sheet.Flies && Follow.Motion == PetSpec.Motion.Fly && (Animator.Step & 1) != 0 ? Follow.Bob : 0;
+        public int DrawLift => (!Sheet.Flies && Follow.Motion == PetSpec.Motion.Fly && (Animator.Step & 1) != 0 ? Follow.Bob : 0) + FrameLift;
+
+        public int FrameLift => Sheet.Lifts ? (int)System.Math.Round(Sheet.Frames[Animator.Frame].Lift * PetSpec.UnitsPerPetPixel) : 0;
 
         public void Tick(PetOwner owner, MapLayout map)
         {

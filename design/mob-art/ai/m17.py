@@ -55,8 +55,7 @@ SPECS = {
         # cầm thấp), màu phe đỏ thẫm–đen như Phó Tướng Hắc Sơn và tàn quân.
         n=102140, base=191050, name='Vệ Xích Hóa Ma', prompt_name='Ve Xich Hoa Ma (Ve Xich the Demon-Corrupted Warlord)',
         # 06/12 bản 3: dải mẫu (cmd strip), quái mới hẳn, không sửa đè 101050; nét ít, giáp bản to (người dùng: "nhìn AI" =
-        # sợi tóc, nếp nhăn, nét vụn, vảy dày, giáp rối). Bản 1–2 (sửa đè khuôn, giáp vảy) bị loại, chỉ giữ ở máy
-        # (ve_xich/superseded_v2/), không đưa lên repo
+        # sợi tóc, nếp nhăn, nét vụn, vảy dày, giáp rối). Bản 1–2 (sửa đè khuôn, giáp vảy) bị loại, đã xoá (06/12)
         refs=(100750, 100660, 100720), h=236, tall='about 1.3 times as tall as the references (he is a big boss)',
         desc='"Ve Xich Hoa Ma", a fallen rebel general who stole a heavenly seal and turned into a demon warlord. A young man '
              'with big spiky BRIGHT RED hair swept up into a tall high ponytail, a small violet crystal hair pin, two short '

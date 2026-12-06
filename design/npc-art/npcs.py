@@ -3,7 +3,7 @@
 Cốt truyện: Vệ Xích thua ở Cổ Phong, chạy lên Thiên Môn, cướp Thiên Ấn rồi trốn vào sương núi Mẫu Sơn, tàn quân đóng trại ở đó.
 Ba phe nhìn là nhận ra: Thiên Môn trắng-vàng-ngọc bích, phe Vệ Xích đỏ thẫm-đen, dân Mẫu Sơn chàm có thêu.
 
-Bản 1 (ai/rejected_v1/) bị người dùng bỏ 06/12: mỗi NPC là Codex sửa một NPC gốc nên mặt, dáng thừa hưởng nhân vật cũ
+Bản 1 bị người dùng bỏ 06/12 (đã xoá): mỗi NPC là Codex sửa một NPC gốc nên mặt, dáng thừa hưởng nhân vật cũ
 (Bạch Vân giống ông lão 110320, Hàn Quang mặt Lê Viễn), nét nhìn AI (râu tóc nhiều sợi, nếp nhăn, giáp vảy, nét vụn).
 
 Bản 2: mỗi NPC là NHÂN VẬT MỚI (mặt, tóc, dáng, áo, đồ cầm riêng). NPC gốc chỉ là mẫu nét vẽ: ảnh vào là dải 3 NPC gốc khác vai

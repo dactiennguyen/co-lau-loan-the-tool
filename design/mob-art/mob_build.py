@@ -20,7 +20,7 @@ import struct
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -647,6 +647,192 @@ def fill_holes(im, max_px, big=0):
                     left.discard(p)
                 filled += len(ring)
     return filled
+
+
+def _luma(p):
+    return (p[0] * 299 + p[1] * 587 + p[2] * 114) // 1000
+
+
+def surface_blur(im, r=2, T=36, it=3):
+    """Làm mịn giữ nét: mỗi điểm đặc = trung bình các điểm đặc trong (2r+1)² nặng 1 − |ΔL| / T (lệch sáng ≥ T không tính).
+    Sạn / đốm Codex (râu lấm tấm Hắc Sơn, tóc loang Hàn Quang) tan thành mảng đậm → nhạt mượt; nét (lệch > T) giữ."""
+    W, H = im.size
+    for _ in range(it):
+        src = im.copy().load()
+        px = im.load()
+        for y in range(H):
+            for x in range(W):
+                p = src[x, y]
+                if p[3] < 250:
+                    continue
+                L = _luma(p)
+                sr = sg = sb = sw = 0.0
+                for yy in range(max(0, y - r), min(H, y + r + 1)):
+                    for xx in range(max(0, x - r), min(W, x + r + 1)):
+                        q = src[xx, yy]
+                        if q[3] < 250:
+                            continue
+                        w = 1 - abs(_luma(q) - L) / T
+                        if w > 0:
+                            sr += q[0] * w
+                            sg += q[1] * w
+                            sb += q[2] * w
+                            sw += w
+                px[x, y] = (round(sr / sw), round(sg / sw), round(sb / sw), p[3])
+    return im
+
+
+def smooth_alpha(im, k=4, blur=2.5):
+    """Bo viền ngoài: alpha phóng k lần, mờ, cắt 128, thu về (khử răng cưa) -> bóng hình không gợn. Điểm mới hiện ra lấy màu
+    điểm đặc tối nhất kề bên (màu viền)."""
+    W, H = im.size
+    a = im.getchannel('A')
+    na = a.resize((W * k, H * k), Image.BICUBIC).filter(ImageFilter.GaussianBlur(blur)).point(
+        lambda v: 255 if v >= 128 else 0).resize((W, H), Image.BOX)
+    px, ap, nap = im.load(), a.load(), na.load()
+    need = [(x, y) for y in range(H) for x in range(W) if nap[x, y] and ap[x, y] < 128]
+    for _ in range(4):
+        left = []
+        for x, y in need:
+            best = None
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+                xx, yy = x + dx, y + dy
+                if 0 <= xx < W and 0 <= yy < H and px[xx, yy][3] >= 128 and (best is None or max(px[xx, yy][:3]) < max(best[:3])):
+                    best = px[xx, yy]
+            if best is None:
+                left.append((x, y))
+            else:
+                px[x, y] = best[:3] + (255,)
+        need = left
+    im.putalpha(na)
+    return im
+
+
+def reink(im, thin=1.5, thick=3.0, k=0.5, vmin=0.2, vmax=0.45, smin=0.6, light=(-0.7071, -0.7071)):
+    """Vẽ lại viền ngoài liền một nét: dải viền dày theo hướng sáng như outline_lit (trước/trên thin, lưng/bụng thick), màu =
+    trung vị màu thân trong 4 px phía trong, tối đi (V × k trong vmin..vmax, S ≥ smin), rồi trung bình 3×3 dọc dải. Viền cũ lấy
+    màu chính điểm đó nên đứt quãng chỗ điểm sáng (lưỡi kiếm, tóc Hàn Quang); viền mới đổi màu êm theo màu thân như gốc."""
+    W, H = im.size
+    R = int(math.ceil(thick))
+    a = im.load()
+    offs = sorted(((dx, dy) for dy in range(-R, R + 1) for dx in range(-R, R + 1) if (dx or dy) and dx * dx + dy * dy <= (R + .5) ** 2),
+                  key=lambda o: o[0] * o[0] + o[1] * o[1])
+    ring = set()
+    for y in range(H):
+        for x in range(W):
+            if a[x, y][3] < 100:
+                continue
+            best, sx, sy = None, 0.0, 0.0
+            for dx, dy in offs:
+                d2 = dx * dx + dy * dy
+                if best is not None and d2 > best + 1:
+                    break
+                xx, yy = x + dx, y + dy
+                if xx < 0 or yy < 0 or xx >= W or yy >= H or a[xx, yy][3] < 100:
+                    if best is None:
+                        best = d2
+                    sx += dx / math.sqrt(d2)
+                    sy += dy / math.sqrt(d2)
+            if best is None:
+                continue
+            dot = (sx * light[0] + sy * light[1]) / (math.hypot(sx, sy) or 1.0)
+            if math.sqrt(best) <= thin + (thick - thin) * (1 - dot) / 2 + 1e-6:
+                ring.add((x, y))
+    src = im.copy().load()
+    ink = {}
+    for (x, y) in ring:
+        cs = [src[xx, yy] for yy in range(max(0, y - 4), min(H, y + 5)) for xx in range(max(0, x - 4), min(W, x + 5))
+              if (xx - x) ** 2 + (yy - y) ** 2 <= 20 and (xx, yy) not in ring and src[xx, yy][3] >= 250] or [src[x, y]]
+        c = tuple(sorted(q[i] for q in cs)[len(cs) // 2] for i in range(3))
+        h, s, v = colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255)
+        r, g, b = colorsys.hsv_to_rgb(h, min(1.0, max(s * 1.25, smin if s > 0.08 else s * 2)), min(vmax, max(vmin, v * k)))
+        ink[(x, y)] = (r * 255, g * 255, b * 255)
+    for (x, y) in ink:
+        ns = [ink[(x + dx, y + dy)] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (x + dx, y + dy) in ink]
+        a[x, y] = tuple(round(sum(q[i] for q in ns) / len(ns)) for i in range(3)) + (src[x, y][3],)
+    return im
+
+
+def inner_specks(im, max_px=8, dl=28):
+    """Chấm nhỏ khác hẳn xung quanh nằm trong thân (Codex rắc chấm đen lên quần giáp Hắc Sơn): mảng ≤ max_px điểm, sáng lệch
+    trung vị 7×7 quá dl, không chạm nền -> lấy màu trung vị. Nét dài (mắt, viền trong) lớn hơn max_px nên giữ."""
+    W, H = im.size
+    px = im.load()
+    med = im.filter(ImageFilter.MedianFilter(7)).load()
+    odd = set()
+    for y in range(H):
+        for x in range(W):
+            p = px[x, y]
+            if p[3] >= 250 and abs(_luma(p) - _luma(med[x, y])) > dl:
+                odd.add((x, y))
+    seen, n = set(), 0
+    for s0 in odd:
+        if s0 in seen:
+            continue
+        comp, stack, edge = [], [s0], False
+        seen.add(s0)
+        while stack:
+            x, y = stack.pop()
+            comp.append((x, y))
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+                q = (x + dx, y + dy)
+                if not (0 <= q[0] < W and 0 <= q[1] < H) or px[q][3] < 250:
+                    edge = True
+                elif q in odd and q not in seen:
+                    seen.add(q)
+                    stack.append(q)
+        if len(comp) <= max_px and not edge:
+            for q in comp:
+                px[q] = med[q][:3] + (px[q][3],)
+            n += 1
+    return n
+
+
+def clean_lines(im, T=36, it=3):
+    """Dọn nét giữ nguyên hình (người dùng 06/12: AI = viền gợn, sạn, mờ; vẽ tay = viền liền, mảng đậm → nhạt mượt): tách bóng
+    (màu đáy khung ±12), `inner_specks`, `surface_blur`, `smooth_alpha`, `reink`, `fringe_ink`, ghép lại. Vùng nửa trong suốt (vệt chém, vệt
+    lao: alpha 20–235, nới 3 px) giữ nguyên điểm cũ. Khung, hộp, chân, bóng không dời."""
+    W, H = im.size
+    # lỗ nửa trong suốt trong thân (vệt tốc độ Codex trên quần Hắc Sơn: alpha 191–239, trên nền game thành chấm sáng): đóng
+    # alpha 5×5; điểm đóng lại đặc hẳn (≥ 250) -> alpha 255, màu trung vị 5×5. Vệt chém không có đặc bao quanh nên giữ
+    a = im.getchannel('A')
+    closed = a.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)).load()
+    ap, px = a.load(), im.load()
+    med = im.filter(ImageFilter.MedianFilter(5)).load()
+    for y in range(H):
+        for x in range(W):
+            if 60 <= ap[x, y] < 250 and closed[x, y] >= 250:    # khe trong suốt thật (alpha 0, giữa hai chân) giữ
+                px[x, y] = med[x, y][:3] + (255,)
+    orig = im.copy()
+    sc = base_feet_colour(im)
+    sh = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    fig = im.copy()
+    if sc:
+        px, sp, fp = im.load(), sh.load(), fig.load()
+        for y in range(int(H * 0.6), H):
+            for x in range(W):
+                p = px[x, y]
+                if p[3] and sum(abs(p[i] - sc[i]) for i in range(3)) <= 12:
+                    sp[x, y] = p
+                    fp[x, y] = (0, 0, 0, 0)
+    inner_specks(fig)
+    surface_blur(fig, T=T, it=it)
+    smooth_alpha(fig)
+    reink(fig)
+    fringe_ink(fig)
+    sh.alpha_composite(fig)
+    # lỗ mới trong thân: điểm màu bóng ở chân / quần tối được tách sang lớp bóng, smooth_alpha khoét mép quanh chỗ đó thành
+    # alpha 191–239 (chấm sáng trên quần Hắc Sơn) -> dưới cùng là điểm cũ ở phần thân cách nền ≥ 2 px (bo viền ngoài vẫn có hiệu lực)
+    core = orig.getchannel('A').point(lambda v: 255 if v >= 250 else 0).filter(ImageFilter.MinFilter(5))
+    under = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    under.paste(orig, (0, 0), core)
+    under.alpha_composite(sh)
+    sh = under
+    soft = orig.getchannel('A').point(lambda v: 255 if 20 < v < 235 else 0)
+    soft = soft.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(7))   # bỏ mép AA 1 px, nới vùng vệt 3 px
+    sh.paste(orig, (0, 0), soft)
+    im.paste(sh)
+    return im
 
 
 def despeck(im, max_px=40, vmax=0.35):
