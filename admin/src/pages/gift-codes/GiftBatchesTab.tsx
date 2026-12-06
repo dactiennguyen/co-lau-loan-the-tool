@@ -22,6 +22,7 @@ import {
 import { DownloadOutlined, EyeOutlined, PauseCircleOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useItemNames } from '@/components/config/ItemSelect'
+import { Guarded } from '@/components/Guarded'
 import { AdminWorldService } from '@/services/adminWorld.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
@@ -332,23 +333,31 @@ export function GiftBatchesTab() {
       width: 130,
       render: (_, b) => (
         <Space size={4}>
-          <Button size="small" icon={<EyeOutlined />} aria-label={`Xem mã của lô ${b.name}`} title="Xem mã" onClick={() => setViewing(b)} />
-          <Button
-            size="small"
-            icon={<DownloadOutlined />}
-            aria-label={`Tải mã chưa dùng của lô ${b.name}`}
-            title="Tải mã chưa dùng (.txt)"
-            loading={busy === b.id}
-            onClick={() => void exportUnused(b)}
-          />
-          <Button
-            size="small"
-            danger={!b.disabled}
-            icon={b.disabled ? <PlayCircleOutlined /> : <PauseCircleOutlined />}
-            aria-label={b.disabled ? `Mở lại lô ${b.name}` : `Ngừng lô ${b.name}`}
-            title={b.disabled ? 'Mở lại' : 'Ngừng'}
-            onClick={() => confirmToggle(b)}
-          />
+          {/* Mã chưa dùng đổi được ra quà: xem, tải mã cần thêm Tặng đồ/tiền. */}
+          <Guarded need={['rewards.view', 'gift']}>
+            <Button size="small" icon={<EyeOutlined />} aria-label={`Xem mã của lô ${b.name}`} title="Xem mã" onClick={() => setViewing(b)} />
+          </Guarded>
+          <Guarded need={['rewards.view', 'gift']}>
+            <Button
+              size="small"
+              icon={<DownloadOutlined />}
+              aria-label={`Tải mã chưa dùng của lô ${b.name}`}
+              title="Tải mã chưa dùng (.txt)"
+              loading={busy === b.id}
+              onClick={() => void exportUnused(b)}
+            />
+          </Guarded>
+          {/* Ngừng lô chỉ cần Sửa; mở lại làm mã dùng được lần nữa nên cần thêm Tặng đồ/tiền. */}
+          <Guarded need={b.disabled ? ['rewards.edit', 'gift'] : 'rewards.edit'}>
+            <Button
+              size="small"
+              danger={!b.disabled}
+              icon={b.disabled ? <PlayCircleOutlined /> : <PauseCircleOutlined />}
+              aria-label={b.disabled ? `Mở lại lô ${b.name}` : `Ngừng lô ${b.name}`}
+              title={b.disabled ? 'Mở lại' : 'Ngừng'}
+              onClick={() => confirmToggle(b)}
+            />
+          </Guarded>
         </Space>
       ),
     },
@@ -361,9 +370,11 @@ export function GiftBatchesTab() {
           Tạo hàng loạt mã ngẫu nhiên cùng một phần quà, tải danh sách về để phát (fanpage, sự kiện). Mỗi mã chỉ một người dùng
           được. Lưu trong database, áp dụng ngay, không cần bấm Áp dụng.
         </Typography.Paragraph>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
-          Tạo lô
-        </Button>
+        <Guarded need={['rewards.edit', 'gift']}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
+            Tạo lô
+          </Button>
+        </Guarded>
       </Space>
       {q.error && <Alert type="error" showIcon title={errorMessage(q.error, 'Không đọc được lô mã')} />}
       <Table

@@ -107,6 +107,9 @@ export const theme: ThemeConfig = {
     controlHeight: 32,
     motionDurationMid: '0.18s',
     wireframe: false,
+    // Khung nổi (danh sách của ô chọn, menu thả, lịch, popover): nền tối nên bóng đen không thấy; vòng 1 px viền đậm làm
+    // khung rõ, thêm bóng tối mờ để tách khỏi trang.
+    boxShadowSecondary: `0 0 0 1px ${BRAND.borderStrong}, 0 10px 28px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.4)`,
   },
   components: {
     Layout: {
@@ -171,9 +174,16 @@ export const theme: ThemeConfig = {
     Tabs: { itemSelectedColor: BRAND.primaryHover, inkBarColor: BRAND.primary, itemHoverColor: BRAND.text },
     Tag: { defaultBg: BRAND.muted, defaultColor: BRAND.textSoft },
     Input: { activeShadow: `0 0 0 2px ${tint(BRAND.primary, 0.25)}` },
-    Select: { optionSelectedBg: tint(BRAND.primary, 0.14) },
+    Select: {
+      optionSelectedBg: tint(BRAND.primary, 0.14),
+      optionActiveBg: 'rgba(148,163,184,0.1)',
+      // Ô đang mở (đang gõ tìm): viền vàng như ô nhập.
+      activeBorderColor: BRAND.primary,
+      activeOutlineColor: tint(BRAND.primary, 0.25),
+    },
     Modal: { contentBg: BRAND.surface, headerBg: BRAND.surface, footerBg: BRAND.surface },
-    Tooltip: { colorBgSpotlight: CHART.tooltipBg },
+    // colorTextLightSolid chung là chữ tối trên nút vàng: chú thích nền tối cần chữ sáng.
+    Tooltip: { colorBgSpotlight: CHART.tooltipBg, colorTextLightSolid: BRAND.text },
     Segmented: { itemSelectedBg: BRAND.muted, trackBg: BRAND.surfaceAlt },
     Alert: { withDescriptionPadding: '10px 14px' },
     Descriptions: { labelBg: '#1A2238', labelColor: BRAND.goldSoft },

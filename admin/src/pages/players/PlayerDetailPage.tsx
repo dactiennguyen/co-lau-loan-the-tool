@@ -19,6 +19,8 @@ import {
 } from 'antd'
 import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, HeartFilled, KeyOutlined, LockOutlined, LogoutOutlined, MailFilled, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
 import { useKickPlayer, usePlayerDetail, useUnlockAccount } from '@/hooks/usePlayerQueries'
+import { useCan } from '@/hooks/usePerms'
+import { Guarded } from '@/components/Guarded'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatDay, formatLockUntil, formatTime } from '@/lib/format'
 import { EQUIP_SLOTS } from '@/lib/constants'
@@ -40,6 +42,7 @@ export function PlayerDetailPage() {
   const playerId = Number(id)
   const { data: d, isLoading, error } = usePlayerDetail(playerId)
   const kick = useKickPlayer()
+  const canLogs = useCan('logs.view')
   const unlock = useUnlockAccount()
   const [lockOpen, setLockOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
@@ -119,24 +122,35 @@ export function PlayerDetailPage() {
           </Col>
           <Col>
             <Space wrap>
-              <Button icon={<LogoutOutlined />} disabled={!d.online} loading={kick.isPending} onClick={confirmKick}>
-                Đẩy ra
-              </Button>
+              {/* Lệnh cho người chơi: Lệnh (Sửa). Thiếu quyền thì nút khoá kèm chú thích; server vẫn kiểm lại. */}
+              <Guarded need="commands.edit">
+                <Button icon={<LogoutOutlined />} disabled={!d.online} loading={kick.isPending} onClick={confirmKick}>
+                  Đẩy ra
+                </Button>
+              </Guarded>
               {d.account.locked ? (
-                <Button icon={<UnlockOutlined />} loading={unlock.isPending} onClick={confirmUnlock}>
-                  Mở khoá
-                </Button>
+                <Guarded need="commands.edit">
+                  <Button icon={<UnlockOutlined />} loading={unlock.isPending} onClick={confirmUnlock}>
+                    Mở khoá
+                  </Button>
+                </Guarded>
               ) : (
-                <Button danger icon={<LockOutlined />} onClick={() => setLockOpen(true)}>
-                  Khoá
-                </Button>
+                <Guarded need="commands.edit">
+                  <Button danger icon={<LockOutlined />} onClick={() => setLockOpen(true)}>
+                    Khoá
+                  </Button>
+                </Guarded>
               )}
-              <Button icon={<KeyOutlined />} onClick={() => setPasswordOpen(true)}>
-                Đặt lại mật khẩu
-              </Button>
-              <Button type="primary" icon={<EditOutlined />} onClick={() => setEditOpen(true)}>
-                Sửa
-              </Button>
+              <Guarded need="commands.edit">
+                <Button icon={<KeyOutlined />} onClick={() => setPasswordOpen(true)}>
+                  Đặt lại mật khẩu
+                </Button>
+              </Guarded>
+              <Guarded need="commands.edit">
+                <Button type="primary" icon={<EditOutlined />} onClick={() => setEditOpen(true)}>
+                  Sửa
+                </Button>
+              </Guarded>
             </Space>
           </Col>
         </Row>
@@ -186,7 +200,8 @@ export function PlayerDetailPage() {
             { key: 'daily', label: 'Hằng ngày và Phúc lợi', children: <DailyTab d={d} /> },
             { key: 'friends', label: 'Bạn bè', children: <FriendsTab id={c.id} /> },
             { key: 'mails', label: `Thư${d.unreadMail ? ` (${d.unreadMail} chưa đọc)` : ''}`, children: <MailsTab id={c.id} /> },
-            { key: 'history', label: 'Lịch sử', children: <HistoryTab id={c.id} /> },
+            // Lịch sử trận, đồ, đập, đăng nhập thuộc Nhật ký: không có quyền thì ẩn tab.
+            ...(canLogs ? [{ key: 'history', label: 'Lịch sử', children: <HistoryTab id={c.id} /> }] : []),
             {
               key: 'account',
               label: 'Tài khoản',
@@ -291,7 +306,9 @@ function itemColumns(slot: (it: Item) => string, onRemove?: (it: Item) => void):
       width: 56,
       align: 'center',
       render: (_, it) => (
-        <Button size="small" danger type="text" icon={<DeleteOutlined />} aria-label={`Xoá ${it.name}`} title="Xoá món này" onClick={() => onRemove(it)} />
+        <Guarded need="commands.edit">
+          <Button size="small" danger type="text" icon={<DeleteOutlined />} aria-label={`Xoá ${it.name}`} title="Xoá món này" onClick={() => onRemove(it)} />
+        </Guarded>
       ),
     })
   return cols
@@ -309,9 +326,11 @@ function BagTab({ d }: { d: PlayerDetail }) {
           </Typography.Title>
         </Col>
         <Col>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setGiveOpen(true)}>
-            Thêm đồ
-          </Button>
+          <Guarded need={['commands.edit', 'gift']}>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setGiveOpen(true)}>
+              Thêm đồ
+            </Button>
+          </Guarded>
         </Col>
       </Row>
       <Table

@@ -3,6 +3,7 @@
 
 pub mod date;
 pub mod kinds;
+pub mod text;
 pub mod time;
 
 pub use date::{days_in_month, Date};

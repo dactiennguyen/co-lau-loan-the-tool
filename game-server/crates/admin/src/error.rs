@@ -44,6 +44,8 @@ pub enum ErrorCode {
     LoginAgain,
     /// Còn gửi `Authorization: Basic`.
     BasicAuthRemoved,
+    /// Tài khoản không có quyền cần cho đường dẫn hay lệnh này (`details.need`: mã các quyền còn thiếu).
+    Forbidden,
     /// Không có nhân vật, tài khoản, lô, sự kiện, phiên bản… theo mã trong đường dẫn.
     NotFound,
     /// Không có đường dẫn API này (hay server chưa bật trang quản trị).
@@ -75,7 +77,7 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Mọi mã (test so với bảng trong docs/rules/admin.md).
-    pub const ALL: [ErrorCode; 25] = [
+    pub const ALL: [ErrorCode; 26] = [
         Self::BadRequest,
         Self::Invalid,
         Self::ConfigInvalid,
@@ -86,6 +88,7 @@ impl ErrorCode {
         Self::TokenExpired,
         Self::LoginAgain,
         Self::BasicAuthRemoved,
+        Self::Forbidden,
         Self::NotFound,
         Self::RouteNotFound,
         Self::MethodNotAllowed,
@@ -115,6 +118,7 @@ impl ErrorCode {
             Self::TokenExpired => "token_expired",
             Self::LoginAgain => "login_again",
             Self::BasicAuthRemoved => "basic_auth_removed",
+            Self::Forbidden => "forbidden",
             Self::NotFound => "not_found",
             Self::RouteNotFound => "route_not_found",
             Self::MethodNotAllowed => "method_not_allowed",
@@ -144,6 +148,7 @@ impl ErrorCode {
             | Self::TokenExpired
             | Self::LoginAgain
             | Self::BasicAuthRemoved => StatusCode::UNAUTHORIZED,
+            Self::Forbidden => StatusCode::FORBIDDEN,
             Self::NotFound | Self::RouteNotFound => StatusCode::NOT_FOUND,
             Self::MethodNotAllowed => StatusCode::METHOD_NOT_ALLOWED,
             Self::Conflict
@@ -165,6 +170,7 @@ impl ErrorCode {
     pub fn of_status(status: StatusCode) -> Self {
         match status {
             StatusCode::UNAUTHORIZED => Self::Unauthorized,
+            StatusCode::FORBIDDEN => Self::Forbidden,
             StatusCode::NOT_FOUND => Self::RouteNotFound,
             StatusCode::METHOD_NOT_ALLOWED => Self::MethodNotAllowed,
             StatusCode::CONFLICT => Self::Conflict,

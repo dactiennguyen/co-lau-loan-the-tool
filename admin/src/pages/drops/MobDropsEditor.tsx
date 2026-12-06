@@ -1,22 +1,29 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Empty, InputNumber, Select, Space, Table, Tag, Typography } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined, RollbackOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, PlusOutlined, RollbackOutlined, StopOutlined } from '@ant-design/icons'
 import { AdminConfigService } from '@/services/adminConfig.service'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { formatPercent } from '@/lib/format'
-import { fold } from '@/lib/text'
+import { searchFilter } from '@/lib/text'
 import { SHARE_TOTAL, addRow, removeRow } from '@/lib/rebalance'
 import { IndependentHint, ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
 import type { MobDrop, MobDropsMap, QualityBand } from '@/types'
-import { ChanceInput, mutate } from './BandsEditor'
+import { ChanceInput, UnlockedInput, UnlockedTitle, mutate } from './BandsEditor'
+import { dropsOf, entryOf, isMoney, noneOf, plainDrops, setUnlocked } from '@/lib/mobDrops'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import { keyed, type Keyed } from '@/lib/keyed'
 
 export function useDropMobs() {
   return useQuery({ queryKey: ['admin-config', 'drop-mobs'], queryFn: AdminConfigService.dropMobs })
 }
+
+/** Số lượng của một dòng `drops` là u16 trên server (`data::Drop::qty`): tiền (Xu 30.000 của boss) được tới đó. */
+const QTY_U16 = 65_535
+
+/** Dòng của bảng đồ rơi riêng; `nothing` là dòng "Không rơi gì" của quái `drop_one` (luôn ở cuối, không phải món). */
+type DropLine = MobDrop & { nothing?: boolean }
 
 export function MobDropsEditor({
   cfg,
@@ -30,24 +37,53 @@ export function MobDropsEditor({
   const mobs = useDropMobs()
   const map = cfg.draft ?? {}
   const current = mobs.data?.find((m) => m.id === mob)
-  const rows: MobDrop[] | undefined = mob != null ? map[String(mob)] : undefined
-  const names = useItemNames(Object.values(map).flatMap((d) => d.map((x) => x.item)))
-  const set = (fn: (d: MobDropsMap) => void) => mutate(cfg, fn)
+  const entry = mob != null ? map[String(mob)] : undefined
+  const rows = dropsOf(entry)
+  const names = useItemNames(Object.values(map).flatMap((d) => (dropsOf(d) ?? []).map((x) => x.item)))
   const edited = useMemo(() => new Set(Object.keys(map).map(Number)), [map])
   const pins = usePins()
   const group = String(mob)
-  const pinned = pins.get(group)
+  const noneGroup = `${group}:none`
   const one = !!current?.dropOne
-  /** `drop_one`: `chance` là trọng số; sửa % thì ghi lại cả bảng theo phần vạn (tổng 1). */
-  const setChances = (list: MobDrop[], w: number[]) => list.forEach((x, j) => void (x.chance = w[j] / SHARE_TOTAL))
+  const none = one ? noneOf(entry) : 0
+  /** Ghim của bảng chọn: các dòng món rồi dòng "Không rơi gì". */
+  const pinned = [...Array.from({ length: rows?.length ?? 0 }, (_, i) => !!pins.get(group)[i]), !!pins.get(noneGroup)[0]]
+  /** Trọng số theo phần vạn của bảng chọn `drop_one`: các dòng món rồi dòng "Không rơi gì". */
+  const weightsOf = (list: MobDrop[], n: number) => [...list.map((x) => Math.round(x.chance * SHARE_TOTAL)), Math.round(n * SHARE_TOTAL)]
+  /** Sửa đồ rơi của quái đang chọn: `box.none` là trọng số "không rơi gì"; ghi lại dạng danh sách khi nó bằng 0. */
+  const edit = (fn: (list: MobDrop[], box: { none: number }) => void) =>
+    mutate(cfg, (d: MobDropsMap) => {
+      const key = String(current!.id)
+      const list = dropsOf(d[key]) ?? []
+      const box = { none: noneOf(d[key]) }
+      fn(list, box)
+      d[key] = entryOf(list, one ? box.none : 0)
+    })
+  /** `drop_one`: ghi trọng số (phần vạn) của các dòng món và dòng "Không rơi gì". */
+  const setWeights = (list: MobDrop[], box: { none: number }, w: number[]) => {
+    list.forEach((x, j) => void (x.chance = w[j] / SHARE_TOTAL))
+    box.none = w[list.length] / SHARE_TOTAL
+  }
+  const dataSource: DropLine[] = rows ? [...rows, ...(one ? [{ item: 0, qty: 0, chance: none, nothing: true }] : [])] : []
+  const defaultText = (m: NonNullable<typeof current>) => {
+    const total = m.dropOne ? m.defaultDrops.reduce((a, d) => a + d.chance, 0) + m.defaultNone : 1
+    const share = (w: number) => formatPercent(total > 0 ? w / total : 0)
+    const lines = m.defaultDrops.map(
+      (d) => `${share(d.chance)} ${itemName(d.item, d.name)} ×${d.qty}${d.unlocked > 0 ? ` (${formatPercent(d.unlocked)} không khóa)` : ''}`,
+    )
+    if (m.dropOne && m.defaultNone > 0) lines.push(`${share(m.defaultNone)} không rơi gì`)
+    return lines.join(' · ')
+  }
 
   return (
     <Space orientation="vertical" style={{ width: '100%' }} size={12}>
       <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-        Rơi thêm của riêng một quái hay boss, bốc trước bảng nhóm cấp. Quái chưa sửa giữ đồ rơi của world.toml.
+        Rơi thêm của riêng một quái hay boss, bốc trước bảng nhóm cấp. Quái chưa sửa giữ đồ rơi của world.toml. Cột “% không
+        khóa”: phần số lần dòng đó ra mà món nhặt lên không khóa giao dịch (bán được ở Chợ trời); 0% là luôn khóa như trước,
+        tiền không có khóa hay không khóa.
       </Typography.Paragraph>
       <Select
-        showSearch={{ filterOption: (input, o) => fold(String(o?.label ?? '')).includes(fold(input)) }}
+        showSearch={searchFilter}
         placeholder="Chọn quái…"
         value={mob ?? undefined}
         onChange={onMob}
@@ -72,9 +108,15 @@ export function MobDropsEditor({
         <Alert
           type="info"
           showIcon
-          title={`${current.name} rớt đúng một món mỗi trận`}
+          title={`${current.name} rớt nhiều nhất một món mỗi trận`}
           description={
-            <ShareHint />
+            <Space orientation="vertical" size={2}>
+              <ShareHint />
+              <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+                Dòng “Không rơi gì” là phần trận thắng không ra món nào (mặc định 0%: luôn ra một món); ghim và sửa như các dòng
+                khác.
+              </Typography.Text>
+            </Space>
           }
         />
       ) : (
@@ -91,40 +133,39 @@ export function MobDropsEditor({
             type="info"
             showIcon
             title={`${current.name} đang dùng đồ rơi của world.toml`}
-            description={
-              current.defaultDrops.length
-                ? current.defaultDrops.map((d) => `${formatPercent(d.chance)} ${itemName(d.item, d.name)} ×${d.qty}`).join(' · ')
-                : 'Không có đồ rơi riêng (chỉ theo bảng nhóm cấp).'
-            }
+            description={current.defaultDrops.length ? defaultText(current) : 'Không có đồ rơi riêng (chỉ theo bảng nhóm cấp).'}
           />
           <Button
             icon={<EditOutlined />}
-            onClick={() => set((d) => void (d[String(current.id)] = current.defaultDrops.map(({ item, qty, chance }) => ({ item, qty, chance }))))}
+            onClick={() =>
+              mutate(cfg, (d: MobDropsMap) => void (d[String(current.id)] = entryOf(plainDrops(current.defaultDrops), current.defaultNone)))
+            }
           >
             Sửa riêng quái này
           </Button>
         </Space>
       ) : (
         <Space orientation="vertical" style={{ width: '100%' }}>
-          <Table<Keyed<MobDrop>>
+          <Table<Keyed<DropLine>>
             rowKey="_key"
             size="small"
             pagination={false}
-            dataSource={keyed(rows)}
+            dataSource={keyed(dataSource)}
             locale={{ emptyText: 'Không rơi gì riêng (vẫn rơi theo bảng nhóm cấp)' }}
             columns={[
               one
                 ? {
                     title: '% ra (trong 1 món)',
                     width: 190,
-                    render: (_, __, i) => (
+                    render: (_, r, i) => (
                       <ShareInput
-                        label={`Dòng ${i + 1}`}
-                        weights={rows.map((x) => Math.round(x.chance * SHARE_TOTAL))}
+                        label={r.nothing ? 'Không rơi gì' : `Dòng ${i + 1}`}
+                        weights={weightsOf(rows, none)}
                         index={i}
                         pinned={pinned}
-                        onPin={() => pins.toggle(group, i)}
-                        onChange={(w) => set((d) => setChances(d[String(current.id)], w))}
+                        min={0}
+                        onPin={() => (r.nothing ? pins.toggle(noneGroup, 0) : pins.toggle(group, i))}
+                        onChange={(w) => edit((list, box) => setWeights(list, box, w))}
                         showRaw={false}
                       />
                     ),
@@ -132,41 +173,69 @@ export function MobDropsEditor({
                 : {
                     title: 'Tỉ lệ',
                     width: 130,
-                    render: (_, r, i) => <ChanceInput value={r.chance} onChange={(v) => set((d) => void (d[String(current.id)][i].chance = v))} />,
+                    render: (_, r, i) => <ChanceInput value={r.chance} onChange={(v) => edit((list) => void (list[i].chance = v))} />,
                   },
               {
                 title: 'Món',
-                render: (_, r, i) => (
-                  <ItemSelect money names={names} value={r.item} onChange={(v) => set((d) => void (d[String(current.id)][i].item = v))} style={{ width: 300 }} />
-                ),
+                render: (_, r, i) =>
+                  r.nothing ? (
+                    <Tag icon={<StopOutlined />}>Không rơi gì</Tag>
+                  ) : (
+                    <ItemSelect
+                      money
+                      names={names}
+                      value={r.item}
+                      onChange={(v) =>
+                        edit((list) => {
+                          list[i].item = v
+                          if (isMoney(v)) setUnlocked(list[i], 0)
+                        })
+                      }
+                      style={{ width: 300 }}
+                    />
+                  ),
               },
               {
                 title: 'Số lượng',
                 width: 110,
-                render: (_, r, i) => (
-                  <InputNumber min={1} max={999} value={r.qty} onChange={(v) => set((d) => void (d[String(current.id)][i].qty = Number(v ?? 1)))} />
-                ),
+                render: (_, r, i) =>
+                  r.nothing ? null : (
+                    <InputNumber
+                      min={1}
+                      max={isMoney(r.item) ? QTY_U16 : 999}
+                      value={r.qty}
+                      onChange={(v) => edit((list) => void (list[i].qty = Number(v ?? 1)))}
+                    />
+                  ),
+              },
+              {
+                title: <UnlockedTitle />,
+                width: 160,
+                render: (_, r, i) =>
+                  r.nothing ? null : (
+                    <UnlockedInput value={r.unlocked ?? 0} money={isMoney(r.item)} onChange={(v) => edit((list) => setUnlocked(list[i], v))} />
+                  ),
               },
               {
                 title: '',
                 width: 50,
-                render: (_, __, i) => (
-                  <Button
-                    type="text"
-                    danger
-                    icon={<DeleteOutlined />}
-                    aria-label="Bỏ dòng"
-                    onClick={() => {
-                      set((d) => {
-                        const list = d[String(current.id)]
-                        const w = one ? removeRow(list.map((x) => Math.round(x.chance * SHARE_TOTAL)), i, pinned) : null
-                        list.splice(i, 1)
-                        if (w) setChances(list, w)
-                      })
-                      pins.remove(group, i)
-                    }}
-                  />
-                ),
+                render: (_, r, i) =>
+                  r.nothing ? null : (
+                    <Button
+                      type="text"
+                      danger
+                      icon={<DeleteOutlined />}
+                      aria-label="Bỏ dòng"
+                      onClick={() => {
+                        edit((list, box) => {
+                          const w = one ? removeRow(weightsOf(list, box.none), i, pinned, 0) : null
+                          list.splice(i, 1)
+                          if (w) setWeights(list, box, w)
+                        })
+                        pins.remove(group, i)
+                      }}
+                    />
+                  ),
               },
             ]}
           />
@@ -175,17 +244,18 @@ export function MobDropsEditor({
               size="small"
               icon={<PlusOutlined />}
               onClick={() =>
-                set((d) => {
-                  const list = d[String(current.id)]
-                  const w = one ? addRow(list.map((x) => Math.round(x.chance * SHARE_TOTAL)), pinned) : null
+                edit((list, box) => {
+                  const n = list.length
+                  // Dòng mới thêm vào cuối mảng trọng số; đổi chỗ với dòng "Không rơi gì" để nó luôn ở cuối.
+                  const w = one ? addRow(weightsOf(list, box.none), pinned, 0) : null
                   list.push({ item: current.defaultDrops[0]?.item ?? 1, qty: 1, chance: 0.1 })
-                  if (w) setChances(list, w)
+                  if (w) setWeights(list, box, [...w.slice(0, n), w[n + 1], w[n]])
                 })
               }
             >
               Thêm dòng
             </Button>
-            <Button size="small" icon={<RollbackOutlined />} onClick={() => set((d) => void delete d[String(current.id)])}>
+            <Button size="small" icon={<RollbackOutlined />} onClick={() => mutate(cfg, (d: MobDropsMap) => void delete d[String(current.id)])}>
               Dùng lại đồ rơi của world.toml
             </Button>
           </Space>

@@ -57,15 +57,23 @@ pub struct MobDef {
     /// thêm theo bậc cấp của `[[drop_band]]`.
     #[serde(default)]
     pub drop_one: bool,
+    /// Chỉ với `drop_one`: trọng số của "không rơi gì", cùng đơn vị với `chance` của `drops` (0 là luôn rơi một món).
+    /// docs/rules/drops.md#không-rơi-gì
+    #[serde(default)]
+    pub drop_none: f64,
 }
 
-/// `chance` là xác suất 0..1.
+/// `chance` là xác suất 0..1 (quái `drop_one`: trọng số).
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Drop {
     pub item: u32,
     pub qty: u16,
     pub chance: f64,
+    /// Phần 0..1 số lần dòng này ra mà món không khóa giao dịch; 0 là luôn khóa. Không dùng cho tiền
+    /// (docs/rules/drops.md#không-khóa).
+    #[serde(default, skip_serializing_if = "crate::ground::is_zero")]
+    pub unlocked: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -259,11 +267,23 @@ pub(crate) fn check_mobs(cat: &Catalog, out: &mut Vec<String>) {
                 out.push(format!("{at}: kỹ năng {k} không có"));
             }
         }
+        if !(0.0..=1.0).contains(&m.drop_none) {
+            out.push(format!("{at}: drop_none {} ngoài 0..1", m.drop_none));
+        } else if m.drop_none > 0.0 && !m.drop_one {
+            out.push(format!("{at}: drop_none chỉ dùng với drop_one = true"));
+        }
         for d in &m.drops {
+            let money = crate::wallet::Currency::of_item(d.item).is_some();
             // Tiền (Xu 40, Xu khóa 41, Lượng 42) không có trong bảng vật phẩm: nhặt lên là cộng vào ví, như bậc rớt.
-            if cat.item(d.item).is_none() && crate::wallet::Currency::of_item(d.item).is_none() {
+            if cat.item(d.item).is_none() && !money {
                 out.push(format!("{at}: đồ rơi vật phẩm {} không có", d.item));
             }
+            crate::ground::check_unlocked(
+                out,
+                &format!("{at}: đồ rơi vật phẩm {}", d.item),
+                d.unlocked,
+                money,
+            );
             if d.qty == 0 {
                 out.push(format!("{at}: đồ rơi vật phẩm {} số lượng 0", d.item));
             }

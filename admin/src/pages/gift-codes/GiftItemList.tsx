@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Button, InputNumber, Select, Space, Switch, Tag, Typography } from 'antd'
-import { DeleteOutlined } from '@ant-design/icons'
+import { DeleteOutlined, LockOutlined, UnlockOutlined } from '@ant-design/icons'
 import { ItemSelect, useAllItems, useItemNames } from '@/components/config/ItemSelect'
 import type { GiftItem } from '@/types'
 
@@ -46,8 +46,8 @@ export function GiftItemList({ value, onChange, max = 20 }: { value: GiftItem[];
             <Switch
               checked={locked}
               onChange={(on) => set(i, giftItem(id, qty, on))}
-              checkedChildren="Khoá"
-              unCheckedChildren="Không khoá"
+              checkedChildren={<span style={{ display: 'inline-flex', gap: 4 }}><LockOutlined /> Khoá</span>}
+              unCheckedChildren={<span style={{ display: 'inline-flex', gap: 4 }}><UnlockOutlined /> Không khoá</span>}
               aria-label="Món khoá"
             />
             {kind === 'Trang bị' && <Tag>trang bị +0</Tag>}

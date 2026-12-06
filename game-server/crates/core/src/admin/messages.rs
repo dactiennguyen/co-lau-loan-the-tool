@@ -3,7 +3,9 @@
 
 use strum::EnumIter;
 
-use crate::action::Msg;
+use crate::action::{List, Msg};
+
+use super::perms::Perm;
 
 /// Câu báo lỗi của API quản trị (trường `error` của response).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
@@ -60,6 +62,18 @@ pub enum AdminError {
     },
     CannotLockSelf,
     LastOpenAdmin,
+    /// Đổi loại tài khoản hay khoá làm không còn Super admin nào đang mở.
+    LastAccountManager,
+    UnknownRole {
+        role: String,
+    },
+    UnknownPerm {
+        perm: String,
+    },
+    /// Tài khoản không có quyền cần cho lệnh này (403, docs/rules/admin.md#vai-trò-và-quyền).
+    Forbidden {
+        need: List<Perm>,
+    },
     OwnPasswordElsewhere,
     // Người chơi, tài khoản game
     NoCharacter {
@@ -391,6 +405,10 @@ impl Msg for AdminError {
             Self::UsernameTaken { .. } => "admin.username_taken",
             Self::CannotLockSelf => "admin.cannot_lock_self",
             Self::LastOpenAdmin => "admin.last_open_admin",
+            Self::LastAccountManager => "admin.last_account_manager",
+            Self::UnknownRole { .. } => "admin.unknown_role",
+            Self::UnknownPerm { .. } => "admin.unknown_perm",
+            Self::Forbidden { .. } => "admin.forbidden",
             Self::OwnPasswordElsewhere => "admin.own_password_elsewhere",
             Self::NoCharacter { .. } => "admin.no_character",
             Self::NoAccount { .. } => "admin.no_account",
@@ -519,6 +537,8 @@ impl Msg for AdminError {
             }
             Self::NoAdminAccount { id } => vec![("id", id.to_string())],
             Self::UsernameTaken { username } => vec![("username", username.to_string())],
+            Self::UnknownRole { role } => vec![("role", role.to_string())],
+            Self::UnknownPerm { perm } => vec![("perm", perm.to_string())],
             Self::NoCharacter { id } => vec![("id", id.to_string())],
             Self::NoAccount { username } => vec![("username", username.to_string())],
             Self::ReasonTooLong { max } => vec![("max", max.to_string())],
@@ -649,6 +669,8 @@ impl Msg for AdminError {
             | Self::WrongCurrentPassword
             | Self::CannotLockSelf
             | Self::LastOpenAdmin
+            | Self::LastAccountManager
+            | Self::Forbidden { .. }
             | Self::OwnPasswordElsewhere
             | Self::PlayerOnline
             | Self::PlayerOffline
@@ -692,6 +714,13 @@ impl Msg for AdminError {
             | Self::NeedRestoreReason
             | Self::AlertPatchEmpty
             | Self::PriceOrder => Vec::new(),
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::Forbidden { need } => vec![("need", Box::new(need))],
+            _ => Vec::new(),
         }
     }
 }

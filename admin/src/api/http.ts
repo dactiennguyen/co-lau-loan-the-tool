@@ -18,6 +18,13 @@ export function setOnUnauthorized(handler: (() => void) | null): void {
   onUnauthorized = handler
 }
 
+let onForbidden: (() => void) | null = null
+
+/** 403 `forbidden`: quyền vừa đổi (hay giao diện lệch server) — main.tsx đọc lại `/auth/me`. */
+export function setOnForbidden(handler: (() => void) | null): void {
+  onForbidden = handler
+}
+
 // Access token (JWT, 15 phút) chỉ nằm trong bộ nhớ của tab, không vào localStorage. Refresh token là cookie HttpOnly do
 // server đặt (Path=/api/v1/admin/auth): tải lại trang thì lấy access token mới bằng POST /auth/refresh.
 let access: { token: string; expiresAt: number } | null = null
@@ -106,6 +113,7 @@ http.interceptors.response.use(
       }
       onUnauthorized?.()
     }
+    if (apiError.status === 403) onForbidden?.()
     return Promise.reject(apiError)
   },
 )

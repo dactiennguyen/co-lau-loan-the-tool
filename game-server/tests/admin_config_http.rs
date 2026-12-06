@@ -32,6 +32,7 @@ fn roll(item: u32, qty: u32) -> DropRoll {
         min: qty,
         max: qty,
         quality: 1,
+        unlocked: 0.0,
     }
 }
 

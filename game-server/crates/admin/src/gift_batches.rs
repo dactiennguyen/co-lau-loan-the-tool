@@ -8,13 +8,14 @@ use axum::{Extension, Json};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
+use game_core::admin::perms::Perm;
 use game_core::admin::{AdminError, AdminText};
 use game_core::giftcode::{self as gc, GiftCode, GiftItem};
 use game_storage::{BatchCode, GiftBatch};
 
 use super::actions::{done, seed};
 use super::api::{ApiErrorBody, ApiResponse, Page, PageQ};
-use super::auth::Actor;
+use super::auth::{Actor, Caller};
 use super::error::{ApiError, ApiResult, Body, ErrorCode, PathArg, QueryArg};
 use super::Admin;
 
@@ -305,10 +306,16 @@ pub(crate) struct EditReq {
 pub(crate) async fn edit(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
+    Extension(caller): Extension<Caller>,
     PathArg(id): PathArg<i64>,
     Body(req): Body<EditReq>,
 ) -> ApiResult<BatchOut> {
     let r = async {
+        // Mở lại lô làm mã chưa dùng nhận quà được lại: Tặng đồ/tiền; ngừng lô thì không cần. Bị từ chối cũng vào
+        // lịch sử thao tác.
+        if !req.disabled {
+            caller.require(Perm::Gift)?;
+        }
         let b = a
             .shared
             .store

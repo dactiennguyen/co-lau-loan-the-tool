@@ -23,6 +23,8 @@ pub struct MobDropOut {
     pub name: String,
     pub qty: u16,
     pub chance: f64,
+    /// Phần 0..1 số lần ra mà món không khóa giao dịch (0 là luôn khóa; tiền luôn 0).
+    pub unlocked: f64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -40,6 +42,10 @@ pub struct MobDropsOut {
     /// Rớt đúng một món của `drops`, bốc theo trọng số `chance` (world.toml `drop_one`, không sửa ở admin); không
     /// bốc bảng nhóm cấp.
     pub drop_one: bool,
+    /// Quái `drop_one`: trọng số "không rơi gì" đang chạy (`drop_none`, cùng đơn vị `chance`).
+    pub none: f64,
+    /// `drop_none` trong `world.toml`.
+    pub default_none: f64,
     /// Nhóm cấp quái chứa cấp này (bản đang chạy), `[từ, tới]`.
     pub band: Option<[u16; 2]>,
 }
@@ -51,6 +57,7 @@ fn drop_rows(cat: &Catalog, d: &[game_core::data::Drop]) -> Vec<MobDropOut> {
             name: super::view::item_name(cat, x.item),
             qty: x.qty,
             chance: x.chance,
+            unlocked: x.unlocked,
         })
         .collect()
 }
@@ -64,7 +71,9 @@ pub(crate) async fn mobs(State(a): State<Admin>) -> Json<Vec<MobDropsOut>> {
         cat.mobs
             .iter()
             .map(|m| {
-                let d = def.mob(m.id).map(|x| x.drops.as_slice()).unwrap_or(&[]);
+                let dm = def.mob(m.id);
+                let d = dm.map(|x| x.drops.as_slice()).unwrap_or(&[]);
+                let default_none = dm.map_or(0.0, |x| x.drop_none);
                 MobDropsOut {
                     id: m.id,
                     name: m.name.clone(),
@@ -72,8 +81,10 @@ pub(crate) async fn mobs(State(a): State<Admin>) -> Json<Vec<MobDropsOut>> {
                     boss: m.boss,
                     drops: drop_rows(&cat, &m.drops),
                     default_drops: drop_rows(&def, d),
-                    overridden: m.drops != d,
+                    overridden: m.drops != d || m.drop_none != default_none,
                     drop_one: m.drop_one,
+                    none: m.drop_none,
+                    default_none,
                     band: ground::band(&cat, m.level).map(|b| [b.min_level, b.max_level]),
                 }
             })
@@ -103,6 +114,8 @@ pub struct ExpectRowOut {
     /// Số lượng trung bình khi ra (Xu khóa đã nhân % sự kiện).
     pub avg_qty: f64,
     pub quality: u8,
+    /// Phần món (không tính tiền) của dòng ra không khóa giao dịch.
+    pub unlocked: f64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -116,8 +129,14 @@ pub struct ExpectOut {
     pub xu: f64,
     /// Số món (không tính tiền) trung bình mỗi trận.
     pub items: f64,
-    /// Xác suất có ít nhất một món.
+    /// Xác suất có ít nhất một món (không tính tiền).
     pub any_item: f64,
+    /// Xác suất trận thắng không rơi gì cả, kể cả tiền.
+    pub nothing: f64,
+    /// Quái `drop_one`: xác suất ra dòng "không rơi gì" (`drop_none`); quái khác 0.
+    pub none: f64,
+    /// Số món không khóa giao dịch trung bình mỗi trận (không tính tiền).
+    pub unlocked_items: f64,
     /// Số trang bị trung bình mỗi trận theo phẩm chất (Thường, Hiếm, Quý, Sử Thi).
     pub gear_by_quality: [f64; 4],
 }
@@ -143,12 +162,16 @@ fn expect_out(cat: &Catalog, e: Expect) -> ExpectOut {
                 max: r.max,
                 avg_qty: r.avg_qty,
                 quality: r.quality,
+                unlocked: r.unlocked,
             })
             .collect(),
         xu_khoa: e.xu_khoa,
         xu: e.xu,
         items: e.items,
         any_item: e.any_item,
+        nothing: e.nothing,
+        none: e.none,
+        unlocked_items: e.unlocked_items,
         gear_by_quality: e.gear_by_quality,
     }
 }
@@ -168,6 +191,9 @@ pub struct PreviewOut {
     pub level: u16,
     /// Hệ số sự kiện đang chạy, đã tính vào kỳ vọng.
     pub rates: RatesOut,
+    /// `[battle] reward_max_gap`: người chơi cao hơn quái quá số cấp này thì trận thắng không rơi gì (kỳ vọng chỉ tính
+    /// trận được rơi đồ; boss thế giới cũng không rơi).
+    pub reward_max_gap: u16,
     pub current: ExpectOut,
     /// Kỳ vọng với bản nháp (khi gửi `draft`).
     pub draft: Option<ExpectOut>,
@@ -253,6 +279,7 @@ fn preview_of(a: &Admin, mob: u32, draft: Option<&DropsDraft>) -> Result<Preview
             xu_khoa_percent: rates.xu_khoa_percent,
             drop_percent: rates.drop_percent,
         },
+        reward_max_gap: cat.battle.reward_max_gap,
         current,
         draft,
     })

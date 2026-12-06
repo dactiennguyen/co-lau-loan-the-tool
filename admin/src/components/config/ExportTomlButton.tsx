@@ -4,8 +4,12 @@ import { Alert, App, Button, Modal, Skeleton, Space, Tag, Typography } from 'ant
 import { CopyOutlined, DownloadOutlined, ExportOutlined } from '@ant-design/icons'
 import { AdminHistoryService } from '@/services/adminHistory.service'
 import { errorMessage } from '@/lib/apiError'
+import { Guarded } from '@/components/Guarded'
 
-/** "Xuất TOML": các mục cấu hình đang khác world.toml, để chép vào repo khi muốn giữ lâu dài (không đổi gì). */
+/**
+ * "Xuất TOML": các mục cấu hình đang khác world.toml, để chép vào repo khi muốn giữ lâu dài (không đổi gì). Bản xuất có cả
+ * mã quà tặng dùng chung nên cần Cấu hình game (Xem) + Tặng đồ/tiền.
+ */
 export function ExportTomlButton() {
   const { message } = App.useApp()
   const [open, setOpen] = useState(false)
@@ -38,9 +42,11 @@ export function ExportTomlButton() {
 
   return (
     <>
-      <Button icon={<ExportOutlined />} onClick={() => setOpen(true)}>
-        Xuất TOML
-      </Button>
+      <Guarded need={['config.view', 'gift']}>
+        <Button icon={<ExportOutlined />} onClick={() => setOpen(true)}>
+          Xuất TOML
+        </Button>
+      </Guarded>
       <Modal
         open={open}
         onCancel={() => setOpen(false)}

@@ -26,6 +26,7 @@ import { nextId, searchLabel, useWorldRefs } from '@/hooks/useWorldRefs'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
 import type { PanelKind, QuestDef, QuestStep, StepKind } from '@/types'
+import { matchesFolded } from '@/lib/text'
 
 const STEPS_MAX = 20
 const TEXT_MAX = 500
@@ -264,7 +265,7 @@ function QuestEditor({ cfg, index, onDeleted }: { cfg: ConfigDraft<QuestDef[]>; 
           </Form.Item>
         </Space>
         <Form.Item label="Vật phẩm" style={{ marginBottom: 8 }}>
-          <ItemQtyList value={q.reward.items} max={10} onChange={(v) => set((x) => void (x.reward.items = v))} />
+          <ItemQtyList locked={false} value={q.reward.items} max={10} onChange={(v) => set((x) => void (x.reward.items = v))} />
         </Form.Item>
         <Form.Item label="Nhân vật nữ nhận khác" style={{ marginBottom: 8 }}>
           <Space orientation="vertical" style={{ width: '100%' }}>
@@ -277,11 +278,11 @@ function QuestEditor({ cfg, index, onDeleted }: { cfg: ConfigDraft<QuestDef[]>; 
                 })
               }
             />
-            {q.reward.female != null && <ItemQtyList value={q.reward.female} max={10} onChange={(v) => set((x) => void (x.reward.female = v))} />}
+            {q.reward.female != null && <ItemQtyList locked={false} value={q.reward.female} max={10} onChange={(v) => set((x) => void (x.reward.female = v))} />}
           </Space>
         </Form.Item>
         <Form.Item label="Thêm một món trong các món sau (mỗi nhân vật luôn ra cùng một món)" style={{ marginBottom: 8 }}>
-          <ItemQtyList value={q.reward.one_of} max={10} onChange={(v) => set((x) => void (x.reward.one_of = v))} />
+          <ItemQtyList locked={false} value={q.reward.one_of} max={10} onChange={(v) => set((x) => void (x.reward.one_of = v))} />
         </Form.Item>
       </Form>
     </Space>
@@ -295,8 +296,8 @@ export function QuestsPage() {
   const [selected, setSelected] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const list = useMemo(() => cfg.draft ?? [], [cfg.draft])
-  const s = search.trim().toLowerCase()
-  const shown = list.filter((q) => !s || q.name.toLowerCase().includes(s) || String(q.id) === s)
+  const s = search.trim()
+  const shown = list.filter((q) => !s || matchesFolded(q.name, s) || String(q.id) === s)
   const index = list.findIndex((q) => q.id === selected)
   const saved = cfg.info?.default ?? []
   return (

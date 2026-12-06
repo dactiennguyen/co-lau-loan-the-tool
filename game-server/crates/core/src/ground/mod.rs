@@ -38,11 +38,37 @@ pub struct Drop {
     pub quality: u8,
     /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
     pub roll: u32,
+    /// Nhặt lên là món không khóa giao dịch (docs/rules/drops.md#không-khóa); tiền luôn `false`.
+    pub unlocked: bool,
+}
+
+/// Một dòng rơi đã ra: bốc hệ, phẩm chất, chỉ số (`make_item`) rồi, nếu dòng có `unlocked` > 0 và món không phải tiền,
+/// bốc thêm một số xem món có không khóa. `unlocked` = 0 thì không bốc thêm: chuỗi ngẫu nhiên y như trước khi có trường.
+fn make(
+    cat: &Catalog,
+    item_id: u32,
+    qty: u32,
+    quality: u8,
+    unlocked: f64,
+    mob_level: u16,
+    rng: &mut Rng,
+) -> Drop {
+    let mut d = make_item(cat, item_id, qty, quality, mob_level, rng);
+    d.unlocked =
+        unlocked > 0.0 && Currency::of_item(item_id).is_none() && rng.next_f64() < unlocked;
+    d
 }
 
 /// Trang bị: hệ ngẫu nhiên, phẩm chất theo `[[gear.drop_quality]]` của cấp quái (không có bảng thì `quality`),
 /// mã bốc chỉ số mới nếu loại có khoảng trong `[gear]`.
-fn make(cat: &Catalog, item_id: u32, qty: u32, quality: u8, mob_level: u16, rng: &mut Rng) -> Drop {
+fn make_item(
+    cat: &Catalog,
+    item_id: u32,
+    qty: u32,
+    quality: u8,
+    mob_level: u16,
+    rng: &mut Rng,
+) -> Drop {
     let equip = cat.item(item_id).is_some_and(|i| i.equip.is_some());
     if !equip {
         return Drop {
@@ -51,6 +77,7 @@ fn make(cat: &Catalog, item_id: u32, qty: u32, quality: u8, mob_level: u16, rng:
             element: 0,
             quality: 0,
             roll: 0,
+            unlocked: false,
         };
     }
     let element = ELEMENTS[rng.below(ELEMENTS.len())];
@@ -66,6 +93,7 @@ fn make(cat: &Catalog, item_id: u32, qty: u32, quality: u8, mob_level: u16, rng:
         element,
         quality,
         roll,
+        unlocked: false,
     }
 }
 
@@ -85,7 +113,9 @@ pub fn roll(cat: &Catalog, mob: &MobDef, rng: &mut Rng) -> Vec<Drop> {
 pub fn roll_with(cat: &Catalog, mob: &MobDef, rng: &mut Rng, rates: Rates) -> Vec<Drop> {
     let mut out = Vec::new();
     if mob.drop_one {
-        let total: f64 = mob.drops.iter().map(|d| d.chance.max(0.0)).sum();
+        // "Không rơi gì" (`drop_none`) nằm sau mọi món: trọng số 0 thì tổng và món bốc ra y như trước khi có trường.
+        let none = mob.drop_none.max(0.0);
+        let total: f64 = mob.drops.iter().map(|d| d.chance.max(0.0)).sum::<f64>() + none;
         if total > 0.0 {
             let mut at = rng.next_f64() * total;
             let pick = mob
@@ -95,16 +125,37 @@ pub fn roll_with(cat: &Catalog, mob: &MobDef, rng: &mut Rng, rates: Rates) -> Ve
                     at -= d.chance.max(0.0);
                     at < 0.0
                 })
-                .or_else(|| mob.drops.iter().rev().find(|d| d.chance > 0.0));
+                // Sai số làm tròn đẩy quá món cuối: chỉ khi không có phần "không rơi gì" mới lấy món cuối.
+                .or_else(|| {
+                    (none == 0.0)
+                        .then(|| mob.drops.iter().rev().find(|d| d.chance > 0.0))
+                        .flatten()
+                });
             if let Some(d) = pick {
-                out.push(make(cat, d.item, d.qty as u32, 1, mob.level, rng));
+                out.push(make(
+                    cat,
+                    d.item,
+                    d.qty as u32,
+                    1,
+                    d.unlocked,
+                    mob.level,
+                    rng,
+                ));
             }
         }
         return out;
     }
     for d in &mob.drops {
         if rng.next_f64() < rates.chance(d.chance, d.item == crate::wallet::MONEY_XU_KHOA) {
-            out.push(make(cat, d.item, d.qty as u32, 1, mob.level, rng));
+            out.push(make(
+                cat,
+                d.item,
+                d.qty as u32,
+                1,
+                d.unlocked,
+                mob.level,
+                rng,
+            ));
         }
     }
     if let Some(b) = band(cat, mob.level) {
@@ -119,7 +170,7 @@ pub fn roll_with(cat: &Catalog, mob: &MobDef, rng: &mut Rng, rates: Rates) -> Ve
             if item == crate::wallet::MONEY_XU_KHOA {
                 qty = rates.xu_khoa(qty);
             }
-            out.push(make(cat, item, qty, r.quality, mob.level, rng));
+            out.push(make(cat, item, qty, r.quality, r.unlocked, mob.level, rng));
         }
     }
     out
@@ -137,6 +188,9 @@ pub struct GroundItem {
     pub quality: u8,
     /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
     pub roll: u32,
+    /// Nhặt lên là món không khóa giao dịch (docs/rules/drops.md#không-khóa). Không có trong gói đồ trên đất: client
+    /// thấy cờ khóa ở BagSlots sau khi nhặt.
+    pub unlocked: bool,
     pub owner: i64,
     /// ms Unix, theo đồng hồ của `Ground`.
     pub dropped_at: u64,
@@ -220,6 +274,7 @@ impl Ground {
                 element: d.element,
                 quality: d.quality,
                 roll: d.roll,
+                unlocked: d.unlocked,
                 owner,
                 dropped_at: now,
             };
@@ -329,11 +384,16 @@ pub fn grant(
             crate::events::apply(cat, p, &picked, out);
         }
     } else {
+        let qty = it.qty.min(u16::MAX as u32) as u16;
         let g = Grant {
             element: it.element,
             quality: it.quality,
             roll: it.roll,
-            ..Grant::locked(it.item_id, it.qty.min(u16::MAX as u32) as u16)
+            ..if it.unlocked {
+                Grant::new(it.item_id, qty)
+            } else {
+                Grant::locked(it.item_id, qty)
+            }
         };
         if !items::give(cat, p, &[g]) {
             return Err(GroundError::BagFull.into());

@@ -25,6 +25,8 @@ import { errorMessage, errorProblems } from '@/lib/apiError'
 import { formatTime } from '@/lib/format'
 import type { Events, Percents, ScheduledEvent, ScheduleReq } from '@/types'
 import { BRAND } from '@/theme'
+import { Guarded, needTip } from '@/components/Guarded'
+import { useCan } from '@/hooks/usePerms'
 
 const EVENTS_KEY = ['admin-events']
 const FIELDS: { key: keyof Percents; label: string; short: string; help: string }[] = [
@@ -174,9 +176,11 @@ function BaseCard({ e }: { e?: Events }) {
           ))}
         </Space>
         <Space wrap>
-          <Button type="primary" icon={<SaveOutlined />} disabled={!dirty || empty} loading={save.isPending} onClick={confirmSave}>
-            Lưu
-          </Button>
+          <Guarded need="events.edit">
+            <Button type="primary" icon={<SaveOutlined />} disabled={!dirty || empty} loading={save.isPending} onClick={confirmSave}>
+              Lưu
+            </Button>
+          </Guarded>
           <Button icon={<UndoOutlined />} disabled={!dirty} onClick={() => e && setValue(e.base)}>
             Bỏ thay đổi
           </Button>
@@ -302,6 +306,7 @@ function ScheduleModal({
 }
 
 function ScheduleCard({ e }: { e?: Events }) {
+  const canEdit = useCan('events.edit')
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
   const onError = useSaveError()
@@ -320,16 +325,18 @@ function ScheduleCard({ e }: { e?: Events }) {
     <Card
       title="Lịch sự kiện"
       extra={
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => {
-            setEditing(null)
-            setOpen(true)
-          }}
-        >
-          Thêm sự kiện
-        </Button>
+        <Guarded need="events.edit">
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              setEditing(null)
+              setOpen(true)
+            }}
+          >
+            Thêm sự kiện
+          </Button>
+        </Guarded>
       }
     >
       <Table<ScheduledEvent>
@@ -366,6 +373,8 @@ function ScheduleCard({ e }: { e?: Events }) {
                 <Button
                   type="text"
                   icon={<EditOutlined />}
+                  disabled={!canEdit}
+                  title={needTip(canEdit, 'events.edit')}
                   onClick={() => {
                     setEditing(r)
                     setOpen(true)
@@ -375,6 +384,8 @@ function ScheduleCard({ e }: { e?: Events }) {
                   type="text"
                   danger
                   icon={<DeleteOutlined />}
+                  disabled={!canEdit}
+                  title={needTip(canEdit, 'events.edit')}
                   onClick={() =>
                     modal.confirm({
                       title: `Xoá sự kiện “${r.name}”?`,

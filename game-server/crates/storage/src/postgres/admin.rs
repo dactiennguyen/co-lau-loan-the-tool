@@ -3,6 +3,7 @@
 use sqlx::Row;
 
 use game_core::action::Translate;
+use game_core::admin::perms::{Perm, Role};
 use game_core::data::Catalog;
 use game_core::friends::Friend;
 use game_core::market::removed_mail;
@@ -21,7 +22,17 @@ fn until_db(t: u64) -> i64 {
 }
 
 const ADMIN_ACCOUNT_COLUMNS: &str =
-    "id, username, password_hash, locked, created_at, last_login_at, password_changed_at, token_epoch";
+    "id, username, password_hash, locked, created_at, last_login_at, password_changed_at, \
+     token_epoch, role, perms";
+
+/// Mã quyền đọc từ database: mã lạ (quyền đã bỏ) thì bỏ qua.
+fn perms_of(codes: Vec<String>) -> Vec<Perm> {
+    codes.iter().filter_map(|c| Perm::from_code(c)).collect()
+}
+
+fn perm_codes(perms: &[Perm]) -> Vec<&'static str> {
+    perms.iter().map(|p| p.code()).collect()
+}
 
 fn admin_account_row(r: &sqlx::postgres::PgRow) -> AdminAccount {
     AdminAccount {
@@ -33,6 +44,8 @@ fn admin_account_row(r: &sqlx::postgres::PgRow) -> AdminAccount {
         last_login_at: r.get::<Option<i64>, _>("last_login_at").map(|t| t as u64),
         password_changed_at: r.get::<i64, _>("password_changed_at") as u64,
         token_epoch: r.get::<i64, _>("token_epoch") as u64,
+        role: Role::from_code(r.get::<&str, _>("role")).unwrap_or(Role::Admin),
+        perms: perms_of(r.get("perms")),
     }
 }
 
@@ -138,8 +151,8 @@ impl AdminStore for PgStore {
         offset: usize,
     ) -> BoxFuture<'a, Result<SearchPage, StoreError>> {
         Box::pin(async move {
-            let like = like_prefix(f.query.trim());
-            const WHERE: &str = "(lower(username) LIKE $1 OR lower(name) LIKE $1)
+            let like = like_folded(f.query.trim());
+            const WHERE: &str = "(admin_fold(username) LIKE $1 OR admin_fold(name) LIKE $1)
                  AND ($2::int IS NULL OR level >= $2) AND ($3::int IS NULL OR level <= $3)
                  AND ($4::int IS NULL OR map_id = $4)
                  AND ($5::bigint[] IS NULL OR (id = ANY($5)) <> $6)";
@@ -295,7 +308,7 @@ impl AdminStore for PgStore {
     ) -> BoxFuture<'a, Result<ListingPage, StoreError>> {
         Box::pin(async move {
             const WHERE: &str = "status = 0 AND ($1::int IS NULL OR item_id = $1)
-                 AND lower(seller_name) LIKE $2
+                 AND admin_fold(seller_name) LIKE $2
                  AND ($3::bigint IS NULL OR price >= $3) AND ($4::bigint IS NULL OR price <= $4)
                  AND ($5::bool IS NULL OR (expires_at <= $6) = $5)";
             let order = match f.sort {
@@ -304,7 +317,7 @@ impl AdminStore for PgStore {
                 ListingSort::PriceDesc => "price DESC, id DESC",
             };
             let item = f.item.map(|i| i.min(i32::MAX as u32) as i32);
-            let seller = like_prefix(f.seller.trim());
+            let seller = like_folded(f.seller.trim());
             let (lo, hi) = (f.min_price.map(big), f.max_price.map(big));
             let total = sqlx::query_scalar::<_, i64>(&format!(
                 "SELECT count(*) FROM market_listings WHERE {WHERE}"
@@ -402,8 +415,8 @@ impl AdminStore for PgStore {
         Box::pin(async move {
             let id = sqlx::query_scalar::<_, i64>(
                 "INSERT INTO admin_accounts (username, password_hash, locked, created_at, last_login_at,
-                     password_changed_at, token_epoch)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (username) DO NOTHING RETURNING id",
+                     password_changed_at, token_epoch, role, perms)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (username) DO NOTHING RETURNING id",
             )
             .bind(&a.username)
             .bind(&a.password_hash)
@@ -412,6 +425,8 @@ impl AdminStore for PgStore {
             .bind(a.last_login_at.map(big))
             .bind(big(a.password_changed_at))
             .bind(big(a.token_epoch))
+            .bind(a.role.code())
+            .bind(perm_codes(&a.perms))
             .fetch_optional(self.pool())
             .await
             .map_err(backend)?;
@@ -450,6 +465,24 @@ impl AdminStore for PgStore {
             .execute(self.pool())
             .await
             .map_err(backend)?;
+            Ok(r.rows_affected() == 1)
+        })
+    }
+
+    fn admin_account_access<'a>(
+        &'a self,
+        id: u64,
+        role: Role,
+        perms: &'a [Perm],
+    ) -> BoxFuture<'a, Result<bool, StoreError>> {
+        Box::pin(async move {
+            let r = sqlx::query("UPDATE admin_accounts SET role = $2, perms = $3 WHERE id = $1")
+                .bind(big(id))
+                .bind(role.code())
+                .bind(perm_codes(perms))
+                .execute(self.pool())
+                .await
+                .map_err(backend)?;
             Ok(r.rows_affected() == 1)
         })
     }

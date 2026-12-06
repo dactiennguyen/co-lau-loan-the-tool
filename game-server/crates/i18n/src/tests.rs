@@ -7,6 +7,7 @@ use std::path::Path;
 use game_core::action::{CommonError, GameError, Msg, Notice, ProtocolError};
 use game_core::action::{CommonNotice, List, Name};
 use game_core::activity::{ActivityError, ActivityNotice};
+use game_core::admin::perms::{Perm, PermGroup, PermInfo, Role, RoleInfo};
 use game_core::admin::{AdminError, AdminText};
 use game_core::announce::AnnounceError;
 use game_core::arena::ranked::{RankedError, RankedNotice};
@@ -117,6 +118,11 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<Gender>(&mut v);
     each::<AdminError>(&mut v);
     each::<AdminText>(&mut v);
+    each::<Perm>(&mut v);
+    each::<PermGroup>(&mut v);
+    each::<Role>(&mut v);
+    each::<RoleInfo>(&mut v);
+    each::<PermInfo>(&mut v);
     each::<AnnounceError>(&mut v);
     each::<game_core::history::ActionKind>(&mut v);
     each::<game_core::history::ActionResult>(&mut v);
@@ -2305,6 +2311,12 @@ fn texts_unchanged_admin() {
         (Box::new(E::UsernameTaken { username: s("tiheo") }), "Tên đăng nhập tiheo đã có"),
         (Box::new(E::CannotLockSelf), "Không khoá được chính mình"),
         (Box::new(E::LastOpenAdmin), "Phải còn ít nhất một tài khoản quản trị đang mở"),
+        (
+            Box::new(E::Forbidden {
+                need: vec![Perm::WorldEdit, Perm::Gift].into(),
+            }),
+            "Tài khoản của bạn không có quyền Thế giới (Sửa), Tặng đồ/tiền",
+        ),
         (Box::new(E::OwnPasswordElsewhere), "Mật khẩu của mình đổi ở Đổi mật khẩu (cần mật khẩu cũ)"),
         (Box::new(E::NoCharacter { id: 3 }), "Không có nhân vật 3"),
         (Box::new(E::NoAccount { username: s("tiheo") }), "Không có tài khoản tiheo"),

@@ -53,6 +53,8 @@ pub struct ExpectRow {
     pub avg_qty: f64,
     /// Phẩm chất của dòng (trang bị, khi không có bảng phẩm chất theo cấp).
     pub quality: u8,
+    /// Phần món (không tính tiền) của dòng ra không khóa giao dịch.
+    pub unlocked: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -71,6 +73,12 @@ pub struct Expect {
     pub items: f64,
     /// Xác suất trận có ít nhất một món (không tính tiền).
     pub any_item: f64,
+    /// Xác suất trận không rơi gì cả, kể cả tiền.
+    pub nothing: f64,
+    /// Quái `drop_one`: xác suất ra dòng "không rơi gì" (`drop_none`); quái khác 0.
+    pub none: f64,
+    /// Số món không khóa giao dịch trung bình mỗi trận thắng (không tính tiền).
+    pub unlocked_items: f64,
     /// Số trang bị trung bình mỗi trận theo phẩm chất (Thường, Hiếm, Quý, Sử Thi).
     pub gear_by_quality: [f64; 4],
 }
@@ -109,8 +117,14 @@ fn xu_khoa_avg(rates: Rates, min: u32, max: u32) -> f64 {
 /// Kỳ vọng mỗi trận thắng `mob` (đã được phép rơi đồ), cùng luật với `roll_with`.
 pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
     let mut rows = Vec::new();
-    // `drop_one`: đúng một món theo trọng số, không nhân tỉ lệ sự kiện, không bốc bảng nhóm cấp (như `roll_with`).
-    let total: f64 = mob.drops.iter().map(|d| d.chance.max(0.0)).sum();
+    // `drop_one`: đúng một món theo trọng số (hay không gì, `drop_none`), không nhân tỉ lệ sự kiện, không bốc bảng nhóm
+    // cấp (như `roll_with`).
+    let none_weight = if mob.drop_one {
+        mob.drop_none.max(0.0)
+    } else {
+        0.0
+    };
+    let total: f64 = mob.drops.iter().map(|d| d.chance.max(0.0)).sum::<f64>() + none_weight;
     for d in &mob.drops {
         let only_xk = d.item == MONEY_XU_KHOA;
         rows.push(ExpectRow {
@@ -127,6 +141,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
             max: d.qty as u32,
             avg_qty: d.qty as f64,
             quality: 1,
+            unlocked: d.unlocked,
         });
     }
     let b = band(cat, mob.level).filter(|_| !mob.drop_one);
@@ -145,6 +160,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                     (r.min as f64 + r.max as f64) / 2.0
                 },
                 quality: r.quality,
+                unlocked: r.unlocked,
             });
         }
     }
@@ -157,10 +173,15 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
         xu: 0.0,
         items: 0.0,
         any_item: 0.0,
+        nothing: 0.0,
+        none: 0.0,
+        unlocked_items: 0.0,
         gear_by_quality: [0.0; 4],
     };
     let mut none = 1.0;
     let mut one_item = 0.0;
+    // Dòng độc lập: không dòng nào ra.
+    let mut silent = 1.0;
     for row in &rows {
         let n = row.items.len() as f64;
         let mut p_item = 0.0;
@@ -182,6 +203,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                 None => {
                     p_item += share;
                     out.items += share * plain;
+                    out.unlocked_items += share * plain * row.unlocked;
                     if cat.item(id).is_some_and(|i| i.equip.is_some()) {
                         let q = quality_odds(cat, mob.level, row.quality);
                         for (k, v) in q.iter().enumerate() {
@@ -193,9 +215,20 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
         }
         none *= 1.0 - p_item;
         one_item += p_item;
+        silent *= 1.0 - row.chance;
     }
     // Các dòng `drop_one` loại trừ nhau: xác suất có vật phẩm là tổng, không phải 1 − tích.
     out.any_item = if mob.drop_one { one_item } else { 1.0 - none };
+    if mob.drop_one {
+        out.none = if total > 0.0 {
+            none_weight / total
+        } else {
+            0.0
+        };
+        out.nothing = if total > 0.0 { out.none } else { 1.0 };
+    } else {
+        out.nothing = silent;
+    }
     out.rows = rows;
     out
 }

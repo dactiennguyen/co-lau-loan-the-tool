@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Form, Input, Modal, Space, Table, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
-import { KeyOutlined, LockOutlined, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Card, Form, Input, Modal, Select, Space, Table, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
+import { CrownOutlined, KeyOutlined, LockOutlined, PlusOutlined, SafetyCertificateOutlined, UnlockOutlined } from '@ant-design/icons'
 import { AdminAccountsService } from '@/services/adminAccounts.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatTime } from '@/lib/format'
+import { GROUPS, permName } from '@/lib/perms'
+import { ME_KEY } from '@/hooks/usePerms'
+import { PermissionsDrawer, ROLES_KEY } from './PermissionsDrawer'
 import type { AdminAccountRow } from '@/types'
 
 const KEY = ['admin-accounts']
+
 const MIN = 12
 const NAME_RULE = /^[a-z0-9_.-]{3,32}$/
 
@@ -22,6 +26,7 @@ function PasswordModal({
   title,
   okText,
   withName,
+  roles,
   note,
   open,
   onClose,
@@ -30,19 +35,21 @@ function PasswordModal({
   title: string
   okText: string
   withName?: boolean
+  /** Ô chọn loại tài khoản (tạo tài khoản). */
+  roles?: { value: string; label: string }[]
   note?: string
   open: boolean
   onClose: () => void
-  onSubmit: (v: { username: string; password: string }) => Promise<void>
+  onSubmit: (v: { username: string; password: string; role: string }) => Promise<void>
 }) {
-  const [form] = Form.useForm<{ username: string; password: string; again: string }>()
+  const [form] = Form.useForm<{ username: string; password: string; again: string; role: string }>()
   const [busy, setBusy] = useState(false)
   async function submit() {
     const v = await form.validateFields().catch(() => null)
     if (!v) return
     setBusy(true)
     try {
-      await onSubmit({ username: (v.username ?? '').trim().toLowerCase(), password: v.password })
+      await onSubmit({ username: (v.username ?? '').trim().toLowerCase(), password: v.password, role: v.role ?? 'admin' })
       form.resetFields()
       onClose()
     } catch (err) {
@@ -66,7 +73,7 @@ function PasswordModal({
       destroyOnHidden
     >
       {note && <Alert type="info" showIcon title={note} style={{ marginBottom: 16 }} />}
-      <Form form={form} layout="vertical" requiredMark={false}>
+      <Form form={form} layout="vertical" requiredMark={false} initialValues={{ role: 'admin' }}>
         {withName && (
           <Form.Item
             name="username"
@@ -83,6 +90,11 @@ function PasswordModal({
             ]}
           >
             <Input autoComplete="off" autoCapitalize="none" spellCheck={false} />
+          </Form.Item>
+        )}
+        {roles && (
+          <Form.Item name="role" label="Loại tài khoản" extra="Admin thường: tích từng quyền sau khi tạo (nút Quyền)">
+            <Select options={roles} />
           </Form.Item>
         )}
         <Form.Item name="password" label="Mật khẩu" extra={`Ít nhất ${MIN} ký tự`} rules={passwordRules}>
@@ -113,9 +125,14 @@ export function AdminAccountsPage() {
   const q = useQuery({ queryKey: KEY, queryFn: AdminAccountsService.list })
   const [creating, setCreating] = useState(false)
   const [resetting, setResetting] = useState<AdminAccountRow | null>(null)
+  const [editing, setEditing] = useState<AdminAccountRow | null>(null)
+  const catalog = useQuery({ queryKey: ROLES_KEY, queryFn: AdminAccountsService.roles, staleTime: Infinity })
+  const roleOptions = (catalog.data?.roles ?? []).map((r) => ({ value: r.id, label: r.name }))
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: KEY })
     void queryClient.invalidateQueries({ queryKey: ['admin-audit'] })
+    // Quyền của chính mình có thể vừa đổi: menu, nút theo ngay.
+    void queryClient.invalidateQueries({ queryKey: ME_KEY })
   }
   const lock = useMutation({
     mutationFn: ({ id, locked }: { id: number; locked: boolean }) => AdminAccountsService.setLocked(id, locked),
@@ -159,6 +176,24 @@ export function AdminAccountsPage() {
       ),
     },
     {
+      title: 'Loại',
+      key: 'role',
+      width: 150,
+      render: (_, r) =>
+        r.role === 'super' ? (
+          <Tag color="gold" icon={<CrownOutlined />}>
+            {r.roleName}
+          </Tag>
+        ) : (
+          <Tag>{r.roleName}</Tag>
+        ),
+    },
+    {
+      title: 'Quyền',
+      key: 'perms',
+      render: (_, r) => <PermSummary row={r} />,
+    },
+    {
       title: 'Trạng thái',
       key: 'state',
       width: 130,
@@ -177,9 +212,13 @@ export function AdminAccountsPage() {
     {
       title: '',
       key: 'act',
-      width: 230,
+      width: 300,
+      fixed: 'right',
       render: (_, r) => (
         <Space size={6}>
+          <Button size="small" icon={<SafetyCertificateOutlined />} onClick={() => setEditing(r)}>
+            Quyền
+          </Button>
           <Tooltip title={r.me ? 'Mật khẩu của bạn đổi ở menu góc trên (cần mật khẩu cũ)' : ''}>
             <Button size="small" icon={<KeyOutlined />} disabled={r.me} onClick={() => setResetting(r)}>
               Đặt lại mật khẩu
@@ -212,8 +251,9 @@ export function AdminAccountsPage() {
     >
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          Mọi tài khoản đều toàn quyền (không chia vai trò). Không xoá tài khoản để giữ tên trong lịch sử thao tác; thôi
-          dùng thì khoá. Đang mở {open}/{rows.length} tài khoản.
+          Super admin có mọi quyền và là người duy nhất tạo, khoá, đổi quyền tài khoản admin. Admin thường chỉ có các quyền được
+          tích (nút Quyền). Server kiểm quyền ở mọi lệnh; luôn phải còn một Super admin đang mở. Không xoá tài khoản để
+          giữ tên trong lịch sử thao tác; thôi dùng thì khoá. Đang mở {open}/{rows.length} tài khoản.
         </Typography.Paragraph>
         {q.error && <Alert type="error" showIcon title={errorMessage(q.error, 'Không đọc được danh sách tài khoản')} />}
         <Table
@@ -230,11 +270,12 @@ export function AdminAccountsPage() {
         title="Tạo tài khoản quản trị"
         okText="Tạo"
         withName
-        note="Tài khoản mới toàn quyền như mọi tài khoản khác. Gửi mật khẩu cho người dùng qua kênh riêng."
+        roles={roleOptions}
+        note="Admin thường mới tạo chỉ xem được mọi trang; tích thêm quyền Sửa ở nút Quyền. Gửi mật khẩu cho người dùng qua kênh riêng."
         open={creating}
         onClose={() => setCreating(false)}
         onSubmit={async (v) => {
-          const r = await AdminAccountsService.create(v.username, v.password)
+          const r = await AdminAccountsService.create(v.username, v.password, v.role)
           message.success(`Đã tạo ${r.username}`)
           refresh()
         }}
@@ -256,6 +297,34 @@ export function AdminAccountsPage() {
           refresh()
         }}
       />
+      <PermissionsDrawer account={editing} onClose={() => setEditing(null)} onSaved={refresh} />
     </Card>
+  )
+}
+
+/** Tóm tắt quyền của một dòng: "Sửa: Lệnh, Thế giới · Xem: … · Tặng đồ/tiền". */
+function PermSummary({ row }: { row: AdminAccountRow }) {
+  if (row.role === 'super') return <Typography.Text type="secondary">Mọi quyền</Typography.Text>
+  const have = new Set(row.perms)
+  const edit = GROUPS.filter((g) => g.edit && have.has(g.edit))
+  const view = GROUPS.filter((g) => have.has(g.view) && !(g.edit && have.has(g.edit)))
+  if (!edit.length && !view.length && !have.has('gift')) return <Tag color="red">Không có quyền nào</Tag>
+  return (
+    <Tooltip title={<div style={{ whiteSpace: 'pre-line' }}>{row.perms.map(permName).join('\n')}</div>}>
+      <Space size={4} wrap style={{ cursor: 'help', maxWidth: 420 }}>
+        {edit.length > 0 && (
+          <Typography.Text style={{ fontSize: 12.5 }}>
+            <b>Sửa:</b> {edit.map((g) => g.name).join(', ')}
+          </Typography.Text>
+        )}
+        {view.length > 0 && (
+          <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+            {edit.length > 0 ? '· ' : ''}
+            {view.length === GROUPS.length ? 'Xem mọi nhóm' : `Xem: ${view.map((g) => g.name).join(', ')}`}
+          </Typography.Text>
+        )}
+        {have.has('gift') && <Tag color="gold">Tặng đồ/tiền</Tag>}
+      </Space>
+    </Tooltip>
   )
 }

@@ -1,10 +1,15 @@
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate, useLocation, type RouteObject } from 'react-router-dom'
-import { LoginPage } from '@/pages/auth/LoginPage'
-import { PlayerDetailPage } from '@/pages/players/PlayerDetailPage'
+import { PageFallback } from '@/components/PageFallback'
 import { MENU, REDIRECTS, type MenuPage } from '@/config/pages'
+import { RequirePerm } from './RequirePerm'
 import { TabbedLayout } from '@/components/PageTabs'
 import { AdminLayout } from '@/layout/AdminLayout'
 import { RedirectIfAuthed, RequireAuth } from './RequireAuth'
+
+// Tải khi mở, như các trang của config/pages.ts.
+const LoginPage = lazy(() => import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })))
+const PlayerDetailPage = lazy(() => import('@/pages/players/PlayerDetailPage').then((m) => ({ default: m.PlayerDetailPage })))
 
 /** Đường dẫn cũ → tab mới, giữ bộ lọc trên URL. */
 function Redirect({ to }: { to: string }) {
@@ -14,19 +19,58 @@ function Redirect({ to }: { to: string }) {
 
 const rel = (path: string) => path.slice(1)
 
-/** Route của một mục menu: trang một màn, hay route cha có thanh tab và mỗi tab một route con. */
+/**
+ * Route của một mục menu: trang một màn, hay route cha có thanh tab và mỗi tab một route con. Mỗi trang, mỗi tab bọc
+ * `RequirePerm` theo quyền xem trong config/pages.ts: mở thẳng đường dẫn không có quyền thì ra "Không có quyền".
+ */
 function pageRoutes(p: MenuPage): RouteObject[] {
-  if (p.path === '/') return p.page ? [{ index: true, element: <p.page /> }] : []
-  if (!p.tabs?.length) return p.page ? [{ path: rel(p.path), element: <p.page /> }] : []
+  if (p.path === '/')
+    return p.page
+      ? [
+          {
+            index: true,
+            element: (
+              <RequirePerm need={p.perm} home>
+                <p.page />
+              </RequirePerm>
+            ),
+          },
+        ]
+      : []
+  if (!p.tabs?.length)
+    return p.page
+      ? [
+          {
+            path: rel(p.path),
+            element: (
+              <RequirePerm need={p.perm}>
+                <p.page />
+              </RequirePerm>
+            ),
+          },
+        ]
+      : []
   const Shared = p.shared ? p.page : undefined
   return [
     {
       path: rel(p.path),
-      // Mục `shared`: một thành phần cho mọi tab (giữ bản nháp khi chuyển tab), route con chỉ để khớp đường dẫn.
-      element: Shared ? <Shared /> : <TabbedLayout page={p} />,
+      // Mục `shared`: một thành phần cho mọi tab (giữ bản nháp khi chuyển tab), route con chỉ để khớp đường dẫn; các tab
+      // của mục này dùng chung quyền của mục.
+      element: Shared ? (
+        <RequirePerm need={p.perm}>
+          <Shared />
+        </RequirePerm>
+      ) : (
+        <TabbedLayout page={p} />
+      ),
       children: p.tabs.map((t) => {
         const Page = t.page
-        const element = Shared || !Page ? null : <Page />
+        const element =
+          Shared || !Page ? null : (
+            <RequirePerm need={t.perm ?? p.perm}>
+              <Page />
+            </RequirePerm>
+          )
         return t.path === p.path ? { index: true, element } : { path: t.path.slice(p.path.length + 1), element }
       }),
     },
@@ -40,7 +84,9 @@ export const router = createBrowserRouter([
     path: '/login',
     element: (
       <RedirectIfAuthed>
-        <LoginPage />
+        <Suspense fallback={<PageFallback />}>
+          <LoginPage />
+        </Suspense>
       </RedirectIfAuthed>
     ),
   },
@@ -53,7 +99,14 @@ export const router = createBrowserRouter([
     ),
     children: [
       ...MENU.flatMap((g) => g.pages.flatMap(pageRoutes)),
-      { path: 'players/:id', element: <PlayerDetailPage /> },
+      {
+        path: 'players/:id',
+        element: (
+          <RequirePerm need="watch.view">
+            <PlayerDetailPage />
+          </RequirePerm>
+        ),
+      },
       ...Object.entries(REDIRECTS).map(([from, to]) => ({ path: rel(from), element: <Redirect to={to} /> })),
     ],
   },

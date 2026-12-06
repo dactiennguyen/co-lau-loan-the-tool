@@ -98,6 +98,9 @@ services:
       context: admin
       dockerfile: Dockerfile
       target: development
+      # Icon vật phẩm, bảng món gốc cho ô chọn món (admin/Dockerfile, stage `data`).
+      additional_contexts:
+        data: ./data
     image: ${ADMIN_IMAGE:-ahlt-admin:dev}
     container_name: ${CONTAINER_PREFIX:-game-server}-admin
     depends_on:

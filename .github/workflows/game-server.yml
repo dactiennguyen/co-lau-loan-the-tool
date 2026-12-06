@@ -263,6 +263,8 @@ jobs:
           file: ${{ matrix.file }}
           target: ${{ matrix.target }}
           build-args: ${{ matrix.name == 'ahlt-web' && env.WEB_ARGS || '' }}
+          # ahlt-admin: icon vật phẩm và bảng món gốc ở data/ (admin/Dockerfile, stage `data`).
+          build-contexts: ${{ matrix.name == 'ahlt-admin' && 'data=./data' || '' }}
           push: ${{ steps.mode.outputs.push == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

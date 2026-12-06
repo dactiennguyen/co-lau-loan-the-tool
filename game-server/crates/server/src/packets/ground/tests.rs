@@ -8,6 +8,7 @@ fn drop_of(item_id: u32, qty: u32) -> Drop {
         element: 0,
         quality: 0,
         roll: 0,
+        unlocked: false,
     }
 }
 

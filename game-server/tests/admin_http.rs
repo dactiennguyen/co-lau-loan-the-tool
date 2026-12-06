@@ -404,3 +404,28 @@ async fn admin_over_http_on_postgres() {
         % 100_000_000;
     flow(pg, &format!("{tag:08}")).await;
 }
+
+/// `admin_fold` của PostgreSQL (migration 0050) ra đúng như `fold` của Rust (MemoryStore), kể cả dấu rời NFD.
+#[tokio::test]
+async fn admin_fold_matches_fold_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg = PgStore::connect(&url).await.unwrap();
+    for s in [
+        "Đỗ Thị Hằng",
+        "NGUYỄN Ưng Ẩn",
+        "Ha\u{300}ng",
+        "Nguye\u{302}\u{303}n",
+        "Tiheo2_x.y-Z",
+        "",
+    ] {
+        let (got,): (String,) = sqlx::query_as("SELECT admin_fold($1)")
+            .bind(s)
+            .fetch_one(pg.pool())
+            .await
+            .unwrap();
+        assert_eq!(got, game_core::common::text::fold(s), "{s:?}");
+    }
+}

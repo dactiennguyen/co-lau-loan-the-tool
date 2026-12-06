@@ -4,6 +4,7 @@ import { NotificationOutlined } from '@ant-design/icons'
 import { AdminMailService } from '@/services/adminMail.service'
 import { errorMessage } from '@/lib/apiError'
 import { LIMITS } from '@/lib/constants'
+import { Guarded } from '@/components/Guarded'
 
 export function AnnouncePage() {
   const { message, modal } = App.useApp()
@@ -40,9 +41,11 @@ export function AnnouncePage() {
           <Form.Item name="text" label="Nội dung" rules={[{ required: true, whitespace: true, message: 'Cần nội dung' }]}>
             <Input.TextArea rows={3} showCount maxLength={LIMITS.announceMax} />
           </Form.Item>
-          <Button type="primary" htmlType="submit" icon={<NotificationOutlined />} loading={send.isPending}>
-            Gửi
-          </Button>
+          <Guarded need="commands.edit">
+            <Button type="primary" htmlType="submit" icon={<NotificationOutlined />} loading={send.isPending}>
+              Gửi
+            </Button>
+          </Guarded>
         </Form>
       </Space>
     </Card>

@@ -8,7 +8,8 @@ import './index.css'
 import '@/lib/format'
 import { theme } from '@/theme'
 import { router } from '@/routes/router'
-import { setOnUnauthorized } from '@/api/http'
+import { setOnForbidden, setOnUnauthorized } from '@/api/http'
+import { ME_KEY } from '@/hooks/usePerms'
 import { useAuthStore } from '@/store/authStore'
 
 const queryClient = new QueryClient({
@@ -21,6 +22,11 @@ setOnUnauthorized(() => {
   useAuthStore.getState().clear()
   queryClient.clear()
   void router.navigate('/login')
+})
+
+// Bị từ chối 403: quyền có thể vừa bị đổi, đọc lại quyền để menu và nút theo kịp.
+setOnForbidden(() => {
+  void queryClient.invalidateQueries({ queryKey: ME_KEY })
 })
 
 createRoot(document.getElementById('root')!).render(

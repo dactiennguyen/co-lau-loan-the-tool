@@ -4,7 +4,7 @@
 
 use axum::body::Body;
 use axum::extract::Request;
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{header, HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::Response;
 use serde::{Deserialize, Serialize};
@@ -17,6 +17,7 @@ use utoipa::{IntoParams, ToSchema};
 use game_core::admin::AdminError;
 
 use super::error::ErrorCode;
+use super::perms;
 
 /// Tiền tố mọi đường dẫn API, như `/api/v1/admin` của ola.
 pub const API_PREFIX: &str = "/api/v1/admin";
@@ -267,7 +268,7 @@ impl utoipa::Modify for Common {
                 )
                 .build()
         };
-        let add = |op: &mut Operation| {
+        let add = |op: &mut Operation, method: Method, path: &str| {
             let public = op
                 .security
                 .as_ref()
@@ -288,19 +289,25 @@ impl utoipa::Modify for Common {
                     .entry("401".into())
                     .or_insert_with(|| err("Chưa đăng nhập hay sai tên, mật khẩu").into());
             }
+            // Quyền của đường dẫn (`perms::ROUTES`): mọi đường dẫn trừ loại chỉ cần đăng nhập có thể trả 403.
+            if !public && perms::need_of(&method, path) != Some(perms::Need::Login) {
+                op.responses.responses.entry("403".into()).or_insert_with(|| {
+                    err("Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)")
+                        .into()
+                });
+            }
         };
-        for item in api.paths.paths.values_mut() {
-            for op in [
-                &mut item.get,
-                &mut item.post,
-                &mut item.put,
-                &mut item.patch,
-                &mut item.delete,
-            ]
-            .into_iter()
-            .flatten()
-            {
-                add(op);
+        for (path, item) in api.paths.paths.iter_mut() {
+            for (method, op) in [
+                (Method::GET, &mut item.get),
+                (Method::POST, &mut item.post),
+                (Method::PUT, &mut item.put),
+                (Method::PATCH, &mut item.patch),
+                (Method::DELETE, &mut item.delete),
+            ] {
+                if let Some(op) = op {
+                    add(op, method, path);
+                }
             }
         }
     }

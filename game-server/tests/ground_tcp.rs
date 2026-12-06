@@ -41,6 +41,7 @@ fn arena() -> Catalog {
         min: qty,
         max: qty,
         quality: 1,
+        unlocked: 0.0,
     };
     cat.drop_bands = vec![DropBand {
         min_level: 1,

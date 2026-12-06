@@ -13,6 +13,8 @@ import { useAuthStore } from '@/store/authStore'
 import { ApiError, errorMessage } from '@/lib/apiError'
 import { BRAND, MENU_TONES, tint } from '@/theme'
 import { useAdminLogin } from '@/hooks/useAuthQueries'
+import { useQueryClient } from '@tanstack/react-query'
+import { ME_KEY } from '@/hooks/usePerms'
 
 const FEATURES = [
   { icon: <TeamOutlined />, tone: MENU_TONES.watch, title: 'Người chơi', text: 'Online, túi đồ, lịch sử trận và nhận mất đồ, khoá tài khoản' },
@@ -24,6 +26,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const screens = Grid.useBreakpoint()
   const setSession = useAuthStore((s) => s.setSession)
+  const queryClient = useQueryClient()
   const login = useAdminLogin()
   const loading = login.isPending
   const [error, setError] = useState<string | null>(null)
@@ -32,6 +35,8 @@ export function LoginPage() {
     setError(null)
     try {
       const s = await login.mutateAsync({ username: values.username.trim(), password: values.password })
+      // Quyền đọc lại cho tài khoản vừa đăng nhập (không dùng quyền còn trong bộ nhớ của lần trước).
+      queryClient.removeQueries({ queryKey: ME_KEY })
       setSession({ username: s.username, expiresAt: s.expiresAt })
       navigate('/', { replace: true })
     } catch (err) {

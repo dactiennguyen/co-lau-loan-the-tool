@@ -7,7 +7,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use axum::extract::{Request, State};
+use axum::extract::{MatchedPath, Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
@@ -17,13 +17,14 @@ use serde_json::json;
 use sha2::{Digest, Sha256};
 use utoipa::ToSchema;
 
+use game_core::admin::perms::{effective, Perm, PermSet, Role};
 use game_core::admin::AdminError;
 use game_storage::{AdminAccount, AdminRefresh};
 
 use super::accounts::{self, hashed};
 use super::error::{ApiError, Body, ErrorCode};
 use super::jwt::{Claims, ISSUER};
-use super::{actions, Admin, API_PREFIX};
+use super::{actions, perms, Admin, API_PREFIX};
 
 /// Access token sống 15 phút.
 pub const ACCESS_TTL_MS: u64 = 15 * 60_000;
@@ -77,6 +78,19 @@ pub struct Caller {
     pub session: String,
     /// Hết hạn access token, ms Unix.
     pub expires_at: u64,
+    /// Vai trò và quyền thật, đọc lại từ database mỗi request (`perms::effective`).
+    pub role: Role,
+    pub perms: PermSet,
+}
+
+impl Caller {
+    /// 403 khi thiếu quyền `p` (lệnh cần thêm quyền tuỳ thân request: Tặng đồ/tiền).
+    pub(crate) fn require(&self, p: Perm) -> Result<(), ApiError> {
+        match self.perms.contains(p) {
+            true => Ok(()),
+            false => Err(perms::forbidden(&[p])),
+        }
+    }
 }
 
 /// Đếm lần đăng nhập sai và giới hạn tần suất (trong RAM; phiên đăng nhập nằm ở token và database).
@@ -325,21 +339,56 @@ pub(crate) async fn require(
         .keys
         .verify(token.trim(), a.now())
         .ok_or_else(token_expired)?;
-    let acc = a.shared.store.admin_account(&c.name).await?;
-    let ok = acc.is_some_and(|acc| {
-        acc.id.to_string() == c.sub
-            && !acc.locked
-            && acc.password_changed_at == c.pwd
-            && acc.token_epoch == c.ep
-    });
-    if !ok {
-        return Err(token_expired());
+    let acc = a
+        .shared
+        .store
+        .admin_account(&c.name)
+        .await?
+        .filter(|acc| {
+            acc.id.to_string() == c.sub
+                && !acc.locked
+                && acc.password_changed_at == c.pwd
+                && acc.token_epoch == c.ep
+        })
+        .ok_or_else(token_expired)?;
+    let have = effective(acc.role, &acc.perms);
+    // Quyền của đường dẫn (`perms::ROUTES`); chưa khai là từ chối.
+    let path = req.uri().path();
+    let path = path.strip_prefix(API_PREFIX).unwrap_or(path);
+    let template = req
+        .extensions()
+        .get::<MatchedPath>()
+        .map(|m| m.as_str())
+        .unwrap_or("");
+    let template = template.strip_prefix(API_PREFIX).unwrap_or(template);
+    let Some(need) = perms::need_of(req.method(), template) else {
+        // Đường dẫn có trong bảng với method khác: sai method (405, như router trả khi không có lớp này).
+        let allow = perms::methods_of(template);
+        if !allow.is_empty() {
+            let mut res = ApiError::new(ErrorCode::MethodNotAllowed, &AdminError::MethodNotAllowed)
+                .into_response();
+            if let Ok(v) = HeaderValue::from_str(&allow.join(",")) {
+                res.headers_mut().insert(header::ALLOW, v);
+            }
+            return Ok(res);
+        }
+        tracing::error!(
+            "[admin] {} {template} chưa khai quyền (perms::ROUTES): từ chối",
+            req.method()
+        );
+        return Err(perms::forbidden(&[Perm::Accounts]));
+    };
+    let lack = perms::missing(need, template, path, have);
+    if !lack.is_empty() {
+        return Err(perms::forbidden(&lack));
     }
     let caller = Caller {
-        account: c.sub.parse().unwrap_or_default(),
+        account: acc.id,
         username: c.name,
         session: c.sid,
         expires_at: c.exp * 1000,
+        role: acc.role,
+        perms: have,
     };
     req.extensions_mut().insert(Actor(caller.username.clone()));
     req.extensions_mut().insert(caller);
@@ -393,6 +442,13 @@ pub(crate) struct Me {
     username: String,
     /// Hết hạn access token đang dùng, ms Unix.
     expires_at: u64,
+    /// Loại tài khoản: `super` Super admin, `admin` Admin thường.
+    #[schema(example = "super")]
+    role: &'static str,
+    #[schema(example = "Super admin")]
+    role_name: String,
+    /// Quyền thật (Super admin: mọi quyền; Admin thường: các quyền đã tích): mã như `world.edit`, `gift`, `accounts`.
+    perms: Vec<&'static str>,
 }
 
 /// Tên đăng nhập ghi vào lịch sử khi đăng nhập sai (cắt ngắn: có người gõ nhầm mật khẩu vào ô tên).
@@ -577,7 +633,7 @@ pub(crate) async fn logout(
     ))
 }
 
-/// Ai đang gọi và access token hết hạn lúc nào.
+/// Ai đang gọi, access token hết hạn lúc nào, vai trò và quyền thật (mọi tài khoản đã đăng nhập).
 #[utoipa::path(
     get,
     path = "/auth/me",
@@ -589,6 +645,9 @@ pub(crate) async fn me(Extension(caller): Extension<Caller>) -> Json<Me> {
         actor: caller.username.clone(),
         username: caller.username,
         expires_at: caller.expires_at,
+        role: caller.role.code(),
+        role_name: game_i18n::vi(&caller.role),
+        perms: caller.perms.codes(),
     })
 }
 

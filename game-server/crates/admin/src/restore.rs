@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use utoipa::ToSchema;
 
+use game_core::admin::perms::Perm;
 use game_core::admin::restore::{self, Plan, RestoreSource};
 use game_core::admin::{AdminError, AdminText};
 use game_core::data::Catalog;
@@ -18,7 +19,7 @@ use game_storage::RestoreRecord;
 
 use super::actions::{done, REASON_MAX};
 use super::api::{ApiErrorBody, ApiResponse};
-use super::auth::Actor;
+use super::auth::{Actor, Caller};
 use super::error::{ApiError, ApiResult, Body, PathArg};
 use super::Admin;
 
@@ -156,10 +157,15 @@ fn already(r: &RestoreRecord) -> ApiError {
 pub(crate) async fn restore(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
+    Extension(caller): Extension<Caller>,
     PathArg(id): PathArg<i64>,
     Body(req): Body<RestoreReq>,
 ) -> ApiResult<RestoreOut> {
-    let r = run(&a, &actor, id, &req).await;
+    // Hoàn thật gửi thư có món, tiền: Tặng đồ/tiền; xem trước thì không cần. Bị từ chối cũng vào lịch sử thao tác.
+    let r = match (req.dry_run, caller.require(Perm::Gift)) {
+        (false, Err(e)) => Err(e),
+        _ => run(&a, &actor, id, &req).await,
+    };
     if req.dry_run {
         return r.map(Json);
     }

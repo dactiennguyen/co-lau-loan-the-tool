@@ -13,6 +13,7 @@ import {
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts'
 import { useMaps, useOpsMetrics, useStatus } from '@/hooks/useStatusQueries'
 import { useAlertCounts } from '@/hooks/useAlertCounts'
+import { useCan } from '@/hooks/usePerms'
 import { formatUptime } from '@/lib/format'
 import { errorMessage } from '@/lib/apiError'
 import { BRAND, MENU_TONES, chartProps } from '@/theme'
@@ -47,6 +48,8 @@ export function DashboardPage() {
   const maps = useMaps()
   // Cùng khoá với trang Số liệu vận hành (30 ngày) nên mở trang đó không phải tải lại.
   const ops = useOpsMetrics(30)
+  // Số liệu vận hành thuộc Nhật ký: không có quyền thì bỏ thẻ.
+  const canLogs = useCan('logs.view')
   const today = ops.data?.daily[ops.data.daily.length - 1]
   const [picked, setPicked] = useState<number | null>(null)
   const alerts = useAlertCounts()
@@ -115,34 +118,36 @@ export function DashboardPage() {
         </Col>
       </Row>
 
-      <Card
-        size="small"
-        title="Số liệu vận hành hôm nay"
-        extra={
-          <Button type="link" style={{ paddingRight: 0 }} onClick={() => navigate('/stats')}>
-            Xem chi tiết <ArrowRightOutlined />
-          </Button>
-        }
-      >
-        {ops.error ? (
-          <Typography.Text type="secondary">{errorMessage(ops.error, 'Không đọc được số liệu vận hành')}</Typography.Text>
-        ) : (
-          <Row gutter={[16, 16]}>
-            {(
-              [
-                ['Hoạt động hôm nay', today?.active],
-                ['Đăng ký hôm nay', today?.signups],
-                ['Đang online', ops.data?.online],
-                ['Đỉnh online hôm nay', today?.peakOnline],
-              ] as const
-            ).map(([title, v]) => (
-              <Col key={title} xs={12} md={6}>
-                <Statistic groupSeparator="." title={title} value={v ?? '—'} loading={ops.isLoading} />
-              </Col>
-            ))}
-          </Row>
-        )}
-      </Card>
+      {canLogs && (
+        <Card
+          size="small"
+          title="Số liệu vận hành hôm nay"
+          extra={
+            <Button type="link" style={{ paddingRight: 0 }} onClick={() => navigate('/stats')}>
+              Xem chi tiết <ArrowRightOutlined />
+            </Button>
+          }
+        >
+          {ops.error ? (
+            <Typography.Text type="secondary">{errorMessage(ops.error, 'Không đọc được số liệu vận hành')}</Typography.Text>
+          ) : (
+            <Row gutter={[16, 16]}>
+              {(
+                [
+                  ['Hoạt động hôm nay', today?.active],
+                  ['Đăng ký hôm nay', today?.signups],
+                  ['Đang online', ops.data?.online],
+                  ['Đỉnh online hôm nay', today?.peakOnline],
+                ] as const
+              ).map(([title, v]) => (
+                <Col key={title} xs={12} md={6}>
+                  <Statistic groupSeparator="." title={title} value={v ?? '—'} loading={ops.isLoading} />
+                </Col>
+              ))}
+            </Row>
+          )}
+        </Card>
+      )}
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>

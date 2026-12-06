@@ -45,7 +45,7 @@ export function IntInput({
   )
 }
 
-/** Quà gồm Xu (tuỳ chọn), Xu khóa và danh sách vật phẩm: quà Phúc lợi, quà Boss thế giới. */
+/** Quà gồm Xu (tuỳ chọn), Xu khóa và danh sách vật phẩm: quà Phúc lợi, Boss thế giới, thư thăng cấp (món luôn khoá giao dịch). */
 export function PrizeFields<T extends { xu_khoa: number; items: ItemQty[]; xu?: number }>({
   value,
   onChange,
@@ -71,7 +71,7 @@ export function PrizeFields<T extends { xu_khoa: number; items: ItemQty[]; xu?: 
           onChange={(v) => onChange({ ...value, xu_khoa: v })}
         />
       </Space>
-      <ItemQtyList value={value.items} max={itemsMax} qtyMax={65535} selectWidth={240} onChange={(items) => onChange({ ...value, items })} />
+      <ItemQtyList value={value.items} max={itemsMax} qtyMax={65535} selectWidth={240} locked onChange={(items) => onChange({ ...value, items })} />
     </Space>
   )
 }

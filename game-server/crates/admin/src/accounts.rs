@@ -1,6 +1,8 @@
-//! Tài khoản quản trị (`docs/rules/admin.md#tài-khoản-quản-trị`): tên đăng nhập + mật khẩu băm PBKDF2-SHA256, không
-//! chia vai trò (ai đăng nhập được cũng toàn quyền). Tài khoản đầu tiên tạo từ `GAME_ADMIN_USER` / `GAME_ADMIN_PASSWORD`
-//! lúc khởi động khi bảng còn trống. Không xoá tài khoản (giữ tên trong lịch sử thao tác), chỉ khoá.
+//! Tài khoản quản trị (`docs/rules/admin.md#tài-khoản-quản-trị`): tên đăng nhập + mật khẩu băm PBKDF2-SHA256, loại tài
+//! khoản (Super admin, Admin thường) và các quyền đã tích (`docs/rules/admin.md#vai-trò-và-quyền`,
+//! `game_core::admin::perms`). Tài khoản đầu tiên tạo từ `GAME_ADMIN_USER` / `GAME_ADMIN_PASSWORD` lúc khởi động khi bảng
+//! còn trống, là Super admin. Không xoá tài khoản (giữ tên trong lịch sử thao tác), chỉ khoá. Luôn còn ít nhất một Super
+//! admin đang mở.
 
 use axum::extract::State;
 use axum::{Extension, Json};
@@ -10,8 +12,10 @@ use sha2::Sha256;
 use subtle::ConstantTimeEq;
 use utoipa::ToSchema;
 
+use game_core::admin::perms::{self, Perm, PermGroup, PermInfo, PermSet, Role};
 use game_core::admin::AdminError;
 use game_storage::AdminAccount;
+use strum::IntoEnumIterator;
 
 use super::actions::{done, record};
 use super::api::{ApiErrorBody, ApiResponse};
@@ -179,6 +183,8 @@ impl Admin {
                 last_login_at: None,
                 password_changed_at: now,
                 token_epoch: 0,
+                role: Role::Super,
+                perms: Vec::new(),
             })
             .await
             .map_err(|e| format!("Không tạo được tài khoản quản trị: {e:?}"))?;
@@ -211,6 +217,32 @@ pub struct AccountOut {
     pub sessions: u64,
     /// Tài khoản của người đang gọi.
     pub me: bool,
+    /// Loại tài khoản: `super` Super admin, `admin` Admin thường.
+    #[schema(example = "admin")]
+    pub role: &'static str,
+    #[schema(example = "Admin thường")]
+    pub role_name: String,
+    /// Quyền thật (Super admin: mọi quyền; Admin thường: các quyền đã tích, Sửa kéo theo Xem).
+    pub perms: Vec<&'static str>,
+}
+
+fn perms_of(acc: &AdminAccount) -> PermSet {
+    perms::effective(acc.role, &acc.perms)
+}
+
+/// Đang mở và có quyền Quản lý tài khoản admin (chỉ Super admin).
+fn manages(acc: &AdminAccount) -> bool {
+    !acc.locked && perms_of(acc).contains(Perm::Accounts)
+}
+
+/// Có tài khoản nào khác `id` đang mở và quản lý được tài khoản không.
+async fn other_manager(a: &Admin, id: u64) -> Result<bool, ApiError> {
+    Ok(a.shared
+        .store
+        .admin_accounts()
+        .await?
+        .iter()
+        .any(|x| x.id != id && manages(x)))
 }
 
 /// Số lần đăng nhập còn sống của từng tài khoản.
@@ -233,7 +265,18 @@ fn out(sessions: u64, acc: &AdminAccount, me: u64) -> AccountOut {
         password_changed_at: acc.password_changed_at,
         sessions,
         me: acc.id == me,
+        role: acc.role.code(),
+        role_name: game_i18n::vi(&acc.role),
+        perms: perms_of(acc).codes(),
     }
+}
+
+fn role_of(code: &str) -> Result<Role, ApiError> {
+    Role::from_code(code).ok_or_else(|| {
+        ApiError::invalid(AdminError::UnknownRole {
+            role: code.chars().take(40).collect(),
+        })
+    })
 }
 
 async fn by_id(a: &Admin, id: u64) -> Result<AdminAccount, ApiError> {
@@ -269,9 +312,13 @@ pub(crate) struct CreateReq {
     username: String,
     /// 12–128 ký tự.
     password: String,
+    /// Loại tài khoản (`super`, `admin`); mặc định `admin` (Admin thường, Xem mọi nhóm). Tích quyền sau ở
+    /// `PUT /admin-accounts/{id}/permissions`.
+    #[serde(default)]
+    role: Option<String>,
 }
 
-/// Tạo tài khoản quản trị (toàn quyền như mọi tài khoản khác).
+/// Tạo tài khoản quản trị (mặc định Admin thường, Xem mọi nhóm).
 #[utoipa::path(post, path = "/admin-accounts", tag = "Tài khoản quản trị", operation_id = "admin_account_create", request_body = CreateReq,
     responses(
         (status = 200, body = ApiResponse<AccountOut>),
@@ -286,6 +333,10 @@ pub(crate) async fn create(
     let username = normalize(&req.username);
     let r = async {
         check_username(&username).map_err(ApiError::invalid)?;
+        let role = match &req.role {
+            Some(r) => role_of(r)?,
+            None => Role::Admin,
+        };
         check_password(&req.password).map_err(ApiError::invalid)?;
         let (pw, iterations) = (req.password.clone(), a.iterations);
         let hash = hashed(&a, move || hash_password(&pw, iterations)).await?;
@@ -299,6 +350,8 @@ pub(crate) async fn create(
             last_login_at: None,
             password_changed_at: now,
             token_epoch: 0,
+            role,
+            perms: stored(role, role.defaults()),
         };
         let Some(id) = a.shared.store.admin_account_create(acc.clone()).await? else {
             return Err(ApiError::conflict(AdminError::UsernameTaken {
@@ -313,7 +366,7 @@ pub(crate) async fn create(
         &actor,
         "admin.account.create",
         Some(format!("admin:{username}")),
-        json!({ "username": username }),
+        json!({ "username": username, "role": req.role.as_deref().unwrap_or(Role::Admin.code()) }),
         r,
     )
     .await
@@ -326,14 +379,15 @@ pub(crate) struct PatchReq {
     locked: bool,
 }
 
-/// Khoá hay mở một tài khoản. Không khoá được chính mình; luôn còn ít nhất một tài khoản đang mở.
+/// Khoá hay mở một tài khoản. Không khoá được chính mình; luôn còn ít nhất một tài khoản đang mở, và một tài khoản đang
+/// mở có quyền Quản lý tài khoản admin.
 #[utoipa::path(patch, path = "/admin-accounts/{id}", tag = "Tài khoản quản trị", operation_id = "admin_account_lock",
     params(("id" = u64, Path, description = "Mã tài khoản")), request_body = PatchReq,
     responses(
         (status = 200, body = ApiResponse<AccountOut>),
         (status = 400, description = "Khoá chính mình", body = ApiErrorBody),
         (status = 404, description = "Không có tài khoản", body = ApiErrorBody),
-        (status = 409, description = "Là tài khoản đang mở cuối cùng", body = ApiErrorBody),
+        (status = 409, description = "Là tài khoản đang mở cuối cùng, hay tài khoản đang mở cuối cùng quản lý được tài khoản", body = ApiErrorBody),
     ))]
 pub(crate) async fn patch(
     State(a): State<Admin>,
@@ -362,6 +416,9 @@ pub(crate) async fn patch(
                 .count();
             if open == 0 {
                 return Err(ApiError::conflict(AdminError::LastOpenAdmin));
+            }
+            if manages(&acc) && !other_manager(&a, acc.id).await? {
+                return Err(ApiError::conflict(AdminError::LastAccountManager));
             }
         }
         a.shared.store.admin_account_lock(id, req.locked).await?;
@@ -463,4 +520,194 @@ pub(crate) async fn reset_password(
         r,
     )
     .await
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AccessReq {
+    /// Loại tài khoản: `super` Super admin, `admin` Admin thường.
+    #[schema(example = "admin")]
+    role: String,
+    /// Quyền tích cho Admin thường (mã như `commands.edit`, `gift`); Sửa kéo theo Xem, `accounts` bị bỏ (chỉ Super
+    /// admin có). Không gửi hay `null`: Xem mọi nhóm. Super admin bỏ qua ô này.
+    #[serde(default)]
+    perms: Option<Vec<String>>,
+}
+
+/// Quyền lưu vào database: Super admin không lưu gì (luôn mọi quyền), Admin thường lưu quyền thật (đã thêm Xem, bỏ
+/// Quản lý tài khoản admin).
+fn stored(role: Role, want: PermSet) -> Vec<Perm> {
+    match role {
+        Role::Super => Vec::new(),
+        Role::Admin => perms::effective(role, &want.iter().collect::<Vec<_>>())
+            .iter()
+            .collect(),
+    }
+}
+
+/// Loại tài khoản và quyền thật (ghi vào lịch sử thao tác: trước → sau).
+fn access_json(role: Role, perms: &[Perm]) -> serde_json::Value {
+    json!({
+        "role": role.code(),
+        "perms": perms::effective(role, perms).codes(),
+    })
+}
+
+/// Đổi loại tài khoản và quyền tích của một tài khoản (cả của mình). Từ chối khi làm không còn Super admin nào đang mở.
+/// Có hiệu lực ngay với request sau của tài khoản đó.
+#[utoipa::path(put, path = "/admin-accounts/{id}/permissions", tag = "Tài khoản quản trị", operation_id = "admin_account_permissions",
+    params(("id" = u64, Path, description = "Mã tài khoản")), request_body = AccessReq,
+    responses(
+        (status = 200, body = ApiResponse<AccountOut>),
+        (status = 400, description = "Loại tài khoản hay mã quyền lạ", body = ApiErrorBody),
+        (status = 404, description = "Không có tài khoản", body = ApiErrorBody),
+        (status = 409, description = "Không còn Super admin nào đang mở", body = ApiErrorBody),
+    ))]
+pub(crate) async fn permissions(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    Extension(caller): Extension<Caller>,
+    PathArg(id): PathArg<u64>,
+    Body(req): Body<AccessReq>,
+) -> ApiResult<AccountOut> {
+    // Lần lượt với khoá, mở: hai người cùng bỏ quyền của nhau không làm mất hết người quản lý.
+    let _guard = a.account_lock.lock().await;
+    let mut target = None;
+    let mut change = None;
+    let r = async {
+        let acc = by_id(&a, id).await?;
+        target = Some(acc.username.clone());
+        let role = role_of(&req.role)?;
+        let want = match &req.perms {
+            None => role.defaults(),
+            Some(codes) => codes
+                .iter()
+                .map(|c| {
+                    Perm::from_code(c).ok_or_else(|| {
+                        ApiError::invalid(AdminError::UnknownPerm {
+                            perm: c.chars().take(40).collect(),
+                        })
+                    })
+                })
+                .collect::<Result<PermSet, _>>()?,
+        };
+        let kept = stored(role, want);
+        let after = AdminAccount {
+            role,
+            perms: kept.clone(),
+            ..acc.clone()
+        };
+        if manages(&acc) && !manages(&after) && !other_manager(&a, acc.id).await? {
+            return Err(ApiError::conflict(AdminError::LastAccountManager));
+        }
+        a.shared.store.admin_account_access(id, role, &kept).await?;
+        change = Some(json!({
+            "before": access_json(acc.role, &acc.perms),
+            "after": access_json(role, &kept),
+        }));
+        let live = live_sessions(&a).await?.get(&id).copied().unwrap_or(0);
+        Ok(out(live, &after, caller.account))
+    }
+    .await;
+    let target = Some(format!(
+        "admin:{}",
+        target.unwrap_or_else(|| id.to_string())
+    ));
+    // Lịch sử: trước → sau (không phải dòng tài khoản trả về).
+    let logged = match (&r, change) {
+        (Ok(_), Some(c)) => Ok(c),
+        (Err(e), _) => Err(e.clone()),
+        (Ok(_), None) => Ok(json!({})),
+    };
+    record(
+        &a,
+        &actor.0,
+        "admin.account.permissions",
+        target,
+        &json!({ "id": id, "role": req.role, "perms": req.perms }),
+        &logged,
+    )
+    .await;
+    r.map(Json)
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RoleOut {
+    #[schema(example = "admin")]
+    pub id: &'static str,
+    #[schema(example = "Admin thường")]
+    pub name: String,
+    pub description: String,
+    /// Quyền lúc mới tạo (Admin thường: Xem mọi nhóm).
+    pub perms: Vec<&'static str>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct GroupOut {
+    #[schema(example = "world")]
+    pub id: &'static str,
+    #[schema(example = "Thế giới")]
+    pub name: String,
+    /// Mã quyền Xem.
+    #[schema(example = "world.view")]
+    pub view: &'static str,
+    /// Mã quyền Sửa; `null` khi nhóm chỉ có Xem.
+    #[schema(example = "world.edit")]
+    pub edit: Option<&'static str>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SpecialOut {
+    #[schema(example = "gift")]
+    pub id: &'static str,
+    #[schema(example = "Tặng đồ/tiền")]
+    pub name: String,
+    pub description: String,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RolesOut {
+    pub roles: Vec<RoleOut>,
+    /// Nhóm theo thứ tự menu.
+    pub groups: Vec<GroupOut>,
+    /// Quyền riêng tích được: `gift` (Quản lý tài khoản admin chỉ Super admin có, không nằm ở đây).
+    pub special: Vec<SpecialOut>,
+}
+
+/// Loại tài khoản, nhóm quyền và quyền riêng tích được (cho màn Tài khoản quản trị).
+#[utoipa::path(get, path = "/admin-accounts/roles", tag = "Tài khoản quản trị", operation_id = "admin_account_roles",
+    responses((status = 200, body = ApiResponse<RolesOut>)))]
+pub(crate) async fn roles() -> Json<RolesOut> {
+    Json(RolesOut {
+        roles: Role::iter()
+            .map(|r| RoleOut {
+                id: r.code(),
+                name: game_i18n::vi(&r),
+                description: game_i18n::vi(&r.info()),
+                perms: r.defaults().codes(),
+            })
+            .collect(),
+        groups: PermGroup::iter()
+            .map(|g| GroupOut {
+                id: g.code(),
+                name: game_i18n::vi(&g),
+                view: g.view().code(),
+                edit: g.edit().map(Perm::code),
+            })
+            .collect(),
+        special: perms::grantable()
+            .filter(|p| p.group().is_none())
+            .map(|p| SpecialOut {
+                id: p.code(),
+                name: game_i18n::vi(&p),
+                description: PermInfo::of(p)
+                    .map(|i| game_i18n::vi(&i))
+                    .unwrap_or_default(),
+            })
+            .collect(),
+    })
 }

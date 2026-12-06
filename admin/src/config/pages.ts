@@ -1,4 +1,4 @@
-import type { ComponentType, CSSProperties } from 'react'
+import { lazy, type ComponentType, type CSSProperties } from 'react'
 import {
   AlertOutlined,
   AppstoreOutlined,
@@ -36,44 +36,54 @@ import {
   TrophyOutlined,
 } from '@ant-design/icons'
 import type { ConfigKey } from '@/types'
-import { DashboardPage } from '@/pages/dashboard/DashboardPage'
-import { PlayersPage } from '@/pages/players/PlayersPage'
-import { AlertsPage } from '@/pages/alerts/AlertsPage'
-import { AlertRulesPage } from '@/pages/alerts/AlertRulesPage'
-import { RankingPage } from '@/pages/ranking/RankingPage'
-import { MailPage } from '@/pages/mail/MailPage'
-import { AnnouncePage } from '@/pages/announce/AnnouncePage'
-import { ScheduledAnnouncementsPage } from '@/pages/announce/ScheduledAnnouncementsPage'
-import { MarketPage } from '@/pages/market/MarketPage'
-import { MarketRulesPage } from '@/pages/market-rules/MarketRulesPage'
-import { MarketPricesPage } from '@/pages/stats/MarketPricesPage'
-import { ConfigOverviewPage } from '@/pages/config/ConfigOverviewPage'
-import { SimPage } from '@/pages/sim/SimPage'
-import { MapsPage } from '@/pages/world/MapsPage'
-import { MobsDropsPage } from '@/pages/mobs/MobsDropsPage'
-import { QuestsPage } from '@/pages/world/QuestsPage'
-import { StuckQuestsPage } from '@/pages/quests/StuckQuestsPage'
-import { ShopsPage } from '@/pages/shops/ShopsPage'
-import { SmithPage } from '@/pages/smith/SmithPage'
-import { CraftsPage } from '@/pages/crafts/CraftsPage'
-import { OpenPage } from '@/pages/open/OpenPage'
-import { GearPage } from '@/pages/gear/GearPage'
-import { WelfarePage } from '@/pages/welfare/WelfarePage'
-import { DailyPage } from '@/pages/daily/DailyPage'
-import { LuckyFlipPage } from '@/pages/lucky/LuckyFlipPage'
-import { GiftCodesPage } from '@/pages/gift-codes/GiftCodesPage'
-import { LevelExpPage } from '@/pages/level-exp/LevelExpPage'
-import { LevelMailPage } from '@/pages/level-mail/LevelMailPage'
-import { EventsPage } from '@/pages/events/EventsPage'
-import { BossesPage } from '@/pages/bosses/BossesPage'
-import { MapBossesPage } from '@/pages/bosses/MapBossesPage'
-import { OpsMetricsPage } from '@/pages/stats/OpsMetricsPage'
-import { DropStatsPage } from '@/pages/stats/DropStatsPage'
-import { EconomyPage } from '@/pages/stats/EconomyPage'
-import { ActionLogPage } from '@/pages/stats/ActionLogPage'
-import { LoginLogPage } from '@/pages/stats/LoginLogPage'
-import { AuditLogsPage } from '@/pages/audit-logs/AuditLogsPage'
-import { AdminAccountsPage } from '@/pages/admin-accounts/AdminAccountsPage'
+import { hasAll, type Perm } from '@/lib/perms'
+
+/**
+ * Mỗi trang tải khi mở lần đầu (chunk riêng, `React.lazy`): bản build chính chỉ còn khung, menu và đăng nhập. Chờ tải thì
+ * `components/PageFallback.tsx` (Suspense ở `AdminLayout`, `TabbedLayout`, trang đăng nhập).
+ */
+function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K): ComponentType {
+  return lazy(() => load().then((m): { default: ComponentType } => ({ default: m[name] })))
+}
+
+const DashboardPage = lazyPage(() => import('@/pages/dashboard/DashboardPage'), 'DashboardPage')
+const PlayersPage = lazyPage(() => import('@/pages/players/PlayersPage'), 'PlayersPage')
+const AlertsPage = lazyPage(() => import('@/pages/alerts/AlertsPage'), 'AlertsPage')
+const AlertRulesPage = lazyPage(() => import('@/pages/alerts/AlertRulesPage'), 'AlertRulesPage')
+const RankingPage = lazyPage(() => import('@/pages/ranking/RankingPage'), 'RankingPage')
+const MailPage = lazyPage(() => import('@/pages/mail/MailPage'), 'MailPage')
+const AnnouncePage = lazyPage(() => import('@/pages/announce/AnnouncePage'), 'AnnouncePage')
+const ScheduledAnnouncementsPage = lazyPage(() => import('@/pages/announce/ScheduledAnnouncementsPage'), 'ScheduledAnnouncementsPage')
+const MarketPage = lazyPage(() => import('@/pages/market/MarketPage'), 'MarketPage')
+const MarketRulesPage = lazyPage(() => import('@/pages/market-rules/MarketRulesPage'), 'MarketRulesPage')
+const MarketPricesPage = lazyPage(() => import('@/pages/stats/MarketPricesPage'), 'MarketPricesPage')
+const ConfigOverviewPage = lazyPage(() => import('@/pages/config/ConfigOverviewPage'), 'ConfigOverviewPage')
+const SimPage = lazyPage(() => import('@/pages/sim/SimPage'), 'SimPage')
+const MapsPage = lazyPage(() => import('@/pages/world/MapsPage'), 'MapsPage')
+const MobsDropsPage = lazyPage(() => import('@/pages/mobs/MobsDropsPage'), 'MobsDropsPage')
+const QuestsPage = lazyPage(() => import('@/pages/world/QuestsPage'), 'QuestsPage')
+const StuckQuestsPage = lazyPage(() => import('@/pages/quests/StuckQuestsPage'), 'StuckQuestsPage')
+const ShopsPage = lazyPage(() => import('@/pages/shops/ShopsPage'), 'ShopsPage')
+const SmithPage = lazyPage(() => import('@/pages/smith/SmithPage'), 'SmithPage')
+const CraftsPage = lazyPage(() => import('@/pages/crafts/CraftsPage'), 'CraftsPage')
+const OpenPage = lazyPage(() => import('@/pages/open/OpenPage'), 'OpenPage')
+const GearPage = lazyPage(() => import('@/pages/gear/GearPage'), 'GearPage')
+const WelfarePage = lazyPage(() => import('@/pages/welfare/WelfarePage'), 'WelfarePage')
+const DailyPage = lazyPage(() => import('@/pages/daily/DailyPage'), 'DailyPage')
+const LuckyFlipPage = lazyPage(() => import('@/pages/lucky/LuckyFlipPage'), 'LuckyFlipPage')
+const GiftCodesPage = lazyPage(() => import('@/pages/gift-codes/GiftCodesPage'), 'GiftCodesPage')
+const LevelExpPage = lazyPage(() => import('@/pages/level-exp/LevelExpPage'), 'LevelExpPage')
+const LevelMailPage = lazyPage(() => import('@/pages/level-mail/LevelMailPage'), 'LevelMailPage')
+const EventsPage = lazyPage(() => import('@/pages/events/EventsPage'), 'EventsPage')
+const BossesPage = lazyPage(() => import('@/pages/bosses/BossesPage'), 'BossesPage')
+const MapBossesPage = lazyPage(() => import('@/pages/bosses/MapBossesPage'), 'MapBossesPage')
+const OpsMetricsPage = lazyPage(() => import('@/pages/stats/OpsMetricsPage'), 'OpsMetricsPage')
+const DropStatsPage = lazyPage(() => import('@/pages/stats/DropStatsPage'), 'DropStatsPage')
+const EconomyPage = lazyPage(() => import('@/pages/stats/EconomyPage'), 'EconomyPage')
+const ActionLogPage = lazyPage(() => import('@/pages/stats/ActionLogPage'), 'ActionLogPage')
+const LoginLogPage = lazyPage(() => import('@/pages/stats/LoginLogPage'), 'LoginLogPage')
+const AuditLogsPage = lazyPage(() => import('@/pages/audit-logs/AuditLogsPage'), 'AuditLogsPage')
+const AdminAccountsPage = lazyPage(() => import('@/pages/admin-accounts/AdminAccountsPage'), 'AdminAccountsPage')
 
 /**
  * Menu bên trái, route (routes/router.tsx), tiêu đề đầu trang và màn "Tổng quan cấu hình" (/config) cùng đọc từ đây
@@ -100,6 +110,8 @@ export interface PageTab {
   page?: ComponentType
   /** Khoá `game_core::tuning::KEYS` tab này sửa (Tổng quan cấu hình dẫn tới đúng tab). */
   keys?: ConfigKey[]
+  /** Quyền để xem tab (mặc định quyền của mục). Nút sửa trong tab tự kiểm quyền Sửa (`useCan`, `ConfigBar`). */
+  perm?: Perm
 }
 
 export interface MenuPage {
@@ -121,6 +133,11 @@ export interface MenuPage {
   shared?: boolean
   /** Khoá cấu hình của trang một màn. Mỗi khoá thuộc đúng một màn hay một tab. */
   keys?: ConfigKey[]
+  /**
+   * Quyền để xem mục (docs/rules/admin.md#vai-trò-và-quyền): thiếu thì menu ẩn mục, mở thẳng đường dẫn ra "Không có
+   * quyền". Mục có tab: mục hiện khi còn ít nhất một tab xem được.
+   */
+  perm: Perm
 }
 
 export interface MenuGroup {
@@ -136,10 +153,11 @@ export const MENU: MenuGroup[] = [
     label: 'Theo dõi',
     icon: EyeOutlined,
     pages: [
-      { path: '/', label: 'Tổng quan', icon: AppstoreOutlined, page: DashboardPage },
-      { path: '/players', label: 'Người chơi', icon: TeamOutlined, page: PlayersPage },
+      { path: '/', perm: 'watch.view', label: 'Tổng quan', icon: AppstoreOutlined, page: DashboardPage },
+      { path: '/players', perm: 'watch.view', label: 'Người chơi', icon: TeamOutlined, page: PlayersPage },
       {
         path: '/alerts',
+        perm: 'watch.view',
         label: 'Cảnh báo',
         title: 'Cảnh báo bất thường',
         icon: AlertOutlined,
@@ -148,7 +166,7 @@ export const MENU: MenuGroup[] = [
           { path: '/alerts/rules', label: 'Ngưỡng cảnh báo', title: 'Ngưỡng cảnh báo bất thường', page: AlertRulesPage, keys: ['alerts'] },
         ],
       },
-      { path: '/ranking', label: 'Bảng xếp hạng', icon: TrophyOutlined, page: RankingPage },
+      { path: '/ranking', perm: 'watch.view', label: 'Bảng xếp hạng', icon: TrophyOutlined, page: RankingPage },
     ],
   },
   {
@@ -156,9 +174,10 @@ export const MENU: MenuGroup[] = [
     label: 'Lệnh',
     icon: SendOutlined,
     pages: [
-      { path: '/mail', label: 'Gửi thư', icon: MailOutlined, page: MailPage },
+      { path: '/mail', perm: 'commands.view', label: 'Gửi thư', icon: MailOutlined, page: MailPage },
       {
         path: '/announce',
+        perm: 'commands.view',
         label: 'Thông báo',
         title: 'Thông báo cả server',
         icon: NotificationOutlined,
@@ -169,11 +188,12 @@ export const MENU: MenuGroup[] = [
       },
       {
         path: '/market',
+        perm: 'commands.view',
         label: 'Chợ trời',
         icon: ShopOutlined,
         tabs: [
           { path: '/market', label: 'Rao bán', page: MarketPage },
-          { path: '/market/rules', label: 'Luật', title: 'Chợ trời: phí, thời gian bán, khoảng giá', page: MarketRulesPage, keys: ['market'] },
+          { path: '/market/rules', perm: 'economy.view', label: 'Luật', title: 'Chợ trời: phí, thời gian bán, khoảng giá', page: MarketRulesPage, keys: ['market'] },
           { path: '/market/prices', label: 'Giá', title: 'Giá Chợ trời', page: MarketPricesPage },
         ],
       },
@@ -184,8 +204,8 @@ export const MENU: MenuGroup[] = [
     label: 'Cấu hình game',
     icon: ControlOutlined,
     pages: [
-      { path: '/config', label: 'Tổng quan cấu hình', icon: ControlOutlined, page: ConfigOverviewPage },
-      { path: '/sim', label: 'Mô phỏng trận', icon: ExperimentOutlined, page: SimPage },
+      { path: '/config', perm: 'config.view', label: 'Tổng quan cấu hình', icon: ControlOutlined, page: ConfigOverviewPage },
+      { path: '/sim', perm: 'config.view', label: 'Mô phỏng trận', icon: ExperimentOutlined, page: SimPage },
     ],
   },
   {
@@ -193,9 +213,10 @@ export const MENU: MenuGroup[] = [
     label: 'Thế giới',
     icon: GlobalOutlined,
     pages: [
-      { path: '/maps', label: 'Bản đồ', title: 'Bản đồ, NPC, cổng và quái', icon: EnvironmentOutlined, page: MapsPage, keys: ['maps', 'npcs', 'portals', 'spawns'] },
+      { path: '/maps', perm: 'world.view', label: 'Bản đồ', title: 'Bản đồ, NPC, cổng và quái', icon: EnvironmentOutlined, page: MapsPage, keys: ['maps', 'npcs', 'portals', 'spawns'] },
       {
         path: '/mobs',
+        perm: 'world.view',
         label: 'Quái & đồ rơi',
         icon: ThunderboltOutlined,
         page: MobsDropsPage,
@@ -209,6 +230,7 @@ export const MENU: MenuGroup[] = [
       },
       {
         path: '/quests',
+        perm: 'world.view',
         label: 'Nhiệm vụ',
         icon: ProfileOutlined,
         tabs: [
@@ -223,11 +245,11 @@ export const MENU: MenuGroup[] = [
     label: 'Kinh tế',
     icon: DollarOutlined,
     pages: [
-      { path: '/shops', label: 'Cửa hàng & Đổi Lượng', icon: ShoppingCartOutlined, page: ShopsPage, keys: ['shops', 'luong_exchange'] },
-      { path: '/smith', label: 'Pháp sư', title: 'Pháp sư: nâng cấp, luyện đá, tách đá', icon: ToolOutlined, page: SmithPage, keys: ['smith'] },
-      { path: '/crafts', label: 'Chế tạo', icon: BuildOutlined, page: CraftsPage, keys: ['crafts'] },
-      { path: '/open', label: 'Mở hộp', title: 'Mở hộp: trứng, rương', icon: GoldOutlined, page: OpenPage, keys: ['open'] },
-      { path: '/gear', label: 'Trang bị', title: 'Trang bị: chỉ số, cường hoá', icon: SkinOutlined, page: GearPage, keys: ['gear'] },
+      { path: '/shops', perm: 'economy.view', label: 'Cửa hàng & Đổi Lượng', icon: ShoppingCartOutlined, page: ShopsPage, keys: ['shops', 'luong_exchange'] },
+      { path: '/smith', perm: 'economy.view', label: 'Pháp sư', title: 'Pháp sư: nâng cấp, luyện đá, tách đá', icon: ToolOutlined, page: SmithPage, keys: ['smith'] },
+      { path: '/crafts', perm: 'economy.view', label: 'Chế tạo', icon: BuildOutlined, page: CraftsPage, keys: ['crafts'] },
+      { path: '/open', perm: 'economy.view', label: 'Mở hộp', title: 'Mở hộp: trứng, rương', icon: GoldOutlined, page: OpenPage, keys: ['open'] },
+      { path: '/gear', perm: 'economy.view', label: 'Trang bị', title: 'Trang bị: chỉ số, cường hoá', icon: SkinOutlined, page: GearPage, keys: ['gear'] },
     ],
   },
   {
@@ -235,12 +257,13 @@ export const MENU: MenuGroup[] = [
     label: 'Phần thưởng',
     icon: GiftOutlined,
     pages: [
-      { path: '/welfare', label: 'Phúc lợi', icon: HeartOutlined, page: WelfarePage, keys: ['welfare'] },
-      { path: '/daily', label: 'Nhiệm vụ hằng ngày', icon: ScheduleOutlined, page: DailyPage, keys: ['daily'] },
-      { path: '/lucky-flip', label: 'Lật hình may mắn', icon: CrownOutlined, page: LuckyFlipPage, keys: ['lucky_flip'] },
-      { path: '/gift-codes', label: 'Mã quà tặng', icon: TagsOutlined, page: GiftCodesPage, keys: ['gift_codes'] },
+      { path: '/welfare', perm: 'rewards.view', label: 'Phúc lợi', icon: HeartOutlined, page: WelfarePage, keys: ['welfare'] },
+      { path: '/daily', perm: 'rewards.view', label: 'Nhiệm vụ hằng ngày', icon: ScheduleOutlined, page: DailyPage, keys: ['daily'] },
+      { path: '/lucky-flip', perm: 'rewards.view', label: 'Lật hình may mắn', icon: CrownOutlined, page: LuckyFlipPage, keys: ['lucky_flip'] },
+      { path: '/gift-codes', perm: 'rewards.view', label: 'Mã quà tặng', icon: TagsOutlined, page: GiftCodesPage, keys: ['gift_codes'] },
       {
         path: '/level',
+        perm: 'rewards.view',
         label: 'Lên cấp',
         title: 'Bảng EXP lên cấp, cấp tối đa',
         icon: RiseOutlined,
@@ -256,9 +279,10 @@ export const MENU: MenuGroup[] = [
     label: 'Sự kiện & Boss',
     icon: CalendarOutlined,
     pages: [
-      { path: '/events', label: 'Sự kiện', title: 'Sự kiện: Xu khóa, EXP, tỉ lệ rơi', icon: CalendarOutlined, page: EventsPage },
+      { path: '/events', perm: 'events.view', label: 'Sự kiện', title: 'Sự kiện: Xu khóa, EXP, tỉ lệ rơi', icon: CalendarOutlined, page: EventsPage },
       {
         path: '/bosses',
+        perm: 'events.view',
         label: 'Boss',
         title: 'Boss thế giới',
         icon: FireOutlined,
@@ -276,6 +300,7 @@ export const MENU: MenuGroup[] = [
     pages: [
       {
         path: '/stats',
+        perm: 'logs.view',
         label: 'Thống kê',
         title: 'Số liệu vận hành',
         icon: BarChartOutlined,
@@ -287,6 +312,7 @@ export const MENU: MenuGroup[] = [
       },
       {
         path: '/history',
+        perm: 'logs.view',
         label: 'Lịch sử',
         title: 'Lịch sử đập, mở',
         icon: HistoryOutlined,
@@ -302,7 +328,7 @@ export const MENU: MenuGroup[] = [
     id: 'system',
     label: 'Hệ thống',
     icon: SettingOutlined,
-    pages: [{ path: '/admin-accounts', label: 'Tài khoản quản trị', icon: SafetyOutlined, page: AdminAccountsPage }],
+    pages: [{ path: '/admin-accounts', perm: 'accounts', label: 'Tài khoản quản trị', icon: SafetyOutlined, page: AdminAccountsPage }],
   },
 ]
 
@@ -359,3 +385,26 @@ export function pageOfKey(key: string): PageMatch | undefined {
 
 /** Tiêu đề đầu trang của một mục khớp. */
 export const titleOf = (m: PageMatch) => m.tab?.title ?? m.page.title ?? m.page.label
+
+/** Quyền để xem một mục khớp: quyền của tab, không có thì của mục. */
+export const needOf = (m: Pick<PageMatch, 'page' | 'tab'>): Perm => m.tab?.perm ?? m.page.perm
+
+/** Tab xem được của một mục (mục không tab thì rỗng). */
+export function visibleTabs(page: MenuPage, perms: ReadonlySet<string> | undefined): PageTab[] {
+  return (page.tabs ?? []).filter((t) => hasAll(perms, t.perm ?? page.perm))
+}
+
+/** Mục xem được: không tab thì theo quyền của mục, có tab thì còn ít nhất một tab. */
+export function pageVisible(page: MenuPage, perms: ReadonlySet<string> | undefined): boolean {
+  return page.tabs?.length ? visibleTabs(page, perms).length > 0 : hasAll(perms, page.perm)
+}
+
+/** Menu chỉ còn nhóm, mục xem được (nhóm không còn mục nào thì ẩn). */
+export function visibleMenu(perms: ReadonlySet<string> | undefined): MenuGroup[] {
+  return MENU.map((g) => ({ ...g, pages: g.pages.filter((p) => pageVisible(p, perms)) })).filter((g) => g.pages.length > 0)
+}
+
+/** Đường dẫn đầu tiên xem được theo thứ tự menu (mục có tab: tab đầu xem được); không có thì `undefined`. */
+export function firstAllowedPath(perms: ReadonlySet<string> | undefined): string | undefined {
+  return ALL.find((m) => hasAll(perms, needOf(m)))?.path
+}

@@ -25,6 +25,8 @@ import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatDuration, formatTime } from '@/lib/format'
 import { BRAND } from '@/theme'
 import type { MapBossDef, MapBossLive, MapBossRow } from '@/types'
+import { needTip } from '@/components/Guarded'
+import { useCan } from '@/hooks/usePerms'
 
 const STATUS_KEY = ['admin-map-bosses']
 /** Số khu mỗi bản đồ (`zones::ZONES` của server). */
@@ -126,6 +128,7 @@ function LiveCell({ row }: { row?: MapBossRow }) {
 }
 
 export function MapBossesPage() {
+  const canEdit = useCan('events.edit')
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
   const cfg = useConfigDraft<MapBossDef[]>('map_bosses')
@@ -330,7 +333,15 @@ export function MapBossesPage() {
       width: 100,
       render: (_, b) => {
         const row = byspawn.get(b.spawn)
-        const why = !row ? '' : !row.enabled ? 'Boss đang tắt' : row.pending === 0 ? 'Đủ con rồi, không con nào chờ' : ''
+        const why = !canEdit
+          ? needTip(false, 'events.edit')
+          : !row
+            ? ''
+            : !row.enabled
+              ? 'Boss đang tắt'
+              : row.pending === 0
+                ? 'Đủ con rồi, không con nào chờ'
+                : ''
         return (
           <Tooltip title={why}>
             <Button

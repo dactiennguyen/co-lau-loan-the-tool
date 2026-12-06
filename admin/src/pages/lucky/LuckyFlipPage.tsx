@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Alert, Button, Card, Form, Space, Switch, Table, Typography, type TableColumnsType } from 'antd'
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import { DeleteOutlined, LockOutlined, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
@@ -88,7 +88,7 @@ export function LuckyFlipPage() {
         MONEY.has(p.item) ? (
           <Hint>tiền</Hint>
         ) : (
-          <Switch size="small" aria-label="Khoá giao dịch" checked={p.locked} onChange={(v) => setPrize(i, (x) => void (x.locked = v))} />
+          <Switch size="small" aria-label="Khoá giao dịch" checkedChildren={<LockOutlined />} unCheckedChildren={<UnlockOutlined />} checked={p.locked} onChange={(v) => setPrize(i, (x) => void (x.locked = v))} />
         ),
     },
     {

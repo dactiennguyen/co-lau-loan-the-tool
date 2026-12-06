@@ -22,9 +22,9 @@ mod store;
 
 pub use activity::ActivityStore;
 pub use admin::{
-    like_prefix, AdminAccount, AdminRefresh, AdminStore, AuditEntry, AuditFilter, AuditPage,
-    ListingFilter, ListingPage, ListingSort, PlayerFilter, PlayerSort, QuestStep, Removed,
-    SearchPage, SearchRow, AUDIT_MAX, LIST_MAX,
+    like_folded, like_prefix, AdminAccount, AdminRefresh, AdminStore, AuditEntry, AuditFilter,
+    AuditPage, ListingFilter, ListingPage, ListingSort, PlayerFilter, PlayerSort, QuestStep,
+    Removed, SearchPage, SearchRow, AUDIT_MAX, LIST_MAX,
 };
 pub use alerts::{AlertCounts, AlertFilter, AlertStore, Recorded};
 pub use announce::AnnounceStore;

@@ -24,6 +24,7 @@ import { nextId, searchLabel, useWorldRefs } from '@/hooks/useWorldRefs'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
 import type { MapDef, NpcDef, PortalDef, SpawnDef } from '@/types'
+import { matchesFolded } from '@/lib/text'
 
 const NAME_MAX = 50
 const TILE = 48
@@ -264,7 +265,7 @@ export function MapsPage() {
   const [selected, setSelected] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const list = useMemo(() => maps.draft ?? [], [maps.draft])
-  const shown = list.filter((m) => !search.trim() || m.name.toLowerCase().includes(search.trim().toLowerCase()) || String(m.id) === search.trim())
+  const shown = list.filter((m) => !search.trim() || matchesFolded(m.name, search) || String(m.id) === search.trim())
   const index = list.findIndex((m) => m.id === selected)
   const map = index >= 0 ? list[index] : null
   const count = (rows: { map: number }[] | null, id: number) => (rows ?? []).filter((r) => r.map === id).length

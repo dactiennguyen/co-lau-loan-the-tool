@@ -30,6 +30,10 @@ username_taken = "Tên đăng nhập %{username} đã có"
 cannot_lock_self = "Không khoá được chính mình"
 last_open_admin = "Phải còn ít nhất một tài khoản quản trị đang mở"
 own_password_elsewhere = "Mật khẩu của mình đổi ở Đổi mật khẩu (cần mật khẩu cũ)"
+last_account_manager = "Phải còn ít nhất một Super admin đang mở"
+unknown_role = "Không có loại tài khoản %{role} (super, admin)"
+unknown_perm = "Không có quyền %{perm}"
+forbidden = "Tài khoản của bạn không có quyền %{need}"
 # Người chơi, tài khoản game
 no_character = "Không có nhân vật %{id}"
 no_account = "Không có tài khoản %{username}"
@@ -162,6 +166,45 @@ restored = "Quay lại phiên bản %{id}"
 batch = "Lô"
 restore_title = "Hoàn trả vật phẩm"
 restore_body = "Quản trị viên hoàn lại đồ bạn đã mất lúc %{when}. Lý do: %{reason}"
+
+[admin.text.role]
+super = "Super admin"
+admin = "Admin thường"
+
+[admin.text.role_info]
+super = "Mọi quyền, kể cả Tặng đồ/tiền và Quản lý tài khoản admin; không bỏ được quyền nào"
+admin = "Chỉ có các quyền được tích bên dưới; không bao giờ quản lý được tài khoản admin"
+
+[admin.text.perm_group]
+watch = "Theo dõi"
+commands = "Lệnh"
+config = "Cấu hình game"
+world = "Thế giới"
+economy = "Kinh tế"
+rewards = "Phần thưởng"
+events = "Sự kiện & Boss"
+logs = "Nhật ký"
+
+[admin.text.perm]
+watch_view = "Theo dõi (Xem)"
+watch_edit = "Theo dõi (Sửa)"
+commands_view = "Lệnh (Xem)"
+commands_edit = "Lệnh (Sửa)"
+config_view = "Cấu hình game (Xem)"
+world_view = "Thế giới (Xem)"
+world_edit = "Thế giới (Sửa)"
+economy_view = "Kinh tế (Xem)"
+economy_edit = "Kinh tế (Sửa)"
+rewards_view = "Phần thưởng (Xem)"
+rewards_edit = "Phần thưởng (Sửa)"
+events_view = "Sự kiện & Boss (Xem)"
+events_edit = "Sự kiện & Boss (Sửa)"
+logs_view = "Nhật ký (Xem)"
+gift = "Tặng đồ/tiền"
+accounts = "Quản lý tài khoản admin"
+
+[admin.text.perm_info]
+gift = "Lệnh làm người chơi có thêm món hay tiền: thư có quà, thêm đồ, sửa tiền, hoàn đồ, tạo và mở lại lô mã quà, xem và xuất mã quà. Bảng thưởng theo luật (Phúc lợi, Quà lên cấp, Lật hình) chỉ cần Phần thưởng (Sửa)"
 
 [admin.text.config]
 drop_bands = "Đồ rơi theo cấp quái"

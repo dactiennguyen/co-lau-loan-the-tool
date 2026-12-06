@@ -14,6 +14,9 @@ import {
 } from '@ant-design/icons'
 import { AdminConfigService } from '@/services/adminConfig.service'
 import { ExportTomlButton } from './ExportTomlButton'
+import { needTip } from '@/components/Guarded'
+import { useCanEditKey } from '@/hooks/usePerms'
+import { keyEditNeed } from '@/lib/perms'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { errorMessage, errorProblems } from '@/lib/apiError'
 import { formatTime } from '@/lib/format'
@@ -120,6 +123,9 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
   const [busy, setBusy] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const info = cfg.info
+  // Kiểm tra (dry run), Áp dụng, Về mặc định, Giữ bản sửa, Quay lại đều là PUT/DELETE/POST của khoá: cần quyền Sửa của nhóm.
+  const canEdit = useCanEditKey(cfg.key)
+  const editTip = needTip(canEdit, keyEditNeed(cfg.key))
 
   async function confirmWith(
     title: string,
@@ -260,9 +266,11 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
       <Button size="small" icon={<DownloadOutlined />} disabled={defaultDraft} onClick={loadDefault}>
         Chép mặc định vào nháp
       </Button>
-      <Button size="small" icon={<PushpinOutlined />} loading={busy} onClick={keep}>
-        Giữ bản sửa
-      </Button>
+      <Tooltip title={editTip}>
+        <Button size="small" icon={<PushpinOutlined />} loading={busy} disabled={!canEdit} onClick={keep}>
+          Giữ bản sửa
+        </Button>
+      </Tooltip>
     </Space>
   )
 
@@ -335,36 +343,47 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
             </Typography.Text>
           )}
           {cfg.dirty && <Tag color="blue">Có nháp chưa áp dụng</Tag>}
+          {!canEdit && (
+            <Tooltip title={`${editTip}: sửa nháp trong trình duyệt được, không áp dụng được`}>
+              <Tag color="default">Chỉ xem</Tag>
+            </Tooltip>
+          )}
           {extra}
         </Space>
         <Space wrap size={6}>
           <Button icon={<UndoOutlined />} disabled={!cfg.dirty} onClick={cfg.discard}>
             Bỏ nháp
           </Button>
-          <Button icon={<SafetyOutlined />} disabled={!cfg.dirty} loading={busy} onClick={checkOnly}>
-            Kiểm tra
-          </Button>
-          <Button
-            type="primary"
-            icon={<SaveOutlined />}
-            disabled={!cfg.dirty}
-            loading={busy}
-            onClick={() => confirmWith(`Áp dụng ${info?.label ?? ''}?`, cfg.check, cfg.apply, 'Áp dụng')}
-          >
-            Áp dụng
-          </Button>
+          <Tooltip title={editTip}>
+            <Button icon={<SafetyOutlined />} disabled={!cfg.dirty || !canEdit} loading={busy} onClick={checkOnly}>
+              Kiểm tra
+            </Button>
+          </Tooltip>
+          <Tooltip title={editTip}>
+            <Button
+              type="primary"
+              icon={<SaveOutlined />}
+              disabled={!cfg.dirty || !canEdit}
+              loading={busy}
+              onClick={() => confirmWith(`Áp dụng ${info?.label ?? ''}?`, cfg.check, cfg.apply, 'Áp dụng')}
+            >
+              Áp dụng
+            </Button>
+          </Tooltip>
           <Button icon={<DiffOutlined />} disabled={!info?.overridden && !drift} loading={busy} onClick={compareDefault}>
             So với mặc định
           </Button>
-          <Button
-            icon={<RollbackOutlined />}
-            disabled={!info?.overridden}
-            onClick={() =>
-              confirmWith(`Về mặc định world.toml cho ${info?.label ?? ''}?`, cfg.checkReset, cfg.reset, 'Về mặc định')
-            }
-          >
-            Về mặc định
-          </Button>
+          <Tooltip title={editTip}>
+            <Button
+              icon={<RollbackOutlined />}
+              disabled={!info?.overridden || !canEdit}
+              onClick={() =>
+                confirmWith(`Về mặc định world.toml cho ${info?.label ?? ''}?`, cfg.checkReset, cfg.reset, 'Về mặc định')
+              }
+            >
+              Về mặc định
+            </Button>
+          </Tooltip>
           <Button icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
             Lịch sử
           </Button>
@@ -373,6 +392,7 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
       </Space>
       <HistoryDrawer
         cfg={cfg}
+        editTip={editTip}
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         onRestore={(row) =>
@@ -390,11 +410,14 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
 
 function HistoryDrawer<T>({
   cfg,
+  editTip,
   open,
   onClose,
   onRestore,
 }: {
   cfg: ConfigDraft<T>
+  /** Chú thích khi thiếu quyền Sửa (Quay lại khoá); `undefined` là có quyền. */
+  editTip?: string
   open: boolean
   onClose: () => void
   onRestore: (row: ConfigVersionRow) => void
@@ -431,9 +454,11 @@ function HistoryDrawer<T>({
             title: '',
             width: 120,
             render: (_, r) => (
-              <Button size="small" disabled={r.id === cfg.info?.version} onClick={() => onRestore(r)}>
-                Quay lại
-              </Button>
+              <Tooltip title={editTip}>
+                <Button size="small" disabled={r.id === cfg.info?.version || !!editTip} onClick={() => onRestore(r)}>
+                  Quay lại
+                </Button>
+              </Tooltip>
             ),
           },
         ]}

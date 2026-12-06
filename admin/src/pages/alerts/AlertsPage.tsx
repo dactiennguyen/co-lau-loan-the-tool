@@ -27,6 +27,8 @@ import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
 import { BRAND, tint } from '@/theme'
 import type { AlertEvidence, AlertFilter, AlertRow, AlertSeverity, AlertStatus } from '@/types/alerts'
+import { Guarded, needTip } from '@/components/Guarded'
+import { useCan } from '@/hooks/usePerms'
 
 const PAGE = 20
 
@@ -288,6 +290,8 @@ function AlertModal({ a, onClose }: { a: AlertRow | null; onClose: () => void })
     onError: (e) => message.error(errorMessage(e, 'Không lưu được')),
   })
   const text = note ?? a?.note ?? ''
+  // Đổi trạng thái, ghi chú: Lệnh (Sửa) (xử lý cảnh báo là việc của người vận hành).
+  const canEdit = useCan('commands.edit')
   return (
     <Modal
       open={!!a}
@@ -299,7 +303,10 @@ function AlertModal({ a, onClose }: { a: AlertRow | null; onClose: () => void })
       width={760}
       destroyOnHidden
       footer={
-        a && (
+        a &&
+        (!canEdit ? (
+          <Typography.Text type="secondary">{needTip(false, 'commands.edit')} để đổi trạng thái, ghi chú.</Typography.Text>
+        ) : (
           <Space wrap>
             <Button onClick={() => save.mutate({ note: text })} loading={save.isPending} icon={<EditOutlined />}>
               Lưu ghi chú
@@ -316,7 +323,7 @@ function AlertModal({ a, onClose }: { a: AlertRow | null; onClose: () => void })
             )}
             {a.status !== 'new' && <Button onClick={() => save.mutate({ status: 'new', note: text })}>Về Mới</Button>}
           </Space>
-        )
+        ))
       }
     >
       {a && (
@@ -351,6 +358,7 @@ function AlertModal({ a, onClose }: { a: AlertRow | null; onClose: () => void })
 
 /** Cảnh báo bất thường: server quét lịch sử định kỳ (docs/rules/admin.md#cảnh-báo-bất-thường). */
 export function AlertsPage() {
+  const canEdit = useCan('commands.edit')
   const { message } = App.useApp()
   const qc = useQueryClient()
   const [page, setPage] = useState(1)
@@ -442,9 +450,11 @@ export function AlertsPage() {
             Xem
           </Button>
           {a.status === 'new' && (
-            <Button size="small" icon={<CheckOutlined />} onClick={() => quick.mutate({ id: a.id, status: 'seen' })}>
-              Đã xem
-            </Button>
+            <Guarded need="commands.edit">
+              <Button size="small" icon={<CheckOutlined />} onClick={() => quick.mutate({ id: a.id, status: 'seen' })}>
+                Đã xem
+              </Button>
+            </Guarded>
           )}
         </Space>
       ),
@@ -531,9 +541,14 @@ export function AlertsPage() {
                 okText="Đã xem"
                 cancelText="Thôi"
                 onConfirm={() => seenAll.mutate()}
-                disabled={!d?.counts.new}
+                disabled={!d?.counts.new || !canEdit}
               >
-                <Button icon={<CheckOutlined />} loading={seenAll.isPending} disabled={!d?.counts.new}>
+                <Button
+                  icon={<CheckOutlined />}
+                  loading={seenAll.isPending}
+                  disabled={!d?.counts.new || !canEdit}
+                  title={needTip(canEdit, 'commands.edit')}
+                >
                   Đã xem tất cả
                 </Button>
               </Popconfirm>
@@ -543,9 +558,11 @@ export function AlertsPage() {
               <Button icon={<ReloadOutlined />} onClick={() => q.refetch()} loading={q.isFetching}>
                 Tải lại
               </Button>
-              <Button type="primary" icon={<RadarChartOutlined />} onClick={() => scan.mutate()} loading={scan.isPending}>
-                Quét ngay
-              </Button>
+              <Guarded need="commands.edit">
+                <Button type="primary" icon={<RadarChartOutlined />} onClick={() => scan.mutate()} loading={scan.isPending}>
+                  Quét ngay
+                </Button>
+              </Guarded>
             </Space>
           </Space>
         </Space>

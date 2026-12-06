@@ -48,7 +48,7 @@ strum = { version = "0.28", features = ["derive"] }
 # Lời hiển thị theo ngôn ngữ, file crates/i18n/locales/<nghiệp vụ>/<ngôn ngữ>.toml (docs/rules/i18n.md).
 rust-i18n = "4.2"
 # API quản trị (crates/admin/, docs/rules/admin.md).
-axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "matched-path", "query", "tokio"] }
 tower-http = { version = "0.6", features = ["fs", "limit", "set-header"] }
 tower = { version = "0.5", features = ["util"] }
 # OpenAPI và Swagger UI cho API quản trị (giống swaggo của ola), giao diện đóng gói sẵn, không tải lúc build; debug-embed

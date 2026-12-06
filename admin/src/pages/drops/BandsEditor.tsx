@@ -1,11 +1,13 @@
-import { Button, InputNumber, Select, Space, Table, Tag, Typography } from 'antd'
-import { CopyOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import { Button, InputNumber, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { CopyOutlined, DeleteOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons'
+import { LockMark } from '@/components/config/LockMark'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { IndependentHint } from '@/components/config/ShareInput'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import type { DropBand, DropRoll } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
+import { onlyMoney, setUnlocked } from '@/lib/mobDrops'
 
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
 
@@ -37,6 +39,33 @@ export function ChanceInput({ value, onChange }: { value: number; onChange: (v: 
   )
 }
 
+/** Tiêu đề cột "% không khóa" (Đồ rơi riêng, Bảng rơi theo cấp). */
+export function UnlockedTitle() {
+  return (
+    <Tooltip title="Phần số lần dòng này ra mà món nhặt lên không khóa giao dịch (bán được ở Chợ trời). 0% là luôn khóa như trước. Tỉ lệ riêng của từng dòng, không cộng với dòng khác. Tiền (Xu, Xu khóa, Lượng) bỏ qua.">
+      <span>
+        % không khóa <QuestionCircleOutlined style={{ opacity: 0.6 }} />
+      </span>
+    </Tooltip>
+  )
+}
+
+/** Ô "% không khóa" (0..1 hiện thành %); dòng chỉ ra tiền thì tắt. */
+export function UnlockedInput({ value, onChange, money }: { value: number; onChange: (v: number) => void; money?: boolean }) {
+  if (money)
+    return (
+      <Tooltip title="Tiền không có khóa hay không khóa">
+        <Typography.Text type="secondary">—</Typography.Text>
+      </Tooltip>
+    )
+  return (
+    <Space size={6}>
+      <ChanceInput value={value} onChange={onChange} />
+      <LockMark share={value} />
+    </Space>
+  )
+}
+
 function overlaps(bands: DropBand[], i: number) {
   const b = bands[i]
   return bands.some((o, j) => j !== i && o.min_level <= b.max_level && b.min_level <= o.max_level)
@@ -55,13 +84,14 @@ export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
       </Typography.Paragraph>
       <IndependentHint>
         Tỉ lệ từng dòng là độc lập: một trận có thể ra nhiều dòng hoặc không dòng nào, nên các tỉ lệ không cần cộng thành 100% và
-        tăng dòng này không làm giảm dòng khác.
+        tăng dòng này không làm giảm dòng khác. “% không khóa” cũng riêng từng dòng: khi dòng ra một món không phải tiền, phần đó
+        nhặt lên không khóa giao dịch.
       </IndependentHint>
       <Table<Keyed<DropBand>>
         rowKey="_key"
         size="middle"
         pagination={false}
-        dataSource={keyed(bands)}
+        dataSource={keyed(bands, 'band-')}
         scroll={{ x: 'max-content' }}
         expandable={{
           defaultExpandedRowKeys: bands.length <= 3 ? bands.map((_, i) => `band-${i}`) : [],
@@ -90,7 +120,12 @@ export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
                         names={names}
                         value={r.items}
                         status={r.items.length ? undefined : 'error'}
-                        onChange={(v) => set((d) => void (d[bi].rolls[ri].items = v))}
+                        onChange={(v) =>
+                          set((d) => {
+                            d[bi].rolls[ri].items = v
+                            if (onlyMoney(v)) setUnlocked(d[bi].rolls[ri], 0)
+                          })
+                        }
                         style={{ width: 360 }}
                       />
                     ),
@@ -116,6 +151,17 @@ export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
                           style={{ width: 80 }}
                         />
                       </Space>
+                    ),
+                  },
+                  {
+                    title: <UnlockedTitle />,
+                    width: 160,
+                    render: (_, r, ri) => (
+                      <UnlockedInput
+                        value={r.unlocked ?? 0}
+                        money={onlyMoney(r.items)}
+                        onChange={(v) => set((d) => setUnlocked(d[bi].rolls[ri], v))}
+                      />
                     ),
                   },
                   {

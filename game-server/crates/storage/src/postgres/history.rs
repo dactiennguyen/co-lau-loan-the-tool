@@ -13,7 +13,7 @@ use game_core::history::{
 
 use super::{backend, big, PgStore};
 use crate::history::*;
-use crate::like_prefix;
+use crate::like_folded;
 use crate::{BoxFuture, StoreError};
 
 const BATTLE_COLUMNS: &str =
@@ -745,11 +745,11 @@ impl HistoryStore for PgStore {
     ) -> BoxFuture<'a, Result<HistoryPage<ActionRow>, StoreError>> {
         Box::pin(async move {
             const FROM: &str = "action_log a LEFT JOIN characters c ON c.id = a.character_id
-                 WHERE ($1::bigint IS NULL OR a.character_id = $1) AND ($2::text IS NULL OR lower(c.name) LIKE $2)
+                 WHERE ($1::bigint IS NULL OR a.character_id = $1) AND ($2::text IS NULL OR admin_fold(c.name) LIKE $2)
                  AND ($3::text IS NULL OR a.kind = $3) AND ($4::text IS NULL OR a.result = $4)
                  AND ($5::int IS NULL OR a.item_id = $5) AND ($6::int IS NULL OR a.plus_after >= $6)
                  AND ($7::bigint IS NULL OR a.at >= $7) AND ($8::bigint IS NULL OR a.at < $8)";
-            let name = f.name.as_deref().map(like_prefix);
+            let name = f.name.as_deref().map(like_folded);
             let kind = f.kind.map(|k| k.code());
             let result = f.result.map(|k| k.code());
             let item = f.item.map(int);
@@ -872,11 +872,11 @@ impl HistoryStore for PgStore {
     ) -> BoxFuture<'a, Result<HistoryPage<LoginRow>, StoreError>> {
         Box::pin(async move {
             const WHERE: &str = "($1::text IS NULL OR username = $1)
-                 AND ($2::text IS NULL OR lower(username) LIKE $2 OR lower(character_name) LIKE $2)
+                 AND ($2::text IS NULL OR admin_fold(username) LIKE $2 OR admin_fold(character_name) LIKE $2)
                  AND ($3::text IS NULL OR ip = $3) AND ($4::text IS NULL OR result = $4)
                  AND ($5::text IS NULL OR channel = $5)
                  AND ($6::bigint IS NULL OR at >= $6) AND ($7::bigint IS NULL OR at < $7)";
-            let query = f.query.as_deref().map(like_prefix);
+            let query = f.query.as_deref().map(like_folded);
             let result = f.result.map(|r| r.code());
             let channel = f.channel.map(|c| c.code());
             let (from, to) = (f.from.map(big), f.to.map(big));

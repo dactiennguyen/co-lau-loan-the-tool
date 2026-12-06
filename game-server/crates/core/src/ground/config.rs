@@ -42,6 +42,26 @@ pub struct DropRoll {
     pub max: u32,
     #[serde(default = "one_u8")]
     pub quality: u8,
+    /// Phần 0..1 số lần dòng này ra mà món không khóa giao dịch; 0 là luôn khóa. Tiền trong `items` luôn bỏ qua
+    /// (docs/rules/drops.md#không-khóa).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub unlocked: f64,
+}
+
+/// Để `serde` bỏ trường `unlocked` bằng 0 khi ghi: JSON, TOML và dấu mặc định của bản sửa giữ y như trước khi có trường.
+pub(crate) fn is_zero(v: &f64) -> bool {
+    *v == 0.0
+}
+
+/// `unlocked` của một dòng rơi: trong 0..1, và khác 0 chỉ khi dòng ra được món không phải tiền (`money`: chỉ có tiền).
+pub(crate) fn check_unlocked(out: &mut Vec<String>, at: &str, unlocked: f64, money: bool) {
+    if !(0.0..=1.0).contains(&unlocked) {
+        out.push(format!("{at}: unlocked {unlocked} ngoài 0..1"));
+    } else if unlocked > 0.0 && money {
+        out.push(format!(
+            "{at}: tiền không có khóa hay không khóa, unlocked phải là 0"
+        ));
+    }
 }
 
 fn one() -> u32 {
@@ -108,6 +128,8 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             if r.items.is_empty() {
                 out.push(format!("{at}: lần bốc không có món nào (items)"));
             }
+            let money = r.items.iter().all(|&i| Currency::of_item(i).is_some());
+            check_unlocked(out, &at, r.unlocked, money && !r.items.is_empty());
             if !Quality::is_valid_id(r.quality) {
                 out.push(format!("{at}: phẩm chất {} ngoài 0..=3", r.quality));
             }

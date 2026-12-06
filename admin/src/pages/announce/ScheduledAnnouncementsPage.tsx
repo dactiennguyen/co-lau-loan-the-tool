@@ -30,6 +30,8 @@ import { errorMessage } from '@/lib/apiError'
 import { formatTime } from '@/lib/format'
 import { LIMITS } from '@/lib/constants'
 import type { AnnouncementInput, RepeatKind, ScheduledAnnouncement, ScheduledAnnouncements } from '@/types/stats'
+import { useCan } from '@/hooks/usePerms'
+import { needTip } from '@/components/Guarded'
 
 const KEY = ['admin-scheduled-announcements']
 
@@ -216,6 +218,9 @@ function AnnouncementModal({
 }
 
 export function ScheduledAnnouncementsPage() {
+  // Thêm, sửa, bật/tắt, gửi ngay, xoá: Lệnh (Sửa).
+  const canEdit = useCan('commands.edit')
+  const editTip = needTip(canEdit, 'commands.edit')
   const { message, modal } = App.useApp()
   const queryClient = useQueryClient()
   const q = useQuery({ queryKey: KEY, queryFn: AdminAnnouncementsService.list, refetchInterval: 30_000 })
@@ -293,6 +298,7 @@ export function ScheduledAnnouncementsPage() {
         <Switch
           size="small"
           checked={on}
+          disabled={!canEdit}
           loading={toggle.isPending && toggle.variables?.id === a.id}
           onChange={async (next) => {
             try {
@@ -311,9 +317,10 @@ export function ScheduledAnnouncementsPage() {
       width: 170,
       render: (_, a) => (
         <Space size={4}>
-          <Tooltip title="Gửi ngay">
+          <Tooltip title={editTip ?? 'Gửi ngay'}>
             <Button
               size="small"
+              disabled={!canEdit}
               icon={<SendOutlined />}
               aria-label="Gửi ngay"
               onClick={() =>
@@ -334,9 +341,10 @@ export function ScheduledAnnouncementsPage() {
               }
             />
           </Tooltip>
-          <Tooltip title="Sửa">
+          <Tooltip title={editTip ?? 'Sửa'}>
             <Button
               size="small"
+              disabled={!canEdit}
               icon={<EditOutlined />}
               aria-label="Sửa"
               onClick={() => {
@@ -350,9 +358,10 @@ export function ScheduledAnnouncementsPage() {
               <Button size="small" icon={<HistoryOutlined />} aria-label="Lịch sử gửi" />
             </Link>
           </Tooltip>
-          <Tooltip title="Xoá">
+          <Tooltip title={editTip ?? 'Xoá'}>
             <Button
               size="small"
+              disabled={!canEdit}
               danger
               icon={<DeleteOutlined />}
               aria-label="Xoá"
@@ -387,7 +396,8 @@ export function ScheduledAnnouncementsPage() {
           <Button
             type="primary"
             icon={<PlusOutlined />}
-            disabled={!!list && list.items.length >= list.max}
+            title={editTip}
+            disabled={!canEdit || (!!list && list.items.length >= list.max)}
             onClick={() => {
               setEditing(null)
               setOpen(true)

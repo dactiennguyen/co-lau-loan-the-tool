@@ -1,26 +1,32 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { App, Avatar, Badge, Button, Drawer, Dropdown, Grid, Layout, Menu, Space, Tag, Typography, type MenuProps } from 'antd'
+import { useQueryClient } from '@tanstack/react-query'
+import { Alert, App, Avatar, Badge, Button, Drawer, Dropdown, Grid, Layout, Menu, Space, Tag, Typography, type MenuProps } from 'antd'
 import { KeyOutlined, LogoutOutlined, MenuOutlined, UserOutlined } from '@ant-design/icons'
-import { MENU, findPage, titleOf, type MenuGroupId } from '@/config/pages'
+import { findPage, titleOf, visibleMenu, visibleTabs, type MenuGroup, type MenuGroupId } from '@/config/pages'
 import { useAdminLogout } from '@/hooks/useAuthQueries'
 import { ChangePasswordModal } from '@/components/ChangePasswordModal'
+import { PageFallback } from '@/components/PageFallback'
 import { useStatus } from '@/hooks/useStatusQueries'
 import { useAlertCounts } from '@/hooks/useAlertCounts'
+import { useMe, usePerms } from '@/hooks/usePerms'
+import { SampleRoleSelect } from '@/components/SampleRoleSelect'
 import { useAuthStore } from '@/store/authStore'
 import { env } from '@/config/env'
 import { formatCount, formatUptime } from '@/lib/format'
+import { errorMessage } from '@/lib/apiError'
 import { BRAND, MENU_TONES, tint } from '@/theme'
 
 const { Sider, Header, Content } = Layout
 
 /**
  * Menu từ config/pages.ts: mỗi nhóm một mục gập được (icon nhóm và icon các mục cùng một màu, MENU_TONES), mỗi màn một dòng
- * (màn có tab vẫn một dòng). `newAlerts` thêm số cảnh báo mới cạnh Cảnh báo, và cạnh tên nhóm khi nhóm đang gập.
+ * (màn có tab vẫn một dòng). `newAlerts` thêm số cảnh báo mới cạnh Cảnh báo, và cạnh tên nhóm khi nhóm đang gập. `menu` chỉ
+ * còn nhóm, mục tài khoản được xem (`visibleMenu`).
  */
-function menuItems(newAlerts: number, open: string[], collapsed: boolean): MenuProps['items'] {
+function menuItems(menu: MenuGroup[], newAlerts: number, open: string[], collapsed: boolean): MenuProps['items'] {
   const badge = <Badge count={newAlerts} size="small" color={BRAND.error} overflowCount={99} />
-  return MENU.map((g) => {
+  return menu.map((g) => {
     const tone = MENU_TONES[g.id] ?? BRAND.textMuted
     const hasAlerts = newAlerts > 0 && g.pages.some((p) => p.path === '/alerts')
     return {
@@ -65,6 +71,7 @@ function menuItems(newAlerts: number, open: string[], collapsed: boolean): MenuP
 export function AdminLayout() {
   const { message } = App.useApp()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const location = useLocation()
   const screens = Grid.useBreakpoint()
   const [collapsed, setCollapsed] = useState(false)
@@ -74,6 +81,9 @@ export function AdminLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [pwOpen, setPwOpen] = useState(false)
   const session = useAuthStore((s) => s.session)
+  const me = useMe()
+  const perms = usePerms()
+  const menu = useMemo(() => visibleMenu(perms), [perms])
   const clear = useAuthStore((s) => s.clear)
   const logoutMutation = useAdminLogout()
   const status = useStatus()
@@ -90,7 +100,7 @@ export function AdminLayout() {
     if (currentGroup) setOpenKeys((k) => (k.includes(currentGroup) ? k : [...k, currentGroup]))
   }, [currentGroup])
   const narrow = !mobile && collapsed
-  const items = useMemo(() => menuItems(newAlerts, openKeys, narrow), [newAlerts, openKeys, narrow])
+  const items = useMemo(() => menuItems(menu, newAlerts, openKeys, narrow), [menu, newAlerts, openKeys, narrow])
 
   async function logout() {
     try {
@@ -99,6 +109,8 @@ export function AdminLayout() {
       message.warning('Đã đăng xuất trên trình duyệt này nhưng chưa xác nhận được với server')
     } finally {
       clear()
+      // Bỏ mọi dữ liệu (kể cả quyền) của tài khoản vừa đăng xuất: người đăng nhập sau không thấy menu, số liệu cũ.
+      queryClient.clear()
       navigate('/login', { replace: true })
     }
   }
@@ -148,7 +160,9 @@ export function AdminLayout() {
         {...(narrow ? {} : { openKeys, onOpenChange: setOpenKeys })}
         items={items}
         onClick={({ key }) => {
-          navigate(key)
+          // Mục có tab: mở tab đầu tiên xem được (Chợ trời với Cân bằng game chỉ còn tab Luật).
+          const page = menu.flatMap((g) => g.pages).find((p) => p.path === key)
+          navigate((page && visibleTabs(page, perms)[0]?.path) ?? key)
           if (mobile) setDrawerOpen(false)
           else if (!screens.lg) setCollapsed(true)
         }}
@@ -222,30 +236,45 @@ export function AdminLayout() {
                 <Badge status="error" text="Không kết nối được server" />
               ) : null)}
           </div>
-          <Dropdown
-            menu={{
-              items: [
-                { key: 'password', icon: <KeyOutlined />, label: 'Đổi mật khẩu', onClick: () => setPwOpen(true) },
-                { type: 'divider' },
-                { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true, onClick: logout },
-              ],
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', flex: 'none' }}>
-              <Avatar icon={<UserOutlined />} style={{ background: BRAND.muted, color: BRAND.textSoft }} />
-              {screens.sm && (
-                <div style={{ lineHeight: 1.2 }}>
-                  <div style={{ fontWeight: 600 }}>{session?.username ?? 'Quản trị viên'}</div>
-                  <div style={{ fontSize: 12, color: BRAND.textMuted }}>giữ đăng nhập 7 ngày</div>
-                </div>
-              )}
-            </div>
-          </Dropdown>
+          <Space size={12} style={{ flex: 'none' }}>
+            {env.sample && <SampleRoleSelect />}
+            <Dropdown
+              menu={{
+                items: [
+                  { key: 'password', icon: <KeyOutlined />, label: 'Đổi mật khẩu', onClick: () => setPwOpen(true) },
+                  { type: 'divider' },
+                  { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true, onClick: logout },
+                ],
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', flex: 'none' }}>
+                <Avatar icon={<UserOutlined />} style={{ background: BRAND.muted, color: BRAND.textSoft }} />
+                {screens.sm && (
+                  <div style={{ lineHeight: 1.2 }}>
+                    <div style={{ fontWeight: 600 }}>{session?.username ?? 'Quản trị viên'}</div>
+                    <div style={{ fontSize: 12, color: BRAND.textMuted }}>
+                      {me.data?.roleName ?? '…'} · giữ đăng nhập 7 ngày
+                    </div>
+                  </div>
+                )}
+              </div>
+            </Dropdown>
+          </Space>
           <ChangePasswordModal open={pwOpen} onClose={() => setPwOpen(false)} />
         </Header>
 
         <Content style={{ margin: screens.md ? 20 : 12, minWidth: 0 }}>
-          <Outlet />
+          {/* Trang tải khi mở (config/pages.ts): chờ chunk thì vòng quay, khung và menu vẫn hiện. */}
+          {/* Chưa biết quyền thì chưa vẽ trang (menu, nút tuỳ quyền). */}
+          {me.isError && !me.data ? (
+            <Alert type="error" showIcon title={errorMessage(me.error, 'Không đọc được quyền của tài khoản')} />
+          ) : !perms ? (
+            <PageFallback />
+          ) : (
+            <Suspense fallback={<PageFallback />}>
+              <Outlet />
+            </Suspense>
+          )}
         </Content>
       </Layout>
     </Layout>

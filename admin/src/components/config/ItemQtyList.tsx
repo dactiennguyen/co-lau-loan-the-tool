@@ -1,21 +1,27 @@
 import { Button, InputNumber, Space, Typography } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ItemSelect, useItemNames } from './ItemSelect'
+import { LockMark } from './LockMark'
 import type { ItemQty } from '@/types'
 
-/** Danh sách `[mã vật phẩm, số lượng]` sửa được (quà mã quà tặng, phần thưởng nhiệm vụ). */
+/**
+ * Danh sách `[mã vật phẩm, số lượng]` sửa được (quà Phúc lợi, phần thưởng nhiệm vụ…). `locked`: món vào túi khoá giao
+ * dịch hay không (server quyết, không sửa ở đây), hiện ổ khoá cạnh mỗi món; không đưa thì không hiện.
+ */
 export function ItemQtyList({
   value,
   onChange,
   max = 20,
   qtyMax = 9999,
   selectWidth = 300,
+  locked,
 }: {
   value: ItemQty[]
   onChange: (v: ItemQty[]) => void
   max?: number
   qtyMax?: number
   selectWidth?: number
+  locked?: boolean
 }) {
   const names = useItemNames(value.map((v) => v[0]))
   const set = (i: number, v: ItemQty) => onChange(value.map((x, j) => (j === i ? v : x)))
@@ -34,6 +40,7 @@ export function ItemQtyList({
             style={{ width: 110 }}
             status={qty > 0 ? undefined : 'error'}
           />
+          {locked != null && <LockMark locked={locked} />}
           <Button
             type="text"
             danger

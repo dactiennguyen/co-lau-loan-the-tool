@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, InputNumber, Space, Tooltip, Typography } from 'antd'
-import { LockFilled, UnlockOutlined } from '@ant-design/icons'
+import { PushpinFilled, PushpinOutlined } from '@ant-design/icons'
 import { shares, setShare } from '@/lib/rebalance'
 import { fmt } from './fields'
 
@@ -96,7 +96,7 @@ export function ShareInput({
           size="small"
           aria-label={locked ? 'Bỏ ghim' : 'Ghim'}
           aria-pressed={locked}
-          icon={locked ? <LockFilled /> : <UnlockOutlined />}
+          icon={locked ? <PushpinFilled /> : <PushpinOutlined />}
           onClick={onPin}
           style={{ opacity: locked ? 1 : 0.55 }}
         />
@@ -114,7 +114,7 @@ export function ShareInput({
 export function ShareHint() {
   return (
     <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-      Ra đúng một dòng: % các dòng luôn cộng đủ 100%. Sửa % một dòng thì các dòng chưa ghim (ổ khoá) tăng giảm theo tỉ lệ; thêm
+      Ra đúng một dòng: % các dòng luôn cộng đủ 100%. Sửa % một dòng thì các dòng chưa ghim (đinh ghim) tăng giảm theo tỉ lệ; thêm
       dòng lấy phần từ các dòng chưa ghim, bỏ dòng trả phần lại cho chúng. Lưu thành trọng số (100% = 10.000, “w”).
     </Typography.Text>
   )

@@ -25,6 +25,7 @@ import { formatCount, formatDecimal, formatPercent } from '@/lib/format'
 import { ELEMENTS, LIMITS } from '@/lib/constants'
 import { BRAND, chartProps } from '@/theme'
 import type { SimReq, SimRun } from '@/types'
+import { searchFilter } from '@/lib/text'
 
 interface Values {
   from: 'spec' | 'char'
@@ -124,7 +125,7 @@ export function SimPage() {
               )}
               <Form.Item name="mob" label="Quái" rules={[{ required: true, message: 'Chọn quái' }]}>
                 <Select
-                  showSearch={{ optionFilterProp: 'label' }}
+                  showSearch={searchFilter}
                   loading={mobs.isLoading}
                   placeholder="Chọn quái"
                   options={(mobs.data ?? []).map((m) => ({ value: m.id, label: `${m.name} · cấp ${m.level}${m.boss ? ' · boss' : ''}` }))}

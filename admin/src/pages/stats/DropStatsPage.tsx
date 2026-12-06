@@ -25,6 +25,7 @@ import { formatCount, formatTime } from '@/lib/format'
 import { itemName } from '@/lib/constants'
 import { BRAND } from '@/theme'
 import type { GroupStats, ItemCompare } from '@/types'
+import { searchFilter } from '@/lib/text'
 
 const DAYS = [1, 7, 14, 30] as const
 
@@ -243,7 +244,7 @@ export function DropStatsPage() {
               value={mobs}
               onChange={setMobs}
               loading={mobList.isLoading}
-              showSearch={{ filterOption: (input, o) => String(o?.label ?? '').toLowerCase().includes(input.toLowerCase()) }}
+              showSearch={searchFilter}
             />
           </Space>
           <Button icon={<ReloadOutlined />} onClick={() => stats.refetch()} loading={stats.isFetching}>

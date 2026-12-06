@@ -27,6 +27,8 @@ import { formatCount, numberInputProps } from '@/lib/format'
 import { LIMITS } from '@/lib/constants'
 import type { ItemDef, MailResult } from '@/types'
 import { keyed } from '@/lib/keyed'
+import { useCan } from '@/hooks/usePerms'
+import { Guarded } from '@/components/Guarded'
 
 const newKey = () =>
   `mail-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}-${Math.random().toString(36).slice(2, 7)}`
@@ -57,6 +59,8 @@ export function MailPage() {
   const [result, setResult] = useState<MailResult | null>(null)
   const all = Form.useWatch('all', form)
   const send = useMutation({ mutationFn: AdminMailService.send })
+  // Thư có tiền hay đồ là tặng: cần thêm Tặng đồ/tiền; thiếu thì phần quà khoá, vẫn gửi được thư chữ (Lệnh (Sửa)).
+  const canGift = useCan('gift')
 
   async function onFinish(v: Values) {
     const recipients = v.all ? (await AdminPlayerService.list({ q: '', page: 1 })).total : v.to.length
@@ -121,6 +125,14 @@ export function MailPage() {
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
           <Card title="Người nhận và quà">
+            {!canGift && (
+              <Alert
+                type="info"
+                showIcon
+                style={{ marginBottom: 16 }}
+                title="Không có quyền Tặng đồ/tiền: chỉ gửi được thư chữ, phần tiền và vật phẩm bị khoá"
+              />
+            )}
             <Form.Item name="all" valuePropName="checked" label="Tất cả nhân vật trên server">
               <Switch />
             </Form.Item>
@@ -133,14 +145,14 @@ export function MailPage() {
               {(['xu', 'xuKhoa', 'luong'] as const).map((k) => (
                 <Col xs={24} sm={8} key={k}>
                   <Form.Item name={k} label={{ xu: 'Xu', xuKhoa: 'Xu khóa', luong: 'Lượng' }[k]}>
-                    <InputNumber min={0} max={LIMITS.moneyMax} style={{ width: '100%' }} {...numberInputProps} />
+                    <InputNumber min={0} max={LIMITS.moneyMax} style={{ width: '100%' }} disabled={!canGift} {...numberInputProps} />
                   </Form.Item>
                 </Col>
               ))}
             </Row>
             <Form.Item label={`Vật phẩm (${items.length}/${LIMITS.itemsMax})`}>
               <ItemPicker
-                disabled={items.length >= LIMITS.itemsMax}
+                disabled={!canGift || items.length >= LIMITS.itemsMax}
                 onPick={(d) => setItems((xs) => [...xs, { item: d.id, name: d.name, stack: d.stack, qty: 1, locked: true }])}
               />
             </Form.Item>
@@ -214,9 +226,11 @@ export function MailPage() {
                 </Button>
               </Space.Compact>
             </Form.Item>
-            <Button type="primary" htmlType="submit" icon={<SendOutlined />} loading={send.isPending}>
-              Gửi thư
-            </Button>
+            <Guarded need="commands.edit">
+              <Button type="primary" htmlType="submit" icon={<SendOutlined />} loading={send.isPending}>
+                Gửi thư
+              </Button>
+            </Guarded>
             {result && (
               <Result
                 status="success"

@@ -21,6 +21,9 @@ mod stats;
 /// Hoàn đồ, cảnh báo bất thường.
 mod restore_alerts;
 
+/// Vai trò và quyền, tìm không dấu.
+mod roles;
+
 /// Tài khoản quản trị có sẵn trong mọi test (`seed`).
 const ADMIN: &str = "quantri";
 const PASSWORD: &str = "mat-khau-thu-123";
@@ -59,6 +62,8 @@ fn account(username: &str, password: &str) -> game_storage::AdminAccount {
         last_login_at: None,
         password_changed_at: 1,
         token_epoch: 0,
+        role: game_core::admin::perms::Role::Super,
+        perms: Vec::new(),
     }
 }
 
@@ -1676,7 +1681,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 95, "{ops:#?}");
+    assert_eq!(ops.len(), 97, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -2164,6 +2169,108 @@ async fn drops_list_mobs_and_preview_the_running_table_against_a_draft() {
         (json!(true), json!(3))
     );
     assert_eq!(row["defaultDrops"][0]["qty"], mob.drops[0].qty);
+}
+
+/// Boss `drop_one`: dòng "không rơi gì" (`none`) và phần không khóa (`unlocked`) đi qua bản nháp, lưu, danh sách quái.
+#[tokio::test]
+async fn drop_one_none_weight_and_unlocked_shares_preview_and_save() {
+    let shared = shared_with(Arc::new(MemoryStore::default())).with_catalog(Catalog::builtin());
+    let app = app_with(shared.clone(), None);
+    let cat = shared.cat();
+    let boss = cat.mobs.iter().find(|m| m.drop_one).unwrap().clone();
+    let item = boss
+        .drops
+        .iter()
+        .find(|d| game_core::wallet::Currency::of_item(d.item).is_none())
+        .unwrap()
+        .item;
+    let row_of = |list: &Value| {
+        list.as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["id"] == boss.id)
+            .unwrap()
+            .clone()
+    };
+    let row = row_of(&get(&app, "/api/v1/admin/config/drops/mobs").await.json());
+    assert_eq!(
+        (
+            row["dropOne"].clone(),
+            row["none"].clone(),
+            row["defaultNone"].clone()
+        ),
+        (json!(true), json!(0.0), json!(0.0))
+    );
+    let p = get(
+        &app,
+        &format!("/api/v1/admin/config/drops/preview?mob={}", boss.id),
+    )
+    .await
+    .json();
+    assert_eq!(
+        (
+            p["current"]["none"].clone(),
+            p["current"]["nothing"].clone()
+        ),
+        (json!(0.0), json!(0.0))
+    );
+
+    // Một món 1 phần, không rơi gì 3 phần: 25% ra món, một nửa số đó không khóa.
+    let value = json!({ boss.id.to_string(): { "drops": [{ "item": item, "qty": 1, "chance": 0.25, "unlocked": 0.5 }], "none": 0.75 } });
+    let r = post(
+        &app,
+        "/api/v1/admin/config/drops/preview",
+        json!({ "mob": boss.id, "draft": { "mob_drops": value } }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let d = &r.json()["draft"];
+    assert_eq!(d["none"], 0.75);
+    assert_eq!(d["nothing"], 0.75);
+    assert_eq!(d["anyItem"], 0.25);
+    assert_eq!(d["unlockedItems"], 0.125);
+    assert_eq!(d["rows"][0]["unlocked"], 0.5);
+
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/mob_drops",
+        Some(json!({ "value": value })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().mob(boss.id).unwrap().drop_none, 0.75);
+    let row = row_of(&get(&app, "/api/v1/admin/config/drops/mobs").await.json());
+    assert_eq!(
+        (
+            row["overridden"].clone(),
+            row["none"].clone(),
+            row["drops"][0]["unlocked"].clone()
+        ),
+        (json!(true), json!(0.75), json!(0.5))
+    );
+    let got = get(&app, "/api/v1/admin/config/mob_drops").await.json();
+    assert_eq!(
+        got["value"][boss.id.to_string()],
+        value[boss.id.to_string()],
+        "{got}"
+    );
+
+    // Tiền không có khóa hay không khóa; "không rơi gì" chỉ cho quái `drop_one`.
+    let other = cat.mobs.iter().find(|m| !m.drop_one).unwrap();
+    for bad in [
+        json!({ boss.id.to_string(): [{ "item": game_core::wallet::MONEY_XU, "qty": 1, "chance": 1.0, "unlocked": 0.5 }] }),
+        json!({ other.id.to_string(): { "drops": [], "none": 0.5 } }),
+    ] {
+        let r = call(
+            &app,
+            Method::PUT,
+            "/api/v1/admin/config/mob_drops",
+            Some(json!({ "value": bad })),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    }
 }
 
 #[tokio::test]
@@ -2902,11 +3009,12 @@ async fn admin_accounts_are_created_locked_unlocked_and_reset() {
     let r = post(
         &app,
         "/api/v1/admin/admin-accounts",
-        json!({ "username": "Nguoi2", "password": pw2 }),
+        json!({ "username": "Nguoi2", "password": pw2, "role": "super" }),
     )
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(r.json()["username"], "nguoi2");
+    assert_eq!(r.json()["role"], "super");
     let id2 = r.json()["id"].as_u64().unwrap();
     let r = post(
         &app,

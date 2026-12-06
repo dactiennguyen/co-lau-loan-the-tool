@@ -1,6 +1,8 @@
 //! Phần quản trị của `MemoryStore` (`crate::admin`).
 
 use game_core::action::Translate;
+use game_core::admin::perms::{Perm, Role};
+use game_core::common::text::fold;
 use game_core::data::Catalog;
 use game_core::friends::Friend;
 use game_core::market::removed_mail;
@@ -51,14 +53,12 @@ impl AdminStore for MemoryStore {
         limit: usize,
         offset: usize,
     ) -> BoxFuture<'a, Result<SearchPage, StoreError>> {
-        let q = f.query.trim().to_lowercase();
+        let q = fold(f.query.trim());
         let m = self.inner.lock().unwrap();
         let mut hits: Vec<SearchRow> = m
             .characters
             .iter()
-            .filter(|c| {
-                c.username.to_lowercase().starts_with(&q) || c.name.to_lowercase().starts_with(&q)
-            })
+            .filter(|c| fold(&c.username).starts_with(&q) || fold(&c.name).starts_with(&q))
             .filter(|c| f.min_level.is_none_or(|l| c.level >= l))
             .filter(|c| f.max_level.is_none_or(|l| c.level <= l))
             .filter(|c| f.map.is_none_or(|map| c.map == map))
@@ -173,12 +173,12 @@ impl AdminStore for MemoryStore {
         offset: usize,
     ) -> BoxFuture<'a, Result<ListingPage, StoreError>> {
         let m = self.market.lock().unwrap();
-        let seller = f.seller.trim().to_lowercase();
+        let seller = fold(f.seller.trim());
         let mut hits: Vec<&game_core::market::Listing> = m
             .open
             .iter()
             .filter(|l| f.item.is_none_or(|i| l.item.item_id == i))
-            .filter(|l| l.seller.to_lowercase().starts_with(&seller))
+            .filter(|l| fold(&l.seller).starts_with(&seller))
             .filter(|l| {
                 f.min_price.is_none_or(|p| l.price >= p) && f.max_price.is_none_or(|p| l.price <= p)
             })
@@ -283,6 +283,20 @@ impl AdminStore for MemoryStore {
                 a.token_epoch += 1;
             }
             a.locked = locked;
+        });
+        Box::pin(async move { Ok(found.is_some()) })
+    }
+
+    fn admin_account_access<'a>(
+        &'a self,
+        id: u64,
+        role: Role,
+        perms: &'a [Perm],
+    ) -> BoxFuture<'a, Result<bool, StoreError>> {
+        let mut m = self.inner.lock().unwrap();
+        let found = m.admin_accounts.iter_mut().find(|a| a.id == id).map(|a| {
+            a.role = role;
+            a.perms = perms.to_vec();
         });
         Box::pin(async move { Ok(found.is_some()) })
     }

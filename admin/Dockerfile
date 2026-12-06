@@ -6,7 +6,17 @@
 # Cả hai chuyển /api và /swagger sang API quản trị của game-server (ADMIN_API_UPSTREAM, mặc định
 # http://game-server:7780 trong docker compose), nên trình duyệt chỉ thấy một địa chỉ, không cần CORS.
 
+# Icon vật phẩm và bảng món gốc (data/icons/i*.webp, data/items.json ở gốc repo; vite.config.ts `gameData`). Ngữ cảnh build
+# là admin/, nên lấy bằng ngữ cảnh có tên: `docker build --build-context data=data …`, compose `additional_contexts`,
+# CI `build-contexts`; ngữ cảnh đó thay stage `data` dưới đây. Không đưa thì stage này rỗng: trang vẫn build, ô chọn món
+# hiện ô trống thay icon.
+FROM node:22-bookworm-slim AS data
+RUN mkdir /icons && echo '{"items":[]}' > /items.json
+
 FROM node:22-bookworm-slim AS deps
+COPY --from=data /icons /data/icons
+COPY --from=data /items.json /data/items.json
+ENV ADMIN_GAME_DATA=/data
 WORKDIR /app
 RUN chown node:node /app
 USER node

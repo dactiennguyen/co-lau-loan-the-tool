@@ -2,6 +2,7 @@
 //! nhiệm vụ kẹt, gỡ tin Chợ trời.
 
 use game_core::action::Translate;
+use game_core::admin::perms::{Perm, Role};
 use game_core::data::Catalog;
 use game_core::friends::Friend;
 use game_core::mail::Mail;
@@ -76,6 +77,10 @@ pub struct AdminAccount {
     pub password_changed_at: u64,
     /// Tăng mỗi lần khoá (migration 0040): access token mang số này lúc cấp, khác thì hết dùng (mở khoá lại cũng vậy).
     pub token_epoch: u64,
+    /// Loại tài khoản và quyền đã tích (migration 0049; `game_core::admin::perms::effective`). Super admin bỏ qua
+    /// `perms`. Mã lạ trong database (quyền đã bỏ) bị bỏ qua lúc đọc; loại lạ đọc là Admin thường.
+    pub role: Role,
+    pub perms: Vec<Perm>,
 }
 
 /// Một refresh token của trang quản trị (migration 0036). Chỉ giữ băm của token.
@@ -232,6 +237,13 @@ pub trait AdminStore: Send + Sync {
     ) -> BoxFuture<'a, Result<bool, StoreError>>;
     /// Khoá hay mở; `false` khi không có tài khoản. Khoá thì tăng `token_epoch` (access token đã cấp hết dùng hẳn).
     fn admin_account_lock(&self, id: u64, locked: bool) -> BoxFuture<'_, Result<bool, StoreError>>;
+    /// Đổi loại tài khoản và quyền đã tích; `false` khi không có tài khoản.
+    fn admin_account_access<'a>(
+        &'a self,
+        id: u64,
+        role: Role,
+        perms: &'a [Perm],
+    ) -> BoxFuture<'a, Result<bool, StoreError>>;
     /// Ghi lần đăng nhập thành công.
     fn admin_account_login(&self, id: u64, at: u64) -> BoxFuture<'_, Result<(), StoreError>>;
     /// Xoá hẳn: chỉ để test dọn database dùng chung (API không có lệnh xoá, tài khoản thôi dùng thì khoá).
@@ -281,6 +293,11 @@ pub trait AdminStore: Send + Sync {
         limit: usize,
         offset: usize,
     ) -> BoxFuture<'a, Result<(Vec<Friend>, u64), StoreError>>;
+}
+
+/// Mẫu `LIKE` tiền tố cho cột so qua `admin_fold(…)` (migration 0050): chữ thường, không dấu, đã thoát `%`, `_`.
+pub fn like_folded(q: &str) -> String {
+    like_prefix(&game_core::common::text::fold(q))
 }
 
 /// `%`, `_`, `\` thành chữ thường trong LIKE.

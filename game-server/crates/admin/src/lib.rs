@@ -22,6 +22,7 @@ mod logs;
 mod map_bosses;
 mod market_stats;
 mod metrics;
+mod perms;
 mod restore;
 mod server_events;
 mod shops;
@@ -286,6 +287,8 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(accounts::list, accounts::create))
         .routes(routes!(accounts::patch))
         .routes(routes!(accounts::reset_password))
+        .routes(routes!(accounts::permissions))
+        .routes(routes!(accounts::roles))
         .routes(routes!(view::overview))
         .routes(routes!(view::maps))
         .routes(routes!(view::players))

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use utoipa::ToSchema;
 
+use game_core::admin::perms::Perm;
 use game_core::admin::AdminError;
 use game_core::items::Grant;
 use game_core::mail::{MailItem, NewMail, BODY_MAX, ITEMS_MAX, TITLE_MAX};
@@ -15,7 +16,7 @@ use game_core::wallet::Currency;
 use game_storage::AuditEntry;
 
 use super::api::{ApiErrorBody, ApiResponse};
-use super::auth::Actor;
+use super::auth::{Actor, Caller};
 use super::error::{ApiError, ApiResult, Body, ErrorCode, PathArg};
 use super::view::{account_out, listing_out, AccountOut, ListingOut};
 use super::Admin;
@@ -538,9 +539,15 @@ async fn all_ids(a: &Admin) -> Result<Vec<i64>, ApiError> {
 pub(crate) async fn mail(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
+    Extension(caller): Extension<Caller>,
     Body(req): Body<MailReq>,
 ) -> ApiResult<MailSent> {
     let r = async {
+        // Thư có tiền hay món: Tặng đồ/tiền (docs/rules/admin.md#vai-trò-và-quyền). Kiểm trong `r` để lần bị từ chối
+        // cũng vào lịch sử thao tác.
+        if req.xu > 0 || req.xu_khoa > 0 || req.luong > 0 || !req.items.is_empty() {
+            caller.require(Perm::Gift)?;
+        }
         let mut rng = game_core::rng::Rng::new(seed());
         let template = check_mail(&a.shared.cat(), &req, &mut rng)?;
         let (ids, all) = match &req.to {
@@ -880,10 +887,15 @@ pub(crate) fn apply_edit(
 pub(crate) async fn edit(
     State(a): State<Admin>,
     Extension(actor): Extension<Actor>,
+    Extension(caller): Extension<Caller>,
     PathArg(id): PathArg<i64>,
     Body(req): Body<EditReq>,
 ) -> ApiResult<Edited> {
     let r = async {
+        // Đặt tiền (kể cả giảm): Tặng đồ/tiền; bị từ chối cũng vào lịch sử thao tác.
+        if req.xu.is_some() || req.xu_khoa.is_some() || req.luong.is_some() {
+            caller.require(Perm::Gift)?;
+        }
         let cat = a.shared.cat();
         check_edit(&cat, &req)?;
         let layouts = a.shared.layouts.clone();

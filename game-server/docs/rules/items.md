@@ -96,7 +96,8 @@ Mỗi món trong túi và trên người mang bốn thuộc tính riêng (migrat
 Equipment, rồi tới chỉ số món ([Chỉ số trong bản ghi món](#chỉ-số-trong-bản-ghi-món)); mã bốc chỉ số (migration 0017)
 không gửi, chỉ dùng để tính chỉ số ([Chỉ số riêng từng món](#chỉ-số-riêng-từng-món)):
 
-- **Khoá giao dịch** (`field1` = 0 của game gốc): đồ mua bằng Xu khóa, đồ rơi, quà, và **mọi món đã mặc** (game gốc
+- **Khoá giao dịch** (`field1` = 0 của game gốc): đồ mua bằng Xu khóa, đồ rơi (trừ phần không khóa của dòng rơi,
+  [drops.md](drops.md#không-khóa)), quà, và **mọi món đã mặc** (game gốc
   khoá khi mặc lần đầu; đồ đang mặc từ trước migration coi như đã khoá). Món khoá không bán ở Chợ trời được. Cùng loại
   mà khác cờ khoá thì không chung ô.
 - **Cấp cường hoá** +0…+16: mỗi cấp cộng một số cố định theo bậc món và loại chỉ số, không theo chỉ số gốc
@@ -453,7 +454,7 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
 
 - Phải đứng gần NPC có cửa hàng (3 ô), như nói chuyện ([movement.md](movement.md#không-có-báo-cáo-từ-xa)).
 - Bán lại cho NPC theo giá `sell` [project đặt: game gốc không có]; tối đa 999 món một lần.
-- Món khoá (mua bằng Xu khóa, đồ rơi, quà, đã mặc) bán ra Xu khóa, để không đổi được đồ khoá thành Xu [project đặt].
+- Món khoá (mua bằng Xu khóa, đồ rơi khoá, quà, đã mặc) bán ra Xu khóa, để không đổi được đồ khoá thành Xu [project đặt].
 
 ## Độ bền
 

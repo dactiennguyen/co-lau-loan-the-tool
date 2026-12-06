@@ -298,7 +298,7 @@ function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules })
       <Typography.Text strong>Bộ chỉ số của Khai Linh</Typography.Text>
       <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
         Mỗi lần Khai Linh ra đúng một chỉ số theo %: các dòng luôn cộng đủ 100% (dòng chỉ cho vài thú thì với thú khác % chia lại
-        trên các dòng còn lại). Sửa % một dòng thì các dòng chưa ghim (ổ khoá) tăng giảm theo tỉ lệ; “w” là trọng số lưu lên
+        trên các dòng còn lại). Sửa % một dòng thì các dòng chưa ghim (đinh ghim) tăng giảm theo tỉ lệ; “w” là trọng số lưu lên
         server (100% = 10.000).
       </Typography.Text>
       {sp.pool.map((p, i) => (

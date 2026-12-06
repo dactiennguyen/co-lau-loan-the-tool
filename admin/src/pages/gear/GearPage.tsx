@@ -279,7 +279,7 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
       </Typography.Text>
       <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
         Dòng phụ bốc lần lượt theo weight, không trùng chỉ số: % là phần của dòng ở mỗi lần bốc (các dòng “bốc” của một loại luôn
-        cộng đủ 100%). Sửa % một dòng thì các dòng chưa ghim (ổ khoá) tăng giảm theo tỉ lệ; “w” là weight lưu lên server (100% =
+        cộng đủ 100%). Sửa % một dòng thì các dòng chưa ghim (đinh ghim) tăng giảm theo tỉ lệ; “w” là weight lưu lên server (100% =
         10.000). Đổi đúng weight là đổi chỉ số của mọi món đã có như đổi khoảng.
       </Typography.Text>
       <Table<Keyed<GearKind>> rowKey="_key" size="small" pagination={false} dataSource={keyed(rows)} columns={columns} scroll={{ x: 'max-content' }} />

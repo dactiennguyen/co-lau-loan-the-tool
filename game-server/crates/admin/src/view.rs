@@ -2,6 +2,7 @@
 
 use axum::extract::State;
 use axum::Json;
+use game_core::common::text::fold;
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
@@ -828,6 +829,10 @@ pub struct ItemDefOut {
     pub sell: u64,
     /// Trang bị chỉ cho nam (0) hay nữ (1).
     pub gender: Option<u8>,
+    /// Ô mặc của trang bị: `weapon`, `armor`, `hat`, `shoes`, `ring`, `necklace`, `pet`, `wing`; `null` khi không phải
+    /// trang bị (ô chọn món lọc theo ô).
+    #[schema(example = "weapon")]
+    pub slot: Option<&'static str>,
 }
 
 /// Tên món như người chơi thấy, kể cả ba loại tiền: lịch sử, đồ rơi, thư ghi tiền là món 40 Xu, 41 Xu khóa, 42 Lượng
@@ -850,6 +855,7 @@ fn money_def(c: Currency) -> ItemDefOut {
         rollable: false,
         sell: 0,
         gender: None,
+        slot: None,
     }
 }
 
@@ -879,7 +885,8 @@ pub(crate) async fn items(
     QueryArg(q): QueryArg<ItemsQ>,
 ) -> Json<Vec<ItemDefOut>> {
     let cat = &a.shared.cat();
-    let needle = q.q.trim().to_lowercase();
+    // Không phân biệt hoa thường, dấu (docs/rules/admin.md#tìm-không-dấu).
+    let needle = fold(q.q.trim());
     let id: Option<u32> = needle.parse().ok();
     let wanted: Option<Vec<u32>> = q.ids.as_ref().map(|s| {
         s.split(',')
@@ -892,9 +899,7 @@ pub(crate) async fn items(
         .iter()
         .filter(|i| match &wanted {
             Some(w) => w.contains(&i.id),
-            None => {
-                needle.is_empty() || Some(i.id) == id || i.name.to_lowercase().contains(&needle)
-            }
+            None => needle.is_empty() || Some(i.id) == id || fold(&i.name).contains(&needle),
         })
         .take(if wanted.is_some() { 200 } else { 50 })
         .map(|i| item_def(cat, i))
@@ -918,6 +923,7 @@ fn item_def(cat: &Catalog, i: &game_core::data::ItemDef) -> ItemDefOut {
         rollable: gear::rollable(cat, i.id),
         sell: i.sell,
         gender: i.equip.as_ref().and_then(|e| e.gender),
+        slot: i.equip.as_ref().map(|e| e.slot.code()),
     }
 }
 

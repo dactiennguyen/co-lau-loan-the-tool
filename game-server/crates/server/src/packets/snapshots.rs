@@ -362,6 +362,7 @@ fn battle_start_turn_cast_end() {
             element: 0,
             quality: 0,
             roll: 0,
+            unlocked: false,
         },
         Drop {
             item_id: 3,
@@ -369,6 +370,7 @@ fn battle_start_turn_cast_end() {
             element: 4,
             quality: 2,
             roll: 0,
+            unlocked: false,
         },
     ];
     check(
@@ -460,6 +462,7 @@ fn ground_item(id: u64, item_id: u32, qty: u32) -> GroundItem {
         roll: 0,
         owner: 7,
         dropped_at: 0,
+        unlocked: false,
     }
 }
 

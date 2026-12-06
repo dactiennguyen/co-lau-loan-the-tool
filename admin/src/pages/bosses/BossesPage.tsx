@@ -9,6 +9,7 @@ import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import type { Boss, WorldBossDef } from '@/types'
 import { WorldBossConfig } from './WorldBossConfig'
 import { BRAND } from '@/theme'
+import { Guarded } from '@/components/Guarded'
 
 const PHASE: Record<Boss['phase'], { label: string; color: string }> = {
   waiting: { label: 'Chờ giờ', color: 'default' },
@@ -86,9 +87,11 @@ export function BossesPage() {
       title: '',
       key: 'act',
       render: (_, b) => (
-        <Button size="small" icon={<ThunderboltOutlined />} disabled={b.phase === 'open'} onClick={() => confirmStart(b)}>
-          Gọi ra ngay
-        </Button>
+        <Guarded need="events.edit">
+          <Button size="small" icon={<ThunderboltOutlined />} disabled={b.phase === 'open'} onClick={() => confirmStart(b)}>
+            Gọi ra ngay
+          </Button>
+        </Guarded>
       ),
     },
   ]

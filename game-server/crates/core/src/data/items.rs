@@ -40,6 +40,20 @@ impl EquipSlot {
         Self::ALL.get(i as usize).copied()
     }
 
+    /// Mã như trong world.toml (`slot = "weapon"`), trả ra API quản trị.
+    pub fn code(self) -> &'static str {
+        match self {
+            EquipSlot::Weapon => "weapon",
+            EquipSlot::Armor => "armor",
+            EquipSlot::Hat => "hat",
+            EquipSlot::Shoes => "shoes",
+            EquipSlot::Ring => "ring",
+            EquipSlot::Necklace => "necklace",
+            EquipSlot::Pet => "pet",
+            EquipSlot::Wing => "wing",
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             EquipSlot::Weapon => "vũ khí",

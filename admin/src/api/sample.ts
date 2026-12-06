@@ -47,6 +47,7 @@ import type {
   LevelExpRow,
   MarketRules,
   Expect,
+  MobDrop,
   MobDrops,
   MobDropsMap,
   QualityBand,
@@ -65,8 +66,15 @@ import type {
   Status,
   StuckRow,
 } from "@/types";
+import { dropsOf, isMoney, noneOf } from "@/lib/mobDrops";
 import { sampleStatsFetch } from "./sampleStats";
 import { ALERT_RULES_DEFAULT, sampleAlertsFetch } from "./sampleAlerts";
+import { sampleCheck } from "./sampleAccess";
+import { sampleView } from "./sampleRole";
+import { ApiError } from "@/lib/apiError";
+import { GROUPS, ROLES, SPECIAL, effective, roleOf } from "@/lib/perms";
+import { fold, startsWithFolded } from "@/lib/text";
+import { gear as gameGear } from "virtual:game-items";
 
 const now = Date.now();
 const H = 3_600_000;
@@ -388,20 +396,26 @@ const itemDefs: ItemDef[] = [
   { id: 84, name: "Tiên Mão", kind: "Trang bị", stack: 1, level: 101, rollable: true, sell: 0, gender: 1 },
 ];
 
-/** Thêm món cho ô chọn món (`GET /items/all`): trang bị nam/nữ nhiều cấp, đá, bùa. */
+/**
+ * Thêm món cho ô chọn món (`GET /items/all`): mọi trang bị của bảng món gốc (`virtual:game-items`, có icon thật: tên, ô
+ * mặc, cấp, giới tính như game), đá, bùa.
+ */
 const extraItems: ItemDef[] = [
-  ...["Kiếm", "Đao", "Thương"].flatMap((w, k) =>
-    [10, 30, 50, 70, 90, 110, 130, 150].map((lv, j) => ({ id: 1000 + k * 20 + j, name: `${w} ${["Đồng", "Sắt", "Bạc", "Vàng", "Ngọc", "Huyền", "Thiên", "Thần"][j]}`, kind: "Trang bị", stack: 1, level: lv, rollable: true, sell: lv * 30, gender: null })),
-  ),
-  ...["Áo Giáp", "Mũ", "Giày"].flatMap((g, k) =>
-    [10, 50, 90, 130].flatMap((lv, j) => [
-      { id: 1100 + k * 20 + j * 2, name: `${g} ${["Da", "Lụa", "Vảy Rồng", "Tiên"][j]} (nam)`, kind: "Trang bị", stack: 1, level: lv, rollable: true, sell: lv * 25, gender: 0 },
-      { id: 1101 + k * 20 + j * 2, name: `${g} ${["Da", "Lụa", "Vảy Rồng", "Tiên"][j]} (nữ)`, kind: "Trang bị", stack: 1, level: lv, rollable: true, sell: lv * 25, gender: 1 },
-    ]),
-  ),
+  ...gameGear.map(([id, name, slot, level, gender]) => ({ id, name, kind: "Trang bị", stack: 1, level, rollable: true, sell: level * 30, gender, slot })),
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((lv) => ({ id: 1200 + lv, name: `Đá Đỏ cấp ${lv}`, kind: "Đá", stack: 999, level: 0, rollable: false, sell: 50 * lv })),
   ...[1, 2, 3, 4, 5].map((n) => ({ id: 1220 + n, name: `Bùa Đập +${n + 5}`, kind: "Bùa", stack: 99, level: 0, rollable: false, sell: 500 * n })),
 ];
+
+/** Ô mặc của trang bị mẫu (server: `EquipSlot`): theo bảng gốc khi có mã, không thì đoán theo tên. */
+const gearSlot = new Map(gameGear.map(([id, , slot]) => [id, slot]));
+function sampleSlot(d: ItemDef): string | null {
+  if (d.kind !== "Trang bị") return null;
+  const known = gearSlot.get(d.id);
+  if (known) return known;
+  const n = d.name.toLowerCase();
+  const guess: [RegExp, string][] = [[/nón|mũ|mão/, "hat"], [/áo|giáp/, "armor"], [/nhẫn/, "ring"], [/giày|hài/, "shoes"], [/vòng|dây chuyền/, "necklace"], [/cánh/, "wing"], [/thú|linh/, "pet"]];
+  return guess.find(([re]) => re.test(n))?.[1] ?? "weapon";
+}
 
 const mobs: MobDef[] = [
   { id: 1, name: "Thỏ Rừng", level: 1, element: 0, hp: 60, boss: false },
@@ -514,7 +528,7 @@ const defaults: Record<ConfigKey, unknown> = {
       max_level: 30,
       rolls: [
         { chance: 1, items: [41], min: 80, max: 160, quality: 1 },
-        { chance: 0.08, items: [52], min: 1, max: 1, quality: 1 },
+        { chance: 0.08, items: [52], min: 1, max: 1, quality: 1, unlocked: 0.1 },
         { chance: 0.02, items: [301, 331], min: 1, max: 1, quality: 1 },
       ],
     },
@@ -528,13 +542,16 @@ const defaults: Record<ConfigKey, unknown> = {
     },
   ] satisfies DropBand[],
   mob_drops: {
-    "800": [{ item: 90, qty: 1, chance: 0.3 }],
-    "950": [
-      { item: 415, qty: 1, chance: 0.5 },
-      { item: 416, qty: 1, chance: 0.3 },
-      { item: 417, qty: 1, chance: 0.15 },
-      { item: 305, qty: 1, chance: 0.05 },
-    ],
+    "800": [{ item: 90, qty: 1, chance: 0.3, unlocked: 0.5 }],
+    "950": {
+      drops: [
+        { item: 415, qty: 1, chance: 0.4 },
+        { item: 416, qty: 1, chance: 0.24 },
+        { item: 40, qty: 30_000, chance: 0.12 },
+        { item: 305, qty: 1, chance: 0.04, unlocked: 0.25 },
+      ],
+      none: 0.2,
+    },
   } satisfies MobDropsMap,
   drop_quality: [
     { level: 1, weights: [70, 25, 5, 0] },
@@ -1057,18 +1074,21 @@ function applyConfig(
 const mobDrops = (): MobDrops[] =>
   mobs.map((m) => {
     const map = current("mob_drops") as MobDropsMap;
-    const def = (defaults.mob_drops as MobDropsMap)[m.id] ?? [];
-    const named = (d: { item: number; qty: number; chance: number }) => ({ ...d, name: itemDefs.find((i) => i.id === d.item)?.name ?? `#${d.item}` });
+    const defEntry = (defaults.mob_drops as MobDropsMap)[m.id];
+    const def = dropsOf(defEntry) ?? [];
+    const named = (d: MobDrop) => ({ ...d, unlocked: d.unlocked ?? 0, name: itemDefs.find((i) => i.id === d.item)?.name ?? `#${d.item}` });
     const band = (current("drop_bands") as DropBand[]).find((b) => m.level >= b.min_level && m.level <= b.max_level);
     return {
       id: m.id,
       name: m.name,
       level: m.level,
       boss: m.boss,
-      drops: (map[m.id] ?? def).map(named),
+      drops: (dropsOf(map[m.id]) ?? def).map(named),
       defaultDrops: def.map(named),
       overridden: m.id in map,
       dropOne: DROP_ONE.has(m.id),
+      none: m.id in map ? noneOf(map[m.id]) : noneOf(defEntry),
+      defaultNone: noneOf(defEntry),
       band: band ? [band.min_level, band.max_level] : null,
     };
   });
@@ -1078,13 +1098,18 @@ function expect(mobId: number, bands: DropBand[], map: MobDropsMap): Expect {
   const m = mobs.find((x) => x.id === mobId) ?? mobs[0];
   const band = bands.find((b) => m.level >= b.min_level && m.level <= b.max_level);
   const named = (ids: number[]) => ids.map((id) => ({ id, name: itemDefs.find((i) => i.id === id)?.name ?? `#${id}` }));
+  const entry = map[m.id] ?? (defaults.mob_drops as MobDropsMap)[m.id];
+  const one = DROP_ONE.has(m.id);
+  const own = dropsOf(entry) ?? [];
+  const none = one ? noneOf(entry) : 0;
+  const total = one ? own.reduce((a, d) => a + d.chance, 0) + none : 1;
   const rows = [
-    ...(map[m.id] ?? []).map((d) => ({ source: "mob" as const, chance: d.chance, items: named([d.item]), min: d.qty, max: d.qty, avgQty: d.qty, quality: 1 })),
-    ...(band?.rolls ?? []).map((r) => ({ source: "band" as const, chance: r.chance, items: named(r.items), min: r.min, max: r.max, avgQty: (r.min + r.max) / 2, quality: r.quality })),
+    ...own.map((d) => ({ source: "mob" as const, chance: one ? d.chance / total : d.chance, items: named([d.item]), min: d.qty, max: d.qty, avgQty: d.qty, quality: 1, unlocked: d.unlocked ?? 0 })),
+    ...(one ? [] : band?.rolls ?? []).map((r) => ({ source: "band" as const, chance: r.chance, items: named(r.items), min: r.min, max: r.max, avgQty: (r.min + r.max) / 2, quality: r.quality, unlocked: r.unlocked ?? 0 })),
   ];
   const isXk = (r: (typeof rows)[number]) => r.items.length === 1 && r.items[0].id === 41;
   const xuKhoa = rows.filter(isXk).reduce((a, r) => a + r.chance * r.avgQty, 0) * (events().effective.xuKhoaPercent / 100);
-  const others = rows.filter((r) => !isXk(r));
+  const others = rows.filter((r) => !r.items.every((i) => isMoney(i.id)));
   const items = others.reduce((a, r) => a + r.chance, 0);
   const gear = others.filter((r) => r.items.some((i) => i.id >= 300)).reduce((a, r) => a + r.chance, 0);
   return {
@@ -1093,7 +1118,10 @@ function expect(mobId: number, bands: DropBand[], map: MobDropsMap): Expect {
     xuKhoa,
     xu: 0,
     items,
-    anyItem: 1 - others.reduce((a, r) => a * (1 - r.chance), 1),
+    anyItem: one ? items : 1 - others.reduce((a, r) => a * (1 - r.chance), 1),
+    nothing: one ? (total > 0 ? none / total : 1) : rows.reduce((a, r) => a * (1 - r.chance), 1),
+    none: one && total > 0 ? none / total : 0,
+    unlockedItems: others.reduce((a, r) => a + r.chance * r.avgQty * r.unlocked, 0),
     gearByQuality: [gear * 0.7, gear * 0.25, gear * 0.05, 0],
   };
 }
@@ -1459,11 +1487,11 @@ const journalLog: JournalLog[] = [
 
 function actionMatch(r: ActionLog, q: URLSearchParams): boolean {
   const n = (k: string) => (q.get(k) ? Number(q.get(k)) : undefined);
-  const name = (q.get("name") ?? "").toLowerCase();
+  const name = q.get("name") ?? "";
   return (
     (!q.get("kind") || r.kind === q.get("kind")) &&
     (!q.get("result") || r.result === q.get("result")) &&
-    (!name || r.characterName.toLowerCase().startsWith(name)) &&
+    (!name || startsWithFolded(r.characterName, name)) &&
     (n("characterId") == null || r.characterId === n("characterId")) &&
     (n("item") == null || r.item === n("item")) &&
     (n("minPlus") == null || r.plusAfter >= (n("minPlus") ?? 0)) &&
@@ -1473,9 +1501,9 @@ function actionMatch(r: ActionLog, q: URLSearchParams): boolean {
 }
 
 function loginMatch(r: LoginLog, q: URLSearchParams): boolean {
-  const s = (q.get("q") ?? "").toLowerCase();
+  const s = q.get("q") ?? "";
   return (
-    (!s || r.username.startsWith(s) || (r.characterName ?? "").toLowerCase().startsWith(s)) &&
+    (!s || startsWithFolded(r.username, s) || startsWithFolded(r.characterName ?? "", s)) &&
     (!q.get("username") || r.username === q.get("username")) &&
     (!q.get("ip") || r.ip === q.get("ip")) &&
     (!q.get("result") || r.result === q.get("result")) &&
@@ -1607,12 +1635,31 @@ function mapBossStatus(): MapBossesStatus {
   };
 }
 
-/** Tài khoản quản trị mẫu. */
+/** Loại + quyền tích → các trường quyền của một dòng tài khoản quản trị (như server). */
+function access(role: string, perms?: string[]): Pick<AdminAccountRow, "role" | "roleName" | "perms"> {
+  const r = roleOf(role)!;
+  return { role: r.id, roleName: r.name, perms: effective(r.id, perms ?? r.perms) };
+}
+
 const adminAccounts: AdminAccountRow[] = [
-  { id: 1, username: "quantri", locked: false, createdAt: now - 30 * 24 * H, lastLoginAt: now - 5 * 60_000, passwordChangedAt: now - 30 * 24 * H, sessions: 1, me: true },
-  { id: 2, username: "gm.lan", locked: false, createdAt: now - 12 * 24 * H, lastLoginAt: now - 3 * H, passwordChangedAt: now - 12 * 24 * H, sessions: 2, me: false },
-  { id: 3, username: "vanhanh-cu", locked: true, createdAt: now - 60 * 24 * H, lastLoginAt: now - 20 * 24 * H, passwordChangedAt: now - 60 * 24 * H, sessions: 0, me: false },
+  { id: 1, username: "quantri", locked: false, createdAt: now - 30 * 24 * H, lastLoginAt: now - 5 * 60_000, passwordChangedAt: now - 30 * 24 * H, sessions: 1, me: true, ...access("super") },
+  { id: 2, username: "gm.lan", locked: false, createdAt: now - 12 * 24 * H, lastLoginAt: now - 3 * H, passwordChangedAt: now - 12 * 24 * H, sessions: 2, me: false, ...access("admin", ["watch.view", "commands.edit", "logs.view", "gift"]) },
+  { id: 4, username: "canbang.minh", locked: false, createdAt: now - 9 * 24 * H, lastLoginAt: now - 26 * H, passwordChangedAt: now - 9 * 24 * H, sessions: 1, me: false, ...access("admin", ["watch.view", "config.view", "world.edit", "economy.edit", "rewards.edit", "events.view", "logs.view"]) },
+  { id: 5, username: "xem.thao", locked: false, createdAt: now - 4 * 24 * H, lastLoginAt: null, passwordChangedAt: now - 4 * 24 * H, sessions: 0, me: false, ...access("admin") },
+  { id: 3, username: "vanhanh-cu", locked: true, createdAt: now - 60 * 24 * H, lastLoginAt: now - 20 * 24 * H, passwordChangedAt: now - 60 * 24 * H, sessions: 0, me: false, ...access("admin", ["watch.view", "commands.edit", "logs.view"]) },
 ];
+
+/** Còn ít nhất một Super admin đang mở sau khi đổi `rows` (luật của server). */
+function keepsManager(rows: AdminAccountRow[]): boolean {
+  return rows.some((a) => !a.locked && a.perms.includes("accounts"));
+}
+
+const lastManager = () => new ApiError(409, "Phải còn ít nhất một Super admin đang mở", undefined, "conflict");
+
+/** Tài khoản mẫu đang đăng nhập (`quantri`) theo bộ quyền chọn ở ô "Xem như". */
+function samplePerms(): string[] {
+  return sampleView().perms;
+}
 
 /** Ngày `yyyy-MM-dd` giờ Việt Nam (UTC+7, không đổi giờ). */
 const vnDay = (t: number) => new Date(t + 7 * H).toISOString().slice(0, 10);
@@ -1655,6 +1702,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   const url = new URL(path, "http://x");
   const p = url.pathname;
   const q = url.searchParams;
+  sampleCheck(samplePerms(), method, p, body);
   const stats = sampleStatsFetch(method, p, q, body);
   if (stats !== undefined) return stats;
   const alerts = sampleAlertsFetch(method, p, q, body, { itemLog, actionLog });
@@ -1674,40 +1722,62 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
       token: { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: "quantri" },
     };
   }
+  if (p === "/admin-accounts/roles")
+    return {
+      roles: ROLES.map((r) => ({ id: r.id, name: r.name, description: r.description, perms: r.perms })),
+      groups: GROUPS,
+      special: SPECIAL.filter((x) => x.id !== "accounts"),
+    };
   if (p === "/admin-accounts" && method === "GET") return adminAccounts;
   if (p === "/admin-accounts") {
-    const b = body as { username: string };
+    const b = body as { username: string; role?: string };
     if (adminAccounts.some((a) => a.username === b.username)) throw new Error(`Tên đăng nhập ${b.username} đã có`);
-    const row: AdminAccountRow = { id: adminAccounts.length + 1, username: b.username, locked: false, createdAt: Date.now(), lastLoginAt: null, passwordChangedAt: Date.now(), sessions: 0, me: false };
+    const role = b.role ?? "admin";
+    if (!roleOf(role)) throw new ApiError(400, `Không có loại tài khoản ${role}`, undefined, "invalid");
+    const row: AdminAccountRow = { id: Math.max(...adminAccounts.map((a) => a.id)) + 1, username: b.username, locked: false, createdAt: Date.now(), lastLoginAt: null, passwordChangedAt: Date.now(), sessions: 0, me: false, ...access(role) };
     adminAccounts.push(row);
     return row;
   }
-  const acc = p.match(/^\/admin-accounts\/(\d+)(\/password)?$/);
+  const acc = p.match(/^\/admin-accounts\/(\d+)(\/password|\/permissions)?$/);
   if (acc) {
     const row = adminAccounts.find((a) => a.id === Number(acc[1]));
     if (!row) throw new Error("Không có tài khoản quản trị");
-    if (acc[2]) {
+    if (acc[2] === "/password") {
       const closed = row.sessions;
       row.sessions = 0;
       row.passwordChangedAt = Date.now();
       return { id: row.id, closedSessions: closed };
     }
-    row.locked = (body as { locked: boolean }).locked;
+    if (acc[2] === "/permissions") {
+      const b = body as { role: string; perms?: string[] | null };
+      if (!roleOf(b.role)) throw new ApiError(400, `Không có loại tài khoản ${b.role}`, undefined, "invalid");
+      const next = { ...row, ...access(b.role, b.perms ?? undefined) };
+      if (!keepsManager(adminAccounts.map((a) => (a.id === row.id ? next : a)))) throw lastManager();
+      Object.assign(row, next);
+      return row;
+    }
+    const locked = (body as { locked: boolean }).locked;
+    if (locked && row.me) throw new ApiError(400, "Không khoá được chính mình", undefined, "invalid");
+    if (locked && !keepsManager(adminAccounts.map((a) => (a.id === row.id ? { ...a, locked } : a)))) throw lastManager();
+    row.locked = locked;
     if (row.locked) row.sessions = 0;
     return row;
   }
   if (p === "/auth/logout") return { ok: true };
-  if (p === "/auth/me") return { actor: "quantri", username: "quantri", expiresAt: Date.now() + 15 * 60_000 };
+  if (p === "/auth/me") {
+    const v = sampleView();
+    return { actor: "quantri", username: "quantri", expiresAt: Date.now() + 15 * 60_000, role: v.role, roleName: roleOf(v.role)!.name, perms: v.perms };
+  }
   if (p === "/dashboard/overview") return { ...status, now: Date.now() };
   if (p === "/maps") return maps;
   if (p === "/players") {
-    const s = (q.get("q") ?? "").toLowerCase();
+    const s = q.get("q") ?? "";
     const num = (k: string) => (q.get(k) ? Number(q.get(k)) : undefined);
     const [lo, hi, map] = [num("minLevel"), num("maxLevel"), num("map")];
     const online = q.get("online");
     const hits = rows.filter(
       (r) =>
-        (r.name.toLowerCase().startsWith(s) || r.username.startsWith(s)) &&
+        (startsWithFolded(r.name, s) || startsWithFolded(r.username, s)) &&
         (lo == null || r.level >= lo) &&
         (hi == null || r.level <= hi) &&
         (map == null || r.map === map) &&
@@ -1813,20 +1883,25 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   }
   if (p === "/items" && q.get("ids")) {
     const ids = q.get("ids")!.split(",").map(Number);
-    return itemDefs.filter((i) => ids.includes(i.id));
+    return itemDefs.filter((i) => ids.includes(i.id)).map((d) => ({ ...d, slot: sampleSlot(d) }));
   }
   if (p === "/items/all") {
     // Như server: ba loại tiền đầu, rồi cả bảng theo mã; loại chỉ có Trang bị, Đá, Bùa, Dùng được, Khác, Tiền.
     const kinds = new Set(["Trang bị", "Đá", "Bùa", "Dùng được", "Tiền"]);
     const all = [...itemDefs, ...extraItems]
       .filter((d, i, a) => a.findIndex((x) => x.id === d.id) === i && d.id !== 0)
-      .map((d) => ({ ...d, kind: kinds.has(d.kind) ? d.kind : "Khác", gender: d.gender ?? null }));
+      .map((d) => {
+        // Trang bị có trong bảng gốc: cấp, giới tính như game.
+        const g = gameGear.find(([id]) => id === d.id);
+        const gear = g && d.kind === "Trang bị" ? { level: g[3], gender: g[4] } : {};
+        return { ...d, kind: kinds.has(d.kind) ? d.kind : "Khác", gender: d.gender ?? null, ...gear, slot: d.slot ?? sampleSlot(d) };
+      });
     const money = all.filter((d) => d.kind === "Tiền").sort((a, b) => a.id - b.id);
     return [...money, ...all.filter((d) => d.kind !== "Tiền").sort((a, b) => a.id - b.id)];
   }
   if (p === "/items") {
-    const s = (q.get("q") ?? "").toLowerCase();
-    return itemDefs.filter((i) => !s || i.name.toLowerCase().includes(s) || String(i.id) === s);
+    const s = fold(q.get("q") ?? "");
+    return itemDefs.filter((i) => !s || fold(i.name).includes(s) || String(i.id) === s).map((d) => ({ ...d, slot: sampleSlot(d) }));
   }
   if (p === "/mobs") return mobs;
   if (p === "/mails") {
@@ -1838,12 +1913,12 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (p === "/market/listings") {
     const num = (k: string) => (q.get(k) ? Number(q.get(k)) : undefined);
     const [item, lo, hi] = [num("item"), num("minPrice"), num("maxPrice")];
-    const seller = (q.get("seller") ?? "").toLowerCase();
+    const seller = q.get("seller") ?? "";
     const exp = q.get("expired");
     const hits = listings.filter(
       (l) =>
         (item == null || l.item.itemId === item) &&
-        l.seller.toLowerCase().startsWith(seller) &&
+        startsWithFolded(l.seller, seller) &&
         (lo == null || l.price >= lo) &&
         (hi == null || l.price <= hi) &&
         (exp == null || String(l.expired) === exp),
@@ -1995,6 +2070,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
       name: mm.name,
       level: mm.level,
       rates: { xuKhoaPercent: e.xuKhoaPercent, dropPercent: e.dropPercent },
+      rewardMaxGap: 20,
       current: expect(mob, bands, map),
       draft: b?.draft ? expect(mob, b.draft.drop_bands ?? bands, b.draft.mob_drops ?? map) : null,
     };

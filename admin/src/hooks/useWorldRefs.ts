@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AdminConfigService } from '@/services/adminConfig.service'
 import { CONFIG_KEY } from '@/hooks/useConfigDraft'
 import type { MapDef, MobStats, NpcDef } from '@/types'
+import { searchFilter } from '@/lib/text'
 
 const opts = { staleTime: 60_000 }
 
@@ -32,10 +33,8 @@ export function useWorldRefs() {
   }, [maps.data, npcs.data, mobs.data])
 }
 
-/** Tìm trong nhãn ô chọn, không phân biệt hoa thường. */
-export const searchLabel = {
-  filterOption: (input: string, o?: { label?: unknown }) => String(o?.label ?? '').toLowerCase().includes(input.toLowerCase()),
-}
+/** Tìm trong nhãn ô chọn, không phân biệt dấu và hoa thường (`lib/text.ts` `searchFilter`). */
+export const searchLabel = searchFilter
 
 /** Mã mới: lớn nhất + 1. */
 export const nextId = (ids: number[]) => (ids.length ? Math.max(...ids) : 0) + 1

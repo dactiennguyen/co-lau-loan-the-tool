@@ -157,8 +157,68 @@ impl MobStats {
     }
 }
 
-/// Đồ rơi thêm theo mã quái; quái không có trong bảng giữ `drops` của `world.toml`.
-pub type MobDrops = BTreeMap<u32, Vec<Drop>>;
+/// Đồ rơi thêm theo mã quái; quái không có trong bảng giữ `drops` và `drop_none` của `world.toml`.
+pub type MobDrops = BTreeMap<u32, MobDropSet>;
+
+/// Đồ rơi riêng của một quái trong `mob_drops`: `drops` và `drop_none` của `[[mob]]`. JSON là danh sách `drops` (dạng
+/// cũ) khi `none` = 0, `{"drops": [...], "none": 0.2}` khi khác 0; đọc được cả hai. Ghi dạng danh sách khi `none` = 0 để
+/// bản sửa đã lưu và dấu mặc định (`default_canonical`) không đổi.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MobDropSet {
+    pub drops: Vec<Drop>,
+    /// Trọng số "không rơi gì" của quái `drop_one` (docs/rules/drops.md#không-rơi-gì).
+    pub none: f64,
+}
+
+impl MobDropSet {
+    pub fn of(m: &MobDef) -> Self {
+        Self {
+            drops: m.drops.clone(),
+            none: m.drop_none,
+        }
+    }
+
+    fn from_json(v: &Value) -> Result<Self, String> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Full {
+            drops: Vec<Drop>,
+            #[serde(default)]
+            none: f64,
+        }
+        let bad = |e: serde_json::Error| format!("Sai dạng: {e}");
+        if v.is_array() {
+            return Ok(Self {
+                drops: serde_json::from_value(v.clone()).map_err(bad)?,
+                none: 0.0,
+            });
+        }
+        let f: Full = serde_json::from_value(v.clone()).map_err(bad)?;
+        Ok(Self {
+            drops: f.drops,
+            none: f.none,
+        })
+    }
+}
+
+impl From<Vec<Drop>> for MobDropSet {
+    fn from(drops: Vec<Drop>) -> Self {
+        Self { drops, none: 0.0 }
+    }
+}
+
+impl Serialize for MobDropSet {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        if self.none == 0.0 {
+            return self.drops.serialize(s);
+        }
+        let mut st = s.serialize_struct("MobDropSet", 2)?;
+        st.serialize_field("drops", &self.drops)?;
+        st.serialize_field("none", &self.none)?;
+        st.end()
+    }
+}
 
 /// Một bản sửa đã đọc.
 #[derive(Debug, Clone, PartialEq)]
@@ -208,15 +268,15 @@ impl Patch {
         Ok(match key {
             DROP_BANDS => Self::DropBands(read(value)?),
             MOB_DROPS => {
-                // JSON chỉ có khoá chữ: `{"7": [...]}`.
-                let raw: BTreeMap<String, Vec<Drop>> = read(value)?;
+                // JSON chỉ có khoá chữ: `{"7": [...]}` hay `{"7": {"drops": [...], "none": 0.2}}`.
+                let raw: BTreeMap<String, Value> = read(value)?;
                 let mut out = MobDrops::new();
                 for (k, v) in raw {
                     let id = k
                         .trim()
                         .parse::<u32>()
                         .map_err(|_| format!("Mã quái sai: {k}"))?;
-                    out.insert(id, v);
+                    out.insert(id, MobDropSet::from_json(&v)?);
                 }
                 Self::MobDrops(out)
             }
@@ -323,13 +383,12 @@ impl Patch {
                     return Err(unknown);
                 }
                 for mob in &mut cat.mobs {
-                    mob.drops = match m.get(&mob.id) {
+                    let set = match m.get(&mob.id) {
                         Some(d) => d.clone(),
-                        None => default
-                            .mob(mob.id)
-                            .map(|d| d.drops.clone())
-                            .unwrap_or_default(),
+                        None => default.mob(mob.id).map(MobDropSet::of).unwrap_or_default(),
                     };
+                    mob.drops = set.drops;
+                    mob.drop_none = set.none;
                 }
             }
             Self::DropQuality(q) => cat.gear.drop_quality = q.clone(),
@@ -421,8 +480,12 @@ impl Patch {
             MOB_DROPS => Self::MobDrops(
                 cat.mobs
                     .iter()
-                    .filter(|m| default.mob(m.id).is_none_or(|d| d.drops != m.drops))
-                    .map(|m| (m.id, m.drops.clone()))
+                    .filter(|m| {
+                        default
+                            .mob(m.id)
+                            .is_none_or(|d| MobDropSet::of(d) != MobDropSet::of(m))
+                    })
+                    .map(|m| (m.id, MobDropSet::of(m)))
                     .collect(),
             ),
             DROP_QUALITY => Self::DropQuality(cat.gear.drop_quality.clone()),
@@ -462,7 +525,7 @@ pub fn default_canonical(key: &str, default: &Catalog) -> Option<String> {
         let all: MobDrops = default
             .mobs
             .iter()
-            .map(|m| (m.id, m.drops.clone()))
+            .map(|m| (m.id, MobDropSet::of(m)))
             .collect();
         serde_json::to_value(all).unwrap_or(Value::Null)
     } else {

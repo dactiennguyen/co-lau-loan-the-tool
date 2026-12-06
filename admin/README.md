@@ -27,13 +27,15 @@ npm run dev            # http://localhost:5180 (Vite chuyển /api/v1/admin, /sw
 npm run sample         # mode "sample": src/api/sample.ts trả dữ liệu giả cho mọi endpoint
 ```
 
+Ô **Xem như** trên đầu trang (chỉ có ở chế độ mẫu, `components/SampleRoleSelect.tsx`) đổi vai trò của tài khoản mẫu (Chủ, Vận hành, Cân bằng game, Chỉ xem; lưu ở localStorage `cllt.admin.sampleRole`): `/auth/me` mẫu trả quyền của vai trò đó, và `api/sampleAccess.ts` từ chối 403 `forbidden` như server (bảng đường dẫn → quyền chép theo server) để chụp menu, nút khoá và trang "Không có quyền".
+
 ## Test
 
 ```sh
 npm test               # node --test src/lib/*.test.ts (Node ≥ 22.18 tự bỏ kiểu TypeScript; không cần cài thêm gì)
 ```
 
-Test các hàm thuần trong `src/lib/` (chia lại % của bảng chọn theo trọng số, tìm không dấu). File `*.test.ts` không vào bản build (`tsconfig.app.json` loại ra).
+Test các hàm thuần trong `src/lib/` (chia lại % của bảng chọn theo trọng số, tìm không dấu, dạng đồ rơi riêng `{drops, none}` và tiền không có % không khóa, bảng quyền `lib/perms.ts`: vai trò, Sửa kéo theo Xem, khoá cấu hình → nhóm, thư có quà cần Tặng đồ/tiền). File `*.test.ts` không vào bản build (`tsconfig.app.json` loại ra).
 
 Vào thẳng bảng điều khiển (không cần đăng nhập). Dữ liệu mẫu chỉ có tên giả; bản build thật chỉ nạp nó ở mode sample.
 
@@ -54,8 +56,8 @@ Từ máy khác: `ssh -L 7780:127.0.0.1:7780 <máy chủ>`, rồi mở `http://1
 src/
   main.tsx               QueryClientProvider, ConfigProvider (theme, locale vi_VN), antd App, RouterProvider
   theme.ts               kiểu Data-Dense Dashboard nền tối: BRAND (slate, xanh lá cho hành động chính), CHART (màu dữ liệu), chartProps (recharts), token antd (darkAlgorithm) cho từng component
-  routes/                createBrowserRouter; RequireAuth / RedirectIfAuthed theo authStore; mọi route (kể cả tab, đường dẫn cũ chuyển sang tab) dựng từ config/pages.ts
-  config/pages.ts        menu: nhóm, màn, tab (đường dẫn, tên, biểu tượng, trang, các khoá `tuning` mỗi màn hay tab sửa); menu, router, tiêu đề đầu trang, Tổng quan cấu hình cùng đọc
+  routes/                createBrowserRouter; RequireAuth / RedirectIfAuthed theo authStore, RequirePerm theo quyền xem; mọi route (kể cả tab, đường dẫn cũ chuyển sang tab) dựng từ config/pages.ts
+  config/pages.ts        menu: nhóm, màn, tab (đường dẫn, tên, biểu tượng, trang, các khoá `tuning` mỗi màn hay tab sửa); menu, router, tiêu đề đầu trang, Tổng quan cấu hình cùng đọc. Mỗi trang là `lazyPage(() => import(…), 'TênTrang')` (React.lazy): tải chunk riêng khi mở lần đầu, chờ thì `components/PageFallback.tsx` (Suspense ở AdminLayout, TabbedLayout, trang đăng nhập)
   layout/AdminLayout.tsx Sider + Menu tối, nhóm gập được, Header (tên trang, số online, dropdown Đăng xuất)
   components/PageTabs.tsx thanh tab của màn gộp (mỗi tab một đường dẫn con)
   api/http.ts            axios: baseURL /api/v1/admin, access token (JWT 15 phút) trong bộ nhớ gắn `Authorization: Bearer`, tự gọi /auth/refresh (cookie HttpOnly) khi chưa có token, sắp hết hạn hay gặp 401 rồi gửi lại, bóc `data` khỏi envelope, lỗi (`error`) → ApiError, refresh hỏng → về /login
@@ -63,13 +65,13 @@ src/
   services/              mỗi nhóm API một object (AdminPlayerService, AdminMailService…)
   hooks/                 hook React Query (usePlayers, usePlayerDetail, useKickPlayer…), useDebounce
   store/authStore.ts     zustand persist: chỉ nhớ "đã đăng nhập" (tên); quyền thật là access token trong bộ nhớ và refresh token trong cookie HttpOnly
-  lib/                   apiError, format (dayjs giờ Việt Nam, số vi-VN), constants (giới hạn API, ô trang bị, hệ), rebalance (% của bảng chọn theo trọng số), text (tìm không dấu)
+  lib/                   apiError, format (dayjs giờ Việt Nam, số vi-VN), constants (giới hạn API, ô trang bị, hệ), rebalance (% của bảng chọn theo trọng số), text (tìm không dấu: `fold`, `matchesFolded`, `startsWithFolded`, `searchFilter` cho mọi ô chọn có tìm: `<Select showSearch={searchFilter} />`, nhãn ReactNode thì thêm `searchText`)
   components/            ô dùng chung: tên món, dòng chỉ số, trạng thái online, chọn người chơi; FilterBar (thanh lọc màn danh sách)
   pages/<màn>/           mỗi màn một thư mục; modal của màn nằm cạnh (LockAccountModal, EditPlayerModal)
   types/index.ts         kiểu TS khớp JSON của API (camelCase, cùng tên với schema trong admin-openapi.json)
 ```
 
-Khác ola: đăng nhập bằng tài khoản quản trị của game-server (tên + mật khẩu, không chia vai trò), access token (JWT) chỉ nằm trong bộ nhớ của tab, refresh token là cookie HttpOnly do server đặt (xoay vòng mỗi lần làm mới), không có token nào trong localStorage; font tự host (`@fontsource/fira-sans`, `@fontsource/fira-code`, đóng gói vào bản build) vì CSP của cổng admin chỉ cho `'self'`.
+Khác ola: đăng nhập bằng tài khoản quản trị của game-server (tên + mật khẩu, vai trò + quyền: mục Quyền dưới đây), access token (JWT) chỉ nằm trong bộ nhớ của tab, refresh token là cookie HttpOnly do server đặt (xoay vòng mỗi lần làm mới), không có token nào trong localStorage; font tự host (`@fontsource/fira-sans`, `@fontsource/fira-code`, đóng gói vào bản build) vì CSP của cổng admin chỉ cho `'self'`.
 
 Giao diện: kiểu "Data-Dense Dashboard" nền tối chọn bằng skill ui-ux-pro-max (bảng màu slate `#0F172A`/`#1B2336`, xanh lá `#22C55E` cho hành động chính và trạng thái tốt, chữ Fira Sans, số và mã Fira Code qua lớp `.num`). Mọi màu lấy từ `theme.ts` (`BRAND`, `CHART`), không viết mã màu trong component; chữ trên nền xanh lá là `BRAND.onPrimary` (chữ trắng không đủ tương phản). Bảng dày (ô 8×12 px), thẻ chỉ số `.kpi` trong `index.css`, viền mảnh thay bóng đổ, tôn trọng `prefers-reduced-motion`.
 
@@ -77,11 +79,43 @@ Menu (`config/pages.ts`, 27 mục, trước là 39): nhóm **gập được**, c
 
 Màn **Tổng quan cấu hình** (`/config`): mọi khoá `GET /config` trả (khoá mới của server tự hiện, chưa có màn thì ghi "Khác"), theo nhóm như menu, dẫn tới đúng màn và tab (ghi "Màn › tab" dưới khoá), trạng thái (Mặc định world.toml, Đang sửa, world.toml đã đổi, Không rõ gốc, Bản sửa lỗi), ai sửa lần cuối, lúc nào, ghi chú, tên mục dẫn tới màn sửa; lọc theo trạng thái; Xuất TOML cho mọi mục; Kiểm world.toml (trước đây ở màn Sự kiện).
 
-Màn cấu hình sửa một **bản nháp** trong trình duyệt (`hooks/useConfigDraft.ts`); thanh `components/config/ConfigBar.tsx` có Kiểm tra (gửi `dryRun=true`, xem khác biệt từng ô, lỗi, cảnh báo), Áp dụng (có ghi chú, gửi `version` để server báo 409 khi có người vừa sửa), Bỏ nháp, So với mặc định (bản đang chạy so với world.toml, dry run của Về mặc định), Về mặc định, Lịch sử (quay lại bản cũ), Xuất TOML (các mục đang khác world.toml, chép hay tải file). Bản sửa làm trên world.toml cũ hơn thì có thẻ đỏ "world.toml đã đổi sau bản sửa này" và khung nhắc với So với mặc định, Chép mặc định vào nháp (nạp world.toml mới vào nháp, chưa lưu) và Giữ bản sửa (`POST /config/{key}/keep`, ghi chú bắt buộc); bản lưu trước khi có dấu thì thẻ "không rõ gốc" ([admin.md](../game-server/docs/rules/admin.md#báo-lệch-worldtoml)). Mọi màn cấu hình đặt đoạn giải thích trước, rồi thanh cấu hình, rồi nội dung. Còn nháp mà rời trang thì hỏi lại. Màn **Quái & đồ rơi** giữ bốn bản nháp (`mobs`, `mob_drops`, `drop_bands`, `drop_quality`) nên chuyển tab không mất nháp (chỉ hỏi khi ra khỏi `/mobs`), mỗi tab một thanh cấu hình; cột Đồ rơi của bảng quái và nút trong ngăn kéo sửa quái mở tab Đồ rơi riêng của đúng quái đó (`/mobs/drops?mob=`); các tab đồ rơi có xem trước mỗi trận và biểu đồ kỳ vọng theo cấp quái (đang chạy và bản nháp). **Ô chọn món** (`components/config/ItemSelect.tsx`) tải cả bảng vật phẩm một lần (`GET /items/all`), lọc theo loại (Trang bị, Đá, Bùa, Dùng được, Khác, Tiền), tìm theo tên không dấu ("ao giap" ra "Áo Giáp") hay mã, trang bị hiện cấp và nam/nữ; tiền chỉ có ở đồ rơi, Mở hộp, Lật hình (prop `money`). **Bảng chọn theo trọng số** (ra đúng một dòng: quà Mở hộp, Lật hình, phẩm chất đồ rơi, dòng phụ trang bị, Khai Linh, quái `drop_one`) sửa bằng % luôn cộng đủ 100% (`components/config/ShareInput.tsx`, `lib/rebalance.ts`): sửa một dòng thì các dòng chưa ghim (ổ khoá) co giãn theo tỉ lệ, thêm dòng lấy phần từ các dòng chưa ghim, bỏ dòng trả lại; lưu trọng số theo phần vạn (100% = 10.000, số "w" nhỏ bên cạnh), server không đổi. Tỉ lệ độc lập (dòng của bảng rơi theo cấp, đồ rơi quái thường) có dòng nhắc mỗi dòng bốc riêng. Cửa hàng kéo dòng (hay phím mũi tên ở tay nắm) để đổi thứ tự, ô giữ nguyên. Màn Sự kiện sửa mức gốc (Xu khóa, EXP, tỉ lệ rơi) và lịch; ô "Đang áp dụng" là số lớn nhất của mức gốc và các sự kiện trong giờ.
+Màn cấu hình sửa một **bản nháp** trong trình duyệt (`hooks/useConfigDraft.ts`); thanh `components/config/ConfigBar.tsx` có Kiểm tra (gửi `dryRun=true`, xem khác biệt từng ô, lỗi, cảnh báo), Áp dụng (có ghi chú, gửi `version` để server báo 409 khi có người vừa sửa), Bỏ nháp, So với mặc định (bản đang chạy so với world.toml, dry run của Về mặc định), Về mặc định, Lịch sử (quay lại bản cũ), Xuất TOML (các mục đang khác world.toml, chép hay tải file). Bản sửa làm trên world.toml cũ hơn thì có thẻ đỏ "world.toml đã đổi sau bản sửa này" và khung nhắc với So với mặc định, Chép mặc định vào nháp (nạp world.toml mới vào nháp, chưa lưu) và Giữ bản sửa (`POST /config/{key}/keep`, ghi chú bắt buộc); bản lưu trước khi có dấu thì thẻ "không rõ gốc" ([admin.md](../game-server/docs/rules/admin.md#báo-lệch-worldtoml)). Mọi màn cấu hình đặt đoạn giải thích trước, rồi thanh cấu hình, rồi nội dung. Còn nháp mà rời trang thì hỏi lại. Màn **Quái & đồ rơi** giữ bốn bản nháp (`mobs`, `mob_drops`, `drop_bands`, `drop_quality`) nên chuyển tab không mất nháp (chỉ hỏi khi ra khỏi `/mobs`), mỗi tab một thanh cấu hình; cột Đồ rơi của bảng quái và nút trong ngăn kéo sửa quái mở tab Đồ rơi riêng của đúng quái đó (`/mobs/drops?mob=`); các tab đồ rơi có xem trước mỗi trận và biểu đồ kỳ vọng theo cấp quái (đang chạy và bản nháp). **Ô chọn món** (`components/config/ItemSelect.tsx`) tải cả bảng vật phẩm một lần (`GET /items/all`), lọc theo loại (Trang bị, Đá, Bùa, Dùng được, Khác, Tiền), tìm theo tên không dấu ("ao giap" ra "Áo Giáp") hay mã, trang bị hiện cấp và nam/nữ; tiền chỉ có ở đồ rơi, Mở hộp, Lật hình (prop `money`). Tab Trang bị lọc thêm theo ô mặc (trường `slot` của server: Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền, Cánh, Thú), khoảng cấp (mỗi 30 cấp từ cấp thật của bảng, từ 121 gộp một) và Nam / Nữ / Cả hai, mỗi chip có số món; bộ lọc và hàng **Vừa dùng** (8 món chọn gần nhất, bấm là chọn) nhớ theo trình duyệt (`localStorage` `cllt.admin.itemPicker.*`, luật thuần ở `lib/itemPicker.ts`). Mỗi dòng có **icon** của món (`components/ItemIcon.tsx`, ô 22 px, tải khi cuộn tới, ô trống khi không có): file `data/icons/i<icon>.webp` ở gốc repo, số là **mã icon** của bảng món gốc `data/items.json` (không phải mã món; `lib/itemIcons.ts` tìm theo mã món, không có thì theo tên, như client game). Không chép vào admin/: plugin `gameData` của `vite.config.ts` phát `/game-icons/*` lúc `npm run dev`, chép vào `dist/game-icons/` lúc build (thư mục `ADMIN_GAME_DATA`, mặc định `../data`); image ahlt-admin lấy bằng ngữ cảnh có tên `data` (admin/Dockerfile), thiếu thì vẫn build, chỉ không có icon. **Bảng chọn theo trọng số** (ra đúng một dòng: quà Mở hộp, Lật hình, phẩm chất đồ rơi, dòng phụ trang bị, Khai Linh, quái `drop_one`, kèm dòng cuối "Không rơi gì" mặc định 0%) sửa bằng % luôn cộng đủ 100% (`components/config/ShareInput.tsx`, `lib/rebalance.ts`): sửa một dòng thì các dòng chưa ghim (ổ khoá) co giãn theo tỉ lệ, thêm dòng lấy phần từ các dòng chưa ghim, bỏ dòng trả lại; lưu trọng số theo phần vạn (100% = 10.000, số "w" nhỏ bên cạnh), server không đổi. Tỉ lệ độc lập (dòng của bảng rơi theo cấp, đồ rơi quái thường) có dòng nhắc mỗi dòng bốc riêng. Cột **% không khóa** (Đồ rơi riêng, Bảng rơi theo cấp) là phần số lần dòng ra mà món nhặt lên không khóa giao dịch, riêng từng dòng, không vào % của bảng chọn; tiền thì tắt. Đồ rơi riêng của một quái trong bản nháp là danh sách hay `{drops, none}` (`lib/mobDrops.ts`). Xem trước có "% trận không ra món nào" (kèm không rơi gì cả, kể cả tiền) và "Món không khóa", tính trên trận thắng được rơi đồ. Cửa hàng kéo dòng (hay phím mũi tên ở tay nắm) để đổi thứ tự, ô giữ nguyên. Màn Sự kiện sửa mức gốc (Xu khóa, EXP, tỉ lệ rơi) và lịch; ô "Đang áp dụng" là số lớn nhất của mức gốc và các sự kiện trong giờ.
 
 Màn danh sách (Người chơi, Chợ trời, Lịch sử thao tác) lọc ở server bằng thanh `components/FilterBar.tsx` (component của antd: ô chữ chờ ngừng gõ 400 ms, khoảng số, Tất cả/Có/Không, chọn bản đồ, món, lệnh, khoảng ngày theo giờ Việt Nam) và sắp xếp bằng tiêu đề cột (`sorter` gửi `sort` lên server). Bộ lọc và trang nằm trên URL (`hooks/useUrlFilters.ts`), tải lại hay gửi link vẫn giữ. Không dùng @ant-design/pro-components: bản chạy với antd 6 mới là beta.
 
 Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với ai; gửi thư cho tất cả phải gõ lại số người nhận. Kết quả và lỗi hiện bằng `message` (câu `error` từ server). Tổng quan, Boss và đầu trang tự làm mới mỗi 5 giây.
+
+## Quyền
+
+Tài khoản quản trị có hai loại: **Super admin** (mọi quyền, người duy nhất tạo, khoá, đổi quyền tài khoản admin) và **Admin
+thường** (đúng các quyền được tích; mới tạo thì Xem mọi nhóm). Không có mẫu quyền. Quyền là
+nhóm menu × Xem/Sửa (Theo dõi, Lệnh, Thế giới, Kinh tế, Phần thưởng, Sự kiện & Boss; Cấu hình game và Nhật ký chỉ có Xem),
+cộng **Tặng đồ/tiền** (thư có đồ hay tiền, thêm đồ, sửa tiền, hoàn đồ, tạo, mở lại, xem mã của lô mã quà tặng, mã dùng chung)
+và **Quản lý tài khoản admin** (menu Hệ thống, chỉ Super admin). Bảng đầy đủ, quyền của từng đường dẫn:
+[admin.md](../game-server/docs/rules/admin.md#vai-trò-và-quyền). **Server là chốt chặn thật** (403 `forbidden`); giao diện
+chỉ ẩn, khoá cho đỡ bấm nhầm.
+
+- `lib/perms.ts`: mã quyền, hai loại tài khoản, `effective` (như server), khoá cấu hình → nhóm (`CONFIG_KEY_GROUP`, chép theo server), `normalize` (Sửa
+  kéo theo Xem, bỏ Xem thì bỏ Sửa), `needName` ("Thế giới (Sửa), Tặng đồ/tiền"). Test: `lib/perms.test.ts`; test Rust
+  `the_admin_ui_copies_the_same_permission_tables` (game-admin) đọc file này, đỏ khi `CONFIG_KEY_GROUP` lệch server. Chế
+  độ mẫu: ô "Xem như" (`api/sampleRole.ts`) đổi bộ quyền của tài khoản mẫu (Super admin, Admin chỉ xem, lệnh, cân bằng).
+- `hooks/usePerms.ts`: `useMe()` đọc `GET /auth/me` (loại, `perms`) khi vào trang, mỗi 2 phút và ngay sau mỗi 403
+  (`api/http.ts` `setOnForbidden` → `main.tsx`), nên quyền bị đổi có hiệu lực trên giao diện mà không cần đăng nhập lại.
+  `useCan(quyền | [quyền…])` (cần đủ cả; chưa tải quyền thì `false`), `useCanEditKey(key)` cho màn cấu hình.
+- `config/pages.ts`: mỗi mục có `perm` (quyền Xem), tab có thể có `perm` riêng (Chợ trời › Luật là `economy.view`). Menu
+  (`visibleMenu`) ẩn mục, tab, nhóm không xem được; bấm mục có tab mở tab đầu tiên xem được. Mở thẳng đường dẫn không có quyền
+  thì `routes/RequirePerm.tsx` vẽ `components/NoAccess.tsx` ("Không có quyền", ghi quyền thiếu, nút về trang đầu tiên xem
+  được); `/` thiếu quyền thì chuyển sang trang đầu tiên xem được. Khung chờ có quyền rồi mới vẽ trang.
+- Nút ghi: `components/Guarded.tsx` (`<Guarded need="commands.edit"><Button …/></Guarded>`: thiếu quyền thì nút khoá kèm
+  chú thích "Cần quyền …", `hide` để ẩn hẳn) hay `disabled={!can}` + `needTip`. `ConfigBar` khoá Kiểm tra, Áp dụng, Về mặc
+  định, Giữ bản sửa, Quay lại theo quyền Sửa của nhóm của khoá và hiện thẻ "Chỉ xem"; Xuất TOML cần Cấu hình game (Xem) +
+  Tặng đồ/tiền. Gửi thư: thiếu Tặng đồ/tiền thì phần tiền, vật phẩm khoá (vẫn gửi được thư chữ); Sửa người chơi khoá ô tiền.
+  Truy vấn của đầu trang (`useStatus`, `useAlertCounts`) và số liệu vận hành chỉ chạy khi có quyền xem.
+- Hệ thống › Tài khoản quản trị: cột Loại (Super admin có vương miện) và cột Quyền ("Sửa: …", "Xem: …", thẻ Tặng đồ/tiền),
+  tạo tài khoản có chọn loại (mặc định Admin thường), nút **Quyền** mở lưới (`pages/admin-accounts/PermissionsDrawer.tsx`):
+  chọn Super admin (lưới khoá, tích hết) hay Admin thường rồi tích từng ô Xem/Sửa và Tặng đồ/tiền; cảnh báo khi tự hạ mình
+  hay nâng người khác lên Super admin; lưu bằng `PUT /admin-accounts/{id}/permissions`. Server từ chối 409 khi không còn
+  Super admin nào đang mở.
 
 ## Màn và endpoint
 
@@ -116,7 +150,7 @@ Lệnh nguy hiểm dùng `modal.confirm` hay Modal riêng ghi rõ làm gì với
 | Mô phỏng trận | `/sim` | `GET /mobs`, `POST /sim/battle` |
 | Thống kê › Rơi đồ | `/stats/drops` | `GET /stats/drops?days=&mobs=`, `GET /config/drops/mobs` |
 | Lịch sử › Thao tác quản trị | `/history/admin` | `GET /logs?action=&actor=&target=&ok=&from=&to=&limit=&offset=` |
-| Tài khoản quản trị | `/admin-accounts` | `GET`, `POST /admin-accounts`, `PATCH /admin-accounts/{id}`, `POST /admin-accounts/{id}/password`; menu góc trên: `POST /auth/password` (đổi mật khẩu của mình) |
+| Tài khoản quản trị | `/admin-accounts` | `GET`, `POST /admin-accounts`, `PATCH /admin-accounts/{id}`, `POST /admin-accounts/{id}/password`, `PUT /admin-accounts/{id}/permissions`, `GET /admin-accounts/roles`; menu góc trên: `POST /auth/password` (đổi mật khẩu của mình); mọi màn: `GET /auth/me` (vai trò, quyền) |
 | (đầu trang) | | `GET /dashboard/overview` mỗi 5 giây, `POST /auth/logout` |
 
 Thêm một endpoint: handler có `#[utoipa::path]` và struct `ToSchema` camelCase bên Rust (`game-server/crates/admin/src/`), một dòng `routes!` trong `crates/admin/src/lib.rs`, chạy `UPDATE_OPENAPI=1 cargo test -p game-admin openapi`; kiểu cùng tên trường ở `types/index.ts`, hàm trong `services/`, hook trong `hooks/` (hay cạnh màn), dữ liệu mẫu ở `api/sample.ts`, rồi màn ở `pages/` và một dòng (hay một tab) trong `config/pages.ts` (menu, route, tiêu đề cùng đọc từ đó).

@@ -1495,6 +1495,7 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
             element: 0,
             quality: 0,
             roll: 0,
+            unlocked: false,
         },
         game_core::ground::Drop {
             item_id: 1,
@@ -1502,6 +1503,7 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
             element: 0,
             quality: 0,
             roll: 0,
+            unlocked: false,
         },
     ];
     vec![
@@ -1848,6 +1850,7 @@ fn old_item(item_id: u32, qty: u32) -> GroundItem {
         roll: 0,
         owner: 1001,
         dropped_at: 0,
+        unlocked: false,
     }
 }
 

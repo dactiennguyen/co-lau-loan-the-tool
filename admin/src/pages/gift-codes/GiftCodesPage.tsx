@@ -21,6 +21,9 @@ import {
 import { DeleteOutlined, EditOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { ConfigBar } from '@/components/config/ConfigBar'
+import { NoAccess } from '@/components/NoAccess'
+import { useCanViewKey } from '@/hooks/usePerms'
+import { keyViewNeed } from '@/lib/perms'
 import { useItemNames } from '@/components/config/ItemSelect'
 import { OnlineTag } from '@/components/GameCells'
 import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
@@ -288,11 +291,18 @@ function SharedCodesTab() {
 }
 
 export function GiftCodesPage() {
+  // Mã dùng chung nằm trong cấu hình `gift_codes`: đọc được mã là đổi được quà, nên cần thêm Tặng đồ/tiền cả khi xem.
+  const canShared = useCanViewKey('gift_codes')
   return (
     <Card title="Mã quà tặng">
       <Tabs
+        defaultActiveKey={canShared ? 'shared' : 'batches'}
         items={[
-          { key: 'shared', label: 'Mã dùng chung', children: <SharedCodesTab /> },
+          {
+            key: 'shared',
+            label: 'Mã dùng chung',
+            children: canShared ? <SharedCodesTab /> : <NoAccess need={keyViewNeed('gift_codes')} />,
+          },
           { key: 'batches', label: 'Lô mã dùng một lần', children: <GiftBatchesTab /> },
           { key: 'stats', label: 'Thống kê', children: <GiftStatsTab /> },
         ]}

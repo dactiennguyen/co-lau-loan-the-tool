@@ -9,7 +9,8 @@ import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import type { DropBand, Expect, ExpectRow, MobDropsMap, QualityBand } from '@/types'
 import { useDropMobs } from './MobDropsEditor'
 import { keyed, type Keyed } from '@/lib/keyed'
-import { fold } from '@/lib/text'
+import { isMoney } from '@/lib/mobDrops'
+import { searchFilter } from '@/lib/text'
 
 const num = (v: number, digits = 2) => v.toLocaleString('vi-VN', { maximumFractionDigits: digits })
 
@@ -23,13 +24,20 @@ function Delta({ now, next }: { now: number; next?: number }) {
   )
 }
 
+/** Dòng của bảng xem trước; `nothing` là dòng "Không rơi gì" của quái `drop_one`. */
+type PreviewRow = ExpectRow & { nothing?: boolean }
+
 function ExpectRows({ e }: { e: Expect }) {
+  const rows: PreviewRow[] = [
+    ...e.rows,
+    ...(e.none > 0 ? [{ source: 'mob' as const, chance: e.none, items: [], min: 0, max: 0, avgQty: 0, quality: 0, unlocked: 0, nothing: true }] : []),
+  ]
   return (
-    <Table<Keyed<ExpectRow>>
+    <Table<Keyed<PreviewRow>>
       size="small"
       rowKey="_key"
       pagination={false}
-      dataSource={keyed(e.rows)}
+      dataSource={keyed(rows)}
       locale={{ emptyText: 'Không rơi gì' }}
       columns={[
         {
@@ -41,15 +49,35 @@ function ExpectRows({ e }: { e: Expect }) {
         { title: 'Tỉ lệ', dataIndex: 'chance', width: 70, render: (v: number) => formatPercent(v) },
         {
           title: 'Món',
-          render: (_, r) => (
-            <span style={{ fontSize: 12.5 }}>
-              {r.items.map((i) => itemName(i.id, i.name)).join(' / ')}
-              {r.min === r.max ? ` ×${num(r.min, 0)}` : ` ×${num(r.min, 0)}–${num(r.max, 0)}`}
-            </span>
-          ),
+          render: (_, r) =>
+            r.nothing ? (
+              <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+                Không rơi gì
+              </Typography.Text>
+            ) : (
+              <span style={{ fontSize: 12.5 }}>
+                {r.items.map((i) => itemName(i.id, i.name)).join(' / ')}
+                {r.min === r.max ? ` ×${num(r.min, 0)}` : ` ×${num(r.min, 0)}–${num(r.max, 0)}`}
+                {r.unlocked > 0 && r.items.some((i) => !isMoney(i.id)) && (
+                  <Tag color="green" style={{ marginInlineStart: 6 }}>
+                    {formatPercent(r.unlocked)} không khóa
+                  </Tag>
+                )}
+              </span>
+            ),
         },
       ]}
     />
+  )
+}
+
+/** Xác suất kèm số của bản nháp khi khác (→ xanh khi `goodUp` và tăng). */
+function PercentDelta({ now, next, goodUp = true }: { now: number; next?: number; goodUp?: boolean }) {
+  if (next == null || Math.abs(next - now) < 1e-9) return null
+  return (
+    <Typography.Text type={next > now === goodUp ? 'success' : 'danger'} style={{ fontSize: 12, marginLeft: 6 }}>
+      → {formatPercent(next)}
+    </Typography.Text>
   )
 }
 
@@ -86,9 +114,7 @@ export function PreviewCard({
     <Card title="Xem trước: mỗi trận thắng" size="small">
       <Space orientation="vertical" style={{ width: '100%' }} size={10}>
         <Select
-          showSearch={{
-            filterOption: (input, o) => fold(String(o?.label ?? '')).includes(fold(input)),
-          }}
+          showSearch={searchFilter}
           value={mob ?? undefined}
           onChange={onMob}
           placeholder="Chọn quái"
@@ -110,6 +136,10 @@ export function PreviewCard({
               {p.current.band ? ` Nhóm cấp ${p.current.band[0]}–${p.current.band[1]}.` : ' Không thuộc nhóm cấp nào.'}
               {d ? ' Số xanh/đỏ là bản nháp.' : ''}
             </Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+              Mọi số tính trên một trận thắng được rơi đồ: người chơi cao hơn quái quá {p.rewardMaxGap} cấp, boss thế giới, tỷ
+              thí không rơi gì. “Không ra món nào” không tính tiền (Xu, Xu khóa, Lượng); món, tiền đều là đồ thả ra đất.
+            </Typography.Text>
             <Descriptions size="small" column={1} bordered>
               <Descriptions.Item label="Xu khóa">
                 {num(p.current.xuKhoa)}
@@ -121,11 +151,21 @@ export function PreviewCard({
               </Descriptions.Item>
               <Descriptions.Item label="Có ít nhất 1 món">
                 {formatPercent(p.current.anyItem)}
-                {d && Math.abs(d.anyItem - p.current.anyItem) > 1e-9 && (
-                  <Typography.Text type={d.anyItem > p.current.anyItem ? 'success' : 'danger'} style={{ fontSize: 12, marginLeft: 6 }}>
-                    → {formatPercent(d.anyItem)}
+                <PercentDelta now={p.current.anyItem} next={d?.anyItem} />
+              </Descriptions.Item>
+              <Descriptions.Item label="% trận không ra món nào">
+                {formatPercent(1 - p.current.anyItem)}
+                <PercentDelta now={1 - p.current.anyItem} next={d ? 1 - d.anyItem : undefined} goodUp={false} />
+                <div>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    không rơi gì cả, kể cả tiền: {formatPercent(p.current.nothing)}
+                    {d && Math.abs(d.nothing - p.current.nothing) > 1e-9 ? ` → ${formatPercent(d.nothing)}` : ''}
                   </Typography.Text>
-                )}
+                </div>
+              </Descriptions.Item>
+              <Descriptions.Item label="Món không khóa">
+                {num(p.current.unlockedItems, 3)}
+                <Delta now={p.current.unlockedItems} next={d?.unlockedItems} />
               </Descriptions.Item>
               <Descriptions.Item label="Trang bị theo phẩm chất">
                 <Space size={[8, 2]} wrap style={{ fontSize: 12.5 }}>

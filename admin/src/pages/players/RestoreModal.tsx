@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { App, Alert, Button, Checkbox, Descriptions, Input, Modal, Space, Spin, Tag, Tooltip, Typography } from 'antd'
 import { LockOutlined, RollbackOutlined } from '@ant-design/icons'
+import { Guarded } from '@/components/Guarded'
 import { AdminRestoreService } from '@/services/adminAlerts.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
@@ -32,9 +33,12 @@ export function RestoredTag({ r }: { r: Restored }) {
 export function RestoreCell({ restored, onRestore }: { restored: Restored | null; onRestore: () => void }) {
   if (restored) return <RestoredTag r={restored} />
   return (
-    <Button size="small" icon={<RollbackOutlined />} onClick={onRestore}>
-      Hoàn
-    </Button>
+    // Hoàn đồ là tặng đồ: cần Lệnh (Sửa) + Tặng đồ/tiền (server cho xem trước chỉ với Lệnh (Sửa)).
+    <Guarded need={['commands.edit', 'gift']}>
+      <Button size="small" icon={<RollbackOutlined />} onClick={onRestore}>
+        Hoàn
+      </Button>
+    </Guarded>
   )
 }
 

@@ -340,6 +340,7 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
                 min: 137,
                 max: 137,
                 quality: 1,
+                unlocked: 0.0,
             },
             DropRoll {
                 chance: 1.0,
@@ -347,6 +348,7 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
                 min: 1,
                 max: 1,
                 quality: 1,
+                unlocked: 0.0,
             },
         ],
     }];

@@ -29,9 +29,10 @@ import { AdminWorldService } from '@/services/adminWorld.service'
 import { ELEMENTS } from '@/lib/constants'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatPercent } from '@/lib/format'
-import { fold } from '@/lib/text'
+import { fold, searchFilter } from '@/lib/text'
 import { itemName } from '@/lib/constants'
-import type { MobDrop, MobDrops, MobStats, SpawnDef } from '@/types'
+import type { MobDrop, MobDrops, MobDropsMap, MobStats, SpawnDef } from '@/types'
+import { dropsOf, entryOf, plainDrops } from '@/lib/mobDrops'
 
 /** Đồ rơi riêng của một quái trong bản nháp `mob_drops` (không sửa riêng thì của world.toml), kèm cờ `drop_one`. */
 export interface MobDropSummary {
@@ -41,10 +42,10 @@ export interface MobDropSummary {
   dropOne: boolean
 }
 
-export function dropSummary(mob: number, draft: Record<string, MobDrop[]> | null, info?: MobDrops): MobDropSummary {
+export function dropSummary(mob: number, draft: MobDropsMap | null, info?: MobDrops): MobDropSummary {
   const own = draft?.[String(mob)]
-  const def = info?.defaultDrops.map(({ item, qty, chance }) => ({ item, qty, chance })) ?? []
-  const rows = own ?? def
+  const def = entryOf(plainDrops(info?.defaultDrops ?? []), info?.defaultNone ?? 0)
+  const rows = dropsOf(own) ?? dropsOf(def) ?? []
   const names = new Map<number, string>()
   for (const d of [...(info?.drops ?? []), ...(info?.defaultDrops ?? [])]) names.set(d.item, d.name)
   return { rows, names, edited: own != null && JSON.stringify(own) !== JSON.stringify(def), dropOne: !!info?.dropOne }
@@ -176,7 +177,7 @@ function MobDrawer({
             loading={skills.isLoading}
             style={{ width: '100%' }}
             placeholder="Không dùng kỹ năng"
-            showSearch={{ filterOption: (input, o) => String(o?.label ?? '').toLowerCase().includes(input.toLowerCase()) }}
+            showSearch={searchFilter}
             options={(skills.data ?? []).map((k) => ({ value: k.id, label: `${k.name} · ${ELEMENTS[k.element]?.label ?? 'không hệ'} · #${k.id}` }))}
           />
         )}

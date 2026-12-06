@@ -16,7 +16,7 @@ Như game gốc ([13-drops-items](../../../docs/app/events/13-drops-items.md#đ�
 | Nhặt | `c2s/1188` uuid; không cần đứng gần (nhặt được từ 1430 px) [Đo K3] | PickUp theo mã, chỉ cần cùng bản đồ; không trong trận |
 | Tranh nhau | | món được lấy ra khỏi đất dưới khoá trước khi cộng: hai người cùng nhặt thì đúng một người được, người kia nhận "Không thể thực hiện" (câu của game gốc khi nhặt món đã mất hay mã không có, K3) |
 | Xu khóa | Vào ví, `s2c/46`, "Bạn vừa nhận được 474 Xu khóa" [Đo P3, G2] | vào ví (CharacterInfo), Notice "Bạn vừa nhận được 1.639 Xu khóa" (số viết như game, `wallet::amount_text`); tính cho nhiệm vụ ngày Nhặt xu |
-| Món | Vào ô trống, "Bạn vừa nhận được Áo Âu Lạc" [Đo K3, G2] | vào túi **đã khoá giao dịch**, giữ hệ và phẩm chất của món rơi (BagSlots); nhiều cái thì "Bạn vừa nhận được 2 Gỗ Bậc 1" [project đặt: chưa thấy câu của game cho món nhiều cái] |
+| Món | Vào ô trống, "Bạn vừa nhận được Áo Âu Lạc" [Đo K3, G2] | vào túi **đã khoá giao dịch**, trừ phần không khóa của dòng rơi ([Không khóa](#không-khóa)); giữ hệ và phẩm chất của món rơi (BagSlots); nhiều cái thì "Bạn vừa nhận được 2 Gỗ Bậc 1" [project đặt: chưa thấy câu của game cho món nhiều cái] |
 | Túi đầy | "Rương đồ không đủ ô trống" [Đo: 373 lần trong log app] | cùng câu, món nằm lại trên đất (giữ mã, lúc rơi); Xu khóa vẫn nhặt được |
 | Lưu | Server gốc giữ, tắt server thì [Chưa rõ] | chỉ trong bộ nhớ (một `Mutex`, không giữ qua `.await`); tắt server là mất. Mỗi khu của bản đồ ([Khu](zones.md)) có danh sách riêng, tối đa `max_per_map` (200) món, quá thì món cũ nhất bị bỏ (GroundRemove lý do 2) [project đặt; P3: M10 khu 0 có 20 món] |
 
@@ -24,7 +24,7 @@ Món đã lấy ra khỏi đất mà không nhận được (túi đầy, lỗi 
 
 ## Bảng đồ rơi
 
-`[[drop_band]]`, theo cấp quái, sinh bằng `tools/items-from-data.py` (đừng sửa tay). Mỗi lần bốc độc lập: với xác suất `chance` rơi một món bốc đều trong `items` (mã lặp lại để ra đúng tỉ lệ đo), số lượng bốc đều trong `min..=max`. Trang bị rơi ra có hệ bốc đều (Hỏa, Lôi, Thủy) và phẩm chất `quality` (mặc định 1 Hiếm); món khác không hệ, phẩm chất 0. `drops` riêng của `[[mob]]` vẫn rơi thêm; quái `drop_one = true` thì chỉ rớt đúng một món của `drops` (bốc theo trọng số `chance`), không bốc bậc ([boss.md](boss.md#boss-lang-thang)). `drops` được có tiền (Xu 40, Xu khóa 41, Lượng 42) dù không có trong bảng vật phẩm.
+`[[drop_band]]`, theo cấp quái, sinh bằng `tools/items-from-data.py` (đừng sửa tay). Mỗi lần bốc độc lập: với xác suất `chance` rơi một món bốc đều trong `items` (mã lặp lại để ra đúng tỉ lệ đo), số lượng bốc đều trong `min..=max`. Trang bị rơi ra có hệ bốc đều (Hỏa, Lôi, Thủy) và phẩm chất `quality` (mặc định 1 Hiếm); món khác không hệ, phẩm chất 0. `drops` riêng của `[[mob]]` vẫn rơi thêm; quái `drop_one = true` thì chỉ rớt đúng một món của `drops` (bốc theo trọng số `chance`), hay không gì nếu có `drop_none` ([Không rơi gì](#không-rơi-gì)), không bốc bậc ([boss.md](boss.md#boss-lang-thang)). `drops` được có tiền (Xu 40, Xu khóa 41, Lượng 42) dù không có trong bảng vật phẩm.
 
 Hai nguồn đo:
 
@@ -58,6 +58,24 @@ Hai nguồn đo:
 - Bảng trước 30/11: đoán từ cấp 46 (Xu khóa cấp 80–99 đoán 1.300–1.620, Đá tới cấp 8, nguyên liệu 30% từ 31, trang bị cấp 1 mọi bậc), rồi bảng theo F3 (thấp hơn thật vì thiếu các lần nhặt bị ghi nhầm và lẫn trận chênh > 20 cấp): đều đã thay.
 - Món rơi: Da, Quặng, Gỗ, Linh Thạch Bậc 1–3 (mã 592–594, 598–600, 604–606, 610–612), Trứng Gà (10003), Trứng Linh Điểu (10004; mã game 3, 4 trùng mã bộ mẫu nên 10000 + mã), Bình Huyết Linh (Rỗng) (16). Trứng đập được ([open.md](open.md)); Bình Huyết Linh chưa dùng được (Bạch Hổ thật), nguyên liệu chưa có Chế tạo: xem [item-catalog.md](item-catalog.md).
 
+## Không rơi gì
+
+Quái `drop_one = true` (boss lang thang) mặc định luôn rớt đúng một món. `drop_none` của `[[mob]]` là trọng số của dòng "không rơi gì", cùng đơn vị với `chance` của `drops`: bốc một số trong `[0, tổng chance + drop_none)`, rơi vào phần của món nào thì ra món đó, rơi vào phần cuối thì trận không rơi gì. Ví dụ ba món trọng số 1 và `drop_none = 1`: mỗi món 25%, không rơi gì 25%. [project đặt: chủ game cần để boss có lúc không rơi]
+
+- Một trường riêng của quái, không phải một dòng `drops` với mã món đặc biệt: mã món luôn là món thật, mọi chỗ đọc `drops` (kiểm dữ liệu, admin, lịch sử) không phải bỏ qua mã nào.
+- Mặc định 0: tổng và món bốc ra y như trước, không bốc thêm số ngẫu nhiên (test `a_zero_unlocked_share_or_none_weight_takes_no_extra_random_number`). Số lẻ làm tròn làm số bốc vượt món cuối thì chỉ khi `drop_none` = 0 mới lấy món cuối.
+- Kiểm: `drop_none` trong 0..1, khác 0 chỉ khi `drop_one = true`.
+- Admin sửa ở tab Đồ rơi riêng (dòng "Không rơi gì" cuối bảng chọn, tính % cùng các món, ghim được), lưu trong `mob_drops` dạng `{"drops": [...], "none": 0.2}` ([admin.md](admin.md#cấu-hình)).
+
+## Không khóa
+
+Mỗi dòng rơi (`drops` của `[[mob]]`, `rolls` của `[[drop_band]]`) có `unlocked` 0..1, mặc định 0: khi dòng đó ra một món, bốc thêm một số, dưới `unlocked` thì món nằm trên đất với cờ không khóa và nhặt lên vào túi **không khóa giao dịch** (bán được ở Chợ trời, `items::Grant::new` thay cho `Grant::locked`). [project đặt]
+
+- `unlocked` = 0 thì không bốc thêm số nào: mọi chuỗi ngẫu nhiên cũ giữ nguyên. 1 là luôn không khóa.
+- Tiền (40 Xu, 41 Xu khóa, 42 Lượng) không có khóa hay không khóa: chính loại tiền đã là cờ khóa. Món ra là tiền thì không bốc, không đổi gì. Kiểm dữ liệu từ chối `unlocked` khác 0 ở dòng chỉ ra được tiền (dòng `drops` là tiền, dòng `rolls` mà mọi món là tiền); dòng `rolls` trộn tiền và món thì chỉ món mới bốc.
+- Cờ nằm ở `ground::Drop` và `GroundItem` (bộ nhớ của server), không có trong gói đồ trên đất (GroundList, GroundAdd) hay BattleEnd: client không cần đổi gì. Sau khi nhặt, BagSlots gửi cờ khoá của ô như mọi món khác. Món chung loại mà khác cờ khoá thì không chung ô (items.md).
+- Admin: cột "% không khóa" ở Đồ rơi riêng và Bảng rơi theo cấp, mỗi dòng riêng, không tính vào % của bảng chọn; xem trước có "Món không khóa" (số món không khóa trung bình mỗi trận).
+
 ## Cấu hình
 
 ```toml
@@ -74,11 +92,12 @@ rolls = [
   { chance = 0.44, items = [41], min = 121, max = 148 },   # 41: Xu khóa, vào ví lúc nhặt
   { chance = 0.20, items = [411, 411, 412] },              # Đá cấp 1 : cấp 2 = 2 : 1 (mã lặp lại)
   { chance = 0.10, items = [48, 99, 264, 306] },           # trang bị: hệ ngẫu nhiên, quality mặc định 1 (Hiếm)
+  # unlocked = 0.1 thì 10% số lần dòng ra là món không khóa (mặc định 0, luôn khóa)
   { chance = 0.02, items = [10003] },                      # Trứng Gà
 ]
 ```
 
-Lúc khởi động server kiểm: các bậc không chồng nhau, `1 ≤ min_level ≤ max_level`, `chance` trong 0..1, vật phẩm có thật (hoặc là tiền 40–42), `quality` 0–3, `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền), tối đa 20 lần bốc mỗi bậc, `expire_secs` 1–86.400 và không nhỏ hơn `protect_secs`, `max_per_map` 1–1.000, `spacing` tối đa 1.000.
+Lúc khởi động server kiểm: các bậc không chồng nhau, `1 ≤ min_level ≤ max_level`, `chance` trong 0..1, vật phẩm có thật (hoặc là tiền 40–42), `quality` 0–3, `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền), `unlocked` trong 0..1 và 0 ở dòng chỉ ra tiền, `drop_none` trong 0..1 và chỉ với `drop_one`, tối đa 20 lần bốc mỗi bậc, `expire_secs` 1–86.400 và không nhỏ hơn `protect_secs`, `max_per_map` 1–1.000, `spacing` tối đa 1.000.
 
 Quản trị viên sửa được `[[drop_band]]`, `drops` của từng quái và phẩm chất đồ rơi lúc server đang chạy (màn Quái & đồ rơi, tab Đồ rơi riêng của quái, Bảng rơi theo cấp, Phẩm chất đồ rơi; `PUT /config/drop_bands`, `mob_drops`, `drop_quality`). world.toml là mặc định, bản sửa lưu trong database và có hiệu lực từ trận sau; cùng các phép kiểm trên. Sự kiện cả server nhân Xu khóa (`xuKhoaPercent`) và tỉ lệ rơi (`dropPercent`, chặn ở 100%, trừ dòng chỉ có Xu khóa) thay cho `xu_khoa_percent` cố định: xem [admin.md](admin.md#cấu-hình) và [Sự kiện](admin.md#sự-kiện).
 

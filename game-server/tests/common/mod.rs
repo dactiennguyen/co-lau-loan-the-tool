@@ -294,6 +294,8 @@ pub async fn test_admin(store: &dyn Store, tag: &str) -> (&'static str, u64, u64
             last_login_at: None,
             password_changed_at: now,
             token_epoch: 0,
+            role: game_core::admin::perms::Role::Super,
+            perms: Vec::new(),
         })
         .await
         .unwrap()

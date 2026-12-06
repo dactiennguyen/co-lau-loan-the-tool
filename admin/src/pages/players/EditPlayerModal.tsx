@@ -3,8 +3,10 @@ import { App, Alert, Checkbox, Col, Divider, Form, InputNumber, Modal, Row, Sele
 import { useEditPlayer } from '@/hooks/usePlayerQueries'
 import { useMaps } from '@/hooks/useStatusQueries'
 import { errorMessage } from '@/lib/apiError'
+import { useCan } from '@/hooks/usePerms'
 import { numberInputProps } from '@/lib/format'
 import type { EditReq, PlayerDetail } from '@/types'
+import { searchFilter } from '@/lib/text'
 
 /** Tên tiếng Việt của các trường gửi lên `PATCH /players/{id}` (dòng "Sẽ sửa"). */
 const CHANGE_LABELS: Record<string, string> = {
@@ -85,6 +87,10 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
       <InputNumber min={0} style={{ width: '100%' }} {...extra} />
     </Form.Item>
   )
+  // Sửa tiền là tặng tiền: cần thêm Tặng đồ/tiền (server từ chối 403 khi gửi xu, xuKhoa, luong mà thiếu quyền).
+  const canGift = useCan('gift')
+  const money = { ...numberInputProps, disabled: !canGift }
+  const moneyHelp = canGift ? undefined : 'Cần quyền Tặng đồ/tiền để sửa tiền'
 
   return (
     <Modal
@@ -110,16 +116,23 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
           <Col xs={24} sm={10}>
             <Form.Item name="map" label="Bản đồ">
               <Select
-                showSearch={{ optionFilterProp: 'label' }}
+                showSearch={searchFilter}
                 options={(maps.data ?? [{ id: c.map, name: c.mapName }]).map((m) => ({ value: m.id, label: `${m.id} · ${m.name}` }))}
               />
             </Form.Item>
           </Col>
           <Col xs={12} sm={4}>{num('x', 'x')}</Col>
           <Col xs={12} sm={4}>{num('y', 'y')}</Col>
-          <Col xs={24} sm={8}>{num('xu', 'Xu', numberInputProps)}</Col>
-          <Col xs={24} sm={8}>{num('xuKhoa', 'Xu khóa', numberInputProps)}</Col>
-          <Col xs={24} sm={8}>{num('luong', 'Lượng', numberInputProps)}</Col>
+          <Col xs={24} sm={8}>{num('xu', 'Xu', money)}</Col>
+          <Col xs={24} sm={8}>{num('xuKhoa', 'Xu khóa', money)}</Col>
+          <Col xs={24} sm={8}>{num('luong', 'Lượng', money)}</Col>
+          {moneyHelp && (
+            <Col span={24}>
+              <Typography.Text type="secondary" style={{ display: 'block', marginTop: -12, marginBottom: 12, fontSize: 12 }}>
+                {moneyHelp}
+              </Typography.Text>
+            </Col>
+          )}
         </Row>
         <Divider titlePlacement="start" plain style={{ margin: '4px 0 12px' }}>
           Nhiệm vụ (để trống nếu không sửa)

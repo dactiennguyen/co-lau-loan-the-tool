@@ -1,5 +1,5 @@
 //! "Xuất TOML" (docs/rules/admin.md#xuất-toml): các mục đang khác `world.toml` in thành TOML để chép vào repo khi muốn
-//! giữ lâu dài. Mỗi mục thay **cả mục** cùng tên trong `world.toml`; `mob_drops` in dòng `drops = [...]`, `mobs` in các
+//! giữ lâu dài. Mỗi mục thay **cả mục** cùng tên trong `world.toml`; `mob_drops` in dòng `drops = [...]` (và `drop_none`), `mobs` in các
 //! dòng chỉ số đã đổi cho từng `[[mob]]` cần sửa.
 
 use serde::Serialize;
@@ -126,10 +126,16 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         }
         Patch::MobDrops(m) => {
             let mut out = String::new();
-            for (id, drops) in m {
+            for (id, set) in m {
                 let name = cat.mob(*id).map_or("", |x| x.name.as_str());
-                let v = toml::Value::try_from(drops).map_err(|e| e.to_string())?;
-                out.push_str(&format!("# [[mob]] id = {id} ({name})\ndrops = {v}\n\n"));
+                let v = toml::Value::try_from(&set.drops).map_err(|e| e.to_string())?;
+                out.push_str(&format!("# [[mob]] id = {id} ({name})\ndrops = {v}\n"));
+                // `drop_none` in khi bản sửa hay world.toml khác 0 (world.toml có mà bản sửa bỏ thì in 0.0).
+                let was = default.mob(*id).map_or(0.0, |x| x.drop_none);
+                if set.none != 0.0 || was != 0.0 {
+                    out.push_str(&format!("drop_none = {}\n", toml::Value::Float(set.none)));
+                }
+                out.push('\n');
             }
             Ok(out)
         }

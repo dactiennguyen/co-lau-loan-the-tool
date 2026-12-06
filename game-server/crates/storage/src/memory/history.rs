@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use game_core::common::text::fold;
 use game_core::history::{ActionKind, ActionResult, JournalKind};
 
 use super::MemoryStore;
@@ -18,9 +19,9 @@ pub(crate) struct MemoryHistory {
     pub(crate) journal: Vec<JournalRow>,
 }
 
-/// Như `lower(x) LIKE 'q%'` của PostgreSQL.
+/// Như `admin_fold(x) LIKE 'q%'` của PostgreSQL (không phân biệt hoa thường, dấu).
 fn starts(x: &str, q: &str) -> bool {
-    x.to_lowercase().starts_with(&q.to_lowercase())
+    fold(x).starts_with(&fold(q))
 }
 
 /// Mã tăng dần như BIGSERIAL (không dùng lại sau khi dọn).

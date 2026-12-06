@@ -28,6 +28,7 @@ import { AdminConfigService } from '@/services/adminConfig.service'
 import { mutate } from '@/pages/drops/BandsEditor'
 import type { Currency, ExchangeRules, ShopDef, ShopNpc, ShopRowDef } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
+import { searchFilter } from '@/lib/text'
 
 const CURRENCIES: { value: Currency; label: string; color: string }[] = [
   { value: 0, label: 'Xu', color: 'gold' },
@@ -155,7 +156,7 @@ function ShopEditor({
         </Form.Item>
         <Form.Item label="NPC" style={{ margin: 0 }}>
           <Select
-            showSearch={{ filterOption: (input, o) => String(o?.label ?? '').toLowerCase().includes(input.toLowerCase()) }}
+            showSearch={searchFilter}
             value={shop.npc}
             onChange={(v) => set((s) => void (s.npc = v))}
             style={{ width: 260 }}
@@ -373,7 +374,7 @@ function AddShopModal({
       <Form form={form} layout="vertical" initialValues={{ currency: 0 }} preserve={false}>
         <Form.Item name="npc" label="NPC" rules={[{ required: true, message: 'Chọn NPC' }]}>
           <Select
-            showSearch={{ filterOption: (input, o) => String(o?.label ?? '').toLowerCase().includes(input.toLowerCase()) }}
+            showSearch={searchFilter}
             options={(npcs ?? []).map((n) => ({
               value: n.id,
               label: `${n.name} · ${n.mapName} · #${n.id}${n.shops ? ` · ${n.shops} cửa hàng` : ''}`,
@@ -480,7 +481,7 @@ function ExchangeTab({ cfg }: { cfg: ConfigDraft<ExchangeRules> }) {
       <Form layout="vertical" style={{ maxWidth: 520 }}>
         <Form.Item label="NPC" style={{ marginBottom: 12 }}>
           <Select
-            showSearch={{ filterOption: (input, o) => String(o?.label ?? '').toLowerCase().includes(input.toLowerCase()) }}
+            showSearch={searchFilter}
             value={e.npc}
             onChange={(v) => set((d) => void (d.npc = v))}
             options={[{ value: 0, label: 'Không có (tắt)' }, ...(npcs.data ?? []).map((n) => ({ value: n.id, label: `${n.name} · ${n.mapName} · #${n.id}` }))]}

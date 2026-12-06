@@ -41,6 +41,11 @@ export interface SessionInfo {
   username: string;
   /** Hết hạn access token đang dùng, ms Unix. */
   expiresAt: number;
+  /** Vai trò (`owner`, `operator`, `balance`, `viewer`) và tên hiện. */
+  role: string;
+  roleName: string;
+  /** Quyền có hiệu lực (Super admin: mọi quyền; Admin thường: các quyền đã tích), lib/perms.ts. */
+  perms: string[];
 }
 
 /** Access token từ POST /auth/login, /auth/refresh (refresh token nằm trong cookie HttpOnly). */
@@ -67,6 +72,18 @@ export interface AdminAccountRow {
   sessions: number;
   /** Tài khoản của người đang xem. */
   me: boolean;
+  /** `super` Super admin, `admin` Admin thường. */
+  role: string;
+  roleName: string;
+  /** Quyền có hiệu lực (Admin thường: các quyền đã tích). */
+  perms: string[];
+}
+
+/** GET /admin-accounts/roles: hai loại tài khoản, nhóm quyền, quyền riêng tích được. */
+export interface RolesCatalog {
+  roles: { id: string; name: string; description: string; perms: string[] }[];
+  groups: { id: string; name: string; view: string; edit: string | null }[];
+  special: { id: string; name: string; description: string }[];
 }
 
 export interface MapPlayer {
@@ -250,6 +267,8 @@ export interface ItemDef {
   sell?: number;
   /** Trang bị chỉ cho nam (0) hay nữ (1). */
   gender?: number | null;
+  /** Ô mặc của trang bị (`EquipSlot` của server: hat, armor, weapon, ring, shoes, necklace, wing, pet); null khi không phải trang bị. */
+  slot?: string | null;
 }
 
 export interface MobDef {
@@ -607,6 +626,8 @@ export interface DropRoll {
   min: number;
   max: number;
   quality: number;
+  /** Phần 0..1 số lần dòng ra mà món không khóa giao dịch (không có = 0, luôn khóa; tiền bỏ qua). */
+  unlocked?: number;
 }
 
 export interface DropBand {
@@ -619,9 +640,18 @@ export interface MobDrop {
   item: number;
   qty: number;
   chance: number;
+  /** Phần 0..1 số lần ra mà món không khóa giao dịch (không có = 0, luôn khóa; tiền phải 0). */
+  unlocked?: number;
 }
 
-export type MobDropsMap = Record<string, MobDrop[]>;
+/** Quái `drop_one` có trọng số "không rơi gì" (`none` > 0); server gửi dạng này chỉ khi `none` khác 0. */
+export interface MobDropSet {
+  drops: MobDrop[];
+  none: number;
+}
+
+/** Đồ rơi riêng theo mã quái: danh sách (dạng cũ, `none` = 0) hay `{drops, none}` (lib/mobDrops.ts). */
+export type MobDropsMap = Record<string, MobDrop[] | MobDropSet>;
 
 export interface QualityBand {
   level: number;
@@ -633,6 +663,7 @@ export interface MobDropRow {
   name: string;
   qty: number;
   chance: number;
+  unlocked: number;
 }
 
 export interface MobDrops {
@@ -645,6 +676,9 @@ export interface MobDrops {
   overridden: boolean;
   /** Rớt đúng một món của `drops`, bốc theo trọng số `chance` (world.toml `drop_one`); không bốc bảng nhóm cấp. */
   dropOne: boolean;
+  /** Trọng số "không rơi gì" đang chạy (`drop_none`) và của world.toml. */
+  none: number;
+  defaultNone: number;
   band: [number, number] | null;
 }
 
@@ -656,6 +690,8 @@ export interface ExpectRow {
   max: number;
   avgQty: number;
   quality: number;
+  /** Phần món (không tính tiền) của dòng ra không khóa. */
+  unlocked: number;
 }
 
 export interface Expect {
@@ -665,6 +701,12 @@ export interface Expect {
   xu: number;
   items: number;
   anyItem: number;
+  /** Xác suất trận thắng không rơi gì cả, kể cả tiền. */
+  nothing: number;
+  /** Quái `drop_one`: xác suất ra dòng "không rơi gì". */
+  none: number;
+  /** Số món không khóa trung bình mỗi trận. */
+  unlockedItems: number;
   gearByQuality: [number, number, number, number];
 }
 
@@ -673,6 +715,8 @@ export interface DropPreview {
   name: string;
   level: number;
   rates: { xuKhoaPercent: number; dropPercent: number };
+  /** Người chơi cao hơn quái quá số cấp này thì trận thắng không rơi gì (`[battle] reward_max_gap`). */
+  rewardMaxGap: number;
   current: Expect;
   draft: Expect | null;
 }

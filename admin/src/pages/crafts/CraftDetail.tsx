@@ -1,4 +1,5 @@
 import { Checkbox, Radio, Select, Space, Switch, Typography } from 'antd'
+import { LockOutlined, UnlockOutlined } from '@ant-design/icons'
 import { Hint, IntInput } from '@/components/config/fields'
 import { ItemQtyList } from '@/components/config/ItemQtyList'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
@@ -120,7 +121,7 @@ export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (f
             </Space>
           )}
           <Space size={6}>
-            <Switch size="small" aria-label="Món ra khoá giao dịch" checked={craft.locked} onChange={(v) => onChange((c) => void (c.locked = v))} />
+            <Switch size="small" aria-label="Món ra khoá giao dịch" checkedChildren={<LockOutlined />} unCheckedChildren={<UnlockOutlined />} checked={craft.locked} onChange={(v) => onChange((c) => void (c.locked = v))} />
             <Typography.Text type="secondary">Khoá giao dịch</Typography.Text>
           </Space>
           <Space size={6}>

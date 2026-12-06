@@ -68,7 +68,7 @@ fn mob_drops_replace_only_the_listed_mobs_and_reset_restores_world_toml() {
         Some(Patch::MobDrops(MobDrops::new()))
     );
 
-    let err = Patch::MobDrops([(999_999, Vec::new())].into())
+    let err = Patch::MobDrops([(999_999, Vec::new().into())].into())
         .apply(&mut c.clone(), &c)
         .unwrap_err();
     assert_eq!(err, ["mob_drops: quái 999999 không có"]);
@@ -159,6 +159,7 @@ fn exported_toml_reads_back() {
         item: c.drop_bands[0].rolls[0].items[0],
         qty: 2,
         chance: 0.25,
+        unlocked: 0.0,
     }];
     c.luong_exchange.xu += 1;
     c.map_bosses[0].hp = Some(5_000);
@@ -895,4 +896,54 @@ fn market_patch_replaces_the_rules_and_checks() {
         .unwrap_err()
         .starts_with("Sai dạng"));
     assert_eq!(reset(&next, &def, MARKET).unwrap().market, def.market);
+}
+
+/// `mob_drops` đọc cả danh sách (dạng cũ) và `{drops, none}`; `none` = 0 ghi lại thành danh sách để bản đã lưu và dấu
+/// mặc định không đổi; `unlocked` = 0 không có trong JSON.
+#[test]
+fn mob_drops_carry_the_none_weight_and_old_lists_stay_the_same() {
+    let def = cat();
+    let boss = def.mobs.iter().find(|m| m.drop_one).unwrap().clone();
+    let item = def.items[0].id;
+    let list = json!([{ "item": item, "qty": 1, "chance": 0.5 }]);
+    let p = Patch::from_json(MOB_DROPS, &json!({ boss.id.to_string(): list })).unwrap();
+    assert_eq!(p.to_json(), json!({ boss.id.to_string(): list }));
+
+    let full = json!({ "drops": [{ "item": item, "qty": 1, "chance": 0.5, "unlocked": 0.25 }], "none": 0.5 });
+    let p = Patch::from_json(MOB_DROPS, &json!({ boss.id.to_string(): full })).unwrap();
+    assert_eq!(p.to_json(), json!({ boss.id.to_string(): full }));
+    let next = patched(&def, &def, &p).unwrap();
+    let m = next.mob(boss.id).unwrap();
+    assert_eq!((m.drop_none, m.drops[0].unlocked), (0.5, 0.25));
+    assert_eq!(Patch::current(MOB_DROPS, &next, &def), Some(p.clone()));
+    let text = toml_of(MOB_DROPS, &next, &def).unwrap();
+    assert!(text.contains("drop_none = 0.5"), "{text}");
+    assert!(text.contains("unlocked = 0.25"), "{text}");
+
+    // Chỉ đổi `none` cũng là khác mặc định; về mặc định thì lấy lại `drop_none` của world.toml.
+    let only_none = json!({ boss.id.to_string(): { "drops": serde_json::to_value(&boss.drops).unwrap(), "none": 0.1 } });
+    let next = patched(
+        &def,
+        &def,
+        &Patch::from_json(MOB_DROPS, &only_none).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(next.mob(boss.id).unwrap().drop_none, 0.1);
+    assert!(
+        matches!(Patch::current(MOB_DROPS, &next, &def), Some(Patch::MobDrops(m)) if m.len() == 1)
+    );
+    let back = reset(&next, &def, MOB_DROPS).unwrap();
+    assert_eq!(back.mob(boss.id).unwrap().drop_none, boss.drop_none);
+
+    // Dấu mặc định như trước khi có `drop_none`, `unlocked`: chỉ là danh sách `drops` của mọi quái.
+    let old: BTreeMap<u32, Vec<Drop>> = def.mobs.iter().map(|m| (m.id, m.drops.clone())).collect();
+    let mut want = String::new();
+    canonical(&serde_json::to_value(old).unwrap(), &mut want);
+    assert_eq!(default_canonical(MOB_DROPS, &def), Some(want));
+
+    let bad = Patch::from_json(
+        MOB_DROPS,
+        &json!({ boss.id.to_string(): { "drops": [], "khac": 1 } }),
+    );
+    assert!(bad.unwrap_err().starts_with("Sai dạng"));
 }

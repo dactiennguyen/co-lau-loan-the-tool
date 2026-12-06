@@ -9,6 +9,7 @@ import { DebouncedInput, FilterBar, FilterField, RangeInput, TriState } from '@/
 import { OnlineTag } from '@/components/GameCells'
 import { errorMessage } from '@/lib/apiError'
 import type { PlayerRow } from '@/types'
+import { searchFilter } from '@/lib/text'
 
 const SCHEMA = { q: 'string', minLevel: 'number', maxLevel: 'number', map: 'number', online: 'bool', sort: 'string' } as const
 
@@ -74,7 +75,7 @@ export function PlayersPage() {
               style={{ width: 200 }}
               value={f.values.map}
               onChange={(map) => f.set({ map })}
-              showSearch={{ filterOption: (input, o) => String(o?.label ?? '').toLowerCase().includes(input.toLowerCase()) }}
+              showSearch={searchFilter}
               options={(maps.data ?? []).map((m) => ({ value: m.id, label: `${m.name} · M${m.id}` }))}
             />
           </FilterField>

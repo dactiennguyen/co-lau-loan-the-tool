@@ -11,6 +11,7 @@ import type { Listing } from '@/types'
 import { useUrlFilters } from '@/hooks/useUrlFilters'
 import { DebouncedInput, FilterBar, FilterField, RangeInput, TriState } from '@/components/FilterBar'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
+import { Guarded } from '@/components/Guarded'
 
 const SCHEMA = { item: 'number', seller: 'string', minPrice: 'number', maxPrice: 'number', expired: 'bool', sort: 'string' } as const
 
@@ -73,9 +74,11 @@ export function MarketPage() {
       key: 'act',
       width: 80,
       render: (_, l) => (
-        <Button size="small" danger icon={<DeleteOutlined />} onClick={() => confirmRemove(l)}>
-          Gỡ
-        </Button>
+        <Guarded need="commands.edit">
+          <Button size="small" danger icon={<DeleteOutlined />} onClick={() => confirmRemove(l)}>
+            Gỡ
+          </Button>
+        </Guarded>
       ),
     },
   ]

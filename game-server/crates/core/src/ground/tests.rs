@@ -9,6 +9,7 @@ fn drop_of(item_id: u32, qty: u32) -> Drop {
         element: 0,
         quality: 0,
         roll: 0,
+        unlocked: false,
     }
 }
 
@@ -118,6 +119,7 @@ fn band_catalog() -> Catalog {
                 min: 121,
                 max: 148,
                 quality: 1,
+                unlocked: 0.0,
             },
             DropRoll {
                 chance: 1.0,
@@ -125,6 +127,7 @@ fn band_catalog() -> Catalog {
                 min: 1,
                 max: 1,
                 quality: 1,
+                unlocked: 0.0,
             },
             DropRoll {
                 chance: 0.0,
@@ -132,6 +135,7 @@ fn band_catalog() -> Catalog {
                 min: 1,
                 max: 1,
                 quality: 1,
+                unlocked: 0.0,
             },
         ],
     }];
@@ -252,6 +256,7 @@ fn lying(item_id: u32, qty: u32) -> GroundItem {
         roll: 0,
         owner: 7,
         dropped_at: 0,
+        unlocked: false,
     }
 }
 
@@ -326,6 +331,7 @@ fn bad_tables_are_reported() {
             min: 0,
             max: 1,
             quality: 1,
+            unlocked: 0.0,
         }],
     });
     let mut out = Vec::new();
@@ -375,6 +381,7 @@ fn expect_matches_a_small_table_worked_out_by_hand() {
                 min: 10,
                 max: 20,
                 quality: 1,
+                unlocked: 0.0,
             },
             DropRoll {
                 chance: 0.25,
@@ -382,6 +389,7 @@ fn expect_matches_a_small_table_worked_out_by_hand() {
                 min: 1,
                 max: 1,
                 quality: 1,
+                unlocked: 0.0,
             },
         ],
     }];
@@ -390,6 +398,7 @@ fn expect_matches_a_small_table_worked_out_by_hand() {
         item: plain[0],
         qty: 2,
         chance: 0.1,
+        unlocked: 0.0,
     }];
     let rates = Rates {
         xu_khoa_percent: 200,
@@ -442,16 +451,19 @@ fn drop_one_gives_exactly_one_item_weighted_by_chance_and_skips_the_bands() {
             item: 2,
             qty: 3,
             chance: 3.0,
+            unlocked: 0.0,
         },
         crate::data::Drop {
             item: 4,
             qty: 1,
             chance: 1.0,
+            unlocked: 0.0,
         },
         crate::data::Drop {
             item: 41,
             qty: 9,
             chance: 0.0,
+            unlocked: 0.0,
         },
     ];
     let mut rng = Rng::new(5);
@@ -479,4 +491,180 @@ fn drop_one_gives_exactly_one_item_weighted_by_chance_and_skips_the_bands() {
         roll(&cat, &mob, &mut rng).is_empty(),
         "không có món nào để bốc"
     );
+}
+
+fn mob_drop(item: u32, chance: f64, unlocked: f64) -> crate::data::Drop {
+    crate::data::Drop {
+        item,
+        qty: 1,
+        chance,
+        unlocked,
+    }
+}
+
+/// Món ra rồi nhặt lên hết: `(mã món, khoá)` trong túi, Xu khóa vào ví.
+fn pick_all(cat: &Catalog, drops: &[Drop]) -> (Vec<(u32, bool)>, u64) {
+    let g = Ground::new(GroundRules::default());
+    let mut p = player();
+    for it in g.place((2, 0), 7, (0, 0), 2000, drops).added {
+        grant(cat, &mut p, &it, &mut Outcome::default()).unwrap();
+    }
+    let bag = p.bag.iter().map(|b| (b.item_id, b.locked)).collect();
+    (bag, p.character.xu_khoa)
+}
+
+#[test]
+fn unlocked_share_zero_always_locks_one_always_unlocks_and_money_ignores_it() {
+    let mut cat = band_catalog();
+    // Dòng Xu khóa có `unlocked` 1 (bảng sai, server từ chối khi kiểm): tiền vẫn là tiền, không bốc thêm.
+    cat.drop_bands[0].rolls[0].unlocked = 1.0;
+    let mut mob = cat.mob(1).unwrap().clone();
+    mob.drops = vec![mob_drop(1, 1.0, 1.0)];
+    let mut rng = Rng::new(11);
+    for _ in 0..200 {
+        let d = roll(&cat, &mob, &mut rng);
+        let got: Vec<_> = d.iter().map(|x| (x.item_id, x.unlocked)).collect();
+        assert_eq!(got, [(1, true), (41, false), (4, false)]);
+    }
+    let d = roll(&cat, &mob, &mut rng);
+    let (bag, xu_khoa) = pick_all(&cat, &d);
+    assert_eq!(
+        bag,
+        [(1, false), (4, true)],
+        "1 không khóa, 0 khóa như trước"
+    );
+    assert_eq!(xu_khoa, d[1].qty as u64);
+
+    cat.drop_bands[0].rolls[1].unlocked = 1.0;
+    mob.drops[0].unlocked = 0.0;
+    for _ in 0..200 {
+        let d = roll(&cat, &mob, &mut rng);
+        let got: Vec<_> = d.iter().map(|x| (x.item_id, x.unlocked)).collect();
+        assert_eq!(got, [(1, false), (41, false), (4, true)]);
+    }
+
+    // Phần giữa: khoảng đúng tỉ lệ.
+    cat.drop_bands[0].rolls[1].unlocked = 0.3;
+    let free = (0..4000)
+        .filter(|_| roll(&cat, &mob, &mut rng)[2].unlocked)
+        .count() as f64
+        / 4000.0;
+    assert!((0.27..0.33).contains(&free), "{free}");
+}
+
+#[test]
+fn a_zero_unlocked_share_or_none_weight_takes_no_extra_random_number() {
+    let mut cat = band_catalog();
+    cat.drop_bands.clear();
+    let mut mob = cat.mob(1).unwrap().clone();
+    // Món thường (không bốc hệ, phẩm chất): một số để so tỉ lệ, thêm một số khi `unlocked` > 0.
+    mob.drops = vec![mob_drop(1, 1.0, 0.0)];
+    let after = |mob: &MobDef, draws: usize| {
+        let mut a = Rng::new(9);
+        roll(&cat, mob, &mut a);
+        let mut b = Rng::new(9);
+        for _ in 0..draws {
+            b.next_f64();
+        }
+        assert_eq!(a.next_u64(), b.next_u64(), "{draws} số");
+    };
+    after(&mob, 1);
+    mob.drops[0].unlocked = 0.5;
+    after(&mob, 2);
+    // `drop_one`: một số để bốc món, `drop_none` 0 không đổi gì.
+    mob.drops[0].unlocked = 0.0;
+    mob.drop_one = true;
+    after(&mob, 1);
+    mob.drop_none = 1e-9;
+    after(&mob, 1);
+}
+
+#[test]
+fn drop_one_with_a_none_weight_sometimes_drops_nothing() {
+    let cat = band_catalog();
+    let mut mob = cat.mob(1).unwrap().clone();
+    mob.drop_one = true;
+    mob.drops = vec![mob_drop(2, 0.3, 0.0), mob_drop(40, 0.2, 0.0)];
+    mob.drop_none = 0.5;
+    let mut rng = Rng::new(21);
+    let mut seen = std::collections::BTreeMap::new();
+    for _ in 0..4000 {
+        let d = roll(&cat, &mob, &mut rng);
+        assert!(d.len() <= 1, "nhiều nhất một món, không bốc theo bậc");
+        *seen
+            .entry(d.first().map_or(0, |x| x.item_id))
+            .or_insert(0u32) += 1;
+    }
+    let share = |k: u32| seen.get(&k).copied().unwrap_or(0) as f64 / 4000.0;
+    assert!((0.47..0.53).contains(&share(0)), "không rơi gì: {seen:?}");
+    assert!((0.27..0.33).contains(&share(2)), "{seen:?}");
+
+    let e = expect(&cat, &mob, Rates::of(&cat));
+    let close = |a: f64, b: f64| assert!((a - b).abs() < 1e-9, "{a} ≠ {b}");
+    let chances: Vec<f64> = e.rows.iter().map(|r| r.chance).collect();
+    assert_eq!(chances, [0.3, 0.2]);
+    close(e.none, 0.5);
+    close(e.nothing, 0.5);
+    close(e.any_item, 0.3);
+    close(e.xu, 0.2);
+
+    // Chỉ có "không rơi gì": không bao giờ ra món.
+    mob.drops.clear();
+    assert!((0..50).all(|_| roll(&cat, &mob, &mut rng).is_empty()));
+    let e = expect(&cat, &mob, Rates::of(&cat));
+    close(e.nothing, 1.0);
+    close(e.none, 1.0);
+}
+
+#[test]
+fn expect_counts_unlocked_items_and_fights_with_nothing_at_all() {
+    let mut cat = band_catalog();
+    // Dòng Xu khóa luôn ra: trận nào cũng có gì đó.
+    let mut mob = cat.mob(1).unwrap().clone();
+    mob.drops = vec![mob_drop(1, 0.4, 0.25)];
+    cat.drop_bands[0].rolls[1].unlocked = 0.5;
+    let e = expect(&cat, &mob, Rates::of(&cat));
+    let close = |a: f64, b: f64| assert!((a - b).abs() < 1e-9, "{a} ≠ {b}");
+    close(e.nothing, 0.0);
+    close(e.unlocked_items, 0.4 * 0.25 + 1.0 * 0.5);
+    close(e.none, 0.0);
+    // Không có dòng nào chắc ra: không rơi gì = tích phần không ra của mọi dòng, kể cả tiền.
+    cat.drop_bands[0].rolls[0].chance = 0.5;
+    cat.drop_bands[0].rolls[1].chance = 0.2;
+    let e = expect(&cat, &mob, Rates::of(&cat));
+    close(e.nothing, 0.6 * 0.5 * 0.8);
+    close(e.any_item, 1.0 - 0.6 * 0.8);
+}
+
+#[test]
+fn bad_unlocked_shares_and_none_weights_are_reported() {
+    let mut cat = band_catalog();
+    cat.drop_bands[0].rolls[0].unlocked = 0.5; // chỉ Xu khóa
+    cat.drop_bands[0].rolls[1].unlocked = 1.5;
+    cat.drop_bands[0].rolls[2].items = vec![41, 1];
+    cat.drop_bands[0].rolls[2].unlocked = 1.0; // có món thường: được
+    let mob = cat.mobs.iter_mut().find(|m| m.id == 1).unwrap();
+    mob.drops = vec![mob_drop(42, 0.5, 0.1)];
+    mob.drop_none = 0.2;
+    let all = cat.problems().join("\n");
+    for want in [
+        "drop_band 1–10: tiền không có khóa hay không khóa",
+        "drop_band 1–10: unlocked 1.5 ngoài 0..1",
+        "quái 1: đồ rơi vật phẩm 42: tiền không có khóa hay không khóa",
+        "quái 1: drop_none chỉ dùng với drop_one = true",
+    ] {
+        assert!(all.contains(want), "thiếu {want:?} trong:\n{all}");
+    }
+    assert_eq!(
+        all.matches("drop_band 1–10:").count(),
+        2,
+        "dòng có cả món thường được không khóa: {all}"
+    );
+    let mob = cat.mobs.iter_mut().find(|m| m.id == 1).unwrap();
+    mob.drop_one = true;
+    mob.drop_none = -1.0;
+    assert!(cat
+        .problems()
+        .join("\n")
+        .contains("drop_none -1 ngoài 0..1"));
 }
