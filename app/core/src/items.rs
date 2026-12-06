@@ -35,35 +35,50 @@ pub struct ItemRecord {
     /// 20/11); None for 0.0.2.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub field5: Option<i16>,
+    /// The byte after field5 the server of 06/12 sends (0 in all 35 items of tiheo2's bag); None before. Which of the
+    /// three bytes is the new one is not known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub field6: Option<u8>,
     pub stats: Vec<ItemStat>,
 }
 thread_local! {
-    static FIELD5: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Bytes between field4 and the stat count of the item records being read: 3, 2 or 0.
+    static ITEM_EXTRA: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
 }
-/// Reads a packet that holds item records with the layout of protocol 0.0.7 first (two more bytes per item), then of
-/// 0.0.2: the one that reads the packet to its last byte (itemLayouts of src/protocol/world.ts).
+/// The layouts item_layouts tries, in that order: field5 and field6 (the server of 06/12), field5 only (protocol 0.0.7),
+/// neither (0.0.2). docs/app/events/02-login.md#item-3-byte.
+const ITEM_EXTRA_LAYOUTS: [u8; 3] = [3, 2, 0];
+/// Reads a packet that holds item records with each layout of ITEM_EXTRA_LAYOUTS: the first that reads the packet to its
+/// last byte (itemLayouts of src/protocol/world.ts). The error is the one of the last layout.
 pub fn item_layouts<T>(read: impl Fn() -> Result<T>) -> Result<T> {
-    let before = FIELD5.with(|f| f.replace(true));
-    let first = read();
-    let out = match first {
-        Ok(v) => Ok(v),
-        Err(_) => {
-            FIELD5.with(|f| f.set(false));
-            read()
+    let before = ITEM_EXTRA.with(|f| f.get());
+    let mut out = None;
+    for extra in ITEM_EXTRA_LAYOUTS {
+        ITEM_EXTRA.with(|f| f.set(extra));
+        let got = read();
+        let ok = got.is_ok();
+        out = Some(got);
+        if ok {
+            break;
         }
-    };
-    FIELD5.with(|f| f.set(before));
-    out
+    }
+    ITEM_EXTRA.with(|f| f.set(before));
+    out.expect("ITEM_EXTRA_LAYOUTS is not empty")
 }
 pub fn item_record(r: &mut Reader) -> Result<ItemRecord> {
     let (slot, item_id, uuid) = (r.u8()?, r.i32()?, r.string()?);
     let (field0, durability, quantity) = (r.i32()?, r.i32()?, r.i32()?);
     let (field1, element, field2, field3, field4) = (r.u8()?, r.u8()?, r.i32()?, r.u8()?, r.u8()?);
-    let field5 = match FIELD5.with(|f| f.get()) {
+    let extra = ITEM_EXTRA.with(|f| f.get());
+    let field5 = match extra >= 2 {
         true => {
             let b = r.take(2)?;
             Some(i16::from_be_bytes([b[0], b[1]]))
         }
+        false => None,
+    };
+    let field6 = match extra >= 3 {
+        true => Some(r.u8()?),
         false => None,
     };
     let stats = (0..r.u8()?)
@@ -87,6 +102,7 @@ pub fn item_record(r: &mut Reader) -> Result<ItemRecord> {
         field3,
         field4,
         field5,
+        field6,
         stats,
     })
 }

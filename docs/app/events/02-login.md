@@ -489,3 +489,15 @@ Không khác (ngoài bản ghi vật phẩm): `s2c/9` (trừ trang bị), `s2c/3
 Chạy thật với mặc định mới (tiheo2, 20/11): bot TS làm nhiệm vụ 4, thắng 4/4 trận, 1.022 gói, đọc hết byte. App Rust (`cllt quest`, 8 phút) thắng 17/17 trận, xong nhiệm vụ 4 và 5, sang nhiệm vụ 6, lên cấp 11, nhặt đồ, tự cộng điểm, không có lỗi đọc gói. [Đo]
 
 **Chưa đo ở `0.0.7`:** Bạch Hổ, thư có vật phẩm (`s2c/1216`; hòm thư đang trống), mua và thu hồi ở Chợ trời (`s2c/113`, `115`: không có bản ghi vật phẩm; đăng bán `s2c/112` đã đo 21/11, [Ngọc Nga](14-npc.md#ngọc-nga)), kết quả Pháp sư (`s2c/91`, `93`: tốn tiền), dùng bình trong trận, tab 2–6 của bảng xếp hạng. Nghĩa của `e`, `f`, `field5` và các số mới của `s2c/39` cũng chưa rõ. [Chưa rõ]
+
+<a id="item-3-byte"></a>
+
+## Bản ghi vật phẩm thêm 1 byte (server 06/12)
+
+Ngày 06/12 app báo liên tục "Không đọc được s2c/1182: PAYLOAD_SCHEMA: s2c/1182: 3 unread bytes", không nhặt được đồ. Bot TS (`tiheo2`, akaito cấp 105, M29, khai `0.0.8`) cũng không vào được game: `s2c/42` lỗi "Invalid field length … at 393". Game trên máy vẫn là 1.2.0 (vc10), nên thay đổi nằm ở server. [Đo]
+
+Mọi bản ghi vật phẩm giờ có **3 byte** giữa `field4` và số chỉ số, trước đây là 2 (`field5` của `0.0.7`). `s2c/42` của akaito (2471 byte, 35 món, có một trang bị Hỏa với 3 chỉ số) đọc hết đến byte cuối khi đọc 3 byte đó, và lệch khi đọc 2. Cả 3 byte bằng 0 ở mọi món. Bộ đọc đặt tên `field5` (i16) cho hai byte đầu và `field6` (u8) cho byte sau. Không biết byte mới là byte nào trong ba byte, vì chưa có mẫu nào khác 0: code đọc gói của client nằm trong phần native, không có trong mã Java dịch ngược. [Đo bố cục; tên và vị trí là Suy luận]
+
+- Bộ đọc thử 3 byte, rồi 2, rồi 0 (`itemLayouts` của [world.ts](../../../src/protocol/world.ts), `item_layouts` của [items.rs](../../../app/core/src/items.rs)), nên gói cũ vẫn đọc được. Mẫu ở [test/fixtures-0612.ts](../../../test/fixtures-0612.ts).
+- Đo lại sau khi sửa: bot TS vào game, đọc hết `s2c/42`. Chưa có `s2c/1182` thật nào được đọc bằng bản mới (3 phút ở M29 không có đồ rơi). Test dùng `s2c/1182` của `0.0.7` chèn thêm 1 byte. [Đo]
+- Chưa kiểm: `s2c/1190` cửa hàng NPC có `i16` cùng chỗ với `field5` ([15-shops](15-shops.md#bản-ghi)), có thể cũng thêm 1 byte.

@@ -296,6 +296,7 @@ fn item(
         field3: 0,
         field4: u8::from(durability >= 0),
         field5: None,
+        field6: None,
         stats: stats
             .iter()
             .map(|&(stat, value)| ItemStat { stat, value })

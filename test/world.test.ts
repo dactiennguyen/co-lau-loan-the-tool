@@ -5,6 +5,7 @@ import { buildRequest, decodeEvent } from '../src/protocol/events.ts';
 import { duelInvite, mapGrid, mapData, gearDurability, ZonePlayers, mapEntities, mapBoss, questData, characterExtra, inventory, groundItems, groundDrop, characterTail, shopList, ranking, gearUpdate, itemUsed, bachHoBoard, bachHoResult } from '../src/protocol/world.ts';
 import { market } from '../src/protocol/market.ts';
 import { v007Packets } from './fixtures-v007.ts';
+import { v0612Packets } from './fixtures-0612.ts';
 import { mapPrefix, Writer } from '../src/protocol/protocol.ts';
 
 const w: Record<string, { opcode: number; at: number; hex: string }> = fixtures.world;
@@ -226,6 +227,19 @@ test('the bot declaring protocol 0.0.7 (20/11): every item has two more bytes be
   assert.deepEqual(questData(v('s2c/39 quest3')).steps.map(s => s.extra!.slice(0, 2)), ['00', '01', '00', '00', '02', '01']);
   const boss = mapBoss(v('s2c/1177 boss')) as { mob: { name: string; e?: number; f?: number }; tile: [number, number] };
   assert.deepEqual([boss.mob.name, boss.mob.e, boss.mob.f, boss.tile], ['Thủ Lĩnh Sơn Tặc', 7, 85, [89, 13]]);
+});
+
+test('the server of 06/12: every item record has three bytes before its stat count, field5 and field6', () => {
+  const bag = characterExtra(Buffer.from(v0612Packets['s2c/42 bag'], 'hex'));
+  assert.equal(bag.items.length, 35);
+  assert.ok(bag.items.every(i => i.field5 === 0 && i.field6 === 0));
+  const gear = bag.items.find(i => i.itemId === 283)!;
+  assert.deepEqual([gear.element, gear.field4, gear.stats], [1, 1, [{ stat: 5, value: 66 }, { stat: 8, value: 8 }, { stat: 2, value: 51 }]]);
+  // The s2c/1182 of 0.0.7 with the new byte after field5: string mapId "M1", then the record up to field5 is 67 bytes.
+  const old = Buffer.from(v007Packets['s2c/1182 drop'], 'hex'), at = 6 + 67;
+  const drop = groundDrop(Buffer.concat([old.subarray(0, at), Buffer.from([0]), old.subarray(at)]));
+  assert.deepEqual([drop.itemId, drop.field5, drop.field6], [41, 0, 0]);
+  assert.equal(groundDrop(old).field6, undefined);
 });
 
 test('protocol 0.0.7: Chợ trời has the element in each listing, the shop 2 more bytes a line, BXH a time per row', () => {
