@@ -358,8 +358,9 @@ mở game, bằng Addressables (`com.unity.addressables`).
   nhóm `GameArt`, mỗi bộ ảnh một gói, nén **LZMA** (nhỏ nhất khi tải), danh mục từ xa `catalog_<đời>.json`, không để
   Addressables tự build lại lúc build bản cài (sẽ ghi đè gói đã mã hoá). `Assets/AddressableAssetsData/` là file nó sinh
   ra, không sửa tay.
-- Ảnh trong gói nén cho GPU (`ProjectTools`, `CompressArt`): **ASTC 4×4** cho Android, **BC7** cho Windows/macOS (font
-  để nguyên). Bản PC tải 164 MB thay vì 218 MB, ảnh chiếm RAM ít hơn khoảng 4 lần.
+- Ảnh trong gói nén cho GPU (`ProjectTools`, `CompressArt`): **ASTC 4×4** cho Android và iOS, **BC7** cho Windows/macOS
+  (font để nguyên). Bản PC tải 164 MB thay vì 218 MB, ảnh chiếm RAM ít hơn khoảng 4 lần. iOS chỉ nén từ build 8 (06/12):
+  trước đó ảnh để RGBA32, hơn 1,5 GB RAM lúc vào bản đồ, iPhone 4 GB bị iOS đóng app.
 - Gói được mã hoá **AES-128-CTR** (`ContentCrypto`; nonce từ tên gói, không thêm byte, đọc nhảy chỗ được) ngay sau khi
   build, như game gốc mã hoá ảnh bằng AES với khoá trong lib: chỉ chặn công cụ đọc gói có sẵn, không chặn người dịch
   ngược app. Khoá: secret `GAME_CONTENT_KEY` (32 ký tự hex), CI sinh `Runtime/App/ContentKey.Build.cs` (không commit)

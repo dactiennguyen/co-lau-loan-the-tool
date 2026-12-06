@@ -98,14 +98,16 @@ namespace Games.EditorTools
                 importer.wrapMode = TextureWrapMode.Clamp;
                 if (CompressArt && !assetPath.StartsWith("Assets/GameAssets/fonts/"))
                 {
-                    // Nén theo định dạng GPU (ảnh nằm nén cả trong RAM): Android ASTC 4×4 (8 bit/điểm ảnh, không cần cạnh chia
-                    // hết cho 4), máy tính BC7 (8 bit/điểm ảnh; ảnh có cạnh không chia hết cho 4 thì Unity để nguyên RGBA32).
-                    // Font (msdf, bitmap) giữ không nén.
-                    importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
-                    {
-                        name = "Android", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.ASTC_4x4,
-                        compressionQuality = (int)UnityEditor.TextureCompressionQuality.Best,
-                    });
+                    // Nén theo định dạng GPU (ảnh nằm nén cả trong RAM): Android và iOS ASTC 4×4 (8 bit/điểm ảnh, không cần
+                    // cạnh chia hết cho 4), máy tính BC7 (8 bit/điểm ảnh; ảnh có cạnh không chia hết cho 4 thì Unity để nguyên
+                    // RGBA32). Font (msdf, bitmap) giữ không nén. iOS thiếu dòng này tới build 7 nên ảnh để RGBA32, hơn 1,5 GB
+                    // RAM lúc vào bản đồ: iPhone 4 GB bị iOS đóng app (Crashlytics 06/12, "Previous run ended abruptly").
+                    foreach (string platform in new[] { "Android", "iPhone" })
+                        importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+                        {
+                            name = platform, overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.ASTC_4x4,
+                            compressionQuality = (int)UnityEditor.TextureCompressionQuality.Best,
+                        });
                     importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
                     {
                         name = "Standalone", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.BC7,
@@ -115,6 +117,7 @@ namespace Games.EditorTools
                 else
                 {
                     importer.ClearPlatformTextureSettings("Android");
+                    importer.ClearPlatformTextureSettings("iPhone");
                     importer.ClearPlatformTextureSettings("Standalone");
                 }
             }
