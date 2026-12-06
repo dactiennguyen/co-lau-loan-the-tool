@@ -14,7 +14,7 @@ của server này.
   gửi ở byte đầu gói Bag như `sứcChứa` của `s2c/42`, `s2c/1187` [Đo]. Nhân vật mới có sẵn `start_items`, mỗi món một ô
   từ ô 0; `data/world.toml` để rỗng (project đặt 02/12): nhân vật mới vào tay trắng, đánh quái và boss cấp thấp để
   ra đồ.
-- **Thêm đồ**: dồn vào ô cùng loại còn chỗ trước (cùng mã, cùng cờ khoá, cấp cường hoá, hệ, phẩm chất; tới 9999 một ô,
+- **Thêm đồ**: dồn vào ô cùng loại còn chỗ trước (cùng mã, cùng cờ khoá, cấp cường hoá, hệ, phẩm chất; tới 999 một ô,
   [gộp chồng](#gộp-chồng)), rồi sang ô trống nhỏ nhất trong sức chứa của nhân vật. Không đủ chỗ cho tất cả thì không thêm gì. Mọi đường
   thêm đồ (nhặt, mua, nhận thư, Chợ trời, chế tạo, Pháp sư, đập trứng, nhiệm vụ, Phúc lợi, cởi đồ) đều theo sức chứa
   này (`items::capacity`).
@@ -27,21 +27,22 @@ của server này.
 - Không mặc/cởi đồ, cộng điểm, học kỹ năng, mua bán, sửa, vứt, sắp xếp túi khi đang trong trận.
 
 <a id="gộp-chồng"></a>
-### Chồng 9999 và gộp chồng
+### Chồng 999 và gộp chồng
 
-[project đặt 06/12, theo góp ý của người chơi; game gốc chồng 999 (vài món 99) và không gộp lại]
-- Mọi món xếp chồng được (`stack` > 1 ở `[[item]]`) chồng tới **9999** một ô; món `stack = 1` (trang bị, thú, cánh)
-  vẫn mỗi món một ô. Test `every_stackable_item_of_the_game_stacks_to_9999` giữ luật này cho `data/world.toml`.
+[project đặt 06/12, theo góp ý của người chơi; game gốc chồng 999 (vài món 99, Lệnh bài Lôi Đài 9999) và không gộp lại.
+Chủ game chọn 06/12: mọi món 999 một ô, có gộp chồng]
+- Mọi món xếp chồng được (`stack` > 1 ở `[[item]]`) chồng tới **999** một ô; món `stack = 1` (trang bị, thú, cánh)
+  vẫn mỗi món một ô. Test `every_stackable_item_of_the_game_stacks_to_999` giữ luật này cho `data/world.toml`.
 - **Gộp chồng dở**: sau mỗi thao tác có đổi túi (`out.bag_changed`, ở `session.rs` sau khi nghiệp vụ chạy xong) và lúc vào
-  game (`items::normalize`), các ô cùng loại (cùng mã, cờ khoá, +, hệ, phẩm chất) dồn về ô nhỏ nhất, mỗi ô tới 9999;
-  ô thành rỗng thì bỏ (`items::compact`). Ví dụ chồng 999 cũ: 999 + 800 + 700 → một ô 2.499.
+  game (`items::normalize`), các ô cùng loại (cùng mã, cờ khoá, +, hệ, phẩm chất) dồn về ô nhỏ nhất, mỗi ô tới 999;
+  ô thành rỗng thì bỏ (`items::compact`). Ví dụ: ba ô 500, 800, 700 → 999, 999, 2 (ô thứ ba còn 2).
   Không gộp giữa chừng một thao tác: Thợ rèn lấy đồ theo ô nhiều lần trong một gói.
 - Món khoá và món không khoá không gộp với nhau (như lúc thêm đồ).
 - Mua một lần vẫn tối đa 999 món (`TRADE_MAX`, ô số lượng của client).
 
 ## Túi vải
 
-Túi vải cấp 1…5 (mã 432, 433, 619, 620, 621, chồng 9999), dùng bằng UseItem như mọi món dùng được (nút "Sử dụng"
+Túi vải cấp 1…5 (mã 432, 433, 619, 620, 621, chồng 999), dùng bằng UseItem như mọi món dùng được (nút "Sử dụng"
 của túi, `c2s/84` ở game gốc, [inventory](../../../docs/app/inventory.md)). Code: `items::expand`, `items::capacity`.
 
 - **Mỗi lần +6 ô**, túi lúc đầu 42 ô, tối đa 90 ô [Mô tả game: "mở rộng hành trang thêm 6 ô trống", "dùng nhiều lần
@@ -104,7 +105,7 @@ không gửi, chỉ dùng để tính chỉ số ([Chỉ số riêng từng món
 - **Hệ** (1 Hỏa, 2 Lôi, 4 Thủy): chỉ để hiện, chưa cộng gì. **Phẩm chất** (0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi): nhân
   khoảng chỉ số và phần cường hoá của món có mã bốc.
 
-**Đá nâng cấp**: `stone = k` ở `[[item]]` (Đá cấp 1…12, mã 411–422, chồng 9999); Đá cấp k bằng 4^(k−1) Đá cấp 1
+**Đá nâng cấp**: `stone = k` ở `[[item]]` (Đá cấp 1…12, mã 411–422, chồng 999); Đá cấp k bằng 4^(k−1) Đá cấp 1
 ([16-upgrade](../../../docs/app/events/16-upgrade.md#các-loại-đá)) [Đo].
 
 ## Chỉ số từ đồ

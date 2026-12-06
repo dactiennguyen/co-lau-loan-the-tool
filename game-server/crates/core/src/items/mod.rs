@@ -14,9 +14,9 @@ pub const BAG_STEP: u8 = 6;
 /// Cấp Túi vải cao nhất; cấp này dùng được nhiều lần tới `BAG_MAX`.
 pub const BAG_LEVELS: u8 = 5;
 
-/// Một ô chứa tối đa bấy nhiêu món xếp chồng (`stack` của mọi món xếp chồng ở data/world.toml); game gốc 999.
-/// docs/rules/items.md#gộp-chồng
-pub const STACK_MAX: u16 = 9999;
+/// Một ô chứa tối đa bấy nhiêu món xếp chồng (`stack` của mọi món xếp chồng ở data/world.toml); game gốc 999, vài món 99
+/// (bình) và Lệnh bài Lôi Đài 9999. Chủ game chọn 06/12: mọi món 999. docs/rules/items.md#gộp-chồng
+pub const STACK_MAX: u16 = 999;
 
 /// % độ bền tối đa.
 pub const WARN_PERCENT: u32 = 10;

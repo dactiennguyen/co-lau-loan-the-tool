@@ -402,7 +402,7 @@ fn items_are_the_original_games() {
             }
         };
         bad("tên", it.name == renamed(id).unwrap_or(name));
-        // Món xếp chồng của game gốc (99, 999) chồng tới 9999 ở bản làm lại (docs/rules/items.md#gộp-chồng).
+        // Món xếp chồng của game gốc (99, 999, 9999) chồng tới 999 ở bản làm lại (docs/rules/items.md#gộp-chồng).
         let stack = match g["stack"].as_u64().unwrap() {
             1 => 1,
             _ => crate::items::STACK_MAX as u64,

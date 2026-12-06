@@ -335,12 +335,32 @@ fn compact_merges_partial_stacks_into_the_lowest_slots() {
 }
 
 #[test]
-fn every_stackable_item_of_the_game_stacks_to_9999() {
+fn every_stackable_item_of_the_game_stacks_to_999() {
     let cat = Catalog::builtin();
     let stacks: std::collections::BTreeSet<u16> = cat.items.iter().map(|i| i.stack).collect();
     assert_eq!(
         stacks.into_iter().collect::<Vec<_>>(),
         [1, STACK_MAX],
         "docs/rules/items.md#gộp-chồng"
+    );
+}
+
+#[test]
+fn a_slot_holds_at_most_999_and_the_rest_goes_to_the_next_free_slot() {
+    let cat = Catalog::builtin();
+    let stone = 411; // Đá cấp 1
+    assert_eq!(cat.stack(stone), STACK_MAX);
+    let mut bag = vec![BagItem {
+        slot: 0,
+        item_id: stone,
+        qty: 800,
+        ..Default::default()
+    }];
+    assert!(add_grants(&cat, &mut bag, 30, &[Grant::new(stone, 500)]));
+    assert!(add_grants(&cat, &mut bag, 30, &[Grant::new(stone, 999)]));
+    assert_eq!(
+        bag.iter().map(|b| (b.slot, b.qty)).collect::<Vec<_>>(),
+        [(0, 999), (1, 999), (2, 301)],
+        "800 + 500: ô 0 đủ 999, dư 301 sang ô 1; thêm 999: ô 1 đầy, dư 301 sang ô 2"
     );
 }
