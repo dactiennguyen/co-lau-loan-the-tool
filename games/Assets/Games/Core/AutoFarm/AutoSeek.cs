@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Map;
+using Games.Core.Quest;
 using FarmLoop = Games.Core.AutoFarm.AutoFarmSpec.Loop;
 
 namespace Games.Core.AutoFarm
@@ -11,7 +12,9 @@ namespace Games.Core.AutoFarm
     /// là tới, không rơi, không vướng) thì giữ thẳng hướng về quái mỗi tick (<see cref="ChaseStep"/>), quái đi đâu theo đó. Khác nền
     /// thì tìm chuỗi phím bằng <see cref="AutoSeekSearch"/> (bộ tìm đường cũ của remake) tới chỗ mà hộp chém của nhân vật (hướng đang
     /// quay) chạm hộp quái; đi đủ <see cref="AutoFarmSpec.Loop.ReplanTicks"/> tick thì tìm lại ở chỗ đứng kế tiếp (không nhả phím
-    /// giữa đường). Cách game gốc đi tới quái (nhánh tick của <c>com.mh.a.sqb</c>) chưa đọc: đây là của bản làm lại.
+    /// giữa đường). Đeo cánh (không rơi) thì bay thẳng tới quái (<see cref="FlyChaseStep"/>), vướng thì theo đường BAY của
+    /// <see cref="PathPlanner"/> (docs/app/auto-fight-original.md#đeo-cánh). Cách game gốc đi tới quái (nhánh tick của
+    /// <c>com.mh.a.sqb</c>) chưa đọc: đây là của bản làm lại.
     /// </summary>
     public sealed class AutoSeek
     {
@@ -22,6 +25,8 @@ namespace Games.Core.AutoFarm
         long _target = -1;
         AutoSeekSearch? _search;
         (float left, float top, float width, float height) _goalBox;
+        readonly PathGraphs _graphs = new PathGraphs();
+        PathFollower? _flight;
 
         public int Failures => _failures;
 
@@ -29,6 +34,7 @@ namespace Games.Core.AutoFarm
         {
             _masks = null;
             _search = null;
+            _flight = null;
             _next = _since = _failures = _ticks = 0;
             _target = -1;
         }
@@ -60,14 +66,17 @@ namespace Games.Core.AutoFarm
                 return Outcome.Lost;
             }
             var box = MapAttack.MobBox(mob);
+            if (body.Flying) return FlyTick(body, feed, mob, box, out mask);
             if (_search == null && feed != null && ChaseStep(body, feed, box) is int chase)
             {
                 // Đang đi theo đường tìm sẵn mà tới được nền của quái thì bỏ đường đó, đi thẳng.
                 _masks = null;
+                _flight = null;
                 _failures = 0;
                 mask = chase;
                 return Outcome.Walking;
             }
+            if (_flight != null || (_failures > 0 && _masks == null && _search == null)) return PlannedTick(body, feed, mob, box, out mask);
             if (_masks != null && _next < _masks.Count && (_since < FarmLoop.ReplanTicks || !AtRest(body, feed)))
             {
                 _since++;
@@ -85,6 +94,7 @@ namespace Games.Core.AutoFarm
                     Reset();
                     return Outcome.Lost;
                 }
+                if (_failures > 0) return PlannedTick(body, feed, mob, box, out mask); // bộ tìm cũ đã hỏng: dùng PathPlanner
                 if (feed != null && feed.Bits != 0) return Outcome.Walking;
                 _goalBox = box;
                 _search = new AutoSeekSearch(body, feed, b => MapAttack.Overlaps(MapAttack.Box(b.X, b.Y, b.FacingRight), box), box.left + box.width / 2);
@@ -109,6 +119,107 @@ namespace Games.Core.AutoFarm
             _next = _since = 0;
             if (_masks!.Count == 0) _masks = null;
             return Outcome.Walking;
+        }
+
+        // docs/app/auto-fight-original.md#đeo-cánh
+        /// <summary>
+        /// Đeo cánh: bay thẳng được tới tầm chém thì bay thẳng (mỗi tick thử lại, quái đi đâu theo đó); không thì theo đường BAY của
+        /// <see cref="PathPlanner"/> tới hộp quái (như tìm đường nhiệm vụ), hết đường hay hỏng thì tìm lại; hỏng
+        /// <see cref="AutoFarmSpec.Loop.SeekFailures"/> lần thì bỏ con này.
+        /// </summary>
+        Outcome FlyTick(PlatformBody body, KeyFeed? feed, MobWalker mob, (float left, float top, float width, float height) box, out int mask)
+        {
+            mask = 0;
+            if (feed != null && FlyChaseStep(body, feed, box) is int chase)
+            {
+                _flight = null;
+                _failures = 0;
+                mask = chase;
+                return Outcome.Walking;
+            }
+            return PlannedTick(body, feed, mob, box, out mask);
+        }
+
+        /// <summary>
+        /// Đi theo đường của <see cref="PathPlanner"/> (bộ tìm đường của "Ấn để tìm đường", có bước BAY khi đeo cánh) tới hộp quái
+        /// như tìm đường nhiệm vụ; hết đường hay hỏng thì tìm lại ở chỗ đứng; hỏng <see cref="AutoFarmSpec.Loop.SeekFailures"/> lần
+        /// thì bỏ con này. Đeo cánh dùng khi không bay thẳng được; đi bộ dùng sau lần đầu bộ tìm cũ (<see cref="AutoSeekSearch"/>)
+        /// hỏng (đo 06/12: bộ tìm cũ bỏ 9/90 con ở xa khác nền, bộ này tới 90/90).
+        /// </summary>
+        Outcome PlannedTick(PlatformBody body, KeyFeed? feed, MobWalker mob, (float left, float top, float width, float height) box, out int mask)
+        {
+            mask = 0;
+            if (_flight != null)
+            {
+                PathFollower.Status s = _flight.Tick(body, out mask);
+                if (s == PathFollower.Status.Running) return Outcome.Walking;
+                _flight = null;
+                mask = 0;
+                if (s == PathFollower.Status.Failed) _failures++;
+            }
+            if (_failures >= FarmLoop.SeekFailures)
+            {
+                Reset();
+                return Outcome.Lost;
+            }
+            if (body.State != MoveState.Stand || (feed != null && feed.Bits != 0)) return Outcome.Walking; // nhả cần, đứng yên rồi mới tìm
+            PathGoal goal = QuestPath.MobBox((int)box.left, (int)(mob.Y), (int)box.width, mob.Height);
+            List<PathStep>? path = PathPlanner.Find(_graphs, body, feed, goal);
+            if (path == null)
+            {
+                _failures++;
+                return Outcome.Walking;
+            }
+            if (path.Count == 0)
+            {
+                // Đã trong hộp quái mà chưa trúng (quay lưng): bước về phía quái.
+                mask = PathBody.DirBit(box.left + box.width / 2 >= body.X ? 1 : -1);
+                return Outcome.Walking;
+            }
+            _flight = new PathFollower(path);
+            PathFollower.Status first = _flight.Tick(body, out mask);
+            if (first != PathFollower.Status.Running) _flight = null;
+            return Outcome.Walking;
+        }
+
+        /// <summary>
+        /// Đeo cánh: thử trên bản sao bay thẳng về quái (ngang tới khi hộp chém chạm quái theo chiều ngang, dọc tới khi chạm theo chiều
+        /// dọc; chỉ giữ xuống trên nền thì xuyên nền như người chơi) tới khi hộp chém chạm hộp quái. Được thì trả bit của tick đầu, không
+        /// (tường chặn, nền đáy) thì null.
+        /// </summary>
+        static int? FlyChaseStep(PlatformBody body, KeyFeed feed, (float left, float top, float width, float height) box)
+        {
+            if (body.State != MoveState.Stand && body.State != MoveState.Run) return null;
+            (PlatformBody b, KeyFeed f) = AutoSeekSearch.Copy(body, feed);
+            float far = Math.Abs(box.left + box.width / 2 - body.X) + Math.Abs(box.top + box.height - body.Y);
+            int limit = (int)(far / Math.Max(1, body.RunSpeed)) + AutoSeekSearchSpec.ChaseSlackTicks + PhysicsSpec.FlyPassHoldTicks;
+            int first = -1, stuck = 0;
+            for (int i = 0; i < limit; i++)
+            {
+                int m = FlyMask(b, box);
+                if (m == 0) return null;
+                if (first < 0) first = m;
+                float x = b.X, y = b.Y;
+                f.Stick(m);
+                b.Step();
+                stuck = b.X == x && b.Y == y ? stuck + 1 : 0;
+                if (stuck > PhysicsSpec.FlyPassHoldTicks + 1) return null;
+                if (MapAttack.Overlaps(MapAttack.Box(b.X, b.Y, b.FacingRight), box)) return first;
+            }
+            return null;
+        }
+
+        /// <summary>Bit cần ảo đưa hộp chém của thân đang bay về phía hộp quái: trục nào đã chồng thì thôi giữ trục đó.</summary>
+        public static int FlyMask(PlatformBody b, (float left, float top, float width, float height) box)
+        {
+            var swing = MapAttack.Box(b.X, b.Y, b.FacingRight);
+            bool rows = swing.top < box.top + box.height && box.top < swing.top + swing.height;
+            bool cols = swing.left < box.left + box.width && box.left < swing.left + swing.width;
+            float mid = box.left + box.width / 2;
+            int dx = cols ? 0 : mid > b.X ? 1 : -1;
+            if (cols && rows) dx = mid > b.X ? 1 : -1; // chồng cả hai mà chưa trúng (không xảy ra) thì quay về phía quái
+            int dy = rows ? 0 : box.top + box.height > b.Y ? 1 : -1;
+            return PathBody.DirBit(dx) | (dy < 0 ? AutoSeekPlanner.Up : dy > 0 ? AutoSeekPlanner.Down : 0);
         }
 
         /// <summary>Đứng yên, không giữ phím: chỗ tìm lại đường mà không phải nhả phím giữa chừng.</summary>

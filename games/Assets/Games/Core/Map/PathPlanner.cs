@@ -5,12 +5,13 @@ using Games.Core.Controls;
 
 namespace Games.Core.Map
 {
-    /// <summary>Thao tác của một bước đường (<c>com.mh.b.sqt</c>). Bay (khi đeo cánh) chưa có: docs/app/quest-pathfind.md#còn-mở.</summary>
+    /// <summary>Thao tác của một bước đường (<c>com.mh.b.sqt</c>); BAY là của bản làm lại (docs/app/quest-pathfind.md#bay-khi-đeo-cánh).</summary>
     public enum PathAction
     {
         Walk,
         Jump,
         Climb,
+        Fly,
     }
 
     /// <summary>
@@ -24,8 +25,10 @@ namespace Games.Core.Map
         public int Dir;
         /// <summary>NHẢY: số tick giữ hướng sau tick nhún (<see cref="PathPlannerSpec.HoldUntilLanded"/> = tới khi chạm đất).</summary>
         public int Hold;
-        /// <summary>ĐI: giữa x phải tới.</summary>
+        /// <summary>ĐI: giữa x phải tới. BAY: giữa x của cột đích.</summary>
         public int TargetX;
+        /// <summary>BAY: hướng dọc (−1 lên, 1 xuống, 0 không đổi hàng, <see cref="PathPlannerSpec.FlyLand"/> đáp) và hàng khoá đích.</summary>
+        public int Rise, TargetRow;
         public int TakeoffX, StartBottom;
         public int EndX, EndBottom;
         public int LandKey;
@@ -66,8 +69,10 @@ namespace Games.Core.Map
         public static int CenterX(PlatformBody b) => Left(b) + (int)PhysicsSpec.Width / 2;
         public static int Bottom(PlatformBody b) => Top(b) + (int)PhysicsSpec.Height;
 
-        /// <summary>sql.a(sqw) 0x1a9cae8: hàng chân, cột giữa; đeo cánh thì hàng lấy đáy − 1 (chỉ đọc code).</summary>
-        public static int Key(PlatformBody b) => Key(CenterX(b), b.Flying ? Bottom(b) - 1 : Bottom(b));
+        /// <summary>sql.a(sqw) 0x1a9cae8: hàng chân, cột giữa (game gốc: đeo cánh lấy đáy − 1; bản làm lại lấy đáy, xem dưới).</summary>
+        // Game gốc lấy đáy − 1 khi đeo cánh; bản làm lại tự tìm đường bay (docs/app/quest-pathfind.md#bay-khi-đeo-cánh) nên lấy đáy
+        // như đi bộ: đậu trên nền (chân ở mặt nền, hàng của nền) khác lơ lửng giữa ô ngay trên đó.
+        public static int Key(PlatformBody b) => Key(CenterX(b), Bottom(b));
 
         public static int Key(int centerX, int bottom) =>
             (Math.Max(0, bottom) / (int)MapSpec.ClientTile << PathPlannerSpec.KeyRowShift) | Math.Max(0, centerX) / (int)MapSpec.ClientTile;
@@ -97,6 +102,7 @@ namespace Games.Core.Map
 
         readonly PathAction _action;
         readonly int _target, _hold;
+        int _rise, _row;
         int _dir;
         int _ticks, _still;
         float _lastX, _lastY;
@@ -114,10 +120,16 @@ namespace Games.Core.Map
         public static StepRunner Jump(int dir, int hold) => new StepRunner(PathAction.Jump, dir, hold, 0);
         public static StepRunner Climb(int dir) => new StepRunner(PathAction.Climb, dir, 0, 0);
 
+        /// <summary>BAY sang ô kế (<paramref name="dir"/> ngang, <paramref name="rise"/> dọc) tới cột của <paramref name="targetX"/>
+        /// và hàng khoá <paramref name="targetRow"/>.</summary>
+        public static StepRunner Fly(int dir, int rise, int targetX, int targetRow) =>
+            new StepRunner(PathAction.Fly, dir, 0, targetX) { _rise = rise, _row = targetRow };
+
         public static StepRunner For(PathStep s) => s.Action switch
         {
             PathAction.Walk => Walk(s.TargetX),
             PathAction.Jump => Jump(s.Dir, s.Hold),
+            PathAction.Fly => Fly(s.Dir, s.Rise, s.TargetX, s.TargetRow),
             _ => Climb(s.Dir),
         };
 
@@ -132,6 +144,7 @@ namespace Games.Core.Map
             {
                 PathAction.Walk => WalkTick(b, out mask),
                 PathAction.Jump => JumpTick(b, out mask),
+                PathAction.Fly => FlyTick(b, out mask),
                 _ => ClimbTick(b, out mask),
             };
             if (s == Status.Running) _ticks++;
@@ -180,6 +193,41 @@ namespace Games.Core.Map
             if (b.State == MoveState.Stand) return Status.Done;
             bool hold = _hold == PathPlannerSpec.HoldUntilLanded ? b.State == MoveState.Jump || b.State == MoveState.Fall : _ticks <= _hold;
             mask = hold ? PathBody.DirBit(_dir) : 0;
+            return Status.Running;
+        }
+
+        // docs/app/quest-pathfind.md#bay-khi-đeo-cánh
+        // BAY: ngang thì giữ hướng tới khi giữa thân cách giữa cột đích dưới một bước chạy (không đổi độ cao; trên nền thì đi sát đất);
+        // có lên/xuống thì cũng đưa chân về giữa hàng đích (lệch dưới một bước chạy, nên luôn ở đúng hàng). Xuống gặp nền thì giữ
+        // xuống để xuyên như người chơi (thêm PhysicsSpec.FlyPassHoldTicks tick). ĐÁP (Rise = FlyLand): giữ xuống tới khi đứng trên
+        // nền, không xuyên. Xong khi tới và đứng (thả cần thì đứng giữa trời). Hỏng khi x, y không đổi 8 tick.
+        Status FlyTick(PlatformBody b, out int mask)
+        {
+            mask = 0;
+            bool moved = _ticks == 0 || b.X != _lastX || b.Y != _lastY;
+            if (moved)
+            {
+                _still = 0;
+                _lastX = b.X;
+                _lastY = b.Y;
+            }
+            if (_rise == PathPlannerSpec.FlyLand)
+            {
+                if (_ticks > 0 && b.State == MoveState.Stand && !moved) return Status.Done;
+                if (!moved && ++_still >= PathPlannerSpec.WalkStillTicks) return Status.Failed;
+                mask = StickSpec.Down;
+                return Status.Running;
+            }
+            float step = Math.Max(1, b.RunSpeed), ty = _row * MapSpec.ClientTile + MapSpec.ClientTile / 2;
+            int dx = Math.Abs(_target - b.X) < step ? 0 : Math.Sign(_target - b.X);
+            int dy = _rise == 0 || Math.Abs(ty - b.Y) < step ? 0 : Math.Sign(ty - b.Y);
+            if (dx == 0 && dy == 0) return b.State == MoveState.Stand && _ticks > 0 ? Status.Done : Status.Running;
+            if (!moved)
+            {
+                int limit = dx == 0 && dy > 0 ? PathPlannerSpec.WalkStillTicks + PhysicsSpec.FlyPassHoldTicks : PathPlannerSpec.WalkStillTicks;
+                if (++_still >= limit) return Status.Failed;
+            }
+            mask = PathBody.DirBit(dx) | (dy < 0 ? StickSpec.Up : dy > 0 ? StickSpec.Down : 0);
             return Status.Running;
         }
 
@@ -368,6 +416,12 @@ namespace Games.Core.Map
                 list.Add(new PathEdge { Step = step, End = end });
             }
 
+            if (from.Flying)
+            {
+                FlightsFrom(from, feed, Offer);
+                return list;
+            }
+
             for (int d = -1; d <= 1; d += 2)
             {
                 int nc = col + d;
@@ -395,6 +449,40 @@ namespace Games.Core.Map
             if (from.Is((int)Math.Floor((from.Y - PhysicsSpec.Height / 2) / MapSpec.ClientTile), bodyCol, TileSpec.Ladder)) Climb(from, feed, -1, Offer);
             if (from.Is((int)Math.Floor((from.Y + PlatformBody.Server(PhysicsSpec.BelowProbe)) / MapSpec.ClientTile), bodyCol, TileSpec.Ladder)) Climb(from, feed, 1, Offer);
             return list;
+        }
+
+        // docs/app/quest-pathfind.md#bay-khi-đeo-cánh
+        /// <summary>
+        /// Thân đeo cánh (bản làm lại, game gốc chưa đọc): không rơi, nên đi/nhảy/leo của game gốc không xuống được chỗ thấp hơn. Nút
+        /// kế là BAY sang 8 ô quanh khoá (ngang, dọc, chéo) và ĐÁP xuống nền ngay dưới, chi phí = số tick; xuống gặp nền thì giữ
+        /// xuống để xuyên như người chơi.
+        /// </summary>
+        void FlightsFrom(PlatformBody from, KeyFeed? feed, Action<PathStep, PlatformBody> offer)
+        {
+            int key = PathBody.Key(from), col = PathBody.Col(key), row = PathBody.Row(key), tile = (int)MapSpec.ClientTile;
+            int cx = PathBody.CenterX(from), bottom = PathBody.Bottom(from);
+            for (int rise = -1; rise <= 1; rise++)
+                for (int d = -1; d <= 1; d++)
+                {
+                    if (d == 0 && rise == 0) continue;
+                    int nc = col + d, nr = row + rise;
+                    if (nc < 0 || nc >= _layout.cols || nr < 0 || nr >= _layout.rows) continue;
+                    int tx = nc * tile + tile / 2;
+                    PlatformBody? end = Run(from, feed, StepRunner.Fly(d, rise, tx, nr), out int ticks);
+                    if (end == null) continue;
+                    offer(new PathStep
+                    {
+                        Action = PathAction.Fly, Dir = d, Rise = rise, TargetX = tx, TargetRow = nr, TakeoffX = cx, StartBottom = bottom,
+                        Cost = Math.Max(1, ticks),
+                    }, end);
+                }
+            PlatformBody? landed = Run(from, feed, StepRunner.Fly(0, PathPlannerSpec.FlyLand, cx, row), out int landTicks);
+            if (landed != null)
+                offer(new PathStep
+                {
+                    Action = PathAction.Fly, Rise = PathPlannerSpec.FlyLand, TargetX = cx, TargetRow = row, TakeoffX = cx, StartBottom = bottom,
+                    Cost = Math.Max(1, landTicks),
+                }, landed);
         }
 
         void JumpsFrom(PlatformBody from, KeyFeed? feed, int extra, Action<PathStep, PlatformBody> offer, int onlyDir = 0)
@@ -545,6 +633,9 @@ namespace Games.Core.Map
                 List<PathEdge> edges = node == start ? graph.Successors(b, feed) : graph.Edges(node.Key, b);
                 foreach (PathEdge e in edges)
                 {
+                    // docs/app/quest-pathfind.md#bay-khi-đeo-cánh: đeo cánh thì xét đích ngay ở thân cuối của bước (ĐÁP xuống nền trùng
+                    // khoá với chỗ lơ lửng ngay dưới mặt nền, thân giữ của khoá có thể là chỗ lơ lửng, không phải chỗ đã đáp).
+                    if (b.Flying && goal.Contains(e.End)) return Build(new Node { Key = e.Step.LandKey, Body = e.End, Parent = node, Step = e.Step }, null);
                     int key = e.Step.LandKey, ng = g + e.Step.Cost;
                     if (closed.Contains(key) || (best.TryGetValue(key, out int old) && old <= ng)) continue;
                     best[key] = ng;
@@ -562,11 +653,20 @@ namespace Games.Core.Map
             if (tail != null) steps.Add(tail);
             for (Node? n = last; n?.Step != null; n = n.Parent) steps.Add(n.Step);
             steps.Reverse();
+            return Merge(steps);
+        }
+
+        /// <summary>Gộp các bước ĐI liền nhau trên cùng một mặt nền (sql.a10 gộp mọi bước ĐI liền nhau).</summary>
+        public static List<PathStep> Merge(List<PathStep> steps)
+        {
             var merged = new List<PathStep>(steps.Count);
             foreach (PathStep s in steps)
             {
                 PathStep? prev = merged.Count > 0 ? merged[merged.Count - 1] : null;
-                if (prev != null && prev.Action == PathAction.Walk && s.Action == PathAction.Walk)
+                // Bản làm lại: chỉ gộp hai bước ĐI trên cùng một mặt nền. Gộp cả bước rơi xuống tầng dưới thì thân thật đi một mạch
+                // tới đích gộp, bỏ qua chỗ rơi/quay lại đã thử (đo 06/12: 17/90 đường mặt đất hỏng ở bước gộp).
+                if (prev != null && prev.Action == PathAction.Walk && s.Action == PathAction.Walk &&
+                    prev.StartBottom == prev.EndBottom && s.StartBottom == s.EndBottom && prev.EndBottom == s.StartBottom)
                 {
                     merged[merged.Count - 1] = new PathStep
                     {

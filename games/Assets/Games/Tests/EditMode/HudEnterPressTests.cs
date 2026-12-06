@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 namespace Games.Tests
 {
     /// <summary>Enter ở bảng chi tiết (docs/app/hud-windows.md#phím-enter-ở-bảng-chi-tiết): bấm nút đầu của hàng nút, không bấm khi không chắc
-    /// nút đang trên cùng.</summary>
+    /// nút đang trên cùng; Enter ở form và hộp thoại NPC (#phím-enter-ở-form-và-hộp-thoại-npc).</summary>
     public class HudEnterPressTests
     {
         GameObject _root;
@@ -47,6 +47,33 @@ namespace Games.Tests
             List<Image> made = HudChrome.ButtonRow(f, 300, 0, new List<(string label, Action act)> { ("Chọn", () => pressed++) });
             Assert.IsFalse(made[0].GetComponent<UiEnterPress>().TryPress(), "không có canvas / EventSystem thì không bấm");
             Assert.AreEqual(0, pressed);
+        }
+
+        // docs/app/hud-windows.md#phím-enter-ở-form-và-hộp-thoại-npc
+        [Test]
+        public void Enter_in_a_form_presses_only_a_shown_enabled_button()
+        {
+            int pressed = 0;
+            Image bg = UiKit.Image("Send", _root.transform, Color.white);
+            Button send = UiKit.Click(bg, () => pressed++);
+            Assert.IsTrue(UiKit.Submit(send), "nút hiện và bật thì bấm");
+            Assert.AreEqual(1, pressed);
+            send.interactable = false;
+            Assert.IsFalse(UiKit.Submit(send), "nút tắt thì không bấm");
+            send.interactable = true;
+            bg.gameObject.SetActive(false);
+            Assert.IsFalse(UiKit.Submit(send), "nút ẩn thì không bấm");
+            Assert.IsFalse(UiKit.Submit(null));
+            Assert.AreEqual(1, pressed);
+        }
+
+        [Test]
+        public void Npc_dialog_arrows_stop_at_both_ends()
+        {
+            Assert.AreEqual(1, NpcDialog.FocusStep(0, 3, 1));
+            Assert.AreEqual(2, NpcDialog.FocusStep(2, 3, 1), "nút cuối thì đứng yên");
+            Assert.AreEqual(0, NpcDialog.FocusStep(0, 3, -1), "nút đầu thì đứng yên");
+            Assert.AreEqual(0, NpcDialog.FocusStep(0, 0, 1), "không có nút");
         }
     }
 }

@@ -41,23 +41,24 @@ namespace Games.UI.Screens
             float fy = pad + ChatUi.LabelH + ChatUi.FieldTop;
             UiKit.Put((RectTransform)field.transform, pad, fy, labelW, ChatUi.FieldH);
             float by = fy + ChatUi.FieldH + ChatUi.ButtonTop, bx = pad + (labelW - 2 * ChatUi.ButtonW - 2 * ChatUi.ButtonGap) / 2;
-            Button(frame.transform, ChatUi.Ok, HudFrameSpec.Button.Blue, bx, by, () =>
+            Button ok = Button(frame.transform, ChatUi.Ok, HudFrameSpec.Button.Blue, bx, by, () =>
             {
                 string text = field.text;
                 UnityEngine.Object.Destroy(go);
                 if (sendEmpty || !string.IsNullOrEmpty(text)) send?.Invoke(text);
             });
             Button(frame.transform, ChatUi.Close, HudFrameSpec.Button.Gray, bx + ChatUi.ButtonW + 2 * ChatUi.ButtonGap, by, () => UnityEngine.Object.Destroy(go));
+            UiKit.EnterSubmits(field, ok);
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(field.gameObject);
             field.ActivateInputField();
             return go;
         }
 
-        static void Button(Transform parent, string label, string key, float x, float y, Action click)
+        static Button Button(Transform parent, string label, string key, float x, float y, Action click)
         {
             Image bg = UiKit.Nine(parent, label, key, HudFrameSpec.Button.Slice, x, y, ChatUi.ButtonW, ChatUi.ButtonH);
             UiKit.Txt(bg.transform, "Label", label, TextStyle.Heading(HudFrameSpec.Button.FontSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, ChatUi.ButtonW, ChatUi.ButtonH);
-            UiKit.Click(bg, click);
+            return UiKit.Click(bg, click);
         }
     }
 }

@@ -500,6 +500,52 @@ namespace Games.Tests
             Assert.IsTrue(walk.All(s => s.Action == PathAction.Walk) ? walk.Count == 1 : walk.Count >= 1, string.Join(", ", walk));
         }
 
+        // docs/app/quest-pathfind.md#bay-khi-đeo-cánh
+        [Test]
+        public void Winged_hero_finds_and_flies_a_route_down_to_a_goal_on_the_floor()
+        {
+            const int rows = 8, cols = 30;
+            byte[] types = new byte[rows * cols];
+            for (int i = 0; i < types.Length; i++) types[i] = 15;
+            for (int c = 0; c < cols; c++) types[6 * cols + c] = 27;
+            var layout = new MapLayout { tileset = 1, rows = rows, cols = cols, tiles = new byte[rows * cols], types = types, extra = new byte[rows * cols] };
+            PlatformBody b = PlatformBody.Spawn(layout, 200, 2 * MapSpec.ClientTile, MoveState.Stand);
+            b.Flying = true;
+            var feed = new KeyFeed { Down = code => { b.KeyDown(code); return false; }, Up = b.KeyUp };
+            b.KeyTableCleared = feed.Clear;
+            for (int i = 0; i < 5; i++) b.Step();
+            var goal = new PathGoal(900, 6 * (int)MapSpec.ClientTile, 30, 10);
+            List<PathStep> path = PathPlanner.Find(new PathGraphs(), b, feed, goal);
+            Assert.IsNotNull(path, "trước 06/12: thân đeo cánh không có bước nào xuống được");
+            Assert.IsTrue(path.Any(s => s.Action == PathAction.Fly));
+            var follow = new PathFollower(path);
+            for (int t = 0; t < 2000; t++)
+            {
+                PathFollower.Status st = follow.Tick(b, out int mask);
+                Assert.AreNotEqual(PathFollower.Status.Failed, st, follow.Failure);
+                if (st == PathFollower.Status.Finished) break;
+                feed.Stick(mask);
+                b.Step();
+            }
+            feed.Stick(0);
+            b.Step();
+            Assert.IsTrue(goal.Contains(b), $"tới đích: {b.X},{b.Y}");
+        }
+
+        [Test]
+        public void Walks_merge_only_on_one_floor()
+        {
+            var right = new PathStep { Action = PathAction.Walk, Dir = 1, TakeoffX = 0, TargetX = 48, StartBottom = 96, EndBottom = 96, EndX = 48 };
+            var drop = new PathStep { Action = PathAction.Walk, Dir = 1, TakeoffX = 48, TargetX = 96, StartBottom = 96, EndBottom = 144, EndX = 96 };
+            var back = new PathStep { Action = PathAction.Walk, Dir = -1, TakeoffX = 96, TargetX = 48, StartBottom = 144, EndBottom = 144, EndX = 48 };
+            Assert.AreEqual(3, PathPlanner.Merge(new List<PathStep> { right, drop, back }).Count, "rơi xuống tầng dưới thì không gộp qua chỗ rơi");
+            var more = new PathStep { Action = PathAction.Walk, Dir = 1, TakeoffX = 48, TargetX = 96, StartBottom = 96, EndBottom = 96, EndX = 96 };
+            var turn = new PathStep { Action = PathAction.Walk, Dir = -1, TakeoffX = 96, TargetX = 72, StartBottom = 96, EndBottom = 96, EndX = 72 };
+            List<PathStep> flat = PathPlanner.Merge(new List<PathStep> { right, more, turn });
+            Assert.AreEqual(1, flat.Count, "cùng mặt nền (kể cả quay lại) thì gộp như sql.a10");
+            Assert.AreEqual(72, flat[0].TargetX);
+        }
+
         [Test]
         public void Step_runner_fail_rules()
         {

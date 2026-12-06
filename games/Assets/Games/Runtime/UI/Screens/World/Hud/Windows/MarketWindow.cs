@@ -205,11 +205,13 @@ namespace Games.UI.Screens
             query.onValueChanged.AddListener(t => s.Market.Draft = t ?? ""); // chỉ Tìm, nút xếp mới áp từ khoá: trang, mục, Làm mới giữ lọc đã áp
             void Go() => MarketAct(Hud.Market.Page(s, s.Market.CategoryIndex, 1));
             Rect b = _marketGeo.SearchFind;
-            SkinBtn(page, MailMarketText.SearchButton, HudFrameSpec.Button.Blue, b.x, b.y, b.width, b.height, () =>
+            Button find = SkinBtn(page, MailMarketText.SearchButton, HudFrameSpec.Button.Blue, b.x, b.y, b.width, b.height, () =>
             {
                 s.Market.Query = s.Market.Draft = query.text ?? "";
                 Go();
-            }, MarketSpec.Search.ButtonSize).gameObject.name = "SearchFind";
+            }, MarketSpec.Search.ButtonSize);
+            find.gameObject.name = "SearchFind";
+            UiKit.EnterSubmits(query, find);
             Rect o = _marketGeo.SearchSort;
             int sort = Mathf.Clamp(s.Market.Sort, 0, MailMarketText.SortLabels.Count - 1);
             SkinBtn(page, MailMarketText.SortLabels[sort], sort == 0 ? HudFrameSpec.Button.Gray : HudFrameSpec.Button.Yellow, o.x, o.y, o.width, o.height, () =>
@@ -363,13 +365,15 @@ namespace Games.UI.Screens
                 UiKit.Txt(c, "Note", s.Market.SellNote, TextStyle.Body(SellSpec.NoteSize, UiColor.Of(SellSpec.NoteInk), TextAnchor.MiddleLeft).Wrapped(), 0, y6, SellSpec.ContentW, noteH);
 
             float bx = (SellSpec.ContentW - SellSpec.ButtonW * 2 - SellSpec.ButtonGap) / 2;
-            SkinBtn(c, SellSpec.Sell, HudFrameSpec.Button.Yellow, bx, y7, SellSpec.ButtonW, SellSpec.ButtonH, () =>
+            Button sell = SkinBtn(c, SellSpec.Sell, HudFrameSpec.Button.Yellow, bx, y7, SellSpec.ButtonW, SellSpec.ButtonH, () =>
             {
                 if (!long.TryParse(price.text, out long value) || value < 1) return;
                 string msg = Hud.Market.Sell(s, slot, quantity, value);
                 CloseDialog();
                 MarketAct(msg);
             }, SellSpec.ButtonSize);
+            UiKit.EnterSubmits(count, sell);
+            UiKit.EnterSubmits(price, sell);
             SkinBtn(c, SellSpec.Cancel, HudFrameSpec.Button.Gray, bx + SellSpec.ButtonW + SellSpec.ButtonGap, y7, SellSpec.ButtonW, SellSpec.ButtonH, CloseDialog,
                 SellSpec.ButtonSize);
         }

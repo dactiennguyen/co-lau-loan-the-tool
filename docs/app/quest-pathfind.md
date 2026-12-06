@@ -388,13 +388,54 @@ Làm lại 05/12 theo bốn báo cáo REA `captures/evidence-questpath-0512/{alg
   có thể giật một khung. Như game gốc, không chia tick lại; các lần sau trên cùng bản đồ dưới 1 ms vì nút kế đã thử được giữ
   (`PathGraphs`). Ba lần chạy 05/12 cho các khoảng trên.
 
-- **Tự đánh**: `AutoSeek` vẫn dùng bộ tìm cũ (A* theo số tick, chia tick 4 ms), chuyển nguyên sang `AutoSeekSearch.cs`; hành vi không
-  đổi.
+- **Tự đánh**: `AutoSeek` vẫn dùng bộ tìm cũ (A* theo số tick, chia tick 4 ms), chuyển nguyên sang `AutoSeekSearch.cs`; từ 06/12
+  bộ tìm cũ hỏng một lần, hay đeo cánh mà không bay thẳng được, thì dùng bộ tìm này ([auto-fight-original](auto-fight-original.md#đeo-cánh)).
 - **Test**: `Tests/EditMode/QuestPathTests.cs` (số mẫu từ báo cáo: 36 ca BFS trên đồ thị MT1 thật, nút kế tại (78, 480) so đúng tập
   `succ_78_480.out`, chi phí ĐI, giới hạn với ĐI thẳng gần đích, luật hỏng bộ chạy, chạm đất sai, hộp NPC/quái/cổng, quái gần nhất,
   đi tới Hương Lão trong ngân sách server, chọn quái, không có quái/boss, loại 4, các lời nhắn lúc bắt đầu, chạm cần, bước đổi, thứ tự
   tick, vào trận, bản đồ lạ, server kéo về, qua cổng, bản đồ sai, bị từ chối, 375 tick, đẩy và w = 51, NPC không tới được xong trong một
   tick); `NetVectorTests` (QuestMaps, MapGraph); server `quests.rs`, `map/tests.rs`, `tests/tcp.rs`, vector `protocol.txt`.
+
+<a id="bay-khi-đeo-cánh"></a>
+### Bay khi đeo cánh và gộp bước ĐI (bản làm lại 06/12)
+
+Người dùng báo 06/12 "đeo cánh không tìm tự động được", rồi "check lại hết logic phần auto tìm đường". Người dùng chọn tự làm, không
+REA game gốc: nút kế BAY của `sql.b12` vẫn chưa đọc.
+
+**Lỗi.** Thân đeo cánh không rơi (`PlatformBody.Fly`: thả cần là đứng giữa trời). ĐI, NHẢY, LEO của game gốc chỉ đưa thân sang ngang
+hay lên, không xuống được. Tìm đường nhiệm vụ đeo cánh chỉ tìm ra 13/90 đường.
+
+**Cách làm.** Đeo cánh thì nút kế chỉ gồm các bước sau (`PathGraph.FlightsFrom`, `StepRunner.Fly`, `PathAction.Fly`):
+
+- **BAY sang 8 ô quanh khoá**, chi phí = số tick:
+  - Bước ngang giữ trái/phải tới khi giữa thân cách giữa cột đích dưới một bước chạy (13 px). Độ cao không đổi; trên nền thì đi sát đất.
+  - Bước có lên/xuống cũng đưa chân về giữa hàng đích (lệch dưới 13 px, nên luôn ở đúng hàng). Nhờ vậy thân thật dừng cùng chỗ với
+    thân đã thử.
+  - Xuống gặp nền thì giữ xuống để xuyên như người chơi (`PhysicsSpec.FlyPassHoldTicks`).
+- **ĐÁP**: giữ xuống tới khi đứng trên nền, không xuyên.
+
+Ngoài ra:
+
+- **Khoá:** đeo cánh lấy đáy như đi bộ (game gốc: đáy − 1). Nhờ vậy đậu trên nền khác với lơ lửng ngay trên nền.
+- **Xét đích ở mỗi bước vừa thử:** chỗ đã đáp trùng khoá với chỗ lơ lửng ngay dưới mặt nền, và thân giữ của khoá có thể là chỗ lơ lửng.
+- **Gộp bước ĐI:** chỉ gộp các bước ĐI liền nhau trên cùng một mặt nền (game gốc gộp mọi bước ĐI liền nhau). Gộp qua chỗ rơi xuống
+  tầng dưới thì thân thật đi một mạch tới đích gộp, bỏ qua chỗ rơi đã thử, rồi chạm đất sai.
+
+**Đo 06/12** (6 bản đồ M1, M2, M3, M5, M8, M9; mỗi bản đồ 15 cặp điểm đứng ngẫu nhiên; một cặp = tìm rồi đi theo trên thân thật, thử lại
+tối đa 4 lần như `q > 3`):
+
+| | Tìm ra | Tới đích |
+|---|---|---|
+| Không cánh, trước sửa | 90/90 | 73/90 (một lần thử) |
+| Không cánh, sau sửa | 90/90 | 89/90 |
+| Đeo cánh, trước sửa | 13/90 | 13/90 |
+| Đeo cánh, sau sửa | 79/90 | 78/90 |
+
+**Thời gian.** Lần tìm đầu đeo cánh tốn tới khoảng 120 ms trên Mac (đồ thị ô trời lớn hơn).
+
+**Còn hụt.** Đeo cánh còn hụt khoảng 12% ca đo, vì hộp đích trong ca đo chặt (±10 px theo chiều dọc; hộp NPC ±34, hộp quái ±24) và
+đích nằm trên dốc (bay xuống không đáp lên dốc). Test: `QuestPathTests.Winged_hero_finds_and_flies_a_route_down_to_a_goal_on_the_floor`,
+`Walks_merge_only_on_one_floor`.
 
 <a id="còn-mở"></a>
 
@@ -414,7 +455,7 @@ Phần cần máy thật đã chép sang [measure-todo](measure-todo.md): NV14, 
 8. **Mũi tên nhiệm vụ** ([mục trên](#mũi-tên-nhiệm-vụ)): thứ tự vẽ so với bóng chat/số nổi, biển `sqfu` trong `sqjl.f`, giá trị
    chạy thật (Frida) của `sqfr.a`, `sqkv.d()`, toạ độ `sqno.c/d` chưa đo. `marrow` (`sqh.i`) không thấy hàm nào đọc.
 9. **Chọn của bản làm lại 05/12** ([Bản làm lại](#bộ-tìm-đường-của-remake)), giữ cách gần nhất đã chứng tới khi đọc được:
-   - LEO tốn số tick + 10 như NHẢY; chưa có nút kế BAY (đeo cánh thì vẫn tìm như không cánh).
+   - LEO tốn số tick + 10 như NHẢY; BAY là của bản làm lại ([Bay khi đeo cánh](#bay-khi-đeo-cánh)), nút kế BAY của game gốc chưa đọc.
    - Chỗ nhún sau đoạn chạy lấy đà: nhảy phải chạy về trái ô + 12, nhảy trái về trái ô + 35, và phải còn cùng khoá; chỉ khớp một điểm
      đo (giữa 90 → 51, chi phí 40).
    - Nút đầu dùng chính thân nhân vật (cờ hướng, phím đang giữ); game có lấy thân đã giữ của khoá đó không thì chưa rõ.

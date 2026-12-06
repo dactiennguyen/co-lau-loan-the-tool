@@ -28,7 +28,8 @@ Bộ hiện có là **Nhiệm vụ tân thủ (1)**, **nhiệm vụ chính 2–6
     Lính Tân Trạch ×3 và Đội Trưởng Hà Bá, hạ boss Lôi Tướng, gặp Thống Lĩnh Thiết Phong), 56 "Lòng Dân Lam Lĩnh", 57 "Thú
     Dữ Núi An Viễn", 58 "Người Đứng Đầu Lam Lĩnh" (dẫn vào 59 "Sau nhiều ngày quan sát, Nguyễn Bá Dực…").
   - Tên quái trong bước khác tên trên bản đồ: `QUEST_MOB` ("Lão Thỏ Tinh" của 61 là Thỏ Tím [Đo: tham số = loại − 1];
-    "Mầm Xanh" của 52 là Mầm Yêu [Đoán]).
+    "Mầm Xanh" của 52 là Mầm Yêu [Đoán]). Từ 06/12 (chủ game) chữ bước cũng đổi theo: "Tiêu diệt Thỏ Tím", "Tiêu diệt Mầm Yêu"
+    (game gốc vẫn ghi tên cũ, server đếm theo mã quái nên giết vẫn được tính).
 - NPC tỷ thí chưa đánh (Lính Nguyệt Đàm, Phó tướng Trác Nham, Tướng Quân Nguyệt Đàm) có cấp, hệ đoán
   trong `GUESS`. Mã quái đã có trong `world.toml` được giữ khi nhiệm vụ mới cho mã thật của game. Bước 1 "Đạt cấp độ N" chưa thấy của 23 nhiệm vụ
   lấy cấp nội suy giữa các nhiệm vụ đã biết cấp (sau nhiệm vụ 38 thì ngoại suy) [Suy luận]; kiểm lại được với nhiệm vụ

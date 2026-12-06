@@ -243,6 +243,7 @@ namespace Games.UI.Screens
                 () => gift.Submit(input.text, code => Hud.GiftHandler != null ? Hud.GiftHandler(code) : GiftCodeSpec.NotConnected));
             GiftCodeView view = input.gameObject.AddComponent<GiftCodeView>();
             (view.box, view.input, view.mail, view.message, view.confirm) = (gift, input, mail, message, confirm);
+            UiKit.EnterSubmits(input, confirm);
             view.Sync();
 
             PortraitPlate(c, "ListHeader", L.T("welfare.giftcode.list"), false, mid - PageGift.PlateW / 2, PageGift.ListTop + PageGift.PlateDy, PageGift.PlateW);

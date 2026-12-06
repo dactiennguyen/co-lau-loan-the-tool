@@ -3727,6 +3727,29 @@ hp = 3710
 attack = 626
 defense = 67
 
+# Bản riêng của M7 Nguyệt Đàm (06/12, theo yêu cầu chủ game: map cấp 100 không để quái cấp 70). Game gốc dùng Dơi Tím 71
+# và Quái Điểu 80 ở M7; bản làm lại nâng cấp như M9: chỉ số = công thức theo cấp của tools/world-from-data.py nhân tỉ lệ đo
+# của chính con gốc. Dải quái M7 thành 95–120. M6, M11, M13 và nhiệm vụ 29, 32, 33 vẫn dùng mã 220, 228.
+[[mob]]
+id = 311
+name = "Dơi Tím"
+level = 100
+element = 2
+sprite = 100230
+hp = 2329
+attack = 365
+defense = 74
+
+[[mob]]
+id = 312
+name = "Quái Điểu"
+level = 98
+element = 2
+sprite = 100310
+hp = 2201
+attack = 310
+defense = 66
+
 # đo 3849 trận; mã của project; hình đo 4312 trận
 [[mob]]
 id = 220
@@ -8196,7 +8219,7 @@ respawn_secs = 60
 # Dơi Tím, ô (4, 12)
 [[spawn]]
 id = 412
-mob = 220
+mob = 311
 map = 7
 x = 128
 y = 416
@@ -8205,7 +8228,7 @@ respawn_secs = 15
 # Dơi Tím, ô (7, 22)
 [[spawn]]
 id = 413
-mob = 220
+mob = 311
 map = 7
 x = 224
 y = 736
@@ -8214,7 +8237,7 @@ respawn_secs = 15
 # Dơi Tím, ô (7, 3)
 [[spawn]]
 id = 414
-mob = 220
+mob = 311
 map = 7
 x = 224
 y = 128
@@ -8223,7 +8246,7 @@ respawn_secs = 15
 # Dơi Tím, ô (8, 13)
 [[spawn]]
 id = 415
-mob = 220
+mob = 311
 map = 7
 x = 256
 y = 448
@@ -8232,7 +8255,7 @@ respawn_secs = 15
 # Quái Điểu, ô (13, 22)
 [[spawn]]
 id = 416
-mob = 228
+mob = 312
 map = 7
 x = 416
 y = 736
@@ -8241,7 +8264,7 @@ respawn_secs = 15
 # Quái Điểu, ô (14, 6)
 [[spawn]]
 id = 417
-mob = 228
+mob = 312
 map = 7
 x = 448
 y = 224
@@ -8250,7 +8273,7 @@ respawn_secs = 15
 # Quái Điểu, ô (15, 19)
 [[spawn]]
 id = 418
-mob = 228
+mob = 312
 map = 7
 x = 480
 y = 640
@@ -8259,7 +8282,7 @@ respawn_secs = 15
 # Quái Điểu, ô (16, 11)
 [[spawn]]
 id = 419
-mob = 228
+mob = 312
 map = 7
 x = 512
 y = 384
@@ -8268,7 +8291,7 @@ respawn_secs = 15
 # Quái Điểu, ô (18, 2)
 [[spawn]]
 id = 420
-mob = 228
+mob = 312
 map = 7
 x = 576
 y = 96
@@ -11668,8 +11691,8 @@ giver = 162
 requires = { quest = 45 }
 steps = [
   { kind = "reach", map = 7, text = "Đến vùng đất Nguyệt Đàm", say = "Bạn đã tới Nguyệt Đàm" },
-  { kind = "kill", mob = 220, count = 20, text = "Tiêu diệt Dơi Tím" },
-  { kind = "kill", mob = 228, count = 15, text = "Tiêu diệt Quái Điểu" },
+  { kind = "kill", mob = 311, count = 20, text = "Tiêu diệt Dơi Tím" },
+  { kind = "kill", mob = 312, count = 15, text = "Tiêu diệt Quái Điểu" },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
 ]
 reward = { exp = 7050, xu = 3430 }
@@ -11751,7 +11774,7 @@ giver = 162
 requires = { quest = 51 }
 steps = [
   { kind = "level", level = 115, text = "Đạt cấp độ 115" },
-  { kind = "kill", mob = 253, count = 20, text = "Tiêu diệt Mầm Xanh" },
+  { kind = "kill", mob = 253, count = 20, text = "Tiêu diệt Mầm Yêu" },
   { kind = "kill", mob = 256, count = 20, text = "Tiêu diệt Tiểu Mã Diện" },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn" },
 ]
@@ -11890,7 +11913,7 @@ giver = 162
 requires = { quest = 60 }
 steps = [
   { kind = "level", level = 133, text = "Đạt cấp độ 133" },
-  { kind = "kill", mob = 277, count = 20, text = "Tiêu diệt Lão Thỏ Tinh" },
+  { kind = "kill", mob = 277, count = 20, text = "Tiêu diệt Thỏ Tím" },
   { kind = "kill", mob = 278, count = 20, text = "Tiêu diệt Tê Giác Tinh" },
   { kind = "talk", npc = 162, text = "Báo cáo với Tướng Quân Lê Viễn", say = "Tuyến phòng thủ ngoài cùng đã sụp đổ.\nQuân địch bắt đầu rút về nội thành." },
 ]

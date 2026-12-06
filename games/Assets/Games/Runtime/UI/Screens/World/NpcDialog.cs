@@ -18,6 +18,9 @@ namespace Games.UI.Screens
         readonly float _unit;
         RectTransform _content;
         Func<byte, bool> _choose;
+        // docs/app/hud-windows.md#phím-enter-ở-form-và-hộp-thoại-npc: nút đang vẽ (để chọn bằng phím) và nút đang chọn.
+        readonly List<(Button button, Image face, Sprite up, Sprite down)> _options = new List<(Button, Image, Sprite, Sprite)>();
+        int _focus, _shownFrame = -1;
 
         public NpcDialog(RectTransform parent, MapEntityArt art, float unit)
         {
@@ -32,6 +35,7 @@ namespace Games.UI.Screens
             Image catcher = UiKit.Image("Catcher", _root, new Color(0, 0, 0, 0));
             UiKit.Stretch(catcher.rectTransform);
             catcher.gameObject.AddComponent<Button>().onClick.AddListener(Close);
+            _root.gameObject.AddComponent<NpcDialogKeys>().Dialog = this;
             _root.gameObject.SetActive(false);
         }
 
@@ -87,6 +91,9 @@ namespace Games.UI.Screens
             _root.SetAsLastSibling();
             _root.gameObject.SetActive(true);
             _content = UiKit.Stretch(UiKit.Node("Content", _root));
+            _options.Clear();
+            _focus = 0;
+            _shownFrame = Time.frameCount;
 
             string[] lines = (npc.text ?? "").Replace("\r", "").Split('\n');
             // Màn dọc: hộp (8, sqg.b() + 114, W − 16), lời ngắt dòng ở W − 56, hàng nút ở sqg.b() (NpcDialogSpec.Vertical*).
@@ -246,6 +253,46 @@ namespace Games.UI.Screens
             }
             byte id = row.Id;
             b.onClick.AddListener(() => Pick(id));
+            _options.Add((b, outer, outer.sprite, pressed));
+        }
+
+        /// <summary>Nút đang chọn bằng phím (mặc định nút đầu).</summary>
+        internal int Focus => _focus;
+
+        /// <summary>
+        /// Phím của hộp thoại (gọi trong LateUpdate, sau khi màn bản đồ đã đọc phím trong khung này, nên Enter chọn dòng không thành
+        /// Enter chém/nói chuyện lại): mũi tên trái/phải đổi nút đang chọn (vẽ như nút đang bấm), Enter (hay Enter bàn phím số) chọn
+        /// nút đó như chạm chuột. Bỏ qua khung vừa hiện hộp (chính lần Enter nói chuyện với NPC), khi đang gõ ô chữ hay có hộp
+        /// hỏi/thông báo/chờ đè lên. Quy ước bản làm lại 06/12.
+        /// </summary>
+        internal void Keys()
+        {
+            if (!Open || _options.Count == 0 || Time.frameCount == _shownFrame) return;
+            if (Games.Controls.GameInput.TextSelected || UiKit.ModalOpen(_root)) return;
+            if (Input.GetKeyDown(GameInputSpec.NpcPrev)) SetFocus(FocusStep(_focus, _options.Count, -1));
+            else if (Input.GetKeyDown(GameInputSpec.NpcNext)) SetFocus(FocusStep(_focus, _options.Count, 1));
+            else if (UiKit.EnterKeyDown) UiKit.Submit(_options[Mathf.Clamp(_focus, 0, _options.Count - 1)].button);
+        }
+
+        /// <summary>Nút kế bên theo hướng <paramref name="dir"/> (−1 trái, 1 phải), dừng ở hai đầu hàng.</summary>
+        internal static int FocusStep(int focus, int count, int dir) => count <= 0 ? 0 : Mathf.Clamp(focus + dir, 0, count - 1);
+
+        void SetFocus(int focus)
+        {
+            _focus = focus;
+            for (int i = 0; i < _options.Count; i++)
+            {
+                (Button _, Image face, Sprite up, Sprite down) = _options[i];
+                if (face != null) face.sprite = i == focus && down != null ? down : up;
+            }
+            // Hàng dài hơn màn (ScrollRect): cuộn cho nút đang chọn vào giữa khung.
+            RectTransform rt = (RectTransform)_options[focus].button.transform;
+            ScrollRect scroll = rt.GetComponentInParent<ScrollRect>();
+            if (scroll == null || scroll.content == null || scroll.viewport == null) return;
+            float spare = scroll.content.rect.width - scroll.viewport.rect.width;
+            if (spare <= 0) return;
+            float centre = rt.anchoredPosition.x + rt.rect.width / 2;
+            scroll.horizontalNormalizedPosition = Mathf.Clamp01((centre - scroll.viewport.rect.width / 2) / spare);
         }
 
         Image Patch(string name, Transform parent, Texture2D texture, int inset)
@@ -279,5 +326,13 @@ namespace Games.UI.Screens
             rt.anchoredPosition = new Vector2(x, y) * _unit;
             rt.sizeDelta = size * _unit;
         }
+    }
+
+    /// <summary>Gọi phím của <see cref="NpcDialog"/> sau Update của màn bản đồ (docs/app/hud-windows.md#phím-enter-ở-form-và-hộp-thoại-npc).</summary>
+    sealed class NpcDialogKeys : MonoBehaviour
+    {
+        internal NpcDialog Dialog;
+
+        void LateUpdate() => Dialog?.Keys();
     }
 }

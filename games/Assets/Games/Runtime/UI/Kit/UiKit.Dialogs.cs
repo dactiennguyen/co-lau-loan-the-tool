@@ -16,6 +16,33 @@ namespace Games.UI
 
         public static bool ModalOpen(Transform any) => Overlay(any).GetComponentInChildren<UiModal>() != null;
 
+        // docs/app/hud-windows.md#phím-enter-ở-form-và-hộp-thoại-npc
+        /// <summary>
+        /// Enter (hay Enter bàn phím số) khi đang gõ ô chữ một dòng thì bấm <paramref name="submit"/> như chạm chuột (form gửi). Ô nhiều
+        /// dòng (thân thư) Enter vẫn là xuống dòng nên không gắn. <paramref name="keepTyping"/>: bấm xong chọn lại ô để gõ tiếp (ô chat).
+        /// Gắn sau các lắng nghe <c>onEndEdit</c> khác của ô (chốt số lượng) để nút đọc giá trị đã chốt. Quy ước bản làm lại 06/12.
+        /// </summary>
+        public static void EnterSubmits(InputField field, Button submit, bool keepTyping = false)
+        {
+            if (field == null || submit == null || field.multiLine) return;
+            field.onEndEdit.AddListener(_ =>
+            {
+                if (!EnterKeyDown || !Submit(submit) || !keepTyping || !field.isActiveAndEnabled) return;
+                UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(field.gameObject);
+                field.ActivateInputField();
+            });
+        }
+
+        internal static bool EnterKeyDown => UnityEngine.Input.GetKeyDown(DialogSpec.Ask.Enter) || UnityEngine.Input.GetKeyDown(DialogSpec.Ask.PadEnter);
+
+        /// <summary>Bấm nút như chạm chuột nếu nút còn hiện và bật; trả true khi đã bấm.</summary>
+        internal static bool Submit(Button button)
+        {
+            if (button == null || !button.IsActive() || !button.IsInteractable()) return false;
+            button.onClick.Invoke();
+            return true;
+        }
+
         // docs/app/hud-windows.md#hộp-thông-báo-comgesqg
         /// <param name="button">Nhãn nút; null là <see cref="DialogSpec.Notice.Close"/>.</param>
         public static GameObject Notice(Transform parent, string body, string button = null, Action onClose = null)
@@ -282,9 +309,14 @@ namespace Games.UI
     public sealed class UiNoticeKeys : MonoBehaviour
     {
         internal Action Close;
+        int _born = -1;
+
+        void Awake() => _born = Time.frameCount;
 
         void Update()
         {
+            // Hộp vừa mở bởi chính lần Enter này (Enter ở form gửi, server trả lời ngay) thì chưa nhận Enter.
+            if (Time.frameCount == _born) return;
             if (Input.GetKeyDown(DialogSpec.Ask.Enter) || Input.GetKeyDown(DialogSpec.Ask.PadEnter)) Close?.Invoke();
         }
     }
@@ -300,8 +332,13 @@ namespace Games.UI
         readonly System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult> _hits =
             new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
 
+        int _born = -1;
+
+        void Awake() => _born = Time.frameCount;
+
         void Update()
         {
+            if (Time.frameCount == _born) return; // bảng vừa mở bởi chính lần Enter này
             if (!Input.GetKeyDown(DialogSpec.Ask.Enter) && !Input.GetKeyDown(DialogSpec.Ask.PadEnter)) return;
             if (Games.Controls.GameInput.TextSelected) return;
             TryPress();
@@ -311,9 +348,7 @@ namespace Games.UI
         internal bool TryPress()
         {
             Button button = GetComponent<Button>();
-            if (button == null || !button.IsActive() || !button.IsInteractable() || !OnTop()) return false;
-            button.onClick.Invoke();
-            return true;
+            return button != null && button.IsActive() && button.IsInteractable() && OnTop() && UiKit.Submit(button);
         }
 
         bool OnTop()
@@ -457,8 +492,14 @@ namespace Games.UI
 
         internal void Confirm() => Choose?.Invoke(OnYes);
 
+        int _born = -1;
+
+        void Awake() => _born = Time.frameCount;
+
         void Update()
         {
+            // Hộp hỏi vừa mở bởi chính lần Enter này (Enter ở ô Người nhận bấm Gửi thư rồi hỏi lại) thì lần Enter đó không trả lời luôn.
+            if (Time.frameCount == _born) return;
             if (Input.GetKeyDown(DialogSpec.Ask.FocusYes)) Focus(true);
             else if (Input.GetKeyDown(DialogSpec.Ask.FocusNo)) Focus(false);
             else if (Input.GetKeyDown(DialogSpec.Ask.Enter) || Input.GetKeyDown(DialogSpec.Ask.PadEnter)) Confirm();

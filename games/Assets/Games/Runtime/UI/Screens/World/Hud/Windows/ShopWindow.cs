@@ -244,7 +244,7 @@ namespace Games.UI.Screens
             UiKit.Click(plus, () => Set((ShopRules.ParseQuantity(field.text, int.MaxValue) ?? 0) + 1));
 
             float by = totalY + AskSpec.TotalH + AskSpec.ButtonTop, bw = AskSpec.ButtonW * 2 + AskSpec.ButtonPad * 2, bx = inL + (cw - bw) / 2;
-            SkinBtn(f, ShopSpec.Buy, HudFrameSpec.Button.Blue, bx, by, AskSpec.ButtonW, AskSpec.ButtonH, () =>
+            Button buy = SkinBtn(f, ShopSpec.Buy, HudFrameSpec.Button.Blue, bx, by, AskSpec.ButtonW, AskSpec.ButtonH, () =>
             {
                 int? q = ShopRules.ParseQuantity(field.text, max);
                 if (q == null)
@@ -255,6 +255,7 @@ namespace Games.UI.Screens
                 CloseAsk();
                 ShopSend(tab, row, q.Value);
             }, AskSpec.ButtonSize);
+            UiKit.EnterSubmits(field, buy);
             SkinBtn(f, ShopSpec.Cancel, HudFrameSpec.Button.Gray, bx + AskSpec.ButtonW + AskSpec.ButtonPad * 2, by, AskSpec.ButtonW, AskSpec.ButtonH, CloseAsk, AskSpec.ButtonSize);
         }
 

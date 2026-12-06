@@ -49,7 +49,7 @@ namespace Games.UI.Screens
             if (input.placeholder is Text phText) { phText.color = HudColorSpec.Gdx.DarkGray; phText.fontSize = Mathf.RoundToInt(ChatSpec.FontSize * HudStageSpec.Scale); }
             input.textComponent.fontSize = Mathf.RoundToInt(ChatSpec.FontSize * HudStageSpec.Scale);
             int shown = channel;
-            Btn(f, L.T("chat.window.send"), true, g.Send, () => Send());
+            UiKit.EnterSubmits(input, Btn(f, L.T("chat.window.send"), true, g.Send, () => Send()), keepTyping: true);
 
             _refill = () => Fill(shown, true);
 

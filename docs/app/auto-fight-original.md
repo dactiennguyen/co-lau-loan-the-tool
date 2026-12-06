@@ -341,6 +341,20 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   - Đo 05/12 trên M1–M10 (8 quái tự đi, 4000 tick mỗi bản đồ, `MobSpeedScale` 0,75): trước sửa tới 515 con, bỏ 18, đứng yên 20% số tick
     đi tìm; sau sửa tới 702 con, bỏ 0, đứng yên 13%. Phần đứng yên còn lại là tick đầu khi bắt đầu chạy và lúc bám thang (vật lý
     `PlatformBody`).
+<a id="đeo-cánh"></a>
+- **Đeo cánh** (sửa 06/12, người dùng báo "đeo cánh ko tìm tự động được"). Thân đeo cánh không rơi, nên đi thẳng (`ChaseStep`) và bộ tìm
+  cũ không đưa xuống được: trước sửa chỉ tới 43/90 con, đa số đứng im giữa trời rồi bỏ quái.
+  - Giờ thử trên bản sao **bay thẳng** về quái (`FlyChaseStep`). Trục ngang giữ tới khi hộp chém chồng hộp quái theo chiều ngang, trục
+    dọc tới khi chồng theo chiều dọc. Chỉ giữ xuống trên nền thì xuyên nền như người chơi.
+  - Tới tầm thì giữ bit của tick đầu, mỗi tick thử lại, quái đi đâu theo đó.
+  - Không bay thẳng được (tường chặn) thì theo đường BAY của `PathPlanner`
+    ([quest-pathfind](quest-pathfind.md#bay-khi-đeo-cánh)) tới hộp quái như tìm đường nhiệm vụ.
+  - Không cánh mà bộ tìm cũ hỏng một lần thì cũng chuyển sang `PathPlanner` (`AutoSeek.PlannedTick`).
+  - Đo 06/12 (6 bản đồ × 15 cặp điểm ngẫu nhiên):
+    - Đeo cánh: 43/90 → 90/90.
+    - Không cánh: 83 → 85/90. Phần bỏ còn lại là quái ở tận đầu kia bản đồ, quá 30 s.
+  - Thời gian: tick nặng nhất khi đeo cánh phải tìm đường là ~110 ms trên Mac (lần tìm đầu trên bản đồ). Bay thẳng thì dưới 1 ms.
+  - Test: `AutoFarmTests.Winged_seek_flies_down_to_a_mob_on_the_floor`, `Winged_fly_mask_stops_holding_an_axis_once_the_swing_box_covers_it`.
 - **Thách đấu không thành trận** (hộp VS huỷ: server từ chối, hết giờ chờ): bỏ con đó 10 s, về tìm quái; 3 lần liền (vào được một trận
   thì đếm lại) thì dừng với "Không vào được trận, đã dừng tự động" (chuỗi có trong tick, điều kiện chưa đọc).
 - **Chém trượt** (nhát chém hết mà không trúng con nào, quái vừa đi khỏi tầm; 04/12): về tìm quái, **không** tính là thách đấu hỏng

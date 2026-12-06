@@ -2141,7 +2141,41 @@ Bảng chi tiết nổi dựng bằng `HudChrome.ButtonRow` (Chi tiết món, Ch
   khác đè lên thì Enter là của hộp trên cùng (`UiAskKeys`, `UiNoticeKeys`).
 - Đang chọn ô chữ (`GameInput.TextSelected`) thì Enter là của ô chữ.
 - Ngoài bản đồ, Enter chém chỉ khi không mở cửa sổ HUD nào (`WorldScreen.LatchInput`, `busy`), nên mở bảng chi tiết thì không chém.
-- Code: `UiEnterPress` (`UiKit.Dialogs.cs`), test `HudEnterPressTests`. Cửa sổ HUD khác (Túi, Chợ trời, Thợ rèn, Thư…) chưa nhận Enter.
+- Code: `UiEnterPress` (`UiKit.Dialogs.cs`), test `HudEnterPressTests`. Cửa sổ HUD khác (Túi, Chợ trời, Thợ rèn, Thư…) chưa nhận Enter
+  khi không gõ ô chữ nào (form có ô chữ: mục dưới).
+
+<a id="phím-enter-ở-form-và-hộp-thoại-npc"></a>
+## Phím Enter ở form và hộp thoại NPC (06/12, quy ước remake)
+
+[Project đặt] người dùng chọn 06/12 ("làm đủ, không cần REA gốc"), game gốc chưa đọc.
+
+**Form có ô chữ.** Đang gõ ô chữ một dòng mà bấm Enter (hay Enter bàn phím số) thì bấm nút gửi của form như chạm chuột
+(`UiKit.EnterSubmits`, gắn trên `onEndEdit` khi phím Enter vừa xuống; nút ẩn hay tắt thì không bấm):
+
+| Form | Ô chữ | Nút |
+|---|---|---|
+| Đăng nhập, Đăng ký, Tạo nhân vật | mọi ô | Đăng nhập / Đăng ký / Tạo (`UiScreen.Keyboard`, có từ trước) |
+| Ô chat dưới bản đồ | ô chat | gửi (`HudChat`, có từ trước) |
+| Chat thế giới | ô chat | Gửi; gửi xong chọn lại ô để gõ tiếp |
+| Chat riêng (ngang), hộp chat chung (trận, chat riêng màn dọc) | ô chat | OK |
+| Hòm thư, Gửi thư | Người nhận, Tiêu đề | Gửi (rồi hộp hỏi như chạm) |
+| Gửi thư, chọn số lượng món đính kèm | Số lượng | nút vàng (chốt số trước) |
+| Chợ trời | ô Tìm | Tìm |
+| Chợ trời, Rao bán | Số lượng, Giá | Bán |
+| Cửa hàng NPC, hộp mua | Số lượng | Mua |
+| Thợ rèn, hộp số lượng | Số lượng | nút đặt (`SmithSpec.Place`) |
+| Phúc lợi, Giftcode (ngang và dọc) | Mã | Xác nhận |
+
+- Ô nhiều dòng (thân thư) Enter vẫn xuống dòng. Ô số ở Tự động không có nút gửi (lưu ngay), Enter chỉ chốt số. Ô Tìm ở Bang chưa có
+  việc (nút Tìm chưa nối) nên chưa gắn.
+- Hộp hỏi, hộp thông báo và nút `UiEnterPress` bỏ qua Enter ở khung hình chúng vừa mở, để một lần Enter không vừa gửi form vừa trả lời
+  luôn hộp hỏi hiện ra từ nút gửi.
+
+**Hộp thoại NPC** (`NpcDialog`, `NpcDialogKeys`): mũi tên trái/phải đổi nút đang chọn (dừng ở hai đầu, nút đang chọn vẽ như đang bấm,
+hàng dài hơn màn thì cuộn tới nút đó), Enter hay Enter bàn phím số chọn nút đó như chạm chuột; chưa bấm mũi tên thì Enter chọn nút
+đầu. Không nhận phím ở khung vừa hiện hộp (chính lần Enter nói chuyện với NPC), khi đang gõ ô chữ, hay khi có hộp hỏi/thông báo/chờ đè
+lên. Phím đọc trong `LateUpdate`, sau khi màn bản đồ đã đọc phím của khung (`WorldScreen.LatchInput` thấy hộp còn mở, `busy`), nên
+Enter chọn dòng không thành Enter chém/nói chuyện lại. Phím: `GameInputSpec.NpcPrev/NpcNext`; test `HudEnterPressTests`.
 
 ## Biểu tượng hệ trong bảng vật phẩm
 

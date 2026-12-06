@@ -45,6 +45,11 @@ Bộ hiện có là **thế giới thật của game gốc**:
   Điên 70 như `s2c/43` gốc (HB1 02/12) mà bản riêng mã 302 Cá Sấu cấp 120 và 303 Voi Điên cấp 122, cùng hình, cùng hệ; chỉ
   số = công thức theo cấp của `tools/world-from-data.py` nhân tỉ lệ đo của con gốc. M4, M13 và nhiệm vụ 16, 29 vẫn dùng mã
   10, 219. Chạy lại công cụ thì phải thêm lại phần này (công cụ đã lệch `world.toml` từ trước: đồ có `graphic`, quái M16/M17).
+- Khác game gốc (06/12, chủ game yêu cầu "map 100 nâng quái lv70 lên 100, làm lại quái và nhiệm vụ"): M7 Nguyệt Đàm không dùng
+  Dơi Tím 71 và Quái Điểu 80 mà bản riêng mã 311 Dơi Tím cấp 100 và 312 Quái Điểu cấp 98 (cùng hình, cùng hệ, chỉ số như M9);
+  dải quái M7 thành 95–120. Nhiệm vụ 46 "Đường Vào Nguyệt Đàm" (đến M7 rồi diệt 20 Dơi Tím, 15 Quái Điểu) trỏ sang 311, 312;
+  phần thưởng giữ (đã theo nhịp 45 → 47). M6, M11, M13 và nhiệm vụ 29, 32, 33 vẫn dùng 220, 228. Chạy lại công cụ thì cũng
+  phải thêm lại phần này.
 
 Phần thế giới sinh bằng `python3 tools/world-from-data.py` từ `data/maps.json`, `data/quests.json`, `data/items.json` ở
 gốc repo, ghi vào vùng có dòng đánh dấu cuối `world.toml`; phần trên (luật, kỹ năng, vật phẩm bình máu) vẫn sửa tay.

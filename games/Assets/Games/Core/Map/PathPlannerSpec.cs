@@ -34,5 +34,8 @@ namespace Games.Core.Map
 
         // Bộ đi theo so khoá chạm đất (sqy.a(II) 0x1b3f16c): cùng hàng và lệch cột không quá 1.
         public const int LandColSlack = 1;
+
+        // docs/app/quest-pathfind.md#bay-khi-đeo-cánh (bản làm lại): giá trị Rise của bước BAY nghĩa là đáp xuống nền ngay dưới.
+        public const int FlyLand = 2;
     }
 }

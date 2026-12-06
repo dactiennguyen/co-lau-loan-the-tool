@@ -679,6 +679,7 @@ namespace Games.UI.Screens
                 () => gift.Submit(input.text, code => Hud.GiftHandler != null ? Hud.GiftHandler(code) : GiftCodeSpec.NotConnected));
             GiftCodeView view = input.gameObject.AddComponent<GiftCodeView>(); // trên ô (trang giữ qua các tab, ô thì không)
             (view.box, view.input, view.mail, view.message, view.confirm) = (gift, input, mail, message, confirm);
+            UiKit.EnterSubmits(input, confirm);
             view.Sync();
 
             GiftHeader(page, "ListHeader", L.T("welfare.giftcode.list"), true, WelfareSpec.Giftcode.ListHeaderSize, WelfareSpec.Giftcode.ListHeader);

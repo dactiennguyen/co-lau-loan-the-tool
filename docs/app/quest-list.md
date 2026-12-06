@@ -56,9 +56,9 @@ Có 56 nhiệm vụ (2–62); chưa thấy: 53, 54, 56, 57, 58. "?" là bước 
 | 49 | Pháo Đài Đá Trắng | Đạt cấp độ 107 → Tiêu diệt Hồng Xà ×10 → Đánh bại Lính Nguyệt Đàm (NPC 138) → Đánh bại Phó tướng Trác Nham (NPC 155) → Báo cáo với Tướng Quân Lê Viễn | 8.030 EXP, 3.600 Xu khóa | s2c/39 |
 | 50 | Chúa Tể Nguyệt Đàm | ? → Tiêu diệt Mầm Yêu ×10 → Đánh bại Tướng Quân Nguyệt Đàm (NPC 156) → Đánh bại Thạch Khôi → Báo cáo với Tướng Quân Lê Viễn | 19.900 EXP, 9.130 Xu khóa | nhật ký (12 dòng) |
 | 51 | Thám Sát Thủy Quân | Đến vùng đất Tân Trạch → Đạt cấp độ 113 → Tiêu diệt Hồng Xà ×20 → ? | ? | nhật ký (11 dòng) |
-| 52 | Phá Kho Lương | ? → Tiêu diệt Mầm Xanh → Tiêu diệt Tiểu Mã Diện → ? | ? | nhật ký (6 dòng) |
+| 52 | Phá Kho Lương | ? → Tiêu diệt Mầm Xanh (bản làm lại: Mầm Yêu) → Tiêu diệt Tiểu Mã Diện → ? | ? | nhật ký (6 dòng) |
 | 55 | Khảo Sát Thành Lam Lĩnh | Đến vùng đất Lam Lĩnh → Đạt cấp độ 121 → Tiêu diệt Tiểu Mã Diện ×20 → Tiêu diệt Cam Xà ×20 → Báo cáo với Tướng Quân Lê Viễn | ? | s2c/39 |
 | 59 | Lời Hứa Thành Lam Lĩnh | Đạt cấp độ 129 → Đánh bại Lính Lam Lĩnh ×3 (NPC 118) → Đánh bại Tướng Quân Lam Lĩnh (NPC 158) → Đánh bại Nguyễn Bá Dực → Nói chuyện với Nguyễn Bá Dực → Báo cáo với Tướng Quân Lê Viễn | 23.800 EXP, 10.530 Xu khóa | s2c/39 |
 | 60 | Bóng Tối Cuối Cùng | Đến vùng đất Cổ Phong → Đạt cấp độ 131 → Tiêu diệt Tiểu Mã Diện ×20 → Tiêu diệt Heo Tinh ×20 → Báo cáo với Tướng Quân Lê Viễn | 10.100 EXP, 4.270 Xu khóa | s2c/39 |
-| 61 | Phá Tuyến Tiên Phong | Đạt cấp độ 133 → Tiêu diệt Lão Thỏ Tinh ×20 → Tiêu diệt Tê Giác Tinh ×20 → Báo cáo với Tướng Quân Lê Viễn | 10.000 EXP, 4.320 Xu khóa | s2c/39 |
+| 61 | Phá Tuyến Tiên Phong | Đạt cấp độ 133 → Tiêu diệt Lão Thỏ Tinh ×20 (bản làm lại: Thỏ Tím) → Tiêu diệt Tê Giác Tinh ×20 → Báo cáo với Tướng Quân Lê Viễn | 10.000 EXP, 4.320 Xu khóa | s2c/39 |
 | 62 | Công Thành Cổ Phong | Đạt cấp độ 135 → Tiêu diệt Thủy Linh ×20 → Tiêu diệt Tê Giác Yêu Vương ×20 → Báo cáo với Tướng Quân Lê Viễn | ? | s2c/39 |

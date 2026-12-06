@@ -486,13 +486,14 @@ namespace Games.UI.Screens
             field.onValueChanged.AddListener(_ => Sync());
             Sync();
             float bx = (w - 2 * Spec.Quantity.ButtonW - Spec.Quantity.ButtonGap) / 2;
-            Btn(fr, SmithSpec.Place, true, bx, Spec.Quantity.ButtonTop, Spec.Quantity.ButtonW, Spec.Quantity.ButtonH, () =>
+            Button place = Btn(fr, SmithSpec.Place, true, bx, Spec.Quantity.ButtonTop, Spec.Quantity.ButtonW, Spec.Quantity.ButtonH, () =>
             {
                 int v = SmithBench.ParseQuantity(field.text, max);
                 if (v < 1) { HudToast(SmithSpec.BadQuantity); return; }
                 UnityEngine.Object.Destroy(go);
                 SmithPut(slot, raw, v);
             });
+            UiKit.EnterSubmits(field, place);
             Btn(fr, SmithSpec.Cancel, false, bx + Spec.Quantity.ButtonW + Spec.Quantity.ButtonGap, Spec.Quantity.ButtonTop, Spec.Quantity.ButtonW,
                 Spec.Quantity.ButtonH, () => UnityEngine.Object.Destroy(go));
         }

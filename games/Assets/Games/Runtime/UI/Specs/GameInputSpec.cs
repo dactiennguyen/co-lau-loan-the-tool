@@ -25,6 +25,10 @@ namespace Games.UI.Specs
         // nút chém (docs/app/events/06-map-mobs.md#phím-enter). Không nằm trong Attack vì ô chữ và hộp thoại cũng dùng Enter.
         public static readonly KeyCode[] AttackEnter = { KeyCode.Return, KeyCode.KeypadEnter };
 
+        // docs/app/hud-windows.md#phím-enter-ở-form-và-hộp-thoại-npc
+        /// <summary>Hộp thoại NPC: mũi tên trái/phải đổi nút đang chọn (quy ước bản làm lại 06/12, game gốc chưa đọc).</summary>
+        public const KeyCode NpcPrev = KeyCode.LeftArrow, NpcNext = KeyCode.RightArrow;
+
         // docs/app/battle-skills.md#phím-trong-hộp-kỹ-năng
         /// <summary>Hộp kỹ năng trong trận (<c>com.g.e.sqz.keyDown</c> 0x287d510): ENTER (66) hay SPACE (62) dùng kỹ năng đang chọn
         /// như chạm lại ô đó; Enter bàn phím số (160) không.</summary>

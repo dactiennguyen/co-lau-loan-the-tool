@@ -37,7 +37,7 @@ namespace Games.UI.Screens
                 Spec.W - Spec.Pad * 2, Spec.TitleH);
             InputField input = Field(box, "Input", "", Spec.Max, Spec.Pad, Spec.FieldY, Spec.W - Spec.Pad * 2, Spec.FieldH);
             float bx = (Spec.W - Spec.ButtonW * 2 - Spec.ButtonGap) / 2;
-            Btn(box, Spec.Ok, true, bx, Spec.ButtonY, Spec.ButtonW, Spec.ButtonH, Send);
+            UiKit.EnterSubmits(input, Btn(box, Spec.Ok, true, bx, Spec.ButtonY, Spec.ButtonW, Spec.ButtonH, Send));
             Btn(box, Spec.Close, false, bx + Spec.ButtonW + Spec.ButtonGap, Spec.ButtonY, Spec.ButtonW, Spec.ButtonH, () => UnityEngine.Object.Destroy(go));
 
             void Send()

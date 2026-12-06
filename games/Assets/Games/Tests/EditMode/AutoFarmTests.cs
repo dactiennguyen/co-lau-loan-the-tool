@@ -489,6 +489,55 @@ namespace Games.Tests.EditMode
             Assert.Less(t, 120);
         }
 
+        // docs/app/auto-fight-original.md#đeo-cánh
+        static (PlatformBody body, KeyFeed keys) Hover(MapLayout layout, float x, float y)
+        {
+            PlatformBody body = PlatformBody.Spawn(layout, x, y, MoveState.Stand);
+            body.Flying = true;
+            var keys = new KeyFeed();
+            keys.Down = code =>
+            {
+                body.KeyDown(code);
+                return false;
+            };
+            keys.Up = code => body.KeyUp(code);
+            body.KeyTableCleared = keys.Clear;
+            for (int i = 0; i < 5; i++) body.Step();
+            return (body, keys);
+        }
+
+        [Test]
+        public void Winged_seek_flies_down_to_a_mob_on_the_floor()
+        {
+            (PlatformBody body, KeyFeed keys) = Hover(Floor(), 200, 2 * MapSpec.ClientTile);
+            Assert.AreEqual(2 * MapSpec.ClientTile, body.Y, "đeo cánh thì lơ lửng, không rơi");
+            var mob = MobWalker.AtTile(0, 0, 40, 40, 0, 0);
+            mob.X = 900;
+            mob.Y = (int)(6 * MapSpec.ClientTile - mob.Height);
+            var seek = new AutoSeek();
+            AutoSeek.Outcome last = AutoSeek.Outcome.Walking;
+            for (int t = 0; t < 400 && last != AutoSeek.Outcome.InRange; t++)
+            {
+                last = seek.Tick(body, keys, mob, 1, out int mask);
+                if (last == AutoSeek.Outcome.Lost) break;
+                keys.Stick(last == AutoSeek.Outcome.Walking ? mask : 0);
+                body.Step();
+            }
+            Assert.AreEqual(AutoSeek.Outcome.InRange, last, "trước 06/12 đứng im giữa trời rồi bỏ quái");
+            Assert.Greater(body.Y, 4 * MapSpec.ClientTile, "đã bay xuống tầm quái");
+        }
+
+        [Test]
+        public void Winged_fly_mask_stops_holding_an_axis_once_the_swing_box_covers_it()
+        {
+            (PlatformBody body, _) = Hover(Floor(), 200, 2 * MapSpec.ClientTile);
+            body.FacingRight = true;
+            var box = (left: 600f, top: body.Y - 10, width: 40f, height: 10f);
+            Assert.AreEqual(AutoSeekPlanner.Right, AutoSeek.FlyMask(body, box), "cùng độ cao: chỉ bay ngang");
+            box = (left: body.X + 10, top: 5 * MapSpec.ClientTile, width: 40f, height: 10f);
+            Assert.AreEqual(AutoSeekPlanner.Down, AutoSeek.FlyMask(body, box) & AutoSeekPlanner.Down, "quái ở dưới: giữ xuống");
+        }
+
         [Test]
         public void Session_reset_stops_map_auto_and_clears_the_potion_flag()
         {

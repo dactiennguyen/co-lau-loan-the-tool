@@ -178,8 +178,9 @@ def filled(quests):
     for qid, q in out.items():
         if any(st.get('mob') in QUEST_MOB for st in q['steps']):
             q = out[qid] = dict(q)
-            q['steps'] = [dict(st, mob=QUEST_MOB[st['mob']], mob_type=None) if st.get('mob') in QUEST_MOB else st
-                          for st in q['steps']]
+            # Chữ bước cũng đổi theo tên trên bản đồ (06/12, chủ game: nhiệm vụ và quái phải cùng tên; game gốc lệch).
+            q['steps'] = [dict(st, mob=QUEST_MOB[st['mob']], mob_type=None, text=st['text'].replace(st['mob'], QUEST_MOB[st['mob']]))
+                          if st.get('mob') in QUEST_MOB else st for st in q['steps']]
     return out
 
 # Nhiệm vụ tân thủ của game 1.2.0: không có trong log bot (data/quests.json), viết tay theo ảnh máy 02/12.

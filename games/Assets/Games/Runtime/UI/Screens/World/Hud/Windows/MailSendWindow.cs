@@ -95,8 +95,8 @@ namespace Games.UI.Screens
                 input.onValueChanged.AddListener(t => changed(t));
                 return input;
             }
-            Row(SendSpec.To, "To", SendSpec.ToHint, SendSpec.ToMax, SendSpec.ToY, s.Mail.To, t => s.Mail.To = t);
-            Row(SendSpec.Subject, "Subject", SendSpec.SubjectHint, SendSpec.SubjectMax, SendSpec.SubjectY, s.Mail.Subject, t => s.Mail.Subject = t);
+            InputField toField = Row(SendSpec.To, "To", SendSpec.ToHint, SendSpec.ToMax, SendSpec.ToY, s.Mail.To, t => s.Mail.To = t);
+            InputField subjectField = Row(SendSpec.Subject, "Subject", SendSpec.SubjectHint, SendSpec.SubjectMax, SendSpec.SubjectY, s.Mail.Subject, t => s.Mail.Subject = t);
             UiKit.Txt(form, SendSpec.BodyLabel, SendSpec.BodyLabel, TextStyle.Heading(SendSpec.LabelSize, Ink, TextAnchor.MiddleLeft), SendSpec.LabelX, SendSpec.BodyLabelY,
                 SendSpec.LabelW, SendSpec.RowH);
             InputField body = TextField(form, "Body", SendSpec.BodyHint, SendSpec.BodyMax, SendSpec.Body);
@@ -122,7 +122,7 @@ namespace Games.UI.Screens
 
             MailSendBag(f, s, attach);
 
-            Btn(f, SendSpec.Send, true, HudMailSpec.Layout.Now.ClaimAll, () =>
+            Button send = Btn(f, SendSpec.Send, true, HudMailSpec.Layout.Now.ClaimAll, () =>
             {
                 List<(int slot, int quantity)> items = Attachments(s);
                 string to = (s.Mail.To ?? "").Trim(), title = (s.Mail.Subject ?? "").Trim();
@@ -134,6 +134,8 @@ namespace Games.UI.Screens
                 }
                 UiKit.Ask(CurrentRoot, MailMarketText.SendAsk(to, items.Count), () => MailAct(Hud.Mail.Send(s, to, title, s.Mail.Body ?? "", items)), null);
             });
+            UiKit.EnterSubmits(toField, send);
+            UiKit.EnterSubmits(subjectField, send);
         }
 
         /// <summary>Vẽ lại Hòm thư giữ chỗ cuộn, rồi báo câu trả lời của việc vừa làm (như <c>MailWindow.MailAct</c>).</summary>
@@ -263,12 +265,13 @@ namespace Games.UI.Screens
                 SellSpec.ButtonSize);
 
             float bx = (SellSpec.ContentW - SellSpec.ButtonW * 2 - SellSpec.ButtonGap) / 2;
-            SkinBtn(c, ok, HudFrameSpec.Button.Yellow, bx, y3, SellSpec.ButtonW, SellSpec.ButtonH, () =>
+            Button confirm = SkinBtn(c, ok, HudFrameSpec.Button.Yellow, bx, y3, SellSpec.ButtonW, SellSpec.ButtonH, () =>
             {
                 SetQuantity(int.TryParse(count.text, out int n) ? n : quantity);
                 CloseDialog();
                 done?.Invoke(quantity);
             }, SellSpec.ButtonSize);
+            UiKit.EnterSubmits(count, confirm);
             SkinBtn(c, SellSpec.Cancel, HudFrameSpec.Button.Gray, bx + SellSpec.ButtonW + SellSpec.ButtonGap, y3, SellSpec.ButtonW, SellSpec.ButtonH, CloseDialog,
                 SellSpec.ButtonSize);
         }
