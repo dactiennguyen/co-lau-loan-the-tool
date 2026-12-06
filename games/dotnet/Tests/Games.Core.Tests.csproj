@@ -23,6 +23,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoAiSim.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoAiTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Arena/ArenaMatchesTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Arena/ArenaRankedTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Arena/DuelInviteTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Ranking/HudRankingTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoWindowTests.cs" />
@@ -61,6 +62,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudClusterTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudControlsTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudEffectTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/HudEnterPressTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudFriendsTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudHpLagTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/HudInfoTests.cs" />
@@ -91,6 +93,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/NpcAttackTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/OfflineBattleTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/OpenItemTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/PetLiftTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PetSmoothingTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PetTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PieceArtTests.cs" />
@@ -104,6 +107,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitMiscWindowsTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitModeTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitSelfMailTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/QuestJourneyTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitSmithTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitWelfareTabsTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/PortraitWindowsTests.cs" />

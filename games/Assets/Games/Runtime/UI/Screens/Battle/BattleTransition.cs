@@ -89,6 +89,9 @@ namespace Games.UI.Screens
             if (_done) return;
             Ticks++;
             _source?.Tick();
+            // Tick có thể mở trận khác và huỷ hộp này (trận xếp hạng tới ngay sau khi thách quái bị từ chối): dừng, không thì
+            // Cancelled của hộp cũ bỏ chạy trận mới.
+            if (_done) return;
             if (_switching)
             {
                 Finish();
@@ -136,6 +139,8 @@ namespace Games.UI.Screens
 
         public void Dispose()
         {
+            Entered = null;
+            Cancelled = null;
             if (_done) return;
             Finish();
         }

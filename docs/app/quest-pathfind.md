@@ -476,7 +476,8 @@ nhất (gần như mọi bước diệt quái).
 3. **Đeo cánh: thân giữ sẵn khác thân thật** (bản làm lại thêm). Đồ thị giữ một thân cho mỗi khoá (thân đầu tiên tới, như `sql.d`).
    Thân bay ở cùng ô mà cao thấp vài px thì khác hẳn: chỗ sát nền bấm xuống là đứng trên đất (không ĐÁP được), chỗ lơ lửng 8 px không vào
    được hộp quái ±24. Đường tìm từ thân giữ sẵn nên thân thật hỏng bốn lần (M7) hay đi mãi (M12). Đeo cánh nay dựng đồ thị mới từ thân
-   thật ở mỗi lần tìm (`QuestPath` và `AutoSeek.PlannedTick` khi hỏng).
+   thật ở mỗi lần tìm (`QuestPath` và `AutoSeek.PlannedTick` khi hỏng), trừ lần tìm lại vì quái dời chỗ khi đang đuổi: lần đó giữ đồ
+   thị cũ (dựng mới mỗi bước làm khựng tới ~120 ms một lần), đường ấy hỏng thì lần tìm sau mới dựng lại (06/12).
 <a id="hết-đường-hai-lần"></a>
 4. **Hết đường mà chưa tới, lặp mãi không nhắn** (bản làm lại thêm). Game gốc: hết đường chưa tới đích thì tìm lại, không tăng `q`.
    Đường tìm được mà không đưa tới thì cứ thế mãi. Nay hết đường lần thứ hai liền ở cùng khoá với cùng hộp đích thì tính một lần hỏng

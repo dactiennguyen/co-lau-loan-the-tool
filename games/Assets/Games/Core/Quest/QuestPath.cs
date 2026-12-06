@@ -310,6 +310,7 @@ namespace Games.Core.Quest
             // Chỉ khi nhân vật đứng (trạng thái 0) mới xét đích và tìm; phím đang giữ không xét (t18_gate.py). Đang chạy, nhảy,
             // rơi thì đi tiếp đường cũ dù đích dời, o/p giữ nguyên (giả lập 0x1a50424 với sqlp.j = 1 và 6, quest-pathfind.md
             // #đích-dời-khi-đang-chạy): nên đuổi quái đang đi không bấm/nhả phím mỗi tick.
+            bool retarget = false;
             if (body.State == MoveState.Stand)
             {
                 // sqe.a(o, p, a, b, 0) 0x1a6b074: có đường mà đích dời dù 1 px thì bỏ đường, tìm lại ngay tick này. Bản làm lại
@@ -317,7 +318,10 @@ namespace Games.Core.Quest
                 // giữa hai bước, nên đuổi quái đang đi thì tìm lại ở mỗi bước: đeo cánh lượn mãi trên quái, đi bộ có chỗ lật qua lại
                 // giữa hai đường bằng chi phí (M2, chạy lấy đà trái hay phải).
                 if (_follower != null && (goal.Box.X != _goalX || goal.Box.Y != _goalY) && !_follower.EndsIn(goal.Box))
+                {
                     _follower = null;
+                    retarget = true;
+                }
             }
             else if (_follower == null)
             {
@@ -329,8 +333,9 @@ namespace Games.Core.Quest
             {
                 // Bản làm lại, đeo cánh: thân giữ sẵn của một khoá có thể ở chỗ khác thân thật trong cùng ô (lơ lửng hay sát đất vài
                 // px quyết định có ĐÁP, vào hộp quái được không), nên mỗi lần tìm dựng đồ thị mới từ thân thật
-                // (quest-pathfind.md#bay-khi-đeo-cánh).
-                if (body.Flying) Graphs.Clear();
+                // (quest-pathfind.md#bay-khi-đeo-cánh). Tìm lại vì quái dời chỗ (đuổi quái đang đi, mỗi bước một lần) thì giữ đồ thị:
+                // dựng mới tốn tới ~120 ms mỗi lần (quest-pathfind.md#thời-gian), đường đó hỏng thì lần tìm sau mới dựng lại.
+                if (body.Flying && !retarget) Graphs.Clear();
                 var info = new PathSearchInfo();
                 List<PathStep>? path = PathPlanner.Find(Graphs, body, input.Feed, goal.Box, info);
                 LastSearch = info;

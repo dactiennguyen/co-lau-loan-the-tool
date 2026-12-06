@@ -36,6 +36,7 @@ namespace Games
             string abrupt = PlayerPrefs.GetString(AppSpec.Prefs.LastStep, "");
 #endif
             Application.lowMemory += OnLowMemory;
+            Application.quitting += OnQuit;
             Step("app start");
             SetKey("flavor", net.flavor);
             SetKey("server", net.Mode == NetMode.Online ? net.Uri.ToString() : "offline");
@@ -81,6 +82,17 @@ namespace Games
         public static void Background()
         {
             Log("Step: app to background");
+#if CRASHLYTICS
+            PlayerPrefs.DeleteKey(AppSpec.Prefs.LastStep);
+            PlayerPrefs.Save();
+#endif
+        }
+
+        /// <summary>Thoát game bình thường (nút Thoát, đổi dọc/ngang, bắt cập nhật): iOS không gọi OnApplicationPause trước
+        /// Application.Quit, nên xoá bước đã lưu ở đây, không thì lần mở sau báo nhầm là văng.</summary>
+        static void OnQuit()
+        {
+            Log("Step: app quit");
 #if CRASHLYTICS
             PlayerPrefs.DeleteKey(AppSpec.Prefs.LastStep);
             PlayerPrefs.Save();
