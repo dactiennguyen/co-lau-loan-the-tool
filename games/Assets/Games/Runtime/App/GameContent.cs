@@ -74,6 +74,7 @@ namespace Games
             if (!Pending.TryGetValue(address, out var mine) || !mine.handle.Equals(h)) return;
             Pending.Remove(address);
             bool ok = h.Status == AsyncOperationStatus.Succeeded && h.Result != null;
+            CrashReports.Step($"background load {address} {(ok ? "ok" : "failed")}, {Pending.Count} left");
             if (ok)
                 Put(address, h.Result);
             else

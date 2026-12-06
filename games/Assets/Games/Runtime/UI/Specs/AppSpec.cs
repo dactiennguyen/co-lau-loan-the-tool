@@ -23,6 +23,8 @@ namespace Games.UI.Specs
             public const string Remember = "remember";
             public const string LastUser = "lastUser";
             public const string LastPassword = "lastPassword";
+            /// <summary>Bước đang làm khi app ở tiền cảnh (<c>CrashReports.Step</c>); xoá khi app vào nền.</summary>
+            public const string LastStep = "crash.step";
         }
 
         public static class Freeze

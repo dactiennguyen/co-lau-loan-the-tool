@@ -84,7 +84,7 @@ namespace Games.UI.Screens
                 else ShowPage(tab, page, s, level);
                 if (old != null && _pageScroll != null)
                 {
-                    Canvas.ForceUpdateCanvases();
+                    if (_pageScroll.content != null) LayoutRebuilder.ForceRebuildLayoutImmediate(_pageScroll.content); // không ép vẽ cả canvas (WorldScreen.Place)
                     _pageScroll.verticalNormalizedPosition = keep;
                 }
                 // Hiện tab Online hay Điểm danh thì xin tiến độ (sqc.a(I,Z) 0x2eca7d4 gọi sqab.b(); sql.b() → sqy.b() → c2s/1239).

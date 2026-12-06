@@ -168,8 +168,8 @@ namespace Games.UI.Screens
                     ScrollRect scroll = tile.GetComponentInParent<ScrollRect>();
                     if (restart && scroll != null && scroll.viewport != null && !Inside(StageRect(scroll.viewport), Tile(tile, label)))
                     {
+                        LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content); // không ép vẽ cả canvas (WorldScreen.Place)
                         scroll.verticalNormalizedPosition = 0;
-                        Canvas.ForceUpdateCanvases();
                     }
                     return Tile(tile, label);
                 }

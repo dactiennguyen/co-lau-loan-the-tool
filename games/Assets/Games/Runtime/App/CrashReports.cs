@@ -3,7 +3,9 @@
 #endif
 using System;
 using System.Collections.Generic;
+using Games.UI.Specs;
 using UnityEngine;
+using UnityEngine.Profiling;
 #if CRASHLYTICS
 using Firebase;
 using Firebase.Crashlytics;
@@ -24,10 +26,17 @@ namespace Games
         static readonly List<string> Lines = new List<string>();
         static string _user;
         static bool _ready;
+        static string _step;
+        static int _lowMemory;
 
         /// <summary>Bật Crashlytics: gọi một lần lúc mở game (<see cref="GameApp"/>).</summary>
         public static void Init(NetConfig net)
         {
+#if CRASHLYTICS
+            string abrupt = PlayerPrefs.GetString(AppSpec.Prefs.LastStep, "");
+#endif
+            Application.lowMemory += OnLowMemory;
+            Step("app start");
             SetKey("flavor", net.flavor);
             SetKey("server", net.Mode == NetMode.Online ? net.Uri.ToString() : "offline");
             SetKey("content", Games.UI.Specs.ContentSpec.Generation);
@@ -44,10 +53,65 @@ namespace Games
                 if (_user != null) Crashlytics.SetUserId(_user);
                 foreach (string line in Lines) Crashlytics.Log(line);
                 Lines.Clear();
+                if (abrupt.Length > 0) Crashlytics.LogException(new AbruptExitException(abrupt));
                 Debug.Log("CrashReports: Crashlytics sẵn sàng");
                 TestFromIntent();
             });
 #endif
+        }
+
+        /// <summary>
+        /// Bước đang làm ở tiền cảnh (bấm Đăng nhập, nạp bộ ảnh, dựng bản đồ…): thành dòng log và khoá <c>step</c> của báo cáo
+        /// kế tiếp, và lưu xuống máy. App bị tắt khi đang ở tiền cảnh (văng native, iOS giết vì thiếu bộ nhớ hay treo, loại
+        /// Crashlytics không bắt được) thì lần mở sau gửi một lỗi non-fatal <see cref="AbruptExitException"/> kèm bước cuối.
+        /// </summary>
+        public static void Step(string step)
+        {
+            _step = step;
+            string line = StepLine();
+            Log("Step: " + line);
+            SetKey("step", step);
+#if CRASHLYTICS
+            PlayerPrefs.SetString(AppSpec.Prefs.LastStep, line);
+            PlayerPrefs.Save();
+#endif
+        }
+
+        /// <summary>App vào nền (người chơi ẩn app, tắt màn hình): bị tắt sau đó không phải văng, xoá bước đã lưu.</summary>
+        public static void Background()
+        {
+            Log("Step: app to background");
+#if CRASHLYTICS
+            PlayerPrefs.DeleteKey(AppSpec.Prefs.LastStep);
+            PlayerPrefs.Save();
+#endif
+        }
+
+        /// <summary>App quay lại tiền cảnh: lưu lại bước đang làm dở.</summary>
+        public static void Foreground()
+        {
+            Log("Step: app back to foreground");
+            if (_step != null) Step(_step);
+        }
+
+        static string StepLine()
+        {
+            long mb = Profiler.GetTotalReservedMemoryLong() / (1024 * 1024);
+            string low = _lowMemory > 0 ? $", low-memory warnings {_lowMemory}" : "";
+            return $"{_step} | Unity memory {mb} MB / device {SystemInfo.systemMemorySize} MB{low}";
+        }
+
+        static void OnLowMemory()
+        {
+            _lowMemory++;
+            SetKey("low_memory", _lowMemory.ToString());
+            if (_step != null) Step(_step);
+        }
+
+        /// <summary>Lần chạy trước bị tắt khi đang ở tiền cảnh; lời là bước cuối đã lưu (<see cref="Step"/>).</summary>
+        sealed class AbruptExitException : Exception
+        {
+            public AbruptExitException(string lastStep) : base("Previous run ended abruptly (foreground) at step: " + lastStep) { }
         }
 
         /// <summary>Ngữ cảnh đi kèm mọi báo cáo sau đó (giá trị mới thay giá trị cũ).</summary>

@@ -33,6 +33,7 @@ namespace Games
 
         public T Show<T>() where T : UiScreen, new()
         {
+            CrashReports.Step("screen " + typeof(T).Name);
             T next = Get<T>();
             Controls.GameInput.Release();
             if (Current != null)
@@ -43,6 +44,7 @@ namespace Games
             Current = next;
             next.Root.gameObject.SetActive(true);
             next.OnShow();
+            CrashReports.Step("screen " + typeof(T).Name + " shown");
             _app?.Music?.Play(GameMusic.TrackFor(next));
             return next;
         }

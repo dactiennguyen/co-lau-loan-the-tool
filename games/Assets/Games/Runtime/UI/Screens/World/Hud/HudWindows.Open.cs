@@ -75,7 +75,7 @@ namespace Games.UI.Screens
                 for (int i = 0; i < parent.childCount; i++)
                     if (parent.GetChild(i).name == path.Substring(cut + 1)) sr = parent.GetChild(i).GetComponent<ScrollRect>();
             if (sr == null) return false;
-            Canvas.ForceUpdateCanvases();
+            if (sr.content != null) LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content); // không ép vẽ cả canvas (WorldScreen.Place)
             sr.verticalNormalizedPosition = 0;
             return true;
         }

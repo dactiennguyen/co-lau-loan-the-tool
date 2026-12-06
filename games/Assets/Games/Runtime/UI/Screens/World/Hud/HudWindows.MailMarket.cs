@@ -51,7 +51,7 @@ namespace Games.UI.Screens
             foreach (ScrollRect sr in _current.GetComponentsInChildren<ScrollRect>(true))
                 if (sr.content != null && saved.TryGetValue(PathIn(_current.transform, sr.transform), out Vector2 at))
                 {
-                    Canvas.ForceUpdateCanvases();
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content); // không ép vẽ cả canvas (WorldScreen.Place)
                     RectTransform view = sr.viewport != null ? sr.viewport : (RectTransform)sr.transform;
                     float maxY = Mathf.Max(0, sr.content.rect.height - view.rect.height);
                     float maxX = Mathf.Max(0, sr.content.rect.width - view.rect.width);

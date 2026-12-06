@@ -80,6 +80,7 @@ namespace Games.UI.Screens
             Say(_message, "");
             try
             {
+                CrashReports.Step("login pressed");
                 AuthResult r = await App.Auth.Login(_username.text, _password.text);
                 if (!r.Ok)
                 {

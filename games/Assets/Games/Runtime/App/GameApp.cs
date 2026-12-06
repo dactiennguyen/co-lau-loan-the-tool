@@ -221,6 +221,7 @@ namespace Games
         async Task<(EnterOutcome, string)> TryEnterGame()
         {
             Session session = Session;
+            CrashReports.Step("enter game: wait background content");
             // Các bộ ngoài ContentSpec.BootLoad (bản đồ, hiệu ứng nhân vật) còn nạp nền: chờ xong trước khi gửi EnterGame
             // (Auth.Characters), vì server đưa nhân vật vào bản đồ và gửi gói ngay sau đó. Hộp chờ của màn trước vẫn quay.
             if (!await WaitBackgroundContent())
@@ -232,6 +233,7 @@ namespace Games
             // Trong lúc chờ có thể đã mất kết nối hay đăng xuất (BackToLogin xoá Session): thôi.
             if (Session != session) return (EnterOutcome.Cancelled, null);
             List<CharacterRecord> characters;
+            CrashReports.Step("enter game: character list");
             try
             {
                 characters = await Auth.Characters(session);
@@ -426,6 +428,8 @@ namespace Games
         // kết nối 30 s (games/README.md#kết-nối-lại).
         void OnApplicationPause(bool paused)
         {
+            if (paused) CrashReports.Background();
+            else CrashReports.Foreground();
             if (!paused) Services?.Network?.CheckAlive();
         }
 

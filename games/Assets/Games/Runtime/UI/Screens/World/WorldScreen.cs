@@ -303,6 +303,7 @@ namespace Games.UI.Screens
         {
             MapData map = _pending;
             _pending = null;
+            CrashReports.Step("build map " + map.id);
             _viewport.ClearChildren();
             RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, _viewport));
             _view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load(), _remote?.Mobs, WorldSource, _pose);
@@ -353,12 +354,13 @@ namespace Games.UI.Screens
             _waiting.gameObject.SetActive(map.layout == null);
             if (me != null) _view.ShowHero(me, App.CharacterOptions);
             Place();
+            CrashReports.Step("map " + map.id + " built");
         }
 
         void Place()
         {
             if (_view == null || !Root.gameObject.activeInHierarchy) return;
-            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(Root); // Chỉ dựng lại bố cục, không Canvas.ForceUpdateCanvases: ép vẽ cả canvas giữa khung hình nghi gây văng UI::UIGeometryJob trên iOS.
             if (_cameraAt.HasValue) _view.Look(_cameraAt.Value + _viewport.rect.size / HudStageSpec.Scale / 2);
             else _view.Follow();
         }

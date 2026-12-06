@@ -213,7 +213,7 @@ namespace Games.UI.Screens
             Column("Channel", "[" + channel + "]", channelColor ?? NearColor, false);
             if (name.Length > 0) Column("Name", name + ":", NameColor, false);
             Column("Text", text, Color.white, true);
-            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_scroll.content); // không ép vẽ cả canvas (WorldScreen.Place)
             _scroll.verticalNormalizedPosition = 0;
         }
     }
