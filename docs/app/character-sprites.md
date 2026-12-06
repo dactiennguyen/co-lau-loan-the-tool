@@ -459,6 +459,17 @@ Cánh là lớp `com.mh.sqew` (con của `sqfa`), gắn vào nhân vật bằng 
   Cánh vì vậy nằm **sau thân**, cùng góc trên-trái khung. `sqdx.a` (0xb1053c) đặt mảnh ở `x + dx'/2`, `y + dy/2`, cỡ `w/2 × h/2`, với `dx' = lật ? 168 − dx − w : dx` (`sqdu.a(lật, rộng, dx, w)` 0xafe600). Lật cánh chính là lật cả khung 168.
 - **Tick.** `sqci.b_()` (0x950798) gọi `sqew.b_()` → `sqfa.a_()` một lần mỗi tick của `sqci` đang vẽ.
 - **Ở đâu khác.** `sqew.a(sqcc)` còn được gọi ở `sqbr.b`, `sqhe.a`, `sqiq.a`, `com.g.e.sqbo.f`, `sqca.a`, `sqfa.c` (hộp thoại thông tin, trong đó có Bản thân). Trong trận, `sqll.c` (0x11b2afc) gắn `sqew.f(ao)` và `sql.a(ap)` cho cả 6 `sqci` của người đánh và `sqnm`, nên **trận cũng có cánh**: xem [Cánh trong trận](#cánh-trong-trận).
+- <a id="nhún-khi-có-cánh"></a>**Nhún khi có cánh** (REA 07/12, giả lập unicorn chạy hàm thật của 1.1.2 qua `jni/emu/game/hero_world.py`):
+  - `sqlp.a_()` (0x123c048) mỗi tick: chỉ khi `t` (có cánh) **và** trạng thái `j = 0` (đứng; lơ lửng hay đứng trên đất như nhau) thì
+    `aq++`; `aq > 10` thì `ai += ao[ap]` (`ao` = {−1, 1}, clinit 0x1298f58), `ap` đổi 0 ↔ 1, `aq = 0`. Giả lập từ `ai = −33, aq = 0, ap = 0`:
+    tick 1–10 giữ −33, tick 11 thành −34, tick 22 về −33; chu kỳ 22 tick (880 ms). Trạng thái khác (chạy/bay đi, chém, thang…) và không có
+    cánh: `ai`, `aq`, `ap` đứng nguyên (giả lập `j` = 1, 3, 4 với `aq = 5`), nên dừng bay giữa nhịp thì nhún đếm tiếp.
+  - Vẽ: `sqlp.a_(sql, x, y)` (0x1237ff4) gọi `sqlp.b(sql, x + m.a, y + m.b + ai)` (giả lập: `ai` −33 → y 2063, −34 → 2062), và `sqlp.b`
+    vẽ thân, cánh, hào quang, vũ khí, tên. Cả hình nhích **lên 1 đơn vị** rồi về; `sqlp.f` không đổi hình theo `t` (đứng: hình `e` + cánh
+    động tác 0; bay đi: hình `U` + cánh động tác 1, giả lập có/không cánh giống hệt).
+  - Người chơi khác: `sqlp.a(sqt)` (0x1261110) gọi `this.a_()` đầu mỗi tick (giả lập: `aq` 10 → toggle), nên người đeo cánh đứng cũng nhún.
+  - Unity: `WingBob` (Core/Art, hằng `WingSpec.BobHold`, `BobSteps`); nhân vật mình `MapView.DrawnBody` (đếm trong `HeroStepped`), người
+    khác `PlayerView` (đếm trong `Tick` theo trạng thái đang hiện). Mũi tên nhiệm vụ, thú, camera vẫn theo chân. Test `WingBobTests`.
 
 <a id="cánh-trong-trận"></a>
 

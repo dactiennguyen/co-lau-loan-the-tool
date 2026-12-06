@@ -792,7 +792,7 @@ Câu hỏi 03/12: "game gốc có cho nhân vật lên cao rồi rơi xuống l�
 - Cờ bay `sqlp.t` chép từ `sqcc.ak` ngay khi dựng (`sqlp.a(sqcc)` 0x121fd98); `sqcc.b()` 0x8ccd50 bật `ak` khi **bất kỳ** món đang mặc
   có `sqr.d == 4` (`cmp w8, 4` 0x8cdd28). Có cánh thì tick đầu không gọi `f(6)` (0x905c38): nhân vật lơ lửng ở y của gói (giả lập 40 tick).
 - Nhún khi bay: biên độ 1 đơn vị (`ao = {−1, 1}`, `sqlp.a_` 0x123c048), nhưng **chu kỳ còn mở**: `sqir.e_` có ba lời gọi `a_()` và
-  `sqcf.a` gọi thêm một lần (0x8da568), chưa biết nhánh nào chạy trong cùng một tick. Unity chưa làm nhún.
+  `sqcf.a` gọi thêm một lần (0x8da568), chưa biết nhánh nào chạy trong cùng một tick. Xác minh sau: một lần mỗi tick, chu kỳ 22 tick ([verify](../checklist/verify-07-08-09.md#còn-mở)); Unity làm nhún từ 07/12 ([nhún khi có cánh](../character-sprites.md#nhún-khi-có-cánh)).
 - Unity: `CharacterRecord.flies` (`WornLook.Flies`: món loại 4 ở bất kỳ ô nào), `PlatformBody.Flies` = `flies` hoặc có hình cánh
   (hình cánh của mình cũng chỉ có khi mặc món loại 4). `MapView.ShowHero` gọi `Body.Apply` ngay sau khi dựng, trước tick vật lý đầu.
   Mock: nhân vật mock (`mock-*`) mặc Cánh Quỷ; khoá `wing=0` trong kịch bản `fix07:mock:` cởi mọi món loại 4 (`Games.Dev.MockWing`).

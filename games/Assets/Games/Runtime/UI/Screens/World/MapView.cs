@@ -291,7 +291,7 @@ namespace Games.UI.Screens
         {
             Vector2 view = _viewport.rect.size / HudStageSpec.Scale;
             _world.anchoredPosition = new Vector2(-Camera.x, Camera.y) * HudStageSpec.Scale;
-            Vector2 drawn = DrawnFeet;
+            Vector2 drawn = DrawnBody;
             _stage.anchoredPosition = new Vector2(drawn.x, -drawn.y) * HudStageSpec.Scale;
             Entities?.Update(GameTicker.LogicTick, Entities.Driven && Body != null ? Body.Alpha : GameTicker.LogicAlpha);
             Players?.SetHero(Feet, Body != null ? (int)Body.State : 0, _hero == null || _hero.FacingRight, Body?.Alpha ?? 1);

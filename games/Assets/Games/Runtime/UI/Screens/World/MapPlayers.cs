@@ -20,6 +20,7 @@ namespace Games.UI.Screens
         PetView _pet;
         int _state = -1;
         bool _facingRight, _wings;
+        readonly WingBob _bob = new WingBob();
         CharacterLook _look;
         Vector2 _prev, _cur;
 
@@ -95,6 +96,7 @@ namespace Games.UI.Screens
             int shown = PlayerTrack.Shown(pose.State, ref _leaveTicks, _lastSampled);
             _lastSampled = pose.State;
             Pose(shown, pose.FacingRight);
+            _bob.Tick(_wings, (MoveState)shown);
         }
 
         int _leaveTicks, _lastSampled = -1;
@@ -121,7 +123,8 @@ namespace Games.UI.Screens
         void Place(float feetX, float feetY)
         {
             Drawn = new Vector2(feetX, feetY);
-            _stage.anchoredPosition = new Vector2(feetX, -feetY) * _unit;
+            // docs/app/character-sprites.md#nhún-khi-có-cánh
+            _stage.anchoredPosition = new Vector2(feetX, -(feetY + _bob.Offset)) * _unit;
         }
 
         void Pose(int state, bool right)

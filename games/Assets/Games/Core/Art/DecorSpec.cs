@@ -19,6 +19,10 @@ namespace Games.Core.Art
         public static int BattleAction(int state) => state >= 0 && state < ActionByBattleState.Count ? ActionByBattleState[state] : Base;
 
         public static bool Restarts(int current, int next) => current != Base || next != Base;
+
+        // docs/app/character-sprites.md#nhún-khi-có-cánh
+        public const int BobHold = 10;
+        public static readonly IReadOnlyList<int> BobSteps = new int[] { -1, 1 };
     }
 
     // docs/app/character-sprites.md#hào-quang
