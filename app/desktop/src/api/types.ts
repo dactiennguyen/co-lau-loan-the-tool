@@ -1033,14 +1033,18 @@ export interface FightSettings {
   fastPickStones: boolean;
   fastPickCount: number;
   /** Dùng bình máu, off unless turned on: a battle may drink Hoàn Linh Dược when about to die, at most hpPotionMax a
-   * battle and never below hpPotionKeep in the bag; none is bought. Dùng bình mana likewise for Kim Đan Dược, when the
-   * skills need nội lực. */
+   * battle and never below hpPotionKeep in the bag; none is bought. Dùng bình mana likewise for Kim Đan Dược, whenever
+   * nội lực is below mpPotionPct % (1–100, 30) unless the turn may end the battle or needs a Hoàn Linh Dược. */
   hpPotion: boolean;
   hpPotionMax: number;
   hpPotionKeep: number;
   mpPotion: boolean;
   mpPotionMax: number;
   mpPotionKeep: number;
+  mpPotionPct: number;
+  /** Chưởng ưu tiên: the skill id cast as soon as the nội lực pays for it, its nội lực saved until then; null weighs every
+   * learnt skill. */
+  preferredSkill: number | null;
   /** Tự gộp đá khi túi đầy, off unless turned on: a fight job with a full bag goes to Pháp sư (M1), merges the locked
    * stones up to Đá cấp mergeUpTo (12, Max, by default) with Xu khóa only, as much as the Xu khóa pays for, and comes
    * back; at most once every mergeEvery minutes (5). */

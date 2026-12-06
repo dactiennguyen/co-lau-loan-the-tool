@@ -456,8 +456,8 @@ nay…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / D�
 
 | Phần | 1.2.0 | Bản làm lại |
 |---|---|---|
-| Thứ tự mục | Giờ → Quái đánh → Kỹ năng và bình máu → Thứ tự ưu tiên ăn quân → Nhặt rương, sửa đồ | Giờ → Quái đánh → **Mức tự đánh** → **Bình máu, mana** → Nhặt rương, sửa đồ |
-| Dải kỹ năng | icon + ô tích, chọn 1 | **bỏ khỏi cửa sổ**; từ 04/12 tự đánh tự cân mọi kỹ năng đã học (`best_action`, [auto-fight-levels](auto-fight-levels.md#chọn-hành-động)), `AutoPlay.Settings.Skill` chỉ còn cho cờ của gói bắt đầu |
+| Thứ tự mục | Giờ → Quái đánh → Kỹ năng và bình máu → Thứ tự ưu tiên ăn quân → Nhặt rương, sửa đồ | Giờ → Quái đánh → **Mức tự đánh** → **Chưởng ưu tiên** (06/12) → **Bình máu, mana** → Nhặt rương, sửa đồ |
+| Dải kỹ năng | icon + ô tích, chọn 1 | bỏ khỏi cửa sổ 04/12 (tự đánh tự cân mọi kỹ năng đã học); **đưa lại 06/12** thành mục "Chưởng ưu tiên" dưới Mức tự đánh: đủ nội lực thì dùng, chưa đủ thì để dành ([auto-fight-levels](auto-fight-levels.md#luật-của-người-chơi)) |
 | Thứ tự ăn quân | 7 quân có số hạng, dòng trạng thái, "< Trước" / "Sau >" / "Mặc định", ba ô "Ưu tiên ăn hàng 4, 5…", "HP thấp thì ưu tiên ăn tim", "Ăn hàng 4, 5 trước khi dùng kỹ năng" + lời chú | **bỏ khỏi cửa sổ**; dữ liệu và prefs (`AutoPieces`, `HudState.Auto.PieceOrder`, `AutoRows45…`, `auto_piece_priority`) giữ nguyên, chỉ không hiện |
 | Mức tự đánh | không có | hàng "Mức tự đánh" (Thường / Thông minh) gắn `HudState.Auto.Level` ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)) |
 | Bình | một hàng "Dùng bình máu khi HP dưới [30]%" | mục "Bình máu, mana": "Dùng bình máu khi máu dưới [30]%" (vẫn là `AutoPlay.Settings.Potion` / `PotionPct`) và **"Dùng bình mana khi mana dưới [30]%"** mới; hai ô số thẳng cột ở x 284, cùng luật (chỉ 0–9, rỗng → 30, kẹp 1…100, viết lại lúc Bắt đầu) |

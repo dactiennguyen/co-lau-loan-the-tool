@@ -349,13 +349,20 @@ pub struct FightSettings {
     #[serde(default = "thirty")]
     pub hp_potion_keep: u32,
     /// Dùng bình mana, likewise for Kim Đan Dược (+25 nội lực), at most mp_potion_max a battle, keeping mp_potion_keep:
-    /// drunk when the skills it pays for are worth more than it costs (MP_POTION_SHARE).
+    /// drunk whenever nội lực is below mp_potion_pct % of the bar, unless a swap or skill may end the battle or a Hoàn
+    /// Linh Dược comes first (battle_actions::choose, 06/12); above it, only when best_action finds it worth its cost.
     #[serde(default)]
     pub mp_potion: bool,
     #[serde(default = "two")]
     pub mp_potion_max: u32,
     #[serde(default = "thirty")]
     pub mp_potion_keep: u32,
+    #[serde(default = "thirty")]
+    pub mp_potion_pct: u32,
+    /// Chưởng ưu tiên (06/12): the skill id cast as soon as the nội lực pays for it; until then the nội lực is saved for
+    /// it (no other skill is cast unless it may end the battle). None weighs every learnt skill (best_action).
+    #[serde(default)]
+    pub preferred_skill: Option<i32>,
     /// Tự gộp đá khi túi đầy, off unless turned on: when a fight job finds the bag full before its next battle, the bot
     /// goes to Pháp sư (M1), merges the locked stones up to Đá cấp merge_up_to (12, Max, by default) with Xu khóa only,
     /// as much as the Xu khóa on hand pays for, and comes back to the map and zone it left; never sooner than
@@ -553,6 +560,8 @@ impl Default for FightSettings {
             mp_potion: false,
             mp_potion_max: two(),
             mp_potion_keep: thirty(),
+            mp_potion_pct: thirty(),
+            preferred_skill: None,
             auto_merge: false,
             merge_up_to: twelve(),
             merge_every: five(),

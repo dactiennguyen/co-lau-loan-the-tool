@@ -154,6 +154,7 @@ fn bounded_fight(mut settings: FightSettings) -> FightSettings {
     settings.quest_losses = settings.quest_losses.max(1);
     settings.hp_potion_max = settings.hp_potion_max.clamp(1, POTION_MAX);
     settings.mp_potion_max = settings.mp_potion_max.clamp(1, POTION_MAX);
+    settings.mp_potion_pct = settings.mp_potion_pct.clamp(1, 100);
     settings.merge_up_to = settings.merge_up_to.clamp(2, 12);
     settings.merge_every = settings.merge_every.clamp(1, MERGE_EVERY_MAX);
     settings.fast_pick_count = settings.fast_pick_count.clamp(1, FAST_PICK_MAX);

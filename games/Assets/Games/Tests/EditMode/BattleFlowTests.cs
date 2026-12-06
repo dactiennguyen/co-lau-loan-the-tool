@@ -51,6 +51,7 @@ namespace Games.Tests
             public override void Leave() => Leaves++;
             public override void MobGlide(Move move) => Log.Add("glide");
             public override void MobCursor(Move move) => Log.Add("cursor");
+            public override void AutoGlide(Move move) => Log.Add("auto glide");
             public override void Sound(string key) => Sounds.Add(key);
             public override void SendSwap(Move move) => Sent++;
             public override void RequestMobMove() => Requests++;
@@ -222,6 +223,45 @@ namespace Games.Tests
             Assert.IsTrue(flow.AcceptsInput);
             flow.SetAuto(true);
             Assert.AreEqual(Ticks(BattleFlowSpec.Auto.MoveMs), flow.AutoDelay, "bản làm lại: đúng 1 s, không ngẫu nhiên");
+        }
+
+        [Test]
+        public void An_auto_swap_glides_our_cursor_to_the_source_and_swaps_20_ticks_later()
+        {
+            var stage = new Stage();
+            (_, BattleStart start) = Open(3);
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
+            flow.Begin();
+            flow.OnTurn(true);
+            Run(flow, BattleFlowSpec.FillWait + 1 + 1 + BattleFlowSpec.TurnWaitPlayer + 1);
+            flow.SetAuto(true);
+            Run(flow, flow.AutoDelay);
+            Assert.Contains("auto glide", stage.Log, "khác game gốc có chủ ý (07/12): thấy con trỏ xanh trước khi tráo");
+            Assert.AreEqual(BattleFlowSpec.Auto.CursorPause, flow.AutoPause);
+            Run(flow, BattleFlowSpec.Auto.CursorPause - 1);
+            Assert.AreEqual(BattleState.Input, flow.State);
+            flow.Tick();
+            Assert.AreEqual(BattleState.Swap, flow.State);
+            Assert.AreEqual(0, flow.AutoPause);
+        }
+
+        [Test]
+        public void Stopping_auto_while_the_cursor_glides_drops_the_auto_swap()
+        {
+            var stage = new Stage();
+            (_, BattleStart start) = Open(3);
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
+            flow.Begin();
+            flow.OnTurn(true);
+            Run(flow, BattleFlowSpec.FillWait + 1 + 1 + BattleFlowSpec.TurnWaitPlayer + 1);
+            flow.SetAuto(true);
+            Run(flow, flow.AutoDelay);
+            Assert.Greater(flow.AutoPause, 0);
+            flow.StopAutoThisBattle();
+            Assert.AreEqual(0, flow.AutoPause);
+            Run(flow, BattleFlowSpec.Auto.CursorPause);
+            Assert.AreEqual(BattleState.Input, flow.State);
+            Assert.IsTrue(flow.AcceptsInput);
         }
 
         [Test]

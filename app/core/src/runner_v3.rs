@@ -13,8 +13,8 @@ use crate::battle::{
     Outcome, Setup, Strategy, Unit, N, UNKNOWN,
 };
 use crate::battle_actions::{
-    best_action, potion_effect, skill_worth, sword_prior, Action, ActionOptions, Buffs, Potion,
-    SkillEffect,
+    best_action, choose, mob_threat, potion_effect, skill_worth, sword_prior, Action,
+    ActionOptions, Buffs, EffectKind, Potion, SkillEffect,
 };
 use crate::battle_view::{frame, BattleEvent};
 use crate::protocol::Result;
@@ -81,6 +81,12 @@ pub struct RunnerOptions {
     /// (Fighter::skill_mult, hit_mult); 0 without such gear.
     pub skill_pct: i32,
     pub hit_pct: i32,
+    /// Chưởng ưu tiên (FightSettings::preferred_skill): cast once the nội lực pays for it, saved for until then
+    /// (battle_actions::choose); ignored when not learnt, refused or dearer than the bar.
+    pub preferred_skill: Option<i32>,
+    /// Dùng bình mana below this % of the bar (FightSettings::mp_potion_pct): a Kim Đan Dược of `potions` is drunk
+    /// whatever best_action scores it; 0 leaves it to best_action.
+    pub mp_potion_pct: u32,
 }
 impl Default for RunnerOptions {
     fn default() -> Self {
@@ -102,6 +108,8 @@ impl Default for RunnerOptions {
             wait_for_turns: true,
             skill_pct: 0,
             hit_pct: 0,
+            preferred_skill: None,
+            mp_potion_pct: 0,
         }
     }
 }
@@ -667,6 +675,15 @@ impl BattleRunner {
             Action::Swap(m) => Some(m),
             _ => None,
         });
+        let preferred = self.options.preferred_skill.filter(|id| {
+            skills
+                .iter()
+                .any(|e| e.id == *id && e.kind != EffectKind::Unknown && e.cost as f64 <= 100.0)
+        });
+        let pct = self.options.mp_potion_pct;
+        let mana_low = pct > 0 && self.me.s1 < pct as f64;
+        let danger = self.me.hp <= mob_threat(&self.mob);
+        let chosen = choose(&all, preferred, mana_low, danger);
         // Every own turn into the battle data (battle_record.rs): the pick and the three best actions, as the TS bot.
         let scores: Vec<Value> = all
             .iter()
@@ -676,10 +693,10 @@ impl BattleRunner {
         let mob_hp = Some(self.mob.hp).filter(|v| v.is_finite());
         out.push(Act::Note(
             "turn",
-            json!({ "seq": seq, "pick": all.first().map(|a| a.label.clone()), "hp": self.me.hp, "stat1": self.me.s1, "stat2": self.me.s2, "mobHp": mob_hp, "mobStat1": self.mob.s1, "mobStat2": self.mob.s2, "scores": scores }),
+            json!({ "seq": seq, "pick": chosen.map(|a| a.label.clone()), "hp": self.me.hp, "stat1": self.me.s1, "stat2": self.me.s2, "mobHp": mob_hp, "mobStat1": self.mob.s1, "mobStat2": self.mob.s2, "scores": scores }),
         ));
         // Why it cast, healed or swapped stays in the battle data only: the log shows what happened in the game.
-        match all.first().map(|a| a.action) {
+        match chosen.map(|a| a.action) {
             Some(Action::Skill(id)) => self.cast_own(seq, id, fallback, now, out),
             Some(Action::Item { slot, .. }) => self.use_item(seq, slot, fallback, now, out),
             _ => self.swap_move(seq, fallback, out),

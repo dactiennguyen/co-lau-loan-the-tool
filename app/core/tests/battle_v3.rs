@@ -505,6 +505,83 @@ fn runner_with_the_learnt_skills_heals_when_low_and_notes_why_in_the_battle_data
     assert!(logs(&acts).is_empty(), "{:?}", logs(&acts));
 }
 
+// The player's rules over best_action (battle_actions::choose, 07-auto-battle.md#luật-của-người-chơi): Dùng bình mana
+// below its % drinks whatever the potion scores; Chưởng ưu tiên is cast once paid for, its nội lực saved until then.
+#[test]
+fn a_mana_potion_below_its_percent_and_the_preferred_skill_go_before_the_scores() {
+    let kim_dan = Potion {
+        slot: 9,
+        item_id: 1,
+        quantity: 2,
+        cost_share: Some(MP_POTION_SHARE),
+    };
+    let base = RunnerOptions {
+        skills: Some(vec![effect(4000, 2), effect(4005, 1)]),
+        potions: vec![kim_dan],
+        strategy: Strategy::win(),
+        attack: Some(23),
+        level: 16,
+        // A mob no skill can end in one cast: no URGENT score.
+        mob: chi_huy().map(|m| MobBlock {
+            hp: 5000,
+            max_hp: 5000,
+            ..m
+        }),
+        ..RunnerOptions::default()
+    };
+    let turn = |o: &RunnerOptions, s1: f64| {
+        let mut runner = BattleRunner::new(
+            &setup("Ttuananh", 16, 150, 150, two_moves()),
+            "mob872600",
+            o.clone(),
+        );
+        runner.me.s1 = s1;
+        let mut acts = vec![];
+        runner
+            .on_packet(24, &packet("own"), Instant::now(), &mut acts)
+            .unwrap();
+        last_sent(&acts)
+    };
+    assert_ne!(
+        turn(&base, 10.0).map(|s| s.0),
+        Some(44),
+        "best_action alone: Kim Đan Dược not worth its cost"
+    );
+    let mp = RunnerOptions {
+        mp_potion_pct: 30,
+        ..base.clone()
+    };
+    assert_eq!(
+        turn(&mp, 10.0),
+        Some((44, 9)),
+        "nội lực 10 below 30%: drunk"
+    );
+    assert_ne!(turn(&mp, 30.0).map(|s| s.0), Some(44), "not below 30%");
+    let preferred = RunnerOptions {
+        preferred_skill: Some(4005),
+        ..base.clone()
+    };
+    assert_eq!(
+        turn(&preferred, 100.0),
+        Some((20, 4005)),
+        "paid for: Chưởng ưu tiên"
+    );
+    assert_eq!(
+        turn(&preferred, 60.0).map(|s| s.0),
+        Some(19),
+        "100 not paid for: saved, no Băng Tiễn Thuật"
+    );
+    let unknown = RunnerOptions {
+        preferred_skill: Some(4008),
+        ..base.clone()
+    };
+    assert_eq!(
+        turn(&unknown, 60.0),
+        turn(&base, 60.0),
+        "not learnt: best_action as without it"
+    );
+}
+
 #[test]
 fn a_potion_without_answer_is_not_tried_again_and_own_sword_is_kept_per_kind_of_mob() {
     let memory = Memory::default();
@@ -1035,9 +1112,11 @@ fn the_bot_plays_v3_with_the_skill_table_and_the_bag_and_v2_without_the_table() 
         !out.iter().any(|o| matches!(o, Out::Send(44, _))),
         "{out:?}"
     );
-    // Keeping none, they go to the runner at their cost shares, over potion_cost: at full HP on this board the swap is
-    // worth more than 25 nội lực less 0.17 of max HP, so the turn swaps (battle_potions and the bestAction vectors test
-    // the rest). Why it swapped is not a log line: the log shows what happened in the game.
+    // Keeping none, they go to the runner at their cost shares, over potion_cost. At full HP on this board the swap is
+    // worth more than 25 nội lực less 0.17 of max HP, but the battle starts at 0 nội lực, below Dùng bình mana's 30%:
+    // the Kim Đan Dược of slot 7 is drunk whatever it scores (battle_actions::choose, 06/12). With Dùng bình mana off,
+    // the turn swaps (battle_potions and the bestAction vectors test the rest). Why it swapped or drank is not a log
+    // line: the log shows what happened in the game.
     let potions = BotOptions {
         fight: FightSettings {
             hp_potion_keep: 0,
@@ -1048,6 +1127,22 @@ fn the_bot_plays_v3_with_the_skill_table_and_the_bag_and_v2_without_the_table() 
     };
     let (setup, out) = manina_turn(potions.clone(), true);
     assert!(!setup.iter().any(kept), "{setup:?}");
+    assert_eq!(
+        out.iter().find_map(|o| match o {
+            Out::Send(op @ (19 | 44), p) => Some((*op, p[p.len() - 1])),
+            _ => None,
+        }),
+        Some((44, 7)),
+        "{out:?}"
+    );
+    let hp_only = BotOptions {
+        fight: FightSettings {
+            mp_potion: false,
+            ..potions.fight
+        },
+        ..off.clone()
+    };
+    let (_, out) = manina_turn(hp_only, true);
     assert!(
         out.iter().any(|o| matches!(o, Out::Send(19, _)))
             && !out.iter().any(|o| matches!(o, Out::Send(44, _))),

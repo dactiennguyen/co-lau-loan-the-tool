@@ -97,13 +97,15 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Auto_window_fits_the_portrait_stage_without_scrolling()
+        public void Auto_window_grows_to_the_portrait_stage()
         {
-            Assert.AreEqual(468, HudAutoSpec.Portrait.Extra(H), "cột mở hết 816 − vùng cuộn 348");
+            // Từ 06/12 cột mở hết (có Chưởng ưu tiên) 980 − vùng cuộn 348 = 632 hơn chỗ của stage 1068 − 6 − 466 = 596: cửa sổ cao hết
+            // stage, mở hết thì còn cuộn 36.
+            Assert.AreEqual(596, HudAutoSpec.Portrait.Extra(H), "lấy hết chiều cao stage");
             Assert.AreEqual(417, HudAutoSpec.Portrait.Extra(889), "stage thấp: 889 − 6 − 466");
             Assert.AreEqual(0, HudAutoSpec.Portrait.Extra(400));
             Rect box = HudPortraitDialogSpec.Box(HudAutoSpec.Box.width, HudAutoSpec.Box.height + HudAutoSpec.Portrait.Extra(H), W, H);
-            Assert.AreEqual(new Rect(0, 64, 500, 934), box);
+            Assert.AreEqual(new Rect(0, 0, 500, 1062), box);
             Rect small = HudPortraitDialogSpec.Box(HudAutoSpec.Box.width, HudAutoSpec.Box.height + HudAutoSpec.Portrait.Extra(889), W, 889);
             Assert.GreaterOrEqual(small.y, 0);
             Assert.LessOrEqual(small.yMax, 889);

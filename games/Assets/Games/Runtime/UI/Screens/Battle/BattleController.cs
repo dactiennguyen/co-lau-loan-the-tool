@@ -295,6 +295,8 @@ namespace Games.UI.Screens
 
         public void MobCursor(Move move) => _view.Board.Point(1, move);
 
+        public void AutoGlide(Move move) => _view.Board.Glide(0, move.From(BattleBoardSpec.Grid));
+
         public void Waiting(bool on)
         {
             if (on) _view.Notice.Show(BattleBannerSpec.Waiting);

@@ -41,6 +41,8 @@ namespace Games.Core.Battle.Rules
         Board _board;
         Move _move;
         MoveResult? _active, _pendingMob, _end;
+        Move? _autoSwap;
+        int _autoPause;
         Outcome? _settled;
         List<Wave> _waves = new List<Wave>();
         int _wave;
@@ -87,6 +89,8 @@ namespace Games.Core.Battle.Rules
         public int MobDelay { get; private set; }
         public int AutoDelay => _auto.Delay;
         public int Pause { get; private set; }
+        /// <summary>Tick còn lại trước khi nước tự chơi đã chọn được tráo (con trỏ đang lướt, chờ).</summary>
+        public int AutoPause => _autoPause;
         public bool Auto => _auto.On;
         public bool AutoStopped => _auto.Stopped;
         public bool AutoActive => _auto.Active;
@@ -121,6 +125,7 @@ namespace Games.Core.Battle.Rules
         {
             _auto.Config.Clear();
             _auto.Stopped = false;
+            CancelAutoSwap();
             // Trận tính giờ: server đếm tới đòn đầu từ lúc gửi BattleStart, không chờ màn rải viên.
             if (Timed) _clock.StartAt(Now);
             if (BattleFlowSpec.Open.OpenWithFill) Change(BattleState.Fill);
@@ -138,6 +143,7 @@ namespace Games.Core.Battle.Rules
         {
             _auto.Stopped = true;
             _auto.Delay = 0;
+            CancelAutoSwap();
         }
 
         /// <summary>Server đã bỏ lượt của mình (chế độ Online): thôi nhận nước ngay, tới khi lượt quái tới.</summary>
@@ -147,6 +153,7 @@ namespace Games.Core.Battle.Rules
             if (Ended) return;
             _turnLost = true;
             _auto.Delay = 0;
+            CancelAutoSwap();
         }
 
         public void OnTurn(bool playerTurn)
@@ -240,6 +247,7 @@ namespace Games.Core.Battle.Rules
             if (m.R1 < 0 || m.C1 < 0 || m.R2 < 0 || m.C2 < 0 || m.R1 >= _board.Size || m.R2 >= _board.Size || m.C1 >= _board.Size || m.C2 >= _board.Size) return false;
             bool legal = Match3.Rules.IsLegal(_board, m);
             _auto.Delay = 0;
+            CancelAutoSwap();
             if (legal)
             {
                 _request = MoveRequest.Awaiting;
@@ -255,6 +263,7 @@ namespace Games.Core.Battle.Rules
         {
             if (!AcceptsInput) return false;
             _auto.Delay = 0;
+            CancelAutoSwap();
             _request = MoveRequest.Awaiting;
             _active = null;
             _stage.SendSkill(skill);
@@ -266,6 +275,7 @@ namespace Games.Core.Battle.Rules
         {
             if (!AcceptsInput) return false;
             _auto.Delay = 0;
+            CancelAutoSwap();
             _request = MoveRequest.Awaiting;
             _active = null;
             _stage.SendItem(slot);
@@ -278,6 +288,7 @@ namespace Games.Core.Battle.Rules
             if (State == BattleState.Gone) return;
             Now++;
             if (MobDelay > 0 && --MobDelay == 0) _stage.RequestMobMove();
+            if (_autoPause > 0 && --_autoPause == 0) PlayAutoSwap();
             if (_auto.CountDown() && AcceptsInput) PlayAuto();
             if (Pause > 0)
             {
@@ -550,9 +561,24 @@ namespace Games.Core.Battle.Rules
                     TryItem(c.Slot);
                     break;
                 case AutoChoiceKind.Swap:
-                    TryMove(c.Move);
+                    _autoSwap = c.Move;
+                    _autoPause = BattleFlowSpec.Auto.CursorPause;
+                    _stage.AutoGlide(c.Move);
                     break;
             }
+        }
+
+        void PlayAutoSwap()
+        {
+            Move? m = _autoSwap;
+            _autoSwap = null;
+            if (m.HasValue && AcceptsInput && AutoActive) TryMove(m.Value);
+        }
+
+        void CancelAutoSwap()
+        {
+            _autoSwap = null;
+            _autoPause = 0;
         }
 
         void Hint()

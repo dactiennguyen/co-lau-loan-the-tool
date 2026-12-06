@@ -25,6 +25,8 @@ namespace Games.Core.Battle.Rules
         void Leave();
         void MobGlide(Move move);
         void MobCursor(Move move);
+        /// <summary>Nước tự chơi sắp đi: con trỏ bên mình lướt tới ô nguồn (<see cref="BattleFlowSpec.Auto.CursorPause"/>).</summary>
+        void AutoGlide(Move move);
         void Waiting(bool on);
         void Sound(string key);
         void SendSwap(Move move);

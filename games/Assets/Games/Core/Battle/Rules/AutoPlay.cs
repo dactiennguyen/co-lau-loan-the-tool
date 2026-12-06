@@ -7,12 +7,15 @@ namespace Games.Core.Battle.Rules
 {
     public sealed class AutoPlayConfig
     {
+        /// <summary>Chưởng ưu tiên của cửa sổ Tự động (mã kỹ năng, −1 không chọn): đủ nội lực thì tự đánh dùng chưởng này, chưa đủ thì
+        /// để dành nội lực cho nó (<c>AutoActions.Choose</c>).</summary>
         public int Skill = TreeAuto.None;
         public bool Potion = true;
         public int PotionPct = TreeAuto.DefaultPotionPct;
         public bool PotionTaken;
         /// <summary>"Dùng bình mana khi mana dưới" và ngưỡng % của cửa sổ Tự động (prefs <c>auto_mp_potion</c>, <c>auto_mp_pct</c>; phần
-        /// thêm của bản làm lại). Tự đánh uống bình nội lực khi bật, nội lực dưới ngưỡng và best_action thấy đáng.</summary>
+        /// thêm của bản làm lại). Bật và nội lực dưới ngưỡng thì tự đánh uống (tối đa 2 bình mỗi trận), trừ lượt hạ được quái hay
+        /// phải uống bình máu (<c>AutoActions.Choose</c>).</summary>
         public bool MpPotion;
         public int MpPotionPct = TreeAuto.DefaultPotionPct;
         /// <summary>Mức tự đánh: Thường, Thông minh (docs/app/auto-fight-levels.md).</summary>

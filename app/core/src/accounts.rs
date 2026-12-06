@@ -183,6 +183,8 @@ mod tests {
                 mp_potion: true,
                 mp_potion_max: 3,
                 mp_potion_keep: 0,
+                mp_potion_pct: 40,
+                preferred_skill: Some(4003),
                 auto_merge: true,
                 merge_up_to: 6,
                 merge_every: 10,
@@ -253,6 +255,11 @@ mod tests {
                 b.mp_potion_keep
             ),
             (1, 30, 2, 30)
+        );
+        assert_eq!(
+            (b.mp_potion_pct, b.preferred_skill),
+            (30, None),
+            "mana potion below 30%, no Chưởng ưu tiên"
         );
         assert_eq!(
             (b.auto_merge, b.merge_level(), b.merge_every),

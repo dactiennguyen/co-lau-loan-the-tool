@@ -802,6 +802,11 @@ impl Bot {
             wait_for_turns: !self.bach_ho_on(),
             skill_pct: self.gear_pct(22),
             hit_pct: self.gear_pct(21),
+            preferred_skill: self.fight.preferred_skill,
+            mp_potion_pct: match self.fight.mp_potion {
+                true => self.fight.mp_potion_pct.clamp(1, 100),
+                false => 0,
+            },
             // Bạch Hổ keeps its own fast pace (BachHoPace).
             human: match self.bach_ho_on() {
                 true => crate::human::Human::Off,

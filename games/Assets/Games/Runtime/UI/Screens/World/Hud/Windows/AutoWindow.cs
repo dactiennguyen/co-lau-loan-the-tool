@@ -4,6 +4,7 @@ using Games.Core.Art;
 using Games.Core.AutoFarm;
 using Games.Core.Common;
 using Games.Core.Map;
+using Games.Core.Skills;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -11,6 +12,8 @@ using UnityEngine.UI;
 using AutoSpec = Games.UI.Specs.HudAutoSpec;
 using CommonSpec = Games.UI.Specs.HudCommonSpec;
 using LevelSpec = Games.UI.Specs.HudAutoSpec.Level;
+using SkillSpec = Games.UI.Specs.HudAutoSpec.Skill;
+using SkillTab = Games.UI.Specs.HudSkillTabSpec;
 using RowSpec = Games.UI.Specs.HudAutoSpec.MobRow;
 using FontSpec = Games.UI.Specs.HudAutoSpec.Font;
 using LineSpec = Games.UI.Specs.HudAutoSpec.Line;
@@ -158,9 +161,10 @@ namespace Games.UI.Screens
 
             float levelTop = col.Y;
             LevelRow(cur, s, w, col, Header);
+            SkillRow(cur, s, w, col, Header);
 
-            // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: không dải kỹ năng, không mục thứ tự ăn quân (người dùng
-            // 04/12); hai hàng bình máu / bình mana.
+            // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: không mục thứ tự ăn quân (người dùng 04/12); hai hàng
+            // bình máu / bình mana.
             Header("PotionTitle", L.T("auto.window.potion_title"));
             const float box = CommonSpec.Check.Box;
             InputField PotionRow(string name, string label, bool on, Action<bool> changed, int pctValue, float padTop)
@@ -350,6 +354,47 @@ namespace Games.UI.Screens
             }
             UiKit.Txt(c, "LevelHelp", L.T("auto.window.level_help"), TextStyle.Body(FontSpec.Hint, AutoHintInk, TextAnchor.UpperLeft).Wrapped(), 0, col.Row(PadSpec.Line, LineSpec.Hint(LevelSpec.HelpLines)) + TextDy.Hint, w,
                 LineSpec.Hint(LevelSpec.HelpLines));
+        }
+
+        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chưởng ưu tiên (người dùng 06/12), dựng như dải kỹ năng 1.2.0: icon các kỹ năng
+        // đã học, ô tích dưới icon, chọn một, chạm lại thì bỏ; dòng dưới nói chưởng đã chọn và nội lực cần.
+        void SkillRow(RectTransform c, HudState s, float w, AutoColumn col, Action<string, string> header)
+        {
+            header("SkillTitle", SkillSpec.Title);
+            TextStyle hint = TextStyle.Body(FontSpec.Hint, AutoHintInk, TextAnchor.UpperLeft).Wrapped();
+            UiKit.Txt(c, "SkillHint", SkillSpec.Hint, hint, 0, col.Row(PadSpec.Hint, LineSpec.Hint(2)) + TextDy.Hint, w, LineSpec.Hint(2));
+            List<OwnedSkill> learned = s.Auto.Skills;
+            if (learned.Count == 0)
+            {
+                s.Auto.Skill = SkillTreeSpec.Auto.None;
+                UiKit.Txt(c, "NoSkill", SkillTreeSpec.Auto.NoneLearned, hint, 0, col.Row(PadSpec.Block, LineSpec.Hint(1)) + TextDy.Hint, w, LineSpec.Hint(1));
+                return;
+            }
+            string Note() => s.Auto.Skill < 0 ? SkillSpec.None : SkillRules.Note(learned, SkillTreeData.Tree, s.Auto.Skill);
+            float strip = col.Row(PadSpec.Block, SkillSpec.StripH);
+            var boxes = new List<Image>();
+            Text note = null;
+            for (int i = 0; i < learned.Count; i++)
+            {
+                int id = learned[i].Id;
+                float x = SkillSpec.Step * i;
+                Image icon = UiKit.Img(c, "Skill " + id, "", x, strip, SkillSpec.Size, SkillSpec.Size);
+                string key = SkillTab.IconPrefix + id / SkillSpec.Divisor;
+                icon.sprite = BattleArt.Load() != null ? BattleArt.Load().Cell(key, SkillTab.IconStrip, 1, id % SkillSpec.Divisor, 0) : null;
+                icon.color = icon.sprite != null ? Color.white : HudColorSpec.MissingSprite;
+                Image check = UiKit.Img(c, "SkillCheck " + id, s.Auto.Skill == id ? AutoSpec.CheckOn : AutoSpec.CheckOff, x + SkillSpec.CheckDx,
+                    strip + SkillSpec.CheckDy, SkillSpec.CheckSize, SkillSpec.CheckSize);
+                boxes.Add(check);
+                void Pick()
+                {
+                    s.Auto.Skill = SkillRules.Toggle(s.Auto.Skill, id);
+                    for (int j = 0; j < boxes.Count; j++) UiKit.SetSprite(boxes[j], s.Auto.Skill == learned[j].Id ? AutoSpec.CheckOn : AutoSpec.CheckOff);
+                    if (note != null) note.text = Note();
+                }
+                UiKit.Click(icon, Pick).transition = Selectable.Transition.None;
+                UiKit.Click(check, Pick).transition = Selectable.Transition.None;
+            }
+            note = UiKit.Txt(c, "SkillNote", Note(), hint, 0, col.Row(PadSpec.Line, LineSpec.Hint(1)) + TextDy.Hint, w, LineSpec.Hint(1));
         }
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng

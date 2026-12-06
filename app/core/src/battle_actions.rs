@@ -609,6 +609,49 @@ pub fn best_action(
     all
 }
 
+/// The score from which the first of best_action goes before the player's rules of `choose`: a swap that kills (1e4)
+/// or a skill that kills one time in two.
+pub const URGENT: f64 = 5e3;
+
+/// The action of the turn from best_action's list by the rules of Cài đặt đánh (06/12, docs/app/events/07-auto-battle.md
+/// #luật-của-người-chơi): the first when it scores URGENT or is a Hoàn Linh Dược; else Chưởng ưu tiên (`preferred`) when
+/// it is in the list (the nội lực pays for it); else a Kim Đan Dược when `mana_low` (Dùng bình mana, nội lực below its
+/// %); else, with a preferred skill not paid for yet, the best that is not a skill (its nội lực is saved); else the first.
+/// With `danger` (own HP within mob_threat) the rules are left out and the first is taken: a heal may save the battle, a
+/// mana potion or saved nội lực does not.
+pub fn choose(
+    all: &[Scored],
+    preferred: Option<i32>,
+    mana_low: bool,
+    danger: bool,
+) -> Option<&Scored> {
+    let heals = |a: &Scored| match a.action {
+        Action::Item { item_id, .. } => potion_effect(item_id).is_some_and(|fx| !falsy(fx.hp)),
+        _ => false,
+    };
+    let top = all.first()?;
+    if danger || top.score >= URGENT || heals(top) {
+        return Some(top);
+    }
+    if let Some(a) = preferred.and_then(|id| all.iter().find(|a| a.action == Action::Skill(id))) {
+        return Some(a);
+    }
+    if mana_low {
+        if let Some(a) = all
+            .iter()
+            .find(|a| matches!(a.action, Action::Item { .. }) && !heals(a))
+        {
+            return Some(a);
+        }
+    }
+    if preferred.is_none() || !matches!(top.action, Action::Skill(_)) {
+        return Some(top);
+    }
+    all.iter()
+        .find(|a| !matches!(a.action, Action::Skill(_)))
+        .or(Some(top))
+}
+
 /// The one skill a timed battle casts, as soon as the nội lực pays for it: one that turns pieces into Kiếm lửa (Hỏa Kiếm
 /// Thuật), else the cheapest damage skill (Hỏa Cầu, Xích Lôi Công, Băng Tiễn Thuật). In the Bạch Hổ simulator (21/11, the
 /// nine characters of that night's run, nội lực 2.06 and 5.5 a yin-yang) holding for Hỏa Kiếm dealt 26–92% more than

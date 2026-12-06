@@ -271,6 +271,31 @@ namespace Games.Core.Ai
             return all;
         }
 
+        // docs/app/auto-fight-levels.md#luật-của-người-chơi
+        /// <summary>
+        /// Việc làm của lượt từ danh sách đã chấm của <see cref="Best"/> theo luật người chơi đặt trong cửa sổ Tự động (phần thêm của bản
+        /// làm lại, 06/12): việc đầu danh sách có điểm từ <see cref="AutoAiSpec.Actions.Urgent"/> (hạ được quái, bình máu lúc nguy) hay
+        /// là bình máu thì đi trước (như battle_actions::choose của app); rồi chưởng ưu tiên <paramref name="preferred"/> khi đủ nội lực; rồi bình mana (danh sách chỉ có bình mana khi ô bật,
+        /// nội lực dưới ngưỡng và chưa uống đủ); có chưởng ưu tiên mà chưa đủ nội lực thì không tiêu nội lực vào kỹ năng khác (để dành),
+        /// lấy việc tốt nhất không phải kỹ năng; còn lại theo điểm. <paramref name="preferred"/> âm là không chọn chưởng.
+        /// <paramref name="danger"/> (máu không chịu nổi đòn mạnh nhất quái có thể đánh lượt sau, <see cref="MobThreat"/>): bỏ luật người
+        /// chơi, theo điểm (hồi máu, kỹ năng hồi máu có thể cứu trận; bình mana hay để dành nội lực thì không).
+        /// </summary>
+        public static ScoredAction Choose(IReadOnlyList<ScoredAction> all, int preferred, bool danger = false)
+        {
+            ScoredAction top = all[0];
+            if (danger || top.Score >= AiActions.Urgent || top.Kind == AutoChoiceKind.Item && top.HpPotion) return top;
+            if (preferred >= 0)
+                foreach (ScoredAction a in all)
+                    if (a.Kind == AutoChoiceKind.Skill && a.SkillId == preferred) return a;
+            foreach (ScoredAction a in all)
+                if (a.Kind == AutoChoiceKind.Item && !a.HpPotion) return a;
+            if (preferred < 0 || top.Kind != AutoChoiceKind.Skill) return top;
+            foreach (ScoredAction a in all)
+                if (a.Kind != AutoChoiceKind.Skill) return a;
+            return top;
+        }
+
         /// <summary>
         /// Trung bình theo các mẫu phá của giá trị kỹ năng lúc này (skill_score): sát thương (Kill × khả năng hạ quái), máu và nội lực
         /// của các viên bị phá, trừ giá nội lực và nước đáp của quái trên bàn còn lại. Kỹ năng giữ lượt thì cộng nước sau nó.

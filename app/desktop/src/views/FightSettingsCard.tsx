@@ -147,7 +147,7 @@ const POTION_ROWS = [
     tone: "text-piece-drop",
     factTone: "text-piece-drop!",
     name: "Kim Đan Dược",
-    when: "khi kỹ năng cần nội lực",
+    when: "khi nội lực dưới mức đặt",
   },
 ] as const;
 
@@ -161,6 +161,7 @@ const QUIET = 500;
 const BOUNDS = [
   ["hpPotionMax", 1, POTION_MAX],
   ["mpPotionMax", 1, POTION_MAX],
+  ["mpPotionPct", 1, 100],
   ["mergeUpTo", 2, MERGE_MAX],
   ["mergeEvery", 1, MERGE_EVERY_MAX],
   ["fastPickCount", 1, FAST_PICK_MAX],
@@ -189,6 +190,8 @@ const KEYS = [
   ...FAST_KINDS.map((k) => k.key),
   "fastPickCount",
   ...POTION_ROWS.flatMap((r) => [r.on, r.max, r.keep]),
+  "mpPotionPct",
+  "preferredSkill",
   "autoMerge",
   "mergeUpTo",
   "mergeEvery",
@@ -265,6 +268,8 @@ export function FightSettingsCard({ account }: { account: Account }) {
   const offElement = c?.bag?.items.filter((i) => i.element != null && i.element !== c.element).length ?? 0;
   const ticked = QUALITIES.filter((q) => settings[q.key]).length;
   const kinds = KINDS.filter((k) => settings[k.key]).length;
+  const learnt = (c?.skills ?? []).filter((k) => k.level >= 1);
+  const preferred = learnt.find((k) => k.id === settings.preferredSkill);
   const held = (item: number) => c?.bag?.items.filter((i) => i.id === item).reduce((n, i) => n + i.quantity, 0);
   const bag = c?.bag;
   const bagFull = !!bag && bag.items.length >= bag.capacity;
@@ -341,7 +346,7 @@ export function FightSettingsCard({ account }: { account: Account }) {
         on={POTION_ROWS.some((r) => settings[r.on])}
         icon="heart"
         title="Dùng bình trong trận"
-        hint="Bot tự uống bình trong túi khi đánh (mỗi bình mất một lượt), không tự mua. Bình máu (Hoàn Linh Dược, hồi 25% máu tối đa): uống khi sắp chết, lúc nước tiếp của quái có thể kết thúc trận, thường khi còn khoảng 15–20% máu. Bình mana (Kim Đan Dược, +25 nội lực): uống khi kỹ năng đã học cần nội lực hơn là đổi viên, có kỹ năng gây sát thương thì gần như trận nào cũng uống đủ số tối đa. Mỗi loại có số bình tối đa mỗi trận và số bình giữ lại trong túi: túi chỉ còn bằng số giữ lại thì không uống loại đó nữa. Trận tính giờ không dùng bình. Mặc định tắt cả hai; bấm ▾ để chọn."
+        hint="Bot tự uống bình trong túi khi đánh (mỗi bình mất một lượt), không tự mua. Bình máu (Hoàn Linh Dược, hồi 25% máu tối đa): uống khi sắp chết, lúc nước tiếp của quái có thể kết thúc trận, thường khi còn khoảng 15–20% máu. Bình mana (Kim Đan Dược, +25 nội lực): uống ngay khi nội lực dưới mức % đặt, trừ lượt có nước hay kỹ năng có thể hạ được quái và lúc phải uống bình máu. Mỗi loại có số bình tối đa mỗi trận và số bình giữ lại trong túi: túi chỉ còn bằng số giữ lại thì không uống loại đó nữa. Trận tính giờ không dùng bình. Mặc định tắt cả hai; bấm ▾ để chọn."
         expand={{ open: potionsOpen, onToggle: togglePotions, controls: `${id}potions-options` }}
       >
         {!potionsOpen &&
@@ -356,6 +361,12 @@ export function FightSettingsCard({ account }: { account: Account }) {
                   <>
                     {" "}
                     <b className="px">{settings[r.max]}</b>/trận · giữ <b className="px">{num(settings[r.keep])}</b>
+                    {r.item === 1 && (
+                      <>
+                        {" "}
+                        · dưới <b className="px">{settings.mpPotionPct}</b>%
+                      </>
+                    )}
                     {out && " · hết bình để dùng"}
                   </>
                 ) : (
@@ -404,10 +415,61 @@ export function FightSettingsCard({ account }: { account: Account }) {
                 <Stepper value={settings[r.max]} min={1} max={POTION_MAX} label={`số ${r.name} tối đa mỗi trận`} onChange={(v) => save({ ...settings, [r.max]: v }, true)} />
                 <span className="pl-5 [@container(max-width:520px)]:pl-0">Giữ lại trong túi</span>
                 <Stepper value={settings[r.keep]} min={0} max={9999} label={`số ${r.name} giữ lại trong túi`} onChange={(v) => save({ ...settings, [r.keep]: v }, true)} />
+                {r.item === 1 && (
+                  <>
+                    <span>Uống khi nội lực dưới</span>
+                    <span className="flex items-center gap-1.5">
+                      <Stepper value={settings.mpPotionPct} min={1} max={100} label="uống Kim Đan Dược khi nội lực dưới bao nhiêu phần trăm" onChange={(v) => save({ ...settings, mpPotionPct: v }, true)} />
+                      %
+                    </span>
+                  </>
+                )}
               </div>
             </div>
           );
         })}
+      </div>
+      {/* Chưởng ưu tiên: one chip per learnt skill of the Kỹ năng tab and "Tự chọn"; a chip again turns it off. */}
+      <SettingRow
+        id={`${id}skill`}
+        on={settings.preferredSkill != null}
+        icon="bolt"
+        title="Chưởng ưu tiên"
+        hint="Chọn một kỹ năng đã học: đủ nội lực là bot dùng ngay kỹ năng đó, chưa đủ thì để dành nội lực cho nó, không dùng kỹ năng khác (trừ khi kỹ năng khác hạ được quái ngay). Tự chọn: bot tự cân mọi kỹ năng đã học, thường dùng kỹ năng rẻ nhất vì lợi nhất trên mỗi nội lực. Chọn lại kỹ năng đang chọn để bỏ."
+      >
+        <span className={SETTING_FACT}>
+          <Icon name="bolt" size={12} />
+          {preferred ? (
+            <>
+              <b className="px">{preferred.name}</b>
+              {preferred.current && (
+                <>
+                  {" "}
+                  · <b className="px">{preferred.current.mana}</b> nội lực
+                </>
+              )}
+            </>
+          ) : settings.preferredSkill != null ? (
+            "kỹ năng chưa học, bot tự chọn"
+          ) : (
+            "Tự chọn"
+          )}
+        </span>
+      </SettingRow>
+      <div className="ml-6 flex flex-wrap gap-1.5" role="group" aria-labelledby={`${id}skill-title`}>
+        <FilterChip on={settings.preferredSkill == null} onClick={() => save({ ...settings, preferredSkill: null })}>
+          Tự chọn
+        </FilterChip>
+        {learnt.map((k) => (
+          <FilterChip
+            key={k.id}
+            on={settings.preferredSkill === k.id}
+            onClick={() => save({ ...settings, preferredSkill: settings.preferredSkill === k.id ? null : k.id })}
+          >
+            {k.current ? `${k.name} · ${k.current.mana}` : k.name}
+          </FilterChip>
+        ))}
+        {learnt.length === 0 && <span className="text-[11.5px] text-fg-3">{c ? "Chưa học kỹ năng nào." : "Đăng nhập để thấy kỹ năng đã học."}</span>}
       </div>
       <SettingRow
         id={`${id}pickup`}

@@ -713,12 +713,26 @@ Cài đặt đánh có dòng **Dùng bình trong trận**. Bấm ▾ để mở 
   - Bình máu giá bằng cả HP tối đa nhưng chỉ hồi 25%. Vì vậy bot chỉ uống khi nước sau của quái có thể kết thúc trận, tức lúc sắp chết: còn khoảng 15–20% máu ở mọi cấp.
   - **Vì sao có trần 2000:** cái chết được tính 10 000 điểm, cố định. Không có trần, từ khoảng 5000 HP tối đa giá bình máu đã vượt cái lợi nó cứu được, và bot không bao giờ uống (mô phỏng ×40, 7000 HP: 0 bình). Với trần, bình được uống khi nó cứu trận một lần trong năm. Ở ×40 và ×80, bot uống 0,11–0,2 bình mỗi trận, khi còn 13–22% máu, và thua ít hơn 2–3 trận mỗi giờ.
   - **Giới hạn:** trên một thế cờ thử, bot vẫn uống tới 9000 HP tối đa nhưng không uống từ khoảng 10 000 HP. Ở mức đó đòn thường của quái đã gần 10 000 điểm của cái chết. Có nhân vật như vậy thì phải đổi điểm của cái chết theo HP, cho cả thuật toán chứ không riêng bình.
-  - Bình mana được uống khi 25 nội lực, tính theo sát thương của kỹ năng đánh tốt nhất trên mỗi điểm nội lực, đáng hơn giá của nó. Nhân vật không có kỹ năng đánh thì không uống.
+  - Bình mana được uống khi 25 nội lực, tính theo sát thương của kỹ năng đánh tốt nhất trên mỗi điểm nội lực, đáng hơn giá của nó. Nhân vật không có kỹ năng đánh thì không uống. Từ 06/12 thêm luật cứng: nội lực dưới **Uống khi nội lực dưới** % (mặc định 30) thì uống dù điểm thấp ([luật của người chơi](#luật-của-người-chơi)).
 - **Trận tính giờ không dùng bình** (cả TS lẫn Rust): đòn theo đồng hồ của quái chưa vào điểm, nên cũng không tính được cái chết bình cứu được.
 - **Chưa có bảng kỹ năng** (`s2c/30` chưa đến hay đọc lỗi, bot chơi v2) thì không dùng bình.
 - **Tối đa mỗi trận** từ 1 tới 10; file sửa tay ghi 0 thì coi như tắt. Tắt một loại giữa trận thì bot thôi uống loại đó ngay trong trận đang đánh; đổi số tối đa hay số giữ lại thì có hiệu lực từ trận sau. Gõ số vào ô thì 0,5 giây sau lần gõ cuối mới lưu.
 - Dòng "Đã dùng Hoàn Linh Dược (ô 0) ở lượt 7, trận này còn được dùng 0" nói số bình trận này còn được uống, không phải số trong túi.
 - Mỗi trận ghi vào dữ liệu trận (`play.potions`) những bình được phép uống và giá của chúng.
+
+#### Luật của người chơi
+
+Từ 06/12, sau khi `best_action` xếp điểm, `battle_actions::choose` (gọi từ `choose_action` của [runner_v3.rs](../../../app/core/src/runner_v3.rs)) lấy việc của lượt theo cài đặt, cùng luật như bản Unity ([auto-fight-levels](../auto-fight-levels.md#luật-của-người-chơi)):
+
+1. Việc đầu danh sách có điểm từ `URGENT` (5000, nửa cái chết 1e4: nước hạ được quái, kỹ năng hạ được quái một lần trong hai), hay là Hoàn Linh Dược.
+2. **Chưởng ưu tiên** (`FightSettings::preferred_skill`, thẻ Cài đặt đánh: một chip mỗi kỹ năng đã học, "Tự chọn" là không chọn) khi đủ nội lực. Chỉ tính khi đã học, server chưa từ chối trong trận và giá không quá 100.
+3. **Kim Đan Dược** khi Dùng bình mana bật, còn bình được uống trong trận và nội lực dưới `mp_potion_pct` % (mặc định 30, 1–100).
+4. Có chưởng ưu tiên mà chưa đủ nội lực: việc tốt nhất không phải kỹ năng (để dành nội lực).
+5. Còn lại: việc điểm cao nhất (như trước).
+
+Máu không chịu nổi đòn mạnh nhất quái có thể đánh lượt sau (`mob_threat`) thì bỏ các luật 2–4, lấy việc điểm cao nhất (bình mana hay để dành nội lực không cứu được trận, hồi máu thì có).
+
+Bản TS (`src/`) chưa có luật này. Test: `a_mana_potion_below_its_percent_and_the_preferred_skill_go_before_the_scores`, `the_bot_plays_v3_with_the_skill_table_and_the_bag_and_v2_without_the_table` (đầu trận nội lực 0 nên uống Kim Đan Dược ngay). Chưa chạy với nick thật.
 
 **Mô phỏng** (`capped.ts` trong `captures/p2-2026-11-02/`, cùng mô phỏng v3 ở trên). Bot uống tối đa 1 bình máu và 2 bình mana mỗi trận, giữ lại 30. Dòng "không dùng" là 24 giờ; các dòng khác là 8 giờ. "×20" là HP, `W` và máu mỗi tim của cả hai bên nhân 20, giống nhân vật cấp cao đánh quái cùng cấp; nội lực và `K` của kỹ năng giữ nguyên.
 

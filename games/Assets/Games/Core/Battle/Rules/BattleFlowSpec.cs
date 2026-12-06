@@ -91,6 +91,11 @@ namespace Games.Core.Battle.Rules
         {
             public const int MoveMs = 1000;
             public const int AfterResultMs = 150, GapMs = 2500;
+            /// <summary>Nước đổi viên của tự chơi: con trỏ xanh ngọc lướt tới ô nguồn rồi chờ bấy nhiêu tick mới tráo, như nước quái
+            /// (<see cref="Mob.GlidePause"/>). Khác game gốc có chủ ý (người dùng 07/12): <c>sqma.q14</c> chọn ô rồi tráo ngay trong cùng
+            /// lời gọi nên không thấy con trỏ.</summary>
+            // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
+            public const int CursorPause = Mob.GlidePause;
         }
     }
 }

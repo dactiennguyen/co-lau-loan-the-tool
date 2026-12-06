@@ -212,7 +212,8 @@ namespace Games.Core.Ai
 
         /// <summary>
         /// Việc làm trong lượt của mình (choose_action của runner_v3): <see cref="AutoActions.Best"/> chấm nước đổi chỗ tốt nhất, mọi kỹ
-        /// năng đã học đủ nội lực và các bình được phép uống trên cùng thang HP, lấy hành động điểm cao nhất. Bình máu chỉ khi bật, máu
+        /// năng đã học đủ nội lực và các bình được phép uống trên cùng thang HP; <see cref="AutoActions.Choose"/> lấy việc theo luật người chơi
+        /// (hạ được quái, bình máu lúc nguy, chưởng ưu tiên, bình mana, rồi điểm cao nhất). Bình máu chỉ khi bật, máu
         /// dưới ngưỡng % và chưa uống trong trận; bình nội lực chỉ khi bật, nội lực dưới ngưỡng % và chưa uống đủ
         /// <see cref="AutoAiSpec.Actions.MaxMpPotions"/>. Máy chủ vừa từ chối thì lượt này chỉ đổi chỗ, và kỹ năng bị từ chối không thử lại
         /// trong trận. <paramref name="bonusLeft"/>: số lượt thêm còn sau lượt này (<c>BattleFlow.TurnsLeft</c>); còn thì chưa uống bình:
@@ -235,7 +236,7 @@ namespace Games.Core.Ai
             List<AiPotion> potions = rejected || bonusLeft > 0 ? new List<AiPotion>() : Potions(start, cfg, mine);
             List<ScoredAction> all = AutoActions.Best(board, mine, theirs, s, skills, potions, _buffs, Ranks(cfg.PieceOrder));
             if (all.Count == 0) return new AutoChoice { Kind = AutoChoiceKind.None };
-            ScoredAction a = all[0];
+            ScoredAction a = AutoActions.Choose(all, Preferred(cfg.Skill, learnt, mine), mine.Hp <= AutoActions.MobThreat(theirs));
             switch (a.Kind)
             {
                 case AutoChoiceKind.Skill:
@@ -247,6 +248,17 @@ namespace Games.Core.Ai
                 default:
                     return new AutoChoice { Kind = AutoChoiceKind.Swap, Move = a.Move };
             }
+        }
+
+        // docs/app/auto-fight-levels.md#luật-của-người-chơi
+        /// <summary>Chưởng ưu tiên của cửa sổ Tự động (<c>AutoPlayConfig.Skill</c>) khi dùng được trong trận này: đã học, máy chủ chưa
+        /// từ chối, thanh nội lực chứa nổi giá của nó; không thì không có (−1), tự đánh cân mọi kỹ năng như thường.</summary>
+        public static int Preferred(int skill, IReadOnlyList<SkillEffect> learnt, in AiSide mine)
+        {
+            if (skill < 0 || learnt == null) return SkillTreeSpec.Auto.None;
+            foreach (SkillEffect e in learnt)
+                if (e.Id == skill && e.Kind != SkillKind.Unknown && e.Cost <= mine.ManaMax) return skill;
+            return SkillTreeSpec.Auto.None;
         }
 
         /// <summary>Các bình được phép uống lượt này: bình máu khi bật, máu dưới ngưỡng và chưa uống bình máu trong trận; bình nội lực khi

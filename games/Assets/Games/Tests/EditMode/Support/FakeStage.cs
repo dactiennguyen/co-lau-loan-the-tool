@@ -31,6 +31,7 @@ namespace Games.Tests
         public virtual void Leave() { }
         public virtual void MobGlide(Move move) { }
         public virtual void MobCursor(Move move) { }
+        public virtual void AutoGlide(Move move) { }
         public virtual void Waiting(bool on) { }
         public virtual void Sound(string key) { }
         public virtual void SendSwap(Move move) { }

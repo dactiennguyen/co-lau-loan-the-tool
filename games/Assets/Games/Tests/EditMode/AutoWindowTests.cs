@@ -5,6 +5,7 @@ using Games.Core.Art;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Rules;
 using Games.Core.Common;
+using Games.Core.Skills;
 using Games.UI;
 using Games.UI.Screens;
 using Games.UI.Specs;
@@ -189,6 +190,13 @@ namespace Games.Tests
             Assert.AreEqual(483, AutoBar.Layout("Tự động", "", 1067).x, "(1067 − 102) / 2 = 482,5 → 483 (Math.round nửa lên, không về chẵn)");
         }
 
+        static List<OwnedSkill> Learnt(params int[] ids)
+        {
+            var list = new List<OwnedSkill>();
+            foreach (int id in ids) list.Add(new OwnedSkill(id, 1, BattleSkillSpec.Cost(id)));
+            return list;
+        }
+
         static (GameObject canvas, Transform root, WorldHud hud) OpenWindow(string what = "auto", Action<WorldHud> before = null)
         {
             var canvas = new GameObject("Canvas", typeof(Canvas), typeof(RectTransform));
@@ -202,14 +210,15 @@ namespace Games.Tests
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
         [Test]
-        public void Window_has_level_potions_and_repair_but_no_skills_or_pieces()
+        public void Window_has_level_potions_and_repair_but_no_pieces()
         {
             LogAssert.ignoreFailingMessages = true; // thiếu hình HudArt trong EditMode
             (GameObject canvas, Transform root, WorldHud hud) = OpenWindow();
             try
             {
-                foreach (string gone in new[] { "SkillTitle", "SkillCheck 0", "SkillNote", "PieceTitle", "Pieces", "PieceState", "Rows45Note", "BeforeSkillNote" })
-                    Assert.IsFalse(Exists(root, gone), gone + ": người dùng bỏ dải kỹ năng và mục thứ tự ăn quân");
+                foreach (string gone in new[] { "PieceTitle", "Pieces", "PieceState", "Rows45Note", "BeforeSkillNote" })
+                    Assert.IsFalse(Exists(root, gone), gone + ": người dùng bỏ mục thứ tự ăn quân");
+                Assert.IsTrue(Exists(root, "NoSkill"), "chưa học kỹ năng: chữ Chưa học kỹ năng nào thay dải chưởng ưu tiên");
                 Assert.IsFalse(Exists(root, "< Trước") || Exists(root, "Mặc định"));
                 Assert.IsFalse(Exists(root, "Check HP thấp thì ưu tiên ăn tim"));
 
@@ -261,6 +270,38 @@ namespace Games.Tests
             }
         }
 
+        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chưởng ưu tiên chọn một, chạm lại thì bỏ, ghi thẳng vào AutoPlayConfig.Skill.
+        [Test]
+        public void Preferred_skill_strip_picks_one_and_toggles_off()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            (GameObject canvas, Transform root, WorldHud hud) = OpenWindow(before: h =>
+            {
+                h.State.Skills = Learnt(4000, 4001, 4005);
+                h.State.Skills.Add(new OwnedSkill(4002, 0, 50));
+                h.State.Auto.Skill = SkillTreeSpec.Auto.None;
+            });
+            try
+            {
+                Assert.IsFalse(Exists(root, "Skill 4002"), "kỹ năng chưa học không có trong dải");
+                Assert.AreEqual(AutoSpec.Skill.None, Find<Text>(root, "SkillNote").text);
+                Find<Button>(root, "Skill 4005").onClick.Invoke();
+                Assert.AreEqual(4005, hud.State.Auto.Skill);
+                Assert.AreEqual(4005, hud.State.Auto.Config.Skill, "tự đánh đọc AutoPlayConfig.Skill");
+                StringAssert.StartsWith(SkillTreeSpec.Auto.Picked, Find<Text>(root, "SkillNote").text);
+                Find<Button>(root, "SkillCheck 4000").onClick.Invoke();
+                Assert.AreEqual(4000, hud.State.Auto.Skill, "chọn một");
+                Find<Button>(root, "SkillCheck 4000").onClick.Invoke();
+                Assert.AreEqual(SkillTreeSpec.Auto.None, hud.State.Auto.Skill, "chạm lại thì bỏ");
+                Assert.AreEqual(AutoSpec.Skill.None, Find<Text>(root, "SkillNote").text);
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+                UnityEngine.Object.DestroyImmediate(canvas);
+            }
+        }
+
         [Test]
         public void Mana_potion_prefs_round_trip_and_default_to_30()
         {
@@ -281,7 +322,7 @@ namespace Games.Tests
         public void Window_rows_follow_the_custom_layout()
         {
             LogAssert.ignoreFailingMessages = true;
-            (GameObject canvas, Transform root, WorldHud hud) = OpenWindow();
+            (GameObject canvas, Transform root, WorldHud hud) = OpenWindow(before: h => h.State.Skills = Learnt(4000, 4001, 4005));
             try
             {
                 RectTransform t = Content(root);
@@ -299,7 +340,15 @@ namespace Games.Tests
                 Assert.AreEqual(347 + d, Y("LevelCheck 0"), 0.01f);
                 Assert.AreEqual(140, X("LevelCheck 1"), 0.01f);
                 Assert.AreEqual(381 + d + TextDy.Hint, Y("LevelHelp"), 0.01f);
-                float potions = 381 + d + AutoSpec.Line.Hint(AutoSpec.Level.HelpLines) + 14;
+                float skills = 381 + d + AutoSpec.Line.Hint(AutoSpec.Level.HelpLines) + 14;
+                Assert.AreEqual(skills + TextDy.Header, Y("SkillTitle"), 0.01f);
+                Assert.AreEqual(skills + 29 + TextDy.Hint, Y("SkillHint"), 0.01f, "tiêu đề 25 + padTop 4");
+                Assert.AreEqual(skills + 63, Y("Skill 4000"), 0.01f, "gợi ý hai dòng 30 + padTop 4");
+                Assert.AreEqual(104, X("Skill 4005"), 0.01f, "icon thứ ba: bước 52");
+                Assert.AreEqual(skills + 63 + 46, Y("SkillCheck 4001"), 0.01f, "ô tích dưới icon 42 cách 4");
+                Assert.AreEqual(52 + 9, X("SkillCheck 4001"), 0.01f, "ô 24 giữa icon 42");
+                Assert.AreEqual(skills + 135 + TextDy.Hint, Y("SkillNote"), 0.01f, "dải 70 + padTop 2");
+                float potions = skills + 150 + 14;
                 Assert.AreEqual(potions + TextDy.Header, Y("PotionTitle"), 0.01f);
                 Assert.AreEqual(potions + 29, Y("Percent"), 0.01f, "tiêu đề 25 + padTop 4");
                 Assert.AreEqual(potions + 69, Y("MpPercent"), 0.01f, "hàng 36 + padTop 4");

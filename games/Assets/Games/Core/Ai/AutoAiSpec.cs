@@ -33,6 +33,9 @@ namespace Games.Core.Ai
             public const double DangerPotion = 0.5 * Kill;
             /// <summary>Số bình mỗi trận: máu 1 (cờ <c>PotionTaken</c> như game gốc), nội lực 2 (mp_potion_max mặc định của app).</summary>
             public const int MaxMpPotions = 2;
+            /// <summary>Điểm từ đây trở lên (nước hạ được quái, kỹ năng có từ 10% khả năng hạ quái, bình máu lúc nguy) thì làm theo điểm,
+            /// trước luật của người chơi (bình mana, chưởng ưu tiên): <see cref="AutoActions.Choose"/>.</summary>
+            public const double Urgent = Kill / 10;
         }
 
         /// <summary>Nước hạ được đối thủ (moveValue trả 1e4 trong battle.rs; ở đây lớn hơn mọi lượng HP có thể có).</summary>
