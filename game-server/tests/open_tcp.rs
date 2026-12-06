@@ -250,3 +250,55 @@ async fn a_bad_open_packet_closes_the_connection() {
     let f = call(&mut r, &mut w, c2s::OPEN_ITEM, &[1, 2]).await;
     assert_eq!(f.opcode, s2c::ERROR);
 }
+
+#[tokio::test]
+async fn a_zero_count_closes_the_connection() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store, world(), fixed_day, |s| s).await;
+    let (mut r, mut w) = new_player(addr, "open_04", "DapTrungBon").await;
+    let f = call(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_many(1, 0)).await;
+    assert_eq!(f.opcode, s2c::ERROR);
+}
+
+/// Mở nhiều (`u8 ô, u16 số món`): mỗi quả quay quà riêng, gộp quà trong OpenBatch và một dòng "Nhận: …".
+#[tokio::test]
+async fn many_eggs_open_in_one_packet() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = world();
+    let addr = start(store.clone(), cat.clone(), fixed_day, |s| s.with_seed(SEED)).await;
+    let (mut r, mut w) = new_player(addr, "open_03", "DapTrungBa").await;
+    give(&store, "open_03", vec![egg(5, 3), egg(7, 2)], 1_999).await;
+
+    // Thiếu phí cho cả 4 quả: từ chối, không đập quả nào.
+    let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_many(5, 4)).await;
+    assert!(got.iter().all(|f| f.opcode != s2c::OPEN_BATCH));
+    assert_eq!(notices(&got), ["Bạn không đủ Xu khóa để đập trứng"]);
+
+    give(&store, "open_03", vec![egg(5, 3), egg(7, 2)], 10_000).await;
+    let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_many(5, 4)).await;
+    let (item, asked, opened, fee, currency, gifts) =
+        oc::open_batch(find(&got, s2c::OPEN_BATCH)).unwrap();
+    assert_eq!((item, asked, opened, fee, currency), (EGG, 4, 4, 2_000, 1));
+    let gained: u64 = gifts.iter().filter(|g| g.0 == 41).map(|g| g.1 as u64).sum();
+    let items: u32 = gifts.iter().filter(|g| g.0 != 41).map(|g| g.1).sum();
+    let said = notices(&got);
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(said[0].starts_with("Nhận: "), "{said:?}");
+    assert_eq!(said[1], "Đập 4 Trứng Gà thành công, trừ 2.000 Xu khóa");
+    let info = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    assert_eq!(info.character.xu_khoa, 10_000 - 2_000 + gained);
+    let c = store.character("open_03").await.unwrap().unwrap();
+    let bag = store.bag(c.id).await.unwrap();
+    let eggs: u32 = bag
+        .iter()
+        .filter(|b| b.item_id == EGG)
+        .map(|b| b.qty as u32)
+        .sum();
+    assert_eq!(eggs, 1, "4 quả lấy từ ô 5 rồi ô 7");
+    let others: u32 = bag
+        .iter()
+        .filter(|b| b.item_id != EGG)
+        .map(|b| b.qty as u32)
+        .sum();
+    assert_eq!(others, items);
+}

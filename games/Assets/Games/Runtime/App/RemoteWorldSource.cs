@@ -309,8 +309,8 @@ namespace Games
             if (_feeState != null) ApplyFees(_feeState);
         }
 
-        /// <summary>Gửi OpenItem; kết quả về bằng Notice, CharacterInfo, BagSlots (<see cref="RemoteOpen"/>).</summary>
-        public string Open(HudState s, int slot) => Opener == null ? NotConnected : Sent(Opener.Open(slot));
+        /// <summary>Gửi OpenItem (nhiều món: thêm số món); kết quả về bằng Notice, CharacterInfo, BagSlots (<see cref="RemoteOpen"/>).</summary>
+        public string Open(HudState s, int slot, int count = 1) => Opener == null ? NotConnected : Sent(Opener.Open(slot, count));
 
         /// <summary>Đã gửi OpenItem, server chưa trả lời: cửa sổ vật phẩm giữ hộp chờ (docs/remake/client-server-plan.md, bước 6).</summary>
         public bool OpenWaiting => Opener != null && Opener.Waiting;

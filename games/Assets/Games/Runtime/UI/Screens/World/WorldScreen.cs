@@ -189,6 +189,7 @@ namespace Games.UI.Screens
         protected override void Build(RectTransform root)
         {
             _viewport = UiKit.Stretch(UiKit.Node("Viewport", root));
+            _viewport.gameObject.AddComponent<SafeAreaBleed>(); // bản đồ phủ cả màn dọc, kể cả dưới tai thỏ; HUD ở vùng an toàn
             _swap.Build(root);
 
             _keys.Down = PressKey;

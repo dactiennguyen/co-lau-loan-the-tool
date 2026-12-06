@@ -464,10 +464,10 @@ fn only_items_of_the_character_element_make_a_set() {
     );
 }
 
-/// Chủ game chọn 05/12: chỉ Sử Thi kích hệ. Món Quý vẫn có dòng đúng hệ, bộ cùng hệ (popup hiện) nhưng không sáng,
-/// không cộng, không được đếm vào bộ.
+/// Chủ game chọn 05/12: chỉ Sử Thi kích hệ; món Quý không cộng, không được đếm vào bộ. 06/12: món không kích hệ cũng không
+/// có dòng đúng hệ, bộ cùng hệ nào (popup không hiện các dòng đó, thay cho dòng xám).
 #[test]
-fn rare_fine_items_show_the_element_lines_but_only_epic_items_light_them() {
+fn only_epic_items_have_the_element_lines() {
     let cat = Catalog::builtin();
     assert_eq!(cat.gear.active_quality, 3);
     let id = weapon51(&cat);
@@ -497,12 +497,11 @@ fn rare_fine_items_show_the_element_lines_but_only_epic_items_light_them() {
             b.set_active,
             b.active_need
         ),
-        (5, false, 4, 0, false, 0),
-        "Quý: dòng vẫn có, không sáng"
+        (0, false, 0, 0, false, 0),
+        "Quý: không dòng nào"
     );
-    let tiers: Vec<(u8, u8)> = b.tiers.iter().map(|t| (t.need, t.count)).collect();
-    assert_eq!(tiers, vec![(4, 0), (6, 0)]);
-    // Bốn món thành Sử Thi: bộ 4 món chạy; món Sử Thi sáng, món Quý còn lại vẫn xám.
+    assert!(b.tiers.is_empty());
+    // Bốn món thành Sử Thi: bộ 4 món chạy; món Sử Thi sáng, món Quý còn lại vẫn không có dòng.
     for e in p.equipment.iter_mut().take(4) {
         e.quality = 3;
     }
@@ -525,8 +524,9 @@ fn rare_fine_items_show_the_element_lines_but_only_epic_items_light_them() {
             fine.set_active,
             fine.active_need
         ),
-        (5, false, 4, false, 0)
+        (0, false, 0, false, 0)
     );
+    assert!(fine.tiers.is_empty());
 }
 
 fn wing_rules() -> WingRules {

@@ -314,9 +314,9 @@ namespace Games.Core.Quest
             if (body.State == MoveState.Stand)
             {
                 // sqe.a(o, p, a, b, 0) 0x1a6b074: có đường mà đích dời dù 1 px thì bỏ đường, tìm lại ngay tick này. Bản làm lại
-                // (quest-pathfind.md#đích-dời-khi-đang-chạy): giữ đường khi chỗ cuối của nó vẫn trong hộp đích mới. Thân đứng một tick
-                // giữa hai bước, nên đuổi quái đang đi thì tìm lại ở mỗi bước: đeo cánh lượn mãi trên quái, đi bộ có chỗ lật qua lại
-                // giữa hai đường bằng chi phí (M2, chạy lấy đà trái hay phải).
+                // (quest-pathfind.md#đích-dời-khi-đang-chạy): giữ đường khi chỗ cuối của nó vẫn trong hộp đích mới. Đi bộ thân đứng
+                // một tick giữa hai bước, nên đuổi quái đang đi thì tìm lại ở mỗi bước, có chỗ lật qua lại giữa hai đường bằng chi phí
+                // (M2, chạy lấy đà trái hay phải). Đeo cánh thì bay liền các ô, không đứng giữa đường (#bay-liền-không-khựng).
                 if (_follower != null && (goal.Box.X != _goalX || goal.Box.Y != _goalY) && !_follower.EndsIn(goal.Box))
                 {
                     _follower = null;

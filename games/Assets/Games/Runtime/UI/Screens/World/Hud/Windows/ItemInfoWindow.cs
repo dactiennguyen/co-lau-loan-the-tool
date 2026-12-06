@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Common;
 using Games.Core.Items;
+using Games.Core.Open;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -107,9 +108,11 @@ namespace Games.UI.Screens
             }
 
             // docs/remake/client-server-plan.md bước 6: Online thì hộp chờ com.g.e.sqjk(sqjp) tới khi server trả lời (com.g.l.sqa.b).
-            void SendOpen()
+            void SendOpen() => SendOpenMany(1);
+
+            void SendOpenMany(int count)
             {
-                Done(Hud.WorldSource?.Open(s, bagSlot));
+                Done(Hud.WorldSource?.Open(s, bagSlot, count));
                 if (Hud.WorldSource is IWorldDataSource source && source.OpenWaiting)
                     UiTimedWait.Show(Host.HudRoot, () => !source.OpenWaiting, () => HudToast(TimedWaitSpec.TimeoutText));
             }
@@ -118,7 +121,18 @@ namespace Games.UI.Screens
             {
                 bool listed = s.Items.OpenFees.TryGetValue(it.ItemId, out ItemState.OpenFee fee);
                 int amount = listed ? fee.Fee : -1, currency = listed ? fee.Currency : -1;
-                switch (ItemSlotRules.OpenCheck(amount, currency, s.Money.Xu, s.Money.XuLock))
+                int check = ItemSlotRules.OpenCheck(amount, currency, s.Money.Xu, s.Money.XuLock);
+                // Bản làm lại: có từ 2 món cùng mã và đủ phí cho từ 2 món thì hộp chọn số món thay cho câu hỏi "Đập 1 …".
+                int have = 0;
+                foreach (ItemStack b in s.Items.Bag)
+                    if (b != null && b.ItemId == it.ItemId) have += b.Quantity;
+                int max = OpenBatch.Max(have, amount, currency, s.Money.Xu, s.Money.XuLock);
+                if ((check == ActionSpec.OpenFee.Enough || check == ActionSpec.OpenFee.Free) && max > 1)
+                {
+                    Host.OpenQuantity(d.name, have, max, amount, currency, SendOpenMany);
+                    return;
+                }
+                switch (check)
                 {
                     case ActionSpec.OpenFee.Enough:
                         Ask(ItemSlotRules.OpenAsk(d.name, amount, currency), SendOpen,

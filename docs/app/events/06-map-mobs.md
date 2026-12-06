@@ -452,6 +452,14 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
     `sqz.a(mép, cỡ ảnh)` = (mép + 0,25)/cỡ (0x2611068…0x2611078), `sqz.a(mép, dài, cỡ ảnh)` = (mép + dài − 0,25)/cỡ (0x2611108…0x261111c):
     lùi **0,25** điểm ảnh mỗi mép. Remake `TileLayer` + `MapViewSpec.TileUvInset` = 0,25 (trước 0,5).
   - Nền xa (`10019`, trời mây) và nền gần (`10020`, đảo và biển) cũng vẽ ở nửa cỡ, lặp ngang.
+  - <a id="nền-gần"></a>**Nền gần phóng cùng hệ số với nền xa** (giả lập 06/12, 1.1.2, `captures/portrait-2026-12-03/emu/backdrop/far.py`, `near.py`): nền gần là `com.mh.squ`.
+    `squ.b()` (0x73d8ec) lấy `s = sqos.a(cao stage)` như nền xa, rồi rộng `d = round(rộng ảnh·s)`, cao `e = round(cao ảnh·s)`
+    (`sqos.a(IF)I` 0x1727ae8, ảnh đã chia nửa qua `q.sqh.a(II)` 0x1d633d0) và `i` = cao stage (`sqfr.f`); `squ.a(sql, int, int, sqno)` (0x73fd68)
+    vẽ `sql.a(Texture, x, i, d, e, 36)`: neo trái-dưới ở **đáy stage**. Giả lập ra: stage 500 → 480×528 ở đáy 500 (mép trên −28, khớp ảnh);
+    stage 1068 (dọc) → 854×940, mép trên 128; stage 967 → 774×851, mép trên 116. M1 10020 kín từ hàng 265 của ảnh ×2 (132,5 đơn vị·s), nên
+    phần kín bắt đầu trên đáy nền xa (374 ở 1068, 338 ở 967): không có khe. Bản Unity trước 06/12 không phóng nền gần nên màn dọc hở một dải
+    đen giữa dải trời (cao − 590) và mép trên nền gần (cao − 528), cộng phần trong suốt phía trên ảnh (`MapView.NearTop`). Bước trôi ngang
+    của `squ.a(int, int)` (0x743618) ở màn dọc chưa đọc: bản Unity giữ 0,29 quãng camera, lặp theo rộng đã phóng. [Đo code]
   - Nền gần **bám đáy màn**: ở ba ảnh M1 với camera y 520, 568, 604, mép trên đều ở 500 − 528 = −28. Nó **trôi ~0,29** quãng camera đi ngang: camera x 524 → nền lệch 146, x 776 → 230 (camera tìm bằng `map-locate.py`, nền bằng so ảnh; sai số vài đơn vị). [Đo]
   - Ở M8 (ảnh `q26/a5.png`, camera x 6132 ở mép phải) nền lệch ~45 đơn vị so với công thức trên, và ảnh có lớp màu tối phủ (17h). Một ảnh chưa đủ để biết công thức ở xa mép trái là gì. [Chưa rõ]
   - <a id="nền-xa"></a>**Nền xa** (đọc code 30/11): là `com.mh.sqt.e`, ảnh nền **thứ nhất** của gói Map (`sqir.J` 0xee42f4 dựng `sqt` từ `sqjh.f`; ảnh thứ hai `sqjh.g` thành đối tượng `squ` ở 0xee7784, tức nền gần, vẽ trong `sqt.c(sql, int, int)` 0x728c70 qua `sqsq.a/b(IFIJ)`). `sqt.a()` (0x71db58) tính một lần: `s = sqos.a(cao stage)` (0x172797c: cao ≥ 601 thì cao/600, không thì 1), rộng `f = round(rộng·s)`, cao `g = round(cao·s)` (ảnh đã chia nửa), số bản `k` đủ phủ rộng stage, y đáy `j = sqos.a(sqt.a(600, cao), cao stage, s)` = `cao stage − round((634 − cao)·s)` (`sqt.a(int, int)` 0x72457c = a + b − 634; `sqos.a(int, int, float)` 0x1727d28 = b − round((600 − a)·s)). `sqt.b(sql, 0, 1)` (0x726218) vẽ `k` bản ở `(i·f, j)` neo trái-dưới (0x24) mà **không cộng camera**: nền xa đứng yên trên màn, mép trên ở `cao stage − round(634·s)` (stage 500: −134; M1 10019 cao 244 nên đáy ở 110). Unity `MapView.FarTop/FarScale` làm đúng vậy (trước đây ước lượng bám mép trên, trôi 0,1). [Đo code]
@@ -576,14 +584,27 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
     bằng hàng chân − i, cột mép phải đổi qua cột mới, hai ô (hàng chân, cột mới) và (hàng chân − 1, cột mới) đều không là `sqt.f` thì đặt
     `m.a = cột mới·48 − m.c`, `m.b = hàng chân·48 − m.d` (0x91c37c…0x920d78) rồi `k = 8`. Đây là nhánh hết dốc lên của người đi bộ (dốc trong
     game gốc là đi hướng 9/10), nên sửa cùng lệch dốc, chưa làm.
-  - <a id="cánh-xuyên-nền"></a>**Cánh: giữ xuống để xuyên nền** (project đặt 05/12, **khác game gốc**): game gốc bay xuống dừng ở nền đầu
-    tiên (ô `(chân + d(8), cột giữa)` là đất không phải thang thì `f(0)`, ở trên) và đứng trên đất bấm xuống thì đứng yên, nên không xuống
-    dưới một bục được bằng cánh. Remake: đeo cánh đứng trên nền mà giữ **chỉ** xuống đủ `PhysicsSpec.FlyPassHoldTicks` (8 tick, 0,32 s) thì
-    bay xuyên khối nền ở cột giữa (`PlatformBody.PassUntil`: các hàng đất liền nhau, không tính thang); đã bắt đầu thì đi hết khối dù nhả cần
-    (khỏi lơ lửng giữa đất), rồi bay như thường: còn giữ xuống thì xuống tới nền sau và đáp, giữ tiếp đủ 8 tick lại xuyên. Khối nền chạm đáy
-    bản đồ thì không xuyên. Bay xuống chạm nền vẫn đáp ngay như game gốc; chạm xuống ngắn vẫn đứng yên. Server không phải đổi
-    (`movement::check_winged` chỉ kẹp biên và tốc độ). Test `Winged_hero_holding_down_on_a_platform_flies_through_it`; ca native
-    `c_fly_down_land` chỉ so tới tick giữ thứ 7.
+  - <a id="cánh-xuyên-nền"></a>**Cánh: giữ xuống để xuyên nền** (project đặt 05/12, sửa 06/12, **khác game gốc**): game gốc bay xuống
+    dừng ở nền đầu tiên (ô `(chân + d(8), cột giữa)` là đất không phải thang thì `f(0)`, ở trên) và đứng trên đất bấm xuống thì đứng
+    yên, nên không xuống dưới một bục được bằng cánh. Remake có hai lối xuyên, cả hai chỉ khi giữ **chỉ** xuống (không kèm trái/phải):
+    - **Đang bay xuống** (trạng thái chạy, k = 2) mà chạm nền: xuyên ngay tick đó (`PlatformBody.Fly`, nhánh `dy > 0 && GroundBelow`),
+      không có tick đứng, không chậm lại (mỗi tick vẫn xuống đúng một bước chạy), rồi bay tiếp; giữ mãi thì qua mọi nền và chỉ đáp ở
+      khối nền đáy của cột. Sửa 06/12 theo người dùng: "đeo cánh bay đi xuống chạm 1 mảng nó giật 1 cái đứng rồi mới xuống tiếp; sửa
+      thành khi nào chạm tận cuối map mới dừng còn không vẫn đi". Trước đó (05/12) chạm nền là đáp như game gốc rồi phải giữ thêm 8 tick.
+    - **Đứng trên nền** (kể cả vừa nhả cần đúng lúc chạm nền) mà giữ chỉ xuống đủ `PhysicsSpec.FlyPassHoldTicks` (8 tick, 0,32 s): xuyên.
+      Giữ lại 8 tick ở đây để chạm xuống ngắn không rơi khỏi bục ngoài ý muốn; người giữ liên tục từ trên không thì không gặp nhánh này.
+
+    Xuyên khối nền ở cột giữa (`PlatformBody.PassUntil`: các hàng đất liền nhau, không tính thang); đã bắt đầu thì đi hết khối dù nhả
+    cần (khỏi lơ lửng giữa đất). Khối nền chạm đáy bản đồ (dưới nó cột giữa không còn nền) thì không xuyên: đáp như game gốc. Chéo xuống
+    (k = 6, 10) chạm nền vẫn đáp như game gốc (để hạ xuống bục khi lượn; bản đo `c_fly_ul_dl`, `r_fly_j_d_r`). Nhả cần giữa trời vẫn đứng
+    giữa trời như game gốc; muốn đáp xuống một bục giữa thì nhả đúng lúc nền ngay dưới chân (`PlatformBody.GroundJustBelow`), bước ĐÁP của
+    bộ tìm đường làm vậy ([quest-pathfind](../quest-pathfind.md#bay-khi-đeo-cánh)). Thang không đổi:
+    ô thang không tính là nền. Server không phải đổi (`movement::check_winged` cho qua mọi gói trạng thái 0, 1 khi đeo cánh; tốc độ và biên
+    kiểm ở chỗ khác, xuyên vẫn đi một bước chạy mỗi tick). Test `Winged_hero_flying_down_passes_every_platform_until_the_bottom_one`,
+    `Winged_hero_holding_down_on_a_platform_flies_through_it`; ca native `c_fly_down_land` vẫn chỉ so tới tick giữ thứ 7 sau khi đáp. Ba ca
+    native bay xuống chạm lại nền M7 2600/576 (`c_fly_down_land`, `r_fly_j_then_d`, `p_jd_then_u`): game gốc đáp, remake sẽ xuyên vì dưới
+    576 cột đó còn nền, nên test chạy ba ca này với nền dưới khối 576 ở cột giữa bị bỏ (`Case.BottomFloor`); thân native không xuống dưới
+    khối đó nên bản đo không đổi và vẫn so đủ từng tick.
   - **Cờ lên `sqcf.e[0]` và nhảy chéo**: bấm lên (hoặc nút nhảy) đặt cờ, nhả xoá cờ (`sqcf.a(int)` 0x93d550), nhấn xuống cũng xoá
     (0x93c3b0), nhảy xoá cờ (lời gọi ở 0x8f54fc, về 0x8f5500; từ chạy 0x90a7f4); bám thang **không** xoá (sửa vòng 6: ghi chép trước ghi
     “nhảy hoặc bám thang”, sai; [cờ phím](#cờ-phím)); trên không phím trái/phải vẫn đẩy `m.a` (`sqcf.a(sqlp, sqno, sqss, sqt)` 0x933078: `m.a += b[4|8]·i`), nên lên + trái/phải là nhảy chéo. Lỗi của Unity (30/11): cờ nhảy chỉ sống trong khung hình được bấm; ở 60 khung/s hơn nửa số khung không có tick 40 ms nên lần bấm bị mất, nhảy và nhảy chéo lúc được lúc không. Nay cờ giữ tới tick sau như `sqcf.e[0]`. Sửa vòng 4 (02/12): nhả lên thì bỏ chốt **trước** tick, vì nhả `sqcf.a(int)` chạy trước tick `sqcf.a(sqfk, sqt)` và xoá `e[0]` ở 0x93e2ac; lần bấm ngắn hơn một tick vẫn nhảy nhờ đệm `sqcf.l` (nhấn gọi `sqmi.a()` ở 0x93cdbc, b = 6), nhưng không bay ([cờ lên khi bay](#cờ-lên-khi-bay)). Chế độ 4 nút của HUD chỉ giữ một hướng một lúc (`HudControls`, chưa sửa vì không thuộc phần này), nên chưa giữ được lên + phải cùng lúc ở chế độ đó; game thì mỗi nút là một phím riêng. [Đo code; phần HUD là quan sát code Unity]

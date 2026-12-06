@@ -35,7 +35,7 @@ namespace Games.EditorTools
             EditorApplication.update += Tick;
             _readyAt = EditorApplication.timeSinceStartup + 3;
             // Màn tải và Đăng nhập dựng trước khi Run chạy: theo cỡ mock ngay từ đầu, không theo hướng lưu trong PlayerPrefs.
-            if (SessionState.GetBool(Pending, false)) Games.UI.StageSize.ScreenOverride = Size();
+            if (SessionState.GetBool(Pending, false)) (Games.UI.StageSize.ScreenOverride, Games.UI.StageSize.SafeAreaOverride) = (Size(), SafeArea(Size()));
         }
 
         [MenuItem("Games/Mock UI/Chụp các màn")]
@@ -91,6 +91,19 @@ namespace Games.EditorTools
             return new Vector2Int(2307, 1080);
         }
 
+        /// <summary>
+        /// <c>CLLT_MOCK_SAFE=trên,dưới</c> (điểm ảnh): giả vùng an toàn của máy có tai thỏ / Dynamic Island, ví dụ iPhone 16 Pro
+        /// 1206x2622 với 186,102. Không đặt thì cả màn.
+        /// </summary>
+        static Rect? SafeArea(Vector2Int size)
+        {
+            string s = Environment.GetEnvironmentVariable("CLLT_MOCK_SAFE");
+            if (string.IsNullOrEmpty(s)) return null;
+            string[] p = s.Split(',');
+            if (p.Length != 2 || !int.TryParse(p[0], out int top) || !int.TryParse(p[1], out int bottom)) return null;
+            return new Rect(0, bottom, size.x, size.y - top - bottom);
+        }
+
         public static Type[] ScreenTypes() => TypeCache.GetTypesDerivedFrom<UiScreen>()
             .Where(t => !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) != null).OrderBy(t => t.Name).ToArray();
 
@@ -120,6 +133,7 @@ namespace Games.EditorTools
             Directory.CreateDirectory(output);
             Vector2Int size = Size();
             Games.UI.StageSize.ScreenOverride = size;
+            Games.UI.StageSize.SafeAreaOverride = SafeArea(size);
             var report = new StringBuilder();
             int failures = 0;
             IAuthService previousAuth = app.Services.Auth;
@@ -167,6 +181,7 @@ namespace Games.EditorTools
                 GameClock.Unfreeze();
                 app.HideNetModeSwitch = false;
                 Games.UI.StageSize.ScreenOverride = null;
+                Games.UI.StageSize.SafeAreaOverride = null;
                 app.Services.Auth = previousAuth;
                 app.Session = previousSession;
                 app.Character = previousCharacter;

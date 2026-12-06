@@ -25,7 +25,8 @@ namespace Games.Core.Map
 
         /// <summary>
         /// Hàng đầu tiên dưới khối nền ở cột giữa (các hàng đất liền nhau, không tính thang), chỉ khi dưới đó còn nền để đáp: không xuyên
-        /// xuống tận đáy bản đồ.
+        /// xuống tận đáy bản đồ. Dùng cho cả hai lối xuyên: đang bay giữ chỉ xuống chạm nền (xuyên ngay) và đứng trên nền giữ chỉ xuống
+        /// <see cref="PhysicsSpec.FlyPassHoldTicks"/> tick.
         /// </summary>
         // docs/app/events/06-map-mobs.md#cánh-xuyên-nền
         int? PassUntil()
@@ -38,6 +39,9 @@ namespace Games.Core.Map
                 if (Floor(r)) return until;
             return null;
         }
+
+        /// <summary>Ô ngay dưới chân (chân + d(8), cột giữa) là đất không phải thang: bay xuống tới đây thì game gốc đáp.</summary>
+        public bool GroundJustBelow => GroundBelow();
 
         bool GroundBelow()
         {
@@ -139,6 +143,16 @@ namespace Games.Core.Map
             int dx = PhysicsSpec.FlyDirX[k], dy = PhysicsSpec.FlyDirY[k];
             if (dy > 0 && GroundBelow())
             {
+                // Game gốc: bay xuống chạm nền thì đáp. Remake (project đặt 06/12): đang bay mà giữ chỉ xuống thì xuyên luôn ngay tick
+                // này, không đứng, không chậm lại; chỉ đáp ở khối nền chạm đáy bản đồ (PassUntil null). Chéo xuống vẫn đáp như game gốc.
+                if (k == PhysicsSpec.DirDown && PassUntil() is int through)
+                {
+                    _passUntil = through;
+                    FlyDir = PhysicsSpec.DirDown;
+                    Y = Math.Min(Y + RunSpeed, _height);
+                    Set(MoveState.Run);
+                    return;
+                }
                 FlyDir = 0;
                 Set(MoveState.Stand);
                 return;

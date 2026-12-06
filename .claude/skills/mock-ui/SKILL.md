@@ -157,7 +157,9 @@ Add a row whenever a new screen's class is found.
   screens with the same `screen:key=n+...` pattern when they have selectors.
 - Size: 2307×1080 by default, the game area of the 2400×1080 test phone (its left 93 px is the camera
   cutout). Override with `CLLT_MOCK_SIZE=1280x720` to check other aspect ratios. The canvas is always 600
-  units high, as in the game.
+  units high, as in the game. A portrait phone with a notch / Dynamic Island: the whole screen plus
+  `CLLT_MOCK_SAFE=top,bottom` in pixels, e.g. `CLLT_MOCK_SIZE=1206x2622 CLLT_MOCK_SAFE=186,102` (iPhone 16 Pro):
+  the HUD stays in the safe area, the map fills the screen (docs/remake/portrait-mode.md).
 - The user's Editor normally has `games/` open, so the script syncs `Assets/Games` (and new art) into a mirror
   project under `scratchpad/` (gitignored, with its own Library) and runs there. Never run batch Unity on
   `games/` while the Editor is open.

@@ -95,6 +95,10 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   `captures/evidence-open-0212/README.md`; mock `open-wait`. **Còn (OPEN):** gói nào của game gốc tắt hộp chờ khi đập
   được hay bị từ chối (remake tắt khi có OpenResult hay Notice, hai câu trả lời duy nhất của server này); phí Lượng
   (server có, game gốc không) gửi luôn không hỏi; bảng phí chưa tới mà bấm Mở thì gửi không hỏi (server vẫn trừ phí).
+  **Mở nhiều (06/12, luật bản làm lại, chưa thử trong Play mode):** có từ 2 món cùng mã và đủ phí cho từ 2 món thì nút Mở
+  hiện hộp chọn số món `OpenQuantityWindow` (− số +, Mở hết = min(số món, số món đủ phí, 100), dòng phí theo số đã chọn) thay
+  cho câu hỏi "Đập 1 …"; gửi OpenItem `u8 ô, u16 số món`, server trả OpenBatch 142 và Notice quà gộp "Nhận: …", túi đầy giữa
+  chừng thì dừng và báo số đã mở ([open.md](../../game-server/docs/rules/open.md#mở-nhiều)). Một món vẫn gửi gói cũ `u8 ô`.
 - **Bước 6, bạn bè và chat riêng xong 02/12** (test với server thật hai nhân vật: danh sách, kết bạn, thêm lại, một
   chiều, chat riêng hai phía, xoá, người nhận đã thoát; chưa thử bằng tay trong Play mode): `RemoteFriends` gửi FriendList
   170 (mở cửa sổ Bạn bè), FriendAdd 171, FriendRemove 172, Whisper 173, nhận Friends 170, Whisper 171. Cửa sổ Bạn bè và tab

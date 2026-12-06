@@ -197,10 +197,10 @@ namespace Games.UI.Screens
 
             public Vector2 Size => _texture == null ? Vector2.zero : new Vector2(_texture.width, _texture.height) * MapViewSpec.PictureScale;
 
-            public void Place(float viewWidth, float top, float drift, float scale = 1)
+            public void Place(float viewWidth, float top, float drift, float scale)
             {
                 if (_texture == null) return;
-                Vector2 size = scale == 1 ? Size : new Vector2(Mathf.Max(1, Mathf.Round(Size.x * scale)), Mathf.Round(Size.y * scale));
+                Vector2 size = new Vector2(Mathf.Max(1, Scaled(Size.x, scale)), Scaled(Size.y, scale));
                 int need = Mathf.CeilToInt(viewWidth / size.x) + 1;
                 while (_copies.Count < need)
                 {
@@ -265,10 +265,20 @@ namespace Games.UI.Screens
             return t.GetPixel(0, t.height - 1);
         }
 
-        static float FarScale(float stageHeight) => stageHeight >= MapViewSpec.FarScaleFrom ? stageHeight / MapViewSpec.FarScaleBase : 1;
+        /// <summary>Hệ số phóng của cả hai ảnh nền theo cao stage (<c>sqos.a(I)F</c> 0x172797c), docs/app/events/06-map-mobs.md#nền-xa.</summary>
+        internal static float FarScale(float stageHeight) => stageHeight >= MapViewSpec.FarScaleFrom ? stageHeight / MapViewSpec.FarScaleBase : 1;
 
-        static float FarTop(float stageHeight, float pictureHeight, float scale) =>
-            stageHeight - Mathf.Round((MapViewSpec.FarBase - pictureHeight) * scale) - Mathf.Round(pictureHeight * scale);
+        /// <summary>Cỡ ảnh nền đã phóng: Java <c>Math.round(cỡ·s)</c> (<c>sqos.a(IF)I</c> 0x1727ae8), làm tròn nửa lên.</summary>
+        internal static float Scaled(float size, float scale) => scale == 1 ? size : Mathf.Floor(size * scale + 0.5f);
+
+        internal static float FarTop(float stageHeight, float pictureHeight, float scale) =>
+            stageHeight - Scaled(MapViewSpec.FarBase - pictureHeight, scale) - Scaled(pictureHeight, scale);
+
+        /// <summary>
+        /// Mép trên nền gần: <c>squ.b()</c> (0x73d8ec) phóng ảnh cùng hệ số với nền xa và <c>squ.a(sql, …)</c> (0x73fd68) vẽ neo trái-dưới ở
+        /// đáy stage (docs/app/events/06-map-mobs.md#nền-gần). Màn dọc mà không phóng thì giữa nền xa và nền gần hở một dải đen.
+        /// </summary>
+        internal static float NearTop(float stageHeight, float pictureHeight, float scale) => stageHeight - Scaled(pictureHeight, scale);
 
         public void Layout()
         {
@@ -286,9 +296,9 @@ namespace Games.UI.Screens
             float band = view.y > MapViewSpec.SkyBandFrom ? view.y - MapViewSpec.SkyBandTrim : 0;
             _sky.enabled = band > 0;
             _sky.rectTransform.sizeDelta = new Vector2(0, band * HudStageSpec.Scale);
-            float farScale = FarScale(view.y);
-            _far.Place(view.x, FarTop(view.y, _far.Size.y, farScale), 0, farScale);
-            _near.Place(view.x, view.y - _near.Size.y, Camera.x * MapViewSpec.NearDrift);
+            float scale = FarScale(view.y);
+            _far.Place(view.x, FarTop(view.y, _far.Size.y, scale), 0, scale);
+            _near.Place(view.x, NearTop(view.y, _near.Size.y, scale), Camera.x * MapViewSpec.NearDrift, scale);
         }
     }
 }

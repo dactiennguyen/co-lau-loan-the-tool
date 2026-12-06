@@ -25,7 +25,8 @@ namespace Games
         string Unequip(HudState s, CharacterRecord c, int kind);
         string Repair(HudState s, int kind);
         string RepairBag(HudState s, int slot);
-        string Open(HudState s, int slot);
+        /// <summary>Mở <paramref name="count"/> món cùng loại với món ở ô <paramref name="slot"/> (trứng, rương; 1 là như game gốc).</summary>
+        string Open(HudState s, int slot, int count = 1);
         /// <summary>Đã gửi mở món (<see cref="Open"/>), chưa có trả lời: cửa sổ vật phẩm giữ hộp chờ. Offline luôn false (trả lời ngay).</summary>
         bool OpenWaiting { get; }
         /// <summary>

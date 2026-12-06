@@ -37,6 +37,30 @@ namespace Games.Core.Open
         }
     }
 
+    /// <summary>Một dòng quà đã gộp của OpenBatch: quà (mã món hay tiền 40–42), tổng số lượng, cường hoá.</summary>
+    public readonly struct OpenBatchGift
+    {
+        public readonly uint Gift, Quantity;
+        public readonly int Plus;
+
+        public OpenBatchGift(uint gift, uint quantity, int plus)
+        {
+            Gift = gift;
+            Quantity = quantity;
+            Plus = plus;
+        }
+    }
+
+    /// <summary>Kết quả mở nhiều (OpenBatch, S2C 142): món đã mở, số xin mở, số đã mở (ít hơn khi túi đầy giữa chừng), tổng phí, quà gộp.</summary>
+    public sealed class OpenBatchRow
+    {
+        public uint Item;
+        public int Asked, Opened;
+        public ulong Fee;
+        public int Currency;
+        public List<OpenBatchGift> Gifts = new List<OpenBatchGift>();
+    }
+
     /// <summary>
     /// Gói đập trứng, mở rương (game-server/docs/rules/open.md; như <c>c2s/51</c>, <c>s2c/1272</c> của game gốc). Vector byte:
     /// game-server/tests/vectors/protocol.txt.
@@ -52,6 +76,17 @@ namespace Games.Core.Open
             int slot = r.U8();
             r.End();
             return slot;
+        }
+
+        /// <summary>OpenItem mở nhiều (C2S 140): <c>u8 ô túi, u16 số món</c> (server trả OpenBatch thay cho OpenResult).</summary>
+        public static byte[] OpenItem(int slot, int count) => new PacketWriter().U8(slot).U16(count).ToArray();
+
+        public static (int slot, int count) OpenItemMany(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int slot = r.U8(), count = r.U16();
+            r.End();
+            return (slot, count);
         }
 
         /// <summary>OpenFees (S2C 140): <c>u16 n, n × {u32 mã món, u64 phí, u8 loại tiền}</c>. Hỏi bằng OpenFees (C2S 141) rỗng.</summary>
@@ -83,5 +118,26 @@ namespace Games.Core.Open
 
         public static byte[] OpenResult(OpenResultRow v) =>
             new PacketWriter().U32(v.Item).U32(v.Gift).U32(v.Quantity).U64(v.Fee).U8(v.Currency).ToArray();
+
+        /// <summary>
+        /// OpenBatch (S2C 142): <c>u32 món đã mở, u16 số xin mở, u16 số đã mở, u64 tổng phí, u8 loại tiền, u16 n, n × {u32 quà,
+        /// u32 số lượng, u8 cường hoá}</c>.
+        /// </summary>
+        public static OpenBatchRow OpenBatch(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var v = new OpenBatchRow { Item = r.U32(), Asked = r.U16(), Opened = r.U16(), Fee = r.U64(), Currency = r.U8() };
+            int n = r.U16();
+            for (int i = 0; i < n; i++) v.Gifts.Add(new OpenBatchGift(r.U32(), r.U32(), r.U8()));
+            r.End();
+            return v;
+        }
+
+        public static byte[] OpenBatch(OpenBatchRow v)
+        {
+            var w = new PacketWriter().U32(v.Item).U16(v.Asked).U16(v.Opened).U64(v.Fee).U8(v.Currency).U16(v.Gifts.Count);
+            foreach (OpenBatchGift g in v.Gifts) w.U32(g.Gift).U32(g.Quantity).U8(g.Plus);
+            return w.ToArray();
+        }
     }
 }

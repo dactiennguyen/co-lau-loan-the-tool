@@ -532,6 +532,52 @@ namespace Games.Tests
             Assert.IsTrue(goal.Contains(b), $"tới đích: {b.X},{b.Y}");
         }
 
+        // docs/app/quest-pathfind.md#bay-liền-không-khựng: trước sửa mỗi ô 48 px dời 3–4 tick rồi đứng 2 tick, đường lượn lên xuống.
+        [Test]
+        public void Winged_hero_flies_a_straight_line_without_stopping_at_each_cell()
+        {
+            const int rows = 8, cols = 30;
+            byte[] types = new byte[rows * cols];
+            for (int i = 0; i < types.Length; i++) types[i] = 15;
+            for (int c = 0; c < cols; c++) types[6 * cols + c] = 27;
+            var layout = new MapLayout { tileset = 1, rows = rows, cols = cols, tiles = new byte[rows * cols], types = types, extra = new byte[rows * cols] };
+            PlatformBody b = PlatformBody.Spawn(layout, 200, 3 * MapSpec.ClientTile, MoveState.Stand);
+            b.Flying = true;
+            var feed = new KeyFeed { Down = code => { b.KeyDown(code); return false; }, Up = b.KeyUp };
+            b.KeyTableCleared = feed.Clear;
+            for (int i = 0; i < 5; i++) b.Step();
+            Assert.AreEqual(3 * MapSpec.ClientTile, b.Y, "lơ lửng giữa trời");
+            var goal = new PathGoal(1100, 3 * (int)MapSpec.ClientTile, 30, 10);
+            List<PathStep> path = PathPlanner.Find(new PathGraphs(), b, feed, goal);
+            Assert.IsNotNull(path, "trước sửa: thân giữ của các khoá gần đích tới bằng đường lượn, lệch hàng, không vào hộp đích");
+            string dump = string.Join(", ", path);
+            Assert.Greater(path.Count(s => s.Action == PathAction.Fly), 10, dump);
+            Assert.IsTrue(path.All(s => s.Action != PathAction.Fly || s.Rise == 0), "cùng số tick thì bay thẳng, không lượn lên xuống: " + dump);
+
+            var follow = new PathFollower(path);
+            int moved = 0, pause = 0, stops = 0;
+            for (int t = 0; t < 2000; t++)
+            {
+                PathFollower.Status st = follow.Tick(b, out int mask);
+                Assert.AreNotEqual(PathFollower.Status.Failed, st, follow.Failure);
+                if (st == PathFollower.Status.Finished) break;
+                feed.Stick(mask);
+                float x = b.X, y = b.Y;
+                b.Step();
+                if (b.X == x && b.Y == y)
+                {
+                    if (moved > 0) pause++;
+                    continue;
+                }
+                moved++;
+                // Tick đứng rồi lại dời là khựng giữa đường; tick thả cần ở cuối đường thì không tính.
+                stops += pause;
+                pause = 0;
+            }
+            Assert.AreEqual(0, stops, "trước sửa: đứng 2 tick ở mỗi ô");
+            Assert.IsTrue(goal.Contains(b), $"tới đích: {b.X},{b.Y}");
+        }
+
         [Test]
         public void Walks_merge_only_on_one_floor()
         {

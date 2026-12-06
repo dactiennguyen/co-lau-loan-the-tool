@@ -4,9 +4,9 @@ mod config;
 mod messages;
 
 pub use config::*;
-pub use messages::{OpenError, OpenNotice};
+pub use messages::{OpenError, OpenNotice, OpenRow};
 
-use crate::action::{CommonError, GameError, Outcome};
+use crate::action::{CommonError, GameError, List, Outcome};
 use crate::data::Catalog;
 use crate::history::{Action, ActionItem, ActionKind, Spent};
 use crate::items::{self, Grant};
@@ -15,6 +15,10 @@ use crate::wallet::{self, amount_text, Currency};
 
 /// Game gốc: "cần 3 ô trống" trong mô tả trứng.
 pub const FREE_SLOTS: usize = 3;
+
+/// Số món nhiều nhất của một lần mở nhiều (OpenItem có số lượng); xin nhiều hơn thì mở chừng này. Project đặt (game gốc
+/// chỉ đập từng quả), chặn một gói làm quá nhiều việc.
+pub const MAX_BATCH: u16 = 100;
 
 /// Kết quả một lần đập; tiền thì `gift` là mã tiền (40–42). Quà trang bị: `plus`, `element`, `quality` của món ra (0
 /// với quà khác). `slot`: ô của món đã đập.
@@ -204,6 +208,184 @@ pub fn open(
         });
     }
     Ok(finish(o, &name, got, out))
+}
+
+/// Kết quả một lần mở nhiều: `opened` theo thứ tự, mỗi phần như một lần mở. `asked`: số người chơi xin (sau khi cắt
+/// theo [`MAX_BATCH`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Batch {
+    pub item: u32,
+    pub asked: u16,
+    pub currency: Currency,
+    pub slot: u8,
+    pub opened: Vec<Opened>,
+}
+
+/// Một dòng quà đã gộp: cùng món (hay tiền) và cùng cấp cường hoá thì cộng số lượng, theo thứ tự nhận lần đầu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GiftSum {
+    pub gift: u32,
+    pub qty: u64,
+    pub plus: u8,
+    pub quality: u8,
+}
+
+impl Batch {
+    /// Tổng phí đã trả cho các món đã mở.
+    pub fn spent(&self) -> u64 {
+        self.opened.iter().map(|o| o.fee).sum()
+    }
+
+    pub fn gifts(&self) -> Vec<GiftSum> {
+        let mut rows: Vec<GiftSum> = Vec::new();
+        for o in &self.opened {
+            match rows
+                .iter_mut()
+                .find(|r| r.gift == o.gift && r.plus == o.plus && r.quality == o.quality)
+            {
+                Some(r) => r.qty += o.qty as u64,
+                None => rows.push(GiftSum {
+                    gift: o.gift,
+                    qty: o.qty as u64,
+                    plus: o.plus,
+                    quality: o.quality,
+                }),
+            }
+        }
+        rows
+    }
+
+    /// Một dòng Lịch sử đập, mở cho cả lần: mất `n` món và tổng phí, nhận quà đã gộp.
+    pub fn action(&self) -> Action {
+        Action {
+            slot: Some(self.slot),
+            spent: Spent::of(self.currency, self.spent()),
+            materials: vec![ActionItem::plain(self.item, self.opened.len() as u32)],
+            received: self
+                .gifts()
+                .into_iter()
+                .map(|g| ActionItem {
+                    item: g.gift,
+                    qty: g.qty.min(u32::MAX as u64) as u32,
+                    plus: g.plus,
+                    quality: g.quality,
+                    ..ActionItem::default()
+                })
+                .collect(),
+            ..Action::new(ActionKind::Open, self.item)
+        }
+    }
+}
+
+/// Ô có món `item` để mở tiếp: ô `slot` nếu còn, không thì ô nhỏ nhất còn món đó.
+fn next_slot(p: &Player, item: u32, slot: u8) -> Option<u8> {
+    if items::at(&p.bag, slot).is_some_and(|b| b.item_id == item) {
+        return Some(slot);
+    }
+    p.bag
+        .iter()
+        .filter(|b| b.item_id == item)
+        .map(|b| b.slot)
+        .min()
+}
+
+/// Mở nhiều món cùng loại với món ở ô `slot` (hết ô này thì lấy ô khác có cùng món), mỗi món một bộ số trong `dice`:
+/// mỗi món quay quà độc lập như [`open`]. Số món là `dice.len()` (cắt theo [`MAX_BATCH`] và số món có trong túi). Cần đủ
+/// phí cho cả số đó trước khi mở. Món đầu không mở được thì từ chối như [`open`], không đổi gì; món sau không mở được
+/// (túi đầy, tiền đầy) thì dừng, giữ các món trước và báo `Stopped` (không mất món, không trừ phí của món chưa mở).
+/// Lời: một dòng quà gộp, một dòng "Đập N … thành công, trừ …", rồi lý do dừng nếu có.
+pub fn open_many(
+    cat: &Catalog,
+    p: &mut Player,
+    slot: u8,
+    dice: &[Dice],
+    out: &mut Outcome,
+) -> Result<Batch, GameError> {
+    let it = items::at(&p.bag, slot)
+        .filter(|_| !dice.is_empty())
+        .ok_or(CommonError::SlotEmpty)?;
+    let name = cat.item_name(it.item_id);
+    let o = def(cat, it.item_id).ok_or_else(|| OpenError::NotOpenable { item: name.clone() })?;
+    let asked = dice.len().min(MAX_BATCH as usize) as u16;
+    let want = (asked as u32).min(items::count(&p.bag, it.item_id)) as usize;
+    let cur = o.currency();
+    if wallet::balance(&p.character, cur) < o.fee.saturating_mul(want as u64) {
+        return Err(OpenError::LackFee { currency: cur }.into());
+    }
+    let mut batch = Batch {
+        item: it.item_id,
+        asked,
+        currency: cur,
+        slot,
+        opened: Vec::with_capacity(want),
+    };
+    let mut stopped = None;
+    for (i, d) in dice.iter().take(want).enumerate() {
+        let Some(at) = next_slot(p, it.item_id, slot) else {
+            break;
+        };
+        let before = (p.bag.clone(), p.character.clone());
+        // Lời của từng món bỏ đi: người chơi chỉ thấy dòng gộp.
+        match open(cat, p, at, *d, &mut Outcome::default()) {
+            Ok(got) => batch.opened.push(got),
+            Err(e) if i == 0 => return Err(e),
+            Err(e) => {
+                (p.bag, p.character) = before;
+                stopped = Some(e);
+                break;
+            }
+        }
+    }
+    let n = batch.opened.len() as u32;
+    out.notices.push(OpenNotice::ReceivedMany {
+        list: received_list(cat, &batch),
+    });
+    out.notices.push(if o.fee == 0 {
+        OpenNotice::OpenedMany {
+            count: n,
+            item: name,
+        }
+    } else {
+        OpenNotice::SmashedMany {
+            count: n,
+            item: name,
+            fee: amount_text(batch.spent()),
+            currency: cur,
+        }
+    });
+    if let Some(reason) = stopped {
+        out.notices.push(OpenNotice::Stopped {
+            reason: Box::new(reason),
+            after: n,
+            asked: want as u32,
+        });
+    }
+    out.bag_changed = true;
+    out.character_changed = true;
+    Ok(batch)
+}
+
+/// "3 × Huyết Thạch, 1.250 Xu khóa, 1 × Nón Thần Long +12": quà đã gộp theo thứ tự nhận.
+pub fn received_list(cat: &Catalog, b: &Batch) -> List<OpenRow> {
+    b.gifts()
+        .into_iter()
+        .map(|g| match Currency::of_item(g.gift) {
+            Some(currency) => OpenRow::Money {
+                amount: amount_text(g.qty),
+                currency,
+            },
+            None if g.plus > 0 => OpenRow::GearPlus {
+                qty: amount_text(g.qty),
+                item: cat.item_name(g.gift),
+                plus: g.plus,
+            },
+            None => OpenRow::Item {
+                qty: amount_text(g.qty),
+                item: cat.item_name(g.gift),
+            },
+        })
+        .collect::<Vec<_>>()
+        .into()
 }
 
 /// Câu cuối: "Đập … thành công, trừ …" như game gốc; món phí 0 thì "Mở … thành công" (project đặt: game gốc chưa đo).

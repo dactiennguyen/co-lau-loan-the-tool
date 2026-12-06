@@ -119,7 +119,7 @@ namespace Games.Tests
             "c2s GiftCode", "s2c GiftCodeResult", "s2c GiftCodeResult(error)", "s2c GiftCodeOpen",
             "s2c DailyQuest(none)", "s2c DailyQuest", "s2c DailyQuest(done)", "s2c DailyQuest(progress)",
             "c2s OpenShop", "c2s Buy", "c2s Sell", "s2c Shop",
-            "c2s OpenItem", "c2s OpenFees", "s2c OpenFees", "s2c OpenResult", "s2c OpenResult(item)",
+            "c2s OpenItem", "c2s OpenFees", "s2c OpenFees", "s2c OpenResult", "s2c OpenResult(item)", "c2s OpenItem(many)", "s2c OpenBatch",
             "c2s FriendList", "c2s FriendAdd", "c2s FriendRemove", "c2s Whisper", "s2c Friends", "s2c Friends(empty)", "s2c Whisper",
             "c2s LuckyFlip", "s2c LuckyResult", "s2c LuckyResult(refused)",
             "c2s AutoOpen", "c2s AutoStart", "c2s AutoStop", "s2c AutoStatus", "s2c AutoStatus(refused)",
@@ -652,6 +652,14 @@ namespace Games.Tests
             var gotItem = new OpenResultRow(5, 10002, 1, 5000, OpenFeeRow.Xu);
             Assert.AreEqual(gotItem, OpenMessages.OpenResult(stone));
             Same(stone, OpenMessages.OpenResult(gotItem), "OpenResult món");
+            byte[] many = V("c2s OpenItem(many)", Opcodes.C2S.OpenItem).Bytes;
+            Assert.AreEqual((5, 30), OpenMessages.OpenItemMany(many));
+            Same(many, OpenMessages.OpenItem(5, 30), "OpenItem mở nhiều");
+            byte[] batch = V("s2c OpenBatch", Opcodes.S2C.OpenBatch).Bytes;
+            OpenBatchRow b = OpenMessages.OpenBatch(batch);
+            Assert.AreEqual((10003u, 30, 3, 1500ul, OpenFeeRow.XuLock), (b.Item, b.Asked, b.Opened, b.Fee, b.Currency));
+            CollectionAssert.AreEqual(new[] { new OpenBatchGift(41, 626, 0), new OpenBatchGift(10002, 1, 0) }, b.Gifts);
+            Same(batch, OpenMessages.OpenBatch(b), "OpenBatch");
         }
 
         [Test]

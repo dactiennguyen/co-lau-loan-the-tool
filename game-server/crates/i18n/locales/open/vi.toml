@@ -1,5 +1,5 @@
 # Đập trứng, mở rương (docs/rules/open.md).
-# Lỗi: core::open::OpenError; thông báo: core::open::OpenNotice.
+# Lỗi: core::open::OpenError; thông báo: core::open::OpenNotice, dòng quà gộp core::open::OpenRow.
 [open]
 not_openable = "%{item} không mở được"
 # Project đặt, theo câu Chế tạo của game gốc "Cần đạt cấp 51 mới chế tạo được Áo Bậc II".
@@ -16,3 +16,12 @@ received = "Bạn vừa nhận được %{qty} %{item}"
 opened = "Mở %{item} thành công"
 # Như game gốc.
 smashed = "Đập %{item} thành công, trừ %{fee} %{currency}"
+
+# Mở nhiều trong một lần (project đặt, game gốc chỉ đập từng quả).
+received_many = "Nhận: %{list}"
+opened_many = "Mở %{count} %{item} thành công"
+smashed_many = "Đập %{count} %{item} thành công, trừ %{fee} %{currency}"
+stopped = "%{reason}. Đã dừng, mở được %{after}/%{asked}"
+row = "%{qty} × %{item}"
+row_plus = "%{qty} × %{item} +%{plus}"
+row_money = "%{amount} %{currency}"

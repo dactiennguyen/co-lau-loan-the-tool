@@ -115,7 +115,7 @@ crit_agility_divisor = 8.0
 [[item]]
 id = 1
 name = "Bình máu nhỏ"
-stack = 99
+stack = 9999
 price = 20
 sell = 5
 use = { hp = 50 }
@@ -123,7 +123,7 @@ use = { hp = 50 }
 [[item]]
 id = 2
 name = "Bình nội lực nhỏ"
-stack = 99
+stack = 9999
 price = 20
 sell = 5
 use = { mp = 25 }
@@ -142,14 +142,14 @@ price = 100
 sell = 25
 equip = { slot = "armor", level = 1, defense = 1, hp = 20 }
 
-# Vật phẩm thật của game gốc (data/items.json, stack 999). Mã của game, trừ Kim Đan Dược (1) và Búa Sửa Chữa (2)
+# Vật phẩm thật của game gốc (data/items.json; game gốc chồng 999, bản làm lại 9999: docs/rules/items.md#gộp-chồng). Mã của game, trừ Kim Đan Dược (1) và Búa Sửa Chữa (2)
 # trùng mã hai bình mẫu ở trên nên lấy 10000 + mã game. Giá là giá Xu ở Lái Buôn (P5); Lái Buôn bán chúng ở Dược phẩm
 # (vùng cửa hàng cuối file, tools/shops-from-docs.py), giá theo dòng hàng.
 # Hoàn Linh Dược ghi "Bơm 30% sinh lực" nhưng hồi đúng ⌊25% HP tối đa⌋ (344/344 lần dùng trong trận, F3).
 [[item]]
 id = 0
 name = "Hoàn Linh Dược"
-stack = 999
+stack = 9999
 price = 109
 use = { hp_percent = 25 }
 
@@ -157,14 +157,14 @@ use = { hp_percent = 25 }
 [[item]]
 id = 10001
 name = "Kim Đan Dược"
-stack = 999
+stack = 9999
 price = 109
 use = { mp = 25 }
 
 [[item]]
 id = 10002
 name = "Búa Sửa Chữa"
-stack = 999
+stack = 9999
 price = 73
 repair = true
 
@@ -172,7 +172,7 @@ repair = true
 [[item]]
 id = 7
 name = "Tăng Kinh Nghiệm"
-stack = 999
+stack = 9999
 use = { exp_hours = 24 }
 
 # Túi vải: mỗi lần +6 ô hành trang (túi 42 ô, tối đa 90), dùng theo thứ tự cấp; cấp 5 dùng lại tới 90 ô
@@ -180,31 +180,31 @@ use = { exp_hours = 24 }
 [[item]]
 id = 432
 name = "Túi vải cấp 1"
-stack = 999
+stack = 9999
 use = { bag_level = 1 }
 
 [[item]]
 id = 433
 name = "Túi vải cấp 2"
-stack = 999
+stack = 9999
 use = { bag_level = 2 }
 
 [[item]]
 id = 619
 name = "Túi vải cấp 3"
-stack = 999
+stack = 9999
 use = { bag_level = 3 }
 
 [[item]]
 id = 620
 name = "Túi vải cấp 4"
-stack = 999
+stack = 9999
 use = { bag_level = 4 }
 
 [[item]]
 id = 621
 name = "Túi vải cấp 5"
-stack = 999
+stack = 9999
 use = { bag_level = 5 }
 
 # Tẩy Tủy Đan: trả lại điểm tiềm năng đã cộng; Tẩy Kinh Đan: kỹ năng về cấp 0, trả lại điểm kỹ năng
@@ -212,13 +212,13 @@ use = { bag_level = 5 }
 [[item]]
 id = 47
 name = "Tẩy Tủy Đan"
-stack = 999
+stack = 9999
 use = { reset_points = true }
 
 [[item]]
 id = 645
 name = "Tẩy Kinh Đan"
-stack = 999
+stack = 9999
 use = { reset_skills = true }
 
 # Bùa Tự Động 1 giờ: cộng 60 phút giờ tự động đánh quái, cộng dồn không giới hạn (mô tả của data/items.json;
@@ -226,7 +226,7 @@ use = { reset_skills = true }
 [[item]]
 id = 727
 name = "Bùa Tự Động 1 giờ"
-stack = 99
+stack = 9999
 use = { auto_minutes = 60 }
 
 # Đá nâng cấp của game gốc (mã 411–422, chồng 999 từ bảng 29 ngày 16/11). Đá cấp k = 4^(k−1) Đá cấp 1; dùng ở Pháp sư
@@ -234,73 +234,73 @@ use = { auto_minutes = 60 }
 [[item]]
 id = 411
 name = "Đá cấp 1"
-stack = 999
+stack = 9999
 stone = 1
 
 [[item]]
 id = 412
 name = "Đá cấp 2"
-stack = 999
+stack = 9999
 stone = 2
 
 [[item]]
 id = 413
 name = "Đá cấp 3"
-stack = 999
+stack = 9999
 stone = 3
 
 [[item]]
 id = 414
 name = "Đá cấp 4"
-stack = 999
+stack = 9999
 stone = 4
 
 [[item]]
 id = 415
 name = "Đá cấp 5"
-stack = 999
+stack = 9999
 stone = 5
 
 [[item]]
 id = 416
 name = "Đá cấp 6"
-stack = 999
+stack = 9999
 stone = 6
 
 [[item]]
 id = 417
 name = "Đá cấp 7"
-stack = 999
+stack = 9999
 stone = 7
 
 [[item]]
 id = 418
 name = "Đá cấp 8"
-stack = 999
+stack = 9999
 stone = 8
 
 [[item]]
 id = 419
 name = "Đá cấp 9"
-stack = 999
+stack = 9999
 stone = 9
 
 [[item]]
 id = 420
 name = "Đá cấp 10"
-stack = 999
+stack = 9999
 stone = 10
 
 [[item]]
 id = 421
 name = "Đá cấp 11"
-stack = 999
+stack = 9999
 stone = 11
 
 [[item]]
 id = 422
 name = "Đá cấp 12"
-stack = 999
+stack = 9999
 stone = 12
 
 # Đồ quái rơi (docs/app/events/13-drops-items.md): nguyên liệu chế tạo Bậc 1–3 (mã game, chồng 999; Bậc 1 rơi ở map
@@ -310,67 +310,67 @@ stone = 12
 [[item]]
 id = 592
 name = "Da Bậc 1"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 593
 name = "Da Bậc 2"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 594
 name = "Da Bậc 3"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 598
 name = "Quặng Bậc 1"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 599
 name = "Quặng Bậc 2"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 600
 name = "Quặng Bậc 3"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 604
 name = "Gỗ Bậc 1"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 605
 name = "Gỗ Bậc 2"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 606
 name = "Gỗ Bậc 3"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 610
 name = "Linh Thạch Bậc 1"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 611
 name = "Linh Thạch Bậc 2"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 612
 name = "Linh Thạch Bậc 3"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 10003
 name = "Trứng Gà"
-stack = 999
+stack = 9999
 
 # Bùa bảo vệ (mã 35–38, chồng 999, bán ở Cửa hàng [Lượng]): đặt kèm khi Nâng cấp ở Pháp sư thì thất bại không tụt cấp;
 # bùa mất cả khi thành công. charm = N: dùng được cho lần nâng tới +N ("Bảo vệ không rớt cấp khi nâng cấp trang bị từ
@@ -378,25 +378,25 @@ stack = 999
 [[item]]
 id = 35
 name = "Bùa bảo vệ sơ cấp"
-stack = 999
+stack = 9999
 charm = 8
 
 [[item]]
 id = 36
 name = "Bùa bảo vệ trung cấp"
-stack = 999
+stack = 9999
 charm = 12
 
 [[item]]
 id = 37
 name = "Bùa bảo vệ cao cấp"
-stack = 999
+stack = 9999
 charm = 14
 
 [[item]]
 id = 38
 name = "Bùa bảo vệ siêu cấp"
-stack = 999
+stack = 9999
 charm = 16
 
 # Vé may mắn (mã 39, chồng 999): quà của Điểm danh tháng ([welfare] bên dưới), vé của trò Lật hình may mắn
@@ -404,26 +404,26 @@ charm = 16
 [[item]]
 id = 39
 name = "Vé may mắn"
-stack = 999
+stack = 9999
 
 # Chuyển hoá trang bị (mã 616–618, chồng 999, Cửa hàng [Lượng]): chuyển cấp cường hoá của món nguồn sang món +0 cùng
 # loại, bậc bằng hoặc cao hơn, ở Pháp sư. transmute = N: món nguồn tối đa +N.
 [[item]]
 id = 616
 name = "Chuyển hoá trang bị sơ cấp"
-stack = 999
+stack = 9999
 transmute = 10
 
 [[item]]
 id = 617
 name = "Chuyển hoá trang bị trung cấp"
-stack = 999
+stack = 9999
 transmute = 13
 
 [[item]]
 id = 618
 name = "Chuyển hoá trang bị cao cấp"
-stack = 999
+stack = 9999
 transmute = 16
 
 # Kỹ năng: 3 cây × 9 kỹ năng × 20 cấp của game gốc (s2c/30, data/skills.json), sinh bằng
@@ -13691,167 +13691,167 @@ rows = [
 [[item]]
 id = 10004
 name = "Trứng Linh Điểu"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 5
 name = "Trứng Thần Ưng"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 6
 name = "Trứng Phượng Hoàng"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 8
 name = "Bùa May Mắn"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 9
 name = "Kim Thạch"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 10
 name = "Huyết Thạch"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 11
 name = "Bùa Bảo Hộ"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 12
 name = "Trứng Thần Long"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 13
 name = "Lông Vũ"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 14
 name = "Vuốt Quỷ"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 15
 name = "Bí Ngô"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 16
 name = "Bình Huyết Linh (Rỗng)"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 17
 name = "Bình Huyết Linh (Đầy)"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 18
 name = "Hỏa Linh Châu"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 19
 name = "Lôi Linh Châu"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 20
 name = "Thủy Linh Châu"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 21
 name = "Băng Tâm"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 22
 name = "Hộp Quà Noel"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 23
 name = "Tất Noel Đỏ"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 24
 name = "Tất Noel Xanh"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 25
 name = "Bao Lì Xì"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 26
 name = "Dừa"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 27
 name = "Sung"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 28
 name = "Xoài"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 29
 name = "Đu Đủ"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 30
 name = "Mãng Cầu"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 31
 name = "Mâm Ngũ Quả"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 32
 name = "Bùa Xanh"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 33
 name = "Hộp Quà Ác Ma"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 34
 name = "Ấn Rồng"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 43
 name = "Đá cấp 9"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 45
 name = "Đá cấp 11"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 46
 name = "Đá cấp 12"
-stack = 999
+stack = 9999
 
 # defense 27–45 (giữa khoảng); phụ: hp 228, vitality 10 (6 mẫu)
 [[item]]
@@ -14136,72 +14136,72 @@ name = "Anh Hùng Loạn Thế"
 [[item]]
 id = 595
 name = "Da Bậc 4"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 596
 name = "Da Bậc 5"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 597
 name = "Da Bậc 6"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 601
 name = "Quặng Bậc 4"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 602
 name = "Quặng Bậc 5"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 603
 name = "Quặng Bậc 6"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 607
 name = "Gỗ Bậc 4"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 608
 name = "Gỗ Bậc 5"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 609
 name = "Gỗ Bậc 6"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 613
 name = "Linh Thạch Bậc 4"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 614
 name = "Linh Thạch Bậc 5"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 615
 name = "Linh Thạch Bậc 6"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 625
 name = "Thẻ tuần"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 626
 name = "Thẻ tháng"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 627
@@ -14268,7 +14268,7 @@ name = "Danh hiệu mùa Bảo Điển 2"
 [[item]]
 id = 642
 name = "Rương nguyên liệu hiếm"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 646
@@ -14632,32 +14632,32 @@ stack = 9999
 [[item]]
 id = 717
 name = "Khai Linh Đan"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 718
 name = "Tẩy Linh Phù"
-stack = 99
+stack = 9999
 
 [[item]]
 id = 719
 name = "Định Linh Phù"
-stack = 99
+stack = 9999
 
 [[item]]
 id = 720
 name = "Lam Thiết Bảo Rương"
-stack = 99
+stack = 9999
 
 [[item]]
 id = 721
 name = "Tử Kim Bảo Rương"
-stack = 99
+stack = 9999
 
 [[item]]
 id = 722
 name = "Xích Long Bảo Rương"
-stack = 99
+stack = 9999
 
 [[item]]
 id = 723
@@ -14678,17 +14678,17 @@ name = "Võ sĩ Lôi Đài"
 [[item]]
 id = 730
 name = "Rương Đá Nâng Cấp"
-stack = 99
+stack = 9999
 
 [[item]]
 id = 731
 name = "Ẩn Binh Phù (7 ngày)"
-stack = 999
+stack = 9999
 
 [[item]]
 id = 732
 name = "Ẩn Binh Phù (30 ngày)"
-stack = 999
+stack = 9999
 
 # ---- Vật phẩm còn lại của game gốc: hết ----
 
@@ -14706,8 +14706,8 @@ shop_quality = 1
 # [Đo: bản ghi s2c/9, s2c/42]; Thường, Sử Thi [Đoán].
 element_match_percent = [0, 0, 5, 5]
 
-# Phẩm chất thấp nhất để món kích hệ (thưởng đúng hệ + đếm vào bộ cùng hệ, dòng sáng xanh). Món thấp hơn vẫn hiện dòng
-# nhưng xám. Chủ game chọn 05/12: chỉ Sử Thi (3) kích, khác game gốc (Nhẫn Quý chế tạo có +5%).
+# Phẩm chất thấp nhất để món kích hệ (thưởng đúng hệ + đếm vào bộ cùng hệ, dòng sáng xanh). Món thấp hơn không hiện dòng
+# đúng hệ, bộ cùng hệ nào (06/12). Chủ game chọn 05/12: chỉ Sử Thi (3) kích, khác game gốc (Nhẫn Quý chế tạo có +5%).
 active_quality = 3
 
 # Bộ cùng hệ: Cẩm nang "đủ 4 món cùng hệ thì +8% tấn công và +8% sinh lực". Một nhân vật Lôi mặc 6 món Lôi phẩm

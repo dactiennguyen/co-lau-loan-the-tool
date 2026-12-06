@@ -45,7 +45,9 @@ use super::map::{map_body, map_graph_body, position_body, world_map_body};
 use super::market::client as market_client;
 use super::market::{id_body, info_body as market_info_body, listed_body, page_body};
 use super::open::client as open_client;
-use super::open::{fees_body as open_fees_body, result_body as open_result_body};
+use super::open::{
+    batch_body as open_batch_body, fees_body as open_fees_body, result_body as open_result_body,
+};
 use super::players::client as players_client;
 use super::players::{chat_body, leave_body, look_body, move_body, players_body, update_body};
 use super::quests::client as quests_client;
@@ -78,7 +80,7 @@ use game_core::mail::send::Sent;
 use game_core::mail::{Mail, MailItem};
 use game_core::market::{Listing, Page, MINE};
 use game_core::model::DailyQuest;
-use game_core::open::{OpenDef, Opened};
+use game_core::open::{Batch, OpenDef, Opened};
 use game_core::smith::{Done, Job, Quote};
 use game_core::social::{BlockOp, Blocked};
 use game_core::wallet::Currency;
@@ -1042,6 +1044,18 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         ),
         (
             "c2s",
+            "OpenItem(many)",
+            c2s::OPEN_ITEM,
+            open_client::open_many(5, 30),
+        ),
+        (
+            "s2c",
+            "OpenBatch",
+            s2c::OPEN_BATCH,
+            open_batch_body(&open_batch_sample()),
+        ),
+        (
+            "c2s",
             "OpenShop",
             c2s::OPEN_SHOP,
             smith_client::open_shop(4),
@@ -1764,6 +1778,28 @@ fn open_cat() -> Catalog {
 }
 
 /// Một lần Chọn ô 4: lưới 9 thẻ (Bình máu nhỏ, Bình nội lực nhỏ, Xu khóa), nhận thẻ ô 4.
+/// Mở 3 Trứng Gà (xin 30, túi đầy sau quả thứ ba): 326 + 300 Xu khóa, 1 Búa Sửa Chữa.
+fn open_batch_sample() -> Batch {
+    let egg = |gift, qty| Opened {
+        item: 10003,
+        gift,
+        qty,
+        fee: 500,
+        currency: Currency::XuKhoa,
+        plus: 0,
+        element: 0,
+        quality: 0,
+        slot: 0,
+    };
+    Batch {
+        item: 10003,
+        asked: 30,
+        currency: Currency::XuKhoa,
+        slot: 0,
+        opened: vec![egg(41, 326), egg(10002, 1), egg(41, 300)],
+    }
+}
+
 fn lucky_sample() -> game_core::lucky::Flipped {
     use game_core::lucky::{Card, Flipped};
     let card = |item, qty, locked| Card { item, qty, locked };

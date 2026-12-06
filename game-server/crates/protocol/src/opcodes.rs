@@ -89,7 +89,7 @@ pub mod c2s {
     /// Bảng xếp hạng (`docs/rules/ranking.md`): mở (danh sách tab rồi tab 0), xem một tab. Dùng được trong trận.
     pub const RANKING_OPEN: u16 = 130;
     pub const RANKING_TAB: u16 = 131;
-    /// Đập trứng, mở rương (`docs/rules/open.md`): đập món ở một ô, hỏi bảng phí.
+    /// Đập trứng, mở rương (`docs/rules/open.md`): đập món ở một ô (`u8 ô`, thêm `u16 số món` là mở nhiều), hỏi bảng phí.
     pub const OPEN_ITEM: u16 = 140;
     pub const OPEN_FEES: u16 = 141;
     /// Chỉ số một món (`docs/rules/items.md#chỉ-số-riêng-từng-món`): `u8 nơi (0 đang mặc, 1 túi), u8 ô`. Dùng được trong trận.
@@ -240,9 +240,10 @@ pub mod s2c {
     /// Bảng xếp hạng: danh sách tab, một tab (top 100 và dòng của mình).
     pub const RANKING_TABS: u16 = 130;
     pub const RANKING_LIST: u16 = 131;
-    /// Đập trứng, mở rương: bảng phí, kết quả một lần đập.
+    /// Đập trứng, mở rương: bảng phí, kết quả một lần đập, kết quả mở nhiều (trả OpenItem có số món).
     pub const OPEN_FEES: u16 = 140;
     pub const OPEN_RESULT: u16 = 141;
+    pub const OPEN_BATCH: u16 = 142;
     /// Chỉ số một món: các dòng gốc và phần cường hoá; chỉ số món sau lần nâng kế tiếp (gửi sau SmithQuote của
     /// nâng cấp, như `s2c/1258`).
     pub const ITEM_DETAIL: u16 = 150;

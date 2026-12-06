@@ -26,7 +26,7 @@ namespace Games.Dev
         public string Unequip(HudState s, CharacterRecord c, int kind) => MockWorld.Unequip(s, c, kind);
         public string Repair(HudState s, int kind) => MockWorld.Repair(s, kind);
         public string RepairBag(HudState s, int slot) => MockWorld.RepairBag(s, slot);
-        public string Open(HudState s, int slot) => MockWorld.Open(s, slot);
+        public string Open(HudState s, int slot, int count = 1) => MockWorld.Open(s, slot, count);
         /// <summary>Mở món xong ngay trong <see cref="Open"/>.</summary>
         public bool OpenWaiting => false;
         /// <summary>Không có server để hỏi: bảng chi tiết dùng thưởng tự tính.</summary>

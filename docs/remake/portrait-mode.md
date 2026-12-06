@@ -34,6 +34,23 @@ Vùng game khi chơi dọc (05/12, người dùng báo trên iPhone "cả khung 
 nền vẫn phủ cả màn. Thanh tin chạy không chừa đỉnh lần nữa (`NoticeTickerOverlay.SafeTop`). Chơi ngang và mock không đổi. Chưa thử trên
 máy iOS thật.
 
+Dải đen trên bản đồ dọc (06/12, ảnh iPhone của người dùng sau `f9f8d8cf`: M1, đen ngang màn từ giữa xuống tới mặt đất, và đen ở hai
+mép trên/dưới):
+- **Nguyên nhân chính không do tai thỏ.** `MapView.Layout` phóng nền xa theo cao stage (`FarScale`, `FarTop`) nhưng đặt nền gần ở cỡ gốc
+  bám đáy (`view.y − 528`). Ở stage dọc (1068 Android, 967 iPhone sau khi chừa vùng an toàn) giữa đáy dải trời (cao − 590), đáy nền xa và
+  mép trên phần kín của nền gần hở một dải chỉ có màu xoá màn đen. Mock 1080×2307 không tai thỏ cũng thấy dải này. Giả lập binary
+  (`squ.b()` 0x73d8ec, `squ.a(sql, …)` 0x73fd68, [06-map-mobs](../app/events/06-map-mobs.md#nền-gần)): game gốc phóng nền gần cùng hệ số
+  `s` với nền xa, neo đáy stage. Sửa: `MapView.NearTop` + `Backdrop.Place(…, scale)` cho nền gần; cỡ phóng làm tròn nửa lên như Java
+  (`MapView.Scaled`).
+- **Hai mép đen trên/dưới** do `SafeAreaFit` (`f9f8d8cf`) thu cả màn (kể cả bản đồ) vào vùng an toàn. Nay chỉ HUD ở vùng an toàn:
+  `SafeAreaBleed` trên nút `Viewport` (và lớp đen đổi map `SwapBlank`) của `WorldScreen` bù lại đúng phần chừa (`StageSize.InsetsOnCanvas`),
+  nên nền và ô bản đồ vẽ cả dưới Dynamic Island và thanh home; khung nhìn bản đồ cao theo cả màn (camera, nền tính theo khung này).
+  Trận đánh và các màn khác vẫn trong vùng an toàn như `f9f8d8cf`.
+- Không liên quan `2d3d6580` (bỏ `Canvas.ForceUpdateCanvases`): bố cục nền tính lại mỗi khung trong `MapView.Layout`, `SafeAreaBleed` đặt
+  offset ngay lúc bật và mỗi `Update`, không cần ép vẽ canvas.
+- Mock giả tai thỏ: `CLLT_MOCK_SIZE=1206x2622 CLLT_MOCK_SAFE=186,102` (iPhone 16 Pro, điểm ảnh trên, dưới; `StageSize.SafeAreaOverride`).
+  Test: `PortraitModeTests` (vùng chừa, đổi ra canvas, nền xa/gần ở stage 500, 1068, 967 theo số giả lập). Chưa thử trên máy iOS thật.
+
 ## Khung hình
 
 `com.tlgdx.twelvelord.sqo.a(ZZ)` (0x25b8c70) cho chiều rộng tối thiểu: 500 khi dọc, 960 hoặc 1280 khi ngang.

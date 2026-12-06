@@ -16,7 +16,7 @@ namespace Games.EditorTools
         {
             "mock-world", "mock-world-male", "mock-self", "mock-self-fx", "mock-self-quality", "mock-item", "mock-item-epic", "mock-item-set", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
             "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-worn-repair",
-            "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair",
+            "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair", "mock-open-many",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-notice-2", "mock-notice-long", "mock-friends-delete", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
             "mock-market-sell", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
@@ -145,8 +145,17 @@ namespace Games.EditorTools
                 case "mock-ask-open":
                 case "mock-ask-drop":
                 case "mock-ask-repair":
+                case "mock-open-many":
                 {
                     MockWorld.ActionRow(hud.State, app.Character.element);
+                    // Một quả: câu hỏi "Đập 1 …" của game gốc; nhiều quả: hộp chọn số món của bản làm lại.
+                    if (name == "mock-ask-open")
+                    {
+                        var bag = hud.State.Items.Bag;
+                        for (int i = 0; i < bag.Count; i++)
+                            if (i != 4 && bag[i] != null && bag[i].ItemId == bag[4].ItemId) bag[i] = null;
+                        bag[4].Quantity = 1;
+                    }
                     hud.Open("self");
                     (int slot, string press) = ActionCase(name);
                     ClickDeep(root, "Item " + slot);
@@ -257,6 +266,7 @@ namespace Games.EditorTools
             "mock-item-egg" => (4, null),
             "mock-ask-bind" => (6, "Trang bị"),
             "mock-ask-open" => (4, "Mở"),
+            "mock-open-many" => (4, "Mở"),
             "mock-ask-drop" => (3, "Vứt bỏ"),
             _ => (1, "Sửa chữa"),
         };

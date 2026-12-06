@@ -480,3 +480,191 @@ fn a_world_without_open_tables_falls_back_to_the_code_tables() {
     assert!(sample.problems().is_empty());
     assert!(sample.opens.iter().all(|o| sample.item(o.item).is_some()));
 }
+
+/// Túi có `eggs` Trứng Gà ở ô 0 (thêm `more` ở ô 41) và `fill` ô Đá cấp 1 từ ô 1.
+fn eggs_bag(eggs: u16, more: u16, fill: u8, xu_khoa: u64) -> Player {
+    let cat = Catalog::builtin();
+    let mut p = with_egg(&cat, xu_khoa);
+    p.bag[0].qty = eggs;
+    for s in 1..=fill {
+        p.bag.push(BagItem {
+            slot: s,
+            item_id: 411,
+            qty: 1,
+            ..Default::default()
+        });
+    }
+    if more > 0 {
+        p.bag.push(BagItem {
+            slot: 41,
+            item_id: EGG,
+            qty: more,
+            ..Default::default()
+        });
+    }
+    p
+}
+
+#[test]
+fn opening_many_rolls_each_egg_and_sums_the_gifts() {
+    let cat = Catalog::builtin();
+    // 2 quả ở ô 0, 2 quả ở ô 41: hết ô 0 thì lấy tiếp ô 41.
+    let mut p = eggs_bag(2, 2, 0, 2_000);
+    let mut out = Outcome::default();
+    // Xu khóa 250 + 77, Búa, Xu khóa 250 + 3, Búa.
+    let dice = [(0, 77, 0), (634, 0, 0), (0, 3, 0), (700, 0, 0)];
+    let b = open_many(&cat, &mut p, 0, &dice, &mut out).unwrap();
+    assert_eq!((b.item, b.asked, b.opened.len()), (EGG, 4, 4));
+    assert_eq!(b.spent(), 2_000);
+    assert_eq!(items::count(&p.bag, EGG), 0);
+    // Trả hết 2.000 Xu khóa, nhận lại 327 + 253.
+    assert_eq!(p.character.xu_khoa, 327 + 253);
+    assert_eq!(items::count(&p.bag, 10002), 2);
+    assert_eq!(
+        b.gifts(),
+        [
+            GiftSum {
+                gift: 41,
+                qty: 580,
+                plus: 0,
+                quality: 0
+            },
+            GiftSum {
+                gift: 10002,
+                qty: 2,
+                plus: 0,
+                quality: 0
+            },
+        ]
+    );
+    assert_eq!(
+        out.notices,
+        [
+            Notice::from(OpenNotice::ReceivedMany {
+                list: vec![
+                    OpenRow::Money {
+                        amount: "580".into(),
+                        currency: Currency::XuKhoa
+                    },
+                    OpenRow::Item {
+                        qty: "2".into(),
+                        item: "Búa Sửa Chữa".into()
+                    },
+                ]
+                .into()
+            }),
+            Notice::from(OpenNotice::SmashedMany {
+                count: 4,
+                item: "Trứng Gà".into(),
+                fee: "2.000".into(),
+                currency: Currency::XuKhoa
+            }),
+        ]
+    );
+    assert!(out.bag_changed && out.character_changed);
+    let log = b.action();
+    assert_eq!(
+        (log.kind, log.item, log.slot),
+        (ActionKind::Open, EGG, Some(0))
+    );
+    assert_eq!(log.spent, Spent::of(Currency::XuKhoa, 2_000));
+    assert_eq!(log.materials, [ActionItem::plain(EGG, 4)]);
+    assert_eq!(
+        log.received,
+        [ActionItem::plain(41, 580), ActionItem::plain(10002, 2)]
+    );
+}
+
+#[test]
+fn opening_many_needs_the_whole_fee_first() {
+    let cat = Catalog::builtin();
+    let mut p = eggs_bag(3, 0, 0, 1_499);
+    let before = p.clone();
+    let mut out = Outcome::default();
+    assert_eq!(
+        open_many(&cat, &mut p, 0, &[(0, 0, 0); 3], &mut out).unwrap_err(),
+        GameError::from(OpenError::LackFee {
+            currency: Currency::XuKhoa
+        })
+    );
+    assert_eq!(p, before);
+    assert!(out.notices.is_empty());
+}
+
+#[test]
+fn a_full_bag_stops_opening_many_and_keeps_the_rest() {
+    let cat = Catalog::builtin();
+    // 42 ô: trứng + 38 ô đá, còn 3 ô trống. Quả đầu ra Búa vào ô mới, còn 2 ô: quả thứ hai thiếu chỗ.
+    let mut p = eggs_bag(5, 0, 38, 10_000);
+    let mut out = Outcome::default();
+    let b = open_many(&cat, &mut p, 0, &[(634, 0, 0); 5], &mut out).unwrap();
+    assert_eq!((b.asked, b.opened.len()), (5, 1));
+    assert_eq!(items::count(&p.bag, EGG), 4, "trứng chưa mở còn nguyên");
+    assert_eq!(p.character.xu_khoa, 10_000 - 500, "chỉ trừ phí quả đã mở");
+    assert_eq!(
+        out.notices,
+        [
+            Notice::from(OpenNotice::ReceivedMany {
+                list: vec![OpenRow::Item {
+                    qty: "1".into(),
+                    item: "Búa Sửa Chữa".into()
+                }]
+                .into()
+            }),
+            Notice::from(OpenNotice::SmashedMany {
+                count: 1,
+                item: "Trứng Gà".into(),
+                fee: "500".into(),
+                currency: Currency::XuKhoa
+            }),
+            Notice::from(OpenNotice::Stopped {
+                reason: Box::new(OpenError::NeedRoom { slots: 3 }.into()),
+                after: 1,
+                asked: 5
+            }),
+        ]
+    );
+    // Quả đầu đã không mở được: từ chối như mở một quả, không đổi gì.
+    let before = p.clone();
+    let mut out = Outcome::default();
+    assert_eq!(
+        open_many(&cat, &mut p, 0, &[(634, 0, 0); 3], &mut out).unwrap_err(),
+        GameError::from(OpenError::NeedRoom { slots: 3 })
+    );
+    assert_eq!(p, before);
+}
+
+#[test]
+fn opening_many_stops_at_the_eggs_in_the_bag_and_the_cap() {
+    let cat = Catalog::builtin();
+    // Xin 10, chỉ có 3 quả: mở 3, không báo dừng.
+    let mut p = eggs_bag(3, 0, 0, 10_000);
+    let mut out = Outcome::default();
+    let b = open_many(&cat, &mut p, 0, &[(0, 0, 0); 10], &mut out).unwrap();
+    assert_eq!((b.asked, b.opened.len()), (10, 3));
+    assert_eq!(out.notices.len(), 2);
+    // Xin quá MAX_BATCH: mở MAX_BATCH.
+    let mut p = eggs_bag(500, 0, 0, 1_000_000);
+    let mut out = Outcome::default();
+    let b = open_many(&cat, &mut p, 0, &[(0, 0, 0); 150], &mut out).unwrap();
+    assert_eq!((b.asked, b.opened.len()), (MAX_BATCH, MAX_BATCH as usize));
+    assert_eq!(items::count(&p.bag, EGG), 500 - MAX_BATCH as u32);
+}
+
+#[test]
+fn free_chests_open_many_with_the_open_line() {
+    let cat = Catalog::builtin();
+    let mut p = holding(730, 30, 0, 1);
+    p.bag[0].qty = 3;
+    let mut out = Outcome::default();
+    // Rương Đá Nâng Cấp: mỗi rương một phần quà, không phí.
+    let b = open_many(&cat, &mut p, 0, &[(0, 0, 0); 3], &mut out).unwrap();
+    assert_eq!((b.opened.len(), b.spent()), (3, 0));
+    assert_eq!(
+        out.notices[1],
+        Notice::from(OpenNotice::OpenedMany {
+            count: 3,
+            item: cat.item_name(730)
+        })
+    );
+}

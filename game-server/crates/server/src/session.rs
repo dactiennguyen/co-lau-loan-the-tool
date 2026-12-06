@@ -431,6 +431,10 @@ where
                     refused = Some(e);
                     now_held = Some(start);
                 } else {
+                    // Gộp chồng dở sau cả thao tác (docs/rules/items.md#gộp-chồng).
+                    if out.bag_changed {
+                        items::compact(cat, &mut p.bag);
+                    }
                     let end = Holdings::of_player(p);
                     deltas.extend(history::diff(&start, &end));
                     // EXP của trận đã ở lịch sử trận; lên cấp vẫn ghi.

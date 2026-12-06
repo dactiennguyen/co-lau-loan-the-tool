@@ -32,7 +32,7 @@ use game_core::luyen_nguc::{LuyenNgucError, LuyenNgucNotice};
 use game_core::mail::{MailError, MailNotice, MailText};
 use game_core::market::MarketMail;
 use game_core::market::{MarketCategory, MarketError, MarketLabel, MarketNotice};
-use game_core::open::{OpenError, OpenNotice};
+use game_core::open::{OpenError, OpenNotice, OpenRow};
 use game_core::quests::QuestNotice;
 use game_core::ranking::RankingError;
 use game_core::ranking::RankingLabel;
@@ -72,6 +72,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<GroundNotice>(&mut v);
     each::<OpenError>(&mut v);
     each::<OpenNotice>(&mut v);
+    each::<OpenRow>(&mut v);
     each::<RankingError>(&mut v);
     each::<MailError>(&mut v);
     each::<MailNotice>(&mut v);
@@ -1139,6 +1140,56 @@ fn texts_unchanged() {
                 currency: Currency::XuKhoa,
             }),
             "Đập Trứng Gà thành công, trừ 500 Xu khóa",
+        ),
+        (
+            Box::new(OpenNotice::ReceivedMany {
+                list: vec![
+                    OpenRow::Money {
+                        amount: s("1.250"),
+                        currency: Currency::XuKhoa,
+                    },
+                    OpenRow::Item {
+                        qty: s("3"),
+                        item: s("Huyết Thạch"),
+                    },
+                    OpenRow::GearPlus {
+                        qty: s("1"),
+                        item: s("Nón Thần Long"),
+                        plus: 12,
+                    },
+                ]
+                .into(),
+            }),
+            "Nhận: 1.250 Xu khóa, 3 × Huyết Thạch, 1 × Nón Thần Long +12",
+        ),
+        (
+            Box::new(OpenNotice::SmashedMany {
+                count: 5,
+                item: s("Trứng Gà"),
+                fee: s("2.500"),
+                currency: Currency::XuKhoa,
+            }),
+            "Đập 5 Trứng Gà thành công, trừ 2.500 Xu khóa",
+        ),
+        (
+            Box::new(OpenNotice::OpenedMany {
+                count: 3,
+                item: s("Rương Đá Nâng Cấp"),
+            }),
+            "Mở 3 Rương Đá Nâng Cấp thành công",
+        ),
+        (
+            Box::new(OpenNotice::Stopped {
+                reason: Box::new(
+                    OpenError::NeedRoom {
+                        slots: game_core::open::FREE_SLOTS,
+                    }
+                    .into(),
+                ),
+                after: 3,
+                asked: 10,
+            }),
+            "Cần ít nhất 3 ô trống trong hành trang để đập trứng. Đã dừng, mở được 3/10",
         ),
         // Bảng xếp hạng.
         (Box::new(RankingError::BadTab), "Không thể thực hiện"),

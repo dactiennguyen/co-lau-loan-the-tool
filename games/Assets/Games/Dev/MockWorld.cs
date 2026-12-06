@@ -299,6 +299,21 @@ namespace Games.Dev
             return "Đã sửa " + d.name;
         }
 
+        /// <summary>Mở lần lượt <paramref name="count"/> món cùng mã (hết ô <paramref name="slot"/> thì lấy ô khác), như server.</summary>
+        public static string Open(HudState s, int slot, int count)
+        {
+            ItemStack first = slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
+            if (first == null || count <= 1) return Open(s, slot);
+            int id = first.ItemId, opened = 0;
+            for (; opened < count; opened++)
+            {
+                int at = s.Items.Bag[slot] != null ? slot : s.Items.Bag.FindIndex(b => b != null && b.ItemId == id);
+                if (at < 0) break;
+                Open(s, at);
+            }
+            return "Nhận: " + opened + " × " + Cat.Name(RepairHammer);
+        }
+
         public static string Open(HudState s, int slot)
         {
             ItemStack it = slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;

@@ -37,5 +37,9 @@ namespace Games.Core.Map
 
         // docs/app/quest-pathfind.md#bay-khi-đeo-cánh (bản làm lại): giá trị Rise của bước BAY nghĩa là đáp xuống nền ngay dưới.
         public const int FlyLand = 2;
+
+        // docs/app/quest-pathfind.md#bay-liền-không-khựng (bản làm lại): bước BAY đổi hàng (lên, xuống, chéo) tốn thêm chừng này, để
+        // giữa hai đường cùng số tick thì chọn đường bay thẳng, không lượn lên xuống.
+        public const int FlyRiseExtraCost = 1;
     }
 }

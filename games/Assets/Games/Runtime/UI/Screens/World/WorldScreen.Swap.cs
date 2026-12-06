@@ -27,6 +27,7 @@ namespace Games.UI.Screens
         {
             _blank = UiKit.Image("SwapBlank", root, WorldScreenSpec.SwapBlank);
             UiKit.Stretch(_blank.rectTransform);
+            _blank.gameObject.AddComponent<SafeAreaBleed>(); // che cả phần bản đồ dưới tai thỏ
             _blank.raycastTarget = true;
             _blank.gameObject.SetActive(false);
         }

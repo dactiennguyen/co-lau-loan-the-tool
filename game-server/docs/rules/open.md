@@ -22,6 +22,24 @@ Nhãn: **[Đo]** số đo trên game gốc, **[Code]** đọc từ binary client
 
 Mọi bước chạy trong transaction của nhân vật (`act`): từ chối hay vượt trần tiền thì không đổi gì. Số ngẫu nhiên lấy từ `Rng` của kết nối (có seed khi test, như Pháp sư), hai số mỗi lần: một chọn phần quà theo `weight`, một chọn số lượng trong `min..=max`.
 
+## Mở nhiều
+
+Luật bản làm lại (project đặt 06/12, người dùng xin: "mở 1 lần 1 quả lâu lắm"); game gốc chỉ đập từng quả. Code: `open::open_many`
+(`core/src/open/mod.rs`), gói OpenItem có số món và OpenBatch (`crates/server/src/packets/open/`), client `OpenBatch`,
+`OpenQuantityWindow`.
+
+| Luật | Server |
+|---|---|
+| Gói | OpenItem `u8 ô, u16 số món` (client cũ chỉ gửi `u8 ô`: đường mở một quả cũ, trả OpenResult như trước). Số món 0 là gói sai bố cục (đóng kết nối) |
+| Giới hạn | **Tối đa 100 món một gói** (`open::MAX_BATCH`, project đặt, chống một gói làm quá nhiều việc); xin nhiều hơn thì mở 100. Số món cũng cắt theo số món cùng mã có trong túi |
+| Món nào | Món cùng mã với món ở ô đã chọn: hết ô đó thì lấy tiếp ô nhỏ nhất còn món đó (khoá hay không đều được) |
+| Phí | Kiểm **đủ phí cho cả số món** trước khi mở quả nào; thiếu thì "Bạn không đủ … để đập trứng", không mất gì |
+| Quà | Mỗi món quay quà độc lập, đúng như mở một quả (ba số ngẫu nhiên mỗi món, cùng bảng, cùng luật 3 ô trống, cùng cấp) |
+| Dừng giữa chừng | Món đầu không mở được: từ chối như mở một quả, không đổi gì. Món sau không mở được (còn dưới 3 ô trống, tiền đầy): dừng, **giữ các món đã mở**, món chưa mở còn nguyên và không trừ phí của chúng; Notice "<lý do>. Đã dừng, mở được 3/10" |
+| Kết quả | OpenBatch (món, số xin mở, số đã mở, tổng phí, quà gộp theo món và cường hoá), Notice "Nhận: 1.250 Xu khóa, 3 × Huyết Thạch, 1 × Nón Thần Long +12", Notice "Đập 5 Trứng Gà thành công, trừ 2.500 Xu khóa" (phí 0: "Mở 5 Rương Đá Nâng Cấp thành công"), rồi lý do dừng nếu có; CharacterInfo, BagSlots. Không gửi lời "Bạn vừa nhận được …" của từng món |
+| Lịch sử | Một dòng Lịch sử đập, mở cho cả lần: món đã tốn `n`, tổng phí, quà gộp |
+| Client | Bấm Mở khi có từ 2 món cùng mã và đủ phí cho từ 2 món: hộp chọn số món (− số +, **Mở hết**, dòng "Tốn 2.500 Xu khóa" theo số đã chọn, Mở / Hủy) thay cho câu hỏi "Đập 1 …". Mở hết = min(số món trong túi, số món đủ phí, 100). Chỗ trong túi không tính trước (client không biết quà: nhiều quà là Xu khóa hay vào chồng có sẵn); server dừng và báo khi túi đầy. Một món (hay chỉ đủ phí một món) thì như cũ. Gửi một món vẫn là gói cũ `u8 ô` |
+
 ## Bảng quà
 
 ### Đã đo

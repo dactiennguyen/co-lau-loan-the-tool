@@ -416,8 +416,10 @@ hay lên, không xuống được. Tìm đường nhiệm vụ đeo cánh chỉ 
   - Bước ngang giữ trái/phải tới khi giữa thân cách giữa cột đích dưới một bước chạy (13 px). Độ cao không đổi; trên nền thì đi sát đất.
   - Bước có lên/xuống cũng đưa chân về giữa hàng đích (lệch dưới 13 px, nên luôn ở đúng hàng). Nhờ vậy thân thật dừng cùng chỗ với
     thân đã thử.
-  - Xuống gặp nền thì giữ xuống để xuyên như người chơi (`PhysicsSpec.FlyPassHoldTicks`).
-- **ĐÁP**: giữ xuống tới khi đứng trên nền, không xuyên.
+  - Xuống gặp nền thì giữ xuống để xuyên như người chơi: đang bay thì xuyên ngay, đứng trên nền thì sau
+    `PhysicsSpec.FlyPassHoldTicks` tick ([cánh xuyên nền](events/06-map-mobs.md#cánh-xuyên-nền)).
+- **ĐÁP**: giữ xuống, tới nền ngay dưới chân (`PlatformBody.GroundJustBelow`) thì nhả cần, nên đứng trên nền đầu tiên, không xuyên
+  (từ 06/12 đang bay mà giữ chỉ xuống chạm nền là xuyên luôn, nên ĐÁP phải nhả đúng tick đó; vị trí và số tick đáp như trước).
 
 Ngoài ra:
 
@@ -442,6 +444,39 @@ thị mới ([lỗi 3](#thử-mọi-bước-nhiệm-vụ)), nên lần nào cũn
 **Còn hụt.** Đeo cánh còn hụt khoảng 12% ca đo, vì hộp đích trong ca đo chặt (±10 px theo chiều dọc; hộp NPC ±34, hộp quái ±24) và
 đích nằm trên dốc (bay xuống không đáp lên dốc). Test: `QuestPathTests.Winged_hero_finds_and_flies_a_route_down_to_a_goal_on_the_floor`,
 `Walks_merge_only_on_one_floor`.
+
+<a id="bay-liền-không-khựng"></a>
+#### Bay liền, không khựng ở mỗi ô (bản làm lại 06/12, chiều)
+
+Người dùng gửi video 06/12 "tìm đường bị giật" (iPhone, TestFlight "v1.0.0"; có bước BAY chéo nên là bản từ f7452bc1, tức build 7 =
+8fd5920c, đã có 8eecdfc4; đeo cánh, NV 33 "Tiêu
+diệt Quái Điểu", M1 Làng Thanh Khê → M5 Lạc Cốc). Đo dời khung giữa các hình (30 hình/giây): camera dời 10–11 px mỗi hình trong 4
+hình rồi đứng 2 hình, lặp suốt đường; tên nhân vật đứng yên trên màn nên camera bám đúng, chính nhân vật đi rồi dừng. Đường còn
+lượn lên xuống.
+
+**Lỗi 1, khựng.** Mỗi bước BAY sang một ô (48 px) chỉ xong khi thân đã đứng: tới ô thì thả cần một tick (chạy → đứng), bước kế bấm
+lại thì tick đầu chỉ chuyển đứng → chạy, chưa dời (`PlatformBody.Fly`). Mỗi ô dời 3–4 tick rồi đứng 2 tick, đúng như video. Dựng lại
+(harness dotnet, bước đó từ M1 trên bản đồ thật): 322 lần dừng trong 1856 tick, 647 tick đứng.
+
+**Sửa.** `PathFollower`: bước BAY (không phải ĐÁP) mà bước kế là BAY hay ĐI thẳng tới đích thì chạy `StepRunner.Fly(..., glide: true)`:
+xong ngay khi tới ô, không thả cần. Tick thả và tick bấm lại vốn không dời thân, nên thân thật lướt qua vẫn tới đúng chỗ thân thử đã
+tới; tìm đường (thân thử, chi phí) không đổi.
+
+**Lỗi 2, lượn.** BAY chéo tốn cùng số tick với BAY ngang, nên hai đường bằng chi phí (lên rồi xuống hay đi thẳng) chọn theo thứ tự
+trong đống. Thân giữ của khoá là thân tới đầu tiên, nên khoá gần đích có thể giữ thân tới bằng đường lượn (lơ lửng giữa hàng, lệch
+24 px) và không vào hộp đích hẹp: bay thẳng giữa trời tới hộp ±10 px cùng độ cao thì trước sửa không tìm ra đường ("hết nút sau 150
+nút"). **Sửa:** bước BAY đổi hàng tốn thêm `PathPlannerSpec.FlyRiseExtraCost` = 1.
+
+**Đo** (harness dotnet, mọi bước nhiệm vụ như `QuestJourneyTests`, đeo cánh):
+
+| | Tới đích | Tick | Tick đứng giữa đường | Lần dừng rồi đi | Lần đổi chiều dọc | Lần tìm |
+|---|---|---|---|---|---|---|
+| Trước sửa | 269/269 | 160 994 | 56 020 | 27 241 | 6 817 | 1 772 |
+| Sau sửa | 269/269 | 107 850 | 1 352 | 216 | 789 | 607 |
+
+Bắt đầu mỗi bước ở chỗ NPC ngẫu nhiên (5 hạt giống): 269/269 cả trước và sau, số dừng từ khoảng 85 000 còn khoảng 500. Bước của video:
+1856 → 1208 tick, 322 → 1 lần dừng, 100 → 7 lần đổi chiều dọc. Lần tìm ít hơn vì trước đây thân đứng ở mỗi ô nên đuổi quái thì xét
+đích dời và tìm lại ở mỗi ô. Đi bộ không đổi. Test: `QuestPathTests.Winged_hero_flies_a_straight_line_without_stopping_at_each_cell`.
 
 <a id="thử-mọi-bước-nhiệm-vụ"></a>
 ### Thử mọi bước nhiệm vụ và các lỗi đã sửa (06/12)

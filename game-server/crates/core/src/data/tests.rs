@@ -402,7 +402,12 @@ fn items_are_the_original_games() {
             }
         };
         bad("tên", it.name == renamed(id).unwrap_or(name));
-        bad("xếp chồng", it.stack as u64 == g["stack"].as_u64().unwrap());
+        // Món xếp chồng của game gốc (99, 999) chồng tới 9999 ở bản làm lại (docs/rules/items.md#gộp-chồng).
+        let stack = match g["stack"].as_u64().unwrap() {
+            1 => 1,
+            _ => crate::items::STACK_MAX as u64,
+        };
+        bad("xếp chồng", it.stack as u64 == stack);
         let slot = match ty {
             0 => Some(EquipSlot::Hat),
             1 => Some(EquipSlot::Armor),

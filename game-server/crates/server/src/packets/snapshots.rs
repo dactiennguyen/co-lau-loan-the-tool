@@ -816,6 +816,30 @@ fn open_packets() {
         "000027130000002900000147000000000000\
          01f401",
     );
+    // Hai Lam Thiết Bảo Rương ra cùng một Nón +12: gộp thành một dòng số lượng 2.
+    let gear = Opened {
+        item: 720,
+        gift: 84,
+        qty: 1,
+        fee: 0,
+        currency: Currency::Xu,
+        plus: 12,
+        element: 1,
+        quality: 1,
+        slot: 2,
+    };
+    let b = game_core::open::Batch {
+        item: 720,
+        asked: 2,
+        currency: Currency::Xu,
+        slot: 2,
+        opened: vec![gear, gear],
+    };
+    check(
+        "OpenBatch",
+        &super::open::batch_body(&b),
+        "000002d000020002000000000000000000000100000054000000020c",
+    );
 }
 
 #[test]

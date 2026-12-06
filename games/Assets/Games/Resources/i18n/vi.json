@@ -699,6 +699,11 @@
       "no_xu_locked": "Bạn không đủ Xu khóa để đập trứng",
       "no_xu_no_topup": "Bạn không đủ Xu để đập trứng"
     },
+    "open_many": {
+      "all": "Mở hết",
+      "ask": "Mở bao nhiêu {item}? (có {have})",
+      "fee": "Tốn {fee} {currency}"
+    },
     "quality": {
       "common": "Thường",
       "epic": "Sử Thi",

@@ -428,11 +428,11 @@ pub struct Bonus {
 }
 
 pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
-    let equip = has_element_part(cat, d.item_id);
+    // Món phẩm chất dưới `active_quality` không kích hệ: không gửi dòng đúng hệ, bộ cùng hệ nào (chủ game chọn 06/12: không kích
+    // thì không hiện, thay cho dòng xám).
+    let equip = has_element_part(cat, d.item_id) && activates(cat, d.quality);
     // Món cùng hệ nhân vật: chỉ khi đó món mới góp vào bộ (dòng bộ của món khác hệ luôn tắt, như game gốc).
-    let matched = equip && d.element >= 1 && d.element == p.character.element;
-    // Món phẩm chất dưới `active_quality` vẫn hiện dòng đúng hệ, bộ cùng hệ nhưng không bao giờ sáng.
-    let lit = matched && activates(cat, d.quality);
+    let lit = equip && d.element >= 1 && d.element == p.character.element;
     // Món không phải trang bị hay phẩm chất dưới mọi bậc: không thuộc bộ nào.
     let tier = cat
         .gear

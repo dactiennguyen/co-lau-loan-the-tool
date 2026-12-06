@@ -14,6 +14,10 @@ pub const BAG_STEP: u8 = 6;
 /// Cấp Túi vải cao nhất; cấp này dùng được nhiều lần tới `BAG_MAX`.
 pub const BAG_LEVELS: u8 = 5;
 
+/// Một ô chứa tối đa bấy nhiêu món xếp chồng (`stack` của mọi món xếp chồng ở data/world.toml); game gốc 999.
+/// docs/rules/items.md#gộp-chồng
+pub const STACK_MAX: u16 = 9999;
+
 /// % độ bền tối đa.
 pub const WARN_PERCENT: u32 = 10;
 
@@ -159,6 +163,40 @@ pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, items: &[Grant
     true
 }
 
+/// Gộp các chồng dở cùng loại (cùng mã, khoá, +, hệ, phẩm chất) về ô nhỏ nhất, mỗi ô tới `Catalog::stack`; ô
+/// thành rỗng thì bỏ. Món không xếp chồng giữ nguyên. Gọi ở cuối mỗi thao tác đổi túi, không gọi giữa chừng
+/// (Thợ rèn lấy đồ theo ô nhiều lần trong một thao tác). Luật: docs/rules/items.md#gộp-chồng.
+pub fn compact(cat: &Catalog, bag: &mut Vec<BagItem>) {
+    bag.sort_by_key(|b| b.slot);
+    for i in 0..bag.len() {
+        let stack = cat.stack(bag[i].item_id);
+        if stack <= 1 {
+            continue;
+        }
+        let key = bag[i];
+        for j in i + 1..bag.len() {
+            if bag[i].qty >= stack {
+                break;
+            }
+            if bag[j].qty == 0 || !same_stack(&key, &bag[j]) {
+                continue;
+            }
+            let room = (stack - bag[i].qty).min(bag[j].qty);
+            bag[i].qty += room;
+            bag[j].qty -= room;
+        }
+    }
+    bag.retain(|b| b.qty > 0);
+}
+
+fn same_stack(a: &BagItem, b: &BagItem) -> bool {
+    a.item_id == b.item_id
+        && a.locked == b.locked
+        && a.plus == b.plus
+        && a.element == b.element
+        && a.quality == b.quality
+}
+
 pub fn changed_slots(before: &[BagItem], after: &[BagItem]) -> Vec<(u8, Option<BagItem>)> {
     (0..BAG_MAX)
         .filter_map(|slot| {
@@ -232,6 +270,8 @@ pub fn normalize(cat: &Catalog, p: &mut Player) {
     for e in &mut p.equipment {
         fix(e.item_id, &mut e.durability, &mut e.roll);
     }
+    // Chồng dở từ trước khi có luật gộp (hay khi chồng còn 999) gộp lại lúc vào game.
+    compact(cat, &mut p.bag);
 }
 
 /// Mã hình thú cưng đang mặc (`equip.pet`), 0 khi không mặc: người khác thấy thú này đi theo

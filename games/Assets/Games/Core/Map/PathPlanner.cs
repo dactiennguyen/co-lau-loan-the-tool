@@ -106,7 +106,7 @@ namespace Games.Core.Map
         int _dir;
         int _ticks, _still;
         float _lastX, _lastY;
-        bool _grabbed;
+        bool _grabbed, _glide;
 
         StepRunner(PathAction action, int dir, int hold, int target)
         {
@@ -121,9 +121,10 @@ namespace Games.Core.Map
         public static StepRunner Climb(int dir) => new StepRunner(PathAction.Climb, dir, 0, 0);
 
         /// <summary>BAY sang ô kế (<paramref name="dir"/> ngang, <paramref name="rise"/> dọc) tới cột của <paramref name="targetX"/>
-        /// và hàng khoá <paramref name="targetRow"/>.</summary>
-        public static StepRunner Fly(int dir, int rise, int targetX, int targetRow) =>
-            new StepRunner(PathAction.Fly, dir, 0, targetX) { _rise = rise, _row = targetRow };
+        /// và hàng khoá <paramref name="targetRow"/>. <paramref name="glide"/>: xong ngay khi tới ô, không thả cần chờ đứng (bước BAY
+        /// kế tiếp nối liền, xem <see cref="PathFollower"/>).</summary>
+        public static StepRunner Fly(int dir, int rise, int targetX, int targetRow, bool glide = false) =>
+            new StepRunner(PathAction.Fly, dir, 0, targetX) { _rise = rise, _row = targetRow, _glide = glide };
 
         public static StepRunner For(PathStep s) => s.Action switch
         {
@@ -199,8 +200,10 @@ namespace Games.Core.Map
         // docs/app/quest-pathfind.md#bay-khi-đeo-cánh
         // BAY: ngang thì giữ hướng tới khi giữa thân cách giữa cột đích dưới một bước chạy (không đổi độ cao; trên nền thì đi sát đất);
         // có lên/xuống thì cũng đưa chân về giữa hàng đích (lệch dưới một bước chạy, nên luôn ở đúng hàng). Xuống gặp nền thì giữ
-        // xuống để xuyên như người chơi (thêm PhysicsSpec.FlyPassHoldTicks tick). ĐÁP (Rise = FlyLand): giữ xuống tới khi đứng trên
-        // nền, không xuyên. Xong khi tới và đứng (thả cần thì đứng giữa trời). Hỏng khi x, y không đổi 8 tick.
+        // xuống để xuyên như người chơi (đang bay thì xuyên ngay; đứng trên nền thì thêm PhysicsSpec.FlyPassHoldTicks tick). ĐÁP
+        // (Rise = FlyLand): giữ xuống, tới nền ngay dưới chân thì nhả cần (đang bay giữ xuống là xuyên, docs/app/events/
+        // 06-map-mobs.md#cánh-xuyên-nền), nên đứng trên nền đầu tiên, không xuyên. Xong khi tới và đứng (thả cần thì đứng giữa trời);
+        // lướt (_glide) thì xong ngay khi tới. Hỏng khi x, y không đổi 8 tick.
         Status FlyTick(PlatformBody b, out int mask)
         {
             mask = 0;
@@ -215,13 +218,13 @@ namespace Games.Core.Map
             {
                 if (_ticks > 0 && b.State == MoveState.Stand && !moved) return Status.Done;
                 if (!moved && ++_still >= PathPlannerSpec.WalkStillTicks) return Status.Failed;
-                mask = StickSpec.Down;
+                mask = b.GroundJustBelow ? 0 : StickSpec.Down;
                 return Status.Running;
             }
             float step = Math.Max(1, b.RunSpeed), ty = _row * MapSpec.ClientTile + MapSpec.ClientTile / 2;
             int dx = Math.Abs(_target - b.X) < step ? 0 : Math.Sign(_target - b.X);
             int dy = _rise == 0 || Math.Abs(ty - b.Y) < step ? 0 : Math.Sign(ty - b.Y);
-            if (dx == 0 && dy == 0) return b.State == MoveState.Stand && _ticks > 0 ? Status.Done : Status.Running;
+            if (dx == 0 && dy == 0) return _glide || (b.State == MoveState.Stand && _ticks > 0) ? Status.Done : Status.Running;
             if (!moved)
             {
                 int limit = dx == 0 && dy > 0 ? PathPlannerSpec.WalkStillTicks + PhysicsSpec.FlyPassHoldTicks : PathPlannerSpec.WalkStillTicks;
@@ -323,8 +326,20 @@ namespace Games.Core.Map
             }
             PathStep s = _steps[_index];
             _approach = s.Action == PathAction.Jump && PathBody.CenterX(b) != s.TakeoffX;
-            _runner = _approach ? StepRunner.Walk(s.TakeoffX) : StepRunner.For(s);
+            _runner = _approach ? StepRunner.Walk(s.TakeoffX) : Glides(_index) ? StepRunner.Fly(s.Dir, s.Rise, s.TargetX, s.TargetRow, true) : StepRunner.For(s);
             return true;
+        }
+
+        // docs/app/quest-pathfind.md#bay-liền-không-khựng
+        // Bản làm lại: bước BAY (không phải ĐÁP) mà bước kế là BAY hay ĐI thẳng tới đích thì không thả cần chờ đứng ở mỗi ô. Thả một
+        // tick để về đứng rồi bấm lại một tick mới dời làm thân khựng 2 tick mỗi ô 48 px. Tick thả và tick bấm lại không dời thân,
+        // nên lướt qua vẫn tới đúng chỗ thân thử đã tới.
+        bool Glides(int index)
+        {
+            PathStep s = _steps[index];
+            if (s.Action != PathAction.Fly || s.Rise == PathPlannerSpec.FlyLand || index + 1 >= _steps.Count) return false;
+            PathAction next = _steps[index + 1].Action;
+            return next == PathAction.Fly || next == PathAction.Walk;
         }
     }
 
@@ -492,7 +507,7 @@ namespace Games.Core.Map
                     offer(new PathStep
                     {
                         Action = PathAction.Fly, Dir = d, Rise = rise, TargetX = tx, TargetRow = nr, TakeoffX = cx, StartBottom = bottom,
-                        Cost = Math.Max(1, ticks),
+                        Cost = Math.Max(1, ticks) + (rise != 0 ? PathPlannerSpec.FlyRiseExtraCost : 0),
                     }, end);
                 }
             PlatformBody? landed = Run(from, feed, StepRunner.Fly(0, PathPlannerSpec.FlyLand, cx, row), out int landTicks);

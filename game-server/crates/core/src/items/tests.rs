@@ -289,3 +289,58 @@ fn a_quest_takes_the_cheapest_copies_first() {
         "món +3 còn lại"
     );
 }
+
+// docs/rules/items.md#gộp-chồng
+#[test]
+fn compact_merges_partial_stacks_into_the_lowest_slots() {
+    let cat = Catalog::sample();
+    assert_eq!(cat.stack(1), 99);
+    let item = |slot, item_id, qty, locked| BagItem {
+        slot,
+        item_id,
+        qty,
+        locked,
+        ..Default::default()
+    };
+    // Ba chồng bình (99) đã dùng dở, một chồng khoá, hai món không xếp chồng cùng mã.
+    let mut bag = vec![
+        item(7, 1, 70, false),
+        item(0, 1, 80, false),
+        item(2, 3, 1, false),
+        item(4, 1, 60, false),
+        item(5, 1, 10, true),
+        item(6, 3, 1, false),
+        item(9, 1, 5, true),
+    ];
+    let before = bag.clone();
+    compact(&cat, &mut bag);
+    assert_eq!(
+        bag.iter()
+            .map(|b| (b.slot, b.item_id, b.qty, b.locked))
+            .collect::<Vec<_>>(),
+        [
+            (0, 1, 99, false),
+            (2, 3, 1, false),
+            (4, 1, 99, false),
+            (5, 1, 15, true),
+            (6, 3, 1, false),
+            (7, 1, 12, false),
+        ],
+        "80 + 60 + 70 = 99 + 99 + 12 về ô nhỏ; khoá gộp riêng; trang bị giữ nguyên"
+    );
+    assert_eq!(count(&bag, 1), count(&before, 1));
+    let again = bag.clone();
+    compact(&cat, &mut bag);
+    assert_eq!(bag, again, "gộp lần nữa không đổi gì");
+}
+
+#[test]
+fn every_stackable_item_of_the_game_stacks_to_9999() {
+    let cat = Catalog::builtin();
+    let stacks: std::collections::BTreeSet<u16> = cat.items.iter().map(|i| i.stack).collect();
+    assert_eq!(
+        stacks.into_iter().collect::<Vec<_>>(),
+        [1, STACK_MAX],
+        "docs/rules/items.md#gộp-chồng"
+    );
+}

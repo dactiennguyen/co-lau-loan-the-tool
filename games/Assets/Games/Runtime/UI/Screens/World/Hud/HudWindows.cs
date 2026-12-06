@@ -51,6 +51,7 @@ namespace Games.UI.Screens
         readonly MailSendWindow _mailSend;
         readonly MarketWindow _market;
         readonly MenuWindow _menu;
+        readonly OpenQuantityWindow _openQuantity;
         readonly PickupWindow _pickup;
         readonly PlayerInfoWindow _playerInfo;
         readonly PrivilegeWindow _privilege;
@@ -92,6 +93,7 @@ namespace Games.UI.Screens
             _mailSend = new MailSendWindow(this);
             _market = new MarketWindow(this);
             _menu = new MenuWindow(this);
+            _openQuantity = new OpenQuantityWindow(this);
             _pickup = new PickupWindow(this);
             _playerInfo = new PlayerInfoWindow(this);
             _privilege = new PrivilegeWindow(this);
@@ -212,6 +214,11 @@ namespace Games.UI.Screens
         /// <summary>Mã NPC của cửa hàng đang mở, 0 khi đóng.</summary>
         internal uint ShopNpc => _shop.ShopNpc;
         public void Smith(SmithMode mode, ISmithService service) => _smith.Open(mode, service);
+        /// <summary>Hộp chọn số món khi mở nhiều trứng, rương (<see cref="OpenQuantityWindow.Open"/>).</summary>
+        internal void OpenQuantity(string item, int have, int max, int fee, int currency, Action<int> open) =>
+            _openQuantity.Open(item, have, max, fee, currency, open);
+        /// <summary>Hộp chọn số món đang mở, null khi đóng (test, mock).</summary>
+        internal GameObject OpenQuantityDialog => _openQuantity.QuantityDialog;
         /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>
         internal SmithBench SmithBench => _smith.Bench;
         /// <summary>Dữ liệu túi / tiền vừa đổi (server): vẽ lại cửa sổ Pháp sư nếu đang mở.</summary>

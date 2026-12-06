@@ -217,6 +217,8 @@ namespace Games.Core.Net
             public const int RankingList = 131;
             public const int OpenFees = 140;
             public const int OpenResult = 141;
+            /// <summary>Kết quả mở nhiều (trả OpenItem có số món): quà đã gộp.</summary>
+            public const int OpenBatch = 142;
             public const int ItemDetail = 150;
             public const int UpgradePreview = 151;
             public const int GearBonus = 152;
