@@ -83,6 +83,37 @@ namespace Games.Core.Map
             return true;
         }
 
+        /// <summary>
+        /// X sau bước bay chéo. Game gốc xét tường chỉ ở hàng giữa thân trước bước, gặp tường thì dồn ra mép ô và bỏ cả tick; bước chéo
+        /// đổi hàng nên thân lấn vào cạnh khối nền rồi tick sau bị kéo giật ngược tới 34 đơn vị và đứng khựng ở mép. Remake (người dùng
+        /// chọn 06/12): xét cả hàng giữa thân lúc này, hàng giữa thân và hàng chân sau bước; có tường thì phần ngang dừng ở mép (không bao
+        /// giờ lùi ngược hướng giữ), phần dọc vẫn đi, nên thân trượt dọc theo mép.
+        /// </summary>
+        // docs/app/events/06-map-mobs.md#cánh-trượt-mép
+        float DiagonalFlyX(int dx, float nextY)
+        {
+            float to = X + dx * RunSpeed, half = PhysicsSpec.Width / 2;
+            int now = Row(Y - PhysicsSpec.Height / 2), nextMid = Row(nextY - PhysicsSpec.Height / 2), nextFeet = Row(nextY - 1);
+            // Hàng giữa thân: như chặn tường trước bước. Hàng chân: như PushOutOfWall sau bước ngang (sqt.h cho cả hai hướng), để đổi qua
+            // lại ngang ↔ chéo không bị bước ngang kéo ngược.
+            if (dx < 0)
+            {
+                int c = Row(to - half), feet = Row(to - half - 1);
+                float edge = to;
+                if (WallLeft(TypeAt(now, c)) || WallLeft(TypeAt(nextMid, c))) edge = Math.Max(edge, (c + 1) * MapSpec.ClientTile + half);
+                if (WallLeft(TypeAt(nextFeet, feet))) edge = Math.Max(edge, (feet + 1) * MapSpec.ClientTile + half);
+                return Math.Min(X, edge);
+            }
+            else
+            {
+                int c = Row(to + half);
+                float edge = to;
+                if (WallRight(TypeAt(now, c)) || WallRight(TypeAt(nextMid, c))) edge = Math.Min(edge, c * MapSpec.ClientTile - half);
+                if (WallLeft(TypeAt(nextFeet, c))) edge = Math.Min(edge, c * MapSpec.ClientTile - half);
+                return Math.Max(X, edge);
+            }
+        }
+
         // docs/app/events/06-map-mobs.md#cờ-lên-khi-bay
         void Fly(int dir, int vertical)
         {
@@ -157,37 +188,40 @@ namespace Games.Core.Map
                 Set(MoveState.Stand);
                 return;
             }
+            bool diagonal = dx != 0 && dy != 0;
             int mid = Row(Y - PhysicsSpec.Height / 2);
-            if (dx < 0)
+            if (dx < 0 && !diagonal)
             {
                 int c = Row(X - PhysicsSpec.Width / 2 - RunSpeed);
                 if (WallLeft(TypeAt(mid, c)))
                 {
-                    X = (c + 1) * MapSpec.ClientTile + PhysicsSpec.Width / 2;
+                    // Dồn ra mép ô như game gốc, nhưng không lùi ngược hướng giữ khi thân đã lấn sẵn (sau bước chéo, #cánh-trượt-mép).
+                    X = Math.Min(X, (c + 1) * MapSpec.ClientTile + PhysicsSpec.Width / 2);
                     return;
                 }
             }
-            if (dx > 0)
+            if (dx > 0 && !diagonal)
             {
                 int c = Row(X + PhysicsSpec.Width / 2 + RunSpeed);
                 if (WallRight(TypeAt(mid, c)))
                 {
-                    X = c * MapSpec.ClientTile - PhysicsSpec.Width / 2;
+                    X = Math.Max(X, c * MapSpec.ClientTile - PhysicsSpec.Width / 2);
                     return;
                 }
             }
             FlyDir = k;
-            X += dx * RunSpeed;
+            float before = X;
+            X = diagonal ? DiagonalFlyX(dx, Y + dy * RunSpeed) : X + dx * RunSpeed;
             Y += dy * RunSpeed;
             if (k == PhysicsSpec.DirLeft)
             {
                 int c = Row(X - PhysicsSpec.Width / 2 - 1);
-                if (WallLeft(TypeAt(Row(Y - 1), c))) X = (c + 1) * MapSpec.ClientTile + PhysicsSpec.Width / 2;
+                if (WallLeft(TypeAt(Row(Y - 1), c))) X = Math.Min(before, (c + 1) * MapSpec.ClientTile + PhysicsSpec.Width / 2);
             }
             else if (k == PhysicsSpec.DirRight)
             {
                 int c = Row(X + PhysicsSpec.Width / 2);
-                if (WallLeft(TypeAt(Row(Y - 1), c))) X = c * MapSpec.ClientTile - PhysicsSpec.Width / 2;
+                if (WallLeft(TypeAt(Row(Y - 1), c))) X = Math.Max(before, c * MapSpec.ClientTile - PhysicsSpec.Width / 2);
             }
             X = Math.Max(PhysicsSpec.Width / 2, Math.Min(_width - PhysicsSpec.Width / 2, X));
             ClampTop();

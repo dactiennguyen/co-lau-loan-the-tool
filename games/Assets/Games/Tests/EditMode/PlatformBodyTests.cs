@@ -526,6 +526,53 @@ namespace Games.Tests
             }
         }
 
+        // docs/app/events/06-map-mobs.md#cánh-trượt-mép
+        [Test]
+        public void Winged_hero_flying_into_a_ledge_corner_never_jerks_back()
+        {
+            (int dx, int dy)[] diagonals = { (-1, -1), (1, -1), (-1, 1), (1, 1) };
+            foreach (string map in new[] { "M1", "M8" })
+            {
+                MapLayout l = Map(map);
+                for (int feetY = 60; feetY < l.rows * MapSpec.ClientTile; feetY += 23)
+                    for (int feetX = 20; feetX < l.cols * MapSpec.ClientTile - 20; feetX += 23)
+                        foreach ((int dx, int dy) in diagonals)
+                        {
+                            var b = PlatformBody.Spawn(l, feetX, feetY, MoveState.Stand);
+                            b.SetLevel(104);
+                            b.Flying = true;
+                            float x = b.X, y = b.Y;
+                            for (int t = 0; t < 30; t++)
+                            {
+                                b.Step(dx, dy, false);
+                                if (t >= 3)
+                                    Assert.IsFalse(Math.Sign(b.X - x) == -dx || Math.Sign(b.Y - y) == -dy,
+                                        $"{map} ({feetX},{feetY}) giữ ({dx},{dy}) tick {t}: ({x},{y}) → ({b.X},{b.Y}) lùi ngược hướng giữ");
+                                x = b.X;
+                                y = b.Y;
+                            }
+                        }
+            }
+        }
+
+        // docs/app/events/06-map-mobs.md#cánh-trượt-mép
+        [Test]
+        public void Winged_hero_switching_straight_and_diagonal_at_a_one_way_edge_keeps_going()
+        {
+            // M8 ô (24, 43) = 0x19: bước chéo lọt hàng chân, trước 06/12 bước ngang sau đó kéo ngược 13 mỗi hai tick (2051,5 ↔ 2064,5).
+            var b = PlatformBody.Spawn(Map("M8"), 2027, 1185, MoveState.Stand);
+            b.SetLevel(104);
+            b.Flying = true;
+            float x = b.X;
+            for (int t = 0; t < 8; t++)
+            {
+                b.Step(1, t % 2 == 0 ? 0 : -1, false);
+                Assert.GreaterOrEqual(b.X, x, "tick " + t + ": giữ phải/phải-lên xen kẽ không lùi");
+                x = b.X;
+            }
+            Assert.Greater(x, 2064.5f, "qua được mép rồi bay tiếp");
+        }
+
         readonly struct Case
         {
             public readonly string Name, MapCode, Keys, Native;

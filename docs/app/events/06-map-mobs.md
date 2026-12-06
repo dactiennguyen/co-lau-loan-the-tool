@@ -584,6 +584,17 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
     bằng hàng chân − i, cột mép phải đổi qua cột mới, hai ô (hàng chân, cột mới) và (hàng chân − 1, cột mới) đều không là `sqt.f` thì đặt
     `m.a = cột mới·48 − m.c`, `m.b = hàng chân·48 − m.d` (0x91c37c…0x920d78) rồi `k = 8`. Đây là nhánh hết dốc lên của người đi bộ (dốc trong
     game gốc là đi hướng 9/10), nên sửa cùng lệch dốc, chưa làm.
+  - <a id="cánh-trượt-mép"></a>**Cánh: bay chéo vào cạnh khối nền thì trượt dọc mép** (người dùng chọn 06/12, **khác game gốc**): game gốc
+    chặn tường khi bay chỉ ở hàng giữa thân **trước** bước (`sqcf.a` 0x92aad4 / `sqcf.b` 0x92bd08, ở trên), gặp tường thì dồn ra mép ô và
+    bỏ cả tick; bước chéo đổi hàng nên thân lấn vào cạnh khối nền, tick sau hàng giữa thân nằm trong ô tường và bị kéo giật ngược tới 34
+    đơn vị rồi đứng khựng ở mép (video người dùng 06/12 "đến góc nó bị giật"; mô phỏng mọi ô M1/M7/M8, 8 hướng, 30 tick: 1287, 4705, 4848
+    lượt lùi). Remake (`PlatformBody.DiagonalFlyX`, `PlatformBody.Fly.cs`): bước chéo xét hàng giữa thân lúc này, hàng giữa thân sau bước
+    (tường trái/phải theo hướng) và hàng chân sau bước (`sqt.h` cho cả hai hướng, như đẩy ra sau bước ngang); có tường thì phần ngang dừng
+    ở mép, phần dọc vẫn đi. Mọi lần dồn ra mép khi bay (chéo, chặn trước bước ngang, đẩy sau bước ngang) không bao giờ lùi ngược hướng
+    giữ: thân đã lấn sẵn thì giữ nguyên X. Bay thẳng một hướng không đổi so với game gốc (mô phỏng trên 8 bản đồ: 0 lượt lùi khi giữ một
+    hướng; giữ xen kẽ ngang ↔ chéo: M1 1182 → 54, M8 3550 → 152, phần còn lại là lúc đáp sát tường theo luật đi bộ). Test
+    `Winged_hero_flying_into_a_ledge_corner_never_jerks_back`, `Winged_hero_switching_straight_and_diagonal_at_a_one_way_edge_keeps_going`.
+    Server không đổi (`movement::check_winged` cho qua). Bộ tìm đường chạy cùng `PlatformBody` nên tự theo.
   - <a id="cánh-xuyên-nền"></a>**Cánh: giữ xuống để xuyên nền** (project đặt 05/12, sửa 06/12, **khác game gốc**): game gốc bay xuống
     dừng ở nền đầu tiên (ô `(chân + d(8), cột giữa)` là đất không phải thang thì `f(0)`, ở trên) và đứng trên đất bấm xuống thì đứng
     yên, nên không xuống dưới một bục được bằng cánh. Remake có hai lối xuyên, cả hai chỉ khi giữ **chỉ** xuống (không kèm trái/phải):
