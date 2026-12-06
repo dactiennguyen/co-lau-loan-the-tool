@@ -2130,6 +2130,19 @@ Dialog `default` (nền `window_bg`), modal, **tiêu đề ẩn**; lời `lb-reg
   ngay khi có trả lời; không gửi khi `UiLoading.Active`. Hình hộp `sqav` (modal, không tiêu đề, `sqz` quay, chữ `lb-white-18` rộng 260, `padTop 12`, `pad 6`/`10`) remake
   chưa dựng: Còn mở.
 
+<a id="phím-enter-ở-bảng-chi-tiết"></a>
+## Phím Enter ở bảng chi tiết (06/12, quy ước remake)
+
+Bảng chi tiết nổi dựng bằng `HudChrome.ButtonRow` (Chi tiết món, Chi tiết Chợ trời, Cộng điểm): Enter hay Enter bàn phím số bấm **nút
+đầu** của hàng nút như chạm chuột (một nút thì chính nút đó: Chọn, Mua, Lấy ra…). [Project đặt] người dùng chọn 06/12, game gốc chưa đọc.
+
+- Nút đầu là Dùng / Đeo / Tháo / Mở hay nút riêng của cửa sổ gọi; Vứt luôn ở cuối (`ItemSlotRules.Actions`) nên Enter không vứt món.
+- Chỉ bấm khi nút trên cùng: chạm vào giữa nút (`EventSystem.RaycastAll`) trúng chính nút. Hộp hỏi Đồng ý/Hủy, hộp thông báo hay bảng
+  khác đè lên thì Enter là của hộp trên cùng (`UiAskKeys`, `UiNoticeKeys`).
+- Đang chọn ô chữ (`GameInput.TextSelected`) thì Enter là của ô chữ.
+- Ngoài bản đồ, Enter chém chỉ khi không mở cửa sổ HUD nào (`WorldScreen.LatchInput`, `busy`), nên mở bảng chi tiết thì không chém.
+- Code: `UiEnterPress` (`UiKit.Dialogs.cs`), test `HudEnterPressTests`. Cửa sổ HUD khác (Túi, Chợ trời, Thợ rèn, Thư…) chưa nhận Enter.
+
 ## Biểu tượng hệ trong bảng vật phẩm
 
 Hệ = hệ của món nếu ≥ 1, không thì hệ của mẫu `sqr.h` (`sqf.a6` 0x1e8cef4); vẽ khi ≥ 1 bằng `sqds.a(…, x, y, hệ)` (0xaf2f04): ô

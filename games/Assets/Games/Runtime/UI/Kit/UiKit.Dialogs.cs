@@ -289,6 +289,48 @@ namespace Games.UI
         }
     }
 
+    // docs/app/hud-windows.md#phím-enter-ở-bảng-chi-tiết
+    /// <summary>
+    /// Enter (hay Enter bàn phím số) bấm nút này như chạm chuột, khi không đang chọn ô chữ và nút không bị gì che (chạm vào giữa nút
+    /// thì trúng chính nút: hộp hỏi, hộp thông báo hay bảng khác đè lên thì Enter là của bảng trên cùng). Quy ước của bản làm lại
+    /// (người dùng 06/12), game gốc chưa đọc.
+    /// </summary>
+    public sealed class UiEnterPress : MonoBehaviour
+    {
+        readonly System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult> _hits =
+            new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+
+        void Update()
+        {
+            if (!Input.GetKeyDown(DialogSpec.Ask.Enter) && !Input.GetKeyDown(DialogSpec.Ask.PadEnter)) return;
+            if (Games.Controls.GameInput.TextSelected) return;
+            TryPress();
+        }
+
+        /// <summary>Bấm nút nếu nút đang hiện, bật và không bị che; trả true khi đã bấm.</summary>
+        internal bool TryPress()
+        {
+            Button button = GetComponent<Button>();
+            if (button == null || !button.IsActive() || !button.IsInteractable() || !OnTop()) return false;
+            button.onClick.Invoke();
+            return true;
+        }
+
+        bool OnTop()
+        {
+            UnityEngine.EventSystems.EventSystem es = UnityEngine.EventSystems.EventSystem.current;
+            Canvas canvas = GetComponentInParent<Canvas>();
+            if (es == null || canvas == null) return false;
+            Canvas root = canvas.rootCanvas;
+            Camera cam = root.renderMode == RenderMode.ScreenSpaceOverlay ? null : root.worldCamera;
+            var rt = (RectTransform)transform;
+            Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));
+            _hits.Clear();
+            es.RaycastAll(new UnityEngine.EventSystems.PointerEventData(es) { position = screen }, _hits);
+            return _hits.Count > 0 && _hits[0].gameObject != null && _hits[0].gameObject.transform.IsChildOf(transform);
+        }
+    }
+
     internal readonly struct NoticeBox
     {
         public readonly Rect Frame, Title, Body, Button;

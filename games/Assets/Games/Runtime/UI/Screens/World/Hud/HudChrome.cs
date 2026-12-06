@@ -552,6 +552,8 @@ namespace Games.UI.Screens
                 made.Add(bg);
                 bx += widths[i] + gap;
             }
+            // docs/app/hud-windows.md#phím-enter-ở-bảng-chi-tiết: Enter bấm nút đầu (một nút thì chính nút đó).
+            if (made.Count > 0) made[0].gameObject.AddComponent<UiEnterPress>();
             return made;
         }
 
